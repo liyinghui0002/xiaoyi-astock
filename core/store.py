@@ -90,7 +90,12 @@ class UnitStore:
         first = self.first_entry_time(symbol, strategy_id)
         prev = self.current_event(symbol, strategy_id)
 
-        # 原始发现：只记一次
+        # 原始发现只记一次：后续运行中 raw 箱条目直接跳过，不产生新事件
+        # （E-16：防止 raw 被当作普通箱再次写入，产生 raw/downgrade 等脏事件）
+        if box == "raw" and first is not None:
+            return None
+
+        # 首次发现：登记 raw
         if first is None:
             self._insert(symbol, item.get("name", ""), "raw", "first_entry", item.get("reason", ""),
                          item, run_id, rule_version, ts, first=ts, supersedes=None)
