@@ -1,6 +1,10 @@
 # 运行数据（含各单元私有状态库、用户持仓等私有信息）绝不入库
-data/
+data/*
+!data/calendar/
 !data/.gitkeep
+
+# 测试产物目录（--test 模式简报与测试池，不入库）
+reports-test/
 
 # 状态库文件全局排除（防 E-18：误提交到仓库任意位置）
 *.sqlite
@@ -26,3 +30,7 @@ venv/
 # 备注性本地文件
 *.log
 .DS_Store
+
+# CI 回执走 artifact 中转，不入库；根目录历史残留裸状态库（无扩展名 sqlite）不入库
+data/logs/
+/u01_leader

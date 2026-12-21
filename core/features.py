@@ -67,9 +67,48 @@ def kline_features(rows: list[dict[str, Any]], code: str = "", name: str = "") -
         "from_low60_pct": round((last / lo60 - 1) * 100, 2) if lo60 else 0.0,
         "range20_pct": round((hi20 / lo20 - 1) * 100, 2) if lo20 else 0.0,
         "volatility20": round(vol20, 2), "smoothness": round(smooth, 2),
-        "up_days_20": round(sum(1 for c in closes[-20:] if c >= 0) / 20, 2),
+        "up_days_20": round(sum(1 for x in pct[-20:] if x > 0) / min(20, len(pct)), 2),
         "zt_count_10": sum(1 for f in zt[-10:] if f), "consec_limit_up": consec,
         "above_ma20": bool(ma20 and last >= ma20), "above_ma60": bool(ma60 and last >= ma60),
         "ma5_gt_ma10": bool(ma5 and ma10 and ma5 > ma10),
         "breakout20": bool(last >= hi20 * 0.999), "limit_pct": lim, "bars": len(rows),
     }
+
+
+def forward_return(rows: list[dict[str, Any]], pick_date: str, horizon_days: int) -> dict[str, Any]:
+    """按推荐日对齐日线，计算 horizon_days 个交易日后的收益（纯计算，无未来函数）。
+
+    参数：
+        rows: 按时间升序的日线，每条需含 day(YYYY-MM-DD) 与 close；
+        pick_date: 推荐发布日（data_date）；
+        horizon_days: 目标持有交易日数。
+
+    返回 dict：
+        status ∈ verified / pending / insufficient；
+        verified 时给 base_close/end_close/base_date/end_date/ret_pct；
+        pending：推荐日后交易日数不足 horizon（待验证，禁止用近期走势冒充）；
+        insufficient：pick_date 早于日线覆盖范围或无数据。
+    """
+    if not rows:
+        return {"status": "insufficient", "reason": "无日线数据", "ret_pct": None}
+    days = [str(r.get("day", ""))[:10] for r in rows]
+    closes = [r["close"] for r in rows]
+    base_idx: int | None = None
+    for i, d in enumerate(days):
+        if d and d <= pick_date:
+            base_idx = i
+        elif d:
+            break
+    if base_idx is None:
+        return {"status": "insufficient", "reason": "推荐日早于日线覆盖范围", "ret_pct": None}
+
+    end_idx = base_idx + horizon_days
+    if end_idx >= len(rows):
+        return {"status": "pending", "reason": f"推荐日后交易日不足 {horizon_days} 个，待验证",
+                "base_close": closes[base_idx], "base_date": days[base_idx], "ret_pct": None}
+
+    base_close = closes[base_idx]
+    end_close = closes[end_idx]
+    ret = round((end_close / base_close - 1) * 100, 2) if base_close else None
+    return {"status": "verified", "base_close": base_close, "base_date": days[base_idx],
+            "end_close": end_close, "end_date": days[end_idx], "ret_pct": ret}

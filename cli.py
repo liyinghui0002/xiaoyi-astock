@@ -35,8 +35,10 @@ def main(argv=None) -> int:
     p_run.add_argument("--force", action="store_true", help="忽略时段限制")
     p_rep = sub.add_parser("report")
     p_rep.add_argument("unit")
+    p_rep.add_argument("--test", action="store_true", help="读取测试库/测试池")
     p_sc = sub.add_parser("selfcheck")
     p_sc.add_argument("unit")
+    p_sc.add_argument("--test", action="store_true", help="对测试库/测试池自检")
 
     args = ap.parse_args(argv)
     if args.cmd == "list":
@@ -71,7 +73,7 @@ def main(argv=None) -> int:
         return 0
 
     if args.cmd == "report":
-        u = UNITS[args.unit]()
+        u = UNITS[args.unit](mode="test" if args.test else "normal")
         try:
             _print(u.report())
         finally:
@@ -79,7 +81,7 @@ def main(argv=None) -> int:
         return 0
 
     if args.cmd == "selfcheck":
-        u = UNITS[args.unit]()
+        u = UNITS[args.unit](mode="test" if args.test else "normal")
         try:
             _print(u.selfcheck())
         finally:
