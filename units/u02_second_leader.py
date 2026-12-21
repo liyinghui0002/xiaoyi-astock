@@ -6,6 +6,7 @@ from typing import Any
 from core import facts, pool as shared_pool, sources
 from core.features import kline_features
 from core.unit import UnitBase
+from .fund_scoring import leader_fund_score
 
 
 def _c(x, lo=0.0, hi=1.0):
@@ -107,7 +108,7 @@ class U02SecondLeader(UnitBase):
                 "reason": (f"主线「{s['_board']}」(涨{s['_board_chg']:.1f}%，龙头{s['_leader']})成员；"
                            f"当日涨{s['change_pct']}%尚未充分表现，成交额{round(s['amount'] / 1e8, 2)}亿"),
                 "evidence": ev, "fact_ref": fact_ref,
-                "source_ids": ["fact:market_all", "fact:boards", "sina_kline" + (["pool:u13_fund_flow"] if fund["observation_available"] else []),
+                "source_ids": ["fact:market_all", "fact:boards", "sina_kline"] + (["pool:u13_fund_flow"] if fund["observation_available"] else []),
                 "source_timestamp": str(s.get("ticktime") or "missing"),
                 "risks": ["补涨逻辑依赖龙头延续，龙头走弱则扩散失效",
                           *(["ST/风险警示"] if s["name"].startswith(("ST", "*ST")) else [])],
