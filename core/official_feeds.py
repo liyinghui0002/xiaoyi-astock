@@ -151,7 +151,12 @@ class _CSRCListParser(HTMLParser):
                 self.current["text_parts"].append(" ")
 
     def handle_endtag(self, tag):
-        if self.current is None or tag.lower() != "li":
+        if self.current is None:
+            return
+        if tag.lower() == "a":
+            self.anchor_depth = 0
+            return
+        if tag.lower() != "li":
             return
         self.depth -= 1
         if self.depth <= 0:
