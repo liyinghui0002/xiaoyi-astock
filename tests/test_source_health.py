@@ -18,7 +18,7 @@ class SourceHealthHistoryTests(unittest.TestCase):
             rows = a.source_health_history("cninfo_disclosure")
             self.assertEqual(len(rows), 2)
             self.assertEqual(rows[0]["status"], "error")
-            self.assertEqual(rows[0]["error_type"], "TimeoutErrortokendostore")
+            self.assertEqual(rows[0]["error_type"], "TimeoutErrortokendonotstore")
             self.assertEqual(b.source_health_history(), [])
             a.close()
             b.close()
