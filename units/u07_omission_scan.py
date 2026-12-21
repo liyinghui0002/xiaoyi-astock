@@ -41,7 +41,7 @@ class U07OmissionScan(UnitBase):
         fact_ref = {"kind": fact["kind"], "data_date": fact["data_date"], "collected_at": fact["collected_at"]}
         # U13资金观察是可选证据，缺失时不影响本策略独立运行。
         fund_record = shared_pool.read_output("u13_fund_flow", mode=self.mode)
-        fund_observations, fund_feed = load_current_fund_observations(fund_record, fact["data_date"])
+        fund_observations, fund_feed = load_current_fund_observations(fund_record, fact["data_date"], fact["collected_at"])
 
         # 其他单元的公开候选（只读池，用于"遗漏"判定；不改写）
         from core.pool import read_all_outputs
