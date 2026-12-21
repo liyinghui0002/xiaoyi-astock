@@ -164,11 +164,11 @@ class U01Leader(UnitBase):
                 failed.append(item)
 
         # ---- 数量上限（超出按分数降级，不删除）----
-        rec.sort(key=lambda x: x["score"], reverse=True)
+        rec.sort(key=lambda x: x["evidence"]["score_breakdown"]["capital_first_reference_score"], reverse=True)
         for e in rec[p["recommend_max"]:]:
             cand.append(e)
         rec = rec[: p["recommend_max"]]
-        cand.sort(key=lambda x: x["score"], reverse=True)
+        cand.sort(key=lambda x: x["evidence"]["score_breakdown"]["capital_first_reference_score"], reverse=True)
         for e in cand[p["candidate_max"]:]:
             watch.append(e)
         cand = cand[: p["candidate_max"]]
@@ -184,7 +184,8 @@ class U01Leader(UnitBase):
                     "fund_observations": len(fund_observations),
                     "fund_observation_missing_for_pre_top": max(0, len(prelim) - sum(1 for _, _, s, _ in prelim if s["symbol"] in fund_observations)),
             "vwap_confirmation_count": sum(1 for _, _, _, fund in prelim if fund["price_vs_vwap_pct"] is not None),
-            "vwap_confirmation_missing": sum(1 for _, _, _, fund in prelim if fund["price_vs_vwap_pct"] is None)}
+            "vwap_confirmation_missing": sum(1 for _, _, _, fund in prelim if fund["price_vs_vwap_pct"] is None),
+                    "ranking": "original score determines box; capital_first_reference_score orders within each box"}
         return {
             "status": "success",
             "boxes": boxes,
