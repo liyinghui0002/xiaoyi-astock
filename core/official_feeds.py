@@ -178,13 +178,13 @@ class _CSRCListParser(HTMLParser):
 
 def _csrc_date(raw: str, cutoff_date: date) -> date | None:
     value = (raw or "").strip()
-    match = re.search(r"(20\\d{2})[-/.年](\\d{1,2})[-/.月](\\d{1,2})", value)
+    match = re.search(r"(20\d{2})[-/.年](\d{1,2})[-/.月](\d{1,2})", value)
     if match:
         try:
             return date(int(match.group(1)), int(match.group(2)), int(match.group(3)))
         except ValueError:
             return None
-    match = re.search(r"(?<!\\d)(\\d{1,2})[-/.月](\\d{1,2})(?:日)?", value)
+    match = re.search(r"(?<!\d)(\d{1,2})[-/.月](\d{1,2})(?:日)?", value)
     if not match:
         return None
     try:
@@ -195,6 +195,16 @@ def _csrc_date(raw: str, cutoff_date: date) -> date | None:
         return candidate
     except ValueError:
         return None
+
+
+def _csrc_official_link(raw: str) -> str | None:
+    link = urljoin(CSRC_NEWS_PAGE, (raw or "").strip())
+    parsed = urlparse(link)
+    if parsed.scheme not in ("http", "https") or not (
+        parsed.hostname == "csrc.gov.cn" or (parsed.hostname or "").endswith(".csrc.gov.cn")
+    ):
+        return None
+    return link
 
 
 def csrc_official_news(*, as_of: str | None = None,
@@ -219,7 +229,7 @@ def csrc_official_news(*, as_of: str | None = None,
     out = []
     for row in parser.rows:
         title = row["title"]
-        link = _official_link(row["href"], CSRC_NEWS_PAGE)
+        link = _csrc_official_link(row["href"])
         published_date = _csrc_date(row["text"], cutoff_date)
         if not title or not link or not published_date or published_date > cutoff_date:
             continue
