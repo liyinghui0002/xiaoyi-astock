@@ -9,7 +9,7 @@ from typing import Any
 from core import facts, pool as shared_pool, sources
 from core.features import kline_features
 from core.unit import UnitBase
-from .fund_scoring import leader_fund_score
+from .fund_scoring import capital_behavior_reference_score
 
 
 def _c(x, lo=0.0, hi=1.0):
@@ -86,7 +86,7 @@ class U07OmissionScan(UnitBase):
                      + _c((10 + feat["from_high60_pct"]) / 10) * 15
                      + _c(feat["vol_ratio5_20"] / 1.6) * 15)
             score = round(min(score, 100), 1)
-            fund = leader_fund_score(s, fund_observations.get(s["symbol"]))
+            fund = capital_behavior_reference_score(s, fund_observations.get(s["symbol"]))
             capital_first_reference_score = round(fund["score"] + score * 0.5, 1)
             is_omitted = s["symbol"] not in others
             why_missed = ("其他单元公开候选中未出现：非涨停/非主线热点、涨幅温和，未触发异动类阈值"
