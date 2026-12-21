@@ -28,3 +28,23 @@ def capital_behavior_reference_score(snapshot: dict, observation: dict | None = 
         "observation_available": bool(observation),
         "vendor_net_flow_used_for_score": False,
     }
+
+
+def load_current_fund_observations(record: dict | None, expected_data_date: str) -> tuple[dict, dict]:
+    """Read U13 only when its public fact snapshot matches this strategy's market snapshot.
+
+    The shared pool remains the sole inter-unit channel. A missing/stale publication is
+    optional evidence, never a strategy execution gate.
+    """
+    payload = (record or {}).get("payload") or {}
+    fact_ref = payload.get("fact_ref") or {}
+    source_date = fact_ref.get("data_date")
+    if not record:
+        return {}, {"status": "missing", "expected_data_date": expected_data_date, "source_data_date": None}
+    if not source_date or source_date != expected_data_date:
+        return {}, {"status": "stale_or_date_mismatch", "expected_data_date": expected_data_date,
+                    "source_data_date": source_date}
+    observations = {x.get("symbol"): x for x in (payload.get("observations") or [])
+                    if isinstance(x, dict) and x.get("symbol")}
+    return observations, {"status": "current", "expected_data_date": expected_data_date,
+                          "source_data_date": source_date}
