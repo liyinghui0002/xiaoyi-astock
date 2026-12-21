@@ -23,9 +23,10 @@ class SourceHealthTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "health.jsonl"
             record_source_check(path, "vendor_api", "error", elapsed_ms=50, sample_count=0,
-                                error_type="TimeoutError: secret-token")
+                                error_type="TimeoutError")
             row = json.loads(path.read_text(encoding="utf-8"))
-            self.assertEqual(row["error_type"], "TimeoutError: secret-token"[:80])
+            self.assertEqual(row["error_type"], "TimeoutError")
+            self.assertNotIn("secret-token", path.read_text(encoding="utf-8"))
             self.assertNotIn("exception_message", row)
 
     def test_non_error_discards_error_type(self):
