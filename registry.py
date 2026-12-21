@@ -11,11 +11,19 @@ from units.u04_ambush import U04Ambush
 from units.u05_ecosystem import U05Ecosystem
 from units.u06_demon_radar import U06DemonRadar
 from units.u07_omission_scan import U07OmissionScan
+from units.u08_position_t import U08PositionT
+from units.u09_candidate_t import U09CandidateT
+from units.u10_announcement import U10Announcement
+from units.u11_theme_sentiment import U11ThemeSentiment
+from units.u12_risk_profile import U12RiskProfile
+from units.u13_fund_flow import U13FundFlow
 from units.u14_market_feed import U14MarketFeed
 
 UNITS: dict[str, Type[UnitBase]] = {c.unit_id: c for c in [
     U14MarketFeed, U05Ecosystem,
     U01Leader, U02SecondLeader, U03OldLeader, U04Ambush, U06DemonRadar, U07OmissionScan,
+    U08PositionT, U09CandidateT,
+    U10Announcement, U11ThemeSentiment, U12RiskProfile, U13FundFlow,
 ]}
 
 ORDERED_IDS = sorted(UNITS)
