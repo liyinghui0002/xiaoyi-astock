@@ -46,6 +46,8 @@ def query_ntp(server: str, timeout: float = 2.0,
     stratum = data[1]
     if mode not in (4, 5):
         raise ValueError("invalid_ntp_mode")
+    if data[24:32] != bytes(packet[40:48]):
+        raise ValueError("invalid_ntp_originate_timestamp")
     if leap == 3 or stratum == 0 or stratum > 15:
         raise ValueError("unsynchronized_ntp_server")
     t2, t3 = _ntp_timestamp(data[32:40]), _ntp_timestamp(data[40:48])
