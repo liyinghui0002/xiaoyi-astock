@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import json
+import math
 import sqlite3
 import uuid
 from typing import Any
@@ -286,7 +287,7 @@ class UnitStore:
             raise ValueError("source_id_required")
         if status not in {"success", "empty", "error"}:
             raise ValueError("invalid_source_health_status")
-        if elapsed_ms is not None and (isinstance(elapsed_ms, bool) or not isinstance(elapsed_ms, (int, float)) or elapsed_ms < 0):
+        if elapsed_ms is not None and (isinstance(elapsed_ms, bool) or not isinstance(elapsed_ms, (int, float)) or not math.isfinite(elapsed_ms) or elapsed_ms < 0):
             raise ValueError("invalid_elapsed_ms")
         if sample_count is not None and (isinstance(sample_count, bool) or not isinstance(sample_count, int) or sample_count < 0):
             raise ValueError("invalid_sample_count")
