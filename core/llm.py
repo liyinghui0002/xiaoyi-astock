@@ -34,6 +34,53 @@ def provider_status(provider: str, environ: dict[str, str] | None = None) -> dic
     return {"provider": provider, "status": "configured" if key_present else "not_configured",
             "base_url": base_url, "key_env": cfg["key_env"], "credential_present": key_present}
 
+def discover_models(provider: str, *, api_key: str | None = None,
+                    base_url: str | None = None, timeout: float = 12.0,
+                    opener: Callable[..., Any] | None = None,
+                    environ: dict[str, str] | None = None) -> dict[str, Any]:
+    """通过 OpenAI-compatible GET /models 探测模型目录；不发起计费生成请求。"""
+    cfg = PROVIDERS.get(provider)
+    if not cfg:
+        return {"provider": provider, "status": "unknown_provider", "models": []}
+    env = os.environ if environ is None else environ
+    key = api_key or env.get(cfg["key_env"])
+    if not key:
+        return {"provider": provider, "status": "not_configured", "models": []}
+    endpoint = (base_url or env.get(cfg.get("base_url_env") or (provider.upper() + "_BASE_URL"))
+                or cfg["base_url"]).rstrip("/")
+    req = Request(endpoint + "/models",
+                  headers={"Authorization": "Bearer " + key, "Accept": "application/json"},
+                  method="GET")
+    send = opener or urlopen
+    try:
+        with send(req, timeout=timeout) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+    except HTTPError as exc:
+        status = {401: "auth_failed", 403: "forbidden", 404: "models_endpoint_unsupported",
+                  429: "rate_limited"}.get(exc.code, f"http_error_{exc.code}")
+        return {"provider": provider, "status": status, "models": [], "http_status": exc.code}
+    except (URLError, TimeoutError, OSError) as exc:
+        return {"provider": provider, "status": "network_error",
+                "error_type": type(exc).__name__, "models": []}
+    except (ValueError, UnicodeDecodeError):
+        return {"provider": provider, "status": "invalid_response", "models": []}
+
+    if not isinstance(payload, dict) or not isinstance(payload.get("data"), list):
+        return {"provider": provider, "status": "invalid_response", "models": []}
+    models = []
+    for item in payload["data"]:
+        if isinstance(item, dict):
+            model_id = item.get("id")
+            if isinstance(model_id, str):
+                model_id = model_id.strip()
+                if model_id and model_id not in models:
+                    models.append(model_id)
+    if payload["data"] and not models:
+        return {"provider": provider, "status": "invalid_response", "models": []}
+    return {"provider": provider, "status": "models_listed" if models else "empty_model_list",
+            "models": models, "count": len(models)}
+
+
 def chat_completion(provider: str, model: str, messages: list[dict[str, str]], *,
                     api_key: str | None = None, base_url: str | None = None,
                     timeout: float = 45.0, opener: Callable[..., Any] | None = None,
