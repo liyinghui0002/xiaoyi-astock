@@ -82,7 +82,8 @@ class ModelDiscoveryTests(unittest.TestCase):
             seen["url"] = req.full_url
             seen["auth"] = req.get_header("Authorization")
             return FakeResponse({"object": "list", "data": [
-                {"id": "model-a"}, {"id": "model-b"}, {"id": "model-a"}, {"name": "missing-id"}
+                {"id": "model-a"}, {"id": "model-b"}, {"id": "model-a"},
+                {"id": " model-a "}, {"name": "missing-id"}
             ]})
         result = discover_models("deepseek", environ={"DEEPSEEK_API_KEY": "secret"},
                                  opener=opener)
