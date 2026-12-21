@@ -1,5 +1,6 @@
 import json
 import unittest
+from urllib.error import HTTPError
 from unittest.mock import patch
 
 from core.llm import ModelProviderError, chat_completion, provider_status
