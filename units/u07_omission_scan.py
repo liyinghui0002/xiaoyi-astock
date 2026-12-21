@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from core import facts, sources
+from core import facts, pool as shared_pool, sources
 from core.features import kline_features
 from core.unit import UnitBase
 
@@ -38,6 +38,11 @@ class U07OmissionScan(UnitBase):
                     "notes": {"reason": "共享池无 market_all，请先运行 u14_market_feed"}}
         rows: list[dict[str, Any]] = fact["payload"]
         fact_ref = {"kind": fact["kind"], "data_date": fact["data_date"], "collected_at": fact["collected_at"]}
+        # U13资金观察是可选证据，缺失时不影响本策略独立运行。
+        fund_record = shared_pool.read_output("u13_fund_flow", mode=self.mode) or {}
+        fund_payload = fund_record.get("payload") or {}
+        fund_observations = {x.get("symbol"): x for x in (fund_payload.get("observations") or [])
+                             if isinstance(x, dict) and x.get("symbol")}
 
         # 其他单元的公开候选（只读池，用于"遗漏"判定；不改写）
         from core.pool import read_all_outputs
@@ -80,6 +85,8 @@ class U07OmissionScan(UnitBase):
                      + _c((10 + feat["from_high60_pct"]) / 10) * 15
                      + _c(feat["vol_ratio5_20"] / 1.6) * 15)
             score = round(min(score, 100), 1)
+            fund = leader_fund_score(s, fund_observations.get(s["symbol"]))
+            capital_first_reference_score = round(fund["score"] + score * 0.5, 1)
             is_omitted = s["symbol"] not in others
             why_missed = ("其他单元公开候选中未出现：非涨停/非主线热点、涨幅温和，未触发异动类阈值"
                           if is_omitted else "同时被其他单元列为候选，本单元仅补充形态证据")
@@ -89,12 +96,14 @@ class U07OmissionScan(UnitBase):
                   "change_pct": s["change_pct"], "amount": round(s["amount"] / 1e8, 2),
                   "nmc_yi": round(s["nmc"] / 1e4, 1), "price": s["price"],
                   "omitted_by_others": is_omitted, "why_missed": why_missed, "fact_ref": fact_ref}
+            ev["fund_behavior"] = fund
+            ev["capital_first_reference_score"] = capital_first_reference_score
             item = {
                 "symbol": s["symbol"], "name": s["name"], "score": score,
                 "reason": (f"曲线平滑度{feat['smoothness']}（越低越平滑），20日阳线占比{feat['up_days_20']}，"
                            f"20日涨幅{feat['ret20']}%，距60日高点{feat['from_high60_pct']}%，量比{feat['vol_ratio5_20']}"),
                 "evidence": ev, "fact_ref": fact_ref,
-                "source_ids": ["fact:market_all", "pool:outputs", "sina_kline"],
+                "source_ids": ["fact:market_all", "pool:outputs", "sina_kline" + (["pool:u13_fund_flow"] if fund["observation_available"] else []),
                 "source_timestamp": str(s.get("ticktime") or "missing"),
                 "risks": ["形态好看但若无资金/板块配合易走成缓跌"],
                 "invalid_conditions": ["跌破20日均线且量能萎缩", "连续放量下跌", "板块环境转弱"],
@@ -109,11 +118,11 @@ class U07OmissionScan(UnitBase):
             else:
                 pending.append(item)
 
-        rec.sort(key=lambda x: x["score"], reverse=True)
+        rec.sort(key=lambda x: x["evidence"]["capital_first_reference_score"], reverse=True)
         for e in rec[p["recommend_max"]:]:
             cand.append(e)
         rec = rec[: p["recommend_max"]]
-        cand.sort(key=lambda x: x["score"], reverse=True)
+        cand.sort(key=lambda x: x["evidence"]["capital_first_reference_score"], reverse=True)
         for e in cand[p["candidate_max"]:]:
             watch.append(e)
         cand = cand[: p["candidate_max"]]
@@ -128,8 +137,8 @@ class U07OmissionScan(UnitBase):
         return {
             "status": "success", "boxes": boxes, "coverage": coverage,
             "publish": {"kind": "omission_scan",
-                        "recommend": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]} for i in rec],
-                        "candidate": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]} for i in cand],
+                        "recommend": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"], "capital_first_reference_score": i["evidence"]["capital_first_reference_score"]} for i in rec],
+                        "candidate": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"], "capital_first_reference_score": i["evidence"]["capital_first_reference_score"]} for i in cand],
                         "fact_ref": fact_ref},
             "notes": {"note": "本单元不覆盖其他单元结果，仅补充遗漏标的"},
         }
