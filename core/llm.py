@@ -71,8 +71,10 @@ def discover_models(provider: str, *, api_key: str | None = None,
     for item in payload["data"]:
         if isinstance(item, dict):
             model_id = item.get("id")
-            if isinstance(model_id, str) and model_id.strip() and model_id not in models:
-                models.append(model_id.strip())
+            if isinstance(model_id, str):
+                model_id = model_id.strip()
+                if model_id and model_id not in models:
+                    models.append(model_id)
     if payload["data"] and not models:
         return {"provider": provider, "status": "invalid_response", "models": []}
     return {"provider": provider, "status": "models_listed" if models else "empty_model_list",
