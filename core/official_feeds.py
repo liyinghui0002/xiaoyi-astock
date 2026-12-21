@@ -117,3 +117,132 @@ def nbs_official_feed(feed_type: str = "latest", *, as_of: str | None = None,
             "source_timestamp": published_dt.isoformat(),
         })
     return out
+
+
+
+# CSRC publishes news lists as HTML rather than the NBS-style RSS feeds.
+from html.parser import HTMLParser
+
+CSRC_NEWS_PAGE = "https://www.csrc.gov.cn/xwfb/"
+
+
+class _CSRCListParser(HTMLParser):
+    """Extract list entries without depending on a third-party feed service."""
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.depth = 0
+        self.current = None
+        self.anchor_depth = 0
+        self.rows = []
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag.lower() == "li":
+            if self.current is None:
+                self.current = {"href": "", "title_parts": [], "text_parts": []}
+                self.depth = 1
+            else:
+                self.depth += 1
+        elif self.current is not None:
+            if tag.lower() == "a" and not self.current["href"]:
+                self.current["href"] = attrs.get("href", "")
+                self.anchor_depth = self.depth + 1
+            elif tag.lower() == "br":
+                self.current["text_parts"].append(" ")
+
+    def handle_endtag(self, tag):
+        if self.current is None:
+            return
+        if tag.lower() == "a":
+            self.anchor_depth = 0
+            return
+        if tag.lower() != "li":
+            return
+        self.depth -= 1
+        if self.depth <= 0:
+            row = self.current
+            row["title"] = " ".join("".join(row["title_parts"]).split())
+            row["text"] = " ".join("".join(row["text_parts"]).split())
+            self.rows.append(row)
+            self.current = None
+            self.depth = 0
+            self.anchor_depth = 0
+
+    def handle_data(self, data):
+        if self.current is None:
+            return
+        self.current["text_parts"].append(data)
+        if self.anchor_depth:
+            self.current["title_parts"].append(data)
+
+
+def _csrc_date(raw: str, cutoff_date: date) -> date | None:
+    value = (raw or "").strip()
+    match = re.search(r"(20\d{2})[-/.年](\d{1,2})[-/.月](\d{1,2})", value)
+    if match:
+        try:
+            return date(int(match.group(1)), int(match.group(2)), int(match.group(3)))
+        except ValueError:
+            return None
+    match = re.search(r"(?<!\d)(\d{1,2})[-/.月](\d{1,2})(?:日)?", value)
+    if not match:
+        return None
+    try:
+        candidate = date(cutoff_date.year, int(match.group(1)), int(match.group(2)))
+        # Month/day-only labels on a January page commonly refer to the prior December.
+        if candidate > cutoff_date:
+            # Treat only a large year-boundary gap as a prior-year label;
+            # near-future dates remain future and are filtered by the caller.
+            if (candidate - cutoff_date).days > 180:
+                candidate = date(cutoff_date.year - 1, candidate.month, candidate.day)
+        return candidate
+    except ValueError:
+        return None
+
+
+def _csrc_official_link(raw: str) -> str | None:
+    link = urljoin(CSRC_NEWS_PAGE, (raw or "").strip())
+    parsed = urlparse(link)
+    if parsed.scheme not in ("http", "https") or not (
+        parsed.hostname == "csrc.gov.cn" or (parsed.hostname or "").endswith(".csrc.gov.cn")
+    ):
+        return None
+    return link
+
+
+def csrc_official_news(*, as_of: str | None = None,
+                       fetcher: Callable[..., str] | None = None) -> list[dict[str, Any]]:
+    """Read the CSRC public news list; only official csrc.gov.cn links are emitted."""
+    cutoff_date = date.fromisoformat(as_of) if as_of else datetime.now(SH).date()
+    loader = fetcher or fetch
+    try:
+        html = loader(CSRC_NEWS_PAGE, headers={"User-Agent": "Mozilla/5.0",
+                                               "Accept": "text/html"}, timeout=20)
+    except Exception as exc:  # noqa: BLE001
+        raise FetchError(f"csrc_news_request_failed:{type(exc).__name__}") from exc
+    if not isinstance(html, str) or len(html) > 3_000_000:
+        raise FetchError("csrc_news_payload_invalid_size")
+    parser = _CSRCListParser()
+    try:
+        parser.feed(html)
+        parser.close()
+    except Exception as exc:  # noqa: BLE001
+        raise FetchError("csrc_news_invalid_html") from exc
+
+    out = []
+    for row in parser.rows:
+        title = row["title"]
+        link = _csrc_official_link(row["href"])
+        published_date = _csrc_date(row["text"], cutoff_date)
+        if not title or not link or not published_date or published_date > cutoff_date:
+            continue
+        published_at = datetime.combine(published_date, dt_time.min, tzinfo=SH)
+        out.append({
+            "title": title, "summary": "", "url": link,
+            "published_at": published_at.isoformat(),
+            "source_date": published_date.isoformat(),
+            "source": "csrc_official_news",
+            "source_timestamp": published_at.isoformat(),
+            "feed_type": "news_list",
+        })
+    return out
