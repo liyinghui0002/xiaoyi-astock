@@ -163,3 +163,15 @@
 
 - **补充修正**：U27 简报按推荐→候选→观察顺序去重，同一股票只展示一次；回归用例增加跨箱重复标的场景。该测试仍待实际运行回执。
 - **测试样例口径复核**：观察池计数按原始观察记录数量展示（同一股票可同时属于推荐与观察），明细展示再按股票代码去重；相应断言已修正，避免把展示去重误当作上游观察箱数量变化。
+
+## 十五、本轮并行 PR 汇总（2026-12-22）
+
+| PR | 内容 | 目标分支 | 当前状态 | 依赖/说明 |
+|---|---|---|---|---|
+| [#4](https://github.com/liyinghui0002/xiaoyi-astock/pull/4) | U26 正式案例库纳入现有 runtime-data 快照 | `integration/merge-deploy-caliber` | Draft / 未合并 | 独立补强；不改变 U26 案例格式与 U08 隐私边界 |
+| [#5](https://github.com/liyinghui0002/xiaoyi-astock/pull/5) | U09 接入上游 watch 箱与用户观察名单 | `integration/merge-deploy-caliber` | Draft / 未合并 | Candidate-T 来源补齐 |
+| [#6](https://github.com/liyinghui0002/xiaoyi-astock/pull/6) | U09 watch 公开输出并由 U27 简报展示 | `gpt/u09-candidate-watch-pool-20261222` | Draft / 未合并 | 堆叠在 PR #5 分支上；需先有 PR #5 的代码，再集成 U27 展示 |
+
+- **进度表维护口径**：本节汇总当前并行 PR，详细实现记录分别保留在各 PR 分支的本文件对应章节；本节不代表这些改动已进入集成分支或 main。
+- **验证口径**：PR #4/#5 的隔离测试记录按各自条目说明；PR #6 的新回归测试已提交，但截至本次记录尚无该 head SHA 的 Actions 回执，因此仍待实际运行。
+- **本次工作范围**：只更新 `xiaoyi-astock/PROGRESS.md`；没有修改 GPT 多平台、自我学习或其他系统的一览表。
