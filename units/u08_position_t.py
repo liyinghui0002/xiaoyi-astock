@@ -6,10 +6,55 @@
 from __future__ import annotations
 
 import json
+import math
 from typing import Any
 
 from core import facts, sources
 from core.unit import UnitBase
+
+
+def _validate_positions(data: Any) -> list[dict[str, Any]]:
+    """Validate private Position-T input without silently converting bad files to empty holdings."""
+    if not isinstance(data, list):
+        raise ValueError("positions.json 顶层必须是数组")
+    seen: set[str] = set()
+    validated: list[dict[str, Any]] = []
+    for index, item in enumerate(data):
+        prefix = f"positions.json 第 {index + 1} 项"
+        if not isinstance(item, dict):
+            raise ValueError(f"{prefix}必须是对象")
+        symbol = str(item.get("symbol") or "").strip().lower()
+        if not symbol:
+            raise ValueError(f"{prefix}缺少 symbol")
+        if symbol in seen:
+            raise ValueError(f"{prefix}股票代码重复：{symbol}")
+        seen.add(symbol)
+        for field in ("cost", "qty"):
+            if field not in item or isinstance(item[field], bool):
+                raise ValueError(f"{prefix}缺少有效的 {field}")
+            try:
+                number = float(item[field])
+            except (TypeError, ValueError):
+                raise ValueError(f"{prefix}的 {field} 必须是数字") from None
+            if not math.isfinite(number) or number < 0:
+                raise ValueError(f"{prefix}的 {field} 必须是有限非负数")
+        qty = float(item["qty"])
+        available_value = item.get("available", qty)
+        if isinstance(available_value, bool):
+            raise ValueError(f"{prefix}的 available 必须是数字")
+        try:
+            available = float(available_value)
+        except (TypeError, ValueError):
+            raise ValueError(f"{prefix}的 available 必须是数字") from None
+        if not math.isfinite(available) or available < 0 or available > qty:
+            raise ValueError(f"{prefix}的 available 必须在 0 到 qty 之间")
+        row = dict(item)
+        row["symbol"] = symbol
+        row["cost"] = float(item["cost"])
+        row["qty"] = qty
+        row["available"] = available
+        validated.append(row)
+    return validated
 
 
 def _load_positions(unit_dir) -> list[dict[str, Any]]:
@@ -18,9 +63,9 @@ def _load_positions(unit_dir) -> list[dict[str, Any]]:
         return []
     try:
         data = json.loads(f.read_text(encoding="utf-8"))
-        return data if isinstance(data, list) else []
-    except Exception:  # noqa: BLE001
-        return []
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ValueError(f"无法读取私有持仓文件 {f.name}：{exc}") from exc
+    return _validate_positions(data)
 
 
 def _intraday(sym: str) -> dict[str, Any] | None:
