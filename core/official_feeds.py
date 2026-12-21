@@ -246,3 +246,55 @@ def csrc_official_news(*, as_of: str | None = None,
             "feed_type": "news_list",
         })
     return out
+
+
+# MIIT official news list: direct ministry site, separate from CSRC/NBS feeds.
+MIIT_NEWS_PAGE = "https://www.miit.gov.cn/xwfb/"
+
+
+def _miit_official_link(raw: str) -> str | None:
+    link = urljoin(MIIT_NEWS_PAGE, (raw or "").strip())
+    parsed = urlparse(link)
+    if parsed.scheme not in ("http", "https") or not (
+        parsed.hostname == "miit.gov.cn" or (parsed.hostname or "").endswith(".miit.gov.cn")
+    ):
+        return None
+    return link
+
+
+def miit_official_news(*, as_of: str | None = None,
+                       fetcher: Callable[..., str] | None = None) -> list[dict[str, Any]]:
+    """读取工信部官网新闻发布列表；只返回官方域名、已知日期且不晚于截止日的条目。"""
+    cutoff_date = date.fromisoformat(as_of) if as_of else datetime.now(SH).date()
+    loader = fetcher or fetch
+    try:
+        html = loader(MIIT_NEWS_PAGE, headers={"User-Agent": "Mozilla/5.0",
+                                               "Accept": "text/html"}, timeout=20)
+    except Exception as exc:  # noqa: BLE001
+        raise FetchError(f"miit_news_request_failed:{type(exc).__name__}") from exc
+    if not isinstance(html, str) or len(html) > 3_000_000:
+        raise FetchError("miit_news_payload_invalid_size")
+    parser = _CSRCListParser()
+    try:
+        parser.feed(html)
+        parser.close()
+    except Exception as exc:  # noqa: BLE001
+        raise FetchError("miit_news_invalid_html") from exc
+
+    out = []
+    for row in parser.rows:
+        title = row["title"]
+        link = _miit_official_link(row["href"])
+        published_date = _csrc_date(row["text"], cutoff_date)
+        if not title or not link or not published_date or published_date > cutoff_date:
+            continue
+        published_at = datetime.combine(published_date, dt_time.min, tzinfo=SH)
+        out.append({
+            "title": title, "summary": "",
+            "url": link, "published_at": published_at.isoformat(),
+            "source_date": published_date.isoformat(),
+            "source": "miit_official_news",
+            "source_timestamp": published_at.isoformat(),
+            "feed_type": "news_list",
+        })
+    return out
