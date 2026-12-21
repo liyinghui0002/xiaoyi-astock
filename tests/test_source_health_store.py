@@ -20,7 +20,7 @@ class SourceHealthStoreTests(unittest.TestCase):
                 rows = a.source_health_history("eastmoney_lhb")
                 self.assertEqual([r["id"] for r in rows], [second, first])
                 self.assertEqual(rows[0]["status"], "error")
-                self.assertEqual(rows[0]["error_type"], "TimeoutErrorsecrettoken")
+                self.assertEqual(rows[0]["error_type"], "TimeoutErrorsecret-token")
                 self.assertEqual(len(b.source_health_history()), 1)
                 self.assertEqual(len(a.source_health_history()), 2)
             finally:
