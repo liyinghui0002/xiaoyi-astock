@@ -8,7 +8,7 @@ from typing import Any
 
 from core import facts, pool as shared_pool
 from core.unit import UnitBase
-from .fund_scoring import capital_behavior_reference_score
+from .fund_scoring import capital_behavior_reference_score, load_current_fund_observations
 
 
 def _c(x, lo=0.0, hi=1.0):
@@ -40,10 +40,8 @@ class U06DemonRadar(UnitBase):
         rows: list[dict[str, Any]] = fact["payload"]
         fact_ref = {"kind": fact["kind"], "data_date": fact["data_date"], "collected_at": fact["collected_at"]}
         # U13资金观察是可选证据，缺失时不影响本策略独立运行。
-        fund_record = shared_pool.read_output("u13_fund_flow", mode=self.mode) or {}
-        fund_payload = fund_record.get("payload") or {}
-        fund_observations = {x.get("symbol"): x for x in (fund_payload.get("observations") or [])
-                             if isinstance(x, dict) and x.get("symbol")}
+        fund_record = shared_pool.read_output("u13_fund_flow", mode=self.mode)
+        fund_observations, fund_feed = load_current_fund_observations(fund_record, fact["data_date"])
 
         pre = [s for s in rows if s["change_pct"] >= p["min_change_pct"] and s["amount"] >= p["min_amount"]]
         pre.sort(key=lambda s: (s["change_pct"], s["amount"]), reverse=True)
@@ -93,7 +91,7 @@ class U06DemonRadar(UnitBase):
             else:
                 pending.append(item)
 
-        rec.sort(key=lambda x: x["evidence"]["capital_first_reference_score"], reverse=True)
+        rec.sort(key=lambda x: x["score"], reverse=True)
         for e in rec[p["recommend_max"]:]:
             cand.append(e)
         rec = rec[: p["recommend_max"]]
@@ -108,7 +106,7 @@ class U06DemonRadar(UnitBase):
             boxes["pending"] = pending
         coverage = {"pre_filtered": len(pre), "fact_date": fact["data_date"],
                     "data_limitation": "题材映射/谐音梗/社媒热度需 U11 情报支撑，当前仅基于行情异动",
-                    "fund_observation_count": len(fund_observations),
+                    "fund_feed": fund_feed, "fund_observation_count": len(fund_observations),
                     "fund_observation_available": sum(1 for i in raw if i["evidence"]["fund_behavior"]["observation_available"]),
                     "fund_observation_missing": sum(1 for i in raw if not i["evidence"]["fund_behavior"]["observation_available"])}
         return {
