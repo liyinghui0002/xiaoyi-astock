@@ -95,8 +95,8 @@ class U06DemonRadar(UnitBase):
         for e in rec[p["recommend_max"]:]:
             cand.append(e)
         rec = rec[: p["recommend_max"]]
-        cand.sort(key=lambda x: x["evidence"]["capital_first_reference_score"], reverse=True)
-        watch.sort(key=lambda x: x["evidence"]["capital_first_reference_score"], reverse=True)
+        cand.sort(key=lambda x: x["score"], reverse=True)
+        watch.sort(key=lambda x: x["score"], reverse=True)
         for e in cand[p["candidate_max"]:]:
             watch.append(e)
         cand = cand[: p["candidate_max"]]
@@ -108,7 +108,9 @@ class U06DemonRadar(UnitBase):
                     "data_limitation": "题材映射/谐音梗/社媒热度需 U11 情报支撑，当前仅基于行情异动",
                     "fund_feed": fund_feed, "fund_observation_count": len(fund_observations),
                     "fund_observation_available": sum(1 for i in raw if i["evidence"]["fund_behavior"]["observation_available"]),
-                    "fund_observation_missing": sum(1 for i in raw if not i["evidence"]["fund_behavior"]["observation_available"])}
+                    "fund_observation_missing": sum(1 for i in raw if not i["evidence"]["fund_behavior"]["observation_available"]),
+                    "vwap_confirmation_count": sum(1 for i in raw if i["evidence"]["fund_behavior"]["price_vs_vwap_pct"] is not None),
+                    "vwap_confirmation_missing": sum(1 for i in raw if i["evidence"]["fund_behavior"]["price_vs_vwap_pct"] is None)}
         return {
             "status": "success", "boxes": boxes, "coverage": coverage,
             "publish": {"kind": "demon_radar",
