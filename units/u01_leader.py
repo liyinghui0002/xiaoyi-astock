@@ -107,8 +107,11 @@ class U01Leader(UnitBase):
                 kline_fail += 1
             score = base
             if not feat.get("missing"):
-                score += _clamp(feat["vol_ratio5_20"] / 2.0) * 8 + (7 if feat["above_ma20"] else 0) \\
+                score += (
+                    _clamp(feat["vol_ratio5_20"] / 2.0) * 8
+                    + (7 if feat["above_ma20"] else 0)
                     + (5 if feat["consec_limit_up"] >= 1 else 0)
+                )
             score = round(min(score, 100), 1)
             capital_first_reference_score = round(fund["score"] + score * 0.5, 1)
             score_breakdown = {
