@@ -63,14 +63,14 @@ def eastmoney_research_reports(*, report_type: str = "industry", code: str | Non
             continue
         info_code, encode_url = row.get("infoCode"), row.get("encodeUrl")
         if report_type == "stock" and info_code:
-            detail_url = "https://pdf.dfcfw.com/pdf/H3_" + str(info_code) + "_1.pdf"
+            detail_url = "https://data.eastmoney.com/report/zw_industry.jshtml?infocode=" + str(info_code)
         elif encode_url:
             template = ("https://data.eastmoney.com/report/zw_strategy.jshtml?encodeUrl="
                         if report_type == "strategy" else
                         "https://data.eastmoney.com/report/zw_macresearch.jshtml?encodeUrl=")
             detail_url = template + str(encode_url)
         elif info_code:
-            detail_url = "https://data.eastmoney.com/report/zw_industry.jshtml?encodeUrl=" + str(info_code)
+            detail_url = "https://data.eastmoney.com/report/zw_industry.jshtml?infocode=" + str(info_code)
         else:
             detail_url = None
         out.append({"title": row.get("title") or row.get("reportTitle"),
@@ -78,6 +78,7 @@ def eastmoney_research_reports(*, report_type: str = "industry", code: str | Non
                     "author": row.get("author"), "publish_date": row.get("publishDate"),
                     "rating": row.get("emRatingName") or row.get("ratingName"),
                     "stock_code": row.get("stockCode") or row.get("code"),
+                    "stock_name": row.get("stockName"), "industry_name": row.get("industryName"),
                     "info_code": info_code, "detail_url": detail_url,
                     "source": "eastmoney_research", "report_type": report_type})
     return out
