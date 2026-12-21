@@ -131,12 +131,13 @@ class U01Leader(UnitBase):
                     risks.append(f"连{feat['consec_limit_up']}板，加速分歧风险")
             if s["turnover"] > 30:
                 risks.append(f"换手{s['turnover']}%偏高")
+            vwap_text = (f"{fund['price_vs_vwap_pct']}%"
+                         if fund["price_vs_vwap_pct"] is not None else "缺失")
             item = {
                 "symbol": s["symbol"], "name": s["name"], "score": score,
                 "reason": (f"主线{'/'.join(s['_boards'])}(板块涨{s['_board_chg']:.1f}%)；涨{s['change_pct']}%，"
                            f"成交额{round(s['amount'] / 1e8, 2)}亿，换手{s['turnover']}%；"
-                           f"资金行为评分{fund['score']:.1f}/50，分时均价偏离"
-                           f"{fund['price_vs_vwap_pct'] if fund['price_vs_vwap_pct'] is not None else '缺失'}%"),
+                           f"资金行为评分{fund['score']:.1f}/50，分时均价偏离{vwap_text}"),
                 "evidence": ev, "fact_ref": fact_ref,
                 "source_ids": ["fact:market_all", "sina_kline"] + (["pool:u13_fund_flow"] if fund["observation_available"] else []),
                 "source_timestamp": str(s.get("ticktime") or "missing"),
@@ -174,7 +175,9 @@ class U01Leader(UnitBase):
                     "main_lines": [b["name"] for b in lines],
                     "fact_date": fact["data_date"],
                     "fund_observations": len(fund_observations),
-                    "fund_observation_missing_for_pre_top": max(0, len(prelim) - sum(1 for _, s, *_ in prelim if s["symbol"] in fund_observations))}
+                    "fund_observation_missing_for_pre_top": max(0, len(prelim) - sum(1 for _, s, *_ in prelim if s["symbol"] in fund_observations)),
+            "vwap_confirmation_count": sum(1 for _, _, fund, *_ in prelim if fund["price_vs_vwap_pct"] is not None),
+            "vwap_confirmation_missing": sum(1 for _, _, fund, *_ in prelim if fund["price_vs_vwap_pct"] is None)}
         return {
             "status": "success",
             "boxes": boxes,
