@@ -8,7 +8,7 @@ from __future__ import annotations
 from typing import Any
 
 from core import facts, pool as shared_pool, sources
-from .fund_scoring import leader_fund_score
+from .fund_scoring import capital_behavior_reference_score
 from core.features import kline_features
 from core.unit import UnitBase
 
@@ -81,7 +81,7 @@ class U01Leader(UnitBase):
         for s in pool.values():
             if s["change_pct"] < 2:
                 continue
-            fund = leader_fund_score(s, fund_observations.get(s["symbol"]))
+            fund = capital_behavior_reference_score(s, fund_observations.get(s["symbol"]))
             # 保留原龙头策略评分；另算资金优先综合参考分用于预筛排序。
             strategy_base = (_clamp(s["_board_chg"] / 5.0) * 30
                              + _clamp(s["change_pct"] / max(s["change_pct"], 9.8) * 0.9) * 25
