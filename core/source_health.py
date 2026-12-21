@@ -6,6 +6,7 @@ changes a source or business unit. Callers choose a unit-local path.
 from __future__ import annotations
 
 import json
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -38,7 +39,9 @@ def record_source_check(
         if not isinstance(error_type, str) or not error_type.strip():
             raise ValueError("error_type_required_for_error_status")
         # Store only a short type/code label, never exception messages or URLs.
-        error_type = error_type.strip()[:80]
+        error_type = error_type.strip()
+        if not re.fullmatch(r"[A-Za-z0-9_.-]{1,80}", error_type):
+            raise ValueError("error_type_must_be_safe_label")
     else:
         error_type = None
 
