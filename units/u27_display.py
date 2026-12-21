@@ -1,7 +1,7 @@
 """U27 推荐展示与用户通知单元（v2 重建版）。
 
 汇总当日全部池公开结论，生成当日简报（markdown，写入 reports/，可入库供用户查看）；
-通知动作本身由用户/调度器触发本单元实现，不做主动外发。
+选股简报支持可选邮件发送；做T提醒仍由其独立通知安排负责。
 简报只含公开结论，绝不包含用户私有持仓明细（U08 私有数据不进入简报）。
 """
 from __future__ import annotations
@@ -143,7 +143,10 @@ class U27Display(UnitBase):
         rpt = ROOT / ("reports-test" if self.mode == "test" else "reports")
         rpt.mkdir(parents=True, exist_ok=True)
         path = rpt / f"daily_brief_{day}.md"
-        path.write_text("\n".join(lines), encoding="utf-8")
+        report_text = "\n".join(lines)
+        path.write_text(report_text, encoding="utf-8")
+        # 选股简报邮件与做T提醒分开；邮件失败不影响简报落盘。
+        email_delivery = _send_report_email(report_text, day)
 
         rel_dir = "reports-test" if self.mode == "test" else "reports"
         rel_file = f"{rel_dir}/daily_brief_{day}.md"
