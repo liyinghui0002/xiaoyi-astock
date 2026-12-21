@@ -9,7 +9,7 @@ from typing import Any
 from core import facts, pool as shared_pool, sources
 from core.features import kline_features
 from core.unit import UnitBase
-from .fund_scoring import capital_behavior_reference_score
+from .fund_scoring import capital_behavior_reference_score, load_current_fund_observations
 
 
 def _c(x, lo=0.0, hi=1.0):
@@ -40,10 +40,8 @@ class U07OmissionScan(UnitBase):
         rows: list[dict[str, Any]] = fact["payload"]
         fact_ref = {"kind": fact["kind"], "data_date": fact["data_date"], "collected_at": fact["collected_at"]}
         # U13资金观察是可选证据，缺失时不影响本策略独立运行。
-        fund_record = shared_pool.read_output("u13_fund_flow", mode=self.mode) or {}
-        fund_payload = fund_record.get("payload") or {}
-        fund_observations = {x.get("symbol"): x for x in (fund_payload.get("observations") or [])
-                             if isinstance(x, dict) and x.get("symbol")}
+        fund_record = shared_pool.read_output("u13_fund_flow", mode=self.mode)
+        fund_observations, fund_feed = load_current_fund_observations(fund_record, fact["data_date"])
 
         # 其他单元的公开候选（只读池，用于"遗漏"判定；不改写）
         from core.pool import read_all_outputs
@@ -119,7 +117,7 @@ class U07OmissionScan(UnitBase):
             else:
                 pending.append(item)
 
-        rec.sort(key=lambda x: x["evidence"]["capital_first_reference_score"], reverse=True)
+        rec.sort(key=lambda x: x["score"], reverse=True)
         for e in rec[p["recommend_max"]:]:
             cand.append(e)
         rec = rec[: p["recommend_max"]]
@@ -136,7 +134,7 @@ class U07OmissionScan(UnitBase):
                     "kline_coverage": round(kline_ok / max(len(pre), 1), 2),
                     "omitted_count": sum(1 for i in raw if i["evidence"]["omitted_by_others"]),
                     "fact_date": fact["data_date"],
-                    "fund_observation_count": len(fund_observations),
+                    "fund_feed": fund_feed, "fund_observation_count": len(fund_observations),
                     "fund_observation_available": sum(1 for i in raw if i["evidence"]["fund_behavior"]["observation_available"]),
                     "fund_observation_missing": sum(1 for i in raw if not i["evidence"]["fund_behavior"]["observation_available"])}
         return {
