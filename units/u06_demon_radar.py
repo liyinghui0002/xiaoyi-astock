@@ -8,6 +8,7 @@ from typing import Any
 
 from core import facts, pool as shared_pool
 from core.unit import UnitBase
+from .fund_scoring import leader_fund_score
 
 
 def _c(x, lo=0.0, hi=1.0):
@@ -75,7 +76,7 @@ class U06DemonRadar(UnitBase):
                            f"流通市值{round(s['nmc'] / 1e4, 1)}亿；高波动情绪特征"
                            + (f"；{name_hint}" if name_hint else "")),
                 "evidence": ev, "fact_ref": fact_ref,
-                "source_ids": ["fact:market_all" + (["pool:u13_fund_flow"] if fund["observation_available"] else []),
+                "source_ids": ["fact:market_all"] + (["pool:u13_fund_flow"] if fund["observation_available"] else []),
                 "source_timestamp": str(s.get("ticktime") or "missing"),
                 "risks": ["高波动妖股风险极大：停牌核查/监管关注",
                           "题材关联可能缺乏实质业务支撑（传闻待核实）",
