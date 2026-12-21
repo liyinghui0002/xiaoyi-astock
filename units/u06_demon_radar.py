@@ -96,7 +96,6 @@ class U06DemonRadar(UnitBase):
             cand.append(e)
         rec = rec[: p["recommend_max"]]
         cand.sort(key=lambda x: x["score"], reverse=True)
-        watch.sort(key=lambda x: x["score"], reverse=True)
         for e in cand[p["candidate_max"]:]:
             watch.append(e)
         cand = cand[: p["candidate_max"]]
