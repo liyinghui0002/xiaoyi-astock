@@ -6,7 +6,6 @@
 from __future__ import annotations
 
 from typing import Any
-from pathlib import Path
 from time import perf_counter
 
 from core import facts, source_health, sources
