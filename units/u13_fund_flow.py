@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import re
+import time
 from typing import Any
 
 from core import facts, sources
@@ -15,6 +16,36 @@ from core.unit import UnitBase
 
 def _digits(sym: str) -> str:
     return "".join(ch for ch in (sym or "") if ch.isdigit())
+
+
+def _tracked_source_call(store, source_id: str, fetcher, *args):
+    """记录本单元的数据源调用结果；健康日志写入失败不得影响原始取数结果。"""
+    started = time.perf_counter()
+    try:
+        result = fetcher(*args)
+    except Exception as exc:
+        try:
+            store.record_source_health(source_id, "error",
+                                       max(0.0, (time.perf_counter() - started) * 1000),
+                                       0, type(exc).__name__)
+        except Exception:
+            pass
+        raise
+    if isinstance(result, (list, tuple)):
+        sample_count = len(result)
+    elif isinstance(result, dict):
+        ticks = result.get("ticks")
+        sample_count = len(ticks) if isinstance(ticks, list) else (1 if result else 0)
+    else:
+        sample_count = 1 if result is not None else 0
+    try:
+        store.record_source_health(
+            source_id, "success" if sample_count else "empty",
+            max(0.0, (time.perf_counter() - started) * 1000), sample_count,
+        )
+    except Exception:
+        pass
+    return result
 
 
 class U13FundFlow(UnitBase):
@@ -41,13 +72,13 @@ class U13FundFlow(UnitBase):
         mf_map: dict[str, dict[str, Any]] = {}
         lhb_fail = mf_fail = 0
         try:
-            for r in sources.lhb_list(30):
+            for r in _tracked_source_call(self.store, "eastmoney_lhb", sources.lhb_list, 30):
                 if r.get("code"):
                     lhb_map[re.sub(r"\D", "", r["code"])] = r
         except sources.FetchError:
             lhb_fail = 1
         try:
-            for r in sources.moneyflow_rank(30):
+            for r in _tracked_source_call(self.store, "sina_moneyflow_rank", sources.moneyflow_rank, 30):
                 code = re.sub(r"\D", "", str(r.get("code") or r.get("symbol") or ""))
                 if code:
                     mf_map[code] = r
@@ -62,7 +93,7 @@ class U13FundFlow(UnitBase):
             bias = None
             if i < p["minute_sample"]:
                 try:
-                    m = sources.tencent_minute(s["symbol"])
+                    m = _tracked_source_call(self.store, "tencent_minute", sources.tencent_minute, s["symbol"])
                     last = (m.get("ticks") or [None])[-1]
                     if last and last.get("cum_amount") and last.get("cum_volume"):
                         avg = last["cum_amount"] / (last["cum_volume"] * 100)
