@@ -154,18 +154,20 @@ class UnitStore:
 
     # ------------------------------------------------------------ 查询
     def first_entry_time(self, symbol: str, strategy_id: str = "") -> str | None:
+        """Return the first event for this exact strategy, never a unit-wide fallback."""
         row = self.conn.execute(
             "SELECT MIN(event_time) t FROM events WHERE unit_id=? AND symbol=? "
-            "AND strategy_id IN (?, ?) AND box NOT IN ('runlog','rulever')",
-            (self.unit_id, symbol, strategy_id or self.unit_id, self.unit_id),
+            "AND strategy_id=? AND box NOT IN ('runlog','rulever')",
+            (self.unit_id, symbol, strategy_id or self.unit_id),
         ).fetchone()
         return row["t"] if row and row["t"] else None
 
     def current_event(self, symbol: str, strategy_id: str = "") -> sqlite3.Row | None:
+        """Return the latest business event for this exact strategy only."""
         return self.conn.execute(
-            "SELECT * FROM events WHERE unit_id=? AND symbol=? AND strategy_id IN (?, ?) "
+            "SELECT * FROM events WHERE unit_id=? AND symbol=? AND strategy_id=? "
             "AND box NOT IN ('runlog','rulever','history','risk') ORDER BY id DESC LIMIT 1",
-            (self.unit_id, symbol, strategy_id or self.unit_id, self.unit_id),
+            (self.unit_id, symbol, strategy_id or self.unit_id),
         ).fetchone()
 
     def query(self, sql: str, params: tuple = ()) -> list[sqlite3.Row]:

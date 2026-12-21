@@ -89,7 +89,7 @@ class U13FundFlow(UnitBase):
                            f"涨{s['change_pct']}%"
                            + (f"，价格相对分时均价{bias:+.2f}%" if bias is not None else "")
                            + tag_txt),
-                "evidence": {"amount": s["amount"], "turnover": s["turnover"],
+                "evidence": {"rank": i + 1, "amount": s["amount"], "turnover": s["turnover"],
                              "change_pct": s["change_pct"], "volume": s["volume"],
                              "price_vs_vwap_pct": bias, "fact_ref": fact_ref,
                              "lhb": lhb, "moneyflow": mf,
@@ -113,5 +113,16 @@ class U13FundFlow(UnitBase):
                                         "amount_yi": round(i["evidence"]["amount"] / 1e8, 2),
                                         "price_vs_vwap_pct": i["evidence"]["price_vs_vwap_pct"]}
                                        for i in watch[:10]],
+                            "observations": [{
+                                "symbol": i["symbol"], "name": i["name"],
+                                "rank": i["evidence"]["rank"],
+                                "amount": i["evidence"]["amount"],
+                                "turnover": i["evidence"]["turnover"],
+                                "change_pct": i["evidence"]["change_pct"],
+                                "price_vs_vwap_pct": i["evidence"]["price_vs_vwap_pct"],
+                                "lhb": i["evidence"]["lhb"],
+                                "moneyflow": i["evidence"]["moneyflow"],
+                                "source_timestamp": i["source_timestamp"],
+                            } for i in watch],
                             "fact_ref": fact_ref},
                 "notes": {"note": "代理口径与榜单局限已在证据与 coverage 标注"}}
