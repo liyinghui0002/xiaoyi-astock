@@ -1,0 +1,52 @@
+{
+  "version": "v1",
+  "effective_from": "2026-01-01",
+  "timezone": "Asia/Shanghai",
+  "note": "时段精确到分；区间左闭右开；continuous=true 为可连续竞价时段。盘后固定价格交易规则以交易所最新公告为准。",
+  "sessions": [
+    {
+      "id": "pre_auction",
+      "name": "盘前集合竞价",
+      "start": "09:15",
+      "end": "09:25",
+      "continuous": false,
+      "note": "09:20-09:25 不可撤单"
+    },
+    {
+      "id": "morning",
+      "name": "上午连续竞价",
+      "start": "09:30",
+      "end": "11:30",
+      "continuous": true
+    },
+    {
+      "id": "midday_break",
+      "name": "午间休市",
+      "start": "11:30",
+      "end": "13:00",
+      "continuous": false
+    },
+    {
+      "id": "afternoon",
+      "name": "下午连续竞价",
+      "start": "13:00",
+      "end": "14:57",
+      "continuous": true
+    },
+    {
+      "id": "close_auction",
+      "name": "收盘集合竞价",
+      "start": "14:57",
+      "end": "15:00",
+      "continuous": false
+    },
+    {
+      "id": "after_hours",
+      "name": "盘后固定价格交易",
+      "start": "15:00",
+      "end": "15:30",
+      "continuous": false,
+      "note": "2026-07-06起扩展至全部A股和ETF，以交易所规则为准"
+    }
+  ]
+}

@@ -16,8 +16,8 @@
                │ 取数
 ┌──────────────▼─────────────────────────────┐
 │ 公共基座 core/（零业务判断）                  │
-│  clock/httputil/sources/features/facts/    │
-│  pool/store/unit                            │
+│  clock/calendar/httputil/sources/features/  │
+│  facts/pool/store/unit                       │
 └────────────────────────────────────────────┘
 ```
 
@@ -50,7 +50,7 @@
 - `data_date`：数据归属交易日；
 - `source_timestamp`：源时间（无则 "missing"，禁止编造）；
 - `collected_at`：采集时间。
-所有时间统一 Asia/Shanghai（core/clock.py）。
+所有时间统一 Asia/Shanghai（core/clock.py）。交易日与时段判定走 `core/calendar.py`：本地缓存日历（data/calendar/，随仓入库）+ 人工 override，覆盖法定节假日、调休与周末；日历缺年份时保守休市，不猜测开市。
 
 ## 4. 命令行
 

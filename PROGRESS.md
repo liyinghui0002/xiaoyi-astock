@@ -1,7 +1,7 @@
 # 小艺选股做T · 进度一览表（实时更新）
 
 > **更新约定**：每完成一个大框架 / 一个单元 / 一次架构级修复，本表立即更新并推送 GitHub。
-> 最后更新：2026-12-21 ｜ 版本：v2.1.2（注册表对齐 + 层级执行顺序 + 测试隔离修复）
+> 最后更新：2026-12-21 ｜ 版本：v2.1.3（接入 A 股交易日历：法定节假日 / 调休 / 周末统一判定）
 
 ---
 
@@ -67,6 +67,7 @@
 
 ## 五、验证记录
 
+- 2026-12-21（v2.1.3）：接入 A 股交易日历。新增 `core/calendar.py`（本地缓存日历 + 人工 override + 六段精确到分时段），日历数据随仓入库 `data/calendar/`（2026 年 242 个交易日，对照上证公告〔2025〕45号交叉核验）；`core/clock.py` 的交易日判定由"只判周末"切换为日历判定，日历缺年份时保守休市、不猜测开市；既有时段名（premarket/auction/intraday/noon/afternoon/close/afterhours）保持兼容。新增 `tests/test_calendar_clock.py` 14 项（节假日休市、节后首开、调休周末休市、时段边界、未知年份保守关闭、override 生效/过期）全部通过。`--test --force` 全量回归 25 success + 2 skipped，自检 27/27 通过；正式 reports/ 与 pool 未被写入。
 - 2026-12-21（v2.1.2）：架构级修复三项，均在 `dev/registry-align-and-feed-order` 分支验证。
   - **E-17 注册表对齐**：PLANNED 由蓝图草案名（u15_premarket 等）改为实现 unit_id（u15_global_review 等），并加 `ORDERED_IDS == sorted(UNITS)` 一致性断言；`cli list` 恢复 27/27 正确识别，不再误报未实现。
   - **E-18 层级执行顺序**：`ORDERED_IDS` 由字母序改为 供给(u14)→情报/生态(u05/u10/u11/u12/u13/u15)→选股(u01/u02/u03/u04/u06/u07)→做T(u08/u09)→复核(u19)→时段(u16/u17/u18/u20/u21/u22)→复盘(u23/u24/u25/u26)→展示(u27)；修复首轮消费单元在 facts 写入前读取导致的全量 insufficient_data。
