@@ -6,7 +6,7 @@ from typing import Any
 from core import facts, pool as shared_pool, sources
 from core.features import kline_features
 from core.unit import UnitBase
-from .fund_scoring import leader_fund_score
+from .fund_scoring import capital_behavior_reference_score
 
 
 def _c(x, lo=0.0, hi=1.0):
@@ -76,7 +76,7 @@ class U03OldLeader(UnitBase):
                      + (8 if feat["zt_count_10"] >= 1 else 0)
                      + (7 if feat["breakout20"] else 0))
             score = round(min(score, 100), 1)
-            fund = leader_fund_score(s, fund_observations.get(s["symbol"]))
+            fund = capital_behavior_reference_score(s, fund_observations.get(s["symbol"]))
             capital_first_reference_score = round(fund["score"] + score * 0.5, 1)
             ev = {"hist_gain_pct": round(hist_gain, 1), "hist_high": hist_high,
                   "kline": {kk: feat[kk] for kk in ("ret5", "ret20", "from_high60_pct", "vol_ratio5_20",
