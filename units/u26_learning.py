@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from core import pool, sources
+from core import features, pool, sources
 from core.unit import UnitBase
 
 STRATEGY_UNITS = ["u01_leader", "u02_second_leader", "u03_old_leader", "u04_ambush",
@@ -64,28 +64,34 @@ class U26Learning(UnitBase):
         with open(self._cases_path(), "a", encoding="utf-8") as f:
             for c in new_cases:
                 try:
-                    k = sources.sina_kline(c["symbol"], datalen=30)
+                    k = sources.sina_kline(c["symbol"], datalen=120)
                 except sources.FetchError:
                     k = []
                 if not k or len(k) < 2:
                     kline_fail += 1
                     outcome, ret = "pending", None
+                    align_note = "无日线数据"
                 else:
                     kline_ok += 1
-                    closes = [r0["close"] for r0 in k]
-                    ret = (closes[-1] / closes[-min(len(closes), p["horizon_days"])] - 1) * 100 \
-                        if closes[-min(len(closes), p["horizon_days"])] else None
-                    if ret is None:
-                        outcome = "pending"
-                    elif ret >= p["win_threshold"]:
-                        outcome = "success"
-                    elif ret <= p["lose_threshold"]:
-                        outcome = "fail"
+                    # 按推荐日在升序日线中对齐基准交易日，取其后第 horizon 个交易日收盘
+                    fr = features.forward_return(k, c["pick_date"], p["horizon_days"])
+                    if fr["status"] == "verified":
+                        ret = fr["ret_pct"]
+                        if ret is None:
+                            outcome = "pending"
+                        elif ret >= p["win_threshold"]:
+                            outcome = "success"
+                        elif ret <= p["lose_threshold"]:
+                            outcome = "fail"
+                        else:
+                            outcome = "pending"
+                        align_note = f"基准 {fr['base_date']} → 验证 {fr['end_date']}"
                     else:
-                        outcome = "pending"
+                        outcome, ret = "pending", None
+                        align_note = fr.get("reason", fr["status"])
                 verified[outcome] = verified.get(outcome, 0) + 1
                 case = {**c, "outcome": outcome, "ret_pct": round(ret, 2) if ret is not None else None,
-                        "horizon_days": p["horizon_days"],
+                        "horizon_days": p["horizon_days"], "align_note": align_note,
                         "note": "案例用于策略改进参考，不构成策略自动改写"}
                 f.write(json.dumps(case, ensure_ascii=False) + "\n")
                 item = {

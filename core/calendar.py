@@ -8,6 +8,9 @@
 - 时段配置读 ``session_window.json``，精确到分，区间左闭右开。
 - 本模块只负责“读数据 + 判定”，不改动调度、参数与推送链路。
 - 日历数据随仓发布（data/calendar/ 入库）；本模块不联网拉取，缺年份时调用方保守处理。
+- 2027 状态：交易所休市公告尚未发布，本地无 trade_calendar_2027.json，is_trading_day 返回 None
+  （unknown），调用方按保守休市处理。data/calendar/holiday_reference_2027.json 仅为国办放假参考底稿，
+  禁止用于交易日判定；待交易所公告后再生成正式 2027 日历。
 
 被 clock 与各时段单元共同调用：
     from core import calendar

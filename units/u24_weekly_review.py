@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from core import pool, sources
+from core import features, pool, sources
 from core.unit import UnitBase
 
 STRATEGY_UNITS = ["u01_leader", "u02_second_leader", "u03_old_leader", "u04_ambush",
@@ -46,28 +46,30 @@ class U24WeeklyReview(UnitBase):
         per_unit: dict[str, list[float]] = {}
         for sym, info in list(picks.items())[: p["max_symbols"]]:
             try:
-                k = sources.sina_kline(sym, datalen=30)
+                k = sources.sina_kline(sym, datalen=120)
             except sources.FetchError:
                 k = []
             if not k or len(k) < 2:
                 kline_fail += 1
                 continue
+            # 按推荐日在升序日线中对齐基准交易日，取其后第 horizon 个交易日收盘；不足则标待验证
+            fr = features.forward_return(k, info["data_date"], p["horizon_days"])
+            if fr["status"] != "verified":
+                kline_fail += 1
+                continue
             kline_ok += 1
-            closes = [r["close"] for r in k]
-            # 推荐日之后的 horizon 收益（推荐日=池历史 data_date，日线对齐取近似：用推荐日收盘为基）
-            base = closes[min(len(closes) - 1, p["horizon_days"])]  # 简化：取 horizon 天前收盘作基
-            last = closes[-1]
-            ret = (last / base - 1) * 100 if base else None
+            base, last, ret = fr["base_close"], fr["end_close"], fr["ret_pct"]
             if ret is None:
                 continue
             for uid in info["units"]:
                 per_unit.setdefault(uid, []).append(ret)
             item = {
                 "symbol": sym, "name": info["name"], "score": None,
-                "reason": f"推荐后表现 {ret:+.2f}%（近{p['horizon_days']}日口径，基{base}→现{last}）",
+                "reason": f"推荐后表现 {ret:+.2f}%（基准 {fr['base_date']} → 验证 {fr['end_date']}）",
                 "evidence": {"units": sorted(info["units"]), "pick_date": info["data_date"],
                              "base_close": base, "last_close": last, "ret_pct": round(ret, 2),
-                             "method_note": "数据积累初期采用近似口径：最新收盘 vs N日前收盘"},
+                             "base_date": fr["base_date"], "end_date": fr["end_date"],
+                             "method_note": "按推荐日对齐日线：基准交易日收盘 → 其后第 horizon 个交易日收盘"},
                 "source_ids": ["pool:outputs_history", "sina_kline"],
                 "source_timestamp": str(k[-1].get("day") or "missing"),
                 "risks": ["数据积累初期样本极小，排名不代表长期有效性"],

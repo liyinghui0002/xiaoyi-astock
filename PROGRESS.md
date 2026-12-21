@@ -1,7 +1,7 @@
 # 小艺选股做T · 进度一览表（实时更新）
 
 > **更新约定**：每完成一个大框架 / 一个单元 / 一次架构级修复，本表立即更新并推送 GitHub。
-> 最后更新：2026-12-21 ｜ 版本：v2.1.3（接入 A 股交易日历：法定节假日 / 调休 / 周末统一判定）
+> 最后更新：2026-12-21 ｜ 版本：v2.1.4（收益验证按推荐日对齐日线；修复阳线计数失真；接入龙虎榜/资金流榜单；2027 日历保守留待公告）
 
 ---
 
@@ -10,7 +10,7 @@
 - **仓库**：公共仓库 `xiaoyi-astock`（私有运行额度受限，改用公共仓库协作中转）
 - **重建依据**：《A股选股＋做T联合系统｜纯业务构思大蓝图》（见 `docs/blueprint.md`）
 - **架构阶段**：✅ v2 公共基座 + 共享信息数据池契约建成，示范单元跑通
-- **单元进度**：已实现 27 / 27（全部单元完成）——测试模式终跑 25 success + 2 正确 skipped（u08 无持仓 / u17 非竞价窗口），自检 27/27 通过
+- **单元进度**：已实现 27 / 27（全部单元完成）——测试模式终跑 24 success + 3 正确 skipped（u08 无持仓 / u17 非竞价窗口 / u26 无新案例），自检 27/27 通过
 - **当前系统结论（示例输出）**：市场阶段=震荡，情绪周期=高潮，涨停154家（详见池中 outputs/u05_ecosystem）
 
 ## 二、里程碑
@@ -41,9 +41,9 @@
 | U08 | u08_position_t | Position-T 持仓做T | ✅ v2 完成 | 持仓为私有数据，不发布到池 |
 | U09 | u09_candidate_t | Candidate-T 非持仓做T | ✅ v2 完成 | 候选来源=池中各单元公开输出 |
 | U10 | u10_announcement | 公告/公司事件/政策情报 | ✅ v2 完成 | 新浪公告源已验证可用 |
-| U11 | u11_theme_sentiment | 题材/产业链/社会舆情 | ✅ v2 完成 | 板块热度可用；社媒待补源 |
+| U11 | u11_theme_sentiment | 题材/产业链/社会舆情 | ✅ v2.1 完成 | 板块热度可用；社媒/传闻无合规公开源，不采信不编造 |
 | U12 | u12_risk_profile | 公司历史与风险档案 | ✅ v2 完成 | |
-| U13 | u13_fund_flow | 资金行为与市场资金数据 | ✅ v2 完成 | 无主力资金源，需代理口径标注 |
+| U13 | u13_fund_flow | 资金行为与市场资金数据 | ✅ v2.1 完成 | 代理口径 + 东财龙虎榜/新浪资金流榜单补充；局限已标注 |
 | U14 | u14_market_feed | 公共行情采集与快照 | ✅ v2 完成 | facts 供给全系统 |
 | U15 | u15_global_review | 盘前外部市场回顾 | ✅ v2 完成 | 外盘源（sina gb_*）已验证 |
 | U16 | u16_prewarm | 交易日预热 | ✅ v2 完成 | |
@@ -67,6 +67,12 @@
 
 ## 五、验证记录
 
+- 2026-12-21（v2.1.4）：四项遗留待办落地，均在 `dev/registry-align-and-feed-order` 分支验证。
+  - **收益验证按推荐日对齐日线**：`core/features.py` 新增纯函数 `forward_return(rows, pick_date, horizon_days)`——在升序日线中定位不晚于推荐日的基准交易日，取其后第 horizon 个交易日收盘算收益；后续交易日不足或推荐日早于覆盖范围分别标 `pending` / `insufficient`，不再用"最新收盘 vs N 日前收盘"近似凑数。U24 周复盘、U26 案例库均切换到该口径（日线 datalen 30→120 以覆盖推荐日）。
+  - **修复阳线计数失真（E-21）**：`up_days_20` 原用收盘价 `c >= 0` 判断阳线（收盘价恒正，指标恒为 1.0，U07 该项恒拿满分），改为按日涨跌幅 `pct > 0` 计数。
+  - **接入龙虎榜/资金流榜单**：`core/sources.py` 新增 `lhb_list`（东财 datacenter-web 公开龙虎榜）与 `moneyflow_rank`（新浪个股资金流排行）；U13 作为补充证据挂载，不改评分权重。已实测：龙虎榜当日可达（示例 301689 电科思仪，机构买入说明）；资金流样本净额多为 0，r0/r3 分层口径未公开，仅作补充参考。U11 舆情无源标注强化（社媒/传闻无合规公开源，不采信、不编造）。
+  - **2027 日历保守处理**：交易所 2027 休市公告尚未发布，ashareapi 2027 返回 0 行；本地不生成 2027 正式日历，`is_trading_day` 返回 None（unknown）→ 调用方保守休市。`data/calendar/holiday_reference_2027.json` 仅为国办 2027 放假安排参考底稿（含调休上班周末待交易所确认清单），禁止用于交易日判定；待公告后据此生成正式日历。
+  - 回归：`python3 -m unittest discover -s tests` 20 项全绿（新增 `tests/test_forward_return.py` 6 项，覆盖对齐/回退/pending/insufficient/空数据/阳线计数）；`--test --force` 全量 **24 success + 3 正确 skipped**（u08 无持仓 / u17 非竞价窗口 / u26 无新案例），自检 **27/27 通过**；正式 reports/ 与正式 pool 未被写入。
 - 2026-12-21（v2.1.3）：接入 A 股交易日历。新增 `core/calendar.py`（本地缓存日历 + 人工 override + 六段精确到分时段），日历数据随仓入库 `data/calendar/`（2026 年 242 个交易日，对照上证公告〔2025〕45号交叉核验）；`core/clock.py` 的交易日判定由"只判周末"切换为日历判定，日历缺年份时保守休市、不猜测开市；既有时段名（premarket/auction/intraday/noon/afternoon/close/afterhours）保持兼容。新增 `tests/test_calendar_clock.py` 14 项（节假日休市、节后首开、调休周末休市、时段边界、未知年份保守关闭、override 生效/过期）全部通过。`--test --force` 全量回归 25 success + 2 skipped，自检 27/27 通过；正式 reports/ 与 pool 未被写入。
 - 2026-12-21（v2.1.2）：架构级修复三项，均在 `dev/registry-align-and-feed-order` 分支验证。
   - **E-17 注册表对齐**：PLANNED 由蓝图草案名（u15_premarket 等）改为实现 unit_id（u15_global_review 等），并加 `ORDERED_IDS == sorted(UNITS)` 一致性断言；`cli list` 恢复 27/27 正确识别，不再误报未实现。
