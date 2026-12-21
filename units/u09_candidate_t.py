@@ -137,7 +137,8 @@ class U09CandidateT(UnitBase):
             elif score >= p["candidate_min"]:
                 cand.append(item)
 
-        coverage = {"candidates_in": len(candidates), "pool_candidates_in": pool_candidates_in,\n                    "user_watch_symbols_in": user_watch_symbols_in, "evaluated": len(scored),
+        coverage = {"candidates_in": len(candidates), "pool_candidates_in": pool_candidates_in,
+                    "user_watch_symbols_in": user_watch_symbols_in, "evaluated": len(scored),
                     "minute_fail": minute_fail, "fact_date": fact["data_date"],
                     "subscribe_units": p["subscribe_units"]}
         return {
