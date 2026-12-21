@@ -44,7 +44,7 @@ class U01Leader(UnitBase):
         fact_ref = {"kind": fact["kind"], "data_date": fact["data_date"], "collected_at": fact["collected_at"]}
         # U13 资金观察是可选证据，缺失时继续运行，不作为门禁。
         fund_record = shared_pool.read_output("u13_fund_flow", mode=self.mode)
-        fund_observations, fund_feed = load_current_fund_observations(fund_record, fact["data_date"])
+        fund_observations, fund_feed = load_current_fund_observations(fund_record, fact["data_date"], fact["collected_at"])
 
         # ---- 主线识别（本单元自己的业务判断）----
         lines: list[dict[str, Any]] = []
