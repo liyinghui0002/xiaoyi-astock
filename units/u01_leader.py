@@ -8,7 +8,7 @@ from __future__ import annotations
 from typing import Any
 
 from core import facts, pool as shared_pool, sources
-from .fund_scoring import capital_behavior_reference_score
+from .fund_scoring import capital_behavior_reference_score, load_current_fund_observations
 from core.features import kline_features
 from core.unit import UnitBase
 
@@ -43,10 +43,8 @@ class U01Leader(UnitBase):
         rows: list[dict[str, Any]] = fact["payload"]
         fact_ref = {"kind": fact["kind"], "data_date": fact["data_date"], "collected_at": fact["collected_at"]}
         # U13 资金观察是可选证据，缺失时继续运行，不作为门禁。
-        fund_record = shared_pool.read_output("u13_fund_flow", mode=self.mode) or {}
-        fund_payload = fund_record.get("payload") or {}
-        fund_observations = {x.get("symbol"): x for x in (fund_payload.get("observations") or [])
-                             if isinstance(x, dict) and x.get("symbol")}
+        fund_record = shared_pool.read_output("u13_fund_flow", mode=self.mode)
+        fund_observations, fund_feed = load_current_fund_observations(fund_record, fact["data_date"])
 
         # ---- 主线识别（本单元自己的业务判断）----
         lines: list[dict[str, Any]] = []
@@ -82,15 +80,15 @@ class U01Leader(UnitBase):
             if s["change_pct"] < 2:
                 continue
             fund = capital_behavior_reference_score(s, fund_observations.get(s["symbol"]))
-            # 保留原龙头策略评分；另算资金优先综合参考分用于预筛排序。
+            # 保留原龙头策略评分；资金参考分仅作旁路证据，不改变原预筛排序。
             strategy_base = (_clamp(s["_board_chg"] / 5.0) * 30
                              + _clamp(s["change_pct"] / max(s["change_pct"], 9.8) * 0.9) * 25
                              + _clamp(s["amount"] / 3e9) * 20
                              + _clamp(s["turnover"] / 20.0) * 10
                              + _clamp(s["nmc"] / 5e6) * 5)
-            reference_rank = fund["score"] + min(strategy_base, 100) * 0.5
-            prelim.append((reference_rank, strategy_base, s, fund))
-        prelim.sort(key=lambda x: x[0], reverse=True)
+            reference_rank = strategy_base
+            prelim.append((strategy_base, strategy_base, s, fund))
+        prelim.sort(key=lambda x: x[0], reverse=True)  # 原龙头策略预筛顺序
         prelim = prelim[: p["pre_top"]]
 
         kline_ok = kline_fail = 0
@@ -164,7 +162,7 @@ class U01Leader(UnitBase):
                 failed.append(item)
 
         # ---- 数量上限（超出按分数降级，不删除）----
-        rec.sort(key=lambda x: x["evidence"]["score_breakdown"]["capital_first_reference_score"], reverse=True)
+        rec.sort(key=lambda x: x["score"], reverse=True)
         for e in rec[p["recommend_max"]:]:
             cand.append(e)
         rec = rec[: p["recommend_max"]]
@@ -182,11 +180,11 @@ class U01Leader(UnitBase):
                     "kline_coverage": round(kline_ok / max(len(prelim), 1), 2),
                     "main_lines": [b["name"] for b in lines],
                     "fact_date": fact["data_date"],
-                    "fund_observations": len(fund_observations),
+                    "fund_feed": fund_feed, "fund_observations": len(fund_observations),
                     "fund_observation_missing_for_pre_top": max(0, len(prelim) - sum(1 for _, _, s, _ in prelim if s["symbol"] in fund_observations)),
             "vwap_confirmation_count": sum(1 for _, _, _, fund in prelim if fund["price_vs_vwap_pct"] is not None),
             "vwap_confirmation_missing": sum(1 for _, _, _, fund in prelim if fund["price_vs_vwap_pct"] is None),
-                    "ranking": "original score determines box; capital_first_reference_score orders within each box"}
+                    "ranking": "original strategy score determines pre_top, box and within-box order; capital reference is evidence only"}
         return {
             "status": "success",
             "boxes": boxes,
