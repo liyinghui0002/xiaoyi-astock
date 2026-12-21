@@ -4,10 +4,19 @@ from __future__ import annotations
 from typing import Type
 
 from core.unit import UnitBase
+from units.u01_leader import U01Leader
+from units.u02_second_leader import U02SecondLeader
+from units.u03_old_leader import U03OldLeader
+from units.u04_ambush import U04Ambush
 from units.u05_ecosystem import U05Ecosystem
+from units.u06_demon_radar import U06DemonRadar
+from units.u07_omission_scan import U07OmissionScan
 from units.u14_market_feed import U14MarketFeed
 
-UNITS: dict[str, Type[UnitBase]] = {c.unit_id: c for c in [U14MarketFeed, U05Ecosystem]}
+UNITS: dict[str, Type[UnitBase]] = {c.unit_id: c for c in [
+    U14MarketFeed, U05Ecosystem,
+    U01Leader, U02SecondLeader, U03OldLeader, U04Ambush, U06DemonRadar, U07OmissionScan,
+]}
 
 ORDERED_IDS = sorted(UNITS)
 
