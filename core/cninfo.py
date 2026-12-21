@@ -24,12 +24,13 @@ UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
 
 
 def _exchange(code: str) -> tuple[str, str]:
+    # 92xxxx 是北交所代码，必须先于上海 9xxxx B 股规则匹配。
+    if code.startswith(("4", "8", "92")):
+        return "bj", "bj"
     if code.startswith(("6", "5", "9")):
         return "sse", "shkcp" if code.startswith(("688", "689")) else "sh"
     if code.startswith(("0", "2", "3")):
         return "szse", "szcy" if code.startswith("3") else "sz"
-    if code.startswith(("4", "8", "92")):
-        return "bj", "bj"
     raise ValueError("unsupported_a_share_code")
 
 
