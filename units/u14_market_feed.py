@@ -6,8 +6,10 @@
 from __future__ import annotations
 
 from typing import Any
+from pathlib import Path
+from time import perf_counter
 
-from core import facts, sources
+from core import facts, source_health, sources
 from core.clock import today_str
 from core.unit import UnitBase
 
@@ -26,6 +28,20 @@ class U14MarketFeed(UnitBase):
     default_params = {"max_pages": 60}
     uses_facts = ()
 
+    def _record_health(self, source_id: str, status: str, started: float, sample_count: int,
+                       error_type: str | None = None) -> None:
+        """Best-effort health note in this unit's mode-isolated directory."""
+        health_file = self.dir / ("source_health.test.jsonl" if self.mode == "test" else "source_health.jsonl")
+        try:
+            source_health.record_source_check(
+                health_file, source_id, status,
+                elapsed_ms=max(0, int((perf_counter() - started) * 1000)),
+                sample_count=sample_count, unit_id=self.unit_id, error_type=error_type,
+            )
+        except (OSError, ValueError, TypeError):
+            # Health telemetry must never fail or gate the market-data collection.
+            return
+
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
         p = ctx["params"]
         date = today_str()
@@ -35,11 +51,13 @@ class U14MarketFeed(UnitBase):
         seen: set[str] = set()
         dup_removed = 0
         pages_ok = pages_fail = 0
+        market_started = perf_counter()
         for pg in range(1, p["max_pages"] + 1):
             try:
                 page = sources.market_page(page=pg, num=100)
-            except sources.FetchError:
+            except sources.FetchError as exc:
                 pages_fail += 1
+                self._record_health("sina_rank", "error", market_started, len(rows), type(exc).__name__)
                 break
             if not page:
                 break
@@ -50,10 +68,16 @@ class U14MarketFeed(UnitBase):
                     continue
                 seen.add(s["symbol"])
                 rows.append(s)
+        if pages_fail == 0:
+            self._record_health("sina_rank", "success" if rows else "empty", market_started, len(rows))
+        total_started = perf_counter()
         try:
             total = sources.market_count()
-        except sources.FetchError:
+        except sources.FetchError as exc:
             total = None
+            self._record_health("sina_market_count", "error", total_started, 0, type(exc).__name__)
+        else:
+            self._record_health("sina_market_count", "success" if total is not None else "empty", total_started, 1 if total is not None else 0)
         gap = (total - len(rows)) if total is not None else None
         market_quality = {
             "status": "ok" if rows and (gap is None or abs(gap) <= 5) else "partial",
@@ -67,6 +91,7 @@ class U14MarketFeed(UnitBase):
                                       source_timestamp="missing", data_date=date, mode=self.mode)
 
         # ---- 指数 ----
+        index_started = perf_counter()
         try:
             q = sources.sina_quotes(INDEX_SYMBOLS)
             idx_rows = []
@@ -76,21 +101,27 @@ class U14MarketFeed(UnitBase):
                                  "price": v["price"],
                                  "change_pct": round((v["price"] - pc) / pc * 100, 2) if pc else None,
                                  "amount": v["amount"], "source_timestamp": v["source_timestamp"]})
+            self._record_health("sina_quotes", "success" if idx_rows else "empty", index_started, len(idx_rows))
             ref_idx = facts.write_fact("indexes", idx_rows,
                                        quality={"status": "ok" if idx_rows else "failed", "count": len(idx_rows)},
                                        source_timestamp=idx_rows[0]["source_timestamp"] if idx_rows else "missing",
                                        data_date=date, mode=self.mode)
-        except sources.FetchError:
+        except sources.FetchError as exc:
             idx_rows, ref_idx = [], None
+            self._record_health("sina_quotes", "error", index_started, 0, type(exc).__name__)
 
         # ---- 板块 ----
         board_refs: dict[str, Any] = {}
         board_counts: dict[str, int] = {}
         for kind in ("industry", "concept"):
+            board_started = perf_counter()
             try:
                 b = sources.boards(kind)
-            except sources.FetchError:
+            except sources.FetchError as exc:
                 b = []
+                self._record_health(f"sina_{kind}", "error", board_started, 0, type(exc).__name__)
+            else:
+                self._record_health(f"sina_{kind}", "success" if b else "empty", board_started, len(b))
             board_counts[kind] = len(b)
             if b:
                 board_refs[kind] = facts.write_fact(f"boards_{kind}", b,
