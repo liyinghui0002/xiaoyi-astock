@@ -14,18 +14,31 @@ class SourceHealthStoreTests(unittest.TestCase):
                 first = a.record_source_health("eastmoney_lhb", "success", 12.5, 3,
                                                checked_at="2026-12-22T07:00:00+08:00")
                 second = a.record_source_health("eastmoney_lhb", "error", 30, 0,
-                                                error_type="TimeoutError: secret-token",
+                                                error_type="TimeoutError",
                                                 checked_at="2026-12-22T07:01:00+08:00")
                 b.record_source_health("eastmoney_lhb", "empty", 8, 0)
                 rows = a.source_health_history("eastmoney_lhb")
                 self.assertEqual([r["id"] for r in rows], [second, first])
                 self.assertEqual(rows[0]["status"], "error")
-                self.assertEqual(rows[0]["error_type"], "TimeoutErrorsecret-token")
+                self.assertEqual(rows[0]["error_type"], "TimeoutError")
                 self.assertEqual(len(b.source_health_history()), 1)
                 self.assertEqual(len(a.source_health_history()), 2)
             finally:
                 a.close()
                 b.close()
+
+    def test_error_type_rejects_exception_message_or_token(self):
+        with tempfile.TemporaryDirectory() as td:
+            store = UnitStore("U13", Path(td) / "state.sqlite")
+            try:
+                with self.assertRaises(ValueError):
+                    store.record_source_health(
+                        "eastmoney_lhb", "error", 1, 0,
+                        error_type="TimeoutError: secret-token",
+                    )
+                self.assertEqual(store.source_health_history(), [])
+            finally:
+                store.close()
 
     def test_validation_rejects_bad_metrics(self):
         with tempfile.TemporaryDirectory() as td:
