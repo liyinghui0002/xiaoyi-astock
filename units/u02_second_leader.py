@@ -129,6 +129,7 @@ class U02SecondLeader(UnitBase):
             cand.append(e)
         rec = rec[: p["recommend_max"]]
         cand.sort(key=lambda x: x["evidence"]["capital_first_reference_score"], reverse=True)
+        watch.sort(key=lambda x: x["evidence"]["capital_first_reference_score"], reverse=True)
         for e in cand[p["candidate_max"]:]:
             watch.append(e)
         cand = cand[: p["candidate_max"]]
@@ -139,7 +140,10 @@ class U02SecondLeader(UnitBase):
         coverage = {"pool_symbols": len(pool), "pre_top": p["pre_top"],
                     "kline_ok": kline_ok, "kline_fail": kline_fail,
                     "kline_coverage": round(kline_ok / max(len(prelim), 1), 2),
-                    "main_lines": [b["name"] for b in lines], "fact_date": fact["data_date"]}
+                    "main_lines": [b["name"] for b in lines], "fact_date": fact["data_date"],
+                    "fund_observation_count": len(fund_observations),
+                    "fund_observation_available": sum(1 for i in raw if i["evidence"]["fund_behavior"]["observation_available"]),
+                    "fund_observation_missing": sum(1 for i in raw if not i["evidence"]["fund_behavior"]["observation_available"])}
         return {
             "status": "success", "boxes": boxes, "coverage": coverage,
             "publish": {"kind": "second_leader", "main_lines": [b["name"] for b in lines],
