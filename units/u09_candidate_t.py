@@ -113,6 +113,8 @@ class U09CandidateT(UnitBase):
             day_high = (prof or {}).get("day_high") or s["high"]
             score = round(min(100, 30 + min(amp, 12) * 3 + min(s["amount"] / 2e9, 1) * 25
                               + min(s["turnover"] / 20, 1) * 15), 1)
+            candidate_source_id = ("user_watchlist" if meta["from_unit"] == "user_watchlist"
+                                  else f"pool:{meta['from_unit']}")
             item = {
                 "symbol": s["symbol"], "name": s["name"], "score": score,
                 "reason": (f"来自{meta['from_unit']}({meta['from_box']})；涨{s['change_pct']}%、振幅{amp:.1f}%、"
@@ -123,7 +125,7 @@ class U09CandidateT(UnitBase):
                              "intraday": prof, "low_buy_ref": round(max(day_low, avg * 0.99), 3),
                              "high_sell_ref": round(max(day_high, avg * 1.015), 3),
                              "liquidity_ok": s["amount"] >= 5e8, "fact_ref": fact_ref},
-                "source_ids": [f"pool:{meta['from_unit']}", "fact:market_all", "tencent_minute"],
+                "source_ids": [candidate_source_id, "fact:market_all", "tencent_minute"],
                 "source_timestamp": str(s.get("ticktime") or "missing"),
                 "risks": ["非持仓标的做T需注意T+1与隔夜风险", "高波动可能双向大幅波动"],
                 "invalid_conditions": ["跌破日内支撑且量能放大", "冲高回落跌破分时均价", "成交额显著萎缩"],
