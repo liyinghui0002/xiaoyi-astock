@@ -66,6 +66,7 @@ def cninfo_announcements(code: str, *, page: int = 1, page_size: int = 30,
                 pass
         except Exception as exc:  # noqa: BLE001
             raise FetchError(f"cninfo_session_bootstrap_failed:{type(exc).__name__}") from exc
+    open_request = client.open if hasattr(client, "open") else client
     headers = {"User-Agent": UA, "Referer": CNINFO_SEARCH_PAGE_URL,
                "Origin": "https://www.cninfo.com.cn",
                "X-Requested-With": "XMLHttpRequest",
@@ -74,7 +75,7 @@ def cninfo_announcements(code: str, *, page: int = 1, page_size: int = 30,
     try:
         stock_req = Request(CNINFO_STOCK_LIST_URL, headers={"User-Agent": UA,
                            "Referer": CNINFO_SEARCH_PAGE_URL})
-        with client.open(stock_req, timeout=20) as response:
+        with open_request(stock_req, timeout=20) as response:
             stock_payload = json.loads(response.read().decode("utf-8"))
         stock_rows = stock_payload.get("stockList") or [] if isinstance(stock_payload, dict) else []
         match = next((x for x in stock_rows if str(x.get("code") or "") == code), None)
@@ -88,7 +89,7 @@ def cninfo_announcements(code: str, *, page: int = 1, page_size: int = 30,
                 "isHLtitle": "true"}
         request = Request(CNINFO_QUERY_URL, data=urlencode(body).encode("utf-8"),
                           headers=headers, method="POST")
-        with client.open(request, timeout=25) as response:
+        with open_request(request, timeout=25) as response:
             payload = json.loads(response.read().decode("utf-8"))
     except FetchError:
         raise
