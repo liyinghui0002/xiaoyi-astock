@@ -1,4 +1,4 @@
-"""U01 龙头策略专属资金行为评分；不把供应商估算净流入冒充真实主力资金。"""
+"""各策略独立使用的资金行为参考分；不把供应商估算净流入冒充真实主力资金。"""
 from __future__ import annotations
 
 
@@ -6,8 +6,8 @@ def _clamp(value: float, lo: float = 0.0, hi: float = 1.0) -> float:
     return max(lo, min(hi, value))
 
 
-def leader_fund_score(snapshot: dict, observation: dict | None = None) -> dict:
-    """0–50 分：成交额活跃度25、换手活跃度10、价格相对分时均价15。
+def capital_behavior_reference_score(snapshot: dict, observation: dict | None = None) -> dict:
+    """0–50 分参考维度：成交额活跃度25、换手活跃度10、价格相对分时均价15。
 
     U13缺失或分时均价缺失时仅缺少对应证据分，不阻断策略运行。
     龙虎榜/供应商净流入作为证据展示，不进入本评分，避免弱口径误导。
