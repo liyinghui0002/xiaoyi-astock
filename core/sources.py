@@ -346,7 +346,12 @@ def _parse_eastmoney_flow_line(line: str, *, code: str, name: str | None,
     if len(parts) < 14:
         raise FetchError("eastmoney_moneyflow_line_too_short")
     trade_date = parts[0].strip()
-    if not trade_date or trade_date > as_of:
+    from datetime import datetime
+    try:
+        datetime.strptime(trade_date, "%Y-%m-%d")
+    except ValueError as exc:
+        raise FetchError("eastmoney_moneyflow_invalid_trade_date") from exc
+    if trade_date > as_of:
         return None
     return {
         "symbol": code, "name": name, "trade_date": trade_date,
@@ -370,8 +375,11 @@ def _eastmoney_moneyflow_by_secid(secid: str, symbol: str, *, limit: int,
     if not 1 <= int(limit) <= 500:
         raise ValueError("invalid_moneyflow_limit")
     cutoff = as_of or datetime.now(ZoneInfo("Asia/Shanghai")).strftime("%Y-%m-%d")
-    if len(cutoff) != 10 or cutoff[4:5] != "-" or cutoff[7:8] != "-":
-        raise ValueError("invalid_as_of_date")
+    from datetime import datetime
+    try:
+        datetime.strptime(cutoff, "%Y-%m-%d")
+    except ValueError as exc:
+        raise ValueError("invalid_as_of_date") from exc
     params = {"secid": secid, "klt": "101", "lmt": str(limit),
               "fields1": "f1,f2,f3,f7", "fields2": EASTMONEY_FLOW_FIELDS,
               "ut": "b2884a393a59ad64002292a3e90d46a5"}
