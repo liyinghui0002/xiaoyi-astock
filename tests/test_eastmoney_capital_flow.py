@@ -52,6 +52,19 @@ class EastmoneyCapitalFlowTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "invalid_moneyflow_limit"):
             eastmoney_stock_moneyflow("600519", limit=0)
 
+    def test_invalid_as_of_date_rejected(self):
+        with patch("core.sources.fetch_json") as fetcher:
+            with self.assertRaisesRegex(ValueError, "invalid_as_of_date"):
+                eastmoney_stock_moneyflow("600519", as_of="2026-99-99")
+            fetcher.assert_not_called()
+
+    def test_invalid_source_date_rejected(self):
+        bad_line = FLOW_LINE.replace("2026-12-21", "not-a-date")
+        with patch("core.sources.fetch_json", return_value={
+            "rc": 0, "data": {"klines": [bad_line]}}):
+            with self.assertRaisesRegex(FetchError, "invalid_trade_date"):
+                eastmoney_stock_moneyflow("600519", as_of="2026-12-21")
+
 
 if __name__ == "__main__":
     unittest.main()
