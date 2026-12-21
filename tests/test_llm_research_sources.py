@@ -52,9 +52,17 @@ class ResearchAdapterTests(unittest.TestCase):
             with self.assertRaises(FetchError):
                 eastmoney_research_reports(report_type="industry")
 
-    def test_stock_report_not_falsely_supported(self):
-        with self.assertRaisesRegex(FetchError, "requires_post"):
-            eastmoney_research_reports(report_type="stock", code="600000")
+    def test_stock_report_uses_post_adapter(self):
+        seen = {}
+        def fake_urlopen(request, timeout):
+            seen["method"] = request.get_method()
+            seen["body"] = json.loads(request.data)
+            return FakeResponse({"data": [{"title": "个股报告", "infoCode": "pdf-1"}]})
+        with patch("core.research_sources.urlopen", side_effect=fake_urlopen):
+            rows = eastmoney_research_reports(report_type="stock", code="600000")
+        self.assertEqual(seen["method"], "POST")
+        self.assertEqual(seen["body"]["code"], "600000")
+        self.assertTrue(rows[0]["detail_url"].endswith("pdf-1_1.pdf"))
 
 
 if __name__ == "__main__":
