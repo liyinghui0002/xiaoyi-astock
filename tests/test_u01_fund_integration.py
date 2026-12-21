@@ -71,15 +71,18 @@ class U01FundIntegrationTests(unittest.TestCase):
     def test_current_fund_observation_receives_full_capital_weight(self):
         result = self.run_u01({"symbol": "sh600000", "price_vs_vwap_pct": 2.0})
         item = result["boxes"]["raw"][0]
-        self.assertEqual(item["evidence"]["score_breakdown"]["fund_behavior"], 50.0)
-        self.assertEqual(item["score"], 95.0)
+        self.assertEqual(item["evidence"]["score_breakdown"]["capital_score"], 50.0)
+        self.assertEqual(item["score"], 96.5)
+        self.assertEqual(item["evidence"]["score_breakdown"]["capital_first_reference_score"], 98.2)
         self.assertEqual(result["coverage"]["vwap_confirmation_count"], 1)
 
     def test_missing_u13_observation_does_not_block_u01(self):
         result = self.run_u01(None)
         item = result["boxes"]["raw"][0]
         self.assertEqual(result["status"], "success")
-        self.assertEqual(item["evidence"]["score_breakdown"]["fund_behavior"], 35.0)
+        self.assertEqual(item["evidence"]["score_breakdown"]["capital_score"], 35.0)
+        self.assertEqual(item["score"], 96.5)
+        self.assertEqual(item["evidence"]["score_breakdown"]["capital_first_reference_score"], 83.2)
         self.assertEqual(result["coverage"]["vwap_confirmation_missing"], 1)
 
 
