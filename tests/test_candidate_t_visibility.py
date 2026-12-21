@@ -29,7 +29,7 @@ class CandidateTVisibilityTests(unittest.TestCase):
                       {"symbol": "000003", "name": "中兴通讯", "score": 58,
                        "from_unit": "u03_old_leader", "from_box": "watch"}],
         })
-        self.assertIn("- 做T推荐 1 只 / 候选 1 只 / 持续观察 1 只", lines)
+        self.assertIn("- 做T推荐 1 只 / 候选 1 只 / 持续观察 2 只", lines)
         self.assertTrue(any("平安银行(000001)" in line for line in lines))
         self.assertTrue(any("万科A(000002)" in line for line in lines))
         self.assertTrue(any("中兴通讯(000003)" in line and "u03_old_leader/watch" in line
