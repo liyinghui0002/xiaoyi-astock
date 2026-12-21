@@ -27,4 +27,4 @@ def leader_fund_score(snapshot: dict, observation: dict | None = None) -> dict:
         "price_vs_vwap_pct": bias,
         "observation_available": bool(observation),
         "vendor_net_flow_used_for_score": False,
-    
+    }
