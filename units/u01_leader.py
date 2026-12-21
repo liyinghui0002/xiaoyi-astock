@@ -82,16 +82,20 @@ class U01Leader(UnitBase):
             if s["change_pct"] < 2:
                 continue
             fund = leader_fund_score(s, fund_observations.get(s["symbol"]))
-            theme_score = round(_clamp(s["_board_chg"] / 5.0) * 15, 2)
-            price_score = round(_clamp(s["change_pct"] / 10.0) * 10, 2)
-            sc = fund["score"] + theme_score + price_score
-            prelim.append((sc, s, fund, theme_score, price_score))
+            # 保留原龙头策略评分；另算资金优先综合参考分用于预筛排序。
+            strategy_base = (_clamp(s["_board_chg"] / 5.0) * 30
+                             + _clamp(s["change_pct"] / max(s["change_pct"], 9.8) * 0.9) * 25
+                             + _clamp(s["amount"] / 3e9) * 20
+                             + _clamp(s["turnover"] / 20.0) * 10
+                             + _clamp(s["nmc"] / 5e6) * 5)
+            reference_rank = fund["score"] + min(strategy_base, 100) * 0.5
+            prelim.append((reference_rank, strategy_base, s, fund))
         prelim.sort(key=lambda x: x[0], reverse=True)
         prelim = prelim[: p["pre_top"]]
 
         kline_ok = kline_fail = 0
         raw, watch, cand, rec, failed = [], [], [], [], []
-        for base, s, fund, theme_score, price_score in prelim:
+        for reference_rank, base, s, fund in prelim:
             try:
                 k = sources.sina_kline(s["symbol"], datalen=120)
                 feat = kline_features(k, s["code"], s["name"])
@@ -102,15 +106,16 @@ class U01Leader(UnitBase):
             else:
                 kline_fail += 1
             score = base
-            tech_score = 0.0
             if not feat.get("missing"):
-                tech_score = (_clamp(feat["vol_ratio5_20"] / 2.0) * 10
-                              + (8 if feat["above_ma20"] else 0)
-                              + (7 if feat["consec_limit_up"] >= 1 else 0))
-                score += tech_score
+                score += _clamp(feat["vol_ratio5_20"] / 2.0) * 8 + (7 if feat["above_ma20"] else 0) \\
+                    + (5 if feat["consec_limit_up"] >= 1 else 0)
+            score = round(min(score, 100), 1)
+            capital_first_reference_score = round(fund["score"] + score * 0.5, 1)
             score_breakdown = {
-                "fund_behavior": fund["score"], "theme_strength": theme_score,
-                "price_momentum": price_score, "technical": round(tech_score, 2),
+                "original_strategy_score": score,
+                "capital_score": fund["score"],
+                "capital_score_max": 50,
+                "capital_first_reference_score": capital_first_reference_score,
             }
             ev = {"boards": s["_boards"], "board_chg": s["_board_chg"],
                   "change_pct": s["change_pct"], "amount": round(s["amount"] / 1e8, 2),
@@ -120,7 +125,6 @@ class U01Leader(UnitBase):
             if not feat.get("missing"):
                 ev["kline"] = {k: feat[k] for k in ("ret5", "ret20", "from_high60_pct", "vol_ratio5_20",
                                                    "consec_limit_up", "zt_count_10", "above_ma20", "smoothness")}
-            score = round(min(score, 100), 1)
             risks = []
             if s["name"].startswith(("ST", "*ST")):
                 risks.append("ST/风险警示")
@@ -175,9 +179,9 @@ class U01Leader(UnitBase):
                     "main_lines": [b["name"] for b in lines],
                     "fact_date": fact["data_date"],
                     "fund_observations": len(fund_observations),
-                    "fund_observation_missing_for_pre_top": max(0, len(prelim) - sum(1 for _, s, *_ in prelim if s["symbol"] in fund_observations)),
-            "vwap_confirmation_count": sum(1 for _, _, fund, *_ in prelim if fund["price_vs_vwap_pct"] is not None),
-            "vwap_confirmation_missing": sum(1 for _, _, fund, *_ in prelim if fund["price_vs_vwap_pct"] is None)}
+                    "fund_observation_missing_for_pre_top": max(0, len(prelim) - sum(1 for _, _, s, _ in prelim if s["symbol"] in fund_observations)),
+            "vwap_confirmation_count": sum(1 for _, _, _, fund in prelim if fund["price_vs_vwap_pct"] is not None),
+            "vwap_confirmation_missing": sum(1 for _, _, _, fund in prelim if fund["price_vs_vwap_pct"] is None)}
         return {
             "status": "success",
             "boxes": boxes,
@@ -185,10 +189,11 @@ class U01Leader(UnitBase):
             "publish": {"kind": "leader", "main_lines": [b["name"] for b in lines],
                         "recommend": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"],
                                        "fund_score": i["evidence"]["fund_behavior"]["score"],
+                                       "capital_first_reference_score": i["evidence"]["score_breakdown"]["capital_first_reference_score"],
                                        "reason": i["reason"]} for i in rec],
                         "candidate": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]}
                                        for i in cand],
                         "fact_ref": fact_ref},
             "notes": {"main_lines": [b["name"] for b in lines], "pool": len(pool),
-                      "score_design": "资金行为50/100优先；题材15、价格动量10、技术25；U13缺失不阻断，供应商净流入仅展示不计分"},
+                      "score_design": "保留原龙头策略score与分箱；另加资金50分的综合参考分用于预筛排序；U13缺失不阻断，供应商净流入仅展示不计分"},
         }
