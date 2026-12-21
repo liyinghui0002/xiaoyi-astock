@@ -25,6 +25,12 @@ class SourceHealthTests(unittest.TestCase):
         )
         self.assertEqual(record["error_type"], "RuntimeError")
         self.assertNotIn("secret-value", json.dumps(record))
+        string_error = build_source_health_record(
+            "vendor_api", "error", elapsed_ms=4, sample_count=0,
+            error="token=another-secret",
+        )
+        self.assertEqual(string_error["error_type"], "SourceError")
+        self.assertNotIn("another-secret", json.dumps(string_error))
 
     def test_empty_is_distinct_from_error(self):
         record = build_source_health_record(
