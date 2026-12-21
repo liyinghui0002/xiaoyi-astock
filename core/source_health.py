@@ -58,8 +58,9 @@ def build_source_health_record(
         if parsed.tzinfo is None:
             raise ValueError("checked_at_must_include_timezone")
 
+    # Never persist arbitrary error text: it may contain URLs, query params, or credentials.
     error_type = type(error).__name__ if isinstance(error, BaseException) else (
-        str(error).strip()[:96] if error is not None else None
+        "SourceError" if error is not None else None
     )
     return {
         "source_id": source,
