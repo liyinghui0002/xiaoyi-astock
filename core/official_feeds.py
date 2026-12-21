@@ -191,7 +191,10 @@ def _csrc_date(raw: str, cutoff_date: date) -> date | None:
         candidate = date(cutoff_date.year, int(match.group(1)), int(match.group(2)))
         # Month/day-only labels on a January page commonly refer to the prior December.
         if candidate > cutoff_date:
-            candidate = date(cutoff_date.year - 1, candidate.month, candidate.day)
+            # Treat only a large year-boundary gap as a prior-year label;
+            # near-future dates remain future and are filtered by the caller.
+            if (candidate - cutoff_date).days > 180:
+                candidate = date(cutoff_date.year - 1, candidate.month, candidate.day)
         return candidate
     except ValueError:
         return None
