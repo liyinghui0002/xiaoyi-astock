@@ -62,7 +62,7 @@ class ResearchAdapterTests(unittest.TestCase):
             rows = eastmoney_research_reports(report_type="stock", code="600000")
         self.assertEqual(seen["method"], "POST")
         self.assertEqual(seen["body"]["code"], "600000")
-        self.assertTrue(rows[0]["detail_url"].endswith("pdf-1_1.pdf"))
+        self.assertTrue(rows[0]["detail_url"].endswith("infocode=pdf-1"))
 
 
 if __name__ == "__main__":
