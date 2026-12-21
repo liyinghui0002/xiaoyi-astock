@@ -36,6 +36,18 @@ data/            本地运行数据（不入库）
   shared_pool/     共享信息数据池（facts/ + outputs/）
 ```
 
+## 跨 AI 唯一接手入口（GPT / 豆包 / 千问 / 小艺）
+
+**所有 AI 必须从本 README 开始接手同一个仓库，不以聊天记录或个人记忆作为最新状态。**
+
+固定读取顺序：本 README → [跨 AI 连续协作与交接契约](docs/AI_HANDOFF.md) → [业务大蓝图](docs/blueprint.md) → [技术架构契约](docs/architecture.md) → [进度总览](PROGRESS.md) → [错误与防复发档案](ERRORS.md)；需要时再读 [建议箱](SUGGESTIONS.md) 和具体代码/测试。
+
+- **唯一工程事实源**：本仓库 GitHub 已提交内容；所有 AI 的代码改动、测试证据、PR 依赖和交接回执都回到这里。
+- **唯一进度总览**：`PROGRESS.md`；禁止另建 GPT/豆包/千问/小艺平行进度表。
+- **缺陷档案**：`ERRORS.md`；**待研究建议**：`SUGGESTIONS.md`，建议不等于已批准实施。
+- 每次接手先核对 branch / HEAD SHA / PR base 与 head SHA / Actions run；每次实质改动后更新进度并回读验证。
+- GitHub 共享仓库不会自动注入每个 AI 的上下文；每个接手者必须主动按上述顺序读取，不能宣称平台间自动同步。
+
 ## 快速开始
 
 ```bash
