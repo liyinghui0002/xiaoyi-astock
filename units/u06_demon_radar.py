@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from core import facts
+from core import facts, pool as shared_pool
 from core.unit import UnitBase
 
 
@@ -38,6 +38,11 @@ class U06DemonRadar(UnitBase):
                     "notes": {"reason": "共享池无 market_all，请先运行 u14_market_feed"}}
         rows: list[dict[str, Any]] = fact["payload"]
         fact_ref = {"kind": fact["kind"], "data_date": fact["data_date"], "collected_at": fact["collected_at"]}
+        # U13资金观察是可选证据，缺失时不影响本策略独立运行。
+        fund_record = shared_pool.read_output("u13_fund_flow", mode=self.mode) or {}
+        fund_payload = fund_record.get("payload") or {}
+        fund_observations = {x.get("symbol"): x for x in (fund_payload.get("observations") or [])
+                             if isinstance(x, dict) and x.get("symbol")}
 
         pre = [s for s in rows if s["change_pct"] >= p["min_change_pct"] and s["amount"] >= p["min_amount"]]
         pre.sort(key=lambda s: (s["change_pct"], s["amount"]), reverse=True)
@@ -53,6 +58,8 @@ class U06DemonRadar(UnitBase):
                      + nmc_term
                      + _c(amp / 15) * 15)
             score = round(min(score, 100), 1)
+            fund = leader_fund_score(s, fund_observations.get(s["symbol"]))
+            capital_first_reference_score = round(fund["score"] + score * 0.5, 1)
             name_hint = f"名称含热点联想词「{'、'.join(w for w in HOT_WORDS if w in s['name'])}」" \
                 if any(w in s["name"] for w in HOT_WORDS) else ""
             ev = {"change_pct": s["change_pct"], "turnover": s["turnover"],
@@ -60,13 +67,15 @@ class U06DemonRadar(UnitBase):
                   "amplitude_pct": round(amp, 2), "price": s["price"],
                   "name_hint": name_hint, "fact_ref": fact_ref,
                   "rumor_note": "题材/传闻线索未经核实，不写成事实（需 U11 舆情情报支撑）"}
+            ev["fund_behavior"] = fund
+            ev["capital_first_reference_score"] = capital_first_reference_score
             item = {
                 "symbol": s["symbol"], "name": s["name"], "score": score,
                 "reason": (f"涨{s['change_pct']}%，换手{s['turnover']}%，振幅{amp:.1f}%，"
                            f"流通市值{round(s['nmc'] / 1e4, 1)}亿；高波动情绪特征"
                            + (f"；{name_hint}" if name_hint else "")),
                 "evidence": ev, "fact_ref": fact_ref,
-                "source_ids": ["fact:market_all"],
+                "source_ids": ["fact:market_all" + (["pool:u13_fund_flow"] if fund["observation_available"] else []),
                 "source_timestamp": str(s.get("ticktime") or "missing"),
                 "risks": ["高波动妖股风险极大：停牌核查/监管关注",
                           "题材关联可能缺乏实质业务支撑（传闻待核实）",
@@ -83,11 +92,11 @@ class U06DemonRadar(UnitBase):
             else:
                 pending.append(item)
 
-        rec.sort(key=lambda x: x["score"], reverse=True)
+        rec.sort(key=lambda x: x["evidence"]["capital_first_reference_score"], reverse=True)
         for e in rec[p["recommend_max"]:]:
             cand.append(e)
         rec = rec[: p["recommend_max"]]
-        cand.sort(key=lambda x: x["score"], reverse=True)
+        cand.sort(key=lambda x: x["evidence"]["capital_first_reference_score"], reverse=True)
         for e in cand[p["candidate_max"]:]:
             watch.append(e)
         cand = cand[: p["candidate_max"]]
@@ -100,8 +109,8 @@ class U06DemonRadar(UnitBase):
         return {
             "status": "success", "boxes": boxes, "coverage": coverage,
             "publish": {"kind": "demon_radar",
-                        "recommend": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]} for i in rec],
-                        "candidate": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]} for i in cand],
+                        "recommend": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"], "capital_first_reference_score": i["evidence"]["capital_first_reference_score"]} for i in rec],
+                        "candidate": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"], "capital_first_reference_score": i["evidence"]["capital_first_reference_score"]} for i in cand],
                         "fact_ref": fact_ref},
             "notes": {"pre_filtered": len(pre)},
         }
