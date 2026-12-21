@@ -48,7 +48,7 @@ def chat_completion(provider: str, model: str, messages: list[dict[str, str]], *
     key = api_key or env.get(cfg["key_env"])
     if not key:
         raise ModelProviderError("provider_not_configured")
-    endpoint = (base_url or env.get(provider.upper() + "_BASE_URL") or cfg["base_url"]).rstrip("/")
+    endpoint = (base_url or env.get(cfg.get("base_url_env") or (provider.upper() + "_BASE_URL")) or cfg["base_url"]).rstrip("/")
     body: dict[str, Any] = {"model": model, "messages": messages}
     if temperature is not None:
         body["temperature"] = temperature
