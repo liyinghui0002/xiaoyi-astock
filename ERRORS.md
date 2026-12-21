@@ -24,6 +24,10 @@
 | E-13 | kline 失败静默丢样本 | 回执只有 kline_checked | continue 不计数 | coverage 必填（缺 coverage 自动降级 partial 并告警） |
 | E-14 | 时区不统一 | 日期可能错位 | datetime.now() 本地时区 | core/clock.py 统一 Asia/Shanghai |
 | E-15 | 业务判断放进公共位置 | U01/U02 共用主线选择函数 | 公共层混入策略语义 | 公共层零业务；策略判断放各单元自己的 params |
+| E-16 | raw 箱二次写入：首次发现后又被当作本轮列表重写，产生 raw/downgrade 脏事件 | 同一 symbol+strategy 出现多条 raw；supersedes 链断裂 | record_finding 未对 raw 做只记一次保护 | `record_finding` 检测到 raw 已有首条记录则跳过；历史脏事件清洗并修复 supersedes 链；自检 `raw_unique_per_symbol` 兜底 |
+| E-17 | 注册表草案名与实现名漂移：`cli list` 把 9 个已建成单元误判为"未实现" | PLANNED 用蓝图草案名（u15_premarket 等），UNITS 用实现 unit_id（u15_global_review 等），键对不上 | 草案命名未随实现类同步 | PLANNED 键统一为实现 unit_id；注释保留草案名对照；加 `ORDERED_IDS == sorted(UNITS)` 一致性断言 |
+| E-18 | 全量执行按字母序，供给单元晚于消费单元：首轮选股全部 insufficient_data | ORDERED_IDS=sorted(UNITS)，u14 排在 u01 之后，消费单元读不到刚写入的 facts | 缺依赖层级编排 | ORDERED_IDS 按 供给→情报/生态→选股→做T→复核→时段→复盘→展示 层级显式排序；断言覆盖全部已注册单元 |
+| E-19 | 测试模式产物未隔离：--test 运行仍写正式 reports/ 简报、正式案例库；cli report/selfcheck 无 --test，只能读正式库 | 测试回放覆盖生产简报；测试案例混入正式案例库；自检无法对准测试库 | 隔离只做了 db 文件，未覆盖文件型产物与 CLI 入口 | u27 测试模式写 reports-test/；u26 测试案例库走 `test/` 子目录；cli report/selfcheck 增加 --test；.gitignore 排除 reports-test/ 与根目录误放状态库 |
 
 ## 二、通用防错规则（接手必读）
 
@@ -56,4 +60,7 @@
 
 | 编号 | 现象 | 状态 |
 |---|---|---|
-| E-16 | （暂无） | — |
+| E-17 | 注册表草案名/实现名漂移（已修复：PLANNED 对齐实现 ID + 一致性断言） | ✅ 已关闭 |
+| E-18 | 全量字母序执行导致选股首轮 insufficient_data（已修复：层级排序） | ✅ 已关闭 |
+| E-19 | 测试产物未隔离 + cli report/selfcheck 缺 --test（已修复：目录隔离 + CLI 参数） | ✅ 已关闭 |
+| — | 待观察：U24/U26 收益验证当前为"最新收盘 vs N 日前收盘"近似口径，样本积累后应按推荐日对齐日线重算 | 待数据积累 |

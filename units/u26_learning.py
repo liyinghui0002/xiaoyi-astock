@@ -26,6 +26,9 @@ class U26Learning(UnitBase):
     uses_facts = ()
 
     def _cases_path(self):
+        # 测试模式案例库走独立目录，避免回放/调试案例污染正式案例库（隔离铁律）
+        if self.mode == "test":
+            return self.dir / "test" / "cases.jsonl"
         return self.dir / "cases.jsonl"
 
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
@@ -54,6 +57,7 @@ class U26Learning(UnitBase):
             return {"status": "skipped", "boxes": {}, "coverage": {"new_cases": 0, "library": len(done)},
                     "notes": {"reason": "无新案例（历史已全部沉淀）"}}
         new_cases = new_cases[: p["max_cases"]]
+        self._cases_path().parent.mkdir(parents=True, exist_ok=True)
 
         kline_ok = kline_fail = 0
         verified = {"success": 0, "fail": 0, "pending": 0}
