@@ -312,3 +312,98 @@ def moneyflow_rank(num: int = 30) -> list[dict[str, Any]]:
             "source": "sina_moneyflow_rank",
         })
     return out
+
+
+# --------------------------------------------------------------- 东方财富个股/指数资金流（辅助口径）
+
+EASTMONEY_FLOW_URL = "https://push2his.eastmoney.com/api/qt/stock/fflow/daykline/get"
+EASTMONEY_FLOW_FIELDS = "f51,f52,f53,f54,f55,f56,f57,f58,f59,f60,f61,f62,f63,f64,f65"
+
+
+def to_eastmoney_secid(code: str) -> str:
+    """转换沪深 A 股代码；北交所暂不猜测市场 ID，待独立实测后再开放。"""
+    value = str(code or "").strip().lower()
+    if value.startswith("sh"):
+        value = value[2:]
+        market = "1"
+    elif value.startswith("sz"):
+        value = value[2:]
+        market = "0"
+    elif value.startswith(("60", "68")):
+        market = "1"
+    elif value.startswith(("00", "001", "002", "003", "30")):
+        market = "0"
+    else:
+        raise ValueError("unsupported_or_unverified_eastmoney_market")
+    if len(value) != 6 or not value.isdigit():
+        raise ValueError("stock_code_must_be_six_digits")
+    return f"{market}.{value}"
+
+
+def _parse_eastmoney_flow_line(line: str, *, code: str, name: str | None,
+                               source: str, as_of: str) -> dict[str, Any] | None:
+    parts = str(line).split(",")
+    if len(parts) < 14:
+        raise FetchError("eastmoney_moneyflow_line_too_short")
+    trade_date = parts[0].strip()
+    if not trade_date or trade_date > as_of:
+        return None
+    return {
+        "symbol": code, "name": name, "trade_date": trade_date,
+        "main_net": _num(parts[1]), "small_net": _num(parts[2]),
+        "mid_net": _num(parts[3]), "large_net": _num(parts[4]),
+        "super_net": _num(parts[5]), "main_net_ratio": _num(parts[6]),
+        "small_net_ratio": _num(parts[7]), "mid_net_ratio": _num(parts[8]),
+        "large_net_ratio": _num(parts[9]), "super_net_ratio": _num(parts[10]),
+        "close": _num(parts[11]), "change_pct": _num(parts[12]),
+        "amount": _num(parts[13]), "source": source,
+        "source_timestamp": trade_date, "amount_unit": "CNY",
+    }
+
+
+def eastmoney_stock_moneyflow(code: str, *, limit: int = 120,
+                              as_of: str | None = None) -> list[dict[str, Any]]:
+    """东方财富沪深个股日级资金流历史；仅为平台算法估算口径，不代表真实全量主力账户。"""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    secid = to_eastmoney_secid(code)
+    if not 1 <= int(limit) <= 500:
+        raise ValueError("invalid_moneyflow_limit")
+    cutoff = as_of or datetime.now(ZoneInfo("Asia/Shanghai")).strftime("%Y-%m-%d")
+    if len(cutoff) != 10 or cutoff[4:5] != "-" or cutoff[7:8] != "-":
+        raise ValueError("invalid_as_of_date")
+    params = {"secid": secid, "klt": "101", "lmt": str(limit),
+              "fields1": "f1,f2,f3,f7", "fields2": EASTMONEY_FLOW_FIELDS,
+              "ut": "b2884a393a59ad64002292a3e90d46a5"}
+    from urllib.parse import urlencode
+    url = EASTMONEY_FLOW_URL + "?" + urlencode(params)
+    payload = fetch_json(url, headers={"Referer": "https://data.eastmoney.com/",
+                                       "User-Agent": "Mozilla/5.0"}, timeout=20)
+    if not isinstance(payload, dict) or payload.get("rc") not in (0, None):
+        raise FetchError("eastmoney_moneyflow_response_error")
+    data = payload.get("data")
+    if not isinstance(data, dict) or not isinstance(data.get("klines"), list):
+        raise FetchError("eastmoney_moneyflow_payload_missing_klines")
+    out = []
+    for line in data["klines"]:
+        row = _parse_eastmoney_flow_line(line, code=str(data.get("code") or secid.split(".")[1]),
+                                         name=data.get("name"), source="eastmoney_stock_moneyflow",
+                                         as_of=cutoff)
+        if row is not None:
+            out.append(row)
+    return out
+
+
+def eastmoney_index_moneyflow(index: str = "sh000001", *, limit: int = 120,
+                              as_of: str | None = None) -> list[dict[str, Any]]:
+    """沪指/深成指资金流历史；指数资金流仅为东财估算聚合指标，不等于全市场真实资金净额。"""
+    mapping = {"sh000001": "1.000001", "sz399001": "0.399001"}
+    key = str(index or "").strip().lower()
+    if key not in mapping:
+        raise ValueError("unsupported_index")
+    rows = eastmoney_stock_moneyflow(mapping[key].split(".")[1], limit=limit, as_of=as_of)
+    for row in rows:
+        row["symbol"] = key
+        row["source"] = "eastmoney_index_moneyflow"
+    return rows
