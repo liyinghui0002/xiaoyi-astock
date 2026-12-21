@@ -76,6 +76,15 @@ def _send_report_email(report_text: str, day: str, environ: dict[str, str] | Non
         return {"status": "failed", "error_type": type(exc).__name__}
 
 
+
+def _deliver_report_email(report_text: str, day: str, mode: str,
+                          environ: dict[str, str] | None = None,
+                          smtp_factory: Callable[..., Any] | None = None) -> dict[str, Any]:
+    """测试模式绝不产生外发副作用。"""
+    if mode == "test":
+        return {"status": "skipped_test_mode"}
+    return _send_report_email(report_text, day, environ=environ, smtp_factory=smtp_factory)
+
 class U27Display(UnitBase):
     unit_id = "u27_display"
     name = "推荐展示与用户通知单元"
@@ -146,7 +155,7 @@ class U27Display(UnitBase):
         report_text = "\n".join(lines)
         path.write_text(report_text, encoding="utf-8")
         # 选股简报邮件与做T提醒分开；邮件失败不影响简报落盘。
-        email_delivery = _send_report_email(report_text, day)
+        email_delivery = _deliver_report_email(report_text, day, self.mode)
 
         rel_dir = "reports-test" if self.mode == "test" else "reports"
         rel_file = f"{rel_dir}/daily_brief_{day}.md"
