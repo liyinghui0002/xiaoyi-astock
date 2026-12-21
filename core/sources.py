@@ -198,3 +198,53 @@ def bulletins(code: str, limit: int = 10) -> list[dict[str, Any]]:
             "id": m.group(3),
         })
     return out[:limit]
+
+
+# ---- 外部市场（新浪 gb_* / rt_hk* 接口）----
+
+GLOBAL_INDICES = {
+    "gb_dji": ("US", "道琼斯"),
+    "gb_ixic": ("US", "纳斯达克"),
+    "gb_inx": ("US", "标普500"),
+    "rt_hkHSI": ("HK", "恒生指数"),
+}
+
+
+def gb_global() -> list[dict[str, Any]]:
+    """隔夜/当前外部市场主要指数快照（公共事实，U15 盘前回顾用）。"""
+    qs = ",".join(GLOBAL_INDICES)
+    txt = fetch(f"http://hq.sinajs.cn/list={qs}", headers=SINA_REF, encoding="gbk")
+    out: list[dict[str, Any]] = []
+    for line in txt.split(";"):
+        line = line.strip()
+        if "=" not in line:
+            continue
+        key = line.split("=", 1)[0].replace("var hq_str_", "").strip()
+        if key not in GLOBAL_INDICES:
+            continue
+        body = line.split('"', 2)
+        if len(body) < 2 or not body[1]:
+            continue
+        f = body[1].split(",")
+        if key.startswith("gb_"):
+            # 名称,最新,涨跌幅%,时间,涨跌额,开,高,低
+            if len(f) < 8 or not f[1]:
+                continue
+            out.append({"index": key, "market": GLOBAL_INDICES[key][0], "name": f[0],
+                       "price": float(f[1]), "chg_pct": float(f[2]) if f[2] else None,
+                       "time": f[3], "open": _f(f[5]), "high": _f(f[6]), "low": _f(f[7])})
+        else:  # rt_hk*
+            # 代码,名称,开,昨收,高,低,最新,涨跌额,涨跌幅%
+            if len(f) < 9 or not f[6]:
+                continue
+            out.append({"index": key, "market": GLOBAL_INDICES[key][0], "name": f[1],
+                       "price": float(f[6]), "chg_pct": float(f[8]) if f[8] else None,
+                       "time": "hk realtime", "open": _f(f[2]), "high": _f(f[4]), "low": _f(f[5])})
+    return out
+
+
+def _f(v: str) -> float | None:
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return None

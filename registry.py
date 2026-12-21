@@ -18,12 +18,22 @@ from units.u11_theme_sentiment import U11ThemeSentiment
 from units.u12_risk_profile import U12RiskProfile
 from units.u13_fund_flow import U13FundFlow
 from units.u14_market_feed import U14MarketFeed
+from units.u15_global_review import U15GlobalReview
+from units.u16_prewarm import U16Prewarm
+from units.u17_auction import U17Auction
+from units.u18_intraday_scan import U18IntradayScan
+from units.u19_double_check import U19DoubleCheck
+from units.u20_afternoon_watch import U20AfternoonWatch
+from units.u21_tail_watch import U21TailWatch
+from units.u22_close_archive import U22CloseArchive
 
 UNITS: dict[str, Type[UnitBase]] = {c.unit_id: c for c in [
     U14MarketFeed, U05Ecosystem,
     U01Leader, U02SecondLeader, U03OldLeader, U04Ambush, U06DemonRadar, U07OmissionScan,
     U08PositionT, U09CandidateT,
     U10Announcement, U11ThemeSentiment, U12RiskProfile, U13FundFlow,
+    U15GlobalReview, U16Prewarm, U17Auction, U18IntradayScan,
+    U19DoubleCheck, U20AfternoonWatch, U21TailWatch, U22CloseArchive,
 ]}
 
 ORDERED_IDS = sorted(UNITS)
