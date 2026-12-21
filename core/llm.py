@@ -14,7 +14,7 @@ from urllib.request import Request, urlopen
 PROVIDERS = {
     "openai": {"base_url": "https://api.openai.com/v1", "key_env": "OPENAI_API_KEY"},
     "deepseek": {"base_url": "https://api.deepseek.com", "key_env": "DEEPSEEK_API_KEY"},
-    "qwen": {"base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1", "key_env": "DASHSCOPE_API_KEY"},
+    "qwen": {"base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1", "key_env": "DASHSCOPE_API_KEY", "base_url_env": "DASHSCOPE_BASE_URL"},
     "moonshot": {"base_url": "https://api.moonshot.cn/v1", "key_env": "MOONSHOT_API_KEY"},
     "zhipu": {"base_url": "https://open.bigmodel.cn/api/paas/v4", "key_env": "ZHIPU_API_KEY"},
     "siliconflow": {"base_url": "https://api.siliconflow.cn/v1", "key_env": "SILICONFLOW_API_KEY"},
@@ -29,7 +29,7 @@ def provider_status(provider: str, environ: dict[str, str] | None = None) -> dic
     cfg = PROVIDERS.get(provider)
     if not cfg:
         return {"provider": provider, "status": "unknown_provider"}
-    base_url = (env.get(provider.upper() + "_BASE_URL") or cfg["base_url"]).rstrip("/")
+    base_url = (env.get(cfg.get("base_url_env") or (provider.upper() + "_BASE_URL")) or cfg["base_url"]).rstrip("/")
     key_present = bool((env.get(cfg["key_env"]) or "").strip())
     return {"provider": provider, "status": "configured" if key_present else "not_configured",
             "base_url": base_url, "key_env": cfg["key_env"], "credential_present": key_present}
