@@ -361,13 +361,12 @@ def _parse_eastmoney_flow_line(line: str, *, code: str, name: str | None,
     }
 
 
-def eastmoney_stock_moneyflow(code: str, *, limit: int = 120,
-                              as_of: str | None = None) -> list[dict[str, Any]]:
-    """东方财富沪深个股日级资金流历史；仅为平台算法估算口径，不代表真实全量主力账户。"""
+def _eastmoney_moneyflow_by_secid(secid: str, symbol: str, *, limit: int,
+                                    as_of: str | None, source: str) -> list[dict[str, Any]]:
     from datetime import datetime
     from zoneinfo import ZoneInfo
+    from urllib.parse import urlencode
 
-    secid = to_eastmoney_secid(code)
     if not 1 <= int(limit) <= 500:
         raise ValueError("invalid_moneyflow_limit")
     cutoff = as_of or datetime.now(ZoneInfo("Asia/Shanghai")).strftime("%Y-%m-%d")
@@ -376,7 +375,6 @@ def eastmoney_stock_moneyflow(code: str, *, limit: int = 120,
     params = {"secid": secid, "klt": "101", "lmt": str(limit),
               "fields1": "f1,f2,f3,f7", "fields2": EASTMONEY_FLOW_FIELDS,
               "ut": "b2884a393a59ad64002292a3e90d46a5"}
-    from urllib.parse import urlencode
     url = EASTMONEY_FLOW_URL + "?" + urlencode(params)
     payload = fetch_json(url, headers={"Referer": "https://data.eastmoney.com/",
                                        "User-Agent": "Mozilla/5.0"}, timeout=20)
@@ -387,13 +385,19 @@ def eastmoney_stock_moneyflow(code: str, *, limit: int = 120,
         raise FetchError("eastmoney_moneyflow_payload_missing_klines")
     out = []
     for line in data["klines"]:
-        row = _parse_eastmoney_flow_line(line, code=str(data.get("code") or secid.split(".")[1]),
-                                         name=data.get("name"), source="eastmoney_stock_moneyflow",
-                                         as_of=cutoff)
+        row = _parse_eastmoney_flow_line(line, code=symbol, name=data.get("name"),
+                                         source=source, as_of=cutoff)
         if row is not None:
             out.append(row)
     return out
 
+
+def eastmoney_stock_moneyflow(code: str, *, limit: int = 120,
+                              as_of: str | None = None) -> list[dict[str, Any]]:
+    """东方财富沪深个股日级资金流历史；仅为平台算法估算口径，不代表真实全量主力账户。"""
+    secid = to_eastmoney_secid(code)
+    return _eastmoney_moneyflow_by_secid(secid, secid.split(".")[1], limit=limit,
+                                         as_of=as_of, source="eastmoney_stock_moneyflow")
 
 def eastmoney_index_moneyflow(index: str = "sh000001", *, limit: int = 120,
                               as_of: str | None = None) -> list[dict[str, Any]]:
@@ -402,8 +406,5 @@ def eastmoney_index_moneyflow(index: str = "sh000001", *, limit: int = 120,
     key = str(index or "").strip().lower()
     if key not in mapping:
         raise ValueError("unsupported_index")
-    rows = eastmoney_stock_moneyflow(mapping[key].split(".")[1], limit=limit, as_of=as_of)
-    for row in rows:
-        row["symbol"] = key
-        row["source"] = "eastmoney_index_moneyflow"
-    return rows
+    return _eastmoney_moneyflow_by_secid(mapping[key], key, limit=limit,
+                                         as_of=as_of, source="eastmoney_index_moneyflow")
