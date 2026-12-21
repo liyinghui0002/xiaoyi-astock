@@ -24,7 +24,7 @@ SOURCE_CATALOG = (
      "capabilities": ["stock_reports", "industry_reports", "strategy_reports", "macro_reports"],
      "limitations": ["公开列表接口需重新实测；PDF可访问性、版权和频控需逐项确认"]},
     {"id": "cninfo_disclosure", "category": "information", "name": "巨潮资讯/法定信息披露",
-     "status": "candidate_unverified", "used_by": [],
+     "status": "adapter_ready_unverified", "used_by": [],
      "capabilities": ["announcements", "annual_reports", "quarterly_reports", "company_filings"],
      "limitations": ["属于一手披露资料，不等同于券商研报"]},
     {"id": "exchange_disclosure", "category": "information", "name": "上交所/深交所/北交所",
