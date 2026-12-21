@@ -6,7 +6,7 @@ from typing import Any
 from core import facts, pool as shared_pool, sources
 from core.features import kline_features
 from core.unit import UnitBase
-from .fund_scoring import leader_fund_score
+from .fund_scoring import capital_behavior_reference_score
 
 
 def _c(x, lo=0.0, hi=1.0):
@@ -72,7 +72,7 @@ class U04Ambush(UnitBase):
                      + (8 if feat["ma5_gt_ma10"] else 0)
                      + _c((20 - feat["ret20"]) / 20) * 12)
             score = round(min(score, 100), 1)
-            fund = leader_fund_score(s, fund_observations.get(s["symbol"]))
+            fund = capital_behavior_reference_score(s, fund_observations.get(s["symbol"]))
             capital_first_reference_score = round(fund["score"] + score * 0.5, 1)
             ev = {"kline": {kk: feat[kk] for kk in ("ret5", "ret20", "range20_pct", "volatility20",
                                                     "vol_ratio5_20", "above_ma20", "from_high60_pct", "smoothness")},
