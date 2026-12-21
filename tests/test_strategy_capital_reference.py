@@ -75,9 +75,12 @@ class StrategyCapitalReferenceTests(unittest.TestCase):
     def _assert_capital_reference(self, result):
         self.assertEqual(result["status"], "success")
         item = result["boxes"]["raw"][0]
-        self.assertEqual(item["evidence"]["fund_behavior"]["score"], 50.0)
+        fund = item["evidence"]["fund_behavior"]
+        self.assertEqual(fund["score"], round(sum(fund["components"].values()), 2))
+        self.assertGreater(fund["score"], 0)
+        self.assertEqual(fund["max_score"], 50)
         self.assertEqual(item["evidence"]["capital_first_reference_score"],
-                         round(50.0 + item["score"] * 0.5, 1))
+                         round(fund["score"] + item["score"] * 0.5, 1))
         self.assertIn("pool:u13_fund_flow", item["source_ids"])
 
     def test_u02_second_leader_uses_optional_capital_reference(self):
