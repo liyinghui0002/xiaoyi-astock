@@ -62,7 +62,7 @@ class U01FundIntegrationTests(unittest.TestCase):
         observations = [observation] if observation else []
         with patch("units.u01_leader.facts.read_fact", side_effect=read_fact) as _facts:
             with patch("units.u01_leader.shared_pool.read_output",
-                       return_value={"payload": {"observations": observations}}):
+                       return_value={"payload": {"fact_ref": {"data_date": FACT["data_date"]}, "observations": observations}}):
                 with patch("units.u01_leader.sources.board_members", return_value=[dict(STOCK)]):
                     with patch("units.u01_leader.sources.sina_kline", return_value=[{"close": 10}]):
                         with patch("units.u01_leader.kline_features", return_value=dict(FEATURES)):
