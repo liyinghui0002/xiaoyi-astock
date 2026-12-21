@@ -9,6 +9,7 @@ from typing import Any
 from core import facts, pool as shared_pool, sources
 from core.features import kline_features
 from core.unit import UnitBase
+from .fund_scoring import leader_fund_score
 
 
 def _c(x, lo=0.0, hi=1.0):
@@ -103,7 +104,7 @@ class U07OmissionScan(UnitBase):
                 "reason": (f"曲线平滑度{feat['smoothness']}（越低越平滑），20日阳线占比{feat['up_days_20']}，"
                            f"20日涨幅{feat['ret20']}%，距60日高点{feat['from_high60_pct']}%，量比{feat['vol_ratio5_20']}"),
                 "evidence": ev, "fact_ref": fact_ref,
-                "source_ids": ["fact:market_all", "pool:outputs", "sina_kline" + (["pool:u13_fund_flow"] if fund["observation_available"] else []),
+                "source_ids": ["fact:market_all", "pool:outputs", "sina_kline"] + (["pool:u13_fund_flow"] if fund["observation_available"] else []),
                 "source_timestamp": str(s.get("ticktime") or "missing"),
                 "risks": ["形态好看但若无资金/板块配合易走成缓跌"],
                 "invalid_conditions": ["跌破20日均线且量能萎缩", "连续放量下跌", "板块环境转弱"],
