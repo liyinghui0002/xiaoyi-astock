@@ -85,26 +85,28 @@ class U27Display(UnitBase):
                         "source_ids": [f"pool:{uid}"], "source_timestamp": day,
                         "risks": [], "invalid_conditions": []})
 
-        # 写简报文件
+        # 写简报文件：测试模式写 reports-test/，不覆盖正式 reports/ 简报（隔离铁律）
         from core.config import ROOT
-        rpt = ROOT / "reports"
-        rpt.mkdir(exist_ok=True)
+        rpt = ROOT / ("reports-test" if self.mode == "test" else "reports")
+        rpt.mkdir(parents=True, exist_ok=True)
         path = rpt / f"daily_brief_{day}.md"
         path.write_text("\n".join(lines), encoding="utf-8")
 
+        rel_dir = "reports-test" if self.mode == "test" else "reports"
+        rel_file = f"{rel_dir}/daily_brief_{day}.md"
         item = {
             "symbol": "BRIEF:" + day, "name": f"{day} 当日简报", "score": None,
-            "reason": f"简报已生成：reports/daily_brief_{day}.md（覆盖 {counted} 个单元公开结论）",
+            "reason": f"简报已生成：{rel_file}（覆盖 {counted} 个单元公开结论）",
             "evidence": {"file": str(path), "units": counted, "day": day},
             "source_ids": ["pool:outputs"], "source_timestamp": day,
             "risks": ["简报为公开结论汇总，不含私有持仓数据"],
             "invalid_conditions": [],
         }
-        coverage = {"day": day, "units_in_brief": counted, "file": f"reports/daily_brief_{day}.md"}
+        coverage = {"day": day, "units_in_brief": counted, "file": rel_file}
         return {"status": "success",
                 "boxes": {"raw": raw + [{**item, "box": "raw"}], "watch": [{**item}]},
                 "coverage": coverage,
                 "publish": {"kind": "display", "day": day, "units": counted,
-                            "brief_file": f"reports/daily_brief_{day}.md"},
+                            "brief_file": rel_file},
                 "notes": {"file": str(path), "units": counted,
                           "note": "通知动作由用户/调度触发，本单元不主动外发"}}

@@ -12,8 +12,8 @@ class U11ThemeSentiment(UnitBase):
     name = "题材/产业链/社会舆情情报单元"
     cycle = "intraday"
     expected_phases = None
-    rule_version = "v2.0.0"
-    description = "题材热度、板块扩散与退潮（板块级代理）；社媒/传闻核验待接入，缺失不编造"
+    rule_version = "v2.1.0"
+    description = "题材热度、板块扩散与退潮（板块级代理）；社媒/传闻无合规公开源，缺失不编造"
     default_params = {"top_n": 15, "hot_min": 3.0, "fade_max": -2.0}
     uses_facts = ("market_all",)
 
@@ -50,7 +50,7 @@ class U11ThemeSentiment(UnitBase):
 
         coverage = {"boards_total": len(allb), "concept": len(con), "industry": len(ind),
                     "fact_date": fact.get("data_date"),
-                    "limitation": "社媒讨论/传闻核验数据源未接入，当前仅板块级题材热度"}
+                    "limitation": "社媒讨论/传闻无合规公开源可接入；当前仅板块级价格/成交额题材热度，传闻不采信、不编造"}
         return {"status": "success", "boxes": {"raw": raw, "watch": watch, "exit": exit_box},
                 "coverage": coverage,
                 "publish": {"kind": "theme_sentiment",

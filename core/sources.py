@@ -248,3 +248,67 @@ def _f(v: str) -> float | None:
         return float(v)
     except (TypeError, ValueError):
         return None
+
+
+# --------------------------------------------------------------- 龙虎榜（东财 datacenter）
+
+
+def _num(v: Any) -> float | None:
+    try:
+        return float(v) if v is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
+def lhb_list(limit: int = 30) -> list[dict[str, Any]]:
+    """最近龙虎榜上榜个股（东财 datacenter-web 公开榜单）。
+
+    局限：仅上榜日榜单，不提供任意个股历史龙虎榜回查；净额/买卖额为公开榜单口径，
+    不代表主力资金全景。单源失败抛 FetchError，由调用方降级。
+    """
+    url = (
+        "https://datacenter-web.eastmoney.com/api/data/v1/get?"
+        "reportName=RPT_DAILYBILLBOARD_DETAILS&columns=ALL"
+        f"&pageSize={limit}&sortColumns=TRADE_DATE&sortTypes=-1&source=WEB&client=WEB"
+    )
+    data = fetch_json(url, headers={"Referer": "https://data.eastmoney.com/",
+                                    "User-Agent": "Mozilla/5.0"})
+    rows = ((data or {}).get("result") or {}).get("data") or []
+    out: list[dict[str, Any]] = []
+    for r in rows:
+        out.append({
+            "code": r.get("SECURITY_CODE"), "name": r.get("SECURITY_NAME_ABBR"),
+            "trade_date": str(r.get("TRADE_DATE") or "")[:10],
+            "net_amt": _num(r.get("BILLBOARD_NET_AMT")),
+            "buy_amt": _num(r.get("BILLBOARD_BUY_AMT")),
+            "sell_amt": _num(r.get("BILLBOARD_SELL_AMT")),
+            "change_rate": _num(r.get("CHANGE_RATE")),
+            "explain": r.get("EXPLAIN"),
+            "source": "eastmoney_lhb",
+        })
+    return out
+
+
+# --------------------------------------------------------------- 个股资金流排行（新浪）
+
+
+def moneyflow_rank(num: int = 30) -> list[dict[str, Any]]:
+    """新浪个股资金流净流入排行（榜单口径，非任意个股回查）。
+
+    局限：r0/r3 分层（大单/超大单等）口径新浪未公开定义；样本金额可能为 0，
+    仅作补充参考，不得冒充官方主力净流入口径。单源失败抛 FetchError。
+    """
+    url = ("https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/"
+           f"MoneyFlow.ssl_bkzj_ssggzj?page=1&num={num}")
+    data = fetch_json(url, headers=SINA_REF)
+    out: list[dict[str, Any]] = []
+    for r in data or []:
+        out.append({
+            "symbol": r.get("symbol"), "code": r.get("code") or r.get("symbol"),
+            "name": r.get("name"), "price": _num(r.get("trade")),
+            "net_amount": _num(r.get("netamount")),
+            "in_amount": _num(r.get("inamount")), "out_amount": _num(r.get("outamount")),
+            "r0_net": _num(r.get("r0_net")), "r3_net": _num(r.get("r3_net")),
+            "source": "sina_moneyflow_rank",
+        })
+    return out

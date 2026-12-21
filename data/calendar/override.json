@@ -1,0 +1,5 @@
+{
+  "version": "v1",
+  "note": "人工强制覆盖清单。临时停市/规则突发调整时人工录入；expire_at 到期自动失效。字段：date, exchange, force_open(bool)/force_closed(bool), reason, operator, expire_at(YYYY-MM-DD)。",
+  "overrides": []
+}

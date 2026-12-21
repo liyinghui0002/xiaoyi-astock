@@ -1,0 +1,260 @@
+"""A股交易日历与交易时段统一服务（公共基础设施，不含业务判断）。
+
+口径约定
+--------
+- 时区统一 Asia/Shanghai；传入 naive datetime 一律按北京时间解释。
+- 交易日判定优先本地缓存日历（data/calendar/trade_calendar_<year>.json），
+  缓存缺失返回 ``None``（未知，不猜测）；人工 override 优先于缓存。
+- 时段配置读 ``session_window.json``，精确到分，区间左闭右开。
+- 本模块只负责“读数据 + 判定”，不改动调度、参数与推送链路。
+- 日历数据随仓发布（data/calendar/ 入库）；本模块不联网拉取，缺年份时调用方保守处理。
+- 2027 状态：交易所休市公告尚未发布，本地无 trade_calendar_2027.json，is_trading_day 返回 None
+  （unknown），调用方按保守休市处理。data/calendar/holiday_reference_2027.json 仅为国办放假参考底稿，
+  禁止用于交易日判定；待交易所公告后再生成正式 2027 日历。
+
+被 clock 与各时段单元共同调用：
+    from core import calendar
+    if calendar.is_trading_day(dt) and calendar.continuous_market_open(dt):
+        ...
+"""
+from __future__ import annotations
+
+import json
+from datetime import date, datetime, timedelta, timezone
+from typing import Any
+
+from .config import ROOT
+
+BEIJING = timezone(timedelta(hours=8))
+_CAL_DIR = ROOT / "data" / "calendar"
+_SESSION_FILE = _CAL_DIR / "session_window.json"
+_OVERRIDE_FILE = _CAL_DIR / "override.json"
+
+_TRUE = ("是", "1", "true", "yes", "open", "y")
+_FALSE = ("否", "0", "false", "no", "closed", "n")
+
+
+# --------------------------------------------------------------------------- #
+# 基础工具
+# --------------------------------------------------------------------------- #
+def _as_date(value: Any) -> date | None:
+    """把 date / datetime / 'YYYY-MM-DD' 统一转成 date。"""
+    if value is None:
+        return None
+    if isinstance(value, datetime):
+        return value.date()
+    if isinstance(value, date):
+        return value
+    return date.fromisoformat(str(value)[:10])
+
+
+def _as_dt(value: Any = None) -> datetime:
+    """把 datetime / date / 'YYYY-MM-DD[ HH:MM[:SS]]' 转成北京时间 datetime。"""
+    if value is None:
+        return datetime.now(BEIJING)
+    if isinstance(value, datetime):
+        dt = value
+    elif isinstance(value, date):
+        dt = datetime(value.year, value.month, value.day)
+    else:
+        s = str(value).strip()
+        dt = None
+        for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%d"):
+            try:
+                dt = datetime.strptime(s, fmt)
+                break
+            except ValueError:
+                continue
+        if dt is None:
+            raise ValueError("无法解析时间: %r" % value)
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=BEIJING)
+    return dt.astimezone(BEIJING)
+
+
+def _load_json(path) -> Any:
+    if not path.exists():
+        return None
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError):
+        return None
+
+
+# --------------------------------------------------------------------------- #
+# 交易日历（本地缓存 + 人工覆盖）
+# --------------------------------------------------------------------------- #
+def _cal_file(year: int):
+    return _CAL_DIR / f"trade_calendar_{year}.json"
+
+
+def load_calendar(year: int) -> dict[str, Any] | None:
+    """读取指定年份本地缓存日历；缺失返回 None。"""
+    return _load_json(_cal_file(year))
+
+
+def _trading_day_set(year: int) -> set[str] | None:
+    cal = load_calendar(year)
+    if not cal or "trading_days" not in cal:
+        return None
+    return set(cal["trading_days"])
+
+
+def _overrides() -> list[dict[str, Any]]:
+    data = _load_json(_OVERRIDE_FILE) or {}
+    return data.get("overrides", []) or []
+
+
+def _override_for(day: date, exchange: str = "SSE") -> dict[str, Any] | None:
+    """返回当天生效的人工覆盖；过期或不匹配交易所则忽略。"""
+    today = _as_date(day)
+    now = datetime.now(BEIJING).date()
+    for ov in _overrides():
+        if str(ov.get("date", ""))[:10] != today.isoformat():
+            continue
+        ex = ov.get("exchange", "SSE")
+        if ex != "ALL" and ex != exchange:
+            continue
+        expire = ov.get("expire_at")
+        if expire and date.fromisoformat(str(expire)[:10]) < now:
+            continue
+        return ov
+    return None
+
+
+def is_trading_day(value: Any, exchange: str = "SSE") -> bool | None:
+    """
+    判定是否 A 股交易日。
+
+    返回：
+        True  交易日
+        False 休市（周末 / 法定节假日 / 人工强制休市）
+        None  本地缓存无该年数据，状态未知（调用方应按保守休市处理并告警）
+    """
+    day = _as_date(value)
+    ov = _override_for(day, exchange)
+    if ov is not None:
+        if ov.get("force_closed"):
+            return False
+        if ov.get("force_open"):
+            return True
+
+    days = _trading_day_set(day.year)
+    if days is None:
+        return None
+    return day.isoformat() in days
+
+
+def pretrade_date(value: Any) -> date | None:
+    """返回给定日期之前最近一个交易日；无缓存或无前序交易日返回 None。"""
+    day = _as_date(value)
+    days = _trading_day_set(day.year)
+    if days is None:
+        return None
+    prior = sorted(d for d in days if d < day.isoformat())
+    return date.fromisoformat(prior[-1]) if prior else None
+
+
+def next_trading_day(value: Any) -> date | None:
+    """返回给定日期之后最近一个交易日；无缓存或无后续交易日返回 None。"""
+    day = _as_date(value)
+    days = _trading_day_set(day.year)
+    if days is None:
+        return None
+    later = sorted(d for d in days if d > day.isoformat())
+    return date.fromisoformat(later[0]) if later else None
+
+
+def list_trading_days(start: Any, end: Any) -> list[date]:
+    """返回 [start, end] 区间内全部交易日（date 列表）；跨多年逐年合并。"""
+    s, e = _as_date(start), _as_date(end)
+    out: set[str] = set()
+    for year in range(s.year, e.year + 1):
+        days = _trading_day_set(year)
+        if days is None:
+            continue
+        out.update(d for d in days if s.isoformat() <= d <= e.isoformat())
+    return [date.fromisoformat(d) for d in sorted(out)]
+
+
+# --------------------------------------------------------------------------- #
+# 交易时段
+# --------------------------------------------------------------------------- #
+def _minute(hhmm: str) -> int:
+    h, m = str(hhmm).split(":")
+    return int(h) * 60 + int(m)
+
+
+def load_sessions() -> list[dict[str, Any]]:
+    """读取时段配置；缺文件返回内置默认（与交易所现行规则一致）。"""
+    data = _load_json(_SESSION_FILE)
+    if data and "sessions" in data:
+        return data["sessions"]
+    return [
+        {"id": "pre_auction", "name": "盘前集合竞价", "start": "09:15", "end": "09:25", "continuous": False},
+        {"id": "morning", "name": "上午连续竞价", "start": "09:30", "end": "11:30", "continuous": True},
+        {"id": "midday_break", "name": "午间休市", "start": "11:30", "end": "13:00", "continuous": False},
+        {"id": "afternoon", "name": "下午连续竞价", "start": "13:00", "end": "14:57", "continuous": True},
+        {"id": "close_auction", "name": "收盘集合竞价", "start": "14:57", "end": "15:00", "continuous": False},
+        {"id": "after_hours", "name": "盘后固定价格交易", "start": "15:00", "end": "15:30", "continuous": False},
+    ]
+
+
+def get_session(value: Any = None, exchange: str = "SSE") -> dict[str, Any]:
+    """
+    返回当前时段描述 dict。
+
+    字段：id, name, start, end, continuous(是否连续竞价), trading_day, in_session。
+    非交易日返回 ``id=non_trading_day``；交易日但不在任何时段返回 ``id=off_hours``；
+    日历未知返回 ``id=unknown``。
+    """
+    dt = _as_dt(value)
+    open_flag = is_trading_day(dt, exchange)
+    if open_flag is False:
+        return {"id": "non_trading_day", "name": "非交易日休市", "start": None, "end": None,
+                "continuous": False, "trading_day": False, "in_session": False}
+    if open_flag is None:
+        return {"id": "unknown", "name": "日历状态未知（缺本地缓存）", "start": None, "end": None,
+                "continuous": False, "trading_day": None, "in_session": False}
+
+    now_min = dt.hour * 60 + dt.minute
+    for seg in load_sessions():
+        lo, hi = _minute(seg["start"]), _minute(seg["end"])
+        if lo <= now_min < hi:
+            return {"id": seg["id"], "name": seg["name"], "start": seg["start"], "end": seg["end"],
+                    "continuous": bool(seg.get("continuous", False)), "trading_day": True,
+                    "in_session": True, "note": seg.get("note")}
+    return {"id": "off_hours", "name": "交易时段外", "start": None, "end": None,
+            "continuous": False, "trading_day": True, "in_session": False}
+
+
+def continuous_market_open(value: Any = None, exchange: str = "SSE") -> bool:
+    """是否处于连续竞价时段（可生成盘中信号）：09:30-11:30、13:00-14:57。"""
+    seg = get_session(value, exchange)
+    return bool(seg.get("continuous"))
+
+
+# 兼容别名：沿用既有习惯调用
+market_open = continuous_market_open
+
+
+def status(value: Any = None, exchange: str = "SSE") -> dict[str, Any]:
+    """综合状态：交易日、时段、是否可连续竞价、数据来源。"""
+    dt = _as_dt(value)
+    open_flag = is_trading_day(dt, exchange)
+    seg = get_session(dt, exchange)
+    if open_flag is None:
+        source = "cache-missing"
+    elif _override_for(dt, exchange) is not None:
+        source = "override"
+    else:
+        source = "cache"
+    return {
+        "now": dt.isoformat(timespec="seconds"),
+        "timezone": "Asia/Shanghai",
+        "weekday": ["周一", "周二", "周三", "周四", "周五", "周六", "周日"][dt.weekday()],
+        "trading_day": open_flag,
+        "session": seg,
+        "continuous_open": bool(seg.get("continuous")),
+        "source": source,
+    }
