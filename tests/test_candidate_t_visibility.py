@@ -24,7 +24,9 @@ class CandidateTVisibilityTests(unittest.TestCase):
         lines = _candidate_t_lines({
             "recommend": [{"symbol": "000001", "name": "平安银行", "score": 82}],
             "candidate": [{"symbol": "000002", "name": "万科A", "score": 61}],
-            "watch": [{"symbol": "000003", "name": "中兴通讯", "score": 58,
+            "watch": [{"symbol": "000001", "name": "平安银行", "score": 82,
+                       "from_unit": "u01_leader", "from_box": "watch"},
+                      {"symbol": "000003", "name": "中兴通讯", "score": 58,
                        "from_unit": "u03_old_leader", "from_box": "watch"}],
         })
         self.assertIn("- 做T推荐 1 只 / 候选 1 只 / 持续观察 1 只", lines)
@@ -32,6 +34,7 @@ class CandidateTVisibilityTests(unittest.TestCase):
         self.assertTrue(any("万科A(000002)" in line for line in lines))
         self.assertTrue(any("中兴通讯(000003)" in line and "u03_old_leader/watch" in line
                             for line in lines))
+        self.assertEqual(sum("平安银行(000001)" in line for line in lines), 1)
 
 
 if __name__ == "__main__":
