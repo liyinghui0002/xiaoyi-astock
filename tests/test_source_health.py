@@ -28,6 +28,9 @@ class SourceHealthTests(unittest.TestCase):
             self.assertEqual(row["error_type"], "TimeoutError")
             self.assertNotIn("secret-token", path.read_text(encoding="utf-8"))
             self.assertNotIn("exception_message", row)
+            with self.assertRaises(ValueError):
+                record_source_check(path, "vendor_api", "error", elapsed_ms=1, sample_count=0,
+                                    error_type="secret token")
 
     def test_non_error_discards_error_type(self):
         with tempfile.TemporaryDirectory() as tmp:
