@@ -2,6 +2,12 @@
 data/
 !data/.gitkeep
 
+# 状态库文件全局排除（防 E-18：误提交到仓库任意位置）
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+
 # 凭证与环境
 .env
 .env.*

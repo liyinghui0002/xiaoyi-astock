@@ -1,0 +1,99 @@
+name: xiaoyi-scheduled-run
+
+# 外部闹钟：按交易日时段分组启动单元。单元自身保持独立（单实例锁/时段校验/异常隔离），
+# 本工作流不构成中央治理，只做"到点叫醒 + 运行状态仓库中转"。
+# cron 为 UTC；北京时间 = UTC+8。新增 cron 必须同步登记 ci/run_group.py 的 SCHEDULE_MAP。
+
+on:
+  schedule:
+    - cron: "40 0 * * 1-5"        # 08:40 盘前：外盘回顾+预热
+    - cron: "20 1 * * 1-5"        # 09:20 集合竞价观察
+    - cron: "35 1,2,3,5,6 * * 1-5" # 09:35/10:35/11:35/13:35 盘中；14:35 自动转尾盘组
+    - cron: "5 2,3,5,6 * * 1-5"   # 10:05/11:05/13:05/14:05 盘中
+    - cron: "15 2 * * 1-5"        # 10:15 日频策略：老龙头/潜伏/生态/遗漏/公告
+    - cron: "10 7 * * 1-5"        # 15:10 收盘后：归档/复盘/学习/简报
+    - cron: "40 7 * * 5"          # 周五 15:40 周评估+风险档案
+    - cron: "50 7 1 * *"          # 每月1日 15:50 月度复盘
+  workflow_dispatch:
+    inputs:
+      group:
+        description: "运行分组"
+        type: choice
+        required: true
+        default: afterhours
+        options: [premarket, auction, intraday, daily, close, afterhours, weekly, monthly, all]
+      mode:
+        description: "normal=生产库；test=测试库（不中转）"
+        type: choice
+        required: true
+        default: normal
+        options: [normal, test]
+      force:
+        description: "忽略交易日/时段限制（仅调试）"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: xiaoyi-runtime
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 配置提交身份
+        run: |
+          git config user.name "xiaoyi-bot"
+          git config user.email "actions@github.com"
+
+      - name: 取回运行状态（runtime-data 分支中转）
+        run: python3 ci/snapshot.py restore
+
+      - name: 分组运行单元
+        env:
+          IN_GROUP: ${{ inputs.group }}
+          IN_MODE: ${{ inputs.mode }}
+          IN_FORCE: ${{ inputs.force }}
+          EVENT_SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          MODE="${IN_MODE:-normal}"
+          FORCE=""
+          if [ "$IN_FORCE" = "true" ]; then FORCE="--force"; fi
+          python3 ci/run_group.py --schedule "$EVENT_SCHEDULE" --group "$IN_GROUP" --mode "$MODE" $FORCE
+
+      - name: 回传运行状态到 runtime-data 分支
+        if: always()
+        run: python3 ci/snapshot.py save
+
+      - name: 新报告提交回 main（中转给用户阅读）
+        if: always()
+        run: |
+          git add reports/ 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "无新报告"
+          else
+            git commit -m "reports: 自动运行产出 $(date -u +%Y-%m-%dT%H:%MZ)"
+            for i in 1 2 3; do
+              git pull --rebase origin main && git push origin HEAD:main && break
+              echo "push 重试 $i"; sleep 5
+            done
+          fi
+
+      - name: 上传运行回执
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-receipts-${{ github.run_id }}
+          path: data/logs/ci_*.json
+          retention-days: 14
+          if-no-files-found: ignore

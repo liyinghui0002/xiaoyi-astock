@@ -1,0 +1,55 @@
+# 部署与运行中转说明（v2.1.2 起）
+
+> 定位：GitHub Actions 是**外部闹钟 + 运行状态中转**，不是中央调度器/中央门禁。
+> 单元独立性契约不变：每个单元自带单实例锁、时段校验、异常隔离、独立回执与自检。
+
+## 一、为什么之前"不会自动启动"（E-17）
+
+v2 仓库只有代码与文档，**没有任何部署调度层**（无 `.github/workflows/`、无 cron）。
+"无中央调度器"是系统内部架构原则（单元互不制约），但外部仍需要一个启动器。
+缺了启动器，自动运行和手动触发入口都不存在。本目录与工作流即补上这一层。
+
+## 二、调度表（北京时间；cron 用 UTC）
+
+| 北京时间 | 分组 | 单元 |
+|---|---|---|
+| 交易日 08:40 | premarket | u15 外盘回顾、u16 预热 |
+| 交易日 09:20 | auction | u14 行情、u17 竞价（内置 9:15–9:30 窗口） |
+| 交易日 09:35/10:05/10:35/11:05/11:35/13:05/13:35/14:05 | intraday | u14、u01、u02、u06、u09、u11、u13、u18、u19、u20 |
+| 交易日 10:15 | daily | u03、u04、u05、u07、u10 |
+| 交易日 14:35 | close | u14、u21 尾盘 |
+| 交易日 15:10 | afterhours | u14、u22 归档、u23 日复盘、u26 学习、u27 简报 |
+| 周五 15:40 | weekly | u12 风险档案、u24 周评估 |
+| 每月 1 日 15:50 | monthly | u25 月度复盘 |
+
+- 周末由 `ci/run_group.py` 交易日守卫直接跳过；法定节假日暂靠单元数据日期校验兜底（S-03 待接入交易所日历）。
+- GitHub 定时在高峰期可能延迟 5–30 分钟甚至丢弃个别触发：竞价组若延迟出窗，u17 会按设计 skipped，属预期行为。
+- **新增 cron 必须同步登记 `ci/run_group.py` 的 `SCHEDULE_MAP`**，否则该次触发会报错退出（防呆）。
+- 仓库 60 天无提交 GitHub 会自动停用 schedule；本系统每交易日自动提交报告/快照，正常不会触发。
+
+## 三、运行状态中转（runtime-data 分支）
+
+- 每次运行：`ci/snapshot.py restore` 取回上次状态 → 分组运行 → `ci/snapshot.py save` 回传。
+- 分支永远是**单个根提交**（force 更新），历史不膨胀；追加式历史保存在文件内部
+  （各单元 state.sqlite 事件表、outputs/events.jsonl）。
+- 中转内容：各单元 `state.sqlite`/`config.json`、共享池 `outputs/` 全量、
+  `facts/` 每 kind/date 最新 4 份快照（gzip，保留 7 天）。
+- **永不中转**：`u08_position_t`（用户持仓私有，且该单元永不在公共 Runner 运行）、
+  测试库/测试池、日志、锁文件。
+- 新报告（reports/*.md）自动提交回 main，供用户直接阅读。
+- 并发保护：workflow 级 concurrency 串行 + 单元级 flock 双保险。
+
+## 四、手动触发
+
+GitHub 网页 → Actions → xiaoyi-scheduled-run → Run workflow：
+选分组（all=全部）、模式（normal/test）、是否 force。
+命令行：`gh workflow run scheduled-run.yml -f group=afterhours -f mode=normal`。
+
+## 五、已知边界
+
+1. 公共仓库：一切入仓内容均为公共信息；持仓、凭证绝不入仓（README 红线）。
+2. facts 中转只保留每日最新 4 份快照：盘中早期快照的逐份回放能力受限，
+   完整归档依赖 u22 的当日归档索引；如需全量逐份留存，改 `FACT_KEEP_PER_DAY`。
+3. Runner 出口 IP 访问行情源偶发限流：单元自带重试/降级/coverage 标注，失败局部隔离。
+4. 本仓库为纯规则引擎（零第三方依赖、无 LLM 调用）；零积分模型池接入属
+   ai-cloud-workstation 主仓的编排层工作，不在本工作流内。
