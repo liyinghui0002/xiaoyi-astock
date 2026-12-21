@@ -26,6 +26,8 @@ BRANCH = "runtime-data"
 FACT_KEEP_PER_DAY = 4
 FACT_KEEP_DAYS = 7
 EXCLUDE_UNITS = {"u08_position_t"}
+# U26 的正式案例库是生产学习状态的一部分；测试案例仍留在 test/ 下，不中转。
+EXTRA_UNIT_FILES = {"u26_learning": ("cases.jsonl",)}
 
 
 def git(*args: str, check: bool = True, env=None) -> subprocess.CompletedProcess:
@@ -59,7 +61,8 @@ def _stage(staging: Path) -> None:
         for ud in sorted(units_dir.iterdir()):
             if not ud.is_dir() or ud.name in EXCLUDE_UNITS:
                 continue
-            for fname in ("state.sqlite", "config.json"):
+            extra_files = EXTRA_UNIT_FILES.get(ud.name, ())
+            for fname in ("state.sqlite", "config.json", *extra_files):
                 src = ud / fname
                 if src.exists():
                     dst = staging / "data" / "units" / ud.name / fname
