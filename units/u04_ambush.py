@@ -6,6 +6,7 @@ from typing import Any
 from core import facts, pool as shared_pool, sources
 from core.features import kline_features
 from core.unit import UnitBase
+from .fund_scoring import leader_fund_score
 
 
 def _c(x, lo=0.0, hi=1.0):
@@ -86,7 +87,7 @@ class U04Ambush(UnitBase):
                 "reason": (f"20日振幅{feat['range20_pct']}%、波动率{feat['volatility20']}%，低位箱体收敛；"
                            f"量比5/20={feat['vol_ratio5_20']}，换手{s['turnover']}%"),
                 "evidence": ev, "fact_ref": fact_ref,
-                "source_ids": ["fact:market_all", "sina_kline" + (["pool:u13_fund_flow"] if fund["observation_available"] else []),
+                "source_ids": ["fact:market_all", "sina_kline"] + (["pool:u13_fund_flow"] if fund["observation_available"] else []),
                 "source_timestamp": str(s.get("ticktime") or "missing"),
                 "risks": ["潜伏未启动前无趋势，时间成本高；需等待启动确认",
                           "催化待验证，不把低位本身当买入理由"],
