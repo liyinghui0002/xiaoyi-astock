@@ -71,3 +71,21 @@ def read_all_outputs(mode: str = "normal") -> dict[str, dict[str, Any]]:
             if rec:
                 out[d.name] = rec
     return out
+
+
+def read_output_history(unit_id: str, mode: str = "normal", limit: int = 200) -> list[dict[str, Any]]:
+    """读取某单元公开结论的追加式历史（复盘类单元只读）。"""
+    p = _pool(mode) / "outputs" / unit_id / "events.jsonl"
+    if not p.exists():
+        return []
+    out: list[dict[str, Any]] = []
+    try:
+        lines = p.read_text(encoding="utf-8").strip().splitlines()
+        for line in lines[-limit:]:
+            try:
+                out.append(json.loads(line))
+            except json.JSONDecodeError:
+                continue
+    except OSError:
+        return []
+    return out

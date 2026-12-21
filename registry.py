@@ -26,6 +26,11 @@ from units.u19_double_check import U19DoubleCheck
 from units.u20_afternoon_watch import U20AfternoonWatch
 from units.u21_tail_watch import U21TailWatch
 from units.u22_close_archive import U22CloseArchive
+from units.u23_daily_review import U23DailyReview
+from units.u24_weekly_review import U24WeeklyReview
+from units.u25_monthly_review import U25MonthlyReview
+from units.u26_learning import U26Learning
+from units.u27_display import U27Display
 
 UNITS: dict[str, Type[UnitBase]] = {c.unit_id: c for c in [
     U14MarketFeed, U05Ecosystem,
@@ -34,6 +39,7 @@ UNITS: dict[str, Type[UnitBase]] = {c.unit_id: c for c in [
     U10Announcement, U11ThemeSentiment, U12RiskProfile, U13FundFlow,
     U15GlobalReview, U16Prewarm, U17Auction, U18IntradayScan,
     U19DoubleCheck, U20AfternoonWatch, U21TailWatch, U22CloseArchive,
+    U23DailyReview, U24WeeklyReview, U25MonthlyReview, U26Learning, U27Display,
 ]}
 
 ORDERED_IDS = sorted(UNITS)
