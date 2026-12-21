@@ -2,13 +2,14 @@ import unittest
 import struct
 
 from core.source_catalog import get_source, list_sources
-from core.time_sync import NTP_EPOCH_DELTA, _ntp_timestamp, measure_clock_offset
+from core.time_sync import NTP_EPOCH_DELTA, _ntp_timestamp, measure_clock_offset, query_ntp
 
 
 class SourceCatalogTests(unittest.TestCase):
     def test_catalog_covers_required_categories(self):
         categories = {x["category"] for x in list_sources()}
-        self.assertTrue({"market", "capital", "research", "llm", "time"}.issubset(categories))
+        self.assertTrue({"market", "capital", "research", "llm", "time",
+                         "information", "financial", "sentiment"}.issubset(categories))
 
     def test_catalog_filter_and_copy(self):
         rows = list_sources("llm")
@@ -25,6 +26,27 @@ class TimeSyncTests(unittest.TestCase):
         sec = int(1_700_000_000 + NTP_EPOCH_DELTA)
         raw = struct.pack("!II", sec, 0)
         self.assertAlmostEqual(_ntp_timestamp(raw), 1_700_000_000)
+
+    def test_query_ntp_valid_response(self):
+        class FakeSocket:
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def settimeout(self, value): pass
+            def sendto(self, packet, addr): self.request = packet
+            def recvfrom(self, size):
+                packet = bytearray(48)
+                packet[0], packet[1] = 0x24, 2
+                packet[24:32] = self.request[40:48]
+                for offset, stamp in ((32, 1_700_000_000.03), (40, 1_700_000_000.07)):
+                    ntp = stamp + NTP_EPOCH_DELTA
+                    sec = int(ntp)
+                    frac = int((ntp - sec) * 2**32)
+                    struct.pack_into("!II", packet, offset, sec, frac)
+                return bytes(packet), ("127.0.0.1", 123)
+        clocks = iter((1_700_000_000.0, 1_700_000_000.1))
+        result = query_ntp("fake", socket_factory=lambda *args: FakeSocket(),
+                           wall_clock=lambda: next(clocks))
+        self.assertAlmostEqual(result["offset_seconds"], 0.0, places=2)
 
     def test_multi_source_median_and_failure_isolation(self):
         values = {"a": 0.2, "b": 0.4, "c": -0.1}
