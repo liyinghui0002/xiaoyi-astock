@@ -182,7 +182,7 @@ class U01Leader(UnitBase):
                     "fund_feed": fund_feed, "fund_observations": len(fund_observations),
                     "fund_observation_missing_for_pre_top": max(0, len(prelim) - sum(1 for _, s, _ in prelim if s["symbol"] in fund_observations)),
             "vwap_confirmation_count": sum(1 for _, _, fund in prelim if fund["price_vs_vwap_pct"] is not None),
-            "vwap_confirmation_missing": sum(1 for _, _, _, fund in prelim if fund["price_vs_vwap_pct"] is None),
+            "vwap_confirmation_missing": sum(1 for _, _, fund in prelim if fund["price_vs_vwap_pct"] is None),
                     "ranking": "original strategy score determines pre_top, box and within-box order; capital reference is evidence only"}
         return {
             "status": "success",
