@@ -64,7 +64,7 @@ def record_source_check(
         target = Path(path)
         target.parent.mkdir(parents=True, exist_ok=True)
         with target.open("a", encoding="utf-8") as stream:
-            stream.write(json.dumps(event, ensure_ascii=False, separators=(",", ":")) + "\\n")
+            stream.write(json.dumps(event, ensure_ascii=False, separators=(",", ":")) + "\n")
     except OSError:
         return False
     return True
