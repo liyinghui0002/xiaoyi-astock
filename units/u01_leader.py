@@ -86,14 +86,13 @@ class U01Leader(UnitBase):
                              + _clamp(s["amount"] / 3e9) * 20
                              + _clamp(s["turnover"] / 20.0) * 10
                              + _clamp(s["nmc"] / 5e6) * 5)
-            reference_rank = strategy_base
-            prelim.append((strategy_base, strategy_base, s, fund))
+            prelim.append((strategy_base, s, fund))
         prelim.sort(key=lambda x: x[0], reverse=True)  # 原龙头策略预筛顺序
         prelim = prelim[: p["pre_top"]]
 
         kline_ok = kline_fail = 0
         raw, watch, cand, rec, failed = [], [], [], [], []
-        for reference_rank, base, s, fund in prelim:
+        for base, s, fund in prelim:
             try:
                 k = sources.sina_kline(s["symbol"], datalen=120)
                 feat = kline_features(k, s["code"], s["name"])
@@ -181,8 +180,8 @@ class U01Leader(UnitBase):
                     "main_lines": [b["name"] for b in lines],
                     "fact_date": fact["data_date"],
                     "fund_feed": fund_feed, "fund_observations": len(fund_observations),
-                    "fund_observation_missing_for_pre_top": max(0, len(prelim) - sum(1 for _, _, s, _ in prelim if s["symbol"] in fund_observations)),
-            "vwap_confirmation_count": sum(1 for _, _, _, fund in prelim if fund["price_vs_vwap_pct"] is not None),
+                    "fund_observation_missing_for_pre_top": max(0, len(prelim) - sum(1 for _, s, _ in prelim if s["symbol"] in fund_observations)),
+            "vwap_confirmation_count": sum(1 for _, _, fund in prelim if fund["price_vs_vwap_pct"] is not None),
             "vwap_confirmation_missing": sum(1 for _, _, _, fund in prelim if fund["price_vs_vwap_pct"] is None),
                     "ranking": "original strategy score determines pre_top, box and within-box order; capital reference is evidence only"}
         return {
@@ -198,5 +197,5 @@ class U01Leader(UnitBase):
                                        for i in cand],
                         "fact_ref": fact_ref},
             "notes": {"main_lines": [b["name"] for b in lines], "pool": len(pool),
-                      "score_design": "保留原龙头策略score与分箱；另加资金50分的综合参考分用于预筛排序；U13缺失不阻断，供应商净流入仅展示不计分"},
+                      "score_design": "保留原龙头策略score与分箱；另加资金50分的旁路参考证据，不改变原预筛、分箱和排序；U13缺失不阻断，供应商净流入仅展示不计分"},
         }
