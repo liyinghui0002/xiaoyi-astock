@@ -8,7 +8,7 @@ from typing import Any
 
 from core import facts, pool as shared_pool
 from core.unit import UnitBase
-from .fund_scoring import leader_fund_score
+from .fund_scoring import capital_behavior_reference_score
 
 
 def _c(x, lo=0.0, hi=1.0):
@@ -59,7 +59,7 @@ class U06DemonRadar(UnitBase):
                      + nmc_term
                      + _c(amp / 15) * 15)
             score = round(min(score, 100), 1)
-            fund = leader_fund_score(s, fund_observations.get(s["symbol"]))
+            fund = capital_behavior_reference_score(s, fund_observations.get(s["symbol"]))
             capital_first_reference_score = round(fund["score"] + score * 0.5, 1)
             name_hint = f"名称含热点联想词「{'、'.join(w for w in HOT_WORDS if w in s['name'])}」" \
                 if any(w in s["name"] for w in HOT_WORDS) else ""
