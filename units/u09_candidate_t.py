@@ -148,6 +148,9 @@ class U09CandidateT(UnitBase):
             "publish": {"kind": "candidate_t",
                         "recommend": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]} for i in rec_out],
                         "candidate": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]} for i in cand],
+                        "watch": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"],
+                                   "from_unit": i["evidence"]["from_unit"],
+                                   "from_box": i["evidence"]["from_box"]} for i in watch],
                         "fact_ref": fact_ref},
             "notes": {"note": "不读取/不修改 Position-T 私有持仓数据；未买入仍持续跟踪"},
         }
