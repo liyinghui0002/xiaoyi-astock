@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
 
-from units.u27_display import _send_report_email
+from units.u27_display import _send_report_email, _deliver_report_email
 
 
 class FakeSMTP:
@@ -53,6 +53,13 @@ class U27EmailTests(unittest.TestCase):
         env = {**self.env, "SMTP_SECURITY": "plain-secret"}
         result = _send_report_email("# report", "2026-12-22", env, FakeSMTP)
         self.assertEqual(result["status"], "not_configured")
+
+    def test_test_mode_never_calls_smtp(self):
+        def forbidden_factory(*args, **kwargs):
+            raise AssertionError("test mode must not open SMTP")
+        result = _deliver_report_email("# test report", "2026-12-22", "test",
+                                       self.env, forbidden_factory)
+        self.assertEqual(result["status"], "skipped_test_mode")
 
 
 if __name__ == "__main__":
