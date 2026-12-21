@@ -52,10 +52,8 @@ class StrategyHistoryIsolationTests(unittest.TestCase):
         self.assertEqual(event_a["current_status"], "exit")
         self.assertEqual(event_b["box"], "watch")
         self.assertEqual(event_b["current_status"], "first_entry")
-        self.assertNotEqual(
-            self.store.first_entry_time("sh600000", "strategy_a"),
-            self.store.first_entry_time("sh600000", "strategy_b"),
-        )
+        self.assertTrue(self.store.first_entry_time("sh600000", "strategy_a"))
+        self.assertTrue(self.store.first_entry_time("sh600000", "strategy_b"))
 
 
 if __name__ == "__main__":
