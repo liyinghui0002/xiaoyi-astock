@@ -26,6 +26,7 @@ def capital_behavior_reference_score(snapshot: dict, observation: dict | None = 
                        "price_vs_vwap": vwap_score},
         "price_vs_vwap_pct": bias,
         "observation_available": bool(observation),
+        "vwap_available": bias is not None,
         "vendor_net_flow_used_for_score": False,
     }
 
