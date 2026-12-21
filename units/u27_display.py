@@ -1,12 +1,16 @@
 """U27 推荐展示与用户通知单元（v2 重建版）。
 
 汇总当日全部池公开结论，生成当日简报（markdown，写入 reports/，可入库供用户查看）；
-通知动作本身由用户/调度器触发本单元实现，不做主动外发。
+选股简报支持可选邮件发送；做T提醒仍由其独立通知安排负责。
 简报只含公开结论，绝不包含用户私有持仓明细（U08 私有数据不进入简报）。
 """
 from __future__ import annotations
 
-from typing import Any
+import os
+import smtplib
+import ssl
+from email.message import EmailMessage
+from typing import Any, Callable
 
 from core import pool
 from core.clock import today_str
@@ -23,12 +27,70 @@ LABEL = {"u15_global_review": "外部市场", "u11_theme_sentiment": "题材热�
          "u12_risk_profile": "风险提示", "u10_announcement": "公告情报", "u23_daily_review": "每日复盘"}
 
 
+def _send_report_email(report_text: str, day: str, environ: dict[str, str] | None = None,
+                       smtp_factory: Callable[..., Any] | None = None) -> dict[str, Any]:
+    """发送U27当日简报；配置缺失或邮件故障不得影响报告文件和其他单元。"""
+    env = os.environ if environ is None else environ
+    required = ("SMTP_HOST", "REPORT_EMAIL_TO", "REPORT_EMAIL_FROM")
+    missing = [key for key in required if not (env.get(key) or "").strip()]
+    if missing:
+        return {"status": "not_configured", "missing": missing}
+    security = (env.get("SMTP_SECURITY") or "starttls").strip().lower()
+    if security not in ("starttls", "ssl", "none"):
+        return {"status": "not_configured", "reason": "invalid_smtp_security"}
+    try:
+        port = int(env.get("SMTP_PORT") or (465 if security == "ssl" else 587))
+        if not 1 <= port <= 65535:
+            raise ValueError("invalid port")
+    except (TypeError, ValueError):
+        return {"status": "not_configured", "reason": "invalid_smtp_port"}
+    recipients = [x.strip() for x in env["REPORT_EMAIL_TO"].split(",") if x.strip()]
+    if not recipients:
+        return {"status": "not_configured", "reason": "empty_recipient"}
+    username, password = (env.get("SMTP_USERNAME") or "").strip(), env.get("SMTP_PASSWORD") or ""
+    if bool(username) != bool(password):
+        return {"status": "not_configured", "reason": "incomplete_smtp_auth"}
+    message = EmailMessage()
+    message["Subject"] = f"A股选股系统当日简报｜{day}"
+    message["From"] = env["REPORT_EMAIL_FROM"].strip()
+    message["To"] = ", ".join(recipients)
+    message.set_content(report_text)
+    try:
+        if security == "ssl":
+            factory = smtp_factory or smtplib.SMTP_SSL
+            with factory(env["SMTP_HOST"].strip(), port, timeout=15,
+                         context=ssl.create_default_context()) as smtp:
+                if username:
+                    smtp.login(username, password)
+                smtp.send_message(message)
+        else:
+            factory = smtp_factory or smtplib.SMTP
+            with factory(env["SMTP_HOST"].strip(), port, timeout=15) as smtp:
+                if security == "starttls":
+                    smtp.starttls(context=ssl.create_default_context())
+                if username:
+                    smtp.login(username, password)
+                smtp.send_message(message)
+        return {"status": "sent", "recipient_count": len(recipients), "security": security}
+    except Exception as exc:  # noqa: BLE001 — 邮件故障只记录，不中断简报和其他单元
+        return {"status": "failed", "error_type": type(exc).__name__}
+
+
+
+def _deliver_report_email(report_text: str, day: str, mode: str,
+                          environ: dict[str, str] | None = None,
+                          smtp_factory: Callable[..., Any] | None = None) -> dict[str, Any]:
+    """测试模式绝不产生外发副作用。"""
+    if mode == "test":
+        return {"status": "skipped_test_mode"}
+    return _send_report_email(report_text, day, environ=environ, smtp_factory=smtp_factory)
+
 class U27Display(UnitBase):
     unit_id = "u27_display"
     name = "推荐展示与用户通知单元"
     cycle = "afterhours"
     expected_phases = None
-    rule_version = "v2.0.0"
+    rule_version = "v2.1.0"
     description = "汇总池内公开结论生成当日简报（markdown）；不含任何私有持仓数据"
     default_params = {}
     uses_facts = ()
@@ -90,14 +152,18 @@ class U27Display(UnitBase):
         rpt = ROOT / ("reports-test" if self.mode == "test" else "reports")
         rpt.mkdir(parents=True, exist_ok=True)
         path = rpt / f"daily_brief_{day}.md"
-        path.write_text("\n".join(lines), encoding="utf-8")
+        report_text = "\n".join(lines)
+        path.write_text(report_text, encoding="utf-8")
+        # 选股简报邮件与做T提醒分开；邮件失败不影响简报落盘。
+        email_delivery = _deliver_report_email(report_text, day, self.mode)
 
         rel_dir = "reports-test" if self.mode == "test" else "reports"
         rel_file = f"{rel_dir}/daily_brief_{day}.md"
         item = {
             "symbol": "BRIEF:" + day, "name": f"{day} 当日简报", "score": None,
             "reason": f"简报已生成：{rel_file}（覆盖 {counted} 个单元公开结论）",
-            "evidence": {"file": str(path), "units": counted, "day": day},
+            "evidence": {"file": str(path), "units": counted, "day": day,
+                         "email_status": email_delivery.get("status")},
             "source_ids": ["pool:outputs"], "source_timestamp": day,
             "risks": ["简报为公开结论汇总，不含私有持仓数据"],
             "invalid_conditions": [],
@@ -105,8 +171,9 @@ class U27Display(UnitBase):
         coverage = {"day": day, "units_in_brief": counted, "file": rel_file}
         return {"status": "success",
                 "boxes": {"raw": raw + [{**item, "box": "raw"}], "watch": [{**item}]},
-                "coverage": coverage,
+                "coverage": {**coverage, "email_delivery": email_delivery},
                 "publish": {"kind": "display", "day": day, "units": counted,
-                            "brief_file": rel_file},
+                            "brief_file": rel_file, "email_status": email_delivery.get("status")},
                 "notes": {"file": str(path), "units": counted,
-                          "note": "通知动作由用户/调度触发，本单元不主动外发"}}
+                          "email_delivery": email_delivery,
+                          "note": "选股简报邮件状态单独记录；做T提醒保持独立通知安排"}}
