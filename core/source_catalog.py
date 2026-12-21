@@ -73,7 +73,7 @@ SOURCE_CATALOG = (
      "limitations": ["优先官方公开页面；遵守版权、访问权限和下载限制"]},
     {"id": "openai_compatible_llm", "category": "llm", "name": "OpenAI兼容模型接口",
      "status": "adapter_ready_requires_credentials", "used_by": [],
-     "capabilities": ["chat_completion"],
+     "capabilities": ["chat_completion", "model_list_discovery"],
      "providers": ["OpenAI", "DeepSeek", "阿里云百炼/Qwen", "Moonshot/Kimi", "智谱GLM", "SiliconFlow", "OpenRouter"],
      "limitations": ["需各供应商独立API凭据、模型名、区域端点和额度；不默认自动调用或改变策略判断"]},
     {"id": "cloudflare_ntp", "category": "time", "name": "Cloudflare NTP",
