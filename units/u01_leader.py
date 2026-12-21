@@ -135,7 +135,8 @@ class U01Leader(UnitBase):
                 "symbol": s["symbol"], "name": s["name"], "score": score,
                 "reason": (f"主线{'/'.join(s['_boards'])}(板块涨{s['_board_chg']:.1f}%)；涨{s['change_pct']}%，"
                            f"成交额{round(s['amount'] / 1e8, 2)}亿，换手{s['turnover']}%；"
-                           f"资金行为评分{fund['score']:.1f}/50，分时均价偏离{fund['price_vs_vwap_pct']}%"),
+                           f"资金行为评分{fund['score']:.1f}/50，分时均价偏离"
+                           f"{fund['price_vs_vwap_pct'] if fund['price_vs_vwap_pct'] is not None else '缺失'}%"),
                 "evidence": ev, "fact_ref": fact_ref,
                 "source_ids": ["fact:market_all", "sina_kline"] + (["pool:u13_fund_flow"] if fund["observation_available"] else []),
                 "source_timestamp": str(s.get("ticktime") or "missing"),
