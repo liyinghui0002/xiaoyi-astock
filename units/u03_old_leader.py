@@ -6,6 +6,7 @@ from typing import Any
 from core import facts, pool as shared_pool, sources
 from core.features import kline_features
 from core.unit import UnitBase
+from .fund_scoring import leader_fund_score
 
 
 def _c(x, lo=0.0, hi=1.0):
@@ -92,7 +93,7 @@ class U03OldLeader(UnitBase):
                 "reason": (f"近120日最大涨幅{hist_gain:.0f}%，当前距高点{feat['from_high60_pct']}%，"
                            f"{'站上20日线' if feat['above_ma20'] else '20日线下方'}，量比5/20={feat['vol_ratio5_20']}"),
                 "evidence": ev, "fact_ref": fact_ref,
-                "source_ids": ["fact:market_all", "sina_kline" + (["pool:u13_fund_flow"] if fund["observation_available"] else []),
+                "source_ids": ["fact:market_all", "sina_kline"] + (["pool:u13_fund_flow"] if fund["observation_available"] else []),
                 "source_timestamp": str(s.get("ticktime") or "missing"),
                 "risks": risks,
                 "invalid_conditions": ["跌破前低/60日低点", "放量跌破20日均线无法收复", "板块题材无资金回流"],
