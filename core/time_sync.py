@@ -29,11 +29,11 @@ def query_ntp(server: str, timeout: float = 2.0,
     factory = socket_factory or socket.socket
     packet = bytearray(48)
     packet[0] = 0x23  # LI=0, VN=4, Mode=3
-    tx = wall_clock() + NTP_EPOCH_DELTA
+    t1 = wall_clock()
+    tx = t1 + NTP_EPOCH_DELTA
     sec = int(tx)
     frac = int((tx - sec) * 2**32)
     struct.pack_into("!II", packet, 40, sec, frac)
-    t1 = wall_clock()
     with factory(socket.AF_INET, socket.SOCK_DGRAM) as sock:
         sock.settimeout(timeout)
         sock.sendto(packet, (server, 123))
@@ -42,8 +42,12 @@ def query_ntp(server: str, timeout: float = 2.0,
     if len(data) < 48:
         raise ValueError("short_ntp_packet")
     mode = data[0] & 0x07
+    leap = data[0] >> 6
+    stratum = data[1]
     if mode not in (4, 5):
         raise ValueError("invalid_ntp_mode")
+    if leap == 3 or stratum == 0 or stratum > 15:
+        raise ValueError("unsynchronized_ntp_server")
     t2, t3 = _ntp_timestamp(data[32:40]), _ntp_timestamp(data[40:48])
     offset = ((t2 - t1) + (t3 - t4)) / 2
     delay = (t4 - t1) - (t3 - t2)
