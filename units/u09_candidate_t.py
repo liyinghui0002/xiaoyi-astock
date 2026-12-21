@@ -55,6 +55,13 @@ def _collect_candidates(subscribe_units: list[str], mode: str,
     return candidates
 
 
+def _public_watch_items(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """只发布非持仓候选的公开观察字段，不携带私有持仓信息。"""
+    return [{"symbol": i["symbol"], "name": i["name"], "score": i["score"],
+             "from_unit": i["evidence"]["from_unit"],
+             "from_box": i["evidence"]["from_box"]} for i in items]
+
+
 class U09CandidateT(UnitBase):
     unit_id = "u09_candidate_t"
     name = "Candidate-T 非持仓做T候选单元"
@@ -148,6 +155,7 @@ class U09CandidateT(UnitBase):
             "publish": {"kind": "candidate_t",
                         "recommend": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]} for i in rec_out],
                         "candidate": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]} for i in cand],
+                        "watch": _public_watch_items(watch),
                         "fact_ref": fact_ref},
             "notes": {"note": "不读取/不修改 Position-T 私有持仓数据；未买入仍持续跟踪"},
         }

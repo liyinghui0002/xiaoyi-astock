@@ -22,6 +22,27 @@ LABEL = {"u15_global_review": "外部市场", "u11_theme_sentiment": "题材热�
          "u07_omission_scan": "遗漏扫描", "u09_candidate_t": "非持仓做T", "u19_double_check": "二次复核",
          "u12_risk_profile": "风险提示", "u10_announcement": "公告情报", "u23_daily_review": "每日复盘"}
 
+def _candidate_t_lines(payload: dict[str, Any]) -> list[str]:
+    """将 Candidate-T 已发布的推荐、候选和持续观察对象写入简报。"""
+    recs = payload.get("recommend") or []
+    cands = payload.get("candidate") or []
+    watches = payload.get("watch") or []
+    lines = [f"- 做T推荐 {len(recs)} 只 / 候选 {len(cands)} 只 / 持续观察 {len(watches)} 只"]
+    seen: set[str] = set()
+    shown = 0
+    for it in recs + cands + watches:
+        symbol = str(it.get("symbol") or "")
+        if not symbol or symbol in seen:
+            continue
+        seen.add(symbol)
+        source = f"｜来源 {it.get('from_unit', '-')}/{it.get('from_box', '-')}" if it.get("from_unit") else ""
+        lines.append(f"  - {it.get('name', '')}({symbol})｜{it.get('score', '-')}分{source}")
+        shown += 1
+        if shown >= 10:
+            break
+    return lines
+
+
 
 class U27Display(UnitBase):
     unit_id = "u27_display"
@@ -66,6 +87,8 @@ class U27Display(UnitBase):
                     sec.append(f"  - {it.get('name', '')}({it.get('symbol', '')})｜{it.get('score', '-')}分｜{(it.get('reason') or '')[:70]}")
                 if pl.get("main_lines"):
                     sec.append(f"- 主线：{'、'.join(pl['main_lines'])}")
+            elif uid == "u09_candidate_t":
+                sec.extend(_candidate_t_lines(pl))
             elif uid == "u19_double_check":
                 sec.append(f"- 复核确认 {len(pl.get('confirmed') or [])} 条 / 存疑 {len(pl.get('doubted') or [])} 条")
             elif uid == "u12_risk_profile":
