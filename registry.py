@@ -1,0 +1,30 @@
+"""单元注册表：unit_id -> 实现类。仅用于命令行定位，不是中央调度器。"""
+from __future__ import annotations
+
+from typing import Type
+
+from core.unit import UnitBase
+from units.u05_ecosystem import U05Ecosystem
+from units.u14_market_feed import U14MarketFeed
+
+UNITS: dict[str, Type[UnitBase]] = {c.unit_id: c for c in [U14MarketFeed, U05Ecosystem]}
+
+ORDERED_IDS = sorted(UNITS)
+
+# 总蓝图 27 单元规划（状态见 PROGRESS.md）
+PLANNED = {
+    "u01_leader": "龙头选股策略", "u02_second_leader": "补涨龙/替补龙策略",
+    "u03_old_leader": "老龙头复活策略", "u04_ambush": "潜伏机会策略",
+    "u05_ecosystem": "市场生态策略", "u06_demon_radar": "妖股情报雷达",
+    "u07_omission_scan": "遗漏对照体/曲线美扫描", "u08_position_t": "Position-T 持仓做T",
+    "u09_candidate_t": "Candidate-T 非持仓做T", "u10_announcement": "公告/公司事件/政策情报",
+    "u11_theme_sentiment": "题材/产业链/社会舆情情报", "u12_risk_profile": "公司历史与风险背景档案",
+    "u13_fund_flow": "资金行为与市场资金数据", "u14_market_feed": "公共行情采集与快照",
+    "u15_premarket": "盘前外部市场回顾", "u16_warmup": "交易日预热",
+    "u17_auction": "集合竞价观察", "u18_intraday_scan": "盘中动态扫描",
+    "u19_review": "二次扫描与复核", "u20_afternoon": "午后动态观察",
+    "u21_close": "尾盘观察", "u22_archive": "收盘归档与当日复盘",
+    "u23_daily_review": "每日策略复盘", "u24_weekly_eval": "每周策略效果评估",
+    "u25_monthly_review": "每月复盘与升级研究", "u26_self_learning": "A股系统自我学习与案例知识",
+    "u27_notify": "推荐展示与用户通知",
+}

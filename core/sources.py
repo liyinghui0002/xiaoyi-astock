@@ -1,0 +1,200 @@
+"""数据源适配层（新浪 / 腾讯）。
+
+铁律：
+- 这里只做"取数与字段映射"，返回的数据必须带 source 与源时间信息；
+- 不做任何业务判断；单源失败抛 FetchError，由调用方降级；
+- 时间戳若源未提供日期，用 mark_date 参数补上"数据归属日期"，禁止混入未来信息。
+"""
+from __future__ import annotations
+
+import json
+import re
+from typing import Any
+
+from .httputil import FetchError, fetch, fetch_json
+
+SINA_REF = {"Referer": "https://finance.sina.com.cn"}
+
+
+def to_sina_symbol(code: str) -> str:
+    c = (code or "").strip().lower()
+    if c.startswith(("sh", "sz", "bj")):
+        return c
+    if c.startswith(("60", "68", "5", "9")):
+        return "sh" + c
+    if c.startswith(("4", "8", "92")):
+        return "bj" + c
+    return "sz" + c
+
+
+# --------------------------------------------------------------- 新浪实时快照（批量）
+
+
+def sina_quotes(symbols: list[str]) -> dict[str, dict[str, Any]]:
+    out: dict[str, dict[str, Any]] = {}
+    syms = [to_sina_symbol(s) for s in symbols]
+    for i in range(0, len(syms), 50):
+        chunk = syms[i : i + 50]
+        txt = fetch("http://hq.sinajs.cn/list=" + ",".join(chunk), headers=SINA_REF, encoding="gbk")
+        for line in txt.splitlines():
+            m = re.match(r'var hq_str_(\w+)="(.*)";', line.strip())
+            if not m:
+                continue
+            sym, f = m.group(1), m.group(2).split(",")
+            if len(f) < 32 or not f[0]:
+                continue
+            try:
+                out[sym] = {
+                    "symbol": sym, "name": f[0],
+                    "open": float(f[1]), "prev_close": float(f[2]), "price": float(f[3]),
+                    "high": float(f[4]), "low": float(f[5]),
+                    "volume": float(f[8]), "amount": float(f[9]),
+                    "date": f[30], "time": f[31],
+                    "source": "sina_hq", "source_timestamp": f"{f[30]} {f[31]}",
+                }
+            except (ValueError, IndexError):
+                continue
+    return out
+
+
+# --------------------------------------------------------------- 新浪日线/分钟线
+
+
+def sina_kline(symbol: str, datalen: int = 120, scale: int = 240) -> list[dict[str, Any]]:
+    sym = to_sina_symbol(symbol)
+    url = (
+        "http://money.finance.sina.com.cn/quotes_service/api/json_v2.php/"
+        f"CN_MarketData.getKLineData?symbol={sym}&scale={scale}&ma=no&datalen={datalen}"
+    )
+    data = fetch_json(url, headers=SINA_REF)
+    if not isinstance(data, list):
+        raise FetchError(f"bad kline payload: {sym}")
+    rows = []
+    for r in data:
+        try:
+            rows.append({"day": r.get("day"), "open": float(r["open"]), "high": float(r["high"]),
+                        "low": float(r["low"]), "close": float(r["close"]), "volume": float(r["volume"])})
+        except (KeyError, ValueError, TypeError):
+            continue
+    return rows
+
+
+# --------------------------------------------------------------- 新浪排行接口（全市场分页）
+
+
+def market_page(page: int = 1, num: int = 100, node: str = "hs_a",
+                sort: str = "changepercent", asc: int = 0) -> list[dict[str, Any]]:
+    url = (
+        "http://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/"
+        f"Market_Center.getHQNodeData?page={page}&num={num}&sort={sort}&asc={asc}&node={node}"
+    )
+    data = fetch_json(url, headers=SINA_REF)
+    rows = []
+    for r in data or []:
+        try:
+            rows.append({
+                "symbol": r["symbol"], "code": r["code"], "name": r["name"],
+                "price": float(r["trade"]), "prev_close": float(r["settlement"]),
+                "change_pct": float(r["changepercent"]),
+                "open": float(r["open"]), "high": float(r["high"]), "low": float(r["low"]),
+                "volume": float(r["volume"]), "amount": float(r["amount"]),
+                "turnover": float(r.get("turnoverratio") or 0),
+                "mktcap": float(r.get("mktcap") or 0), "nmc": float(r.get("nmc") or 0),
+                "pe": r.get("per"), "pb": r.get("pb"),
+                "ticktime": r.get("ticktime"),
+                "source": "sina_rank",
+            })
+        except (KeyError, ValueError, TypeError):
+            continue
+    return rows
+
+
+def market_count(node: str = "hs_a") -> int:
+    txt = fetch(
+        "http://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/"
+        f"Market_Center.getHQNodeStockCount?node={node}",
+        headers=SINA_REF,
+    ).strip().strip('"')
+    return int(txt)
+
+
+# --------------------------------------------------------------- 板块（新浪行业/概念）
+
+BOARD_URLS = {
+    "industry": "http://vip.stock.finance.sina.com.cn/q/view/newSinaHy.php",
+    "concept": "http://vip.stock.finance.sina.com.cn/q/view/newFLJK.php?param=class",
+}
+
+
+def boards(kind: str = "industry") -> list[dict[str, Any]]:
+    txt = fetch(BOARD_URLS[kind], headers=SINA_REF, encoding="gbk")
+    body = txt.split("=", 1)[1].strip().rstrip(";")
+    payload = json.loads(body)
+    out = []
+    for code, raw in payload.items():
+        f = raw.split(",")
+        if len(f) < 13:
+            continue
+        try:
+            out.append({
+                "board_code": code, "name": f[1], "count": int(float(f[2])),
+                "avg_price": float(f[3]), "avg_chg": float(f[4]), "chg_pct": float(f[5]),
+                "volume": float(f[6]), "amount": float(f[7]),
+                "lead_symbol": f[8], "lead_price": float(f[9]),
+                "lead_chg_pct": float(f[10]), "lead_name": f[12],
+                "kind": kind, "source": f"sina_{kind}",
+            })
+        except (ValueError, IndexError):
+            continue
+    return out
+
+
+def board_members(node: str, pages: int = 1, num: int = 100) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for p in range(1, pages + 1):
+        try:
+            rows.extend(market_page(page=p, num=num, node=node))
+        except FetchError:
+            break
+    return rows
+
+
+# --------------------------------------------------------------- 腾讯分时
+
+
+def tencent_minute(symbol: str) -> dict[str, Any]:
+    sym = to_sina_symbol(symbol)
+    data = fetch_json(f"https://web.ifzq.gtimg.cn/appstock/app/minute/query?code={sym}")
+    try:
+        node = data["data"][sym]["data"]
+        qt = node.get("qt", {}).get(sym, [])
+        prev_close = float(qt[4]) if len(qt) > 4 else None
+        ticks = []
+        for line in node.get("data", []):
+            p = line.split()
+            if len(p) >= 3:
+                ticks.append({"time": p[0], "price": float(p[1]), "cum_volume": float(p[2]),
+                              "cum_amount": float(p[3]) if len(p) > 3 else None})
+        return {"symbol": sym, "prev_close": prev_close, "ticks": ticks, "source": "tencent_minute"}
+    except (KeyError, IndexError, ValueError) as e:
+        raise FetchError(f"bad minute payload: {sym}: {e}") from e
+
+
+# --------------------------------------------------------------- 新浪公告列表
+
+BULLETIN_URL = "http://vip.stock.finance.sina.com.cn/corp/go.php/vCB_AllBulletin/stockid/{code}.phtml"
+BULLETIN_RE = re.compile(
+    r"<a[^>]*href='(/corp/view/vCB_AllBulletinDetail\.php\?stockid=(\d+)&id=(\d+))'[^>]*>([^<]{4,80})</a>"
+)
+
+
+def bulletins(code: str, limit: int = 10) -> list[dict[str, Any]]:
+    txt = fetch(BULLETIN_URL.format(code=code), encoding="gbk", timeout=15)
+    out = []
+    for m in BULLETIN_RE.finditer(txt):
+        out.append({
+            "title": re.sub(r"\s+", " ", m.group(4)).strip(),
+            "url": "http://vip.stock.finance.sina.com.cn" + m.group(1),
+            "id": m.group(3),
+        })
+    return out[:limit]

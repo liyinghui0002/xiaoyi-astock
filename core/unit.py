@@ -1,0 +1,181 @@
+"""单元基座：独立启动、独立周期、单实例锁、实盘/测试隔离、独立回执与自检落库。
+
+子类只需实现 analyze(ctx)，返回：
+{
+  "status": "success|partial|failed|skipped|insufficient_data",
+  "boxes": {box: [ {symbol,name,box,score,reason,evidence,fact_ref,source_ids,
+                    source_timestamp,risks,invalid_conditions,strategy_id}, ... ]},
+  "coverage": {...},              # 必填：扫描数/成功/失败/覆盖率/数据局限
+  "publish": {...} | None,        # 可选：发布到共享信息数据池的公开结论
+  "notes": {...}
+}
+"""
+from __future__ import annotations
+
+import fcntl
+import json
+import traceback
+from typing import Any
+
+from . import facts, pool
+from .clock import now_iso, trading_phase
+from .config import unit_dir
+from .store import UnitStore, new_run_id
+
+
+class UnitBase:
+    unit_id: str = ""
+    name: str = ""
+    cycle: str = "daily"          # premarket/auction/intraday/noon/afternoon/close/afterhours/daily/weekly/monthly
+    expected_phases: tuple[str, ...] | None = None  # 时段校验；None 表示不校验
+    rule_version: str = "v2.0.0"
+    description: str = ""
+    default_params: dict[str, Any] = {}
+    uses_facts: tuple[str, ...] = ()  # 本单元依赖的公共事实类别（自检时检查新鲜度）
+
+    def __init__(self, mode: str = "normal"):
+        assert self.unit_id, "unit_id required"
+        self.mode = mode
+        self.dir = unit_dir(self.unit_id)
+        db = "state.test.sqlite" if mode == "test" else "state.sqlite"
+        self.store = UnitStore(self.unit_id, self.dir / db, mode=mode)
+        self.params = {**self.default_params, **self._load_user_config()}
+
+    def _load_user_config(self) -> dict[str, Any]:
+        """用户覆盖配置：只覆盖显式写明的键；代码默认值改动始终生效（修复 v1 参数锁死问题）。"""
+        f = self.dir / "config.json"
+        if not f.exists():
+            return {}
+        try:
+            return json.loads(f.read_text(encoding="utf-8")).get("params", {}) or {}
+        except Exception:  # noqa: BLE001
+            return {}
+
+    # ------------------------------------------------------------ 子类实现
+    def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:  # pragma: no cover
+        raise NotImplementedError
+
+    # ------------------------------------------------------------ 运行
+    def run(self) -> dict[str, Any]:
+        run_id = new_run_id(self.unit_id)
+        started = now_iso()
+        receipt: dict[str, Any] = {
+            "unit_id": self.unit_id, "name": self.name, "run_id": run_id, "mode": self.mode,
+            "started_at": started, "rule_version": self.rule_version,
+        }
+        lock_file = self.dir / ".lock"
+        lf = open(lock_file, "w")
+        try:
+            try:
+                fcntl.flock(lf, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except OSError:
+                receipt.update({"finished_at": now_iso(), "status": "skipped",
+                                "reason": "already_running（单实例锁）"})
+                return receipt
+            # 时段校验
+            if self.expected_phases is not None and not self.params.get("ignore_phase"):
+                ph = trading_phase()
+                if ph not in self.expected_phases:
+                    receipt.update({"finished_at": now_iso(), "status": "skipped",
+                                    "reason": f"当前时段 {ph} 不属于本单元运行时段（可设 ignore_phase 强制）",
+                                    "phase": ph})
+                    self.store.save_run(run_id, self.mode, started, "skipped", {"phase": ph}, receipt)
+                    return receipt
+            try:
+                self.store.record_rule_version(self.rule_version, self.params)
+                ctx = {"run_id": run_id, "params": self.params, "mode": self.mode,
+                       "store": self.store, "facts": facts, "pool": pool}
+                result = self.analyze(ctx) or {}
+                boxes = result.get("boxes") or {}
+                written = self._write_findings(boxes, run_id)
+                coverage = result.get("coverage") or {}
+                status = result.get("status") or "success"
+                if not coverage:
+                    status = "partial" if status == "success" else status
+                    coverage = {"missing": True, "warn": "单元未报告 coverage"}
+                published = False
+                pub = result.get("publish")
+                if pub is not None:
+                    published = pool.publish(self.unit_id, pub, mode=self.mode,
+                                            rule_version=self.rule_version, run_id=run_id)
+                receipt.update({
+                    "finished_at": now_iso(), "status": status, "written": written,
+                    "coverage": coverage, "notes": result.get("notes", {}),
+                    "published_to_pool": published,
+                })
+            except Exception as e:  # noqa: BLE001 —— 异常隔离：本单元失败不传播
+                receipt.update({"finished_at": now_iso(), "status": "failed",
+                                "error": f"{type(e).__name__}: {e}",
+                                "traceback": traceback.format_exc(limit=6)})
+            self.store.save_run(run_id, self.mode, started, receipt.get("status", "unknown"),
+                                receipt.get("coverage"), {k: v for k, v in receipt.items() if k != "traceback"})
+            self.store.conn.execute(
+                "INSERT OR IGNORE INTO events(unit_id,strategy_id,symbol,name,box,event_time,current_status,"
+                "reason,evidence_snapshot,collected_at,rule_version,run_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+                (self.unit_id, self.unit_id, "", "", "runlog", now_iso(), receipt.get("status", "unknown"),
+                 f"run mode={self.mode}", json.dumps(
+                     {k: v for k, v in receipt.items() if k in ("written", "coverage", "published_to_pool")},
+                     ensure_ascii=False, default=str),
+                 now_iso(), self.rule_version, run_id),
+            )
+            self.store.conn.commit()
+            sc = self.selfcheck()
+            self.store.save_selfcheck(run_id, sc)
+            receipt["selfcheck"] = sc
+            return receipt
+        finally:
+            lf.close()
+
+    def _write_findings(self, boxes: dict[str, list], run_id: str) -> dict[str, int]:
+        written: dict[str, int] = {"total": 0}
+        for box, items in boxes.items():
+            for it in items or []:
+                if not isinstance(it, dict) or not it.get("symbol"):
+                    continue
+                it["box"] = box
+                try:
+                    eid = self.store.record_finding(it, run_id, self.rule_version)
+                except AssertionError:
+                    continue
+                if eid:
+                    written["total"] += 1
+                    written[box] = written.get(box, 0) + 1
+        return written
+
+    # ------------------------------------------------------------ 自检
+    def selfcheck(self) -> dict[str, Any]:
+        base = self.store.selfcheck()
+        # 依赖的公共事实新鲜度检查
+        for kind in self.uses_facts:
+            f = facts.read_fact(kind, mode=self.mode)
+            if not f:
+                base["checks"].append({"name": f"fact_{kind}_available", "ok": False})
+                base["ok"] = False
+            else:
+                base["checks"].append({"name": f"fact_{kind}_available", "ok": True,
+                                       "data_date": f.get("data_date")})
+        return base
+
+    # ------------------------------------------------------------ 报告
+    def report(self, limit: int = 20) -> dict[str, Any]:
+        last = self.store.last_runs(1)
+        run_id = last[0]["run_id"] if last else None
+        out: dict[str, Any] = {"unit_id": self.unit_id, "name": self.name,
+                               "cycle": self.cycle, "run_id": run_id,
+                               "last_run_status": last[0]["status"] if last else None}
+        if run_id:
+            for box in ("recommend", "candidate", "watch", "track", "failed", "risk", "exit", "reentry"):
+                rows = self.store.box_events(box, run_id=run_id, limit=limit)
+                if rows:
+                    out[box] = [{
+                        "symbol": r["symbol"], "name": r["name"], "score": r["independent_score"],
+                        "status": r["current_status"], "box": r["box"], "reason": r["reason"],
+                        "risks": json.loads(r["risk_notices"] or "[]"),
+                        "invalid_conditions": json.loads(r["invalid_conditions"] or "[]"),
+                        "evidence": json.loads(r["evidence_snapshot"] or "{}"),
+                        "source_timestamp": r["source_timestamp"],
+                    } for r in rows]
+        return out
+
+    def close(self) -> None:
+        self.store.close()
