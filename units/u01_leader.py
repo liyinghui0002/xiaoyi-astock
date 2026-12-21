@@ -166,8 +166,8 @@ class U01Leader(UnitBase):
         for e in rec[p["recommend_max"]:]:
             cand.append(e)
         rec = rec[: p["recommend_max"]]
-        cand.sort(key=lambda x: x["evidence"]["score_breakdown"]["capital_first_reference_score"], reverse=True)
-        watch.sort(key=lambda x: x["evidence"]["score_breakdown"]["capital_first_reference_score"], reverse=True)
+        cand.sort(key=lambda x: x["score"], reverse=True)
+        watch.sort(key=lambda x: x["score"], reverse=True)
         for e in cand[p["candidate_max"]:]:
             watch.append(e)
         cand = cand[: p["candidate_max"]]
