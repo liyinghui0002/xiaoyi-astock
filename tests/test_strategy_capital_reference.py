@@ -58,7 +58,7 @@ class StrategyCapitalReferenceTests(unittest.TestCase):
         with ExitStack() as stack:
             stack.enter_context(patch(f"{module}.facts.read_fact", side_effect=read_fact))
             stack.enter_context(patch(f"{module}.shared_pool.read_output",
-                                      return_value={"payload": {"fact_ref": {"data_date": FACT["data_date"]}, "observations": obs}}))
+                                      return_value={"payload": {"fact_ref": {"data_date": FACT["data_date"], "collected_at": FACT["collected_at"]}, "observations": obs}}))
             if module == "units.u02_second_leader":
                 stack.enter_context(patch(f"{module}.sources.board_members", return_value=[dict(stock)]))
             if module in (
