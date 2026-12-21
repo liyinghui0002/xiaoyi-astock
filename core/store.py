@@ -266,9 +266,13 @@ class UnitStore:
             raise ValueError("elapsed_ms must be finite and non-negative")
         if isinstance(sample_count, bool) or not isinstance(sample_count, int) or sample_count < 0:
             raise ValueError("sample_count must be a non-negative integer")
-        if error_type is not None:
-            error_type = re.sub(r"[^A-Za-z0-9_.-]", "", str(error_type))[:80] or None
-        if status != "error":
+        if status == "error":
+            if not isinstance(error_type, str):
+                raise ValueError("error_type must be an exception class label")
+            error_type = error_type.strip()
+            if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,79}", error_type):
+                raise ValueError("error_type must be an exception class label")
+        else:
             error_type = None
         cur = self.conn.execute(
             "INSERT INTO source_health(unit_id,source_id,checked_at,status,elapsed_ms,sample_count,error_type) "
