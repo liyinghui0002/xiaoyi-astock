@@ -28,9 +28,18 @@ def _candidate_t_lines(payload: dict[str, Any]) -> list[str]:
     cands = payload.get("candidate") or []
     watches = payload.get("watch") or []
     lines = [f"- 做T推荐 {len(recs)} 只 / 候选 {len(cands)} 只 / 持续观察 {len(watches)} 只"]
-    for it in (recs + cands + watches)[:10]:
+    seen: set[str] = set()
+    shown = 0
+    for it in recs + cands + watches:
+        symbol = str(it.get("symbol") or "")
+        if not symbol or symbol in seen:
+            continue
+        seen.add(symbol)
         source = f"｜来源 {it.get('from_unit', '-')}/{it.get('from_box', '-')}" if it.get("from_unit") else ""
-        lines.append(f"  - {it.get('name', '')}({it.get('symbol', '')})｜{it.get('score', '-')}分{source}")
+        lines.append(f"  - {it.get('name', '')}({symbol})｜{it.get('score', '-')}分{source}")
+        shown += 1
+        if shown >= 10:
+            break
     return lines
 
 
