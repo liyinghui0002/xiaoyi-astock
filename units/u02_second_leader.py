@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from core import facts, sources
+from core import facts, pool as shared_pool, sources
 from core.features import kline_features
 from core.unit import UnitBase
 
@@ -34,6 +34,11 @@ class U02SecondLeader(UnitBase):
             return {"status": "insufficient_data", "boxes": {}, "coverage": {"fact": "missing"},
                     "notes": {"reason": "共享池无 market_all，请先运行 u14_market_feed"}}
         fact_ref = {"kind": fact["kind"], "data_date": fact["data_date"], "collected_at": fact["collected_at"]}
+        # U13资金观察是可选证据，缺失时不影响本策略独立运行。
+        fund_record = shared_pool.read_output("u13_fund_flow", mode=self.mode) or {}
+        fund_payload = fund_record.get("payload") or {}
+        fund_observations = {x.get("symbol"): x for x in (fund_payload.get("observations") or [])
+                             if isinstance(x, dict) and x.get("symbol")}
 
         lines = []
         for kind in ("concept", "industry"):
@@ -93,12 +98,16 @@ class U02SecondLeader(UnitBase):
                 ev["kline"] = {kk: feat[kk] for kk in ("ret5", "ret20", "from_high60_pct", "vol_ratio5_20",
                                                       "above_ma20", "breakout20", "range20_pct")}
             score = round(min(score, 100), 1)
+            fund = leader_fund_score(s, fund_observations.get(s["symbol"]))
+            capital_first_reference_score = round(fund["score"] + score * 0.5, 1)
+            ev["fund_behavior"] = fund
+            ev["capital_first_reference_score"] = capital_first_reference_score
             item = {
                 "symbol": s["symbol"], "name": s["name"], "score": score,
                 "reason": (f"主线「{s['_board']}」(涨{s['_board_chg']:.1f}%，龙头{s['_leader']})成员；"
                            f"当日涨{s['change_pct']}%尚未充分表现，成交额{round(s['amount'] / 1e8, 2)}亿"),
                 "evidence": ev, "fact_ref": fact_ref,
-                "source_ids": ["fact:market_all", "fact:boards", "sina_kline"],
+                "source_ids": ["fact:market_all", "fact:boards", "sina_kline" + (["pool:u13_fund_flow"] if fund["observation_available"] else []),
                 "source_timestamp": str(s.get("ticktime") or "missing"),
                 "risks": ["补涨逻辑依赖龙头延续，龙头走弱则扩散失效",
                           *(["ST/风险警示"] if s["name"].startswith(("ST", "*ST")) else [])],
@@ -114,11 +123,11 @@ class U02SecondLeader(UnitBase):
             else:
                 pending.append(item)
 
-        rec.sort(key=lambda x: x["score"], reverse=True)
+        rec.sort(key=lambda x: x["evidence"]["capital_first_reference_score"], reverse=True)
         for e in rec[p["recommend_max"]:]:
             cand.append(e)
         rec = rec[: p["recommend_max"]]
-        cand.sort(key=lambda x: x["score"], reverse=True)
+        cand.sort(key=lambda x: x["evidence"]["capital_first_reference_score"], reverse=True)
         for e in cand[p["candidate_max"]:]:
             watch.append(e)
         cand = cand[: p["candidate_max"]]
@@ -133,8 +142,8 @@ class U02SecondLeader(UnitBase):
         return {
             "status": "success", "boxes": boxes, "coverage": coverage,
             "publish": {"kind": "second_leader", "main_lines": [b["name"] for b in lines],
-                        "recommend": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]} for i in rec],
-                        "candidate": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]} for i in cand],
+                        "recommend": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"], "capital_first_reference_score": i["evidence"]["capital_first_reference_score"]} for i in rec],
+                        "candidate": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"], "capital_first_reference_score": i["evidence"]["capital_first_reference_score"]} for i in cand],
                         "fact_ref": fact_ref},
             "notes": {"pool": len(pool)},
         }
