@@ -114,6 +114,10 @@ class DisplayRuntimeTests(unittest.TestCase):
                 self.assertEqual(receipt["mode"], "test")
                 self.assertTrue(receipt["published_to_pool"])
                 self.assertTrue(receipt["selfcheck"]["ok"])
+                consumed_ids = {x["unit_id"] for x in receipt["consumed_outputs"]}
+                self.assertIn("u01_leader", consumed_ids)
+                self.assertIn("u09_candidate_t", consumed_ids)
+                self.assertNotIn("u08_position_t", consumed_ids)
                 self.assertEqual(receipt["coverage"]["day"], "2026-12-22")
                 self.assertEqual(receipt["coverage"]["units_in_brief"], 10)
 
@@ -141,7 +145,11 @@ class DisplayRuntimeTests(unittest.TestCase):
                 output_file = config.POOL_TEST / "outputs" / "u27_display" / "latest.json"
                 self.assertTrue(output_file.exists())
                 self.assertFalse((config.POOL / "outputs" / "u27_display" / "latest.json").exists())
-                payload = json.loads(output_file.read_text(encoding="utf-8"))["payload"]
+                output_record = json.loads(output_file.read_text(encoding="utf-8"))
+                payload = output_record["payload"]
+                self.assertEqual(output_record["lineage"]["status"], "tracked")
+                self.assertIn("u01_leader", {x["unit_id"] for x in output_record["lineage"]["consumed_outputs"]})
+                self.assertNotIn("u08_position_t", {x["unit_id"] for x in output_record["lineage"]["consumed_outputs"]})
                 self.assertEqual(payload["kind"], "display")
                 self.assertEqual(payload["units"], 10)
                 self.assertEqual(payload["brief_file"], "reports/daily_brief_2026-12-22.md")
