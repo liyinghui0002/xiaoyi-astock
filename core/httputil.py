@@ -33,7 +33,7 @@ def _throttle() -> None:
 
 def fetch(url: str, *, headers: dict | None = None, timeout: float = 12.0,
           retries: int = 3, encoding: str | None = "utf-8") -> str:
-    hdrs = {"User-Agent": UA, "Accept": "*/*"}
+    # Historical replay must never fall through to the live network.\n    from .replay import active_replay\n    replay = active_replay()\n    if replay is not None:\n        return replay.fetch_text(url)\n    hdrs = {"User-Agent": UA, "Accept": "*/*"}
     if headers:
         hdrs.update(headers)
     err: Exception | None = None
