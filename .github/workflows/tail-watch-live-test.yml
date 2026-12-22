@@ -1,0 +1,29 @@
+name: tail-watch-live-test
+
+on:
+  push:
+    branches: [gpt/p0-fact-lineage-20261222]
+    paths:
+      - "ci/run_tail_watch_live_test.py"
+      - ".github/workflows/tail-watch-live-test.yml"
+      - "units/u14_market_feed.py"
+      - "units/u21_tail_watch.py"
+      - "core/sources.py"
+      - "core/facts.py"
+      - "core/pool.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  isolated-real-tail-watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Collect real U14 facts and run U21 with live Tencent minute data in test mode
+        run: python ci/run_tail_watch_live_test.py
