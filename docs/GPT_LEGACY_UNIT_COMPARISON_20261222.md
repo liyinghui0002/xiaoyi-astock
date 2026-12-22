@@ -205,3 +205,4 @@
 adapter_version代码基线的all-market Run 51125259195也completed/success，U13默认关闭供应商时25条watch和10/10分钟请求成功，未写生产库/生产共享输出。
 单标的真实只读探测（600000）中THS净额+1.42亿元、Eastmoney主力净流入-净额-36,066,679元，字段口径不同且方向相反；仅作为未验证供应商估算分箱保存。午夜ISO日线日期精度修复后，Run 51127684943复探成功。
 午夜日期精度修复后的all-market Run 51127497594也completed/success：26个公开单元24 success/2 skipped/0 failed，U13默认代理路径10/10分钟请求成功；fact-lineage Run 51127684969及单标的真实源复探Run 51127684943均通过。
+U13时间精度边界最新fact-lineage Run 51128936970/51128949072通过，119项/28组；来源fixture 12/12覆盖午夜ISO日线日期与真实非午夜源时间的区别。
