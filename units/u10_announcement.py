@@ -96,6 +96,10 @@ class U10Announcement(UnitBase):
                 "coverage": coverage,
                 "publish": {"kind": "announcement",
                             "symbols": [{"symbol": i["symbol"], "name": i["name"],
-                                         "categories": i["evidence"]["categories"]} for i in raw],
+                                         "categories": i["evidence"]["categories"],
+                                         "bulletins": [{"title": b.get("title"), "url": b.get("url"),
+                                                        "category": _classify(b.get("title") or "")}
+                                                       for b in (i["evidence"].get("bulletins") or [])[:5]]}
+                                        for i in raw],
                             "fact_ref": {"kind": "market_all", "data_date": fact.get("data_date")}},
                 "notes": {"source": source_note}}

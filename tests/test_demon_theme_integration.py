@@ -15,7 +15,8 @@ import core.pool as pool
 
 
 class DemonThemeIntegrationTests(unittest.TestCase):
-    def run_u06(self, with_theme: bool, top_only: bool = False):
+    def run_u06(self, with_theme: bool, top_only: bool = False,
+                with_announcement: bool = False, with_risk: bool = False):
         tmp = tempfile.TemporaryDirectory(prefix="xiaoyi-u06-u11-link-")
         self.addCleanup(tmp.cleanup)
         root = Path(tmp.name)
@@ -62,6 +63,24 @@ class DemonThemeIntegrationTests(unittest.TestCase):
                               "lead_symbol": symbol, "lead_name": "测试科技",
                               "chg_pct": 5.2, "lead_chg_pct": 9.8}]},
                     mode="test", rule_version="v2.0.0", run_id="fixture-u11-run",
+                ))
+            if with_announcement:
+                self.assertTrue(pool.publish(
+                    "u10_announcement",
+                    {"kind": "announcement", "symbols": [{
+                        "symbol": symbol, "name": "测试科技", "categories": ["监管", "经营"],
+                        "bulletins": [{"title": "测试公司收到监管问询函", "category": "监管",
+                                       "url": "https://example.invalid/bulletin"}],
+                    }]},
+                    mode="test", rule_version="v2.0.0", run_id="fixture-u10-run",
+                ))
+            if with_risk:
+                self.assertTrue(pool.publish(
+                    "u12_risk_profile",
+                    {"kind": "risk_profile", "high_risk": [{
+                        "symbol": symbol, "name": "测试科技", "flags": ["PE异常(250)", "小市值风险"],
+                    }]},
+                    mode="test", rule_version="v2.0.0", run_id="fixture-u12-run",
                 ))
             stdout = io.StringIO()
             with contextlib.redirect_stdout(stdout):
@@ -123,6 +142,26 @@ class DemonThemeIntegrationTests(unittest.TestCase):
         self.assertEqual(receipt["coverage"]["u11_top_themes"], 1)
         self.assertEqual(receipt["coverage"]["u11_theme_context_matched"], 1)
         self.assertEqual(receipt["coverage"]["u11_hot_theme_context_matched"], 0)
+        self.assertEqual(linked_score, standalone_score)
+
+
+    def test_u06_consumes_optional_u10_bulletins_and_u12_risk_without_scoring_override(self):
+        linked, evidence, source_ids, linked_score = self.run_u06(
+            with_theme=False, with_announcement=True, with_risk=True)
+        standalone, standalone_evidence, standalone_sources, standalone_score = self.run_u06(with_theme=False)
+        self.assertEqual(evidence["announcement_context"]["status"], "matched")
+        self.assertEqual(evidence["announcement_context"]["categories"], ["监管", "经营"])
+        self.assertEqual(evidence["announcement_context"]["bulletins"][0]["category"], "监管")
+        self.assertEqual(evidence["risk_context"]["status"], "matched")
+        self.assertIn("PE异常(250)", evidence["risk_context"]["flags"])
+        self.assertIn("pool:u10_announcement", source_ids)
+        self.assertIn("pool:u12_risk_profile", source_ids)
+        self.assertEqual(linked["coverage"]["u10_announcement_context_matched"], 1)
+        self.assertEqual(linked["coverage"]["u12_risk_context_matched"], 1)
+        self.assertEqual(standalone_evidence["announcement_context"]["status"], "u10_output_unavailable")
+        self.assertEqual(standalone_evidence["risk_context"]["status"], "u12_output_unavailable")
+        self.assertNotIn("pool:u10_announcement", standalone_sources)
+        self.assertNotIn("pool:u12_risk_profile", standalone_sources)
         self.assertEqual(linked_score, standalone_score)
 
 if __name__ == "__main__":

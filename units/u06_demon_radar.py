@@ -72,6 +72,29 @@ class U06DemonRadar(UnitBase):
                     "lead_name": theme.get("lead_name"),
                 })
 
+        # Optional companion evidence: U10 public bulletin summaries and U12 risk flags.
+        # Both are same-data-date, read-only hints; neither changes U06's independent score.
+        announcement_output = pool.read_output("u10_announcement", mode=self.mode) or {}
+        announcement_fresh = bool(announcement_output) and announcement_output.get("data_date") == fact.get("data_date")
+        announcement_payload = (announcement_output.get("payload") or {}) if announcement_fresh else {}
+        announcement_by_symbol: dict[str, list[dict[str, Any]]] = {}
+        for record in announcement_payload.get("symbols") or []:
+            sym = record.get("symbol")
+            if sym:
+                announcement_by_symbol[sym] = {
+                    "categories": record.get("categories") or [],
+                    "bulletins": record.get("bulletins") or [],
+                }
+
+        risk_output = pool.read_output("u12_risk_profile", mode=self.mode) or {}
+        risk_fresh = bool(risk_output) and risk_output.get("data_date") == fact.get("data_date")
+        risk_payload = (risk_output.get("payload") or {}) if risk_fresh else {}
+        risk_by_symbol: dict[str, list[str]] = {}
+        for record in risk_payload.get("high_risk") or []:
+            sym = record.get("symbol")
+            if sym:
+                risk_by_symbol[sym] = record.get("flags") or []
+
         raw, watch, cand, rec, pending = [], [], [], [], []
         theme_matched = 0
         hot_theme_matched = 0
@@ -96,7 +119,15 @@ class U06DemonRadar(UnitBase):
                                     ("u11_output_available_no_match" if theme_output_fresh else
                                      ("u11_output_stale" if theme_output else "u11_output_unavailable"))),
                                    "themes": theme_by_symbol.get(s["symbol"], []),
-                                   "hot_themes": hot_theme_by_symbol.get(s["symbol"], [])}}
+                                   "hot_themes": hot_theme_by_symbol.get(s["symbol"], [])},
+                  "announcement_context": {"status": "matched" if announcement_by_symbol.get(s["symbol"]) else
+                                           ("u10_output_available_no_match" if announcement_fresh else
+                                            ("u10_output_stale" if announcement_output else "u10_output_unavailable")),
+                                           **announcement_by_symbol.get(s["symbol"], {})},
+                  "risk_context": {"status": "matched" if risk_by_symbol.get(s["symbol"]) else
+                                   ("u12_output_available_no_match" if risk_fresh else
+                                    ("u12_output_stale" if risk_output else "u12_output_unavailable")),
+                                   "flags": risk_by_symbol.get(s["symbol"], [])}}
             item = {
                 "symbol": s["symbol"], "name": s["name"], "score": score,
                 "reason": (f"涨{s['change_pct']}%，换手{s['turnover']}%，振幅{amp:.1f}%，"
@@ -104,7 +135,9 @@ class U06DemonRadar(UnitBase):
                            + (f"；{name_hint}" if name_hint else "")),
                 "evidence": ev, "fact_ref": fact_ref,
                 "source_ids": ["fact:market_all"] +
-                               (["pool:u11_theme_sentiment"] if theme_by_symbol.get(s["symbol"]) or hot_theme_by_symbol.get(s["symbol"]) else []),
+                               (["pool:u11_theme_sentiment"] if theme_by_symbol.get(s["symbol"]) or hot_theme_by_symbol.get(s["symbol"]) else []) +
+                               (["pool:u10_announcement"] if announcement_by_symbol.get(s["symbol"]) else []) +
+                               (["pool:u12_risk_profile"] if risk_by_symbol.get(s["symbol"]) else []),
                 "source_timestamp": sources.quote_source_timestamp(s),
                 "risks": ["高波动妖股风险极大：停牌核查/监管关注",
                           "题材关联可能缺乏实质业务支撑（传闻待核实）",
@@ -143,7 +176,11 @@ class U06DemonRadar(UnitBase):
                     "u11_theme_context_matched": theme_matched,
                     "u11_hot_theme_context_matched": hot_theme_matched,
                     "u11_top_themes": len(top_themes),
-                    "u11_hot_themes": len(hot_themes)}
+                    "u11_hot_themes": len(hot_themes),
+                    "u10_output_available": announcement_fresh,
+                    "u10_announcement_context_matched": sum(1 for s in pre if announcement_by_symbol.get(s["symbol"])),
+                    "u12_output_available": risk_fresh,
+                    "u12_risk_context_matched": sum(1 for s in pre if risk_by_symbol.get(s["symbol"]))}
         return {
             "status": "success", "boxes": boxes, "coverage": coverage,
             "publish": {"kind": "demon_radar",
@@ -154,5 +191,6 @@ class U06DemonRadar(UnitBase):
                         "fact_ref": fact_ref},
             "notes": {"pre_filtered": len(pre), "u11_theme_context_matched": theme_matched,
                       "u11_hot_theme_context_matched": hot_theme_matched,
-                      "u11_output_available": bool(theme_output), "u11_output_fresh": theme_output_fresh},
+                      "u11_output_available": bool(theme_output), "u11_output_fresh": theme_output_fresh,
+                      "u10_output_fresh": announcement_fresh, "u12_output_fresh": risk_fresh},
         }
