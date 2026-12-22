@@ -81,7 +81,8 @@ class ParallelUnitRegressionTests(unittest.TestCase):
         def read_fact(kind, mode="test"):
             if kind == "market_all":
                 return {"kind": kind, "data_date": "2024-08-23", "collected_at": "2024-08-23T15:00:00+08:00",
-                        "payload": []}
+                        "payload": [{"symbol": "sh600001", "name": "other", "change_pct": 1,
+                                     "amount": 1e8, "ticktime": "2024-08-23 15:00:00"}]}
             return {"payload": []}
         with patch("units.u19_double_check.facts.read_fact", side_effect=read_fact), \
              patch("units.u19_double_check.pool.read_output", return_value={
