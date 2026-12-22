@@ -54,7 +54,7 @@ class U25MonthlyReview(UnitBase):
             raw.append({"symbol": f"MONTH:{uid}", "name": uid, "score": None,
                         "reason": f"覆盖{nd}个交易日；版本{ver_counter.get(f'{uid}@v2.0.0', 0)}次发布",
                         "evidence": {"active_days": nd, "months": months},
-                        "source_ids": [f"pool:{uid}"], "source_timestamp": months[-1],
+                        "source_ids": [f"pool:{uid}"], "source_timestamp": "missing",
                         "risks": [], "invalid_conditions": []})
 
         accumulating = len(months) < 2
