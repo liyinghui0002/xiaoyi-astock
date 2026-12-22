@@ -1668,3 +1668,12 @@ Runner `50978099186` / job `157379358569` Success：编译、27个单元导入�
 - 测试隔离回读均为production_state_dbs=[]、production_shared_outputs=[]。
 - `market_all.source_timestamp`仍missing；行级ticktime保留但没有日期，不得拼接采集日期伪造源端时间。indexes来源时间可用，不能据此推断全市场股票快照时间一致。
 - 13:22后仍未查到自然schedule事件回执；配置active不等于定时已触发，继续观察后续计划时点。
+
+
+## 2026-12-22 13:34｜下游source_timestamp字段口径统一
+
+- `core.sources.quote_source_timestamp()`统一检查完整源日期时间；仅有`ticktime=HH:MM:SS`时返回`missing`，不拼接采集日期。明确的`date`+`time`组合或完整供应商source_timestamp才可进入source_timestamp。
+- 已覆盖行情策略单元U01–U09（U08持仓单元另有私有隔离测试）、U12/U13/U16/U17/U18/U19/U20/U21；U10公告列表页无发布时间时写missing；U15外盘时间先校验完整性；U22/U23/U24/U25不再把日期/周期标签当源时间。
+- 不改策略评分、筛选、阈值、推荐和持仓逻辑。原始市场事实仍保留ticktime；下游通过fact_ref可回溯原始行情时间字段。
+- 验证待办：最终代码push对应fact-lineage Runner 50982166241与all-market Runner 50982166226截至13:34仍queued。未取得最终CI与真实隔离Runner回执前，不关闭E-51。
+- GitHub Actions分支push目前存在18个工作流排队；后续避免逐文件提交造成扇出，文档更新使用`[skip ci]`，代码修改尽量合并为一次提交。临时schedule在13:22/13:32后均未查到自然schedule事件，队列拥堵可能造成延迟，但因果关系未证实。
