@@ -27,6 +27,7 @@ class U25MonthlyReview(UnitBase):
     uses_facts = ()
 
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
+        p = ctx.get("params") or {}
         # 池历史按as_of截断；历史评估不得读入目标日之后的输出。
         as_of = str(p.get("as_of") or today_str())[:10]
         month_counter: Counter = Counter()
