@@ -1,4 +1,5 @@
 name: AI feedback inbox tests
+# Keep the feedback inbox tests isolated from production scheduling.
 
 on:
   pull_request:
