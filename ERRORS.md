@@ -225,3 +225,12 @@
 - 根因：U18事件时间字段未兼容新浪快照的source_timestamp契约。不是来源不可达或行情数据缺失。
 - 处理：source_timestamp优先读取cur.source_timestamp，其次ticktime，再回退date+time；测试增加对新浪source_timestamp持久化的断言。不改E-22涨幅换算、VWAP、异动阈值或业务结论。
 - 证据：原真实Runner确认U14 market_all 5582行、U18两只股票quote_fail=0/minute_fail=0、phase=noon/replay=false；修复提交a5432eb48eda452692908e9efc06d629ad36fdc4、测试提交f9357faf2a0523d1e3441340f5aca87f68218b26后，合成CLI测试Runner 50968493508 / job 157347829674 Success；真实U18 Runner 50968488886 / job 157347814225 Success，事件source_timestamp已记录为2026-12-22 11:30:00，E-38关闭。
+
+
+### E-39 U21午休/盘中回放把上午末段误判为尾盘（2026-12-22，已修复待Runner复验）
+
+- 现象：新增U21完整CLI测试时，noon阶段只有上午分钟tick，单元仍把最后8条上午数据算作“尾盘”，触发尾盘拉升/跳水分类。
+- 定位：首轮Runner 50969077178 / job 157349748237中，完整尾盘样本测试通过；上午-only样本测试失败，尾盘拉升计数实际为1而预期0。
+- 根因：U21原实现直接取ticks[-tail_vol_window:]，没有按14:30后的时间窗口过滤；121条上午tick也满足len(ticks)>=20，因此会把上午末段当成尾盘。
+- 处理：先把源时间统一去冒号/日期前缀，再只保留time>=14:30的tick；只有尾盘窗口内tick数量达到tail_vol_window才计算尾盘涨跌和量能倍数；head改为尾盘窗口之前的数据。保留既有tail_up/tail_down阈值、tail_vol_window与模式分档，不改策略规则。
+- 证据：修复提交9dae2c297c37ca74d26e63b2baa4593b9f1405df；等待修正后CLI Runner复验。真实来源未请求，首轮仅测试夹具。
