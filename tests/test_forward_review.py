@@ -2,7 +2,7 @@
 import json
 import unittest
 
-from units.u09_candidate_t import _forward_label_observations
+from units.u09_candidate_t import _forward_label_observations, _pending_forward_symbols
 
 
 class FakeStore:
@@ -37,6 +37,10 @@ class ForwardLabelTests(unittest.TestCase):
         self.assertEqual(evidence["source_observation_event_id"], 101)
         self.assertEqual(set(evidence["forward_labels"]), {"1", "3", "6"})
         self.assertAlmostEqual(evidence["forward_labels"]["6"]["return_pct"], 3.0)
+
+    def test_pending_symbols_survive_when_new_candidate_feed_is_empty(self):
+        store = FakeStore()
+        self.assertEqual(_pending_forward_symbols(store, "2026-12-22", "new-run"), ["sh600001"])
 
     def test_unordered_ticks_do_not_create_forward_labels(self):
         ticks = [{"time": "10:02", "price": 10.2}, {"time": "10:01", "price": 10.1}]
