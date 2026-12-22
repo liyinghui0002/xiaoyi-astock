@@ -253,4 +253,4 @@
 - 新增大众交通2024-07-19、07-25资金/龙虎榜公开点观察；证券时报页面显示07-19 17:21、07-25 17:42发布时间，记录了换手、成交额、营业部龙虎榜净额及供应商主力资金估算，严格区分两种口径。
 - U10/U11/U12/U13四个私有证据包补齐 `collected_at=2026-12-23`；这些资料可用于“当时市场公开信息”的重建，但由于系统在2024年没有采集回执，不能声称小艺当时已消费。
 - 新增 `scripts/validate_replay_evidence.py` 与 `tests/test_replay_evidence_temporal_integrity.py`：检查source_available_at、collected_at及case as_of顺序；明确排除的后续披露保留为排除证据。
-- CI已加入证据包变更与校验器变更触发路径；等待本轮Actions验证。
+- CI已加入证据包变更与校验器变更触发路径；Actions push run `51151659648` / Job `157973500478` SUCCESS，22/22；PR run `51151680067` / Job `157973576966` SUCCESS，日志确认22/22。
