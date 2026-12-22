@@ -251,3 +251,5 @@ U13时间精度边界最新fact-lineage Run 51128936970/51128949072通过，119�
 - 无基线/未达到日内适配条件的研究样本不会被删除，也不会反复触发无法产生标签的分钟源请求。
 - U09 rule_version v2.1.1；fact-lineage Run 51134477435 / Job 157913600797 completed/success，29组/127项测试通过。
 - 最新U09全市场隔离Runner Run 51134496986仍在执行；真实跨运行标签成熟度仍待盘中样本积累。
+
+- 最新全市场隔离Runner Run 51134496986 / Job 157913665010，精确SHA cebc7df20ef14fd73c7a8337859d001a2f6a0129 completed/success：26公开单元24 success/2 skipped/0 failed；U09 1/3/6窗口各10条observed、minute_fail=0、共享bar审计10/10通过。forward_label_events=0是无成熟前序样本，不代表功能失败。
