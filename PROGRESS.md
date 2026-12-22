@@ -1134,3 +1134,11 @@
 - 不修改GROUPS["intraday"]和生产cron。生产intraday顺序本来就是U09在U18前；全量隔离Runner把U09放在U18后，因此全量Runner会自然测试fallback，不强迫单元等待。
 - 首轮U18专项CI Run 51034756962/51034811759失败，根因是新增evidence引用fact_ref但初始化漏加；修复提交5495832398183ac817ad033e6173c7d2b6b1d0c7后，fact-lineage Run 51034993533 completed/success，U18旧实时/复盘测试及新增共享bar版本校验测试均通过。
 - U18独立真实行情隔离Runner Run 51034993596与全市场Runner Run 51034993592仍in_progress；未完成前不宣称真实运行回归通过。
+
+
+### U18独立真实行情回退路径验证
+
+- intraday-live-test Run 51034993596 completed/success：U14采集5,582行；U18 afterhours replay=true，扫描2只，quote_fail=0、minute_fail=0。
+- 本轮无可复用intraday_bars事实，coverage显示shared_bar_fact_usable=false、shared_bar_symbols_used=0、minute_fetch_symbols=2；两只标的均按原腾讯分钟源成功回退。
+- isolation确认U14/U18 test DB与test输出存在，生产DB和生产输出不存在。
+- 该Runner验证了共享bar缺失时的独立fallback；共享bar复用路径由fact-lineage Run 51034993533中的CLI测试验证。全市场Runner Run 51034993592仍在执行。
