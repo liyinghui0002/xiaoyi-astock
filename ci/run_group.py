@@ -78,6 +78,31 @@ def _today_group_receipts(today: str) -> list[dict]:
     return out
 
 
+def _prelayout_observation_complete(summary: dict, today: str) -> bool:
+    """仅当U28确实写入当日、时间有效的全市场快照，才视为观察完成。
+
+    workflow启动、单元返回success或Top80日K路径有结果，都不能替代全市场
+    同时间槽观察快照。缺源、过期market_all、无有效ticktime或快照零写入时，
+    watchdog在补跑窗口内继续重试。
+    """
+    if summary.get("mode") != "normal":
+        return False
+    receipts = summary.get("receipts") or []
+    unit = next((r for r in receipts if r.get("unit_id") == "u28_pre_layout"), None)
+    if not unit or unit.get("status") != "success":
+        return False
+    coverage = unit.get("coverage") or {}
+    try:
+        rows_written = int(coverage.get("broad_snapshot_rows_written") or 0)
+    except (TypeError, ValueError):
+        return False
+    return (
+        coverage.get("fact_date") == today
+        and coverage.get("broad_path_status") in ("ready", "warming_up")
+        and rows_written > 0
+    )
+
+
 def catchup_plan(now=None) -> list[str]:
     """watchdog 兑底：按调度表返回“截至现在今天应跑但未跑/需要刷新”的组。
 
@@ -91,12 +116,23 @@ def catchup_plan(now=None) -> list[str]:
         return []
     today = now.strftime("%Y-%m-%d")
     t = now.strftime("%H:%M")
-    ran: dict[str, str] = {}  # group -> 最后一次 HH:MM
+    ran: dict[str, str] = {}  # group -> 最后一次满足完成条件的 HH:MM
     for d in _today_group_receipts(today):
         g = d.get("group")
         ts = str(d.get("finished_at") or d.get("started_at") or "")
-        if g and ts[11:16] and (g not in ran or ts[11:16] > ran[g]):
-            ran[g] = ts[11:16]
+        if not ts[11:16]:
+            continue
+        if g == "prelayout" and _prelayout_observation_complete(d, today):
+            if g not in ran or ts[11:16] > ran[g]:
+                ran[g] = ts[11:16]
+        elif g == "watchdog" and "prelayout" in (d.get("catchup_plan") or []):
+            # watchdog补跑的结果也必须计入prelayout完成记录，避免每小时重复跑。
+            if _prelayout_observation_complete(d, today):
+                if "prelayout" not in ran or ts[11:16] > ran["prelayout"]:
+                    ran["prelayout"] = ts[11:16]
+        elif g and g != "prelayout" and g != "watchdog":
+            if g not in ran or ts[11:16] > ran[g]:
+                ran[g] = ts[11:16]
 
     def _last(g: str) -> str:
         return ran.get(g, "")
