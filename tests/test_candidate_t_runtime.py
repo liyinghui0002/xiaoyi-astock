@@ -36,7 +36,14 @@ class CandidateTRuntimeTests(unittest.TestCase):
                 patch.object(
                     u09_candidate_t,
                     "_intraday",
-                    return_value={"vwap": 10.7, "day_low": 10.5, "day_high": 11.0},
+                    return_value={
+                        "vwap": 10.7, "day_low": 10.5, "day_high": 11.0,
+                        "window_observations": {
+                            "1": {"status": "observed", "intervals": 1, "change_pct": 0.1},
+                            "3": {"status": "observed", "intervals": 3, "change_pct": 0.3},
+                            "6": {"status": "insufficient_ticks", "intervals": 6},
+                        },
+                    },
                 ),
             ):
                 config.ensure_dirs()
@@ -87,6 +94,10 @@ class CandidateTRuntimeTests(unittest.TestCase):
                 published = json.loads(test_output.read_text(encoding="utf-8"))
                 self.assertEqual(published["payload"]["candidate"][0]["symbol"], "sh600001")
                 self.assertEqual(published["payload"]["candidate"][0]["score"], 60.0)
+                windows = published["payload"]["candidate"][0]["evidence"]["minute_window_observations"]
+                self.assertEqual(windows["1"]["status"], "observed")
+                self.assertEqual(windows["3"]["change_pct"], 0.3)
+                self.assertEqual(windows["6"]["status"], "insufficient_ticks")
 
 
 if __name__ == "__main__":
