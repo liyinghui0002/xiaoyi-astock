@@ -94,4 +94,4 @@
 - 同时，watchdog补跑的汇总组名为`watchdog`，原逻辑没有把其内部U28成功回执记回`prelayout`完成状态，可能造成重复补跑。
 - 修复方案：仅当U28为normal模式、单元状态success、`fact_date`等于当前交易日、`broad_path_status`为ready/warming_up且`broad_snapshot_rows_written>0`，才视为当天U28观察完成。watchdog补跑成功也作为prelayout完成凭证；不满足条件则在10:25—11:30窗口继续尝试。
 - 新增4项回归测试覆盖旧日期、零快照写入、watchdog成功回执去重和正常schedule成功去重；Actions Run 51187229064 / Job 158096808577 SUCCESS，49/49通过。
-- 当前修复位于分支`gpt/u28-watchdog-data-ready-20261223`，Draft PR #36已创建，CI通过但尚未合并main。真实schedule运行与跨workflow状态回读仍待验收。
+- PR #36已由用户授权转Ready并于2026-12-23 squash merge至main，merge commit `9ff5ccbf5356409793c6a175527f9837e1e4513f`；最新CI Run 51187464230 / Job 158097616416 SUCCESS，49/49。修复已进入main；真实schedule运行与跨workflow状态回读仍待验收。
