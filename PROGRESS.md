@@ -1207,6 +1207,6 @@
 - 每条记录保存供应商、来源家族、原始字段/值、归一化CNY金额、字段语义、数据日期、源时间精度、与market_all日期是否一致、验证状态和上游独立性状态。日期缺失不补造，date-only只标trading_date；采集时间不冒充源时间。
 - AkShare依赖单独列入 requirements-optional-capital-flow.txt；默认 vendor_flow_enabled=false，未安装依赖或来源失败时原代理路径继续运行。
 - 新增 tests/test_capital_flow_sources.py 及U13 CLI集成测试，覆盖单位解析、THS/Eastmoney映射、来源日期精度、代码错配、过期、单源失败隔离、轮换游标、缺依赖降级及代理数值不变。
-- 本轮CI首次发现 core/capital_flow.py 一处文件编辑换行转义错误，已修正；另发现旧U09 CLI fixture未使用 --force，在非盘中时段正确skipped却被测试误判为失败。已仅修改测试入口，不改U09业务逻辑。
+- 本轮CI首次发现 core/capital_flow.py 一处文件编辑换行转义错误，已修正；U09 fixture的完整回执进一步证明根因是market_all固定旧日期、U04按当前日发布导致日期错配，已将fixture日期动态化且未改U09业务校验；随后修正U10 fixture把retrieved_at误写成固定历史日期的断言。
 - 当前专项CI：最新Run 51120811107 queued，最终回执待核；之前Run 51120440734曾捕获换行语法错误，Run 51120332280捕获U09时段测试问题。不得把这些失败隐藏或称已通过。
 - 边界：本轮全部是fixture测试，不代表真实THS/Eastmoney网络可用或字段可信；没有启用真实供应商请求，没有改main、没有合并PR #31，没有改评分/推荐阈值和其他单元。
