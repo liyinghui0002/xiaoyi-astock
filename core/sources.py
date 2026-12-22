@@ -36,6 +36,56 @@ def quote_source_timestamp(row: dict[str, Any]) -> str:
     return "missing"
 
 
+def aggregate_intraday_bars(ticks: list[dict[str, Any]], interval_minutes: int) -> list[dict[str, Any]]:
+    """Aggregate ordered provider minute ticks into OHLC bars; preserve time-only precision.
+
+    No calendar date is inferred here. Callers attach the market fact data_date separately.
+    """
+    if interval_minutes <= 0:
+        raise ValueError("interval_minutes must be positive")
+    groups: dict[int, list[dict[str, Any]]] = {}
+    previous_seconds = -1
+    for tick in ticks:
+        try:
+            stamp = str(tick["time"]).strip()
+            price = float(tick["price"])
+            parsed = None
+            for fmt in ("%H:%M:%S", "%H:%M", "%H%M%S", "%H%M"):
+                try:
+                    parsed = __import__("datetime").datetime.strptime(stamp, fmt)
+                    break
+                except ValueError:
+                    continue
+            if parsed is None or price <= 0:
+                continue
+            minute_of_day = parsed.hour * 60 + parsed.minute
+            seconds = minute_of_day * 60 + parsed.second
+            if seconds < previous_seconds:
+                return []
+            previous_seconds = seconds
+            bucket = minute_of_day // interval_minutes
+            groups.setdefault(bucket, []).append({"time": stamp, "price": price, "tick": tick})
+        except (KeyError, TypeError, ValueError):
+            continue
+
+    bars = []
+    for bucket, points in sorted(groups.items()):
+        prices = [point["price"] for point in points]
+        last_tick = points[-1]["tick"]
+        bars.append({
+            "interval_minutes": interval_minutes,
+            "bucket_start": f"{(bucket * interval_minutes) // 60:02d}:{(bucket * interval_minutes) % 60:02d}",
+            "start_time": points[0]["time"], "end_time": points[-1]["time"],
+            "open": prices[0], "high": max(prices), "low": min(prices), "close": prices[-1],
+            "tick_count": len(points),
+            "cum_volume": last_tick.get("cum_volume"),
+            "cum_amount": last_tick.get("cum_amount"),
+            "volume_semantics": "provider_cumulative_session_value",
+            "source_time_precision": "time_only",
+        })
+    return bars
+
+
 def to_sina_symbol(code: str) -> str:
     c = (code or "").strip().lower()
     if c.startswith(("sh", "sz", "bj")):
@@ -201,6 +251,8 @@ def market_page(page: int = 1, num: int = 100, node: str = "hs_a",
                 "mktcap": float(r.get("mktcap") or 0), "nmc": float(r.get("nmc") or 0),
                 "pe": r.get("per"), "pb": r.get("pb"),
                 "ticktime": r.get("ticktime"),
+                "source_time": r.get("ticktime") or "missing",
+                "source_time_precision": "time_only" if r.get("ticktime") else "missing",
                 "source": "sina_rank",
             })
         except (KeyError, ValueError, TypeError):
