@@ -281,7 +281,8 @@ def collect_vendor_flow_evidence(provider: Any, symbols: list[str], fact_date: s
         audit["ths"]["status"] = "failed"
         audit["ths"]["failure"] = type(exc).__name__
 
-    selected = (eastmoney_symbols if eastmoney_symbols is not None\n                else symbols[:max(0, min(int(eastmoney_limit), len(symbols)))])
+    selected = (eastmoney_symbols if eastmoney_symbols is not None
+                else symbols[:max(0, min(int(eastmoney_limit), len(symbols)))])
     for symbol in selected:
         audit["eastmoney"]["symbols_attempted"] += 1
         try:
