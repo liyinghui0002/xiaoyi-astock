@@ -93,6 +93,10 @@ def _stage(staging: Path) -> None:
                     dst = staging / "data" / "units" / ud.name / fname
                     dst.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copy2(src, dst)
+    # U26 multi-AI comparison history is durable public learning output.
+    u26_compare = units_dir / "u26_learning" / "ai_comparisons"
+    if u26_compare.exists():
+        shutil.copytree(u26_compare, staging / "data" / "units" / "u26_learning" / "ai_comparisons")
     # 2) 共享池 outputs（公开结论，追加式事件流）
     out_src = DATA / "shared_pool" / "outputs"
     if out_src.exists():
@@ -100,6 +104,11 @@ def _stage(staging: Path) -> None:
     # 3) 多 AI 反馈信息箱：只中转公开 JSON/JSONL；严格排除 U08 私有单元。
     feedback_count = _copy_ai_feedback(staging)
     print(f"[snapshot] 多 AI 反馈公开文件中转 {feedback_count} 个（U08 私有数据排除）。")
+    registry = DATA / "ai_feedback" / "ai_registry.json"
+    if registry.exists() and not registry.is_symlink():
+        target = staging / "data" / "ai_feedback" / "ai_registry.json"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(registry, target)
     # 4) facts：限日期、限份数、gzip
     facts_src = DATA / "shared_pool" / "facts"
     if facts_src.exists():
