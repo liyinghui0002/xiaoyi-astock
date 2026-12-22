@@ -1083,3 +1083,13 @@
 - U09 `forward_label_events=0`、U07 `cross_day_reviewed=0`：test隔离库是全新状态库，没有前一轮/前一交易日历史，故不产生真实成熟标签；这不是功能失败。
 - 另一轮全市场Runner `51023302675`失败，根因是U26请求新浪K线收到空/非JSON响应，`fetch_json`直接抛出JSONDecodeError，超出U26已有FetchError降级捕获。修复`core/httputil.py`：坏JSON/空响应统一转FetchError，保持合法JSON返回不变；新增`test_httputil_json_boundary.py`三项测试，Run `51024238249` completed/success。
 - 为保证公共HTTP边界改动也经过真实行情隔离回归，all-market workflow已将`core/httputil.py`纳入触发路径；修复后Runner Run `51024416247`正在执行。
+
+### 2026-12-22｜HTTP JSON边界修复后全市场Runner最终回执
+
+- Run `51024416247`，head `6eac5616ae650dae86229c5f0bd0f3b40aa7791a`，completed/success。
+- 26/26公开单元回执齐全：24 success、2 skipped、0 failed；U08私有持仓排除；market_fact_version_audit与output lineage audit均通过；生产state DB和生产共享输出为空。
+- U14 5,582只，reported count一致、reconciliation_gap=0、quality_status=ok；新浪55页成功/1页失败，第28页由腾讯2批fallback成功补齐100只。time-only源时间5,482行，fallback 100行没有源时间字段；完整source_timestamp仍missing。
+- U09 82候选、10只T评估、16研究观察；10/10候选bar profile，5m 100条、30m 60条，minute_fail=0；六个策略来源fresh；分钟窗口审计26/26事件通过。
+- U07本轮遗漏预筛9只，K线16/16成功，coverage=1.0；跨日review=0因test数据库没有历史raw事件。
+- U09 forward_label_events=0因test数据库没有先前watch观察；本轮验证新逻辑不破坏Runner，不代表真实前瞻样本已成熟。
+- U26此前坏JSON导致失败的问题，经`fetch_json`归一化为FetchError后，本次全市场Runner failed_units=[]；说明来源格式异常回到单元已有降级路径。此结论仅针对本次隔离运行，不等同生产长期稳定性。
