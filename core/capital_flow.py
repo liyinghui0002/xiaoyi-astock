@@ -99,7 +99,7 @@ def _date_evidence(row: dict[str, Any]) -> dict[str, Any]:
 
 
 def _normalise_record(row: dict[str, Any], *, provider: str, symbol: str,
-                      fact_date: str, amount_fields: tuple[str, ...]) -> dict[str, Any]:
+                      fact_date: str | None, amount_fields: tuple[str, ...]) -> dict[str, Any]:
     amount_field, raw_amount = _field(row, amount_fields)
     amount = parse_cn_amount(raw_amount)
     time = _date_evidence(row)
@@ -107,6 +107,8 @@ def _normalise_record(row: dict[str, Any], *, provider: str, symbol: str,
         status = "field_missing_or_unparseable"
     elif time["data_date"] is None:
         status = "source_date_unknown"
+    elif fact_date is None:
+        status = "source_date_present_uncompared"
     elif time["data_date"] != fact_date:
         status = "stale_or_date_mismatch"
     else:
@@ -218,7 +220,7 @@ class AkShareCapitalFlowProvider:
         return [row for _, row in dated]
 
 
-def normalize_ths_row(row: dict[str, Any], fact_date: str) -> dict[str, Any] | None:
+def normalize_ths_row(row: dict[str, Any], fact_date: str | None) -> dict[str, Any] | None:
     _, raw_symbol = _field(row, _CODE_FIELDS)
     symbol = normalize_symbol(raw_symbol)
     if not symbol:
@@ -227,7 +229,7 @@ def normalize_ths_row(row: dict[str, Any], fact_date: str) -> dict[str, Any] | N
                              fact_date=fact_date, amount_fields=_THS_AMOUNT_FIELDS)
 
 
-def normalize_eastmoney_row(row: dict[str, Any], symbol: str, fact_date: str) -> dict[str, Any]:
+def normalize_eastmoney_row(row: dict[str, Any], symbol: str, fact_date: str | None) -> dict[str, Any]:
     _, raw_symbol = _field(row, _CODE_FIELDS)
     reported = normalize_symbol(raw_symbol) if raw_symbol is not None else None
     if reported and reported != normalize_symbol(symbol):
@@ -259,7 +261,7 @@ def rotate_eastmoney_symbols(symbols: list[str], limit: int, store: Any | None =
     }
 
 
-def collect_vendor_flow_evidence(provider: Any, symbols: list[str], fact_date: str,
+def collect_vendor_flow_evidence(provider: Any, symbols: list[str], fact_date: str | None,
                                  eastmoney_limit: int = 3, eastmoney_symbols: list[str] | None = None) -> tuple[dict[str, list[dict[str, Any]]], dict[str, Any]]:
     """Collect optional provider evidence independently; one source never blocks another."""
     evidence: dict[str, list[dict[str, Any]]] = {}
