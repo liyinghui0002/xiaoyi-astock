@@ -119,6 +119,7 @@ def ingest_unit_output(unit_id: str, record: dict[str, Any], *,
     """Convert one public shared_pool output record into a normalized event."""
     if unit_id in FORBIDDEN_UNITS or record.get("unit_id") in FORBIDDEN_UNITS:
         raise ValueError("U08 private Position-T output cannot be ingested")
+    _check_public(record)
     payload = record.get("payload") or {}
     _check_public(payload)
     symbols = []
