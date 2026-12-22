@@ -115,7 +115,7 @@ def main() -> int:
                 and u19_code == 0 and u19_receipt.get("status") == "success" and u19_receipt.get("published_to_pool")
                 and u23_code == 0 and u23_receipt.get("status") == "success"
                 and u23_receipt.get("published_to_pool") and summary["u23"]["selfcheck_ok"]
-                and summary["u23"]["coverage"].get("confirmed_by_u19", 0) >= 1
+                and summary["u23"]["coverage"].get("confirmed_by_u19", 0) == (u19_receipt.get("coverage") or {}).get("confirmed", 0)
                 and summary["u23"]["coverage"].get("risk_overlap_units", 0) >= 1
                 and all(summary["isolation"].values())
             )
