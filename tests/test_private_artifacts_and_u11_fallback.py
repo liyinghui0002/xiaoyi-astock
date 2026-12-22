@@ -85,4 +85,25 @@ def test_legacy_shared_outputs_migrate_to_provider_exports_and_skip_u08(tmp_path
     assert (data / "units/u01_leader/exports/latest.json").exists()
     assert (data / "units/u01_leader/exports/events.jsonl").exists()
     assert not (data / "units/u08_position_t/exports/latest.json").exists()
-    assert not legacy.exists()
+    assert legacy.exists()  # 原共享池副本保留，作为第二信息来源/故障备用
+    assert (legacy / "u01_leader" / "latest.json").exists()
+
+
+
+def test_snapshot_keeps_shared_pool_backup_copy(tmp_path, monkeypatch):
+    data = tmp_path / "data"
+    backup = data / "shared_pool" / "outputs" / "u01_leader"
+    backup.mkdir(parents=True)
+    (backup / "latest.json").write_text('{"unit_id":"u01_leader"}', encoding="utf-8")
+    (backup / "events.jsonl").write_text('{"unit_id":"u01_leader"}\\n', encoding="utf-8")
+    u08 = data / "shared_pool" / "outputs" / "u08_position_t"
+    u08.mkdir()
+    (u08 / "latest.json").write_text('{"private":true}', encoding="utf-8")
+    monkeypatch.setattr(snapshot, "DATA", data)
+
+    staging = tmp_path / "staging"
+    snapshot._stage(staging)
+
+    assert (staging / "data/shared_pool/outputs/u01_leader/latest.json").exists()
+    assert (staging / "data/shared_pool/outputs/u01_leader/events.jsonl").exists()
+    assert not (staging / "data/shared_pool/outputs/u08_position_t").exists()
