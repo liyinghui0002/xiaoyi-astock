@@ -9,7 +9,7 @@ from core.unit import UnitBase
 
 class ReplayContextTests(unittest.TestCase):
     def setUp(self):
-        self.as_of = "2024-08-20"
+        self.as_of = "2024-08-20T15:05:00+08:00"
         self.fact = {
             "kind": "market_all", "data_date": "2024-08-20",
             "source_timestamp": "2024-08-20T15:00:00+08:00",
@@ -45,7 +45,7 @@ class ReplayContextTests(unittest.TestCase):
     def test_historical_network_uses_only_exact_fixture(self):
         url = "https://example.invalid/historical"
         ctx = ReplayContext(unit_id="u01_leader", as_of=self.as_of,
-                            source_fixtures={url: '{"ok": true}'})
+                            source_fixtures={url: {"body": '{"ok": true}', "source_available_at": "2024-08-20T14:00:00+08:00", "collected_at": "2024-08-20T14:01:00+08:00"}})
         with ctx.activate():
             self.assertEqual(fetch(url), '{"ok": true}')
 
