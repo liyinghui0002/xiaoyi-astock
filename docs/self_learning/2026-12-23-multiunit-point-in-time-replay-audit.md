@@ -189,4 +189,4 @@ runtime-data当前仅有以下历史全市场事实日期：
 - U22收盘归档原先使用当前 `today_str()`，历史回放时会把当前日期写入历史归档；已修正为ReplayContext.as_of日期，并加入测试断言。
 - Replay模式下UnitBase不再调用 `pool.publish`；各单元只在自己的test sqlite内保存观察/候选/事件，run detail和runlog均保存ReplayContext消费回执。
 - U10公告列表没有原始披露时间时，source_timestamp现在标记missing，不再用today_str()冒充公告发布时间。
-- Actions run `51148878435` / Job `157963760746` 已验证20/20通过，覆盖U10/U11/U12/U13同一as-of独立执行、私有回执落库和禁止共享池发布。随后加入U06、U22后，扩展测试run `51149022421` 正在复验。
+- Actions run `51148878435` / Job `157963760746` 已验证20/20通过，覆盖U10/U11/U12/U13同一as-of独立执行、私有回执落库和禁止共享池发布。随后加入U06、U22后，扩展测试run `51149022421` / Job `157964278561` 成功，20/20通过。
