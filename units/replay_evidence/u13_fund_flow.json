@@ -15,15 +15,8 @@
           "summary": "证券之星口径：主力净流出2.57亿元（约占成交额12.24%），游资净流入约6774.83万元，散户净流入约1.89亿元。各资金分类方向相反，不能只看主力净流出。",
           "url": "https://stock.stockstar.com/RB2024071700039947.shtml",
           "credibility": "vendor_estimate",
-          "limitations": "非交易所真实账户身份；本条为单日，不足以计算3/5/10/20日序列。"
-        },
-        {
-          "published_at": "2024-07-29",
-          "source_available_at": "2024-07-30",
-          "summary": "证券之星口径：7月29日主力净流入约1.30亿元，游资净流出约4248.75万元，散户净流出约8792.62万元。",
-          "url": "https://stock.stockstar.com/RB2024073000012143.shtml",
-          "credibility": "vendor_estimate",
-          "limitations": "单日估算数据。"
+          "limitations": "非交易所真实账户身份；本条为单日，不足以计算3/5/10/20日序列。",
+          "collected_at": "2026-12-23"
         }
       ]
     },
@@ -39,7 +32,8 @@
           "summary": "证券之星估算：主力净流出761.64万元，占成交额4.37%；游资净流出331.26万元，占1.90%；散户净流入1092.90万元，占6.27%。",
           "url": "https://stock.stockstar.com/RB2024080700043300.shtml",
           "credibility": "vendor_estimate",
-          "limitations": "单日估算数据，不能代替完整多周期资金账本。"
+          "limitations": "单日估算数据，不能代替完整多周期资金账本。",
+          "collected_at": "2026-12-23"
         },
         {
           "published_at": "2024-08-23T18:31:00+08:00",
@@ -47,7 +41,8 @@
           "summary": "同花顺龙虎榜复盘：拓维信息当日龙虎榜净买入约1.29亿元；深股通净买入约3516.63万元。",
           "url": "https://m.10jqka.com.cn/data/market/lhnews/seq/661086245/",
           "credibility": "public_lhb_summary",
-          "limitations": "龙虎榜披露/媒体复盘属于当日收盘后信息，不能用于当日盘中截面。"
+          "limitations": "龙虎榜披露/媒体复盘属于当日收盘后信息，不能用于当日盘中截面。",
+          "collected_at": "2026-12-23"
         }
       ]
     },
@@ -63,7 +58,8 @@
           "summary": "理杏仁龙虎榜历史记录：8月19日收盘4.69元、涨10.09%、换手约8.06%、成交额约15.92亿元；龙虎榜净额约-4226.01万元。",
           "url": "https://www.lixinger.com/equity/company/detail/sh/600839/600839/capital-flow/trading-abnormal",
           "credibility": "public_lhb_aggregator",
-          "limitations": "不是资金净流入全貌；龙虎榜净额只覆盖上榜营业部。"
+          "limitations": "不是资金净流入全貌；龙虎榜净额只覆盖上榜营业部。",
+          "collected_at": "2026-12-23"
         },
         {
           "published_at": "2024-08-23T18:31:00+08:00",
@@ -71,7 +67,8 @@
           "summary": "同花顺龙虎榜复盘：四川长虹当日龙虎榜净买入约9336.18万元；深股通净买入约1355.52万元。",
           "url": "https://m.10jqka.com.cn/data/market/lhnews/seq/661086245/",
           "credibility": "public_lhb_summary",
-          "limitations": "收盘后数据；不可倒灌盘中。"
+          "limitations": "收盘后数据；不可倒灌盘中。",
+          "collected_at": "2026-12-23"
         }
       ]
     },
@@ -87,7 +84,8 @@
           "summary": "证券之星估算：主力净流出1.20亿元，占成交额14.69%；游资净流出2305.06万元，占2.83%；散户净流入1.43亿元，占17.52%。",
           "url": "https://m.sohu.com/a/1071541712_121319643",
           "credibility": "vendor_estimate",
-          "limitations": "供应商按逐笔成交金额分类估算；不是实际账户身份。"
+          "limitations": "供应商按逐笔成交金额分类估算；不是实际账户身份。",
+          "collected_at": "2026-12-23"
         },
         {
           "published_at": "2026-09-09T09:16:53+08:00",
@@ -95,7 +93,8 @@
           "summary": "证券之星估算：9月9日主力净流出9286.94万元，占17.35%；游资净流入524.60万元；散户净流入8762.34万元。",
           "url": "https://stock.stockstar.com/RB2026091000008094.shtml",
           "credibility": "vendor_estimate",
-          "limitations": "发布于次日早间；9月9日盘中截面不能使用。"
+          "limitations": "发布于次日早间；9月9日盘中截面不能使用。",
+          "collected_at": "2026-12-23"
         },
         {
           "published_at": "2026-09-21T21:27:57+08:00",
@@ -103,7 +102,59 @@
           "summary": "证券之星估算：主力净流入783.38万元，占成交额1.42%；游资净流入747.72万元，占1.36%；散户净流出1531.10万元，占2.78%。",
           "url": "https://4g.stockstar.com/detail/RB2026092100031417",
           "credibility": "vendor_estimate",
-          "limitations": "收盘后发布；单日估算，不是3/5/10/20日序列。"
+          "limitations": "收盘后发布；单日估算，不是3/5/10/20日序列。",
+          "collected_at": "2026-12-23"
+        }
+      ]
+    },
+    {
+      "symbol": "600611",
+      "name": "大众交通",
+      "as_of": "2024-07-19",
+      "status": "point_observations_only",
+      "evidence": [
+        {
+          "published_at": "2024-07-19T17:21:00+08:00",
+          "source_available_at": "2024-07-19T17:21:00+08:00",
+          "collected_at": "2026-12-23",
+          "summary": "证券时报·数据宝：当日上涨3.91%，换手26.18%，成交额22.46亿元；龙虎榜营业部合计净卖出5976.51万元；证券之星口径主力净流出约2.11亿元，其中特大单净流出1.61亿元、大单净流出4964.33万元。",
+          "url": "https://www.stcn.com/article/detail/1263882.html",
+          "credibility": "media_lhb_and_vendor_flow_estimate",
+          "limitations": "龙虎榜营业部净额与供应商主力资金估算是不同口径，不能相加或视为真实账户全量资金。"
+        }
+      ]
+    },
+    {
+      "symbol": "600611",
+      "name": "大众交通",
+      "as_of": "2024-07-25",
+      "status": "point_observations_only",
+      "evidence": [
+        {
+          "published_at": "2024-07-25T17:42:00+08:00",
+          "source_available_at": "2024-07-25T17:42:00+08:00",
+          "collected_at": "2026-12-23",
+          "summary": "证券时报·数据宝：当日涨停、换手20.53%、成交额24.39亿元；龙虎榜营业部合计净卖出1219.64万元；证券之星口径主力净流出3036.58万元，特大单净流出5312.59万元、大单净流入2276.01万元。",
+          "url": "https://www.stcn.com/article/detail/1269214.html",
+          "credibility": "media_lhb_and_vendor_flow_estimate",
+          "limitations": "龙虎榜营业部净额仅覆盖上榜席位；供应商资金分层是成交分类估算。"
+        }
+      ]
+    },
+    {
+      "symbol": "600611",
+      "name": "大众交通",
+      "as_of": "2024-07-30",
+      "status": "point_observations_only",
+      "evidence": [
+        {
+          "published_at": "2024-07-30",
+          "source_available_at": "2024-07-30",
+          "collected_at": "2026-12-23",
+          "summary": "证券之星口径：7月29日主力净流入约1.30亿元，游资净流出约4248.75万元，散户净流出约8792.62万元。该条在7月30日公开，不能用于7月29日收盘后即时决策，只有确认具体发布时间不晚于回放截面后才可用。",
+          "url": "https://stock.stockstar.com/RB2024073000012143.shtml",
+          "credibility": "vendor_estimate",
+          "limitations": "仅日频估算；未取得精确发布时间，按日期级保守处理。"
         }
       ]
     }
