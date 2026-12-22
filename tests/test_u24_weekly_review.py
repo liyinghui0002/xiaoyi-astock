@@ -43,7 +43,7 @@ class U24WeeklyReviewTests(unittest.TestCase):
         self.assertEqual(window["ret_pct"], 10.0)
         self.assertEqual(window["mfe_pct"], 12.0)
         self.assertEqual(window["mae_pct"], -2.0)
-        self.assertFalse(result["publish"]["best_unit"] is not None)
+        self.assertIsNone(result["publish"]["best_unit"])
 
     def test_missing_pick_date_is_pending_not_nearest_index(self):
         with patch("units.u24_weekly_review.pool.read_output_history",
