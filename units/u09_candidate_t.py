@@ -1,6 +1,6 @@
 """U09 Candidate-T 非持仓做T候选单元（v2 重建版）。
 
-- 候选来源：共享池中订阅单元的公开输出（subscribe_units 参数化，按需读取）+ 用户指定观察对象；
+- 候选来源：订阅单元各自 exports 中主动提供的结果（单元间直连）（subscribe_units 参数化，按需读取）+ 用户指定观察对象；
 - 不读取/不修改 Position-T 私有持仓数据；
 - 不以用户是否买入为运行前提，持续跟踪候选。
 """
@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from core import facts, pool, sources
+from core import facts, unit_exchange, sources
 from core.unit import UnitBase
 
 
@@ -55,7 +55,7 @@ class U09CandidateT(UnitBase):
         # ---- 候选来源：订阅单元的公开输出（只读）+ 原始来源标签 ----
         candidates: dict[str, dict[str, Any]] = {}
         for uid in p["subscribe_units"]:
-            rec = pool.read_output(uid, mode=self.mode)
+            rec = unit_exchange.read_output(uid, mode=self.mode)
             if not rec:
                 continue
             payload = rec.get("payload") or {}
@@ -103,7 +103,7 @@ class U09CandidateT(UnitBase):
                              "intraday": prof, "low_buy_ref": round(max(day_low, avg * 0.99), 3),
                              "high_sell_ref": round(max(day_high, avg * 1.015), 3),
                              "liquidity_ok": s["amount"] >= 5e8, "fact_ref": fact_ref},
-                "source_ids": [f"pool:{meta['from_unit']}", "fact:market_all", "tencent_minute"],
+                "source_ids": [f"unit:{meta['from_unit']}", "fact:market_all", "tencent_minute"],
                 "source_timestamp": str(s.get("ticktime") or "missing"),
                 "risks": ["非持仓标的做T需注意T+1与隔夜风险", "高波动可能双向大幅波动"],
                 "invalid_conditions": ["跌破日内支撑且量能放大", "冲高回落跌破分时均价", "成交额显著萎缩"],
