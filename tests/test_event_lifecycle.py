@@ -41,10 +41,6 @@ class BulletinEventLifecycleTests(unittest.TestCase):
         self.assertEqual(first["published_date_precision"], "missing")
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class AnnouncementRelationTests(unittest.TestCase):
     def test_only_same_market_date_announcement_output_is_linked(self):
         from core.event_relations import announcement_events_by_symbol
@@ -68,3 +64,7 @@ class AnnouncementRelationTests(unittest.TestCase):
         unavailable = announcement_events_by_symbol(None, "2026-12-22")
         self.assertEqual(unavailable["status"], "unavailable")
         self.assertEqual(unavailable["by_symbol"], {})
+
+
+if __name__ == "__main__":
+    unittest.main()
