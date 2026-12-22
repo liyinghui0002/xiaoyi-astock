@@ -76,6 +76,8 @@ class WeeklyReviewRuntimeTests(unittest.TestCase):
                     {"symbol": "sh600001", "name": "合成周评甲", "reason": "重复来源"},
                     {"symbol": "sz000002", "name": "合成周评乙", "reason": "历史推荐"},
                 ])
+                self.assertEqual(pool.read_output_history("u01_leader", mode="test")[0]["data_date"], "2026-12-15")
+                self.assertEqual(pool.read_output_history("u02_second_leader", mode="test")[0]["data_date"], "2026-12-15")
                 stdout = io.StringIO()
                 with contextlib.redirect_stdout(stdout):
                     code = cli.main(["run", "u24_weekly_review", "--test"])
@@ -85,7 +87,7 @@ class WeeklyReviewRuntimeTests(unittest.TestCase):
                 self.assertTrue(receipt["published_to_pool"])
                 self.assertTrue(receipt["selfcheck"]["ok"])
                 self.assertEqual(receipt["coverage"]["picks"], 2)
-                self.assertEqual(receipt["coverage"]["evaluated"], 2)
+                self.assertEqual(receipt["coverage"]["evaluated"], 2, receipt)
                 self.assertEqual(receipt["coverage"]["pending"], 0)
                 self.assertEqual(receipt["coverage"]["kline_fail"], 0)
 
