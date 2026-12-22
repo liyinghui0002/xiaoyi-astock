@@ -100,7 +100,7 @@ class U18IntradayScan(UnitBase):
                              "delta": delta, "vwap_bias": vwap_bias, "intraday": prof,
                              "fact_ref": {"kind": "market_all", "data_date": fact["data_date"]}},
                 "source_ids": ["fact:market_all", "sina_quotes", "tencent_minute"],
-                "source_timestamp": str(cur.get("ticktime") or "missing"),
+                "source_timestamp": str(cur.get("source_timestamp") or cur.get("ticktime") or (f"{cur.get('date')} {cur.get('time')}" if cur.get("date") and cur.get("time") else "missing")),
                 "risks": (["复盘模式：结论基于当日已收盘数据回放，不代表实时决策窗口"] if replay
                           else ["盘中数据延迟可能造成信号滞后"]),
                 "invalid_conditions": ["异动为单笔脉冲无持续量能配合"],
