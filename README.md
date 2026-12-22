@@ -249,3 +249,12 @@ U09保留原intraday运行点，同时在daily组U03/U04/U07完成后增加一�
 - U14覆盖5,582只，quality_status=ok、reconciliation_gap=0；新浪55页成功、1页失败（第28页），腾讯fallback两批均成功补齐100只，最终5582行。源时间字段5482行time-only、100行fallback无time字段；完整source_timestamp仍missing。
 - U09 10只评估候选均形成bar profile，5m 100条、30m 60条，minute_fail=0；六个策略来源fresh。前瞻标签0、U07跨日复盘0是隔离新数据库没有前序运行/交易日历史的预期结果。
 - U26坏JSON来源边界修复后，此Runner没有任何failed unit，证明该异常不会再穿透单元隔离；本次是test隔离真实行情运行，不代表生产自然schedule长期稳定。
+
+
+### 2026-12-22｜Candidate-T共享bar事实、源时间精度分层与遗漏复盘保护
+
+- U09将已采集的5m/30m候选bar独立写入共享事实intraday_bars，附带market_all fact_version、data_date、time-only精度；只写分钟源实际返回的候选，不宣称全市场bar覆盖。
+- bar增加tick覆盖状态、重复时间戳去重、累计量额增量状态。首根bar、非相邻桶、午休/长缺口、累计值重置或缺少基线时不产生伪增量；非有限价格也不参与计算。
+- U14新增逐源时间证据分类：完整源端日期时间、time-only、完全缺失，并按provider分组统计；source_timestamp仍只接受完整源端时间，不用采集时间补齐。
+- U07跨日遗漏复盘新增可比价格校验；当前价格缺失、非正数或日期无效时保持pending，不将样本标记为已复盘。
+- 代码/测试已提交隔离分支；最新fact-lineage与全市场Runner回执待最终head完成后确认。
