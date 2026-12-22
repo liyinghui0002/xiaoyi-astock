@@ -229,8 +229,30 @@ def normalize_eastmoney_row(row: dict[str, Any], symbol: str, fact_date: str) ->
                              fact_date=fact_date, amount_fields=_EASTMONEY_AMOUNT_FIELDS)
 
 
+def rotate_eastmoney_symbols(symbols: list[str], limit: int, store: Any | None = None) -> tuple[list[str], dict[str, Any]]:
+    """Rotate the bounded Eastmoney sample using U13's own persistent KV cursor."""
+    if not symbols or limit <= 0:
+        return [], {"previous_cursor": 0, "next_cursor": 0, "selected_symbols": []}
+    previous = 0
+    if store is not None:
+        try:
+            previous = int(store.get_kv("vendor_flow_eastmoney_rotation", 0) or 0)
+        except (TypeError, ValueError, AttributeError):
+            previous = 0
+    previous %= len(symbols)
+    count = min(int(limit), len(symbols))
+    selected = [symbols[(previous + offset) % len(symbols)] for offset in range(count)]
+    following = (previous + count) % len(symbols)
+    if store is not None:
+        store.set_kv("vendor_flow_eastmoney_rotation", following)
+    return selected, {
+        "previous_cursor": previous, "next_cursor": following,
+        "selected_symbols": selected, "universe_size": len(symbols),
+    }
+
+
 def collect_vendor_flow_evidence(provider: Any, symbols: list[str], fact_date: str,
-                                 eastmoney_limit: int = 3) -> tuple[dict[str, list[dict[str, Any]]], dict[str, Any]]:
+                                 eastmoney_limit: int = 3, eastmoney_symbols: list[str] | None = None) -> tuple[dict[str, list[dict[str, Any]]], dict[str, Any]]:
     """Collect optional provider evidence independently; one source never blocks another."""
     evidence: dict[str, list[dict[str, Any]]] = {}
     audit: dict[str, Any] = {
@@ -259,7 +281,7 @@ def collect_vendor_flow_evidence(provider: Any, symbols: list[str], fact_date: s
         audit["ths"]["status"] = "failed"
         audit["ths"]["failure"] = type(exc).__name__
 
-    selected = symbols[:max(0, min(int(eastmoney_limit), len(symbols)))]
+    selected = (eastmoney_symbols if eastmoney_symbols is not None\n                else symbols[:max(0, min(int(eastmoney_limit), len(symbols)))])
     for symbol in selected:
         audit["eastmoney"]["symbols_attempted"] += 1
         try:
