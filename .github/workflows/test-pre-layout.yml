@@ -14,6 +14,7 @@ on:
       - "scripts/stage_unit_replay_evidence.py"
       - "tests/test_pre_layout_signal.py"
       - "tests/test_replay_context.py"
+      - "tests/test_synchronized_unit_replay.py"
       - "tests/test_unit_evidence_staging.py"
       - ".github/workflows/test-pre-layout.yml"
 
