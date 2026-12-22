@@ -206,7 +206,7 @@
 - 定位：units/u16_prewarm.py 与 registry.UNITS 中实际 unit_id 为 u16_prewarm；registry.PLANNED 却使用 u16_warmup，导致CLI规划清单与实际注册键不一致。
 - 根因：注册表的PLANNED键与类的unit_id不一致，U16代码虽然存在且被UNITS注册，但以规划表中的旧别名启动会被CLI判为未实现。
 - 处理：将 registry.PLANNED 的键统一为 u16_prewarm；测试和真实数据Runner均改用实际注册ID。未修改U16业务逻辑、候选汇总、关键价位计算或公告拼接。
-- 证据：Runner 50967265362 / job 157343801880 与PR检查Runner 50967271690、50967305699均复现 not_implemented；修复提交 registry ac71625fb3b0212c76aaad884b3f0496d3ce73ea、测试 4083722afbefbbfe2684f55603a77696bb7743f2、真实数据Runner脚本 e9dfa58590acca38ecd0f0ddbb46c88624137e1b，等待复验。
+- 证据：Runner 50967265362 / job 157343801880 与PR检查Runner 50967271690、50967305699均复现 not_implemented；修复提交 registry ac71625fb3b0212c76aaad884b3f0496d3ce73ea、测试 4083722afbefbbfe2684f55603a77696bb7743f2、真实数据Runner脚本 e9dfa58590acca38ecd0f0ddbb46c88624137e1b；Runner 50967523548 / job 157344642616 完整测试通过，真实数据集成Runner 50967401214 / job 157344243049 Success，E-36关闭。
 
 
 ### E-37 U16测试错误假设raw箱写入计数（2026-12-22，测试侧修正待复验）
@@ -215,4 +215,4 @@
 - 定位：回读 core/store.py record_finding：首次发现时raw作为初始事件插入，但该函数的返回计数只统计随后目标箱的事件ID；raw初始化插入不是written.raw计数契约。watch箱计数为2，CLI运行状态与共享池输出正常。
 - 根因：测试误把raw初始化事件数量当作UnitBase written计数承诺，属于测试断言过度假设，不是U16业务运行失败。
 - 处理：删除written.raw断言，保留watch数量、事实消费、共享池发布、自检及测试/生产隔离断言；不改store或U16业务代码。
-- 证据：Runner 50967437947 / job 157344361180 compile/import与既有单元测试均通过，U16两个测试中缺事实降级测试通过，完整运行测试仅该断言失败。修正提交 6e764b538117a9cc1c04e3d00ae1e4fd47ccb9ac，等待Runner复验。
+- 证据：Runner 50967437947 / job 157344361180 compile/import与既有单元测试均通过，U16两个测试中缺事实降级测试通过，完整运行测试仅该断言失败。修正提交 6e764b538117a9cc1c04e3d00ae1e4fd47ccb9ac；Runner 50967523548 / job 157344642616 Success，U16两项CLI测试均通过，E-37关闭。
