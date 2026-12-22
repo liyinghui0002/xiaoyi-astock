@@ -55,7 +55,7 @@ class U13FundFlow(UnitBase):
                              "price_vs_vwap_pct": bias, "fact_ref": fact_ref,
                              "data_limitation": "无主力净流入/龙虎榜源；以成交额、换手、价格相对分时均价偏离作代理"},
                 "source_ids": ["fact:market_all", "tencent_minute"],
-                "source_timestamp": str(s.get("ticktime") or "missing"),
+                "source_timestamp": sources.quote_source_timestamp(s),
                 "risks": ["资金数据为代理指标，非供应商主力资金口径"],
                 "invalid_conditions": ["成交额排名跌出前列", "价格跌破分时均价"],
             }
