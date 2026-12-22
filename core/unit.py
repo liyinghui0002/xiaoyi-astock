@@ -6,7 +6,7 @@
   "boxes": {box: [ {symbol,name,box,score,reason,evidence,fact_ref,source_ids,
                     source_timestamp,risks,invalid_conditions,strategy_id}, ... ]},
   "coverage": {...},              # 必填：扫描数/成功/失败/覆盖率/数据局限
-  "publish": {...} | None,        # 可选：发布到共享信息数据池的公开结论
+  "publish": {...} | None,        # 可选：由本单元写入自己的 exports，供其他单元按需直连
   "notes": {...}
 }
 """
@@ -84,7 +84,7 @@ class UnitBase:
             try:
                 self.store.record_rule_version(self.rule_version, self.params)
                 ctx = {"run_id": run_id, "params": self.params, "mode": self.mode,
-                       "store": self.store, "facts": facts, "unit_exchange": unit_exchange, "pool": unit_exchange}
+                       "store": self.store, "facts": facts, "unit_exchange": unit_exchange, "pool": unit_exchange  # 旧接口兼容别名；实际是单元直连，不是共享采集池}
                 result = self.analyze(ctx) or {}
                 boxes = result.get("boxes") or {}
                 written = self._write_findings(boxes, run_id)
