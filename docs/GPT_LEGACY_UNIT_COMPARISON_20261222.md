@@ -34,9 +34,9 @@
 | Missed Curve / omission audit | U07 遗漏对照体/曲线美 | v2.1.1已修正：只有五套同日策略输出全部fresh才确认遗漏；输出覆盖不完整时保留unknown研究样本 | 后续补充更细漏选原因分类、点时决策快照和成熟跨日曲线回标；不能把缺失/过期策略输出误报为确认遗漏 |
 | Position-T Engine | U08 Position-T | 已有独立持仓路径与分时观察基础 | 吸收5m/30m来源校准、持仓快照diff、T状态机、多周期T；只影响对应持仓标的的T状态，不锁其他单元 |
 | Candidate-T Engine / early-pool handoff | U09 Candidate-T | 已有非持仓候选订阅和独立观察 | 优先吸收早期观察池宽入口、候选来源链、next-bar结果标签；不能只消费最终qualified样本 |
-| Company/event/news intake | U10 公告情报 | 已有公告抓取/分类；隔离分支新增公告列表稳定event_id、event_version、date-only精度；同一事件版本跨重复采集保留最早available_at并更新observed_at | 后续补公告正文核验、主体历史映射和跨源事件关联；列表项仍为unverified_listing，date-only不升级为完整时间戳；单源不可用只记录缺口 |
-| Topic/social/event graph | U11 题材/产业链/舆情 | 已有板块热度代理；隔离分支新增同日U10公告与板块领涨股的精确股票代码关联，保留事件版本/核验状态/输出引用 | 后续补官方产业链映射、社媒讨论和传闻传播链；领涨股公告不能泛化成整个板块事件，未经核验线索不可升级为事实 |
-| Company risk & capital exit | U12 风险档案 | 已有ST、市值、PE/PB、跌停快照；隔离分支新增同日U10公告事件引用作为可选旁证 | 后续补历史诉讼/监管/曾用名档案；公告列表不等于监管事实核验，风险只提示，不扣策略分、不自动黑名单 |
+| Company/event/news intake | U10 公告情报 | v2.0.1公告抓取/分类/稳定event_id与event_version；date-only精度；同版本跨轮次保留最早available_at并更新observed_at | 后续补公告正文核验、主体历史映射和跨源事件关联；列表项仍为unverified_listing，date-only不升级为完整时间戳；单源不可用只记录缺口 |
+| Topic/social/event graph | U11 题材/产业链/舆情 | v2.0.1板块热度代理；同日U10公告与板块领涨股精确代码关联，保留事件版本/核验状态/输出引用；不扩大为产业链事实 | 后续补官方产业链映射、社媒讨论和传闻传播链；领涨股公告不能泛化成整个板块事件，未经核验线索不可升级为事实 |
+| Company risk & capital exit | U12 风险档案 | v2.0.3风险快照+同日监管/股权公告独立观察箱；本地标准watch箱持久化、report可回读，公开payload为announcement_watch | 后续补历史诉讼/监管/曾用名档案；公告列表不等于监管事实核验，风险只提示，不扣策略分、不自动黑名单 |
 | Capital behavior / source agreement | U13 资金行为 | 已有成交额、换手、分时均价偏离等代理指标 | 吸收多源资金证据分层、来源独立性、资金行为持续性/承接/吸收；严禁把代理指标写成真实主力净流入 |
 | Data adapters / capture gateway / market context | U14 行情采集 | 已有全市场、指数、板块事实采集和分页修复 | 吸收typed capture receipts、source trust、schema drift、市场广度覆盖和统一事实消费版本；当前P0 fact lineage优先完成 |
 | Multi-horizon T | U08/U09 + U18/U20/U21 | 当前小艺单元分时观察为主，多周期T深度待专项核实 | 吸收1d/1w/1M观察层，与5m/30m日内T分开保存，不混为同一交易信号 |
