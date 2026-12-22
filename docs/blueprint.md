@@ -1993,3 +1993,12 @@ Candidate-T必须区分“策略研究观察资格”与“当前具备日内做
 - U09：六个订阅策略来源全部fresh，missing/stale=0；26条watch事件，其中10条T eligible、16条研究观察；1/3/6窗口各10条observed，minute_fail=0。
 - 隔离：production_state_dbs=[]、production_shared_outputs=[]、test_shared_pool_exists=true。
 - 结论：E-66跨组U09后置刷新、E-67共享输出谱系、E-68全量重复U14导致同日快照分叉，均已在隔离全市场Runner中得到对应验证。生产自然schedule长期稳定性与源端source_timestamp仍未验证/解决。
+
+# 五十九、行情源时间精度与Candidate-T多周期bar
+
+1. 行情时间必须分层：`source_timestamp`仅表示供应商明确提供的完整日期时间；`source_time`可保存供应商仅提供的时分字段；`collected_at`只表示系统采集时刻；`data_date`表示业务归属日。四者不得相互伪造或替代。
+2. 新浪排行接口的`ticktime`只作为time-only保留，并带`source_time_precision=time_only`。U14按行统计有源时间/缺失数量；该统计不改变market_all现有质量status，避免因源端时间字段缺失阻断行情供给。
+3. Candidate-T分钟tick在候选级聚合5m/30m OHLC，记录区间起止时间、tick数量和供应商累计量额。bar的业务日期继承本轮market_all.data_date；源端时间精度仍为time-only。
+4. 不把累计量额误当单bar增量；只有具备连续前值、确认无日内重置并经过供应商口径验证后，才可计算volume/amount delta。
+5. 当前5m/30m只覆盖进入U09分钟评估的候选，不代表全市场公共bar池。下一阶段评估独立的共享bar事实层，先明确存储规模、去重键、数据源切换、午休分桶、交易日边界和回放契约，再扩展到全市场。
+6. 仍需独立完成U09跨运行next-1/3分钟结果回标、样本成熟状态，以及U07遗漏样本跨日反向复盘；不得用同轮回看窗口冒充未来收益。
