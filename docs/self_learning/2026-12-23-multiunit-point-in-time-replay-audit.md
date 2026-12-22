@@ -190,3 +190,11 @@ runtime-data当前仅有以下历史全市场事实日期：
 - Replay模式下UnitBase不再调用 `pool.publish`；各单元只在自己的test sqlite内保存观察/候选/事件，run detail和runlog均保存ReplayContext消费回执。
 - U10公告列表没有原始披露时间时，source_timestamp现在标记missing，不再用today_str()冒充公告发布时间。
 - Actions run `51148878435` / Job `157963760746` 已验证20/20通过，覆盖U10/U11/U12/U13同一as-of独立执行、私有回执落库和禁止共享池发布。随后加入U06、U22后，扩展测试run `51149022421` / Job `157964278561` 成功，20/20通过。
+
+
+### 7.1 全注册表消费者未来数据拒绝验证
+- 新增全消费者测试：对注册表中26个回放消费者单元逐个注入2024-08-24未来facts/outputs，在统一as_of `2024-08-23T15:05:00+08:00` 下执行；不提供实时来源fixture。
+- 验证26个单元均未消费未来facts或outputs；HTTP来源无精确fixture时被阻断；回放不向shared_pool发布。
+- U08 Position-T因持仓属于私有输入而排除；U14 MarketFeed因其职责是生产实时事实而排除，历史回放必须读取已归档facts。
+- Actions run `51149544696` / Job `157966150066` SUCCESS，21/21测试通过。
+- 这验证全注册表消费者的未来数据拒绝机制，不等同于26个单元已用四只股票真实历史资料完成业务回放。
