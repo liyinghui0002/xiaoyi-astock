@@ -3,7 +3,7 @@
 - 建立日期：2026-12-23
 - 所属：小艺A股系统自学习研究路径（U26可读取结果）
 - 定位：独立研究机制，不注册为U29，不加入U01–U28调度，不拥有选股/交易决策权
-- 当前版本：research.pit_backtest v0.2
+- 当前版本：research.pit_backtest v0.3
 - 状态：基础证据门、代码时点门、标签隔离、网络阻断与回归测试已实现；策略单元适配、历史数据归档、全市场幸存者偏差控制和完整样本外验证仍在建设
 
 ## 一、先纠正本次违规回放
@@ -97,13 +97,15 @@
 - `prepare()`：校验来源发布时间、来源可用时间、归档/首次看见时间、时区、数据日期、有效期、证据模式、代码提交时间、值哈希；产出不可变manifest SHA。
 - `UniverseSnapshot`：单独校验点时股票池快照；只有覆盖完整且包含后来退市证券，才允许标记full_market_claim_allowed=true；缺失或active-only池不能声称全市场。
 - `execute()`：只把通过门槛的特征交给策略回调；不把OutcomeLabel传给策略；阻断常见socket网络入口；输出策略结果SHA。
+- `research/pit_backtest/xiaoyi_adapter.py`：校验manifest SHA、实际运行代码SHA和单元参数SHA；将PIT证据映射到ReplayContext，以`mode=test`调用现有小艺单元；仅使用`state.test.sqlite`，不发布shared_pool。
+- `core.clock`与`core.unit`：单元策略计算和观察箱事件时间冻结在历史as_of；workflow实际启动/完成时间仍保留真实运行时间，二者不混淆。
 - `evaluate_labels()`：独立验证未来标签的时间顺序和标签可用时间。
-- `core/replay.py`：禁止`require_collected_by_asof=False`绕过；不再以source_timestamp替代source_available_at；拒绝无时区时间；回执明确“归档检查不等于单元消费证明”。
+- `core/replay.py`：禁止`require_collected_by_asof=False`绕过；不再以source_timestamp替代source_available_at；拒绝无时区时间；增加严格归档/公众历史重建/代理重建三种显式模式，逐条回执记录消费证据来源；不把归档检查夸大为历史实际消费证明。
 - `tests/test_pit_backtest_engine.py`与`tests/test_replay_context.py`：覆盖事后采集、未来可用时间、naive时间、未来代码、date_only代理、标签隔离、哈希篡改、重复版本、网络访问阻断等。
 
 ## 八、尚未完成的关键工作
 
-- 还没有把U01/U03/U06等真实单元逐个接入PITBacktestEngine；当前execute是可信适配器接口，不是完整的生产单元自动装配器。
+- 通用UnitBase适配器已由独立fixture单元验证；U03/U06的真实历史数据包、精确K线source fixture和全市场universe尚未接入，尚未进行真实七股严格/公众历史逐日重放。
 - 尚未完成点时universe/退市证券/历史ST/历史板块成员的统一快照schema与覆盖门。
 - 尚未接入原始公告修订版本、舆情首次发布时间、资金字段供应商原始定义和3/5/10/20日资金窗口。
 - 尚未完成成本/滑点/涨跌停成交模型、组合持仓路径、purged walk-forward和样本外统计。
