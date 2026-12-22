@@ -24,6 +24,8 @@ def _profile_from_shared_bars(bar_fact: dict[str, Any] | None, symbol: str,
                 if isinstance(x, dict) and x.get("symbol") == symbol), None)
     if not row or row.get("data_date") != data_date:
         return None
+    if (row.get("market_fact_ref") or {}).get("fact_version") != market_fact_version:
+        return None
     bars = row.get("bars_5m") or row.get("bars_30m") or []
     if not bars:
         return None
