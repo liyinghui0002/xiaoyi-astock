@@ -11,14 +11,19 @@
 """
 from __future__ import annotations
 
+import contextvars
 import json
 import threading
-from typing import Any
+from contextlib import contextmanager
+from typing import Any, Iterator
 
 from .clock import now_iso, today_str
 from .config import POOL, POOL_TEST
 
 _wlock = threading.Lock()
+_consumed_outputs: contextvars.ContextVar[list[dict[str, Any]] | None] = contextvars.ContextVar(
+    "xiaoyi_consumed_public_outputs", default=None
+)
 
 
 def _pool(mode: str):
@@ -26,7 +31,8 @@ def _pool(mode: str):
 
 
 def publish(unit_id: str, payload: dict[str, Any], *, mode: str = "normal",
-            rule_version: str = "", run_id: str = "") -> bool:
+            rule_version: str = "", run_id: str = "",
+            lineage: dict[str, Any] | None = None) -> bool:
     """发布本单元公开结论。失败返回 False（不抛异常，不阻塞业务）。"""
     try:
         d = _pool(mode) / "outputs" / unit_id
@@ -38,6 +44,9 @@ def publish(unit_id: str, payload: dict[str, Any], *, mode: str = "normal",
                 "data_date": today_str(),
                 "run_id": run_id,
                 "rule_version": rule_version,
+                "output_id": f"{unit_id}:{run_id or now_iso()}",
+                "lineage": lineage or {"version": 1, "status": "untracked",
+                                       "consumed_facts": [], "consumed_outputs": []},
                 "payload": payload,
             }
             (d / "latest.json").write_text(json.dumps(record, ensure_ascii=False), encoding="utf-8")
@@ -48,14 +57,53 @@ def publish(unit_id: str, payload: dict[str, Any], *, mode: str = "normal",
         return False
 
 
+def _output_ref(record: dict[str, Any]) -> dict[str, Any]:
+    """返回可追溯的公开输出引用；不复制payload或私有业务状态。"""
+    lineage = record.get("lineage") or {}
+    return {
+        "output_id": record.get("output_id") or
+                     f"{record.get('unit_id', 'unknown')}:{record.get('run_id') or record.get('published_at', 'legacy')}",
+        "unit_id": record.get("unit_id"),
+        "run_id": record.get("run_id"),
+        "published_at": record.get("published_at"),
+        "data_date": record.get("data_date"),
+        "rule_version": record.get("rule_version"),
+        "lineage_status": lineage.get("status", "legacy_untracked"),
+    }
+
+
+def _record_consumed_output(record: dict[str, Any]) -> None:
+    refs = _consumed_outputs.get()
+    if refs is None:
+        return
+    ref = _output_ref(record)
+    if not any(x["output_id"] == ref["output_id"] for x in refs):
+        refs.append(ref)
+
+
+@contextmanager
+def track_consumed_outputs() -> Iterator[list[dict[str, Any]]]:
+    """在单元analyze()期间追踪其读取的公开输出，按output_id去重。"""
+    refs: list[dict[str, Any]] = []
+    token = _consumed_outputs.set(refs)
+    try:
+        yield refs
+    finally:
+        _consumed_outputs.reset(token)
+
+
 def read_output(unit_id: str, mode: str = "normal") -> dict[str, Any] | None:
     """读取某单元最新公开结论（只读，不改写）。"""
     p = _pool(mode) / "outputs" / unit_id / "latest.json"
     if not p.exists():
         return None
     try:
-        return json.loads(p.read_text(encoding="utf-8"))
-    except json.JSONDecodeError:
+        record = json.loads(p.read_text(encoding="utf-8"))
+        if isinstance(record, dict):
+            _record_consumed_output(record)
+            return record
+        return None
+    except (json.JSONDecodeError, OSError):
         return None
 
 
@@ -83,7 +131,10 @@ def read_output_history(unit_id: str, mode: str = "normal", limit: int = 200) ->
         lines = p.read_text(encoding="utf-8").strip().splitlines()
         for line in lines[-limit:]:
             try:
-                out.append(json.loads(line))
+                record = json.loads(line)
+                if isinstance(record, dict):
+                    _record_consumed_output(record)
+                    out.append(record)
             except json.JSONDecodeError:
                 continue
     except OSError:
