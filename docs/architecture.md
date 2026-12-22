@@ -138,3 +138,10 @@
 - 0候选bar时标记not_exercised，不作为单元失败；有候选bar但共享事实缺失或版本错配则全市场验收失败。
 - U14 source_time_audit核对full_datetime/time_only/missing总计及逐source总计必须等于market_all行数；缺时间不是默认失败，分类计数不一致才失败。
 - 最新机器审计代码已提交，Run 51033233779正在运行；专项测试Run 51032721966 completed/success。
+
+
+### 8.2 共享bar与源时间精度审计最终回执
+
+- Run 51033233779 completed/success：source_time_audit.ok=true；逐source统计总数与行情行数相符。
+- u09_shared_bar_fact_audit.ok=true：预期10只、实际10只、唯一10只；bar事实日期和market_all一致，market_fact_version匹配，malformed为空；5m 100条、30m 60条。
+- 全市场其他硬审计同时通过：26公开单元24 success/2 skipped/0 failed；单一market_all fact_version；25份输出谱系核验通过、110条消费引用；生产状态库/共享输出均为空。
