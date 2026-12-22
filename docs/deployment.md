@@ -71,6 +71,7 @@ GitHub 网页 → Actions → xiaoyi-scheduled-run → Run workflow：
 - 对仓库最近 60 条 Actions 运行记录核对，属于该工作流的仅见两次 workflow_dispatch（run 50834983853、50835349851），未见 event=schedule。这意味着 09:20/09:35 等时点没有进入 Runner 的自动触发证据。
 - 两次手动运行均成功完成 checkout、restore、分组运行、snapshot save 和 artifact 上传；证明手动链路可用，不证明自动 cron 正常。
 - cron 使用 UTC，当前配置时点均非整点；映射与 SCHEDULE_MAP 在 Runner 定向测试中一致。工作流最近活动时间在 2026-12-21，不符合公开仓库 60 天无活动自动停用条件。
+- 触发配置所在提交为 cbcbe9c353071b109920bf8cc9389a285e934d64（2026-12-21 15:31:59 UTC），作者/提交者均为 li yinghui0002；两次手动 workflow_dispatch 也由同一账号触发。仓库元数据为 public、default_branch=main、archived=false、disabled=false；因此默认分支错误、仓库归档/禁用、60 天无活动及明显 actor 失效均缺乏支持证据。
 - GitHub 官方说明 schedule 属 best-effort，高负载时可能延迟或丢弃；官方还列出关联 actor 账号停用/删除等异常情形。当前公开证据不足以判断 GitHub 内部为何未创建 schedule run；不得把它写成单元门禁故障，也不得擅自改动交易时点。
 
 ### 2. 单元内部准入与跳过条件
@@ -89,5 +90,5 @@ GitHub 网页 → Actions → xiaoyi-scheduled-run → Run workflow：
 ### 4. 当前结论与未验证边界
 
 - 当前已证实：工作流 active；手动运行链路可成功；本次可见运行记录中没有 2026-12-22 schedule 事件；主线 Runner 旧版存在生命周期异常隔离缺口；Runner 旧版还会丢弃单元跳过说明。
-- 当前未证实：GitHub 内部调度服务对具体 cron slot 的处理原因、仓库设置页是否存在不可由当前 API 读取的限制、账号关联 actor 是否触发异常。
+- 当前未证实：GitHub 内部调度服务对具体 cron slot 的处理原因。仓库 Actions permissions 设置接口不在当前连接器可读取范围；但工作流手动执行已成功，Actions 并非整体关闭。关联 cron 的提交者与手动触发者均为 li yinghui0002，未发现 actor 失效迹象，但无法读取 GitHub 后台调度队列/账号管理状态作最终排除。
 - 不以手动生产触发代替自动触发修复；不修改 cron 时间、不动 main、不合并 PR。PR #30 的回执可观测性与 Runner 生命周期隔离定向测试已通过 8/8；仍未合入 main。下一步按 U14 数据供给及其下游单元逐项检查当天数据日期、输入事实、输出、持久化和恢复。
