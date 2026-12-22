@@ -2065,3 +2065,10 @@ Candidate-T必须区分“策略研究观察资格”与“当前具备日内做
 7. U07跨日遗漏样本只有在前后价格有效可比、日期有效且确实跨日时才生成history；否则保留pending，等待后续快照，不提前消费raw复盘键。
 8. 当前仅做U09候选级共享bar事实，不扩展全市场bar扫描；先积累真实盘中覆盖与消费证据，再评估全市场扩展。
 
+
+
+### 61.1 共享bar与源时间精度验证回执
+
+- all-market-live-test Run 51032478751 completed/success：U14 5,582行均为time_only、完整日期时间0；U09 10只候选写入共享bar事实，5m 100条、30m 60条；生产状态库/共享输出未写入。
+- fact-lineage Run 51032721966 completed/success：共享bar事实market_fact_version绑定、时间精度分类、累计量额连续性、午休缺口、重置、重复tick及U07无效价格pending测试通过。
+- 最新全市场机器审计Run 51033233779仍in_progress，待核验source_time_audit和u09_shared_bar_fact_audit；上述真实行情运行不代表生产schedule长期稳定。
