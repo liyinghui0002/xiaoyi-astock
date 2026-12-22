@@ -424,6 +424,7 @@
 - **已验证**：调度隔离CI Run 51176304162 / Job 158058869042 SUCCESS，42/42；最新研究测试Run 51177883147 / Job 158064383853 SUCCESS。
 - **尚未验证**：默认分支已启用schedule配置，但尚无首次U28 schedule生产run回执；真实market_all新鲜度、U28私有SQLite跨workflow回读、20日同时间槽基线预热、队列积压与连续运行稳定性仍待验收。不得把“定时配置已合入”写成“连续观察已验收”。
 - **下一步**：首次工作日10:25自动触发后核对run/job日志、U28状态库快照与下一轮restore回读；检查market_all日期/采集时间、20日同槽基线预热和pending队列；不要求用户每天手动启动。
+- **本轮推进（2026-12-23）**：发现watchdog原先只要存在`prelayout`组回执就认定已运行，可能把`insufficient_data`、过期`market_all`或全市场快照零写入误判为完成；且watchdog自己补跑成功后没有把结果计入`prelayout`完成记录。已在独立分支修复：必须核验U28单元success、`fact_date`为当日、`broad_path_status`为ready/warming_up且`broad_snapshot_rows_written>0`；watchdog补跑成功也会登记为完成，避免重复跑。新增4项回归测试，等待Actions验证；尚未合并main。
 
 - U28运行状态快照隔离回归补充：新增`test_u28_private_state_is_in_runtime_snapshot_but_test_and_u08_data_are_not`，验证U28生产`state.sqlite`与config进入runtime-data打包、`state.test.sqlite`不进入、U08私有持仓目录排除。Actions Run 51185141916 / Job 158089565169 SUCCESS。该项是打包逻辑测试，不等于已发生真实U28生产跨workflow回读。
 
