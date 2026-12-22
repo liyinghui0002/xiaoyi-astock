@@ -17,7 +17,7 @@
 ┌──────────────▼─────────────────────────────┐
 │ 公共基座 core/（零业务判断）                  │
 │  clock/calendar/httputil/sources/features/  │
-│  facts/pool/store/unit                       │
+│  facts/unit_exchange/store/unit              │
 └────────────────────────────────────────────┘
 ```
 
