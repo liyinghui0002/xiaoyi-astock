@@ -478,3 +478,11 @@
 - U21首轮测试暴露E-39：noon阶段只有上午tick时，原实现将最后8条误作尾盘；修复为只筛14:30及之后的分钟tick，且足够数量后才计算尾盘变化/量能。既有阈值不变。
 - 修复后Runner 50969190154 / job 157350113761 Success；两项测试通过：真实尾盘样本正确识别拉升/跳水，上午-only样本不再生成尾盘信号。
 - 新增 ci/run_tail_watch_live_test.py 与独立工作流 tail-watch-live-test：先由U14真实采集market_all，再用测试候选触发U21，实际请求腾讯分钟接口；若处于14:30前，只能报告无尾盘tick，不得输出虚假尾盘模式。Runner待回读。
+
+
+### U22收盘归档单元（合成CLI与真实事实归档Runner待验）
+
+- 新增 tests/test_close_archive_runtime.py：真实CLI run u22_close_archive --test，验证market_all/boards_concept/boards_industry事实目录、多个上游公开输出归档、私有证据快照、公共归档摘要、缺事实降级与测试/生产隔离。
+- U22私有归档明细保存在本单元事件evidence_snapshot中；共享池只发布facts类型清单、归档日期与输出数量摘要，不复制其他单元私有SQLite。
+- 新增 ci/run_close_archive_live_test.py 与独立工作流 close-archive-live-test：先运行U14真实行情/板块采集、U15真实外盘回顾，再运行U22真实CLI test模式归档；同时验证真实facts日期、fact索引、U14/U15公开输出副本与生产路径隔离。
+- Runner待回读。
