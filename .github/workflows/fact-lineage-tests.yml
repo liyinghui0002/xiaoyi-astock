@@ -10,6 +10,7 @@ on:
       - "core/pool.py"
       - "core/unit.py"
       - "tests/test_pool_lineage.py"
+      - "tests/test_unit_lineage_receipt.py"
       - "registry.py"
       - "ci/run_group.py"
       - "tests/test_fact_lineage.py"
@@ -88,6 +89,7 @@ jobs:
         run: |
           python -m unittest discover -s tests -p "test_fact_lineage.py" -v
           python -m unittest discover -s tests -p "test_pool_lineage.py" -v
+          python -m unittest discover -s tests -p "test_unit_lineage_receipt.py" -v
           python -m unittest discover -s tests -p "test_ci_receipt_observability.py" -v
           python -m unittest discover -s tests -p "test_candidate_t_watch_input.py" -v
           python -m unittest discover -s tests -p "test_candidate_t_runtime.py" -v
