@@ -133,4 +133,5 @@ class U19DoubleCheck(UnitBase):
                             "doubted": [{"symbol": i["symbol"], "name": i["name"]} for i in pending
                                         if i["evidence"]["verdict"] == "存疑"],
                             "fact_ref": fact_ref},
-                "notes": {"note": "复核意见已发布；原单元结论未被修改",\n                          "fund_flow_output_available": bool(flow_payload)}}
+                "notes": {"note": "复核意见已发布；原单元结论未被修改",
+                          "fund_flow_output_available": bool(flow_payload)}}
