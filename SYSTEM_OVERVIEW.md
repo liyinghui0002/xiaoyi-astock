@@ -127,7 +127,7 @@
 - 自检/恢复/报告：`python3 -m cli selfcheck <unit_id>`、`python3 -m cli recover <unit_id>`、`python3 -m cli report <unit_id>`
 - 单元注册表 `registry.py` 仅用于 CLI 定位；不是中央调度器。
 - 各单元私有状态：`data/units/<uid>/state.sqlite`；测试状态：`state.test.sqlite`。
-- 公共事实和公开输出：`data/shared_pool/`；本地运行数据被 Git 忽略。
+- 公共原始采集事实：`data/shared_pool/facts/`；单元整理成果：各自 `data/units/<uid>/exports/`；本地运行数据被 Git 忽略。
 - 外部定时配置：`.github/workflows/scheduled-run.yml`；分组执行：`ci/run_group.py`；部署细节见 `docs/deployment.md`。
 - U08 私有持仓不上传公共 Runner 或仓库。
 
