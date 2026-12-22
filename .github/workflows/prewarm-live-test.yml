@@ -1,0 +1,29 @@
+name: prewarm-live-test
+
+on:
+  push:
+    branches: [gpt/p0-fact-lineage-20261222]
+    paths:
+      - "ci/run_prewarm_live_test.py"
+      - ".github/workflows/prewarm-live-test.yml"
+      - "units/u14_market_feed.py"
+      - "units/u16_prewarm.py"
+      - "core/sources.py"
+      - "core/facts.py"
+      - "core/pool.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  isolated-real-market-prewarm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Collect real market facts and run U16 prewarm in test mode
+        run: python ci/run_prewarm_live_test.py
