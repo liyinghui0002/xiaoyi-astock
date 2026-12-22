@@ -394,3 +394,12 @@
 - **U16首次CLI启动发现注册表ID错配（E-36）**：实际实现/UNITS注册ID为 u16_prewarm，但 registry.PLANNED 写成 u16_warmup，导致CLI返回not_implemented。已将规划表键修正为 u16_prewarm，并同步修正测试与真实数据Runner；U16业务代码未改。修复提交 registry ac71625fb3b0212c76aaad884b3f0496d3ce73ea、测试 4083722afbefbbfe2684f55603a77696bb7743f2、真实数据Runner e9dfa58590acca38ecd0f0ddbb46c88624137e1b，等待Runner复验。
 
 - **U16测试断言修正（E-37）**：U16完整CLI已成功生成watch并发布，测试却误把store内部raw初始事件数当作receipt.written.raw契约；已只删除该冗余断言，保留watch、事实消费、发布、自检及隔离断言，不改业务代码。修正提交 6e764b538117a9cc1c04e3d00ae1e4fd47ccb9ac，待Runner复验。
+
+
+### U16交易日预热单元（隔离CLI与真实行情集成已通过）
+
+- 新增 tests/test_prewarm_runtime.py：真实CLI run u16_prewarm --test，使用合成market_all与上游公开输出，验证候选汇总、关键价位、公告分类、facts消费、watch发布、缺事实时insufficient_data降级及测试/生产隔离。
+- 修复registry.PLANNED中U16标识与类实际unit_id错配：统一为 u16_prewarm，E-36关闭；测试中raw初始事件计数断言与UnitStore计数契约不符，已删除冗余断言，E-37关闭。未改U16业务规则。
+- 合成CLI Runner 50967523548 / job 157344642616 Success，U16两项测试通过。
+- 新增 ci/run_prewarm_live_test.py 与独立工作流 prewarm-live-test：先由U14真实采集市场快照，再将测试候选写入test共享池，执行U16真实CLI test模式。
+- 真实数据集成Runner 50967401214 / job 157344243049 Success：U14采集5582行、data_date=2026-12-22、source=sina_rank、fact_id=market_all:2026-12-22:73e820003198bd7d；U16消费同一fact_id与fact_version，watchlist生成2条（安徽凤凰、纬达光电），selfcheck和发布成功，两个单元的测试库/测试输出存在，生产库/生产输出均未创建。上游候选是标明的测试夹具，行情字段来自真实U14采集；这不是两只股票的真实策略推荐或盘前结论。
