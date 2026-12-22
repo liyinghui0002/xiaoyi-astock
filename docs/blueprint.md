@@ -2167,7 +2167,7 @@ Candidate-T必须区分“策略研究观察资格”与“当前具备日内做
 - 每条供应商记录保留provider/provider_family、原始字段名与原始值、归一化CNY金额、field_semantics、data_date、source_timestamp、source_time_precision、expected_market_data_date、status、verification和independence_status。
 - 只有来源本身提供的日期才记为data_date；日期字段仅精确到日时标`trading_date`，不伪造时分秒；没有来源日期就保持missing；采集时间绝不替代源端时间。
 - THS/Eastmoney目前都属于`unverified_vendor_estimate`；来源上游独立性未确认。相同交易日只表示日期相符，不等于字段语义或供应商独立性已验证。过期/日期不符/日期缺失/金额无法解析的记录仍保留，但标记为stale/unknown/invalid，不升级为可信资金结论。
-- Optional AkShare依赖固定1.20.88，并在每条供应商记录和coverage中保存adapter_version；接口名使用当前source-specific的stock_fund_flow_individual_ths与stock_fund_flow_individual_hist_em。THS即时排行存在偶发13列/字段名漂移历史，异常只记来源失败，不能阻断原代理（AKShare issue #5130/#5777）。
+- Optional AkShare依赖固定1.20.88，并在每条供应商记录和coverage中保存adapter_version；接口名使用当前source-specific的stock_fund_flow_individual_ths与stock_fund_flow_individual_hist_em。THS即时排行存在偶发13列/字段名漂移历史，异常只记来源失败，不能阻断原代理（AKShare issue #5130/#5777）。 单标的只读探测（600000）中THS“净额”+1.42亿元、源日期缺失；Eastmoney“主力净流入-净额”-36,066,679元、data_date=2026-12-22。两字段方向相反且定义不同，不可合并。AkShare午夜ISO日线日期已修正为trading_date，source_timestamp=missing；复探Run 51127684943通过。
 - 默认`vendor_flow_enabled=false`，因此现有U13网络调用和代理路径保持不变。仅在明确安装`requirements-optional-capital-flow.txt`并设置U13本地config后启用；缺少依赖、任一供应商失败或无匹配代码均不得阻断代理数据。
 - 本轮新增fixture测试覆盖中文金额单位、代码/市场映射、日期精度、代码错配拒绝、过期保留、供应商独立失败和U13 CLI发布隔离。CI回执在完成前保持待验证；fixture通过不代表真实THS/Eastmoney源可用、及时或可信。
 - 不改main、不合并PR #31、不改变U13评分/排序/推荐阈值、不改其他单元、不引入中央调度或全局门禁。
