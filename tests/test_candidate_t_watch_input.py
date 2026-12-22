@@ -16,6 +16,9 @@ class CandidateTWatchInputTests(unittest.TestCase):
         self.assertLess(daily.index("u07_omission_scan"), daily.index("u09_candidate_t"))
         self.assertLess(daily.index("u09_candidate_t"), daily.index("u10_announcement"))
         self.assertEqual(daily.count("u09_candidate_t"), 1)
+        self.assertEqual(GROUPS["all"].count("u09_candidate_t"), 1)
+        self.assertLess(GROUPS["all"].index("u07_omission_scan"),
+                        GROUPS["all"].index("u09_candidate_t"))
 
     def test_minute_windows_are_retrospective_and_use_exact_tick_offsets(self):
         from units.u09_candidate_t import _tick_window_observations
