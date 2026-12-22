@@ -144,6 +144,7 @@ def run_units(uids: list[str], mode: str, force: bool) -> list[dict]:
         queued_at = now_iso()
         phase_at_start = trading_phase()
         tick = perf_counter()
+        runner_started_at = queued_at
         cls = UNITS.get(uid)
         if cls is None:
             finished_at = now_iso()
@@ -163,6 +164,7 @@ def run_units(uids: list[str], mode: str, force: bool) -> list[dict]:
             u = cls(mode=mode)
             if force:
                 u.params["ignore_phase"] = True
+            runner_started_at = now_iso()
             r = u.run()
             if r is None:
                 r = {"unit_id": uid, "status": "failed",
@@ -187,7 +189,7 @@ def run_units(uids: list[str], mode: str, force: bool) -> list[dict]:
                     "error", "traceback")}
         receipt.update({
             "queued_at": queued_at,
-            "runner_started_at": r.get("started_at") or queued_at,
+            "runner_started_at": runner_started_at,
             "runner_finished_at": runner_finished_at,
             "runner_elapsed_ms": round((perf_counter() - tick) * 1000, 3),
             "phase_at_start": phase_at_start,
