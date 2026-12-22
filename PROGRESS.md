@@ -646,3 +646,12 @@
 - 扩展为真实JSON落盘与回读断言后，Runner `50978184056` / job `157379636528` Success；新增测试验证queued/start/finish/elapsed、phase、skip reason、run_id、rule_version、fact_version、collected_at、source_timestamp及notes均进入最终CI JSON回执。
 - 本轮新增测试1项通过；全工作流26组测试命令共49个测试用例均通过。E-47工作流换行问题已修复并关闭。
 - 当前验证为隔离测试和模拟单元回执序列化；尚未用新版本在真实多单元行情组中生成一份完整实盘时段回执。下一步在test模式验证实际单元组回执字段，不改生产调度。
+
+
+## 2026-12-22 盘中多时点真实行情观察（临时测试）
+
+- 已获用户明确授权，在默认分支 main 新增轻量触发工作流 `.github/workflows/temporary-intraday-live-observation.yml`，提交：`63c3a23bbb0d93b046c2789c7b9d2e2562ef9299`。
+- 工作日北京时间启动点：13:22、13:32、13:36、13:41、13:45、13:48、14:00、14:10、14:22、14:25、14:28、15:00、15:10；cron已换算为UTC。
+- 触发器只负责检出隔离分支 `gpt/p0-fact-lineage-20261222` 并运行 `python ci/run_all_market_live_test.py`；不检出main业务代码、不修改单元逻辑、不接触U08私有持仓，继续使用测试隔离。
+- 已回读验证main上的工作流文件内容。**目前只确认文件已提交，尚未拿到该工作流的schedule运行回执；GitHub schedule可能延迟或漏触发，首轮实际触发待验证。**
+- 每轮重点核对U14真实行情新鲜度、U18盘中模式、事实版本与source_timestamp、单元耗时/状态/跳过原因，以及测试/生产数据隔离。发现问题按单元最小差异修复。
