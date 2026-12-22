@@ -301,3 +301,13 @@ U09保留原intraday运行点，同时在daily组U03/U04/U07完成后增加一�
 - U09共享bar全市场审计增加结构检查：周期、bucket_start、分钟覆盖、完整度、增量状态及相邻桶约束；拒绝不完整bar却携带有效增量的输出。
 - U14源时间行数与缺失数改为直接由full_datetime/time_only/missing精度分类计算，避免只检查source_time字段而漏掉source_timestamp完整日期时间的来源。
 - 最新fact-lineage Run 51037930353（head a53ebeda）completed/success；新增分钟去重、partial_bar、共享bar审计反例、Tencent full timestamp统计测试通过。全市场Runner Run 51037873816仍在运行，待最终回执。
+
+
+### 2026-12-22｜bar分钟覆盖与源时间统计修正：全市场机器审计最终通过
+
+- all-market-live-test Run 51037873816，代码head 1d9ffc2114309b59db845740074aba3975372400，completed/success。
+- 26/26公开单元回执齐全：24 success、2 skipped、0 failed；U08私有路径排除；production_state_dbs=[]、production_shared_outputs=[]。
+- U09共享bar审计ok=true，10/10唯一标的，data_date与market_all fact_version一致，malformed=[]；5m 100条、30m 60条。
+- U14 5,582行，56/56页成功、失败0、重复0、对账差0；source_time_rows=5,582、source_time_missing=0；逐源精度5,582条time_only、full_datetime=0、missing=0，来源为Sina rank。
+- U09 forward_label_events=0、U07 cross_day_reviewed=0：隔离测试库没有此前运行/前一交易日历史样本，不能据此报告真实前瞻收益或跨日复盘效果。
+- fact-lineage Run 51037930353（head a53ebeda）completed/success，bar完整度、delta审计、时间证据混合源统计测试通过。
