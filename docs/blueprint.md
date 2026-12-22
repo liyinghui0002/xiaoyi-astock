@@ -1102,3 +1102,12 @@ U26在已有推荐案例和后续表现追踪基础上，逐步扩展：
 - U13需形成3/5/10/20日资金连续性；U10公告需解析实际披露时间；U11补充舆情/传闻点时来源；U12补公司资产/关系历史；筹码数据缺失时显式UNKNOWN。
 
 本章是历史研究和回放建设要求，不代表上述数据源/代码已经接入。当前状态与实际缺口见`docs/self_learning/2026-12-23-multiunit-point-in-time-replay-audit.md`及`ERRORS.md` E-29～E-31。
+
+
+## 18. 历史多单元回放的单元归档边界（2026-12-23）
+
+- 每个单元只拥有自己的历史研究证据包、私有观察状态、私有test数据库和消费回执；不得把其他单元的私有状态复制进来。
+- 公开公司公告/行业新闻/板块事实可由相应事实单元采集；各策略单元独立读取同一as-of公共事实快照，并保留自己的策略结论。
+- 公开证据索引按职责放在 `units/replay_evidence/<unit_id>.json`；执行时分别暂存至 `data/units/<unit_id>/replay/evidence.json`。暂存脚本不得写shared_pool或生产库。
+- ReplayContext严格要求as_of、source_available_at、collected_at和published_at时间边界；默认要求事实在as_of前已归档。历史模式禁止实时回源；缺档标UNKNOWN/PARTIAL。
+- 多单元同步测试按同一as_of逐个独立运行；协调层只检查时间一致性、证据引用和消费回执，不合并单元评分，不否决单元结果。
