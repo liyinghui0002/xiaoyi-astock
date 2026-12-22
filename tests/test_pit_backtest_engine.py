@@ -2,7 +2,7 @@ import unittest
 
 from research.pit_backtest.engine import (
     AvailabilityBasis, DataMode, EvidenceRecord, OutcomeLabel,
-    PITBacktestEngine, StrategyVersion, canonical_sha256,
+    PITBacktestEngine, StrategyVersion, UniverseSnapshot, canonical_sha256,
 )
 
 
@@ -112,6 +112,71 @@ class PITBacktestEngineTests(unittest.TestCase):
                                 evidence=[evidence(), evidence(evidence_id="e-2")],
                                 data_mode=DataMode.STRICT_ARCHIVED.value,
                                 strategy=strategy())
+
+    def test_official_publication_timestamp_must_be_explicit(self):
+        row = evidence(availability_basis=AvailabilityBasis.OFFICIAL_PUBLICATION_TIMESTAMP.value)
+        result = self.engine.prepare(as_of=ASOF, evidence=[row],
+                                     data_mode=DataMode.PUBLIC_RECONSTRUCTION.value,
+                                     strategy=strategy())
+        self.assertEqual(result["accepted_features"], [])
+        self.assertEqual(result["rejected_features"][0]["reason"],
+                         "official_source_published_at_required")
+
+    def test_official_publication_must_precede_availability(self):
+        row = evidence(
+            availability_basis=AvailabilityBasis.OFFICIAL_PUBLICATION_TIMESTAMP.value,
+            source_published_at="2024-08-20T15:02:00+08:00",
+        )
+        result = self.engine.prepare(as_of=ASOF, evidence=[row],
+                                     data_mode=DataMode.PUBLIC_RECONSTRUCTION.value,
+                                     strategy=strategy())
+        self.assertEqual(result["accepted_features"], [])
+        self.assertEqual(result["rejected_features"][0]["reason"],
+                         "source_available_before_publication")
+
+    def test_point_in_time_universe_requires_delisted_and_complete_coverage(self):
+        members = ("600839", "000158", "002261")
+        universe = UniverseSnapshot(
+            snapshot_id="universe-20240820", data_date="2024-08-20",
+            source_available_at="2024-08-20T15:00:00+08:00",
+            availability_basis=AvailabilityBasis.PROVIDER_TIMESTAMP.value,
+            timestamp_precision="instant", source_ref="archive:universe:20240820",
+            collected_at="2024-08-20T15:01:00+08:00",
+            first_seen_at="2024-08-20T15:01:00+08:00",
+            members=members, includes_delisted=True, coverage_complete=True,
+            coverage_note="fixture includes listed, suspended and delisted symbols",
+            payload_sha256="c" * 64, members_sha256=canonical_sha256(list(members)),
+        )
+        result = self.engine.prepare(as_of=ASOF, evidence=[evidence()],
+                                     data_mode=DataMode.STRICT_ARCHIVED.value,
+                                     strategy=strategy(), universe=universe)
+        self.assertEqual(result["universe_status"], "complete_point_in_time_universe")
+        self.assertTrue(result["universe"]["full_market_claim_allowed"])
+
+    def test_current_universe_or_incomplete_universe_cannot_claim_full_market(self):
+        members = ("600839", "000158")
+        universe = UniverseSnapshot(
+            snapshot_id="universe-partial", data_date="2024-08-20",
+            source_available_at="2024-08-20T15:00:00+08:00",
+            availability_basis=AvailabilityBasis.PROVIDER_TIMESTAMP.value,
+            timestamp_precision="instant", source_ref="archive:universe:partial",
+            collected_at="2024-08-20T15:01:00+08:00",
+            first_seen_at="2024-08-20T15:01:00+08:00",
+            members=members, includes_delisted=False, coverage_complete=False,
+            coverage_note="current active-only sample",
+            payload_sha256="d" * 64, members_sha256=canonical_sha256(list(members)),
+        )
+        result = self.engine.prepare(as_of=ASOF, evidence=[evidence()],
+                                     data_mode=DataMode.STRICT_ARCHIVED.value,
+                                     strategy=strategy(), universe=universe)
+        self.assertEqual(result["universe_status"], "partial_or_survivorship_risk")
+        self.assertFalse(result["universe"]["full_market_claim_allowed"])
+
+    def test_missing_universe_is_never_claimed_as_full_market(self):
+        result = self.engine.prepare(as_of=ASOF, evidence=[evidence()],
+                                     data_mode=DataMode.STRICT_ARCHIVED.value,
+                                     strategy=strategy())
+        self.assertEqual(result["universe_status"], "unknown_no_point_in_time_universe")
 
     def test_future_strategy_code_is_rejected_for_historical_code_replay(self):
         with self.assertRaisesRegex(ValueError, "future_strategy_code"):
