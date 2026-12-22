@@ -5,6 +5,7 @@
 from __future__ import annotations
 from typing import Any
 from core import facts, sources
+from core.features import limit_pct
 from core.unit import UnitBase
 
 def _clamp(value: float, low: float = 0.0, high: float = 1.0) -> float:
@@ -122,7 +123,8 @@ class U28PreLayout(UnitBase):
                 too_short += 1
                 continue
             try:
-                result = analyze_pre_layout(bars, min_bars=int(p["min_bars"]))
+                result = analyze_pre_layout(bars, limit_pct=limit_pct(stock.get("code", ""), stock.get("name", "")),
+                                            min_bars=int(p["min_bars"]))
             except (KeyError, TypeError, ValueError):
                 too_short += 1
                 continue
