@@ -1,7 +1,9 @@
 """Stable identity and conservative time semantics for U10 bulletin events."""
+import json
 import unittest
 
 from core.event_lifecycle import normalize_bulletin_event
+from units.u10_announcement import _prior_event_first_seen
 
 
 class BulletinEventLifecycleTests(unittest.TestCase):
@@ -31,6 +33,22 @@ class BulletinEventLifecycleTests(unittest.TestCase):
         self.assertEqual(event["published_date_precision"], "date_only")
         self.assertEqual(event["source_timestamp"], "missing")
         self.assertEqual(event["available_at"], "2026-12-23T01:00:00+08:00")
+
+    def test_u10_history_recovers_earliest_first_seen_time(self):
+        class FakeStore:
+            def query(self, *_args):
+                return [
+                    {"symbol": "sh600000", "evidence_snapshot": json.dumps({
+                        "event_records": [{"event_id": "event-1", "event_version": "v1",
+                                           "available_at": "2026-12-23T11:00:00+08:00"}]
+                    })},
+                    {"symbol": "sh600000", "evidence_snapshot": json.dumps({
+                        "event_records": [{"event_id": "event-1", "event_version": "v1",
+                                           "available_at": "2026-12-23T10:00:00+08:00"}]
+                    })},
+                ]
+        found = _prior_event_first_seen(FakeStore())
+        self.assertEqual(found[("sh600000", "event-1", "v1")], "2026-12-23T10:00:00+08:00")
 
     def test_same_event_version_preserves_first_available_time_across_observations(self):
         bulletin = {"id": "456", "title": "公告", "url": "https://example.invalid/456",

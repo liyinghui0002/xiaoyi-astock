@@ -45,7 +45,9 @@ def _prior_event_first_seen(store: Any) -> dict[tuple[str, str, str], str]:
             key = (symbol, str(event.get("event_id") or ""), str(event.get("event_version") or ""))
             stamp = event.get("available_at") or event.get("first_observed_at")
             if all(key) and stamp:
-                first_seen.setdefault(key, str(stamp))
+                stamp = str(stamp)
+                if key not in first_seen or stamp < first_seen[key]:
+                    first_seen[key] = stamp
     return first_seen
 
 
