@@ -103,8 +103,8 @@
 ### 已核实的实际进展
 
 - **27 个单元代码均已存在**：units/ 下可见 U01–U27 对应实现文件；注册表与执行入口已纳入仓库。
-- **生产运行状态确有持久化**：runtime-data 分支包含 26 个非私有单元的 state.sqlite、各单元 exports 事件流及 2026-12-21 行情/板块原始 facts；U08 持仓做T未上传，符合“私有持仓不进入公共 Runner/仓库”的设计。
-- **实际产出可回读**：reports/daily_brief_2026-12-21.md 已生成，含主线龙头、补涨替补、老龙头、妖股雷达、公告、复核、每日复盘等单元输出；各来源单元自己的 exports/events.jsonl 存在。
+- **生产运行状态确有持久化**：此前已验证的 runtime-data 快照包含 26 个非私有单元 state.sqlite、旧版 shared_pool/outputs 事件流及 2026-12-21 行情/板块 facts；本分支已把后续快照代码改为各单元自有 exports，但尚未有新 Actions 运行验证迁移结果。U08 持仓做T未上传。
+- **实际产出可回读**：reports/daily_brief_2026-12-21.md 已生成，含主线龙头、补涨替补、老龙头、妖股雷达、公告、复核、每日复盘等单元输出；该历史报告生成时使用旧版 shared_pool/outputs，当前分支代码已迁移到各来源单元自己的 exports。
 - **部署工作流已存在且启用**：.github/workflows/scheduled-run.yml 已配置交易日 cron 与手动触发；工作流状态为 active。
 - **手动运行有成功证据**：当前可见的两次 Actions 运行均为 workflow_dispatch，状态 success；最近一次运行的 restore、分组运行、runtime-data 回传、简报提交、回执上传步骤均成功。简报时间为北京时间 23:34–23:37。
 
