@@ -167,7 +167,7 @@ class CandidateTRuntimeTests(unittest.TestCase):
 
                 stdout = io.StringIO()
                 with contextlib.redirect_stdout(stdout):
-                    exit_code = cli.main(["run", "u09_candidate_t", "--test"])
+                    exit_code = cli.main(["run", "u09_candidate_t", "--test", "--force"])
 
                 self.assertEqual(exit_code, 0)
                 receipt = json.loads(stdout.getvalue())
