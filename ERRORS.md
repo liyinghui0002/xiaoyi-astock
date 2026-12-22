@@ -910,3 +910,10 @@
 - 验收：复探Run 51127684943 / Job 157889725333 completed/success；Eastmoney data_date=2026-12-22、source_timestamp=missing、source_time_precision=trading_date、status=source_date_present_uncompared；THS日期仍missing；Artifact 17577785021已生成。
 - 预防：凡数据源字段语义为交易日期/日线日期，即使序列化为午夜ISO datetime，也不得升级为full_datetime；只有源端明确提供非午夜时间才可标full_datetime。必须保留原字段和原始值。
 
+
+### U13日期精度修复后的全市场隔离Runner最终回执（2026-12-23）
+
+- all-market-live-test Run 51127497594 / Job 157889080393 completed/success，运行时代码SHA=a55e332794a909e6cc481a0480fd7510881e3a0f。
+- 26个公开单元24 success、2职责/时段skipped、0 failed；U08私有持仓排除。U13 v2.1.0发布25条watch，minute_ok=10/minute_fail=0，vendor_flow默认关闭；无生产库/生产共享输出写入。
+- U09 1/3/6分钟窗各10条，shared bar 5m 100/30m 60、10/10标的唯一；U14 5,582行、56页。
+- 日期精度修复后的fact-lineage Run 51127684969 completed/success，午夜ISO日期fixture通过；只读probe复探Run 51127684943 completed/success。
