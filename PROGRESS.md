@@ -851,3 +851,12 @@
 - 新增测试已纳入`.github/workflows/fact-lineage-tests.yml`的PR paths与执行命令；之前的Run 51001269281虽Success，但未执行该新增测试，不作为它的验证依据。
 - 全市场隔离Runner `51001269289`仍in_progress，尚未验证U06在真实市场样本下是否出现U10/U11/U12代码匹配。
 - 新发现主调度自然事件：Run `51001463829` / job `157455335751`，event=schedule，workflow `xiaoyi-scheduled-run`，main SHA `17bbc6a3`，run/job Success；事件cron=`20 1 * * 1-5`（北京时间09:20），但GitHub实际创建/启动时间为北京时间15:34，晚约6小时14分。执行时phase=afterhours，U17按职责skipped，U14采集5,582只、56页成功、对账差0。说明自然事件并非完全没有，但严重延迟导致原定竞价任务错过时段；不能称为盘中验证成功。
+
+
+## 2026-12-22 15:40｜U12周度风险证据接入U06盘中观察
+
+- 依赖审查发现U12固定周五15:40运行，U06只接受同日输出，导致该配套边在既有时序下无法被后续交易日消费。没有改动U12启动时间。
+- U12现额外发布persistent_risk，只保留ST/市值/估值等持续性风险flags，排除当日跌停动态标记；U06接受7个自然日内的持久风险快照，并在证据中标注matched_prior_snapshot、snapshot_date、age_days。过期/未来/无匹配仍降级，不阻断U06。
+- 不改变U06评分、排序、阈值、分箱，也不把U12风险作为否决条件。
+- 提交 `18a673fbe806ee4db3fab902993fc38dfb7fd910`；fact-lineage Run `51002373181` / job `157458323573` Success，U06配套集成测试4/4通过（含周五快照到周一4日龄读取）。
+- 全市场真实隔离Runner `51002373151`和U27展示Runner `51002373106`截至本次回读仍in_progress，尚未取得最终回执。
