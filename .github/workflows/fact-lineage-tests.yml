@@ -1,6 +1,8 @@
 name: fact-lineage-tests
 
 on:
+  push:
+    branches: [gpt/p0-fact-lineage-20261222]
   pull_request:
     branches: [main]
     paths:
