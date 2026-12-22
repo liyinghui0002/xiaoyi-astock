@@ -35,7 +35,7 @@ class IntradayRuntimeTests(unittest.TestCase):
             }
             quotes = {
                 symbols[0]: {"symbol": symbols[0], "name": "合成盘中甲", "price": 10.5,
-                             "prev_close": 10.0, "open": 10.0, "ticktime": "synthetic-10:05"},
+                             "prev_close": 10.0, "open": 10.0, "source_timestamp": "synthetic-sina-10:05"},
                 symbols[1]: {"symbol": symbols[1], "name": "合成盘中乙", "price": 19.0,
                              "prev_close": 20.0, "open": 20.0, "ticktime": "synthetic-10:05"},
             }
@@ -99,6 +99,14 @@ class IntradayRuntimeTests(unittest.TestCase):
                 self.assertEqual(published["kind"], "intraday_scan")
                 self.assertFalse(published["replay"])
                 self.assertEqual(len(published["alerts"]), 1)
+                import sqlite3
+                db = sqlite3.connect(unit_dir / "state.test.sqlite")
+                try:
+                    saved = db.execute("SELECT symbol, source_timestamp FROM events WHERE run_id=? AND box='watch'", (receipt["run_id"],)).fetchall()
+                finally:
+                    db.close()
+                saved_by_symbol = dict(saved)
+                self.assertEqual(saved_by_symbol[symbols[0]], "synthetic-sina-10:05")
 
     def test_u18_replay_mode_uses_fact_fallback_without_live_quote_request(self):
         with tempfile.TemporaryDirectory(prefix="xiaoyi-u18-replay-") as tmp:
