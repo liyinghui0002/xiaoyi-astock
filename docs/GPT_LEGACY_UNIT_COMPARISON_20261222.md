@@ -34,7 +34,7 @@
 | Missed Curve / omission audit | U07 遗漏对照体/曲线美 | 已有跨单元候选对照与曲线扫描 | 吸收漏选原因分类、点时决策快照、后续曲线结果回标；未核验的疑似漏选也先进入研究箱，不等核验后才记录 |
 | Position-T Engine | U08 Position-T | 已有独立持仓路径与分时观察基础 | 吸收5m/30m来源校准、持仓快照diff、T状态机、多周期T；只影响对应持仓标的的T状态，不锁其他单元 |
 | Candidate-T Engine / early-pool handoff | U09 Candidate-T | 已有非持仓候选订阅和独立观察 | 优先吸收早期观察池宽入口、候选来源链、next-bar结果标签；不能只消费最终qualified样本 |
-| Company/event/news intake | U10 公告情报 | 已有公告抓取/分类；隔离分支新增公告列表稳定event_id、event_version及available_at/日期精度标记 | 后续补公告正文核验、主体历史映射和跨源事件关联；列表项仍为unverified_listing，date-only不升级为完整时间戳；单源不可用只记录缺口 |
+| Company/event/news intake | U10 公告情报 | 已有公告抓取/分类；隔离分支新增公告列表稳定event_id、event_version、date-only精度；同一事件版本跨重复采集保留最早available_at并更新observed_at | 后续补公告正文核验、主体历史映射和跨源事件关联；列表项仍为unverified_listing，date-only不升级为完整时间戳；单源不可用只记录缺口 |
 | Topic/social/event graph | U11 题材/产业链/舆情 | 已有板块热度代理；隔离分支新增同日U10公告与板块领涨股的精确股票代码关联，保留事件版本/核验状态/输出引用 | 后续补官方产业链映射、社媒讨论和传闻传播链；领涨股公告不能泛化成整个板块事件，未经核验线索不可升级为事实 |
 | Company risk & capital exit | U12 风险档案 | 已有ST、市值、PE/PB、跌停快照；隔离分支新增同日U10公告事件引用作为可选旁证 | 后续补历史诉讼/监管/曾用名档案；公告列表不等于监管事实核验，风险只提示，不扣策略分、不自动黑名单 |
 | Capital behavior / source agreement | U13 资金行为 | 已有成交额、换手、分时均价偏离等代理指标 | 吸收多源资金证据分层、来源独立性、资金行为持续性/承接/吸收；严禁把代理指标写成真实主力净流入 |
@@ -225,3 +225,12 @@ U13时间精度边界最新fact-lineage Run 51128936970/51128949072通过，119�
 - U12仅对相同股票代码的风险档案附加公告引用；不把未核验公告升级为处罚/诉讼事实，不改风险阈值、排序或策略候选资格。
 - 两单元从共享池只读读取U10，缺少/过期U10输出时维持原功能；UnitBase记录实际消费的公开输出引用。
 - 新增U11/U12完整CLI集成测试覆盖同日关联及unverified_listing保留。U10事件身份第一阶段既有专项CI Run 51129431195（122项）和全市场隔离Runner Run 51129398537（26公开单元24 success/2 skipped/0 failed）；本轮U11/U12新增代码的CI/全市场复验另行记录，不借用旧回执。
+
+
+## 10.3 2026-12-23｜U10首次可用时间与U11/U12证据关联验收
+
+- U10首次可用时间按event_id+event_version回读本单元历史，重复采集不覆盖最早available_at/first_observed_at；observed_at每轮更新，公告内容修订形成独立版本和独立首次观察时间。
+- U11只关联板块领涨股代码与公告主体代码完全一致的事件；U12只给同代码风险档案附加公告引用。两者都要求market_all data_date一致，且保留unverified_listing状态。
+- fact-lineage Run 51133236174 / Job 157909230211：29组/125项测试通过；覆盖首次观察时间、历史乱序取最早时间、date-only精度、缺ID回退、同日关系匹配与过期/缺失不关联。
+- U11/U12代码SHA 6f17aee86e6030997ca2698da292d7ee8c7b0863 的全市场隔离Runner Run 51132230304 completed/success；该Runner为真实行情事实+test隔离模式，不写生产库。含U10首次可用时间修正的最新全市场Run 51133224908仍待最终回执。
+- 这些变更仍是证据旁注，不改变策略分数、风险阈值、候选/推荐资格；不把公告列表升级为正文核验，不引入全局门禁。
