@@ -193,7 +193,6 @@ class U26Learning(UnitBase):
                 if outcome in {"success", "fail"} and evidence_level == "validated_pit_outcome":
                     watch.append(item)
 
-        stream.flush()
         coverage = {
             "cases_checked": len(ordered),
             "new_case_events": new_events,
