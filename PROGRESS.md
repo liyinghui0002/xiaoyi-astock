@@ -1112,3 +1112,15 @@
 - U09 forward_label_events=0，U07 cross_day_reviewed=0：隔离库无此前运行/前一交易日样本，仍不能报告真实前瞻收益或跨日复盘结果。
 - fact-lineage Run 51032721966，head 96cc8fa3，completed/success；覆盖共享bar事实审计、源时间三类分类、累计量额相邻桶保护、首bar基线、午休缺口、累计重置、重复tick去重、NaN价格及U07无效价格pending测试。
 - 全市场机器审计已加入source_time_audit和u09_shared_bar_fact_audit；Run 51033233779仍in_progress，待其完成后回读审计字段。不得以Run 51032478751代替新增机器审计验证。
+
+
+## 2026-12-22｜共享bar事实与源时间精度全市场机器审计最终通过
+
+- all-market-live-test Run 51033233779，head 665ba70f，completed/success。
+- U14市场事实：5,582行、56/56页成功、失败0、重复0、对账差0、quality_status=ok；source_time_audit.ok=true，5,582条time_only、full_datetime=0、missing=0，来源全部为Sina rank。market_all source_timestamp继续missing，不把time-only或collected_at冒充完整日期时间。
+- U09共享bar事实审计：ok=true，预期10只/实际10只/唯一10只，data_date=2026-12-22，bar fact与market_all fact_version完全一致；malformed=[]；5m 100条、30m 60条。
+- U09分钟窗口审计：26/26事件通过，1/3/6分钟回看窗口各10条observed，minute_fail=0；注意这是同一观察窗口内的回看变化，不是跨运行forward label。
+- 全市场：26/26公开单元有回执，24 success、2职责/时段skipped、0 failed；U08私有路径排除；market_fact_version_audit.ok=true、唯一消费版本数=1；output lineage 25/25、110条引用、错配/untracked/malformed均0。
+- 隔离：production_state_dbs=[]、production_shared_outputs=[]、test_shared_pool_exists=true。
+- U09 forward_label_events=0、U07 cross_day_reviewed=0是隔离库无历史观察/前一交易日样本的预期结果，真实成熟效果仍需盘中跨运行和后续交易日积累。
+- 同一代码线上的独立工作流（市场源探测、腾讯分钟只读探测、竞价报价源探测、盘中/预热/展示/学习/复盘等）已多项completed/success；各自只证明对应隔离入口或来源可用，不替代生产自然schedule验收。
