@@ -205,5 +205,18 @@ class DemonThemeIntegrationTests(unittest.TestCase):
         self.assertNotIn("pool:u13_fund_flow", standalone_sources)
         self.assertEqual(linked_score, standalone_score)
 
+    def test_intraday_group_publishes_u13_before_u06_consumes_optional_flow(self):
+        from ci.run_group import GROUPS
+
+        intraday = GROUPS["intraday"]
+        self.assertEqual(intraday.count("u13_fund_flow"), 1)
+        self.assertEqual(intraday.count("u06_demon_radar"), 1)
+        self.assertLess(
+            intraday.index("u13_fund_flow"),
+            intraday.index("u06_demon_radar"),
+            "U13 must publish same-round flow evidence before U06 reads the optional pool output",
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
