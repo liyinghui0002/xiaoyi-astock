@@ -2040,3 +2040,9 @@ Candidate-T必须区分“策略研究观察资格”与“当前具备日内做
 - 每个标的只选最近一条具有有效intraday基准的同日观察；research-only记录没有分钟基准时继续向前查找。
 - 目标1/3/6分钟的实际采样延迟超过目标+1分钟时不生成标签；午休、长时间源缺口不冒充短周期前瞻收益。
 - fact-lineage Run `51023573665` completed/success，合成测试覆盖无新候选续标、乱序拒绝、午休长间隔拒绝及跨日遗漏复盘。
+
+### 60.2 公共HTTP JSON异常归一化
+
+- 网络请求成功不代表响应体一定是合法JSON。`fetch_json`遇到空响应、HTML错误页或损坏JSON时，必须统一抛出`FetchError`，让单元按既有来源降级/待验证逻辑处理。
+- 不吞掉合法JSON解析后的业务结构错误；本次仅将JSON语法错误转换为来源层FetchError，保留原始异常cause。
+- U26曾在真实行情Runner中因新浪K线返回非JSON而failed；修复后增加边界单测，并把`core/httputil.py`纳入all-market workflow触发路径。
