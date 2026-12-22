@@ -85,8 +85,9 @@ def main() -> int:
         },
         "public_units_expected": len(expected),
         "public_units_seen": len(seen),
-        "private_u08_excluded": "u08_position_t" in summary.get("private_excluded", [])
-            and "u08_position_t" not in by_id,
+        "private_u08_excluded": "u08_position_t" in UNITS
+            and "u08_position_t" not in by_id
+            and len(expected) == 26,
         "status_counts": status_counts,
         "missing_units": missing,
         "unexpected_units": unexpected,
