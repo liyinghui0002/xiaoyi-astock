@@ -79,7 +79,8 @@ class U06DemonRadar(UnitBase):
                   "name_hint": name_hint, "fact_ref": fact_ref,
                   "rumor_note": "题材/传闻线索未经核实，不写成事实；U11板块热度代理只提供关联线索，不代表社媒核验",
                   "theme_context": {"status": "matched" if theme_by_symbol.get(s["symbol"]) else
-                                   ("u11_output_available_no_match" if theme_output_fresh else\n                                    ("u11_output_stale" if theme_output else "u11_output_unavailable")),
+                                   ("u11_output_available_no_match" if theme_output_fresh else
+                                    ("u11_output_stale" if theme_output else "u11_output_unavailable")),
                                    "themes": theme_by_symbol.get(s["symbol"], [])}}
             item = {
                 "symbol": s["symbol"], "name": s["name"], "score": score,

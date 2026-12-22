@@ -106,7 +106,8 @@ class U19DoubleCheck(UnitBase):
                              "board_resonance": board_resonance, "tick_count": len(ticks),
                              "fund_flow_context": {
                                  "status": "matched" if flow_by_symbol.get(sym) else
-                                           ("u13_output_available_no_match" if flow_output_fresh else\n                                            ("u13_output_stale" if flow_output else "u13_output_unavailable")),
+                                           ("u13_output_available_no_match" if flow_output_fresh else
+                                            ("u13_output_stale" if flow_output else "u13_output_unavailable")),
                                  "amount_yi": (flow_by_symbol[sym].get("amount_yi")
                                                if flow_by_symbol.get(sym) else None),
                                  "price_vs_vwap_pct": (flow_by_symbol[sym].get("price_vs_vwap_pct")
@@ -136,4 +137,5 @@ class U19DoubleCheck(UnitBase):
                                         if i["evidence"]["verdict"] == "存疑"],
                             "fact_ref": fact_ref},
                 "notes": {"note": "复核意见已发布；原单元结论未被修改",
-                          "fund_flow_output_available": bool(flow_output),\n                          "fund_flow_output_fresh": flow_output_fresh}}
+                          "fund_flow_output_available": bool(flow_output),
+                          "fund_flow_output_fresh": flow_output_fresh}}
