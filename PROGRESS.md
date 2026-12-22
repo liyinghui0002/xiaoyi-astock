@@ -528,3 +528,6 @@
 - 新增 tests/test_weekly_review_runtime.py：真实CLI run u24_weekly_review --test，使用多策略历史推荐和固定日线样本验证去重、跨策略归属、N日收益计算、策略排名、best_unit、无历史时skipped与测试/生产隔离。
 - 新增 ci/run_weekly_review_live_test.py 与独立工作流 weekly-review-live-test：在测试共享池注入明确标记的历史候选，U24真实调用新浪日线K线接口，回读样本日线、基准收盘、最新收盘、收益、source_timestamp与策略排名；只写test数据库/池。
 - Runner待回读。
+
+
+- **U24真实数据发现收益基准错位（E-43）**：新浪30日K线按日期升序，最新到2026-12-21；原代码用固定数组第4项与最新收盘计算收益，甚至把2026-12-22当天推荐误写成推荐后收益。现改为按pick_date精确定位，取后续第N个交易日；数据尚未成熟时只记pending、不计入排名。保留horizon_days与策略排名规则。修复提交5dd27b610eb35f06bdf7e56d20338802899731a，测试提交8c97abe8f6d7fb0124b18a79fd96fa08292bb3cb，待Runner复验。
