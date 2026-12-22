@@ -4,7 +4,6 @@ from __future__ import annotations
 from typing import Any
 
 from core import facts, pool, sources
-from core.clock import today_str
 from core.unit import UnitBase
 
 KEYWORDS = {
@@ -80,7 +79,7 @@ class U10Announcement(UnitBase):
                 "symbol": sym, "name": s.get("name", ""), "score": None,
                 "reason": f"抓到{len(items)}条公告，分类：{'/'.join(cats)}",
                 "evidence": ev, "source_ids": ["sina_bulletin"],
-                "source_timestamp": today_str(),  # 公告列表页无发布时间，待解析详情页补全（见 ERRORS 待办）
+                "source_timestamp": "missing",  # 列表页无发布时间；采集日另存于 coverage.fact_date
                 "risks": risk_titles[:3],
                 "invalid_conditions": ["分类为关键词自动识别，可能不准；以公告原文为准"],
             }
