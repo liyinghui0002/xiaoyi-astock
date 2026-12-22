@@ -6,6 +6,7 @@ from typing import Any
 from core import facts
 from core.clock import now_sh, today_str
 from core.unit import UnitBase
+from core.time_context import is_point_in_time_eligible
 from units.u13_fund_flow_windows import aggregate_fund_flow_windows
 
 
@@ -54,9 +55,7 @@ class U06DemonRadar(UnitBase):
 
     @staticmethod
     def _point_in_time_eligible(record: dict[str, Any], as_of: str) -> bool:
-        fields = ("published_at", "source_available_at", "collected_at")
-        values = [record.get(field) for field in fields]
-        return bool(all(values) and all(str(value) <= as_of for value in values))
+        return is_point_in_time_eligible(record, as_of)
 
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
         p = ctx["params"]
