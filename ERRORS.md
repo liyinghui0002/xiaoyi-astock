@@ -320,3 +320,11 @@
 - 在首次41/41基础验证后，继续补入UnitBase真实适配器、ReplayContext三种证据模式、来源消费回执和as_of虚拟时钟。
 - 最终Actions Run `51198956970` / Job `158136804924`，精确SHA `d6b2ab828412c2c39b1f1c1ed387dc320f50a7bc` SUCCESS，47/47通过（PIT引擎25、ReplayContext 15、同步单元回放2、证据时间完整性3、UnitBase适配器2）。
 - 适配器只用fixture单元验证；U03/U06真实历史输入和U26标签账本迁移仍未完成，不能扩大验证结论。
+
+## E-56：U26 OutcomeLabel迁移首轮测试在文件关闭后重复flush（2026-12-23）
+
+- **失败运行**：PIT workflow Runs 51199606497、51199619063、51199718098、51199727658；U26的3项测试均在`stream.flush()`处报`ValueError: I/O operation on closed file`。
+- **根因**：`with cases_path.open(...)`退出后又执行`stream.flush()`；with退出时文件已自动flush并关闭。
+- **修复**：移除with块外重复flush，保留上下文管理器自动flush/close；OutcomeLabel账本自身仍在append函数内显式flush+fsync。
+- **最终验证**：Actions Run 51199828043 / Job 158139771735，精确SHA `d849e749c9e6a4982437313abec764ee020b4709` SUCCESS，53/53测试通过；U26六项测试覆盖成熟标签、无标签pending重试、旧无证据结果降级、未来标签不可提前读取、账本幂等和哈希篡改拒绝。
+- **边界**：这证明U26安全消费端可用，不证明真实历史OutcomeLabel已生成或生产账本已填充；未改main或生产调度。
