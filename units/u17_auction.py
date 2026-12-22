@@ -52,8 +52,17 @@ class U17Auction(UnitBase):
                     "notes": {"reason": "实时行情接口不可达"}}
         raw, watch = [], []
         for sym in syms:
-            q = quotes.get(sym) or rows.get(sym)
-            if not q or not q.get("prev_close"):
+            q = quotes.get(sym)
+            if not q or not q.get("prev_close") or not q.get("open"):
+                watch.append({
+                    "symbol": sym, "name": (rows.get(sym) or {}).get("name", ""), "score": None,
+                    "reason": "竞价实时行情缺失或字段不完整，不能用普通行情快照替代竞价证据",
+                    "evidence": {"phase": phase, "quote_missing": True,
+                                 "market_fact_date": fact.get("data_date")},
+                    "source_ids": ["sina_quotes"], "source_timestamp": "missing",
+                    "risks": ["缺少竞价时点行情，不能判断高低开强弱"],
+                    "invalid_conditions": ["获得有效竞价行情后重新评估"],
+                })
                 continue
             gap = (q["open"] / q["prev_close"] - 1) * 100 if q.get("open") else 0.0
             tag = "高开" if gap >= p["gap_up"] else ("低开" if gap <= p["gap_down"] else "平开")
@@ -70,8 +79,10 @@ class U17Auction(UnitBase):
             raw.append({**item, "box": "raw"})
             watch.append({**item})
 
-        coverage = {"phase": phase, "symbols": len(syms), "quoted": len(watch)}
-        return {"status": "success" if watch else "partial",
+        quoted = sum(1 for i in watch if not i.get("evidence", {}).get("quote_missing"))
+        missing = len(watch) - quoted
+        coverage = {"phase": phase, "symbols": len(syms), "quoted": quoted, "missing_quotes": missing}
+        return {"status": "success" if quoted and not missing else ("partial" if watch else "partial"),
                 "boxes": {"raw": raw, "watch": watch}, "coverage": coverage,
                 "publish": {"kind": "auction", "gaps": [{"symbol": i["symbol"], "name": i["name"],
                                                        "gap_pct": i["evidence"]["gap_pct"]} for i in watch]},
