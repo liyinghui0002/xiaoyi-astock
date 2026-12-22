@@ -276,3 +276,12 @@
 - 根因：案例库去重把“已处理过”与“验证已成熟”混为一谈；K线基准也未按推荐日期定位。
 - 处理：按pick_date精确匹配推荐日，取后续N个交易日收盘；未成熟pending保留为可重试状态，后续日线到达后追加新版本，success/fail或成熟中性结果才终结；library_total按唯一key计算，cases.jsonl继续append-only私有保存。
 - 证据：修复提交5e4aa8d36ca303f075ed8e7b8a9aa03cf11a14f4、c161299ddc4b7a94af6be339aec2e25a60ca4917；测试提交c01031ca617c64f364c063eb92af3c6629b1346b；真实Runner脚本d9cef346cf7779742568f6dfbc996622e7130563，合成CLI Runner 50971646016 / job 157358222810三项测试通过；真实K线Runner 50971608868 / job 157358104144 Success：浦发银行/平安银行均取得真实日线，最新日2026-12-21早于pick_date 2026-12-22，首次pending2，第二次pending_retry=2，仍不产生收益结论；私有cases.jsonl留在单元目录、公共池只发布摘要，生产路径未创建。E-44关闭。
+
+
+### E-45 新建U08真实分钟测试工作流时漏传branch参数（2026-12-22，文件树已恢复）
+
+- 现象：创建 `.github/workflows/u08-live-minute-test.yml` 时漏传目标branch参数，GitHub Contents API按默认分支main创建了文件。
+- 根因：新增文件调用没有显式传入隔离分支；与本仓库“只在gpt/p0-fact-lineage-20261222建设”的安全要求冲突。
+- 立即处理：回读main文件SHA后，仅删除误建文件；删除提交 `a23c5f79000ce970f3a368eacc74386d915e7a6a`。随后显式指定branch，在隔离分支重新创建；分支提交 `2a36464eb223feb5450021a05e183311e4a878ae`。
+- 验证：main读取该路径返回NOT_FOUND，隔离分支读取成功；没有修改main业务代码、PR或合并状态。main提交历史保留新增/删除两条审计记录，文件树已恢复。
+- 预防：今后所有GitHub create_file/update_file/delete_file写操作必须显式传入 `branch: gpt/p0-fact-lineage-20261222`；写后并行回读main与目标分支，确认目标仅存在于隔离分支。
