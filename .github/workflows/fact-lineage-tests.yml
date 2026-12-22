@@ -31,6 +31,7 @@ on:
       - "tests/test_close_archive_runtime.py"
       - "tests/test_registry_contract.py"
       - "tests/test_daily_review_runtime.py"
+      - "tests/test_weekly_review_runtime.py"
       - "units/u13_fund_flow.py"
       - "units/u08_position_t.py"
       - "units/u14_market_feed.py"
@@ -43,6 +44,7 @@ on:
       - "units/u21_tail_watch.py"
       - "units/u22_close_archive.py"
       - "units/u23_daily_review.py"
+      - "units/u24_weekly_review.py"
       - "units/u12_risk_profile.py"
       - "units/u11_theme_sentiment.py"
       - "units/u10_announcement.py"
@@ -69,9 +71,9 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile touched units
-        run: python -m compileall -q units/u01_leader.py units/u02_second_leader.py units/u03_old_leader.py units/u04_ambush.py units/u05_ecosystem.py units/u06_demon_radar.py units/u07_omission_scan.py units/u09_candidate_t.py units/u10_announcement.py units/u11_theme_sentiment.py units/u12_risk_profile.py units/u13_fund_flow.py units/u08_position_t.py units/u14_market_feed.py units/u15_global_review.py units/u16_prewarm.py units/u17_auction.py units/u18_intraday_scan.py units/u19_double_check.py units/u20_afternoon_watch.py units/u21_tail_watch.py units/u22_close_archive.py units/u23_daily_review.py
+        run: python -m compileall -q units/u01_leader.py units/u02_second_leader.py units/u03_old_leader.py units/u04_ambush.py units/u05_ecosystem.py units/u06_demon_radar.py units/u07_omission_scan.py units/u09_candidate_t.py units/u10_announcement.py units/u11_theme_sentiment.py units/u12_risk_profile.py units/u13_fund_flow.py units/u08_position_t.py units/u14_market_feed.py units/u15_global_review.py units/u16_prewarm.py units/u17_auction.py units/u18_intraday_scan.py units/u19_double_check.py units/u20_afternoon_watch.py units/u21_tail_watch.py units/u22_close_archive.py units/u23_daily_review.py units/u24_weekly_review.py
       - name: Import touched units
-        run: python -c "import units.u01_leader, units.u02_second_leader, units.u03_old_leader, units.u04_ambush, units.u05_ecosystem, units.u06_demon_radar, units.u07_omission_scan, units.u09_candidate_t, units.u10_announcement, units.u11_theme_sentiment, units.u12_risk_profile, units.u13_fund_flow, units.u08_position_t, units.u14_market_feed, units.u15_global_review, units.u16_prewarm, units.u17_auction, units.u18_intraday_scan, units.u19_double_check, units.u20_afternoon_watch, units.u21_tail_watch, units.u22_close_archive, units.u23_daily_review"
+        run: python -c "import units.u01_leader, units.u02_second_leader, units.u03_old_leader, units.u04_ambush, units.u05_ecosystem, units.u06_demon_radar, units.u07_omission_scan, units.u09_candidate_t, units.u10_announcement, units.u11_theme_sentiment, units.u12_risk_profile, units.u13_fund_flow, units.u08_position_t, units.u14_market_feed, units.u15_global_review, units.u16_prewarm, units.u17_auction, units.u18_intraday_scan, units.u19_double_check, units.u20_afternoon_watch, units.u21_tail_watch, units.u22_close_archive, units.u23_daily_review, units.u24_weekly_review"
       - name: Run fact lineage and unit runtime tests
         run: |
           python -m unittest discover -s tests -p "test_fact_lineage.py" -v
@@ -95,3 +97,4 @@ jobs:
           python -m unittest discover -s tests -p "test_close_archive_runtime.py" -v
           python -m unittest discover -s tests -p "test_registry_contract.py" -v
           python -m unittest discover -s tests -p "test_daily_review_runtime.py" -v
+          python -m unittest discover -s tests -p "test_weekly_review_runtime.py" -v
