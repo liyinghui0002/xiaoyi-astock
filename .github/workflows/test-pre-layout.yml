@@ -9,7 +9,12 @@ on:
       - main
     paths:
       - "units/u28_pre_layout.py"
+      - "units/replay_evidence/**"
+      - "core/**"
+      - "scripts/stage_unit_replay_evidence.py"
       - "tests/test_pre_layout_signal.py"
+      - "tests/test_replay_context.py"
+      - "tests/test_unit_evidence_staging.py"
       - ".github/workflows/test-pre-layout.yml"
 
 permissions:
@@ -23,5 +28,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Run isolated U28 tests
+      - name: Stage historical evidence into owning unit test folders
+        run: python scripts/stage_unit_replay_evidence.py
+      - name: Run isolated unit and replay tests
         run: python -m unittest discover -s tests -v
