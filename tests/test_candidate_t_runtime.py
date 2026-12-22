@@ -39,10 +39,10 @@ class CandidateTRuntimeTests(unittest.TestCase):
                     u09_candidate_t.sources,
                     "tencent_minute",
                     return_value={"ticks": [
-                        {"time": "10:00:00", "price": 10.4},
-                        {"time": "10:01:00", "price": 10.5},
-                        {"time": "10:02:00", "price": 10.6},
-                        {"time": "10:03:00", "price": 10.7},
+                        {"time": "1000", "price": 10.4},
+                        {"time": "1001", "price": 10.5},
+                        {"time": "1002", "price": 10.6},
+                        {"time": "1003", "price": 10.7},
                     ]},
                 ),
             ):

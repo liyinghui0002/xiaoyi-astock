@@ -100,6 +100,10 @@ def u09_minute_window_summary(receipt: dict, root: Path = ROOT) -> dict:
 
     minute_fail = int((receipt.get("coverage") or {}).get("minute_fail", 0) or 0)
     observed_rows = len(rows) - source_unavailable
+    data_quality_failures = sum(
+        counts[n].get("invalid_tick_data", 0) + counts[n].get("invalid_tick_order", 0)
+        for n in ("1", "3", "6")
+    )
     ok = (
         len(rows) == expected_watch
         and missing == 0
@@ -108,10 +112,12 @@ def u09_minute_window_summary(receipt: dict, root: Path = ROOT) -> dict:
         and all(sum(counts[n].values()) == observed_rows for n in ("1", "3", "6"))
     )
     return {
-        "required": True, "ok": ok, "expected_watch": expected_watch,
-        "event_rows": len(rows), "source_unavailable": source_unavailable,
-        "minute_fail": minute_fail, "missing_window_evidence": missing,
-        "invalid_window_status": invalid, "interval_status_counts": counts,
+        "required": True, "ok": ok, "data_quality_ok": data_quality_failures == 0,
+        "data_quality_failures": data_quality_failures,
+        "expected_watch": expected_watch, "event_rows": len(rows),
+        "source_unavailable": source_unavailable, "minute_fail": minute_fail,
+        "missing_window_evidence": missing, "invalid_window_status": invalid,
+        "interval_status_counts": counts,
     }
 
 

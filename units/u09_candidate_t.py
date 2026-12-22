@@ -31,13 +31,15 @@ def _tick_window_observations(
             return {str(n): {"status": "invalid_tick_data", "intervals": n} for n in intervals}
         if not isfinite(price) or price <= 0 or not stamp:
             return {str(n): {"status": "invalid_tick_data", "intervals": n} for n in intervals}
-        try:
-            parsed = datetime.strptime(stamp, "%H:%M:%S")
-        except ValueError:
+        parsed = None
+        for time_format in ("%H:%M:%S", "%H:%M", "%H%M%S", "%H%M"):
             try:
-                parsed = datetime.strptime(stamp, "%H:%M")
+                parsed = datetime.strptime(stamp, time_format)
+                break
             except ValueError:
-                return {str(n): {"status": "invalid_tick_data", "intervals": n} for n in intervals}
+                continue
+        if parsed is None:
+            return {str(n): {"status": "invalid_tick_data", "intervals": n} for n in intervals}
         normalized.append({"price": price, "time": stamp,
                            "seconds": parsed.hour * 3600 + parsed.minute * 60 + parsed.second})
 
