@@ -2,6 +2,7 @@
 import contextlib
 import io
 import json
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -63,6 +64,14 @@ class GlobalReviewRuntimeTests(unittest.TestCase):
             self.assertEqual(receipt["coverage"]["indices"], 4)
             self.assertEqual(receipt["coverage"]["tone"], "中性")
             self.assertEqual(receipt["written"]["watch"], 4)
+
+            db = sqlite3.connect(units_data / "u15_global_review" / "state.test.sqlite")
+            try:
+                rows = db.execute("SELECT source_timestamp FROM events WHERE run_id=? AND box='watch'", (receipt["run_id"],)).fetchall()
+            finally:
+                db.close()
+            self.assertEqual(len(rows), 4)
+            self.assertTrue(all(x[0] == "synthetic-16:00" or x[0] == "synthetic-16:10" for x in rows))
 
             unit_dir = units_data / "u15_global_review"
             test_db = unit_dir / "state.test.sqlite"
