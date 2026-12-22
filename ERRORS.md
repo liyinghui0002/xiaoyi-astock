@@ -149,3 +149,13 @@
 
 
 **E-30复验结果（2026-12-22）**：修正提交 `39297bf2af38051c4cb2fdf79f0bd5d1c8335d70` 对应Runner `50965252195` / job `157337206314` Success；compileall、导入和完整测试步骤均Success。E-30属于测试侧多余断言，已修正并通过Runner复验；U11业务代码未修改。
+
+
+
+### E-31 U14隔离运行测试误用事实引用键名（2026-12-22，修正后待Runner复验）
+
+- **现象**：U14完整CLI运行首轮Runner `50966033325` / job `157339761628` 在验证共享池facts引用键时失败。
+- **定位**：回读 `units/u14_market_feed.py` 的既有publish结构，事实引用键为 `market_all`、`indexes`、`industry`、`concept`；其中底层事实kind仍分别是 `boards_industry`、`boards_concept`。
+- **根因**：新增测试把共享池publish字典键名误当成facts目录kind，测试断言与现有契约不一致；U14已完成采集、去重、facts写入与publish。
+- **处理**：只将测试断言改为匹配既有publish键名，保留对底层 `boards_industry` / `boards_concept` facts存在性的单独检查；不改U14业务代码、来源、分页、去重、fallback或质量判断。
+- **证据**：首轮compile/import及既有测试均通过；失败仅发生在U14测试最后的publish键名断言。修正提交 `13454653d8856347f40aede4d9ef796f138bb2b1`，等待Runner复验。
