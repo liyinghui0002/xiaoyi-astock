@@ -40,7 +40,7 @@ class U07OmissionScan(UnitBase):
         fact_ref = {"kind": fact["kind"], "data_date": fact["data_date"], "collected_at": fact["collected_at"]}
 
         # 其他单元的公开候选（只读池，用于"遗漏"判定；不改写）
-        from core.pool import read_all_outputs
+        from core.unit_exchange import read_all_outputs
         others: set[str] = set()
         for uid, rec in read_all_outputs(mode=self.mode).items():
             if uid == self.unit_id:
@@ -94,7 +94,7 @@ class U07OmissionScan(UnitBase):
                 "reason": (f"曲线平滑度{feat['smoothness']}（越低越平滑），20日阳线占比{feat['up_days_20']}，"
                            f"20日涨幅{feat['ret20']}%，距60日高点{feat['from_high60_pct']}%，量比{feat['vol_ratio5_20']}"),
                 "evidence": ev, "fact_ref": fact_ref,
-                "source_ids": ["fact:market_all", "pool:outputs", "sina_kline"],
+                "source_ids": ["fact:market_all", "unit_exports:outputs", "sina_kline"],
                 "source_timestamp": str(s.get("ticktime") or "missing"),
                 "risks": ["形态好看但若无资金/板块配合易走成缓跌"],
                 "invalid_conditions": ["跌破20日均线且量能萎缩", "连续放量下跌", "板块环境转弱"],

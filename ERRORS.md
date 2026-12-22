@@ -11,10 +11,10 @@
 |---|---|---|---|---|
 | E-01 | raw 箱每轮重写，状态被静默"降级" | U01 出现 recommend→raw 17 次 | raw 被当成"本轮发现列表" | raw 只在首次发现记一次；后续记评估/转移事件（store.record_finding） |
 | E-02 | failed 箱被当"分数不够"用 | 73 条 failed 大多为噪声 | 缺 pending/exit 中间状态 | 状态机 first_entry/stay/upgrade/downgrade/exit/reentry；failed 只收真失败 |
-| E-03 | 复盘/展示单元直连其他单元 sqlite | U19–U27 直接 open 别人的库 | 没有"输出契约" | 共享信息数据池（core/pool.py）：单元只读池 facts/outputs |
+| E-03 | 复盘/展示单元直连其他单元 sqlite | U19–U27 直接 open 别人的库 | 没有单元主动开放的直连接口 | 提供方在自己的 data/units/<uid>/exports 发布经筛选成果；接收方通过 core/unit_exchange.py 按需直连；共享池只保存公共原始 facts |
 | E-04 | 伪 symbol 污染事件箱 | 203/1080 条是 MARKET/gn_xx 等 | 生态/环境事件与股票事件混装 | 环境类事件统一用 `ENV:` / `SYS:` 前缀；池 payload 才是对外契约 |
 | E-05 | 唯一键缺 strategy_id | 多策略并存时互相去重 | 唯一索引没含策略 | 唯一索引 (run_id, unit_id, strategy_id, symbol, box) |
-| E-06 | 无实盘/测试隔离 | test/force 写入生产库 | 没有模式隔离 | mode=normal/test → state.sqlite / state.test.sqlite + 池目录分离 |
+| E-06 | 无实盘/测试隔离 | test/force 写入生产库 | 没有模式隔离 | mode=normal/test → state.sqlite / state.test.sqlite + facts / unit exports 分离 |
 | E-07 | 自检结果不落库 | runs.detail 无 selfcheck | 只在返回值里 | save_selfcheck() 写回 runs 表 |
 | E-08 | 自检太弱 | 27/27 通过但问题一堆 | 检查项少 | 扩展为 raw 唯一/评分范围/推荐字段/状态合法/coverage/依赖 facts 新鲜度 |
 | E-09 | config.json 锁死默认参数 | 改代码默认值不生效 | 首次生成的旧默认被永久覆盖 | 用户 config 只覆盖显式键；规则版本快照=合并后参数 |
@@ -36,10 +36,15 @@
 | E-25 | 分组 Runner 的单元隔离只覆盖 `UnitBase.analyze()`；构造、参数配置、`run()` 外围及 `close()` 异常可能直接终止循环，导致后续独立单元未启动 | 单元基座之外的生命周期异常向 `ci/run_group.py` 冒泡；Runner 注释承诺局部隔离但实现未覆盖完整生命周期 | 新增 `_run_one()` 包裹每个单元的构造/配置/运行/关闭；异常转为该单元回执并继续下一个单元；关闭异常显式记录；组状态支持 partial；新增隔离与调度映射回归测试 |
 | E-26 | 多个独立触发共用 workflow 全局并发组；默认最多一个运行中和一个 pending，新 pending 替换旧 pending；runtime-data 全量快照又限制安全并发 | workflow concurrency 限制同组并发且默认替换 pending；快照保存为单根 force-push，缺少可并发合并的分片写入协议 | 先补触发/pending 替换/运行/快照耗时观测；共享池扩展为带新鲜度的公共原始事实缓存；消费者缓存未命中自行补采；之后再设计 runtime-data 分片与串行汇聚，未完成冲突测试前保留全局 concurrency |
 
+| E-27 | 单元私有研究文件未进入 runtime-data 中转；U26 的 cases.jsonl 在 Actions 临时 runner 间无法保证持久保存 | snapshot 只复制 state.sqlite/config.json，遗漏单元目录内其他长期资料文件 | 增加显式 PRIVATE_ARTIFACTS 白名单，逐单元登记长期资料文件；U26 cases.jsonl 已加入，U08/测试目录继续排除；每个清单项配快照测试 |
+| E-28 | U11 在共享池缺少板块 facts 时直接返回 insufficient_data 并要求先运行 U14，形成共享池/供给单元前置依赖 | U11 只读 facts，不具备缺失时独立补采路径 | U11 优先复用共享 facts；miss 时直接调用 sources.boards()，补采成功写入 facts，失败只影响 U11 自身 coverage，不等待 U14 |
+
+| E-29 | 单元整理成果的主存储与共享备份职责混淆 | 旧实现把共享池当业务成果主存储；后续又曾计划迁移后删除旧副本 | 单元 exports 作为主存储，shared_pool/outputs 只保留主动开放成果的第二副本；publish 双写时备份失败不阻塞主流程；旧资料复制到 exports 后保留原件；snapshot 同时持久化两份；U08/测试产物排除 |
+
 ## 二、通用防错规则（接手必读）
 
 1. **公共层零业务**：`core/` 只放取数、存储、契约、纯计算；任何选股/评分/阈值语义必须放进具体单元。
-2. **单元间只通过池通信**：读 `facts.*` / `outputs.*`；禁止 import 其他单元、禁止打开别人的 sqlite。
+2. **共享池原始 facts + 公开成果备份**：单元整理成果主副本留在提供方自己的资料区；获准开放的正式 exports 另复制一份到 shared_pool/outputs 作为备用/外部只读资料入口；内部单元仍可通过 unit_exchange 直连；禁止读取他人私有 SQLite 或改写他人资料。
 3. **事件只追加**：禁止 UPDATE/DELETE events；状态变化=新事件+supersedes 指针。
 4. **每轮必报 coverage**：扫描数/成功/失败/覆盖率/数据局限，缺了自动降级 partial。
 5. **数据时间三分离**：data_date（数据归属日）、source_timestamp（源时间，缺失写 "missing"）、collected_at（采集时间）。
@@ -59,7 +64,7 @@
 
 ## 四、新错误登记流程
 
-1. 发现异常 → 在本文件"五、待处理问题"登记（编号顺延 E-26 起）：现象、复现步骤、疑似根因。
+1. 发现异常 → 在本文件"五、待处理问题"登记（编号顺延 E-29 起）：现象、复现步骤、疑似根因。
 2. 修复 → 在"一、清单"追加治理方案一行，并在 PROGRESS.md 更新里程碑。
 3. 涉及契约变更 → 同步更新 `docs/architecture.md`。
 4. 无法定位 → 保留最小复现证据（run_id、回执 JSON、事实引用），不要删除数据。
@@ -78,4 +83,7 @@
 | E-24 | U24/U26 收益验证近似口径（已修复：forward_return 按推荐日对齐日线 + 单测覆盖） | ✅ 已关闭 |
 | E-25 | Runner 未隔离单元构造/运行/关闭异常（本轮新增修复；需执行新回归测试确认） | 🟡 待验证 |
 | E-26 | Actions 全局并发限制与 pending 替换 + runtime-data 单根快照并发覆盖风险（已完成静态审计；等待缓存/分片方案实施） | 🟡 待优化 |
+| E-27 | 单元私有研究文件未进入 runtime-data 中转（U26 cases.jsonl 已加入白名单；需执行回归测试并继续盘点其他单元） | 🟡 待验证 |
+| E-28 | U11 共享池 miss 时依赖 U14（已增加自主补采；需执行回归测试） | 🟡 待验证 |
+| E-29 | 单元整理成果主副本/共享备份边界（已改为单元 exports 主存储 + shared_pool/outputs 第二副本；需执行回归测试和快照验证） | 🟡 待验证 |
 | — | 待办：2027 年日历——交易所休市公告尚未发布、第三方源 2027 返回空；本地保守留 unknown，国办放假参考底稿存 `data/calendar/holiday_reference_2027.json`，待公告后生成正式 2027 日历 | 待公告补录 |

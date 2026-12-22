@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from core import facts, pool, sources
+from core import facts, unit_exchange, sources
 from core.clock import today_str
 from core.unit import UnitBase
 
@@ -43,13 +43,13 @@ class U10Announcement(UnitBase):
         # 关注对象：优先取池中各单元公开推荐/候选（只读）
         watch_syms: list[str] = []
         for uid in p["from_pool_units"]:
-            rec = pool.read_output(uid, mode=self.mode)
+            rec = unit_exchange.read_output(uid, mode=self.mode)
             payload = (rec or {}).get("payload") or {}
             for box in ("recommend", "candidate"):
                 for it in payload.get(box) or []:
                     if it.get("symbol") and it["symbol"] not in watch_syms:
                         watch_syms.append(it["symbol"])
-        source_note = "pool:recommend/candidate"
+        source_note = "unit_exports:recommend/candidate"
         if not watch_syms:  # 回退：按成交额前列
             ranked = sorted((fact.get("payload") or []), key=lambda s: s["amount"], reverse=True)
             watch_syms = [s["symbol"] for s in ranked[: p["top_n_fallback"]]]

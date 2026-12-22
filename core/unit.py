@@ -6,7 +6,7 @@
   "boxes": {box: [ {symbol,name,box,score,reason,evidence,fact_ref,source_ids,
                     source_timestamp,risks,invalid_conditions,strategy_id}, ... ]},
   "coverage": {...},              # 必填：扫描数/成功/失败/覆盖率/数据局限
-  "publish": {...} | None,        # 可选：发布到共享信息数据池的公开结论
+  "publish": {...} | None,        # 可选：由本单元写入自己的 exports，供其他单元按需直连
   "notes": {...}
 }
 """
@@ -17,7 +17,7 @@ import json
 import traceback
 from typing import Any
 
-from . import facts, pool
+from . import facts, unit_exchange
 from .clock import now_iso, trading_phase
 from .config import unit_dir
 from .store import UnitStore, new_run_id
@@ -84,7 +84,9 @@ class UnitBase:
             try:
                 self.store.record_rule_version(self.rule_version, self.params)
                 ctx = {"run_id": run_id, "params": self.params, "mode": self.mode,
-                       "store": self.store, "facts": facts, "pool": pool}
+                       "store": self.store, "facts": facts, "unit_exchange": unit_exchange,
+                       "pool": unit_exchange,  # 旧接口兼容别名；实际是单元直连，不是共享采集池
+                }
                 result = self.analyze(ctx) or {}
                 boxes = result.get("boxes") or {}
                 written = self._write_findings(boxes, run_id)
@@ -96,12 +98,12 @@ class UnitBase:
                 published = False
                 pub = result.get("publish")
                 if pub is not None:
-                    published = pool.publish(self.unit_id, pub, mode=self.mode,
+                    published = unit_exchange.publish(self.unit_id, pub, mode=self.mode,
                                             rule_version=self.rule_version, run_id=run_id)
                 receipt.update({
                     "finished_at": now_iso(), "status": status, "written": written,
                     "coverage": coverage, "notes": result.get("notes", {}),
-                    "published_to_pool": published,
+                    "published_to_unit": published,
                 })
             except Exception as e:  # noqa: BLE001 —— 异常隔离：本单元失败不传播
                 receipt.update({"finished_at": now_iso(), "status": "failed",
@@ -114,7 +116,7 @@ class UnitBase:
                 "reason,evidence_snapshot,collected_at,rule_version,run_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
                 (self.unit_id, self.unit_id, "", "", "runlog", now_iso(), receipt.get("status", "unknown"),
                  f"run mode={self.mode}", json.dumps(
-                     {k: v for k, v in receipt.items() if k in ("written", "coverage", "published_to_pool")},
+                     {k: v for k, v in receipt.items() if k in ("written", "coverage", "published_to_unit")},
                      ensure_ascii=False, default=str),
                  now_iso(), self.rule_version, run_id),
             )

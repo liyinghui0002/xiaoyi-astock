@@ -1,0 +1,547 @@
+{
+  "schema_version": "1.0.0",
+  "purpose": "前期公共数据采集排程清单；只协调数据采集，不调度业务单元，不统一分析或决策。",
+  "timezone": "Asia/Shanghai",
+  "scope": "data_precollection_only",
+  "principles": [
+    "daily_batch 与 fixed_intraday 由共享采集侧按统一窗口合并重复公共数据请求。",
+    "realtime_staggered 单独排程，按单元错峰；分钟级行情/资金等高时效数据不混入低频批量任务。",
+    "U08 Position-T 的真实持仓、成本、数量及私有状态只允许本地私有采集，永不进入公共共享池或公共 Runner。",
+    "共享数据缺失、过期、字段不足或采集失败时，消费者可自行补采，不等待共享采集。",
+    "本清单是需求登记和采集计划，不是业务运行门禁；所有需求需逐步用实际调用和回执校准。"
+  ],
+  "queues": {
+    "daily_batch": {
+      "description": "不要求盘中实时的数据，统一时间窗口集中采集一次，供多个单元复用。",
+      "windows": [
+        {
+          "time": "08:40",
+          "name": "premarket_daily",
+          "items": [
+            "隔夜外盘指数",
+            "宏观/政策/行业公开信息增量",
+            "前一交易日收盘后公告与公司事件",
+            "交易日历及基础证券/板块静态资料"
+          ]
+        },
+        {
+          "time": "15:10",
+          "name": "after_close_daily",
+          "items": [
+            "收盘日线与指数收盘数据",
+            "当日公告/政策增量归档",
+            "当日公开资金/龙虎榜结果（源可用时）",
+            "行业/概念板块收盘快照与成分关系变更",
+            "公共数据源健康与覆盖率归档"
+          ]
+        }
+      ],
+      "freshness_policy": "以数据自身发布日期/交易日期为准；记录 source_timestamp、collected_at、data_date、source_id、coverage、quality。非实时数据不因盘中分钟变化重复抓取。"
+    },
+    "fixed_intraday": {
+      "description": "盘中需要定时刷新但不要求连续实时的数据，统一窗口采集、合并重复请求。",
+      "windows": [
+        "09:35",
+        "10:05",
+        "10:35",
+        "11:05",
+        "11:35",
+        "13:05",
+        "13:35",
+        "14:05",
+        "14:35"
+      ],
+      "shared_data": [
+        "全市场快照",
+        "主要指数快照",
+        "行业/概念板块快照",
+        "板块成分股（按变更/缓存到期刷新）",
+        "公共资金流/龙虎榜增量（来源可用时）"
+      ],
+      "rules": [
+        "相同数据类型、相同标的范围、相同字段和相同新鲜度要求合并为一次请求。",
+        "数据采集窗口与业务单元启动解耦；单元不等待采集队列。",
+        "盘中定时采集不覆盖 realtime_staggered 的分钟级请求。"
+      ]
+    },
+    "realtime_staggered": {
+      "description": "做T及其他对分钟级变化敏感的数据，独立队列、错峰运行；间隔是目标采集节奏，不承诺免费数据源或 GitHub Actions 能达到秒级/准点。",
+      "slots": [
+        {
+          "unit_id": "u09_candidate_t",
+          "offset_minute": 0,
+          "interval_minutes": 2,
+          "data": [
+            "候选标的分时/分钟行情",
+            "日内高低点与成交量/成交额增量",
+            "VWAP/分时均价与价格偏离"
+          ],
+          "scope": "public_candidate_symbols",
+          "destination": "shared facts only when safe and reusable; unit-local evidence remains primary"
+        },
+        {
+          "unit_id": "u13_fund_flow",
+          "offset_minute": 2,
+          "interval_minutes": 4,
+          "data": [
+            "公开资金流排行/可用资金增量",
+            "候选标的成交额、换手与价格相对均价代理指标"
+          ],
+          "scope": "public_market_and_candidate_symbols",
+          "limitation": "平台估算/代理口径必须保留来源说明，不等同真实主力资金"
+        },
+        {
+          "unit_id": "u18_intraday_scan",
+          "offset_minute": 1,
+          "interval_minutes": 4,
+          "data": [
+            "全市场或关注标的短周期行情增量",
+            "量价异动所需字段"
+          ],
+          "scope": "public_market_or_watch_symbols"
+        },
+        {
+          "unit_id": "u08_position_t",
+          "mode": "local_private_only",
+          "interval_minutes": 2,
+          "data": [
+            "用户授权的真实持仓行情关联与做T观察输入"
+          ],
+          "scope": "private_user_positions",
+          "destination": "u08 private store only; never shared_pool, exports, public runner or other units"
+        }
+      ],
+      "scheduling_note": "错峰采用不同 minute offset/slot；如底层调度器不能保证 offset，则使用独立触发任务或任务内节流，不把多个高频单元塞入同一时刻。"
+    }
+  },
+  "unit_requirements": [
+    {
+      "unit_id": "u01_leader",
+      "unit": "龙头选股",
+      "queues": [
+        "daily_batch",
+        "fixed_intraday"
+      ],
+      "data": [
+        "全市场行情",
+        "行业/概念板块快照",
+        "板块成分股",
+        "个股日线K线"
+      ],
+      "refresh": "盘中固定窗口；日线每日一次；K线缺失可自行补采",
+      "sources": "U14 shared facts + Sina/其他公开行情源 fallback",
+      "status": "initial_mapping"
+    },
+    {
+      "unit_id": "u02_second_leader",
+      "unit": "补涨龙/替补龙",
+      "queues": [
+        "daily_batch",
+        "fixed_intraday"
+      ],
+      "data": [
+        "全市场行情",
+        "板块快照与成分股",
+        "个股日线K线",
+        "龙头关系所需公开行情事实"
+      ],
+      "refresh": "盘中固定窗口；日线每日一次",
+      "sources": "shared facts + unit-specific fallback",
+      "status": "initial_mapping"
+    },
+    {
+      "unit_id": "u03_old_leader",
+      "unit": "老龙头复活",
+      "queues": [
+        "daily_batch"
+      ],
+      "data": [
+        "历史日线K线",
+        "历史龙头/板块关联",
+        "公司基础资料与公告事件"
+      ],
+      "refresh": "每日批量；历史资料按缺口补齐",
+      "sources": "公开行情/公告源",
+      "status": "initial_mapping"
+    },
+    {
+      "unit_id": "u04_ambush",
+      "unit": "低位潜伏",
+      "queues": [
+        "daily_batch",
+        "fixed_intraday"
+      ],
+      "data": [
+        "全市场行情",
+        "板块快照与成分股",
+        "个股历史日线K线",
+        "公告/政策催化原文"
+      ],
+      "refresh": "日线每日一次；盘中固定窗口",
+      "sources": "shared facts + announcement/public source fallback",
+      "status": "initial_mapping"
+    },
+    {
+      "unit_id": "u05_ecosystem",
+      "unit": "市场生态",
+      "queues": [
+        "daily_batch",
+        "fixed_intraday"
+      ],
+      "data": [
+        "全市场涨跌分布",
+        "指数",
+        "行业/概念板块",
+        "涨跌停/连板梯队与成交额统计"
+      ],
+      "refresh": "盘中固定窗口 + 收盘归档",
+      "sources": "U14 facts + public market source",
+      "status": "initial_mapping"
+    },
+    {
+      "unit_id": "u06_demon_radar",
+      "unit": "妖股情报雷达",
+      "queues": [
+        "daily_batch",
+        "fixed_intraday"
+      ],
+      "data": [
+        "全市场异动行情",
+        "题材/概念板块",
+        "板块成分股",
+        "公开公告/新闻/合规舆情源"
+      ],
+      "refresh": "盘中固定窗口；舆情/公告每日批量增量",
+      "sources": "shared facts + unit-specific research sources",
+      "status": "initial_mapping"
+    },
+    {
+      "unit_id": "u07_omission_scan",
+      "unit": "遗漏对照/曲线美",
+      "queues": [
+        "daily_batch",
+        "fixed_intraday"
+      ],
+      "data": [
+        "全市场行情",
+        "板块快照",
+        "个股日线K线",
+        "公开策略候选所需行情事实"
+      ],
+      "refresh": "盘中固定窗口；日线每日一次",
+      "sources": "shared facts + direct unit exports (business outputs not part of collection queue)",
+      "status": "initial_mapping"
+    },
+    {
+      "unit_id": "u08_position_t",
+      "unit": "Position-T持仓做T",
+      "queues": [
+        "realtime_staggered"
+      ],
+      "data": [
+        "授权真实持仓对应的分钟行情/盘口观察数据"
+      ],
+      "refresh": "本地私有错峰高频；间隔按本地采集能力配置",
+      "sources": "用户授权的私有输入 + 行情源",
+      "privacy": "STRICT_PRIVATE_LOCAL_ONLY",
+      "status": "initial_mapping"
+    },
+    {
+      "unit_id": "u09_candidate_t",
+      "unit": "Candidate-T非持仓做T",
+      "queues": [
+        "fixed_intraday",
+        "realtime_staggered"
+      ],
+      "data": [
+        "候选标的分钟/分时行情",
+        "VWAP/日内高低点",
+        "成交量/成交额增量",
+        "全市场基础快照",
+        "候选来源单元公开候选"
+      ],
+      "refresh": "实时队列目标2分钟；固定窗口读取全市场快照",
+      "sources": "Tencent minute + shared market facts + direct unit exports",
+      "status": "initial_mapping"
+    },
+    {
+      "unit_id": "u10_announcement",
+      "unit": "公告/公司事件/政策情报",
+      "queues": [
+        "daily_batch"
+      ],
+      "data": [
+        "上市公司公告原文/列表",
+        "监管/股权/业绩/经营/分红事件",
+        "政策公开原文"
+      ],
+      "refresh": "每日批量增量；对新候选可触发单元自行补查",
+      "sources": "Sina bulletin/CNINFO及其他官方披露源",
+      "status": "initial_mapping"
+    },
+    {
+      "unit_id": "u11_theme_sentiment",
+      "unit": "题材/产业链/社会舆情",
+      "queues": [
+        "daily_batch",
+        "fixed_intraday"
+      ],
+      "data": [
+        "行业/概念板块快照",
+        "板块成分股与领涨股",
+        "公开产业/新闻/合规舆情资料"
+      ],
+      "refresh": "板块固定窗口；产业/舆情每日批量增量",
+      "sources": "shared board facts + independent research sources",
+      "limitation": "社媒/传闻源覆盖不完整，缺失必须标注",
+      "status": "initial_mapping"
+    },
+    {
+      "unit_id": "u12_risk_profile",
+      "unit": "公司历史与风险档案",
+      "queues": [
+        "daily_batch"
+      ],
+      "data": [
+        "公司基础资料",
+        "历史公告/监管处分",
+        "财务与风险公开披露",
+        "退市/停复牌等状态"
+      ],
+      "refresh": "每日批量增量；事件触发补查",
+      "sources": "CNINFO/交易所/公开公司资料",
+      "status": "initial_mapping"
+    },
+    {
+      "unit_id": "u13_fund_flow",
+      "unit": "资金行为与市场资金数据",
+      "queues": [
+        "daily_batch",
+        "fixed_intraday",
+        "realtime_staggered"
+      ],
+      "data": [
+        "公开资金流排行/龙虎榜",
+        "成交额/换手",
+        "分时价格与均价偏离代理指标"
+      ],
+      "refresh": "固定窗口 + 实时队列目标4分钟错峰",
+      "sources": "Sina moneyflow/Tencent minute/Eastmoney LHB when available",
+      "limitation": "平台口径与代理指标不得冒充真实主力净流入",
+      "status": "initial_mapping"
+    },
+    {
+      "unit_id": "u14_market_feed",
+      "unit": "公共行情采集与快照",
+      "queues": [
+        "daily_batch",
+        "fixed_intraday"
+      ],
+      "data": [
+        "全市场行情",
+        "指数",
+        "行业/概念板块快照",
+        "证券基础清单与覆盖对账"
+      ],
+      "refresh": "盘前/盘中固定窗口/收盘批量",
+      "sources": "Sina/Tencent/other public market sources",
+      "status": "initial_mapping"
+    },
+    {
+      "unit_id": "u15_global_review",
+      "unit": "盘前外部市场回顾",
+      "queues": [
+        "daily_batch"
+      ],
+      "data": [
+        "美股/港股主要指数隔夜表现",
+        "汇率/大宗商品/宏观公开信息（可用时）"
+      ],
+      "refresh": "08:40每日批量",
+      "sources": "Sina global market + public macro sources",
+      "status": "initial_mapping"
+    },
+    {
+      "unit_id": "u16_prewarm",
+      "unit": "交易日预热",
+      "queues": [
+        "daily_batch"
+      ],
+      "data": [
+        "昨日各策略公开候选",
+        "收盘价/高低点/关键价位",
+        "U10公告摘要"
+      ],
+      "refresh": "08:40读取前一日缓存；本身主要消费单元成果，不重复采集",
+      "sources": "shared facts + direct unit exports",
+      "status": "initial_mapping"
+    },
+    {
+      "unit_id": "u17_auction",
+      "unit": "集合竞价观察",
+      "queues": [
+        "fixed_intraday"
+      ],
+      "data": [
+        "集合竞价阶段全市场快照",
+        "指数/板块竞价快照",
+        "竞价成交量与价格变化"
+      ],
+      "refresh": "09:20竞价窗口；独立于分钟做T队列",
+      "sources": "U14 + available auction-capable public source",
+      "status": "initial_mapping"
+    },
+    {
+      "unit_id": "u18_intraday_scan",
+      "unit": "盘中动态扫描",
+      "queues": [
+        "fixed_intraday",
+        "realtime_staggered"
+      ],
+      "data": [
+        "全市场固定窗口行情",
+        "重点标的分钟行情/量价异动字段"
+      ],
+      "refresh": "固定窗口 + 实时队列目标4分钟，错开U13",
+      "sources": "shared facts + Tencent minute fallback",
+      "status": "initial_mapping"
+    },
+    {
+      "unit_id": "u19_double_check",
+      "unit": "二次扫描与复核",
+      "queues": [
+        "fixed_intraday"
+      ],
+      "data": [
+        "全市场/候选行情快照",
+        "指数/板块变化",
+        "个股日线/分钟线（按复核对象）"
+      ],
+      "refresh": "固定窗口按需读取，不独立重复全市场采集",
+      "sources": "shared facts + direct unit exports",
+      "status": "initial_mapping"
+    },
+    {
+      "unit_id": "u20_afternoon_watch",
+      "unit": "午后动态观察",
+      "queues": [
+        "fixed_intraday"
+      ],
+      "data": [
+        "午后全市场行情",
+        "指数/板块变化",
+        "重点候选分钟行情"
+      ],
+      "refresh": "13:05/13:35/14:05固定窗口",
+      "sources": "shared facts + targeted fallback",
+      "status": "initial_mapping"
+    },
+    {
+      "unit_id": "u21_tail_watch",
+      "unit": "尾盘观察",
+      "queues": [
+        "fixed_intraday"
+      ],
+      "data": [
+        "尾盘全市场快照",
+        "重点候选分钟行情/尾盘量价"
+      ],
+      "refresh": "14:35固定窗口；不需要独立重复公共快照",
+      "sources": "shared facts + Tencent minute fallback",
+      "status": "initial_mapping"
+    },
+    {
+      "unit_id": "u22_close_archive",
+      "unit": "收盘归档与当日复盘",
+      "queues": [
+        "daily_batch"
+      ],
+      "data": [
+        "当日共享facts快照与来源元数据",
+        "单元公开exports索引",
+        "收盘日线/指数/板块"
+      ],
+      "refresh": "15:10收盘批量归档",
+      "sources": "shared facts + unit exports",
+      "status": "initial_mapping"
+    },
+    {
+      "unit_id": "u23_daily_review",
+      "unit": "每日策略复盘",
+      "queues": [
+        "daily_batch"
+      ],
+      "data": [
+        "各策略当日公开输出",
+        "收盘日线/指数/板块",
+        "公告/资金等证据引用"
+      ],
+      "refresh": "15:10收盘后；不重复采集单元输出",
+      "sources": "unit exports + shared facts",
+      "status": "initial_mapping"
+    },
+    {
+      "unit_id": "u24_weekly_review",
+      "unit": "每周策略效果评估",
+      "queues": [
+        "daily_batch"
+      ],
+      "data": [
+        "历史日线与推荐日期对齐数据",
+        "周度市场/板块统计",
+        "策略公开历史输出"
+      ],
+      "refresh": "周五收盘后批量；缺口补齐",
+      "sources": "historical market data + unit exports",
+      "status": "initial_mapping"
+    },
+    {
+      "unit_id": "u25_monthly_review",
+      "unit": "每月复盘与升级研究",
+      "queues": [
+        "daily_batch"
+      ],
+      "data": [
+        "月度历史行情",
+        "行业/板块周期数据",
+        "策略历史与宏观政策资料"
+      ],
+      "refresh": "每月收盘后批量；缺口补齐",
+      "sources": "historical market data + public macro sources + unit exports",
+      "status": "initial_mapping"
+    },
+    {
+      "unit_id": "u26_learning",
+      "unit": "自我学习与案例知识",
+      "queues": [
+        "daily_batch"
+      ],
+      "data": [
+        "成功/失败/漏判案例对应后续行情",
+        "数据源失败与覆盖记录",
+        "策略公开历史输出"
+      ],
+      "refresh": "每日收盘后增量；历史回测数据按需补齐",
+      "sources": "unit histories + shared facts",
+      "status": "initial_mapping"
+    },
+    {
+      "unit_id": "u27_display",
+      "unit": "推荐展示与用户通知",
+      "queues": [
+        "daily_batch"
+      ],
+      "data": [
+        "各单元正式公开输出",
+        "关键事实引用与收盘行情"
+      ],
+      "refresh": "15:10收盘后读取，不独立重复采集",
+      "sources": "unit exports + shared facts",
+      "status": "initial_mapping"
+    }
+  ],
+  "validation": {
+    "status": "pending_runtime_audit",
+    "note": "本版按当前代码、SYSTEM_OVERVIEW 与 PROGRESS 做首轮需求登记；尚未逐个函数调用级核验所有数据字段、真实接口与实际耗时。下一步逐项核对调用点并补齐字段、symbol scope、source id、freshness SLA、缓存键与失败回退。"
+  }
+}

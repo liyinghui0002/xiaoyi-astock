@@ -8,7 +8,7 @@ from __future__ import annotations
 from collections import Counter
 from typing import Any
 
-from core import pool
+from core import unit_exchange
 from core.unit import UnitBase
 
 STRATEGY_UNITS = ["u01_leader", "u02_second_leader", "u03_old_leader", "u04_ambush",
@@ -31,7 +31,7 @@ class U25MonthlyReview(UnitBase):
         ver_counter: Counter = Counter()
         unit_days: dict[str, set] = {}
         for uid in STRATEGY_UNITS:
-            for r in pool.read_output_history(uid, mode=self.mode):
+            for r in unit_exchange.read_output_history(uid, mode=self.mode):
                 dd = r.get("data_date") or ""
                 month = dd[:7]
                 if month:
@@ -54,7 +54,7 @@ class U25MonthlyReview(UnitBase):
             raw.append({"symbol": f"MONTH:{uid}", "name": uid, "score": None,
                         "reason": f"覆盖{nd}个交易日；版本{ver_counter.get(f'{uid}@v2.0.0', 0)}次发布",
                         "evidence": {"active_days": nd, "months": months},
-                        "source_ids": [f"pool:{uid}"], "source_timestamp": months[-1],
+                        "source_ids": [f"unit:{uid}"], "source_timestamp": months[-1],
                         "risks": [], "invalid_conditions": []})
 
         accumulating = len(months) < 2
@@ -69,7 +69,7 @@ class U25MonthlyReview(UnitBase):
                              "规则版本演进 A/B：新旧版本并行跑一周对比推荐质量",
                              "将 U19 复核存疑率纳入策略权重调整依据",
                          ]},
-            "source_ids": ["pool:outputs_history"], "source_timestamp": months[-1],
+            "source_ids": ["unit_exports:history"], "source_timestamp": months[-1],
             "risks": ["数据积累中：当前所有统计均基于极小样本"],
             "invalid_conditions": ["月度结论需≥2个月数据才可产出"],
         }

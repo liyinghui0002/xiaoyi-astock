@@ -1,13 +1,13 @@
 """运行状态仓库中转（runtime-data 分支，单提交快照，force 更新）。
 
-restore：从 runtime-data 分支取回 data/（状态库 + 共享池），facts 解压还原。
+restore：从 runtime-data 分支取回 data/（单元状态、单元 exports、共享原始 facts），facts 解压还原。
 save   ：把生产运行数据打包成单根提交 force-push 到 runtime-data。
 
 红线与瘦身：
 - u08_position_t 目录（用户持仓私有）永不上传；
 - 测试库 state.test.sqlite / shared_pool-test / logs / .lock 永不上传；
 - facts 每 kind/date 只保留最新 4 份快照并 gzip；日期超过 7 天的 facts 清除
-  （outputs 事件流与各单元状态库是追加式历史，完整保留）。
+  （单元 exports 与各单元状态库是各自归属的追加式历史）。
 """
 from __future__ import annotations
 
@@ -26,11 +26,44 @@ BRANCH = "runtime-data"
 FACT_KEEP_PER_DAY = 4
 FACT_KEEP_DAYS = 7
 EXCLUDE_UNITS = {"u08_position_t"}
+# Explicit allowlist for non-SQLite private research artifacts that must survive
+# ephemeral GitHub Actions runners. Add each unit-owned path here after privacy review.
+# Paths are relative to data/units/<unit_id>; test/ and state.test.sqlite are never staged.
+PRIVATE_ARTIFACTS = {
+    "u26_learning": ("cases.jsonl",),
+}
 
 
 def git(*args: str, check: bool = True, env=None) -> subprocess.CompletedProcess:
     return subprocess.run(["git", *args], cwd=ROOT, check=check,
                           capture_output=True, text=True, env=env)
+
+
+
+def _migrate_legacy_outputs() -> None:
+    """把旧版共享池成果复制到提供方 exports；共享池原件继续保留为备用副本。"""
+    legacy = DATA / "shared_pool" / "outputs"
+    if not legacy.is_dir():
+        return
+    for provider in sorted(legacy.iterdir()):
+        if not provider.is_dir() or provider.name in EXCLUDE_UNITS:
+            continue
+        src_latest = provider / "latest.json"
+        src_events = provider / "events.jsonl"
+        if not src_latest.is_file() and not src_events.is_file():
+            continue
+        dst = DATA / "units" / provider.name / "exports"
+        dst.mkdir(parents=True, exist_ok=True)
+        copied = []
+        for src in (src_latest, src_events):
+            target = dst / src.name
+            # 单元主副本已有文件时不覆盖；仅补齐缺失文件。
+            if src.is_file() and not target.exists():
+                shutil.copy2(src, target)
+                copied.append(src.name)
+        if copied:
+            print(f"[restore] legacy outputs copied: {provider.name} -> units/{provider.name}/exports ({', '.join(copied)})")
+    # 保留 shared_pool/outputs 原件，作为第二信息来源与故障备用。
 
 
 def restore() -> None:
@@ -41,6 +74,7 @@ def restore() -> None:
     # 只取 data/，不碰工作区代码
     git("checkout", "FETCH_HEAD", "--", "data")
     git("reset", "-q", "--", "data")  # 取消暂存，避免污染后续 main 提交
+    _migrate_legacy_outputs()
     n = 0
     for gz in DATA.rglob("*.json.gz"):
         raw = gz.with_suffix("")  # *.json
@@ -65,10 +99,36 @@ def _stage(staging: Path) -> None:
                     dst = staging / "data" / "units" / ud.name / fname
                     dst.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copy2(src, dst)
-    # 2) 共享池 outputs（公开结论，追加式事件流）
-    out_src = DATA / "shared_pool" / "outputs"
-    if out_src.exists():
-        shutil.copytree(out_src, staging / "data" / "shared_pool" / "outputs")
+            # Persist only production exports under the unit that owns them.
+            # Test exports and U08 private Position-T exports are excluded.
+            export_src = ud / "exports"
+            if export_src.is_dir():
+                dst_export = staging / "data" / "units" / ud.name / "exports"
+                dst_export.mkdir(parents=True, exist_ok=True)
+                for fname in ("latest.json", "events.jsonl"):
+                    src_export = export_src / fname
+                    if src_export.is_file():
+                        shutil.copy2(src_export, dst_export / fname)
+            # Only explicitly reviewed paths are copied; never sweep arbitrary files.
+            for rel in PRIVATE_ARTIFACTS.get(ud.name, ()):
+                src = ud / rel
+                if not src.is_file() or "test" in src.parts:
+                    continue
+                dst = staging / "data" / "units" / ud.name / rel
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src, dst)
+    # 2) 共享池同时保留获准公开的单元成果备份副本；U08 永不进入。
+    backup_src = DATA / "shared_pool" / "outputs"
+    if backup_src.exists():
+        for provider in sorted(backup_src.iterdir()):
+            if not provider.is_dir() or provider.name in EXCLUDE_UNITS:
+                continue
+            for fname in ("latest.json", "events.jsonl"):
+                src = provider / fname
+                if src.is_file():
+                    dst = staging / "data" / "shared_pool" / "outputs" / provider.name / fname
+                    dst.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(src, dst)
     # 3) facts：限日期、限份数、gzip
     facts_src = DATA / "shared_pool" / "facts"
     if facts_src.exists():

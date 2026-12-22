@@ -133,7 +133,7 @@ def main() -> int:
         r = _run_one(uid, cls, args.mode, args.force)
         summary["receipts"].append({k: r.get(k) for k in
                                     ("unit_id", "status", "written", "coverage",
-                                     "published_to_pool", "reason", "error",
+                                     "published_to_pool", "published_to_unit", "reason", "error",
                                      "failure_stage", "error_type", "cleanup_error_type",
                                      "previous_status")})
         print(f"[{now_iso()}] {uid}: {r.get('status')}", flush=True)
@@ -161,11 +161,11 @@ def _finish(summary: dict) -> None:
     if step_summary:
         lines = [f"## 小艺分组运行：{summary['group']}（{summary['mode']}）",
                  f"- 状态：{summary.get('status')} ｜ 时段：{summary['phase']} ｜ 交易日：{summary['trade_day']}",
-                 "", "| 单元 | 状态 | 写入 | 入池 |", "|---|---|---|---|"]
+                 "", "| 单元 | 状态 | 写入 | 单元导出 |", "|---|---|---|---|"]
         for r in summary["receipts"]:
             w = (r.get("written") or {}).get("total", "-")
             lines.append(f"| {r.get('unit_id')} | {r.get('status')} | {w} | "
-                         f"{r.get('published_to_pool', '-')} |")
+                         f"{r.get('published_to_unit', r.get('published_to_pool', '-'))} |")
         with open(step_summary, "a", encoding="utf-8") as f:
             f.write("\n".join(lines) + "\n")
 
