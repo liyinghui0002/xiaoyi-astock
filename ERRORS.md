@@ -550,3 +550,13 @@
 - 已调整全量验收组构造：保留生产intraday组中的U09；全量验收组跳过其intraday位置，改在daily组U07之后运行一次。避免在同一测试run重复写同一单元事件，同时让全量验收直接核验六个订阅源的最终消费。
 - 新增回归断言：U09在intraday组和daily组均存在；在`GROUPS[all]`仅出现一次且位于U07之后。
 - 新一轮全市场Runner待回执；此前Run 51013011597使用前一版全量顺序，不能证明六源消费已修复。
+
+
+### E-67 共享输出缺少上游消费谱系，单元回执无法完整还原跨单元证据链（已实现兼容增量，验证待回执，2026-12-22）
+
+- 现象：`facts`层已有fact_id/fact_version及UnitBase消费追踪，但`pool.publish()`原先只保存发布者、发布时间、业务日期、run_id、rule_version和payload；消费者读取其他单元公开输出时没有统一登记实际读取引用。即使每个单元success，也无法从共享输出完整追溯其上游来源。
+- 根因：事实消费追踪与共享输出消费追踪分属两套契约，未在UnitBase运行上下文和公开输出发布记录中贯通。
+- 最小实现：共享池新增`track_consumed_outputs()`，由read_output/read_all_outputs/read_output_history登记实际读取引用；UnitBase在analyze期间同时追踪consumed_facts和consumed_outputs，并将两者写入本次公开输出lineage与运行回执；分组Runner回执增加consumed_outputs及计数。
+- 兼容边界：pool.publish新增可选lineage参数；旧调用仍可用并标记untracked。旧latest/events不迁移，读取时标记legacy_untracked。只保存引用元数据，不复制上游payload，不触碰私有SQLite/持仓，不改变单元算法和调度。
+- 回归：新增test_pool_lineage.py覆盖新lineage写入、latest/history/all读取去重、旧输出读取、旧publish签名兼容；CI workflow已纳入该测试。
+- 状态：实现已提交隔离分支，专项CI及全市场Runner待回执；修复前或head较早的Runner不能替代本次验收。若CI失败先按最小差异修复，不放宽兼容边界。
