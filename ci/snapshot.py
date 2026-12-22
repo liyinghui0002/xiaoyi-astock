@@ -80,10 +80,7 @@ def _stage(staging: Path) -> None:
                 dst = staging / "data" / "units" / ud.name / rel
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(src, dst)
-    # 2) 共享池 outputs（公开结论，追加式事件流）
-    out_src = DATA / "shared_pool" / "outputs"
-    if out_src.exists():
-        shutil.copytree(out_src, staging / "data" / "shared_pool" / "outputs")
+    # 2) shared_pool 只保存公共原始 facts，不保存单元整理后的 outputs。
     # 3) facts：限日期、限份数、gzip
     facts_src = DATA / "shared_pool" / "facts"
     if facts_src.exists():
