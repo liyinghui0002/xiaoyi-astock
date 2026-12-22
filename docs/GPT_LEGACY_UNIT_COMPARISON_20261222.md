@@ -253,3 +253,5 @@ U13时间精度边界最新fact-lineage Run 51128936970/51128949072通过，119�
 - 最新U09全市场隔离Runner Run 51134496986仍在执行；真实跨运行标签成熟度仍待盘中样本积累。
 
 - 最新全市场隔离Runner Run 51134496986 / Job 157913665010，精确SHA cebc7df20ef14fd73c7a8337859d001a2f6a0129 completed/success：26公开单元24 success/2 skipped/0 failed；U09 1/3/6窗口各10条observed、minute_fail=0、共享bar审计10/10通过。forward_label_events=0是无成熟前序样本，不代表功能失败。
+
+- U10/U11/U12事件证据结构统一标记rule_version v2.0.1；规则版本回归测试已纳入fact-lineage Run 51135564922 / Job 157917409622，29组/128项测试通过。全市场最新Runner Run 51135503127仍待终态，不提前宣称最新版本全市场复验完成。
