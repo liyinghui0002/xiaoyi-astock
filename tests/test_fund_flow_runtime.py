@@ -67,7 +67,7 @@ class FundFlowRuntimeTests(unittest.TestCase):
                 self.assertTrue(receipt["selfcheck"]["ok"], receipt)
                 self.assertTrue(any(x["kind"] == "market_all" for x in receipt["consumed_facts"]))
                 self.assertEqual(receipt["coverage"]["top_n"], 25)
-                self.assertEqual(receipt["coverage"]["minute_ok"], 1)
+                self.assertEqual(receipt["coverage"]["minute_ok"], 10)
                 self.assertEqual(receipt["coverage"]["minute_fail"], 0)
 
                 test_db = units_data / "u13_fund_flow" / "state.test.sqlite"
