@@ -1,0 +1,35 @@
+name: Leader and demon seven-stock QTrade counterfactual replay
+
+on:
+  push:
+    branches:
+      - gpt/u06-narrative-fund-loop-20261223
+    paths:
+      - "scripts/replay_leader_demon_qtrade.py"
+      - "scripts/replay_qtrade_u28_universe.py"
+      - ".github/workflows/replay-leader-demon-qtrade.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  seven-stock-counterfactual-replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Parquet reader
+        run: pip install pyarrow
+      - name: Verify QTrade annual shards and replay U03/U06 on seven historical cutoffs
+        run: python scripts/replay_leader_demon_qtrade.py
+      - name: Upload counterfactual replay evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: leader-demon-seven-stock-qtrade-replay
+          path: artifacts/leader_demon_qtrade_counterfactual_replay.json
+          if-no-files-found: warn
+          retention-days: 14
