@@ -7,6 +7,7 @@
 """
 from __future__ import annotations
 
+import html
 import json
 import re
 from typing import Any
@@ -297,14 +298,28 @@ BULLETIN_RE = re.compile(
 )
 
 
+def _bulletin_row_publish_date(page_html: str, start: int, end: int) -> str:
+    """Extract a date only from the same HTML table row as the bulletin link."""
+    row_start = page_html.rfind("<tr", 0, start)
+    row_end = page_html.find("</tr>", end)
+    if row_start < 0 or row_end < 0:
+        return "missing"
+    row_html = page_html[row_start:row_end]
+    row_text = html.unescape(re.sub(r"<[^>]+>", " ", row_html))
+    match = re.search(r"(?<!\\d)(20\\d{2}-\\d{2}-\\d{2})(?!\\d)", row_text)
+    return match.group(1) if match else "missing"
+
+
 def bulletins(code: str, limit: int = 10) -> list[dict[str, Any]]:
     txt = fetch(BULLETIN_URL.format(code=code), encoding="gbk", timeout=15)
     out = []
     for m in BULLETIN_RE.finditer(txt):
         out.append({
-            "title": re.sub(r"\s+", " ", m.group(4)).strip(),
+            "title": re.sub(r"\\s+", " ", m.group(4)).strip(),
             "url": "http://vip.stock.finance.sina.com.cn" + m.group(1),
             "id": m.group(3),
+            # Date precision only; do not promote it to a full source timestamp.
+            "publish_date": _bulletin_row_publish_date(txt, m.start(), m.end()),
         })
     return out[:limit]
 
