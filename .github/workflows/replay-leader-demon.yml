@@ -27,6 +27,7 @@ jobs:
       - name: Rebuild historical full-market snapshot and replay U03/U06 hard gates
         run: python scripts/replay_leader_demon_baostock.py
       - name: Upload one-session replay evidence
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: leader-demon-market-probe-2024-11-13
