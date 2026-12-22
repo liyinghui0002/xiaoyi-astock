@@ -193,3 +193,82 @@ def ingest_all_xiaoyi_outputs(mode: str = "normal") -> dict[str, Any]:
         except Exception as exc:  # isolate each AI/unit output
             result["errors"].append({"unit_id": folder.name, "error": f"{type(exc).__name__}: {exc}"})
     return result
+
+
+def read_feedback_events() -> list[dict[str, Any]]:
+    """Read public inbox events across AI/unit namespaces; never reads U08."""
+    events = []
+    if not INBOX.exists():
+        return events
+    for ai_dir in sorted(INBOX.iterdir()):
+        if not ai_dir.is_dir():
+            continue
+        for unit_dir in sorted(ai_dir.iterdir()):
+            if not unit_dir.is_dir() or unit_dir.name in FORBIDDEN_UNITS:
+                continue
+            stream = unit_dir / "events.jsonl"
+            if not stream.exists():
+                continue
+            with stream.open(encoding="utf-8") as src:
+                for line in src:
+                    try:
+                        event = json.loads(line)
+                        if event.get("unit_id") not in FORBIDDEN_UNITS:
+                            events.append(event)
+                    except json.JSONDecodeError:
+                        continue
+    return events
+
+
+def build_comparison_report() -> dict[str, Any]:
+    """Cross-AI same-day/unit/symbol/stage comparison; descriptive, not a judge."""
+    from collections import defaultdict
+    grouped: dict[tuple, list] = defaultdict(list)
+    for event in read_feedback_events():
+        for item in event.get("symbols") or []:
+            key = (event.get("market_date"), event.get("unit_id"),
+                   item.get("symbol"), item.get("stage"))
+            grouped[key].append({
+                "ai_id": event.get("ai_id"),
+                "provider": event.get("provider"),
+                "model_name": event.get("model_name"),
+                "model_version": event.get("model_version"),
+                "strategy_version": event.get("strategy_version"),
+                "score": item.get("score"),
+                "rationale": item.get("rationale"),
+                "risk_flags": item.get("risk_flags") or [],
+                "source_run_id": event.get("source_run_id"),
+            })
+    rows = []
+    for (market_date, unit_id, symbol, stage), opinions in sorted(grouped.items()):
+        ai_ids = sorted({x.get("ai_id", "") for x in opinions})
+        scores = [x["score"] for x in opinions if isinstance(x.get("score"), (int, float))]
+        rows.append({
+            "market_date": market_date, "unit_id": unit_id, "symbol": symbol,
+            "stage": stage, "ai_count": len(ai_ids), "ai_ids": ai_ids,
+            "score_min": min(scores) if scores else None,
+            "score_max": max(scores) if scores else None,
+            "score_spread": round(max(scores) - min(scores), 2) if scores else None,
+            "opinions": opinions,
+            "note": "描述性对照；不同AI评分标尺未必可直接比较，不构成自动裁决",
+        })
+    return {
+        "generated_at": now_iso(), "event_count": len(read_feedback_events()),
+        "comparison_rows": len(rows), "rows": rows,
+        "limitations": [
+            "评分尺度由各AI独立定义，分数差异只作线索，不直接排名。",
+            "后续1/3/5/10交易日结果跟踪尚待实现。",
+            "本报告只读，不修改任何AI或业务单元策略。",
+        ],
+    }
+
+
+def save_comparison_report(report: dict[str, Any]) -> Path:
+    """Persist U26 comparison output separately from raw AI feedback."""
+    out = ROOT / "data" / "units" / "u26_learning" / "ai_comparisons"
+    out.mkdir(parents=True, exist_ok=True)
+    stream = out / "comparisons.jsonl"
+    with stream.open("a", encoding="utf-8") as dst:
+        dst.write(json.dumps(report, ensure_ascii=False, default=str) + "\\n")
+    _atomic_json(out / "latest.json", report)
+    return out / "latest.json"
