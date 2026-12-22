@@ -78,7 +78,8 @@ def aggregate_intraday_bars(ticks: list[dict[str, Any]], interval_minutes: int) 
             if seconds < previous_seconds:
                 return []
             bucket = minute_of_day // interval_minutes
-            point = {"time": stamp, "price": price, "tick": tick}
+            point = {"time": stamp, "price": price, "tick": tick,
+                     "minute": minute_of_day}
             bucket_points = groups.setdefault(bucket, [])
             if seconds == previous_seconds and bucket_points:
                 # Provider minute feeds can repeat the same timestamp; retain the
@@ -94,6 +95,7 @@ def aggregate_intraday_bars(ticks: list[dict[str, Any]], interval_minutes: int) 
     bars = []
     previous_bucket = None
     previous_volume = previous_amount = None
+    previous_coverage_status = "missing"
     for bucket, points in sorted(groups.items()):
         prices = [point["price"] for point in points]
         last_tick = points[-1]["tick"]
@@ -108,6 +110,8 @@ def aggregate_intraday_bars(ticks: list[dict[str, Any]], interval_minutes: int) 
         cum_volume = cumulative_value("cum_volume")
         cum_amount = cumulative_value("cum_amount")
         adjacent = previous_bucket is not None and bucket - previous_bucket == 1
+        observed_minute_count = len({point["minute"] for point in points})
+        coverage_status = "observed" if observed_minute_count == interval_minutes else "partial"
 
         def delta(current: float | None, previous: float | None) -> tuple[float | None, str]:
             if current is None or previous is None:
@@ -116,6 +120,8 @@ def aggregate_intraday_bars(ticks: list[dict[str, Any]], interval_minutes: int) 
                 return None, "gap_since_previous_bar"
             if current < previous:
                 return None, "cumulative_reset"
+            if coverage_status != "observed" or previous_coverage_status != "observed":
+                return None, "partial_bar"
             return round(current - previous, 6), "observed"
 
         volume_delta, volume_status = delta(cum_volume, previous_volume)
@@ -127,7 +133,9 @@ def aggregate_intraday_bars(ticks: list[dict[str, Any]], interval_minutes: int) 
             "open": prices[0], "high": max(prices), "low": min(prices), "close": prices[-1],
             "tick_count": len(points),
             "duplicate_ticks_removed": duplicate_ticks.get(bucket, 0),
-            "coverage_status": "observed" if len(points) >= interval_minutes else "partial",
+            "coverage_status": coverage_status,
+            "observed_minute_count": observed_minute_count,
+            "expected_minute_count": interval_minutes,
             "cum_volume": cum_volume, "cum_amount": cum_amount,
             "volume_delta": volume_delta, "volume_delta_status": volume_status,
             "amount_delta": amount_delta, "amount_delta_status": amount_status,
@@ -136,6 +144,7 @@ def aggregate_intraday_bars(ticks: list[dict[str, Any]], interval_minutes: int) 
         })
         previous_bucket = bucket
         previous_volume, previous_amount = cum_volume, cum_amount
+        previous_coverage_status = coverage_status
     return bars
 
 
