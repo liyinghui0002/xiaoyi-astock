@@ -244,29 +244,9 @@ def main() -> int:
     # Restore only the latest verified public market symbol universe. Never restore
     # unit state databases or shared business outputs into this isolated runner.
     restore_market_universe(ROOT / "data" / "shared_pool")
-    # Prime the test shared pool with a fresh real market snapshot first.
-    feed = run([sys.executable, "cli.py", "run", "u14_market_feed", "--test"])
-    print("=== U14 real market feed ===")
-    print(feed.stdout)
-    if feed.returncode != 0:
-        print(feed.stderr)
-        return 2
-
-    market = facts.read_fact("market_all", mode="test") or {}
-    rows = market.get("payload") or []
-    market_quality_problems = market_quality_issues(market, len(rows))
-    if len(rows) < 1000:
-        # Do not let a failed base collector suppress the other independent units.
-        # Run them against the available test facts (possibly none), record their
-        # own missing-input/skip receipts, and fail only the overall full-market
-        # acceptance through market_quality_issues below.
-        try:
-            feed_receipt = json.loads(feed.stdout)
-        except json.JSONDecodeError:
-            feed_receipt = {"raw": feed.stdout[-2000:]}
-        print(json.dumps({"warning": "real market_all missing or too small; continuing independent units",
-                          "rows": len(rows), "fact": market.get("kind"),
-                          "u14_feed_receipt": feed_receipt}, ensure_ascii=False, default=str))
+    # GROUPS["all"] starts with U14 exactly once, then runs all consumers against
+    # that same market_all fact version. Do not prime U14 separately: a second feed
+    # would overwrite the snapshot after early consumers had already read the first.
 
     # Exercise every public unit through the existing independent runner.
     # --force only bypasses phase gates in this isolated test run; no production DB/pool
@@ -277,6 +257,18 @@ def main() -> int:
     if grouped.returncode != 0:
         print(grouped.stderr)
         return 4
+
+    # Read back the single U14 snapshot produced at the head of GROUPS["all"].
+    market = facts.read_fact("market_all", mode="test") or {}
+    rows = market.get("payload") or []
+    market_quality_problems = market_quality_issues(market, len(rows))
+    if len(rows) < 1000:
+        # Do not let a failed base collector suppress the other independent units.
+        # The runner continues each unit independently; overall acceptance still
+        # fails through market_quality_issues below.
+        print(json.dumps({"warning": "real market_all missing or too small; continuing independent units",
+                          "rows": len(rows), "fact": market.get("kind")},
+                         ensure_ascii=False, default=str))
 
     receipt_files = sorted((ROOT / "data" / "logs").glob("ci_all_*.json"))
     if not receipt_files:
