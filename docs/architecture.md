@@ -26,6 +26,7 @@
 1. **单元独立性**：单元可单独运行；失败不影响他人；无中央调度；registry 仅用于命令行定位。
 2. **池契约**（core/pool.py）：
    - `publish(unit_id, payload)` → `outputs/<uid>/latest.json` + `events.jsonl`（追加式）；
+   - 选股单元可按需发布可选的 `recommend` / `candidate` / `watch` 列表；`watch` 是早期研究观察，不等于交易信号；消费者必须兼容旧输出中缺少可选字段的情况。
    - 任何单元/复盘/展示只允许 `read_output()/read_all_outputs()` 读取，禁止写别人的 outputs；
    - 发布失败不阻塞业务（返回 False 并记入回执）。
 3. **事实契约**（core/facts.py）：

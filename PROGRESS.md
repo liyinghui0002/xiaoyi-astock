@@ -213,3 +213,14 @@
 - **详细矩阵**：`docs/GPT_LEGACY_UNIT_COMPARISON_20261222.md`。
 - **下一步**：P1先做U01–U07到U09的早期研究样本宽入口，保留现有Candidate-T评分和推荐阈值不变；再补事件/关系生命周期与标准5分钟bar/T结果回标。
 - **边界**：本次只新增对照文档并同步蓝图/一览表；未从旧仓复制业务代码，未修改小艺main，未合并PR #31，未引入中央调度或全局门禁。
+
+
+---
+
+## 十一、2026-12-22 Candidate-T早期观察样本宽入口（隔离分支实现）
+
+- **根因**：U01/U02/U03/U04/U06/U07内部均有个股watch箱，但共享池publish只输出recommend/candidate；U09仅读取这两类，因此早期观察样本无法进入Candidate-T研究。U05的watch是ENV:MARKET市场整体背景，不是个股样本，明确排除。
+- **代码改动**：六个个股策略单元仅在publish增加精简watch列表（symbol/name/score）；U09保留原recommend/candidate读取逻辑，再补读watch-only样本。已有recommend/candidate归属不被watch覆盖；异常watch条目忽略。
+- **未改动**：评分公式、阈值、行情过滤、分时数据读取、U08持仓私有边界、core公共基座、单元锁、registry、运行时段、调度器。
+- **测试状态**：新增 `tests/test_candidate_t_watch_input.py`，覆盖watch-only进入研究箱、既有recommend优先、异常watch忽略；分支Actions执行结果待回读，当前不标记测试通过。
+- **部署边界**：只提交到 `gpt/p0-fact-lineage-20261222`；main未修改、PR #31未合并。该功能仅扩大研究样本，不代表T信号、买卖建议或自动交易。

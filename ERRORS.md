@@ -31,6 +31,7 @@
 | E-23 | 全市场行情采集盘中不完整 | 2026-12-22 10:18 双环境复现：u14 partial，56 页只拿到 5203 只，对账 gap=379，duplicates_removed=379 | sina 排行接口默认按涨跌幅排序，盘中价格实时变动导致页间漂移；E-11 的去重只防重复，未治漏股 | u14 改用 sort="symbol", asc=1 稳定排序分页；修复后 symbols=5582、gap=0、dup=0、status=success（详见 docs/self_learning/） |
 | E-24 | 定时 cron 全部未触发（schedule 事件 0） | 工作流 2026-12-21 23:31(+08) 加入 main 后，次日 UTC 00:40/01:20/01:35/02:05 四个计划时点均无 schedule run；workflow active、手动 dispatch 成功 | GitHub 官方承认 schedule 高负载会延迟甚至丢弃；新仓库首次 schedule 注册延迟为待验证假设（gpt 分支 E-20 同案登记）；无本地可查证手段，不可归咎于 Runner/数据源 | 治本三合一：(1) 新增每小时 watchdog cron（7 * * * 1-5）+ ci/run_group.py catchup_plan 补跑“该跑未跑”的组（盘中组 75 分钟节流）；(2) snapshot 中转当日 ci 回执供跨运行判定；(3) 修改默认分支 cron 本身即触发 GitHub 重新注册 schedule（官方排障路径）；后续每交易日核对 Actions 是否出现 event=schedule 回执 |
 | E-26 | ci/snapshot.py 直接运行报 ModuleNotFoundError: No module named 'core' | 2026-12-22 watchdog 首_runner 验证：17 单元全绿但 snapshot save 步骤失败，本次补跑的状态未中转（下次运行需重跑补齐） | S-24 改动在 snapshot.py 内 import core.clock，而该脚本被 `python3 ci/snapshot.py` 直接运行时 sys.path[0] 是 ci/ 目录，仓库根不在路径 | snapshot.py 顶部 sys.path.insert(0, ROOT)；本地直接运行 restore/_stage 冒烟验证通过；watchdog 回执判定同步加 mode!=test 过滤 |
+| E-27 | U01/U02/U03/U04/U06/U07内部已有个股watch箱，但未发布到共享池；U09只读recommend/candidate，早期观察样本无法进入Candidate-T研究 | 各策略publish契约遗漏watch字段，非评分或行情问题 | 六个单元追加精简watch公开字段；U09补读watch，保持既有recommend/candidate归属优先；watch仅研究入口，不升级为交易信号 |
 
 ## 二、通用防错规则（接手必读）
 
@@ -70,3 +71,12 @@
 | E-25 | 同左 | ✅ 已治理（2026-12-22）：两个泄漏测试文件已从 main 移除（属未合并分支工作，待其随模块一起回归）；main unittest 恢复全绿（新增 tests/test_trade_calendar.py 6 项通过） |
 
 （注：E-19/E-20/E-21 由并行分支 gpt/unit-runtime-health-fix-20261222 登记，尚未合入 main；编号已避开）
+
+
+### E-27 修复边界（2026-12-22，隔离分支）
+
+- 该问题是共享池输出契约的功能缺口，不是单元运行崩溃；不修改 core/pool.py、core/unit.py、registry、调度器或单元锁。
+- watch字段为可选增量。旧输出没有watch时，U09继续按原recommend/candidate路径工作；某个来源缺失不影响其他来源。
+- U09仍先按原顺序收集recommend/candidate，再补入watch-only股票；watch不覆盖已存在的recommend/candidate来源归属。
+- 原market_all过滤、分钟行情观察、评分公式、阈值均不变；未达到原有行情条件的观察样本不会因此变成T候选或推荐。
+- 测试须单独验证watch-only、原推荐优先、异常watch条目忽略；生产Runner与真实盘中验证另行记录。
