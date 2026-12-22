@@ -59,7 +59,7 @@
 | U25 | u25_monthly_review | 每月复盘与升级研究 | ✅ v2 完成 | |
 | U26 | u26_self_learning | 自我学习与案例知识 | ✅ v2 完成 | |
 | U27 | u27_notify | 推荐展示与用户通知 | ✅ v2 完成 | |
-| U28 | u28_pre_layout | 低位反复异动与资金预布局观察 | 🧪 独立研究观察（自动入口已启用） | Top80+全市场快照事件队列；工作日10:25独立cron、watchdog补跑、dispatch已合入main；PR #33 merge `86d47df`；CI 45/45；等待首次生产schedule回执及跨workflow状态回读 |
+| U28 | u28_pre_layout | 低位反复异动与资金预布局观察 | 🧪 独立研究观察（自动入口已启用） | Top80+全市场快照事件队列；工作日10:25独立cron、watchdog补跑、dispatch已合入main；PR #33 merge `86d47df`、PR #36 merge `9ff5ccbf`；watchdog当日快照完成判定修复已上线；PR #36分支CI 49/49；等待首次生产schedule回执及跨workflow状态回读 |
 
 ## 四、v2 相比 v1（repo/astock）的关键修复
 
@@ -424,7 +424,7 @@
 - **已验证**：调度隔离CI Run 51176304162 / Job 158058869042 SUCCESS，42/42；最新研究测试Run 51177883147 / Job 158064383853 SUCCESS。
 - **尚未验证**：默认分支已启用schedule配置，但尚无首次U28 schedule生产run回执；真实market_all新鲜度、U28私有SQLite跨workflow回读、20日同时间槽基线预热、队列积压与连续运行稳定性仍待验收。不得把“定时配置已合入”写成“连续观察已验收”。
 - **下一步**：首次工作日10:25自动触发后核对run/job日志、U28状态库快照与下一轮restore回读；检查market_all日期/采集时间、20日同槽基线预热和pending队列；不要求用户每天手动启动。
-- **本轮推进（2026-12-23）**：发现watchdog原先只要存在`prelayout`组回执就认定已运行，可能把`insufficient_data`、过期`market_all`或全市场快照零写入误判为完成；且watchdog自己补跑成功后没有把结果计入`prelayout`完成记录。已在独立分支修复：必须核验U28单元success、`fact_date`为当日、`broad_path_status`为ready/warming_up且`broad_snapshot_rows_written>0`；watchdog补跑成功也会登记为完成，避免重复跑。新增4项回归测试；Actions Run 51187229064 / Job 158096808577 SUCCESS，49/49通过；尚未合并main。
+- **本轮推进（2026-12-23）**：发现watchdog原先只要存在`prelayout`组回执就认定已运行，可能把`insufficient_data`、过期`market_all`或全市场快照零写入误判为完成；且watchdog自己补跑成功后没有把结果计入`prelayout`完成记录。已在PR #36修复并于2026-12-23合入main（merge `9ff5ccbf5356409793c6a175527f9837e1e4513f`）：必须核验U28单元success、`fact_date`为当日、`broad_path_status`为ready/warming_up且`broad_snapshot_rows_written>0`；watchdog补跑成功也会登记为完成，避免重复跑。新增4项回归测试；Actions Run 51187464230 / Job 158097616416 SUCCESS，49/49通过。生产schedule及跨workflow状态恢复仍待验收。
 
 - U28运行状态快照隔离回归补充：新增`test_u28_private_state_is_in_runtime_snapshot_but_test_and_u08_data_are_not`，验证U28生产`state.sqlite`与config进入runtime-data打包、`state.test.sqlite`不进入、U08私有持仓目录排除。Actions Run 51185141916 / Job 158089565169 SUCCESS。该项是打包逻辑测试，不等于已发生真实U28生产跨workflow回读。
 
@@ -434,4 +434,5 @@
 - 用户已明确授权合并并启用。PR #33由Draft转Ready后，发现main新增`tests/test_pre_layout_signal.py`造成同路径冲突；以main最新HEAD为父提交重建研究分支快照，合并双方时间戳/ST回归测试。
 - 第一次合并CI暴露测试方法缩进错误，已按日志修复；最终Actions Run 51186030183 / Job 158092647739 SUCCESS、Run 51186040815 / Job 158092682219 SUCCESS，均45/45。
 - PR #33 squash merge成功，merge commit `86d47df146ef81477223b9bf4895bd4fd168828a`；main现已包含U28独立组、10:25 cron、watchdog、dispatch和状态快照规则。
+- PR #36经用户授权转Ready并squash merge成功，merge commit `9ff5ccbf5356409793c6a175527f9837e1e4513f`；main已包含当日有效全市场快照写入判定、补跑成功回执去重及4项回归测试。
 - 当前仍待首次schedule生产运行回执及跨workflow SQLite回读；不得将CI 45/45等同于生产连续运行验收。
