@@ -263,3 +263,5 @@ U13时间精度边界最新fact-lineage Run 51128936970/51128949072通过，119�
 - 观察箱不并入high_risk/persistent_risk，不改变风险阈值、评分或策略候选资格；每条保留来源、事件版本、available_at和unverified_listing状态。
 - fact-lineage Run 51136431050 / Job 157920420721 completed/success，29组/128项测试通过；覆盖已触发快照风险与未触发快照风险两种主体。
 - 全市场隔离Runner Run 51136258324仍待最终回执；真实公告事件覆盖和正文核验仍未完成。
+
+- U12 v2.0.2全市场隔离Runner Run 51136258324 / Job 157919821288 completed/success：26公开单元24 success/2 skipped/0 failed；真实隔离数据中U12同日U10上下文matched，5个股票/7条监管股权类线索进入独立announcement_watch，0条被提升为high_risk关联；生产库/生产共享输出为空。正文核验仍待后续数据源能力。
