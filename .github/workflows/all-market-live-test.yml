@@ -12,6 +12,7 @@ on:
       - "cli.py"
       - "units/u*.py"
       - "core/sources.py"
+      - "core/capital_flow.py"
       - "core/httputil.py"
       - "core/facts.py"
       - "core/pool.py"
