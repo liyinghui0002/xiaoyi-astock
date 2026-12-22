@@ -354,3 +354,20 @@
 - 绕行：文档更新改用commit message包含[skip ci]；验证文档提交d8a81aa89142e21335dd90f02f8c239e18822737的push事件未产生新workflow runs。后续代码修改尽量合并为一个最小提交，再用一组完整CI和all-market Runner验收。
 - 限制：当前连接的GitHub工具未提供取消queued workflow run的操作；未关闭或修改小艺已有工作流。
 - 状态：本轮18个工作流均已结束；fact-lineage最终Run 50982671014与all-market Runner 50982166226均Success，队列已消化。后续继续按批量提交与文档[skip ci]纪律执行。
+
+
+### E-53 U09分钟观察CLI测试混淆私有证据与共享池摘要（2026-12-22，已修复）
+
+- 现象：新增分钟窗口证据后，首轮完整CLI测试在读取共享池`payload.candidate[0].evidence`时KeyError。
+- 根因：U09原有publish契约只向共享池发布symbol/name/score精简摘要；完整证据由UnitBase写入U09私有events表。测试错误地假定公开摘要包含内部evidence。
+- 处理：不修改U09共享池发布契约；CLI测试改为从`state.test.sqlite`的events表按run_id、box=watch、symbol回读evidence_snapshot，另断言共享池摘要不包含evidence。
+- 证据：首轮Run `50985866397` / job `157404633712`复现；修正后Run `50986020167` / job `157405129431` Success，U09入口8项、CLI完整生命周期1项通过，编译/导入和同工作流其余runtime测试通过。
+- 防错：私有事件证据、共享池公开摘要、运行回执是三个不同契约层；测试必须按真实存储边界验证，不能为了方便扩大公开数据面。
+
+### E-54 Git Tree批量提交使用旧base tree导致前序文件改动被遗漏（2026-12-22，已恢复）
+
+- 现象：连续批量提交时，后续create_tree误沿用前一轮旧tree SHA，而不是最新分支HEAD对应tree，导致上一轮U09时间格式校验补丁未包含在中间提交。
+- 定位：写后立即读取分支文件与最新commit tree，发现datetime格式校验未保留；没有等到测试失败或继续叠加功能。
+- 处理：重新以最新分支HEAD的tree SHA为base，恢复时间格式校验；后续提交仅在确认最新HEAD与tree后继续。当前分支文件回读确认包含datetime.strptime校验、1/3/6窗口证据和私有事件CLI断言。
+- 影响：问题发生在隔离分支；未修改main、未合并PR；已在专项CI成功前恢复。
+- 防错：Git Data API批量写入每轮必须从最新branch HEAD读取commit.tree.sha作为base_tree_sha；提交后回读branch HEAD、commit tree和所有本轮改动文件，不能复用旧tree SHA。
