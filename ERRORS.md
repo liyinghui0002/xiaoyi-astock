@@ -859,8 +859,8 @@
 ### E-80至E-85最终验证回执（2026-12-23）
 
 - fact-lineage Run 51123365541（push）和51123382158（PR）均completed/success，代码/测试SHA=706ca56a4eb2b736f43811f4fd3754c1382d5d23。
-- 28组测试合计116项通过；compile touched units、import touched units、Run fact lineage and unit runtime tests全部成功。
-- U13专项：test_fund_flow_runtime 3/3通过（含供应商估算增量、缺依赖不阻断代理），test_capital_flow_sources 9/9通过（金额单位、THS/Eastmoney、日期精度、错配、过期、单源失败、私有轮换游标）。
+- 28组测试合计117项通过；compile touched units、import touched units、Run fact lineage and unit runtime tests全部成功。
+- U13专项：test_fund_flow_runtime 3/3通过（含供应商估算增量、缺依赖不阻断代理），test_capital_flow_sources 10/10通过（新增adapter_version留痕）（金额单位、THS/Eastmoney、日期精度、错配、过期、单源失败、私有轮换游标）。
 - U09/U10/U19/U23/U06跨单元日期夹具修复全部通过；业务same-date/freshness校验未修改。E-81语法修复后的compile/import成功。
 - 以上只证明fixture和单元/集成测试通过；不证明真实THS/Eastmoney接口可用或可信。all-market-live-test Run 51123739414在当前HEAD 0965778上执行中，待单独回执。
 
@@ -873,3 +873,12 @@
 - U09 1/3/6分钟窗各10条观察，source_unavailable=0、minute_fail=0；共享bar审计10/10标的唯一、5m 100条/30m 60条、malformed=[]。
 - U14采集5,582行，56页，来源时间全部time_only（full_datetime=0、missing=0）；该数据精度边界保持不变。
 - 隔离证明：production_state_dbs=[]、production_shared_outputs=[]。本Run为真实行情事实+test隔离模式，不是生产schedule运行，也不验证供应商资金源。
+
+### U13 AkShare版本留痕补强（2026-12-23）
+
+- optional依赖从旧参考版本更新为AkShare 1.20.88（PyPI发布于2026-12-21）；每条vendor evidence与coverage audit保存adapter_version。
+- fact-lineage Run 51125341990（push）completed/success，SHA=23df1f48cb4ba3f4cdb94268f692bee4e098261f；28组、117项测试通过；test_capital_flow_sources 10/10，test_fund_flow_runtime 3/3。
+- PR Run 51125364649 completed/success。
+- THS即时接口曾出现13列/字段名漂移问题（AKShare issues #5130/#5777）；当前适配器按单源失败隔离，不能因此阻断原代理。
+- all-market复验Run 51125259195在代码SHA bedcb7b54ba40cb175b94f544bb42e66d601088c执行中；未完成前不标记通过。
+
