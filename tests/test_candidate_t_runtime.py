@@ -17,6 +17,20 @@ from ci import run_all_market_live_test as live_test
 
 
 class CandidateTRuntimeTests(unittest.TestCase):
+    def test_intraday_profile_includes_5m_and_30m_bars(self):
+        ticks = [
+            {"time": "09:30", "price": 10.0, "cum_volume": 100, "cum_amount": 1000},
+            {"time": "09:31", "price": 10.2, "cum_volume": 120, "cum_amount": 1204},
+            {"time": "09:35", "price": 10.1, "cum_volume": 140, "cum_amount": 1406},
+        ]
+        with patch("units.u09_candidate_t.sources.tencent_minute",
+                   return_value={"ticks": ticks}):
+            profile = __import__("units.u09_candidate_t", fromlist=["_intraday"])._intraday("sh600001")
+        self.assertEqual(len(profile["bars_5m"]), 2)
+        self.assertEqual(len(profile["bars_30m"]), 1)
+        self.assertEqual(profile["bar_time_basis"],
+                         "provider_time_only; market_all.data_date_attached_by_consumer")
+
     def test_cli_test_run_consumes_watch_and_persists_only_to_test_paths(self):
         with tempfile.TemporaryDirectory(prefix="xiaoyi-u09-test-") as tmp:
             root = Path(tmp)
