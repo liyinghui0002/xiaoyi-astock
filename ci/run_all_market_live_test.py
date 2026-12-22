@@ -7,6 +7,7 @@ a real U14 market_all snapshot and its actual public data sources where applicab
 from __future__ import annotations
 
 import json
+import sqlite3
 import subprocess
 import sys
 from pathlib import Path
@@ -34,6 +35,68 @@ def market_fact_summary(market: dict, row_count: int) -> dict:
         "source": quality.get("source", market.get("source")),
         "quality_status": quality.get("status", "unknown"),
         "rows": row_count,
+    }
+
+
+def u09_minute_window_summary(receipt: dict, root: Path = ROOT) -> dict:
+    """Read back U09's private event evidence for the actual isolated live run.
+
+    A skipped/no-candidate U09 is not a failure. When U09 evaluated watch items,
+    every persisted watch event must carry the 1/3/6 interval observations.
+    """
+    written = receipt.get("written") or {}
+    expected_watch = int(written.get("watch", 0) or 0)
+    if receipt.get("status") != "success" or expected_watch <= 0:
+        return {"required": False, "ok": True, "status": "not_exercised",
+                "expected_watch": expected_watch}
+
+    db_path = root / "data" / "units" / "u09_candidate_t" / "state.test.sqlite"
+    if not db_path.exists():
+        return {"required": True, "ok": False, "error": "u09_test_db_missing",
+                "expected_watch": expected_watch}
+
+    conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+    try:
+        rows = conn.execute(
+            "SELECT evidence_snapshot FROM events "
+            "WHERE unit_id=? AND box='watch' AND run_id=? ORDER BY id",
+            ("u09_candidate_t", receipt.get("run_id")),
+        ).fetchall()
+    finally:
+        conn.close()
+
+    allowed = {"observed", "insufficient_ticks", "invalid_tick_data", "invalid_tick_order"}
+    counts = {n: {} for n in ("1", "3", "6")}
+    missing = 0
+    invalid = 0
+    for (snapshot,) in rows:
+        try:
+            evidence = json.loads(snapshot or "{}")
+        except (TypeError, ValueError):
+            missing += 1
+            continue
+        windows = evidence.get("minute_window_observations")
+        if not isinstance(windows, dict):
+            missing += 1
+            continue
+        for interval in ("1", "3", "6"):
+            item = windows.get(interval)
+            status = item.get("status") if isinstance(item, dict) else None
+            if status not in allowed:
+                invalid += 1
+                continue
+            counts[interval][status] = counts[interval].get(status, 0) + 1
+
+    ok = (
+        len(rows) == expected_watch
+        and missing == 0
+        and invalid == 0
+        and all(sum(counts[n].values()) == len(rows) for n in ("1", "3", "6"))
+    )
+    return {
+        "required": True, "ok": ok, "expected_watch": expected_watch,
+        "event_rows": len(rows), "missing_window_evidence": missing,
+        "invalid_window_status": invalid, "interval_status_counts": counts,
     }
 
 
@@ -70,6 +133,7 @@ def main() -> int:
     summary = json.loads(receipt_files[-1].read_text(encoding="utf-8"))
     receipts = summary.get("receipts") or []
     by_id = {x.get("unit_id"): x for x in receipts}
+    u09_windows = u09_minute_window_summary(by_id.get("u09_candidate_t") or {})
     expected = set(UNITS) - PRIVATE
     seen = set(by_id)
     missing = sorted(expected - seen)
@@ -97,6 +161,7 @@ def main() -> int:
             and "u08_position_t" not in by_id
             and len(expected) == 26,
         "status_counts": status_counts,
+        "u09_minute_windows": u09_windows,
         "missing_units": missing,
         "unexpected_units": unexpected,
         "failed_units": failed,
@@ -115,6 +180,7 @@ def main() -> int:
         and report["private_u08_excluded"]
         and not production_dbs and not production_outputs
         and report["isolation"]["test_shared_pool_exists"]
+        and (not u09_windows["required"] or u09_windows["ok"])
     )
     return 0 if ok else 6
 

@@ -13,6 +13,7 @@ import core.config as config
 import core.facts as facts
 import core.pool as pool
 from units import u09_candidate_t
+from ci import run_all_market_live_test as live_test
 
 
 class CandidateTRuntimeTests(unittest.TestCase):
@@ -35,16 +36,14 @@ class CandidateTRuntimeTests(unittest.TestCase):
                 patch.object(facts, "POOL_TEST", shared_test),
                 patch.object(pool, "POOL_TEST", shared_test),
                 patch.object(
-                    u09_candidate_t,
-                    "_intraday",
-                    return_value={
-                        "vwap": 10.7, "day_low": 10.5, "day_high": 11.0,
-                        "window_observations": {
-                            "1": {"status": "observed", "intervals": 1, "change_pct": 0.1},
-                            "3": {"status": "observed", "intervals": 3, "change_pct": 0.3},
-                            "6": {"status": "insufficient_ticks", "intervals": 6},
-                        },
-                    },
+                    u09_candidate_t.sources,
+                    "tencent_minute",
+                    return_value={"ticks": [
+                        {"time": "10:00:00", "price": 10.4},
+                        {"time": "10:01:00", "price": 10.5},
+                        {"time": "10:02:00", "price": 10.6},
+                        {"time": "10:03:00", "price": 10.7},
+                    ]},
                 ),
             ):
                 config.ensure_dirs()
@@ -109,8 +108,15 @@ class CandidateTRuntimeTests(unittest.TestCase):
                 evidence = json.loads(row[0])
                 windows = evidence["minute_window_observations"]
                 self.assertEqual(windows["1"]["status"], "observed")
-                self.assertEqual(windows["3"]["change_pct"], 0.3)
+                self.assertAlmostEqual(windows["3"]["change_pct"], 2.8846, places=4)
                 self.assertEqual(windows["6"]["status"], "insufficient_ticks")
+                live_summary = live_test.u09_minute_window_summary(receipt, root)
+                self.assertTrue(live_summary["required"])
+                self.assertTrue(live_summary["ok"])
+                self.assertEqual(live_summary["event_rows"], 1)
+                self.assertEqual(live_summary["interval_status_counts"]["1"]["observed"], 1)
+                self.assertEqual(live_summary["interval_status_counts"]["3"]["observed"], 1)
+                self.assertEqual(live_summary["interval_status_counts"]["6"]["insufficient_ticks"], 1)
 
 
 if __name__ == "__main__":
