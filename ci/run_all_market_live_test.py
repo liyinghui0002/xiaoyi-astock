@@ -78,6 +78,44 @@ def market_quality_issues(market: dict, row_count: int) -> list[dict]:
     return issues
 
 
+def market_fact_version_audit(receipts: list[dict], market: dict) -> dict:
+    """Require all consumers in this full acceptance pass to use the one U14 snapshot."""
+    latest_version = market.get("fact_version")
+    by_version: dict[str, list[str]] = {}
+    missing_versions = []
+    for receipt in receipts:
+        uid = receipt.get("unit_id", "unknown")
+        # U14 is the producer and may have read a prior snapshot before publishing
+        # the current one; it is not a downstream consumer for this comparison.
+        if uid == "u14_market_feed":
+            continue
+        for fact in receipt.get("consumed_facts") or []:
+            if fact.get("kind") != "market_all":
+                continue
+            version = fact.get("fact_version")
+            if not version:
+                missing_versions.append(uid)
+                continue
+            by_version.setdefault(str(version), []).append(uid)
+    versions = sorted(by_version)
+    mismatched_units = sorted({
+        uid for version, units in by_version.items()
+        if latest_version and version != latest_version
+        for uid in units
+    })
+    ok = bool(latest_version) and not missing_versions and len(versions) <= 1 and not mismatched_units
+    return {
+        "ok": ok,
+        "latest_market_fact_version": latest_version,
+        "consumed_market_fact_versions": {
+            version: sorted(units) for version, units in by_version.items()
+        },
+        "unique_consumed_versions": len(versions),
+        "missing_fact_version_units": sorted(set(missing_versions)),
+        "units_not_using_latest_snapshot": mismatched_units,
+    }
+
+
 def u09_minute_window_summary(receipt: dict, root: Path = ROOT) -> dict:
     """Read back U09's private event evidence for the actual isolated live run.
 
@@ -279,6 +317,7 @@ def main() -> int:
     by_id = {x.get("unit_id"): x for x in receipts}
     u09_windows = u09_minute_window_summary(by_id.get("u09_candidate_t") or {})
     lineage_audit = output_lineage_audit(receipts)
+    market_version_audit = market_fact_version_audit(receipts, market)
     expected = set(UNITS) - PRIVATE
     seen = set(by_id)
     missing = sorted(expected - seen)
@@ -309,6 +348,7 @@ def main() -> int:
         "status_counts": status_counts,
         "u09_minute_windows": u09_windows,
         "shared_output_lineage": lineage_audit,
+        "market_fact_version_audit": market_version_audit,
         "missing_units": missing,
         "unexpected_units": unexpected,
         "failed_units": failed,
@@ -330,6 +370,7 @@ def main() -> int:
         and report["isolation"]["test_shared_pool_exists"]
         and (not u09_windows["required"] or u09_windows["ok"])
         and lineage_audit["ok"]
+        and market_version_audit["ok"]
     )
     return 0 if ok else 6
 
