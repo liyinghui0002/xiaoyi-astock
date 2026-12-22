@@ -85,5 +85,8 @@ class U17Auction(UnitBase):
         return {"status": "success" if quoted and not missing else ("partial" if watch else "partial"),
                 "boxes": {"raw": raw, "watch": watch}, "coverage": coverage,
                 "publish": {"kind": "auction", "gaps": [{"symbol": i["symbol"], "name": i["name"],
-                                                       "gap_pct": i["evidence"]["gap_pct"]} for i in watch]},
+                                                       "gap_pct": i["evidence"]["gap_pct"]} for i in watch
+                                                      if "gap_pct" in i.get("evidence", {})],
+                            "missing_quotes": [i["symbol"] for i in watch
+                                               if i.get("evidence", {}).get("quote_missing")]},
                 "notes": {"phase": phase}}
