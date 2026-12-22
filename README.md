@@ -208,7 +208,7 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - U28独立组：`prelayout`，只启动`u28_pre_layout`；不属于U01–U27正式单元，不加入其他策略组。
 - 计划触发：工作日10:25（北京时间）；watchdog在10:25–11:30窗口补跑；提供workflow_dispatch手动入口。
 - 私有状态：`data/units/u28_pre_layout/state.sqlite`；现有`ci/snapshot.py`会将各单元`state.sqlite`纳入runtime-data快照（排除仅U08私有目录），不会上传`state.test.sqlite`。
-- 运行状态：PR #33已合入main（merge `86d47df146ef81477223b9bf4895bd4fd168828a`）；默认分支已包含上述cron/组/watchdog/dispatch。尚无该merge commit对应的schedule生产run；首次自动触发后仍需验证market_all新鲜度、U28私有SQLite跨workflow回读、20日基线预热、队列积压与连续运行稳定性。
+- 运行状态：PR #33已合入main（merge `86d47df146ef81477223b9bf4895bd4fd168828a`），PR #36已合入main（merge `9ff5ccbf5356409793c6a175527f9837e1e4513f`）；默认分支已包含独立cron/组/watchdog/dispatch及当日有效快照写入完成判定。尚无U28 schedule生产run；首次自动触发后仍需验证market_all新鲜度、U28私有SQLite跨workflow回读、20日基线预热、队列积压与连续运行稳定性。
 
 ## U28启用状态更新（2026-12-23）
 
