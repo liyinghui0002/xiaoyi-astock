@@ -15,7 +15,8 @@
           "summary": "市场将大众交通与智能网联汽车/自动驾驶概念关联；同日公司风险提示明确称该模式仍处实验阶段、基本不产生收入。主题热度与公司业务贡献必须拆开记录。",
           "url": "https://www.thepaper.cn/newsDetail_forward_28087766",
           "credibility": "mainstream_media_reporting_official_company_response",
-          "classification": "market_theme_plus_official_counterevidence"
+          "classification": "market_theme_plus_official_counterevidence",
+          "collected_at": "2026-12-23"
         }
       ]
     },
@@ -31,7 +32,8 @@
           "summary": "公司2023年年报披露其与华为在云、鲲鹏/昇腾AI、盘古大模型、开源鸿蒙等领域的合作，以及交通、政务、制造等行业应用。该信息在2024年8月前已公开。",
           "url": "https://money.finance.sina.com.cn/corp/view/vCB_AllBulletinDetail.php?id=10087345&stockid=002261",
           "credibility": "official_annual_report",
-          "classification": "company_disclosed_business_theme"
+          "classification": "company_disclosed_business_theme",
+          "collected_at": "2026-12-23"
         }
       ]
     },
@@ -47,7 +49,8 @@
           "summary": "当日市场复盘将其关联到跨境支付、华为海思、星闪等题材，并称长虹财务云/CIPS及海思芯片合作；该来源属于市场复盘二手线索，需回到当时公司公告/合作原文核验，不能当作公司已确认重大订单。",
           "url": "https://oka.bino.cc/code?date=2024-08-19",
           "credibility": "low_to_medium_secondary_market_recap_unverified",
-          "classification": "market_theme_or_rumor_not_fact"
+          "classification": "market_theme_or_rumor_not_fact",
+          "collected_at": "2026-12-23"
         }
       ]
     },
@@ -63,7 +66,8 @@
           "summary": "公司投资者关系记录提及华为政企合作、正定昇腾算力和政务OpenHarmony等表述。记录在9月17日公开，不能倒灌至9月16日或更早。",
           "url": "https://cfi.cn/p20260917001349.html?client=phone",
           "credibility": "company_investor_relations_record",
-          "classification": "company_response_after_asof_excluded"
+          "classification": "company_response_after_asof_excluded",
+          "collected_at": "2026-12-23"
         }
       ]
     }
