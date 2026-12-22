@@ -17,6 +17,20 @@ from ci.restore_market_universe import is_complete_market_fact
 
 
 class MarketFeedRuntimeTests(unittest.TestCase):
+    def test_source_time_audit_summary_checks_provider_counts(self):
+        audit = {
+            "full_datetime": 1, "time_only": 1, "missing": 1,
+            "by_source": {
+                "tencent_quotes": {"full_datetime": 1, "time_only": 0, "missing": 0},
+                "sina_rank": {"full_datetime": 0, "time_only": 1, "missing": 1},
+            },
+        }
+        result = __import__("ci.run_all_market_live_test", fromlist=["source_time_audit_summary"]).source_time_audit_summary(
+            {"quality": {"source_time_audit": audit}}, 3
+        )
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["counts"]["missing"], 1)
+
     def test_quote_source_timestamp_rejects_time_only_ticktime(self):
         self.assertEqual(sources.quote_source_timestamp({"ticktime": "13:23:45"}), "missing")
         self.assertEqual(sources.quote_source_timestamp({"ticktime": "10:58:59"}), "missing")
