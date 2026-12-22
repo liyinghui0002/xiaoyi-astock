@@ -114,6 +114,7 @@ class DemonThemeIntegrationTests(unittest.TestCase):
 
     def test_u06_uses_top_board_context_when_no_theme_crosses_hot_threshold(self):
         receipt, evidence, source_ids, linked_score = self.run_u06(with_theme=True, top_only=True)
+        _, _, _, standalone_score = self.run_u06(with_theme=False)
         self.assertEqual(evidence["theme_context"]["status"], "matched_top_only")
         self.assertEqual(evidence["theme_context"]["themes"][0]["name"], "人工智能测试题材")
         self.assertEqual(evidence["theme_context"]["hot_themes"], [])
@@ -122,7 +123,7 @@ class DemonThemeIntegrationTests(unittest.TestCase):
         self.assertEqual(receipt["coverage"]["u11_top_themes"], 1)
         self.assertEqual(receipt["coverage"]["u11_theme_context_matched"], 1)
         self.assertEqual(receipt["coverage"]["u11_hot_theme_context_matched"], 0)
-        self.assertEqual(linked_score, 71.0)
+        self.assertEqual(linked_score, standalone_score)
 
 if __name__ == "__main__":
     unittest.main()
