@@ -90,6 +90,12 @@ def _date_evidence(row: dict[str, Any]) -> dict[str, Any]:
             return {"data_date": parsed_date.isoformat(), "source_timestamp": "missing",
                     "source_time_precision": "trading_date", "date_field": field}
         parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        # AkShare serializes pandas date columns as ISO midnight timestamps.
+        # For daily-history fields, midnight is a date carrier, not a real
+        # intraday source timestamp; classify conservatively as trading_date.
+        if parsed.hour == 0 and parsed.minute == 0 and parsed.second == 0 and parsed.microsecond == 0:
+            return {"data_date": parsed.date().isoformat(), "source_timestamp": "missing",
+                    "source_time_precision": "trading_date", "date_field": field}
         stamp = parsed.isoformat()
         return {"data_date": parsed.date().isoformat(), "source_timestamp": stamp,
                 "source_time_precision": "full_datetime", "date_field": field}
