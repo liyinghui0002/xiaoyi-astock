@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import json
+import math
 import sqlite3
 import uuid
 from typing import Any
@@ -61,6 +62,18 @@ CREATE TABLE IF NOT EXISTS runs (
   detail TEXT
 );
 CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT, updated_at TEXT);
+CREATE TABLE IF NOT EXISTS source_health (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  unit_id TEXT NOT NULL,
+  source_id TEXT NOT NULL,
+  checked_at TEXT NOT NULL,
+  status TEXT NOT NULL,
+  elapsed_ms REAL,
+  sample_count INTEGER,
+  error_type TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_source_health_unit_source
+  ON source_health(unit_id, source_id, id);
 """
 
 
@@ -261,6 +274,46 @@ class UnitStore:
         ok6 = bool(last) and bool(last[0]["coverage"])
         checks.append({"name": "coverage_present", "ok": ok6})
         return {"ok": all(c["ok"] for c in checks), "checks": checks}
+
+    # ------------------------------------------------------------ 数据源健康度（单元私有、只追加）
+    def record_source_health(self, source_id: str, status: str, elapsed_ms: float | None = None,
+                             sample_count: int | None = None, error_type: str | None = None,
+                             checked_at: str | None = None) -> int:
+        """追加本单元的数据源检查结果；仅留痕，不参与评分、停用或运行门禁。
+
+        error_type 只保存异常类型名，不保存异常消息、URL、响应体或凭据。
+        """
+        if not isinstance(source_id, str) or not source_id.strip():
+            raise ValueError("source_id_required")
+        if status not in {"success", "empty", "error"}:
+            raise ValueError("invalid_source_health_status")
+        if elapsed_ms is not None and (isinstance(elapsed_ms, bool) or not isinstance(elapsed_ms, (int, float)) or not math.isfinite(elapsed_ms) or elapsed_ms < 0):
+            raise ValueError("invalid_elapsed_ms")
+        if sample_count is not None and (isinstance(sample_count, bool) or not isinstance(sample_count, int) or sample_count < 0):
+            raise ValueError("invalid_sample_count")
+        safe_error_type = None
+        if error_type:
+            safe_error_type = "".join(ch for ch in str(error_type) if ch.isalnum() or ch in "._")[:120]
+        if status == "error" and not safe_error_type:
+            safe_error_type = "UnknownError"
+        cur = self.conn.execute(
+            "INSERT INTO source_health(unit_id,source_id,checked_at,status,elapsed_ms,sample_count,error_type) "
+            "VALUES(?,?,?,?,?,?,?)",
+            (self.unit_id, source_id.strip()[:160], checked_at or now_iso(), status,
+             float(elapsed_ms) if elapsed_ms is not None else None, sample_count, safe_error_type),
+        )
+        self.conn.commit()
+        return int(cur.lastrowid)
+
+    def source_health_history(self, source_id: str | None = None, limit: int = 100) -> list[sqlite3.Row]:
+        """读取本单元最近的来源检查记录；不跨单元汇总。"""
+        if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
+            raise ValueError("invalid_limit")
+        if source_id:
+            return self.query("SELECT * FROM source_health WHERE unit_id=? AND source_id=? "
+                              "ORDER BY id DESC LIMIT ?", (self.unit_id, source_id, limit))
+        return self.query("SELECT * FROM source_health WHERE unit_id=? "
+                          "ORDER BY id DESC LIMIT ?", (self.unit_id, limit))
 
     def close(self) -> None:
         self.conn.close()
