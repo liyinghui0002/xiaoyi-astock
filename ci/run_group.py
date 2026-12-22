@@ -37,14 +37,15 @@ GROUPS: dict[str, list[str]] = {
     "weekly": ["u12_risk_profile", "u24_weekly_review"],
     "monthly": ["u25_monthly_review"],
 }
-# 全量隔离验收按生产者先产出、消费者后复核的顺序执行。
-# U09仍保留在intraday组供盘中早期观察；全量验收组只在daily组U03/U04/U07
-# 完成后运行一次U09，以验证六个订阅来源的最终消费，不重复写入同一run的事件箱。
+# 全量隔离验收先运行一次U14，确保所有单元读取同一份本轮market_all事实快照。
+# 生产分组/cron不变；这里仅调整GROUPS["all"]的隔离验收顺序。
+# U09仍保留在intraday生产组供早期观察；全量验收组只在daily组U07之后运行一次。
 _all_groups = ("premarket", "auction", "intraday", "daily", "close",
                "afterhours", "weekly", "monthly")
-GROUPS["all"] = [
+GROUPS["all"] = ["u14_market_feed"] + [
     uid for g in _all_groups for uid in GROUPS[g]
-    if not (g == "intraday" and uid == "u09_candidate_t")
+    if uid != "u14_market_feed"
+    and not (g == "intraday" and uid == "u09_candidate_t")
 ]
 GROUPS["all"] = list(dict.fromkeys(GROUPS["all"]))
 
