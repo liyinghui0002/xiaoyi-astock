@@ -70,7 +70,7 @@ class U24WeeklyReview(UnitBase):
                                  "outcome": "pending",
                                  "method_note": "必须先匹配推荐日，再等待后续完整交易日；不使用推荐前走势代替推荐后收益"},
                     "source_ids": ["pool:outputs_history", "sina_kline"],
-                    "source_timestamp": latest_day,
+                    "source_timestamp": "missing",
                     "risks": ["推荐后样本尚未成熟，当前不计算策略收益"],
                     "invalid_conditions": ["后续交易日不足时不得生成收益或策略排名"],
                 }
