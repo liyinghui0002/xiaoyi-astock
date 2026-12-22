@@ -59,7 +59,7 @@
 | U25 | u25_monthly_review | 每月复盘与升级研究 | ✅ v2 完成 | |
 | U26 | u26_self_learning | 自我学习与案例知识 | ✅ v2 完成 | |
 | U27 | u27_notify | 推荐展示与用户通知 | ✅ v2 完成 | |
-| U28 | u28_pre_layout | 低位反复异动与资金预布局观察 | 🧪 独立研究观察（自动入口已启用） | Top80+全市场快照事件队列；工作日10:25独立cron、watchdog补跑、dispatch已合入main；PR #33 merge `86d47df`、PR #36 merge `9ff5ccbf`；watchdog当日快照完成判定修复已上线；PR #36分支CI 49/49；等待首次生产schedule回执及跨workflow状态回读 |
+| U28 | u28_pre_layout | 低位反复异动与资金预布局观察 | 🧪 独立研究观察（自动入口已启用） | Top80+全市场快照事件队列；工作日10:25独立cron、watchdog补跑、dispatch已合入main；PR #33 merge `86d47df`、PR #36 merge `9ff5ccbf`；watchdog当日快照完成判定修复已上线；PR #36合并前CI 49/49；等待首次生产schedule回执及跨workflow状态回读 |
 
 ## 四、v2 相比 v1（repo/astock）的关键修复
 
