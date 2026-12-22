@@ -336,5 +336,5 @@
 - **错误**：`AttributeError: 'sqlite3.Row' object has no attribute 'get'`，位置为`scripts/replay_seven_stock_pit_proxy.py::box_for_target`。
 - **根因**：`UnitStore.box_events()`返回sqlite3.Row；新回放脚本误按普通dict使用`.get()`，没有沿用其真实返回类型契约。
 - **修复**：改为读取`row.keys()`并按键索引；对可选字段先检查键是否存在，避免假设SQLite行对象实现dict接口。
-- **验证状态**：修复提交`615fea8108fd774eb42ae8a2547d3700622c72de`；完整七股回放重跑Run 51202798407，结果待最终读取。失败Run保留，不把前12日局部执行算作完成。
+- **修复后验证**：修复提交`615fea8108fd774eb42ae8a2547d3700622c72de`；Actions Run `51202798407` / Job `158149797015` SUCCESS，完成7组各41个交易日窗口、170个唯一as-of截面，U03/U06各170次测试模式调用全部success；artifact `17609201220`，ZIP SHA256 `31fd80d55fc7c32f5c6ef89af3c3dea05d7bc75a5aa6e60b1fb33d8b38f1de69`。精确测试代码SHA为`615fea8108fd774eb42ae8a2547d3700622c72de`。
 - **防复发规则**：跨层读取UnitStore/SQLite返回值前先核对真实类型与字段契约；测试/回放脚本同时覆盖sqlite3.Row和普通dict输入，不可凭外观假设对象方法。
