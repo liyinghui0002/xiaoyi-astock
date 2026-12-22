@@ -17,7 +17,7 @@ import core.pool as pool
 class DemonThemeIntegrationTests(unittest.TestCase):
     def run_u06(self, with_theme: bool, top_only: bool = False,
                 with_announcement: bool = False, with_risk: bool = False,
-                risk_data_date: str = "2026-12-22"):
+                with_flow: bool = False, risk_data_date: str = "2026-12-22"):
         tmp = tempfile.TemporaryDirectory(prefix="xiaoyi-u06-u11-link-")
         self.addCleanup(tmp.cleanup)
         root = Path(tmp.name)
@@ -86,6 +86,15 @@ class DemonThemeIntegrationTests(unittest.TestCase):
                                               "flags": ["PE异常(250)", "小市值风险"]}]},
                         mode="test", rule_version="v2.0.0", run_id="fixture-u12-run",
                     ))
+            if with_flow:
+                self.assertTrue(pool.publish(
+                    "u13_fund_flow",
+                    {"kind": "fund_flow", "active": [{
+                        "symbol": symbol, "name": "测试科技", "amount_yi": 12.5,
+                        "price_vs_vwap_pct": 1.8,
+                    }]},
+                    mode="test", rule_version="v2.0.0", run_id="fixture-u13-run",
+                ))
             stdout = io.StringIO()
             with contextlib.redirect_stdout(stdout):
                 exit_code = cli.main(["run", "u06_demon_radar", "--test"])
@@ -180,6 +189,20 @@ class DemonThemeIntegrationTests(unittest.TestCase):
         self.assertIn("pool:u12_risk_profile", source_ids)
         self.assertEqual(linked["coverage"]["u12_output_available"], True)
         self.assertEqual(linked["coverage"]["u12_output_age_days"], 4)
+        self.assertEqual(linked_score, standalone_score)
+
+
+    def test_u06_consumes_u13_flow_proxy_as_optional_evidence_without_scoring_override(self):
+        linked, evidence, source_ids, linked_score = self.run_u06(
+            with_theme=False, with_flow=True)
+        standalone, standalone_evidence, standalone_sources, standalone_score = self.run_u06(with_theme=False)
+        self.assertEqual(evidence["fund_flow_context"]["status"], "matched")
+        self.assertEqual(evidence["fund_flow_context"]["amount_yi"], 12.5)
+        self.assertEqual(evidence["fund_flow_context"]["price_vs_vwap_pct"], 1.8)
+        self.assertIn("pool:u13_fund_flow", source_ids)
+        self.assertEqual(linked["coverage"]["u13_fund_flow_context_matched"], 1)
+        self.assertEqual(standalone_evidence["fund_flow_context"]["status"], "u13_output_unavailable")
+        self.assertNotIn("pool:u13_fund_flow", standalone_sources)
         self.assertEqual(linked_score, standalone_score)
 
 if __name__ == "__main__":

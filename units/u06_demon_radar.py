@@ -87,6 +87,18 @@ class U06DemonRadar(UnitBase):
                     "bulletins": record.get("bulletins") or [],
                 }
 
+        flow_output = pool.read_output("u13_fund_flow", mode=self.mode) or {}
+        flow_fresh = bool(flow_output) and flow_output.get("data_date") == fact.get("data_date")
+        flow_payload = (flow_output.get("payload") or {}) if flow_fresh else {}
+        flow_by_symbol: dict[str, dict[str, Any]] = {}
+        for record in flow_payload.get("active") or []:
+            sym = record.get("symbol")
+            if sym:
+                flow_by_symbol[sym] = {
+                    "amount_yi": record.get("amount_yi"),
+                    "price_vs_vwap_pct": record.get("price_vs_vwap_pct"),
+                }
+
         risk_output = pool.read_output("u12_risk_profile", mode=self.mode) or {}
         risk_date = risk_output.get("data_date")
         risk_age_days = None
@@ -144,7 +156,11 @@ class U06DemonRadar(UnitBase):
                                     ("u12_output_stale" if risk_output else "u12_output_unavailable")),
                                    "snapshot_date": risk_date if risk_by_symbol.get(s["symbol"]) else None,
                                    "age_days": risk_age_days if risk_usable else None,
-                                   "flags": risk_by_symbol.get(s["symbol"], [])}}
+                                   "flags": risk_by_symbol.get(s["symbol"], [])},
+                  "fund_flow_context": {"status": "matched" if flow_by_symbol.get(s["symbol"]) else
+                                        ("u13_output_available_no_match" if flow_fresh else
+                                         ("u13_output_stale" if flow_output else "u13_output_unavailable")),
+                                        **flow_by_symbol.get(s["symbol"], {})}}
             item = {
                 "symbol": s["symbol"], "name": s["name"], "score": score,
                 "reason": (f"涨{s['change_pct']}%，换手{s['turnover']}%，振幅{amp:.1f}%，"
@@ -154,7 +170,8 @@ class U06DemonRadar(UnitBase):
                 "source_ids": ["fact:market_all"] +
                                (["pool:u11_theme_sentiment"] if theme_by_symbol.get(s["symbol"]) or hot_theme_by_symbol.get(s["symbol"]) else []) +
                                (["pool:u10_announcement"] if announcement_by_symbol.get(s["symbol"]) else []) +
-                               (["pool:u12_risk_profile"] if risk_by_symbol.get(s["symbol"]) else []),
+                               (["pool:u12_risk_profile"] if risk_by_symbol.get(s["symbol"]) else []) +
+                               (["pool:u13_fund_flow"] if flow_by_symbol.get(s["symbol"]) else []),
                 "source_timestamp": sources.quote_source_timestamp(s),
                 "risks": ["高波动妖股风险极大：停牌核查/监管关注",
                           "题材关联可能缺乏实质业务支撑（传闻待核实）",
@@ -198,7 +215,9 @@ class U06DemonRadar(UnitBase):
                     "u10_announcement_context_matched": sum(1 for s in pre if announcement_by_symbol.get(s["symbol"])),
                     "u12_output_available": risk_usable,
                     "u12_output_age_days": risk_age_days if risk_usable else None,
-                    "u12_risk_context_matched": sum(1 for s in pre if risk_by_symbol.get(s["symbol"]))}
+                    "u12_risk_context_matched": sum(1 for s in pre if risk_by_symbol.get(s["symbol"])),
+                    "u13_output_available": flow_fresh,
+                    "u13_fund_flow_context_matched": sum(1 for s in pre if flow_by_symbol.get(s["symbol"]))}
         return {
             "status": "success", "boxes": boxes, "coverage": coverage,
             "publish": {"kind": "demon_radar",
@@ -211,5 +230,5 @@ class U06DemonRadar(UnitBase):
                       "u11_hot_theme_context_matched": hot_theme_matched,
                       "u11_output_available": bool(theme_output), "u11_output_fresh": theme_output_fresh,
                       "u10_output_fresh": announcement_fresh, "u12_output_usable": risk_usable,
-                      "u12_output_age_days": risk_age_days},
+                      "u12_output_age_days": risk_age_days, "u13_output_fresh": flow_fresh},
         }
