@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from core import facts
+from core import facts, sources
 from core.unit import UnitBase
 
 
@@ -63,7 +63,7 @@ class U12RiskProfile(UnitBase):
                              "pe": s.get("pe"), "pb": s.get("pb"),
                              "change_pct": s["change_pct"], "fact_ref": fact_ref},
                 "source_ids": ["fact:market_all"],
-                "source_timestamp": str(s.get("ticktime") or "missing"),
+                "source_timestamp": sources.quote_source_timestamp(s),
                 "risks": flags,
                 "invalid_conditions": ["档案为快照式事实；历史ST/诉讼/处罚明细数据源待接入，缺资料=未知不代表无风险"],
             }
