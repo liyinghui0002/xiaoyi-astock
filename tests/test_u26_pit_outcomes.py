@@ -88,6 +88,16 @@ class U26PITOutcomeTests(unittest.TestCase):
         self.assertEqual(second["appended_count"], 0)
         self.assertEqual(second["duplicate_count"], 1)
 
+    def test_future_label_is_not_visible_before_label_available_at(self):
+        append_validated_outcomes(
+            self.outcomes, [matured_label()],
+            evaluation_as_of="2024-08-27T09:00:00+08:00",
+        )
+        loaded = load_available_outcomes(
+            self.outcomes, evaluation_as_of="2024-08-26T15:00:00+08:00"
+        )
+        self.assertEqual(loaded["by_case_id"], {})
+
     def test_tampered_outcome_ledger_row_is_not_consumed(self):
         append_validated_outcomes(
             self.outcomes, [matured_label()],
