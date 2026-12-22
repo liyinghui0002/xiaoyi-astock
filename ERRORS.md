@@ -314,3 +314,9 @@
 - **修复**：全量拒绝时返回`status=no_eligible_features`诊断manifest，执行阶段拒绝空特征；同一symbol/field重复版本在截面级fail closed；统一测试字段与proxy错误码。
 - **最终验证**：Actions Run 51198119093 / Job 158134024822，精确SHA `46be16af8f54d39256fba85d3ae5020a3c519aca` SUCCESS，41/41通过（25 PIT引擎、11 ReplayContext、2同步单元回放、3证据时间完整性）。
 - **防复发**：输入质量门拒绝数据时必须保留可回读的拒绝清单；截面级冲突不得降级成普通缺失；测试字段变更需全仓搜索并同步更新；每次以Actions实际tested SHA作为验证对象。
+
+### E-55后续扩展验证（2026-12-23）
+
+- 在首次41/41基础验证后，继续补入UnitBase真实适配器、ReplayContext三种证据模式、来源消费回执和as_of虚拟时钟。
+- 最终Actions Run `51198956970` / Job `158136804924`，精确SHA `d6b2ab828412c2c39b1f1c1ed387dc320f50a7bc` SUCCESS，47/47通过（PIT引擎25、ReplayContext 15、同步单元回放2、证据时间完整性3、UnitBase适配器2）。
+- 适配器只用fixture单元验证；U03/U06真实历史输入和U26标签账本迁移仍未完成，不能扩大验证结论。
