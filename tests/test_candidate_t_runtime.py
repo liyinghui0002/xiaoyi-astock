@@ -44,8 +44,20 @@ class CandidateTRuntimeTests(unittest.TestCase):
                     "symbol": "sh600001", "data_date": "2026-12-22",
                     "source_time_precision": "time_only",
                     "market_fact_ref": {"fact_version": "market-version"},
-                    "bars_5m": [{"interval_minutes": 5}],
-                    "bars_30m": [{"interval_minutes": 30}],
+                    "bars_5m": [{
+                        "interval_minutes": 5, "bucket_start": "09:30",
+                        "coverage_status": "observed", "observed_minute_count": 5,
+                        "expected_minute_count": 5,
+                        "volume_delta": None, "volume_delta_status": "baseline_unavailable",
+                        "amount_delta": None, "amount_delta_status": "baseline_unavailable",
+                    }],
+                    "bars_30m": [{
+                        "interval_minutes": 30, "bucket_start": "09:30",
+                        "coverage_status": "observed", "observed_minute_count": 30,
+                        "expected_minute_count": 30,
+                        "volume_delta": None, "volume_delta_status": "baseline_unavailable",
+                        "amount_delta": None, "amount_delta_status": "baseline_unavailable",
+                    }],
                 }],
             }
             (fact_dir / "latest.json").write_text(json.dumps(fact), encoding="utf-8")
@@ -57,6 +69,37 @@ class CandidateTRuntimeTests(unittest.TestCase):
             self.assertTrue(audit["ok"])
             self.assertEqual(audit["bars_5m_count"], 1)
             self.assertEqual(audit["bars_30m_count"], 1)
+
+    def test_shared_bar_fact_audit_rejects_delta_on_partial_bar(self):
+        with tempfile.TemporaryDirectory(prefix="xiaoyi-bar-audit-invalid-") as tmp:
+            shared_test = Path(tmp) / "shared_pool-test"
+            fact_dir = shared_test / "facts" / "intraday_bars" / "2026-12-22"
+            fact_dir.mkdir(parents=True)
+            partial = {
+                "interval_minutes": 5, "bucket_start": "09:30",
+                "coverage_status": "partial", "observed_minute_count": 3,
+                "expected_minute_count": 5,
+                "volume_delta": 20, "volume_delta_status": "observed",
+                "amount_delta": None, "amount_delta_status": "partial_bar",
+            }
+            fact = {
+                "kind": "intraday_bars", "data_date": "2026-12-22",
+                "quality": {"market_fact_version": "market-version"},
+                "payload": [{
+                    "symbol": "sh600001", "data_date": "2026-12-22",
+                    "source_time_precision": "time_only",
+                    "market_fact_ref": {"fact_version": "market-version"},
+                    "bars_5m": [partial], "bars_30m": [],
+                }],
+            }
+            (fact_dir / "latest.json").write_text(json.dumps(fact), encoding="utf-8")
+            with patch.object(facts, "POOL_TEST", shared_test):
+                audit = live_test.u09_shared_bar_fact_audit(
+                    {"coverage": {"bar_profile_symbols": 1}},
+                    {"data_date": "2026-12-22", "fact_version": "market-version"},
+                )
+            self.assertFalse(audit["ok"])
+            self.assertTrue(any("bar_unjustified_volume_delta" in x for x in audit["malformed"]))
 
     def test_cli_test_run_consumes_watch_and_persists_only_to_test_paths(self):
         with tempfile.TemporaryDirectory(prefix="xiaoyi-u09-test-") as tmp:
