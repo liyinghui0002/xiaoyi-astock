@@ -18,7 +18,7 @@ from .config import ROOT
 
 INBOX = ROOT / "data" / "ai_feedback" / "inbox"
 RAW = ROOT / "data" / "ai_feedback" / "raw"
-REGISTRY = ROOT / "config" / "ai_registry.json"
+REGISTRY = ROOT / "data" / "ai_feedback" / "ai_registry.json"
 FORBIDDEN_UNITS = {"u08_position_t"}
 FORBIDDEN_KEYS = {
     "api_key", "apikey", "token", "password", "secret", "authorization",
