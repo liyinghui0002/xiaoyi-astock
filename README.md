@@ -338,7 +338,7 @@ U13 keeps its existing market-activity proxies (amount, turnover, price-vs-VWAP)
 
 ### U13 validation receipt (2026-12-23)
 
-- fact-lineage CI Runs 51123365541 (push) and 51123382158 (PR): both success; 116 tests across 28 groups, including U13 source adapter tests and CLI fallback tests.
+- fact-lineage CI Runs 51123365541 (push) and 51123382158 (PR): both success; 117 tests across 28 groups, including U13 source adapter tests and CLI fallback tests.
 - all-market isolated Runner 51123739414: 26 public units seen, 24 success, 2 duty/phase skipped, 0 failed. U13 v2.1.0 published 25 watch rows and 10/10 minute requests succeeded; vendor estimates were disabled by default. U09 1/3/6-minute windows each observed 10 rows; 5m/30m shared bars 100/60; U14 5,582 rows across 56 pages.
 - Isolation receipt: production_state_dbs=[] and production_shared_outputs=[]. This is real-market-fact test mode, not production schedule execution.
 - Live THS/Eastmoney requests were not made. Fixture CI and all-market baseline do not attest current provider availability, source field semantics, latency or independence.
