@@ -964,3 +964,5 @@
 - 测试夹具问题：首次回归把“正常样本”第二条股权公告放在第一只股票的bulletins数组下，导致两个事件只对应一个symbol；已改为分别放在sh600001和sz000002的独立symbol对象中。
 - 验证：fact-lineage Run 51136431050 / Job 157920420721 completed/success，29组/128项测试通过；覆盖已触发风险与未触发快照风险但存在公告线索两种情况，并核验名称与unverified_listing。
 - 全市场隔离Runner Run 51136258324针对修复后的U12代码仍在执行；未用旧失败回执或fixture代替真实行情验收。
+
+- 全市场复验回执：Run 51136258324 / Job 157919821288，精确SHA 5ddea2cb5afe7e62a8b07ac4aa213ed725505389 completed/success；26公开单元24 success/2 skipped/0 failed；U12 v2.0.2 flagged 60/5582、同日U10上下文matched、announcement_watch 5个股票/7条事件；生产库与生产共享输出均为空。该回执验证代码运行和隔离输出，不代表7条线索正文已核验。
