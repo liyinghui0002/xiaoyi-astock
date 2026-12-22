@@ -1,0 +1,85 @@
+"""Full U10 CLI lifecycle with deterministic synthetic facts and mocked bulletin response."""
+import contextlib
+import io
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import cli
+import core.config as config
+import core.facts as facts
+import core.pool as pool
+from core import sources
+
+
+class AnnouncementRuntimeTests(unittest.TestCase):
+    def test_u10_runs_from_cli_and_publishes_mocked_bulletin_evidence(self):
+        with tempfile.TemporaryDirectory(prefix="xiaoyi-u10-test-") as tmp:
+            root = Path(tmp)
+            data = root / "data"
+            units_data = data / "units"
+            shared = data / "shared_pool"
+            shared_test = data / "shared_pool-test"
+            logs = data / "logs"
+
+            rows = [{
+                "symbol": "sh600001", "code": "600001", "name": "测试公司",
+                "change_pct": 1.2, "amount": 500_000_000, "price": 10.8,
+            }]
+            bulletins = [{
+                "title": "测试公司中标重大项目",
+                "url": "https://example.invalid/notice",
+            }]
+
+            with (
+                patch.object(config, "ROOT", root),
+                patch.object(config, "DATA", data),
+                patch.object(config, "UNITS_DATA", units_data),
+                patch.object(config, "POOL", shared),
+                patch.object(config, "POOL_TEST", shared_test),
+                patch.object(config, "LOGS", logs),
+                patch.object(facts, "POOL_TEST", shared_test),
+                patch.object(pool, "POOL_TEST", shared_test),
+                patch.object(sources, "bulletins", return_value=bulletins),
+            ):
+                config.ensure_dirs()
+                facts.write_fact(
+                    "market_all", rows,
+                    quality={"source": "synthetic-test-fixture", "status": "complete"},
+                    source_timestamp="synthetic-2026-12-22T10:00:00+08:00",
+                    data_date="2026-12-22", mode="test",
+                )
+
+                stdout = io.StringIO()
+                with contextlib.redirect_stdout(stdout):
+                    exit_code = cli.main(["run", "u10_announcement", "--test"])
+
+                self.assertEqual(exit_code, 0)
+                receipt = json.loads(stdout.getvalue())
+                self.assertEqual(receipt["status"], "success", receipt)
+                self.assertEqual(receipt["mode"], "test")
+                self.assertTrue(receipt["published_to_pool"], receipt)
+                self.assertTrue(receipt["selfcheck"]["ok"], receipt)
+                self.assertTrue(any(x["kind"] == "market_all" for x in receipt["consumed_facts"]))
+                self.assertEqual(receipt["coverage"]["fetch_ok"], 1)
+                self.assertEqual(receipt["coverage"]["bulletins_total"], 1)
+
+                test_db = units_data / "u10_announcement" / "state.test.sqlite"
+                production_db = units_data / "u10_announcement" / "state.sqlite"
+                test_output = shared_test / "outputs" / "u10_announcement" / "latest.json"
+                production_output = shared / "outputs" / "u10_announcement" / "latest.json"
+                self.assertTrue(test_db.exists())
+                self.assertFalse(production_db.exists())
+                self.assertTrue(test_output.exists())
+                self.assertFalse(production_output.exists())
+
+                published = json.loads(test_output.read_text(encoding="utf-8"))
+                symbols = published["payload"]["symbols"]
+                self.assertEqual(symbols[0]["symbol"], "sh600001")
+                self.assertIn("经营", symbols[0]["categories"])
+
+
+if __name__ == "__main__":
+    unittest.main()
