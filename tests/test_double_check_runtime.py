@@ -109,6 +109,7 @@ class DoubleCheckRuntimeTests(unittest.TestCase):
                 self.assertEqual(receipt["coverage"]["minute_fail"], 0)
                 self.assertTrue(receipt["coverage"]["fund_flow_output_available"])
                 self.assertEqual(receipt["coverage"]["fund_flow_matches"], 1)
+                unit_dir = units_data / "u19_double_check"
                 import sqlite3
                 db = sqlite3.connect(unit_dir / "state.test.sqlite")
                 try:
@@ -126,7 +127,6 @@ class DoubleCheckRuntimeTests(unittest.TestCase):
                 self.assertEqual(evidence["fund_flow_context"]["price_vs_vwap_pct"], 2.5)
                 self.assertIn("pool:u13_fund_flow", json.loads(ev[1]))
 
-                unit_dir = units_data / "u19_double_check"
                 self.assertTrue((unit_dir / "state.test.sqlite").exists())
                 self.assertFalse((unit_dir / "state.sqlite").exists())
                 test_output = shared_test / "outputs" / "u19_double_check" / "latest.json"
