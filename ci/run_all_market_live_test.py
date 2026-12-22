@@ -34,8 +34,45 @@ def market_fact_summary(market: dict, row_count: int) -> dict:
         "source_timestamp": market.get("source_timestamp", "missing"),
         "source": quality.get("source", market.get("source")),
         "quality_status": quality.get("status", "unknown"),
+        "market_count_reported": quality.get("market_count_reported"),
+        "reconciliation_gap": quality.get("reconciliation_gap"),
+        "pages_ok": quality.get("pages_ok"),
+        "pages_fail": quality.get("pages_fail"),
+        "failed_pages": quality.get("failed_pages", []),
+        "sina_rows": quality.get("sina_rows"),
+        "tencent_fallback_rows": quality.get("tencent_fallback_rows", 0),
+        "fallback_baseline_date": quality.get("fallback_baseline_date"),
         "rows": row_count,
     }
+
+
+def market_quality_issues(market: dict, row_count: int) -> list[dict]:
+    """A full-market acceptance run must not pass on an unverified partial snapshot."""
+    quality = market.get("quality") or {}
+    issues = []
+    if quality.get("status") != "ok":
+        issues.append({"reason": "market_quality_not_ok", "status": quality.get("status", "unknown")})
+    total = quality.get("market_count_reported")
+    if total is None:
+        issues.append({"reason": "market_count_unavailable"})
+    else:
+        try:
+            total = int(total)
+        except (TypeError, ValueError):
+            issues.append({"reason": "market_count_invalid", "value": total})
+            total = None
+    gap = quality.get("reconciliation_gap")
+    if gap is None and total is not None:
+        issues.append({"reason": "market_reconciliation_gap_unavailable"})
+    elif gap is not None:
+        try:
+            if abs(int(gap)) > 5:
+                issues.append({"reason": "market_reconciliation_gap", "gap": int(gap)})
+        except (TypeError, ValueError):
+            issues.append({"reason": "market_reconciliation_gap_invalid", "value": gap})
+    if total is not None and abs(row_count - total) > 5:
+        issues.append({"reason": "market_row_count_mismatch", "rows": row_count, "reported": total})
+    return issues
 
 
 def u09_minute_window_summary(receipt: dict, root: Path = ROOT) -> dict:
@@ -132,6 +169,7 @@ def main() -> int:
 
     market = facts.read_fact("market_all", mode="test") or {}
     rows = market.get("payload") or []
+    market_quality_problems = market_quality_issues(market, len(rows))
     if len(rows) < 1000:
         print(json.dumps({"error": "real market_all missing or too small",
                           "rows": len(rows), "fact": market.get("kind")}, ensure_ascii=False))
@@ -176,6 +214,7 @@ def main() -> int:
         "trade_day": summary.get("trade_day"),
         "phase": summary.get("phase"),
         "real_market_fact": market_fact_summary(market, len(rows)),
+        "market_quality_issues": market_quality_problems,
         "public_units_expected": len(expected),
         "public_units_seen": len(seen),
         "private_u08_excluded": "u08_position_t" in UNITS
@@ -198,6 +237,7 @@ def main() -> int:
 
     ok = (
         len(seen) == len(expected) and not missing and not unexpected and not failed
+        and not market_quality_problems
         and report["private_u08_excluded"]
         and not production_dbs and not production_outputs
         and report["isolation"]["test_shared_pool_exists"]

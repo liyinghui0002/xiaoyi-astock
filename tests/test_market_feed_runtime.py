@@ -12,6 +12,7 @@ import core.config as config
 import core.facts as facts
 import core.pool as pool
 from core import sources
+from ci.run_all_market_live_test import market_quality_issues
 
 
 class MarketFeedRuntimeTests(unittest.TestCase):
@@ -283,6 +284,25 @@ class MarketFeedRuntimeTests(unittest.TestCase):
                 self.assertEqual(quality["failed_pages"], [2, 3, 4])
                 self.assertEqual(quality["status"], "partial")
                 self.assertEqual(quality["source"], "sina_rank")
+
+
+    def test_full_market_runner_rejects_partial_or_unreconciled_market_fact(self):
+        full = {"quality": {"status": "ok", "market_count_reported": 5582,
+                            "reconciliation_gap": 0}}
+        self.assertEqual(market_quality_issues(full, 5582), [])
+
+        partial = {"quality": {"status": "partial", "market_count_reported": 5582,
+                               "reconciliation_gap": 4282, "pages_ok": 13, "pages_fail": 1}}
+        issues = market_quality_issues(partial, 1300)
+        reasons = {item["reason"] for item in issues}
+        self.assertIn("market_quality_not_ok", reasons)
+        self.assertIn("market_reconciliation_gap", reasons)
+        self.assertIn("market_row_count_mismatch", reasons)
+
+        no_count = {"quality": {"status": "ok", "market_count_reported": None,
+                                "reconciliation_gap": None, "pages_fail": 1}}
+        no_count_issues = market_quality_issues(no_count, 5582)
+        self.assertIn("market_count_unavailable", {item["reason"] for item in no_count_issues})
 
 if __name__ == "__main__":
     unittest.main()
