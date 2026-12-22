@@ -263,5 +263,5 @@
 - 双模式：`system_collected_by_asof`要求source_available_at与collected_at都不晚于as_of；`public_history_reconstruction`仅用于事后公开历史信息重建，不能证明系统当时已消费。
 - 数据源审计：AKShare东方财富个股资金流单次近100交易日；同花顺iFinD get_money_flow_step支持1d/30m/5m历史区间但需授权；Fuyao资金流接口当前文档注明仅限同花顺AI客户端，未开放端外调用；上交所Level-2历史产品是逐笔/委托行情，不等于“主力资金”分类。
 - 数据源能力与字段契约记录在`docs/self_learning/2026-12-23-u13-fund-flow-data-source-review.md`。
-- Actions run `51152345221` / Job `157975894885` SUCCESS，29/29通过；包含5项U13窗口计算测试、3项证据时间测试、26单元未来数据拒绝与六单元同步回放既有覆盖。
+- Actions run `51152345221` / Job `157975894885` SUCCESS，29/29通过；后续强化时间精度与fixture后，run `51153045852` / Job `157978317274` SUCCESS，31/31通过。新增日期级source timestamp按当日收盘后处理、collection不得早于publication的校验。
 - 尚未取得四票目标期完整逐日资金源数据或确认iFinD授权；3/5/10/20真实历史序列仍未构建。
