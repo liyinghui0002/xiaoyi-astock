@@ -88,7 +88,7 @@ class U20AfternoonWatch(UnitBase):
                              "chg_since_noon_pct": round(no_chg, 2) if no_chg is not None else None,
                              "pm_ticks": len(pm), "fact_ref": {"kind": "market_all", "data_date": fact["data_date"]}},
                 "source_ids": ["fact:market_all", "tencent_minute"],
-                "source_timestamp": str(s.get("ticktime") or "missing"),
+                "source_timestamp": sources.quote_source_timestamp(s),
                 "risks": (["收盘后复盘口径，非实时决策窗口"] if replay else ["午后拉升可能是尾盘诱多"]),
                 "invalid_conditions": ["午后量能无法持续到收盘"],
             }
