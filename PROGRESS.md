@@ -1124,3 +1124,13 @@
 - 隔离：production_state_dbs=[]、production_shared_outputs=[]、test_shared_pool_exists=true。
 - U09 forward_label_events=0、U07 cross_day_reviewed=0是隔离库无历史观察/前一交易日样本的预期结果，真实成熟效果仍需盘中跨运行和后续交易日积累。
 - 同一代码线上的独立工作流（市场源探测、腾讯分钟只读探测、竞价报价源探测、盘中/预热/展示/学习/复盘等）已多项completed/success；各自只证明对应隔离入口或来源可用，不替代生产自然schedule验收。
+
+
+## 2026-12-22｜U18消费U09共享bar，保持分钟源独立fallback
+
+- U18新增可选读取intraday_bars：仅在bar fact的data_date、quality.market_fact_version与当前market_all完全一致，且单标的market_fact_ref.fact_version也匹配时复用。
+- 复用profile从5m/30m bars的累计量额计算VWAP，bar high/low构建日内区间，保留time-only来源精度；事件source_ids会标注fact:intraday_bars。
+- 若bar事实缺失、过期、版本错配、没有可用累计量额/VWAP或bar结构不完整，则逐标的回退tencent_minute；coverage分别记录shared_bar_symbols_used与minute_fetch_symbols。
+- 不修改GROUPS["intraday"]和生产cron。生产intraday顺序本来就是U09在U18前；全量隔离Runner把U09放在U18后，因此全量Runner会自然测试fallback，不强迫单元等待。
+- 首轮U18专项CI Run 51034756962/51034811759失败，根因是新增evidence引用fact_ref但初始化漏加；修复提交5495832398183ac817ad033e6173c7d2b6b1d0c7后，fact-lineage Run 51034993533 completed/success，U18旧实时/复盘测试及新增共享bar版本校验测试均通过。
+- U18独立真实行情隔离Runner Run 51034993596与全市场Runner Run 51034993592仍in_progress；未完成前不宣称真实运行回归通过。
