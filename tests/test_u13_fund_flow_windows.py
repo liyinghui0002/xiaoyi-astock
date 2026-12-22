@@ -50,6 +50,19 @@ class U13FundFlowWindowTests(unittest.TestCase):
         self.assertEqual(result["knowledge_mode"], "public_history_reconstruction")
         self.assertEqual(result["windows"]["20"]["status"], "complete")
 
+    def test_date_only_source_time_is_conservatively_end_of_day(self):
+        data = rows(20)
+        data[-1]["source_available_at"] = "2024-08-20"
+        result = aggregate_fund_flow_windows(data, "2024-08-20T15:05:00+08:00")
+        self.assertEqual(result["rejected"]["source_not_yet_public"], 1)
+        self.assertEqual(result["windows"]["20"]["status"], "insufficient_data")
+
+    def test_collection_cannot_precede_source_publication(self):
+        data = rows(20)
+        data[0]["collected_at"] = "2024-07-31T12:00:00+08:00"
+        result = aggregate_fund_flow_windows(data, "2024-08-20T23:59:59+08:00")
+        self.assertEqual(result["rejected"]["invalid_timestamp_order"], 1)
+
     def test_intraday_after_cutoff_is_not_visible(self):
         data = rows(20)
         data[-1]["source_available_at"] = "2024-08-21T18:00:00+08:00"
