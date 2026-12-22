@@ -68,3 +68,21 @@ def test_u11_fetches_board_data_when_shared_fact_missing(tmp_path, monkeypatch):
     assert got == fact
     assert captured["written"][0] == "boards_concept"
     assert captured["written"][2]["mode"] == "test"
+
+
+def test_legacy_shared_outputs_migrate_to_provider_exports_and_skip_u08(tmp_path, monkeypatch):
+    data = tmp_path / "data"
+    legacy = data / "shared_pool" / "outputs"
+    (legacy / "u01_leader").mkdir(parents=True)
+    (legacy / "u01_leader" / "latest.json").write_text('{"unit_id":"u01_leader"}', encoding="utf-8")
+    (legacy / "u01_leader" / "events.jsonl").write_text('{"unit_id":"u01_leader"}\\n', encoding="utf-8")
+    (legacy / "u08_position_t").mkdir()
+    (legacy / "u08_position_t" / "latest.json").write_text('{"holding":"private"}', encoding="utf-8")
+
+    monkeypatch.setattr(snapshot, "DATA", data)
+    snapshot._migrate_legacy_outputs()
+
+    assert (data / "units/u01_leader/exports/latest.json").exists()
+    assert (data / "units/u01_leader/exports/events.jsonl").exists()
+    assert not (data / "units/u08_position_t/exports/latest.json").exists()
+    assert not legacy.exists()
