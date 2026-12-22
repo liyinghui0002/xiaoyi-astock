@@ -1,0 +1,34 @@
+name: independent-unit-tests
+
+on:
+  pull_request:
+    paths:
+      - "core/**"
+      - "units/**"
+      - "tests/**"
+      - "registry.py"
+      - ".github/workflows/test-independent-units.yml"
+  push:
+    branches:
+      - "gpt/independent-unit-optimization-20261223"
+    paths:
+      - "core/**"
+      - "units/**"
+      - "tests/**"
+      - "registry.py"
+      - ".github/workflows/test-independent-units.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run isolated unit tests
+        run: python3 -m unittest discover -s tests -v
