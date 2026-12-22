@@ -459,3 +459,12 @@
 - PIT机制已升级v0.2：增加`source_published_at`与`UniverseSnapshot`，覆盖来源发布时间先后、点时universe、退市证券纳入及完整市场声明门槛。
 - **精确验证**：Actions Run `51198119093` / Job `158134024822`，测试SHA `46be16af8f54d39256fba85d3ae5020a3c519aca`，SUCCESS，41/41：PIT引擎25、ReplayContext 11、同步多单元回放2、证据时间完整性3。
 - 代码当前仅在研究分支`gpt/pit-backtest-mechanism-20261223`，未合并main；未改生产策略或调度。U01/U03/U06自动适配、真实历史数据入库和walk-forward仍待推进。
+
+### 十二-J. PIT回测机制v0.3：现有小艺单元适配与虚拟时钟
+
+- 新增`research/pit_backtest/xiaoyi_adapter.py`：对manifest SHA、实际运行代码SHA和单元参数SHA进行一致性校验；把通过证据门的事实/来源fixture映射到ReplayContext，调用现有UnitBase。
+- 适配器只允许`mode=test`，不写生产`state.sqlite`，不发布shared_pool；每个单元仍保留自己的测试状态库与回执。
+- ReplayContext增加显式public_reconstruction/proxy_reconstruction模式：事后采集可用于公开历史反事实，但必须有可核验source_available_at及来源依据；每条消费记录明确标记实际历史单元消费未获证明。
+- 修复历史运行时钟：回放中的策略时间、观察箱event_time固定到as_of；workflow started/finished仍是实际运行时间。单元阶段判断按as_of，不再依赖今天运行时刻。
+- **精确CI**：Run `51198956970` / Job `158136804924`，tested SHA `d6b2ab828412c2c39b1f1c1ed387dc320f50a7bc` SUCCESS，47/47（PIT引擎25、ReplayContext 15、同步回放2、证据完整性3、UnitBase适配器2）。
+- **尚未完成**：U03/U06真实历史输入包与K线fixture接入、点时全市场universe/退市ST/历史板块成员、U10/U11公告舆情、U13资金序列、U26 OutcomeLabel账本迁移、成本和样本外walk-forward。通用适配器通过fixture验证，不等于真实七股盲测完成。
