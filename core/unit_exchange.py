@@ -27,6 +27,13 @@ def _export_dir(unit_id: str, mode: str):
     return base if mode == "normal" else base / "test"
 
 
+def _backup_dir(unit_id: str, mode: str):
+    """正式公开 exports 的共享池备份；测试产物绝不进入备份池。"""
+    if mode != "normal":
+        return None
+    return unit_dir(unit_id).parent.parent / "shared_pool" / "outputs" / unit_id
+
+
 def publish(unit_id: str, payload: dict[str, Any], *, mode: str = "normal",
             rule_version: str = "", run_id: str = "") -> bool:
     """由所属单元写入自己的 exports；失败不得阻塞该单元业务。"""
