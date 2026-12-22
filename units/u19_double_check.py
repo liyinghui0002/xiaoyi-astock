@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from core import facts, pool, sources
+from core import facts, unit_exchange, sources
 from core.unit import UnitBase
 
 
@@ -36,7 +36,7 @@ class U19DoubleCheck(UnitBase):
 
         targets: list[tuple[str, str, dict]] = []  # (uid, box, item)
         for uid in p["from_units"]:
-            payload = (pool.read_output(uid, mode=self.mode) or {}).get("payload") or {}
+            payload = (unit_exchange.read_output(uid, mode=self.mode) or {}).get("payload") or {}
             for box in ("recommend", "candidate"):
                 for it in payload.get(box) or []:
                     targets.append((uid, box, it))
@@ -94,7 +94,7 @@ class U19DoubleCheck(UnitBase):
                              "verdict": verdict, "half_day_rising": up_first, "vol_price_ok": vp_ok,
                              "board_resonance": board_resonance, "tick_count": len(ticks),
                              "fact_ref": fact_ref},
-                "source_ids": [f"pool:{uid}", "fact:market_all", "tencent_minute"],
+                "source_ids": [f"unit:{uid}", "fact:market_all", "tencent_minute"],
                 "source_timestamp": str(s.get("ticktime") or "missing"),
                 "risks": ["复核为独立第二意见，不否决原结论；两者冲突时保留分歧记录"],
                 "invalid_conditions": ["原单元失效条件触发时，复核结论同步作废"],
