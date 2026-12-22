@@ -82,4 +82,4 @@
 | E-31 | 公告/新闻点时信息可能被采集时间污染 | U10当前公告source_timestamp使用today_str()，列表页未解析实际披露时间；U11社媒/传闻源未接入 | 采集时间不等于首次公开时间，历史回放可能误把后来信息放入早期日期 | 保存公告原文发布时间、首次采集时间、页面快照与内容哈希；新闻/传闻分别保存原始发布时间、采集时间、可信等级；无法验证则UNKNOWN，不进入当日已知信息 | 
 
 
-| E-32 | ReplayContext HTTP fixture guard初版在测试中失败 | Actions run 51147571579 / Job 157959206077：17项测试中16项通过，`test_historical_network_uses_only_exact_fixture`报 `NameError: hdrs is not defined` | 代码生成时把换行转义写成字面 `\\n`，导致fixture guard与后续header初始化被注释在同一物理行 | 回读原文件逐行定位；拆成真实换行，恢复历史fixture直接返回、非回放路径正常初始化headers；新增来源可得时间与系统采集时间双重截止校验，并等待新CI复验 |
+| E-32 | ReplayContext HTTP fixture guard初版在测试中失败 | Actions run 51147571579 / Job 157959206077：17项测试中16项通过，`test_historical_network_uses_only_exact_fixture`报 `NameError: hdrs is not defined` | 代码生成时把换行转义写成字面 `\\n`，导致fixture guard与后续header初始化被注释在同一物理行 | 已修复；Actions run 51148153411 / Job 157961210142：证据分包暂存成功，19项测试全部通过；加入精确as_of、source_available_at与collected_at双重截止校验 |
