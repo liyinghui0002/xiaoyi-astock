@@ -3,10 +3,12 @@ import json
 import unittest
 
 from core.replay import ReplayContext
+from units.u06_demon_radar import U06DemonRadar
 from units.u10_announcement import U10Announcement
 from units.u11_theme_sentiment import U11ThemeSentiment
 from units.u12_risk_profile import U12RiskProfile
 from units.u13_fund_flow import U13FundFlow
+from units.u22_close_archive import U22CloseArchive
 
 
 AS_OF = "2024-08-23T15:05:00+08:00"
@@ -62,9 +64,12 @@ class SynchronizedUnitReplayTests(unittest.TestCase):
             U11ThemeSentiment(mode="test"),
             U12RiskProfile(mode="test"),
             U13FundFlow(mode="test"),
+            U06DemonRadar(mode="test"),
+            U22CloseArchive(mode="test"),
         ]
         units[0].params.update({"from_pool_units": [], "max_symbols": 4, "max_per_symbol": 5})
         units[3].params.update({"top_n": 4, "minute_sample": 0})
+        units[4].params.update({"min_change_pct": 0.0, "min_amount": 0.0, "max_items": 4})
 
         receipts = []
         try:
@@ -88,10 +93,13 @@ class SynchronizedUnitReplayTests(unittest.TestCase):
                 self.assertIn("replay", json.loads(runlog[0]["evidence_snapshot"]))
             self.assertEqual([r["unit_id"] for r in receipts],
                              ["u10_announcement", "u11_theme_sentiment",
-                              "u12_risk_profile", "u13_fund_flow"])
+                              "u12_risk_profile", "u13_fund_flow",
+                              "u06_demon_radar", "u22_close_archive"])
             announcement_rows = units[0].store.box_events("pending", run_id=receipts[0]["run_id"])
             self.assertEqual(len(announcement_rows), 1)
             self.assertEqual(announcement_rows[0]["source_timestamp"], "missing")
+            archive_rows = units[5].store.box_events("watch", run_id=receipts[5]["run_id"])
+            self.assertEqual(archive_rows[0]["symbol"], "DAY:2024-08-23")
         finally:
             for unit in units:
                 unit.store.conn.close()
