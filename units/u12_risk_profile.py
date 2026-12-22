@@ -101,6 +101,10 @@ class U12RiskProfile(UnitBase):
                     symbol = item.get("symbol")
                     if symbol and symbol not in tracked:
                         tracked.append(symbol)
+        # 已归档公司画像本身也是U12的独立观察入口，不必等待其他策略单元推荐。
+        for symbol in list(profiles) + list(relations):
+            if symbol and symbol not in tracked and len(tracked) < p["profile_max"]:
+                tracked.append(symbol)
         tracked = tracked[:p["profile_max"]]
 
         def _num(value):
