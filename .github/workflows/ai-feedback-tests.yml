@@ -1,0 +1,33 @@
+name: AI feedback inbox tests
+
+on:
+  pull_request:
+    paths:
+      - "core/ai_feedback.py"
+      - "units/u26_learning.py"
+      - "ci/snapshot.py"
+      - "tests/test_ai_feedback_*.py"
+      - ".github/workflows/ai-feedback-tests.yml"
+  push:
+    branches:
+      - "gpt/multi-ai-feedback-inbox-20261222"
+    paths:
+      - "core/ai_feedback.py"
+      - "units/u26_learning.py"
+      - "ci/snapshot.py"
+      - "tests/test_ai_feedback_*.py"
+      - ".github/workflows/ai-feedback-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  feedback-inbox:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install --upgrade pip pytest
+      - run: python -m pytest -q tests/test_ai_feedback_inbox.py tests/test_ai_feedback_snapshot.py
