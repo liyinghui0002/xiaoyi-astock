@@ -207,7 +207,8 @@ class U18IntradayScan(UnitBase):
         }
         status = "success" if watch and not (base_missing or quote_fail or minute_fail or minute_missing
                                                or run_mode in ("live_intraday_stale_baseline",
-                                                               "live_intraday_no_baseline")) else "partial"
+                                                               "live_intraday_no_baseline",
+                                                               "stale_or_nontrading")) else "partial"
         return {
             "status": status, "boxes": {"raw": raw, "watch": watch}, "coverage": coverage,
             "publish": {"kind": "intraday_scan", "run_mode": run_mode, "phase": phase,
