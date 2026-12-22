@@ -37,9 +37,15 @@ GROUPS: dict[str, list[str]] = {
     "weekly": ["u12_risk_profile", "u24_weekly_review"],
     "monthly": ["u25_monthly_review"],
 }
-GROUPS["all"] = [uid for g in ("premarket", "auction", "intraday", "daily", "close",
-                               "afterhours", "weekly", "monthly") for uid in GROUPS[g]]
-# 去重保序
+# 全量隔离验收按生产者先产出、消费者后复核的顺序执行。
+# U09仍保留在intraday组供盘中早期观察；全量验收组只在daily组U03/U04/U07
+# 完成后运行一次U09，以验证六个订阅来源的最终消费，不重复写入同一run的事件箱。
+_all_groups = ("premarket", "auction", "intraday", "daily", "close",
+               "afterhours", "weekly", "monthly")
+GROUPS["all"] = [
+    uid for g in _all_groups for uid in GROUPS[g]
+    if not (g == "intraday" and uid == "u09_candidate_t")
+]
 GROUPS["all"] = list(dict.fromkeys(GROUPS["all"]))
 
 PRIVATE_NEVER_CI = {"u08_position_t"}
