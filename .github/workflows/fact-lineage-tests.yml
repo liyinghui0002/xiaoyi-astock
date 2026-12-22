@@ -20,9 +20,11 @@ on:
       - "tests/test_fund_flow_runtime.py"
       - "tests/test_position_t_runtime.py"
       - "tests/test_market_feed_runtime.py"
+      - "tests/test_global_review_runtime.py"
       - "units/u13_fund_flow.py"
       - "units/u08_position_t.py"
       - "units/u14_market_feed.py"
+      - "units/u15_global_review.py"
       - "units/u12_risk_profile.py"
       - "units/u11_theme_sentiment.py"
       - "units/u10_announcement.py"
@@ -49,9 +51,9 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile touched units
-        run: python -m compileall -q units/u01_leader.py units/u02_second_leader.py units/u03_old_leader.py units/u04_ambush.py units/u05_ecosystem.py units/u06_demon_radar.py units/u07_omission_scan.py units/u09_candidate_t.py units/u10_announcement.py units/u11_theme_sentiment.py units/u12_risk_profile.py units/u13_fund_flow.py units/u08_position_t.py units/u14_market_feed.py
+        run: python -m compileall -q units/u01_leader.py units/u02_second_leader.py units/u03_old_leader.py units/u04_ambush.py units/u05_ecosystem.py units/u06_demon_radar.py units/u07_omission_scan.py units/u09_candidate_t.py units/u10_announcement.py units/u11_theme_sentiment.py units/u12_risk_profile.py units/u13_fund_flow.py units/u08_position_t.py units/u14_market_feed.py units/u15_global_review.py
       - name: Import touched units
-        run: python -c "import units.u01_leader, units.u02_second_leader, units.u03_old_leader, units.u04_ambush, units.u05_ecosystem, units.u06_demon_radar, units.u07_omission_scan, units.u09_candidate_t, units.u10_announcement, units.u11_theme_sentiment, units.u12_risk_profile, units.u13_fund_flow, units.u08_position_t, units.u14_market_feed"
+        run: python -c "import units.u01_leader, units.u02_second_leader, units.u03_old_leader, units.u04_ambush, units.u05_ecosystem, units.u06_demon_radar, units.u07_omission_scan, units.u09_candidate_t, units.u10_announcement, units.u11_theme_sentiment, units.u12_risk_profile, units.u13_fund_flow, units.u08_position_t, units.u14_market_feed, units.u15_global_review"
       - name: Run fact lineage and unit runtime tests
         run: |
           python -m unittest discover -s tests -p "test_fact_lineage.py" -v
@@ -65,3 +67,4 @@ jobs:
           python -m unittest discover -s tests -p "test_fund_flow_runtime.py" -v
           python -m unittest discover -s tests -p "test_position_t_runtime.py" -v
           python -m unittest discover -s tests -p "test_market_feed_runtime.py" -v
+          python -m unittest discover -s tests -p "test_global_review_runtime.py" -v
