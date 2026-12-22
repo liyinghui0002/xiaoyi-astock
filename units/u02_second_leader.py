@@ -135,6 +135,8 @@ class U02SecondLeader(UnitBase):
             "publish": {"kind": "second_leader", "main_lines": [b["name"] for b in lines],
                         "recommend": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]} for i in rec],
                         "candidate": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]} for i in cand],
+                        "watch": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]}
+                                  for i in watch],
                         "fact_ref": fact_ref},
             "notes": {"pool": len(pool)},
         }

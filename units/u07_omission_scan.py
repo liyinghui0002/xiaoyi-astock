@@ -130,6 +130,8 @@ class U07OmissionScan(UnitBase):
             "publish": {"kind": "omission_scan",
                         "recommend": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]} for i in rec],
                         "candidate": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]} for i in cand],
+                        "watch": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]}
+                                  for i in watch],
                         "fact_ref": fact_ref},
             "notes": {"note": "本单元不覆盖其他单元结果，仅补充遗漏标的"},
         }

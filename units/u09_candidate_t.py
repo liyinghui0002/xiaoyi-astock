@@ -54,16 +54,27 @@ class U09CandidateT(UnitBase):
 
         # ---- 候选来源：订阅单元的公开输出（只读）+ 原始来源标签 ----
         candidates: dict[str, dict[str, Any]] = {}
+        published: dict[str, dict[str, Any]] = {}
         for uid in p["subscribe_units"]:
             rec = pool.read_output(uid, mode=self.mode)
             if not rec:
                 continue
+            published[uid] = rec
             payload = rec.get("payload") or {}
             for box in ("recommend", "candidate"):
                 for it in payload.get(box) or []:
                     sym = it.get("symbol")
                     if sym and sym not in candidates:
                         candidates[sym] = {"from_unit": uid, "from_box": box}
+        # 早期观察样本作为补充入口：不覆盖已有recommend/candidate归属。
+        for uid, rec in published.items():
+            payload = rec.get("payload") or {}
+            for it in payload.get("watch") or []:
+                if not isinstance(it, dict):
+                    continue
+                sym = it.get("symbol")
+                if sym and sym not in candidates:
+                    candidates[sym] = {"from_unit": uid, "from_box": "watch"}
         if not candidates:
             return {"status": "skipped", "boxes": {}, "coverage": {"candidates": 0},
                     "notes": {"reason": "订阅的单元暂无公开候选（先运行各选股单元）"}}

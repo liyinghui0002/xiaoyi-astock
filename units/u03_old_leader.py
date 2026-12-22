@@ -118,6 +118,8 @@ class U03OldLeader(UnitBase):
             "publish": {"kind": "old_leader",
                         "recommend": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]} for i in rec],
                         "candidate": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]} for i in cand],
+                        "watch": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]}
+                                  for i in watch],
                         "fact_ref": fact_ref},
             "notes": {"scanned": len(pre)},
         }

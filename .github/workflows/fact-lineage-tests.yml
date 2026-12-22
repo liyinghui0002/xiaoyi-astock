@@ -10,6 +10,14 @@ on:
       - "core/unit.py"
       - "ci/run_group.py"
       - "tests/test_fact_lineage.py"
+      - "tests/test_candidate_t_watch_input.py"
+      - "units/u01_leader.py"
+      - "units/u02_second_leader.py"
+      - "units/u03_old_leader.py"
+      - "units/u04_ambush.py"
+      - "units/u06_demon_radar.py"
+      - "units/u07_omission_scan.py"
+      - "units/u09_candidate_t.py"
       - ".github/workflows/fact-lineage-tests.yml"
   workflow_dispatch:
 
@@ -24,5 +32,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Run fact lineage unit tests
-        run: python -m unittest discover -s tests -p "test_fact_lineage.py" -v
+      - name: Run fact lineage and Candidate-T watch-input unit tests
+        run: |
+          python -m unittest discover -s tests -p "test_fact_lineage.py" -v
+          python -m unittest discover -s tests -p "test_candidate_t_watch_input.py" -v
