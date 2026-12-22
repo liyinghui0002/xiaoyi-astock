@@ -331,3 +331,13 @@
 - **时点边界**：使用`public_history_reconstruction`，`require_collected_by_asof=False`；`collected_at`为事后下载，`source_available_at`按当日收盘作为回放截止代理，不代表当年系统归档时间。ACTUAL_SYSTEM_OUTPUT仍为UNKNOWN，和反事实重放结果分开。
 - **失败与修复**：Actions run `51195881432`因分支缺少QTrade加载器`scripts/replay_qtrade_u28_universe.py`导致ModuleNotFoundError，未生成回测artifact；已将main中同SHA加载器纳入研究分支，修正后run `51195997624`排队。该失败不计入策略结果。
 - **并行数据源**：BaoStock全市场日快照路线run `51195087214`、质量门版本`51195346706`/`51195360356`仍在执行；无有效数据覆盖结果前不把它们计为成功，也不阻断QTrade覆盖集路线。
+
+
+## 2026-12-23 新构思归档：公司全景与多单元协同研究
+
+- **大蓝图已扩展**：docs/blueprint.md 第21章新增公司背景/资产/股权/子公司/产业链/附加概念、3/5/10/20日资金态度、价格位置/筹码、多单元独立研究、生命周期与反向漏斗审计等构思。强调开放扩展，不增加统一筛选门槛、中央审批或统一评分。
+- **U10/U11/U12细化蓝图**：docs/unit_blueprints/U10-U11-U12-company-intelligence.md，分别细化公告政策与公司事件、行业板块/产业链/社会舆情、公司背景资产与历史档案。
+- **U13/U08/U09细化蓝图**：docs/unit_blueprints/U13-U08-U09-fund-price-chip-research.md，细化多周期资金态度、资金证据口径、价格位置/筹码，以及持仓/非持仓做T协作。
+- **多单元协同细化蓝图**：docs/unit_blueprints/multiunit-company-case-and-lifecycle.md，细化各单元独立调查、同一as_of对齐、生命周期追踪、反向漏斗审计和案例回流。
+- **单元职责索引**：U01–U07按各自策略独立解释公司/资金/价格/题材证据；U10–U13提供公共事实；U19复核但不覆盖；U22归档；U23–U26复盘学习；U28保留低位多轮异动研究独立性。
+- **状态边界**：本轮完成蓝图和单元细化文档归档，不代表所有代码、数据源或生产能力已实现。二六三（002467）案例与七股历史盲测仍需按各自数据恢复和回放任务继续执行。
