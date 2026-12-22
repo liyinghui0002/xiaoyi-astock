@@ -2046,3 +2046,9 @@ Candidate-T必须区分“策略研究观察资格”与“当前具备日内做
 - 网络请求成功不代表响应体一定是合法JSON。`fetch_json`遇到空响应、HTML错误页或损坏JSON时，必须统一抛出`FetchError`，让单元按既有来源降级/待验证逻辑处理。
 - 不吞掉合法JSON解析后的业务结构错误；本次仅将JSON语法错误转换为来源层FetchError，保留原始异常cause。
 - U26曾在真实行情Runner中因新浪K线返回非JSON而failed；修复后增加边界单测，并把`core/httputil.py`纳入all-market workflow触发路径。
+
+### 60.3 HTTP异常修复后的全市场隔离回执
+
+- Run `51024416247` completed/success：26个公开单元24 success、2 skipped、0 failed；U08私有持仓不纳入公共Runner；生产数据库和共享输出无写入。
+- U14 5,582行、对账差0、quality_status=ok；新浪一页失败后腾讯fallback成功补齐100行。源时间字段仍按源端实际精度标记，不为fallback行伪造time-only或完整timestamp。
+- U09 5m/30m bar计数与分钟窗口审计通过；U09前瞻和U07跨日回标计数为0，是隔离新库没有历史样本的预期，不得解读为真实标签/复盘已产生。
