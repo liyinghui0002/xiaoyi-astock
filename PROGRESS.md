@@ -59,7 +59,7 @@
 | U25 | u25_monthly_review | 每月复盘与升级研究 | ✅ v2 完成 | |
 | U26 | u26_self_learning | 自我学习与案例知识 | ✅ v2 完成 | |
 | U27 | u27_notify | 推荐展示与用户通知 | ✅ v2 完成 | |
-| U28 | u28_pre_layout | 低位反复异动与资金预布局观察 | 🧪 独立研究观察（自动入口已启用） | Top80+全市场快照事件队列；工作日10:25独立cron、watchdog补跑、dispatch已合入main；PR #33 merge `86d47df`、PR #36 merge `9ff5ccbf`；watchdog当日快照完成判定修复已上线；PR #36合并前CI 49/49；等待首次生产schedule回执及跨workflow状态回读 |
+| U28 | u28_pre_layout | 低位反复异动与资金预布局观察 | 🧪 独立研究观察（自动入口已启用） | Top80+全市场快照事件队列；独立watch观察箱、candidate中间层、recommend优先复核箱；推荐默认阈值62且非买入信号；本轮新增代码与测试待CI验证；工作日10:25独立cron/watchdog/dispatch已合入main；等待首次生产schedule回执及跨workflow状态回读 |
 
 ## 四、v2 相比 v1（repo/astock）的关键修复
 
@@ -436,3 +436,10 @@
 - PR #33 squash merge成功，merge commit `86d47df146ef81477223b9bf4895bd4fd168828a`；main现已包含U28独立组、10:25 cron、watchdog、dispatch和状态快照规则。
 - PR #36经用户授权转Ready并squash merge成功，merge commit `9ff5ccbf5356409793c6a175527f9837e1e4513f`；main已包含当日有效全市场快照写入判定、补跑成功回执去重及4项回归测试。
 - 当前仍待首次schedule生产运行回执及跨workflow SQLite回读；不得将CI 45/45等同于生产连续运行验收。
+
+## U28观察箱与推荐箱增强（2026-12-23，研究分支）
+
+- 保留U28原有Top80量价路径、全市场快照事件队列、私有SQLite表及定时入口，不改其他单元评分和调度。
+- `watch`观察箱新增接收全市场快照的先行异动线索，即使尚未完成K线评分也先以未评分观察项留痕；原有`candidate`仍作为中间候选层。
+- 新增`recommend`推荐箱：仅从已满足U28候选条件的项目中，按独立可配置阈值（默认62分）筛出本单元优先复核对象；每条记录附带推荐范围、证据、风险和失效条件。该推荐仅代表U28内部优先跟踪/补证，不代表跨单元确认或买入信号。
+- 新增回归测试覆盖：快照先行线索进入观察箱、候选达到推荐阈值进入推荐箱、低于阈值不进入推荐箱。待PR CI回执后再更新为已验证。
