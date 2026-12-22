@@ -159,5 +159,44 @@ class CIReceiptObservabilityTests(unittest.TestCase):
             self.assertEqual(result["untracked_published_outputs"], ["u01_leader"])
 
 
+    def test_market_fact_version_audit_accepts_one_shared_snapshot(self):
+        latest = "a" * 64
+        receipts = [
+            {"unit_id": "u14_market_feed", "consumed_facts": [{
+                "kind": "market_all", "fact_version": "old-u14-read"
+            }]},
+            {"unit_id": "u01_leader", "consumed_facts": [{
+                "kind": "market_all", "fact_version": latest
+            }]},
+            {"unit_id": "u09_candidate_t", "consumed_facts": [{
+                "kind": "market_all", "fact_version": latest
+            }]},
+        ]
+        result = run_all_market_live_test.market_fact_version_audit(
+            receipts, {"fact_version": latest}
+        )
+        self.assertTrue(result["ok"], result)
+        self.assertEqual(result["unique_consumed_versions"], 1)
+        self.assertEqual(result["units_not_using_latest_snapshot"], [])
+
+    def test_market_fact_version_audit_rejects_same_day_different_snapshots(self):
+        latest = "a" * 64
+        receipts = [
+            {"unit_id": "u01_leader", "consumed_facts": [{
+                "kind": "market_all", "data_date": "2026-12-22",
+                "fact_version": latest
+            }]},
+            {"unit_id": "u16_prewarm", "consumed_facts": [{
+                "kind": "market_all", "data_date": "2026-12-22",
+                "fact_version": "b" * 64
+            }]},
+        ]
+        result = run_all_market_live_test.market_fact_version_audit(
+            receipts, {"fact_version": latest}
+        )
+        self.assertFalse(result["ok"], result)
+        self.assertEqual(result["unique_consumed_versions"], 2)
+        self.assertEqual(result["units_not_using_latest_snapshot"], ["u16_prewarm"])
+
 if __name__ == "__main__":
     unittest.main()
