@@ -130,3 +130,11 @@
 - source_time_evidence(row)返回full_datetime/time_only/missing之一；只有完整日期时间可进入source_timestamp。
 - U14质量回执增加总量及逐source分组计数；旧source_time_rows字段保留兼容，不再作为完整源时间覆盖率解释。
 - U07跨日复盘对无效价格或无效日期保留pending，不消费原始遗漏事件的复盘资格。
+
+
+### 8.1 共享bar事实全市场回执与质量审计
+
+- all-market Runner读取U09本轮回执的bar_profile_symbols，并回读共享intraday_bars事实；核对标的数、唯一symbol、data_date、market_all fact_version、time-only精度和5m/30m数组结构。
+- 0候选bar时标记not_exercised，不作为单元失败；有候选bar但共享事实缺失或版本错配则全市场验收失败。
+- U14 source_time_audit核对full_datetime/time_only/missing总计及逐source总计必须等于market_all行数；缺时间不是默认失败，分类计数不一致才失败。
+- 最新机器审计代码已提交，Run 51033233779正在运行；专项测试Run 51032721966 completed/success。
