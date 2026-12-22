@@ -756,3 +756,20 @@
 - all-market Run 51034756968 completed/failure，回执中U18为唯一failed单元，错误同样为NameError: fact_ref is not defined；其余单元继续执行，体现单元隔离未被破坏。
 - 修复提交5495832398183ac817ad033e6173c7d2b6b1d0c7后，fact-lineage Run 51034993533 completed/success，U18 live/replay与共享bar版本校验测试通过；U18独立真实行情Runner Run 51034993596 completed/success。
 - 修复后的全市场Run 51034993592仍在执行，最终以其回执确认全市场无failed unit。
+
+### E-78 bar完整度按tick条数误判，partial bar可能产生有效delta（已修复，隔离全市场复核中）
+
+- 现象：旧逻辑以bar内tick条数达到5/30判断完整；同一分钟出现多个秒级tick时可能把缺分钟bar误标为observed。累计量额差在当前或前一桶不完整时也可能被标为observed。
+- 修复：以不同分钟数计算observed_minute_count；必须等于interval_minutes才标记observed。任一相邻桶不完整时volume/amount delta置空并标记partial_bar。
+- 审计：全市场共享bar审计检查周期、分钟覆盖、bucket_start、完整bar前后关系及delta证据，拒绝partial bar携带observed delta。
+- 测试：fact-lineage Run 51037930353 completed/success；覆盖同一分钟不同秒、partial delta拒绝及共享bar审计反例。
+- 首轮失败根因：旧测试仍按旧契约期待不完整桶delta=observed；同步更新测试夹具与预期后通过。不是生产运行失败。
+- 全市场Runner Run 51037873816仍在执行，最终以回执确认实际bar输出审计。
+
+### E-79 U14源时间汇总行数与逐源精度分类口径不一致（已修复，隔离全市场复核中）
+
+- 现象：source_time_rows/source_time_missing旧计数只看row.source_time字段，可能忽略source_timestamp字段中已经存在的完整日期时间。
+- 修复：抽取sources.source_time_audit统一分类，U14的source_time_rows=full_datetime+time_only，source_time_missing=missing，by_source计数与总计使用同一来源。
+- 测试：混合新浪time-only、腾讯full_datetime（无source_time字段）和真正missing样本，fact-lineage Run 51037930353 completed/success。
+- 说明：完整时间戳仍必须满足源端完整日期时间格式；不使用collected_at补造。
+- 全市场Runner Run 51037873816仍在执行；当前真实行情运行若无腾讯fallback，只能证明Sina time-only统计，不证明Tencent完整时间字段在自然数据中的覆盖率。
