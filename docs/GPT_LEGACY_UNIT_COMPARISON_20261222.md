@@ -265,3 +265,11 @@ U13时间精度边界最新fact-lineage Run 51128936970/51128949072通过，119�
 - 全市场隔离Runner Run 51136258324仍待最终回执；真实公告事件覆盖和正文核验仍未完成。
 
 - U12 v2.0.2全市场隔离Runner Run 51136258324 / Job 157919821288 completed/success：26公开单元24 success/2 skipped/0 failed；真实隔离数据中U12同日U10上下文matched，5个股票/7条监管股权类线索进入独立announcement_watch，0条被提升为high_risk关联；生产库/生产共享输出为空。正文核验仍待后续数据源能力。
+
+
+## 10.7 2026-12-23｜U12公告观察箱持久化回读
+
+- U12 v2.0.2曾只证明announcement_watch共享池发布；复核发现自定义box名不在UnitStore标准枚举中，未落入本地报告。v2.0.3改用标准watch箱持久化，本地report.watch与共享池announcement_watch分别可回读。
+- 观察线索仍保留unverified_listing，不进入high_risk/persistent_risk，不改变风险阈值或策略资格。
+- fact-lineage Run 51138906083 / Job 157929044677 completed/success，29组/128项测试通过；receipt.written.watch=2，report.watch=2。
+- U12 v2.0.3全市场隔离Runner Run 51138750983仍在执行，真实行情落库回读待回执。
