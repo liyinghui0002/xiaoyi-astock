@@ -342,11 +342,11 @@
 - 以固定合成行情页、指数、行业/概念板块响应替身验证分页终止、股票去重、市场总数对账、四类facts写入、事实引用发布、coverage、自检与回执。
 - 验证测试SQLite/shared_pool-test存在，生产SQLite/生产shared_pool不创建；不请求真实外部行情源，不写生产事实。
 - 不修改U14分页、去重、来源优先级、腾讯fallback或质量判断规则；本测试只验证当前代码在确定性输入下能完整运行。
-- 工作流纳入U14 compile/import与CLI运行测试；测试提交 `48072de11474e7094905b58c664d68dedb47ea13`，工作流提交 `1d83222b95f66c90435ce062e4761d1e353b898b`；Runner待验。
+- 工作流纳入U14 compile/import与CLI运行测试；测试提交 `48072de11474e7094905b58c664d68dedb47ea13`，工作流提交 `1d83222b95f66c90435ce062e4761d1e353b898b`；Runner `50966123300` / job `157340063503` Success；日志回读确认U14完整CLI运行用例1/1通过，且事实追踪、Candidate-T、六策略、U05、U08–U13运行用例全部通过。
 
 
 
-- **U14首轮测试断言校准**：Runner `50966033325` / job `157339761628` 的compile/import和既有测试均通过，U14已完成运行及发布；仅新增测试将publish字典键误写为facts kind导致末尾断言失败。已回读U14源码，按既有 `market_all/indexes/industry/concept` publish键修正测试，登记E-31；不改U14业务代码。修正提交 `13454653d8856347f40aede4d9ef796f138bb2b1`，复验待回查。
+- **U14首轮测试断言校准**：Runner `50966033325` / job `157339761628` 的compile/import和既有测试均通过，U14已完成运行及发布；仅新增测试将publish字典键误写为facts kind导致末尾断言失败。已回读U14源码，按既有 `market_all/indexes/industry/concept` publish键修正测试，登记E-31；不改U14业务代码。修正提交 `13454653d8856347f40aede4d9ef796f138bb2b1`，Runner `50966123300` / job `157340063503` Success，日志回读确认U14 CLI用例1/1通过；E-31已关闭。
 
 
 
@@ -355,4 +355,4 @@
 - 新增 `ci/probe_market_feed_sources.py` 与 `.github/workflows/market-feed-source-probe.yml`，独立检查新浪全市场分页、市场总数、五个指数快照、行业板块、概念板块。
 - 探针只请求公开数据并打印来源状态、返回数量、少量样本与源时间；明确不写state、不写facts、不写共享池、不触发任何策略或交易。
 - 各来源独立捕获失败；单源不可用不掩盖其他来源结果。探针结果只证明本次接口可达/可解析，不直接证明全市场覆盖、盘中时效或生产数据质量。
-- 脚本提交 `d01c504b5418d9e138405464e766a14917bc6de4`，工作流提交 `572abbe960c5786d46646ddb845ab34971d272cc`；Runner待回查。
+- 脚本提交 `d01c504b5418d9e138405464e766a14917bc6de4`，工作流提交 `572abbe960c5786d46646ddb845ab34971d272cc`；Runner `50966178254` 已启动，当前Job `157340246723` 仍在运行，真实来源结果待回读。
