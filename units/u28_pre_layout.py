@@ -24,7 +24,7 @@ def analyze_pre_layout(rows: list[dict[str, Any]], *, limit_pct: float = 10.0,
     if any(v <= 0 for v in closes) or any(v < 0 for v in volumes):
         return {"eligible": False, "reason": "invalid_ohlcv", "bars": len(bars)}
     n = len(bars)
-    window = min(250, n)
+    window = min(500, n)
     high_ref, low_ref, last = max(highs[-window:]), min(lows[-window:]), closes[-1]
     drawdown_pct = (last / high_ref - 1.0) * 100 if high_ref else 0.0
     low_position = (last - low_ref) / (high_ref - low_ref) if high_ref > low_ref else 1.0
@@ -143,7 +143,7 @@ class U28PreLayout(UnitBase):
             item = {"symbol": stock["symbol"], "name": stock.get("name", ""),
                     "score": result.get("score", 0.0),
                     "reason": (f"近60日反复量价异动{result.get('events_60d', 0)}次；"
-                               f"距{min(250, result.get('bars', 0))}日高点"
+                               f"距{min(500, result.get('bars', 0))}日高点"
                                f"{result.get('drawdown_pct', 0)}%；低位区间位置"
                                f"{result.get('low_position', 0)}；回撤承接需继续观察"),
                     "evidence": evidence, "fact_ref": fact_ref,
