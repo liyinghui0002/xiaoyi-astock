@@ -45,9 +45,9 @@ def is_complete_market_fact(fact: dict[str, Any]) -> bool:
 
 
 def restore_market_universe(target_pool: Path) -> dict[str, Any]:
-    """Fetch/decompress the newest verified complete market_all snapshot into target_pool."""
+    """Fetch only tree metadata, then materialize one verified market_all blob into target_pool."""
     fetch = subprocess.run(
-        ["git", "fetch", "--depth=1", "origin", BRANCH],
+        ["git", "fetch", "--filter=blob:none", "--depth=1", "origin", BRANCH],
         cwd=ROOT, capture_output=True, text=True, check=False,
     )
     if fetch.returncode != 0:
