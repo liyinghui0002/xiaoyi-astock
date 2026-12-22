@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from core import facts, pool
+from core import facts, pool, sources
 from core.unit import UnitBase
 
 
@@ -55,7 +55,7 @@ class U16Prewarm(UnitBase):
                                      "announcement_categories": ann_cats,
                                      "fact_ref": {"kind": "market_all", "data_date": fact["data_date"]}},
                         "source_ids": [f"pool:{uid}", "fact:market_all"],
-                        "source_timestamp": str(s.get("ticktime") or "missing"),
+                        "source_timestamp": sources.quote_source_timestamp(s),
                         "risks": ["预热清单基于最近快照，开盘前集合竞价可能改变价位"],
                         "invalid_conditions": ["集合竞价大幅高低开导致关键价位失效"],
                     }
