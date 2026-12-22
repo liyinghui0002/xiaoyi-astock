@@ -1415,4 +1415,9 @@ U19只读上游公开候选及公共market_all/boards_concept事实，独立请�
 
 ### 31.1 U18源时间字段兼容修正
 
-首次真实U18 Runner确认新浪实时快照与腾讯分钟源均可用，但U18事件时间列仍为missing。根因是新浪快照使用source_timestamp/date/time字段，而U18只读取ticktime。现已优先保留source_timestamp，兼容ticktime与date+time；新增测试验证源时间进入事件证据。该修正只补齐事实溯源，不改变E-22涨幅换算、分钟VWAP或异动规则，待真实Runner复验。
+首次真实U18 Runner确认新浪实时快照与腾讯分钟源均可用，但U18事件时间列仍为missing。根因是新浪快照使用source_timestamp/date/time字段，而U18只读取ticktime。现已优先保留source_timestamp，兼容ticktime与date+time；新增测试验证源时间进入事件证据。该修正只补齐事实溯源，不改变E-22涨幅换算、分钟VWAP或异动规则，真实复验已通过：合成CLI Runner 50968493508 / job 157347829674 Success；真实U18 Runner 50968488886 / job 157347814225 Success。U18在noon/replay=false扫描浦发银行、平安银行，quote_fail=0、minute_fail=0；两条事件均保存source_timestamp=2026-12-22 11:30:00，分钟末笔1130，VWAP分别10.482和11.733。测试状态库/测试共享池写入成功，生产数据库/生产输出未创建。E-38关闭。
+
+
+### 32.1 U19真实数据集成结果
+
+Runner 50968399216 / job 157347521723 Success。U14本次生成market_all与boards_concept两类真实facts；U19通过消费引用记录证明使用了对应fact_id/fact_version，并调用腾讯分钟接口。浦发银行、平安银行各返回121条分钟数据，half_day_rising均为true，minute_fail=0，两只样本均被U19独立复核为“确认”。复核结果发布到test共享池，生产数据库/生产共享池未创建。上游候选是测试夹具，不能解读为正式策略推荐；U19没有改写上游候选。
