@@ -34,6 +34,15 @@ class U19DoubleCheck(UnitBase):
         boards = (facts.read_fact("boards_concept", mode=self.mode) or {}).get("payload") or []
         board_hot = {b["name"]: b["chg_pct"] for b in boards}
 
+        # Optional companion input: U13's public turnover/VWAP proxy watch list.
+        # It enriches evidence only and never changes the independent review score.
+        flow_output = pool.read_output("u13_fund_flow", mode=self.mode) or {}
+        flow_payload = flow_output.get("payload") or {}
+        flow_by_symbol = {
+            item.get("symbol"): item for item in (flow_payload.get("active") or [])
+            if item.get("symbol")
+        }
+
         targets: list[tuple[str, str, dict]] = []  # (uid, box, item)
         for uid in p["from_units"]:
             payload = (pool.read_output(uid, mode=self.mode) or {}).get("payload") or {}
@@ -93,8 +102,16 @@ class U19DoubleCheck(UnitBase):
                 "evidence": {"from_unit": uid, "from_box": box, "original_score": it.get("score"),
                              "verdict": verdict, "half_day_rising": up_first, "vol_price_ok": vp_ok,
                              "board_resonance": board_resonance, "tick_count": len(ticks),
+                             "fund_flow_context": {
+                                 "status": "matched" if flow_by_symbol.get(sym) else
+                                           ("u13_output_available_no_match" if flow_payload else "u13_output_unavailable"),
+                                 "amount_yi": (flow_by_symbol[sym].get("amount_yi")
+                                               if flow_by_symbol.get(sym) else None),
+                                 "price_vs_vwap_pct": (flow_by_symbol[sym].get("price_vs_vwap_pct")
+                                                       if flow_by_symbol.get(sym) else None)},
                              "fact_ref": fact_ref},
-                "source_ids": [f"pool:{uid}", "fact:market_all", "tencent_minute"],
+                "source_ids": [f"pool:{uid}", "fact:market_all", "tencent_minute"] +
+                               (["pool:u13_fund_flow"] if flow_by_symbol.get(sym) else []),
                 "source_timestamp": sources.quote_source_timestamp(s),
                 "risks": ["复核为独立第二意见，不否决原结论；两者冲突时保留分歧记录"],
                 "invalid_conditions": ["原单元失效条件触发时，复核结论同步作废"],
@@ -106,7 +123,9 @@ class U19DoubleCheck(UnitBase):
 
         coverage = {"targets": len(targets), "confirmed": len(watch),
                     "doubted": sum(1 for i in pending if i["evidence"]["verdict"] == "存疑"),
-                    "minute_fail": minute_fail, "fact_date": fact["data_date"]}
+                    "minute_fail": minute_fail, "fact_date": fact["data_date"],
+                    "fund_flow_output_available": bool(flow_payload),
+                    "fund_flow_matches": sum(1 for _, _, it in targets if it.get("symbol") in flow_by_symbol)}
         return {"status": "success", "boxes": {"raw": raw, "pending": pending, "watch": watch},
                 "coverage": coverage,
                 "publish": {"kind": "double_check",
@@ -114,4 +133,4 @@ class U19DoubleCheck(UnitBase):
                             "doubted": [{"symbol": i["symbol"], "name": i["name"]} for i in pending
                                         if i["evidence"]["verdict"] == "存疑"],
                             "fact_ref": fact_ref},
-                "notes": {"note": "复核意见已发布；原单元结论未被修改"}}
+                "notes": {"note": "复核意见已发布；原单元结论未被修改",\n                          "fund_flow_output_available": bool(flow_payload)}}

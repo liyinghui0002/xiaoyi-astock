@@ -82,6 +82,14 @@ class DoubleCheckRuntimeTests(unittest.TestCase):
                 ]}
                 pool.publish("u01_leader", original_u01, mode="test", rule_version="fixture", run_id="fixture-u01")
                 pool.publish("u02_second_leader", original_u02, mode="test", rule_version="fixture", run_id="fixture-u02")
+                pool.publish(
+                    "u13_fund_flow",
+                    {"kind": "fund_flow", "active": [{
+                        "symbol": symbols[0], "name": "合成确认股",
+                        "amount_yi": 50.0, "price_vs_vwap_pct": 2.5,
+                    }]},
+                    mode="test", rule_version="fixture", run_id="fixture-u13",
+                )
 
                 stdout = io.StringIO()
                 with contextlib.redirect_stdout(stdout):
@@ -99,6 +107,24 @@ class DoubleCheckRuntimeTests(unittest.TestCase):
                 self.assertEqual(receipt["coverage"]["confirmed"], 1)
                 self.assertEqual(receipt["coverage"]["doubted"], 1)
                 self.assertEqual(receipt["coverage"]["minute_fail"], 0)
+                self.assertTrue(receipt["coverage"]["fund_flow_output_available"])
+                self.assertEqual(receipt["coverage"]["fund_flow_matches"], 1)
+                import sqlite3
+                db = sqlite3.connect(unit_dir / "state.test.sqlite")
+                try:
+                    ev = db.execute(
+                        "SELECT evidence_snapshot, source_ids FROM events "
+                        "WHERE unit_id='u19_double_check' AND symbol=? AND box='pending' AND run_id=?",
+                        (symbols[0], receipt["run_id"]),
+                    ).fetchone()
+                finally:
+                    db.close()
+                self.assertIsNotNone(ev)
+                evidence = json.loads(ev[0])
+                self.assertEqual(evidence["fund_flow_context"]["status"], "matched")
+                self.assertEqual(evidence["fund_flow_context"]["amount_yi"], 50.0)
+                self.assertEqual(evidence["fund_flow_context"]["price_vs_vwap_pct"], 2.5)
+                self.assertIn("pool:u13_fund_flow", json.loads(ev[1]))
 
                 unit_dir = units_data / "u19_double_check"
                 self.assertTrue((unit_dir / "state.test.sqlite").exists())
@@ -145,6 +171,58 @@ class DoubleCheckRuntimeTests(unittest.TestCase):
                 self.assertTrue((units_data / "u19_double_check" / "state.test.sqlite").exists())
                 self.assertFalse((units_data / "u19_double_check" / "state.sqlite").exists())
                 self.assertFalse((shared / "outputs" / "u19_double_check" / "latest.json").exists())
+
+
+    def test_u19_runs_when_optional_u13_fund_flow_output_is_absent(self):
+        with tempfile.TemporaryDirectory(prefix="xiaoyi-u19-no-flow-") as tmp:
+            root = Path(tmp)
+            data = root / "data"
+            units_data = data / "units"
+            shared = data / "shared_pool"
+            shared_test = data / "shared_pool-test"
+            logs = data / "logs"
+            with (
+                patch.object(config, "ROOT", root),
+                patch.object(config, "DATA", data),
+                patch.object(config, "UNITS_DATA", units_data),
+                patch.object(config, "POOL", shared),
+                patch.object(config, "POOL_TEST", shared_test),
+                patch.object(config, "LOGS", logs),
+                patch.object(facts, "POOL_TEST", shared_test),
+                patch.object(pool, "POOL_TEST", shared_test),
+                patch.object(sources, "tencent_minute", return_value={"ticks": []}),
+            ):
+                config.ensure_dirs()
+                facts.write_fact(
+                    "market_all",
+                    [{"symbol": "sh600001", "name": "合成独立候选", "change_pct": 1.0,
+                      "amount": 600_000_000, "price": 10.1, "prev_close": 10.0}],
+                    quality={"source": "synthetic-test-fixture", "status": "complete"},
+                    source_timestamp="synthetic-2026-12-22T10:00:00+08:00",
+                    data_date="2026-12-22", mode="test",
+                )
+                facts.write_fact(
+                    "boards_concept", [],
+                    quality={"source": "synthetic-test-fixture", "status": "complete"},
+                    source_timestamp="synthetic-2026-12-22T10:00:00+08:00",
+                    data_date="2026-12-22", mode="test",
+                )
+                pool.publish(
+                    "u01_leader",
+                    {"recommend": [{"symbol": "sh600001", "name": "合成独立候选",
+                                    "score": 80, "reason": "独立候选"}]},
+                    mode="test", rule_version="fixture", run_id="fixture-u01-no-flow",
+                )
+                stdout = io.StringIO()
+                with contextlib.redirect_stdout(stdout):
+                    exit_code = cli.main(["run", "u19_double_check", "--test"])
+                self.assertEqual(exit_code, 0)
+                receipt = json.loads(stdout.getvalue())
+                self.assertEqual(receipt["status"], "success", receipt)
+                self.assertFalse(receipt["coverage"]["fund_flow_output_available"])
+                self.assertEqual(receipt["coverage"]["fund_flow_matches"], 0)
+                self.assertTrue(receipt["selfcheck"]["ok"], receipt["selfcheck"])
+
 
 
 if __name__ == "__main__":
