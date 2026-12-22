@@ -889,3 +889,13 @@
 - 26个公开单元24 success、2职责/时段skipped、0 failed；U13 v2.1.0成功发布25条，minute_ok=10/minute_fail=0，vendor_flow默认关闭、records=0；新增adapter_version元数据不影响原代理路径。
 - U09 1/3/6分钟窗各10条，5m/30m bar 100/60、10/10标的唯一；U14 5,582行、56页、来源时间time_only 5,582条。
 - production_state_dbs=[]、production_shared_outputs=[]；未写生产库或生产共享输出，未请求THS/Eastmoney。
+
+### E-86 一次性U13只读探测脚本从ci子目录启动时未加入仓库根路径（已修复，重跑待回执）
+
+- 现象：新建u13-vendor-source-probe工作流成功安装AkShare 1.20.88，但运行probe脚本时ModuleNotFoundError: No module named 'core'，THS/Eastmoney请求尚未发起。
+- 证据：Run 51126833667 / Job 157886753019；依赖安装step success，probe step failure，日志定位ci/probe_u13_vendor_source.py第12行import core.capital_flow。
+- 根因：直接执行ci目录下脚本时，Python的sys.path[0]是脚本所在目录，不自动包含仓库根目录。
+- 修复：脚本通过Path(__file__).resolve().parents[1]计算仓库根目录，并在导入core包前插入sys.path；不改运行时模块，不触发任何数据源请求。
+- 验收：修复后Run 51127037325排队；完成前不声称真实源已请求。
+- 预防：仓库子目录脚本必须显式锚定repo root再导入项目包；首次失败时先核对运行目录/sys.path和日志，不把导入失败误判成数据源不可用。
+
