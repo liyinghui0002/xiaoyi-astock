@@ -669,3 +669,9 @@
 - 测试：新增空响应、HTML/坏JSON、合法JSON三项边界测试；fact-lineage Run `51024238249` completed/success。
 - 验证：修复后all-market Runner Run `51024416247`正在执行；完成前不宣称全市场回归已通过。
 
+
+### E-73最终验证补充（真实行情隔离全市场Runner通过）
+
+- 修复后Run `51024416247` completed/success；26公开单元24 success/2 skipped/0 failed，U26未再因JSONDecodeError失败。
+- 本次新浪55/56页成功，第28页失败由腾讯fallback 2/2批次补齐100只；最终5,582行、对账差0、quality_status=ok。
+- 结论：公共HTTP坏JSON已由专项单测与真实行情隔离Runner验证；不声称生产自然schedule长期稳定性通过。
