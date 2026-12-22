@@ -961,3 +961,13 @@
 - U27展示隔离Runner：51010630362 completed/success。
 - U09宽入口全市场隔离Runner：51010328198仍in_progress（包含U09宽入口，但不含后续U07/U27增量）；包含U07/U27改动的最新全市场Runner 51010895285仍in_progress。两者未取得最终机器摘要前，不宣称真实全市场端到端验收通过。
 - U07/U09/U27代码与测试基准提交1a6f2eb326b46736b55141063c0dec42aced24bc；随后文档同步提交945e82fed9ee6c785c5361b39eb7bfd88caab52a。PR #31 Draft/Open/未合并；main HEAD仍17bbc6a3ef5c7322d7e3d0c190423958e57434be。
+
+
+## 2026-12-22｜U09跨组依赖时序修复（隔离分支）
+
+- 全市场真实行情隔离Runner `51010895285` / job `157486635046`已完成：run/job completed/success，26个公开单元均有回执、failed_units为空；生产state DB与生产shared outputs均为空。
+- 关键发现：U09在16:31:34先于daily组运行，source_coverage fresh仅U01/U02/U06，missing为U03/U04/U07；随后U03（16:32:12–16:33:55）、U04（16:33:55–16:34:03）、U07（16:34:03–16:34:15）均成功产出，本轮未见U09后置刷新。因此这是跨组时序/消费缺口，不是U09自身运行失败。U09自身1/3/6窗口各10条observed、minute_fail=0、source_unavailable=0、missing_window_evidence=0。
+- 最小修复：保留U09原intraday位置，在daily组U07之后、U10之前增加U09一次刷新，使六个订阅单元的当日公开输出均已具备后再消费。各单元仍独立；上游缺失时U09仍可独立运行。没有改cron时间、评分、阈值、推荐规则或共享池契约。
+- 新增回归测试：验证U09仍在intraday组，且daily组顺序为U07→U09→U10，防止未来再次把消费者放在生产者之前。
+- 事实版本边界：本轮日志已记录market_all的fact_id/fact_version，但source_timestamp仍为missing；同data_date不等于同快照。共享池全量输出的事实引用契约尚未完成盘点，本轮不贸然改公共pool契约。
+- 当前状态：代码/测试/文档已写入隔离分支，待专项CI和修复后真实全市场Runner回执；不得提前宣称修复验收完成。PR #31保持Draft/open/未合并，main不变。
