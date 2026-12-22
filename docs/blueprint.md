@@ -1120,3 +1120,5 @@ U26在已有推荐案例和后续表现追踪基础上，逐步扩展：
 - `collected_at > as_of` 的证据只能用于“公共历史信息重建”，不能证明系统当时已采集/消费。系统实际能力盲测必须同时满足公开可得和系统已采集两项条件，并有当时消费receipt。
 - 每次修改 `units/replay_evidence/*.json` 必须运行 `scripts/validate_replay_evidence.py` 和对应unittest；CI必须在证据包或校验脚本变更时触发。
 - 历史资金流点观察必须分开保存供应商资金分层估算与交易所/媒体龙虎榜席位净额，不得相加或混称为真实主力资金。
+
+- U13研究计算器已实现完整3/5/10/20交易日窗口的纯计算函数；未取得完整历史数据前不接入生产策略，缺日返回insufficient_data。数据源能力边界见`docs/self_learning/2026-12-23-u13-fund-flow-data-source-review.md`。
