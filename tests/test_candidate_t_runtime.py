@@ -18,6 +18,29 @@ from ci import run_all_market_live_test as live_test
 
 
 class CandidateTRuntimeTests(unittest.TestCase):
+    def test_pending_forward_symbols_excludes_research_only_watch_without_baseline(self):
+        class FakeStore:
+            def query(self, *_args):
+                return [
+                    {"symbol": "sh600001", "evidence_snapshot": json.dumps({
+                        "fact_ref": {"data_date": "2026-12-22"},
+                        "t_eligibility": "not_eligible_yet",
+                    })},
+                    {"symbol": "sh600002", "evidence_snapshot": json.dumps({
+                        "fact_ref": {"data_date": "2026-12-22"},
+                        "t_eligibility": "eligible",
+                        "intraday": {"last_time": "10:00", "last_price": 10.2},
+                    })},
+                    {"symbol": "sh600003", "evidence_snapshot": json.dumps({
+                        "fact_ref": {"data_date": "2026-12-22"},
+                        "t_eligibility": "eligible",
+                        "intraday": {},
+                    })},
+                ]
+        self.assertEqual(
+            u09_candidate_t._pending_forward_symbols(FakeStore(), "2026-12-22", "current-run"),
+            ["sh600002"],
+        )
     def test_intraday_profile_includes_5m_and_30m_bars(self):
         ticks = [
             {"time": "09:30", "price": 10.0, "cum_volume": 100, "cum_amount": 1000},

@@ -98,6 +98,12 @@ def _pending_forward_symbols(store: Any, data_date: str, run_id: str) -> list[st
             evidence = json.loads(row["evidence_snapshot"] or "{}")
         except (TypeError, ValueError, json.JSONDecodeError):
             continue
+        intraday = evidence.get("intraday") or {}
+        # Early research-only watch items have no minute baseline and cannot mature a forward label.
+        if evidence.get("t_eligibility") == "not_eligible_yet":
+            continue
+        if not intraday.get("last_time") or intraday.get("last_price") is None:
+            continue
         if (evidence.get("fact_ref") or {}).get("data_date") == data_date:
             symbols.append(symbol)
             seen.add(symbol)
