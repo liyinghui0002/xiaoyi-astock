@@ -1,4 +1,4 @@
-"""Full U12 CLI lifecycle using deterministic synthetic company snapshots."""
+"""Full U12 CLI lifecycle, including unverified regulatory/equity announcement watch."""
 import contextlib
 import io
 import json
