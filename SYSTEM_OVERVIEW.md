@@ -155,7 +155,7 @@
 - cli.py run <unit_id>：可直接实例化并运行指定单元；--test 选择测试库。cli.py run all 则按 ORDERED_IDS 顺序逐个运行，不是并行执行。
 - core/unit.py：每个实例使用自己的 data/units/<uid>/state.sqlite（测试模式为 state.test.sqlite），有单实例文件锁、独立运行回执、自检和 analyze 异常捕获。基座支持可选 expected_phases 时段门控，但当前核对的 U01–U27 类均设置为 None，不能宣称 27 个单元都启用了基座时段门控。
 - ci/run_group.py：按时段组启动单元；组内当前是普通 for 循环，逐个运行并收集回执。单元分析异常在 UnitBase 内部记录为 failed，继续处理后续单元；但当前不是组内并发。
-- .github/workflows/scheduled-run.yml：配置 schedule 与 workflow_dispatch。workflow 使用 concurrency.group: xiaoyi-runtime 且 cancel-in-progress: false，因此同一工作流的触发会进入同一并发队列，不能表述为多个时段任务并行启动。
+- .github/workflows/scheduled-run.yml：配置 schedule 与 workflow_dispatch。workflow 使用 concurrency.group: xiaoyi-runtime 且 cancel-in-progress: false；同组最多一个运行中和一个 pending，新触发会替换旧 pending（默认 queue: single），因此不能表述为所有时段触发都会逐个排队或并行启动。
 
 ### 9.2 当前执行能力的准确表述
 
@@ -165,7 +165,7 @@
 | 单元状态与运行隔离 | 独立 UnitStore、测试库、单实例锁 | 不等于多节点并发或高可用 |
 | 单元异常局部隔离 | UnitBase 捕获 analyze 异常并写回执；分组继续循环 | 基座外异常/Runner 级失败仍需单独审计 |
 | 同组执行 | 当前按列表串行逐个运行 | 不应称为组内并行 |
-| 多个定时触发 | workflow concurrency 将同一工作流运行串行化/排队 | 不应称为多个触发互不排队 |
+| 多个定时触发 | workflow concurrency 限制同组最多一个运行中 + 一个 pending；新 pending 替换旧 pending | 不应称为完整 FIFO 队列；需防触发被替换 |
 | 自动定时端到端 | workflow 已配置 | 需最新 SHA 的 schedule 事件成功回执才能标记已实证 |
 
 ### 9.3 保护边界
@@ -189,7 +189,7 @@
 
 ### 11.1 已确认的重复工作与排队点
 
-- .github/workflows/scheduled-run.yml 使用 workflow 级 concurrency.group: xiaoyi-runtime 且 cancel-in-progress: false。不同 cron/手动触发共用一个并发组，运行会串行排队。这是明确的部署层串行点。
+- .github/workflows/scheduled-run.yml 使用 workflow 级 concurrency.group: xiaoyi-runtime 且 cancel-in-progress: false。不同 cron/手动触发共用一个并发组；同组最多一个运行中和一个 pending，新触发会替换旧 pending（默认 queue: single）。这是部署层串行限制及潜在触发丢失点，不是无限 FIFO 排队。
 - 同一工作流每次执行都按 restore → run_group → save 处理共享状态；ci/snapshot.py save 将状态打包为单根提交并 force 更新同一个 runtime-data 分支。若直接放开多组并发，可能出现两个运行从旧快照分别恢复、后完成者覆盖先完成者状态的风险。
 - main 报告提交也由每个运行尝试执行，当前靠 pull --rebase + push 重试缓解冲突；这不是可证明无冲突的并发写入协议。
 - U14 u14_market_feed 同时出现在 auction、intraday、close、afterhours 分组；每次执行都会重新抓取全市场分页、指数和行业/概念板块。当前没有跨运行的 freshness-aware 复用判定。
@@ -199,7 +199,7 @@
 
 ### 11.2 推荐的低风险优化顺序
 
-1. **先做可观测性**：为每次分组记录排队/启动/结束时间、U14 采集耗时、各数据源请求数、共享池命中/过期/缺失数、快照恢复/保存耗时、推送重试次数。先用真实运行数据确定主要耗时。
+1. **先做可观测性**：为每次分组记录触发/排队/启动/结束时间、pending 替换或取消情况、U14 采集耗时、各数据源请求数、共享池命中/过期/缺失数、快照恢复/保存耗时、推送重试次数。先用真实运行数据确定主要耗时。
 2. **共享池升级为公共原始事实缓存**：以 kind + symbol/board + data_date 为键，保存源时间、采集时间、质量和 TTL/新鲜度；消费者先读新鲜事实，缺失/过期时由本单元自行补采并发布。池只共享公共原始事实，不共享或接管任何单元的策略判断。
 3. **源适配层请求去重**：在同一运行进程内对相同 URL/参数做短 TTL 缓存，优先覆盖多策略重复请求的相同 K 线、板块成分股和行情接口；每次命中仍保留原始来源时间与缓存采集时间，过期后正常刷新。
 4. **再评估 U14 触发频率**：不能简单从分组删除 U14 或让消费者等待 U14。只有在消费者具备“读新鲜缓存/自行补采”的独立能力后，才可减少重复全市场采集。
@@ -211,4 +211,4 @@
 - 单元不得等待 U14 或其他单元的业务结果；缓存未命中时可自行补采、降级并记录 coverage。
 - 共享池只共享可公开复用的事实；每个单元的评分、候选、观察状态、推荐、历史和私有 SQLite 归属不变。
 - U08 Position-T 的真实持仓、数据库和配置不得进入公共缓存、公共 Runner 或 runtime-data。
-- 当前尚无足够 Actions schedule 运行时长/排队时长的实测样本，本轮不擅自删除 workflow concurrency、不改 cron、不并行化 Runner。
+- 当前尚无足够 Actions schedule 运行时长、pending 替换/取消和启动延迟的实测样本，本轮不擅自删除 workflow concurrency、不改 cron、不并行化 Runner。
