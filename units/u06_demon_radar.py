@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from core import facts
+from core import facts, sources
 from core.unit import UnitBase
 
 
@@ -67,7 +67,7 @@ class U06DemonRadar(UnitBase):
                            + (f"；{name_hint}" if name_hint else "")),
                 "evidence": ev, "fact_ref": fact_ref,
                 "source_ids": ["fact:market_all"],
-                "source_timestamp": str(s.get("ticktime") or "missing"),
+                "source_timestamp": sources.quote_source_timestamp(s),
                 "risks": ["高波动妖股风险极大：停牌核查/监管关注",
                           "题材关联可能缺乏实质业务支撑（传闻待核实）",
                           "情绪退潮时回撤剧烈，流动性风险"],
