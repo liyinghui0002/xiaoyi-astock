@@ -79,6 +79,12 @@ class ThemeSentimentRuntimeTests(unittest.TestCase):
                 self.assertEqual(receipt["mode"], "test")
                 self.assertTrue(receipt["published_to_pool"], receipt)
                 self.assertTrue(receipt["selfcheck"]["ok"], receipt)
+                selfcheck_names = {item["name"] for item in receipt["selfcheck"]["checks"]}
+                self.assertTrue(
+                    {"fact_market_all_available", "fact_boards_concept_available",
+                     "fact_boards_industry_available"}.issubset(selfcheck_names),
+                    receipt["selfcheck"],
+                )
                 consumed = {item["kind"] for item in receipt["consumed_facts"]}
                 self.assertTrue(
                     {"market_all", "boards_concept", "boards_industry"}.issubset(consumed),
@@ -102,6 +108,50 @@ class ThemeSentimentRuntimeTests(unittest.TestCase):
                 self.assertEqual(payload["kind"], "theme_sentiment")
                 self.assertEqual(payload["hot"][0]["name"], "人工智能测试题材")
                 self.assertEqual(payload["fact_ref"]["kind"], "boards_concept")
+
+
+    def test_u11_selfcheck_reports_missing_board_fact_dependencies(self):
+        with tempfile.TemporaryDirectory(prefix="xiaoyi-u11-missing-board-facts-") as tmp:
+            root = Path(tmp)
+            data = root / "data"
+            units_data = data / "units"
+            shared = data / "shared_pool"
+            shared_test = data / "shared_pool-test"
+            logs = data / "logs"
+
+            with (
+                patch.object(config, "ROOT", root),
+                patch.object(config, "DATA", data),
+                patch.object(config, "UNITS_DATA", units_data),
+                patch.object(config, "POOL", shared),
+                patch.object(config, "POOL_TEST", shared_test),
+                patch.object(config, "LOGS", logs),
+                patch.object(facts, "POOL_TEST", shared_test),
+                patch.object(pool, "POOL_TEST", shared_test),
+            ):
+                config.ensure_dirs()
+                facts.write_fact(
+                    "market_all",
+                    [{"symbol": "sh600001", "name": "测试公司", "change_pct": 1.0,
+                      "amount": 100_000_000, "price": 10.0}],
+                    quality={"source": "synthetic-test-fixture", "status": "complete"},
+                    source_timestamp="synthetic-2026-12-22T10:00:00+08:00",
+                    data_date="2026-12-22", mode="test",
+                )
+                stdout = io.StringIO()
+                with contextlib.redirect_stdout(stdout):
+                    exit_code = cli.main(["run", "u11_theme_sentiment", "--test"])
+                self.assertEqual(exit_code, 0)
+                receipt = json.loads(stdout.getvalue())
+                self.assertEqual(receipt["status"], "insufficient_data", receipt)
+                checks = {item["name"]: item["ok"] for item in receipt["selfcheck"]["checks"]}
+                self.assertTrue(checks["fact_market_all_available"], checks)
+                self.assertFalse(checks["fact_boards_concept_available"], checks)
+                self.assertFalse(checks["fact_boards_industry_available"], checks)
+                self.assertFalse(receipt["selfcheck"]["ok"], receipt["selfcheck"])
+                self.assertTrue((units_data / "u11_theme_sentiment" / "state.test.sqlite").exists())
+                self.assertFalse((units_data / "u11_theme_sentiment" / "state.sqlite").exists())
+
 
 
 
