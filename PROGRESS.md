@@ -1,9 +1,9 @@
 # 小艺选股做T · 进度一览表（实时更新）
 
-> 最后更新：2026-12-23 01:44（北京时间）｜U13适配器版本留痕、来源风险审计、117项fixture CI及新版全市场隔离Runner全部通过。
+> 最后更新：2026-12-23 01:52（北京时间）｜U13 117项fixture CI、全市场隔离复验及THS/Eastmoney单标的只读探测通过；供应商口径冲突与日期精度已单独标注。
 
 > **更新约定**：每完成一个大框架 / 一个单元 / 一次架构级修复，本表立即更新并推送 GitHub。
-> 最后更新：2026-12-23 01:44（北京时间）｜版本：v2.1.2 + GPT隔离分支事实谱系/候选T前瞻回标/共享bar完整度与源时间审计/U13可选供应商估算/adapter version provenance
+> 最后更新：2026-12-23 01:52（北京时间）｜版本：v2.1.2 + GPT隔离分支事实谱系/候选T前瞻回标/共享bar完整度与源时间审计/U13可选供应商估算/adapter version provenance/单标的真实源探测
 
 ---
 
@@ -56,7 +56,7 @@
 | U10 | u10_announcement | 公告/公司事件/政策情报 | ✅ v2 框架/公告抓取/采集时间留痕 | 新浪公告标题/链接/分类可供U06；新增retrieved_at并严格保留source_timestamp=missing；真实披露时间解析及历史监管/诉讼档案待补 |
 | U11 | u11_theme_sentiment | 题材/产业链/社会舆情 | ✅ v2 框架/板块接通 | 221板块（172概念/49行业）；U06已真实匹配普通排名题材；社媒舆情源待补 |
 | U12 | u12_risk_profile | 公司历史与风险档案 | ✅ v2 框架/周度快照 | persistent_risk支持7日内跨交易日旁证；更完整历史诉讼/监管/曾用名资料待接入 |
-| U13 | u13_fund_flow | 资金行为与市场资金数据 | 🟡 v2.1隔离分支/代理+可选供应商估算 | 保留原代理；新增THS排行一次/轮、Eastmoney每轮默认1只轮换；AkShare可选依赖、默认关闭；所有供应商记录unverified；AkShare 1.20.88版本留痕；fixture CI通过117项/28组；真实源未启用 |
+| U13 | u13_fund_flow | 资金行为与市场资金数据 | 🟡 v2.1隔离分支/代理+可选供应商估算 | 保留原代理；新增THS排行一次/轮、Eastmoney每轮默认1只轮换；AkShare可选依赖、默认关闭；所有供应商记录unverified；AkShare 1.20.88版本留痕；fixture CI通过117项/28组；单标的THS/Eastmoney只读探测各1次成功，但未提升信任等级 |
 | U14 | u14_market_feed | 公共行情采集与快照 | ✅ v2 框架/全市场采集 | 真实隔离Runner 5,582只、56页、0失败/重复、对账差0；Sina rank全市场source_timestamp仍missing（不伪造） |
 | U15 | u15_premarket | 盘前外部市场回顾 | ✅ v2 完成 | GPT复验：CLI隔离与4指数真实来源均通过；源时间存在跨市场不同步，已记录 |
 | U16 | u16_prewarm | 交易日预热 | ✅ v2 完成 | GPT复验：CLI隔离、缺事实降级、U14真实market_all消费均通过；注册ID已统一 |
@@ -1237,3 +1237,14 @@
 - U09 1/3/6分钟窗各10条观察，source_unavailable=0、minute_fail=0；共享bar 10/10标的唯一、5m 100条/30m 60条、malformed=[]。
 - U14 5,582行/56页；来源时间全部time_only，full_datetime=0、missing=0。
 - isolation：production_state_dbs=[]、production_shared_outputs=[]；真实行情事实+test隔离模式，不是生产schedule。
+
+### 2026-12-23｜U13单标的THS/Eastmoney真实只读探测及精度复验
+
+- 首轮只读探测Run 51127037325 / Job 157887453020 completed/success：AkShare 1.20.88；对600000只发起THS排行1次、Eastmoney历史1次，retries=0、writes=[]。THS返回5,215行、匹配600000一只、有效金额1条；Eastmoney单标的历史1条有效。
+- THS字段“净额”原值1.42亿，归一化142,000,000 CNY；来源日期/源时间均missing。
+- Eastmoney字段“主力净流入-净额”原值-36,066,679.0，归一化-36,066,679 CNY；data_date=2026-12-22。首轮发现AkShare把日线日期序列化为2026-12-22T00:00:00，原解析器误标full_datetime。
+- E-87修复：午夜ISO日期现在标trading_date，source_timestamp=missing。复探Run 51127684943 / Job 157889725333 completed/success；Eastmoney状态source_date_present_uncompared，THS日期仍missing；Artifact 17577785021已生成。
+- 两供应商字段口径不同且方向相反，不可相加、平均、投票或互相证明正确；两条记录均保持unverified、upstream_independence_unconfirmed。
+- all-market Runner 51127497594 / Job 157889080393 completed/success（代码SHA a55e332794a909e6cc481a0480fd7510881e3a0f）：26公开单元24 success/2 skipped/0 failed；U13 25条watch、10/10分钟请求成功、vendor_flow默认关闭；生产库/共享输出均未写入。
+- fact-lineage Run 51127684969 completed/success，覆盖午夜ISO日期精度回归测试；PR Run 51127554269 completed/success。
+- 验证边界：单标的单次请求只证明这次端点可访问与字段映射；不能证明全市场覆盖、长期稳定、字段定义正确、上游独立性或真实主力资金。生产U13仍默认关闭供应商源，不改评分/推荐阈值。
