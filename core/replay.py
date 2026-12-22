@@ -27,8 +27,8 @@ def _instant(value: Any) -> datetime | None:
         dt = datetime.fromisoformat(raw)
     except ValueError:
         return None
-    if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=timezone(timedelta(hours=8)))
+    if dt.tzinfo is None or dt.utcoffset() is None:
+        return None
     return dt
 
 
@@ -58,6 +58,10 @@ class ReplayContext:
             raise ValueError("as_of must be an ISO date or timestamp")
         if not self.unit_id:
             raise ValueError("unit_id required")
+        if self.require_collected_by_asof is not True:
+            raise ValueError(
+                "retrospective_reconstruction_must_use_pit_backtest_engine"
+            )
 
     @contextmanager
     def activate(self, unit_id: str | None = None) -> Iterator["ReplayContext"]:
@@ -76,7 +80,8 @@ class ReplayContext:
             return None
         cutoff = _instant(self.as_of)
         data_date = _day(item.get("data_date"))
-        available = item.get("source_available_at") or item.get("source_timestamp")
+        # Availability is a separate fact; never infer it from data timestamp.
+        available = item.get("source_available_at")
         collected = item.get("collected_at")
         if not data_date or data_date > _day(self.as_of):
             self._missing.append(f"future_fact:{kind}:{data_date or 'unknown'}")
@@ -152,6 +157,7 @@ class ReplayContext:
     def receipt(self) -> dict[str, Any]:
         return {"case_id": self.case_id, "unit_id": self.unit_id, "as_of": self.as_of,
                 "code_version": self.code_version, "require_collected_by_asof": self.require_collected_by_asof,
+                "evidence_mode": "strict_archived", "historical_system_knowledge_claim": True,
                 "consumed_fact_refs": copy.deepcopy(self._consumed_facts),
                 "consumed_output_refs": copy.deepcopy(self._consumed_outputs),
                 "source_requests": list(self._source_requests), "missing_or_blocked": list(self._missing),
