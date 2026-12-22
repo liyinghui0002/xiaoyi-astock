@@ -1,0 +1,154 @@
+"""Four real evidence units replay on one synthetic as-of slice; all writes remain unit-local."""
+import json
+import unittest
+
+from core.replay import ReplayContext
+from units.u06_demon_radar import U06DemonRadar
+from units.u10_announcement import U10Announcement
+from units.u11_theme_sentiment import U11ThemeSentiment
+from units.u12_risk_profile import U12RiskProfile
+from units.u13_fund_flow import U13FundFlow
+from units.u22_close_archive import U22CloseArchive
+from registry import UNITS
+
+
+AS_OF = "2024-08-23T15:05:00+08:00"
+CUTOFF = "2024-08-23T15:00:00+08:00"
+
+
+def market_rows():
+    return [
+        {"symbol": "sh600611", "code": "600611", "name": "大众交通", "amount": 1.6e9,
+         "nmc": 2.2e10, "pe": 25, "pb": 1.2, "change_pct": 2.0, "price": 5.0,
+         "turnover": 8.0, "volume": 2e8, "high": 5.1, "low": 4.8, "prev_close": 4.9},
+        {"symbol": "sz002261", "code": "002261", "name": "拓维信息", "amount": 1.1e9,
+         "nmc": 1.4e10, "pe": 80, "pb": 4.0, "change_pct": 1.0, "price": 10.8,
+         "turnover": 9.2, "volume": 1e8, "high": 11.0, "low": 10.3, "prev_close": 10.7},
+        {"symbol": "sh600839", "code": "600839", "name": "四川长虹", "amount": 1.9e9,
+         "nmc": 2.8e10, "pe": 30, "pb": 1.8, "change_pct": 3.0, "price": 5.04,
+         "turnover": 8.8, "volume": 3e8, "high": 5.1, "low": 4.8, "prev_close": 4.9},
+        {"symbol": "sz000158", "code": "000158", "name": "常山北明", "amount": 8e8,
+         "nmc": 1.5e10, "pe": 100, "pb": 3.5, "change_pct": 0.5, "price": 8.0,
+         "turnover": 4.0, "volume": 9e7, "high": 8.1, "low": 7.8, "prev_close": 7.96},
+    ]
+
+
+def snapshot(kind, payload):
+    return {"kind": kind, "data_date": "2024-08-23", "source_timestamp": CUTOFF,
+            "source_available_at": CUTOFF, "collected_at": CUTOFF,
+            "fact_id": f"synthetic:{kind}:2024-08-23", "payload": payload}
+
+
+class SynchronizedUnitReplayTests(unittest.TestCase):
+    def test_u10_u11_u12_u13_run_independently_on_same_asof(self):
+        facts = {
+            "market_all": snapshot("market_all", market_rows()),
+            "boards_concept": snapshot("boards_concept", [
+                {"board_code": "BK_AI", "name": "人工智能", "kind": "concept",
+                 "chg_pct": 2.5, "amount": 2e10, "count": 30,
+                 "lead_name": "样例龙头", "lead_chg_pct": 8.0}]),
+            "boards_industry": snapshot("boards_industry", [
+                {"board_code": "BK_SOFT", "name": "软件开发", "kind": "industry",
+                 "chg_pct": 1.8, "amount": 1e10, "count": 20,
+                 "lead_name": "样例软件", "lead_chg_pct": 5.0}]),
+        }
+        source_fixtures = {}
+        for code in ("600611", "002261", "600839", "000158"):
+            url = f"http://vip.stock.finance.sina.com.cn/corp/go.php/vCB_AllBulletin/stockid/{code}.phtml"
+            body = ("<a href='/corp/view/vCB_AllBulletinDetail.php?stockid=600611&id=123'>2024年公告</a>"
+                    if code == "600611" else "<html></html>")
+            source_fixtures[url] = {"body": body,
+                                    "source_available_at": CUTOFF, "collected_at": CUTOFF}
+
+        units = [
+            U10Announcement(mode="test"),
+            U11ThemeSentiment(mode="test"),
+            U12RiskProfile(mode="test"),
+            U13FundFlow(mode="test"),
+            U06DemonRadar(mode="test"),
+            U22CloseArchive(mode="test"),
+        ]
+        units[0].params.update({"from_pool_units": [], "max_symbols": 4, "max_per_symbol": 5})
+        units[3].params.update({"top_n": 4, "minute_sample": 0})
+        units[4].params.update({"min_change_pct": 0.0, "min_amount": 0.0, "max_items": 4})
+
+        receipts = []
+        try:
+            for unit in units:
+                ctx = ReplayContext(unit_id=unit.unit_id, as_of=AS_OF, facts=facts,
+                                    source_fixtures=source_fixtures, case_id="four-stock-sync-smoke",
+                                    code_version="test-fixture")
+                receipt = unit.run(replay_context=ctx)
+                receipts.append(receipt)
+                self.assertEqual(receipt["status"], "success", receipt)
+                self.assertEqual(receipt["replay"]["as_of"], AS_OF)
+                self.assertFalse(receipt["replay"]["live_network_allowed"])
+                self.assertFalse(receipt["published_to_pool"])
+                self.assertTrue(receipt.get("replay_publication_suppressed"))
+                self.assertTrue(receipt["replay"]["consumed_fact_refs"])
+                stored = unit.store.conn.execute(
+                    "SELECT detail FROM runs WHERE run_id=?", (receipt["run_id"],)
+                ).fetchone()
+                self.assertIn("replay", json.loads(stored["detail"]))
+                runlog = unit.store.box_events("runlog", run_id=receipt["run_id"], limit=1)
+                self.assertIn("replay", json.loads(runlog[0]["evidence_snapshot"]))
+            self.assertEqual([r["unit_id"] for r in receipts],
+                             ["u10_announcement", "u11_theme_sentiment",
+                              "u12_risk_profile", "u13_fund_flow",
+                              "u06_demon_radar", "u22_close_archive"])
+            announcement_rows = units[0].store.box_events("pending", run_id=receipts[0]["run_id"])
+            self.assertEqual(len(announcement_rows), 1)
+            self.assertEqual(announcement_rows[0]["source_timestamp"], "missing")
+            archive_rows = units[5].store.box_events("watch", run_id=receipts[5]["run_id"])
+            self.assertEqual(archive_rows[0]["symbol"], "DAY:2024-08-23")
+        finally:
+            for unit in units:
+                unit.store.conn.close()
+
+    def test_all_consumer_units_reject_future_facts_outputs_and_sources(self):
+        future_ts = "2024-08-24T09:00:00+08:00"
+        future_facts = {
+            kind: {"kind": kind, "data_date": "2024-08-24",
+                   "source_timestamp": future_ts, "source_available_at": future_ts,
+                   "collected_at": future_ts, "fact_id": f"future:{kind}",
+                   "payload": market_rows()}
+            for kind in ("market_all", "boards_concept", "boards_industry")
+        }
+        future_outputs = {
+            uid: [{"unit_id": uid, "data_date": "2024-08-24",
+                   "published_at": future_ts, "run_id": f"future:{uid}",
+                   "payload": {"recommend": [{"symbol": "sh600611"}],
+                               "candidate": [{"symbol": "sz002261"}]}}]
+            for uid in UNITS
+        }
+        # U08 reads private holdings; U14 is the live fact producer, not a replay consumer.
+        consumer_ids = [uid for uid in UNITS if uid not in ("u08_position_t", "u14_market_feed")]
+        self.assertEqual(len(consumer_ids), 26)
+        opened = []
+        try:
+            for uid in consumer_ids:
+                unit = UNITS[uid](mode="test")
+                opened.append(unit)
+                unit.params["ignore_phase"] = True
+                ctx = ReplayContext(unit_id=uid, as_of=AS_OF, facts=future_facts,
+                                    outputs=future_outputs, case_id="all-consumers-future-data-deny",
+                                    code_version="future-fixture")
+                receipt = unit.run(replay_context=ctx)
+                self.assertIn(receipt["status"], ("success", "partial", "failed", "skipped",
+                                                   "insufficient_data"), (uid, receipt))
+                replay = receipt["replay"]
+                self.assertEqual(replay["unit_id"], uid)
+                self.assertEqual(replay["as_of"], AS_OF)
+                self.assertFalse(replay["live_network_allowed"])
+                self.assertEqual(replay["consumed_fact_refs"], [], (uid, replay))
+                self.assertEqual(replay["consumed_output_refs"], [], (uid, replay))
+                self.assertFalse(receipt["published_to_pool"], (uid, receipt))
+                if replay["source_requests"]:
+                    self.assertTrue(replay["missing_or_blocked"], (uid, replay))
+        finally:
+            for unit in opened:
+                unit.store.conn.close()
+
+
+if __name__ == "__main__":
+    unittest.main()

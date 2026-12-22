@@ -6,7 +6,7 @@
 
 ## 核心原则（来自总蓝图）
 
-1. **单元独立**：27 个小单元各自独立启动、独立周期、独立私有存储、独立回执、独立自检恢复；无中央调度器、无中央门禁。
+1. **单元独立**：U01–U27为正式业务单元；U28为独立研究观察单元。各自独立启动、周期、私有存储、回执、自检恢复；无中央业务门禁。
 2. **共享信息数据池**：公共事实（行情、资金、公告、题材、公司档案、历史快照）入池共享；**业务决定（评分、候选、观察状态、推荐、持仓）永不入池、永不互相改写**。
 3. **双向参考、单向归属**：单元之间可以互相提供线索与证据；任何单元不得否决、覆盖、修改其他单元的业务结论。
 4. **资金认可第一、多维共振、多周期观察**：见 `docs/blueprint.md`。
@@ -24,7 +24,7 @@ core/            公共基座（只提供公共事实能力与基础设施，不
   store.py         单元私有事件库（状态机 + 追加式事件 + 转移校验）
   unit.py          UnitBase：运行 / 回执 / 自检落库 / 恢复 / 单实例锁 / 测试隔离
   features.py      量价技术特征（纯计算，无策略语义）
-units/           27 个业务单元（逐个建设，见 PROGRESS.md）
+units/           27 个正式业务单元 + U28 独立研究观察单元（见 PROGRESS.md）
 registry.py      单元注册表（仅命令行定位用，不是调度器）
 cli.py           命令行入口
 docs/            蓝图、架构契约、错误治理文档
@@ -43,6 +43,7 @@ python3 -m cli list
 python3 -m cli run u14_market_feed          # 先跑公共行情供给单元
 python3 -m cli run u05_ecosystem
 python3 -m cli run u05_ecosystem --test     # 测试模式：写 state.test.sqlite，不污染实盘库
+python3 -m cli run u28_pre_layout --test     # 低位反复异动预布局研究单元（研究版）
 python3 -m cli report u05_ecosystem
 python3 -m cli selfcheck u05_ecosystem
 python3 -m cli recover u05_ecosystem
@@ -51,3 +52,160 @@ python3 -m cli recover u05_ecosystem
 ## 状态
 
 建设进度见 `PROGRESS.md`（实时更新）。已知问题与治理规则见 `ERRORS.md`。
+
+
+## U28 低位反复异动与资金预布局观察（研究版）
+
+U28 独立运行并维护自己的观察记录，识别长期调整后多轮量价异动与回撤承接变化。当前为研究原型；PR #33分支已具备独立10:25（UTC+8）定时入口、watchdog补跑及手动入口，但PR尚未合入main，故尚未生产触发；不构成买入信号；规则与验证边界见 docs/self_learning/2026-12-23-pre-layout-radar.md。
+
+
+## 常山北明历史回放
+
+- `scripts/backtest_changshan_000158.py` 按评估日截断K线，逐日调用U28真实信号函数；结果上传Actions artifact，不写生产池。
+- `docs/self_learning/2026-12-23-changshan-point-in-time-replay.md` 记录信号日期、候选分层、后续收益/回撤、数据边界及未完成的全市场回放条件。
+
+
+## 多单元协同历史盲测审计（2026-12-23）
+
+- 用户新增要求：公司背景/资产/业务与概念映射、3/5/10/20日资金态度、价格位置、历史筹码结构、公告/新闻/政策与各单元输出在同一as-of时间截面协同验证。
+- 审计报告：`docs/self_learning/2026-12-23-multiunit-point-in-time-replay-audit.md`。
+- 本轮已完成仓库代码/运行归档审计及少量点时公开证据抽查；四股完整多单元回放未执行。runtime-data仅有2026-12-21/22全市场facts；U13尚无完整3/5/10/20日资金序列，U10公告首次披露时间和U12公司点时档案不足，历史筹码分布缺失。
+- 不得把单股U28回放或点状公开网页样例称为完整系统协同盲测。下一步先补ReplayContext、历史事实和各单元消费receipt，再逐日重放。
+
+
+## Point-in-time multi-unit replay (research branch)
+
+- `core/replay.py` provides a read-only, unit-scoped `ReplayContext` with an exact `as_of` timestamp.
+- During replay, facts and public unit outputs are read only from injected historical snapshots; source requests are served only from timestamped fixtures. Missing fixtures block network fallback.
+- Historical unit execution must use `mode="test"`; it cannot write production unit state.
+- Curated public evidence references are separated by owner under `units/replay_evidence/`. Run `python scripts/stage_unit_replay_evidence.py` to copy each pack into its owning private folder: `data/units/<unit_id>/replay/evidence.json`. No shared_pool or production state is written.
+- Evidence packs contain partial public research only. They are not original archived system inputs and do not by themselves prove that a unit could have consumed the evidence at the historical time. Full blind replay still requires historical facts, per-unit outputs, and original collected_at receipts.
+
+- During replay, a unit's candidate/observation findings and run receipts remain in that unit's own `state.test.sqlite`; cross-unit pool publication is suppressed. The replay receipt is persisted in the unit run detail and runlog.
+- U10 announcement entries without a verified original publication timestamp now keep `source_timestamp="missing"`; collection date is not substituted as publication time.
+- U22 close-archive replay uses the ReplayContext `as_of` date instead of the current wall-clock date.
+
+- A 26-consumer adversarial test injects next-day facts and outputs at a shared as_of and verifies no unit consumes them; U08 private-position and U14 live fact-producer are intentionally excluded from historical consumer replay. Six units (U06/U10/U11/U12/U13/U22) also run independently on a shared synthetic as-of slice.
+
+- Replay evidence packages now carry both `source_available_at` and `collected_at`; a chronology validator rejects source records later than the case as-of date and collection dates preceding publication. Historical public evidence collected in 2026 is not represented as something the system had consumed in 2024. The chronology guard passed in Actions push run 51151659648 and PR run 51151680067 (22/22 each).
+- U13's Dazhong Transport evidence was corrected: the 2024-07-29 record is no longer attached to the 2024-07-17 case; it is placed in a later 2024-07-30 case. New 2024-07-19 and 2024-07-25 point observations were added with source timestamps.
+
+- U13 research-only helper `units/u13_fund_flow_windows.py` computes complete 3/5/10/20 trading-day net flow and turnover-weighted ratios; missing sessions stay UNKNOWN. It does not change production U13 behavior. Source review documents AKShare's 100-trading-day limit, licensed iFinD historical flow, Fuyao's client-only API, and SSE historical Level-2 raw data boundaries. CI run 51152345221 passed 29/29; stricter timestamp edge-case run 51153045852 passed 31/31. Date-only source timestamps are conservatively end-of-day, and collection cannot predate source publication.
+
+- U10/U12 evidence now includes Changshan's 2024-04-29 asset-swap proposal at the 2024-08-23 as-of (still pending/uncertain then, not completed), plus Dazhong and Sichuan 2023 annual-report subsidiary/segment facts. These were collected in 2026 and are public-history reconstruction only, not proof of contemporaneous system consumption. The evidence package and replay test suite passed Actions run 51153518037 (31/31).
+
+
+## U11/U14历史证据审计（2026-12-23）
+
+- U11历史概念成员与社媒传播证据包：`units/replay_evidence/u11_theme_sentiment.json`；当前概念成分接口和历史概念指数K线不能证明历史成员资格，缺失保持UNKNOWN。
+- U14历史行情数据源与全市场快照缺口：`units/replay_evidence/u14_market_feed.json`；QTrade/Qlib公共历史文件后续已下载并完成研究级核验，但小艺当时的runtime-data全市场facts和消费receipt仍缺失。
+- 详细审计：`docs/self_learning/2026-12-23-u11-u14-historical-data-source-audit.md`。本轮没有执行四股完整多单元盲测，没有修改生产策略或调度。
+
+
+## U11 / U14 历史证据补充（2026-12-23）
+
+- U11新增大众交通、拓维信息、四川长虹、常山北明的点时题材线索与明确UNKNOWN；盘中/盘后严格按原始发布时间截断，2026年回收资料不代表历史系统消费。
+- U14补充东方财富/新浪/腾讯历史日线接口能力、上交所历史数据服务范围及前复权时变风险；该条为初审时未下载状态，后续QTrade/Qlib固定哈希历史数据已取得并验证，但仍未恢复小艺历史全市场每日快照。
+- 审计报告：`docs/self_learning/2026-12-23-u11-u14-evidence-gap-review.md`。本轮不构成四股完整历史盲测或生产验收。
+
+
+- E-38已关闭：U14证据包加入后修正暂存测试期望为5个归属单元；Run 51155473550 / Job 157986778686 SUCCESS，31/31通过，确认目录归属与shared_pool隔离断言正常。
+
+
+## U14全市场历史行情候选源审查（2026-12-23）
+
+- 新发现两个候选：noblechang/a-share-data FREE_DATA_v0（GitHub Release原始tar约884MiB，声明含沪深退市股日线/状态/复权因子）；insogao/a-stock-quark（夸克网盘Parquet，声明含沪深北全市场日线/分钟线及参考表）。
+- 本轮只审查公开文档、同步脚本和Release资产元数据；未下载二进制、未复算SHA256、未核验schema，不能将候选数据视为已接入。
+- 详细审查：`docs/self_learning/2026-12-23-u14-full-market-dataset-source-audit.md`。
+
+
+
+## U14新增历史日线候选C（2026-12-23）
+
+- 审查Hugging Face `panxy1019/qtrade`：数据集卡片声明4,422只证券、2016-10-24至2026-11-20、约1,083万行Parquet日线；字段含OHLCV、成交额、复权因子、交易状态、ST和上市状态。
+- 初审阶段仅完成卡片/Viewer审查；后续已通过Actions Runner下载2022—2026分片并按SHA256SUMS复算，四股关键截面与第二源核对通过。数据集仍明确`historical_pit_certified=false`且`historical_available_at=null`，只能用于公共历史重建，不能证明历史系统可得/消费。
+
+
+## U14新增历史行情候选（2026-12-23）
+
+- 增加审查候选：panxy1019/qtrade（Hugging Face，约432MB Parquet，发布说明为4,422只证券、2016-10-24至2026-11-20日线）。
+- 该数据集明确historical_pit_certified=false且historical_available_at为空；初审时授权/哈希/覆盖待验证，后续已完成2022—2026年度分片哈希与四股样本核对。仍不得用来证明历史系统可得/消费。
+- 详见units/replay_evidence/u14_market_feed.json及docs/self_learning/2026-12-23-u14-full-market-dataset-source-audit.md。
+
+
+## U14新增历史行情候选D（2026-12-23）
+
+- 审查Hugging Face `joshuaxql/qlib_data`：页面声明Tushare来源，日线覆盖2010-01-04至2026-09-30，基础信息5,557只、日线5,490只，含历史股票池、行业、财务与公告日期；页面列出约883MB `cn_data.zip`和12.9MB `manifest.json`。
+- 上述为初审阶段状态；后续Actions Run 51161591065已下载manifest与883MB cn_data.zip并独立复算SHA，核验目标日线、股票池、ST/行业和PIT样本。Tushare上游数据授权仍未独立确认，不得视为已获生产/再分发许可。详见 `docs/self_learning/2026-12-23-u14-qlib-dataset-candidate-audit.md`。
+
+
+## U14公开Quark分享入口补充（2026-12-23）
+
+- a-stock-quark数据门户现确认提供公开Quark分享入口（网站声称免费、无需注册），全市场日线按年存储；2024日线文件为23.1MB，包含1,313,795行。数据页还列有证券主表、ST区间、涨跌停、股本市值、历史行业和筹码表。
+- 但本会话未能下载分享文件；AI agent同步路线仍要求官方Quark Drive skill扫码登录。未下载、未哈希、未schema验收、未四股对账。先以2024日线小样本为目标，不下载全量分钟数据。详细审计见 docs/self_learning/2026-12-23-u14-public-quark-share-review.md。
+
+
+
+## U14下载通道恢复记录（2026-12-23）
+
+- Qlib候选文件页显示manifest与zip的发布者SHA256/Xet hash；这些只是托管页声明，尚未下载或本地复算。
+- 容器直链下载失败，本地Python网络请求报DNS解析失败；临时GitHub Actions中转没有run/artifact回执，已回滚临时workflow/job。
+- 此段记录的是容器DNS/临时workflow失败的初始阶段；随后通过研究分支push触发的Actions Runner成功下载QTrade年度分片和Qlib archive并完成目标样本验证，详见PROGRESS、E-43及U28回放报告。Quark原始Parquet仍未下载。
+
+
+## U14历史数据源实测状态（2026-12-23）
+
+- QTrade：2022—2026五个年度Parquet分片、instrument_coverage和formal_coverage已下载并独立SHA256验证；四只目标股的as_of日线经Eastmoney/Sina核对匹配。
+- Qlib/Tushare：manifest与883MB cn_data.zip已下载并独立SHA256验证；核验了目标日线、历史股票池、ST/行业区间及四只目标股PIT财务样本。
+- 当前支持四股公共历史行情/财务PIT重建，不代表全市场每日universe完整，也不代表小艺当时已采集/消费。详细状态、Run ID、缺口和授权边界见units/replay_evidence/u14_market_feed.json及docs/self_learning/2026-12-23-u14-full-market-dataset-source-audit.md。
+
+
+## U28 QTrade历史覆盖回放（2026-12-23）
+
+- Run 51163103113 / Job 158013236389 SUCCESS：2022—2026五个年度Parquet共5,226,804行，按SHA256SUMS逐文件复算通过；调用现有U28信号函数并重建历史成交额top80。
+- 发现采样门盲区：600611首次watch/candidate分别提前98/68天，但当日成交额排名346/839，top80未扫描；600839提前341天watch且排名5，可扫描；002261提前177天candidate且排名55，可扫描；000158提前376天watch、提前44天candidate，但排名279/824/as-of 1192，top80未扫描。
+- 取消top80、仅保留3,000万元门槛的宽扫描产生每个截面290—369个candidate和1,058—1,543个watch，过于嘈杂。结论是保留原top80路径，另做低位轮转覆盖和单元私有观察池，不直接改成全量日扫。
+- 信号后收益只作独立评价标签，未进入信号输入；四只目标存在假阳性与深回撤，不能将U28量价信号视为买入建议。详细报告：docs/self_learning/2026-12-23-u28-qtrade-universe-replay.md。
+
+
+
+## 新增常山北明一年前截面（2025-12-23）
+
+- Run 51163689959 / Job 158015259968 SUCCESS；在既有四个目标截面之外，新增2025-12-23全市场重建。QTrade覆盖池当日3,712只达到上市/可交易/已知非ST/成交额≥3,000万元条件；常山北明成交额排名772，不在Top 80。
+- U28截至当日得分36、近60日仅1次事件、low_position=0.421、drawdown=-50.08%，状态`early_signal_incomplete`，不是候选。去掉Top80但保留3,000万元门槛后，1,822只完成历史分析、92个candidate、1,172个watch；常山北明仅为watch，排序828。
+- 更早的2025-07-21曾出现candidate，成交额rank24可进入Top80；但后续20/60/120/240日收益约+4.4%/+2.1%/-10.1%/-49.9%，是失败候选。不能把“提前出现过一次信号”当成有效预判。
+- 2025-12-23单日截面并未发现候选；2026-09-16截面则为score62.3、rank1192、Top80未扫描。以上均为QTrade公共历史重建，不是小艺当年消费回执。
+
+
+## U28全市场事件队列研究原型（2026-12-23补充）
+
+- 在原top80日K路径之外，研究分支增加全市场快照异动队列：按5分钟时间槽建立20日基线，事件写入U28私有SQLite，保留180天原始快照和持续事件历史，每轮最多10只K线复核；原top80路径保持不变。
+- 已补齐Asia/Shanghai完整source_timestamp、collected_at先后校验和当前ST状态排除；Run 51166371265 / Job 158024605523 39/39通过。
+- 该路径仍要求成交额≥3,000万元及明显正向涨幅，不能覆盖所有慢速吸筹/低成交额情形；仅研究分支；独立定时入口已在PR分支实现，尚未进入main，故未生产触发。
+
+
+
+## U28独立运行入口（研究分支，2026-12-23）
+
+- U28已在registry注册；此前缺少独立运行分组/cron，只有测试和被其他入口手动调用的能力。
+- 研究分支新增prelayout独立组、10:25（UTC+8）独立定时入口、watchdog补跑窗口及workflow_dispatch手动入口；U28不加入intraday/daily等其他策略组，失败隔离。
+- 新增独立调度测试Run 51176304162 / Job 158058869042 SUCCESS，42/42通过，覆盖组注册、watchdog补跑及组间隔离。该cron仅在包含此变更的默认分支生效；当前PR仍Draft，未合并main，因此尚未生产触发。
+
+
+
+## U13/U14历史数据候选补充（2026-12-23）
+
+- U13发现ellendan/a-share-21候选（2021-2025-02、约978万行、可见DDE/主动被动大中单字段），但资金字段定义、上游供应商和PIT时间未验证；只登记候选，不作为真实主力资金证据。
+- U14发现zcxi/suju卡片与Viewer行数/体积冲突，且000001预览样本疑似指数，暂缓接受；ellendan/a-share-21可作为2023-2024辅助行情/状态源候选，但前复权且无PIT时间。
+- 状态、局限和后续小样本验证步骤见U13/U14 replay_evidence与数据源审计报告。
+
+
+- U14另发现ellendan/a-share-prices不复权主板日线候选（2005-2026-03、约1094万行、2.79GB，页面提供SHA声明）；但缺ST/停牌字段且只保留未停牌记录，不能代替全市场，文件尚未下载/复算SHA。
+
+
+## U28自动观察状态（2026-12-23更新）
+
+- U28独立组：`prelayout`，只启动`u28_pre_layout`；不属于U01–U27正式单元，不加入其他策略组。
+- 计划触发：工作日10:25（北京时间）；watchdog在10:25–11:30窗口补跑；提供workflow_dispatch手动入口。
+- 私有状态：`data/units/u28_pre_layout/state.sqlite`；现有`ci/snapshot.py`会将各单元`state.sqlite`纳入runtime-data快照（排除仅U08私有目录），不会上传`state.test.sqlite`。
+- 运行状态：上述调度代码和持久化测试仅在PR #33分支；PR仍Draft/open，未合并main，因此尚无生产schedule触发与连续运行回执。

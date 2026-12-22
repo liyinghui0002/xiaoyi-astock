@@ -1,0 +1,175 @@
+{
+  "unit_id": "u11_theme_sentiment",
+  "schema_version": "1.0",
+  "as_of_policy": "仅保留当时公开的主题/产业链/舆情线索；非官方概念映射需标记可信等级，不能把市场传闻升格为事实。 历史板块名称/指数行情不等于历史成分股名单；只有带历史生效日期、首次公开时间和采集时间的成分快照才可映射个股。当前成分接口不得回填历史。社媒/传闻必须保留原始发布时间、采集时间、可信等级和核验状态。 本轮新增媒体题材线索均按原始发布时间截断；收盘后发布的信息不得进入盘中截面。当前仍缺历史概念成分快照及系统当时采集回执。 新发现的全市场数据集候选含申万行业2014/2021成员参考表，但行业分类不能替代动态概念板块/热点题材历史成分；在下载、校验和核实有效日期前不进入历史主题判断。",
+  "cases": [
+    {
+      "symbol": "600611",
+      "name": "大众交通",
+      "as_of": "2024-07-16",
+      "status": "usable_with_counterevidence",
+      "evidence": [
+        {
+          "published_at": "2024-07-16T22:12:00+08:00",
+          "source_available_at": "2024-07-16T22:12:00+08:00",
+          "summary": "市场将大众交通与智能网联汽车/自动驾驶概念关联；同日公司风险提示明确称该模式仍处实验阶段、基本不产生收入。主题热度与公司业务贡献必须拆开记录。",
+          "url": "https://www.thepaper.cn/newsDetail_forward_28087766",
+          "credibility": "mainstream_media_reporting_official_company_response",
+          "classification": "market_theme_plus_official_counterevidence",
+          "collected_at": "2026-12-23"
+        },
+        {
+          "published_at": "2024-07-16T22:12:00+08:00",
+          "source_available_at": "2024-07-16T22:12:00+08:00",
+          "collected_at": "2026-12-23",
+          "summary": "澎湃新闻收盘后报道指出智能网联汽车概念升温，大众交通此前数个交易日出现连续上涨；同时引用公司风险提示，说明智能网联业务仍在实验阶段且基本不产生收入。市场热度与公司收入贡献必须分层。",
+          "url": "https://www.thepaper.cn/newsDetail_forward_28087766",
+          "credibility": "mainstream_media_reporting_official_company_response",
+          "classification": "market_theme_plus_official_counterevidence",
+          "as_of_rule": "2024-07-16 22:12后可用，不可用于当日盘中。"
+        }
+      ],
+      "unknown": [
+        "未取得2024-07-16时点智能网联汽车/自动驾驶等概念的历史成分股快照，不能用当前成分反推。",
+        "未取得可验证的历史社媒讨论量、首次传播时间及原文归档；公司实验阶段、基本不产生收入的反向证据须与主题热度并列。"
+      ]
+    },
+    {
+      "symbol": "002261",
+      "name": "拓维信息",
+      "as_of": "2024-08-23",
+      "status": "usable_company_theme_context",
+      "evidence": [
+        {
+          "published_at": "2024-04-26",
+          "source_available_at": "2024-04-26",
+          "summary": "公司2023年年报披露其与华为在云、鲲鹏/昇腾AI、盘古大模型、开源鸿蒙等领域的合作，以及交通、政务、制造等行业应用。该信息在2024年8月前已公开。",
+          "url": "https://money.finance.sina.com.cn/corp/view/vCB_AllBulletinDetail.php?id=10087345&stockid=002261",
+          "credibility": "official_annual_report",
+          "classification": "company_disclosed_business_theme",
+          "collected_at": "2026-12-23"
+        },
+        {
+          "published_at": "2024-08-15T17:02:41+08:00",
+          "source_available_at": "2024-08-15T17:02:41+08:00",
+          "collected_at": "2026-12-23",
+          "summary": "董秘互动回复称公司与HUAWEI保持深度合作，是鲲鹏/昇腾、行业大模型/云、开源鸿蒙全方位合作伙伴。该回复发生于收盘后，可用于8月16日及之后截面，不可用于8月15日盘中。",
+          "url": "https://4g.stockstar.com/detail/RB2024081500034328",
+          "credibility": "company_secretary_investor_interaction_republished_by_media",
+          "classification": "company_response_theme_context",
+          "as_of_rule": "2024-08-15 17:02后才可用；2024-08-23可用。"
+        }
+      ],
+      "unknown": [
+        "公司年报合作关系不等于历史概念成分认定或新增订单；2024-08-23历史概念成员名单、成员首次纳入时间、历史舆情热度均UNKNOWN。"
+      ]
+    },
+    {
+      "symbol": "600839",
+      "name": "四川长虹",
+      "as_of": "2024-08-19",
+      "status": "partial_rumor_and_theme",
+      "evidence": [
+        {
+          "published_at": "2024-08-19",
+          "source_available_at": "2024-08-19",
+          "summary": "当日市场复盘将其关联到跨境支付、华为海思、星闪等题材，并称长虹财务云/CIPS及海思芯片合作；该来源属于市场复盘二手线索，需回到当时公司公告/合作原文核验，不能当作公司已确认重大订单。",
+          "url": "https://oka.bino.cc/code?date=2024-08-19",
+          "credibility": "low_to_medium_secondary_market_recap_unverified",
+          "classification": "market_theme_or_rumor_not_fact",
+          "collected_at": "2026-12-23"
+        },
+        {
+          "published_at": "2024-08-19T14:31:03+08:00",
+          "source_available_at": "2024-08-19T14:31:03+08:00",
+          "collected_at": "2026-12-23",
+          "summary": "盘中异动报道将四川长虹关联华为海思、家电、虚拟现实；报道引用2019年公司互动回复（海思芯片合作）及2022年互动回复（长虹佳华获得华为多类产品/服务总经销授权）。这是媒体整理的历史公司关系和当日题材映射，不是当日新增订单或官方概念成分快照。",
+          "url": "https://stock.stockstar.com/IG2024081900012499.shtml",
+          "credibility": "secondary_market_intraday_recap_with_historical_company_interaction_references",
+          "classification": "market_theme_with_prior_company_disclosures",
+          "as_of_rule": "2024-08-19 14:31后可用；不得回填当日14:31之前。"
+        },
+        {
+          "published_at": "2024-08-19T20:54:00+08:00",
+          "source_available_at": "2024-08-19T20:54:00+08:00",
+          "collected_at": "2026-12-23",
+          "summary": "证券时报收盘复盘称四川长虹为当日涨停股，并统计其封板金额约2.08亿元；这是收盘后市场情绪/资金关注证据，不是盘中可用信息，也不等同于全市场资金净流入。",
+          "url": "https://www.stcn.com/article/detail/1291458.html",
+          "credibility": "mainstream_financial_media_close_recap",
+          "classification": "post_close_market_attention",
+          "as_of_rule": "2024-08-19 20:54后可用。"
+        }
+      ],
+      "unknown": [
+        "未取得可验证的2024-08-19历史板块成分名单；跨境支付/CIPS、华为海思、星闪等仅为二手市场线索，未核验公司原始披露，不能当作订单/合作事实。",
+        "历史社媒讨论量、首次传播时间和原文归档UNKNOWN。"
+      ]
+    },
+    {
+      "symbol": "000158",
+      "name": "常山北明",
+      "as_of": "2026-09-16",
+      "status": "published_next_day_excluded_at_asof",
+      "evidence": [
+        {
+          "published_at": "2026-09-17T18:27:00+08:00",
+          "source_available_at": "2026-09-17T18:27:00+08:00",
+          "summary": "公司投资者关系记录提及华为政企合作、正定昇腾算力和政务OpenHarmony等表述。记录在9月17日公开，不能倒灌至9月16日或更早。",
+          "url": "https://cfi.cn/p20260917001349.html?client=phone",
+          "credibility": "company_investor_relations_record",
+          "classification": "company_response_after_asof_excluded",
+          "collected_at": "2026-12-23",
+          "excluded_from_as_of": true
+        }
+      ],
+      "unknown": [
+        "2024-04-29资产置换是拟议交易，不等于交易完成或历史概念成分确认；历史成员名单、首次传播时间和舆情原文均UNKNOWN。"
+      ]
+    },
+    {
+      "symbol": "000158",
+      "name": "常山北明",
+      "as_of": "2024-08-23",
+      "status": "partial_company_theme_context",
+      "evidence": [
+        {
+          "published_at": "2024-04-29",
+          "source_available_at": "2024-04-29",
+          "collected_at": "2026-12-23",
+          "summary": "可确认的历史公司背景线索是2024-04-29资产置换预案拟置入城控数科、智慧产业等资产；该预案属于拟议交易，不能视为已完成业务转型。当前尚未核实2024-08-23当时的官方历史概念成分快照、舆情首次传播记录和华为/鸿蒙题材的当日原始来源，均标UNKNOWN。",
+          "url": "https://vip.stock.finance.sina.com.cn/corp/view/vCB_AllBulletinDetail.php?id=10140327&stockid=000158",
+          "credibility": "official_company_announcement",
+          "classification": "proposed_business_restructuring_not_completed",
+          "limitations": "无历史板块成分快照；不得使用2024年9月后鸿蒙热度报道回填。"
+        }
+      ],
+      "unknown": [
+        "2024-08-23官方/供应商历史概念板块成分快照未取得",
+        "社交平台/社区首次发布时间及采集回执未取得",
+        "常山北明当日鸿蒙/华为概念市场映射原始来源未核验"
+      ]
+    }
+  ],
+  "source_capability_review": [
+    {
+      "source": "AKShare stock_board_concept_cons_em",
+      "capability": "当前时刻概念板块成分股",
+      "limitation": "不是历史成分快照。",
+      "url": "https://github.com/akfamily/akshare/blob/main/docs/data/stock/stock_board.md"
+    },
+    {
+      "source": "AKShare stock_board_concept_hist_em",
+      "capability": "概念指数历史行情（日/周/月）",
+      "limitation": "历史指数K线不包含历史成分名单，不能证明某股票在历史日期属于该概念。",
+      "url": "https://github.com/akfamily/akshare/blob/main/docs/data/stock/stock_board.md"
+    },
+    {
+      "source": "insogao/a-stock-quark reference tables",
+      "status": "candidate_documentation_reviewed_not_downloaded_or_verified",
+      "capability": "发布者称提供申万行业2014/2021分类成员表及其他每日参考表；可作为历史行业分类辅助来源候选。",
+      "url": "https://github.com/insogao/a-stock-quark",
+      "limitations": "申万行业分类不等于市场热点概念板块；尚未核验成员关系有效期、首次公开时间、采集时间及历史版本。不能据此认定某只股票在某日属于华为、鸿蒙、智能驾驶等主题。"
+    }
+  ],
+  "conclusion": "公司公开业务关系可作为题材线索，但历史概念成员资格和社媒舆情均缺少点时快照；缺失保持UNKNOWN，不用当前成分回填。"
+}

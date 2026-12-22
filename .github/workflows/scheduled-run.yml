@@ -11,6 +11,7 @@ on:
     - cron: "35 1,2,3,5,6 * * 1-5" # 09:35/10:35/11:35/13:35 盘中；14:35 自动转尾盘组
     - cron: "5 2,3,5,6 * * 1-5"   # 10:05/11:05/13:05/14:05 盘中
     - cron: "15 2 * * 1-5"        # 10:15 日频策略：老龙头/潜伏/生态/遗漏/公告
+    - cron: "25 2 * * 1-5"        # 10:25 U28独立低位预布局观察
     - cron: "10 7 * * 1-5"        # 15:10 收盘后：归档/复盘/学习/简报
     - cron: "40 7 * * 5"          # 周五 15:40 周评估+风险档案
     - cron: "50 7 1 * *"          # 每月1日 15:50 月度复盘
@@ -22,7 +23,7 @@ on:
         type: choice
         required: true
         default: afterhours
-        options: [premarket, auction, intraday, daily, close, afterhours, weekly, monthly, all, watchdog]
+        options: [premarket, auction, intraday, daily, prelayout, close, afterhours, weekly, monthly, all, watchdog]
       mode:
         description: "normal=生产库；test=测试库（不中转）"
         type: choice

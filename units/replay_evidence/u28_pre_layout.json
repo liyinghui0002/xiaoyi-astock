@@ -1,0 +1,412 @@
+{
+  "schema_version": 1,
+  "unit_id": "u28_pre_layout",
+  "unit_name": "低位反复异动与资金预布局观察",
+  "evidence_status": "PUBLIC_HISTORICAL_RECONSTRUCTION_NOT_HISTORICAL_SYSTEM_CONSUMPTION",
+  "rule_version": "research-v0.2.0",
+  "qtrade_replay": {
+    "run_id": 51163689959,
+    "job_id": 158015259968,
+    "status": "SUCCESS",
+    "source": "panxy1019/qtrade",
+    "coverage": {
+      "instruments": 4422,
+      "years": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "total_rows": 5226804,
+      "historical_pit_certified": false,
+      "historical_available_at": null
+    },
+    "shards": [
+      {
+        "year": "2022",
+        "rows": 1070124,
+        "bytes": 48684650,
+        "sha256": "c967b7c93d7b81a74c18de949b296fd42752a210e27fa5fe8c07cd01ef8bfafe"
+      },
+      {
+        "year": "2023",
+        "rows": 1070124,
+        "bytes": 50286082,
+        "sha256": "d14e469a7500547b20d41e99c8c7f66af74ee75f1461d8f2ea68b88ecbcf09af"
+      },
+      {
+        "year": "2024",
+        "rows": 1070124,
+        "bytes": 52949555,
+        "sha256": "479b6da156827dc8a52654e19b17037b0831b7ae3c0596a5eb38a2ec274df500"
+      },
+      {
+        "year": "2025",
+        "rows": 1074546,
+        "bytes": 53860276,
+        "sha256": "8a08fb21230c81e5615da3115064a0a8225db0ce2f8e36dc8f592f04adb807c0"
+      },
+      {
+        "year": "2026",
+        "rows": 941886,
+        "bytes": 49743709,
+        "sha256": "683b179b29b0f615da4a01e5b491109a8b1bd14f0c63c2f9dcea48ea66b9265d"
+      }
+    ],
+    "scan_definition": {
+      "top80_baseline": "按as-of日成交额排名前80只做完整U28 K线评分。",
+      "broad_counterfactual": "在同一QTrade覆盖池内，对当日上市、可交易、已知非ST且成交额>=3000万元的全部股票运行相同U28评分；取消成交额前80名排名门槛。",
+      "future_leakage_control": "每个as-of日只用date<=as_of的历史K线；未来行仅用于独立forward outcome标签，不进入信号输入。",
+      "note": "宽扫描是历史反事实研究，不是当时小艺生产运行记录，也不是完整A股覆盖。"
+    },
+    "broad_scan_summary": {
+      "2024-07-16": {
+        "eligible_universe": 2502,
+        "history_ready": 2488,
+        "scored": 1268,
+        "candidates": 290,
+        "watches": 1121,
+        "target": {
+          "symbol": "600611",
+          "score": 60,
+          "amount_rank": 33,
+          "top80": true,
+          "broad_score_rank": 332,
+          "broad_watch_rank": 332,
+          "broad_candidate_rank": null,
+          "eligible": false
+        }
+      },
+      "2024-08-23": {
+        "eligible_universe": 2530,
+        "history_ready": 2519,
+        "scored": 1134,
+        "candidates": 309,
+        "watches": 1058,
+        "target": {
+          "symbol": "002261",
+          "score": 59.9,
+          "amount_rank": 53,
+          "top80": true,
+          "broad_score_rank": 426,
+          "broad_watch_rank": 426,
+          "broad_candidate_rank": 230,
+          "eligible": true
+        }
+      },
+      "2024-08-19": {
+        "eligible_universe": 2657,
+        "history_ready": 2647,
+        "scored": 1193,
+        "candidates": 314,
+        "watches": 1100,
+        "target": {
+          "symbol": "600839",
+          "score": 38.9,
+          "amount_rank": 25,
+          "top80": true,
+          "broad_score_rank": 978,
+          "broad_watch_rank": 978,
+          "broad_candidate_rank": null,
+          "eligible": false
+        }
+      },
+      "2025-12-23": {
+        "eligible_universe": 3712,
+        "history_ready": 3690,
+        "scored": 1822,
+        "candidates": 92,
+        "watches": 1172,
+        "target": {
+          "symbol": "000158",
+          "score": 36,
+          "amount_rank": 772,
+          "top80": false,
+          "broad_score_rank": 828,
+          "broad_watch_rank": 828,
+          "broad_candidate_rank": null,
+          "eligible": false
+        }
+      },
+      "2026-09-16": {
+        "eligible_universe": 3576,
+        "history_ready": 3556,
+        "scored": 1995,
+        "candidates": 369,
+        "watches": 1543,
+        "target": {
+          "symbol": "000158",
+          "score": 62.3,
+          "amount_rank": 1192,
+          "top80": false,
+          "broad_score_rank": 217,
+          "broad_watch_rank": 217,
+          "broad_candidate_rank": 140,
+          "eligible": true
+        }
+      }
+    }
+  },
+  "sina_point_in_time_replay": {
+    "run_id": 51165976425,
+    "artifact_id": 17593292229,
+    "status": "SUCCESS",
+    "symbol": "000158",
+    "data_window": {
+      "first_bar": "2022-09-30",
+      "last_bar": "2026-12-22",
+      "bars": 1023,
+      "rolling_window_bars": 500
+    },
+    "first_signal": {
+      "date": "2026-01-12",
+      "score": 44.9,
+      "status": "pre_layout_watch",
+      "low_position": 0.492,
+      "drawdown_pct": -43.96,
+      "events_60d": 2,
+      "forward_return_pct": {
+        "5": -5.1,
+        "10": -7.56,
+        "20": -9.53,
+        "60": -21.43
+      }
+    },
+    "episodes": [
+      {
+        "start": "2026-01-12",
+        "end": "2026-01-12",
+        "signal_days": 1,
+        "first_score": 44.9,
+        "forward_return_pct": {
+          "20": -9.53,
+          "60": -21.43
+        }
+      },
+      {
+        "start": "2026-07-31",
+        "end": "2026-08-18",
+        "signal_days": 13,
+        "first_score": 46.9,
+        "forward_return_pct": {
+          "20": -5.19,
+          "60": -19.4
+        }
+      },
+      {
+        "start": "2026-09-01",
+        "end": "2026-10-21",
+        "signal_days": 31,
+        "first_score": 61.5,
+        "forward_return_pct": {
+          "5": -1.08,
+          "10": -8.86,
+          "20": -12.32,
+          "60": 46.47
+        },
+        "max_adverse_excursion_pct": -26.08
+      },
+      {
+        "start": "2026-11-18",
+        "end": "2026-12-02",
+        "signal_days": 11,
+        "first_score": 65,
+        "forward_return_pct": {
+          "5": 1.53,
+          "10": 63.56,
+          "20": 64.04
+        },
+        "mfe_pct": 116.89,
+        "mae_pct": -1.85
+      }
+    ],
+    "later_market_events": {
+      "first_limit_like_surge": {
+        "date": "2026-06-09",
+        "change_pct": 9.76
+      },
+      "first_close_above_prior_60_session_high": {
+        "date": "2026-11-27",
+        "close": 15.27
+      }
+    },
+    "note": "未来行情仅作结果评价；信号输入不使用未来行。"
+  },
+  "cases": [
+    {
+      "symbol": "600611",
+      "as_of": "2024-07-16",
+      "algorithm_replay_detected": true,
+      "score": 60,
+      "eligible": false,
+      "status": "early_signal_incomplete",
+      "amount_rank_at_as_of": 33,
+      "top80_selected_at_as_of": true,
+      "first_watch_date": "2024-04-09",
+      "first_watch_amount_rank": 346,
+      "first_candidate_date": "2024-05-09",
+      "first_candidate_amount_rank": 839,
+      "first_candidate_would_enter_top80": false,
+      "first_candidate_forward_return_pct": {
+        "20": -8.75,
+        "60": 243.43,
+        "120": 207.07,
+        "240": 128.28
+      },
+      "persisted_by_historical_unit": "NOT_PROVEN"
+    },
+    {
+      "symbol": "002261",
+      "as_of": "2024-08-23",
+      "algorithm_replay_detected": true,
+      "score": 59.9,
+      "eligible": true,
+      "status": "pre_layout_watch",
+      "amount_rank_at_as_of": 53,
+      "top80_selected_at_as_of": true,
+      "first_watch_date": "2023-09-05",
+      "first_candidate_date": "2024-02-28",
+      "first_candidate_amount_rank": 55,
+      "first_candidate_would_enter_top80": true,
+      "first_candidate_forward_return_pct": {
+        "20": 1.97,
+        "60": -16.93,
+        "120": -30.75,
+        "240": 164.88
+      },
+      "persisted_by_historical_unit": "NOT_PROVEN"
+    },
+    {
+      "symbol": "600839",
+      "as_of": "2024-08-19",
+      "algorithm_replay_detected": true,
+      "score": 38.9,
+      "eligible": false,
+      "status": "early_signal_incomplete",
+      "amount_rank_at_as_of": 25,
+      "top80_selected_at_as_of": true,
+      "first_watch_date": "2023-09-13",
+      "first_watch_amount_rank": 5,
+      "first_candidate_date": null,
+      "first_watch_forward_return_pct": {
+        "20": 42.76,
+        "60": 18.36,
+        "120": 35.85,
+        "240": 10.8
+      },
+      "persisted_by_historical_unit": "NOT_PROVEN"
+    },
+    {
+      "symbol": "000158",
+      "as_of": "2025-12-23",
+      "algorithm_replay_detected": true,
+      "score": 36,
+      "eligible": false,
+      "status": "early_signal_incomplete",
+      "amount_rank_at_as_of": 772,
+      "top80_selected_at_as_of": false,
+      "first_watch_date": "2024-12-13",
+      "first_candidate_date": "2025-07-21",
+      "first_candidate_amount_rank": 24,
+      "first_candidate_would_enter_top80": true,
+      "first_candidate_forward_return_pct": {
+        "20": 4.39,
+        "60": 2.07,
+        "120": -10.07,
+        "240": -49.86
+      },
+      "persisted_by_historical_unit": "NOT_PROVEN"
+    },
+    {
+      "symbol": "000158",
+      "as_of": "2026-09-16",
+      "algorithm_replay_detected": true,
+      "score": 62.3,
+      "eligible": true,
+      "status": "pre_layout_watch",
+      "amount_rank_at_as_of": 1192,
+      "top80_selected_at_as_of": false,
+      "broad_score_rank": 217,
+      "broad_watch_rank": 217,
+      "broad_candidate_rank": 140,
+      "first_watch_date": "2025-09-05",
+      "first_candidate_date": "2026-08-03",
+      "first_candidate_amount_rank": 824,
+      "first_candidate_would_enter_top80": false,
+      "first_candidate_forward_return_pct": {
+        "20": -6.86,
+        "60": -20.74
+      },
+      "persisted_by_historical_unit": "NOT_PROVEN"
+    },
+    {
+      "symbol": "000158",
+      "as_of": "2026-01-12",
+      "execution_mode": "single_stock_Sina_replay",
+      "algorithm_replay_detected": true,
+      "score": 44.9,
+      "status": "pre_layout_watch",
+      "forward_return_pct": {
+        "5": -5.1,
+        "10": -7.56,
+        "20": -9.53,
+        "60": -21.43
+      },
+      "persisted_by_historical_unit": "NOT_PROVEN"
+    },
+    {
+      "symbol": "000158",
+      "as_of": "2026-09-01",
+      "execution_mode": "single_stock_Sina_replay",
+      "algorithm_replay_detected": true,
+      "score": 61.5,
+      "status": "pre_layout_watch",
+      "forward_return_pct": {
+        "5": -1.08,
+        "10": -8.86,
+        "20": -12.32,
+        "60": 46.47
+      },
+      "max_adverse_excursion_pct": -26.08,
+      "persisted_by_historical_unit": "NOT_PROVEN"
+    },
+    {
+      "symbol": "000158",
+      "as_of": "2026-11-18",
+      "execution_mode": "single_stock_Sina_replay",
+      "algorithm_replay_detected": true,
+      "score": 65,
+      "status": "pre_layout_watch",
+      "forward_return_pct": {
+        "5": 1.53,
+        "10": 63.56,
+        "20": 64.04
+      },
+      "mfe_pct": 116.89,
+      "mae_pct": -1.85,
+      "persisted_by_historical_unit": "NOT_PROVEN"
+    }
+  ],
+  "implementation": {
+    "code_commit": "7cc3efee4333b6ba3cd6cb7a02d1dcec51c6a757",
+    "design": "U28 v0.2保留成交额前80名完整K线路径；新增全市场同时间槽快照历史、20次同槽量能/成交额基线、60个观测日事件计数、私有SQLite永久事件表与待K线复核队列；每轮额外K线预算10只，未处理项目保留到下一轮。",
+    "state_isolation": "仅写入U28自己的state.sqlite，不修改shared_pool，不让其他单元读取/依赖。",
+    "source_time_controls": "source_timestamp由快照日期与行ticktime构造并校验不晚于collected_at；当前快照缺失/时间无效时不重发旧事件。",
+    "live_status": "CODE_AND_SYNTHETIC_TESTED_NOT_SCHEDULED_NOT_LIVE_VALIDATED",
+    "tests": {
+      "run_id": 51166371265,
+      "job_id": 158024605523,
+      "passed": 39,
+      "total": 39
+    }
+  },
+  "limitations": [
+    "QTrade声明historical_pit_certified=false且historical_available_at为空；所有历史结果仅为公共历史重建，不证明当时系统采集或消费。",
+    "QTrade 4,422只覆盖池不等于完整A股；退市、ST和历史证券覆盖尚需独立审计。",
+    "只回放U28信号函数和目标股时间线，不是完整多单元系统盲测；历史market_all快照、U28历史运行receipt和消费receipt缺失。",
+    "U28信号是量价代理，不代表主力吸筹或净流入；候选状态不是买入信号，需资金承接、题材催化、市场环境和风险条件复核。",
+    "常山北明2025-07-21候选后240日收益约-49.86%；2026-08-03候选后60日收益约-20.74%。早期信号可能过早或失败，必须保留观察、失效、沉寂、再激活历史。",
+    "Sina单股回放与QTrade历史重建的采样/数据源不同，结果用于交叉参考，不可把两者差异抹平。"
+  ]
+}

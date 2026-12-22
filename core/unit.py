@@ -56,7 +56,11 @@ class UnitBase:
         raise NotImplementedError
 
     # ------------------------------------------------------------ 运行
-    def run(self) -> dict[str, Any]:
+    def run(self, replay_context=None) -> dict[str, Any]:
+        if replay_context is not None and self.mode != "test":
+            raise ValueError("historical replay must use mode='test' to isolate production state")
+        if replay_context is not None and replay_context.unit_id != self.unit_id:
+            raise ValueError("ReplayContext.unit_id must match the invoking unit")
         run_id = new_run_id(self.unit_id)
         started = now_iso()
         receipt: dict[str, Any] = {
@@ -84,8 +88,13 @@ class UnitBase:
             try:
                 self.store.record_rule_version(self.rule_version, self.params)
                 ctx = {"run_id": run_id, "params": self.params, "mode": self.mode,
-                       "store": self.store, "facts": facts, "pool": pool}
-                result = self.analyze(ctx) or {}
+                       "store": self.store, "facts": facts, "pool": pool,
+                       "replay": replay_context}
+                if replay_context is not None:
+                    with replay_context.activate(self.unit_id):
+                        result = self.analyze(ctx) or {}
+                else:
+                    result = self.analyze(ctx) or {}
                 boxes = result.get("boxes") or {}
                 written = self._write_findings(boxes, run_id)
                 coverage = result.get("coverage") or {}
@@ -95,9 +104,11 @@ class UnitBase:
                     coverage = {"missing": True, "warn": "单元未报告 coverage"}
                 published = False
                 pub = result.get("publish")
-                if pub is not None:
+                if pub is not None and replay_context is None:
                     published = pool.publish(self.unit_id, pub, mode=self.mode,
                                             rule_version=self.rule_version, run_id=run_id)
+                elif pub is not None and replay_context is not None:
+                    receipt["replay_publication_suppressed"] = True
                 receipt.update({
                     "finished_at": now_iso(), "status": status, "written": written,
                     "coverage": coverage, "notes": result.get("notes", {}),
@@ -107,6 +118,12 @@ class UnitBase:
                 receipt.update({"finished_at": now_iso(), "status": "failed",
                                 "error": f"{type(e).__name__}: {e}",
                                 "traceback": traceback.format_exc(limit=6)})
+            if replay_context is not None:
+                with replay_context.activate(self.unit_id):
+                    sc = self.selfcheck()
+                receipt["replay"] = replay_context.receipt()
+            else:
+                sc = None
             self.store.save_run(run_id, self.mode, started, receipt.get("status", "unknown"),
                                 receipt.get("coverage"), {k: v for k, v in receipt.items() if k != "traceback"})
             self.store.conn.execute(
@@ -114,12 +131,13 @@ class UnitBase:
                 "reason,evidence_snapshot,collected_at,rule_version,run_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
                 (self.unit_id, self.unit_id, "", "", "runlog", now_iso(), receipt.get("status", "unknown"),
                  f"run mode={self.mode}", json.dumps(
-                     {k: v for k, v in receipt.items() if k in ("written", "coverage", "published_to_pool")},
+                     {k: v for k, v in receipt.items() if k in ("written", "coverage", "published_to_pool", "replay", "replay_publication_suppressed")},
                      ensure_ascii=False, default=str),
                  now_iso(), self.rule_version, run_id),
             )
             self.store.conn.commit()
-            sc = self.selfcheck()
+            if sc is None:
+                sc = self.selfcheck()
             self.store.save_selfcheck(run_id, sc)
             receipt["selfcheck"] = sc
             return receipt

@@ -1,0 +1,925 @@
+{
+  "unit_id": "u14_market_feed",
+  "schema_version": "1.0",
+  "as_of_policy": "个股日K/分钟K历史行情不等于历史全市场横截面快照。历史行情可用于个股价格位置研究；要复原当日全市场扫描和排名，必须有当日全市场证券名单、每只证券行情及证券状态，不能用今天的名单补历史。 历史行情还必须区分原始未复权价格、按as_of可得公司行动计算的复权价格、供应商事后修订序列；不得直接使用当前前复权值代表历史当时可见值。",
+  "cases": [
+    {
+      "symbol": "600611",
+      "name": "大众交通",
+      "as_of": "2024-07-16",
+      "status": "individual_history_source_identified_full_market_snapshot_missing",
+      "evidence": [],
+      "unknown": [
+        "未在runtime-data归档中找到2024-07-16全市场market_all快照及当日全市场扫描回执。",
+        "尚未下载并校验该票完整逐日OHLCV原始序列；复权口径和供应商修订历史未完成交叉核验。"
+      ]
+    },
+    {
+      "symbol": "002261",
+      "name": "拓维信息",
+      "as_of": "2024-08-23",
+      "status": "individual_history_source_identified_full_market_snapshot_missing",
+      "evidence": [],
+      "unknown": [
+        "未找到2024-08-23全市场market_all快照、历史股票状态/名单及单元输入receipt。",
+        "尚未取得可复现的原始日K/分钟K文件及哈希；复权因子、停牌和除权边界待核验。"
+      ]
+    },
+    {
+      "symbol": "600839",
+      "name": "四川长虹",
+      "as_of": "2024-08-19",
+      "status": "individual_history_source_identified_full_market_snapshot_missing",
+      "evidence": [],
+      "unknown": [
+        "未找到2024-08-19全市场market_all快照及当日扫描排名。",
+        "尚未取得可回读的原始OHLCV序列和复权因子版本；不能声称已完成一年期价格位置计算。"
+      ]
+    },
+    {
+      "symbol": "000158",
+      "name": "常山北明",
+      "as_of": "2026-09-16",
+      "status": "individual_history_source_identified_full_market_snapshot_missing",
+      "evidence": [],
+      "unknown": [
+        "U28已有单股研究回放，但它不是U14原始全市场归档，不能替代当日全市场扫描。",
+        "未找到该日完整market_all、历史证券名单/状态、各单元消费回执及原始行情文件哈希。"
+      ]
+    }
+  ],
+  "source_capability_review": [
+    {
+      "source": "SSE historical market data",
+      "capability": "上交所Level-1历史快照、日K/分钟K；Level-2另含逐笔成交/委托等",
+      "limitation": "官方历史数据产品服务/订阅渠道；需申请权限。只覆盖上交所市场数据，不能单独提供沪深全市场横截面。",
+      "url": "https://www.sseinfo.com/services/assortment/historical/"
+    },
+    {
+      "source": "SZSE market trend",
+      "capability": "深交所行情页面提供分时、日线、周线、月线入口",
+      "limitation": "网页展示入口不等于可批量下载并归档完整历史全市场快照；本轮未验证批量历史接口和授权。",
+      "url": "https://www.szse.cn/market/trend/index.html"
+    },
+    {
+      "source": "AKShare Eastmoney concept constituents",
+      "capability": "当前概念成分股",
+      "limitation": "当前名单不能替代历史证券成分/证券状态。",
+      "url": "https://github.com/akfamily/akshare/blob/main/docs/data/stock/stock_board.md"
+    },
+    {
+      "source": "AKShare / Eastmoney",
+      "interface": "stock_zh_a_hist_em",
+      "capability": "指定A股、周期、日期区间历史日/周/月线；支持不复权、前复权、后复权",
+      "collected_at": "2026-12-23",
+      "limitations": "现时查询返回的前复权序列会因后续除权除息调整；需保留不复权原始序列并按as_of处理。",
+      "url": "https://github.com/akfamily/akshare/blob/main/docs/data/stock/stock.md"
+    },
+    {
+      "source": "AKShare / Sina",
+      "interface": "stock_zh_a_hist_sina",
+      "capability": "指定A股历史日/周/月线",
+      "collected_at": "2026-12-23",
+      "limitations": "接口可用性、限流、历史修订需实测；当前可查不等于当时系统已采集。",
+      "url": "https://github.com/akfamily/akshare/blob/main/docs/data/stock/stock.md"
+    },
+    {
+      "source": "AKShare / Tencent",
+      "interface": "stock_zh_a_hist_tx",
+      "capability": "指定股票历史行情日期区间",
+      "collected_at": "2026-12-23",
+      "limitations": "需对齐交易日、成交量/成交额单位、停牌和公司行动；不能单源认定准确。",
+      "url": "https://github.com/akfamily/akshare/blob/main/docs/data/stock/stock.md"
+    },
+    {
+      "source": "insogao/a-stock-quark (third-party public dataset candidate)",
+      "status": "public_share_link_and_dataset_pages_reviewed_binary_not_downloaded",
+      "capability": "公开说明称覆盖沪深北全A股含退市，2011-01-04至2026-12-22日线与241根/日分钟线，含复权因子、证券主表、ST区间、停牌、涨跌停、每日股本市值、申万行业、每日筹码分布；Parquet分文件SHA256清单。",
+      "access": "数据门户公开说明提供无需注册的Quark共享链接；AI agent专页的自动同步路线仍要求官方Quark Drive skill登录并由用户扫码。当前会话无Quark连接器/CLI，直接下载分享页失败，未获得文件。",
+      "source_code_url": "https://github.com/insogao/a-stock-quark",
+      "data_portal_url": "https://insogao.github.io/a-stock-quark/en/datasets/index.html",
+      "sync_guide_url": "https://github.com/insogao/a-stock-quark/blob/main/使用方法.md",
+      "commit_reviewed": "c7f429ef9dccd4bf5fc6bdae771861081f59b5b8",
+      "limitations": "公开网站宣称无需注册并提供带口令分享链接；但其AI agent流程仍要求官方Quark Drive CLI登录/扫码。当前容器无网络，Quark分享页无法下载；尚未取得manifest/Parquet，未复算SHA、未验证schema、未核对四股。每日行情记录没有逐条source_available_at，不能仅凭ts推断历史可得时间。分钟数据覆盖虽长，但本轮不下载41.48GB全量；先以2023-2026年度日线和少量必要参考表验证。",
+      "public_share_url": "https://pan.quark.cn/s/363de4ac7e04?pwd=D7f8",
+      "ai_agent_instructions_url": "https://insogao.github.io/a-stock-quark/en/ai-agents.html",
+      "data_version": "v2.20261221.170352",
+      "latest_data_date": "2026-12-18",
+      "daily_bars": "2011-01-04至2026-12-18，14,405,427行，16个年度文件，254.0MB；2024.parquet 1,313,795行、23.1MB",
+      "quality_claims": "发布者称1,360文件逐文件SHA256/行数/日期范围；110只股票独立tick抽样日线OHLC和换手100%吻合、分钟收盘99.97%精确吻合。尚未由本项目独立复算。",
+      "reference_tables": "15张参考表包括证券主表、交易日历、涨跌停、ST区间、停牌、股本/市值、申万行业、筹码分布、解禁和股东增减持；筹码表页面列2018-2026，但字段级可得时间/口径尚未核验。"
+    },
+    {
+      "source": "noblechang/a-share-data FREE_DATA_v0 (third-party public GitHub release candidate)",
+      "status": "release_metadata_and_checksums_reviewed_asset_not_downloaded",
+      "capability": "公开Release说明2010-01-04至2026-09-24，沪深5559只含退市，约1449万根不复权日K、复权因子、逐日ST/停牌/涨跌停字段、交易日历、指数及月度证监会行业快照；提供raw tar和DuckDB。",
+      "release_url": "https://github.com/noblechang/a-share-data/releases/tag/FREE_DATA_v0",
+      "raw_asset_url": "https://github.com/noblechang/a-share-data/releases/download/FREE_DATA_v0/a-share-raw-v0.tar",
+      "raw_asset_size_bytes": 927546368,
+      "raw_asset_sha256": "9e5d9d7386f695f5b255b4d44adb435aec410c5df4276f8db44be111deed0d35",
+      "duckdb_asset_size_bytes": 1001402368,
+      "duckdb_asset_sha256": "95601e2f1f5b62595a80e735a52da3a64c7446ebe7f8c984e3394b96f90e4778",
+      "source_decision_url": "https://github.com/noblechang/a-share-data/blob/main/DATA_SOURCE_DECISION.md",
+      "limitations": "Release API元数据显示资产及SHA256，但本轮未能下载二进制资产进行哈希复算/内容检查；仓库只有一次提交，源代码构建链和原始逐日源记录尚未独立复核；行业为月度证监会分类，不是概念板块成分；覆盖截止2026-09-24，适合四个既定历史截面，但不能覆盖更晚日期。"
+    },
+    {
+      "source": "panxy1019/qtrade (Hugging Face QTrade CN Equity Daily v2)",
+      "status": "BINARY_DOWNLOADED_HASH_VERIFIED_SCHEMA_VALIDATED_TARGET_SAMPLES_RECONCILED",
+      "capability": "发布页声明historical_daily含10,829,478行、4,422只证券、2,449个交易日，覆盖2016-10-24至2026-11-20；包含原始OHLCV、preclose、volume/amount、factor、后复权字段、tradestatus、is_st、list_state、raw_valid/adjustment_valid；另有shared_close（2026-11-16至2026-12-09）、daily_quality、instrument_coverage、formal_coverage、field_dictionary。数据约432MB Parquet。",
+      "access": "Hugging Face公开数据集；README提供datasets/pyarrow读取方式。仓库可见3次提交，当前数据发布commit 382b312（页面显示verified）。",
+      "source_url": "https://huggingface.co/datasets/panxy1019/qtrade",
+      "readme_url": "https://huggingface.co/datasets/panxy1019/qtrade/blob/main/README.md",
+      "manifest_url": "https://huggingface.co/datasets/panxy1019/qtrade/blob/main/SHA256SUMS",
+      "reviewed_commit": "382b312",
+      "declared_license": "research-and-evaluation（README元数据license=other；需在使用前确认授权范围，不得默认视为无条件开放许可）",
+      "limitations": "四个年度分片及instrument_coverage/formal_coverage已下载并独立复算SHA256，四只目标股票覆盖及关键as_of样本已核验；四个目标截面各有246个有效交易日的一年窗口。三只股票与Eastmoney、一只与Sina回退源的OHLCV/成交额/前收盘均在容差内匹配。仍明确historical_pit_certified=false且historical_available_at恒为null，不能证明历史时点可得或小艺当时采集/消费。4,422只证券的全市场/退市覆盖仍未充分证明；停牌行价格沿用停牌前值，收益须过滤tradestatus=1；后复权缺失保留UNKNOWN。无分钟线、动态概念、资金流、筹码结构或系统消费receipt。页面license为research-and-evaluation，当前只做内部研究验证，不转存/再分发。 U28另下载2022分片，2022—2026共五个年度分片用于500日历史窗口与全市场Top80/宽扫描回放；仍为QTrade覆盖池公共历史重建。",
+      "independently_observed": {
+        "dataset_card_and_preview_reviewed": true,
+        "publisher_manifest_reviewed": true,
+        "annual_shards_downloaded_and_sha256_verified": {
+          "2022": {
+            "bytes": 48684650,
+            "rows": 1070124,
+            "sha256": "c967b7c93d7b81a74c18de949b296fd42752a210e27fa5fe8c07cd01ef8bfafe"
+          },
+          "2023": {
+            "bytes": 50286082,
+            "rows": 1070124,
+            "sha256": "d14e469a7500547b20d41e99c8c7f66af74ee75f1461d8f2ea68b88ecbcf09af"
+          },
+          "2024": {
+            "bytes": 52949555,
+            "rows": 1070124,
+            "sha256": "479b6da156827dc8a52654e19b17037b0831b7ae3c0596a5eb38a2ec274df500"
+          },
+          "2025": {
+            "bytes": 53860276,
+            "rows": 1074546,
+            "sha256": "8a08fb21230c81e5615da3115064a0a8225db0ce2f8e36dc8f592f04adb807c0"
+          },
+          "2026": {
+            "bytes": 49743709,
+            "rows": 941886,
+            "sha256": "683b179b29b0f615da4a01e5b491109a8b1bd14f0c63c2f9dcea48ea66b9265d"
+          }
+        },
+        "auxiliary_files": {
+          "instrument_coverage": {
+            "rows": 4422,
+            "bytes": 96570,
+            "sha256": "90ca79b118180fc381084e929b8dee0007569994bee49db4cd9d3371b6fb2a14"
+          },
+          "formal_coverage": {
+            "rows": 12,
+            "bytes": 7401,
+            "sha256": "a9096fbdd770dcf9141ad4a6fdea593b1aefe83d9b5ed4f617272c5910d25cbb"
+          }
+        },
+        "target_coverage": {
+          "600611": {
+            "first_date": "2016-10-24",
+            "last_date": "2026-11-20",
+            "rows": 2449,
+            "suspended_rows": 0,
+            "st_rows": 0
+          },
+          "600839": {
+            "first_date": "2016-10-24",
+            "last_date": "2026-11-20",
+            "rows": 2449,
+            "suspended_rows": 0,
+            "st_rows": 0
+          },
+          "000158": {
+            "first_date": "2016-10-24",
+            "last_date": "2026-11-20",
+            "rows": 2449,
+            "suspended_rows": 9,
+            "st_rows": 0
+          },
+          "002261": {
+            "first_date": "2016-10-24",
+            "last_date": "2026-11-20",
+            "rows": 2449,
+            "suspended_rows": 0,
+            "st_rows": 0
+          }
+        },
+        "one_year_window": {
+          "all_four_targets_have_246_valid_trading_rows": true
+        },
+        "cross_source_reconciliation": {
+          "600611@2024-07-16": "MATCH with AKShare Eastmoney; OHLC, volume, amount, preclose",
+          "002261@2024-08-23": "MATCH with AKShare Eastmoney; OHLC, volume, amount, preclose",
+          "600839@2024-08-19": "MATCH with AKShare Eastmoney; OHLC, volume, amount, preclose",
+          "000158@2026-09-16": "MATCH with AKShare Sina fallback; OHLC, volume, amount, preclose"
+        },
+        "actions_run_id": 51160709384,
+        "actions_job_id": 158004939803,
+        "unit_tests_run_id": 51160709093,
+        "unit_tests": "31/31 passed",
+        "u28_replay": {
+          "run_id": 51163689959,
+          "job_id": 158015259968,
+          "total_rows": 5226804,
+          "years": [
+            "2022",
+            "2023",
+            "2024",
+            "2025",
+            "2026"
+          ],
+          "status": "SUCCESS",
+          "broad_scan_targets": {
+            "600611@2024-07-16": {
+              "amount_rank": 33,
+              "top80": true,
+              "broad_watch_rank": 332,
+              "broad_candidate": false
+            },
+            "002261@2024-08-23": {
+              "amount_rank": 53,
+              "top80": true,
+              "broad_candidate_rank": 230,
+              "broad_candidate": true
+            },
+            "600839@2024-08-19": {
+              "amount_rank": 25,
+              "top80": true,
+              "broad_watch_rank": 978,
+              "broad_candidate": false
+            },
+            "000158@2025-12-23": {
+              "amount_rank": 772,
+              "top80": false,
+              "broad_watch_rank": 828,
+              "broad_candidate": false
+            },
+            "000158@2026-09-16": {
+              "amount_rank": 1192,
+              "top80": false,
+              "broad_watch_rank": 217,
+              "broad_candidate_rank": 140,
+              "broad_candidate": true
+            }
+          },
+          "note": "Top80 baseline and broad counterfactual both use the same U28 signal function; broad path removes only the amount-rank top80 gate while retaining 30m absolute amount floor, listed/tradable/known-non-ST and history requirements. This is not a historical system-consumption receipt."
+        },
+        "latest_u28_tests": {
+          "run_id": 51166371265,
+          "job_id": 158024605523,
+          "passed": 39,
+          "total": 39
+        }
+      }
+    },
+    {
+      "source": "joshuaxql/qlib_data (Hugging Face dataset)",
+      "status": "BINARY_DOWNLOADED_ARCHIVE_HASH_VERIFIED_SCHEMA_AND_TARGET_PIT_SAMPLES_VALIDATED",
+      "capability": "Tushare来源的Qlib数据快照；2010-01-04至2026-09-30共4,067个交易日；基础信息5,557只、日线5,490只、PIT财务5,527只；44,572,513条PIT记录、163项季度指标；14,080,289条涨跌停数据行，其中2,324行缺少上下限之一；31个行业分类文件。日线包含OHLC、VWAP、成交量、市值、复权因子、涨跌停价；另有历史全市场股票池、ST区间、行业区间、财务公告及修订历史。",
+      "dataset_url": "https://huggingface.co/datasets/joshuaxql/qlib_data",
+      "limitations": "已下载并独立复算manifest与883,089,271字节cn_data.zip的SHA256；已核验日历、目标股票11类日线文件、股票池、ST、行业和四只目标PIT文件/内部checksum。4只目标as_of日线与QTrade逐字段匹配。全量文件清单共71,487个文件，但本轮只对目标相关文件逐项复算文件级SHA，不代表71,487个文件全部逐一校验。基础信息5,557只与日线5,490只存在67只计数差，PIT股票5,527只；逐日全市场覆盖与差异原因仍需单独审计。PIT公告日期来自Tushare ann_date，未记录历史系统collected_at/consumption receipt；不能证明小艺当时已采集/消费。Tushare上游数据再分发权利未独立审计，暂仅限内部研究，不再分发。无分钟线、动态概念/社媒首次传播、资金流和筹码分布。",
+      "declared_sha256_cn_data_zip": "50d6fbb35634eb858f0e665e4811cbcbdcaccfba1d1e0084e8b7227deae17757",
+      "declared_sha256_manifest": "ec3c450ce17555a89cb657d3b80c5af12e196a75430864917b2cc63ae6965eba",
+      "xet_hash_cn_data_zip": "38b838fd9f1d72c3f50cebebd23626f5b2d032a3ffda75a486b7f289a1982d7c",
+      "xet_hash_manifest": "36660843d098820159ed8fb1b81840a1a6ae7e8a0d0e4b2682b9b8fe454d9e0f",
+      "access": "Hugging Face公开数据集；数据卡/README标识MIT，数据源注明Tushare。通过小艺研究分支GitHub Actions临时Runner下载，数据只在runner临时目录使用，未提交或上传原始数据。",
+      "readme_url": "https://huggingface.co/datasets/joshuaxql/qlib_data/blob/main/README.md",
+      "manifest_url": "https://huggingface.co/datasets/joshuaxql/qlib_data/blob/ee0fa6b2299cb5e927d2df491888c84f6c9c027a/manifest.json",
+      "archive_url": "https://huggingface.co/datasets/joshuaxql/qlib_data/resolve/ee0fa6b2299cb5e927d2df491888c84f6c9c027a/cn_data.zip",
+      "reviewed_commit": "ee0fa6b2299cb5e927d2df491888c84f6c9c027a",
+      "manifest_sha256": "ec3c450ce17555a89cb657d3b80c5af12e196a75430864917b2cc63ae6965eba",
+      "archive_size_bytes": 883089271,
+      "archive_sha256": "50d6fbb35634eb858f0e665e4811cbcbdcaccfba1d1e0084e8b7227deae17757",
+      "actions_run_id": 51161591065,
+      "actions_job_id": 158008003286,
+      "target_samples": {
+        "600611.SH@2024-07-16": {
+          "status": "MATCH_QTRADE",
+          "ohlc": [
+            4.43,
+            4.9,
+            4.29,
+            4.9
+          ],
+          "up_limit": 4.9,
+          "industry": "801170.SI",
+          "st_active": false,
+          "pit_latest_publication": "2024-04-30",
+          "pit_latest_period": "202401",
+          "future_records_excluded": 1467
+        },
+        "002261.SZ@2024-08-23": {
+          "status": "MATCH_QTRADE",
+          "ohlc": [
+            10,
+            10.8,
+            9.99,
+            10.8
+          ],
+          "up_limit": 10.8,
+          "industry": "801750.SI",
+          "st_active": false,
+          "pit_latest_publication": "2024-08-20",
+          "pit_latest_period": "202402",
+          "future_records_excluded": 1304
+        },
+        "600839.SH@2024-08-19": {
+          "status": "MATCH_QTRADE",
+          "ohlc": [
+            4.34,
+            4.69,
+            4.34,
+            4.69
+          ],
+          "up_limit": 4.69,
+          "industry": "801110.SI",
+          "st_active": false,
+          "pit_latest_publication": "2024-04-26",
+          "pit_latest_period": "202401",
+          "future_records_excluded": 1467
+        },
+        "000158.SZ@2026-09-16": {
+          "status": "MATCH_QTRADE",
+          "ohlc": [
+            12.65,
+            12.7,
+            12.4,
+            12.68
+          ],
+          "up_limit": 13.92,
+          "industry": "801750.SI",
+          "st_active": false,
+          "pit_latest_publication": "2026-08-29",
+          "pit_latest_period": "202602",
+          "future_records_excluded": 0
+        }
+      },
+      "pit_method": "源码核验scripts/dump/pit.py：按Tushare ann_date作为公告可见日，按同日update_flag最大值保留修订版本；过滤ann_date晚于构建截止日；PITStore按as_of查询公告日不晚于观察日的最新版本。四只目标股票均读取pit.data/pit.index并校验内部checksum；按as_of过滤后只保留已公开记录。"
+    }
+  ],
+  "required_fields": [
+    "symbol",
+    "data_date",
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume",
+    "amount",
+    "adjustment_mode",
+    "adjustment_factor_version",
+    "security_status",
+    "source_available_at",
+    "collected_at",
+    "vendor",
+    "raw_hash"
+  ],
+  "collected_at": "2026-12-23",
+  "conclusion": "已实际下载并独立验证QTrade 2023-2026年度日线样本和Qlib 883MB历史数据包；四只目标股票的四个as_of截面在QTrade、Qlib及Eastmoney/Sina中完成关键日线交叉核验，Qlib还提供历史股票池、ST/行业区间和带ann_date/update_flag的财务PIT。当前达到四股公共历史行情与财务点时样本可重建，不等于全市场覆盖完整，也不等于小艺当时已采集/消费。全市场每日universe差异、动态题材、资金流/筹码/分钟数据和系统消费receipt仍未闭环，正式多单元盲测尚未执行。",
+  "required_validation": [
+    "按as_of锁定股票代码、上市状态、停牌状态和证券类别；不能只回测四只已知赢家，完整全市场扫描必须有当日universe。",
+    "保留未复权OHLCV作为源记录；成交量/成交额单位、币种、交易日历、涨跌停和停牌标志必须规范化。",
+    "如使用前复权，复权因子只能使用as_of之前已发生的公司行动；保存因子版本和计算方式，禁止今天的前复权序列直接回填历史。",
+    "至少两源交叉核验关键日期OHLCV、成交量和成交额；差异超阈值保留两份原始值并标记冲突，不静默择优。",
+    "历史个股日线仅支持价格/量能结构研究；不能替代历史全市场快照、盘中分钟序列、历史板块成分、筹码分布或原系统消费回执。"
+  ],
+  "acquisition_status": {
+    "status": "TWO_PUBLIC_DATASETS_DOWNLOADED_HASH_VERIFIED_AND_FOUR_TARGET_DATES_CROSS_RECONCILED",
+    "last_reviewed_at": "2026-12-23",
+    "completed_evidence": [
+      "QTrade 2023-2026四个年度Parquet分片、instrument_coverage和formal_coverage下载并独立SHA256验证；四股各246个有效交易日窗口；四个as_of日与Eastmoney/Sina独立源匹配。",
+      "Qlib manifest与883MB cn_data.zip下载并独立SHA256验证；目标股票日线、股票池、ST、行业、PIT文件及内部checksum核验；四股日线与QTrade匹配。",
+      "小艺单元/回放CI Run 51160709093：31/31通过。",
+      "U28五年QTrade回放Run 51163689959：2022—2026五分片共5,226,804行；全覆盖反事实扫描发现000158@2026-09-16在取消成交额前80门槛后为候选第140名，但当日成交额排名1192。",
+      "Sina单股点时回放Run 51165976425：常山北明首个评分信号2026-01-12为44.9；2026-09-01评分61.5但60日最大不利波动约-26.08%；2026-11-18评分65，后10/20日收益约+63.56%/+64.04%。未来数据只用于结果评价。",
+      "U28 v0.2双路径代码与私有历史/待K线队列已实现；合成集成测试Run 51166371265为39/39通过。该单元尚未接入独立生产调度，未完成真实market_all长期暖机。"
+    ],
+    "next_steps": [
+      "U28 v0.2尚未接入独立生产调度；先用真实market_all连续积累20个同时间槽基线，再核验私有事件历史、待K线队列和每轮10只K线预算是否稳定。",
+      "审计Qlib 5,557只基础信息、5,490只日线、5,527只PIT之间的覆盖差异；核对all.txt逐日universe、退市证券、ST区间、停牌和缺失涨跌停。",
+      "以Qlib作为公共历史重建的日线+历史股票池+行业+公告PIT底座，QTrade作为日线/成交额第二源；保持双源原值和差异记录。",
+      "继续完成U09/U10/U11/U12/U13相关单元的局部历史重建；无历史消费receipt的单元标记NOT_PROVEN，不冒充系统盲测。",
+      "补齐历史动态概念成分、社媒首发/采集时间、资金流多周期、分钟/筹码数据；若数据缺失标UNKNOWN，不以OHLCV推导主力净流入或筹码集中度。",
+      "所有源继续区分source_available_at、collected_at和consumption receipt；公开历史重建通过不等于系统当时已知。"
+    ]
+  },
+  "candidate_sources": [
+    {
+      "source_id": "C",
+      "name": "panxy1019/qtrade — QTrade CN Equity Daily",
+      "url": "https://huggingface.co/datasets/panxy1019/qtrade",
+      "status": "PARTIAL_2022_2026_SHARDS_HASH_SCHEMA_VERIFIED_TARGETS_RECONCILED",
+      "publisher_claims": {
+        "coverage": "2016-10-24至2026-11-20；4,422只证券；historical_daily约10,829,478行；另有18日shared_close与daily_quality",
+        "format": "Parquet/zstd，约432MB",
+        "fields": [
+          "instrument",
+          "code",
+          "exchange",
+          "date",
+          "open",
+          "high",
+          "low",
+          "close",
+          "preclose",
+          "volume",
+          "amount",
+          "factor",
+          "hfq_open",
+          "hfq_high",
+          "hfq_low",
+          "hfq_close",
+          "tradestatus",
+          "is_st",
+          "list_state",
+          "raw_valid",
+          "adjustment_valid",
+          "historical_pit_certified",
+          "source_observed_at",
+          "historical_available_at"
+        ],
+        "provenance": "发布者称日线来自BaoStock，复权因子来自Money Tree free CSV，ETF基准用腾讯与Yahoo互校"
+      },
+      "independently_observed": {
+        "dataset_card_and_preview_reviewed": true,
+        "sample_rows_visible": true,
+        "visible_sample_instrument": "sh.600000",
+        "historical_pit_certified": false,
+        "historical_available_at": "null",
+        "sample_source_observed_at": "2026-11-20T09:32:10Z",
+        "license": "research-and-evaluation"
+      },
+      "limitations": "五个年度分片2022—2026及instrument_coverage/formal_coverage已在Actions临时Runner下载并独立复算SHA256，合计5,226,804行、25列；四只目标股票覆盖及关键as_of样本已核验。三只股票与Eastmoney、一只与Sina回退源的OHLCV/成交额/前收盘均在容差内匹配。U28历史回放只使用as_of及之前日线，未来行仅作独立结果标签。仍明确historical_pit_certified=false且historical_available_at恒为null，不能证明历史时点可得或小艺当时采集/消费。4,422只证券的全市场/退市覆盖仍未充分证明；原始数据仅在临时Runner使用，未持久化或再分发。无分钟线、动态概念、资金流、筹码结构或系统消费receipt。",
+      "acquisition_status": "2022_2026_five_annual_shards_downloaded_in_ephemeral_runner_hash_verified_schema_validated; full_dataset_not_downloaded; PIT_not_certified",
+      "independently_verified": {
+        "dataset_card_and_preview_reviewed": true,
+        "publisher_manifest_reviewed": true,
+        "annual_shards_downloaded_and_sha256_verified": {
+          "2022": {
+            "bytes": 48684650,
+            "rows": 1070124,
+            "sha256": "c967b7c93d7b81a74c18de949b296fd42752a210e27fa5fe8c07cd01ef8bfafe"
+          },
+          "2023": {
+            "bytes": 50286082,
+            "rows": 1070124,
+            "sha256": "d14e469a7500547b20d41e99c8c7f66af74ee75f1461d8f2ea68b88ecbcf09af"
+          },
+          "2024": {
+            "bytes": 52949555,
+            "rows": 1070124,
+            "sha256": "479b6da156827dc8a52654e19b17037b0831b7ae3c0596a5eb38a2ec274df500"
+          },
+          "2025": {
+            "bytes": 53860276,
+            "rows": 1074546,
+            "sha256": "8a08fb21230c81e5615da3115064a0a8225db0ce2f8e36dc8f592f04adb807c0"
+          },
+          "2026": {
+            "bytes": 49743709,
+            "rows": 941886,
+            "sha256": "683b179b29b0f615da4a01e5b491109a8b1bd14f0c63c2f9dcea48ea66b9265d"
+          }
+        },
+        "auxiliary_files": {
+          "instrument_coverage": {
+            "rows": 4422,
+            "bytes": 96570,
+            "sha256": "90ca79b118180fc381084e929b8dee0007569994bee49db4cd9d3371b6fb2a14"
+          },
+          "formal_coverage": {
+            "rows": 12,
+            "bytes": 7401,
+            "sha256": "a9096fbdd770dcf9141ad4a6fdea593b1aefe83d9b5ed4f617272c5910d25cbb"
+          }
+        },
+        "target_coverage": {
+          "600611": {
+            "first_date": "2016-10-24",
+            "last_date": "2026-11-20",
+            "rows": 2449,
+            "suspended_rows": 0,
+            "st_rows": 0
+          },
+          "600839": {
+            "first_date": "2016-10-24",
+            "last_date": "2026-11-20",
+            "rows": 2449,
+            "suspended_rows": 0,
+            "st_rows": 0
+          },
+          "000158": {
+            "first_date": "2016-10-24",
+            "last_date": "2026-11-20",
+            "rows": 2449,
+            "suspended_rows": 9,
+            "st_rows": 0
+          },
+          "002261": {
+            "first_date": "2016-10-24",
+            "last_date": "2026-11-20",
+            "rows": 2449,
+            "suspended_rows": 0,
+            "st_rows": 0
+          }
+        },
+        "one_year_window": {
+          "all_four_targets_have_246_valid_trading_rows": true
+        },
+        "cross_source_reconciliation": {
+          "600611@2024-07-16": "MATCH with AKShare Eastmoney; OHLC, volume, amount, preclose",
+          "002261@2024-08-23": "MATCH with AKShare Eastmoney; OHLC, volume, amount, preclose",
+          "600839@2024-08-19": "MATCH with AKShare Eastmoney; OHLC, volume, amount, preclose",
+          "000158@2026-09-16": "MATCH with AKShare Sina fallback; OHLC, volume, amount, preclose"
+        },
+        "actions_run_id": 51160709384,
+        "actions_job_id": 158004939803,
+        "unit_tests_run_id": 51160709093,
+        "unit_tests": "31/31 passed",
+        "u28_replay": {
+          "run_id": 51163689959,
+          "job_id": 158015259968,
+          "total_rows": 5226804,
+          "years": [
+            "2022",
+            "2023",
+            "2024",
+            "2025",
+            "2026"
+          ],
+          "status": "SUCCESS"
+        }
+      }
+    },
+    {
+      "source_id": "D",
+      "name": "joshuaxql/qlib_data — Qlib Tushare snapshot",
+      "url": "https://huggingface.co/datasets/joshuaxql/qlib_data",
+      "status": "BINARY_DOWNLOADED_HASH_VERIFIED_TARGET_SAMPLES_RECONCILED",
+      "publisher_claims": {
+        "coverage": "2010-01-04至2026-09-30；4,067交易日；5,557只基础信息、5,490只日线、5,527只PIT；44,572,513条PIT记录；163项季度指标",
+        "archive_bytes": 883089271,
+        "archive_sha256": "50d6fbb35634eb858f0e665e4811cbcbdcaccfba1d1e0084e8b7227deae17757"
+      },
+      "independently_verified": {
+        "manifest_sha256": "ec3c450ce17555a89cb657d3b80c5af12e196a75430864917b2cc63ae6965eba",
+        "archive_sha256": "50d6fbb35634eb858f0e665e4811cbcbdcaccfba1d1e0084e8b7227deae17757",
+        "actions_run_id": 51161591065,
+        "target_samples": {
+          "600611.SH@2024-07-16": {
+            "status": "MATCH_QTRADE",
+            "ohlc": [
+              4.43,
+              4.9,
+              4.29,
+              4.9
+            ],
+            "up_limit": 4.9,
+            "industry": "801170.SI",
+            "st_active": false,
+            "pit_latest_publication": "2024-04-30",
+            "pit_latest_period": "202401",
+            "future_records_excluded": 1467
+          },
+          "002261.SZ@2024-08-23": {
+            "status": "MATCH_QTRADE",
+            "ohlc": [
+              10,
+              10.8,
+              9.99,
+              10.8
+            ],
+            "up_limit": 10.8,
+            "industry": "801750.SI",
+            "st_active": false,
+            "pit_latest_publication": "2024-08-20",
+            "pit_latest_period": "202402",
+            "future_records_excluded": 1304
+          },
+          "600839.SH@2024-08-19": {
+            "status": "MATCH_QTRADE",
+            "ohlc": [
+              4.34,
+              4.69,
+              4.34,
+              4.69
+            ],
+            "up_limit": 4.69,
+            "industry": "801110.SI",
+            "st_active": false,
+            "pit_latest_publication": "2024-04-26",
+            "pit_latest_period": "202401",
+            "future_records_excluded": 1467
+          },
+          "000158.SZ@2026-09-16": {
+            "status": "MATCH_QTRADE",
+            "ohlc": [
+              12.65,
+              12.7,
+              12.4,
+              12.68
+            ],
+            "up_limit": 13.92,
+            "industry": "801750.SI",
+            "st_active": false,
+            "pit_latest_publication": "2026-08-29",
+            "pit_latest_period": "202602",
+            "future_records_excluded": 0
+          }
+        }
+      },
+      "limitations": "已下载并独立复算manifest与883,089,271字节cn_data.zip的SHA256；已核验日历、目标股票11类日线文件、股票池、ST、行业和四只目标PIT文件/内部checksum。4只目标as_of日线与QTrade逐字段匹配。全量文件清单共71,487个文件，但本轮只对目标相关文件逐项复算文件级SHA，不代表71,487个文件全部逐一校验。基础信息5,557只与日线5,490只存在67只计数差，PIT股票5,527只；逐日全市场覆盖与差异原因仍需单独审计。PIT公告日期来自Tushare ann_date，未记录历史系统collected_at/consumption receipt；不能证明小艺当时已采集/消费。Tushare上游数据再分发权利未独立审计，暂仅限内部研究，不再分发。无分钟线、动态概念/社媒首次传播、资金流和筹码分布。"
+    }
+  ],
+  "u28_replay_receipts": {
+    "run_id": 51163689959,
+    "job_id": 158015259968,
+    "unit_test_run_id": 51163689820,
+    "unit_test_job_id": 158015259704,
+    "status": "SUCCESS",
+    "source": "panxy1019/qtrade historical_daily revision 382b312",
+    "years": [
+      {
+        "year": "2022",
+        "rows": 1070124,
+        "bytes": 48684650,
+        "sha256": "c967b7c93d7b81a74c18de949b296fd42752a210e27fa5fe8c07cd01ef8bfafe",
+        "verification": "SHA256SUMS_MATCH"
+      },
+      {
+        "year": "2023",
+        "rows": 1070124,
+        "bytes": 50286082,
+        "sha256": "d14e469a7500547b20d41e99c8c7f66af74ee75f1461d8f2ea68b88ecbcf09af",
+        "verification": "SHA256SUMS_MATCH"
+      },
+      {
+        "year": "2024",
+        "rows": 1070124,
+        "bytes": 52949555,
+        "sha256": "479b6da156827dc8a52654e19b17037b0831b7ae3c0596a5eb38a2ec274df500",
+        "verification": "SHA256SUMS_MATCH"
+      },
+      {
+        "year": "2025",
+        "rows": 1074546,
+        "bytes": 53860276,
+        "sha256": "8a08fb21230c81e5615da3115064a0a8225db0ce2f8e36dc8f592f04adb807c0",
+        "verification": "SHA256SUMS_MATCH"
+      },
+      {
+        "year": "2026",
+        "rows": 941886,
+        "bytes": 49743709,
+        "sha256": "683b179b29b0f615da4a01e5b491109a8b1bd14f0c63c2f9dcea48ea66b9265d",
+        "verification": "SHA256SUMS_MATCH"
+      }
+    ],
+    "total_rows": 5226804,
+    "schema_columns": 25,
+    "one_year_prior_changshan": {
+      "as_of": "2025-12-23",
+      "amount_rank": 772,
+      "in_top80": false,
+      "eligible_universe_count": 3712,
+      "u28_score": 36,
+      "eligible": false,
+      "status": "early_signal_incomplete",
+      "events_60d": 1,
+      "low_position": 0.421,
+      "drawdown_pct": -50.08,
+      "broad_scan": {
+        "scanned": 1822,
+        "candidates": 92,
+        "watches": 1172,
+        "target_in_broad_watch": true,
+        "target_in_broad_candidate": false,
+        "target_watch_rank": 828,
+        "target_score": 36
+      },
+      "first_watch": {
+        "date": "2024-12-13",
+        "amount_rank": 122,
+        "in_top80": false
+      },
+      "first_candidate": {
+        "date": "2025-07-21",
+        "amount_rank": 24,
+        "in_top80": true,
+        "forward_20d_return": 0.043929,
+        "forward_60d_return": 0.020721,
+        "forward_120d_return": -0.100705,
+        "forward_240d_return": -0.49855,
+        "forward_max_upside_240d": 0.175715,
+        "forward_max_drawdown_240d": -0.501865
+      }
+    },
+    "target_findings": {
+      "600611": {
+        "first_watch": "2024-04-09",
+        "first_watch_rank": 346,
+        "first_candidate": "2024-05-09",
+        "first_candidate_rank": 839,
+        "first_candidate_forward_60d_return": 2.434343,
+        "as_of_rank": 33,
+        "as_of_u28_score": 60,
+        "as_of_eligible": false
+      },
+      "600839": {
+        "first_watch": "2023-09-13",
+        "first_watch_rank": 5,
+        "first_watch_forward_20d_return": 0.427646,
+        "first_watch_forward_60d_return": 0.183585,
+        "first_candidate": null,
+        "as_of_rank": 25,
+        "as_of_u28_score": 38.9,
+        "as_of_eligible": false
+      },
+      "002261": {
+        "first_watch": "2023-09-05",
+        "first_watch_rank": 1,
+        "first_candidate": "2024-02-28",
+        "first_candidate_rank": 55,
+        "first_candidate_forward_120d_return": -0.307475,
+        "first_candidate_forward_240d_return": 1.648801,
+        "as_of_rank": 53,
+        "as_of_u28_score": 59.9,
+        "as_of_eligible": true
+      },
+      "000158@2026-09-16": {
+        "first_watch": "2025-09-05",
+        "first_watch_rank": 279,
+        "first_candidate": "2026-08-03",
+        "first_candidate_rank": 824,
+        "first_candidate_forward_60d_return": -0.20738,
+        "forward_bars_available_after_candidate": 73,
+        "as_of_rank": 1192,
+        "as_of_u28_score": 62.3,
+        "as_of_eligible": true
+      }
+    },
+    "future_leakage_control": {
+      "as_of_history_only": true,
+      "future_rows_used_in_signal_inputs": false,
+      "future_rows_used_only_for_forward_labels": true
+    },
+    "limitations": "该回放仅覆盖QTrade声明的4,422只证券，不是完整A股全市场；historical_pit_certified=false且historical_available_at=null，不能证明历史当时可得或小艺已采集/消费。原始market_all快照和消费receipt缺失。未来收益仅作独立评价标签。原始OHLCV未作公司行动调整；2026-08-03后仅有73个可用交易日，120/240日标签不完整。宽扫描保留3,000万元门槛但候选/观察数量过大，不可直接上线。数据仅用于研究，不再分发。"
+  },
+  "additional_huggingface_candidates": [
+    {
+      "id": "hf_zcxi_suju",
+      "status": "DOC_REVIEWED_REJECT_PENDING_RECONCILIATION",
+      "url": "https://huggingface.co/datasets/zcxi/suju",
+      "license_claim": "CC-BY-4.0",
+      "dataset_card_claim": {
+        "instruments": 8827,
+        "rows": 8327981,
+        "period": "2021-08-02 to 2026-02-02",
+        "file_size": "179 MB"
+      },
+      "viewer_claim": {
+        "rows": 34420746,
+        "file_size": "627 MB"
+      },
+      "schema_preview": [
+        "Date",
+        "Open",
+        "High",
+        "Low",
+        "Close",
+        "Amount",
+        "Vol",
+        "StockCode"
+      ],
+      "visible_preview_reviewed": true,
+      "anomaly": "Dataset card declares 8,327,981 rows / 179 MB, while Hugging Face Viewer declares 34,420,746 rows / 627 MB. Preview StockCode=000001 has price around 3,400 and amount hundreds of billions, resembling a broad index rather than stock 000001; possible index/code namespace contamination or mismatched conversion.",
+      "limitations": [
+        "Only OHLCV/amount; no explicit ST, suspension, adjustment factor, listing/delisting status, limit-price or flow fields.",
+        "No point-in-time availability timestamp or source provenance in the visible card.",
+        "Contradictory row/size claims and suspicious sample mean it must not enter replay before reconciliation.",
+        "Period ends 2026-02-02, not enough for 2026-09-16 as-of."
+      ],
+      "next_validation": [
+        "Resolve card-versus-viewer row count discrepancy",
+        "Check StockCode uniqueness and 000001 semantics",
+        "Check target symbol/date samples for 000158/002261/600611/600839",
+        "Download binary and verify SHA/schema/primary-key uniqueness",
+        "Reconcile selected bars against independent source"
+      ],
+      "source_reviewed_at": "2026-12-23"
+    },
+    {
+      "id": "hf_ellendan_a_share_21",
+      "status": "DOC_REVIEWED_BINARY_NOT_DOWNLOADED",
+      "url": "https://huggingface.co/datasets/ellendan/a-share-21",
+      "license_claim": "MIT",
+      "declared_period": "2021-01-01 to 2025-02-27",
+      "declared_rows": 9782068,
+      "declared_size": "4.23 GB",
+      "schema_preview": [
+        "code",
+        "date",
+        "close",
+        "open",
+        "low",
+        "high",
+        "volume",
+        "turnover",
+        "is_paused",
+        "high_limit",
+        "low_limit",
+        "prev_close",
+        "is_st",
+        "name",
+        "industry",
+        "exchange",
+        "list_date"
+      ],
+      "potential_use": "Supplementary historical OHLCV, suspension/ST/limit and sector context for 2023-2024 target windows; does not cover later 2025/2026 windows.",
+      "limitations": [
+        "Forward-adjusted prices; not a raw OHLCV history.",
+        "No verified historical availability timestamps or full-universe/exit coverage.",
+        "Only schema preview inspected; no binary download, SHA, completeness or target reconciliation."
+      ],
+      "next_validation": [
+        "Download a small official file and verify SHA",
+        "Inspect code/date coverage and delisted names",
+        "Reconcile target dates and price/amount/limit fields against QTrade and an independent source",
+        "Keep flow columns separate until their definitions are verified"
+      ],
+      "source_reviewed_at": "2026-12-23"
+    },
+    {
+      "id": "hf_ellendan_a_share_prices",
+      "status": "DOC_REVIEWED_BINARY_NOT_DOWNLOADED",
+      "url": "https://huggingface.co/datasets/ellendan/a-share-prices",
+      "file_url": "https://huggingface.co/datasets/ellendan/a-share-prices/resolve/main/all-prices.csv",
+      "license_claim": "MIT",
+      "dataset_card_claim": {
+        "rows": 10946343,
+        "size": "2.79 GB",
+        "date_range": "2005-01-04 to 2026-03-03"
+      },
+      "file_integrity_claim": {
+        "sha256": "0f34259467c41bebe04a47bfc86f492df1b6fd88c199a28835ed67ffeb110152",
+        "xet_hash": "9204f02c0288660c8bd40e6fa5cadbc204e81627a1453b0fc18a6e49bc88f9e9"
+      },
+      "schema_preview": [
+        "code",
+        "date",
+        "open",
+        "low",
+        "high",
+        "close",
+        "prev_close",
+        "quote_rate",
+        "volume",
+        "turnover",
+        "high_limit",
+        "low_limit",
+        "turnover_rate",
+        "turnover_rate_f",
+        "volume_ratio",
+        "pe",
+        "pe_ttm",
+        "pb",
+        "ps",
+        "ps_ttm",
+        "dv_ratio",
+        "dv_ttm",
+        "total_share",
+        "float_share",
+        "free_share",
+        "total_mv",
+        "circ_mv",
+        "name",
+        "area",
+        "industry",
+        "market",
+        "exchange",
+        "list_date"
+      ],
+      "visible_preview_reviewed": true,
+      "raw_price_claim": "Dataset card explicitly states unadjusted prices; turnover unit thousand RMB, volume unit lots, share units 10k shares, market values 10k RMB.",
+      "potential_use": "Secondary unadjusted daily OHLCV/limit/turnover/market-cap cross-check for covered main-board stocks through 2026-03-03; could supplement earlier target windows but not 2026-09-16.",
+      "limitations": [
+        "Dataset card describes A-share main-board market; Viewer market field has only one value, so not a full-market universe source.",
+        "After 2025-04-05 the source switched; is_st and avg_price are no longer supplied.",
+        "is_paused is absent and the card says rows are only non-suspended records; missing rows cannot be interpreted as suspensions or zero returns.",
+        "No trusted historical_available_at/source_observed_at; no PIT certification.",
+        "Upstream source and full construction methodology are not sufficiently described in visible card.",
+        "Binary not downloaded; displayed SHA is publisher/platform metadata only and must be independently recalculated after download."
+      ],
+      "next_validation": [
+        "Download all-prices.csv only if a small-sample route cannot be used; 2.79GB full download is not yet justified",
+        "Independently recalculate SHA256 against displayed value",
+        "Validate exact 000158/002261/600611/600839 rows around chosen as-of dates",
+        "Check date ordering and duplicate code-date keys (card warns sorting required after 2025-04-05)",
+        "Reconcile raw OHLCV/limits/turnover with QTrade or another independent source",
+        "Keep non-suspended-only universe explicit; do not infer full A-share coverage"
+      ],
+      "source_reviewed_at": "2026-12-23"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+name: U14 QTrade annual shard research probe
+
+on:
+  push:
+    branches:
+      - gpt/pre-layout-radar-u28-20261223
+    paths:
+      - "scripts/validate_qtrade_2024_sample.py"
+      - "scripts/replay_qtrade_u28_universe.py"
+      - ".github/workflows/u14-qtrade-sample.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  qtrade-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Parquet and public-source readers
+        run: python -m pip install pyarrow==22.0.0 akshare==1.20.88
+      - name: Download, hash, inspect and sample annual shards
+        run: python scripts/validate_qtrade_2024_sample.py
+      - name: Replay U28 full-universe selection and target signal timelines
+        run: python scripts/replay_qtrade_u28_universe.py
