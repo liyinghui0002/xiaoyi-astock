@@ -1,6 +1,7 @@
 name: independent-unit-tests
 
 on:
+  workflow_dispatch:
   pull_request:
     paths:
       - "core/**"
