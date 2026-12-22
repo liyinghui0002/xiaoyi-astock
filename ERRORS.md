@@ -380,3 +380,11 @@
 - 尚未确认：GitHub schedule平台延迟/丢弃、workflow刚启用后的触发行为、cron事件实际生成与Actions列表可见性之间的关系。当前证据不足以判定具体根因，不得猜测为业务代码或行情源故障。
 - 处理纪律：不改既定计划时间、不更改main业务代码、不关闭原工作流；继续通过Actions运行列表、workflow状态、运行事件与日志逐点检查。若后续自然触发，记录计划时点、created_at、run_started_at、job开始时间、完成时间和单元回执，区分平台调度延迟与单元运行耗时。
 - 状态：未解决；配置存在且active已验证，自然schedule触发未验证。
+
+
+### E-55范围复核补充（2026-12-22）
+
+- 进一步检查原有主调度workflow `.github/workflows/scheduled-run.yml`：文件在main，workflow ID `462675744`，API状态同样为active，且原本就配置多组schedule cron（包括每小时第7分钟watchdog）；但当前仓库Actions运行列表中的5条记录全部是`workflow_dispatch`，仓库级`event=schedule`查询仍为0。
+- 本轮全市场Runner `50986012568` 的事件类型是`push`，不是schedule；它的Success只能证明push触发的隔离Runner执行成功，不能证明定时调度层工作正常。
+- 由于旧主调度与两套新观察workflow均active、都位于默认分支main，而schedule事件在仓库级查询为0，问题范围更像是仓库/平台的schedule事件生成或注册层，而不是某个新workflow的单独cron配置；这只是基于当前证据的定位方向，仍不能宣称根因已确认。
+- 官方文档确认schedule只在默认分支workflow文件存在时触发、默认运行于默认分支，且高负载时可能延迟或丢弃；这能解释延迟风险，但不能单独解释目前整个仓库0条schedule事件。后续保持cron不变，避免反复编辑重置观察窗口；下一个交易日继续查自然事件。若持续无事件，整理workflow ID、默认分支SHA、cron和0事件证据，交由有权限者向GitHub Support核查。
