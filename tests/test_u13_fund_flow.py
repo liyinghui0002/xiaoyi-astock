@@ -1,0 +1,81 @@
+"""U13 integrates 3/5/10/20 point-in-time fund flow without proxy substitution."""
+import unittest
+from unittest.mock import patch
+
+from units.u13_fund_flow import U13FundFlow
+
+
+class ReplayStub:
+    as_of = "2024-08-23T10:00:00+08:00"
+
+
+class U13FundFlowTests(unittest.TestCase):
+    def setUp(self):
+        self.unit = U13FundFlow(mode="test")
+        self.market = {
+            "data_date": "2024-08-23", "collected_at": "2024-08-23T09:59:00+08:00",
+            "payload": [{
+                "symbol": "sh600000", "name": "样例股票", "amount": 500000000,
+                "turnover": 5.0, "change_pct": 2.0, "volume": 1000000,
+                "price": 10.2, "ticktime": "2024-08-23 10:00:00",
+            }],
+        }
+        self.flow_records = []
+        for day, net in [("2024-08-21", 100), ("2024-08-22", -50), ("2024-08-23", 80)]:
+            self.flow_records.append({
+                "symbol": "sh600000", "data_date": day,
+                "source_available_at": f"{day}T15:00:00+08:00",
+                "collected_at": f"{day}T15:01:00+08:00",
+                "net_amount": net, "turnover_amount": 1000,
+            })
+
+    def tearDown(self):
+        self.unit.store.conn.close()
+
+    def test_flow_windows_are_separate_from_vwap_proxy_and_cut_off_by_as_of(self):
+        minute = {"ticks": [
+            {"time": "09:30", "price": 10.0, "cum_volume": 500, "cum_amount": 500000},
+            {"time": "10:00", "price": 10.2, "cum_volume": 1000, "cum_amount": 1000000},
+            {"time": "10:05", "price": 10.5, "cum_volume": 1500, "cum_amount": 1525000},
+        ]}
+        def read_fact(kind, mode="normal"):
+            if kind == "market_all":
+                return self.market
+            if kind == "fund_flow_daily":
+                return {"data_date": "2024-08-23", "payload": self.flow_records}
+            return None
+        with patch("units.u13_fund_flow.facts.read_fact", side_effect=read_fact), \
+             patch("units.u13_fund_flow.trading_phase", return_value="intraday"), \
+             patch("units.u13_fund_flow.now_sh") as now_sh, \
+             patch("units.u13_fund_flow.sources.tencent_minute", return_value=minute):
+            from datetime import datetime, timezone, timedelta
+            now_sh.return_value = datetime(2024, 8, 23, 10, 0, tzinfo=timezone(timedelta(hours=8)))
+            result = self.unit.analyze({"params": self.unit.params, "replay": ReplayStub()})
+
+        item = result["boxes"]["watch"][0]
+        windows = item["evidence"]["fund_flow_windows"]["windows"]
+        self.assertEqual(windows["3"]["status"], "complete")
+        self.assertEqual(windows["3"]["net_amount"], 130.0)
+        self.assertEqual(windows["5"]["status"], "insufficient_data")
+        self.assertIsNone(windows["5"]["net_amount"])
+        self.assertEqual(item["evidence"]["minute_last_time"], "10:00")
+        self.assertEqual(item["evidence"]["price_vs_vwap_pct"], 2.0)
+        self.assertEqual(result["status"], "partial")
+
+    def test_missing_flow_fact_stays_unknown_not_zero(self):
+        def read_fact(kind, mode="normal"):
+            return self.market if kind == "market_all" else None
+        with patch("units.u13_fund_flow.facts.read_fact", side_effect=read_fact), \
+             patch("units.u13_fund_flow.trading_phase", return_value="non_trading"), \
+             patch("units.u13_fund_flow.now_sh") as now_sh:
+            from datetime import datetime, timezone, timedelta
+            now_sh.return_value = datetime(2024, 8, 23, 18, 0, tzinfo=timezone(timedelta(hours=8)))
+            result = self.unit.analyze({"params": self.unit.params, "replay": None})
+        windows = result["boxes"]["watch"][0]["evidence"]["fund_flow_windows"]["windows"]
+        self.assertFalse(result["coverage"]["fund_flow_fact_available"])
+        self.assertEqual(windows["3"]["status"], "insufficient_data")
+        self.assertIsNone(windows["3"]["net_amount"])
+
+
+if __name__ == "__main__":
+    unittest.main()
