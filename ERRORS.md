@@ -952,4 +952,5 @@
 - 根因：_pending_forward_symbols只按同data_date、非当前run去重，未检查历史观察是否具备前瞻标签所需的基线。
 - 修复：仅保留t_eligibility非not_eligible_yet且具有intraday.last_time与last_price的观察；缺基线样本继续留在research watch，不触发无效分钟请求。U09 rule_version提升为v2.1.1。
 - 回归：fact-lineage Run 51134477435 / Job 157913600797 completed/success，29组/127项测试通过；新增测试覆盖research-only排除、无基线排除、eligible基线保留。
+- 全市场复验：Run 51134496986 / Job 157913665010，精确SHA cebc7df20ef14fd73c7a8337859d001a2f6a0129 completed/success；26公开单元24 success/2 skipped/0 failed；U09 1/3/6窗口各10条observed，minute_fail=0，bar audit 10/10通过。forward_label_events=0因隔离库无成熟前序样本，不作失败解释。
 - 边界：该修复减少无效请求，不代表真实跨运行标签已成熟；实际next-1/3/6路径仍需持续盘中观察。
