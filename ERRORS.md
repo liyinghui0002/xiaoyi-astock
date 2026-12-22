@@ -825,3 +825,13 @@
 - 验收：Run 51122129009执行中，待回执。
 - 预防：源发布时间、行情data_date、系统retrieved_at是三个不同时间字段；测试必须明确比较对象，固定fixture日期不能用来断言系统当前采集时间。
 
+
+### E-83 U19资金旁证CLI fixture的market_all日期与U13输出日期不一致（已修正测试夹具）
+
+- 现象：修正U10采集日期断言后，CI进入U19联合测试，fund_flow_output_available=False，导致测试无法验证U13匹配路径。
+- 证据：Run 51122129009 / Job 157870249095；失败点为tests/test_double_check_runtime.py第119行，断言fund_flow_output_available。
+- 根因：market_all fixture固定data_date=2026-12-22，而U13公开输出通过pool.publish按Runner当前上海日期写为2026-12-23；U19按设计拒绝消费日期不一致的资金输出。业务日期保护正确。
+- 修复：U19正向资金匹配和无U13输出两套fixture均使用core.clock.today_str()生成market_all.data_date；未改U19同日校验、资金匹配逻辑或U13输出契约。
+- 验收：最新Run 51122439372 queued，等待最终回执。
+- 预防：所有联合CLI fixture必须让共享market_all与同轮pool.publish输出使用同一测试日期；若要验证stale路径，应单独构造前一日输出，不应让正常正向测试隐含日期错配。
+
