@@ -1,6 +1,6 @@
 # 小艺选股做T · 进度一览表（实时更新）
 
-> 最后更新：2026-12-23 02:23（北京时间）｜U07遗漏覆盖修正、U09前瞻回标基线过滤；127项专项CI及最新全市场隔离Runner通过。
+> 最后更新：2026-12-23 02:35（北京时间）｜U07/U09覆盖与回标修正、U10/U11/U12事件证据增强；128项专项CI及U12全市场隔离复验通过。
 
 > **更新约定**：每完成一个大框架 / 一个单元 / 一次架构级修复，本表立即更新并推送 GitHub。
 > 最后更新：2026-12-23 01:55（北京时间）｜版本：v2.1.2 + GPT隔离分支事实谱系/候选T前瞻回标/共享bar完整度与源时间审计/U13可选供应商估算/adapter version provenance/单标的真实源探测
@@ -1341,3 +1341,7 @@
 - fact-lineage Run 51136431050 / Job 157920420721 completed/success，29组/128项测试通过；U12事件观察箱CLI测试通过。
 - 早期Run 51136069983/51136270511暴露了新功能中把market_all的rows列表误当字典，以及fixture把第二条事件误挂到第一只股票的两个问题；前者改为row_by_symbol索引，后者将fixture拆成两个独立symbol。最新Run 51136431050通过。
 - U12全市场隔离Runner Run 51136258324仍在执行；真实数据下是否存在监管/股权事件匹配需回执确认，不能用fixture通过代替真实事件覆盖。
+
+- U12最新全市场隔离Runner Run 51136258324 / Job 157919821288，检出SHA 5ddea2cb5afe7e62a8b07ac4aa213ed725505389，completed/success；26公开单元24 success/2 skipped/0 failed；U10/U11/U12分别运行v2.0.1/v2.0.1/v2.0.2。
+- 真实隔离数据中U12 flagged_total=60/5582；announcement_context_status=matched；announcement_watch_symbols=5、announcement_watch_events=7；announcement_linked_risk_symbols=0，说明这7条是未核验独立观察线索，没有被错误提升为已确认风险；U12输出已发布共享池。
+- isolation回读production_state_dbs=[]、production_shared_outputs=[]；本次没有写生产数据库/生产共享输出。U11本次先于daily U10运行，故早期intraday receipt仍可能unavailable；U12晚于U10，成功读取同日输出。后续U11轮次可读取已产出的同日U10事件。
