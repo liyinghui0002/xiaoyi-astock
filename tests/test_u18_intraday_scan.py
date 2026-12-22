@@ -75,6 +75,7 @@ class U18IntradayScanTests(unittest.TestCase):
              patch("units.u18_intraday_scan.sources.tencent_minute") as minute:
             result = self.unit.analyze({"params": self.unit.params, "replay": None})
 
+        self.assertEqual(result["status"], "partial")
         self.assertEqual(result["coverage"]["run_mode"], "stale_or_nontrading")
         self.assertEqual(result["boxes"]["watch"][0]["evidence"]["minute_status"],
                          "not_requested_stale_or_nontrading")
