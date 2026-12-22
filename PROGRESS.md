@@ -339,6 +339,6 @@
 - **已实施代码**：新增 `core/unit_exchange.py`。每个提供方单元将主动开放的整理成果写在自己的 `data/units/<uid>/exports/`；接收方按 unit_id 直接读取，完全不经过 shared_pool。完整私有资料仍在所属单元自己的目录。
 - **迁移消费者**：U07、U09、U10、U16、U17、U18、U19、U20、U21、U22、U23、U24、U25、U26、U27 改为直接读取来源单元 exports；U01–U06 等提供方的 `publish` 结果由 UnitBase 写入提供方自己的 exports。
 - **共享池边界**：`data/shared_pool/facts/` 只保存公共原始采集事实。U11 缺少板块 facts 时自行补采；补采到的公共板块原始事实可进入 facts，但 U11 整理后的题材结论留在 U11 exports。
-- **持久化**：runtime-data 现在分别中转各单元自己的生产 exports、state.sqlite、经审查的私有文件和共享原始 facts；不再复制 shared_pool/outputs。测试 exports 不进入生产中转，U08 整目录排除。
+- **持久化**：snapshot restore 增加一次性迁移，将旧版 shared_pool/outputs/<uid> 复制到提供方自己的 exports；跳过 U08，迁移后移除旧中心目录。之后 runtime-data 分别中转各单元生产 exports、state.sqlite、经审查的私有文件和共享原始 facts；测试 exports 不进入生产中转，U08 整目录排除。此迁移逻辑尚待首次 Actions 运行验证。
 - **兼容**：`core/pool.py` 保留为旧调用兼容层，内部转向 unit_exchange；新代码统一使用 unit_exchange，避免误把它理解成共享采集池。
 - **验证边界**：新增单元直连测试；尚未在完整仓库执行测试/Actions，不能声称通过。需继续确认 U08 无任何导出泄漏，并盘点全部 27 单元的长期文件。
