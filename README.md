@@ -344,3 +344,11 @@ U13 keeps its existing market-activity proxies (amount, turnover, price-vs-VWAP)
 - Live THS/Eastmoney requests were not made. Fixture CI and all-market baseline do not attest current provider availability, source field semantics, latency or independence.
 
 - Follow-up all-market Run 51125259195 at runtime SHA bedcb7b54ba40cb175b94f544bb42e66d601088c also completed/success: 26 public units, 24 success / 2 skipped / 0 failed; U13 published 25 rows, 10/10 minute requests succeeded, optional vendor flow stayed disabled; no production DB/output writes.
+
+### U13 single-symbol live read-only probe
+
+- Run 51127037325 / Job 157887453020 and corrected Run 51127684943 / Job 157889725333 completed/success. AkShare 1.20.88; one THS rank request and one Eastmoney history request for 600000 per run, retries=0, writes=[].
+- THS returned 5,215 rank rows and one matching valid record: field 净额, raw 1.42亿, normalized 142,000,000 CNY; source date/time missing.
+- Eastmoney returned one valid history record: field 主力净流入-净额, raw -36,066,679.0, normalized -36,066,679 CNY, data_date 2026-12-22. After the E-87 fix, midnight-serialized date is trading_date precision and source_timestamp=missing.
+- The two vendor fields have different semantics and opposite signs; they must not be summed, averaged or treated as corroborating truth. Both remain unverified and upstream independence is unconfirmed.
+- The probe wrote no U13 state, shared_pool or production output. This single-symbol smoke test does not establish broad coverage, stable availability, field correctness or main-force capital-flow truth.
