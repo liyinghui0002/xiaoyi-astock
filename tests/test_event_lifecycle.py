@@ -43,3 +43,28 @@ class BulletinEventLifecycleTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AnnouncementRelationTests(unittest.TestCase):
+    def test_only_same_market_date_announcement_output_is_linked(self):
+        from core.event_relations import announcement_events_by_symbol
+        output = {
+            "unit_id": "u10_announcement", "output_id": "u10:test", "run_id": "run-1",
+            "payload": {"kind": "announcement",
+                "fact_ref": {"kind": "market_all", "data_date": "2026-12-22"},
+                "symbols": [{"symbol": "sh600000", "bulletins": [{
+                    "event_id": "event-1", "event_version": "v1",
+                    "title": "公告", "verification_status": "unverified_listing"
+                }]}]
+            }
+        }
+        matched = announcement_events_by_symbol(output, "2026-12-22")
+        self.assertEqual(matched["status"], "matched")
+        self.assertEqual(matched["by_symbol"]["sh600000"][0]["event_id"], "event-1")
+        self.assertEqual(matched["by_symbol"]["sh600000"][0]["verification_status"], "unverified_listing")
+        stale = announcement_events_by_symbol(output, "2026-12-23")
+        self.assertEqual(stale["status"], "stale_or_date_unknown")
+        self.assertEqual(stale["by_symbol"], {})
+        unavailable = announcement_events_by_symbol(None, "2026-12-22")
+        self.assertEqual(unavailable["status"], "unavailable")
+        self.assertEqual(unavailable["by_symbol"], {})
