@@ -107,8 +107,13 @@ class U14MarketFeed(UnitBase):
             else "tencent_quotes(fallback)" if fallback_rows
             else "sina_rank"
         )
+        coverage_complete = (
+            (gap is not None and abs(gap) <= 5)
+            or (gap is None and pages_fail == 0)
+            or (gap is None and previous_universe_complete and len(rows) >= len(prev_syms) - 5)
+        )
         market_quality = {
-            "status": "ok" if rows and (gap is None or abs(gap) <= 5) else "partial",
+            "status": "ok" if rows and coverage_complete else "partial",
             "pages_ok": pages_ok, "pages_fail": pages_fail, "failed_pages": failed_pages,
             "sina_rows": sum(1 for r in rows if r.get("source") == "sina_rank"),
             "tencent_fallback_rows": fallback_rows,

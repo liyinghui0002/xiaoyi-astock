@@ -225,5 +225,64 @@ class MarketFeedRuntimeTests(unittest.TestCase):
                 self.assertEqual(len({row["symbol"] for row in market_fact["payload"]}), 300)
                 self.assertEqual(market_fact["quality"]["status"], "ok")
 
+
+    def test_u14_keeps_partial_status_when_count_and_failed_page_leave_unverified_gap(self):
+        with tempfile.TemporaryDirectory(prefix="xiaoyi-u14-unverified-gap-") as tmp:
+            root = Path(tmp)
+            data = root / "data"
+            units_data = data / "units"
+            shared = data / "shared_pool"
+            shared_test = data / "shared_pool-test"
+            logs = data / "logs"
+            row = {
+                "symbol": "sh600001", "code": "600001", "name": "未验证样本",
+                "price": 10.2, "prev_close": 10.0, "change_pct": 2.0,
+                "open": 10.0, "high": 10.5, "low": 9.8,
+                "volume": 100000, "amount": 600000000, "turnover": 3.2,
+                "mktcap": 10000000000, "nmc": 8000000000,
+                "pe": "12.3", "pb": "1.4", "source": "sina_rank",
+            }
+            indexes = {"sh000001": {"name": "上证指数", "price": 3200.0, "prev_close": 3180.0,
+                                     "amount": 1000000000, "source_timestamp": "synthetic-10:05"}}
+            real_read_fact = facts.read_fact
+            def read_fact_side_effect(kind, mode="normal"):
+                if kind == "market_all" and mode == "normal":
+                    return {"data_date": "2026-12-21", "payload": [],
+                            "quality": {"status": "partial"}}
+                return real_read_fact(kind, mode=mode)
+            with (
+                patch.object(config, "ROOT", root),
+                patch.object(config, "DATA", data),
+                patch.object(config, "UNITS_DATA", units_data),
+                patch.object(config, "POOL", shared),
+                patch.object(config, "POOL_TEST", shared_test),
+                patch.object(config, "LOGS", logs),
+                patch.object(facts, "POOL_TEST", shared_test),
+                patch.object(pool, "POOL_TEST", shared_test),
+                patch.object(sources, "market_page", side_effect=[
+                    [row], sources.FetchError("synthetic failed page"),
+                    sources.FetchError("synthetic consecutive failure 2"),
+                    sources.FetchError("synthetic consecutive failure 3"),
+                ]),
+                patch.object(sources, "market_count", side_effect=sources.FetchError("count unavailable")),
+                patch.object(sources, "tencent_quotes", return_value={}),
+                patch.object(sources, "sina_quotes", return_value=indexes),
+                patch.object(sources, "boards", return_value=[]),
+                patch.object(facts, "read_fact", side_effect=read_fact_side_effect),
+            ):
+                config.ensure_dirs()
+                stdout = io.StringIO()
+                with contextlib.redirect_stdout(stdout):
+                    exit_code = cli.main(["run", "u14_market_feed", "--test"])
+                self.assertEqual(exit_code, 0)
+                receipt = json.loads(stdout.getvalue())
+                self.assertEqual(receipt["status"], "partial", receipt)
+                quality = receipt["coverage"]["market_all"]
+                self.assertEqual(quality["symbols"], 1)
+                self.assertEqual(quality["pages_fail"], 3)
+                self.assertEqual(quality["failed_pages"], [2, 3, 4])
+                self.assertEqual(quality["status"], "partial")
+                self.assertEqual(quality["source"], "sina_rank")
+
 if __name__ == "__main__":
     unittest.main()
