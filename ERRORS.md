@@ -328,3 +328,13 @@
 - **修复**：移除with块外重复flush，保留上下文管理器自动flush/close；OutcomeLabel账本自身仍在append函数内显式flush+fsync。
 - **最终验证**：Actions Run 51199828043 / Job 158139771735，精确SHA `d849e749c9e6a4982437313abec764ee020b4709` SUCCESS，53/53测试通过；U26六项测试覆盖成熟标签、无标签pending重试、旧无证据结果降级、未来标签不可提前读取、账本幂等和哈希篡改拒绝。
 - **边界**：这证明U26安全消费端可用，不证明真实历史OutcomeLabel已生成或生产账本已填充；未改main或生产调度。
+
+
+## E-57：七股T-20至T+20回放报告读取SQLite行对象时调用字典接口（2026-12-23）
+
+- **失败运行**：Actions Run 51202528573 / Job 158148896391；QTrade五年分片下载与SHA校验通过，前12个交易日U03/U06均成功，但报告汇总在读取U03观察箱时中断，未生成报告artifact。
+- **错误**：`AttributeError: 'sqlite3.Row' object has no attribute 'get'`，位置为`scripts/replay_seven_stock_pit_proxy.py::box_for_target`。
+- **根因**：`UnitStore.box_events()`返回sqlite3.Row；新回放脚本误按普通dict使用`.get()`，没有沿用其真实返回类型契约。
+- **修复**：改为读取`row.keys()`并按键索引；对可选字段先检查键是否存在，避免假设SQLite行对象实现dict接口。
+- **验证状态**：修复提交`615fea8108fd774eb42ae8a2547d3700622c72de`；完整七股回放重跑Run 51202798407，结果待最终读取。失败Run保留，不把前12日局部执行算作完成。
+- **防复发规则**：跨层读取UnitStore/SQLite返回值前先核对真实类型与字段契约；测试/回放脚本同时覆盖sqlite3.Row和普通dict输入，不可凭外观假设对象方法。
