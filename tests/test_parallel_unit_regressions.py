@@ -1,3 +1,4 @@
+"""Regression coverage for the second-wave independent unit changes."""
 import unittest
 from unittest.mock import patch
 
