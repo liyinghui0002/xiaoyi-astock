@@ -68,6 +68,13 @@ class ReplayContext:
         }:
             raise ValueError("replay_evidence_mode_unknown")
 
+    @property
+    def as_of_datetime(self) -> datetime:
+        value = _instant(self.as_of)
+        if value is None:
+            raise ValueError("as_of_requires_timezone")
+        return value
+
     @contextmanager
     def activate(self, unit_id: str | None = None) -> Iterator["ReplayContext"]:
         if unit_id and unit_id != self.unit_id:
