@@ -118,6 +118,30 @@ class CandidateTRuntimeTests(unittest.TestCase):
                 self.assertEqual(live_summary["interval_status_counts"]["3"]["observed"], 1)
                 self.assertEqual(live_summary["interval_status_counts"]["6"]["insufficient_ticks"], 1)
 
+                # A missing minute-source response is reported as an upstream gap,
+                # not misclassified as a broken U09 window implementation.
+                db = sqlite3.connect(test_db)
+                try:
+                    db.execute(
+                        "INSERT INTO events(unit_id,strategy_id,symbol,name,box,event_time,current_status,"
+                        "reason,evidence_snapshot,collected_at,rule_version,run_id) "
+                        "VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+                        ("u09_candidate_t", "u09_candidate_t", "sh600002", "源缺失样本", "watch",
+                         "2026-12-22 10:03:00", "stay", "fixture source unavailable",
+                         json.dumps({"intraday": None, "minute_window_observations": {}}),
+                         "2026-12-22 10:03:00", "fixture", receipt["run_id"]),
+                    )
+                    db.commit()
+                finally:
+                    db.close()
+                gap_receipt = dict(receipt)
+                gap_receipt["written"] = dict(receipt["written"], watch=2)
+                gap_receipt["coverage"] = dict(receipt["coverage"], minute_fail=1)
+                gap_summary = live_test.u09_minute_window_summary(gap_receipt, root)
+                self.assertTrue(gap_summary["ok"])
+                self.assertEqual(gap_summary["source_unavailable"], 1)
+                self.assertEqual(gap_summary["minute_fail"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()

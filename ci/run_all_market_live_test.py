@@ -69,11 +69,22 @@ def u09_minute_window_summary(receipt: dict, root: Path = ROOT) -> dict:
     counts = {n: {} for n in ("1", "3", "6")}
     missing = 0
     invalid = 0
+    source_unavailable = 0
     for (snapshot,) in rows:
         try:
             evidence = json.loads(snapshot or "{}")
         except (TypeError, ValueError):
             missing += 1
+            continue
+        if "intraday" not in evidence:
+            missing += 1
+            continue
+        # Missing minute-source data is a dependency gap, not a U09 logic failure.
+        if evidence.get("intraday") is None:
+            source_unavailable += 1
+            continue
+        if not isinstance(evidence.get("intraday"), dict):
+            invalid += 1
             continue
         windows = evidence.get("minute_window_observations")
         if not isinstance(windows, dict):
@@ -87,15 +98,19 @@ def u09_minute_window_summary(receipt: dict, root: Path = ROOT) -> dict:
                 continue
             counts[interval][status] = counts[interval].get(status, 0) + 1
 
+    minute_fail = int((receipt.get("coverage") or {}).get("minute_fail", 0) or 0)
+    observed_rows = len(rows) - source_unavailable
     ok = (
         len(rows) == expected_watch
         and missing == 0
         and invalid == 0
-        and all(sum(counts[n].values()) == len(rows) for n in ("1", "3", "6"))
+        and source_unavailable == minute_fail
+        and all(sum(counts[n].values()) == observed_rows for n in ("1", "3", "6"))
     )
     return {
         "required": True, "ok": ok, "expected_watch": expected_watch,
-        "event_rows": len(rows), "missing_window_evidence": missing,
+        "event_rows": len(rows), "source_unavailable": source_unavailable,
+        "minute_fail": minute_fail, "missing_window_evidence": missing,
         "invalid_window_status": invalid, "interval_status_counts": counts,
     }
 
