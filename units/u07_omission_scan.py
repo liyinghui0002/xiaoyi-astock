@@ -184,14 +184,24 @@ class U07OmissionScan(UnitBase):
                 old_price = ev.get("price")
                 try:
                     old_price = float(old_price)
-                    return_pct = round((float(current["price"]) / old_price - 1) * 100, 4) if old_price > 0 else None
+                    current_price = float(current.get("price"))
+                    if old_price <= 0 or current_price <= 0:
+                        raise ValueError("non-positive comparison price")
+                    return_pct = round((current_price / old_price - 1) * 100, 4)
                 except (TypeError, ValueError, ZeroDivisionError):
-                    return_pct = None
+                    # Keep the raw omission pending; a later complete market snapshot
+                    # may supply a comparable price. Do not consume the review key yet.
+                    history_pending += 1
+                    continue
                 try:
                     from datetime import date
                     elapsed_days = (date.fromisoformat(fact["data_date"]) - date.fromisoformat(prior_date)).days
+                    if elapsed_days <= 0:
+                        history_pending += 1
+                        continue
                 except (TypeError, ValueError):
-                    elapsed_days = None
+                    history_pending += 1
+                    continue
                 history_reviews.append({
                     "symbol": event["symbol"], "name": current.get("name") or event["name"] or event["symbol"],
                     "box": "history", "score": None,
