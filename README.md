@@ -267,3 +267,12 @@ U09保留原intraday运行点，同时在daily组U03/U04/U07完成后增加一�
 - U09 10/10评估候选写入intraday_bars共享事实；5m 100条、30m 60条；共享事实绑定本轮market_all fact_version，time-only精度保留。
 - fact-lineage Run 51032721966（head 96cc8fa3）completed/success；bar累计量额/午休缺口/重复时间戳/NaN、源时间三类分类、U07无效价格pending及共享bar事实审计单测通过。
 - 新增全市场机器审计（source_time_audit与u09_shared_bar_fact_audit）Run 51033233779仍在执行；最终机器审计通过前不把其标为完成。
+
+
+### 2026-12-22｜共享bar与源时间精度机器审计最终通过
+
+- all-market-live-test Run 51033233779（代码head 665ba70f）completed/success。
+- U14：5,582只、56/56页、0失败、0重复、对账差0；source_time_audit按source统计5,582条time_only、0条full_datetime、0条missing。market_all的source_timestamp仍missing。
+- U09：共享bar事实审计ok=true，10/10标的唯一，data_date与market_all一致，market_fact_version完全匹配；5m 100条、30m 60条，无malformed记录。
+- 全市场：26/26公开单元回执，24 success、2 skipped、0 failed；26条U09分钟窗口事件全部通过；共享输出谱系25/25通过、110条消费引用；所有下游market_all消费者只使用一个fact_version。
+- 生产状态数据库与生产共享输出均为空。U09真实前瞻成熟标签、U07真实跨日复盘仍为0，因为隔离库没有前序观察/前一交易日历史。
