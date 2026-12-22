@@ -527,3 +527,7 @@
 
 
 - E-65补充：U07策略来源还必须与当前market_all.data_date一致；过期策略watch不得掩盖当日遗漏。coverage分别记录fresh/stale/missing策略输出；新增stale-watch测试。
+
+
+- E-64验证状态更新：专项CI Run 51010941948 / 51010949824 Success，覆盖U09同日来源过滤、早期观察留存、分钟窗口样本分层及CLI生命周期；U09新逻辑全市场隔离Runner仍待最终回执。
+- E-65验证状态更新：专项CI Run 51010941948 / 51010949824 Success，覆盖U07策略范围/同日watch归因、过期来源排除和U27简报早期观察展示；U07/U09/U27最新全市场隔离Runner仍待最终回执。

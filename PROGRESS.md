@@ -950,3 +950,14 @@
 ### U07点时对照补充（2026-12-22）
 - U07不仅限定五策略输出，还按当前market_all.data_date过滤上游公开结论；昨天的watch不会把今天的候选误判为已被策略发现。缺失/过期策略输出分别写入coverage，不阻断其他当日新鲜来源。
 - 新增过期watch回归测试；与策略watch纳入、下游U09/U18排除测试共同覆盖U07遗漏判定边界。
+
+
+## 2026-12-22 16:30｜U09宽入口、U07遗漏归因、U27展示专项验证
+
+- U09规则版本v2.1.0：同日上游输出校验、过期输出隔离、早期watch样本保留为not_eligible_yet、同股多策略source_refs、公开精简watch摘要；原T评分/阈值/推荐规则不变。
+- U07规则版本v2.1.0：遗漏审计只比较五套策略U01/U02/U03/U04/U06的recommend/candidate/watch；只消费与market_all同data_date的输出；coverage记录fresh/stale/missing；U09/U18下游输出不掩盖策略遗漏。
+- U27规则版本v2.1.0：简报专门展示U09 T评估结果与早期研究观察数量/原因。
+- 专项CI：Run 51010941948、51010949824均completed/success，覆盖编译、导入、U07归因测试、U09入口/生命周期测试、U27简报测试。
+- U27展示隔离Runner：51010630362 completed/success。
+- U09宽入口全市场隔离Runner：51010328198仍in_progress（旧版本U09 v2.1代码）；包含U07/U27改动的最新全市场Runner 51010895285仍in_progress。两者未取得最终机器摘要前，不宣称真实全市场端到端验收通过。
+- 最新分支HEAD 1a6f2eb326b46736b55141063c0dec42aced24bc；PR #31 Draft/Open/未合并；main HEAD仍17bbc6a3ef5c7322d7e3d0c190423958e57434be。
