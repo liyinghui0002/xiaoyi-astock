@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from ci import run_group
+from ci import run_group, run_all_market_live_test
 
 
 class _FakeUnit:
@@ -47,6 +47,21 @@ class _FakeUnit:
 
 
 class CIReceiptObservabilityTests(unittest.TestCase):
+    def test_live_market_summary_reads_source_from_quality_and_keeps_missing_source_time(self):
+        summary = run_all_market_live_test.market_fact_summary({
+            "data_date": "2026-12-22",
+            "collected_at": "2026-12-22 13:07:57",
+            "source_timestamp": "missing",
+            "quality": {"source": "sina_rank", "status": "ok"},
+        }, 5582)
+
+        self.assertEqual(summary["source"], "sina_rank")
+        self.assertEqual(summary["quality_status"], "ok")
+        self.assertEqual(summary["source_timestamp"], "missing")
+        self.assertEqual(summary["collected_at"], "2026-12-22 13:07:57")
+        self.assertEqual(summary["rows"], 5582)
+        self.assertNotEqual(summary["source_timestamp"], summary["collected_at"])
+
     def test_run_units_preserves_timing_fact_lineage_and_skip_reason(self):
         with patch.dict(run_group.UNITS, {"u_receipt_test": _FakeUnit}, clear=False):
             with patch.object(run_group, "trading_phase", return_value="noon"):
