@@ -43,7 +43,7 @@ class U15GlobalReview(UnitBase):
                 "evidence": {"market": x["market"], "price": x["price"], "chg_pct": x["chg_pct"],
                              "open": x["open"], "high": x["high"], "low": x["low"], "time": x["time"],
                              "data_limitation": "外盘涨跌对A股传导为统计倾向，非因果保证"},
-                "source_ids": ["sina_gb_global"], "source_timestamp": str(x.get("time") or "missing"),
+                "source_ids": ["sina_gb_global"], "source_timestamp": sources.quote_source_timestamp({"source_timestamp": x.get("time")}),
                 "risks": ["外盘夜盘后半段变化无法覆盖（快照时点）"],
                 "invalid_conditions": ["仅作情绪参考，不构成A股个股买卖依据"],
             }
