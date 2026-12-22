@@ -25,6 +25,7 @@ class _FakeUnit:
             "status": "skipped",
             "reason": "当前时段不匹配",
             "phase": "noon",
+            "notes": {"quote_source_timestamp": "2026-12-22 09:58:55"},
             "consumed_facts": [{
                 "fact_id": "market_all:2026-12-22:abc",
                 "fact_version": "a" * 64,
@@ -53,6 +54,7 @@ class CIReceiptObservabilityTests(unittest.TestCase):
         self.assertEqual(receipt["reason"], "当前时段不匹配")
         self.assertEqual(receipt["phase"], "noon")
         self.assertEqual(receipt["phase_at_start"], "noon")
+        self.assertEqual(receipt["notes"]["quote_source_timestamp"], "2026-12-22 09:58:55")
         self.assertEqual(receipt["run_id"], "run-test-001")
         self.assertEqual(receipt["rule_version"], "test-v1")
         self.assertEqual(receipt["consumed_fact_count"], 1)
