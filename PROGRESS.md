@@ -750,3 +750,10 @@
 - 本轮全市场Runner `50986012568` 的事件类型是`push`，不是schedule；它的Success只能证明push触发的隔离Runner执行成功，不能证明定时调度层工作正常。
 - 由于旧主调度与两套新观察workflow均active、都位于默认分支main，而schedule事件在仓库级查询为0，问题范围更像是仓库/平台的schedule事件生成或注册层，而不是某个新workflow的单独cron配置；这只是基于当前证据的定位方向，仍不能宣称根因已确认。
 - 官方文档确认schedule只在默认分支workflow文件存在时触发、默认运行于默认分支，且高负载时可能延迟或丢弃；这能解释延迟风险，但不能单独解释目前整个仓库0条schedule事件。后续保持cron不变，避免反复编辑重置观察窗口；下一个交易日继续查自然事件。若持续无事件，整理workflow ID、默认分支SHA、cron和0事件证据，交由有权限者向GitHub Support核查。
+
+
+### 调度关联Actor排查（2026-12-22）
+
+- Git历史显示原主调度文件`.github/workflows/scheduled-run.yml`最近一次涉及cron的提交为`482b2ad9795f05cea29d52066354d5dd41d62f22`；commit author/committer身份字符串为`xiaoyi-work <xiaoyi-work@users.noreply.github.com>`，不是当前用户账号。GitHub官方排障文档说明：即使workflow仍enabled且手动dispatch可运行，如果关联actor账号被suspend、deleted或deprovisioned，schedule也可能停止；有写权限的用户提交cron变更可重新激活。当前未能核实`xiaoyi-work`账号状态，因此这是一个需核查的风险点，不是已确认根因。
+- 两套临时观察workflow的cron提交`be6bdba28f10643ac3d68363836b53424dea0294`与`17bbc6a3ef5c7322d7e3d0c190423958e57434be`的author/committer均为`liyinghui0002`；该账号近期成功提交main变更。它们仍无schedule事件，因此旧workflow关联actor风险不能单独解释整个仓库的零schedule事件。
+- 未擅自改动原主调度workflow的cron或生产启动时刻。若后续证据确认旧workflow关联actor失效，需要用户明确授权后，才以保持所有原定时刻不变的方式调整cron提交actor/重新激活；在此之前继续观察新workflow自然触发并保留当前配置。
