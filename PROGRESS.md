@@ -16,7 +16,7 @@
 - **本轮最新专项回执**：主分支 schedule Run 51028842698（18:01，北京时间）首次自动触发 watchdog/afterhours，5/5单元成功；runtime-data提交 e1d0ee16（112文件、6.6MB），main简报提交 a0f79b0。隔离全市场Runner 51037873816（代码head 1d9ffc）26个公开单元24 success、2职责/时段skipped、0 failed；U09共享bar 10/10、5m 100条/30m 60条；U14 5,582行、56/56页、对账差0。运行时代码/测试基线head 265ac62；fact-lineage CI Run 51040332745在该代码基线上通过，104项测试/26组；随后仅同步文档，未改运行时代码。
 - **验证边界**：生产schedule仅首次实证成功，长期稳定性仍需连续交易日观察；全市场Runner为test隔离模式，未写生产库。Runner代码head 1d9ffc与代码/测试基线head 265ac62之间仅文档和测试文件变化，运行时代码未变；U09前瞻标签/U07跨日复盘在隔离新库中为0，真实成熟样本仍待积累。
 - **调度粒度边界**：当前cron按8个业务时段组+watchdog映射，组内顺序启动；单元本身仍有独立锁、状态、回执和异常隔离。这是外部闹钟/分组启动器，不是中央策略调度；但尚非27个单元各自独立cron，后续按真实时段运行证据再细化。
-- **U13优先级校准**：隔离分支已新增可选THS/Eastmoney适配器，代理路径保持原样；AkShare延迟导入、默认关闭，Eastmoney每轮默认抽样1只并用U13私有KV游标轮换。来源字段、来源家族、金额单位、数据日期/时间精度、同日/过期/未知状态分箱保留；所有供应商估算仍是unverified，不冒充交易所主力净流入。fixture fact-lineage CI已通过117项/28组；全市场隔离Runner也已成功，U13 v2.1.0发布25条、分钟请求10/10成功；供应商估算默认关闭，真实THS/Eastmoney未启用，未改评分/推荐阈值。
+- **U13优先级校准**：隔离分支已新增可选THS/Eastmoney适配器，代理路径保持原样；AkShare延迟导入、默认关闭，Eastmoney每轮默认抽样1只并用U13私有KV游标轮换。来源字段、来源家族、金额单位、数据日期/时间精度、同日/过期/未知状态分箱保留；所有供应商估算仍是unverified，不冒充交易所主力净流入。fixture fact-lineage CI已通过117项/28组；全市场隔离Runner也已成功，U13 v2.1.0发布25条、分钟请求10/10成功；U13生产路径供应商估算默认关闭；已完成600000单标的各一次THS/Eastmoney只读探测，结果仍unverified，未改评分/推荐阈值。
 
 ### 当前完成度口径（2026-12-22）
 
@@ -1209,16 +1209,16 @@
 - 新增 tests/test_capital_flow_sources.py 及U13 CLI集成测试，覆盖单位解析、THS/Eastmoney映射、来源日期精度、代码错配、过期、单源失败隔离、轮换游标、缺依赖降级及代理数值不变。
 - 本轮CI首次发现 core/capital_flow.py 一处文件编辑换行转义错误，已修正；U09/U10/U19/U23/U06 fixture均发现跨日后固定日期与pool.publish当前日期错配或时钟别名未同时patch；已逐项动态化/固定publisher时钟，保留所有生产日期校验。E-80至E-85均已记录，最终CI全套通过。
 - 当前fact-lineage CI：Run 51123365541（push）与51123382158（PR）均completed/success，代码/测试SHA=706ca56，116项测试、28组；compile/import与全部单测通过。其后仅改全市场workflow触发路径和文档，运行时代码未变。全市场隔离Runner Run 51123739414在当前HEAD=0965778排队，等待真实行情回执。
-- 边界：本轮全部是fixture测试，不代表真实THS/Eastmoney网络可用或字段可信；没有启用真实供应商请求，没有改main、没有合并PR #31，没有改评分/推荐阈值和其他单元。
+- 边界：本轮包含fixture测试和600000单标的各一次只读真实源探测；仅证明该次端点可访问和字段映射，不代表全市场覆盖、长期稳定或字段可信。U13生产路径仍默认关闭，没有改main、没有合并PR #31、没有改评分/推荐阈值和其他单元。
 
 ### 2026-12-23｜U13供应商估算fixture CI与全市场隔离Runner最终回执
 
 - fact-lineage Run 51125341990（push）与51125364649（PR）均completed/success，代码/测试SHA 23df1f48cb4ba3f4cdb94268f692bee4e098261f；117项测试/28组全部通过，U13 source tests 10/10、U13 CLI tests 3/3；adapter_version字段测试通过。
 - 全部28组单测合计117项通过；其中U13原CLI/缺少可选依赖fallback 3/3，core/capital_flow来源适配测试10/10（含adapter_version留痕）；U09/U10/U19/U23/U06跨单元日期fixture修复均通过。
 - 本轮CI先后发现并修复E-80至E-85：U09/U10/U19/U23/U06的固定日期、publisher时钟别名问题；未修改业务日期校验、资金证据契约或策略评分。
-- 为避免新增core/capital_flow.py未触发全市场验收，all-market-live-test.yml新增该文件路径触发条件；all-market Run 51123739414在SHA 0965778c30d7563150a90a064387ee85db5616b4 completed/success；加入adapter_version字段后的复验Run 51125259195在SHA bedcb7b54ba40cb175b94f544bb42e66d601088c执行中：26个公开单元24 success、2职责/时段skipped、0 failed；U13成功发布25条、10/10分钟请求成功且供应商源disabled；U09 1/3/6分钟窗各10条、共享bar 5m 100/30m 60；U14 5,582行、56页；production_state_dbs=[]、production_shared_outputs=[]；U08私有持仓排除。
+- 为避免新增core/capital_flow.py未触发全市场验收，all-market-live-test.yml新增该文件路径触发条件；all-market Run 51123739414在SHA 0965778c30d7563150a90a064387ee85db5616b4 completed/success；加入adapter_version字段后的复验Run 51125259195在SHA bedcb7b54ba40cb175b94f544bb42e66d601088c completed/success：26个公开单元24 success、2职责/时段skipped、0 failed；U13成功发布25条、10/10分钟请求成功且供应商源disabled；U09 1/3/6分钟窗各10条、共享bar 5m 100/30m 60；U14 5,582行、56页；production_state_dbs=[]、production_shared_outputs=[]；U08私有持仓排除。
 - PR #31仍Draft/Open、未合并；没有修改main。
-- 验证边界：117项fixture/单测通过不代表真实THS/Eastmoney接口已请求或可信。U13供应商默认关闭，真实源仍未启用；adapter_version代码基线all-market Run 51125259195已成功，但仍是test隔离模式，不等于生产schedule。
+- 验证边界：117项fixture/单测通过不代表真实THS/Eastmoney接口已请求或可信。U13供应商默认关闭，生产U13供应商源仍未启用（仅做过单标的只读探测）；adapter_version代码基线all-market Run 51125259195已成功，但仍是test隔离模式，不等于生产schedule。
 
 ### 2026-12-23｜U13供应商版本留痕与THS上游schema风险补强
 
@@ -1227,7 +1227,7 @@
 - THS即时排行历史上有13列/字段名漂移问题（AKShare issues #5130/#5777）；现有provider调用异常隔离，THS失败不阻断Eastmoney尝试或U13原代理。
 - 最新fact-lineage Run 51125341990（push）/51125364649（PR）success，117项/28组；U13 source tests 10/10，U13 CLI tests 3/3。
 - adapter_version代码基线SHA bedcb7b54ba40cb175b94f544bb42e66d601088c的all-market Runner 51125259195 completed/success：26个公开单元24 success、2职责/时段skipped、0 failed；U13 25条watch、10/10分钟请求成功、vendor_flow disabled_by_default；U09 1/3/6分钟窗各10条，5m 100/30m 60；U14 5,582行/56页；production_state_dbs=[]、production_shared_outputs=[]。此前Run 51123739414已验证默认关闭供应商时26个公开单元24 success/2 skipped/0 failed，U13 25条watch、10/10分钟请求成功、生产库与共享输出均未写入。
-- 真实THS/Eastmoney请求仍未启用；供应商数据继续unverified，不改变评分、排序或推荐阈值。
+- U13生产路径仍未启用THS/Eastmoney；已完成单标的只读探测，供应商数据继续unverified，不改变评分、排序或推荐阈值。
 
 ### 2026-12-23｜U13 adapter_version版本的全市场隔离复验最终回执
 
