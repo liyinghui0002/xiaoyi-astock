@@ -1,4 +1,5 @@
 """Four real evidence units replay on one synthetic as-of slice; all writes remain unit-local."""
+import json
 import unittest
 
 from core.replay import ReplayContext
@@ -79,6 +80,12 @@ class SynchronizedUnitReplayTests(unittest.TestCase):
                 self.assertFalse(receipt["published_to_pool"])
                 self.assertTrue(receipt.get("replay_publication_suppressed"))
                 self.assertTrue(receipt["replay"]["consumed_fact_refs"])
+                stored = unit.store.conn.execute(
+                    "SELECT detail FROM runs WHERE run_id=?", (receipt["run_id"],)
+                ).fetchone()
+                self.assertIn("replay", json.loads(stored["detail"]))
+                runlog = unit.store.box_events("runlog", run_id=receipt["run_id"], limit=1)
+                self.assertIn("replay", json.loads(runlog[0]["evidence_snapshot"]))
         finally:
             for unit in units:
                 unit.store.conn.close()
