@@ -55,9 +55,12 @@ class U15GlobalReview(UnitBase):
             tone = "中性"
         raw, watch = [], []
         for x in idx:
+            change = x.get("chg_pct")
+            change_text = f"{change:+.2f}%" if change is not None else "涨跌幅缺失"
+            item_tone = ("偏暖" if change >= 1 else ("偏冷" if change <= -1 else "中性")) if change is not None else "未知"
             item = {
                 "symbol": f"IDX:{x['index']}", "name": x["name"], "score": None,
-                "reason": f"{x['name']} {x['price']}（{x['chg_pct']:+.2f}%），外部市场情绪{'偏暖' if (x['chg_pct'] or 0) >= 1 else ('偏冷' if (x['chg_pct'] or 0) <= -1 else '中性')}，A股当日开盘情绪倾向参考",
+                "reason": f"{x['name']} {x['price']}（{change_text}），外部市场情绪{item_tone}，A股当日开盘情绪倾向参考",
                 "evidence": {"market": x["market"], "price": x["price"], "chg_pct": x["chg_pct"],
                              "open": x["open"], "high": x["high"], "low": x["low"], "time": x["time"],
                              "data_limitation": "外盘涨跌对A股传导为统计倾向，非因果保证"},
