@@ -12,6 +12,7 @@ import core.config as config
 import core.facts as facts
 import core.pool as pool
 from core import sources
+from core.event_lifecycle import normalize_bulletin_event
 from core.clock import today_str
 
 
@@ -106,6 +107,10 @@ class AnnouncementRuntimeTests(unittest.TestCase):
                 self.assertTrue(symbols[0]["retrieved_at"])
                 self.assertEqual(symbols[0]["bulletins"][0]["title"], "测试公司中标重大项目")
                 self.assertEqual(symbols[0]["bulletins"][0]["publish_date"], "missing")
+                self.assertTrue(symbols[0]["bulletins"][0]["event_id"].startswith("sina_bulletin:"))
+                self.assertEqual(symbols[0]["bulletins"][0]["published_date_precision"], "missing")
+                self.assertEqual(symbols[0]["bulletins"][0]["event_status"], "observed")
+                self.assertEqual(symbols[0]["bulletins"][0]["verification_status"], "unverified_listing")
 
 
 if __name__ == "__main__":
