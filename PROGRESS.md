@@ -266,3 +266,6 @@
 
 
 - **首轮Runner纠正记录**：run `50964760768` 的compile/import及前四组测试通过，U05运行测试仅在断言 `payload.watch` 时失败。回读U05源码确认其公开契约是 `market_stage/emotion_phase/breadth/top_boards/fact_ref`，并非将内部boxes.watch原样发布；这是新增测试对既有发布契约理解错误，不是U05业务运行失败。已将断言改为核验现有公开契约，未改U05业务代码。修正提交 `d4f465f5bc37fda21e8f61e6902f7c036c6f72d6`，复验待回查。
+
+
+- **U05复验结果**：修正后的Runner `50964842016` / job `157335835809` Success；compileall、模块导入、事实追踪4项、Candidate-T watch输入5项、U09 CLI 1项、六策略CLI 1项、U05 CLI 1项全部通过。日志回读确认U05测试通过；本轮只证明合成事实下的隔离CLI生命周期，不代表真实大盘或生产验证。
