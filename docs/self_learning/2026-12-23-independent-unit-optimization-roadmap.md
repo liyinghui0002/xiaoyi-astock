@@ -193,3 +193,11 @@
 - U25补充as_of截止过滤：只统计data_date<=as_of的历史公开输出；新增未来月份排除测试。首次测试暴露ctx.params读取遗漏，已修复，等待修正后CI。
 
 - 最新CI回执：run `51180058845` / Job `158071919389` SUCCESS，68项中67 passed、1 skipped；U08私有持仓校验与U25 as_of截断测试通过。
+
+
+## 13. 最近main运行日志复核（2026-12-23）
+
+- schedule自动触发已有真实回执：run 51088593849（event=schedule）U14/U22/U23/U26/U27共5个单元success，状态回传/报告提交/回执上传成功。
+- run 51088419018（event=schedule，隔离真实行情观察）共26个公开可运行单元回执：24 success、2 expected skipped（U16、U17不在各自窗口）、0 partial、0 failed；U08不在公共Runner执行。
+- run 51123534306虽是schedule触发且工作流success，但单元组状态skipped，不计为单元执行成功。
+- 因此schedule不再标为“完全没有触发”；当前结论是触发链路已验证、周期覆盖与漏跑补偿仍需持续核对。
