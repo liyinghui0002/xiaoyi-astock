@@ -185,7 +185,7 @@ def run_units(uids: list[str], mode: str, force: bool) -> list[dict]:
         receipt = {k: r.get(k) for k in
                    ("unit_id", "name", "run_id", "mode", "rule_version",
                     "started_at", "finished_at", "status", "written", "coverage",
-                    "published_to_pool", "consumed_facts", "reason", "phase",
+                    "published_to_pool", "consumed_facts", "reason", "phase", "notes",
                     "error", "traceback")}
         receipt.update({
             "queued_at": queued_at,
