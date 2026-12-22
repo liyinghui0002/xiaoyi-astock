@@ -27,6 +27,7 @@
 | E-16 | raw 二次写入 | record_finding 重复记 raw，445 条脏事件 | 缺"只记一次"保护 | record_finding 增加只记一次保护；清洗脏事件并修复 supersedes 链（2026-12-21 22:20 已修复，见 PROGRESS） |
 | E-17 | 系统从不自动运行、手动也无入口 | 仓库无 .github/workflows、无任何 cron/启动器 | 把"无中央调度器"误解为"不需要外部启动器"；部署层整体缺失 | 新增 GitHub Actions 工作流（外部闹钟）+ ci/run_group.py 分组启动 + runtime-data 分支状态中转；见 docs/deployment.md |
 | E-18 | 空状态库误提交到公共仓库根目录 | 根目录出现 u01_leader（SQLite，各表 0 行） | 提交时未过滤运行产物 | 删除该文件；.gitignore 增加 *.sqlite 全局排除；snapshot 中转走独立分支白名单 |
+| E-19 | 分组 Runner 未隔离单元完整生命周期异常 | 单元构造、参数配置、run 外围或 close 抛异常时可能终止当前分组，后续单元不再启动 | 原实现仅靠 UnitBase.analyze 内部捕获，外层采用 try/finally 但没有逐单元 except | 新增 _run_one() 包裹构造/配置/运行/关闭；异常写入该单元失败回执并继续后续单元；组状态区分 partial；增加隔离回归测试 |
 
 ## 二、通用防错规则（接手必读）
 
@@ -60,3 +61,5 @@
 | 编号 | 现象 | 状态 |
 |---|---|---|
 | E-16 | （暂无） | — |
+| E-19 | Runner 单元生命周期异常未隔离（已在独立分支修复，等待 CI 验证） | 🟡 待验证 |
+| E-20 | 2026-12-22 09:20/09:35 等计划 cron 未发现 schedule 事件回执；工作流 active、main 为默认分支，触发缺失原因仍待查 | 🟡 待定位 |
