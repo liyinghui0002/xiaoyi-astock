@@ -25,11 +25,11 @@ class FundFlowRuntimeTests(unittest.TestCase):
             logs = data / "logs"
 
             rows = [{
-                "symbol": "sh600001", "name": "测试高成交公司",
-                "amount": 5_000_000_000, "turnover": 6.2,
+                "symbol": f"sh{600001 + i:06d}", "name": f"测试高成交公司{i + 1}",
+                "amount": 5_000_000_000 - i * 10_000_000, "turnover": 6.2,
                 "change_pct": 3.5, "volume": 4_800_000,
                 "price": 10.5, "ticktime": "synthetic-10:00",
-            }]
+            } for i in range(25)]
             minute = {"ticks": [{
                 "cum_amount": 100_000_000,
                 "cum_volume": 100_000,
@@ -83,6 +83,7 @@ class FundFlowRuntimeTests(unittest.TestCase):
                 payload = published["payload"]
                 self.assertEqual(payload["kind"], "fund_flow")
                 self.assertEqual(payload["active"][0]["symbol"], "sh600001")
+                self.assertEqual(len(payload["active"]), 25)
                 self.assertAlmostEqual(payload["active"][0]["price_vs_vwap_pct"], 5.0)
 
 

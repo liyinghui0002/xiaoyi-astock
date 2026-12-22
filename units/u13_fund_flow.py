@@ -70,6 +70,6 @@ class U13FundFlow(UnitBase):
                             "active": [{"symbol": i["symbol"], "name": i["name"],
                                         "amount_yi": round(i["evidence"]["amount"] / 1e8, 2),
                                         "price_vs_vwap_pct": i["evidence"]["price_vs_vwap_pct"]}
-                                       for i in watch[:10]],
+                                       for i in watch],
                             "fact_ref": fact_ref},
                 "notes": {"note": "代理口径已在证据与 coverage 标注"}}

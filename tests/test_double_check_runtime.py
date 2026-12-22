@@ -82,12 +82,21 @@ class DoubleCheckRuntimeTests(unittest.TestCase):
                 ]}
                 pool.publish("u01_leader", original_u01, mode="test", rule_version="fixture", run_id="fixture-u01")
                 pool.publish("u02_second_leader", original_u02, mode="test", rule_version="fixture", run_id="fixture-u02")
+                flow_active = [
+                    {"symbol": f"sz{100000 + i:06d}", "name": f"资金样本{i}",
+                     "amount_yi": 80.0 - i, "price_vs_vwap_pct": 0.5}
+                    for i in range(20)
+                ] + [{
+                    "symbol": symbols[0], "name": "合成确认股",
+                    "amount_yi": 50.0, "price_vs_vwap_pct": 2.5,
+                }] + [
+                    {"symbol": f"sz{200000 + i:06d}", "name": f"资金样本后段{i}",
+                     "amount_yi": 20.0 - i, "price_vs_vwap_pct": -0.2}
+                    for i in range(4)
+                ]
                 pool.publish(
                     "u13_fund_flow",
-                    {"kind": "fund_flow", "active": [{
-                        "symbol": symbols[0], "name": "合成确认股",
-                        "amount_yi": 50.0, "price_vs_vwap_pct": 2.5,
-                    }]},
+                    {"kind": "fund_flow", "active": flow_active},
                     mode="test", rule_version="fixture", run_id="fixture-u13",
                 )
 
