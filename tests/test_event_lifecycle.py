@@ -1,4 +1,4 @@
-"""Stable identity and conservative time semantics for U10 bulletin events."""
+"""Stable identity, first-seen time and conservative relation semantics for U10 events."""
 import json
 import unittest
 
