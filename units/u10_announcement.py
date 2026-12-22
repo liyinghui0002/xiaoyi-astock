@@ -5,6 +5,7 @@ from typing import Any
 
 from core import facts, pool, sources
 from core.clock import now_iso
+from core.event_lifecycle import normalize_bulletin_event
 from core.unit import UnitBase
 
 KEYWORDS = {
@@ -70,12 +71,14 @@ class U10Announcement(UnitBase):
             if not items:
                 continue
             total_items += len(items)
+            event_records = [normalize_bulletin_event(sym, item, retrieved_at) for item in items]
             cats = sorted({_classify(i["title"]) for i in items})
             risk_titles = [i["title"] for i in items
                           if _classify(i["title"]) in ("监管", "股权")
                           and any(k in i["title"] for k in ("减持", "立案", "问询", "风险"))]
             s = rows.get(sym, {})
-            ev = {"bulletins": items, "categories": cats, "from": source_note,
+            ev = {"bulletins": items, "event_records": event_records,
+                  "categories": cats, "from": source_note,
                   "retrieved_at": retrieved_at,
                   "price": s.get("price"), "fact_ref": {"kind": "market_all", "data_date": fact.get("data_date")}}
             item = {
@@ -103,10 +106,19 @@ class U10Announcement(UnitBase):
                             "symbols": [{"symbol": i["symbol"], "name": i["name"],
                                          "categories": i["evidence"]["categories"],
                                          "retrieved_at": i.get("retrieved_at"),
-                                         "bulletins": [{"title": b.get("title"), "url": b.get("url"),
+                                         "bulletins": [{"event_id": event.get("event_id"),
+                                                        "event_version": event.get("event_version"),
+                                                        "title": b.get("title"), "url": b.get("url"),
                                                         "publish_date": b.get("publish_date", "missing"),
+                                                        "published_date_precision": event.get("published_date_precision"),
+                                                        "available_at": event.get("available_at"),
+                                                        "event_status": event.get("event_status"),
+                                                        "verification_status": event.get("verification_status"),
                                                         "category": _classify(b.get("title") or "")}
-                                                       for b in (i["evidence"].get("bulletins") or [])[:5]]}
+                                                       for b, event in zip(
+                                                           (i["evidence"].get("bulletins") or [])[:5],
+                                                           (i["evidence"].get("event_records") or [])[:5]
+                                                       )]}
                                         for i in raw],
                             "fact_ref": {"kind": "market_all", "data_date": fact.get("data_date")}},
                 "notes": {"source": source_note}}
