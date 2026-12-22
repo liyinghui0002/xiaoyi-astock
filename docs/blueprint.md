@@ -1463,3 +1463,8 @@ U22读取当日market_all、boards_concept、boards_industry事实索引及共�
 ### 35.1 U22真实事实与公开输出归档结果
 
 合成CLI Runner 50969527254 / job 157351250962 Success；真实归档Runner 50969527361 / job 157351251884 Success。U14真实采集的market_all、boards_concept、boards_industry三类事实均归属2026-12-22；U22将U14 market_feed、U15 global_review和U01公开输出纳入自身私有归档副本。U22私有state事件保留facts_index及输出摘要清单；共享池只公开facts类别列表、归档日期与units_published数量，不包含私有归档明细。U14/U15/U22测试库与测试输出存在，生产数据库/生产共享池输出未创建。E-40因测试误读输出层级已关闭，U22业务契约未改。
+
+
+### 35.2 全部规划单元ID与实际注册ID对齐
+
+回读registry后发现多个单元的PLANNED键仍保留旧名，与各UnitBase实现类的unit_id不一致。已将U15/U19/U20/U21/U22/U24/U26/U27等键统一为实际实现ID，并新增注册契约测试要求PLANNED与UNITS集合完全一致。该改动只统一CLI列表/规划入口标识，不修改任何单元策略或分析逻辑。
