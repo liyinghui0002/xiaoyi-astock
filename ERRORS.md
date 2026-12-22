@@ -835,3 +835,13 @@
 - 验收：最新Run 51122439372 queued，等待最终回执。
 - 预防：所有联合CLI fixture必须让共享market_all与同轮pool.publish输出使用同一测试日期；若要验证stale路径，应单独构造前一日输出，不应让正常正向测试隐含日期错配。
 
+
+### E-84 U23每日复盘fixture只固定review日期、未固定pool.publish日期（已修正测试）
+
+- 现象：修复U19同日资金输出fixture后，CI继续进入U23日复盘测试，今日推荐增量和风险重叠统计为0，预期为3条推荐。
+- 证据：Run 51122518459 / Job 157871608462；test_u23_summarizes_daily_history_and_risk_overlap_without_private_db_access断言失败，total_recommend实际0、预期3。
+- 根因：测试只patch了units.u23_daily_review.today_str为2026-12-22，但core.pool模块已单独导入today_str；pool.publish仍使用Runner真实日期2026-12-23，U23按日期分组时将这些输出排除。
+- 修复：两个U23测试场景都同时patch pool.today_str为同一个固定日期；不改U23业务筛选逻辑、生产日期或共享池契约。
+- 验收：最新Run 51122976313执行中，等待完整回执。
+- 预防：凡测试patch某模块导入的时钟函数，检查所有生产者/消费者模块是否各自持有独立导入别名；需要同日发布时必须同时固定pool.publish的时钟。
+
