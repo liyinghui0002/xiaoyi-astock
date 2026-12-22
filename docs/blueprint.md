@@ -1420,7 +1420,7 @@ U19只读上游公开候选及公共market_all/boards_concept事实，独立请�
 
 ### 32.1 U19真实数据集成结果
 
-Runner 50968399216 / job 157347521723 Success。U14本次生成market_all与boards_concept两类真实facts；U19通过消费引用记录证明使用了对应fact_id/fact_version，并调用腾讯分钟接口。浦发银行、平安银行各返回121条分钟数据，half_day_rising均为true，minute_fail=0，两只样本均被U19独立复核为“确认”。复核结果发布到test共享池，生产数据库/生产共享池未创建。上游候选是测试夹具，不能解读为正式策略推荐；U19没有改写上游候选。
+Runner 50968399216 / job 157347521723 Success。U14本次生成market_all与boards_concept两类真实facts；U19通过消费引用记录证明使用了对应fact_id/fact_version，并调用腾讯分钟接口。浦发银行、平安银行各返回121条分钟数据，half_day_rising均为true，minute_fail=0，两只样本均被U19独立复核为“确认”：浦发银行65分（分时上移，但量价条件不满足），平安银行80分（分时上移且量价条件满足）。复核结果发布到test共享池，生产数据库/生产共享池未创建。上游候选是测试夹具，不能解读为正式策略推荐；U19没有改写上游候选。
 
 
 ---
