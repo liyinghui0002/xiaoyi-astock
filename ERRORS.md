@@ -125,3 +125,12 @@
 - 根因：脚本位于 `ci/`，直接执行时Python将脚本目录置于 `sys.path[0]`，仓库根目录未自动加入导入路径；与E-26的snapshot.py直接执行问题同类。
 - 修复：在探针脚本顶部按E-26既有方案计算仓库ROOT并插入sys.path，再导入core.sources；不改sources.py、U09或数据源接口。
 - 验证：修复后Runner `50963557499` / job `157331631485` Success，实际请求成功，返回121条tick，首末时间09:30/11:30，末笔价格有效。响应未提供prev_close，且该接口结果未携带可核验交易日期，因此只证明接口可达与解析成功，不证明时间新鲜度。
+
+
+### E-29 U05运行测试误判既有publish字段（2026-12-22，测试侧已修正）
+
+- **现象**：U05完整CLI运行后，新增测试读取共享池 `payload.watch` 时触发KeyError。
+- **定位**：回读 `units/u05_ecosystem.py`，确认U05内部 `boxes.watch` 用于单元自身状态/事件；对外publish契约是 `market_stage`、`emotion_phase`、`breadth`、`top_boards`、`fact_ref`，并不承诺公开 `watch` 字段。
+- **根因**：测试把内部boxes结构误当作共享池publish结构，测试断言与现有契约不一致；不是U05运行崩溃，也不是业务代码缺陷。
+- **处理**：只修正 `tests/test_ecosystem_runtime.py`，改为核验既有publish字段与合成事实计数；未改U05业务逻辑、评分或输出契约。
+- **证据**：首次Runner `50964760768` compile/import及事实追踪4项、Candidate-T 5项、U09 CLI 1项、六策略CLI 1项均通过；仅U05测试断言失败。修正提交 `d4f465f5bc37fda21e8f61e6902f7c036c6f72d6`，后续Runner复验待补。
