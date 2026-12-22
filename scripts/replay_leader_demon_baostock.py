@@ -57,7 +57,7 @@ def main():
         universe = [
             r for r in stock_rows
             if str(r.get("code", "")).startswith(A_SHARE_PREFIXES)
-            and re.fullmatch(r"(sh|sz)\\.\\d{6}", str(r.get("code", "")))
+            and re.fullmatch(r"(sh|sz)\.\d{6}", str(r.get("code", "")))
         ]
         active = [r for r in universe if str(r.get("tradeStatus", "")) == "1"]
         daily = []
