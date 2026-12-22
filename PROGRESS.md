@@ -1,9 +1,9 @@
 # 小艺选股做T · 进度一览表（实时更新）
 
-> 最后更新：2026-12-23 01:18（北京时间）｜U13可选THS/Eastmoney供应商资金估算适配器已在隔离分支实现，fixture CI待最终回执。
+> 最后更新：2026-12-23 01:31（北京时间）｜U13可选THS/Eastmoney适配器fixture全套CI通过（116项/28组），全市场隔离Runner复验排队。
 
 > **更新约定**：每完成一个大框架 / 一个单元 / 一次架构级修复，本表立即更新并推送 GitHub。
-> 最后更新：2026-12-23 01:18（北京时间）｜版本：v2.1.2 + GPT隔离分支事实谱系/候选T前瞻回标/共享bar完整度与源时间审计/U13可选供应商估算
+> 最后更新：2026-12-23 01:31（北京时间）｜版本：v2.1.2 + GPT隔离分支事实谱系/候选T前瞻回标/共享bar完整度与源时间审计/U13可选供应商估算
 
 ---
 
@@ -56,7 +56,7 @@
 | U10 | u10_announcement | 公告/公司事件/政策情报 | ✅ v2 框架/公告抓取/采集时间留痕 | 新浪公告标题/链接/分类可供U06；新增retrieved_at并严格保留source_timestamp=missing；真实披露时间解析及历史监管/诉讼档案待补 |
 | U11 | u11_theme_sentiment | 题材/产业链/社会舆情 | ✅ v2 框架/板块接通 | 221板块（172概念/49行业）；U06已真实匹配普通排名题材；社媒舆情源待补 |
 | U12 | u12_risk_profile | 公司历史与风险档案 | ✅ v2 框架/周度快照 | persistent_risk支持7日内跨交易日旁证；更完整历史诉讼/监管/曾用名资料待接入 |
-| U13 | u13_fund_flow | 资金行为与市场资金数据 | 🟡 v2.1隔离分支/代理+可选供应商估算 | 保留原代理；新增THS排行一次/轮、Eastmoney每轮默认1只轮换；AkShare可选依赖、默认关闭；所有供应商记录unverified；fixture CI待回执、真实源未启用 |
+| U13 | u13_fund_flow | 资金行为与市场资金数据 | 🟡 v2.1隔离分支/代理+可选供应商估算 | 保留原代理；新增THS排行一次/轮、Eastmoney每轮默认1只轮换；AkShare可选依赖、默认关闭；所有供应商记录unverified；fixture CI通过116项/28组；真实源未启用 |
 | U14 | u14_market_feed | 公共行情采集与快照 | ✅ v2 框架/全市场采集 | 真实隔离Runner 5,582只、56页、0失败/重复、对账差0；Sina rank全市场source_timestamp仍missing（不伪造） |
 | U15 | u15_premarket | 盘前外部市场回顾 | ✅ v2 完成 | GPT复验：CLI隔离与4指数真实来源均通过；源时间存在跨市场不同步，已记录 |
 | U16 | u16_prewarm | 交易日预热 | ✅ v2 完成 | GPT复验：CLI隔离、缺事实降级、U14真实market_all消费均通过；注册ID已统一 |
@@ -1207,6 +1207,15 @@
 - 每条记录保存供应商、来源家族、原始字段/值、归一化CNY金额、字段语义、数据日期、源时间精度、与market_all日期是否一致、验证状态和上游独立性状态。日期缺失不补造，date-only只标trading_date；采集时间不冒充源时间。
 - AkShare依赖单独列入 requirements-optional-capital-flow.txt；默认 vendor_flow_enabled=false，未安装依赖或来源失败时原代理路径继续运行。
 - 新增 tests/test_capital_flow_sources.py 及U13 CLI集成测试，覆盖单位解析、THS/Eastmoney映射、来源日期精度、代码错配、过期、单源失败隔离、轮换游标、缺依赖降级及代理数值不变。
-- 本轮CI首次发现 core/capital_flow.py 一处文件编辑换行转义错误，已修正；U09 fixture的完整回执进一步证明根因是market_all固定旧日期、U04按当前日发布导致日期错配，已将fixture日期动态化且未改U09业务校验；随后修正U10 fixture把retrieved_at误写成固定历史日期的断言。
-- 当前专项CI：最新Run 51120811107 queued，最终回执待核；之前Run 51120440734曾捕获换行语法错误，Run 51120332280捕获U09时段测试问题。不得把这些失败隐藏或称已通过。
+- 本轮CI首次发现 core/capital_flow.py 一处文件编辑换行转义错误，已修正；U09/U10/U19/U23/U06 fixture均发现跨日后固定日期与pool.publish当前日期错配或时钟别名未同时patch；已逐项动态化/固定publisher时钟，保留所有生产日期校验。E-80至E-85均已记录，最终CI全套通过。
+- 当前fact-lineage CI：Run 51123365541（push）与51123382158（PR）均completed/success，代码/测试SHA=706ca56，116项测试、28组；compile/import与全部单测通过。其后仅改全市场workflow触发路径和文档，运行时代码未变。全市场隔离Runner Run 51123739414在当前HEAD=0965778排队，等待真实行情回执。
 - 边界：本轮全部是fixture测试，不代表真实THS/Eastmoney网络可用或字段可信；没有启用真实供应商请求，没有改main、没有合并PR #31，没有改评分/推荐阈值和其他单元。
+
+### 2026-12-23｜U13供应商估算fixture CI最终回执与全市场复验启动
+
+- fact-lineage Run 51123365541（push）与51123382158（PR）均completed/success，代码/测试SHA 706ca56a4eb2b736f43811f4fd3754c1382d5d23；compile touched units、import touched units、Run fact lineage and unit runtime tests全部成功。
+- 全部28组单测合计116项通过；其中U13原CLI/缺少可选依赖fallback 3/3，core/capital_flow来源适配测试9/9；U09/U10/U19/U23/U06跨单元日期fixture修复均通过。
+- 本轮CI先后发现并修复E-80至E-85：U09/U10/U19/U23/U06的固定日期、publisher时钟别名问题；未修改业务日期校验、资金证据契约或策略评分。
+- 为避免新增core/capital_flow.py未触发全市场验收，all-market-live-test.yml新增该文件路径触发条件；当前HEAD 0965778c30d7563150a90a064387ee85db5616b4的all-market Run 51123739414排队，使用真实行情但test隔离模式，U08私有持仓仍排除。
+- PR #31仍Draft/Open、未合并；没有修改main。
+- 验证边界：116项fixture/单测通过不代表真实THS/Eastmoney接口已请求或可信。U13供应商默认关闭，真实源仍未启用；全市场Runner待最终回执。
