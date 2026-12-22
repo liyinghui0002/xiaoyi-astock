@@ -343,3 +343,4 @@ U13 keeps its existing market-activity proxies (amount, turnover, price-vs-VWAP)
 - Isolation receipt: production_state_dbs=[] and production_shared_outputs=[]. This is real-market-fact test mode, not production schedule execution.
 - Live THS/Eastmoney requests were not made. Fixture CI and all-market baseline do not attest current provider availability, source field semantics, latency or independence.
 
+- Follow-up all-market Run 51125259195 at runtime SHA bedcb7b54ba40cb175b94f544bb42e66d601088c also completed/success: 26 public units, 24 success / 2 skipped / 0 failed; U13 published 25 rows, 10/10 minute requests succeeded, optional vendor flow stayed disabled; no production DB/output writes.
