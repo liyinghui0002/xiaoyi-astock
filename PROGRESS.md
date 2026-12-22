@@ -1,9 +1,9 @@
 # 小艺选股做T · 进度一览表（实时更新）
 
-> 最后更新：2026-12-23 01:36（北京时间）｜U13可选THS/Eastmoney适配器fixture CI通过，当前HEAD全市场隔离Runner 24成功/2职责跳过/0失败。
+> 最后更新：2026-12-23 01:42（北京时间）｜U13适配器版本留痕与THS/Eastmoney来源风险复核完成，fixture CI 117项/28组通过；新版全市场隔离复验进行中。
 
 > **更新约定**：每完成一个大框架 / 一个单元 / 一次架构级修复，本表立即更新并推送 GitHub。
-> 最后更新：2026-12-23 01:36（北京时间）｜版本：v2.1.2 + GPT隔离分支事实谱系/候选T前瞻回标/共享bar完整度与源时间审计/U13可选供应商估算
+> 最后更新：2026-12-23 01:42（北京时间）｜版本：v2.1.2 + GPT隔离分支事实谱系/候选T前瞻回标/共享bar完整度与源时间审计/U13可选供应商估算/adapter version provenance
 
 ---
 
@@ -56,7 +56,7 @@
 | U10 | u10_announcement | 公告/公司事件/政策情报 | ✅ v2 框架/公告抓取/采集时间留痕 | 新浪公告标题/链接/分类可供U06；新增retrieved_at并严格保留source_timestamp=missing；真实披露时间解析及历史监管/诉讼档案待补 |
 | U11 | u11_theme_sentiment | 题材/产业链/社会舆情 | ✅ v2 框架/板块接通 | 221板块（172概念/49行业）；U06已真实匹配普通排名题材；社媒舆情源待补 |
 | U12 | u12_risk_profile | 公司历史与风险档案 | ✅ v2 框架/周度快照 | persistent_risk支持7日内跨交易日旁证；更完整历史诉讼/监管/曾用名资料待接入 |
-| U13 | u13_fund_flow | 资金行为与市场资金数据 | 🟡 v2.1隔离分支/代理+可选供应商估算 | 保留原代理；新增THS排行一次/轮、Eastmoney每轮默认1只轮换；AkShare可选依赖、默认关闭；所有供应商记录unverified；fixture CI通过116项/28组；真实源未启用 |
+| U13 | u13_fund_flow | 资金行为与市场资金数据 | 🟡 v2.1隔离分支/代理+可选供应商估算 | 保留原代理；新增THS排行一次/轮、Eastmoney每轮默认1只轮换；AkShare可选依赖、默认关闭；所有供应商记录unverified；AkShare 1.20.88版本留痕；fixture CI通过117项/28组；真实源未启用 |
 | U14 | u14_market_feed | 公共行情采集与快照 | ✅ v2 框架/全市场采集 | 真实隔离Runner 5,582只、56页、0失败/重复、对账差0；Sina rank全市场source_timestamp仍missing（不伪造） |
 | U15 | u15_premarket | 盘前外部市场回顾 | ✅ v2 完成 | GPT复验：CLI隔离与4指数真实来源均通过；源时间存在跨市场不同步，已记录 |
 | U16 | u16_prewarm | 交易日预热 | ✅ v2 完成 | GPT复验：CLI隔离、缺事实降级、U14真实market_all消费均通过；注册ID已统一 |
@@ -1213,9 +1213,18 @@
 
 ### 2026-12-23｜U13供应商估算fixture CI与全市场隔离Runner最终回执
 
-- fact-lineage Run 51123365541（push）与51123382158（PR）均completed/success，代码/测试SHA 706ca56a4eb2b736f43811f4fd3754c1382d5d23；compile touched units、import touched units、Run fact lineage and unit runtime tests全部成功。
+- fact-lineage Run 51125341990（push）与51125364649（PR）均completed/success，代码/测试SHA 23df1f48cb4ba3f4cdb94268f692bee4e098261f；117项测试/28组全部通过，U13 source tests 10/10、U13 CLI tests 3/3；adapter_version字段测试通过。
 - 全部28组单测合计117项通过；其中U13原CLI/缺少可选依赖fallback 3/3，core/capital_flow来源适配测试10/10；U09/U10/U19/U23/U06跨单元日期fixture修复均通过。
 - 本轮CI先后发现并修复E-80至E-85：U09/U10/U19/U23/U06的固定日期、publisher时钟别名问题；未修改业务日期校验、资金证据契约或策略评分。
 - 为避免新增core/capital_flow.py未触发全市场验收，all-market-live-test.yml新增该文件路径触发条件；all-market Run 51123739414在SHA 0965778c30d7563150a90a064387ee85db5616b4 completed/success；加入adapter_version字段后的复验Run 51125259195在SHA bedcb7b54ba40cb175b94f544bb42e66d601088c执行中：26个公开单元24 success、2职责/时段skipped、0 failed；U13成功发布25条、10/10分钟请求成功且供应商源disabled；U09 1/3/6分钟窗各10条、共享bar 5m 100/30m 60；U14 5,582行、56页；production_state_dbs=[]、production_shared_outputs=[]；U08私有持仓排除。
 - PR #31仍Draft/Open、未合并；没有修改main。
 - 验证边界：116项fixture/单测通过不代表真实THS/Eastmoney接口已请求或可信。U13供应商默认关闭，真实源仍未启用；全市场Runner待最终回执。
+
+### 2026-12-23｜U13供应商版本留痕与THS上游schema风险补强
+
+- AkShare optional pin由旧GPT参考版本更新为1.20.88（PyPI 2026-12-21发布）；适配器当前使用stock_fund_flow_individual_ths与stock_fund_flow_individual_hist_em，source-specific命名已在AkShare当前导出表核对。
+- 每条vendor evidence与vendor_flow_audit新增adapter_version，避免升级后无法回溯字段映射版本；source tests新增版本留痕用例。
+- THS即时排行历史上有13列/字段名漂移问题（AKShare issues #5130/#5777）；现有provider调用异常隔离，THS失败不阻断Eastmoney尝试或U13原代理。
+- 最新fact-lineage Run 51125341990（push）/51125364649（PR）success，117项/28组；U13 source tests 10/10，U13 CLI tests 3/3。
+- adapter_version代码基线SHA bedcb7b54ba40cb175b94f544bb42e66d601088c的all-market Runner 51125259195仍in_progress；待最终回执。此前Run 51123739414已验证默认关闭供应商时26个公开单元24 success/2 skipped/0 failed，U13 25条watch、10/10分钟请求成功、生产库与共享输出均未写入。
+- 真实THS/Eastmoney请求仍未启用；供应商数据继续unverified，不改变评分、排序或推荐阈值。
