@@ -14,6 +14,7 @@ on:
       - "core/sources.py"
       - "core/facts.py"
       - "core/pool.py"
+      - "core/unit.py"
   workflow_dispatch:
 
 permissions:
