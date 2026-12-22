@@ -194,7 +194,7 @@
   - `core/unit.py`：单元回执与事件快照记录 `consumed_facts`。
   - `ci/run_group.py`：分组CI回执携带消费引用。
   - `tests/test_fact_lineage.py`：身份稳定、内容变化产生新版本、读取去重、旧事实兼容4项测试；新增 `.github/workflows/fact-lineage-tests.yml` 专项测试工作流（分支push/PR触发）。
-- **已验证**：四项事实身份/消费追踪逻辑测试在隔离测试夹具中4/4通过；分支文件已从GitHub回读核对。
-- **未验证**：完整仓库全量测试、GitHub Actions自动检查、真实Runner跨单元消费版本闭环。测试工作流配置已提交，但当前PR head仍无Actions运行记录、无状态检查回执。
+- **已验证**：四项事实身份/消费追踪专项测试已在GitHub Actions Runner通过（run `50959476378` / job `157318122374`，4/4 PASS）；分支文件已从GitHub回读核对。
+- **未验证**：完整仓库全量测试、真实Runner跨单元消费版本闭环。专项测试工作流已实际运行并通过，但这不等于生产数据端到端验证。
 - **边界**：未改main；未合并PR；未改变U05/U14业务判断或运行顺序；未引入中央调度、全局门禁。
 - **下一步**：补齐完整仓库测试与Runner证据后再决定合并；同时继续观察schedule真实触发与runtime-data回执中转。
