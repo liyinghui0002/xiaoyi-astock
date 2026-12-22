@@ -98,7 +98,7 @@
 ## 5. 第一轮立即整改项
 
 按已发现的高风险/明确缺口，先完成小范围可验证修复：
-1. U23：回放日期必须取ReplayContext.as_of，不得使用系统今天；代码已修复并增加历史日期回放测试，等待CI验收。
+1. U23：回放日期必须取ReplayContext.as_of，不得使用系统今天；代码已修复并增加历史日期回放测试；Actions run `51158123367` / Job `157995951884` SUCCESS，7/7通过。
 2. U24/U26：修正推荐日对齐与未来表现窗口，不能用K线数组尾部近似pick_date；没有精确数据则pending。
 3. U27/U22：报告/归档按明确data_date过滤并留缺失单元名单；测试模式不得写生产报告目录。
 4. U18/U20/U21：区分实时、同日盘后复盘、历史回放；分钟源时间不覆盖目标窗口时标数据不足。
@@ -128,3 +128,12 @@
 - 测试：`tests/test_u23_daily_review_asof.py`覆盖历史日期、未来输出排除和当日推荐差值。
 - CI：新增`.github/workflows/test-independent-units.yml`，对本分支和相关PR运行`python3 -m unittest discover -s tests -v`。
 - 状态：已实施，CI未回执；不合并main。
+
+
+### U23实际验证记录与边界
+
+- 首次CI run `51157841006`失败原因不是U23业务逻辑，而是测试导入了main基线不存在的`core.replay`（该模块仍在PR #33研究分支）。
+- 依据当前分支真实依赖边界，将测试改为注入最小ReplayStub并mock公开输出读取，不复制另一PR的未合并实现。
+- 修正后run `51158123367` / Job `157995951884` SUCCESS，7/7通过。
+- 已验证：U23在传入as_of时使用历史日期，不再使用系统today。
+- 未验证：main基线上的ReplayContext端到端回放，因为该基础设施尚未进入main。
