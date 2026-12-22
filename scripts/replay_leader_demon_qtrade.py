@@ -96,7 +96,7 @@ def build_snapshots(table: pa.Table) -> dict[str, list[dict]]:
     return snapshots
 
 
-def make_fact(day: str, rows: list[dict], collected_at: str) -> dict:
+def make_fact(day: str, rows: list[dict], collected_at: str, excluded_no_prev_close: int) -> dict:
     as_of = day + "T15:05:00+08:00"
     return {
         "kind": "market_all", "data_date": day,
@@ -111,6 +111,8 @@ def make_fact(day: str, rows: list[dict], collected_at: str) -> dict:
             "covered_universe": "QTrade 4,422-security historical dataset; not asserted to be all A shares",
             "missing_fields": ["historical turnover", "float market capitalization", "historical name text"],
             "change_pct_method": "derived from raw close / previous valid raw close - 1",
+            "rows_excluded_without_previous_valid_close": excluded_no_prev_close,
+            "source_available_at_note": "15:00 is an assumed end-of-session replay cutoff, not a preserved original vendor publication timestamp",
             "collection_mode": "public_history_reconstruction",
         },
         "payload": rows,
@@ -130,10 +132,12 @@ def box_items(unit, run_id: str, box: str) -> list[dict]:
 def run_one_date(table: pa.Table, day: str, rows: list[dict], collected_at: str) -> dict:
     target = TARGETS[day]
     as_of = day + "T15:05:00+08:00"
-    fact = make_fact(day, rows, collected_at)
-    target_row = next((r for r in rows if r["code"] == target["code"]), None)
+    valid_rows = [r for r in rows if r["change_pct"] is not None]
+    excluded_no_prev_close = len(rows) - len(valid_rows)
+    fact = make_fact(day, valid_rows, collected_at, excluded_no_prev_close)
+    target_row = next((r for r in valid_rows if r["code"] == target["code"]), None)
 
-    u03_gate = [r for r in rows if not r["name"].startswith(("ST", "*ST"))
+    u03_gate = [r for r in valid_rows if not r["name"].startswith(("ST", "*ST"))
                 and r["change_pct"] is not None and r["change_pct"] >= 1.5
                 and r["amount"] >= 1.5e8]
     u03_gate.sort(key=lambda r: r["amount"], reverse=True)
@@ -141,7 +145,7 @@ def run_one_date(table: pa.Table, day: str, rows: list[dict], collected_at: str)
     u03_rank = next((i for i, r in enumerate(u03_gate, 1)
                      if r["code"] == target["code"]), None)
 
-    u06_gate = [r for r in rows if r["change_pct"] is not None
+    u06_gate = [r for r in valid_rows if r["change_pct"] is not None
                 and r["change_pct"] >= 7.0 and r["amount"] >= 2e8]
     u06_gate.sort(key=lambda r: (r["change_pct"], r["amount"]), reverse=True)
     u06_top40 = u06_gate[:40]
@@ -184,7 +188,9 @@ def run_one_date(table: pa.Table, day: str, rows: list[dict], collected_at: str)
                      for box in ("raw", "watch", "candidate", "recommend", "pending")}
         return {
             "as_of": as_of, "target": target, "target_market_row": target_row,
-            "universe_rows": len(rows),
+            "universe_rows": len(valid_rows),
+            "snapshot_rows_before_change_pct_filter": len(rows),
+            "excluded_without_previous_valid_close": excluded_no_prev_close,
             "u03": {
                 "hard_gate_count": len(u03_gate), "target_rank_by_amount": u03_rank,
                 "target_in_top60": u03_rank is not None and u03_rank <= 60,
@@ -204,6 +210,8 @@ def run_one_date(table: pa.Table, day: str, rows: list[dict], collected_at: str)
             },
             "common_limitations": [
                 "QTrade historical dataset is retrospective and historical_pit_certified=false.",
+                "Rows without a previous valid close (and therefore no derived change_pct) are excluded from the U03/U06 market_all replay input; the count is recorded per date.",
+                "The 15:00 source_available_at is an assumed end-of-session replay cutoff, not an original vendor archive timestamp.",
                 "Only the QTrade-covered universe is reconstructed; do not call this complete all-A-share coverage.",
                 "Historical system collection/consumption receipts are absent; this is counterfactual public-history reconstruction.",
                 "Change percent is derived from raw closes and may differ on corporate-action dates.",
