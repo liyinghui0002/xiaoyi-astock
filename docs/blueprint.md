@@ -1411,3 +1411,8 @@ U19只读上游公开候选及公共market_all/boards_concept事实，独立请�
 合成CLI测试用三类样本分别覆盖确认、存疑、不看好路径，核验分钟数据、事实引用、coverage、自检、复核结果发布和测试/生产隔离；同时回读上游共享池输出，证明U19没有改写原策略结果。缺少market_all时按insufficient_data降级。
 
 真实集成Runner先通过U14采集真实market_all与boards_concept，再注入明确标记的测试候选输入，执行U19真实CLI并请求腾讯分钟数据，回读每只样本的分钟覆盖、分时方向、量价证据、板块共振、结论和来源时间。该验证使用真实公共市场/板块facts和真实分钟来源，但上游候选为测试夹具，不等于真实策略推荐；所有写入仅限Runner临时测试库/测试池。
+
+
+### 31.1 U18源时间字段兼容修正
+
+首次真实U18 Runner确认新浪实时快照与腾讯分钟源均可用，但U18事件时间列仍为missing。根因是新浪快照使用source_timestamp/date/time字段，而U18只读取ticktime。现已优先保留source_timestamp，兼容ticktime与date+time；新增测试验证源时间进入事件证据。该修正只补齐事实溯源，不改变E-22涨幅换算、分钟VWAP或异动规则，待真实Runner复验。
