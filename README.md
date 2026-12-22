@@ -6,7 +6,7 @@
 
 ## 核心原则（来自总蓝图）
 
-1. **单元独立**：27 个小单元各自独立启动、独立周期、独立私有存储、独立回执、独立自检恢复；无中央调度器、无中央门禁。
+1. **单元独立**：28 个小单元各自独立启动、独立周期、独立私有存储、独立回执、独立自检恢复；无中央调度器、无中央门禁。
 2. **共享信息数据池**：公共事实（行情、资金、公告、题材、公司档案、历史快照）入池共享；**业务决定（评分、候选、观察状态、推荐、持仓）永不入池、永不互相改写**。
 3. **双向参考、单向归属**：单元之间可以互相提供线索与证据；任何单元不得否决、覆盖、修改其他单元的业务结论。
 4. **资金认可第一、多维共振、多周期观察**：见 `docs/blueprint.md`。
@@ -24,7 +24,7 @@ core/            公共基座（只提供公共事实能力与基础设施，不
   store.py         单元私有事件库（状态机 + 追加式事件 + 转移校验）
   unit.py          UnitBase：运行 / 回执 / 自检落库 / 恢复 / 单实例锁 / 测试隔离
   features.py      量价技术特征（纯计算，无策略语义）
-units/           27 个业务单元（逐个建设，见 PROGRESS.md）
+units/           28 个业务单元（逐个建设，见 PROGRESS.md）
 registry.py      单元注册表（仅命令行定位用，不是调度器）
 cli.py           命令行入口
 docs/            蓝图、架构契约、错误治理文档
@@ -43,6 +43,7 @@ python3 -m cli list
 python3 -m cli run u14_market_feed          # 先跑公共行情供给单元
 python3 -m cli run u05_ecosystem
 python3 -m cli run u05_ecosystem --test     # 测试模式：写 state.test.sqlite，不污染实盘库
+python3 -m cli run u28_pre_layout --test     # 低位反复异动预布局研究单元（研究版）
 python3 -m cli report u05_ecosystem
 python3 -m cli selfcheck u05_ecosystem
 python3 -m cli recover u05_ecosystem
@@ -51,3 +52,8 @@ python3 -m cli recover u05_ecosystem
 ## 状态
 
 建设进度见 `PROGRESS.md`（实时更新）。已知问题与治理规则见 `ERRORS.md`。
+
+
+## U28 低位反复异动与资金预布局观察（研究版）
+
+U28 独立运行并维护自己的观察记录，识别长期调整后多轮量价异动与回撤承接变化。当前为研究原型，不进入定时生产分组，不构成买入信号；规则与验证边界见 docs/self_learning/2026-12-23-pre-layout-radar.md。
