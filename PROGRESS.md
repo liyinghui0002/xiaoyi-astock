@@ -663,6 +663,7 @@
 - 第二轮U14运行13:07:18–13:07:59；U18运行13:09:01–13:09:11，phase=afternoon、replay=false、12只股票、quote_fail=0、minute_fail=0、alerts=13，已发布12条观察。所有结果写入测试隔离空间；生产SQLite与生产共享池输出为空。
 - 真实回执发现测试摘要的real_market_fact.source显示null：脚本错误地从事实顶层读取source，而真实契约将source放在market.quality.source。已在隔离分支修正为读取quality.source，并同时输出quality_status与source_timestamp；不改变行情采集和单元业务逻辑。
 - 新增回归测试验证source从quality读取、quality_status保留，并且source_timestamp仍为missing时不得用collected_at冒充。Runner 50979492397 / job 157383879950 Success；日志确认新增测试test_live_market_summary_reads_source_from_quality_and_keeps_missing_source_time通过。
-- 仍待解决的事实缺口：上述真实回执中的market_all.source_timestamp仍为missing；但indexes.source_timestamp已有真实时间（13:08:38）。U14 market_page()保留了来源字段ticktime，而U14写入market_all时仍显式传missing。尚需验证ticktime格式、覆盖率及跨股票时间差，再决定是否新增逐行源时间或聚合时间口径；禁止用采集时间填充。
+- 仍待解决的事实缺口：上述真实回执中的market_all.source_timestamp仍为missing；但indexes.source_timestamp已有真实时间（13:08:38）。U14 market_page()保留了来源字段ticktime，而U14写入market_all时仍显式传missing。尚需验证ticktime格式、覆盖率及跨股票时间差，再决定是否新增逐行源时间或聚合时间口径；禁止用采集时间填充。- 补充验证：新浪列表接口的ticktime样例为时分秒（如10:58:59），不包含日期；因此不应仅凭采集日把它拼成来源完整时间戳。U14合成CLI测试现已断言逐行ticktime保留、事实级source_timestamp继续missing；Runner 50979695846 / job 157384547414 Success，U14测试通过。接口字段样例参考：https://github.com/xiuerhuahuazi/sina-hq-crawler/blob/master/docs/api-exploration-report.md。
+
 - 本轮针对脚本变更触发的两轮all-market Runner 50979466615、50979480236当时仍在运行，未提前判定结果。下一轮回读其最终状态和日志；盘中schedule首个时点13:22尚未到达，定时回执仍待验证。
 - 当前所有业务修改仍在gpt/p0-fact-lineage-20261222；main仅保留用户授权的轻量闹钟，PR #31保持Draft，不合并，不提前建设中央调度或中央治理。
