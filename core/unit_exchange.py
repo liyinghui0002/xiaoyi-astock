@@ -31,6 +31,8 @@ def publish(unit_id: str, payload: dict[str, Any], *, mode: str = "normal",
             rule_version: str = "", run_id: str = "") -> bool:
     """由所属单元写入自己的 exports；失败不得阻塞该单元业务。"""
     try:
+        if unit_id == "u08_position_t":
+            return False  # Position-T 持仓与单元产出均保持私有，不向其他单元导出
         d = _export_dir(unit_id, mode)
         with _lock(unit_id):
             d.mkdir(parents=True, exist_ok=True)
@@ -47,6 +49,8 @@ def publish(unit_id: str, payload: dict[str, Any], *, mode: str = "normal",
 
 def read_output(unit_id: str, mode: str = "normal") -> dict[str, Any] | None:
     """接收单元按提供方 unit_id 直读其主动导出的最新成果。"""
+    if unit_id == "u08_position_t":
+        return None
     p = _export_dir(unit_id, mode) / "latest.json"
     if not p.exists():
         return None
