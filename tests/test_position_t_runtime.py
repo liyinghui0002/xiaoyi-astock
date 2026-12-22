@@ -94,6 +94,17 @@ class PositionTRuntimeTests(unittest.TestCase):
                 payload = published["payload"]
                 self.assertEqual(payload["kind"], "position_t")
                 self.assertEqual(payload["observations"][0]["symbol"], "sh600001")
+                import sqlite3
+                db = sqlite3.connect(test_db)
+                try:
+                    saved_times = db.execute(
+                        "SELECT DISTINCT source_timestamp FROM events WHERE run_id=? AND symbol=?",
+                        (receipt["run_id"], "sh600001"),
+                    ).fetchall()
+                finally:
+                    db.close()
+                self.assertTrue(saved_times)
+                self.assertEqual({row[0] for row in saved_times}, {"missing"})
                 public_text = json.dumps(payload, ensure_ascii=False)
                 for private_key in ('"cost"', '"qty"', '"available"', "positions.json"):
                     self.assertNotIn(private_key, public_text)
