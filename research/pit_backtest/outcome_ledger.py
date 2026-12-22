@@ -61,6 +61,7 @@ def append_validated_outcomes(
                 "recorded_at": evaluation_as_of,
                 "ledger_status": "validated",
             }
+            record["record_sha256"] = canonical_sha256(record)
             stream.write(json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n")
             existing_ids.add(label_id)
             appended += 1
