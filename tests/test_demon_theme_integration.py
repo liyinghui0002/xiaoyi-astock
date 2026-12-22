@@ -15,7 +15,7 @@ import core.pool as pool
 
 
 class DemonThemeIntegrationTests(unittest.TestCase):
-    def run_u06(self, with_theme: bool):
+    def run_u06(self, with_theme: bool, top_only: bool = False):
         tmp = tempfile.TemporaryDirectory(prefix="xiaoyi-u06-u11-link-")
         self.addCleanup(tmp.cleanup)
         root = Path(tmp.name)
@@ -52,12 +52,15 @@ class DemonThemeIntegrationTests(unittest.TestCase):
             if with_theme:
                 self.assertTrue(pool.publish(
                     "u11_theme_sentiment",
-                    {"kind": "theme_sentiment", "hot": [{
-                        "name": "人工智能测试题材", "score": 78.0,
-                        "board_code": "BK001", "kind": "concept",
-                        "lead_symbol": symbol, "lead_name": "测试科技",
-                        "chg_pct": 5.2, "lead_chg_pct": 9.8,
-                    }]},
+                    {"kind": "theme_sentiment",
+                     "top": [{"name": "人工智能测试题材", "score": 78.0,
+                              "board_code": "BK001", "kind": "concept",
+                              "lead_symbol": symbol, "lead_name": "测试科技",
+                              "chg_pct": 2.2, "lead_chg_pct": 9.8}],
+                     "hot": [] if top_only else [{"name": "人工智能测试题材", "score": 78.0,
+                              "board_code": "BK001", "kind": "concept",
+                              "lead_symbol": symbol, "lead_name": "测试科技",
+                              "chg_pct": 5.2, "lead_chg_pct": 9.8}]},
                     mode="test", rule_version="v2.0.0", run_id="fixture-u11-run",
                 ))
             stdout = io.StringIO()
@@ -107,6 +110,19 @@ class DemonThemeIntegrationTests(unittest.TestCase):
         self.assertFalse(standalone["coverage"]["u11_output_available"])
         self.assertTrue(linked["selfcheck"]["ok"])
         self.assertTrue(standalone["selfcheck"]["ok"])
+
+
+    def test_u06_uses_top_board_context_when_no_theme_crosses_hot_threshold(self):
+        receipt, evidence, source_ids, linked_score = self.run_u06(with_theme=True, top_only=True)
+        self.assertEqual(evidence["theme_context"]["status"], "matched_top_only")
+        self.assertEqual(evidence["theme_context"]["themes"][0]["name"], "人工智能测试题材")
+        self.assertEqual(evidence["theme_context"]["hot_themes"], [])
+        self.assertIn("pool:u11_theme_sentiment", source_ids)
+        self.assertEqual(receipt["coverage"]["u11_hot_themes"], 0)
+        self.assertEqual(receipt["coverage"]["u11_top_themes"], 1)
+        self.assertEqual(receipt["coverage"]["u11_theme_context_matched"], 1)
+        self.assertEqual(receipt["coverage"]["u11_hot_theme_context_matched"], 0)
+        self.assertEqual(linked_score, 71.0)
 
 if __name__ == "__main__":
     unittest.main()

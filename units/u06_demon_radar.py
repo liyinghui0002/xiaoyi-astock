@@ -50,7 +50,10 @@ class U06DemonRadar(UnitBase):
         theme_output_fresh = bool(theme_output) and theme_output_date == fact.get("data_date")
         theme_payload = (theme_output.get("payload") or {}) if theme_output_fresh else {}
         theme_by_symbol: dict[str, list[dict[str, Any]]] = {}
-        for theme in theme_payload.get("hot") or []:
+        hot_theme_by_symbol: dict[str, list[dict[str, Any]]] = {}
+        top_themes = theme_payload.get("top") or theme_payload.get("hot") or []
+        hot_themes = theme_payload.get("hot") or []
+        for theme in top_themes:
             lead_symbol = theme.get("lead_symbol")
             if lead_symbol:
                 theme_by_symbol.setdefault(lead_symbol, []).append({
@@ -59,9 +62,19 @@ class U06DemonRadar(UnitBase):
                     "chg_pct": theme.get("chg_pct"), "lead_chg_pct": theme.get("lead_chg_pct"),
                     "lead_name": theme.get("lead_name"),
                 })
+        for theme in hot_themes:
+            lead_symbol = theme.get("lead_symbol")
+            if lead_symbol:
+                hot_theme_by_symbol.setdefault(lead_symbol, []).append({
+                    "name": theme.get("name"), "score": theme.get("score"),
+                    "board_code": theme.get("board_code"), "kind": theme.get("kind"),
+                    "chg_pct": theme.get("chg_pct"), "lead_chg_pct": theme.get("lead_chg_pct"),
+                    "lead_name": theme.get("lead_name"),
+                })
 
         raw, watch, cand, rec, pending = [], [], [], [], []
         theme_matched = 0
+        hot_theme_matched = 0
         for s in pre:
             amp = (s["high"] - s["low"]) / s["prev_close"] * 100 if s["prev_close"] else 0
             nmc_term = _c((300 - s["nmc"] / 1e4) / 300) * 15 if s["nmc"] else 0
@@ -78,10 +91,12 @@ class U06DemonRadar(UnitBase):
                   "amplitude_pct": round(amp, 2), "price": s["price"],
                   "name_hint": name_hint, "fact_ref": fact_ref,
                   "rumor_note": "题材/传闻线索未经核实，不写成事实；U11板块热度代理只提供关联线索，不代表社媒核验",
-                  "theme_context": {"status": "matched" if theme_by_symbol.get(s["symbol"]) else
-                                   ("u11_output_available_no_match" if theme_output_fresh else
-                                    ("u11_output_stale" if theme_output else "u11_output_unavailable")),
-                                   "themes": theme_by_symbol.get(s["symbol"], [])}}
+                  "theme_context": {"status": "matched" if hot_theme_by_symbol.get(s["symbol"]) else
+                                   ("matched_top_only" if theme_by_symbol.get(s["symbol"]) else
+                                    ("u11_output_available_no_match" if theme_output_fresh else
+                                     ("u11_output_stale" if theme_output else "u11_output_unavailable"))),
+                                   "themes": theme_by_symbol.get(s["symbol"], []),
+                                   "hot_themes": hot_theme_by_symbol.get(s["symbol"], [])}}
             item = {
                 "symbol": s["symbol"], "name": s["name"], "score": score,
                 "reason": (f"涨{s['change_pct']}%，换手{s['turnover']}%，振幅{amp:.1f}%，"
@@ -89,15 +104,17 @@ class U06DemonRadar(UnitBase):
                            + (f"；{name_hint}" if name_hint else "")),
                 "evidence": ev, "fact_ref": fact_ref,
                 "source_ids": ["fact:market_all"] +
-                               (["pool:u11_theme_sentiment"] if theme_by_symbol.get(s["symbol"]) else []),
+                               (["pool:u11_theme_sentiment"] if theme_by_symbol.get(s["symbol"]) or hot_theme_by_symbol.get(s["symbol"]) else []),
                 "source_timestamp": sources.quote_source_timestamp(s),
                 "risks": ["高波动妖股风险极大：停牌核查/监管关注",
                           "题材关联可能缺乏实质业务支撑（传闻待核实）",
                           "情绪退潮时回撤剧烈，流动性风险"],
                 "invalid_conditions": ["情绪退潮（板块涨停家数骤减）", "放量炸板/断板", "停牌核查"],
             }
-            if theme_by_symbol.get(s["symbol"]):
+            if theme_by_symbol.get(s["symbol"]) or hot_theme_by_symbol.get(s["symbol"]):
                 theme_matched += 1
+            if hot_theme_by_symbol.get(s["symbol"]):
+                hot_theme_matched += 1
             raw.append({**item, "box": "raw"})
             if score >= p["recommend_min"]:
                 rec.append(item)
@@ -124,7 +141,9 @@ class U06DemonRadar(UnitBase):
                     "data_limitation": "U11板块热度代理已可选关联到妖股候选；社媒讨论/谐音梗/传闻核验仍未接入",
                     "u11_output_available": bool(theme_payload),
                     "u11_theme_context_matched": theme_matched,
-                    "u11_hot_themes": len(theme_payload.get("hot") or [])}
+                    "u11_hot_theme_context_matched": hot_theme_matched,
+                    "u11_top_themes": len(top_themes),
+                    "u11_hot_themes": len(hot_themes)}
         return {
             "status": "success", "boxes": boxes, "coverage": coverage,
             "publish": {"kind": "demon_radar",
@@ -134,5 +153,6 @@ class U06DemonRadar(UnitBase):
                                   for i in watch],
                         "fact_ref": fact_ref},
             "notes": {"pre_filtered": len(pre), "u11_theme_context_matched": theme_matched,
+                      "u11_hot_theme_context_matched": hot_theme_matched,
                       "u11_output_available": bool(theme_output), "u11_output_fresh": theme_output_fresh},
         }
