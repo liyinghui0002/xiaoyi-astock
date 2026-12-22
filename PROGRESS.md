@@ -977,3 +977,13 @@
 
 - 全量隔离验收组（`--group all`）现在将U09安排在daily组U03/U04/U07之后执行一次；U09仍保留在intraday组，供真实盘中早期观察。这样全量验收验证最终六源消费，不因去重保序而只执行早期一次。
 - 修复后全市场Runner将核对U09 `source_coverage`六源状态与最终回执；修复前Runner不作为本次后置刷新通过证据。
+
+
+## 2026-12-22｜阶段推进：共享输出证据链（代码已提交，验证待回执）
+
+- 27个单元的基础框架与主要独立入口已具备；下一阶段不再盲目增加策略模块，而是增强共享层的可追溯性与跨单元协作验收。
+- 首轮盘点发现：`facts`已有fact_id/fact_version和消费追踪；`pool.outputs`旧契约只记录unit_id/published_at/data_date/run_id/rule_version/payload，缺少发布者本轮消费事实与上游输出引用。
+- 已在隔离分支增加共享输出lineage：`pool.read_output/read_all_outputs/read_output_history`记录消费者实际读取的公开输出；`UnitBase.run`把消费事实和输出引用一起写入本单元回执与本次公开输出；CI分组回执增加consumed_outputs及计数。
+- 新增`tests/test_pool_lineage.py`覆盖lineage写入、读取去重、历史/全量读取登记、旧输出兼容和旧publish调用兼容；workflow已纳入该测试。
+- 不修改任何单元策略算法、评分/阈值/排序、启动时间；不访问其他单元私有数据库；不将U08持仓放入公共池；不改main、不合并PR #31。
+- 状态：代码和测试已进入隔离分支；专项CI与真实行情全市场Runner待新提交触发并回读。旧Runner `51013371658`的head早于本轮谱系改动，不可作为本轮验证证据。
