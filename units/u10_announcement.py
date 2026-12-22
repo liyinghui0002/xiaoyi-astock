@@ -6,6 +6,7 @@ from typing import Any
 from core import facts, pool, sources
 from core.clock import today_str
 from core.unit import UnitBase
+from core.time_context import point_in_time_check
 
 
 class U10Announcement(UnitBase):
@@ -96,12 +97,7 @@ class U10Announcement(UnitBase):
                     no_publish_time += 1
                 historical_eligible = False
                 if replay is not None:
-                    historical_eligible = bool(
-                        time_verified
-                        and str(published_at) <= replay.as_of
-                        and str(source_available_at) <= replay.as_of
-                        and str(collected_at) <= replay.as_of
-                    )
+                    historical_eligible = point_in_time_check(news, replay.as_of)["eligible"]
                     if not historical_eligible:
                         historical_unverifiable += 1
                 item = {
