@@ -45,6 +45,7 @@ class U24WeeklyReview(UnitBase):
                         }
 
         ordered = sorted(picks.values(), key=lambda x: (x["pick_date"], x["unit"], x["symbol"]))
+        total_picks = len(ordered)
         if not ordered:
             return {
                 "status": "skipped", "boxes": {},
@@ -56,6 +57,7 @@ class U24WeeklyReview(UnitBase):
         raw, watch, pending = [], [], []
         kline_cache: dict[str, list[dict[str, Any]] | None] = {}
         kline_fail_symbols: set[str] = set()
+        kline_empty_symbols: set[str] = set()
         per_unit: dict[str, list[dict[str, float]]] = {}
 
         for pick in ordered:
@@ -68,6 +70,8 @@ class U24WeeklyReview(UnitBase):
                     kline_fail_symbols.add(symbol)
 
             rows = kline_cache[symbol]
+            if rows is not None and not rows:
+                kline_empty_symbols.add(symbol)
             result = (evaluate_forward_window(rows or [], pick["pick_date"], p["horizon_days"])
                       if rows is not None else {
                           "status": "source_failed", "pick_date": pick["pick_date"],
@@ -127,10 +131,12 @@ class U24WeeklyReview(UnitBase):
             "partial" if evaluated_count or pending_count else "insufficient_data"
         )
         coverage = {
-            "history_records": history_records, "picks": len(ordered),
+            "history_records": history_records, "picks": total_picks,
+            "picks_scanned": len(ordered), "picks_truncated": total_picks > len(ordered),
             "evaluated": evaluated_count, "pending": pending_count,
             "kline_symbols_queried": len(kline_cache),
             "kline_fail_symbols": len(kline_fail_symbols),
+            "kline_empty_symbols": len(kline_empty_symbols),
             "horizon_days": p["horizon_days"], "exact_pick_date_alignment": True,
             "min_records_for_unit_ranking": p["min_records"],
             "limitation": "仅评估可精确匹配pick_date且后续N个交易日完整的样本；收益未扣费用/滑点",
