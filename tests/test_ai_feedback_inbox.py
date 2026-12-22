@@ -44,3 +44,23 @@ def test_ingest_unit_output_maps_boxes_and_keeps_source_stage(tmp_path, monkeypa
     assert {x["stage"] for x in event["symbols"]} == {"recommend", "candidate"}
     assert event["symbols"][0]["source_stage"] == "recommend"
     assert (tmp_path / "raw/xiaoyi/u01_leader").exists()
+
+def test_test_mode_ingestion_is_separate_from_production(tmp_path, monkeypatch):
+    from core import config
+
+    production_pool = tmp_path / "production-pool"
+    test_pool = tmp_path / "test-pool"
+    monkeypatch.setattr(config, "POOL", production_pool)
+    monkeypatch.setattr(config, "POOL_TEST", test_pool)
+    monkeypatch.setattr(ai_feedback, "ROOT", tmp_path)
+    output = test_pool / "outputs" / "u01_leader" / "latest.json"
+    output.parent.mkdir(parents=True)
+    output.write_text(json.dumps({
+        "unit_id": "u01_leader", "run_id": "test-run", "data_date": "2026-12-22",
+        "payload": {"candidate": [{"symbol": "600000", "name": "浦发银行"}]}
+    }), encoding="utf-8")
+
+    result = ai_feedback.ingest_all_xiaoyi_outputs(mode="test")
+    assert result["ingested"] == 1
+    assert (tmp_path / "data/ai_feedback-test/inbox/xiaoyi/u01_leader/events.jsonl").exists()
+    assert not (tmp_path / "data/ai_feedback/inbox/xiaoyi/u01_leader/events.jsonl").exists()
