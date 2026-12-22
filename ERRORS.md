@@ -966,3 +966,12 @@
 - 全市场隔离Runner Run 51136258324针对修复后的U12代码仍在执行；未用旧失败回执或fixture代替真实行情验收。
 
 - 全市场复验回执：Run 51136258324 / Job 157919821288，精确SHA 5ddea2cb5afe7e62a8b07ac4aa213ed725505389 completed/success；26公开单元24 success/2 skipped/0 failed；U12 v2.0.2 flagged 60/5582、同日U10上下文matched、announcement_watch 5个股票/7条事件；生产库与生产共享输出均为空。该回执验证代码运行和隔离输出，不代表7条线索正文已核验。
+
+
+### E-92 U12自定义announcement_watch箱未进入UnitStore持久化（已修复）
+
+- 现象：U12 v2.0.2的共享池payload含announcement_watch，但本地receipt.written未出现announcement_watch，UnitBase.report也无法回读该箱。
+- 根因：core/store.py的BOXES只接受标准box（raw/candidate/watch/recommend/exit/risk/failed/history等）；自定义announcement_watch作为boxes key会被record_finding拒绝并跳过。
+- 修复：本地持久化改用标准watch箱；公开共享池仍保留announcement_watch字段。UnitBase.report原生支持watch，无需扩展全局存储枚举。
+- 回归：fact-lineage Run 51138906083 / Job 157929044677 completed/success，29组/128项测试通过；receipt.written.watch=2，重新实例化test-mode单元后report.watch=2。
+- U12 rule_version提升至v2.0.3。全市场隔离Runner Run 51138750983仍在执行，待真实数据下回读本地watch持久化数量；此前v2.0.2共享池发布回执不替代本地落库验证。
