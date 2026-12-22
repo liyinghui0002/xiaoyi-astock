@@ -66,19 +66,48 @@ class MarketFeedRuntimeTests(unittest.TestCase):
         self.assertEqual(sources.aggregate_intraday_bars(list(reversed(ticks)), 5), [])
 
 
-    def test_bar_volume_delta_requires_adjacent_bucket_and_baseline(self):
-        ticks = [
-            {"time": "09:30", "price": 10.0, "cum_volume": 100, "cum_amount": 1000},
-            {"time": "09:31", "price": 10.2, "cum_volume": 150, "cum_amount": 1520},
-            {"time": "09:35", "price": 10.1, "cum_volume": 200, "cum_amount": 2020},
-            {"time": "10:00", "price": 10.3, "cum_volume": 260, "cum_amount": 2620},
-        ]
+    def test_bar_volume_delta_requires_adjacent_complete_buckets_and_baseline(self):
+        ticks = []
+        for minute, volume in zip(range(30, 35), range(100, 150, 10)):
+            ticks.append({"time": f"09:{minute:02d}", "price": 10.0, "cum_volume": volume,
+                          "cum_amount": volume * 10})
+        for minute, volume in zip(range(35, 40), range(150, 200, 10)):
+            ticks.append({"time": f"09:{minute:02d}", "price": 10.1, "cum_volume": volume,
+                          "cum_amount": volume * 10})
+        ticks.append({"time": "10:00", "price": 10.3, "cum_volume": 260, "cum_amount": 2600})
         bars = sources.aggregate_intraday_bars(ticks, 5)
+        self.assertEqual(bars[0]["coverage_status"], "observed")
         self.assertEqual(bars[0]["volume_delta_status"], "baseline_unavailable")
+        self.assertEqual(bars[1]["coverage_status"], "observed")
         self.assertEqual(bars[1]["volume_delta_status"], "observed")
         self.assertEqual(bars[1]["volume_delta"], 50.0)
         self.assertEqual(bars[2]["volume_delta_status"], "gap_since_previous_bar")
         self.assertIsNone(bars[2]["volume_delta"])
+
+    def test_duplicate_seconds_in_same_minute_do_not_fake_complete_bar(self):
+        ticks = [
+            {"time": "09:30:00", "price": 10.0, "cum_volume": 100},
+            {"time": "09:30:30", "price": 10.1, "cum_volume": 110},
+            {"time": "09:31:00", "price": 10.2, "cum_volume": 120},
+            {"time": "09:33:00", "price": 10.3, "cum_volume": 130},
+            {"time": "09:34:00", "price": 10.4, "cum_volume": 140},
+        ]
+        bars = sources.aggregate_intraday_bars(ticks, 5)
+        self.assertEqual(bars[0]["tick_count"], 5)
+        self.assertEqual(bars[0]["observed_minute_count"], 4)
+        self.assertEqual(bars[0]["coverage_status"], "partial")
+        self.assertEqual(bars[0]["volume_delta_status"], "baseline_unavailable")
+
+    def test_partial_adjacent_bars_do_not_publish_volume_delta(self):
+        ticks = [
+            {"time": "09:30", "price": 10.0, "cum_volume": 100},
+            {"time": "09:31", "price": 10.1, "cum_volume": 110},
+            {"time": "09:35", "price": 10.2, "cum_volume": 120},
+            {"time": "09:36", "price": 10.3, "cum_volume": 130},
+        ]
+        bars = sources.aggregate_intraday_bars(ticks, 5)
+        self.assertEqual(bars[1]["volume_delta_status"], "partial_bar")
+        self.assertIsNone(bars[1]["volume_delta"])
 
     def test_bar_cumulative_reset_and_lunch_gap_do_not_create_fake_volume(self):
         reset = sources.aggregate_intraday_bars([
