@@ -92,6 +92,10 @@ class MarketFeedRuntimeTests(unittest.TestCase):
                 market_fact = facts.read_fact("market_all", mode="test")
                 self.assertEqual(len(market_fact["payload"]), 1)
                 self.assertEqual(market_fact["quality"]["duplicates_removed"], 1)
+                # Per-row source ticktime is retained; it is not promoted to a
+                # single fact-level timestamp without validating cross-row consistency.
+                self.assertEqual(market_fact["payload"][0]["ticktime"], "synthetic-10:05")
+                self.assertEqual(market_fact["source_timestamp"], "missing")
 
 
 if __name__ == "__main__":
