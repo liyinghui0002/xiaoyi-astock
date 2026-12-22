@@ -443,3 +443,13 @@
 - `watch`观察箱新增接收全市场快照的先行异动线索，即使尚未完成K线评分也先以未评分观察项留痕；原有`candidate`仍作为中间候选层。
 - 新增`recommend`推荐箱：仅从已满足U28候选条件的项目中，按独立可配置阈值（默认62分）筛出本单元优先复核对象；每条记录附带推荐范围、证据、风险和失效条件。该推荐仅代表U28内部优先跟踪/补证，不代表跨单元确认或买入信号。
 - 新增回归测试覆盖：快照先行线索进入观察箱、候选达到推荐阈值进入推荐箱、低于阈值不进入推荐箱。PR #37 Actions Run 51193429043 / Job 158118047391 SUCCESS；PR #37已于2026-12-23 squash merge main，merge commit `bd8abb5f8f6e4a0f39440856b64022f243cc6ba9`。生产真实观察、首次schedule回执及跨workflow SQLite恢复仍待验收。
+
+## 十二-J. 独立PIT回测机制基础建设（2026-12-23）
+
+- **定位**：小艺自学习研究路径中的独立回测机制，不注册U29，不加入U01–U28调度；U26未来只消费带证据等级的回测回执，不自动改写生产策略。
+- **新代码**：`research/pit_backtest/engine.py`新增EvidenceRecord、StrategyVersion、OutcomeLabel、PITBacktestEngine；实现STRICT_ARCHIVED/PUBLIC_RECONSTRUCTION/PROXY_RECONSTRUCTION数据分级、历史代码/当前规则反事实区分、证据时间和哈希校验、未来标签隔离、策略回调网络阻断、manifest与输出SHA。
+- **ReplayContext纠偏**：`core/replay.py`禁止`require_collected_by_asof=False`绕过；不再用`source_timestamp`替代`source_available_at`；naive时间戳不再自动补+08:00；回执不把“归档检查”夸大为“单元已消费证明”。
+- **新增测试**：`tests/test_pit_backtest_engine.py`覆盖数据模式、事后采集、未知/未来可用时间、未来代码、date_only代理、标签时序、值哈希、重复版本、manifest篡改和网络阻断；`tests/test_replay_context.py`增加旧绕过口和时间回退回归。
+- **当前验证状态**：workflow `PIT backtest mechanism CI`已创建，等待Actions针对本分支精确HEAD运行；在读取run/job/测试数量前不报通过。
+- **明确未完成**：U01/U03/U06单元适配、点时全市场universe/退市/ST/历史板块成员、公告/舆情/资金多源时间线、成本与涨跌停成交模型、purged walk-forward和样本外评估。
+- **前轮结果降级**：QTrade七股Run 51196297580只保留为事后探索；因当时使用`require_collected_by_asof=False`、人为把历史日期15:00写成source_available_at、使用2026代码基线且缺完整点时universe，不能称严格盲测/历史系统能力证明。详见E-54与机制说明。
