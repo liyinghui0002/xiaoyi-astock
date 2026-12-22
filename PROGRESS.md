@@ -278,3 +278,15 @@
 - **分支冲突预防**：本轮记录 UnitStore 健康事件路线 PR #20→#21→#23，与 JSONL 路线 PR #19→#22 的区别；两条路线保持隔离，任何接手 AI 必须实时核实 base/head，不可擅自混合。
 - **能力边界**：GitHub 仓库能成为共同可读事实源，但不能保证各 AI 平台自动收到更新；每个 AI 必须主动读取最新 README/PROGRESS 和 GitHub 回执。没有实际连接/调用的模型不得写成已交叉审查。
 - **文档验证**：新增 `docs/AI_HANDOFF.md` 和根目录 `SYSTEM_OVERVIEW.md`；README 增加固定读取顺序，PROGRESS 增加接力快照；四份文件均已提交并回读。此项是协作/系统地图文档落地，不是四个平台自动同步的端到端实测。
+
+
+## 三十、2026-12-22 27 单元运行入口与调度执行语义核验（GPT）
+
+- 接手基线：从 PR #24 最新 head 1f0162f8babafeb2a5e20d72092c3af32c6b1459 继续；PR #24 base SHA 为 6f29e3bfad0e22955ad1ebc9445e397f84547097。PR #20/#21/#23 UnitStore 路线与 PR #19/#22 JSONL 路线仍均为 Draft、未合并；不混线。
+- 注册表核验：registry.py 明确注册 U01–U27 共 27 个实现类，ORDERED_IDS 与注册表通过完整性断言。每个实现类仍有自己的模块文件。
+- 独立入口核验：cli.py run <unit_id> 可直接单独实例化指定单元；--test 走测试模式。core/unit.py 为每个单元建立独立 SQLite、单实例锁、时段校验、运行回执、自检，并在 analyze 异常时将该单元记为 failed。
+- 发现的执行语义差异：cli.py run all 与 ci/run_group.py 均通过普通循环逐个运行单元；同一分组当前串行，不是并发。workflow 的 concurrency.group: xiaoyi-runtime + cancel-in-progress: false 又使同一工作流的多个触发排队/串行化。因此“业务单元独立”已体现在入口、状态和故障隔离，不等于“当前 Runner 多组并发无排队”。
+- 调度证据：scheduled-run.yml 中已配置 schedule 和手动入口；本次查询 PR #24 最新 head SHA 对应 pull_request Actions runs，结果 0 条。该结果只说明该 SHA 当前没有可见 PR 事件运行记录；不代表 schedule 已实测，也不代表业务代码测试失败。
+- 本轮范围：只更新系统总览和进度总览，明确真实代码行为与未验证边界；未改业务代码、评分、阈值、cron、Runner 并发配置或任何单元业务决定；未触碰 U08 私有持仓。
+- 测试状态：本轮未执行本地测试、完整仓库 unittest、真实行情请求或 schedule 触发；不得标记为通过。
+- 后续优先级：先核实分组清单与各单元 cycle/expected_phases 是否一致，再检查 schedule 映射、法定交易日判定、Runner 单元级异常后续行是否继续；任何调度并发改造另立任务和 Draft PR，先评估 GitHub Actions 状态文件写入冲突及运行数据中转影响。
