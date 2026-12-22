@@ -1,0 +1,29 @@
+name: temporary-intraday-live-observation-secondary
+
+on:
+  schedule:
+    # Complementary slots: 13:36, 13:45 and 14:25 Asia/Shanghai (UTC+8).
+    # This separate workflow keeps each workflow's schedule interval >= 5 minutes.
+    - cron: "36 5 * * 1-5"
+    - cron: "45 5 * * 1-5"
+    - cron: "25 6 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  run-isolated-live-market-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout isolated test branch (never main business code)
+        uses: actions/checkout@v4
+        with:
+          ref: gpt/p0-fact-lineage-20261222
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run public units against current real market facts in test isolation
+        run: python ci/run_all_market_live_test.py
