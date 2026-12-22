@@ -207,7 +207,13 @@ def market_count(node: str = "hs_a") -> int:
         f"Market_Center.getHQNodeStockCount?node={node}",
         headers=SINA_REF,
     ).strip().strip('"')
-    return int(txt)
+    try:
+        count = int(txt)
+    except (TypeError, ValueError) as exc:
+        raise FetchError(f"Sina market_count returned invalid count: {txt[:80]!r}") from exc
+    if count <= 0:
+        raise FetchError(f"Sina market_count returned non-positive count: {count}")
+    return count
 
 
 # --------------------------------------------------------------- 板块（新浪行业/概念）
@@ -220,8 +226,13 @@ BOARD_URLS = {
 
 def boards(kind: str = "industry") -> list[dict[str, Any]]:
     txt = fetch(BOARD_URLS[kind], headers=SINA_REF, encoding="gbk")
-    body = txt.split("=", 1)[1].strip().rstrip(";")
-    payload = json.loads(body)
+    try:
+        body = txt.split("=", 1)[1].strip().rstrip(";")
+        payload = json.loads(body)
+    except (IndexError, json.JSONDecodeError) as exc:
+        raise FetchError(f"Sina {kind} boards returned malformed payload") from exc
+    if not isinstance(payload, dict):
+        raise FetchError(f"Sina {kind} boards returned unexpected payload type")
     out = []
     for code, raw in payload.items():
         f = raw.split(",")

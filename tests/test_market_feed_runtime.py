@@ -330,5 +330,59 @@ class MarketFeedRuntimeTests(unittest.TestCase):
         }
         self.assertFalse(is_complete_market_fact(duplicate))
 
+
+    def test_tencent_batch_fallback_preserves_successful_batches_and_reports_failures(self):
+        symbols = [f"sh{600000 + i:06d}" for i in range(121)]
+        calls = {"n": 0}
+        def quote_line(symbol):
+            fields = [""] * 46
+            fields[1] = "测试公司"
+            fields[2] = symbol[-6:]
+            fields[3] = "10.2"
+            fields[4] = "10.0"
+            fields[5] = "10.0"
+            fields[6] = "1000"
+            fields[30] = "20261222100500"
+            fields[32] = "2.0"
+            fields[33] = "10.5"
+            fields[34] = "9.8"
+            fields[37] = "60000"
+            fields[38] = "3.2"
+            fields[39] = "12.3"
+            fields[44] = "80"
+            fields[45] = "100"
+            return f'v_{symbol}="' + "~".join(fields) + '";'
+        def partial_fetch(url, encoding="gbk"):
+            calls["n"] += 1
+            chunk = url.split("q=", 1)[1].split(",")
+            if calls["n"] == 2:
+                raise sources.FetchError("synthetic batch timeout")
+            return "\n".join(quote_line(symbol) for symbol in chunk)
+        with patch.object(sources, "fetch", side_effect=partial_fetch):
+            quotes, report = sources.tencent_quotes_with_report(symbols)
+        self.assertEqual(report["batches_total"], 3)
+        self.assertEqual(report["batches_ok"], 2)
+        self.assertEqual(report["batches_fail"], 1)
+        self.assertEqual(report["failed_batch_indexes"], [2])
+        self.assertFalse(report["stopped_early"])
+        self.assertEqual(len(quotes), 61)
+        self.assertEqual(quotes[symbols[0]]["source"], "tencent_quotes")
+        self.assertEqual(quotes[symbols[-1]]["price"], 10.2)
+
+        with patch.object(sources, "fetch", side_effect=sources.FetchError("synthetic outage")):
+            empty, stopped = sources.tencent_quotes_with_report(symbols, max_consecutive_failures=3)
+        self.assertEqual(empty, {})
+        self.assertEqual(stopped["batches_fail"], 3)
+        self.assertTrue(stopped["stopped_early"])
+
+
+    def test_market_count_and_boards_convert_malformed_provider_payloads_to_fetch_error(self):
+        with patch.object(sources, "fetch", return_value=""):
+            with self.assertRaises(sources.FetchError):
+                sources.market_count()
+        with patch.object(sources, "fetch", return_value="invalid"):
+            with self.assertRaises(sources.FetchError):
+                sources.boards("industry")
+
 if __name__ == "__main__":
     unittest.main()

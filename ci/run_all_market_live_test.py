@@ -40,6 +40,8 @@ def market_fact_summary(market: dict, row_count: int) -> dict:
         "pages_ok": quality.get("pages_ok"),
         "pages_fail": quality.get("pages_fail"),
         "failed_pages": quality.get("failed_pages", []),
+        "tencent_fallback_batches": quality.get("tencent_fallback_batches"),
+
         "sina_rows": quality.get("sina_rows"),
         "tencent_fallback_rows": quality.get("tencent_fallback_rows", 0),
         "fallback_baseline_date": quality.get("fallback_baseline_date"),
