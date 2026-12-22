@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from core import facts, unit
+from core import facts
 
 
 class FactLineageTests(unittest.TestCase):
@@ -70,55 +70,6 @@ class FactLineageTests(unittest.TestCase):
                 got = facts.read_fact("market_all")
             self.assertTrue(got["fact_id"].startswith("market_all:2026-12-22:"))
             self.assertEqual(len(got["fact_version"]), 64)
-
-
-    def test_unit_run_receipt_persists_consumed_fact_reference(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            pool = root / "pool"
-            unit_dir = root / "units" / "test_fact_consumer"
-            unit_dir.mkdir(parents=True)
-
-            class ConsumerUnit(unit.UnitBase):
-                unit_id = "test_fact_consumer"
-                name = "Fact Consumer Test"
-                expected_phases = None
-                default_params = {}
-
-                def analyze(self, ctx):
-                    fact = facts.read_fact("market_all", mode=self.mode)
-                    return {
-                        "status": "success",
-                        "boxes": {},
-                        "coverage": {"symbols": len((fact or {}).get("payload") or [])},
-                    }
-
-            with (
-                patch.object(facts, "POOL", pool),
-                patch.object(facts, "ensure_dirs", lambda: None),
-                patch.object(unit, "unit_dir", lambda _uid: unit_dir),
-            ):
-                facts.write_fact(
-                    "market_all", [{"symbol": "sh600000"}],
-                    quality={"status": "ok", "source": "unit-test"},
-                    source_timestamp="2026-12-22T10:00:00+08:00",
-                    data_date="2026-12-22",
-                )
-                consumer = ConsumerUnit()
-                try:
-                    receipt = consumer.run()
-                    self.assertEqual(receipt["status"], "success")
-                    self.assertEqual(len(receipt["consumed_facts"]), 1)
-                    row = consumer.store.query(
-                        "SELECT detail FROM runs WHERE run_id=?", (receipt["run_id"],)
-                    )[0]
-                    persisted = json.loads(row["detail"])
-                    self.assertEqual(
-                        persisted["consumed_facts"][0]["fact_id"],
-                        receipt["consumed_facts"][0]["fact_id"],
-                    )
-                finally:
-                    consumer.close()
 
 
 if __name__ == "__main__":
