@@ -311,3 +311,24 @@ U09保留原intraday运行点，同时在daily组U03/U04/U07完成后增加一�
 - U14 5,582行，56/56页成功、失败0、重复0、对账差0；source_time_rows=5,582、source_time_missing=0；逐源精度5,582条time_only、full_datetime=0、missing=0，来源为Sina rank。
 - U09 forward_label_events=0、U07 cross_day_reviewed=0：隔离测试库没有此前运行/前一交易日历史样本，不能据此报告真实前瞻收益或跨日复盘效果。
 - fact-lineage Run 51037930353（head a53ebeda）completed/success，bar完整度、delta审计、时间证据混合源统计测试通过。
+
+
+## U13 optional vendor capital-flow evidence
+
+U13 keeps its existing market-activity proxies (amount, turnover, price-vs-VWAP) as the always-available path. Optional THS and Eastmoney vendor estimates are additive evidence only:
+
+- Install the optional adapter dependency only in a runtime that intends to enable these requests: `python -m pip install -r requirements-optional-capital-flow.txt`.
+- Enable it in that runtime's `data/units/u13_fund_flow/config.json`:
+  ```json
+{
+  "params": {
+    "vendor_flow_enabled": true,
+    "vendor_flow_eastmoney_sample": 1
+  }
+}
+```
+- Default is disabled. When enabled, THS is requested once per U13 run; Eastmoney is queried for one rotating candidate by default, using U13's own private-state cursor. Increase the sample only after observing provider rate limits and run cadence.
+- Provider estimates are never promoted to verified exchange-level/main-force flow. Each record preserves provider family, exact source field, normalized CNY amount, explicit source date/time precision, same-date/stale/unknown status and upstream-independence uncertainty. Date-only values remain trading-date precision; retrieval time is never substituted.
+- Provider failure, missing optional package, stale rows or unmatched symbols cannot stop the existing proxy path. No scoring, ranking, recommendation threshold or other unit is changed by this optional evidence.
+- Fixture tests do not call live THS/Eastmoney endpoints. A successful fixture/CI run validates mapping and isolation, not current provider availability or field semantics.
+
