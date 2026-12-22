@@ -43,8 +43,7 @@ class DailyReviewRuntimeTests(unittest.TestCase):
                     "rule_version": "v2.0.0",
                     "payload": {"recommend": [{"symbol": "sh600001", "name": "昨日候选"}], "candidate": []},
                 }
-                (u01_dir / "events.jsonl").write_text(json.dumps(yesterday, ensure_ascii=False) + "
-", encoding="utf-8")
+                (u01_dir / "events.jsonl").write_text(json.dumps(yesterday, ensure_ascii=False) + "\n", encoding="utf-8")
                 pool.publish(
                     "u01_leader",
                     {"recommend": [
