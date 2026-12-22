@@ -90,7 +90,7 @@ GitHub 网页 → Actions → xiaoyi-scheduled-run → Run workflow：
 ### 4. 当前结论与未验证边界
 
 - 当前已证实：工作流 active；手动运行链路可成功；本次可见运行记录中没有 2026-12-22 schedule 事件；主线 Runner 旧版存在生命周期异常隔离缺口；Runner 旧版还会丢弃单元跳过说明。
-- 当前未证实：GitHub 内部调度服务对具体 cron slot 的处理原因。仓库 Actions permissions/Policies 设置接口不在当前连接器可读取范围。手动执行成功只能证明 Actions 并非整体关闭，不能排除仓库/账户/组织级 workflow execution policy 允许 workflow_dispatch、却限制 schedule 事件；这是尚未核实的重点候选。关联 cron 的提交者与手动触发者均为 liyinghui0002，未发现 actor 失效迹象，但无法读取 GitHub 后台调度队列/账号管理状态作最终排除。若需最终确认，需在仓库 Settings → Actions → Policies 检查允许事件与 actor 规则，并确认账户/组织级策略未覆盖。
+- 当前未证实：GitHub 内部调度服务对具体 cron slot 的处理原因。最新回读发现仓库创建于 2026-12-21T12:54:58Z，工作流于 2026-12-21 23:32（北京时间）创建，次日 schedule run 仍为 0；新仓库首次 schedule 注册延迟是一个有社区相似案例支持、但未经 GitHub 官方确认的假设。官方文档支持的候选仍是高负载延迟/丢弃，或关联 actor 被停用/删除/撤销。两次 workflow_dispatch 由同一账号成功，actor 失效缺乏支持证据。当前不再把“仓库/组织 workflow execution policy 单独禁止 schedule”列为有证据的根因。
 - 不以手动生产触发代替自动触发修复；不修改 cron 时间、不动 main、不合并 PR。PR #30 的回执可观测性与 Runner 生命周期隔离定向测试已通过 8/8；仍未合入 main。下一步只定位 schedule 事件为何未创建，以及盘中分组是否真正启动；不设置新鲜度门禁，不把持久化/恢复纳入当前启动排障。
 
 ### 5. runtime-data 真实状态回读（2026-12-22）
@@ -108,3 +108,12 @@ GitHub 网页 → Actions → xiaoyi-scheduled-run → Run workflow：
 - 12-22 schedule 事件数仍为 0，因此当天工作流没有启动，今天没有任何来源请求是当前最直接的解释；不能把“没有今天的数据”误判成数据源本身故障。
 - 已在本 PR 分支新增只读诊断脚本 ci/source_smoke.py 和 source-connectivity-smoke.yml。首轮 run 50949588511 失败是探针自身缺少项目根目录 sys.path，未请求任何源站；修复后 run 50949700134 success，日志回读确认 8/8：新浪市场总数 5582、分页 1/2 各 100 条、指数 3 条、行业 49、概念 172、日线 5 条、腾讯分时 31 ticks。它只做诊断，不写生产数据、不改 schedule、不成为生产门禁。
 - 代码观察：U14 是 intraday/auction/close 分组的首个单元；U01/U09 等 intraday 单元排在 U14 后面。只要 schedule 事件没有创建，U14 和下游单元就不会被唤醒。U14 对 Sina 行情分页采用 HTTP + 3 次重试；Tencent 分时采用 HTTPS + 3 次重试。只读探针已证明这些测试端点当前可从 GitHub Runner 访问；fetch_json 的 JSON 解析异常未统一包装为 FetchError，是潜在适配层韧性问题，不是本轮已证实的故障，不先行改造。
+
+
+### 7. 最新触发层核查补充（2026-12-22）
+
+- 仓库创建时间 2026-12-21T12:54:58Z；定时 workflow ID 462675744 创建时间 2026-12-21T23:32:01+08:00，GitHub 状态 active；main 是默认分支，仓库 public、archived=false、disabled=false。
+- 最新查询 `event=schedule` 仍为 0；工作流仅有两次成功 workflow_dispatch。新仓库/新 workflow 的首次 schedule 注册延迟是合理待验证假设（社区有类似案例），但不是官方确认根因。不得写成确定结论。
+- GitHub 官方 troubleshooting 的恢复建议之一是有写权限用户提交 cron schedule 变更以重新激活。它需要在默认分支操作；本轮没有修改 main/cron，也没有合并 PR #30。当前工具入口无法创建新的 workflow_dispatch，也无法读取后台 scheduler 队列。
+- 来源探针 run 50949700134 仍为 8/8 成功；这证明所测 Sina/Tencent 公开接口可由 GitHub Runner 访问，不代表当天生产单元已运行。
+- **交接边界**：先判断如何恢复 GitHub 自动触发，再用 schedule run 证明 Runner 启动，随后核对 U14 和 U18；不要先做数据新鲜度门禁、持久化/恢复或中央调度。
