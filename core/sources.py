@@ -306,7 +306,7 @@ def _bulletin_row_publish_date(page_html: str, start: int, end: int) -> str:
         return "missing"
     row_html = page_html[row_start:row_end]
     row_text = html.unescape(re.sub(r"<[^>]+>", " ", row_html))
-    match = re.search(r"(?<!\\d)(20\\d{2}-\\d{2}-\\d{2})(?!\\d)", row_text)
+    match = re.search(r"(?<!\d)(20\d{2}-\d{2}-\d{2})(?!\d)", row_text)
     return match.group(1) if match else "missing"
 
 
@@ -315,7 +315,7 @@ def bulletins(code: str, limit: int = 10) -> list[dict[str, Any]]:
     out = []
     for m in BULLETIN_RE.finditer(txt):
         out.append({
-            "title": re.sub(r"\\s+", " ", m.group(4)).strip(),
+            "title": re.sub(r"\s+", " ", m.group(4)).strip(),
             "url": "http://vip.stock.finance.sina.com.cn" + m.group(1),
             "id": m.group(3),
             # Date precision only; do not promote it to a full source timestamp.
