@@ -4,7 +4,7 @@ import re
 import unittest
 from pathlib import Path
 
-from ci.run_group import GROUPS, PRIVATE_NEVER_CI, SCHEDULE_MAP, _run_one
+from ci.run_group import GROUPS, PRIVATE_NEVER_CI, SCHEDULE_MAP, _run_one, _summary_receipt
 from registry import UNITS
 
 
@@ -91,6 +91,18 @@ class TestRunnerIsolation(unittest.TestCase):
                      for uid in members}
         self.assertEqual(scheduled, set(UNITS) - PRIVATE_NEVER_CI)
         self.assertEqual(PRIVATE_NEVER_CI, {"u08_position_t"})
+
+    def test_skip_reason_from_notes_is_preserved_in_runner_receipt(self):
+        result = _summary_receipt({
+            "unit_id": "u17_auction",
+            "status": "skipped",
+            "coverage": {"phase": "intraday"},
+            "notes": {"reason": "当前时段为 intraday，竞价观察仅在竞价窗口运行"},
+        })
+        self.assertEqual(result["status"], "skipped")
+        self.assertIn("当前时段为 intraday", result["reason"])
+        self.assertEqual(result["phase"], "intraday")
+        self.assertIn("reason", result["notes"])
 
     def test_schedule_map_matches_workflow_cron_entries(self):
         workflow = (Path(__file__).resolve().parents[1]
