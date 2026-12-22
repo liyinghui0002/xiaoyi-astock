@@ -113,3 +113,8 @@ python3 -m cli recover u05_ecosystem
 - fact-lineage push Run `51001666824` / job `157456000055` Success，日志明确执行`test_demon_theme_integration.py`的3项集成测试，3/3通过：U10公告+U12风险正向匹配、U11题材匹配、U11 top-only匹配；均验证U06分数不变，缺少可选输出时仍独立运行。
 - 该测试之前未列入专项workflow，本轮已补入`.github/workflows/fact-lineage-tests.yml`的PR paths与执行命令；Run `51001666824`为包含该测试的实际回执。
 - 全市场真实隔离Runner `51001269289`仍在执行，尚未取得U06真实输入匹配回执。
+
+
+## 定时触发时效补充（2026-12-22 15:34）
+
+- 主调度自然schedule Run `51001463829` 已出现，但原定北京时间09:20的cron在15:34才创建/启动，迟到约6小时14分；U17因盘后时段正确skipped，U14完成5,582只盘后快照。该事件不代表盘中准时触发或实时盘中验证通过。
