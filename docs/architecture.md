@@ -115,3 +115,18 @@
 ### E-68状态回读修正
 
 全量验收重复U14造成的同日不同market_all事实版本已修复并由Run `51016828692`验证：U14只运行一次置于全量组首位，所有下游消费者唯一fact_version与U14最终事实一致；生产组及cron不变。
+
+
+## 8. Candidate-T共享日内bar事实契约
+
+- U09实际采集到的候选5m/30m OHLC写入facts/intraday_bars/<data_date>，追加式事实身份由facts.write_fact生成。
+- payload包含symbol、data_date、source、time precision、5m/30m bars及对应market_all fact_id/fact_version；quality记录来源、区间、标的数和时间精度。
+- 当前只覆盖U09候选与历史待回标标的，不是全市场分钟数据。消费者可按data_date读取facts.read_fact("intraday_bars")。
+- volume/amount源字段是供应商session累计值；仅相邻观察桶且累计值单调时输出delta。首桶、缺口、午休、重置、缺失基线输出null及原因状态。未确认供应商单位前保留provider units语义。
+- bar timestamp维持time-only；业务日期从market_all事实继承，不把collected_at提升为source_timestamp。
+
+## 9. 行情源时间精度审计
+
+- source_time_evidence(row)返回full_datetime/time_only/missing之一；只有完整日期时间可进入source_timestamp。
+- U14质量回执增加总量及逐source分组计数；旧source_time_rows字段保留兼容，不再作为完整源时间覆盖率解释。
+- U07跨日复盘对无效价格或无效日期保留pending，不消费原始遗漏事件的复盘资格。
