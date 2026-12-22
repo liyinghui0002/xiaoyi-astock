@@ -304,3 +304,17 @@
 - **验证边界**：六个变更文件均已回读；对生命周期隔离逻辑做了 5 类隔离模拟（构造失败、运行失败、关闭失败、skipped 后关闭失败、正常成功），均符合预期；这不等于仓库测试文件执行。新增 7 项仓库测试尚未在完整仓库环境执行，PR #26 对应 pull_request Actions runs 为 0 条；未运行真实行情 HTTP 或 schedule 端到端事件。未修改任何策略评分、阈值、选股/做T业务逻辑、cron 时刻或 U08 私有数据。PR #26 保持 Draft、未合并。
 
 - **补充复核**：对 `_run_one()` 的构造异常、运行异常、关闭异常和正常返回做了隔离逻辑复现；发现关闭失败若原状态为 skipped 也必须升级为 failed，已修正并增加回归用例。该隔离复现不等于仓库测试文件执行。
+
+
+## 三十二、2026-12-22 共享数据池复用与 Actions 排队审计（GPT）
+
+- **基线**：从 PR #26 head 5086345ac3daa802f96c12a7ff23653a014377a5 建立独立分支 gpt/shared-pool-queue-audit-20261222；PR #26 保持 Draft，不合并、不改写其分支。
+- **已核实的部署排队点**：scheduled-run.yml 使用 workflow 级 concurrency.group: xiaoyi-runtime、cancel-in-progress: false，不同 cron 与手动触发共享同一串行队列。
+- **状态写入风险**：每次运行 restore 同一个 runtime-data 快照；save 将全量允许中转数据打成单根提交并 force 更新 runtime-data。直接放开并发可能造成旧快照覆盖新状态。报告还会尝试提交 main，存在并发 push 冲突风险。
+- **已核实的重复采集**：U14 被放入 auction/intraday/close/afterhours，每次执行均重新采集全市场分页、指数和板块；U01 读取板块 facts 后仍自行请求板块成分股及预筛候选 K 线。
+- **共享池当前边界**：facts 已共享 U14 的市场/指数/板块事实，outputs 共享单元公开结论；尚未形成板块成分股、个股 K 线等通用原始事实的统一缓存/新鲜度契约。
+- **限速边界**：httputil 的锁与 0.12 秒节流只作用于单个 Python 进程；不能限制多个 Actions runner 之间的总请求速率。
+- **锁审计**：UnitBase 文件锁按单元目录隔离，单元 SQLite 独立；本轮未发现跨单元全局数据库锁。
+- **决策**：当前 workflow 全局 concurrency 同时承担 runtime-data 状态安全保护，尚不能安全删除。本轮只记录根因和分阶段方案，不改 cron、不放开并发、不改变业务单元清单/评分/状态，不引入中央调度。
+- **下一步**：优先补充可观测性和公共原始事实缓存契约，再做同进程请求去重；消费者必须具备缓存过期时自行补采能力。完成 runtime-data 分片/合并冲突测试后，才重新评估分组并发。
+- **验证边界**：本轮为代码静态审计与文档更新；未取得可用的 scheduled-run 运行时长/排队时长样本，未执行真实 Actions schedule 压测、跨 runner 并发写入测试或行情 API 端到端测试。不得宣称排队时间已下降或并发优化已生效。
