@@ -5,6 +5,7 @@ on:
     branches: [gpt/p0-fact-lineage-20261222]
     paths:
       - "ci/run_all_market_live_test.py"
+      - "ci/restore_market_universe.py"
       - ".github/workflows/all-market-live-test.yml"
       - "ci/run_group.py"
       - "registry.py"
