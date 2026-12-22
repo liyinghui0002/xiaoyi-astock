@@ -118,5 +118,5 @@
   "excluded_units": [
     "u08_position_t"
   ],
-  "implementation_status": "contract_only_pending_ingestion_adapter_and_u26_integration"
+  "implementation_status": "contract_and_runtime_snapshot_persistence_added_pending_ingestion_adapter_u26_integration_and_tests"
 }
