@@ -3,7 +3,7 @@
 - 建立日期：2026-12-23
 - 所属：小艺A股系统自学习研究路径（U26可读取结果）
 - 定位：独立研究机制，不注册为U29，不加入U01–U28调度，不拥有选股/交易决策权
-- 当前版本：research.pit_backtest v0.3
+- 当前版本：research.pit_backtest v0.4
 - 状态：基础证据门、代码时点门、标签隔离、网络阻断与回归测试已实现；策略单元适配、历史数据归档、全市场幸存者偏差控制和完整样本外验证仍在建设
 
 ## 一、先纠正本次违规回放
@@ -98,7 +98,9 @@
 - `UniverseSnapshot`：单独校验点时股票池快照；只有覆盖完整且包含后来退市证券，才允许标记full_market_claim_allowed=true；缺失或active-only池不能声称全市场。
 - `execute()`：只把通过门槛的特征交给策略回调；不把OutcomeLabel传给策略；阻断常见socket网络入口；输出策略结果SHA。
 - `research/pit_backtest/xiaoyi_adapter.py`：校验manifest SHA、实际运行代码SHA和单元参数SHA；将PIT证据映射到ReplayContext，以`mode=test`调用现有小艺单元；仅使用`state.test.sqlite`，不发布shared_pool。
-- `core.clock`与`core.unit`：单元策略计算和观察箱事件时间冻结在历史as_of；workflow实际启动/完成时间仍保留真实运行时间，二者不混淆。
+- `research/pit_backtest/outcome_ledger.py`：未来表现标签独立追加写入，label与record双哈希、幂等写入、版本冲突检测；未成熟标签在evaluation_as_of之前不可读。
+- `U26Learning`：已移除自行抓取最新新浪K线推算历史推荐收益；只读取与case_id、推荐published_at精确匹配且已成熟的OutcomeLabel。没有标签保持pending，下一轮可重试；测试/生产案例库与标签库分开。
+- `core.clock`、`core.unit`与`core.pool`：单元策略计算和观察箱事件时间冻结在历史as_of；新发布输出使用带Asia/Shanghai时区的published_at；workflow实际启动/完成时间仍保留真实运行时间，二者不混淆。
 - `evaluate_labels()`：独立验证未来标签的时间顺序和标签可用时间。
 - `core/replay.py`：禁止`require_collected_by_asof=False`绕过；不再以source_timestamp替代source_available_at；拒绝无时区时间；增加严格归档/公众历史重建/代理重建三种显式模式，逐条回执记录消费证据来源；不把归档检查夸大为历史实际消费证明。
 - `tests/test_pit_backtest_engine.py`与`tests/test_replay_context.py`：覆盖事后采集、未来可用时间、naive时间、未来代码、date_only代理、标签隔离、哈希篡改、重复版本、网络访问阻断等。
