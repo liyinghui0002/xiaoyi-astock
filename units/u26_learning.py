@@ -1,15 +1,17 @@
-"""U26 系统自我学习与案例知识单元（v2 重建版）。
+"""U26系统自我学习与案例知识单元。
 
-从池历史中提取"推荐→后续走势"案例，沉淀案例库（data/units/u26_learning/cases.jsonl 私有），
-并发布案例摘要到池。案例标注 成功/失败/待验证，不做策略自动改写。
+只消费独立PIT回测机制写入的OutcomeLabel账本，不自行抓取最新行情推算历史案例收益。
+推荐记录与未来表现标签严格分离；未成熟/无标签案例保持pending，可在后续运行中再次核验。
 """
 from __future__ import annotations
 
 import json
 from typing import Any
 
-from core import pool, sources
+from core import pool
+from core.clock import now_sh
 from core.unit import UnitBase
+from research.pit_backtest.outcome_ledger import load_available_outcomes
 
 STRATEGY_UNITS = ["u01_leader", "u02_second_leader", "u03_old_leader", "u04_ambush",
                   "u06_demon_radar", "u07_omission_scan"]
@@ -20,87 +22,198 @@ class U26Learning(UnitBase):
     name = "自我学习与案例知识单元"
     cycle = "afterhours"
     expected_phases = None
-    rule_version = "v2.0.0"
-    description = "推荐案例库：进入理由+后续走势验证，标记成功/失败/待验证（供策略改进参考）"
-    default_params = {"horizon_days": 3, "max_cases": 15, "win_threshold": 3.0, "lose_threshold": -3.0}
+    rule_version = "v2.1.0-pit-labels"
+    description = "只消费点时回测OutcomeLabel；不自行抓取最新行情生成历史收益标签"
+    default_params = {"max_cases": 30, "win_threshold": 3.0, "lose_threshold": -3.0}
     uses_facts = ()
 
     def _cases_path(self):
-        return self.dir / "cases.jsonl"
+        name = "cases.test.jsonl" if self.mode == "test" else "cases.jsonl"
+        return self.dir / name
+
+    def _outcomes_path(self):
+        name = "pit_outcomes.test.jsonl" if self.mode == "test" else "pit_outcomes.jsonl"
+        return self.dir / name
 
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
         p = ctx["params"]
-        # 已有案例（避免重复）
-        done: set[str] = set()
-        if self._cases_path().exists():
-            for line in self._cases_path().read_text(encoding="utf-8").splitlines():
+        evaluation_as_of = now_sh().isoformat(timespec="seconds")
+
+        # 案例账本为追加式事件流；只把带validated_pit_outcome的终态视为已完成。
+        latest: dict[str, dict[str, Any]] = {}
+        cases_path = self._cases_path()
+        if cases_path.exists():
+            for line in cases_path.read_text(encoding="utf-8").splitlines():
                 try:
-                    done.add(json.loads(line)["key"])
-                except (json.JSONDecodeError, KeyError):
+                    row = json.loads(line)
+                    if row.get("key"):
+                        latest[row["key"]] = row
+                except (json.JSONDecodeError, TypeError):
                     continue
+        terminal = {
+            key for key, row in latest.items()
+            if row.get("evidence_level") == "validated_pit_outcome"
+            and row.get("outcome") in {"success", "fail"}
+        }
 
-        new_cases = []
-        raw, watch = [], []
+        candidates: dict[str, dict[str, Any]] = {}
         for uid in STRATEGY_UNITS:
-            for r in pool.read_output_history(uid, mode=self.mode):
-                for it in (r.get("payload") or {}).get("recommend") or []:
-                    key = f"{uid}:{it.get('symbol')}:{r.get('data_date')}"
-                    if not it.get("symbol") or key in done:
+            for output in pool.read_output_history(uid, mode=self.mode):
+                published_at = output.get("published_at")
+                data_date = output.get("data_date")
+                for item in (output.get("payload") or {}).get("recommend") or []:
+                    symbol = item.get("symbol")
+                    if not symbol:
                         continue
-                    new_cases.append({"key": key, "unit": uid, "symbol": it["symbol"],
-                                      "name": it.get("name", ""), "reason": it.get("reason", ""),
-                                      "score": it.get("score"), "pick_date": r.get("data_date")})
-        if not new_cases:
-            return {"status": "skipped", "boxes": {}, "coverage": {"new_cases": 0, "library": len(done)},
-                    "notes": {"reason": "无新案例（历史已全部沉淀）"}}
-        new_cases = new_cases[: p["max_cases"]]
+                    key = f"{uid}:{symbol}:{data_date}"
+                    if key in terminal:
+                        continue
+                    candidates[key] = {
+                        "key": key, "case_id": key, "unit": uid,
+                        "symbol": symbol, "name": item.get("name", ""),
+                        "reason": item.get("reason", ""),
+                        "score": item.get("score"), "pick_date": data_date,
+                        "pick_at": published_at,
+                    }
 
-        kline_ok = kline_fail = 0
+        # 旧案例或尚未在当前输出历史中的pending案例仍保留待复核，不直接判成功/失败。
+        for key, row in latest.items():
+            if key not in terminal:
+                candidates.setdefault(key, row)
+
+        if not candidates:
+            return {
+                "status": "skipped", "boxes": {},
+                "coverage": {"new_cases": 0, "pending": 0, "library": len(latest)},
+                "notes": {"reason": "没有新推荐或待复核案例"},
+            }
+
+        ordered = sorted(
+            candidates.values(),
+            key=lambda row: (str(row.get("pick_at") or ""), str(row.get("key") or "")),
+            reverse=True,
+        )[: int(p["max_cases"])]
+
+        label_report = load_available_outcomes(
+            self._outcomes_path(), evaluation_as_of=evaluation_as_of
+        )
+        labels = label_report["by_case_id"]
+        conflicts = set(label_report["conflicts"])
         verified = {"success": 0, "fail": 0, "pending": 0}
-        with open(self._cases_path(), "a", encoding="utf-8") as f:
-            for c in new_cases:
-                try:
-                    k = sources.sina_kline(c["symbol"], datalen=30)
-                except sources.FetchError:
-                    k = []
-                if not k or len(k) < 2:
-                    kline_fail += 1
-                    outcome, ret = "pending", None
+        raw, watch = [], []
+        new_events = 0
+        pending_count = 0
+
+        cases_path.parent.mkdir(parents=True, exist_ok=True)
+        with cases_path.open("a", encoding="utf-8") as stream:
+            for case in ordered:
+                key = case["key"]
+                previous = latest.get(key)
+                label = labels.get(key)
+                reason_code = None
+                ret = None
+                outcome = "pending"
+                evidence_level = "awaiting_pit_outcome_label"
+
+                if key in conflicts:
+                    reason_code = "conflicting_outcome_label_versions"
+                elif not case.get("pick_at"):
+                    reason_code = "recommendation_publication_timestamp_missing"
+                elif label is None:
+                    reason_code = "validated_outcome_label_not_yet_available"
+                elif label.get("symbol") != case.get("symbol"):
+                    reason_code = "outcome_symbol_mismatch"
+                elif label.get("signal_as_of") != case.get("pick_at"):
+                    reason_code = "outcome_signal_timestamp_mismatch"
+                elif label.get("case_id") != key:
+                    reason_code = "outcome_case_id_mismatch"
                 else:
-                    kline_ok += 1
-                    closes = [r0["close"] for r0 in k]
-                    ret = (closes[-1] / closes[-min(len(closes), p["horizon_days"])] - 1) * 100 \
-                        if closes[-min(len(closes), p["horizon_days"])] else None
-                    if ret is None:
-                        outcome = "pending"
-                    elif ret >= p["win_threshold"]:
+                    ret = float(label["forward_return"])
+                    evidence_level = "validated_pit_outcome"
+                    if ret >= float(p["win_threshold"]):
                         outcome = "success"
-                    elif ret <= p["lose_threshold"]:
+                    elif ret <= float(p["lose_threshold"]):
                         outcome = "fail"
                     else:
                         outcome = "pending"
-                verified[outcome] = verified.get(outcome, 0) + 1
-                case = {**c, "outcome": outcome, "ret_pct": round(ret, 2) if ret is not None else None,
-                        "horizon_days": p["horizon_days"],
-                        "note": "案例用于策略改进参考，不构成策略自动改写"}
-                f.write(json.dumps(case, ensure_ascii=False) + "\n")
+                        reason_code = "matured_outcome_inside_neutral_band"
+
+                verified[outcome] += 1
+                if outcome == "pending":
+                    pending_count += 1
+
+                record = {
+                    **case,
+                    "outcome": outcome,
+                    "ret_pct": round(ret * 100, 2) if ret is not None else None,
+                    "evidence_level": evidence_level,
+                    "label_id": label.get("label_id") if label else None,
+                    "label_source_ref": label.get("label_source_ref") if label else None,
+                    "evaluation_as_of": evaluation_as_of,
+                    "pending_reason": reason_code,
+                    "note": "只采用独立PIT OutcomeLabel；不构成策略自动改写",
+                }
+
+                # pending只在首次登记时追加；后续只在标签成熟或状态变化时追加新事件。
+                should_append = (
+                    previous is None
+                    or previous.get("outcome") != outcome
+                    or previous.get("evidence_level") != evidence_level
+                    or (outcome in {"success", "fail"} and previous.get("label_id") != record["label_id"])
+                )
+                if should_append:
+                    stream.write(json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n")
+                    new_events += 1
+                    latest[key] = record
+
+                pick_timestamp = case.get("pick_at") or "missing"
                 item = {
-                    "symbol": c["symbol"], "name": c["name"], "score": c["score"],
-                    "reason": (f"{c['unit']} 推荐案例：{c['reason'][:60]}…→ 验证结果 {outcome}"
-                               + (f"（{ret:+.1f}%）" if ret is not None else "（待验证）")),
-                    "evidence": case, "source_ids": [f"pool:{c['unit']}", "sina_kline"],
-                    "source_timestamp": str(c["pick_date"]),
-                    "risks": ["案例为事后验证，存在幸存者偏差，仅作参考"],
-                    "invalid_conditions": [],
+                    "symbol": case["symbol"], "name": case.get("name", ""),
+                    "score": case.get("score"),
+                    "reason": (
+                        f"{case.get('unit')}推荐案例：{case.get('reason', '')[:60]}…"
+                        f"→ PIT标签 {outcome}"
+                        + (f"（{ret * 100:+.1f}%）" if ret is not None else "（等待合格标签）")
+                    ),
+                    "evidence": record,
+                    "source_ids": [f"pool:{case.get('unit')}", "pit_outcome_ledger"],
+                    "source_timestamp": str(pick_timestamp),
+                    "risks": [
+                        "历史结果仅在标签成熟且来源时间校验通过后进入统计",
+                        "公开历史重建不证明原单元当时实际消费",
+                    ],
+                    "invalid_conditions": [
+                        "缺失推荐发布时间、标签版本冲突或标签未成熟时保持pending",
+                    ],
                 }
                 raw.append({**item, "box": "raw"})
-                if outcome in ("success", "fail"):
-                    watch.append({**item})
+                if outcome in {"success", "fail"} and evidence_level == "validated_pit_outcome":
+                    watch.append(item)
 
-        coverage = {"new_cases": len(new_cases), "library_total": len(done) + len(new_cases),
-                    "kline_ok": kline_ok, "kline_fail": kline_fail,
-                    "verified": verified}
-        return {"status": "success", "boxes": {"raw": raw, "watch": watch}, "coverage": coverage,
-                "publish": {"kind": "learning", "new_cases": len(new_cases),
-                            "verified": verified, "library_total": len(done) + len(new_cases)},
-                "notes": {"verified": verified, "note": "案例库为私有文件，摘要已发布到池"}}
+        stream.flush()
+        coverage = {
+            "cases_checked": len(ordered),
+            "new_case_events": new_events,
+            "library_total": len(latest),
+            "pending": pending_count,
+            "outcome_labels_available": len(labels),
+            "outcome_label_conflicts": len(conflicts),
+            "verified": verified,
+            "latest_kline_fetches": 0,
+        }
+        return {
+            "status": "success" if new_events or watch else "partial",
+            "boxes": {"raw": raw, "watch": watch},
+            "coverage": coverage,
+            "publish": {
+                "kind": "learning", "cases_checked": len(ordered),
+                "new_case_events": new_events, "verified": verified,
+                "pending": pending_count, "library_total": len(latest),
+            },
+            "notes": {
+                "outcome_source": str(self._outcomes_path()),
+                "outcome_label_conflicts": sorted(conflicts),
+                "latest_kline_fetches": 0,
+                "note": "U26只消费已验证OutcomeLabel；无标签案例保留pending并可重复复核",
+            },
+        }
