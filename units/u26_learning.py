@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from core import pool, sources
+from core import ai_feedback, pool, sources
 from core.unit import UnitBase
 
 STRATEGY_UNITS = ["u01_leader", "u02_second_leader", "u03_old_leader", "u04_ambush",
@@ -39,6 +39,10 @@ class U26Learning(UnitBase):
                 except (json.JSONDecodeError, KeyError):
                     continue
 
+        feedback_ingest = ai_feedback.ingest_all_xiaoyi_outputs(mode=self.mode)
+        feedback_comparison = ai_feedback.build_comparison_report(mode=self.mode)
+        comparison_path = ai_feedback.save_comparison_report(feedback_comparison, mode=self.mode)
+
         new_cases = []
         raw, watch = [], []
         for uid in STRATEGY_UNITS:
@@ -51,8 +55,16 @@ class U26Learning(UnitBase):
                                       "name": it.get("name", ""), "reason": it.get("reason", ""),
                                       "score": it.get("score"), "pick_date": r.get("data_date")})
         if not new_cases:
-            return {"status": "skipped", "boxes": {}, "coverage": {"new_cases": 0, "library": len(done)},
-                    "notes": {"reason": "无新案例（历史已全部沉淀）"}}
+            return {"status": "success" if feedback_ingest.get("ingested", 0) else "skipped",
+                    "boxes": {}, "coverage": {"new_cases": 0, "library": len(done),
+                    "ai_feedback_ingested": feedback_ingest.get("ingested", 0),
+                    "ai_feedback_skipped": feedback_ingest.get("skipped", 0),
+                    "ai_feedback_errors": len(feedback_ingest.get("errors", [])),
+                    "ai_feedback_events": feedback_comparison.get("event_count", 0),
+                    "ai_comparison_rows": feedback_comparison.get("comparison_rows", 0)},
+                    "notes": {"reason": "无新传统案例；多 AI 反馈支路已独立执行",
+                    "ai_feedback_errors": feedback_ingest.get("errors", []),
+                    "ai_comparison_path": str(comparison_path)}}
         new_cases = new_cases[: p["max_cases"]]
 
         kline_ok = kline_fail = 0
@@ -99,8 +111,13 @@ class U26Learning(UnitBase):
 
         coverage = {"new_cases": len(new_cases), "library_total": len(done) + len(new_cases),
                     "kline_ok": kline_ok, "kline_fail": kline_fail,
-                    "verified": verified}
+                    "verified": verified,
+                    "ai_feedback_ingested": feedback_ingest.get("ingested", 0),
+                    "ai_feedback_skipped": feedback_ingest.get("skipped", 0),
+                    "ai_feedback_errors": len(feedback_ingest.get("errors", [])),
+                    "ai_feedback_events": feedback_comparison.get("event_count", 0),
+                    "ai_comparison_rows": feedback_comparison.get("comparison_rows", 0)}
         return {"status": "success", "boxes": {"raw": raw, "watch": watch}, "coverage": coverage,
                 "publish": {"kind": "learning", "new_cases": len(new_cases),
                             "verified": verified, "library_total": len(done) + len(new_cases)},
-                "notes": {"verified": verified, "note": "案例库为私有文件，摘要已发布到池"}}
+                "notes": {"verified": verified, "note": "案例库为私有文件，摘要已发布到池", "ai_feedback_errors": feedback_ingest.get("errors", []), "ai_comparison_path": str(comparison_path)}}
