@@ -86,16 +86,15 @@ class SynchronizedUnitReplayTests(unittest.TestCase):
                 self.assertIn("replay", json.loads(stored["detail"]))
                 runlog = unit.store.box_events("runlog", run_id=receipt["run_id"], limit=1)
                 self.assertIn("replay", json.loads(runlog[0]["evidence_snapshot"]))
+            self.assertEqual([r["unit_id"] for r in receipts],
+                             ["u10_announcement", "u11_theme_sentiment",
+                              "u12_risk_profile", "u13_fund_flow"])
+            announcement_rows = units[0].store.box_events("pending", run_id=receipts[0]["run_id"])
+            self.assertEqual(len(announcement_rows), 1)
+            self.assertEqual(announcement_rows[0]["source_timestamp"], "missing")
         finally:
             for unit in units:
                 unit.store.conn.close()
-
-        self.assertEqual([r["unit_id"] for r in receipts],
-                         ["u10_announcement", "u11_theme_sentiment",
-                          "u12_risk_profile", "u13_fund_flow"])
-        announcement_rows = units[0].store.box_events("pending", run_id=receipts[0]["run_id"])
-        self.assertEqual(len(announcement_rows), 1)
-        self.assertEqual(announcement_rows[0]["source_timestamp"], "missing")
 
 
 if __name__ == "__main__":
