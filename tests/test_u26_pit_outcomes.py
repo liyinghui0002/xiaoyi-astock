@@ -5,7 +5,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from research.pit_backtest.engine import OutcomeLabel
-from research.pit_backtest.outcome_ledger import append_validated_outcomes
+from research.pit_backtest.outcome_ledger import append_validated_outcomes, load_available_outcomes
 from units.u26_learning import U26Learning
 
 
@@ -74,6 +74,32 @@ class U26PITOutcomeTests(unittest.TestCase):
         record = json.loads(self.cases.read_text(encoding="utf-8").splitlines()[-1])
         self.assertEqual(record["evidence_level"], "validated_pit_outcome")
         self.assertEqual(record["ret_pct"], 5.0)
+
+    def test_outcome_ledger_append_is_idempotent(self):
+        first = append_validated_outcomes(
+            self.outcomes, [matured_label()],
+            evaluation_as_of="2024-08-27T09:00:00+08:00",
+        )
+        second = append_validated_outcomes(
+            self.outcomes, [matured_label()],
+            evaluation_as_of="2024-08-27T09:00:00+08:00",
+        )
+        self.assertEqual(first["appended_count"], 1)
+        self.assertEqual(second["appended_count"], 0)
+        self.assertEqual(second["duplicate_count"], 1)
+
+    def test_tampered_outcome_ledger_row_is_not_consumed(self):
+        append_validated_outcomes(
+            self.outcomes, [matured_label()],
+            evaluation_as_of="2024-08-27T09:00:00+08:00",
+        )
+        row = json.loads(self.outcomes.read_text(encoding="utf-8").splitlines()[0])
+        row["forward_return"] = 0.99
+        self.outcomes.write_text(json.dumps(row) + "\n", encoding="utf-8")
+        loaded = load_available_outcomes(
+            self.outcomes, evaluation_as_of="2026-12-23T09:00:00+08:00"
+        )
+        self.assertEqual(loaded["by_case_id"], {})
 
     def test_missing_label_stays_pending_and_is_rechecked_without_duplicate_events(self):
         first = self.unit.analyze({"params": self.unit.params, "mode": "test"})
