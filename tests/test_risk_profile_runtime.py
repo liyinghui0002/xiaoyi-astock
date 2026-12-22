@@ -76,6 +76,9 @@ class RiskProfileRuntimeTests(unittest.TestCase):
                 self.assertEqual(payload["kind"], "risk_profile")
                 self.assertEqual(payload["high_risk"][0]["symbol"], "sh600001")
                 self.assertIn("ST/风险警示", payload["high_risk"][0]["flags"])
+                self.assertEqual(payload["persistent_risk"][0]["symbol"], "sh600001")
+                self.assertIn("ST/风险警示", payload["persistent_risk"][0]["flags"])
+                self.assertNotIn("当日跌停/接近跌停", payload["persistent_risk"][0]["flags"])
 
 
 if __name__ == "__main__":

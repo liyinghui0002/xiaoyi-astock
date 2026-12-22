@@ -205,7 +205,7 @@ class U06DemonRadar(UnitBase):
         if pending:
             boxes["pending"] = pending
         coverage = {"pre_filtered": len(pre), "fact_date": fact["data_date"],
-                    "data_limitation": "U11板块热度代理已可选关联到妖股候选；社媒讨论/谐音梗/传闻核验仍未接入",
+                    "data_limitation": "U10公告摘要、U11板块、U12周度持续风险、U13资金代理已可选旁证；社媒讨论/谐音梗/传闻核验与官方主力资金口径仍未接入",
                     "u11_output_available": bool(theme_payload),
                     "u11_theme_context_matched": theme_matched,
                     "u11_hot_theme_context_matched": hot_theme_matched,
