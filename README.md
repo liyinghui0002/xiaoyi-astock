@@ -56,7 +56,7 @@ python3 -m cli recover u05_ecosystem
 
 ## U28 低位反复异动与资金预布局观察（研究版）
 
-U28 独立运行并维护自己的观察记录，识别长期调整后多轮量价异动与回撤承接变化。当前为研究原型；PR #33分支已具备独立10:25（UTC+8）定时入口、watchdog补跑及手动入口，但PR尚未合入main，故尚未生产触发；不构成买入信号；规则与验证边界见 docs/self_learning/2026-12-23-pre-layout-radar.md。
+U28 独立运行并维护自己的观察记录，识别长期调整后多轮量价异动与回撤承接变化。当前为独立研究观察单元；PR #33已于2026-12-23合入main（merge `86d47df`），工作日10:25（北京时间）独立定时入口、watchdog补跑及手动入口已进入默认分支；首个生产schedule回执和跨workflow状态回读仍待验收；不构成买入信号；规则与验证边界见 docs/self_learning/2026-12-23-pre-layout-radar.md。
 
 
 ## 常山北明历史回放
@@ -177,15 +177,15 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - 2025-12-23单日截面并未发现候选；2026-09-16截面则为score62.3、rank1192、Top80未扫描。以上均为QTrade公共历史重建，不是小艺当年消费回执。
 
 
-## U28全市场事件队列研究原型（2026-12-23补充）
+## U28全市场事件队列研究实现（2026-12-23补充）
 
 - 在原top80日K路径之外，研究分支增加全市场快照异动队列：按5分钟时间槽建立20日基线，事件写入U28私有SQLite，保留180天原始快照和持续事件历史，每轮最多10只K线复核；原top80路径保持不变。
 - 已补齐Asia/Shanghai完整source_timestamp、collected_at先后校验和当前ST状态排除；Run 51166371265 / Job 158024605523 39/39通过。
-- 该路径仍要求成交额≥3,000万元及明显正向涨幅，不能覆盖所有慢速吸筹/低成交额情形；仅研究分支；独立定时入口已在PR分支实现，尚未进入main，故未生产触发。
+- 该路径仍要求成交额≥3,000万元及明显正向涨幅，不能覆盖所有慢速吸筹/低成交额情形；已合入main；独立定时入口现已配置在默认分支，等待首次生产schedule运行回执。
 
 
 
-## U28独立运行入口（研究分支，2026-12-23）
+## U28独立运行入口（已合入main，2026-12-23）
 
 - U28已在registry注册；此前缺少独立运行分组/cron，只有测试和被其他入口手动调用的能力。
 - 研究分支新增prelayout独立组、10:25（UTC+8）独立定时入口、watchdog补跑窗口及workflow_dispatch手动入口；U28不加入intraday/daily等其他策略组，失败隔离。
@@ -208,4 +208,10 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - U28独立组：`prelayout`，只启动`u28_pre_layout`；不属于U01–U27正式单元，不加入其他策略组。
 - 计划触发：工作日10:25（北京时间）；watchdog在10:25–11:30窗口补跑；提供workflow_dispatch手动入口。
 - 私有状态：`data/units/u28_pre_layout/state.sqlite`；现有`ci/snapshot.py`会将各单元`state.sqlite`纳入runtime-data快照（排除仅U08私有目录），不会上传`state.test.sqlite`。
-- 运行状态：上述调度代码和持久化测试仅在PR #33分支；PR仍Draft/open，未合并main，因此尚无生产schedule触发与连续运行回执。
+- 运行状态：PR #33已合入main（merge `86d47df146ef81477223b9bf4895bd4fd168828a`）；默认分支已包含上述cron/组/watchdog/dispatch。尚无该merge commit对应的schedule生产run；首次自动触发后仍需验证market_all新鲜度、U28私有SQLite跨workflow回读、20日基线预热、队列积压与连续运行稳定性。
+
+## U28启用状态更新（2026-12-23）
+
+- PR #33已合入main：`86d47df146ef81477223b9bf4895bd4fd168828a`。工作日10:25（北京时间）独立`prelayout` schedule、watchdog补跑和workflow_dispatch入口已进入默认分支。
+- 合并前修复main与PR同时新增`tests/test_pre_layout_signal.py`造成的冲突；合并保留双方测试，最终CI Run 51186030183与51186040815均SUCCESS，45/45。
+- 当前状态为“默认分支已启用定时配置，等待首次schedule运行回执”，不能提前宣称连续自动观察已验收。
