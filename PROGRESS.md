@@ -766,3 +766,11 @@
 - `tests/test_candidate_t_runtime.py`改为mock `sources.tencent_minute`的tick输入，真实经过`_intraday`与`_tick_window_observations`，并验证1/3窗口observed、6窗口insufficient_ticks、证据写入私有events及共享池仍只发布精简摘要。
 - 提交 `a31098f7e4c56ad993f13ca4fcf4306c58368886`；专项CI push Run `50988315931` / job `157412564983` Success，PR Run `50988325709` / job `157412600094` Success，编译、导入和工作流内全部runtime测试通过。
 - 新全市场真实行情隔离Runner `50988315973` / job `157412564835`正在执行，尚未取得最终回执；本条只记录代码和专项CI已验证，不提前宣称真实行情下窗口证据端到端已通过。
+
+
+## 2026-12-22 14:22｜E-56腾讯分钟tick时间格式修复（CI与真实复验待回执）
+
+- 新全市场Runner `50988315973` / job `157412564835`结构性验收成功，但回读U09私有events发现10条watch记录的1/3/6窗口全部为`invalid_tick_data`；故只确认字段/证据落库，未确认有效窗口计算。
+- 根因已通过现有腾讯分钟源探针确认：Runner `50982166320` / job `157392595272`读取158个tick，首个时间`0930`、末个时间`1336`；源适配器保留HHMM格式，U09此前只接受HH:MM或HH:MM:SS。
+- 隔离分支提交 `be798469c267115915d4154a07f6c8d2e9131491`：补充解析HHMM/HHMMSS；测试使用HHMM样本经过`_intraday`、窗口计算、私有事件落库与回读；Runner新增data_quality_ok/data_quality_failures，并将source_unavailable与minute_fail分开，避免误判依赖缺失。
+- 当前新专项CI Run `50989248167`、新全市场Runner Run `50989248046`正在执行；另一个旧逻辑全市场Runner `50989108464`也在执行。最终以包含修复的`be798469` Runner回执为准，不能用旧逻辑Runner替代。
