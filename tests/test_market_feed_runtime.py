@@ -200,7 +200,11 @@ class MarketFeedRuntimeTests(unittest.TestCase):
                 patch.object(pool, "POOL_TEST", shared_test),
                 patch.object(sources, "market_page", side_effect=market_page),
                 patch.object(sources, "market_count", return_value=300),
-                patch.object(sources, "tencent_quotes", return_value=missing_rows),
+                patch.object(sources, "tencent_quotes_with_report", return_value=(missing_rows, {
+                    "batches_total": 2, "batches_ok": 2, "batches_fail": 0,
+                    "failed_batch_indexes": [], "stopped_early": False,
+                    "symbols_requested": 100, "symbols_returned": 100,
+                })),
                 patch.object(sources, "sina_quotes", return_value=indexes),
                 patch.object(sources, "boards", return_value=[]),
                 patch.object(facts, "read_fact", side_effect=read_fact_side_effect),

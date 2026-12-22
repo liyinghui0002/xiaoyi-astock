@@ -101,17 +101,30 @@ def sina_kline(symbol: str, datalen: int = 120, scale: int = 240) -> list[dict[s
 # --------------------------------------------------------------- 腾讯实时快照（批量，S-01 备用源）
 
 
-def tencent_quotes(symbols: list[str]) -> dict[str, dict[str, Any]]:
-    """腾讯 qt.gtimg.cn 批量实时快照（新浪 sina_quotes 的备用源，S-01）。
-
-    自带涨跌幅字段，无需现价/昨收换算；单次批量上限约 60 只（URL 长度安全）。
-    字段映射与 sina_quotes/market_page 保持同名，供全市场快照降级重建。
-    """
+def tencent_quotes_with_report(
+    symbols: list[str], *, max_consecutive_failures: int = 3,
+) -> tuple[dict[str, dict[str, Any]], dict[str, Any]]:
+    """腾讯批量快照；逐批隔离失败，保留成功批次并返回失败回执。"""
     out: dict[str, dict[str, Any]] = {}
     syms = [to_sina_symbol(s) for s in symbols]
-    for i in range(0, len(syms), 60):
+    total_batches = (len(syms) + 59) // 60
+    failed_batches: list[int] = []
+    batches_ok = 0
+    consecutive_failures = 0
+    stopped_early = False
+    for batch_index, i in enumerate(range(0, len(syms), 60), start=1):
         chunk = syms[i : i + 60]
-        txt = fetch("https://qt.gtimg.cn/q=" + ",".join(chunk), encoding="gbk")
+        try:
+            txt = fetch("https://qt.gtimg.cn/q=" + ",".join(chunk), encoding="gbk")
+        except FetchError:
+            failed_batches.append(batch_index)
+            consecutive_failures += 1
+            if consecutive_failures >= max_consecutive_failures:
+                stopped_early = batch_index < total_batches
+                break
+            continue
+        batches_ok += 1
+        consecutive_failures = 0
         ts = ""
         for line in txt.strip().split(";"):
             line = line.strip()
@@ -128,10 +141,9 @@ def tencent_quotes(symbols: list[str]) -> dict[str, dict[str, Any]]:
                     "open": float(f[5]), "prev_close": float(f[4]), "price": float(f[3]),
                     "high": float(f[33]), "low": float(f[34]),
                     "change_pct": float(f[32]),
-                    "volume": float(f[6]) * 100,          # 手 -> 股
-                    "amount": float(f[37]) * 10000,       # 万 -> 元
+                    "volume": float(f[6]) * 100, "amount": float(f[37]) * 10000,
                     "turnover": float(f[38]) if f[38] else 0.0,
-                    "mktcap": float(f[45]) * 100000000 if f[45] else 0.0,   # 亿 -> 元
+                    "mktcap": float(f[45]) * 100000000 if f[45] else 0.0,
                     "nmc": float(f[44]) * 100000000 if f[44] else 0.0,
                     "pe": f[39] if f[39] else None,
                     "date": ts, "time": f[30][8:] if len(f[30]) > 8 else "",
@@ -139,13 +151,25 @@ def tencent_quotes(symbols: list[str]) -> dict[str, dict[str, Any]]:
                                 if len(f[30]) >= 14 else None,
                     "source": "tencent_quotes",
                     "source_timestamp": (f"{ts[:4]}-{ts[4:6]}-{ts[6:8]} "
-                                         + (f[30][8:10] + ":" + f[30][10:12] + ":" + f[30][12:14])
-                                         if len(f[30]) >= 14 else "missing"),
+                                         + (f[30][8:10] + ":" + f[30][10:12] + ":" + f[30][12:14]
+                                            if len(f[30]) >= 14 else "missing")),
                 }
             except (ValueError, IndexError):
                 continue
-    return out
+    return out, {
+        "batches_total": total_batches,
+        "batches_ok": batches_ok,
+        "batches_fail": len(failed_batches),
+        "failed_batch_indexes": failed_batches,
+        "stopped_early": stopped_early,
+        "symbols_requested": len(syms),
+        "symbols_returned": len(out),
+    }
 
+
+def tencent_quotes(symbols: list[str]) -> dict[str, dict[str, Any]]:
+    """兼容旧调用方：返回成功批次快照；失败批次由with_report版本局部隔离。"""
+    return tencent_quotes_with_report(symbols)[0]
 
 # --------------------------------------------------------------- 新浪排行接口（全市场分页）
 

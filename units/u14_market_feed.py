@@ -69,6 +69,8 @@ class U14MarketFeed(UnitBase):
         fallback_note = None
         fallback_rows = 0
         fallback_baseline_date = None
+        fallback_report = {"batches_total": 0, "batches_ok": 0, "batches_fail": 0,
+                           "failed_batch_indexes": [], "stopped_early": False}
         prev = facts.read_fact("market_all") or {}
         prev_payload = prev.get("payload") or []
         prev_syms = [r.get("symbol") for r in prev_payload if r.get("symbol")]
@@ -86,7 +88,7 @@ class U14MarketFeed(UnitBase):
             missing_syms = [sym for sym in prev_syms if sym not in seen]
             if missing_syms:
                 try:
-                    tq = sources.tencent_quotes(missing_syms)
+                    tq, fallback_report = sources.tencent_quotes_with_report(missing_syms)
                     for sym, quote in tq.items():
                         if sym in seen or not quote.get("price"):
                             continue
@@ -97,6 +99,7 @@ class U14MarketFeed(UnitBase):
                     fallback_note = (
                         f"Sina分页不完整（失败页={failed_pages}），腾讯快照补齐 "
                         f"{fallback_rows}/{len(missing_syms)} 只缺失股票；"
+                        f"腾讯批次失败 {fallback_report['batches_fail']}/{fallback_report['batches_total']}；"
                         f"名单基准日 {fallback_baseline_date}，可能遗漏基准日之后的新上市/退市股票"
                     )
                 except sources.FetchError as e:
@@ -117,6 +120,7 @@ class U14MarketFeed(UnitBase):
             "pages_ok": pages_ok, "pages_fail": pages_fail, "failed_pages": failed_pages,
             "sina_rows": sum(1 for r in rows if r.get("source") == "sina_rank"),
             "tencent_fallback_rows": fallback_rows,
+            "tencent_fallback_batches": fallback_report,
             "fallback_baseline_date": fallback_baseline_date,
             "unique_symbols": len(rows), "duplicates_removed": dup_removed,
             "market_count_reported": total, "reconciliation_gap": gap,
