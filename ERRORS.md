@@ -566,3 +566,8 @@
 - 首轮测试失败根因是隐私断言口径错误：U27会扫描共享池公开输出列表，因此记录U08公开输出的元数据引用；lineage不复制payload。测试已改为断言引用中无私有哨兵内容，且日报仍不展示U08私有字段。不是实际持仓泄露。
 - 全市场隔离Runner `51014732756` head `c0fde5732d3fb587f15b0e5e842401b7b7ad0a3a`截至本次回查仍in_progress；待最终机器摘要验证26个公开单元、输出lineage、消费引用和生产/测试隔离。
 - 修复验收触发遗漏：all-market workflow原push paths未包含`core/unit.py`，已加入，后续UnitBase变化会触发全市场Runner。
+
+
+- E-67补充：首轮`test_unit_lineage_receipt`失败（Run `51015707925`），原因是测试fake store缺少`close()`方法，属于测试夹具不完整；补齐后Run `51015736517` completed/success。
+- 全量审计发现UnitBase早期phase skip在进入analyze前返回，未提供consumed_facts/consumed_outputs字段。现将两类字段在初始回执中设为空数组，保证所有状态的回执结构稳定；新增早期跳过回归测试。
+- `ci/run_all_market_live_test.py`新增输出谱系机器审计：核对所有published输出lineage、run_id匹配、consumed引用结构及不复制payload；正反向单测已通过。带该机器审计的全市场Runner `51015640290`仍in_progress，等待最终结果。
