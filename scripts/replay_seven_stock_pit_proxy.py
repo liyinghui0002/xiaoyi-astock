@@ -324,6 +324,7 @@ def main():
     committed_at = commit_time()
     params = {"u03": u03.params, "u06": u06.params}
     results = {}
+    target_series_cache = {t["code"]: target_series(table, t["code"]) for t in TARGETS.values()}
     for day in sorted(target_days):
         next_day = calendar[calendar.index(day) + 1]
         valid, gate3, top3, gate6, top6 = day_gates[day]
@@ -415,12 +416,6 @@ def main():
                                              "u06_in_top40")} for t in targets],
             "u03": receipt3.get("status"), "u06": receipt6.get("status"),
         }, ensure_ascii=False), flush=True)
-
-    target_series_cache = {t["code"]: target_series(table, t["code"]) for t in TARGETS.values()}
-    # Rebuild outcomes now that the series cache is ready (kept separate from feature inputs).
-    for day, row in results.items():
-        for target in row["targets"]:
-            target["outcome_labels"] = forward_outcomes(target_series_cache[target["code"]], day)
 
     report = {
         "title": "Seven-stock T-20..T+20 U03/U06 proxy reconstruction",
