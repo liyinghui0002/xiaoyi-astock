@@ -388,7 +388,9 @@
 - 新增测试提交 `7fbb269ec6dad06726bd5f55078a3014f76ae1d4`，CI更新提交 `9196102b5f050f40b65d94484c3f2922ea1078e2`，真实数据脚本提交 `74dfe01415a92813ddc6903dc6e04ccc220e7fe9`，独立工作流提交 `4de6bd86daff7ac9e581d492c29bf731db1c59f7`。Runner结果待回读。
 
 
-- U15首轮Runner问题定位：四个合成指数平均涨幅实际为+0.775%，低于既有+1.0%偏暖阈值，正确分类为“中性”；只修正测试预期（E-34），不动业务阈值。真实来源Runner在发请求前因ci脚本未加仓库根目录而无法import cli，按E-26/E-28既有方案修复sys.path（E-35）。修正提交分别为 d0a03650edc110c32b96aada17f6f57b9d2c326a、5543d62f1b77b1d6663a206a335020940eb8bac0，等待Runner复验。
+- U15首轮Runner问题定位：四个合成指数平均涨幅实际为+0.775%，低于既有+1.0%偏暖阈值，正确分类为“中性”；只修正测试预期（E-34），不动业务阈值。真实来源Runner在发请求前因ci脚本未加仓库根目录而无法import cli，按E-26/E-28既有方案修复sys.path（E-35）。修正提交分别为 d0a03650edc110c32b96aada17f6f57b9d2c326a、5543d62f1b77b1d6663a206a335020940eb8bac0；U15合成CLI Runner 50967054381 与真实来源Runner 50967186720 均Success，E-34/E-35已关闭。
 
 
 - **U16首次CLI启动发现注册表ID错配（E-36）**：实际实现/UNITS注册ID为 u16_prewarm，但 registry.PLANNED 写成 u16_warmup，导致CLI返回not_implemented。已将规划表键修正为 u16_prewarm，并同步修正测试与真实数据Runner；U16业务代码未改。修复提交 registry ac71625fb3b0212c76aaad884b3f0496d3ce73ea、测试 4083722afbefbbfe2684f55603a77696bb7743f2、真实数据Runner e9dfa58590acca38ecd0f0ddbb46c88624137e1b，等待Runner复验。
+
+- **U16测试断言修正（E-37）**：U16完整CLI已成功生成watch并发布，测试却误把store内部raw初始事件数当作receipt.written.raw契约；已只删除该冗余断言，保留watch、事实消费、发布、自检及隔离断言，不改业务代码。修正提交 6e764b538117a9cc1c04e3d00ae1e4fd47ccb9ac，待Runner复验。
