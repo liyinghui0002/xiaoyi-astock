@@ -45,10 +45,12 @@ class U26LearningTests(unittest.TestCase):
                  patch("units.u26_learning.sources.sina_kline",
                        side_effect=[self.short_rows, self.full_rows]):
                 first = self.unit.analyze({"params": self.unit.params})
+                self.assertEqual(first["status"], "partial")
                 self.assertEqual(first["coverage"]["verified"]["pending"], 1)
                 self.assertEqual(len(case_path.read_text(encoding="utf-8").splitlines()), 1)
 
                 second = self.unit.analyze({"params": self.unit.params})
+                self.assertEqual(second["status"], "success")
                 self.assertEqual(second["coverage"]["verified"]["success"], 1)
                 self.assertEqual(second["coverage"]["cases_appended"], 1)
                 records = [json.loads(line) for line in case_path.read_text(encoding="utf-8").splitlines()]
@@ -69,6 +71,7 @@ class U26LearningTests(unittest.TestCase):
                 second = self.unit.analyze({"params": self.unit.params})
                 records = case_path.read_text(encoding="utf-8").splitlines()
                 self.assertEqual(len(records), 1)
+                self.assertEqual(second["status"], "partial")
                 self.assertEqual(second["coverage"]["unchanged_pending"], 1)
 
 
