@@ -906,3 +906,15 @@
 - 测试：新增同一行日期提取与日期缺失降级测试；原U10 CLI测试继续验证无日期时保留missing。首轮CI Run 51008156785暴露正向日期测试未提取；已将行结束标记定位改为从链接起点搜索并增加辅助函数断言，最终CI待回执。
 - 真实来源证据：新浪公告列表页与公告详情页均可见公告日期；当前尚未取得GitHub全市场Runner最终回执，真实行情覆盖待确认。
 - 本次变更仅限隔离分支；不改公告分类/策略评分/候选逻辑，不触碰main或PR合并。
+
+
+## 2026-12-22 16:13｜U13→U06修复后真实全市场联合复验通过
+
+- Runner：51007561986 / job 157475455947，head SHA 70e44a9a2a81825da66b6c5f78b81cdb05478297，run/job completed/success。
+- 行情：market_all恢复5,582只，新浪分页56/56成功、0失败、0重复、对账差0；source=sina_rank。
+- 单元：26个公开单元全部出现，24 success、2按职责/时段skipped、0 failed；U08私有持仓排除；production_state_dbs=[]、production_shared_outputs=[]，本轮写入test隔离目录。
+- U13：success，发布25条资金观察，分钟请求10成功、0失败。
+- U06：success，读取到同轮U13输出（u13_output_available=true），真实匹配1只；另读取U11普通题材上下文6只。证明将U13前置于U06后，真实同轮消费链路已出现正向匹配。
+- U10：success，12个标的fetch_ok=12、fetch_fail=0，获取96条公告；retrieved_at留痕。该Runner使用U10日期解析前一提交70e44a9，尚未包含本轮最新publish_date解析代码，不能据此宣称日期解析已真实验证。
+- U09：1/3/6分钟窗口各10条observed，数据质量失败0。
+- 边界：这是真实行情事实驱动的隔离test Runner，不是生产state/shared_pool写入或自然schedule准时性验收。自动schedule仍单独跟踪。
