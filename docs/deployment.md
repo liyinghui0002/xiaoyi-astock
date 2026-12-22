@@ -91,7 +91,7 @@ GitHub 网页 → Actions → xiaoyi-scheduled-run → Run workflow：
 
 - 当前已证实：工作流 active；手动运行链路可成功；本次可见运行记录中没有 2026-12-22 schedule 事件；主线 Runner 旧版存在生命周期异常隔离缺口；Runner 旧版还会丢弃单元跳过说明。
 - 当前未证实：GitHub 内部调度服务对具体 cron slot 的处理原因。仓库 Actions permissions/Policies 设置接口不在当前连接器可读取范围。手动执行成功只能证明 Actions 并非整体关闭，不能排除仓库/账户/组织级 workflow execution policy 允许 workflow_dispatch、却限制 schedule 事件；这是尚未核实的重点候选。关联 cron 的提交者与手动触发者均为 liyinghui0002，未发现 actor 失效迹象，但无法读取 GitHub 后台调度队列/账号管理状态作最终排除。若需最终确认，需在仓库 Settings → Actions → Policies 检查允许事件与 actor 规则，并确认账户/组织级策略未覆盖。
-- 不以手动生产触发代替自动触发修复；不修改 cron 时间、不动 main、不合并 PR。PR #30 的回执可观测性与 Runner 生命周期隔离定向测试已通过 8/8；仍未合入 main。下一步按 U14 数据供给及其下游单元逐项检查当天数据日期、输入事实、输出、持久化和恢复。
+- 不以手动生产触发代替自动触发修复；不修改 cron 时间、不动 main、不合并 PR。PR #30 的回执可观测性与 Runner 生命周期隔离定向测试已通过 8/8；仍未合入 main。下一步只定位 schedule 事件为何未创建，以及盘中分组是否真正启动；不设置新鲜度门禁，不把持久化/恢复纳入当前启动排障。
 
 ### 5. runtime-data 真实状态回读（2026-12-22）
 
@@ -106,5 +106,5 @@ GitHub 网页 → Actions → xiaoyi-scheduled-run → Run workflow：
 - 用户明确当前不需要新增数据新鲜度门禁，也不把持久化、状态恢复作为启动前提。当前只定位：schedule 是否产生事件 → Runner 是否真正启动 → 盘中分组是否进入目标单元 → Sina/Tencent 接口是否可访问并返回数据。
 - 已回读 2026-12-21 手动 run 50834983853 / job 156893095377：U14 成功采集 5,582 只股票（56 页成功、0 页失败、与市场总数差 0），指数 5 条、行业板块 49、概念板块 172；U01 日线 24/24 成功；U09 候选输入 36、评估 10、分时失败 0；U13 分时成功 10、失败 0；U18 quote_fail=0、minute_fail=0。这证明这些新浪/腾讯来源在该次 GitHub Runner 执行时可以访问，不能证明 12-22 schedule 已经访问。
 - 12-22 schedule 事件数仍为 0，因此当天工作流没有启动，今天没有任何来源请求是当前最直接的解释；不能把“没有今天的数据”误判成数据源本身故障。
-- 已在本 PR 分支新增只读诊断脚本 ci/source_smoke.py 和 source-connectivity-smoke.yml。它在 GitHub Runner 上逐项探测新浪市场总数/分页、指数、行业/概念、日线及腾讯分时；只做诊断，不写生产数据、不改 schedule、不成为生产门禁。当前 Actions run 50949588511 正在排队/执行，需回读日志后再判定来源现状。
-- 代码观察：U14 是 intraday/auction/close 分组的首个单元；U01/U09 等 intraday 单元排在 U14 后面。只要 schedule 事件没有创建，U14 和下游单元就不会被唤醒。U14 对 Sina 行情分页采用 HTTP + 3 次重试；Tencent 分时采用 HTTPS + 3 次重试。fetch_json 的 JSON 解析异常没有统一包装为 FetchError，这是待 smoke 结果后再判断是否需修的具体适配层问题。
+- 已在本 PR 分支新增只读诊断脚本 ci/source_smoke.py 和 source-connectivity-smoke.yml。首轮 run 50949588511 失败是探针自身缺少项目根目录 sys.path，未请求任何源站；修复后 run 50949700134 success，日志回读确认 8/8：新浪市场总数 5582、分页 1/2 各 100 条、指数 3 条、行业 49、概念 172、日线 5 条、腾讯分时 31 ticks。它只做诊断，不写生产数据、不改 schedule、不成为生产门禁。
+- 代码观察：U14 是 intraday/auction/close 分组的首个单元；U01/U09 等 intraday 单元排在 U14 后面。只要 schedule 事件没有创建，U14 和下游单元就不会被唤醒。U14 对 Sina 行情分页采用 HTTP + 3 次重试；Tencent 分时采用 HTTPS + 3 次重试。只读探针已证明这些测试端点当前可从 GitHub Runner 访问；fetch_json 的 JSON 解析异常未统一包装为 FetchError，是潜在适配层韧性问题，不是本轮已证实的故障，不先行改造。
