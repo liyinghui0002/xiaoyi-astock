@@ -794,7 +794,7 @@
 - 证据：Run 51120332280 / Job 157863945624；U09前置单测通过，test_cli_test_run_consumes_watch_and_persists_only_to_test_paths断言失败，回执为skipped != success。
 - 根因：该fixture目的是验证CLI生命周期、共享池消费和test路径隔离，却调用cli.main(["run","u09_candidate_t","--test"])，没有显式绕过真实时钟时段检查；在非intraday时段UnitBase按契约正确skipped。
 - 修复：仅将fixture入口改为cli.main(["run","u09_candidate_t","--test","--force"])；不改U09 expected_phases、不改生产调度、不改变单元时段保护。
-- 验收：修复后最新fact-lineage Run 51120811107已排队；完成前不标记通过。
+- 验收：fact-lineage Run 51123365541（push）和51123382158（PR）均success，116项/28组通过。
 - 预防：纯CLI生命周期fixture若不测试时段行为，必须使用--force或注入固定交易时钟；时段校验本身另设正反向测试。不得为迎合测试移除生产时段保护。
 
 ### E-81 GitHub文件编辑将换行写成字面反斜杠n导致可选资金适配模块导入失败（已修复）
@@ -803,7 +803,7 @@
 - 证据：fact-lineage Run 51120440734 / Job 157864312120；compile touched units成功，但Import touched units失败，错误为SyntaxError: unexpected character after line continuation character，定位core/capital_flow.py第284行。
 - 根因：通过GitHub Contents API更新文本时，编辑脚本把转义字符串\n作为字面内容写入文件，没有在提交前回读检查关键行/语法。
 - 修复：回读文件，确认字面反斜杠n后替换为真实换行；随后将U13轮换逻辑和测试一起纳入最新代码提交。
-- 验收：后续Run 51120558069、51120612118已通过compile/import，但被既有U09时段fixture失败挡住后续测试；修正U09 fixture后Run 51120811107排队，等待全量测试回执。
+- 验收：最终fact-lineage Run 51123365541/51123382158 success，116项/28组通过，compile/import成功。
 - 预防：对通过API写入的Python文件，提交后必须回读关键片段并检查是否存在意外字面\n；至少等待compileall/import步骤成功，再判断业务测试。
 
 
@@ -813,7 +813,7 @@
 - U09按契约拒绝消费与market_all日期不一致的U04输出，候选数为0，并因无可回标历史样本返回skipped。状态skipped本身是正确的；测试期望success与夹具日期不一致才是问题。
 - 因此，E-80原先“测试未使用--force”的根因判断被本更正取代；--force保留为显式绕过时段的CLI选项，但不是本次根因修复。
 - 最小修复：测试日期通过core.clock.today_str()动态生成；market_all行source_timestamp和fact data_date使用同一fixture_date；U04发布自然使用当日日期；U03 stale样本动态设为前一日；intraday_bars日期断言改为fixture_date。未修改U09日期校验、数据血缘或生产逻辑。
-- 修复后Runner 51121752491排队，等待验证。
+- 修复后fact-lineage Run 51123365541/51123382158 success，U09日期夹具测试通过。
 
 
 ### E-82 U10 CLI fixture把retrieved_at固定为历史日期（已修正测试断言）
@@ -822,7 +822,7 @@
 - 证据：Run 51121752491 / Job 157868929224、Run 51121864254 / Job 157869315412，均在test_u10_runs_from_cli_and_publishes_mocked_bulletin_evidence失败，实际retrieved_at日期为2026-12-23。
 - 根因：测试验证的是系统采集时间retrieved_at，却把断言写成固定旧日期；与U10业务逻辑无关。
 - 修复：测试改为与core.clock.today_str()比较；不改公告发布时间、market_all.data_date、U10解析或生产逻辑。
-- 验收：Run 51122129009执行中，待回执。
+- 验收：fact-lineage Run 51123365541/51123382158 success；U10公告测试通过。
 - 预防：源发布时间、行情data_date、系统retrieved_at是三个不同时间字段；测试必须明确比较对象，固定fixture日期不能用来断言系统当前采集时间。
 
 
@@ -832,7 +832,7 @@
 - 证据：Run 51122129009 / Job 157870249095；失败点为tests/test_double_check_runtime.py第119行，断言fund_flow_output_available。
 - 根因：market_all fixture固定data_date=2026-12-22，而U13公开输出通过pool.publish按Runner当前上海日期写为2026-12-23；U19按设计拒绝消费日期不一致的资金输出。业务日期保护正确。
 - 修复：U19正向资金匹配和无U13输出两套fixture均使用core.clock.today_str()生成market_all.data_date；未改U19同日校验、资金匹配逻辑或U13输出契约。
-- 验收：最新Run 51122439372 queued，等待最终回执。
+- 验收：fact-lineage Run 51123365541/51123382158 success；U19同日资金输出匹配测试通过。
 - 预防：所有联合CLI fixture必须让共享market_all与同轮pool.publish输出使用同一测试日期；若要验证stale路径，应单独构造前一日输出，不应让正常正向测试隐含日期错配。
 
 
@@ -842,7 +842,7 @@
 - 证据：Run 51122518459 / Job 157871608462；test_u23_summarizes_daily_history_and_risk_overlap_without_private_db_access断言失败，total_recommend实际0、预期3。
 - 根因：测试只patch了units.u23_daily_review.today_str为2026-12-22，但core.pool模块已单独导入today_str；pool.publish仍使用Runner真实日期2026-12-23，U23按日期分组时将这些输出排除。
 - 修复：两个U23测试场景都同时patch pool.today_str为同一个固定日期；不改U23业务筛选逻辑、生产日期或共享池契约。
-- 验收：最新Run 51122976313执行中，等待完整回执。
+- 验收：fact-lineage Run 51123365541/51123382158 success；U23每日复盘测试通过。
 - 预防：凡测试patch某模块导入的时钟函数，检查所有生产者/消费者模块是否各自持有独立导入别名；需要同日发布时必须同时固定pool.publish的时钟。
 
 
@@ -852,7 +852,7 @@
 - 证据：Run 51122976313 / Job 157873232953；test_demon_theme_integration.py中U10/U11/U13匹配状态均失败。
 - 根因：测试market_all事实日期固定为2026-12-22，但pool.publish默认使用Runner当前日期2026-12-23；该文件没有像U23测试那样patch pool.today_str。U12特定历史快照测试已有单独patch，保留其前一日/多日前语义。
 - 修复：在run_u06共享fixture上下文中固定pool.today_str为2026-12-22；嵌套的U12 prior snapshot仍可覆盖为2026-12-18。未改U06跨单元新鲜度校验、评分或生产共享池日期。
-- 验收：最新fact-lineage Run待回执。
+- 验收：fact-lineage Run 51123365541/51123382158 success；U06跨单元主题/公告/资金证据匹配测试通过。
 - 预防：多单元集成fixture必须统一market_all事实日期和所有pool.publish日期；若有历史快照测试，显式保留其日期偏移并单独断言。
 
 
