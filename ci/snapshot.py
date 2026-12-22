@@ -39,6 +39,32 @@ def git(*args: str, check: bool = True, env=None) -> subprocess.CompletedProcess
                           capture_output=True, text=True, env=env)
 
 
+
+def _migrate_legacy_outputs() -> None:
+    """一次性把旧版 shared_pool/outputs 迁移到各提供方自己的 exports。"""
+    legacy = DATA / "shared_pool" / "outputs"
+    if not legacy.is_dir():
+        return
+    for provider in sorted(legacy.iterdir()):
+        if not provider.is_dir() or provider.name in EXCLUDE_UNITS:
+            continue
+        src_latest = provider / "latest.json"
+        src_events = provider / "events.jsonl"
+        if not src_latest.is_file() and not src_events.is_file():
+            continue
+        dst = DATA / "units" / provider.name / "exports"
+        # 不覆盖已经存在的新格式数据；只迁移尚无 exports 的旧单元。
+        if dst.exists():
+            continue
+        dst.mkdir(parents=True, exist_ok=True)
+        for src in (src_latest, src_events):
+            if src.is_file():
+                shutil.copy2(src, dst / src.name)
+        print(f"[restore] legacy outputs migrated: {provider.name} -> units/{provider.name}/exports")
+    # 不再让旧的中心 outputs 目录参与后续运行或新快照。
+    shutil.rmtree(legacy, ignore_errors=True)
+
+
 def restore() -> None:
     r = git("fetch", "--depth=1", "origin", BRANCH, check=False)
     if r.returncode != 0:
@@ -47,6 +73,7 @@ def restore() -> None:
     # 只取 data/，不碰工作区代码
     git("checkout", "FETCH_HEAD", "--", "data")
     git("reset", "-q", "--", "data")  # 取消暂存，避免污染后续 main 提交
+    _migrate_legacy_outputs()
     n = 0
     for gz in DATA.rglob("*.json.gz"):
         raw = gz.with_suffix("")  # *.json
