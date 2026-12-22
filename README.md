@@ -118,3 +118,11 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - 主数据源缺失时必须尝试替代源、历史归档、交易所/公司披露及标注清楚的代理数据；未能恢复的字段登记DATA_CAPABILITY_GAP，继续其他可跑样本。
 - 分开报告ACTUAL_SYSTEM_OUTPUT、ORIGINAL_COUNTERFACTUAL_REPLAY、PROXY_REPLAY、ENHANCED_EXPERIMENT；不得把增强策略发现冒充原策略能力。
 - 强制流程：docs/self_learning/2026-12-23-counterfactual-replay-required.md。
+
+### 龙头与妖股反事实回放：全市场历史数据恢复启动（研究分支）
+
+- 新增研究脚本 `scripts/replay_leader_demon_baostock.py` 和隔离workflow `.github/workflows/replay-leader-demon.yml`，先以2024-11-13为单日验收点，调用BaoStock历史日期证券列表及不复权日K，重建当日历史A股池并逐级计算U03成交额Top60、U06涨幅/成交额Top40硬门槛。
+- 首次Actions run 51195041851虽为workflow success，但输出历史证券池0行；回查发现证券代码正则多转义，**该次运行判为无效，不计入回测成果**。
+- 已修正正则，并加入历史股票池非空、日行情覆盖率至少90%、三只妖股目标行均存在的fail-closed质量门；证据artifact即使质量门失败也保留。
+- 修正后run 51195087214正在执行；加入质量门后的run 51195346706已排队。尚无有效历史市场结果，不提前宣称U03/U06已发现或漏选任何目标。
+- 该路线仅做事后公开历史重建，不证明小艺当时采集/消费；不改生产参数、生产状态、main或调度。BaoStock官方接口说明见 https://github.com/baostock/baostock/blob/master/docs/pythonAPI.md。
