@@ -45,7 +45,7 @@ def is_complete_market_fact(fact: dict[str, Any]) -> bool:
 
 
 def restore_market_universe(target_pool: Path) -> dict[str, Any]:
-    """Fetch/decompress only market_all/latest.json.gz into target_pool."""
+    """Fetch/decompress the newest verified complete market_all snapshot into target_pool."""
     fetch = subprocess.run(
         ["git", "fetch", "--depth=1", "origin", BRANCH],
         cwd=ROOT, capture_output=True, text=True, check=False,
@@ -99,7 +99,7 @@ def restore_market_universe(target_pool: Path) -> dict[str, Any]:
         print(json.dumps(result, ensure_ascii=False, default=str))
         return result
 
-    data_date = str(fact.get("data_date") or latest_path.split("/")[-2])
+    data_date = str(fact.get("data_date") or selected_path.split("/")[-2])
     destination = target_pool / "facts" / "market_all" / data_date / "latest.json"
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_text(json.dumps(fact, ensure_ascii=False), encoding="utf-8")
