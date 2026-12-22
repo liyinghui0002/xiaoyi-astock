@@ -66,8 +66,7 @@ def main() -> int:
                 "rule_version": "v2.0.0",
                 "payload": {"recommend": [{"symbol": "sh600003", "name": "昨日候选"}], "candidate": []},
             }
-            (u01_dir / "events.jsonl").write_text(json.dumps(yesterday, ensure_ascii=False) + "
-", encoding="utf-8")
+            (u01_dir / "events.jsonl").write_text(json.dumps(yesterday, ensure_ascii=False) + "\n", encoding="utf-8")
             pool.publish(
                 "u01_leader",
                 {"recommend": [{"symbol": first["symbol"], "name": first.get("name"), "score": 88}],
