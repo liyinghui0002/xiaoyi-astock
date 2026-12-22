@@ -453,3 +453,9 @@
 - **当前验证状态**：workflow `PIT backtest mechanism CI`已创建，等待Actions针对本分支精确HEAD运行；在读取run/job/测试数量前不报通过。
 - **明确未完成**：U01/U03/U06单元适配、点时全市场universe/退市/ST/历史板块成员、公告/舆情/资金多源时间线、成本与涨跌停成交模型、purged walk-forward和样本外评估。
 - **前轮结果降级**：QTrade七股Run 51196297580只保留为事后探索；因当时使用`require_collected_by_asof=False`、人为把历史日期15:00写成source_available_at、使用2026代码基线且缺完整点时universe，不能称严格盲测/历史系统能力证明。详见E-54与机制说明。
+
+### 十二-J验证回执补充（2026-12-23）
+
+- PIT机制已升级v0.2：增加`source_published_at`与`UniverseSnapshot`，覆盖来源发布时间先后、点时universe、退市证券纳入及完整市场声明门槛。
+- **精确验证**：Actions Run `51198119093` / Job `158134024822`，测试SHA `46be16af8f54d39256fba85d3ae5020a3c519aca`，SUCCESS，41/41：PIT引擎25、ReplayContext 11、同步多单元回放2、证据时间完整性3。
+- 代码当前仅在研究分支`gpt/pit-backtest-mechanism-20261223`，未合并main；未改生产策略或调度。U01/U03/U06自动适配、真实历史数据入库和walk-forward仍待推进。
