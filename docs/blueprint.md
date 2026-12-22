@@ -2081,3 +2081,13 @@ Candidate-T必须区分“策略研究观察资格”与“当前具备日内做
 - U14源时间审计：5,582行全为time_only，full_datetime=0、missing=0，按source汇总总数与市场行数相等；不把time-only解释成完整源端日期时间。
 - 26个公开单元24 success、2 skipped、0 failed；market_fact_version唯一消费版本数=1；输出谱系25/25、110条引用；生产状态库/共享输出均为空。
 - U09跨运行forward label和U07跨日review在隔离新库中均为0，真实效果仍需后续时段积累。
+
+
+### 61.3 U18复用U09共享bar的可选依赖契约
+
+1. U18读取intraday_bars仅作可选优化，不加入必需uses_facts，不改变U18独立启动能力。
+2. 只有bar事实data_date与当前market_all一致、quality.market_fact_version匹配、单标的market_fact_ref.fact_version匹配时才复用。
+3. 用可用bar累计量额计算VWAP，以5m/30m high/low形成日内区间；time-only精度不补造日期时间。
+4. 缺失/过期/错版/无可用VWAP时逐标的回退原tencent_minute，不阻塞其他标的。
+5. coverage记录shared_bar_symbols_used、minute_fetch_symbols、shared_bar_fact_usable/stale；source_ids区分fact:intraday_bars与tencent_minute。
+6. 生产intraday组本来U09先于U18；全量隔离组中U18先于U09，故全量验收验证fallback路径，专项CLI测试验证共享bar复用路径。不得为共享bar修改生产时序。
