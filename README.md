@@ -221,3 +221,10 @@ U09保留原intraday运行点，同时在daily组U03/U04/U07完成后增加一�
 - U09 coverage新增`bar_profile_symbols`、`bars_5m_count`、`bars_30m_count`和`bar_time_precision`，将候选级bar实际形成数量带入Runner回执，避免只凭minute_fail=0推断bar已经形成。
 - fact-lineage Run `51020362223`已在head `83ab96fb0315c9404f6d7f0dcb4516c4b264caf7` completed/success。
 - all-market-live-test Run `51020362399`同head仍在运行；待回执后才能写入真实候选bar数量。
+
+### 2026-12-22｜U09前瞻回标与U07跨日遗漏复盘（试运行接入）
+
+- U09开始从前次同日观察事件读取基准分钟与价格，仅当后续分钟tick实际达到1/3/6分钟目标时，向history旁挂箱追加回报；原watch观察不覆盖，乱序/跨日/源缺失不生成标签。
+- U07开始复核此前被五套策略遗漏的原始样本；跨日后记录当前价格变化及五套策略是否补发现，作为history旁挂事件，不改原始遗漏事件。
+- fact-lineage Run 51022776455 completed/success，新增前瞻回标、乱序保护和跨日复盘测试通过。
+- all-market-live-test Run 51022776401（head 660abdc）仍在执行；隔离全市场真实运行回执待完成。前瞻标签真实成熟需要后续盘中跨运行积累，不能由本轮合成测试代替。
