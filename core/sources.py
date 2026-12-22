@@ -37,6 +37,17 @@ def quote_source_timestamp(row: dict[str, Any]) -> str:
     return "missing"
 
 
+def source_time_evidence(row: dict[str, Any]) -> dict[str, str]:
+    """Classify provider time evidence without promoting time-only fields to timestamps."""
+    timestamp = quote_source_timestamp(row)
+    if timestamp != "missing":
+        return {"precision": "full_datetime", "source_timestamp": timestamp}
+    time_only = str(row.get("source_time") or row.get("ticktime") or row.get("time") or "").strip()
+    if time_only and time_only != "missing":
+        return {"precision": "time_only", "source_timestamp": "missing"}
+    return {"precision": "missing", "source_timestamp": "missing"}
+
+
 def aggregate_intraday_bars(ticks: list[dict[str, Any]], interval_minutes: int) -> list[dict[str, Any]]:
     """Aggregate ordered provider minute ticks into OHLC bars with guarded volume deltas.
 
