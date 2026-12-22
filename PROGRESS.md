@@ -55,7 +55,7 @@
 | U09 | u09_candidate_t | Candidate-T 非持仓做T | ✅ v2.1.1前瞻回标范围修正 | 仅对已具备intraday last_time/last_price基线的eligible观察做后续分钟回标；research-only早期观察不再反复请求分钟源；真实跨运行成熟标签仍待持续积累 |
 | U10 | u10_announcement | 公告/公司事件/政策情报 | ✅ v2.0.1公告抓取/事件身份/版本/首次可用时间 | 同一event_id+event_version重复采集保留最早available_at/first_observed_at，每轮更新observed_at；128项CI通过；公告正文核验和完整公司历史仍待补 |
 | U11 | u11_theme_sentiment | 题材/产业链/社会舆情 | ✅ v2.0.1板块热度/可选U10事件关联 | 同日U10公告按股票代码关联到板块领涨股，标记observed_same_symbol_same_market_date及unverified_listing；不改题材分数；社媒讨论/传闻核验仍待补 |
-| U12 | u12_risk_profile | 公司历史与风险档案 | ✅ v2.0.2周度快照/监管股权公告观察箱 | 同日U10监管/股权类公告线索可进入独立announcement_watch，即使公司未触发快照风险阈值；仍标unverified_listing，不自动升为high_risk或改变评分；历史诉讼/监管/曾用名档案仍待接入 |
+| U12 | u12_risk_profile | 公司历史与风险档案 | ✅ v2.0.3周度快照/监管股权公告观察箱已落库 | 同日U10监管/股权类公告线索发布为announcement_watch，并在本单元以标准watch箱持久化、report可回读；仍标unverified_listing，不自动升为high_risk或改变评分；历史诉讼/监管/曾用名档案仍待接入 |
 | U13 | u13_fund_flow | 资金行为与市场资金数据 | 🟡 v2.1隔离分支/代理+可选供应商估算 | 保留原代理；新增THS排行一次/轮、Eastmoney每轮默认1只轮换；AkShare可选依赖、默认关闭；所有供应商记录unverified；AkShare 1.20.88版本留痕；fixture CI通过119项/28组；单标的THS/Eastmoney只读探测各1次成功，但未提升信任等级 |
 | U14 | u14_market_feed | 公共行情采集与快照 | ✅ v2 框架/全市场采集 | 真实隔离Runner 5,582只、56页、0失败/重复、对账差0；Sina rank全市场source_timestamp仍missing（不伪造） |
 | U15 | u15_premarket | 盘前外部市场回顾 | ✅ v2 完成 | GPT复验：CLI隔离与4指数真实来源均通过；源时间存在跨市场不同步，已记录 |
@@ -1345,3 +1345,12 @@
 - U12最新全市场隔离Runner Run 51136258324 / Job 157919821288，检出SHA 5ddea2cb5afe7e62a8b07ac4aa213ed725505389，completed/success；26公开单元24 success/2 skipped/0 failed；U10/U11/U12分别运行v2.0.1/v2.0.1/v2.0.2。
 - 真实隔离数据中U12 flagged_total=60/5582；announcement_context_status=matched；announcement_watch_symbols=5、announcement_watch_events=7；announcement_linked_risk_symbols=0，说明这7条是未核验独立观察线索，没有被错误提升为已确认风险；U12输出已发布共享池。
 - isolation回读production_state_dbs=[]、production_shared_outputs=[]；本次没有写生产数据库/生产共享输出。U11本次先于daily U10运行，故早期intraday receipt仍可能unavailable；U12晚于U10，成功读取同日输出。后续U11轮次可读取已产出的同日U10事件。
+
+
+## 二十、2026-12-23｜U12公告观察箱持久化修正（v2.0.3）
+
+- 复核发现U12 v2.0.2虽将announcement_watch写入共享池payload，但UnitBase本地持久化只接受core/store.py定义的标准box；自定义box名announcement_watch会被record_finding拒绝，导致报告中不可回读。
+- 修正为本地标准watch箱保存，公开共享池仍使用announcement_watch字段；因此同一线索可在U12自身report与下游共享池分别读取，不把未核验线索混入risk/high_risk。
+- U12 rule_version提升至v2.0.3；回归测试断言receipt.written.watch=2，并重新实例化test-mode单元回读report.watch=2。
+- fact-lineage Run 51138906083 / Job 157929044677 completed/success，29组/128项测试通过。
+- U12 v2.0.3全市场隔离Runner Run 51138750983仍在执行；待回读真实watch持久化数量后补充。此前v2.0.2全市场Run 51136258324只证明共享池发布和观察统计，不能倒推本地watch箱已经落库。
