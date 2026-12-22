@@ -9,6 +9,9 @@ import json
 import sys
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
 from core.capital_flow import collect_vendor_flow_evidence, load_optional_provider
 
 
