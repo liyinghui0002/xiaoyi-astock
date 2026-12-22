@@ -201,3 +201,5 @@
 - run 51088419018（event=schedule，隔离真实行情观察）共26个公开可运行单元回执：24 success、2 expected skipped（U16、U17不在各自窗口）、0 partial、0 failed；U08不在公共Runner执行。
 - run 51123534306虽是schedule触发且工作流success，但单元组状态skipped，不计为单元执行成功。
 - 因此schedule不再标为“完全没有触发”；当前结论是触发链路已验证、周期覆盖与漏跑补偿仍需持续核对。
+
+- 第二轮新增专属回归：run `51180558210` / Job `158073692311` SUCCESS，73项测试72 passed、1 skipped；U09/U15/U16/U17/U19与U25 as_of测试通过，U08输入校验测试通过。
