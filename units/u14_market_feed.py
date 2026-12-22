@@ -122,7 +122,9 @@ class U14MarketFeed(UnitBase):
             "market_count_reported": total, "reconciliation_gap": gap,
             "source": source_name,
             "limitation": ((fallback_note + "；") if fallback_note else "")
-                          + "sina_rank 无数据日期字段，data_date 以采集日为准；分页按 symbol 稳定排序（E-23）；腾讯补齐沿用上一份完整股票名单，名单基准日之后的新上市/退市股票可能缺失",
+                          + "sina_rank 无数据日期字段，data_date 以采集日为准；分页按 symbol 稳定排序（E-23）"
+                          + ("；腾讯补齐沿用上一份完整股票名单，名单基准日之后的新上市/退市股票可能缺失"
+                             if fallback_rows else ""),
         }
         ref_market = facts.write_fact("market_all", rows, quality=market_quality,
                                       source_timestamp="missing", data_date=date, mode=self.mode)
