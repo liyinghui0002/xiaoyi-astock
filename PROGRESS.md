@@ -1,6 +1,6 @@
 # 小艺选股做T · 进度一览表（实时更新）
 
-> 最后更新：2026-12-23 02:15（北京时间）｜U10事件首次可用时间回溯、U11/U12可选事件关联；125项专项CI通过，全市场最新复验进行中。
+> 最后更新：2026-12-23 02:23（北京时间）｜U07遗漏覆盖修正、U09前瞻回标基线过滤；127项专项CI及最新全市场隔离Runner通过。
 
 > **更新约定**：每完成一个大框架 / 一个单元 / 一次架构级修复，本表立即更新并推送 GitHub。
 > 最后更新：2026-12-23 01:55（北京时间）｜版本：v2.1.2 + GPT隔离分支事实谱系/候选T前瞻回标/共享bar完整度与源时间审计/U13可选供应商估算/adapter version provenance/单标的真实源探测
@@ -1315,3 +1315,12 @@
 - U09同次运行：82个策略来源候选，10个达到日内T评估条件，16个保留research_watch，3个分钟源不可用；5m bars 70条、30m bars 42条；forward_label_events=0，说明隔离运行没有成熟前序标签，不代表功能失败。
 - U11在全市场组中先于daily组U10执行，因此该次receipt的announcement_context_status=unavailable；这是测试组按独立时段顺序运行的结果，不代表U11接线失效。U11 CLI fixture已证明当U10同日输出已存在时能关联；生产intraday后续轮次在daily U10产出后可读同日事件。U12位于weekly组、晚于daily U10，receipt显示announcement_context_status=matched，但该次风险标的无同代码事件，linked_risk_symbols=0。
 - U09最新v2.1.1全市场隔离Runner Run 51134496986 / SHA cebc7df20ef14fd73c7a8337859d001a2f6a0129仍在执行；待回执后补充，不以旧SHA替代。
+
+
+## 十七、2026-12-23｜U09 v2.1.1最新全市场隔离复验通过
+
+- Run 51134496986 / Job 157913665010，检出SHA cebc7df20ef14fd73c7a8337859d001a2f6a0129，completed/success。
+- 26个公开单元全部出现，24 success、2按职责/时段skipped、0 failed；U08私有持仓排除；生产状态库/生产共享输出均为空。
+- U09 receipt rule_version=v2.1.1；候选82、eligible评估10、research_watch16；分钟源不可用0；5m bars 100、30m bars 60；1/3/6分钟窗口各10条observed，缺失/非法窗口证据0；共享bar审计ok=true，10/10唯一标的。
+- forward_label_events=0 / matured=0：该隔离库没有可成熟的前序同日观察样本，属于样本条件不足；不把0误报为功能失败或真实效果为零。
+- 该Runner验证了U09基线过滤后全市场运行与分钟窗口输出未受损；不代表真实生产定时任务长期运行已验收。
