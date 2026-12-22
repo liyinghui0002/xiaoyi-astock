@@ -749,3 +749,10 @@
 
 - intraday-live-test Run 51034993596 completed/success：U14 5,582行；U18扫描2只，afterhours replay=true，quote_fail=0、minute_fail=0；共享bar不存在时shared_bar_fact_usable=false，2只均由Tencent minute fallback完成。
 - U18 test DB/output存在，production DB/output不存在。共享bar复用路径由专项CLI测试通过；全市场Runner仍待回执。
+
+
+### E-77失败回执补充：全市场Runner也捕获到同一变量遗漏
+
+- all-market Run 51034756968 completed/failure，回执中U18为唯一failed单元，错误同样为NameError: fact_ref is not defined；其余单元继续执行，体现单元隔离未被破坏。
+- 修复提交5495832398183ac817ad033e6173c7d2b6b1d0c7后，fact-lineage Run 51034993533 completed/success，U18 live/replay与共享bar版本校验测试通过；U18独立真实行情Runner Run 51034993596 completed/success。
+- 修复后的全市场Run 51034993592仍在执行，最终以其回执确认全市场无failed unit。
