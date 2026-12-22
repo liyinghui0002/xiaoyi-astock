@@ -1,0 +1,27 @@
+name: learning-live-test
+
+on:
+  push:
+    branches: [gpt/p0-fact-lineage-20261222]
+    paths:
+      - "ci/run_learning_live_test.py"
+      - ".github/workflows/learning-live-test.yml"
+      - "units/u26_learning.py"
+      - "core/sources.py"
+      - "core/pool.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  isolated-real-learning:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run U26 with real Sina daily K-lines and retryable pending cases in test mode
+        run: python ci/run_learning_live_test.py
