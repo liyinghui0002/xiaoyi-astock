@@ -22,7 +22,7 @@ class U13FundFlow(UnitBase):
         "top_n": 25,
         "minute_sample": 10,
         "vendor_flow_enabled": False,
-        "vendor_flow_eastmoney_sample": 3,
+        "vendor_flow_eastmoney_sample": 1,
     }
     uses_facts = ("market_all",)
 
@@ -45,12 +45,20 @@ class U13FundFlow(UnitBase):
         if p.get("vendor_flow_enabled", False):
             try:
                 provider = capital_flow.load_optional_provider()
+                candidate_symbols = [capital_flow.normalize_symbol(s["symbol"]) or s["symbol"] for s in ranked]
+                eastmoney_symbols, eastmoney_rotation = capital_flow.rotate_eastmoney_symbols(
+                    candidate_symbols,
+                    p.get("vendor_flow_eastmoney_sample", 1),
+                    store=ctx.get("store"),
+                )
                 vendor_evidence, vendor_flow_audit = capital_flow.collect_vendor_flow_evidence(
                     provider,
-                    [s["symbol"] for s in ranked],
+                    candidate_symbols,
                     fact["data_date"],
-                    eastmoney_limit=p.get("vendor_flow_eastmoney_sample", 3),
+                    eastmoney_limit=p.get("vendor_flow_eastmoney_sample", 1),
+                    eastmoney_symbols=eastmoney_symbols,
                 )
+                vendor_flow_audit["eastmoney_rotation"] = eastmoney_rotation
             except Exception as exc:  # optional adapters must never block proxy evidence
                 vendor_flow_audit = {
                     "enabled": True,
