@@ -327,7 +327,8 @@
 
 - 现象：真实U14行情采集5582只、56页、失败0、重复0、对账差0，但market_all.source_timestamp为missing；同轮indexes.source_timestamp可记录真实时间。
 - 当前代码证据：core/sources.py的market_page()保留每条行情的ticktime；units/u14_market_feed.py写入market_all时仍显式传入source_timestamp=missing。因此当前是事实时间元数据缺口，不是行情行数或分页覆盖失败。
-- 尚未确认：ticktime的真实格式、有效覆盖率、各股票时间差及能否代表全市场单一快照时间。- 进一步核对：公开接口字段探查样例显示ticktime形如10:58:59，仅含时分秒、不含日期；该资料为第三方接口探查记录，不替代实时源验证。不得把采集日期拼接后冒充源端完整时间戳。U14合成CLI测试已验证逐行ticktime保留、事实级source_timestamp仍missing；Runner 50979695846 / job 157384547414 Success。
+- 尚未确认：ticktime的真实格式、有效覆盖率、各股票时间差及能否代表全市场单一快照时间。
+- 进一步核对：公开接口字段探查样例显示ticktime形如10:58:59，仅含时分秒、不含日期；该资料为第三方接口探查记录，不替代实时源验证。不得把采集日期拼接后冒充源端完整时间戳。U14合成CLI测试已验证逐行ticktime保留、事实级source_timestamp仍missing；Runner 50979695846 / job 157384547414 Success。
 
 - 处理原则：先用真实返回样本验证，再决定按行保存source_timestamp或形成有证据的聚合时间；不得把collected_at当作source_timestamp，不得因此阻断其他单元。
 - 状态：未修复、未关闭；等待专门采样与统计证据。
