@@ -69,6 +69,9 @@ class U18IntradayScan(UnitBase):
             return {"status": "insufficient_data", "boxes": {}, "coverage": {"fact": "missing"},
                     "notes": {"reason": "共享池无 market_all，请先运行 u14_market_feed"}}
         rows = {s["symbol"]: s for s in fact["payload"]}
+        fact_ref = {"kind": fact["kind"], "data_date": fact["data_date"],
+                    "collected_at": fact["collected_at"],
+                    "fact_id": fact.get("fact_id"), "fact_version": fact.get("fact_version")}
         phase = trading_phase(now_sh())
         replay = phase not in ("intraday", "noon", "afternoon", "auction")
 
