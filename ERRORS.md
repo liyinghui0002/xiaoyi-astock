@@ -882,3 +882,10 @@
 - THS即时接口曾出现13列/字段名漂移问题（AKShare issues #5130/#5777）；当前适配器按单源失败隔离，不能因此阻断原代理。
 - all-market复验Run 51125259195在代码SHA bedcb7b54ba40cb175b94f544bb42e66d601088c执行中；未完成前不标记通过。
 
+
+### U13 adapter_version代码基线全市场隔离复验（2026-12-23）
+
+- Run 51125259195 / Job 157881220086 completed/success，代码SHA=bedcb7b54ba40cb175b94f544bb42e66d601088c。
+- 26个公开单元24 success、2职责/时段skipped、0 failed；U13 v2.1.0成功发布25条，minute_ok=10/minute_fail=0，vendor_flow默认关闭、records=0；新增adapter_version元数据不影响原代理路径。
+- U09 1/3/6分钟窗各10条，5m/30m bar 100/60、10/10标的唯一；U14 5,582行、56页、来源时间time_only 5,582条。
+- production_state_dbs=[]、production_shared_outputs=[]；未写生产库或生产共享输出，未请求THS/Eastmoney。
