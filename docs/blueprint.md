@@ -2171,3 +2171,4 @@ Candidate-T必须区分“策略研究观察资格”与“当前具备日内做
 - 默认`vendor_flow_enabled=false`，因此现有U13网络调用和代理路径保持不变。仅在明确安装`requirements-optional-capital-flow.txt`并设置U13本地config后启用；缺少依赖、任一供应商失败或无匹配代码均不得阻断代理数据。
 - 本轮新增fixture测试覆盖中文金额单位、代码/市场映射、日期精度、代码错配拒绝、过期保留、供应商独立失败和U13 CLI发布隔离。CI回执在完成前保持待验证；fixture通过不代表真实THS/Eastmoney源可用、及时或可信。
 - 不改main、不合并PR #31、不改变U13评分/排序/推荐阈值、不改其他单元、不引入中央调度或全局门禁。
+；午夜ISO日线日期trading_date/非午夜源时间full_datetime边界已由12/12来源fixture测试覆盖。
