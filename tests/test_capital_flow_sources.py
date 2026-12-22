@@ -112,6 +112,32 @@ class CapitalFlowSourceTests(unittest.TestCase):
         self.assertEqual(evidence["600000"][0]["amount_yuan"], 10000000.0)
         self.assertEqual(audit["records"], 1)
 
+    def test_eastmoney_sample_rotation_uses_unit_private_cursor(self):
+        from core.capital_flow import rotate_eastmoney_symbols
+
+        class FakeStore:
+            def __init__(self):
+                self.value = 2
+            def get_kv(self, key, default=None):
+                self.asserted_key = key
+                return self.value
+            def set_kv(self, key, value):
+                self.asserted_key = key
+                self.value = value
+
+        store = FakeStore()
+        first, first_audit = rotate_eastmoney_symbols(
+            ["600000", "000001", "000002", "000003"], 2, store
+        )
+        self.assertEqual(first, ["000002", "000003"])
+        self.assertEqual(first_audit["next_cursor"], 0)
+        self.assertEqual(store.value, 0)
+        second, second_audit = rotate_eastmoney_symbols(
+            ["600000", "000001", "000002", "000003"], 2, store
+        )
+        self.assertEqual(second, ["600000", "000001"])
+        self.assertEqual(second_audit["next_cursor"], 2)
+
     def test_stale_rows_are_retained_but_marked_stale(self):
         item = normalize_eastmoney_row({
             "股票代码": "600000", "日期": "2026-12-19",
