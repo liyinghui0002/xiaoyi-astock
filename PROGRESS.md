@@ -1,6 +1,6 @@
 # 小艺选股做T · 进度一览表（实时更新）
 
-> 最后更新：2026-12-23 01:55（北京时间）｜U13 119项fixture CI、全市场隔离复验及THS/Eastmoney单标的只读探测通过；供应商口径冲突与日期精度已单独标注。
+> 最后更新：2026-12-23 02:15（北京时间）｜U10事件首次可用时间回溯、U11/U12可选事件关联；125项专项CI通过，全市场最新复验进行中。
 
 > **更新约定**：每完成一个大框架 / 一个单元 / 一次架构级修复，本表立即更新并推送 GitHub。
 > 最后更新：2026-12-23 01:55（北京时间）｜版本：v2.1.2 + GPT隔离分支事实谱系/候选T前瞻回标/共享bar完整度与源时间审计/U13可选供应商估算/adapter version provenance/单标的真实源探测
@@ -53,7 +53,7 @@
 | U07 | u07_omission_scan | 遗漏对照体/曲线美扫描 | ✅ v2 完成 | |
 | U08 | u08_position_t | Position-T 持仓做T | ✅ v2 完成 | 持仓为私有数据，不发布到池 |
 | U09 | u09_candidate_t | Candidate-T 非持仓做T | ✅ v2 框架/分钟观察 | 候选来源=池中公开输出；1/3/6分钟回看证据真实隔离验证通过；前瞻回标代码与合成测试已接入；真实跨运行成熟标签仍待持续积累 |
-| U10 | u10_announcement | 公告/公司事件/政策情报 | ✅ v2框架/公告抓取/采集时间留痕/事件身份第一步 | 新浪公告标题/链接/分类可供U06；隔离分支增加稳定event_id、event_version、date_only与available_at/observed_at语义；122项CI通过；公告正文核验、完整事件历史及公司主体关系仍待补 |
+| U10 | u10_announcement | 公告/公司事件/政策情报 | ✅ v2框架/公告抓取/采集时间留痕/事件身份/版本/首次可用时间 | 同一event_id+event_version重复采集保留最早available_at/first_observed_at，每轮更新observed_at；125项CI通过；公告正文核验和完整公司历史仍待补 |
 | U11 | u11_theme_sentiment | 题材/产业链/社会舆情 | ✅ v2框架/板块热度/可选U10事件关联 | 同日U10公告按股票代码关联到板块领涨股，标记observed_same_symbol_same_market_date及unverified_listing；不改题材分数；社媒讨论/传闻核验仍待补 |
 | U12 | u12_risk_profile | 公司历史与风险档案 | ✅ v2框架/周度快照/可选U10公告旁证 | 同日公告事件引用可附加到对应风险公司；仅作证据旁注，不改变风险阈值/排序/策略资格；历史诉讼/监管/曾用名档案仍待接入 |
 | U13 | u13_fund_flow | 资金行为与市场资金数据 | 🟡 v2.1隔离分支/代理+可选供应商估算 | 保留原代理；新增THS排行一次/轮、Eastmoney每轮默认1只轮换；AkShare可选依赖、默认关闭；所有供应商记录unverified；AkShare 1.20.88版本留痕；fixture CI通过119项/28组；单标的THS/Eastmoney只读探测各1次成功，但未提升信任等级 |
@@ -1276,3 +1276,13 @@
 - 两单元均通过共享池只读接口读取U10，UnitBase自动记录consumed_outputs；没有U10输出时仍按原逻辑运行。
 - 新增U11/U12 CLI集成夹具，覆盖同日事件关联及保留unverified_listing状态；代码已推送隔离分支。当前U11/U12最新CI和全市场Runner需以最新HEAD对应回执为准；较早U10事件版全市场Runner 51129398537 / SHA a5a5558e1a33 已completed/success，26公开单元24 success、2职责/时段skipped、0 failed；该回执不覆盖本节后续U11/U12关联改动。
 - 没有修改main、没有合并PR #31；不改变五策略、U06、U07、U08/U09的评分/推荐逻辑，不新增中央调度或全局门禁。
+
+
+## 十三、2026-12-23｜U10首次可用时间修正与U11/U12关联验证
+
+- 修正U10事件时间语义：同一event_id+event_version跨重复采集时，available_at/first_observed_at从U10自身追加式事件历史回读并保留最早时间；observed_at记录本轮采集。新内容版本独立拥有首次观察时间。
+- 历史回读为可选增强：无历史、解析失败或store不可用时使用当前观察时间继续采集，不阻断U10；按事件ID+版本键区分修订版本。
+- 新增测试覆盖同版本重复观察、历史记录乱序时取最早时间、缺ID确定性身份、date-only精度、同日关系匹配与过期/缺失不关联。
+- fact-lineage Run 51133236174 / Job 157909230211 completed/success；日志回读确认29组共125项测试通过，新增first-seen和历史恢复测试均在执行日志中。
+- U11/U12关联代码版本SHA 6f17aee86e6030997ca2698da292d7ee8c7b0863 的全市场隔离Runner Run 51132230304 completed/success；U11单独关联版本Run 51132154120也completed/success。最新包含U10首次可用时间修正的全市场Runner Run 51133224908仍在执行，待最终业务产物回读后再更新状态。
+- 当前所有改动仍在gpt/p0-fact-lineage-20261222 / PR #31 Draft；main未修改、PR未合并。没有改变策略评分、推荐阈值、U12风险判断或单元启动条件。
