@@ -90,3 +90,13 @@
 - 真实隔离Runner `51014732756` completed/success：5,582只、56/56页、26/26公开单元、24 success、2职责/时段skipped、0 failed；U09六源全部fresh，消费引用6条，U07后置运行顺序正确；U06实际读取U11/U13，U13匹配1只。该Runner回执已验证实际消费者引用，但早于机器审计脚本。
 - 发现早期phase skip在进入analyze前返回，原先不带consumed_facts/consumed_outputs字段；为保证回执契约稳定，UnitBase初始回执现在固定包含两类空数组。新增`test_unit_lineage_receipt.py`覆盖该路径，fact-lineage Run `51015736517` completed/success。
 - 带机器谱系审计的全市场Runner `51015640290`（head `9f11b9902080fcfc744672d6612563660b42cb8e`）截至本次回查仍in_progress；更早的`51015374667`也仍在执行。不得把前一轮成功替代最新机器审计结果。
+
+
+### 2026-12-22｜全量验收同一行情事实版本约束
+
+- 运行Run `51015640290`的回执显示：U16预热单元消费`market_all` fact_version `ea691b...`；U14重复采集阶段关联`c653c5...`；后续策略/盘中单元消费`b7fe9c...`。这些事实业务日期都为2026-12-22，但版本不同，证实全量Runner因U14重复运行而出现同日不同快照。
+- 修复仅作用于`GROUPS[all]`与全市场隔离Runner：U14在全量组首位且仅运行一次；移除Runner单独预热U14的第二入口；U09仍只在U07之后执行一次。生产各组和cron触发时间不变。
+- 新增`market_fact_version_audit`：除U14生产者自身可能读取旧事实外，所有消费`market_all`的单元必须引用全量Runner当前U14生成的同一`fact_version`；即使data_date相同，版本不一致也失败。
+- 新增正反向测试：单一版本通过，同一data_date但两个fact_version拒绝；新增全量组顺序断言U14首位且唯一、U09在U07之后。
+- 专项CI `51016882741`、`51016892906` completed/success；带单一快照版本审计的全市场Runner `51016828692`截至本次回查仍in_progress。
+- 限制仍在：新浪`sina_rank`未提供源端时间戳，`source_timestamp=missing`继续如实保留；fact_version只能识别本系统采集的事实内容版本，不能替代源端行情时间。
