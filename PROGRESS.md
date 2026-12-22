@@ -386,3 +386,6 @@
 - 新增 `tests/test_global_review_runtime.py`：通过真实CLI `run u15_global_review --test` 使用4个固定合成指数样本，覆盖情绪汇总、watch/raw写入、共享池发布、回执、自检和测试/生产路径隔离；另覆盖外部来源异常时partial降级、不崩溃。
 - 新增 `ci/run_global_review_live_test.py` 与独立工作流 `.github/workflows/global-review-live-test.yml`：在Runner临时目录直接调用当前新浪外盘公开来源，真实执行U15 CLI测试模式，回读指数样本、时间、情绪、测试库/池写入与生产路径隔离；无真实数据时保留失败证据，不影响合成CLI测试。
 - 新增测试提交 `7fbb269ec6dad06726bd5f55078a3014f76ae1d4`，CI更新提交 `9196102b5f050f40b65d94484c3f2922ea1078e2`，真实数据脚本提交 `74dfe01415a92813ddc6903dc6e04ccc220e7fe9`，独立工作流提交 `4de6bd86daff7ac9e581d492c29bf731db1c59f7`。Runner结果待回读。
+
+
+- U15首轮Runner问题定位：四个合成指数平均涨幅实际为+0.775%，低于既有+1.0%偏暖阈值，正确分类为“中性”；只修正测试预期（E-34），不动业务阈值。真实来源Runner在发请求前因ci脚本未加仓库根目录而无法import cli，按E-26/E-28既有方案修复sys.path（E-35）。修正提交分别为 d0a03650edc110c32b96aada17f6f57b9d2c326a、5543d62f1b77b1d6663a206a335020940eb8bac0，等待Runner复验。
