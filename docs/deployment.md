@@ -31,9 +31,9 @@ v2 仓库只有代码与文档，**没有任何部署调度层**（无 `.github/
 
 - 每次运行：`ci/snapshot.py restore` 取回上次状态 → 分组运行 → `ci/snapshot.py save` 回传。
 - 分支永远是**单个根提交**（force 更新），历史不膨胀；追加式历史保存在文件内部
-  （各单元 state.sqlite 事件表、outputs/events.jsonl）。
-- 中转内容：各单元 `state.sqlite`/`config.json`、共享池 `outputs/` 全量、
-  `facts/` 每 kind/date 最新 4 份快照（gzip，保留 7 天）。
+  （各单元 state.sqlite 事件表、各自 exports/events.jsonl）。
+- 中转内容：各单元 `state.sqlite`/`config.json`、各自生产 `exports/latest.json` 与 `exports/events.jsonl`、经审查的私有长期文件，以及共享采集池 `facts/` 每 kind/date 最新 4 份快照（gzip，保留 7 天）。
+- 不再中转 `shared_pool/outputs/`；单元整理成果留在各自目录，接收方直接读取提供方 exports。
 - **永不中转**：`u08_position_t`（用户持仓私有，且该单元永不在公共 Runner 运行）、
   测试库/测试池、日志、锁文件。
 - 新报告（reports/*.md）自动提交回 main，供用户直接阅读。
