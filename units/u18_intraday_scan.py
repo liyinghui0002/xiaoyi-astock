@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from core import facts, pool, sources
+from core import facts, unit_exchange, sources
 from core.clock import now_sh, trading_phase
 from core.unit import UnitBase
 
@@ -36,7 +36,7 @@ class U18IntradayScan(UnitBase):
 
         syms: list[str] = []
         for uid in p["from_units"]:
-            payload = (pool.read_output(uid, mode=self.mode) or {}).get("payload") or {}
+            payload = (unit_exchange.read_output(uid, mode=self.mode) or {}).get("payload") or {}
             for box in ("recommend", "candidate"):
                 for it in payload.get(box) or []:
                     if it.get("symbol") and it["symbol"] not in syms:
