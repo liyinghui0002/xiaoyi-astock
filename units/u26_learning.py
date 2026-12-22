@@ -58,7 +58,7 @@ class U26Learning(UnitBase):
                                       "name": it.get("name", ""), "reason": it.get("reason", ""),
                                       "score": it.get("score"), "pick_date": r.get("data_date")})
         if not new_cases:
-            return {"status": "skipped", "boxes": {}, "coverage": {"new_cases": 0, "library": len(done)},
+            return {"status": "skipped", "boxes": {}, "coverage": {"new_cases": 0, "library": len(latest_cases)},
                     "notes": {"reason": "无新案例（历史已全部沉淀）"}}
         new_cases = new_cases[: p["max_cases"]]
 
