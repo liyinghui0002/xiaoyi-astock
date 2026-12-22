@@ -1255,3 +1255,14 @@
 - U13来源适配测试12/12通过：午夜ISO日线日期保持trading_date/source_timestamp=missing；非午夜明确源时间保留full_datetime；source_date_present_uncompared不伪造expected_market_data_date。
 - U13 CLI集成测试3/3通过；全市场隔离Run 51127497594在运行时代码SHA a55e332上已completed/success。
 - 真实供应商只读probe Run 51127684943 success，Artifact 17577785021；单标的结果仅作映射/精度证据，字段语义与上游独立性仍unverified。
+
+
+## 十一、2026-12-23｜U10公告事件身份与时间语义（隔离分支，CI待回执）
+
+- 根据蓝图及旧GPT对照表的P1-2事件生命周期能力，先从U10公告入口做最小增量：新增`core/event_lifecycle.py`，对每条新浪公告列表记录生成稳定`event_id`与内容版本`event_version`。
+- U10保留原始bulletins、原分类、风险提示和发布结构；仅附加事件身份、版本、主体股票代码、公告日期精度、观察/可用时间、事件状态与核验状态，不覆盖既有字段。
+- 时间口径：源公告仅给日期时标记`date_only`，`source_timestamp`仍为missing；`available_at/observed_at`只代表系统首次观察到本次列表记录的时间，不冒充公告披露时刻。
+- 核验口径：列表页记录标记`unverified_listing`，不能当作公告正文已读取或事件内容已独立核验；没有公告ID时使用股票代码+标题+链接+日期生成确定性备用身份。
+- 测试新增稳定身份/内容版本变化、date-only不升级完整时间戳、缺ID确定性回退，并扩展U10 CLI发布断言。新增测试已纳入fact-lineage工作流。
+- 当前提交已推送到`gpt/p0-fact-lineage-20261222`（PR #31 Draft）；Actions Run `51129412378` 已创建但仍queued。**当前仅为代码已提交、CI待回执，不记为测试通过或生产接入。**
+- 未改U10策略评分、候选筛选、公告分类逻辑；未改U11/U12、其他单元、main或生产数据；未引入全局事件门禁。
