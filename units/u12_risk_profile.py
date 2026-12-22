@@ -16,7 +16,7 @@ class U12RiskProfile(UnitBase):
     name = "公司历史与风险背景档案单元"
     cycle = "weekly"
     expected_phases = None
-    rule_version = "v2.0.0"
+    rule_version = "v2.0.1"
     description = "公司背景与风险事实档案（ST/市值/估值/跌停快照），只提示不否决"
     default_params = {"flag_max": 60, "nmc_min_yi": 15, "pe_max": 200, "pb_max": 15}
     uses_facts = ("market_all",)

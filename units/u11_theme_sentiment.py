@@ -13,7 +13,7 @@ class U11ThemeSentiment(UnitBase):
     name = "题材/产业链/社会舆情情报单元"
     cycle = "intraday"
     expected_phases = None
-    rule_version = "v2.0.0"
+    rule_version = "v2.0.1"
     description = "题材热度、板块扩散与退潮（板块级代理）；社媒/传闻核验待接入，缺失不编造"
     default_params = {"top_n": 15, "hot_min": 3.0, "fade_max": -2.0}
     uses_facts = ("market_all", "boards_concept", "boards_industry")

@@ -63,7 +63,7 @@ class U10Announcement(UnitBase):
     name = "公告/公司事件/政策情报单元"
     cycle = "daily"
     expected_phases = None
-    rule_version = "v2.0.0"
+    rule_version = "v2.0.1"
     description = "收集上市公司公告与公司事件证据（原文链接、分类），只提供证据不做策略否决"
     default_params = {"from_pool_units": ["u01_leader", "u02_second_leader", "u03_old_leader",
                                           "u04_ambush", "u06_demon_radar", "u07_omission_scan"],
