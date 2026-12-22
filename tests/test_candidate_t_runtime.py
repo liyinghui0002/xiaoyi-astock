@@ -46,7 +46,7 @@ class CandidateTRuntimeTests(unittest.TestCase):
                         "symbol": "sh600001", "name": "样本股", "change_pct": 2.0,
                         "amount": 600_000_000, "high": 11.0, "low": 10.5,
                         "prev_close": 10.0, "price": 10.8, "turnover": 10.0,
-                        "ticktime": "2026-12-22 10:00:00",
+                        "ticktime": "10:00:00", "source_timestamp": "2026-12-22 10:00:00",
                     }],
                     quality={"source": "isolated-test-fixture", "status": "complete"},
                     source_timestamp="2026-12-22 10:00:00",
