@@ -19,6 +19,7 @@
 - **持久化**：runtime-data 快照覆盖反馈 inbox/raw、AI registry、U26 ai_comparisons；排除 U08 私有单元。
 - **自动测试入口**：新增 `.github/workflows/ai-feedback-tests.yml`，对反馈模块、U26、快照相关改动运行两个定向 pytest 文件。最新回归运行 ID `50945160994` 已完成，job `feedback-inbox` 成功；日志明确显示 `4 passed in 0.08s`。覆盖反馈写入幂等/隐私拒绝/公开输出状态映射，以及快照持久化/U08 排除。
 - **代码审查修正**：复核 U26 对比报告 JSONL 持久化时发现换行转义错误，已修复为真实逐行 JSON；并将完整来源 record 纳入敏感字段检查。
+- **测试隔离补强**：发现并修复 U26 test 模式可能写入生产反馈箱的问题；测试模式现在使用独立 `data/ai_feedback-test` 与 `data/units-test` 路径。新增测试验证测试输出不会污染生产反馈目录，并新增跨 AI 同标的对照测试，确保保留各 AI 独立意见。新回归运行 ID `50945430883` 当前 queued，等待结果。
 - **当前未完成**：其他 AI 外部接入端点/独立写入授权、1/3/5/10 交易日向前表现跟踪、评分标尺校准、完整运行恢复测试；尚未在生产 main 上线。
 - **隔离**：仍在 `gpt/multi-ai-feedback-inbox-20261222` 独立 Draft PR #29；不改 main、不合并、不触碰 U08。
 
