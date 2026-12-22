@@ -490,7 +490,7 @@
 - 修复：仅在隔离分支将U13移动到U06之前；不改变独立单元、各自运行入口/周期/私有状态，不增加U13为U06启动的硬前置，不修改评分、排序、阈值或推荐。
 - 防回归：`tests/test_demon_theme_integration.py`新增断言U13和U06各出现一次且U13先运行；原有测试继续保证U13缺失时U06独立运行、存在时只增加旁证且评分不变。
 - CI证据：Run `51007046571` / job `157473736861` completed/success；编译、导入及runtime测试成功；`test_demon_theme_integration.py` 6/6通过。
-- 未完成：修复后真实行情同轮Runner复验尚未执行/取得；待下一轮自然或授权隔离Runner确认U06的u13_output_available、fund_flow_context_matched及来源日期。不得用修复前Runner当作修复后验证。
+- 真实复验：全市场隔离Runner 51007561986 / job 157475455947，head SHA 70e44a9a2a81825da66b6c5f78b81cdb05478297，completed/success；U13发布25条观察，U06同轮读取成功，u13_output_available=true、fund_flow_context_matched=1。该Runner为真实行情输入的test隔离模式，未写生产state DB/共享输出；自然schedule仍单独验收。
 - 安全边界：只修改隔离分支`gpt/p0-fact-lineage-20261222`，PR #31保持Draft/open/未合并，main业务代码不变。
 
 
