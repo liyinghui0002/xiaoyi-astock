@@ -231,4 +231,4 @@
 - 新增 `tests/test_candidate_t_runtime.py`，从CLI入口执行 `run u09_candidate_t --test`，不再只调用 `analyze()`。
 - 使用临时根目录、真实 `facts.write_fact/read_fact`、真实共享池 `pool.publish/read_output`、真实UnitBase.run/SQLite/selfcheck/输出发布；仅将分钟行情函数替换为确定性测试回包。
 - 验收断言：watch样本进入Candidate-T候选；回执含market_all消费引用；selfcheck通过；state.test.sqlite与shared_pool-test产物存在；生产state.sqlite和shared_pool产物不存在。
-- 当前状态：测试代码已提交到分支，等待GitHub Actions实际运行；未提前标记通过。
+- 验证结果：Runner run `50962371372` / job `157327673492` Success；事实追踪4/4、watch入口3/3、CLI完整运行1/1通过。回执status=success、published_to_pool=true、selfcheck.ok=true、market_all消费引用存在；state.test.sqlite与shared_pool-test输出存在，生产state.sqlite与shared_pool输出未创建。
