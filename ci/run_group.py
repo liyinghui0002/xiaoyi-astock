@@ -42,6 +42,40 @@ GROUPS["all"] = list(dict.fromkeys(GROUPS["all"]))
 
 PRIVATE_NEVER_CI = {"u08_position_t"}
 
+
+def _run_one(uid: str, cls, mode: str, force: bool) -> dict:
+    """隔离单个单元的完整生命周期；构造/运行/关闭异常都不得中断同组后续单元。"""
+    unit = None
+    receipt = None
+    stage = "construct"
+    try:
+        unit = cls(mode=mode)
+        stage = "configure"
+        if force:
+            unit.params["ignore_phase"] = True
+        stage = "run"
+        receipt = unit.run()
+        if not isinstance(receipt, dict):
+            raise TypeError("unit.run() 必须返回 dict 回执")
+        receipt.setdefault("unit_id", uid)
+    except Exception as exc:  # noqa: BLE001 —— Runner 外围异常也必须局部隔离
+        receipt = {"unit_id": uid, "status": "failed",
+                   "failure_stage": stage, "error_type": type(exc).__name__}
+    finally:
+        if unit is not None:
+            try:
+                unit.close()
+            except Exception as exc:  # noqa: BLE001 —— 关闭失败不能中断后续单元
+                if receipt is None:
+                    receipt = {"unit_id": uid, "status": "failed"}
+                receipt.setdefault("unit_id", uid)
+                receipt["cleanup_error_type"] = type(exc).__name__
+                if receipt.get("status") != "failed":
+                    previous = receipt.get("status")
+                    receipt.update({"status": "failed", "failure_stage": "close",
+                                    "previous_status": previous})
+    return receipt or {"unit_id": uid, "status": "failed", "failure_stage": "unknown"}
+
 # schedule(cron 字符串) → 分组；同一 cron 覆盖多个小时时用当前上海时间细分
 SCHEDULE_MAP = {
     "40 0 * * 1-5": "premarket",
@@ -96,21 +130,20 @@ def main() -> int:
         if cls is None:
             summary["receipts"].append({"unit_id": uid, "status": "not_implemented"})
             continue
-        u = cls(mode=args.mode)
-        if args.force:
-            u.params["ignore_phase"] = True
-        try:
-            r = u.run()
-        finally:
-            u.close()
+        r = _run_one(uid, cls, args.mode, args.force)
         summary["receipts"].append({k: r.get(k) for k in
                                     ("unit_id", "status", "written", "coverage",
-                                     "published_to_pool", "reason", "error")})
+                                     "published_to_pool", "reason", "error",
+                                     "failure_stage", "error_type", "cleanup_error_type",
+                                     "previous_status")})
         print(f"[{now_iso()}] {uid}: {r.get('status')}", flush=True)
 
     statuses = [r.get("status") for r in summary["receipts"]]
-    summary["status"] = ("failed" if statuses and all(s == "failed" for s in statuses)
-                         else "done")
+    summary["status"] = (
+        "failed" if statuses and all(s == "failed" for s in statuses)
+        else "partial" if any(s == "failed" for s in statuses)
+        else "done"
+    )
     summary["finished_at"] = now_iso()
     _finish(summary)
     return 0

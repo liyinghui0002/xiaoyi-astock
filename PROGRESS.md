@@ -290,3 +290,17 @@
 - 本轮范围：只更新系统总览和进度总览，明确真实代码行为与未验证边界；未改业务代码、评分、阈值、cron、Runner 并发配置或任何单元业务决定；未触碰 U08 私有持仓。
 - 测试状态：本轮未执行本地测试、完整仓库 unittest、真实行情请求或 schedule 触发；不得标记为通过。
 - 后续优先级：先核实分组清单与各单元 cycle/expected_phases 是否一致，再检查 schedule 映射、法定交易日判定、Runner 单元级异常后续行是否继续；任何调度并发改造另立任务和 Draft PR，先评估 GitHub Actions 状态文件写入冲突及运行数据中转影响。
+
+
+## 三十一、2026-12-22 分组 Runner 生命周期隔离修复与 cron/单元周期核验（GPT）
+
+- **基线**：从 PR #25 head 08ccb03ecbf4ae698c92e72ba808ba34d8f6115f 继续，独立分支 gpt/runner-failure-isolation-20261222；不切换仓库、不合并 PR。
+- **核验结果**：GROUPS 覆盖 26 个公共单元，U08 Position-T 未进入任何公共分组；8 条 workflow cron 与 SCHEDULE_MAP 逐项对应。
+- **周期边界**：核对 U01–U27 的 cycle/expected_phases 后，发现所有单元的 expected_phases 均为 None。UnitBase 的时段门控目前是可选能力，尚未对这 27 个类启用；当前执行时段主要由 workflow cron/GROUPS 决定，部分单元在 analyze 内根据 phase 标记 replay。没有擅自给单元增加门控，避免意外改变业务运行窗口。
+- **特殊单元行为**：U20 在 intraday 组多次启动，但非 afternoon 阶段按 replay 标记；U21 非 close 阶段按 replay 标记；U22 在 afterhours 组执行收盘归档。保留现状，后续基于运行证据再决定是否调整。
+- **缺陷 E-25**：发现并修复 ci/run_group.py 生命周期隔离缺口。原先仅由 UnitBase 捕获 analyze 内部异常；单元构造、参数配置、run 外围或 close 异常会冒泡并终止整个组。新增 _run_one() 将每个单元生命周期包裹为独立回执；关闭异常显式记录；组级状态增加 partial，避免有单元失败仍汇报 done。
+- **新增测试**：tests/test_run_group_isolation.py 覆盖构造/运行/关闭异常、失败后后续单元继续、GROUPS 公共单元覆盖、U08 排除和 cron 映射一致性。测试文件尚未在完整仓库环境执行。
+- **同步文档**：已修改 SYSTEM_OVERVIEW.md、PROGRESS.md、ERRORS.md 和 docs/deployment.md，说明实际时段门控状态、E-25 根因与修复方案；README 启动入口不变。
+- **验证边界**：六个变更文件均已回读；对生命周期隔离逻辑做了 5 类隔离模拟（构造失败、运行失败、关闭失败、skipped 后关闭失败、正常成功），均符合预期；这不等于仓库测试文件执行。新增 7 项仓库测试尚未在完整仓库环境执行，PR #26 对应 pull_request Actions runs 为 0 条；未运行真实行情 HTTP 或 schedule 端到端事件。未修改任何策略评分、阈值、选股/做T业务逻辑、cron 时刻或 U08 私有数据。PR #26 保持 Draft、未合并。
+
+- **补充复核**：对 `_run_one()` 的构造异常、运行异常、关闭异常和正常返回做了隔离逻辑复现；发现关闭失败若原状态为 skipped 也必须升级为 failed，已修正并增加回归用例。该隔离复现不等于仓库测试文件执行。

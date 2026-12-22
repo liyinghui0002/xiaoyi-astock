@@ -153,7 +153,7 @@
 
 - registry.py：注册表包含 U01–U27 共 27 个实现类；ORDERED_IDS 通过断言覆盖全部注册单元且无重复。注册表用于定位实现，不执行中央业务决策。
 - cli.py run <unit_id>：可直接实例化并运行指定单元；--test 选择测试库。cli.py run all 则按 ORDERED_IDS 顺序逐个运行，不是并行执行。
-- core/unit.py：每个实例使用自己的 data/units/<uid>/state.sqlite（测试模式为 state.test.sqlite），有单实例文件锁、时段校验、独立运行回执、自检和单元内异常捕获。
+- core/unit.py：每个实例使用自己的 data/units/<uid>/state.sqlite（测试模式为 state.test.sqlite），有单实例文件锁、独立运行回执、自检和 analyze 异常捕获。基座支持可选 expected_phases 时段门控，但当前核对的 U01–U27 类均设置为 None，不能宣称 27 个单元都启用了基座时段门控。
 - ci/run_group.py：按时段组启动单元；组内当前是普通 for 循环，逐个运行并收集回执。单元分析异常在 UnitBase 内部记录为 failed，继续处理后续单元；但当前不是组内并发。
 - .github/workflows/scheduled-run.yml：配置 schedule 与 workflow_dispatch。workflow 使用 concurrency.group: xiaoyi-runtime 且 cancel-in-progress: false，因此同一工作流的触发会进入同一并发队列，不能表述为多个时段任务并行启动。
 
@@ -171,3 +171,13 @@
 ### 9.3 保护边界
 
 本次只补齐运行契约说明，不改变调度、并发、cron、业务单元顺序或策略逻辑。U08 Position-T 仍由公共 Runner 排除；真实持仓只允许在用户私有环境运行。若未来讨论减少 Runner 排队，应作为独立部署层优化评估，不能引入中央调度器，也不能改变各单元独立决策与存储。
+
+
+## 10. 分组映射与单元生命周期隔离核验（2026-12-22）
+
+- **分组覆盖**：ci/run_group.py 的 GROUPS 覆盖全部 26 个公共可运行单元；唯一排除项是 U08 Position-T，且该私有单元不进入公共 Runner。
+- **cron 对照**：工作流当前 8 条 cron 与 SCHEDULE_MAP 的 8 个键逐项对应；14:35 所在的复用 cron 根据上海时间小时将该次触发映射到 close 组。
+- **单元周期口径**：27 个单元的 expected_phases 当前均为 None，因此 UnitBase 的可选时段门控没有在这些类上启用。实际触发节奏由 workflow cron + GROUPS 决定；部分单元（如 U17/U18/U20/U21）在自身分析中读取当前 phase 并标记实时/复盘口径。cycle 是周期元数据，不能等同于强制执行门禁。
+- **特殊时段行为**：U20 被 intraday 组重复唤醒，但其分析会在非 afternoon 阶段标记 replay；U21 在 close 组运行，非 close 阶段会标记复盘；U22 的 cycle 标为 close，但实际在 afterhours 组做收盘归档。以上是当前代码行为，不擅自改动其业务口径。
+- **生命周期故障隔离修复**：Runner 现在对每个单元独立包裹构造、配置、运行和关闭阶段；生命周期异常转成该单元 failed 回执，关闭异常另记 cleanup_error_type，后续单元继续执行。组总状态区分 failed / partial / done。
+- **验证边界**：新增 tests/test_run_group_isolation.py，覆盖构造异常、运行异常、关闭异常、失败后继续、公共单元覆盖和 cron 对照。测试文件已写入但尚未在完整仓库环境执行；不宣称测试通过。
