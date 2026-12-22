@@ -785,3 +785,9 @@
 - U18：12条watch/12条alerts，quote_fail=0、minute_fail=0，replay=false。
 - 隔离：生产state DB列表为空、生产shared outputs列表为空，test shared pool存在；未把测试输出写入生产库。
 - 结论：E-56的HHMM解析兼容修复已通过专项CI和修复后真实行情端到端验证。该结论只覆盖本次隔离Runner与采集时段；盘中定时schedule自然触发仍需单独观察，不能由push Runner Success替代。
+
+
+## 2026-12-22 14:31｜U11依赖自检声明审查（E-57，待修复）
+
+- 全市场Runner `50989248046`中U11成功消费板块数据并完成221个板块覆盖；代码回读发现`uses_facts`只声明`market_all`，但`analyze()`实际读取`boards_concept`和`boards_industry`。动态`consumed_facts`虽记录三类事实，UnitBase selfcheck只按uses_facts检查，因此声明不完整。
+- 这是依赖可观测性缺口，不是本轮U11运行失败，也不否定U11板块代理能力。拟最小补齐uses_facts并增加板块事实缺失负向测试；不改评分/排序/阈值/输出。已先登记E-57，代码修改尚未执行。

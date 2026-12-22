@@ -68,3 +68,6 @@ python3 -m cli recover u05_ecosystem
 - E-56已修复并通过专项CI与真实全市场隔离Runner 50989248046 / job 157415601844。5,582只市场快照、56页成功、26个公开单元24 success/2职责或输入条件skipped/0 failed。
 - U09 10条watch的1/3/6分钟窗口各10条全部observed，data_quality_failures=0、minute_fail=0、证据缺失0；U18 12条观察，行情失败0。
 - 生产state DB和生产shared outputs为空，test shared pool存在。定时schedule自然触发仍需单独核验，不能用push Runner替代。详见PROGRESS/ERRORS/blueprint。
+
+
+- E-57已登记：U11实际读取market_all、boards_concept、boards_industry，但uses_facts只声明market_all；这是自检依赖覆盖不完整，不是本轮U11运行失败。后续仅补依赖声明和负向测试，不改策略逻辑。

@@ -415,3 +415,11 @@
 - U18：12条watch/12条alerts，quote_fail=0、minute_fail=0，replay=false。
 - 隔离：生产state DB列表为空、生产shared outputs列表为空，test shared pool存在；未把测试输出写入生产库。
 - 结论：E-56的HHMM解析兼容修复已通过专项CI和修复后真实行情端到端验证。该结论只覆盖本次隔离Runner与采集时段；盘中定时schedule自然触发仍需单独观察，不能由push Runner Success替代。
+
+
+### E-57 U11自检依赖声明未覆盖实际读取的板块事实（待最小修复）
+
+- 现象：U11 `uses_facts` 当前仅声明 `market_all`，但 `analyze()` 实际还读取 `boards_concept` 与 `boards_industry`。`core.facts.track_consumed()`会把三类事实都记录进`consumed_facts`，但`UnitBase.selfcheck()`只按`uses_facts`逐项检查可用性/新鲜度，因此板块事实缺失时，U11可能返回`insufficient_data`而selfcheck仍只检查market_all，不能完整表达依赖缺失。
+- 归类：这是U11依赖自检声明/可观测性缺口，不是本次全市场Runner中的运行失败；本轮三类事实均存在，U11实际成功读取板块221个，运行成功。
+- 计划最小修复：仅将U11 `uses_facts`补齐为`market_all`、`boards_concept`、`boards_industry`；增加正向断言三个事实均出现在selfcheck检查中，以及板块事实缺失时selfcheck明确失败的负向测试。不改U11评分、排序、阈值、发布内容或任何其他单元。
+- 验收：U11 CLI专项测试、事实追踪测试、编译/导入与全市场隔离Runner；需确认缺失板块事实时只影响U11自检状态，不阻断其他单元。

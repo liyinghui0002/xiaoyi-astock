@@ -1758,3 +1758,8 @@ U09窗口验收回读发现，10条私有watch证据均保存了1/3/6窗口字�
 ## 46. E-56修复后真实行情联合验收回执（2026-12-22）
 
 修复提交be798469c267115915d4154a07f6c8d2e9131491的专项CI push/PR均Success；全市场真实行情隔离Runner 50989248046 / job 157415601844 completed/success。5,582行市场快照、56页成功、0分页失败、0重复、对账差0；26个公开单元24 success、2职责/输入条件skipped、0 failed。U09的10条watch事件在1/3/6窗口均各10条observed，数据质量失败0、分钟源缺失0、证据缺失0；U18 12条watch、quote_fail/minute_fail均0。生产state DB与生产shared outputs为空，测试共享池存在。U16因无watchlist、U17因下午时段不属于集合竞价窗口而合理跳过。此结果验证修复后本次真实行情隔离链路，不代表盘中schedule自然触发已恢复。
+
+
+## 47. U11板块事实依赖与自检声明（E-57，待修复）
+
+U11的业务实现实际读取`boards_concept`、`boards_industry`并读取`market_all`日期引用，`facts.track_consumed()`会追踪三类事实；但当前`uses_facts`只声明`market_all`，而`UnitBase.selfcheck()`只按该静态声明检查事实可用性/新鲜度。故板块事实缺失时，U11可以正确返回`insufficient_data`，但selfcheck未必完整报告缺失依赖。此项归类为依赖自检可观测性缺口，不是U11业务策略失败。计划仅补齐uses_facts并增加正/负向CLI测试，不改业务评分或输出。
