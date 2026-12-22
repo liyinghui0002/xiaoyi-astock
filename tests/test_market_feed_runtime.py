@@ -37,6 +37,18 @@ class MarketFeedRuntimeTests(unittest.TestCase):
         self.assertEqual(bars[-1]["bucket_start"], "10:00")
         self.assertEqual(sources.aggregate_intraday_bars(list(reversed(ticks)), 5), [])
 
+    def test_market_page_retains_time_only_as_non_timestamp(self):
+        raw = [{"symbol": "sh600001", "code": "600001", "name": "样本",
+                "trade": "10.2", "settlement": "10.0", "changepercent": "2.0",
+                "open": "10.0", "high": "10.5", "low": "9.8", "volume": "100",
+                "amount": "1000", "turnoverratio": "1.0", "mktcap": "10000",
+                "nmc": "8000", "per": "12", "pb": "1.2", "ticktime": "13:23:45"}]
+        with patch.object(sources, "fetch_json", return_value=raw):
+            row = sources.market_page()[0]
+        self.assertEqual(row["source_time"], "13:23:45")
+        self.assertEqual(row["source_time_precision"], "time_only")
+        self.assertEqual(sources.quote_source_timestamp(row), "missing")
+
     def test_quote_source_timestamp_accepts_complete_provider_datetime(self):
         self.assertEqual(
             sources.quote_source_timestamp({"source_timestamp": "2026-12-22 13:23:45"}),
