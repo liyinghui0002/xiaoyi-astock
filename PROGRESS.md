@@ -1093,3 +1093,12 @@
 - U07本轮遗漏预筛9只，K线16/16成功，coverage=1.0；跨日review=0因test数据库没有历史raw事件。
 - U09 forward_label_events=0因test数据库没有先前watch观察；本轮验证新逻辑不破坏Runner，不代表真实前瞻样本已成熟。
 - U26此前坏JSON导致失败的问题，经`fetch_json`归一化为FetchError后，本次全市场Runner failed_units=[]；说明来源格式异常回到单元已有降级路径。此结论仅针对本次隔离运行，不等同生产长期稳定性。
+
+
+## 2026-12-22｜多线同步：共享bar事实、源时间证据、跨日遗漏复盘边界
+
+- **U09共享bar事实层**：候选5m/30m OHLC不再只嵌在U09事件里；可用候选bar写入facts/intraday_bars/<data_date>，携带market_all fact_version、来源、time-only精度。没有可用bar时不写空事实；无新候选时若历史待回标标的仍有分钟数据，也可继续写入bar事实。
+- **bar质量边界**：新增每桶tick覆盖状态、重复时间戳去重、累计量额增量状态。第一根bar无基线、桶不连续（含午休/长缺口）、累计值重置/缺失时不计算增量；NaN/Inf价格剔除；乱序tick仍拒绝整段bar。
+- **U14源时间审计**：新增完整日期时间、time-only、missing三类逐行分类及provider分组统计，避免将“有ticktime”误写成“有完整source_timestamp”。
+- **U07跨日复盘**：当前价格缺失/非正数、日期无效时保持pending，不写history、不消费原始raw复盘键，后续完整快照仍可补审。
+- 专项CI与真实全市场Runner已自动触发；当前已看到早期head的fact-lineage Run 51032109716 success、市场源隔离Runner 51032109802仍in_progress；更新后的bar与时间分类测试及最终head Runner仍待完成。未把旧head成功冒充最新head验证。
