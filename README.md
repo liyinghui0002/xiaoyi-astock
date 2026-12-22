@@ -224,3 +224,9 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - 未来收益标签独立存储，不传入策略函数；执行回调阻断常见socket网络入口；输出manifest与策略结果SHA。
 - `core/replay.py`已拒绝require_collected_by_asof=False、缺时区时间及source_timestamp回退。详细规范、验收边界和未完成项见`docs/self_learning/2026-12-23-pit-backtest-mechanism.md`。
 - 本轮仅完成基础引擎与测试，尚未接入U01/U03/U06真实单元适配器，也未证明历史数据覆盖完整或策略具有收益优势。
+
+### PIT回测机制验证回执更新（2026-12-23）
+
+- 版本更新为v0.2，新增独立`source_published_at`校验和`UniverseSnapshot`；缺失点时股票池或不包含退市证券的active-only池不能标为全市场完整。
+- Actions Run 51198119093 / Job 158134024822，精确SHA `46be16af8f54d39256fba85d3ae5020a3c519aca` SUCCESS：41项测试全部通过（PIT引擎25、ReplayContext 11、同步单元回放2、证据时间完整性3）。
+- 仍未接入真实U01/U03/U06单元适配器；41/41只证明机制边界和现有回放兼容性，不证明历史数据完整或策略有效。
