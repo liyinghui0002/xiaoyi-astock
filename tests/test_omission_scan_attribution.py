@@ -32,7 +32,7 @@ class OmissionScanAttributionTests(unittest.TestCase):
             return U07OmissionScan.analyze(fake_self, {"params": U07OmissionScan.default_params})
 
     def test_other_strategy_watch_means_not_omitted(self):
-        out = self._run({"u01_leader": {"payload": {"watch": [{"symbol": "sh600001"}]}}})
+        out = self._run({"u01_leader": {"data_date": "2026-12-22", "payload": {"watch": [{"symbol": "sh600001"}]}}})
         item = out["boxes"]["raw"][0]
         self.assertFalse(item["evidence"]["omitted_by_others"])
         self.assertEqual(item["evidence"]["other_strategy_refs"],
