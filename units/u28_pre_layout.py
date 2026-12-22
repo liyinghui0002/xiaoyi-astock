@@ -481,6 +481,7 @@ class U28PreLayout(UnitBase):
     default_params = {
         "min_amount": 30000000, "max_scan": 80, "kline_bars": 500,
         "min_bars": 80, "candidate_min": 48.0, "watch_min": 30.0,
+        "recommend_min": 62.0,
         "broad_min_amount": 30000000, "broad_activity_ratio_min": 1.6,
         "broad_baseline_days": 20, "broad_history_sessions": 60,
         "broad_kline_budget": 10, "broad_publish_limit": 50,
@@ -657,8 +658,49 @@ class U28PreLayout(UnitBase):
             elif result.get("score", 0) >= float(p["watch_min"]):
                 watch.append(item)
 
+        # Persist broad-snapshot early clues into U28's own watch box even before K-line scoring.
+        # These are provisional observations, not scored candidates or buy signals.
+        broad_fact_ref = {"kind": fact.get("kind"), "data_date": fact.get("data_date"),
+                          "collected_at": fact.get("collected_at")}
+        for observation in broad.get("active_watchlist", []):
+            watch.append({
+                "symbol": observation.get("symbol"), "name": observation.get("name", ""),
+                "score": None,
+                "reason": ("U28全市场快照观察：同时间槽出现重复量价异动；"
+                           "尚未完成或尚未形成充分的长期K线评分，保留在本单元观察箱继续跟踪"),
+                "evidence": {"provisional": True, "broad_event_history": observation,
+                             "fact_ref": broad_fact_ref},
+                "fact_ref": broad_fact_ref,
+                "source_ids": ["fact:market_all", "u28_private_broad_history"],
+                "source_timestamp": observation.get("source_timestamp") or "UNKNOWN",
+                "discovery_path": "broad_event_queue_watch",
+                "risks": ["全市场快照异动尚不等于长期K线确认", "量价代理不代表真实主力账户行为"],
+                "invalid_conditions": ["后续异动消失且跌破前次异动低点", "当前证券状态或来源时间戳失效"],
+            })
+
         candidate = _dedupe_items(candidate)
         watch = _dedupe_items(watch)
+        recommend_min = float(p.get("recommend_min", 62.0))
+        recommend = []
+        for item in candidate:
+            if float(item.get("score") or 0) < recommend_min:
+                continue
+            recommended = {**item}
+            recommended["recommendation_scope"] = "u28_internal_priority_review"
+            recommended["reason"] = (f"{item.get('reason', '')}；达到U28内部优先复核阈值"
+                                      f"{recommend_min:.1f}分，建议进入优先跟踪/跨证据复核")
+            recommended["risks"] = list(item.get("risks") or []) + [
+                "这是U28单元内部研究优先级，不代表多单元确认、买入信号或自动下单"
+            ]
+            recommended["evidence"] = {
+                **(item.get("evidence") or {}),
+                "u28_recommendation": {
+                    "scope": "u28_internal_priority_review",
+                    "threshold": recommend_min,
+                    "meaning": "优先跟踪并补充公司/题材/资金等独立证据，不构成买入建议",
+                },
+            }
+            recommend.append(recommended)
         coverage = {
             "fact_date": fact["data_date"], "universe_eligible": len(rows),
             "sampled": len(sampled), "max_scan": int(p["max_scan"]),
@@ -679,6 +721,8 @@ class U28PreLayout(UnitBase):
             "broad_kline_reused_from_top80": broad_kline_reused,
             "broad_kline_processed": broad_kline_processed,
             "broad_kline_fail": broad_kline_fail,
+            "watch_box_count": len(watch), "candidate_box_count": len(candidate),
+            "recommend_box_count": len(recommend), "recommend_min": recommend_min,
             "broad_error": broad.get("error"),
         }
         if broad_store is not None and getattr(broad_store, "conn", None):
@@ -692,19 +736,22 @@ class U28PreLayout(UnitBase):
         return {
             "status": "success" if kline_ok or broad.get("snapshot_rows_written", 0) else "partial",
             "boxes": {"raw": raw, "watch": watch, "candidate": candidate,
-                      "history": broad.get("new_events", [])},
+                      "recommend": recommend, "history": broad.get("new_events", [])},
             "coverage": coverage,
             "publish": {
                 "kind": "pre_layout_watch",
                 "candidate": [{"symbol": x["symbol"], "name": x["name"], "score": x["score"],
                                "discovery_path": x.get("discovery_path")} for x in candidate],
-                "watch": [{"symbol": x["symbol"], "name": x["name"], "score": x["score"],
+                "watch": [{"symbol": x["symbol"], "name": x["name"], "score": x.get("score"),
                            "discovery_path": x.get("discovery_path")} for x in watch],
+                "recommend": [{"symbol": x["symbol"], "name": x["name"], "score": x["score"],
+                               "recommendation_scope": x.get("recommendation_scope"),
+                               "discovery_path": x.get("discovery_path")} for x in recommend],
                 "early_watch": broad.get("active_watchlist", []),
                 "broad_queue_pending": coverage["broad_queue_pending_after"],
                 "fact_ref": {"kind": fact["kind"], "data_date": fact["data_date"],
                              "collected_at": fact["collected_at"]},
-                "note": "独立研究观察输出，不是买入信号；早期快照观察不受成交额前80名限制；不覆盖其他单元",
+                "note": "U28独立观察箱/推荐箱；推荐仅表示本单元优先复核，不是买入信号；早期快照观察不受成交额前80名限制；不覆盖其他单元",
             },
             "notes": {
                 "rule_version": self.rule_version,
