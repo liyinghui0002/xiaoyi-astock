@@ -157,7 +157,8 @@ class ReplayContext:
     def receipt(self) -> dict[str, Any]:
         return {"case_id": self.case_id, "unit_id": self.unit_id, "as_of": self.as_of,
                 "code_version": self.code_version, "require_collected_by_asof": self.require_collected_by_asof,
-                "evidence_mode": "strict_archived", "historical_system_knowledge_claim": True,
+                "evidence_mode": "strict_archived", "historical_input_archive_check": "passed",
+                "actual_unit_consumption_proven": False,
                 "consumed_fact_refs": copy.deepcopy(self._consumed_facts),
                 "consumed_output_refs": copy.deepcopy(self._consumed_outputs),
                 "source_requests": list(self._source_requests), "missing_or_blocked": list(self._missing),
