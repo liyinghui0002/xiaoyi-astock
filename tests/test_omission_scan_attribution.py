@@ -1,0 +1,54 @@
+"""U07 omission audit compares five strategy units and includes their watch boxes."""
+import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from units.u07_omission_scan import U07OmissionScan
+
+
+class OmissionScanAttributionTests(unittest.TestCase):
+    def _run(self, outputs):
+        market = [{
+            "symbol": "sh600001", "code": "600001", "name": "曲线样本股",
+            "change_pct": 2.0, "amount": 100_000_000, "nmc": 1_000_000,
+            "turnover": 5.0, "price": 10.2,
+        }]
+        features = {
+            "missing": False, "smoothness": 1.0, "up_days_20": 0.6,
+            "above_ma20": True, "above_ma60": True, "ret20": 10.0,
+            "from_high60_pct": -5.0, "vol_ratio5_20": 1.2,
+            "ret60": 15.0, "volatility20": 1.5,
+        }
+        fake_self = SimpleNamespace(mode="test")
+        with (
+            patch("units.u07_omission_scan.facts.read_fact", return_value={
+                "kind": "market_all", "payload": market, "data_date": "2026-12-22",
+                "collected_at": "2026-12-22T15:00:00+08:00",
+            }),
+            patch("core.pool.read_all_outputs", return_value=outputs),
+            patch("units.u07_omission_scan.sources.sina_kline", return_value=[{"close": 10.0}]),
+            patch("units.u07_omission_scan.kline_features", return_value=features),
+        ):
+            return U07OmissionScan.analyze(fake_self, {"params": U07OmissionScan.default_params})
+
+    def test_other_strategy_watch_means_not_omitted(self):
+        out = self._run({"u01_leader": {"payload": {"watch": [{"symbol": "sh600001"}]}}})
+        item = out["boxes"]["raw"][0]
+        self.assertFalse(item["evidence"]["omitted_by_others"])
+        self.assertEqual(item["evidence"]["other_strategy_refs"],
+                         [{"unit_id": "u01_leader", "box": "watch"}])
+        self.assertEqual(out["coverage"]["omitted_count"], 0)
+
+    def test_downstream_outputs_do_not_hide_strategy_omission(self):
+        out = self._run({
+            "u09_candidate_t": {"payload": {"watch": [{"symbol": "sh600001"}]}},
+            "u18_intraday_scan": {"payload": {"watch": [{"symbol": "sh600001"}]}},
+        })
+        item = out["boxes"]["raw"][0]
+        self.assertTrue(item["evidence"]["omitted_by_others"])
+        self.assertEqual(item["evidence"]["other_strategy_refs"], [])
+        self.assertEqual(out["coverage"]["omitted_count"], 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

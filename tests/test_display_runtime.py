@@ -57,6 +57,14 @@ class DisplayRuntimeTests(unittest.TestCase):
                     mode="test", rule_version="v2.0.0", run_id="fixture-u01",
                 )
                 pool.publish(
+                    "u09_candidate_t",
+                    {"kind": "candidate_t", "recommend": [], "candidate": [],
+                     "watch": [{"symbol": "sh600003", "name": "早期观察股", "score": None,
+                                "t_eligibility": "not_eligible_yet",
+                                "eligibility_reasons": ["change_below_intraday_t_threshold"]}]},
+                    mode="test", rule_version="v2.1.0", run_id="fixture-u09",
+                )
+                pool.publish(
                     "u19_double_check",
                     {"confirmed": [{"symbol": "sh600001"}], "doubted": []},
                     mode="test", rule_version="v2.0.0", run_id="fixture-u19",
@@ -107,7 +115,7 @@ class DisplayRuntimeTests(unittest.TestCase):
                 self.assertTrue(receipt["published_to_pool"])
                 self.assertTrue(receipt["selfcheck"]["ok"])
                 self.assertEqual(receipt["coverage"]["day"], "2026-12-22")
-                self.assertEqual(receipt["coverage"]["units_in_brief"], 9)
+                self.assertEqual(receipt["coverage"]["units_in_brief"], 10)
 
                 unit_dir = config.UNITS_DATA / "u27_display"
                 self.assertTrue((unit_dir / "state.test.sqlite").exists())
@@ -119,6 +127,9 @@ class DisplayRuntimeTests(unittest.TestCase):
                 self.assertIn("题材热度", content)
                 self.assertIn("主线龙头", content)
                 self.assertIn("二次复核", content)
+                self.assertIn("非持仓做T", content)
+                self.assertIn("早期观察股", content)
+                self.assertIn("尚未达到日内T条件", content)
                 self.assertIn("每日复盘", content)
                 self.assertIn("案例学习", content)
                 self.assertIn("每周评估", content)
@@ -132,7 +143,7 @@ class DisplayRuntimeTests(unittest.TestCase):
                 self.assertFalse((config.POOL / "outputs" / "u27_display" / "latest.json").exists())
                 payload = json.loads(output_file.read_text(encoding="utf-8"))["payload"]
                 self.assertEqual(payload["kind"], "display")
-                self.assertEqual(payload["units"], 9)
+                self.assertEqual(payload["units"], 10)
                 self.assertEqual(payload["brief_file"], "reports/daily_brief_2026-12-22.md")
 
     def test_u27_empty_public_pool_skips_without_creating_report(self):

@@ -30,7 +30,7 @@ class U27Display(UnitBase):
     name = "推荐展示与用户通知单元"
     cycle = "afterhours"
     expected_phases = None
-    rule_version = "v2.0.0"
+    rule_version = "v2.1.0"
     description = "汇总池内公开结论生成当日简报（markdown）；不含任何私有持仓数据"
     default_params = {}
     uses_facts = ()
@@ -68,6 +68,19 @@ class U27Display(UnitBase):
                     sec.append(f"  - {it.get('name', '')}({it.get('symbol', '')})｜{it.get('score', '-')}分｜{(it.get('reason') or '')[:70]}")
                 if pl.get("main_lines"):
                     sec.append(f"- 主线：{'、'.join(pl['main_lines'])}")
+            elif uid == "u09_candidate_t":
+                recs = pl.get("recommend") or []
+                cands = pl.get("candidate") or []
+                watches = pl.get("watch") or []
+                early = [x for x in watches if x.get("t_eligibility") == "not_eligible_yet"]
+                eligible = [x for x in watches if x.get("t_eligibility") == "eligible"]
+                sec.append(f"- T评估推荐 {len(recs)} 只 / 候选 {len(cands)} 只")
+                sec.append(f"- 持续观察 {len(watches)} 只（已进入日内T评估 {len(eligible)} / 早期研究观察 {len(early)}）")
+                for it in watches[:10]:
+                    state = "早期研究观察，尚未达到日内T条件" if it.get("t_eligibility") == "not_eligible_yet" else "已进入日内T评估"
+                    why = "、".join(it.get("eligibility_reasons") or [])
+                    sec.append(f"  - {it.get('name', '')}({it.get('symbol', '')})｜{state}" +
+                               (f"｜{why}" if why else ""))
             elif uid == "u19_double_check":
                 sec.append(f"- 复核确认 {len(pl.get('confirmed') or [])} 条 / 存疑 {len(pl.get('doubted') or [])} 条")
             elif uid == "u12_risk_profile":

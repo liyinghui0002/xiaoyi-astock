@@ -11,6 +11,12 @@ from core.features import kline_features
 from core.unit import UnitBase
 
 
+STRATEGY_SOURCE_UNITS = {
+    "u01_leader", "u02_second_leader", "u03_old_leader",
+    "u04_ambush", "u06_demon_radar",
+}
+
+
 def _c(x, lo=0.0, hi=1.0):
     return max(lo, min(hi, x))
 
@@ -20,7 +26,7 @@ class U07OmissionScan(UnitBase):
     name = "遗漏对照体/曲线美扫描单元"
     cycle = "daily"
     expected_phases = None
-    rule_version = "v2.0.0"
+    rule_version = "v2.1.0"
     description = "寻找其他策略可能遗漏的曲线美、趋势平滑、长期蓄势、老龙头重新走强标的"
     default_params = {
         "chg_lo": 0.0, "chg_hi": 6.0, "min_amount": 8e7,
@@ -41,15 +47,17 @@ class U07OmissionScan(UnitBase):
 
         # 其他单元的公开候选（只读池，用于"遗漏"判定；不改写）
         from core.pool import read_all_outputs
-        others: set[str] = set()
+        other_strategy_refs: dict[str, list[dict[str, str]]] = {}
         for uid, rec in read_all_outputs(mode=self.mode).items():
-            if uid == self.unit_id:
+            if uid not in STRATEGY_SOURCE_UNITS:
                 continue
             payload = rec.get("payload") or {}
-            for key in ("recommend", "candidate"):
+            for key in ("recommend", "candidate", "watch"):
                 for it in payload.get(key) or []:
                     if isinstance(it, dict) and it.get("symbol"):
-                        others.add(it["symbol"])
+                        other_strategy_refs.setdefault(it["symbol"], []).append(
+                            {"unit_id": uid, "box": key}
+                        )
 
         pre = [s for s in rows
                if p["chg_lo"] <= s["change_pct"] <= p["chg_hi"]
@@ -80,15 +88,17 @@ class U07OmissionScan(UnitBase):
                      + _c((10 + feat["from_high60_pct"]) / 10) * 15
                      + _c(feat["vol_ratio5_20"] / 1.6) * 15)
             score = round(min(score, 100), 1)
-            is_omitted = s["symbol"] not in others
-            why_missed = ("其他单元公开候选中未出现：非涨停/非主线热点、涨幅温和，未触发异动类阈值"
-                          if is_omitted else "同时被其他单元列为候选，本单元仅补充形态证据")
+            observed_refs = other_strategy_refs.get(s["symbol"], [])
+            is_omitted = not observed_refs
+            why_missed = ("五套策略的recommend/candidate/watch公开箱均未出现；本单元补充形态线索"
+                          if is_omitted else "已被其他策略观察（含watch），本单元仅补充形态证据")
             ev = {"kline": {kk: feat[kk] for kk in ("smoothness", "up_days_20", "ret20", "ret60",
                                                     "from_high60_pct", "vol_ratio5_20", "above_ma20",
                                                     "above_ma60", "volatility20")},
                   "change_pct": s["change_pct"], "amount": round(s["amount"] / 1e8, 2),
                   "nmc_yi": round(s["nmc"] / 1e4, 1), "price": s["price"],
-                  "omitted_by_others": is_omitted, "why_missed": why_missed, "fact_ref": fact_ref}
+                  "omitted_by_others": is_omitted, "other_strategy_refs": observed_refs,
+                  "why_missed": why_missed, "fact_ref": fact_ref}
             item = {
                 "symbol": s["symbol"], "name": s["name"], "score": score,
                 "reason": (f"曲线平滑度{feat['smoothness']}（越低越平滑），20日阳线占比{feat['up_days_20']}，"
@@ -133,5 +143,5 @@ class U07OmissionScan(UnitBase):
                         "watch": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]}
                                   for i in watch],
                         "fact_ref": fact_ref},
-            "notes": {"note": "本单元不覆盖其他单元结果，仅补充遗漏标的"},
+            "notes": {"note": "遗漏对照只比较五套选股策略的recommend/candidate/watch；不把U09/U18等下游观察误当成策略已发现；本单元不覆盖其他策略结果"},
         }
