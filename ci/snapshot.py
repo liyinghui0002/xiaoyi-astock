@@ -70,6 +70,22 @@ def _stage(staging: Path) -> None:
     if out_src.exists():
         shutil.copytree(out_src, staging / "data" / "shared_pool" / "outputs")
     # 3) facts：限日期、限份数、gzip
+    # 4) 当日 CI 回执（data/logs/ci_*.json）：watchdog 兑底判定“今天哪些组已跑”的依据（E-24）
+    import json as _json
+    from core.clock import today_str as _today
+    today = _today()
+    logs_src = DATA / "logs"
+    if logs_src.exists():
+        for f in sorted(logs_src.glob("ci_*.json")):
+            try:
+                started = (_json.loads(f.read_text(encoding="utf-8"))
+                           .get("started_at", ""))
+            except (OSError, _json.JSONDecodeError):
+                continue
+            if str(started).startswith(today):
+                dst = staging / "data" / "logs" / f.name
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(f, dst)
     facts_src = DATA / "shared_pool" / "facts"
     if facts_src.exists():
         from datetime import date

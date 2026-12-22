@@ -37,7 +37,8 @@ class U14MarketFeed(UnitBase):
         pages_ok = pages_fail = 0
         for pg in range(1, p["max_pages"] + 1):
             try:
-                page = sources.market_page(page=pg, num=100)
+                # E-23：按 symbol 排序分页（稳定序），消除盘中按涨跌幅排序的页间漂移漏股
+                page = sources.market_page(page=pg, num=100, sort="symbol", asc=1)
             except sources.FetchError:
                 pages_fail += 1
                 break
@@ -61,7 +62,7 @@ class U14MarketFeed(UnitBase):
             "unique_symbols": len(rows), "duplicates_removed": dup_removed,
             "market_count_reported": total, "reconciliation_gap": gap,
             "source": "sina_rank",
-            "limitation": "sina_rank 无数据日期字段，data_date 以采集日为准；盘中排序漂移已按 symbol 去重",
+            "limitation": "sina_rank 无数据日期字段，data_date 以采集日为准；分页已改按 symbol 稳定排序，盘中不再漂移（E-23）",
         }
         ref_market = facts.write_fact("market_all", rows, quality=market_quality,
                                       source_timestamp="missing", data_date=date, mode=self.mode)

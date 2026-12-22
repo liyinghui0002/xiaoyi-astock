@@ -52,7 +52,74 @@ SCHEDULE_MAP = {
     "50 7 1 * *": "monthly",
     "5 2,3,5,6 * * 1-5": "intraday",
     "35 1,2,3,5,6 * * 1-5": "intraday",  # 14:35 那次细分为 close
+    "7 * * * 1-5": "watchdog",           # E-24：每小时第7分钟兑底心跳，补跑该跑未跑的组
 }
+
+WATCHDOG_INTRADAY_THROTTLE_MIN = 75  # 盘中组为刷新型：距上次运行不足此分钟数则不补跑
+
+
+def _today_group_receipts(today: str) -> list[dict]:
+    """读回当日 CI 回执（restore 会从 runtime-data 带回 data/logs/ci_*.json）。"""
+    log_dir = ROOT / "data" / "logs"
+    if not log_dir.exists():
+        return []
+    out = []
+    for f in sorted(log_dir.glob("ci_*.json")):
+        try:
+            d = json.loads(f.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if str(d.get("started_at", "")).startswith(today):
+            out.append(d)
+    return out
+
+
+def catchup_plan(now=None) -> list[str]:
+    """watchdog 兑底：按调度表返回“截至现在今天应跑但未跑/需要刷新”的组。
+
+    原则：一次性组（premarket/daily/close/afterhours/weekly/monthly）当日没跑过就补；
+    竞价组只在窗口内补（出窗不补，u17 按设计 skip）；
+    盘中组是刷新型，窗口内且距上次运行超过节流间隔才补。
+    """
+    from core.clock import now_sh as _now
+    now = now or _now()
+    if now.weekday() >= 5:  # 防御：函数级也拒绝周末（法定节假日仍由 main 守卫+单元数据日期校验兑底）
+        return []
+    today = now.strftime("%Y-%m-%d")
+    t = now.strftime("%H:%M")
+    ran: dict[str, str] = {}  # group -> 最后一次 HH:MM
+    for d in _today_group_receipts(today):
+        g = d.get("group")
+        ts = str(d.get("finished_at") or d.get("started_at") or "")
+        if g and ts[11:16] and (g not in ran or ts[11:16] > ran[g]):
+            ran[g] = ts[11:16]
+
+    def _last(g: str) -> str:
+        return ran.get(g, "")
+
+    def _minutes_ago(hhmm: str) -> int:
+        if not hhmm:
+            return 24 * 60
+        return max(now.hour * 60 + now.minute - (int(hhmm[:2]) * 60 + int(hhmm[3:5])), 0)
+
+    plan: list[str] = []
+    if "08:40" <= t <= "12:00" and not _last("premarket"):
+        plan.append("premarket")
+    if "09:20" <= t <= "09:40" and not _last("auction"):
+        plan.append("auction")
+    if "10:15" <= t <= "16:30" and not _last("daily"):
+        plan.append("daily")
+    if "09:35" <= t <= "14:30" and _minutes_ago(_last("intraday")) >= WATCHDOG_INTRADAY_THROTTLE_MIN:
+        plan.append("intraday")
+    if "14:35" <= t <= "15:20" and not _last("close"):
+        plan.append("close")
+    if "15:10" <= t <= "23:59" and not _last("afterhours"):
+        plan.append("afterhours")
+    if now.weekday() == 4 and "15:40" <= t <= "23:59" and not _last("weekly"):
+        plan.append("weekly")
+    if now.day == 1 and "15:50" <= t <= "23:59" and not _last("monthly"):
+        plan.append("monthly")
+    return plan
 
 
 def resolve_group(schedule: str | None, group: str | None) -> str:
@@ -68,6 +135,40 @@ def resolve_group(schedule: str | None, group: str | None) -> str:
     return g
 
 
+def run_units(uids: list[str], mode: str, force: bool) -> list[dict]:
+    """逐个独立启动单元；构造/运行/关闭外围异常同样局部隔离，不中断同组后续单元（同 E-19 方向）。"""
+    receipts = []
+    for uid in uids:
+        cls = UNITS.get(uid)
+        if cls is None:
+            receipts.append({"unit_id": uid, "status": "not_implemented"})
+            continue
+        u = None
+        r: dict | None = None
+        try:
+            u = cls(mode=mode)
+            if force:
+                u.params["ignore_phase"] = True
+            r = u.run()
+        except Exception as exc:  # noqa: BLE001 —— 外围异常不得中断同组后续单元
+            r = {"unit_id": uid, "status": "failed", "error": f"{type(exc).__name__}: {exc}"}
+        finally:
+            if u is not None:
+                try:
+                    u.close()
+                except Exception as exc:  # noqa: BLE001 —— 关闭失败不能中断后续单元
+                    r = r or {"unit_id": uid, "status": "failed"}
+                    r.setdefault("unit_id", uid)
+                    if r.get("status") != "failed":
+                        r.update({"status": "failed",
+                                  "error": f"close failed: {type(exc).__name__}: {exc}"})
+        receipts.append({k: r.get(k) for k in
+                         ("unit_id", "status", "written", "coverage",
+                          "published_to_pool", "reason", "error")})
+        print(f"[{now_iso()}] {uid}: {r.get('status')}", flush=True)
+    return receipts
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--group")
@@ -78,6 +179,38 @@ def main() -> int:
 
     ensure_dirs()
     group = resolve_group(args.schedule, args.group)
+
+    if not is_trade_day() and not args.force:
+        summary = {"group": group, "mode": args.mode, "started_at": now_iso(),
+                   "phase": trading_phase(), "trade_day": is_trade_day(),
+                   "private_excluded": [], "receipts": [], "status": "skipped",
+                   "reason": "非交易日（周末；法定节假日由单元数据日期校验兜底，见 S-03）"}
+        _finish(summary)
+        return 0
+
+    if group == "watchdog":
+        plans = catchup_plan()
+        if not plans:
+            summary = {"group": "watchdog", "mode": args.mode, "started_at": now_iso(),
+                       "phase": trading_phase(), "trade_day": is_trade_day(),
+                       "status": "skipped", "catchup_plan": [],
+                       "reason": "今天计划内的组均已运行或不在补跑窗口，无需兜底",
+                       "private_excluded": [], "receipts": []}
+            _finish(summary)
+            return 0
+        uids = list(dict.fromkeys(uid for g in plans for uid in GROUPS.get(g, [])))
+        uids = [u for u in uids if u not in PRIVATE_NEVER_CI]
+        summary = {"group": "watchdog", "mode": args.mode, "started_at": now_iso(),
+                   "phase": trading_phase(), "trade_day": is_trade_day(),
+                   "catchup_plan": plans, "private_excluded": [], "receipts": []}
+        summary["receipts"] = run_units(uids, args.mode, args.force)
+        statuses = [r.get("status") for r in summary["receipts"]]
+        summary["status"] = ("failed" if statuses and all(s == "failed" for s in statuses)
+                             else "done")
+        summary["finished_at"] = now_iso()
+        _finish(summary)
+        return 0
+
     uids = [u for u in GROUPS[group] if u not in PRIVATE_NEVER_CI]
     skipped_private = [u for u in GROUPS[group] if u in PRIVATE_NEVER_CI]
 
@@ -85,28 +218,7 @@ def main() -> int:
                "phase": trading_phase(), "trade_day": is_trade_day(),
                "private_excluded": skipped_private, "receipts": []}
 
-    if not is_trade_day() and not args.force:
-        summary["status"] = "skipped"
-        summary["reason"] = "非交易日（周末；法定节假日由单元数据日期校验兜底，见 S-03）"
-        _finish(summary)
-        return 0
-
-    for uid in uids:
-        cls = UNITS.get(uid)
-        if cls is None:
-            summary["receipts"].append({"unit_id": uid, "status": "not_implemented"})
-            continue
-        u = cls(mode=args.mode)
-        if args.force:
-            u.params["ignore_phase"] = True
-        try:
-            r = u.run()
-        finally:
-            u.close()
-        summary["receipts"].append({k: r.get(k) for k in
-                                    ("unit_id", "status", "written", "coverage",
-                                     "published_to_pool", "reason", "error")})
-        print(f"[{now_iso()}] {uid}: {r.get('status')}", flush=True)
+    summary["receipts"] = run_units(uids, args.mode, args.force)
 
     statuses = [r.get("status") for r in summary["receipts"]]
     summary["status"] = ("failed" if statuses and all(s == "failed" for s in statuses)

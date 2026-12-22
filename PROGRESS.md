@@ -77,7 +77,17 @@
 
 ---
 
-## 六、GPT 独立核验补充（2026-12-22 00:00，北京时间）
+## 六、小艺修复记录（2026-12-22 上午，北京时间）
+
+> 独立接手诊断三大问题（定时不启动 / 盘中单元进不去 / 行情不完整），根因、证据与修复详情见
+> `docs/self_learning/2026-12-22-fix-schedule-intraday-marketfeed.md`（自我学习箱）。
+
+- **E-22 修复**：u18 盘中真实模式 KeyError('change_pct')（sina_quotes 无该字段，夜间 replay 掩盖）。本地修复前后对照：10:19 failed → 10:25 success（replay=false 真实盘中，alerts=5）。
+- **E-23 修复**：u14 改按 symbol 稳定排序分页。前后对照：5203 只/gap=379/partial → 5582 只/gap=0/dup=0/success。双环境（本地 + GitHub Runner 50952729370）复现同一根因。
+- **E-24 落地**：新增 watchdog 兑底（每小时 cron 7 * * * 1-5 + ci/run_group.py catchup_plan + snapshot 中转当日回执）；顺带抽取 run_units 外围异常隔离（同 gpt 分支 E-19 方向）。GitHub Runner 真实验证与 schedule 恢复观察待后续交易日确认。
+- **行情源事实修正**：新浪/腾讯八项探针双环境 8/8 通过；Runner 上 u01/u02/u06/u09/u11/u13/u19/u20 均 success、kline 覆盖 0.98–1.0。“不能获取行情”的真实表现是 u14 盘中漂移漏股（E-23）+ u18 崩溃（E-22），非数据源不可达。
+
+## 七、GPT 独立核验补充（2026-12-22 00:00，北京时间）
 
 > 本节为对 GitHub 代码、Actions 运行记录、runtime-data 状态快照及当日简报的交叉核验；保留上文小艺原始建设记录，不覆盖历史结论。
 

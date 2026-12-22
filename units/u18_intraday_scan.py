@@ -71,8 +71,14 @@ class U18IntradayScan(UnitBase):
             except sources.FetchError:
                 minute_fail += 1
             cur = quotes.get(sym) or base
-            chg_now = cur["change_pct"]
             chg_fact = base["change_pct"]
+            chg_now = cur.get("change_pct")
+            if chg_now is None:
+                # sina_quotes 实时快照无 change_pct 字段（E-22）：现价/昨收换算；
+                # 换算不了（缺昨收/现价）退回基准值，绝不再让盘中真实模式 KeyError。
+                pc = cur.get("prev_close")
+                chg_now = (round((cur["price"] / pc - 1) * 100, 2)
+                           if (pc and cur.get("price")) else chg_fact)
             delta = round(chg_now - chg_fact, 2)
             vwap_bias = None
             if prof:
