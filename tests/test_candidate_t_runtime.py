@@ -171,7 +171,7 @@ class CandidateTRuntimeTests(unittest.TestCase):
 
                 self.assertEqual(exit_code, 0)
                 receipt = json.loads(stdout.getvalue())
-                self.assertEqual(receipt["status"], "success")
+                self.assertEqual(receipt["status"], "success", receipt)
                 self.assertEqual(receipt["mode"], "test")
                 self.assertTrue(receipt["published_to_pool"])
                 self.assertTrue(receipt["selfcheck"]["ok"])
