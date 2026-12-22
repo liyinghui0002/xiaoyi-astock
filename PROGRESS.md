@@ -2,7 +2,7 @@
 
 - **检查时间**：北京时间 09:50；交易日 2026-12-22。
 - **定时执行核对**：`.github/workflows/scheduled-run.yml` 在 GitHub 状态 active，main 是默认分支；但 Actions 全量运行列表与 `event=schedule` 查询均未找到今天的 schedule 事件。09:20 auction 与 09:35 intraday 均无自动触发回执。昨天两次成功执行都是 workflow_dispatch 手动运行。
-- **触发根因状态**：尚未定位最终原因。现有证据不能归因于 cron 表达式或单元代码；需进一步检查仓库 Actions 设置、GitHub 调度服务延迟/丢弃，以及是否可通过授权入口受控手动触发。
+- **当前排障焦点**：只查自动唤醒、盘中入口和信息源接入，不设置数据新鲜度门禁，不以持久化/恢复作为启动前提。12-22 无 schedule run；只读 GitHub Runner 来源探针已通过 8/8（新浪市场总数/分页、指数、行业/概念、日线；腾讯分时）。因此当前最大问题在 schedule 事件没有创建，而不是已证实的行情源断连。
 - **昨天手动运行日志**：23:32 afterhours 组中 U14/U22/U23/U27 success，U26 因无新案例 skipped；23:34 all 组中多个公开单元 success。U16 因无预热候选 skipped、U17 因不在竞价窗口 skipped，均为当时条件下的预期跳过。U14 行情快照报告 5582 symbols、56 pages_ok、0 pages_fail；该数据对应 2026-12-21，不能代替今天盘中行情。
 - **发现的 Runner 缺陷 E-19**：原 `ci/run_group.py` 在单元构造后采用 try/finally 调用 run/close，但没有对构造、配置、run 外围和 close 异常逐单元捕获；异常可能中断同组后续单元。已在本分支增加 `_run_one()` 生命周期隔离、失败阶段回执和组级 partial 状态，并新增 7 项回归测试及定向 CI 工作流。定向 Actions 回归运行 `50946673513` 已成功，7 项测试全部通过；首次运行 `50946657582` 曾因测试命令的 cron 表达式检查失败，修正后复跑通过。该测试只验证 Runner 隔离与 cron 映射，不等于真实行情或 schedule 端到端已验证。
 - **单元状态**：U01–U27 代码文件均存在；除历史运行证据外，当前交易日运行状态均待逐项核验。U08 持仓做T为私有单元，不进入公共 Runner，其状态必须在用户私有环境单独核验。
@@ -119,18 +119,18 @@
 
 - E-20 工作流触发层核对：工作流 ID 462675744 状态 active；默认分支 main；最近 60 条 Actions 运行中，归属该工作流的仅两次 workflow_dispatch（50834983853、50835349851），没有 event=schedule。因此 09:20/09:35 的缺席发生在单元 Runner 启动之前，不能归咎于单元内部门禁。
 - 排除项：工作流在 main；仓库 2026-12-21 有新活动，不符合公开仓库 60 天无活动停用条件；cron 时点不在整点；SCHEDULE_MAP 与 workflow cron 在 PR 定向测试中一致。GitHub 官方允许 schedule 在高负载时延迟或丢弃，但本仓库无法读取其内部队列的具体丢弃原因；actor 状态/仓库设置限制仍未获得足够证据。
-- 进一步核验：cron 所在提交 cbcbe9c353071b109920bf8cc9389a285e934d64 的作者/提交者均为 liyinghui0002；两次手动 workflow_dispatch 也是同一账号。仓库元数据 public、default_branch=main、archived=false、disabled=false。没有证据支持“workflow_dispatch 可用但 schedule 被事件策略单独禁止”，不再把它列为根因。GitHub 官方排障文档列出的直接候选是 schedule 高负载延迟/丢弃，或关联 actor 被停用/删除/撤销；本仓库手动运行 actor=liyinghui0002 曾成功，故 actor 失效也缺乏支持证据。当前仍需 GitHub 侧确认为什么没有创建 schedule 事件。
+- 进一步核验：cron 所在提交 cbcbe9c353071b109920bf8cc9389a285e934d64 的作者/提交者均为 liyinghui0002；两次手动 workflow_dispatch 也是同一账号。仓库元数据 public、default_branch=main、archived=false、disabled=false。没有证据支持“workflow_dispatch 可用但 schedule 被事件策略单独禁止”，不再把它列为根因。GitHub 官方排障文档列出的直接候选是 schedule 高负载延迟/丢弃，或关联 actor 被停用/删除/撤销；本仓库手动运行 actor=liyinghui0002 曾成功，故 actor 失效也缺乏支持证据。当前仍需 GitHub 侧确认为什么没有创建 schedule 事件。只读来源探针 run 50949700134 success：8/8 接口均返回非空结果；本次首轮探针曾因 sys.path 缺项目根目录失败，修正后通过，首轮失败不是源站故障。
 - 单元门禁扫描：core/unit.py 的 expected_phases 默认 None，逐文件检查的 U01–U27 均未设置通用基础时段门禁。U17 有自己的竞价窗口限制；U16 无预热候选、U09 无订阅候选、U18/U20/U21 无候选、U19 无复核对象、U24/U25 无历史样本、U26 无新案例、U27 无公开输出时会各自 skipped；U22 无公共 facts 时为 insufficient_data；U21 非尾盘按 replay 口径运行。这些属于单元本地条件，不互相否决。
 - E-21 日志缺陷：回读 2026-12-21 手动 run 日志，U16/U17/U26 显示 skipped，但归档回执的顶层 reason 为 null；旧日志只保留 status/coverage，无法直接回读当时的 notes.reason。结合代码确认 UnitBase.run() 将解释写入 receipt.notes，而旧 Runner 汇总时丢弃 notes，因此旧日志的具体跳过理由只能按 coverage 与单元代码路径推断。现已在本分支增加 _summary_receipt()，保留 notes/phase 并把 notes.reason 提升为顶层 reason；Step Summary 增加“原因/说明”列，新增回归测试。
 - E-19 Runner 生命周期隔离：仍仅在独立分支 PR #30，未合入 main；生命周期隔离与 E-21 合计 8 项回归通过。本轮加入 E-21 后，Runner 代码与本轮审计文档提交 3b88e58c8c2ca72ef7772e638a1fc35cd1555d7d 对应 Actions run 50948744536 success，8/8 定向回归通过（含 skip-reason 可观测性测试）；后续提交仅补充 ERRORS.md、PROGRESS.md、docs/deployment.md 审计记录，不改运行代码。
 - 自动触发根因：尚未定位到 GitHub 内部最终原因。已证实“无 schedule run”，未证实“哪个 GitHub 后台条件导致未创建 run”。不修改 cron 时点、不改 main、不合并 PR。
-- 当前工作范围（按用户最新确认）：只追为什么不启动、为什么不能进入盘中、为什么取不到信息源。先确认 schedule 是否产生事件，再确认 Runner 是否启动，再用只读 smoke test 检查 Sina/Tencent 公开接口能否从 GitHub Runner 访问。数据新鲜度、持久化、状态恢复都不是当前门禁，也不作为启动前提；不扩大为后续工程验收。
+- 当前工作范围（按用户最新确认）：只追为什么不启动、为什么不能进入盘中、为什么取不到信息源。schedule 事件仍缺失；Runner 侧的 Sina/Tencent 只读连通性 smoke test 已在 GitHub 托管 Runner 上通过 8/8。数据新鲜度、持久化、状态恢复都不是当前门禁，也不作为启动前提；不扩大为后续工程验收。
 
 ### 从以往小艺 / 豆包 / 千问排障实践复用的方法
 
 - 历史运行 Run 50746048420 是手动 dispatch，验证了源码克隆、CLI、单元执行和 no_due_task 回执；它没有证明自然定时触发闭环。此次同样严格区分 workflow active、手动成功、schedule 事件、单元真实运行，不把其中任何一项冒充另一项。
 - 复用已验证的排障顺序：先读最新现场和精确 SHA；沿触发事件、Runner、单元门禁、输入数据日期、输出、持久化、回读逐层定位；把测试、部署、真实行情运行分开验收；首条路径失败继续找可用替代证据；修复只落在隔离分支，完成回归后再读回文件和运行日志。
-- 本轮直接应用：没有把缺少 schedule 事件误判为 U01–U27 的业务门禁；反而从真实日志追出 notes.reason 被 Runner 丢弃这一独立可观测性缺陷，局部修复并以 8/8 测试验证。未改 main、未合并、未改 cron、未触碰 U08。
+- 本轮直接应用：没有把缺少 schedule 事件误判为 U01–U27 的业务门禁；真实来源探针已验证 GitHub Runner 可以访问所测新浪/腾讯接口。E-19/E-21 局部修复与来源诊断均只在隔离 PR 分支；未改 main、未合并、未改 cron、未触碰 U08。
 
 ### runtime-data 状态回读与手动 all 运行边界
 
