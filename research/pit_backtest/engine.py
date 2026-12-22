@@ -73,6 +73,7 @@ class EvidenceRecord:
     collected_at: str
     first_seen_at: str
     payload_sha256: str
+    value_sha256: str
     effective_from: str | None = None
     effective_to: str | None = None
     assumption_ref: str | None = None
@@ -81,8 +82,10 @@ class EvidenceRecord:
     def validate(self, *, as_of: str, mode: DataMode) -> dict[str, Any]:
         cutoff = parse_instant(as_of, "as_of")
         if not all((self.evidence_id, self.symbol, self.field, self.source_family,
-                    self.source_ref, self.payload_sha256)):
+                    self.source_ref, self.payload_sha256, self.value_sha256)):
             raise ValueError("evidence_identity_and_provenance_required")
+        if self.value_sha256 != canonical_sha256(self.value):
+            raise ValueError("evidence_value_hash_mismatch")
         try:
             data_day = date.fromisoformat(self.data_date)
         except (TypeError, ValueError) as exc:
@@ -211,8 +214,9 @@ def network_disabled():
         raise RuntimeError("live_network_blocked_in_pit_backtest")
     with patch.object(socket.socket, "connect", side_effect=blocked):
         with patch.object(socket.socket, "connect_ex", side_effect=blocked):
-            with patch("socket.create_connection", side_effect=blocked):
-                yield
+            with patch.object(socket.socket, "sendto", side_effect=blocked):
+                with patch("socket.create_connection", side_effect=blocked):
+                    yield
 
 
 class PITBacktestEngine:
@@ -233,9 +237,15 @@ class PITBacktestEngine:
             raise ValueError("data_mode_unknown") from exc
         strategy_receipt = strategy.validate(as_of=as_of)
         accepted, rejected = [], []
+        seen_feature_keys = set()
         for row in evidence:
             try:
-                accepted.append(row.validate(as_of=as_of, mode=mode))
+                receipt = row.validate(as_of=as_of, mode=mode)
+                key = (receipt["symbol"], receipt["field"])
+                if key in seen_feature_keys:
+                    raise ValueError("duplicate_symbol_feature_version")
+                seen_feature_keys.add(key)
+                accepted.append(receipt)
             except ValueError as exc:
                 rejected.append({"evidence_id": row.evidence_id,
                                  "symbol": row.symbol, "field": row.field,
@@ -282,6 +292,10 @@ class PITBacktestEngine:
             raise ValueError("strategy_callable_required")
         if not manifest.get("manifest_sha256"):
             raise ValueError("validated_manifest_required")
+        body = {key: value for key, value in manifest.items()
+                if key not in {"manifest_sha256", "status"}}
+        if canonical_sha256(body) != manifest["manifest_sha256"]:
+            raise ValueError("manifest_hash_mismatch")
         features: dict[str, dict[str, Any]] = {}
         for row in manifest.get("accepted_features", []):
             features.setdefault(row["symbol"], {})[row["field"]] = row.get("value")
