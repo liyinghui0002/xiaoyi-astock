@@ -117,7 +117,11 @@ class DisplayRuntimeTests(unittest.TestCase):
                 consumed_ids = {x["unit_id"] for x in receipt["consumed_outputs"]}
                 self.assertIn("u01_leader", consumed_ids)
                 self.assertIn("u09_candidate_t", consumed_ids)
-                self.assertNotIn("u08_position_t", consumed_ids)
+                # U27 scans public outputs, including a synthetic U08 fixture, but the
+                # lineage stores only output metadata and never copies the private payload.
+                self.assertIn("u08_position_t", consumed_ids)
+                u08_ref = next(x for x in receipt["consumed_outputs"] if x["unit_id"] == "u08_position_t")
+                self.assertNotIn("PRIVATE_SENTINEL_DO_NOT_EXPORT", json.dumps(u08_ref))
                 self.assertEqual(receipt["coverage"]["day"], "2026-12-22")
                 self.assertEqual(receipt["coverage"]["units_in_brief"], 10)
 
@@ -149,7 +153,11 @@ class DisplayRuntimeTests(unittest.TestCase):
                 payload = output_record["payload"]
                 self.assertEqual(output_record["lineage"]["status"], "tracked")
                 self.assertIn("u01_leader", {x["unit_id"] for x in output_record["lineage"]["consumed_outputs"]})
-                self.assertNotIn("u08_position_t", {x["unit_id"] for x in output_record["lineage"]["consumed_outputs"]})
+                u08_lineage_ref = next(
+                    x for x in output_record["lineage"]["consumed_outputs"]
+                    if x["unit_id"] == "u08_position_t"
+                )
+                self.assertNotIn("PRIVATE_SENTINEL_DO_NOT_EXPORT", json.dumps(u08_lineage_ref))
                 self.assertEqual(payload["kind"], "display")
                 self.assertEqual(payload["units"], 10)
                 self.assertEqual(payload["brief_file"], "reports/daily_brief_2026-12-22.md")
