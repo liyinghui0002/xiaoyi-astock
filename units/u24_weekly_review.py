@@ -95,7 +95,7 @@ class U24WeeklyReview(UnitBase):
                              "outcome": "evaluated",
                              "method_note": "精确对齐推荐日收盘与后续N个交易日收盘"},
                 "source_ids": ["pool:outputs_history", "sina_kline"],
-                "source_timestamp": days[target_idx],
+                "source_timestamp": "missing",
                 "risks": ["数据积累初期样本极小，排名不代表长期有效性"],
                 "invalid_conditions": ["样本量≥20且时间跨度≥4周后再作策略级结论"],
             }
