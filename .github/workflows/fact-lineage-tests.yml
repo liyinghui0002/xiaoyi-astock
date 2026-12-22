@@ -29,6 +29,7 @@ on:
       - "tests/test_afternoon_runtime.py"
       - "tests/test_tail_watch_runtime.py"
       - "tests/test_close_archive_runtime.py"
+      - "tests/test_registry_contract.py"
       - "units/u13_fund_flow.py"
       - "units/u08_position_t.py"
       - "units/u14_market_feed.py"
@@ -90,3 +91,4 @@ jobs:
           python -m unittest discover -s tests -p "test_afternoon_runtime.py" -v
           python -m unittest discover -s tests -p "test_tail_watch_runtime.py" -v
           python -m unittest discover -s tests -p "test_close_archive_runtime.py" -v
+          python -m unittest discover -s tests -p "test_registry_contract.py" -v
