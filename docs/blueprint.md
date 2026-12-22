@@ -1746,3 +1746,10 @@ U09在既有Candidate-T分析证据中增加可选字段`minute_window_observati
 全市场验收不仅检查U09运行状态和分钟源失败数，还需核对新增1/3/6分钟观察值是否沿真实链路进入U09私有events。Runner新增只读回查：按本轮U09 run_id读取watch事件的evidence_snapshot，统计每个窗口的状态，核对事件数与watch输出数一致，并确保每条记录都带三个窗口结果。U09没有候选、合理跳过时标记为not_exercised，不判定单元失败；分钟数据源暂不可用时也应单独记录依赖缺失，不混同于策略逻辑错误。
 
 专项测试不再mock整个`_intraday`，而是mock分钟源适配器返回tick序列，让测试经过真实`_intraday`、窗口计算、私有证据落库与回读；同时保留共享池只发布精简结论的契约。代码提交`a31098f7e4c56ad993f13ca4fcf4306c58368886`的fact-lineage push/PR专项CI均Success。真实全市场Runner`50988315973`仍待最终回执，不能提前视为端到端验证完成。
+
+
+## 45. 腾讯分钟tick时间格式兼容与U09真实数据质量回标（2026-12-22）
+
+U09窗口验收回读发现，10条私有watch证据均保存了1/3/6窗口字段，但所有窗口状态为`invalid_tick_data`。腾讯分钟源只读探针证实返回HHMM字符串（如0930、1336），而窗口函数先前只接受带冒号的HH:MM/HH:MM:SS。该问题属于源字段格式与解析器契约不匹配，不涉及候选评分、排序或推荐规则。
+
+隔离分支现补充支持HHMM/HHMMSS，测试使用HHMM输入走真实`_intraday`调用路径并回读私有事件。全市场Runner将结构完整性、分钟源不可用与tick数据质量分开报告：上游无分钟源时标记source_unavailable并与minute_fail对账，不将其判为U09逻辑失败；无效tick格式/顺序则单独计入data_quality_failures。修复提交`be798469c267115915d4154a07f6c8d2e9131491`，CI与修复后真实Runner待最终验证。
