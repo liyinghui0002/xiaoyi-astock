@@ -59,14 +59,14 @@ GitHub 网页 → Actions → xiaoyi-scheduled-run → Run workflow：
 
 ### 已确认事实
 
-- workflow 级 concurrency 将不同 cron/手动触发放进同一串行队列。
-- 每次运行都恢复并回传同一个 runtime-data 全量快照；save 使用单根提交 force 更新。它是当前保留全局串行保护的重要原因，直接删除 concurrency 有丢失较早运行状态的风险。
+- workflow 级 concurrency 将不同 cron/手动触发放进同一并发组：最多一个运行中和一个 pending；默认 queue: single，新触发会替换旧 pending，而不是无限 FIFO 排队。
+- 每次运行都恢复并回传同一个 runtime-data 全量快照；save 使用单根提交 force 更新。它是当前保留全局串行保护的重要原因，直接删除 concurrency 有丢失较早运行状态的风险；若只设置 queue: max，可保留更多 pending（上限 100）但仍然串行，不会缩短等待时间。
 - U14 在多个分组重复运行并重新采集全市场/指数/板块；U01 虽读取板块 facts，仍会重新抓取板块成分股和候选日线。
 - 当前共享池 facts 覆盖市场/指数/板块快照，但没有统一缓存所有板块成分股与个股 K 线；HTTP 限速只在单个 runner 进程内生效。
 
 ### 建议实施顺序
 
-1. 先记录每个 run 的实际排队时间、执行时间、U14 耗时、数据源请求量、缓存命中率、snapshot restore/save 耗时和 push 重试。
+1. 先记录每个 run 的触发时间、pending 替换/取消、实际等待时间、执行时间、U14 耗时、数据源请求量、缓存命中率、snapshot restore/save 耗时和 push 重试。
 2. 将共享池扩展为带 source_timestamp、collected_at、quality 和 freshness/TTL 的公共原始事实缓存。消费者优先复用新鲜数据；缺失或过期时由自己补采，不等待 U14。
 3. 在来源适配层对同一运行进程内相同请求做短 TTL 去重，先覆盖重复 K 线和板块成分股请求。
 4. 缓存独立运行可靠后，再减少不必要的 U14 重复唤醒；不能仅靠删掉分组中的 U14。
