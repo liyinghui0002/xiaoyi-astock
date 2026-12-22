@@ -724,3 +724,13 @@
 - 首轮CI Run `50985866397` / job `157404633712`失败原因已定位：测试错误地从共享池公开摘要读取evidence，混淆私有事件证据与公开摘要；按E-40原则改为回读U09私有事件库。没有扩大共享池公开字段。
 - 全公开单元真实行情隔离Runner `50986012568` / job `157405110949`截至本次文档更新仍在运行；真实市场运行结果未确认，不写成通过。
 - 当前阶段仅完成“历史分钟序列观察值”试验；未来跨运行的1/3/6根K线前瞻结果回标尚未实现，需另行设计append-only样本键、观测窗口成熟条件与重试逻辑。
+
+
+## 2026-12-22 14:15｜全市场真实行情隔离Runner最终回执与盘中schedule复查
+
+- 全市场真实行情隔离Runner `50986012568` / job `157405110949` 已完成，job conclusion=success；本次实际checkout代码SHA `2f484804d3aee39b97e1b2452f5dafda3ec1555b`，没有使用历史Runner结果代替本轮证据。
+- U14真实行情采集成功：market_all 5,582只，56页成功、0页失败、0重复、unique_symbols=5,582、market_count_reported=5,582、reconciliation_gap=0；source=sina_rank，data_date=2026-12-22，collected_at=14:01:48，源端无完整source_timestamp，仍如实标记missing。
+- 全部26个公开单元均有回执：24 success、2 skipped、0 failed；missing/unexpected均未见，U08私有持仓单元不纳入公共Runner。U09 Candidate-T本轮success，U18 Intraday Scan本轮success。U16因无watchlist候选跳过、U17因当前afternoon时段不执行集合竞价职责而跳过，属于职责/时段结果，不是功能失败。
+- U14在分组运行阶段再次被调用并成功；全组回执覆盖了共享事实的再次采集与消费。生产状态数据库列表为空、生产共享输出列表为空，test shared pool存在；本轮为真实行情+test隔离运行，不等于生产模式长期验收。
+- 盘中自然schedule复查：main HEAD仍为`17bbc6a3ef5c7322d7e3d0c190423958e57434be`；两套临时观察workflow均为active，主组workflow ID `463424770`、补充组ID `463449745`，cron配置保留13个北京时间计划点并且各自间隔≥5分钟。但仓库Actions列表当前仅见5条历史workflow_dispatch运行，`event=schedule`查询为0，未发现两套临时workflow的自然schedule运行。配置active不代表触发成功；当前不能把问题归因于业务单元、U09优化或队列，根因仍待查。
+- PR #31继续Draft/open/未合并；本轮只在隔离分支同步记录，不改main业务代码、不改既定启动时间。后续重点：查清GitHub schedule未产生事件的原因/平台行为，并在下一个可观察交易日按计划点核对实际触发、排队、启动和单元耗时；同时继续检查U09/U18与上游事实/共享池的联合链路，不把单元成功误读为生产链路已长期稳定。
