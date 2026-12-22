@@ -62,6 +62,7 @@ class UnitBase:
         receipt: dict[str, Any] = {
             "unit_id": self.unit_id, "name": self.name, "run_id": run_id, "mode": self.mode,
             "started_at": started, "rule_version": self.rule_version,
+            "consumed_facts": [], "consumed_outputs": [],
         }
         lock_file = self.dir / ".lock"
         lf = open(lock_file, "w")
