@@ -102,6 +102,26 @@ def load_available_outcomes(
                 case_id=row.get("case_id", ""),
                 evidence_mode=row.get("evidence_mode", "public_reconstruction"),
             )
+            label_body = {
+                "symbol": label.symbol,
+                "signal_as_of": label.signal_as_of,
+                "outcome_start": label.outcome_start,
+                "outcome_end": label.outcome_end,
+                "label_available_at": label.label_available_at,
+                "forward_return": label.forward_return,
+                "label_source_ref": label.label_source_ref,
+                "case_id": label.case_id,
+                "evidence_mode": label.evidence_mode,
+            }
+            if row.get("ledger_status") != "validated":
+                continue
+            if row.get("label_id") != canonical_sha256(label_body):
+                continue
+            record_body = {key: value for key, value in row.items() if key != "record_sha256"}
+            if row.get("record_sha256") != canonical_sha256(record_body):
+                continue
+            if label.evidence_mode == DataMode.PROXY_RECONSTRUCTION.value:
+                continue
             labels.append((row, label))
             rows_read += 1
         except (json.JSONDecodeError, KeyError, TypeError):
