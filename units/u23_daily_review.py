@@ -61,7 +61,7 @@ class U23DailyReview(UnitBase):
                         "reason": f"当日推荐{n_rec}（前值{p_rec}）、候选{n_cand}（前值{p_cand}）；运行{len(today_rec)}次",
                         "evidence": {"unit": uid, "recommend": n_rec, "candidate": n_cand,
                                      "delta_recommend": n_rec - p_rec, "delta_candidate": n_cand - p_cand},
-                        "source_ids": [f"pool:{uid}"], "source_timestamp": day,
+                        "source_ids": [f"pool:{uid}"], "source_timestamp": "missing",
                         "risks": [f"与U12风险标记重叠：{','.join(overl)}"] if overl else [],
                         "invalid_conditions": []})
 
