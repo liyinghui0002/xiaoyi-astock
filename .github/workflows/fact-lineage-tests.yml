@@ -8,6 +8,7 @@ on:
     paths:
       - "core/facts.py"
       - "core/unit.py"
+      - "registry.py"
       - "ci/run_group.py"
       - "tests/test_fact_lineage.py"
       - "tests/test_candidate_t_watch_input.py"
