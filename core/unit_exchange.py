@@ -1,12 +1,13 @@
 """单元间直连交换接口。
 
 每个单元拥有自己的 exports 目录；提供方单元主动选择可供其他单元读取的
-成果，接收方按 unit_id 直接读取提供方接口。这里不是共享采集池，不存公共
-原始行情事实，也不汇总所有单元成果到一个中心目录。
+成果，接收方按 unit_id 直接读取提供方接口。共享池可保存正式公开 exports 的
+第二备份，但不取代提供方主资料，也不成为单元间直连的强制中转。
 """
 from __future__ import annotations
 
 import json
+import shutil
 import threading
 from typing import Any
 
@@ -54,10 +55,8 @@ def publish(unit_id: str, payload: dict[str, Any], *, mode: str = "normal",
             if backup is not None:
                 try:
                     backup.mkdir(parents=True, exist_ok=True)
-                    (backup / "latest.json").write_text(
-                        json.dumps(record, ensure_ascii=False), encoding="utf-8")
-                    with open(backup / "events.jsonl", "a", encoding="utf-8") as f:
-                        f.write(json.dumps(record, ensure_ascii=False) + "\n")
+                    shutil.copy2(d / "latest.json", backup / "latest.json")
+                    shutil.copy2(d / "events.jsonl", backup / "events.jsonl")
                 except OSError:
                     pass
         return True
