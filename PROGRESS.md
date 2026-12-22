@@ -438,3 +438,6 @@
 - 新增 tests/test_double_check_runtime.py：合成三类样本覆盖确认/存疑/不看好分档、分钟结构、量价、板块共振、facts消费、共享池发布、自检、上游输出保持不变、缺market_all时降级与测试/生产隔离。
 - 新增 ci/run_double_check_live_test.py 与独立工作流 double-check-live-test：U14真实采集market_all和boards_concept，测试候选作为明确标记的上游输入，U19实际调用腾讯分钟接口并发布独立复核意见；不写生产库/生产池、不改上游候选。
 - Runner待回查。
+
+
+- **U18真实运行发现并修复源时间追踪缺口（E-38）**：首次真实U18 Runner已成功获取新浪快照和腾讯分钟数据（2只股票、quote_fail=0、minute_fail=0、phase=noon、replay=false），但事件source_timestamp因只读ticktime而缺失。现改为优先读source_timestamp，再读ticktime，最后兼容date+time；新增持久化断言。不改E-22换算、VWAP与阈值。修复提交a5432eb48eda452692908e9efc06d629ad36fdc4，测试提交f9357faf2a0523d1e3441340f5aca87f68218b26，等待复验。
