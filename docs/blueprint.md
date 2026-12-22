@@ -2157,3 +2157,16 @@ Candidate-T必须区分“策略研究观察资格”与“当前具备日内做
 - 单元级独立性体现在各自入口、单实例锁、时段校验、状态库、输出/事实引用、自检与回执；当前触发器粒度仍是“分组”，不是27个单元各自独立cron。
 - 该分组启动器是外部闹钟，不是中央策略决策器，也不拥有单元的评分、候选、推荐或否决权。当前阶段不新增中央调度/中央门禁。
 - U13先于U06的顺序修复仅在隔离分支；main仍保持U06先于U13。PR #31未合并，afterhours生产schedule没有覆盖U06/U13同轮消费路径，因此不得称该顺序已在生产修复或验证。
+
+
+### 62.6 U13可选供应商资金估算接入（2026-12-23，隔离分支）
+
+- 新增`core/capital_flow.py`：以可选AkShare适配THS个股资金排行与Eastmoney个股资金流历史；AkShare延迟导入，不是小艺核心强制依赖。
+- U13保持原有成交额、换手率、涨跌幅、价格相对分时均价等activity proxy；新增`evidence.vendor_flows[]`独立保存供应商估算，不与代理指标相加、不改变score、排序、候选或推荐阈值。
+- THS每次U13运行只请求一次排行；Eastmoney默认每轮只请求1只候选，并使用U13自己的state KV游标轮换，降低重复访问和Push2限流风险。抽样数仅为可配置上限。
+- 每条供应商记录保留provider/provider_family、原始字段名与原始值、归一化CNY金额、field_semantics、data_date、source_timestamp、source_time_precision、expected_market_data_date、status、verification和independence_status。
+- 只有来源本身提供的日期才记为data_date；日期字段仅精确到日时标`trading_date`，不伪造时分秒；没有来源日期就保持missing；采集时间绝不替代源端时间。
+- THS/Eastmoney目前都属于`unverified_vendor_estimate`；来源上游独立性未确认。相同交易日只表示日期相符，不等于字段语义或供应商独立性已验证。过期/日期不符/日期缺失/金额无法解析的记录仍保留，但标记为stale/unknown/invalid，不升级为可信资金结论。
+- 默认`vendor_flow_enabled=false`，因此现有U13网络调用和代理路径保持不变。仅在明确安装`requirements-optional-capital-flow.txt`并设置U13本地config后启用；缺少依赖、任一供应商失败或无匹配代码均不得阻断代理数据。
+- 本轮新增fixture测试覆盖中文金额单位、代码/市场映射、日期精度、代码错配拒绝、过期保留、供应商独立失败和U13 CLI发布隔离。CI回执在完成前保持待验证；fixture通过不代表真实THS/Eastmoney源可用、及时或可信。
+- 不改main、不合并PR #31、不改变U13评分/排序/推荐阈值、不改其他单元、不引入中央调度或全局门禁。
