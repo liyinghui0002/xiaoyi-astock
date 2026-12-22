@@ -48,6 +48,19 @@ class RiskProfileRuntimeTests(unittest.TestCase):
                     data_date="2026-12-22", mode="test",
                 )
 
+                pool.publish(
+                    "u10_announcement",
+                    {"kind": "announcement", "fact_ref": {"kind": "market_all", "data_date": "2026-12-22"},
+                     "symbols": [{"symbol": "sh600001", "bulletins": [{
+                         "event_id": "sina_bulletin:test-u12", "event_version": "v1",
+                         "title": "测试公司收到监管问询函", "category": "监管",
+                         "publish_date": "2026-12-22", "published_date_precision": "date_only",
+                         "available_at": "2026-12-22T10:01:00+08:00",
+                         "event_status": "observed", "verification_status": "unverified_listing"
+                     }]}]},
+                    mode="test", rule_version="v2.0.0", run_id="fixture-u10-run",
+                )
+
                 stdout = io.StringIO()
                 with contextlib.redirect_stdout(stdout):
                     exit_code = cli.main(["run", "u12_risk_profile", "--test"])
@@ -61,6 +74,9 @@ class RiskProfileRuntimeTests(unittest.TestCase):
                 self.assertTrue(any(x["kind"] == "market_all" for x in receipt["consumed_facts"]))
                 self.assertEqual(receipt["coverage"]["scanned"], 2)
                 self.assertEqual(receipt["coverage"]["flagged_total"], 1)
+                self.assertEqual(receipt["coverage"]["announcement_context_status"], "matched")
+                self.assertEqual(receipt["coverage"]["announcement_linked_risk_symbols"], 1)
+                self.assertEqual(receipt["coverage"]["announcement_linked_events"], 1)
 
                 test_db = units_data / "u12_risk_profile" / "state.test.sqlite"
                 production_db = units_data / "u12_risk_profile" / "state.sqlite"
@@ -76,6 +92,8 @@ class RiskProfileRuntimeTests(unittest.TestCase):
                 self.assertEqual(payload["kind"], "risk_profile")
                 self.assertEqual(payload["high_risk"][0]["symbol"], "sh600001")
                 self.assertIn("ST/风险警示", payload["high_risk"][0]["flags"])
+                self.assertEqual(payload["high_risk"][0]["event_refs"][0]["event_id"], "sina_bulletin:test-u12")
+                self.assertEqual(payload["high_risk"][0]["event_refs"][0]["verification_status"], "unverified_listing")
                 self.assertEqual(payload["persistent_risk"][0]["symbol"], "sh600001")
                 self.assertIn("ST/风险警示", payload["persistent_risk"][0]["flags"])
                 self.assertNotIn("当日跌停/接近跌停", payload["persistent_risk"][0]["flags"])
