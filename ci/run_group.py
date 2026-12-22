@@ -27,7 +27,7 @@ GROUPS: dict[str, list[str]] = {
     "premarket": ["u15_global_review", "u16_prewarm"],
     "auction": ["u14_market_feed", "u17_auction"],
     "intraday": ["u14_market_feed", "u11_theme_sentiment", "u01_leader", "u02_second_leader",
-                 "u06_demon_radar", "u09_candidate_t", "u13_fund_flow",
+                 "u13_fund_flow", "u06_demon_radar", "u09_candidate_t",
                  "u18_intraday_scan", "u19_double_check", "u20_afternoon_watch"],
     "daily": ["u03_old_leader", "u04_ambush", "u05_ecosystem", "u07_omission_scan",
               "u10_announcement"],
