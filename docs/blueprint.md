@@ -2115,3 +2115,37 @@ Candidate-T必须区分“策略研究观察资格”与“当前具备日内做
 - U14 5,582行、56/56页成功、对账差0；time_only=5,582、full_datetime=0、missing=0，source_time_rows=5,582、source_time_missing=0。
 - 本轮来源全部是Sina rank，没有腾讯fallback行；完整时间戳字段的处理由混合源fixture验证。
 - U09 forward label与U07跨日复盘为0是隔离新库无历史样本的预期；生产状态DB/共享输出为空。此回执不证明生产自然schedule长期稳定。
+
+
+# 六十二、2026-12-22 17:00后生产调度与隔离全市场复核
+
+## 62.1 主分支首次schedule生产运行
+
+- GitHub Actions Run `51028842698`，event=schedule，main head `17bbc6a3ef5c7322d7e3d0c190423958e57434be`。
+- watchdog于18:01:45启动，交易日判断为true，phase=afterhours，catchup_plan仅包含afterhours。
+- U14/U22/U23/U26/U27五个单元全部success；这是一轮afterhours组运行，不是27单元全量同轮验收。
+- U14采集5,582只，56页成功、0页失败、0重复、对账差0；U22归档24份输出；U23统计推荐8、候选27、U19确认14；U26新增15案例（success5/fail1/pending9）；U27简报覆盖15个单元。
+- snapshot回传runtime-data commit `e1d0ee16fed89810f5a8c2a0cbaa56015fc497de`，112文件/6.6MB；main简报commit `a0f79b06f13df9e87818b6e9e00410569c1fa49b`；回执artifact上传成功。
+- runtime-data读回有26个公开单元SQLite状态库、25个公开输出；U08私有持仓库未上传。首次自动触发和持久化闭环有证据，长期定时稳定性仍需多交易日观察。
+
+## 62.2 与P0隔离全市场Runner区分
+
+- all-market Run `51037873816`是test隔离模式，不写生产状态库/共享输出；26个公开单元24 success、2职责/时段skipped、0 failed。
+- U14 5,582行、56/56页、对账差0；source_time=5,582条time_only，完整source_timestamp=0，missing=0。不得把time_only升级描述成完整源端时间戳。
+- U09 10个T评估标的、16个research watch；5m 100条、30m 60条；共享bar与market_all版本一致。输出lineage 25/25通过，110条消费引用，唯一market_all版本。
+- 此Runner代码head为`1d9ffc2114309b59db845740074aba3975372400`；当前隔离分支HEAD为`265ac62b100b3d8666e1a4ac089811bbf4580c0f`，两者之间未改运行时代码；当前HEAD fact-lineage CI `51040332745`通过104项测试。
+- U09前瞻回标与U07跨日回看在隔离新库中无历史样本，计数为0；只可说明本轮没有成熟事件，不可称为策略效果验证。
+
+## 62.3 U18共享bar的顺序边界
+
+- 生产intraday组维持U09先于U18，允许U18复用当轮有效共享bar。
+- all-market隔离验收把U18置于U09之前，是有意覆盖共享bar尚未产生时的独立fallback路径；专门CLI测试覆盖有效bar复用与部分标的fallback。
+- 因此不调整生产顺序，不将可选共享bar升级为U18启动依赖，也不引入中央调度器。
+
+## 62.4 旧GPT逐单元对照后的剩余优先级
+
+1. 事件/公司/题材关系生命周期：U10/U11/U12提供来源、主体、时间和状态版本，U01/U02/U03按需消费；缺失只标unknown，不阻断候选。
+2. U13资金证据分层：继续明确代理字段；只有接入可验证独立源后才升级主力净流入/龙虎榜表述。
+3. U11社媒/热梗/传播链：原始线索、核验状态和事实结论分层，传闻不得升级为事实。
+4. U12历史风险事件、U10真实披露时间、U03历史身份/曾用名关系补证。
+5. U09真实跨运行1/3/6分钟回标与U07跨日漏选反馈，依赖生产持久化和后续交易日样本，不以合成测试冒充真实效果。
