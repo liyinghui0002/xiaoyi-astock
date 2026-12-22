@@ -21,3 +21,12 @@ def test_unit_exports_are_owned_by_provider_and_read_directly(tmp_path, monkeypa
     assert len(rows) == 1
     assert rows[0]["payload"]["recommend"][0]["symbol"] == "600000"
     assert unit_exchange.read_output("u01_leader")["run_id"] == "run-1"
+
+
+def test_position_t_exports_are_never_published_or_read(tmp_path, monkeypatch):
+    from core import config
+    monkeypatch.setattr(config, "UNITS_DATA", tmp_path / "units")
+    monkeypatch.setattr(unit_exchange, "unit_dir", lambda uid: config.UNITS_DATA / uid)
+    assert unit_exchange.publish("u08_position_t", {"holding": "private"}) is False
+    assert unit_exchange.read_output("u08_position_t") is None
+    assert unit_exchange.read_output_history("u08_position_t") == []
