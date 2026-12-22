@@ -845,3 +845,13 @@
 - 验收：最新Run 51122976313执行中，等待完整回执。
 - 预防：凡测试patch某模块导入的时钟函数，检查所有生产者/消费者模块是否各自持有独立导入别名；需要同日发布时必须同时固定pool.publish的时钟。
 
+
+### E-85 U06多单元上下文fixture未固定共享池publisher日期（已修正测试）
+
+- 现象：U23时钟夹具修复后，CI继续执行U06联合上下文测试，U10/U11/U13输出被标记为stale，4个测试断言期望matched/matched_top_only失败。
+- 证据：Run 51122976313 / Job 157873232953；test_demon_theme_integration.py中U10/U11/U13匹配状态均失败。
+- 根因：测试market_all事实日期固定为2026-12-22，但pool.publish默认使用Runner当前日期2026-12-23；该文件没有像U23测试那样patch pool.today_str。U12特定历史快照测试已有单独patch，保留其前一日/多日前语义。
+- 修复：在run_u06共享fixture上下文中固定pool.today_str为2026-12-22；嵌套的U12 prior snapshot仍可覆盖为2026-12-18。未改U06跨单元新鲜度校验、评分或生产共享池日期。
+- 验收：最新fact-lineage Run待回执。
+- 预防：多单元集成fixture必须统一market_all事实日期和所有pool.publish日期；若有历史快照测试，显式保留其日期偏移并单独断言。
+
