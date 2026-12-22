@@ -14,7 +14,7 @@ import core.pool as pool
 
 
 class EcosystemRuntimeTests(unittest.TestCase):
-    def test_u05_runs_from_cli_and_publishes_environment_watch_in_test_mode(self):
+    def test_u05_runs_from_cli_and_publishes_environment_summary_in_test_mode(self):
         with tempfile.TemporaryDirectory(prefix="xiaoyi-u05-test-") as tmp:
             root = Path(tmp)
             data = root / "data"
@@ -87,10 +87,11 @@ class EcosystemRuntimeTests(unittest.TestCase):
                 self.assertFalse(production_output.exists())
 
                 published = json.loads(test_output.read_text(encoding="utf-8"))
-                watch = published["payload"]["watch"]
-                self.assertEqual(len(watch), 1)
-                self.assertEqual(watch[0]["symbol"], "ENV:MARKET")
-                self.assertIn("market_stage", published["payload"])
+                payload = published["payload"]
+                self.assertIn("market_stage", payload)
+                self.assertIn("emotion_phase", payload)
+                self.assertEqual(payload["breadth"]["count"], 2)
+                self.assertEqual(payload["fact_ref"]["kind"], "market_all")
 
 
 if __name__ == "__main__":
