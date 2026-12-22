@@ -960,4 +960,4 @@
 - 专项CI：Run 51010941948、51010949824均completed/success，覆盖编译、导入、U07归因测试、U09入口/生命周期测试、U27简报测试。
 - U27展示隔离Runner：51010630362 completed/success。
 - U09宽入口全市场隔离Runner：51010328198仍in_progress（旧版本U09 v2.1代码）；包含U07/U27改动的最新全市场Runner 51010895285仍in_progress。两者未取得最终机器摘要前，不宣称真实全市场端到端验收通过。
-- U07/U09/U27代码与测试基准提交1a6f2eb326b46736b55141063c0dec42aced24bc；随后文档同步提交945e82fed9ee6c785c5361b39eb7bfd88caab52a；当前隔离分支HEAD/PR head均为945e82fed9ee6c785c5361b39eb7bfd88caab52a。PR #31 Draft/Open/未合并；main HEAD仍17bbc6a3ef5c7322d7e3d0c190423958e57434be。
+- U07/U09/U27代码与测试基准提交1a6f2eb326b46736b55141063c0dec42aced24bc；随后文档同步提交945e82fed9ee6c785c5361b39eb7bfd88caab52a。PR #31 Draft/Open/未合并；main HEAD仍17bbc6a3ef5c7322d7e3d0c190423958e57434be。
