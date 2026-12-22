@@ -62,7 +62,7 @@ class PrewarmRuntimeTests(unittest.TestCase):
                 )
                 stdout = io.StringIO()
                 with contextlib.redirect_stdout(stdout):
-                    exit_code = cli.main(["run", "u16_warmup", "--test"])
+                    exit_code = cli.main(["run", "u16_prewarm", "--test"])
 
                 self.assertEqual(exit_code, 0)
                 receipt = json.loads(stdout.getvalue())
@@ -76,11 +76,11 @@ class PrewarmRuntimeTests(unittest.TestCase):
                 self.assertEqual(receipt["written"]["watch"], 2)
                 self.assertEqual(receipt["written"]["raw"], 2)
 
-                unit_dir = units_data / "u16_warmup"
+                unit_dir = units_data / "u16_prewarm"
                 self.assertTrue((unit_dir / "state.test.sqlite").exists())
                 self.assertFalse((unit_dir / "state.sqlite").exists())
-                test_output = shared_test / "outputs" / "u16_warmup" / "latest.json"
-                production_output = shared / "outputs" / "u16_warmup" / "latest.json"
+                test_output = shared_test / "outputs" / "u16_prewarm" / "latest.json"
+                production_output = shared / "outputs" / "u16_prewarm" / "latest.json"
                 self.assertTrue(test_output.exists())
                 self.assertFalse(production_output.exists())
                 published = json.loads(test_output.read_text(encoding="utf-8"))["payload"]
@@ -111,15 +111,15 @@ class PrewarmRuntimeTests(unittest.TestCase):
                 config.ensure_dirs()
                 stdout = io.StringIO()
                 with contextlib.redirect_stdout(stdout):
-                    exit_code = cli.main(["run", "u16_warmup", "--test"])
+                    exit_code = cli.main(["run", "u16_prewarm", "--test"])
                 self.assertEqual(exit_code, 0)
                 receipt = json.loads(stdout.getvalue())
                 self.assertEqual(receipt["status"], "insufficient_data", receipt)
                 self.assertEqual(receipt["coverage"]["fact"], "missing")
                 self.assertFalse(receipt["published_to_pool"])
-                self.assertTrue((units_data / "u16_warmup" / "state.test.sqlite").exists())
-                self.assertFalse((units_data / "u16_warmup" / "state.sqlite").exists())
-                self.assertFalse((shared / "outputs" / "u16_warmup" / "latest.json").exists())
+                self.assertTrue((units_data / "u16_prewarm" / "state.test.sqlite").exists())
+                self.assertFalse((units_data / "u16_prewarm" / "state.sqlite").exists())
+                self.assertFalse((shared / "outputs" / "u16_prewarm" / "latest.json").exists())
 
 
 if __name__ == "__main__":
