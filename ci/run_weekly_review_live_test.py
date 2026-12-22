@@ -66,7 +66,7 @@ def main() -> int:
                 try:
                     rows = db.execute(
                         "SELECT symbol, name, source_timestamp, evidence_snapshot FROM events "
-                        "WHERE run_id=? AND box='watch' ORDER BY id",
+                        "WHERE run_id=? AND box='raw' ORDER BY id",
                         (receipt.get("run_id"),),
                     ).fetchall()
                 finally:
