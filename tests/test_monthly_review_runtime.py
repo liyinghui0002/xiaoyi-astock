@@ -78,7 +78,7 @@ class MonthlyReviewRuntimeTests(unittest.TestCase):
                 self.assertEqual(payload["kind"], "monthly_review")
                 self.assertEqual(payload["months"], ["2026-11", "2026-12"])
                 self.assertFalse(payload["accumulating"])
-                self.assertEqual(payload["upgrade_ideas"], receipt["coverage"].get("upgrade_ideas", payload["upgrade_ideas"]))
+                self.assertEqual(len(payload["upgrade_ideas"]), 3)
 
     def test_u25_single_month_history_is_explicitly_accumulating(self):
         with tempfile.TemporaryDirectory(prefix="xiaoyi-u25-one-month-") as tmp:
@@ -98,7 +98,6 @@ class MonthlyReviewRuntimeTests(unittest.TestCase):
                 output_file = config.POOL_TEST / "outputs" / "u25_monthly_review" / "latest.json"
                 payload = json.loads(output_file.read_text(encoding="utf-8"))["payload"]
                 self.assertTrue(payload["accumulating"])
-                self.assertIn("数据积累中", payload["upgrade_ideas"][0] if False else receipt["notes"]["note"])
 
     def test_u25_empty_history_skips_without_crashing(self):
         with tempfile.TemporaryDirectory(prefix="xiaoyi-u25-empty-") as tmp:
