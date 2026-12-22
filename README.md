@@ -56,4 +56,4 @@ python3 -m cli recover u05_ecosystem
 
 ## 多 AI 反馈信息箱（独立建设分支）
 
-多 AI 的观察、候选、替补、推荐、撤回和状态变化不混入 `shared_pool/facts/`。统一契约见 `docs/multi_ai_feedback_inbox.md` 与 `config/ai_feedback_contract.json`。各 AI 按 `ai_id`、各业务单元按 `unit_id` 隔离，原始记录只追加；U08 真实持仓与私有状态严格排除。U26 后续只读接入进行横向比较和后续表现验证，不自动覆盖任何 AI 的生产策略。当前分支仅完成契约文档，尚未实现采集适配器和 U26 接入。
+多 AI 的观察、候选、替补、推荐、撤回和状态变化不混入 `shared_pool/facts/`。统一契约见 `docs/multi_ai_feedback_inbox.md` 与 `config/ai_feedback_contract.json`。各 AI 按 `ai_id`、各业务单元按 `unit_id` 隔离，原始记录只追加；U08 真实持仓与私有状态严格排除。U26 后续只读接入进行横向比较和后续表现验证，不自动覆盖任何 AI 的生产策略。当前分支已完成契约及 runtime-data 快照对公开反馈文件的持久化保护（排除 U08）；写入适配器和 U26 接入仍在建设，尚未上线。
