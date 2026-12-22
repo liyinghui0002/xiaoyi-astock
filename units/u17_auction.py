@@ -30,13 +30,13 @@ class U17Auction(UnitBase):
                     "notes": {"reason": f"当前时段为 {phase}，集合竞价观察仅在 9:15–9:30 窗口运行",
                               "how_to": "交易日 9:15–9:30 由调度器触发本单元"}}
 
-        from core import facts, pool
+        from core import facts, unit_exchange
         fact = facts.read_fact("market_all", mode=self.mode) or {}
         rows = {s["symbol"]: s for s in (fact.get("payload") or [])}
         syms = list(p["watch_symbols"])
         if not syms:  # 默认：池中选股单元候选
             for uid in ("u01_leader", "u02_second_leader", "u03_old_leader", "u04_ambush"):
-                payload = (pool.read_output(uid, mode=self.mode) or {}).get("payload") or {}
+                payload = (unit_exchange.read_output(uid, mode=self.mode) or {}).get("payload") or {}
                 for box in ("recommend", "candidate"):
                     for it in payload.get(box) or []:
                         if it.get("symbol") and it["symbol"] not in syms:
