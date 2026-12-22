@@ -571,3 +571,13 @@
 - E-67补充：首轮`test_unit_lineage_receipt`失败（Run `51015707925`），原因是测试fake store缺少`close()`方法，属于测试夹具不完整；补齐后Run `51015736517` completed/success。
 - 全量审计发现UnitBase早期phase skip在进入analyze前返回，未提供consumed_facts/consumed_outputs字段。现将两类字段在初始回执中设为空数组，保证所有状态的回执结构稳定；新增早期跳过回归测试。
 - `ci/run_all_market_live_test.py`新增输出谱系机器审计：核对所有published输出lineage、run_id匹配、consumed引用结构及不复制payload；正反向单测已通过。带该机器审计的全市场Runner `51015640290`仍in_progress，等待最终结果。
+
+
+### E-68 全量验收重复U14采集导致同日不同market_all事实版本（修复待最新全市场Runner回执，2026-12-22）
+
+- 现象：Run `51015640290`的26单元回执中，U16预热单元消费market_all fact_version `ea691b...`，U14 feed receipt引用`c653c5...`，而后续策略/盘中单元消费`b7fe9c...`。业务日期相同，但底层事实版本不同。
+- 根因：`run_all_market_live_test.py`先单独执行U14预热market_all，随后`GROUPS[all]`又执行U14；且U14在全量组内位于U16之后。造成U16先读第一次快照，后续单元读第二次快照。
+- 最小修复：`GROUPS[all]`调整为U14首位且全量只运行一次；移除Runner单独的U14预热调用，完成全量组后再读取market_all；U09仍在U07之后运行一次。只改变隔离验收顺序，不改生产组/cron时间、不改任何业务策略。
+- 新增`market_fact_version_audit`，将下游消费的market_all fact_version与本轮U14最终fact_version比较；同data_date不同版本明确判失败。新增正反向测试及GROUPS all顺序测试。
+- 专项CI Run `51016882741` completed/success，版本一致性正反向测试与全量组顺序测试通过。新全市场Runner `51016828692`（head `967202cdb755f56ada114189aa68c22ea127bad5`）仍在执行，等待确认单一版本审计通过。
+- 源端时间戳仍缺：sina_rank没有提供source_timestamp，不能把collected_at冒充source_timestamp；这是下一项数据源时间证据增强任务。
