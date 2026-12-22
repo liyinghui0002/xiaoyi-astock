@@ -14,7 +14,7 @@ from core.unit import UnitBase
 
 
 def _limit_up_down(s: dict[str, Any]) -> tuple[bool, bool]:
-    code, name = s["code"], s.get("name", "")
+    code, name = str(s.get("code") or s.get("symbol") or ""), s.get("name", "")
     if name.startswith(("ST", "*ST")):
         lim = 5.0
     elif code.startswith(("30", "68")):
@@ -82,17 +82,22 @@ class U05Ecosystem(UnitBase):
 
         # 指数（若可用）
         idx_fact = facts.read_fact("indexes", mode=self.mode)
-        idx_rows = (idx_fact or {}).get("payload") or []
-        idx_ref = ({"kind": "indexes", "data_date": idx_fact["data_date"]} if idx_fact else None)
+        idx_current = bool(idx_fact and str(idx_fact.get("data_date") or "")[:10] == str(fact["data_date"])[:10])
+        idx_rows = (idx_fact or {}).get("payload") or [] if idx_current else []
+        idx_ref = ({"kind": "indexes", "data_date": idx_fact["data_date"]} if idx_current else None)
 
         # 板块轮动（若可用）
         top_boards = []
+        stale_boards = []
         for kind in ("concept", "industry"):
-            b = facts.read_fact(f"boards_{kind}", mode=self.mode)
-            br = (b or {}).get("payload") or []
-            top = sorted(br, key=lambda x: x["chg_pct"], reverse=True)[:5]
-            top_boards += [{"kind": kind, "name": x["name"], "chg_pct": x["chg_pct"],
-                            "lead": x["lead_name"]} for x in top]
+            board_fact = facts.read_fact(f"boards_{kind}", mode=self.mode)
+            if not board_fact or str(board_fact.get("data_date") or "")[:10] != str(fact["data_date"])[:10]:
+                stale_boards.append(kind)
+                continue
+            board_rows = board_fact.get("payload") or []
+            top = sorted(board_rows, key=lambda x: x.get("chg_pct", 0), reverse=True)[:5]
+            top_boards += [{"kind": kind, "name": x.get("name", ""), "chg_pct": x.get("chg_pct"),
+                            "lead": x.get("lead_name", "")} for x in top]
 
         breadth = {"count": n, "up": up, "down": down, "limit_up": limit_up,
                    "limit_down": limit_down, "up_ratio": up_ratio,
@@ -101,6 +106,7 @@ class U05Ecosystem(UnitBase):
         evidence = {
             "breadth": breadth, "emotion_phase": phase, "market_stage": stage,
             "indexes": idx_rows, "top_boards": top_boards,
+            "stale_board_sources": stale_boards, "indexes_current": idx_current,
             "fact_ref": fact_ref, "indexes_fact_ref": idx_ref,
         }
         item = {
@@ -116,10 +122,11 @@ class U05Ecosystem(UnitBase):
             "invalid_conditions": ["情绪阶段次日反转", "事实快照过期（data_date 非最新交易日）"],
         }
         return {
-            "status": "success",
+            "status": "partial" if stale_boards or not idx_current else "success",
             "boxes": {"watch": [item], "history": [item]},
             "coverage": {"symbols": n, "fact_date": fact["data_date"],
-                         "indexes": len(idx_rows), "boards": len(top_boards)},
+                         "indexes": len(idx_rows), "indexes_current": idx_current,
+                         "boards": len(top_boards), "stale_board_sources": stale_boards},
             "publish": {
                 "kind": "market_ecosystem",
                 "market_stage": stage, "emotion_phase": phase,
