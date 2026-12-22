@@ -681,3 +681,5 @@
 - 两个skipped均有业务时段/职责原因：U16预热单元无watchlist候选，只做准备清单、不产生新推荐（仍发布准备清单）；U17集合竞价单元在afternoon时段按设计跳过，只在9:15–9:30窗口运行。不是异常失败。
 - 两轮market_all.source_timestamp仍为missing；indexes有真实来源时间，U14行级ticktime保留但只含时分秒，当前不提升为事实级完整时间戳。
 - 13:22计划时点后再次查询schedule事件，暂未看到自然schedule run。触发器仍active，但本次定时触发尚未验证；不得用push Runner替代schedule证据。
+
+- 盘中触发器首个计划点13:22（UTC 05:22）后，在北京时间13:24/13:25回查仍无`schedule`事件；文件位于main且workflow active，暂未定位配置错误。GitHub官方提示schedule在高负载下可能延迟或丢弃，继续观察13:32及后续点，不将push测试Run当作schedule回执。
