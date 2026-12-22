@@ -161,7 +161,7 @@ def _finish(summary: dict) -> None:
     if step_summary:
         lines = [f"## 小艺分组运行：{summary['group']}（{summary['mode']}）",
                  f"- 状态：{summary.get('status')} ｜ 时段：{summary['phase']} ｜ 交易日：{summary['trade_day']}",
-                 "", "| 单元 | 状态 | 写入 | 入池 |", "|---|---|---|---|"]
+                 "", "| 单元 | 状态 | 写入 | 单元导出 |", "|---|---|---|---|"]
         for r in summary["receipts"]:
             w = (r.get("written") or {}).get("total", "-")
             lines.append(f"| {r.get('unit_id')} | {r.get('status')} | {w} | "
