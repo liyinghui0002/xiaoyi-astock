@@ -49,6 +49,17 @@ def publish(unit_id: str, payload: dict[str, Any], *, mode: str = "normal",
             (d / "latest.json").write_text(json.dumps(record, ensure_ascii=False), encoding="utf-8")
             with open(d / "events.jsonl", "a", encoding="utf-8") as f:
                 f.write(json.dumps(record, ensure_ascii=False) + "\n")
+            # 共享池保留第二份备份；备份失败不得影响单元自己的主输出。
+            backup = _backup_dir(unit_id, mode)
+            if backup is not None:
+                try:
+                    backup.mkdir(parents=True, exist_ok=True)
+                    (backup / "latest.json").write_text(
+                        json.dumps(record, ensure_ascii=False), encoding="utf-8")
+                    with open(backup / "events.jsonl", "a", encoding="utf-8") as f:
+                        f.write(json.dumps(record, ensure_ascii=False) + "\n")
+                except OSError:
+                    pass
         return True
     except Exception:  # noqa: BLE001
         return False
