@@ -1,7 +1,7 @@
 # 部署与运行中转说明（v2.1.2 起）
 
 > 定位：GitHub Actions 是**外部闹钟 + 运行状态中转**，不是中央调度器/中央门禁。
-> 单元独立性契约不变：每个单元自带单实例锁、时段校验、异常隔离、独立回执与自检。
+> 单元独立性契约：每个单元自带单实例锁、独立回执与自检；UnitBase 提供可选时段校验。Runner 应对单个单元的构造、配置、运行、关闭生命周期做局部异常隔离。
 
 ## 一、为什么之前"不会自动启动"（E-17）
 
@@ -45,7 +45,16 @@ GitHub 网页 → Actions → xiaoyi-scheduled-run → Run workflow：
 选分组（all=全部）、模式（normal/test）、是否 force。
 命令行：`gh workflow run scheduled-run.yml -f group=afterhours -f mode=normal`。
 
-## 五、已知边界
+## 五、自动触发状态核验（2026-12-22 09:39 北京时间）
+
+- 工作流 `.github/workflows/scheduled-run.yml` 在 GitHub API 中状态为 active，仓库默认分支为 main。
+- main 当前 HEAD 为 `6608f5329650a4d49aff5e1c3c6727337feb9038`；工作流文件在默认分支上的提交时间为 2026-12-21 23:31:59 UTC。
+- 对仓库 Actions 运行列表及 `event=schedule` 专项查询，未发现 2026-12-22 的自动定时运行；截至北京时间 09:39，09:20 与 09:35 两个已到时窗口均无 schedule 回执。
+- 昨天可见的两次成功运行均为 `workflow_dispatch` 手动触发，不得当作自动 cron 证据。
+- 当前不能仅凭 API 查询确定触发缺失的最终根因；待继续核对仓库 Actions 设置、GitHub 调度延迟/丢弃情况，并在可用授权入口执行一次受控手动触发验证。
+- 当前定时未实证不等于单元代码都失效；它表示今天未能证明这些单元被自动唤醒。
+
+## 六、已知边界
 
 1. 公共仓库：一切入仓内容均为公共信息；持仓、凭证绝不入仓（README 红线）。
 2. facts 中转只保留每日最新 4 份快照：盘中早期快照的逐份回放能力受限，
