@@ -864,3 +864,12 @@
 - U09/U10/U19/U23/U06跨单元日期夹具修复全部通过；业务same-date/freshness校验未修改。E-81语法修复后的compile/import成功。
 - 以上只证明fixture和单元/集成测试通过；不证明真实THS/Eastmoney接口可用或可信。all-market-live-test Run 51123739414在当前HEAD 0965778上执行中，待单独回执。
 
+
+### U13全市场隔离Runner最终回执（2026-12-23）
+
+- all-market-live-test Run 51123739414 / Job 157875895976 completed/success，checkout SHA=0965778c30d7563150a90a064387ee85db5616b4。
+- 26个公开单元全部被识别：24 success、2职责/时段skipped、0 failed；U08私有持仓路径排除。
+- U13 v2.1.0 success，发布25条watch，minute_ok=10、minute_fail=0；vendor_flow.enabled=false、status=disabled_by_default、records=0，证明默认关闭时原代理路径保持运行，没有请求THS/Eastmoney。
+- U09 1/3/6分钟窗各10条观察，source_unavailable=0、minute_fail=0；共享bar审计10/10标的唯一、5m 100条/30m 60条、malformed=[]。
+- U14采集5,582行，56页，来源时间全部time_only（full_datetime=0、missing=0）；该数据精度边界保持不变。
+- 隔离证明：production_state_dbs=[]、production_shared_outputs=[]。本Run为真实行情事实+test隔离模式，不是生产schedule运行，也不验证供应商资金源。
