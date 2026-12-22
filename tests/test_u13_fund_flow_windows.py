@@ -1,0 +1,62 @@
+import unittest
+from datetime import datetime, timedelta, timezone
+
+from units.u13_fund_flow_windows import aggregate_fund_flow_windows
+
+SH = timezone(timedelta(hours=8))
+
+
+def rows(n=20, *, collected_late=False):
+    base = datetime(2024, 8, 1, 16, 0, tzinfo=SH)
+    out = []
+    for i in range(n):
+        d = base + timedelta(days=i)
+        out.append({
+            "data_date": d.date().isoformat(),
+            "source_available_at": d.isoformat(),
+            "collected_at": ("2026-12-23T00:00:00+08:00" if collected_late
+                             else d.isoformat()),
+            "net_amount": 100.0 if i % 2 == 0 else -50.0,
+            "turnover_amount": 1000.0,
+        })
+    return out
+
+
+class U13FundFlowWindowTests(unittest.TestCase):
+    def test_builds_complete_3_5_10_20_day_windows(self):
+        result = aggregate_fund_flow_windows(
+            rows(), "2024-08-20T23:59:59+08:00")
+        self.assertEqual(result["knowledge_mode"], "system_collected_by_asof")
+        self.assertEqual(result["windows"]["20"]["status"], "complete")
+        self.assertEqual(result["windows"]["3"]["available_trading_days"], 3)
+        self.assertEqual(result["windows"]["20"]["net_amount"], 500.0)
+
+    def test_missing_history_is_unknown_not_zero(self):
+        result = aggregate_fund_flow_windows(
+            rows(7), "2024-08-20T23:59:59+08:00")
+        self.assertEqual(result["windows"]["10"]["status"], "insufficient_data")
+        self.assertIsNone(result["windows"]["10"]["net_amount"])
+
+    def test_post_asof_collection_cannot_claim_system_historical_knowledge(self):
+        result = aggregate_fund_flow_windows(
+            rows(collected_late=True), "2024-08-20T23:59:59+08:00")
+        self.assertEqual(result["eligible_trading_days"], 0)
+        self.assertEqual(result["rejected"]["collected_after_as_of"], 20)
+
+    def test_public_reconstruction_is_separately_labeled(self):
+        result = aggregate_fund_flow_windows(
+            rows(collected_late=True), "2024-08-20T23:59:59+08:00",
+            require_collected_by_asof=False)
+        self.assertEqual(result["knowledge_mode"], "public_history_reconstruction")
+        self.assertEqual(result["windows"]["20"]["status"], "complete")
+
+    def test_intraday_after_cutoff_is_not_visible(self):
+        data = rows(20)
+        data[-1]["source_available_at"] = "2024-08-21T18:00:00+08:00"
+        result = aggregate_fund_flow_windows(data, "2024-08-20T15:05:00+08:00")
+        self.assertEqual(result["rejected"]["source_not_yet_public"], 1)
+        self.assertEqual(result["windows"]["20"]["status"], "insufficient_data")
+
+
+if __name__ == "__main__":
+    unittest.main()
