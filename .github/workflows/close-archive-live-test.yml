@@ -1,0 +1,31 @@
+# Manual live-connectivity validation trigger (isolated test mode; no production writes).
+name: close-archive-live-test
+
+on:
+  push:
+    branches: [gpt/p0-fact-lineage-20261222]
+    paths:
+      - "ci/run_close_archive_live_test.py"
+      - ".github/workflows/close-archive-live-test.yml"
+      - "units/u14_market_feed.py"
+      - "units/u15_global_review.py"
+      - "units/u22_close_archive.py"
+      - "core/sources.py"
+      - "core/facts.py"
+      - "core/pool.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  isolated-real-close-archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Collect real U14/U15 data and run U22 archive in test mode
+        run: python ci/run_close_archive_live_test.py

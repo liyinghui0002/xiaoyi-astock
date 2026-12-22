@@ -61,7 +61,7 @@ class U23DailyReview(UnitBase):
                         "reason": f"当日推荐{n_rec}（前值{p_rec}）、候选{n_cand}（前值{p_cand}）；运行{len(today_rec)}次",
                         "evidence": {"unit": uid, "recommend": n_rec, "candidate": n_cand,
                                      "delta_recommend": n_rec - p_rec, "delta_candidate": n_cand - p_cand},
-                        "source_ids": [f"pool:{uid}"], "source_timestamp": day,
+                        "source_ids": [f"pool:{uid}"], "source_timestamp": "missing",
                         "risks": [f"与U12风险标记重叠：{','.join(overl)}"] if overl else [],
                         "invalid_conditions": []})
 
@@ -82,7 +82,7 @@ class U23DailyReview(UnitBase):
             "reason": (f"{len(stats)}个策略单元；推荐合计{coverage['total_recommend']}、候选合计{coverage['total_candidate']}；"
                        f"U19确认{confirmed_today}条；风险重叠{len(dup_risk)}个单元"),
             "evidence": {"stats": stats, "risk_overlap": dup_risk},
-            "source_ids": ["pool:outputs_history"], "source_timestamp": day,
+            "source_ids": ["pool:outputs_history"], "source_timestamp": "missing",
             "risks": [f"候选与风险标记重叠：{dup_risk}"] if dup_risk else [],
             "invalid_conditions": ["数据首日无前值对比，delta 仅供参考"],
         }

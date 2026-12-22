@@ -1,0 +1,28 @@
+# Manual live-connectivity validation trigger (isolated test mode; no production writes).
+name: weekly-review-live-test
+
+on:
+  push:
+    branches: [gpt/p0-fact-lineage-20261222]
+    paths:
+      - "ci/run_weekly_review_live_test.py"
+      - ".github/workflows/weekly-review-live-test.yml"
+      - "units/u24_weekly_review.py"
+      - "core/sources.py"
+      - "core/pool.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  isolated-real-weekly-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run U24 on live Sina daily K-lines in isolated test mode
+        run: python ci/run_weekly_review_live_test.py

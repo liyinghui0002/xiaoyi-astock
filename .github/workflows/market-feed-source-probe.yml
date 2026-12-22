@@ -1,0 +1,27 @@
+# Manual live-connectivity validation trigger (isolated test mode; no production writes).
+name: market-feed-source-probe
+
+on:
+  push:
+    branches: [gpt/p0-fact-lineage-20261222]
+    paths:
+      - "ci/probe_market_feed_sources.py"
+      - ".github/workflows/market-feed-source-probe.yml"
+      - "core/sources.py"
+      - "core/httputil.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  read-only-source-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Probe live public market sources (read-only)
+        run: python ci/probe_market_feed_sources.py

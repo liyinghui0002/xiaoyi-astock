@@ -1,0 +1,27 @@
+# Manual live-connectivity validation trigger (isolated test mode; no production writes).
+name: auction-quote-source-probe
+
+on:
+  push:
+    branches: [gpt/p0-fact-lineage-20261222]
+    paths:
+      - "ci/probe_auction_quote_source.py"
+      - ".github/workflows/auction-quote-source-probe.yml"
+      - "core/sources.py"
+      - "core/httputil.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  read-only-auction-quote-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Probe real quote fields for U17 candidates without writing state
+        run: python ci/probe_auction_quote_source.py

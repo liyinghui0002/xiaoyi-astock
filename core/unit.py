@@ -62,6 +62,7 @@ class UnitBase:
         receipt: dict[str, Any] = {
             "unit_id": self.unit_id, "name": self.name, "run_id": run_id, "mode": self.mode,
             "started_at": started, "rule_version": self.rule_version,
+            "consumed_facts": [], "consumed_outputs": [],
         }
         lock_file = self.dir / ".lock"
         lf = open(lock_file, "w")
@@ -81,11 +82,15 @@ class UnitBase:
                                     "phase": ph})
                     self.store.save_run(run_id, self.mode, started, "skipped", {"phase": ph}, receipt)
                     return receipt
+            consumed_facts: list[dict[str, Any]] = []
+            consumed_outputs: list[dict[str, Any]] = []
             try:
                 self.store.record_rule_version(self.rule_version, self.params)
                 ctx = {"run_id": run_id, "params": self.params, "mode": self.mode,
                        "store": self.store, "facts": facts, "pool": pool}
-                result = self.analyze(ctx) or {}
+                with facts.track_consumed() as consumed_facts, \
+                        pool.track_consumed_outputs() as consumed_outputs:
+                    result = self.analyze(ctx) or {}
                 boxes = result.get("boxes") or {}
                 written = self._write_findings(boxes, run_id)
                 coverage = result.get("coverage") or {}
@@ -96,17 +101,26 @@ class UnitBase:
                 published = False
                 pub = result.get("publish")
                 if pub is not None:
-                    published = pool.publish(self.unit_id, pub, mode=self.mode,
-                                            rule_version=self.rule_version, run_id=run_id)
+                    published = pool.publish(
+                        self.unit_id, pub, mode=self.mode, rule_version=self.rule_version,
+                        run_id=run_id,
+                        lineage={"version": 1, "status": "tracked",
+                                 "consumed_facts": consumed_facts,
+                                 "consumed_outputs": consumed_outputs},
+                    )
                 receipt.update({
                     "finished_at": now_iso(), "status": status, "written": written,
                     "coverage": coverage, "notes": result.get("notes", {}),
                     "published_to_pool": published,
+                    "consumed_facts": consumed_facts,
+                    "consumed_outputs": consumed_outputs,
                 })
             except Exception as e:  # noqa: BLE001 —— 异常隔离：本单元失败不传播
                 receipt.update({"finished_at": now_iso(), "status": "failed",
                                 "error": f"{type(e).__name__}: {e}",
-                                "traceback": traceback.format_exc(limit=6)})
+                                "traceback": traceback.format_exc(limit=6),
+                                "consumed_facts": consumed_facts,
+                                "consumed_outputs": consumed_outputs})
             self.store.save_run(run_id, self.mode, started, receipt.get("status", "unknown"),
                                 receipt.get("coverage"), {k: v for k, v in receipt.items() if k != "traceback"})
             self.store.conn.execute(
@@ -114,7 +128,7 @@ class UnitBase:
                 "reason,evidence_snapshot,collected_at,rule_version,run_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
                 (self.unit_id, self.unit_id, "", "", "runlog", now_iso(), receipt.get("status", "unknown"),
                  f"run mode={self.mode}", json.dumps(
-                     {k: v for k, v in receipt.items() if k in ("written", "coverage", "published_to_pool")},
+                     {k: v for k, v in receipt.items() if k in ("written", "coverage", "published_to_pool", "consumed_facts", "consumed_outputs")},
                      ensure_ascii=False, default=str),
                  now_iso(), self.rule_version, run_id),
             )

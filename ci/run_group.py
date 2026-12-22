@@ -12,6 +12,7 @@ import json
 import os
 import sys
 from pathlib import Path
+from time import perf_counter
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -25,20 +26,27 @@ from registry import UNITS  # noqa: E402
 GROUPS: dict[str, list[str]] = {
     "premarket": ["u15_global_review", "u16_prewarm"],
     "auction": ["u14_market_feed", "u17_auction"],
-    "intraday": ["u14_market_feed", "u01_leader", "u02_second_leader", "u06_demon_radar",
-                 "u09_candidate_t", "u11_theme_sentiment", "u13_fund_flow",
+    "intraday": ["u14_market_feed", "u11_theme_sentiment", "u01_leader", "u02_second_leader",
+                 "u13_fund_flow", "u06_demon_radar", "u09_candidate_t",
                  "u18_intraday_scan", "u19_double_check", "u20_afternoon_watch"],
     "daily": ["u03_old_leader", "u04_ambush", "u05_ecosystem", "u07_omission_scan",
-              "u10_announcement"],
+              "u09_candidate_t", "u10_announcement"],
     "close": ["u14_market_feed", "u21_tail_watch"],
     "afterhours": ["u14_market_feed", "u22_close_archive", "u23_daily_review",
                    "u26_learning", "u27_display"],
     "weekly": ["u12_risk_profile", "u24_weekly_review"],
     "monthly": ["u25_monthly_review"],
 }
-GROUPS["all"] = [uid for g in ("premarket", "auction", "intraday", "daily", "close",
-                               "afterhours", "weekly", "monthly") for uid in GROUPS[g]]
-# 去重保序
+# 全量隔离验收先运行一次U14，确保所有单元读取同一份本轮market_all事实快照。
+# 生产分组/cron不变；这里仅调整GROUPS["all"]的隔离验收顺序。
+# U09仍保留在intraday生产组供早期观察；全量验收组只在daily组U07之后运行一次。
+_all_groups = ("premarket", "auction", "intraday", "daily", "close",
+               "afterhours", "weekly", "monthly")
+GROUPS["all"] = ["u14_market_feed"] + [
+    uid for g in _all_groups for uid in GROUPS[g]
+    if uid != "u14_market_feed"
+    and not (g == "intraday" and uid == "u09_candidate_t")
+]
 GROUPS["all"] = list(dict.fromkeys(GROUPS["all"]))
 
 PRIVATE_NEVER_CI = {"u08_position_t"}
@@ -140,9 +148,23 @@ def run_units(uids: list[str], mode: str, force: bool) -> list[dict]:
     """逐个独立启动单元；构造/运行/关闭外围异常同样局部隔离，不中断同组后续单元（同 E-19 方向）。"""
     receipts = []
     for uid in uids:
+        queued_at = now_iso()
+        phase_at_start = trading_phase()
+        tick = perf_counter()
+        runner_started_at = queued_at
         cls = UNITS.get(uid)
         if cls is None:
-            receipts.append({"unit_id": uid, "status": "not_implemented"})
+            finished_at = now_iso()
+            receipts.append({
+                "unit_id": uid, "status": "not_implemented",
+                "queued_at": queued_at, "runner_started_at": queued_at,
+                "runner_finished_at": finished_at,
+                "runner_elapsed_ms": round((perf_counter() - tick) * 1000, 3),
+                "phase_at_start": phase_at_start,
+                "reason": "unit_id未注册",
+                "consumed_facts": [],
+                "consumed_outputs": [],
+            })
             continue
         u = None
         r: dict | None = None
@@ -150,7 +172,11 @@ def run_units(uids: list[str], mode: str, force: bool) -> list[dict]:
             u = cls(mode=mode)
             if force:
                 u.params["ignore_phase"] = True
+            runner_started_at = now_iso()
             r = u.run()
+            if r is None:
+                r = {"unit_id": uid, "status": "failed",
+                     "error": "UnitBase.run() returned None"}
         except Exception as exc:  # noqa: BLE001 —— 外围异常不得中断同组后续单元
             r = {"unit_id": uid, "status": "failed", "error": f"{type(exc).__name__}: {exc}"}
         finally:
@@ -163,10 +189,23 @@ def run_units(uids: list[str], mode: str, force: bool) -> list[dict]:
                     if r.get("status") != "failed":
                         r.update({"status": "failed",
                                   "error": f"close failed: {type(exc).__name__}: {exc}"})
-        receipts.append({k: r.get(k) for k in
-                         ("unit_id", "status", "written", "coverage",
-                          "published_to_pool", "reason", "error")})
-        print(f"[{now_iso()}] {uid}: {r.get('status')}", flush=True)
+        runner_finished_at = now_iso()
+        receipt = {k: r.get(k) for k in
+                   ("unit_id", "name", "run_id", "mode", "rule_version",
+                    "started_at", "finished_at", "status", "written", "coverage",
+                    "published_to_pool", "consumed_facts", "consumed_outputs", "reason", "phase", "notes",
+                    "error", "traceback")}
+        receipt.update({
+            "queued_at": queued_at,
+            "runner_started_at": runner_started_at,
+            "runner_finished_at": runner_finished_at,
+            "runner_elapsed_ms": round((perf_counter() - tick) * 1000, 3),
+            "phase_at_start": phase_at_start,
+            "consumed_fact_count": len(r.get("consumed_facts") or []),
+            "consumed_output_count": len(r.get("consumed_outputs") or []),
+        })
+        receipts.append(receipt)
+        print(f"[{runner_finished_at}] {uid}: {r.get('status')}", flush=True)
     return receipts
 
 

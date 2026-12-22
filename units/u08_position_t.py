@@ -108,7 +108,7 @@ class U08PositionT(UnitBase):
                              "stop_ref": stop_ref, "amplitude_pct": round(amp, 2),
                              "position_source": "u08_private_positions.json", "fact_ref": fact_ref},
                 "source_ids": ["fact:market_all", "tencent_minute", "user_positions"],
-                "source_timestamp": str(s.get("ticktime") or "missing"),
+                "source_timestamp": sources.quote_source_timestamp(s),
                 "risks": risks or ["做T为参考区间，实际成交与滑点以盘口为准"],
                 "invalid_conditions": ["跌破日内低点/止损参考", "分时均价失守且量能放大"],
             }

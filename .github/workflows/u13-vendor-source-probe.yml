@@ -1,0 +1,33 @@
+name: u13-vendor-source-probe
+
+on:
+  push:
+    branches: [gpt/p0-fact-lineage-20261222]
+    paths:
+      - "ci/probe_u13_vendor_source.py"
+      - ".github/workflows/u13-vendor-source-probe.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  read-only-provider-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install optional adapter dependency
+        run: python -m pip install --disable-pip-version-check -r requirements-optional-capital-flow.txt
+      - name: One THS rank request and one Eastmoney symbol history request (read-only)
+        run: python ci/probe_u13_vendor_source.py 600000
+      - name: Preserve provider response audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: u13-vendor-source-probe
+          path: ci_artifacts/u13_vendor_source_probe.json
+          if-no-files-found: error
+          retention-days: 7

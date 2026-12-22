@@ -99,7 +99,7 @@ class U02SecondLeader(UnitBase):
                            f"当日涨{s['change_pct']}%尚未充分表现，成交额{round(s['amount'] / 1e8, 2)}亿"),
                 "evidence": ev, "fact_ref": fact_ref,
                 "source_ids": ["fact:market_all", "fact:boards", "sina_kline"],
-                "source_timestamp": str(s.get("ticktime") or "missing"),
+                "source_timestamp": sources.quote_source_timestamp(s),
                 "risks": ["补涨逻辑依赖龙头延续，龙头走弱则扩散失效",
                           *(["ST/风险警示"] if s["name"].startswith(("ST", "*ST")) else [])],
                 "invalid_conditions": ["龙头跌破关键均线且板块涨幅转负", "连续3日无资金扩散", "跌破20日均线"],
@@ -135,6 +135,8 @@ class U02SecondLeader(UnitBase):
             "publish": {"kind": "second_leader", "main_lines": [b["name"] for b in lines],
                         "recommend": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]} for i in rec],
                         "candidate": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]} for i in cand],
+                        "watch": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]}
+                                  for i in watch],
                         "fact_ref": fact_ref},
             "notes": {"pool": len(pool)},
         }

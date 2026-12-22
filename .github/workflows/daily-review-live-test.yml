@@ -1,0 +1,32 @@
+# Manual live-connectivity validation trigger (isolated test mode; no production writes).
+name: daily-review-live-test
+
+on:
+  push:
+    branches: [gpt/p0-fact-lineage-20261222]
+    paths:
+      - "ci/run_daily_review_live_test.py"
+      - "ci/restore_market_universe.py"
+      - ".github/workflows/daily-review-live-test.yml"
+      - "units/u14_market_feed.py"
+      - "units/u19_double_check.py"
+      - "units/u23_daily_review.py"
+      - "core/sources.py"
+      - "core/facts.py"
+      - "core/pool.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  isolated-real-daily-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Collect U14 real facts, run U19 minute review, then U23 daily review
+        run: python ci/run_daily_review_live_test.py

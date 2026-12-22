@@ -1,0 +1,30 @@
+# Manual live-connectivity validation trigger (isolated test mode; no production writes).
+name: double-check-live-test
+
+on:
+  push:
+    branches: [gpt/p0-fact-lineage-20261222]
+    paths:
+      - "ci/run_double_check_live_test.py"
+      - ".github/workflows/double-check-live-test.yml"
+      - "units/u14_market_feed.py"
+      - "units/u19_double_check.py"
+      - "core/sources.py"
+      - "core/facts.py"
+      - "core/pool.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  isolated-real-double-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Collect real U14 facts and run U19 with live minute data in test mode
+        run: python ci/run_double_check_live_test.py

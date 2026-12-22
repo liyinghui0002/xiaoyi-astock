@@ -57,15 +57,23 @@ class U21TailWatch(UnitBase):
                 m = {}
                 minute_fail += 1
             ticks = m.get("ticks") or []
-            tail = ticks[-p["tail_vol_window"]:] if len(ticks) >= p["tail_vol_window"] else []
+            # Only use actual 14:30+ ticks for the tail window. In noon/replay
+            # mode a morning-only feed must not be mislabeled as a closing pattern.
+            tail_indices = []
+            for idx, tick in enumerate(ticks):
+                tm = str(tick.get("time") or "").strip().rsplit(" ", 1)[-1].replace(":", "")
+                if len(tm) >= 4 and tm[:4].isdigit() and tm[:4] >= "1430":
+                    tail_indices.append(idx)
+            tail_start = tail_indices[-p["tail_vol_window"]] if len(tail_indices) >= p["tail_vol_window"] else None
+            tail = ticks[tail_start:] if tail_start is not None else []
             tail_chg = None
             tail_vol_spike = None
             if tail and len(ticks) >= 20:
-                ref = ticks[-p["tail_vol_window"] - 1]["price"] if len(ticks) > p["tail_vol_window"] else tail[0]["price"]
+                ref = ticks[tail_start - 1]["price"] if tail_start > 0 else tail[0]["price"]
                 if ref:
                     tail_chg = (s["price"] / ref - 1) * 100
                 per_tick = lambda ts: (ts[-1].get("cum_volume", 0) - ts[0].get("cum_volume", 0)) / max(len(ts), 1)
-                head = ticks[:-p["tail_vol_window"]]
+                head = ticks[:tail_start]
                 if head and per_tick(head):
                     tail_vol_spike = round(per_tick(tail) / per_tick(head), 2)
             pattern = None
@@ -84,7 +92,7 @@ class U21TailWatch(UnitBase):
                              "close": s["price"], "prev_close": s["prev_close"],
                              "fact_ref": {"kind": "market_all", "data_date": fact["data_date"]}},
                 "source_ids": ["fact:market_all", "tencent_minute"],
-                "source_timestamp": str(s.get("ticktime") or "missing"),
+                "source_timestamp": sources.quote_source_timestamp(s),
                 "risks": ["尾盘拉升存在次日兑现/诱多风险", "尾盘跳水可能是次日惯性低开信号"],
                 "invalid_conditions": ["尾盘行为仅日内证据，需结合次日开盘确认"],
             }

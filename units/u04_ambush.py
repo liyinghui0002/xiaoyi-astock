@@ -78,7 +78,7 @@ class U04Ambush(UnitBase):
                            f"量比5/20={feat['vol_ratio5_20']}，换手{s['turnover']}%"),
                 "evidence": ev, "fact_ref": fact_ref,
                 "source_ids": ["fact:market_all", "sina_kline"],
-                "source_timestamp": str(s.get("ticktime") or "missing"),
+                "source_timestamp": sources.quote_source_timestamp(s),
                 "risks": ["潜伏未启动前无趋势，时间成本高；需等待启动确认",
                           "催化待验证，不把低位本身当买入理由"],
                 "invalid_conditions": ["放量跌破箱体下沿", "连续缩量无资金试探", "催化预期证伪"],
@@ -113,6 +113,8 @@ class U04Ambush(UnitBase):
             "publish": {"kind": "ambush",
                         "recommend": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]} for i in rec],
                         "candidate": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]} for i in cand],
+                        "watch": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]}
+                                  for i in watch],
                         "fact_ref": fact_ref},
             "notes": {"pre_filtered": len(pre)},
         }

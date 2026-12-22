@@ -42,7 +42,7 @@ class U24WeeklyReview(UnitBase):
                     "notes": {"reason": "池内暂无历史推荐可评估"}}
 
         raw, watch = [], []
-        kline_ok = kline_fail = 0
+        kline_ok = kline_fail = evaluated = pending = 0
         per_unit: dict[str, list[float]] = {}
         for sym, info in list(picks.items())[: p["max_symbols"]]:
             try:
@@ -52,24 +52,50 @@ class U24WeeklyReview(UnitBase):
             if not k or len(k) < 2:
                 kline_fail += 1
                 continue
+            k = sorted(k, key=lambda row: str(row.get("day") or ""))
             kline_ok += 1
-            closes = [r["close"] for r in k]
-            # 推荐日之后的 horizon 收益（推荐日=池历史 data_date，日线对齐取近似：用推荐日收盘为基）
-            base = closes[min(len(closes) - 1, p["horizon_days"])]  # 简化：取 horizon 天前收盘作基
-            last = closes[-1]
+            pick_date = str(info.get("data_date") or "")[:10]
+            days = [str(row.get("day") or "")[:10] for row in k]
+            pick_idx = next((idx for idx, day in enumerate(days) if day == pick_date), None)
+            target_idx = pick_idx + p["horizon_days"] if pick_idx is not None else None
+            if pick_idx is None or target_idx is None or target_idx >= len(k):
+                pending += 1
+                latest_day = days[-1] if days else "missing"
+                reason = (f"推荐日{pick_date or 'unknown'}尚无对应日线，最新日线{latest_day}；"
+                          f"或推荐后不足{p['horizon_days']}个交易日，待后续验证")
+                item = {
+                    "symbol": sym, "name": info["name"], "score": None, "reason": reason,
+                    "evidence": {"units": sorted(info["units"]), "pick_date": pick_date,
+                                 "last_available_day": latest_day, "horizon_days": p["horizon_days"],
+                                 "outcome": "pending",
+                                 "method_note": "必须先匹配推荐日，再等待后续完整交易日；不使用推荐前走势代替推荐后收益"},
+                    "source_ids": ["pool:outputs_history", "sina_kline"],
+                    "source_timestamp": "missing",
+                    "risks": ["推荐后样本尚未成熟，当前不计算策略收益"],
+                    "invalid_conditions": ["后续交易日不足时不得生成收益或策略排名"],
+                }
+                raw.append({**item, "box": "raw"})
+                continue
+
+            base = k[pick_idx]["close"]
+            last = k[target_idx]["close"]
             ret = (last / base - 1) * 100 if base else None
             if ret is None:
+                pending += 1
                 continue
+            evaluated += 1
             for uid in info["units"]:
                 per_unit.setdefault(uid, []).append(ret)
             item = {
                 "symbol": sym, "name": info["name"], "score": None,
-                "reason": f"推荐后表现 {ret:+.2f}%（近{p['horizon_days']}日口径，基{base}→现{last}）",
-                "evidence": {"units": sorted(info["units"]), "pick_date": info["data_date"],
-                             "base_close": base, "last_close": last, "ret_pct": round(ret, 2),
-                             "method_note": "数据积累初期采用近似口径：最新收盘 vs N日前收盘"},
+                "reason": f"推荐后{p['horizon_days']}个交易日表现 {ret:+.2f}%（基{base}→现{last}）",
+                "evidence": {"units": sorted(info["units"]), "pick_date": pick_date,
+                             "evaluation_day": days[target_idx], "base_close": base,
+                             "last_close": last, "ret_pct": round(ret, 2),
+                             "outcome": "evaluated",
+                             "method_note": "精确对齐推荐日收盘与后续N个交易日收盘"},
                 "source_ids": ["pool:outputs_history", "sina_kline"],
-                "source_timestamp": str(k[-1].get("day") or "missing"),
+                "source_timestamp": "missing",
                 "risks": ["数据积累初期样本极小，排名不代表长期有效性"],
                 "invalid_conditions": ["样本量≥20且时间跨度≥4周后再作策略级结论"],
             }
@@ -78,8 +104,8 @@ class U24WeeklyReview(UnitBase):
 
         ranking = sorted(({"unit": uid, "avg_ret_pct": round(sum(v) / len(v), 2), "samples": len(v)}
                           for uid, v in per_unit.items()), key=lambda x: -x["avg_ret_pct"])
-        coverage = {"picks": len(picks), "evaluated": kline_ok, "kline_fail": kline_fail,
-                    "horizon_days": p["horizon_days"],
+        coverage = {"picks": len(picks), "kline_ok": kline_ok, "evaluated": evaluated,
+                    "pending": pending, "kline_fail": kline_fail, "horizon_days": p["horizon_days"],
                     "limitation": f"池历史仅{max((r.get('data_date') for uid in STRATEGY_UNITS for r in pool.read_output_history(uid, mode=self.mode)), default='?')}起，样本极小"}
         best = ranking[0] if ranking else None
         item = {
@@ -88,12 +114,14 @@ class U24WeeklyReview(UnitBase):
             "reason": ("；".join(f"{r['unit']}：均收益{r['avg_ret_pct']:+.2f}%（{r['samples']}样本）" for r in ranking)
                        or "无可用样本"),
             "evidence": {"ranking": ranking}, "source_ids": ["pool:outputs_history", "sina_kline"],
-            "source_timestamp": "weekly", "risks": ["首周样本极小，仅供参考"],
+            "source_timestamp": "missing", "risks": ["首周样本极小，仅供参考"],
             "invalid_conditions": [],
         }
         return {"status": "success",
                 "boxes": {"raw": raw + [{**item, "box": "raw"}], "watch": watch + [{**item}]},
                 "coverage": coverage,
                 "publish": {"kind": "weekly_review", "ranking": ranking,
-                            "best_unit": best["unit"] if best else None},
-                "notes": {"ranking": ranking, "note": "评估基于公共日线事实，未读私有库"}}
+                            "best_unit": best["unit"] if best else None,
+                            "evaluated": evaluated, "pending": pending, "kline_fail": kline_fail},
+                "notes": {"ranking": ranking, "evaluated": evaluated, "pending": pending,
+                          "note": "严格按推荐日与后续交易日对齐；未成熟样本仅待验证"}}

@@ -1,0 +1,133 @@
+name: fact-lineage-tests
+
+on:
+  push:
+    branches: [gpt/p0-fact-lineage-20261222]
+  pull_request:
+    branches: [main]
+    paths:
+      - "core/facts.py"
+      - "core/pool.py"
+      - "core/unit.py"
+      - "core/httputil.py"
+      - "tests/test_pool_lineage.py"
+      - "tests/test_unit_lineage_receipt.py"
+      - "registry.py"
+      - "ci/run_group.py"
+      - "ci/run_all_market_live_test.py"
+      - ".github/workflows/all-market-live-test.yml"
+      - "tests/test_fact_lineage.py"
+      - "tests/test_ci_receipt_observability.py"
+      - "tests/test_candidate_t_watch_input.py"
+      - "tests/test_candidate_t_runtime.py"
+      - "tests/test_forward_review.py"
+      - "tests/test_httputil_json_boundary.py"
+      - "tests/test_omission_scan_attribution.py"
+      - "tests/test_strategy_watch_runtime.py"
+      - "tests/test_ecosystem_runtime.py"
+      - "tests/test_announcement_runtime.py"
+      - "tests/test_event_lifecycle.py"
+      - "core/event_lifecycle.py"
+      - "tests/test_theme_sentiment_runtime.py"
+      - "tests/test_risk_profile_runtime.py"
+      - "tests/test_fund_flow_runtime.py"
+      - "tests/test_position_t_runtime.py"
+      - "tests/test_market_feed_runtime.py"
+      - "tests/test_global_review_runtime.py"
+      - "tests/test_prewarm_runtime.py"
+      - "tests/test_auction_runtime.py"
+      - "tests/test_intraday_runtime.py"
+      - "tests/test_double_check_runtime.py"
+      - "tests/test_afternoon_runtime.py"
+      - "tests/test_tail_watch_runtime.py"
+      - "tests/test_close_archive_runtime.py"
+      - "tests/test_registry_contract.py"
+      - "tests/test_daily_review_runtime.py"
+      - "tests/test_weekly_review_runtime.py"
+      - "tests/test_monthly_review_runtime.py"
+      - "tests/test_learning_runtime.py"
+      - "tests/test_display_runtime.py"
+      - "tests/test_demon_theme_integration.py"
+      - "units/u13_fund_flow.py"
+      - "core/capital_flow.py"
+      - "tests/test_capital_flow_sources.py"
+      - "units/u08_position_t.py"
+      - "units/u14_market_feed.py"
+      - "units/u15_global_review.py"
+      - "units/u16_prewarm.py"
+      - "units/u17_auction.py"
+      - "units/u18_intraday_scan.py"
+      - "units/u19_double_check.py"
+      - "units/u20_afternoon_watch.py"
+      - "units/u21_tail_watch.py"
+      - "units/u22_close_archive.py"
+      - "units/u23_daily_review.py"
+      - "units/u24_weekly_review.py"
+      - "units/u25_monthly_review.py"
+      - "units/u26_learning.py"
+      - "units/u27_display.py"
+      - "units/u12_risk_profile.py"
+      - "units/u11_theme_sentiment.py"
+      - "units/u10_announcement.py"
+      - "units/u01_leader.py"
+      - "units/u02_second_leader.py"
+      - "units/u03_old_leader.py"
+      - "units/u04_ambush.py"
+      - "units/u05_ecosystem.py"
+      - "units/u06_demon_radar.py"
+      - "units/u07_omission_scan.py"
+      - "units/u09_candidate_t.py"
+      - ".github/workflows/fact-lineage-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fact-lineage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile touched units
+        run: python -m compileall -q units/u01_leader.py units/u02_second_leader.py units/u03_old_leader.py units/u04_ambush.py units/u05_ecosystem.py units/u06_demon_radar.py units/u07_omission_scan.py units/u09_candidate_t.py units/u10_announcement.py units/u11_theme_sentiment.py units/u12_risk_profile.py units/u13_fund_flow.py units/u08_position_t.py units/u14_market_feed.py units/u15_global_review.py units/u16_prewarm.py units/u17_auction.py units/u18_intraday_scan.py units/u19_double_check.py units/u20_afternoon_watch.py units/u21_tail_watch.py units/u22_close_archive.py units/u23_daily_review.py units/u24_weekly_review.py units/u25_monthly_review.py units/u26_learning.py units/u27_display.py
+      - name: Import touched units
+        run: python -c "import units.u01_leader, units.u02_second_leader, units.u03_old_leader, units.u04_ambush, units.u05_ecosystem, units.u06_demon_radar, units.u07_omission_scan, units.u09_candidate_t, units.u10_announcement, units.u11_theme_sentiment, units.u12_risk_profile, units.u13_fund_flow, units.u08_position_t, units.u14_market_feed, units.u15_global_review, units.u16_prewarm, units.u17_auction, units.u18_intraday_scan, units.u19_double_check, units.u20_afternoon_watch, units.u21_tail_watch, units.u22_close_archive, units.u23_daily_review, units.u24_weekly_review, units.u25_monthly_review, units.u26_learning, units.u27_display"
+      - name: Run fact lineage and unit runtime tests
+        run: |
+          python -m unittest discover -s tests -p "test_fact_lineage.py" -v
+          python -m unittest discover -s tests -p "test_pool_lineage.py" -v
+          python -m unittest discover -s tests -p "test_unit_lineage_receipt.py" -v
+          python -m unittest discover -s tests -p "test_ci_receipt_observability.py" -v
+          python -m unittest discover -s tests -p "test_candidate_t_watch_input.py" -v
+          python -m unittest discover -s tests -p "test_candidate_t_runtime.py" -v
+          python -m unittest discover -s tests -p "test_forward_review.py" -v
+          python -m unittest discover -s tests -p "test_httputil_json_boundary.py" -v
+          python -m unittest discover -s tests -p "test_omission_scan_attribution.py" -v
+          python -m unittest discover -s tests -p "test_strategy_watch_runtime.py" -v
+          python -m unittest discover -s tests -p "test_ecosystem_runtime.py" -v
+          python -m unittest discover -s tests -p "test_announcement_runtime.py" -v
+          python -m unittest discover -s tests -p "test_event_lifecycle.py" -v
+          python -m unittest discover -s tests -p "test_theme_sentiment_runtime.py" -v
+          python -m unittest discover -s tests -p "test_risk_profile_runtime.py" -v
+          python -m unittest discover -s tests -p "test_fund_flow_runtime.py" -v
+          python -m unittest discover -s tests -p "test_capital_flow_sources.py" -v
+          python -m unittest discover -s tests -p "test_position_t_runtime.py" -v
+          python -m unittest discover -s tests -p "test_market_feed_runtime.py" -v
+          python -m unittest discover -s tests -p "test_global_review_runtime.py" -v
+          python -m unittest discover -s tests -p "test_prewarm_runtime.py" -v
+          python -m unittest discover -s tests -p "test_auction_runtime.py" -v
+          python -m unittest discover -s tests -p "test_intraday_runtime.py" -v
+          python -m unittest discover -s tests -p "test_double_check_runtime.py" -v
+          python -m unittest discover -s tests -p "test_afternoon_runtime.py" -v
+          python -m unittest discover -s tests -p "test_tail_watch_runtime.py" -v
+          python -m unittest discover -s tests -p "test_close_archive_runtime.py" -v
+          python -m unittest discover -s tests -p "test_registry_contract.py" -v
+          python -m unittest discover -s tests -p "test_daily_review_runtime.py" -v
+          python -m unittest discover -s tests -p "test_weekly_review_runtime.py" -v
+          python -m unittest discover -s tests -p "test_monthly_review_runtime.py" -v
+          python -m unittest discover -s tests -p "test_learning_runtime.py" -v
+          python -m unittest discover -s tests -p "test_display_runtime.py" -v
+          python -m unittest discover -s tests -p "test_demon_theme_integration.py" -v

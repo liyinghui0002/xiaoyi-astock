@@ -84,7 +84,7 @@ class U03OldLeader(UnitBase):
                            f"{'站上20日线' if feat['above_ma20'] else '20日线下方'}，量比5/20={feat['vol_ratio5_20']}"),
                 "evidence": ev, "fact_ref": fact_ref,
                 "source_ids": ["fact:market_all", "sina_kline"],
-                "source_timestamp": str(s.get("ticktime") or "missing"),
+                "source_timestamp": sources.quote_source_timestamp(s),
                 "risks": risks,
                 "invalid_conditions": ["跌破前低/60日低点", "放量跌破20日均线无法收复", "板块题材无资金回流"],
             }
@@ -118,6 +118,8 @@ class U03OldLeader(UnitBase):
             "publish": {"kind": "old_leader",
                         "recommend": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]} for i in rec],
                         "candidate": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]} for i in cand],
+                        "watch": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]}
+                                  for i in watch],
                         "fact_ref": fact_ref},
             "notes": {"scanned": len(pre)},
         }

@@ -1,0 +1,28 @@
+# Manual live-connectivity validation trigger (isolated test mode; no production writes).
+name: global-review-live-test
+
+on:
+  push:
+    branches: [gpt/p0-fact-lineage-20261222]
+    paths:
+      - "ci/run_global_review_live_test.py"
+      - ".github/workflows/global-review-live-test.yml"
+      - "units/u15_global_review.py"
+      - "core/sources.py"
+      - "core/httputil.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  isolated-live-global-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run U15 with live public global-index sources in isolated test mode
+        run: python ci/run_global_review_live_test.py
