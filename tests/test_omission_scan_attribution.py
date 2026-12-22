@@ -7,11 +7,11 @@ from units.u07_omission_scan import U07OmissionScan
 
 
 class OmissionScanAttributionTests(unittest.TestCase):
-    def _run(self, outputs, store=None):
+    def _run(self, outputs, store=None, price=10.2):
         market = [{
             "symbol": "sh600001", "code": "600001", "name": "曲线样本股",
             "change_pct": 2.0, "amount": 100_000_000, "nmc": 1_000_000,
-            "turnover": 5.0, "price": 10.2,
+            "turnover": 5.0, "price": price,
         }]
         features = {
             "missing": False, "smoothness": 1.0, "up_days_20": 0.6,
@@ -75,6 +75,28 @@ class OmissionScanAttributionTests(unittest.TestCase):
         self.assertEqual(review["reviewed_source_event_id"], 77)
         self.assertEqual(review["review_status"], "picked_up_by_strategy")
         self.assertAlmostEqual(review["return_pct_since_omission"], 2.0)
+
+    def test_cross_day_review_stays_pending_without_comparable_price(self):
+        import json
+
+        prior_evidence = {
+            "omitted_by_others": True, "price": 10.0,
+            "fact_ref": {"data_date": "2026-12-21"},
+        }
+
+        class FakeStore:
+            def query(self, sql, params=()):
+                if "box='raw'" in sql:
+                    return [{"id": 78, "symbol": "sh600001", "name": "曲线样本股",
+                             "evidence_snapshot": json.dumps(prior_evidence)}]
+                if "box='history'" in sql:
+                    return []
+                return []
+
+        out = self._run({}, store=FakeStore(), price=0)
+        self.assertEqual(out["coverage"]["cross_day_reviewed"], 0)
+        self.assertEqual(out["coverage"]["cross_day_review_pending"], 1)
+        self.assertNotIn("history", out["boxes"])
 
     def test_stale_strategy_watch_does_not_hide_current_day_omission(self):
         out = self._run({
