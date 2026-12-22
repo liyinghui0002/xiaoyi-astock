@@ -313,3 +313,20 @@
 - 处理：经用户授权，在main新增独立工作流 `.github/workflows/temporary-intraday-live-observation.yml`。它只负责按时触发、检出 `gpt/p0-fact-lineage-20261222` 并运行测试隔离脚本，不执行main业务代码。
 - 时间：工作日北京时间13:22、13:32、13:36、13:41、13:45、13:48、14:00、14:10、14:22、14:25、14:28、15:00、15:10。
 - 验证：GitHub API已确认工作流状态active、文件位于main；首次schedule运行尚未出现，首个计划时点及后续实际回执待核验。GitHub schedule可能延迟或漏触发，不得将配置存在误报为运行成功。
+
+
+### E-49 全市场真实行情摘要错误读取source字段（2026-12-22，已修复并验证）
+
+- 现象：真实U14事实已成功采集，但ci/run_all_market_live_test.py机器摘要中的real_market_fact.source为null。
+- 根因：事实来源按契约存放在market.quality.source，摘要脚本却读取market.get(source)，导致日志丢失sina_rank等来源标识；不是U14数据采集失败。
+- 修复：新增market_fact_summary()，从quality读取source和quality_status，并明确输出source_timestamp；不改U14、共享事实结构或任何策略单元。
+- 验证：新增test_live_market_summary_reads_source_from_quality_and_keeps_missing_source_time；Runner 50979492397 / job 157383879950 Success，日志确认该测试通过。
+- 防止误判：测试明确断言source_timestamp仍为missing时，不得用collected_at代替。
+
+### E-50 U14全市场事实缺少可证明的源时间（2026-12-22，观察中）
+
+- 现象：真实U14行情采集5582只、56页、失败0、重复0、对账差0，但market_all.source_timestamp为missing；同轮indexes.source_timestamp可记录真实时间。
+- 当前代码证据：core/sources.py的market_page()保留每条行情的ticktime；units/u14_market_feed.py写入market_all时仍显式传入source_timestamp=missing。因此当前是事实时间元数据缺口，不是行情行数或分页覆盖失败。
+- 尚未确认：ticktime的真实格式、有效覆盖率、各股票时间差及能否代表全市场单一快照时间。
+- 处理原则：先用真实返回样本验证，再决定按行保存source_timestamp或形成有证据的聚合时间；不得把collected_at当作source_timestamp，不得因此阻断其他单元。
+- 状态：未修复、未关闭；等待专门采样与统计证据。
