@@ -15,7 +15,8 @@ class ReplayContextTests(unittest.TestCase):
             "source_timestamp": "2024-08-20T15:00:00+08:00",
             "source_available_at": "2024-08-20T15:00:00+08:00",
             "collected_at": "2024-08-20T15:01:00+08:00",
-            "fact_id": "synthetic-market-20240820", "payload": [{"symbol": "600839"}],
+            "fact_id": "synthetic-market-20240820", "availability_basis": "provider_timestamp",
+            "payload": [{"symbol": "600839"}],
         }
 
     def test_future_fact_is_not_visible(self):
@@ -45,7 +46,7 @@ class ReplayContextTests(unittest.TestCase):
     def test_historical_network_uses_only_exact_fixture(self):
         url = "https://example.invalid/historical"
         ctx = ReplayContext(unit_id="u01_leader", as_of=self.as_of,
-                            source_fixtures={url: {"body": '{"ok": true}', "source_available_at": "2024-08-20T14:00:00+08:00", "collected_at": "2024-08-20T14:01:00+08:00"}})
+                            source_fixtures={url: {"body": '{"ok": true}', "source_available_at": "2024-08-20T14:00:00+08:00", "collected_at": "2024-08-20T14:01:00+08:00", "availability_basis": "provider_timestamp"}})
         with ctx.activate():
             self.assertEqual(fetch(url), '{"ok": true}')
 
@@ -54,7 +55,7 @@ class ReplayContextTests(unittest.TestCase):
         ctx = ReplayContext(unit_id="u01_leader", as_of=self.as_of,
                             source_fixtures={url: {"body": "late",
                                 "source_available_at": "2024-08-20T14:00:00+08:00",
-                                "collected_at": "2024-08-20T15:06:00+08:00"}})
+                                "collected_at": "2024-08-20T15:06:00+08:00", "availability_basis": "provider_timestamp"}})
         with ctx.activate():
             with self.assertRaises(FetchError):
                 fetch(url)
