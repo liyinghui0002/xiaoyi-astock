@@ -9,6 +9,7 @@ on:
       - "core/facts.py"
       - "core/pool.py"
       - "core/unit.py"
+      - "core/httputil.py"
       - "tests/test_pool_lineage.py"
       - "tests/test_unit_lineage_receipt.py"
       - "registry.py"
@@ -20,6 +21,7 @@ on:
       - "tests/test_candidate_t_watch_input.py"
       - "tests/test_candidate_t_runtime.py"
       - "tests/test_forward_review.py"
+      - "tests/test_httputil_json_boundary.py"
       - "tests/test_omission_scan_attribution.py"
       - "tests/test_strategy_watch_runtime.py"
       - "tests/test_ecosystem_runtime.py"
@@ -98,6 +100,7 @@ jobs:
           python -m unittest discover -s tests -p "test_candidate_t_watch_input.py" -v
           python -m unittest discover -s tests -p "test_candidate_t_runtime.py" -v
           python -m unittest discover -s tests -p "test_forward_review.py" -v
+          python -m unittest discover -s tests -p "test_httputil_json_boundary.py" -v
           python -m unittest discover -s tests -p "test_omission_scan_attribution.py" -v
           python -m unittest discover -s tests -p "test_strategy_watch_runtime.py" -v
           python -m unittest discover -s tests -p "test_ecosystem_runtime.py" -v
