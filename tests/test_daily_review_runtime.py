@@ -33,6 +33,7 @@ class DailyReviewRuntimeTests(unittest.TestCase):
                 patch.object(facts, "POOL_TEST", shared_test),
                 patch.object(pool, "POOL_TEST", shared_test),
                 patch.object(daily, "today_str", return_value="2026-12-22"),
+                patch.object(pool, "today_str", return_value="2026-12-22"),
             ):
                 config.ensure_dirs()
                 u01_dir = shared_test / "outputs" / "u01_leader"
@@ -119,6 +120,7 @@ class DailyReviewRuntimeTests(unittest.TestCase):
                 patch.object(facts, "POOL_TEST", shared_test),
                 patch.object(pool, "POOL_TEST", shared_test),
                 patch.object(daily, "today_str", return_value="2026-12-22"),
+                patch.object(pool, "today_str", return_value="2026-12-22"),
             ):
                 config.ensure_dirs()
                 stdout = io.StringIO()
