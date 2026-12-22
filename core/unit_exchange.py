@@ -41,7 +41,7 @@ def publish(unit_id: str, payload: dict[str, Any], *, mode: str = "normal",
                       "rule_version": rule_version, "payload": payload}
             (d / "latest.json").write_text(json.dumps(record, ensure_ascii=False), encoding="utf-8")
             with open(d / "events.jsonl", "a", encoding="utf-8") as f:
-                f.write(json.dumps(record, ensure_ascii=False) + "\\n")
+                f.write(json.dumps(record, ensure_ascii=False) + "\n")
         return True
     except Exception:  # noqa: BLE001
         return False
@@ -77,6 +77,8 @@ def read_all_outputs(mode: str = "normal") -> dict[str, dict[str, Any]]:
 def read_output_history(unit_id: str, mode: str = "normal",
                         limit: int = 200) -> list[dict[str, Any]]:
     """接收单元直接读取指定提供方自己的追加式导出历史。"""
+    if unit_id == "u08_position_t":
+        return []
     p = _export_dir(unit_id, mode) / "events.jsonl"
     if not p.exists():
         return []
