@@ -101,6 +101,6 @@ GitHub Actions runner 是临时环境，单元自己的资料不能只留在 run
 
 - `data/shared_pool/facts/` 只保存前期采集的公共原始信息与证据快照，不保存各业务单元整理后的候选/观察/推荐/研究报告汇总。
 - 每个单元自己的整理成果留在 `data/units/<uid>/`；其中 `exports/` 是该单元主动开放的跨单元接口，不是共享池。接收方通过 `core.unit_exchange` 直接指定提供方读取。
-- U07、U09、U10、U19、U23、U27 等消费者按需直连相关来源单元；不需要先把所有成果搬到共享池。
+- U07、U09、U10、U16–U27 中需要跨单元资料的消费者按需直连相关来源单元；不需要先把所有成果搬到共享池。
 - U08 Position-T 不发布 exports，也不允许其他单元读取其 exports；真实持仓、成本和数量仍然私有。
 - runtime-data 分别保存各单元的 state.sqlite、生产 exports、经审查的私有长期文件，以及共享采集池 facts；不再保存 shared_pool/outputs。
