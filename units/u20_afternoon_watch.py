@@ -103,13 +103,15 @@ class U20AfternoonWatch(UnitBase):
                 except sources.FetchError:
                     minute_fail += 1
                     minute_status = "source_failed"
-            if minute_status not in ("ok", "not_requested_stale_or_nontrading"):
-                minute_missing += 1
             if not base:
                 base_missing += 1
 
             morning = [tick for tick in ticks if "09:15" <= str(tick.get("time") or "")[:5] < "12:00"]
             afternoon = [tick for tick in ticks if "13:00" <= str(tick.get("time") or "")[:5] <= "15:00"]
+            if minute_status == "ok" and (not morning or not afternoon):
+                minute_status = "incomplete_session_window"
+            if minute_status not in ("ok", "not_requested_stale_or_nontrading"):
+                minute_missing += 1
             pm_ratio = change_since_noon = None
             if morning and afternoon:
                 first = ticks[0]
@@ -136,7 +138,7 @@ class U20AfternoonWatch(UnitBase):
                 flags.append(f"午后走弱{change_since_noon:+.1f}%")
 
             name = (base or {}).get("name") or symbol
-            day_change = (base or {}).get("change_pct")
+            day_change = ((base or {}).get("change_pct") if fact_date == target_date else None)
             item = {
                 "symbol": symbol, "name": name, "score": None,
                 "reason": (f"运行模式{run_mode}；全天涨幅{day_change if day_change is not None else 'UNKNOWN'}%；"
