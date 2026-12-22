@@ -43,7 +43,8 @@ class _FakeUnit:
 
 class CIReceiptObservabilityTests(unittest.TestCase):
     def test_run_units_preserves_timing_fact_lineage_and_skip_reason(self):
-        with patch.dict(run_group.UNITS, {"u_receipt_test": _FakeUnit}, clear=False):
+        with patch.dict(run_group.UNITS, {"u_receipt_test": _FakeUnit}, clear=False), \\
+             patch.object(run_group, "trading_phase", return_value="noon"):
             receipts = run_group.run_units(["u_receipt_test"], "test", False)
 
         self.assertEqual(len(receipts), 1)
@@ -51,7 +52,7 @@ class CIReceiptObservabilityTests(unittest.TestCase):
         self.assertEqual(receipt["status"], "skipped")
         self.assertEqual(receipt["reason"], "当前时段不匹配")
         self.assertEqual(receipt["phase"], "noon")
-        self.assertEqual(receipt["phase_at_start"], "non_trading" if False else receipt["phase_at_start"])
+        self.assertEqual(receipt["phase_at_start"], "noon")
         self.assertEqual(receipt["run_id"], "run-test-001")
         self.assertEqual(receipt["rule_version"], "test-v1")
         self.assertEqual(receipt["consumed_fact_count"], 1)
