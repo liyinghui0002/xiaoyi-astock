@@ -389,3 +389,6 @@
 
 
 - U15首轮Runner问题定位：四个合成指数平均涨幅实际为+0.775%，低于既有+1.0%偏暖阈值，正确分类为“中性”；只修正测试预期（E-34），不动业务阈值。真实来源Runner在发请求前因ci脚本未加仓库根目录而无法import cli，按E-26/E-28既有方案修复sys.path（E-35）。修正提交分别为 d0a03650edc110c32b96aada17f6f57b9d2c326a、5543d62f1b77b1d6663a206a335020940eb8bac0，等待Runner复验。
+
+
+- **U16首次CLI启动发现注册表ID错配（E-36）**：实际实现/UNITS注册ID为 u16_prewarm，但 registry.PLANNED 写成 u16_warmup，导致CLI返回not_implemented。已将规划表键修正为 u16_prewarm，并同步修正测试与真实数据Runner；U16业务代码未改。修复提交 registry ac71625fb3b0212c76aaad884b3f0496d3ce73ea、测试 4083722afbefbbfe2684f55603a77696bb7743f2、真实数据Runner e9dfa58590acca38ecd0f0ddbb46c88624137e1b，等待Runner复验。
