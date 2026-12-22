@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from core import facts, sources
+from core import facts, pool, sources
 from core.unit import UnitBase
 
 
@@ -43,7 +43,23 @@ class U06DemonRadar(UnitBase):
         pre.sort(key=lambda s: (s["change_pct"], s["amount"]), reverse=True)
         pre = pre[: p["max_items"]]
 
+        # Optional companion input: U11 publishes hot-theme leaders. This enriches
+        # matching radar evidence only; U06 remains runnable when U11 has not run.
+        theme_output = pool.read_output("u11_theme_sentiment", mode=self.mode) or {}
+        theme_payload = theme_output.get("payload") or {}
+        theme_by_symbol: dict[str, list[dict[str, Any]]] = {}
+        for theme in theme_payload.get("hot") or []:
+            lead_symbol = theme.get("lead_symbol")
+            if lead_symbol:
+                theme_by_symbol.setdefault(lead_symbol, []).append({
+                    "name": theme.get("name"), "score": theme.get("score"),
+                    "board_code": theme.get("board_code"), "kind": theme.get("kind"),
+                    "chg_pct": theme.get("chg_pct"), "lead_chg_pct": theme.get("lead_chg_pct"),
+                    "lead_name": theme.get("lead_name"),
+                })
+
         raw, watch, cand, rec, pending = [], [], [], [], []
+        theme_matched = 0
         for s in pre:
             amp = (s["high"] - s["low"]) / s["prev_close"] * 100 if s["prev_close"] else 0
             nmc_term = _c((300 - s["nmc"] / 1e4) / 300) * 15 if s["nmc"] else 0
@@ -59,20 +75,26 @@ class U06DemonRadar(UnitBase):
                   "amount": round(s["amount"] / 1e8, 2), "nmc_yi": round(s["nmc"] / 1e4, 1),
                   "amplitude_pct": round(amp, 2), "price": s["price"],
                   "name_hint": name_hint, "fact_ref": fact_ref,
-                  "rumor_note": "题材/传闻线索未经核实，不写成事实（需 U11 舆情情报支撑）"}
+                  "rumor_note": "题材/传闻线索未经核实，不写成事实；U11板块热度代理只提供关联线索，不代表社媒核验",
+                  "theme_context": {"status": "matched" if theme_by_symbol.get(s["symbol"]) else
+                                   ("u11_output_available_no_match" if theme_payload else "u11_output_unavailable"),
+                                   "themes": theme_by_symbol.get(s["symbol"], [])}}
             item = {
                 "symbol": s["symbol"], "name": s["name"], "score": score,
                 "reason": (f"涨{s['change_pct']}%，换手{s['turnover']}%，振幅{amp:.1f}%，"
                            f"流通市值{round(s['nmc'] / 1e4, 1)}亿；高波动情绪特征"
                            + (f"；{name_hint}" if name_hint else "")),
                 "evidence": ev, "fact_ref": fact_ref,
-                "source_ids": ["fact:market_all"],
+                "source_ids": ["fact:market_all"] +
+                               (["pool:u11_theme_sentiment"] if theme_by_symbol.get(s["symbol"]) else []),
                 "source_timestamp": sources.quote_source_timestamp(s),
                 "risks": ["高波动妖股风险极大：停牌核查/监管关注",
                           "题材关联可能缺乏实质业务支撑（传闻待核实）",
                           "情绪退潮时回撤剧烈，流动性风险"],
                 "invalid_conditions": ["情绪退潮（板块涨停家数骤减）", "放量炸板/断板", "停牌核查"],
             }
+            if theme_by_symbol.get(s["symbol"]):
+                theme_matched += 1
             raw.append({**item, "box": "raw"})
             if score >= p["recommend_min"]:
                 rec.append(item)
@@ -96,7 +118,10 @@ class U06DemonRadar(UnitBase):
         if pending:
             boxes["pending"] = pending
         coverage = {"pre_filtered": len(pre), "fact_date": fact["data_date"],
-                    "data_limitation": "题材映射/谐音梗/社媒热度需 U11 情报支撑，当前仅基于行情异动"}
+                    "data_limitation": "U11板块热度代理已可选关联到妖股候选；社媒讨论/谐音梗/传闻核验仍未接入",
+                    "u11_output_available": bool(theme_payload),
+                    "u11_theme_context_matched": theme_matched,
+                    "u11_hot_themes": len(theme_payload.get("hot") or [])}
         return {
             "status": "success", "boxes": boxes, "coverage": coverage,
             "publish": {"kind": "demon_radar",
@@ -105,5 +130,5 @@ class U06DemonRadar(UnitBase):
                         "watch": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]}
                                   for i in watch],
                         "fact_ref": fact_ref},
-            "notes": {"pre_filtered": len(pre)},
+            "notes": {"pre_filtered": len(pre), "u11_theme_context_matched": theme_matched,\n                      "u11_output_available": bool(theme_payload)},
         }

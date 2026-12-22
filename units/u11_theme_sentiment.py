@@ -35,7 +35,7 @@ class U11ThemeSentiment(UnitBase):
                 "reason": (f"题材板块涨{b['chg_pct']}%，成分{b['count']}只，"
                            f"成交额{round(b['amount'] / 1e8, 1)}亿，领涨{b['lead_name']}"),
                 "evidence": {"board_code": b["board_code"], "kind": b["kind"], "chg_pct": b["chg_pct"],
-                             "amount": b["amount"], "count": b["count"], "lead": b["lead_name"],
+                             "amount": b["amount"], "count": b["count"], "lead": b["lead_name"], "lead_symbol": b["lead_symbol"],
                              "lead_chg_pct": b["lead_chg_pct"],
                              "fact_ref": {"kind": f"boards_{b['kind']}", "data_date": fact.get("data_date")}},
                 "source_ids": [f"fact:boards_{b['kind']}"], "source_timestamp": "missing",
@@ -54,6 +54,13 @@ class U11ThemeSentiment(UnitBase):
         return {"status": "success", "boxes": {"raw": raw, "watch": watch, "exit": exit_box},
                 "coverage": coverage,
                 "publish": {"kind": "theme_sentiment",
-                            "hot": [{"name": i["name"], "score": i["score"]} for i in watch],
+                            "hot": [{"name": i["name"], "score": i["score"],
+                                    "board_code": i["evidence"]["board_code"],
+                                    "kind": i["evidence"]["kind"],
+                                    "lead_symbol": i["evidence"]["lead_symbol"],
+                                    "lead_name": i["evidence"]["lead"],
+                                    "chg_pct": i["evidence"]["chg_pct"],
+                                    "lead_chg_pct": i["evidence"]["lead_chg_pct"]}
+                                   for i in watch],
                             "fact_ref": {"kind": "boards_concept", "data_date": fact.get("data_date")}},
                 "notes": {"boards": len(allb)}}
