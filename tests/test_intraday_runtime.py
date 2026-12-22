@@ -16,6 +16,22 @@ import units.u18_intraday_scan as intraday
 
 
 class IntradayRuntimeTests(unittest.TestCase):
+    def test_shared_bar_profile_rejects_stale_market_fact_version(self):
+        bar_fact = {
+            "data_date": "2026-12-22",
+            "fact_version": "bar-fact",
+            "quality": {"market_fact_version": "market-current"},
+            "payload": [{
+                "symbol": "sh600001", "data_date": "2026-12-22",
+                "market_fact_ref": {"fact_version": "market-old"},
+                "bars_5m": [{"high": 11.0, "low": 9.0, "cum_amount": 100000, "cum_volume": 100,
+                             "end_time": "10:05"}],
+            }],
+        }
+        self.assertIsNone(intraday._profile_from_shared_bars(
+            bar_fact, "sh600001", "2026-12-22", "market-current"
+        ))
+
     def test_u18_live_mode_converts_missing_change_pct_and_publishes_scan(self):
         with tempfile.TemporaryDirectory(prefix="xiaoyi-u18-test-") as tmp:
             root = Path(tmp)
@@ -55,10 +71,10 @@ class IntradayRuntimeTests(unittest.TestCase):
                 patch.object(pool, "read_output", side_effect=lambda uid, mode="normal": outputs.get(uid)),
                 patch.object(intraday, "trading_phase", return_value="intraday"),
                 patch.object(sources, "sina_quotes", return_value=quotes),
-                patch.object(sources, "tencent_minute", return_value=minute),
+                patch.object(sources, "tencent_minute", return_value=minute) as minute_mock,
             ):
                 config.ensure_dirs()
-                facts.write_fact(
+                market_ref = facts.write_fact(
                     "market_all",
                     [
                         {"symbol": symbols[0], "name": "合成盘中甲", "change_pct": 2.0,
@@ -71,6 +87,20 @@ class IntradayRuntimeTests(unittest.TestCase):
                     quality={"source": "synthetic-test-fixture", "status": "complete"},
                     source_timestamp="synthetic-2026-12-22T10:00:00+08:00",
                     data_date="2026-12-22", mode="test",
+                )
+                facts.write_fact(
+                    "intraday_bars",
+                    [{
+                        "symbol": symbols[0], "data_date": "2026-12-22",
+                        "source_time_precision": "time_only",
+                        "market_fact_ref": {"fact_version": market_ref["fact_version"]},
+                        "bars_5m": [{"interval_minutes": 5, "high": 11.0, "low": 9.8,
+                                     "cum_amount": 110_000_000, "cum_volume": 100_000,
+                                     "end_time": "10:05"}],
+                        "bars_30m": [],
+                    }],
+                    quality={"status": "ok", "market_fact_version": market_ref["fact_version"]},
+                    source_timestamp="missing", data_date="2026-12-22", mode="test",
                 )
                 stdout = io.StringIO()
                 with contextlib.redirect_stdout(stdout):
@@ -87,7 +117,11 @@ class IntradayRuntimeTests(unittest.TestCase):
                 self.assertEqual(receipt["coverage"]["symbols"], 2)
                 self.assertEqual(receipt["coverage"]["quote_fail"], 0)
                 self.assertEqual(receipt["coverage"]["minute_fail"], 0)
+                self.assertEqual(receipt["coverage"]["shared_bar_symbols_used"], 1)
+                self.assertEqual(receipt["coverage"]["minute_fetch_symbols"], 1)
+                self.assertEqual(minute_mock.call_count, 1)
                 self.assertTrue(any(x["kind"] == "market_all" for x in receipt["consumed_facts"]))
+                self.assertTrue(any(x["kind"] == "intraday_bars" for x in receipt["consumed_facts"]))
 
                 unit_dir = units_data / "u18_intraday_scan"
                 self.assertTrue((unit_dir / "state.test.sqlite").exists())
