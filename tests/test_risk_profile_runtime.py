@@ -1,4 +1,4 @@
-"""Full U12 CLI lifecycle, including unverified announcement watch and symbol-name lookup."""
+"""Full U12 CLI lifecycle, including persisted unverified announcement watch and symbol-name lookup."""
 import contextlib
 import io
 import json
