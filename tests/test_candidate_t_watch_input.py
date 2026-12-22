@@ -49,6 +49,12 @@ class CandidateTWatchInputTests(unittest.TestCase):
         self.assertEqual(unordered["1"]["status"], "invalid_tick_order")
 
     def _run(self, outputs):
+        # Shared-pool outputs always carry data_date; fixtures mirror that contract.
+        outputs = {
+            uid: ({**record, "data_date": record.get("data_date", "2026-12-22")}
+                  if record is not None else None)
+            for uid, record in outputs.items()
+        }
         market = [{
             "symbol": "sh600001", "name": "样本股", "change_pct": 2.0,
             "amount": 600_000_000, "high": 11.0, "low": 10.5,
@@ -96,6 +102,10 @@ class CandidateTWatchInputTests(unittest.TestCase):
         item = out["boxes"]["candidate"][0]
         self.assertEqual(item["evidence"]["from_unit"], "u04_ambush")
         self.assertEqual(item["evidence"]["from_box"], "watch")
+        self.assertEqual(
+            {x["unit_id"] for x in item["evidence"]["source_refs"]},
+            {"u04_ambush", "u06_demon_radar"},
+        )
 
     def test_missing_subscriber_output_does_not_block_other_watch_sources(self):
         out = self._run({
@@ -111,7 +121,7 @@ class CandidateTWatchInputTests(unittest.TestCase):
         out = self._run({
             "u06_demon_radar": {"payload": {"watch": [None, {}, {"name": "无代码"}]}}
         })
-        self.assertEqual(out["coverage"]["candidates"], 0)
+        self.assertEqual(out["coverage"]["candidates_in"], 0)
         self.assertEqual(out["status"], "skipped")
 
 
