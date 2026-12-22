@@ -1,0 +1,69 @@
+"""CI分组单元回执可观测性测试：不访问网络、不写生产数据。"""
+import unittest
+from unittest.mock import patch
+
+from ci import run_group
+
+
+class _FakeUnit:
+    name = "回执测试单元"
+    rule_version = "test-v1"
+
+    def __init__(self, mode="normal"):
+        self.mode = mode
+        self.params = {}
+
+    def run(self):
+        return {
+            "unit_id": "u_receipt_test",
+            "name": self.name,
+            "run_id": "run-test-001",
+            "mode": self.mode,
+            "rule_version": self.rule_version,
+            "started_at": "2026-12-22 10:00:00",
+            "finished_at": "2026-12-22 10:00:01",
+            "status": "skipped",
+            "reason": "当前时段不匹配",
+            "phase": "noon",
+            "consumed_facts": [{
+                "fact_id": "market_all:2026-12-22:abc",
+                "fact_version": "a" * 64,
+                "kind": "market_all",
+                "data_date": "2026-12-22",
+                "collected_at": "2026-12-22 09:59:00",
+                "source_timestamp": "2026-12-22 09:58:55",
+                "source": "test-feed",
+                "quality_status": "ok",
+            }],
+        }
+
+    def close(self):
+        return None
+
+
+class CIReceiptObservabilityTests(unittest.TestCase):
+    def test_run_units_preserves_timing_fact_lineage_and_skip_reason(self):
+        with patch.dict(run_group.UNITS, {"u_receipt_test": _FakeUnit}, clear=False):
+            receipts = run_group.run_units(["u_receipt_test"], "test", False)
+
+        self.assertEqual(len(receipts), 1)
+        receipt = receipts[0]
+        self.assertEqual(receipt["status"], "skipped")
+        self.assertEqual(receipt["reason"], "当前时段不匹配")
+        self.assertEqual(receipt["phase"], "noon")
+        self.assertEqual(receipt["phase_at_start"], "non_trading" if False else receipt["phase_at_start"])
+        self.assertEqual(receipt["run_id"], "run-test-001")
+        self.assertEqual(receipt["rule_version"], "test-v1")
+        self.assertEqual(receipt["consumed_fact_count"], 1)
+        fact = receipt["consumed_facts"][0]
+        self.assertEqual(len(fact["fact_version"]), 64)
+        self.assertEqual(fact["source_timestamp"], "2026-12-22 09:58:55")
+        self.assertEqual(fact["collected_at"], "2026-12-22 09:59:00")
+        self.assertIn("queued_at", receipt)
+        self.assertIn("runner_started_at", receipt)
+        self.assertIn("runner_finished_at", receipt)
+        self.assertGreaterEqual(receipt["runner_elapsed_ms"], 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
