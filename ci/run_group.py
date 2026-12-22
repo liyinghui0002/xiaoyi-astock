@@ -42,6 +42,41 @@ GROUPS["all"] = list(dict.fromkeys(GROUPS["all"]))
 
 PRIVATE_NEVER_CI = {"u08_position_t"}
 
+
+def _run_one(uid: str, cls, mode: str, force: bool) -> dict:
+    """隔离单个单元的完整生命周期；构造/配置/运行/关闭异常都不得中断同组后续单元。"""
+    unit = None
+    receipt = None
+    stage = "construct"
+    try:
+        unit = cls(mode=mode)
+        stage = "configure"
+        if force:
+            unit.params["ignore_phase"] = True
+        stage = "run"
+        receipt = unit.run()
+        if not isinstance(receipt, dict):
+            raise TypeError("unit.run() 必须返回 dict 回执")
+        receipt.setdefault("unit_id", uid)
+    except Exception as exc:  # noqa: BLE001 —— Runner 外围异常也必须局部隔离
+        receipt = {"unit_id": uid, "status": "failed",
+                   "failure_stage": stage, "error_type": type(exc).__name__}
+    finally:
+        if unit is not None:
+            try:
+                unit.close()
+            except Exception as exc:  # noqa: BLE001 —— 关闭失败不能中断后续单元
+                if receipt is None:
+                    receipt = {"unit_id": uid, "status": "failed"}
+                receipt.setdefault("unit_id", uid)
+                receipt["cleanup_error_type"] = type(exc).__name__
+                if receipt.get("status") != "failed":
+                    previous = receipt.get("status")
+                    receipt.update({"status": "failed", "failure_stage": "close",
+                                    "previous_status": previous})
+    return receipt or {"unit_id": uid, "status": "failed", "failure_stage": "unknown"}
+
+
 # schedule(cron 字符串) → 分组；同一 cron 覆盖多个小时时用当前上海时间细分
 SCHEDULE_MAP = {
     "40 0 * * 1-5": "premarket",
@@ -66,6 +101,24 @@ def resolve_group(schedule: str | None, group: str | None) -> str:
     if schedule.strip() == "35 1,2,3,5,6 * * 1-5" and now_sh().hour >= 14:
         return "close"
     return g
+
+
+def _summary_receipt(receipt: dict) -> dict:
+    """压缩 Runner 回执，但保留跳过原因、时段和诊断说明。"""
+    notes = receipt.get("notes") if isinstance(receipt.get("notes"), dict) else {}
+    compact = {
+        k: receipt.get(k) for k in
+        ("unit_id", "status", "written", "coverage", "published_to_pool",
+         "error", "failure_stage", "error_type", "cleanup_error_type",
+         "previous_status", "run_id", "started_at", "finished_at")
+    }
+    compact.update({
+        "reason": receipt.get("reason") or notes.get("reason"),
+        "phase": receipt.get("phase") or notes.get("phase")
+                 or (receipt.get("coverage") or {}).get("phase"),
+        "notes": notes,
+    })
+    return compact
 
 
 def main() -> int:
@@ -96,21 +149,16 @@ def main() -> int:
         if cls is None:
             summary["receipts"].append({"unit_id": uid, "status": "not_implemented"})
             continue
-        u = cls(mode=args.mode)
-        if args.force:
-            u.params["ignore_phase"] = True
-        try:
-            r = u.run()
-        finally:
-            u.close()
-        summary["receipts"].append({k: r.get(k) for k in
-                                    ("unit_id", "status", "written", "coverage",
-                                     "published_to_pool", "reason", "error")})
+        r = _run_one(uid, cls, args.mode, args.force)
+        summary["receipts"].append(_summary_receipt(r))
         print(f"[{now_iso()}] {uid}: {r.get('status')}", flush=True)
 
     statuses = [r.get("status") for r in summary["receipts"]]
-    summary["status"] = ("failed" if statuses and all(s == "failed" for s in statuses)
-                         else "done")
+    summary["status"] = (
+        "failed" if statuses and all(s == "failed" for s in statuses)
+        else "partial" if any(s == "failed" for s in statuses)
+        else "done"
+    )
     summary["finished_at"] = now_iso()
     _finish(summary)
     return 0
@@ -128,11 +176,15 @@ def _finish(summary: dict) -> None:
     if step_summary:
         lines = [f"## 小艺分组运行：{summary['group']}（{summary['mode']}）",
                  f"- 状态：{summary.get('status')} ｜ 时段：{summary['phase']} ｜ 交易日：{summary['trade_day']}",
-                 "", "| 单元 | 状态 | 写入 | 入池 |", "|---|---|---|---|"]
+                 "", "| 单元 | 状态 | 写入 | 入池 | 原因/说明 |",
+                 "|---|---|---:|---|---|"]
         for r in summary["receipts"]:
             w = (r.get("written") or {}).get("total", "-")
+            notes = r.get("notes") or {}
+            detail = r.get("reason") or notes.get("reason") or notes.get("note") or ""
+            detail = str(detail).replace("|", "/").replace("\\n", " ")[:160]
             lines.append(f"| {r.get('unit_id')} | {r.get('status')} | {w} | "
-                         f"{r.get('published_to_pool', '-')} |")
+                         f"{r.get('published_to_pool', '-')} | {detail} |")
         with open(step_summary, "a", encoding="utf-8") as f:
             f.write("\n".join(lines) + "\n")
 

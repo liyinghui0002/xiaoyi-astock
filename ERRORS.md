@@ -16,7 +16,7 @@
 | E-05 | 唯一键缺 strategy_id | 多策略并存时互相去重 | 唯一索引没含策略 | 唯一索引 (run_id, unit_id, strategy_id, symbol, box) |
 | E-06 | 无实盘/测试隔离 | test/force 写入生产库 | 没有模式隔离 | mode=normal/test → state.sqlite / state.test.sqlite + 池目录分离 |
 | E-07 | 自检结果不落库 | runs.detail 无 selfcheck | 只在返回值里 | save_selfcheck() 写回 runs 表 |
-| E-08 | 自检太弱 | 27/27 通过但问题一堆 | 检查项少 | 扩展为 raw 唯一/评分范围/推荐字段/状态合法/coverage/依赖 facts 新鲜度 |
+| E-08 | 自检太弱 | 27/27 通过但问题一堆 | 检查项少 | 扩展为 raw 唯一/评分范围/推荐字段/状态合法/coverage/依赖事实可用性诊断（不设数据新鲜度硬门禁） |
 | E-09 | config.json 锁死默认参数 | 改代码默认值不生效 | 首次生成的旧默认被永久覆盖 | 用户 config 只覆盖显式键；规则版本快照=合并后参数 |
 | E-10 | 无单实例锁 | cron 重入并发写库 | 无互斥 | flock(.lock)，拿不到锁返回 skipped(already_running) |
 | E-11 | 全市场分页漂移 | 盘中翻页重复/漏股 | 按涨跌幅排序分页 | 按 symbol 去重 + 与 market_count 对账，gap 入 coverage |
@@ -27,6 +27,9 @@
 | E-16 | raw 二次写入 | record_finding 重复记 raw，445 条脏事件 | 缺"只记一次"保护 | record_finding 增加只记一次保护；清洗脏事件并修复 supersedes 链（2026-12-21 22:20 已修复，见 PROGRESS） |
 | E-17 | 系统从不自动运行、手动也无入口 | 仓库无 .github/workflows、无任何 cron/启动器 | 把"无中央调度器"误解为"不需要外部启动器"；部署层整体缺失 | 新增 GitHub Actions 工作流（外部闹钟）+ ci/run_group.py 分组启动 + runtime-data 分支状态中转；见 docs/deployment.md |
 | E-18 | 空状态库误提交到公共仓库根目录 | 根目录出现 u01_leader（SQLite，各表 0 行） | 提交时未过滤运行产物 | 删除该文件；.gitignore 增加 *.sqlite 全局排除；snapshot 中转走独立分支白名单 |
+| E-19 | 分组 Runner 未隔离单元完整生命周期异常 | 单元构造、参数配置、run 外围或 close 抛异常时可能终止当前分组，后续单元不再启动 | 原实现仅靠 UnitBase.analyze 内部捕获，外层采用 try/finally 但没有逐单元 except | 新增 _run_one() 包裹构造/配置/运行/关闭；异常写入该单元失败回执并继续后续单元；组状态区分 partial；增加隔离回归测试 |
+| E-20 | 计划 cron 未产生 schedule 运行回执 | 2026-12-22 09:20/09:35 等计划时点无 Actions schedule 事件；workflow active、main 为默认分支 | 仓库创建于 2026-12-21 12:54 UTC，定时工作流于 2026-12-21 23:32（+08:00）创建；次日多个时点仍无 schedule run。GitHub 官方说明 schedule 可能高负载延迟/丢弃，关联 actor 被停用/删除/撤销也可能导致停止；社区存在新仓库首次 schedule 注册延迟的相似报告，但不是官方确认。本仓库手动 workflow_dispatch 同一 actor 成功；最终根因仍未证实 | 保留证据；区分 GitHub scheduler 未创建事件与 Runner/数据源故障；如需强制重新注册，官方排障路径是由有写权限用户在默认分支提交 cron schedule 变更，但当前未获授权改 main/改时刻；不新增数据新鲜度门禁 |
+| E-21 | Runner 汇总丢失单元 skipped 原因 | UnitBase 将跳过原因放在 receipt.notes.reason；Runner 只挑选顶层 reason，最终 CI 回执常显示 reason=null | 压缩回执时过滤掉 notes/phase，导致无法从工作日志直接辨别时段门禁、无候选、无新案例 | 新增 _summary_receipt() 提取 notes.reason、phase 并保留 notes；Step Summary 增加原因列；增加回归测试（独立分支 8/8 通过；未合入 main） |
 
 ## 二、通用防错规则（接手必读）
 
@@ -60,3 +63,15 @@
 | 编号 | 现象 | 状态 |
 |---|---|---|
 | E-16 | （暂无） | — |
+| E-19 | Runner 单元生命周期异常未隔离（独立分支已修复，定向 Actions 8/8 通过；尚未合入 main） | 🟢 分支验证通过 |
+| E-20 | 2026-12-22 09:20/09:35 等计划 cron 未发现 schedule 事件回执；仓库和工作流均为新建，GitHub 内部未提供本仓库可读的调度注册/丢弃原因 | 🟡 上游触发层待定位；新仓库首次注册延迟为待验证假设 |
+| E-21 | Runner 汇总未保留 notes.reason，导致 skipped 原因在归档回执中丢失 | 🟢 独立分支修复，8/8 定向测试通过；尚未合入 main |
+
+
+### E-20 追加核验（2026-12-22）
+
+- GitHub 仓库元数据：created_at=2026-12-21T12:54:58Z；工作流 ID=462675744，created_at=2026-12-21T23:32:01+08:00，state=active；默认分支 main；仓库 public、未归档、未禁用。
+- 最新只读查询：`GET /actions/runs?event=schedule` 返回 total_count=0；该工作流可见的运行仍只有两次 workflow_dispatch，均成功。工作流配置文件已在 main，cron 表达式和时区映射检查未发现配置错误。
+- GitHub 官方排障文档明确：schedule 高负载时可能延迟/丢弃；关联 actor 被停用/删除/撤销时，schedule 也可能停止。相似的新仓库首次 schedule 注册延迟报告仅属社区经验，不能当作 GitHub 官方承诺或本仓库根因结论。
+- **当前最合理假设**：仓库/工作流创建很新，首次 schedule 注册或调度队列初始化尚未正常产出事件；仍需后续 schedule 回执或 GitHub Support 确认。不能将其写成已证实根因。
+- **可执行的官方恢复路径**：GitHub troubleshooting 对 schedule 停止的建议包含由有写权限用户提交 cron schedule 变更以重新激活。该动作必须作用于默认分支；本轮未修改 main、未改 cron 时刻，也未合并 Draft PR，避免越过既定分支保护边界。

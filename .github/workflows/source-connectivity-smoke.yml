@@ -1,0 +1,27 @@
+name: source-connectivity-smoke
+
+# Diagnostic only. Runs against public data providers on this PR branch;
+# it does not gate or modify the production scheduled workflow.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "ci/source_smoke.py"
+      - "core/sources.py"
+      - "core/httputil.py"
+      - ".github/workflows/source-connectivity-smoke.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  public-source-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Probe public Sina and Tencent endpoints
+        run: python3 ci/source_smoke.py

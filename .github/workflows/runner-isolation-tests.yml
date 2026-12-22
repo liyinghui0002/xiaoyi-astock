@@ -1,0 +1,29 @@
+name: Runner isolation tests
+
+on:
+  pull_request:
+    paths:
+      - "ci/run_group.py"
+      - "tests/test_run_group_isolation.py"
+      - ".github/workflows/runner-isolation-tests.yml"
+  push:
+    branches:
+      - "gpt/unit-runtime-health-fix-20261222"
+    paths:
+      - "ci/run_group.py"
+      - "tests/test_run_group_isolation.py"
+      - ".github/workflows/runner-isolation-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  runner-isolation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run isolated runner regression tests
+        run: python -m unittest tests.test_run_group_isolation -v
