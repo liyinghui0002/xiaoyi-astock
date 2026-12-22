@@ -2023,3 +2023,13 @@ Candidate-T必须区分“策略研究观察资格”与“当前具备日内做
 - U09 coverage新增`bar_profile_symbols`、`bars_5m_count`、`bars_30m_count`和`bar_time_precision`，将候选级bar实际形成数量带入Runner回执，避免只凭minute_fail=0推断bar已经形成。
 - fact-lineage Run `51020362223`已在head `83ab96fb0315c9404f6d7f0dcb4516c4b264caf7` completed/success。
 - all-market-live-test Run `51020362399`同head仍在运行；待回执后才能写入真实候选bar数量。
+
+# 六十、前瞻结果回标与跨日遗漏复盘
+
+1. U09前瞻回标以原始watch事件为不可变观察基准，读取其同日last_time/last_price；后续独立运行再次获得分钟tick时，只有实际时间达到目标间隔后，才记录1/3/6分钟回报。若采样晚于目标时点，记录actual_elapsed_minutes，不伪装成精确目标时点成交。
+2. 回标必须写入history旁挂箱，携带source_observation_event_id、source_observation_run_id、data_date、基准/后续时间价格、return_pct及成熟区间；原始watch证据不覆盖。按原始事件ID和已成熟区间去重。
+3. 未成熟区间保持未标记；乱序tick、跨日、缺少基准时间/价格、分钟源不可用时不计算。回报是观察结果，不是可成交收益或策略胜率。
+4. U07跨日复盘只读取历史raw事件中omitted_by_others=true的样本；至少跨一个data_date后，匹配当前market_all及当日五套策略公开箱，记录价格变化、是否被策略补发现、经过日历天数。原始遗漏证据不覆盖。
+5. 当前市场快照缺失的历史标的只记pending，不推断涨跌；不把U09/U18等下游观察视作五套策略已经发现。
+6. 两条复盘链路均为独立旁挂历史，不阻断或改变策略单元当前输出。只有积累足够真实成熟样本后，才评估命中率、遗漏改善率和策略修订；合成测试不得冒充真实效果。
+7. 当前CI验证仅证明追加式逻辑、去重/时序保护的单测通过；真实U09前瞻样本需要盘中跨运行积累，U07复盘需要后续交易日。
