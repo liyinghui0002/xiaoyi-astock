@@ -23,7 +23,7 @@ class U22CloseArchive(UnitBase):
     uses_facts = ()
 
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
-        day = today_str()
+        day = (ctx["replay"].as_of[:10] if ctx.get("replay") is not None else today_str())
         # 1) 当日公共事实清单（池内 facts 目录已有日期分片，本身可回放）
         fact_kinds = ("market_all", "boards_concept", "boards_industry")
         facts_index = {}
