@@ -28,7 +28,7 @@
 | E-17 | 系统从不自动运行、手动也无入口 | 仓库无 .github/workflows、无任何 cron/启动器 | 把"无中央调度器"误解为"不需要外部启动器"；部署层整体缺失 | 新增 GitHub Actions 工作流（外部闹钟）+ ci/run_group.py 分组启动 + runtime-data 分支状态中转；见 docs/deployment.md |
 | E-18 | 空状态库误提交到公共仓库根目录 | 根目录出现 u01_leader（SQLite，各表 0 行） | 提交时未过滤运行产物 | 删除该文件；.gitignore 增加 *.sqlite 全局排除；snapshot 中转走独立分支白名单 |
 | E-19 | 分组 Runner 未隔离单元完整生命周期异常 | 单元构造、参数配置、run 外围或 close 抛异常时可能终止当前分组，后续单元不再启动 | 原实现仅靠 UnitBase.analyze 内部捕获，外层采用 try/finally 但没有逐单元 except | 新增 _run_one() 包裹构造/配置/运行/关闭；异常写入该单元失败回执并继续后续单元；组状态区分 partial；增加隔离回归测试 |
-| E-20 | 计划 cron 未产生 schedule 运行回执 | 2026-12-22 09:20/09:35 等计划时点无 Actions schedule 事件；workflow active、main 为默认分支 | 当前可见证据指向工作流触发层，GitHub 未公开内部调度队列丢弃原因；不能归咎于单元门禁 | 保留运行证据；核对工作流启用、默认分支、活动情况、cron 映射与 actor；将 schedule 视为 best-effort，后续评估独立心跳/缺席告警 |
+| E-20 | 计划 cron 未产生 schedule 运行回执 | 2026-12-22 09:20/09:35 等计划时点无 Actions schedule 事件；workflow active、main 为默认分支 | 当前可见证据指向工作流触发层，GitHub 未公开内部调度队列原因，且 Actions event policy 设置不可读；可能存在只允许 workflow_dispatch、未允许 schedule 的策略；不能归咎于单元门禁 | 保留运行证据；核对工作流启用、默认分支、活动情况、cron 映射与 actor；将 schedule 视为 best-effort，后续评估独立心跳/缺席告警 |
 | E-21 | Runner 汇总丢失单元 skipped 原因 | UnitBase 将跳过原因放在 receipt.notes.reason；Runner 只挑选顶层 reason，最终 CI 回执常显示 reason=null | 压缩回执时过滤掉 notes/phase，导致无法从工作日志直接辨别时段门禁、无候选、无新案例 | 新增 _summary_receipt() 提取 notes.reason、phase 并保留 notes；Step Summary 增加原因列；增加回归测试（独立分支 8/8 通过；未合入 main） |
 
 ## 二、通用防错规则（接手必读）
