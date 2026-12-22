@@ -1,0 +1,40 @@
+name: U28 pre-layout research tests
+
+on:
+  push:
+    branches:
+      - gpt/pre-layout-radar-u28-20261223
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "units/u28_pre_layout.py"
+      - "units/u10_announcement.py"
+      - "units/u13_fund_flow_windows.py"
+      - "units/replay_evidence/**"
+      - "scripts/validate_replay_evidence.py"
+      - "core/**"
+      - "scripts/stage_unit_replay_evidence.py"
+      - "tests/test_pre_layout_signal.py"
+      - "tests/test_replay_context.py"
+      - "tests/test_replay_evidence_temporal_integrity.py"
+      - "tests/test_u13_fund_flow_windows.py"
+      - "tests/test_synchronized_unit_replay.py"
+      - "tests/test_unit_evidence_staging.py"
+      - ".github/workflows/test-pre-layout.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Stage historical evidence into owning unit test folders
+        run: python scripts/stage_unit_replay_evidence.py
+      - name: Run isolated unit and replay tests
+        run: python -m unittest discover -s tests -v

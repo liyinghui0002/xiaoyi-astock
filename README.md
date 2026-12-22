@@ -6,7 +6,7 @@
 
 ## 核心原则（来自总蓝图）
 
-1. **单元独立**：27 个小单元各自独立启动、独立周期、独立私有存储、独立回执、独立自检恢复；无中央调度器、无中央门禁。
+1. **单元独立**：28 个小单元各自独立启动、独立周期、独立私有存储、独立回执、独立自检恢复；无中央调度器、无中央门禁。
 2. **共享信息数据池**：公共事实（行情、资金、公告、题材、公司档案、历史快照）入池共享；**业务决定（评分、候选、观察状态、推荐、持仓）永不入池、永不互相改写**。
 3. **双向参考、单向归属**：单元之间可以互相提供线索与证据；任何单元不得否决、覆盖、修改其他单元的业务结论。
 4. **资金认可第一、多维共振、多周期观察**：见 `docs/blueprint.md`。
@@ -24,7 +24,7 @@ core/            公共基座（只提供公共事实能力与基础设施，不
   store.py         单元私有事件库（状态机 + 追加式事件 + 转移校验）
   unit.py          UnitBase：运行 / 回执 / 自检落库 / 恢复 / 单实例锁 / 测试隔离
   features.py      量价技术特征（纯计算，无策略语义）
-units/           27 个业务单元（逐个建设，见 PROGRESS.md）
+units/           28 个业务单元（逐个建设，见 PROGRESS.md）
 registry.py      单元注册表（仅命令行定位用，不是调度器）
 cli.py           命令行入口
 docs/            蓝图、架构契约、错误治理文档
@@ -43,6 +43,7 @@ python3 -m cli list
 python3 -m cli run u14_market_feed          # 先跑公共行情供给单元
 python3 -m cli run u05_ecosystem
 python3 -m cli run u05_ecosystem --test     # 测试模式：写 state.test.sqlite，不污染实盘库
+python3 -m cli run u28_pre_layout --test     # 低位反复异动预布局研究单元（研究版）
 python3 -m cli report u05_ecosystem
 python3 -m cli selfcheck u05_ecosystem
 python3 -m cli recover u05_ecosystem
@@ -51,3 +52,51 @@ python3 -m cli recover u05_ecosystem
 ## 状态
 
 建设进度见 `PROGRESS.md`（实时更新）。已知问题与治理规则见 `ERRORS.md`。
+
+
+## U28 低位反复异动与资金预布局观察（研究版）
+
+U28 独立运行并维护自己的观察记录，识别长期调整后多轮量价异动与回撤承接变化。当前为研究原型，不进入定时生产分组，不构成买入信号；规则与验证边界见 docs/self_learning/2026-12-23-pre-layout-radar.md。
+
+
+## 常山北明历史回放
+
+- `scripts/backtest_changshan_000158.py` 按评估日截断K线，逐日调用U28真实信号函数；结果上传Actions artifact，不写生产池。
+- `docs/self_learning/2026-12-23-changshan-point-in-time-replay.md` 记录信号日期、候选分层、后续收益/回撤、数据边界及未完成的全市场回放条件。
+
+
+## 多单元协同历史盲测审计（2026-12-23）
+
+- 用户新增要求：公司背景/资产/业务与概念映射、3/5/10/20日资金态度、价格位置、历史筹码结构、公告/新闻/政策与各单元输出在同一as-of时间截面协同验证。
+- 审计报告：`docs/self_learning/2026-12-23-multiunit-point-in-time-replay-audit.md`。
+- 本轮已完成仓库代码/运行归档审计及少量点时公开证据抽查；四股完整多单元回放未执行。runtime-data仅有2026-12-21/22全市场facts；U13尚无完整3/5/10/20日资金序列，U10公告首次披露时间和U12公司点时档案不足，历史筹码分布缺失。
+- 不得把单股U28回放或点状公开网页样例称为完整系统协同盲测。下一步先补ReplayContext、历史事实和各单元消费receipt，再逐日重放。
+
+
+## Point-in-time multi-unit replay (research branch)
+
+- `core/replay.py` provides a read-only, unit-scoped `ReplayContext` with an exact `as_of` timestamp.
+- During replay, facts and public unit outputs are read only from injected historical snapshots; source requests are served only from timestamped fixtures. Missing fixtures block network fallback.
+- Historical unit execution must use `mode="test"`; it cannot write production unit state.
+- Curated public evidence references are separated by owner under `units/replay_evidence/`. Run `python scripts/stage_unit_replay_evidence.py` to copy each pack into its owning private folder: `data/units/<unit_id>/replay/evidence.json`. No shared_pool or production state is written.
+- Evidence packs contain partial public research only. They are not original archived system inputs and do not by themselves prove that a unit could have consumed the evidence at the historical time. Full blind replay still requires historical facts, per-unit outputs, and original collected_at receipts.
+
+- During replay, a unit's candidate/observation findings and run receipts remain in that unit's own `state.test.sqlite`; cross-unit pool publication is suppressed. The replay receipt is persisted in the unit run detail and runlog.
+- U10 announcement entries without a verified original publication timestamp now keep `source_timestamp="missing"`; collection date is not substituted as publication time.
+- U22 close-archive replay uses the ReplayContext `as_of` date instead of the current wall-clock date.
+
+- A 26-consumer adversarial test injects next-day facts and outputs at a shared as_of and verifies no unit consumes them; U08 private-position and U14 live fact-producer are intentionally excluded from historical consumer replay. Six units (U06/U10/U11/U12/U13/U22) also run independently on a shared synthetic as-of slice.
+
+- Replay evidence packages now carry both `source_available_at` and `collected_at`; a chronology validator rejects source records later than the case as-of date and collection dates preceding publication. Historical public evidence collected in 2026 is not represented as something the system had consumed in 2024. The chronology guard passed in Actions push run 51151659648 and PR run 51151680067 (22/22 each).
+- U13's Dazhong Transport evidence was corrected: the 2024-07-29 record is no longer attached to the 2024-07-17 case; it is placed in a later 2024-07-30 case. New 2024-07-19 and 2024-07-25 point observations were added with source timestamps.
+
+- U13 research-only helper `units/u13_fund_flow_windows.py` computes complete 3/5/10/20 trading-day net flow and turnover-weighted ratios; missing sessions stay UNKNOWN. It does not change production U13 behavior. Source review documents AKShare's 100-trading-day limit, licensed iFinD historical flow, Fuyao's client-only API, and SSE historical Level-2 raw data boundaries. CI run 51152345221 passed 29/29; stricter timestamp edge-case run 51153045852 passed 31/31. Date-only source timestamps are conservatively end-of-day, and collection cannot predate source publication.
+
+- U10/U12 evidence now includes Changshan's 2024-04-29 asset-swap proposal at the 2024-08-23 as-of (still pending/uncertain then, not completed), plus Dazhong and Sichuan 2023 annual-report subsidiary/segment facts. These were collected in 2026 and are public-history reconstruction only, not proof of contemporaneous system consumption. The evidence package and replay test suite passed Actions run 51153518037 (31/31).
+
+
+## U06 妖股情报雷达：叙事发现与资金承接
+
+- U06原有独立量价雷达继续保留；下一阶段规则见 `docs/self_learning/2026-12-23-u06-narrative-fund-loop.md`。
+- 新增研究方向：市场外叙事/谐音梗/社会热点传播、公司真实业务与附会概念拆分、资金3/5/10/20日态度和分歧承接；叙事先行与资金先行两条路径独立发现。
+- **状态说明**：目前规则已定义，代码、社媒源、完整历史资金序列和盲测尚未完成；不代表U06已具备完整妖股提前预测能力。

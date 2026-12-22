@@ -1,0 +1,82 @@
+{
+  "unit_id": "u10_announcement",
+  "schema_version": "1.0",
+  "as_of_policy": "公告原始披露时间/首次公开时间；采集时间不得代替披露时间。以下为公开证据索引，非完整公告全集。",
+  "cases": [
+    {
+      "symbol": "600611",
+      "name": "大众交通",
+      "as_of": "2024-07-16",
+      "status": "usable_from_after_publication",
+      "evidence": [
+        {
+          "type": "official_risk_alert",
+          "published_at": "2024-07-16",
+          "source_available_at": "2024-07-16T17:46:00+08:00",
+          "collected_at": "2026-12-23",
+          "summary": "公司称智能网联汽车模式仍处实验阶段，对公司基本不产生收入，短期对经营活动不会产生重大影响；属于当时必须同时纳入的反向风险证据。",
+          "url": "https://m.thepaper.cn/newsDetail_forward_28087442",
+          "credibility": "official_disclosure_republished_by_media",
+          "as_of_rule": "2024-07-16收盘后可用；盘中早于公告发布时间的截面不可用。"
+        }
+      ]
+    },
+    {
+      "symbol": "002261",
+      "name": "拓维信息",
+      "as_of": "2024-08-23",
+      "status": "partial",
+      "evidence": [],
+      "unknown": [
+        "本轮未核验到可精确落到该评估日之前的公司公告原文；不得据此推断当日没有公告。"
+      ]
+    },
+    {
+      "symbol": "600839",
+      "name": "四川长虹",
+      "as_of": "2024-08-23",
+      "status": "partial",
+      "evidence": [],
+      "unknown": [
+        "本轮未核验到可精确落到该评估日之前的相关公司公告原文；不得据此推断当日没有公告。"
+      ]
+    },
+    {
+      "symbol": "000158",
+      "name": "常山北明",
+      "as_of": "2026-09-16",
+      "status": "published_next_day_excluded_at_asof",
+      "evidence": [
+        {
+          "type": "investor_relations_record",
+          "published_at": "2026-09-17T18:27:00+08:00",
+          "source_available_at": "2026-09-17T18:27:00+08:00",
+          "collected_at": "2026-12-23",
+          "summary": "记录表记载公司在9月16日业绩说明会回答：云南移动项目经慎重考虑未与采购人签订合同；应收账款和现金流问题亦被投资者提问。该文件9月17日发布，不能进入9月16日的历史截面。",
+          "url": "https://cfi.cn/p20260917001349.html?client=phone",
+          "credibility": "company_investor_relations_record",
+          "as_of_rule": "9月16日截面必须排除；9月17日18:27后方可使用。",
+          "excluded_from_as_of": true
+        }
+      ]
+    },
+    {
+      "symbol": "000158",
+      "name": "常山北明",
+      "as_of": "2024-08-23",
+      "status": "usable_official_announcement",
+      "evidence": [
+        {
+          "type": "asset_swap_related_party_transaction_plan",
+          "published_at": "2024-04-29",
+          "source_available_at": "2024-04-29",
+          "collected_at": "2026-12-23",
+          "summary": "2024-04-29公司披露资产置换暨关联交易预案，拟剥离全资子公司常山恒新纺织股权，置入能源投资、交投新能源、城控数科及智慧产业相关股权；公告说明交易处于初步筹划，尚需审批且最终能否达成不确定。该信息在2024-08-23之前已公开，应作为潜在业务重构线索及交易不确定性风险同时记录。",
+          "url": "https://vip.stock.finance.sina.com.cn/corp/view/vCB_AllBulletinDetail.php?id=10140327&stockid=000158",
+          "credibility": "official_company_announcement",
+          "as_of_rule": "2024-08-23可使用预案事实，但不得将2024年11月完成交割的后续状态回填。"
+        }
+      ]
+    }
+  ]
+}
