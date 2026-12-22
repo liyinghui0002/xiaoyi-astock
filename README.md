@@ -293,3 +293,11 @@ U09保留原intraday运行点，同时在daily组U03/U04/U07完成后增加一�
 - 本轮无可复用intraday_bars事实，coverage显示shared_bar_fact_usable=false、shared_bar_symbols_used=0、minute_fetch_symbols=2；两只标的均按原腾讯分钟源成功回退。
 - isolation确认U14/U18 test DB与test输出存在，生产DB和生产输出不存在。
 - 该Runner验证了共享bar缺失时的独立fallback；共享bar复用路径由fact-lineage Run 51034993533中的CLI测试验证。全市场Runner Run 51034993592仍在执行。
+
+### 2026-12-22｜bar完整度按分钟去重与源时间统计口径修正（专项CI通过）
+
+- 5m/30m bar完整度改为按不同分钟数判断，避免同一分钟多个秒级tick把不完整bar误标为完整。
+- 不完整bar的volume/amount delta不再标记为observed；明确为partial_bar。只有当前与前一桶均完整、桶连续且累计值单调时才给出增量。
+- U09共享bar全市场审计增加结构检查：周期、bucket_start、分钟覆盖、完整度、增量状态及相邻桶约束；拒绝不完整bar却携带有效增量的输出。
+- U14源时间行数与缺失数改为直接由full_datetime/time_only/missing精度分类计算，避免只检查source_time字段而漏掉source_timestamp完整日期时间的来源。
+- 最新fact-lineage Run 51037930353（head a53ebeda）completed/success；新增分钟去重、partial_bar、共享bar审计反例、Tencent full timestamp统计测试通过。全市场Runner Run 51037873816仍在运行，待最终回执。
