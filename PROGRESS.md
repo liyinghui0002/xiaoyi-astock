@@ -1,5 +1,7 @@
 # 小艺选股做T · 进度一览表（实时更新）
 
+> 最后更新：2026-12-22 16:xx（北京时间）｜本轮源时间精度与Candidate-T多周期bar已提交隔离分支，CI待回执。
+
 > **更新约定**：每完成一个大框架 / 一个单元 / 一次架构级修复，本表立即更新并推送 GitHub。
 > 最后更新：2026-12-22 16:12（北京时间）｜版本：v2.1.2 + GPT隔离分支事实追踪/分钟观察/U06配套证据与盘中数据顺序修复
 
@@ -1023,3 +1025,13 @@
 - U09：六个订阅策略来源全部fresh，missing/stale=0；26条watch事件，其中10条T eligible、16条研究观察；1/3/6窗口各10条observed，minute_fail=0。
 - 隔离：production_state_dbs=[]、production_shared_outputs=[]、test_shared_pool_exists=true。
 - 结论：E-66跨组U09后置刷新、E-67共享输出谱系、E-68全量重复U14导致同日快照分叉，均已在隔离全市场Runner中得到对应验证。生产自然schedule长期稳定性与源端source_timestamp仍未验证/解决。
+
+## 2026-12-22｜源时间精度与Candidate-T多周期bar同步增量
+
+- `core/sources.py`：新浪`market_page`保留`source_time`及`source_time_precision=time_only`；完整`source_timestamp`仍按严格规则返回missing，避免用系统采集日拼接。
+- `units/u14_market_feed.py`：`market_all`质量摘要新增source_time_rows/source_time_missing/source_time_precision，帮助量化覆盖，不改变市场事实质量判定或策略输入。
+- `core/sources.py`新增`aggregate_intraday_bars`，U09为每个已进入T评估的候选附带5m/30m OHLC bar；仅使用腾讯分时分钟tick，保留原始time-only精度、tick_count及累计量额语义，不生成虚假的成交量增量或源端日期。
+- `units/u09_candidate_t.py`将两类bar放入既有intraday evidence；不改变Candidate-T候选入口、评分、阈值、排序和推荐。
+- 新增/扩展测试：新浪time-only映射、完整时间戳拒绝/接受、5m/30m聚合、乱序拒绝、U09 evidence bar输出。CI workflow已纳入回归。
+- 提交链：`399fce4`、`9bab048`、`92b1664`、`74cb8a6`、`8fa206b`、`818f55b`、`4408fda`、`83bc04e`。
+- 验证状态：代码已写入隔离分支；CI尚待运行回执。5m/30m当前是候选级分钟tick聚合，不是全市场完整bar历史服务；U09跨运行1/3/6分钟前瞻结果回标、U07跨日遗漏反向复盘仍是并行下一批。
