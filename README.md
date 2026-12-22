@@ -242,3 +242,10 @@ U09保留原intraday运行点，同时在daily组U03/U04/U07完成后增加一�
 - U09本轮forward_label_events=0，U07 cross_day_reviewed=0：这是隔离test DB没有历史运行/前一交易日样本的预期结果，不代表真实前瞻或跨日样本已经成熟。
 - 一次Runner失败发现U26新浪K线收到空/非JSON响应时，JSONDecodeError越过FetchError边界。core.httputil.fetch_json现统一转为FetchError；单测覆盖空响应、坏JSON、合法JSON保持兼容。
 - 修复后的最新head all-market-live-test Run 51024416247正在运行，待最终回执确认U26来源异常隔离。
+
+### 2026-12-22｜HTTP坏JSON修复后真实全市场隔离Runner通过
+
+- all-market-live-test Run 51024416247，head 6eac5616ae650dae86229c5f0bd0f3b40aa7791a，completed/success；26/26公开单元有回执，24 success、2 skipped、0 failed；U08私有路径排除；生产state DB/共享输出均为空。
+- U14覆盖5,582只，quality_status=ok、reconciliation_gap=0；新浪55页成功、1页失败（第28页），腾讯fallback两批均成功补齐100只，最终5582行。源时间字段5482行time-only、100行fallback无time字段；完整source_timestamp仍missing。
+- U09 10只评估候选均形成bar profile，5m 100条、30m 60条，minute_fail=0；六个策略来源fresh。前瞻标签0、U07跨日复盘0是隔离新数据库没有前序运行/交易日历史的预期结果。
+- U26坏JSON来源边界修复后，此Runner没有任何failed unit，证明该异常不会再穿透单元隔离；本次是test隔离真实行情运行，不代表生产自然schedule长期稳定。
