@@ -5,15 +5,15 @@
 ```
 ┌────────────────────────────────────────────┐
 │ 业务单元 units/（27个，各自独立）              │
-│  私有: data/units/<uid>/state[.test].sqlite │
+│  私有: data/units/<uid>/state.sqlite       │
+│  自有: data/units/<uid>/exports/            │
 └──────────────┬─────────────────────────────┘
-               │ 只读 facts / 发布 outputs
+               │ 按需直接读取其他单元 exports
 ┌──────────────▼─────────────────────────────┐
-│ 共享信息数据池 data/shared_pool/            │
-│  facts/<kind>/<date>/*.json  公共事实(可回放) │
-│  outputs/<uid>/latest.json + events.jsonl   │
+│ 共享采集池 data/shared_pool/                │
+│  facts/<kind>/<date>/*.json 公共原始事实     │
 └──────────────┬─────────────────────────────┘
-               │ 取数
+               │ 按需读取；miss 时各自补采
 ┌──────────────▼─────────────────────────────┐
 │ 公共基座 core/（零业务判断）                  │
 │  clock/calendar/httputil/sources/features/  │
@@ -24,24 +24,22 @@
 ## 2. 硬性契约
 
 1. **单元独立性**：单元可单独运行；失败不影响他人；无中央调度；registry 仅用于命令行定位。
-2. **池契约**（core/pool.py）：
-   - `publish(unit_id, payload)` → `outputs/<uid>/latest.json` + `events.jsonl`（追加式）；
-   - 任何单元/复盘/展示只允许 `read_output()/read_all_outputs()` 读取，禁止写别人的 outputs；
-   - 发布失败不阻塞业务（返回 False 并记入回执）。
-3. **事实契约**（core/facts.py）：
+2. **共享采集池契约**（core/facts.py）：只保存市场实时/历史行情、资金、公告、政策、行业、题材等公共原始采集事实；不保存各单元整理后的研究结论、候选、观察或推荐汇总。
+3. **单元直连契约**（core/unit_exchange.py）：每个单元把主动开放给其他单元的整理成果保存在自己的 `data/units/<uid>/exports/`；接收单元按提供方 unit_id 直接读取，不经过 shared_pool。每个单元仍保有完整私有资料与业务状态；未导出的资料不对其他单元开放。U08 不导出持仓或私有结果。发布失败不阻塞业务。
+4. **事实契约**（core/facts.py）：
    - fact 必带 kind / data_date / collected_at / source_timestamp（缺失写 "missing"）/ quality；
    - 事实一旦写入不可修改（追加式），供回放与防未来函数；
    - evidence 里保存 fact_ref（kind+date+file），复盘按引用还原当时证据。
-4. **事件契约**（core/store.py）：
+5. **事件契约**（core/store.py）：
    - box ∈ raw/pending/watch/candidate/recommend/track/risk/failed/exit/reentry/history（+系统箱 runlog/rulever）；
    - risk/history 为旁挂箱（status=sidecar，不参与升降级）；
    - 状态机：first_entry / stay / upgrade / downgrade / exit / reentry；raw 每个标的只记一次；
    - 唯一键 (run_id, unit_id, strategy_id, symbol, box)；
    - 禁止 UPDATE/DELETE events。
-5. **运行契约**（core/unit.py）：
+6. **运行契约**（core/unit.py）：
    - 单实例锁（flock）；expected_phases 时段校验（ignore_phase 可强制）；
-   - analyze() 返回 status / boxes / coverage(必填) / publish(可选) / notes；
-   - mode=normal|test：生产/测试完全隔离（库与池目录都分开）；
+   - analyze() 返回 status / boxes / coverage(必填) / publish(可选，写入本单元 exports) / notes；
+   - mode=normal|test：生产/测试完全隔离（库、共享 facts、单元 exports 分开）；
    - 回执与 selfcheck 全部落库。
 6. **私有数据红线**：用户持仓（U08）、任何凭证，不进仓库、不进共享池。
 
@@ -97,3 +95,12 @@ GitHub Actions runner 是临时环境，单元自己的资料不能只留在 run
 ### 7.5 无共享依赖的降级规则
 
 单元可把共享池作为首选缓存，但不能把“共享池没有数据”直接等同于“本单元不能运行”。正确流程是：读新鲜共享事实 → 缺失/过期时由本单元专用来源补采 → 补采成功后按需发布公共事实 → 补采失败时记录 coverage/原因并以 partial 或 insufficient_data 结束本单元自己的任务。不得等待 U14 或任何其他业务单元。
+
+
+## 8. 共享采集池与单元直连成果的边界修正（2026-12-22）
+
+- `data/shared_pool/facts/` 只保存前期采集的公共原始信息与证据快照，不保存各业务单元整理后的候选/观察/推荐/研究报告汇总。
+- 每个单元自己的整理成果留在 `data/units/<uid>/`；其中 `exports/` 是该单元主动开放的跨单元接口，不是共享池。接收方通过 `core.unit_exchange` 直接指定提供方读取。
+- U07、U09、U10、U19、U23、U27 等消费者按需直连相关来源单元；不需要先把所有成果搬到共享池。
+- U08 Position-T 不发布 exports，也不允许其他单元读取其 exports；真实持仓、成本和数量仍然私有。
+- runtime-data 分别保存各单元的 state.sqlite、生产 exports、经审查的私有长期文件，以及共享采集池 facts；不再保存 shared_pool/outputs。
