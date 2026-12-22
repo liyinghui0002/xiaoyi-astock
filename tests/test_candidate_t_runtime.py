@@ -145,10 +145,10 @@ class CandidateTRuntimeTests(unittest.TestCase):
                         "symbol": "sh600002", "name": "低波动观察股", "change_pct": 0.2,
                         "amount": 100_000_000, "high": 10.1, "low": 9.95,
                         "prev_close": 10.0, "price": 10.02, "turnover": 2.0,
-                        "ticktime": "10:00:00", "source_timestamp": "2026-12-22 10:00:00",
+                        "ticktime": "10:00:00", "source_timestamp": f"{fixture_date} 10:00:00",
                     }],
                     quality={"source": "isolated-test-fixture", "status": "complete"},
-                    source_timestamp="2026-12-22 10:00:00",
+                    source_timestamp=f"{fixture_date} 10:00:00",
                     data_date=fixture_date,
                     mode="test",
                 )
@@ -187,7 +187,7 @@ class CandidateTRuntimeTests(unittest.TestCase):
                 shared_bars = facts.read_fact("intraday_bars", mode="test")
                 self.assertIsNotNone(shared_bars)
                 self.assertEqual(shared_bars["source_timestamp"], "missing")
-                self.assertEqual(shared_bars["data_date"], "2026-12-22")
+                self.assertEqual(shared_bars["data_date"], fixture_date)
                 self.assertEqual(shared_bars["quality"]["source_time_precision"], "time_only")
                 self.assertEqual(shared_bars["payload"][0]["symbol"], "sh600001")
                 self.assertEqual(len(shared_bars["payload"][0]["bars_5m"]), 1)
