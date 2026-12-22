@@ -28,13 +28,28 @@ units/           27 个业务单元（逐个建设，见 PROGRESS.md）
 registry.py      单元注册表（仅命令行定位用，不是调度器）
 cli.py           命令行入口
 docs/            蓝图、架构契约、错误治理文档
-PROGRESS.md      小艺选股做T 进度一览表（每完成一个大框架实时更新）
+SYSTEM_OVERVIEW.md 系统全景总览（27 单元、分层、接口和边界）
+PROGRESS.md      小艺选股做T 进度总览与过程记录（每次实质推进更新）
+docs/AI_HANDOFF.md 跨 AI 连续协作与交接契约（GPT/豆包/千问/小艺共用）
 ERRORS.md        错误识别与错误治理处理方案（供接手 AI 避坑）
 SUGGESTIONS.md   建议箱
 data/            本地运行数据（不入库）
   units/<uid>/     各单元私有库 state.sqlite / state.test.sqlite / config.json
   shared_pool/     共享信息数据池（facts/ + outputs/）
 ```
+
+## 跨 AI 唯一接手入口（GPT / 豆包 / 千问 / 小艺）
+
+**所有 AI 必须从本 README 开始接手同一个仓库，不以聊天记录或个人记忆作为最新状态。**
+
+固定读取顺序：本 README → [跨 AI 连续协作与交接契约](docs/AI_HANDOFF.md) → [业务大蓝图](docs/blueprint.md) → [技术架构契约](docs/architecture.md) → [系统全景总览](SYSTEM_OVERVIEW.md) → [进度总览与过程记录](PROGRESS.md) → [错误与防复发档案](ERRORS.md)；需要时再读 [建议箱](SUGGESTIONS.md) 和具体代码/测试。
+
+- **唯一工程事实源**：本仓库 GitHub 已提交内容；所有 AI 的代码改动、测试证据、PR 依赖和交接回执都回到这里。
+- **系统全景总览**：`SYSTEM_OVERVIEW.md`；说明 27 单元、架构层次、依赖和不可破坏边界。
+- **唯一进度总览**：`PROGRESS.md`；记录当前状态、PR、验证证据和过程历史。两者职责不同，必须同步维护；禁止另建 GPT/豆包/千问/小艺平行版本。
+- **缺陷档案**：`ERRORS.md`；**待研究建议**：`SUGGESTIONS.md`，建议不等于已批准实施。
+- 每次接手先核对 branch / HEAD SHA / PR base 与 head SHA / Actions run；每次实质改动后更新进度并回读验证。
+- GitHub 共享仓库不会自动注入每个 AI 的上下文；每个接手者必须主动按上述顺序读取，不能宣称平台间自动同步。
 
 ## 快速开始
 
