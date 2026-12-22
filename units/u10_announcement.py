@@ -4,6 +4,7 @@ from __future__ import annotations
 from typing import Any
 
 from core import facts, pool, sources
+from core.clock import now_iso
 from core.unit import UnitBase
 
 KEYWORDS = {
@@ -57,6 +58,7 @@ class U10Announcement(UnitBase):
 
         raw, pending, risk = [], [], []
         ok = fail = total_items = 0
+        retrieved_at = now_iso()  # 采集时间；不冒充公告实际披露时间
         for sym in watch_syms:
             code = sym[-6:]
             try:
@@ -74,12 +76,14 @@ class U10Announcement(UnitBase):
                           and any(k in i["title"] for k in ("减持", "立案", "问询", "风险"))]
             s = rows.get(sym, {})
             ev = {"bulletins": items, "categories": cats, "from": source_note,
+                  "retrieved_at": retrieved_at,
                   "price": s.get("price"), "fact_ref": {"kind": "market_all", "data_date": fact.get("data_date")}}
             item = {
                 "symbol": sym, "name": s.get("name", ""), "score": None,
                 "reason": f"抓到{len(items)}条公告，分类：{'/'.join(cats)}",
                 "evidence": ev, "source_ids": ["sina_bulletin"],
-                "source_timestamp": "missing",  # 列表页无发布时间；采集日另存于 coverage.fact_date
+                "source_timestamp": "missing",  # 源端未提供披露时间，禁止伪造
+                "retrieved_at": retrieved_at,  # 本系统采集时间，与披露时间严格区分
                 "risks": risk_titles[:3],
                 "invalid_conditions": ["分类为关键词自动识别，可能不准；以公告原文为准"],
             }
@@ -90,13 +94,15 @@ class U10Announcement(UnitBase):
 
         coverage = {"symbols": len(watch_syms), "fetch_ok": ok, "fetch_fail": fail,
                     "bulletins_total": total_items, "fact_date": fact.get("data_date"),
-                    "limitation": "公告发布时间未解析（列表页无），暂以采集日标注"}
+                    "retrieved_at": retrieved_at,
+                    "limitation": "公告披露时间未从源端取得；retrieved_at仅表示本系统采集时间"}
         return {"status": "success" if ok else "partial",
                 "boxes": {"raw": raw, "pending": pending, "risk": risk},
                 "coverage": coverage,
                 "publish": {"kind": "announcement",
                             "symbols": [{"symbol": i["symbol"], "name": i["name"],
                                          "categories": i["evidence"]["categories"],
+                                         "retrieved_at": i.get("retrieved_at"),
                                          "bulletins": [{"title": b.get("title"), "url": b.get("url"),
                                                         "category": _classify(b.get("title") or "")}
                                                        for b in (i["evidence"].get("bulletins") or [])[:5]]}
