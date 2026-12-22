@@ -51,7 +51,7 @@ class CandidateTWatchInputTests(unittest.TestCase):
         out = self._run({
             "u06_demon_radar": {"payload": {"watch": [None, {}, {"name": "无代码"}]}}
         })
-        self.assertEqual(out["coverage"]["candidates_in"], 0)
+        self.assertEqual(out["coverage"]["candidates"], 0)
         self.assertEqual(out["status"], "skipped")
 
 
