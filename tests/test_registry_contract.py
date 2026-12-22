@@ -25,5 +25,18 @@ class RegistryContractTests(unittest.TestCase):
                 self.assertTrue((Path(__file__).resolve().parents[1] / "units" / f"{unit_id}.py").is_file())
 
 
+    def test_progress_and_roadmap_formal_tables_match_registry(self):
+        import re
+
+        root = Path(__file__).resolve().parents[1]
+        expected = [f"U{i:02d}" for i in range(1, 28)]
+        progress = (root / "PROGRESS.md").read_text(encoding="utf-8")
+        roadmap = (root / "docs/self_learning/2026-12-23-independent-unit-optimization-roadmap.md").read_text(encoding="utf-8")
+        progress_ids = re.findall(r"^\\| (U\\d{2}) \\|", progress, flags=re.MULTILINE)
+        roadmap_ids = re.findall(r"^\\| (U\\d{2})\\s", roadmap, flags=re.MULTILINE)
+        self.assertEqual(progress_ids, expected)
+        self.assertEqual(roadmap_ids, expected)
+
+
 if __name__ == "__main__":
     unittest.main()
