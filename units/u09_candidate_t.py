@@ -80,6 +80,30 @@ def _minute_seconds(value: Any) -> int | None:
     return None
 
 
+def _pending_forward_symbols(store: Any, data_date: str, run_id: str) -> list[str]:
+    if not store:
+        return []
+    rows = store.query(
+        "SELECT symbol,evidence_snapshot FROM events WHERE unit_id=? AND box='watch' "
+        "AND run_id<>? ORDER BY id DESC LIMIT 1000",
+        ("u09_candidate_t", run_id),
+    )
+    symbols = []
+    seen = set()
+    for row in rows:
+        symbol = row["symbol"]
+        if not symbol or symbol in seen:
+            continue
+        try:
+            evidence = json.loads(row["evidence_snapshot"] or "{}")
+        except (TypeError, ValueError, json.JSONDecodeError):
+            continue
+        if (evidence.get("fact_ref") or {}).get("data_date") == data_date:
+            symbols.append(symbol)
+            seen.add(symbol)
+    return symbols
+
+
 def _forward_label_observations(store: Any, symbol: str, current_ticks: list[dict[str, Any]], data_date: str, run_id: str) -> list[dict[str, Any]]:
     if not store or not current_ticks:
         return []
@@ -234,10 +258,30 @@ class U09CandidateT(UnitBase):
                             candidates[sym]["from_unit"] = uid
                             candidates[sym]["from_box"] = box
         if not candidates:
-            return {"status": "skipped", "boxes": {}, "coverage": {
-                        "candidates_in": 0, "source_coverage": source_coverage,
-                        "fact_date": fact["data_date"]},
-                    "notes": {"reason": "没有与当前market_all同数据日的订阅单元公开候选/观察输出"}}
+            pending_symbols = _pending_forward_symbols(ctx.get("store"), fact["data_date"], ctx.get("run_id", ""))
+            labels = []
+            source_fail = 0
+            for symbol in pending_symbols:
+                prof = _intraday(symbol)
+                if not prof:
+                    source_fail += 1
+                    continue
+                ticks = prof.pop("ticks", [])
+                labels.extend(_forward_label_observations(
+                    ctx.get("store"), symbol, ticks, fact["data_date"], ctx.get("run_id", "")
+                ))
+            coverage = {
+                "candidates_in": 0, "source_coverage": source_coverage, "fact_date": fact["data_date"],
+                "forward_label_symbols_checked": len(pending_symbols),
+                "forward_label_source_fail": source_fail,
+                "forward_label_events": len(labels),
+                "forward_labels_matured": sum(len(x["evidence"]["forward_labels"]) for x in labels),
+            }
+            if labels:
+                return {"status": "success", "boxes": {"history": labels}, "coverage": coverage,
+                        "notes": {"reason": "当前无新候选；已独立回标此前同日Candidate-T观察"}}
+            return {"status": "skipped", "boxes": {}, "coverage": coverage,
+                    "notes": {"reason": "当前无新候选，且此前同日观察尚无可成熟的后续分钟结果"}}
 
         # ---- 宽入口研究观察 + 做T适配评估 ----
         raw, watch, cand, rec_out, minute_fail = [], [], [], [], 0
