@@ -215,3 +215,12 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - PR #33已合入main：`86d47df146ef81477223b9bf4895bd4fd168828a`。工作日10:25（北京时间）独立`prelayout` schedule、watchdog补跑和workflow_dispatch入口已进入默认分支。
 - 合并前修复main与PR同时新增`tests/test_pre_layout_signal.py`造成的冲突；合并保留双方测试，最终CI Run 51186030183与51186040815均SUCCESS，45/45。
 - 当前状态为“默认分支已启用定时配置，等待首次schedule运行回执”，不能提前宣称连续自动观察已验收。
+
+## 独立PIT回测机制（研究路径，2026-12-23）
+
+- 新增`research/pit_backtest/`，由小艺自学习研究路径使用；不注册为U29，不进入U01–U28生产调度，不改策略参数。
+- 明确区分STRICT_ARCHIVED、PUBLIC_RECONSTRUCTION、PROXY_RECONSTRUCTION三种数据证据模式，以及historical_code/current_rules_counterfactual两种代码版本模式。
+- 回测特征必须有独立source_available_at；不再用data_date/source_timestamp替代。事后下载只可作为公众历史反事实重建，不能证明系统当时已知。
+- 未来收益标签独立存储，不传入策略函数；执行回调阻断常见socket网络入口；输出manifest与策略结果SHA。
+- `core/replay.py`已拒绝require_collected_by_asof=False、缺时区时间及source_timestamp回退。详细规范、验收边界和未完成项见`docs/self_learning/2026-12-23-pit-backtest-mechanism.md`。
+- 本轮仅完成基础引擎与测试，尚未接入U01/U03/U06真实单元适配器，也未证明历史数据覆盖完整或策略具有收益优势。
