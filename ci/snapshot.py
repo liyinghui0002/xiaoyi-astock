@@ -22,6 +22,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
+sys.path.insert(0, str(ROOT))  # 直接运行（python3 ci/snapshot.py）时保证 core 可导入（E-26）
 BRANCH = "runtime-data"
 FACT_KEEP_PER_DAY = 4
 FACT_KEEP_DAYS = 7

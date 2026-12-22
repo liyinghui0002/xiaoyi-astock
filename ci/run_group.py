@@ -70,7 +70,7 @@ def _today_group_receipts(today: str) -> list[dict]:
             d = json.loads(f.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
             continue
-        if str(d.get("started_at", "")).startswith(today):
+        if str(d.get("started_at", "")).startswith(today) and d.get("mode") != "test":
             out.append(d)
     return out
 
