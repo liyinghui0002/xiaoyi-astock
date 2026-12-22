@@ -14,6 +14,9 @@ class _FakeStore:
     def save_run(self, *args, **kwargs):
         return None
 
+    def close(self):
+        return None
+
 
 class _PhaseSkippedUnit(UnitBase):
     unit_id = "u_test_phase_skip"
