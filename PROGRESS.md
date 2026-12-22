@@ -1151,3 +1151,14 @@
 - 专项测试：fact-lineage Run `51037930353` completed/success；覆盖同一分钟不同秒重复采样、partial bar delta拒绝、共享bar审计反例、腾讯完整timestamp无source_time字段统计。全市场Runner Run `51037873816`仍in_progress。
 - 首轮测试失败已定位：一次是旧测试仍期待不完整bar输出observed delta，更新为新契约；另一次是共享bar审计测试夹具缺少新必需的coverage元数据，补齐夹具后通过。均为测试契约同步问题，未发现新的生产单元崩溃。
 - 真实全市场bar复核待Run `51037873816`完成；专项CI通过不替代全市场隔离Runner，也不代表生产自然schedule长期验证。
+
+
+## 2026-12-22｜bar覆盖/源时间统计修正全市场最终回执
+
+- all-market-live-test Run `51037873816`，代码head `1d9ffc2114309b59db845740074aba3975372400`，completed/success。
+- 26/26公开单元有回执，24 success、2 skipped、0 failed；U08私有持仓排除；生产状态数据库与生产共享输出均为空。
+- U14 5,582行，56/56页成功、失败0、重复0、对账差0；source_time_rows=5,582、source_time_missing=0；source_time_audit为full_datetime=0、time_only=5,582、missing=0，全部来自Sina rank。
+- U09共享bar审计ok=true，10/10标的唯一，data_date和market_all fact_version完全匹配，malformed=[]；5m 100条、30m 60条。
+- U09分钟窗口26/26通过，minute_fail=0；U09前瞻成熟标签0、U07跨日复盘0是隔离新库没有前序观察/前一交易日历史的预期结果。
+- production_state_dbs=[]、production_shared_outputs=[]。该回执验证隔离全市场数据路径，不代表生产自然schedule长期运行。
+- fact-lineage Run `51037930353` completed/success：同一分钟多秒重复不冒充完整bar、partial bar不产生observed delta、共享bar审计反例、腾讯完整timestamp无source_time字段统计测试通过。
