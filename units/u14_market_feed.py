@@ -115,9 +115,14 @@ class U14MarketFeed(UnitBase):
             or (gap is None and pages_fail == 0)
             or (gap is None and previous_universe_complete and len(rows) >= len(prev_syms) - 5)
         )
+        source_time_rows = sum(1 for row in rows if row.get("source_time") not in (None, "", "missing"))
+        source_time_missing = len(rows) - source_time_rows
         market_quality = {
             "status": "ok" if rows and coverage_complete else "partial",
             "pages_ok": pages_ok, "pages_fail": pages_fail, "failed_pages": failed_pages,
+            "source_time_rows": source_time_rows,
+            "source_time_missing": source_time_missing,
+            "source_time_precision": "time_only; not a full source_timestamp",
             "sina_rows": sum(1 for r in rows if r.get("source") == "sina_rank"),
             "tencent_fallback_rows": fallback_rows,
             "tencent_fallback_batches": fallback_report,
