@@ -1,0 +1,25 @@
+name: tencent-minute-readonly-probe
+
+on:
+  push:
+    branches: [gpt/p0-fact-lineage-20261222]
+    paths:
+      - "core/sources.py"
+      - "ci/probe_tencent_minute.py"
+      - ".github/workflows/tencent-minute-probe.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tencent-minute:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Probe Tencent minute API (read-only)
+        run: python ci/probe_tencent_minute.py
