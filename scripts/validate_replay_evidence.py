@@ -45,5 +45,5 @@ def validate_all() -> list[str]:
 if __name__ == "__main__":
     problems = validate_all()
     if problems:
-        raise SystemExit("\\n".join(problems))
+        raise SystemExit("\n".join(problems))
     print("Replay evidence chronology: PASS")
