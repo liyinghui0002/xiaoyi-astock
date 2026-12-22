@@ -9,11 +9,13 @@ def make_bars(n=120, impulses=(35, 65, 92)):
             close *= 0.997
         elif i < 80:
             close *= 0.999
-        else:
+        elif i <= 92:
             close *= 1.0002
+        else:
+            close *= 0.988
         volume = 1000.0
         if i in impulses:
-            close *= 1.055
+            close *= 1.06
             volume = 2600.0
         elif any(i == x + 1 for x in impulses):
             close *= 0.985
