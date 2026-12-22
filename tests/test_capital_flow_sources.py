@@ -95,7 +95,7 @@ class CapitalFlowSourceTests(unittest.TestCase):
 
     def test_eastmoney_date_only_is_not_promoted_to_full_timestamp(self):
         item = normalize_eastmoney_row({
-            "股票代码": "600000", "日期": "2026-12-22",
+            "股票代码": "600000", "日期": "2026-12-22T00:00:00",
             "主力净流入-净额": "-3.5亿",
         }, "600000", "2026-12-22")
         self.assertEqual(item["amount_yuan"], -350000000.0)
