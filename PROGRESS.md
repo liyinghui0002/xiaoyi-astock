@@ -210,3 +210,15 @@
 
 - **U23回放日期修复验证完成**：Actions run `51158123367` / Job `157995951884` SUCCESS，7/7测试通过；测试将runner today固定为2026-12-23、ReplayStub.as_of固定为2024-08-23，确认U23使用历史as_of日期。
 - **验证边界**：main基线尚未包含PR #33的ReplayContext实现，因此本轮测试验证U23分析函数的as_of日期选择，不宣称完整ReplayContext端到端集成已在main验证。
+
+
+### 九-B. 第一批独立单元整改（U18/U22-U27）
+
+- **U22收盘归档**：按目标交易日读取facts与outputs；排除过期latest；将当日公开输出完整payload追加到U22自己的`archive/`私有归档文件；测试模式写`archive_test/`；明确排除U08私有持仓。
+- **U23每日复盘**：历史日期锚点使用注入as_of；独立日期测试已通过。
+- **U24周评**：新增纯计算`core/performance.py`，以推荐日收盘为基准，精确取之后N个交易日；输出毛收益、MFE、MAE；推荐日缺失/未来bar不足均pending，不再用K线数组尾部近似。
+- **U26学习**：按策略/股票/推荐日期形成案例；pending随新交易日继续验证；pending案例即使原共享池记录退出历史窗口仍由U26私有案例库继续跟踪；测试模式使用`cases.test.jsonl`，不触碰生产案例库。
+- **U27展示**：只汇总目标日期输出；列出缺失/过期单元；测试报告写入`reports/test/`；不读取U08私有持仓。
+- **U18盘中扫描**：区分`live_intraday`、`same_day_afterhours_replay`、`historical_replay`、`stale_or_nontrading`；历史分钟ticks按as_of时分截断；无market_all基准时仍可用实时快照运行，但delta标UNKNOWN/partial；非交易日不调用当前分钟源。
+- **CI验证**：Actions run `51160881838` / Job `158005532792` SUCCESS，24/24测试通过，覆盖U18、U22-U27及通用点时收益计算。
+- **未完成**：U19/U20/U21分钟窗口同类整改；U01-U17其他策略/情报单元的逐项改造；各单元生产运行回执与真实历史增量价值评估。
