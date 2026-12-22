@@ -27,7 +27,7 @@ class U07OmissionScan(UnitBase):
     name = "遗漏对照体/曲线美扫描单元"
     cycle = "daily"
     expected_phases = None
-    rule_version = "v2.1.0"
+    rule_version = "v2.1.1"
     description = "寻找其他策略可能遗漏的曲线美、趋势平滑、长期蓄势、老龙头重新走强标的"
     default_params = {
         "chg_lo": 0.0, "chg_hi": 6.0, "min_amount": 8e7,
