@@ -79,6 +79,55 @@ def sina_kline(symbol: str, datalen: int = 120, scale: int = 240) -> list[dict[s
     return rows
 
 
+# --------------------------------------------------------------- 腾讯实时快照（批量，S-01 备用源）
+
+
+def tencent_quotes(symbols: list[str]) -> dict[str, dict[str, Any]]:
+    """腾讯 qt.gtimg.cn 批量实时快照（新浪 sina_quotes 的备用源，S-01）。
+
+    自带涨跌幅字段，无需现价/昨收换算；单次批量上限约 60 只（URL 长度安全）。
+    字段映射与 sina_quotes/market_page 保持同名，供全市场快照降级重建。
+    """
+    out: dict[str, dict[str, Any]] = {}
+    syms = [to_sina_symbol(s) for s in symbols]
+    for i in range(0, len(syms), 60):
+        chunk = syms[i : i + 60]
+        txt = fetch("https://qt.gtimg.cn/q=" + ",".join(chunk), encoding="gbk")
+        ts = ""
+        for line in txt.strip().split(";"):
+            line = line.strip()
+            if '="' not in line:
+                continue
+            sym = line.split('="', 1)[0].replace("v_", "").strip()
+            f = line.split('"', 2)[1].split("~")
+            if len(f) < 39 or not f[3]:
+                continue
+            try:
+                ts = f[30][:8] if len(f[30]) >= 8 else ts
+                out[sym] = {
+                    "symbol": sym, "code": f[2], "name": f[1],
+                    "open": float(f[5]), "prev_close": float(f[4]), "price": float(f[3]),
+                    "high": float(f[33]), "low": float(f[34]),
+                    "change_pct": float(f[32]),
+                    "volume": float(f[6]) * 100,          # 手 -> 股
+                    "amount": float(f[37]) * 10000,       # 万 -> 元
+                    "turnover": float(f[38]) if f[38] else 0.0,
+                    "mktcap": float(f[45]) * 100000000 if f[45] else 0.0,   # 亿 -> 元
+                    "nmc": float(f[44]) * 100000000 if f[44] else 0.0,
+                    "pe": f[39] if f[39] else None,
+                    "date": ts, "time": f[30][8:] if len(f[30]) > 8 else "",
+                    "ticktime": (f[30][8:10] + ":" + f[30][10:12] + ":" + f[30][12:14])
+                                if len(f[30]) >= 14 else None,
+                    "source": "tencent_quotes",
+                    "source_timestamp": (f"{ts[:4]}-{ts[4:6]}-{ts[6:8]} "
+                                         + (f[30][8:10] + ":" + f[30][10:12] + ":" + f[30][12:14])
+                                         if len(f[30]) >= 14 else "missing"),
+                }
+            except (ValueError, IndexError):
+                continue
+    return out
+
+
 # --------------------------------------------------------------- 新浪排行接口（全市场分页）
 
 

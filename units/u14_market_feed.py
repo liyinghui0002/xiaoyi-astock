@@ -30,7 +30,7 @@ class U14MarketFeed(UnitBase):
         p = ctx["params"]
         date = today_str()
 
-        # ---- 全市场快照（去重 + 与官方总数对账）----
+        # ---- 全市场快照（去重 + 与官方总数对账；S-01：新浪失败→腾讯快照重建降级）----
         rows: list[dict[str, Any]] = []
         seen: set[str] = set()
         dup_removed = 0
@@ -55,14 +55,27 @@ class U14MarketFeed(UnitBase):
             total = sources.market_count()
         except sources.FetchError:
             total = None
+        fallback_note = None
+        if not rows:  # S-01：新浪排行不可达 → 用最近一次全市场名单 + 腾讯快照重建
+            prev = facts.read_fact("market_all") or {}
+            prev_syms = [r.get("symbol") for r in (prev.get("payload") or []) if r.get("symbol")]
+            if prev_syms:
+                try:
+                    tq = sources.tencent_quotes(prev_syms)
+                    rows = [v for v in tq.values() if v.get("price")]
+                    fallback_note = (f"sina_rank 不可达，已用 tencent_quotes 重建 {len(rows)}/{len(prev_syms)} 只；"
+                                     f"名单基准日 {prev.get('data_date')}（可能遗漏新上市/退市股）")
+                except sources.FetchError as e:
+                    fallback_note = f"sina_rank 与 tencent_quotes 双源均不可达：{str(e)[:80]}"
         gap = (total - len(rows)) if total is not None else None
         market_quality = {
             "status": "ok" if rows and (gap is None or abs(gap) <= 5) else "partial",
             "pages_ok": pages_ok, "pages_fail": pages_fail,
             "unique_symbols": len(rows), "duplicates_removed": dup_removed,
             "market_count_reported": total, "reconciliation_gap": gap,
-            "source": "sina_rank",
-            "limitation": "sina_rank 无数据日期字段，data_date 以采集日为准；分页已改按 symbol 稳定排序，盘中不再漂移（E-23）",
+            "source": "tencent_quotes(fallback)" if fallback_note and rows else "sina_rank",
+            "limitation": ((fallback_note + "；") if fallback_note else "")
+                          + "sina_rank 无数据日期字段，data_date 以采集日为准；分页已改按 symbol 稳定排序，盘中不再漂移（E-23）",
         }
         ref_market = facts.write_fact("market_all", rows, quality=market_quality,
                                       source_timestamp="missing", data_date=date, mode=self.mode)
