@@ -72,6 +72,25 @@ class DisplayRuntimeTests(unittest.TestCase):
                     mode="test", rule_version="v2.0.0", run_id="fixture-u23",
                 )
                 pool.publish(
+                    "u26_learning",
+                    {"kind": "learning", "new_cases": 3,
+                     "verified": {"success": 1, "fail": 1, "pending": 1}, "library_total": 20},
+                    mode="test", rule_version="v2.0.0", run_id="fixture-u26",
+                )
+                pool.publish(
+                    "u24_weekly_review",
+                    {"kind": "weekly_review", "ranking": [
+                        {"unit": "u01_leader", "avg_ret_pct": 5.5, "samples": 3}],
+                     "evaluated": 3, "pending": 2, "kline_fail": 0},
+                    mode="test", rule_version="v2.0.0", run_id="fixture-u24",
+                )
+                pool.publish(
+                    "u25_monthly_review",
+                    {"kind": "monthly_review", "months": ["2026-11", "2026-12"],
+                     "accumulating": False, "upgrade_ideas": ["版本对照研究"]},
+                    mode="test", rule_version="v2.0.0", run_id="fixture-u25",
+                )
+                pool.publish(
                     "u08_position_t",
                     {"private_holdings": [{"symbol": "sh999999", "shares": 999999,
                                            "account": "PRIVATE_SENTINEL_DO_NOT_EXPORT"}]},
@@ -88,7 +107,7 @@ class DisplayRuntimeTests(unittest.TestCase):
                 self.assertTrue(receipt["published_to_pool"])
                 self.assertTrue(receipt["selfcheck"]["ok"])
                 self.assertEqual(receipt["coverage"]["day"], "2026-12-22")
-                self.assertEqual(receipt["coverage"]["units_in_brief"], 6)
+                self.assertEqual(receipt["coverage"]["units_in_brief"], 9)
 
                 unit_dir = config.UNITS_DATA / "u27_display"
                 self.assertTrue((unit_dir / "state.test.sqlite").exists())
@@ -101,6 +120,9 @@ class DisplayRuntimeTests(unittest.TestCase):
                 self.assertIn("主线龙头", content)
                 self.assertIn("二次复核", content)
                 self.assertIn("每日复盘", content)
+                self.assertIn("案例学习", content)
+                self.assertIn("每周评估", content)
+                self.assertIn("每月复盘", content)
                 self.assertNotIn("u08_position_t", content)
                 self.assertNotIn("sh999999", content)
                 self.assertNotIn("PRIVATE_SENTINEL_DO_NOT_EXPORT", content)
@@ -110,7 +132,7 @@ class DisplayRuntimeTests(unittest.TestCase):
                 self.assertFalse((config.POOL / "outputs" / "u27_display" / "latest.json").exists())
                 payload = json.loads(output_file.read_text(encoding="utf-8"))["payload"]
                 self.assertEqual(payload["kind"], "display")
-                self.assertEqual(payload["units"], 6)
+                self.assertEqual(payload["units"], 9)
                 self.assertEqual(payload["brief_file"], "reports/daily_brief_2026-12-22.md")
 
     def test_u27_empty_public_pool_skips_without_creating_report(self):

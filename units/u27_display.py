@@ -15,12 +15,14 @@ from core.unit import UnitBase
 ORDER = ["u15_global_review", "u11_theme_sentiment", "u05_ecosystem", "u13_fund_flow",
          "u01_leader", "u02_second_leader", "u03_old_leader", "u04_ambush",
          "u06_demon_radar", "u07_omission_scan", "u09_candidate_t", "u19_double_check",
-         "u12_risk_profile", "u10_announcement", "u23_daily_review"]
+         "u12_risk_profile", "u10_announcement", "u23_daily_review",
+         "u26_learning", "u24_weekly_review", "u25_monthly_review"]
 LABEL = {"u15_global_review": "外部市场", "u11_theme_sentiment": "题材热度", "u05_ecosystem": "市场生态",
          "u13_fund_flow": "资金动向", "u01_leader": "主线龙头", "u02_second_leader": "补涨替补",
          "u03_old_leader": "老龙头复活", "u04_ambush": "潜伏机会", "u06_demon_radar": "妖股雷达",
          "u07_omission_scan": "遗漏扫描", "u09_candidate_t": "非持仓做T", "u19_double_check": "二次复核",
-         "u12_risk_profile": "风险提示", "u10_announcement": "公告情报", "u23_daily_review": "每日复盘"}
+         "u12_risk_profile": "风险提示", "u10_announcement": "公告情报", "u23_daily_review": "每日复盘",
+         "u26_learning": "案例学习", "u24_weekly_review": "每周评估", "u25_monthly_review": "每月复盘"}
 
 
 class U27Display(UnitBase):
@@ -75,6 +77,19 @@ class U27Display(UnitBase):
                     sec.append(f"  - {it.get('name', '')}：{'、'.join(it.get('flags') or [])}")
             elif uid == "u23_daily_review":
                 sec.append(f"- 当日推荐合计 {sum(s.get('recommend', 0) for s in (pl.get('stats') or []))}；U19 确认 {pl.get('confirmed_by_u19', 0)}")
+            elif uid == "u26_learning":
+                verified = pl.get("verified") or {}
+                sec.append(f"- 新增案例 {pl.get('new_cases', 0)}；案例库 {pl.get('library_total', 0)}")
+                sec.append(f"- 验证状态：成功 {verified.get('success', 0)} / 失败 {verified.get('fail', 0)} / 待验证 {verified.get('pending', 0)}")
+            elif uid == "u24_weekly_review":
+                sec.append(f"- 已评估 {pl.get('evaluated', 0)} / 待验证 {pl.get('pending', 0)} / 日线失败 {pl.get('kline_fail', 0)}")
+                for x in (pl.get("ranking") or [])[:3]:
+                    sec.append(f"  - {x.get('unit', '')}：均收益 {x.get('avg_ret_pct', '-')}%（{x.get('samples', 0)}样本）")
+            elif uid == "u25_monthly_review":
+                months = pl.get("months") or []
+                sec.append(f"- 覆盖月份：{'、'.join(months) or '暂无'}；积累中：{bool(pl.get('accumulating'))}")
+                for idea in (pl.get("upgrade_ideas") or [])[:3]:
+                    sec.append(f"  - 升级研究：{idea}")
             else:
                 keys = [k for k in pl if k not in ("kind", "fact_ref")][:3]
                 sec.append(f"- 摘要字段：{'、'.join(keys)}")
