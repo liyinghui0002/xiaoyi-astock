@@ -18,19 +18,18 @@ def validate_file(path: Path) -> list[str]:
     errors: list[str] = []
     for case in obj.get("cases", []):
         cutoff = day(case["as_of"])
-        explicitly_excluded = "excluded" in str(case.get("status", ""))
-        for index, evidence in enumerate(case.get("evidence", [])):
+            for index, evidence in enumerate(case.get("evidence", [])):
             label = f"{path.name}:{case.get('symbol')}:{index}"
-            available = evidence.get("source_available_at") or evidence.get("published_at")
+            available = evidence.get("source_available_at")
             collected = evidence.get("collected_at")
             if not available:
-                errors.append(f"{label}: missing source_available_at/published_at")
+                errors.append(f"{label}: missing source_available_at")
                 continue
             if not collected:
                 errors.append(f"{label}: missing collected_at")
                 continue
-            if day(available) > cutoff and not explicitly_excluded:
-                errors.append(f"{label}: source becomes public after case as_of")
+            if day(available) > cutoff and not evidence.get("excluded_from_as_of", False):
+                errors.append(f"{label}: source becomes public after case as_of without item-level exclusion")
             if day(collected) < day(available):
                 errors.append(f"{label}: collected_at precedes source availability")
     return errors
