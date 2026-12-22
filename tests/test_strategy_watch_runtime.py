@@ -19,9 +19,9 @@ def market_row(uid):
 def fake_kline(): return [{"close":10.0+i/5,"volume":1000+i} for i in range(60)]
 
 FEATURES={
-"u03_old_leader":{"missing":False,"from_high60_pct":-30.0,"from_low60_pct":20.0,"consec_limit_up":0,"zt_count_10":0,"above_ma20":True,"ma5_gt_ma10":False,"vol_ratio5_20":0.2,"breakout20":False,"ret5":1.0,"ret20":0.0,"smoothness":2.0},
+"u03_old_leader":{"missing":False,"from_high60_pct":-20.0,"from_low60_pct":20.0,"consec_limit_up":0,"zt_count_10":0,"above_ma20":True,"ma5_gt_ma10":False,"vol_ratio5_20":0.2,"breakout20":False,"ret5":1.0,"ret20":0.0,"smoothness":2.0},
 "u04_ambush":{"missing":False,"range20_pct":5.0,"volatility20":1.0,"vol_ratio5_20":1.0,"above_ma20":False,"ma5_gt_ma10":False,"ret20":20.0,"ret5":0.0,"from_high60_pct":-5.0,"smoothness":2.0},
-"u07_omission_scan":{"missing":False,"smoothness":2.0,"up_days_20":0.5,"above_ma20":False,"above_ma60":False,"ret20":10.0,"ret60":0.0,"from_high60_pct":-5.0,"vol_ratio5_20":0.5,"volatility20":1.0},
+"u07_omission_scan":{"missing":False,"smoothness":2.0,"up_days_20":0.6,"above_ma20":False,"above_ma60":False,"ret20":10.0,"ret60":0.0,"from_high60_pct":-5.0,"vol_ratio5_20":0.5,"volatility20":1.0},
 }
 
 class StrategyWatchRuntimeTests(unittest.TestCase):
