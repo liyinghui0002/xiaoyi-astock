@@ -83,6 +83,9 @@ def _intraday(sym: str) -> dict[str, Any] | None:
         avg = round(last["cum_amount"] / (last["cum_volume"] * 100), 3)
     return {"day_high": max(prices), "day_low": min(prices), "vwap": avg,
             "last_time": last["time"],
+            "bars_5m": sources.aggregate_intraday_bars(ticks, 5),
+            "bars_30m": sources.aggregate_intraday_bars(ticks, 30),
+            "bar_time_basis": "provider_time_only; market_all.data_date_attached_by_consumer",
             "window_observations": _tick_window_observations(ticks)}
 
 
