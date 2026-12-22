@@ -41,13 +41,25 @@ class OmissionScanAttributionTests(unittest.TestCase):
 
     def test_downstream_outputs_do_not_hide_strategy_omission(self):
         out = self._run({
-            "u09_candidate_t": {"payload": {"watch": [{"symbol": "sh600001"}]}},
-            "u18_intraday_scan": {"payload": {"watch": [{"symbol": "sh600001"}]}},
+            "u09_candidate_t": {"data_date": "2026-12-22", "payload": {"watch": [{"symbol": "sh600001"}]}},
+            "u18_intraday_scan": {"data_date": "2026-12-22", "payload": {"watch": [{"symbol": "sh600001"}]}},
         })
         item = out["boxes"]["raw"][0]
         self.assertTrue(item["evidence"]["omitted_by_others"])
         self.assertEqual(item["evidence"]["other_strategy_refs"], [])
         self.assertEqual(out["coverage"]["omitted_count"], 1)
+
+
+    def test_stale_strategy_watch_does_not_hide_current_day_omission(self):
+        out = self._run({
+            "u01_leader": {"data_date": "2026-12-21",
+                           "payload": {"watch": [{"symbol": "sh600001"}]}},
+        })
+        item = out["boxes"]["raw"][0]
+        self.assertTrue(item["evidence"]["omitted_by_others"])
+        self.assertEqual(item["evidence"]["other_strategy_refs"], [])
+        self.assertEqual(out["coverage"]["strategy_output_coverage"]["stale"][0]["unit_id"],
+                         "u01_leader")
 
 
 if __name__ == "__main__":

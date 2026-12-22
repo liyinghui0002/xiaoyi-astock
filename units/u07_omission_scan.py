@@ -47,10 +47,21 @@ class U07OmissionScan(UnitBase):
 
         # 其他单元的公开候选（只读池，用于"遗漏"判定；不改写）
         from core.pool import read_all_outputs
+        all_outputs = read_all_outputs(mode=self.mode)
         other_strategy_refs: dict[str, list[dict[str, str]]] = {}
-        for uid, rec in read_all_outputs(mode=self.mode).items():
-            if uid not in STRATEGY_SOURCE_UNITS:
+        strategy_output_coverage = {"fresh": [], "stale": [], "missing": []}
+        for uid in sorted(STRATEGY_SOURCE_UNITS):
+            rec = all_outputs.get(uid)
+            if not rec:
+                strategy_output_coverage["missing"].append(uid)
                 continue
+            if rec.get("data_date") != fact.get("data_date"):
+                strategy_output_coverage["stale"].append({
+                    "unit_id": uid, "data_date": rec.get("data_date"),
+                    "market_data_date": fact.get("data_date"),
+                })
+                continue
+            strategy_output_coverage["fresh"].append(uid)
             payload = rec.get("payload") or {}
             for key in ("recommend", "candidate", "watch"):
                 for it in payload.get(key) or []:
@@ -134,6 +145,7 @@ class U07OmissionScan(UnitBase):
         coverage = {"pre_filtered": len(pre), "kline_ok": kline_ok, "kline_fail": kline_fail,
                     "kline_coverage": round(kline_ok / max(len(pre), 1), 2),
                     "omitted_count": sum(1 for i in raw if i["evidence"]["omitted_by_others"]),
+                    "strategy_output_coverage": strategy_output_coverage,
                     "fact_date": fact["data_date"]}
         return {
             "status": "success", "boxes": boxes, "coverage": coverage,

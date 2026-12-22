@@ -524,3 +524,6 @@
 - 修复：仅比较U01/U02/U03/U04/U06的recommend/candidate/watch；记录other_strategy_refs；下游U09/U18输出不改变“是否被策略发现”的判断。U27新增U09早期研究观察展示，明确不具备日内T条件。
 - 测试：新增U07两项归因测试，覆盖策略watch已发现与仅下游T/盘中单元出现两种相反情况；U27测试覆盖早期研究观察展示。
 - 预防：任何漏选/覆盖率指标必须先定义业务比较对象集合、输出箱范围和上下游边界，不能把所有共享池输出混成一个集合。
+
+
+- E-65补充：U07策略来源还必须与当前market_all.data_date一致；过期策略watch不得掩盖当日遗漏。coverage分别记录fresh/stale/missing策略输出；新增stale-watch测试。
