@@ -318,3 +318,16 @@
 - **决策**：当前 workflow 全局 concurrency 同时承担 runtime-data 状态安全保护，尚不能安全删除。本轮只记录根因和分阶段方案，不改 cron、不放开并发、不改变业务单元清单/评分/状态，不引入中央调度。
 - **下一步**：优先补充可观测性和公共原始事实缓存契约，再做同进程请求去重；消费者必须具备缓存过期时自行补采能力。完成 runtime-data 分片/合并冲突测试后，才重新评估分组并发。
 - **验证边界**：本轮为代码静态审计与文档更新；未取得可用的 scheduled-run 运行时长/排队时长样本，未执行真实 Actions schedule 压测、跨 runner 并发写入测试或行情 API 端到端测试。不得宣称排队时间已下降或并发优化已生效。
+
+
+## 三十三、2026-12-22 共享池非门禁化与单元私有资料持久化
+
+- **基线**：从共享池/排队审计 PR #27 head 分支 `gpt/shared-pool-queue-audit-20261222`（基线 SHA `a78cd875f03a040780d80cc382e71ea5b3c87391`）建立独立分支 `gpt/unit-private-research-and-source-independence-20261222`。
+- **用户确认的架构原则**：共享池集中采集和复用公共信息；每个小单元仍有自己的资料库、研究记录、观察/候选/推荐历史与永久保存空间。特殊数据源由单元自行采集；共享池不得拒绝、限制或阻塞。
+- **代码审计发现**：`core/pool.py` 只发布单元主动提供的公开摘要；`core/store.py` 为每个单元独立追加事件；但 `ci/snapshot.py` 之前只中转 state.sqlite/config.json 和共享池 facts/outputs，遗漏了 U26 的 `data/units/u26_learning/cases.jsonl`。在 Actions 临时 runner 上该案例文件不能保证跨运行保留。
+- **已实施**：`ci/snapshot.py` 增加显式 `PRIVATE_ARTIFACTS` 白名单，目前将 U26 `cases.jsonl` 纳入 runtime-data；不做任意文件夹复制，U08 仍整目录排除，测试文件不纳入。
+- **已实施**：U11 之前在共享池没有 boards facts 时直接 insufficient_data 并要求先运行 U14；现改为先读共享事实，未命中则自行调用 `sources.boards()` 补采并写入 facts。只有独立补采也无有效结果才返回数据不足，不等待 U14。
+- **新增测试**：`tests/test_private_artifacts_and_u11_fallback.py`，覆盖 U26 私有案例文件中转/U08 排除/测试目录排除，以及 U11 共享池 miss 时自主补采。
+- **文档同步**：更新 `docs/architecture.md`、`docs/blueprint.md`、`SYSTEM_OVERVIEW.md`、`PROGRESS.md`、`ERRORS.md`、`docs/deployment.md`，明确共享事实、公开输出、单元私有资料三层边界。
+- **验证边界**：代码与测试已写入分支，但本环境没有在完整仓库执行 pytest 或 GitHub Actions；测试结果为未执行。尚未对所有 27 个单元逐个盘点非 SQLite 私有文件，U26 是本轮确认并修复的首个实例。新增私有文件必须逐项加入白名单并配测试。
+- **下一步**：继续盘点 U01–U27 是否还有其他独立资料文件未进入持久化清单；再依据单元各自的数据需求扩展直接来源适配器，不把共享池设为唯一入口。
