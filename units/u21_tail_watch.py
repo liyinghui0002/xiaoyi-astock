@@ -92,7 +92,7 @@ class U21TailWatch(UnitBase):
                              "close": s["price"], "prev_close": s["prev_close"],
                              "fact_ref": {"kind": "market_all", "data_date": fact["data_date"]}},
                 "source_ids": ["fact:market_all", "tencent_minute"],
-                "source_timestamp": str(s.get("ticktime") or "missing"),
+                "source_timestamp": sources.quote_source_timestamp(s),
                 "risks": ["尾盘拉升存在次日兑现/诱多风险", "尾盘跳水可能是次日惯性低开信号"],
                 "invalid_conditions": ["尾盘行为仅日内证据，需结合次日开盘确认"],
             }
