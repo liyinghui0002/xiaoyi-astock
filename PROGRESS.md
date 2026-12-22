@@ -1,7 +1,7 @@
 # 小艺选股做T · 进度一览表（实时更新）
 
 > **更新约定**：每完成一个大框架 / 一个单元 / 一次架构级修复，本表立即更新并推送 GitHub。
-> 最后更新：2026-12-22 12:10（北京时间）｜版本：v2.1.2 + GPT独立运行验证（U01–U16 CLI隔离复验；U14真实采集；U15真实外盘；U16真实行情集成）
+> 最后更新：2026-12-22 12:15（北京时间）｜版本：v2.1.2 + GPT独立运行验证（U01–U16 CLI隔离复验；U14真实采集；U15真实外盘；U16真实行情集成）
 
 ---
 
@@ -485,7 +485,7 @@
 - 新增 tests/test_close_archive_runtime.py：真实CLI run u22_close_archive --test，验证market_all/boards_concept/boards_industry事实目录、多个上游公开输出归档、私有证据快照、公共归档摘要、缺事实降级与测试/生产隔离。
 - U22私有归档明细保存在本单元事件evidence_snapshot中；共享池只发布facts类型清单、归档日期与输出数量摘要，不复制其他单元私有SQLite。
 - 新增 ci/run_close_archive_live_test.py 与独立工作流 close-archive-live-test：先运行U14真实行情/板块采集、U15真实外盘回顾，再运行U22真实CLI test模式归档；同时验证真实facts日期、fact索引、U14/U15公开输出副本与生产路径隔离。
-- Runner待回读。
+- 合成CLI Runner 50970182078 / job 157353394725 Success；真实集成Runner 50970187458 / job 157353416704 Success。U14采集真实market_all与boards_concept；U19真实分钟复核输出confirmed=2；U23汇总当日recommend=1、candidate=1、confirmed_by_u19=2、risk_overlap_units=1，且U01昨日/今日candidate差分+1。U23只读共享池历史，没有访问其他单元私有库；测试数据库/测试输出存在，生产路径不存在。E-42关闭。
 
 
 ## 当前独立CLI运行覆盖更新（2026-12-22 12:09，北京时间）
@@ -515,3 +515,9 @@
 
 - **注册表ID一致性复验**：Runner 50970182078 / job 157353394725 Success，test_registry_contract断言PLANNED与UNITS集合一致、每个类unit_id与键一致；E-41关闭。
 - **U23合成CLI复验**：Runner 50970182078同一Job内test_daily_review_runtime两项用例均通过（今日/昨日差分、U12风险重叠、U19确认数、空历史基线、测试/生产隔离）；E-42的语法修正测试侧已通过，真实U23集成Runner待回读。
+
+
+## 当前独立CLI运行覆盖更新（2026-12-22 12:15，北京时间）
+
+- **23/27个单元完成完整CLI隔离运行验证：U01–U23全部通过**。U23已完成合成CLI测试、U14/U19真实数据驱动的共享池历史汇总；注册表契约测试通过，E-41关闭。
+- U24每周策略效果评估、U25月度复盘、U26自我学习、U27推荐展示与用户通知仍待推进。
