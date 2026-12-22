@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from core import pool
+from core import unit_exchange
 from core.clock import today_str
 from core.unit import UnitBase
 
@@ -35,7 +35,7 @@ class U27Display(UnitBase):
 
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
         day = today_str()
-        outs = pool.read_all_outputs(mode=self.mode)
+        outs = unit_exchange.read_all_outputs(mode=self.mode)
         if not outs:
             return {"status": "skipped", "boxes": {}, "coverage": {"outputs": 0},
                     "notes": {"reason": "池内无公开结论可汇总"}}
@@ -82,7 +82,7 @@ class U27Display(UnitBase):
             raw.append({"symbol": f"BRIEF:{uid}", "name": LABEL.get(uid, uid), "score": None,
                         "reason": f"已写入简报（{LABEL.get(uid, uid)}）",
                         "evidence": {"unit": uid, "published_at": rec.get("published_at")},
-                        "source_ids": [f"pool:{uid}"], "source_timestamp": day,
+                        "source_ids": [f"unit:{uid}"], "source_timestamp": day,
                         "risks": [], "invalid_conditions": []})
 
         # 写简报文件：测试模式写 reports-test/，不覆盖正式 reports/ 简报（隔离铁律）
@@ -98,7 +98,7 @@ class U27Display(UnitBase):
             "symbol": "BRIEF:" + day, "name": f"{day} 当日简报", "score": None,
             "reason": f"简报已生成：{rel_file}（覆盖 {counted} 个单元公开结论）",
             "evidence": {"file": str(path), "units": counted, "day": day},
-            "source_ids": ["pool:outputs"], "source_timestamp": day,
+            "source_ids": ["unit_exports:outputs"], "source_timestamp": day,
             "risks": ["简报为公开结论汇总，不含私有持仓数据"],
             "invalid_conditions": [],
         }
