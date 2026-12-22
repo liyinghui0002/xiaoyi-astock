@@ -95,7 +95,7 @@ class TestRunnerIsolation(unittest.TestCase):
     def test_schedule_map_matches_workflow_cron_entries(self):
         workflow = (Path(__file__).resolve().parents[1]
                     / ".github" / "workflows" / "scheduled-run.yml").read_text(encoding="utf-8")
-        cron_entries = set(re.findall(r'cron:\\s*"([^"]+)"', workflow))
+        cron_entries = set(re.findall(r'cron:\s*"([^"]+)"', workflow))
         self.assertEqual(cron_entries, set(SCHEDULE_MAP))
 
 
