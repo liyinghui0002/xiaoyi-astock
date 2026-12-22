@@ -19,6 +19,49 @@ class U28IndependentScheduleTests(unittest.TestCase):
             plan = run_group.catchup_plan(now)
         self.assertIn("prelayout", plan)
 
+    def _successful_prelayout_receipt(self, *, group="prelayout", fact_date="2026-12-23",
+                                      unit_status="success", rows_written=5582,
+                                      broad_status="warming_up"):
+        summary = {
+            "group": group, "mode": "normal",
+            "started_at": "2026-12-23T10:25:00+08:00",
+            "finished_at": "2026-12-23T10:25:30+08:00",
+            "catchup_plan": ["prelayout"] if group == "watchdog" else [],
+            "receipts": [{
+                "unit_id": "u28_pre_layout", "status": unit_status,
+                "coverage": {
+                    "fact_date": fact_date,
+                    "broad_path_status": broad_status,
+                    "broad_snapshot_rows_written": rows_written,
+                },
+            }],
+        }
+        return summary
+
+    def test_watchdog_retries_when_unit_ran_but_market_fact_missing(self):
+        now = datetime(2026, 12, 23, 10, 40, tzinfo=timezone(timedelta(hours=8)))
+        failed_data = self._successful_prelayout_receipt(fact_date="2026-12-22")
+        with patch.object(run_group, "_today_group_receipts", return_value=[failed_data]):
+            self.assertIn("prelayout", run_group.catchup_plan(now))
+
+    def test_watchdog_retries_when_broad_snapshot_was_not_persisted(self):
+        now = datetime(2026, 12, 23, 10, 40, tzinfo=timezone(timedelta(hours=8)))
+        no_snapshot = self._successful_prelayout_receipt(rows_written=0)
+        with patch.object(run_group, "_today_group_receipts", return_value=[no_snapshot]):
+            self.assertIn("prelayout", run_group.catchup_plan(now))
+
+    def test_valid_watchdog_recovery_receipt_suppresses_repeated_u28_runs(self):
+        now = datetime(2026, 12, 23, 11, 7, tzinfo=timezone(timedelta(hours=8)))
+        recovered = self._successful_prelayout_receipt(group="watchdog")
+        with patch.object(run_group, "_today_group_receipts", return_value=[recovered]):
+            self.assertNotIn("prelayout", run_group.catchup_plan(now))
+
+    def test_valid_schedule_receipt_suppresses_watchdog_retry(self):
+        now = datetime(2026, 12, 23, 11, 7, tzinfo=timezone(timedelta(hours=8)))
+        completed = self._successful_prelayout_receipt()
+        with patch.object(run_group, "_today_group_receipts", return_value=[completed]):
+            self.assertNotIn("prelayout", run_group.catchup_plan(now))
+
     def test_existing_groups_do_not_include_u28(self):
         for group in ("intraday", "daily", "close", "afterhours"):
             self.assertNotIn("u28_pre_layout", run_group.GROUPS[group])
