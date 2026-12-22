@@ -55,7 +55,7 @@
 | U09 | u09_candidate_t | Candidate-T 非持仓做T | ✅ v2.1.1前瞻回标范围修正 | 仅对已具备intraday last_time/last_price基线的eligible观察做后续分钟回标；research-only早期观察不再反复请求分钟源；真实跨运行成熟标签仍待持续积累 |
 | U10 | u10_announcement | 公告/公司事件/政策情报 | ✅ v2.0.1公告抓取/事件身份/版本/首次可用时间 | 同一event_id+event_version重复采集保留最早available_at/first_observed_at，每轮更新observed_at；128项CI通过；公告正文核验和完整公司历史仍待补 |
 | U11 | u11_theme_sentiment | 题材/产业链/社会舆情 | ✅ v2.0.1板块热度/可选U10事件关联 | 同日U10公告按股票代码关联到板块领涨股，标记observed_same_symbol_same_market_date及unverified_listing；不改题材分数；社媒讨论/传闻核验仍待补 |
-| U12 | u12_risk_profile | 公司历史与风险档案 | ✅ v2.0.1周度快照/可选U10公告旁证 | 同日公告事件引用可附加到对应风险公司；仅作证据旁注，不改变风险阈值/排序/策略资格；历史诉讼/监管/曾用名档案仍待接入 |
+| U12 | u12_risk_profile | 公司历史与风险档案 | ✅ v2.0.2周度快照/监管股权公告观察箱 | 同日U10监管/股权类公告线索可进入独立announcement_watch，即使公司未触发快照风险阈值；仍标unverified_listing，不自动升为high_risk或改变评分；历史诉讼/监管/曾用名档案仍待接入 |
 | U13 | u13_fund_flow | 资金行为与市场资金数据 | 🟡 v2.1隔离分支/代理+可选供应商估算 | 保留原代理；新增THS排行一次/轮、Eastmoney每轮默认1只轮换；AkShare可选依赖、默认关闭；所有供应商记录unverified；AkShare 1.20.88版本留痕；fixture CI通过119项/28组；单标的THS/Eastmoney只读探测各1次成功，但未提升信任等级 |
 | U14 | u14_market_feed | 公共行情采集与快照 | ✅ v2 框架/全市场采集 | 真实隔离Runner 5,582只、56页、0失败/重复、对账差0；Sina rank全市场source_timestamp仍missing（不伪造） |
 | U15 | u15_premarket | 盘前外部市场回顾 | ✅ v2 完成 | GPT复验：CLI隔离与4指数真实来源均通过；源时间存在跨市场不同步，已记录 |
@@ -1331,3 +1331,13 @@
 - U10公告事件身份/首次可用时间、U11题材事件引用、U12风险公告旁证均属于可见证据输出结构变化，三单元rule_version统一提升至v2.0.1；不改变策略评分、风险阈值或推荐资格。
 - 新增规则版本回归测试，确认U10/U11/U12均发布v2.0.1。fact-lineage Run 51135564922 / Job 157917409622 completed/success，29组/128项测试通过。
 - 同一代码版本SHA cd309ae45d8a8d0efc6a47e1f96aefd799d6728c 的全市场隔离Runner Run 51135503127仍在执行；待终态后回读U10/U11/U12真实receipt与共享池消费链。
+
+
+## 十九、2026-12-23｜U12增加未核验监管/股权公告独立观察箱
+
+- 在原high_risk/persistent_risk快照之外，新增announcement_watch：对同日U10公告中category为监管/股权的事件单独列出股票代码、名称、事件版本、来源、available_at和verification_status。
+- 观察箱覆盖尚未触发U12快照风险阈值的公司；这类事件只作为待核验线索，不加入high_risk、不改变风险分数/阈值/策略资格，不把公告列表当作监管处罚或诉讼事实。
+- U12 rule_version提升至v2.0.2；新增集成测试覆盖一个已触发ST风险的标的和一个未触发快照风险但存在股权公告线索的标的，并核验股票名称映射及unverified_listing保留。
+- fact-lineage Run 51136431050 / Job 157920420721 completed/success，29组/128项测试通过；U12事件观察箱CLI测试通过。
+- 早期Run 51136069983/51136270511暴露了新功能中把market_all的rows列表误当字典，以及fixture把第二条事件误挂到第一只股票的两个问题；前者改为row_by_symbol索引，后者将fixture拆成两个独立symbol。最新Run 51136431050通过。
+- U12全市场隔离Runner Run 51136258324仍在执行；真实数据下是否存在监管/股权事件匹配需回执确认，不能用fixture通过代替真实事件覆盖。
