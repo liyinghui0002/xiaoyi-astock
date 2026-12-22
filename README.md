@@ -206,3 +206,12 @@ U09保留原intraday运行点，同时在daily组U03/U04/U07完成后增加一�
 - 代码与专项回归已提交隔离分支，等待CI回执；尚未宣称真实全市场运行验证。
 
 - 源时间精度与Candidate-T 5m/30m bar增量已通过fact-lineage专项CI Run 51019580661（head ba0276f）；真实全市场候选bar覆盖与跨运行结果回标仍待后续验证。
+
+### 2026-12-22｜真实全市场行情隔离Runner补充验证（代码head 92b1664）
+
+- all-market-live-test Run `51019173559` completed/success，job `157514517185`，运行head `92b166490a9fcf25a8918fc6611f6c079672a4a8`。该head已包含源时间精度与U09候选5m/30m聚合代码。
+- U14采集5,582只，56页成功、0页失败；source_time_rows=5,582、source_time_missing=0、精度为time_only；完整source_timestamp仍missing，符合不伪造源端日期的规则。
+- 全量26个公开单元均有回执：24 success、2 skipped；U08私有Position-T排除；production_state_dbs=[]、production_shared_outputs=[]。
+- market_fact_version_audit.ok=true，所有下游消费者使用同一market_all fact_version；谱系机器审计未发现mismatched output run_id、untracked published outputs或malformed lineage。
+- U09本轮success：82个输入候选、10个进入日内T评估、16个研究观察；六个策略来源全部fresh，missing/stale=0；minute_fail=0。此回执证明候选与分钟数据链路实际运行，但Runner日志没有输出bar条数，因此5m/30m bar具体数量仍待增加机器审计后确认。
+- 本次是17:13–17:15北京时间的真实行情输入、test隔离运行，不代表生产库写入、自然schedule准时触发或长期运行稳定性。
