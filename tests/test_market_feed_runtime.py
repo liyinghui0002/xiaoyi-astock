@@ -81,6 +81,16 @@ class MarketFeedRuntimeTests(unittest.TestCase):
         self.assertEqual(lunch[1]["volume_delta_status"], "gap_since_previous_bar")
         self.assertIsNone(lunch[1]["volume_delta"])
 
+    def test_bar_deduplicates_repeated_provider_minute_timestamp(self):
+        bars = sources.aggregate_intraday_bars([
+            {"time": "09:30", "price": 10.0, "cum_volume": 100},
+            {"time": "09:30", "price": 10.2, "cum_volume": 110},
+            {"time": "09:31", "price": 10.1, "cum_volume": 120},
+        ], 5)
+        self.assertEqual(bars[0]["tick_count"], 2)
+        self.assertEqual(bars[0]["duplicate_ticks_removed"], 1)
+        self.assertEqual(bars[0]["open"], 10.2)
+
     def test_bar_skips_nonfinite_prices(self):
         bars = sources.aggregate_intraday_bars([
             {"time": "09:30", "price": float("nan"), "cum_volume": 10},
