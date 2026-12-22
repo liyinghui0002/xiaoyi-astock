@@ -732,3 +732,14 @@
 
 - fact-lineage Run 51032721966 completed/success；无效当前价格保持pending且不产生history事件。
 - all-market Run 51033233779中cross_day_reviewed=0，原因是全新隔离库没有前一交易日历史事件；这不代表真实跨日效果已验证。
+
+
+### E-77 U18共享bar复用改造遗漏market fact引用初始化（已修复，实时Runner待回执）
+
+- 现象：首轮U18共享bar复用改造后，原有live/replay两个CLI测试均失败，回执错误为NameError: fact_ref is not defined。
+- 根因：改造了事件证据字段，将旧的内联market_all引用替换为fact_ref，但代码插入时初始化片段未命中，导致变量未定义。
+- 修复：在U18读取market_all后统一构造fact_ref，包含kind、data_date、collected_at、fact_id、fact_version。
+- 回归：fact-lineage Run 51034993533 completed/success；新增共享bar过期版本拒绝测试、原有live测试、原有replay测试均通过。
+- 实时U18隔离Runner Run 51034993596和全市场Runner Run 51034993592仍待回执；CI成功不能替代真实运行验收。
+- 预防：改动证据字段时同步检查定义点和所有引用点；至少保留live/replay两个原入口测试，再增加共享事实正反向测试。
+
