@@ -33,7 +33,8 @@ ERRORS.md        错误识别与错误治理处理方案（供接手 AI 避坑�
 SUGGESTIONS.md   建议箱
 data/            本地运行数据（不入库）
   units/<uid>/     各单元私有库 state.sqlite / state.test.sqlite / config.json
-  shared_pool/     共享信息数据池（facts/ + outputs/）
+  shared_pool/     公共事实池与小艺公开 outputs 备份
+  ai_feedback/    多 AI 独立反馈信息箱（按 ai_id / unit_id 分区；不与 facts 混放）
 ```
 
 ## 快速开始
@@ -51,3 +52,8 @@ python3 -m cli recover u05_ecosystem
 ## 状态
 
 建设进度见 `PROGRESS.md`（实时更新）。已知问题与治理规则见 `ERRORS.md`。
+
+
+## 多 AI 反馈信息箱（独立建设分支）
+
+多 AI 的观察、候选、替补、推荐、撤回和状态变化不混入 `shared_pool/facts/`。统一契约见 `docs/multi_ai_feedback_inbox.md` 与 `config/ai_feedback_contract.json`。各 AI 按 `ai_id`、各业务单元按 `unit_id` 隔离，原始记录只追加；U08 真实持仓与私有状态严格排除。U26 后续只读接入进行横向比较和后续表现验证，不自动覆盖任何 AI 的生产策略。当前分支仅完成契约文档，尚未实现采集适配器和 U26 接入。
