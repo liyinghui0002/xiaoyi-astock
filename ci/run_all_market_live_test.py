@@ -177,14 +177,17 @@ def main() -> int:
     rows = market.get("payload") or []
     market_quality_problems = market_quality_issues(market, len(rows))
     if len(rows) < 1000:
+        # Do not let a failed base collector suppress the other independent units.
+        # Run them against the available test facts (possibly none), record their
+        # own missing-input/skip receipts, and fail only the overall full-market
+        # acceptance through market_quality_issues below.
         try:
             feed_receipt = json.loads(feed.stdout)
         except json.JSONDecodeError:
             feed_receipt = {"raw": feed.stdout[-2000:]}
-        print(json.dumps({"error": "real market_all missing or too small", "rows": len(rows),
-                          "fact": market.get("kind"), "u14_feed_receipt": feed_receipt},
-                         ensure_ascii=False, default=str))
-        return 3
+        print(json.dumps({"warning": "real market_all missing or too small; continuing independent units",
+                          "rows": len(rows), "fact": market.get("kind"),
+                          "u14_feed_receipt": feed_receipt}, ensure_ascii=False, default=str))
 
     # Exercise every public unit through the existing independent runner.
     # --force only bypasses phase gates in this isolated test run; no production DB/pool
