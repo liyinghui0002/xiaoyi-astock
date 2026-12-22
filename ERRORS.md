@@ -314,6 +314,7 @@
 - 时间：工作日北京时间13:22、13:32、13:36、13:41、13:45、13:48、14:00、14:10、14:22、14:25、14:28、15:00、15:10。
 - 验证：GitHub API已确认工作流状态active、文件位于main；首次schedule运行尚未出现，首个计划时点及后续实际回执待核验。GitHub schedule可能延迟或漏触发，不得将配置存在误报为运行成功。
 - 13:22首个计划时点后回查（北京时间13:24及13:25）仍无`schedule`事件记录；main上的工作流文件存在且active，cron `22 5 * * 1-5`对应北京时间13:22。暂未发现配置/默认分支错误，不能把未出现的回执归因于某个具体根因。GitHub官方说明schedule在负载高时可能延迟或丢弃，继续观察13:32及后续时点：https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows。
+- 13:32计划时点后（北京时间13:32）再次查询仍无schedule事件。最新分支push触发的18个工作流在13:34回查时均处于queued（包括fact-lineage-tests与all-market-live-test）；这说明Actions队列当前拥堵，可能增加schedule延迟，但尚无证据证明它是唯一根因。继续观察13:36及后续时点，不做配置性猜测。
 
 
 ### E-49 全市场真实行情摘要错误读取source字段（2026-12-22，已修复并验证）
@@ -335,8 +336,8 @@
 
 ### E-51 下游单元把时分秒/日期值写入source_timestamp（2026-12-22，修复验证中）
 
-- 现象：真实U14新浪全市场行只提供时分秒ticktime；U01/U02/U03/U04/U06/U07/U09/U12/U13/U16/U19/U20/U21直接把ticktime写入source_timestamp。U17读取sina_quotes时错误读取不存在的ticktime；U18在实时报价缺失、回退market_all行时也可能把time-only ticktime写入source_timestamp。U10公告列表页无发布时间，却把today_str()日期写入source_timestamp；U15可能把仅时分秒或hk realtime写入该字段。
-- 根因：各单元局部复制时间字段，未统一遵循数据时间三分离；把时分秒或日期当成完整源时间戳。
-- 修复：core/sources.py新增quote_source_timestamp()，仅接受完整YYYY-MM-DD HH:MM:SS/ISO日期时间，或明确date+time组合；time-only ticktime返回missing。相关行情策略单元、U17/U18/U15改用该规范化函数；U10无发布时间时写missing，采集日保留在coverage中。不改策略评分、筛选、阈值或推荐判断。
-- 测试：新增时间字段规范化测试；更新U01–U07策略、U09、U17、U18等合成样本以区分完整source_timestamp与time-only ticktime。Runner 50981475093当前已排队，最终通过/失败待回读；不得提前关闭。
-- 状态：代码修复已提交隔离分支；等待专项CI最终回执和回读验证。
+- 现象：真实U14新浪全市场行只提供时分秒ticktime；U01/U02/U03/U04/U06/U07/U08/U09/U12/U13/U16/U19/U20/U21直接把ticktime写入source_timestamp。U17读取sina_quotes时错误读取不存在的ticktime；U18在实时报价缺失、回退market_all行时也可能把time-only ticktime写入source_timestamp。U10公告列表页无发布时间，却把today_str()日期写入source_timestamp；U15可能把仅时分秒或hk realtime写入该字段；U22/U23/U24/U25把归档/复盘日期或周期标签写入source_timestamp。
+- 根因：各单元局部复制时间字段，未统一遵循数据时间三分离；把时分秒、日期或周期标签当成完整源时间戳。
+- 修复：core/sources.py新增quote_source_timestamp()，仅接受完整YYYY-MM-DD HH:MM:SS/ISO日期时间，或明确date+time组合；time-only ticktime返回missing。相关行情策略单元、U17/U18/U15/U22改用该规范化函数；U10无发布时间时写missing，U23/U24/U25的日期/周期信息不再写入源时间字段。不改策略评分、筛选、阈值或推荐判断。
+- 测试：新增规范化测试；更新U01–U09、U17/U18与U08私有持仓隔离测试，区分完整source_timestamp与time-only ticktime。当前最终代码提交触发的Runner 50982166241（fact-lineage-tests）与50982166226（all-market-live-test）截至13:34仍queued，尚无最终测试结果。
+- 状态：代码修复已提交隔离分支；等待Actions队列启动并取得最终回执。
