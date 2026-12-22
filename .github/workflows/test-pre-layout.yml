@@ -24,4 +24,4 @@ jobs:
         with:
           python-version: "3.12"
       - name: Run isolated U28 tests
-        run: python -m unittest discover -s tests -p "test_pre_layout_signal.py" -v
+        run: python -m unittest discover -s tests -v
