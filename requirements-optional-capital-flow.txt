@@ -1,0 +1,3 @@
+# Optional only: install only in a runtime that intentionally enables U13 vendor estimates.
+# This dependency is not required by the core system or by fixture-based tests.
+akshare==1.20.78
