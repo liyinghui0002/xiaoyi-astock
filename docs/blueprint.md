@@ -1081,3 +1081,14 @@ U23普通运行以上海时区交易日为业务日期；历史回放必须以Re
 - U26 pending案例由其私有案例库持续跟踪；即使上游共享输出历史窗口不再包含原记录，也不能丢失待验证案例。测试模式案例文件与生产案例库分离。
 - U27只展示目标日期输出，并显式列出缺失/过期单元；测试报告必须写入独立目录。
 - U18/U20/U21必须分别标记实时盘中、当日盘后复盘、历史as-of回放和非交易日/过期事实；历史模式只使用精确fixture，分钟时分必须截断到as_of；没有同日基准时不得计算delta。
+
+
+### 17.3 U11/U12/U13点时事实契约（生产者接入前的消费者边界）
+
+以下事实类型可由独立采集单元写入shared_pool；消费者只能读取公共事实快照，不得访问其他单元私有库。未接生产者时标missing/partial，不得合成或用其他指标冒充。
+
+- `public_narratives`：每条事件至少含`event_id`、`symbol`或`symbols`、`platform`、`topic/title/summary`、`narrative_type`、`claim_status`、`published_at`、`source_available_at`、`collected_at`、`first_seen_at`、`url`；传播分可选`spread_score/attention_score/engagement/repost_count`。meme/rumor/unverified不得升级为公司事实。
+- `company_profiles`：每条公司档案含`symbol`、`company_name`、`main_business`、`business_segments`、`assets`、`subsidiaries`、`equity_investments`、`customers_orders`、`technology_reserves`、`official_clarifications`及三类时间字段。每个字段保留来源和口径，未知不推断。
+- `company_relations`：每条关系含`symbol`、`concept_relations[]`，关系类型必须区分confirmed_business/subsidiary/equity_investment/customer_order/technology_reserve/market_association/rumor/denied；另含claim_status、是否有收入/订单确认及三类时间字段。
+- `fund_flow_daily`：每个交易日/股票含`symbol`、`data_date`、`source_available_at`、`collected_at`、`net_amount`、`turnover_amount`、`vendor`和`flow_definition`。供应商分类估算、龙虎榜席位净额、融资、逐笔/主动成交和量价代理必须分开保存。
+- U13的3/5/10/20窗口只对完整、时间有效的交易日序列计算；缺日返回insufficient_data，不得用0补齐。历史系统能力测试要求collected_at<=as_of；公共历史重建须单独标注。
