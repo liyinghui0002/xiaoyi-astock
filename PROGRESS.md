@@ -1214,11 +1214,11 @@
 ### 2026-12-23｜U13供应商估算fixture CI与全市场隔离Runner最终回执
 
 - fact-lineage Run 51125341990（push）与51125364649（PR）均completed/success，代码/测试SHA 23df1f48cb4ba3f4cdb94268f692bee4e098261f；117项测试/28组全部通过，U13 source tests 10/10、U13 CLI tests 3/3；adapter_version字段测试通过。
-- 全部28组单测合计117项通过；其中U13原CLI/缺少可选依赖fallback 3/3，core/capital_flow来源适配测试10/10；U09/U10/U19/U23/U06跨单元日期fixture修复均通过。
+- 全部28组单测合计117项通过；其中U13原CLI/缺少可选依赖fallback 3/3，core/capital_flow来源适配测试10/10（含adapter_version留痕）；U09/U10/U19/U23/U06跨单元日期fixture修复均通过。
 - 本轮CI先后发现并修复E-80至E-85：U09/U10/U19/U23/U06的固定日期、publisher时钟别名问题；未修改业务日期校验、资金证据契约或策略评分。
 - 为避免新增core/capital_flow.py未触发全市场验收，all-market-live-test.yml新增该文件路径触发条件；all-market Run 51123739414在SHA 0965778c30d7563150a90a064387ee85db5616b4 completed/success；加入adapter_version字段后的复验Run 51125259195在SHA bedcb7b54ba40cb175b94f544bb42e66d601088c执行中：26个公开单元24 success、2职责/时段skipped、0 failed；U13成功发布25条、10/10分钟请求成功且供应商源disabled；U09 1/3/6分钟窗各10条、共享bar 5m 100/30m 60；U14 5,582行、56页；production_state_dbs=[]、production_shared_outputs=[]；U08私有持仓排除。
 - PR #31仍Draft/Open、未合并；没有修改main。
-- 验证边界：116项fixture/单测通过不代表真实THS/Eastmoney接口已请求或可信。U13供应商默认关闭，真实源仍未启用；全市场Runner待最终回执。
+- 验证边界：117项fixture/单测通过不代表真实THS/Eastmoney接口已请求或可信。U13供应商默认关闭，真实源仍未启用；adapter_version代码基线all-market Run 51125259195已成功，但仍是test隔离模式，不等于生产schedule。
 
 ### 2026-12-23｜U13供应商版本留痕与THS上游schema风险补强
 
