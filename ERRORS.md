@@ -286,3 +286,21 @@
 - **处置**：研究分支将全市场先行异动追加进入U28自己的watch观察箱；candidate继续作为中间层；新增recommend优先复核箱，默认阈值62分且可配置，只从满足U28候选条件的对象中晋级。recommend必须保留理由、评分、证据、风险和失效条件。
 - **边界**：recommend仅代表U28内部优先跟踪/补充公司、题材、资金等独立证据，不代表跨单元确认、买入信号或自动下单；未接入的公司/题材/筹码/资金证据不得伪造，缺失保持UNKNOWN。原Top80路径、全市场事件队列、生产调度和其他单元行为不变。
 - **验证**：新增测试覆盖观察箱快照先行线索、候选晋级推荐箱及低于阈值不晋级；PR #37 Actions Run 51193429043 / Job 158118047391 SUCCESS；PR #37已合并main，merge commit `bd8abb5f8f6e4a0f39440856b64022f243cc6ba9`；生产真实观察及跨workflow SQLite回读仍待验收。
+
+## E-54：七股QTrade事后重建被误称为历史盲测（2026-12-23）
+
+- **影响运行**：QTrade七股U03/U06回放Run 51196297580 / Job 158127801157；14次测试模式单元调用成功，但不构成严格历史盲测证据。
+- **违规事实**：
+  1. runner显式设置`require_collected_by_asof=False`，允许2026年事后下载的历史数据进入2024/2025 as_of；
+  2. 将历史交易日15:00人为写入`source_available_at`，没有原始来源发布时间/可用时间证据；
+  3. 使用2026代码基线，不能证明策略代码在历史as_of时已存在；
+  4. QTrade约4,422只覆盖集没有证明包含该日全部上市/停牌/退市证券，不能支持全市场漏选结论。
+- **根因**：把“数据日期是历史日期”误当作“当时可用”；把“事后公开历史反事实”与“严格点时历史复现/当时系统已知”混为一谈；回放上下文允许布尔参数关闭采集时间门，来源可用时间还会回退到source_timestamp。
+- **纠正处置**：
+  - 七股结果降级为`RETROSPECTIVE_EXPLORATION_ONLY`，不得用于证明历史系统发现、推荐、提前量、漏选率或策略收益；
+  - 新增独立PIT回测机制`research/pit_backtest/`，区分STRICT_ARCHIVED、PUBLIC_RECONSTRUCTION、PROXY_RECONSTRUCTION；
+  - 区分historical_code与current_rules_counterfactual；
+  - 特征/未来标签分离，source_available_at独立校验，哈希固定，执行网络阻断；
+  - `core/replay.py`拒绝`require_collected_by_asof=False`，移除source_timestamp可用时间回退，拒绝无时区时间。
+- **预防规则**：历史数据的data_date、source_published_at、source_available_at、collected_at、first_seen_at必须分列；缺来源可用时间不得猜测；事后采集只能进入PUBLIC_RECONSTRUCTION；代理可用时间必须进入PROXY_RECONSTRUCTION；当前代码回放历史只能称当前规则反事实；没有单元消费回执不能声称历史系统实际知道。
+- **验证边界**：PIT基础引擎与回归测试已提交研究分支；GitHub Actions精确SHA测试结果尚待回执。U01/U03/U06真实适配、点时universe、历史板块/资金/舆情时间线、成本模型和样本外验证尚未完成。未改main、生产策略、生产调度或真实交易行为。
