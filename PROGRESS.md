@@ -54,8 +54,8 @@
 | U08 | u08_position_t | Position-T 持仓做T | ✅ v2 完成 | 持仓为私有数据，不发布到池 |
 | U09 | u09_candidate_t | Candidate-T 非持仓做T | ✅ v2 框架/分钟观察 | 候选来源=池中公开输出；1/3/6分钟回看证据真实隔离验证通过；前瞻回标代码与合成测试已接入；真实跨运行成熟标签仍待持续积累 |
 | U10 | u10_announcement | 公告/公司事件/政策情报 | ✅ v2框架/公告抓取/采集时间留痕/事件身份第一步 | 新浪公告标题/链接/分类可供U06；隔离分支增加稳定event_id、event_version、date_only与available_at/observed_at语义；122项CI通过；公告正文核验、完整事件历史及公司主体关系仍待补 |
-| U11 | u11_theme_sentiment | 题材/产业链/社会舆情 | ✅ v2 框架/板块接通 | 221板块（172概念/49行业）；U06已真实匹配普通排名题材；社媒舆情源待补 |
-| U12 | u12_risk_profile | 公司历史与风险档案 | ✅ v2 框架/周度快照 | persistent_risk支持7日内跨交易日旁证；更完整历史诉讼/监管/曾用名资料待接入 |
+| U11 | u11_theme_sentiment | 题材/产业链/社会舆情 | ✅ v2框架/板块热度/可选U10事件关联 | 同日U10公告按股票代码关联到板块领涨股，标记observed_same_symbol_same_market_date及unverified_listing；不改题材分数；社媒讨论/传闻核验仍待补 |
+| U12 | u12_risk_profile | 公司历史与风险档案 | ✅ v2框架/周度快照/可选U10公告旁证 | 同日公告事件引用可附加到对应风险公司；仅作证据旁注，不改变风险阈值/排序/策略资格；历史诉讼/监管/曾用名档案仍待接入 |
 | U13 | u13_fund_flow | 资金行为与市场资金数据 | 🟡 v2.1隔离分支/代理+可选供应商估算 | 保留原代理；新增THS排行一次/轮、Eastmoney每轮默认1只轮换；AkShare可选依赖、默认关闭；所有供应商记录unverified；AkShare 1.20.88版本留痕；fixture CI通过119项/28组；单标的THS/Eastmoney只读探测各1次成功，但未提升信任等级 |
 | U14 | u14_market_feed | 公共行情采集与快照 | ✅ v2 框架/全市场采集 | 真实隔离Runner 5,582只、56页、0失败/重复、对账差0；Sina rank全市场source_timestamp仍missing（不伪造） |
 | U15 | u15_premarket | 盘前外部市场回顾 | ✅ v2 完成 | GPT复验：CLI隔离与4指数真实来源均通过；源时间存在跨市场不同步，已记录 |
@@ -1266,3 +1266,13 @@
 - 测试新增稳定身份/内容版本变化、date-only不升级完整时间戳、缺ID确定性回退，并扩展U10 CLI发布断言。新增测试已纳入fact-lineage工作流。
 - 当前提交已推送到`gpt/p0-fact-lineage-20261222`（PR #31 Draft）；fact-lineage CI Run `51129431195` / Job `157895926011` completed/success；日志回读确认U10公告CLI测试与新增事件生命周期3项测试均通过，整套工作流共29个测试文件组、122项测试通过。全市场隔离Runner Run `51129398537`仍在执行，尚未把U10变更记为全市场验证。**当前是隔离代码与测试通过，真实全市场复验待回执，生产接入未发生。**
 - 未改U10策略评分、候选筛选、公告分类逻辑；未改U11/U12、其他单元、main或生产数据；未引入全局事件门禁。
+
+
+## 十二、2026-12-23｜U10→U11/U12事件证据关联（隔离分支）
+
+- 新增core/event_relations.py：只读取U10公开共享池输出，要求公告payload为announcement且其market_all fact_ref.data_date与当前单元读取的market_all日期一致；缺输出、日期不一致或日期未知时分别标记unavailable/stale_or_date_unknown，不推断关系。
+- U11对板块领涨股与U10公告主体股票代码完全匹配时，附加related_events及source output/run引用；关系状态为observed_same_symbol_same_market_date。不会把“领涨股公告”推断成整条产业链公告，也不改变题材热度分数/排序/阈值。
+- U12对同一股票代码附加公告事件引用、版本和核验状态；公告线索不替代监管处罚/诉讼正文，不改变风险标记、排序或策略资格。
+- 两单元均通过共享池只读接口读取U10，UnitBase自动记录consumed_outputs；没有U10输出时仍按原逻辑运行。
+- 新增U11/U12 CLI集成夹具，覆盖同日事件关联及保留unverified_listing状态；代码已推送隔离分支。当前U11/U12最新CI和全市场Runner需以最新HEAD对应回执为准；较早U10事件版全市场Runner 51129398537 / SHA a5a5558e1a33 已completed/success，26公开单元24 success、2职责/时段skipped、0 failed；该回执不覆盖本节后续U11/U12关联改动。
+- 没有修改main、没有合并PR #31；不改变五策略、U06、U07、U08/U09的评分/推荐逻辑，不新增中央调度或全局门禁。
