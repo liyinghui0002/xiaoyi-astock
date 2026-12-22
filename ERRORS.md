@@ -108,3 +108,5 @@
 
 
 | E-39 | 历史运行回执缺失被错误当成停止反事实盲测的理由 | 先前复盘把“无法证明当时实际发现/推荐”扩大成“不能继续研究策略能否发现”，偏离自学系统找不足、修复并复测的目标 | 实际历史输出证明与反事实策略能力是两种不同问题；当前代码支持ReplayContext注入facts/source_fixtures，U13支持public_history_reconstruction，但七股完整历史市场数据集和U01/U03/U06逐日fixture尚未建立 | ACTUAL_SYSTEM_OUTPUT缺回执可标UNKNOWN；COUNTERFACTUAL_REPLAY必须继续。优先多源恢复as_of市场数据，原样冻结代码参数重跑，定位数据入口/硬门槛/TopN/评分/跨单元/观察候选推荐漏斗；数据无法恢复则记DATA_CAPABILITY_GAP，不停止其他样本。规则见docs/self_learning/2026-12-23-counterfactual-replay-required.md |
+
+| E-40 | 历史全市场重建首轮因证券代码正则过度转义而返回零证券 | Actions run 51195041851 / Job 158123534233 workflow显示success，但artifact中historical_universe_rows=0、daily_rows_returned=0、三个目标均NO_DAILY_ROW | Python raw regex写入时多保留了一层反斜线，导致BaoStock返回的sh.600000/sz.000001等证券代码均不匹配；workflow未设置覆盖率门，零行仍被当作正常退出 | 已修正为单层转义，并加入历史池非空、日K覆盖率≥90%、目标证券齐全的fail-closed质量门；artifact步骤改为always以保留失败证据。run 51195087214为修正后验证，run 51195346706为质量门版本验证；未取得有效覆盖回执前不扩展回测结论。该次零行run标INVALID，不计入数据源失败或策略漏选 |
