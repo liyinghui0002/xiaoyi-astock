@@ -138,7 +138,7 @@ class EvidenceRecord:
             "first_seen_at": self.first_seen_at,
             "availability_basis": self.availability_basis,
             "mode": mode.value,
-            "system_knew_by_as_of": (
+            "archive_had_record_by_as_of": (
                 mode == DataMode.STRICT_ARCHIVED and collected <= cutoff and first_seen <= cutoff
             ),
             "payload_sha256": self.payload_sha256,
@@ -242,9 +242,9 @@ class PITBacktestEngine:
                                  "reason": str(exc)})
         if not accepted:
             raise ValueError("no_point_in_time_feature_evidence_accepted")
-        actual_knowledge = (
+        archive_had_record = (
             mode == DataMode.STRICT_ARCHIVED
-            and all(row["system_knew_by_as_of"] for row in accepted)
+            and all(row["archive_had_record_by_as_of"] for row in accepted)
         )
         manifest_body = {
             "as_of": as_of,
@@ -254,14 +254,15 @@ class PITBacktestEngine:
             "rejected_features": rejected,
             "outcome_labels_in_feature_input": False,
             "live_network_allowed": False,
-            "actual_system_knowledge_proven": actual_knowledge,
+            "historical_input_archive_proven": archive_had_record,
+            "actual_system_consumption_proven": False,
         }
         return {
             **manifest_body,
             "manifest_sha256": canonical_sha256(manifest_body),
             "status": (
-                "strict_point_in_time"
-                if actual_knowledge and strategy_receipt["historical_capability_proven"]
+                "strict_archived_point_in_time"
+                if archive_had_record and strategy_receipt["historical_capability_proven"]
                 else "retrospective_reconstruction_not_actual_system_memory"
                 if mode == DataMode.PUBLIC_RECONSTRUCTION
                 else "proxy_reconstruction_not_strict_point_in_time"
