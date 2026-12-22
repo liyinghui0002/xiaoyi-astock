@@ -385,7 +385,7 @@ class PITBacktestEngine:
                 manifest_sha256=manifest["manifest_sha256"],
             )
         encoded = json.dumps(output, ensure_ascii=False, sort_keys=True,
-                             default=str, allow_nan=False)
+                             allow_nan=False)
         return {
             "as_of": manifest["as_of"],
             "manifest_sha256": manifest["manifest_sha256"],
