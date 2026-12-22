@@ -77,8 +77,16 @@ GitHub 网页 → Actions → xiaoyi-scheduled-run → Run workflow：
 
 ## 七、单元私有资料与共享池的持久化边界
 
-- 共享池 `facts/` 只承载可公开复用的公共原始事实；`outputs/<uid>/` 只承载单元主动公开的摘要；单元完整资料保存在 `data/units/<uid>/`。
-- 单元可直接使用专用来源、模型或研究接口；共享池 miss/过期不能成为拒绝或阻塞理由。单元自行补采成功后，可选择发布公共事实；仅本单元使用的资料保留私有目录。
+- 共享池 `facts/` 只承载前期采集的公共原始事实，不承载单元整理后的摘要/推荐；各单元成果保存在自己的 `data/units/<uid>/exports/`，由其他单元按需直连读取。
+- 单元可直接使用专用来源、模型或研究接口；共享池 miss/过期不能成为拒绝或阻塞理由。单元自行补采的公共原始事实可选择写入 facts；整理成果只留本单元 exports/私有资料区，不进入共享池。
 - Actions runner 是临时环境。长期私有文件通过 `ci/snapshot.py` 的 `PRIVATE_ARTIFACTS` 显式白名单中转；本分支已登记 U26 `cases.jsonl`。新增文件须同时登记并加测试，不允许任意目录全量上传。
 - U08 Position-T 整个目录永不进入 runtime-data；测试库/测试目录/日志/锁文件仍排除。
 - 本分支新增 U11 在共享板块事实缺失时自行调用来源适配器补采，不再要求 U14 先运行。
+
+
+## 八、单元成果的直连持久化
+
+- `data/shared_pool/facts/`只保存前期公共原始信息采集结果。
+- 每个单元的主动开放成果保存在其自己的 `data/units/<uid>/exports/`，接收单元直接读取指定提供方，不经共享池。
+- runtime-data 对每个非 U08 单元分别中转生产 `exports/latest.json` 与 `exports/events.jsonl`；测试 exports 排除。U08 整个目录排除。
+- 单元完整私有研究文件仍按 `PRIVATE_ARTIFACTS` 显式白名单中转，不允许任意目录上传。
