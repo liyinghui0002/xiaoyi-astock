@@ -34,7 +34,7 @@
 | Missed Curve / omission audit | U07 遗漏对照体/曲线美 | 已有跨单元候选对照与曲线扫描 | 吸收漏选原因分类、点时决策快照、后续曲线结果回标；未核验的疑似漏选也先进入研究箱，不等核验后才记录 |
 | Position-T Engine | U08 Position-T | 已有独立持仓路径与分时观察基础 | 吸收5m/30m来源校准、持仓快照diff、T状态机、多周期T；只影响对应持仓标的的T状态，不锁其他单元 |
 | Candidate-T Engine / early-pool handoff | U09 Candidate-T | 已有非持仓候选订阅和独立观察 | 优先吸收早期观察池宽入口、候选来源链、next-bar结果标签；不能只消费最终qualified样本 |
-| Company/event/news intake | U10 公告情报 | 已有公告抓取和分类 | 吸收event intake/lifecycle、available_at与披露时间区分、公司主体历史映射；单源不可用时保留缺口记录 |
+| Company/event/news intake | U10 公告情报 | 已有公告抓取/分类；隔离分支新增公告列表稳定event_id、event_version及available_at/日期精度标记 | 后续补公告正文核验、主体历史映射和跨源事件关联；列表项仍为unverified_listing，date-only不升级为完整时间戳；单源不可用只记录缺口 |
 | Topic/social/event graph | U11 题材/产业链/舆情 | 已有板块热度代理；社会讨论核验待补 | 吸收关系图与事件状态版本；未经核验社交信息可观察、不可升级成事实 |
 | Company risk & capital exit | U12 风险档案 | 已有ST、市值、PE/PB、跌停等基础风险扫描 | 吸收独立公司风险档案、多风险域、历史事件与严重度；风险并列提示，不扣策略分、不自动黑名单 |
 | Capital behavior / source agreement | U13 资金行为 | 已有成交额、换手、分时均价偏离等代理指标 | 吸收多源资金证据分层、来源独立性、资金行为持续性/承接/吸收；严禁把代理指标写成真实主力净流入 |
@@ -206,3 +206,13 @@ adapter_version代码基线的all-market Run 51125259195也completed/success，U
 单标的真实只读探测（600000）中THS净额+1.42亿元、Eastmoney主力净流入-净额-36,066,679元，字段口径不同且方向相反；仅作为未验证供应商估算分箱保存。午夜ISO日线日期精度修复后，Run 51127684943复探成功。
 午夜日期精度修复后的all-market Run 51127497594也completed/success：26个公开单元24 success/2 skipped/0 failed，U13默认代理路径10/10分钟请求成功；fact-lineage Run 51127684969及单标的真实源复探Run 51127684943均通过。
 U13时间精度边界最新fact-lineage Run 51128936970/51128949072通过，119项/28组；来源fixture 12/12覆盖午夜ISO日线日期与真实非午夜源时间的区别。
+
+
+## 10.1 2026-12-23｜U10事件生命周期第一步的落地校准
+
+- 旧GPT对照能力为event_intake/event_lifecycle与available_at/披露时间区分。小艺本轮没有移植完整旧GPT事件图，也没有宣称完成公司/题材关系图；只在U10公告列表入口先建立稳定身份与内容版本。
+- 新增`core/event_lifecycle.py`，以来源+股票代码+公告源ID生成稳定`event_id`；源ID缺失时以股票代码、标题、链接、公告日期生成确定性备用身份。标题/链接/日期变化会形成新的`event_version`，但源ID存在时不改变事件身份。
+- U10保留原始公告列表和原输出，同时向内部证据与共享池摘要附加事件身份、版本、日期精度、观察时间、事件状态及核验状态。
+- `available_at/observed_at`仅代表系统观察到列表记录的时间；公告日期只标`date_only`；公告正文未抓取/未核验时保持`unverified_listing`。不把公告列表当作完整事件事实。
+- 新增单测覆盖稳定身份、版本变化、date-only时间语义和缺ID回退；U10 CLI测试覆盖发布字段。CI Run `51129412378`截至本次记录仍queued，待回执后更新验证状态。
+- 下一步不是扩大到全系统事件图，而是先核验U10在真实公告列表重复采集时的去重/版本表现，再以相同契约为U11题材事件与U12风险事件设计可选关系边；不改策略分数，不让关系缺失阻断候选。
