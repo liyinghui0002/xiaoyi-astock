@@ -120,7 +120,7 @@ def _forward_label_observations(store: Any, symbol: str, current_ticks: list[dic
         return []
     prior = store.query(
         "SELECT id,name,evidence_snapshot,run_id FROM events WHERE unit_id=? AND symbol=? "
-        "AND box='watch' AND run_id<>? ORDER BY id DESC LIMIT 1",
+        "AND box='watch' AND run_id<>? ORDER BY id DESC LIMIT 30",
         ("u09_candidate_t", symbol, run_id),
     )
     history = store.query(
@@ -179,6 +179,9 @@ def _forward_label_observations(store: Any, symbol: str, current_ticks: list[dic
                 "source_timestamp": "missing", "risks": ["前瞻回标受分钟源缺口与实际采样间隔影响"],
                 "invalid_conditions": ["跨交易日或分钟序列异常时不生成该日标签"],
             })
+        # Use the latest valid same-day observation for this symbol; a newer
+        # research-only event without intraday data is skipped above.
+        break
     return labels
 
 
