@@ -4,6 +4,7 @@
 """
 from __future__ import annotations
 
+import json
 from typing import Any
 
 from core import facts, sources
@@ -156,7 +157,7 @@ class U07OmissionScan(UnitBase):
             reviewed_ids = set()
             for event in prior_history:
                 try:
-                    ev = __import__("json").loads(event["evidence_snapshot"] or "{}")
+                    ev = json.loads(event["evidence_snapshot"] or "{}")
                     if ev.get("reviewed_source_event_id") is not None:
                         reviewed_ids.add(int(ev["reviewed_source_event_id"]))
                 except (TypeError, ValueError):
