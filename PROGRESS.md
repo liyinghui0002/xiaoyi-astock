@@ -76,7 +76,7 @@
 ## 四、v2 相比 v1（repo/astock）的关键修复
 
 见 `ERRORS.md` E-01～E-24：状态机、raw 只记一次、旁挂箱、唯一键含 strategy_id、
-共享池契约替代直连私有库、测试隔离、自检落库、coverage 必填、参数锁死修复、单实例锁、
+单元直连接口替代跨单元直连私有库、测试隔离、自检落库、coverage 必填、参数锁死修复、单实例锁、
 全市场去重对账、时钟统一上海时区、注册表对齐、层级执行顺序、交易日历、阳线计数、收益口径对齐等。
 
 ## 五、验证记录
@@ -337,7 +337,7 @@
 
 - **架构纠偏**：用户明确共享池只是前期市场实时/历史信息与资料采集中心，不负责汇总各小单元整理后的研究成果。上一轮把单元 outputs 放入 shared_pool 是架构理解错误，现已纠正。
 - **已实施代码**：新增 `core/unit_exchange.py`。每个提供方单元将主动开放的整理成果写在自己的 `data/units/<uid>/exports/`；接收方按 unit_id 直接读取，完全不经过 shared_pool。完整私有资料仍在所属单元自己的目录。
-- **迁移消费者**：U07、U09、U10、U19、U23、U27 改为直接读取来源单元 exports；U01–U06 等提供方的 `publish` 结果由 UnitBase 写入提供方自己的 exports。
+- **迁移消费者**：U07、U09、U10、U16、U17、U18、U19、U20、U21、U22、U23、U24、U25、U26、U27 改为直接读取来源单元 exports；U01–U06 等提供方的 `publish` 结果由 UnitBase 写入提供方自己的 exports。
 - **共享池边界**：`data/shared_pool/facts/` 只保存公共原始采集事实。U11 缺少板块 facts 时自行补采；补采到的公共板块原始事实可进入 facts，但 U11 整理后的题材结论留在 U11 exports。
 - **持久化**：runtime-data 现在分别中转各单元自己的生产 exports、state.sqlite、经审查的私有文件和共享原始 facts；不再复制 shared_pool/outputs。测试 exports 不进入生产中转，U08 整目录排除。
 - **兼容**：`core/pool.py` 保留为旧调用兼容层，内部转向 unit_exchange；新代码统一使用 unit_exchange，避免误把它理解成共享采集池。
