@@ -315,6 +315,7 @@
 - 验证：GitHub API已确认工作流状态active、文件位于main；首次schedule运行尚未出现，首个计划时点及后续实际回执待核验。GitHub schedule可能延迟或漏触发，不得将配置存在误报为运行成功。
 - 13:22首个计划时点后回查（北京时间13:24及13:25）仍无`schedule`事件记录；main上的工作流文件存在且active，cron `22 5 * * 1-5`对应北京时间13:22。暂未发现配置/默认分支错误，不能把未出现的回执归因于某个具体根因。GitHub官方说明schedule在负载高时可能延迟或丢弃，继续观察13:32及后续时点：https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows。
 - 13:32计划时点后（北京时间13:32）再次查询仍无schedule事件。最新分支push触发的18个工作流在13:34回查时均处于queued（包括fact-lineage-tests与all-market-live-test）；这说明Actions队列当前拥堵，可能增加schedule延迟，但尚无证据证明它是唯一根因。继续观察13:36及后续时点，不做配置性猜测。
+- 13:36计划时点后（北京时间13:36）回查仍无schedule事件；fact-lineage-tests Run 50982166241与all-market-live-test Run 50982166226仍queued。当前更符合Actions队列积压下的延迟/漏触发现象，但因果关系仍待后续自然回执验证。
 
 
 ### E-49 全市场真实行情摘要错误读取source字段（2026-12-22，已修复并验证）
@@ -341,3 +342,11 @@
 - 修复：core/sources.py新增quote_source_timestamp()，仅接受完整YYYY-MM-DD HH:MM:SS/ISO日期时间，或明确date+time组合；time-only ticktime返回missing。相关行情策略单元、U17/U18/U15/U22改用该规范化函数；U10无发布时间时写missing，U23/U24/U25的日期/周期信息不再写入源时间字段。不改策略评分、筛选、阈值或推荐判断。
 - 测试：新增规范化测试；更新U01–U09、U17/U18与U08私有持仓隔离测试，区分完整source_timestamp与time-only ticktime。当前最终代码提交触发的Runner 50982166241（fact-lineage-tests）与50982166226（all-market-live-test）截至13:34仍queued，尚无最终测试结果。
 - 状态：代码修复已提交隔离分支；等待Actions队列启动并取得最终回执。
+
+### E-52 分支push触发工作流扇出造成Actions队列积压（2026-12-22，流程修正中）
+
+- 现象：在隔离分支逐文件连续提交时，单次push会触发该分支配置的多组单元Live Test、source probe、fact-lineage与all-market测试。最新代码提交对应的Run列表一次出现18个workflow，13:34时全部queued；截至13:36，fact-lineage Run 50982166241与all-market Run 50982166226仍queued。
+- 根因：本轮把相关文件拆成多次GitHub提交，触发重复的push工作流扇出；这属于本轮提交节奏不当，不是业务代码故障。高队列负载可能影响schedule时效，但尚未证明是13:22/13:32/13:36未见schedule回执的唯一原因。
+- 绕行：文档更新改用commit message包含[skip ci]；已验证文档提交c601bffcd03a3c122fc2d09713b6f974da232eb4的push事件未产生新workflow runs。后续相关代码尽量合并成一次最小提交，再用一组完整CI和all-market Runner验收。
+- 限制：当前连接的GitHub工具未提供取消queued workflow run的操作；不冒险修改/禁用小艺已有工作流，不要求用户手动取消。先等待现有队列自然执行并回读。
+- 状态：文档提交扇出已抑制；历史队列尚未消化，等待Runner状态变化。
