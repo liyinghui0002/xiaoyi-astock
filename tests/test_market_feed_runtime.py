@@ -15,6 +15,20 @@ from core import sources
 
 
 class MarketFeedRuntimeTests(unittest.TestCase):
+    def test_quote_source_timestamp_rejects_time_only_ticktime(self):
+        self.assertEqual(sources.quote_source_timestamp({"ticktime": "13:23:45"}), "missing")
+        self.assertEqual(sources.quote_source_timestamp({"ticktime": "10:58:59"}), "missing")
+
+    def test_quote_source_timestamp_accepts_complete_provider_datetime(self):
+        self.assertEqual(
+            sources.quote_source_timestamp({"source_timestamp": "2026-12-22 13:23:45"}),
+            "2026-12-22 13:23:45",
+        )
+        self.assertEqual(
+            sources.quote_source_timestamp({"date": "2026-12-22", "time": "13:23:45"}),
+            "2026-12-22 13:23:45",
+        )
+
     def test_tencent_quote_adapter_preserves_full_source_timestamp(self):
         fields = [""] * 46
         fields[1] = "合成样本股"
