@@ -223,7 +223,7 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - 回测特征必须有独立source_available_at；不再用data_date/source_timestamp替代。事后下载只可作为公众历史反事实重建，不能证明系统当时已知。
 - 未来收益标签独立存储，不传入策略函数；执行回调阻断常见socket网络入口；输出manifest与策略结果SHA。
 - `core/replay.py`已拒绝require_collected_by_asof=False、缺时区时间及source_timestamp回退。详细规范、验收边界和未完成项见`docs/self_learning/2026-12-23-pit-backtest-mechanism.md`。
-- 本轮仅完成基础引擎与测试，尚未接入U01/U03/U06真实单元适配器，也未证明历史数据覆盖完整或策略具有收益优势。
+- 基础引擎、U26 OutcomeLabel消费端及U03/U06测试模式代理适配已完成；七股T-20至T+20逐日代理回放已成功，但全部170个截面均为PROXY_RECONSTRUCTION，不能证明历史系统当时已知/消费，也不能证明全A覆盖或策略收益优势。
 
 ### PIT回测机制验证回执更新（2026-12-23）
 
@@ -247,3 +247,13 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - 测试库使用`cases.test.jsonl` / `pit_outcomes.test.jsonl`，与生产案例库分离；旧U26无证据等级的成功/失败记录不再被信任。
 - 新输出published_at改为带Asia/Shanghai时区的ISO时间；旧无时区输出不会被强行补时区，缺时间案例保持pending。
 - 最终Actions Run 51199828043 / Job 158139771735，tested SHA `d849e749c9e6a4982437313abec764ee020b4709` SUCCESS，53/53测试通过。真实OutcomeLabel数据生成与生产账本填充尚未完成。
+
+
+### 七股T-20至T+20代理回放（研究分支，2026-12-23）
+
+- 七股分别覆盖锚点前后各20个交易日，共287个股票—交易日样本、170个唯一数据截面；U03/U06各170次测试模式运行全部成功。
+- Actions Run 51202798407 / Job 158149797015 SUCCESS；代码SHA 615fea8108fd774eb42ae8a2547d3700622c72de；artifact 17609201220，SHA256 31fd80d55fc7c32f5c6ef89af3c3dea05d7bc75a5aa6e60b1fb33d8b38f1de69。
+- 所有截面均为PROXY_RECONSTRUCTION：QTrade没有历史source_available_at；按数据日后下一交易日09:30作为显式代理可用时间、09:35作为决策截面。STRICT_ARCHIVED=0、PUBLIC_RECONSTRUCTION=0。
+- U06只报告硬门排名，不解释分数/分箱，因为历史换手率与流通市值缺失。QTrade覆盖4,422只证券，不具备完整退市/ST/历史板块成员证明。
+- 七股锚点结果、逐日信号、独立T+5/T+10/T+20结果及证据边界见 docs/self_learning/2026-12-23-pit-backtest-mechanism.md。该结果是当前规则反事实代理研究，不是严格盲测或小艺历史真实消费证明。
+- U01历史板块、U10/U11公告舆情、U12完整公司档案、U13 3/5/10/20日资金序列、历史筹码分布、交易成本与样本外验证仍待补齐；PR #38保持Draft、未合并main。
