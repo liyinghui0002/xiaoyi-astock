@@ -2091,3 +2091,9 @@ Candidate-T必须区分“策略研究观察资格”与“当前具备日内做
 4. 缺失/过期/错版/无可用VWAP时逐标的回退原tencent_minute，不阻塞其他标的。
 5. coverage记录shared_bar_symbols_used、minute_fetch_symbols、shared_bar_fact_usable/stale；source_ids区分fact:intraday_bars与tencent_minute。
 6. 生产intraday组本来U09先于U18；全量隔离组中U18先于U09，故全量验收验证fallback路径，专项CLI测试验证共享bar复用路径。不得为共享bar修改生产时序。
+
+
+### 61.4 U18 fallback真实隔离回执
+
+- intraday-live-test Run 51034993596 completed/success：2只候选、共享bar缺失、2只回退Tencent minute，minute_fail=0；U14 5,582行；生产数据库/输出未写入。
+- 这只验证缺失共享bar时的独立fallback；共享bar有效复用由专项CLI测试验证，生产自然intraday顺序仍需观察。
