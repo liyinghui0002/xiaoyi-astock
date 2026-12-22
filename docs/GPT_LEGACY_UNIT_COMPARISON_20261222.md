@@ -188,3 +188,17 @@
 - ci/run_group.py按cron映射8个时段组和watchdog；组内逐个启动单元，但各单元仍有自己的锁、时段校验、状态库、回执和异常隔离。这是外部闹钟/分组启动器，不是中央策略调度。
 - 当前不是27个单元各自独立cron。先观察分组schedule多交易日稳定性，之后再按真实职责拆分单元级触发器；不因此新增中央业务门禁。
 - U13先于U06的顺序修复仅在隔离分支；main仍是U06先于U13。PR #31未合并，首次生产schedule运行的是afterhours组，并未覆盖U06/U13同轮消费；因此该顺序尚未生产验证。
+
+## 10. 2026-12-23｜U13资金来源对照后的实际落地
+
+旧GPT参考分支的THS与Eastmoney个股资金流适配器已被复核，但其source_trust登记仍为reviewed_unverified、independence_status=different_endpoint；Eastmoney Push2在旧Runner曾出现IP限流，Tencent旧fund-flow端点已退役。因此本轮只吸收“适配能力和证据结构”，不吸收旧系统的未验证来源等级，也不复制其跨源一致性准入门槛。
+
+小艺隔离分支当前新增：
+- core/capital_flow.py：AkShare可选包装器、THS一次排行采集、Eastmoney按标的历史采集、中文金额单位解析、代码映射/错配拒绝、日期精度与状态归一化。
+- U13 v2.1.0：旧成交额/换手/涨跌幅/均价偏离仍为activity proxy；供应商估算独立放入evidence.vendor_flows[]，不相加、不改变score/排序/推荐阈值。
+- Eastmoney每轮默认抽样1只，并使用U13自身state KV游标轮换；THS每轮一次排行，减少重复请求。
+- 供应商记录保留provider_family、原始字段、金额单位、data_date、source_timestamp、source_time_precision、status、verification和independence_status。date-only只表示交易日精度；无日期保持missing；采集时间不冒充源时间。
+- AkShare延迟导入且默认关闭；依赖单列requirements-optional-capital-flow.txt。来源缺失、限流、错误或代码不匹配不能阻断原代理路径。
+- 新增fixture和U13 CLI集成测试；测试通过只证明映射、分箱和隔离契约，不证明真实THS/Eastmoney服务当前可达或字段可信。
+
+当前状态：隔离分支实现中，专项CI最终回执待确认；没有启用真实供应商请求，没有改小艺main，没有合并PR #31。
