@@ -1,0 +1,98 @@
+"""Full U14 market-feed CLI lifecycle with deterministic source fixtures."""
+import contextlib
+import io
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import cli
+import core.config as config
+import core.facts as facts
+import core.pool as pool
+from core import sources
+
+
+class MarketFeedRuntimeTests(unittest.TestCase):
+    def test_u14_runs_from_cli_and_publishes_test_facts_without_production_writes(self):
+        with tempfile.TemporaryDirectory(prefix="xiaoyi-u14-test-") as tmp:
+            root = Path(tmp)
+            data = root / "data"
+            units_data = data / "units"
+            shared = data / "shared_pool"
+            shared_test = data / "shared_pool-test"
+            logs = data / "logs"
+            row = {
+                "symbol": "sh600001", "code": "600001", "name": "合成样本股",
+                "price": 10.2, "prev_close": 10.0, "change_pct": 2.0,
+                "open": 10.0, "high": 10.5, "low": 9.8,
+                "volume": 100000, "amount": 600000000, "turnover": 3.2,
+                "mktcap": 10000000000, "nmc": 8000000000,
+                "pe": "12.3", "pb": "1.4", "ticktime": "synthetic-10:05",
+                "source": "synthetic-test-fixture",
+            }
+            indexes = {
+                "sh000001": {
+                    "name": "上证指数", "price": 3200.0, "prev_close": 3180.0,
+                    "amount": 1000000000, "source_timestamp": "synthetic-10:05",
+                }
+            }
+            boards = {
+                "industry": [{"name": "合成行业", "kind": "industry", "source": "synthetic-test-fixture"}],
+                "concept": [{"name": "合成概念", "kind": "concept", "source": "synthetic-test-fixture"}],
+            }
+
+            with (
+                patch.object(config, "ROOT", root),
+                patch.object(config, "DATA", data),
+                patch.object(config, "UNITS_DATA", units_data),
+                patch.object(config, "POOL", shared),
+                patch.object(config, "POOL_TEST", shared_test),
+                patch.object(config, "LOGS", logs),
+                patch.object(facts, "POOL_TEST", shared_test),
+                patch.object(pool, "POOL_TEST", shared_test),
+                patch.object(sources, "market_page", side_effect=[[row, dict(row)], []]),
+                patch.object(sources, "market_count", return_value=1),
+                patch.object(sources, "sina_quotes", return_value=indexes),
+                patch.object(sources, "boards", side_effect=lambda kind: boards[kind]),
+            ):
+                config.ensure_dirs()
+                stdout = io.StringIO()
+                with contextlib.redirect_stdout(stdout):
+                    exit_code = cli.main(["run", "u14_market_feed", "--test"])
+
+                self.assertEqual(exit_code, 0)
+                receipt = json.loads(stdout.getvalue())
+                self.assertEqual(receipt["status"], "success", receipt)
+                self.assertEqual(receipt["mode"], "test")
+                self.assertTrue(receipt["published_to_pool"], receipt)
+                self.assertTrue(receipt["selfcheck"]["ok"], receipt)
+                self.assertEqual(receipt["coverage"]["market_all"]["symbols"], 1)
+                self.assertEqual(receipt["coverage"]["market_all"]["duplicates_removed"], 1)
+                self.assertEqual(receipt["coverage"]["indexes"]["count"], 1)
+                self.assertEqual(receipt["coverage"]["boards"], {"industry": 1, "concept": 1})
+
+                test_db = units_data / "u14_market_feed" / "state.test.sqlite"
+                production_db = units_data / "u14_market_feed" / "state.sqlite"
+                test_output = shared_test / "outputs" / "u14_market_feed" / "latest.json"
+                production_output = shared / "outputs" / "u14_market_feed" / "latest.json"
+                self.assertTrue(test_db.exists())
+                self.assertFalse(production_db.exists())
+                self.assertTrue(test_output.exists())
+                self.assertFalse(production_output.exists())
+
+                published = json.loads(test_output.read_text(encoding="utf-8"))
+                refs = published["payload"]["facts"]
+                self.assertTrue({"market_all", "indexes", "boards_industry", "boards_concept"}.issubset(refs))
+                for kind in ("market_all", "indexes", "boards_industry", "boards_concept"):
+                    fact = facts.read_fact(kind, mode="test")
+                    self.assertIsNotNone(fact, kind)
+                    self.assertEqual(fact["quality"]["status"], "ok" if kind != "market_all" else "ok")
+                market_fact = facts.read_fact("market_all", mode="test")
+                self.assertEqual(len(market_fact["payload"]), 1)
+                self.assertEqual(market_fact["quality"]["duplicates_removed"], 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
