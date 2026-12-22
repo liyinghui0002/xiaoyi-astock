@@ -254,3 +254,14 @@
 - U10/U11/U12/U13四个私有证据包补齐 `collected_at=2026-12-23`；这些资料可用于“当时市场公开信息”的重建，但由于系统在2024年没有采集回执，不能声称小艺当时已消费。
 - 新增 `scripts/validate_replay_evidence.py` 与 `tests/test_replay_evidence_temporal_integrity.py`：检查source_available_at、collected_at及case as_of顺序；明确排除的后续披露保留为排除证据。
 - CI已加入证据包变更与校验器变更触发路径；Actions push run `51151659648` / Job `157973500478` SUCCESS，22/22；PR run `51151680067` / Job `157973576966` SUCCESS，日志确认22/22。
+
+
+### 十二-C. U13资金窗口研究计算器与数据源能力审计
+
+- 新增U13专属研究 helper：`units/u13_fund_flow_windows.py`，不改现有U13生产排序、参数或调度。
+- 按完整交易日记录计算3/5/10/20日净额、净额/成交额加权比例、正负天数与方向；缺任意交易日返回insufficient_data，不用0填补。
+- 双模式：`system_collected_by_asof`要求source_available_at与collected_at都不晚于as_of；`public_history_reconstruction`仅用于事后公开历史信息重建，不能证明系统当时已消费。
+- 数据源审计：AKShare东方财富个股资金流单次近100交易日；同花顺iFinD get_money_flow_step支持1d/30m/5m历史区间但需授权；Fuyao资金流接口当前文档注明仅限同花顺AI客户端，未开放端外调用；上交所Level-2历史产品是逐笔/委托行情，不等于“主力资金”分类。
+- 数据源能力与字段契约记录在`docs/self_learning/2026-12-23-u13-fund-flow-data-source-review.md`。
+- Actions run `51152345221` / Job `157975894885` SUCCESS，29/29通过；包含5项U13窗口计算测试、3项证据时间测试、26单元未来数据拒绝与六单元同步回放既有覆盖。
+- 尚未取得四票目标期完整逐日资金源数据或确认iFinD授权；3/5/10/20真实历史序列仍未构建。
