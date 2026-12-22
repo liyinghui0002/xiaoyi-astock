@@ -1,4 +1,5 @@
 """U23 must anchor daily review to ReplayContext.as_of, never the runner's current date."""
+import json
 import unittest
 
 from core.replay import ReplayContext
@@ -31,7 +32,7 @@ class U23DailyReviewAsOfTests(unittest.TestCase):
                     "candidate": [{"symbol": "sh600839"}],
                 }),
                 output("u01_leader", "2024-08-24", {
-                    "recommend": [{"symbol": "FUTURE"}], "candidate": []
+                    "recommend": [{"symbol": f"FUTURE{i}"} for i in range(9)], "candidate": []
                 }),
             ],
             "u12_risk_profile": [
@@ -64,11 +65,11 @@ class U23DailyReviewAsOfTests(unittest.TestCase):
             self.assertEqual(receipt["coverage"]["total_candidate"], 1)
             self.assertEqual(receipt["coverage"]["confirmed_by_u19"], 2)
             self.assertEqual(receipt["coverage"]["risk_overlap_units"], 1)
-            u01 = next(x for x in receipt["notes"].get("stats", []) if x["unit"] == "u01_leader") \
-                if receipt["notes"].get("stats") else None
-            self.assertIsNone(u01)  # detailed per-unit stats are persisted in the watch finding
             rows = unit.store.box_events("watch", run_id=receipt["run_id"], limit=1)
             self.assertEqual(rows[0]["symbol"], "REVIEW:2024-08-23")
+            evidence = json.loads(rows[0]["evidence_snapshot"])
+            u01 = next(x for x in evidence["stats"] if x["unit"] == "u01_leader")
+            self.assertEqual(u01["delta_recommend"], 1)
             self.assertFalse(receipt["published_to_pool"])
             self.assertTrue(receipt.get("replay_publication_suppressed"))
         finally:
