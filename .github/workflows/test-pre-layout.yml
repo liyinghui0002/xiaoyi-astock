@@ -9,6 +9,7 @@ on:
       - main
     paths:
       - "units/u28_pre_layout.py"
+      - "units/u10_announcement.py"
       - "units/replay_evidence/**"
       - "core/**"
       - "scripts/stage_unit_replay_evidence.py"
