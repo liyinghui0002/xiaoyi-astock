@@ -12,6 +12,7 @@ import json
 import os
 import sys
 from pathlib import Path
+from time import perf_counter
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -140,9 +141,21 @@ def run_units(uids: list[str], mode: str, force: bool) -> list[dict]:
     """逐个独立启动单元；构造/运行/关闭外围异常同样局部隔离，不中断同组后续单元（同 E-19 方向）。"""
     receipts = []
     for uid in uids:
+        queued_at = now_iso()
+        phase_at_start = trading_phase()
+        tick = perf_counter()
         cls = UNITS.get(uid)
         if cls is None:
-            receipts.append({"unit_id": uid, "status": "not_implemented"})
+            finished_at = now_iso()
+            receipts.append({
+                "unit_id": uid, "status": "not_implemented",
+                "queued_at": queued_at, "runner_started_at": queued_at,
+                "runner_finished_at": finished_at,
+                "runner_elapsed_ms": round((perf_counter() - tick) * 1000, 3),
+                "phase_at_start": phase_at_start,
+                "reason": "unit_id未注册",
+                "consumed_facts": [],
+            })
             continue
         u = None
         r: dict | None = None
@@ -151,6 +164,9 @@ def run_units(uids: list[str], mode: str, force: bool) -> list[dict]:
             if force:
                 u.params["ignore_phase"] = True
             r = u.run()
+            if r is None:
+                r = {"unit_id": uid, "status": "failed",
+                     "error": "UnitBase.run() returned None"}
         except Exception as exc:  # noqa: BLE001 —— 外围异常不得中断同组后续单元
             r = {"unit_id": uid, "status": "failed", "error": f"{type(exc).__name__}: {exc}"}
         finally:
@@ -163,10 +179,22 @@ def run_units(uids: list[str], mode: str, force: bool) -> list[dict]:
                     if r.get("status") != "failed":
                         r.update({"status": "failed",
                                   "error": f"close failed: {type(exc).__name__}: {exc}"})
-        receipts.append({k: r.get(k) for k in
-                         ("unit_id", "status", "written", "coverage",
-                          "published_to_pool", "consumed_facts", "reason", "error")})
-        print(f"[{now_iso()}] {uid}: {r.get('status')}", flush=True)
+        runner_finished_at = now_iso()
+        receipt = {k: r.get(k) for k in
+                   ("unit_id", "name", "run_id", "mode", "rule_version",
+                    "started_at", "finished_at", "status", "written", "coverage",
+                    "published_to_pool", "consumed_facts", "reason", "phase",
+                    "error", "traceback")}
+        receipt.update({
+            "queued_at": queued_at,
+            "runner_started_at": r.get("started_at") or queued_at,
+            "runner_finished_at": runner_finished_at,
+            "runner_elapsed_ms": round((perf_counter() - tick) * 1000, 3),
+            "phase_at_start": phase_at_start,
+            "consumed_fact_count": len(r.get("consumed_facts") or []),
+        })
+        receipts.append(receipt)
+        print(f"[{runner_finished_at}] {uid}: {r.get('status')}", flush=True)
     return receipts
 
 
