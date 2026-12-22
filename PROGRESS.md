@@ -1,7 +1,7 @@
 # 小艺选股做T · 进度一览表（实时更新）
 
 > **更新约定**：每完成一个大框架 / 一个单元 / 一次架构级修复，本表立即更新并推送 GitHub。
-> 最后更新：2026-12-22 13:24（北京时间）｜版本：v2.1.2 + GPT隔离分支盘中事实来源验证
+> 最后更新：2026-12-22 13:34（北京时间）｜版本：v2.1.2 + GPT隔离分支时间戳语义修正
 
 ---
 
@@ -683,3 +683,12 @@
 - 13:22计划时点后再次查询schedule事件，暂未看到自然schedule run。触发器仍active，但本次定时触发尚未验证；不得用push Runner替代schedule证据。
 
 - 盘中触发器首个计划点13:22（UTC 05:22）后，在北京时间13:24/13:25回查仍无`schedule`事件；文件位于main且workflow active，暂未定位配置错误。GitHub官方提示schedule在高负载下可能延迟或丢弃，继续观察13:32及后续点，不将push测试Run当作schedule回执。
+
+## 2026-12-22 13:34｜下游源时间字段语义统一（E-51，验证待回执）
+
+- 新增core.sources.quote_source_timestamp()：仅接受完整日期时间或明确date/time组合；time-only ticktime不再伪装成source_timestamp。
+- 修正U01/U02/U03/U04/U06/U07/U08/U09/U12/U13/U16/U17/U18/U19/U20/U21，以及U10/U15/U22/U23/U24/U25的源时间字段写入。策略评分、筛选、阈值和推荐逻辑未改。
+- 新增规范化测试；U18测试验证完整日期时间被保留、只有ticktime时source_timestamp为missing；U08私有持仓隔离测试也增加时间字段断言。
+- 最终代码提交触发的fact-lineage Runner 50982166241与all-market Runner 50982166226截至13:34仍queued，尚未取得最终通过回执。
+- GitHub Actions最新分支push触发18个工作流同时queued；多文件逐项提交触发大量工作流扇出，是本轮队列积压的重要诱因。后续将批量更新文档并使用[skip ci]避免无代码文档提交再次触发全量测试；不关闭现有工作流。
+- E-50仍开放：新浪主源全市场事实级source_timestamp仍missing；E-51修正的是下游字段语义，不能替代源端时间证据。
