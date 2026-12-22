@@ -55,8 +55,16 @@ class U26Learning(UnitBase):
                                       "name": it.get("name", ""), "reason": it.get("reason", ""),
                                       "score": it.get("score"), "pick_date": r.get("data_date")})
         if not new_cases:
-            return {"status": "skipped", "boxes": {}, "coverage": {"new_cases": 0, "library": len(done)},
-                    "notes": {"reason": "无新案例（历史已全部沉淀）"}}
+            return {"status": "success" if feedback_ingest.get("ingested", 0) else "skipped",
+                    "boxes": {}, "coverage": {"new_cases": 0, "library": len(done),
+                    "ai_feedback_ingested": feedback_ingest.get("ingested", 0),
+                    "ai_feedback_skipped": feedback_ingest.get("skipped", 0),
+                    "ai_feedback_errors": len(feedback_ingest.get("errors", [])),
+                    "ai_feedback_events": feedback_comparison.get("event_count", 0),
+                    "ai_comparison_rows": feedback_comparison.get("comparison_rows", 0)},
+                    "notes": {"reason": "无新传统案例；多 AI 反馈支路已独立执行",
+                    "ai_feedback_errors": feedback_ingest.get("errors", []),
+                    "ai_comparison_path": str(comparison_path)}}
         new_cases = new_cases[: p["max_cases"]]
 
         kline_ok = kline_fail = 0
