@@ -40,8 +40,8 @@ class U26Learning(UnitBase):
                     continue
 
         feedback_ingest = ai_feedback.ingest_all_xiaoyi_outputs(mode=self.mode)
-        feedback_comparison = ai_feedback.build_comparison_report()
-        comparison_path = ai_feedback.save_comparison_report(feedback_comparison)
+        feedback_comparison = ai_feedback.build_comparison_report(mode=self.mode)
+        comparison_path = ai_feedback.save_comparison_report(feedback_comparison, mode=self.mode)
 
         new_cases = []
         raw, watch = [], []
