@@ -21,6 +21,22 @@ class MarketFeedRuntimeTests(unittest.TestCase):
         self.assertEqual(sources.quote_source_timestamp({"ticktime": "13:23:45"}), "missing")
         self.assertEqual(sources.quote_source_timestamp({"ticktime": "10:58:59"}), "missing")
 
+    def test_aggregate_intraday_bars_preserves_time_only_and_ohlc(self):
+        ticks = [
+            {"time": "09:30", "price": 10.0, "cum_volume": 100, "cum_amount": 1000},
+            {"time": "09:31", "price": 10.5, "cum_volume": 150, "cum_amount": 1525},
+            {"time": "09:35", "price": 9.8, "cum_volume": 200, "cum_amount": 2015},
+            {"time": "10:00", "price": 10.2, "cum_volume": 250, "cum_amount": 2525},
+        ]
+        bars = sources.aggregate_intraday_bars(ticks, 5)
+        self.assertEqual(len(bars), 3)
+        self.assertEqual(bars[0]["bucket_start"], "09:30")
+        self.assertEqual((bars[0]["open"], bars[0]["high"], bars[0]["low"], bars[0]["close"]),
+                         (10.0, 10.5, 10.0, 10.5))
+        self.assertEqual(bars[0]["source_time_precision"], "time_only")
+        self.assertEqual(bars[-1]["bucket_start"], "10:00")
+        self.assertEqual(sources.aggregate_intraday_bars(list(reversed(ticks)), 5), [])
+
     def test_quote_source_timestamp_accepts_complete_provider_datetime(self):
         self.assertEqual(
             sources.quote_source_timestamp({"source_timestamp": "2026-12-22 13:23:45"}),
