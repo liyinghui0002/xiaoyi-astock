@@ -93,6 +93,15 @@ class CapitalFlowSourceTests(unittest.TestCase):
         with self.assertRaisesRegex(CapitalFlowProviderError, "symbol_mismatch"):
             AkShareCapitalFlowProvider(WrongAk()).eastmoney_individual_flow_history("600000")
 
+    def test_non_midnight_source_datetime_keeps_full_datetime_precision(self):
+        item = normalize_eastmoney_row({
+            "股票代码": "600000", "日期": "2026-12-22T09:31:15",
+            "主力净流入-净额": "1000万",
+        }, "600000", "2026-12-22")
+        self.assertEqual(item["source_time_precision"], "full_datetime")
+        self.assertEqual(item["source_timestamp"], "2026-12-22T09:31:15")
+        self.assertEqual(item["data_date"], "2026-12-22")
+
     def test_eastmoney_date_only_is_not_promoted_to_full_timestamp(self):
         item = normalize_eastmoney_row({
             "股票代码": "600000", "日期": "2026-12-22T00:00:00",
