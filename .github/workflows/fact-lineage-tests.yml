@@ -12,10 +12,13 @@ on:
       - "tests/test_fact_lineage.py"
       - "tests/test_candidate_t_watch_input.py"
       - "tests/test_candidate_t_runtime.py"
+      - "tests/test_strategy_watch_runtime.py"
+      - "tests/test_ecosystem_runtime.py"
       - "units/u01_leader.py"
       - "units/u02_second_leader.py"
       - "units/u03_old_leader.py"
       - "units/u04_ambush.py"
+      - "units/u05_ecosystem.py"
       - "units/u06_demon_radar.py"
       - "units/u07_omission_scan.py"
       - "units/u09_candidate_t.py"
@@ -33,13 +36,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Compile touched strategy units
-        run: python -m compileall -q units/u01_leader.py units/u02_second_leader.py units/u03_old_leader.py units/u04_ambush.py units/u06_demon_radar.py units/u07_omission_scan.py units/u09_candidate_t.py
-      - name: Import touched strategy units
-        run: python -c "import units.u01_leader, units.u02_second_leader, units.u03_old_leader, units.u04_ambush, units.u06_demon_radar, units.u07_omission_scan, units.u09_candidate_t"
-      - name: Run fact lineage and Candidate-T watch-input unit tests
+      - name: Compile touched units
+        run: python -m compileall -q units/u01_leader.py units/u02_second_leader.py units/u03_old_leader.py units/u04_ambush.py units/u05_ecosystem.py units/u06_demon_radar.py units/u07_omission_scan.py units/u09_candidate_t.py
+      - name: Import touched units
+        run: python -c "import units.u01_leader, units.u02_second_leader, units.u03_old_leader, units.u04_ambush, units.u05_ecosystem, units.u06_demon_radar, units.u07_omission_scan, units.u09_candidate_t"
+      - name: Run fact lineage and unit runtime tests
         run: |
           python -m unittest discover -s tests -p "test_fact_lineage.py" -v
           python -m unittest discover -s tests -p "test_candidate_t_watch_input.py" -v
           python -m unittest discover -s tests -p "test_candidate_t_runtime.py" -v
           python -m unittest discover -s tests -p "test_strategy_watch_runtime.py" -v
+          python -m unittest discover -s tests -p "test_ecosystem_runtime.py" -v
