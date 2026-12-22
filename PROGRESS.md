@@ -131,3 +131,11 @@
 - 历史运行 Run 50746048420 是手动 dispatch，验证了源码克隆、CLI、单元执行和 no_due_task 回执；它没有证明自然定时触发闭环。此次同样严格区分 workflow active、手动成功、schedule 事件、单元真实运行，不把其中任何一项冒充另一项。
 - 复用已验证的排障顺序：先读最新现场和精确 SHA；沿触发事件、Runner、单元门禁、输入数据日期、输出、持久化、回读逐层定位；把测试、部署、真实行情运行分开验收；首条路径失败继续找可用替代证据；修复只落在隔离分支，完成回归后再读回文件和运行日志。
 - 本轮直接应用：没有把缺少 schedule 事件误判为 U01–U27 的业务门禁；反而从真实日志追出 notes.reason 被 Runner 丢弃这一独立可观测性缺陷，局部修复并以 8/8 测试验证。未改 main、未合并、未改 cron、未触碰 U08。
+
+### runtime-data 状态回读与手动 all 运行边界
+
+- runtime-data 分支 facts 目前只有 market_all/2026-12-21；U14 latest.json data_date=2026-12-21、published_at=23:35:02；U01/U09 最新公开输出同为 12-21。没有 12-22 行情事实或单元输出。
+- U18/U20/U21 最新输出 phase=afterhours、replay=true，明确是前一晚复盘，不是 12-22 盘中实时数据。
+- 12-21 23:34 手动 all 组里，U16 watchlist=0，U17 phase=afterhours 并 skipped；由于 all 组在盘后按固定分组顺序运行，U16 先于本轮策略单元，U17 又处于竞价窗口外，所以这不是 08:40 预热或 09:20 竞价的真实窗口验收。
+- U26 在较早的 afterhours 单组运行里 new_cases=0 skipped；后续 all 组又新增 15 个案例（13 success、2 pending）。说明 skipped 是条件回执，必须结合当时输入/窗口/状态理解。
+- 结论：当前 12-22 没有实时 facts；不能把 12-21 历史输出冒充今天实时选股。自动 schedule 缺失已经实际影响了当天数据刷新。
