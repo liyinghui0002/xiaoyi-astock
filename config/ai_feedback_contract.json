@@ -1,0 +1,122 @@
+{
+  "schema_version": "1.0.0",
+  "purpose": "多AI选股反馈信息箱；收集各AI在各业务单元中的公开候选、替补、推荐、观察及状态变化，供U26自我学习横向比较。与shared_pool/facts分离。",
+  "timezone": "Asia/Shanghai",
+  "storage": {
+    "root": "data/ai_feedback",
+    "inbox": "data/ai_feedback/inbox/<ai_id>/<unit_id>/events.jsonl",
+    "latest_projection": "data/ai_feedback/inbox/<ai_id>/<unit_id>/latest.json",
+    "raw_payload": "data/ai_feedback/raw/<ai_id>/<unit_id>/<event_id>.json",
+    "model_registry": "config/ai_registry.json",
+    "comparison_outputs": "data/units/u26_learning/ai_comparisons/",
+    "rule": "events.jsonl is append-only; latest.json is rebuildable projection; preserve original raw payload and source identifiers."
+  },
+  "ai_registry_fields": [
+    "ai_id",
+    "display_name",
+    "provider",
+    "model_name",
+    "model_version",
+    "endpoint_type",
+    "capabilities",
+    "active_from",
+    "active_to",
+    "notes"
+  ],
+  "event_fields": {
+    "event_id": "stable unique id; idempotency key",
+    "ai_id": "originating AI identity",
+    "provider": "model provider",
+    "model_name": "model name",
+    "model_version": "exact model version when known",
+    "unit_id": "originating business unit id; U08 private Position-T is forbidden",
+    "unit_name": "human-readable unit name",
+    "source_run_id": "originating unit or AI run id",
+    "strategy_version": "AI's own strategy/rule version",
+    "recorded_at": "Asia/Shanghai timestamp",
+    "market_date": "A-share trading date",
+    "event_type": "snapshot|promotion|demotion|withdrawal|reentry|correction",
+    "stage": "watch|candidate|backup|recommend|hold|removed",
+    "symbols": "array of {symbol,name,rank,score,confidence,rationale,entry_trigger,invalid_condition,risk_flags,evidence_refs}",
+    "market_regime": "optional market context label",
+    "raw_ref": "pointer to preserved original payload",
+    "supersedes_event_id": "optional correction/replacement link"
+  },
+  "constraints": [
+    "Each AI has a separate ai_id namespace; never overwrite another AI's events or strategy profile.",
+    "Each unit is a separate subfolder; preserve each AI's independent unit-level thinking and output taxonomy.",
+    "Normalize stage names for comparison, but preserve source_stage and original raw payload.",
+    "The same AI+unit+run+event id is idempotent; corrections append a new event and supersedes_event_id rather than editing history.",
+    "Only public strategy outputs are accepted. U08 Position-T real holdings, cost basis, quantity, private notes and private state are strictly excluded.",
+    "No credentials, API keys, passwords, private account data or user holdings in registry or feedback records.",
+    "AI inbox is not shared_pool/facts. Market facts are referenced by fact_ref and remain in shared_pool/facts.",
+    "External AI intake must be scoped append-only to its own ai_id namespace; external AI gets no access to internal unit runtime, private state, or other AI write paths.",
+    "U26 reads inbox and public shared facts, performs comparisons and forward outcome tracking; it may propose changes but never automatically overwrites any production AI strategy."
+  ],
+  "comparison": {
+    "match_keys": [
+      "market_date",
+      "unit_id",
+      "symbol",
+      "stage",
+      "ai_id",
+      "strategy_version",
+      "model_version"
+    ],
+    "evaluation_horizons_trading_days": [
+      1,
+      3,
+      5,
+      10
+    ],
+    "metrics": [
+      "forward_return_pct",
+      "max_adverse_excursion_pct",
+      "max_favorable_excursion_pct",
+      "benchmark_excess_return_pct",
+      "sector_excess_return_pct",
+      "hit_rate",
+      "sample_count"
+    ],
+    "controls": [
+      "same market-date alignment",
+      "no look-ahead bias",
+      "record market regime",
+      "small sample warning",
+      "source freshness and evidence coverage",
+      "separate recommendation quality from execution quality"
+    ]
+  },
+  "units_in_scope": [
+    "u01_leader",
+    "u02_second_leader",
+    "u03_old_leader",
+    "u04_ambush",
+    "u05_ecosystem",
+    "u06_demon_radar",
+    "u07_omission_scan",
+    "u09_candidate_t",
+    "u10_announcement",
+    "u11_theme_sentiment",
+    "u12_risk_profile",
+    "u13_fund_flow",
+    "u14_market_feed",
+    "u15_global_review",
+    "u16_prewarm",
+    "u17_auction",
+    "u18_intraday_scan",
+    "u19_double_check",
+    "u20_afternoon_watch",
+    "u21_tail_watch",
+    "u22_close_archive",
+    "u23_daily_review",
+    "u24_weekly_review",
+    "u25_monthly_review",
+    "u26_learning",
+    "u27_display"
+  ],
+  "excluded_units": [
+    "u08_position_t"
+  ],
+  "implementation_status": "contract_only_pending_ingestion_adapter_and_u26_integration"
+}
