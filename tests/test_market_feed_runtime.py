@@ -37,6 +37,45 @@ class MarketFeedRuntimeTests(unittest.TestCase):
         self.assertEqual(bars[-1]["bucket_start"], "10:00")
         self.assertEqual(sources.aggregate_intraday_bars(list(reversed(ticks)), 5), [])
 
+
+    def test_bar_volume_delta_requires_adjacent_bucket_and_baseline(self):
+        ticks = [
+            {"time": "09:30", "price": 10.0, "cum_volume": 100, "cum_amount": 1000},
+            {"time": "09:31", "price": 10.2, "cum_volume": 150, "cum_amount": 1520},
+            {"time": "09:35", "price": 10.1, "cum_volume": 200, "cum_amount": 2020},
+            {"time": "10:00", "price": 10.3, "cum_volume": 260, "cum_amount": 2620},
+        ]
+        bars = sources.aggregate_intraday_bars(ticks, 5)
+        self.assertEqual(bars[0]["volume_delta_status"], "baseline_unavailable")
+        self.assertEqual(bars[1]["volume_delta_status"], "observed")
+        self.assertEqual(bars[1]["volume_delta"], 50.0)
+        self.assertEqual(bars[2]["volume_delta_status"], "gap_since_previous_bar")
+        self.assertIsNone(bars[2]["volume_delta"])
+
+    def test_bar_cumulative_reset_and_lunch_gap_do_not_create_fake_volume(self):
+        reset = sources.aggregate_intraday_bars([
+            {"time": "09:30", "price": 10.0, "cum_volume": 100},
+            {"time": "09:35", "price": 10.1, "cum_volume": 10},
+        ], 5)
+        self.assertEqual(reset[1]["volume_delta_status"], "cumulative_reset")
+        self.assertIsNone(reset[1]["volume_delta"])
+
+        lunch = sources.aggregate_intraday_bars([
+            {"time": "11:30", "price": 10.0, "cum_volume": 1000},
+            {"time": "13:00", "price": 10.1, "cum_volume": 1500},
+        ], 30)
+        self.assertEqual(lunch[1]["volume_delta_status"], "gap_since_previous_bar")
+        self.assertIsNone(lunch[1]["volume_delta"])
+
+    def test_bar_skips_nonfinite_prices(self):
+        bars = sources.aggregate_intraday_bars([
+            {"time": "09:30", "price": float("nan"), "cum_volume": 10},
+            {"time": "09:31", "price": 10.1, "cum_volume": 20},
+        ], 5)
+        self.assertEqual(len(bars), 1)
+        self.assertEqual(bars[0]["tick_count"], 1)
+        self.assertEqual(bars[0]["close"], 10.1)
+
     def test_market_page_retains_time_only_as_non_timestamp(self):
         raw = [{"symbol": "sh600001", "code": "600001", "name": "样本",
                 "trade": "10.2", "settlement": "10.0", "changepercent": "2.0",
