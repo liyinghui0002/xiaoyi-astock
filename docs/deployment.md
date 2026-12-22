@@ -77,7 +77,7 @@ GitHub 网页 → Actions → xiaoyi-scheduled-run → Run workflow：
 
 - core/unit.py 的 expected_phases 默认是 None；本次逐文件扫描的 U01–U27 类均未配置通用 expected_phases，因此不存在一个统一的基础时段门禁把所有单元拦住。
 - U17 在 analyze() 内自行检查 auction/premarket，只允许集合竞价窗口；若 GitHub 延迟启动到 09:30 后，会按设计 skipped。
-- U16 在共享池没有候选时返回 skipped；U09 在其订阅单元没有公开候选时返回 skipped；U18/U19/U20 在候选或复核对象为空时返回 skipped；U26 在没有新案例时返回 skipped。这些是各单元自己的输入/窗口条件，不是一个单元否决另一个单元。
+- U16 在共享池没有候选时返回 skipped；U09 在其订阅单元没有公开候选时返回 skipped；U17 在竞价窗口外或观察对象为空时返回 skipped；U18/U19/U20/U21 在候选或复核对象为空时返回 skipped；U24/U25 在历史样本为空时返回 skipped；U26 在没有新案例时返回 skipped；U27 在池内没有公开输出时返回 skipped。U22 在没有公共 facts 时返回 insufficient_data。U21 会在非尾盘时标记 replay，不会因时段不同直接退出。这些是各单元自己的输入/窗口条件，不是一个单元否决另一个单元。
 - U01/U09/U13/U18 等需要 market_all；Runner 的 intraday 组先运行 U14，再依次启动策略和观察单元。若 U14 未触发或采集失败，下游会按各自缺失事实逻辑返回 insufficient_data/partial，而不应被误报为中央门禁。
 
 ### 3. 已发现的可观测性缺陷 E-21
