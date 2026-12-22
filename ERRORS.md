@@ -16,7 +16,7 @@
 | E-05 | 唯一键缺 strategy_id | 多策略并存时互相去重 | 唯一索引没含策略 | 唯一索引 (run_id, unit_id, strategy_id, symbol, box) |
 | E-06 | 无实盘/测试隔离 | test/force 写入生产库 | 没有模式隔离 | mode=normal/test → state.sqlite / state.test.sqlite + 池目录分离 |
 | E-07 | 自检结果不落库 | runs.detail 无 selfcheck | 只在返回值里 | save_selfcheck() 写回 runs 表 |
-| E-08 | 自检太弱 | 27/27 通过但问题一堆 | 检查项少 | 扩展为 raw 唯一/评分范围/推荐字段/状态合法/coverage/依赖 facts 新鲜度 |
+| E-08 | 自检太弱 | 27/27 通过但问题一堆 | 检查项少 | 扩展为 raw 唯一/评分范围/推荐字段/状态合法/coverage/依赖事实可用性诊断（不设数据新鲜度硬门禁） |
 | E-09 | config.json 锁死默认参数 | 改代码默认值不生效 | 首次生成的旧默认被永久覆盖 | 用户 config 只覆盖显式键；规则版本快照=合并后参数 |
 | E-10 | 无单实例锁 | cron 重入并发写库 | 无互斥 | flock(.lock)，拿不到锁返回 skipped(already_running) |
 | E-11 | 全市场分页漂移 | 盘中翻页重复/漏股 | 按涨跌幅排序分页 | 按 symbol 去重 + 与 market_count 对账，gap 入 coverage |
@@ -28,7 +28,7 @@
 | E-17 | 系统从不自动运行、手动也无入口 | 仓库无 .github/workflows、无任何 cron/启动器 | 把"无中央调度器"误解为"不需要外部启动器"；部署层整体缺失 | 新增 GitHub Actions 工作流（外部闹钟）+ ci/run_group.py 分组启动 + runtime-data 分支状态中转；见 docs/deployment.md |
 | E-18 | 空状态库误提交到公共仓库根目录 | 根目录出现 u01_leader（SQLite，各表 0 行） | 提交时未过滤运行产物 | 删除该文件；.gitignore 增加 *.sqlite 全局排除；snapshot 中转走独立分支白名单 |
 | E-19 | 分组 Runner 未隔离单元完整生命周期异常 | 单元构造、参数配置、run 外围或 close 抛异常时可能终止当前分组，后续单元不再启动 | 原实现仅靠 UnitBase.analyze 内部捕获，外层采用 try/finally 但没有逐单元 except | 新增 _run_one() 包裹构造/配置/运行/关闭；异常写入该单元失败回执并继续后续单元；组状态区分 partial；增加隔离回归测试 |
-| E-20 | 计划 cron 未产生 schedule 运行回执 | 2026-12-22 09:20/09:35 等计划时点无 Actions schedule 事件；workflow active、main 为默认分支 | 当前可见证据指向 GitHub 尚未创建 schedule 运行事件；没有证据支持“workflow_dispatch 可用但 schedule 被事件策略单独禁止”。GitHub 官方列出的候选包括调度高负载延迟/丢弃，以及关联 actor 被停用/删除/撤销；本仓库手动运行 actor=liyinghui0002 曾成功，最终原因仍未证实；不能归咎于单元门禁 | 保留运行证据；核对工作流启用、默认分支、活动情况、cron 映射与 actor；将 schedule 视为 best-effort，后续评估独立心跳/缺席告警 |
+| E-20 | 计划 cron 未产生 schedule 运行回执 | 2026-12-22 09:20/09:35 等计划时点无 Actions schedule 事件；workflow active、main 为默认分支 | 当前可见证据指向 GitHub 尚未创建 schedule 运行事件；没有证据支持“workflow_dispatch 可用但 schedule 被事件策略单独禁止”。GitHub 官方列出的候选包括调度高负载延迟/丢弃，以及关联 actor 被停用/删除/撤销；本仓库手动运行 actor=liyinghui0002 曾成功，最终原因仍未证实；不能归咎于单元门禁 | 保留运行证据；核对工作流启用、默认分支、cron 映射与 actor；来源探针 8/8 已通过；当前继续定位 GitHub 为什么没有创建 schedule 事件，不新增数据新鲜度门禁 |
 | E-21 | Runner 汇总丢失单元 skipped 原因 | UnitBase 将跳过原因放在 receipt.notes.reason；Runner 只挑选顶层 reason，最终 CI 回执常显示 reason=null | 压缩回执时过滤掉 notes/phase，导致无法从工作日志直接辨别时段门禁、无候选、无新案例 | 新增 _summary_receipt() 提取 notes.reason、phase 并保留 notes；Step Summary 增加原因列；增加回归测试（独立分支 8/8 通过；未合入 main） |
 
 ## 二、通用防错规则（接手必读）
