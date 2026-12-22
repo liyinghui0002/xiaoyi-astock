@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from core import facts, pool
+from core import facts, unit_exchange
 from core.unit import UnitBase
 
 
@@ -30,11 +30,11 @@ class U16Prewarm(UnitBase):
             return {"status": "insufficient_data", "boxes": {}, "coverage": {"fact": "missing"},
                     "notes": {"reason": "共享池无 market_all（最近快照），请先运行 u14_market_feed"}}
         rows = {s["symbol"]: s for s in fact["payload"]}
-        ann = (pool.read_output("u10_announcement", mode=self.mode) or {}).get("payload") or {}
+        ann = (unit_exchange.read_output("u10_announcement", mode=self.mode) or {}).get("payload") or {}
 
         watch, raw = [], []
         for uid in p["strategy_units"]:
-            rec = pool.read_output(uid, mode=self.mode)
+            rec = unit_exchange.read_output(uid, mode=self.mode)
             payload = (rec or {}).get("payload") or {}
             for box in ("recommend", "candidate"):
                 for it in payload.get(box) or []:
@@ -54,7 +54,7 @@ class U16Prewarm(UnitBase):
                                      "amount_yi": round(s["amount"] / 1e8, 2),
                                      "announcement_categories": ann_cats,
                                      "fact_ref": {"kind": "market_all", "data_date": fact["data_date"]}},
-                        "source_ids": [f"pool:{uid}", "fact:market_all"],
+                        "source_ids": [f"unit:{uid}", "fact:market_all"],
                         "source_timestamp": str(s.get("ticktime") or "missing"),
                         "risks": ["预热清单基于最近快照，开盘前集合竞价可能改变价位"],
                         "invalid_conditions": ["集合竞价大幅高低开导致关键价位失效"],
