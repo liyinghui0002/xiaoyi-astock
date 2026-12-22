@@ -57,6 +57,7 @@ def _run_one(uid: str, cls, mode: str, force: bool) -> dict:
         receipt = unit.run()
         if not isinstance(receipt, dict):
             raise TypeError("unit.run() 必须返回 dict 回执")
+        receipt.setdefault("unit_id", uid)
     except Exception as exc:  # noqa: BLE001 —— Runner 外围异常也必须局部隔离
         receipt = {"unit_id": uid, "status": "failed",
                    "failure_stage": stage, "error_type": type(exc).__name__}
@@ -69,7 +70,7 @@ def _run_one(uid: str, cls, mode: str, force: bool) -> dict:
                     receipt = {"unit_id": uid, "status": "failed"}
                 receipt.setdefault("unit_id", uid)
                 receipt["cleanup_error_type"] = type(exc).__name__
-                if receipt.get("status") not in {"failed", "skipped", "insufficient_data"}:
+                if receipt.get("status") != "failed":
                     previous = receipt.get("status")
                     receipt.update({"status": "failed", "failure_stage": "close",
                                     "previous_status": previous})
