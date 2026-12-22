@@ -53,7 +53,7 @@ PLANNED = {
     "u09_candidate_t": "Candidate-T 非持仓做T", "u10_announcement": "公告/公司事件/政策情报",
     "u11_theme_sentiment": "题材/产业链/社会舆情情报", "u12_risk_profile": "公司历史与风险背景档案",
     "u13_fund_flow": "资金行为与市场资金数据", "u14_market_feed": "公共行情采集与快照",
-    "u15_premarket": "盘前外部市场回顾", "u16_warmup": "交易日预热",
+    "u15_premarket": "盘前外部市场回顾", "u16_prewarm": "交易日预热",
     "u17_auction": "集合竞价观察", "u18_intraday_scan": "盘中动态扫描",
     "u19_review": "二次扫描与复核", "u20_afternoon": "午后动态观察",
     "u21_close": "尾盘观察", "u22_archive": "收盘归档与当日复盘",
