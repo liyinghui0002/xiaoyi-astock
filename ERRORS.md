@@ -198,3 +198,12 @@
 - 根因：脚本位于ci/，直接执行时Python搜索路径未包含仓库根目录；与E-26、E-28同类。
 - 处理：在脚本导入CLI前计算仓库ROOT并插入sys.path，沿用历史已验证修复方式；不改U15或sources业务逻辑。
 - 证据：修复提交 5543d62f1b77b1d6663a206a335020940eb8bac0，待Runner复验；本次失败发生在接口请求前，不产生外部数据或生产写入。
+
+
+### E-36 U16注册表规划ID与实际实现ID不一致（2026-12-22，已定位并修复待Runner复验）
+
+- 现象：U16 CLI测试执行 run u16_warmup 时返回 not_implemented，而不是进入UnitBase。
+- 定位：units/u16_prewarm.py 与 registry.UNITS 中实际 unit_id 为 u16_prewarm；registry.PLANNED 却使用 u16_warmup，导致CLI规划清单与实际注册键不一致。
+- 根因：注册表的PLANNED键与类的unit_id不一致，U16代码虽然存在且被UNITS注册，但以规划表中的旧别名启动会被CLI判为未实现。
+- 处理：将 registry.PLANNED 的键统一为 u16_prewarm；测试和真实数据Runner均改用实际注册ID。未修改U16业务逻辑、候选汇总、关键价位计算或公告拼接。
+- 证据：Runner 50967265362 / job 157343801880 与PR检查Runner 50967271690、50967305699均复现 not_implemented；修复提交 registry ac71625fb3b0212c76aaad884b3f0496d3ce73ea、测试 4083722afbefbbfe2684f55603a77696bb7743f2、真实数据Runner脚本 e9dfa58590acca38ecd0f0ddbb46c88624137e1b，等待复验。
