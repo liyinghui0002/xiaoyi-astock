@@ -4,6 +4,7 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import sqlite3
 import sys
 import tempfile
 from pathlib import Path
@@ -61,8 +62,17 @@ def main() -> int:
             u22_code, u22_receipt = run_cli(["run", "u22_close_archive", "--test"])
             output_file = shared_test / "outputs" / "u22_close_archive" / "latest.json"
             output = json.loads(output_file.read_text(encoding="utf-8"))["payload"] if output_file.exists() else {}
-            facts_index = output.get("facts") or {}
-            archived = output.get("outputs") or []
+            archive_db = units_data / "u22_close_archive" / "state.test.sqlite"
+            archive_evidence = {}
+            if archive_db.exists():
+                db = sqlite3.connect(archive_db)
+                try:
+                    row = db.execute("SELECT evidence_snapshot FROM events WHERE run_id=? AND box='watch'", (u22_receipt.get("run_id"),)).fetchone()
+                    archive_evidence = json.loads(row[0]) if row else {}
+                finally:
+                    db.close()
+            facts_index = archive_evidence.get("facts_index") or {}
+            archived = archive_evidence.get("outputs") or []
             summary = {
                 "u14": {"exit_code": u14_code, "status": u14_receipt.get("status"),
                         "market_rows": len(market.get("payload") or []), "data_date": market.get("data_date"),
