@@ -138,6 +138,23 @@ class CapitalFlowSourceTests(unittest.TestCase):
         self.assertEqual(second, ["600000", "000001"])
         self.assertEqual(second_audit["next_cursor"], 2)
 
+    def test_provider_adapter_version_is_retained_with_evidence(self):
+        class VersionedProvider:
+            version = "1.20.88"
+            def ths_individual_flow_rank(self):
+                return [{
+                    "股票代码": "600000", "净额": "1亿",
+                    "日期": "2026-12-23",
+                }]
+            def eastmoney_individual_flow_history(self, symbol):
+                return []
+
+        evidence, audit = collect_vendor_flow_evidence(
+            VersionedProvider(), ["600000"], "2026-12-23", eastmoney_limit=0
+        )
+        self.assertEqual(audit["adapter_version"], "1.20.88")
+        self.assertEqual(evidence["600000"][0]["adapter_version"], "1.20.88")
+
     def test_stale_rows_are_retained_but_marked_stale(self):
         item = normalize_eastmoney_row({
             "股票代码": "600000", "日期": "2026-12-19",
