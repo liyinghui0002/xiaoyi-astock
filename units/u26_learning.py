@@ -69,6 +69,19 @@ class U26Learning(UnitBase):
                             "pick_run_id": record.get("run_id"),
                         }
 
+        # Pending cases are owned by U26; they must remain verifiable even if
+        # their original shared-pool output ages out of the history window.
+        for key, previous in latest_cases.items():
+            if previous.get("outcome") != "pending" or key in picks:
+                continue
+            picks[key] = {
+                "key": key, "unit": previous.get("unit", ""),
+                "symbol": previous.get("symbol", ""), "name": previous.get("name", ""),
+                "reason": previous.get("reason", ""), "score": previous.get("score"),
+                "pick_date": previous.get("pick_date", ""),
+                "pick_run_id": previous.get("pick_run_id"),
+            }
+
         cases_to_check = sorted(picks.values(), key=lambda x: (x["pick_date"], x["unit"], x["symbol"]))
         if not cases_to_check:
             return {
