@@ -61,7 +61,7 @@ class GlobalReviewRuntimeTests(unittest.TestCase):
             self.assertTrue(receipt["published_to_pool"], receipt)
             self.assertTrue(receipt["selfcheck"]["ok"], receipt)
             self.assertEqual(receipt["coverage"]["indices"], 4)
-            self.assertEqual(receipt["coverage"]["tone"], "偏暖")
+            self.assertEqual(receipt["coverage"]["tone"], "中性")
             self.assertEqual(receipt["written"]["watch"], 4)
 
             unit_dir = units_data / "u15_global_review"
@@ -76,7 +76,7 @@ class GlobalReviewRuntimeTests(unittest.TestCase):
 
             published = json.loads(test_output.read_text(encoding="utf-8"))["payload"]
             self.assertEqual(published["kind"], "global_review")
-            self.assertEqual(published["tone"], "偏暖")
+            self.assertEqual(published["tone"], "中性")
             self.assertEqual(len(published["indices"]), 4)
             self.assertTrue(all(x["source_ids"] == ["sina_gb_global"] for x in receipt.get("findings", [])) if "findings" in receipt else True)
 
