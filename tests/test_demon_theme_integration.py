@@ -16,7 +16,8 @@ import core.pool as pool
 
 class DemonThemeIntegrationTests(unittest.TestCase):
     def run_u06(self, with_theme: bool, top_only: bool = False,
-                with_announcement: bool = False, with_risk: bool = False):
+                with_announcement: bool = False, with_risk: bool = False,
+                risk_data_date: str = "2026-12-22"):
         tmp = tempfile.TemporaryDirectory(prefix="xiaoyi-u06-u11-link-")
         self.addCleanup(tmp.cleanup)
         root = Path(tmp.name)
@@ -75,13 +76,16 @@ class DemonThemeIntegrationTests(unittest.TestCase):
                     mode="test", rule_version="v2.0.0", run_id="fixture-u10-run",
                 ))
             if with_risk:
-                self.assertTrue(pool.publish(
-                    "u12_risk_profile",
-                    {"kind": "risk_profile", "high_risk": [{
-                        "symbol": symbol, "name": "测试科技", "flags": ["PE异常(250)", "小市值风险"],
-                    }]},
-                    mode="test", rule_version="v2.0.0", run_id="fixture-u12-run",
-                ))
+                with patch.object(pool, "today_str", return_value=risk_data_date):
+                    self.assertTrue(pool.publish(
+                        "u12_risk_profile",
+                        {"kind": "risk_profile",
+                         "high_risk": [{"symbol": symbol, "name": "测试科技",
+                                        "flags": ["PE异常(250)", "小市值风险"]}],
+                         "persistent_risk": [{"symbol": symbol, "name": "测试科技",
+                                              "flags": ["PE异常(250)", "小市值风险"]}]},
+                        mode="test", rule_version="v2.0.0", run_id="fixture-u12-run",
+                    ))
             stdout = io.StringIO()
             with contextlib.redirect_stdout(stdout):
                 exit_code = cli.main(["run", "u06_demon_radar", "--test"])
@@ -162,6 +166,20 @@ class DemonThemeIntegrationTests(unittest.TestCase):
         self.assertEqual(standalone_evidence["risk_context"]["status"], "u12_output_unavailable")
         self.assertNotIn("pool:u10_announcement", standalone_sources)
         self.assertNotIn("pool:u12_risk_profile", standalone_sources)
+        self.assertEqual(linked_score, standalone_score)
+
+
+    def test_u06_accepts_weekly_u12_persistent_risk_snapshot_within_seven_days(self):
+        linked, evidence, source_ids, linked_score = self.run_u06(
+            with_theme=False, with_risk=True, risk_data_date="2026-12-18")
+        standalone, _, _, standalone_score = self.run_u06(with_theme=False)
+        self.assertEqual(evidence["risk_context"]["status"], "matched_prior_snapshot")
+        self.assertEqual(evidence["risk_context"]["snapshot_date"], "2026-12-18")
+        self.assertEqual(evidence["risk_context"]["age_days"], 4)
+        self.assertIn("PE异常(250)", evidence["risk_context"]["flags"])
+        self.assertIn("pool:u12_risk_profile", source_ids)
+        self.assertEqual(linked["coverage"]["u12_output_available"], True)
+        self.assertEqual(linked["coverage"]["u12_output_age_days"], 4)
         self.assertEqual(linked_score, standalone_score)
 
 if __name__ == "__main__":

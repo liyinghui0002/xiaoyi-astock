@@ -4,6 +4,7 @@
 """
 from __future__ import annotations
 
+from datetime import date
 from typing import Any
 
 from core import facts, pool, sources
@@ -87,10 +88,23 @@ class U06DemonRadar(UnitBase):
                 }
 
         risk_output = pool.read_output("u12_risk_profile", mode=self.mode) or {}
-        risk_fresh = bool(risk_output) and risk_output.get("data_date") == fact.get("data_date")
-        risk_payload = (risk_output.get("payload") or {}) if risk_fresh else {}
+        risk_date = risk_output.get("data_date")
+        risk_age_days = None
+        if risk_date:
+            try:
+                risk_age_days = (date.fromisoformat(fact["data_date"]) - date.fromisoformat(risk_date)).days
+            except (TypeError, ValueError):
+                risk_age_days = None
+        # U12 is weekly: accept persistent background flags for up to 7 calendar days.
+        # Daily limit-down flags are excluded from this rolling snapshot by U12.
+        risk_usable = bool(risk_output) and risk_age_days is not None and 0 <= risk_age_days <= 7
+        risk_fresh = risk_usable and risk_age_days == 0
+        risk_payload = (risk_output.get("payload") or {}) if risk_usable else {}
         risk_by_symbol: dict[str, list[str]] = {}
-        for record in risk_payload.get("high_risk") or []:
+        risk_records = risk_payload.get("persistent_risk")
+        if risk_records is None and risk_fresh:
+            risk_records = risk_payload.get("high_risk") or []
+        for record in risk_records or []:
             sym = record.get("symbol")
             if sym:
                 risk_by_symbol[sym] = record.get("flags") or []
@@ -124,9 +138,12 @@ class U06DemonRadar(UnitBase):
                                            ("u10_output_available_no_match" if announcement_fresh else
                                             ("u10_output_stale" if announcement_output else "u10_output_unavailable")),
                                            **announcement_by_symbol.get(s["symbol"], {})},
-                  "risk_context": {"status": "matched" if risk_by_symbol.get(s["symbol"]) else
-                                   ("u12_output_available_no_match" if risk_fresh else
+                  "risk_context": {"status": ("matched" if risk_age_days == 0 else "matched_prior_snapshot")
+                                                   if risk_by_symbol.get(s["symbol"]) else
+                                   ("u12_output_available_no_match" if risk_usable else
                                     ("u12_output_stale" if risk_output else "u12_output_unavailable")),
+                                   "snapshot_date": risk_date if risk_by_symbol.get(s["symbol"]) else None,
+                                   "age_days": risk_age_days if risk_usable else None,
                                    "flags": risk_by_symbol.get(s["symbol"], [])}}
             item = {
                 "symbol": s["symbol"], "name": s["name"], "score": score,
@@ -179,7 +196,8 @@ class U06DemonRadar(UnitBase):
                     "u11_hot_themes": len(hot_themes),
                     "u10_output_available": announcement_fresh,
                     "u10_announcement_context_matched": sum(1 for s in pre if announcement_by_symbol.get(s["symbol"])),
-                    "u12_output_available": risk_fresh,
+                    "u12_output_available": risk_usable,
+                    "u12_output_age_days": risk_age_days if risk_usable else None,
                     "u12_risk_context_matched": sum(1 for s in pre if risk_by_symbol.get(s["symbol"]))}
         return {
             "status": "success", "boxes": boxes, "coverage": coverage,
@@ -192,5 +210,6 @@ class U06DemonRadar(UnitBase):
             "notes": {"pre_filtered": len(pre), "u11_theme_context_matched": theme_matched,
                       "u11_hot_theme_context_matched": hot_theme_matched,
                       "u11_output_available": bool(theme_output), "u11_output_fresh": theme_output_fresh,
-                      "u10_output_fresh": announcement_fresh, "u12_output_fresh": risk_fresh},
+                      "u10_output_fresh": announcement_fresh, "u12_output_usable": risk_usable,
+                      "u12_output_age_days": risk_age_days},
         }

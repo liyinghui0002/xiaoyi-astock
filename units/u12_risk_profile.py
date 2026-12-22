@@ -77,5 +77,11 @@ class U12RiskProfile(UnitBase):
                 "publish": {"kind": "risk_profile",
                             "high_risk": [{"symbol": i["symbol"], "name": i["name"],
                                            "flags": i["evidence"]["flags"][:3]} for i in risk[:20]],
+                            "persistent_risk": [{"symbol": i["symbol"], "name": i["name"],
+                                                 "flags": [flag for flag in i["evidence"]["flags"]
+                                                           if flag != "当日跌停/接近跌停"]}
+                                                for i in risk
+                                                if any(flag != "当日跌停/接近跌停"
+                                                       for flag in i["evidence"]["flags"])],
                             "fact_ref": fact_ref},
                 "notes": {"flagged": len(flagged), "note": "风险仅提示，不作为策略自动否决条件"}}
