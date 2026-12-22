@@ -71,7 +71,16 @@ def _stage(staging: Path) -> None:
                     dst = staging / "data" / "units" / ud.name / fname
                     dst.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copy2(src, dst)
-            # Unit-owned exports are persisted under their owning unit, not in shared_pool.\n            export_src = ud / "exports"\n            if export_src.exists():\n                shutil.copytree(export_src, staging / "data" / "units" / ud.name / "exports")\n            # Unit-owned research files are persisted independently of other units.
+            # Persist only production exports under the unit that owns them.
+            # Test exports and U08 private Position-T exports are excluded.
+            export_src = ud / "exports"
+            if export_src.is_dir():
+                dst_export = staging / "data" / "units" / ud.name / "exports"
+                dst_export.mkdir(parents=True, exist_ok=True)
+                for fname in ("latest.json", "events.jsonl"):
+                    src_export = export_src / fname
+                    if src_export.is_file():
+                        shutil.copy2(src_export, dst_export / fname)
             # Only explicitly reviewed paths are copied; never sweep arbitrary files.
             for rel in PRIVATE_ARTIFACTS.get(ud.name, ()):
                 src = ud / rel
