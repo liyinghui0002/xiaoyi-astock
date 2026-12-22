@@ -1,4 +1,4 @@
-"""U07 omission audit compares five strategy units and includes their watch boxes."""
+"""U07 omission audit requires complete same-day strategy coverage."""
 import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -45,11 +45,28 @@ class OmissionScanAttributionTests(unittest.TestCase):
             "u18_intraday_scan": {"data_date": "2026-12-22", "payload": {"watch": [{"symbol": "sh600001"}]}},
         })
         item = out["boxes"]["raw"][0]
-        self.assertTrue(item["evidence"]["omitted_by_others"])
+        self.assertIsNone(item["evidence"]["omitted_by_others"])
+        self.assertEqual(item["evidence"]["omission_status"], "unknown_incomplete_strategy_output_coverage")
         self.assertEqual(item["evidence"]["other_strategy_refs"], [])
+        self.assertEqual(out["coverage"]["omitted_count"], 0)
+        self.assertEqual(out["coverage"]["omission_unknown_count"], 1)
+        self.assertFalse(out["coverage"]["omission_coverage_complete"])
+
+
+    def test_omission_is_confirmed_only_when_all_five_same_day_outputs_are_fresh(self):
+        units = ("u01_leader", "u02_second_leader", "u03_old_leader",
+                 "u04_ambush", "u06_demon_radar")
+        outputs = {uid: {"data_date": "2026-12-22", "payload": {
+            "recommend": [], "candidate": [], "watch": []
+        }} for uid in units}
+        out = self._run(outputs)
+        item = out["boxes"]["raw"][0]
+        self.assertTrue(item["evidence"]["omitted_by_others"])
+        self.assertEqual(item["evidence"]["omission_status"],
+                         "confirmed_absent_from_five_fresh_strategy_outputs")
+        self.assertTrue(item["evidence"]["strategy_output_coverage_complete"])
         self.assertEqual(out["coverage"]["omitted_count"], 1)
-
-
+        self.assertEqual(out["coverage"]["omission_unknown_count"], 0)
     def test_cross_day_review_appends_prior_omission_outcome(self):
         import json
 
@@ -104,8 +121,10 @@ class OmissionScanAttributionTests(unittest.TestCase):
                            "payload": {"watch": [{"symbol": "sh600001"}]}},
         })
         item = out["boxes"]["raw"][0]
-        self.assertTrue(item["evidence"]["omitted_by_others"])
+        self.assertIsNone(item["evidence"]["omitted_by_others"])
+        self.assertEqual(item["evidence"]["omission_status"], "unknown_incomplete_strategy_output_coverage")
         self.assertEqual(item["evidence"]["other_strategy_refs"], [])
+        self.assertEqual(out["coverage"]["omission_unknown_count"], 1)
         self.assertEqual(out["coverage"]["strategy_output_coverage"]["stale"][0]["unit_id"],
                          "u01_leader")
 
