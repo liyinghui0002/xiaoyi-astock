@@ -78,7 +78,7 @@ class AnnouncementRelationTests(unittest.TestCase):
         from units.u12_risk_profile import U12RiskProfile
         self.assertEqual(U10Announcement.rule_version, "v2.0.1")
         self.assertEqual(U11ThemeSentiment.rule_version, "v2.0.1")
-        self.assertEqual(U12RiskProfile.rule_version, "v2.0.1")
+        self.assertEqual(U12RiskProfile.rule_version, "v2.0.2")
 
     def test_only_same_market_date_announcement_output_is_linked(self):
         from core.event_relations import announcement_events_by_symbol

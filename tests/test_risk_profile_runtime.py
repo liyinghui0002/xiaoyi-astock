@@ -57,6 +57,12 @@ class RiskProfileRuntimeTests(unittest.TestCase):
                          "publish_date": "2026-12-22", "published_date_precision": "date_only",
                          "available_at": "2026-12-22T10:01:00+08:00",
                          "event_status": "observed", "verification_status": "unverified_listing"
+                     }, {
+                         "event_id": "sina_bulletin:test-u12-unflagged", "event_version": "v1",
+                         "title": "正常样本公司收到股权质押公告", "category": "股权",
+                         "publish_date": "2026-12-22", "published_date_precision": "date_only",
+                         "available_at": "2026-12-22T10:02:00+08:00",
+                         "event_status": "observed", "verification_status": "unverified_listing"
                      }]}]},
                     mode="test", rule_version="v2.0.0", run_id="fixture-u10-run",
                 )
@@ -77,6 +83,8 @@ class RiskProfileRuntimeTests(unittest.TestCase):
                 self.assertEqual(receipt["coverage"]["announcement_context_status"], "matched")
                 self.assertEqual(receipt["coverage"]["announcement_linked_risk_symbols"], 1)
                 self.assertEqual(receipt["coverage"]["announcement_linked_events"], 1)
+                self.assertEqual(receipt["coverage"]["announcement_watch_symbols"], 2)
+                self.assertEqual(receipt["coverage"]["announcement_watch_events"], 2)
 
                 test_db = units_data / "u12_risk_profile" / "state.test.sqlite"
                 production_db = units_data / "u12_risk_profile" / "state.sqlite"
@@ -94,6 +102,8 @@ class RiskProfileRuntimeTests(unittest.TestCase):
                 self.assertIn("ST/风险警示", payload["high_risk"][0]["flags"])
                 self.assertEqual(payload["high_risk"][0]["event_refs"][0]["event_id"], "sina_bulletin:test-u12")
                 self.assertEqual(payload["high_risk"][0]["event_refs"][0]["verification_status"], "unverified_listing")
+                self.assertIn("sz000002", [x["symbol"] for x in payload["announcement_watch"]])
+                self.assertEqual(next(x for x in payload["announcement_watch"] if x["symbol"] == "sz000002")["risk_signal_status"], "unverified_listing")
                 self.assertEqual(payload["persistent_risk"][0]["symbol"], "sh600001")
                 self.assertIn("ST/风险警示", payload["persistent_risk"][0]["flags"])
                 self.assertNotIn("当日跌停/接近跌停", payload["persistent_risk"][0]["flags"])
