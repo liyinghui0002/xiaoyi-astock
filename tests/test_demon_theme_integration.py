@@ -201,6 +201,7 @@ class DemonThemeIntegrationTests(unittest.TestCase):
         self.assertEqual(evidence["fund_flow_context"]["price_vs_vwap_pct"], 1.8)
         self.assertIn("pool:u13_fund_flow", source_ids)
         self.assertEqual(linked["coverage"]["u13_fund_flow_context_matched"], 1)
+        self.assertIn("u13_fund_flow", {x["unit_id"] for x in linked["consumed_outputs"]})
         self.assertEqual(standalone_evidence["fund_flow_context"]["status"], "u13_output_unavailable")
         self.assertNotIn("pool:u13_fund_flow", standalone_sources)
         self.assertEqual(linked_score, standalone_score)
