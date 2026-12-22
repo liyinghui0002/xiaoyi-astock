@@ -1035,3 +1035,10 @@
 - 新增/扩展测试：新浪time-only映射、完整时间戳拒绝/接受、5m/30m聚合、乱序拒绝、U09 evidence bar输出。CI workflow已纳入回归。
 - 提交链：`399fce4`、`9bab048`、`92b1664`、`74cb8a6`、`8fa206b`、`818f55b`、`4408fda`、`83bc04e`。
 - 验证状态：代码已写入隔离分支；CI尚待运行回执。5m/30m当前是候选级分钟tick聚合，不是全市场完整bar历史服务；U09跨运行1/3/6分钟前瞻结果回标、U07跨日遗漏反向复盘仍是并行下一批。
+
+### 2026-12-22｜源时间精度与Candidate-T 5m/30m bar专项CI验证通过
+
+- 最终head `ba0276f0767a4e9c1ae1779d73889490927a9f14`；fact-lineage workflow Run `51019580661` completed/success（同一head另一个Run `51019574080`亦success）。
+- compile touched units、import touched units及工作流内runtime测试均通过；新增/扩展测试通过：U09 5m/30m bar输出、OHLC聚合、乱序tick拒绝、Sina time-only字段保留与完整source_timestamp拒绝升级。
+- 首轮Run `51019326423`失败：测试样本只包含09:30、09:31、09:35，三条均属于同一个30m桶；测试误期望两个桶。修正测试预期为一个桶，未改生产聚合逻辑；后续head CI通过。
+- 本轮只证明合成测试和专项CI通过；尚未证明真实全市场Runner中的候选bar覆盖、生产自然schedule或跨日成熟回标。
