@@ -1,0 +1,31 @@
+name: all-market-live-test
+
+on:
+  push:
+    branches: [gpt/p0-fact-lineage-20261222]
+    paths:
+      - "ci/run_all_market_live_test.py"
+      - ".github/workflows/all-market-live-test.yml"
+      - "ci/run_group.py"
+      - "registry.py"
+      - "cli.py"
+      - "units/u*.py"
+      - "core/sources.py"
+      - "core/facts.py"
+      - "core/pool.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  all-public-units-live-market:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run every public unit against real market facts in isolated test mode (U08 private positions excluded)
+        run: python ci/run_all_market_live_test.py
