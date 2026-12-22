@@ -243,3 +243,11 @@ U13时间精度边界最新fact-lineage Run 51128936970/51128949072通过，119�
 - 跨日复盘仅处理已确认遗漏；新增覆盖未知计数与完整性字段，U07规则版本v2.1.1。
 - fact-lineage Run 51133886117 / Job 157911494135 completed/success，29组/126项测试通过；覆盖完整正向场景、部分覆盖unknown、stale输出unknown及下游输出不参与判断。
 - 真实全市场隔离Runner Run 51133851996仍待回执；当前没有宣称全市场长期漏选效果已验证。策略评分/阈值与其他单元未改变。
+
+
+## 10.5 2026-12-23｜Candidate-T前瞻回标的基线就绪过滤
+
+- Candidate-T早期research watch仍完整保留；但只有已经进入eligible评估且具备intraday.last_time/last_price基线的观察，才进入后续分钟回标请求。
+- 无基线/未达到日内适配条件的研究样本不会被删除，也不会反复触发无法产生标签的分钟源请求。
+- U09 rule_version v2.1.1；fact-lineage Run 51134477435 / Job 157913600797 completed/success，29组/127项测试通过。
+- 最新U09全市场隔离Runner Run 51134496986仍在执行；真实跨运行标签成熟度仍待盘中样本积累。
