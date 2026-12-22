@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from core import facts, pool
+from core import facts, pool, sources
 from core.clock import today_str
 from core.unit import UnitBase
 
@@ -56,7 +56,7 @@ class U22CloseArchive(UnitBase):
                         "reason": f"{uid} 当日公开输出：recommend {n_rec} / candidate {n_cand} / 其他 {n_obs}",
                         "evidence": {"unit": uid, "kind": kind, "recommend": n_rec, "candidate": n_cand,
                                      "published_at": rec.get("published_at")},
-                        "source_ids": [f"pool:{uid}"], "source_timestamp": str(rec.get("published_at") or day),
+                        "source_ids": [f"pool:{uid}"], "source_timestamp": sources.quote_source_timestamp({"source_timestamp": rec.get("published_at")}),
                         "risks": [], "invalid_conditions": []})
 
         item = {
