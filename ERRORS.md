@@ -512,3 +512,6 @@
 - Runner修复：区分research_watch与t_eligible，只对t_eligible检查1/3/6分钟证据；分别核对事件行数和coverage。
 - 回归测试覆盖早期样本留存、过期输出排除、分钟评估样本隔离、共享池精简输出及test/production隔离。
 - 预防：任何候选入口必须分别定义研究留存条件和子任务执行条件；数据日期不一致的上游输出不得与当前行情事实混合。
+
+
+- E-64验证过程补充：首轮CI发现旧mock输出缺少共享池必有的data_date；补齐fixtures后，第二轮CI发现测试在同一run_id下重复插入已由宽入口写入watch的symbol，触发既有events唯一键保护。现将源缺失夹具使用独立symbol；不修改唯一键、不放宽事件去重契约。

@@ -152,7 +152,7 @@ class CandidateTRuntimeTests(unittest.TestCase):
                         "INSERT INTO events(unit_id,strategy_id,symbol,name,box,event_time,current_status,"
                         "reason,evidence_snapshot,collected_at,rule_version,run_id) "
                         "VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
-                        ("u09_candidate_t", "u09_candidate_t", "sh600002", "源缺失样本", "watch",
+                        ("u09_candidate_t", "u09_candidate_t", "sh600004", "源缺失样本", "watch",
                          "2026-12-22 10:03:00", "stay", "fixture source unavailable",
                          json.dumps({"intraday": None, "minute_window_observations": {},
                                      "t_eligibility": "eligible"}),
