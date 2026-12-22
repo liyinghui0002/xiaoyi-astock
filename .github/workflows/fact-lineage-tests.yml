@@ -27,6 +27,7 @@ on:
       - "tests/test_fund_flow_runtime.py"
       - "tests/test_position_t_runtime.py"
       - "tests/test_market_feed_runtime.py"
+      - "tests/test_intraday_bars.py"
       - "tests/test_global_review_runtime.py"
       - "tests/test_prewarm_runtime.py"
       - "tests/test_auction_runtime.py"
@@ -103,6 +104,7 @@ jobs:
           python -m unittest discover -s tests -p "test_fund_flow_runtime.py" -v
           python -m unittest discover -s tests -p "test_position_t_runtime.py" -v
           python -m unittest discover -s tests -p "test_market_feed_runtime.py" -v
+          python -m unittest discover -s tests -p "test_intraday_bars.py" -v
           python -m unittest discover -s tests -p "test_global_review_runtime.py" -v
           python -m unittest discover -s tests -p "test_prewarm_runtime.py" -v
           python -m unittest discover -s tests -p "test_auction_runtime.py" -v
