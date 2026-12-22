@@ -371,3 +371,12 @@
 - 处理：重新以最新分支HEAD的tree SHA为base，恢复时间格式校验；后续提交仅在确认最新HEAD与tree后继续。当前分支文件回读确认包含datetime.strptime校验、1/3/6窗口证据和私有事件CLI断言。
 - 影响：问题发生在隔离分支；未修改main、未合并PR；已在专项CI成功前恢复。
 - 防错：Git Data API批量写入每轮必须从最新branch HEAD读取commit.tree.sha作为base_tree_sha；提交后回读branch HEAD、commit tree和所有本轮改动文件，不能复用旧tree SHA。
+
+
+### E-55 临时盘中schedule配置active但未观察到自然触发事件（2026-12-22，根因待查）
+
+- 现象：main分支上的两套临时盘中观察workflow均可读取且状态为active；主组workflow ID `463424770`、补充组workflow ID `463449745`，cron已按GitHub单workflow最短5分钟间隔拆分并保留原13个北京时间计划点。但仓库Actions运行列表当前仅有5条旧的`workflow_dispatch`运行；按`event=schedule`查询结果为0，未发现两套临时workflow的自然schedule回执。
+- 已核对：main HEAD为`17bbc6a3ef5c7322d7e3d0c190423958e57434be`；两份workflow文件确实位于默认分支main；workflow API状态均为active；workflow内容均checkout隔离分支`gpt/p0-fact-lineage-20261222`并以test模式运行。不存在因checkout main业务代码造成的解释。
+- 尚未确认：GitHub schedule平台延迟/丢弃、workflow刚启用后的触发行为、cron事件实际生成与Actions列表可见性之间的关系。当前证据不足以判定具体根因，不得猜测为业务代码或行情源故障。
+- 处理纪律：不改既定计划时间、不更改main业务代码、不关闭原工作流；继续通过Actions运行列表、workflow状态、运行事件与日志逐点检查。若后续自然触发，记录计划时点、created_at、run_started_at、job开始时间、完成时间和单元回执，区分平台调度延迟与单元运行耗时。
+- 状态：未解决；配置存在且active已验证，自然schedule触发未验证。
