@@ -1142,3 +1142,12 @@
 - 本轮无可复用intraday_bars事实，coverage显示shared_bar_fact_usable=false、shared_bar_symbols_used=0、minute_fetch_symbols=2；两只标的均按原腾讯分钟源成功回退。
 - isolation确认U14/U18 test DB与test输出存在，生产DB和生产输出不存在。
 - 该Runner验证了共享bar缺失时的独立fallback；共享bar复用路径由fact-lineage Run 51034993533中的CLI测试验证。全市场Runner Run 51034993592仍在执行。
+
+## 2026-12-22｜bar分钟覆盖与源时间证据口径优化
+
+- `core/sources.py`：bar的coverage_status按不同分钟数计算，不再按tick条数；增加observed_minute_count/expected_minute_count。当前/前一bar任一不完整时，不发布volume_delta/amount_delta，状态为partial_bar。
+- `ci/run_all_market_live_test.py`：共享bar审计现在检查5m/30m周期、分钟覆盖、bucket连续性和delta是否有完整bar证据；发现partial bar仍带observed delta会判malformed。
+- `core/sources.py`与`units/u14_market_feed.py`：source_time_rows/source_time_missing改为从统一precision audit计算，full_datetime和time_only均计为有源时间证据；missing只计真正没有任何源端时间证据的行。
+- 专项测试：fact-lineage Run `51037930353` completed/success；覆盖同一分钟不同秒重复采样、partial bar delta拒绝、共享bar审计反例、腾讯完整timestamp无source_time字段统计。全市场Runner Run `51037873816`仍in_progress。
+- 首轮测试失败已定位：一次是旧测试仍期待不完整bar输出observed delta，更新为新契约；另一次是共享bar审计测试夹具缺少新必需的coverage元数据，补齐夹具后通过。均为测试契约同步问题，未发现新的生产单元崩溃。
+- 真实全市场bar复核待Run `51037873816`完成；专项CI通过不替代全市场隔离Runner，也不代表生产自然schedule长期验证。
