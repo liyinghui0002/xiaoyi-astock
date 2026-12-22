@@ -430,3 +430,11 @@
 - 新增 tests/test_intraday_runtime.py：真实CLI run u18_intraday_scan --test，模拟intraday模式并故意提供不含change_pct的新浪快照，验证现价/昨收换算、delta、分钟VWAP偏离、watch发布、自检与测试/生产隔离；另验证afterhours回放不请求实时快照。
 - 新增 ci/run_intraday_live_test.py 与独立工作流 intraday-live-test：先用U14真实采集market_all，再将两条明确标记的测试候选写入test共享池，执行U18真实CLI test模式并调用真实新浪快照、腾讯分钟接口，回读实际source_timestamp、涨幅换算、分钟数据、coverage与生产隔离。
 - 本轮不把非竞价窗口数据冒充竞价，也不把回放结果冒充盘中；U18真实来源Runner待验。
+
+
+### U19二次扫描与独立复核单元（合成CLI与真实数据集成Runner待验）
+
+- 回读U19业务代码：只读market_all、boards_concept与上游公开outputs，使用腾讯分钟数据做分时重心/量价/板块共振第二意见；不改写上游策略输出，不否决原候选。
+- 新增 tests/test_double_check_runtime.py：合成三类样本覆盖确认/存疑/不看好分档、分钟结构、量价、板块共振、facts消费、共享池发布、自检、上游输出保持不变、缺market_all时降级与测试/生产隔离。
+- 新增 ci/run_double_check_live_test.py 与独立工作流 double-check-live-test：U14真实采集market_all和boards_concept，测试候选作为明确标记的上游输入，U19实际调用腾讯分钟接口并发布独立复核意见；不写生产库/生产池、不改上游候选。
+- Runner待回查。
