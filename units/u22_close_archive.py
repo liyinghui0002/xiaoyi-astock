@@ -64,7 +64,7 @@ class U22CloseArchive(UnitBase):
             "reason": (f"公共事实 {len(facts_index)} 类已按日期分片可回放；"
                        f"单元公开输出 {len(archive)} 份已归档私有副本"),
             "evidence": {"facts_index": facts_index, "outputs": archive, "day": day},
-            "source_ids": ["pool:outputs", "pool:facts"], "source_timestamp": day,
+            "source_ids": ["pool:outputs", "pool:facts"], "source_timestamp": "missing",
             "risks": ["归档为当日快照；原始证据以池内 facts 日期分片为准"],
             "invalid_conditions": [],
         }
