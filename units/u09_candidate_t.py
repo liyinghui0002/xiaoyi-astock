@@ -39,7 +39,7 @@ class U09CandidateT(UnitBase):
         "subscribe_units": ["u01_leader", "u02_second_leader", "u03_old_leader",
                             "u04_ambush", "u06_demon_radar", "u07_omission_scan"],
         "max_items": 10, "min_amount": 3e8, "min_amplitude": 3.0, "min_change_pct": 1.0,
-        "recommend_min": 70.0, "candidate_min": 55.0,
+        "recommend_min": 70.0, "candidate_min": 55.0, "watch_symbols": [],
     }
     uses_facts = ("market_all",)
 
@@ -64,9 +64,14 @@ class U09CandidateT(UnitBase):
                     sym = it.get("symbol")
                     if sym and sym not in candidates:
                         candidates[sym] = {"from_unit": uid, "from_box": box}
+        for sym in p.get("watch_symbols", []):
+            if sym and sym not in candidates:
+                candidates[sym] = {"from_unit": "u09_config", "from_box": "watch_symbols"}
         if not candidates:
-            return {"status": "skipped", "boxes": {}, "coverage": {"candidates": 0},
-                    "notes": {"reason": "订阅的单元暂无公开候选（先运行各选股单元）"}}
+            return {"status": "skipped", "boxes": {"raw": [], "watch": []},
+                    "coverage": {"candidates": 0, "subscribe_units": p["subscribe_units"],
+                                 "configured_watch_symbols": 0},
+                    "notes": {"reason": "订阅单元暂无公开候选且本单元未配置持续观察对象；保留运行回执"}}
 
         # ---- 做T适配评估 ----
         raw, watch, cand, rec_out, minute_fail = [], [], [], [], 0
