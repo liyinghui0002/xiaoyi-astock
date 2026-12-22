@@ -774,3 +774,14 @@
 - 根因已通过现有腾讯分钟源探针确认：Runner `50982166320` / job `157392595272`读取158个tick，首个时间`0930`、末个时间`1336`；源适配器保留HHMM格式，U09此前只接受HH:MM或HH:MM:SS。
 - 隔离分支提交 `be798469c267115915d4154a07f6c8d2e9131491`：补充解析HHMM/HHMMSS；测试使用HHMM样本经过`_intraday`、窗口计算、私有事件落库与回读；Runner新增data_quality_ok/data_quality_failures，并将source_unavailable与minute_fail分开，避免误判依赖缺失。
 - 当前新专项CI Run `50989248167`、新全市场Runner Run `50989248046`正在执行；另一个旧逻辑全市场Runner `50989108464`也在执行。最终以包含修复的`be798469` Runner回执为准，不能用旧逻辑Runner替代。
+
+
+## 2026-12-22 14:28｜E-56修复后真实全市场联合复验通过
+
+- 精确运行：全市场真实行情隔离Runner 50989248046 / job 157415601844，head SHA be798469c267115915d4154a07f6c8d2e9131491，run/job均completed/success。
+- 全市场行情：market_all 5,582行，Sina分页56/56成功，0失败，5,582唯一symbol，0重复，reported count 5,582，对账差0；data_date 2026-12-22，采集时间14:22:35。
+- 26个公开单元：24 success、2职责/输入条件skipped、0 failed。U16因watchlist=0合理跳过；U17当前phase=afternoon，集合竞价只在09:15–09:30运行，合理跳过。U08私有持仓单元未进入公共Runner。
+- U09：38个候选输入、10个实际评估、10条watch、1条candidate、8条recommend；minute_fail=0。Runner按run_id只读回查私有events，10条watch的1/3/6窗口各10条全部observed；data_quality_ok=true、data_quality_failures=0、source_unavailable=0、missing_window_evidence=0、invalid_window_status=0。
+- U18：12条watch/12条alerts，quote_fail=0、minute_fail=0，replay=false。
+- 隔离：生产state DB列表为空、生产shared outputs列表为空，test shared pool存在；未把测试输出写入生产库。
+- 结论：E-56的HHMM解析兼容修复已通过专项CI和修复后真实行情端到端验证。该结论只覆盖本次隔离Runner与采集时段；盘中定时schedule自然触发仍需单独观察，不能由push Runner Success替代。

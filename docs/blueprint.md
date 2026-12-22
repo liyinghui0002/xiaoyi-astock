@@ -1753,3 +1753,8 @@ U09在既有Candidate-T分析证据中增加可选字段`minute_window_observati
 U09窗口验收回读发现，10条私有watch证据均保存了1/3/6窗口字段，但所有窗口状态为`invalid_tick_data`。腾讯分钟源只读探针证实返回HHMM字符串（如0930、1336），而窗口函数先前只接受带冒号的HH:MM/HH:MM:SS。该问题属于源字段格式与解析器契约不匹配，不涉及候选评分、排序或推荐规则。
 
 隔离分支现补充支持HHMM/HHMMSS，测试使用HHMM输入走真实`_intraday`调用路径并回读私有事件。全市场Runner将结构完整性、分钟源不可用与tick数据质量分开报告：上游无分钟源时标记source_unavailable并与minute_fail对账，不将其判为U09逻辑失败；无效tick格式/顺序则单独计入data_quality_failures。修复提交`be798469c267115915d4154a07f6c8d2e9131491`，CI与修复后真实Runner待最终验证。
+
+
+## 46. E-56修复后真实行情联合验收回执（2026-12-22）
+
+修复提交be798469c267115915d4154a07f6c8d2e9131491的专项CI push/PR均Success；全市场真实行情隔离Runner 50989248046 / job 157415601844 completed/success。5,582行市场快照、56页成功、0分页失败、0重复、对账差0；26个公开单元24 success、2职责/输入条件skipped、0 failed。U09的10条watch事件在1/3/6窗口均各10条observed，数据质量失败0、分钟源缺失0、证据缺失0；U18 12条watch、quote_fail/minute_fail均0。生产state DB与生产shared outputs为空，测试共享池存在。U16因无watchlist、U17因下午时段不属于集合竞价窗口而合理跳过。此结果验证修复后本次真实行情隔离链路，不代表盘中schedule自然触发已恢复。

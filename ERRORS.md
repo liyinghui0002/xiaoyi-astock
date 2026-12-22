@@ -397,10 +397,21 @@
 - 未擅自改动原主调度workflow的cron或生产启动时刻。若后续证据确认旧workflow关联actor失效，需要用户明确授权后，才以保持所有原定时刻不变的方式调整cron提交actor/重新激活；在此之前继续观察新workflow自然触发并保留当前配置。
 
 
-### E-56 腾讯分钟tick时间为HHMM，U09窗口解析器只接受带冒号格式（已修复，真实复验待回执）
+### E-56 腾讯分钟tick时间为HHMM，U09窗口解析器只接受带冒号格式（修复后真实复验已通过）
 
 - 现象：全市场隔离Runner `50988315973` / job `157412564835` Success，但U09 10条watch事件的1/3/6窗口全部标记`invalid_tick_data`；证据结构已落库，不能把Runner Success误读为窗口数值有效。
 - 根因：`core/sources.py:tencent_minute()`保留腾讯分钟源原始时间字符串；只读探针Runner `50982166320` / job `157392595272`显示158个tick，首个时间`0930`、末个时间`1336`。U09的`_tick_window_observations()`此前只解析`%H:%M:%S`与`%H:%M`，因此HHMM格式被整体判为invalid_tick_data。
 - 修复：`units/u09_candidate_t.py`在不改源数据、不改评分和推荐逻辑的前提下，补充支持`%H%M`与`%H%M%S`；U09 CLI测试改用HHMM tick样本，经过真实`_intraday`、窗口计算、私有events落库与回读。
 - 联合验收补充：Runner只读回查U09私有events；分别报告证据结构是否完整与窗口数据质量，避免将上游分钟源缺失误判为U09自身失败。若intraday缺失，必须与receipt.minute_fail数量一致并标记source_unavailable；invalid_tick_data/order单独计入data_quality_failures。
-- 修复提交：`be798469c267115915d4154a07f6c8d2e9131491`。专项CI与真实全市场Runner仍在执行，最终状态待回读；在取得新Runner的observed窗口回执前，E-56保持待最终验证。
+- 修复提交：be798469c267115915d4154a07f6c8d2e9131491。专项CI push Run 50989248167与PR Run 50989256098均Success。修复后全市场真实行情隔离Runner 50989248046 / job 157415601844 completed/success：U09 10条watch事件的1/3/6窗口各10条均为observed，data_quality_ok=true、data_quality_failures=0、source_unavailable=0、minute_fail=0、missing_window_evidence=0、invalid_window_status=0。E-56根因修复与本轮真实行情窗口计算均已验证通过。
+
+
+## 2026-12-22 14:28｜E-56修复后真实全市场联合复验通过
+
+- 精确运行：全市场真实行情隔离Runner 50989248046 / job 157415601844，head SHA be798469c267115915d4154a07f6c8d2e9131491，run/job均completed/success。
+- 全市场行情：market_all 5,582行，Sina分页56/56成功，0失败，5,582唯一symbol，0重复，reported count 5,582，对账差0；data_date 2026-12-22，采集时间14:22:35。
+- 26个公开单元：24 success、2职责/输入条件skipped、0 failed。U16因watchlist=0合理跳过；U17当前phase=afternoon，集合竞价只在09:15–09:30运行，合理跳过。U08私有持仓单元未进入公共Runner。
+- U09：38个候选输入、10个实际评估、10条watch、1条candidate、8条recommend；minute_fail=0。Runner按run_id只读回查私有events，10条watch的1/3/6窗口各10条全部observed；data_quality_ok=true、data_quality_failures=0、source_unavailable=0、missing_window_evidence=0、invalid_window_status=0。
+- U18：12条watch/12条alerts，quote_fail=0、minute_fail=0，replay=false。
+- 隔离：生产state DB列表为空、生产shared outputs列表为空，test shared pool存在；未把测试输出写入生产库。
+- 结论：E-56的HHMM解析兼容修复已通过专项CI和修复后真实行情端到端验证。该结论只覆盖本次隔离Runner与采集时段；盘中定时schedule自然触发仍需单独观察，不能由push Runner Success替代。
