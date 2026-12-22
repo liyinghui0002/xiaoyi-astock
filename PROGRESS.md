@@ -285,7 +285,7 @@
 - 接手基线：从 PR #24 最新 head 1f0162f8babafeb2a5e20d72092c3af32c6b1459 继续；PR #24 base SHA 为 6f29e3bfad0e22955ad1ebc9445e397f84547097。PR #20/#21/#23 UnitStore 路线与 PR #19/#22 JSONL 路线仍均为 Draft、未合并；不混线。
 - 注册表核验：registry.py 明确注册 U01–U27 共 27 个实现类，ORDERED_IDS 与注册表通过完整性断言。每个实现类仍有自己的模块文件。
 - 独立入口核验：cli.py run <unit_id> 可直接单独实例化指定单元；--test 走测试模式。core/unit.py 为每个单元建立独立 SQLite、单实例锁、时段校验、运行回执、自检，并在 analyze 异常时将该单元记为 failed。
-- 发现的执行语义差异：cli.py run all 与 ci/run_group.py 均通过普通循环逐个运行单元；同一分组当前串行，不是并发。workflow 的 concurrency.group: xiaoyi-runtime + cancel-in-progress: false 又使同一工作流的多个触发排队/串行化。因此“业务单元独立”已体现在入口、状态和故障隔离，不等于“当前 Runner 多组并发无排队”。
+- 发现的执行语义差异：cli.py run all 与 ci/run_group.py 均通过普通循环逐个运行单元；同一分组当前串行，不是并发。workflow 的 concurrency.group: xiaoyi-runtime + cancel-in-progress: false 将同组限制为最多一个运行中和一个 pending；默认 queue: single 时，新 pending 会替换旧 pending，并非所有触发都逐个排队。因此“业务单元独立”已体现在入口、状态和故障隔离，不等于“当前 Runner 多组并发无排队”。
 - 调度证据：scheduled-run.yml 中已配置 schedule 和手动入口；本次查询 PR #24 最新 head SHA 对应 pull_request Actions runs，结果 0 条。该结果只说明该 SHA 当前没有可见 PR 事件运行记录；不代表 schedule 已实测，也不代表业务代码测试失败。
 - 本轮范围：只更新系统总览和进度总览，明确真实代码行为与未验证边界；未改业务代码、评分、阈值、cron、Runner 并发配置或任何单元业务决定；未触碰 U08 私有持仓。
 - 测试状态：本轮未执行本地测试、完整仓库 unittest、真实行情请求或 schedule 触发；不得标记为通过。
@@ -309,7 +309,7 @@
 ## 三十二、2026-12-22 共享数据池复用与 Actions 排队审计（GPT）
 
 - **基线**：从 PR #26 head 5086345ac3daa802f96c12a7ff23653a014377a5 建立独立分支 gpt/shared-pool-queue-audit-20261222；PR #26 保持 Draft，不合并、不改写其分支。
-- **已核实的部署排队点**：scheduled-run.yml 使用 workflow 级 concurrency.group: xiaoyi-runtime、cancel-in-progress: false，不同 cron 与手动触发共享同一串行队列。
+- **已核实的部署排队点**：scheduled-run.yml 使用 workflow 级 concurrency.group: xiaoyi-runtime、cancel-in-progress: false，不同 cron 与手动触发共享同一并发组；最多一个运行中和一个 pending，新触发会替换旧 pending（默认 queue: single），存在时段触发被替换的风险。
 - **状态写入风险**：每次运行 restore 同一个 runtime-data 快照；save 将全量允许中转数据打成单根提交并 force 更新 runtime-data。直接放开并发可能造成旧快照覆盖新状态。报告还会尝试提交 main，存在并发 push 冲突风险。
 - **已核实的重复采集**：U14 被放入 auction/intraday/close/afterhours，每次执行均重新采集全市场分页、指数和板块；U01 读取板块 facts 后仍自行请求板块成分股及预筛候选 K 线。
 - **共享池当前边界**：facts 已共享 U14 的市场/指数/板块事实，outputs 共享单元公开结论；尚未形成板块成分股、个股 K 线等通用原始事实的统一缓存/新鲜度契约。
