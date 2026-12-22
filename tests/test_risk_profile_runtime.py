@@ -109,7 +109,12 @@ class RiskProfileRuntimeTests(unittest.TestCase):
                 self.assertIn("sz000002", [x["symbol"] for x in payload["announcement_watch"]])
                 self.assertEqual(next(x for x in payload["announcement_watch"] if x["symbol"] == "sz000002")["name"], "正常样本")
                 self.assertEqual(next(x for x in payload["announcement_watch"] if x["symbol"] == "sz000002")["risk_signal_status"], "unverified_listing")
-                report = unit.report()
+                from units.u12_risk_profile import U12RiskProfile
+                unit = U12RiskProfile(mode="test")
+                try:
+                    report = unit.report()
+                finally:
+                    unit.close()
                 self.assertEqual(len(report["watch"]), 2)
                 self.assertEqual(payload["persistent_risk"][0]["symbol"], "sh600001")
                 self.assertIn("ST/风险警示", payload["persistent_risk"][0]["flags"])
