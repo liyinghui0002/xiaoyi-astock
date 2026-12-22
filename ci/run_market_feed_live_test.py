@@ -39,6 +39,8 @@ def main() -> int:
     summary = {
         "mode": receipt.get("mode"),
         "status": receipt.get("status"),
+        "error": receipt.get("error"),
+        "traceback": receipt.get("traceback"),
         "run_id": receipt.get("run_id"),
         "published_to_pool": receipt.get("published_to_pool"),
         "selfcheck_ok": (receipt.get("selfcheck") or {}).get("ok"),

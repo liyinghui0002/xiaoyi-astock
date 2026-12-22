@@ -175,8 +175,13 @@ def main() -> int:
     rows = market.get("payload") or []
     market_quality_problems = market_quality_issues(market, len(rows))
     if len(rows) < 1000:
-        print(json.dumps({"error": "real market_all missing or too small",
-                          "rows": len(rows), "fact": market.get("kind")}, ensure_ascii=False))
+        try:
+            feed_receipt = json.loads(feed.stdout)
+        except json.JSONDecodeError:
+            feed_receipt = {"raw": feed.stdout[-2000:]}
+        print(json.dumps({"error": "real market_all missing or too small", "rows": len(rows),
+                          "fact": market.get("kind"), "u14_feed_receipt": feed_receipt},
+                         ensure_ascii=False, default=str))
         return 3
 
     # Exercise every public unit through the existing independent runner.
