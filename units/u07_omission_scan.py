@@ -78,6 +78,11 @@ class U07OmissionScan(UnitBase):
                and not s["name"].startswith(("ST", "*ST"))]
         pre.sort(key=lambda s: s["turnover"], reverse=True)
         pre = pre[: p["pre_top"]]
+        strategy_coverage_complete = (
+            len(strategy_output_coverage["fresh"]) == len(STRATEGY_SOURCE_UNITS)
+            and not strategy_output_coverage["stale"]
+            and not strategy_output_coverage["missing"]
+        )
 
         kline_ok = kline_fail = 0
         raw, watch, cand, rec, pending = [], [], [], [], []
@@ -101,15 +106,26 @@ class U07OmissionScan(UnitBase):
                      + _c(feat["vol_ratio5_20"] / 1.6) * 15)
             score = round(min(score, 100), 1)
             observed_refs = other_strategy_refs.get(s["symbol"], [])
-            is_omitted = not observed_refs
-            why_missed = ("五套策略的recommend/candidate/watch公开箱均未出现；本单元补充形态线索"
-                          if is_omitted else "已被其他策略观察（含watch），本单元仅补充形态证据")
+            if observed_refs:
+                is_omitted = False
+                omission_status = "observed_by_strategy"
+                why_missed = "已被其他策略观察（含watch），本单元仅补充形态证据"
+            elif strategy_coverage_complete:
+                is_omitted = True
+                omission_status = "confirmed_absent_from_five_fresh_strategy_outputs"
+                why_missed = "五套策略当日公开输出均完整且该标的未出现；本单元补充形态线索"
+            else:
+                is_omitted = None
+                omission_status = "unknown_incomplete_strategy_output_coverage"
+                why_missed = "五套策略当日输出覆盖不完整，暂不能确认是否遗漏；先保留研究样本"
             ev = {"kline": {kk: feat[kk] for kk in ("smoothness", "up_days_20", "ret20", "ret60",
                                                     "from_high60_pct", "vol_ratio5_20", "above_ma20",
                                                     "above_ma60", "volatility20")},
                   "change_pct": s["change_pct"], "amount": round(s["amount"] / 1e8, 2),
                   "nmc_yi": round(s["nmc"] / 1e4, 1), "price": s["price"],
-                  "omitted_by_others": is_omitted, "other_strategy_refs": observed_refs,
+                  "omitted_by_others": is_omitted, "omission_status": omission_status,
+                  "strategy_output_coverage_complete": strategy_coverage_complete,
+                  "other_strategy_refs": observed_refs,
                   "why_missed": why_missed, "fact_ref": fact_ref}
             item = {
                 "symbol": s["symbol"], "name": s["name"], "score": score,
@@ -229,7 +245,9 @@ class U07OmissionScan(UnitBase):
             boxes["pending"] = pending
         coverage = {"pre_filtered": len(pre), "kline_ok": kline_ok, "kline_fail": kline_fail,
                     "kline_coverage": round(kline_ok / max(len(pre), 1), 2),
-                    "omitted_count": sum(1 for i in raw if i["evidence"]["omitted_by_others"]),
+                    "omitted_count": sum(1 for i in raw if i["evidence"]["omitted_by_others"] is True),
+                    "omission_unknown_count": sum(1 for i in raw if i["evidence"]["omitted_by_others"] is None),
+                    "omission_coverage_complete": strategy_coverage_complete,
                     "cross_day_reviewed": len(history_reviews), "cross_day_review_pending": history_pending,
                     "cross_day_picked_up": sum(1 for x in history_reviews if x["evidence"]["review_status"] == "picked_up_by_strategy"),
                     "cross_day_still_omitted": sum(1 for x in history_reviews if x["evidence"]["review_status"] == "still_omitted"),
