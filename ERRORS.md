@@ -251,3 +251,11 @@
 - 定位：UNITS按各实现类的unit_id注册；PLANNED仍保留部分旧命名（如u15_premarket、u19_review、u20_afternoon、u21_close、u22_archive、u24_weekly_eval、u26_self_learning、u27_notify），导致列表/规划标识和真实CLI入口不统一。
 - 处理：PLANNED所有键统一为实现类unit_id；新增test_registry_contract.py，强制断言set(PLANNED)==set(UNITS)且每个类unit_id与键一致。U16历史E-36修复保留，不改任何单元业务逻辑。
 - 证据：统一修复提交c510344712b83873884aa46161b1778078d573b1；契约测试提交8c24db5d2f259667f67af37d9588879004090f86；工作流提交3008930201bb93fcd151463a2d21db7dcd7f4266，等待Runner复验。
+
+
+### E-42 U23历史夹具换行字符串转义错误（2026-12-22，已修复待Runner复验）
+
+- 现象：U23合成测试与真实集成Runner在导入阶段SyntaxError: unterminated string literal，尚未执行U23。
+- 根因：生成events.jsonl历史记录时，Python字符串中的换行转义在文件写入过程被展开为源码物理换行，导致字符串字面量断裂。
+- 处理：测试和Runner均将换行写为显式\\n转义；不改U23业务代码、历史读取规则或统计逻辑。
+- 证据：Runner 50969977394 / job 157352726740、50970030291 / job 157352899489与真实集成Runner 50970072715 / job 157353035876均在脚本导入阶段复现。修正提交test 7a7c37903495c4be43d9e8fb458bfa21fcae9b78、runner aa947c1020b6b11e083d6434456628b084146860，等待复验。
