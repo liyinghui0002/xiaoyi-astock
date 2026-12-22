@@ -2072,3 +2072,12 @@ Candidate-T必须区分“策略研究观察资格”与“当前具备日内做
 - all-market-live-test Run 51032478751 completed/success：U14 5,582行均为time_only、完整日期时间0；U09 10只候选写入共享bar事实，5m 100条、30m 60条；生产状态库/共享输出未写入。
 - fact-lineage Run 51032721966 completed/success：共享bar事实market_fact_version绑定、时间精度分类、累计量额连续性、午休缺口、重置、重复tick及U07无效价格pending测试通过。
 - 最新全市场机器审计Run 51033233779仍in_progress，待核验source_time_audit和u09_shared_bar_fact_audit；上述真实行情运行不代表生产schedule长期稳定。
+
+
+### 61.2 共享bar与源时间精度机器审计最终回执
+
+- all-market Run 51033233779 completed/success。
+- U09共享bar事实：10/10唯一标的、日期正确、market_all fact_version完全匹配、malformed=[]；5m 100条、30m 60条。
+- U14源时间审计：5,582行全为time_only，full_datetime=0、missing=0，按source汇总总数与市场行数相等；不把time-only解释成完整源端日期时间。
+- 26个公开单元24 success、2 skipped、0 failed；market_fact_version唯一消费版本数=1；输出谱系25/25、110条引用；生产状态库/共享输出均为空。
+- U09跨运行forward label和U07跨日review在隔离新库中均为0，真实效果仍需后续时段积累。
