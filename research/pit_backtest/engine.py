@@ -74,6 +74,7 @@ class EvidenceRecord:
     first_seen_at: str
     payload_sha256: str
     value_sha256: str
+    source_published_at: str | None = None
     effective_from: str | None = None
     effective_to: str | None = None
     assumption_ref: str | None = None
@@ -95,12 +96,17 @@ class EvidenceRecord:
         available = parse_instant(self.source_available_at, "source_available_at")
         collected = parse_instant(self.collected_at, "collected_at")
         first_seen = parse_instant(self.first_seen_at, "first_seen_at")
+        published = parse_instant(self.source_published_at, "source_published_at") if self.source_published_at else None
         try:
             basis = AvailabilityBasis(self.availability_basis)
         except ValueError as exc:
             raise ValueError("availability_basis_unknown") from exc
         if self.timestamp_precision not in {"instant", "trading_date", "date_only"}:
             raise ValueError("timestamp_precision_unknown")
+        if published and published > available:
+            raise ValueError("source_available_before_publication")
+        if basis == AvailabilityBasis.OFFICIAL_PUBLICATION_TIMESTAMP and not published:
+            raise ValueError("official_source_published_at_required")
         if available > cutoff:
             raise ValueError("source_not_available_by_as_of")
         if mode == DataMode.PROXY_RECONSTRUCTION and basis == AvailabilityBasis.CONSERVATIVE_POLICY_PROXY and not self.assumption_ref:
@@ -138,6 +144,7 @@ class EvidenceRecord:
             "symbol": self.symbol,
             "field": self.field,
             "data_date": self.data_date,
+            "source_published_at": self.source_published_at,
             "source_available_at": self.source_available_at,
             "collected_at": self.collected_at,
             "first_seen_at": self.first_seen_at,
@@ -151,6 +158,62 @@ class EvidenceRecord:
             "source_family": self.source_family,
             "timestamp_precision": self.timestamp_precision,
             "value": self.value,
+        }
+
+
+
+
+@dataclass(frozen=True)
+class UniverseSnapshot:
+    snapshot_id: str
+    data_date: str
+    source_available_at: str
+    availability_basis: str
+    timestamp_precision: str
+    source_ref: str
+    collected_at: str
+    first_seen_at: str
+    members: tuple[str, ...]
+    includes_delisted: bool
+    coverage_complete: bool
+    coverage_note: str
+    payload_sha256: str
+    members_sha256: str
+    source_published_at: str | None = None
+    assumption_ref: str | None = None
+
+    def validate(self, *, as_of: str, mode: DataMode) -> dict[str, Any]:
+        if not self.members or len(set(self.members)) != len(self.members):
+            raise ValueError("universe_members_empty_or_duplicated")
+        row = EvidenceRecord(
+            evidence_id=self.snapshot_id,
+            symbol="*UNIVERSE*",
+            field="point_in_time_universe",
+            value=list(self.members),
+            data_date=self.data_date,
+            source_family="universe_snapshot",
+            source_ref=self.source_ref,
+            source_available_at=self.source_available_at,
+            availability_basis=self.availability_basis,
+            timestamp_precision=self.timestamp_precision,
+            collected_at=self.collected_at,
+            first_seen_at=self.first_seen_at,
+            payload_sha256=self.payload_sha256,
+            value_sha256=self.members_sha256,
+            source_published_at=self.source_published_at,
+            assumption_ref=self.assumption_ref,
+        )
+        receipt = row.validate(as_of=as_of, mode=mode)
+        full_market = bool(self.includes_delisted and self.coverage_complete)
+        return {
+            "snapshot_id": self.snapshot_id,
+            "data_date": self.data_date,
+            "member_count": len(self.members),
+            "includes_delisted": self.includes_delisted,
+            "coverage_complete": self.coverage_complete,
+            "coverage_note": self.coverage_note,
+            "full_market_claim_allowed": full_market,
+            "evidence": receipt,
         }
 
 
@@ -231,6 +294,7 @@ class PITBacktestEngine:
         evidence: Iterable[EvidenceRecord],
         data_mode: str,
         strategy: StrategyVersion,
+        universe: UniverseSnapshot | None = None,
     ) -> dict[str, Any]:
         parse_instant(as_of, "as_of")
         try:
@@ -238,6 +302,7 @@ class PITBacktestEngine:
         except ValueError as exc:
             raise ValueError("data_mode_unknown") from exc
         strategy_receipt = strategy.validate(as_of=as_of)
+        universe_receipt = universe.validate(as_of=as_of, mode=mode) if universe else None
         accepted, rejected = [], []
         seen_feature_keys = set()
         duplicate_feature_keys = set()
@@ -264,6 +329,12 @@ class PITBacktestEngine:
             "as_of": as_of,
             "data_mode": mode.value,
             "strategy": strategy_receipt,
+            "universe": universe_receipt,
+            "universe_status": (
+                "unknown_no_point_in_time_universe" if universe_receipt is None
+                else "complete_point_in_time_universe" if universe_receipt["full_market_claim_allowed"]
+                else "partial_or_survivorship_risk"
+            ),
             "accepted_features": accepted,
             "rejected_features": rejected,
             "outcome_labels_in_feature_input": False,
