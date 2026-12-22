@@ -56,3 +56,6 @@ python3 -m cli recover u05_ecosystem
 ## 全体小单元独立优化
 
 U01-U28逐单元独立优化路线见 `docs/self_learning/2026-12-23-independent-unit-optimization-roadmap.md`。保留各单元自己的使命、入口、周期、状态、历史和失败隔离；不以中央协调器审批为前提。当前已完成审计和路线图，代码整改按单元逐步实施、测试和回读，不代表所有单元已完成优化。
+
+
+- U23历史回放日期锚点已在独立整改分支修复：历史模式使用ReplayContext.as_of，配套测试待CI验收；详见全单元整改路线图。
