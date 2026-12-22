@@ -268,7 +268,7 @@
 
 - **现象**：原`catchup_plan`仅检查当日是否存在`group=prelayout`回执。即使U28因`market_all`缺失/过期、无有效ticktime或全市场快照零写入而返回`insufficient_data`/`partial`，watchdog也会停止补跑；另一个问题是watchdog自身补跑成功的回执没有映射回`prelayout`完成状态，可能在窗口内重复启动。
 - **根因**：把workflow/分组执行记录等同于业务观察完成；没有校验U28实际数据日期、全市场快照持久化行数和补跑回执归属。
-- **修复（独立分支，待CI）**：新增`_prelayout_observation_complete`，要求normal模式、U28状态success、`fact_date`等于当日、`broad_path_status`为ready/warming_up且`broad_snapshot_rows_written>0`。缺源、旧日期、零写入或失败状态继续在10:25—11:30窗口补跑；watchdog成功补跑回执也会计入prelayout完成状态，防止重复运行。
-- **回归测试**：新增4项，覆盖旧日期数据继续补跑、零快照写入继续补跑、watchdog成功回执抑制重复运行、schedule成功回执抑制补跑。
+- **修复（独立分支，CI已通过）**：新增`_prelayout_observation_complete`，要求normal模式、U28状态success、`fact_date`等于当日、`broad_path_status`为ready/warming_up且`broad_snapshot_rows_written>0`。缺源、旧日期、零写入或失败状态继续在10:25—11:30窗口补跑；watchdog成功补跑回执也会计入prelayout完成状态，防止重复运行。
+- **回归测试**：新增4项，覆盖旧日期数据继续补跑、零快照写入继续补跑、watchdog成功回执抑制重复运行、schedule成功回执抑制补跑。 Actions Run 51187229064 / Job 158096808577 SUCCESS，49/49通过。
 - **验证边界**：当前修复仅在`${branch}`分支；待Actions CI通过后再开PR。未合并main，未声称生产watchdog已修复或首次schedule已运行。
 - **防复发**：自动任务必须按业务回执与数据质量判断是否完成，不能只看workflow触发或日志文件存在；补跑执行结果必须回写为对应逻辑组的完成凭证。
