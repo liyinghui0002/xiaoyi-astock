@@ -57,3 +57,9 @@ python3 -m cli recover u05_ecosystem
 ## U28 低位反复异动与资金预布局观察（研究版）
 
 U28 独立运行并维护自己的观察记录，识别长期调整后多轮量价异动与回撤承接变化。当前为研究原型，不进入定时生产分组，不构成买入信号；规则与验证边界见 docs/self_learning/2026-12-23-pre-layout-radar.md。
+
+
+## 常山北明历史回放
+
+- `scripts/backtest_changshan_000158.py` 按评估日截断K线，逐日调用U28真实信号函数；结果上传Actions artifact，不写生产池。
+- `docs/self_learning/2026-12-23-changshan-point-in-time-replay.md` 记录信号日期、候选分层、后续收益/回撤、数据边界及未完成的全市场回放条件。
