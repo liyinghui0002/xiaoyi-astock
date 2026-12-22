@@ -4,6 +4,7 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import sqlite3
 import tempfile
 import sys
 from pathlib import Path
@@ -52,6 +53,19 @@ def main() -> int:
             output_file = shared_test / "outputs" / "u15_global_review" / "latest.json"
             published = json.loads(output_file.read_text(encoding="utf-8"))["payload"] if output_file.exists() else {}
             indices = published.get("indices") or []
+            db = sqlite3.connect(unit_dir / "state.test.sqlite") if (unit_dir / "state.test.sqlite").exists() else None
+            try:
+                event_rows = db.execute("SELECT symbol, name, source_timestamp, evidence_snapshot FROM events WHERE run_id=? AND box='watch' ORDER BY id", (receipt.get("run_id"),)).fetchall() if db else []
+            finally:
+                if db:
+                    db.close()
+            persisted_sources = []
+            for symbol, name, source_timestamp, evidence_snapshot in event_rows:
+                try:
+                    evidence = json.loads(evidence_snapshot or "{}")
+                except json.JSONDecodeError:
+                    evidence = {}
+                persisted_sources.append({"symbol": symbol, "name": name, "source_timestamp": source_timestamp, "market": evidence.get("market"), "change_pct": evidence.get("chg_pct")})
             summary = {
                 "mode": receipt.get("mode"),
                 "status": receipt.get("status"),
