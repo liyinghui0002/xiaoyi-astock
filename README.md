@@ -197,3 +197,10 @@ U09保留原intraday运行点，同时在daily组U03/U04/U07完成后增加一�
 - U09：六个订阅策略来源全部fresh，missing/stale=0；26条watch事件，其中10条T eligible、16条研究观察；1/3/6窗口各10条observed，minute_fail=0。
 - 隔离：production_state_dbs=[]、production_shared_outputs=[]、test_shared_pool_exists=true。
 - 结论：E-66跨组U09后置刷新、E-67共享输出谱系、E-68全量重复U14导致同日快照分叉，均已在隔离全市场Runner中得到对应验证。生产自然schedule长期稳定性与源端source_timestamp仍未验证/解决。
+
+### 2026-12-22｜源时间精度与Candidate-T多周期bar增量（隔离分支）
+
+- 新浪全市场排行保留源端time-only字段与精度标签；不把它升级为完整source_timestamp。
+- U14回执增加源时间覆盖计数，缺失仍显式计数。
+- U09对候选分钟tick聚合5分钟/30分钟OHLC与累计量额观察bar；bar日期仍由同日market_all.data_date提供，源端只有时分时不伪造日期。
+- 代码与专项回归已提交隔离分支，等待CI回执；尚未宣称真实全市场运行验证。
