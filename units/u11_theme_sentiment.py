@@ -38,6 +38,8 @@ class U11ThemeSentiment(UnitBase):
             stale_boards.append("industry")
 
         narrative_fact = facts.read_fact("public_narratives", date=target_date, mode=self.mode)
+        if narrative_fact and str(narrative_fact.get("data_date") or "")[:10] != target_date:
+            narrative_fact = None
         narrative_events = (narrative_fact or {}).get("payload") or []
         social_status = "available" if narrative_fact else "missing_not_connected"
         allb = sorted(con + ind, key=lambda b: b.get("chg_pct", 0), reverse=True)
