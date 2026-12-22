@@ -166,6 +166,21 @@ def main():
                 "No production parameters, production state, or shared_pool are changed."
             ],
         }
+        target_presence = {
+            code: any(row["code"] == code for row in normalized)
+            for code in TARGETS
+        }
+        coverage_ok = report["coverage_ratio"] >= 0.90
+        universe_ok = report["historical_universe_rows"] > 0 and report["active_a_share_rows"] > 0
+        targets_ok = all(target_presence.values())
+        report["quality_gate"] = {
+            "universe_nonempty": universe_ok,
+            "daily_coverage_at_least_90pct": coverage_ok,
+            "all_three_target_rows_present": targets_ok,
+            "target_presence": target_presence,
+            "passed": universe_ok and coverage_ok and targets_ok,
+        }
+
         out = Path("artifacts")
         out.mkdir(exist_ok=True)
         path = out / f"leader_demon_market_probe_{REPLAY_DATE}.json"
@@ -180,8 +195,11 @@ def main():
             "u06_prefilter_count": len(u06_gate),
             "u03_prefilter_count": len(u03_gate),
             "targets": target_results,
+            "quality_gate": report["quality_gate"],
             "artifact": str(path),
         }, ensure_ascii=False, indent=2))
+        if not report["quality_gate"]["passed"]:
+            raise SystemExit("historical market probe failed quality gate; see uploaded artifact")
     finally:
         bs.logout()
 
