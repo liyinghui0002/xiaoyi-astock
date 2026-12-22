@@ -859,8 +859,8 @@
 ### E-80至E-85最终验证回执（2026-12-23）
 
 - fact-lineage Run 51123365541（push）和51123382158（PR）均completed/success，代码/测试SHA=706ca56a4eb2b736f43811f4fd3754c1382d5d23。
-- 28组测试合计117项通过；compile touched units、import touched units、Run fact lineage and unit runtime tests全部成功。
-- U13专项：test_fund_flow_runtime 3/3通过（含供应商估算增量、缺依赖不阻断代理），test_capital_flow_sources 10/10通过（新增adapter_version留痕）（金额单位、THS/Eastmoney、日期精度、错配、过期、单源失败、私有轮换游标）。
+- 28组测试合计119项通过；compile touched units、import touched units、Run fact lineage and unit runtime tests全部成功。
+- U13专项：test_fund_flow_runtime 3/3通过（含供应商估算增量、缺依赖不阻断代理），test_capital_flow_sources 12/12通过（含adapter_version、午夜ISO日线日期和非午夜时间精度边界）（金额单位、THS/Eastmoney、日期精度、错配、过期、单源失败、私有轮换游标）。
 - U09/U10/U19/U23/U06跨单元日期夹具修复全部通过；业务same-date/freshness校验未修改。E-81语法修复后的compile/import成功。
 - 以上只证明fixture和单元/集成测试通过；不证明真实THS/Eastmoney接口可用或可信。all-market Run 51123739414及adapter_version基线Run 51125259195均已completed/success，均为真实行情事实+test隔离模式，不代表生产schedule或供应商源验证。
 
@@ -917,3 +917,10 @@
 - 26个公开单元24 success、2职责/时段skipped、0 failed；U08私有持仓排除。U13 v2.1.0发布25条watch，minute_ok=10/minute_fail=0，vendor_flow默认关闭；无生产库/生产共享输出写入。
 - U09 1/3/6分钟窗各10条，shared bar 5m 100/30m 60、10/10标的唯一；U14 5,582行、56页。
 - 日期精度修复后的fact-lineage Run 51127684969 completed/success，午夜ISO日期fixture通过；只读probe复探Run 51127684943 completed/success。
+
+### U13日期精度修复后的最新CI与真实源探测回执（2026-12-23）
+
+- fact-lineage Run 51128936970（push）和51128949072（PR）均completed/success，SHA=ade2d6dd36f5a349d8f2f744e45e72df5d137ad2；28组共119项通过，U13 source tests 12/12、U13 CLI tests 3/3。
+- 真实只读探测Run 51127037325与修正后复探Run 51127684943均completed/success；AkShare 1.20.88，THS/Eastmoney各一次请求、retries=0、writes=[]。
+- 修正后Eastmoney日线日期data_date=2026-12-22、source_timestamp=missing、source_time_precision=trading_date；THS来源日期missing。两供应商字段口径不同且方向相反，均保持unverified。
+- all-market日期精度修复Run 51127497594 completed/success；26公开单元24 success、2 skipped、0 failed；U13 25条watch、10/10分钟请求成功；production_state_dbs=[]、production_shared_outputs=[]。
