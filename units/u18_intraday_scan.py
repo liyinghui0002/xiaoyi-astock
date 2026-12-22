@@ -46,12 +46,7 @@ class U18IntradayScan(UnitBase):
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
         p = ctx["params"]
         replay_context = ctx.get("replay")
-        fact = facts.read_fact("market_all", mode=self.mode)
-        if not fact or not fact.get("payload"):
-            return {"status": "insufficient_data", "boxes": {},
-                    "coverage": {"fact": "missing", "symbols": 0},
-                    "notes": {"reason": "缺少market_all公共行情事实；保留单元状态，等待事实恢复"}}
-
+        fact = facts.read_fact("market_all", mode=self.mode) or {}
         target_date = replay_context.as_of[:10] if replay_context is not None else today_str()
         fact_date = str(fact.get("data_date") or "")[:10]
         now = now_sh()
@@ -61,7 +56,8 @@ class U18IntradayScan(UnitBase):
             run_mode = "historical_replay"
             cutoff_time = replay_context.as_of[11:16] if len(replay_context.as_of) >= 16 else None
         elif live_phase:
-            run_mode = "live_intraday" if fact_date == target_date else "live_intraday_stale_baseline"
+            run_mode = ("live_intraday" if fact_date == target_date else
+                        "live_intraday_no_baseline" if not fact_date else "live_intraday_stale_baseline")
             cutoff_time = now.strftime("%H:%M")
         elif phase == "afterhours" and fact_date == target_date:
             run_mode = "same_day_afterhours_replay"
@@ -70,7 +66,7 @@ class U18IntradayScan(UnitBase):
             run_mode = "stale_or_nontrading"
             cutoff_time = None
 
-        rows = {s["symbol"]: s for s in fact["payload"] if s.get("symbol")}
+        rows = {s["symbol"]: s for s in (fact.get("payload") or []) if s.get("symbol")}
         symbols: list[str] = []
         for symbol in p.get("watch_symbols") or []:
             if symbol and symbol not in symbols:
@@ -97,7 +93,7 @@ class U18IntradayScan(UnitBase):
 
         live_quotes = {}
         quote_fail = 0
-        if run_mode in ("live_intraday", "live_intraday_stale_baseline") and replay_context is None:
+        if run_mode.startswith("live_intraday") and replay_context is None:
             try:
                 live_quotes = sources.sina_quotes(symbols)
             except sources.FetchError:
@@ -111,7 +107,7 @@ class U18IntradayScan(UnitBase):
             current = quote or base or {}
             if not current:
                 base_missing += 1
-                continue
+                current = {}
 
             profile = None
             minute_status = "not_requested_stale_or_nontrading"
@@ -210,7 +206,8 @@ class U18IntradayScan(UnitBase):
             "own_watchlist_fallback": True,
         }
         status = "success" if watch and not (base_missing or quote_fail or minute_fail or minute_missing
-                                               or run_mode == "live_intraday_stale_baseline") else "partial"
+                                               or run_mode in ("live_intraday_stale_baseline",
+                                                               "live_intraday_no_baseline")) else "partial"
         return {
             "status": status, "boxes": {"raw": raw, "watch": watch}, "coverage": coverage,
             "publish": {"kind": "intraday_scan", "run_mode": run_mode, "phase": phase,
