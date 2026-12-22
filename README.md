@@ -59,3 +59,6 @@ U01-U28逐单元独立优化路线见 `docs/self_learning/2026-12-23-independent
 
 
 - U23历史回放日期锚点已在独立整改分支修复：历史模式使用ReplayContext.as_of，配套测试待CI验收；详见全单元整改路线图。
+
+
+- U23每日复盘已完成首个独立修复：历史日期锚点使用注入的as_of；Actions run `51158123367` 7/7通过（单元逻辑测试，ReplayContext端到端集成待基线具备该模块后验证）。
