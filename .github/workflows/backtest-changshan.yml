@@ -8,7 +8,6 @@ on:
       - "scripts/backtest_changshan_000158.py"
       - "units/u28_pre_layout.py"
       - ".github/workflows/backtest-changshan.yml"
-      - ".github/workflows/backtest-changshan.yml"
 
 permissions:
   contents: read
