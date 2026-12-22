@@ -117,12 +117,23 @@ class U14MarketFeed(UnitBase):
         )
         source_time_rows = sum(1 for row in rows if row.get("source_time") not in (None, "", "missing"))
         source_time_missing = len(rows) - source_time_rows
+        source_time_audit = {"full_datetime": 0, "time_only": 0, "missing": 0, "by_source": {}}
+        for row in rows:
+            evidence = sources.source_time_evidence(row)
+            precision = evidence["precision"]
+            source_time_audit[precision] += 1
+            source_name_for_time = str(row.get("source") or "unknown")
+            per_source = source_time_audit["by_source"].setdefault(
+                source_name_for_time, {"full_datetime": 0, "time_only": 0, "missing": 0}
+            )
+            per_source[precision] += 1
         market_quality = {
             "status": "ok" if rows and coverage_complete else "partial",
             "pages_ok": pages_ok, "pages_fail": pages_fail, "failed_pages": failed_pages,
             "source_time_rows": source_time_rows,
             "source_time_missing": source_time_missing,
-            "source_time_precision": "time_only; not a full source_timestamp",
+            "source_time_precision": "mixed; see source_time_audit",
+            "source_time_audit": source_time_audit,
             "sina_rows": sum(1 for r in rows if r.get("source") == "sina_rank"),
             "tencent_fallback_rows": fallback_rows,
             "tencent_fallback_batches": fallback_report,
