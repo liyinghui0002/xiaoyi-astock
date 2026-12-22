@@ -133,6 +133,8 @@ class U28PreLayout(UnitBase):
             fact_ref = {"kind": fact["kind"], "data_date": fact["data_date"],
                         "collected_at": fact["collected_at"]}
             evidence = {"signal": result, "fact_ref": fact_ref,
+                        "kline_asof": bars[-1].get("day") if bars else "missing",
+                        "market_fact_data_date": fact["data_date"],
                         "market_snapshot": {"price": stock.get("price"),
                                             "change_pct": stock.get("change_pct"),
                                             "amount_yi": round(float(stock.get("amount") or 0) / 1e8, 3),
