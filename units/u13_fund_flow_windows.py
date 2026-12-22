@@ -19,6 +19,10 @@ def _instant(value: Any) -> datetime | None:
         dt = datetime.fromisoformat(raw)
     except ValueError:
         return None
+    # A date-only timestamp is conservatively treated as end-of-day, never midnight.
+    if len(raw) == 10:
+        return dt.replace(hour=23, minute=59, second=59, microsecond=999999,
+                          tzinfo=SHANGHAI)
     return dt.replace(tzinfo=SHANGHAI) if dt.tzinfo is None else dt
 
 
@@ -41,13 +45,16 @@ def aggregate_fund_flow_windows(
     eligible: dict[str, dict[str, Any]] = {}
     rejected = {"future_data_date": 0, "source_not_yet_public": 0,
                 "collected_after_as_of": 0, "missing_timestamps": 0,
-                "invalid_amounts": 0}
+                "invalid_timestamp_order": 0, "invalid_amounts": 0}
     for row in records:
         day = str(row.get("data_date") or "")[:10]
         published = _instant(row.get("source_available_at"))
         collected = _instant(row.get("collected_at"))
         if not day or not published or not collected:
             rejected["missing_timestamps"] += 1
+            continue
+        if collected < published:
+            rejected["invalid_timestamp_order"] += 1
             continue
         if day > cutoff.date().isoformat():
             rejected["future_data_date"] += 1
