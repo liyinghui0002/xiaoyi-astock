@@ -69,6 +69,19 @@ class ThemeSentimentRuntimeTests(unittest.TestCase):
                     data_date="2026-12-22", mode="test",
                 )
 
+                pool.publish(
+                    "u10_announcement",
+                    {"kind": "announcement", "fact_ref": {"kind": "market_all", "data_date": "2026-12-22"},
+                     "symbols": [{"symbol": "sh600001", "bulletins": [{
+                         "event_id": "sina_bulletin:test-u11", "event_version": "v1",
+                         "title": "测试公司中标重大项目", "category": "经营",
+                         "publish_date": "2026-12-22", "published_date_precision": "date_only",
+                         "available_at": "2026-12-22T10:01:00+08:00",
+                         "event_status": "observed", "verification_status": "unverified_listing"
+                     }]}]},
+                    mode="test", rule_version="v2.0.0", run_id="fixture-u10-run",
+                )
+
                 stdout = io.StringIO()
                 with contextlib.redirect_stdout(stdout):
                     exit_code = cli.main(["run", "u11_theme_sentiment", "--test"])
@@ -93,6 +106,9 @@ class ThemeSentimentRuntimeTests(unittest.TestCase):
                 self.assertEqual(receipt["coverage"]["boards_total"], 3)
                 self.assertEqual(receipt["coverage"]["concept"], 2)
                 self.assertEqual(receipt["coverage"]["industry"], 1)
+                self.assertEqual(receipt["coverage"]["announcement_context_status"], "matched")
+                self.assertEqual(receipt["coverage"]["announcement_related_boards"], 1)
+                self.assertEqual(receipt["coverage"]["announcement_related_events"], 1)
 
                 test_db = units_data / "u11_theme_sentiment" / "state.test.sqlite"
                 production_db = units_data / "u11_theme_sentiment" / "state.sqlite"
@@ -107,6 +123,8 @@ class ThemeSentimentRuntimeTests(unittest.TestCase):
                 payload = published["payload"]
                 self.assertEqual(payload["kind"], "theme_sentiment")
                 self.assertEqual(payload["hot"][0]["name"], "人工智能测试题材")
+                self.assertEqual(payload["hot"][0]["related_events"][0]["event_id"], "sina_bulletin:test-u11")
+                self.assertEqual(payload["hot"][0]["event_relation_status"], "matched")
                 self.assertEqual(payload["fact_ref"]["kind"], "boards_concept")
 
 
