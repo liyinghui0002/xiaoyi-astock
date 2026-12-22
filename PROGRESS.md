@@ -222,5 +222,5 @@
 - **根因**：U01/U02/U03/U04/U06/U07内部均有个股watch箱，但共享池publish只输出recommend/candidate；U09仅读取这两类，因此早期观察样本无法进入Candidate-T研究。U05的watch是ENV:MARKET市场整体背景，不是个股样本，明确排除。
 - **代码改动**：六个个股策略单元仅在publish增加精简watch列表（symbol/name/score）；U09保留原recommend/candidate读取逻辑，再补读watch-only样本。已有recommend/candidate归属不被watch覆盖；异常watch条目忽略。
 - **未改动**：评分公式、阈值、行情过滤、分时数据读取、U08持仓私有边界、core公共基座、单元锁、registry、运行时段、调度器。
-- **测试状态**：新增 `tests/test_candidate_t_watch_input.py`，覆盖watch-only进入研究箱、既有recommend优先、异常watch忽略；PR检查Runner run `50961711313` / job `157325470283` 已通过：事实追踪4/4、Candidate-T入口3/3。首次run `50961619141` 发现一处测试断言字段名错误，已只修测试、不改U09空输入逻辑。后续Runner run `50961827938` / job `157325860415` 已完成七个触及单元compileall成功，事实追踪4/4、Candidate-T入口3/3通过；导入冒烟检查加入下一轮Runner。
+- **测试状态**：新增 `tests/test_candidate_t_watch_input.py`，覆盖watch-only进入研究箱、既有recommend优先、异常watch忽略；PR检查Runner run `50961711313` / job `157325470283` 已通过：事实追踪4/4、Candidate-T入口3/3。首次run `50961619141` 发现一处测试断言字段名错误，已只修测试、不改U09空输入逻辑。后续Runner run `50961827938` / job `157325860415` 已完成七个触及单元compileall成功，事实追踪4/4、Candidate-T入口3/3通过；Runner run `50961935108` / job `157326218498` 已完成：七个触及单元compileall通过、模块导入冒烟通过，事实追踪4/4、Candidate-T入口3/3通过。CLI接真实共享池的单元运行和真实盘中生产验证仍未执行。
 - **部署边界**：只提交到 `gpt/p0-fact-lineage-20261222`；main未修改、PR #31未合并。该功能仅扩大研究样本，不代表T信号、买卖建议或自动交易。
