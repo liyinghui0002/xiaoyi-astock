@@ -118,6 +118,12 @@ class UnitBase:
                 receipt.update({"finished_at": now_iso(), "status": "failed",
                                 "error": f"{type(e).__name__}: {e}",
                                 "traceback": traceback.format_exc(limit=6)})
+            if replay_context is not None:
+                with replay_context.activate(self.unit_id):
+                    sc = self.selfcheck()
+                receipt["replay"] = replay_context.receipt()
+            else:
+                sc = None
             self.store.save_run(run_id, self.mode, started, receipt.get("status", "unknown"),
                                 receipt.get("coverage"), {k: v for k, v in receipt.items() if k != "traceback"})
             self.store.conn.execute(
@@ -125,16 +131,12 @@ class UnitBase:
                 "reason,evidence_snapshot,collected_at,rule_version,run_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
                 (self.unit_id, self.unit_id, "", "", "runlog", now_iso(), receipt.get("status", "unknown"),
                  f"run mode={self.mode}", json.dumps(
-                     {k: v for k, v in receipt.items() if k in ("written", "coverage", "published_to_pool")},
+                     {k: v for k, v in receipt.items() if k in ("written", "coverage", "published_to_pool", "replay", "replay_publication_suppressed")},
                      ensure_ascii=False, default=str),
                  now_iso(), self.rule_version, run_id),
             )
             self.store.conn.commit()
-            if replay_context is not None:
-                with replay_context.activate(self.unit_id):
-                    sc = self.selfcheck()
-                receipt["replay"] = replay_context.receipt()
-            else:
+            if sc is None:
                 sc = self.selfcheck()
             self.store.save_selfcheck(run_id, sc)
             receipt["selfcheck"] = sc
