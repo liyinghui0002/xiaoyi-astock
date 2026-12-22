@@ -263,3 +263,6 @@
 - **工作流**：`.github/workflows/fact-lineage-tests.yml` 已纳入U05的compile/import与CLI运行测试；由隔离分支push触发Runner。
 - **提交**：测试 `dfae6fea229afbd25da636dad991ef91ed2cc4dd`；工作流 `eab3a55bb04a81edf096de0ee6112b7a8e67e621`。
 - **状态**：代码与工作流已提交；GitHub Actions Runner结果待回查。未修改U05业务评分/阶段判断，未触碰main，未合并PR #31，未引入中央调度或全局门禁。
+
+
+- **首轮Runner纠正记录**：run `50964760768` 的compile/import及前四组测试通过，U05运行测试仅在断言 `payload.watch` 时失败。回读U05源码确认其公开契约是 `market_stage/emotion_phase/breadth/top_boards/fact_ref`，并非将内部boxes.watch原样发布；这是新增测试对既有发布契约理解错误，不是U05业务运行失败。已将断言改为核验现有公开契约，未改U05业务代码。修正提交 `d4f465f5bc37fda21e8f61e6902f7c036c6f72d6`，复验待回查。
