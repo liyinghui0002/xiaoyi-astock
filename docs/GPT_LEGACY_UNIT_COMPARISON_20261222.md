@@ -201,4 +201,4 @@
 - AkShare延迟导入且默认关闭；依赖单列requirements-optional-capital-flow.txt。来源缺失、限流、错误或代码不匹配不能阻断原代理路径。可选依赖固定1.20.88，实际安装版本写入vendor evidence；THS即时接口的13列/字段漂移历史已纳入异常隔离（AKShare issue #5130/#5777）。
 - 新增fixture和U13 CLI集成测试；测试通过只证明映射、分箱和隔离契约，不证明真实THS/Eastmoney服务当前可达或字段可信。
 
-当前状态：隔离分支实现并通过fact-lineage CI Run 51123365541（push）/51123382158（PR），116项测试、28组；all-market Run 51123739414 completed/success：26个公开单元24 success、2职责/时段skipped、0 failed；U13 25条发布、10/10分钟请求成功，供应商源默认关闭；U09 1/3/6分钟窗和共享bar审计通过，U14 5,582行/56页；生产库/生产共享输出均未写入。没有启用真实供应商请求，没有改小艺main，没有合并PR #31。
+当前状态：隔离分支实现并通过fact-lineage CI Run 51123365541（push）/51123382158（PR），117项测试、28组；all-market Run 51123739414 completed/success：26个公开单元24 success、2职责/时段skipped、0 failed；U13 25条发布、10/10分钟请求成功，供应商源默认关闭；U09 1/3/6分钟窗和共享bar审计通过，U14 5,582行/56页；生产库/生产共享输出均未写入。没有启用真实供应商请求，没有改小艺main，没有合并PR #31。
