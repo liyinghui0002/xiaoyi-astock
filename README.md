@@ -151,3 +151,8 @@ U07只比较五套选股策略的recommend/candidate/watch，避免把已被策�
 ### 2026-12-22｜U07点时遗漏归因与U09早期观察联合验证
 
 U07现在只比较五套选股策略当日新鲜的recommend/candidate/watch，过期输出不会掩盖当日遗漏；U09将早期watch保留为研究观察，U27在简报中明确展示其状态。专项CI：51010941948、51010949824 Success；U27展示隔离Runner：51010630362 Success。全市场Runner仍待最终回执。
+
+
+### 2026-12-22｜U09跨组订阅源后置刷新修复（隔离分支）
+
+U09保留原intraday运行点，同时在daily组U03/U04/U07完成后增加一次独立刷新；不改变任何既定cron时间、不把可选来源变成启动硬依赖、不引入中央调度。具体原因、回归测试和验收边界见PROGRESS.md、ERRORS.md与docs/blueprint.md。
