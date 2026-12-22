@@ -31,6 +31,8 @@
 | E-23 | 全市场行情采集盘中不完整 | 2026-12-22 10:18 双环境复现：u14 partial，56 页只拿到 5203 只，对账 gap=379，duplicates_removed=379 | sina 排行接口默认按涨跌幅排序，盘中价格实时变动导致页间漂移；E-11 的去重只防重复，未治漏股 | u14 改用 sort="symbol", asc=1 稳定排序分页；修复后 symbols=5582、gap=0、dup=0、status=success（详见 docs/self_learning/） |
 | E-24 | 定时 cron 全部未触发（schedule 事件 0） | 工作流 2026-12-21 23:31(+08) 加入 main 后，次日 UTC 00:40/01:20/01:35/02:05 四个计划时点均无 schedule run；workflow active、手动 dispatch 成功 | GitHub 官方承认 schedule 高负载会延迟甚至丢弃；新仓库首次 schedule 注册延迟为待验证假设（gpt 分支 E-20 同案登记）；无本地可查证手段，不可归咎于 Runner/数据源 | 治本三合一：(1) 新增每小时 watchdog cron（7 * * * 1-5）+ ci/run_group.py catchup_plan 补跑“该跑未跑”的组（盘中组 75 分钟节流）；(2) snapshot 中转当日 ci 回执供跨运行判定；(3) 修改默认分支 cron 本身即触发 GitHub 重新注册 schedule（官方排障路径）；后续每交易日核对 Actions 是否出现 event=schedule 回执 |
 | E-26 | ci/snapshot.py 直接运行报 ModuleNotFoundError: No module named 'core' | 2026-12-22 watchdog 首_runner 验证：17 单元全绿但 snapshot save 步骤失败，本次补跑的状态未中转（下次运行需重跑补齐） | S-24 改动在 snapshot.py 内 import core.clock，而该脚本被 `python3 ci/snapshot.py` 直接运行时 sys.path[0] 是 ci/ 目录，仓库根不在路径 | snapshot.py 顶部 sys.path.insert(0, ROOT)；本地直接运行 restore/_stage 冒烟验证通过；watchdog 回执判定同步加 mode!=test 过滤 |
+| E-27 | U28新增隔离测试在首次CI尝试中出现SyntaxError | 初次生成的多行mock上下文管理器反斜杠转义不正确；失败运行51138408645/51138460410/51138477774/51138495105 | 多层代码生成时把换行转义符写成字面字符，测试文件回读后才发现 | 重写测试文件并改为单行with上下文管理器；最终run 51138532601 / Job 157927723991成功，5项测试全部通过 |
+| E-28 | 历史回放脚本从 scripts/ 子目录执行时无法导入 units | 首轮历史回放run 51140186721 / Job 157933523198：ModuleNotFoundError: No module named 'units' | Python直接执行脚本时 sys.path[0] 指向 scripts/，仓库根目录未自动加入模块搜索路径；与E-26同类 | 在脚本导入项目模块前显式将仓库ROOT插入sys.path；修复后run 51140261043 / Job 157933783917及扩展回放run 51140461215 / Job 157934487286均成功，最终报告artifact上传成功 |
 
 ## 二、通用防错规则（接手必读）
 
@@ -44,6 +46,7 @@
 8. **测试必须 --test**：任何实验/回放/调试运行都加 `--test`，绝不写生产库与生产池。
 9. **风险只提示不否决**；**只给建议不自动下单**；用户持仓等私有数据永不进公共仓库/共享池。
 10. **改完必须做**：`python3 cli.py run <uid>` + `selfcheck` + 更新 PROGRESS.md，然后 git 提交推送。
+11. **测试代码回读**：自动生成/改写测试文件后，必须先回读原文确认转义与缩进，再看CI；CI失败必须读取日志、修复后重新运行，不能把前一次成功的旧运行当作最新代码验证。
 
 ## 三、数据源已知限制（写死在证据里，不得掩盖）
 
@@ -67,6 +70,187 @@
 | E-22/E-23 | 盘中双环境复现，已修复并本地验证（前后对照见 docs/self_learning/2026-12-22-fix-schedule-intraday-marketfeed.md） | ✅ 已修复 |
 | E-24 | watchdog 已落地；待后续交易日验证 GitHub schedule 是否恢复注册（首个验证点：修复推送后的下一个计划 cron 时点） | 🟡 观察中 |
 | E-26 | 2026-12-22 已修复（snapshot.py sys.path + 本地直接运行冒烟）；随后 main HEAD 运行 50955919479 / Job 157306492473 的 snapshot save 成功中转102个文件（5.4MB）至 runtime-data@5f9ff087，artifact上传成功 | ✅ 已修复并经Runner验证闭环 |
+| E-27 | U28隔离测试初版语法错误，已重写测试文件；最终Actions run 51138532601 / Job 157927723991运行5项测试全部通过 | ✅ 已修复并复验 |
+| E-28 | 历史回放脚本导入路径错误，已加入仓库根路径；run 51140461215 / Job 157934487286完整回放并上传artifact成功 | ✅ 已修复并复验 |
 | E-25 | 同左 | ✅ 已治理（2026-12-22）：两个泄漏测试文件已从 main 移除（属未合并分支工作，待其随模块一起回归）；main unittest 恢复全绿（新增 tests/test_trade_calendar.py 6 项通过） |
 
 （注：E-19/E-20/E-21 由并行分支 gpt/unit-runtime-health-fix-20261222 登记，尚未合入 main；编号已避开）
+
+
+| E-29 | 多单元历史盲测无法复原当时全市场输入 | runtime-data递归树仅有2026-12-21/22的market_all/boards快照；历史目标区间每日全市场facts缺失；UnitBase/单元没有统一as-of ReplayContext与历史输出注入 | 当前facts/pool主要面向latest读取；单股K线回放不能复原当时全市场候选排序及跨单元协同 | 新增只读ReplayContext，按as_of加载历史facts/outputs并记录fact_id/output_id/来源首次可得时间/消费receipt；先补历史归档，再做多单元回放。未完成前严禁宣称全系统历史盲测 | 
+| E-30 | 多周期资金态度与筹码集中度无法历史复原 | U13当前仅当日成交额Top25、前10只分时VWAP偏离；无3/5/10/20日资金序列；runtime-data无历史资金/筹码facts | 资金周期指标和筹码分布尚未成为可追溯的逐日公共事实 | 接入并留存来源定义、首次可得时间、每日资金明细与3/5/10/20日派生指标；筹码分布必须有历史供应商快照或股东/换手等可核验数据；无源标UNKNOWN，不以OHLCV或当前数据伪造 | 
+| E-31 | 公告/新闻点时信息可能被采集时间污染 | U10公告列表页未解析实际披露时间；U11社媒/传闻源未接入 | 采集时间不等于首次公开时间，历史回放可能误把后来信息放入早期日期 | U10已改为：无可核验published_at时source_timestamp=missing，不再用today_str()冒充披露时间；公告详情页原始发布时间解析、U11舆情/传闻首次公开时间与可信度档案仍待接入 | 
+
+
+| E-32 | ReplayContext HTTP fixture guard初版在测试中失败 | Actions run 51147571579 / Job 157959206077：17项测试中16项通过，`test_historical_network_uses_only_exact_fixture`报 `NameError: hdrs is not defined` | 代码生成时把换行转义写成字面 `\\n`，导致fixture guard与后续header初始化被注释在同一物理行 | 已修复；Actions run 51148153411 / Job 157961210142：证据分包暂存成功，19项测试全部通过；加入精确as_of、source_available_at与collected_at双重截止校验 |
+
+| E-33 | U10–U13同步回放测试清理顺序错误 | Actions run 51148631029 / Job 157962905532：20项测试中19项通过；四个单元实际运行与回执断言通过，最后读取U10私有test库时连接已在finally中关闭 | 测试先关闭各单元SQLite连接，再检查U10公告source_timestamp，测试断言顺序不当，不是单元运行故障 | 已将U10事件回读断言移入finally之前；Actions run 51148878435 / Job 157963760746与扩展后的run 51149022421 / Job 157964278561均成功，20/20通过；后续run 51149544696 / Job 157966150066为21/21通过，增加26消费者未来数据拒绝覆盖，U06/U10/U11/U12/U13/U22 |
+
+
+| E-34 | 单元私有历史证据包存在未来记录错挂 | U13大众交通case的as_of=2024-07-17，却包含2024-07-29资金流记录 | 早期人工整理按股票聚合资料时，没有逐条校验source_available_at与case as_of，导致后续资料被放进早期截面 | 已将7月29记录迁移到7月30独立case；新增7月19/25带精确发布时间的观察；四个证据包补collected_at；新增自动时间顺序校验脚本与unittest；Actions push run 51151659648 / Job 157973500478与PR run 51151680067 / Job 157973576966均SUCCESS，22/22通过 |
+
+| E-35 | 历史证据时间校验器缩进错误 | Actions run 51152051462 / Job 157974871461：新增item-level exclusion规则后，unittest模块导入报IndentationError，其他测试执行正常 | 修改validator时删除case级状态判断，循环行缩进多进一级 | 已修复缩进；Actions run 51152345221 / Job 157975894885 SUCCESS，29/29通过；另加未来来源必须逐条excluded_from_as_of的测试 |
+
+| E-36 | U13时间边界测试fixture时间顺序自相矛盾 | Actions run 51152858021 / Job 157977652579：日期级/盘中来源时间测试失败，测试记录的collected_at早于source_available_at，先被正确判定为时间顺序无效 | 测试只改source_available_at，未同步把采集时间改到发布之后；断言目标应区分来源尚未公开与采集时间晚于as_of | 已修正fixture：日期级/盘中来源记录的collected_at均晚于source_available_at，并用public_history_reconstruction单独测试source gate；Actions run 51153045852 / Job 157978317274 SUCCESS，31/31通过 |
+
+
+## E-37：历史题材成员与全市场行情输入混淆（2026-12-23）
+
+- **风险**：将当前概念成分股名单回填历史，或将概念指数历史K线误当作历史成分名单；将单只股票日K误当作历史全市场快照，会制造虚假的历史发现能力。
+- **根因**：历史行情序列与历史横截面/成员关系是不同数据对象；数据源当前查询能力不等于历史版本能力。
+- **规则**：U11必须保存历史成员有效期、首次公开时间、采集时间、原文/哈希及可信等级；无历史快照则UNKNOWN。U14必须保存当日全市场证券名单、证券状态、逐股行情和消费回执；单股K线只能支持个股研究，不能替代全市场扫描。
+- **验证边界**：本轮已核对AKShare文档、上交所历史数据产品说明和深交所行情页面；尚未下载授权历史文件，故不宣称数据落地或回放成功。
+
+
+### E-37：历史题材/行情数据回填与复权时变风险（2026-12-23）
+
+- 问题：当前板块成分不能代表历史成分；盘后报道不能进入盘中截面；当前前复权序列会因后续公司行动变化；个股历史日线不能替代全市场横截面或当时系统采集回执。
+- 处理：U11按原始发布时间记录盘中/盘后线索，未核实的历史概念成分和社媒首发标UNKNOWN；U14保留原始未复权OHLCV要求、复权因子版本和多源交叉核验要求。
+- 防复发：任何历史回放必须区分source_available_at与collected_at；当前数据回查不能冒充历史消费；未取得全市场universe和每日行情时不得宣称全市场盲测完成。
+- 验证边界：本轮新增研究证据包与文档；尚未下载四票完整历史行情文件，也未恢复历史全市场快照。待本轮CI回执后补记测试结果。
+
+
+## E-38：单元证据暂存测试未随新增U14证据包扩展（2026-12-23）
+
+- **现象**：新增U14历史行情证据包后，staging脚本正确暂存5个单元证据目录，但测试仍硬编码期望4个，CI在31项中有1项失败。
+- **根因**：测试断言没有随新增单元证据包更新；不是暂存脚本越权或共享池污染。
+- **修复**：测试期望数更新为5，并将u14_market_feed加入归属集合；继续检查每个文件的unit_id与目录名一致，并断言不创建shared_pool。
+- **验证/关闭**：首次Run 51155170847 / Job 157985719388按预期暴露旧断言；修复后Run 51155473550 / Job 157986778686 SUCCESS，31/31通过。每个证据包均校验目录与unit_id一致，且未创建shared_pool。
+
+
+### E-38：U14证据单元扩展后暂存测试数量断言过期（2026-12-23）
+
+- 现象：U14证据包加入暂存目录后，Runner 51155246526 / Job 157985981088 的31项测试中，30项通过；test_evidence_is_copied_to_owning_unit_directory因旧断言仍期待4个目录、实际暂存5个目录而失败。
+- 根因：测试将证据单元数量写死为4，新增U14后未同步扩展预期清单；不是证据JSON、业务分析或生产写入失败。
+- 修复状态：后续分支版本已将测试预期更新为5个明确单元（U10/U11/U12/U13/U14）；Runner 51155464217 / Job 157986745185在PR head d002fecb1efc06098995fda65583d1a9756d4895通过31/31。
+- 防复发：扩展暂存单元时，测试应同时断言目录数量和完整unit_id集合；仅增加数量断言不够。保留失败Run作为错误案例，不覆盖失败历史。
+
+
+### E-39：候选全市场历史数据二进制未能在当前执行环境下载（2026-12-23）
+
+- 现象：GitHub Release API可读取FREE_DATA_v0资产元数据和发布者SHA256，但当前容器下载器要求URL先由网页读取器成功打开；网页读取器无法打开GitHub二进制Release资产。GitHub连接器只支持UTF-8文本资源，不支持二进制资产下载。另一候选a-stock-quark将Parquet主体放在夸克网盘，其官方同步流程要求Node.js/Quark CLI和用户扫码授权，本环境未连接。
+- 根因边界：这是当前工具/授权入口未打通，不代表候选数据不存在，也不代表候选数据内容已经验证。
+- 已完成绕行：回读两候选的README、源决策、同步脚本、使用指南、License、Release API元数据和SHA声明；补充CIIS官方付费备选；把候选状态与验证步骤写入U14证据包和审计报告。
+- 未完成：二进制下载、独立SHA复算、schema/行数/日期覆盖检查、与BaoStock双源抽样、历史全市场验收。
+- 防复发：将“来源文档存在、Release资产存在、二进制已下载、SHA已复算、schema已核验、抽样已对账、可用于as-of回放”分成独立状态，不得跨级宣称完成。需要Quark授权时只请求用户主动扫码，不索取密码或会话秘密。
+
+
+### E-40：QTrade候选历史日线缺少历史PIT可得时间证明（2026-12-23）
+
+- 现象：QTrade数据集卡片明确historical_pit_certified=false且historical_available_at=null；Viewer可见样例的source_observed_at为2026-11-20，不能证明历史交易日当时可得。
+- 根因边界：这是数据集自身的时点证据限制，不是下载失败，也不代表OHLCV一定错误。
+- 处理：仅登记为公共历史日线重建候选；禁止用交易日期推定历史available_at，禁止用于证明小艺当时采集/消费；下载后仍需核验逐年文件、主键、逐日证券数量、退市覆盖和双源样本。
+- 防复发：行情发生日、来源可得时间、实际采集时间、系统消费回执分字段保存；任何缺失保持UNKNOWN，不允许用当前采集时间倒填历史可得时间。
+
+
+### E-40：Hugging Face历史日线候选存在明确PIT与覆盖边界（2026-12-23）
+
+- 现象：panxy1019/qtrade发布10.8M行、4,422只证券历史日线，字段包含证券状态、ST和复权信息，容易被误判为可直接做历史全市场盲测。
+- 根因/边界：数据集明确historical_pit_certified=false、historical_available_at全为空；source_observed_at是2026年批次采集时间，不是每条历史记录的原始可得时间。证券覆盖仅声明4,422只，退市/目标截面全市场完整性尚未独立核验。停牌行价格沿用停牌前值，复权字段存在缺失；license标识research-and-evaluation，授权范围需确认。
+- 当前状态：已审查Dataset Card、README、Viewer样本行、文件目录和SHA256SUMS清单；未下载Parquet、未独立复算SHA、未抽样核对四只目标股票。
+- 防复发：该源只能先列为日线公共历史重建候选；未确认授权、下载、哈希、schema、覆盖与双源对账前不得标为已接入。即使行情验收通过，PIT仍未认证时也不能证明历史系统当时可得/消费；停牌日收益必须按tradestatus过滤，复权缺失保留UNKNOWN。
+
+
+## E-41：第三方数据集页面与底层数据授权/文件验收脱节
+
+- 现象：Hugging Face页面显示数据卡、文件名、大小和MIT仓库标识，但manifest端点不可读取，二进制未下载。
+- 风险：误把仓库代码/页面许可当成底层行情数据授权，或把文件列表当作哈希/schema验收完成。
+- 当前处置：`joshuaxql/qlib_data`仅列为DOC_REVIEWED候选；Tushare上游授权、退市覆盖、历史证券池/行业有效期、公告点时均未核验。
+- 防复发：代码许可与数据许可分开审查；必须下载并复算SHA、核验manifest/schema、逐日universe和样本对账后才可升级状态。未确认许可前不用于训练/发布/回放结论。
+
+
+## E-42：公开Quark分享入口已发现，但自动化下载仍受运行环境限制
+
+- 现象：a-stock-quark网站声称分享免费、无需注册；但其AI agent自动同步流程要求官方Quark Drive skill登录/扫码。当前会话没有Quark连接器/CLI，网页分享页无可读取文件内容，容器下载失败。
+- 根因：公开分享链接存在，不等于当前运行环境具备可下载文件的会话/网络能力；网站宣称无需注册与CLI自动化需要登录是两种不同访问路径。
+- 已完成：找到分享URL、数据门户、AI agent流程；确认2024年度日线文件大小/行数/日期范围和字段单位；明确不下载全量分钟包。
+- 未完成：任何Parquet下载、manifest取得、SHA复算、schema验证、四股双源对账。
+- 防复发：区分“分享入口公开”“浏览器可打开”“文件可下载”“本地哈希通过”；用户扫码只在确需官方CLI授权时请求，不索取密码或会话秘密。先取2024日线小文件验证，再扩大年份和参考表。
+
+
+
+### E-39补充：Hugging Face resolve下载与Actions中转未打通（2026-12-23）
+
+- 新尝试：打开Qlib数据集文件元数据页后，容器下载器仍无法取得`manifest.json`；容器内Python直连进一步报DNS解析失败。托管页面虽显示manifest与zip的SHA256/Xet hash，但这些不是本地独立复算结果。
+- 中转尝试：在研究分支短暂添加只读Actions manifest下载/上传artifact workflow，并尝试将任务并入现有PR测试workflow；GitHub连接器未返回相应workflow run回执，且当前可用工具没有workflow_dispatch动作。
+- 清理：已删除临时workflow并恢复原`test-pre-layout.yml`；回读确认临时下载job不再存在。没有保留未验证的自动下载入口。
+- 防复发：外部数据下载替代路线必须先确认有可触发的执行入口和可回读的run/artifact receipt；只有文件页面元数据或workflow文件存在，不能算下载已执行。
+
+
+### E-43：第三方历史数据下载已恢复，但全市场覆盖与历史消费证据仍未闭环（2026-12-23）
+
+- 先前E-39/E-41/E-42记录的本地DNS和临时下载入口失败，后来通过研究分支push触发的GitHub Actions Runner成功绕行；不是绕过访问控制，也未使用用户凭据。
+- QTrade 2023—2026分片、instrument_coverage、formal_coverage已下载并独立SHA256验证；四股关键日期与Eastmoney/Sina核对匹配。Qlib manifest与883MB archive已下载并独立SHA256验证，目标日线、股票池、ST、行业、PIT样本和内部checksum通过。
+- 仍未解决：Qlib基础信息5,557只、日线5,490只、PIT 5,527只的覆盖差异；QTrade 4,422只是否含完整退市证券；全量文件级SHA并未全部复算；Tushare上游数据再分发权未独立审查；两数据源均不能证明小艺当年collected_at/consumption receipt。
+- 防复发：下载必须绑定明确分支、push事件、run/job回执、日志、文件字节数和独立SHA；只验证目标样本不能宣称全市场ASOF_READY；PIT公告日、数据采集时间、系统消费回执必须分开保存。保留之前失败记录，不删除或覆盖E-39/E-41/E-42。
+
+
+## E-44：QTrade研究脚本在Actions Runner中的导入路径与语法错误
+
+- 失败回执：Run 51161615976曾因研究脚本未将仓库根目录加入sys.path，触发ModuleNotFoundError；Run 51161719282又因临时追加LIMITATION打印语句时字符串拼接错误，触发SyntaxError。
+- 根因：本地/交互式环境可能隐式包含仓库根目录，但Actions以scripts/下文件路径执行时导入路径不同；脚本编辑后没有先做语法回读，导致错误串入验证步骤。
+- 修复：研究脚本显式计算REPO_ROOT并插入sys.path；修正错误字符串并对相关脚本回读。随后Run 51162679915和Run 51163103113成功，后者完成年度分片SHA/schema、U28历史扫描与独立未来收益标签。
+- 防复发：所有scripts/入口在导入core/units前显式设置仓库根目录；改动后先回读完整文件、检查语法/关键行，再push；Actions必须读取实际run/job日志，不以提交成功代替运行成功。
+
+## E-45：U28当前top80成交额采样门漏掉低成交额早期信号
+
+- 现象：600611首次watch/candidate发生在成交额rank346/839；000158首次watch/candidate发生在rank279/824，as-of rank1192；这些日期不在top80，因此生产采样路径不会调用单股K线分析。单股信号函数有结果，不代表单元当时实际扫描。
+- 对照：600839提前341天watch且rank5，可进入top80；002261提前177天candidate且rank55，可进入top80。
+- 风险：只扩大为“所有成交额≥3,000万元”宽扫描，会在四个截面产生290—369个candidate、1,058—1,543个watch，噪声过大，不能直接上线。
+- 处置：研究分支已增加U28私有SQLite全市场快照事件队列（u28_market_history/u28_broad_events/u28_broad_queue），绕过top80排名门，按同slot 20日基线和60日事件窗发现异动，每轮最多10只K线复核；原active top80路径不动。该路径仍有3,000万元绝对成交额与正向涨幅门槛，不能覆盖所有慢速吸筹，后续再评估低位轮转池。
+- 防复发：历史回放必须分别报告信号函数结果和生产采样门结果；未被采样标记NOT_SCANNED_BY_GATE。新路径先做负样本、阈值敏感性和轮转延迟验证，不得把量价代理写成主力吸筹或买入信号。
+
+
+
+### E-45补充：一年前截面显示早期候选也可能是假阳性
+
+- 2025-12-23常山北明成交额rank772、U28 score36、events_60d=1，未达到候选；宽扫描仅watch rank828。
+- 2025-07-21曾有rank24候选，但后续240日收益约-49.9%。因此不能仅以“历史上曾触发候选”证明预布局判断有效。
+- 防复发：每个信号必须绑定后续5/10/20/60/120/240日结果标签；未来数据只进入评价层，不得回流as-of特征或信号。负样本/假阳性与成功样本同等归档。
+
+
+## E-46：U28 source_timestamp规范化后测试断言与测试文件语法短暂不一致
+
+- 失败回执：Run 51165693593 / 51165975771出现旧断言仍期待time-only ticktime；Run 51165987866因测试文件生成时续行反斜杠转义不一致触发SyntaxError；Run 51166018628再次暴露旧断言未同步。
+- 根因：实现已将source_timestamp规范为Asia/Shanghai完整ISO并增加collected_at先后校验，但测试期望未在同一提交同步更新；并行编辑时测试文件有短暂语法不一致。
+- 修复：更新完整ISO断言；新增“采集早于来源时间拒绝”“当前ST状态排除旧active_watchlist”“当前快照时间无效不重发旧事件”测试；使用稳定的括号式多上下文管理器写法。随后Run 51166371265 / Job 158024605523 SUCCESS，39/39。
+- 防复发：改变时间戳语义时必须同一提交更新实现、fixture和断言；任何自动生成的Python测试文件都要回读关键行并运行语法/单测；并行修改同一文件时先刷新blob SHA再更新，冲突后不得复用旧SHA。
+
+
+
+## E-47：U28单元代码已注册但缺少独立调度入口（2026-12-23）
+
+- 发现：registry.py已包含U28PreLayout，但ci/run_group.py的GROUPS/SCHEDULE_MAP、scheduled-run.yml cron及workflow_dispatch options均未包含U28。单元测试通过不等于具备自动运行入口。
+- 影响：U28没有独立定时触发，也不会被watchdog补跑；不能宣称已持续运行。
+- 修复：研究分支新增prelayout独立组、10:25 UTC+8 cron、watchdog 10:25—11:30补跑、手动dispatch选项和三项隔离测试。未把U28并入其他策略组。
+- 验证：Run 51176304162 / Job 158058869042 SUCCESS，42/42；PR #33仍Draft，未合并main。真实定时触发、market_all新鲜度、UnitStore私有SQLite持久化回读和连续运行稳定性尚未验证。
+- 防复发：新增单元时检查registry、GROUPS、SCHEDULE_MAP、workflow cron、dispatch options、watchdog、独立状态库、回执读取及总览文档；逐项留证。
+
+
+
+## E-48：新增历史数据集的元数据/字段口径未核验（2026-12-23）
+
+- 发现A：ellendan/a-share-21页面声明MIT、9,782,068行、2021-2025-02-27、4.23GB，包含DDE与主动/被动大中单字段，但可见卡片未说明资金字段供应商、定义、单位、正负号或历史可得时间；价格为前复权。
+- 发现B：zcxi/suju卡片声明8,327,981行/179MB，Viewer却显示34,420,746行/627MB；样本StockCode=000001价格约3400，疑似指数或代码命名空间混入。
+- 影响：两者都不能直接进入历史盲测或U13资金判断。B暂缓接受；A仅作为U13候选，未下载。
+- 处理：在U13/U14证据JSON和数据源审计报告中分级登记；未把页面预览误报为已下载/已验证。
+- 防复发：先核验卡片与Viewer一致性、代码语义、schema、数据源、字段定义、授权、SHA和目标样本对账；任一不一致先隔离，不用作信号输入。
+
+
+
+## E-49：U14主板日线候选存在证券范围与停牌/ST字段缺口（2026-12-23）
+
+- 新发现ellendan/a-share-prices：页面声明2005-01-04至2026-03-03、10,946,343行、2.79GB、不复权价，并给出SHA256声明。
+- 卡片描述A股主板市场；Viewer market只有一个类别。2025-04-05数据源切换后is_st/avg_price不再提供；is_paused缺失，卡片说明仅包含未停牌记录。
+- 影响：不能作为完整沪深北全市场universe，也不能把缺行推断为停牌；无法单独用于2026-09截面。
+- 处理：登记为U14辅助交叉核验候选；未下载、未复算SHA、未样本对账。需验证主板范围、代码日期唯一性、目标股覆盖、原始价格和成交额单位。
+
+
+## E-50：U28独立定时入口与运行状态持久化必须区分“分支实现”和“生产生效”（2026-12-23）
+
+- 现象：U28研究分支已增加`prelayout`独立组、工作日10:25（UTC+8）cron、watchdog补跑和workflow_dispatch入口；但README/研究说明仍残留“未加入定时分组”的旧状态，容易造成文档互相矛盾。
+- 根因：代码入口先完成，多个说明文件未同步；GitHub Actions的`schedule`只会在默认分支包含workflow变更后触发。
+- 已核实：PR #33为Draft/open，head分支`gpt/pre-layout-radar-u28-20261223`，未合并main。故分支内有cron代码不代表生产已触发。
+- 持久化路径：U28业务状态写入`data/units/u28_pre_layout/state.sqlite`；现有`ci/snapshot.py`会把每个单元的`state.sqlite`纳入`runtime-data`快照（仅排除U08私有持仓目录），不复制`state.test.sqlite`。新增测试验证该复制边界；仍需真实Runner运行后核验runtime-data回读。
+- 已有验证：调度隔离Run 51176304162 / Job 158058869042 SUCCESS（42/42）；后续研究CI Run 51177883147 / Job 158064383853 SUCCESS；新增状态快照隔离回归Run 51185141916 / Job 158089565169 SUCCESS。没有U28 schedule生产run证据。
+- 防复发：每次新增单元必须同时检查registry、独立GROUPS、SCHEDULE_MAP、workflow cron、dispatch、watchdog、私有状态快照、README/PROGRESS/blueprint/ERRORS；分别记录代码测试、手动测试、schedule触发、跨运行持久化回读，不得混为一项。

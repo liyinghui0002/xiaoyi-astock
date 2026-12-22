@@ -49,7 +49,11 @@ def publish(unit_id: str, payload: dict[str, Any], *, mode: str = "normal",
 
 
 def read_output(unit_id: str, mode: str = "normal") -> dict[str, Any] | None:
-    """读取某单元最新公开结论（只读，不改写）。"""
+    """读取某单元最新公开结论；历史回放只读注入的时点输出。"""
+    from .replay import active_replay
+    replay = active_replay()
+    if replay is not None:
+        return replay.read_output(unit_id)
     p = _pool(mode) / "outputs" / unit_id / "latest.json"
     if not p.exists():
         return None
@@ -60,7 +64,11 @@ def read_output(unit_id: str, mode: str = "normal") -> dict[str, Any] | None:
 
 
 def read_all_outputs(mode: str = "normal") -> dict[str, dict[str, Any]]:
-    """读取全部单元最新公开结论（供复盘/展示/复核类单元使用）。"""
+    """读取全部单元公开结论；历史回放只读注入的时点输出。"""
+    from .replay import active_replay
+    replay = active_replay()
+    if replay is not None:
+        return replay.read_all_outputs()
     base = _pool(mode) / "outputs"
     out: dict[str, dict[str, Any]] = {}
     if not base.exists():
@@ -74,7 +82,11 @@ def read_all_outputs(mode: str = "normal") -> dict[str, dict[str, Any]]:
 
 
 def read_output_history(unit_id: str, mode: str = "normal", limit: int = 200) -> list[dict[str, Any]]:
-    """读取某单元公开结论的追加式历史（复盘类单元只读）。"""
+    """读取某单元公开结论历史；历史回放只返回 as-of 前注入的事件。"""
+    from .replay import active_replay
+    replay = active_replay()
+    if replay is not None:
+        return replay.read_output_history(unit_id, limit=limit)
     p = _pool(mode) / "outputs" / unit_id / "events.jsonl"
     if not p.exists():
         return []

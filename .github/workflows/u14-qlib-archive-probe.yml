@@ -1,0 +1,24 @@
+name: U14 Qlib full archive research probe
+
+on:
+  push:
+    branches:
+      - gpt/pre-layout-radar-u28-20261223
+    paths:
+      - "scripts/validate_qlib_archive.py"
+      - ".github/workflows/u14-qlib-archive-probe.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  qlib-archive-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download, hash and inspect Qlib dataset archive
+        run: python scripts/validate_qlib_archive.py

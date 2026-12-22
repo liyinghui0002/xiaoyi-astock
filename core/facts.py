@@ -47,7 +47,11 @@ def write_fact(kind: str, payload: Any, *, quality: dict[str, Any],
 
 
 def read_fact(kind: str, date: str | None = None, mode: str = "normal") -> dict[str, Any] | None:
-    """读取最新（或指定日期）的公共事实快照。"""
+    """读取最新（或指定日期）的公共事实快照；回放模式只读注入的 as-of facts。"""
+    from .replay import active_replay
+    replay = active_replay()
+    if replay is not None:
+        return replay.read_fact(kind, date)
     base = _pool(mode) / "facts" / kind
     if date:
         p = base / date / "latest.json"

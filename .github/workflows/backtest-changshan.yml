@@ -1,0 +1,30 @@
+name: Changshan 000158 point-in-time replay
+
+on:
+  push:
+    branches:
+      - gpt/pre-layout-radar-u28-20261223
+    paths:
+      - "scripts/backtest_changshan_000158.py"
+      - "units/u28_pre_layout.py"
+      - ".github/workflows/backtest-changshan.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  point-in-time-replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run point-in-time replay
+        run: python scripts/backtest_changshan_000158.py
+      - name: Upload replay report
+        uses: actions/upload-artifact@v4
+        with:
+          name: changshan-000158-point-in-time-replay
+          path: artifacts/changshan_000158_u28_point_in_time_replay.json
+          if-no-files-found: error

@@ -35,9 +35,11 @@ GROUPS: dict[str, list[str]] = {
                    "u26_learning", "u27_display"],
     "weekly": ["u12_risk_profile", "u24_weekly_review"],
     "monthly": ["u25_monthly_review"],
+    # U28独立日内入口：不与其他策略组绑定，失败不阻断任何组。
+    "prelayout": ["u28_pre_layout"],
 }
 GROUPS["all"] = [uid for g in ("premarket", "auction", "intraday", "daily", "close",
-                               "afterhours", "weekly", "monthly") for uid in GROUPS[g]]
+                               "afterhours", "weekly", "monthly", "prelayout") for uid in GROUPS[g]]
 # 去重保序
 GROUPS["all"] = list(dict.fromkeys(GROUPS["all"]))
 
@@ -51,6 +53,7 @@ SCHEDULE_MAP = {
     "10 7 * * 1-5": "afterhours",
     "40 7 * * 5": "weekly",
     "50 7 1 * *": "monthly",
+    "25 2 * * 1-5": "prelayout",  # 10:25 独立低位预布局观察
     "5 2,3,5,6 * * 1-5": "intraday",
     "35 1,2,3,5,6 * * 1-5": "intraday",  # 14:35 那次细分为 close
     "7 * * * 1-5": "watchdog",           # E-24：每小时第7分钟兑底心跳，补跑该跑未跑的组
@@ -110,6 +113,8 @@ def catchup_plan(now=None) -> list[str]:
         plan.append("auction")
     if "10:15" <= t <= "16:30" and not _last("daily"):
         plan.append("daily")
+    if "10:25" <= t <= "11:30" and not _last("prelayout"):
+        plan.append("prelayout")
     if "09:35" <= t <= "14:30" and _minutes_ago(_last("intraday")) >= WATCHDOG_INTRADAY_THROTTLE_MIN:
         plan.append("intraday")
     if "14:35" <= t <= "15:20" and not _last("close"):

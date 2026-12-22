@@ -4,7 +4,6 @@ from __future__ import annotations
 from typing import Any
 
 from core import facts, pool, sources
-from core.clock import today_str
 from core.unit import UnitBase
 
 KEYWORDS = {
@@ -80,7 +79,7 @@ class U10Announcement(UnitBase):
                 "symbol": sym, "name": s.get("name", ""), "score": None,
                 "reason": f"抓到{len(items)}条公告，分类：{'/'.join(cats)}",
                 "evidence": ev, "source_ids": ["sina_bulletin"],
-                "source_timestamp": today_str(),  # 公告列表页无发布时间，待解析详情页补全（见 ERRORS 待办）
+                "source_timestamp": str(max((i.get("published_at") for i in items if i.get("published_at")), default="missing")),  # 不以采集日冒充披露时间
                 "risks": risk_titles[:3],
                 "invalid_conditions": ["分类为关键词自动识别，可能不准；以公告原文为准"],
             }
@@ -91,7 +90,7 @@ class U10Announcement(UnitBase):
 
         coverage = {"symbols": len(watch_syms), "fetch_ok": ok, "fetch_fail": fail,
                     "bulletins_total": total_items, "fact_date": fact.get("data_date"),
-                    "limitation": "公告发布时间未解析（列表页无），暂以采集日标注"}
+                    "limitation": "公告列表页未提供可核验披露时间时，source_timestamp=missing；采集时间由运行回执单独记录"}
         return {"status": "success" if ok else "partial",
                 "boxes": {"raw": raw, "pending": pending, "risk": risk},
                 "coverage": coverage,

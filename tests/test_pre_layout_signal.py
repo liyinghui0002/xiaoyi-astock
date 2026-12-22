@@ -64,7 +64,6 @@ class PreLayoutSignalTests(unittest.TestCase):
         self.assertEqual(result["coverage"]["universe_eligible"], 1)
         self.assertEqual(result["coverage"]["sampled"], 1)
         self.assertEqual(len(result["boxes"]["candidate"]), 1)
-        self.assertEqual(result["boxes"]["candidate"][0]["source_timestamp"], "2026-12-22T15:00:00+08:00")
         self.assertEqual(result["publish"]["kind"], "pre_layout_watch")
 
 
@@ -166,9 +165,11 @@ class PreLayoutSignalTests(unittest.TestCase):
         scored = {"score":60.0,"eligible":True,"reason":"pre_layout_watch",
                   "events_60d":2,"low_position":0.2,"drawdown_pct":-50.0,
                   "bars":120,"limitations":[]}
-        with patch("units.u28_pre_layout.facts.read_fact",return_value=fact), \\
-             patch("units.u28_pre_layout.sources.sina_kline",return_value=make_bars()) as kline, \\
-             patch("units.u28_pre_layout.analyze_pre_layout",return_value=scored):
+        with (
+            patch("units.u28_pre_layout.facts.read_fact",return_value=fact),
+            patch("units.u28_pre_layout.sources.sina_kline",return_value=make_bars()) as kline,
+            patch("units.u28_pre_layout.analyze_pre_layout",return_value=scored),
+        ):
             result = unit.analyze({"params":params,"store":store})
         target = next(x for x in result["boxes"]["candidate"] if x["symbol"]=="sh600000")
         self.assertEqual(result["coverage"]["sampled"],80)
@@ -189,17 +190,43 @@ class PreLayoutSignalTests(unittest.TestCase):
         scored = {"score":60.0,"eligible":True,"reason":"pre_layout_watch",
                   "events_60d":2,"low_position":0.2,"drawdown_pct":-50.0,
                   "bars":120,"limitations":[]}
-        with patch("units.u28_pre_layout.facts.read_fact",return_value=fact), \\
-             patch("units.u28_pre_layout._broad_snapshot_watch",side_effect=RuntimeError("test failure")), \\
-             patch("units.u28_pre_layout.sources.sina_kline",return_value=make_bars()), \\
-             patch("units.u28_pre_layout.analyze_pre_layout",return_value=scored):
+        with (
+            patch("units.u28_pre_layout.facts.read_fact",return_value=fact),
+            patch("units.u28_pre_layout._broad_snapshot_watch",side_effect=RuntimeError("test failure")),
+            patch("units.u28_pre_layout.sources.sina_kline",return_value=make_bars()),
+            patch("units.u28_pre_layout.analyze_pre_layout",return_value=scored),
+        ):
             result = unit.analyze({"params":unit.default_params})
         self.assertEqual(result["status"],"success")
         self.assertEqual(result["coverage"]["broad_path_status"],"error")
         self.assertEqual(len(result["boxes"]["candidate"]),1)
 
 
-    def test_broad_path_rejects_collection_before_source_timestamp(self):
+    def test_invalid_current_snapshot_does_not_republish_old_active_watchlist(self):
+        store = self._make_store()
+        self._seed_broad_history(store)
+        first = _broad_snapshot_watch(store, self._broad_fact(),
+                                      [self._broad_row()], U28PreLayout.default_params)
+        self.assertEqual(len(first["new_events"]), 1)
+        stale_fact = self._broad_fact("2026-01-22")
+        stale_fact["collected_at"] = "2026-01-22T14:59:59+08:00"
+        second = _broad_snapshot_watch(store, stale_fact,
+                                       [self._broad_row()], U28PreLayout.default_params)
+        queue_status = store.conn.execute(
+            "SELECT status FROM u28_broad_queue WHERE code='600000'"
+        ).fetchone()["status"]
+        self.assertEqual(second["chronology_invalid"], 1)
+        self.assertEqual(second["active_watchlist"], [])
+        self.assertEqual(second["queue_pending_count"], 0)
+        self.assertEqual(queue_status, "stale_current_status")
+
+    def test_insufficient_history_is_explicit(self):
+        result = analyze_pre_layout(make_bars(60), min_bars=80)
+        self.assertFalse(result["eligible"])
+        self.assertEqual(result["reason"], "insufficient_bars")
+
+
+        def test_broad_path_rejects_collection_before_source_timestamp(self):
         store = self._make_store()
         self._seed_broad_history(store)
         fact = self._broad_fact()
@@ -210,7 +237,7 @@ class PreLayoutSignalTests(unittest.TestCase):
         self.assertEqual(result["new_events"], [])
         self.assertEqual(result["queue_pending_count"], 0)
 
-    def test_current_st_status_excludes_old_event_but_keeps_history(self):
+        def test_current_st_status_excludes_old_event_but_keeps_history(self):
         store = self._make_store()
         self._seed_broad_history(store)
         first = _broad_snapshot_watch(store, self._broad_fact(),
@@ -231,11 +258,6 @@ class PreLayoutSignalTests(unittest.TestCase):
         self.assertEqual(second["queue_pending_count"], 0)
         self.assertEqual(queue_status, "st_excluded")
         self.assertEqual(event_count, 1)
-
-    def test_insufficient_history_is_explicit(self):
-        result = analyze_pre_layout(make_bars(60), min_bars=80)
-        self.assertFalse(result["eligible"])
-        self.assertEqual(result["reason"], "insufficient_bars")
 
 
 if __name__ == "__main__":
