@@ -5,7 +5,7 @@ import contextvars
 import copy
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Any, Iterator
 
 _ACTIVE: contextvars.ContextVar["ReplayContext | None"] = contextvars.ContextVar("xiaoyi_replay_context", default=None)
@@ -28,7 +28,7 @@ def _instant(value: Any) -> datetime | None:
     except ValueError:
         return None
     if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=timezone.utc)
+        dt = dt.replace(tzinfo=timezone(timedelta(hours=8)))
     return dt
 
 
@@ -99,7 +99,8 @@ class ReplayContext:
         value = self.outputs.get(unit_id)
         rows = value if isinstance(value, list) else ([value] if value else [])
         cutoff = _instant(self.as_of)
-        eligible = [r for r in rows if _day(r.get("data_date")) <= _day(self.as_of)
+        eligible = [r for r in rows if _day(r.get("data_date"))
+                    and _day(r.get("data_date")) <= _day(self.as_of)
                     and _not_after(r.get("published_at"), cutoff)]
         if not eligible:
             self._missing.append(f"output:{unit_id}")
