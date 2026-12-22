@@ -6,6 +6,7 @@
 """
 from __future__ import annotations
 
+from datetime import datetime
 from math import isfinite
 from typing import Any
 
@@ -30,11 +31,18 @@ def _tick_window_observations(
             return {str(n): {"status": "invalid_tick_data", "intervals": n} for n in intervals}
         if not isfinite(price) or price <= 0 or not stamp:
             return {str(n): {"status": "invalid_tick_data", "intervals": n} for n in intervals}
-        normalized.append({"price": price, "time": stamp})
+        try:
+            parsed = datetime.strptime(stamp, "%H:%M:%S")
+        except ValueError:
+            try:
+                parsed = datetime.strptime(stamp, "%H:%M")
+            except ValueError:
+                return {str(n): {"status": "invalid_tick_data", "intervals": n} for n in intervals}
+        normalized.append({"price": price, "time": stamp,
+                           "seconds": parsed.hour * 3600 + parsed.minute * 60 + parsed.second})
 
-    # Tencent minute timestamps are HH:MM or HH:MM:SS. Reject unordered data;
-    # sorting would hide source-order defects and alter the interval meaning.
-    if any(a["time"] > b["time"] for a, b in zip(normalized, normalized[1:])):
+    # Reject unordered data; sorting would hide source-order defects and alter interval meaning.
+    if any(a["seconds"] > b["seconds"] for a, b in zip(normalized, normalized[1:])):
         return {str(n): {"status": "invalid_tick_order", "intervals": n} for n in intervals}
 
     latest = normalized[-1] if normalized else None
