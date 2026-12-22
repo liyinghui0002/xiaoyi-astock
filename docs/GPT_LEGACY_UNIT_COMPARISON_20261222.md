@@ -129,7 +129,7 @@
 | 多策略来源关系 | U09保留同一symbol的全部source_refs，主归属优先recommend/candidate | 正式事件/公司/题材关系图与版本生命周期仍待做 |
 | 用户简报可见性 | U27已专门展示U09早期观察与已进入日内T评估两类数量和原因 | 真实生产推送送达回执仍按通知渠道单独核验 |
 
-本轮代码与测试均位于gpt/p0-fact-lineage-20261222 / Draft PR #31；没有修改main、没有合并PR。U09专项CI已通过；全市场Runner与U07/U27最新专项Runner分别待回执。
+本轮代码与测试均位于gpt/p0-fact-lineage-20261222 / Draft PR #31；没有修改main、没有合并PR。U09专项CI已通过；全市场Runner待回执；U27展示隔离Runner已通过，U07专项归因由fact-lineage CI覆盖。
 
 
 ### 验证状态回写（2026-12-22 16:30）
