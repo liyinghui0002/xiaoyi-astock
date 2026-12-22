@@ -65,6 +65,7 @@ class AnnouncementRuntimeTests(unittest.TestCase):
                 self.assertTrue(any(x["kind"] == "market_all" for x in receipt["consumed_facts"]))
                 self.assertEqual(receipt["coverage"]["fetch_ok"], 1)
                 self.assertEqual(receipt["coverage"]["bulletins_total"], 1)
+                self.assertEqual(receipt["coverage"]["retrieved_at"][:10], "2026-12-22")
 
                 test_db = units_data / "u10_announcement" / "state.test.sqlite"
                 production_db = units_data / "u10_announcement" / "state.sqlite"
@@ -79,6 +80,8 @@ class AnnouncementRuntimeTests(unittest.TestCase):
                 symbols = published["payload"]["symbols"]
                 self.assertEqual(symbols[0]["symbol"], "sh600001")
                 self.assertIn("经营", symbols[0]["categories"])
+                self.assertTrue(symbols[0]["retrieved_at"])
+                self.assertEqual(symbols[0]["bulletins"][0]["title"], "测试公司中标重大项目")
 
 
 if __name__ == "__main__":
