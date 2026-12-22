@@ -211,6 +211,24 @@ def _intraday(sym: str) -> dict[str, Any] | None:
             "window_observations": _tick_window_observations(ticks)}
 
 
+def _write_shared_bar_fact(mode: str, data_date: str, market_fact_ref: dict[str, Any],
+                           rows: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """Publish candidate 5m/30m bars as an append-only shared fact, never as a signal."""
+    if not rows:
+        return None
+    return facts.write_fact(
+        "intraday_bars", rows,
+        quality={
+            "status": "ok", "source": "tencent_minute",
+            "intervals_minutes": [5, 30], "symbol_count": len(rows),
+            "source_time_precision": "time_only",
+            "market_fact_version": market_fact_ref.get("fact_version"),
+            "note": "bars are observed provider-time OHLC; date is attached from market_all",
+        },
+        source_timestamp="missing", data_date=data_date, mode=mode,
+    )
+
+
 class U09CandidateT(UnitBase):
     unit_id = "u09_candidate_t"
     name = "Candidate-T 非持仓做T候选单元"
@@ -233,7 +251,9 @@ class U09CandidateT(UnitBase):
             return {"status": "insufficient_data", "boxes": {}, "coverage": {"fact": "missing"},
                     "notes": {"reason": "共享池无 market_all，请先运行 u14_market_feed"}}
         rows = {s["symbol"]: s for s in fact["payload"]}
-        fact_ref = {"kind": fact["kind"], "data_date": fact["data_date"], "collected_at": fact["collected_at"]}
+        fact_ref = {"kind": fact["kind"], "data_date": fact["data_date"], "collected_at": fact["collected_at"],
+                    "fact_id": fact.get("fact_id"), "fact_version": fact.get("fact_version"),
+                    "source_timestamp": fact.get("source_timestamp", "missing")}
 
         # ---- 候选来源：订阅单元的公开输出（只读）+ 原始来源标签 ----
         candidates: dict[str, dict[str, Any]] = {}
@@ -269,6 +289,7 @@ class U09CandidateT(UnitBase):
             pending_symbols = _pending_forward_symbols(ctx.get("store"), fact["data_date"], ctx.get("run_id", ""))
             labels = []
             source_fail = 0
+            bar_rows = []
             for symbol in pending_symbols:
                 prof = _intraday(symbol)
                 if not prof:
@@ -278,16 +299,29 @@ class U09CandidateT(UnitBase):
                 labels.extend(_forward_label_observations(
                     ctx.get("store"), symbol, ticks, fact["data_date"], ctx.get("run_id", "")
                 ))
+                if prof.get("bars_5m") or prof.get("bars_30m"):
+                    bar_rows.append({"symbol": symbol, "data_date": fact["data_date"],
+                                     "source": "tencent_minute", "source_time_precision": "time_only",
+                                     "bars_5m": prof.get("bars_5m", []), "bars_30m": prof.get("bars_30m", []),
+                                     "market_fact_ref": fact_ref})
+            bar_fact_ref = _write_shared_bar_fact(self.mode, fact["data_date"], fact_ref, bar_rows)
             coverage = {
                 "candidates_in": 0, "source_coverage": source_coverage, "fact_date": fact["data_date"],
                 "forward_label_symbols_checked": len(pending_symbols),
                 "forward_label_source_fail": source_fail,
                 "forward_label_events": len(labels),
                 "forward_labels_matured": sum(len(x["evidence"]["forward_labels"]) for x in labels),
+                "shared_bar_fact_symbols": len(bar_rows),
+                "shared_bar_fact_version": (bar_fact_ref or {}).get("fact_version"),
             }
             if labels:
                 return {"status": "success", "boxes": {"history": labels}, "coverage": coverage,
+                        "publish": {"shared_bar_fact_ref": bar_fact_ref} if bar_fact_ref else {},
                         "notes": {"reason": "当前无新候选；已独立回标此前同日Candidate-T观察"}}
+            if bar_fact_ref:
+                return {"status": "success", "boxes": {}, "coverage": coverage,
+                        "publish": {"shared_bar_fact_ref": bar_fact_ref},
+                        "notes": {"reason": "当前无新候选；已继续采集历史观察的共享5m/30m bars"}}
             return {"status": "skipped", "boxes": {}, "coverage": coverage,
                     "notes": {"reason": "当前无新候选，且此前同日观察尚无可成熟的后续分钟结果"}}
 
@@ -295,6 +329,7 @@ class U09CandidateT(UnitBase):
         raw, watch, cand, rec_out, minute_fail = [], [], [], [], 0
         bar_profile_symbols = bars_5m_count = bars_30m_count = 0
         forward_labels = []
+        shared_bar_rows = []
         research_watch = []
         scored = []
         for sym, meta in candidates.items():
@@ -355,6 +390,12 @@ class U09CandidateT(UnitBase):
                 bars_30m_count += len(bars_30m)
                 if bars_5m or bars_30m:
                     bar_profile_symbols += 1
+                    shared_bar_rows.append({
+                        "symbol": s["symbol"], "name": s["name"], "data_date": fact["data_date"],
+                        "source": "tencent_minute", "source_time_precision": "time_only",
+                        "bars_5m": bars_5m, "bars_30m": bars_30m,
+                        "market_fact_ref": fact_ref,
+                    })
             avg = (prof or {}).get("vwap") or s["price"]
             day_low = (prof or {}).get("day_low") or s["low"]
             day_high = (prof or {}).get("day_high") or s["high"]
@@ -385,6 +426,9 @@ class U09CandidateT(UnitBase):
             elif score >= p["candidate_min"]:
                 cand.append(item)
 
+        shared_bar_fact_ref = _write_shared_bar_fact(
+            self.mode, fact["data_date"], fact_ref, shared_bar_rows
+        )
         coverage = {"candidates_in": len(candidates), "evaluated": len(scored),
                     "t_eligible": len(scored), "research_watch": len(research_watch),
                     "not_in_market_snapshot": sum(1 for x in research_watch
@@ -396,6 +440,8 @@ class U09CandidateT(UnitBase):
                     "forward_label_events": len(forward_labels),
                     "forward_labels_matured": sum(len(x["evidence"]["forward_labels"]) for x in forward_labels),
                     "bar_time_precision": "time_only; market_all.data_date_attached_by_consumer",
+                    "shared_bar_fact_symbols": len(shared_bar_rows),
+                    "shared_bar_fact_version": (shared_bar_fact_ref or {}).get("fact_version"),
                     "fact_date": fact["data_date"],
                     "source_coverage": source_coverage,
                     "subscribe_units": p["subscribe_units"]}
@@ -415,6 +461,7 @@ class U09CandidateT(UnitBase):
                         "recommend": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]} for i in rec_out],
                         "candidate": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]} for i in cand],
                         "watch": compact_watch,
-                        "fact_ref": fact_ref},
-            "notes": {"note": "早期策略观察先保留；只有达到日内条件才做T评估；不读取/修改Position-T私有持仓数据"},
+                        "fact_ref": fact_ref,
+                        **({"shared_bar_fact_ref": shared_bar_fact_ref} if shared_bar_fact_ref else {})},
+            "notes": {"note": "早期策略观察先保留；只有达到日内条件才做T评估；5m/30m bars另行写入共享事实池；不读取/修改Position-T私有持仓数据"},
         }
