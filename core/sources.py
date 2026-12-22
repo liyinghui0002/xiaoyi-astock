@@ -16,6 +16,25 @@ from .httputil import FetchError, fetch, fetch_json
 SINA_REF = {"Referer": "https://finance.sina.com.cn"}
 
 
+_FULL_SOURCE_TIMESTAMP = re.compile(
+    r"^\\d{4}-\\d{2}-\\d{2}[ T]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:?\\d{2})?$"
+)
+_SOURCE_DATE = re.compile(r"^\\d{4}-\\d{2}-\\d{2}$")
+_SOURCE_TIME = re.compile(r"^\\d{2}:\\d{2}:\\d{2}$")
+
+
+def quote_source_timestamp(row: dict[str, Any]) -> str:
+    """Return only a complete provider date-time; never promote time-only ticktime."""
+    timestamp = str(row.get("source_timestamp") or "").strip()
+    if _FULL_SOURCE_TIMESTAMP.fullmatch(timestamp):
+        return timestamp
+    date = str(row.get("date") or "").strip()
+    time = str(row.get("time") or "").strip()
+    if _SOURCE_DATE.fullmatch(date) and _SOURCE_TIME.fullmatch(time):
+        return f"{date} {time}"
+    return "missing"
+
+
 def to_sina_symbol(code: str) -> str:
     c = (code or "").strip().lower()
     if c.startswith(("sh", "sz", "bj")):
