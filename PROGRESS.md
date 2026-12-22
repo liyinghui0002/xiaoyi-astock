@@ -13,8 +13,8 @@
 - **重建依据**：《A股选股＋做T联合系统｜纯业务构思大蓝图》（见 `docs/blueprint.md`）
 - **架构阶段**：✅ v2 公共基座 + 共享信息数据池契约建成，示范单元跑通
 - **单元进度**：27 / 27 均已有可运行单元框架与独立入口；这表示框架覆盖完成，不等于蓝图所有情报源、资金口径、前瞻回标和生产长期运行均已完成。真实行情隔离运行持续验收中。
-- **本轮最新专项回执**：主分支 schedule Run 51028842698（18:01，北京时间）首次自动触发 watchdog/afterhours，5/5单元成功；runtime-data提交 e1d0ee16（112文件、6.6MB），main简报提交 a0f79b0。隔离全市场Runner 51037873816（代码head 1d9ffc）26个公开单元24 success、2职责/时段skipped、0 failed；U09共享bar 10/10、5m 100条/30m 60条；U14 5,582行、56/56页、对账差0。当前分支HEAD 265ac62；fact-lineage CI Run 51040332745在该HEAD通过，104项测试/26组。
-- **验证边界**：生产schedule仅首次实证成功，长期稳定性仍需连续交易日观察；全市场Runner为test隔离模式，未写生产库。Runner代码head 1d9ffc与当前HEAD 265ac62之间仅文档和测试文件变化，运行时代码未变；U09前瞻标签/U07跨日复盘在隔离新库中为0，真实成熟样本仍待积累。
+- **本轮最新专项回执**：主分支 schedule Run 51028842698（18:01，北京时间）首次自动触发 watchdog/afterhours，5/5单元成功；runtime-data提交 e1d0ee16（112文件、6.6MB），main简报提交 a0f79b0。隔离全市场Runner 51037873816（代码head 1d9ffc）26个公开单元24 success、2职责/时段skipped、0 failed；U09共享bar 10/10、5m 100条/30m 60条；U14 5,582行、56/56页、对账差0。运行时代码/测试基线head 265ac62；fact-lineage CI Run 51040332745在该代码基线上通过，104项测试/26组；随后仅同步文档，未改运行时代码。
+- **验证边界**：生产schedule仅首次实证成功，长期稳定性仍需连续交易日观察；全市场Runner为test隔离模式，未写生产库。Runner代码head 1d9ffc与代码/测试基线head 265ac62之间仅文档和测试文件变化，运行时代码未变；U09前瞻标签/U07跨日复盘在隔离新库中为0，真实成熟样本仍待积累。
 
 ### 当前完成度口径（2026-12-22）
 
@@ -1183,7 +1183,7 @@
 - U09：82个候选输入，10个进入T评估、16个研究观察；六个策略订阅源fresh；分钟窗口1/3/6各10条observed；共享bar 10/10标的、5m 100条、30m 60条，market_all fact_version一致。
 - 输出谱系25/25通过，110条消费引用；缺失、错配、untracked、malformed均为0；全量消费者只引用一个market_all版本。
 - U09 forward_label_events=0、U07 cross_day_reviewed=0：这是隔离新库缺少前序运行/跨日历史样本的结果，不是功能不存在，也不能冒充真实收益验证。
-- 当前分支HEAD=`265ac62b100b3d8666e1a4ac089811bbf4580c0f`；PR #31仍Draft/Open、未合并。与全市场Runner代码head相比，后续提交只改ERRORS/PROGRESS/README/blueprint及Candidate-T测试文件，没有改运行时代码。当前HEAD的fact-lineage Run `51040332745` success，104项测试、26组。
+- 本轮运行时代码/测试基线HEAD=`265ac62b100b3d8666e1a4ac089811bbf4580c0f`；其后文档同步提交未改运行时代码；PR #31仍Draft/Open、未合并。与全市场Runner代码head相比，后续提交只改ERRORS/PROGRESS/README/blueprint及Candidate-T测试文件，没有改运行时代码。当前HEAD的fact-lineage Run `51040332745` success，104项测试、26组。
 
 ### C. U18共享bar顺序判断（不做错误重排）
 
