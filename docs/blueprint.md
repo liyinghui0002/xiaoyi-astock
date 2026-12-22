@@ -2144,7 +2144,7 @@ Candidate-T必须区分“策略研究观察资格”与“当前具备日内做
 
 ## 62.4 旧GPT逐单元对照后的剩余优先级
 
-1. **U13多源资金证据（第一优先，第一阶段已在隔离分支实现）**：THS/Eastmoney可选适配器、来源家族/字段语义/金额单位/数据日期/时间精度审计已加入；AkShare默认关闭，Eastmoney每轮默认1只轮换；provider estimate与activity proxy分箱保存，不合并成“真实主力净流入”。fact-lineage CI Run 51123365541/51123382158已通过（117项测试、28组）；all-market隔离Runner Run 51123739414 completed/success：26个公开单元24 success、2 skipped、0 failed；U13 25条发布、10/10分钟请求成功且供应商源默认关闭；U09 1/3/6分钟窗各10条，5m 100/30m 60；U14 5,582行/56页；生产库/生产共享输出均未写入。 adapter_version代码基线的all-market Run 51125259195再次completed/success，U13默认代理路径未受版本留痕改动影响，production_state_dbs=[]、production_shared_outputs=[]。真实供应商源可用性/字段语义仍待只读验证；不改变评分/推荐阈值。
+1. **U13多源资金证据（第一优先，第一阶段已在隔离分支实现）**：THS/Eastmoney可选适配器、来源家族/字段语义/金额单位/数据日期/时间精度审计已加入；AkShare默认关闭，Eastmoney每轮默认1只轮换；provider estimate与activity proxy分箱保存，不合并成“真实主力净流入”。fact-lineage CI Run 51128936970/51128949072已通过（119项测试、28组）；all-market隔离Runner Run 51123739414 completed/success：26个公开单元24 success、2 skipped、0 failed；U13 25条发布、10/10分钟请求成功且供应商源默认关闭；U09 1/3/6分钟窗各10条，5m 100/30m 60；U14 5,582行/56页；生产库/生产共享输出均未写入。 adapter_version代码基线的all-market Run 51125259195再次completed/success，U13默认代理路径未受版本留痕改动影响，production_state_dbs=[]、production_shared_outputs=[]。单标的真实只读探测已完成：600000 THS“净额”+1.42亿元且日期缺失，Eastmoney“主力净流入-净额”-36,066,679元且日期为2026-12-22；口径不同、方向相反，不可合并。午夜ISO日期精度已修复并复探通过；真实供应商字段语义/上游独立性仍未验证，不改变评分/推荐阈值。
 2. **事件/公司/题材关系生命周期**：U10/U11/U12提供来源、主体、发布时间/可用时间/生效时间和状态版本，U01/U02/U03按需消费；缺失只标unknown，不阻断候选。
 3. **U09/U07结果反馈**：在生产持久化数据中积累真实跨运行1/3/6分钟回标与跨日漏选原因；隔离新库的0计数不代表功能失败，也不能冒充收益验证。
 4. **U11社媒/热梗/传播链**：原始线索、核验状态和事实结论分层，传闻不得升级为事实。
