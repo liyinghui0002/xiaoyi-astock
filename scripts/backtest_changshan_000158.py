@@ -9,6 +9,10 @@ import json
 import urllib.request
 from datetime import date
 from pathlib import Path
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 
 from units.u28_pre_layout import analyze_pre_layout
 
