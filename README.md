@@ -93,3 +93,10 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - U13 research-only helper `units/u13_fund_flow_windows.py` computes complete 3/5/10/20 trading-day net flow and turnover-weighted ratios; missing sessions stay UNKNOWN. It does not change production U13 behavior. Source review documents AKShare's 100-trading-day limit, licensed iFinD historical flow, Fuyao's client-only API, and SSE historical Level-2 raw data boundaries. CI run 51152345221 passed 29/29; stricter timestamp edge-case run 51153045852 passed 31/31. Date-only source timestamps are conservatively end-of-day, and collection cannot predate source publication.
 
 - U10/U12 evidence now includes Changshan's 2024-04-29 asset-swap proposal at the 2024-08-23 as-of (still pending/uncertain then, not completed), plus Dazhong and Sichuan 2023 annual-report subsidiary/segment facts. These were collected in 2026 and are public-history reconstruction only, not proof of contemporaneous system consumption. The evidence package and replay test suite passed Actions run 51153518037 (31/31).
+
+
+## U06 妖股情报雷达：叙事发现与资金承接
+
+- U06原有独立量价雷达继续保留；下一阶段规则见 `docs/self_learning/2026-12-23-u06-narrative-fund-loop.md`。
+- 新增研究方向：市场外叙事/谐音梗/社会热点传播、公司真实业务与附会概念拆分、资金3/5/10/20日态度和分歧承接；叙事先行与资金先行两条路径独立发现。
+- **状态说明**：目前规则已定义，代码、社媒源、完整历史资金序列和盲测尚未完成；不代表U06已具备完整妖股提前预测能力。
