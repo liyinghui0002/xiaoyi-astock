@@ -21,6 +21,20 @@ class MarketFeedRuntimeTests(unittest.TestCase):
         self.assertEqual(sources.quote_source_timestamp({"ticktime": "13:23:45"}), "missing")
         self.assertEqual(sources.quote_source_timestamp({"ticktime": "10:58:59"}), "missing")
 
+    def test_source_time_evidence_separates_full_time_only_and_missing(self):
+        self.assertEqual(
+            sources.source_time_evidence({"source_timestamp": "2026-12-22 13:23:45"})["precision"],
+            "full_datetime",
+        )
+        self.assertEqual(
+            sources.source_time_evidence({"ticktime": "13:23:45"})["precision"],
+            "time_only",
+        )
+        self.assertEqual(
+            sources.source_time_evidence({"source_timestamp": "missing"})["precision"],
+            "missing",
+        )
+
     def test_aggregate_intraday_bars_preserves_time_only_and_ohlc(self):
         ticks = [
             {"time": "09:30", "price": 10.0, "cum_volume": 100, "cum_amount": 1000},
