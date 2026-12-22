@@ -110,7 +110,9 @@ class CandidateTRuntimeTests(unittest.TestCase):
                 published = json.loads(test_output.read_text(encoding="utf-8"))
                 self.assertEqual(published["payload"]["candidate"][0]["symbol"], "sh600001")
                 self.assertEqual(published["payload"]["candidate"][0]["score"], 60.0)
-                self.assertEqual(published["payload"]["watch"][0]["t_eligibility"], "eligible")
+                eligible_watch = next(x for x in published["payload"]["watch"]
+                                      if x["symbol"] == "sh600001")
+                self.assertEqual(eligible_watch["t_eligibility"], "eligible")
                 early_watch = next(x for x in published["payload"]["watch"]
                                    if x["symbol"] == "sh600002")
                 self.assertEqual(early_watch["t_eligibility"], "not_eligible_yet")
@@ -152,7 +154,8 @@ class CandidateTRuntimeTests(unittest.TestCase):
                         "VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
                         ("u09_candidate_t", "u09_candidate_t", "sh600002", "源缺失样本", "watch",
                          "2026-12-22 10:03:00", "stay", "fixture source unavailable",
-                         json.dumps({"intraday": None, "minute_window_observations": {}}),
+                         json.dumps({"intraday": None, "minute_window_observations": {},
+                                     "t_eligibility": "eligible"}),
                          "2026-12-22 10:03:00", "fixture", receipt["run_id"]),
                     )
                     db.commit()
