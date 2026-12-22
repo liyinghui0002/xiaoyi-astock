@@ -63,3 +63,14 @@
 2. registry.py 注册；
 3. `python3 cli.py run uXX --test` 验证 → `--test` 通过后再生产运行；
 4. selfcheck 通过 → 更新 PROGRESS.md → 提交推送。
+
+
+## 7. 公开输出事实谱系（增量兼容）
+
+- `UnitBase.run()`在`analyze()`期间分别追踪`facts.read_fact()`和`pool.read_output()/read_all_outputs()/read_output_history()`实际读取的对象。
+- 新发布的`outputs/<uid>/latest.json`与`events.jsonl`增加`output_id`及`lineage`：`consumed_facts`保存事实`fact_id/fact_version/source_timestamp/collected_at/quality`等引用；`consumed_outputs`保存上游公开输出的`output_id/unit_id/run_id/published_at/data_date/rule_version`。
+- 单元运行回执和CI分组回执同时保存`consumed_facts`、`consumed_outputs`及计数，可从消费者回执定位本轮实际读取的上游输出，再沿上游输出的lineage回溯事实来源。
+- 只保存引用与元数据，不复制上游payload，不访问上游私有SQLite，不将U08持仓写入共享池。
+- 旧版公开输出无`lineage`时仍按原结构读取，并在消费引用中标记`legacy_untracked`；旧文件不做批量改写。通过原有`pool.publish()`签名发布的非UnitBase调用仍兼容，缺少lineage时标记`untracked`。
+- `data_date`继续表示业务日期；`source_timestamp`缺失继续保留`missing`。谱系用于追踪实际引用，不宣称不同事实天然属于同一快照。
+- 发布失败仍返回False且不阻塞单元业务；新增谱系写入不得改变评分、排序、阈值、候选状态或单元调度。
