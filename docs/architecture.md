@@ -74,3 +74,11 @@
 - 旧版公开输出无`lineage`时仍按原结构读取，并在消费引用中标记`legacy_untracked`；旧文件不做批量改写。通过原有`pool.publish()`签名发布的非UnitBase调用仍兼容，缺少lineage时标记`untracked`。
 - `data_date`继续表示业务日期；`source_timestamp`缺失继续保留`missing`。谱系用于追踪实际引用，不宣称不同事实天然属于同一快照。
 - 发布失败仍返回False且不阻塞单元业务；新增谱系写入不得改变评分、排序、阈值、候选状态或单元调度。
+
+
+### 2026-12-22｜共享输出谱系专项验证回执
+
+- 最新代码/测试提交：`99608b18517da78022240015ac7ec48431455e93`；fact-lineage CI Run `51014997086`、`51014989049`均completed/success。编译、导入和全部工作流内runtime测试成功；`test_pool_lineage.py` 3/3通过，`test_display_runtime.py` 2/2通过，U06→U13真实合成消费测试新增断言通过。
+- 首轮CI Run `51014455932`/`51014465928`曾失败，根因是测试错误地断言U27不应读取U08公开输出引用；测试夹具将哨兵内容写入共享公开池，U27读取公开输出列表，但谱系只保存U08输出的元数据引用、不复制payload。已修正为检查lineage引用不包含哨兵/私有payload，后续CI通过。不是发现U08真实持仓泄露。
+- 全市场真实行情隔离Runner `51014732756`，head `c0fde5732d3fb587f15b0e5e842401b7b7ad0a3a`，截至本次回查仍in_progress。该head已包含core/pool.py、core/unit.py和run_group.py谱系实现及U09全量后置顺序；不能提前宣称真实全市场谱系验收通过。
+- 发现原all-market workflow push path未包含`core/unit.py`，已补入触发路径，确保UnitBase基座变化会触发全市场隔离Runner。
