@@ -395,3 +395,12 @@
 - Git历史显示原主调度文件`.github/workflows/scheduled-run.yml`最近一次涉及cron的提交为`482b2ad9795f05cea29d52066354d5dd41d62f22`；commit author/committer身份字符串为`xiaoyi-work <xiaoyi-work@users.noreply.github.com>`，不是当前用户账号。GitHub官方排障文档说明：即使workflow仍enabled且手动dispatch可运行，如果关联actor账号被suspend、deleted或deprovisioned，schedule也可能停止；有写权限的用户提交cron变更可重新激活。当前未能核实`xiaoyi-work`账号状态，因此这是一个需核查的风险点，不是已确认根因。
 - 两套临时观察workflow的cron提交`be6bdba28f10643ac3d68363836b53424dea0294`与`17bbc6a3ef5c7322d7e3d0c190423958e57434be`的author/committer均为`liyinghui0002`；该账号近期成功提交main变更。它们仍无schedule事件，因此旧workflow关联actor风险不能单独解释整个仓库的零schedule事件。
 - 未擅自改动原主调度workflow的cron或生产启动时刻。若后续证据确认旧workflow关联actor失效，需要用户明确授权后，才以保持所有原定时刻不变的方式调整cron提交actor/重新激活；在此之前继续观察新workflow自然触发并保留当前配置。
+
+
+### E-56 腾讯分钟tick时间为HHMM，U09窗口解析器只接受带冒号格式（已修复，真实复验待回执）
+
+- 现象：全市场隔离Runner `50988315973` / job `157412564835` Success，但U09 10条watch事件的1/3/6窗口全部标记`invalid_tick_data`；证据结构已落库，不能把Runner Success误读为窗口数值有效。
+- 根因：`core/sources.py:tencent_minute()`保留腾讯分钟源原始时间字符串；只读探针Runner `50982166320` / job `157392595272`显示158个tick，首个时间`0930`、末个时间`1336`。U09的`_tick_window_observations()`此前只解析`%H:%M:%S`与`%H:%M`，因此HHMM格式被整体判为invalid_tick_data。
+- 修复：`units/u09_candidate_t.py`在不改源数据、不改评分和推荐逻辑的前提下，补充支持`%H%M`与`%H%M%S`；U09 CLI测试改用HHMM tick样本，经过真实`_intraday`、窗口计算、私有events落库与回读。
+- 联合验收补充：Runner只读回查U09私有events；分别报告证据结构是否完整与窗口数据质量，避免将上游分钟源缺失误判为U09自身失败。若intraday缺失，必须与receipt.minute_fail数量一致并标记source_unavailable；invalid_tick_data/order单独计入data_quality_failures。
+- 修复提交：`be798469c267115915d4154a07f6c8d2e9131491`。专项CI与真实全市场Runner仍在执行，最终状态待回读；在取得新Runner的observed窗口回执前，E-56保持待最终验证。
