@@ -757,3 +757,12 @@
 - Git历史显示原主调度文件`.github/workflows/scheduled-run.yml`最近一次涉及cron的提交为`482b2ad9795f05cea29d52066354d5dd41d62f22`；commit author/committer身份字符串为`xiaoyi-work <xiaoyi-work@users.noreply.github.com>`，不是当前用户账号。GitHub官方排障文档说明：即使workflow仍enabled且手动dispatch可运行，如果关联actor账号被suspend、deleted或deprovisioned，schedule也可能停止；有写权限的用户提交cron变更可重新激活。当前未能核实`xiaoyi-work`账号状态，因此这是一个需核查的风险点，不是已确认根因。
 - 两套临时观察workflow的cron提交`be6bdba28f10643ac3d68363836b53424dea0294`与`17bbc6a3ef5c7322d7e3d0c190423958e57434be`的author/committer均为`liyinghui0002`；该账号近期成功提交main变更。它们仍无schedule事件，因此旧workflow关联actor风险不能单独解释整个仓库的零schedule事件。
 - 未擅自改动原主调度workflow的cron或生产启动时刻。若后续证据确认旧workflow关联actor失效，需要用户明确授权后，才以保持所有原定时刻不变的方式调整cron提交actor/重新激活；在此之前继续观察新workflow自然触发并保留当前配置。
+
+
+## 2026-12-22 14:20｜U09分钟窗口证据端到端联合验收补强
+
+- 发现原全市场Runner只核对U09状态和minute_fail，没有读取U09私有events验证新增1/3/6分钟窗口证据是否真实落库；原CLI测试mock整个`_intraday`，未经过分钟源适配器与窗口计算。这是验收链路缺口，不是据此判定U09功能失败。
+- `ci/run_all_market_live_test.py`新增只读SQLite回查：当U09本轮success且有watch输出时，按run_id读取U09私有events，统计1/3/6窗口状态，检查记录数与watch数量一致、每条证据都有三个窗口状态；若U09无候选/跳过，则标记not_exercised，不作为失败。
+- `tests/test_candidate_t_runtime.py`改为mock `sources.tencent_minute`的tick输入，真实经过`_intraday`与`_tick_window_observations`，并验证1/3窗口observed、6窗口insufficient_ticks、证据写入私有events及共享池仍只发布精简摘要。
+- 提交 `a31098f7e4c56ad993f13ca4fcf4306c58368886`；专项CI push Run `50988315931` / job `157412564983` Success，PR Run `50988325709` / job `157412600094` Success，编译、导入和工作流内全部runtime测试通过。
+- 新全市场真实行情隔离Runner `50988315973` / job `157412564835`正在执行，尚未取得最终回执；本条只记录代码和专项CI已验证，不提前宣称真实行情下窗口证据端到端已通过。
