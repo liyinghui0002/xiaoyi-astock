@@ -71,3 +71,12 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - 审计报告：`docs/self_learning/2026-12-23-multiunit-point-in-time-replay-audit.md`。
 - 本轮已完成仓库代码/运行归档审计及少量点时公开证据抽查；四股完整多单元回放未执行。runtime-data仅有2026-12-21/22全市场facts；U13尚无完整3/5/10/20日资金序列，U10公告首次披露时间和U12公司点时档案不足，历史筹码分布缺失。
 - 不得把单股U28回放或点状公开网页样例称为完整系统协同盲测。下一步先补ReplayContext、历史事实和各单元消费receipt，再逐日重放。
+
+
+## Point-in-time multi-unit replay (research branch)
+
+- `core/replay.py` provides a read-only, unit-scoped `ReplayContext` with an exact `as_of` timestamp.
+- During replay, facts and public unit outputs are read only from injected historical snapshots; source requests are served only from timestamped fixtures. Missing fixtures block network fallback.
+- Historical unit execution must use `mode="test"`; it cannot write production unit state.
+- Curated public evidence references are separated by owner under `units/replay_evidence/`. Run `python scripts/stage_unit_replay_evidence.py` to copy each pack into its owning private folder: `data/units/<unit_id>/replay/evidence.json`. No shared_pool or production state is written.
+- Evidence packs contain partial public research only. They are not original archived system inputs and do not by themselves prove that a unit could have consumed the evidence at the historical time. Full blind replay still requires historical facts, per-unit outputs, and original collected_at receipts.
