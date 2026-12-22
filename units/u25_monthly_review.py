@@ -69,7 +69,7 @@ class U25MonthlyReview(UnitBase):
                              "规则版本演进 A/B：新旧版本并行跑一周对比推荐质量",
                              "将 U19 复核存疑率纳入策略权重调整依据",
                          ]},
-            "source_ids": ["pool:outputs_history"], "source_timestamp": months[-1],
+            "source_ids": ["pool:outputs_history"], "source_timestamp": "missing",
             "risks": ["数据积累中：当前所有统计均基于极小样本"],
             "invalid_conditions": ["月度结论需≥2个月数据才可产出"],
         }
