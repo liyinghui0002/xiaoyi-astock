@@ -235,3 +235,10 @@ U09保留原intraday运行点，同时在daily组U03/U04/U07完成后增加一�
 - 另一次CI失败根因是测试替身缺少查询返回行的symbol字段，已补全测试夹具；不是生产逻辑缺陷。此前漏导入json也已修复。
 - U09增加午休/长数据间隔保护：目标分钟与实际取样tick相差超过目标+1分钟时不生成标签，避免把午休后首条tick误记为1/3/6分钟回报。
 - 当前all-market-live-test Run 51023547716（head cc023b5）仍在执行；真实盘中跨运行前瞻标签及真实跨日遗漏复盘尚无成熟样本，继续保持trial。
+
+### 2026-12-22｜全市场反馈链隔离Runner与HTTP坏JSON边界修复
+
+- all-market-live-test Run 51023547716（head cc023b5）completed/success：26个公开单元24 success/2 skipped/0 failed；U09 82候选、10只T评估、10只均形成bar profile、5m 100条、30m 60条；U07当前遗漏9只，K线覆盖率1.0。
+- U09本轮forward_label_events=0，U07 cross_day_reviewed=0：这是隔离test DB没有历史运行/前一交易日样本的预期结果，不代表真实前瞻或跨日样本已经成熟。
+- 一次Runner失败发现U26新浪K线收到空/非JSON响应时，JSONDecodeError越过FetchError边界。core.httputil.fetch_json现统一转为FetchError；单测覆盖空响应、坏JSON、合法JSON保持兼容。
+- 修复后的最新head all-market-live-test Run 51024416247正在运行，待最终回执确认U26来源异常隔离。
