@@ -1739,3 +1739,10 @@ U09在既有Candidate-T分析证据中增加可选字段`minute_window_observati
 - Git历史显示原主调度文件`.github/workflows/scheduled-run.yml`最近一次涉及cron的提交为`482b2ad9795f05cea29d52066354d5dd41d62f22`；commit author/committer身份字符串为`xiaoyi-work <xiaoyi-work@users.noreply.github.com>`，不是当前用户账号。GitHub官方排障文档说明：即使workflow仍enabled且手动dispatch可运行，如果关联actor账号被suspend、deleted或deprovisioned，schedule也可能停止；有写权限的用户提交cron变更可重新激活。当前未能核实`xiaoyi-work`账号状态，因此这是一个需核查的风险点，不是已确认根因。
 - 两套临时观察workflow的cron提交`be6bdba28f10643ac3d68363836b53424dea0294`与`17bbc6a3ef5c7322d7e3d0c190423958e57434be`的author/committer均为`liyinghui0002`；该账号近期成功提交main变更。它们仍无schedule事件，因此旧workflow关联actor风险不能单独解释整个仓库的零schedule事件。
 - 未擅自改动原主调度workflow的cron或生产启动时刻。若后续证据确认旧workflow关联actor失效，需要用户明确授权后，才以保持所有原定时刻不变的方式调整cron提交actor/重新激活；在此之前继续观察新workflow自然触发并保留当前配置。
+
+
+## 44. U09分钟窗口证据的全市场联合验收（2026-12-22，隔离分支）
+
+全市场验收不仅检查U09运行状态和分钟源失败数，还需核对新增1/3/6分钟观察值是否沿真实链路进入U09私有events。Runner新增只读回查：按本轮U09 run_id读取watch事件的evidence_snapshot，统计每个窗口的状态，核对事件数与watch输出数一致，并确保每条记录都带三个窗口结果。U09没有候选、合理跳过时标记为not_exercised，不判定单元失败；分钟数据源暂不可用时也应单独记录依赖缺失，不混同于策略逻辑错误。
+
+专项测试不再mock整个`_intraday`，而是mock分钟源适配器返回tick序列，让测试经过真实`_intraday`、窗口计算、私有证据落库与回读；同时保留共享池只发布精简结论的契约。代码提交`a31098f7e4c56ad993f13ca4fcf4306c58368886`的fact-lineage push/PR专项CI均Success。真实全市场Runner`50988315973`仍待最终回执，不能提前视为端到端验证完成。
