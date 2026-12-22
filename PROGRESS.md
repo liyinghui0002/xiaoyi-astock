@@ -708,3 +708,5 @@
 - 临时盘中schedule在13:22/13:32/13:36/13:41后均未查到自然schedule事件；13:41时push触发的18个工作流已全部结束，故不能再单纯归因于队列拥堵，继续检查GitHub schedule配置/平台延迟。配置active不等于定时触发成功。
 
 - 盘中schedule发现明确配置限制：原单workflow包含3–4分钟间隔，不符合GitHub Actions最短5分钟规则。已在main拆成两套临时观察workflow，保留全部13个原定北京时间点，每套内部间隔≥5分钟；两套均checkout隔离分支、test模式。主组commit be6bdba28f10643ac3d68363836b53424dea0294，补充组commit 17bbc6a3ef5c7322d7e3d0c190423958e57434be。13:45/13:48自然触发回执待验证。
+
+- U08单独的真实分钟行情隔离测试Runner 50982166251 / job 157392593849 Success：合成持仓1条、分析1条、minute_fail=0；持仓明细未发布共享池，只发布脱敏观察结论；test DB/输出存在，production DB/输出不存在。
