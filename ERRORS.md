@@ -80,3 +80,6 @@
 - U09仍先按原顺序收集recommend/candidate，再补入watch-only股票；watch不覆盖已存在的recommend/candidate来源归属。
 - 原market_all过滤、分钟行情观察、评分公式、阈值均不变；未达到原有行情条件的观察样本不会因此变成T候选或推荐。
 - 测试须单独验证watch-only、原推荐优先、异常watch条目忽略；生产Runner与真实盘中验证另行记录。
+
+
+**E-27 Runner验证补记（2026-12-22）**：首次Runner run `50961619141` 中，事实追踪4项通过，Candidate-T新增测试2项通过、1项因测试断言误用空候选回执字段名失败（测试期望 `candidates_in`，U09原有空输入分支实际字段为 `candidates`）。未改动U09空输入行为，只修正测试断言。后续PR检查 run `50961711313` / job `157325470283`：事实追踪4/4、Candidate-T入口3/3均通过。六个发布单元语法编译检查将在下一轮Runner补验。
