@@ -258,3 +258,12 @@ U09保留原intraday运行点，同时在daily组U03/U04/U07完成后增加一�
 - U14新增逐源时间证据分类：完整源端日期时间、time-only、完全缺失，并按provider分组统计；source_timestamp仍只接受完整源端时间，不用采集时间补齐。
 - U07跨日遗漏复盘新增可比价格校验；当前价格缺失、非正数或日期无效时保持pending，不将样本标记为已复盘。
 - 代码/测试已提交隔离分支；最新fact-lineage与全市场Runner回执待最终head完成后确认。
+
+
+### 2026-12-22｜共享bar与源时间分类全市场隔离实测
+
+- all-market-live-test Run 51032478751（head ad94ecd2）completed/success：26/26公开单元有回执，24 success、2 skipped、0 failed；生产状态库与生产共享输出均为空。
+- U14采集5,582行，本轮5,582行均识别为time_only、full_datetime=0、missing=0；market_all整体source_timestamp仍missing，符合源端未提供日期的真实情况。
+- U09 10/10评估候选写入intraday_bars共享事实；5m 100条、30m 60条；共享事实绑定本轮market_all fact_version，time-only精度保留。
+- fact-lineage Run 51032721966（head 96cc8fa3）completed/success；bar累计量额/午休缺口/重复时间戳/NaN、源时间三类分类、U07无效价格pending及共享bar事实审计单测通过。
+- 新增全市场机器审计（source_time_audit与u09_shared_bar_fact_audit）Run 51033233779仍在执行；最终机器审计通过前不把其标为完成。
