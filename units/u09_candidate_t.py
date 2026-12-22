@@ -95,7 +95,7 @@ def _forward_label_observations(store: Any, symbol: str, current_ticks: list[dic
         return []
     prior = store.query(
         "SELECT id,name,evidence_snapshot,run_id FROM events WHERE unit_id=? AND symbol=? "
-        "AND box='watch' AND run_id<>? ORDER BY id DESC LIMIT 30",
+        "AND box='watch' AND run_id<>? ORDER BY id DESC LIMIT 1",
         ("u09_candidate_t", symbol, run_id),
     )
     history = store.query(
