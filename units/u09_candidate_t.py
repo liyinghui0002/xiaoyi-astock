@@ -68,6 +68,95 @@ def _tick_window_observations(
     return result
 
 
+def _minute_seconds(value: Any) -> int | None:
+    stamp = str(value or "").strip()
+    for fmt in ("%H:%M:%S", "%H:%M", "%H%M%S", "%H%M"):
+        try:
+            parsed = datetime.strptime(stamp, fmt)
+            return parsed.hour * 3600 + parsed.minute * 60 + parsed.second
+        except ValueError:
+            continue
+    return None
+
+
+def _forward_label_observations(store: Any, symbol: str, current_ticks: list[dict[str, Any]], data_date: str, run_id: str) -> list[dict[str, Any]]:
+    if not store or not current_ticks:
+        return []
+    normalized = []
+    for tick in current_ticks:
+        try:
+            seconds, price = _minute_seconds(tick.get("time")), float(tick.get("price"))
+        except (TypeError, ValueError):
+            return []
+        if seconds is None or not isfinite(price) or price <= 0:
+            return []
+        normalized.append({"seconds": seconds, "time": tick.get("time"), "price": price})
+    if any(a["seconds"] > b["seconds"] for a, b in zip(normalized, normalized[1:])):
+        return []
+    prior = store.query(
+        "SELECT id,name,evidence_snapshot,run_id FROM events WHERE unit_id=? AND symbol=? "
+        "AND box='watch' AND run_id<>? ORDER BY id DESC LIMIT 30",
+        ("u09_candidate_t", symbol, run_id),
+    )
+    history = store.query(
+        "SELECT evidence_snapshot FROM events WHERE unit_id=? AND symbol=? "
+        "AND box='history' ORDER BY id DESC LIMIT 100", ("u09_candidate_t", symbol)
+    )
+    matured: dict[int, set[int]] = {}
+    for row in history:
+        try:
+            ev = json.loads(row["evidence_snapshot"] or "{}")
+            for source_id, intervals in (ev.get("matured_intervals_by_observation") or {}).items():
+                matured.setdefault(int(source_id), set()).update(int(x) for x in intervals)
+        except (TypeError, ValueError, json.JSONDecodeError):
+            continue
+    labels = []
+    for row in prior:
+        try:
+            evidence = json.loads(row["evidence_snapshot"] or "{}")
+        except (TypeError, ValueError, json.JSONDecodeError):
+            continue
+        if (evidence.get("fact_ref") or {}).get("data_date") != data_date:
+            continue
+        intraday = evidence.get("intraday") or {}
+        base_seconds = _minute_seconds(intraday.get("last_time"))
+        try:
+            base_price = float(intraday.get("last_price"))
+        except (TypeError, ValueError):
+            continue
+        if base_seconds is None or not isfinite(base_price) or base_price <= 0:
+            continue
+        source_id = int(row["id"])
+        new_labels = {}
+        for interval in (1, 3, 6):
+            if interval in matured.get(source_id, set()):
+                continue
+            future = next((x for x in normalized if x["seconds"] >= base_seconds + interval * 60), None)
+            if future is None:
+                continue
+            new_labels[str(interval)] = {
+                "status": "matured", "target_minutes": interval,
+                "actual_elapsed_minutes": round((future["seconds"] - base_seconds) / 60, 3),
+                "base_time": intraday.get("last_time"), "forward_time": future["time"],
+                "base_price": round(base_price, 4), "forward_price": round(future["price"], 4),
+                "return_pct": round((future["price"] / base_price - 1) * 100, 4),
+            }
+        if new_labels:
+            labels.append({
+                "symbol": symbol, "name": row["name"] or symbol, "box": "history", "score": None,
+                "reason": "追加记录既有U09观察的成熟前瞻分钟结果；不修改原观察",
+                "evidence": {"label_type": "forward_minute_return",
+                    "source_observation_event_id": source_id, "source_observation_run_id": row["run_id"],
+                    "data_date": data_date, "forward_labels": new_labels,
+                    "matured_intervals_by_observation": {str(source_id): [int(x) for x in new_labels]},
+                    "label_run_id": run_id},
+                "source_ids": [f"u09_event:{source_id}", "tencent_minute"],
+                "source_timestamp": "missing", "risks": ["前瞻回标受分钟源缺口与实际采样间隔影响"],
+                "invalid_conditions": ["跨交易日或分钟序列异常时不生成该日标签"],
+            })
+    return labels
+
+
 def _intraday(sym: str) -> dict[str, Any] | None:
     try:
         m = sources.tencent_minute(sym)
@@ -82,7 +171,7 @@ def _intraday(sym: str) -> dict[str, Any] | None:
     if last.get("cum_amount") and last.get("cum_volume"):
         avg = round(last["cum_amount"] / (last["cum_volume"] * 100), 3)
     return {"day_high": max(prices), "day_low": min(prices), "vwap": avg,
-            "last_time": last["time"],
+            "last_time": last["time"], "last_price": last["price"], "ticks": ticks,
             "bars_5m": sources.aggregate_intraday_bars(ticks, 5),
             "bars_30m": sources.aggregate_intraday_bars(ticks, 30),
             "bar_time_basis": "provider_time_only; market_all.data_date_attached_by_consumer",
@@ -152,6 +241,7 @@ class U09CandidateT(UnitBase):
         # ---- 宽入口研究观察 + 做T适配评估 ----
         raw, watch, cand, rec_out, minute_fail = [], [], [], [], 0
         bar_profile_symbols = bars_5m_count = bars_30m_count = 0
+        forward_labels = []
         research_watch = []
         scored = []
         for sym, meta in candidates.items():
@@ -198,6 +288,11 @@ class U09CandidateT(UnitBase):
 
         for amp, s, meta in scored:
             prof = _intraday(s["symbol"])
+            current_ticks = (prof or {}).pop("ticks", [])
+            if prof:
+                forward_labels.extend(_forward_label_observations(
+                    ctx.get("store"), s["symbol"], current_ticks, fact["data_date"], ctx.get("run_id", "")
+                ))
             if not prof:
                 minute_fail += 1
             else:
@@ -245,6 +340,8 @@ class U09CandidateT(UnitBase):
                     "minute_fail": minute_fail,
                     "bar_profile_symbols": bar_profile_symbols,
                     "bars_5m_count": bars_5m_count, "bars_30m_count": bars_30m_count,
+                    "forward_label_events": len(forward_labels),
+                    "forward_labels_matured": sum(len(x["evidence"]["forward_labels"]) for x in forward_labels),
                     "bar_time_precision": "time_only; market_all.data_date_attached_by_consumer",
                     "fact_date": fact["data_date"],
                     "source_coverage": source_coverage,
@@ -258,7 +355,8 @@ class U09CandidateT(UnitBase):
         } for i in watch]
         return {
             "status": "success" if scored or research_watch else "skipped",
-            "boxes": {"raw": raw, "watch": watch, "candidate": cand, "recommend": rec_out},
+            "boxes": {"raw": raw, "watch": watch, "candidate": cand, "recommend": rec_out,
+                      **({"history": forward_labels} if forward_labels else {})},
             "coverage": coverage,
             "publish": {"kind": "candidate_t",
                         "recommend": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]} for i in rec_out],
