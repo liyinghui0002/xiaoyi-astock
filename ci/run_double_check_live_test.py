@@ -84,20 +84,20 @@ def main() -> int:
                 db = sqlite3.connect(db_path)
                 try:
                     rows = db.execute(
-                        "SELECT symbol, name, source_timestamp, evidence_snapshot FROM events "
+                        "SELECT symbol, name, source_timestamp, evidence_snapshot, independent_score FROM events "
                         "WHERE run_id=? AND box='pending' ORDER BY id",
                         (u19_receipt.get("run_id"),),
                     ).fetchall()
                 finally:
                     db.close()
-                for symbol, name, source_timestamp, evidence_snapshot in rows:
+                for symbol, name, source_timestamp, evidence_snapshot, independent_score in rows:
                     try:
                         evidence = json.loads(evidence_snapshot or "{}")
                     except json.JSONDecodeError:
                         evidence = {}
                     observations.append({
                         "symbol": symbol, "name": name, "source_timestamp": source_timestamp,
-                        "verdict": evidence.get("verdict"), "score": evidence.get("verdict_score"),
+                        "verdict": evidence.get("verdict"), "score": independent_score,
                         "tick_count": evidence.get("tick_count"),
                         "half_day_rising": evidence.get("half_day_rising"),
                         "vol_price_ok": evidence.get("vol_price_ok"),
