@@ -67,7 +67,8 @@
           "url": "https://cfi.cn/p20260917001349.html?client=phone",
           "credibility": "company_investor_relations_record",
           "classification": "company_response_after_asof_excluded",
-          "collected_at": "2026-12-23"
+          "collected_at": "2026-12-23",
+          "excluded_from_as_of": true
         }
       ]
     }
