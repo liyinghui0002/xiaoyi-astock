@@ -103,6 +103,8 @@ class EvidenceRecord:
             raise ValueError("timestamp_precision_unknown")
         if available > cutoff:
             raise ValueError("source_not_available_by_as_of")
+        if mode == DataMode.PROXY_RECONSTRUCTION and basis == AvailabilityBasis.CONSERVATIVE_POLICY_PROXY and not self.assumption_ref:
+            raise ValueError("proxy_assumption_ref_required")
         if self.timestamp_precision == "date_only":
             if basis != AvailabilityBasis.CONSERVATIVE_POLICY_PROXY:
                 raise ValueError("date_only_requires_explicit_conservative_availability_proxy")
