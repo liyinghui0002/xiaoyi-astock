@@ -51,3 +51,9 @@ python3 -m cli recover u05_ecosystem
 ## 状态
 
 建设进度见 `PROGRESS.md`（实时更新）。已知问题与治理规则见 `ERRORS.md`。
+
+
+## 当前增量试验（2026-12-22）
+
+- U09 Candidate-T 已在隔离分支试验性增加1/3/6分钟tick间隔回看证据；只作为历史行情观察，不参与候选评分/排序/推荐，也不改变共享池精简发布边界。
+- 专项CI Run 50986020167 / job 157405129431 Success；完整全市场真实行情隔离Runner 50986012568仍待最终回执。具体边界、测试证据与未完成项见 `PROGRESS.md`、`ERRORS.md` 和 `docs/blueprint.md`。
