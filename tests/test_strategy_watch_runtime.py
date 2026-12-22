@@ -35,6 +35,9 @@ class StrategyWatchRuntimeTests(unittest.TestCase):
                     board=[{"name":"测试主线","board_code":"BK001","chg_pct":4.0,"lead_name":"测试龙头"}]
                     for kind in ("concept","industry"):
                         facts.write_fact("boards_"+kind,board,quality={"source":"isolated-test-fixture","status":"complete"},source_timestamp="2026-12-22 10:00:00",data_date="2026-12-22",mode="test")
+                unit_cfg=units_data/uid/"config.json"
+                unit_cfg.parent.mkdir(parents=True, exist_ok=True)
+                unit_cfg.write_text(json.dumps({"params":{"recommend_min":101.0,"candidate_min":100.0,"watch_min":0.0}}),encoding="utf-8")
                 member={"symbol":"sh600001","code":"600001","name":"测试科技","change_pct":5.0,"amount":900_000_000,"turnover":12.0,"nmc":2_000_000,"price":10.5}
                 stack=contextlib.ExitStack()
                 try:
