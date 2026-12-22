@@ -122,5 +122,42 @@ class CIReceiptObservabilityTests(unittest.TestCase):
             self.assertEqual(saved_unit["notes"]["quote_source_timestamp"], "2026-12-22 09:58:55")
 
 
+    def test_full_market_lineage_audit_accepts_tracked_output_for_exact_run(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / "data" / "shared_pool-test" / "outputs" / "u01_leader"
+            target.mkdir(parents=True)
+            (target / "latest.json").write_text(json.dumps({
+                "unit_id": "u01_leader", "run_id": "run-001",
+                "lineage": {"version": 1, "status": "tracked",
+                            "consumed_facts": [], "consumed_outputs": []},
+                "payload": {"recommend": []},
+            }), encoding="utf-8")
+            result = run_all_market_live_test.output_lineage_audit([{
+                "unit_id": "u01_leader", "run_id": "run-001",
+                "published_to_pool": True, "consumed_outputs": [],
+            }], root=root)
+            self.assertTrue(result["ok"], result)
+            self.assertEqual(result["published_outputs_lineage_checked"], 1)
+
+    def test_full_market_lineage_audit_rejects_untracked_or_mismatched_output(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / "data" / "shared_pool-test" / "outputs" / "u01_leader"
+            target.mkdir(parents=True)
+            (target / "latest.json").write_text(json.dumps({
+                "unit_id": "u01_leader", "run_id": "old-run",
+                "lineage": {"status": "untracked"},
+                "payload": {"recommend": []},
+            }), encoding="utf-8")
+            result = run_all_market_live_test.output_lineage_audit([{
+                "unit_id": "u01_leader", "run_id": "new-run",
+                "published_to_pool": True, "consumed_outputs": [],
+            }], root=root)
+            self.assertFalse(result["ok"], result)
+            self.assertEqual(result["mismatched_output_run_ids"], ["u01_leader"])
+            self.assertEqual(result["untracked_published_outputs"], ["u01_leader"])
+
+
 if __name__ == "__main__":
     unittest.main()
