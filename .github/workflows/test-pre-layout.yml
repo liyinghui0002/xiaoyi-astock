@@ -4,11 +4,14 @@ on:
   push:
     branches:
       - gpt/pre-layout-radar-u28-20261223
+      - gpt/u28-watchdog-data-ready-20261223
   pull_request:
     branches:
       - main
     paths:
       - "units/u28_pre_layout.py"
+      - "ci/run_group.py"
+      - "tests/test_u28_independent_schedule.py"
       - "units/u10_announcement.py"
       - "units/u13_fund_flow_windows.py"
       - "units/replay_evidence/**"
