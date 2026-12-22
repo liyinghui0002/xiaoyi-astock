@@ -232,3 +232,10 @@
 - 使用临时根目录、真实 `facts.write_fact/read_fact`、真实共享池 `pool.publish/read_output`、真实UnitBase.run/SQLite/selfcheck/输出发布；仅将分钟行情函数替换为确定性测试回包。
 - 验收断言：watch样本进入Candidate-T候选；回执含market_all消费引用；selfcheck通过；state.test.sqlite与shared_pool-test产物存在；生产state.sqlite和shared_pool产物不存在。
 - 验证结果：Runner run `50962371372` / job `157327673492` Success；事实追踪4/4、watch入口3/3、CLI完整运行1/1通过。回执status=success、published_to_pool=true、selfcheck.ok=true、market_all消费引用存在；state.test.sqlite与shared_pool-test输出存在，生产state.sqlite与shared_pool输出未创建。
+
+
+## 2026-12-22｜六个选股策略单元隔离运行验证（待Runner）
+
+- 新增U01/U02/U03/U04/U06/U07完整CLI测试，逐个验证真实UnitBase生命周期、watch发布、测试库/测试池隔离。
+- 使用临时测试目录与固定行情/K线替身，不触碰生产运行数据；真实数据源与盘中验证仍独立安排。
+- Runner尚未回执前，不计为通过，不改变27单元整体状态。
