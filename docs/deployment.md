@@ -83,8 +83,8 @@ GitHub 网页 → Actions → xiaoyi-scheduled-run → Run workflow：
 
 ### 3. 已发现的可观测性缺陷 E-21
 
-- 昨日手动运行日志中 U16、U17、U26 等出现 skipped，但归档 Runner 回执的顶层 reason 为 null。
-- 根因不是单元没有理由：UnitBase.run() 把业务解释放在 receipt.notes，Runner 汇总时只复制顶层字段，丢弃 notes 和部分 phase 信息。
+- 昨日手动运行日志中 U16、U17、U26 等出现 skipped，但归档 Runner 回执的顶层 reason 为 null；旧日志只保留 status/coverage，不能直接回读当时的 notes.reason。
+- 根因不是单元没有理由：UnitBase.run() 把业务解释放在 receipt.notes，Runner 汇总时只复制顶层字段，丢弃 notes 和部分 phase 信息。因此旧日志的具体跳过理由只能结合 coverage 与单元代码路径推断，不能伪称为日志原文。
 - 已在 gpt/unit-runtime-health-fix-20261222 分支补充 _summary_receipt()：将 notes.reason 提升为顶层 reason、保留 notes/phase，并在 GitHub Step Summary 增加原因列；新增回归测试。该改动仍在 Draft PR #30，尚未进入 main。
 
 ### 4. 当前结论与未验证边界
