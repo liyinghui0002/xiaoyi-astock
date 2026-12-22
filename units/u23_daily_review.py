@@ -41,7 +41,7 @@ class U23DailyReview(UnitBase):
         dup_risk = []
 
         for uid in STRATEGY_UNITS:
-            hist = pool.read_output_history(uid, mode=self.mode)
+            hist = unit_exchange.read_output_history(uid, mode=self.mode)
             today_rec = [r for r in hist if r.get("data_date") == day]
             yest = [r for r in hist if r.get("data_date") != day]
             cur = (today_rec[-1].get("payload") or {}) if today_rec else {}
