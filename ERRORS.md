@@ -91,3 +91,6 @@
 ### E-27 运行级验证扩展（2026-12-22）
 
 新增 `tests/test_candidate_t_runtime.py`：通过仓库真实CLI入口 `cli.main(["run","u09_candidate_t","--test"])`，在临时目录内创建测试事实与U04共享池watch输出，执行U09完整UnitBase生命周期；仅将 `_intraday` 网络边界替换为固定测试回包。断言覆盖事实消费引用、Candidate-T候选输出、测试库/测试池写入、生产库/生产池未创建及selfcheck。该测试验证CLI与运行基座集成，不代表外部行情API或真实盘中生产链路。
+
+
+**E-27 CLI运行级验证结果（2026-12-22）**：Runner run `50962371372` / job `157327673492` Success。U09经真实CLI入口 `run u09_candidate_t --test` 完整执行；事实追踪4/4、watch入口3/3、CLI运行级1/1通过。验证包含market_all事实消费引用、watch样本进入candidate、测试库/测试池落盘、生产库/生产池未创建、发布成功及selfcheck通过。分钟行情函数使用固定回包，未验证外部API和真实盘中模式。
