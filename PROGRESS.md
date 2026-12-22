@@ -46,19 +46,19 @@
 | U12 | u12_risk_profile | 公司历史与风险档案 | ✅ v2 完成 | |
 | U13 | u13_fund_flow | 资金行为与市场资金数据 | ✅ v2 完成 | 无主力资金源，需代理口径标注 |
 | U14 | u14_market_feed | 公共行情采集与快照 | ✅ v2 完成 | facts 供给全系统 |
-| U15 | u15_premarket | 盘前外部市场回顾 | ✅ v2 完成 | 外盘源（sina gb_*）已验证 |
-| U16 | u16_warmup | 交易日预热 | ✅ v2 完成 | |
+| U15 | u15_global_review | 盘前外部市场回顾 | ✅ v2 完成 | 外盘源（sina gb_*）已验证 |
+| U16 | u16_prewarm | 交易日预热 | ✅ v2 完成 | |
 | U17 | u17_auction | 集合竞价观察 | ✅ v2 完成 | |
 | U18 | u18_intraday_scan | 盘中动态扫描 | ✅ v2 完成 | |
-| U19 | u19_review | 二次扫描与复核 | ✅ v2 完成 | 只读池 outputs，意见不删候选 |
-| U20 | u20_afternoon | 午后动态观察 | ✅ v2 完成 | |
-| U21 | u21_close | 尾盘观察 | ✅ v2 完成 | |
-| U22 | u22_archive | 收盘归档与当日复盘 | ✅ v2 完成 | 归档+回放 |
+| U19 | u19_double_check | 二次扫描与复核 | ✅ v2 完成 | 只读池 outputs，意见不删候选 |
+| U20 | u20_afternoon_watch | 午后动态观察 | ✅ v2 完成 | |
+| U21 | u21_tail_watch | 尾盘观察 | ✅ v2 完成 | |
+| U22 | u22_close_archive | 收盘归档与当日复盘 | ✅ v2 完成 | 归档+回放 |
 | U23 | u23_daily_review | 每日策略复盘 | ✅ v2 完成 | 只读池 |
-| U24 | u24_weekly_eval | 每周策略效果评估 | ✅ v2 完成 | |
+| U24 | u24_weekly_review | 每周策略效果评估 | ✅ v2 完成 | |
 | U25 | u25_monthly_review | 每月复盘与升级研究 | ✅ v2 完成 | |
-| U26 | u26_self_learning | 自我学习与案例知识 | ✅ v2 完成 | |
-| U27 | u27_notify | 推荐展示与用户通知 | ✅ v2 完成 | |
+| U26 | u26_learning | 自我学习与案例知识 | ✅ v2 完成 | |
+| U27 | u27_display | 推荐展示与用户通知 | ✅ v2 完成 | |
 
 ## 四、v2 相比 v1（repo/astock）的关键修复
 
@@ -271,3 +271,12 @@
 - 结论：schedule触发链路已有真实证据，但仍需按计划周期核对覆盖率、跳过原因、数据回执和补跑情况；不能宣称所有cron周期稳定无遗漏。
 
 - **第二轮回归最终回执**：run `51180591293` / Job `158073815065` SUCCESS，73项测试72 passed、1 skipped（U28研究占位）。新增U09/U15/U16/U17/U19专属回归均通过；U08与U25专属测试也通过。U08仍未进行真实持仓数据运行，专属测试只验证输入隔离/校验。
+
+
+## 2026-12-23｜注册口径与验证证据纠偏（PR #35分支）
+
+- 正式单元数量唯一口径：registry.py 的 UNITS，必须与 PLANNED 键集合完全一致；当前正式范围U01-U27，共27个。units/对应27个模块文件；U28只在独立研究线，不进入正式单元表、覆盖率或生产调度。
+- 已修复PLANNED中U15/U16/U19/U20/U21/U22/U24/U26/U27九个旧别名，使其与实际类的unit_id一致；新增注册契约测试，防止数量相同但映射不同。
+- CI证据必须记录workflow run、job、tested SHA、分支/PR head SHA、测试数及结论。只有tested SHA与当前HEAD完全相同，才能标记“当前HEAD CI通过”；文档-only后续提交也必须刷新证据或明确标记代码树等价、非精确HEAD验证。
+- 历史Run 51175274394在旧HEAD 999cb24失败（U28旧研究测试语法错误）；后续已隔离为skip占位。Run 51180591293虽然成功，但其实际tested SHA为8ff64be7eaa308035b72149fd23bebad5d937608，不是当前基线947047c6cfaf5f1ad09c12a300bab17b7946d275，故不得写作当前HEAD验证。
+- 本次注册表契约修复与文档口径同步后，必须以新提交SHA对应的CI结果为准；未取得回执前保持“待验证”。
