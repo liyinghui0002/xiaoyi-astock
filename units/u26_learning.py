@@ -188,7 +188,7 @@ class U26Learning(UnitBase):
         if pending_box:
             boxes["pending"] = pending_box
         return {
-            "status": "success" if appended or unchanged_pending else "partial",
+            "status": "partial" if pending_box else ("success" if watch else "skipped"),
             "boxes": boxes,
             "coverage": coverage,
             "publish": {"kind": "learning", "cases_checked": len(cases_to_check),
