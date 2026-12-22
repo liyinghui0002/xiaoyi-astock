@@ -22,6 +22,7 @@ def main() -> int:
         "symbol": symbol,
         "requests": {"ths_rank": 1, "eastmoney_symbol_history": 1, "retries": 0},
         "writes": [],
+        "date_policy": "retain provider dates; do not infer expected market date or promote midnight serialization to intraday precision",
     }
     try:
         provider = load_optional_provider()
