@@ -806,3 +806,12 @@
 - 验收：后续Run 51120558069、51120612118已通过compile/import，但被既有U09时段fixture失败挡住后续测试；修正U09 fixture后Run 51120811107排队，等待全量测试回执。
 - 预防：对通过API写入的Python文件，提交后必须回读关键片段并检查是否存在意外字面\n；至少等待compileall/import步骤成功，再判断业务测试。
 
+
+### E-80复核更正（2026-12-23 01:22）：根因不是时段限制，而是fixture日期错配
+
+- 后续Run 51121520585在测试断言中回显完整U09回执，确认--force已生效；真实原因是fixture的market_all.data_date仍固定为2026-12-22，而U04通过pool.publish按当前上海日期写成2026-12-23。
+- U09按契约拒绝消费与market_all日期不一致的U04输出，候选数为0，并因无可回标历史样本返回skipped。状态skipped本身是正确的；测试期望success与夹具日期不一致才是问题。
+- 因此，E-80原先“测试未使用--force”的根因判断被本更正取代；--force保留为显式绕过时段的CLI选项，但不是本次根因修复。
+- 最小修复：测试日期通过core.clock.today_str()动态生成；market_all行source_timestamp和fact data_date使用同一fixture_date；U04发布自然使用当日日期；U03 stale样本动态设为前一日；intraday_bars日期断言改为fixture_date。未修改U09日期校验、数据血缘或生产逻辑。
+- 修复后Runner 51121752491排队，等待验证。
+
