@@ -140,3 +140,26 @@
 - **发现**：原U18在盘后/非交易日也调用当前分钟接口，并将其统一标成replay；同时market_all缺失会直接阻断实时快照路径。
 - **处理**：区分historical_replay、same_day_afterhours_replay、live_intraday、live_intraday_stale_baseline、live_intraday_no_baseline、stale_or_nontrading；历史分钟按as_of时分截断；非交易日/过期事实不调用当前分钟源；无market_all基准仍可运行实时快照并把delta标UNKNOWN/partial。
 - **验证**：Actions run `51160881838` 24/24通过，覆盖历史截断、无基准降级和非交易日不请求分钟源。
+
+
+### E-47：U07回归测试patch了不存在的模块路径
+
+- **现象**：首次U07测试在mock阶段失败，模块没有`units.u07_omission_scan.pool`属性。
+- **根因**：U07在函数内部`from core.pool import read_all_outputs`，并未在模块顶层导入pool；测试mock路径与实际依赖位置不一致。
+- **处理**：改为patch实际函数来源`core.pool.read_all_outputs`。
+- **验证**：Actions run `51162507332` SUCCESS，37/37测试通过。
+- **预防**：写测试前先检查被测函数实际import位置；不要根据其他单元的import习惯推测mock路径。
+
+### E-48：U13多周期资金窗口测试把盘后发布数据放进盘中as_of
+
+- **现象**：U13测试期望3日窗口完整，实际只剩2条有效记录；另一个测试没有输出watch。
+- **根因**：第一项测试将2024-08-23当日15:00发布的资金流记录放入10:00的as_of截面，正确被helper排除；第二项测试的目标行情日期与runner today不一致。
+- **处理**：资金窗口改用as_of之前已完整发布的三个历史交易日（2024-08-20至22）；第二项测试固定today_str为2024-08-23。生产时间边界逻辑不放宽。
+- **验证**：Actions run `51164076768` / Job `158016615346` SUCCESS，55/55通过。
+- **预防**：日线资金流通常在收盘后可得；盘中as_of不得包含当日收盘后数据。日期相关测试必须注入时钟/as_of。
+
+### E-49：U11/U12/U13消费者接口已建但生产事实源尚未连接
+
+- **风险边界**：`public_narratives`、`company_profiles`、`company_relations`、`fund_flow_daily`目前仅完成消费者契约与点时校验，不代表已接入公开社交平台、公司档案或资金流生产源。
+- **规则**：缺事实源必须显示missing/partial/UNKNOWN；不得用板块涨幅替代社媒传播、不得用概念标签替代公司业务、不得用成交额/VWAP替代净资金流。
+- **验证边界**：合成fixture测试只证明消费者时间边界和分层逻辑，不证明生产数据采集能力或历史预测有效性。
