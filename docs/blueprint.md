@@ -1957,3 +1957,11 @@ Candidate-T必须区分“策略研究观察资格”与“当前具备日内做
 - 必须验证test/normal目录隔离、发布失败不阻塞、缺失上游时单元仍可独立运行。
 - `data_date`仅表示业务日期；`source_timestamp=missing`不得伪造。谱系记录实际消费，不等于所有事实来自同一快照。
 - 当前仅完成共享层/单元基座的代码增量与契约测试，CI及全市场Runner待新提交回执；不宣称27个单元已全部通过新谱系验证。
+
+
+### 2026-12-22｜共享输出谱系专项验证回执
+
+- 最新代码/测试提交：`99608b18517da78022240015ac7ec48431455e93`；fact-lineage CI Run `51014997086`、`51014989049`均completed/success。编译、导入和全部工作流内runtime测试成功；`test_pool_lineage.py` 3/3通过，`test_display_runtime.py` 2/2通过，U06→U13真实合成消费测试新增断言通过。
+- 首轮CI Run `51014455932`/`51014465928`曾失败，根因是测试错误地断言U27不应读取U08公开输出引用；测试夹具将哨兵内容写入共享公开池，U27读取公开输出列表，但谱系只保存U08输出的元数据引用、不复制payload。已修正为检查lineage引用不包含哨兵/私有payload，后续CI通过。不是发现U08真实持仓泄露。
+- 全市场真实行情隔离Runner `51014732756`，head `c0fde5732d3fb587f15b0e5e842401b7b7ad0a3a`，截至本次回查仍in_progress。该head已包含core/pool.py、core/unit.py和run_group.py谱系实现及U09全量后置顺序；不能提前宣称真实全市场谱系验收通过。
+- 发现原all-market workflow push path未包含`core/unit.py`，已补入触发路径，确保UnitBase基座变化会触发全市场隔离Runner。
