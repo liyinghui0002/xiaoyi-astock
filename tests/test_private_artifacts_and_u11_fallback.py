@@ -15,6 +15,12 @@ def test_snapshot_persists_allowlisted_private_research_but_excludes_u08_and_tes
     (u26 / "cases.jsonl").write_text('{"key":"case-1"}\\n', encoding="utf-8")
     (u26 / "state.sqlite").write_bytes(b"sqlite-state")
     (u26 / "config.json").write_text('{"params":{}}', encoding="utf-8")
+    exports = u26 / "exports"
+    exports.mkdir()
+    (exports / "latest.json").write_text('{"unit_id":"u26_learning"}', encoding="utf-8")
+    (exports / "events.jsonl").write_text('{"unit_id":"u26_learning"}\\n', encoding="utf-8")
+    (exports / "test").mkdir()
+    (exports / "test" / "events.jsonl").write_text('{"test":true}\\n', encoding="utf-8")
     test_dir = u26 / "test"
     test_dir.mkdir()
     (test_dir / "cases.jsonl").write_text('{"key":"test-only"}\\n', encoding="utf-8")
@@ -31,6 +37,10 @@ def test_snapshot_persists_allowlisted_private_research_but_excludes_u08_and_tes
     assert (staging / "data/units/u26_learning/cases.jsonl").read_text(encoding="utf-8") == '{"key":"case-1"}\\n'
     assert (staging / "data/units/u26_learning/state.sqlite").read_bytes() == b"sqlite-state"
     assert not (staging / "data/units/u26_learning/test/cases.jsonl").exists()
+    assert (staging / "data/units/u26_learning/exports/latest.json").exists()
+    assert (staging / "data/units/u26_learning/exports/events.jsonl").exists()
+    assert not (staging / "data/units/u26_learning/exports/test/events.jsonl").exists()
+    assert not (staging / "data/shared_pool/outputs").exists()
     assert not (staging / "data/units/u08_position_t").exists()
 
 
