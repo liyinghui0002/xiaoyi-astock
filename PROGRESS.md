@@ -655,3 +655,14 @@
 - 触发器只负责检出隔离分支 `gpt/p0-fact-lineage-20261222` 并运行 `python ci/run_all_market_live_test.py`；不检出main业务代码、不修改单元逻辑、不接触U08私有持仓，继续使用测试隔离。
 - 已回读验证main上的工作流文件内容。**目前只确认文件已提交，尚未拿到该工作流的schedule运行回执；GitHub schedule可能延迟或漏触发，首轮实际触发待验证。**
 - 每轮重点核对U14真实行情新鲜度、U18盘中模式、事实版本与source_timestamp、单元耗时/状态/跳过原因，以及测试/生产数据隔离。发现问题按单元最小差异修复。
+
+
+## 2026-12-22 盘中真实行情回执与事实来源字段修正
+
+- 回读真实行情Runner 50977974701 / job 157378957939 与 50977998141 / job 157379029563：两轮均Success。第二轮日志确认交易日2026-12-22、phase=afternoon、U14采集5582只、56页成功、失败页0、重复0、对账差0；26个公开单元均有回执，24 success、2 skipped、0 failed，U08私有持仓排除，missing/unexpected均为空。
+- 第二轮U14运行13:07:18–13:07:59；U18运行13:09:01–13:09:11，phase=afternoon、replay=false、12只股票、quote_fail=0、minute_fail=0、alerts=13，已发布12条观察。所有结果写入测试隔离空间；生产SQLite与生产共享池输出为空。
+- 真实回执发现测试摘要的real_market_fact.source显示null：脚本错误地从事实顶层读取source，而真实契约将source放在market.quality.source。已在隔离分支修正为读取quality.source，并同时输出quality_status与source_timestamp；不改变行情采集和单元业务逻辑。
+- 新增回归测试验证source从quality读取、quality_status保留，并且source_timestamp仍为missing时不得用collected_at冒充。Runner 50979492397 / job 157383879950 Success；日志确认新增测试test_live_market_summary_reads_source_from_quality_and_keeps_missing_source_time通过。
+- 仍待解决的事实缺口：上述真实回执中的market_all.source_timestamp仍为missing；但indexes.source_timestamp已有真实时间（13:08:38）。U14 market_page()保留了来源字段ticktime，而U14写入market_all时仍显式传missing。尚需验证ticktime格式、覆盖率及跨股票时间差，再决定是否新增逐行源时间或聚合时间口径；禁止用采集时间填充。
+- 本轮针对脚本变更触发的两轮all-market Runner 50979466615、50979480236当时仍在运行，未提前判定结果。下一轮回读其最终状态和日志；盘中schedule首个时点13:22尚未到达，定时回执仍待验证。
+- 当前所有业务修改仍在gpt/p0-fact-lineage-20261222；main仅保留用户授权的轻量闹钟，PR #31保持Draft，不合并，不提前建设中央调度或中央治理。
