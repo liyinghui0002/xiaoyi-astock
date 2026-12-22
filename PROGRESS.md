@@ -341,4 +341,4 @@
 - **共享池边界**：`data/shared_pool/facts/` 只保存公共原始采集事实。U11 缺少板块 facts 时自行补采；补采到的公共板块原始事实可进入 facts，但 U11 整理后的题材结论留在 U11 exports。
 - **持久化**：snapshot restore 增加一次性迁移，将旧版 shared_pool/outputs/<uid> 复制到提供方自己的 exports；跳过 U08，迁移后移除旧中心目录。之后 runtime-data 分别中转各单元生产 exports、state.sqlite、经审查的私有文件和共享原始 facts；测试 exports 不进入生产中转，U08 整目录排除。此迁移逻辑尚待首次 Actions 运行验证。
 - **兼容**：`core/pool.py` 保留为旧调用兼容层，内部转向 unit_exchange；新代码统一使用 unit_exchange，避免误把它理解成共享采集池。
-- **验证边界**：新增单元直连测试；尚未在完整仓库执行测试/Actions，不能声称通过。需继续确认 U08 无任何导出泄漏，并盘点全部 27 单元的长期文件。
+- **资料持久化盘点**：静态扫描 U01–U27 的文件写入路径，除各单元 SQLite/exports 外，发现 U26 `cases.jsonl`（已加入 PRIVATE_ARTIFACTS 白名单）与 U27 生产简报 `reports/*.md`（由工作流提交 main；测试产物写 reports-test/）两类文件型产物；未发现其他单元额外的本地长期文件写入。U08 的 exports 发布/读取接口均显式拒绝，目录整目录排除。此为代码静态盘点，不等于运行时验证。
