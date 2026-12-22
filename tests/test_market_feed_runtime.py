@@ -15,6 +15,32 @@ from core import sources
 
 
 class MarketFeedRuntimeTests(unittest.TestCase):
+    def test_tencent_quote_adapter_preserves_full_source_timestamp(self):
+        fields = [""] * 46
+        fields[1] = "合成样本股"
+        fields[2] = "600001"
+        fields[3] = "10.2"
+        fields[4] = "10.0"
+        fields[5] = "10.1"
+        fields[6] = "100"
+        fields[30] = "20261222132345"
+        fields[32] = "2.0"
+        fields[33] = "10.5"
+        fields[34] = "9.8"
+        fields[37] = "60000"
+        fields[38] = "3.2"
+        fields[39] = "12.3"
+        fields[44] = "80"
+        fields[45] = "100"
+        payload = 'v_sh600001="' + "~".join(fields) + '";'
+
+        with patch.object(sources, "fetch", return_value=payload):
+            quote = sources.tencent_quotes(["sh600001"])["sh600001"]
+
+        self.assertEqual(quote["source"], "tencent_quotes")
+        self.assertEqual(quote["source_timestamp"], "2026-12-22 13:23:45")
+        self.assertEqual(quote["ticktime"], "13:23:45")
+
     def test_u14_runs_from_cli_and_publishes_test_facts_without_production_writes(self):
         with tempfile.TemporaryDirectory(prefix="xiaoyi-u14-test-") as tmp:
             root = Path(tmp)
