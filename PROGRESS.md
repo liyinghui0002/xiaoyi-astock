@@ -509,3 +509,6 @@
 - 新增 tests/test_daily_review_runtime.py：真实CLI run u23_daily_review --test，验证追加式共享池历史的今日/昨日数量对比、U19确认数汇总、U12风险标记重叠、空历史零基线输出与测试/生产隔离；不读取其他单元私有SQLite。
 - 新增 ci/run_daily_review_live_test.py 与独立工作流 daily-review-live-test：先U14真实采集market_all/boards_concept，再用明确标记的测试策略输出和风险提示建立共享池历史，U19实际调用腾讯分钟源发布第二意见，最后U23只读池历史生成日报统计。
 - Runner待回读。
+
+
+- **U23首轮Runner导入失败（E-42）**：历史events.jsonl夹具的换行转义在生成源码时被展开，导致字符串字面量断裂；尚未执行U23业务。已在测试与真实Runner中修正为显式\\n，不改业务逻辑。修正提交test 7a7c37903495c4be43d9e8fb458bfa21fcae9b78、runner aa947c1020b6b11e083d6434456628b084146860，等待复验。
