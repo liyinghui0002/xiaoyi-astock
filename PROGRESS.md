@@ -119,7 +119,7 @@
 
 - 工作流层核对：工作流 ID 462675744 状态 active；默认分支 main；最近 60 条 Actions 运行中，归属该工作流的仅两次 workflow_dispatch（50834983853、50835349851），没有 event=schedule。因此 09:20/09:35 的缺席发生在单元 Runner 启动之前，不能归咎于单元内部门禁。
 - 排除项：工作流在 main；仓库 2026-12-21 有新活动，不符合公开仓库 60 天无活动停用条件；cron 时点不在整点；SCHEDULE_MAP 与 workflow cron 在 PR 定向测试中一致。GitHub 官方允许 schedule 在高负载时延迟或丢弃，但本仓库无法读取其内部队列的具体丢弃原因；actor 状态/仓库设置限制仍未获得足够证据。
-- 单元门禁扫描：core/unit.py 的 expected_phases 默认 None，逐文件检查的 U01–U27 均未设置通用基础时段门禁。U17 有自己的竞价窗口限制；U16 无预热候选、U09 无订阅候选、U18 无候选、U19 无复核对象、U20 无候选、U26 无新案例时会各自 skipped。这些属于单元本地条件，不互相否决。
+- 单元门禁扫描：core/unit.py 的 expected_phases 默认 None，逐文件检查的 U01–U27 均未设置通用基础时段门禁。U17 有自己的竞价窗口限制；U16 无预热候选、U09 无订阅候选、U18/U20/U21 无候选、U19 无复核对象、U24/U25 无历史样本、U26 无新案例、U27 无公开输出时会各自 skipped；U22 无公共 facts 时为 insufficient_data；U21 非尾盘按 replay 口径运行。这些属于单元本地条件，不互相否决。
 - 日志缺陷 E-21：回读 2026-12-21 手动 run 日志，U16/U17/U26 的 skipped 说明位于 UnitBase 回执的 notes.reason，但旧 Runner 汇总时丢弃 notes，最终归档常见 reason=null。现已在本分支增加 _summary_receipt()，保留 notes/phase 并把 notes.reason 提升为顶层 reason；Step Summary 增加“原因/说明”列，新增回归测试。
 - E-19 Runner 生命周期隔离：仍仅在独立分支 PR #30，未合入 main；此前 7 项回归通过。本轮加入 E-21 后，最新 head 对应 Actions run 50947804875 success，8/8 定向回归通过（含 skip-reason 可观测性测试）。
 - 自动触发根因：尚未定位到 GitHub 内部最终原因。已证实“无 schedule run”，未证实“哪个 GitHub 后台条件导致未创建 run”。不修改 cron 时点、不改 main、不合并 PR。
