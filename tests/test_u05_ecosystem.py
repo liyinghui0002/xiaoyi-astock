@@ -35,7 +35,7 @@ class U05EcosystemTests(unittest.TestCase):
         self.assertFalse(result["coverage"]["indexes_current"])
         self.assertEqual(result["coverage"]["stale_board_sources"], ["concept", "industry"])
         self.assertEqual(result["coverage"]["boards"], 0)
-        self.assertEqual(result["evidence"] if "evidence" in result else result["boxes"]["watch"][0]["evidence"]["top_boards"], [])
+        self.assertEqual(result["boxes"]["watch"][0]["evidence"]["top_boards"], [])
 
 
 if __name__ == "__main__":
