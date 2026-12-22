@@ -47,6 +47,8 @@ on:
       - "tests/test_display_runtime.py"
       - "tests/test_demon_theme_integration.py"
       - "units/u13_fund_flow.py"
+      - "core/capital_flow.py"
+      - "tests/test_capital_flow_sources.py"
       - "units/u08_position_t.py"
       - "units/u14_market_feed.py"
       - "units/u15_global_review.py"
@@ -108,6 +110,7 @@ jobs:
           python -m unittest discover -s tests -p "test_theme_sentiment_runtime.py" -v
           python -m unittest discover -s tests -p "test_risk_profile_runtime.py" -v
           python -m unittest discover -s tests -p "test_fund_flow_runtime.py" -v
+          python -m unittest discover -s tests -p "test_capital_flow_sources.py" -v
           python -m unittest discover -s tests -p "test_position_t_runtime.py" -v
           python -m unittest discover -s tests -p "test_market_feed_runtime.py" -v
           python -m unittest discover -s tests -p "test_global_review_runtime.py" -v
