@@ -139,3 +139,13 @@
 - 12-21 23:34 手动 all 组里，U16 watchlist=0，U17 phase=afterhours 并 skipped；由于 all 组在盘后按固定分组顺序运行，U16 先于本轮策略单元，U17 又处于竞价窗口外，所以这不是 08:40 预热或 09:20 竞价的真实窗口验收。
 - U26 在较早的 afterhours 单组运行里 new_cases=0 skipped；后续 all 组又新增 15 个案例（13 success、2 pending）。说明 skipped 是条件回执，必须结合当时输入/窗口/状态理解。
 - 结论：当前 12-22 没有实时 facts；不能把 12-21 历史输出冒充今天实时选股。自动 schedule 缺失已经实际影响了当天数据刷新。
+
+
+## 八、2026-12-22 最新触发层复核与交接摘要
+
+- 最新 GitHub API 回读：仓库创建于 2026-12-21T12:54:58Z；workflow ID 462675744 于 2026-12-21 23:32（北京时间）创建且 state=active；main 为默认分支，仓库 public/未归档/未禁用。
+- `event=schedule` 查询 total_count=0；可见的两次工作流运行均为 workflow_dispatch 且成功。工作流 YAML 的 cron/UTC→北京时间映射未发现错误；来源探针 8/8 成功。故今天未进入 U14/盘中单元的直接原因仍是 schedule 没创建事件，不是已证实的新浪/腾讯断连。
+- 新增判断：这是一个前一天刚创建的仓库和工作流。GitHub 社区有相似的“新仓库首次 schedule 注册延迟”报告，但官方没有承诺注册时限；它是当前较合理的待验证假设，不是已证实根因。官方明确列出的候选仍包括 schedule 高负载延迟/丢弃、关联 actor 被停用/删除/撤销。
+- 官方排障路径包含在默认分支提交 cron schedule 变更以重新激活。该操作必须触及 main；本轮遵守分支保护，不改 main、不改 cron、不合并 PR。当前连接器没有创建 workflow_dispatch 的写入口，也不能查看 GitHub 内部 scheduler 队列，因此不能声称已完成自动触发修复。
+- 后续接手只需优先检查：Actions → xiaoyi-scheduled-run 的 schedule 事件是否开始出现；若仍为 0，由有权限者判断是否按 GitHub 官方方法刷新 cron 注册或向 GitHub Support 提交仓库名、workflow ID 462675744、cron、无 schedule run 的证据。出现事件后再查 Runner→U14→U18 盘中链路。
+- 当前范围仍仅限自动唤醒、盘中入口和信息源接入；不新增数据新鲜度门禁，不把持久化/状态恢复列为启动前提，不引入中央调度/治理。
