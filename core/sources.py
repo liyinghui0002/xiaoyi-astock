@@ -10,6 +10,7 @@ from __future__ import annotations
 import html
 import json
 import re
+from math import isfinite
 from typing import Any
 
 from .httputil import FetchError, fetch, fetch_json
@@ -37,9 +38,11 @@ def quote_source_timestamp(row: dict[str, Any]) -> str:
 
 
 def aggregate_intraday_bars(ticks: list[dict[str, Any]], interval_minutes: int) -> list[dict[str, Any]]:
-    """Aggregate ordered provider minute ticks into OHLC bars; preserve time-only precision.
+    """Aggregate ordered provider minute ticks into OHLC bars with guarded volume deltas.
 
-    No calendar date is inferred here. Callers attach the market fact data_date separately.
+    Time remains provider time-only. The caller must attach market data_date.
+    Per-bar volume/amount deltas are emitted only when adjacent observed buckets
+    have valid monotonic cumulative values; the first/gapped/reset bar stays unknown.
     """
     if interval_minutes <= 0:
         raise ValueError("interval_minutes must be positive")
@@ -56,7 +59,7 @@ def aggregate_intraday_bars(ticks: list[dict[str, Any]], interval_minutes: int) 
                     break
                 except ValueError:
                     continue
-            if parsed is None or price <= 0:
+            if parsed is None or not isfinite(price) or price <= 0:
                 continue
             minute_of_day = parsed.hour * 60 + parsed.minute
             seconds = minute_of_day * 60 + parsed.second
@@ -69,20 +72,49 @@ def aggregate_intraday_bars(ticks: list[dict[str, Any]], interval_minutes: int) 
             continue
 
     bars = []
+    previous_bucket = None
+    previous_volume = previous_amount = None
     for bucket, points in sorted(groups.items()):
         prices = [point["price"] for point in points]
         last_tick = points[-1]["tick"]
+
+        def cumulative_value(key: str) -> float | None:
+            try:
+                value = float(last_tick.get(key))
+                return value if isfinite(value) and value >= 0 else None
+            except (TypeError, ValueError):
+                return None
+
+        cum_volume = cumulative_value("cum_volume")
+        cum_amount = cumulative_value("cum_amount")
+        adjacent = previous_bucket is not None and bucket - previous_bucket == 1
+
+        def delta(current: float | None, previous: float | None) -> tuple[float | None, str]:
+            if current is None or previous is None:
+                return None, "baseline_unavailable"
+            if not adjacent:
+                return None, "gap_since_previous_bar"
+            if current < previous:
+                return None, "cumulative_reset"
+            return round(current - previous, 6), "observed"
+
+        volume_delta, volume_status = delta(cum_volume, previous_volume)
+        amount_delta, amount_status = delta(cum_amount, previous_amount)
         bars.append({
             "interval_minutes": interval_minutes,
             "bucket_start": f"{(bucket * interval_minutes) // 60:02d}:{(bucket * interval_minutes) % 60:02d}",
             "start_time": points[0]["time"], "end_time": points[-1]["time"],
             "open": prices[0], "high": max(prices), "low": min(prices), "close": prices[-1],
             "tick_count": len(points),
-            "cum_volume": last_tick.get("cum_volume"),
-            "cum_amount": last_tick.get("cum_amount"),
-            "volume_semantics": "provider_cumulative_session_value",
+            "coverage_status": "observed" if len(points) >= interval_minutes else "partial",
+            "cum_volume": cum_volume, "cum_amount": cum_amount,
+            "volume_delta": volume_delta, "volume_delta_status": volume_status,
+            "amount_delta": amount_delta, "amount_delta_status": amount_status,
+            "volume_semantics": "provider_cumulative_session_value; delta only across adjacent observed buckets",
             "source_time_precision": "time_only",
         })
+        previous_bucket = bucket
+        previous_volume, previous_amount = cum_volume, cum_amount
     return bars
 
 
