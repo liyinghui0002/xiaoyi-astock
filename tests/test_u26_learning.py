@@ -39,9 +39,12 @@ class U26LearningTests(unittest.TestCase):
     def test_pending_case_is_rechecked_when_new_trading_bar_arrives(self):
         with tempfile.TemporaryDirectory() as tmp:
             case_path = Path(tmp) / "cases.test.jsonl"
+            history_available = {"value": True}
+            def read_history(uid, mode="normal"):
+                return [self.pick] if history_available["value"] and uid == "u01_leader" else []
+
             with patch.object(self.unit, "_cases_path", return_value=case_path), \
-                 patch("units.u26_learning.pool.read_output_history",
-                       side_effect=lambda uid, mode="normal": [self.pick] if uid == "u01_leader" else []), \
+                 patch("units.u26_learning.pool.read_output_history", side_effect=read_history), \
                  patch("units.u26_learning.sources.sina_kline",
                        side_effect=[self.short_rows, self.full_rows]):
                 first = self.unit.analyze({"params": self.unit.params})
@@ -49,6 +52,8 @@ class U26LearningTests(unittest.TestCase):
                 self.assertEqual(first["coverage"]["verified"]["pending"], 1)
                 self.assertEqual(len(case_path.read_text(encoding="utf-8").splitlines()), 1)
 
+                # The original shared-pool output is now unavailable; U26's own pending case must survive.
+                history_available["value"] = False
                 second = self.unit.analyze({"params": self.unit.params})
                 self.assertEqual(second["status"], "success")
                 self.assertEqual(second["coverage"]["verified"]["success"], 1)
