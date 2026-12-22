@@ -30,7 +30,7 @@ GROUPS: dict[str, list[str]] = {
                  "u13_fund_flow", "u06_demon_radar", "u09_candidate_t",
                  "u18_intraday_scan", "u19_double_check", "u20_afternoon_watch"],
     "daily": ["u03_old_leader", "u04_ambush", "u05_ecosystem", "u07_omission_scan",
-              "u10_announcement"],
+              "u09_candidate_t", "u10_announcement"],
     "close": ["u14_market_feed", "u21_tail_watch"],
     "afterhours": ["u14_market_feed", "u22_close_archive", "u23_daily_review",
                    "u26_learning", "u27_display"],
