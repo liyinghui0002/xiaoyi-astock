@@ -4,6 +4,7 @@ import io
 import json
 import tempfile
 import unittest
+from core.clock import today_str
 from pathlib import Path
 from unittest.mock import patch
 
@@ -16,6 +17,7 @@ from core import sources
 
 class DoubleCheckRuntimeTests(unittest.TestCase):
     def test_u19_rechecks_candidates_without_rewriting_upstream_outputs(self):
+        fixture_date = today_str()
         with tempfile.TemporaryDirectory(prefix="xiaoyi-u19-test-") as tmp:
             root = Path(tmp)
             data = root / "data"
@@ -63,14 +65,14 @@ class DoubleCheckRuntimeTests(unittest.TestCase):
                     "market_all", rows,
                     quality={"source": "synthetic-test-fixture", "status": "complete"},
                     source_timestamp="synthetic-2026-12-22T10:05:00+08:00",
-                    data_date="2026-12-22", mode="test",
+                    data_date=fixture_date, mode="test",
                 )
                 facts.write_fact(
                     "boards_concept",
                     [{"name": "人工智能", "chg_pct": 3.2}],
                     quality={"source": "synthetic-test-fixture", "status": "complete"},
                     source_timestamp="synthetic-2026-12-22T10:05:00+08:00",
-                    data_date="2026-12-22", mode="test",
+                    data_date=fixture_date, mode="test",
                 )
                 original_u01 = {"recommend": [
                     {"symbol": symbols[0], "name": "合成确认股", "score": 88, "reason": "人工智能主线候选"}
@@ -208,13 +210,13 @@ class DoubleCheckRuntimeTests(unittest.TestCase):
                       "amount": 600_000_000, "price": 10.1, "prev_close": 10.0}],
                     quality={"source": "synthetic-test-fixture", "status": "complete"},
                     source_timestamp="synthetic-2026-12-22T10:00:00+08:00",
-                    data_date="2026-12-22", mode="test",
+                    data_date=fixture_date, mode="test",
                 )
                 facts.write_fact(
                     "boards_concept", [],
                     quality={"source": "synthetic-test-fixture", "status": "complete"},
                     source_timestamp="synthetic-2026-12-22T10:00:00+08:00",
-                    data_date="2026-12-22", mode="test",
+                    data_date=fixture_date, mode="test",
                 )
                 pool.publish(
                     "u01_leader",
