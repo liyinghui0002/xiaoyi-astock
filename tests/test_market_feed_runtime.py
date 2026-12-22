@@ -49,6 +49,19 @@ class MarketFeedRuntimeTests(unittest.TestCase):
             "missing",
         )
 
+    def test_source_time_audit_counts_tencent_full_timestamp_without_source_time_field(self):
+        rows = [
+            {"source": "sina_rank", "source_time": "13:23:45", "source_timestamp": "missing"},
+            {"source": "tencent_quotes",
+             "source_timestamp": "2026-12-22 13:23:45"},
+            {"source": "unknown"},
+        ]
+        audit = sources.source_time_audit(rows)
+        self.assertEqual(audit["full_datetime"], 1)
+        self.assertEqual(audit["time_only"], 1)
+        self.assertEqual(audit["missing"], 1)
+        self.assertEqual(audit["by_source"]["tencent_quotes"]["full_datetime"], 1)
+
     def test_aggregate_intraday_bars_preserves_time_only_and_ohlc(self):
         ticks = [
             {"time": "09:30", "price": 10.0, "cum_volume": 100, "cum_amount": 1000},
