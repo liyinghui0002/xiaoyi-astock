@@ -626,3 +626,24 @@
 - U09 coverage新增`bar_profile_symbols`、`bars_5m_count`、`bars_30m_count`和`bar_time_precision`，将候选级bar实际形成数量带入Runner回执，避免只凭minute_fail=0推断bar已经形成。
 - fact-lineage Run `51020362223`已在head `83ab96fb0315c9404f6d7f0dcb4516c4b264caf7` completed/success。
 - all-market-live-test Run `51020362399`同head仍在运行；待回执后才能写入真实候选bar数量。
+
+### E-70最终验证补充（CI与真实行情bar计数均通过）
+
+- Run `51020362399` completed/success；U09实际评估10只候选，10只均形成bar profile，5m 100条、30m 60条，minute_fail=0。
+- 运行使用真实行情、test隔离数据库和共享池；不代表生产自然schedule或长期运行验收。
+
+### E-71 U09跨运行前瞻结果回标
+
+- 目标：为原始Candidate-T watch观察追加真实后续1/3/6分钟结果，不能将同一轮历史窗口当作未来收益。
+- 实现：读取同日先前watch事件的last_time/last_price；仅在后续分钟tick达到对应目标时间后，向history旁挂箱追加收益率、基准/回标时间和实际间隔；按原观察事件ID和已成熟区间去重。
+- 保护：不覆盖原watch，不修改评分/阈值/排序/推荐；跨日、乱序、源缺失、目标未成熟不生成标签。
+- 首轮CI Run `51022450068`失败根因：新增JSON历史解码路径漏导入json；已修复，Run `51022776455` completed/success，合成测试通过。
+- 限制：尚未积累真实盘中跨运行成熟样本；当前属于功能试运行，不能报告真实前瞻命中率。
+
+### E-72 U07跨日遗漏样本反向复盘
+
+- 目标：复查此前五套策略均未发现的U07原始遗漏样本，观察跨日后价格变化及策略是否补发现。
+- 实现：读取历史raw遗漏事件，按source_data_date与当前market_all.data_date确认跨日；对当前仍可匹配的标的追加价格变化、五套策略当前引用和picked_up/still_omitted状态至history旁挂箱。
+- 保护：原始遗漏事件不覆盖；当前快照缺失仅计pending；不把下游U09/U18当作五套策略发现；不改变策略评分。
+- 验证：Run `51022776455` completed/success，新增跨日复盘测试通过。
+- 限制：需要真实后续交易日数据才能产生实际跨日复盘结果；当前没有成熟真实样本。
