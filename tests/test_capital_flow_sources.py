@@ -61,6 +61,14 @@ class CapitalFlowSourceTests(unittest.TestCase):
         self.assertFalse(item["can_be_used_as_verified_capital_flow"])
         self.assertEqual(item["independence_status"], "upstream_independence_unconfirmed")
 
+    def test_source_probe_keeps_provider_date_without_guessing_expected_market_date(self):
+        item = normalize_ths_row({
+            "股票代码": "600000", "净额": "1亿", "日期": "2026-12-22",
+        }, None)
+        self.assertEqual(item["data_date"], "2026-12-22")
+        self.assertIsNone(item["expected_market_data_date"])
+        self.assertEqual(item["status"], "source_date_present_uncompared")
+
     def test_missing_ths_date_is_not_filled_from_collection_or_market_date(self):
         item = normalize_ths_row({"股票代码": "600000", "净额": "1.07亿"}, "2026-12-22")
         self.assertEqual(item["data_date"], None)
