@@ -51,19 +51,22 @@ class RiskProfileRuntimeTests(unittest.TestCase):
                 pool.publish(
                     "u10_announcement",
                     {"kind": "announcement", "fact_ref": {"kind": "market_all", "data_date": "2026-12-22"},
-                     "symbols": [{"symbol": "sh600001", "bulletins": [{
-                         "event_id": "sina_bulletin:test-u12", "event_version": "v1",
-                         "title": "测试公司收到监管问询函", "category": "监管",
-                         "publish_date": "2026-12-22", "published_date_precision": "date_only",
-                         "available_at": "2026-12-22T10:01:00+08:00",
-                         "event_status": "observed", "verification_status": "unverified_listing"
-                     }, {
-                         "event_id": "sina_bulletin:test-u12-unflagged", "event_version": "v1",
-                         "title": "正常样本公司收到股权质押公告", "category": "股权",
-                         "publish_date": "2026-12-22", "published_date_precision": "date_only",
-                         "available_at": "2026-12-22T10:02:00+08:00",
-                         "event_status": "observed", "verification_status": "unverified_listing"
-                     }]}]},
+                     "symbols": [
+                         {"symbol": "sh600001", "bulletins": [{
+                             "event_id": "sina_bulletin:test-u12", "event_version": "v1",
+                             "title": "测试公司收到监管问询函", "category": "监管",
+                             "publish_date": "2026-12-22", "published_date_precision": "date_only",
+                             "available_at": "2026-12-22T10:01:00+08:00",
+                             "event_status": "observed", "verification_status": "unverified_listing"
+                         }]},
+                         {"symbol": "sz000002", "bulletins": [{
+                             "event_id": "sina_bulletin:test-u12-unflagged", "event_version": "v1",
+                             "title": "正常样本公司收到股权质押公告", "category": "股权",
+                             "publish_date": "2026-12-22", "published_date_precision": "date_only",
+                             "available_at": "2026-12-22T10:02:00+08:00",
+                             "event_status": "observed", "verification_status": "unverified_listing"
+                         }]}
+                     ]},
                     mode="test", rule_version="v2.0.0", run_id="fixture-u10-run",
                 )
 
