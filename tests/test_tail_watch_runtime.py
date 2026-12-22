@@ -107,14 +107,16 @@ class TailWatchRuntimeTests(unittest.TestCase):
             self.assertEqual(patterns, {"sh600001": "尾盘拉升", "sz000002": "尾盘跳水"})
 
     def test_u21_no_afternoon_ticks_must_not_be_misclassified_as_tail(self):
-        morning = []
-        for i in range(24):
-            minute = 30 + i
-            hour = 9 + minute // 60
-            minute = minute % 60
-            morning.append({"time": f"{hour:02d}:{minute:02d}", "price": 10.0 + i * 0.01,
-                            "cum_volume": 100 + i * 10, "cum_amount": (100 + i * 10) * 10})
-        minute_map = {"sh600001": {"ticks": morning}, "sz000002": {"ticks": morning}}
+        def morning(base_price):
+            rows = []
+            for i in range(24):
+                minute = 30 + i
+                hour = 9 + minute // 60
+                minute = minute % 60
+                rows.append({"time": f"{hour:02d}:{minute:02d}", "price": base_price,
+                             "cum_volume": 100 + i * 10, "cum_amount": (100 + i * 10) * base_price * 100})
+            return rows
+        minute_map = {"sh600001": {"ticks": morning(10.0)}, "sz000002": {"ticks": morning(20.0)}}
         with tempfile.TemporaryDirectory(prefix="xiaoyi-u21-no-tail-") as tmp:
             code, receipt, units_data, shared, shared_test = self._run(Path(tmp), "noon", minute_map)
             self.assertEqual(code, 0)
