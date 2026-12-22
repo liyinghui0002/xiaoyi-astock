@@ -1,3 +1,4 @@
 # Optional only: install only in a runtime that intentionally enables U13 vendor estimates.
 # This dependency is not required by the core system or by fixture-based tests.
-akshare==1.20.78
+# Version verified on PyPI 2026-12-21; adapter methods use the current _ths / _em names.
+akshare==1.20.88
