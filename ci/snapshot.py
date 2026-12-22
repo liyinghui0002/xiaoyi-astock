@@ -51,6 +51,34 @@ def restore() -> None:
     print(f"[restore] 已取回运行状态，facts 解压 {n} 份。")
 
 
+
+def _copy_ai_feedback(staging: Path) -> int:
+    """Persist only public AI feedback payloads; never copy U08 private Position-T data."""
+    source = DATA / "ai_feedback"
+    if not source.exists():
+        return 0
+    copied = 0
+    for area in ("inbox", "raw"):
+        area_root = source / area
+        if not area_root.exists():
+            continue
+        for path in area_root.rglob("*"):
+            if not path.is_file() or path.is_symlink():
+                continue
+            rel = path.relative_to(source)
+            # Unit IDs are the second path component: <area>/<ai_id>/<unit_id>/...
+            parts = rel.parts
+            if len(parts) >= 3 and parts[2] == "u08_position_t":
+                continue
+            if path.suffix not in (".json", ".jsonl"):
+                continue
+            target = staging / "data" / "ai_feedback" / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(path, target)
+            copied += 1
+    return copied
+
+
 def _stage(staging: Path) -> None:
     """把允许中转的生产数据复制到 staging/data。"""
     # 1) 各单元状态库与用户配置（排除私有单元/测试库）
@@ -69,7 +97,10 @@ def _stage(staging: Path) -> None:
     out_src = DATA / "shared_pool" / "outputs"
     if out_src.exists():
         shutil.copytree(out_src, staging / "data" / "shared_pool" / "outputs")
-    # 3) facts：限日期、限份数、gzip
+    # 3) 多 AI 反馈信息箱：只中转公开 JSON/JSONL；严格排除 U08 私有单元。
+    feedback_count = _copy_ai_feedback(staging)
+    print(f"[snapshot] 多 AI 反馈公开文件中转 {feedback_count} 个（U08 私有数据排除）。")
+    # 4) facts：限日期、限份数、gzip
     facts_src = DATA / "shared_pool" / "facts"
     if facts_src.exists():
         from datetime import date
