@@ -159,9 +159,14 @@ def _forward_label_observations(store: Any, symbol: str, current_ticks: list[dic
             future = next((x for x in normalized if x["seconds"] >= base_seconds + interval * 60), None)
             if future is None:
                 continue
+            elapsed = (future["seconds"] - base_seconds) / 60
+            # Reject large gaps (notably the lunch break) rather than mislabel
+            # the first post-gap tick as a 1/3/6-minute forward observation.
+            if elapsed > interval + 1:
+                continue
             new_labels[str(interval)] = {
                 "status": "matured", "target_minutes": interval,
-                "actual_elapsed_minutes": round((future["seconds"] - base_seconds) / 60, 3),
+                "actual_elapsed_minutes": round(elapsed, 3),
                 "base_time": intraday.get("last_time"), "forward_time": future["time"],
                 "base_price": round(base_price, 4), "forward_price": round(future["price"], 4),
                 "return_pct": round((future["price"] / base_price - 1) * 100, 4),
