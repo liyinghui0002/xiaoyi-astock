@@ -417,9 +417,29 @@
 - 结论：E-56的HHMM解析兼容修复已通过专项CI和修复后真实行情端到端验证。该结论只覆盖本次隔离Runner与采集时段；盘中定时schedule自然触发仍需单独观察，不能由push Runner Success替代。
 
 
-### E-57 U11自检依赖声明未覆盖实际读取的板块事实（待最小修复）
+### E-57 U11自检依赖声明未覆盖实际读取的板块事实（已修复，2026-12-22）
 
-- 现象：U11 `uses_facts` 当前仅声明 `market_all`，但 `analyze()` 实际还读取 `boards_concept` 与 `boards_industry`。`core.facts.track_consumed()`会把三类事实都记录进`consumed_facts`，但`UnitBase.selfcheck()`只按`uses_facts`逐项检查可用性/新鲜度，因此板块事实缺失时，U11可能返回`insufficient_data`而selfcheck仍只检查market_all，不能完整表达依赖缺失。
-- 归类：这是U11依赖自检声明/可观测性缺口，不是本次全市场Runner中的运行失败；本轮三类事实均存在，U11实际成功读取板块221个，运行成功。
-- 计划最小修复：仅将U11 `uses_facts`补齐为`market_all`、`boards_concept`、`boards_industry`；增加正向断言三个事实均出现在selfcheck检查中，以及板块事实缺失时selfcheck明确失败的负向测试。不改U11评分、排序、阈值、发布内容或任何其他单元。
-- 验收：U11 CLI专项测试、事实追踪测试、编译/导入与全市场隔离Runner；需确认缺失板块事实时只影响U11自检状态，不阻断其他单元。
+- 根因：U11实际读取market_all、boards_concept、boards_industry，但uses_facts只声明market_all，导致UnitBase.selfcheck无法完整检查板块依赖。
+- 修复：U11 uses_facts补齐三类事实；增加三类依赖正向断言与缺少板块事实时的负向CLI测试。业务评分、排序、阈值和输出不变。
+- 证据：fact-lineage push Run 50991382920 / PR Run 50991391639均Success。缺少板块事实时仅U11自检报告依赖失败，不影响其他单元执行。
+
+### E-58 U11板块事实的lead_symbol字段兼容性（已修复，2026-12-22）
+
+- 现象：接通U11→U06时，U11新增发布领涨股票代码；首轮专项CI发现旧版/合成板块事实不含lead_symbol，直接索引导致U11 KeyError。
+- 根因：新增的可选关联字段被错误当成必填字段；真实Sina板块适配器提供该字段，但历史数据和部分测试夹具未提供。
+- 修复：改为b.get("lead_symbol")，缺失时保留None，不阻断U11；测试夹具补齐正常字段样本。U06仅在有有效代码匹配时增加主题上下文。
+- 证据：修复后fact-lineage Run 50992672814 Success；全市场Runner 50992769055 Success，U11覆盖221板块。
+
+### E-59 Python源码写入时把换行误转义为字面量\\n（已修复，2026-12-22）
+
+- 现象：U06和U19多行notes字典被写成字面量反斜杠+n，触发SyntaxError: unexpected character after line continuation character，编译步骤及时阻止后续测试。
+- 根因：通过GitHub内容写入时对JavaScript字符串换行做了双重转义，产生源码层面的非法续行字符；不是运行时业务逻辑错误。
+- 修复：回读受影响文件，将非法字面量序列还原为真实换行；后续写入后增加源码回读检查，随后由compile/import与fact-lineage CI验证。
+- 证据：最终fact-lineage Run 50993636481 Success，compile、import、runtime测试全部成功。此前失败Run 50992406207、50992578505、50993201270、50993386063均在compile阶段明确暴露该问题。
+
+### E-60 U19集成测试在变量初始化前读取测试数据库（已修复，2026-12-22）
+
+- 现象：U19资金流旁证测试在创建unit_dir前使用该变量读取SQLite，触发UnboundLocalError。
+- 根因：新增断言插入到原测试中间，误将原本位于后面的测试路径初始化语句留在了读取操作之后。
+- 修复：将unit_dir初始化移动到SQLite读取之前，保持测试路径与生产隔离断言不变。
+- 证据：最终fact-lineage Run 50993636481 Success；独立U19真实分钟Runner 50993434910 Success，2个候选、2确认、minute_fail=0，U13输出缺失时U19仍正常完成。

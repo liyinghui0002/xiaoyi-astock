@@ -791,3 +791,27 @@
 
 - 全市场Runner `50989248046`中U11成功消费板块数据并完成221个板块覆盖；代码回读发现`uses_facts`只声明`market_all`，但`analyze()`实际读取`boards_concept`和`boards_industry`。动态`consumed_facts`虽记录三类事实，UnitBase selfcheck只按uses_facts检查，因此声明不完整。
 - 这是依赖可观测性缺口，不是本轮U11运行失败，也不否定U11板块代理能力。拟最小补齐uses_facts并增加板块事实缺失负向测试；不改评分/排序/阈值/输出。已先登记E-57，代码修改尚未执行。
+
+
+## 2026-12-22 14:47｜配套小单元联合链路增量
+
+### A. 题材情报 → 妖股雷达 → 公告 → 用户简报
+
+- U11补齐板块事实自检声明：uses_facts覆盖market_all、boards_concept、boards_industry；专项CI Run 50991382920 Success，正/负向CLI测试验证三类依赖均被检查，缺少板块事实时仅U11自检失败，不影响其他单元。
+- U11发布热点板块的board_code/kind/lead_symbol/lead_name/chg_pct/lead_chg_pct；U06按领涨股票代码匹配U11热点，写入theme_context与pool:u11_theme_sentiment证据来源。匹配仅作证据补充，不修改U06评分公式、阈值、分类或推荐。
+- 盘中组顺序调整为U14→U11→（U01/U02）→U06→U09/U13→U18/U19，确保同一轮先生成板块事实与U11输出，再供U06消费；U06仍兼容U11未运行、无热点或无匹配股票的独立运行。
+- 全市场真实隔离Runner 50992769055 / job 157426992140 Success，head 959b323139f9cdcc9adc33bbb7c922df03c88b79：market_all 5,582行；26个公开单元24 success、2职责/条件skipped、0 failed；U11覆盖221个板块（172概念、49行业）；U06 u11_output_available=true，但本轮U11 hot_themes=0、matched=0，故真实行情下的正向匹配本轮not_exercised，不能判定链路失败。U10公告单元12个标的fetch_ok=12/fail=0、96条公告；U27简报覆盖14个公开单元。生产state DB与生产shared outputs均为空，test共享池存在。
+- 合成CLI集成测试覆盖U11热点领涨股与U06候选匹配，并断言匹配前后U06原评分完全一致；无U11输出时U06仍成功运行。专项CI Run 50992672814 Success。
+
+### B. 资金行为 → 二次复核 → 每日复盘 → 用户简报
+
+- U19新增可选读取U13 active公开摘要，按股票代码匹配后将成交额/相对分时均价代理证据写入fund_flow_context，并记录pool:u13_fund_flow来源；不改变U19复核评分、确认/存疑阈值或原策略结论。
+- U19仅接受与当前market_all.data_date相同日期的U13输出；U13缺失、跨日过期或没有匹配标的时继续独立复核，状态分别记录，不阻断U19。U06对U11输出也增加同日校验，避免跨日旧题材证据混入当天妖股证据。
+- U13在既有盘中组顺序中先于U19；U19的公开复核结果继续供U23每日复盘汇总，U27简报包含U23结果。
+- 合成CLI测试覆盖U13匹配与无U13输出两条路径，并核验资金代理字段及来源；fact-lineage Run 50993636481 Success。独立真实U19 Runner 50993434910 / job 157429143892 Success：2个真实候选、2确认、minute_fail=0；本Runner未提供U13输出，回执明确fund_flow_output_available=false、fund_flow_matches=0，证明U19不依赖该可选输入也能完成复核。全市场真实Runner 50993434926仍在运行，待核验同轮U13→U19是否出现真实代码匹配。
+
+### C. 边界
+
+- 两条链路均为共享池只读、证据旁挂；任何单元不覆盖上游结果，不因缺少可选配套输入而拒绝运行。
+- 本轮全部修改仅在隔离分支gpt/p0-fact-lineage-20261222；PR #31保持Draft/Open/未合并；main未改动。
+- main仓库级event=schedule查询仍为0；push Runner Success不能替代盘中自然schedule触发验收。
