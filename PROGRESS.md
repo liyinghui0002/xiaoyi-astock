@@ -224,3 +224,11 @@
 - **未改动**：评分公式、阈值、行情过滤、分时数据读取、U08持仓私有边界、core公共基座、单元锁、registry、运行时段、调度器。
 - **测试状态**：新增 `tests/test_candidate_t_watch_input.py`，覆盖watch-only进入研究箱、既有recommend优先、异常watch忽略；PR检查Runner run `50961711313` / job `157325470283` 已通过：事实追踪4/4、Candidate-T入口3/3。首次run `50961619141` 发现一处测试断言字段名错误，已只修测试、不改U09空输入逻辑。后续Runner run `50961827938` / job `157325860415` 已完成七个触及单元compileall成功，事实追踪4/4、Candidate-T入口3/3通过；Runner run `50961935108` / job `157326218498` 已完成：七个触及单元compileall通过、模块导入冒烟通过，事实追踪4/4、Candidate-T入口3/3通过。CLI接真实共享池的单元运行和真实盘中生产验证仍未执行。
 - **部署边界**：只提交到 `gpt/p0-fact-lineage-20261222`；main未修改、PR #31未合并。该功能仅扩大研究样本，不代表T信号、买卖建议或自动交易。
+
+
+### U09完整运行链路验证补充（2026-12-22）
+
+- 新增 `tests/test_candidate_t_runtime.py`，从CLI入口执行 `run u09_candidate_t --test`，不再只调用 `analyze()`。
+- 使用临时根目录、真实 `facts.write_fact/read_fact`、真实共享池 `pool.publish/read_output`、真实UnitBase.run/SQLite/selfcheck/输出发布；仅将分钟行情函数替换为确定性测试回包。
+- 验收断言：watch样本进入Candidate-T候选；回执含market_all消费引用；selfcheck通过；state.test.sqlite与shared_pool-test产物存在；生产state.sqlite和shared_pool产物不存在。
+- 当前状态：测试代码已提交到分支，等待GitHub Actions实际运行；未提前标记通过。

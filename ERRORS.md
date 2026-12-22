@@ -86,3 +86,8 @@
 
 
 **E-27 最终专项验证补记**：Runner run `50961935108` / job `157326218498` 成功：U01/U02/U03/U04/U06/U07/U09 七个模块compileall通过、模块导入冒烟通过；事实追踪4/4与Candidate-T入口3/3通过。验证范围是语法/导入/隔离单测，不等同于真实市场数据下的CLI单元运行或盘中生产验收。
+
+
+### E-27 运行级验证扩展（2026-12-22）
+
+新增 `tests/test_candidate_t_runtime.py`：通过仓库真实CLI入口 `cli.main(["run","u09_candidate_t","--test"])`，在临时目录内创建测试事实与U04共享池watch输出，执行U09完整UnitBase生命周期；仅将 `_intraday` 网络边界替换为固定测试回包。断言覆盖事实消费引用、Candidate-T候选输出、测试库/测试池写入、生产库/生产池未创建及selfcheck。该测试验证CLI与运行基座集成，不代表外部行情API或真实盘中生产链路。

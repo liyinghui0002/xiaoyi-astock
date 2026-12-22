@@ -11,6 +11,7 @@ on:
       - "ci/run_group.py"
       - "tests/test_fact_lineage.py"
       - "tests/test_candidate_t_watch_input.py"
+      - "tests/test_candidate_t_runtime.py"
       - "units/u01_leader.py"
       - "units/u02_second_leader.py"
       - "units/u03_old_leader.py"
