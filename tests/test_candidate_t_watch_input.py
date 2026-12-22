@@ -7,6 +7,47 @@ from units.u09_candidate_t import U09CandidateT
 
 
 class CandidateTWatchInputTests(unittest.TestCase):
+    def test_minute_windows_are_retrospective_and_use_exact_tick_offsets(self):
+        from units.u09_candidate_t import _tick_window_observations
+
+        ticks = [
+            {"time": f"10:0{i}", "price": price}
+            for i, price in enumerate([10.0, 10.1, 10.2, 10.3, 10.4, 10.5, 10.6])
+        ]
+        observed = _tick_window_observations(ticks)
+        self.assertEqual(observed["1"]["status"], "observed")
+        self.assertAlmostEqual(observed["1"]["change_pct"], (10.6 / 10.5 - 1) * 100, places=4)
+        self.assertAlmostEqual(observed["3"]["change_pct"], (10.6 / 10.3 - 1) * 100, places=4)
+        self.assertAlmostEqual(observed["6"]["change_pct"], (10.6 / 10.0 - 1) * 100, places=4)
+        self.assertEqual(observed["6"]["interpretation"],
+                         "retrospective_minute_tick_change_not_forward_return")
+
+    def test_minute_windows_mark_insufficient_history_without_fabricating_values(self):
+        from units.u09_candidate_t import _tick_window_observations
+
+        observed = _tick_window_observations([
+            {"time": "10:00", "price": 10.0},
+            {"time": "10:01", "price": 10.1},
+        ])
+        self.assertEqual(observed["1"]["status"], "observed")
+        self.assertEqual(observed["3"]["status"], "insufficient_ticks")
+        self.assertEqual(observed["6"]["status"], "insufficient_ticks")
+        self.assertNotIn("change_pct", observed["6"])
+
+    def test_minute_windows_reject_invalid_or_unordered_ticks(self):
+        from units.u09_candidate_t import _tick_window_observations
+
+        invalid = _tick_window_observations([
+            {"time": "10:00", "price": 10.0},
+            {"time": "10:01", "price": "NaN"},
+        ])
+        self.assertEqual(invalid["1"]["status"], "invalid_tick_data")
+        unordered = _tick_window_observations([
+            {"time": "10:02", "price": 10.0},
+            {"time": "10:01", "price": 10.1},
+        ])
+        self.assertEqual(unordered["1"]["status"], "invalid_tick_order")
+
     def _run(self, outputs):
         market = [{
             "symbol": "sh600001", "name": "样本股", "change_pct": 2.0,

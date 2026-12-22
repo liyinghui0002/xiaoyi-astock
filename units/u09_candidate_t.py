@@ -6,10 +6,56 @@
 """
 from __future__ import annotations
 
+from math import isfinite
 from typing import Any
 
 from core import facts, pool, sources
 from core.unit import UnitBase
+
+
+def _tick_window_observations(
+    ticks: list[dict[str, Any]], intervals: tuple[int, ...] = (1, 3, 6)
+) -> dict[str, dict[str, Any]]:
+    """Describe recent price changes over observed minute-tick intervals only.
+
+    These are retrospective intraday observations, not forward returns or trade signals.
+    Invalid/incomplete tick sequences are marked unavailable rather than guessed.
+    """
+    normalized: list[dict[str, Any]] = []
+    for tick in ticks:
+        try:
+            price = float(tick["price"])
+            stamp = str(tick["time"]).strip()
+        except (KeyError, TypeError, ValueError):
+            return {str(n): {"status": "invalid_tick_data", "intervals": n} for n in intervals}
+        if not isfinite(price) or price <= 0 or not stamp:
+            return {str(n): {"status": "invalid_tick_data", "intervals": n} for n in intervals}
+        normalized.append({"price": price, "time": stamp})
+
+    # Tencent minute timestamps are HH:MM or HH:MM:SS. Reject unordered data;
+    # sorting would hide source-order defects and alter the interval meaning.
+    if any(a["time"] > b["time"] for a, b in zip(normalized, normalized[1:])):
+        return {str(n): {"status": "invalid_tick_order", "intervals": n} for n in intervals}
+
+    latest = normalized[-1] if normalized else None
+    result: dict[str, dict[str, Any]] = {}
+    for n in intervals:
+        if latest is None or len(normalized) <= n:
+            result[str(n)] = {"status": "insufficient_ticks", "intervals": n,
+                              "available_ticks": len(normalized)}
+            continue
+        base = normalized[-(n + 1)]
+        result[str(n)] = {
+            "status": "observed",
+            "intervals": n,
+            "base_time": base["time"],
+            "last_time": latest["time"],
+            "base_price": round(base["price"], 4),
+            "last_price": round(latest["price"], 4),
+            "change_pct": round((latest["price"] / base["price"] - 1) * 100, 4),
+            "interpretation": "retrospective_minute_tick_change_not_forward_return",
+        }
+    return result
 
 
 def _intraday(sym: str) -> dict[str, Any] | None:
@@ -25,7 +71,9 @@ def _intraday(sym: str) -> dict[str, Any] | None:
     avg = None
     if last.get("cum_amount") and last.get("cum_volume"):
         avg = round(last["cum_amount"] / (last["cum_volume"] * 100), 3)
-    return {"day_high": max(prices), "day_low": min(prices), "vwap": avg, "last_time": last["time"]}
+    return {"day_high": max(prices), "day_low": min(prices), "vwap": avg,
+            "last_time": last["time"],
+            "window_observations": _tick_window_observations(ticks)}
 
 
 class U09CandidateT(UnitBase):
@@ -111,7 +159,9 @@ class U09CandidateT(UnitBase):
                 "evidence": {"from_unit": meta["from_unit"], "from_box": meta["from_box"],
                              "change_pct": s["change_pct"], "amplitude_pct": round(amp, 2),
                              "amount": round(s["amount"] / 1e8, 2), "turnover": s["turnover"],
-                             "intraday": prof, "low_buy_ref": round(max(day_low, avg * 0.99), 3),
+                             "intraday": prof,
+                             "minute_window_observations": (prof or {}).get("window_observations", {}),
+                             "low_buy_ref": round(max(day_low, avg * 0.99), 3),
                              "high_sell_ref": round(max(day_high, avg * 1.015), 3),
                              "liquidity_ok": s["amount"] >= 5e8, "fact_ref": fact_ref},
                 "source_ids": [f"pool:{meta['from_unit']}", "fact:market_all", "tencent_minute"],
