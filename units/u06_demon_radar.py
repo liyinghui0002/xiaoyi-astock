@@ -266,7 +266,7 @@ class U06DemonRadar(UnitBase):
                     "coverage_score": coverage_score, "as_of": as_of,
                 })
             else:
-                if not (events or symbol_flow or profile or relation or symbol in tracked):
+                if not (events or future_events or symbol_flow or profile or relation or symbol in tracked):
                     continue
                 score = fund_score if fund_score is not None else narrative_score
                 reason = (
@@ -319,6 +319,8 @@ class U06DemonRadar(UnitBase):
                          "collected_at": event.get("collected_at")} for event in future_events
                     ]},
                 })
+                if not (market_item or symbol_flow or profile or relation or symbol in tracked):
+                    continue
             if market_item:
                 if item["score"] >= p["recommend_min"]:
                     rec.append(item)
