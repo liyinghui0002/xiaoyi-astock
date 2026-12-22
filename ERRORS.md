@@ -564,7 +564,7 @@
 
 - E-67验证补充：fact-lineage Run `51014572663` completed/success；最新提交`99608b18517da78022240015ac7ec48431455e93`的Run `51014997086`、`51014989049` completed/success。`test_pool_lineage.py` 3/3、`test_display_runtime.py` 2/2、U06资金代理集成测试新增消费引用断言通过。
 - 首轮测试失败根因是隐私断言口径错误：U27会扫描共享池公开输出列表，因此记录U08公开输出的元数据引用；lineage不复制payload。测试已改为断言引用中无私有哨兵内容，且日报仍不展示U08私有字段。不是实际持仓泄露。
-- 全市场隔离Runner `51014732756` head `c0fde5732d3fb587f15b0e5e842401b7b7ad0a3a`截至本次回查仍in_progress；待最终机器摘要验证26个公开单元、输出lineage、消费引用和生产/测试隔离。
+- 全市场隔离Runner `51014732756` head `c0fde5732d3fb587f15b0e5e842401b7b7ad0a3a`已completed/success，验证26个公开单元、U09六源消费和生产/测试隔离；该Runner早于逐输出lineage_audit脚本，机器级输出lineage核验由后续Run `51015640290`继续执行。
 - 修复验收触发遗漏：all-market workflow原push paths未包含`core/unit.py`，已加入，后续UnitBase变化会触发全市场Runner。
 
 
