@@ -39,12 +39,12 @@
 | E-27 | 单元私有研究文件未进入 runtime-data 中转；U26 的 cases.jsonl 在 Actions 临时 runner 间无法保证持久保存 | snapshot 只复制 state.sqlite/config.json，遗漏单元目录内其他长期资料文件 | 增加显式 PRIVATE_ARTIFACTS 白名单，逐单元登记长期资料文件；U26 cases.jsonl 已加入，U08/测试目录继续排除；每个清单项配快照测试 |
 | E-28 | U11 在共享池缺少板块 facts 时直接返回 insufficient_data 并要求先运行 U14，形成共享池/供给单元前置依赖 | U11 只读 facts，不具备缺失时独立补采路径 | U11 优先复用共享 facts；miss 时直接调用 sources.boards()，补采成功写入 facts，失败只影响 U11 自身 coverage，不等待 U14 |
 
-| E-29 | 单元整理成果曾被错误放入 shared_pool/outputs，导致共享采集池承担了成果汇总职责 | 旧 core/pool.py 将各单元 publish 结果写入 shared_pool/outputs，U07/U09/U10/U16/U17/U18/U19/U20/U21/U22/U23/U24/U25/U26/U27 通过池读取 | 新增 core/unit_exchange.py，将提供方主动开放的成果存入其自身 data/units/<uid>/exports；消费者按需直连；shared_pool 只保留原始 facts；U08 不导出 |
+| E-29 | 单元整理成果的主存储与共享备份职责混淆 | 旧实现把共享池当业务成果主存储；后续又曾计划迁移后删除旧副本 | 单元 exports 作为主存储，shared_pool/outputs 只保留主动开放成果的第二副本；publish 双写时备份失败不阻塞主流程；旧资料复制到 exports 后保留原件；snapshot 同时持久化两份；U08/测试产物排除 |
 
 ## 二、通用防错规则（接手必读）
 
 1. **公共层零业务**：`core/` 只放取数、存储、契约、纯计算；任何选股/评分/阈值语义必须放进具体单元。
-2. **共享池只采集原始公共信息**：单元整理成果留在提供方自己的资料区；需要跨单元使用时由接收方通过 `unit_exchange` 直连提供方 exports；禁止读取他人私有 SQLite 或改写他人资料。
+2. **共享池原始 facts + 公开成果备份**：单元整理成果主副本留在提供方自己的资料区；获准开放的正式 exports 另复制一份到 shared_pool/outputs 作为备用/外部只读资料入口；内部单元仍可通过 unit_exchange 直连；禁止读取他人私有 SQLite 或改写他人资料。
 3. **事件只追加**：禁止 UPDATE/DELETE events；状态变化=新事件+supersedes 指针。
 4. **每轮必报 coverage**：扫描数/成功/失败/覆盖率/数据局限，缺了自动降级 partial。
 5. **数据时间三分离**：data_date（数据归属日）、source_timestamp（源时间，缺失写 "missing"）、collected_at（采集时间）。
@@ -85,5 +85,5 @@
 | E-26 | Actions 全局并发限制与 pending 替换 + runtime-data 单根快照并发覆盖风险（已完成静态审计；等待缓存/分片方案实施） | 🟡 待优化 |
 | E-27 | 单元私有研究文件未进入 runtime-data 中转（U26 cases.jsonl 已加入白名单；需执行回归测试并继续盘点其他单元） | 🟡 待验证 |
 | E-28 | U11 共享池 miss 时依赖 U14（已增加自主补采；需执行回归测试） | 🟡 待验证 |
-| E-29 | 单元整理成果误入 shared_pool/outputs（已迁移到各自 exports 直连；需完整回归验证） | 🟡 待验证 |
+| E-29 | 单元整理成果主副本/共享备份边界（已改为单元 exports 主存储 + shared_pool/outputs 第二副本；需执行回归测试和快照验证） | 🟡 待验证 |
 | — | 待办：2027 年日历——交易所休市公告尚未发布、第三方源 2027 返回空；本地保守留 unknown，国办放假参考底稿存 `data/calendar/holiday_reference_2027.json`，待公告后生成正式 2027 日历 | 待公告补录 |
