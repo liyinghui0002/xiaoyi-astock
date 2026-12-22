@@ -30,7 +30,7 @@ class U07OmissionScanTests(unittest.TestCase):
 
     def _run(self, outputs):
         with patch("units.u07_omission_scan.facts.read_fact", return_value=self.fact), \
-             patch("units.u07_omission_scan.pool.read_all_outputs", return_value=outputs), \
+             patch("core.pool.read_all_outputs", return_value=outputs), \
              patch("units.u07_omission_scan.sources.sina_kline", return_value=[{"close": 10.0}] * 60), \
              patch("units.u07_omission_scan.kline_features", return_value=self.feat):
             return self.unit.analyze({"params": self.unit.params})
