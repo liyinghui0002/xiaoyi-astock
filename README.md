@@ -59,3 +59,5 @@ python3 -m cli recover u05_ecosystem
 - 专项CI Run 50986020167 / job 157405129431 Success；全市场真实行情隔离Runner 50986012568 / job 157405110949 Success：5,582只行情、56页成功、26个公开单元24 success/2职责性skipped/0 failed，生产状态库与生产共享输出为空。两套临时盘中schedule workflow虽active，但自然schedule事件查询仍为0，不能宣称自动触发已验证。详见 `PROGRESS.md`、`ERRORS.md` 和 `docs/blueprint.md`。
 
 - U09分钟窗口新增全市场联合验收：Runner现回读私有events验证1/3/6窗口是否真实落库；专项CI `50988315931`与PR CI `50988325709` Success，全市场真实隔离复验 `50988315973`待最终回执。
+
+- E-56已定位：腾讯分钟源时间字段为HHMM，U09原解析器只接受带冒号格式；隔离分支已补兼容并增加真实链路复验，提交 `be798469`，CI与修复后Runner待最终回执。
