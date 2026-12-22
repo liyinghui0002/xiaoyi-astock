@@ -224,4 +224,4 @@
 - 定位：回读core.sources.sina_quotes返回结构，实时快照提供source_timestamp以及date/time字段，不提供ticktime；U18原代码只读取cur.ticktime，导致源时间已到达却未写入事件证据。
 - 根因：U18事件时间字段未兼容新浪快照的source_timestamp契约。不是来源不可达或行情数据缺失。
 - 处理：source_timestamp优先读取cur.source_timestamp，其次ticktime，再回退date+time；测试增加对新浪source_timestamp持久化的断言。不改E-22涨幅换算、VWAP、异动阈值或业务结论。
-- 证据：原真实Runner确认U14 market_all 5582行、U18两只股票quote_fail=0/minute_fail=0、phase=noon/replay=false；修复提交a5432eb48eda452692908e9efc06d629ad36fdc4，测试提交f9357faf2a0523d1e3441340f5aca87f68218b26，等待Runner复验。
+- 证据：原真实Runner确认U14 market_all 5582行、U18两只股票quote_fail=0/minute_fail=0、phase=noon/replay=false；修复提交a5432eb48eda452692908e9efc06d629ad36fdc4、测试提交f9357faf2a0523d1e3441340f5aca87f68218b26后，合成CLI测试Runner 50968493508 / job 157347829674 Success；真实U18 Runner 50968488886 / job 157347814225 Success，事件source_timestamp已记录为2026-12-22 11:30:00，E-38关闭。
