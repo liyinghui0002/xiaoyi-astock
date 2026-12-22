@@ -100,3 +100,43 @@
 - **处理**：不复制/引入整套未合并ReplayContext，也不把PR #33并行改动混入本PR；将U23测试改为直接注入ReplayStub.as_of并mock公共输出读取，先验证单元自己的日期锚点逻辑。
 - **验证**：修正后Actions run `51158123367` / Job `157995951884` SUCCESS，7/7通过。
 - **预防规则**：测试/改造前先核对当前分支基线中的模块和依赖；并行PR未合并的能力不能假定存在。若只验证单元逻辑，使用最小接口stub；若需要端到端验证，必须明确采用stacked PR及其base，不得无意复制另一分支实现。
+
+
+### E-41：U24前向收益测试未显式设置horizon
+
+- **现象**：首次U24测试断言推荐后2个交易日结束日为2024-01-03，实际为2024-01-04。
+- **根因**：单元默认`horizon_days=3`，测试样本按2日窗口编写却未覆盖默认参数；计算器按默认3日正确返回。
+- **处理**：测试显式注入`horizon_days=2`，不改正确的计算器逻辑。
+- **预防**：测试fixture必须显式固定所有影响结果的业务参数；不要为了通过测试而放宽生产逻辑。
+
+### E-42：U26待验证案例可能丢失后续复核机会
+
+- **发现**：原U26将pending key也视为done，且只从共享池最近输出历史重新取样；pending一旦写入就不会随新交易日重试，或在原输出超出历史读取窗口后无法恢复。
+- **处理**：U26私有案例库保存最新pending状态并在后续运行独立重试；原上游输出即使不可用，pending仍由本单元私有历史驱动；无新数据时不重复追加相同pending快照。
+- **隔离修复**：`mode=test`使用`cases.test.jsonl`，不再写生产`cases.jsonl`。
+- **验证**：Actions run `51160881838` 24/24通过，覆盖pending升级、无上游历史仍可重试、无新bar不重复追加和测试文件隔离。
+
+### E-43：U27简报可能混入其他交易日latest并污染生产报告目录
+
+- **发现**：原U27汇总所有latest输出，不核对data_date；test模式也写入生产reports目录。
+- **处理**：按目标日过滤，列出missing/stale单元；test模式写reports/test；U08仍排除。
+- **验证**：Actions run `51160881838` 24/24通过，覆盖过期输出排除、空池coverage和测试目录隔离。
+
+### E-44：U22归档latest快照不等于目标日归档
+
+- **发现**：原U22不核对outputs/facts的目标日期，且只保存输出摘要，不能完整重建当时公开结论。
+- **处理**：按目标日期筛选；过期输出列stale并排除；U22私有归档文件追加保存当日公开payload完整快照；test模式使用archive_test；显式排除U08私有持仓。即使facts缺失也继续归档已有公开输出。
+- **验证**：Actions run `51160881838` 24/24通过，覆盖目标日筛选、完整payload留存、过期输出排除和U08排除。
+
+### E-45：U22归档测试fixture使用了当前机器日期
+
+- **现象**：U22“缺facts但仍归档当日outputs”测试返回insufficient_data而不是partial。
+- **根因**：测试注入2024-08-23 outputs，却未注入today_str；代码按当前runner日期2026-12-23正确判定这些outputs不是目标日。
+- **处理**：测试固定today_str为2024-08-23；不改变生产日期规则。
+- **预防**：日期相关测试必须显式注入as_of或固定时钟，不依赖runner真实日期。
+
+### E-46：U18把所有非盘中时段统称replay，可能读取错误日期分钟数据
+
+- **发现**：原U18在盘后/非交易日也调用当前分钟接口，并将其统一标成replay；同时market_all缺失会直接阻断实时快照路径。
+- **处理**：区分historical_replay、same_day_afterhours_replay、live_intraday、live_intraday_stale_baseline、live_intraday_no_baseline、stale_or_nontrading；历史分钟按as_of时分截断；非交易日/过期事实不调用当前分钟源；无market_all基准仍可运行实时快照并把delta标UNKNOWN/partial。
+- **验证**：Actions run `51160881838` 24/24通过，覆盖历史截断、无基准降级和非交易日不请求分钟源。
