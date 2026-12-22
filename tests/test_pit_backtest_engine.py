@@ -42,8 +42,9 @@ class PITBacktestEngineTests(unittest.TestCase):
         result = self.engine.prepare(as_of=ASOF, evidence=[evidence()],
                                      data_mode=DataMode.STRICT_ARCHIVED.value,
                                      strategy=strategy())
-        self.assertEqual(result["status"], "strict_point_in_time")
-        self.assertTrue(result["actual_system_knowledge_proven"])
+        self.assertEqual(result["status"], "strict_archived_point_in_time")
+        self.assertTrue(result["historical_input_archive_proven"])
+        self.assertFalse(result["actual_system_consumption_proven"])
 
     def test_late_download_does_not_prove_system_had_seen_fact(self):
         row = evidence(collected_at="2026-12-23T06:00:00+08:00",
@@ -52,7 +53,7 @@ class PITBacktestEngineTests(unittest.TestCase):
                                      data_mode=DataMode.PUBLIC_RECONSTRUCTION.value,
                                      strategy=strategy())
         self.assertEqual(result["status"], "retrospective_reconstruction_not_actual_system_memory")
-        self.assertFalse(result["actual_system_knowledge_proven"])
+        self.assertFalse(result["actual_system_consumption_proven"])
 
     def test_strict_archived_rejects_late_collection(self):
         row = evidence(collected_at="2026-12-23T06:00:00+08:00",
