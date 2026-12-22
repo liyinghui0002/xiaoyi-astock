@@ -238,20 +238,22 @@ class PITBacktestEngine:
         strategy_receipt = strategy.validate(as_of=as_of)
         accepted, rejected = [], []
         seen_feature_keys = set()
+        duplicate_feature_keys = set()
         for row in evidence:
             try:
                 receipt = row.validate(as_of=as_of, mode=mode)
                 key = (receipt["symbol"], receipt["field"])
                 if key in seen_feature_keys:
-                    raise ValueError("duplicate_symbol_feature_version")
+                    duplicate_feature_keys.add(key)
                 seen_feature_keys.add(key)
                 accepted.append(receipt)
             except ValueError as exc:
                 rejected.append({"evidence_id": row.evidence_id,
                                  "symbol": row.symbol, "field": row.field,
                                  "reason": str(exc)})
-        if not accepted:
-            raise ValueError("no_point_in_time_feature_evidence_accepted")
+        if duplicate_feature_keys:
+            raise ValueError("duplicate_symbol_feature_version:" +
+                             ",".join(f"{symbol}:{field}" for symbol, field in sorted(duplicate_feature_keys)))
         archive_had_record = (
             mode == DataMode.STRICT_ARCHIVED
             and all(row["archive_had_record_by_as_of"] for row in accepted)
@@ -271,7 +273,9 @@ class PITBacktestEngine:
             **manifest_body,
             "manifest_sha256": canonical_sha256(manifest_body),
             "status": (
-                "strict_archived_point_in_time"
+                "no_eligible_features"
+                if not accepted
+                else "strict_archived_point_in_time"
                 if archive_had_record and strategy_receipt["historical_capability_proven"]
                 else "retrospective_reconstruction_not_actual_system_memory"
                 if mode == DataMode.PUBLIC_RECONSTRUCTION
@@ -292,6 +296,8 @@ class PITBacktestEngine:
             raise ValueError("strategy_callable_required")
         if not manifest.get("manifest_sha256"):
             raise ValueError("validated_manifest_required")
+        if not manifest.get("accepted_features"):
+            raise ValueError("no_eligible_features_to_execute")
         body = {key: value for key, value in manifest.items()
                 if key not in {"manifest_sha256", "status"}}
         if canonical_sha256(body) != manifest["manifest_sha256"]:
