@@ -278,3 +278,6 @@
 - 公告HTTP来源被测试替身隔离；本轮不验证新浪公告接口可达性、公告实际披露时间或生产真实性。
 - 工作流已纳入U10 compile/import与运行测试。提交：测试 `550cef357965748c1a6ddb2d1d8d5f7c00caf8b4`，工作流 `38268e90f5444922854b03a2321e32ee20eb187f`；Runner `50964938676` queued，结果待回查。
 - 不修改U10关键词分类、关注对象优先级、公告业务判断；不触碰main，不合并PR #31，不引入中央调度/全局门禁。
+
+
+- **U10 Runner验收结果**：Runner `50964978785` / job `157336299922` 的compile/import与运行测试步骤均Success；日志回读确认 `test_u10_runs_from_cli_and_publishes_mocked_bulletin_evidence` 通过。U10在合成market_all与固定公告响应下完成CLI运行、公告分类、事实消费回执、selfcheck、测试库/测试池发布和生产路径隔离。该结果不验证外部公告源、真实披露时间或生产行情。
