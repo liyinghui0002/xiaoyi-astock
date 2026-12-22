@@ -742,3 +742,11 @@
 - U18本轮读取market_all事实，afternoon、replay=false，覆盖12只，quote_fail=0、minute_fail=0，写入watch 12条、alerts=13；其本轮耗时约11秒。该结果属于隔离测试模式的真实行情观察，不等于生产盘中每个既定启动点都已自然触发。
 - U16回执明确watchlist=0，strategy_units列出七个上游策略单元并生成准备清单；因此是上游候选尚未形成时的无样本/跳过状态，不应据此判定预热单元功能不合格。U17回执明确phase=afternoon，集合竞价职责仅在9:15–9:30运行，故当前时段skipped是时段约束，不是故障。
 - 以上按整体链路区分“有输入并完成处理”“无上游候选”“不在职责时段”三种情况，不能将所有skipped合并为单元失败。
+
+
+### E-55范围复核补充（2026-12-22）
+
+- 进一步检查原有主调度workflow `.github/workflows/scheduled-run.yml`：文件在main，workflow ID `462675744`，API状态同样为active，且原本就配置多组schedule cron（包括每小时第7分钟watchdog）；但当前仓库Actions运行列表中的5条记录全部是`workflow_dispatch`，仓库级`event=schedule`查询仍为0。
+- 本轮全市场Runner `50986012568` 的事件类型是`push`，不是schedule；它的Success只能证明push触发的隔离Runner执行成功，不能证明定时调度层工作正常。
+- 由于旧主调度与两套新观察workflow均active、都位于默认分支main，而schedule事件在仓库级查询为0，问题范围更像是仓库/平台的schedule事件生成或注册层，而不是某个新workflow的单独cron配置；这只是基于当前证据的定位方向，仍不能宣称根因已确认。
+- 官方文档确认schedule只在默认分支workflow文件存在时触发、默认运行于默认分支，且高负载时可能延迟或丢弃；这能解释延迟风险，但不能单独解释目前整个仓库0条schedule事件。后续保持cron不变，避免反复编辑重置观察窗口；下一个交易日继续查自然事件。若持续无事件，整理workflow ID、默认分支SHA、cron和0事件证据，交由有权限者向GitHub Support核查。
