@@ -281,3 +281,13 @@
 
 
 - **U10 Runner验收结果**：Runner `50964978785` / job `157336299922` 的compile/import与运行测试步骤均Success；日志回读确认 `test_u10_runs_from_cli_and_publishes_mocked_bulletin_evidence` 通过。U10在合成market_all与固定公告响应下完成CLI运行、公告分类、事实消费回执、selfcheck、测试库/测试池发布和生产路径隔离。该结果不验证外部公告源、真实披露时间或生产行情。
+
+
+## 2026-12-22｜U11题材/产业链/社会舆情单元独立运行扩展（Runner待验）
+
+- 新增 `tests/test_theme_sentiment_runtime.py`，通过真实CLI入口 `run u11_theme_sentiment --test` 执行完整UnitBase生命周期。
+- 输入为合成market_all、boards_concept、boards_industry事实，分别覆盖题材热度watch、退潮exit和普通板块raw路径。
+- 验证成功回执、实际事实消费引用、selfcheck、板块覆盖统计、theme_sentiment共享池发布、测试SQLite/测试池存在且生产SQLite/生产池未创建。
+- 数据边界：全部为合成测试事实；当前单元描述中的社媒讨论/传闻核验尚未接入。本轮不要求真实行情、社媒或舆情接口，不代表真实性/生产验收。
+- 工作流已加入U11 compile/import与CLI运行测试。测试提交 `8ff575aada18fa05e309ece56689f0e34ed05042`；工作流提交 `e810dbd4d527eba58d5f21864fad0acf24cf601f`；Runner待回查。
+- 未修改U11评分、hot_min/fade_max阈值、排序和发布契约；不触碰main、不合并PR #31、不引入中央调度或全局门禁。
