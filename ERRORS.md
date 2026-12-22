@@ -104,3 +104,7 @@
 
 
 | E-38 | 龙头/妖股历史回放把后验公开资料误当成同期系统输入的风险 | 第一阶段续接发现，部分媒体在行情发展后才汇总逐日资金/题材信息；若按股票聚合资料而不按source_available_at与case as_of逐条过滤，会把后续叙事/公告倒灌到早期截面 | 历史公开事实的可获得时间、事后采集时间、系统当时真实采集时间是三种不同概念；当前仓库没有四只龙头及三只妖股目标区间的原始系统消费回执 | 新增U06证据包并使用published/source_available/collected时间边界；晚于as_of的记录逐条excluded_from_as_of；无历史系统receipt时只标PUBLIC_HISTORY_RECONSTRUCTION或UNKNOWN，不声称当时系统已发现/推荐；继续补历史全市场快照与单元私有回执，不调生产参数 |
+
+
+
+| E-39 | 历史运行回执缺失被错误当成停止反事实盲测的理由 | 先前复盘把“无法证明当时实际发现/推荐”扩大成“不能继续研究策略能否发现”，偏离自学系统找不足、修复并复测的目标 | 实际历史输出证明与反事实策略能力是两种不同问题；当前代码支持ReplayContext注入facts/source_fixtures，U13支持public_history_reconstruction，但七股完整历史市场数据集和U01/U03/U06逐日fixture尚未建立 | ACTUAL_SYSTEM_OUTPUT缺回执可标UNKNOWN；COUNTERFACTUAL_REPLAY必须继续。优先多源恢复as_of市场数据，原样冻结代码参数重跑，定位数据入口/硬门槛/TopN/评分/跨单元/观察候选推荐漏斗；数据无法恢复则记DATA_CAPABILITY_GAP，不停止其他样本。规则见docs/self_learning/2026-12-23-counterfactual-replay-required.md |
