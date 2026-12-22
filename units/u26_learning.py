@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from core import pool, sources
+from core import ai_feedback, pool, sources
 from core.unit import UnitBase
 
 STRATEGY_UNITS = ["u01_leader", "u02_second_leader", "u03_old_leader", "u04_ambush",
@@ -38,6 +38,10 @@ class U26Learning(UnitBase):
                     done.add(json.loads(line)["key"])
                 except (json.JSONDecodeError, KeyError):
                     continue
+
+        feedback_ingest = ai_feedback.ingest_all_xiaoyi_outputs(mode=self.mode)
+        feedback_comparison = ai_feedback.build_comparison_report()
+        comparison_path = ai_feedback.save_comparison_report(feedback_comparison)
 
         new_cases = []
         raw, watch = [], []
@@ -99,8 +103,13 @@ class U26Learning(UnitBase):
 
         coverage = {"new_cases": len(new_cases), "library_total": len(done) + len(new_cases),
                     "kline_ok": kline_ok, "kline_fail": kline_fail,
-                    "verified": verified}
+                    "verified": verified,
+                    "ai_feedback_ingested": feedback_ingest.get("ingested", 0),
+                    "ai_feedback_skipped": feedback_ingest.get("skipped", 0),
+                    "ai_feedback_errors": len(feedback_ingest.get("errors", [])),
+                    "ai_feedback_events": feedback_comparison.get("event_count", 0),
+                    "ai_comparison_rows": feedback_comparison.get("comparison_rows", 0)}
         return {"status": "success", "boxes": {"raw": raw, "watch": watch}, "coverage": coverage,
                 "publish": {"kind": "learning", "new_cases": len(new_cases),
                             "verified": verified, "library_total": len(done) + len(new_cases)},
-                "notes": {"verified": verified, "note": "案例库为私有文件，摘要已发布到池"}}
+                "notes": {"verified": verified, "note": "案例库为私有文件，摘要已发布到池", "ai_feedback_errors": feedback_ingest.get("errors", []), "ai_comparison_path": str(comparison_path)}}
