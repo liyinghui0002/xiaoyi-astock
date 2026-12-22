@@ -39,12 +39,12 @@
 | U05 | u05_ecosystem | 市场生态策略 | ✅ v2 完成 | 只读共享池 facts，结论已入池 |
 | U06 | u06_demon_radar | 妖股情报雷达 | ✅ v2 完成 | |
 | U07 | u07_omission_scan | 遗漏对照体/曲线美扫描 | ✅ v2 完成 | |
-| U08 | u08_position_t | Position-T 持仓做T | ✅ v2 完成 | 持仓为私有数据，不发布到池 |
-| U09 | u09_candidate_t | Candidate-T 非持仓做T | ✅ v2 完成 | 候选来源=池中各单元公开输出 |
-| U10 | u10_announcement | 公告/公司事件/政策情报 | ✅ v2 完成 | 新浪公告源已验证可用 |
-| U11 | u11_theme_sentiment | 题材/产业链/社会舆情 | ✅ v2 完成 | 板块热度可用；社媒待补源 |
-| U12 | u12_risk_profile | 公司历史与风险档案 | ✅ v2 完成 | |
-| U13 | u13_fund_flow | 资金行为与市场资金数据 | 🧪 历史源候选审查 | 新发现ellendan/a-share-21：2021-2025-02、9.78M行、含DDE/主动被动大中单字段；仅页面审查，未下载/验哈希/核字段口径；不得视为真实主力净流 |
+| U08 | u08_position_t | Position-T 持仓做T | ✅ v2 完成 | 持仓私有不入池；新增资金周期/价格位置/筹码/日内结构协同蓝图，未改变现有持仓机制 |
+| U09 | u09_candidate_t | Candidate-T 非持仓做T | ✅ v2 完成 | 候选来源=池中各单元公开输出；新增候选生命周期、退出/重入与资金/价格结构跟踪蓝图 |
+| U10 | u10_announcement | 公告/公司事件/政策情报 | ✅ v2 完成 | 新浪公告源已验证；扩展订单/资产/政策/澄清事件链，优先复用既有event_id/version机制 |
+| U11 | u11_theme_sentiment | 题材/产业链/社会舆情 | ✅ v2 完成 | 板块热度可用；扩展历史概念/产业链/社会热点传播，社媒和历史板块成分仍待补源 |
+| U12 | u12_risk_profile | 公司历史与风险档案 | ✅ v2 完成 | 扩展公司全景、资产/子公司/参股/客户供应链档案；历史点时关系仍待补齐 |
+| U13 | u13_fund_flow | 资金行为与市场资金数据 | 🧪 历史源候选审查 | 3/5/10/20窗口纯计算函数已有；ellendan/a-share-21仍为未下载/未验字段口径的候选，资金字段不得视为真实主力净流 |
 | U14 | u14_market_feed | 公共行情采集与快照 | 🧪 候选扩展审查 | QTrade/Qlib已有研究级核验；新增ellendan/a-share-prices不复权主板日线候选（2005-2026-03，SHA待复算，缺ST/停牌）；ellendan/a-share-21资金字段候选；zcxi/suju冲突隔离；历史runtime facts/消费receipt仍缺 |
 | U15 | u15_premarket | 盘前外部市场回顾 | ✅ v2 完成 | 外盘源（sina gb_*）已验证 |
 | U16 | u16_warmup | 交易日预热 | ✅ v2 完成 | |
@@ -57,9 +57,11 @@
 | U23 | u23_daily_review | 每日策略复盘 | ✅ v2 完成 | 只读池 |
 | U24 | u24_weekly_eval | 每周策略效果评估 | ✅ v2 完成 | |
 | U25 | u25_monthly_review | 每月复盘与升级研究 | ✅ v2 完成 | |
-| U26 | u26_self_learning | 自我学习与案例知识 | ✅ v2 完成 | |
+| U26 | u26_self_learning | A股系统自我学习与案例知识 | ✅ v2 完成 | 新增多AI独立反馈信息箱蓝图；模型连接/自动采集未接通；与GPT全局自我学习系统独立 |
 | U27 | u27_notify | 推荐展示与用户通知 | ✅ v2 完成 | |
 | U28 | u28_pre_layout | 低位反复异动与资金预布局观察 | 🧪 独立研究观察（自动入口已启用） | Top80+全市场快照事件队列；独立watch观察箱、candidate中间层、recommend优先复核箱；推荐默认阈值62且非买入信号；本轮新增代码与测试已由PR #37 Actions Run 51193429043验证成功（unit-tests job success）；PR #37已于2026-12-23合并main（squash `bd8abb5f8f6e4a0f39440856b64022f243cc6ba9`）；CI通过，生产真实观察及跨workflow SQLite回读仍待验收；工作日10:25独立cron/watchdog/dispatch已合入main；等待首次生产schedule回执及跨workflow状态回读 |
+
+**单元职责补充**：U01–U07继续分别解释公司关系、资金、价格位置和筹码等事实，不合并为统一评分；U10–U13提供可复用公共事实，各策略按需读取；U19只追加独立复核意见；U22归档；U23–U26复盘学习。上表状态只反映已有代码/验证，不因新增蓝图自动升级。
 
 ## 四、v2 相比 v1（repo/astock）的关键修复
 
@@ -443,3 +445,18 @@
 - `watch`观察箱新增接收全市场快照的先行异动线索，即使尚未完成K线评分也先以未评分观察项留痕；原有`candidate`仍作为中间候选层。
 - 新增`recommend`推荐箱：仅从已满足U28候选条件的项目中，按独立可配置阈值（默认62分）筛出本单元优先复核对象；每条记录附带推荐范围、证据、风险和失效条件。该推荐仅代表U28内部优先跟踪/补证，不代表跨单元确认或买入信号。
 - 新增回归测试覆盖：快照先行线索进入观察箱、候选达到推荐阈值进入推荐箱、低于阈值不进入推荐箱。PR #37 Actions Run 51193429043 / Job 158118047391 SUCCESS；PR #37已于2026-12-23 squash merge main，merge commit `bd8abb5f8f6e4a0f39440856b64022f243cc6ba9`。生产真实观察、首次schedule回执及跨workflow SQLite恢复仍待验收。
+
+
+## 2026-12-23 新构思归档与单元职责同步（以main最新进度为基线）
+
+- **大蓝图**：docs/blueprint.md新增第二十七章“公司全景研究与跨单元协同扩展构思”，并更新第十四章单元目录。覆盖公司背景/资产/子公司/参股/产业链/市场附加概念、多周期资金态度、价格/筹码、消息叙事、多单元独立研究、生命周期/漏斗复盘和开放式策略探索。
+- **单元细化**：新增docs/unit_blueprints/U10-U11-U12-company-intelligence.md、U13-U08-U09-fund-price-chip-research.md、multiunit-company-case-and-lifecycle.md、U26-multi-ai-feedback-learning.md。
+- **职责归属**：U12公司全景；U10公告/政策/订单/资产事件；U11行业/历史板块/产业链/舆情；U13多周期资金；U01–U07各自解释价格/筹码/策略信号；U08/U09分别处理持仓和非持仓做T；U19复核；U22归档；U23–U26复盘学习；U28继续独立研究。
+- **多AI反馈**：U26增加A股专属独立反馈箱蓝图，外部意见先单独留档，再由相关单元自行复核；GPT全局自我学习系统保持独立。尚未接通外部模型连接或自动采集。
+- **去重结果**：U10既有event_id/version机制、U13已有窗口计算函数、U28已有独立观察/推荐箱和自动入口，均复用现有机制，不另造同类单元或覆盖既有代码。
+- **实现状态边界**：本轮为业务蓝图和职责索引更新，不代表历史资产图谱、历史板块成员、完整历史资金/筹码数据或多AI自动反馈已经实现。
+
+### 云仓交叉复核发现的并行问题（不在本次蓝图分支擅自改代码）
+- main最新PIT backtest CI Run 51197580041（commit 3608cd42b51dc21937836581c3491cd7064d2ea8）失败：20项测试中1 fail、9 errors。日志显示engine.prepare在输入证据全部被拒时抛出no_point_in_time_feature_evidence_accepted；多个测试原本需要检查拒绝原因/返回审计字段，其中一个测试还报告duplicate_symbol_feature_version未抛出，另一个报告actual_system_knowledge_proven字段缺失。
+- 同一时段另有多次PIT CI失败；不同commit的测试数量/异常不完全相同，不能简单认定为同一个根因。此问题需由当前PIT代码工作线先对照最新engine、测试和失败run逐项复核；本次只记录证据，不改动该工作线代码。
+- QTrade七股U03/U06回放Run 51196297580已成功，但属于覆盖集公共历史重建，不是历史系统消费证明。U28已合入main但首次真实schedule/跨workflow状态回读仍待验收。U13/U14数据候选的字段口径、全市场覆盖和授权状态继续按主线审查结果为准。
