@@ -1057,3 +1057,13 @@
 - U09 coverage新增`bar_profile_symbols`、`bars_5m_count`、`bars_30m_count`和`bar_time_precision`，将候选级bar实际形成数量带入Runner回执，避免只凭minute_fail=0推断bar已经形成。
 - fact-lineage Run `51020362223`已在head `83ab96fb0315c9404f6d7f0dcb4516c4b264caf7` completed/success。
 - all-market-live-test Run `51020362399`同head仍在运行；待回执后才能写入真实候选bar数量。
+
+## 2026-12-22｜U09前瞻回标与U07跨日遗漏复盘同步接入
+
+- `units/u09_candidate_t.py`：新增跨运行前瞻回标。只处理同交易日先前watch事件，按原观察最后分钟价/时间计算实际后续1/3/6分钟回报；只有目标时长真正成熟才写标签，使用`history`旁挂箱追加，不覆盖原始观察。重复标签按原观察事件ID和已成熟区间去重；乱序tick、跨日、无源数据不标。
+- `units/u07_omission_scan.py`：新增跨日遗漏复盘。读取历史raw遗漏事件，与当前全市场快照及当日五套策略公开输出比较，追加后续价格变化、是否被策略补发现、经过日历天数；原始遗漏事件保持不变。当前快照暂缺的标的只计入pending，不伪造表现。
+- 新增`tests/test_forward_review.py`；扩展`tests/test_omission_scan_attribution.py`；CI workflow显式执行两组回归。
+- fact-lineage Run `51022776455`，head `660abdc4f4006bbe2ee292cd4af824a4713234bb`，completed/success；前瞻1/3/6分钟成熟标签、乱序拒绝、U07跨日回看及策略补发现判定测试通过。
+- 首轮CI Run `51022450068`失败，根因为U09新历史解码逻辑遗漏`json`导入；已补导入并由后续head CI验证通过。没有改动原始观察、评分阈值、排序或推荐逻辑。
+- 全市场bar机器证据：Run `51020362399` completed/success；U09 10/10候选形成bar profile，5m共100条、30m共60条，minute_fail=0。此为17:21左右真实行情的test隔离运行。
+- 最新head `660abdc`的all-market-live-test Run `51022776401`仍在执行；其完成后补充真实行情回执。前瞻结果标签必须等待后续盘中运行成熟，U07跨日复盘必须等待后续交易日，不将合成测试当作真实成熟样本。
