@@ -47,6 +47,25 @@ class CandidateTWatchInputTests(unittest.TestCase):
         self.assertEqual(item["evidence"]["from_box"], "recommend")
         self.assertEqual(item["evidence"]["from_unit"], "u01_leader")
 
+    def test_duplicate_watch_symbols_keep_first_subscriber_attribution(self):
+        out = self._run({
+            "u04_ambush": {"payload": {"watch": [{"symbol": "sh600001", "name": "样本股", "score": 48.0}]}},
+            "u06_demon_radar": {"payload": {"watch": [{"symbol": "sh600001", "name": "样本股", "score": 51.0}]}},
+        })
+        item = out["boxes"]["candidate"][0]
+        self.assertEqual(item["evidence"]["from_unit"], "u04_ambush")
+        self.assertEqual(item["evidence"]["from_box"], "watch")
+
+    def test_missing_subscriber_output_does_not_block_other_watch_sources(self):
+        out = self._run({
+            "u03_old_leader": None,
+            "u04_ambush": {"payload": {"watch": [{"symbol": "sh600001", "name": "样本股", "score": 48.0}]}},
+        })
+        self.assertEqual(out["status"], "success")
+        item = out["boxes"]["candidate"][0]
+        self.assertEqual(item["evidence"]["from_unit"], "u04_ambush")
+        self.assertEqual(item["evidence"]["from_box"], "watch")
+
     def test_malformed_watch_items_are_ignored(self):
         out = self._run({
             "u06_demon_radar": {"payload": {"watch": [None, {}, {"name": "无代码"}]}}
