@@ -924,3 +924,13 @@
 - 真实只读探测Run 51127037325与修正后复探Run 51127684943均completed/success；AkShare 1.20.88，THS/Eastmoney各一次请求、retries=0、writes=[]。
 - 修正后Eastmoney日线日期data_date=2026-12-22、source_timestamp=missing、source_time_precision=trading_date；THS来源日期missing。两供应商字段口径不同且方向相反，均保持unverified。
 - all-market日期精度修复Run 51127497594 completed/success；26公开单元24 success、2 skipped、0 failed；U13 25条watch、10/10分钟请求成功；production_state_dbs=[]、production_shared_outputs=[]。
+
+
+### E-88 U10重复采集覆盖事件首次可用时间（已修复，隔离CI通过）
+
+- 现象：U10为同一公告事件生成稳定event_id/event_version，但每次重复采集都把available_at写成本轮observed_at，导致“首次可获得时间”被后续观察覆盖。
+- 根因：事件规范化函数原先无历史输入，available_at直接等于当前采集时间；事件ID/版本虽稳定，但首次观察时间没有从U10自己的追加式事件历史回读。
+- 修复：U10仅从自身events表读取历史event_records，以(symbol,event_id,event_version)为键恢复最早available_at；observed_at仍记录本轮采集。不同内容版本分别记录首次观察时间。历史回读失败时降级使用本轮观察时间，不阻断采集。
+- 回归：测试覆盖重复观察保持首次时间、历史记录乱序时取最早时间、date-only精度、缺ID确定性回退；fact-lineage Run 51133236174 / Job 157909230211 completed/success，29组/125项测试通过。
+- 边界：当前只验证事件列表的身份/时间语义，不代表公告正文已抓取或核验；全市场最新U10首次时间代码Runner仍以Run 51133224908最终回执为准。
+- 预防：任何字段名含first/available/created/observed的时间都必须定义跨轮次语义；若字段声称“首次”，必须有历史回读或幂等持久化证据，不能每轮直接写now。
