@@ -2133,7 +2133,7 @@ Candidate-T必须区分“策略研究观察资格”与“当前具备日内做
 - all-market Run `51037873816`是test隔离模式，不写生产状态库/共享输出；26个公开单元24 success、2职责/时段skipped、0 failed。
 - U14 5,582行、56/56页、对账差0；source_time=5,582条time_only，完整source_timestamp=0，missing=0。不得把time_only升级描述成完整源端时间戳。
 - U09 10个T评估标的、16个research watch；5m 100条、30m 60条；共享bar与market_all版本一致。输出lineage 25/25通过，110条消费引用，唯一market_all版本。
-- 此Runner代码head为`1d9ffc2114309b59db845740074aba3975372400`；当前隔离分支HEAD为`265ac62b100b3d8666e1a4ac089811bbf4580c0f`，两者之间未改运行时代码；当前HEAD fact-lineage CI `51040332745`通过104项测试。
+- 此Runner代码head为`1d9ffc2114309b59db845740074aba3975372400`；当前运行时代码/测试基线head为`265ac62b100b3d8666e1a4ac089811bbf4580c0f`；后续仅同步文档，未改运行时代码；该代码基线fact-lineage CI `51040332745`通过104项测试。
 - U09前瞻回标与U07跨日回看在隔离新库中无历史样本，计数为0；只可说明本轮没有成熟事件，不可称为策略效果验证。
 
 ## 62.3 U18共享bar的顺序边界
