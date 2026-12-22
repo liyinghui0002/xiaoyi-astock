@@ -40,7 +40,8 @@ class PreLayoutSignalTests(unittest.TestCase):
         prefix = analyze_pre_layout(full[:100], min_bars=80)
         extended = analyze_pre_layout(full, min_bars=80)
         self.assertNotEqual(prefix.get("bars"), extended.get("bars"))
-        self.assertLessEqual(prefix["last_event_age_bars"], 99)
+        self.assertEqual(prefix["last_event_age_bars"], 7)
+        self.assertEqual(extended["last_event_age_bars"], 27)
 
     def test_insufficient_history_is_explicit(self):
         result = analyze_pre_layout(make_bars(60), min_bars=80)
