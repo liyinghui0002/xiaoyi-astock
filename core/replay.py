@@ -52,6 +52,7 @@ class ReplayContext:
     _consumed_facts: list[dict[str, Any]] = field(default_factory=list, init=False)
     _consumed_outputs: list[dict[str, Any]] = field(default_factory=list, init=False)
     _source_requests: list[str] = field(default_factory=list, init=False)
+    _consumed_sources: list[dict[str, Any]] = field(default_factory=list, init=False)
     _missing: list[str] = field(default_factory=list, init=False)
 
     def __post_init__(self) -> None:
@@ -121,7 +122,13 @@ class ReplayContext:
                 self._missing.append(f"proxy_availability_assumption_missing:{kind}")
                 return None
         ref = {"kind": kind, "data_date": data_date, "source_available_at": available,
-               "collected_at": item.get("collected_at"), "fact_id": item.get("fact_id")}
+               "collected_at": item.get("collected_at"), "fact_id": item.get("fact_id"),
+               "source_ref": item.get("source_ref"),
+               "availability_basis": basis, "evidence_mode": self.evidence_mode,
+               "archive_had_record_by_as_of": (
+                   self.evidence_mode == "strict_archived" and _not_after(collected, cutoff)
+               ),
+               "actual_unit_consumption_proven": False}
         self._consumed_facts.append(ref)
         return copy.deepcopy(item)
 
@@ -193,11 +200,21 @@ class ReplayContext:
                 self._missing.append(f"source_proxy_assumption_missing:{url}")
                 from .httputil import FetchError
                 raise FetchError(f"replay source proxy assumption missing: {url}")
+        self._consumed_sources.append({
+            "url": url,
+            "source_available_at": fixture.get("source_available_at"),
+            "collected_at": fixture.get("collected_at"),
+            "availability_basis": basis,
+            "evidence_mode": self.evidence_mode,
+            "actual_historical_consumption_proven": False,
+        })
         return str(fixture["body"])
 
     def receipt(self) -> dict[str, Any]:
         return {"case_id": self.case_id, "unit_id": self.unit_id, "as_of": self.as_of,
-                "code_version": self.code_version, "require_collected_by_asof": self.require_collected_by_asof,
+                "code_version": self.code_version,
+                "require_collected_by_asof": self.evidence_mode == "strict_archived",
+                "collection_gate_applied": self.evidence_mode == "strict_archived",
                 "evidence_mode": self.evidence_mode,
                 "historical_input_archive_check": (
                     "passed" if self.evidence_mode == "strict_archived" else "not_applicable"
@@ -205,5 +222,7 @@ class ReplayContext:
                 "actual_unit_consumption_proven": False,
                 "consumed_fact_refs": copy.deepcopy(self._consumed_facts),
                 "consumed_output_refs": copy.deepcopy(self._consumed_outputs),
-                "source_requests": list(self._source_requests), "missing_or_blocked": list(self._missing),
+                "source_requests": list(self._source_requests),
+                "consumed_source_refs": copy.deepcopy(self._consumed_sources),
+                "missing_or_blocked": list(self._missing),
                 "live_network_allowed": False}
