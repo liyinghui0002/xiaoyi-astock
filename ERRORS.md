@@ -591,3 +591,17 @@
 - U09：六个订阅策略来源全部fresh，missing/stale=0；26条watch事件，其中10条T eligible、16条研究观察；1/3/6窗口各10条observed，minute_fail=0。
 - 隔离：production_state_dbs=[]、production_shared_outputs=[]、test_shared_pool_exists=true。
 - 结论：E-66跨组U09后置刷新、E-67共享输出谱系、E-68全量重复U14导致同日快照分叉，均已在隔离全市场Runner中得到对应验证。生产自然schedule长期稳定性与源端source_timestamp仍未验证/解决。
+
+### E-69 新浪排行time-only时间字段精度未显式保留（已做兼容增强，CI待验证）
+
+- 现象：`market_page`原先只保留`ticktime`，下游容易把“字段存在”误读为完整行情时间；但该接口没有在行记录中提供可靠日期。
+- 修复：增加`source_time`与`source_time_precision=time_only`，U14质量摘要统计源时间覆盖/缺失；`source_timestamp`继续missing，除非来源提供完整日期时间。
+- 边界：`collected_at`仅表示系统采集时间；不得拼接`data_date`伪造源时间。策略既有输入与评分不变。
+- 回归：新增新浪排行time-only适配断言；现等待专项CI。真实上游接口响应字段需再用实际运行日志抽样确认。
+
+### E-70 Candidate-T缺少可复用5m/30m结构观察（已接入候选级聚合，CI待验证）
+
+- 修复：新增分钟tick→5m/30m OHLC聚合，U09将bar列表加入候选intraday evidence。
+- 边界：bar仅覆盖被选入分钟评估的候选，不是全市场bar服务；只保留供应商累计量额，不推导未经校验的增量；源端仅提供时分时，bar日期引用同轮market_all.data_date，不伪造source_timestamp。
+- 风险：跨午休分桶、首尾不完整bar、重复tick及供应商累计字段重置仍需更细回归；乱序tick明确返回空bar列表，不排序掩盖源问题。
+- 验证：新增单测已提交，专项CI待回执；真实盘中bar覆盖尚未验证。
