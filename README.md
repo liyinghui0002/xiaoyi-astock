@@ -126,3 +126,10 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - 已修正正则，并加入历史股票池非空、日行情覆盖率至少90%、三只妖股目标行均存在的fail-closed质量门；证据artifact即使质量门失败也保留。
 - 修正后run 51195087214正在执行；加入质量门后的run 51195346706已排队。尚无有效历史市场结果，不提前宣称U03/U06已发现或漏选任何目标。
 - 该路线仅做事后公开历史重建，不证明小艺当时采集/消费；不改生产参数、生产状态、main或调度。BaoStock官方接口说明见 https://github.com/baostock/baostock/blob/master/docs/pythonAPI.md。
+
+### 七股回退盲测：QTrade覆盖集反事实重放路线
+
+- 新增 `scripts/replay_leader_demon_qtrade.py`，按七只固定样本的关键as_of日期恢复QTrade历史日线，逐日重建覆盖集market_all；原样运行U03/U06的test模式单元，U03通过精确K线fixture回放，U06只解释涨幅/成交额硬门槛和Top40。
+- 该路线使用已校验SHA的2022–2026年度Parquet分片，覆盖约4,422只证券；不声称完整A股覆盖。涨跌幅由原始收盘价/前一有效收盘价推算，成交额可用；历史换手率、流通市值缺失，因此U06评分/推荐层级不作结论，U01因历史板块成员缺失暂标DATA_CAPABILITY_GAP。
+- 首次QTrade workflow run 51195881432因研究分支缺少加载器文件 `scripts/replay_qtrade_u28_universe.py` 而导入失败；已将main同SHA版本纳入研究分支，修正后run 51195997624排队。失败run不计入回测成果。
+- `source_available_at`按历史收盘时点作回放截止代理，不能当成原始归档时间；`collected_at`记录本次事后下载时间。所有结果只属于public_history_reconstruction，不证明系统当时实际消费。
