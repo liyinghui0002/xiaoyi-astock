@@ -100,3 +100,11 @@ GitHub 网页 → Actions → xiaoyi-scheduled-run → Run workflow：
 - 2026-12-21 23:34 的手动 all 组中，U16 的 coverage.watchlist=0、fact_date=2026-12-21；U17 的 coverage.phase=afterhours 且 skipped。由于 all 组在盘后按固定分组顺序执行，U16 先于本轮 U01–U07 策略执行，U17 又处于竞价窗口外；这次 all 运行不能当作 08:40 盘前预热或 09:20 竞价的真实窗口验收。
 - U17 在该次运行没有共享池输出目录；U16 发布了空 watchlist。U26 在较早的 afterhours 单组运行中因 new_cases=0 skipped，稍后的 all 组运行则新增 15 个案例（13 success、2 pending）。这些差异说明 skipped 可能是运行窗口、输入先后顺序或历史增量状态导致，不应简单视为故障。
 - 当前 runtime-data 没有 2026-12-22 的 market_all facts 或单元输出；这与今天未见 schedule 事件的证据一致。当前不能把 12-21 的历史候选/复盘输出当成 12-22 的实时推荐。
+
+### 6. 当前排障范围纠正：只查启动、盘中入口、信息源接入
+
+- 用户明确当前不需要新增数据新鲜度门禁，也不把持久化、状态恢复作为启动前提。当前只定位：schedule 是否产生事件 → Runner 是否真正启动 → 盘中分组是否进入目标单元 → Sina/Tencent 接口是否可访问并返回数据。
+- 已回读 2026-12-21 手动 run 50834983853 / job 156893095377：U14 成功采集 5,582 只股票（56 页成功、0 页失败、与市场总数差 0），指数 5 条、行业板块 49、概念板块 172；U01 日线 24/24 成功；U09 候选输入 36、评估 10、分时失败 0；U13 分时成功 10、失败 0；U18 quote_fail=0、minute_fail=0。这证明这些新浪/腾讯来源在该次 GitHub Runner 执行时可以访问，不能证明 12-22 schedule 已经访问。
+- 12-22 schedule 事件数仍为 0，因此当天工作流没有启动，今天没有任何来源请求是当前最直接的解释；不能把“没有今天的数据”误判成数据源本身故障。
+- 已在本 PR 分支新增只读诊断脚本 ci/source_smoke.py 和 source-connectivity-smoke.yml。它在 GitHub Runner 上逐项探测新浪市场总数/分页、指数、行业/概念、日线及腾讯分时；只做诊断，不写生产数据、不改 schedule、不成为生产门禁。当前 Actions run 50949588511 正在排队/执行，需回读日志后再判定来源现状。
+- 代码观察：U14 是 intraday/auction/close 分组的首个单元；U01/U09 等 intraday 单元排在 U14 后面。只要 schedule 事件没有创建，U14 和下游单元就不会被唤醒。U14 对 Sina 行情分页采用 HTTP + 3 次重试；Tencent 分时采用 HTTPS + 3 次重试。fetch_json 的 JSON 解析异常没有统一包装为 FetchError，这是待 smoke 结果后再判断是否需修的具体适配层问题。
