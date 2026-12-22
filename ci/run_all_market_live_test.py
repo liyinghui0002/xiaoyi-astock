@@ -24,6 +24,19 @@ def run(args: list[str]) -> subprocess.CompletedProcess[str]:
     return subprocess.run(args, cwd=ROOT, text=True, capture_output=True, check=False)
 
 
+def market_fact_summary(market: dict, row_count: int) -> dict:
+    """Expose source metadata from the fact's quality contract without inventing timestamps."""
+    quality = market.get("quality") or {}
+    return {
+        "data_date": market.get("data_date"),
+        "collected_at": market.get("collected_at"),
+        "source_timestamp": market.get("source_timestamp", "missing"),
+        "source": quality.get("source", market.get("source")),
+        "quality_status": quality.get("status", "unknown"),
+        "rows": row_count,
+    }
+
+
 def main() -> int:
     # Prime the test shared pool with a fresh real full-market snapshot first.
     feed = run([sys.executable, "cli.py", "run", "u14_market_feed", "--test"])
@@ -77,14 +90,7 @@ def main() -> int:
         "mode": summary.get("mode"),
         "trade_day": summary.get("trade_day"),
         "phase": summary.get("phase"),
-        "real_market_fact": {
-            "data_date": market.get("data_date"),
-            "collected_at": market.get("collected_at"),
-            "source_timestamp": market.get("source_timestamp", "missing"),
-            "source": (market.get("quality") or {}).get("source", market.get("source")),
-            "quality_status": (market.get("quality") or {}).get("status", "unknown"),
-            "rows": len(rows),
-        },
+        "real_market_fact": market_fact_summary(market, len(rows)),
         "public_units_expected": len(expected),
         "public_units_seen": len(seen),
         "private_u08_excluded": "u08_position_t" in UNITS
