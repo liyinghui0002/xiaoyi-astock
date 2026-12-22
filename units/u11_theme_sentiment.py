@@ -35,7 +35,7 @@ class U11ThemeSentiment(UnitBase):
                 "reason": (f"题材板块涨{b['chg_pct']}%，成分{b['count']}只，"
                            f"成交额{round(b['amount'] / 1e8, 1)}亿，领涨{b['lead_name']}"),
                 "evidence": {"board_code": b["board_code"], "kind": b["kind"], "chg_pct": b["chg_pct"],
-                             "amount": b["amount"], "count": b["count"], "lead": b["lead_name"], "lead_symbol": b["lead_symbol"],
+                             "amount": b["amount"], "count": b["count"], "lead": b["lead_name"], "lead_symbol": b.get("lead_symbol"),
                              "lead_chg_pct": b["lead_chg_pct"],
                              "fact_ref": {"kind": f"boards_{b['kind']}", "data_date": fact.get("data_date")}},
                 "source_ids": [f"fact:boards_{b['kind']}"], "source_timestamp": "missing",

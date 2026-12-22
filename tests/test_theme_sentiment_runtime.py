@@ -30,15 +30,15 @@ class ThemeSentimentRuntimeTests(unittest.TestCase):
             concept_boards = [
                 {"board_code": "BK001", "name": "人工智能测试题材", "kind": "concept",
                  "chg_pct": 5.2, "amount": 8_000_000_000, "count": 32,
-                 "lead_name": "测试龙头", "lead_chg_pct": 9.8},
+                 "lead_name": "测试龙头", "lead_symbol": "sh600001", "lead_chg_pct": 9.8},
                 {"board_code": "BK002", "name": "退潮测试题材", "kind": "concept",
                  "chg_pct": -3.1, "amount": 1_000_000_000, "count": 12,
-                 "lead_name": "测试样本", "lead_chg_pct": -5.0},
+                 "lead_name": "测试样本", "lead_symbol": "sh600002", "lead_chg_pct": -5.0},
             ]
             industry_boards = [{
                 "board_code": "BK101", "name": "测试制造行业", "kind": "industry",
                 "chg_pct": 1.4, "amount": 4_000_000_000, "count": 24,
-                "lead_name": "行业样本", "lead_chg_pct": 3.2,
+                "lead_name": "行业样本", "lead_symbol": "sh600003", "lead_chg_pct": 3.2,
             }]
 
             with (
