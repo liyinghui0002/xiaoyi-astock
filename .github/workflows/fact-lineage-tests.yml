@@ -26,6 +26,8 @@ on:
       - "tests/test_strategy_watch_runtime.py"
       - "tests/test_ecosystem_runtime.py"
       - "tests/test_announcement_runtime.py"
+      - "tests/test_event_lifecycle.py"
+      - "core/event_lifecycle.py"
       - "tests/test_theme_sentiment_runtime.py"
       - "tests/test_risk_profile_runtime.py"
       - "tests/test_fund_flow_runtime.py"
@@ -107,6 +109,7 @@ jobs:
           python -m unittest discover -s tests -p "test_strategy_watch_runtime.py" -v
           python -m unittest discover -s tests -p "test_ecosystem_runtime.py" -v
           python -m unittest discover -s tests -p "test_announcement_runtime.py" -v
+          python -m unittest discover -s tests -p "test_event_lifecycle.py" -v
           python -m unittest discover -s tests -p "test_theme_sentiment_runtime.py" -v
           python -m unittest discover -s tests -p "test_risk_profile_runtime.py" -v
           python -m unittest discover -s tests -p "test_fund_flow_runtime.py" -v
