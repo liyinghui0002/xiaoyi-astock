@@ -89,3 +89,14 @@
 - **修复**：回放模式改用`replay.as_of[:10]`；普通运行保持today_str。
 - **回归测试**：新增`tests/test_u23_daily_review_asof.py`，同时注入目标日和未来日输出。
 - **状态**：代码和测试已写入整改分支，CI尚待回执；未合并main。
+
+
+- **E-39状态更新**：U23日期锚点修复已通过Actions run `51158123367` / Job `157995951884`，7/7测试通过；完整ReplayContext端到端测试待其基础设施进入同一代码基线后补做。
+
+### E-40：测试错误引用未进入基线的ReplayContext模块
+
+- **现象**：首次U23测试CI run `51157841006` 在导入阶段失败：`ModuleNotFoundError: No module named 'core.replay'`。
+- **根因**：本轮整改分支以main SHA `701c5c32` 为基线；ReplayContext属于仍在独立PR #33中的后续研究分支能力，并未存在于main。测试错误地假设并行PR能力已进入当前分支。
+- **处理**：不复制/引入整套未合并ReplayContext，也不把PR #33并行改动混入本PR；将U23测试改为直接注入ReplayStub.as_of并mock公共输出读取，先验证单元自己的日期锚点逻辑。
+- **验证**：修正后Actions run `51158123367` / Job `157995951884` SUCCESS，7/7通过。
+- **预防规则**：测试/改造前先核对当前分支基线中的模块和依赖；并行PR未合并的能力不能假定存在。若只验证单元逻辑，使用最小接口stub；若需要端到端验证，必须明确采用stacked PR及其base，不得无意复制另一分支实现。
