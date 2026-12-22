@@ -36,6 +36,7 @@ def market_rows():
 def snapshot(kind, payload):
     return {"kind": kind, "data_date": "2024-08-23", "source_timestamp": CUTOFF,
             "source_available_at": CUTOFF, "collected_at": CUTOFF,
+            "availability_basis": "provider_timestamp",
             "fact_id": f"synthetic:{kind}:2024-08-23", "payload": payload}
 
 
@@ -58,7 +59,8 @@ class SynchronizedUnitReplayTests(unittest.TestCase):
             body = ("<a href='/corp/view/vCB_AllBulletinDetail.php?stockid=600611&id=123'>2024年公告</a>"
                     if code == "600611" else "<html></html>")
             source_fixtures[url] = {"body": body,
-                                    "source_available_at": CUTOFF, "collected_at": CUTOFF}
+                                    "source_available_at": CUTOFF, "collected_at": CUTOFF,
+                                    "availability_basis": "provider_timestamp"}
 
         units = [
             U10Announcement(mode="test"),
