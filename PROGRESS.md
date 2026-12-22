@@ -8,7 +8,8 @@
 ## 跨 AI 当前接力快照（2026-12-22）
 
 - **唯一入口**：根目录 `README.md`；所有 AI 按 README 中固定顺序读取，详细交接契约见 `docs/AI_HANDOFF.md`。
-- **唯一进度总览**：本文件 `PROGRESS.md`；不另建 GPT/豆包/千问/小艺平行进度表。缺陷根因看 `ERRORS.md`，业务目标看 `docs/blueprint.md`，技术边界看 `docs/architecture.md`。
+- **系统全景总览**：根目录 `SYSTEM_OVERVIEW.md`，说明 27 单元、分层、信息流、依赖和边界。
+- **唯一进度总览**：本文件 `PROGRESS.md`，记录进度、PR、验证证据和过程历史；两份用途不同、每次推进同时核对，不建立 AI 私有副本。缺陷根因看 `ERRORS.md`，业务目标看 `docs/blueprint.md`，技术边界看 `docs/architecture.md`。
 - **当前工程接力点**：本轮交接契约分支 `gpt/ai-handoff-continuity-20261222`，Draft PR #24（基于 U14 UnitStore 分支 `gpt/u14-unitstore-health-integration-20261222` / PR #23），未合并。
 - **健康记录依赖链**：UnitStore 路线 PR #20 → #21 → #23；JSONL 路线 PR #19 → #22。两条路线尚未合并，禁止混搭；接手前必须实时核对 PR base/head SHA。
 - **验证边界**：本轮交接文档/README/进度文件属于文档提交并已回读；不代表 U13/U14 新增测试已执行、完整仓库测试已通过、真实行情源已验证或自动定时已验证。
@@ -276,4 +277,4 @@
 - **业务边界**：27 单元保持独立；共享事实不共享业务决定；不引入中央调度/全局门禁；U08 持仓私有；外部 AI 观察仅作为带来源待核验线索，不直接改策略评分/阈值。
 - **分支冲突预防**：本轮记录 UnitStore 健康事件路线 PR #20→#21→#23，与 JSONL 路线 PR #19→#22 的区别；两条路线保持隔离，任何接手 AI 必须实时核实 base/head，不可擅自混合。
 - **能力边界**：GitHub 仓库能成为共同可读事实源，但不能保证各 AI 平台自动收到更新；每个 AI 必须主动读取最新 README/PROGRESS 和 GitHub 回执。没有实际连接/调用的模型不得写成已交叉审查。
-- **文档验证**：新增 `docs/AI_HANDOFF.md`，README 增加固定读取顺序和唯一入口，PROGRESS 增加本接力快照；三份文件均已提交并回读。此项是协作文档机制落地，不是四个平台自动同步的端到端实测。
+- **文档验证**：新增 `docs/AI_HANDOFF.md` 和根目录 `SYSTEM_OVERVIEW.md`；README 增加固定读取顺序，PROGRESS 增加接力快照；四份文件均已提交并回读。此项是协作/系统地图文档落地，不是四个平台自动同步的端到端实测。
