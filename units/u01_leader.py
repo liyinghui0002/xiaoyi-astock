@@ -123,7 +123,7 @@ class U01Leader(UnitBase):
                            f"成交额{round(s['amount'] / 1e8, 2)}亿，换手{s['turnover']}%"),
                 "evidence": ev, "fact_ref": fact_ref,
                 "source_ids": ["fact:market_all", "sina_kline"],
-                "source_timestamp": str(s.get("ticktime") or "missing"),
+                "source_timestamp": sources.quote_source_timestamp(s),
                 "risks": risks,
                 "invalid_conditions": [
                     f"收盘跌破5日均线({feat.get('ma5')})" if feat.get("ma5") else "跌破5日均线",
