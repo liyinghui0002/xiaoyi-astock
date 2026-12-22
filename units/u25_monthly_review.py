@@ -9,6 +9,7 @@ from collections import Counter
 from typing import Any
 
 from core import pool
+from core.clock import today_str
 from core.unit import UnitBase
 
 STRATEGY_UNITS = ["u01_leader", "u02_second_leader", "u03_old_leader", "u04_ambush",
@@ -26,13 +27,16 @@ class U25MonthlyReview(UnitBase):
     uses_facts = ()
 
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
-        # 池历史按月聚合
+        # 池历史按as_of截断；历史评估不得读入目标日之后的输出。
+        as_of = str(p.get("as_of") or today_str())[:10]
         month_counter: Counter = Counter()
         ver_counter: Counter = Counter()
         unit_days: dict[str, set] = {}
         for uid in STRATEGY_UNITS:
             for r in pool.read_output_history(uid, mode=self.mode):
                 dd = r.get("data_date") or ""
+                if not dd or dd[:10] > as_of:
+                    continue
                 month = dd[:7]
                 if month:
                     month_counter[month] += 1
@@ -75,6 +79,7 @@ class U25MonthlyReview(UnitBase):
         }
         coverage = {"months": len(months), "span": f"{months[0]}~{months[-1]}",
                     "units_active": len(unit_days), "accumulating": accumulating,
+                    "as_of": as_of, "history_cutoff": "data_date<=as_of",
                     "limitation": "系统刚上线，月度口径数据积累中"}
         return {"status": "success",
                 "boxes": {"raw": raw + [{**item, "box": "raw"}], "watch": [{**item}]},
