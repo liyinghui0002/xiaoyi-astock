@@ -1716,3 +1716,11 @@ U09在既有Candidate-T分析证据中增加可选字段`minute_window_observati
 该Runner证明的是当前真实行情输入下的隔离模式联合运行能力，不是生产状态写入验证，也不是跨交易日长期稳定性证明。应继续结合既定盘中启动点检查自然触发、排队、实际启动、耗时、输入覆盖和输出变化。
 
 盘中临时观察workflow主组（ID `463424770`）与补充组（ID `463449745`）在main均为active，配置保留原13个北京时间计划点，且各workflow内部cron间隔不少于5分钟。但Actions当前运行列表只查到旧的workflow_dispatch记录，schedule事件查询为0；没有证据证明新workflow已经自然触发。不得将active状态当作调度成功，也不得未经证据把缺失归因于代码、行情源或队列。需继续查明GitHub schedule触发层并在后续交易日逐点核对。 
+
+
+### 联合链路回执补充（2026-12-22 14:00隔离Runner）
+
+- U09本轮读取全市场market_all事实（fact_id `market_all:2026-12-22:618c92e3bbf91ba6`），订阅U01/U02/U03/U04/U06/U07六个策略单元；输入33个候选、实际评估10个，minute_fail=0，写入watch 10条与recommend 10条。该回执证明本轮U09与上游事实及六策略候选池发生了实际数据连接；不等于未来收益回标已实现。
+- U18本轮读取market_all事实，afternoon、replay=false，覆盖12只，quote_fail=0、minute_fail=0，写入watch 12条、alerts=13；其本轮耗时约11秒。该结果属于隔离测试模式的真实行情观察，不等于生产盘中每个既定启动点都已自然触发。
+- U16回执明确watchlist=0，strategy_units列出七个上游策略单元并生成准备清单；因此是上游候选尚未形成时的无样本/跳过状态，不应据此判定预热单元功能不合格。U17回执明确phase=afternoon，集合竞价职责仅在9:15–9:30运行，故当前时段skipped是时段约束，不是故障。
+- 以上按整体链路区分“有输入并完成处理”“无上游候选”“不在职责时段”三种情况，不能将所有skipped合并为单元失败。
