@@ -48,6 +48,20 @@ def source_time_evidence(row: dict[str, Any]) -> dict[str, str]:
     return {"precision": "missing", "source_timestamp": "missing"}
 
 
+def source_time_audit(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """Count provider time precision from actual timestamp evidence, by source."""
+    audit: dict[str, Any] = {"full_datetime": 0, "time_only": 0, "missing": 0, "by_source": {}}
+    for row in rows:
+        precision = source_time_evidence(row)["precision"]
+        audit[precision] += 1
+        source = str(row.get("source") or "unknown")
+        per_source = audit["by_source"].setdefault(
+            source, {"full_datetime": 0, "time_only": 0, "missing": 0}
+        )
+        per_source[precision] += 1
+    return audit
+
+
 def aggregate_intraday_bars(ticks: list[dict[str, Any]], interval_minutes: int) -> list[dict[str, Any]]:
     """Aggregate ordered provider minute ticks into OHLC bars with guarded volume deltas.
 
