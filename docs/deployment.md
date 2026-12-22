@@ -90,7 +90,7 @@ GitHub 网页 → Actions → xiaoyi-scheduled-run → Run workflow：
 ### 4. 当前结论与未验证边界
 
 - 当前已证实：工作流 active；手动运行链路可成功；本次可见运行记录中没有 2026-12-22 schedule 事件；主线 Runner 旧版存在生命周期异常隔离缺口；Runner 旧版还会丢弃单元跳过说明。
-- 当前未证实：GitHub 内部调度服务对具体 cron slot 的处理原因。仓库 Actions permissions 设置接口不在当前连接器可读取范围；但工作流手动执行已成功，Actions 并非整体关闭。关联 cron 的提交者与手动触发者均为 liyinghui0002，未发现 actor 失效迹象，但无法读取 GitHub 后台调度队列/账号管理状态作最终排除。
+- 当前未证实：GitHub 内部调度服务对具体 cron slot 的处理原因。仓库 Actions permissions/Policies 设置接口不在当前连接器可读取范围。手动执行成功只能证明 Actions 并非整体关闭，不能排除仓库/账户/组织级 workflow execution policy 允许 workflow_dispatch、却限制 schedule 事件；这是尚未核实的重点候选。关联 cron 的提交者与手动触发者均为 liyinghui0002，未发现 actor 失效迹象，但无法读取 GitHub 后台调度队列/账号管理状态作最终排除。若需最终确认，需在仓库 Settings → Actions → Policies 检查允许事件与 actor 规则，并确认账户/组织级策略未覆盖。
 - 不以手动生产触发代替自动触发修复；不修改 cron 时间、不动 main、不合并 PR。PR #30 的回执可观测性与 Runner 生命周期隔离定向测试已通过 8/8；仍未合入 main。下一步按 U14 数据供给及其下游单元逐项检查当天数据日期、输入事实、输出、持久化和恢复。
 
 ### 5. runtime-data 真实状态回读（2026-12-22）
