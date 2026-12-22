@@ -3,7 +3,7 @@
 铁律：
 - 这里只做"取数与字段映射"，返回的数据必须带 source 与源时间信息；
 - 不做任何业务判断；单源失败抛 FetchError，由调用方降级；
-- 时间戳若源未提供日期，用 mark_date 参数补上"数据归属日期"，禁止混入未来信息。
+- 只有源端提供完整日期时间或明确 date/time 字段时才生成 source_timestamp；time-only ticktime 原样保留，data_date 单独记录，禁止用采集日伪造源时间。
 """
 from __future__ import annotations
 
