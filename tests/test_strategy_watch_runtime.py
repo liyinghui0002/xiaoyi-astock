@@ -11,7 +11,7 @@ from core import sources
 UNITS=("u01_leader","u02_second_leader","u03_old_leader","u04_ambush","u06_demon_radar","u07_omission_scan")
 
 def market_row(uid):
-    r={"symbol":"sh600001","code":"600001","name":"测试科技","change_pct":2.0,"amount":300_000_000,"turnover":8.0,"nmc":1_000_000,"high":11.0,"low":10.0,"prev_close":10.0,"price":10.5,"ticktime":"2026-12-22 10:00:00"}
+    r={"symbol":"sh600001","code":"600001","name":"测试科技","change_pct":2.0,"amount":300_000_000,"turnover":8.0,"nmc":1_000_000,"high":11.0,"low":10.0,"prev_close":10.0,"price":10.5,"ticktime":"10:00:00","source_timestamp":"2026-12-22 10:00:00"}
     if uid in ("u01_leader","u02_second_leader"): r.update(change_pct=5.0,amount=900_000_000,turnover=12.0,nmc=2_000_000)
     if uid=="u06_demon_radar": r.update(change_pct=8.0,amount=500_000_000,turnover=8.0,nmc=1_000_000)
     return r
