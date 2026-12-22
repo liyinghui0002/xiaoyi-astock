@@ -12,6 +12,7 @@ import core.config as config
 import core.facts as facts
 import core.pool as pool
 from core import sources
+from core.clock import today_str
 
 
 class AnnouncementRuntimeTests(unittest.TestCase):
@@ -87,7 +88,7 @@ class AnnouncementRuntimeTests(unittest.TestCase):
                 self.assertTrue(any(x["kind"] == "market_all" for x in receipt["consumed_facts"]))
                 self.assertEqual(receipt["coverage"]["fetch_ok"], 1)
                 self.assertEqual(receipt["coverage"]["bulletins_total"], 1)
-                self.assertEqual(receipt["coverage"]["retrieved_at"][:10], "2026-12-22")
+                self.assertEqual(receipt["coverage"]["retrieved_at"][:10], today_str())
 
                 test_db = units_data / "u10_announcement" / "state.test.sqlite"
                 production_db = units_data / "u10_announcement" / "state.sqlite"
