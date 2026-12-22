@@ -41,3 +41,4 @@ jobs:
         run: |
           python -m unittest discover -s tests -p "test_fact_lineage.py" -v
           python -m unittest discover -s tests -p "test_candidate_t_watch_input.py" -v
+          python -m unittest discover -s tests -p "test_candidate_t_runtime.py" -v
