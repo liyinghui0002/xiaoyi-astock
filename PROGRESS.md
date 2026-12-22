@@ -448,3 +448,11 @@
 - **U18 E-38已关闭**：修复source_timestamp读取后，合成CLI Runner 50968493508与真实U18 Runner 50968488886 / job 157347814225 Success。真实U14 market_all 5582行，U18在noon阶段replay=false扫描浦发银行、平安银行；quote_fail=0、minute_fail=0；两只股票源时间均持久化为2026-12-22 11:30:00，分钟末笔时间1130，VWAP分别10.482/11.733，测试库/池写入成功，生产路径不存在。没有显著异动告警，说明本轮观察结果平稳，不是单元没有运行。
 - **U19真实数据集成通过**：Runner 50968399216 / job 157347521723 Success；U14真实采集market_all与boards_concept两类facts，U19消费同一轮fact_id/fact_version，并实际请求腾讯分钟数据。浦发银行、平安银行各返回121条分钟记录，half_day_rising均为true，minute_fail=0，复核结果均为确认；测试数据库/测试池发布成功，生产库/生产池未创建。候选来自明确标记的测试夹具，不代表正式选股推荐；U19只给第二意见，不修改上游结果。
 - **当前完整CLI隔离运行覆盖：19/27（U01–U19）**。U18/U19均已通过合成CLI测试；U18另完成真实U14→U18数据链路，U19完成真实U14事实+腾讯分钟数据链路。U20–U27继续推进。
+
+
+### U20午后动态观察单元（合成CLI与真实分钟数据集成Runner待验）
+
+- 回读U20现有逻辑：午后成交量占比、午盘后价格变化、收盘后/非午后replay标记；不修改原有40%量能和+1.0%拉升阈值。
+- 新增 tests/test_afternoon_runtime.py：真实CLI run u20_afternoon_watch --test，模拟afternoon阶段验证午后量能占比、午盘后涨跌、信号发布；模拟noon阶段验证replay=true、没有午后分钟数据时不生成假信号。
+- 新增 ci/run_afternoon_live_test.py 与独立工作流 afternoon-live-test：U14先采真实market_all，测试候选从test共享池输入，U20调用真实腾讯分钟接口；根据实际执行时段标注afternoon/replay，不强制伪造午后阶段。
+- Runner待回查。
