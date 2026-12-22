@@ -54,6 +54,25 @@ class MonthlyReviewRuntimeTests(unittest.TestCase):
                 append_history(pool_root, "u01_leader", "2026-12-22", "v2.0.0")
                 append_history(pool_root, "u02_second_leader", "2026-12-21", "v2.0.0")
                 append_history(pool_root, "u09_candidate_t", "2026-12-22", "v2.1.0")
+                pool.publish(
+                    "u24_weekly_review",
+                    {"kind": "weekly_review", "ranking": [
+                        {"unit": "u01_leader", "avg_ret_pct": 5.0, "samples": 4}],
+                     "evaluated": 4, "pending": 2, "kline_fail": 1},
+                    mode="test", rule_version="fixture", run_id="fixture-u24",
+                )
+                pool.publish(
+                    "u19_double_check",
+                    {"kind": "double_check", "confirmed": [{"symbol": "sh600001"}, {"symbol": "sz000002"}],
+                     "doubted": [{"symbol": "sh600003"}]},
+                    mode="test", rule_version="fixture", run_id="fixture-u19",
+                )
+                pool.publish(
+                    "u26_learning",
+                    {"kind": "learning", "new_cases": 3,
+                     "verified": {"success": 1, "fail": 1, "pending": 1}, "library_total": 20},
+                    mode="test", rule_version="fixture", run_id="fixture-u26",
+                )
                 stdout = io.StringIO()
                 with contextlib.redirect_stdout(stdout):
                     code = cli.main(["run", "u25_monthly_review", "--test"])
@@ -79,6 +98,21 @@ class MonthlyReviewRuntimeTests(unittest.TestCase):
                 self.assertEqual(payload["months"], ["2026-11", "2026-12"])
                 self.assertFalse(payload["accumulating"])
                 self.assertEqual(len(payload["upgrade_ideas"]), 3)
+                linked = payload["linked_reviews"]
+                self.assertEqual(linked["month"], "2026-12")
+                self.assertEqual(linked["weekly"]["reports"], 1)
+                self.assertEqual(linked["weekly"]["evaluated"], 4)
+                self.assertEqual(linked["weekly"]["pending"], 2)
+                self.assertEqual(linked["weekly"]["kline_fail"], 1)
+                self.assertEqual(linked["double_check"]["confirmed_published"], 2)
+                self.assertEqual(linked["double_check"]["doubted_published"], 1)
+                self.assertIn("不计算确认率", linked["double_check"]["rate_note"])
+                self.assertEqual(linked["learning"]["new_cases"], 3)
+                self.assertEqual(linked["learning"]["verified"], {"success": 1, "fail": 1, "pending": 1})
+                self.assertEqual(linked["learning"]["latest_library_total"], 20)
+                self.assertEqual(receipt["coverage"]["u24_reports"], 1)
+                self.assertEqual(receipt["coverage"]["u19_review_runs"], 1)
+                self.assertEqual(receipt["coverage"]["u26_learning_runs"], 1)
 
     def test_u25_single_month_history_is_explicitly_accumulating(self):
         with tempfile.TemporaryDirectory(prefix="xiaoyi-u25-one-month-") as tmp:
