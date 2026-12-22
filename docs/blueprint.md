@@ -1965,3 +1965,11 @@ Candidate-T必须区分“策略研究观察资格”与“当前具备日内做
 - 首轮CI Run `51014455932`/`51014465928`曾失败，根因是测试错误地断言U27不应读取U08公开输出引用；测试夹具将哨兵内容写入共享公开池，U27读取公开输出列表，但谱系只保存U08输出的元数据引用、不复制payload。已修正为检查lineage引用不包含哨兵/私有payload，后续CI通过。不是发现U08真实持仓泄露。
 - 全市场真实行情隔离Runner `51014732756`，head `c0fde5732d3fb587f15b0e5e842401b7b7ad0a3a`，截至本次回查仍in_progress。该head已包含core/pool.py、core/unit.py和run_group.py谱系实现及U09全量后置顺序；不能提前宣称真实全市场谱系验收通过。
 - 发现原all-market workflow push path未包含`core/unit.py`，已补入触发路径，确保UnitBase基座变化会触发全市场隔离Runner。
+
+
+### 2026-12-22｜全市场消费谱系审计增强与稳定回执字段
+
+- `ci/run_all_market_live_test.py`新增`output_lineage_audit`：对本轮每个公开单元回执检查`consumed_outputs`字段；对每个成功发布的输出核对latest记录run_id与本轮回执一致、lineage.status=tracked、事实/输出引用结构有效，拒绝payload被复制进消费引用。回归测试覆盖tracked正向与untracked/run_id错配反向。
+- 真实隔离Runner `51014732756` completed/success：5,582只、56/56页、26/26公开单元、24 success、2职责/时段skipped、0 failed；U09六源全部fresh，消费引用6条，U07后置运行顺序正确；U06实际读取U11/U13，U13匹配1只。该Runner回执已验证实际消费者引用，但早于机器审计脚本。
+- 发现早期phase skip在进入analyze前返回，原先不带consumed_facts/consumed_outputs字段；为保证回执契约稳定，UnitBase初始回执现在固定包含两类空数组。新增`test_unit_lineage_receipt.py`覆盖该路径，fact-lineage Run `51015736517` completed/success。
+- 带机器谱系审计的全市场Runner `51015640290`（head `9f11b9902080fcfc744672d6612563660b42cb8e`）截至本次回查仍in_progress；更早的`51015374667`也仍在执行。不得把前一轮成功替代最新机器审计结果。
