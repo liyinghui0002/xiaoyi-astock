@@ -92,3 +92,11 @@ GitHub 网页 → Actions → xiaoyi-scheduled-run → Run workflow：
 - 当前已证实：工作流 active；手动运行链路可成功；本次可见运行记录中没有 2026-12-22 schedule 事件；主线 Runner 旧版存在生命周期异常隔离缺口；Runner 旧版还会丢弃单元跳过说明。
 - 当前未证实：GitHub 内部调度服务对具体 cron slot 的处理原因。仓库 Actions permissions 设置接口不在当前连接器可读取范围；但工作流手动执行已成功，Actions 并非整体关闭。关联 cron 的提交者与手动触发者均为 liyinghui0002，未发现 actor 失效迹象，但无法读取 GitHub 后台调度队列/账号管理状态作最终排除。
 - 不以手动生产触发代替自动触发修复；不修改 cron 时间、不动 main、不合并 PR。PR #30 的回执可观测性与 Runner 生命周期隔离定向测试已通过 8/8；仍未合入 main。下一步按 U14 数据供给及其下游单元逐项检查当天数据日期、输入事实、输出、持久化和恢复。
+
+### 5. runtime-data 真实状态回读（2026-12-22）
+
+- runtime-data 分支当前 facts 目录只存在 market_all/2026-12-21；U14 latest.json 的 data_date=2026-12-21，published_at=2026-12-21 23:35:02。U01/U09 最新公开输出也均为 2026-12-21。
+- U18/U20/U21 最新输出的 phase 均为 afterhours，且 replay=true；这属于前一晚复盘口径，不是 2026-12-22 盘中实时数据。
+- 2026-12-21 23:34 的手动 all 组中，U16 的 coverage.watchlist=0、fact_date=2026-12-21；U17 的 coverage.phase=afterhours 且 skipped。由于 all 组在盘后按固定分组顺序执行，U16 先于本轮 U01–U07 策略执行，U17 又处于竞价窗口外；这次 all 运行不能当作 08:40 盘前预热或 09:20 竞价的真实窗口验收。
+- U17 在该次运行没有共享池输出目录；U16 发布了空 watchlist。U26 在较早的 afterhours 单组运行中因 new_cases=0 skipped，稍后的 all 组运行则新增 15 个案例（13 success、2 pending）。这些差异说明 skipped 可能是运行窗口、输入先后顺序或历史增量状态导致，不应简单视为故障。
+- 当前 runtime-data 没有 2026-12-22 的 market_all facts 或单元输出；这与今天未见 schedule 事件的证据一致。当前不能把 12-21 的历史候选/复盘输出当成 12-22 的实时推荐。
