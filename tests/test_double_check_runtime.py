@@ -185,6 +185,7 @@ class DoubleCheckRuntimeTests(unittest.TestCase):
 
 
     def test_u19_runs_when_optional_u13_fund_flow_output_is_absent(self):
+        fixture_date = today_str()
         with tempfile.TemporaryDirectory(prefix="xiaoyi-u19-no-flow-") as tmp:
             root = Path(tmp)
             data = root / "data"
