@@ -7,6 +7,7 @@ AkShare is imported lazily and is not a mandatory dependency of Xiaoyi.
 from __future__ import annotations
 
 import importlib
+from importlib import metadata
 import json
 import math
 import re
@@ -147,6 +148,13 @@ class AkShareCapitalFlowProvider:
         self._ak = ak_module
 
     @property
+    def version(self) -> str:
+        try:
+            return metadata.version("akshare")
+        except metadata.PackageNotFoundError:
+            return "unknown"
+
+    @property
     def ak(self):
         if self._ak is None:
             try:
@@ -262,6 +270,7 @@ def collect_vendor_flow_evidence(provider: Any, symbols: list[str], fact_date: s
         "eastmoney": {"status": "not_attempted", "symbols_attempted": 0,
                       "valid_amount_rows": 0, "failure_count": 0},
         "records": 0,
+        "adapter_version": str(getattr(provider, "version", "unknown")),
         "verification": "all_vendor_estimates_remain_unverified",
     }
     try:
@@ -271,6 +280,7 @@ def collect_vendor_flow_evidence(provider: Any, symbols: list[str], fact_date: s
         for row in rows:
             item = normalize_ths_row(row, fact_date)
             if item and item["symbol"] in symbols:
+                item["adapter_version"] = audit["adapter_version"]
                 evidence.setdefault(item["symbol"], []).append(item)
                 matched.add(item["symbol"])
                 if item["amount_yuan"] is not None:
@@ -295,6 +305,7 @@ def collect_vendor_flow_evidence(provider: Any, symbols: list[str], fact_date: s
                 key=lambda row: (_date_evidence(row).get("data_date") or ""),
             )
             item = normalize_eastmoney_row(dated_rows[-1], symbol, fact_date)
+            item["adapter_version"] = audit["adapter_version"]
             evidence.setdefault(item["symbol"], []).append(item)
             if item["amount_yuan"] is not None:
                 audit["eastmoney"]["valid_amount_rows"] += 1
