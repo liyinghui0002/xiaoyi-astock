@@ -862,7 +862,7 @@
 - 28组测试合计117项通过；compile touched units、import touched units、Run fact lineage and unit runtime tests全部成功。
 - U13专项：test_fund_flow_runtime 3/3通过（含供应商估算增量、缺依赖不阻断代理），test_capital_flow_sources 10/10通过（新增adapter_version留痕）（金额单位、THS/Eastmoney、日期精度、错配、过期、单源失败、私有轮换游标）。
 - U09/U10/U19/U23/U06跨单元日期夹具修复全部通过；业务same-date/freshness校验未修改。E-81语法修复后的compile/import成功。
-- 以上只证明fixture和单元/集成测试通过；不证明真实THS/Eastmoney接口可用或可信。all-market-live-test Run 51123739414在当前HEAD 0965778上执行中，待单独回执。
+- 以上只证明fixture和单元/集成测试通过；不证明真实THS/Eastmoney接口可用或可信。all-market Run 51123739414及adapter_version基线Run 51125259195均已completed/success，均为真实行情事实+test隔离模式，不代表生产schedule或供应商源验证。
 
 
 ### U13全市场隔离Runner最终回执（2026-12-23）
@@ -880,7 +880,7 @@
 - fact-lineage Run 51125341990（push）completed/success，SHA=23df1f48cb4ba3f4cdb94268f692bee4e098261f；28组、117项测试通过；test_capital_flow_sources 10/10，test_fund_flow_runtime 3/3。
 - PR Run 51125364649 completed/success。
 - THS即时接口曾出现13列/字段名漂移问题（AKShare issues #5130/#5777）；当前适配器按单源失败隔离，不能因此阻断原代理。
-- all-market复验Run 51125259195在代码SHA bedcb7b54ba40cb175b94f544bb42e66d601088c执行中；未完成前不标记通过。
+- all-market复验Run 51125259195在代码SHA bedcb7b54ba40cb175b94f544bb42e66d601088c completed/success；26公开单元24 success/2 skipped/0 failed，U13默认关闭供应商时代理路径正常。
 
 
 ### U13 adapter_version代码基线全市场隔离复验（2026-12-23）
