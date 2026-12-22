@@ -2052,3 +2052,16 @@ Candidate-T必须区分“策略研究观察资格”与“当前具备日内做
 - Run `51024416247` completed/success：26个公开单元24 success、2 skipped、0 failed；U08私有持仓不纳入公共Runner；生产数据库和共享输出无写入。
 - U14 5,582行、对账差0、quality_status=ok；新浪一页失败后腾讯fallback成功补齐100行。源时间字段仍按源端实际精度标记，不为fallback行伪造time-only或完整timestamp。
 - U09 5m/30m bar计数与分钟窗口审计通过；U09前瞻和U07跨日回标计数为0，是隔离新库没有历史样本的预期，不得解读为真实标签/复盘已产生。
+
+
+# 六十一、共享日内bar事实与数据质量边界
+
+1. U09对实际获取到的候选分钟tick生成5m/30m OHLC后，将有效bar以独立intraday_bars事实写入共享池；每条记录包含symbol、data_date、interval、bar起止时间、tick_count、coverage_status、来源精度及market_all fact_version引用。
+2. 该共享事实只覆盖U09实际采集的候选/历史待回标标的，不代表全市场覆盖；其他单元按需读取，不重复采集同一候选分钟数据。暂不建设全市场分钟轮询，避免未评估存储与请求成本。
+3. 腾讯分钟接口仅提供time-only时，bar时间不自行补日期；业务日期继承对应market_all.data_date，source_timestamp保持missing。
+4. 累计量额与单bar增量分开：首根bar无基线、观察桶不连续、午休/长缺口、累计值重置或字段缺失时，delta=null并写状态；仅相邻桶且累计值有效单调时计算差值。该delta仍是供应商单位，未完成单位口径验证前不得称为交易所真实成交量额。
+5. 重复的同一时间戳只保留该时间戳最后一条供应商记录并计数；乱序tick拒绝整段bar；NaN/Inf或非正价格不参与OHLC。
+6. U14对每条全市场行情分别统计full_datetime、time_only、missing，并按source分组。任何源端缺失都不使用collected_at填充。
+7. U07跨日遗漏样本只有在前后价格有效可比、日期有效且确实跨日时才生成history；否则保留pending，等待后续快照，不提前消费raw复盘键。
+8. 当前仅做U09候选级共享bar事实，不扩展全市场bar扫描；先积累真实盘中覆盖与消费证据，再评估全市场扩展。
+
