@@ -42,6 +42,16 @@ class ForwardLabelTests(unittest.TestCase):
         store = FakeStore()
         self.assertEqual(_pending_forward_symbols(store, "2026-12-22", "new-run"), ["sh600001"])
 
+    def test_lunch_break_gap_does_not_masquerade_as_forward_minutes(self):
+        ticks = [
+            {"time": "10:00", "price": 10.0},
+            {"time": "11:30", "price": 10.2},
+            {"time": "13:00", "price": 10.3},
+        ]
+        labels = _forward_label_observations(FakeStore(), "sh600001", ticks,
+                                             "2026-12-22", "new-run")
+        self.assertEqual(labels, [])
+
     def test_unordered_ticks_do_not_create_forward_labels(self):
         ticks = [{"time": "10:02", "price": 10.2}, {"time": "10:01", "price": 10.1}]
         self.assertEqual(_forward_label_observations(FakeStore(), "sh600001", ticks,
