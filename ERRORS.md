@@ -243,3 +243,11 @@
 - 根因：测试把UnitBase私有事件证据层与共享池公开摘要层混为一谈。
 - 处理：测试和真实Runner改为从U22自身test SQLite读取evidence_snapshot验证私有归档，再单独验证共享池公开摘要；未修改U22业务代码或隐私边界。
 - 证据：首轮Runner 50969424500 / job 157350897658 与复跑 50969455146 / job 157351002429均复现KeyError；修正提交8d4d27a77e177a26ecb41ae5325e136c74e9962a、Runner 50969527254 / job 157351250962 Success。真实归档Runner 50969527361 / job 157351251884 Success，facts三类、输出副本3份，test路径隔离通过。E-40关闭。
+
+
+### E-41 registry.PLANNED多单元标识与UNITS实际unit_id不一致（2026-12-22，统一修复待Runner复验）
+
+- 现象：U16启动时已暴露PLANNED与UNITS标识不一致；继续回读registry发现U15、U19、U20、U21、U22、U24、U26、U27也存在规划键与实现类unit_id不一致。
+- 定位：UNITS按各实现类的unit_id注册；PLANNED仍保留部分旧命名（如u15_premarket、u19_review、u20_afternoon、u21_close、u22_archive、u24_weekly_eval、u26_self_learning、u27_notify），导致列表/规划标识和真实CLI入口不统一。
+- 处理：PLANNED所有键统一为实现类unit_id；新增test_registry_contract.py，强制断言set(PLANNED)==set(UNITS)且每个类unit_id与键一致。U16历史E-36修复保留，不改任何单元业务逻辑。
+- 证据：统一修复提交c510344712b83873884aa46161b1778078d573b1；契约测试提交8c24db5d2f259667f67af37d9588879004090f86；工作流提交3008930201bb93fcd151463a2d21db7dcd7f4266，等待Runner复验。
