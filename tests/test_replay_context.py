@@ -106,6 +106,28 @@ class ReplayContextTests(unittest.TestCase):
         receipt = ctx.receipt()
         self.assertEqual(receipt["evidence_mode"], "public_reconstruction")
         self.assertFalse(receipt["actual_unit_consumption_proven"])
+        self.assertFalse(receipt["require_collected_by_asof"])
+        self.assertFalse(receipt["collection_gate_applied"])
+        self.assertFalse(receipt["consumed_fact_refs"][0]["archive_had_record_by_as_of"])
+
+    def test_public_reconstruction_source_fixture_records_late_collection(self):
+        url = "https://example.invalid/public-history"
+        ctx = ReplayContext(
+            unit_id="u01_leader", as_of=self.as_of,
+            evidence_mode="public_reconstruction",
+            source_fixtures={url: {
+                "body": "historical body",
+                "source_available_at": "2024-08-20T14:00:00+08:00",
+                "collected_at": "2026-12-23T06:00:00+08:00",
+                "availability_basis": "official_publication_timestamp",
+            }},
+        )
+        with ctx.activate():
+            from core.httputil import fetch
+            self.assertEqual(fetch(url), "historical body")
+        refs = ctx.receipt()["consumed_source_refs"]
+        self.assertEqual(refs[0]["availability_basis"], "official_publication_timestamp")
+        self.assertFalse(refs[0]["actual_historical_consumption_proven"])
 
     def test_proxy_reconstruction_requires_explicit_assumption(self):
         fact = dict(self.fact, source_available_at="2024-08-20T15:00:00+08:00",
