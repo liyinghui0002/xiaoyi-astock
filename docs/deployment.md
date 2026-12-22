@@ -73,3 +73,12 @@ GitHub 网页 → Actions → xiaoyi-scheduled-run → Run workflow：
 5. 分组并发必须等 runtime-data 改成可合并分片或独立产物汇聚，并通过并发冲突测试后再评估。
 
 **当前保护措施暂时保留**：workflow 全局 concurrency、单元私有 SQLite/锁、U08 排除规则。此轮没有进行并发放开或 cron 调整；也没有实测排队时长改善。
+
+
+## 七、单元私有资料与共享池的持久化边界
+
+- 共享池 `facts/` 只承载可公开复用的公共原始事实；`outputs/<uid>/` 只承载单元主动公开的摘要；单元完整资料保存在 `data/units/<uid>/`。
+- 单元可直接使用专用来源、模型或研究接口；共享池 miss/过期不能成为拒绝或阻塞理由。单元自行补采成功后，可选择发布公共事实；仅本单元使用的资料保留私有目录。
+- Actions runner 是临时环境。长期私有文件通过 `ci/snapshot.py` 的 `PRIVATE_ARTIFACTS` 显式白名单中转；本分支已登记 U26 `cases.jsonl`。新增文件须同时登记并加测试，不允许任意目录全量上传。
+- U08 Position-T 整个目录永不进入 runtime-data；测试库/测试目录/日志/锁文件仍排除。
+- 本分支新增 U11 在共享板块事实缺失时自行调用来源适配器补采，不再要求 U14 先运行。
