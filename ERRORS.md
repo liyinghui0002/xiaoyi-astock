@@ -340,8 +340,8 @@
 - 现象：真实U14新浪全市场行只提供时分秒ticktime；U01/U02/U03/U04/U06/U07/U08/U09/U12/U13/U16/U19/U20/U21直接把ticktime写入source_timestamp。U17读取sina_quotes时错误读取不存在的ticktime；U18在实时报价缺失、回退market_all行时也可能把time-only ticktime写入source_timestamp。U10公告列表页无发布时间，却把today_str()日期写入source_timestamp；U15可能把仅时分秒或hk realtime写入该字段；U22/U23/U24/U25把归档/复盘日期或周期标签写入source_timestamp。
 - 根因：各单元局部复制时间字段，未统一遵循数据时间三分离；把时分秒、日期或周期标签当成完整源时间戳。
 - 修复：core/sources.py新增quote_source_timestamp()，仅接受完整YYYY-MM-DD HH:MM:SS/ISO日期时间，或明确date+time组合；time-only ticktime返回missing。相关行情策略单元、U17/U18/U15/U22改用该规范化函数；U10无发布时间时写missing，U23/U24/U25的日期/周期信息不再写入源时间字段。不改策略评分、筛选、阈值或推荐判断。
-- 测试：新增规范化测试；更新U01–U09、U17/U18与U08私有持仓隔离测试，区分完整source_timestamp与time-only ticktime。当前最终代码提交触发的Runner 50982166241（fact-lineage-tests）与50982166226（all-market-live-test）截至13:34仍queued，尚无最终测试结果。
-- 状态：代码修复已提交隔离分支；等待Actions队列启动并取得最终回执。
+- 测试：新增规范化测试；更新U01–U09、U17/U18与U08私有持仓隔离测试，区分完整source_timestamp与time-only ticktime。首次CI Run 50982166241失败原因仅为U15旧测试仍期待time-only值写入source_timestamp；修正测试为missing并断言原time仍保留在evidence后，Runner 50982671014 / job 157394245065 Success。日志确认规范化测试、U08、U15、U18及其余单元runtime测试通过，编译和导入步骤通过。
+- 状态：E-51代码与专项测试已修复验证；全市场真实隔离Runner 50982166226仍在运行，等待确认所有公开单元回执。
 
 ### E-52 分支push触发工作流扇出造成Actions队列积压（2026-12-22，流程修正中）
 
@@ -349,4 +349,4 @@
 - 根因：本轮把相关文件拆成多次GitHub提交，触发重复的push工作流扇出；这属于本轮提交节奏不当，不是业务代码故障。高队列负载可能影响schedule时效，但尚未证明是13:22/13:32/13:36未见schedule回执的唯一原因。
 - 绕行：文档更新改用commit message包含[skip ci]；已验证文档提交c601bffcd03a3c122fc2d09713b6f974da232eb4的push事件未产生新workflow runs。后续相关代码尽量合并成一次最小提交，再用一组完整CI和all-market Runner验收。
 - 限制：当前连接的GitHub工具未提供取消queued workflow run的操作；不冒险修改/禁用小艺已有工作流，不要求用户手动取消。先等待现有队列自然执行并回读。
-- 状态：文档提交扇出已抑制；历史队列尚未消化，等待Runner状态变化。
+- 状态：文档提交扇出已抑制；新测试文件提交只触发fact-lineage-tests（Run 50982671014），已Success；旧的all-market Runner 50982166226仍在运行，历史队列尚未完全消化。
