@@ -12,9 +12,15 @@ FACT_SYMBOL = "__FACT__"
 SOURCE_SYMBOL = "__SOURCE__"
 
 
-def build_replay_context(manifest: dict[str, Any]) -> ReplayContext:
+def build_replay_context(manifest: dict[str, Any], *, unit_id: str) -> ReplayContext:
     if not manifest.get("manifest_sha256") or not manifest.get("accepted_features"):
         raise ValueError("validated_pit_manifest_with_features_required")
+    body = {key: value for key, value in manifest.items()
+            if key not in {"manifest_sha256", "status"}}
+    if canonical_sha256(body) != manifest["manifest_sha256"]:
+        raise ValueError("manifest_hash_mismatch")
+    if not unit_id:
+        raise ValueError("unit_id_required")
     facts: dict[str, dict[str, Any]] = {}
     source_fixtures: dict[str, dict[str, Any]] = {}
     for row in manifest["accepted_features"]:
@@ -57,7 +63,7 @@ def build_replay_context(manifest: dict[str, Any]) -> ReplayContext:
         else:
             raise ValueError("unsupported_pit_evidence_symbol_namespace")
     return ReplayContext(
-        unit_id=manifest["strategy"].get("unit_id", ""),
+        unit_id=unit_id,
         as_of=manifest["as_of"],
         facts=facts,
         source_fixtures=source_fixtures,
@@ -81,9 +87,7 @@ def run_unit_with_pit(
         raise ValueError("runtime_code_sha_does_not_match_manifest")
     if canonical_sha256(unit.params) != strategy.get("parameter_sha256"):
         raise ValueError("runtime_parameter_sha_does_not_match_manifest")
-    manifest_with_unit = copy.deepcopy(manifest)
-    manifest_with_unit["strategy"]["unit_id"] = unit.unit_id
-    replay = build_replay_context(manifest_with_unit)
+    replay = build_replay_context(manifest, unit_id=unit.unit_id)
     if replay.unit_id != unit.unit_id:
         raise ValueError("pit_manifest_unit_id_mismatch")
     receipt = unit.run(replay_context=replay)
