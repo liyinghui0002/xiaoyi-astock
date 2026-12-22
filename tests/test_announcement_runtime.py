@@ -23,6 +23,7 @@ class AnnouncementRuntimeTests(unittest.TestCase):
         )
         with patch.object(sources, "fetch", return_value=page):
             items = sources.bulletins("600001", limit=1)
+        self.assertEqual(sources._bulletin_row_publish_date(page, page.index("<a"), page.index("</a>")), "2026-12-22")
         self.assertEqual(items[0]["publish_date"], "2026-12-22")
         self.assertEqual(items[0]["id"], "123")
 
