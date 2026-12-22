@@ -233,4 +233,4 @@
 - 定位：首轮Runner 50969077178 / job 157349748237中，完整尾盘样本测试通过；上午-only样本测试失败，尾盘拉升计数实际为1而预期0。
 - 根因：U21原实现直接取ticks[-tail_vol_window:]，没有按14:30后的时间窗口过滤；121条上午tick也满足len(ticks)>=20，因此会把上午末段当成尾盘。
 - 处理：先把源时间统一去冒号/日期前缀，再只保留time>=14:30的tick；只有尾盘窗口内tick数量达到tail_vol_window才计算尾盘涨跌和量能倍数；head改为尾盘窗口之前的数据。保留既有tail_up/tail_down阈值、tail_vol_window与模式分档，不改策略规则。
-- 证据：修复提交9dae2c297c37ca74d26e63b2baa4593b9f1405df；等待修正后CLI Runner复验。真实来源未请求，首轮仅测试夹具。
+- 证据：修复提交9dae2c297c37ca74d26e63b2baa4593b9f1405df后，CLI Runner 50969190154 / job 157350113761 Success，两项测试通过；真实U21 Runner 50969314056 / job 157350525434 Success，noon/replay=true、minute_fail=0、两只股票均无尾盘tick、尾盘pattern全部为正常、published_signals为空。E-39关闭。
