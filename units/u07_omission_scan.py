@@ -139,12 +139,89 @@ class U07OmissionScan(UnitBase):
             watch.append(e)
         cand = cand[: p["candidate_max"]]
 
+        # Cross-day omission review is append-only: revisit yesterday's raw omissions
+        # against today's market snapshot and the five strategy outputs.
+        history_reviews, history_pending = [], 0
+        store = ctx.get("store")
+        if store:
+            prior_raw = store.query(
+                "SELECT id,symbol,name,evidence_snapshot FROM events "
+                "WHERE unit_id=? AND box='raw' ORDER BY id DESC LIMIT 2000",
+                ("u07_omission_scan",),
+            )
+            prior_history = store.query(
+                "SELECT evidence_snapshot FROM events WHERE unit_id=? AND box='history' "
+                "ORDER BY id DESC LIMIT 2000", ("u07_omission_scan",)
+            )
+            reviewed_ids = set()
+            for event in prior_history:
+                try:
+                    ev = __import__("json").loads(event["evidence_snapshot"] or "{}")
+                    if ev.get("reviewed_source_event_id") is not None:
+                        reviewed_ids.add(int(ev["reviewed_source_event_id"]))
+                except (TypeError, ValueError):
+                    continue
+            current_rows = {x["symbol"]: x for x in rows}
+            for event in prior_raw:
+                source_id = int(event["id"])
+                if source_id in reviewed_ids:
+                    continue
+                try:
+                    ev = __import__("json").loads(event["evidence_snapshot"] or "{}")
+                except (TypeError, ValueError):
+                    continue
+                if not ev.get("omitted_by_others"):
+                    continue
+                prior_date = (ev.get("fact_ref") or {}).get("data_date")
+                if not prior_date or prior_date >= fact["data_date"]:
+                    continue
+                current = current_rows.get(event["symbol"])
+                if not current:
+                    history_pending += 1
+                    continue
+                refs = other_strategy_refs.get(event["symbol"], [])
+                old_price = ev.get("price")
+                try:
+                    old_price = float(old_price)
+                    return_pct = round((float(current["price"]) / old_price - 1) * 100, 4) if old_price > 0 else None
+                except (TypeError, ValueError, ZeroDivisionError):
+                    return_pct = None
+                try:
+                    from datetime import date
+                    elapsed_days = (date.fromisoformat(fact["data_date"]) - date.fromisoformat(prior_date)).days
+                except (TypeError, ValueError):
+                    elapsed_days = None
+                history_reviews.append({
+                    "symbol": event["symbol"], "name": current.get("name") or event["name"] or event["symbol"],
+                    "box": "history", "score": None,
+                    "reason": "跨日回看此前被五套策略遗漏的样本；仅记录后续表现与策略是否补发现",
+                    "evidence": {
+                        "reviewed_source_event_id": source_id, "source_data_date": prior_date,
+                        "review_data_date": fact["data_date"], "elapsed_calendar_days": elapsed_days,
+                        "source_price": old_price, "review_price": current.get("price"),
+                        "return_pct_since_omission": return_pct,
+                        "omitted_by_strategies_now": not bool(refs),
+                        "current_strategy_refs": refs,
+                        "review_status": "still_omitted" if not refs else "picked_up_by_strategy",
+                        "original_omission_evidence": ev,
+                    },
+                    "source_ids": [f"u07_event:{source_id}", "fact:market_all", "pool:outputs"],
+                    "source_timestamp": sources.quote_source_timestamp(current),
+                    "risks": ["跨日价格变化不等于可交易收益；未处理分红、复权与盘中路径"],
+                    "invalid_conditions": ["标的代码口径变化或原始价格不可比时不解释收益"],
+                })
+
         boxes = {"raw": raw, "watch": watch, "candidate": cand, "recommend": rec}
+        if history_reviews:
+            boxes["history"] = history_reviews
         if pending:
             boxes["pending"] = pending
         coverage = {"pre_filtered": len(pre), "kline_ok": kline_ok, "kline_fail": kline_fail,
                     "kline_coverage": round(kline_ok / max(len(pre), 1), 2),
                     "omitted_count": sum(1 for i in raw if i["evidence"]["omitted_by_others"]),
+                    "cross_day_reviewed": len(history_reviews), "cross_day_review_pending": history_pending,
+                    "cross_day_picked_up": sum(1 for x in history_reviews if x["evidence"]["review_status"] == "picked_up_by_strategy"),
+                    "cross_day_still_omitted": sum(1 for x in history_reviews if x["evidence"]["review_status"] == "still_omitted"),
                     "strategy_output_coverage": strategy_output_coverage,
                     "fact_date": fact["data_date"]}
         return {
