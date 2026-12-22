@@ -103,6 +103,24 @@ def resolve_group(schedule: str | None, group: str | None) -> str:
     return g
 
 
+def _summary_receipt(receipt: dict) -> dict:
+    """压缩 Runner 回执，但保留跳过原因、时段和诊断说明。"""
+    notes = receipt.get("notes") if isinstance(receipt.get("notes"), dict) else {}
+    compact = {
+        k: receipt.get(k) for k in
+        ("unit_id", "status", "written", "coverage", "published_to_pool",
+         "error", "failure_stage", "error_type", "cleanup_error_type",
+         "previous_status", "run_id", "started_at", "finished_at")
+    }
+    compact.update({
+        "reason": receipt.get("reason") or notes.get("reason"),
+        "phase": receipt.get("phase") or notes.get("phase")
+                 or (receipt.get("coverage") or {}).get("phase"),
+        "notes": notes,
+    })
+    return compact
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--group")
@@ -132,19 +150,7 @@ def main() -> int:
             summary["receipts"].append({"unit_id": uid, "status": "not_implemented"})
             continue
         r = _run_one(uid, cls, args.mode, args.force)
-        notes = r.get("notes") if isinstance(r.get("notes"), dict) else {}
-        # UnitBase 将业务跳过原因放在 notes.reason；必须提升到 Runner 回执，
-        # 否则日志只剩 status=skipped，无法判断是时段门禁还是输入为空。
-        summary["receipts"].append({
-            k: r.get(k) for k in
-            ("unit_id", "status", "written", "coverage", "published_to_pool",
-             "error", "failure_stage", "error_type", "cleanup_error_type",
-             "previous_status", "run_id", "started_at", "finished_at")
-        } | {
-            "reason": r.get("reason") or notes.get("reason"),
-            "phase": r.get("phase") or notes.get("phase") or (r.get("coverage") or {}).get("phase"),
-            "notes": notes,
-        })
+        summary["receipts"].append(_summary_receipt(r))
         print(f"[{now_iso()}] {uid}: {r.get('status')}", flush=True)
 
     statuses = [r.get("status") for r in summary["receipts"]]
