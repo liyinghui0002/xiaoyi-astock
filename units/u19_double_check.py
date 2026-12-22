@@ -95,7 +95,7 @@ class U19DoubleCheck(UnitBase):
                              "board_resonance": board_resonance, "tick_count": len(ticks),
                              "fact_ref": fact_ref},
                 "source_ids": [f"pool:{uid}", "fact:market_all", "tencent_minute"],
-                "source_timestamp": str(s.get("ticktime") or "missing"),
+                "source_timestamp": sources.quote_source_timestamp(s),
                 "risks": ["复核为独立第二意见，不否决原结论；两者冲突时保留分歧记录"],
                 "invalid_conditions": ["原单元失效条件触发时，复核结论同步作废"],
             }
