@@ -502,3 +502,10 @@
 
 
 - **E-41注册表规划ID全量对齐**：回读发现除已修U16外，U15/U19/U20/U21/U22/U24/U26/U27的PLANNED键也保留旧名。已统一所有PLANNED键与实际UnitBase.unit_id，并新增registry contract test防止回归；不改单元业务逻辑。提交 registry c510344712b83873884aa46161b1778078d573b1、test 8c24db5d2f259667f67af37d9588879004090f86、workflow 3008930201bb93fcd151463a2d21db7dcd7f4266，等待Runner复验。
+
+
+### U23每日策略复盘单元（合成CLI与真实池历史集成Runner待验）
+
+- 新增 tests/test_daily_review_runtime.py：真实CLI run u23_daily_review --test，验证追加式共享池历史的今日/昨日数量对比、U19确认数汇总、U12风险标记重叠、空历史零基线输出与测试/生产隔离；不读取其他单元私有SQLite。
+- 新增 ci/run_daily_review_live_test.py 与独立工作流 daily-review-live-test：先U14真实采集market_all/boards_concept，再用明确标记的测试策略输出和风险提示建立共享池历史，U19实际调用腾讯分钟源发布第二意见，最后U23只读池历史生成日报统计。
+- Runner待回读。
