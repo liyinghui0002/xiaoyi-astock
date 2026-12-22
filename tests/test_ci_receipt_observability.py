@@ -40,6 +40,15 @@ class _FakeUnit:
                 "source": "test-feed",
                 "quality_status": "ok",
             }],
+            "consumed_outputs": [{
+                "output_id": "u11_theme_sentiment:run-upstream-001",
+                "unit_id": "u11_theme_sentiment",
+                "run_id": "run-upstream-001",
+                "published_at": "2026-12-22 09:58:58",
+                "data_date": "2026-12-22",
+                "rule_version": "v2.0.0",
+                "lineage_status": "tracked",
+            }],
         }
 
     def close(self):
@@ -77,6 +86,8 @@ class CIReceiptObservabilityTests(unittest.TestCase):
         self.assertEqual(receipt["run_id"], "run-test-001")
         self.assertEqual(receipt["rule_version"], "test-v1")
         self.assertEqual(receipt["consumed_fact_count"], 1)
+        self.assertEqual(receipt["consumed_output_count"], 1)
+        self.assertEqual(receipt["consumed_outputs"][0]["unit_id"], "u11_theme_sentiment")
         fact = receipt["consumed_facts"][0]
         self.assertEqual(len(fact["fact_version"]), 64)
         self.assertEqual(fact["source_timestamp"], "2026-12-22 09:58:55")
@@ -107,6 +118,7 @@ class CIReceiptObservabilityTests(unittest.TestCase):
             saved_unit = saved["receipts"][0]
             self.assertEqual(saved_unit["reason"], "当前时段不匹配")
             self.assertEqual(saved_unit["consumed_facts"][0]["fact_version"], fact["fact_version"])
+            self.assertEqual(saved_unit["consumed_outputs"][0]["output_id"], "u11_theme_sentiment:run-upstream-001")
             self.assertEqual(saved_unit["notes"]["quote_source_timestamp"], "2026-12-22 09:58:55")
 
 
