@@ -2205,3 +2205,8 @@ U10为daily情报单元，U11为intraday题材单元，U12为weekly风险档案�
 ## 2026-12-23｜U12公告线索观察与风险事实分层
 
 U12除原有风险快照外，可把同日U10的监管/股权类公告列表线索放入独立announcement_watch，即使标的未触发快照风险阈值也保留线索。该观察箱不并入high_risk/persistent_risk，不改变风险阈值或策略资格；必须保留来源、事件版本、时间精度与unverified_listing状态。公告正文、监管决定、诉讼文书仍需独立核验后才能升级为历史风险事实。
+
+
+## 2026-12-23｜U12公告观察箱的存储契约
+
+U12的公开共享池字段名为announcement_watch；单元自身SQLite持久化必须映射到UnitStore支持的标准watch箱，保证report可回读。不要为单个单元擅自创建未登记的全局box类型；未核验公告仍与risk/high_risk事实层分离。
