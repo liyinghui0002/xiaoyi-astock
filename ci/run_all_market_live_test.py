@@ -174,6 +174,72 @@ def u09_minute_window_summary(receipt: dict, root: Path = ROOT) -> dict:
     }
 
 
+def output_lineage_audit(receipts: list[dict], root: Path = ROOT) -> dict:
+    """Verify actual shared-output lineage for this exact isolated run."""
+    missing_receipt_fields = []
+    malformed_consumed_refs = []
+    consumed_output_refs = 0
+    for receipt in receipts:
+        uid = receipt.get("unit_id", "unknown")
+        refs = receipt.get("consumed_outputs")
+        if not isinstance(refs, list):
+            missing_receipt_fields.append(uid)
+            continue
+        consumed_output_refs += len(refs)
+        for ref in refs:
+            if not isinstance(ref, dict) or not ref.get("output_id") or "payload" in ref:
+                malformed_consumed_refs.append(uid)
+
+    checked_outputs = []
+    missing_output_files = []
+    mismatched_run_ids = []
+    untracked_outputs = []
+    malformed_lineage = []
+    for receipt in receipts:
+        if not receipt.get("published_to_pool"):
+            continue
+        uid = receipt.get("unit_id")
+        path = root / "data" / "shared_pool-test" / "outputs" / str(uid) / "latest.json"
+        if not path.exists():
+            missing_output_files.append(uid)
+            continue
+        try:
+            record = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            malformed_lineage.append(uid)
+            continue
+        if record.get("run_id") != receipt.get("run_id"):
+            mismatched_run_ids.append(uid)
+        lineage = record.get("lineage")
+        if not isinstance(lineage, dict) or lineage.get("status") != "tracked":
+            untracked_outputs.append(uid)
+            continue
+        if not isinstance(lineage.get("consumed_facts"), list) or not isinstance(
+            lineage.get("consumed_outputs"), list
+        ):
+            malformed_lineage.append(uid)
+            continue
+        if any(not isinstance(x, dict) or "payload" in x for x in lineage["consumed_outputs"]):
+            malformed_lineage.append(uid)
+            continue
+        checked_outputs.append(uid)
+
+    ok = not any((missing_receipt_fields, malformed_consumed_refs, missing_output_files,
+                  mismatched_run_ids, untracked_outputs, malformed_lineage))
+    return {
+        "ok": ok,
+        "receipts_missing_consumed_outputs": missing_receipt_fields,
+        "malformed_consumed_output_refs": malformed_consumed_refs,
+        "published_outputs_expected": sum(1 for x in receipts if x.get("published_to_pool")),
+        "published_outputs_lineage_checked": len(checked_outputs),
+        "consumed_output_refs": consumed_output_refs,
+        "missing_output_files": missing_output_files,
+        "mismatched_output_run_ids": mismatched_run_ids,
+        "untracked_published_outputs": untracked_outputs,
+        "malformed_output_lineage": malformed_lineage,
+    }
+
+
 def main() -> int:
     # Restore only the latest verified public market symbol universe. Never restore
     # unit state databases or shared business outputs into this isolated runner.
@@ -220,6 +286,7 @@ def main() -> int:
     receipts = summary.get("receipts") or []
     by_id = {x.get("unit_id"): x for x in receipts}
     u09_windows = u09_minute_window_summary(by_id.get("u09_candidate_t") or {})
+    lineage_audit = output_lineage_audit(receipts)
     expected = set(UNITS) - PRIVATE
     seen = set(by_id)
     missing = sorted(expected - seen)
@@ -249,6 +316,7 @@ def main() -> int:
             and len(expected) == 26,
         "status_counts": status_counts,
         "u09_minute_windows": u09_windows,
+        "shared_output_lineage": lineage_audit,
         "missing_units": missing,
         "unexpected_units": unexpected,
         "failed_units": failed,
@@ -269,6 +337,7 @@ def main() -> int:
         and not production_dbs and not production_outputs
         and report["isolation"]["test_shared_pool_exists"]
         and (not u09_windows["required"] or u09_windows["ok"])
+        and lineage_audit["ok"]
     )
     return 0 if ok else 6
 
