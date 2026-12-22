@@ -1229,3 +1229,11 @@ U26在已有推荐案例和后续表现追踪基础上，逐步扩展：
 
 
 - 2026-12-23续验：`tests/test_u28_independent_schedule.py`新增runtime-data快照边界测试，确认U28生产`state.sqlite`被打包、`state.test.sqlite`不被打包、U08私有持仓目录仍被排除；Run 51185141916 / Job 158089565169 SUCCESS。仍需在真实U28工作流运行后核验runtime-data restore回读。
+
+
+## 25.1 U28独立自动观察入口启用回执（2026-12-23）
+
+- 用户已明确授权合并PR #33。合并前发现main新增`tests/test_pre_layout_signal.py`与PR同路径冲突；已基于main最新HEAD保留双方测试用例并修复首次CI暴露的缩进问题。
+- 最终CI：Run 51186030183 / Job 158092647739 SUCCESS，45/45；Run 51186040815 / Job 158092682219 SUCCESS，45/45。
+- PR #33 squash merge成功，merge commit `86d47df146ef81477223b9bf4895bd4fd168828a`。main现包含`prelayout`独立组、工作日10:25（北京时间）cron、watchdog补跑、workflow_dispatch及U28状态快照隔离规则。
+- U28仍为独立研究观察单元，不计入正式U01–U27，不改变其他单元评分或调度。首次真实schedule运行、market_all新鲜度、私有SQLite跨workflow回读、20日基线预热和连续运行稳定性尚未验收。
