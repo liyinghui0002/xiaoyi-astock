@@ -675,3 +675,24 @@
 - 修复后Run `51024416247` completed/success；26公开单元24 success/2 skipped/0 failed，U26未再因JSONDecodeError失败。
 - 本次新浪55/56页成功，第28页失败由腾讯fallback 2/2批次补齐100只；最终5,582行、对账差0、quality_status=ok。
 - 结论：公共HTTP坏JSON已由专项单测与真实行情隔离Runner验证；不声称生产自然schedule长期稳定性通过。
+
+
+### E-74 Candidate-T bar累计量额被误读为单bar增量风险（已加保护，CI待回执）
+
+- 风险：分钟源提供的是session累计量额；若直接展示为单根5m/30m成交量额，或跨缺失桶/午休相减，会产生伪增量。
+- 修复：bar保留累计值；仅在相邻观察桶、前后累计值均有效且单调时计算delta。首根bar、桶缺口、累计值重置/缺失均返回null并附状态。
+- 同步补充tick覆盖状态、重复时间戳最后值去重、非有限价格剔除；乱序tick继续拒绝。
+- 新增正反向测试：连续桶delta、首根无基线、午休/缺口、累计重置、重复时间戳、NaN价格。最新测试回执待确认。
+
+### E-75 U14源时间精度统计过粗（已补逐源分类，CI待回执）
+
+- 原有source_time_rows只检查source_time字段，不能区分供应商完整日期时间、仅时分秒、完全缺失，也可能让报表误读为完整时间覆盖。
+- 新增source_time_evidence()：优先识别合法完整日期时间；否则只将显式time/ticktime/source_time记为time_only；没有则missing。
+- U14新增逐源分类统计full_datetime/time_only/missing；全局market_all source_timestamp仍保持missing，绝不使用collected_at冒充源时间。
+- 新增三类精度单测；最新CI待回执。
+
+### E-76 U07跨日复盘可能过早消费不可比价格样本（已修复，CI待回执）
+
+- 风险：历史raw样本跨日后若当前快照价格缺失或非正数，旧逻辑仍可能追加history并将原始事件视为已复盘，无法等待后续完整快照。
+- 修复：只有历史基准价、当前价均为有效正数且日期可解析、确实跨日时才写history；否则增加pending计数并保留原始raw事件供后续重试。
+- 新增无效当前价格保持pending测试；最新CI待回执。
