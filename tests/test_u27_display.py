@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from units.u27_display import U27Display
+from units.u27_display import ORDER, U27Display
 
 
 class ReplayStub:
@@ -63,7 +63,7 @@ class U27DisplayTests(unittest.TestCase):
                 result = self.unit.analyze({"params": {}, "replay": None})
             self.assertEqual(result["status"], "partial")
             self.assertEqual(result["coverage"]["units_in_brief"], 0)
-            self.assertEqual(len(result["coverage"]["missing_units"]), len(result["coverage"]["missing_units"]))
+            self.assertEqual(len(result["coverage"]["missing_units"]), len(ORDER))
             self.assertTrue(Path(result["coverage"]["file"]).is_file())
 
 
