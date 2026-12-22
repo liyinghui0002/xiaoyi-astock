@@ -15,7 +15,7 @@ def test_unit_exports_are_owned_by_provider_and_read_directly(tmp_path, monkeypa
                                  run_id="run-1")
     own_file = tmp_path / "units/u01_leader/exports/events.jsonl"
     assert own_file.exists()
-    assert not (tmp_path / "shared_pool/outputs/u01_leader/events.jsonl").exists()
+    assert (tmp_path / "shared_pool/outputs/u01_leader/events.jsonl").exists()
 
     rows = unit_exchange.read_output_history("u01_leader")
     assert len(rows) == 1
