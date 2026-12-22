@@ -154,3 +154,9 @@
 - profile有效时不请求该symbol的Tencent minute；无效时按symbol fallback，其他symbol独立继续。
 - 回执分别统计共享bar使用数与分钟源fallback数；lineage记录实际读取的intraday_bars事实。
 - 全量Runner U18早于U09，故该路径通常是fallback；生产intraday组U09早于U18，具备复用条件。两条路径分别测试，不调整生产调度。
+
+
+### 8.4 U18 fallback路径运行证据
+
+- Run 51034993596 completed/success：shared_bar_fact_usable=false、shared_bar_symbols_used=0、minute_fetch_symbols=2、minute_fail=0；证明无共享bar时按原分钟源独立运行。
+- 生产DB/output不存在；本Runner仅为test隔离模式。
