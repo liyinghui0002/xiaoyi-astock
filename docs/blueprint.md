@@ -1458,3 +1458,8 @@ U22读取当日market_all、boards_concept、boards_industry事实索引及共�
 合成CLI测试验证三类事实索引、多个公开输出摘要、U22自身状态事件、共享池摘要、缺少当日事实时insufficient_data降级，以及测试/生产路径隔离。
 
 真实集成Runner先调用U14真实采集行情与板块facts，再调用U15真实外盘指数回顾，然后运行U22 CLI test模式。验证U22私有事件中包含事实日期/采集时间索引与上游公开输出副本；公共共享池仅有摘要字段；U14/U15/U22测试数据库与测试输出存在，生产数据库/生产共享池输出不存在。
+
+
+### 35.1 U22真实事实与公开输出归档结果
+
+合成CLI Runner 50969527254 / job 157351250962 Success；真实归档Runner 50969527361 / job 157351251884 Success。U14真实采集的market_all、boards_concept、boards_industry三类事实均归属2026-12-22；U22将U14 market_feed、U15 global_review和U01公开输出纳入自身私有归档副本。U22私有state事件保留facts_index及输出摘要清单；共享池只公开facts类别列表、归档日期与units_published数量，不包含私有归档明细。U14/U15/U22测试库与测试输出存在，生产数据库/生产共享池输出未创建。E-40因测试误读输出层级已关闭，U22业务契约未改。
