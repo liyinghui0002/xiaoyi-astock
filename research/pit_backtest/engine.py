@@ -253,6 +253,8 @@ class OutcomeLabel:
     label_available_at: str
     forward_return: float
     label_source_ref: str
+    case_id: str = ""
+    evidence_mode: str = "public_reconstruction"
 
     def validate_for_signal(self, *, evaluation_as_of: str) -> dict[str, Any]:
         signal = parse_instant(self.signal_as_of, "signal_as_of")
@@ -260,6 +262,8 @@ class OutcomeLabel:
         end = parse_instant(self.outcome_end, "outcome_end")
         available = parse_instant(self.label_available_at, "label_available_at")
         evaluation = parse_instant(evaluation_as_of, "evaluation_as_of")
+        if signal >= evaluation:
+            raise ValueError("signal_after_evaluation_cutoff")
         if start <= signal:
             raise ValueError("outcome_must_start_after_signal")
         if end < start or available < end:
@@ -268,6 +272,8 @@ class OutcomeLabel:
             raise ValueError("outcome_label_not_available_at_evaluation_cutoff")
         if not self.label_source_ref:
             raise ValueError("outcome_label_source_ref_required")
+        if self.evidence_mode not in {mode.value for mode in DataMode}:
+            raise ValueError("outcome_evidence_mode_unknown")
         if isinstance(self.forward_return, bool) or not math.isfinite(float(self.forward_return)) or self.forward_return <= -1:
             raise ValueError("forward_return_invalid")
         return asdict(self)
