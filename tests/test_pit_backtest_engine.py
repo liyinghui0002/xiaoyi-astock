@@ -2,7 +2,7 @@ import unittest
 
 from research.pit_backtest.engine import (
     AvailabilityBasis, DataMode, EvidenceRecord, OutcomeLabel,
-    PITBacktestEngine, StrategyVersion,
+    PITBacktestEngine, StrategyVersion, canonical_sha256,
 )
 
 
@@ -19,7 +19,7 @@ def evidence(**overrides):
         timestamp_precision="instant",
         collected_at="2024-08-20T15:01:00+08:00",
         first_seen_at="2024-08-20T15:01:00+08:00",
-        payload_sha256="a" * 64,
+        payload_sha256="a" * 64, value_sha256=canonical_sha256(10.0),
     )
     row.update(overrides)
     return EvidenceRecord(**row)
@@ -88,6 +88,31 @@ class PITBacktestEngineTests(unittest.TestCase):
         self.assertEqual(result["accepted_features"], [])
         self.assertIn("source_not_available_by_as_of", result["rejected_features"][0]["reason"])
 
+    def test_first_seen_after_cutoff_is_rejected_in_strict_mode(self):
+        row = evidence(first_seen_at="2024-08-20T15:06:00+08:00")
+        result = self.engine.prepare(as_of=ASOF, evidence=[row],
+                                     data_mode=DataMode.STRICT_ARCHIVED.value,
+                                     strategy=strategy())
+        self.assertEqual(result["accepted_features"], [])
+        self.assertEqual(result["rejected_features"][0]["reason"],
+                         "evidence_first_seen_after_as_of")
+
+    def test_feature_value_hash_mismatch_is_rejected(self):
+        row = evidence(value=11.0)
+        result = self.engine.prepare(as_of=ASOF, evidence=[row],
+                                     data_mode=DataMode.STRICT_ARCHIVED.value,
+                                     strategy=strategy())
+        self.assertEqual(result["accepted_features"], [])
+        self.assertEqual(result["rejected_features"][0]["reason"],
+                         "evidence_value_hash_mismatch")
+
+    def test_duplicate_symbol_feature_versions_are_rejected(self):
+        with self.assertRaisesRegex(ValueError, "duplicate_symbol_feature_version"):
+            self.engine.prepare(as_of=ASOF,
+                                evidence=[evidence(), evidence(evidence_id="e-2")],
+                                data_mode=DataMode.STRICT_ARCHIVED.value,
+                                strategy=strategy())
+
     def test_future_strategy_code_is_rejected_for_historical_code_replay(self):
         with self.assertRaisesRegex(ValueError, "future_strategy_code"):
             strategy(committed_at="2026-12-23T06:00:00+08:00").validate(as_of=ASOF)
@@ -149,6 +174,14 @@ class PITBacktestEngineTests(unittest.TestCase):
         self.assertNotIn("labels", received)
         self.assertFalse(result["outcome_labels_passed_to_strategy"])
         self.assertFalse(result["live_network_allowed"])
+
+    def test_tampered_manifest_is_rejected_before_execution(self):
+        manifest = self.engine.prepare(
+            as_of=ASOF, evidence=[evidence()],
+            data_mode=DataMode.STRICT_ARCHIVED.value, strategy=strategy())
+        manifest["accepted_features"][0]["value"] = 999
+        with self.assertRaisesRegex(ValueError, "manifest_hash_mismatch"):
+            self.engine.execute(manifest=manifest, strategy_fn=lambda **kwargs: {})
 
     def test_strategy_network_attempt_is_blocked(self):
         import socket
