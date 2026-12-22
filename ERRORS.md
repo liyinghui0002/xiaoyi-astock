@@ -304,3 +304,13 @@
   - `core/replay.py`拒绝`require_collected_by_asof=False`，移除source_timestamp可用时间回退，拒绝无时区时间。
 - **预防规则**：历史数据的data_date、source_published_at、source_available_at、collected_at、first_seen_at必须分列；缺来源可用时间不得猜测；事后采集只能进入PUBLIC_RECONSTRUCTION；代理可用时间必须进入PROXY_RECONSTRUCTION；当前代码回放历史只能称当前规则反事实；没有单元消费回执不能声称历史系统实际知道。
 - **验证边界**：PIT基础引擎与回归测试已提交研究分支；GitHub Actions精确SHA测试结果尚待回执。U01/U03/U06真实适配、点时universe、历史板块/资金/舆情时间线、成本模型和样本外验证尚未完成。未改main、生产策略、生产调度或真实交易行为。
+
+## E-55：PIT回测首轮测试契约不一致（2026-12-23）
+
+- **失败运行**：PIT workflow Runs 51197435082、51197481770、51197496133、51197545687、51197566527、51197580041、51197791892、51197804358；这些run对应不同中间SHA，均未作为通过证据。
+- **根因一**：测试预期所有证据被拒绝时仍返回含rejected_features的诊断manifest，但引擎初版直接抛出`no_point_in_time_feature_evidence_accepted`，使拒绝原因无法回读。
+- **根因二**：重复symbol/field版本异常在逐条try中被捕获为普通rejected row，未升级为整个截面冲突。
+- **根因三**：测试断言仍使用旧字段名`actual_system_knowledge_proven`，与已纠正的`actual_system_consumption_proven`不一致；proxy缺失假设的预期错误码与实际分层顺序不一致。
+- **修复**：全量拒绝时返回`status=no_eligible_features`诊断manifest，执行阶段拒绝空特征；同一symbol/field重复版本在截面级fail closed；统一测试字段与proxy错误码。
+- **最终验证**：Actions Run 51198119093 / Job 158134024822，精确SHA `46be16af8f54d39256fba85d3ae5020a3c519aca` SUCCESS，41/41通过（25 PIT引擎、11 ReplayContext、2同步单元回放、3证据时间完整性）。
+- **防复发**：输入质量门拒绝数据时必须保留可回读的拒绝清单；截面级冲突不得降级成普通缺失；测试字段变更需全仓搜索并同步更新；每次以Actions实际tested SHA作为验证对象。
