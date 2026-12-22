@@ -6,7 +6,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from core import facts, sources
+from core import facts, pool, sources
+from core.event_relations import announcement_events_by_symbol
 from core.unit import UnitBase
 
 
@@ -28,6 +29,9 @@ class U12RiskProfile(UnitBase):
                     "notes": {"reason": "共享池无 market_all，请先运行 u14_market_feed"}}
         rows: list[dict[str, Any]] = fact["payload"]
         fact_ref = {"kind": fact["kind"], "data_date": fact["data_date"], "collected_at": fact["collected_at"]}
+        announcement_context = announcement_events_by_symbol(
+            pool.read_output("u10_announcement", mode=self.mode), fact.get("data_date")
+        )
 
         def _num(v):
             try:
@@ -55,14 +59,22 @@ class U12RiskProfile(UnitBase):
         flagged = flagged[: p["flag_max"]]
 
         raw, risk = [], []
+        linked_risk_symbols = 0
+        linked_event_count = 0
         for _, s, flags in flagged:
+            related_events = announcement_context.get("by_symbol", {}).get(s["symbol"], [])
+            if related_events:
+                linked_risk_symbols += 1
+                linked_event_count += len(related_events)
             item = {
                 "symbol": s["symbol"], "name": s["name"], "score": None,
                 "reason": "；".join(flags),
                 "evidence": {"flags": flags, "nmc_yi": round(s["nmc"] / 1e4, 1) if s["nmc"] else None,
                              "pe": s.get("pe"), "pb": s.get("pb"),
-                             "change_pct": s["change_pct"], "fact_ref": fact_ref},
-                "source_ids": ["fact:market_all"],
+                             "change_pct": s["change_pct"], "fact_ref": fact_ref,
+                             "announcement_events": related_events,
+                             "announcement_relation_status": "matched" if related_events else announcement_context.get("status", "unavailable")},
+                "source_ids": ["fact:market_all"] + (["pool:u10_announcement"] if related_events else []),
                 "source_timestamp": sources.quote_source_timestamp(s),
                 "risks": flags,
                 "invalid_conditions": ["档案为快照式事实；历史ST/诉讼/处罚明细数据源待接入，缺资料=未知不代表无风险"],
@@ -72,14 +84,19 @@ class U12RiskProfile(UnitBase):
 
         coverage = {"flagged_total": len(flagged), "scanned": len(rows),
                     "fact_date": fact["data_date"],
-                    "limitation": "历史诉讼/监管处罚/曾用名明细待接入公告与监管数据源"}
+                    "announcement_context_status": announcement_context.get("status", "unavailable"),
+                    "announcement_linked_risk_symbols": linked_risk_symbols,
+                    "announcement_linked_events": linked_event_count,
+                    "limitation": "历史诉讼/监管处罚/曾用名明细待接入；公告关联仅为同日同股票代码线索"}
         return {"status": "success", "boxes": {"raw": raw, "risk": risk}, "coverage": coverage,
                 "publish": {"kind": "risk_profile",
                             "high_risk": [{"symbol": i["symbol"], "name": i["name"],
-                                           "flags": i["evidence"]["flags"][:3]} for i in risk[:20]],
+                                           "flags": i["evidence"]["flags"][:3],
+                                           "event_refs": i["evidence"]["announcement_events"]} for i in risk[:20]],
                             "persistent_risk": [{"symbol": i["symbol"], "name": i["name"],
                                                  "flags": [flag for flag in i["evidence"]["flags"]
-                                                           if flag != "当日跌停/接近跌停"]}
+                                                           if flag != "当日跌停/接近跌停"],
+                                                 "event_refs": i["evidence"]["announcement_events"]}
                                                 for i in risk
                                                 if any(flag != "当日跌停/接近跌停"
                                                        for flag in i["evidence"]["flags"])],
