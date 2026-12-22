@@ -121,9 +121,9 @@ def make_fact(day: str, rows: list[dict], collected_at: str) -> dict:
 def box_items(unit, run_id: str, box: str) -> list[dict]:
     rows = unit.store.box_events(box, run_id=run_id, limit=100)
     return [{
-        "symbol": r.get("symbol"), "name": r.get("name"),
-        "score": r.get("independent_score"), "status": r.get("current_status"),
-        "reason": r.get("reason"),
+        "symbol": r["symbol"], "name": r["name"],
+        "score": r["independent_score"], "status": r["current_status"],
+        "reason": r["reason"],
     } for r in rows]
 
 
