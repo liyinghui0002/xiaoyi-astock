@@ -230,3 +230,11 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - 版本更新为v0.2，新增独立`source_published_at`校验和`UniverseSnapshot`；缺失点时股票池或不包含退市证券的active-only池不能标为全市场完整。
 - Actions Run 51198119093 / Job 158134024822，精确SHA `46be16af8f54d39256fba85d3ae5020a3c519aca` SUCCESS：41项测试全部通过（PIT引擎25、ReplayContext 11、同步单元回放2、证据时间完整性3）。
 - 仍未接入真实U01/U03/U06单元适配器；41/41只证明机制边界和现有回放兼容性，不证明历史数据完整或策略有效。
+
+### PIT回测机制v0.3：接入现有单元隔离回放
+
+- 新增`research/pit_backtest/xiaoyi_adapter.py`：先验证PIT manifest SHA、运行代码SHA、参数SHA，再把已通过的历史事实与source fixture映射给ReplayContext；只允许UnitBase `mode=test`，使用`state.test.sqlite`，禁止发布shared_pool。
+- `core.replay`现在显式支持strict_archived/public_reconstruction/proxy_reconstruction；public reconstruction允许事后采集，但必须有来源可用时间依据，回执明确不能证明历史实际消费。
+- `core.clock`在回放上下文中使用as_of虚拟时钟；`core.unit`观察箱事件时间按as_of记录，真实workflow运行时间仍单独记录。
+- Actions Run 51198956970 / Job 158136804924，精确SHA `d6b2ab828412c2c39b1f1c1ed387dc320f50a7bc` SUCCESS：47/47测试通过（25 PIT引擎、15 ReplayContext、2同步回放、3证据时间完整性、2 UnitBase适配器）。
+- 已通过fixture单元验证通用适配器，不等于U03/U06真实历史数据已接通；U26仍需迁移到独立OutcomeLabel账本，旧最新K线标签逻辑不能作为合格PIT学习结果。
