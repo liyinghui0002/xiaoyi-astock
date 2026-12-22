@@ -573,7 +573,7 @@
 - `ci/run_all_market_live_test.py`新增输出谱系机器审计：核对所有published输出lineage、run_id匹配、consumed引用结构及不复制payload；正反向单测已通过。带该机器审计的全市场Runner `51015640290`仍in_progress，等待最终结果。
 
 
-### E-68 全量验收重复U14采集导致同日不同market_all事实版本（修复待最新全市场Runner回执，2026-12-22）
+### E-68 全量验收重复U14采集导致同日不同market_all事实版本（已修复并全市场验证，2026-12-22）
 
 - 现象：Run `51015640290`的26单元回执中，U16预热单元消费market_all fact_version `ea691b...`，U14 feed receipt引用`c653c5...`，而后续策略/盘中单元消费`b7fe9c...`。业务日期相同，但底层事实版本不同。
 - 根因：`run_all_market_live_test.py`先单独执行U14预热market_all，随后`GROUPS[all]`又执行U14；且U14在全量组内位于U16之后。造成U16先读第一次快照，后续单元读第二次快照。
@@ -581,3 +581,13 @@
 - 新增`market_fact_version_audit`，将下游消费的market_all fact_version与本轮U14最终fact_version比较；同data_date不同版本明确判失败。新增正反向测试及GROUPS all顺序测试。
 - 专项CI Run `51016882741` completed/success，版本一致性正反向测试与全量组顺序测试通过。新全市场Runner `51016828692`（head `967202cdb755f56ada114189aa68c22ea127bad5`）仍在执行，等待确认单一版本审计通过。
 - 源端时间戳仍缺：sina_rank没有提供source_timestamp，不能把collected_at冒充source_timestamp；这是下一项数据源时间证据增强任务。
+
+
+### 2026-12-22｜单一market_all事实版本全市场复验通过
+
+- 最新全市场隔离Runner `51016828692` completed/success，head `967202cdb755f56ada114189aa68c22ea127bad5`。全量组先运行U14一次，U16及后续消费者均读取同一个`market_all` fact_version：`06894ba70f180204b96b06403a0e9da8e2c3758538fea92ac49d94b1f791d3d7`；`market_fact_version_audit.ok=true`，唯一消费版本数=1。
+- 市场事实：5582行、56/56页、0失败、重复0、对账差0；26/26公开单元有回执，24 success、2按职责/时段skipped、0 failed，U08私有持仓仍排除。
+- 输出谱系：25/25本轮发布输出通过run_id和lineage核对；110条消费引用；缺失、错配、untracked、malformed均为0。
+- U09：六个订阅策略来源全部fresh，missing/stale=0；26条watch事件，其中10条T eligible、16条研究观察；1/3/6窗口各10条observed，minute_fail=0。
+- 隔离：production_state_dbs=[]、production_shared_outputs=[]、test_shared_pool_exists=true。
+- 结论：E-66跨组U09后置刷新、E-67共享输出谱系、E-68全量重复U14导致同日快照分叉，均已在隔离全市场Runner中得到对应验证。生产自然schedule长期稳定性与源端source_timestamp仍未验证/解决。
