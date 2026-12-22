@@ -133,3 +133,12 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - 该路线使用已校验SHA的2022–2026年度Parquet分片，覆盖约4,422只证券；不声称完整A股覆盖。涨跌幅由原始收盘价/前一有效收盘价推算，成交额可用；历史换手率、流通市值缺失，因此U06评分/推荐层级不作结论，U01因历史板块成员缺失暂标DATA_CAPABILITY_GAP。
 - 首次QTrade workflow run 51195881432因研究分支缺少加载器文件 `scripts/replay_qtrade_u28_universe.py` 而导入失败；已将main同SHA版本纳入研究分支，修正后run 51195997624排队。失败run不计入回测成果。
 - `source_available_at`按历史收盘时点作回放截止代理，不能当成原始归档时间；`collected_at`记录本次事后下载时间。所有结果只属于public_history_reconstruction，不证明系统当时实际消费。
+
+
+## 新增业务构思与单元细化蓝图（2026-12-23）
+
+- 总体业务构思统一见 docs/blueprint.md 第21章。
+- U10/U11/U12公司全景与情报职责细化：docs/unit_blueprints/U10-U11-U12-company-intelligence.md。
+- U13/U08/U09资金周期、价格筹码与做T细化：docs/unit_blueprints/U13-U08-U09-fund-price-chip-research.md。
+- 多单元同标的研究、生命周期、反向盲测：docs/unit_blueprints/multiunit-company-case-and-lifecycle.md。
+- 以上是构思/职责细化，不等同于代码和生产能力已完成；各单元继续独立运行、独立保存判断，开放扩展新维度，不引入中央门禁或统一评分。
