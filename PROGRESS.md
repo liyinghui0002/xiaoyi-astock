@@ -550,3 +550,11 @@
 
 - **25/27个单元完成完整CLI隔离运行验证：U01–U25全部通过**。U25月度复盘已验证跨月统计与数据积累期降级。
 - U26 A股案例学习、U27推荐展示/通知为最后两个待验证单元。
+
+
+### U26 A股案例学习单元（合成CLI与真实日线pending重试Runner待验）
+
+- 回读U26发现与U24相同的推荐日对齐问题，并发现pending案例被永久标记done、无法随未来日线到达而重验。现修正为按pick_date精确匹配后续N个交易日；未成熟pending保留并在后续运行重试，success/fail或已成熟中性结果才终结。
+- 新增 tests/test_learning_runtime.py：覆盖成功/失败标签、推荐日+3交易日收益、当日推荐无后续日线时pending、后续日线到达后pending升级为success、最终案例不重复沉淀、私有cases.jsonl与公共摘要隔离、空历史skipped。
+- 新增 ci/run_learning_live_test.py 与独立工作流 learning-live-test：测试池注入当日候选，U26真实调用新浪日线；若最新日线早于推荐日，必须pending并在第二次运行重试，cases.jsonl留在私有单元目录。
+- Runner待回读。
