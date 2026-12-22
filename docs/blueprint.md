@@ -1623,3 +1623,10 @@ U08独立真实分钟Runner `50974120994` / job `157366400670` Success：临时�
 ### 42.1 E-47工作流配置修复记录
 
 首次新增专项测试后，Runner `50978029271` 失败且没有生成Job。根因是工作流YAML新增行被写成字面量 `\\n`。已修复为真实换行，并在 `ERRORS.md` E-47登记。后续必须先回读YAML确认多行结构，再以Runner结果判断；当前修复后的测试仍待新回执。
+
+
+### 42.2 单元回执可观测性测试结果
+
+Runner `50978099186` / job `157379358569` Success：编译、27个单元导入和回执测试通过。为验证不是只在内存中存在，新增测试进一步调用实际`_finish()`写出CI JSON文件并回读断言；Runner `50978184056` / job `157379636528` Success。新测试核验queued/start/finish/elapsed、phase、skip reason、run_id、rule_version、fact_version、collected_at、source_timestamp和notes均被保留。工作流26组测试命令共49个用例全部通过，E-47关闭。
+
+当前仍是隔离测试与模拟单元回执序列化；下一步需要在`mode=test`的真实单元组运行中核验实际回执，不能将模拟测试等同于真实行情组已验收。
