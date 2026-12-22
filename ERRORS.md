@@ -696,3 +696,21 @@
 - 风险：历史raw样本跨日后若当前快照价格缺失或非正数，旧逻辑仍可能追加history并将原始事件视为已复盘，无法等待后续完整快照。
 - 修复：只有历史基准价、当前价均为有效正数且日期可解析、确实跨日时才写history；否则增加pending计数并保留原始raw事件供后续重试。
 - 新增无效当前价格保持pending测试；最新CI待回执。
+
+
+### E-74验证补充（专项CI通过；共享bar真实隔离运行通过）
+
+- fact-lineage Run 51032721966 completed/success；连续桶增量、首bar无基线、午休/长缺口、累计重置、重复时间戳去重、NaN价格测试通过。
+- all-market Run 51032478751 completed/success：U09实际10只候选写入共享intraday_bars，5m 100条、30m 60条，minute_fail=0；shared fact绑定同轮market_all fact_version。
+- 增量仍仅为供应商单位，未完成官方单位口径确认，不得当作交易所真实逐笔成交量。
+
+### E-75验证补充（专项CI与真实行情隔离统计通过）
+
+- fact-lineage Run 51032721966 completed/success，完整/仅时分秒/缺失三类分类测试通过。
+- all-market Run 51032478751 completed/success：5,582行均为time_only，full_datetime=0、missing=0；来源为Sina rank。market_all source_timestamp仍missing，正确保留源端缺日期事实。
+- 新增source_time_audit机器核验Run 51033233779仍in_progress，待最终回执。
+
+### E-76验证补充（专项CI通过，真实跨日样本待下一交易日）
+
+- fact-lineage Run 51032721966 completed/success；当前价格为0时cross_day_reviewed=0、cross_day_review_pending=1、无history事件，原始raw可留待后续重试。
+- 真实跨日复盘效果仍需后续交易日数据验证；不能把合成测试说成实际复盘收益。
