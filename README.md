@@ -19,6 +19,7 @@ core/            公共基座（只提供公共事实能力与基础设施，不
   clock.py         统一上海时区时钟 / 交易日时段
   httputil.py      带重试、限速的 HTTP
   sources.py       数据源适配（新浪 / 腾讯，含数据日期标注）
+  capital_flow.py  可选THS / Eastmoney供应商资金估算适配（默认关闭）
   facts.py         公共事实快照（写入共享池 facts/，可回放）
   pool.py          共享信息数据池读写契约（单元间唯一合法的信息通道）
   store.py         单元私有事件库（状态机 + 追加式事件 + 转移校验）
