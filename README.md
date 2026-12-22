@@ -331,6 +331,8 @@ U13 keeps its existing market-activity proxies (amount, turnover, price-vs-VWAP)
 - Default is disabled. When enabled, THS is requested once per U13 run; Eastmoney is queried for one rotating candidate by default, using U13's own private-state cursor. Increase the sample only after observing provider rate limits and run cadence.
 - Provider estimates are never promoted to verified exchange-level/main-force flow. Each record preserves provider family, exact source field, normalized CNY amount, explicit source date/time precision, same-date/stale/unknown status and upstream-independence uncertainty. Date-only values remain trading-date precision; retrieval time is never substituted.
 - Provider failure, missing optional package, stale rows or unmatched symbols cannot stop the existing proxy path. No scoring, ranking, recommendation threshold or other unit is changed by this optional evidence.
+- Optional adapter dependency is pinned to AkShare 1.20.88 (PyPI release verified 2026-12-21); each vendor evidence row and coverage audit records the installed adapter version. The API exports the source-specific stock_fund_flow_individual_ths and stock_fund_flow_individual_hist_em names.
+- THS instantaneous ranking has a documented history of occasional 13-column/schema mismatches; the adapter isolates request/schema exceptions and keeps U13 proxy output alive. See AKShare issues #5130 and #5777.
 - Fixture tests do not call live THS/Eastmoney endpoints. A successful fixture/CI run validates mapping and isolation, not current provider availability or field semantics.
 
 
