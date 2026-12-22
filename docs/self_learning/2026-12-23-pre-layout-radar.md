@@ -87,3 +87,11 @@
 - 最终U28研究CI Run 51186030183 / Job 158092647739 SUCCESS，45/45；PR单测Run 51186040815 / Job 158092682219 SUCCESS，45/45。
 - PR #33已squash merge至main，merge commit `86d47df146ef81477223b9bf4895bd4fd168828a`。默认分支包含工作日10:25（北京时间）独立prelayout组、watchdog补跑、workflow_dispatch及U28状态快照规则。
 - 不需要用户每天手动启动。首次schedule运行后应核验market_all数据日期/采集时间、U28 SQLite状态快照上传及下一轮恢复回读、20日同槽基线预热和队列积压；若失败先记录回执并按错误恢复流程处理。
+
+## 9 watchdog业务完成判定补强（2026-12-23）
+
+- 复核原`catchup_plan`发现：只要当日存在`prelayout`组回执，就停止补跑；这会把U28缺少`market_all`、消费到旧日期快照、ticktime无效或全市场快照零写入误当作“观察完成”。
+- 同时，watchdog补跑的汇总组名为`watchdog`，原逻辑没有把其内部U28成功回执记回`prelayout`完成状态，可能造成重复补跑。
+- 修复方案：仅当U28为normal模式、单元状态success、`fact_date`等于当前交易日、`broad_path_status`为ready/warming_up且`broad_snapshot_rows_written>0`，才视为当天U28观察完成。watchdog补跑成功也作为prelayout完成凭证；不满足条件则在10:25—11:30窗口继续尝试。
+- 新增4项回归测试覆盖旧日期、零快照写入、watchdog成功回执去重和正常schedule成功去重。
+- 当前仅在分支`gpt/u28-watchdog-data-ready-20261223`，等待CI；未合并main。修复通过后仍需真实schedule运行与跨workflow状态回读验收。
