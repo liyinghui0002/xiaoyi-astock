@@ -1,0 +1,35 @@
+name: Leader and demon historical full-market replay probe
+
+on:
+  push:
+    branches:
+      - gpt/u06-narrative-fund-loop-20261223
+    paths:
+      - "scripts/replay_leader_demon_baostock.py"
+      - ".github/workflows/replay-leader-demon.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  one-session-market-reconstruction:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      REPLAY_DATE: "2024-11-13"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install BaoStock
+        run: pip install baostock
+      - name: Rebuild historical full-market snapshot and replay U03/U06 hard gates
+        run: python scripts/replay_leader_demon_baostock.py
+      - name: Upload one-session replay evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: leader-demon-market-probe-2024-11-13
+          path: artifacts/leader_demon_market_probe_2024-11-13.json
+          if-no-files-found: error
+          retention-days: 14
