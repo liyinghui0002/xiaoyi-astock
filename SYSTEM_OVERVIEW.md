@@ -143,3 +143,31 @@
 - 代码实现进度、PR、测试、运行证据和下一步发生变化时，必须更新 `PROGRESS.md`。
 - 每次有意义的工程推进必须同时核对/更新系统总览 `SYSTEM_OVERVIEW.md` 与进度总览 `PROGRESS.md`；两者用途不同，不互相替代。
 - 入口/目录发生变化时更新 `README.md`；缺陷根因和防复发规则更新 `ERRORS.md`。
+
+
+## 9. 运行入口的代码级核验（2026-12-22）
+
+本节区分“单元具备独立运行入口”与“调度器并行执行”，避免把架构独立性误读为当前 Runner 已并发。
+
+### 9.1 已核实的真实入口
+
+- registry.py：注册表包含 U01–U27 共 27 个实现类；ORDERED_IDS 通过断言覆盖全部注册单元且无重复。注册表用于定位实现，不执行中央业务决策。
+- cli.py run <unit_id>：可直接实例化并运行指定单元；--test 选择测试库。cli.py run all 则按 ORDERED_IDS 顺序逐个运行，不是并行执行。
+- core/unit.py：每个实例使用自己的 data/units/<uid>/state.sqlite（测试模式为 state.test.sqlite），有单实例文件锁、时段校验、独立运行回执、自检和单元内异常捕获。
+- ci/run_group.py：按时段组启动单元；组内当前是普通 for 循环，逐个运行并收集回执。单元分析异常在 UnitBase 内部记录为 failed，继续处理后续单元；但当前不是组内并发。
+- .github/workflows/scheduled-run.yml：配置 schedule 与 workflow_dispatch。workflow 使用 concurrency.group: xiaoyi-runtime 且 cancel-in-progress: false，因此同一工作流的触发会进入同一并发队列，不能表述为多个时段任务并行启动。
+
+### 9.2 当前执行能力的准确表述
+
+| 能力 | 代码核验结论 | 不能夸大的部分 |
+|---|---|---|
+| 单个业务单元独立启动 | 已具备 CLI 单元入口 | 仍需按目标单元做实际运行验证 |
+| 单元状态与运行隔离 | 独立 UnitStore、测试库、单实例锁 | 不等于多节点并发或高可用 |
+| 单元异常局部隔离 | UnitBase 捕获 analyze 异常并写回执；分组继续循环 | 基座外异常/Runner 级失败仍需单独审计 |
+| 同组执行 | 当前按列表串行逐个运行 | 不应称为组内并行 |
+| 多个定时触发 | workflow concurrency 将同一工作流运行串行化/排队 | 不应称为多个触发互不排队 |
+| 自动定时端到端 | workflow 已配置 | 需最新 SHA 的 schedule 事件成功回执才能标记已实证 |
+
+### 9.3 保护边界
+
+本次只补齐运行契约说明，不改变调度、并发、cron、业务单元顺序或策略逻辑。U08 Position-T 仍由公共 Runner 排除；真实持仓只允许在用户私有环境运行。若未来讨论减少 Runner 排队，应作为独立部署层优化评估，不能引入中央调度器，也不能改变各单元独立决策与存储。
