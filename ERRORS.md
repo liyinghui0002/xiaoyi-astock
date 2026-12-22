@@ -815,3 +815,13 @@
 - 最小修复：测试日期通过core.clock.today_str()动态生成；market_all行source_timestamp和fact data_date使用同一fixture_date；U04发布自然使用当日日期；U03 stale样本动态设为前一日；intraday_bars日期断言改为fixture_date。未修改U09日期校验、数据血缘或生产逻辑。
 - 修复后Runner 51121752491排队，等待验证。
 
+
+### E-82 U10 CLI fixture把retrieved_at固定为历史日期（已修正测试断言）
+
+- 现象：修正U09日期夹具后，fact-lineage CI继续执行并暴露U10 CLI fixture失败；断言期望retrieved_at日期固定为2026-12-22，但Runner实际运行于2026-12-23（北京时间）。
+- 证据：Run 51121752491 / Job 157868929224、Run 51121864254 / Job 157869315412，均在test_u10_runs_from_cli_and_publishes_mocked_bulletin_evidence失败，实际retrieved_at日期为2026-12-23。
+- 根因：测试验证的是系统采集时间retrieved_at，却把断言写成固定旧日期；与U10业务逻辑无关。
+- 修复：测试改为与core.clock.today_str()比较；不改公告发布时间、market_all.data_date、U10解析或生产逻辑。
+- 验收：Run 51122129009执行中，待回执。
+- 预防：源发布时间、行情data_date、系统retrieved_at是三个不同时间字段；测试必须明确比较对象，固定fixture日期不能用来断言系统当前采集时间。
+
