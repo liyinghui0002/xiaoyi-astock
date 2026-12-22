@@ -117,3 +117,11 @@
 - 为U09实际使用的 `core.sources.tencent_minute()` 增加独立只读探针 `ci/probe_tencent_minute.py` 与独立工作流 `.github/workflows/tencent-minute-probe.yml`。
 - 探针只请求单只公开行情，不创建状态库、不写共享池、不调用U09、不触发交易；输出仅含代码、前后tick时间、tick数量、昨收字段存在性和末笔价格有效性。
 - 独立工作流不作为六策略单元测试的依赖，探针失败不得阻断其他测试或单元；Runner回执待补。该探针通过也仅证明接口可访问/可解析，不证明数据实时性或盘中生产链路。
+
+
+### E-28 独立只读探针脚本直接执行时无法导入core（2026-12-22，已修复待复验）
+
+- 现象：腾讯分时探针Runner `50963507104` 在运行脚本时出现 `ModuleNotFoundError: No module named 'core'`，请求尚未发出。
+- 根因：脚本位于 `ci/`，直接执行时Python将脚本目录置于 `sys.path[0]`，仓库根目录未自动加入导入路径；与E-26的snapshot.py直接执行问题同类。
+- 修复：在探针脚本顶部按E-26既有方案计算仓库ROOT并插入sys.path，再导入core.sources；不改sources.py、U09或数据源接口。
+- 待验证：Runner重新执行后确认脚本已越过导入阶段并实际请求腾讯分钟接口；若仍失败继续区分网络/响应结构问题。
