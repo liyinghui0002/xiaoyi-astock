@@ -250,7 +250,16 @@
 
 - 现象：U28研究分支已增加`prelayout`独立组、工作日10:25（UTC+8）cron、watchdog补跑和workflow_dispatch入口；但README/研究说明仍残留“未加入定时分组”的旧状态，容易造成文档互相矛盾。
 - 根因：代码入口先完成，多个说明文件未同步；GitHub Actions的`schedule`只会在默认分支包含workflow变更后触发。
-- 已核实：PR #33为Draft/open，head分支`gpt/pre-layout-radar-u28-20261223`，未合并main。故分支内有cron代码不代表生产已触发。
+- 初始核实：PR #33为Draft/open，head分支`gpt/pre-layout-radar-u28-20261223`，当时未合并main。此状态已于2026-12-23被后续合并回执取代。
 - 持久化路径：U28业务状态写入`data/units/u28_pre_layout/state.sqlite`；现有`ci/snapshot.py`会把每个单元的`state.sqlite`纳入`runtime-data`快照（仅排除U08私有持仓目录），不复制`state.test.sqlite`。新增测试验证该复制边界；仍需真实Runner运行后核验runtime-data回读。
-- 已有验证：调度隔离Run 51176304162 / Job 158058869042 SUCCESS（42/42）；后续研究CI Run 51177883147 / Job 158064383853 SUCCESS；新增状态快照隔离回归Run 51185141916 / Job 158089565169 SUCCESS。没有U28 schedule生产run证据。
+- 已有验证：调度隔离Run 51176304162 / Job 158058869042 SUCCESS（42/42）；研究CI Run 51177883147 / Job 158064383853 SUCCESS；状态快照隔离回归Run 51185141916 / Job 158089565169 SUCCESS。随后PR #33于2026-12-23合入main（merge `86d47df146ef81477223b9bf4895bd4fd168828a`），最终CI Run 51186030183和51186040815均45/45。当前尚无该merge commit的U28 schedule生产run证据。
 - 防复发：每次新增单元必须同时检查registry、独立GROUPS、SCHEDULE_MAP、workflow cron、dispatch、watchdog、私有状态快照、README/PROGRESS/blueprint/ERRORS；分别记录代码测试、手动测试、schedule触发、跨运行持久化回读，不得混为一项。
+
+## E-51：PR #33与main并发新增同名U28测试文件造成合并冲突及修复验证（2026-12-23）
+
+- 现象：用户授权合并PR #33后，GitHub拒绝合并，返回405 `Pull Request has merge conflicts`。核对发现main比PR分支多1个提交`1ac3f087`，该提交新增`tests/test_pre_layout_signal.py`，PR分支也新增同一路径，造成add/add冲突。
+- 处理：以main最新HEAD `1ac3f08704f426fa659c19e107ac26ab2b6e5feb`为父提交，保留PR完整文件树并合并双方测试用例；未改正式U01–U27策略逻辑。第一次合并测试回执暴露新增测试方法缩进错误（Run 51185938626/51185926007）；根据日志从原始PR文件重建测试文件并保留双方15个测试方法。
+- 最终验证：U28研究workflow Run 51186030183 / Job 158092647739 SUCCESS，45/45；PR单测Run 51186040815 / Job 158092682219 SUCCESS，45/45。
+- 最终动作：PR #33 squash merge成功，merge commit `86d47df146ef81477223b9bf4895bd4fd168828a`。main已包含`prelayout`独立组、工作日10:25 cron、watchdog补跑、workflow_dispatch和U28私有状态快照规则。
+- 仍待：首次schedule生产run、market_all新鲜度、U28私有SQLite跨workflow回读、20日基线预热、队列积压与连续稳定性验收。
+- 防复发：合并前必须重新读取main最新HEAD并compare PR head；同路径双新增文件必须做内容级合并；冲突修复后先等CI并读取失败日志，不能直接重试合并。
