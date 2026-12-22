@@ -369,9 +369,11 @@ class MarketFeedRuntimeTests(unittest.TestCase):
         self.assertEqual(quotes[symbols[0]]["source"], "tencent_quotes")
         self.assertEqual(quotes[symbols[-1]]["price"], 10.2)
 
+        long_symbols = [f"sh{600000 + i:06d}" for i in range(181)]
         with patch.object(sources, "fetch", side_effect=sources.FetchError("synthetic outage")):
-            empty, stopped = sources.tencent_quotes_with_report(symbols, max_consecutive_failures=3)
+            empty, stopped = sources.tencent_quotes_with_report(long_symbols, max_consecutive_failures=3)
         self.assertEqual(empty, {})
+        self.assertEqual(stopped["batches_total"], 4)
         self.assertEqual(stopped["batches_fail"], 3)
         self.assertTrue(stopped["stopped_early"])
 
