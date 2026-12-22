@@ -1042,3 +1042,12 @@
 - compile touched units、import touched units及工作流内runtime测试均通过；新增/扩展测试通过：U09 5m/30m bar输出、OHLC聚合、乱序tick拒绝、Sina time-only字段保留与完整source_timestamp拒绝升级。
 - 首轮Run `51019326423`失败：测试样本只包含09:30、09:31、09:35，三条均属于同一个30m桶；测试误期望两个桶。修正测试预期为一个桶，未改生产聚合逻辑；后续head CI通过。
 - 本轮只证明合成测试和专项CI通过；尚未证明真实全市场Runner中的候选bar覆盖、生产自然schedule或跨日成熟回标。
+
+### 2026-12-22｜真实全市场行情隔离Runner补充验证（代码head 92b1664）
+
+- all-market-live-test Run `51019173559` completed/success，job `157514517185`，运行head `92b166490a9fcf25a8918fc6611f6c079672a4a8`。该head已包含源时间精度与U09候选5m/30m聚合代码。
+- U14采集5,582只，56页成功、0页失败；source_time_rows=5,582、source_time_missing=0、精度为time_only；完整source_timestamp仍missing，符合不伪造源端日期的规则。
+- 全量26个公开单元均有回执：24 success、2 skipped；U08私有Position-T排除；production_state_dbs=[]、production_shared_outputs=[]。
+- market_fact_version_audit.ok=true，所有下游消费者使用同一market_all fact_version；谱系机器审计未发现mismatched output run_id、untracked published outputs或malformed lineage。
+- U09本轮success：82个输入候选、10个进入日内T评估、16个研究观察；六个策略来源全部fresh，missing/stale=0；minute_fail=0。此回执证明候选与分钟数据链路实际运行，但Runner日志没有输出bar条数，因此5m/30m bar具体数量仍待增加机器审计后确认。
+- 本次是17:13–17:15北京时间的真实行情输入、test隔离运行，不代表生产库写入、自然schedule准时触发或长期运行稳定性。
