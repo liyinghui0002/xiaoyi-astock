@@ -855,3 +855,12 @@
 - 验收：最新fact-lineage Run待回执。
 - 预防：多单元集成fixture必须统一market_all事实日期和所有pool.publish日期；若有历史快照测试，显式保留其日期偏移并单独断言。
 
+
+### E-80至E-85最终验证回执（2026-12-23）
+
+- fact-lineage Run 51123365541（push）和51123382158（PR）均completed/success，代码/测试SHA=706ca56a4eb2b736f43811f4fd3754c1382d5d23。
+- 28组测试合计116项通过；compile touched units、import touched units、Run fact lineage and unit runtime tests全部成功。
+- U13专项：test_fund_flow_runtime 3/3通过（含供应商估算增量、缺依赖不阻断代理），test_capital_flow_sources 9/9通过（金额单位、THS/Eastmoney、日期精度、错配、过期、单源失败、私有轮换游标）。
+- U09/U10/U19/U23/U06跨单元日期夹具修复全部通过；业务same-date/freshness校验未修改。E-81语法修复后的compile/import成功。
+- 以上只证明fixture和单元/集成测试通过；不证明真实THS/Eastmoney接口可用或可信。all-market-live-test Run 51123739414在当前HEAD 0965778上执行中，待单独回执。
+
