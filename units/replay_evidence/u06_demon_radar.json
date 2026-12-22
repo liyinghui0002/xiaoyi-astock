@@ -1,0 +1,118 @@
+{
+  "schema_version": "1.0",
+  "unit_id": "u06_demon_radar",
+  "collection_note": "All records were collected retrospectively on 2026-12-23. This is public-history reconstruction only, not proof of system knowledge at historical as_of.",
+  "cases": [
+    {
+      "case_id": "huluwawa-2024-snake-theme",
+      "symbol": "sh605199",
+      "name": "葫芦娃",
+      "as_of": "2024-12-02T09:32:00+08:00",
+      "evidence": [
+        {
+          "kind": "market_and_fund_history",
+          "source_available_at": "2024-12-02T09:32:00+08:00",
+          "collected_at": "2026-12-23T08:00:00+08:00",
+          "summary": "证券时报报道已给出11月26日至29日连续涨停、逐日换手及供应商主力资金估算；这些是后验汇总，不代表小艺当时采集。",
+          "url": "https://www.stcn.com/article/detail/1434299.html"
+        },
+        {
+          "kind": "intraday_market_snapshot",
+          "source_available_at": "2024-12-02T09:32:00+08:00",
+          "collected_at": "2026-12-23T08:00:00+08:00",
+          "summary": "报道列出12月2日09:25价格20.79元、涨停、换手0.11%、成交额954.47万元、封单2.50亿元；成交额低于U06默认2亿元门槛。",
+          "url": "https://www.stcn.com/article/detail/1434299.html"
+        },
+        {
+          "kind": "story_spread",
+          "source_available_at": "2024-12-04T22:14:00+08:00",
+          "collected_at": "2026-12-23T08:00:00+08:00",
+          "summary": "媒体明确报道蛇字辈/葫芦娃名称梗及市场热议；晚于本case as_of，不可用于12月2日判断。",
+          "url": "https://m.21jingji.com/article/20241204/herald/8a0bfa1457accb18b363ac2da72f2f5a.html",
+          "excluded_from_as_of": true
+        },
+        {
+          "kind": "company_risk_disclosure",
+          "source_available_at": "2024-12-03T23:59:59+08:00",
+          "collected_at": "2026-12-23T08:00:00+08:00",
+          "summary": "公司风险提示确认连续涨停、估值高于行业；晚于本case as_of。",
+          "url": "https://epaper.cs.com.cn/zgzqb/html/2024-12/03/nw.D110000zgzqb_20241203_5-B060.htm",
+          "excluded_from_as_of": true
+        }
+      ]
+    },
+    {
+      "case_id": "rise-east-2024-name-theme",
+      "symbol": "sh603366",
+      "name": "日出东方",
+      "as_of": "2024-11-20T15:44:00+08:00",
+      "evidence": [
+        {
+          "kind": "market_narrative_and_price",
+          "source_available_at": "2024-11-20T15:42:13+08:00",
+          "collected_at": "2026-12-23T08:00:00+08:00",
+          "summary": "每日经济新闻报道日出东方近13个交易日11次涨停、当日地天板，并明确描述东方名称联想扩散；这是市场已扩散阶段的证据。",
+          "url": "https://www.nbd.com.cn/articles/2024-11-20/3652632.html"
+        },
+        {
+          "kind": "company_risk_disclosure",
+          "source_available_at": "2024-11-16T23:59:59+08:00",
+          "collected_at": "2026-12-23T08:00:00+08:00",
+          "summary": "公司严重异常波动暨风险提示公告核实无应披露未披露重大事项；对超充业务的内部试用、未形成收入等澄清须与市场概念并列。",
+          "url": "https://money.finance.sina.com.cn/corp/view/vCB_AllBulletinDetail.php?id=10596489&stockid=603366"
+        },
+        {
+          "kind": "earlier_risk_disclosure",
+          "source_available_at": "2024-11-08T23:59:59+08:00",
+          "collected_at": "2026-12-23T08:00:00+08:00",
+          "summary": "公司风险提示记录11月4日至7日股价连续异动并提示基本面未发生重大变化。",
+          "url": "https://money.finance.sina.com.cn/corp/view/vCB_AllBulletinDetail.php?id=10582495&stockid=603366"
+        }
+      ]
+    },
+    {
+      "case_id": "joyoung-2025-hakimi-theme",
+      "symbol": "sz002242",
+      "name": "九阳股份",
+      "as_of": "2025-11-14T15:30:31+08:00",
+      "evidence": [
+        {
+          "kind": "fund_and_price-2025-11-11",
+          "source_available_at": "2025-11-11T21:17:18+08:00",
+          "collected_at": "2026-12-23T08:00:00+08:00",
+          "summary": "11月11日收涨0.82%，成交额5769.66万元，供应商口径主力净流出255.10万元。",
+          "url": "https://stock.stockstar.com/RB2025111100039233.shtml"
+        },
+        {
+          "kind": "fund_and_price-2025-11-12",
+          "source_available_at": "2025-11-13T09:05:45+08:00",
+          "collected_at": "2026-12-23T08:00:00+08:00",
+          "summary": "11月12日收涨2.24%，成交额1.03亿元，供应商口径主力净流入1726.77万元。",
+          "url": "https://stock.stockstar.com/RB2025111300008741.shtml"
+        },
+        {
+          "kind": "fund_and_price-2025-11-13",
+          "source_available_at": "2025-11-13T15:55:50+08:00",
+          "collected_at": "2026-12-23T08:00:00+08:00",
+          "summary": "11月13日收涨10.05%，成交额3.20亿元、换手3.85%；供应商口径主力净流入1.01亿元，游资/散户净流出。涨幅和成交额满足U06前置阈值，但Top40排名、振幅和最终分层未知。",
+          "url": "https://stock.stockstar.com/RB2025111300024306.shtml"
+        },
+        {
+          "kind": "fund_and_price-2025-11-14",
+          "source_available_at": "2025-11-14T15:30:31+08:00",
+          "collected_at": "2026-12-23T08:00:00+08:00",
+          "summary": "11月14日收涨10.04%，成交额1.29亿元、换手1.39%；成交额低于U06默认2亿元预筛门槛。",
+          "url": "https://stock.stockstar.com/RB2025111400019529.shtml"
+        },
+        {
+          "kind": "company_risk_disclosure",
+          "source_available_at": "2025-11-17T23:59:59+08:00",
+          "collected_at": "2026-12-23T08:00:00+08:00",
+          "summary": "公司公告提到市场哈基米概念报道，并澄清公司及子公司不涉及食品饮料研发生产销售；晚于11月13/14两个涨停日。",
+          "url": "https://static.cninfo.com.cn/finalpage/2025-11-17/1224806740.PDF",
+          "excluded_from_as_of": true
+        }
+      ]
+    }
+  ]
+}
