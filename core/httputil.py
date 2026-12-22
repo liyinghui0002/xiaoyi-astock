@@ -57,4 +57,9 @@ def fetch_json(url: str, **kw):
     txt = fetch(url, **kw).strip()
     if txt.startswith("var "):
         txt = txt.split("=", 1)[1].strip().rstrip(";")
-    return json.loads(txt)
+    try:
+        return json.loads(txt)
+    except json.JSONDecodeError as exc:
+        # Invalid/empty provider payload is a source failure, not an uncaught
+        # unit exception. Callers can apply their existing fallback/retry logic.
+        raise FetchError(f"invalid JSON response: {url} -> {exc}") from exc
