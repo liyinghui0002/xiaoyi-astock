@@ -95,6 +95,36 @@ class ReplayContextTests(unittest.TestCase):
         with ctx.activate():
             self.assertIsNone(facts.read_fact("market_all", mode="test"))
 
+    def test_public_reconstruction_allows_late_collection_without_claiming_system_archive(self):
+        fact = dict(self.fact, collected_at="2026-12-23T06:00:00+08:00",
+                    availability_basis="provider_timestamp")
+        ctx = ReplayContext(unit_id="u01_leader", as_of=self.as_of,
+                            facts={"market_all": fact},
+                            evidence_mode="public_reconstruction")
+        with ctx.activate():
+            self.assertIsNotNone(facts.read_fact("market_all", mode="test"))
+        receipt = ctx.receipt()
+        self.assertEqual(receipt["evidence_mode"], "public_reconstruction")
+        self.assertFalse(receipt["actual_unit_consumption_proven"])
+
+    def test_proxy_reconstruction_requires_explicit_assumption(self):
+        fact = dict(self.fact, source_available_at="2024-08-20T15:00:00+08:00",
+                    availability_basis="conservative_policy_proxy",
+                    assumption_ref="policy:daily-bar-next-session-open")
+        ctx = ReplayContext(unit_id="u01_leader", as_of=self.as_of,
+                            facts={"market_all": fact},
+                            evidence_mode="proxy_reconstruction")
+        with ctx.activate():
+            self.assertIsNotNone(facts.read_fact("market_all", mode="test"))
+
+    def test_strategy_clock_is_frozen_at_as_of(self):
+        from core.clock import now_sh, now_iso, today_str
+        ctx = ReplayContext(unit_id="u01_leader", as_of=self.as_of)
+        with ctx.activate():
+            self.assertEqual(now_iso(), self.as_of)
+            self.assertEqual(today_str(), "2024-08-20")
+            self.assertEqual(now_sh().hour, 15)
+
     def test_unit_run_requires_test_mode_and_matching_unit(self):
         class DummyUnit(UnitBase):
             unit_id = "u01_leader"
@@ -105,7 +135,9 @@ class ReplayContextTests(unittest.TestCase):
             def analyze(self, ctx):
                 f = facts.read_fact("market_all", mode="test")
                 return {"status": "success" if f else "insufficient_data",
-                        "boxes": {}, "coverage": {"fact": bool(f)}}
+                        "boxes": {"watch": [{"symbol": "600839", "name": "四川长虹",
+                                             "reason": "fixture", "score": 1.0}]},
+                        "coverage": {"fact": bool(f)}}
 
         ctx = ReplayContext(unit_id="u01_leader", as_of=self.as_of, facts={"market_all": self.fact})
         unit = DummyUnit(mode="test")
@@ -113,6 +145,9 @@ class ReplayContextTests(unittest.TestCase):
         self.assertEqual(receipt["status"], "success")
         self.assertEqual(receipt["replay"]["as_of"], self.as_of)
         self.assertFalse(receipt["replay"]["live_network_allowed"])
+        events = unit.store.box_events("watch", run_id=receipt["run_id"], limit=1)
+        self.assertTrue(events)
+        self.assertEqual(events[0]["event_time"], self.as_of)
         unit.store.conn.close()
         with self.assertRaises(ValueError):
             DummyUnit(mode="normal").run(replay_context=ctx)
