@@ -301,7 +301,7 @@ BULLETIN_RE = re.compile(
 def _bulletin_row_publish_date(page_html: str, start: int, end: int) -> str:
     """Extract a date only from the same HTML table row as the bulletin link."""
     row_start = page_html.rfind("<tr", 0, start)
-    row_end = page_html.find("</tr>", end)
+    row_end = page_html.find("</tr>", start)
     if row_start < 0 or row_end < 0:
         return "missing"
     row_html = page_html[row_start:row_end]
