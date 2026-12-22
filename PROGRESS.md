@@ -422,3 +422,11 @@
 - 新增只读来源探针 ci/probe_auction_quote_source.py；Runner 50967883242 / job 157345850767 Success。新浪行情源对安徽凤凰（bj920000）、纬达光电（bj920001）均返回open、prev_close、price、source_date、source_time字段。
 - 本次探针采样时间约北京时间11:59，源时间均为11:34:59，约滞后24分钟；只能证明接口可达及字段可解析，不证明竞价窗口实时性。U17真实竞价时段的端到端验证待下一个交易日9:15–9:30窗口，不伪造本次auction实跑结论。
 - 当前完整CLI隔离运行验证累计 **17/27（U01–U17）**；U18–U27继续逐个推进。
+
+
+### U18盘中动态扫描单元（合成CLI与真实行情集成Runner待验）
+
+- 回读U18当前代码及E-22历史根因/修复：真实新浪快照没有change_pct字段，必须保留现有现价/昨收换算与基准回退逻辑；不改涨幅阈值、异动规则或VWAP偏离规则。
+- 新增 tests/test_intraday_runtime.py：真实CLI run u18_intraday_scan --test，模拟intraday模式并故意提供不含change_pct的新浪快照，验证现价/昨收换算、delta、分钟VWAP偏离、watch发布、自检与测试/生产隔离；另验证afterhours回放不请求实时快照。
+- 新增 ci/run_intraday_live_test.py 与独立工作流 intraday-live-test：先用U14真实采集market_all，再将两条明确标记的测试候选写入test共享池，执行U18真实CLI test模式并调用真实新浪快照、腾讯分钟接口，回读实际source_timestamp、涨幅换算、分钟数据、coverage与生产隔离。
+- 本轮不把非竞价窗口数据冒充竞价，也不把回放结果冒充盘中；U18真实来源Runner待验。
