@@ -492,3 +492,13 @@
 - CI证据：Run `51007046571` / job `157473736861` completed/success；编译、导入及runtime测试成功；`test_demon_theme_integration.py` 6/6通过。
 - 未完成：修复后真实行情同轮Runner复验尚未执行/取得；待下一轮自然或授权隔离Runner确认U06的u13_output_available、fund_flow_context_matched及来源日期。不得用修复前Runner当作修复后验证。
 - 安全边界：只修改隔离分支`gpt/p0-fact-lineage-20261222`，PR #31保持Draft/open/未合并，main业务代码不变。
+
+
+### E-64 U10公告日期解析正则双重转义（已修正，CI待回执，2026-12-22）
+
+- 现象：新增公告列表日期解析时，Python原始正则字符串被写入双反斜杠，导致日期模式按字面反斜杠匹配；标题空白压缩正则也存在同类转义问题。
+- 根因：通过GitHub内容API写入源码时，对JavaScript模板字符串与Python raw string进行了重复转义；静态阅读初次回读未及时识别运行语义差异。
+- 修复：将日期正则和标题空白正则改为Python源码中的单层正则转义；保留同一HTML表格行限定、缺失降级和不伪造完整source_timestamp的边界。
+- 回归保护：tests/test_announcement_runtime.py新增同一行日期提取、无日期返回missing两项测试；由fact-lineage工作流运行。
+- 提交：修正提交30b27c50c005f4fec6efc7ac016e9316606d60da；代码/测试/文档各自留在隔离分支。
+- 验证状态：等待本次push触发的fact-lineage CI回执；在CI成功前不标记验证完成。
