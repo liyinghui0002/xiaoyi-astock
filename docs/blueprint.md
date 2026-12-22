@@ -1092,3 +1092,12 @@ U23普通运行以上海时区交易日为业务日期；历史回放必须以Re
 - `company_relations`：每条关系含`symbol`、`concept_relations[]`，关系类型必须区分confirmed_business/subsidiary/equity_investment/customer_order/technology_reserve/market_association/rumor/denied；另含claim_status、是否有收入/订单确认及三类时间字段。
 - `fund_flow_daily`：每个交易日/股票含`symbol`、`data_date`、`source_available_at`、`collected_at`、`net_amount`、`turnover_amount`、`vendor`和`flow_definition`。供应商分类估算、龙虎榜席位净额、融资、逐笔/主动成交和量价代理必须分开保存。
 - U13的3/5/10/20窗口只对完整、时间有效的交易日序列计算；缺日返回insufficient_data，不得用0补齐。历史系统能力测试要求collected_at<=as_of；公共历史重建须单独标注。
+
+
+### 17.4 全体单元整改节奏：先整体覆盖，后按需深挖
+
+- U01-U28基础整改采用并行推进，不允许一个单元的单点细节无限延长主线。
+- 每个单元先完成：独立入口/周期/私有状态/历史回执；独立原始发现与观察路径；上游缺失时partial/pending而非静默丢弃；时间点正确；失败隔离；最小独立测试。
+- 非阻断细节进入待办台账，标注P0/P1/P2、影响、证据、依赖和下一路线；其他独立单元继续推进。
+- 只有安全/隐私/未来数据泄漏/生产破坏/阻断启动等P0问题可以临时暂停相关单元；不得因此冻结无依赖的其他单元。
+- 完成全体基础覆盖后，再统一执行同步矩阵测试和整体评估；向用户列出细化事项、重要性和成本，由用户决定后续深挖范围。
