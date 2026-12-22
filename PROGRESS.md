@@ -1306,3 +1306,12 @@
 - U09 rule_version提升至v2.1.1。fact-lineage Run 51134477435 / Job 157913600797 completed/success，29组/127项测试通过；新增测试确认research-only和无基线记录被排除，仅成熟基线样本进入待回标列表。
 - 全市场隔离Runner Run 51134496986针对U09最新版本SHA cebc7df20ef14fd73c7a8337859d001a2f6a0129仍在执行；真实跨运行标签成熟度仍需连续盘中积累。
 - 不改变Candidate-T早期观察入口、做T评分、推荐阈值、Position-T私有持仓或五策略输出；不因缺少回标基线删除研究样本。
+
+
+## 十六、2026-12-23｜U07全市场回执与U10→U11/U12运行顺序边界
+
+- 全市场隔离Runner Run 51133913669 / Job 157911588183，检出SHA b3ff02a6f563d14e4b84999b7b1595ba3a022525，completed/success：26个公开单元全部出现，24 success、2按职责/时段skipped、0 failed；U08私有持仓排除；production_state_dbs=[]、production_shared_outputs=[]。
+- U07真实行情隔离回执：18个预筛标的K线18/18成功；五套策略U01/U02/U03/U04/U06均fresh、stale=[]、missing=[]；omission_coverage_complete=true、omitted_count=9、omission_unknown_count=0。这里9只是该次快照的研究遗漏数，不等于9个真实可交易漏选或策略失败。
+- U09同次运行：82个策略来源候选，10个达到日内T评估条件，16个保留research_watch，3个分钟源不可用；5m bars 70条、30m bars 42条；forward_label_events=0，说明隔离运行没有成熟前序标签，不代表功能失败。
+- U11在全市场组中先于daily组U10执行，因此该次receipt的announcement_context_status=unavailable；这是测试组按独立时段顺序运行的结果，不代表U11接线失效。U11 CLI fixture已证明当U10同日输出已存在时能关联；生产intraday后续轮次在daily U10产出后可读同日事件。U12位于weekly组、晚于daily U10，receipt显示announcement_context_status=matched，但该次风险标的无同代码事件，linked_risk_symbols=0。
+- U09最新v2.1.1全市场隔离Runner Run 51134496986 / SHA cebc7df20ef14fd73c7a8337859d001a2f6a0129仍在执行；待回执后补充，不以旧SHA替代。
