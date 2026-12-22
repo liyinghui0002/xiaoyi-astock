@@ -55,7 +55,8 @@
           "summary": "记录表记载公司在9月16日业绩说明会回答：云南移动项目经慎重考虑未与采购人签订合同；应收账款和现金流问题亦被投资者提问。该文件9月17日发布，不能进入9月16日的历史截面。",
           "url": "https://cfi.cn/p20260917001349.html?client=phone",
           "credibility": "company_investor_relations_record",
-          "as_of_rule": "9月16日截面必须排除；9月17日18:27后方可使用。"
+          "as_of_rule": "9月16日截面必须排除；9月17日18:27后方可使用。",
+          "excluded_from_as_of": true
         }
       ]
     }
