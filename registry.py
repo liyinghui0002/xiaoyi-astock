@@ -31,6 +31,7 @@ from units.u24_weekly_review import U24WeeklyReview
 from units.u25_monthly_review import U25MonthlyReview
 from units.u26_learning import U26Learning
 from units.u27_display import U27Display
+from units.u28_pre_layout import U28PreLayout
 
 UNITS: dict[str, Type[UnitBase]] = {c.unit_id: c for c in [
     U14MarketFeed, U05Ecosystem,
@@ -39,12 +40,12 @@ UNITS: dict[str, Type[UnitBase]] = {c.unit_id: c for c in [
     U10Announcement, U11ThemeSentiment, U12RiskProfile, U13FundFlow,
     U15GlobalReview, U16Prewarm, U17Auction, U18IntradayScan,
     U19DoubleCheck, U20AfternoonWatch, U21TailWatch, U22CloseArchive,
-    U23DailyReview, U24WeeklyReview, U25MonthlyReview, U26Learning, U27Display,
+    U23DailyReview, U24WeeklyReview, U25MonthlyReview, U26Learning, U27Display, U28PreLayout,
 ]}
 
 ORDERED_IDS = sorted(UNITS)
 
-# 总蓝图 27 单元规划（状态见 PROGRESS.md）
+# 总蓝图 28 单元规划（状态见 PROGRESS.md）
 PLANNED = {
     "u01_leader": "龙头选股策略", "u02_second_leader": "补涨龙/替补龙策略",
     "u03_old_leader": "老龙头复活策略", "u04_ambush": "潜伏机会策略",
@@ -59,5 +60,5 @@ PLANNED = {
     "u21_close": "尾盘观察", "u22_archive": "收盘归档与当日复盘",
     "u23_daily_review": "每日策略复盘", "u24_weekly_eval": "每周策略效果评估",
     "u25_monthly_review": "每月复盘与升级研究", "u26_self_learning": "A股系统自我学习与案例知识",
-    "u27_notify": "推荐展示与用户通知",
+    "u27_notify": "推荐展示与用户通知", "u28_pre_layout": "低位反复异动与资金预布局观察",
 }
