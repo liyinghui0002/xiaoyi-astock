@@ -1,5 +1,9 @@
 """CI分组单元回执可观测性测试：不访问网络、不写生产数据。"""
+import json
+import os
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from ci import run_group
@@ -66,6 +70,29 @@ class CIReceiptObservabilityTests(unittest.TestCase):
         self.assertIn("runner_started_at", receipt)
         self.assertIn("runner_finished_at", receipt)
         self.assertGreaterEqual(receipt["runner_elapsed_ms"], 0)
+
+        # Verify the exact CI JSON receipt written by _finish(), not only the in-memory dict.
+        with tempfile.TemporaryDirectory() as tmp:
+            summary = {
+                "group": "receipt-test",
+                "mode": "test",
+                "phase": "noon",
+                "trade_day": True,
+                "status": "done",
+                "started_at": "2026-12-22 10:00:00",
+                "finished_at": "2026-12-22 10:00:01",
+                "receipts": receipts,
+            }
+            with patch.object(run_group, "ROOT", Path(tmp)):
+                with patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": ""}):
+                    run_group._finish(summary)
+            receipt_files = list((Path(tmp) / "data" / "logs").glob("ci_receipt-test_*.json"))
+            self.assertEqual(len(receipt_files), 1)
+            saved = json.loads(receipt_files[0].read_text(encoding="utf-8"))
+            saved_unit = saved["receipts"][0]
+            self.assertEqual(saved_unit["reason"], "当前时段不匹配")
+            self.assertEqual(saved_unit["consumed_facts"][0]["fact_version"], fact["fact_version"])
+            self.assertEqual(saved_unit["notes"]["quote_source_timestamp"], "2026-12-22 09:58:55")
 
 
 if __name__ == "__main__":
