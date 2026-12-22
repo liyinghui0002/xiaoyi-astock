@@ -80,7 +80,9 @@ def main() -> int:
         "real_market_fact": {
             "data_date": market.get("data_date"),
             "collected_at": market.get("collected_at"),
-            "source": market.get("source"),
+            "source_timestamp": market.get("source_timestamp", "missing"),
+            "source": (market.get("quality") or {}).get("source", market.get("source")),
+            "quality_status": (market.get("quality") or {}).get("status", "unknown"),
             "rows": len(rows),
         },
         "public_units_expected": len(expected),
