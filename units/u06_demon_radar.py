@@ -130,5 +130,6 @@ class U06DemonRadar(UnitBase):
                         "watch": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]}
                                   for i in watch],
                         "fact_ref": fact_ref},
-            "notes": {"pre_filtered": len(pre), "u11_theme_context_matched": theme_matched,\n                      "u11_output_available": bool(theme_payload)},
+            "notes": {"pre_filtered": len(pre), "u11_theme_context_matched": theme_matched,
+                      "u11_output_available": bool(theme_payload)},
         }
