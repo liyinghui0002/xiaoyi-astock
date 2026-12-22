@@ -443,3 +443,10 @@
 - 根因：新增断言插入到原测试中间，误将原本位于后面的测试路径初始化语句留在了读取操作之后。
 - 修复：将unit_dir初始化移动到SQLite读取之前，保持测试路径与生产隔离断言不变。
 - 证据：最终fact-lineage Run 50993636481 Success；独立U19真实分钟Runner 50993434910 Success，2个候选、2确认、minute_fail=0，U13输出缺失时U19仍正常完成。
+
+
+### E-55 14:50再次回查（仍未解决）
+
+- 仓库级Actions查询event=schedule仍为0；main HEAD仍为17bbc6a3ef5c7322d7e3d0c190423958e57434be。14:50前后的push Runner均不属于schedule事件。
+- 本轮全市场Runner 50993434926 Success只能证明隔离模式下业务单元与共享池链路运行成功；不能证明既定盘中schedule自然触发恢复。
+- 未改main cron或既定启动时刻；继续保留E-55待查，下一交易日按计划点逐一核对自然事件。

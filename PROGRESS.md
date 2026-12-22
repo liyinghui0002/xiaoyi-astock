@@ -815,3 +815,14 @@
 - 两条链路均为共享池只读、证据旁挂；任何单元不覆盖上游结果，不因缺少可选配套输入而拒绝运行。
 - 本轮全部修改仅在隔离分支gpt/p0-fact-lineage-20261222；PR #31保持Draft/Open/未合并；main未改动。
 - main仓库级event=schedule查询仍为0；push Runner Success不能替代盘中自然schedule触发验收。
+
+
+## 2026-12-22 14:50｜两条配套链路全市场真实联合复验通过
+
+- 精确Runner：50993434926 / job 157429143969，head SHA 6d60227d0ab9e2ac64108048c4122b1baec7dd03，run/job均completed/success。
+- U14真实market_all：5,582行，source=sina_rank，quality_status=ok，采集时间14:46:57。
+- 26个公开单元：24 success、2职责/条件skipped、0 failed；missing/unexpected均为空；U08私有持仓单元未运行；生产state DB与生产shared outputs均为空，test shared pool存在。
+- 题材链路：U11 success，板块221（172概念/49行业）；U06 success、预筛36只，读取到同日U11输出（u11_output_available=true），但hot_themes=0、theme_context_matched=0。本轮真实正向匹配not_exercised；合成CLI正向匹配测试已覆盖，不判定功能失败。
+- 公告/展示链路：U10 success，12个标的fetch_ok=12、fetch_fail=0、96条公告；U27 success，简报覆盖14个公开单元。
+- 资金/复核/复盘链路：U13 success，top_n=25，minute_ok=10、minute_fail=0；U19 success，targets=10、confirmed=8、doubted=2、minute_fail=0，读取到同日新鲜U13输出（fund_flow_output_available=true、fund_flow_output_fresh=true），但本轮10个复核对象与U13 active名单没有代码重合（fund_flow_matches=0）。因此真实资金旁证匹配本轮not_exercised，不判定功能失败；合成CLI测试已覆盖匹配路径。U23 success，confirmed_by_u19=8；U27已将每日复核纳入简报。
+- 结论：U11→U06→U10→U27与U13→U19→U23→U27两条共享池联合链路的真实全市场执行、依赖新鲜度与下游消费均通过；本轮没有正向匹配输入的两条边明确记为not_exercised。此结果仅覆盖本次隔离Runner与采集时段，不替代生产盘中自然schedule验收。

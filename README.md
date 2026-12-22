@@ -78,4 +78,15 @@ python3 -m cli recover u05_ecosystem
 - 已接通U14→U11→U06→U10→U27：U11发布热点板块领涨股信息，U06按代码匹配并记录题材上下文；不改变U06评分。U10继续读取U06公开候选/推荐，U27汇总公开结果。
 - 已接通U13→U19→U23→U27：U19可选读取U13成交额/分时均价代理证据，只作旁证，不改变复核评分；缺失、跨日或无匹配时U19独立运行。
 - 全市场Runner 50992769055 Success；U11本轮无hot主题，U06匹配数0属于未触发正向匹配，不是失败。U10抓取12个标的96条公告，U27覆盖14个单元。U19独立真实Runner 50993434910 Success，缺少U13输出时仍完成2个候选复核。
-- 最新U13→U19全市场同轮匹配Runner 50993434926仍待回执。详见PROGRESS/ERRORS/blueprint。
+- 全市场Runner 50993434926已Success：U13 active输出新鲜但与本轮U19的10个复核标的无代码重合，fund_flow_matches=0，正向匹配not_exercised；U19仍完成8确认/2存疑，U23汇总确认8条。详见PROGRESS/ERRORS/blueprint。
+
+
+## 2026-12-22 14:50｜两条配套链路全市场真实联合复验通过
+
+- 精确Runner：50993434926 / job 157429143969，head SHA 6d60227d0ab9e2ac64108048c4122b1baec7dd03，run/job均completed/success。
+- U14真实market_all：5,582行，source=sina_rank，quality_status=ok，采集时间14:46:57。
+- 26个公开单元：24 success、2职责/条件skipped、0 failed；missing/unexpected均为空；U08私有持仓单元未运行；生产state DB与生产shared outputs均为空，test shared pool存在。
+- 题材链路：U11 success，板块221（172概念/49行业）；U06 success、预筛36只，读取到同日U11输出（u11_output_available=true），但hot_themes=0、theme_context_matched=0。本轮真实正向匹配not_exercised；合成CLI正向匹配测试已覆盖，不判定功能失败。
+- 公告/展示链路：U10 success，12个标的fetch_ok=12、fetch_fail=0、96条公告；U27 success，简报覆盖14个公开单元。
+- 资金/复核/复盘链路：U13 success，top_n=25，minute_ok=10、minute_fail=0；U19 success，targets=10、confirmed=8、doubted=2、minute_fail=0，读取到同日新鲜U13输出（fund_flow_output_available=true、fund_flow_output_fresh=true），但本轮10个复核对象与U13 active名单没有代码重合（fund_flow_matches=0）。因此真实资金旁证匹配本轮not_exercised，不判定功能失败；合成CLI测试已覆盖匹配路径。U23 success，confirmed_by_u19=8；U27已将每日复核纳入简报。
+- 结论：U11→U06→U10→U27与U13→U19→U23→U27两条共享池联合链路的真实全市场执行、依赖新鲜度与下游消费均通过；本轮没有正向匹配输入的两条边明确记为not_exercised。此结果仅覆盖本次隔离Runner与采集时段，不替代生产盘中自然schedule验收。
