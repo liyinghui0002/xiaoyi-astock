@@ -90,3 +90,10 @@ python3 -m cli recover u05_ecosystem
 - 公告/展示链路：U10 success，12个标的fetch_ok=12、fetch_fail=0、96条公告；U27 success，简报覆盖14个公开单元。
 - 资金/复核/复盘链路：U13 success，top_n=25，minute_ok=10、minute_fail=0；U19 success，targets=10、confirmed=8、doubted=2、minute_fail=0，读取到同日新鲜U13输出（fund_flow_output_available=true、fund_flow_output_fresh=true），但本轮10个复核对象与U13 active名单没有代码重合（fund_flow_matches=0）。因此真实资金旁证匹配本轮not_exercised，不判定功能失败；合成CLI测试已覆盖匹配路径。U23 success，confirmed_by_u19=8；U27已将每日复核纳入简报。
 - 结论：U11→U06→U10→U27与U13→U19→U23→U27两条共享池联合链路的真实全市场执行、依赖新鲜度与下游消费均通过；本轮没有正向匹配输入的两条边明确记为not_exercised。此结果仅覆盖本次隔离Runner与采集时段，不替代生产盘中自然schedule验收。
+
+
+## 复盘与学习结果联合展示（2026-12-22）
+
+- U25月度复盘读取同月U24周评、U19二次复核、U26案例学习的公开历史摘要；只读共享池、不访问其他单元私有数据库，也不自动改写策略。
+- U27新增每周评估、每月复盘、案例学习展示区块；对应输出不存在时自动略过，不阻断日报。U27真实展示Runner 50994711445 Success，简报覆盖7个当时可用的真实公开输出；合成CLI测试覆盖9类输出同时存在。
+- U25专项fact-lineage Run 50994711575 / PR Run 50994718728 Success。全市场隔离Runner 50994711482仍待最终回执。
