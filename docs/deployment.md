@@ -62,3 +62,32 @@ GitHub 网页 → Actions → xiaoyi-scheduled-run → Run workflow：
 3. Runner 出口 IP 访问行情源偶发限流：单元自带重试/降级/coverage 标注，失败局部隔离。
 4. 本仓库为纯规则引擎（零第三方依赖、无 LLM 调用）；零积分模型池接入属
    ai-cloud-workstation 主仓的编排层工作，不在本工作流内。
+
+## 七、2026-12-22 扩展门禁与触发链路审计
+
+### 1. 工作流触发层（单元尚未启动）
+
+- Actions 工作流 ID 462675744，GitHub API 返回状态 active；默认分支为 main，工作流文件位于默认分支。
+- 对仓库最近 60 条 Actions 运行记录核对，属于该工作流的仅见两次 workflow_dispatch（run 50834983853、50835349851），未见 event=schedule。这意味着 09:20/09:35 等时点没有进入 Runner 的自动触发证据。
+- 两次手动运行均成功完成 checkout、restore、分组运行、snapshot save 和 artifact 上传；证明手动链路可用，不证明自动 cron 正常。
+- cron 使用 UTC，当前配置时点均非整点；映射与 SCHEDULE_MAP 在 Runner 定向测试中一致。工作流最近活动时间在 2026-12-21，不符合公开仓库 60 天无活动自动停用条件。
+- GitHub 官方说明 schedule 属 best-effort，高负载时可能延迟或丢弃；官方还列出关联 actor 账号停用/删除等异常情形。当前公开证据不足以判断 GitHub 内部为何未创建 schedule run；不得把它写成单元门禁故障，也不得擅自改动交易时点。
+
+### 2. 单元内部准入与跳过条件
+
+- core/unit.py 的 expected_phases 默认是 None；本次逐文件扫描的 U01–U27 类均未配置通用 expected_phases，因此不存在一个统一的基础时段门禁把所有单元拦住。
+- U17 在 analyze() 内自行检查 auction/premarket，只允许集合竞价窗口；若 GitHub 延迟启动到 09:30 后，会按设计 skipped。
+- U16 在共享池没有候选时返回 skipped；U09 在其订阅单元没有公开候选时返回 skipped；U18/U19/U20 在候选或复核对象为空时返回 skipped；U26 在没有新案例时返回 skipped。这些是各单元自己的输入/窗口条件，不是一个单元否决另一个单元。
+- U01/U09/U13/U18 等需要 market_all；Runner 的 intraday 组先运行 U14，再依次启动策略和观察单元。若 U14 未触发或采集失败，下游会按各自缺失事实逻辑返回 insufficient_data/partial，而不应被误报为中央门禁。
+
+### 3. 已发现的可观测性缺陷 E-21
+
+- 昨日手动运行日志中 U16、U17、U26 等出现 skipped，但归档 Runner 回执的顶层 reason 为 null。
+- 根因不是单元没有理由：UnitBase.run() 把业务解释放在 receipt.notes，Runner 汇总时只复制顶层字段，丢弃 notes 和部分 phase 信息。
+- 已在 gpt/unit-runtime-health-fix-20261222 分支补充 _summary_receipt()：将 notes.reason 提升为顶层 reason、保留 notes/phase，并在 GitHub Step Summary 增加原因列；新增回归测试。该改动仍在 Draft PR #30，尚未进入 main。
+
+### 4. 当前结论与未验证边界
+
+- 当前已证实：工作流 active；手动运行链路可成功；本次可见运行记录中没有 2026-12-22 schedule 事件；主线 Runner 旧版存在生命周期异常隔离缺口；Runner 旧版还会丢弃单元跳过说明。
+- 当前未证实：GitHub 内部调度服务对具体 cron slot 的处理原因、仓库设置页是否存在不可由当前 API 读取的限制、账号关联 actor 是否触发异常。
+- 不以手动生产触发代替自动触发修复；不修改 cron 时间、不动 main、不合并 PR。下一步先验证 PR #30 的回执可观测性测试，再逐单元检查当天数据日期、输入事实、输出、持久化和恢复。
