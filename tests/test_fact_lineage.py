@@ -93,9 +93,11 @@ class FactLineageTests(unittest.TestCase):
                         "coverage": {"symbols": len((fact or {}).get("payload") or [])},
                     }
 
-            with patch.object(facts, "POOL", pool), \\
-                 patch.object(facts, "ensure_dirs", lambda: None), \\
-                 patch.object(unit, "unit_dir", lambda _uid: unit_dir):
+            with (
+                patch.object(facts, "POOL", pool),
+                patch.object(facts, "ensure_dirs", lambda: None),
+                patch.object(unit, "unit_dir", lambda _uid: unit_dir),
+            ):
                 facts.write_fact(
                     "market_all", [{"symbol": "sh600000"}],
                     quality={"status": "ok", "source": "unit-test"},
