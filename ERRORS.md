@@ -743,3 +743,9 @@
 - 实时U18隔离Runner Run 51034993596和全市场Runner Run 51034993592仍待回执；CI成功不能替代真实运行验收。
 - 预防：改动证据字段时同步检查定义点和所有引用点；至少保留live/replay两个原入口测试，再增加共享事实正反向测试。
 
+
+
+### E-77验证补充（U18真实行情fallback通过）
+
+- intraday-live-test Run 51034993596 completed/success：U14 5,582行；U18扫描2只，afterhours replay=true，quote_fail=0、minute_fail=0；共享bar不存在时shared_bar_fact_usable=false，2只均由Tencent minute fallback完成。
+- U18 test DB/output存在，production DB/output不存在。共享bar复用路径由专项CLI测试通过；全市场Runner仍待回执。
