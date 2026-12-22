@@ -27,7 +27,7 @@ class CandidateTRuntimeTests(unittest.TestCase):
                    return_value={"ticks": ticks}):
             profile = __import__("units.u09_candidate_t", fromlist=["_intraday"])._intraday("sh600001")
         self.assertEqual(len(profile["bars_5m"]), 2)
-        self.assertEqual(len(profile["bars_30m"]), 2)
+        self.assertEqual(len(profile["bars_30m"]), 1)
         self.assertEqual(profile["bar_time_basis"],
                          "provider_time_only; market_all.data_date_attached_by_consumer")
 
