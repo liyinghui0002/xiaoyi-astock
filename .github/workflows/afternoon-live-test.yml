@@ -1,3 +1,4 @@
+# Manual live-connectivity validation trigger (isolated test mode; no production writes).
 name: afternoon-live-test
 
 on:
