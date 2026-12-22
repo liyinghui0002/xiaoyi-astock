@@ -773,3 +773,17 @@
 - 测试：混合新浪time-only、腾讯full_datetime（无source_time字段）和真正missing样本，fact-lineage Run 51037930353 completed/success。
 - 说明：完整时间戳仍必须满足源端完整日期时间格式；不使用collected_at补造。
 - 全市场Runner Run 51037873816仍在执行；当前真实行情运行若无腾讯fallback，只能证明Sina time-only统计，不证明Tencent完整时间字段在自然数据中的覆盖率。
+
+
+### E-78最终验证补充（专项CI+全市场bar机器审计通过）
+
+- fact-lineage Run `51037930353` completed/success，分钟覆盖、partial delta拒绝、共享bar审计反例测试通过。
+- all-market Run `51037873816` completed/success；u09_shared_bar_fact_audit.ok=true，10/10唯一标的，5m 100条、30m 60条，malformed=[]。
+- 26公开单元24 success、2 skipped、0 failed；生产状态DB/共享输出为空。
+- 真实隔离Runner未产生跨运行forward label；这只证明bar采集与审计路径，不代表真实策略前瞻收益验证。
+
+### E-79最终验证补充（统一源时间分类+全市场隔离Runner通过）
+
+- fact-lineage Run `51037930353` completed/success，Sina time-only、Tencent full timestamp无source_time字段、missing三类混合fixture通过。
+- all-market Run `51037873816` completed/success；5,582行source_time_rows=5,582、source_time_missing=0；source_time_audit full_datetime=0、time_only=5,582、missing=0，来源均为Sina rank。
+- 本轮没有腾讯fallback记录，因此Tencent完整时间字段由fixture验证，不声称本轮真实市场源出现full_datetime。
