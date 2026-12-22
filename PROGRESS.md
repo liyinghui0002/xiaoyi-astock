@@ -1075,3 +1075,11 @@
 - U09只采用最新有效的同日分钟观察作为回标基准；research-only事件缺少分钟基准时向前寻找最近有效观察。长时间数据缺口（超过目标间隔+1分钟）不生成标签，特别避免跨午休误标。
 - 测试过程发现两处测试层问题并修正：第一处FakeStore缺少symbol列；第二处首轮新增逻辑缺少json导入。修正后最终CI通过；另外新增午休长间隔拒绝测试。
 - 当前真实all-market Runner `51023547716`（head `cc023b52b390c43a54e0544a1f88746844ffeb5b`）仍在执行；生产自然schedule与真实前瞻/跨日成熟结果仍待后续时段验证。
+
+## 2026-12-22｜反馈链隔离全市场回执与HTTP数据源异常归一化
+
+- all-market-live-test Run `51023547716`，head `cc023b52b390c43a54e0544a1f88746844ffeb5b`，completed/success：26/26公开单元有回执，24 success、2 skipped、0 failed；U08私有持仓排除；生产state DB与生产共享输出均为空。
+- 本轮U14采集5,582只、56/56页成功、对账差0；U09 82个候选输入、10只T评估、10/10形成bar profile，5m 100条、30m 60条，minute_fail=0；六个策略来源fresh。U07预筛9只遗漏候选，K线覆盖率1.0。
+- U09 `forward_label_events=0`、U07 `cross_day_reviewed=0`：test隔离库是全新状态库，没有前一轮/前一交易日历史，故不产生真实成熟标签；这不是功能失败。
+- 另一轮全市场Runner `51023302675`失败，根因是U26请求新浪K线收到空/非JSON响应，`fetch_json`直接抛出JSONDecodeError，超出U26已有FetchError降级捕获。修复`core/httputil.py`：坏JSON/空响应统一转FetchError，保持合法JSON返回不变；新增`test_httputil_json_boundary.py`三项测试，Run `51024238249` completed/success。
+- 为保证公共HTTP边界改动也经过真实行情隔离回归，all-market workflow已将`core/httputil.py`纳入触发路径；修复后Runner Run `51024416247`正在执行。
