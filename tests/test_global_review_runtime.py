@@ -67,11 +67,13 @@ class GlobalReviewRuntimeTests(unittest.TestCase):
 
             db = sqlite3.connect(units_data / "u15_global_review" / "state.test.sqlite")
             try:
-                rows = db.execute("SELECT source_timestamp FROM events WHERE run_id=? AND box='watch'", (receipt["run_id"],)).fetchall()
+                rows = db.execute("SELECT source_timestamp,evidence_snapshot FROM events WHERE run_id=? AND box='watch'", (receipt["run_id"],)).fetchall()
             finally:
                 db.close()
             self.assertEqual(len(rows), 4)
-            self.assertTrue(all(x[0] == "synthetic-16:00" or x[0] == "synthetic-16:10" for x in rows))
+            self.assertTrue(all(x[0] == "missing" for x in rows))
+            preserved_times = {json.loads(x[1])["time"] for x in rows}
+            self.assertEqual(preserved_times, {"synthetic-16:00", "synthetic-16:10"})
 
             unit_dir = units_data / "u15_global_review"
             test_db = unit_dir / "state.test.sqlite"
