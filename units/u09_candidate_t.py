@@ -115,7 +115,7 @@ class U09CandidateT(UnitBase):
                              "high_sell_ref": round(max(day_high, avg * 1.015), 3),
                              "liquidity_ok": s["amount"] >= 5e8, "fact_ref": fact_ref},
                 "source_ids": [f"pool:{meta['from_unit']}", "fact:market_all", "tencent_minute"],
-                "source_timestamp": str(s.get("ticktime") or "missing"),
+                "source_timestamp": sources.quote_source_timestamp(s),
                 "risks": ["非持仓标的做T需注意T+1与隔夜风险", "高波动可能双向大幅波动"],
                 "invalid_conditions": ["跌破日内支撑且量能放大", "冲高回落跌破分时均价", "成交额显著萎缩"],
             }
