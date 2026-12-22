@@ -2,6 +2,7 @@
 import contextlib
 import io
 import json
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -94,7 +95,19 @@ class CandidateTRuntimeTests(unittest.TestCase):
                 published = json.loads(test_output.read_text(encoding="utf-8"))
                 self.assertEqual(published["payload"]["candidate"][0]["symbol"], "sh600001")
                 self.assertEqual(published["payload"]["candidate"][0]["score"], 60.0)
-                windows = published["payload"]["candidate"][0]["evidence"]["minute_window_observations"]
+                # Public pool output intentionally contains only the compact conclusion.
+                self.assertNotIn("evidence", published["payload"]["candidate"][0])
+                db = sqlite3.connect(test_db)
+                try:
+                    row = db.execute(
+                        "SELECT evidence_snapshot FROM events WHERE run_id=? AND box='watch' AND symbol=?",
+                        (receipt["run_id"], "sh600001"),
+                    ).fetchone()
+                finally:
+                    db.close()
+                self.assertIsNotNone(row)
+                evidence = json.loads(row[0])
+                windows = evidence["minute_window_observations"]
                 self.assertEqual(windows["1"]["status"], "observed")
                 self.assertEqual(windows["3"]["change_pct"], 0.3)
                 self.assertEqual(windows["6"]["status"], "insufficient_ticks")
