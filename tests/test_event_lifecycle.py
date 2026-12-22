@@ -32,6 +32,18 @@ class BulletinEventLifecycleTests(unittest.TestCase):
         self.assertEqual(event["source_timestamp"], "missing")
         self.assertEqual(event["available_at"], "2026-12-23T01:00:00+08:00")
 
+    def test_same_event_version_preserves_first_available_time_across_observations(self):
+        bulletin = {"id": "456", "title": "公告", "url": "https://example.invalid/456",
+                    "publish_date": "2026-12-22"}
+        first = normalize_bulletin_event("sh600000", bulletin, "2026-12-22T10:00:00+08:00")
+        later = normalize_bulletin_event(
+            "sh600000", bulletin, "2026-12-23T09:30:00+08:00",
+            first_observed_at=first["available_at"],
+        )
+        self.assertEqual(later["available_at"], first["available_at"])
+        self.assertEqual(later["first_observed_at"], first["available_at"])
+        self.assertEqual(later["observed_at"], "2026-12-23T09:30:00+08:00")
+
     def test_missing_source_id_uses_deterministic_fallback_identity(self):
         item = {"title": "公告标题", "url": "https://example.invalid/a", "publish_date": "missing"}
         first = normalize_bulletin_event("sh600000", item, "2026-12-23T01:00:00+08:00")

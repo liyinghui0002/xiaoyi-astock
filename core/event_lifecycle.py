@@ -10,7 +10,8 @@ _DATE_ONLY = re.compile(r"^20\d{2}-\d{2}-\d{2}$")
 
 
 def normalize_bulletin_event(
-    symbol: str, bulletin: dict[str, Any], observed_at: str
+    symbol: str, bulletin: dict[str, Any], observed_at: str,
+    first_observed_at: str | None = None,
 ) -> dict[str, Any]:
     """Attach stable identity/version without inventing publication timestamps.
 
@@ -51,7 +52,8 @@ def normalize_bulletin_event(
         "published_date": published_date,
         "published_date_precision": date_precision,
         "source_timestamp": "missing",
-        "available_at": observed_at,
+        "available_at": first_observed_at or observed_at,
+        "first_observed_at": first_observed_at or observed_at,
         "observed_at": observed_at,
         "event_status": "observed",
         "verification_status": "unverified_listing",
