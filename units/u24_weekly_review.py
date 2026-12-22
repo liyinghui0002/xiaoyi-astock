@@ -114,7 +114,7 @@ class U24WeeklyReview(UnitBase):
             "reason": ("；".join(f"{r['unit']}：均收益{r['avg_ret_pct']:+.2f}%（{r['samples']}样本）" for r in ranking)
                        or "无可用样本"),
             "evidence": {"ranking": ranking}, "source_ids": ["pool:outputs_history", "sina_kline"],
-            "source_timestamp": "weekly", "risks": ["首周样本极小，仅供参考"],
+            "source_timestamp": "missing", "risks": ["首周样本极小，仅供参考"],
             "invalid_conditions": [],
         }
         return {"status": "success",
