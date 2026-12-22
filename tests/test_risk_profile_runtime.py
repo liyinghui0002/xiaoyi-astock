@@ -88,6 +88,7 @@ class RiskProfileRuntimeTests(unittest.TestCase):
                 self.assertEqual(receipt["coverage"]["announcement_linked_events"], 1)
                 self.assertEqual(receipt["coverage"]["announcement_watch_symbols"], 2)
                 self.assertEqual(receipt["coverage"]["announcement_watch_events"], 2)
+                self.assertEqual(receipt["written"]["watch"], 2)
 
                 test_db = units_data / "u12_risk_profile" / "state.test.sqlite"
                 production_db = units_data / "u12_risk_profile" / "state.sqlite"
@@ -108,6 +109,8 @@ class RiskProfileRuntimeTests(unittest.TestCase):
                 self.assertIn("sz000002", [x["symbol"] for x in payload["announcement_watch"]])
                 self.assertEqual(next(x for x in payload["announcement_watch"] if x["symbol"] == "sz000002")["name"], "正常样本")
                 self.assertEqual(next(x for x in payload["announcement_watch"] if x["symbol"] == "sz000002")["risk_signal_status"], "unverified_listing")
+                report = unit.report()
+                self.assertEqual(len(report["watch"]), 2)
                 self.assertEqual(payload["persistent_risk"][0]["symbol"], "sh600001")
                 self.assertIn("ST/风险警示", payload["persistent_risk"][0]["flags"])
                 self.assertNotIn("当日跌停/接近跌停", payload["persistent_risk"][0]["flags"])

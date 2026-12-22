@@ -16,7 +16,7 @@ class U12RiskProfile(UnitBase):
     name = "公司历史与风险背景档案单元"
     cycle = "weekly"
     expected_phases = None
-    rule_version = "v2.0.2"
+    rule_version = "v2.0.3"
     description = "公司背景与风险事实档案（ST/市值/估值/跌停快照），只提示不否决"
     default_params = {"flag_max": 60, "nmc_min_yi": 15, "pe_max": 200, "pb_max": 15}
     uses_facts = ("market_all",)
@@ -106,7 +106,7 @@ class U12RiskProfile(UnitBase):
                     "announcement_watch_events": len(announcement_watch),
                     "limitation": "历史诉讼/监管处罚/曾用名明细待接入；公告关联仅为同日同股票代码线索"}
         return {"status": "success", "boxes": {"raw": raw, "risk": risk,
-                                                "announcement_watch": announcement_watch}, "coverage": coverage,
+                                                "watch": announcement_watch}, "coverage": coverage,
                 "publish": {"kind": "risk_profile",
                             "high_risk": [{"symbol": i["symbol"], "name": i["name"],
                                            "flags": i["evidence"]["flags"][:3],
