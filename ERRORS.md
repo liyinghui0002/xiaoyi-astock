@@ -954,3 +954,13 @@
 - 回归：fact-lineage Run 51134477435 / Job 157913600797 completed/success，29组/127项测试通过；新增测试覆盖research-only排除、无基线排除、eligible基线保留。
 - 全市场复验：Run 51134496986 / Job 157913665010，精确SHA cebc7df20ef14fd73c7a8337859d001a2f6a0129 completed/success；26公开单元24 success/2 skipped/0 failed；U09 1/3/6窗口各10条observed，minute_fail=0，bar audit 10/10通过。forward_label_events=0因隔离库无成熟前序样本，不作失败解释。
 - 边界：该修复减少无效请求，不代表真实跨运行标签已成熟；实际next-1/3/6路径仍需持续盘中观察。
+
+
+### E-91 U12独立公告观察箱的股票名称映射错误（已修复）
+
+- 现象：新增announcement_watch后，U12在真实market_all payload为list时调用rows.get(symbol)，触发AttributeError，单元回执failed。
+- 根因：为关联事件展示公司名称时，把行情行列表误当成symbol->row字典；原U12风险扫描仍按list遍历，错误只出现在新增观察箱的名称映射。
+- 修复：建立row_by_symbol索引，仅用于事件观察箱名称回填；没有匹配行时回退显示股票代码，不影响原风险扫描。
+- 测试夹具问题：首次回归把“正常样本”第二条股权公告放在第一只股票的bulletins数组下，导致两个事件只对应一个symbol；已改为分别放在sh600001和sz000002的独立symbol对象中。
+- 验证：fact-lineage Run 51136431050 / Job 157920420721 completed/success，29组/128项测试通过；覆盖已触发风险与未触发快照风险但存在公告线索两种情况，并核验名称与unverified_listing。
+- 全市场隔离Runner Run 51136258324针对修复后的U12代码仍在执行；未用旧失败回执或fixture代替真实行情验收。
