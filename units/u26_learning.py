@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from core import features, pool, sources
+from core import features, unit_exchange, sources
 from core.unit import UnitBase
 
 STRATEGY_UNITS = ["u01_leader", "u02_second_leader", "u03_old_leader", "u04_ambush",
@@ -45,7 +45,7 @@ class U26Learning(UnitBase):
         new_cases = []
         raw, watch = [], []
         for uid in STRATEGY_UNITS:
-            for r in pool.read_output_history(uid, mode=self.mode):
+            for r in unit_exchange.read_output_history(uid, mode=self.mode):
                 for it in (r.get("payload") or {}).get("recommend") or []:
                     key = f"{uid}:{it.get('symbol')}:{r.get('data_date')}"
                     if not it.get("symbol") or key in done:
@@ -98,7 +98,7 @@ class U26Learning(UnitBase):
                     "symbol": c["symbol"], "name": c["name"], "score": c["score"],
                     "reason": (f"{c['unit']} 推荐案例：{c['reason'][:60]}…→ 验证结果 {outcome}"
                                + (f"（{ret:+.1f}%）" if ret is not None else "（待验证）")),
-                    "evidence": case, "source_ids": [f"pool:{c['unit']}", "sina_kline"],
+                    "evidence": case, "source_ids": [f"unit:{c['unit']}", "sina_kline"],
                     "source_timestamp": str(c["pick_date"]),
                     "risks": ["案例为事后验证，存在幸存者偏差，仅作参考"],
                     "invalid_conditions": [],
