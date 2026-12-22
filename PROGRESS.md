@@ -672,6 +672,8 @@
 
 ## 2026-12-22 13:22｜两轮全市场真实行情Runner完成回读
 
+- 腾讯备用源时间解析路径已做独立验证：`tencent_quotes()`在完整字段可生成逐股票日期时间；新增合成测试`test_tencent_quote_adapter_preserves_full_source_timestamp`，Runner `50980572819` / job `157387420284` Success。未改变U14主源，未将腾讯时间填入新浪行情行；E-50仍开放，等待真实备用源/覆盖率证据。
+
 - Runner `50979466515` / job `157383794396` 与 `50979480236` / job `157383839543` 均最终Success；每轮覆盖26个公开单元，24 success、2 skipped、0 failed，missing_units与unexpected_units均为空，U08私有持仓排除。
 - 两轮U14均真实采集新浪全市场5582只，56页成功、失败0、重复0、对账差0；指数5条、行业板块49条、概念板块172条。U14来源`sina_rank`，数据日2026-12-22。
 - 两轮U18均在afternoon阶段真实运行（replay=false），12只样本，quote_fail=0、minute_fail=0、alerts=12，写入12条观察。运行窗口分别13:18:40–13:18:49、13:19:00–13:19:11。
