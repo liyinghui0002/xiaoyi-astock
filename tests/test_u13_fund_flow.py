@@ -21,7 +21,7 @@ class U13FundFlowTests(unittest.TestCase):
             }],
         }
         self.flow_records = []
-        for day, net in [("2024-08-21", 100), ("2024-08-22", -50), ("2024-08-23", 80)]:
+        for day, net in [("2024-08-20", 100), ("2024-08-21", -50), ("2024-08-22", 80)]:
             self.flow_records.append({
                 "symbol": "sh600000", "data_date": day,
                 "source_available_at": f"{day}T15:00:00+08:00",
@@ -67,6 +67,7 @@ class U13FundFlowTests(unittest.TestCase):
             return self.market if kind == "market_all" else None
         with patch("units.u13_fund_flow.facts.read_fact", side_effect=read_fact), \
              patch("units.u13_fund_flow.trading_phase", return_value="non_trading"), \
+             patch("units.u13_fund_flow.today_str", return_value="2024-08-23"), \
              patch("units.u13_fund_flow.now_sh") as now_sh:
             from datetime import datetime, timezone, timedelta
             now_sh.return_value = datetime(2024, 8, 23, 18, 0, tzinfo=timezone(timedelta(hours=8)))
