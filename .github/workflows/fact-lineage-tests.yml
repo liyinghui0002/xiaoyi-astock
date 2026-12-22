@@ -19,6 +19,8 @@ on:
       - "tests/test_ci_receipt_observability.py"
       - "tests/test_candidate_t_watch_input.py"
       - "tests/test_candidate_t_runtime.py"
+      - "tests/test_forward_review.py"
+      - "tests/test_omission_scan_attribution.py"
       - "tests/test_strategy_watch_runtime.py"
       - "tests/test_ecosystem_runtime.py"
       - "tests/test_announcement_runtime.py"
@@ -95,6 +97,8 @@ jobs:
           python -m unittest discover -s tests -p "test_ci_receipt_observability.py" -v
           python -m unittest discover -s tests -p "test_candidate_t_watch_input.py" -v
           python -m unittest discover -s tests -p "test_candidate_t_runtime.py" -v
+          python -m unittest discover -s tests -p "test_forward_review.py" -v
+          python -m unittest discover -s tests -p "test_omission_scan_attribution.py" -v
           python -m unittest discover -s tests -p "test_strategy_watch_runtime.py" -v
           python -m unittest discover -s tests -p "test_ecosystem_runtime.py" -v
           python -m unittest discover -s tests -p "test_announcement_runtime.py" -v
