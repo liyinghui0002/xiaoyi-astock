@@ -343,3 +343,7 @@
 - 验证测试SQLite/shared_pool-test存在，生产SQLite/生产shared_pool不创建；不请求真实外部行情源，不写生产事实。
 - 不修改U14分页、去重、来源优先级、腾讯fallback或质量判断规则；本测试只验证当前代码在确定性输入下能完整运行。
 - 工作流纳入U14 compile/import与CLI运行测试；测试提交 `48072de11474e7094905b58c664d68dedb47ea13`，工作流提交 `1d83222b95f66c90435ce062e4761d1e353b898b`；Runner待验。
+
+
+
+- **U14首轮测试断言校准**：Runner `50966033325` / job `157339761628` 的compile/import和既有测试均通过，U14已完成运行及发布；仅新增测试将publish字典键误写为facts kind导致末尾断言失败。已回读U14源码，按既有 `market_all/indexes/industry/concept` publish键修正测试，登记E-31；不改U14业务代码。修正提交 `13454653d8856347f40aede4d9ef796f138bb2b1`，复验待回查。
