@@ -260,5 +260,39 @@ class PreLayoutSignalTests(unittest.TestCase):
         self.assertEqual(event_count, 1)
 
 
+    def test_broad_path_rejects_collection_before_source_timestamp(self):
+        store = self._make_store()
+        self._seed_broad_history(store)
+        fact = self._broad_fact()
+        fact["collected_at"] = "2026-01-21T14:59:59+08:00"
+        result = _broad_snapshot_watch(store, fact, [self._broad_row()], U28PreLayout.default_params)
+        self.assertEqual(result["snapshot_rows_written"], 0)
+        self.assertEqual(result["chronology_invalid"], 1)
+        self.assertEqual(result["new_events"], [])
+        self.assertEqual(result["queue_pending_count"], 0)
+
+    def test_current_st_status_excludes_old_event_but_keeps_history(self):
+        store = self._make_store()
+        self._seed_broad_history(store)
+        first = _broad_snapshot_watch(store, self._broad_fact(),
+                                      [self._broad_row()], U28PreLayout.default_params)
+        self.assertEqual(len(first["new_events"]), 1)
+        st_row = self._broad_row()
+        st_row["name"] = "*ST样例股"
+        st_row["change_pct"] = 1.0
+        second = _broad_snapshot_watch(store, self._broad_fact("2026-01-22"),
+                                       [st_row], U28PreLayout.default_params)
+        event_count = store.conn.execute(
+            "SELECT COUNT(*) AS n FROM u28_broad_events WHERE code='600000'"
+        ).fetchone()["n"]
+        queue_status = store.conn.execute(
+            "SELECT status FROM u28_broad_queue WHERE code='600000'"
+        ).fetchone()["status"]
+        self.assertEqual(second["active_watchlist"], [])
+        self.assertEqual(second["queue_pending_count"], 0)
+        self.assertEqual(queue_status, "st_excluded")
+        self.assertEqual(event_count, 1)
+
+
 if __name__ == "__main__":
     unittest.main()
