@@ -92,3 +92,12 @@
 | E-35 | 历史证据时间校验器缩进错误 | Actions run 51152051462 / Job 157974871461：新增item-level exclusion规则后，unittest模块导入报IndentationError，其他测试执行正常 | 修改validator时删除case级状态判断，循环行缩进多进一级 | 已修复缩进；Actions run 51152345221 / Job 157975894885 SUCCESS，29/29通过；另加未来来源必须逐条excluded_from_as_of的测试 |
 
 | E-36 | U13时间边界测试fixture时间顺序自相矛盾 | Actions run 51152858021 / Job 157977652579：日期级/盘中来源时间测试失败，测试记录的collected_at早于source_available_at，先被正确判定为时间顺序无效 | 测试只改source_available_at，未同步把采集时间改到发布之后；断言目标应区分来源尚未公开与采集时间晚于as_of | 已修正fixture：日期级/盘中来源记录的collected_at均晚于source_available_at，并用public_history_reconstruction单独测试source gate；Actions run 51153045852 / Job 157978317274 SUCCESS，31/31通过 |
+
+
+## 六、2026-12-23 U06能力边界与新增防错规则
+
+- **现状审计**：U06当前主要按单日涨幅/成交额筛选并评分；HOT_WORDS仅为少量名称关键词提示，不等于社媒/叙事采集。不得把现有名称提示描述为已具备谐音梗、生肖、名人梗或传播链识别能力。
+- **E-37（能力缺口登记，非运行故障）**：U06市场外叙事传播与资金多周期闭环尚未实现。根因是当前U06以market_all单日行情为主，U11社媒/传闻源和U13完整历史资金账本尚未接入；公司历史关系与概念映射也未形成统一点时证据链。
+- **治理规则**：新增叙事先行/资金先行双路径；记录published_at、source_available_at、collected_at、first_seen_at；传闻不得当事实；公司真实业务与市场附会概念分层；资金3/5/10/20周期缺日标UNKNOWN；任何可选上游缺失时U06仍须独立运行并报告partial/coverage；成功、失败、误报、漏报均追加留存。
+- **防止回归**：不改变现有U06量价评分/阈值，直至新增路径有独立测试和对照；不增加中央门禁；不允许U10/U11/U12/U13或其他策略单元否决、覆盖U06结论，U06也不得覆盖他人结论。
+- **状态**：规则见 `docs/self_learning/2026-12-23-u06-narrative-fund-loop.md`；代码扩展、社媒接入、历史资金序列、二六三盲测均待实施/验证。
