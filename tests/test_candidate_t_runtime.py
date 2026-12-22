@@ -31,6 +31,33 @@ class CandidateTRuntimeTests(unittest.TestCase):
         self.assertEqual(profile["bar_time_basis"],
                          "provider_time_only; market_all.data_date_attached_by_consumer")
 
+    def test_shared_bar_fact_audit_checks_date_and_market_fact_version(self):
+        with tempfile.TemporaryDirectory(prefix="xiaoyi-bar-audit-") as tmp:
+            shared_test = Path(tmp) / "shared_pool-test"
+            fact_dir = shared_test / "facts" / "intraday_bars" / "2026-12-22"
+            fact_dir.mkdir(parents=True)
+            fact = {
+                "kind": "intraday_bars", "data_date": "2026-12-22",
+                "fact_version": "bar-version",
+                "quality": {"market_fact_version": "market-version"},
+                "payload": [{
+                    "symbol": "sh600001", "data_date": "2026-12-22",
+                    "source_time_precision": "time_only",
+                    "market_fact_ref": {"fact_version": "market-version"},
+                    "bars_5m": [{"interval_minutes": 5}],
+                    "bars_30m": [{"interval_minutes": 30}],
+                }],
+            }
+            (fact_dir / "latest.json").write_text(json.dumps(fact), encoding="utf-8")
+            with patch.object(facts, "POOL_TEST", shared_test):
+                audit = live_test.u09_shared_bar_fact_audit(
+                    {"coverage": {"bar_profile_symbols": 1}},
+                    {"data_date": "2026-12-22", "fact_version": "market-version"},
+                )
+            self.assertTrue(audit["ok"])
+            self.assertEqual(audit["bars_5m_count"], 1)
+            self.assertEqual(audit["bars_30m_count"], 1)
+
     def test_cli_test_run_consumes_watch_and_persists_only_to_test_paths(self):
         with tempfile.TemporaryDirectory(prefix="xiaoyi-u09-test-") as tmp:
             root = Path(tmp)
