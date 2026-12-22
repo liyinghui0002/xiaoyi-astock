@@ -251,3 +251,15 @@
 
 
 - 腾讯分时探针首次Runner因ci脚本直接执行的导入路径问题失败（E-28，与E-26同类）；已按历史修复方式加入仓库ROOT到sys.path。修复后Runner `50963557499` 实际请求成功，121条tick解析通过；prev_close与交易日期缺失作为数据限制保留。
+
+
+
+## 2026-12-22｜U05市场生态单元独立运行扩展（隔离测试）
+
+- **建设目标**：在U01/U02/U03/U04/U06/U07与U09已有CLI隔离运行覆盖之外，继续让U05市场生态单元通过真实CLI入口独立跑通。
+- **实现**：新增 `tests/test_ecosystem_runtime.py`，使用合成 `market_all`、`indexes`、`boards_concept`、`boards_industry` 事实；通过 `cli.main(["run", "u05_ecosystem", "--test"])` 执行完整UnitBase生命周期。
+- **检查范围**：验证U05成功回执、消费事实引用、selfcheck、ENV:MARKET环境观察输出、测试SQLite与测试共享池写入，以及生产SQLite/生产共享池未创建。
+- **数据边界**：全部输入均标记为 `synthetic-test-fixture`，不请求真实行情、不代表大盘真实性或生产运行验收；真实数据不是当前单元启动条件。
+- **工作流**：`.github/workflows/fact-lineage-tests.yml` 已纳入U05的compile/import与CLI运行测试；由隔离分支push触发Runner。
+- **提交**：测试 `dfae6fea229afbd25da636dad991ef91ed2cc4dd`；工作流 `eab3a55bb04a81edf096de0ee6112b7a8e67e621`。
+- **状态**：代码与工作流已提交；GitHub Actions Runner结果待回查。未修改U05业务评分/阶段判断，未触碰main，未合并PR #31，未引入中央调度或全局门禁。
