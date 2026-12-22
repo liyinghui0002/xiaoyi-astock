@@ -15,6 +15,27 @@ from core import sources
 
 
 class AnnouncementRuntimeTests(unittest.TestCase):
+    def test_bulletins_extract_publish_date_from_matching_table_row(self):
+        page = (
+            "<table><tr><td>2026-12-22</td><td>"
+            "<a href='/corp/view/vCB_AllBulletinDetail.php?stockid=600001&id=123'>"
+            "测试公司重大合同公告</a></td></tr></table>"
+        )
+        with patch.object(sources, "fetch", return_value=page):
+            items = sources.bulletins("600001", limit=1)
+        self.assertEqual(items[0]["publish_date"], "2026-12-22")
+        self.assertEqual(items[0]["id"], "123")
+
+    def test_bulletins_without_row_date_keep_publish_date_missing(self):
+        page = (
+            "<table><tr><td>无日期</td><td>"
+            "<a href='/corp/view/vCB_AllBulletinDetail.php?stockid=600001&id=124'>"
+            "测试公司公告</a></td></tr></table>"
+        )
+        with patch.object(sources, "fetch", return_value=page):
+            items = sources.bulletins("600001", limit=1)
+        self.assertEqual(items[0]["publish_date"], "missing")
+
     def test_u10_runs_from_cli_and_publishes_mocked_bulletin_evidence(self):
         with tempfile.TemporaryDirectory(prefix="xiaoyi-u10-test-") as tmp:
             root = Path(tmp)
@@ -82,6 +103,7 @@ class AnnouncementRuntimeTests(unittest.TestCase):
                 self.assertIn("经营", symbols[0]["categories"])
                 self.assertTrue(symbols[0]["retrieved_at"])
                 self.assertEqual(symbols[0]["bulletins"][0]["title"], "测试公司中标重大项目")
+                self.assertEqual(symbols[0]["bulletins"][0]["publish_date"], "missing")
 
 
 if __name__ == "__main__":
