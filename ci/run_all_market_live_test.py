@@ -69,6 +69,56 @@ def source_time_audit_summary(market: dict, row_count: int) -> dict:
             "source_rows_total": sum(source_totals.values())}
 
 
+def _bar_series_issues(bars: list, interval: int, symbol: str) -> list[str]:
+    issues = []
+    previous = None
+    for index, bar in enumerate(bars):
+        if not isinstance(bar, dict):
+            issues.append(f"bar_not_object:{symbol}:{interval}:{index}")
+            previous = None
+            continue
+        if bar.get("interval_minutes") != interval:
+            issues.append(f"bar_interval:{symbol}:{interval}:{index}")
+        coverage = bar.get("coverage_status")
+        observed = bar.get("observed_minute_count")
+        expected = bar.get("expected_minute_count")
+        if coverage not in ("observed", "partial") or expected != interval:
+            issues.append(f"bar_coverage_schema:{symbol}:{interval}:{index}")
+        try:
+            observed = int(observed)
+        except (TypeError, ValueError):
+            observed = -1
+        if observed < 0 or observed > interval:
+            issues.append(f"bar_observed_minutes:{symbol}:{interval}:{index}")
+        if coverage == "observed" and observed != interval:
+            issues.append(f"bar_false_complete:{symbol}:{interval}:{index}")
+        if coverage == "partial" and observed >= interval:
+            issues.append(f"bar_false_partial:{symbol}:{interval}:{index}")
+        try:
+            bucket = int(str(bar.get("bucket_start", "")).split(":")[0]) * 60 + int(
+                str(bar.get("bucket_start", "")).split(":")[1]
+            )
+        except (IndexError, TypeError, ValueError):
+            bucket = None
+            issues.append(f"bar_bucket_time:{symbol}:{interval}:{index}")
+        for prefix in ("volume", "amount"):
+            status = bar.get(f"{prefix}_delta_status")
+            value = bar.get(f"{prefix}_delta")
+            if status == "observed":
+                if value is None or coverage != "observed" or previous is None:
+                    issues.append(f"bar_unjustified_{prefix}_delta:{symbol}:{interval}:{index}")
+                elif previous.get("coverage_status") != "observed":
+                    issues.append(f"bar_delta_after_partial:{symbol}:{interval}:{index}")
+                elif bucket is None or previous.get("_bucket") is None or bucket - previous["_bucket"] != interval:
+                    issues.append(f"bar_delta_nonadjacent:{symbol}:{interval}:{index}")
+            elif value is not None:
+                issues.append(f"bar_unlabelled_{prefix}_delta:{symbol}:{interval}:{index}")
+        current = dict(bar)
+        current["_bucket"] = bucket
+        previous = current
+    return issues
+
+
 def u09_shared_bar_fact_audit(receipt: dict, market: dict) -> dict:
     coverage = receipt.get("coverage") or {}
     expected = int(coverage.get("bar_profile_symbols",
@@ -97,6 +147,9 @@ def u09_shared_bar_fact_audit(receipt: dict, market: dict) -> dict:
             malformed.append(f"bar_arrays:{row.get('symbol')}")
         if not (row.get("bars_5m") or row.get("bars_30m")):
             malformed.append(f"empty_bars:{row.get('symbol')}")
+        else:
+            malformed.extend(_bar_series_issues(row.get("bars_5m") or [], 5, row.get("symbol", "unknown")))
+            malformed.extend(_bar_series_issues(row.get("bars_30m") or [], 30, row.get("symbol", "unknown")))
     unique_symbols = len(set(symbols))
     ok = (
         len(payload) == expected and unique_symbols == expected
