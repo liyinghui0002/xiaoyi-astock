@@ -51,7 +51,9 @@ class SynchronizedUnitReplayTests(unittest.TestCase):
         source_fixtures = {}
         for code in ("600611", "002261", "600839", "000158"):
             url = f"http://vip.stock.finance.sina.com.cn/corp/go.php/vCB_AllBulletin/stockid/{code}.phtml"
-            source_fixtures[url] = {"body": "<html></html>",
+            body = ("<a href='/corp/view/vCB_AllBulletinDetail.php?stockid=600611&id=123'>2024年公告</a>"
+                    if code == "600611" else "<html></html>")
+            source_fixtures[url] = {"body": body,
                                     "source_available_at": CUTOFF, "collected_at": CUTOFF}
 
         units = [
@@ -84,6 +86,9 @@ class SynchronizedUnitReplayTests(unittest.TestCase):
         self.assertEqual([r["unit_id"] for r in receipts],
                          ["u10_announcement", "u11_theme_sentiment",
                           "u12_risk_profile", "u13_fund_flow"])
+        announcement_rows = units[0].store.box_events("pending", run_id=receipts[0]["run_id"])
+        self.assertEqual(len(announcement_rows), 1)
+        self.assertEqual(announcement_rows[0]["source_timestamp"], "missing")
 
 
 if __name__ == "__main__":
