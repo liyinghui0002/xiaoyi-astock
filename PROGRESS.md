@@ -1102,3 +1102,13 @@
 - **U14源时间审计**：新增完整日期时间、time-only、missing三类逐行分类及provider分组统计，避免将“有ticktime”误写成“有完整source_timestamp”。
 - **U07跨日复盘**：当前价格缺失/非正数、日期无效时保持pending，不写history、不消费原始raw复盘键，后续完整快照仍可补审。
 - 专项CI与真实全市场Runner已自动触发；当前已看到早期head的fact-lineage Run 51032109716 success、市场源隔离Runner 51032109802仍in_progress；更新后的bar与时间分类测试及最终head Runner仍待完成。未把旧head成功冒充最新head验证。
+
+
+## 2026-12-22｜共享bar与源时间精度真实行情隔离回执
+
+- all-market-live-test Run 51032478751，head ad94ecd2，completed/success：26个公开单元全部有回执，24 success、2 skipped、0 failed；U08私有持仓排除；production_state_dbs=[]、production_shared_outputs=[]。
+- U14本轮5,582行行情，source_time_audit.full_datetime=0、time_only=5,582、missing=0；本轮只有Sina rank行，不能把time-only解释为完整源端日期时间；market_all source_timestamp仍missing。
+- U09 10只T评估候选均形成共享intraday_bars事实，shared_bar_fact_symbols=10，fact_version=6e952c7889086350b837a3547a98aca4d1219021e8569246f88f36ed9e1afbe9；5m 100条、30m 60条，minute_fail=0。bar事实引用本轮market_all版本，日期继承data_date，源时间精度保留time_only。
+- U09 forward_label_events=0，U07 cross_day_reviewed=0：隔离库无此前运行/前一交易日样本，仍不能报告真实前瞻收益或跨日复盘结果。
+- fact-lineage Run 51032721966，head 96cc8fa3，completed/success；覆盖共享bar事实审计、源时间三类分类、累计量额相邻桶保护、首bar基线、午休缺口、累计重置、重复tick去重、NaN价格及U07无效价格pending测试。
+- 全市场机器审计已加入source_time_audit和u09_shared_bar_fact_audit；Run 51033233779仍in_progress，待其完成后回读审计字段。不得以Run 51032478751代替新增机器审计验证。
