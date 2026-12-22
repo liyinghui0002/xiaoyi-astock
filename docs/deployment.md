@@ -33,7 +33,7 @@ v2 仓库只有代码与文档，**没有任何部署调度层**（无 `.github/
 - 分支永远是**单个根提交**（force 更新），历史不膨胀；追加式历史保存在文件内部
   （各单元 state.sqlite 事件表、各自 exports/events.jsonl）。
 - 中转内容：各单元 `state.sqlite`/`config.json`、各自生产 `exports/latest.json` 与 `exports/events.jsonl`、经审查的私有长期文件，以及共享采集池 `facts/` 每 kind/date 最新 4 份快照（gzip，保留 7 天）。
-- 不再中转 `shared_pool/outputs/`；单元整理成果留在各自目录，接收方直接读取提供方 exports。
+- 同时中转各单元正式 exports 主副本与 `shared_pool/outputs/<uid>/` 第二备份；内部接收方仍可直接读取提供方 exports，不强制绕道共享池。
 - **永不中转**：`u08_position_t`（用户持仓私有，且该单元永不在公共 Runner 运行）、
   测试库/测试池、日志、锁文件。
 - 新报告（reports/*.md）自动提交回 main，供用户直接阅读。
@@ -77,7 +77,7 @@ GitHub 网页 → Actions → xiaoyi-scheduled-run → Run workflow：
 
 ## 七、单元私有资料与共享池的持久化边界
 
-- 共享池 `facts/` 只承载前期采集的公共原始事实，不承载单元整理后的摘要/推荐；各单元成果保存在自己的 `data/units/<uid>/exports/`，由其他单元按需直连读取。
+- 共享池 `facts/` 承载前期采集的公共原始事实；各单元成果主副本保存在自己的 `data/units/<uid>/exports/`，获准开放的正式成果另复制到 `shared_pool/outputs/<uid>/` 作为第二信息来源/故障备用。其他单元仍可按需直连提供方 exports。
 - 单元可直接使用专用来源、模型或研究接口；共享池 miss/过期不能成为拒绝或阻塞理由。单元自行补采的公共原始事实可选择写入 facts；整理成果只留本单元 exports/私有资料区，不进入共享池。
 - Actions runner 是临时环境。长期私有文件通过 `ci/snapshot.py` 的 `PRIVATE_ARTIFACTS` 显式白名单中转；本分支已登记 U26 `cases.jsonl`。新增文件须同时登记并加测试，不允许任意目录全量上传。
 - U08 Position-T 整个目录永不进入 runtime-data；测试库/测试目录/日志/锁文件仍排除。
@@ -88,5 +88,14 @@ GitHub 网页 → Actions → xiaoyi-scheduled-run → Run workflow：
 
 - `data/shared_pool/facts/`只保存前期公共原始信息采集结果。
 - 每个单元的主动开放成果保存在其自己的 `data/units/<uid>/exports/`，接收单元直接读取指定提供方，不经共享池。
-- runtime-data 对每个非 U08 单元分别中转生产 `exports/latest.json` 与 `exports/events.jsonl`；测试 exports 排除。U08 整个目录排除。
+- runtime-data 对每个非 U08 单元分别中转生产 `exports/latest.json` 与 `exports/events.jsonl`，并中转获准的 `shared_pool/outputs/<uid>/` 备份；测试 exports 排除。U08 整个目录排除。
 - 单元完整私有研究文件仍按 `PRIVATE_ARTIFACTS` 显式白名单中转，不允许任意目录上传。
+
+
+## 九、共享池统一采集窗口与需求复用
+
+- 当前定时工作流（北京时间）已有 09:20 竞价组、09:35 开盘后第一轮盘中组，以及 10:05/10:35/11:05/11:35/13:05/13:35/14:05/14:35 等刷新窗口。U14 在相应分组中先采集市场/指数/板块 facts，再由该组其他单元运行。
+- 09:30 是连续竞价开始时点，但 GitHub Actions cron 可能延迟；现阶段不增加一个看似精确却不能保证秒级执行的 09:30 cron，先利用 09:20 + 09:35 两阶段窗口。
+- 当前 U14 已覆盖全市场、指数和行业/概念板块基础快照；板块成分股、个股 K 线、完整公共资金/龙虎榜、公告政策等还未全部统一进入共享池。U01、U10、U11、U13 等仍保留各自直接采集能力。
+- 后续按单元数据需求清单扩展公共事实缓存：优先共享多个单元重复需要的数据；单元专属数据仍自行采集。共享池 miss/过期/字段不足时，单元必须自行补采，不得等待 U14 或被共享池阻塞。
+- 该方案是数据采集协调，不是中央业务调度或统一决策。详细业务需求见 `docs/blueprint.md` 第十八节。
