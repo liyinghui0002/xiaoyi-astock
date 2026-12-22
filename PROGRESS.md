@@ -122,7 +122,7 @@
 - 进一步核验：cron 所在提交 cbcbe9c353071b109920bf8cc9389a285e934d64 的作者/提交者均为 liyinghui0002；两次手动 workflow_dispatch 也是同一账号。仓库元数据 public、default_branch=main、archived=false、disabled=false。Actions permissions 设置接口当前不可读取；但 Actions 并非整体关闭，手动工作流完整成功。关联 actor 失效缺乏证据，GitHub 内部 schedule 队列仍无法查看。
 - 单元门禁扫描：core/unit.py 的 expected_phases 默认 None，逐文件检查的 U01–U27 均未设置通用基础时段门禁。U17 有自己的竞价窗口限制；U16 无预热候选、U09 无订阅候选、U18/U20/U21 无候选、U19 无复核对象、U24/U25 无历史样本、U26 无新案例、U27 无公开输出时会各自 skipped；U22 无公共 facts 时为 insufficient_data；U21 非尾盘按 replay 口径运行。这些属于单元本地条件，不互相否决。
 - E-21 日志缺陷：回读 2026-12-21 手动 run 日志，U16/U17/U26 显示 skipped，但归档回执的顶层 reason 为 null；旧日志只保留 status/coverage，无法直接回读当时的 notes.reason。结合代码确认 UnitBase.run() 将解释写入 receipt.notes，而旧 Runner 汇总时丢弃 notes，因此旧日志的具体跳过理由只能按 coverage 与单元代码路径推断。现已在本分支增加 _summary_receipt()，保留 notes/phase 并把 notes.reason 提升为顶层 reason；Step Summary 增加“原因/说明”列，新增回归测试。
-- E-19 Runner 生命周期隔离：仍仅在独立分支 PR #30，未合入 main；生命周期隔离与 E-21 合计 8 项回归通过。本轮加入 E-21 后，最新代码与文档分支 head 6894e8910d6f5964b6831f7de8da4558701a286b 对应 Actions run 50948626400 success，8/8 定向回归通过（含 skip-reason 可观测性测试）。
+- E-19 Runner 生命周期隔离：仍仅在独立分支 PR #30，未合入 main；生命周期隔离与 E-21 合计 8 项回归通过。本轮加入 E-21 后，最新代码与文档分支 head 3b88e58c8c2ca72ef7772e638a1fc35cd1555d7d 对应 Actions run 50948744536 success，8/8 定向回归通过（含 skip-reason 可观测性测试）。
 - 自动触发根因：尚未定位到 GitHub 内部最终原因。已证实“无 schedule run”，未证实“哪个 GitHub 后台条件导致未创建 run”。不修改 cron 时点、不改 main、不合并 PR。
 - 下一阶段体检顺序：Runner 修复与 E-21 回执测试已在独立分支通过；然后按 U14 数据供给→U01/U02/U06 策略→U09/U13/U18/U19/U20 观察链路，逐项核对输入事实日期、候选来源、真实数据新鲜度、输出落盘、状态持久化、失败恢复。U08 始终只在用户私有环境单独核验。
 
