@@ -50,7 +50,7 @@
 | U04 | u04_ambush | 潜伏机会策略 | ✅ v2 完成 | |
 | U05 | u05_ecosystem | 市场生态策略 | ✅ v2 完成 | 只读共享池 facts，结论已入池 |
 | U06 | u06_demon_radar | 妖股情报雷达 | ✅ v2 框架/接线 | U11题材实际匹配6只；U10公告、U12风险、U13资金代理为可选旁证；社媒/谐音梗/传闻核验待接源；U13→U06同轮顺序修复待真实复验 |
-| U07 | u07_omission_scan | 遗漏对照体/曲线美扫描 | ✅ v2 完成 | |
+| U07 | u07_omission_scan | 遗漏对照体/曲线美扫描 | ✅ v2.1.1覆盖口径修正 | 仅当U01/U02/U03/U04/U06五套同日输出全部fresh时才确认遗漏；缺失/过期输出标unknown_incomplete_strategy_output_coverage，不再误报遗漏；跨日回标只消费已确认遗漏 |
 | U08 | u08_position_t | Position-T 持仓做T | ✅ v2 完成 | 持仓为私有数据，不发布到池 |
 | U09 | u09_candidate_t | Candidate-T 非持仓做T | ✅ v2 框架/分钟观察 | 候选来源=池中公开输出；1/3/6分钟回看证据真实隔离验证通过；前瞻回标代码与合成测试已接入；真实跨运行成熟标签仍待持续积累 |
 | U10 | u10_announcement | 公告/公司事件/政策情报 | ✅ v2框架/公告抓取/采集时间留痕/事件身份/版本/首次可用时间 | 同一event_id+event_version重复采集保留最早available_at/first_observed_at，每轮更新observed_at；125项CI通过；公告正文核验和完整公司历史仍待补 |
@@ -1286,3 +1286,14 @@
 - fact-lineage Run 51133236174 / Job 157909230211 completed/success；日志回读确认29组共125项测试通过，新增first-seen和历史恢复测试均在执行日志中。
 - U11/U12关联代码版本SHA 6f17aee86e6030997ca2698da292d7ee8c7b0863 的全市场隔离Runner Run 51132230304 completed/success；U11单独关联版本Run 51132154120也completed/success。最新包含U10首次可用时间修正的全市场Runner Run 51133224908仍在执行，待最终业务产物回读后再更新状态。
 - 当前所有改动仍在gpt/p0-fact-lineage-20261222 / PR #31 Draft；main未修改、PR未合并。没有改变策略评分、推荐阈值、U12风险判断或单元启动条件。
+
+
+## 十四、2026-12-23｜U07遗漏判断覆盖完整性修复
+
+- 发现原U07逻辑仅凭“其他策略输出中没有该股票”就设置omitted_by_others=true，即使五套策略中有单元缺输出或输出过期，也会把无法判断的样本误报为确认遗漏。
+- 修正后仅当U01/U02/U03/U04/U06五套策略输出全部存在且data_date与当前market_all一致时，才可确认遗漏；如果任一策略输出缺失/过期，则omitted_by_others=null、omission_status=unknown_incomplete_strategy_output_coverage，仍保留原始研究样本。
+- 已有任一策略公开箱实际出现该股票时，仍标记observed_by_strategy；下游U09/U18输出仍不参与五策略遗漏判断。
+- coverage新增omission_unknown_count与omission_coverage_complete；跨日复盘仅处理已确认遗漏，避免把覆盖缺口样本错误回标为漏选。
+- U07 rule_version提升至v2.1.1。fact-lineage Run 51133886117 / Job 157911494135 completed/success，29组/126项测试通过；新增完整五策略fresh覆盖才确认遗漏的正向测试，原下游输出/过期输出场景改为unknown。
+- 首次代码提交Run 51133871980因旧测试仍断言“部分策略缺失时也算遗漏”而失败；这是预期暴露旧测试错误口径，更新回归测试后Run 51133886117通过。失败根因和纠正已写入ERRORS.md。
+- 全市场隔离Runner Run 51133851996仍待最终回执；当前没有改策略评分、候选阈值或五策略本身，没有修改main或合并PR #31。
