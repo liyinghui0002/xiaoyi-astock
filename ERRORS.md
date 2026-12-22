@@ -944,3 +944,12 @@
 - 影响范围：U07跨日复盘只消费已确认遗漏；coverage新增unknown计数与完整性状态。U07 rule_version升至v2.1.1；不改策略评分/阈值、不改其他策略。
 - 首次CI Run 51133871980 / Job 157911443273失败，日志明确为旧测试仍断言部分策略覆盖时true；更新测试口径后Run 51133886117 / Job 157911494135 success，29组/126项测试通过。
 - 预防：所有“全量未命中/漏选”结论必须先证明比较集合完整且同一业务日期；覆盖不完整时保留unknown，不把数据缺口转成业务结论。
+
+
+### E-90 U09为无分钟基线的research-only观察重复请求前瞻回标（已修复）
+
+- 现象：U09在无新候选时回看历史watch记录，会把早期research-only观察也加入待回标名单；这类记录没有intraday.last_time/last_price基线，无法形成可计算的next-1/3/6-bar路径，却会重复请求分钟源。
+- 根因：_pending_forward_symbols只按同data_date、非当前run去重，未检查历史观察是否具备前瞻标签所需的基线。
+- 修复：仅保留t_eligibility非not_eligible_yet且具有intraday.last_time与last_price的观察；缺基线样本继续留在research watch，不触发无效分钟请求。U09 rule_version提升为v2.1.1。
+- 回归：fact-lineage Run 51134477435 / Job 157913600797 completed/success，29组/127项测试通过；新增测试覆盖research-only排除、无基线排除、eligible基线保留。
+- 边界：该修复减少无效请求，不代表真实跨运行标签已成熟；实际next-1/3/6路径仍需持续盘中观察。
