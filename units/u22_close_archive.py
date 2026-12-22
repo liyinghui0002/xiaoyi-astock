@@ -1,13 +1,13 @@
 """U22 收盘归档与当日复盘单元（v2 重建版）。
 
 当日证据归档：盘点当日共享池全部事实与各单元公开输出，写当日归档清单；
-自身不产生新推荐。归档目录 = facts 的日期分片 + outputs 最新索引快照（本单元私有副本）。
+自身不产生新推荐。归档目录 = facts 的日期分片 + 各来源单元 exports 的最新索引快照（本单元私有副本）。
 """
 from __future__ import annotations
 
 from typing import Any
 
-from core import facts, pool
+from core import facts, unit_exchange
 from core.clock import today_str
 from core.unit import UnitBase
 
@@ -36,7 +36,7 @@ class U22CloseArchive(UnitBase):
                     "notes": {"reason": "共享池当日无公共事实，请先运行 u14_market_feed"}}
 
         # 2) 各单元公开输出快照（归档为私有副本，供回放）
-        outputs = pool.read_all_outputs(mode=self.mode)
+        outputs = unit_exchange.read_all_outputs(mode=self.mode)
         archive = []
         raw = []
         for uid, rec in outputs.items():
@@ -56,7 +56,7 @@ class U22CloseArchive(UnitBase):
                         "reason": f"{uid} 当日公开输出：recommend {n_rec} / candidate {n_cand} / 其他 {n_obs}",
                         "evidence": {"unit": uid, "kind": kind, "recommend": n_rec, "candidate": n_cand,
                                      "published_at": rec.get("published_at")},
-                        "source_ids": [f"pool:{uid}"], "source_timestamp": str(rec.get("published_at") or day),
+                        "source_ids": [f"unit:{uid}"], "source_timestamp": str(rec.get("published_at") or day),
                         "risks": [], "invalid_conditions": []})
 
         item = {
@@ -64,7 +64,7 @@ class U22CloseArchive(UnitBase):
             "reason": (f"公共事实 {len(facts_index)} 类已按日期分片可回放；"
                        f"单元公开输出 {len(archive)} 份已归档私有副本"),
             "evidence": {"facts_index": facts_index, "outputs": archive, "day": day},
-            "source_ids": ["pool:outputs", "pool:facts"], "source_timestamp": day,
+            "source_ids": ["unit_exports:outputs", "pool:facts"], "source_timestamp": day,
             "risks": ["归档为当日快照；原始证据以池内 facts 日期分片为准"],
             "invalid_conditions": [],
         }
@@ -75,4 +75,4 @@ class U22CloseArchive(UnitBase):
                 "coverage": coverage,
                 "publish": {"kind": "close_archive", "day": day,
                             "facts": list(facts_index), "units_published": len(archive)},
-                "notes": {"day": day, "note": "归档完成；facts 可回放，outputs 有私有副本"}}
+                "notes": {"day": day, "note": "归档完成；facts 可回放，整理成果已存入 U22 自己的归档副本"}}
