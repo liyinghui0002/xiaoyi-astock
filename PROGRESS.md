@@ -468,3 +468,12 @@
 - 修复历史运行时钟：回放中的策略时间、观察箱event_time固定到as_of；workflow started/finished仍是实际运行时间。单元阶段判断按as_of，不再依赖今天运行时刻。
 - **精确CI**：Run `51198956970` / Job `158136804924`，tested SHA `d6b2ab828412c2c39b1f1c1ed387dc320f50a7bc` SUCCESS，47/47（PIT引擎25、ReplayContext 15、同步回放2、证据完整性3、UnitBase适配器2）。
 - **尚未完成**：U03/U06真实历史输入包与K线fixture接入、点时全市场universe/退市ST/历史板块成员、U10/U11公告舆情、U13资金序列、U26 OutcomeLabel账本迁移、成本和样本外walk-forward。通用适配器通过fixture验证，不等于真实七股盲测完成。
+
+### 十二-J. PIT回测机制v0.4：U26只消费合格OutcomeLabel
+
+- 新增`research/pit_backtest/outcome_ledger.py`：未来标签独立追加账本，校验case_id、信号/结果/标签可用时间，label_id与record_sha256双哈希，重复写入幂等，冲突版本显式返回。
+- U26已移除最新新浪K线回拉推算历史收益；只从OutcomeLabel账本读取成熟标签，并要求case_id、symbol、signal_as_of与推荐记录published_at一致。无标签或未成熟保持pending，后续可重复检查。
+- U26只有`evidence_level=validated_pit_outcome`的success/fail才视为终态；旧版本无证据等级的成功/失败不再信任。
+- 测试/生产状态隔离：`cases.test.jsonl`与`pit_outcomes.test.jsonl`独立于生产文件。新pool输出published_at带Asia/Shanghai时区；旧无时区记录不猜时区，保持pending。
+- **精确CI**：Run `51199828043` / Job `158139771735`，tested SHA `d849e749c9e6a4982437313abec764ee020b4709` SUCCESS，53/53（PIT引擎25、ReplayContext 15、同步回放2、证据完整性3、UnitBase适配器2、U26/OutcomeLabel 6）。
+- **仍未完成**：真实OutcomeLabel自动生成/写入生产账本、历史推荐published_at回补、U03/U06真实历史数据逐日回放、完整点时universe/退市/板块/资金/公告数据、交易成本和样本外walk-forward。U26目前是安全消费端，账本没有数据时不会编造学习结果。
