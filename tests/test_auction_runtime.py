@@ -48,9 +48,9 @@ class AuctionRuntimeTests(unittest.TestCase):
                 "market_all",
                 [
                     {"symbol": "sh600001", "name": "合成竞价甲", "prev_close": 10.0,
-                     "price": 10.2, "high": 10.5, "low": 9.8, "ticktime": "synthetic-09:24"},
+                     "price": 10.2, "high": 10.5, "low": 9.8, "ticktime": "09:24:00", "source_timestamp": "2026-12-22 09:24:00"},
                     {"symbol": "sz000002", "name": "合成竞价乙", "prev_close": 20.0,
-                     "price": 19.8, "high": 20.5, "low": 19.5, "ticktime": "synthetic-09:24"},
+                     "price": 19.8, "high": 20.5, "low": 19.5, "ticktime": "09:24:00", "source_timestamp": "2026-12-22 09:24:00"},
                 ],
                 quality={"source": "synthetic-test-fixture", "status": "complete"},
                 source_timestamp="synthetic-2026-12-22T09:24:00+08:00",
@@ -63,8 +63,8 @@ class AuctionRuntimeTests(unittest.TestCase):
 
     def test_u17_runs_auction_cli_and_publishes_gap_analysis(self):
         quotes = {
-            "sh600001": {"name": "合成竞价甲", "open": 10.5, "prev_close": 10.0, "ticktime": "synthetic-09:24"},
-            "sz000002": {"name": "合成竞价乙", "open": 19.0, "prev_close": 20.0, "ticktime": "synthetic-09:24"},
+            "sh600001": {"name": "合成竞价甲", "open": 10.5, "prev_close": 10.0, "ticktime": "09:24:00", "source_timestamp": "2026-12-22 09:24:00"},
+            "sz000002": {"name": "合成竞价乙", "open": 19.0, "prev_close": 20.0, "ticktime": "09:24:00", "source_timestamp": "2026-12-22 09:24:00"},
         }
         with tempfile.TemporaryDirectory(prefix="xiaoyi-u17-test-") as tmp:
             code, receipt, units_data, shared, shared_test, quote_mock = self._run(
