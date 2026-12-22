@@ -65,11 +65,13 @@ class U26Learning(UnitBase):
                     symbol = item.get("symbol")
                     if not symbol:
                         continue
-                    key = f"{uid}:{symbol}:{data_date}"
+                    strategy_id = item.get("strategy_id") or uid
+                    key = f"{uid}:{symbol}:{data_date}:{strategy_id}"
                     if key in terminal:
                         continue
                     candidates[key] = {
                         "key": key, "case_id": key, "unit": uid,
+                        "strategy_id": strategy_id,
                         "symbol": symbol, "name": item.get("name", ""),
                         "reason": item.get("reason", ""),
                         "score": item.get("score"), "pick_date": data_date,
@@ -129,10 +131,11 @@ class U26Learning(UnitBase):
                     reason_code = "outcome_case_id_mismatch"
                 else:
                     ret = float(label["forward_return"])
+                    ret_pct = ret * 100.0
                     evidence_level = "validated_pit_outcome"
-                    if ret >= float(p["win_threshold"]):
+                    if ret_pct >= float(p["win_threshold"]):
                         outcome = "success"
-                    elif ret <= float(p["lose_threshold"]):
+                    elif ret_pct <= float(p["lose_threshold"]):
                         outcome = "fail"
                     else:
                         outcome = "pending"
