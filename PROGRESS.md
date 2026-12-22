@@ -564,3 +564,10 @@
 
 - **26/27个单元完成完整CLI隔离运行验证：U01–U26全部通过**。U26已完成合成成功/失败样本、真实新浪日线、未成熟案例重试和私有案例库隔离。
 - 仅剩U27推荐展示与用户通知单元待完整CLI验证。
+
+
+### U27推荐展示与用户通知单元（合成CLI与真实公开输出集成Runner待验）
+
+- 新增 tests/test_display_runtime.py：真实CLI run u27_display --test，验证按ORDER汇总共享池公开输出、生成reports/daily_brief文件、共享池发布、自检、空池skipped与测试/生产隔离；注入U08私有哨兵字段验证简报绝不包含U08持仓/私有数据。
+- 新增 ci/run_display_live_test.py 与独立工作流 display-live-test：U14真实采集、U15真实外盘、U11真实题材facts、U12真实风险facts、U19真实分钟复核、U23每日复盘后运行U27；上游候选用明确标记的测试输入，U27只消费公开池输出。
+- Runner待回读。
