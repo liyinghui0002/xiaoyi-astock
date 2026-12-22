@@ -512,3 +512,6 @@
 
 
 - **U23首轮Runner导入失败（E-42）**：历史events.jsonl夹具的换行转义在生成源码时被展开，导致字符串字面量断裂；尚未执行U23业务。已在测试与真实Runner中修正为显式\\n，不改业务逻辑。修正提交test 7a7c37903495c4be43d9e8fb458bfa21fcae9b78、runner aa947c1020b6b11e083d6434456628b084146860，等待复验。
+
+- **注册表ID一致性复验**：Runner 50970182078 / job 157353394725 Success，test_registry_contract断言PLANNED与UNITS集合一致、每个类unit_id与键一致；E-41关闭。
+- **U23合成CLI复验**：Runner 50970182078同一Job内test_daily_review_runtime两项用例均通过（今日/昨日差分、U12风险重叠、U19确认数、空历史基线、测试/生产隔离）；E-42的语法修正测试侧已通过，真实U23集成Runner待回读。
