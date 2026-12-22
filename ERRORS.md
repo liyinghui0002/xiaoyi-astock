@@ -313,6 +313,7 @@
 - 处理：经用户授权，在main新增独立工作流 `.github/workflows/temporary-intraday-live-observation.yml`。它只负责按时触发、检出 `gpt/p0-fact-lineage-20261222` 并运行测试隔离脚本，不执行main业务代码。
 - 时间：工作日北京时间13:22、13:32、13:36、13:41、13:45、13:48、14:00、14:10、14:22、14:25、14:28、15:00、15:10。
 - 验证：GitHub API已确认工作流状态active、文件位于main；首次schedule运行尚未出现，首个计划时点及后续实际回执待核验。GitHub schedule可能延迟或漏触发，不得将配置存在误报为运行成功。
+- 13:22首个计划时点后回查（北京时间13:24及13:25）仍无`schedule`事件记录；main上的工作流文件存在且active，cron `22 5 * * 1-5`对应北京时间13:22。暂未发现配置/默认分支错误，不能把未出现的回执归因于某个具体根因。GitHub官方说明schedule在负载高时可能延迟或丢弃，继续观察13:32及后续时点：https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows。
 
 
 ### E-49 全市场真实行情摘要错误读取source字段（2026-12-22，已修复并验证）
