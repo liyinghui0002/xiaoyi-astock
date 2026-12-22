@@ -459,3 +459,12 @@
 - 修复方案：U11分别发布top与hot；U10增加每股最多5条公告标题/链接/分类；U06可选读取同日U10公告、U11题材、U12风险并按symbol旁挂证据。缺失/过期/无匹配均降级记录，不阻断U06。
 - 安全边界：不修改U06评分、排序、分箱与阈值；U12风险不作自动否决；共享池只读；不要求等待真实盘中行情才完成代码接线。
 - 提交：`969c92414470f7965fadf8ef98d6152c5d1e7c49`。fact-lineage Run `51001269281`与全市场Runner `51001269289`当时处于queued，尚未验证。须等回执后更新状态。
+
+
+### E-55补充：主调度自然事件实际晚到约6小时14分（2026-12-22 15:34）
+
+- 新证据：workflow run `51001463829`，job `157455335751`，`event=schedule`，workflow=`xiaoyi-scheduled-run`，head为main SHA `17bbc6a3ef5c7322d7e3d0c190423958e57434be`。事件cron=`20 1 * * 1-5`，对应北京时间09:20集合竞价任务。
+- GitHub run的created_at/run_started_at均为`2026-12-22T07:34:18Z`，即北京时间15:34:18，较计划时刻晚约6小时14分。工作流实际运行phase=afterhours；U17按职责skipped，U14成功采集5,582只（56页成功、0失败、0重复、对账差0）。
+- 结论：原主调度workflow并非完全没有自然schedule事件，但严重迟到，导致竞价职责时窗已过。不能把该run的workflow success等同于09:20准时成功，也不能把U17的afterhours skip视为单元故障。
+- 原因尚未确认：当前证据证明事件创建/启动时间晚，不足以单独判定是GitHub平台排队、schedule事件投递延迟、仓库时钟/运行队列或其他原因。下一步需比较同一workflow其他cron事件的计划时间、created_at、run_started_at和步骤日志。
+- 保持main cron与生产配置不变；临时观察workflow的自然schedule状态另行核验，不与原主调度run混为一谈。

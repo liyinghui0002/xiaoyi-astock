@@ -843,3 +843,11 @@
 - U10共享输出增加每股最多5条公告标题/链接/分类；U12使用已有high_risk摘要；U11 top板块独立于hot阈值发布，避免未达hot门槛的有效题材线索消失。
 - 新增U06集成测试覆盖U10+U12正向命中、无可选输出仍独立运行、分数不变；另覆盖U11 top-only题材。
 - Push CI Run 51001269281（fact-lineage）与51001269289（all-market-live-test）已排队，尚未完成；后续按run/job回读，不以queued或代码写入代替验证。
+
+
+## 2026-12-22 15:36｜U06配套链路CI回执与主调度延迟证据
+
+- fact-lineage Run `51001666824` / job `157456000055` Success；日志明确`test_demon_theme_integration.py` 3项测试全部通过，覆盖U10公告+U12风险匹配、U11 hot匹配、U11 top-only匹配，以及评分不变和缺少可选输出时独立运行。
+- 新增测试已纳入`.github/workflows/fact-lineage-tests.yml`的PR paths与执行命令；之前的Run 51001269281虽Success，但未执行该新增测试，不作为它的验证依据。
+- 全市场隔离Runner `51001269289`仍in_progress，尚未验证U06在真实市场样本下是否出现U10/U11/U12代码匹配。
+- 新发现主调度自然事件：Run `51001463829` / job `157455335751`，event=schedule，workflow `xiaoyi-scheduled-run`，main SHA `17bbc6a3`，run/job Success；事件cron=`20 1 * * 1-5`（北京时间09:20），但GitHub实际创建/启动时间为北京时间15:34，晚约6小时14分。执行时phase=afterhours，U17按职责skipped，U14采集5,582只、56页成功、对账差0。说明自然事件并非完全没有，但严重延迟导致原定竞价任务错过时段；不能称为盘中验证成功。

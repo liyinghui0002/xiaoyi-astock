@@ -106,3 +106,10 @@ python3 -m cli recover u05_ecosystem
 - U06把公告、题材、风险分别放入evidence子字段和source_ids，不把风险当作否决，不修改U06评分公式、排序、阈值、候选分箱。
 - 新增合成CLI集成测试：U10+U12同时命中与无可选输出独立运行两条路径，核验上下文、来源ID、同分数；U11普通排名但未达到hot阈值的路径也有单测。
 - 提交 `969c92414470f7965fadf8ef98d6152c5d1e7c49`；专项CI与全市场Runner已排队，尚未取得结果。当前不得宣称代码测试或真实全市场联合验收通过。真实盘中样本非本轮代码接通的前置条件。
+
+
+## 2026-12-22 15:36｜U06配套链路专项CI已通过
+
+- fact-lineage push Run `51001666824` / job `157456000055` Success，日志明确执行`test_demon_theme_integration.py`的3项集成测试，3/3通过：U10公告+U12风险正向匹配、U11题材匹配、U11 top-only匹配；均验证U06分数不变，缺少可选输出时仍独立运行。
+- 该测试之前未列入专项workflow，本轮已补入`.github/workflows/fact-lineage-tests.yml`的PR paths与执行命令；Run `51001666824`为包含该测试的实际回执。
+- 全市场真实隔离Runner `51001269289`仍在执行，尚未取得U06真实输入匹配回执。
