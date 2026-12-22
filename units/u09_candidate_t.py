@@ -151,6 +151,7 @@ class U09CandidateT(UnitBase):
 
         # ---- 宽入口研究观察 + 做T适配评估 ----
         raw, watch, cand, rec_out, minute_fail = [], [], [], [], 0
+        bar_profile_symbols = bars_5m_count = bars_30m_count = 0
         research_watch = []
         scored = []
         for sym, meta in candidates.items():
@@ -199,6 +200,13 @@ class U09CandidateT(UnitBase):
             prof = _intraday(s["symbol"])
             if not prof:
                 minute_fail += 1
+            else:
+                bars_5m = prof.get("bars_5m") or []
+                bars_30m = prof.get("bars_30m") or []
+                bars_5m_count += len(bars_5m)
+                bars_30m_count += len(bars_30m)
+                if bars_5m or bars_30m:
+                    bar_profile_symbols += 1
             avg = (prof or {}).get("vwap") or s["price"]
             day_low = (prof or {}).get("day_low") or s["low"]
             day_high = (prof or {}).get("day_high") or s["high"]
@@ -234,7 +242,11 @@ class U09CandidateT(UnitBase):
                     "not_in_market_snapshot": sum(1 for x in research_watch
                                                   if "not_in_current_market_snapshot" in
                                                   x.get("evidence", {}).get("eligibility_reasons", [])),
-                    "minute_fail": minute_fail, "fact_date": fact["data_date"],
+                    "minute_fail": minute_fail,
+                    "bar_profile_symbols": bar_profile_symbols,
+                    "bars_5m_count": bars_5m_count, "bars_30m_count": bars_30m_count,
+                    "bar_time_precision": "time_only; market_all.data_date_attached_by_consumer",
+                    "fact_date": fact["data_date"],
                     "source_coverage": source_coverage,
                     "subscribe_units": p["subscribe_units"]}
         compact_watch = [{
