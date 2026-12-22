@@ -49,6 +49,18 @@ class ReplayContextTests(unittest.TestCase):
         with ctx.activate():
             self.assertEqual(fetch(url), '{"ok": true}')
 
+    def test_source_published_before_but_archived_after_asof_is_blocked(self):
+        url = "https://example.invalid/late-archive"
+        ctx = ReplayContext(unit_id="u01_leader", as_of=self.as_of,
+                            source_fixtures={url: {"body": "late",
+                                "source_available_at": "2024-08-20T14:00:00+08:00",
+                                "collected_at": "2024-08-20T15:06:00+08:00"}})
+        with ctx.activate():
+            with self.assertRaises(FetchError):
+                fetch(url)
+        self.assertTrue(any("source_not_archived_by_asof" in x
+                            for x in ctx.receipt()["missing_or_blocked"]))
+
     def test_fact_is_available_only_when_source_timestamp_is_known(self):
         unknown = dict(self.fact, source_timestamp="missing", source_available_at=None)
         ctx = ReplayContext(unit_id="u01_leader", as_of=self.as_of, facts={"market_all": unknown})
