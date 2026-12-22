@@ -1649,6 +1649,8 @@ Runner `50978099186` / job `157379358569` Success：编译、27个单元导入�
 
 ### 事实来源元数据
 
+- 腾讯备用源` tencent_quotes()`可从完整14位字段生成逐股票来源时间，但U14只在新浪主源无行时调用它；当前不能把腾讯备用时间移植到新浪主源行。合成解析测试已由Runner `50980572819` / job `157387420284`验证通过；这不是实际全市场备用源运行证据。
+
 - 真实Runner暴露测试摘要字段读取错误：source位于事实的quality.source，而非事实顶层。已修正ci/run_all_market_live_test.py，输出source、quality_status、source_timestamp；新增回归测试并由Runner 50979492397 / job 157383879950验证通过。
 - market_all.source_timestamp当前仍为missing；indexes.source_timestamp已有真实来源时间。U14的新浪分页适配器保留ticktime，但尚未证明该字段对全市场快照的格式一致性和覆盖率。
 - 新浪列表接口字段样例中的ticktime是时分秒（如10:58:59），不含日期；不能仅凭采集日拼成完整来源时间戳。U14合成CLI测试已断言逐行ticktime保留、事实级source_timestamp仍为missing，Runner 50979695846 / job 157384547414 Success。参考接口字段探查：https://github.com/xiuerhuahuazi/sina-hq-crawler/blob/master/docs/api-exploration-report.md。
