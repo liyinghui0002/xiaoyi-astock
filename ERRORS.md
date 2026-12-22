@@ -101,3 +101,6 @@
 - **治理规则**：新增叙事先行/资金先行双路径；记录published_at、source_available_at、collected_at、first_seen_at；传闻不得当事实；公司真实业务与市场附会概念分层；资金3/5/10/20周期缺日标UNKNOWN；任何可选上游缺失时U06仍须独立运行并报告partial/coverage；成功、失败、误报、漏报均追加留存。
 - **防止回归**：不改变现有U06量价评分/阈值，直至新增路径有独立测试和对照；不增加中央门禁；不允许U10/U11/U12/U13或其他策略单元否决、覆盖U06结论，U06也不得覆盖他人结论。
 - **状态**：规则见 `docs/self_learning/2026-12-23-u06-narrative-fund-loop.md`；代码扩展、社媒接入、历史资金序列、二六三盲测均待实施/验证。
+
+
+| E-38 | 龙头/妖股历史回放把后验公开资料误当成同期系统输入的风险 | 第一阶段续接发现，部分媒体在行情发展后才汇总逐日资金/题材信息；若按股票聚合资料而不按source_available_at与case as_of逐条过滤，会把后续叙事/公告倒灌到早期截面 | 历史公开事实的可获得时间、事后采集时间、系统当时真实采集时间是三种不同概念；当前仓库没有四只龙头及三只妖股目标区间的原始系统消费回执 | 新增U06证据包并使用published/source_available/collected时间边界；晚于as_of的记录逐条excluded_from_as_of；无历史系统receipt时只标PUBLIC_HISTORY_RECONSTRUCTION或UNKNOWN，不声称当时系统已发现/推荐；继续补历史全市场快照与单元私有回执，不调生产参数 |
