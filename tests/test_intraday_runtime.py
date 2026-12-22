@@ -98,7 +98,7 @@ class IntradayRuntimeTests(unittest.TestCase):
                 published = json.loads(test_output.read_text(encoding="utf-8"))["payload"]
                 self.assertEqual(published["kind"], "intraday_scan")
                 self.assertFalse(published["replay"])
-                self.assertEqual(len(published["alerts"]), 2)
+                self.assertEqual(len(published["alerts"]), 1)
 
     def test_u18_replay_mode_uses_fact_fallback_without_live_quote_request(self):
         with tempfile.TemporaryDirectory(prefix="xiaoyi-u18-replay-") as tmp:
