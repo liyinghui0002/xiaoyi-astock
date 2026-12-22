@@ -6,7 +6,7 @@ import json
 import re
 from typing import Any
 
-_DATE_ONLY = re.compile(r"^20\\d{2}-\\d{2}-\\d{2}$")
+_DATE_ONLY = re.compile(r"^20\d{2}-\d{2}-\d{2}$")
 
 
 def normalize_bulletin_event(
