@@ -322,3 +322,14 @@
 
 
 - **U13 Runner验收结果**：Runner `50965468165` / job `157337918221` Success；compileall、模块导入与完整测试步骤全部Success。U13在合成market_all和固定分钟行情响应下完成CLI运行、均价偏离代理计算、fund_flow发布及测试/生产路径隔离验证；不代表真实分钟行情源可用或资金主力口径真实。
+
+
+
+## 2026-12-22｜U08 Position-T持仓做T独立运行扩展（Runner待验）
+
+- 新增 `tests/test_position_t_runtime.py`，通过真实CLI入口 `run u08_position_t --test` 执行完整UnitBase生命周期。
+- 使用临时目录中的合成私有持仓文件、合成market_all事实和固定分钟行情响应替身；验证持仓读取、做T观察/候选输出、事实消费引用、coverage、自检、回执及共享池脱敏发布。
+- 明确验证成本、数量、可卖数量等私有持仓字段不进入共享池；测试SQLite/测试池存在，生产SQLite/生产池不创建。
+- 不修改U08做T公式、参考价计算、风险提示或阈值；分钟数据由固定测试回包提供，不代表真实分钟行情源/盘中生产验收。
+- 工作流已纳入U08 compile/import与CLI运行测试；测试提交 `c3dad4be134af1b148d42dcd1ff337733b4fe6e9`，工作流提交 `885c62f90a5245de231dcb4590b2cad59cbb3de1`。Runner结果待回查。
+- U08私有持仓仍不上公共Runner；本次仅在Runner临时目录生成合成持仓，不读取用户真实持仓、不写生产数据、不触碰main、不合并PR #31。
