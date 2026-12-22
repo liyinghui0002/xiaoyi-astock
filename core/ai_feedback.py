@@ -270,6 +270,6 @@ def save_comparison_report(report: dict[str, Any]) -> Path:
     out.mkdir(parents=True, exist_ok=True)
     stream = out / "comparisons.jsonl"
     with stream.open("a", encoding="utf-8") as dst:
-        dst.write(json.dumps(report, ensure_ascii=False, default=str) + "\\n")
+        dst.write(json.dumps(report, ensure_ascii=False, default=str) + "\n")
     _atomic_json(out / "latest.json", report)
     return out / "latest.json"
