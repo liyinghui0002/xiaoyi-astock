@@ -77,8 +77,8 @@ def main() -> int:
                 {"symbols": [{"symbol": leader["symbol"], "categories": ["synthetic-test-announcement"]}]},
                 mode="test", rule_version="synthetic-upstream-fixture", run_id="fixture-u10",
             )
-            u16_code, u16_receipt = run_cli(["run", "u16_warmup", "--test"])
-            u16_output_file = shared_test / "outputs" / "u16_warmup" / "latest.json"
+            u16_code, u16_receipt = run_cli(["run", "u16_prewarm", "--test"])
+            u16_output_file = shared_test / "outputs" / "u16_prewarm" / "latest.json"
             u16_output = json.loads(u16_output_file.read_text(encoding="utf-8")) if u16_output_file.exists() else {}
             watchlist = (u16_output.get("payload") or {}).get("watchlist") or []
             summary = {
@@ -101,8 +101,8 @@ def main() -> int:
                 "isolation": {
                     "u14_test_db": (units_data / "u14_market_feed" / "state.test.sqlite").exists(),
                     "u14_production_db_absent": not (units_data / "u14_market_feed" / "state.sqlite").exists(),
-                    "u16_test_db": (units_data / "u16_warmup" / "state.test.sqlite").exists(),
-                    "u16_production_db_absent": not (units_data / "u16_warmup" / "state.sqlite").exists(),
+                    "u16_test_db": (units_data / "u16_prewarm" / "state.test.sqlite").exists(),
+                    "u16_production_db_absent": not (units_data / "u16_prewarm" / "state.sqlite").exists(),
                     "u14_test_output": (shared_test / "outputs" / "u14_market_feed" / "latest.json").exists(),
                     "u16_test_output": u16_output_file.exists(),
                     "production_pool_absent": not shared.exists() or not (shared / "outputs").exists(),
