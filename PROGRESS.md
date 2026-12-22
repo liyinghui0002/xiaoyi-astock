@@ -333,3 +333,13 @@
 - 不修改U08做T公式、参考价计算、风险提示或阈值；分钟数据由固定测试回包提供，不代表真实分钟行情源/盘中生产验收。
 - 工作流已纳入U08 compile/import与CLI运行测试；测试提交 `c3dad4be134af1b148d42dcd1ff337733b4fe6e9`，工作流提交 `885c62f90a5245de231dcb4590b2cad59cbb3de1`。Runner `50965877990` / job `157339287996` 与PR检查Runner `50965885152` / job `157339287996`均Success；最新工作流变更对应PR检查Runner `50965910886` / job `157339366916` Success。日志回读确认U08 CLI完整运行用例通过（1/1），此前事实追踪、Candidate-T、六策略、U05及U10–U13运行用例也全部通过。
 - U08私有持仓仍不上公共Runner；本次仅在Runner临时目录生成合成持仓，不读取用户真实持仓、不写生产数据、不触碰main、不合并PR #31。
+
+
+
+## 2026-12-22｜U14公共行情采集与共享事实池独立运行扩展（Runner待验）
+
+- 新增 `tests/test_market_feed_runtime.py`，通过真实CLI入口 `run u14_market_feed --test` 执行完整UnitBase生命周期。
+- 以固定合成行情页、指数、行业/概念板块响应替身验证分页终止、股票去重、市场总数对账、四类facts写入、事实引用发布、coverage、自检与回执。
+- 验证测试SQLite/shared_pool-test存在，生产SQLite/生产shared_pool不创建；不请求真实外部行情源，不写生产事实。
+- 不修改U14分页、去重、来源优先级、腾讯fallback或质量判断规则；本测试只验证当前代码在确定性输入下能完整运行。
+- 工作流纳入U14 compile/import与CLI运行测试；测试提交 `48072de11474e7094905b58c664d68dedb47ea13`，工作流提交 `1d83222b95f66c90435ce062e4761d1e353b898b`；Runner待验。
