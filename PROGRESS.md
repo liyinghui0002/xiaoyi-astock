@@ -667,3 +667,14 @@
 
 - 本轮针对脚本变更触发的两轮all-market Runner 50979466615、50979480236当时仍在运行，未提前判定结果。下一轮回读其最终状态和日志；盘中schedule首个时点13:22尚未到达，定时回执仍待验证。
 - 当前所有业务修改仍在gpt/p0-fact-lineage-20261222；main仅保留用户授权的轻量闹钟，PR #31保持Draft，不合并，不提前建设中央调度或中央治理。
+
+
+## 2026-12-22 13:22｜两轮全市场真实行情Runner完成回读
+
+- Runner `50979466515` / job `157383794396` 与 `50979480236` / job `157383839543` 均最终Success；每轮覆盖26个公开单元，24 success、2 skipped、0 failed，missing_units与unexpected_units均为空，U08私有持仓排除。
+- 两轮U14均真实采集新浪全市场5582只，56页成功、失败0、重复0、对账差0；指数5条、行业板块49条、概念板块172条。U14来源`sina_rank`，数据日2026-12-22。
+- 两轮U18均在afternoon阶段真实运行（replay=false），12只样本，quote_fail=0、minute_fail=0、alerts=12，写入12条观察。运行窗口分别13:18:40–13:18:49、13:19:00–13:19:11。
+- 两轮均确认测试隔离：production_state_dbs=[]、production_shared_outputs=[]；U14/U18及其他公开单元写入test模式。
+- 两个skipped均有业务时段/职责原因：U16预热单元无watchlist候选，只做准备清单、不产生新推荐（仍发布准备清单）；U17集合竞价单元在afternoon时段按设计跳过，只在9:15–9:30窗口运行。不是异常失败。
+- 两轮market_all.source_timestamp仍为missing；indexes有真实来源时间，U14行级ticktime保留但只含时分秒，当前不提升为事实级完整时间戳。
+- 13:22计划时点后再次查询schedule事件，暂未看到自然schedule run。触发器仍active，但本次定时触发尚未验证；不得用push Runner替代schedule证据。
