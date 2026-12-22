@@ -6,6 +6,7 @@ on:
     branches: [gpt/p0-fact-lineage-20261222]
     paths:
       - "ci/run_intraday_live_test.py"
+      - "ci/restore_market_universe.py"
       - ".github/workflows/intraday-live-test.yml"
       - "units/u14_market_feed.py"
       - "units/u18_intraday_scan.py"
