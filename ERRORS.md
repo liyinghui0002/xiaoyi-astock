@@ -275,4 +275,4 @@
 - 现象：回读U26发现其用最近K线末端固定索引计算收益，不使用pick_date；且pending案例的key被加入done集合，后续K线到达也不会重新验证。
 - 根因：案例库去重把“已处理过”与“验证已成熟”混为一谈；K线基准也未按推荐日期定位。
 - 处理：按pick_date精确匹配推荐日，取后续N个交易日收盘；未成熟pending保留为可重试状态，后续日线到达后追加新版本，success/fail或成熟中性结果才终结；library_total按唯一key计算，cases.jsonl继续append-only私有保存。
-- 证据：修复提交5e4aa8d36ca303f075ed8e7b8a9aa03cf11a14f4、c161299ddc4b7a94af6be339aec2e25a60ca4917；测试提交c01031ca617c64f364c063eb92af3c6629b1346b；真实Runner脚本d9cef346cf7779742568f6dfbc996622e7130563，等待验证。
+- 证据：修复提交5e4aa8d36ca303f075ed8e7b8a9aa03cf11a14f4、c161299ddc4b7a94af6be339aec2e25a60ca4917；测试提交c01031ca617c64f364c063eb92af3c6629b1346b；真实Runner脚本d9cef346cf7779742568f6dfbc996622e7130563，合成CLI Runner 50971646016 / job 157358222810三项测试通过；真实K线Runner 50971608868 / job 157358104144 Success：浦发银行/平安银行均取得真实日线，最新日2026-12-21早于pick_date 2026-12-22，首次pending2，第二次pending_retry=2，仍不产生收益结论；私有cases.jsonl留在单元目录、公共池只发布摘要，生产路径未创建。E-44关闭。
