@@ -77,6 +77,7 @@ def main() -> int:
                 "tone": published.get("tone"),
                 "indices": indices,
                 "index_count": len(indices),
+                "persisted_source_timestamps": persisted_sources,
                 "test_db_exists": (unit_dir / "state.test.sqlite").exists(),
                 "production_db_absent": not (unit_dir / "state.sqlite").exists(),
                 "test_output_exists": output_file.exists(),
