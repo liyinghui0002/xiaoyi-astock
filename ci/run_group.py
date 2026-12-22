@@ -16,7 +16,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from core.clock import is_trade_day, now_iso, now_sh, trading_phase  # noqa: E402
+from core.calendar import is_trade_day  # S-03：真实交易日（周末+交易所休市日）
+from core.clock import now_iso, now_sh, trading_phase  # noqa: E402
 from core.config import ensure_dirs  # noqa: E402
 from registry import UNITS  # noqa: E402
 

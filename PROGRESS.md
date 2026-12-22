@@ -87,6 +87,12 @@
 - **E-24 落地**：新增 watchdog 兑底（每小时 cron 7 * * * 1-5 + ci/run_group.py catchup_plan + snapshot 中转当日回执）；顺带抽取 run_units 外围异常隔离（同 gpt 分支 E-19 方向）。GitHub Runner 真实验证与 schedule 恢复观察待后续交易日确认。
 - **行情源事实修正**：新浪/腾讯八项探针双环境 8/8 通过；Runner 上 u01/u02/u06/u09/u11/u13/u19/u20 均 success、kline 覆盖 0.98–1.0。“不能获取行情”的真实表现是 u14 盘中漂移漏股（E-23）+ u18 崩溃（E-22），非数据源不可达。
 
+### 修复后继续推进（同日上午）
+
+- **S-03 交易日历落地**：core/calendar.py——交易所官方 2026 休市日历 + 周末规则 + 未登记年份动态探测降级；ci/run_group 接入真实交易日判定；6 项单测通过（今天/周末/7 个节假日/7 个节后首日）。
+- **S-06 复盘回放落地**：cli.py replay <run_id>——只读生产库还原当时结论、证据快照、引用 facts（超出保留窗口标注 unavailable）；本地端到端验证：u18 run 8 events + market_all 快照（gap=0）完整还原。
+- **E-25 治理**：main 两个泄漏测试文件（import 未合并分支模块）移除，unittest 恢复全绿。
+
 ## 七、GPT 独立核验补充（2026-12-22 00:00，北京时间）
 
 > 本节为对 GitHub 代码、Actions 运行记录、runtime-data 状态快照及当日简报的交叉核验；保留上文小艺原始建设记录，不覆盖历史结论。
