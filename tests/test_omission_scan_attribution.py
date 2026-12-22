@@ -7,7 +7,7 @@ from units.u07_omission_scan import U07OmissionScan
 
 
 class OmissionScanAttributionTests(unittest.TestCase):
-    def _run(self, outputs):
+    def _run(self, outputs, store=None):
         market = [{
             "symbol": "sh600001", "code": "600001", "name": "曲线样本股",
             "change_pct": 2.0, "amount": 100_000_000, "nmc": 1_000_000,
@@ -19,7 +19,7 @@ class OmissionScanAttributionTests(unittest.TestCase):
             "from_high60_pct": -5.0, "vol_ratio5_20": 1.2,
             "ret60": 15.0, "volatility20": 1.5,
         }
-        fake_self = SimpleNamespace(mode="test")
+        fake_self = SimpleNamespace(mode="test", store=store)
         with (
             patch("units.u07_omission_scan.facts.read_fact", return_value={
                 "kind": "market_all", "payload": market, "data_date": "2026-12-22",
@@ -29,7 +29,7 @@ class OmissionScanAttributionTests(unittest.TestCase):
             patch("units.u07_omission_scan.sources.sina_kline", return_value=[{"close": 10.0}]),
             patch("units.u07_omission_scan.kline_features", return_value=features),
         ):
-            return U07OmissionScan.analyze(fake_self, {"params": U07OmissionScan.default_params})
+            return U07OmissionScan.analyze(fake_self, {"params": U07OmissionScan.default_params, "store": store})
 
     def test_other_strategy_watch_means_not_omitted(self):
         out = self._run({"u01_leader": {"data_date": "2026-12-22", "payload": {"watch": [{"symbol": "sh600001"}]}}})
@@ -49,6 +49,32 @@ class OmissionScanAttributionTests(unittest.TestCase):
         self.assertEqual(item["evidence"]["other_strategy_refs"], [])
         self.assertEqual(out["coverage"]["omitted_count"], 1)
 
+
+    def test_cross_day_review_appends_prior_omission_outcome(self):
+        import json
+
+        prior_evidence = {
+            "omitted_by_others": True, "price": 10.0,
+            "fact_ref": {"data_date": "2026-12-21"},
+        }
+        class FakeStore:
+            def query(self, sql, params=()):
+                if "box='raw'" in sql:
+                    return [{"id": 77, "symbol": "sh600001", "name": "曲线样本股",
+                             "evidence_snapshot": json.dumps(prior_evidence)}]
+                if "box='history'" in sql:
+                    return []
+                return []
+
+        out = self._run({
+            "u01_leader": {"data_date": "2026-12-22",
+                           "payload": {"watch": [{"symbol": "sh600001"}]}}
+        }, store=FakeStore())
+        self.assertEqual(out["coverage"]["cross_day_reviewed"], 1)
+        review = out["boxes"]["history"][0]["evidence"]
+        self.assertEqual(review["reviewed_source_event_id"], 77)
+        self.assertEqual(review["review_status"], "picked_up_by_strategy")
+        self.assertAlmostEqual(review["return_pct_since_omission"], 2.0)
 
     def test_stale_strategy_watch_does_not_hide_current_day_omission(self):
         out = self._run({
