@@ -135,6 +135,30 @@ class PITBacktestEngineTests(unittest.TestCase):
         self.assertEqual(result["status"], "proxy_reconstruction_not_strict_point_in_time")
         self.assertFalse(result["actual_system_knowledge_proven"])
 
+    def test_strategy_receives_only_validated_features_and_no_labels(self):
+        manifest = self.engine.prepare(
+            as_of=ASOF, evidence=[evidence()],
+            data_mode=DataMode.STRICT_ARCHIVED.value, strategy=strategy())
+        received = {}
+        def strategy_fn(**kwargs):
+            received.update(kwargs)
+            return {"signal": "watch"}
+        result = self.engine.execute(manifest=manifest, strategy_fn=strategy_fn)
+        self.assertEqual(received["features"]["600839"]["close"], 10.0)
+        self.assertNotIn("labels", received)
+        self.assertFalse(result["outcome_labels_passed_to_strategy"])
+        self.assertFalse(result["live_network_allowed"])
+
+    def test_strategy_network_attempt_is_blocked(self):
+        import socket
+        manifest = self.engine.prepare(
+            as_of=ASOF, evidence=[evidence()],
+            data_mode=DataMode.STRICT_ARCHIVED.value, strategy=strategy())
+        def strategy_fn(**kwargs):
+            socket.create_connection(("example.test", 443))
+        with self.assertRaisesRegex(RuntimeError, "live_network_blocked"):
+            self.engine.execute(manifest=manifest, strategy_fn=strategy_fn)
+
     def test_forward_labels_are_separate_and_require_completed_horizon(self):
         label = OutcomeLabel(
             symbol="600839", signal_as_of=ASOF,
