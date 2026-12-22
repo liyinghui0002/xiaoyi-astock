@@ -84,7 +84,7 @@ class MarketFeedRuntimeTests(unittest.TestCase):
 
                 published = json.loads(test_output.read_text(encoding="utf-8"))
                 refs = published["payload"]["facts"]
-                self.assertTrue({"market_all", "indexes", "boards_industry", "boards_concept"}.issubset(refs))
+                self.assertTrue({"market_all", "indexes", "industry", "concept"}.issubset(refs))
                 for kind in ("market_all", "indexes", "boards_industry", "boards_concept"):
                     fact = facts.read_fact(kind, mode="test")
                     self.assertIsNotNone(fact, kind)
