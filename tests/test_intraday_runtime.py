@@ -35,7 +35,7 @@ class IntradayRuntimeTests(unittest.TestCase):
             }
             quotes = {
                 symbols[0]: {"symbol": symbols[0], "name": "合成盘中甲", "price": 10.5,
-                             "prev_close": 10.0, "open": 10.0, "source_timestamp": "synthetic-sina-10:05"},
+                             "prev_close": 10.0, "open": 10.0, "source_timestamp": "2026-12-22 10:05:00"},
                 symbols[1]: {"symbol": symbols[1], "name": "合成盘中乙", "price": 19.0,
                              "prev_close": 20.0, "open": 20.0, "ticktime": "synthetic-10:05"},
             }
