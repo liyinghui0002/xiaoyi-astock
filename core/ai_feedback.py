@@ -76,7 +76,7 @@ def register_ai(ai: dict[str, Any]) -> None:
     _atomic_json(REGISTRY, current)
 
 
-def append_feedback(event: dict[str, Any]) -> dict[str, Any]:
+def append_feedback(event: dict[str, Any], *, inbox_root: Path | None = None) -> dict[str, Any]:
     """Append one public feedback event; duplicate event_id is idempotent."""
     _check_public(event)
     ai_id = _safe_id(event.get("ai_id", ""))
@@ -88,7 +88,7 @@ def append_feedback(event: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("market_date and stage are required")
     normalized = {**event, "ai_id": ai_id, "unit_id": unit_id,
                   "recorded_at": event.get("recorded_at") or now_iso()}
-    folder = INBOX / ai_id / unit_id
+    folder = (Path(inbox_root) if inbox_root is not None else INBOX) / ai_id / unit_id
     folder.mkdir(parents=True, exist_ok=True)
     stream = folder / "events.jsonl"
     lock_path = folder / ".lock"
@@ -115,7 +115,8 @@ def append_feedback(event: dict[str, Any]) -> dict[str, Any]:
 
 def ingest_unit_output(unit_id: str, record: dict[str, Any], *,
                        ai_id: str = "xiaoyi", provider: str = "xiaoyi",
-                       model_name: str = "", model_version: str = "") -> dict[str, Any]:
+                       model_name: str = "", model_version: str = "",
+                       inbox_root: Path | None = None, raw_root: Path | None = None) -> dict[str, Any]:
     """Convert one public shared_pool output record into a normalized event."""
     if unit_id in FORBIDDEN_UNITS or record.get("unit_id") in FORBIDDEN_UNITS:
         raise ValueError("U08 private Position-T output cannot be ingested")
@@ -162,8 +163,9 @@ def ingest_unit_output(unit_id: str, record: dict[str, Any], *,
         "market_regime": payload.get("market_regime"),
         "raw_ref": f"shared_pool/outputs/{unit_id}/{run_id}",
     }
-    result = append_feedback(event)
-    raw_path = RAW / _safe_id(ai_id) / _safe_id(unit_id) / f"{event_id}.json"
+    result = append_feedback(event, inbox_root=inbox_root)
+    raw_base = Path(raw_root) if raw_root is not None else RAW
+    raw_path = raw_base / _safe_id(ai_id) / _safe_id(unit_id) / f"{event_id}.json"
     _atomic_json(raw_path, {"source": "shared_pool_output", "record": record})
     result["raw_path"] = str(raw_path)
     result["symbol_count"] = len(symbols)
@@ -174,6 +176,7 @@ def ingest_all_xiaoyi_outputs(mode: str = "normal") -> dict[str, Any]:
     """Ingest latest public output for each public unit; never reads unit sqlite."""
     from .config import POOL, POOL_TEST
     root = POOL if mode == "normal" else POOL_TEST
+    feedback_root = ROOT / "data" / ("ai_feedback" if mode == "normal" else "ai_feedback-test")
     base = root / "outputs"
     result = {"ai_id": "xiaoyi", "ingested": 0, "skipped": 0, "errors": []}
     if not base.exists():
@@ -186,7 +189,7 @@ def ingest_all_xiaoyi_outputs(mode: str = "normal") -> dict[str, Any]:
             continue
         try:
             record = json.loads(latest.read_text(encoding="utf-8"))
-            outcome = ingest_unit_output(folder.name, record)
+            outcome = ingest_unit_output(folder.name, record, inbox_root=feedback_root / "inbox", raw_root=feedback_root / "raw")
             if outcome.get("appended"):
                 result["ingested"] += 1
             else:
@@ -196,12 +199,13 @@ def ingest_all_xiaoyi_outputs(mode: str = "normal") -> dict[str, Any]:
     return result
 
 
-def read_feedback_events() -> list[dict[str, Any]]:
+def read_feedback_events(mode: str = "normal") -> list[dict[str, Any]]:
     """Read public inbox events across AI/unit namespaces; never reads U08."""
     events = []
-    if not INBOX.exists():
+    inbox = ROOT / "data" / ("ai_feedback" if mode == "normal" else "ai_feedback-test") / "inbox"
+    if not inbox.exists():
         return events
-    for ai_dir in sorted(INBOX.iterdir()):
+    for ai_dir in sorted(inbox.iterdir()):
         if not ai_dir.is_dir():
             continue
         for unit_dir in sorted(ai_dir.iterdir()):
@@ -221,11 +225,11 @@ def read_feedback_events() -> list[dict[str, Any]]:
     return events
 
 
-def build_comparison_report() -> dict[str, Any]:
+def build_comparison_report(mode: str = "normal") -> dict[str, Any]:
     """Cross-AI same-day/unit/symbol/stage comparison; descriptive, not a judge."""
     from collections import defaultdict
     grouped: dict[tuple, list] = defaultdict(list)
-    for event in read_feedback_events():
+    for event in read_feedback_events(mode=mode):
         for item in event.get("symbols") or []:
             key = (event.get("market_date"), event.get("unit_id"),
                    item.get("symbol"), item.get("stage"))
@@ -254,7 +258,7 @@ def build_comparison_report() -> dict[str, Any]:
             "note": "描述性对照；不同AI评分标尺未必可直接比较，不构成自动裁决",
         })
     return {
-        "generated_at": now_iso(), "event_count": len(read_feedback_events()),
+        "generated_at": now_iso(), "event_count": len(read_feedback_events(mode=mode)),
         "comparison_rows": len(rows), "rows": rows,
         "limitations": [
             "评分尺度由各AI独立定义，分数差异只作线索，不直接排名。",
@@ -264,9 +268,10 @@ def build_comparison_report() -> dict[str, Any]:
     }
 
 
-def save_comparison_report(report: dict[str, Any]) -> Path:
+def save_comparison_report(report: dict[str, Any], mode: str = "normal") -> Path:
     """Persist U26 comparison output separately from raw AI feedback."""
-    out = ROOT / "data" / "units" / "u26_learning" / "ai_comparisons"
+    unit_root = "units" if mode == "normal" else "units-test"
+    out = ROOT / "data" / unit_root / "u26_learning" / "ai_comparisons"
     out.mkdir(parents=True, exist_ok=True)
     stream = out / "comparisons.jsonl"
     with stream.open("a", encoding="utf-8") as dst:
