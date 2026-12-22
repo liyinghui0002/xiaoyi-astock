@@ -14,9 +14,11 @@ if str(ROOT) not in sys.path:
 import cli  # noqa: E402
 from core import facts, pool  # noqa: E402
 from core.config import POOL, POOL_TEST, UNITS_DATA  # noqa: E402
+from ci.restore_market_universe import restore_market_universe  # noqa: E402
 
 
 def main() -> int:
+    restore_market_universe(POOL)
     stdout = io.StringIO()
     with contextlib.redirect_stdout(stdout):
         code = cli.main(["run", "u14_market_feed", "--test"])

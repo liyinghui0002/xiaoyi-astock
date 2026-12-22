@@ -13,6 +13,7 @@ import core.facts as facts
 import core.pool as pool
 from core import sources
 from ci.run_all_market_live_test import market_quality_issues
+from ci.restore_market_universe import is_complete_market_fact
 
 
 class MarketFeedRuntimeTests(unittest.TestCase):
@@ -303,6 +304,27 @@ class MarketFeedRuntimeTests(unittest.TestCase):
                                 "reconciliation_gap": None, "pages_fail": 1}}
         no_count_issues = market_quality_issues(no_count, 5582)
         self.assertIn("market_count_unavailable", {item["reason"] for item in no_count_issues})
+
+
+    def test_market_universe_restore_accepts_only_verified_complete_snapshot(self):
+        full = {
+            "data_date": "2026-12-22",
+            "quality": {"status": "ok", "market_count_reported": 2, "reconciliation_gap": 0},
+            "payload": [{"symbol": "sh600001"}, {"symbol": "sz000002"}],
+        }
+        self.assertTrue(is_complete_market_fact(full))
+        partial = {
+            "data_date": "2026-12-22",
+            "quality": {"status": "partial", "market_count_reported": 2, "reconciliation_gap": 1},
+            "payload": [{"symbol": "sh600001"}],
+        }
+        self.assertFalse(is_complete_market_fact(partial))
+        duplicate = {
+            "data_date": "2026-12-22",
+            "quality": {"status": "ok", "market_count_reported": 2, "reconciliation_gap": 0},
+            "payload": [{"symbol": "sh600001"}, {"symbol": "sh600001"}],
+        }
+        self.assertFalse(is_complete_market_fact(duplicate))
 
 if __name__ == "__main__":
     unittest.main()

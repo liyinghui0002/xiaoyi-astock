@@ -17,6 +17,7 @@ sys.path.insert(0, str(ROOT))
 
 from core import facts  # noqa: E402
 from registry import UNITS  # noqa: E402
+from ci.restore_market_universe import restore_market_universe  # noqa: E402
 
 PRIVATE = {"u08_position_t"}
 
@@ -159,7 +160,10 @@ def u09_minute_window_summary(receipt: dict, root: Path = ROOT) -> dict:
 
 
 def main() -> int:
-    # Prime the test shared pool with a fresh real full-market snapshot first.
+    # Restore only the latest verified public market symbol universe. Never restore
+    # unit state databases or shared business outputs into this isolated runner.
+    restore_market_universe(ROOT / "data" / "shared_pool")
+    # Prime the test shared pool with a fresh real market snapshot first.
     feed = run([sys.executable, "cli.py", "run", "u14_market_feed", "--test"])
     print("=== U14 real market feed ===")
     print(feed.stdout)
