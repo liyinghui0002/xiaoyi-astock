@@ -1650,7 +1650,8 @@ Runner `50978099186` / job `157379358569` Success：编译、27个单元导入�
 ### 事实来源元数据
 
 - 真实Runner暴露测试摘要字段读取错误：source位于事实的quality.source，而非事实顶层。已修正ci/run_all_market_live_test.py，输出source、quality_status、source_timestamp；新增回归测试并由Runner 50979492397 / job 157383879950验证通过。
-- market_all.source_timestamp当前仍为missing；indexes.source_timestamp已有真实来源时间。U14的新浪分页适配器保留ticktime，但尚未证明该字段对全市场快照的格式一致性和覆盖率。- 新浪列表接口字段样例中的ticktime是时分秒（如10:58:59），不含日期；不能仅凭采集日拼成完整来源时间戳。U14合成CLI测试已断言逐行ticktime保留、事实级source_timestamp仍为missing，Runner 50979695846 / job 157384547414 Success。参考接口字段探查：https://github.com/xiuerhuahuazi/sina-hq-crawler/blob/master/docs/api-exploration-report.md。
+- market_all.source_timestamp当前仍为missing；indexes.source_timestamp已有真实来源时间。U14的新浪分页适配器保留ticktime，但尚未证明该字段对全市场快照的格式一致性和覆盖率。
+- 新浪列表接口字段样例中的ticktime是时分秒（如10:58:59），不含日期；不能仅凭采集日拼成完整来源时间戳。U14合成CLI测试已断言逐行ticktime保留、事实级source_timestamp仍为missing，Runner 50979695846 / job 157384547414 Success。参考接口字段探查：https://github.com/xiuerhuahuazi/sina-hq-crawler/blob/master/docs/api-exploration-report.md。
 
 - 后续应先采集并统计ticktime样本、缺失率与最大时间跨度，再确定事实顶层时间与逐股票时间的契约；不能将collected_at伪装成source_timestamp，也不能因为时间缺失就阻断单元启动。
 - 盘中临时schedule仍以自然schedule run及日志为唯一触发证据；配置存在不等于触发成功。
