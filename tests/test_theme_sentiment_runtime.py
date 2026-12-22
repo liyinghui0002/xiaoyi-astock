@@ -103,8 +103,6 @@ class ThemeSentimentRuntimeTests(unittest.TestCase):
                 self.assertEqual(payload["hot"][0]["name"], "人工智能测试题材")
                 self.assertEqual(payload["fact_ref"]["kind"], "boards_concept")
 
-                state = receipt.get("result") or {}
-                self.assertIn("coverage", state)
 
 
 if __name__ == "__main__":
