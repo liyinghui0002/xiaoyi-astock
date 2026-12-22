@@ -17,6 +17,7 @@ import cli  # noqa: E402
 import core.config as config  # noqa: E402
 import core.facts as facts  # noqa: E402
 import core.pool as pool  # noqa: E402
+from ci.restore_market_universe import restore_market_universe  # noqa: E402
 
 
 def run_cli(args: list[str]) -> tuple[int, dict]:
@@ -45,6 +46,7 @@ def main() -> int:
             patch.object(pool, "POOL_TEST", shared_test),
         ):
             config.ensure_dirs()
+            restore_market_universe(shared)
             results = {}
             for unit_id in ("u14_market_feed", "u15_global_review", "u11_theme_sentiment", "u12_risk_profile"):
                 code, receipt = run_cli(["run", unit_id, "--test"])
