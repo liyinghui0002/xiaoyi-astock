@@ -72,7 +72,8 @@ class U22CloseArchiveTests(unittest.TestCase):
         }
         with tempfile.TemporaryDirectory() as tmp:
             self.unit.dir = Path(tmp) / "data" / "units" / "u22_close_archive"
-            with patch("units.u22_close_archive.facts.read_fact", return_value=None), \
+            with patch("units.u22_close_archive.today_str", return_value="2024-08-23"), \
+                 patch("units.u22_close_archive.facts.read_fact", return_value=None), \
                  patch("units.u22_close_archive.pool.read_all_outputs", return_value=outputs):
                 result = self.unit.analyze({"params": {}, "run_id": "archive-test-run", "replay": None})
             self.assertEqual(result["status"], "partial")
