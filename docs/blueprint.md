@@ -1111,3 +1111,12 @@ U26在已有推荐案例和后续表现追踪基础上，逐步扩展：
 - 公开证据索引按职责放在 `units/replay_evidence/<unit_id>.json`；执行时分别暂存至 `data/units/<unit_id>/replay/evidence.json`。暂存脚本不得写shared_pool或生产库。
 - ReplayContext严格要求as_of、source_available_at、collected_at和published_at时间边界；默认要求事实在as_of前已归档。历史模式禁止实时回源；缺档标UNKNOWN/PARTIAL。
 - 多单元同步测试按同一as_of逐个独立运行；协调层只检查时间一致性、证据引用和消费回执，不合并单元评分，不否决单元结果。
+
+
+## 19. 历史证据包时间完整性自动验收（2026-12-23）
+
+- 每条历史证据必须同时记录 `source_available_at`（公开可得时间）与 `collected_at`（本系统实际采集归档时间）；来源发布时间不可用时标UNKNOWN，不以文章页面当前更新时间或采集日替代。
+- 每个case的as_of必须早于或等于证据公开时间边界；晚于as_of公开的记录只能作为明确标注的排除证据，不能进入当时可见输入。
+- `collected_at > as_of` 的证据只能用于“公共历史信息重建”，不能证明系统当时已采集/消费。系统实际能力盲测必须同时满足公开可得和系统已采集两项条件，并有当时消费receipt。
+- 每次修改 `units/replay_evidence/*.json` 必须运行 `scripts/validate_replay_evidence.py` 和对应unittest；CI必须在证据包或校验脚本变更时触发。
+- 历史资金流点观察必须分开保存供应商资金分层估算与交易所/媒体龙虎榜席位净额，不得相加或混称为真实主力资金。
