@@ -41,7 +41,7 @@ def git(*args: str, check: bool = True, env=None) -> subprocess.CompletedProcess
 
 
 def _migrate_legacy_outputs() -> None:
-    """一次性把旧版 shared_pool/outputs 迁移到各提供方自己的 exports。"""
+    """把旧版共享池成果复制到提供方 exports；共享池原件继续保留为备用副本。"""
     legacy = DATA / "shared_pool" / "outputs"
     if not legacy.is_dir():
         return
@@ -53,16 +53,17 @@ def _migrate_legacy_outputs() -> None:
         if not src_latest.is_file() and not src_events.is_file():
             continue
         dst = DATA / "units" / provider.name / "exports"
-        # 不覆盖已经存在的新格式数据；只迁移尚无 exports 的旧单元。
-        if dst.exists():
-            continue
         dst.mkdir(parents=True, exist_ok=True)
+        copied = []
         for src in (src_latest, src_events):
-            if src.is_file():
-                shutil.copy2(src, dst / src.name)
-        print(f"[restore] legacy outputs migrated: {provider.name} -> units/{provider.name}/exports")
-    # 不再让旧的中心 outputs 目录参与后续运行或新快照。
-    shutil.rmtree(legacy, ignore_errors=True)
+            target = dst / src.name
+            # 单元主副本已有文件时不覆盖；仅补齐缺失文件。
+            if src.is_file() and not target.exists():
+                shutil.copy2(src, target)
+                copied.append(src.name)
+        if copied:
+            print(f"[restore] legacy outputs copied: {provider.name} -> units/{provider.name}/exports ({', '.join(copied)})")
+    # 保留 shared_pool/outputs 原件，作为第二信息来源与故障备用。
 
 
 def restore() -> None:
@@ -116,7 +117,18 @@ def _stage(staging: Path) -> None:
                 dst = staging / "data" / "units" / ud.name / rel
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(src, dst)
-    # 2) shared_pool 只保存公共原始 facts，不保存单元整理后的 outputs。
+    # 2) 共享池同时保留获准公开的单元成果备份副本；U08 永不进入。
+    backup_src = DATA / "shared_pool" / "outputs"
+    if backup_src.exists():
+        for provider in sorted(backup_src.iterdir()):
+            if not provider.is_dir() or provider.name in EXCLUDE_UNITS:
+                continue
+            for fname in ("latest.json", "events.jsonl"):
+                src = provider / fname
+                if src.is_file():
+                    dst = staging / "data" / "shared_pool" / "outputs" / provider.name / fname
+                    dst.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(src, dst)
     # 3) facts：限日期、限份数、gzip
     facts_src = DATA / "shared_pool" / "facts"
     if facts_src.exists():
