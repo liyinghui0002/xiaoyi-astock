@@ -202,3 +202,4 @@
 - 新增fixture和U13 CLI集成测试；测试通过只证明映射、分箱和隔离契约，不证明真实THS/Eastmoney服务当前可达或字段可信。
 
 当前状态：隔离分支实现并通过fact-lineage CI Run 51123365541（push）/51123382158（PR），117项测试、28组；all-market Run 51123739414 completed/success：26个公开单元24 success、2职责/时段skipped、0 failed；U13 25条发布、10/10分钟请求成功，供应商源默认关闭；U09 1/3/6分钟窗和共享bar审计通过，U14 5,582行/56页；生产库/生产共享输出均未写入。没有启用真实供应商请求，没有改小艺main，没有合并PR #31。
+adapter_version代码基线的all-market Run 51125259195也completed/success，U13默认关闭供应商时25条watch和10/10分钟请求成功，未写生产库/生产共享输出。
