@@ -338,7 +338,7 @@ U13 keeps its existing market-activity proxies (amount, turnover, price-vs-VWAP)
 
 ### U13 validation receipt (2026-12-23)
 
-- fact-lineage CI Runs 51123365541 (push) and 51123382158 (PR): both success; 117 tests across 28 groups, including U13 source adapter tests and CLI fallback tests.
+- fact-lineage CI Runs 51123365541 (push) and 51123382158 (PR): both success; 119 tests across 28 groups, including U13 source adapter tests and CLI fallback tests.
 - all-market isolated Runner 51123739414: 26 public units seen, 24 success, 2 duty/phase skipped, 0 failed. U13 v2.1.0 published 25 watch rows and 10/10 minute requests succeeded; vendor estimates were disabled by default. U09 1/3/6-minute windows each observed 10 rows; 5m/30m shared bars 100/60; U14 5,582 rows across 56 pages.
 - Isolation receipt: production_state_dbs=[] and production_shared_outputs=[]. This is real-market-fact test mode, not production schedule execution.
 - Live THS/Eastmoney requests were not made. Fixture CI and all-market baseline do not attest current provider availability, source field semantics, latency or independence.
@@ -353,3 +353,4 @@ U13 keeps its existing market-activity proxies (amount, turnover, price-vs-VWAP)
 - The two vendor fields have different semantics and opposite signs; they must not be summed, averaged or treated as corroborating truth. Both remain unverified and upstream independence is unconfirmed.
 - The probe wrote no U13 state, shared_pool or production output. This single-symbol smoke test does not establish broad coverage, stable availability, field correctness or main-force capital-flow truth.
 - After the midnight-date precision fix, all-market Run 51127497594 / Job 157889080393 also completed/success at runtime SHA a55e332794a909e6cc481a0480fd7510881e3a0f: 26 public units, 24 success / 2 skipped / 0 failed; U13 25 watch rows and 10/10 minute requests, vendor flow disabled; U09 1/3/6-minute windows and 5m/30m shared bars passed; U14 5,582 rows / 56 pages; no production DB/output writes. Fact-lineage Run 51127684969 and corrected live probe Run 51127684943 both succeeded.
+- Latest precision regression fact-lineage Runs 51128936970 (push) and 51128949072 (PR) both completed/success: 119 tests across 28 groups; U13 source adapter tests 12/12, including midnight-serialized daily date remains trading_date and explicit non-midnight source time remains full_datetime.
