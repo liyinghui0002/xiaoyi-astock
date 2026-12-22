@@ -3,7 +3,7 @@
 - 建立日期：2026-12-23
 - 所属：小艺A股系统自学习研究路径（U26可读取结果）
 - 定位：独立研究机制，不注册为U29，不加入U01–U28调度，不拥有选股/交易决策权
-- 当前版本：research.pit_backtest v0.1
+- 当前版本：research.pit_backtest v0.2
 - 状态：基础证据门、代码时点门、标签隔离、网络阻断与回归测试已实现；策略单元适配、历史数据归档、全市场幸存者偏差控制和完整样本外验证仍在建设
 
 ## 一、先纠正本次违规回放
@@ -94,7 +94,8 @@
 
 代码：
 - `research/pit_backtest/engine.py`：EvidenceRecord、StrategyVersion、OutcomeLabel、PITBacktestEngine。
-- `prepare()`：校验来源可用时间、归档/首次看见时间、时区、数据日期、有效期、证据模式、代码提交时间、值哈希；产出不可变manifest SHA。
+- `prepare()`：校验来源发布时间、来源可用时间、归档/首次看见时间、时区、数据日期、有效期、证据模式、代码提交时间、值哈希；产出不可变manifest SHA。
+- `UniverseSnapshot`：单独校验点时股票池快照；只有覆盖完整且包含后来退市证券，才允许标记full_market_claim_allowed=true；缺失或active-only池不能声称全市场。
 - `execute()`：只把通过门槛的特征交给策略回调；不把OutcomeLabel传给策略；阻断常见socket网络入口；输出策略结果SHA。
 - `evaluate_labels()`：独立验证未来标签的时间顺序和标签可用时间。
 - `core/replay.py`：禁止`require_collected_by_asof=False`绕过；不再以source_timestamp替代source_available_at；拒绝无时区时间；回执明确“归档检查不等于单元消费证明”。
