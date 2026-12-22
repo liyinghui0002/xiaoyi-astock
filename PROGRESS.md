@@ -222,3 +222,19 @@
 - **U18盘中扫描**：区分`live_intraday`、`same_day_afterhours_replay`、`historical_replay`、`stale_or_nontrading`；历史分钟ticks按as_of时分截断；无market_all基准时仍可用实时快照运行，但delta标UNKNOWN/partial；非交易日不调用当前分钟源。
 - **CI验证**：Actions run `51160881838` / Job `158005532792` SUCCESS，24/24测试通过，覆盖U18、U22-U27及通用点时收益计算。
 - **未完成**：U19/U20/U21分钟窗口同类整改；U01-U17其他策略/情报单元的逐项改造；各单元生产运行回执与真实历史增量价值评估。
+
+
+### 九-C. 第二批独立单元整改（U01-U05/U07/U10-U14/U20-U21）
+
+- **U01/U02**：增加用户/本单元自有观察名单旁路；板块事实同日校验；板块成员源缺失/失败时保留pending并明确关系UNKNOWN，不冒充龙头/补涨。
+- **U03/U04**：持续观察对象绕过当日自动预筛；历史K线缺失/不足或结构字段不完整时保留pending；U03明确120日身份代理边界。
+- **U05**：指数和板块数据必须与market_all同日，旧快照排除并标partial。
+- **U07**：只比较同日上游公开输出；上游覆盖不完整时omitted_by_others=UNKNOWN，只有覆盖完整且未出现才确认遗漏。
+- **U10**：公告/新闻采集日不再冒充披露时间；同日上游候选过滤；历史回放缺published_at/source_available_at/collected_at转pending。
+- **U11**：增加`public_narratives`点时事件消费契约，区分meme/rumor/fact及传播时间；板块热度同日过滤。社媒抓取生产者尚未连接，当前不声称有实际社媒采集。
+- **U12**：增加`company_profiles`与`company_relations`点时档案消费，拆分主营/资产/子公司/参股/订单/技术/澄清和市场概念映射。档案生产者尚未连接，缺失保持UNKNOWN。
+- **U13**：接入3/5/10/20日点时资金窗口计算；缺日insufficient_data不填0；资金代理和净流账本分开。fund_flow_daily生产者尚未连接，仍标partial。
+- **U14**：行级源时间推导data_date；无时间戳标unverified；指数/板块失败也写当日failed质量快照，避免旧数据冒充新鲜。
+- **U20/U21**：自有观察名单旁路；午后/尾盘分钟按目标日和as_of截断；窗口不完整标partial。
+- **CI**：Actions run `51164076768` / Job `158016615346` SUCCESS，55/55测试通过，覆盖本分支当前所有新增/修改单元。
+- **尚未完成**：U06代码扩展；U08/U09/U15-U17/U19/U25/U28整改；U11/U12/U13生产数据源接入；生产长期运行和历史增量价值评估。
