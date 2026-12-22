@@ -45,7 +45,74 @@ def market_fact_summary(market: dict, row_count: int) -> dict:
         "sina_rows": quality.get("sina_rows"),
         "tencent_fallback_rows": quality.get("tencent_fallback_rows", 0),
         "fallback_baseline_date": quality.get("fallback_baseline_date"),
+        "source_time_audit": quality.get("source_time_audit"),
         "rows": row_count,
+    }
+
+
+def source_time_audit_summary(market: dict, row_count: int) -> dict:
+    quality = market.get("quality") or {}
+    audit = quality.get("source_time_audit")
+    if not isinstance(audit, dict):
+        return {"ok": False, "status": "missing_audit", "rows": row_count}
+    counts = {key: int(audit.get(key, 0) or 0)
+              for key in ("full_datetime", "time_only", "missing")}
+    by_source = audit.get("by_source") or {}
+    source_totals = {
+        source: sum(int(values.get(key, 0) or 0)
+                    for key in ("full_datetime", "time_only", "missing"))
+        for source, values in by_source.items()
+    }
+    ok = sum(counts.values()) == row_count and sum(source_totals.values()) == row_count
+    return {"ok": ok, "status": "verified" if ok else "count_mismatch",
+            "rows": row_count, "counts": counts, "by_source": by_source,
+            "source_rows_total": sum(source_totals.values())}
+
+
+def u09_shared_bar_fact_audit(receipt: dict, market: dict) -> dict:
+    coverage = receipt.get("coverage") or {}
+    expected = int(coverage.get("bar_profile_symbols",
+                                coverage.get("shared_bar_fact_symbols", 0)) or 0)
+    if expected <= 0:
+        return {"ok": True, "status": "not_exercised", "expected_symbols": 0}
+    bar_fact = facts.read_fact("intraday_bars", mode="test")
+    if not bar_fact:
+        return {"ok": False, "status": "missing_fact", "expected_symbols": expected}
+    payload = bar_fact.get("payload") or []
+    quality = bar_fact.get("quality") or {}
+    symbols = [row.get("symbol") for row in payload if isinstance(row, dict)]
+    malformed = []
+    for row in payload:
+        if not isinstance(row, dict):
+            malformed.append("non_object_row")
+            continue
+        if row.get("data_date") != market.get("data_date"):
+            malformed.append(f"data_date:{row.get('symbol')}")
+        ref = row.get("market_fact_ref") or {}
+        if ref.get("fact_version") != market.get("fact_version"):
+            malformed.append(f"market_fact_version:{row.get('symbol')}")
+        if row.get("source_time_precision") != "time_only":
+            malformed.append(f"source_time_precision:{row.get('symbol')}")
+        if not isinstance(row.get("bars_5m"), list) or not isinstance(row.get("bars_30m"), list):
+            malformed.append(f"bar_arrays:{row.get('symbol')}")
+        if not (row.get("bars_5m") or row.get("bars_30m")):
+            malformed.append(f"empty_bars:{row.get('symbol')}")
+    unique_symbols = len(set(symbols))
+    ok = (
+        len(payload) == expected and unique_symbols == expected
+        and bar_fact.get("data_date") == market.get("data_date")
+        and quality.get("market_fact_version") == market.get("fact_version")
+        and not malformed
+    )
+    return {
+        "ok": ok, "status": "verified" if ok else "mismatch",
+        "expected_symbols": expected, "fact_symbols": len(payload),
+        "unique_symbols": unique_symbols, "fact_data_date": bar_fact.get("data_date"),
+        "market_fact_version": market.get("fact_version"),
+        "bar_fact_market_version": quality.get("market_fact_version"),
+        "malformed": malformed,
+        "bars_5m_count": sum(len(x.get("bars_5m") or []) for x in payload if isinstance(x, dict)),
+        "bars_30m_count": sum(len(x.get("bars_30m") or []) for x in payload if isinstance(x, dict)),
     }
 
 
@@ -318,6 +385,8 @@ def main() -> int:
     u09_windows = u09_minute_window_summary(by_id.get("u09_candidate_t") or {})
     lineage_audit = output_lineage_audit(receipts)
     market_version_audit = market_fact_version_audit(receipts, market)
+    source_time_audit = source_time_audit_summary(market, len(rows))
+    u09_bar_audit = u09_shared_bar_fact_audit(by_id.get("u09_candidate_t") or {}, market)
     expected = set(UNITS) - PRIVATE
     seen = set(by_id)
     missing = sorted(expected - seen)
@@ -340,6 +409,7 @@ def main() -> int:
         "phase": summary.get("phase"),
         "real_market_fact": market_fact_summary(market, len(rows)),
         "market_quality_issues": market_quality_problems,
+        "source_time_audit": source_time_audit,
         "public_units_expected": len(expected),
         "public_units_seen": len(seen),
         "private_u08_excluded": "u08_position_t" in UNITS
@@ -347,6 +417,7 @@ def main() -> int:
             and len(expected) == 26,
         "status_counts": status_counts,
         "u09_minute_windows": u09_windows,
+        "u09_shared_bar_fact_audit": u09_bar_audit,
         "shared_output_lineage": lineage_audit,
         "market_fact_version_audit": market_version_audit,
         "missing_units": missing,
@@ -371,6 +442,8 @@ def main() -> int:
         and (not u09_windows["required"] or u09_windows["ok"])
         and lineage_audit["ok"]
         and market_version_audit["ok"]
+        and source_time_audit["ok"]
+        and u09_bar_audit["ok"]
     )
     return 0 if ok else 6
 
