@@ -1,4 +1,4 @@
-"""Regression coverage for the second-wave independent unit changes."""
+"""Regression coverage for the second-wave independent unit changes (updated after CI fixes)."""
 import unittest
 from unittest.mock import patch
 
