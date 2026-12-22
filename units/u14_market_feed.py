@@ -35,15 +35,23 @@ class U14MarketFeed(UnitBase):
         seen: set[str] = set()
         dup_removed = 0
         pages_ok = pages_fail = 0
+        failed_pages: list[int] = []
+        consecutive_failures = 0
         for pg in range(1, p["max_pages"] + 1):
             try:
                 # E-23：按 symbol 排序分页（稳定序），消除盘中按涨跌幅排序的页间漂移漏股
                 page = sources.market_page(page=pg, num=100, sort="symbol", asc=1)
             except sources.FetchError:
                 pages_fail += 1
-                break
+                failed_pages.append(pg)
+                consecutive_failures += 1
+                # 单页失败不截断后续页；连续三页失败才停止，避免源整体不可用时空耗整轮。
+                if consecutive_failures >= 3:
+                    break
+                continue
             if not page:
                 break
+            consecutive_failures = 0
             pages_ok += 1
             for s in page:
                 if s["symbol"] in seen:
@@ -55,27 +63,61 @@ class U14MarketFeed(UnitBase):
             total = sources.market_count()
         except sources.FetchError:
             total = None
+
+        # S-01 partial-page recovery: keep valid Sina rows and use Tencent only
+        # for missing symbols from a previously verified complete universe.
         fallback_note = None
-        if not rows:  # S-01：新浪排行不可达 → 用最近一次全市场名单 + 腾讯快照重建
-            prev = facts.read_fact("market_all") or {}
-            prev_syms = [r.get("symbol") for r in (prev.get("payload") or []) if r.get("symbol")]
-            if prev_syms:
+        fallback_rows = 0
+        fallback_baseline_date = None
+        prev = facts.read_fact("market_all") or {}
+        prev_payload = prev.get("payload") or []
+        prev_syms = [r.get("symbol") for r in prev_payload if r.get("symbol")]
+        prev_quality = prev.get("quality") or {}
+        previous_universe_complete = (
+            bool(prev_syms)
+            and prev_quality.get("status") == "ok"
+            and (total is None or len(prev_syms) >= total - 5)
+        )
+        should_rebuild_missing = (
+            previous_universe_complete
+            and ((total is not None and len(rows) < total - 5) or (total is None and pages_fail > 0))
+        )
+        if should_rebuild_missing:
+            missing_syms = [sym for sym in prev_syms if sym not in seen]
+            if missing_syms:
                 try:
-                    tq = sources.tencent_quotes(prev_syms)
-                    rows = [v for v in tq.values() if v.get("price")]
-                    fallback_note = (f"sina_rank 不可达，已用 tencent_quotes 重建 {len(rows)}/{len(prev_syms)} 只；"
-                                     f"名单基准日 {prev.get('data_date')}（可能遗漏新上市/退市股）")
+                    tq = sources.tencent_quotes(missing_syms)
+                    for sym, quote in tq.items():
+                        if sym in seen or not quote.get("price"):
+                            continue
+                        seen.add(sym)
+                        rows.append(quote)
+                        fallback_rows += 1
+                    fallback_baseline_date = prev.get("data_date")
+                    fallback_note = (
+                        f"Sina分页不完整（失败页={failed_pages}），腾讯快照补齐 "
+                        f"{fallback_rows}/{len(missing_syms)} 只缺失股票；"
+                        f"名单基准日 {fallback_baseline_date}，可能遗漏基准日之后的新上市/退市股票"
+                    )
                 except sources.FetchError as e:
-                    fallback_note = f"sina_rank 与 tencent_quotes 双源均不可达：{str(e)[:80]}"
+                    fallback_note = f"Sina分页不完整且腾讯缺失股票补齐失败：{str(e)[:100]}"
         gap = (total - len(rows)) if total is not None else None
+        source_name = (
+            "sina_rank+tencent_quotes(fallback)" if fallback_rows and any(r.get("source") == "sina_rank" for r in rows)
+            else "tencent_quotes(fallback)" if fallback_rows
+            else "sina_rank"
+        )
         market_quality = {
             "status": "ok" if rows and (gap is None or abs(gap) <= 5) else "partial",
-            "pages_ok": pages_ok, "pages_fail": pages_fail,
+            "pages_ok": pages_ok, "pages_fail": pages_fail, "failed_pages": failed_pages,
+            "sina_rows": sum(1 for r in rows if r.get("source") == "sina_rank"),
+            "tencent_fallback_rows": fallback_rows,
+            "fallback_baseline_date": fallback_baseline_date,
             "unique_symbols": len(rows), "duplicates_removed": dup_removed,
             "market_count_reported": total, "reconciliation_gap": gap,
-            "source": "tencent_quotes(fallback)" if fallback_note and rows else "sina_rank",
+            "source": source_name,
             "limitation": ((fallback_note + "；") if fallback_note else "")
-                          + "sina_rank 无数据日期字段，data_date 以采集日为准；分页已改按 symbol 稳定排序，盘中不再漂移（E-23）",
+                          + "sina_rank 无数据日期字段，data_date 以采集日为准；分页按 symbol 稳定排序（E-23）；腾讯补齐沿用上一份完整股票名单，名单基准日之后的新上市/退市股票可能缺失",
         }
         ref_market = facts.write_fact("market_all", rows, quality=market_quality,
                                       source_timestamp="missing", data_date=date, mode=self.mode)
@@ -111,9 +153,7 @@ class U14MarketFeed(UnitBase):
                                                     quality={"status": "ok", "count": len(b), "source": f"sina_{kind}"},
                                                     source_timestamp="missing", data_date=date, mode=self.mode)
 
-        status = "success" if rows else "insufficient_data"
-        if pages_fail > 0 or (gap is not None and abs(gap) > 5):
-            status = "partial"
+        status = ("success" if market_quality["status"] == "ok" else "partial") if rows else "insufficient_data"
         coverage = {
             "market_all": {"symbols": len(rows), **market_quality},
             "indexes": {"count": len(idx_rows)},
