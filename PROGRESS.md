@@ -460,3 +460,6 @@
 - main最新PIT backtest CI Run 51197580041（commit 3608cd42b51dc21937836581c3491cd7064d2ea8）失败：20项测试中1 fail、9 errors。日志显示engine.prepare在输入证据全部被拒时抛出no_point_in_time_feature_evidence_accepted；多个测试原本需要检查拒绝原因/返回审计字段，其中一个测试还报告duplicate_symbol_feature_version未抛出，另一个报告actual_system_knowledge_proven字段缺失。
 - 同一时段另有多次PIT CI失败；不同commit的测试数量/异常不完全相同，不能简单认定为同一个根因。此问题需由当前PIT代码工作线先对照最新engine、测试和失败run逐项复核；本次只记录证据，不改动该工作线代码。
 - QTrade七股U03/U06回放Run 51196297580已成功，但属于覆盖集公共历史重建，不是历史系统消费证明。U28已合入main但首次真实schedule/跨workflow状态回读仍待验收。U13/U14数据候选的字段口径、全市场覆盖和授权状态继续按主线审查结果为准。
+
+
+- **本轮文档分支与审阅入口**：PR #39（Draft，基于main最新HEAD `fe87b9cc9e9bc578a86ea241f0def27126b9611d`；分支 `gpt/company-multiunit-blueprint-20261223`）。本轮只提交文档与一览表索引，未改main、生产代码、生产参数或调度。PR链接：https://github.com/liyinghui0002/xiaoyi-astock/pull/39
