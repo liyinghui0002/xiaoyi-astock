@@ -2097,3 +2097,12 @@ Candidate-T必须区分“策略研究观察资格”与“当前具备日内做
 
 - intraday-live-test Run 51034993596 completed/success：2只候选、共享bar缺失、2只回退Tencent minute，minute_fail=0；U14 5,582行；生产数据库/输出未写入。
 - 这只验证缺失共享bar时的独立fallback；共享bar有效复用由专项CLI测试验证，生产自然intraday顺序仍需观察。
+
+### 61.5 bar分钟覆盖与源时间汇总的进一步约束
+
+1. bar完整度按不同分钟数判断，不按tick条数判断；同一分钟多个秒级样本不能冒充多分钟覆盖。
+2. `coverage_status=observed`必须满足observed_minute_count等于expected_minute_count；否则为partial。
+3. volume/amount delta只有在当前桶和前一桶都完整、桶间连续且累计值有效单调时才标observed；任一桶不完整时delta=null并标partial_bar。
+4. 全市场共享bar审计逐条核验interval_minutes、bucket_start、分钟覆盖、当前/前一bar完整性及delta状态；不能只检查数组存在。
+5. U14的source_time_rows/full_datetime/time_only/missing必须来自同一source_time_audit分类结果，避免source_time单字段计数和source_timestamp完整证据不一致。
+6. 本轮专项CI Run `51037930353` completed/success；all-market Run `51037873816`待完成，不能提前宣称真实全市场bar审计通过。
