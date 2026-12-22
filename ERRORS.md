@@ -112,7 +112,7 @@
 - Runner `50963385245` / job `157331040036` Success；新增重复来源归属与缺失来源不阻断两项测试通过。仅扩展测试，不修改U09来源优先级、去重逻辑、评分公式或阈值。
 
 
-### E-27 腾讯分时真实接口只读探针（待Runner）
+### E-27 腾讯分时真实接口只读探针（Runner通过，存在数据限制）
 
 - 为U09实际使用的 `core.sources.tencent_minute()` 增加独立只读探针 `ci/probe_tencent_minute.py` 与独立工作流 `.github/workflows/tencent-minute-probe.yml`。
 - 探针只请求单只公开行情，不创建状态库、不写共享池、不调用U09、不触发交易；输出仅含代码、前后tick时间、tick数量、昨收字段存在性和末笔价格有效性。
