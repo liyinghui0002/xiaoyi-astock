@@ -132,11 +132,19 @@ def main() -> int:
             summary["receipts"].append({"unit_id": uid, "status": "not_implemented"})
             continue
         r = _run_one(uid, cls, args.mode, args.force)
-        summary["receipts"].append({k: r.get(k) for k in
-                                    ("unit_id", "status", "written", "coverage",
-                                     "published_to_pool", "reason", "error",
-                                     "failure_stage", "error_type", "cleanup_error_type",
-                                     "previous_status")})
+        notes = r.get("notes") if isinstance(r.get("notes"), dict) else {}
+        # UnitBase 将业务跳过原因放在 notes.reason；必须提升到 Runner 回执，
+        # 否则日志只剩 status=skipped，无法判断是时段门禁还是输入为空。
+        summary["receipts"].append({
+            k: r.get(k) for k in
+            ("unit_id", "status", "written", "coverage", "published_to_pool",
+             "error", "failure_stage", "error_type", "cleanup_error_type",
+             "previous_status", "run_id", "started_at", "finished_at")
+        } | {
+            "reason": r.get("reason") or notes.get("reason"),
+            "phase": r.get("phase") or notes.get("phase") or (r.get("coverage") or {}).get("phase"),
+            "notes": notes,
+        })
         print(f"[{now_iso()}] {uid}: {r.get('status')}", flush=True)
 
     statuses = [r.get("status") for r in summary["receipts"]]
@@ -162,11 +170,15 @@ def _finish(summary: dict) -> None:
     if step_summary:
         lines = [f"## 小艺分组运行：{summary['group']}（{summary['mode']}）",
                  f"- 状态：{summary.get('status')} ｜ 时段：{summary['phase']} ｜ 交易日：{summary['trade_day']}",
-                 "", "| 单元 | 状态 | 写入 | 入池 |", "|---|---|---|---|"]
+                 "", "| 单元 | 状态 | 写入 | 入池 | 原因/说明 |",
+                 "|---|---|---:|---|---|"]
         for r in summary["receipts"]:
             w = (r.get("written") or {}).get("total", "-")
+            notes = r.get("notes") or {}
+            detail = r.get("reason") or notes.get("reason") or notes.get("note") or ""
+            detail = str(detail).replace("|", "/").replace("\\n", " ")[:160]
             lines.append(f"| {r.get('unit_id')} | {r.get('status')} | {w} | "
-                         f"{r.get('published_to_pool', '-')} |")
+                         f"{r.get('published_to_pool', '-')} | {detail} |")
         with open(step_summary, "a", encoding="utf-8") as f:
             f.write("\n".join(lines) + "\n")
 
