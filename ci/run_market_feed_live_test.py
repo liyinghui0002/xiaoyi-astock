@@ -15,6 +15,7 @@ import cli  # noqa: E402
 from core import facts, pool  # noqa: E402
 from core.config import POOL, POOL_TEST, UNITS_DATA  # noqa: E402
 from ci.restore_market_universe import restore_market_universe  # noqa: E402
+from ci.run_all_market_live_test import market_quality_issues  # noqa: E402
 
 
 def main() -> int:
@@ -36,6 +37,7 @@ def main() -> int:
     output = pool.read_output("u14_market_feed", mode="test") or {}
     payload = market.get("payload") or []
     quality = market.get("quality") or {}
+    market_problems = market_quality_issues(market, len(payload))
     summary = {
         "mode": receipt.get("mode"),
         "status": receipt.get("status"),
@@ -55,6 +57,7 @@ def main() -> int:
         "market_tencent_fallback_rows": quality.get("tencent_fallback_rows", 0),
         "market_tencent_fallback_batches": quality.get("tencent_fallback_batches"),
         "market_fallback_baseline_date": quality.get("fallback_baseline_date"),
+        "market_quality_issues": market_problems,
         "indexes": len(indexes.get("payload") or []),
         "industry_boards": len(industry.get("payload") or []),
         "concept_boards": len(concept.get("payload") or []),
@@ -75,7 +78,8 @@ def main() -> int:
     print(json.dumps(summary, ensure_ascii=False, indent=2, default=str))
     ok = (
         code == 0 and receipt.get("mode") == "test"
-        and receipt.get("status") in ("success", "partial")
+        and receipt.get("status") == "success"
+        and not market_problems
         and receipt.get("published_to_pool") and summary["selfcheck_ok"]
         and len(payload) > 0 and summary["test_db_exists"]
         and summary["production_db_absent"] and summary["test_output_exists"]
