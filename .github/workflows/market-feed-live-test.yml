@@ -1,0 +1,27 @@
+name: market-feed-live-test
+
+on:
+  push:
+    branches: [gpt/p0-fact-lineage-20261222]
+    paths:
+      - "ci/run_market_feed_live_test.py"
+      - ".github/workflows/market-feed-live-test.yml"
+      - "units/u14_market_feed.py"
+      - "core/sources.py"
+      - "core/facts.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  isolated-live-feed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run U14 against live public sources in isolated test mode
+        run: python ci/run_market_feed_live_test.py
