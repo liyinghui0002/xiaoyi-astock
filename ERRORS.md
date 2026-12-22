@@ -328,10 +328,15 @@
 
 - 现象：真实U14行情采集5582只、56页、失败0、重复0、对账差0，但market_all.source_timestamp为missing；同轮indexes.source_timestamp可记录真实时间。
 - 当前代码证据：core/sources.py的market_page()保留每条行情的ticktime；units/u14_market_feed.py写入market_all时仍显式传入source_timestamp=missing。因此当前是事实时间元数据缺口，不是行情行数或分页覆盖失败。
-- 尚未确认：ticktime的真实格式、有效覆盖率、各股票时间差及能否代表全市场单一快照时间。
-- 进一步核对：公开接口字段探查样例显示ticktime形如10:58:59，仅含时分秒、不含日期；该资料为第三方接口探查记录，不替代实时源验证。不得把采集日期拼接后冒充源端完整时间戳。U14合成CLI测试已验证逐行ticktime保留、事实级source_timestamp仍missing；Runner 50979695846 / job 157384547414 Success。
-
-- 处理原则：
-- 可用的备用源线索：`core/sources.py:tencent_quotes()`在腾讯字段`f[30]`含完整14位日期时间时，能生成逐股票`source_timestamp`；但U14仅在新浪主源无行时才调用腾讯降级重建，当前新浪主路径没有使用这组时间。已新增合成适配器测试验证`20261222132345`解析为`2026-12-22 13:23:45`；Runner `50980572819` / job `157387420284` Success，日志确认测试通过。此结果只验证解析逻辑，不代表本轮真实全市场腾讯备用源已运行或完成覆盖率验证。
-先用真实返回样本验证，再决定按行保存source_timestamp或形成有证据的聚合时间；不得把collected_at当作source_timestamp，不得因此阻断其他单元。
+- ticktime样例形如10:58:59，仅含时分秒、不含日期；第三方接口探查资料不替代实时源验证。不得把采集日期拼接后冒充源端完整时间戳。U14合成CLI测试已验证逐行ticktime保留、事实级source_timestamp仍missing；Runner 50979695846 / job 157384547414 Success。
+- 可用的备用源线索：core/sources.py:tencent_quotes()在腾讯字段f[30]含完整14位日期时间时，能生成逐股票source_timestamp；但U14仅在新浪主源无行时才调用腾讯降级重建，当前新浪主路径没有使用这组时间。合成适配器测试验证20261222132345解析为2026-12-22 13:23:45；Runner 50980572819 / job 157387420284 Success。此结果只验证解析逻辑，不代表真实全市场腾讯备用源已运行或完成覆盖率验证。
+- 处理原则：先用真实返回样本验证，再决定按行保存source_timestamp或形成有证据的聚合时间；不得把collected_at当作source_timestamp，不得因此阻断其他单元。
 - 状态：未修复、未关闭；等待专门采样与统计证据。
+
+### E-51 下游单元把时分秒/日期值写入source_timestamp（2026-12-22，修复验证中）
+
+- 现象：真实U14新浪全市场行只提供时分秒ticktime；U01/U02/U03/U04/U06/U07/U09/U12/U13/U16/U19/U20/U21直接把ticktime写入source_timestamp。U17读取sina_quotes时错误读取不存在的ticktime；U18在实时报价缺失、回退market_all行时也可能把time-only ticktime写入source_timestamp。U10公告列表页无发布时间，却把today_str()日期写入source_timestamp；U15可能把仅时分秒或hk realtime写入该字段。
+- 根因：各单元局部复制时间字段，未统一遵循数据时间三分离；把时分秒或日期当成完整源时间戳。
+- 修复：core/sources.py新增quote_source_timestamp()，仅接受完整YYYY-MM-DD HH:MM:SS/ISO日期时间，或明确date+time组合；time-only ticktime返回missing。相关行情策略单元、U17/U18/U15改用该规范化函数；U10无发布时间时写missing，采集日保留在coverage中。不改策略评分、筛选、阈值或推荐判断。
+- 测试：新增时间字段规范化测试；更新U01–U07策略、U09、U17、U18等合成样本以区分完整source_timestamp与time-only ticktime。Runner 50981475093当前已排队，最终通过/失败待回读；不得提前关闭。
+- 状态：代码修复已提交隔离分支；等待专项CI最终回执和回读验证。
