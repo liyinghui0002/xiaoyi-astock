@@ -28,6 +28,8 @@ class U12RiskProfile(UnitBase):
             return {"status": "insufficient_data", "boxes": {}, "coverage": {"fact": "missing"},
                     "notes": {"reason": "共享池无 market_all，请先运行 u14_market_feed"}}
         rows: list[dict[str, Any]] = fact["payload"]
+        row_by_symbol = {str(row.get("symbol")): row for row in rows
+                         if isinstance(row, dict) and row.get("symbol")}
         fact_ref = {"kind": fact["kind"], "data_date": fact["data_date"], "collected_at": fact["collected_at"]}
         announcement_context = announcement_events_by_symbol(
             pool.read_output("u10_announcement", mode=self.mode), fact.get("data_date")
@@ -38,7 +40,7 @@ class U12RiskProfile(UnitBase):
                 if event.get("category") not in {"监管", "股权"}:
                     continue
                 announcement_watch.append({
-                    "symbol": symbol, "name": (rows.get(symbol) or {}).get("name") or symbol,
+                    "symbol": symbol, "name": (row_by_symbol.get(symbol) or {}).get("name") or symbol,
                     "reason": "公告列表出现监管/股权类线索，正文尚未核验，供风险复核",
                     "evidence": {"event_ref": event, "risk_signal_status": "unverified_listing"},
                     "source_ids": ["pool:u10_announcement"],
