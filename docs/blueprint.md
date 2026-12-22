@@ -1654,3 +1654,13 @@ Runner `50978099186` / job `157379358569` Success：编译、27个单元导入�
 
 - 后续应先采集并统计ticktime样本、缺失率与最大时间跨度，再确定事实顶层时间与逐股票时间的契约；不能将collected_at伪装成source_timestamp，也不能因为时间缺失就阻断单元启动。
 - 盘中临时schedule仍以自然schedule run及日志为唯一触发证据；配置存在不等于触发成功。
+
+
+## 2026-12-22 13:22｜两轮全市场真实行情Runner回执
+
+- Runner `50979466515` / job `157383794396` 与 `50979480236` / job `157383839543` 均Success：每轮26个公开单元，24 success、2 skipped、0 failed；missing_units和unexpected_units均为空，U08私有持仓排除。
+- U14每轮采集新浪全市场5582只、56页成功、失败0、重复0、对账差0；指数5条、行业49条、概念172条。U18每轮真实afternoon模式（replay=false）运行12只，quote_fail=0、minute_fail=0、alerts=12。
+- skipped为U16与U17：U16无watchlist候选，只生成准备清单；U17仅在9:15–9:30集合竞价窗口运行，afternoon跳过符合设计。它们不构成单元崩溃。
+- 测试隔离回读均为production_state_dbs=[]、production_shared_outputs=[]。
+- `market_all.source_timestamp`仍missing；行级ticktime保留但没有日期，不得拼接采集日期伪造源端时间。indexes来源时间可用，不能据此推断全市场股票快照时间一致。
+- 13:22后仍未查到自然schedule事件回执；配置active不等于定时已触发，继续观察后续计划时点。
