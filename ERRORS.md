@@ -899,3 +899,14 @@
 - 验收：修复后Run 51127037325排队；完成前不声称真实源已请求。
 - 预防：仓库子目录脚本必须显式锚定repo root再导入项目包；首次失败时先核对运行目录/sys.path和日志，不把导入失败误判成数据源不可用。
 
+
+### E-87 AkShare日线日期序列化为午夜ISO时间后被误判为full_datetime（已修正，真实源复探待回执）
+
+- 现象：首次只读探测Run 51127037325成功请求THS与Eastmoney，但Eastmoney的日线字段“日期”被AkShare DataFrame JSON序列化为2026-12-22T00:00:00，原解析器将其分类为full_datetime。
+- 证据：Run 51127037325 / Job 157887453020；AkShare 1.20.88；THS排行5215行、600000匹配1条、金额字段1条有效；Eastmoney单标的请求成功、有效历史记录1条；Artifact u13-vendor-source-probe id=17576557715。
+- 根因：AkShare把pandas日线日期列序列化成ISO午夜字符串，字符串形式带T00:00:00并不代表源端提供了真实时分秒。
+- 修复：core/capital_flow.py对午夜时间值保守归类为trading_date，source_timestamp保持missing；新增fixture把2026-12-22T00:00:00作为日线日期回归测试。
+- 另一个重要发现：同一标的600000，THS“净额”字段返回+142,000,000 CNY；Eastmoney“主力净流入-净额”返回-36,066,679 CNY。字段语义不同、方向相反，不得相加、平均或视为相互确认；两者均保持unverified。
+- 验收：复探Run 51127684943 queued，等待确认Eastmoney仍为trading_date而不是full_datetime。
+- 预防：凡数据源字段语义为交易日期/日线日期，即使序列化为午夜ISO datetime，也不得升级为full_datetime；只有源端明确提供非午夜时间才可标full_datetime。必须保留原字段和原始值。
+
