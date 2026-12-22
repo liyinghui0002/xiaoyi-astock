@@ -1,4 +1,4 @@
-"""Full U12 CLI lifecycle, including unverified regulatory/equity announcement watch."""
+"""Full U12 CLI lifecycle, including unverified announcement watch and symbol-name lookup."""
 import contextlib
 import io
 import json
@@ -103,6 +103,7 @@ class RiskProfileRuntimeTests(unittest.TestCase):
                 self.assertEqual(payload["high_risk"][0]["event_refs"][0]["event_id"], "sina_bulletin:test-u12")
                 self.assertEqual(payload["high_risk"][0]["event_refs"][0]["verification_status"], "unverified_listing")
                 self.assertIn("sz000002", [x["symbol"] for x in payload["announcement_watch"]])
+                self.assertEqual(next(x for x in payload["announcement_watch"] if x["symbol"] == "sz000002")["name"], "正常样本")
                 self.assertEqual(next(x for x in payload["announcement_watch"] if x["symbol"] == "sz000002")["risk_signal_status"], "unverified_listing")
                 self.assertEqual(payload["persistent_risk"][0]["symbol"], "sh600001")
                 self.assertIn("ST/风险警示", payload["persistent_risk"][0]["flags"])
