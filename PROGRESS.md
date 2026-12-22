@@ -621,3 +621,14 @@
 - 详细技术依据、历史错误回顾、风险与回滚原则见 `docs/blueprint.md`「2026-12-22 调度与共享池安全复核（保持运行行为不变）」。
 - 分支：`gpt/p0-fact-lineage-20261222`；main未修改；PR #31保持Draft/未合并。
 - 本轮文档提交后的Actions测试当时仍处于queued，未标记为通过；须以之后回读的Runner结果为准。
+
+
+
+
+## 2026-12-22｜单元级回执可观测性补强（隔离分支试行）
+
+- 在 `gpt/p0-fact-lineage-20261222` 分支扩充 `ci/run_group.py`：每个单元回执记录queued/start/finish时间、总耗时毫秒、启动时交易阶段，并保留原始run_id、规则版本、状态、跳过原因、错误、notes和完整consumed_facts。
+- 事实引用携带fact_id/fact_version/data_date/collected_at/source_timestamp/source/quality_status；明确区分采集时间与行情源时间，缺失源时间继续标记missing，不以采集时间替代。
+- 新增 `tests/test_ci_receipt_observability.py`，专项Actions工作流已加入该测试；**等待Runner验证，尚未标记通过**。
+- 未改单元业务逻辑、启动顺序、共享池行为、生产调度或main；未并行化运行组，PR #31保持Draft。
+- 下一步：先读回Actions测试日志；通过后再执行测试模式多单元分组，核验实际JSON回执字段与时间边界。
