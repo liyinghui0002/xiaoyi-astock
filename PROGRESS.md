@@ -9,7 +9,7 @@
 
 - **唯一入口**：根目录 `README.md`；所有 AI 按 README 中固定顺序读取，详细交接契约见 `docs/AI_HANDOFF.md`。
 - **唯一进度总览**：本文件 `PROGRESS.md`；不另建 GPT/豆包/千问/小艺平行进度表。缺陷根因看 `ERRORS.md`，业务目标看 `docs/blueprint.md`，技术边界看 `docs/architecture.md`。
-- **当前工程接力点**：本轮交接契约分支 `gpt/ai-handoff-continuity-20261222`，从 U14 UnitStore 分支 `gpt/u14-unitstore-health-integration-20261222` 继续；本轮新 PR 编号将在创建后补录。
+- **当前工程接力点**：本轮交接契约分支 `gpt/ai-handoff-continuity-20261222`，Draft PR #24（基于 U14 UnitStore 分支 `gpt/u14-unitstore-health-integration-20261222` / PR #23），未合并。
 - **健康记录依赖链**：UnitStore 路线 PR #20 → #21 → #23；JSONL 路线 PR #19 → #22。两条路线尚未合并，禁止混搭；接手前必须实时核对 PR base/head SHA。
 - **验证边界**：本轮交接文档/README/进度文件属于文档提交并已回读；不代表 U13/U14 新增测试已执行、完整仓库测试已通过、真实行情源已验证或自动定时已验证。
 - **协作机制**：共享仓库提供同一事实源，但不会自动把更新推送到每个模型上下文；每个 AI 必须主动从 README 读取最新内容，并将改动、测试、PR 和回执写回本仓库。
