@@ -285,3 +285,11 @@
 - 立即处理：回读main文件SHA后，仅删除误建文件；删除提交 `a23c5f79000ce970f3a368eacc74386d915e7a6a`。随后显式指定branch，在隔离分支重新创建；分支提交 `2a36464eb223feb5450021a05e183311e4a878ae`。
 - 验证：main读取该路径返回NOT_FOUND，隔离分支读取成功；没有修改main业务代码、PR或合并状态。main提交历史保留新增/删除两条审计记录，文件树已恢复。
 - 预防：今后所有GitHub create_file/update_file/delete_file写操作必须显式传入 `branch: gpt/p0-fact-lineage-20261222`；写后并行回读main与目标分支，确认目标仅存在于隔离分支。
+
+
+### E-46 全公开单元真实行情Runner误判U08排除标记（2026-12-22，已关闭）
+
+- 现象：首次all-market-live-test已实际运行26个公开单元，24 success、2 skipped、0 failed、无缺失/意外单元、生产路径为空，但Runner因 `private_u08_excluded` 断言失败退出。
+- 根因：U08本来就不在 `ci/run_group.py` 的GROUPS/all清单中，summary.private_excluded因此为空；测试错误要求该字段必须显式列出U08。
+- 修复：改为验证U08在注册表中、未出现在公共组回执中，且公共组预期数为26；不修改生产分组或业务代码。
+- 复验：修正后Runner `50973622410` / job `157364737914` Success；26/26公开单元均有回执，24 success、2 skipped、0 failed，missing/unexpected均为空，生产SQLite与生产共享池输出均为空。两项skipped分别为U16无历史策略候选、U17当前不在集合竞价时段，属于输入/时段状态，不是数据接口故障。
