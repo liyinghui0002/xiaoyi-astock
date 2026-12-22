@@ -9,6 +9,7 @@ from units.u11_theme_sentiment import U11ThemeSentiment
 from units.u12_risk_profile import U12RiskProfile
 from units.u13_fund_flow import U13FundFlow
 from units.u22_close_archive import U22CloseArchive
+from registry import UNITS
 
 
 AS_OF = "2024-08-23T15:05:00+08:00"
@@ -102,6 +103,50 @@ class SynchronizedUnitReplayTests(unittest.TestCase):
             self.assertEqual(archive_rows[0]["symbol"], "DAY:2024-08-23")
         finally:
             for unit in units:
+                unit.store.conn.close()
+
+    def test_all_consumer_units_reject_future_facts_outputs_and_sources(self):
+        future_ts = "2024-08-24T09:00:00+08:00"
+        future_facts = {
+            kind: {"kind": kind, "data_date": "2024-08-24",
+                   "source_timestamp": future_ts, "source_available_at": future_ts,
+                   "collected_at": future_ts, "fact_id": f"future:{kind}",
+                   "payload": market_rows()}
+            for kind in ("market_all", "boards_concept", "boards_industry")
+        }
+        future_outputs = {
+            uid: [{"unit_id": uid, "data_date": "2024-08-24",
+                   "published_at": future_ts, "run_id": f"future:{uid}",
+                   "payload": {"recommend": [{"symbol": "sh600611"}],
+                               "candidate": [{"symbol": "sz002261"}]}}]
+            for uid in UNITS
+        }
+        # U08 reads private holdings; U14 is the live fact producer, not a replay consumer.
+        consumer_ids = [uid for uid in UNITS if uid not in ("u08_position_t", "u14_market_feed")]
+        self.assertEqual(len(consumer_ids), 26)
+        opened = []
+        try:
+            for uid in consumer_ids:
+                unit = UNITS[uid](mode="test")
+                opened.append(unit)
+                unit.params["ignore_phase"] = True
+                ctx = ReplayContext(unit_id=uid, as_of=AS_OF, facts=future_facts,
+                                    outputs=future_outputs, case_id="all-consumers-future-data-deny",
+                                    code_version="future-fixture")
+                receipt = unit.run(replay_context=ctx)
+                self.assertIn(receipt["status"], ("success", "partial", "failed", "skipped",
+                                                   "insufficient_data"), (uid, receipt))
+                replay = receipt["replay"]
+                self.assertEqual(replay["unit_id"], uid)
+                self.assertEqual(replay["as_of"], AS_OF)
+                self.assertFalse(replay["live_network_allowed"])
+                self.assertEqual(replay["consumed_fact_refs"], [], (uid, replay))
+                self.assertEqual(replay["consumed_output_refs"], [], (uid, replay))
+                self.assertFalse(receipt["published_to_pool"], (uid, receipt))
+                if replay["source_requests"]:
+                    self.assertTrue(replay["missing_or_blocked"], (uid, replay))
+        finally:
+            for unit in opened:
                 unit.store.conn.close()
 
 
