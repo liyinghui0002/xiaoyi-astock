@@ -93,7 +93,6 @@ class UnitBase:
                 if replay_context is not None:
                     with replay_context.activate(self.unit_id):
                         result = self.analyze(ctx) or {}
-                    receipt["replay"] = replay_context.receipt()
                 else:
                     result = self.analyze(ctx) or {}
                 boxes = result.get("boxes") or {}
@@ -105,9 +104,11 @@ class UnitBase:
                     coverage = {"missing": True, "warn": "单元未报告 coverage"}
                 published = False
                 pub = result.get("publish")
-                if pub is not None:
+                if pub is not None and replay_context is None:
                     published = pool.publish(self.unit_id, pub, mode=self.mode,
                                             rule_version=self.rule_version, run_id=run_id)
+                elif pub is not None and replay_context is not None:
+                    receipt["replay_publication_suppressed"] = True
                 receipt.update({
                     "finished_at": now_iso(), "status": status, "written": written,
                     "coverage": coverage, "notes": result.get("notes", {}),
@@ -129,7 +130,12 @@ class UnitBase:
                  now_iso(), self.rule_version, run_id),
             )
             self.store.conn.commit()
-            sc = self.selfcheck()
+            if replay_context is not None:
+                with replay_context.activate(self.unit_id):
+                    sc = self.selfcheck()
+                receipt["replay"] = replay_context.receipt()
+            else:
+                sc = self.selfcheck()
             self.store.save_selfcheck(run_id, sc)
             receipt["selfcheck"] = sc
             return receipt
