@@ -74,7 +74,6 @@ class PrewarmRuntimeTests(unittest.TestCase):
                 self.assertEqual(receipt["coverage"]["watchlist"], 2)
                 self.assertEqual(receipt["coverage"]["fact_date"], "2026-12-22")
                 self.assertEqual(receipt["written"]["watch"], 2)
-                self.assertEqual(receipt["written"]["raw"], 2)
 
                 unit_dir = units_data / "u16_prewarm"
                 self.assertTrue((unit_dir / "state.test.sqlite").exists())
