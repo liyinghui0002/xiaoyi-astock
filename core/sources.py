@@ -58,6 +58,7 @@ def aggregate_intraday_bars(ticks: list[dict[str, Any]], interval_minutes: int) 
     if interval_minutes <= 0:
         raise ValueError("interval_minutes must be positive")
     groups: dict[int, list[dict[str, Any]]] = {}
+    duplicate_ticks: dict[int, int] = {}
     previous_seconds = -1
     for tick in ticks:
         try:
@@ -76,9 +77,17 @@ def aggregate_intraday_bars(ticks: list[dict[str, Any]], interval_minutes: int) 
             seconds = minute_of_day * 60 + parsed.second
             if seconds < previous_seconds:
                 return []
-            previous_seconds = seconds
             bucket = minute_of_day // interval_minutes
-            groups.setdefault(bucket, []).append({"time": stamp, "price": price, "tick": tick})
+            point = {"time": stamp, "price": price, "tick": tick}
+            bucket_points = groups.setdefault(bucket, [])
+            if seconds == previous_seconds and bucket_points:
+                # Provider minute feeds can repeat the same timestamp; retain the
+                # latest row for that timestamp instead of double-counting it.
+                bucket_points[-1] = point
+                duplicate_ticks[bucket] = duplicate_ticks.get(bucket, 0) + 1
+            else:
+                bucket_points.append(point)
+            previous_seconds = seconds
         except (KeyError, TypeError, ValueError):
             continue
 
@@ -117,6 +126,7 @@ def aggregate_intraday_bars(ticks: list[dict[str, Any]], interval_minutes: int) 
             "start_time": points[0]["time"], "end_time": points[-1]["time"],
             "open": prices[0], "high": max(prices), "low": min(prices), "close": prices[-1],
             "tick_count": len(points),
+            "duplicate_ticks_removed": duplicate_ticks.get(bucket, 0),
             "coverage_status": "observed" if len(points) >= interval_minutes else "partial",
             "cum_volume": cum_volume, "cum_amount": cum_amount,
             "volume_delta": volume_delta, "volume_delta_status": volume_status,
