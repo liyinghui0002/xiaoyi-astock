@@ -66,28 +66,36 @@ def restore_market_universe(target_pool: Path) -> dict[str, Any]:
 
     candidates = [
         path for path in listing.stdout.splitlines()
-        if path.startswith(FACT_PREFIX) and path.endswith("/latest.json.gz")
+        if path.startswith(FACT_PREFIX) and path.endswith(".json.gz")
     ]
     if not candidates:
         result = {"status": "not_restored", "reason": "no_market_all_snapshot"}
         print(json.dumps(result, ensure_ascii=False))
         return result
 
-    latest_path = sorted(candidates)[-1]
-    try:
-        compressed = git_bytes("show", f"FETCH_HEAD:{latest_path}")
-        fact = json.loads(gzip.decompress(compressed))
-    except (subprocess.CalledProcessError, OSError, gzip.BadGzipFile, json.JSONDecodeError) as exc:
-        result = {"status": "not_restored", "reason": "market_snapshot_decode_failed",
-                  "detail": str(exc)[:160]}
-        print(json.dumps(result, ensure_ascii=False))
-        return result
-
-    if not is_complete_market_fact(fact):
-        result = {"status": "not_restored", "reason": "latest_market_snapshot_not_complete",
-                  "data_date": fact.get("data_date"),
-                  "rows": len(fact.get("payload") or []),
-                  "quality": fact.get("quality") or {}}
+    fact = None
+    selected_path = None
+    rejected = []
+    # Prefer the newest snapshot that is actually complete, not merely the latest alias.
+    for candidate in reversed(sorted(candidates)):
+        try:
+            compressed = git_bytes("show", f"FETCH_HEAD:{candidate}")
+            candidate_fact = json.loads(gzip.decompress(compressed))
+        except (subprocess.CalledProcessError, OSError, gzip.BadGzipFile, json.JSONDecodeError) as exc:
+            rejected.append({"path": candidate, "reason": "decode_failed", "detail": str(exc)[:120]})
+            continue
+        if is_complete_market_fact(candidate_fact):
+            fact = candidate_fact
+            selected_path = candidate
+            break
+        rejected.append({
+            "path": candidate, "reason": "snapshot_not_complete",
+            "rows": len(candidate_fact.get("payload") or []),
+            "quality": candidate_fact.get("quality") or {},
+        })
+    if fact is None or selected_path is None:
+        result = {"status": "not_restored", "reason": "no_verified_complete_market_snapshot",
+                  "rejected_candidates": rejected}
         print(json.dumps(result, ensure_ascii=False, default=str))
         return result
 
@@ -98,9 +106,9 @@ def restore_market_universe(target_pool: Path) -> dict[str, Any]:
     result = {
         "status": "restored",
         "source_branch": BRANCH,
-        "source_path": latest_path,
+        "source_path": selected_path,
         "data_date": data_date,
-        "symbols": len(fact.get("payload") or []),
+        "symbols": len(fact.get("payload") or []),\n        "rejected_newer_candidates": len(rejected),
         "source": (fact.get("quality") or {}).get("source"),
         "target": str(destination),
         "scope": "market_all fact only; no private state DBs or shared business outputs",
