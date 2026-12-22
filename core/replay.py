@@ -122,7 +122,8 @@ class ReplayContext:
         value = self.outputs.get(unit_id)
         rows = value if isinstance(value, list) else ([value] if value else [])
         cutoff = _instant(self.as_of)
-        eligible = [r for r in rows if _day(r.get("data_date")) <= _day(self.as_of)
+        eligible = [r for r in rows if _day(r.get("data_date"))
+                    and _day(r.get("data_date")) <= _day(self.as_of)
                     and _not_after(r.get("published_at"), cutoff)]
         result = copy.deepcopy(sorted(eligible, key=lambda r: str(r.get("published_at") or r.get("data_date")))[-limit:])
         for rec in result:
