@@ -3,6 +3,7 @@ import contextlib
 import io
 import json
 import sqlite3
+from datetime import date, timedelta
 import tempfile
 import unittest
 from pathlib import Path
@@ -102,6 +103,8 @@ class CandidateTRuntimeTests(unittest.TestCase):
             self.assertTrue(any("bar_unjustified_volume_delta" in x for x in audit["malformed"]))
 
     def test_cli_test_run_consumes_watch_and_persists_only_to_test_paths(self):
+        fixture_date = __import__("core.clock", fromlist=["today_str"]).today_str()
+        stale_date = (date.fromisoformat(fixture_date) - timedelta(days=1)).isoformat()
         with tempfile.TemporaryDirectory(prefix="xiaoyi-u09-test-") as tmp:
             root = Path(tmp)
             data = root / "data"
@@ -137,7 +140,7 @@ class CandidateTRuntimeTests(unittest.TestCase):
                         "symbol": "sh600001", "name": "样本股", "change_pct": 2.0,
                         "amount": 600_000_000, "high": 11.0, "low": 10.5,
                         "prev_close": 10.0, "price": 10.8, "turnover": 10.0,
-                        "ticktime": "10:00:00", "source_timestamp": "2026-12-22 10:00:00",
+                        "ticktime": "10:00:00", "source_timestamp": f"{fixture_date} 10:00:00",
                     }, {
                         "symbol": "sh600002", "name": "低波动观察股", "change_pct": 0.2,
                         "amount": 100_000_000, "high": 10.1, "low": 9.95,
@@ -146,7 +149,7 @@ class CandidateTRuntimeTests(unittest.TestCase):
                     }],
                     quality={"source": "isolated-test-fixture", "status": "complete"},
                     source_timestamp="2026-12-22 10:00:00",
-                    data_date="2026-12-22",
+                    data_date=fixture_date,
                     mode="test",
                 )
                 pool.publish(
@@ -161,7 +164,7 @@ class CandidateTRuntimeTests(unittest.TestCase):
                 stale_dir = shared_test / "outputs" / "u03_old_leader"
                 stale_dir.mkdir(parents=True, exist_ok=True)
                 (stale_dir / "latest.json").write_text(json.dumps({
-                    "unit_id": "u03_old_leader", "data_date": "2026-12-21",
+                    "unit_id": "u03_old_leader", "data_date": stale_date,
                     "payload": {"recommend": [{"symbol": "sh600003", "name": "过期样本"}]},
                 }), encoding="utf-8")
 
