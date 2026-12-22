@@ -971,3 +971,9 @@
 - 新增回归测试：验证U09仍在intraday组，且daily组顺序为U07→U09→U10，防止未来再次把消费者放在生产者之前。
 - 事实版本边界：本轮日志已记录market_all的fact_id/fact_version，但source_timestamp仍为missing；同data_date不等于同快照。共享池全量输出的事实引用契约尚未完成盘点，本轮不贸然改公共pool契约。
 - 当前状态：代码/测试/文档已写入隔离分支，待专项CI和修复后真实全市场Runner回执；不得提前宣称修复验收完成。PR #31保持Draft/open/未合并，main不变。
+
+
+### U09全量验收顺序补充
+
+- 全量隔离验收组（`--group all`）现在将U09安排在daily组U03/U04/U07之后执行一次；U09仍保留在intraday组，供真实盘中早期观察。这样全量验收验证最终六源消费，不因去重保序而只执行早期一次。
+- 修复后全市场Runner将核对U09 `source_coverage`六源状态与最终回执；修复前Runner不作为本次后置刷新通过证据。
