@@ -44,7 +44,7 @@ class ReplayContext:
     as_of: str
     facts: dict[str, dict[str, Any]] = field(default_factory=dict)
     outputs: dict[str, list[dict[str, Any]] | dict[str, Any]] = field(default_factory=dict)
-    source_fixtures: dict[str, str] = field(default_factory=dict)
+    source_fixtures: dict[str, Any] = field(default_factory=dict)
     code_version: str = "unknown"
     case_id: str = ""
     require_collected_by_asof: bool = True
