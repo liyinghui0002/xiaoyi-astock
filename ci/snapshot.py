@@ -1,13 +1,13 @@
 """运行状态仓库中转（runtime-data 分支，单提交快照，force 更新）。
 
-restore：从 runtime-data 分支取回 data/（状态库 + 共享池），facts 解压还原。
+restore：从 runtime-data 分支取回 data/（单元状态、单元 exports、共享原始 facts），facts 解压还原。
 save   ：把生产运行数据打包成单根提交 force-push 到 runtime-data。
 
 红线与瘦身：
 - u08_position_t 目录（用户持仓私有）永不上传；
 - 测试库 state.test.sqlite / shared_pool-test / logs / .lock 永不上传；
 - facts 每 kind/date 只保留最新 4 份快照并 gzip；日期超过 7 天的 facts 清除
-  （outputs 事件流与各单元状态库是追加式历史，完整保留）。
+  （单元 exports 与各单元状态库是各自归属的追加式历史）。
 """
 from __future__ import annotations
 
@@ -71,7 +71,7 @@ def _stage(staging: Path) -> None:
                     dst = staging / "data" / "units" / ud.name / fname
                     dst.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copy2(src, dst)
-            # Unit-owned research files are persisted independently of shared outputs.
+            # Unit-owned exports are persisted under their owning unit, not in shared_pool.\n            export_src = ud / "exports"\n            if export_src.exists():\n                shutil.copytree(export_src, staging / "data" / "units" / ud.name / "exports")\n            # Unit-owned research files are persisted independently of other units.
             # Only explicitly reviewed paths are copied; never sweep arbitrary files.
             for rel in PRIVATE_ARTIFACTS.get(ud.name, ()):
                 src = ud / rel
