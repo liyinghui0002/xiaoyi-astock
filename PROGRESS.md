@@ -206,3 +206,7 @@
 - **修复**：`units/u23_daily_review.py`现在在回放模式使用`ctx["replay"].as_of[:10]`，普通运行仍使用上海时区today_str；未改业务统计口径。
 - **回归测试**：新增`tests/test_u23_daily_review_asof.py`，注入2024-08-23历史输出和2024-08-24未来输出，验证日期锚点、未来输出排除及推荐变化统计。
 - **验证状态**：代码/测试已提交到本分支；等待新增PR CI回执。尚未声称测试通过。
+
+
+- **U23回放日期修复验证完成**：Actions run `51158123367` / Job `157995951884` SUCCESS，7/7测试通过；测试将runner today固定为2026-12-23、ReplayStub.as_of固定为2024-08-23，确认U23使用历史as_of日期。
+- **验证边界**：main基线尚未包含PR #33的ReplayContext实现，因此本轮测试验证U23分析函数的as_of日期选择，不宣称完整ReplayContext端到端集成已在main验证。
