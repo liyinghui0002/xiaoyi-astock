@@ -63,7 +63,7 @@ class U17Auction(UnitBase):
                 "evidence": {"open": q["open"], "prev_close": q["prev_close"], "gap_pct": round(gap, 2),
                              "phase": phase,
                              "fact_ref": {"kind": "market_all", "data_date": fact.get("data_date")}},
-                "source_ids": ["sina_quotes"], "source_timestamp": str(q.get("ticktime") or "missing"),
+                "source_ids": ["sina_quotes"], "source_timestamp": sources.quote_source_timestamp(q),
                 "risks": ["竞价虚挂单可撤，9:20 前后价格可能大幅变动"],
                 "invalid_conditions": ["9:20 后价格回落（撤单行为）"],
             }
