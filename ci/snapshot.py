@@ -26,6 +26,12 @@ BRANCH = "runtime-data"
 FACT_KEEP_PER_DAY = 4
 FACT_KEEP_DAYS = 7
 EXCLUDE_UNITS = {"u08_position_t"}
+# Explicit allowlist for non-SQLite private research artifacts that must survive
+# ephemeral GitHub Actions runners. Add each unit-owned path here after privacy review.
+# Paths are relative to data/units/<unit_id>; test/ and state.test.sqlite are never staged.
+PRIVATE_ARTIFACTS = {
+    "u26_learning": ("cases.jsonl",),
+}
 
 
 def git(*args: str, check: bool = True, env=None) -> subprocess.CompletedProcess:
@@ -65,6 +71,15 @@ def _stage(staging: Path) -> None:
                     dst = staging / "data" / "units" / ud.name / fname
                     dst.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copy2(src, dst)
+            # Unit-owned research files are persisted independently of shared outputs.
+            # Only explicitly reviewed paths are copied; never sweep arbitrary files.
+            for rel in PRIVATE_ARTIFACTS.get(ud.name, ()):
+                src = ud / rel
+                if not src.is_file() or "test" in src.parts:
+                    continue
+                dst = staging / "data" / "units" / ud.name / rel
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src, dst)
     # 2) 共享池 outputs（公开结论，追加式事件流）
     out_src = DATA / "shared_pool" / "outputs"
     if out_src.exists():
