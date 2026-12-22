@@ -56,7 +56,11 @@ class UnitBase:
         raise NotImplementedError
 
     # ------------------------------------------------------------ 运行
-    def run(self) -> dict[str, Any]:
+    def run(self, replay_context=None) -> dict[str, Any]:
+        if replay_context is not None and self.mode != "test":
+            raise ValueError("historical replay must use mode='test' to isolate production state")
+        if replay_context is not None and replay_context.unit_id != self.unit_id:
+            raise ValueError("ReplayContext.unit_id must match the invoking unit")
         run_id = new_run_id(self.unit_id)
         started = now_iso()
         receipt: dict[str, Any] = {
@@ -84,8 +88,14 @@ class UnitBase:
             try:
                 self.store.record_rule_version(self.rule_version, self.params)
                 ctx = {"run_id": run_id, "params": self.params, "mode": self.mode,
-                       "store": self.store, "facts": facts, "pool": pool}
-                result = self.analyze(ctx) or {}
+                       "store": self.store, "facts": facts, "pool": pool,
+                       "replay": replay_context}
+                if replay_context is not None:
+                    with replay_context.activate(self.unit_id):
+                        result = self.analyze(ctx) or {}
+                    receipt["replay"] = replay_context.receipt()
+                else:
+                    result = self.analyze(ctx) or {}
                 boxes = result.get("boxes") or {}
                 written = self._write_findings(boxes, run_id)
                 coverage = result.get("coverage") or {}
