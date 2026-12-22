@@ -145,3 +145,12 @@
 - Run 51033233779 completed/success：source_time_audit.ok=true；逐source统计总数与行情行数相符。
 - u09_shared_bar_fact_audit.ok=true：预期10只、实际10只、唯一10只；bar事实日期和market_all一致，market_fact_version匹配，malformed为空；5m 100条、30m 60条。
 - 全市场其他硬审计同时通过：26公开单元24 success/2 skipped/0 failed；单一market_all fact_version；25份输出谱系核验通过、110条消费引用；生产状态库/共享输出均为空。
+
+
+### 8.3 U18共享bar复用与降级
+
+- U18的intraday_bars为可选事实，不进入必需依赖列表。
+- 复用要求bar事实与market_all同data_date、同fact_version，并再次校验symbol行的market_fact_ref版本。
+- profile有效时不请求该symbol的Tencent minute；无效时按symbol fallback，其他symbol独立继续。
+- 回执分别统计共享bar使用数与分钟源fallback数；lineage记录实际读取的intraday_bars事实。
+- 全量Runner U18早于U09，故该路径通常是fallback；生产intraday组U09早于U18，具备复用条件。两条路径分别测试，不调整生产调度。
