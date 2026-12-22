@@ -111,6 +111,15 @@ class CandidateTRuntimeTests(unittest.TestCase):
                 self.assertEqual(receipt["coverage"]["source_coverage"]["stale"][0]["unit_id"],
                                  "u03_old_leader")
                 self.assertTrue(any(x["kind"] == "market_all" for x in receipt["consumed_facts"]))
+                shared_bars = facts.read_fact("intraday_bars", mode="test")
+                self.assertIsNotNone(shared_bars)
+                self.assertEqual(shared_bars["source_timestamp"], "missing")
+                self.assertEqual(shared_bars["data_date"], "2026-12-22")
+                self.assertEqual(shared_bars["quality"]["source_time_precision"], "time_only")
+                self.assertEqual(shared_bars["payload"][0]["symbol"], "sh600001")
+                self.assertEqual(len(shared_bars["payload"][0]["bars_5m"]), 1)
+                self.assertFalse((shared / "facts" / "intraday_bars").exists())
+
 
                 test_db = units_data / "u09_candidate_t" / "state.test.sqlite"
                 production_db = units_data / "u09_candidate_t" / "state.sqlite"
