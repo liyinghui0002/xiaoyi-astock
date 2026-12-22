@@ -238,3 +238,12 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - `core.clock`在回放上下文中使用as_of虚拟时钟；`core.unit`观察箱事件时间按as_of记录，真实workflow运行时间仍单独记录。
 - Actions Run 51198956970 / Job 158136804924，精确SHA `d6b2ab828412c2c39b1f1c1ed387dc320f50a7bc` SUCCESS：47/47测试通过（25 PIT引擎、15 ReplayContext、2同步回放、3证据时间完整性、2 UnitBase适配器）。
 - 已通过fixture单元验证通用适配器，不等于U03/U06真实历史数据已接通；U26仍需迁移到独立OutcomeLabel账本，旧最新K线标签逻辑不能作为合格PIT学习结果。
+
+### U26自学习标签迁移到PIT OutcomeLabel（2026-12-23）
+
+- U26已移除自行请求最新新浪K线并将其误作推荐后续表现的路径；只消费独立`pit_outcomes.jsonl`中通过时间校验的OutcomeLabel。
+- OutcomeLabel必须匹配`case_id`、股票代码和推荐`published_at`；label_available_at未到、时间不匹配、版本冲突或账本哈希不符时保持pending。
+- Outcome账本追加式、label/record双哈希、重复写入幂等；U26只把带`validated_pit_outcome`证据等级的success/fail视为终态。
+- 测试库使用`cases.test.jsonl` / `pit_outcomes.test.jsonl`，与生产案例库分离；旧U26无证据等级的成功/失败记录不再被信任。
+- 新输出published_at改为带Asia/Shanghai时区的ISO时间；旧无时区输出不会被强行补时区，缺时间案例保持pending。
+- 最终Actions Run 51199828043 / Job 158139771735，tested SHA `d849e749c9e6a4982437313abec764ee020b4709` SUCCESS，53/53测试通过。真实OutcomeLabel数据生成与生产账本填充尚未完成。
