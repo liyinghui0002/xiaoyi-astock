@@ -7,6 +7,16 @@ from units.u09_candidate_t import U09CandidateT
 
 
 class CandidateTWatchInputTests(unittest.TestCase):
+    def test_u09_has_post_daily_refresh_after_all_strategy_publishers(self):
+        from ci.run_group import GROUPS
+
+        # Keep the existing intraday pass; add a second pass after daily producers.
+        self.assertIn("u09_candidate_t", GROUPS["intraday"])
+        daily = GROUPS["daily"]
+        self.assertLess(daily.index("u07_omission_scan"), daily.index("u09_candidate_t"))
+        self.assertLess(daily.index("u09_candidate_t"), daily.index("u10_announcement"))
+        self.assertEqual(daily.count("u09_candidate_t"), 1)
+
     def test_minute_windows_are_retrospective_and_use_exact_tick_offsets(self):
         from units.u09_candidate_t import _tick_window_observations
 
