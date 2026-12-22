@@ -660,3 +660,12 @@
 
 - fact-lineage Run `51023573665` completed/success；测试验证历史raw遗漏事件跨日后追加价格变化，并正确识别五策略补发现。
 - 真实跨日回执仍需下一交易日积累；当前不报告真实改善率。
+
+### E-73 公共HTTP JSON解析异常越过来源失败边界（已修复，隔离Runner待复验）
+
+- 现象：all-market Run `51023302675`中U26学习单元调用新浪K线，源端返回空/非JSON文本，`json.loads`抛出JSONDecodeError；U26只捕获FetchError，最终被记为failed。
+- 根因：`core.httputil.fetch_json`仅将网络传输异常归一化为FetchError，未将HTTP成功但响应体不是JSON的情况归一化。
+- 修复：`fetch_json`解析失败时抛出FetchError并保留原异常为cause；合法JSON行为不变。U26已有FetchError捕获路径可将该样本计为kline_fail/pending，不让单个坏响应造成单元崩溃。
+- 测试：新增空响应、HTML/坏JSON、合法JSON三项边界测试；fact-lineage Run `51024238249` completed/success。
+- 验证：修复后all-market Runner Run `51024416247`正在执行；完成前不宣称全市场回归已通过。
+
