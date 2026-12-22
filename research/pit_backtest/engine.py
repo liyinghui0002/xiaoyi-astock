@@ -17,7 +17,10 @@ from enum import Enum
 import hashlib
 import json
 import math
-from typing import Any, Iterable
+import socket
+from contextlib import contextmanager
+from typing import Any, Callable, Iterable
+from unittest.mock import patch
 
 
 class DataMode(str, Enum):
@@ -140,6 +143,9 @@ class EvidenceRecord:
             ),
             "payload_sha256": self.payload_sha256,
             "source_ref": self.source_ref,
+            "source_family": self.source_family,
+            "timestamp_precision": self.timestamp_precision,
+            "value": self.value,
         }
 
 
@@ -199,6 +205,16 @@ class OutcomeLabel:
         return asdict(self)
 
 
+@contextmanager
+def network_disabled():
+    def blocked(*args, **kwargs):
+        raise RuntimeError("live_network_blocked_in_pit_backtest")
+    with patch.object(socket.socket, "connect", side_effect=blocked):
+        with patch.object(socket.socket, "connect_ex", side_effect=blocked):
+            with patch("socket.create_connection", side_effect=blocked):
+                yield
+
+
 class PITBacktestEngine:
     """Builds immutable feature manifests; outcome labels never enter feature input."""
 
@@ -252,6 +268,38 @@ class PITBacktestEngine:
                 if mode == DataMode.PROXY_RECONSTRUCTION
                 else "archived_data_with_counterfactual_current_rules"
             ),
+        }
+
+    def execute(
+        self,
+        *,
+        manifest: dict[str, Any],
+        strategy_fn: Callable[..., Any],
+    ) -> dict[str, Any]:
+        """Execute a trusted adapter on validated features only; labels are never passed."""
+        if not callable(strategy_fn):
+            raise ValueError("strategy_callable_required")
+        if not manifest.get("manifest_sha256"):
+            raise ValueError("validated_manifest_required")
+        features: dict[str, dict[str, Any]] = {}
+        for row in manifest.get("accepted_features", []):
+            features.setdefault(row["symbol"], {})[row["field"]] = row.get("value")
+        with network_disabled():
+            output = strategy_fn(
+                as_of=manifest["as_of"],
+                features=features,
+                manifest_sha256=manifest["manifest_sha256"],
+            )
+        encoded = json.dumps(output, ensure_ascii=False, sort_keys=True,
+                             default=str, allow_nan=False)
+        return {
+            "as_of": manifest["as_of"],
+            "manifest_sha256": manifest["manifest_sha256"],
+            "strategy_output": output,
+            "strategy_output_sha256": hashlib.sha256(encoded.encode("utf-8")).hexdigest(),
+            "outcome_labels_passed_to_strategy": False,
+            "live_network_allowed": False,
+            "status": "executed_in_process_trusted_adapter",
         }
 
     def evaluate_labels(
