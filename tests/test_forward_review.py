@@ -15,7 +15,7 @@ class FakeStore:
                 "fact_ref": {"data_date": "2026-12-22"},
                 "intraday": {"last_time": "10:00", "last_price": 10.0},
             }
-            return [{"id": 101, "name": "样本股", "run_id": "prior-run",
+            return [{"id": 101, "symbol": "sh600001", "name": "样本股", "run_id": "prior-run",
                      "evidence_snapshot": json.dumps(evidence)}]
         if "box='history'" in sql:
             return [{"evidence_snapshot": json.dumps(x)} for x in self.history]
