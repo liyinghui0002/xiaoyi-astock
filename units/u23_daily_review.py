@@ -82,7 +82,7 @@ class U23DailyReview(UnitBase):
             "reason": (f"{len(stats)}个策略单元；推荐合计{coverage['total_recommend']}、候选合计{coverage['total_candidate']}；"
                        f"U19确认{confirmed_today}条；风险重叠{len(dup_risk)}个单元"),
             "evidence": {"stats": stats, "risk_overlap": dup_risk},
-            "source_ids": ["pool:outputs_history"], "source_timestamp": day,
+            "source_ids": ["pool:outputs_history"], "source_timestamp": "missing",
             "risks": [f"候选与风险标记重叠：{dup_risk}"] if dup_risk else [],
             "invalid_conditions": ["数据首日无前值对比，delta 仅供参考"],
         }
