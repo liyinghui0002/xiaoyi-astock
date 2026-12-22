@@ -52,7 +52,7 @@
 | U06 | u06_demon_radar | 妖股情报雷达 | ✅ v2 框架/接线 | U11题材实际匹配6只；U10公告、U12风险、U13资金代理为可选旁证；社媒/谐音梗/传闻核验待接源；U13→U06同轮顺序修复待真实复验 |
 | U07 | u07_omission_scan | 遗漏对照体/曲线美扫描 | ✅ v2.1.1覆盖口径修正 | 仅当U01/U02/U03/U04/U06五套同日输出全部fresh时才确认遗漏；缺失/过期输出标unknown_incomplete_strategy_output_coverage，不再误报遗漏；跨日回标只消费已确认遗漏 |
 | U08 | u08_position_t | Position-T 持仓做T | ✅ v2 完成 | 持仓为私有数据，不发布到池 |
-| U09 | u09_candidate_t | Candidate-T 非持仓做T | ✅ v2 框架/分钟观察 | 候选来源=池中公开输出；1/3/6分钟回看证据真实隔离验证通过；前瞻回标代码与合成测试已接入；真实跨运行成熟标签仍待持续积累 |
+| U09 | u09_candidate_t | Candidate-T 非持仓做T | ✅ v2.1.1前瞻回标范围修正 | 仅对已具备intraday last_time/last_price基线的eligible观察做后续分钟回标；research-only早期观察不再反复请求分钟源；真实跨运行成熟标签仍待持续积累 |
 | U10 | u10_announcement | 公告/公司事件/政策情报 | ✅ v2框架/公告抓取/采集时间留痕/事件身份/版本/首次可用时间 | 同一event_id+event_version重复采集保留最早available_at/first_observed_at，每轮更新observed_at；125项CI通过；公告正文核验和完整公司历史仍待补 |
 | U11 | u11_theme_sentiment | 题材/产业链/社会舆情 | ✅ v2框架/板块热度/可选U10事件关联 | 同日U10公告按股票代码关联到板块领涨股，标记observed_same_symbol_same_market_date及unverified_listing；不改题材分数；社媒讨论/传闻核验仍待补 |
 | U12 | u12_risk_profile | 公司历史与风险档案 | ✅ v2框架/周度快照/可选U10公告旁证 | 同日公告事件引用可附加到对应风险公司；仅作证据旁注，不改变风险阈值/排序/策略资格；历史诉讼/监管/曾用名档案仍待接入 |
@@ -1297,3 +1297,12 @@
 - U07 rule_version提升至v2.1.1。fact-lineage Run 51133886117 / Job 157911494135 completed/success，29组/126项测试通过；新增完整五策略fresh覆盖才确认遗漏的正向测试，原下游输出/过期输出场景改为unknown。
 - 首次代码提交Run 51133871980因旧测试仍断言“部分策略缺失时也算遗漏”而失败；这是预期暴露旧测试错误口径，更新回归测试后Run 51133886117通过。失败根因和纠正已写入ERRORS.md。
 - 全市场隔离Runner Run 51133851996仍待最终回执；当前没有改策略评分、候选阈值或五策略本身，没有修改main或合并PR #31。
+
+
+## 十五、2026-12-23｜U09前瞻回标只跟踪具备基线的观察样本
+
+- 发现U09无新候选时会从历史watch记录寻找待成熟回标对象，但原筛选未排除research-only观察记录；这些记录没有intraday last_time/last_price基线，后续无法形成可计算的next-1/3/6-bar路径，却仍会触发分钟源请求。
+- 修正后仅对eligible且有last_time/last_price基线的历史观察继续请求后续分钟数据；not_eligible_yet或缺少基线的research-only样本继续留在观察池，不产生无效分钟请求、不影响其他候选。
+- U09 rule_version提升至v2.1.1。fact-lineage Run 51134477435 / Job 157913600797 completed/success，29组/127项测试通过；新增测试确认research-only和无基线记录被排除，仅成熟基线样本进入待回标列表。
+- 全市场隔离Runner Run 51134496986针对U09最新版本SHA cebc7df20ef14fd73c7a8337859d001a2f6a0129仍在执行；真实跨运行标签成熟度仍需连续盘中积累。
+- 不改变Candidate-T早期观察入口、做T评分、推荐阈值、Position-T私有持仓或五策略输出；不因缺少回标基线删除研究样本。
