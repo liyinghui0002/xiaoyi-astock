@@ -59,6 +59,24 @@
           "excluded_from_as_of": true
         }
       ]
+    },
+    {
+      "symbol": "000158",
+      "name": "常山北明",
+      "as_of": "2024-08-23",
+      "status": "usable_official_announcement",
+      "evidence": [
+        {
+          "type": "asset_swap_related_party_transaction_plan",
+          "published_at": "2024-04-29",
+          "source_available_at": "2024-04-29",
+          "collected_at": "2026-12-23",
+          "summary": "2024-04-29公司披露资产置换暨关联交易预案，拟剥离全资子公司常山恒新纺织股权，置入能源投资、交投新能源、城控数科及智慧产业相关股权；公告说明交易处于初步筹划，尚需审批且最终能否达成不确定。该信息在2024-08-23之前已公开，应作为潜在业务重构线索及交易不确定性风险同时记录。",
+          "url": "https://vip.stock.finance.sina.com.cn/corp/view/vCB_AllBulletinDetail.php?id=10140327&stockid=000158",
+          "credibility": "official_company_announcement",
+          "as_of_rule": "2024-08-23可使用预案事实，但不得将2024年11月完成交割的后续状态回填。"
+        }
+      ]
     }
   ]
 }
