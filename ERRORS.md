@@ -787,3 +787,22 @@
 - fact-lineage Run `51037930353` completed/success，Sina time-only、Tencent full timestamp无source_time字段、missing三类混合fixture通过。
 - all-market Run `51037873816` completed/success；5,582行source_time_rows=5,582、source_time_missing=0；source_time_audit full_datetime=0、time_only=5,582、missing=0，来源均为Sina rank。
 - 本轮没有腾讯fallback记录，因此Tencent完整时间字段由fixture验证，不声称本轮真实市场源出现full_datetime。
+
+### E-80 U09 CLI fixture依赖真实交易时段，夜间CI将正确skipped误判为失败（已修正测试入口）
+
+- 现象：2026-12-23凌晨执行fact-lineage CI时，U09完整CLI fixture返回status=skipped，测试却硬性期待success。
+- 证据：Run 51120332280 / Job 157863945624；U09前置单测通过，test_cli_test_run_consumes_watch_and_persists_only_to_test_paths断言失败，回执为skipped != success。
+- 根因：该fixture目的是验证CLI生命周期、共享池消费和test路径隔离，却调用cli.main(["run","u09_candidate_t","--test"])，没有显式绕过真实时钟时段检查；在非intraday时段UnitBase按契约正确skipped。
+- 修复：仅将fixture入口改为cli.main(["run","u09_candidate_t","--test","--force"])；不改U09 expected_phases、不改生产调度、不改变单元时段保护。
+- 验收：修复后最新fact-lineage Run 51120811107已排队；完成前不标记通过。
+- 预防：纯CLI生命周期fixture若不测试时段行为，必须使用--force或注入固定交易时钟；时段校验本身另设正反向测试。不得为迎合测试移除生产时段保护。
+
+### E-81 GitHub文件编辑将换行写成字面反斜杠n导致可选资金适配模块导入失败（已修复）
+
+- 现象：首次加入Eastmoney轮换参数后，core/capital_flow.py在collector的selected表达式中出现字面字符\n，Python将其解析为非法行续接。
+- 证据：fact-lineage Run 51120440734 / Job 157864312120；compile touched units成功，但Import touched units失败，错误为SyntaxError: unexpected character after line continuation character，定位core/capital_flow.py第284行。
+- 根因：通过GitHub Contents API更新文本时，编辑脚本把转义字符串\n作为字面内容写入文件，没有在提交前回读检查关键行/语法。
+- 修复：回读文件，确认字面反斜杠n后替换为真实换行；随后将U13轮换逻辑和测试一起纳入最新代码提交。
+- 验收：后续Run 51120558069、51120612118已通过compile/import，但被既有U09时段fixture失败挡住后续测试；修正U09 fixture后Run 51120811107排队，等待全量测试回执。
+- 预防：对通过API写入的Python文件，提交后必须回读关键片段并检查是否存在意外字面\n；至少等待compileall/import步骤成功，再判断业务测试。
+
