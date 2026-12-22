@@ -112,46 +112,85 @@ class U09CandidateT(UnitBase):
 
         # ---- 候选来源：订阅单元的公开输出（只读）+ 原始来源标签 ----
         candidates: dict[str, dict[str, Any]] = {}
-        published: dict[str, dict[str, Any]] = {}
+        source_coverage = {"fresh": [], "missing": [], "stale": []}
         for uid in p["subscribe_units"]:
             rec = pool.read_output(uid, mode=self.mode)
             if not rec:
+                source_coverage["missing"].append(uid)
                 continue
-            published[uid] = rec
+            if rec.get("data_date") != fact.get("data_date"):
+                source_coverage["stale"].append({"unit_id": uid, "data_date": rec.get("data_date"),
+                                                 "market_data_date": fact.get("data_date")})
+                continue
+            source_coverage["fresh"].append(uid)
             payload = rec.get("payload") or {}
-            for box in ("recommend", "candidate"):
+            for box in ("recommend", "candidate", "watch"):
                 for it in payload.get(box) or []:
+                    if not isinstance(it, dict):
+                        continue
                     sym = it.get("symbol")
-                    if sym and sym not in candidates:
-                        candidates[sym] = {"from_unit": uid, "from_box": box}
-        # 早期观察样本作为补充入口：不覆盖已有recommend/candidate归属。
-        for uid, rec in published.items():
-            payload = rec.get("payload") or {}
-            for it in payload.get("watch") or []:
-                if not isinstance(it, dict):
-                    continue
-                sym = it.get("symbol")
-                if sym and sym not in candidates:
-                    candidates[sym] = {"from_unit": uid, "from_box": "watch"}
+                    if not sym:
+                        continue
+                    ref = {"unit_id": uid, "box": box}
+                    if sym not in candidates:
+                        candidates[sym] = {"from_unit": uid, "from_box": box,
+                                           "source_refs": [ref], "name": it.get("name") or sym}
+                    else:
+                        candidates[sym]["source_refs"].append(ref)
+                        if candidates[sym]["from_box"] == "watch" and box in ("recommend", "candidate"):
+                            candidates[sym]["from_unit"] = uid
+                            candidates[sym]["from_box"] = box
         if not candidates:
-            return {"status": "skipped", "boxes": {}, "coverage": {"candidates": 0},
-                    "notes": {"reason": "订阅的单元暂无公开候选（先运行各选股单元）"}}
+            return {"status": "skipped", "boxes": {}, "coverage": {
+                        "candidates_in": 0, "source_coverage": source_coverage,
+                        "fact_date": fact["data_date"]},
+                    "notes": {"reason": "没有与当前market_all同数据日的订阅单元公开候选/观察输出"}}
 
-        # ---- 做T适配评估 ----
+        # ---- 宽入口研究观察 + 做T适配评估 ----
         raw, watch, cand, rec_out, minute_fail = [], [], [], [], 0
+        research_watch = []
         scored = []
         for sym, meta in candidates.items():
             s = rows.get(sym)
             if not s:
-                continue
-            if s["change_pct"] < p["min_change_pct"] or s["amount"] < p["min_amount"]:
+                reasons = ["not_in_current_market_snapshot"]
+                research_watch.append({
+                    "symbol": sym, "name": meta.get("name", sym), "score": None,
+                    "reason": "策略观察样本暂未出现在当前全市场快照，保留研究观察，不进行做T评估",
+                    "evidence": {"from_unit": meta["from_unit"], "from_box": meta["from_box"],
+                                 "source_refs": meta["source_refs"], "t_eligibility": "not_eligible_yet",
+                                 "eligibility_reasons": reasons, "fact_ref": fact_ref},
+                    "source_ids": [f"pool:{x['unit_id']}" for x in meta["source_refs"]] + ["fact:market_all"],
+                    "risks": ["当前快照未匹配，可能为停牌、数据缺口或标的代码口径差异"],
+                    "invalid_conditions": ["后续全市场快照仍无法匹配时需复核标的状态"],
+                })
                 continue
             amp = (s["high"] - s["low"]) / s["prev_close"] * 100 if s["prev_close"] else 0
+            reasons = []
+            if s["change_pct"] < p["min_change_pct"]:
+                reasons.append("change_below_intraday_t_threshold")
+            if s["amount"] < p["min_amount"]:
+                reasons.append("amount_below_intraday_t_threshold")
             if amp < p["min_amplitude"]:
+                reasons.append("amplitude_below_intraday_t_threshold")
+            if reasons:
+                research_watch.append({
+                    "symbol": sym, "name": s.get("name") or sym, "score": None,
+                    "reason": "保留策略早期观察样本；当前尚未达到日内做T适配条件：" + "、".join(reasons),
+                    "evidence": {"from_unit": meta["from_unit"], "from_box": meta["from_box"],
+                                 "source_refs": meta["source_refs"], "t_eligibility": "not_eligible_yet",
+                                 "eligibility_reasons": reasons, "change_pct": s["change_pct"],
+                                 "amount": s["amount"], "amplitude_pct": round(amp, 2),
+                                 "fact_ref": fact_ref},
+                    "source_ids": [f"pool:{x['unit_id']}" for x in meta["source_refs"]] + ["fact:market_all"],
+                    "risks": ["研究观察不代表当前具备做T流动性或振幅条件"],
+                    "invalid_conditions": ["策略原始观察假设被后续行情证伪"],
+                })
                 continue
             scored.append((amp, s, meta))
         scored.sort(key=lambda x: (x[1]["amount"], x[0]), reverse=True)
         scored = scored[: p["max_items"]]
+        watch.extend(research_watch)
 
         for amp, s, meta in scored:
             prof = _intraday(s["symbol"])
@@ -167,6 +206,7 @@ class U09CandidateT(UnitBase):
                 "reason": (f"来自{meta['from_unit']}({meta['from_box']})；涨{s['change_pct']}%、振幅{amp:.1f}%、"
                            f"成交额{round(s['amount'] / 1e8, 2)}亿；支撑{day_low}/压力{day_high}，分时均价{avg}"),
                 "evidence": {"from_unit": meta["from_unit"], "from_box": meta["from_box"],
+                             "source_refs": meta["source_refs"], "t_eligibility": "eligible",
                              "change_pct": s["change_pct"], "amplitude_pct": round(amp, 2),
                              "amount": round(s["amount"] / 1e8, 2), "turnover": s["turnover"],
                              "intraday": prof,
@@ -174,7 +214,7 @@ class U09CandidateT(UnitBase):
                              "low_buy_ref": round(max(day_low, avg * 0.99), 3),
                              "high_sell_ref": round(max(day_high, avg * 1.015), 3),
                              "liquidity_ok": s["amount"] >= 5e8, "fact_ref": fact_ref},
-                "source_ids": [f"pool:{meta['from_unit']}", "fact:market_all", "tencent_minute"],
+                "source_ids": [f"pool:{x['unit_id']}" for x in meta["source_refs"]] + ["fact:market_all", "tencent_minute"],
                 "source_timestamp": sources.quote_source_timestamp(s),
                 "risks": ["非持仓标的做T需注意T+1与隔夜风险", "高波动可能双向大幅波动"],
                 "invalid_conditions": ["跌破日内支撑且量能放大", "冲高回落跌破分时均价", "成交额显著萎缩"],
@@ -187,15 +227,28 @@ class U09CandidateT(UnitBase):
                 cand.append(item)
 
         coverage = {"candidates_in": len(candidates), "evaluated": len(scored),
+                    "t_eligible": len(scored), "research_watch": len(research_watch),
+                    "not_in_market_snapshot": sum(1 for x in research_watch
+                                                  if "not_in_current_market_snapshot" in
+                                                  x.get("evidence", {}).get("eligibility_reasons", [])),
                     "minute_fail": minute_fail, "fact_date": fact["data_date"],
+                    "source_coverage": source_coverage,
                     "subscribe_units": p["subscribe_units"]}
+        compact_watch = [{
+            "symbol": i["symbol"], "name": i["name"], "score": i.get("score"),
+            "t_eligibility": i.get("evidence", {}).get("t_eligibility", "eligible"),
+            "eligibility_reasons": i.get("evidence", {}).get("eligibility_reasons", []),
+            "from_unit": i.get("evidence", {}).get("from_unit"),
+            "from_box": i.get("evidence", {}).get("from_box"),
+        } for i in watch]
         return {
-            "status": "success" if scored else "skipped",
+            "status": "success" if scored or research_watch else "skipped",
             "boxes": {"raw": raw, "watch": watch, "candidate": cand, "recommend": rec_out},
             "coverage": coverage,
             "publish": {"kind": "candidate_t",
                         "recommend": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]} for i in rec_out],
                         "candidate": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]} for i in cand],
+                        "watch": compact_watch,
                         "fact_ref": fact_ref},
-            "notes": {"note": "不读取/不修改 Position-T 私有持仓数据；未买入仍持续跟踪"},
+            "notes": {"note": "早期策略观察先保留；只有达到日内条件才做T评估；不读取/修改Position-T私有持仓数据"},
         }

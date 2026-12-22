@@ -54,6 +54,11 @@ class CandidateTRuntimeTests(unittest.TestCase):
                         "amount": 600_000_000, "high": 11.0, "low": 10.5,
                         "prev_close": 10.0, "price": 10.8, "turnover": 10.0,
                         "ticktime": "10:00:00", "source_timestamp": "2026-12-22 10:00:00",
+                    }, {
+                        "symbol": "sh600002", "name": "低波动观察股", "change_pct": 0.2,
+                        "amount": 100_000_000, "high": 10.1, "low": 9.95,
+                        "prev_close": 10.0, "price": 10.02, "turnover": 2.0,
+                        "ticktime": "10:00:00", "source_timestamp": "2026-12-22 10:00:00",
                     }],
                     quality={"source": "isolated-test-fixture", "status": "complete"},
                     source_timestamp="2026-12-22 10:00:00",
@@ -62,11 +67,19 @@ class CandidateTRuntimeTests(unittest.TestCase):
                 )
                 pool.publish(
                     "u04_ambush",
-                    {"watch": [{"symbol": "sh600001", "name": "样本股", "score": 48.0}]},
+                    {"watch": [{"symbol": "sh600001", "name": "样本股", "score": 48.0},
+                               {"symbol": "sh600002", "name": "低波动观察股", "score": 43.0}]},
                     mode="test",
                     rule_version="fixture",
                     run_id="fixture-u04",
                 )
+
+                stale_dir = shared_test / "outputs" / "u03_old_leader"
+                stale_dir.mkdir(parents=True, exist_ok=True)
+                (stale_dir / "latest.json").write_text(json.dumps({
+                    "unit_id": "u03_old_leader", "data_date": "2026-12-21",
+                    "payload": {"recommend": [{"symbol": "sh600003", "name": "过期样本"}]},
+                }), encoding="utf-8")
 
                 stdout = io.StringIO()
                 with contextlib.redirect_stdout(stdout):
@@ -78,8 +91,11 @@ class CandidateTRuntimeTests(unittest.TestCase):
                 self.assertEqual(receipt["mode"], "test")
                 self.assertTrue(receipt["published_to_pool"])
                 self.assertTrue(receipt["selfcheck"]["ok"])
-                self.assertEqual(receipt["coverage"]["candidates_in"], 1)
+                self.assertEqual(receipt["coverage"]["candidates_in"], 2)
                 self.assertEqual(receipt["coverage"]["evaluated"], 1)
+                self.assertEqual(receipt["coverage"]["research_watch"], 1)
+                self.assertEqual(receipt["coverage"]["source_coverage"]["stale"][0]["unit_id"],
+                                 "u03_old_leader")
                 self.assertTrue(any(x["kind"] == "market_all" for x in receipt["consumed_facts"]))
 
                 test_db = units_data / "u09_candidate_t" / "state.test.sqlite"
@@ -94,6 +110,12 @@ class CandidateTRuntimeTests(unittest.TestCase):
                 published = json.loads(test_output.read_text(encoding="utf-8"))
                 self.assertEqual(published["payload"]["candidate"][0]["symbol"], "sh600001")
                 self.assertEqual(published["payload"]["candidate"][0]["score"], 60.0)
+                self.assertEqual(published["payload"]["watch"][0]["t_eligibility"], "eligible")
+                early_watch = next(x for x in published["payload"]["watch"]
+                                   if x["symbol"] == "sh600002")
+                self.assertEqual(early_watch["t_eligibility"], "not_eligible_yet")
+                self.assertIn("change_below_intraday_t_threshold", early_watch["eligibility_reasons"])
+                self.assertNotIn("sh600003", [x["symbol"] for x in published["payload"]["watch"]])
                 # Public pool output intentionally contains only the compact conclusion.
                 self.assertNotIn("evidence", published["payload"]["candidate"][0])
                 db = sqlite3.connect(test_db)
@@ -113,7 +135,9 @@ class CandidateTRuntimeTests(unittest.TestCase):
                 live_summary = live_test.u09_minute_window_summary(receipt, root)
                 self.assertTrue(live_summary["required"])
                 self.assertTrue(live_summary["ok"])
-                self.assertEqual(live_summary["event_rows"], 1)
+                self.assertEqual(live_summary["event_rows"], 2)
+                self.assertEqual(live_summary["research_watch_rows"], 1)
+                self.assertEqual(live_summary["eligible_rows"], 1)
                 self.assertEqual(live_summary["interval_status_counts"]["1"]["observed"], 1)
                 self.assertEqual(live_summary["interval_status_counts"]["3"]["observed"], 1)
                 self.assertEqual(live_summary["interval_status_counts"]["6"]["insufficient_ticks"], 1)
@@ -135,8 +159,8 @@ class CandidateTRuntimeTests(unittest.TestCase):
                 finally:
                     db.close()
                 gap_receipt = dict(receipt)
-                gap_receipt["written"] = dict(receipt["written"], watch=2)
-                gap_receipt["coverage"] = dict(receipt["coverage"], minute_fail=1)
+                gap_receipt["written"] = dict(receipt["written"], watch=3)
+                gap_receipt["coverage"] = dict(receipt["coverage"], minute_fail=1, t_eligible=2)
                 gap_summary = live_test.u09_minute_window_summary(gap_receipt, root)
                 self.assertTrue(gap_summary["ok"])
                 self.assertEqual(gap_summary["source_unavailable"], 1)

@@ -918,3 +918,14 @@
 - U10：success，12个标的fetch_ok=12、fetch_fail=0，获取96条公告；retrieved_at留痕。该Runner使用U10日期解析前一提交70e44a9，尚未包含本轮最新publish_date解析代码，不能据此宣称日期解析已真实验证。
 - U09：1/3/6分钟窗口各10条observed，数据质量失败0。
 - 边界：这是真实行情事实驱动的隔离test Runner，不是生产state/shared_pool写入或自然schedule准时性验收。自动schedule仍单独跟踪。
+
+
+## 2026-12-22 16:20后：大蓝图 × GPT旧单元对照复核与U09宽入口补强
+
+- 对照依据：`docs/blueprint.md` 第7.2节、`docs/GPT_LEGACY_UNIT_COMPARISON_20261222.md` 第2/3/5/6节，以及隔离分支当前U01–U09代码、共享池契约和全市场Runner。
+- 发现：U09虽读取六个策略单元的watch/candidate/recommend，但在进入分钟评估前会直接丢弃未达到涨幅/成交额/振幅阈值的早期观察样本；同时未校验订阅输出data_date，可能把旧交易日策略输出与当前market_all混合。U09公开输出此前也未发布watch摘要。
+- 本轮修复：订阅输出必须与当前market_all的data_date一致；缺失/过期来源分别计数。保留多策略来源引用；未达到日内T条件的早期watch样本进入U09私有watch历史并发布精简watch摘要，标注not_eligible_yet及具体原因，不调用分钟源、不打分、不升级candidate/recommend。达到条件的样本继续原评分和1/3/6分钟观察逻辑。
+- 全市场Runner同步区分研究观察样本与已具备分钟评估条件的T样本，只对后者检查分钟窗口证据；二者数量分别对账。
+- 回归测试扩展：覆盖低涨幅早期样本留存、过期策略输出排除、同日样本分钟观察、共享池精简摘要和test/production隔离。
+- 不改U09既有评分公式、阈值、排序、推荐规则；不改U08持仓路径；不增加中央调度/全局门禁。
+- 状态：代码和测试已写入隔离分支，等待专项CI及全市场隔离Runner回执；真实盘中验证不是开发前置条件。

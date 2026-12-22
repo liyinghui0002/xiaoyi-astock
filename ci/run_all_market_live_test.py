@@ -110,16 +110,26 @@ def u09_minute_window_summary(receipt: dict, root: Path = ROOT) -> dict:
     missing = 0
     invalid = 0
     source_unavailable = 0
+    research_rows = 0
+    eligible_rows = 0
     for (snapshot,) in rows:
         try:
             evidence = json.loads(snapshot or "{}")
         except (TypeError, ValueError):
             missing += 1
             continue
+        if evidence.get("t_eligibility") == "not_eligible_yet":
+            if not evidence.get("eligibility_reasons"):
+                invalid += 1
+            research_rows += 1
+            continue
+        if evidence.get("t_eligibility") != "eligible":
+            invalid += 1
+            continue
+        eligible_rows += 1
         if "intraday" not in evidence:
             missing += 1
             continue
-        # Missing minute-source data is a dependency gap, not a U09 logic failure.
         if evidence.get("intraday") is None:
             source_unavailable += 1
             continue
@@ -139,13 +149,15 @@ def u09_minute_window_summary(receipt: dict, root: Path = ROOT) -> dict:
             counts[interval][status] = counts[interval].get(status, 0) + 1
 
     minute_fail = int((receipt.get("coverage") or {}).get("minute_fail", 0) or 0)
-    observed_rows = len(rows) - source_unavailable
+    observed_rows = eligible_rows - source_unavailable
     data_quality_failures = sum(
         counts[n].get("invalid_tick_data", 0) + counts[n].get("invalid_tick_order", 0)
         for n in ("1", "3", "6")
     )
     ok = (
         len(rows) == expected_watch
+        and research_rows == int((receipt.get("coverage") or {}).get("research_watch", 0) or 0)
+        and eligible_rows == int((receipt.get("coverage") or {}).get("t_eligible", 0) or 0)
         and missing == 0
         and invalid == 0
         and source_unavailable == minute_fail
@@ -156,6 +168,7 @@ def u09_minute_window_summary(receipt: dict, root: Path = ROOT) -> dict:
         "data_quality_failures": data_quality_failures,
         "expected_watch": expected_watch, "event_rows": len(rows),
         "source_unavailable": source_unavailable, "minute_fail": minute_fail,
+        "research_watch_rows": research_rows, "eligible_rows": eligible_rows,
         "missing_window_evidence": missing, "invalid_window_status": invalid,
         "interval_status_counts": counts,
     }

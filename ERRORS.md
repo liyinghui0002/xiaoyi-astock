@@ -502,3 +502,13 @@
 - 回归保护：tests/test_announcement_runtime.py新增同一行日期提取、无日期返回missing两项测试；由fact-lineage工作流运行。
 - 提交：修正提交30b27c50c005f4fec6efc7ac016e9316606d60da；代码/测试/文档各自留在隔离分支。
 - 验证状态：首轮CI Run 51008156785失败，明确定位为日期正向测试返回missing；修正提交后等待下一轮fact-lineage CI。
+
+
+### E-64 U09早期策略观察样本被日内T门槛静默丢弃，且未隔离过期上游输出（2026-12-22，修复待CI/Runner验证）
+
+- 现象：U09虽订阅U01/U02/U03/U04/U06/U07的watch/candidate/recommend，但候选在进入T评估前必须满足涨幅、成交额、振幅三个条件；未满足者直接continue，既没有分钟评估，也没有U09研究观察留痕。订阅输出也未校验data_date，存在旧策略输出与当前market_all混用风险。
+- 根因：把研究观察入口和当前日内T适配条件合并为一个过滤门槛；未把共享池输出日期纳入跨单元消费契约。
+- 修复：U09只消费与当前market_all同data_date的上游输出；过期/缺失来源显式计数。未达T条件的watch样本进入U09私有watch事件和公开精简watch摘要，标记not_eligible_yet及原因，不调用分钟源、不评分、不升级。达到条件的样本维持原评分与分钟观察流程。保留同股多策略source_refs。
+- Runner修复：区分research_watch与t_eligible，只对t_eligible检查1/3/6分钟证据；分别核对事件行数和coverage。
+- 回归测试覆盖早期样本留存、过期输出排除、分钟评估样本隔离、共享池精简输出及test/production隔离。
+- 预防：任何候选入口必须分别定义研究留存条件和子任务执行条件；数据日期不一致的上游输出不得与当前行情事实混合。
