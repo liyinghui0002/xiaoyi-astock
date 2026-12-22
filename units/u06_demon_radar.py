@@ -46,7 +46,9 @@ class U06DemonRadar(UnitBase):
         # Optional companion input: U11 publishes hot-theme leaders. This enriches
         # matching radar evidence only; U06 remains runnable when U11 has not run.
         theme_output = pool.read_output("u11_theme_sentiment", mode=self.mode) or {}
-        theme_payload = theme_output.get("payload") or {}
+        theme_output_date = theme_output.get("data_date")
+        theme_output_fresh = bool(theme_output) and theme_output_date == fact.get("data_date")
+        theme_payload = (theme_output.get("payload") or {}) if theme_output_fresh else {}
         theme_by_symbol: dict[str, list[dict[str, Any]]] = {}
         for theme in theme_payload.get("hot") or []:
             lead_symbol = theme.get("lead_symbol")
@@ -77,7 +79,7 @@ class U06DemonRadar(UnitBase):
                   "name_hint": name_hint, "fact_ref": fact_ref,
                   "rumor_note": "题材/传闻线索未经核实，不写成事实；U11板块热度代理只提供关联线索，不代表社媒核验",
                   "theme_context": {"status": "matched" if theme_by_symbol.get(s["symbol"]) else
-                                   ("u11_output_available_no_match" if theme_payload else "u11_output_unavailable"),
+                                   ("u11_output_available_no_match" if theme_output_fresh else\n                                    ("u11_output_stale" if theme_output else "u11_output_unavailable")),
                                    "themes": theme_by_symbol.get(s["symbol"], [])}}
             item = {
                 "symbol": s["symbol"], "name": s["name"], "score": score,
@@ -131,5 +133,5 @@ class U06DemonRadar(UnitBase):
                                   for i in watch],
                         "fact_ref": fact_ref},
             "notes": {"pre_filtered": len(pre), "u11_theme_context_matched": theme_matched,
-                      "u11_output_available": bool(theme_payload)},
+                      "u11_output_available": bool(theme_output), "u11_output_fresh": theme_output_fresh},
         }

@@ -37,7 +37,9 @@ class U19DoubleCheck(UnitBase):
         # Optional companion input: U13's public turnover/VWAP proxy watch list.
         # It enriches evidence only and never changes the independent review score.
         flow_output = pool.read_output("u13_fund_flow", mode=self.mode) or {}
-        flow_payload = flow_output.get("payload") or {}
+        flow_output_date = flow_output.get("data_date")
+        flow_output_fresh = bool(flow_output) and flow_output_date == fact.get("data_date")
+        flow_payload = (flow_output.get("payload") or {}) if flow_output_fresh else {}
         flow_by_symbol = {
             item.get("symbol"): item for item in (flow_payload.get("active") or [])
             if item.get("symbol")
@@ -104,7 +106,7 @@ class U19DoubleCheck(UnitBase):
                              "board_resonance": board_resonance, "tick_count": len(ticks),
                              "fund_flow_context": {
                                  "status": "matched" if flow_by_symbol.get(sym) else
-                                           ("u13_output_available_no_match" if flow_payload else "u13_output_unavailable"),
+                                           ("u13_output_available_no_match" if flow_output_fresh else\n                                            ("u13_output_stale" if flow_output else "u13_output_unavailable")),
                                  "amount_yi": (flow_by_symbol[sym].get("amount_yi")
                                                if flow_by_symbol.get(sym) else None),
                                  "price_vs_vwap_pct": (flow_by_symbol[sym].get("price_vs_vwap_pct")
@@ -134,4 +136,4 @@ class U19DoubleCheck(UnitBase):
                                         if i["evidence"]["verdict"] == "存疑"],
                             "fact_ref": fact_ref},
                 "notes": {"note": "复核意见已发布；原单元结论未被修改",
-                          "fund_flow_output_available": bool(flow_payload)}}
+                          "fund_flow_output_available": bool(flow_output),\n                          "fund_flow_output_fresh": flow_output_fresh}}
