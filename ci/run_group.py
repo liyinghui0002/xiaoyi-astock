@@ -162,6 +162,7 @@ def run_units(uids: list[str], mode: str, force: bool) -> list[dict]:
                 "phase_at_start": phase_at_start,
                 "reason": "unit_id未注册",
                 "consumed_facts": [],
+                "consumed_outputs": [],
             })
             continue
         u = None
@@ -191,7 +192,7 @@ def run_units(uids: list[str], mode: str, force: bool) -> list[dict]:
         receipt = {k: r.get(k) for k in
                    ("unit_id", "name", "run_id", "mode", "rule_version",
                     "started_at", "finished_at", "status", "written", "coverage",
-                    "published_to_pool", "consumed_facts", "reason", "phase", "notes",
+                    "published_to_pool", "consumed_facts", "consumed_outputs", "reason", "phase", "notes",
                     "error", "traceback")}
         receipt.update({
             "queued_at": queued_at,
@@ -200,6 +201,7 @@ def run_units(uids: list[str], mode: str, force: bool) -> list[dict]:
             "runner_elapsed_ms": round((perf_counter() - tick) * 1000, 3),
             "phase_at_start": phase_at_start,
             "consumed_fact_count": len(r.get("consumed_facts") or []),
+            "consumed_output_count": len(r.get("consumed_outputs") or []),
         })
         receipts.append(receipt)
         print(f"[{runner_finished_at}] {uid}: {r.get('status')}", flush=True)
