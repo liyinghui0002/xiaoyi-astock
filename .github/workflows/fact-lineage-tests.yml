@@ -36,6 +36,7 @@ on:
       - "tests/test_monthly_review_runtime.py"
       - "tests/test_learning_runtime.py"
       - "tests/test_display_runtime.py"
+      - "tests/test_demon_theme_integration.py"
       - "units/u13_fund_flow.py"
       - "units/u08_position_t.py"
       - "units/u14_market_feed.py"
@@ -109,3 +110,4 @@ jobs:
           python -m unittest discover -s tests -p "test_monthly_review_runtime.py" -v
           python -m unittest discover -s tests -p "test_learning_runtime.py" -v
           python -m unittest discover -s tests -p "test_display_runtime.py" -v
+          python -m unittest discover -s tests -p "test_demon_theme_integration.py" -v
