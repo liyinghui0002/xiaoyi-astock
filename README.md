@@ -276,3 +276,12 @@ U09保留原intraday运行点，同时在daily组U03/U04/U07完成后增加一�
 - U09：共享bar事实审计ok=true，10/10标的唯一，data_date与market_all一致，market_fact_version完全匹配；5m 100条、30m 60条，无malformed记录。
 - 全市场：26/26公开单元回执，24 success、2 skipped、0 failed；26条U09分钟窗口事件全部通过；共享输出谱系25/25通过、110条消费引用；所有下游market_all消费者只使用一个fact_version。
 - 生产状态数据库与生产共享输出均为空。U09真实前瞻成熟标签、U07真实跨日复盘仍为0，因为隔离库没有前序观察/前一交易日历史。
+
+
+### 2026-12-22｜U18复用U09共享bar（专项CI通过，实时回归待回执）
+
+- U18现在可优先复用U09写入的intraday_bars，但必须同时匹配data_date、market_all fact_version及单标的market_fact_ref版本。
+- 共享bar缺失、过期、版本不一致、缺少有效VWAP/高低价时，U18自动回退原腾讯分钟源；不把U09设为U18硬依赖。
+- 生产intraday组原有顺序是U09在U18之前，具备共享bar复用条件；全量隔离组中U18在U09之前，仍走分钟源fallback，不改生产调度。
+- fact-lineage Run 51034993533 completed/success：U18共享bar新测试、旧实时模式测试、旧复盘模式测试均通过。真实U18独立运行Run 51034993596、全市场Runner Run 51034993592仍在执行。
+- 首轮失败根因是新证据字段引用fact_ref但初始化漏加；修复提交54958323后专项CI通过，详见E-77。
