@@ -68,6 +68,32 @@ class ReplayContextTests(unittest.TestCase):
             self.assertIsNone(facts.read_fact("market_all", mode="test"))
         self.assertTrue(ctx.receipt()["missing_or_blocked"])
 
+    def test_retrospective_collection_bypass_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "retrospective_reconstruction"):
+            ReplayContext(unit_id="u01_leader", as_of=self.as_of,
+                          require_collected_by_asof=False)
+
+    def test_source_timestamp_cannot_substitute_for_source_available_at(self):
+        fact = dict(self.fact, source_available_at=None,
+                    source_timestamp="2024-08-20T15:00:00+08:00")
+        ctx = ReplayContext(unit_id="u01_leader", as_of=self.as_of,
+                            facts={"market_all": fact})
+        with ctx.activate():
+            self.assertIsNone(facts.read_fact("market_all", mode="test"))
+        self.assertTrue(any("unverified_availability" in item
+                            for item in ctx.receipt()["missing_or_blocked"]))
+
+    def test_naive_as_of_timestamp_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "as_of"):
+            ReplayContext(unit_id="u01_leader", as_of="2024-08-20T15:05:00")
+
+    def test_naive_source_availability_timestamp_is_rejected(self):
+        fact = dict(self.fact, source_available_at="2024-08-20T15:00:00")
+        ctx = ReplayContext(unit_id="u01_leader", as_of=self.as_of,
+                            facts={"market_all": fact})
+        with ctx.activate():
+            self.assertIsNone(facts.read_fact("market_all", mode="test"))
+
     def test_unit_run_requires_test_mode_and_matching_unit(self):
         class DummyUnit(UnitBase):
             unit_id = "u01_leader"
