@@ -159,7 +159,7 @@ class PITBacktestEngineTests(unittest.TestCase):
                                      data_mode=DataMode.PROXY_RECONSTRUCTION.value,
                                      strategy=current)
         self.assertEqual(result["status"], "proxy_reconstruction_not_strict_point_in_time")
-        self.assertFalse(result["actual_system_knowledge_proven"])
+        self.assertFalse(result["actual_system_consumption_proven"])
 
     def test_strategy_receives_only_validated_features_and_no_labels(self):
         manifest = self.engine.prepare(
