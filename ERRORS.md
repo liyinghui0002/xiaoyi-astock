@@ -234,3 +234,12 @@
 - 根因：U21原实现直接取ticks[-tail_vol_window:]，没有按14:30后的时间窗口过滤；121条上午tick也满足len(ticks)>=20，因此会把上午末段当成尾盘。
 - 处理：先把源时间统一去冒号/日期前缀，再只保留time>=14:30的tick；只有尾盘窗口内tick数量达到tail_vol_window才计算尾盘涨跌和量能倍数；head改为尾盘窗口之前的数据。保留既有tail_up/tail_down阈值、tail_vol_window与模式分档，不改策略规则。
 - 证据：修复提交9dae2c297c37ca74d26e63b2baa4593b9f1405df后，CLI Runner 50969190154 / job 157350113761 Success，两项测试通过；真实U21 Runner 50969314056 / job 157350525434 Success，noon/replay=true、minute_fail=0、两只股票均无尾盘tick、尾盘pattern全部为正常、published_signals为空。E-39关闭。
+
+
+### E-40 U22测试误把私有归档证据当成共享池公开输出字段（2026-12-22，已关闭）
+
+- 现象：U22归档测试首轮在读取shared_pool.outputs/u22_close_archive/latest.json的payload.outputs时KeyError。
+- 定位：U22的真实契约是：私有归档明细（facts_index、上游outputs列表）保存在U22自身state事件的evidence_snapshot；共享池只发布kind/day/facts类别清单/units_published数量摘要，不发布私有归档明细。
+- 根因：测试把UnitBase私有事件证据层与共享池公开摘要层混为一谈。
+- 处理：测试和真实Runner改为从U22自身test SQLite读取evidence_snapshot验证私有归档，再单独验证共享池公开摘要；未修改U22业务代码或隐私边界。
+- 证据：首轮Runner 50969424500 / job 157350897658 与复跑 50969455146 / job 157351002429均复现KeyError；修正提交8d4d27a77e177a26ecb41ae5325e136c74e9962a、Runner 50969527254 / job 157351250962 Success。真实归档Runner 50969527361 / job 157351251884 Success，facts三类、输出副本3份，test路径隔离通过。E-40关闭。
