@@ -39,7 +39,7 @@
 | E-27 | 单元私有研究文件未进入 runtime-data 中转；U26 的 cases.jsonl 在 Actions 临时 runner 间无法保证持久保存 | snapshot 只复制 state.sqlite/config.json，遗漏单元目录内其他长期资料文件 | 增加显式 PRIVATE_ARTIFACTS 白名单，逐单元登记长期资料文件；U26 cases.jsonl 已加入，U08/测试目录继续排除；每个清单项配快照测试 |
 | E-28 | U11 在共享池缺少板块 facts 时直接返回 insufficient_data 并要求先运行 U14，形成共享池/供给单元前置依赖 | U11 只读 facts，不具备缺失时独立补采路径 | U11 优先复用共享 facts；miss 时直接调用 sources.boards()，补采成功写入 facts，失败只影响 U11 自身 coverage，不等待 U14 |
 
-| E-29 | 单元整理成果曾被错误放入 shared_pool/outputs，导致共享采集池承担了成果汇总职责 | 旧 core/pool.py 将各单元 publish 结果写入 shared_pool/outputs，U07/U09/U10/U19/U23/U27 通过池读取 | 新增 core/unit_exchange.py，将提供方主动开放的成果存入其自身 data/units/<uid>/exports；消费者按需直连；shared_pool 只保留原始 facts；U08 不导出 |
+| E-29 | 单元整理成果曾被错误放入 shared_pool/outputs，导致共享采集池承担了成果汇总职责 | 旧 core/pool.py 将各单元 publish 结果写入 shared_pool/outputs，U07/U09/U10/U16/U17/U18/U19/U20/U21/U22/U23/U24/U25/U26/U27 通过池读取 | 新增 core/unit_exchange.py，将提供方主动开放的成果存入其自身 data/units/<uid>/exports；消费者按需直连；shared_pool 只保留原始 facts；U08 不导出 |
 
 ## 二、通用防错规则（接手必读）
 
