@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from core import features, pool, sources
+from core import features, unit_exchange, sources
 from core.unit import UnitBase
 
 STRATEGY_UNITS = ["u01_leader", "u02_second_leader", "u03_old_leader", "u04_ambush",
@@ -29,7 +29,7 @@ class U24WeeklyReview(UnitBase):
         # 收集各策略全部历史推荐（去重保留最新）
         picks: dict[str, dict[str, Any]] = {}
         for uid in STRATEGY_UNITS:
-            for r in pool.read_output_history(uid, mode=self.mode):
+            for r in unit_exchange.read_output_history(uid, mode=self.mode):
                 for it in (r.get("payload") or {}).get("recommend") or []:
                     sym = it.get("symbol")
                     if sym and sym not in picks:
@@ -70,7 +70,7 @@ class U24WeeklyReview(UnitBase):
                              "base_close": base, "last_close": last, "ret_pct": round(ret, 2),
                              "base_date": fr["base_date"], "end_date": fr["end_date"],
                              "method_note": "按推荐日对齐日线：基准交易日收盘 → 其后第 horizon 个交易日收盘"},
-                "source_ids": ["pool:outputs_history", "sina_kline"],
+                "source_ids": ["unit_exports:history", "sina_kline"],
                 "source_timestamp": str(k[-1].get("day") or "missing"),
                 "risks": ["数据积累初期样本极小，排名不代表长期有效性"],
                 "invalid_conditions": ["样本量≥20且时间跨度≥4周后再作策略级结论"],
@@ -82,14 +82,14 @@ class U24WeeklyReview(UnitBase):
                           for uid, v in per_unit.items()), key=lambda x: -x["avg_ret_pct"])
         coverage = {"picks": len(picks), "evaluated": kline_ok, "kline_fail": kline_fail,
                     "horizon_days": p["horizon_days"],
-                    "limitation": f"池历史仅{max((r.get('data_date') for uid in STRATEGY_UNITS for r in pool.read_output_history(uid, mode=self.mode)), default='?')}起，样本极小"}
+                    "limitation": f"来源单元导出历史仅{max((r.get('data_date') for uid in STRATEGY_UNITS for r in unit_exchange.read_output_history(uid, mode=self.mode)), default='?')}起，样本极小"}
         best = ranking[0] if ranking else None
         item = {
             "symbol": "WEEKLY:" + (raw[0]["evidence"]["pick_date"] if raw else "-"), "name": "策略效果周评",
             "score": None,
             "reason": ("；".join(f"{r['unit']}：均收益{r['avg_ret_pct']:+.2f}%（{r['samples']}样本）" for r in ranking)
                        or "无可用样本"),
-            "evidence": {"ranking": ranking}, "source_ids": ["pool:outputs_history", "sina_kline"],
+            "evidence": {"ranking": ranking}, "source_ids": ["unit_exports:history", "sina_kline"],
             "source_timestamp": "weekly", "risks": ["首周样本极小，仅供参考"],
             "invalid_conditions": [],
         }
