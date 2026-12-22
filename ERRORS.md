@@ -316,6 +316,7 @@
 - 13:22首个计划时点后回查（北京时间13:24及13:25）仍无`schedule`事件记录；main上的工作流文件存在且active，cron `22 5 * * 1-5`对应北京时间13:22。暂未发现配置/默认分支错误，不能把未出现的回执归因于某个具体根因。GitHub官方说明schedule在负载高时可能延迟或丢弃，继续观察13:32及后续时点：https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows。
 - 13:32计划时点后（北京时间13:32）再次查询仍无schedule事件。最新分支push触发的18个工作流在13:34回查时均处于queued（包括fact-lineage-tests与all-market-live-test）；这说明Actions队列当前拥堵，可能增加schedule延迟，但尚无证据证明它是唯一根因。继续观察13:36及后续时点，不做配置性猜测。
 - 13:36计划时点后（北京时间13:36）回查仍无schedule事件；fact-lineage-tests Run 50982166241与all-market-live-test Run 50982166226仍queued。当前更符合Actions队列积压下的延迟/漏触发现象，但因果关系仍待后续自然回执验证。
+- 13:41计划时点后再次回查，仍无schedule事件。此时18个push触发workflow已全部结束（17 success、1 failure；failure为已定位并修正的U15旧测试预期），说明队列已消化；因此schedule未触发不能再单纯归因于队列积压，继续检查schedule事件/默认分支配置与GitHub平台延迟。
 
 
 ### E-49 全市场真实行情摘要错误读取source字段（2026-12-22，已修复并验证）
@@ -326,27 +327,28 @@
 - 验证：新增test_live_market_summary_reads_source_from_quality_and_keeps_missing_source_time；Runner 50979492397 / job 157383879950 Success，日志确认该测试通过。
 - 防止误判：测试明确断言source_timestamp仍为missing时，不得用collected_at代替。
 
-### E-50 U14全市场事实缺少可证明的源时间（2026-12-22，观察中）
+### E-50 U14全市场事实缺少可证明的源时间（已确认源端限制，保持missing）
 
 - 现象：真实U14行情采集5582只、56页、失败0、重复0、对账差0，但market_all.source_timestamp为missing；同轮indexes.source_timestamp可记录真实时间。
-- 当前代码证据：core/sources.py的market_page()保留每条行情的ticktime；units/u14_market_feed.py写入market_all时仍显式传入source_timestamp=missing。因此当前是事实时间元数据缺口，不是行情行数或分页覆盖失败。
-- ticktime样例形如10:58:59，仅含时分秒、不含日期；第三方接口探查资料不替代实时源验证。不得把采集日期拼接后冒充源端完整时间戳。U14合成CLI测试已验证逐行ticktime保留、事实级source_timestamp仍missing；Runner 50979695846 / job 157384547414 Success。
-- 可用的备用源线索：core/sources.py:tencent_quotes()在腾讯字段f[30]含完整14位日期时间时，能生成逐股票source_timestamp；但U14仅在新浪主源无行时才调用腾讯降级重建，当前新浪主路径没有使用这组时间。合成适配器测试验证20261222132345解析为2026-12-22 13:23:45；Runner 50980572819 / job 157387420284 Success。此结果只验证解析逻辑，不代表真实全市场腾讯备用源已运行或完成覆盖率验证。
-- 处理原则：先用真实返回样本验证，再决定按行保存source_timestamp或形成有证据的聚合时间；不得把collected_at当作source_timestamp，不得因此阻断其他单元。
-- 状态：未修复、未关闭；等待专门采样与统计证据。
+- 真实源探针：Runner 50982166200 / job 157392593680 Success；Sina rank market_count=5582，样本行ticktime为13:36:44（仅时分秒），探针明确记录rank rows可能不含源交易日期/时间，必须保留missing。indexes quote返回5条且有完整时间戳样例13:36:48/13:36:50。
+- 单股快照探针：Runner 50982166208 / job 157392594000 Success；Sina HQ对2个指定股票返回source_date=2026-12-22、source_time=13:34:56、source_timestamp=2026-12-22 13:34:56。此结果只证明按股票请求的HQ快照可提供完整时间，不能推导5582只rank全市场行均有同样时间。
+- 备用源线索：腾讯quotes适配器可从完整14位字段解析逐股票source_timestamp，合成测试Runner 50980572819 / job 157387420284 Success；但U14仅在新浪主源无行时才调用腾讯降级重建，当前新浪rank主路径没有使用腾讯时间。
+- 结论：不是分页/采集故障，而是新浪rank数据契约不提供完整源时间。当前将market_all.source_timestamp保持missing、行级ticktime原样保留，是正确且已验证的处理；不得拼接采集日期伪造源时间。若未来需要全市场完整时间戳，需另行评估全市场报价源的覆盖率、时间一致性与请求成本。
+- 状态：源端限制已确认，安全处理完成；作为替代全市场时间源的数据能力待办继续观察，不阻断单元运行。
 
-### E-51 下游单元把时分秒/日期值写入source_timestamp（2026-12-22，修复验证中）
+### E-51 下游单元把时分秒/日期值写入source_timestamp（已修复并验证，2026-12-22）
 
 - 现象：真实U14新浪全市场行只提供时分秒ticktime；U01/U02/U03/U04/U06/U07/U08/U09/U12/U13/U16/U19/U20/U21直接把ticktime写入source_timestamp。U17读取sina_quotes时错误读取不存在的ticktime；U18在实时报价缺失、回退market_all行时也可能把time-only ticktime写入source_timestamp。U10公告列表页无发布时间，却把today_str()日期写入source_timestamp；U15可能把仅时分秒或hk realtime写入该字段；U22/U23/U24/U25把归档/复盘日期或周期标签写入source_timestamp。
 - 根因：各单元局部复制时间字段，未统一遵循数据时间三分离；把时分秒、日期或周期标签当成完整源时间戳。
 - 修复：core/sources.py新增quote_source_timestamp()，仅接受完整YYYY-MM-DD HH:MM:SS/ISO日期时间，或明确date+time组合；time-only ticktime返回missing。相关行情策略单元、U17/U18/U15/U22改用该规范化函数；U10无发布时间时写missing，U23/U24/U25的日期/周期信息不再写入源时间字段。不改策略评分、筛选、阈值或推荐判断。
-- 测试：新增规范化测试；更新U01–U09、U17/U18与U08私有持仓隔离测试，区分完整source_timestamp与time-only ticktime。首次CI Run 50982166241失败原因仅为U15旧测试仍期待time-only值写入source_timestamp；修正测试为missing并断言原time仍保留在evidence后，Runner 50982671014 / job 157394245065 Success。日志确认规范化测试、U08、U15、U18及其余单元runtime测试通过，编译和导入步骤通过。
-- 状态：E-51代码与专项测试已修复验证；全市场真实隔离Runner 50982166226仍在运行，等待确认所有公开单元回执。
+- 专项CI：Runner 50982671014 / job 157394245065 Success。时间规范化测试通过；U08私有持仓隔离测试通过；U15外盘测试通过；U18盘中回归测试通过；其余runtime测试、编译与模块导入步骤通过。
+- 真实隔离验收：Runner 50982166226 / job 157392593500 Success。26个公开单元，24 success、2按职责/时段skipped、0 failed；missing_units/unexpected_units均为空。U14采集5582只、56页、失败0、重复0、对账差0；U18 afternoon/replay=false运行12只、quote_fail=0、minute_fail=0、alerts=12；production_state_dbs=[]、production_shared_outputs=[]。
+- 状态：已修复并通过专项CI与全市场真实行情隔离Runner；无需改策略规则。
 
-### E-52 分支push触发工作流扇出造成Actions队列积压（2026-12-22，流程修正中）
+### E-52 分支push触发工作流扇出造成Actions队列积压（已定位并缓解，2026-12-22）
 
-- 现象：在隔离分支逐文件连续提交时，单次push会触发该分支配置的多组单元Live Test、source probe、fact-lineage与all-market测试。最新代码提交对应的Run列表一次出现18个workflow，13:34时全部queued；截至13:36，fact-lineage Run 50982166241与all-market Run 50982166226仍queued。
-- 根因：本轮把相关文件拆成多次GitHub提交，触发重复的push工作流扇出；这属于本轮提交节奏不当，不是业务代码故障。高队列负载可能影响schedule时效，但尚未证明是13:22/13:32/13:36未见schedule回执的唯一原因。
-- 绕行：文档更新改用commit message包含[skip ci]；已验证文档提交c601bffcd03a3c122fc2d09713b6f974da232eb4的push事件未产生新workflow runs。后续相关代码尽量合并成一次最小提交，再用一组完整CI和all-market Runner验收。
-- 限制：当前连接的GitHub工具未提供取消queued workflow run的操作；不冒险修改/禁用小艺已有工作流，不要求用户手动取消。先等待现有队列自然执行并回读。
-- 状态：文档提交扇出已抑制；新测试文件提交只触发fact-lineage-tests（Run 50982671014），已Success；旧的all-market Runner 50982166226仍在运行，历史队列尚未完全消化。
+- 现象：最新广泛代码提交一次触发18个workflow；逐文件提交又造成多个push事件重复扇出。最初18个workflow最终17 success、1 failure（U15旧测试预期），已修正。
+- 根因：本轮相关文件拆成多次GitHub提交，触发多组Live Test/source probe/fact-lineage/all-market工作流重复排队；属于本轮提交节奏不当，不是业务代码故障。
+- 绕行：文档更新改用commit message包含[skip ci]；验证文档提交d8a81aa89142e21335dd90f02f8c239e18822737的push事件未产生新workflow runs。后续代码修改尽量合并为一个最小提交，再用一组完整CI和all-market Runner验收。
+- 限制：当前连接的GitHub工具未提供取消queued workflow run的操作；未关闭或修改小艺已有工作流。
+- 状态：本轮18个工作流均已结束；fact-lineage最终Run 50982671014与all-market Runner 50982166226均Success，队列已消化。后续继续按批量提交与文档[skip ci]纪律执行。
