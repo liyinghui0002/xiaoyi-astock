@@ -2106,3 +2106,12 @@ Candidate-T必须区分“策略研究观察资格”与“当前具备日内做
 4. 全市场共享bar审计逐条核验interval_minutes、bucket_start、分钟覆盖、当前/前一bar完整性及delta状态；不能只检查数组存在。
 5. U14的source_time_rows/full_datetime/time_only/missing必须来自同一source_time_audit分类结果，避免source_time单字段计数和source_timestamp完整证据不一致。
 6. 本轮专项CI Run `51037930353` completed/success；all-market Run `51037873816`待完成，不能提前宣称真实全市场bar审计通过。
+
+
+### 61.6 bar覆盖与源时间精度修正的全市场最终回执
+
+- fact-lineage Run `51037930353` completed/success：覆盖同一分钟多秒tick、分钟缺口、partial delta拒绝、共享bar审计反例，以及Tencent full_datetime无source_time字段的精度分类。
+- all-market Run `51037873816` completed/success：26公开单元24 success、2 skipped、0 failed；U09共享bar审计10/10唯一、日期与market_all fact_version一致、malformed=[]；5m 100条、30m 60条。
+- U14 5,582行、56/56页成功、对账差0；time_only=5,582、full_datetime=0、missing=0，source_time_rows=5,582、source_time_missing=0。
+- 本轮来源全部是Sina rank，没有腾讯fallback行；完整时间戳字段的处理由混合源fixture验证。
+- U09 forward label与U07跨日复盘为0是隔离新库无历史样本的预期；生产状态DB/共享输出为空。此回执不证明生产自然schedule长期稳定。
