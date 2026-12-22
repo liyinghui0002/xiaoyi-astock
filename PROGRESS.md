@@ -1,9 +1,9 @@
 # 小艺选股做T · 进度一览表（实时更新）
 
-> 最后更新：2026-12-23 01:42（北京时间）｜U13适配器版本留痕与THS/Eastmoney来源风险复核完成，fixture CI 117项/28组通过；新版全市场隔离复验进行中。
+> 最后更新：2026-12-23 01:44（北京时间）｜U13适配器版本留痕、来源风险审计、117项fixture CI及新版全市场隔离Runner全部通过。
 
 > **更新约定**：每完成一个大框架 / 一个单元 / 一次架构级修复，本表立即更新并推送 GitHub。
-> 最后更新：2026-12-23 01:42（北京时间）｜版本：v2.1.2 + GPT隔离分支事实谱系/候选T前瞻回标/共享bar完整度与源时间审计/U13可选供应商估算/adapter version provenance
+> 最后更新：2026-12-23 01:44（北京时间）｜版本：v2.1.2 + GPT隔离分支事实谱系/候选T前瞻回标/共享bar完整度与源时间审计/U13可选供应商估算/adapter version provenance
 
 ---
 
@@ -1226,5 +1226,14 @@
 - 每条vendor evidence与vendor_flow_audit新增adapter_version，避免升级后无法回溯字段映射版本；source tests新增版本留痕用例。
 - THS即时排行历史上有13列/字段名漂移问题（AKShare issues #5130/#5777）；现有provider调用异常隔离，THS失败不阻断Eastmoney尝试或U13原代理。
 - 最新fact-lineage Run 51125341990（push）/51125364649（PR）success，117项/28组；U13 source tests 10/10，U13 CLI tests 3/3。
-- adapter_version代码基线SHA bedcb7b54ba40cb175b94f544bb42e66d601088c的all-market Runner 51125259195仍in_progress；待最终回执。此前Run 51123739414已验证默认关闭供应商时26个公开单元24 success/2 skipped/0 failed，U13 25条watch、10/10分钟请求成功、生产库与共享输出均未写入。
+- adapter_version代码基线SHA bedcb7b54ba40cb175b94f544bb42e66d601088c的all-market Runner 51125259195 completed/success：26个公开单元24 success、2职责/时段skipped、0 failed；U13 25条watch、10/10分钟请求成功、vendor_flow disabled_by_default；U09 1/3/6分钟窗各10条，5m 100/30m 60；U14 5,582行/56页；production_state_dbs=[]、production_shared_outputs=[]。此前Run 51123739414已验证默认关闭供应商时26个公开单元24 success/2 skipped/0 failed，U13 25条watch、10/10分钟请求成功、生产库与共享输出均未写入。
 - 真实THS/Eastmoney请求仍未启用；供应商数据继续unverified，不改变评分、排序或推荐阈值。
+
+### 2026-12-23｜U13 adapter_version版本的全市场隔离复验最终回执
+
+- all-market-live-test Run 51125259195 / Job 157881220086 completed/success，运行时代码SHA bedcb7b54ba40cb175b94f544bb42e66d601088c。
+- 26个公开单元全部有回执：24 success、2职责/时段skipped、0 failed；U08私有持仓排除。
+- U13 v2.1.0 success，发布25条watch，minute_ok=10/minute_fail=0；vendor_flow.enabled=false、status=disabled_by_default、records=0，确认adapter_version新增字段未影响默认代理路径，未发起THS/Eastmoney请求。
+- U09 1/3/6分钟窗各10条观察，source_unavailable=0、minute_fail=0；共享bar 10/10标的唯一、5m 100条/30m 60条、malformed=[]。
+- U14 5,582行/56页；来源时间全部time_only，full_datetime=0、missing=0。
+- isolation：production_state_dbs=[]、production_shared_outputs=[]；真实行情事实+test隔离模式，不是生产schedule。
