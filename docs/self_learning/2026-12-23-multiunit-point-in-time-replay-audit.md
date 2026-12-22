@@ -207,3 +207,10 @@ runtime-data当前仅有以下历史全市场事实日期：
 - 四份证据包所有记录补充 `collected_at=2026-12-23`。这意味着它们是事后收集的公开历史证据，不代表系统在2024年实际已采集/消费；ReplayContext按双时间戳规则会排除这类历史系统消费假设。
 - 新增 `scripts/validate_replay_evidence.py` 与 `tests/test_replay_evidence_temporal_integrity.py`，校验每条证据的公开时间、采集时间和case截面顺序。后续新增证据必须通过该校验。
 - CI已验证：push run `51151659648` / Job `157973500478`与PR run `51151680067` / Job `157973576966`均SUCCESS，22/22通过，包含证据包时间校验、26消费者未来数据拒绝和六单元同步合成回放。四票完整多单元真实历史盲测仍未执行。
+
+
+### 9. U13滚动资金窗口准备
+- 新增U13专属研究 helper `units/u13_fund_flow_windows.py`，按完整交易日计算3/5/10/20日净额、净额/成交额加权比例、正负日和方向；缺日返回insufficient_data。
+- 默认要求系统在as_of前已采集；另提供显式的公共历史重建模式，不能冒充系统当时已消费。
+- 数据源能力审计见`docs/self_learning/2026-12-23-u13-fund-flow-data-source-review.md`。AKShare近100交易日限制不够单独覆盖一年；iFinD历史接口支持日/30分钟/5分钟但需要授权；Fuyao接口仅限端内；上交所Level-2可提供原始逐笔但不是“主力资金”分类。
+- Actions run `51152345221` / Job `157975894885` SUCCESS，29/29通过。尚无四票目标年份完整资金流原始序列，当前计算器仅完成研究计算与合成测试，未接入生产。
