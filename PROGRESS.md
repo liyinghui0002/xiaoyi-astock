@@ -1,7 +1,7 @@
 # 小艺选股做T · 进度一览表（实时更新）
 
 > **更新约定**：每完成一个大框架 / 一个单元 / 一次架构级修复，本表立即更新并推送 GitHub。
-> 最后更新：2026-12-23（北京时间）｜版本：v2.1.2 + U28独立自动观察入口（PR #33研究分支，未进入main生产触发）
+> 最后更新：2026-12-23（北京时间）｜版本：v2.1.2 + U28独立自动观察已合入main（等待首次schedule运行回执）
 
 ---
 
@@ -59,7 +59,7 @@
 | U25 | u25_monthly_review | 每月复盘与升级研究 | ✅ v2 完成 | |
 | U26 | u26_self_learning | 自我学习与案例知识 | ✅ v2 完成 | |
 | U27 | u27_notify | 推荐展示与用户通知 | ✅ v2 完成 | |
-| U28 | u28_pre_layout | 低位反复异动与资金预布局观察 | 🧪 研究原型 | Top80+全市场快照事件队列；新增prelayout独立组/10:25 cron/watchdog补跑/手动入口/隔离测试；Run 51176304162 42/42通过；PR未合并，生产未触发 |
+| U28 | u28_pre_layout | 低位反复异动与资金预布局观察 | 🧪 独立研究观察（自动入口已启用） | Top80+全市场快照事件队列；工作日10:25独立cron、watchdog补跑、dispatch已合入main；PR #33 merge `86d47df`；CI 45/45；等待首次生产schedule回执及跨workflow状态回读 |
 
 ## 四、v2 相比 v1（repo/astock）的关键修复
 
@@ -397,11 +397,11 @@
 
 
 
-## U28独立运行入口补充（2026-12-23）
+## U28独立运行入口补充（2026-12-23，已合入main）
 
 - ci/run_group.py新增prelayout独立组，仅运行u28_pre_layout；GROUPS[all]包含该组，但U28不加入intraday/daily/close/afterhours组。
 - 新增10:25 UTC+8 schedule、watchdog在10:25—11:30窗口补跑、workflow_dispatch选项和tests/test_u28_independent_schedule.py。
-- 代码已提交研究分支，等待CI。schedule workflow只在默认分支生效；PR #33未合并前不代表生产调度已经启用。
+- PR #33已于2026-12-23合入main（merge `86d47df146ef81477223b9bf4895bd4fd168828a`）；默认分支现包含独立10:25 schedule、prelayout组、watchdog补跑和workflow_dispatch。首次生产schedule回执仍待观察。
 
 
 
@@ -416,13 +416,21 @@
 - U14新增ellendan/a-share-prices：页面声明10,946,343行、2.79GB、2005-01-04至2026-03-03、不复权价，含OHLCV/涨跌停价/成交额/股本市值；但主板范围、2025-04后缺ST/停牌标记且仅保留未停牌记录，不能替代全市场/完整交易状态。页面SHA仅为声明，未下载复算。
 
 
-## U28独立自动观察推进状态（2026-12-23，覆盖旧版“未加入定时分组”描述）
+## U28独立自动观察推进状态（2026-12-23，已合入main）
 
 - **定位**：U28仍为独立研究观察单元，不计入U01–U27正式生产单元；不改U03/U04/U06/U07评分，不进入其他单元组，不得影响其他单元。
-- **独立入口**：研究分支`gpt/pre-layout-radar-u28-20261223`已具备`prelayout`独立组、工作日10:25（UTC+8）cron、watchdog 10:25–11:30补跑及workflow_dispatch入口。
+- **独立入口**：上述`prelayout`独立组、工作日10:25（UTC+8）cron、watchdog 10:25–11:30补跑及workflow_dispatch入口已随PR #33合入main（merge `86d47df`）。
 - **持久化路径**：U28自己的`data/units/u28_pre_layout/state.sqlite`；`ci/snapshot.py`会复制各单元`state.sqlite`到`runtime-data`快照，明确排除`state.test.sqlite`。新增测试验证U28状态文件会被纳入快照且测试库/U08私有目录不被复制。
 - **已验证**：调度隔离CI Run 51176304162 / Job 158058869042 SUCCESS，42/42；最新研究测试Run 51177883147 / Job 158064383853 SUCCESS。
-- **尚未验证**：PR未合并main，schedule尚未生产触发；真实market_all新鲜度、U28私有SQLite跨运行回读、20日同时间槽基线预热、队列积压与连续运行稳定性均未取得生产回执。不得写成“自动观察已上线”。
-- **下一步**：保持PR Draft/open；先完成测试库手动运行和状态回读验证，等待用户明确授权合并后才会启用默认分支schedule。
+- **尚未验证**：默认分支已启用schedule配置，但尚无首次U28 schedule生产run回执；真实market_all新鲜度、U28私有SQLite跨workflow回读、20日同时间槽基线预热、队列积压与连续运行稳定性仍待验收。不得把“定时配置已合入”写成“连续观察已验收”。
+- **下一步**：首次工作日10:25自动触发后核对run/job日志、U28状态库快照与下一轮restore回读；检查market_all日期/采集时间、20日同槽基线预热和pending队列；不要求用户每天手动启动。
 
 - U28运行状态快照隔离回归补充：新增`test_u28_private_state_is_in_runtime_snapshot_but_test_and_u08_data_are_not`，验证U28生产`state.sqlite`与config进入runtime-data打包、`state.test.sqlite`不进入、U08私有持仓目录排除。Actions Run 51185141916 / Job 158089565169 SUCCESS。该项是打包逻辑测试，不等于已发生真实U28生产跨workflow回读。
+
+
+## U28启用与合并回执（2026-12-23）
+
+- 用户已明确授权合并并启用。PR #33由Draft转Ready后，发现main新增`tests/test_pre_layout_signal.py`造成同路径冲突；以main最新HEAD为父提交重建研究分支快照，合并双方时间戳/ST回归测试。
+- 第一次合并CI暴露测试方法缩进错误，已按日志修复；最终Actions Run 51186030183 / Job 158092647739 SUCCESS、Run 51186040815 / Job 158092682219 SUCCESS，均45/45。
+- PR #33 squash merge成功，merge commit `86d47df146ef81477223b9bf4895bd4fd168828a`；main现已包含U28独立组、10:25 cron、watchdog、dispatch和状态快照规则。
+- 当前仍待首次schedule生产运行回执及跨workflow SQLite回读；不得将CI 45/45等同于生产连续运行验收。
