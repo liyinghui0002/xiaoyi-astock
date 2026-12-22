@@ -1,0 +1,90 @@
+"""Four real evidence units replay on one synthetic as-of slice; all writes remain unit-local."""
+import unittest
+
+from core.replay import ReplayContext
+from units.u10_announcement import U10Announcement
+from units.u11_theme_sentiment import U11ThemeSentiment
+from units.u12_risk_profile import U12RiskProfile
+from units.u13_fund_flow import U13FundFlow
+
+
+AS_OF = "2024-08-23T15:05:00+08:00"
+CUTOFF = "2024-08-23T15:00:00+08:00"
+
+
+def market_rows():
+    return [
+        {"symbol": "sh600611", "code": "600611", "name": "大众交通", "amount": 1.6e9,
+         "nmc": 2.2e10, "pe": 25, "pb": 1.2, "change_pct": 2.0, "price": 5.0,
+         "turnover": 8.0, "volume": 2e8, "high": 5.1, "low": 4.8, "prev_close": 4.9},
+        {"symbol": "sz002261", "code": "002261", "name": "拓维信息", "amount": 1.1e9,
+         "nmc": 1.4e10, "pe": 80, "pb": 4.0, "change_pct": 1.0, "price": 10.8,
+         "turnover": 9.2, "volume": 1e8, "high": 11.0, "low": 10.3, "prev_close": 10.7},
+        {"symbol": "sh600839", "code": "600839", "name": "四川长虹", "amount": 1.9e9,
+         "nmc": 2.8e10, "pe": 30, "pb": 1.8, "change_pct": 3.0, "price": 5.04,
+         "turnover": 8.8, "volume": 3e8, "high": 5.1, "low": 4.8, "prev_close": 4.9},
+        {"symbol": "sz000158", "code": "000158", "name": "常山北明", "amount": 8e8,
+         "nmc": 1.5e10, "pe": 100, "pb": 3.5, "change_pct": 0.5, "price": 8.0,
+         "turnover": 4.0, "volume": 9e7, "high": 8.1, "low": 7.8, "prev_close": 7.96},
+    ]
+
+
+def snapshot(kind, payload):
+    return {"kind": kind, "data_date": "2024-08-23", "source_timestamp": CUTOFF,
+            "source_available_at": CUTOFF, "collected_at": CUTOFF,
+            "fact_id": f"synthetic:{kind}:2024-08-23", "payload": payload}
+
+
+class SynchronizedUnitReplayTests(unittest.TestCase):
+    def test_u10_u11_u12_u13_run_independently_on_same_asof(self):
+        facts = {
+            "market_all": snapshot("market_all", market_rows()),
+            "boards_concept": snapshot("boards_concept", [
+                {"board_code": "BK_AI", "name": "人工智能", "kind": "concept",
+                 "chg_pct": 2.5, "amount": 2e10, "count": 30,
+                 "lead_name": "样例龙头", "lead_chg_pct": 8.0}]),
+            "boards_industry": snapshot("boards_industry", [
+                {"board_code": "BK_SOFT", "name": "软件开发", "kind": "industry",
+                 "chg_pct": 1.8, "amount": 1e10, "count": 20,
+                 "lead_name": "样例软件", "lead_chg_pct": 5.0}]),
+        }
+        source_fixtures = {}
+        for code in ("600611", "002261", "600839", "000158"):
+            url = f"http://vip.stock.finance.sina.com.cn/corp/go.php/vCB_AllBulletin/stockid/{code}.phtml"
+            source_fixtures[url] = {"body": "<html></html>",
+                                    "source_available_at": CUTOFF, "collected_at": CUTOFF}
+
+        units = [
+            U10Announcement(mode="test"),
+            U11ThemeSentiment(mode="test"),
+            U12RiskProfile(mode="test"),
+            U13FundFlow(mode="test"),
+        ]
+        units[0].params.update({"from_pool_units": [], "max_symbols": 4, "max_per_symbol": 5})
+        units[3].params.update({"top_n": 4, "minute_sample": 0})
+
+        receipts = []
+        try:
+            for unit in units:
+                ctx = ReplayContext(unit_id=unit.unit_id, as_of=AS_OF, facts=facts,
+                                    source_fixtures=source_fixtures, case_id="four-stock-sync-smoke",
+                                    code_version="test-fixture")
+                receipt = unit.run(replay_context=ctx)
+                receipts.append(receipt)
+                self.assertEqual(receipt["status"], "success", receipt)
+                self.assertEqual(receipt["replay"]["as_of"], AS_OF)
+                self.assertFalse(receipt["replay"]["live_network_allowed"])
+                self.assertFalse(receipt["published_to_pool"])
+                self.assertTrue(receipt.get("replay_publication_suppressed"))
+                self.assertTrue(receipt["replay"]["consumed_fact_refs"])
+        finally:
+            for unit in units:
+                unit.store.conn.close()
+
+        self.assertEqual([r["unit_id"] for r in receipts],
+                         ["u10_announcement", "u11_theme_sentiment",
+                          "u12_risk_profile", "u13_fund_flow"])
+
+
+if __name__ == "__main__":
+    unittest.main()
