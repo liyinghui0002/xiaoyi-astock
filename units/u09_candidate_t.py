@@ -240,7 +240,7 @@ class U09CandidateT(UnitBase):
     name = "Candidate-T 非持仓做T候选单元"
     cycle = "intraday"
     expected_phases = None
-    rule_version = "v2.1.0"
+    rule_version = "v2.1.1"
     description = "非持仓候选与潜在领涨对象的做T适配评估与持续跟踪（不依赖用户持仓）"
     default_params = {
         "subscribe_units": ["u01_leader", "u02_second_leader", "u03_old_leader",
