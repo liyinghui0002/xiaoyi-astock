@@ -40,6 +40,14 @@ class FakeCloseFailure(FakeSuccess):
         raise OSError("close failed")
 
 
+class FakeSkippedCloseFailure(FakeSuccess):
+    def run(self):
+        return {"unit_id": "fake", "status": "skipped"}
+
+    def close(self):
+        raise OSError("close failed")
+
+
 class TestRunnerIsolation(unittest.TestCase):
     def test_constructor_failure_is_returned_as_unit_receipt(self):
         result = _run_one("fake", FakeConstructorFailure, "test", False)
@@ -58,6 +66,11 @@ class TestRunnerIsolation(unittest.TestCase):
         self.assertEqual(result["failure_stage"], "close")
         self.assertEqual(result["previous_status"], "success")
         self.assertEqual(result["cleanup_error_type"], "OSError")
+
+    def test_close_failure_after_skipped_run_is_still_failed(self):
+        result = _run_one("fake", FakeSkippedCloseFailure, "test", False)
+        self.assertEqual(result["status"], "failed")
+        self.assertEqual(result["previous_status"], "skipped")
 
     def test_failure_does_not_prevent_next_unit_from_running(self):
         calls = []
