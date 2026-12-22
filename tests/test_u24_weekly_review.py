@@ -32,7 +32,8 @@ class U24WeeklyReviewTests(unittest.TestCase):
         with patch("units.u24_weekly_review.pool.read_output_history",
                    side_effect=lambda uid, mode="normal": [self.pick] if uid == "u01_leader" else []), \
              patch("units.u24_weekly_review.sources.sina_kline", return_value=self.rows):
-            result = self.unit.analyze({"params": self.unit.params})
+            params = {**self.unit.params, "horizon_days": 2}
+            result = self.unit.analyze({"params": params})
 
         self.assertEqual(result["coverage"]["evaluated"], 1)
         self.assertEqual(result["coverage"]["pending"], 0)
