@@ -53,7 +53,9 @@ class U13FundFlowWindowTests(unittest.TestCase):
     def test_date_only_source_time_is_conservatively_end_of_day(self):
         data = rows(20)
         data[-1]["source_available_at"] = "2024-08-20"
-        result = aggregate_fund_flow_windows(data, "2024-08-20T15:05:00+08:00")
+        data[-1]["collected_at"] = "2024-08-21T00:00:00+08:00"
+        result = aggregate_fund_flow_windows(
+            data, "2024-08-20T15:05:00+08:00", require_collected_by_asof=False)
         self.assertEqual(result["rejected"]["source_not_yet_public"], 1)
         self.assertEqual(result["windows"]["20"]["status"], "insufficient_data")
 
@@ -66,7 +68,9 @@ class U13FundFlowWindowTests(unittest.TestCase):
     def test_intraday_after_cutoff_is_not_visible(self):
         data = rows(20)
         data[-1]["source_available_at"] = "2024-08-21T18:00:00+08:00"
-        result = aggregate_fund_flow_windows(data, "2024-08-20T15:05:00+08:00")
+        data[-1]["collected_at"] = "2024-08-21T18:01:00+08:00"
+        result = aggregate_fund_flow_windows(
+            data, "2024-08-20T15:05:00+08:00", require_collected_by_asof=False)
         self.assertEqual(result["rejected"]["source_not_yet_public"], 1)
         self.assertEqual(result["windows"]["20"]["status"], "insufficient_data")
 
