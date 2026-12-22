@@ -521,3 +521,10 @@
 
 - **23/27个单元完成完整CLI隔离运行验证：U01–U23全部通过**。U23已完成合成CLI测试、U14/U19真实数据驱动的共享池历史汇总；注册表契约测试通过，E-41关闭。
 - U24每周策略效果评估、U25月度复盘、U26自我学习、U27推荐展示与用户通知仍待推进。
+
+
+### U24每周策略效果评估单元（合成CLI与真实日线Runner待验）
+
+- 新增 tests/test_weekly_review_runtime.py：真实CLI run u24_weekly_review --test，使用多策略历史推荐和固定日线样本验证去重、跨策略归属、N日收益计算、策略排名、best_unit、无历史时skipped与测试/生产隔离。
+- 新增 ci/run_weekly_review_live_test.py 与独立工作流 weekly-review-live-test：在测试共享池注入明确标记的历史候选，U24真实调用新浪日线K线接口，回读样本日线、基准收盘、最新收盘、收益、source_timestamp与策略排名；只写test数据库/池。
+- Runner待回读。
