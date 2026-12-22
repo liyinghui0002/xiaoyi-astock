@@ -51,8 +51,7 @@ class PreLayoutSignalTests(unittest.TestCase):
                 "payload": [{"symbol": "sh600000", "code": "600000", "name": "样例股",
                              "amount": 100000000, "price": 5.0, "change_pct": 1.0,
                              "turnover": 3.2, "ticktime": "15:00:00"}]}
-        with patch("units.u28_pre_layout.facts.read_fact", return_value=fact), \\
-             patch("units.u28_pre_layout.sources.sina_kline", return_value=make_bars()):
+        with patch("units.u28_pre_layout.facts.read_fact", return_value=fact), patch(\n                "units.u28_pre_layout.sources.sina_kline", return_value=make_bars()):
             result = unit.analyze({"params": unit.default_params})
         self.assertEqual(result["status"], "success")
         self.assertEqual(result["coverage"]["universe_eligible"], 1)
