@@ -48,6 +48,7 @@ class ReplayContext:
     code_version: str = "unknown"
     case_id: str = ""
     require_collected_by_asof: bool = True
+    evidence_mode: str = "strict_archived"
     _consumed_facts: list[dict[str, Any]] = field(default_factory=list, init=False)
     _consumed_outputs: list[dict[str, Any]] = field(default_factory=list, init=False)
     _source_requests: list[str] = field(default_factory=list, init=False)
@@ -60,8 +61,12 @@ class ReplayContext:
             raise ValueError("unit_id required")
         if self.require_collected_by_asof is not True:
             raise ValueError(
-                "retrospective_reconstruction_must_use_pit_backtest_engine"
+                "retrospective_reconstruction_must_use_explicit_evidence_mode"
             )
+        if self.evidence_mode not in {
+            "strict_archived", "public_reconstruction", "proxy_reconstruction"
+        }:
+            raise ValueError("replay_evidence_mode_unknown")
 
     @contextmanager
     def activate(self, unit_id: str | None = None) -> Iterator["ReplayContext"]:
@@ -89,12 +94,25 @@ class ReplayContext:
         if requested_date and data_date != _day(requested_date):
             self._missing.append(f"date_mismatch:{kind}:{data_date}")
             return None
+        basis = item.get("availability_basis")
         if not _not_after(available, cutoff):
             self._missing.append(f"unverified_availability:{kind}:{available or 'missing'}")
             return None
-        if self.require_collected_by_asof and not _not_after(collected, cutoff):
-            self._missing.append(f"not_archived_by_asof:{kind}:{collected or 'missing'}")
-            return None
+        if self.evidence_mode == "strict_archived":
+            if basis not in {"provider_timestamp", "official_publication_timestamp"}:
+                self._missing.append(f"unverified_availability_basis:{kind}:{basis or 'missing'}")
+                return None
+            if not _not_after(collected, cutoff):
+                self._missing.append(f"not_archived_by_asof:{kind}:{collected or 'missing'}")
+                return None
+        elif self.evidence_mode == "public_reconstruction":
+            if basis not in {"provider_timestamp", "official_publication_timestamp"}:
+                self._missing.append(f"unverified_public_availability_basis:{kind}:{basis or 'missing'}")
+                return None
+        elif self.evidence_mode == "proxy_reconstruction":
+            if basis != "conservative_policy_proxy" or not item.get("assumption_ref"):
+                self._missing.append(f"proxy_availability_assumption_missing:{kind}")
+                return None
         ref = {"kind": kind, "data_date": data_date, "source_available_at": available,
                "collected_at": item.get("collected_at"), "fact_id": item.get("fact_id")}
         self._consumed_facts.append(ref)
@@ -148,16 +166,35 @@ class ReplayContext:
             self._missing.append(f"future_or_unknown_source:{url}")
             from .httputil import FetchError
             raise FetchError(f"replay blocked source not available by as_of: {url}")
-        if self.require_collected_by_asof and not _not_after(fixture.get("collected_at"), cutoff):
-            self._missing.append(f"source_not_archived_by_asof:{url}")
-            from .httputil import FetchError
-            raise FetchError(f"replay source was not archived by as_of: {url}")
+        basis = fixture.get("availability_basis")
+        if self.evidence_mode == "strict_archived":
+            if basis not in {"provider_timestamp", "official_publication_timestamp"}:
+                self._missing.append(f"source_availability_basis_unverified:{url}")
+                from .httputil import FetchError
+                raise FetchError(f"replay source availability basis missing: {url}")
+            if not _not_after(fixture.get("collected_at"), cutoff):
+                self._missing.append(f"source_not_archived_by_asof:{url}")
+                from .httputil import FetchError
+                raise FetchError(f"replay source was not archived by as_of: {url}")
+        elif self.evidence_mode == "public_reconstruction":
+            if basis not in {"provider_timestamp", "official_publication_timestamp"}:
+                self._missing.append(f"source_public_availability_basis_unverified:{url}")
+                from .httputil import FetchError
+                raise FetchError(f"replay source public availability basis missing: {url}")
+        elif self.evidence_mode == "proxy_reconstruction":
+            if basis != "conservative_policy_proxy" or not fixture.get("assumption_ref"):
+                self._missing.append(f"source_proxy_assumption_missing:{url}")
+                from .httputil import FetchError
+                raise FetchError(f"replay source proxy assumption missing: {url}")
         return str(fixture["body"])
 
     def receipt(self) -> dict[str, Any]:
         return {"case_id": self.case_id, "unit_id": self.unit_id, "as_of": self.as_of,
                 "code_version": self.code_version, "require_collected_by_asof": self.require_collected_by_asof,
-                "evidence_mode": "strict_archived", "historical_input_archive_check": "passed",
+                "evidence_mode": self.evidence_mode,
+                "historical_input_archive_check": (
+                    "passed" if self.evidence_mode == "strict_archived" else "not_applicable"
+                ),
                 "actual_unit_consumption_proven": False,
                 "consumed_fact_refs": copy.deepcopy(self._consumed_facts),
                 "consumed_output_refs": copy.deepcopy(self._consumed_outputs),
