@@ -79,8 +79,8 @@ class U11ThemeSentiment(UnitBase):
         coverage = {"boards_total": len(allb), "concept": len(con), "industry": len(ind),
                     "fact_date": data_date,
                     "acquisition": {
-                        "concept": "shared_pool" if con_fact and con_fact.get("kind") else "independent_fallback",
-                        "industry": "shared_pool" if ind_fact and ind_fact.get("kind") else "independent_fallback",
+                        "concept": ("independent_fallback" if (con_fact or {}).get("quality", {}).get("acquisition_path") == "u11_independent_fallback" else "shared_pool"),
+                        "industry": ("independent_fallback" if (ind_fact or {}).get("quality", {}).get("acquisition_path") == "u11_independent_fallback" else "shared_pool"),
                     },
                     "limitation": "社媒讨论/传闻无合规公开源可接入；当前仅板块级价格/成交额题材热度，传闻不采信、不编造"}
         return {"status": "success", "boxes": {"raw": raw, "watch": watch, "exit": exit_box},
