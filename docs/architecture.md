@@ -110,3 +110,8 @@
 - U09：六个订阅策略来源全部fresh，missing/stale=0；26条watch事件，其中10条T eligible、16条研究观察；1/3/6窗口各10条observed，minute_fail=0。
 - 隔离：production_state_dbs=[]、production_shared_outputs=[]、test_shared_pool_exists=true。
 - 结论：E-66跨组U09后置刷新、E-67共享输出谱系、E-68全量重复U14导致同日快照分叉，均已在隔离全市场Runner中得到对应验证。生产自然schedule长期稳定性与源端source_timestamp仍未验证/解决。
+
+
+### E-68状态回读修正
+
+全量验收重复U14造成的同日不同market_all事实版本已修复并由Run `51016828692`验证：U14只运行一次置于全量组首位，所有下游消费者唯一fact_version与U14最终事实一致；生产组及cron不变。
