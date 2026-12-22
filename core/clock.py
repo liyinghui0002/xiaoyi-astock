@@ -22,10 +22,18 @@ PHASES = [
 
 
 def now_sh() -> datetime:
+    # Historical unit replay uses its fixed as_of clock for all strategy-side timestamps.
+    from .replay import active_replay
+    replay = active_replay()
+    if replay is not None:
+        return replay.as_of_datetime.astimezone(SH)
     return datetime.now(SH)
 
 
 def now_iso() -> str:
+    from .replay import active_replay
+    if active_replay() is not None:
+        return now_sh().isoformat(timespec="seconds")
     return now_sh().strftime("%Y-%m-%d %H:%M:%S")
 
 
