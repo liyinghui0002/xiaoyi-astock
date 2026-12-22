@@ -53,7 +53,7 @@
 | U06 | u06_demon_radar | 妖股情报雷达 | ✅ v2 完成 | |
 | U07 | u07_omission_scan | 遗漏对照体/曲线美扫描 | ✅ v2 完成 | |
 | U08 | u08_position_t | Position-T 持仓做T | ✅ v2 完成 | 持仓为私有数据，不发布到池；永不上公共 Runner |
-| U09 | u09_candidate_t | Candidate-T 非持仓做T | ✅ v2 完成 | 候选来源=池中各单元公开输出 |
+| U09 | u09_candidate_t | Candidate-T 非持仓做T | ✅ v2 完成 | 候选来源=直接读取各选股单元 exports |
 | U10 | u10_announcement | 公告/公司事件/政策情报 | ✅ v2 完成 | 新浪公告源已验证可用 |
 | U11 | u11_theme_sentiment | 题材/产业链/社会舆情 | ✅ v2.1 完成 | 板块热度可用；社媒/传闻无合规公开源，不采信不编造 |
 | U12 | u12_risk_profile | 公司历史与风险档案 | ✅ v2 完成 | |
@@ -63,11 +63,11 @@
 | U16 | u16_prewarm | 交易日预热 | ✅ v2 完成 | |
 | U17 | u17_auction | 集合竞价观察 | ✅ v2 完成 | |
 | U18 | u18_intraday_scan | 盘中动态扫描 | ✅ v2 完成 | |
-| U19 | u19_double_check | 二次扫描与复核 | ✅ v2 完成 | 只读池 outputs，意见不删候选 |
+| U19 | u19_double_check | 二次扫描与复核 | ✅ v2 完成 | 直连来源单元 exports，意见不删候选 |
 | U20 | u20_afternoon_watch | 午后动态观察 | ✅ v2 完成 | |
 | U21 | u21_tail_watch | 尾盘观察 | ✅ v2 完成 | |
 | U22 | u22_close_archive | 收盘归档与当日复盘 | ✅ v2 完成 | 归档+回放 |
-| U23 | u23_daily_review | 每日策略复盘 | ✅ v2 完成 | 只读池 |
+| U23 | u23_daily_review | 每日策略复盘 | ✅ v2 完成 | 直连来源单元 exports |
 | U24 | u24_weekly_review | 每周策略效果评估 | ✅ v2 完成 | 收益按推荐日对齐日线（E-24） |
 | U25 | u25_monthly_review | 每月复盘与升级研究 | ✅ v2 完成 | |
 | U26 | u26_learning | 自我学习与案例知识 | ✅ v2 完成 | 案例按推荐日对齐日线分级（E-24） |
@@ -103,8 +103,8 @@
 ### 已核实的实际进展
 
 - **27 个单元代码均已存在**：units/ 下可见 U01–U27 对应实现文件；注册表与执行入口已纳入仓库。
-- **生产运行状态确有持久化**：runtime-data 分支包含 26 个非私有单元的 state.sqlite、共享池 outputs 事件流及 2026-12-21 行情/板块 facts；U08 持仓做T未上传，符合“私有持仓不进入公共 Runner/仓库”的设计。
-- **实际产出可回读**：reports/daily_brief_2026-12-21.md 已生成，含主线龙头、补涨替补、老龙头、妖股雷达、公告、复核、每日复盘等单元输出；共享池对应 outputs/events.jsonl 存在。
+- **生产运行状态确有持久化**：runtime-data 分支包含 26 个非私有单元的 state.sqlite、各单元 exports 事件流及 2026-12-21 行情/板块原始 facts；U08 持仓做T未上传，符合“私有持仓不进入公共 Runner/仓库”的设计。
+- **实际产出可回读**：reports/daily_brief_2026-12-21.md 已生成，含主线龙头、补涨替补、老龙头、妖股雷达、公告、复核、每日复盘等单元输出；各来源单元自己的 exports/events.jsonl 存在。
 - **部署工作流已存在且启用**：.github/workflows/scheduled-run.yml 已配置交易日 cron 与手动触发；工作流状态为 active。
 - **手动运行有成功证据**：当前可见的两次 Actions 运行均为 workflow_dispatch，状态 success；最近一次运行的 restore、分组运行、runtime-data 回传、简报提交、回执上传步骤均成功。简报时间为北京时间 23:34–23:37。
 
@@ -312,7 +312,7 @@
 - **已核实的部署排队点**：scheduled-run.yml 使用 workflow 级 concurrency.group: xiaoyi-runtime、cancel-in-progress: false，不同 cron 与手动触发共享同一并发组；最多一个运行中和一个 pending，新触发会替换旧 pending（默认 queue: single），存在时段触发被替换的风险。
 - **状态写入风险**：每次运行 restore 同一个 runtime-data 快照；save 将全量允许中转数据打成单根提交并 force 更新 runtime-data。直接放开并发可能造成旧快照覆盖新状态。报告还会尝试提交 main，存在并发 push 冲突风险。
 - **已核实的重复采集**：U14 被放入 auction/intraday/close/afterhours，每次执行均重新采集全市场分页、指数和板块；U01 读取板块 facts 后仍自行请求板块成分股及预筛候选 K 线。
-- **共享池当前边界**：facts 已共享 U14 的市场/指数/板块事实，outputs 共享单元公开结论；尚未形成板块成分股、个股 K 线等通用原始事实的统一缓存/新鲜度契约。
+- **共享池当前边界**：facts 已共享 U14 的市场/指数/板块事实，单元 exports 保存各自整理成果；尚未形成板块成分股、个股 K 线等通用原始事实的统一缓存/新鲜度契约。
 - **限速边界**：httputil 的锁与 0.12 秒节流只作用于单个 Python 进程；不能限制多个 Actions runner 之间的总请求速率。
 - **锁审计**：UnitBase 文件锁按单元目录隔离，单元 SQLite 独立；本轮未发现跨单元全局数据库锁。
 - **决策**：当前 workflow 全局 concurrency 同时承担 runtime-data 状态安全保护，尚不能安全删除。本轮只记录根因和分阶段方案，不改 cron、不放开并发、不改变业务单元清单/评分/状态，不引入中央调度。
