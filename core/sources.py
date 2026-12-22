@@ -168,8 +168,14 @@ def tencent_quotes_with_report(
 
 
 def tencent_quotes(symbols: list[str]) -> dict[str, dict[str, Any]]:
-    """兼容旧调用方：返回成功批次快照；失败批次由with_report版本局部隔离。"""
-    return tencent_quotes_with_report(symbols)[0]
+    """兼容旧调用方：任一批次失败仍抛FetchError；U14显式使用with_report做局部恢复。"""
+    quotes, report = tencent_quotes_with_report(symbols)
+    if report["batches_fail"]:
+        raise FetchError(
+            f"Tencent quote batches failed: {report['failed_batch_indexes']} "
+            f"({len(quotes)}/{len(symbols)} symbols returned)"
+        )
+    return quotes
 
 # --------------------------------------------------------------- 新浪排行接口（全市场分页）
 
