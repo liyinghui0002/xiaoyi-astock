@@ -18,7 +18,7 @@ def validate_file(path: Path) -> list[str]:
     errors: list[str] = []
     for case in obj.get("cases", []):
         cutoff = day(case["as_of"])
-            for index, evidence in enumerate(case.get("evidence", [])):
+        for index, evidence in enumerate(case.get("evidence", [])):
             label = f"{path.name}:{case.get('symbol')}:{index}"
             available = evidence.get("source_available_at")
             collected = evidence.get("collected_at")
