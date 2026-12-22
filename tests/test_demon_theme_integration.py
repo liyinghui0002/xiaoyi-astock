@@ -43,6 +43,7 @@ class DemonThemeIntegrationTests(unittest.TestCase):
             patch.object(config, "LOGS", logs),
             patch.object(facts, "POOL_TEST", shared_test),
             patch.object(pool, "POOL_TEST", shared_test),
+            patch.object(pool, "today_str", return_value="2026-12-22"),
         ):
             config.ensure_dirs()
             facts.write_fact(
