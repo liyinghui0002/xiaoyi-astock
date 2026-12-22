@@ -112,6 +112,39 @@ def main():
         signal_metrics = {str(h): max_drawdown_and_mfe(signal_idx, bars, h)
                           for h in (5, 10, 20, 60)}
 
+    # Consecutive signal-day episodes are summarized separately to distinguish
+    # a one-day false start from persistent/repeated observation windows.
+    signal_indices = [idx for idx, day in eval_rows
+                      if daily[next(i for i, x in enumerate(daily) if x["date"] == day.isoformat())]["signal"]]
+    episodes = []
+    for idx in signal_indices:
+        if not episodes or idx > episodes[-1]["last_idx"] + 1:
+            episodes.append({"first_idx": idx, "last_idx": idx})
+        else:
+            episodes[-1]["last_idx"] = idx
+    episode_summaries = []
+    for ep in episodes:
+        first_idx = ep["first_idx"]
+        first_day = bars[first_idx]["day"]
+        row = next(x for x in daily if x["date"] == first_day)
+        episode_summaries.append({
+            "start_date": first_day,
+            "end_date": bars[ep["last_idx"]]["day"],
+            "signal_days": ep["last_idx"] - ep["first_idx"] + 1,
+            "first_day_score": row.get("score"),
+            "first_day_events": row.get("events", []),
+            "forward_outcomes": {str(h): max_drawdown_and_mfe(first_idx, bars, h)
+                                 for h in (5, 10, 20, 60)},
+        })
+
+    surge_days = []
+    for idx, day in eval_rows:
+        if idx > 0:
+            pct = (bars[idx]["close"] / bars[idx-1]["close"] - 1) * 100
+            if pct >= 9.5:
+                surge_days.append({"date": day.isoformat(), "change_pct": round(pct, 2),
+                                   "close": bars[idx]["close"]})
+
     report = {
         "title": "常山北明000158 U28 point-in-time replay",
         "symbol": SYMBOL, "evaluation_start": START.isoformat(), "evaluation_end": END.isoformat(),
@@ -122,11 +155,14 @@ def main():
             "signal_function_receives_only_prefix_through_evaluation_day": True,
             "future_rows_used_only_for_post_signal_outcome_metrics": True,
             "historical_market_all_universe_snapshots_available": False,
+            "historical_source_series_is_downloaded_now_and_may_reflect_provider_revisions_or_corporate_action_adjustments": True,
         },
         "first_signal": first_signal,
         "first_60_session_breakout": breakout,
         "first_limit_like_surge_ge_9_5pct": surge,
         "first_signal_forward_outcomes": signal_metrics,
+        "signal_episodes": episode_summaries,
+        "all_limit_like_surge_days_ge_9_5pct": surge_days,
         "signal_days": sum(1 for x in daily if x["signal"]),
         "daily": daily,
         "limitations": [
