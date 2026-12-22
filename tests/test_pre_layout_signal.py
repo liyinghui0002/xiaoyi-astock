@@ -1,7 +1,9 @@
 """U28 预布局信号纯计算测试：合成OHLCV数据，不依赖网络。"""
 import unittest
 from unittest.mock import patch
+
 from units.u28_pre_layout import analyze_pre_layout, U28PreLayout
+
 
 def make_bars(n=120, impulses=(35, 65, 92)):
     rows, close = [], 20.0
@@ -24,6 +26,7 @@ def make_bars(n=120, impulses=(35, 65, 92)):
                      "open": close * 0.995, "high": close * 1.01,
                      "low": close * 0.99, "close": close, "volume": volume})
     return rows
+
 
 class PreLayoutSignalTests(unittest.TestCase):
     def test_repeated_low_zone_impulses_create_watch_signal(self):
@@ -51,7 +54,7 @@ class PreLayoutSignalTests(unittest.TestCase):
                 "payload": [{"symbol": "sh600000", "code": "600000", "name": "样例股",
                              "amount": 100000000, "price": 5.0, "change_pct": 1.0,
                              "turnover": 3.2, "ticktime": "15:00:00"}]}
-        with patch("units.u28_pre_layout.facts.read_fact", return_value=fact), patch(\n                "units.u28_pre_layout.sources.sina_kline", return_value=make_bars()):
+        with patch("units.u28_pre_layout.facts.read_fact", return_value=fact), patch("units.u28_pre_layout.sources.sina_kline", return_value=make_bars()):
             result = unit.analyze({"params": unit.default_params})
         self.assertEqual(result["status"], "success")
         self.assertEqual(result["coverage"]["universe_eligible"], 1)
@@ -63,6 +66,7 @@ class PreLayoutSignalTests(unittest.TestCase):
         result = analyze_pre_layout(make_bars(60), min_bars=80)
         self.assertFalse(result["eligible"])
         self.assertEqual(result["reason"], "insufficient_bars")
+
 
 if __name__ == "__main__":
     unittest.main()
