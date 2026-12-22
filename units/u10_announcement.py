@@ -104,6 +104,7 @@ class U10Announcement(UnitBase):
                                          "categories": i["evidence"]["categories"],
                                          "retrieved_at": i.get("retrieved_at"),
                                          "bulletins": [{"title": b.get("title"), "url": b.get("url"),
+                                                        "publish_date": b.get("publish_date", "missing"),
                                                         "category": _classify(b.get("title") or "")}
                                                        for b in (i["evidence"].get("bulletins") or [])[:5]]}
                                         for i in raw],
