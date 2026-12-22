@@ -2,6 +2,7 @@
 import contextlib
 import io
 import json
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -86,9 +87,18 @@ class CloseArchiveRuntimeTests(unittest.TestCase):
                 payload = json.loads(test_output.read_text(encoding="utf-8"))["payload"]
                 self.assertEqual(payload["kind"], "close_archive")
                 self.assertEqual(set(payload["facts"]), {"market_all", "boards_concept", "boards_industry"})
-                archived = {x["unit"] for x in payload["outputs"]}
+                self.assertEqual(payload["units_published"], 3)
+                db = sqlite3.connect(unit_dir / "state.test.sqlite")
+                try:
+                    row = db.execute("SELECT evidence_snapshot FROM events WHERE run_id=? AND box='watch'", (receipt["run_id"],)).fetchone()
+                finally:
+                    db.close()
+                evidence = json.loads(row[0])
+                archived = {x["unit"] for x in evidence["outputs"]}
+                self.assertEqual(set(evidence["facts_index"]), {"market_all", "boards_concept", "boards_industry"})
                 self.assertEqual(archived, {"u01_leader", "u15_global_review", "u20_afternoon_watch"})
                 self.assertNotIn("u22_close_archive", archived)
+                self.assertNotIn("must remain public-output payload only", json.dumps(evidence, ensure_ascii=False))
 
     def test_u22_missing_daily_facts_degrades_without_crashing(self):
         with tempfile.TemporaryDirectory(prefix="xiaoyi-u22-empty-") as tmp:
