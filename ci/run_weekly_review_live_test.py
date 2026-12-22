@@ -18,6 +18,7 @@ import cli  # noqa: E402
 import core.config as config  # noqa: E402
 import core.facts as facts  # noqa: E402
 import core.pool as pool  # noqa: E402
+from core import sources  # noqa: E402
 
 
 def main() -> int:
@@ -81,6 +82,20 @@ def main() -> int:
                         "last_close": evidence.get("last_close"), "ret_pct": evidence.get("ret_pct"),
                         "method_note": evidence.get("method_note"),
                     })
+            kline_order = {}
+            for symbol in ("sh600000", "sz000001"):
+                try:
+                    sample = sources.sina_kline(symbol, datalen=10)
+                except sources.FetchError:
+                    sample = []
+                kline_order[symbol] = {
+                    "rows": len(sample),
+                    "first_day": sample[0].get("day") if sample else None,
+                    "last_day": sample[-1].get("day") if sample else None,
+                    "first_close": sample[0].get("close") if sample else None,
+                    "last_close": sample[-1].get("close") if sample else None,
+                    "sample_days": [x.get("day") for x in sample[:3]] + [x.get("day") for x in sample[-3:]],
+                }
             output_file = shared_test / "outputs" / "u24_weekly_review" / "latest.json"
             output = json.loads(output_file.read_text(encoding="utf-8"))["payload"] if output_file.exists() else {}
             summary = {
@@ -90,6 +105,7 @@ def main() -> int:
                 "published_to_pool": receipt.get("published_to_pool"),
                 "selfcheck_ok": (receipt.get("selfcheck") or {}).get("ok"),
                 "ranking": output.get("ranking") or [],
+                "kline_order": kline_order,
                 "best_unit": output.get("best_unit"),
                 "observations": observations,
                 "isolation": {
