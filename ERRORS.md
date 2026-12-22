@@ -36,8 +36,6 @@
 | E-25 | 分组 Runner 的单元隔离只覆盖 `UnitBase.analyze()`；构造、参数配置、`run()` 外围及 `close()` 异常可能直接终止循环，导致后续独立单元未启动 | 单元基座之外的生命周期异常向 `ci/run_group.py` 冒泡；Runner 注释承诺局部隔离但实现未覆盖完整生命周期 | 新增 `_run_one()` 包裹每个单元的构造/配置/运行/关闭；异常转为该单元回执并继续下一个单元；关闭异常显式记录；组状态支持 partial；新增隔离与调度映射回归测试 |
 | E-26 | 多个独立触发共用 workflow 全局并发组；默认最多一个运行中和一个 pending，新 pending 替换旧 pending；runtime-data 全量快照又限制安全并发 | workflow concurrency 限制同组并发且默认替换 pending；快照保存为单根 force-push，缺少可并发合并的分片写入协议 | 先补触发/pending 替换/运行/快照耗时观测；共享池扩展为带新鲜度的公共原始事实缓存；消费者缓存未命中自行补采；之后再设计 runtime-data 分片与串行汇聚，未完成冲突测试前保留全局 concurrency |
 
-| E-26 | 多个独立触发共用 workflow 全局并发组；默认最多一个运行中和一个 pending，新 pending 替换旧 pending；runtime-data 全量快照又限制安全并发 | workflow concurrency 限制同组并发且默认替换 pending；快照保存为单根 force-push，缺少可并发合并的分片写入协议 | 先补触发/pending 替换/运行/快照耗时观测；共享池扩展为带新鲜度的公共原始事实缓存；消费者缓存未命中自行补采；之后再设计 runtime-data 分片与串行汇聚，未完成冲突测试前保留全局 concurrency |
-
 ## 二、通用防错规则（接手必读）
 
 1. **公共层零业务**：`core/` 只放取数、存储、契约、纯计算；任何选股/评分/阈值语义必须放进具体单元。
