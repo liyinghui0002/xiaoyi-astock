@@ -714,3 +714,21 @@
 
 - fact-lineage Run 51032721966 completed/success；当前价格为0时cross_day_reviewed=0、cross_day_review_pending=1、无history事件，原始raw可留待后续重试。
 - 真实跨日复盘效果仍需后续交易日数据验证；不能把合成测试说成实际复盘收益。
+
+
+### E-74最终验证补充（CI+全市场共享bar机器审计通过）
+
+- fact-lineage Run 51032721966 completed/success；bar连续性、首根无基线、午休/缺口、累计重置、重复tick、NaN价格测试通过。
+- all-market Run 51033233779 completed/success；u09_shared_bar_fact_audit.ok=true，10/10标的唯一，market_all fact_version匹配，5m 100条、30m 60条，malformed=[]。
+- 成交量额delta仍是供应商累计值差分，不代表已验证的交易所逐笔成交口径。
+
+### E-75最终验证补充（源时间精度机器审计通过）
+
+- fact-lineage Run 51033302594 completed/success，source_time_evidence三类分类和逐source计数审计测试通过。
+- all-market Run 51033233779 completed/success；source_time_audit总数与逐source总数均与5,582行情行一致：full_datetime=0、time_only=5,582、missing=0，来源全部为Sina rank。
+- 结论是源端只提供time-only，不是完整源端时间覆盖；source_timestamp继续missing。
+
+### E-76最终验证补充（CI通过；真实跨日数据待成熟）
+
+- fact-lineage Run 51032721966 completed/success；无效当前价格保持pending且不产生history事件。
+- all-market Run 51033233779中cross_day_reviewed=0，原因是全新隔离库没有前一交易日历史事件；这不代表真实跨日效果已验证。
