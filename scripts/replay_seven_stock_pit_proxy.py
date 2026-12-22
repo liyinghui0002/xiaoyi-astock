@@ -266,9 +266,16 @@ def make_fact(day: str, next_day: str, rows: list[dict], manifest: dict,
 def box_for_target(unit, run_id: str, code: str) -> dict | None:
     for box in ("raw", "watch", "candidate", "recommend", "pending"):
         for row in unit.store.box_events(box, run_id=run_id, limit=200):
-            if str(row.get("symbol", "")).endswith(code):
-                return {"box": box, "score": row.get("independent_score"),
-                        "status": row.get("current_status"), "reason": row.get("reason")}
+            # UnitStore returns sqlite3.Row, not dict; use key indexing.
+            keys = set(row.keys())
+            symbol = row["symbol"] if "symbol" in keys else ""
+            if str(symbol).endswith(code):
+                return {
+                    "box": box,
+                    "score": row["independent_score"] if "independent_score" in keys else None,
+                    "status": row["current_status"] if "current_status" in keys else None,
+                    "reason": row["reason"] if "reason" in keys else None,
+                }
     return None
 
 
