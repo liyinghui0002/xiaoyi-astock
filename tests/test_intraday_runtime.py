@@ -106,7 +106,8 @@ class IntradayRuntimeTests(unittest.TestCase):
                 finally:
                     db.close()
                 saved_by_symbol = dict(saved)
-                self.assertEqual(saved_by_symbol[symbols[0]], "synthetic-sina-10:05")
+                self.assertEqual(saved_by_symbol[symbols[0]], "2026-12-22 10:05:00")
+                self.assertEqual(saved_by_symbol[symbols[1]], "missing")
 
     def test_u18_replay_mode_uses_fact_fallback_without_live_quote_request(self):
         with tempfile.TemporaryDirectory(prefix="xiaoyi-u18-replay-") as tmp:
