@@ -88,5 +88,30 @@ class AIFeedbackTests(unittest.TestCase):
             self.assertEqual(len(normal_unit.read_ai_feedback(unit_id="U01")), 1)
 
 
+    def test_tampered_feedback_is_rejected_on_read(self):
+        import json
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "pool.jsonl"
+            append_feedback(path, sample())
+            row = json.loads(path.read_text(encoding="utf-8").splitlines()[0])
+            row["raw_opinion"] = "被篡改但保留旧摘要"
+            path.write_text(json.dumps(row, ensure_ascii=False) + "\\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "content hash mismatch"):
+                read_feedback(path)
+
+    def test_tampered_feedback_cannot_suppress_a_valid_retry(self):
+        import json
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "pool.jsonl"
+            append_feedback(path, sample())
+            row = json.loads(path.read_text(encoding="utf-8").splitlines()[0])
+            row["raw_opinion"] = "被篡改但保留旧摘要"
+            path.write_text(json.dumps(row, ensure_ascii=False) + "\\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "content hash mismatch"):
+                append_feedback(path, sample())
+            self.assertEqual(len(path.read_text(encoding="utf-8").splitlines()), 1)
+
+
+
 if __name__ == "__main__":
     unittest.main()
