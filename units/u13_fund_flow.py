@@ -19,7 +19,7 @@ class U13FundFlow(UnitBase):
     rule_version = "v2.0.0"
     description = "统一口径的资金/量能公共事实（代理口径，标注局限）"
     default_params = {"top_n": 25, "minute_sample": 10}
-    uses_facts = ("market_all", "historical_fund_flow")
+    uses_facts = ("market_all",)
 
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
         p = ctx["params"]
