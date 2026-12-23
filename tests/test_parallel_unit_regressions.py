@@ -10,6 +10,14 @@ from units.u19_double_check import U19DoubleCheck
 
 
 class ParallelUnitRegressionTests(unittest.TestCase):
+    def test_unsupported_unit_mode_fails_closed_before_state_path_is_created(self):
+        with patch("core.unit.unit_dir") as unit_dir:
+            with self.assertRaisesRegex(ValueError, "unsupported unit mode"):
+                U09CandidateT(mode="research")
+            with self.assertRaisesRegex(ValueError, "unsupported unit mode"):
+                U09CandidateT(mode="unknown")
+            unit_dir.assert_not_called()
+
     def test_u09_uses_its_own_configured_watchlist(self):
         unit = U09CandidateT.__new__(U09CandidateT)
         unit.mode = "test"
