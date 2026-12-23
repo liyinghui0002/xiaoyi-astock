@@ -1262,3 +1262,17 @@ U26在已有推荐案例和后续表现追踪基础上，逐步扩展：
 ### 历史回放的外部来源边界
 
 历史as_of回放期间，公告、新闻、资金、分钟和其他外部来源只能通过ReplayContext读取已注入且时间戳有效的source fixture；缺少fixture时标记missing_or_blocked，不允许实时网络回退。公告实际披露时间、source_available_at和collected_at分别保存；缺少披露时间的记录进入pending，不用采集日代替披露日。
+
+
+## U13/U14历史事实供给、点时边界与独立缺口处理（2026-12-23）
+
+- U13 `fund_flow_daily` 必须保存供应商、flow_definition、amount_unit、data_date、`source_available_at`、`collected_at`及逐股覆盖；资金流供应商分类估算不能等同真实主力账户净流。
+- U13的3/5/10/20日窗口只使用完整且时间有效的交易日记录；缺日为insufficient_data，不补0。新浪历史源缺少可靠成交额时，净额窗口可单独存在，成交额占比保持UNKNOWN；成交额、换手和VWAP只作为独立代理。
+- U14以 `market_kline_daily_<symbol>` 保存逐股历史，以 `market_kline_daily` 保存索引，以 `market_history_gaps` 保存未覆盖与失败原因；全市场快照成功不等于全市场日线历史齐备。
+- 通过当前公开接口补回的历史K线必须标记 `public_history_reconstruction`；它不能证明系统在过去的as_of时点已经拥有该数据。历史回放只消费当时已归档且时间不晚于as_of的事实，禁止实时回源。
+- 缺失源、部分覆盖和单元局部失败均通过partial/UNKNOWN/pending与风险提示表达；不设置全局启动门禁，不得阻断其他单元。全局启动门禁只可作为文档中的反例，不作为运行控制。
+
+
+### U13资金流生产者的股票归属与唯一性
+
+每次供应商资金流请求必须将返回记录绑定到请求中的canonical symbol，不能信任未核验的响应symbol作为跨股票归属依据。每个symbol/data_date只允许一条有效历史资金记录；同日重复不得静默合并或填0，必须由数据质量检查暴露。测试运行需隔离单元私有观察状态，保证样本universe可复现。
