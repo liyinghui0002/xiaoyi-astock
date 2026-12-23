@@ -1,0 +1,34 @@
+name: U26 AI unit-comparison tests
+
+on:
+  push:
+    branches: [gpt/u26-ai-unit-comparison-20261223]
+    paths:
+      - "core/ai_feedback.py"
+      - "units/u26_learning.py"
+      - "tests/test_ai_feedback_comparison.py"
+      - ".github/workflows/u26-ai-comparison-tests.yml"
+  pull_request:
+    branches: [gpt/company-multiunit-blueprint-20261223]
+    paths:
+      - "core/ai_feedback.py"
+      - "units/u26_learning.py"
+      - "tests/test_ai_feedback_comparison.py"
+      - ".github/workflows/u26-ai-comparison-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  comparison-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run U26 AI comparison and existing feedback regressions
+        run: |
+          python3 -m unittest discover -s tests -p "test_ai_feedback_comparison.py" -v
+          python3 -m unittest discover -s tests -p "test_ai_feedback.py" -v
