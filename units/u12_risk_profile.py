@@ -103,7 +103,7 @@ class U12RiskProfile(UnitBase):
                     "missing_profile_symbols": missing_profile_symbols,
                     "limitation": "历史诉讼/监管处罚/曾用名明细待接入公告与监管数据源；缺失市值/估值字段或公司档案时只报告已有风险，不得将无标记解释为无风险"}
         return {"status": "partial" if missing_fields or missing_profile_symbols else "success",
-                "boxes": {"raw": raw, "risk": risk, "background": background}, "coverage": coverage,
+                "boxes": {"raw": raw, "risk": risk, "history": background}, "coverage": coverage,
                 "publish": {"kind": "risk_profile",
                             "high_risk": [{"symbol": i["symbol"], "name": i["name"],
                                            "flags": i["evidence"]["flags"][:3]} for i in risk[:20]],
