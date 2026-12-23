@@ -457,3 +457,12 @@
 - **修复**：回读文件并将字面量`\\n`替换为实际换行，修复提交`4b59914af7d329627a327a27003e4b6960c6b517`。
 - **验证状态**：修复提交已触发新的锚点回放workflow；待该精确HEAD的运行结果回读后，才能标记修复验证完成。此前失败run保留，不以新run覆盖历史。
 - **防复发**：生成Python代码时优先使用完整原文模板；提交前回读变更区块并检查反斜杠、引号、缩进；脚本类任务除通用单测外，必须运行对应真实入口workflow。
+
+
+## E-73：PIT adapter拒绝重新生成的fact身份/采集时间元数据（2026-12-23，已修复待回归）
+
+- **现象**：U03/U06七股代理回放Run `51230959967`失败，错误为`fact_metadata_mismatch:market_all:collected_at`；U10/U11/U12/U13锚点回放Run `51231151827`失败，错误为`fact_metadata_mismatch:historical_bulletins:fact_id`。
+- **根因**：迁移脚本建立EvidenceRecord时重新生成了`evidence_id`或`collected_at`，与其携带的原始fact中的`fact_id`、`collected_at`不一致。PIT adapter按设计拒绝这种元数据不一致，防止证据身份/采集时间被重写。
+- **修复**：两个脚本均改为直接沿用原始fact的`fact_id`、`collected_at`，并使用原fact时间构造EvidenceRecord；没有放宽adapter校验。修复提交：U03/U06 `458252c8bda6c5f03e0572ac02c8d71889e02a94`；U10–U13 `8c439c728b702de9af173d0fde067fabe2c2a490`。
+- **验证状态**：修复后PIT CI与两个真实回放workflow正在/待触发；必须回读同一最新HEAD的回放成功回执后才可关闭本错误。
+- **防复发**：manifest只能包装原始fact，不得重新生成证据ID、采集时间或来源身份；适配器metadata mismatch是正确保护，不可通过删除比较或放宽时序门禁绕过。
