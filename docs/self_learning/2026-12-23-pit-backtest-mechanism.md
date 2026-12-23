@@ -102,14 +102,14 @@
 - `U26Learning`：已移除自行抓取最新新浪K线推算历史推荐收益；只读取与case_id、推荐published_at精确匹配且已成熟的OutcomeLabel。没有标签保持pending，下一轮可重试；测试/生产案例库与标签库分开。
 - `core.clock`、`core.unit`与`core.pool`：单元策略计算和观察箱事件时间冻结在历史as_of；新发布输出使用带Asia/Shanghai时区的published_at；workflow实际启动/完成时间仍保留真实运行时间，二者不混淆。
 - `evaluate_labels()`：独立验证未来标签的时间顺序和标签可用时间。
-- `core/replay.py`：禁止`require_collected_by_asof=False`绕过；不再以source_timestamp替代source_available_at；拒绝无时区时间；增加严格归档/公众历史重建/代理重建三种显式模式，逐条回执记录消费证据来源；不把归档检查夸大为历史实际消费证明。
+- core/replay.py：禁止require_collected_by_asof=False绕过；不再以source_timestamp替代source_available_at；拒绝无时区时间；增加严格归档/公众历史重建/代理重建三种显式模式，逐条回执记录消费证据来源；不把归档检查夸大为历史实际消费证明。可选研究fact通过required=False读取，缺失单独进入optional_missing，不伪装成生产必需依赖。
 - `tests/test_pit_backtest_engine.py`与`tests/test_replay_context.py`：覆盖事后采集、未来可用时间、naive时间、未来代码、date_only代理、标签隔离、哈希篡改、重复版本、网络访问阻断等。
 
 ## 八、尚未完成的关键工作
 
 - U03/U06已接入QTrade历史行情fixture并完成七股T-20至T+20逐日代理回放；该输入源historical_pit_certified=false、historical_available_at=null，故170个唯一截面全部为PROXY_RECONSTRUCTION，不是STRICT_ARCHIVED或PUBLIC_RECONSTRUCTION，也不是历史系统当时真实消费回放。
 - 尚未完成点时universe/退市证券/历史ST/历史板块成员的统一快照schema与覆盖门。
-- 尚未接入原始公告修订版本、舆情首次发布时间、资金字段供应商原始定义和3/5/10/20日资金窗口。
+- U10/U11/U12/U13已增加各自独立的可选历史证据fact消费路径，并完成七股样本test-mode回放；仍缺原始公告修订版本、社媒原始首发、完整历史板块成员、资金字段供应商原始定义及覆盖七股的连续3/5/10/20日资金序列。仅葫芦娃有一组事后发布的3/5/10日供应商估算，20日缺失。
 - 尚未完成成本/滑点/涨跌停成交模型、组合持仓路径、purged walk-forward和样本外统计。
 - 进程内网络阻断适用于受信任测试适配器；不受信任代码必须放到OS/容器网络与文件系统沙箱。
 - 当前CI通过只证明引擎边界测试通过，不证明历史数据齐备或策略有收益优势。
@@ -125,7 +125,7 @@ P0：
 P1：
 5. 已完成第一版：U03/U06在mode=test下逐日适配；七股各41个交易日窗口、170个唯一截面，U03/U06各170次运行全部success；每个截面单独生成manifest并保存SHA、unit receipt及分箱/硬门结果。
 6. 待完成：取得完整点时universe、退市/暂停/ST/历史板块成员后再评估全市场TopN；当前QTrade覆盖集不能做全市场漏选结论。
-7. 接入U01板块成员、U10公告、U11题材舆情、U13资金和U12公司事实时，均按同一时间契约各自留证。
+7. 已完成第一版：U10公告、U11题材/新闻、U12公司背景、U13资金点观察分别映射到各自可选fact，由各单元独立读取并保留自己的history/观察箱；下一步补U01历史板块成员、U11社媒原始首发和U13完整资金序列。
 8. U26只消费带证据等级的回测回执，学习结论先作为候选规则，不能自动改写生产策略。
 
 ## 十、验收标准
@@ -180,3 +180,41 @@ P1：
 - 当前仓库的U10/U11/U12/U14/U28证据包主要覆盖前四只；U13只有少量单日资金观察，不能组成多周期资金序列；葫芦娃、日出东方、九阳股份的多单元证据仍缺。
 - 尚未建立交易成本/滑点/涨跌停可成交模型、组合持仓路径、purged walk-forward和最终留出集。
 - 本次没有修改main、生产状态库、shared_pool、生产schedule或真实交易行为。
+
+
+## 十二、七股多单元同as_of回放与未来证据隔离（2026-12-23）
+
+### 执行回执
+
+- GitHub Actions Run 51207116237，精确SHA 310c10567e5b688f700c86f0913e3fb48bd2f36d，SUCCESS。
+- 7个目标锚点 + 605199盘后追踪，共8个as_of切片；每个切片七只目标股7/7齐全；U10/U11/U12/U13各自独立调用，共32次test-mode单元运行。
+- Artifact：17609573343，seven-stock-multiunit-anchor-replay.zip；报告同时保存各单元本次run_id、coverage、consumed_fact_refs、可选缺失项及UnitStore本地证据行。
+- U03/U06仍使用单独的170个唯一as_of代理回放Run 51202798407；其4,422只QTrade覆盖集不能证明完整A股历史股票池。
+
+### 单元输入/状态
+
+- U10读取historical_bulletins：七股中按as_of可用的公告证据为2—5只；缺少匹配原文的股票保持missing，任一公告源失败则状态partial。
+- U11读取historical_theme_evidence：只把可核验新闻/题材证据写入history sidecar，不把新闻等同历史板块成分或社媒热度；没有历史boards_concept/boards_industry，故不生成板块分数，状态partial/insufficient_data。
+- U12读取historical_company_profile：公司报告/业务背景进入history sidecar；QTrade历史nmc、PE、PB缺失时状态partial，不把无风险标记解释为无风险。
+- U13读取historical_fund_flow：历史供应商/龙虎榜点观察单独写入history sidecar，不自动混入实时排名；历史分钟数据缺失、turnover/nmc缺失时状态partial。单元不会把成交额或价格变化冒充主力净流入。
+- 所有写入只发生在各单元state.test.sqlite；不写生产state.sqlite、不发布shared_pool、不修改生产schedule。
+
+### 未来证据排除检查
+
+9/9自动检查通过：
+1. 葫芦娃11-30风险公告未回填至11-27锚点，12-02 09:35追踪时可见。
+2. 葫芦娃12-02 09:32题材/市场复盘未回填至11-27，12-02 09:35追踪时可见。
+3. 葫芦娃12-02 09:32供应商资金流估算未回填至11-27，12-02 09:35追踪时可见。
+4. 日出东方11-20 18:08:16超充主题/公司反证仅在11-21 09:35可用。
+5. 日出东方龙虎榜首次发布时间未知，按首次核验日排除于2024-11-21截面。
+6. 九阳股份11-14 17:32:38龙虎榜晚于11-14 09:35决策时点，未进入该截面。
+
+葫芦娃盘后追踪中，U13读取到供应商口径3/5/10日估算净流入分别为8312.96/15150.41/14706.95万元，20日缺失；这些数值只在12-02 09:35之后可用，不是11-26锚点的已知信息。供应商分类不代表真实账户身份或全市场净流入。
+
+### 结果边界
+
+- 32次单元运行全部完成，但U10/U11/U12/U13均为partial或insufficient_data是预期结果，说明缺失证据没有被补0或伪装完整。
+- U10/U13的排序范围严格限定为七股样本，不能解释为全市场TopN；U03/U06另有4,422只QTrade覆盖集代理结果。
+- 当前代码test-mode消费公开历史证据，不证明小艺在历史时点真实采集/消费；所有QTrade行情仍为PROXY_RECONSTRUCTION。
+- 尚未完成U01历史板块成员、完整U11社媒首发、U13连续3/5/10/20资金序列、U14点时全市场/退市证券、U28三只新增样本、交易成本/滑点/涨跌停成交模型、purged walk-forward和最终留出集。
+- PR #38保持Draft/open/未合并main；没有修改生产调度、生产状态库或真实交易行为。
