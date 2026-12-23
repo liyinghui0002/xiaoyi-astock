@@ -563,3 +563,5 @@
 - 修复U26分析流程的一个逻辑缺口：即使没有新的小艺recommend案例，只要有新的AI逐单元研究结果，也会处理并写入对照账本，不再被“无新案例”提前return跳过。
 - 新增6项专项回归测试，覆盖严格对齐、弱对齐、快照冲突、缺少小艺输出、追加幂等、U26无推荐案例时仍处理AI对照。
 - 当前状态：代码已写入分支；Hosted CI尚待本分支push回执；未合并main、未触碰生产状态。
+
+- **持久化修复**：发现U26的cases.jsonl、multi_ai_selection_pool.jsonl和multi_ai_comparisons.jsonl原先不在ci/snapshot.py的runtime-data allowlist内，GitHub Actions临时Runner结束后会丢失。PR57已增加U26三类正式JSONL账本的显式持久化，严格排除*.test.jsonl及其他未列入白名单的私有文件；新增快照隔离测试。Hosted CI待复验。
