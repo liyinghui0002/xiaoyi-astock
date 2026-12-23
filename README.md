@@ -264,7 +264,7 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - 独立研究PR：[#38](https://github.com/liyinghui0002/xiaoyi-astock/pull/38)，当前Draft/open，未合并main；不进入U01–U28生产调度，不改生产策略或生产状态库。
 - PIT机制区分STRICT_ARCHIVED、PUBLIC_RECONSTRUCTION、PROXY_RECONSTRUCTION及historical_code/current_rules_counterfactual；来源可用时间、采集时间、单元实际消费回执分开记录。
 - U03/U06七股T-20至T+20代理回放：修订后Run [51208775853](https://github.com/liyinghui0002/xiaoyi-astock/actions/runs/51208775853) SUCCESS；170个唯一as_of、287个股票—交易日样本，生成1,435条延迟入场代理OutcomeLabel（T+1/3/5/10/20各287条，1,435 accepted / 0 rejected）；Artifact 17611770304。入场按决策日收盘延迟代理，不是实际09:35成交价；标签不进入正式学习账本。QTrade覆盖4,422只，非完整A股历史股票池。
-- U10/U11/U12/U13各自读取可选历史证据fact，在七股样本7个锚点+605199盘后追踪执行32次独立test-mode调用；Run [51207116237](https://github.com/liyinghui0002/xiaoyi-astock/actions/runs/51207116237) SUCCESS；9/9未来证据排除检查通过。各单元partial是因公告/板块/估值/分钟资金缺口而正确降级。
+- U10/U11/U12/U13各自读取可选历史证据fact，在七股样本7个锚点+605199盘后追踪执行32次独立test-mode调用；最新复核Run [51209933444](https://github.com/liyinghui0002/xiaoyi-astock/actions/runs/51209933444) SUCCESS；9/9未来证据排除检查通过，Artifact 17611341870。各单元partial是因公告/板块/估值/分钟资金缺口而正确降级。
 - 葫芦娃3/5/10日供应商资金估算只在2024-12-02 09:32发布，故只在12-02 09:35追踪截面可用，不能回填11-26锚点；20日数据缺失。
 - PIT CI [51208993316](https://github.com/liyinghui0002/xiaoyi-astock/actions/runs/51208993316) SUCCESS（68项分组测试）；U28研究回归 [51208993207](https://github.com/liyinghui0002/xiaoyi-astock/actions/runs/51208993207) SUCCESS（107/107）。
 - 详细证据矩阵：`docs/self_learning/2026-12-23-seven-stock-multiunit-evidence-matrix.md`；PIT规范与逐日结果：`docs/self_learning/2026-12-23-pit-backtest-mechanism.md`；总体架构见`docs/blueprint.md`第27章。
