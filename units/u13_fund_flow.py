@@ -45,12 +45,14 @@ class U13FundFlow(UnitBase):
                     minute_ok += 1
                 except sources.FetchError:
                     minute_fail += 1
+            turnover = s.get("turnover")
+            turnover_text = "UNKNOWN" if turnover is None else f"{turnover}%"
             item = {
                 "symbol": s["symbol"], "name": s["name"], "score": None,
-                "reason": (f"成交额{round(s['amount'] / 1e8, 2)}亿（全市场前列），换手{s['turnover']}%，"
+                "reason": (f"成交额{round(s['amount'] / 1e8, 2)}亿（全市场前列），换手{turnover_text}，"
                            f"涨{s['change_pct']}%"
                            + (f"，价格相对分时均价{bias:+.2f}%" if bias is not None else "")),
-                "evidence": {"amount": s["amount"], "turnover": s["turnover"],
+                "evidence": {"amount": s["amount"], "turnover": turnover,
                              "change_pct": s["change_pct"], "volume": s["volume"],
                              "price_vs_vwap_pct": bias, "fact_ref": fact_ref,
                              "data_limitation": "无主力净流入/龙虎榜源；以成交额、换手、价格相对分时均价偏离作代理"},
@@ -62,10 +64,12 @@ class U13FundFlow(UnitBase):
             raw.append({**item, "box": "raw"})
             watch.append({**item})
 
+        missing_fields = [field for field in ("turnover", "nmc")
+                          if any(row.get(field) is None for row in rows)]
         coverage = {"top_n": p["top_n"], "minute_ok": minute_ok, "minute_fail": minute_fail,
-                    "fact_date": fact["data_date"],
-                    "limitation": "资金口径限制：无主力净流入/龙虎榜数据源"}
-        return {"status": "success", "boxes": {"raw": raw, "watch": watch}, "coverage": coverage,
+                    "fact_date": fact["data_date"], "missing_fields": missing_fields,
+                    "limitation": "资金口径限制：无主力净流入/龙虎榜数据源；分钟数据缺失时只保留成交额/价格代理，不得解释为资金净流入"}
+        return {"status": "partial" if minute_fail or missing_fields else "success", "boxes": {"raw": raw, "watch": watch}, "coverage": coverage,
                 "publish": {"kind": "fund_flow",
                             "active": [{"symbol": i["symbol"], "name": i["name"],
                                         "amount_yi": round(i["evidence"]["amount"] / 1e8, 2),
