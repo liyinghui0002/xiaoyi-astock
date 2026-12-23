@@ -554,8 +554,8 @@
 | #38 PIT研究 | `52fb8cfe135a8949e25241e0c6f25e1f050b6aa5` / base main旧SHA | Run `51236378694`、`51236378907`成功 | Draft；45文件差异，非全部27单元覆盖 |
 | #39蓝图/U26基础 | `bc306ca446707fa356c6c34b7980ee334f3682da` / base main旧SHA | Run `51245056875`成功 | Draft；U26 AI反馈为代码原型，不等于外部AI生产接入 |
 | #54多AI采集协议 | `080b730d2c4f6cd9055730f2c5bcdd2a7a1d8c4a` / parent #39旧SHA | 当前HEAD无PR run | Draft；外部AI执行器/只读快照授权/自动归档未完成 |
-| #55研究模式隔离 | HEAD以PR元数据为准 / parent #42当前线 | Run `51251710216` / Job `158312452049`，117/117成功（测试SHA `62d38f1…`）；之后仅有进度文档/merge提交 | Draft；已追平父线；当前代码测试与后续文档HEAD差异需按changed paths判定 |
-| #56 watchdog | HEAD以PR元数据为准 / parent #42待同步至最新 | focused Run `51251091337` / Job `158310408094`，6/6成功（测试SHA `6cfad41…`）；全量127/127 Run `51247869457`绑定代码/测试SHA `1fcef650…` | Draft；已补回#52独有focused workflow；最新父线同步后需重跑focused与全量CI，E-104修复未部署 |
+| #55研究模式隔离 | HEAD以PR元数据为准 / parent #42当前线 | Run `51252722973` / Job `158315748980`，117/117成功（测试HEAD `5e3f70f…`）；本轮后续仅父线进度文档同步 | Draft；已追平父线；文档-only同步不改变研究模式代码/测试 |
+| #56 watchdog | HEAD以PR元数据为准 / parent #42当前线 | 当前HEAD全量Run `51253034723` / Job `158316766211`，127/127；focused Run `51253034611` / Job `158316765728`，6/6，均SUCCESS（测试HEAD `fa896c5…`） | Draft；已补回#52独有focused workflow；父线进度同步为文档-only，E-104修复仍未部署 |
 | #57 U26多AI比较 | `940d2dd6fd1f3cfcb6463de09f4f003cd8e848fd` / parent #39旧SHA | 当前HEAD无PR run；旧代码/测试SHA 18/18 | Draft；当前完整HEAD无精确CI回执 |
 | #58 U27盘中通知 | `03ce41b5f774f5ba8150c2cfd6341e3bcd48563d` / base main旧SHA | Run `51241275667`成功；U27 Run `51241275678` 10/10 | Draft；没有真实微信送达证明 |
 | #51 U13/U14旧子线 | `ba1e3d429a24266a1820c69c670ff8ae21dcc165` / parent #42旧SHA | 当前HEAD无PR run；旧SHA 135/135 | Draft；落后父线45提交，mergeable=false |
