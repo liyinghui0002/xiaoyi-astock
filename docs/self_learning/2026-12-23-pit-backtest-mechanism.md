@@ -296,3 +296,10 @@ P1：
 - PIT CI Run 51228466088 SUCCESS；PR validation Run 51228472695 SUCCESS；U28 isolated suite Run 51228472701 SUCCESS（108/108）。
 - 首轮失败Run 51228373882为测试临时目录未创建，修复夹具后通过；不是U28生产代码故障。
 - 该项仅是接口联通和隔离测试，不代表U28历史盲测、全市场覆盖、生产运行或策略有效性已完成。下一步必须提供带时间证据的历史market_all快照和逐日K线/观察事件，按STRICT_ARCHIVED、PUBLIC_RECONSTRUCTION、PROXY_RECONSTRUCTION分级回放。
+
+### U05/U06跨单元复用验证补充
+
+- 在同一测试文件中新增U05Ecosystem与U06DemonRadar独立调用共享PIT adapter的回归；每个单元分别生成参数SHA匹配的manifest，独立运行自己的mode=test状态库。
+- 两单元均消费同一as_of market_all事实，但各自输出、回执和test store独立；确认回放不发布shared_pool且不允许实时网络。
+- PIT push Run 51229044135 SUCCESS；PR validation Run 51229051618 SUCCESS；U28 isolated suite Run 51229051537 SUCCESS（109/109）。
+- 当前已验证U05、U06、U28三个真实业务单元复用同一adapter接口；U01/U02/U03/U04/U07及其他单元仍需逐一补适配输入和独立测试，不能由三个样本推断全单元均已接入。
