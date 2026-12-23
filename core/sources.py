@@ -429,14 +429,25 @@ def sina_stock_moneyflow_history(code: str, *, limit: int = 120) -> list[dict[st
     if not 1 <= int(limit) <= 500:
         raise ValueError("invalid_sina_moneyflow_history_limit")
     canonical = to_sina_symbol(code)
-    url = ("https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/"
-           "MoneyFlow.ssl_qsfx_lscjfb?" + urlencode({
-               "page": 1, "num": int(limit), "sort": "opendate",
-               "asc": 0, "daima": canonical,
-           }))
-    data = fetch_json(url, headers=SINA_REF, timeout=6, retries=1)
+    path = ("quotes_service/api/json_v2.php/MoneyFlow.ssl_qsfx_lscjfb?"
+            + urlencode({"page": 1, "num": int(limit), "sort": "opendate",
+                         "asc": 0, "daima": canonical}))
+    data = None
+    last_error = None
+    # Sina's HTTP endpoint is used by established public recorders; HTTPS is a fallback
+    # because TLS handshakes intermittently time out from hosted runners.
+    for scheme in ("http", "https"):
+        try:
+            candidate = fetch_json(f"{scheme}://vip.stock.finance.sina.com.cn/{path}",
+                                   headers=SINA_REF, timeout=6, retries=1)
+            if isinstance(candidate, list):
+                data = candidate
+                break
+            last_error = FetchError("sina_moneyflow_history_bad_payload")
+        except FetchError as exc:
+            last_error = exc
     if not isinstance(data, list):
-        raise FetchError("sina_moneyflow_history_bad_payload")
+        raise FetchError("sina_moneyflow_history_transport_or_payload_failed") from last_error
     out: list[dict[str, Any]] = []
     for item in data:
         day = str(item.get("opendate") or "")[:10]
