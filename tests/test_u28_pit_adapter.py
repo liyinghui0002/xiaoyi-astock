@@ -44,7 +44,12 @@ class U28PITAdapterTests(unittest.TestCase):
             value_sha256=canonical_sha256(fact_value),
         )
         with tempfile.TemporaryDirectory() as temp_dir:
-            with patch("core.unit.unit_dir", side_effect=lambda uid: Path(temp_dir) / uid):
+            def isolated_unit_dir(uid):
+                unit_path = Path(temp_dir) / uid
+                unit_path.mkdir(parents=True, exist_ok=True)
+                return unit_path
+
+            with patch("core.unit.unit_dir", side_effect=isolated_unit_dir):
                 unit = U28PreLayout(mode="test")
                 unit.params.update({"max_scan": 0, "broad_kline_budget": 0})
                 strategy = StrategyVersion(
