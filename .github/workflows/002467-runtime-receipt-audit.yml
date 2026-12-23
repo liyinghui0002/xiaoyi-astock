@@ -1,0 +1,35 @@
+name: 002467 per-unit runtime receipt audit
+
+on:
+  push:
+    branches:
+      - gpt/002467-runtime-receipt-audit-20261223
+    paths:
+      - "scripts/audit_002467_runtime_receipts.py"
+      - ".github/workflows/002467-runtime-receipt-audit.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: runtime-data
+          path: runtime-data
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Read per-unit SQLite receipts without modifying runtime-data
+        run: python scripts/audit_002467_runtime_receipts.py
+      - name: Upload read-only audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: 002467-runtime-receipt-audit
+          path: ci_artifacts/002467_runtime_receipt_audit.json
+          retention-days: 7
