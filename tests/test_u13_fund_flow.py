@@ -82,7 +82,7 @@ class U13FundFlowTests(unittest.TestCase):
              patch("units.u13_fund_flow.now_sh",
                    return_value=datetime(2024, 8, 23, 10, 0, tzinfo=timezone(timedelta(hours=8)))), \
              patch("units.u13_fund_flow.sources.eastmoney_stock_moneyflow",
-                   return_value=provider_rows) as provider,
+                   return_value=provider_rows) as provider, \
              patch("units.u13_fund_flow.sources.sina_stock_moneyflow_history") as sina_history, \
              patch("units.u13_fund_flow.sources.sina_moneyflow_rank", return_value=[{
                  "symbol": "sh600000", "net_amount": 50, "source": "sina_moneyflow_rank"
