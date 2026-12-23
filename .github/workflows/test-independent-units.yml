@@ -22,6 +22,7 @@ on:
     branches:
       - "gpt/independent-unit-optimization-20261223"
       - "gpt/u13-u14-data-evidence-20261223"
+      - "gpt/pr44-u13-u14-rebased-20261223"
     paths:
       - "core/**"
       - "units/**"
