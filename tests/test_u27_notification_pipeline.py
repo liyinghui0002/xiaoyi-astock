@@ -167,7 +167,7 @@ class U27NotificationPipelineTests(unittest.TestCase):
             path.write_text(json.dumps(item), encoding="utf-8")
             result = process_outbox(tmp, env={})
             saved = json.loads(path.read_text(encoding="utf-8"))
-            self.assertEqual(result["not_configured"], 1)
+            self.assertEqual(result["unknown"], 1)
             self.assertEqual(saved["attempts"][0]["status"], "unknown")
             self.assertEqual(saved["attempts"][0]["error_type"], "worker_interrupted")
             self.assertEqual(saved["attempts"][1]["channel"], "pushplus")
