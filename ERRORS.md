@@ -333,3 +333,10 @@
 - PR #38旧本地E-54至E-63已由全局登记表统一映射为E-66至E-68、E-93至E-99；PR #39旧E-54并入E-67同根因历史别名。
 - 历史分支`gpt/p0-fact-lineage-20261222`已使用E-76至E-92，禁止复用。PR #38原E-64/E-65/E-69至E-75保持原号。
 - 原PR/分支中的旧编号不得删除或覆盖；正式登记以`docs/error-id-registry.md`为准，引用迁移须同步ERRORS、PROGRESS、README、蓝图和研究证据矩阵。
+
+
+## E-101/E-102：追加式研究账本完整性修复（2026-12-23）
+
+- E-101（PR #38）：PIT OutcomeLedger原先append去重只信任已有label_id，未校验label_id与OutcomeLabel内容、record_sha256；现已增加重建/重算、fail-closed和fcntl锁。测试覆盖篡改旧行不能抑制有效重试。
+- E-102（PR #39）：U26 AI反馈账本原先read/append幂等未重算content_sha256；现已统一校验、篡改拒绝并加fcntl锁。测试覆盖篡改意见保留旧摘要时读取和重试均拒绝。
+- 精确验证：PR #38 HEAD d732cd7e PIT 73项、U28 117项SUCCESS；PR #39 HEAD 0075cbc0 58项SUCCESS。两条分支仍未合并main。
