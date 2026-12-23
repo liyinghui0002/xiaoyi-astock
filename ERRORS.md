@@ -320,7 +320,7 @@
 - **现象**：U03/U06七股代理回放Run `51230959967`失败，错误为`fact_metadata_mismatch:market_all:collected_at`；U10/U11/U12/U13锚点回放Run `51231151827`失败，错误为`fact_metadata_mismatch:historical_bulletins:fact_id`。
 - **根因**：迁移脚本建立EvidenceRecord时重新生成了`evidence_id`或`collected_at`，与其携带的原始fact中的`fact_id`、`collected_at`不一致。PIT adapter按设计拒绝这种元数据不一致，防止证据身份/采集时间被重写。
 - **修复**：两个脚本均改为直接沿用原始fact的`fact_id`、`collected_at`，并使用原fact时间构造EvidenceRecord；没有放宽adapter校验。修复提交：U03/U06 `458252c8bda6c5f03e0572ac02c8d71889e02a94`；U10–U13 `8c439c728b702de9af173d0fde067fabe2c2a490`。
-- **验证进展**：U10/U11/U12/U13锚点回放Run `51231352989` SUCCESS；U03/U06七股代理回放仍在Run `51231598152`执行中，需待该回执成功后才可整体关闭E-73。
+- **验证**：U10/U11/U12/U13锚点回放Run `51231598054` SUCCESS；U03/U06七股代理回放Run `51231598152` SUCCESS，170个唯一as_of、U03/U06各170次mode=test执行全部success。两条入口均通过原始fact元数据一致性校验。
 - **防复发**：manifest只能包装原始fact，不得重新生成证据ID、采集时间或来源身份；适配器metadata mismatch是正确保护，不可通过删除比较或放宽时序门禁绕过。
 
 
@@ -329,7 +329,7 @@
 - **现象**：七股U03/U06代理回放在完成单元执行后生成报告时失败，Actions Run `51231345327` / Job对应脚本日志报`NameError: name 'u03_ctx' is not defined`；原脚本改用`run_unit_with_pit`后已不再创建`u03_ctx`对象，但报告仍读取旧变量。
 - **根因**：执行入口迁移后只替换了运行段，报告段未同步迁移到adapter返回结构，属于调用方残留引用。
 - **修复**：报告改从`pit3/pit6['replay_receipt']`读取网络边界回执，并记录每个单元的PIT manifest SHA；提交`22e3c3203416e33e6432aa68a812064deb2cea04`。
-- **验证状态**：修复后七股代理回放workflow已触发，待精确HEAD回执确认。
+- **验证**：修复后七股代理回放Run `51231598152` SUCCESS；报告从PIT adapter回执读取网络边界，并记录U03/U06各自manifest SHA。
 - **防复发**：迁移API时全文件搜索旧变量名/旧对象引用；除单元运行段外，报告、审计、产物字段也必须同步改为新接口返回结构。
 
 
