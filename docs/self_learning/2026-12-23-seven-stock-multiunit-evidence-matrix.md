@@ -31,7 +31,7 @@
 | U28 低位预布局 | 有观察记录但证据不完整 | 有观察记录但证据不完整 | 有观察记录但证据不完整 | 2024-09-18锚点无匹配；现有多条记录属于2025/2026 | 缺 | 缺 | 缺 |
 
 说明：
-- U03/U06结果以修订后Actions Run 51208775853为准：170个唯一截面、287个股票—交易日样本，延迟入场代理OutcomeLabel共1,435条（五个期限各287条，时间校验全通过）；旧Run 51202798407的信号日收盘入场收益已按E-62降级。仍是current_rules_counterfactual + PROXY_RECONSTRUCTION，不是历史代码回放，也不是历史系统当时真实消费。
+- U03/U06结果以修订后Actions Run 51208775853为准：170个唯一截面、287个股票—交易日样本，延迟入场代理OutcomeLabel共1,435条（五个期限各287条，时间校验全通过）；旧Run 51202798407的信号日收盘入场收益已按E-98降级。仍是current_rules_counterfactual + PROXY_RECONSTRUCTION，不是历史代码回放，也不是历史系统当时真实消费。
 - U06缺历史换手率和流通市值，故只报告硬门排名，不报告其分数、层级和质量结论。
 - U10/U11/U12/U13证据包已由研究脚本按decision_as_of筛选，分别映射为historical_bulletins、historical_theme_evidence、historical_company_profile、historical_fund_flow可选fact；四个单元在mode=test下各自读取并写入自己的state.test.sqlite/history或原生观察箱，不写shared_pool。它证明当前代码可消费这些历史证据，不证明小艺当年实际消费。
 - U14行情是QTrade代理重建；4,422只覆盖集不证明完整A股/退市/ST/暂停/历史板块成员。
