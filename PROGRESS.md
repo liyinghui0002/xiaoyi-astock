@@ -543,4 +543,4 @@
 
 - main生产schedule Run `51236032767`日志确认11:16 watchdog按premarket/daily/prelayout/intraday顺序执行；U28先使用12月22日fact，U14随后才完成12月23日5583只行情采集。
 - 新增watchdog_unit_order：U14公共事实生产优先，U28随后，U16预热在策略输出之后；无跨单元成功门禁，失败隔离不变。
-- 新增2项回归测试，验证生产者/消费者顺序及U08排除。该修复在独立PR分支，未改main或其他单元。
+- 新增2项回归测试，验证生产者/消费者顺序及U08排除。Actions Run `51240029378` / Job `158273946420`，118/118 tests SUCCESS；两项新增测试均实际执行。该修复在独立PR分支，未改main或其他单元。
