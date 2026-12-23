@@ -526,3 +526,10 @@
 - U26新增 `submit_ai_feedback()` / `read_ai_feedback()`，默认写入U26私有目录 `ai_feedback.jsonl`；不写共享池、不修改U01–U25结论、不进行模型投票或融合。
 - 新增 `tests/test_ai_feedback.py`：覆盖原始意见保留、重复幂等、冲突拒绝、必填字段和类型校验。代码已提交，CI尚未运行/验证；自动模型连接、采集任务、跨模型对照与OutcomeLabel效果分析未完成。
 - U26反馈账本追加校验：`content_sha256`作为存储元数据由系统生成；test模式使用独立 `ai_feedback.test.jsonl`，不污染正式反馈文件。新增回归测试覆盖读回后幂等重提及test/normal文件隔离。
+
+
+### 2026-12-23 多AI逐单元选股研究池补充
+
+- 将原先泛化的AI意见反馈记录升级为逐单元选股研究输出记录：必填unit_id、unit_run_id、selection_output、output_scope=unit_research_only；拒绝用户推荐型输出。
+- U26统一研究池文件为 `multi_ai_selection_pool.jsonl`，按unit_id读取；test模式隔离为 `multi_ai_selection_pool.test.jsonl`。该池与shared_pool公共输入池、各业务单元私有状态/推荐池严格分开。
+- 已更新总蓝图、U26细化蓝图和跨PR协调文档。外部AI只读shared_pool、自动运行全部单元和自动采集尚未实现；本次代码仅提供结构化存储/筛选接口。
