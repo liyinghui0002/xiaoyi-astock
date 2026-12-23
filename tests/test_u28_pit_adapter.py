@@ -1,6 +1,8 @@
 """U28 consumes the shared PIT adapter without touching production state or live sources."""
+import json
 import tempfile
 import unittest
+from datetime import date, timedelta
 from pathlib import Path
 from unittest.mock import patch
 
@@ -10,6 +12,7 @@ from research.pit_backtest.engine import (
 )
 from research.pit_backtest.xiaoyi_adapter import run_unit_with_pit
 from units.u05_ecosystem import U05Ecosystem
+from units.u03_old_leader import U03OldLeader
 from units.u06_demon_radar import U06DemonRadar
 from units.u28_pre_layout import U28PreLayout
 
@@ -21,6 +24,87 @@ CODE_SHA = "b" * 40
 
 
 class U28PITAdapterTests(unittest.TestCase):
+
+
+    def test_u03_old_leader_consumes_manifest_market_and_kline_fixtures(self):
+        bars = []
+        start = date(2024, 5, 1)
+        for index in range(80):
+            close = 5.0 + index * 0.07
+            bars.append({
+                "day": (start + timedelta(days=index)).isoformat(),
+                "open": close, "high": close * 1.01, "low": close * 0.99,
+                "close": close, "volume": 1_000_000 + index * 10_000,
+            })
+        kline_url = (
+            "http://money.finance.sina.com.cn/quotes_service/api/json_v2.php/"
+            "CN_MarketData.getKLineData?symbol=sh600611&scale=240&ma=no&datalen=120"
+        )
+        fact_value = {
+            "kind": "market_all", "data_date": "2024-08-23",
+            "source_available_at": AVAILABLE, "collected_at": COLLECTED,
+            "availability_basis": AvailabilityBasis.PROVIDER_TIMESTAMP.value,
+            "payload": [{
+                "symbol": "sh600611", "code": "600611", "name": "大众交通",
+                "price": 10.5, "change_pct": 3.0, "amount": 200_000_000,
+                "volume": 10_000_000, "turnover": 8.0, "nmc": 20_000_000_000,
+                "high": 10.6, "low": 10.2, "prev_close": 10.2, "ticktime": "14:55:00",
+            }],
+        }
+        source_value = {"body": json.dumps(bars, ensure_ascii=False)}
+        evidence = [
+            EvidenceRecord(
+                evidence_id="u03-market-all-20240823",
+                symbol="__FACT__", field="fact:market_all", value=fact_value,
+                data_date="2024-08-23", source_family="synthetic-fixture",
+                source_ref="fixture://market_all/2024-08-23",
+                source_available_at=AVAILABLE,
+                availability_basis=AvailabilityBasis.PROVIDER_TIMESTAMP.value,
+                timestamp_precision="instant", collected_at=COLLECTED,
+                first_seen_at=COLLECTED, payload_sha256="e" * 64,
+                value_sha256=canonical_sha256(fact_value),
+            ),
+            EvidenceRecord(
+                evidence_id="u03-sina-kline-600611",
+                symbol="__SOURCE__", field=f"source:{kline_url}", value=source_value,
+                data_date="2024-08-23", source_family="synthetic-fixture",
+                source_ref=kline_url, source_available_at=AVAILABLE,
+                availability_basis=AvailabilityBasis.PROVIDER_TIMESTAMP.value,
+                timestamp_precision="instant", collected_at=COLLECTED,
+                first_seen_at=COLLECTED, payload_sha256="f" * 64,
+                value_sha256=canonical_sha256(source_value),
+            ),
+        ]
+        with tempfile.TemporaryDirectory() as temp_dir:
+            def isolated_unit_dir(uid):
+                unit_path = Path(temp_dir) / uid
+                unit_path.mkdir(parents=True, exist_ok=True)
+                return unit_path
+
+            with patch("core.unit.unit_dir", side_effect=isolated_unit_dir):
+                unit = U03OldLeader(mode="test")
+                try:
+                    strategy = StrategyVersion(
+                        code_sha=CODE_SHA, committed_at=COLLECTED,
+                        parameter_sha256=canonical_sha256(unit.params),
+                        version_mode="current_rules_counterfactual",
+                    )
+                    manifest = PITBacktestEngine().prepare(
+                        as_of=AS_OF, evidence=evidence,
+                        data_mode=DataMode.PUBLIC_RECONSTRUCTION.value,
+                        strategy=strategy,
+                    )
+                    result = run_unit_with_pit(
+                        unit, manifest=manifest, runtime_code_sha=CODE_SHA,
+                    )
+                    self.assertEqual(result["unit_receipt"]["status"], "success")
+                    self.assertEqual(result["unit_receipt"]["mode"], "test")
+                    self.assertEqual(result["replay_receipt"]["unit_id"], unit.unit_id)
+                    self.assertEqual(len(result["replay_receipt"]["consumed_source_refs"]), 1)
+                    self.assertFalse(result["replay_receipt"]["live_network_allowed"])
+                    self.assertFalse(result["actual_historical_consumption_proven"])
+                finally:
+                    unit.store.conn.close()
 
     def test_u05_and_u06_reuse_the_same_pit_adapter_independently(self):
         fact_value = {
