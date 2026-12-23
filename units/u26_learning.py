@@ -31,7 +31,8 @@ class U26Learning(UnitBase):
 
     def _feedback_path(self):
         """原始多AI意见仅存U26私有目录，不发布到shared_pool。"""
-        return self.dir / "ai_feedback.jsonl"
+        name = "ai_feedback.test.jsonl" if self.mode == "test" else "ai_feedback.jsonl"
+        return self.dir / name
 
     def submit_ai_feedback(self, record: dict[str, Any]) -> dict[str, Any]:
         """追加一条独立AI意见；不融合、不投票、不改写任何业务单元结论。"""
