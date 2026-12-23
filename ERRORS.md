@@ -303,3 +303,8 @@
 - Actions Run 51217242666 / Job 158198164836 SUCCESS；日志明确显示5 passed in 0.64s。
 - 这只证明新增回归用例通过，不证明完整仓库测试、生产schedule或跨workflow运行状态已验收。
 - PR #41仍为Draft；未合并main，未触碰runtime-data。下一步为代码审查和主线合并前复核。
+
+
+### E-54最新复验补充
+- Actions Run 51217413402 / Job 158198729564：SUCCESS，5 passed in 0.14s；源代码与测试内容与此前成功run一致。
+- workflow触发范围收窄后，最新仅workflow配置提交c303787d0b48fff39bc976bb19d381ded985f773未发现独立run；不得把该配置变更本身称为已验证。
