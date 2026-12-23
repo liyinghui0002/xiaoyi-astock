@@ -146,5 +146,5 @@
 
 ## E-101/E-102追加式账本完整性回执（2026-12-23）
 
-- E-101：PIT OutcomeLedger追加前验证所有现有行的OutcomeLabel身份、label_id与record_sha256；读-去重-追加由fcntl排他锁保护。PR #38 HEAD `d732cd7e035eb6619b1eadd3d21699fdc8ebf6db`，PIT 73项、U28/unit-tests 117项SUCCESS。
-- E-102：U26 AI feedback读取与append幂等去重统一验证content_sha256，篡改行拒绝；fcntl锁保护追加。PR #39 HEAD `0075cbc0c3473823403858aaab8916dbaad8afeb`，58项测试SUCCESS。
+- E-101：PIT OutcomeLedger追加前验证所有现有行的OutcomeLabel身份、label_id与record_sha256；读-去重-追加由fcntl排他锁保护。PR #38 HEAD `52fb8cfe135a8949e25241e0c6f25e1f050b6aa5`，PIT 73项、U28/unit-tests 117项SUCCESS。
+- E-102：U26 AI feedback读取与append幂等去重统一验证content_sha256，篡改行拒绝；fcntl锁保护追加。PR #39 HEAD `90953ce34377bf4bbe2f0db7ae71cad5401f9331`，58项测试SUCCESS。
