@@ -31,7 +31,7 @@ class U10AnnouncementTests(unittest.TestCase):
                    return_value=[{"title": "样例公告", "abstract": "摘要", "url": "https://example.test/a"}]) as bulletins:
             result = self.unit.analyze({"params": self.unit.params, "replay": None})
 
-        bulletins.assert_called_once_with("sh600000")
+        bulletins.assert_called_once_with("600000")
         item = result["boxes"]["watch"][0]
         self.assertIsNone(item["evidence"]["published_at"])
         self.assertEqual(item["evidence"]["collected_on"], "2024-08-23")
