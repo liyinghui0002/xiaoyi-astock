@@ -260,3 +260,11 @@ P1：
 - 3个重叠锚点（大众交通、拓维信息、四川长虹）OHLC、成交量、成交额、前收盘交叉核验匹配；其余四股无QTrade锚点原始字段对照，但有完整42根价格路径与QTrade outcome labels对齐。
 - 首轮Qlib 41根窗口不够支持延迟入场T+20，已按E-64修订为42根并加断言；首轮Artifact 17616180553不用于T+20。
 - **边界**：两套数据集的上游独立性未审计，故称价格路径一致性而非独立源证明；Qlib source_available_at未知，仍为PROXY_RECONSTRUCTION；没有证明小艺当时采集/消费；七股价格导出不替代全市场U03/U06扫描；财务PIT修订顺序未完成审计，不进入U12评分。
+
+
+## 十五、U06历史换手率/股本字段缺口（2026-12-23）
+
+- Qlib导出Run 51220692028 / Artifact 17616346297确认：7只目标股均有circ_mv、total_mv，但turnover_rate、turnover_rate_f、float_share、free_share四字段均缺失。
+- 官方Tushare daily_basic文档（https://tushare.pro/document/2?doc_id=32）给出：circ_mv单位万元；float_share/free_share单位万股；turnover_rate与turnover_rate_f分别按流通股和自由流通股计算；更新窗口15:00—17:00。该文档说明字段语义/单位，不证明Qlib归档包含这些字段或历史item级可用时间。
+- U06需要的nmc可使用circ_mv（万元）；turnover仍UNKNOWN。不得用成交额/市值或volume/circ_mv伪造换手率。未补到可靠换手字段前，U06只报告硬门排名，不把部分分数当完整分数。
+- 后续优先验证另一个历史日线/每日指标来源，或通过授权数据源补齐daily_basic；严格区分公开重建与当时真实归档。
