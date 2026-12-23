@@ -94,7 +94,7 @@ class U13FundFlow(UnitBase):
                     "historical_flow_fact_date": historical_fact.get("data_date"),
                     "limitation": "资金口径限制：无完整主力净流入/龙虎榜源；分钟数据缺失时只保留成交额/价格代理，不得解释为资金净流入；历史供应商点观察只作证据，不自动混入实时排名"}
         return {"status": "partial" if minute_fail or missing_fields or not historical_rows else "success",
-                "boxes": {"raw": raw, "watch": watch, "historical_flow": historical_rows}, "coverage": coverage,
+                "boxes": {"raw": raw, "watch": watch, "history": historical_rows}, "coverage": coverage,
                 "publish": {"kind": "fund_flow",
                             "active": [{"symbol": i["symbol"], "name": i["name"],
                                         "amount_yi": round(i["evidence"]["amount"] / 1e8, 2),
