@@ -593,3 +593,10 @@
 - PR #31：fact身份和消费回执。
 - PR #51/#52/#55：分别是U13/U14、watchdog、research fail-closed的PR #42父线子PR，未合并。
 - PR #38/#39/#54：PIT、蓝图、多AI统一采集仍为Draft；本PR只扩展文档，不将它们标记为生产上线。
+
+
+## E-104 watchdog生产者/消费者顺序（2026-12-23，依赖PR #56）
+- 生产Run 51236032767实际顺序为premarket/daily/prelayout/intraday，导致U28先使用12月22日facts，U14随后才采集12月23日5583只行情；U16预热和部分日频策略也可能先消费旧数据。
+- PR #56已增加U14优先、U28随后、U16预热延后的watchdog执行排序；不增加中央成功门禁，不改变正常定时组。
+- PR #56 Actions Run 51240029378 / Job 158273946420，118/118测试SUCCESS；仍Draft，未合并main。
+- 本轮U20的status虽为success，但coverage.replay=true，不能计作实时盘中数据成功；U28 broad baseline仍0、warming_up。
