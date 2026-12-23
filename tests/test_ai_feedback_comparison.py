@@ -162,6 +162,17 @@ class U26ComparisonTests(unittest.TestCase):
                     append_feedback(path, feedback(**updates), authenticated_ai_id="model-a")
             self.assertFalse(path.exists())
 
+    def test_public_research_fields_are_not_overblocked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "pool.jsonl"
+            row = feedback(market_context={
+                "holding_period_days": 3,
+                "accounting_metrics": {"pe_ttm": 12.5},
+            })
+            self.assertEqual(append_feedback(
+                path, row, authenticated_ai_id="model-a"
+            )["status"], "appended")
+
     def test_read_feedback_can_filter_by_ai_identity(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "pool.jsonl"
