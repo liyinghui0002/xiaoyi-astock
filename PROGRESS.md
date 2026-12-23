@@ -573,4 +573,5 @@
 - 验证：PIT push Run 51228466088 SUCCESS；PR validation Run 51228472695 SUCCESS；U28 isolated Run 51228472701 SUCCESS，108/108。
 - 首轮Run 51228373882失败根因是测试替身的 `unit_dir` 只返回路径、未创建目录，SQLite无法打开；已在测试夹具创建目录后修复。不是U28生产代码故障。
 - 边界：只证明合成PIT输入到U28现有分析入口可运行、test状态隔离和回放时钟/网络边界；不证明历史真实发现、全市场历史证据完整、策略有效或生产schedule稳定。
-- 下一步：补U28历史逐日market_all与K线证据包、负样本和多阶段盲测；再按相同adapter contract接入U01/U02/U04/U05/U07等单元。
+- 新增U05市场生态、U06妖股雷达的共享adapter独立回归：两者分别以自己的UnitBase(mode=test)、同一as_of公共market_all事实、独立manifest/参数SHA执行；PIT Run 51229044135 SUCCESS，PR Run 51229051618 SUCCESS，U28 isolated suite Run 51229051537 SUCCESS（109/109）。
+- 下一步：补U28历史逐日market_all与K线证据包、负样本和多阶段盲测；再按相同adapter contract接入U01/U02/U03/U04/U07等单元。
