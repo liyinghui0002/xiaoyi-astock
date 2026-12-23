@@ -268,7 +268,7 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - 葫芦娃3/5/10日供应商资金估算只在2024-12-02 09:32发布，故只在12-02 09:35追踪截面可用，不能回填11-26锚点；20日数据缺失。
 - PIT CI [51209768053](https://github.com/liyinghui0002/xiaoyi-astock/actions/runs/51209768053) SUCCESS（68项分组测试）；U28研究回归 [51209768209](https://github.com/liyinghui0002/xiaoyi-astock/actions/runs/51209768209) SUCCESS（107/107）。
 - 详细证据矩阵：`docs/self_learning/2026-12-23-seven-stock-multiunit-evidence-matrix.md`；PIT规范与逐日结果：`docs/self_learning/2026-12-23-pit-backtest-mechanism.md`；总体架构见`docs/blueprint.md`第27章。
-- 严格归档数据、完整点时universe、历史板块/舆情/资金源、实际09:35分钟成交价、交易成本与样本外验证仍未完成；旧的signal-day-close收益已按E-62降级，当前延迟入场结果仍是代理研究，不是严格盲测，也不证明历史系统当时真实发现或消费。
+- 严格归档数据、完整点时universe、历史板块/舆情/资金源、实际09:35分钟成交价、交易成本与样本外验证仍未完成；旧的signal-day-close收益已按E-98降级，当前延迟入场结果仍是代理研究，不是严格盲测，也不证明历史系统当时真实发现或消费。
 
 
 - Qlib七股第二数据集核验：Run [51220086566](https://github.com/liyinghui0002/xiaoyi-astock/actions/runs/51220086566) SUCCESS，Artifact 17616250194，7股×42根=294根；与QTrade T+1/T+3/T+5/T+10/T+20共35组收益/MFE/MAE两位小数全部一致。仅为PROXY_RECONSTRUCTION价格路径一致性，不证明历史消费或策略有效。窗口修复见E-64。
