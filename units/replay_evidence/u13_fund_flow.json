@@ -183,13 +183,15 @@
       "evidence": [
         {
           "published_at": "2024-11-20",
-          "source_available_at": "unknown",
+          "source_available_at": "2026-12-23",
           "time_precision": "date_only_or_unknown",
           "summary": "历史龙虎榜聚合页列示2024-11-20日出东方龙虎榜买入总额约3.032亿元、卖出总额约4.893亿元；仅为上榜营业部席位统计，不能代表全市场净流入/流出。",
           "url": "https://stock.quote.stockstar.com/info/notice_603366_5.shtml",
           "credibility": "public_lhb_aggregator",
           "collected_at": "2026-12-23",
-          "limitations": "未核验该页面的首次发布时间/采集时间；source_available_at保持unknown，不进入精确as-of特征。龙虎榜只覆盖上榜席位。"
+          "limitations": "未核验该页面的首次发布时间/采集时间；source_available_at保持unknown，不进入精确as-of特征。龙虎榜只覆盖上榜席位。 因首次发布时间无法核验，按本次首次核验日作为可用时间并从2024-11-21截面排除。",
+          "excluded_from_as_of": true,
+          "availability_basis": "first_verified_in_research_on_2026-12-23"
         }
       ]
     },
