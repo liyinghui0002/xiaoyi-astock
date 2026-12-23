@@ -39,4 +39,5 @@ jobs:
           python -m unittest discover -s tests -p "test_synchronized_unit_replay.py" -v
           python -m unittest discover -s tests -p "test_replay_evidence_temporal_integrity.py" -v
           python -m unittest discover -s tests -p "test_pit_backtest_xiaoyi_adapter.py" -v
+          python -m unittest discover -s tests -p "test_u28_pit_adapter.py" -v
           python -m unittest discover -s tests -p "test_u26_pit_outcomes.py" -v
