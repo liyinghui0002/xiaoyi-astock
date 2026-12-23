@@ -95,7 +95,7 @@ class AIFeedbackTests(unittest.TestCase):
             append_feedback(path, sample())
             row = json.loads(path.read_text(encoding="utf-8").splitlines()[0])
             row["raw_opinion"] = "被篡改但保留旧摘要"
-            path.write_text(json.dumps(row, ensure_ascii=False) + "\\n", encoding="utf-8")
+            path.write_text(json.dumps(row, ensure_ascii=False) + "\n", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "content hash mismatch"):
                 read_feedback(path)
 
@@ -106,7 +106,7 @@ class AIFeedbackTests(unittest.TestCase):
             append_feedback(path, sample())
             row = json.loads(path.read_text(encoding="utf-8").splitlines()[0])
             row["raw_opinion"] = "被篡改但保留旧摘要"
-            path.write_text(json.dumps(row, ensure_ascii=False) + "\\n", encoding="utf-8")
+            path.write_text(json.dumps(row, ensure_ascii=False) + "\n", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "content hash mismatch"):
                 append_feedback(path, sample())
             self.assertEqual(len(path.read_text(encoding="utf-8").splitlines()), 1)
