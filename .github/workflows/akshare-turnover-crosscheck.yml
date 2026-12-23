@@ -30,7 +30,7 @@ jobs:
           path: qlib_inputs
       - uses: actions/download-artifact@v4
         with:
-          name: seven-stock-delayed-entry-outcomes
+          name: seven-stock-t20-t20-proxy-replay
           run-id: 51208775853
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: qtrade_inputs
