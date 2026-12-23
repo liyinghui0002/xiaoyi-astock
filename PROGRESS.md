@@ -1,7 +1,7 @@
 # 小艺选股做T · 进度一览表（实时更新）
 
 > **更新约定**：每完成一个大框架 / 一个单元 / 一次架构级修复，本表立即更新并推送 GitHub。
-> 最后更新：2026-12-23（北京时间）｜版本：v2.1.2 + 今日多线进度对照更新（文档分支PR #39，未合入main）
+> 最后更新：2026-12-23（北京时间）｜版本：v2.1.2 + T4多AI边界评审及U26安全加固（PR #54/#57，均未合入main）
 
 ---
 
@@ -57,7 +57,7 @@
 | U23 | u23_daily_review | 每日策略复盘 | ✅ v2 完成 | 只读池 |
 | U24 | u24_weekly_eval | 每周策略效果评估 | ✅ v2 完成 | |
 | U25 | u25_monthly_review | 每月复盘与升级研究 | ✅ v2 完成 | |
-| U26 | u26_self_learning | A股系统自我学习与案例知识 | 🧪 多AI逐单元研究池第一阶段已实现 | U26统一multi_ai_selection_pool JSONL，按unit_id保存/筛选外部AI逐单元研究结果；校验unit_run_id、unit_research_only、selection_output并拒绝用户推荐字段；test/normal隔离、幂等追加、冲突拒绝；外部AI共享池只读接入、自动逐单元运行、对照报表和OutcomeLabel联动仍待实现；与GPT全局自学习独立 |
+| U26 | u26_self_learning | A股系统自我学习与案例知识 | 🧪 多AI逐单元账本+比较器首轮安全加固已通过（PR #57，未合并） | multi_ai_selection_pool JSONL；ai_id必填并校验可信适配层authenticated_ai_id；拒绝U08/别名及嵌套凭证/私有持仓字段；按snapshot_id/fact_ids严格对齐，弱对齐不计胜负；test/normal隔离、SHA完整性、幂等/冲突拒绝；精确代码/测试SHA ed76e54 Run 51347196026 23/23通过。外部认证端点、shared_pool只读ACL/冻结快照、research runner/网络deny、自动外部运行和OutcomeLabel闭环仍未实现；与GPT全局自学习独立 |
 | U27 | u27_notify | 推荐展示与用户通知 | ✅ v2 完成 | |
 | U28 | u28_pre_layout | 低位反复异动与资金预布局观察 | 🧪 独立研究观察（自动入口已启用） | Top80+全市场快照事件队列；独立watch观察箱、candidate中间层、recommend优先复核箱；推荐默认阈值62且非买入信号；本轮新增代码与测试已由PR #37 Actions Run 51193429043验证成功（unit-tests job success）；PR #37已于2026-12-23合并main（squash `bd8abb5f8f6e4a0f39440856b64022f243cc6ba9`）；CI通过，生产真实观察及跨workflow SQLite回读仍待验收；工作日10:25独立cron/watchdog/dispatch已合入main；等待首次生产schedule回执及跨workflow状态回读 |
 
@@ -583,3 +583,15 @@
 - 两个SHA之间比较确认仅有5个文档提交，涉及ERRORS.md、PROGRESS.md、docs/blueprint.md、docs/unit_blueprints/U26-multi-ai-feedback-learning.md；未改源代码、测试或workflow。
 - 因workflow对PR事件设置了源代码/测试路径过滤，文档提交不会触发该专项workflow。当前源代码与测试内容仍与18/18已验证版本一致；当前完整HEAD没有独立CI run，不得把旧run标为当前HEAD run。
 - 下一次源代码/测试/workflow变更会触发专项workflow；在此之前保留该证据分层，不为制造绿色回执而提交无意义代码改动。
+
+
+## 2026-12-23 T4多AI参与：U26身份/隐私边界首轮安全加固（PR #57，未合并）
+
+- **代码/测试验证SHA**：`ed76e54b0ad6e5bf9b6b7ccf236e82a020e41b45`。
+- **精确Actions回执**：Run `51347196026` / Job `158633204128` SUCCESS；日志1项snapshot persistence + 15项AI比较/安全测试 + 7项既有反馈回归，共23项全部OK。
+- 反馈schema新增必填ai_id；append接口要求可信适配层传入authenticated_ai_id并与payload匹配；ai_id限制为安全ASCII namespace；U08及大小写/别名均拒绝。
+- 对整个结构化反馈递归拒绝API凭证、账户、持仓成本/数量、私有笔记等敏感字段；保留正常公开研究字段（如holding_period_days、accounting_metrics）；反馈读取可按ai_id过滤，对照结果保留ai_id。
+- 测试覆盖身份错配、非法namespace、U08别名、嵌套私有/凭证字段、正常公开字段、AI身份过滤及原有比较器/快照持久化回归。
+- 中间CI失败根因：append签名新增trusted identity后，旧test_ai_feedback.py仍调用旧签名，且原workflow路径过滤未包含该回归文件；已同步更新既有测试和workflow paths，最终精确HEAD通过。中间失败不计PASS。
+- **重要边界**：authenticated_ai_id只是可信调用方契约，不是远程认证服务；当前没有外部API/token→ai_id映射、shared_pool冻结快照ACL、research runner、网络出口deny或外部AI自动运行。没有调用外部模型、没有写生产数据、没有触碰Secrets。
+- 后续文档-only回执提交若产生新HEAD，以本节的代码/测试SHA与最终文档HEAD分别记录；不得把文档提交误说成测试运行SHA。
