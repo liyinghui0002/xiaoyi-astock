@@ -29,7 +29,7 @@ class U13FundFlow(UnitBase):
                     "notes": {"reason": "共享池无 market_all，请先运行 u14_market_feed"}}
         rows: list[dict[str, Any]] = fact["payload"]
         fact_ref = {"kind": fact["kind"], "data_date": fact["data_date"], "collected_at": fact["collected_at"]}
-        historical_fact = facts.read_fact("historical_fund_flow", mode=self.mode) or {}
+        historical_fact = facts.read_fact("historical_fund_flow", mode=self.mode, required=False) or {}
         historical_items = historical_fact.get("payload") or []
         historical_rows = []
         for entry in historical_items:
