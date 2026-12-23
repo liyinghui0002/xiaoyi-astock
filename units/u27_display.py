@@ -16,7 +16,7 @@ from core.unit import UnitBase
 ORDER = ["u15_global_review", "u11_theme_sentiment", "u05_ecosystem", "u13_fund_flow",
          "u01_leader", "u02_second_leader", "u03_old_leader", "u04_ambush",
          "u06_demon_radar", "u07_omission_scan", "u09_candidate_t", "u19_double_check",
-         "u12_risk_profile", "u10_announcement", "u23_daily_review"]
+         "u12_risk_profile", "u10_announcement", "u23_daily_review", "u28_pre_layout"]
 LABEL = {"u15_global_review": "外部市场", "u11_theme_sentiment": "题材热度", "u05_ecosystem": "市场生态",
          "u13_fund_flow": "资金动向", "u01_leader": "主线龙头", "u02_second_leader": "补涨替补",
          "u03_old_leader": "老龙头复活", "u04_ambush": "潜伏机会", "u06_demon_radar": "妖股雷达",
@@ -30,8 +30,8 @@ class U27Display(UnitBase):
     name = "推荐展示与用户通知单元"
     cycle = "intraday+afterhours"
     expected_phases = None
-    rule_version = "v2.0.0"
-    description = "汇总池内公开结论生成当日简报（markdown）；不含任何私有持仓数据"
+    rule_version = "v2.1.0"
+    description = "盘中/收盘汇总公开结论；新鲜候选通过可选微信outbox发送；不含私有持仓数据"
     default_params = {}
     uses_facts = ()
 
@@ -56,7 +56,10 @@ class U27Display(UnitBase):
                 continue
             pl = rec.get("payload") or {}
             counted += 1
-            sec = [f"## {LABEL.get(uid, uid)}", f"- 发布时间：{rec.get('published_at', '')}｜规则版本 {rec.get('rule_version', '-')}"]
+            fact_ref = pl.get("fact_ref") or {}
+            fact_date = fact_ref.get("data_date") or pl.get("fact_date") or "UNKNOWN"
+            sec = [f"## {LABEL.get(uid, uid)}", f"- 发布时间：{rec.get('published_at', '')}｜规则版本 {rec.get('rule_version', '-')}",
+                   f"- 事实日期：{fact_date}｜采集时间：{fact_ref.get('collected_at') or 'UNKNOWN'}"]
             if uid == "u15_global_review":
                 sec.append(f"- 情绪基调：**{pl.get('tone', '-')}**（外盘平均 {pl.get('avg_chg_pct', '-')}%）")
                 for x in pl.get("indices") or []:
