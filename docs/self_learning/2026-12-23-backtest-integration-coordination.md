@@ -89,7 +89,7 @@
 
 ### 阶段B：各单元独立接入和协调
 
-**额外迁移提醒**：U03/U06现有七股历史回放脚本仍直接构造ReplayContext；虽已证明两个单元可由manifest adapter运行，但脚本本身尚未迁移。下一步应统一脚本入口为EvidenceRecord → PITBacktestEngine.prepare → run_unit_with_pit，避免手工ReplayContext绕过manifest哈希、证据拒绝清单和统一运行回执。
+**迁移状态（2026-12-23）**：PR #38分支的 `scripts/replay_seven_stock_pit_proxy.py` 中U03/U06已迁移为逐单元 `EvidenceRecord → PITBacktestEngine.prepare → run_unit_with_pit`，各自manifest绑定自身参数SHA，U03历史K线fixture纳入证据清单；新工作流正在验证。`scripts/replay_seven_stock_multiunit_anchor.py` 的U10–U13仍直接构造ReplayContext，尚未迁移。迁移的意义是统一manifest哈希、证据拒绝清单和运行回执，不会把代理重建升级成严格归档盲测。
 - [ ] U04/U07建立自己的历史输入映射、PIT回放与漏斗回执；U01/U02/U03/U05/U06/U28已有adapter合成接入测试，仍需补各自历史证据与多阶段盲测。
 - [ ] U10/U11/U12/U13/U14按各自数据源和可得时间补齐公告、题材/舆情、公司事实、资金、行情与universe证据；缺项单独降级。
 - [ ] U08/U09及盘中单元按各自时间尺度和私有持仓隔离设计回测输入；不把日线回测冒充盘中回测。
