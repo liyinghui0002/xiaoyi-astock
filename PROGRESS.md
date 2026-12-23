@@ -521,7 +521,7 @@
 - PIT研究PR #38已扩展到U01/U02/U03/U05/U06/U28的真实UnitBase(mode=test)适配器测试，并完成Qlib/AkShare目标样本交叉核验；尚未覆盖全部27个正式单元，也未证明历史系统当时实际采集/消费或全市场完整性。
 - PR #39除公司情报、多单元生命周期与U26多AI反馈蓝图外，还新增`core/ai_feedback.py`、`tests/test_ai_feedback.py`及U26私有追加式AI意见收件箱（normal/test分离）；这是已提交的代码原型与单元测试，不等于外部AI自动接入、跨模型实时采集或生产调度闭环已完成。PR #38也修改U26以消费PIT OutcomeLabel，两条U26能力合并时必须保留两者，不能相互覆盖。
 - PR #34仍以U06叙事规则和历史研究为主；`units/u06_demon_radar.py`尚未接入独立叙事事件schema/生产采集器，社媒源和完整历史资金账本仍待实施。
-- 父线全局编号已登记至E-102。PR #38旧E-54至E-63已迁移为E-66至E-68、E-93至E-99；PR #39旧E-54并入E-67历史别名。E-76至E-92由历史分支gpt/p0-fact-lineage-20261222占用并保留。PR #38迁移后精确HEAD 8caaac3d的PIT CI 72项、U28/unit-tests 116项均SUCCESS。
+- 父线全局编号已登记至E-102。PR #38旧E-54至E-63已迁移为E-66至E-68、E-93至E-99；PR #39旧E-54并入E-67历史别名。E-76至E-92由历史分支gpt/p0-fact-lineage-20261222占用并保留。PR #38当前HEAD `52fb8cfe`的PIT CI 73项、U28/unit-tests 117项均SUCCESS。
 - PR #51/#52历史精确HEAD测试结果仍有效，但父线后续有3个登记/进度提交，两个子线需在父线/PIT工作稳定后再做最终refresh；不将旧HEAD测试误称为当前父线零behind状态。
 
 
