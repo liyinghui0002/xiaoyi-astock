@@ -20,6 +20,10 @@ REQUIRED = (
 )
 LIST_FIELDS = ("candidates", "replacement_suggestions", "bull_reasons",
                "bear_reasons", "evidence_refs", "fact_ids")
+FORBIDDEN_OUTPUT_KEYS = {
+    "user_recommendation", "recommendations", "buy_signal", "sell_signal",
+    "order_instruction", "trade_instruction",
+}
 
 
 class FeedbackConflictError(ValueError):
@@ -31,23 +35,21 @@ def _canonical(record: dict[str, Any]) -> str:
                       separators=(",", ":"), allow_nan=False, default=str)
 
 
-_PROHIBITED_OUTPUT_KEYS = {
-    "recommend", "recommendations", "user_recommendation",
-    "buy_signal", "sell_signal", "buy_recommendation", "sell_recommendation",
-}
-
-
-def _contains_prohibited_output(value: Any) -> bool:
+def _contains_forbidden_output(value: Any) -> bool:
     if isinstance(value, dict):
-        for key, child in value.items():
-            if str(key).strip().lower() in _PROHIBITED_OUTPUT_KEYS:
-                if child not in (None, False, "", []):
-                    return True
-            if _contains_prohibited_output(child):
-                return True
-    elif isinstance(value, list):
-        return any(_contains_prohibited_output(item) for item in value)
+        return any(
+            str(key).lower() in FORBIDDEN_OUTPUT_KEYS or _contains_forbidden_output(item)
+            for key, item in value.items()
+        )
+    if isinstance(value, list):
+        return any(_contains_forbidden_output(item) for item in value)
     return False
+
+
+def _content_digest(row: dict[str, Any]) -> str:
+    content = dict(row)
+    content.pop("content_sha256", None)
+    return hashlib.sha256(_canonical(content).encode("utf-8")).hexdigest()
 
 
 def _validate(record: dict[str, Any]) -> dict[str, Any]:
@@ -60,12 +62,12 @@ def _validate(record: dict[str, Any]) -> dict[str, Any]:
     clean.pop("content_sha256", None)
     if clean["output_scope"] != "unit_research_only":
         raise ValueError("output_scope must be unit_research_only; AI outputs are not user recommendations")
-    if clean.get("user_recommendation") not in (None, False, "", []):
-        raise ValueError("AI participation outputs must not contain user recommendations")
     if not isinstance(clean["selection_output"], (dict, list)):
         raise TypeError("selection_output must be a dict or list")
-    if _contains_prohibited_output(clean["selection_output"]):
-        raise ValueError("selection_output must contain unit research findings only; recommendations/signals are prohibited")
+    if _contains_forbidden_output(clean["selection_output"]):
+        raise ValueError("selection_output contains prohibited user recommendation/trading instructions")
+    if clean.get("user_recommendation") not in (None, False, "", []):
+        raise ValueError("AI participation outputs must not contain user recommendations")
     for key in LIST_FIELDS:
         value = clean.get(key, [])
         if not isinstance(value, list):
@@ -84,11 +86,22 @@ def _validate(record: dict[str, Any]) -> dict[str, Any]:
     return clean
 
 
+def _load_verified(line: str, line_no: int) -> dict[str, Any]:
+    try:
+        row = json.loads(line)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"invalid feedback JSONL at line {line_no}") from exc
+    if not isinstance(row, dict) or not row.get("content_sha256"):
+        raise ValueError(f"missing content hash at line {line_no}")
+    if _content_digest(row) != row["content_sha256"]:
+        raise ValueError(f"content hash mismatch at line {line_no}")
+    return row
+
+
 def append_feedback(path: str | Path, record: dict[str, Any]) -> dict[str, Any]:
     """Append one immutable per-unit AI research result; identical retries are idempotent."""
     clean = _validate(record)
-    payload = _canonical(clean)
-    digest = hashlib.sha256(payload.encode("utf-8")).hexdigest()
+    digest = _content_digest(clean)
     clean["content_sha256"] = digest
     line = _canonical(clean) + "\n"
     target = Path(path)
@@ -97,10 +110,10 @@ def append_feedback(path: str | Path, record: dict[str, Any]) -> dict[str, Any]:
         fcntl.flock(stream.fileno(), fcntl.LOCK_EX)
         try:
             stream.seek(0)
-            for existing_line in stream:
+            for line_no, existing_line in enumerate(stream, 1):
                 if not existing_line.strip():
                     continue
-                existing = json.loads(existing_line)
+                existing = _load_verified(existing_line, line_no)
                 if existing.get("feedback_id") != clean["feedback_id"]:
                     continue
                 if existing.get("content_sha256") == digest:
@@ -129,10 +142,7 @@ def read_feedback(path: str | Path, *, unit_id: str | None = None) -> list[dict[
         for line_no, line in enumerate(stream, 1):
             if not line.strip():
                 continue
-            try:
-                row = json.loads(line)
-            except json.JSONDecodeError as exc:
-                raise ValueError(f"invalid feedback JSONL at line {line_no}") from exc
+            row = _load_verified(line, line_no)
             if unit_id is None or row.get("unit_id") == unit_id:
                 rows.append(row)
     return rows
