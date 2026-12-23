@@ -2,5 +2,13 @@
   "expected_date": "2026-12-23",
   "minimum_broad_snapshot_rows_written": 1,
   "unit_id": "u28_pre_layout",
-  "purpose": "T1 read-only preflight; update expected_date to next trading day before next audit run."
+  "prelayout_window_start": "2026-12-23 10:25:00",
+  "prelayout_window_end": "2026-12-23 10:45:00",
+  "watchdog_expected_times": [
+    "10:07",
+    "10:27",
+    "10:47"
+  ],
+  "watchdog_tolerance_minutes": 10,
+  "purpose": "T1 read-only preflight; tomorrow set expected_date and both window dates to 2026-12-24."
 }
