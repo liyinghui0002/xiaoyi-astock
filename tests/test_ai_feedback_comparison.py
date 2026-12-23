@@ -144,6 +144,9 @@ class U26ComparisonTests(unittest.TestCase):
             for unit_id in ("u08_position_t", "U08_POSITION_T", "u08"):
                 with self.assertRaisesRegex(ValueError, "U08"):
                     append_feedback(path, feedback(unit_id=unit_id), authenticated_ai_id="model-a")
+            for ai_id in ("..", "../other-ai", ".hidden"):
+                with self.assertRaisesRegex(ValueError, "invalid ai_id"):
+                    append_feedback(path, feedback(ai_id=ai_id), authenticated_ai_id=ai_id)
             self.assertFalse(path.exists())
 
     def test_private_and_credential_fields_are_rejected_anywhere(self):
