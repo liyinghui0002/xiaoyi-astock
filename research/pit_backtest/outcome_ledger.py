@@ -1,6 +1,7 @@
 """Append-only validated outcome-label ledger, kept separate from strategy features."""
 from __future__ import annotations
 
+import fcntl
 import json
 import os
 from pathlib import Path
@@ -9,6 +10,46 @@ from typing import Iterable
 from research.pit_backtest.engine import (
     DataMode, OutcomeLabel, PITBacktestEngine, canonical_sha256,
 )
+
+
+
+def _validated_existing_label_id(row: dict, line_no: int) -> str:
+    if not isinstance(row, dict):
+        raise ValueError(f"invalid outcome ledger row at line {line_no}")
+    try:
+        label = OutcomeLabel(
+            symbol=row["symbol"],
+            signal_as_of=row["signal_as_of"],
+            outcome_start=row["outcome_start"],
+            outcome_end=row["outcome_end"],
+            label_available_at=row["label_available_at"],
+            forward_return=row["forward_return"],
+            label_source_ref=row["label_source_ref"],
+            case_id=row.get("case_id", ""),
+            evidence_mode=row.get("evidence_mode", "public_reconstruction"),
+        )
+    except (KeyError, TypeError, ValueError) as exc:
+        raise ValueError(f"invalid outcome ledger label at line {line_no}") from exc
+    label_body = {
+        "symbol": label.symbol,
+        "signal_as_of": label.signal_as_of,
+        "outcome_start": label.outcome_start,
+        "outcome_end": label.outcome_end,
+        "label_available_at": label.label_available_at,
+        "forward_return": label.forward_return,
+        "label_source_ref": label.label_source_ref,
+        "case_id": label.case_id,
+        "evidence_mode": label.evidence_mode,
+    }
+    expected_label_id = canonical_sha256(label_body)
+    if row.get("ledger_status") != "validated" or row.get("label_id") != expected_label_id:
+        raise ValueError(f"outcome ledger label hash/status mismatch at line {line_no}")
+    record_body = {key: value for key, value in row.items() if key != "record_sha256"}
+    if row.get("record_sha256") != canonical_sha256(record_body):
+        raise ValueError(f"outcome ledger record hash mismatch at line {line_no}")
+    if label.evidence_mode == DataMode.PROXY_RECONSTRUCTION.value:
+        raise ValueError(f"proxy outcome found in validated ledger at line {line_no}")
+    return expected_label_id
 
 
 def append_validated_outcomes(
@@ -40,33 +81,41 @@ def append_validated_outcomes(
 
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
-    existing_ids = set()
-    if target.exists():
-        for line in target.read_text(encoding="utf-8").splitlines():
-            try:
-                existing_ids.add(json.loads(line)["label_id"])
-            except (json.JSONDecodeError, KeyError):
-                continue
-
     appended, duplicates = 0, 0
-    with target.open("a", encoding="utf-8") as stream:
-        for row in accepted:
-            label_id = canonical_sha256(row)
-            if label_id in existing_ids:
-                duplicates += 1
-                continue
-            record = {
-                **row,
-                "label_id": label_id,
-                "recorded_at": evaluation_as_of,
-                "ledger_status": "validated",
-            }
-            record["record_sha256"] = canonical_sha256(record)
-            stream.write(json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n")
-            existing_ids.add(label_id)
-            appended += 1
-        stream.flush()
-        os.fsync(stream.fileno())
+    with target.open("a+", encoding="utf-8") as stream:
+        fcntl.flock(stream.fileno(), fcntl.LOCK_EX)
+        try:
+            existing_ids = set()
+            stream.seek(0)
+            for line_no, line in enumerate(stream, 1):
+                if not line.strip():
+                    continue
+                try:
+                    existing = json.loads(line)
+                except json.JSONDecodeError as exc:
+                    raise ValueError(f"invalid outcome ledger JSONL at line {line_no}") from exc
+                existing_ids.add(_validated_existing_label_id(existing, line_no))
+
+            stream.seek(0, os.SEEK_END)
+            for row in accepted:
+                label_id = canonical_sha256(row)
+                if label_id in existing_ids:
+                    duplicates += 1
+                    continue
+                record = {
+                    **row,
+                    "label_id": label_id,
+                    "recorded_at": evaluation_as_of,
+                    "ledger_status": "validated",
+                }
+                record["record_sha256"] = canonical_sha256(record)
+                stream.write(json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n")
+                existing_ids.add(label_id)
+                appended += 1
+            stream.flush()
+            os.fsync(stream.fileno())
+        finally:
+            fcntl.flock(stream.fileno(), fcntl.LOCK_UN)
 
     return {
         "path": str(target),
