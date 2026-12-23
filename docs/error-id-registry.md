@@ -143,9 +143,17 @@
 | E-100 | U26多AI账本测试错误patch不存在的UnitBase.mode属性 | PR #38/#39 U26反馈/选股研究池测试 | 2026-12-23 | 已修复并经CI验证；详见PR #38/#39 ERRORS.md |
 | E-101 | PIT OutcomeLedger追加去重未验证已有label_id/record_sha256 | PR #38 | 2026-12-23代码审查 | 已修复；最新HEAD 52fb8cfe Run 51236378694 PIT 73项、U28 Run 51236378907 117项SUCCESS |
 | E-102 | U26多AI反馈账本读取/去重未验证content_sha256 | PR #39 | 2026-12-23代码审查 | 已修复；最新HEAD 90953ce3 Run 51236393002 U28/unit-tests 58项SUCCESS |
-| E-104 | watchdog补跑顺序导致U28/日频消费者先于U14采集读取旧快照 | PR #56 | 2026-12-23 main生产日志Run 51236032767 | 已增加U14优先、U28随后、U16预热延后的依赖排序；Actions 51240029378 118/118 SUCCESS |
 
 ## E-101/E-102追加式账本完整性回执（2026-12-23）
 
 - E-101：PIT OutcomeLedger追加前验证所有现有行的OutcomeLabel身份、label_id与record_sha256；读-去重-追加由fcntl排他锁保护。PR #38 HEAD `52fb8cfe135a8949e25241e0c6f25e1f050b6aa5`，PIT 73项、U28/unit-tests 117项SUCCESS。
 - E-102：U26 AI feedback读取与append幂等去重统一验证content_sha256，篡改行拒绝；fcntl锁保护追加。PR #39 HEAD `90953ce34377bf4bbe2f0db7ae71cad5401f9331`，58项测试SUCCESS。
+
+
+## E-103至E-105：跨PR全局编号复核（2026-12-23）
+
+| 编号 | 问题 | 所属PR | 日期 | 状态 |
+|---|---|---|---|---|
+| E-103 | 未实现的research运行模式会回落写入生产单元状态 | PR #55 | 2026-12-23 | 已防护；research/unknown在创建任何生产状态路径前拒绝；详见PR #55 ERRORS.md |
+| E-104 | watchdog补跑时U28先于U14读取旧交易日快照 | PR #56 | 2026-12-23 | 已修复；U14优先、U28后置、U16预热最后，失败不形成跨单元门禁；Run 51240029378 118/118 SUCCESS |
+| E-105 | U26逐单元对照未优先匹配同日精确snapshot/fact身份且证券代码归一化不完整 | PR #57 | 2026-12-23 | 已修复；精确HEAD 0cf031b1a22ca3da6c190c71c32c09a0071a6836，Run 51244081893 18/18 SUCCESS；详见PR #57 ERRORS.md |
