@@ -575,3 +575,11 @@
 - A股代码归一化覆盖SH/SZ/BJ前缀、点分前缀和交易所后缀（如SH.600000、SZ000002、600000.SH、000002.SZ）；只保留规范六位代码。
 - 初轮CI失败的三次运行（51243927316/51243934350/51243942468）是旧测试夹具把“相同fact_ids+不同snapshot_id”错误期待为snapshot_mismatch；已把夹具改为不同fact_ids，再由最终18项CI验证通过。不是生产代码故障。
 - 外部AI共享池自动读取、逐单元运行编排、自动收集和OutcomeLabel效果闭环仍未接通。
+
+
+### PR #57 当前HEAD与测试回执分层（2026-12-23）
+- 当前分支/PR HEAD：`940d2dd6fd1f3cfcb6463de09f4f003cd8e848fd`。
+- 最近代码/测试变更SHA：`0cf031b1a22ca3da6c190c71c32c09a0071a6836`；Run `51244081893` / Job `158287276105`，snapshot persistence 1/1、AI comparison 10/10、feedback regressions 7/7，共18/18 SUCCESS。
+- 两个SHA之间比较确认仅有5个文档提交，涉及ERRORS.md、PROGRESS.md、docs/blueprint.md、docs/unit_blueprints/U26-multi-ai-feedback-learning.md；未改源代码、测试或workflow。
+- 因workflow对PR事件设置了源代码/测试路径过滤，文档提交不会触发该专项workflow。当前源代码与测试内容仍与18/18已验证版本一致；当前完整HEAD没有独立CI run，不得把旧run标为当前HEAD run。
+- 下一次源代码/测试/workflow变更会触发专项workflow；在此之前保留该证据分层，不为制造绿色回执而提交无意义代码改动。
