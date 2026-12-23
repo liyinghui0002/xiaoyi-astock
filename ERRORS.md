@@ -501,5 +501,6 @@
 - **现象**：多AI逐单元研究记录入口测试在验证test/normal文件隔离时失败。PR #38 Unit Tests Run `51235190529` / Job `158257932365`报AttributeError：`core.unit.UnitBase`没有类级`mode`属性；PR #39对应首轮测试Run `51235176854`也失败。
 - **根因**：测试把实例属性`mode`误当成UnitBase类属性进行mock patch；生产代码的`UnitBase.__init__`实际按构造参数设置`self.mode`。
 - **修复**：测试改为分别实例化`U26Learning(mode="test")`和`U26Learning(mode="normal")`，分别验证两个文件路径，不再patch不存在的类属性。
-- **验证**：PR #38修复后Run `51235263384`（PIT CI）与`51235263253`（unit-tests）SUCCESS；PR #39更新后Run `51235254117` SUCCESS。随后本轮又增加selection_output递归拒绝recommendation/buy/sell信号字段的校验与测试，需以最新HEAD CI回执作为最终验证。
+- **后续同轮问题与修复**：①PR #39早期测试因JSONL篡改测试把分隔符写成字面量`\\n`，触发`JSONDecodeError: Extra data`并掩盖content hash mismatch（Run `51235333753`）；已修正为真实换行并保留哈希校验。②PR #38某次测试仍断言旧文件名`ai_feedback.test.jsonl`（Run `51235482353`），与统一池改名不同步；已更新为`multi_ai_selection_pool.test.jsonl`。③PR #39一次中间测试曾因测试代码文件与U26新文件名更新顺序不一致失败；最终测试文件已回读确认。
+- **最终验证**：PR #39最新代码测试Run `51235486716` SUCCESS（SHA `f84f86f21b56bc2f582936dfa8d106fa57af985f`）；PR #38最新代码U28/unit tests Run `51235510492` SUCCESS、PIT CI Run `51235510495` SUCCESS（均为SHA `93c7852cab2c6a7add2e1f7441908475c4b13658`）。
 - **防复发**：测试mock前先回读真实类定义和属性生命周期；优先用真实构造参数建立test/normal对象，避免patch不存在的属性；新增接口测试必须覆盖正常路径和隔离边界。
