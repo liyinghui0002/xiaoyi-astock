@@ -238,14 +238,34 @@ BULLETIN_RE = re.compile(
 
 
 def bulletins(code: str, limit: int = 10) -> list[dict[str, Any]]:
-    txt = fetch(BULLETIN_URL.format(code=code), encoding="gbk", timeout=15)
+    url = BULLETIN_URL.format(code=code)
+    replay = None
+    try:
+        from .replay import active_replay
+        replay = active_replay()
+    except ImportError:
+        replay = None
+
+    fixture = None
+    if replay is not None:
+        # Historical replay must use the caller-supplied, timestamped fixture;
+        # ReplayContext rejects live network access and records missing evidence.
+        txt = replay.fetch_text(url)
+        fixture = replay.source_fixtures.get(url) or {}
+    else:
+        txt = fetch(url, encoding="gbk", timeout=15)
+
     out = []
     for m in BULLETIN_RE.finditer(txt):
-        out.append({
+        item = {
             "title": re.sub(r"\s+", " ", m.group(4)).strip(),
             "url": "http://vip.stock.finance.sina.com.cn" + m.group(1),
             "id": m.group(3),
-        })
+        }
+        if fixture is not None:
+            item["source_available_at"] = fixture.get("source_available_at")
+            item["collected_at"] = fixture.get("collected_at")
+        out.append(item)
     return out[:limit]
 
 
