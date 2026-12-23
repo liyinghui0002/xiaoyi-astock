@@ -46,6 +46,72 @@
         "U28已有单股研究回放，但它不是U14原始全市场归档，不能替代当日全市场扫描。",
         "未找到该日完整market_all、历史证券名单/状态、各单元消费回执及原始行情文件哈希。"
       ]
+    },
+    {
+      "symbol": "605199",
+      "name": "葫芦娃",
+      "as_of": "2024-11-26",
+      "status": "individual_history_proxy_reconstruction_full_market_completeness_unproven",
+      "evidence": [
+        {
+          "data_date": "2024-11-26",
+          "source_available_at": "2024-11-27T09:30:00+08:00",
+          "availability_basis": "conservative_policy_proxy",
+          "assumption_ref": "proxy:QTrade_historical_available_at_missing; prior_close_assumed_available_next_trading_day_09:30",
+          "source": "panxy1019/qtrade@382b312",
+          "collected_at": "2026-12-23",
+          "summary": "七股U03/U06回放从QTrade历史日线重建该股及覆盖池当日行情；只按下一交易日09:30代理可用，不代表当时小艺已采集。",
+          "url": "https://huggingface.co/datasets/panxy1019/qtrade/tree/382b312",
+          "limitations": "4,422只覆盖集不等于完整A股；未证明退市/暂停/ST/历史板块成员完整；不支持全市场漏选结论。"
+        }
+      ],
+      "unknown": [
+        "历史分钟K、当日真实source_available_at、原始U14采集receipt和完整market_all快照缺失。"
+      ]
+    },
+    {
+      "symbol": "603366",
+      "name": "日出东方",
+      "as_of": "2024-11-20",
+      "status": "individual_history_proxy_reconstruction_full_market_completeness_unproven",
+      "evidence": [
+        {
+          "data_date": "2024-11-20",
+          "source_available_at": "2024-11-21T09:30:00+08:00",
+          "availability_basis": "conservative_policy_proxy",
+          "assumption_ref": "proxy:QTrade_historical_available_at_missing; prior_close_assumed_available_next_trading_day_09:30",
+          "source": "panxy1019/qtrade@382b312",
+          "collected_at": "2026-12-23",
+          "summary": "七股U03/U06回放从QTrade历史日线重建该股及覆盖池当日行情；只按下一交易日09:30代理可用，不代表当时小艺已采集。",
+          "url": "https://huggingface.co/datasets/panxy1019/qtrade/tree/382b312",
+          "limitations": "4,422只覆盖集不等于完整A股；未证明退市/暂停/ST/历史板块成员完整；不支持全市场漏选结论。"
+        }
+      ],
+      "unknown": [
+        "历史分钟K、当日真实source_available_at、原始U14采集receipt和完整market_all快照缺失。"
+      ]
+    },
+    {
+      "symbol": "002242",
+      "name": "九阳股份",
+      "as_of": "2025-11-13",
+      "status": "individual_history_proxy_reconstruction_full_market_completeness_unproven",
+      "evidence": [
+        {
+          "data_date": "2025-11-13",
+          "source_available_at": "2025-11-14T09:30:00+08:00",
+          "availability_basis": "conservative_policy_proxy",
+          "assumption_ref": "proxy:QTrade_historical_available_at_missing; prior_close_assumed_available_next_trading_day_09:30",
+          "source": "panxy1019/qtrade@382b312",
+          "collected_at": "2026-12-23",
+          "summary": "七股U03/U06回放从QTrade历史日线重建该股及覆盖池当日行情；只按下一交易日09:30代理可用，不代表当时小艺已采集。",
+          "url": "https://huggingface.co/datasets/panxy1019/qtrade/tree/382b312",
+          "limitations": "4,422只覆盖集不等于完整A股；未证明退市/暂停/ST/历史板块成员完整；不支持全市场漏选结论。"
+        }
+      ],
+      "unknown": [
+        "历史分钟K、当日真实source_available_at、原始U14采集receipt和完整market_all快照缺失。"
+      ]
     }
   ],
   "source_capability_review": [
