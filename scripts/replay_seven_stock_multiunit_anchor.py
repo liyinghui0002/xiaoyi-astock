@@ -16,7 +16,11 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import replay_seven_stock_pit_proxy as base
-from core.replay import ReplayContext
+from research.pit_backtest.engine import (
+    AvailabilityBasis, DataMode, EvidenceRecord, PITBacktestEngine,
+    StrategyVersion, canonical_sha256,
+)
+from research.pit_backtest.xiaoyi_adapter import FACT_SYMBOL, run_unit_with_pit
 from units.u10_announcement import U10Announcement
 from units.u11_theme_sentiment import U11ThemeSentiment
 from units.u12_risk_profile import U12RiskProfile
@@ -131,6 +135,39 @@ def build_unit_fact(kind, data_date, decision_as_of, symbols, calendar, market_a
     }
 
 
+
+def manifest_for_unit(data_date, decision_as_of, facts, unit, code_committed_at):
+    """Freeze only explicit historical facts into this unit's own PIT manifest."""
+    collected = COLLECTED_AT
+    evidence = []
+    for kind, fact in sorted(facts.items()):
+        value = dict(fact)
+        evidence.append(EvidenceRecord(
+            evidence_id=f"{kind}:{data_date}:{unit.unit_id}",
+            symbol=FACT_SYMBOL, field=f"fact:{kind}", value=value,
+            data_date=data_date,
+            source_family=f"curated historical evidence pack:{kind}",
+            source_ref=(fact.get("quality") or {}).get("source_pack") or kind,
+            source_available_at=fact["source_available_at"],
+            availability_basis=AvailabilityBasis.CONSERVATIVE_POLICY_PROXY.value,
+            timestamp_precision="instant", collected_at=collected,
+            first_seen_at=collected, payload_sha256=canonical_sha256(value),
+            value_sha256=canonical_sha256(value),
+            assumption_ref=fact.get("assumption_ref") or
+                "proxy:historical_evidence_pack_availability_filtered_before_as_of",
+        ))
+    strategy = StrategyVersion(
+        code_sha=base.HEAD_SHA, committed_at=code_committed_at,
+        parameter_sha256=canonical_sha256(unit.params),
+        version_mode="current_rules_counterfactual",
+    )
+    return PITBacktestEngine().prepare(
+        as_of=decision_as_of, evidence=evidence,
+        data_mode=DataMode.PROXY_RECONSTRUCTION.value,
+        strategy=strategy, universe=None,
+    )
+
+
 def run_slice(label, data_date, decision_as_of, rows, calendar, units):
     next_day = decision_as_of[:10]
     market_available = next_day + "T09:30:00+08:00"
@@ -175,14 +212,13 @@ def run_slice(label, data_date, decision_as_of, rows, calendar, units):
                              "evidence_refs": fact["quality"]["evidence_refs"],
                              "source_available_at": fact["source_available_at"]}
     receipts = {}
+    code_committed_at = base.commit_time()
     for key, unit in units.items():
-        ctx = ReplayContext(
-            unit_id=unit.unit_id, as_of=decision_as_of, facts=facts,
-            code_version=f"current_rules_counterfactual:{base.HEAD_SHA}",
-            case_id=f"seven-stock-anchor:{label}:{unit.unit_id}",
-            evidence_mode="proxy_reconstruction",
+        manifest = manifest_for_unit(data_date, decision_as_of, facts, unit, code_committed_at)
+        pit_result = run_unit_with_pit(
+            unit, manifest=manifest, runtime_code_sha=base.HEAD_SHA
         )
-        receipt = unit.run(replay_context=ctx)
+        receipt = pit_result["unit_receipt"]
         evidence_box = {"u10": "pending", "u11": "history",
                         "u12": "history", "u13": "history"}[key]
         evidence_rows = [dict(row) for row in
@@ -195,7 +231,7 @@ def run_slice(label, data_date, decision_as_of, rows, calendar, units):
                 except json.JSONDecodeError:
                     pass
         receipts[key] = {
-            "unit_id": receipt.get("unit_id"), "status": receipt.get("status"),
+            "unit_id": receipt.get("unit_id"), "status": receipt.get("status"),\n            "pit_manifest_sha256": pit_result["pit_manifest_sha256"],
             "evidence_box": evidence_box, "evidence_rows": evidence_rows,
             "run_id": receipt.get("run_id"), "coverage": receipt.get("coverage"),
             "consumed_fact_refs": receipt.get("replay", {}).get("consumed_fact_refs"),
