@@ -9,6 +9,8 @@ from research.pit_backtest.engine import (
     StrategyVersion, canonical_sha256,
 )
 from research.pit_backtest.xiaoyi_adapter import run_unit_with_pit
+from units.u05_ecosystem import U05Ecosystem
+from units.u06_demon_radar import U06DemonRadar
 from units.u28_pre_layout import U28PreLayout
 
 
@@ -19,6 +21,64 @@ CODE_SHA = "b" * 40
 
 
 class U28PITAdapterTests(unittest.TestCase):
+
+    def test_u05_and_u06_reuse_the_same_pit_adapter_independently(self):
+        fact_value = {
+            "kind": "market_all",
+            "data_date": "2024-08-23",
+            "source_available_at": AVAILABLE,
+            "collected_at": COLLECTED,
+            "availability_basis": AvailabilityBasis.PROVIDER_TIMESTAMP.value,
+            "payload": [{
+                "symbol": "sh600611", "code": "600611", "name": "大众交通",
+                "price": 5.4, "change_pct": 8.0, "amount": 300_000_000,
+                "volume": 10_000_000, "turnover": 15.0, "nmc": 2_000_000_000,
+                "high": 5.5, "low": 4.5, "prev_close": 5.0, "ticktime": "14:55:00",
+            }],
+        }
+        evidence = EvidenceRecord(
+            evidence_id="multiunit-market-all-20240823",
+            symbol="__FACT__", field="fact:market_all", value=fact_value,
+            data_date="2024-08-23", source_family="synthetic-fixture",
+            source_ref="fixture://market_all/2024-08-23",
+            source_available_at=AVAILABLE,
+            availability_basis=AvailabilityBasis.PROVIDER_TIMESTAMP.value,
+            timestamp_precision="instant", collected_at=COLLECTED,
+            first_seen_at=COLLECTED, payload_sha256="c" * 64,
+            value_sha256=canonical_sha256(fact_value),
+        )
+        with tempfile.TemporaryDirectory() as temp_dir:
+            def isolated_unit_dir(uid):
+                unit_path = Path(temp_dir) / uid
+                unit_path.mkdir(parents=True, exist_ok=True)
+                return unit_path
+
+            with patch("core.unit.unit_dir", side_effect=isolated_unit_dir):
+                for unit_class in (U05Ecosystem, U06DemonRadar):
+                    unit = unit_class(mode="test")
+                    try:
+                        strategy = StrategyVersion(
+                            code_sha=CODE_SHA, committed_at=COLLECTED,
+                            parameter_sha256=canonical_sha256(unit.params),
+                            version_mode="current_rules_counterfactual",
+                        )
+                        manifest = PITBacktestEngine().prepare(
+                            as_of=AS_OF, evidence=[evidence],
+                            data_mode=DataMode.PUBLIC_RECONSTRUCTION.value,
+                            strategy=strategy,
+                        )
+                        result = run_unit_with_pit(
+                            unit, manifest=manifest, runtime_code_sha=CODE_SHA,
+                        )
+                        self.assertEqual(result["unit_receipt"]["status"], "success")
+                        self.assertEqual(result["unit_receipt"]["mode"], "test")
+                        self.assertEqual(result["replay_receipt"]["unit_id"], unit.unit_id)
+                        self.assertFalse(result["replay_receipt"]["live_network_allowed"])
+                        self.assertFalse(result["unit_receipt"]["published_to_pool"])
+                        self.assertTrue(result["replay_receipt"]["consumed_fact_refs"])
+                    finally:
+                        unit.store.conn.close()
+
     def test_u28_runs_from_point_in_time_market_fact_in_isolated_test_store(self):
         fact_value = {
             "kind": "market_all",
