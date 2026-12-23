@@ -158,3 +158,12 @@
 - PR #38在U28中新增 `run_cross_unit_pit_study()`，U28可在双方mode=test下指定任意目标单元，按目标单元独立manifest调用PIT adapter；只读取manifest批准的公共证据，不读取目标单元私有DB。
 - 研究记录只追加到U28自己的 `cross_unit_studies.test.jsonl`；失败会被记录并返回，不阻断后续目标。测试已验证U28→U05/U06、一次故意失败后的继续执行，以及多行JSONL回读。
 - 精确HEAD `1c29514fa8a980f932adbcc8973783f102127124`：U28 isolated Run `51232917695` SUCCESS（116 tests），PIT CI Run `51232917719` SUCCESS。该入口尚未进入main，也不接生产调度。
+
+
+## 当前最新HEAD与CI状态复核（2026-12-23）
+
+- PR #38：HEAD `1f1ada394863ddc2767e20f3040ca9f7f2bd92a5`，PIT CI Run `51233136597` SUCCESS；U28 isolated Run `51233136612` SUCCESS（116 tests）。同分支U03/U06代理回放Run `51231598152`、U10–U13锚点回放Run `51231598054`均SUCCESS。
+- PR #39：HEAD `e3f3deeb670b209e2de6b7d4380d01ab2db5af6e`，U28 unit tests Run `51233185164` SUCCESS；该分支以文档协调为主，代码能力以PR #38实现和验证为准。
+- PR #42：HEAD `2a26296ed6ffd7b3569fa0d558818d492249cf63`，独立单元测试Run `51233171510` SUCCESS，U28研究Run `51233171517` SUCCESS；全局E编号登记E-64/E-65/E-69/E-70/E-71/E-72/E-73/E-74/E-75已纳入父线。
+- PR #51/#52仍为有效stacked children，依赖PR #42；#49/#50已关闭并保留历史。PR #38/#39/#42/#51/#52全部仍为Draft，均未合并main。
+- main回读确认：`core/ai_feedback.py`和`docs/error-id-registry.md`在main尚不存在；main中的U28文件也不含`run_cross_unit_pit_study`。本轮变更只在PR分支，未进入main或生产。
