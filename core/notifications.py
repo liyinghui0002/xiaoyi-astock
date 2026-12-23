@@ -329,3 +329,12 @@ def send_position_t_pushplus(title: str, content: str, env: dict[str, str] | Non
     if env.get("GITHUB_ACTIONS") == "true" or env.get("POSITION_T_PRIVATE_MODE") != "1":
         return {"status": "private_runtime_required", "provider": "pushplus"}
     return send_pushplus(title, content, env, opener)
+
+
+def notify_position_t_if_holding(has_holdings: bool, title: str, content: str,
+                                 env: dict[str, str] | None = None,
+                                 opener: Callable[..., Any] | None = None) -> dict[str, Any]:
+    """Private U08 caller: no holdings means no run notification and no provider request."""
+    if not has_holdings:
+        return {"status": "skipped_no_holdings", "provider": "pushplus"}
+    return send_position_t_pushplus(title, content, env=env, opener=opener)
