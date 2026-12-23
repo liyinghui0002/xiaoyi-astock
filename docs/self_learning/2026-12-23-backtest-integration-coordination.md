@@ -89,7 +89,7 @@
 
 ### 阶段B：各单元独立接入和协调
 
-**迁移状态（2026-12-23）**：PR #38分支的 `scripts/replay_seven_stock_pit_proxy.py` 中U03/U06已迁移为逐单元 `EvidenceRecord → PITBacktestEngine.prepare → run_unit_with_pit`，各自manifest绑定自身参数SHA，U03历史K线fixture纳入证据清单；新工作流正在验证。`scripts/replay_seven_stock_multiunit_anchor.py` 的U10–U13仍直接构造ReplayContext，尚未迁移。迁移的意义是统一manifest哈希、证据拒绝清单和运行回执，不会把代理重建升级成严格归档盲测。
+**迁移状态（2026-12-23）**：PR #38分支的 `scripts/replay_seven_stock_pit_proxy.py` 中U03/U06已迁移为逐单元 `EvidenceRecord → PITBacktestEngine.prepare → run_unit_with_pit`，各自manifest绑定自身参数SHA，U03历史K线fixture纳入证据清单；新工作流正在验证。`scripts/replay_seven_stock_multiunit_anchor.py` 的U10–U13也已迁移为逐单元manifest adapter，历史公告/题材/公司/资金fact分别形成EvidenceRecord；修复后锚点回放workflow仍待精确HEAD结果。迁移的意义是统一manifest哈希、证据拒绝清单和运行回执，不会把代理重建升级成严格归档盲测。
 - [ ] U04/U07建立自己的历史输入映射、PIT回放与漏斗回执；U01/U02/U03/U05/U06/U28已有adapter合成接入测试，仍需补各自历史证据与多阶段盲测。
 - [ ] U10/U11/U12/U13/U14按各自数据源和可得时间补齐公告、题材/舆情、公司事实、资金、行情与universe证据；缺项单独降级。
 - [ ] U08/U09及盘中单元按各自时间尺度和私有持仓隔离设计回测输入；不把日线回测冒充盘中回测。
@@ -126,3 +126,5 @@
 - PR #39最新测试Run `51230515675` SUCCESS（unit-tests）。PR #38修复后同一HEAD `3c38bc0d174cab0229e207f9a4177e5b8d2937b5` 的PIT CI Run `51230682791` 与U28 isolated tests Run `51230682793` 均SUCCESS。
 - PR #38与#39的 `units/u26_learning.py`、`PROGRESS.md`、`ERRORS.md`存在内容重叠；后续集成必须保留PIT标签消费与AI反馈接口两组能力，按文件内容级合并。错误转义问题已登记E-70并在两条开发线同步。
 - 尚未完成：外部AI连接、自动采集、反馈对照报表、结果标签关联、差异/漏选归因和样本外效果评估。
+
+- U10–U13锚点脚本迁移首轮因字面量换行转义失败（E-72），已修复；修复提交 `4b59914af7d329627a327a27003e4b6960c6b517`，失败运行保留，等待修复后工作流验收。
