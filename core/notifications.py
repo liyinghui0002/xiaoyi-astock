@@ -57,7 +57,10 @@ def build_fresh_events(outputs: dict[str, dict[str, Any]], day: str) -> list[dic
                         "reason": str(item.get("reason") or "")[:300],
                         "source_date": source_date,
                         "source_collected_at": fact_ref.get("collected_at"),
-                        "priority": "P1" if box == "recommend" else "P2",
+                        "priority": (str(item.get("priority") or item.get("severity") or "").upper()
+                                     if str(item.get("priority") or item.get("severity") or "").upper()
+                                     in ("P0", "P1", "P2", "P3")
+                                     else ("P1" if box == "recommend" else "P2")),
                     })
         if (unit_id == "u18_intraday_scan" and payload.get("replay") is False
                 and payload.get("phase") in ("intraday", "afternoon")):
@@ -285,6 +288,11 @@ def process_outbox(root: str | Path, env: dict[str, str] | None = None,
             attempt = {
                 "attempt_id": str(uuid.uuid4()), "message_id": message["message_id"],
                 "channel": channel, "attempted_at": _now(), "status": "sending",
+                "fallback_reason": (
+                    "primary_channel" if index == 0 else
+                    f"previous_{message['attempts'][-1].get('channel')}_"
+                    f"{message['attempts'][-1].get('status')}_no_success_receipt"
+                ),
             }
             message.setdefault("attempts", []).append(attempt)
             _atomic_json(path, message)
