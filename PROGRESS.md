@@ -594,3 +594,6 @@
 - E-72记录：U10–U13锚点脚本首轮PIT adapter迁移的字面量换行转义错误；修复提交 `4b59914af7d329627a327a27003e4b6960c6b517`，后续CI回执待回读。
 
 - E-73记录：U03/U06与U10–U13的PIT adapter首次迁移因重新生成fact_id/collected_at而被正确拒绝；已修复为沿用原始fact元数据（U03/U06提交 `458252c8bda6c5f03e0572ac02c8d71889e02a94`；U10–U13提交 `8c439c728b702de9af173d0fde067fabe2c2a490`），回放workflow回执待验。
+
+- U26反馈账本追加校验：`content_sha256`作为存储元数据由系统生成；test模式使用独立 `ai_feedback.test.jsonl`，不污染正式反馈文件。新增回归测试覆盖读回后幂等重提及test/normal文件隔离。
+- E-74记录：U03/U06迁移后报告仍引用旧 `u03_ctx`；已改从PIT adapter回执读取网络边界并记录manifest SHA，修复提交 `22e3c3203416e33e6432aa68a812064deb2cea04`，待回放CI。
