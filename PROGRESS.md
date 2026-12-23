@@ -496,12 +496,12 @@
 - **限制**：U06缺历史换手率/流通市值，故只报告硬门排名，不解释分数和分箱；QTrade覆盖4,422只证券，不证明全A/退市/ST/历史板块完整；未计交易成本、滑点、涨跌停成交约束。U01/U10/U11/U12/U13及历史筹码证据未覆盖完整七股，尤其葫芦娃、日出东方、九阳股份缺多单元资料；不得把代理结果当作严格盲测。
 - **错误闭环**：首轮Run 51202528573因sqlite3.Row被当作dict而中断；按E-57修复后Run 51202798407成功。错误原因、修复和防复发规则已写入ERRORS E-57。
 - **分支边界**：仅研究分支与PR #38 Draft；未合并main、未修改生产状态库、shared_pool、schedule或真实交易行为。
-- **下一步**：建立七股逐日多单元证据矩阵；补齐U01历史板块/成分、U10公告首次披露、U11舆情首次传播、U12公司资产与业务时点、U13资金3/5/10/20日序列；先补能核验的公开发布时间，未知继续UNKNOWN，不用代理字段冒充严格数据。
+- **已完成**：七股逐日多单元证据矩阵与U10-U13独立test-mode证据适配已落地，Run 51207116237完成32次单元调用，9/9未来证据排除通过。**下一步**：补U01历史板块/成分、U11社媒原始首发、U12公司资产与业务时点、U13连续3/5/10/20日资金序列；先补能核验的公开发布时间，未知继续UNKNOWN，不用代理字段冒充严格数据。
 
 
 ## 二十三、2026-12-23 PIT机制与七股多单元回测同步进展
 
-- **当前工作分支**：gpt/pit-backtest-mechanism-20261223；HEAD 310c10567e5b688f700c86f0913e3fb48bd2f36d。
+- **当前工作分支**：gpt/pit-backtest-mechanism-20261223；当前HEAD 75238f6b15c2b7bc7ec82cbde18cdd08ee7414a7；本轮多单元回放所用代码SHA 310c10567e5b688f700c86f0913e3fb48bd2f36d。
 - **PR #38**：Draft/open/未合并；main未变更；没有修改生产schedule、生产state.sqlite或shared_pool。
 - **旧七股回测结论已纠正**：Run 51196297580因事后采集、伪造15:00可用时间、当前代码回放历史等问题，降级为RETROSPECTIVE_EXPLORATION_ONLY，登记ERRORS.md E-54；不得引用为盲测成绩。
 - **PIT基础机制**：STRICT_ARCHIVED/PUBLIC_RECONSTRUCTION/PROXY_RECONSTRUCTION；historical_code/current_rules_counterfactual；来源发布时间、可用时间、采集时间、单元实际消费receipt分离；OutcomeLabel独立追加账本、未来标签不可见、U26只消费证据标签。
