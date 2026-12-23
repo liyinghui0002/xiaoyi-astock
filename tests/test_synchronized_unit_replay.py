@@ -151,6 +151,66 @@ class SynchronizedUnitReplayTests(unittest.TestCase):
             for unit in opened:
                 unit.store.conn.close()
 
+    def test_u10_marks_partial_when_one_bulletin_source_is_missing(self):
+        unit = U10Announcement(mode="test")
+        unit.params.update({"from_pool_units": [], "top_n_fallback": 2,
+                            "max_symbols": 2, "max_per_symbol": 5})
+        rows = market_rows()[:2]
+        url = "http://vip.stock.finance.sina.com.cn/corp/go.php/vCB_AllBulletin/stockid/600611.phtml"
+        fixture = ("<a href='/corp/view/vCB_AllBulletinDetail.php?stockid=600611&id=123'>"
+                   "2024年风险提示公告</a>")
+        ctx = ReplayContext(
+            unit_id=unit.unit_id, as_of=AS_OF,
+            facts={"market_all": snapshot("market_all", rows)},
+            source_fixtures={url: {"body": fixture, "source_available_at": CUTOFF,
+                                   "collected_at": CUTOFF,
+                                   "availability_basis": "provider_timestamp"}},
+            case_id="u10-partial-missing-bulletin", code_version="test-fixture",
+        )
+        try:
+            receipt = unit.run(replay_context=ctx)
+            self.assertEqual(receipt["status"], "partial")
+            self.assertEqual(receipt["coverage"]["fetch_ok"], 1)
+            self.assertEqual(receipt["coverage"]["fetch_fail"], 1)
+        finally:
+            unit.store.conn.close()
+
+    def test_u12_marks_partial_when_historical_valuation_fields_are_missing(self):
+        unit = U12RiskProfile(mode="test")
+        rows = market_rows()
+        for row in rows:
+            row["nmc"] = None
+            row["pe"] = None
+            row["pb"] = None
+        ctx = ReplayContext(unit_id=unit.unit_id, as_of=AS_OF,
+                            facts={"market_all": snapshot("market_all", rows)},
+                            case_id="u12-partial-missing-valuation", code_version="test-fixture")
+        try:
+            receipt = unit.run(replay_context=ctx)
+            self.assertEqual(receipt["status"], "partial")
+            self.assertEqual(set(receipt["coverage"]["missing_fields"]), {"nmc", "pe", "pb"})
+        finally:
+            unit.store.conn.close()
+
+    def test_u13_marks_partial_when_historical_minute_and_flow_fields_are_missing(self):
+        unit = U13FundFlow(mode="test")
+        unit.params.update({"top_n": 4, "minute_sample": 4})
+        rows = market_rows()
+        for row in rows:
+            row["turnover"] = None
+            row["nmc"] = None
+        ctx = ReplayContext(unit_id=unit.unit_id, as_of=AS_OF,
+                            facts={"market_all": snapshot("market_all", rows)},
+                            case_id="u13-partial-missing-flow", code_version="test-fixture")
+        try:
+            receipt = unit.run(replay_context=ctx)
+            self.assertEqual(receipt["status"], "partial")
+            self.assertEqual(receipt["coverage"]["minute_fail"], 4)
+            self.assertIn("turnover", receipt["coverage"]["missing_fields"])
+            self.assertIn("UNKNOWN", receipt["boxes"]["watch"][0]["reason"])
+        finally:
+            unit.store.conn.close()
+
 
 if __name__ == "__main__":
     unittest.main()
