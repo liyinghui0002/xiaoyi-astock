@@ -29,6 +29,7 @@ from research.pit_backtest.engine import (
     AvailabilityBasis, DataMode, EvidenceRecord, OutcomeLabel, PITBacktestEngine,
     StrategyVersion, UniverseSnapshot, canonical_sha256,
 )
+from research.pit_backtest.outcome_labels import forward_outcomes
 from units.u03_old_leader import U03OldLeader
 from units.u06_demon_radar import U06DemonRadar
 
@@ -291,45 +292,6 @@ def target_series(table: pa.Table, code: str) -> list[dict]:
              "high": float(r["high"]), "low": float(r["low"])} for r in valid]
 
 
-def forward_outcomes(series: list[dict], signal_day: str, entry_day: str,
-                     decision_as_of: str, calendar: list[str]) -> dict:
-    index = next((i for i, r in enumerate(series) if r["day"] == entry_day), None)
-    if index is None:
-        return {"status": "entry_bar_missing", "signal_data_date": signal_day,
-                "signal_as_of": decision_as_of, "entry_day": entry_day,
-                "entry_rule": "next_session_close_after_09:35_decision_proxy",
-                "not_passed_to_strategy": True}
-    entry = series[index]["close"]
-    future = series[index + 1:]
-    result = {
-        "status": "separate_outcome_only", "signal_data_date": signal_day,
-        "signal_as_of": decision_as_of, "entry_day": entry_day,
-        "entry_close": entry,
-        "entry_rule": "next_session_close_after_09:35_decision_proxy",
-        "not_passed_to_strategy": True,
-    }
-    for horizon in (1, 3, 5, 10, 20):
-        sample = future[:horizon]
-        complete = len(sample) == horizon
-        end_day = sample[-1]["day"] if complete else None
-        label_available_at = None
-        if complete and end_day in calendar:
-            end_index = calendar.index(end_day)
-            if end_index + 1 < len(calendar):
-                label_available_at = calendar[end_index + 1] + "T09:30:00+08:00"
-        result[str(horizon)] = {
-            "available_bars": len(sample), "complete": complete and label_available_at is not None,
-            "outcome_start": sample[0]["day"] if sample else None,
-            "outcome_end": end_day,
-            "label_available_at": label_available_at,
-            "close_return_pct": round((sample[-1]["close"] / entry - 1) * 100, 2)
-                if complete else None,
-            "mfe_pct": round((max(x["high"] for x in sample) / entry - 1) * 100, 2)
-                if complete else None,
-            "mae_pct": round((min(x["low"] for x in sample) / entry - 1) * 100, 2)
-                if complete else None,
-        }
-    return result
 
 
 def main():
