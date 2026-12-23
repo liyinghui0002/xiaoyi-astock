@@ -284,3 +284,5 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 
 - 真实U28PreLayout已通过共享PIT adapter的合成as-of回归：PIT Run 51228466088、PR Run 51228472695 SUCCESS；U28 isolated Run 51228472701 SUCCESS（108/108）。
 - 该测试只证明接口与mode=test隔离，不代表历史真实发现能力或生产验收。细节见 `docs/self_learning/2026-12-23-pit-backtest-mechanism.md` 第十八节。
+
+- 同一PIT adapter已进一步由U05市场生态与U06妖股雷达独立复用，U05/U06/U28三单元接口回归在Run 51229051537中109/109通过；其余单元仍按自身数据契约逐步接入。
