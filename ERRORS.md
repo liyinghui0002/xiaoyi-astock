@@ -504,3 +504,13 @@
 - **后续同轮问题与修复**：①PR #39早期测试因JSONL篡改测试把分隔符写成字面量`\\n`，触发`JSONDecodeError: Extra data`并掩盖content hash mismatch（Run `51235333753`）；已修正为真实换行并保留哈希校验。②PR #38某次测试仍断言旧文件名`ai_feedback.test.jsonl`（Run `51235482353`），与统一池改名不同步；已更新为`multi_ai_selection_pool.test.jsonl`。③PR #39一次中间测试曾因测试代码文件与U26新文件名更新顺序不一致失败；最终测试文件已回读确认。
 - **最终验证**：PR #39最新代码测试Run `51235486716` SUCCESS（SHA `f84f86f21b56bc2f582936dfa8d106fa57af985f`）；PR #38最新代码U28/unit tests Run `51235510492` SUCCESS、PIT CI Run `51235510495` SUCCESS（均为SHA `93c7852cab2c6a7add2e1f7441908475c4b13658`）。
 - **防复发**：测试mock前先回读真实类定义和属性生命周期；优先用真实构造参数建立test/normal对象，避免patch不存在的属性；新增接口测试必须覆盖正常路径和隔离边界。
+
+
+## E-101：PIT OutcomeLedger追加时把未验证的label_id当作幂等依据（2026-12-23，已修复）
+
+- **发现**：代码审查发现`append_validated_outcomes()`原先只解析已有JSONL行并读取`label_id`，未重新校验label_id与OutcomeLabel字段是否匹配，也未校验record_sha256。损坏/篡改记录可能保留一个有效label_id，使后续有效标签被误判为duplicate并静默跳过。
+- **根因**：读取消费路径验证哈希，但追加路径去重没有复用相同完整性契约；读取现有ID与追加也没有进程间锁。
+- **修复**：新增`_validated_existing_label_id()`，重建OutcomeLabel并重算label_id/record_sha256；发现损坏行时fail closed。追加过程使用fcntl排他锁覆盖“读已有ID+追加+flush/fsync”临界区。
+- **回归测试**：`test_tampered_existing_row_cannot_suppress_valid_append`篡改forward_return但保留旧哈希，确认追加拒绝且不静默吞掉新标签。
+- **验证**：PR #38 HEAD `d732cd7e035eb6619b1eadd3d21699fdc8ebf6db`，PIT Run `51235846505` / Job `158260104174` 73项SUCCESS；U28/unit-tests Run `51235846562` / Job `158260103908` 117项SUCCESS。
+- **边界**：不把PROXY_RECONSTRUCTION标签写入validated ledger；未改生产交易或调度。
