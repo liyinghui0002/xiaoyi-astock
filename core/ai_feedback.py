@@ -92,7 +92,9 @@ def _validate(record: dict[str, Any], *, authenticated_ai_id: str) -> dict[str, 
     trusted_ai_id = str(authenticated_ai_id or "").strip()
     if not trusted_ai_id or ai_id != trusted_ai_id:
         raise ValueError("ai_id must match the authenticated adapter identity")
-    if len(ai_id) > 80 or not all(ch.isalnum() or ch in "_.-" for ch in ai_id):
+    if (ai_id in {".", ".."} or len(ai_id) > 80
+            or ai_id[0] in "._-"
+            or not all(ch.isascii() and (ch.isalnum() or ch in "_.-") for ch in ai_id)):
         raise ValueError("invalid ai_id")
     unit_id = str(clean["unit_id"]).strip().lower().replace("-", "_")
     if unit_id == "u08" or unit_id.startswith("u08_"):
