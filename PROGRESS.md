@@ -527,3 +527,11 @@
 - **关键窗口修正**：首轮41根窗口不足以验证延迟入场后的T+20；已改为T-20至T+21共42根并加硬断言。首轮Artifact 17616180553不用于T+20；最新42根Artifact才可用于T+20复核。根因与修复见E-64。
 - **解释边界**：这是历史价格路径跨数据集一致性，不证明上游来源完全独立，也不证明小艺当时已采集/消费。Qlib源可用时间未知，所有记录仍为PROXY_RECONSTRUCTION；导出只含七只目标股窗口，不替代4,422只覆盖集全市场扫描，也不证明策略有效。
 - **下一步**：将42根Qlib输入作为第二价格源，接入PIT OutcomeLabel比较/复算流程；之后再评估U03/U06目标行情fixture一致性。Qlib PIT财务摘要在修订顺序/update semantics完成审计前，不进入U12评分。
+
+
+## U06换手率字段缺口复核（2026-12-23）
+
+- Qlib最新导出Run 51220692028 / Artifact 17616346297；七股42根K线完整，circ_mv/total_mv可用。
+- 可选turnover_rate、turnover_rate_f、float_share、free_share四字段在7/7目标股全部缺失。官方Tushare daily_basic字段定义与单位已核对，但当前Qlib归档未包含这些字段。
+- U06仍不报告完整评分；circ_mv可按万元口径提供nmc代理，但不能据此推导换手率。缺口与处理见ERRORS E-65。
+- 下一步：独立查验带历史turnover_rate与float_share的公开来源，再按source_available_at和as_of分级；未完成前不填0、不冒充完整。
