@@ -103,6 +103,34 @@ def _prelayout_observation_complete(summary: dict, today: str) -> bool:
     )
 
 
+def _group_observation_complete(summary: dict, group: str) -> bool:
+    """普通分组必须逐单元核验终态；workflow/分组回执存在不等于全部完成。
+
+    success/skipped 是已完成的终态尝试；failed/not_implemented/partial、
+    缺少单元回执或异常字段均不能抑制 watchdog 补跑。U28继续使用更严格的
+    全市场快照数据完成判定。
+    """
+    if group == "prelayout":
+        started = str(summary.get("started_at", ""))
+        return _prelayout_observation_complete(summary, started[:10])
+    if summary.get("mode") != "normal":
+        return False
+    expected = [uid for uid in GROUPS.get(group, []) if uid not in PRIVATE_NEVER_CI]
+    if not expected:
+        return False
+    receipts = {
+        r.get("unit_id"): r
+        for r in (summary.get("receipts") or [])
+        if isinstance(r, dict) and r.get("unit_id")
+    }
+    terminal = {"success", "skipped"}
+    for uid in expected:
+        receipt = receipts.get(uid)
+        if not receipt or receipt.get("status") not in terminal or receipt.get("error"):
+            return False
+    return True
+
+
 def catchup_plan(now=None) -> list[str]:
     """watchdog 兑底：按调度表返回“截至现在今天应跑但未跑/需要刷新”的组。
 
@@ -122,17 +150,27 @@ def catchup_plan(now=None) -> list[str]:
         ts = str(d.get("finished_at") or d.get("started_at") or "")
         if not ts[11:16]:
             continue
-        if g == "prelayout" and _prelayout_observation_complete(d, today):
-            if g not in ran or ts[11:16] > ran[g]:
-                ran[g] = ts[11:16]
-        elif g == "watchdog" and "prelayout" in (d.get("catchup_plan") or []):
-            # watchdog补跑的结果也必须计入prelayout完成记录，避免每小时重复跑。
+        if g == "watchdog":
+            # watchdog可能一次补多个组；逐组核验对应单元回执，
+            # 成功组不重复跑，失败/缺失组仍可补跑。
+            for planned_group in (d.get("catchup_plan") or []):
+                complete = (
+                    _prelayout_observation_complete(d, today)
+                    if planned_group == "prelayout"
+                    else _group_observation_complete(d, planned_group)
+                )
+                if complete and (
+                    planned_group not in ran or ts[11:16] > ran[planned_group]
+                ):
+                    ran[planned_group] = ts[11:16]
+        elif g == "prelayout":
             if _prelayout_observation_complete(d, today):
-                if "prelayout" not in ran or ts[11:16] > ran["prelayout"]:
-                    ran["prelayout"] = ts[11:16]
-        elif g and g != "prelayout" and g != "watchdog":
-            if g not in ran or ts[11:16] > ran[g]:
-                ran[g] = ts[11:16]
+                if g not in ran or ts[11:16] > ran[g]:
+                    ran[g] = ts[11:16]
+        elif g:
+            if _group_observation_complete(d, g):
+                if g not in ran or ts[11:16] > ran[g]:
+                    ran[g] = ts[11:16]
 
     def _last(g: str) -> str:
         return ran.get(g, "")
