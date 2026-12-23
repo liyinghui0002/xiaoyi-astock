@@ -625,3 +625,9 @@
 - 当前实现：`core/ai_feedback.py`按unit_id存储/筛选AI逐单元研究输出；校验provider/model/model_version、unit_id、unit_run_id、strategy_version、as_of、submitted_at、selection_output、output_scope；拒绝面向用户的recommendations/buy/sell/order指令；内容SHA回读校验、重复幂等、冲突拒绝。
 - U26统一池路径：`multi_ai_selection_pool.jsonl`；test模式隔离 `multi_ai_selection_pool.test.jsonl`。PR #39测试Run `51235486716` SUCCESS；PR #38 unit tests Run `51235510492` SUCCESS、PIT CI Run `51235510495` SUCCESS。
 - 这仅验证存储、隔离、筛选和完整性；外部AI读取shared_pool的授权连接、逐单元逻辑执行、自动采集，以及U23–U26同as_of差异/漏选/OutcomeLabel比较仍未接通。
+
+
+## E-101 OutcomeLedger追加去重完整性修复（2026-12-23）
+
+- 已修复追加时只信任已有label_id、不校验label_id/record_sha256的问题；新增fail-closed验证和fcntl排他锁。
+- 精确HEAD `d732cd7e035eb6619b1eadd3d21699fdc8ebf6db`：PIT 73项、U28/unit-tests 117项均SUCCESS。
