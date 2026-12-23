@@ -49,7 +49,7 @@ class U11ThemeSentiment(UnitBase):
                     "invalid_conditions": ["未接入历史板块成员和社媒原始传播数据；不得据此生成题材排名"],
                 }
                 raw.append({**item, "box": "raw"})
-            return {"status": "partial", "boxes": {"raw": raw, "watch": [], "exit": []},
+            return {"status": "partial", "boxes": {"history": raw, "watch": [], "exit": []},
                     "coverage": {
                         "boards": 0, "historical_evidence_items": len(raw),
                         "missing_symbols": (historical.get("quality") or {}).get("missing_symbols", []),
