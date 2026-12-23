@@ -6,34 +6,67 @@
     {
       "symbol": "600611",
       "name": "大众交通",
-      "as_of": "2024-07-16",
-      "status": "individual_history_source_identified_full_market_snapshot_missing",
-      "evidence": [],
+      "as_of": "2024-07-17",
+      "status": "individual_history_proxy_reconstruction_full_market_completeness_unproven",
+      "evidence": [
+        {
+          "data_date": "2024-07-16",
+          "source_available_at": "2024-07-17T09:30:00+08:00",
+          "availability_basis": "conservative_policy_proxy",
+          "assumption_ref": "proxy:QTrade_historical_available_at_missing; prior_close_assumed_available_next_trading_day_09:30",
+          "source": "panxy1019/qtrade@382b312",
+          "collected_at": "2026-12-23",
+          "summary": "七股U03/U06回放从QTrade历史日线重建大众交通及覆盖池当日行情；只按下一交易日09:30代理可用，不代表当时小艺已采集。",
+          "url": "https://huggingface.co/datasets/panxy1019/qtrade/tree/382b312",
+          "limitations": "4,422只覆盖集不等于完整A股；未证明退市/暂停/ST/历史板块成员完整；不支持全市场漏选结论。"
+        }
+      ],
       "unknown": [
-        "未在runtime-data归档中找到2024-07-16全市场market_all快照及当日全市场扫描回执。",
-        "尚未下载并校验该票完整逐日OHLCV原始序列；复权口径和供应商修订历史未完成交叉核验。"
+        "历史分钟K、当日真实source_available_at、原始U14采集receipt和完整market_all快照缺失。"
       ]
     },
     {
       "symbol": "002261",
       "name": "拓维信息",
-      "as_of": "2024-08-23",
-      "status": "individual_history_source_identified_full_market_snapshot_missing",
-      "evidence": [],
+      "as_of": "2024-08-26",
+      "status": "individual_history_proxy_reconstruction_full_market_completeness_unproven",
+      "evidence": [
+        {
+          "data_date": "2024-08-23",
+          "source_available_at": "2024-08-26T09:30:00+08:00",
+          "availability_basis": "conservative_policy_proxy",
+          "assumption_ref": "proxy:QTrade_historical_available_at_missing; prior_close_assumed_available_next_trading_day_09:30",
+          "source": "panxy1019/qtrade@382b312",
+          "collected_at": "2026-12-23",
+          "summary": "七股U03/U06回放从QTrade历史日线重建拓维信息及覆盖池当日行情；只按下一交易日09:30代理可用，不代表当时小艺已采集。",
+          "url": "https://huggingface.co/datasets/panxy1019/qtrade/tree/382b312",
+          "limitations": "4,422只覆盖集不等于完整A股；未证明退市/暂停/ST/历史板块成员完整；不支持全市场漏选结论。"
+        }
+      ],
       "unknown": [
-        "未找到2024-08-23全市场market_all快照、历史股票状态/名单及单元输入receipt。",
-        "尚未取得可复现的原始日K/分钟K文件及哈希；复权因子、停牌和除权边界待核验。"
+        "历史分钟K、当日真实source_available_at、原始U14采集receipt和完整market_all快照缺失。"
       ]
     },
     {
       "symbol": "600839",
       "name": "四川长虹",
-      "as_of": "2024-08-19",
-      "status": "individual_history_source_identified_full_market_snapshot_missing",
-      "evidence": [],
+      "as_of": "2024-08-20",
+      "status": "individual_history_proxy_reconstruction_full_market_completeness_unproven",
+      "evidence": [
+        {
+          "data_date": "2024-08-19",
+          "source_available_at": "2024-08-20T09:30:00+08:00",
+          "availability_basis": "conservative_policy_proxy",
+          "assumption_ref": "proxy:QTrade_historical_available_at_missing; prior_close_assumed_available_next_trading_day_09:30",
+          "source": "panxy1019/qtrade@382b312",
+          "collected_at": "2026-12-23",
+          "summary": "七股U03/U06回放从QTrade历史日线重建四川长虹及覆盖池当日行情；只按下一交易日09:30代理可用，不代表当时小艺已采集。",
+          "url": "https://huggingface.co/datasets/panxy1019/qtrade/tree/382b312",
+          "limitations": "4,422只覆盖集不等于完整A股；未证明退市/暂停/ST/历史板块成员完整；不支持全市场漏选结论。"
+        }
+      ],
       "unknown": [
-        "未找到2024-08-19全市场market_all快照及当日扫描排名。",
-        "尚未取得可回读的原始OHLCV序列和复权因子版本；不能声称已完成一年期价格位置计算。"
+        "历史分钟K、当日真实source_available_at、原始U14采集receipt和完整market_all快照缺失。"
       ]
     },
     {
@@ -105,6 +138,28 @@
           "source": "panxy1019/qtrade@382b312",
           "collected_at": "2026-12-23",
           "summary": "七股U03/U06回放从QTrade历史日线重建该股及覆盖池当日行情；只按下一交易日09:30代理可用，不代表当时小艺已采集。",
+          "url": "https://huggingface.co/datasets/panxy1019/qtrade/tree/382b312",
+          "limitations": "4,422只覆盖集不等于完整A股；未证明退市/暂停/ST/历史板块成员完整；不支持全市场漏选结论。"
+        }
+      ],
+      "unknown": [
+        "历史分钟K、当日真实source_available_at、原始U14采集receipt和完整market_all快照缺失。"
+      ]
+    },
+    {
+      "symbol": "000158",
+      "name": "常山北明",
+      "as_of": "2024-09-19",
+      "status": "individual_history_proxy_reconstruction_full_market_completeness_unproven",
+      "evidence": [
+        {
+          "data_date": "2024-09-18",
+          "source_available_at": "2024-09-19T09:30:00+08:00",
+          "availability_basis": "conservative_policy_proxy",
+          "assumption_ref": "proxy:QTrade_historical_available_at_missing; prior_close_assumed_available_next_trading_day_09:30",
+          "source": "panxy1019/qtrade@382b312",
+          "collected_at": "2026-12-23",
+          "summary": "七股U03/U06回放从QTrade历史日线重建常山北明及覆盖池当日行情；只按下一交易日09:30代理可用，不代表当时小艺已采集。",
           "url": "https://huggingface.co/datasets/panxy1019/qtrade/tree/382b312",
           "limitations": "4,422只覆盖集不等于完整A股；未证明退市/暂停/ST/历史板块成员完整；不支持全市场漏选结论。"
         }
