@@ -440,3 +440,11 @@
 - **修复**：测试夹具的 `isolated_unit_dir` 先 `mkdir(parents=True, exist_ok=True)`，再返回路径；没有修改U28生产逻辑、UnitStore或生产状态。
 - **复验**：PIT push Run 51228466088 SUCCESS；PR validation Run 51228472695 SUCCESS；U28 isolated Run 51228472701 SUCCESS（108/108）。
 - **性质与边界**：这是研究测试夹具缺陷，不是生产运行故障；保留失败Run作为历史记录。由于全局ERRORS编号登记表目前在父线PR #42且其E编号尚待跨分支统一，本次先按测试夹具纠正记录，合并前必须按 `docs/error-id-registry.md` 最新版统一编号，不在旧分支擅自复用编号。
+
+## E-70：U26多AI反馈入口代码生成时字符串转义错误（2026-12-23，已修复）
+
+- **现象**：PR #38首次接入U26反馈入口后，Python测试工作流失败；失败提交`e0c3b32a1dba371916463ba76e4f671e262626ee`对应PIT CI Run `51230667229`、U28单元测试Run `51230667115`。失败步骤分别为PIT temporal safety tests与isolated unit/replay tests。
+- **根因**：通过GitHub文件更新接口生成Python方法时，docstring和路径字符串保留了多余反斜杠，形成无效Python语法；属于代码生成转义层错误，不是反馈账本逻辑或U26 PIT OutcomeLabel逻辑问题。
+- **修复**：回读`units/u26_learning.py`原文，定位并移除错误转义后重新提交；修复提交`3c38bc0d174cab0229e207f9a4177e5b8d2937b5`。
+- **验证**：修复后PIT CI Run `51230682791` SUCCESS；U28 isolated unit tests Run `51230682793` SUCCESS。两项均针对修复后的同一HEAD SHA。
+- **防复发**：通过API或脚本生成代码后，立即fetch回读目标文件并检查实际转义/缩进，再触发CI；首轮失败必须读取失败步骤，不能把后续成功覆盖失败历史。
