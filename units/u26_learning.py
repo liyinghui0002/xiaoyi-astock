@@ -35,9 +35,15 @@ class U26Learning(UnitBase):
         name = "multi_ai_selection_pool.test.jsonl" if self.mode == "test" else "multi_ai_selection_pool.jsonl"
         return self.dir / name
 
-    def submit_ai_feedback(self, record: dict[str, Any]) -> dict[str, Any]:
-        """追加AI按指定小单元逻辑运行的独立选股结果；不推荐、不融合、不投票。"""
-        return append_feedback(self._feedback_path(), record)
+    def submit_ai_feedback(self, record: dict[str, Any], *,
+                           authenticated_ai_id: str) -> dict[str, Any]:
+        """追加AI研究结果；identity must be supplied by a trusted auth adapter.
+
+        This method validates the adapter-supplied identity; it does not authenticate
+        remote callers or create an external write endpoint.
+        """
+        return append_feedback(self._feedback_path(), record,
+                               authenticated_ai_id=authenticated_ai_id)
 
     def read_ai_feedback(self, unit_id: str | None = None) -> list[dict[str, Any]]:
         """按原始提交顺序读取结果；可按unit_id筛选，供学习单元横向对照。"""
