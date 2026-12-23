@@ -155,5 +155,5 @@
 | 编号 | 问题 | 所属PR | 日期 | 状态 |
 |---|---|---|---|---|
 | E-103 | 未实现的research运行模式会回落写入生产单元状态 | PR #55 | 2026-12-23 | 已防护；research/unknown在创建任何生产状态路径前拒绝；详见PR #55 ERRORS.md |
-| E-104 | watchdog补跑时U28/日频消费者先于U14采集，或缺少有效同日生产者刷新 | PR #56 | 2026-12-23 main生产日志Run 51236032767 | 已前置U14/U28/U16顺序；daily/prelayout缺少有效同日U14快照时best-effort补入生产者；当前迭代精确HEAD CI待回执 |
+| E-104 | watchdog补跑时U28/日频消费者先于U14采集，或缺少有效同日生产者刷新 | PR #56 | 2026-12-23 main生产日志Run 51236032767 | U14顺序前置；daily/prelayout缺少有效同日U14快照时best-effort补入；代码/测试SHA 1fcef650 Run 51247869457 127/127 SUCCESS；完整HEAD后续仅文档更新 |
 | E-105 | U26逐单元对照未优先匹配同日精确snapshot/fact身份且证券代码归一化不完整 | PR #57 | 2026-12-23 | 已修复；精确HEAD 0cf031b1a22ca3da6c190c71c32c09a0071a6836，Run 51244081893 18/18 SUCCESS；详见PR #57 ERRORS.md |
