@@ -73,6 +73,7 @@ def build_unit_fact(kind, data_date, decision_as_of, symbols, calendar, market_a
     cutoff = parse_instant(decision_as_of)
     by_symbol = {}
     availability = []
+    evidence_refs = []
     for case in source.get("cases", []):
         code = str(case.get("symbol", ""))
         if code not in symbols:
@@ -97,6 +98,9 @@ def build_unit_fact(kind, data_date, decision_as_of, symbols, calendar, market_a
             }
             by_symbol.setdefault(code, []).append(entry)
             availability.append(available)
+            evidence_refs.append({"symbol": code, "url": item.get("url"),
+                                  "published_at": item.get("published_at"),
+                                  "source_available_at": available.isoformat()})
     if kind == "historical_bulletins":
         payload = [{"symbol": symbol_for(code), "name": NAME_BY_CODE.get(code, code),
                     "items": [{
@@ -119,6 +123,8 @@ def build_unit_fact(kind, data_date, decision_as_of, symbols, calendar, market_a
         "payload": payload,
         "quality": {
             "status": "partial", "missing_symbols": missing,
+            "available_symbols": sorted(by_symbol),
+            "evidence_refs": evidence_refs,
             "absence_means": "no_verified_evidence_in_current_pack; not proof of no event",
             "source_pack": str(path.relative_to(ROOT)),
         },
@@ -138,6 +144,10 @@ def run_slice(label, data_date, decision_as_of, rows, calendar, units):
         row["turnover"] = None
         row["ticktime"] = "missing"
     symbols = {r["code"] for r in sample_rows}
+    expected_symbols = {v["code"] for v in base.TARGETS.values()}
+    missing_targets = sorted(expected_symbols - symbols)
+    if missing_targets or len(sample_rows) != len(expected_symbols):
+        raise RuntimeError(f"target_sample_incomplete:{data_date}:missing={missing_targets}:rows={len(sample_rows)}")
     facts = {
         "market_all": {
             "kind": "market_all", "data_date": data_date,
@@ -161,6 +171,8 @@ def run_slice(label, data_date, decision_as_of, rows, calendar, units):
         facts[kind] = fact
         fact_counts[kind] = {"records": len(fact["payload"]),
                              "missing_symbols": fact["quality"]["missing_symbols"],
+                             "available_symbols": fact["quality"]["available_symbols"],
+                             "evidence_refs": fact["quality"]["evidence_refs"],
                              "source_available_at": fact["source_available_at"]}
     receipts = {}
     for key, unit in units.items():
@@ -183,7 +195,8 @@ def run_slice(label, data_date, decision_as_of, rows, calendar, units):
     return {
         "data_date": data_date, "decision_as_of": decision_as_of,
         "data_mode": "proxy_reconstruction", "sample_scope": "seven target stocks only; U10/U13 ranks are within this sample, not market-wide",
-        "rows_in_sample": len(sample_rows), "historical_fact_counts": fact_counts,
+        "rows_in_sample": len(sample_rows), "sample_codes": sorted(symbols),
+        "historical_fact_counts": fact_counts,
         "units": receipts,
     }
 
@@ -231,8 +244,35 @@ def main():
         for unit in units.values():
             unit.store.conn.close()
 
+    def refs(case_key, kind):
+        return results[case_key]["historical_fact_counts"][kind]["evidence_refs"]
+
+    def symbols(case_key, kind):
+        return set(results[case_key]["historical_fact_counts"][kind]["available_symbols"])
+
+    future_exclusion_checks = {
+        "605199_risk_notice_not_backdated_to_2024_11_27": not any(
+            "10618449" in (x.get("url") or "") for x in refs("2024-11-26", "historical_bulletins")),
+        "605199_risk_notice_available_by_2024_12_02_followup": any(
+            "10618449" in (x.get("url") or "") for x in refs("605199-post-event-followup", "historical_bulletins")),
+        "605199_post_event_theme_not_backdated_to_2024_11_27": not any(
+            "1434299" in (x.get("url") or "") for x in refs("2024-11-26", "historical_theme_evidence")),
+        "605199_post_event_theme_available_by_2024_12_02": any(
+            "1434299" in (x.get("url") or "") for x in refs("605199-post-event-followup", "historical_theme_evidence")),
+        "605199_vendor_flow_not_backdated_to_2024_11_27": "605199" not in symbols("2024-11-26", "historical_fund_flow"),
+        "605199_vendor_flow_available_by_2024_12_02_09_35": "605199" in symbols("605199-post-event-followup", "historical_fund_flow"),
+        "603366_unknown_time_lhb_excluded_from_2024_11_21": "603366" not in symbols("2024-11-20", "historical_fund_flow"),
+        "603366_supercharger_theme_available_next_session": "603366" in symbols("2024-11-20", "historical_theme_evidence"),
+        "002242_11_14_17_32_lhb_not_backdated_to_09_35": not any(
+            "RB2025111400028241" in (x.get("url") or "") for x in refs("2025-11-13", "historical_fund_flow")),
+    }
+    if not all(future_exclusion_checks.values()):
+        raise RuntimeError(f"future_exclusion_check_failed:{future_exclusion_checks}")
+
     report = {
         "title": "Seven-stock synchronized multi-unit anchor and post-event follow-up replay",
+        "expected_sample_codes": sorted({v["code"] for v in base.TARGETS.values()}),
+        "future_exclusion_checks": future_exclusion_checks,
         "dataset": "panxy1019/qtrade@382b312", "shards": shard_receipts,
         "data_mode": "proxy_reconstruction", "code_mode": "current_rules_counterfactual",
         "scope": "U10/U11/U12/U13 independent test-mode replay on the seven target-stock sample at each anchor; plus 605199 post-event flow follow-up; U03/U06 separately completed 170-as-of replay on the 4,422-stock QTrade coverage set",
