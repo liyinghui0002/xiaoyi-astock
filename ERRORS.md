@@ -348,7 +348,7 @@
 - **现象**：U13测试从共享测试状态读取旧观察对象，导致selected universe从预期2只漂移为6只；mock供应商重复返回同一symbol时，记录可能被重复归入同一股票并触发同日重复交易日异常。
 - **根因**：测试未隔离本单元已有观察状态；采集器信任供应商返回的symbol字段，没有强制绑定当前请求symbol。
 - **修复**：测试显式隔离`_own_active_symbols`；生产归一化时以当前请求symbol覆盖供应商返回symbol，并标准化data_date。资金窗口的重复交易日硬校验保持不变。
-- **验证**：恢复子线历史HEAD `0375deda8de5e687f0f341121aca1288a3a1e437`，Actions Run `51222159780` / Job `158214597267`，132/132 SUCCESS。
+- **验证**：恢复子线HEAD `0375deda8de5e687f0f341121aca1288a3a1e437`，Actions Run `51222159780` / Job `158214597267`，132/132 SUCCESS。
 - **防复发**：每个采集响应必须绑定请求symbol并按symbol/date校验唯一性；测试模式必须隔离本单元私有状态，不能依赖上轮测试遗留数据。
 
 - **最终验证更新**：在上述132项通过后，追加供应商响应symbol错配回归`test_provider_rows_are_bound_to_requested_symbol`；当前分支HEAD `e3e4a545ad02c5608786d64e248d238da4e4a8a0`，Run `51222597816` / Job `158216040551`，133/133 SUCCESS。
