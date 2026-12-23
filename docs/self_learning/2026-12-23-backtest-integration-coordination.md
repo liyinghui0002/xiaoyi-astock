@@ -142,3 +142,12 @@
 - 原PR #49/#50已关闭为superseded，旧分支/提交保留；后续协调只围绕#51/#52，不再向已关闭入口追加改动。
 - PR #38与#39仍分别Draft/open、base=main；二者与父线#42在PROGRESS/ERRORS/README/blueprint有重叠，#38还与#42在U10–U13/U26和回放测试有代码交集。必须先统一全局编号登记、按内容合并、核对依赖，再考虑合并；本轮未合并任何PR。
 - PR #42的 `docs/error-id-registry.md` 已补充登记E-64/E-65/E-69/E-70/E-71/E-72/E-73/E-74；E-66至E-68暂不复用，待历史分支扫描。
+
+
+## 进一步回执核对（2026-12-23）
+
+- PR #38最新进度HEAD `028963f793975196f8dc250c269d1d7dfc86753b`：PIT CI Run `51232236526` SUCCESS；U28 isolated tests Run `51232236658` SUCCESS。U10–U13锚点回放Run `51231598054` SUCCESS；U03/U06七股代理回放Run `51231598152` SUCCESS，170个唯一as_of、各单元170次mode=test全部success，Artifact `17620486512`，含1,435条独立proxy OutcomeLabel。结果仍是PROXY_RECONSTRUCTION，不证明严格归档历史系统记忆或策略有效。
+- PR #39最新进度HEAD `abd78e5e3ddcb51099c3b7b35c9cb294dd4d09fc`：U28 unit tests Run `51232228245` SUCCESS。U26反馈入口测试已覆盖原始意见保留、相同内容幂等、同ID冲突拒绝、读回重提及test/normal文件隔离；反馈账本仍是人工/授权调用入口，外部模型自动连接与采集尚未接通。
+- PR #42父线最新文档/编号登记HEAD `baae760576ae4c47da09aacd5870cc187b516feb`：独立单元测试与U28研究workflow正在运行；上一提交 `8fa3d4fcf0f734dbd98da76f17720c074b3b81b7`的两项CI均SUCCESS。父线仍Draft，尚未授权合并。
+- PR #51/#52保持Draft并依赖PR #42；#49/#50已关闭为superseded，不能再作为活跃子PR使用。
+- 编号协调：父线 `docs/error-id-registry.md`已登记E-64/E-65/E-69/E-70/E-71/E-72/E-73/E-74；PR #38/#39 `ERRORS.md`已回填对应详细记录。E-66至E-68暂不复用，等待历史分支扫描。
