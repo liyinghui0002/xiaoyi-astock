@@ -537,3 +537,11 @@
 - E-101：PR #38 OutcomeLedger append去重改为先验证所有现有label_id/record_sha256，损坏行fail closed，fcntl锁保护读—去重—追加；73项PIT与117项U28/unit tests成功。
 - E-102：PR #39 U26 AI feedback read/append统一验证content_sha256，篡改意见拒绝，fcntl锁保护追加；58项测试成功。
 - 两项修复只影响研究账本完整性，不改交易策略、评分阈值或生产调度；PR #38/#39仍需在PR #42父线合并后重基和复验。
+
+
+## E-103 多AIresearch模式运行边界防护（2026-12-23）
+
+- 复核PR #54协议后发现当前UnitBase仅支持normal/test；传入research会误选生产state.sqlite/.lock，而facts/pool又会落入test池。
+- 已在UnitBase初始化最前端加入模式白名单，research/unknown在任何目录、SQLite或锁创建前fail closed；normal/test路径保持不变。
+- 新增回归测试覆盖research与unknown拒绝；本PR独立验证通过前不开放外部AI运行。
+- 当前仍未实现research sandbox、只读快照授权、禁用供应商网络、AI逐单元调用和U26自动归档。
