@@ -64,6 +64,21 @@ class SinaMoneyflowRankTests(unittest.TestCase):
 
 
 class SinaStockMoneyflowHistoryTests(unittest.TestCase):
+    def test_sina_history_retries_http_then_https(self):
+        from core.sources import sina_stock_moneyflow_history
+        row = {
+            "opendate": "2026-12-22", "trade": "10.5", "changeratio": "1.2",
+            "turnover": "74.924", "netamount": "5000", "ratioamount": "0.5",
+            "r0": "2000", "r1": "3000", "r2": "4000", "r3": "5000",
+            "r0_net": "1000", "r1_net": "500", "r2_net": "-200", "r3_net": "-300",
+        }
+        with patch("core.sources.fetch_json",
+                   side_effect=[FetchError("http timeout"), [row]]) as fetcher:
+            rows = sina_stock_moneyflow_history("sh600000", limit=5)
+        self.assertEqual(rows[0]["net_amount"], 1500.0)
+        self.assertTrue(fetcher.call_args_list[0].args[0].startswith("http://"))
+        self.assertTrue(fetcher.call_args_list[1].args[0].startswith("https://"))
+
     def test_history_normalizes_main_order_net_and_keeps_turnover_unknown(self):
         from core.sources import sina_stock_moneyflow_history
         with patch("core.sources.fetch_json", return_value=[{

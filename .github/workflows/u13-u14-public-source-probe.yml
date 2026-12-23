@@ -1,5 +1,6 @@
 name: U13 U14 public data source probe
 # Read-only provider probe; never writes production facts.
+# Probe maximum 120 daily rows to confirm window depth.
 
 on:
   push:

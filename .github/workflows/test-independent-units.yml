@@ -1,5 +1,6 @@
 name: independent-unit-tests
 # One-time public source probe is opt-in by commit marker and does not gate unit availability.
+# Provider history-depth probes request up to 120 rows, without production writes.
 
 on:
   workflow_dispatch:
