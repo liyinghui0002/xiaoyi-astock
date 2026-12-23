@@ -597,3 +597,12 @@
 
 - U26反馈账本追加校验：`content_sha256`作为存储元数据由系统生成；test模式使用独立 `ai_feedback.test.jsonl`，不污染正式反馈文件。新增回归测试覆盖读回后幂等重提及test/normal文件隔离。
 - E-74记录：U03/U06迁移后报告仍引用旧 `u03_ctx`；已改从PIT adapter回执读取网络边界并记录manifest SHA，修复提交 `22e3c3203416e33e6432aa68a812064deb2cea04`；U10–U13锚点回放Run `51231598054` SUCCESS，U03/U06代理回放Run `51231598152` SUCCESS。
+
+
+### 2026-12-23 U28跨单元PIT研究入口（PR #38，未合入main）
+
+- U28新增 `run_cross_unit_pit_study()`：允许U28在mode=test下指定任意其他mode=test单元，按目标单元自己的manifest/代码SHA/参数SHA调用统一PIT adapter；只传递manifest批准的公共证据，不读取目标单元私有数据库。
+- 每次研究在U28自己的 `cross_unit_studies.test.jsonl` 追加记录（研究ID、目标单元、as_of、manifest SHA、状态、run_id、错误）；单个目标单元失败留下记录并返回，不阻断后续目标。
+- 回归覆盖U28分别研究U05/U06、故意制造一个代码SHA错误后仍能继续研究U06、JSONL多行追加/回读和目标单元状态隔离。
+- 精确HEAD `1c29514fa8a980f932adbcc8973783f102127124`：U28 isolated tests Run `51232917695` SUCCESS（116 tests）；PIT CI Run `51232917719` SUCCESS。E-75已关闭。
+- 边界：这是研究入口，不是中央调度/评分/否决器；当前仅test模式可调用，不写生产状态，不自动改写U05/U06结论。
