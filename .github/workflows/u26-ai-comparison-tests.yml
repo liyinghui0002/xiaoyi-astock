@@ -9,6 +9,7 @@ on:
       - "tests/test_u26_snapshot_persistence.py"
       - "units/u26_learning.py"
       - "tests/test_ai_feedback_comparison.py"
+      - "tests/test_ai_feedback.py"
       - ".github/workflows/u26-ai-comparison-tests.yml"
   pull_request:
     branches: [gpt/company-multiunit-blueprint-20261223]
@@ -16,6 +17,7 @@ on:
       - "core/ai_feedback.py"
       - "units/u26_learning.py"
       - "tests/test_ai_feedback_comparison.py"
+      - "tests/test_ai_feedback.py"
       - ".github/workflows/u26-ai-comparison-tests.yml"
 
 permissions:
