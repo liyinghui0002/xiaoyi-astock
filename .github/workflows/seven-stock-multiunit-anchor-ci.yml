@@ -11,7 +11,14 @@ on:
       - "units/u11_theme_sentiment.py"
       - "units/u12_risk_profile.py"
       - "units/u13_fund_flow.py"
+      - "core/replay.py"
+      - "core/facts.py"
+      - "core/unit.py"
+      - "core/store.py"
       - "units/replay_evidence/u10_announcement.json"
+      - "units/replay_evidence/u11_theme_sentiment.json"
+      - "units/replay_evidence/u12_risk_profile.json"
+      - "units/replay_evidence/u13_fund_flow.json"
       - ".github/workflows/seven-stock-multiunit-anchor-ci.yml"
 
 permissions:
