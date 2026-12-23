@@ -379,3 +379,14 @@
 - **修复**：U11无分数题材证据、U12公司背景、U13历史资金点观察统一写入UnitStore支持的history sidecar；UnitBase.report增加history回读。U10/U11/U12/U13历史证据fact保持optional；core/facts.py与core/replay.py增加required=False，可选缺失进入optional_missing，不污染missing_or_blocked。U10任一公告源失败即partial；U12缺历史估值/公司档案字段即partial；U13缺分钟/资金字段或历史流证据即partial；不把缺失解释为0或无风险。测试按run_id从UnitStore回读，并使用实际independent_score字段。
 - **最终验证**：PIT CI Run 51207124184 SUCCESS（64项分组测试）；U28 isolated tests Run 51207126181 SUCCESS（103/103）；七股多单元回放Run 51207116237 SUCCESS，32次独立单元调用。
 - **防复发**：新增证据只允许进入UnitStore已有box或history sidecar；研究fact缺失必须区分optional_missing与required missing；测试必须回读本次run_id的实际持久化结果，不能猜receipt结构或自定义箱体名。
+
+
+## E-62：U03/U06前向收益的入场价早于09:35决策时点（2026-12-23）
+
+- **发现运行**：U03/U06七股逐日代理回放Run 51202798407。策略决策as_of为数据日D下一交易日09:35，但旧forward_outcomes以D日收盘价作为entry，再计算D+1起的T+5/T+10/T+20结果。
+- **影响范围**：前向收益/MFE/MAE仅作为独立outcome展示，未传入U03/U06特征或推荐；但entry价早于decision_as_of，不能解释为09:35后可执行的交易收益，旧收益数字降级为signal-day-close retrospective outcome，不作为可执行回测收益。
+- **根因**：信号数据日、决策时间、入场时间、结果起始时间被混为一体；日线数据没有09:35成交价，不能假装有盘中成交。
+- **修复方案**：以决策所在交易日收盘价作为延迟入场代理（decision=09:35，entry=当日收盘）；T+1/T+3/T+5/T+10/T+20从入场后的下一交易日开始；label_available_at设为结果结束后的下一交易日09:30代理。另生成独立PROXY_RECONSTRUCTION OutcomeLabel面板，使用PITBacktestEngine验证成熟时间，但不写入validated ledger、不晋升U26学习。
+- **实际成交边界**：这仍不是09:35可成交价；若要测量实际09:35入场，必须补齐分钟级价格/成交量数据。当前日线代理只能证明延迟收盘入场假设下的结果。
+- **验证状态**：修复代码已提交，U03/U06全量170个as_of重跑及OutcomeLabel时间测试待Actions回执。
+- **防复发**：所有回测必须分开保存signal_as_of、entry_time/price、outcome_start/end、label_available_at；标签未成熟不得评估；outcome数据不得进入策略features。
