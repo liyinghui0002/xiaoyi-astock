@@ -407,3 +407,12 @@
 - **根因**：根据artifact文件名推断了Artifact名称；实际QTrade run 51208775853的Artifact名称为seven-stock-t20-t20-proxy-replay。
 - **修复**：workflow已改为读取GitHub Actions实际返回的Artifact名称，修复提交4acd66d569792cb07ebecb739530670ba9a87ae8；新Run待回执。
 - **防复发**：跨Run下载Artifact前先读取该run的artifact metadata，精确使用name/run_id，不根据本地ZIP文件名或报告名猜测。
+
+
+## E-68：AkShare七股交叉核验脚本错误读取QTrade目标字典键（2026-12-23）
+
+- **失败运行**：AkShare cross-check Run 51221922052。两个输入Artifact下载成功、AkShare安装成功；七个历史目标在比较阶段均报KeyError(symbol)，导致0/35组结果比较。
+- **根因**：脚本读取了未使用的qtrade["targets"][symbol]；QTrade artifact的targets字典实际以股票名称为键，代码为value字段。该查找对后续计算无作用。
+- **部分有效结果**：同一运行的002467单独查询成功：AkShare/Eastmoney 2026-12-21换手率38.04%，U13运行记录38.04068%，差-0.00068个百分点；成交额4,109,484,129.03元 vs 4,109,484,129.00元，差0.03元；涨幅6.47% vs U13 6.468%。七股历史对照尚未执行。
+- **修复**：删除未使用的目标字典查找，提交a3eb46b897440fe4fcb49ef38a505b8fcedb0f42；新Run待回执。
+- **防复发**：跨artifact消费前先核实实际JSON schema；未使用字段不得增加硬依赖；逐目标失败应明确计数，不能把workflow成功等同于35组核验成功。
