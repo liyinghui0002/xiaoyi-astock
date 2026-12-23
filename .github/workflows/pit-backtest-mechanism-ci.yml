@@ -11,6 +11,7 @@ on:
       - "tests/test_replay_context.py"
       - ".github/workflows/pit-backtest-mechanism-ci.yml"
       - "tests/test_u28_pit_adapter.py"
+      - "tests/test_u26_pit_outcomes.py"
       - "units/u28_pre_layout.py"
       - "PROGRESS.md"
       - "ERRORS.md"
