@@ -215,3 +215,32 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - PR #33已合入main：`86d47df146ef81477223b9bf4895bd4fd168828a`。工作日10:25（北京时间）独立`prelayout` schedule、watchdog补跑和workflow_dispatch入口已进入默认分支。
 - 合并前修复main与PR同时新增`tests/test_pre_layout_signal.py`造成的冲突；合并保留双方测试，最终CI Run 51186030183与51186040815均SUCCESS，45/45。
 - 当前状态为“默认分支已启用定时配置，等待首次schedule运行回执”，不能提前宣称连续自动观察已验收。
+
+## 公司全景与多单元协同研究蓝图（2026-12-23）
+
+- 总体业务构思：docs/blueprint.md 第二十七章。
+- U10/U11/U12公司档案、公告事件、板块产业链与社会叙事：docs/unit_blueprints/U10-U11-U12-company-intelligence.md。
+- U13/U08/U09资金周期、价格筹码与做T：docs/unit_blueprints/U13-U08-U09-fund-price-chip-research.md。
+- 多单元同标的研究、生命周期、漏选和反向盲测：docs/unit_blueprints/multiunit-company-case-and-lifecycle.md。
+- U26多AI独立反馈信息箱：docs/unit_blueprints/U26-multi-ai-feedback-learning.md。
+- 这些文档是业务蓝图与职责拆分，不代表尚未接入的历史数据源、关系图谱或模型连接已经实现；28单元状态与缺口见PROGRESS.md。
+
+
+## 2026-12-23 今日总览同步
+
+- **业务方向**：公司全景、消息/题材传播、资金3/5/10/20日态度、价格与筹码、龙头/补涨/妖股/低位预布局、多单元同标的生命周期研究，详见 `docs/blueprint.md` 第27章。
+- **二六三案例**：U03候选72.3分；U13有成交额/换手代理记录但score为空；U16延续候选；U19独立谨慎意见35分。不是全系统提前发现成功的证明。
+- **历史盲测**：3案例12条公开证据时间审计已完成；完整龙头/妖股逐日回放及发现到推荐链仍未完成。
+- **U28**：独立定时入口和观察/候选/推荐箱已合入main；首次生产schedule回执与跨workflow状态回读仍待验收。
+- **当前并行PR**：#32二六三研究、#34妖股叙事、#38点时回放、#39公司全景蓝图、#41 watchdog回执、#42恢复父线、#44 U13/U14子线。PR状态和验证边界见 `PROGRESS.md`。
+- **文档更新所在分支**：`gpt/company-multiunit-blueprint-20261223`（PR #39，Draft）；本次文档更新未直接改main。
+
+
+## 小单元回测与全系统自我升级
+
+小单元回测机制是全系统可复用的研究基础设施：U28重点用于反向发现和补漏，U01–U27各单元均可独立借用；U26负责A股业务案例归因、实验版本和学习闭环。系统主目标始终是提前发现龙头/妖股头部，以及头部未明时的候补龙、补涨龙和潜在接力者。未来结果只能作为独立OutcomeLabel，不能泄漏到as-of特征。业务原则与验证边界见`docs/blueprint.md`第27.7.1、27.7.2、27.10节；U26职责见`docs/unit_blueprints/U26-multi-ai-feedback-learning.md`。
+
+
+## 多PR集成与跨单元回测协调
+
+接手AI必须先读 `docs/self_learning/2026-12-23-backtest-integration-coordination.md`，刷新相关PR依赖、文件重叠、精确HEAD CI与各单元接入状态；不得盲合并父子PR或重复实现已有能力。

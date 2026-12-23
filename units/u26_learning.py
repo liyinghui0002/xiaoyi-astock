@@ -9,6 +9,7 @@ import json
 from typing import Any
 
 from core import pool, sources
+from core.ai_feedback import append_feedback, read_feedback
 from core.unit import UnitBase
 
 STRATEGY_UNITS = ["u01_leader", "u02_second_leader", "u03_old_leader", "u04_ambush",
@@ -27,6 +28,19 @@ class U26Learning(UnitBase):
 
     def _cases_path(self):
         return self.dir / "cases.jsonl"
+
+    def _feedback_path(self):
+        """统一多AI参与选股研究池；按unit_id分区，不属于shared_pool或推荐池。"""
+        name = "multi_ai_selection_pool.test.jsonl" if self.mode == "test" else "multi_ai_selection_pool.jsonl"
+        return self.dir / name
+
+    def submit_ai_feedback(self, record: dict[str, Any]) -> dict[str, Any]:
+        """追加AI按指定小单元逻辑运行的独立选股结果；不推荐、不融合、不投票。"""
+        return append_feedback(self._feedback_path(), record)
+
+    def read_ai_feedback(self, unit_id: str | None = None) -> list[dict[str, Any]]:
+        """按原始提交顺序读取结果；可按unit_id筛选，供学习单元横向对照。"""
+        return read_feedback(self._feedback_path(), unit_id=unit_id)
 
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
         p = ctx["params"]

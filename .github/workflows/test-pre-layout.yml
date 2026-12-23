@@ -19,6 +19,8 @@ on:
       - "core/**"
       - "scripts/stage_unit_replay_evidence.py"
       - "tests/test_pre_layout_signal.py"
+      - "tests/test_ai_feedback.py"
+      - "units/u26_learning.py"
       - "tests/test_replay_context.py"
       - "tests/test_replay_evidence_temporal_integrity.py"
       - "tests/test_u13_fund_flow_windows.py"

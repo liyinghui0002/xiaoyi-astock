@@ -286,3 +286,87 @@
 - **处置**：研究分支将全市场先行异动追加进入U28自己的watch观察箱；candidate继续作为中间层；新增recommend优先复核箱，默认阈值62分且可配置，只从满足U28候选条件的对象中晋级。recommend必须保留理由、评分、证据、风险和失效条件。
 - **边界**：recommend仅代表U28内部优先跟踪/补充公司、题材、资金等独立证据，不代表跨单元确认、买入信号或自动下单；未接入的公司/题材/筹码/资金证据不得伪造，缺失保持UNKNOWN。原Top80路径、全市场事件队列、生产调度和其他单元行为不变。
 - **验证**：新增测试覆盖观察箱快照先行线索、候选晋级推荐箱及低于阈值不晋级；PR #37 Actions Run 51193429043 / Job 158118047391 SUCCESS；PR #37已合并main，merge commit `bd8abb5f8f6e4a0f39440856b64022f243cc6ba9`；生产真实观察及跨workflow SQLite回读仍待验收。
+
+
+## E-67：PIT backtest engine与拒绝路径测试契约不一致（2026-12-23，待定位）
+
+- **失败回执**：main commit `3608cd42b51dc21937836581c3491cd7064d2ea8` 对应Actions Run `51197580041` / Job `158132147880`，`point-in-time-backtest`失败；日志显示20项测试中1 fail、9 errors。相邻Run `51197566527`、`51197545687`、`51197496133`、`51197481770`、`51197435082`也失败，但不同提交的测试数量/异常不完全相同。
+- **已观察到的现象**：多个拒绝场景测试调用`engine.prepare()`时，输入证据被全部拒绝后直接抛出`ValueError: no_point_in_time_feature_evidence_accepted`，导致测试无法检查具体拒绝审计结果；另有测试报告缺少`actual_system_knowledge_proven`字段，以及重复symbol feature version未触发预期异常。
+- **当前判断**：日志证明实现与测试预期的返回/异常契约存在不一致，但尚未完成逐项源码审查，不能把某一个现象认定为全部失败的唯一根因。
+- **处理状态**：本次蓝图工作未修改PIT engine或其测试。应由当前PIT工作线逐个对照最新engine、tests和每个失败run，明确哪些测试契约已过期、哪些实现回归，再做最小修复与全量回归。
+- **防复发**：改变拒绝路径时，同步定义结构化拒绝结果、拒绝原因、审计字段与异常边界；覆盖单条/全部拒绝、时间戳异常、代理假设、重复版本和实际消费证明等场景。失败run保留为错误证据，修复后必须有新的成功Actions回执。
+
+
+## E-70：U26多AI反馈入口代码生成时字符串转义错误（2026-12-23，已修复）
+
+- **现象**：PR #38首次接入U26反馈入口后，Python测试工作流失败；失败提交`e0c3b32a1dba371916463ba76e4f671e262626ee`对应PIT CI Run `51230667229`、U28单元测试Run `51230667115`。失败步骤分别为PIT temporal safety tests与isolated unit/replay tests。
+- **根因**：通过GitHub文件更新接口生成Python方法时，docstring和路径字符串保留了多余反斜杠，形成无效Python语法；属于代码生成转义层错误，不是反馈账本逻辑或U26 PIT OutcomeLabel逻辑问题。
+- **修复**：回读`units/u26_learning.py`原文，定位并移除错误转义后重新提交；修复提交`3c38bc0d174cab0229e207f9a4177e5b8d2937b5`。
+- **验证**：修复后PIT CI Run `51230682791` SUCCESS；U28 isolated unit tests Run `51230682793` SUCCESS。两项均针对修复后的同一HEAD SHA。
+- **防复发**：通过API或脚本生成代码后，立即fetch回读目标文件并检查实际转义/缩进，再触发CI；首轮失败必须读取失败步骤，不能把后续成功覆盖失败历史。
+
+
+## E-72：U10–U13七股锚点回放适配器迁移中的换行转义残留（2026-12-23，已修复）
+
+- **现象**：U10/U11/U12/U13七股锚点回放首次切换到PIT manifest adapter后，Actions Run `51231119764` / Job `158244460511`在执行脚本时失败；日志明确报`SyntaxError: unexpected character after line continuation character`，定位到回执字典中的字面量`\\n`。
+- **根因**：代码更新字符串把期望的实际换行写成了反斜杠+n两个字符；本地回读检查未覆盖该行，CI在脚本入口执行时发现。
+- **修复**：回读文件并将字面量`\\n`替换为实际换行，修复提交`4b59914af7d329627a327a27003e4b6960c6b517`。
+- **验证**：后续原始fact元数据修复后，U10/U11/U12/U13锚点回放Run `51231352989` SUCCESS；证明语法修复和该分支入口在修正后的完整执行链路通过。此前失败run保留，不以新run覆盖历史。
+- **防复发**：生成Python代码时优先使用完整原文模板；提交前回读变更区块并检查反斜杠、引号、缩进；脚本类任务除通用单测外，必须运行对应真实入口workflow。
+
+
+## E-73：PIT adapter拒绝重新生成的fact身份/采集时间元数据（2026-12-23，已修复）
+
+- **现象**：U03/U06七股代理回放Run `51230959967`失败，错误为`fact_metadata_mismatch:market_all:collected_at`；U10/U11/U12/U13锚点回放Run `51231151827`失败，错误为`fact_metadata_mismatch:historical_bulletins:fact_id`。
+- **根因**：迁移脚本建立EvidenceRecord时重新生成了`evidence_id`或`collected_at`，与其携带的原始fact中的`fact_id`、`collected_at`不一致。PIT adapter按设计拒绝这种元数据不一致，防止证据身份/采集时间被重写。
+- **修复**：两个脚本均改为直接沿用原始fact的`fact_id`、`collected_at`，并使用原fact时间构造EvidenceRecord；没有放宽adapter校验。修复提交：U03/U06 `458252c8bda6c5f03e0572ac02c8d71889e02a94`；U10–U13 `8c439c728b702de9af173d0fde067fabe2c2a490`。
+- **验证**：U10/U11/U12/U13锚点回放Run `51231598054` SUCCESS；U03/U06七股代理回放Run `51231598152` SUCCESS，170个唯一as_of、U03/U06各170次mode=test执行全部success。两条入口均通过原始fact元数据一致性校验。
+- **防复发**：manifest只能包装原始fact，不得重新生成证据ID、采集时间或来源身份；适配器metadata mismatch是正确保护，不可通过删除比较或放宽时序门禁绕过。
+
+
+## E-74：U03/U06切换PIT adapter后报告仍引用已删除的ReplayContext变量（2026-12-23，已修复）
+
+- **现象**：七股U03/U06代理回放在完成单元执行后生成报告时失败，Actions Run `51231345327` / Job对应脚本日志报`NameError: name 'u03_ctx' is not defined`；原脚本改用`run_unit_with_pit`后已不再创建`u03_ctx`对象，但报告仍读取旧变量。
+- **根因**：执行入口迁移后只替换了运行段，报告段未同步迁移到adapter返回结构，属于调用方残留引用。
+- **修复**：报告改从`pit3/pit6['replay_receipt']`读取网络边界回执，并记录每个单元的PIT manifest SHA；提交`22e3c3203416e33e6432aa68a812064deb2cea04`。
+- **验证**：修复后七股代理回放Run `51231598152` SUCCESS；报告从PIT adapter回执读取网络边界，并记录U03/U06各自manifest SHA。
+- **防复发**：迁移API时全文件搜索旧变量名/旧对象引用；除单元运行段外，报告、审计、产物字段也必须同步改为新接口返回结构。
+
+
+## E-71：U06七股诊断绕过全市场Top40上游门（2026-12-23，已修复）
+
+- **现象**：首轮U06 target-only条件评分诊断将7只目标股单独送入评分，没有先执行真实流程的全市场硬门/Top40筛选；日出东方即使全市场硬门排名74，仍在孤立样本中产生了高分结果，容易被误读为U06实际候选或推荐。
+- **根因**：诊断只验证了U06评分函数，不复现上游全市场候选门，导致局部样本评分越过真实业务前置条件。
+- **影响边界**：错误仅属于研究诊断解释，不是U06生产代码行为；孤立样本分数已降级，不作为历史发现证据。
+- **修复**：先以QTrade 4,422证券代理全市场硬门排名，只有rank≤40的目标才调用U06评分；日出东方rank74正确排除。修订诊断Run `51222872409` SUCCESS，Artifact `17616557279`。
+- **验证限制**：只有7只目标股的换手率/nmc字段可用；结果仍是PROXY_RECONSTRUCTION、target-only条件评分，不是全市场U06完整分数或策略有效性证明。
+- **防复发**：单元诊断必须复现完整上游门、排序和筛选链；不能把单元内部评分函数的孤立结果当作真实业务流程结果。
+
+
+## E-75：U28跨单元研究回执账本换行转义导致JSONL记录粘连（2026-12-23，已修复）
+
+- **现象**：新增U28跨单元PIT研究入口的失败隔离测试时，第二条研究记录写入前读取已有账本发生`json.decoder.JSONDecodeError: Extra data`；Actions Run `51232732277` / `51232732333`失败，均定位到`test_u05_and_u06_reuse_the_same_pit_adapter_independently`。
+- **根因**：JSONL追加代码把换行写成了字面量反斜杠+n，导致多条JSON对象粘连在同一行；首次记录能写入，第二次读取时才暴露。
+- **修复**：将写入分隔符改为Python实际换行字符，提交`5762e845fffe88d310cbcbd7bf8fa31f9e7507fd`；保留失败运行记录。
+- **验证**：修复后同一HEAD `1c29514fa8a980f932adbcc8973783f102127124` 的U28 isolated tests Run `51232917695` SUCCESS（116 tests），PIT CI Run `51232917719` SUCCESS；跨单元成功/失败隔离及多行JSONL回读通过。
+- **防复发**：JSONL账本必须逐行解析回读，至少测试两条连续追加、失败后继续追加和重复study_id冲突；不能只验证首条写入。
+
+
+## E-100：U26多AI账本测试错误地patch不存在的UnitBase.mode属性（2026-12-23，已修复）
+
+- **现象**：多AI逐单元研究记录入口测试在验证test/normal文件隔离时失败。PR #38 Unit Tests Run `51235190529` / Job `158257932365`报AttributeError：`core.unit.UnitBase`没有类级`mode`属性；PR #39对应首轮测试Run `51235176854`也失败。
+- **根因**：测试把实例属性`mode`误当成UnitBase类属性进行mock patch；生产代码的`UnitBase.__init__`实际按构造参数设置`self.mode`。
+- **修复**：测试改为分别实例化`U26Learning(mode="test")`和`U26Learning(mode="normal")`，分别验证两个文件路径，不再patch不存在的类属性。
+- **后续同轮问题与修复**：①PR #39早期测试因JSONL篡改测试把分隔符写成字面量`\\n`，触发`JSONDecodeError: Extra data`并掩盖content hash mismatch（Run `51235333753`）；已修正为真实换行并保留哈希校验。②PR #38某次测试仍断言旧文件名`ai_feedback.test.jsonl`（Run `51235482353`），与统一池改名不同步；已更新为`multi_ai_selection_pool.test.jsonl`。③PR #39一次中间测试曾因测试代码文件与U26新文件名更新顺序不一致失败；最终测试文件已回读确认。
+- **最终验证**：PR #39最新代码测试Run `51235486716` SUCCESS（SHA `f84f86f21b56bc2f582936dfa8d106fa57af985f`）；PR #38最新代码U28/unit tests Run `51235510492` SUCCESS、PIT CI Run `51235510495` SUCCESS（均为SHA `93c7852cab2c6a7add2e1f7441908475c4b13658`）。
+- **防复发**：测试mock前先回读真实类定义和属性生命周期；优先用真实构造参数建立test/normal对象，避免patch不存在的属性；新增接口测试必须覆盖正常路径和隔离边界。
+
+
+## E-102：U26多AI反馈账本读取/去重未验证content_sha256（2026-12-23，已修复）
+
+- **发现**：代码审查发现反馈JSONL读取与幂等去重曾信任记录中自带的`content_sha256`，未重算原始内容摘要；若raw_opinion被修改但旧摘要保留，篡改内容可能被当成原始AI意见读取，或在重试时错误返回duplicate。
+- **根因**：追加时生成摘要，但读取/去重没有执行对称的完整性校验。
+- **修复**：新增统一`_load_verified()`，读取与append去重前都重新计算content digest；append使用fcntl锁保护读取—去重—追加；冲突ID与篡改行明确拒绝。
+- **回归测试**：`test_tampered_feedback_is_rejected_on_read`与`test_tampered_feedback_cannot_suppress_a_valid_retry`。
+- **验证**：PR #39 HEAD `0075cbc0c3473823403858aaab8916dbaad8afeb`，U28/unit-tests Run `51235653130` / Job `158259467836` 58项SUCCESS。
+- **边界**：保留原始AI意见，不做多数投票、不覆盖单元结论、不自动生成用户买卖推荐；test/normal账本隔离。

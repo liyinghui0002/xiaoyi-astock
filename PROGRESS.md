@@ -1,7 +1,7 @@
 # 小艺选股做T · 进度一览表（实时更新）
 
 > **更新约定**：每完成一个大框架 / 一个单元 / 一次架构级修复，本表立即更新并推送 GitHub。
-> 最后更新：2026-12-23（北京时间）｜版本：v2.1.2 + U28独立自动观察已合入main（等待首次schedule运行回执）
+> 最后更新：2026-12-23（北京时间）｜版本：v2.1.2 + 今日多线进度对照更新（文档分支PR #39，未合入main）
 
 ---
 
@@ -32,20 +32,20 @@
 
 | 编号 | unit_id | 名称 | 状态 | 备注 |
 |---|---|---|---|---|
-| U01 | u01_leader | 龙头选股策略 | ✅ v2 完成 | |
-| U02 | u02_second_leader | 补涨龙/替补龙策略 | ✅ v2 完成 | |
-| U03 | u03_old_leader | 老龙头复活策略 | ✅ v2 完成 | |
+| U01 | u01_leader | 龙头选股策略 | ✅ v2 完成 | 龙头历史回退盲测第一阶段证据审计已做；逐日全市场历史回放未完成 |
+| U02 | u02_second_leader | 补涨龙/替补龙策略 | ✅ v2 完成 | 补涨/替补龙历史协同验证待补 |
+| U03 | u03_old_leader | 老龙头复活策略 | ✅ v2 完成 | 二六三12/21进入候选72.3分；历史老龙头逐日回退盲测仍未完成 |
 | U04 | u04_ambush | 潜伏机会策略 | ✅ v2 完成 | |
 | U05 | u05_ecosystem | 市场生态策略 | ✅ v2 完成 | 只读共享池 facts，结论已入池 |
-| U06 | u06_demon_radar | 妖股情报雷达 | ✅ v2 完成 | |
+| U06 | u06_demon_radar | 妖股情报雷达 | ✅ v2 完成 | 叙事发现/传播/资金承接增强见PR #34；3案例12条公开证据已审计，完整逐日盲测未完成 |
 | U07 | u07_omission_scan | 遗漏对照体/曲线美扫描 | ✅ v2 完成 | |
-| U08 | u08_position_t | Position-T 持仓做T | ✅ v2 完成 | 持仓为私有数据，不发布到池 |
-| U09 | u09_candidate_t | Candidate-T 非持仓做T | ✅ v2 完成 | 候选来源=池中各单元公开输出 |
-| U10 | u10_announcement | 公告/公司事件/政策情报 | ✅ v2 完成 | 新浪公告源已验证可用 |
-| U11 | u11_theme_sentiment | 题材/产业链/社会舆情 | ✅ v2 完成 | 板块热度可用；社媒待补源 |
-| U12 | u12_risk_profile | 公司历史与风险档案 | ✅ v2 完成 | |
-| U13 | u13_fund_flow | 资金行为与市场资金数据 | 🧪 历史源候选审查 | 新发现ellendan/a-share-21：2021-2025-02、9.78M行、含DDE/主动被动大中单字段；仅页面审查，未下载/验哈希/核字段口径；不得视为真实主力净流 |
-| U14 | u14_market_feed | 公共行情采集与快照 | 🧪 候选扩展审查 | QTrade/Qlib已有研究级核验；新增ellendan/a-share-prices不复权主板日线候选（2005-2026-03，SHA待复算，缺ST/停牌）；ellendan/a-share-21资金字段候选；zcxi/suju冲突隔离；历史runtime facts/消费receipt仍缺 |
+| U08 | u08_position_t | Position-T 持仓做T | ✅ v2 完成 | 持仓私有不入池；新增资金周期/价格位置/筹码/日内结构协同蓝图，未改变现有持仓机制 |
+| U09 | u09_candidate_t | Candidate-T 非持仓做T | ✅ v2 完成 | 候选来源=池中各单元公开输出；新增候选生命周期、退出/重入与资金/价格结构跟踪蓝图 |
+| U10 | u10_announcement | 公告/公司事件/政策情报 | ✅ v2 完成 | 新浪公告源已验证；扩展订单/资产/政策/澄清事件链，优先复用既有event_id/version机制 |
+| U11 | u11_theme_sentiment | 题材/产业链/社会舆情 | ✅ v2 完成 | 板块热度可用；扩展历史概念/产业链/社会热点传播，社媒和历史板块成分仍待补源 |
+| U12 | u12_risk_profile | 公司历史与风险档案 | ✅ v2 完成 | 扩展公司全景、资产/子公司/参股/客户供应链档案；历史点时关系仍待补齐 |
+| U13 | u13_fund_flow | 资金行为与市场资金数据 | 🧪 历史源与生产证据扩展 | 3/5/10/20窗口计算已有；二六三成交额/换手代理字段已交叉核对，非真实主力净流；PR #44含生产者/来源修复，133/133 CI通过，未合入main |
+| U14 | u14_market_feed | 公共行情采集与快照 | 🧪 历史数据与生产者修复并行 | QTrade/Qlib目标样本研究级核验完成，非历史系统消费证明；PR #44含U13/U14修复，133/133 CI通过，未合入main；全市场历史facts/消费receipt仍缺 |
 | U15 | u15_premarket | 盘前外部市场回顾 | ✅ v2 完成 | 外盘源（sina gb_*）已验证 |
 | U16 | u16_warmup | 交易日预热 | ✅ v2 完成 | |
 | U17 | u17_auction | 集合竞价观察 | ✅ v2 完成 | |
@@ -57,9 +57,11 @@
 | U23 | u23_daily_review | 每日策略复盘 | ✅ v2 完成 | 只读池 |
 | U24 | u24_weekly_eval | 每周策略效果评估 | ✅ v2 完成 | |
 | U25 | u25_monthly_review | 每月复盘与升级研究 | ✅ v2 完成 | |
-| U26 | u26_self_learning | 自我学习与案例知识 | ✅ v2 完成 | |
+| U26 | u26_self_learning | A股系统自我学习与案例知识 | 🧪 多AI逐单元研究池第一阶段已实现 | U26统一multi_ai_selection_pool JSONL，按unit_id保存/筛选外部AI逐单元研究结果；校验unit_run_id、unit_research_only、selection_output并拒绝用户推荐字段；test/normal隔离、幂等追加、冲突拒绝；外部AI共享池只读接入、自动逐单元运行、对照报表和OutcomeLabel联动仍待实现；与GPT全局自学习独立 |
 | U27 | u27_notify | 推荐展示与用户通知 | ✅ v2 完成 | |
 | U28 | u28_pre_layout | 低位反复异动与资金预布局观察 | 🧪 独立研究观察（自动入口已启用） | Top80+全市场快照事件队列；独立watch观察箱、candidate中间层、recommend优先复核箱；推荐默认阈值62且非买入信号；本轮新增代码与测试已由PR #37 Actions Run 51193429043验证成功（unit-tests job success）；PR #37已于2026-12-23合并main（squash `bd8abb5f8f6e4a0f39440856b64022f243cc6ba9`）；CI通过，生产真实观察及跨workflow SQLite回读仍待验收；工作日10:25独立cron/watchdog/dispatch已合入main；等待首次生产schedule回执及跨workflow状态回读 |
+
+**单元职责补充**：U01–U07继续分别解释公司关系、资金、价格位置和筹码等事实，不合并为统一评分；U10–U13提供可复用公共事实，各策略按需读取；U19只追加独立复核意见；U22归档；U23–U26复盘学习。上表状态只反映已有代码/验证，不因新增蓝图自动升级。
 
 ## 四、v2 相比 v1（repo/astock）的关键修复
 
@@ -443,3 +445,121 @@
 - `watch`观察箱新增接收全市场快照的先行异动线索，即使尚未完成K线评分也先以未评分观察项留痕；原有`candidate`仍作为中间候选层。
 - 新增`recommend`推荐箱：仅从已满足U28候选条件的项目中，按独立可配置阈值（默认62分）筛出本单元优先复核对象；每条记录附带推荐范围、证据、风险和失效条件。该推荐仅代表U28内部优先跟踪/补证，不代表跨单元确认或买入信号。
 - 新增回归测试覆盖：快照先行线索进入观察箱、候选达到推荐阈值进入推荐箱、低于阈值不进入推荐箱。PR #37 Actions Run 51193429043 / Job 158118047391 SUCCESS；PR #37已于2026-12-23 squash merge main，merge commit `bd8abb5f8f6e4a0f39440856b64022f243cc6ba9`。生产真实观察、首次schedule回执及跨workflow SQLite恢复仍待验收。
+
+
+## 2026-12-23 新构思归档与单元职责同步（以main最新进度为基线）
+
+- **大蓝图**：docs/blueprint.md新增第二十七章“公司全景研究与跨单元协同扩展构思”，并更新第十四章单元目录。覆盖公司背景/资产/子公司/参股/产业链/市场附加概念、多周期资金态度、价格/筹码、消息叙事、多单元独立研究、生命周期/漏斗复盘和开放式策略探索。
+- **单元细化**：新增docs/unit_blueprints/U10-U11-U12-company-intelligence.md、U13-U08-U09-fund-price-chip-research.md、multiunit-company-case-and-lifecycle.md、U26-multi-ai-feedback-learning.md。
+- **职责归属**：U12公司全景；U10公告/政策/订单/资产事件；U11行业/历史板块/产业链/舆情；U13多周期资金；U01–U07各自解释价格/筹码/策略信号；U08/U09分别处理持仓和非持仓做T；U19复核；U22归档；U23–U26复盘学习；U28继续独立研究。
+- **多AI反馈**：U26增加A股专属独立反馈箱蓝图，外部意见先单独留档，再由相关单元自行复核；GPT全局自我学习系统保持独立。尚未接通外部模型连接或自动采集。
+- **去重结果**：U10既有event_id/version机制、U13已有窗口计算函数、U28已有独立观察/推荐箱和自动入口，均复用现有机制，不另造同类单元或覆盖既有代码。
+- **实现状态边界**：本轮为业务蓝图和职责索引更新，不代表历史资产图谱、历史板块成员、完整历史资金/筹码数据或多AI自动反馈已经实现。
+
+### 云仓交叉复核发现的并行问题（不在本次蓝图分支擅自改代码）
+- main最新PIT backtest CI Run 51197580041（commit 3608cd42b51dc21937836581c3491cd7064d2ea8）失败：20项测试中1 fail、9 errors。日志显示engine.prepare在输入证据全部被拒时抛出no_point_in_time_feature_evidence_accepted；多个测试原本需要检查拒绝原因/返回审计字段，其中一个测试还报告duplicate_symbol_feature_version未抛出，另一个报告actual_system_knowledge_proven字段缺失。
+- 同一时段另有多次PIT CI失败；不同commit的测试数量/异常不完全相同，不能简单认定为同一个根因。此问题需由当前PIT代码工作线先对照最新engine、测试和失败run逐项复核；本次只记录证据，不改动该工作线代码。
+- QTrade七股U03/U06回放Run 51196297580已成功，但属于覆盖集公共历史重建，不是历史系统消费证明。U28已合入main但首次真实schedule/跨workflow状态回读仍待验收。U13/U14数据候选的字段口径、全市场覆盖和授权状态继续按主线审查结果为准。
+
+
+- **本轮文档分支与审阅入口**：PR #39（Draft，基于main最新HEAD `fe87b9cc9e9bc578a86ea241f0def27126b9611d`；分支 `gpt/company-multiunit-blueprint-20261223`）。本轮只提交文档与一览表索引，未改main、生产代码、生产参数或调度。PR链接：https://github.com/liyinghui0002/xiaoyi-astock/pull/39
+
+
+## 十二、2026-12-23 今日聊天与实际框架对照（最新同步）
+
+### 今日确认的业务方向
+- 以“消息催化→题材扩散→资金态度→交易行为→持续跟踪→退潮”作为事件生命周期研究主线。
+- 龙头、补涨龙、老龙头、低位潜伏、妖股与曲线美扫描都要关注启动前线索，不只复盘上涨后的结果。
+- 公司研究扩展到主营、资产、子公司/参股、客户供应链、产业链、政策订单、市场附加概念和社会叙事；公司事实与市场联想分开记录。
+- 资金观察扩展到3/5/10/20交易日的持续性、主动性、承接、背离和板块联动；供应商估算、龙虎榜席位和量价代理分别标识。
+- 同一标的由相关单元各自回查历史、独立研究并保留分歧；按同一as_of时间截面对照，不建立统一评分器或中央业务决策。
+- U28继续独立观察低位多轮异动与回撤承接，不替代U03/U04/U06/U07，也不覆盖其他单元。
+
+### 今日案例与真实记录
+- 二六三（002467）：U03于2026-12-21进入候选池，72.3分、8只中第2；U13同日有raw/watch记录，成交额约41.09亿元、换手约38.04068%、涨幅约6.468%，但score为空；U16于12-22预热延续U03候选；U19于12-22独立意见偏谨慎、评分35。U10/U11私有数据库文本检索未发现直接命中，但不能据此断言其从未通过其他形式观察。
+- 二六三历史行情交叉核验确认成交额/换手代理字段基本一致，不证明真实主力净流、龙虎榜资金或提前知情。
+- 龙头/妖股回退研究：第一阶段完成3个案例、12条公开证据的时间顺序审计；U01/U03龙头逐日回放、U06妖股完整叙事/资金回放及发现→观察→候选→推荐链尚未完成。
+- U28历史覆盖研究发现Top80可能漏掉低位早期信号；同时保留假阳性和大幅回撤案例。全市场快照事件队列仍有成交额/涨幅门槛，不等于完整慢速吸筹扫描。
+
+### 今日并行代码工作状态
+| 工作线 | 当前实际状态 | 入口 |
+|---|---|---|
+| PR #32 二六三研究 | 研究文档与PROGRESS已更新；只读审计和代理行情交叉核验有回执；未改策略代码 | https://github.com/liyinghui0002/xiaoyi-astock/pull/32 |
+| PR #34 U06妖股叙事 | 叙事发现/传播/资金承接蓝图和第一阶段证据包已更新；完整盲测及生产代码增强未完成 | https://github.com/liyinghui0002/xiaoyi-astock/pull/34 |
+| PR #38 PIT历史回放 | 独立点时回放机制已有实现和研究CI；严格历史证据、完整全市场输入及真实消费回执仍有缺口 | https://github.com/liyinghui0002/xiaoyi-astock/pull/38 |
+| PR #39 公司全景/多单元蓝图 | 本文档分支；本次同步今日状态与一览表 | https://github.com/liyinghui0002/xiaoyi-astock/pull/39 |
+| PR #41 watchdog回执 | 5项定向测试通过；Draft未合并；不代表生产补跑和全局排队瓶颈已验证 | https://github.com/liyinghui0002/xiaoyi-astock/pull/41 |
+| PR #42 父线恢复 | 基于main恢复PR #35工作；114/114及U28独立研究114/114通过；Draft未合并 | https://github.com/liyinghui0002/xiaoyi-astock/pull/42 |
+| PR #44 U13/U14子线 | 基于PR #42；15个文件专项差异；精确HEAD的133/133通过；Draft未合并 | https://github.com/liyinghui0002/xiaoyi-astock/pull/44 |
+
+### 当前整体判断
+- 已落地：U01–U27正式单元基础、共享事实池和独立存储/运行基础；U28独立研究入口与观察/候选/推荐箱已合入main；部分回放、事实时间边界、运行回执和数据源修复已实现。
+- 已形成蓝图但尚未全面落地：公司全景关系图谱、历史板块成员/社会传播链、完整资金与筹码周期账本、跨单元同标的完整生命周期、A股多AI反馈自动接入。
+- 正在分支推进：U06叙事能力、PIT回放机制、U13/U14生产者修复、watchdog完成回执、PR35/40恢复集成。
+- 仍待实证：完整全市场逐日盲测、真实历史消费receipt、U28首次schedule生产回执及跨workflow状态回读、watchdog生产补跑效果、排队耗时与共享状态并发安全。
+- 本节是截至本次核对的进度快照；PR分支CI通过不等于已合入main，研究回放不等于系统当时已采集/消费，蓝图不等于代码已实现。
+
+
+## 2026-12-23 小单元回测机制与全系统自我升级逻辑同步
+
+- **核心目标澄清**：系统首要目标是尽可能提前发现龙头、妖股头部；头部尚未明确时提前发现候补龙、补涨龙和潜在接力者。发现后的情绪延续、分歧、接力、二波、退潮跟踪服务于该目标，不替代提前发现目标。
+- **U28定位**：U28是独立反向发现、低位预布局和策略遗漏补漏研究单元，重点利用历史逐日回放寻找其他单元未发现的早期候选；不是事后复盘单元，不替代U01–U07。
+- **回测机制归属**：小单元回测机制是全系统可复用研究基础设施，U28重点使用，U01–U27均可按职责独立借用；不新增U29，不建立中央业务评分/否决器。
+- **U26职责**：承接A股业务案例、漏选/误报归因、正负样本、实验版本、学习记录和跨版本效果评估；各业务单元自行复核并决定是否吸收与自身职责相关的有效改进。
+- **标准闭环**：反向发现/问题提出 → 冻结as-of点时证据 → 单元独立回测 → 正负样本与漏斗归因 → 可证伪的新信号假设 → 新旧版本并行实验 → 样本外复测 → 单元复核 → 有证据的升级建议 → 真实运行持续验证。
+- **防泄漏和证据等级**：历史真实输出、原策略反事实、公开历史重建、代理回放、增强策略实验分开报告；未来结果只进入OutcomeLabel。source_available_at、published_at、collected_at、first_seen_at和实际消费receipt分开记录，缺失保持UNKNOWN/PARTIAL。
+- **效果指标**：首次发现提前量、扫描/候选覆盖率、头部命中率、候补/补涨/接力命中率、漏报误报、过早退出、观察中断、最大有利/不利波动、最大回撤、扣费后风险收益和相对旧版的增量价值；正例、负例和未成熟样本均保留。
+- **文档归属**：业务总原则见`docs/blueprint.md`第27.7.1、27.7.2、27.10节；U26执行闭环见`docs/unit_blueprints/U26-multi-ai-feedback-learning.md`；跨单元历史生命周期见`docs/unit_blueprints/multiunit-company-case-and-lifecycle.md`。
+- **实现状态**：本次仅更新业务蓝图、U26职责细化、跨单元研究说明、README入口和PROGRESS记录；未修改回测引擎代码、生产策略、参数、调度或main。PR #38的PIT回测机制仍是独立Draft研究分支，不能把机制设计和研究CI等同于全系统自我升级已完成。
+
+
+## 2026-12-23 多PR集成与回测协调入口
+
+- 新增 `docs/self_learning/2026-12-23-backtest-integration-coordination.md`：列出PR #38/#39/#42/#49/#50/#34的当前依赖、文件重叠、集成顺序、U28 PIT接入状态及所有AI接手协议。
+- U28真实单元PIT适配器合成测试已在PR #38分支通过；历史多阶段、正负样本盲测仍待执行。
+- 文档和状态快照不能替代接手时刷新GitHub最新PR、Actions、main PROGRESS/ERRORS。
+
+
+### 2026-12-23 多AI反馈入口第一阶段（PR #39，未合入main）
+
+- 新增 `core/ai_feedback.py`：追加式JSONL存储、文件锁、flush/fsync、SHA-256内容摘要；相同feedback_id与内容重复提交返回duplicate，不同内容复用同ID时拒绝覆盖。
+- U26新增 `submit_ai_feedback()` / `read_ai_feedback()`，默认写入U26私有目录 `ai_feedback.jsonl`；不写共享池、不修改U01–U25结论、不进行模型投票或融合。
+- 新增 `tests/test_ai_feedback.py`：覆盖原始意见保留、重复幂等、冲突拒绝、必填字段和类型校验。代码已提交，CI尚未运行/验证；自动模型连接、采集任务、跨模型对照与OutcomeLabel效果分析未完成。
+- U26反馈账本追加校验：`content_sha256`作为存储元数据由系统生成；test模式使用独立 `ai_feedback.test.jsonl`，不污染正式反馈文件。新增回归测试覆盖读回后幂等重提及test/normal文件隔离。
+
+
+### 2026-12-23 多AI逐单元选股研究池补充
+
+- 将原先泛化的AI意见反馈记录升级为逐单元选股研究输出记录：必填unit_id、unit_run_id、selection_output、output_scope=unit_research_only；拒绝用户推荐型输出。
+- U26统一研究池文件为 `multi_ai_selection_pool.jsonl`，按unit_id读取；test模式隔离为 `multi_ai_selection_pool.test.jsonl`。该池与shared_pool公共输入池、各业务单元私有状态/推荐池严格分开。
+- 已更新总蓝图、U26细化蓝图和跨PR协调文档。外部AI只读shared_pool、自动运行全部单元和自动采集尚未实现；本次代码仅提供结构化存储/筛选接口。
+
+### 2026-12-23 外部多AI逐单元研究池（PR #39，未合入main）
+
+- 用户明确：外部AI从授权shared_pool选取公共资料，分别运行小艺各适用选股小单元逻辑；不做用户推荐，只提交每个unit_id的独立研究结果，供U26逐单元对照学习。
+- 当前代码：U26私有目录中的统一multi_ai_selection_pool JSONL，按unit_id/provider/model/version记录和筛选；test模式使用独立测试账本。
+- 记录契约要求unit_id、unit_run_id、strategy_version、as_of、submitted_at、output_scope=unit_research_only、selection_output；拒绝非空user_recommendation；保留原始意见、候选、替换建议、多空理由、证据引用和fact_ids。
+- 当前仍未实现：外部AI共享池只读授权和快照接口、自动按小单元运行编排、自动写入池、U26同as_of逐单元对照报表、OutcomeLabel关联与样本外效果分析。当前入口只验证存储契约，不代表外部AI已自动接入。
+
+
+### 2026-12-23 多AI逐单元研究池最终测试回执
+
+- 当前实现：`core/ai_feedback.py`按unit_id存储/筛选AI逐单元研究输出；校验provider/model/model_version、unit_id、unit_run_id、strategy_version、as_of、submitted_at、selection_output、output_scope；拒绝面向用户的recommendations/buy/sell/order指令；内容SHA回读校验、重复幂等、冲突拒绝。
+- U26统一池路径：`multi_ai_selection_pool.jsonl`；test模式隔离 `multi_ai_selection_pool.test.jsonl`。PR #39测试Run `51235486716` SUCCESS；PR #38 unit tests Run `51235510492` SUCCESS、PIT CI Run `51235510495` SUCCESS。
+- 这仅验证存储、隔离、筛选和完整性；外部AI读取shared_pool的授权连接、逐单元逻辑执行、自动采集，以及U23–U26同as_of差异/漏选/OutcomeLabel比较仍未接通。
+
+
+## E-102 U26多AI反馈账本完整性修复（2026-12-23）
+
+- 读取和追加去重均重算content_sha256；篡改行fail closed；append由fcntl锁保护。
+- 精确HEAD `0075cbc0c3473823403858aaab8916dbaad8afeb`：58项U28/unit-tests SUCCESS，包含两项篡改回归。
+
+
+## 2026-12-23 最新并行工作回执补充
+
+- PR #34七股QTrade反事实回放Run 51196297580 SUCCESS：4,117–4,176只证券/日；U03 Top60 5/7、U06 Top40 6/7；该回放不是历史真实系统输出。
+- PR #42主线分支HEAD a964c2143306c9d8aa10ffc7753990a0f0132cc1，独立单元测试Run 51237124908与U28研究Run 51237124929均SUCCESS；但仍与PR #34有大量文件重叠，未合并。
+- PR #57 U26逐单元对照精确HEAD 0cf031b1a22ca3da6c190c71c32c09a0071a6836，Run 51244081893 SUCCESS，共18项测试通过；代码仍在Draft分支。
+
+
+- **全局错误编号复核**：E-103归PR #55，E-104归PR #56，U26对照器问题已更正为E-105并登记在PR #42全局编号表；不复用冲突编号。
