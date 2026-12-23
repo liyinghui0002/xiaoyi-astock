@@ -370,3 +370,13 @@
 - **回归测试**：`test_tampered_feedback_is_rejected_on_read`与`test_tampered_feedback_cannot_suppress_a_valid_retry`。
 - **验证**：PR #39 HEAD `0075cbc0c3473823403858aaab8916dbaad8afeb`，U28/unit-tests Run `51235653130` / Job `158259467836` 58项SUCCESS。
 - **边界**：保留原始AI意见，不做多数投票、不覆盖单元结论、不自动生成用户买卖推荐；test/normal账本隔离。
+
+
+## E-103：U26逐单元对照的同日快照选择与证券代码归一化缺口（2026-12-23，已修复）
+
+- 发现：同一交易日存在多次小艺运行时，旧逻辑无条件取最后一条，可能让后续不同快照遮蔽较早的精确匹配；对齐判断先判fact_set_mismatch再判snapshot相同，与“相同snapshot_id或相同非空fact_ids任一满足即可strict”的契约不一致；股票代码仅去掉SH/SZ/BJ紧邻前缀，无法统一SH.600000、600000.SH等格式。
+- 根因：同日记录选择未按证据身份优先；快照匹配和消费事实子集差异被错误地混为一个条件；代码归一化只覆盖一种前缀格式。
+- 修复：先选同日精确snapshot_id匹配记录，再选fact_ids完全匹配记录，最后才回退最新同日记录；strict依据snapshot_id或非空fact_ids任一匹配，并留存alignment_basis、snapshot_match、fact_set_match及双方fact_ids；统一规范六位A股代码。
+- 回归测试：新增4项对照测试（同快照不同消费事实子集、同事实集不同snapshot、较早精确匹配优先、交易所前后缀代码归一化）；修正旧snapshot mismatch夹具，使其fact_ids也确实不同。
+- 验证：初轮旧夹具失败运行保留：51243927316、51243934350、51243942468；修正后PR #57精确HEAD 0cf031b1a22ca3da6c190c71c32c09a0071a6836，Run 51244081893 / Job 158287276105 SUCCESS，snapshot persistence 1/1、comparison 10/10、feedback 7/7，共18项通过。
+- 边界：仅增强研究结果对照，不改变任何单元评分/候选/推荐；不投票、不融合、不覆盖；PR #57仍为Draft，未合并main。
