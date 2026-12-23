@@ -348,3 +348,13 @@
 - **修复**：该记录改为本次首次核验日2026-12-23并标记excluded_from_as_of=true、availability_basis=first_verified_in_research_on_2026-12-23；不会进入2024-11-21截面。U14三条QTrade代理记录的case.as_of同步改为下一交易日决策日期。校验器增加ISO日期解析失败的结构化错误，新增unknown时间回归测试。
 - **验证状态**：代码修复提交19eba1aef568fa889ea0a31ccf60bed0a85a3a87，测试提交03d62d84ab482e130858380300a6d6b6d70f5b36；完整Chronology/PIT/U28重跑待回执。
 - **防复发规则**：未知来源时间只能保留为UNKNOWN并排除对应历史as_of，不能填成data_date或随意猜时间；校验器必须把无效时间转成明确错误，不得因解析异常中断整个诊断流程。
+
+
+## E-59：U13部分状态测试错误地从运行回执读取boxes字段（2026-12-23）
+
+- **失败运行**：PIT CI Run 51205117149 / Job 158157535932；U28 isolated tests Run 51205117031 / Job 158157535931。PIT引擎25项、ReplayContext 15项及新增U10/U12部分状态测试均通过；仅新增U13测试报KeyError。
+- **错误**：测试尝试读取receipt["boxes"]["watch"]，但UnitBase运行回执不直接返回boxes；单元结果保存在该单元自己的UnitStore中。
+- **根因**：测试未遵循既有单元输出契约，混淆运行回执与单元本地观察箱持久化结果。
+- **修复**：改为按receipt.run_id调用unit.store.box_events("watch")回读本次运行输出，再验证UNKNOWN换手字段。
+- **修复提交**：8276bf07690903963d3729863b2c673bbff842b1；PIT/U28重跑待回执。
+- **防复发规则**：验证单元结果必须从UnitStore按本次run_id回读；receipt只用于运行状态、覆盖率和回放证据，不假设其包含boxes内容。
