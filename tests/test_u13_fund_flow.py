@@ -137,10 +137,10 @@ class U13FundFlowTests(unittest.TestCase):
     def test_fund_flow_rotation_reports_uncovered_symbols_as_partial(self):
         from datetime import datetime, timezone, timedelta
         market = {"payload": [
-        self.unit._own_active_symbols = lambda limit: []  # isolate this fixture from persisted test-state
             {"symbol": "sh600000", "close": 10, "amount": 1000},
             {"symbol": "sz000001", "close": 10, "amount": 900},
         ], "data_date": "2024-08-23"}
+        self.unit._own_active_symbols = lambda limit: []  # isolate this fixture from persisted test-state
         provider_rows = [{
             "symbol": "sh600000", "data_date": "2024-08-22",
             "source_available_at": "2024-08-22", "net_amount": 20.0,
