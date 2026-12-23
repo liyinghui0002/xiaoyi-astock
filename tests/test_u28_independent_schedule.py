@@ -8,6 +8,22 @@ from ci import run_group, snapshot
 
 
 class U28IndependentScheduleTests(unittest.TestCase):
+
+    def test_watchdog_orders_market_fact_producer_before_consumers(self):
+        plans = ["premarket", "daily", "prelayout", "intraday"]
+        uids = run_group.watchdog_unit_order(plans)
+        self.assertEqual(uids[0], "u14_market_feed")
+        self.assertLess(uids.index("u14_market_feed"), uids.index("u28_pre_layout"))
+        self.assertLess(uids.index("u03_old_leader"), uids.index("u16_prewarm"))
+        self.assertLess(uids.index("u01_leader"), uids.index("u16_prewarm"))
+        self.assertEqual(uids[-1], "u16_prewarm")
+        self.assertNotIn("u08_position_t", uids)
+
+    def test_watchdog_order_keeps_units_independent_when_producer_is_not_in_plan(self):
+        uids = run_group.watchdog_unit_order(["daily", "prelayout"])
+        self.assertEqual(uids, ["u03_old_leader", "u04_ambush", "u05_ecosystem",
+                                "u07_omission_scan", "u10_announcement", "u28_pre_layout"])
+
     def test_u28_has_its_own_group_and_is_in_all(self):
         self.assertEqual(run_group.GROUPS["prelayout"], ["u28_pre_layout"])
         self.assertIn("u28_pre_layout", run_group.GROUPS["all"])
