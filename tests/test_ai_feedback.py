@@ -2,6 +2,9 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
+
+from units.u26_learning import U26Learning
 
 from core.ai_feedback import (
     FeedbackConflictError, append_feedback, read_feedback,
@@ -50,6 +53,9 @@ class AIFeedbackTests(unittest.TestCase):
             self.assertEqual(first["status"], "appended")
             self.assertEqual(second["status"], "duplicate")
             self.assertEqual(len(read_feedback(path)), 1)
+            # Re-submitting a read-back record must ignore its storage hash metadata.
+            third = append_feedback(path, read_feedback(path)[0])
+            self.assertEqual(third["status"], "duplicate")
 
     def test_conflicting_retry_never_overwrites_original(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -60,6 +66,18 @@ class AIFeedbackTests(unittest.TestCase):
             rows = read_feedback(path)
             self.assertEqual(len(rows), 1)
             self.assertEqual(rows[0]["raw_opinion"], sample()["raw_opinion"])
+
+    def test_u26_test_mode_uses_separate_feedback_ledger(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with patch("core.unit.unit_dir", return_value=root):
+                unit = U26Learning(mode="test")
+                try:
+                    self.assertEqual(unit.submit_ai_feedback(sample())["status"], "appended")
+                    self.assertTrue((root / "ai_feedback.test.jsonl").exists())
+                    self.assertFalse((root / "ai_feedback.jsonl").exists())
+                finally:
+                    unit.store.conn.close()
 
     def test_required_metadata_and_field_types_are_checked(self):
         with tempfile.TemporaryDirectory() as tmp:
