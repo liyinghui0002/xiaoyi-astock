@@ -47,3 +47,25 @@ U26是小艺A股业务学习单元；GPT全局自我学习系统仍是独立系�
 - 第一阶段已实现U26私有追加式JSONL账本及submit/read接口。
 - 本轮将记录契约收紧为逐单元研究结果：必填unit_id、run_id、output_mode；output_mode必须为research_only；禁止非空recommendations。
 - 当前仍未接通外部AI的共享池读取授权、自动运行编排、multi_ai_selection_pool正式分区、按单元对照报表、OutcomeLabel关联和样本外效果追踪；不能把记录接口说成自动多AI运行已经完成。
+
+
+## 多AI参与选股池：按小艺单元逻辑运行，不做用户推荐（2026-12-23补充）
+
+### 输入与执行
+- 获授权的外部AI读取与小艺单元相同的 `shared_pool` 公共事实资料；外部AI对该池只读，不得写入、改写或删除公共事实。
+- 外部AI不是只提交泛泛点评，而是按U01–U28各自职责和逻辑逐单元运行，分别形成自己的单元选股研究输出。每个AI可以覆盖全部适用单元，不以单一模型意见替代某个小单元。
+- 输出仅用于系统内部研究比对：候选、观察状态、该单元原生排序/评分（若有）、替换假设、看多/看空依据、风险、不确定性、证据与fact引用；不向用户生成买卖推荐，不形成统一AI总榜或投票结论。
+
+### 输出存储
+- 允许两种等价落地方式：对应小单元内部按AI身份分区保存；或由U26维护统一的 `multi_ai_selection_pool`，按 `unit_id` 分区。当前第一阶段采用后者，保存在U26私有目录，不进入 `shared_pool`，也不进入用户推荐池。
+- 每条记录至少保存 `provider/model/model_version`、`unit_id`、`unit_run_id`、`strategy_version`、`as_of`、`submitted_at`、`output_scope=unit_research_only`、`selection_output`、原始输出、候选、替换建议、多空理由、风险/不确定性、fact/evidence refs和后续结果关联。
+- 不同AI在同一小单元的结果必须可并列回读；相同AI不同版本也保留历史。重复提交幂等，冲突内容不得覆盖旧记录。
+
+### 学习与独立性
+- U23–U26相关学习单元以同一 `unit_id + as_of + evidence scope` 比较：小艺单元原始输出、各AI同职责输出、候选交集/差集、独有发现、漏选/误选、替换建议、首次发现提前量和后续OutcomeLabel。
+- 学习单元只能形成可追溯的参考、归因和改进实验；不能自动让AI结果变成推荐，不能多数票决策，也不能改写对应业务单元状态。相关单元独立决定是否吸收经验证的改进。
+- shared_pool是公共输入证据池；multi_ai_selection_pool是AI逐单元研究输出池；业务单元自己的观察/候选/推荐/历史仍由该单元独立维护。三者边界不得混淆。
+
+### 当前实现边界
+- 已将第一阶段反馈记录升级为要求 `unit_id`、`unit_run_id`、`selection_output` 和 `output_scope=unit_research_only`，并拒绝用户推荐型记录；U26使用按单元可筛选的统一研究池文件。
+- 目前是可供获授权AI/调用方提交的存储接口，不代表外部AI已自动读取shared_pool、自动运行全部单元或自动提交结果。模型接入、调度、只读权限、逐单元运行适配、比对报表和OutcomeLabel归因仍需逐步实现。
