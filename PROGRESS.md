@@ -606,3 +606,10 @@
 - 回归覆盖U28分别研究U05/U06、故意制造一个代码SHA错误后仍能继续研究U06、JSONL多行追加/回读和目标单元状态隔离。
 - 精确HEAD `1c29514fa8a980f932adbcc8973783f102127124`：U28 isolated tests Run `51232917695` SUCCESS（116 tests）；PIT CI Run `51232917719` SUCCESS。E-75已关闭。
 - 边界：这是研究入口，不是中央调度/评分/否决器；当前仅test模式可调用，不写生产状态，不自动改写U05/U06结论。
+
+
+### 2026-12-23 多AI逐单元选股研究池补充（PR #38）
+
+- 与PR #39同步：U26私有统一研究池按unit_id保存其他AI按U01–U28相同小单元逻辑产生的独立选股研究输出；每条记录包含unit_run_id/as_of/模型策略版本/selection_output/evidence。
+- 研究池与shared_pool公共输入、PIT OutcomeLabel账本、业务单元私有状态及用户推荐池分离；AI不得向用户做买卖推荐，不投票、不融合、不覆盖单元判断。
+- 外部AI自动读取shared_pool、逐单元运行调度、结果自动采集和差异/OutcomeLabel分析尚未接通。
