@@ -3,11 +3,15 @@
 独立维护自己的历史；不改写其他单元结论。
 """
 from __future__ import annotations
+import fcntl
+import json
+import os
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
 from core import facts, sources
 from core.features import limit_pct
 from core.unit import UnitBase
+from research.pit_backtest.xiaoyi_adapter import run_unit_with_pit
 
 def _clamp(value: float, low: float = 0.0, high: float = 1.0) -> float:
     return max(low, min(high, value))
@@ -760,3 +764,70 @@ class U28PreLayout(UnitBase):
                 "broad_error": broad.get("error"),
             },
         }
+
+
+    def run_cross_unit_pit_study(self, target_unit: UnitBase, *, study_id: str,
+                                 manifest: dict[str, Any],
+                                 runtime_code_sha: str) -> dict[str, Any]:
+        """U28发起一次隔离的跨单元PIT研究；仅允许双方mode=test。
+
+        只把manifest批准的公共证据交给目标单元，不读取其私有数据库；
+        结果回执写入U28自己的研究账本，不覆盖目标单元结论。
+        单个目标单元失败会留下失败回执并返回，调用方可继续研究其他单元。
+        """
+        if self.mode != "test" or getattr(target_unit, "mode", None) != "test":
+            raise ValueError("u28_cross_unit_pit_study_requires_both_units_test_mode")
+        if target_unit.unit_id == self.unit_id:
+            raise ValueError("u28_cross_unit_study_requires_another_unit")
+        if not str(study_id).strip():
+            raise ValueError("study_id_required")
+        record = {
+            "study_id": str(study_id),
+            "researcher_unit_id": self.unit_id,
+            "target_unit_id": target_unit.unit_id,
+            "as_of": manifest.get("as_of"),
+            "manifest_sha256": manifest.get("manifest_sha256"),
+            "data_mode": manifest.get("data_mode"),
+            "created_at": datetime.now(_SHANGHAI).isoformat(),
+            "status": "failed",
+            "target_run_id": None,
+            "target_receipt_status": None,
+            "error": None,
+        }
+        result = None
+        try:
+            result = run_unit_with_pit(
+                target_unit, manifest=manifest, runtime_code_sha=runtime_code_sha
+            )
+            receipt = result["unit_receipt"]
+            record.update({
+                "status": "success" if receipt.get("status") == "success" else "partial",
+                "target_run_id": receipt.get("run_id"),
+                "target_receipt_status": receipt.get("status"),
+                "coverage": receipt.get("coverage"),
+                "replay_publication_suppressed": result["replay_receipt"].get(
+                    "replay_publication_suppressed"
+                ),
+            })
+        except Exception as exc:
+            record["error"] = f"{type(exc).__name__}: {exc}"
+
+        path = self.dir / "cross_unit_studies.test.jsonl"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("a+", encoding="utf-8") as stream:
+            fcntl.flock(stream.fileno(), fcntl.LOCK_EX)
+            try:
+                stream.seek(0)
+                for line in stream:
+                    if not line.strip():
+                        continue
+                    existing = json.loads(line)
+                    if existing.get("study_id") == record["study_id"]:
+                        raise ValueError(f"duplicate_u28_study_id:{study_id}")
+                stream.seek(0, os.SEEK_END)
+                stream.write(json.dumps(record, ensure_ascii=False, sort_keys=True) + "\\n")
+                stream.flush()
+                os.fsync(stream.fileno())
+            finally:
+                fcntl.flock(stream.fileno(), fcntl.LOCK_UN)
+        return {"status": record["status"], "study_record": record, "result": result}
