@@ -67,6 +67,9 @@ jobs:
           IN_MODE: ${{ inputs.mode }}
           IN_FORCE: ${{ inputs.force }}
           EVENT_SCHEDULE: ${{ github.event.schedule }}
+          PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
+          PUSHPLUSTOKEN: ${{ secrets.PUSHPLUSTOKEN }}
+          SERVERCHAN_SENDKEY: ${{ secrets.SERVERCHAN_SENDKEY }}
         run: |
           MODE="${IN_MODE:-normal}"
           FORCE=""
