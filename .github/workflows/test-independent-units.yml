@@ -12,9 +12,11 @@ on:
       - "PROGRESS.md"
       - "ERRORS.md"
       - "README.md"
-      - "docs/blueprint.md"
-      - "docs/self_learning/2026-12-23-independent-unit-optimization-roadmap.md"
+      - "docs/**"
+      - "**/*.md"
       - "registry.py"
+      - "docs/**"
+      - "**/*.md"
       - ".github/workflows/test-independent-units.yml"
   push:
     branches:
