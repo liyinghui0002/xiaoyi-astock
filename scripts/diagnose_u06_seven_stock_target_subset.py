@@ -39,10 +39,7 @@ def main():
             row = {
                 "symbol": symbol,
                 "name": name,
-                "change_pct": next(
-                    x["outcomes"]["1"]["akshare"]["close_return_pct"]
-                    for x in [ak_target]
-                ) if False else None,
+                "change_pct": None,
                 "amount": None,
                 "turnover": ak_bar_turnover,
                 "nmc": qlib_bar["circ_mv"],
@@ -76,8 +73,8 @@ def main():
             assignment = None
             score = None
             item = None
-            for box, values in result.get("boxes", {}).items():
-                for value in values:
+            for box in ("recommend", "candidate", "watch", "pending"):
+                for value in result.get("boxes", {}).get(box, []):
                     if value.get("symbol") == symbol:
                         assignment, score, item = box, value.get("score"), value
                         break
@@ -117,6 +114,7 @@ def main():
         "summary": {
             "targets": len(results),
             "prefiltered": sum(1 for x in results if x["pre_filtered"]),
+            "prefilter_failed": sum(1 for x in results if not x["pre_filtered"]),
             "scored": sum(1 for x in results if x["score"] is not None),
             "boxes": {box: sum(1 for x in results if x["box"] == box) for box in ("recommend", "candidate", "watch", "pending")},
         },
