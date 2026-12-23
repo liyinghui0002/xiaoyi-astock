@@ -73,8 +73,8 @@ class ProxyOutcomeLabelTests(unittest.TestCase):
         self.assertEqual(len(mature["accepted_labels"]), 1)
 
     def test_horizon_without_next_session_label_time_is_not_complete(self):
-        short_calendar = self.calendar[:4]
-        short_series = self.series[:4]
+        short_calendar = self.calendar[:3]
+        short_series = self.series[:3]
         result = forward_outcomes(
             short_series, "2024-01-02", "2024-01-03",
             "2024-01-03T09:35:00+08:00", short_calendar,
