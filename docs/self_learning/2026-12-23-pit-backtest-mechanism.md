@@ -186,9 +186,9 @@ P1：
 
 ### 执行回执
 
-- GitHub Actions Run 51207116237，精确SHA 310c10567e5b688f700c86f0913e3fb48bd2f36d，SUCCESS。
+- GitHub Actions Run 51209933444，SUCCESS；最新回执artifact 17611341870。
 - 7个目标锚点 + 605199盘后追踪，共8个as_of切片；每个切片七只目标股7/7齐全；U10/U11/U12/U13各自独立调用，共32次test-mode单元运行。
-- Artifact：17609573343，seven-stock-multiunit-anchor-replay.zip；报告同时保存各单元本次run_id、coverage、consumed_fact_refs、可选缺失项及UnitStore本地证据行。
+- Artifact：17611341870，seven-stock-multiunit-anchor-replay.zip；报告同时保存各单元本次run_id、coverage、consumed_fact_refs、可选缺失项及UnitStore本地证据行。
 - U03/U06仍使用单独的170个唯一as_of代理回放Run 51202798407；其4,422只QTrade覆盖集不能证明完整A股历史股票池。
 
 ### 单元输入/状态
