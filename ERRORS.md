@@ -307,3 +307,14 @@
 - **修复**：`sources.bulletins`在ReplayContext激活时只调用`replay.fetch_text`读取带source_available_at/collected_at的fixture，禁止网络回退；普通运行仍使用公开HTTP。U10统一提取六位证券代码。披露时间缺失的公告保留pending，不伪造published_at。
 - **验证**：恢复父线HEAD `74ead341a34149bee85efed111d655f0167baa99`，Actions Run `51221673366` / Job `158212979685` 114/114 SUCCESS；U28独立回放Run `51221673321` / Job `158212980129` 114/114 SUCCESS。
 - **防复发**：历史模式所有外部源必须经ReplayContext fixture；缺fixture必须阻断网络并记录missing_or_blocked。source URL必须按接口契约归一化并有回归测试。
+
+
+## E-63：前向收益窗口把重复未来交易日计入多个bar（2026-12-23）
+
+- **发现位置**：父线 `core/performance.py::evaluate_forward_window`。原实现按排序后的行情行切片未来N行，只拒绝重复pick_date，没有检查未来窗口中的重复交易日。
+- **影响**：供应商/拼接行情若同一交易日重复，重复行可能被当成多个forward bars，导致T+N窗口、ret_pct、MFE、MAE统计失真，污染U23/U24/U26后续复盘。
+- **根因**：把“行情记录行数”当成“不同交易日数量”，没有在未来窗口按交易日去重并检测同日多版本冲突。
+- **修复**：前向窗口按不同交易日期计算；进入目标horizon的日期若存在重复记录，返回`duplicate_forward_date`及冲突日期，不将重复记录计为多个交易日；不足N个不同未来交易日仍返回pending。
+- **新增回归测试**：覆盖重复未来日即使只请求1日窗口也拒绝、重复未来日不能填充多个horizon bar。原有排序、pick_date、pending和收益计算路径保留。
+- **验证状态**：代码与测试已提交父线；等待最新精确HEAD Actions回执。未声称CI已通过，未改main或生产策略/调度。
+- **防复发**：所有按交易日定义的窗口必须以唯一交易日期计数；数据质量冲突必须显式拒绝或标记，不得把重复行当作额外交易日。
