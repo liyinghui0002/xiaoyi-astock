@@ -1,7 +1,7 @@
 # 小艺选股做T · 进度一览表（实时更新）
 
 > **更新约定**：每完成一个大框架 / 一个单元 / 一次架构级修复，本表立即更新并推送 GitHub。
-> 最后更新：2026-12-23（北京时间）｜版本：v2.1.2 + U28独立自动观察已合入main（等待首次schedule运行回执）
+> 最后更新：2026-12-23（北京时间）｜版本：main仍为v2.1.2；PIT回测机制与七股多单元验证在PR #38 Draft分支（未合并）
 
 ---
 
@@ -27,6 +27,7 @@
 | M8 时段观察单元 U15–U22 | ✅ 完成 | 2026-12-21 | 各时段独立（见 21:50 验证记录） |
 | M9 复盘/学习/通知 U23–U27 | ✅ 完成 | 2026-12-21 | 复盘只读共享池 outputs，不直连私有库（见 22:05 验证记录） |
 | M10 部署调度层（外部闹钟+状态中转） | ✅ 完成 | 2026-12-21 | GitHub Actions 按时段分组触发；runtime-data 分支中转状态；U08 永不上公共 Runner；见 docs/deployment.md |
+| M11 PIT点时回测研究机制 + 七股多单元证据回放 | 🧪 PR #38 Draft分支验证通过，未合并 | 2026-12-23 | PIT时间门禁、OutcomeLabel账本、U10-U13独立历史证据fact、32次单元运行、9/9未来证据排除；详见本表第23节 |
 
 ## 三、27个正式单元 + U28研究单元状态表
 
@@ -34,18 +35,18 @@
 |---|---|---|---|---|
 | U01 | u01_leader | 龙头选股策略 | ✅ v2 完成 | |
 | U02 | u02_second_leader | 补涨龙/替补龙策略 | ✅ v2 完成 | |
-| U03 | u03_old_leader | 老龙头复活策略 | ✅ v2 完成 | |
+| U03 | u03_old_leader | 老龙头复活策略 | ✅ v2 完成 | PR #38研究分支完成七股T-20至T+20、170个as_of代理回放；不是严格归档或完整历史股票池 |
 | U04 | u04_ambush | 潜伏机会策略 | ✅ v2 完成 | |
 | U05 | u05_ecosystem | 市场生态策略 | ✅ v2 完成 | 只读共享池 facts，结论已入池 |
-| U06 | u06_demon_radar | 妖股情报雷达 | ✅ v2 完成 | |
+| U06 | u06_demon_radar | 妖股情报雷达 | ✅ v2 完成 | PR #38研究分支完成七股T-20至T+20、170个as_of代理回放；不是严格归档或完整历史股票池 |
 | U07 | u07_omission_scan | 遗漏对照体/曲线美扫描 | ✅ v2 完成 | |
 | U08 | u08_position_t | Position-T 持仓做T | ✅ v2 完成 | 持仓为私有数据，不发布到池 |
 | U09 | u09_candidate_t | Candidate-T 非持仓做T | ✅ v2 完成 | 候选来源=池中各单元公开输出 |
-| U10 | u10_announcement | 公告/公司事件/政策情报 | ✅ v2 完成 | 新浪公告源已验证可用 |
-| U11 | u11_theme_sentiment | 题材/产业链/社会舆情 | ✅ v2 完成 | 板块热度可用；社媒待补源 |
-| U12 | u12_risk_profile | 公司历史与风险档案 | ✅ v2 完成 | |
-| U13 | u13_fund_flow | 资金行为与市场资金数据 | 🧪 历史源候选审查 | 新发现ellendan/a-share-21：2021-2025-02、9.78M行、含DDE/主动被动大中单字段；仅页面审查，未下载/验哈希/核字段口径；不得视为真实主力净流 |
-| U14 | u14_market_feed | 公共行情采集与快照 | 🧪 候选扩展审查 | QTrade/Qlib已有研究级核验；新增ellendan/a-share-prices不复权主板日线候选（2005-2026-03，SHA待复算，缺ST/停牌）；ellendan/a-share-21资金字段候选；zcxi/suju冲突隔离；历史runtime facts/消费receipt仍缺 |
+| U10 | u10_announcement | 公告/公司事件/政策情报 | ✅ v2 完成 | PR #38分支新增historical_bulletins可选fact；七股样本历史回放partial，不影响main生产逻辑 |
+| U11 | u11_theme_sentiment | 题材/产业链/社会舆情 | ✅ v2 完成 | PR #38分支新增historical_theme_evidence；无历史板块/社媒快照时只存无分数history，不生成热度排名 |
+| U12 | u12_risk_profile | 公司历史与风险档案 | ✅ v2 完成 | PR #38分支新增historical_company_profile；缺历史nmc/PE/PB时partial，不把无标记解释为无风险 |
+| U13 | u13_fund_flow | 资金行为与市场资金数据 | 🧪 历史源候选审查 + PR #38证据适配 | 新增historical_fund_flow可选fact；历史点观察独立入history；葫芦娃3/5/10日估算仅12/02盘后可用，20日缺失；不代表真实主力净流 |
+| U14 | u14_market_feed | 公共行情采集与快照 | 🧪 候选扩展审查 | QTrade 4,422只覆盖用于PR #38研究代理回放；历史source_available_at、退市/ST/板块成员完整点时universe仍缺，不能声称全市场严格回测 |
 | U15 | u15_premarket | 盘前外部市场回顾 | ✅ v2 完成 | 外盘源（sina gb_*）已验证 |
 | U16 | u16_warmup | 交易日预热 | ✅ v2 完成 | |
 | U17 | u17_auction | 集合竞价观察 | ✅ v2 完成 | |
@@ -57,7 +58,7 @@
 | U23 | u23_daily_review | 每日策略复盘 | ✅ v2 完成 | 只读池 |
 | U24 | u24_weekly_eval | 每周策略效果评估 | ✅ v2 完成 | |
 | U25 | u25_monthly_review | 每月复盘与升级研究 | ✅ v2 完成 | |
-| U26 | u26_self_learning | 自我学习与案例知识 | ✅ v2 完成 | |
+| U26 | u26_self_learning | 自我学习与案例知识 | ✅ v2 完成 | PIT OutcomeLabel安全消费端已接入；自动标签生成器/生产标签账本仍未完成 |
 | U27 | u27_notify | 推荐展示与用户通知 | ✅ v2 完成 | |
 | U28 | u28_pre_layout | 低位反复异动与资金预布局观察 | 🧪 独立研究观察（自动入口已启用） | Top80+全市场快照事件队列；独立watch观察箱、candidate中间层、recommend优先复核箱；推荐默认阈值62且非买入信号；本轮新增代码与测试已由PR #37 Actions Run 51193429043验证成功（unit-tests job success）；PR #37已于2026-12-23合并main（squash `bd8abb5f8f6e4a0f39440856b64022f243cc6ba9`）；CI通过，生产真实观察及跨workflow SQLite回读仍待验收；工作日10:25独立cron/watchdog/dispatch已合入main；等待首次生产schedule回执及跨workflow状态回读 |
 
@@ -496,3 +497,18 @@
 - **错误闭环**：首轮Run 51202528573因sqlite3.Row被当作dict而中断；按E-57修复后Run 51202798407成功。错误原因、修复和防复发规则已写入ERRORS E-57。
 - **分支边界**：仅研究分支与PR #38 Draft；未合并main、未修改生产状态库、shared_pool、schedule或真实交易行为。
 - **下一步**：建立七股逐日多单元证据矩阵；补齐U01历史板块/成分、U10公告首次披露、U11舆情首次传播、U12公司资产与业务时点、U13资金3/5/10/20日序列；先补能核验的公开发布时间，未知继续UNKNOWN，不用代理字段冒充严格数据。
+
+
+## 二十三、2026-12-23 PIT机制与七股多单元回测同步进展
+
+- **当前工作分支**：gpt/pit-backtest-mechanism-20261223；HEAD 310c10567e5b688f700c86f0913e3fb48bd2f36d。
+- **PR #38**：Draft/open/未合并；main未变更；没有修改生产schedule、生产state.sqlite或shared_pool。
+- **旧七股回测结论已纠正**：Run 51196297580因事后采集、伪造15:00可用时间、当前代码回放历史等问题，降级为RETROSPECTIVE_EXPLORATION_ONLY，登记ERRORS.md E-54；不得引用为盲测成绩。
+- **PIT基础机制**：STRICT_ARCHIVED/PUBLIC_RECONSTRUCTION/PROXY_RECONSTRUCTION；historical_code/current_rules_counterfactual；来源发布时间、可用时间、采集时间、单元实际消费receipt分离；OutcomeLabel独立追加账本、未来标签不可见、U26只消费证据标签。
+- **U03/U06回放**：七股T-20至T+20，170个唯一as_of截面，Run 51202798407 SUCCESS；使用QTrade 4,422只覆盖集代理数据，不是完整A股历史股票池，也不证明历史系统当时已采集。
+- **U10/U11/U12/U13多单元回放**：七股7个锚点+605199盘后追踪，共8个as_of切片、32次独立mode=test运行；Run 51207116237 SUCCESS；每切片7/7目标代码齐全；9/9未来证据排除检查通过；artifact 17609573343。
+- **单元partial是正确降级**：U10部分公告原文缺失；U11缺历史板块成员/社媒快照，只存无分数题材证据；U12历史nmc/PE/PB缺失；U13分钟/完整资金序列缺失，历史点观察不混入排名。
+- **未来数据隔离样例**：葫芦娃11/30风险公告、12/02 09:32题材复盘、12/02 09:32资金流估算均未回填11/27锚点；只在12/02 09:35追踪时可见。其3/5/10日供应商估算分别8312.96/15150.41/14706.95万元，20日缺失。日出东方未知发布时间龙虎榜排除；超充主题/公司反证在11/21 09:35可用；九阳11/14 17:32龙虎榜不进入11/14 09:35截面。
+- **验证**：PIT CI Run 51207124184 SUCCESS（64项分组测试）；U28 isolated tests Run 51207126181 SUCCESS（103/103）；时间完整性Run 51206029385 SUCCESS；多单元Run 51207116237 SUCCESS。
+- **尚未完成**：真实OutcomeLabel自动生成器、U01历史板块成员、U11社媒原始首发、U13全七股连续3/5/10/20日资金序列、U14完整点时股票池和严格归档行情、U28新增三只股票历史观察、交易成本/滑点/涨跌停成交、purged walk-forward及最终留出集。
+- **下一步**：先补历史输入证据矩阵和真实OutcomeLabel生成路径，再接U01/U14历史点时输入；逐步扩大样本；保持所有研究回放只写test state，不改生产调度。
