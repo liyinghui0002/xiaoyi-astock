@@ -63,6 +63,21 @@ def _validate(record: dict[str, Any]) -> dict[str, Any]:
     return clean
 
 
+def _verify_stored_record(record: dict[str, Any], line_no: int) -> dict[str, Any]:
+    if not isinstance(record, dict):
+        raise ValueError(f"invalid feedback record at line {line_no}")
+    stored_digest = record.get("content_sha256")
+    body = {key: value for key, value in record.items() if key != "content_sha256"}
+    try:
+        clean = _validate(body)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"invalid feedback record at line {line_no}") from exc
+    expected_digest = hashlib.sha256(_canonical(clean).encode("utf-8")).hexdigest()
+    if not isinstance(stored_digest, str) or stored_digest != expected_digest:
+        raise ValueError(f"feedback content hash mismatch at line {line_no}")
+    return record
+
+
 def append_feedback(path: str | Path, record: dict[str, Any]) -> dict[str, Any]:
     """Append one immutable per-unit AI research result; identical retries are idempotent."""
     clean = _validate(record)
@@ -76,10 +91,14 @@ def append_feedback(path: str | Path, record: dict[str, Any]) -> dict[str, Any]:
         fcntl.flock(stream.fileno(), fcntl.LOCK_EX)
         try:
             stream.seek(0)
-            for existing_line in stream:
+            for line_no, existing_line in enumerate(stream, 1):
                 if not existing_line.strip():
                     continue
-                existing = json.loads(existing_line)
+                try:
+                    existing = json.loads(existing_line)
+                except json.JSONDecodeError as exc:
+                    raise ValueError(f"invalid feedback JSONL at line {line_no}") from exc
+                _verify_stored_record(existing, line_no)
                 if existing.get("feedback_id") != clean["feedback_id"]:
                     continue
                 if existing.get("content_sha256") == digest:
@@ -112,6 +131,7 @@ def read_feedback(path: str | Path, *, unit_id: str | None = None) -> list[dict[
                 row = json.loads(line)
             except json.JSONDecodeError as exc:
                 raise ValueError(f"invalid feedback JSONL at line {line_no}") from exc
+            _verify_stored_record(row, line_no)
             if unit_id is None or row.get("unit_id") == unit_id:
                 rows.append(row)
     return rows
