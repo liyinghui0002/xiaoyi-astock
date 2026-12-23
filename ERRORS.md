@@ -377,7 +377,7 @@
 - **错误二**：测试把independent_score误读为score，且U10状态预期未按实际成功/失败的source数量校准。
 - **错误三**：研究证据fact是可选输入，却被加入mandatory uses_facts，会把正常生产模式下不存在的研究fact误报为必需依赖。
 - **修复**：U11无分数题材证据、U12公司背景、U13历史资金点观察统一写入UnitStore支持的history sidecar；UnitBase.report增加history回读。U10/U11/U12/U13历史证据fact保持optional；core/facts.py与core/replay.py增加required=False，可选缺失进入optional_missing，不污染missing_or_blocked。U10任一公告源失败即partial；U12缺历史估值/公司档案字段即partial；U13缺分钟/资金字段或历史流证据即partial；不把缺失解释为0或无风险。测试按run_id从UnitStore回读，并使用实际independent_score字段。
-- **最终验证**：PIT CI Run 51207124184 SUCCESS（64项分组测试）；U28 isolated tests Run 51207126181 SUCCESS（103/103）；七股多单元回放Run 51207116237 SUCCESS，32次独立单元调用。
+- **最终验证**：PIT CI Run 51208993316 SUCCESS（68项分组测试）；U28 isolated tests Run 51208993207 SUCCESS（107/107）；七股多单元回放Run 51207116237 SUCCESS，32次独立单元调用。
 - **防复发**：新增证据只允许进入UnitStore已有box或history sidecar；研究fact缺失必须区分optional_missing与required missing；测试必须回读本次run_id的实际持久化结果，不能猜receipt结构或自定义箱体名。
 
 
@@ -388,7 +388,7 @@
 - **根因**：信号数据日、决策时间、入场时间、结果起始时间被混为一体；日线数据没有09:35成交价，不能假装有盘中成交。
 - **修复方案**：以决策所在交易日收盘价作为延迟入场代理（decision=09:35，entry=当日收盘）；T+1/T+3/T+5/T+10/T+20从入场后的下一交易日开始；label_available_at设为结果结束后的下一交易日09:30代理。另生成独立PROXY_RECONSTRUCTION OutcomeLabel面板，使用PITBacktestEngine验证成熟时间，但不写入validated ledger、不晋升U26学习。
 - **实际成交边界**：这仍不是09:35可成交价；若要测量实际09:35入场，必须补齐分钟级价格/成交量数据。当前日线代理只能证明延迟收盘入场假设下的结果。
-- **验证状态**：修复代码已提交，U03/U06全量170个as_of重跑及OutcomeLabel时间测试待Actions回执。
+- **最终验证**：U03/U06重跑Run 51208775853 SUCCESS；170个唯一as_of、287个股票—交易日样本；生成1,435条PROXY_RECONSTRUCTION标签（T+1/T+3/T+5/T+10/T+20各287条），PIT时间验证1,435 accepted / 0 rejected；evaluation_as_of=2026-11-20T23:59:59+08:00；Artifact 17611770304。标签只写独立proxy_outcome_labels.jsonl，不进入validated OutcomeLabel ledger或U26。PIT CI Run 51208993316 SUCCESS（68项）；U28 Run 51208993207 SUCCESS（107/107）。
 - **防复发**：所有回测必须分开保存signal_as_of、entry_time/price、outcome_start/end、label_available_at；标签未成熟不得评估；outcome数据不得进入策略features。
 
 
@@ -397,5 +397,5 @@
 - **失败运行**：PIT CI Run 51208589268、U28 isolated tests Run 51208589261；新增延迟入场标签测试失败，校验返回outcome_start_timezone_required。
 - **根因**：日线bar的outcome_start/outcome_end只写YYYY-MM-DD，OutcomeLabel契约要求明确时区的时间点，不能用日期字符串猜测日内时间。
 - **修复**：结果起止统一记录为交易日15:00:00+08:00；label_available_at仍为结果结束后下一交易日09:30:00+08:00。修复提交0669108a084e3bce24cf14f14cc78cec048a1b8e。
-- **验证**：PIT CI Run 51208808034 SUCCESS（25+4+16+9+6+2+6=68项分组测试）；U28 isolated tests Run 51208808186 SUCCESS（107/107）。
+- **最终验证**：PIT CI Run 51208993316 SUCCESS（68项分组测试）；U28 isolated tests Run 51208993207 SUCCESS（107/107）。
 - **防复发**：OutcomeLabel的signal_as_of、outcome_start、outcome_end、label_available_at必须使用明确时区的ISO时间；日期型日线收盘统一显式映射到15:00 Asia/Shanghai。
