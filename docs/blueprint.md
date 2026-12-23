@@ -1504,7 +1504,7 @@ U26可长期建立每个AI/模型/版本的能力画像，按unit_id和市场环
 
 ### 27.14.4 已知并行PR依赖，避免重复建设
 - PR #8：U27简报SMTP邮件适配器，Draft；与微信PushPlus/Server酱不是同一通道。
-- PR #31：事实身份与单元消费回执，Draft；U14数据血缘/消费证明优先复用，不另造重复fact_id体系。
+- PR #31：事实身份与单元消费回执，Draft；它是基于旧main的宽分支，不是可直接合并的小补丁。其fact_id/消费追踪设计可作为参考，必须先抽取最小子集并与PR38 PIT、PR42 mainline兼容后再接入。
 - PR #51：U13/U14生产者增强，基于PR #42父线，Draft。
 - PR #52：watchdog终态回执与补跑验证，基于PR #42父线，Draft。
 - PR #55：research模式fail-closed修复，基于PR #42父线，Draft；外部AI研究沙箱未完成前不得开放自动调用。
@@ -1516,3 +1516,19 @@ U26可长期建立每个AI/模型/版本的能力画像，按unit_id和市场环
 - PR #56新增watchdog_unit_order：若本轮包含U14，先执行公共事实生产者；U28放在U14之后；U16预热放在策略组之后。该排序不设置跨单元成功门禁，单元失败隔离继续有效。
 - 验证：PR #56 Actions Run 51240029378 / Job 158273946420，118/118 tests SUCCESS；PR仍Draft，未合并main。
 - U28的当日完成判定仍必须要求fact_date等于当日、broad_path_status为ready/warming_up且快照写入行数大于0；U14失败时旧快照不得被记作当日有效观察。
+
+
+### 27.14.5 PR父子关系与冲突隔离（本次回查）
+
+当前不能把所有Draft PR视为可直接叠加的独立增量。回查到以下真实重叠：
+- PR #31 base为旧main提交 d73a7afa；其改动与PR #42有33个文件交集，与PR #51有7个文件交集，与PR #52有3个文件交集，与PR #55有3个文件交集。它触及core/facts.py、core/pool.py、core/unit.py、U13/U14/U27、ci/run_group.py及大量单元文件，不能整PR直接合并。
+- PR #42 base为当前main fe87b9c，是当前U13/U14、watchdog、research隔离子PR的主线父分支；PR #51/#52/#55均以PR #42为base，先在这一父线内协调。
+- PR #31的事实身份/消费追踪可选择性复用：core/facts.py为事实内容生成稳定fact_id/fact_version；旧快照在读取时补算身份而不改写历史；track_consumed记录单元读取的fact refs；core/pool.py追踪消费的公开输出。但其UnitBase.run版本尚未包含PR #38所需的replay_context接口，必须保留PIT回放契约后再集成。
+- PR #38与PR #39有7个文件交集（包括core/ai_feedback.py、units/u26_learning.py、tests/test_ai_feedback.py、PROGRESS/ERRORS/blueprint）；PR #54和PR #57均以PR #39为父线，后续合并必须统一顺序。
+- PR #58从main独立分支实现U27盘中通知，与PR #31的U27展示/通知改动有重叠风险；不要把PR #31整分支带入。
+- 处理原则：保留PR #42为当前生产主线；PR #31只提取fact identity/consumption tracking最小补丁，逐项与PR38 replay_context、PR55 research-mode fail-closed做三方兼容审查；所有PR保持Draft，未经用户授权不合并。
+
+### 27.14.6 本轮代码线的精确状态
+- U26：PR #57基于PR #39，首批逐unit AI比较器已实现；同snapshot_id或同fact_id集合才标strict；date-only不参与胜负/能力评分；6项新增测试+7项既有AI反馈回归测试在exact head a0f07f89运行51240703110成功。
+- U27：PR #58基于main，盘中简报、U28展示、PushPlus/Server酱可选适配器、幂等outbox已实现；10项测试在exact head 03ce41b5运行51241275678成功，U28专项测试51241275667成功。Actions secret探测显示xiaoyi仓库的PUSHPLUS_TOKEN/PUSHPLUSTOKEN/SERVERCHAN_SENDKEY均为空；因此真实微信发送仍未配置、未发送。
+- U28：main实际回执baseline_ready_count=0是预期预热状态；代码默认要求每只股票同一5分钟slot积累20条此前历史记录（broad_baseline_days=20）才计算量/额比。快照5582条不等于基线成熟或已发现机会；现有测试已覆盖20条历史基线场景。
