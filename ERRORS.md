@@ -340,3 +340,11 @@
 - E-101（PR #38）：PIT OutcomeLedger原先append去重只信任已有label_id，未校验label_id与OutcomeLabel内容、record_sha256；现已增加重建/重算、fail-closed和fcntl锁。测试覆盖篡改旧行不能抑制有效重试。
 - E-102（PR #39）：U26 AI反馈账本原先read/append幂等未重算content_sha256；现已统一校验、篡改拒绝并加fcntl锁。测试覆盖篡改意见保留旧摘要时读取和重试均拒绝。
 - 精确验证：PR #38 HEAD d732cd7e PIT 73项、U28 117项SUCCESS；PR #39 HEAD 0075cbc0 58项SUCCESS。两条分支仍未合并main。
+
+
+## E-103：未实现的research运行模式会回落写入生产单元状态（2026-12-23，已防护）
+
+- **发现**：PR #54多AI执行协议提出隔离research/test运行，但当前`UnitBase.__init__`只区分`test`与其他值；传入`mode="research"`会选择生产`state.sqlite`和生产`.lock`。与此同时`core.facts/core.pool`把非normal模式映射到测试池，形成生产状态与测试共享池混用。该模式还没有完整隔离的配置、网络访问和输出适配器。
+- **根因**：运行模式缺少显式枚举校验；“未来目标模式”被当作已实现模式使用。
+- **处置**：`UnitBase`在创建单元目录、数据库和锁之前只接受`normal/test`，其余模式立即抛出ValueError；新增回归测试验证research/unknown均在任何状态路径创建前失败。此修复不改变normal/test现有路径。
+- **边界**：这是fail-closed防护，不代表research sandbox已经实现；外部AI暂不得调用小单元执行器。后续必须单独实现隔离DB、锁、配置、只读快照和禁用实时网络的研究运行环境。
