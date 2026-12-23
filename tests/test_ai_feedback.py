@@ -1,7 +1,6 @@
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
 from units.u26_learning import U26Learning
 from core.ai_feedback import FeedbackConflictError, append_feedback, read_feedback
@@ -77,16 +76,16 @@ class AIFeedbackTests(unittest.TestCase):
 
     def test_u26_test_and_normal_ledgers_are_separate(self):
         with tempfile.TemporaryDirectory() as tmp:
-            unit = U26Learning()
-            unit.dir = Path(tmp)
-            record = sample()
-            with patch("units.u26_learning.UnitBase.mode", new_callable=lambda: property(lambda self: "test")):
-                unit.submit_ai_feedback(record)
-            self.assertTrue((Path(tmp) / "ai_feedback.test.jsonl").exists())
-            self.assertFalse((Path(tmp) / "ai_feedback.jsonl").exists())
-            with patch("units.u26_learning.UnitBase.mode", new_callable=lambda: property(lambda self: "normal")):
-                unit.submit_ai_feedback(record)
-            self.assertTrue((Path(tmp) / "ai_feedback.jsonl").exists())
+            test_unit = U26Learning(mode="test")
+            test_unit.dir = Path(tmp)
+            test_unit.submit_ai_feedback(sample())
+            self.assertTrue((Path(tmp) / "multi_ai_selection_pool.test.jsonl").exists())
+            self.assertFalse((Path(tmp) / "multi_ai_selection_pool.jsonl").exists())
+            normal_unit = U26Learning(mode="normal")
+            normal_unit.dir = Path(tmp)
+            normal_unit.submit_ai_feedback(sample())
+            self.assertTrue((Path(tmp) / "multi_ai_selection_pool.jsonl").exists())
+            self.assertEqual(len(normal_unit.read_ai_feedback(unit_id="U01")), 1)
 
 
 if __name__ == "__main__":
