@@ -97,7 +97,7 @@ class U26ComparisonTests(unittest.TestCase):
             unit.mode = "test"
             unit.dir = Path(tmp)
             append_feedback(unit._feedback_path(), feedback())
-            history = [unit_output()]
+            history = [unit_output(payload={"recommend": [], "candidate": [], "watch": [{"symbol": "000001"}]})]
             def read_history(unit_id, mode="normal", limit=200):
                 return history if unit_id == "u01_leader" else []
             params = {"max_cases": 15, "horizon_days": 3,
