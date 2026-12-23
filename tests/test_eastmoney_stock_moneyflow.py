@@ -4,7 +4,7 @@ from unittest.mock import patch
 from core.httputil import FetchError
 from core.sources import eastmoney_stock_moneyflow, to_eastmoney_secid
 
-FLOW_LINE = "2026-12-22,1000,-100,-200,300,500,1.0,-0.1,-0.2,0.3,0.5,10.5,2.0,999999,0"
+FLOW_LINE = "2026-12-22,1000,-100,-200,300,500,1.0,-0.1,-0.2,0.3,0.5,10.5,2.0,5.5,999999"
 
 
 class EastmoneyStockMoneyflowTests(unittest.TestCase):
@@ -25,6 +25,7 @@ class EastmoneyStockMoneyflowTests(unittest.TestCase):
         self.assertEqual(rows[0]["symbol"], "sh600000")
         self.assertEqual(rows[0]["net_amount"], 1000.0)
         self.assertEqual(rows[0]["turnover_amount"], 999999.0)
+        self.assertEqual(rows[0]["turnover_ratio"], 5.5)
         self.assertEqual(rows[0]["source_available_at"], "2026-12-22")
         self.assertEqual(rows[0]["flow_definition"], "vendor_order_size_classification_estimate")
 

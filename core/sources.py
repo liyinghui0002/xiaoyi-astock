@@ -356,7 +356,7 @@ def eastmoney_stock_moneyflow(code: str, *, limit: int = 120,
     out: list[dict[str, Any]] = []
     for line in data["klines"]:
         parts = str(line).split(",")
-        if len(parts) < 14:
+        if len(parts) < 15:
             raise FetchError("eastmoney_moneyflow_line_too_short")
         trade_date = parts[0].strip()
         try:
@@ -367,10 +367,10 @@ def eastmoney_stock_moneyflow(code: str, *, limit: int = 120,
             continue
         try:
             values = [float(value) if value not in ("", "-") else None
-                      for value in parts[1:14]]
+                      for value in parts[1:15]]
         except (TypeError, ValueError) as exc:
             raise FetchError("eastmoney_moneyflow_invalid_numeric_field") from exc
-        main_net, turnover_amount = values[0], values[12]
+        main_net, turnover_amount = values[0], values[13]
         if main_net is None or turnover_amount is None or turnover_amount <= 0:
             raise FetchError("eastmoney_moneyflow_missing_required_amount")
         out.append({
@@ -382,7 +382,7 @@ def eastmoney_stock_moneyflow(code: str, *, limit: int = 120,
             "main_net_ratio": values[5], "small_net_ratio": values[6],
             "mid_net_ratio": values[7], "large_net_ratio": values[8],
             "super_net_ratio": values[9], "close": values[10],
-            "change_pct": values[11], "amount": turnover_amount,
+            "change_pct": values[11], "turnover_ratio": values[12], "amount": turnover_amount,
             "amount_unit": "CNY", "source": "eastmoney_stock_moneyflow",
             "vendor": "eastmoney",
             "flow_definition": "vendor_order_size_classification_estimate",
