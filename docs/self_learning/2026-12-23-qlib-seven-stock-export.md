@@ -66,3 +66,11 @@ U06 can consume a direct turnover_rate or a validated float_share-derived equiva
 - Latest optional-field export Run 51220692028 SUCCESS; Artifact 17616346297; ZIP digest sha256:697729a4192ab6ad1e5dbafd92de748c601f31d859eec0471dcce41edc009e3b; compact JSON SHA256 db2e3164fb4177dbf5eebb650c1efc482cebc37da7c9551503211bfa8d2f4ef3.
 - All seven targets have circ_mv and total_mv, but turnover_rate, turnover_rate_f, float_share and free_share are null for 7/7 targets. The archive therefore cannot supply a reliable U06 turnover rate.
 - U06 may receive circ_mv as nmc in 10,000 CNY units after verifying its unit mapping; turnover remains UNKNOWN. Do not derive turnover from volume/circ_mv or use zero as a complete score. See xiaoyi ERRORS.md E-65.
+
+
+## 002467 U13换手率与成交额外部核验（AkShare Run 51221922052）
+
+- AkShare stock_zh_a_hist_em对2026-12-21返回换手率38.04%、成交额4,109,484,129.03元、涨幅6.47%。
+- U13私有回执记录换手率38.04068%、成交额4,109,484,129.00元、涨幅6.468%；换手率差0.00068个百分点、成交额差0.03元、涨幅差0.002个百分点（AkShare展示精度为两位小数）。
+- 这支持U13当日量价字段与Eastmoney日线记录高度一致，但不证明主力净流入或龙虎榜资金；U13评分仍为null，数据口径仍是量价代理。
+- 同一AkShare运行的七股历史窗口比较因E-68的未使用字典查找报错，0/35组执行；已修复，待新run验证。
