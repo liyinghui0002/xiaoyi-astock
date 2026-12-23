@@ -588,12 +588,12 @@
 
 - `scripts/replay_seven_stock_pit_proxy.py` 已将U03/U06执行从脚本直接构造 `ReplayContext` 改为逐单元 `EvidenceRecord → PITBacktestEngine.prepare → run_unit_with_pit`；每个单元使用自己的参数哈希与manifest，保留 `PROXY_RECONSTRUCTION` / `current_rules_counterfactual` 标记。
 - U03的K线fixture也进入该单元manifest证据清单；U06不伪造不存在的K线fixture。结果报告新增各单元manifest SHA。
-- 本轮Actions运行已触发，等待精确HEAD的PIT/回放工作流回执；该迁移只修正统一入口，不代表七股代理样本已成为严格归档盲测。
+- 验证：U03/U06七股代理回放Run `51231598152` SUCCESS；170个唯一as_of、U03/U06各170次mode=test执行全部success；产物Artifact `17620486512`（含报告与1,435条proxy OutcomeLabel）。所有数据仍为PROXY_RECONSTRUCTION，不是严格归档盲测。
 - `scripts/replay_seven_stock_multiunit_anchor.py` 中U10–U13也已改为逐单元manifest adapter，证据按各自历史fact分项冻结；首次入口CI暴露换行转义错误E-72，已修复并等待修复后精确HEAD的锚点回放回执。
 
 - E-72记录：U10–U13锚点脚本首轮PIT adapter迁移的字面量换行转义错误；修复提交 `4b59914af7d329627a327a27003e4b6960c6b517`；后续U10–U13锚点回放Run `51231598054` SUCCESS。
 
-- E-73记录：U03/U06与U10–U13的PIT adapter首次迁移因重新生成fact_id/collected_at而被正确拒绝；已修复为沿用原始fact元数据（U03/U06提交 `458252c8bda6c5f03e0572ac02c8d71889e02a94`；U10–U13提交 `8c439c728b702de9af173d0fde067fabe2c2a490`），U10–U13锚点回放Run `51231598054` SUCCESS；U03/U06代理回放仍待Run `51231598152`完成。
+- E-73记录：U03/U06与U10–U13的PIT adapter首次迁移因重新生成fact_id/collected_at而被正确拒绝；已修复为沿用原始fact元数据（U03/U06提交 `458252c8bda6c5f03e0572ac02c8d71889e02a94`；U10–U13提交 `8c439c728b702de9af173d0fde067fabe2c2a490`），U10–U13锚点回放Run `51231598054` SUCCESS；U03/U06代理回放Run `51231598152` SUCCESS。
 
 - U26反馈账本追加校验：`content_sha256`作为存储元数据由系统生成；test模式使用独立 `ai_feedback.test.jsonl`，不污染正式反馈文件。新增回归测试覆盖读回后幂等重提及test/normal文件隔离。
-- E-74记录：U03/U06迁移后报告仍引用旧 `u03_ctx`；已改从PIT adapter回执读取网络边界并记录manifest SHA，修复提交 `22e3c3203416e33e6432aa68a812064deb2cea04`；U10–U13锚点回放Run `51231598054` SUCCESS，U03/U06代理回放Run `51231598152`仍在运行。
+- E-74记录：U03/U06迁移后报告仍引用旧 `u03_ctx`；已改从PIT adapter回执读取网络边界并记录manifest SHA，修复提交 `22e3c3203416e33e6432aa68a812064deb2cea04`；U10–U13锚点回放Run `51231598054` SUCCESS，U03/U06代理回放Run `51231598152` SUCCESS。
