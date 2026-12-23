@@ -1,4 +1,5 @@
 name: U13 U14 public data source probe
+# Read-only provider probe; never writes production facts.
 
 on:
   push:
