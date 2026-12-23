@@ -74,3 +74,20 @@ U06 can consume a direct turnover_rate or a validated float_share-derived equiva
 - U13私有回执记录换手率38.04068%、成交额4,109,484,129.00元、涨幅6.468%；换手率差0.00068个百分点、成交额差0.03元、涨幅差0.002个百分点（AkShare展示精度为两位小数）。
 - 这支持U13当日量价字段与Eastmoney日线记录高度一致，但不证明主力净流入或龙虎榜资金；U13评分仍为null，数据口径仍是量价代理。
 - 同一AkShare运行的七股历史窗口比较因E-68的未使用字典查找报错，0/35组执行；已修复，待新run验证。
+
+
+## AkShare historical turnover and U06 conditional score (2026-12-23)
+
+### Turnover and price-path cross-check
+
+- AkShare Run 51222117371 SUCCESS; Artifact 17616512749; 7 targets × 42 sessions = 294 rows; turnover present for all 294.
+- Qlib/AkShare windows aligned 42/42 for all seven targets; OHLC, raw volume ×100, and amount matched. AkShare vs QTrade T+1/T+3/T+5/T+10/T+20: 35/35 close-return/MFE/MAE groups match to 2 decimals.
+- 002467 on 2026-12-21: AkShare turnover 38.04% vs U13 runtime record 38.04068% (0.00068 percentage-point difference); amount difference 0.03 CNY; pct-change 6.47% vs 6.468%.
+
+### U06 conditional target scores
+
+- Run 51222872409 SUCCESS; Artifact 17616557279.
+- U06DemonRadar.analyze was called in test mode, without UnitBase.run or state writes. The diagnostic respected the QTrade 4,422-security proxy full-universe Top40 gate before scoring.
+- 6/7 eligible targets: 大众交通79.9 recommend; 拓维信息49.6 watch; 四川长虹47.1 watch; 常山北明71.6 recommend; 葫芦娃43.0 watch; 九阳股份39.7 pending. 日出东方 rank74, excluded with no score.
+- The first isolated-only 日出东方 score 76.2 was downgraded because it bypassed the full-market Top40 gate (E-71).
+- This is a conditional target-level score diagnostic, not a full-market U06 score ranking. All data remain PROXY_RECONSTRUCTION; seven targets do not provide full-market turnover coverage.
