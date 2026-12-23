@@ -47,7 +47,7 @@ jobs:
 
           probes = (
               ("eastmoney_daily_fund_flow",
-               lambda: eastmoney_stock_moneyflow("sh600000", limit=5, as_of=today_str())),
+               lambda: eastmoney_stock_moneyflow("sh600000", limit=120, as_of=today_str())),
               ("sina_daily_kline",
                lambda: sina_kline("sh600000", datalen=120, scale=240)),
               ("sina_moneyflow_rank",
@@ -68,7 +68,7 @@ jobs:
                   print(f"{name}_error_detail={str(exc)[:240]}")
                   if name == "eastmoney_daily_fund_flow":
                       try:
-                          params = {"secid": "1.600000", "klt": "101", "lmt": "5",
+                          params = {"secid": "1.600000", "klt": "101", "lmt": "120",
                                     "fields1": "f1,f2,f3,f7", "fields2": EASTMONEY_FLOW_FIELDS,
                                     "ut": "b2884a393a59ad64002292a3e90d46a5"}
                           for host in ("https://push2his.eastmoney.com", "https://push2.eastmoney.com"):
