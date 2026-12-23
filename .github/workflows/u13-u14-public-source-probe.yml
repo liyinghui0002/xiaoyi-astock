@@ -1,6 +1,11 @@
 name: U13 U14 public data source probe
 
 on:
+  push:
+    branches:
+      - "gpt/u13-u14-data-evidence-20261223"
+    paths:
+      - ".github/workflows/u13-u14-public-source-probe.yml"
   workflow_dispatch:
     inputs:
       symbol:
@@ -23,7 +28,7 @@ jobs:
           python-version: "3.12"
       - name: Probe public providers independently
         env:
-          SYMBOL: ${{ inputs.symbol }}
+          SYMBOL: ${{ inputs.symbol || 'sh600000' }}
         run: |
           python - <<'PY'
           import os
