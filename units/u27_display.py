@@ -111,9 +111,13 @@ class U27Display(UnitBase):
         report_text = "\n".join(lines)
         path.write_text(report_text, encoding="utf-8")
         from core.config import ROOT
-        notification = ({"status": "skipped_test_mode", "event_count": 0}
-                        if self.mode == "test" else
-                        enqueue_fresh_events(outs, day, ROOT, now_label=stamp))
+        if self.mode == "test":
+            notification = {"status": "skipped_test_mode", "event_count": 0}
+        else:
+            try:
+                notification = enqueue_fresh_events(outs, day, ROOT, now_label=stamp)
+            except Exception as exc:  # noqa: BLE001 — notification queue failure must not fail U27 reporting
+                notification = {"status": "queue_failed", "error_type": type(exc).__name__}
 
         item = {
             "symbol": "BRIEF:" + day, "name": f"{day} 当日简报", "score": None,
