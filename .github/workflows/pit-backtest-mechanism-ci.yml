@@ -10,6 +10,8 @@ on:
       - "core/replay.py"
       - "tests/test_replay_context.py"
       - ".github/workflows/pit-backtest-mechanism-ci.yml"
+      - "tests/test_u28_pit_adapter.py"
+      - "units/u28_pre_layout.py"
   pull_request:
     branches: [main]
     paths:
@@ -18,6 +20,8 @@ on:
       - "core/replay.py"
       - "tests/test_replay_context.py"
       - ".github/workflows/pit-backtest-mechanism-ci.yml"
+      - "tests/test_u28_pit_adapter.py"
+      - "units/u28_pre_layout.py"
 
 permissions:
   contents: read
