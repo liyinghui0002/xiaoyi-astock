@@ -619,3 +619,9 @@
 - 与PR #39同步：外部AI只读授权shared_pool公共事实，按小艺适用选股单元逻辑逐单元独立分析，不向用户做推荐；研究输出由U26统一multi_ai_selection_pool按unit_id索引，不写shared_pool、不覆盖单元私有判断。
 - 记录契约要求unit_id、unit_run_id、strategy_version、as_of、submitted_at、output_scope=unit_research_only、selection_output；拒绝非空user_recommendation；保留原始意见、候选、多空理由、证据引用与fact_ids。
 - 外部AI只读接入、自动运行编排、自动采集、逐单元对照报表及OutcomeLabel联动尚未接通。
+
+### 2026-12-23 多AI逐单元研究池最终测试回执
+
+- 当前实现：`core/ai_feedback.py`按unit_id存储/筛选AI逐单元研究输出；校验provider/model/model_version、unit_id、unit_run_id、strategy_version、as_of、submitted_at、selection_output、output_scope；拒绝面向用户的recommendations/buy/sell/order指令；内容SHA回读校验、重复幂等、冲突拒绝。
+- U26统一池路径：`multi_ai_selection_pool.jsonl`；test模式隔离 `multi_ai_selection_pool.test.jsonl`。PR #39测试Run `51235486716` SUCCESS；PR #38 unit tests Run `51235510492` SUCCESS、PIT CI Run `51235510495` SUCCESS。
+- 这仅验证存储、隔离、筛选和完整性；外部AI读取shared_pool的授权连接、逐单元逻辑执行、自动采集，以及U23–U26同as_of差异/漏选/OutcomeLabel比较仍未接通。
