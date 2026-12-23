@@ -239,3 +239,8 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 ## 小单元回测与全系统自我升级
 
 小单元回测机制是全系统可复用的研究基础设施：U28重点用于反向发现和补漏，U01–U27各单元均可独立借用；U26负责A股业务案例归因、实验版本和学习闭环。系统主目标始终是提前发现龙头/妖股头部，以及头部未明时的候补龙、补涨龙和潜在接力者。未来结果只能作为独立OutcomeLabel，不能泄漏到as-of特征。业务原则与验证边界见`docs/blueprint.md`第27.7.1、27.7.2、27.10节；U26职责见`docs/unit_blueprints/U26-multi-ai-feedback-learning.md`。
+
+
+## 多PR集成与跨单元回测协调
+
+接手AI必须先读 `docs/self_learning/2026-12-23-backtest-integration-coordination.md`，刷新相关PR依赖、文件重叠、精确HEAD CI与各单元接入状态；不得盲合并父子PR或重复实现已有能力。
