@@ -1,0 +1,6 @@
+{
+  "expected_date": "2026-12-23",
+  "minimum_broad_snapshot_rows_written": 1,
+  "unit_id": "u28_pre_layout",
+  "purpose": "T1 read-only preflight; update expected_date to next trading day before next audit run."
+}
