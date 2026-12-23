@@ -99,3 +99,5 @@ jobs:
                       except Exception as raw_exc:
                           print(f"eastmoney_raw_probe_error={type(raw_exc).__name__}:{str(raw_exc)[:160]}")
           PY
+
+# Re-run after restoring U13/U14 producer implementation and README coverage wording.
