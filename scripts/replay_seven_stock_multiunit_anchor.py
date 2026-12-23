@@ -183,10 +183,23 @@ def run_slice(label, data_date, decision_as_of, rows, calendar, units):
             evidence_mode="proxy_reconstruction",
         )
         receipt = unit.run(replay_context=ctx)
+        evidence_box = {"u10": "pending", "u11": "history",
+                        "u12": "history", "u13": "history"}[key]
+        evidence_rows = [dict(row) for row in
+                         unit.store.box_events(evidence_box, run_id=receipt.get("run_id"), limit=50)]
+        for evidence_row in evidence_rows:
+            raw_snapshot = evidence_row.get("evidence_snapshot")
+            if isinstance(raw_snapshot, str):
+                try:
+                    evidence_row["evidence_snapshot"] = json.loads(raw_snapshot)
+                except json.JSONDecodeError:
+                    pass
         receipts[key] = {
             "unit_id": receipt.get("unit_id"), "status": receipt.get("status"),
+            "evidence_box": evidence_box, "evidence_rows": evidence_rows,
             "run_id": receipt.get("run_id"), "coverage": receipt.get("coverage"),
             "consumed_fact_refs": receipt.get("replay", {}).get("consumed_fact_refs"),
+            "optional_missing": receipt.get("replay", {}).get("optional_missing", []),
             "source_requests": len(receipt.get("replay", {}).get("source_requests", [])),
             "blocked_or_missing_sources": receipt.get("replay", {}).get("missing_or_blocked", []),
             "published_to_pool": receipt.get("published_to_pool"),
