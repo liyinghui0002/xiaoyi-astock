@@ -64,6 +64,9 @@ def build_fresh_alert_events(outputs: dict[str, dict[str, Any]], day: str) -> li
     """
     events: list[dict[str, Any]] = []
     for unit_id, record in outputs.items():
+        published_day = str(record.get("published_at") or "")[:10]
+        if published_day != day:
+            continue
         payload = record.get("payload") or {}
         fact_ref = payload.get("fact_ref") or {}
         source_date = str(fact_ref.get("data_date") or payload.get("fact_date") or "")
@@ -81,7 +84,8 @@ def build_fresh_alert_events(outputs: dict[str, dict[str, Any]], day: str) -> li
                         "source_date": source_date,
                         "source_collected_at": fact_ref.get("collected_at"),
                     })
-        if unit_id == "u18_intraday_scan" and payload.get("replay") is False:
+        if (unit_id == "u18_intraday_scan" and payload.get("replay") is False
+                and payload.get("phase") in ("intraday", "afternoon")):
             for item in payload.get("alerts") or []:
                 symbol = str(item.get("symbol") or "").strip()
                 if not symbol:
@@ -142,10 +146,10 @@ def deliver_new_candidate_alerts(store: Any, outputs: dict[str, dict[str, Any]],
                      "receipt_id": result.get("receipt_id"), "error_type": result.get("error_type")})
     next_state = {**state, "attempts": attempts[-30:]}
     if result.get("status") == "accepted":
-        next_state["accepted_keys"] = list((accepted | {e["key"] for e in new_events}))[-500:]
+        next_state["accepted_keys"] = sorted(accepted | {e["key"] for e in new_events})[-500:]
     elif result.get("status") == "unknown":
         # A timeout may have happened after provider acceptance; suppress automatic resend to avoid duplicates.
-        next_state["unknown_keys"] = list((unknown | {e["key"] for e in new_events}))[-200:]
+        next_state["unknown_keys"] = sorted(unknown | {e["key"] for e in new_events})[-200:]
     store.set_kv("u27_wechat_outbox_v1", next_state)
     return {**result, "message_id": message_id, "event_count": len(new_events),
             "api_acceptance_is_not_device_delivery": True}
