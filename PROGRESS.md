@@ -553,3 +553,10 @@
 
 - 读取和追加去重均重算content_sha256；篡改行fail closed；append由fcntl锁保护。
 - 精确HEAD `0075cbc0c3473823403858aaab8916dbaad8afeb`：58项U28/unit-tests SUCCESS，包含两项篡改回归。
+
+
+## 2026-12-23 最新并行工作回执补充
+
+- PR #34七股QTrade反事实回放Run 51196297580 SUCCESS：4,117–4,176只证券/日；U03 Top60 5/7、U06 Top40 6/7；该回放不是历史真实系统输出。
+- PR #42主线分支HEAD a964c2143306c9d8aa10ffc7753990a0f0132cc1，独立单元测试Run 51237124908与U28研究Run 51237124929均SUCCESS；但仍与PR #34有大量文件重叠，未合并。
+- PR #57 U26逐单元对照精确HEAD 0cf031b1a22ca3da6c190c71c32c09a0071a6836，Run 51244081893 SUCCESS，共18项测试通过；代码仍在Draft分支。
