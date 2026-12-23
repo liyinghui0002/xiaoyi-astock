@@ -96,6 +96,7 @@ class U13FundFlowTests(unittest.TestCase):
         self.assertEqual(result["coverage"]["intraday_rank_status"], "ok")
         self.assertEqual(result["boxes"]["watch"][0]["evidence"]["intraday_flow_rank"]["net_amount"], 50)
         self.assertEqual(result["coverage"]["fund_flow_fetch_succeeded_symbols"], ["sh600000"])
+        self.assertEqual(result["coverage"]["fund_flow_history_status"], "ok")
         self.assertEqual(result["boxes"]["watch"][0]["evidence"]["fund_flow_windows"]["windows"]["3"]["status"],
                          "insufficient_data")
 
@@ -129,6 +130,36 @@ class U13FundFlowTests(unittest.TestCase):
         self.assertEqual(result["coverage"]["fund_flow_fetch_fallback_symbols"], ["sh600000"])
         self.assertEqual(result["boxes"]["watch"][0]["evidence"]["fund_flow_provider"],
                          "sina_stock_moneyflow_history")
+
+    def test_fund_flow_rotation_reports_uncovered_symbols_as_partial(self):
+        from datetime import datetime, timezone, timedelta
+        market = {"payload": [
+            {"symbol": "sh600000", "close": 10, "amount": 1000},
+            {"symbol": "sz000001", "close": 10, "amount": 900},
+        ], "data_date": "2024-08-23"}
+        provider_rows = [{
+            "symbol": "sh600000", "data_date": "2024-08-22",
+            "source_available_at": "2024-08-22", "net_amount": 20.0,
+            "turnover_amount": None, "source": "sina_stock_moneyflow_history",
+        }]
+        self.unit.params["flow_fetch_limit"] = 1
+        def read_fact(kind, mode="normal"):
+            return market if kind == "market_all" else None
+        with patch("units.u13_fund_flow.facts.read_fact", side_effect=read_fact), \
+             patch("units.u13_fund_flow.facts.write_fact", return_value={"kind": "fact"}), \
+             patch("units.u13_fund_flow.trading_phase", return_value="intraday"), \
+             patch("units.u13_fund_flow.today_str", return_value="2024-08-23"), \
+             patch("units.u13_fund_flow.now_sh",
+                   return_value=datetime(2024, 8, 23, 10, 0, tzinfo=timezone(timedelta(hours=8)))), \
+             patch("units.u13_fund_flow.sources.eastmoney_stock_moneyflow", side_effect=__import__("core.sources", fromlist=["FetchError"]).FetchError("offline")), \
+             patch("units.u13_fund_flow.sources.sina_stock_moneyflow_history", return_value=provider_rows), \
+             patch("units.u13_fund_flow.sources.sina_moneyflow_rank", return_value=[]), \
+             patch("units.u13_fund_flow.sources.tencent_minute", return_value={"ticks": []}):
+            result = self.unit.analyze({"params": self.unit.params, "replay": None})
+        self.assertEqual(result["coverage"]["fund_flow_history_status"], "partial")
+        self.assertEqual(result["coverage"]["fund_flow_history_selected_symbols"], 2)
+        self.assertEqual(result["coverage"]["fund_flow_history_covered_symbols"], 1)
+        self.assertEqual(result["coverage"]["fund_flow_history_uncovered_symbols_count"], 1)
 
     def test_missing_flow_fact_stays_unknown_not_zero(self):
         def read_fact(kind, mode="normal"):

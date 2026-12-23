@@ -96,7 +96,7 @@ class U13FundFlow(UnitBase):
         # Best-effort per-stock history: Eastmoney first, Sina daily history fallback.
         # Historical replay never calls live money-flow or minute providers.
         if replay is None and run_mode != "stale_or_nontrading":
-            all_flow_targets = list(selected)
+            all_flow_targets = sorted(selected)
             flow_cursor = next_flow_cursor
             flow_limit = min(max(0, int(p.get("flow_fetch_limit", 5))), len(all_flow_targets))
             if all_flow_targets:
@@ -154,16 +154,22 @@ class U13FundFlow(UnitBase):
             flow_records = []
             for records in by_symbol.values():
                 flow_records.extend(sorted(records, key=lambda r: str(r.get("data_date") or ""))[-500:])
+            covered_selected = sorted(set(flow_provider_by_symbol).intersection(all_flow_targets))
+            uncovered_selected = sorted(set(all_flow_targets) - set(covered_selected))
             flow_quality = {
-                "status": "ok" if flow_fetch_ok and not flow_fetch_failed else "partial",
+                "status": "ok" if not uncovered_selected and not flow_fetch_failed else "partial",
                 "source": "eastmoney_with_sina_fallback",
                 "provider_by_symbol": flow_provider_by_symbol,
                 "flow_definition": "provider_specific_main_order_net_estimate",
+                "symbols_in_selected_universe": len(all_flow_targets),
+                "symbols_with_history": len(covered_selected),
+                "symbols_uncovered_count": len(uncovered_selected),
+                "uncovered_symbols_sample": uncovered_selected[:100],
                 "symbols_requested": len(fetch_targets),
                 "next_symbol_cursor": next_flow_cursor,
-                "symbols_succeeded": len(flow_fetch_ok),
-                "symbols_failed": len(flow_fetch_failed),
-                "fallback_symbols": flow_fetch_fallback,
+                "symbols_succeeded_this_run": len(flow_fetch_ok),
+                "symbols_failed_this_run": len(flow_fetch_failed),
+                "fallback_symbols_this_run": flow_fetch_fallback,
                 "failed_symbols": flow_fetch_failed,
                 "records": len(flow_records),
                 "limitation": "东财/新浪均为供应商订单分类估算；新浪回退无可靠成交额字段，净额窗口可计算但成交额占比保持UNKNOWN",
@@ -292,6 +298,10 @@ class U13FundFlow(UnitBase):
             "fund_flow_fetch_succeeded_symbols": flow_fetch_ok,
             "fund_flow_fetch_failed_symbols": flow_fetch_failed,
             "fund_flow_fetch_fallback_symbols": flow_fetch_fallback,
+            "fund_flow_history_status": (flow_fact or {}).get("quality", {}).get("status", "insufficient_data"),
+            "fund_flow_history_selected_symbols": (flow_fact or {}).get("quality", {}).get("symbols_in_selected_universe", 0),
+            "fund_flow_history_covered_symbols": (flow_fact or {}).get("quality", {}).get("symbols_with_history", 0),
+            "fund_flow_history_uncovered_symbols_count": (flow_fact or {}).get("quality", {}).get("symbols_uncovered_count", 0),
             "fund_flow_provider_by_symbol": flow_provider_by_symbol,
             "fund_flow_fetch_attempted": len(flow_fetch_ok) + len(flow_fetch_failed),
             "intraday_rank_status": rank_status, "intraday_rank_symbols": len(rank_records),
