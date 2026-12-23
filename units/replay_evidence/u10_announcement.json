@@ -77,6 +77,113 @@
           "as_of_rule": "2024-08-23可使用预案事实，但不得将2024年11月完成交割的后续状态回填。"
         }
       ]
+    },
+    {
+      "symbol": "605199",
+      "name": "葫芦娃",
+      "as_of": "2024-11-26",
+      "status": "usable_official_q3_report_date_only",
+      "evidence": [
+        {
+          "type": "official_q3_report",
+          "published_at": "2024-10-30",
+          "source_available_at": "2024-10-30",
+          "time_precision": "date_only",
+          "summary": "2024年前三季度营业收入11.9378亿元，同比下降6.59%；归母净利润8388.55万元，同比增长8.24%；扣非归母净利润4177.25万元，同比下降28.59%；经营活动现金流净额-2.0491亿元。",
+          "url": "https://money.finance.sina.com.cn/corp/view/vCB_AllBulletinDetail.php?id=10559272&stockid=605199",
+          "credibility": "official_company_quarterly_report",
+          "collected_at": "2026-12-23",
+          "limitations": "公告日期可核验到2024-10-30，但未取得精确发布时间；仅作11-26之前的日级公开事实。"
+        }
+      ],
+      "unknown": [
+        "2024-11-26当日未核验到明确新增订单/业务公告或可验证题材首次传播；不得用12月风险提示倒灌锚点。"
+      ]
+    },
+    {
+      "symbol": "605199",
+      "name": "葫芦娃",
+      "as_of": "2024-12-02",
+      "status": "post_anchor_risk_notice_date_only",
+      "evidence": [
+        {
+          "type": "official_stock_price_risk_notice",
+          "published_at": "2024-11-30",
+          "source_available_at": "2024-11-30",
+          "time_precision": "date_only",
+          "summary": "公司公告称股票自2024-11-26至11-29连续4个交易日涨停、累计上涨46.40%、累计换手率19.83%；公司生产经营无重大变化，提醒二级市场风险。该公告晚于11-26锚点。",
+          "url": "https://money.finance.sina.com.cn/corp/view/vCB_AllBulletinDetail.php?id=10618449&stockid=605199",
+          "credibility": "official_company_risk_notice",
+          "collected_at": "2026-12-23",
+          "limitations": "只可用于公告日期之后的截面；日期级时间，无精确发布时分。"
+        }
+      ],
+      "unknown": [
+        "该公告不得作为2024-11-26锚点前已知信息。"
+      ]
+    },
+    {
+      "symbol": "603366",
+      "name": "日出东方",
+      "as_of": "2024-11-21",
+      "status": "usable_after_close_official_risk_notice",
+      "evidence": [
+        {
+          "type": "official_stock_trading_risk_notice",
+          "published_at": "2024-11-20",
+          "source_available_at": "2024-11-20",
+          "time_precision": "date_only",
+          "summary": "公司披露超充站仅采购华为超充充电桩产品、处于内部试用阶段，未形成业务收入和收益，暂无大规模推广计划；公司主营业务和经营模式未发生改变。",
+          "url": "https://money.finance.sina.com.cn/corp/view/vCB_AllBulletinDetail.php?id=10593786&stockid=603366",
+          "credibility": "official_company_risk_notice",
+          "collected_at": "2026-12-23",
+          "limitations": "公告日期为11-20；媒体对外报道时间可精确到18:08:16，见U11证据包。不能用于11-20收盘前截面。"
+        }
+      ],
+      "unknown": [
+        "未核验到截至2024-11-20收盘前公司新增超充业务收入/大规模推广公告；公司风险提示为反向证据。"
+      ]
+    },
+    {
+      "symbol": "002242",
+      "name": "九阳股份",
+      "as_of": "2025-11-13",
+      "status": "usable_official_q3_report_date_only",
+      "evidence": [
+        {
+          "type": "official_q3_report",
+          "published_at": "2025-10-28",
+          "source_available_at": "2025-10-28",
+          "time_precision": "date_only",
+          "summary": "2025年三季报披露：前三季度营业收入55.8510亿元，同比下降9.66%；归母净利润1.2359亿元，同比增长26.03%；经营活动现金流净额3.4703亿元，同比下降16.77%。报告说明比较数据因会计政策变更而追溯调整。",
+          "url": "https://vip.stock.finance.sina.com.cn/corp/view/vCB_AllBulletinDetail.php?id=11542674&stockid=002242",
+          "credibility": "official_company_quarterly_report",
+          "collected_at": "2026-12-23",
+          "limitations": "公告日期可核验到10-28，未取得精确发布时间；仅作为11-13前的日级公司基本面资料。"
+        }
+      ],
+      "unknown": [
+        "未核验到2025-11-13锚点之前的公司重大订单/新增业务公告或明确市场题材首次传播；11-17异常波动公告不得倒灌至11-13。"
+      ]
+    },
+    {
+      "symbol": "002242",
+      "name": "九阳股份",
+      "as_of": "2025-11-18",
+      "status": "post_anchor_abnormal_trading_notice",
+      "evidence": [
+        {
+          "type": "official_abnormal_trading_notice",
+          "published_at": "2025-11-17",
+          "source_available_at": "2025-11-17",
+          "time_precision": "date_only",
+          "summary": "公司公告称2025-11-13、11-14连续两个交易日收盘价格涨幅偏离值累计达到20.95%；公司未发现公共传媒报道可能重大影响股价的未公开信息，经营及内外部环境正常。",
+          "url": "https://vip.stock.finance.sina.com.cn/corp/view/vCB_AllBulletinDetail.php?id=11610893",
+          "credibility": "official_company_abnormal_trading_notice",
+          "collected_at": "2026-12-23",
+          "limitations": "公告晚于11-13锚点；只能在公告发布后的截面使用。"
+        }
+      ]
     }
   ]
 }
