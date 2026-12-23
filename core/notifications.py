@@ -195,6 +195,9 @@ def send_wechat_official(title: str, content: str, env: dict[str, str] | None = 
     secret = (env.get("WECHAT_OFFICIAL_APPSECRET") or "").strip()
     openid = (env.get("WECHAT_OFFICIAL_OPENID") or "").strip()
     template_id = (env.get("WECHAT_OFFICIAL_TEMPLATE_ID") or "").strip()
+    if env.get("WECHAT_OFFICIAL_ENABLED") != "1":
+        return {"status": "not_configured", "provider": "wechat_official",
+                "reason": "official_account_channel_not_explicitly_enabled"}
     if not all((appid, secret, openid, template_id)):
         return {"status": "not_configured", "provider": "wechat_official"}
     open_url = opener or urllib.request.urlopen
@@ -207,12 +210,18 @@ def send_wechat_official(title: str, content: str, env: dict[str, str] | None = 
         if not access_token:
             return {"status": "failed", "provider": "wechat_official",
                     "api_code": token_data.get("errcode", "missing_access_token")}
-        body = {
-            "touser": openid, "template_id": template_id,
-            "data": {"first": {"value": title[:80]},
-                     "keyword1": {"value": content[:1800]},
-                     "remark": {"value": "本消息为独立单元研究观察，不构成买卖指令。"}},
-        }
+        template_data = {"first": {"value": title[:80]},
+                         "keyword1": {"value": content[:1800]},
+                         "remark": {"value": "本消息为独立单元研究观察，不构成买卖指令。"}}
+        if env.get("WECHAT_OFFICIAL_TEMPLATE_DATA"):
+            try:
+                template_data = json.loads(env["WECHAT_OFFICIAL_TEMPLATE_DATA"])
+                if not isinstance(template_data, dict):
+                    raise ValueError("template data must be a JSON object")
+            except (json.JSONDecodeError, ValueError):
+                return {"status": "failed", "provider": "wechat_official",
+                        "error_type": "invalid_template_data"}
+        body = {"touser": openid, "template_id": template_id, "data": template_data}
         request = urllib.request.Request(
             "https://api.weixin.qq.com/cgi-bin/message/template/send?access_token="
             + urllib.parse.quote(access_token, safe=""),
