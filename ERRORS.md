@@ -340,3 +340,12 @@
 - E-101（PR #38）：PIT OutcomeLedger原先append去重只信任已有label_id，未校验label_id与OutcomeLabel内容、record_sha256；现已增加重建/重算、fail-closed和fcntl锁。测试覆盖篡改旧行不能抑制有效重试。
 - E-102（PR #39）：U26 AI反馈账本原先read/append幂等未重算content_sha256；现已统一校验、篡改拒绝并加fcntl锁。测试覆盖篡改意见保留旧摘要时读取和重试均拒绝。
 - 精确验证：PR #38 HEAD d732cd7e PIT 73项、U28 117项SUCCESS；PR #39 HEAD 0075cbc0 58项SUCCESS。两条分支仍未合并main。
+
+
+## E-104：watchdog多组补跑先消费后采集，导致当日行情被旧快照覆盖（2026-12-23，已修复）
+
+- **生产证据**：main schedule Run `51236032767`（北京时间11:16）整体success；watchdog的catchup_plan为`premarket,daily,prelayout,intraday`。日志显示U28先执行，coverage.fact_date=`2026-12-22`、写入61条；随后U14才执行，采集当日市场全量5583只、reconciliation_gap=0。因U14在消费者之后，U28与部分日频单元本轮使用了旧交易日快照。
+- **根因**：watchdog将多个待补跑组按catchup_plan生成顺序直接展开；没有优先执行公共事实生产者U14，也没有把依赖策略输出的U16预热放在策略组之后。
+- **修复**：新增`watchdog_unit_order()`：若U14在本轮计划内则优先执行；U28放在公共事实生产者之后；U16预热延后到策略组之后。该排序仅是数据供给顺序，不设跨单元成功门禁；任一单元失败仍继续运行其他单元。
+- **回归测试**：覆盖U14先于U28、U16晚于日频/盘中策略、U08仍排除，以及没有U14时其他单元顺序不被强制改变。
+- **边界**：不修改正常定时组的独立入口、不修改策略阈值或单元状态机；U14失败时后续单元仍可运行，但U28的fact_date完成校验仍会拒绝把旧快照记为当日有效完成。
