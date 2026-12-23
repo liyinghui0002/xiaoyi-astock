@@ -34,6 +34,7 @@ jobs:
       - name: Run PIT engine and ReplayContext temporal safety tests
         run: |
           python -m unittest discover -s tests -p "test_pit_backtest_engine.py" -v
+          python -m unittest discover -s tests -p "test_seven_stock_pit_outcomes.py" -v
           python -m unittest discover -s tests -p "test_replay_context.py" -v
           python -m unittest discover -s tests -p "test_synchronized_unit_replay.py" -v
           python -m unittest discover -s tests -p "test_replay_evidence_temporal_integrity.py" -v
