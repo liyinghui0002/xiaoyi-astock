@@ -25,7 +25,7 @@
 验收：同unit_id、同snapshot_id/as_of、同事实可用范围；保留所有原始意见和分歧；不投票、不自动覆盖。
 
 ## D｜U28早期发现
-现状：11:16回执写入5582条全市场快照；baseline_ready_count=0、broad_path_status=warming_up。
+现状：11:16 watchdog回执写入5582条全市场快照，但U28的fact_date为2026-12-22；U14当日5583只行情采集在U28之后才执行。baseline_ready_count=0、broad_path_status=warming_up，不能把快照写入量当成当日有效发现。
 行动：积累连续交易日同时间槽快照；验证Top80外独立发现、异常队列、缺失/过期/乱序数据、回放可复现性。
 验收：快照数量不等于发现质量；报告覆盖、候选、提前量、误报、后续OutcomeLabel；禁止未来数据。
 
@@ -35,7 +35,7 @@
 验收：供应商估算资金、代理字段、未核验舆情分层标记；不伪装为交易所真实资金或已核验事实。
 
 ## F｜轻量中央运行协调
-现状：main已有分组cron/watchdog；PR #52改进终态回执和补跑，仍Draft。
+现状：main已有分组cron/watchdog；生产Run 51236032767证实多组补跑顺序使U28/日频消费者先于U14生产者；PR #52改进终态回执仍Draft，PR #56修复watchdog依赖顺序并已118/118测试通过，仍Draft。
 行动：复用PR #52；按组/单元输出started/finished/status、fact refs、数据日期、失败原因、重试次数、通知状态；建立非阻塞运行健康视图。
 验收：partial/failed/not_implemented/无receipt不可误判为完成；一个单元失败不阻断其他单元；不引入业务总控门禁。
 
@@ -46,3 +46,7 @@
 - PR #52：watchdog终态回执，依赖PR #42。
 - PR #55：research模式fail-closed，依赖PR #42；外部AI研究沙箱仍未完成。
 - PR #38/#39/#54：PIT、总体蓝图、多AI统一采集均为Draft。
+
+
+## E-104｜watchdog数据生产者/消费者顺序（2026-12-23）
+生产Run 51236032767的真实日志证明：catchup_plan为premarket/daily/prelayout/intraday，组展开后U28先读取12月22日facts，U14随后才采集12月23日5583只行情；U03/U04/U05/U07/U10与U16也存在先消费旧快照的可能。PR #56新增watchdog_unit_order，U14优先、U28在生产者后、U16预热延后到策略输出后；失败仍逐单元隔离、不设中央成功门禁。Actions Run 51240029378 / Job 158273946420，118/118测试SUCCESS。PR #56仍Draft、未合并main。
