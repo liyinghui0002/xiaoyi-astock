@@ -483,3 +483,10 @@
 - 当前依赖：PR #42父线（base main）；PR #45 U13/U14、PR #46 watchdog（base PR #42恢复分支）。三个PR均为Draft，均未合入main。
 - 精确HEAD验证：PR #42 `7121e57aa018904231cd96c5b858170e8e644142` Run `51224265116` 114 tests SUCCESS；U28研究workflow Run `51224265214` SUCCESS。PR #45 `ac9f3b115b49c024ea6e26dce1d6c6395b9b2a9e` Run `51224916284` 133 tests SUCCESS，公开源探测Skipped。PR #46 `2e13371b23e50f704b1084efb4fffae75216e9d8` Run `51225391996` 114 tests SUCCESS，watchdog专项Run `51225391972` SUCCESS。
 - 合并前置：先完成PR #42最终审查并由用户授权后合入main；随后PR #45/#46分别改基最新main，核对差异仅保留各自独有功能，再按新HEAD重跑全部相关CI。CI通过不等于生产持续运行验收。
+
+
+## 最新子线恢复入口（2026-12-23）
+
+- 因父线编号登记与进度文档更新使上一轮子分支落后，已从当前父线重新建立最终恢复入口：PR #47 U13/U14，PR #48 watchdog。旧PR #45/#46保留为上一轮恢复记录，原PR #41/#44亦保留历史分支和提交。
+- 全局登记表现以PR #47的E-56至E-59、PR #48的E-55为当前待合并子线归属；E-53 main U28、E-54父线U10、E-60历史复权/回填风险不变。
+- PR #47/#48均以当前PR #42父线分支为base。新分支精确HEAD需分别完成完整测试与专项测试；之后先合入父线，再将两个子PR分别改基最新main，核对独有差异和重跑CI。
