@@ -12,6 +12,7 @@ on:
   push:
     branches:
       - "gpt/independent-unit-optimization-20261223"
+      - "gpt/u13-u14-data-evidence-20261223"
     paths:
       - "core/**"
       - "units/**"

@@ -30,25 +30,26 @@ class U14MarketFeed(UnitBase):
     uses_facts = ()
 
     def _collect_history(self, market_rows: list[dict[str, Any]], collection_date: str) -> dict[str, Any]:
-        """Incrementally collect bounded daily K-line history without blocking other units."""
-        previous = facts.read_fact("market_kline_daily", mode=self.mode) or {}
-        previous_rows = list(previous.get("payload") or [])
-        previous_quality = previous.get("quality") or {}
-        by_key = {(str(r.get("symbol")), str(r.get("day"))): r
-                  for r in previous_rows if r.get("symbol") and r.get("day")}
+        """Incrementally collect bounded daily K-lines into per-symbol immutable facts."""
+        previous_index = facts.read_fact("market_kline_daily", mode=self.mode) or {}
+        index_entries = {
+            str(item.get("symbol")): item for item in (previous_index.get("payload") or [])
+            if item.get("symbol") and item.get("fact_kind")
+        }
         universe = sorted({str(r.get("symbol")) for r in market_rows if r.get("symbol")})
         if not universe:
             return {"status": "insufficient_data", "symbols_requested": 0,
                     "symbols_succeeded": 0, "symbols_failed": 0,
-                    "symbols_uncovered": 0, "fact_ref": None, "gap_fact_ref": None}
-        priority_count = max(0, int(self.params.get("history_priority_count", 10)))
-        batch_size = max(0, int(self.params.get("history_batch_size", 20)))
+                    "symbols_uncovered_count": 0, "fact_ref": None, "gap_fact_ref": None}
+        priority_count = max(0, int(self.params.get("history_priority_count", 5)))
+        batch_size = max(0, int(self.params.get("history_batch_size", 10)))
         history_limit = max(1, min(500, int(self.params.get("history_limit", 120))))
         configured = [str(s) for s in self.params.get("history_watch_symbols", []) if s]
-        liquid = [str(r["symbol"]) for r in sorted(
+        liquid = [str(row["symbol"]) for row in sorted(
             market_rows, key=lambda item: item.get("amount") or 0, reverse=True)
-            if r.get("symbol")]
+            if row.get("symbol")]
         priority = list(dict.fromkeys(configured + liquid))[:priority_count]
+        previous_quality = previous_index.get("quality") or {}
         cursor = int(previous_quality.get("next_cursor") or 0) % len(universe)
         rotated = [universe[(cursor + i) % len(universe)]
                    for i in range(min(batch_size, len(universe)))]
@@ -59,6 +60,10 @@ class U14MarketFeed(UnitBase):
         failed: dict[str, str] = {}
         succeeded: list[str] = []
         for symbol in targets:
+            kind = f"market_kline_daily_{symbol}"
+            old_fact = facts.read_fact(kind, mode=self.mode) or {}
+            by_day = {str(bar.get("day")): bar for bar in (old_fact.get("payload") or [])
+                      if bar.get("day")}
             try:
                 bars = sources.sina_kline(symbol, datalen=history_limit, scale=240)
                 valid = 0
@@ -73,7 +78,7 @@ class U14MarketFeed(UnitBase):
                         continue
                     if day == collection_date and now.strftime("%H:%M") < "15:05":
                         continue
-                    normalized = {
+                    by_day[day] = {
                         "symbol": symbol, "day": day,
                         "open": bar.get("open"), "high": bar.get("high"),
                         "low": bar.get("low"), "close": bar.get("close"),
@@ -83,40 +88,56 @@ class U14MarketFeed(UnitBase):
                         "collected_at": fetched_at,
                         "knowledge_mode": "public_history_reconstruction",
                     }
-                    by_key[(symbol, day)] = normalized
                     valid += 1
-                if valid:
-                    succeeded.append(symbol)
-                else:
+                if not valid:
                     failed[symbol] = "empty_or_no_completed_bars"
+                    continue
+                retained = sorted(by_day.values(), key=lambda item: str(item["day"]))[-history_limit:]
+                ref = facts.write_fact(
+                    kind, retained,
+                    quality={"status": "ok", "source": "sina_kline",
+                             "knowledge_mode": "public_history_reconstruction",
+                             "bars": len(retained), "latest_day": retained[-1]["day"],
+                             "limitation": "当前公开接口重建，不证明历史时点系统已知"},
+                    source_timestamp="missing", data_date=collection_date, mode=self.mode,
+                )
+                index_entries[symbol] = {
+                    "symbol": symbol, "fact_kind": kind, "fact_ref": ref,
+                    "bars": len(retained), "first_day": retained[0]["day"],
+                    "latest_day": retained[-1]["day"], "collected_at": fetched_at,
+                    "knowledge_mode": "public_history_reconstruction",
+                }
+                succeeded.append(symbol)
             except sources.FetchError as exc:
                 failed[symbol] = type(exc).__name__
-        grouped: dict[str, list[dict[str, Any]]] = {}
-        for record in by_key.values():
-            grouped.setdefault(str(record["symbol"]), []).append(record)
-        merged: list[dict[str, Any]] = []
-        for records in grouped.values():
-            merged.extend(sorted(records, key=lambda r: str(r["day"]))[-history_limit:])
-        covered = {str(r["symbol"]) for r in merged}
-        covered_in_universe = covered.intersection(universe)
-        uncovered = sorted(set(universe) - covered_in_universe)
+                if old_fact and symbol not in index_entries:
+                    index_entries[symbol] = {
+                        "symbol": symbol, "fact_kind": kind,
+                        "bars": len(old_fact.get("payload") or []),
+                        "latest_day": (old_fact.get("payload") or [{}])[-1].get("day"),
+                        "collected_at": old_fact.get("collected_at"),
+                        "knowledge_mode": "public_history_reconstruction",
+                    }
+        covered = set(index_entries).intersection(universe)
+        uncovered = sorted(set(universe) - covered)
+        bars_retained = sum(int(item.get("bars") or 0) for item in index_entries.values())
         quality = {
             "status": "ok" if not uncovered and not failed else "partial",
             "source": "sina_kline", "knowledge_mode": "public_history_reconstruction",
             "symbols_in_market_universe": len(universe),
-            "symbols_with_history": len(covered_in_universe),
+            "symbols_with_history": len(covered),
             "symbols_uncovered_count": len(uncovered),
             "uncovered_symbols_sample": uncovered[:100],
             "symbols_requested": len(targets), "symbols_succeeded": len(succeeded),
             "symbols_failed": len(failed), "failed_symbols": failed,
-            "bars_retained": len(merged), "history_limit_per_symbol": history_limit,
+            "bars_retained": bars_retained, "history_limit_per_symbol": history_limit,
             "next_cursor": next_cursor, "batch_size": batch_size,
             "priority_symbols": priority,
             "limitation": "滚动批次逐步补齐；历史K线为当前公开接口重建，不证明当时系统已知；当日收盘前排除当日未完成日线",
         }
-        fact_ref = facts.write_fact(
-            "market_kline_daily", merged, quality=quality,
-            source_timestamp="missing", data_date=collection_date, mode=self.mode,
+        manifest_ref = facts.write_fact(
+            "market_kline_daily", sorted(index_entries.values(), key=lambda item: item["symbol"]),
+            quality=quality, source_timestamp="missing", data_date=collection_date, mode=self.mode,
         )
         gap_map = {symbol: "history_not_yet_collected" for symbol in uncovered}
         gap_map.update(failed)
@@ -129,7 +150,7 @@ class U14MarketFeed(UnitBase):
                      "universe_symbols": len(universe)},
             source_timestamp="missing", data_date=collection_date, mode=self.mode,
         )
-        return {**quality, "fact_ref": fact_ref, "gap_fact_ref": gap_ref}
+        return {**quality, "fact_ref": manifest_ref, "gap_fact_ref": gap_ref}
 
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
         p = ctx["params"]

@@ -42,9 +42,11 @@ class U14MarketFeedTests(unittest.TestCase):
         self.assertEqual(result["symbols_uncovered_count"], 1)
         self.assertEqual(result["status"], "partial")
         self.assertEqual(kline.call_count, 2)
-        self.assertEqual(writes[0][0], "market_kline_daily")
-        self.assertEqual(writes[1][0], "market_history_gaps")
-        self.assertEqual(writes[1][1][0]["symbol"], "sz000002")
+        self.assertTrue(any(kind.startswith("market_kline_daily_") for kind, _, _ in writes))
+        manifest = next(item for item in writes if item[0] == "market_kline_daily")
+        gaps = next(item for item in writes if item[0] == "market_history_gaps")
+        self.assertEqual(gaps[1][0]["symbol"], "sz000002")
+        self.assertEqual(manifest[2]["quality"]["symbols_with_history"], 2)
 
     def test_source_date_is_used_and_failed_board_is_written_as_failed_fact(self):
         row = {
