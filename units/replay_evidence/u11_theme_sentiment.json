@@ -148,6 +148,64 @@
         "社交平台/社区首次发布时间及采集回执未取得",
         "常山北明当日鸿蒙/华为概念市场映射原始来源未核验"
       ]
+    },
+    {
+      "symbol": "605199",
+      "name": "葫芦娃",
+      "as_of": "2024-11-26",
+      "status": "unknown_no_verified_contemporaneous_theme",
+      "evidence": [],
+      "unknown": [
+        "未核验到2024-11-26当日或之前可精确确定首次传播时间的市场题材/社媒原文；不得因事后连续涨停反推其当时属于某一热点题材。",
+        "12-02证券时报报道和11-30公司异动公告均晚于11-26锚点，只能作为后续风险/结果证据。"
+      ]
+    },
+    {
+      "symbol": "605199",
+      "name": "葫芦娃",
+      "as_of": "2024-12-02",
+      "status": "post_event_market_attention_not_catalyst",
+      "evidence": [
+        {
+          "published_at": "2024-12-02T09:32:00+08:00",
+          "source_available_at": "2024-12-02T09:32:00+08:00",
+          "summary": "证券时报报道葫芦娃自11-26至12-02连续5个交易日涨停，并列出11-18至11-29每日涨跌、换手及供应商主力资金估算；这是事后市场关注/风险信息，不是11-26之前可知的催化。",
+          "url": "https://www.stcn.com/article/detail/1434299.html",
+          "credibility": "mainstream_financial_media_after_event_recap",
+          "classification": "post_event_attention_only",
+          "collected_at": "2026-12-23",
+          "as_of_rule": "只可从2024-12-02 09:32之后使用；不可回填11-26锚点。"
+        }
+      ]
+    },
+    {
+      "symbol": "603366",
+      "name": "日出东方",
+      "as_of": "2024-11-21",
+      "status": "usable_theme_plus_official_counterevidence",
+      "evidence": [
+        {
+          "published_at": "2024-11-20T18:08:16+08:00",
+          "source_available_at": "2024-11-20T18:08:16+08:00",
+          "summary": "财联社报道日出东方13天11板，市场将其与华为超充站/液冷超充题材关联；同一报道转述公司风险提示：超充站仅采购华为充电桩、处于内部试用阶段、未形成收入收益、无大规模推广计划。题材热度与真实业务贡献必须拆开。",
+          "url": "https://www.cls.cn/detail/1864656",
+          "credibility": "mainstream_financial_media_republication_of_company_risk_notice",
+          "classification": "market_theme_plus_official_counterevidence",
+          "collected_at": "2026-12-23",
+          "as_of_rule": "2024-11-20 18:08:16收盘后可用；2024-11-20盘中截面不可用，下一交易日可用。"
+        }
+      ]
+    },
+    {
+      "symbol": "002242",
+      "name": "九阳股份",
+      "as_of": "2025-11-13",
+      "status": "partial_no_verified_theme",
+      "evidence": [],
+      "unknown": [
+        "未核验到2025-11-13锚点之前明确的市场主题、首次传播时间或公司新增业务催化；不把11-14龙虎榜和11-17异常波动公告倒灌至11-13。",
+        "2025-11-13交易提示页仅显示投资者互动记录条数，未取得可验证的问答正文，不能推断其为催化。"
+      ]
     }
   ],
   "source_capability_review": [
