@@ -1,7 +1,8 @@
-"""Append-only, unit-private storage for independent AI research feedback.
+"""Append-only storage for external-AI per-unit research, never recommendations.
 
-The caller supplies a private path (normally U26's unit directory). This module
-never publishes feedback to shared_pool and never merges or ranks opinions.
+External AIs consume authorized shared_pool facts, independently apply the
+specified small-unit logic, and submit research candidates/observations only.
+Records are kept in U26's comparison ledger and are not business-unit outputs.
 """
 from __future__ import annotations
 
@@ -14,10 +15,10 @@ from typing import Any
 
 REQUIRED = (
     "feedback_id", "provider", "model", "model_version", "strategy_version",
-    "as_of", "submitted_at", "raw_opinion",
+    "unit_id", "run_id", "output_mode", "as_of", "submitted_at", "raw_opinion",
 )
-LIST_FIELDS = ("candidates", "replacement_suggestions", "bull_reasons",
-               "bear_reasons", "evidence_refs")
+LIST_FIELDS = ("candidates", "observations", "replacement_suggestions",
+               "bull_reasons", "bear_reasons", "evidence_refs")
 
 
 class FeedbackConflictError(ValueError):
@@ -36,6 +37,17 @@ def _validate(record: dict[str, Any]) -> dict[str, Any]:
     if missing:
         raise ValueError("missing required feedback fields: " + ", ".join(missing))
     clean = dict(record)
+    if clean["output_mode"] != "research_only":
+        raise ValueError("external AI output_mode must be research_only")
+    # External AIs may discover and compare candidates, but may not issue
+    # recommendations or user-facing buy/sell instructions.
+    if clean.get("recommendations") not in (None, []):
+        raise ValueError("external AI recommendations are prohibited")
+    if clean.get("recommendation") not in (None, ""):
+        raise ValueError("external AI recommendation field is prohibited")
+    if clean.get("action") not in (None, "", "observe", "research"):
+        raise ValueError("external AI action must be observe/research only")
+    clean["recommendations"] = []
     # Hash is storage metadata, never trusted as caller-supplied opinion content.
     clean.pop("content_sha256", None)
     for key in LIST_FIELDS:
@@ -58,10 +70,10 @@ def _validate(record: dict[str, Any]) -> dict[str, Any]:
 
 
 def append_feedback(path: str | Path, record: dict[str, Any]) -> dict[str, Any]:
-    """Append one immutable opinion; identical retries are idempotent.
+    """Append one immutable per-unit research result; identical retries are idempotent.
 
-    A conflicting retry with the same feedback_id is rejected rather than
-    overwriting the earlier model opinion. The path must remain unit-private.
+    The caller stores this in U26's multi-AI comparison ledger, keyed by unit_id.
+    A conflicting retry with the same feedback_id is rejected, never overwritten.
     """
     clean = _validate(record)
     payload = _canonical(clean)
