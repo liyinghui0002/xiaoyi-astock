@@ -32,12 +32,19 @@ class U10Announcement(UnitBase):
     default_params = {"from_pool_units": ["u01_leader", "u02_second_leader", "u03_old_leader",
                                           "u04_ambush", "u06_demon_radar", "u07_omission_scan"],
                       "top_n_fallback": 8, "max_per_symbol": 8, "max_symbols": 12}
-    uses_facts = ("market_all",)
+    uses_facts = ("market_all", "historical_bulletins")
 
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
         p = ctx["params"]
         fact = facts.read_fact("market_all", mode=self.mode) or {}
         rows = {s["symbol"]: s for s in (fact.get("payload") or [])}
+        historical_fact = facts.read_fact("historical_bulletins", mode=self.mode)
+        historical_items = {
+            item["symbol"]: item.get("items") or []
+            for item in (historical_fact or {}).get("payload") or []
+            if item.get("symbol")
+        }
+        historical_missing: list[str] = []
 
         # 关注对象：优先取池中各单元公开推荐/候选（只读）
         watch_syms: list[str] = []
@@ -59,12 +66,20 @@ class U10Announcement(UnitBase):
         ok = fail = total_items = 0
         for sym in watch_syms:
             code = sym[-6:]
-            try:
-                items = sources.bulletins(code, limit=p["max_per_symbol"])
+            if historical_fact is not None:
+                if sym not in historical_items:
+                    fail += 1
+                    historical_missing.append(sym)
+                    continue
+                items = historical_items[sym][:p["max_per_symbol"]]
                 ok += 1
-            except sources.FetchError:
-                fail += 1
-                continue
+            else:
+                try:
+                    items = sources.bulletins(code, limit=p["max_per_symbol"])
+                    ok += 1
+                except sources.FetchError:
+                    fail += 1
+                    continue
             if not items:
                 continue
             total_items += len(items)
@@ -74,11 +89,14 @@ class U10Announcement(UnitBase):
                           and any(k in i["title"] for k in ("减持", "立案", "问询", "风险"))]
             s = rows.get(sym, {})
             ev = {"bulletins": items, "categories": cats, "from": source_note,
-                  "price": s.get("price"), "fact_ref": {"kind": "market_all", "data_date": fact.get("data_date")}}
+                  "price": s.get("price"), "fact_ref": {"kind": "market_all", "data_date": fact.get("data_date")},
+                  "historical_bulletins_ref": ({"kind": "historical_bulletins",
+                                                "data_date": historical_fact.get("data_date")}
+                                               if historical_fact else None)}
             item = {
                 "symbol": sym, "name": s.get("name", ""), "score": None,
                 "reason": f"抓到{len(items)}条公告，分类：{'/'.join(cats)}",
-                "evidence": ev, "source_ids": ["sina_bulletin"],
+                "evidence": ev, "source_ids": (["fact:historical_bulletins"] if historical_fact else ["sina_bulletin"]),
                 "source_timestamp": str(max((i.get("published_at") for i in items if i.get("published_at")), default="missing")),  # 不以采集日冒充披露时间
                 "risks": risk_titles[:3],
                 "invalid_conditions": ["分类为关键词自动识别，可能不准；以公告原文为准"],
@@ -90,6 +108,8 @@ class U10Announcement(UnitBase):
 
         coverage = {"symbols": len(watch_syms), "fetch_ok": ok, "fetch_fail": fail,
                     "bulletins_total": total_items, "fact_date": fact.get("data_date"),
+                    "historical_evidence_mode": historical_fact is not None,
+                    "historical_missing_symbols": historical_missing,
                     "limitation": "公告列表页未提供可核验披露时间时，source_timestamp=missing；采集时间由运行回执单独记录"}
         return {"status": "success" if ok and not fail else "partial",
                 "boxes": {"raw": raw, "pending": pending, "risk": risk},
