@@ -514,3 +514,20 @@
 - 新建PR #51 U13/U14（分支`gpt/pr49-u13-u14-parent-refresh-20261223`），基于父线HEAD `8749185af4411542e040d0e98e57448c39131158`；最新HEAD `1889f91e65d633aa9db8422efbb666be83f299e7`，Actions Run `51231621436` / Job `158246144754`，135/135 SUCCESS。首次刷新尝试暴露PROGRESS缺少精确事实表名，已补齐并重新验证。
 - 新建PR #52 watchdog（分支`gpt/pr50-watchdog-parent-refresh-20261223`），基于同一父线HEAD；最新HEAD `c248745167c3f2a2e2f3d0d94925e37b768b5f98`，完整Run `51231556594` / Job `158245923157` 116/116 SUCCESS，专项Run `51231556600` / Job `158245922717` 5/5 SUCCESS。
 - 当前待合并子线仅PR #51/#52；仍依赖PR #42，必须在父线合入后改基最新main、核对child-only diff并重跑CI。CI通过不代表生产数据连续性验收。
+
+
+## U13/U14历史数据生产与覆盖闭环（2026-12-23）
+
+- U13新增日级资金流事实生产路径，写入`fund_flow_daily`：东方财富优先、新浪历史资金流回退；按股票/交易日记录来源、口径、可得时间、采集时间和覆盖/失败状态。3/5/10/20日窗口缺日保持insufficient_data，不补0。
+- U14新增逐股滚动日线历史，写入`market_kline_daily_<symbol>`并维护`market_kline_daily`覆盖索引；未覆盖/失败对象写入`market_history_gaps`。全市场快照成功不等于个股历史覆盖完整。
+- U13供应商响应必须绑定当前请求canonical symbol；同一symbol/data_date重复记录不静默合并。测试隔离单元自己的观察状态，保证universe可复现。
+- 以上只补充U13/U14自身数据供给，不改变其他单元评分或决策；缺源/缺日只影响本单元相应字段，partial/UNKNOWN显式呈现，不停止U01-U27其他单元。
+- 历史探测Run 51216883637仅证明当次接口探测返回，不证明长期稳定或真实主力资金；旧入口测试回执只作历史证据，当前刷新分支以最新HEAD CI为准。
+- 当前刷新入口：`gpt/pr51-u13-u14-parent-refresh2-20261223`，基于父线最新HEAD；原PR #49/#51分支均保留为历史恢复入口，不覆盖。
+
+## 父线刷新后的当前子线入口（2026-12-23）
+
+- PR #51/#52因父线后续登记/进度提交再次落后；未强推覆盖。当前刷新入口改为PR #53（U13/U14）和PR #54（watchdog）。
+- PR #53分支`gpt/pr51-u13-u14-parent-refresh2-20261223`从父线最新HEAD创建；完整CI待新PR回执。
+- PR #54分支`gpt/pr52-watchdog-parent-refresh2-20261223`从父线最新HEAD创建；完整CI和专项CI待新PR回执。
+- 原PR #49/#50/#51/#52均保留历史分支；#49/#50已关闭，#51/#52将在新入口通过精确HEAD验证后关闭为superseded。
