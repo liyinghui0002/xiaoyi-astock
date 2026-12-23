@@ -22,9 +22,11 @@
 |---|---|---|---|
 | #39 | 总蓝图、U26学习闭环、多单元研究职责文档 | Draft，base main | 与#42/#38在README、PROGRESS、ERRORS、blueprint等文档路径重叠；文档整合时必须保留双方新增内容 |
 | #42 | PR #35主线恢复与独立单元基础，作为父线 | Draft，base main | 父线；包含U01–U27多个单元、registry、同步回放测试及U10等改动 |
-| #49 | U13/U14资金流与历史行情证据生产者 | Draft，base #42父分支 | 子PR；不得先于#42直接合入main；父线合并后必须改基最新main、核对只剩自身改动并重跑精确HEAD CI |
-| #50 | Watchdog回执完整性修复 | Draft，base #42父分支 | 子PR；不得先于#42直接合入main；父线合并后必须改基最新main、核对只剩自身改动并重跑精确HEAD CI |
+| #49 | U13/U14旧恢复入口 | Closed，superseded by #51 | 保留历史分支/提交，不再作为合并目标；当前子线为#51 |
+| #50 | Watchdog旧恢复入口 | Closed，superseded by #52 | 保留历史分支/提交，不再作为合并目标；当前子线为#52 |
 | #38 | PIT点时回测引擎、ReplayContext、OutcomeLabel与现有单元适配 | Draft，base main | 与#42在U10–U13、U26、同步回放测试、README/PROGRESS/ERRORS/blueprint等路径有重叠；不可直接盲合并 |
+| #51 | U13/U14刷新后的证据生产者子线 | Draft，base #42最新父线 | 当前有效U13/U14子线；135/135 exact-HEAD tests SUCCESS；父线合入后仍须改基main重验 |
+| #52 | Watchdog刷新后的回执验证子线 | Draft，base #42最新父线 | 当前有效watchdog子线；116/116全套与5/5专项SUCCESS；父线合入后仍须改基main重验 |
 | #34 | U06妖股叙事发现、资金承接规则与历史证据研究 | Draft，base main，曾报告mergeable=false | 与#42的U06代码和多单元文档有潜在重叠；刷新差异后再恢复，不重复做已完成的叙事规则和七股证据整理 |
 
 ### U28现状
@@ -130,3 +132,13 @@
 - U10–U13锚点脚本迁移首轮因字面量换行转义失败（E-72），已修复；修复提交 `4b59914af7d329627a327a27003e4b6960c6b517`，失败运行保留，等待修复后工作流验收。
 
 - E-73：两个七股回放入口的初次adapter迁移均暴露原始fact_id/collected_at被重生成的问题；按原始fact保留身份和采集时间修复，未放宽adapter校验。修复提交U03/U06 `458252c8...`、U10–U13 `8c439c72...`，等待精确HEAD回放验证。
+
+
+## 最新PR依赖状态回读（2026-12-23 10:00后续刷新）
+
+- PR #42仍为Draft/open，base=main，当前父线HEAD `8749185af4411542e040d0e98e57448c39131158`；尚未授权合并。
+- PR #51（U13/U14）base=PR #42父分支，HEAD `1889f91e65d633aa9db8422efbb666be83f299e7`，Run `51231621436` / Job `158246144754` 135/135 SUCCESS。
+- PR #52（watchdog）base=PR #42父分支，HEAD `c248745167c3f2a2e2f3d0d94925e37b768b5f98`，Run `51231556594` 116/116 SUCCESS，专项Run `51231556600` 5/5 SUCCESS。
+- 原PR #49/#50已关闭为superseded，旧分支/提交保留；后续协调只围绕#51/#52，不再向已关闭入口追加改动。
+- PR #38与#39仍分别Draft/open、base=main；二者与父线#42在PROGRESS/ERRORS/README/blueprint有重叠，#38还与#42在U10–U13/U26和回放测试有代码交集。必须先统一全局编号登记、按内容合并、核对依赖，再考虑合并；本轮未合并任何PR。
+- PR #42的 `docs/error-id-registry.md` 已补充登记E-64/E-65/E-69/E-70/E-71/E-72/E-73/E-74；E-66至E-68暂不复用，待历史分支扫描。
