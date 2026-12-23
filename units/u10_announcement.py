@@ -79,7 +79,7 @@ class U10Announcement(UnitBase):
         collected_on = today_str()
         for symbol in symbols:
             try:
-                items = sources.bulletins(symbol)
+                items = sources.bulletins(symbol[-6:] if len(symbol) >= 6 else symbol)
                 fetch_ok += 1
             except sources.FetchError:
                 fetch_fail += 1
