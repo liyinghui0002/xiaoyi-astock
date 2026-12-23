@@ -562,6 +562,16 @@
 - 对照账本追加写入、内容SHA校验、相同comparison_id幂等、冲突拒绝；test/normal文件隔离。
 - 修复U26分析流程的一个逻辑缺口：即使没有新的小艺recommend案例，只要有新的AI逐单元研究结果，也会处理并写入对照账本，不再被“无新案例”提前return跳过。
 - 新增6项专项回归测试，覆盖严格对齐、弱对齐、快照冲突、缺少小艺输出、追加幂等、U26无推荐案例时仍处理AI对照。
-- 当前状态：代码已写入分支；Hosted CI尚待本分支push回执；未合并main、未触碰生产状态。
+- 当前状态：精确HEAD 0cf031b1a22ca3da6c190c71c32c09a0071a6836；U26 snapshot persistence 1/1、AI comparison 10/10、existing feedback 7/7，Run 51244081893 SUCCESS；未合并main、未触碰生产状态。
 
-- **持久化修复**：发现U26的cases.jsonl、multi_ai_selection_pool.jsonl和multi_ai_comparisons.jsonl原先不在ci/snapshot.py的runtime-data allowlist内，GitHub Actions临时Runner结束后会丢失。PR57已增加U26三类正式JSONL账本的显式持久化，严格排除*.test.jsonl及其他未列入白名单的私有文件；新增快照隔离测试。Hosted CI待复验。
+- **持久化修复**：发现U26的cases.jsonl、multi_ai_selection_pool.jsonl和multi_ai_comparisons.jsonl原先不在ci/snapshot.py的runtime-data allowlist内，GitHub Actions临时Runner结束后会丢失。PR57已增加U26三类正式JSONL账本的显式持久化，严格排除*.test.jsonl及其他未列入白名单的私有文件；新增快照隔离测试。最新U26比较分支Run 51244081893中snapshot persistence 1/1 SUCCESS；test账本仍严格排除。
+
+
+### 2026-12-23 U26对照器边界加固（PR #57）
+
+- 精确HEAD 0cf031b1a22ca3da6c190c71c32c09a0071a6836；Run 51244081893 / Job 158287276105 SUCCESS：snapshot persistence 1/1、AI comparison 10/10、feedback regressions 7/7，共18项通过。
+- 同日多次运行时，优先选择与AI结果匹配的snapshot_id；无快照匹配时再找相同非空fact_ids；不能让较晚的不同快照结果遮蔽较早的精确匹配。
+- 对齐规则按已定义契约：相同snapshot_id或相同非空fact_ids任一成立即可strict；同时记录alignment_basis、snapshot_match、fact_set_match和双方fact_ids。相同快照但消费事实子集不同仍可比较，并显式保留差异。
+- A股代码归一化覆盖SH/SZ/BJ前缀、点分前缀和交易所后缀（如SH.600000、SZ000002、600000.SH、000002.SZ）；只保留规范六位代码。
+- 初轮CI失败的三次运行（51243927316/51243934350/51243942468）是旧测试夹具把“相同fact_ids+不同snapshot_id”错误期待为snapshot_mismatch；已把夹具改为不同fact_ids，再由最终18项CI验证通过。不是生产代码故障。
+- 外部AI共享池自动读取、逐单元运行编排、自动收集和OutcomeLabel效果闭环仍未接通。
