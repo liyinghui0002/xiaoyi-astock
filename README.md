@@ -272,3 +272,5 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 
 
 - Qlib七股第二数据集核验：Run [51220086566](https://github.com/liyinghui0002/xiaoyi-astock/actions/runs/51220086566) SUCCESS，Artifact 17616250194，7股×42根=294根；与QTrade T+1/T+3/T+5/T+10/T+20共35组收益/MFE/MAE两位小数全部一致。仅为PROXY_RECONSTRUCTION价格路径一致性，不证明历史消费或策略有效。窗口修复见E-64。
+
+- U06历史换手率缺口：Qlib七股归档有circ_mv（万元），但turnover_rate/turnover_rate_f/float_share/free_share均缺失；当前不伪造换手率或完整评分，见E-65。
