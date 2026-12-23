@@ -342,12 +342,12 @@
 - 精确验证：PR #38 HEAD d732cd7e PIT 73项、U28 117项SUCCESS；PR #39 HEAD 0075cbc0 58项SUCCESS。两条分支仍未合并main。
 
 
-## E-104：watchdog补跑时消费者先于市场事实采集，或缺少生产者刷新（2026-12-23，修复迭代中）
+## E-104：watchdog补跑时消费者先于市场事实采集，或缺少生产者刷新（2026-12-23，代码修复/测试已通过，待最新PR集成验证）
 
 - **生产证据**：main schedule Run `51236032767`（北京时间11:16）整体success；watchdog的catchup_plan为`premarket,daily,prelayout,intraday`。回执显示U28先执行，coverage.fact_date=`2026-12-22`、写入61条；随后U14才采集当日市场全量5583只、reconciliation_gap=0。U28本轮使用旧交易日快照。
 - **根因一**：watchdog把多个待补跑组按catchup_plan顺序直接展开，没有优先执行公共事实生产者U14，也没有把依赖策略输出的U16预热放在策略组之后。
 - **根因二（复核发现）**：当catchup_plan只有`daily`/`prelayout`而没有`intraday`时，旧排序函数只重排计划中已有的U14，不会在缺少同日有效U14回执时补入生产者；U28虽会拒绝把旧fact_date计作当日完成，却可能反复消费旧快照。
 - **修复一**：`watchdog_unit_order()`将计划内U14前置、U28后置、U16预热延后；不设置跨单元成功门禁。
 - **修复二**：当计划包含`daily`或`prelayout`且历史回执中不存在同日、成功、market_all.status=ok、symbols>0的U14快照时，自动补入U14作为best-effort生产者；已有有效同日快照则不重复采集。U14失败仍不阻断后续单元，U28的fact_date完成校验继续拒绝旧快照。
-- **回归测试**：新增覆盖无有效U14时补入生产者、有效同日回执避免重复采集、过期/失败回执触发刷新、无关分组不注入U14。代码/测试精确SHA `1fcef650b35a7ea9ffc48256b02a7f9d263bc701`，PR Run `51247869457` / Job `158299763505`，127/127 tests SUCCESS；日志确认4项新增测试均执行。其后仅更新ERRORS/PROGRESS/编号登记文档，未改代码或测试；当前PR完整HEAD `36afb2923c97f642d779d9f25986f338b1d6625d`未取得独立全树CI回执，不能冒称该SHA测试通过。
+- **回归测试**：新增覆盖无有效U14时补入生产者、有效同日回执避免重复采集、过期/失败回执触发刷新、无关分组不注入U14。代码/测试精确SHA `1fcef650b35a7ea9ffc48256b02a7f9d263bc701`，PR Run `51247869457` / Job `158299763505`，127/127 tests SUCCESS；日志确认4项新增测试均执行。其后仅更新ERRORS/PROGRESS/编号登记文档，未改代码或测试；当前PR完整HEAD晚于已测试SHA，代码与测试blob保持不变，但未取得最新完整HEAD独立CI回执，不能冒称当前完整HEAD测试通过。
 - **边界**：只调整watchdog补跑顺序和best-effort数据供给；不改正常定时组入口、策略阈值、单元状态机或生产调度配置。
