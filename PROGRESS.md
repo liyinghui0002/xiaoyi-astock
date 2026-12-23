@@ -501,7 +501,7 @@
 
 ## 二十三、2026-12-23 PIT机制与七股多单元回测同步进展
 
-- **当前工作分支**：gpt/pit-backtest-mechanism-20261223；当前HEAD 75238f6b15c2b7bc7ec82cbde18cdd08ee7414a7；本轮多单元回放所用代码SHA 310c10567e5b688f700c86f0913e3fb48bd2f36d。
+- **当前工作分支**：gpt/pit-backtest-mechanism-20261223；本轮多单元回放所用代码SHA 310c10567e5b688f700c86f0913e3fb48bd2f36d（后续提交仅同步文档与PR说明）。
 - **PR #38**：Draft/open/未合并；main未变更；没有修改生产schedule、生产state.sqlite或shared_pool。
 - **旧七股回测结论已纠正**：Run 51196297580因事后采集、伪造15:00可用时间、当前代码回放历史等问题，降级为RETROSPECTIVE_EXPLORATION_ONLY，登记ERRORS.md E-54；不得引用为盲测成绩。
 - **PIT基础机制**：STRICT_ARCHIVED/PUBLIC_RECONSTRUCTION/PROXY_RECONSTRUCTION；historical_code/current_rules_counterfactual；来源发布时间、可用时间、采集时间、单元实际消费receipt分离；OutcomeLabel独立追加账本、未来标签不可见、U26只消费证据标签。
