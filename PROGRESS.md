@@ -597,8 +597,8 @@
 
 ## PR #51父线安全刷新回执（2026-12-23）
 
-- 已将当前父线PR #42 HEAD `011104f29d7bfd0c38b0c23021949520f629c27b`以**非强推双父合并提交**接入本子线：`fc6417f1ad1c9de259d5957f1469a87b536e9941`（第一父提交为原子线HEAD `ba1e3d429a24266a1820c69c670ff8ae21dcc165`，第二父提交为父线HEAD）。
-- compare：相对父线18 ahead / 0 behind；PR #51保持Draft/Open，GitHub报告mergeable=true。没有重写旧提交或删除历史分支。
+- 已将当前父线PR #42 HEAD `011104f29d7bfd0c38b0c23021949520f629c27b`以**非强推双父合并提交**接入本子线：合并提交 `fc6417f1ad1c9de259d5957f1469a87b536e9941`（第一父提交为原子线HEAD `ba1e3d429a24266a1820c69c670ff8ae21dcc165`，第二父提交为父线HEAD）。之后仅追加本进度回执，当前PR #51 HEAD为 `eff26091cfb1f4cf2a1374993534f5497076799a`。
+- 当前compare：相对父线19 ahead / 0 behind；PR #51保持Draft/Open。没有重写旧提交或删除历史分支。
 - 仅将PR #51独有代码/测试和README/蓝图内容叠加到父线；ERRORS.md以三方合并保留父线记录并补入U13/U14 E-56至E-59；全局编号登记表直接继承父线版本，E-56至E-59与登记表一致。
 - U13/U14核心源与测试blob仍分别为 `core/sources.py` `52a2a04e6577c4b717f34dbc18224d0b3553b1cc`、`tests/test_u13_fund_flow.py` `26861d26afae1823a0f7d31d9f1d0b6cb4bcffd4`，与此前135/135通过的代码/测试SHA `1889f91e65d633aa9db8422efbb666be83f299e7`一致。
 - 当前合并HEAD的完整CI尚待重新执行；旧Run `51231621436`仅绑定旧HEAD，不能冒充新HEAD回执。下一步以新HEAD触发完整单测并回读Run/Job日志。
