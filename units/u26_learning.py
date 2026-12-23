@@ -9,7 +9,8 @@ import json
 from typing import Any
 
 from core import pool, sources
-from core.ai_feedback import append_feedback, read_feedback
+from core.ai_feedback import (append_feedback, read_feedback, build_unit_comparison,
+                              append_comparison, read_comparisons)
 from core.unit import UnitBase
 
 STRATEGY_UNITS = ["u01_leader", "u02_second_leader", "u03_old_leader", "u04_ambush",
@@ -42,8 +43,35 @@ class U26Learning(UnitBase):
         """按原始提交顺序读取结果；可按unit_id筛选，供学习单元横向对照。"""
         return read_feedback(self._feedback_path(), unit_id=unit_id)
 
+    def _comparison_path(self):
+        name = "multi_ai_comparisons.test.jsonl" if self.mode == "test" else "multi_ai_comparisons.jsonl"
+        return self.dir / name
+
+    def _process_ai_feedback(self, limit: int = 100) -> dict[str, Any]:
+        """按unit_id对照公开输出；同日但缺少快照身份时只记录弱对齐，不计胜负。"""
+        feedback_rows = self.read_ai_feedback()
+        written = duplicate = weak = pending = 0
+        for feedback in feedback_rows[-limit:]:
+            unit_id = str(feedback.get("unit_id") or "")
+            history = pool.read_output_history(unit_id, mode=self.mode)
+            comparison = build_unit_comparison(feedback, history)
+            result = append_comparison(self._comparison_path(), comparison)
+            if result["status"] == "appended":
+                written += 1
+            else:
+                duplicate += 1
+            if comparison["alignment"] == "date_only_unverified":
+                weak += 1
+            elif comparison["alignment"] != "strict":
+                pending += 1
+        return {"feedback_rows_seen": min(len(feedback_rows), limit),
+                "comparisons_written": written, "comparisons_duplicate": duplicate,
+                "date_only_unverified": weak, "not_comparable_or_pending": pending,
+                "comparison_library_total": len(read_comparisons(self._comparison_path()))}
+
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
         p = ctx["params"]
+        ai_comparison = self._process_ai_feedback(limit=int(p.get("max_feedback_rows", 100)))
         # 已有案例（避免重复）
         done: set[str] = set()
         if self._cases_path().exists():
@@ -65,8 +93,17 @@ class U26Learning(UnitBase):
                                       "name": it.get("name", ""), "reason": it.get("reason", ""),
                                       "score": it.get("score"), "pick_date": r.get("data_date")})
         if not new_cases:
-            return {"status": "skipped", "boxes": {}, "coverage": {"new_cases": 0, "library": len(done)},
-                    "notes": {"reason": "无新案例（历史已全部沉淀）"}}
+            if ai_comparison["comparisons_written"]:
+                return {"status": "success", "boxes": {},
+                        "coverage": {"new_cases": 0, "library": len(done),
+                                     "ai_comparison": ai_comparison},
+                        "publish": {"kind": "learning", "new_cases": 0,
+                                    "ai_comparison": ai_comparison},
+                        "notes": {"reason": "本轮仅处理多AI逐单元对照；原始研究意见保持独立，弱对齐不计入胜负评分"}}
+            return {"status": "skipped", "boxes": {},
+                    "coverage": {"new_cases": 0, "library": len(done),
+                                 "ai_comparison": ai_comparison},
+                    "notes": {"reason": "无新推荐案例或新AI对照（历史已沉淀/对照已幂等记录）"}}
         new_cases = new_cases[: p["max_cases"]]
 
         kline_ok = kline_fail = 0
@@ -113,8 +150,9 @@ class U26Learning(UnitBase):
 
         coverage = {"new_cases": len(new_cases), "library_total": len(done) + len(new_cases),
                     "kline_ok": kline_ok, "kline_fail": kline_fail,
-                    "verified": verified}
+                    "verified": verified, "ai_comparison": ai_comparison}
         return {"status": "success", "boxes": {"raw": raw, "watch": watch}, "coverage": coverage,
                 "publish": {"kind": "learning", "new_cases": len(new_cases),
-                            "verified": verified, "library_total": len(done) + len(new_cases)},
+                            "verified": verified, "library_total": len(done) + len(new_cases),
+                            "ai_comparison": ai_comparison},
                 "notes": {"verified": verified, "note": "案例库为私有文件，摘要已发布到池"}}
