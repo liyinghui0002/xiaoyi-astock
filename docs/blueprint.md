@@ -991,6 +991,16 @@ U14等事实生产单元与U05等消费单元仍保持独立。后续通过事�
 - 保存可回放的历史5分钟事实和来源质量；
 - U08真实持仓做T与U09非持仓候选做T各自独立使用，不共享或泄露私有持仓。
 
+## 16.3.1 U14日线历史事实供给与覆盖
+
+U14在全市场快照之外，按小批次滚动补齐个股日线历史，不要求一次性请求全市场5,000余只股票，也不让历史接口拖住其他单元。
+
+- 每轮优先处理U14配置观察名单和少量高成交额对象，再按稳定symbol顺序轮转全市场名单。
+- 每只股票独立保存最近最多120根日线，事实kind为`market_kline_daily_<symbol>`；`market_kline_daily`只保存轻量索引和覆盖摘要。
+- 每轮将未覆盖/失败对象及原因追加到`market_history_gaps`；未覆盖不等于无历史，不得静默跳过。
+- 当日15:05前不纳入当日未完成日线；历史K线按交易日收盘时间作保守可得时间标注。
+- 当前接口回补属于`public_history_reconstruction`，只能用于明确标注的历史研究，不能证明系统在过去某时点已经拥有该数据。真正的系统历史能力仍需依靠当时采集回执与事实快照。
+
 ## 16.4 资金行为证据分层
 
 资金仍以市场实际认可和行为证据为核心，但必须将不同证据等级分开：
@@ -1090,7 +1100,7 @@ U23普通运行以上海时区交易日为业务日期；历史回放必须以Re
 - `public_narratives`：每条事件至少含`event_id`、`symbol`或`symbols`、`platform`、`topic/title/summary`、`narrative_type`、`claim_status`、`published_at`、`source_available_at`、`collected_at`、`first_seen_at`、`url`；传播分可选`spread_score/attention_score/engagement/repost_count`。meme/rumor/unverified不得升级为公司事实。
 - `company_profiles`：每条公司档案含`symbol`、`company_name`、`main_business`、`business_segments`、`assets`、`subsidiaries`、`equity_investments`、`customers_orders`、`technology_reserves`、`official_clarifications`及三类时间字段。每个字段保留来源和口径，未知不推断。
 - `company_relations`：每条关系含`symbol`、`concept_relations[]`，关系类型必须区分confirmed_business/subsidiary/equity_investment/customer_order/technology_reserve/market_association/rumor/denied；另含claim_status、是否有收入/订单确认及三类时间字段。
-- `fund_flow_daily`：每个交易日/股票含`symbol`、`data_date`、`source_available_at`、`collected_at`、`net_amount`、`turnover_amount`、`vendor`和`flow_definition`。供应商分类估算、龙虎榜席位净额、融资、逐笔/主动成交和量价代理必须分开保存。
+- `fund_flow_daily`：每个交易日/股票含`symbol`、`data_date`、`source_available_at`、`collected_at`、`net_amount`、`turnover_amount`、`vendor`和`flow_definition`。供应商分类估算、龙虎榜席位净额、融资、逐笔/主动成交和量价代理必须分开保存。当前U13接入的东方财富日级资金流属于订单规模分类估算，单独标记vendor/flow_definition/amount_unit，不等同真实主力账户净流入。
 - U13的3/5/10/20窗口只对完整、时间有效的交易日序列计算；缺日返回insufficient_data，不得用0补齐。历史系统能力测试要求collected_at<=as_of；公共历史重建须单独标注。
 
 
@@ -1116,3 +1126,12 @@ U23普通运行以上海时区交易日为业务日期；历史回放必须以Re
 - U28预布局属于独立研究线，不进入U01-U27正式单元数量、完成率、调度或生产验收；研究结果需单独报告。
 - CI结论必须绑定实际tested SHA。只有run的tested SHA与当前分支HEAD相同，才能称当前HEAD通过；否则仅能陈述该历史SHA上的结果。
 - 代码、测试、文档和运行回执分层统计，不能用文档自报数量替代注册表、目录、测试和运行证据。
+
+
+### 17.6 U13/U14数据缺口专项运行规则
+
+- U13日级资金源按小批次轮转；每轮记录请求/成功/失败股票和下一轮游标。数据源失败只形成U13局部partial，不得阻断其他单元。
+- U13的资金净额只按供应商原始字段和明确估算口径保存；成交额、换手、VWAP只能作为独立量价代理，不得补齐资金净额。
+- U14历史日线按每股独立事实存储，轻量索引记录覆盖范围；不把全市场数十万根K线写进单一事实payload。
+- U14每轮单独生成未覆盖/失败清单；其他单元继续运行，消费时按自身需要检查对应symbol是否有历史事实，没有则记录缺失证据/降低结论完整性，不全局等待。
+- 历史接口当前回补的数据统一标记public_history_reconstruction；没有当时的collected_at/receipt证据，不得作为“当时系统已知”的历史盲测输入。
