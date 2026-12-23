@@ -68,46 +68,8 @@ class U13FundFlowTests(unittest.TestCase):
         provider_rows = [{
             "symbol": "sh600000", "data_date": "2024-08-22",
             "source_available_at": "2024-08-22",
-            "net_amount": 120.0, "turnover_amount": None,
-            "source": "sina_stock_moneyflow_history",
-            "flow_definition": "sina_r0_r1_large_order_net_estimate",
-        }]
-        writes = []
-        def read_fact(kind, mode="normal"):
-            return market if kind == "market_all" else None
-        with patch("units.u13_fund_flow.facts.read_fact", side_effect=read_fact), \
-             patch("units.u13_fund_flow.facts.write_fact",
-                   side_effect=lambda *a, **k: writes.append((a, k)) or {"kind": a[0]}), \
-             patch("units.u13_fund_flow.trading_phase", return_value="intraday"), \
-             patch("units.u13_fund_flow.today_str", return_value="2024-08-23"), \
-             patch("units.u13_fund_flow.now_sh",
-                   return_value=datetime(2024, 8, 23, 10, 0, tzinfo=timezone(timedelta(hours=8)))), \
-             patch("units.u13_fund_flow.sources.sina_stock_moneyflow_history",
-                   return_value=provider_rows) as provider, \
-             patch("units.u13_fund_flow.sources.eastmoney_stock_moneyflow") as eastmoney, \
-             patch("units.u13_fund_flow.sources.sina_moneyflow_rank", return_value=[{
-                 "symbol": "sh600000", "net_amount": 50, "source": "sina_moneyflow_rank"
-             }]), \
-             patch("units.u13_fund_flow.sources.tencent_minute", return_value={"ticks": []}):
-            result = self.unit.analyze({"params": self.unit.params, "replay": None})
-        provider.assert_called_once()
-        eastmoney.assert_not_called()
-        self.assertEqual(writes[0][0][0], "fund_flow_daily")
-        self.assertEqual(writes[1][0][0], "fund_flow_rank_intraday")
-        self.assertEqual(result["coverage"]["intraday_rank_status"], "ok")
-        self.assertEqual(result["boxes"]["watch"][0]["evidence"]["intraday_flow_rank"]["net_amount"], 50)
-        self.assertEqual(result["coverage"]["fund_flow_fetch_succeeded_symbols"], ["sh600000"])
-        self.assertEqual(result["coverage"]["fund_flow_history_status"], "ok")
-        self.assertEqual(result["boxes"]["watch"][0]["evidence"]["fund_flow_windows"]["windows"]["3"]["status"],
-                         "insufficient_data")
-
-    def test_eastmoney_history_fallback_runs_when_sina_unavailable(self):
-        from datetime import datetime, timezone, timedelta
-        market = {**self.market, "data_date": "2024-08-23"}
-        eastmoney_rows = [{
-            "symbol": "sh600000", "data_date": "2024-08-22",
-            "source_available_at": "2024-08-22", "net_amount": 80.0,
-            "turnover_amount": 1000.0, "source": "eastmoney_stock_moneyflow",
+            "net_amount": 120.0, "turnover_amount": 1000.0,
+            "source": "eastmoney_stock_moneyflow",
             "flow_definition": "vendor_order_size_classification_estimate",
         }]
         writes = []
@@ -120,17 +82,55 @@ class U13FundFlowTests(unittest.TestCase):
              patch("units.u13_fund_flow.today_str", return_value="2024-08-23"), \
              patch("units.u13_fund_flow.now_sh",
                    return_value=datetime(2024, 8, 23, 10, 0, tzinfo=timezone(timedelta(hours=8)))), \
-             patch("units.u13_fund_flow.sources.sina_stock_moneyflow_history",
-                   side_effect=__import__("core.sources", fromlist=["FetchError"]).FetchError("offline")), \
              patch("units.u13_fund_flow.sources.eastmoney_stock_moneyflow",
-                   return_value=eastmoney_rows) as eastmoney, \
+                   return_value=provider_rows) as provider, \
+             patch("units.u13_fund_flow.sources.sina_stock_moneyflow_history") as sina_history, \
+             patch("units.u13_fund_flow.sources.sina_moneyflow_rank", return_value=[{
+                 "symbol": "sh600000", "net_amount": 50, "source": "sina_moneyflow_rank"
+             }]), \
+             patch("units.u13_fund_flow.sources.tencent_minute", return_value={"ticks": []}):
+            result = self.unit.analyze({"params": self.unit.params, "replay": None})
+        provider.assert_called_once()
+        sina_history.assert_not_called()
+        self.assertEqual(writes[0][0][0], "fund_flow_daily")
+        self.assertEqual(writes[1][0][0], "fund_flow_rank_intraday")
+        self.assertEqual(result["coverage"]["intraday_rank_status"], "ok")
+        self.assertEqual(result["boxes"]["watch"][0]["evidence"]["intraday_flow_rank"]["net_amount"], 50)
+        self.assertEqual(result["coverage"]["fund_flow_fetch_succeeded_symbols"], ["sh600000"])
+        self.assertEqual(result["coverage"]["fund_flow_history_status"], "ok")
+        self.assertEqual(result["boxes"]["watch"][0]["evidence"]["fund_flow_windows"]["windows"]["3"]["status"],
+                         "insufficient_data")
+
+    def test_sina_history_fallback_runs_when_eastmoney_unavailable(self):
+        from datetime import datetime, timezone, timedelta
+        market = {**self.market, "data_date": "2024-08-23"}
+        sina_rows = [{
+            "symbol": "sh600000", "data_date": "2024-08-22",
+            "source_available_at": "2024-08-22", "net_amount": 80.0,
+            "turnover_amount": None, "source": "sina_stock_moneyflow_history",
+            "flow_definition": "sina_r0_r1_large_order_net_estimate",
+        }]
+        writes = []
+        def read_fact(kind, mode="normal"):
+            return market if kind == "market_all" else None
+        with patch("units.u13_fund_flow.facts.read_fact", side_effect=read_fact), \
+             patch("units.u13_fund_flow.facts.write_fact",
+                   side_effect=lambda *a, **k: writes.append((a, k)) or {"kind": a[0]}), \
+             patch("units.u13_fund_flow.trading_phase", return_value="intraday"), \
+             patch("units.u13_fund_flow.today_str", return_value="2024-08-23"), \
+             patch("units.u13_fund_flow.now_sh",
+                   return_value=datetime(2024, 8, 23, 10, 0, tzinfo=timezone(timedelta(hours=8)))), \
+             patch("units.u13_fund_flow.sources.eastmoney_stock_moneyflow",
+                   side_effect=__import__("core.sources", fromlist=["FetchError"]).FetchError("offline")), \
+             patch("units.u13_fund_flow.sources.sina_stock_moneyflow_history",
+                   return_value=sina_rows) as sina_history, \
              patch("units.u13_fund_flow.sources.sina_moneyflow_rank", return_value=[]), \
              patch("units.u13_fund_flow.sources.tencent_minute", return_value={"ticks": []}):
             result = self.unit.analyze({"params": self.unit.params, "replay": None})
-        eastmoney.assert_called_once()
+        sina_history.assert_called_once()
         self.assertEqual(result["coverage"]["fund_flow_fetch_fallback_symbols"], ["sh600000"])
         self.assertEqual(result["boxes"]["watch"][0]["evidence"]["fund_flow_provider"],
-                         "eastmoney_stock_moneyflow")
+                         "sina_stock_moneyflow_history")
 
     def test_fund_flow_rotation_reports_uncovered_symbols_as_partial(self):
         from datetime import datetime, timezone, timedelta
