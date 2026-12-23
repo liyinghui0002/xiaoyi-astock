@@ -535,3 +535,12 @@
 - 可选turnover_rate、turnover_rate_f、float_share、free_share四字段在7/7目标股全部缺失。官方Tushare daily_basic字段定义与单位已核对，但当前Qlib归档未包含这些字段。
 - U06仍不报告完整评分；circ_mv可按万元口径提供nmc代理，但不能据此推导换手率。缺口与处理见ERRORS E-65。
 - 下一步：独立查验带历史turnover_rate与float_share的公开来源，再按source_available_at和as_of分级；未完成前不填0、不冒充完整。
+
+
+## 七股AkShare换手率与Qlib市值字段补齐（2026-12-23）
+
+- AkShare/Eastmoney历史日线Run 51222117371 SUCCESS，Artifact 17616512749；7只目标股×42根=294根，换手率294/294非空。
+- Qlib/AkShare七股42根日期全部对齐；OHLC、成交量（原始量×100）、成交额全部匹配；与QTrade的T+1/T+3/T+5/T+10/T+20共35组收益/MFE/MAE全部在两位小数后匹配。
+- 七股锚点换手率：大众交通27.11%、拓维信息9.22%、四川长虹7.60%、常山北明22.20%、日出东方21.87%、葫芦娃3.67%、九阳股份3.85%；Qlib circ_mv可提供万元口径nmc。
+- 002467 12-21 AkShare换手率38.04% vs U13记录38.04068%，成交额差0.03元，涨幅6.47% vs 6.468%。
+- **U06边界**：目前只有7只目标股补齐turnover+nmc，不能重算全市场U06分数/排名；下一步先做target-only partial诊断，再评估U14增加Eastmoney历史turnover可选来源。见E-69。
