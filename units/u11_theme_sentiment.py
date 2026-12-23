@@ -15,15 +15,48 @@ class U11ThemeSentiment(UnitBase):
     rule_version = "v2.0.0"
     description = "题材热度、板块扩散与退潮（板块级代理）；社媒/传闻核验待接入，缺失不编造"
     default_params = {"top_n": 15, "hot_min": 3.0, "fade_max": -2.0}
-    uses_facts = ("market_all",)
+    uses_facts = ("market_all", "historical_theme_evidence")
 
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
         p = ctx["params"]
         con = (facts.read_fact("boards_concept", mode=self.mode) or {}).get("payload") or []
         ind = (facts.read_fact("boards_industry", mode=self.mode) or {}).get("payload") or []
         if not con and not ind:
-            return {"status": "insufficient_data", "boxes": {}, "coverage": {"boards": 0},
-                    "notes": {"reason": "共享池无板块事实，请先运行 u14_market_feed"}}
+            historical = facts.read_fact("historical_theme_evidence", mode=self.mode) or {}
+            items = historical.get("payload") or []
+            if not items:
+                return {"status": "insufficient_data", "boxes": {}, "coverage": {
+                    "boards": 0, "historical_evidence_items": 0,
+                    "limitation": "缺历史板块快照和可核验题材证据；UNKNOWN不等于无题材"},
+                    "notes": {"reason": "共享池无历史boards_concept/boards_industry，也无可用historical_theme_evidence"}}
+            raw = []
+            for entry in items:
+                item = {
+                    "symbol": entry["symbol"], "name": entry.get("name", ""),
+                    "score": None, "reason": entry.get("summary", "历史题材/舆情证据"),
+                    "evidence": {
+                        "classification": entry.get("classification"),
+                        "credibility": entry.get("credibility"),
+                        "published_at": entry.get("published_at"),
+                        "source_available_at": entry.get("source_available_at"),
+                        "url": entry.get("url"),
+                        "fact_ref": {"kind": "historical_theme_evidence",
+                                     "data_date": historical.get("data_date")},
+                    },
+                    "source_ids": ["fact:historical_theme_evidence"],
+                    "source_timestamp": str(entry.get("published_at") or "missing"),
+                    "risks": ["历史新闻/题材证据不等于历史板块成分快照，也不等于社媒热度"],
+                    "invalid_conditions": ["未接入历史板块成员和社媒原始传播数据；不得据此生成题材排名"],
+                }
+                raw.append({**item, "box": "raw"})
+            return {"status": "partial", "boxes": {"raw": raw, "watch": [], "exit": []},
+                    "coverage": {
+                        "boards": 0, "historical_evidence_items": len(raw),
+                        "missing_symbols": (historical.get("quality") or {}).get("missing_symbols", []),
+                        "limitation": "仅消费已核验的历史新闻/题材证据；没有历史板块成分/社媒快照，故不生成热度分数或推荐"},
+                    "publish": {"kind": "historical_theme_evidence",
+                                "items": [{"symbol": x["symbol"], "name": x["name"]} for x in raw]},
+                    "notes": {"reason": "historical evidence only; board ranking withheld"}}
         fact = facts.read_fact("market_all", mode=self.mode) or {}
         allb = sorted(con + ind, key=lambda b: b["chg_pct"], reverse=True)
 
