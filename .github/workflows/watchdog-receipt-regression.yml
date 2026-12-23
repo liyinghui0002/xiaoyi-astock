@@ -4,6 +4,10 @@ on:
   push:
     branches:
       - gpt/watchdog-receipt-validity-20261223
+    paths:
+      - ci/run_group.py
+      - tests/test_watchdog_receipt_validity.py
+      - .github/workflows/watchdog-receipt-regression.yml
   pull_request:
     branches:
       - main
