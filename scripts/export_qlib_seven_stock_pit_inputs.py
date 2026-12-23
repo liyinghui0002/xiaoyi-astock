@@ -220,7 +220,7 @@ def main():
                 return value if math.isfinite(value) else None
 
             window_start = max(0, cal_index - 20)
-            window_end = min(len(calendar), cal_index + 21)
+            window_end = min(len(calendar), cal_index + 22)
             daily_bars = []
             for position in range(window_start, window_end):
                 bar = {"data_date": calendar[position]}
@@ -257,7 +257,7 @@ def main():
         "source_available_at":"unknown",
         "evidence_mode":"PROXY_RECONSTRUCTION",
         "availability_assumption":"No source publication timestamp is available for daily bars. Any later replay must explicitly assume a daily bar is usable only after the next trading session opens; this is an assumption, not a verified source timestamp.",
-        "window":"T-20 through T+20 inclusive where archive coverage permits",
+        "window":"T-20 through T+21 inclusive (42 trading sessions) to include delayed entry plus T+20 forward outcome",
         "targets":exported_targets,
         "limitations":[
             "This is public historical reconstruction, not proof Xiaoyi collected or consumed these facts at the historical as-of.",
