@@ -65,6 +65,7 @@ class U13FundFlowTests(unittest.TestCase):
     def test_live_mode_collects_fund_flow_and_persists_gap_aware_fact(self):
         from datetime import datetime, timezone, timedelta
         market = {**self.market, "data_date": "2024-08-23"}
+        self.unit._own_active_symbols = lambda limit: []  # isolate this fixture from persisted test-state
         provider_rows = [{
             "symbol": "sh600000", "data_date": "2024-08-22",
             "source_available_at": "2024-08-22",
@@ -104,6 +105,7 @@ class U13FundFlowTests(unittest.TestCase):
     def test_sina_history_fallback_runs_when_eastmoney_unavailable(self):
         from datetime import datetime, timezone, timedelta
         market = {**self.market, "data_date": "2024-08-23"}
+        self.unit._own_active_symbols = lambda limit: []  # isolate this fixture from persisted test-state
         sina_rows = [{
             "symbol": "sh600000", "data_date": "2024-08-22",
             "source_available_at": "2024-08-22", "net_amount": 80.0,
@@ -135,6 +137,7 @@ class U13FundFlowTests(unittest.TestCase):
     def test_fund_flow_rotation_reports_uncovered_symbols_as_partial(self):
         from datetime import datetime, timezone, timedelta
         market = {"payload": [
+        self.unit._own_active_symbols = lambda limit: []  # isolate this fixture from persisted test-state
             {"symbol": "sh600000", "close": 10, "amount": 1000},
             {"symbol": "sz000001", "close": 10, "amount": 900},
         ], "data_date": "2024-08-23"}
