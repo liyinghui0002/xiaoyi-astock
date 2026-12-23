@@ -607,3 +607,12 @@
 - U27 PR #58 exact head 03ce41b5f774f5ba8150c2cfd6341e3bcd48563d：Run 51241275678 SUCCESS；10项微信outbox/盘中简报测试通过。U28研究测试Run 51241275667 SUCCESS。
 - U27 provider secret presence probe显示PushPlus与Server酱变量为空；当前只完成代码与mock验证，不代表真实微信通道已启用。
 - PR #31与PR #42/#51/#52/#55存在大范围文件重叠，禁止整PR叠加；其fact lineage代码仅作选择性移植参考，必须保留PR38 PIT replay接口。
+
+
+## 2026-12-23 13:45 UTC｜GPT完成T4多AI权限/沙箱/U26归档评审与首轮安全修复
+- T4 Claim `gpt-xiaoyi-t4-multi-ai-design-review-20261223133912`正在执行；评审文档新增于 `docs/multi_ai/T4_REVIEW_AND_IMPLEMENTATION_STATUS_20261223.md`。
+- PR #54协议已明确默认拒绝外部AI读取其他AI原始inbox；跨AI参考仅允许U26脱敏摘要视图并需独立限时授权/审计。PR #54 review comment `6480386873`。
+- PR #57安全修复：必填ai_id、可信适配层身份匹配、U08/别名拒绝、递归凭证/私有持仓键拒绝、按ai_id读取与比较身份留痕；普通公开holding_period/accounting指标仍允许。
+- PR #57精确HEAD `ed76e54b0ad6e5bf9b6b7ccf236e82a020e41b45`：Run `51347196026` / Job `158633204128` SUCCESS，日志确认1+15+7=23项测试全部OK。Review comment `6480412542`；PR保持Draft。
+- PR #29旧schema与独立data/ai_feedback路径不再作为第二权威池；已发现重复event_id仍会改写latest.json/raw文件、registry读改写缺锁；review comment `6480387468`。保留历史，不整PR合并。
+- 当前外部AI真实接入仍未实现：无认证端点/token→ai_id映射、无shared_pool冻结快照ACL/API、无research runner/网络deny、无自动外部执行；本轮未触碰Secrets/外部模型/生产运行。
