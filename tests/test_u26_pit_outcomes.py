@@ -133,5 +133,22 @@ class U26PITOutcomeTests(unittest.TestCase):
         self.assertEqual(rows[-1]["evidence_level"], "awaiting_pit_outcome_label")
 
 
+    def test_tampered_existing_row_cannot_suppress_valid_append(self):
+        append_validated_outcomes(
+            self.outcomes, [matured_label()],
+            evaluation_as_of="2024-08-27T09:00:00+08:00",
+        )
+        row = json.loads(self.outcomes.read_text(encoding="utf-8").splitlines()[0])
+        row["forward_return"] = 0.99
+        self.outcomes.write_text(json.dumps(row) + "\n", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "outcome ledger"):
+            append_validated_outcomes(
+                self.outcomes, [matured_label()],
+                evaluation_as_of="2024-08-28T09:00:00+08:00",
+            )
+        self.assertEqual(len(self.outcomes.read_text(encoding="utf-8").splitlines()), 1)
+
+
+
 if __name__ == "__main__":
     unittest.main()
