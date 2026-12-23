@@ -45,7 +45,7 @@
 | U11 | u11_theme_sentiment | 题材/产业链/社会舆情 | ✅ v2 完成 | 板块热度可用；扩展历史概念/产业链/社会热点传播，社媒和历史板块成分仍待补源 |
 | U12 | u12_risk_profile | 公司历史与风险档案 | ✅ v2 完成 | 扩展公司全景、资产/子公司/参股/客户供应链档案；历史点时关系仍待补齐 |
 | U13 | u13_fund_flow | 资金行为与市场资金数据 | 🧪 历史源与生产证据扩展 | 3/5/10/20窗口计算已有；二六三成交额/换手代理字段已交叉核对，非真实主力净流；PR #44含生产者/来源修复，133/133 CI通过，未合入main |
-| U14 | u14_market_feed | 公共行情采集与快照 | 🧪 生产采集已跑通；事实时间与消费回执待完善 | QTrade/Qlib目标样本研究级核验完成，非历史系统消费证明；PR #44含U13/U14修复，133/133 CI通过，未合入main；全市场历史facts/消费receipt仍缺 |
+| U14 | u14_market_feed | 公共行情采集与快照 | 🧪 生产采集已跑通；fact身份/消费回执需从PR31选择性移植到PR42主线 | QTrade/Qlib目标样本研究级核验完成，非历史系统消费证明；PR #44含U13/U14修复，133/133 CI通过，未合入main；全市场历史facts/消费receipt仍缺 |
 | U15 | u15_premarket | 盘前外部市场回顾 | ✅ v2 完成 | 外盘源（sina gb_*）已验证 |
 | U16 | u16_warmup | 交易日预热 | ✅ v2 完成 | |
 | U17 | u17_auction | 集合竞价观察 | ✅ v2 完成 | |
@@ -57,8 +57,8 @@
 | U23 | u23_daily_review | 每日策略复盘 | ✅ v2 完成 | 只读池 |
 | U24 | u24_weekly_eval | 每周策略效果评估 | ✅ v2 完成 | |
 | U25 | u25_monthly_review | 每月复盘与升级研究 | ✅ v2 完成 | |
-| U26 | u26_self_learning | A股系统自我学习与案例知识 | 🧪 多AI逐单元研究池第一阶段已实现；自动学习闭环待接通 | U26统一multi_ai_selection_pool JSONL，按unit_id保存/筛选外部AI逐单元研究结果；校验unit_run_id、unit_research_only、selection_output并拒绝用户推荐字段；test/normal隔离、幂等追加、冲突拒绝；外部AI共享池只读接入、自动逐单元运行、对照报表和OutcomeLabel联动仍待实现；与GPT全局自学习独立 |
-| U27 | u27_notify | 推荐展示与用户通知 | 🧪 公开结论简报已实现；盘中主动外发未接通 | main仅有15:10收盘简报调度；盘中汇总/PushPlus或Server酱微信发送/送达回执未接入。PR #8仅为SMTP邮件适配器且仍Draft。|
+| U26 | u26_self_learning | A股系统自我学习与案例知识 | 🧪 多AI逐单元账本已实现；逐unit比较器首批代码在PR57且CI通过；OutcomeLabel/样本外升级闭环待接通 | U26统一multi_ai_selection_pool JSONL，按unit_id保存/筛选外部AI逐单元研究结果；校验unit_run_id、unit_research_only、selection_output并拒绝用户推荐字段；test/normal隔离、幂等追加、冲突拒绝；外部AI共享池只读接入、自动逐单元运行、对照报表和OutcomeLabel联动仍待实现；与GPT全局自学习独立 |
+| U27 | u27_notify | 推荐展示与用户通知 | 🧪 main仍未上线；盘中简报/微信outbox首批代码在PR58且10项测试通过 | PR58未合并；xiaoyi仓库Actions secrets检测为空，未真实发送。|
 | U28 | u28_pre_layout | 低位反复异动与资金预布局观察 | 🧪 独立研究观察（自动入口已启用） | Top80+全市场快照事件队列；独立watch观察箱、candidate中间层、recommend优先复核箱；推荐默认阈值62且非买入信号；本轮新增代码与测试已由PR #37 Actions Run 51193429043验证成功（unit-tests job success）；PR #37已于2026-12-23合并main（squash `bd8abb5f8f6e4a0f39440856b64022f243cc6ba9`）；CI通过，生产真实观察及跨workflow SQLite回读仍待验收；工作日10:25独立cron/watchdog/dispatch已合入main；等待首次生产schedule回执及跨workflow状态回读 |
 
 **单元职责补充**：U01–U07继续分别解释公司关系、资金、价格位置和筹码等事实，不合并为统一评分；U10–U13提供可复用公共事实，各策略按需读取；U19只追加独立复核意见；U22归档；U23–U26复盘学习。上表状态只反映已有代码/验证，不因新增蓝图自动升级。
@@ -600,3 +600,10 @@
 - PR #56已增加U14优先、U28随后、U16预热延后的watchdog执行排序；不增加中央成功门禁，不改变正常定时组。
 - PR #56 Actions Run 51240029378 / Job 158273946420，118/118测试SUCCESS；仍Draft，未合并main。
 - 本轮U20的status虽为success，但coverage.replay=true，不能计作实时盘中数据成功；U28 broad baseline仍0、warming_up。
+
+
+## 2026-12-23 多线代码首批验证回执（PR未合并）
+- U26 PR #57 exact head a0f07f89ba2360f1240bc75ad61e312df2e283bd：Run 51240703110 SUCCESS；6项新增AI比较测试、7项既有反馈测试全部通过。
+- U27 PR #58 exact head 03ce41b5f774f5ba815262525e37d1?：Run 51241275678 SUCCESS；10项微信outbox/盘中简报测试通过。U28研究测试Run 51241275667 SUCCESS。
+- U27 provider secret presence probe显示PushPlus与Server酱变量为空；当前只完成代码与mock验证，不代表真实微信通道已启用。
+- PR #31与PR #42/#51/#52/#55存在大范围文件重叠，禁止整PR叠加；其fact lineage代码仅作选择性移植参考，必须保留PR38 PIT replay接口。
