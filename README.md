@@ -276,3 +276,5 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - U06历史换手率缺口：Qlib七股归档有circ_mv（万元），但turnover_rate/turnover_rate_f/float_share/free_share均缺失；当前不伪造换手率或完整评分，见E-65。
 
 - U06七股目标样本换手率已由AkShare/Eastmoney补齐（294/294日）；Qlib circ_mv提供nmc。Qlib/AkShare/QTrade三套价格路径35组前向结果两位小数一致，且002467 U13 12-21换手/成交额与AkShare高度一致；仍不是全市场U06完整排名，见E-69。
+
+- U06七股条件评分：6/7通过4,422证券代理全市场Top40门并获得条件分数（大众交通79.9 recommend、常山北明71.6 recommend、拓维信息49.6 watch、四川长虹47.1 watch、葫芦娃43.0 watch、九阳股份39.7 pending）；日出东方全市场排名74未评分。该诊断调用U06 analyze但不是完整UnitBase运行或全市场评分，见E-71。
