@@ -358,3 +358,13 @@
 - **修复**：改为按receipt.run_id调用unit.store.box_events("watch")回读本次运行输出，再验证UNKNOWN换手字段。
 - **修复提交**：8276bf07690903963d3729863b2c673bbff842b1；PIT/U28重跑待回执。
 - **防复发规则**：验证单元结果必须从UnitStore按本次run_id回读；receipt只用于运行状态、覆盖率和回放证据，不假设其包含boxes内容。
+
+
+## E-60：七股多单元锚点脚本误把完整QTrade快照当作七股样本（2026-12-23）
+
+- **发现运行**：Multi-unit Run 51206546358 / Job 158162339248 SUCCESS，但回读artifact发现U11 evidence fact的missing_symbols包含整个4,422只QTrade覆盖集，U10 fallback实际处理的是市场成交额前7而非指定七股。
+- **错误定性**：该Run只证明U10/U11/U12/U13在4,422只快照上的部分代码路径可运行，**不作为七股多单元回测结果**；artifact保留但标记为scope-mismatch exploratory。
+- **根因**：脚本误以为replay_seven_stock_pit_proxy.build_snapshots()返回目标股子集；实际返回指定日期的全覆盖行情快照。run_slice未按七个目标代码过滤。
+- **修复**：run_slice显式按TARGETS七个code过滤；U10/U13排名限定在七股样本内，报告明确声明不是全市场排名。修复提交710172cd396aa922c7a155d8e2721d368d32a4a5。
+- **验证状态**：修复后七股样本专用重跑Run 51206794167及其后续稳定提交的Run待最终回执。
+- **防复发规则**：函数名build_snapshots不能推断返回范围；每次研究样本回放都必须显式校验输入证券集合、样本数量、目标覆盖清单，并把scope写入artifact；市场全量与目标样本不得混称。
