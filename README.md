@@ -286,3 +286,5 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - 该测试只证明接口与mode=test隔离，不代表历史真实发现能力或生产验收。细节见 `docs/self_learning/2026-12-23-pit-backtest-mechanism.md` 第十八节。
 
 - 同一PIT adapter已进一步由U05市场生态与U06妖股雷达独立复用，U05/U06/U28三单元接口回归在Run 51229051537中109/109通过；其余单元仍按自身数据契约逐步接入。
+
+- PIT adapter已扩展到U01龙头、U02补涨龙、U03老龙头；与U05/U06/U28共6个真实业务单元完成合成接口测试。PIT Run 51229571944、PR Run 51229579144、U28 isolated Run 51229579179均SUCCESS（111/111）。注意：U03/U06既有七股回放脚本仍需从直接ReplayContext迁移到manifest adapter，不能把单元测试等同脚本迁移完成。
