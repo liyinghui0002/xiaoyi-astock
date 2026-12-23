@@ -296,3 +296,12 @@
 - 组合验证可使用临时集成分支；集成测试结果不能替代各PR独立验收。所有CI必须绑定实际tested SHA。
 - 本次：PR #35原分支基于main旧共同祖先，main领先21个提交且双方有同路径修改；恢复分支以main SHA `fe87b9cc9e9bc578a86ea241f0def27126b9611d` 与PR #35 HEAD `06a63345eff9f3f3acbc979ff72335cfa6e43a8b` 建立双父提交，保留main已有U28和点时回放改动，并叠加PR #35的单元整改。恢复分支：`gpt/pr35-mainline-integration-20261223`。PR #40仍是该父线的子PR，须在父线验证后再重建。
 - U28继续作为独立研究运行单元保留在运行注册UNITS中，但不进入正式27单元PLANNED统计；U28调度组保持独立，不并入U01-U27正式完成率。
+
+
+## E-54：U10历史公告回放曾绕过ReplayContext并错误拼接证券代码（2026-12-23）
+
+- **现象**：U10历史回放调用公告列表时直接访问实时HTTP；另将带市场前缀的symbol直接拼入公告URL，导致历史source fixture无法命中。
+- **根因**：公告数据源适配器没有读取active ReplayContext；U10消费者没有统一转换公告接口所需的六位证券代码。
+- **修复**：`sources.bulletins`在ReplayContext激活时只调用`replay.fetch_text`读取带source_available_at/collected_at的fixture，禁止网络回退；普通运行仍使用公开HTTP。U10统一提取六位证券代码。披露时间缺失的公告保留pending，不伪造published_at。
+- **验证**：恢复父线HEAD `74ead341a34149bee85efed111d655f0167baa99`，Actions Run `51221673366` / Job `158212979685` 114/114 SUCCESS；U28独立回放Run `51221673321` / Job `158212980129` 114/114 SUCCESS。
+- **防复发**：历史模式所有外部源必须经ReplayContext fixture；缺fixture必须阻断网络并记录missing_or_blocked。source URL必须按接口契约归一化并有回归测试。
