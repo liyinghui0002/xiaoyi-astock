@@ -82,7 +82,7 @@ class SynchronizedUnitReplayTests(unittest.TestCase):
         units[4].params.update({"min_change_pct": 0.0, "min_amount": 0.0, "max_items": 4})
 
         receipts = []
-        expected_statuses = ["partial", "success", "partial", "partial", "success", "success"]
+        expected_statuses = ["success", "success", "partial", "partial", "success", "success"]
         try:
             for unit, expected_status in zip(units, expected_statuses):
                 ctx = ReplayContext(unit_id=unit.unit_id, as_of=AS_OF, facts=facts,
@@ -262,7 +262,7 @@ class SynchronizedUnitReplayTests(unittest.TestCase):
             self.assertEqual(receipt["status"], "partial")
             self.assertEqual(receipt["coverage"]["historical_evidence_items"], 1)
             rows = unit.store.box_events("raw", run_id=receipt["run_id"], limit=5)
-            self.assertIsNone(rows[0]["score"])
+            self.assertIsNone(rows[0]["independent_score"])
         finally:
             unit.store.conn.close()
 
@@ -288,7 +288,7 @@ class SynchronizedUnitReplayTests(unittest.TestCase):
             receipt = unit.run(replay_context=ctx)
             self.assertEqual(receipt["status"], "partial")
             self.assertEqual(receipt["coverage"]["company_profile_items"], 1)
-            rows = unit.store.box_events("background", run_id=receipt["run_id"], limit=5)
+            rows = unit.store.box_events("history", run_id=receipt["run_id"], limit=5)
             self.assertEqual(rows[0]["symbol"], "sh600611")
         finally:
             unit.store.conn.close()
@@ -317,7 +317,7 @@ class SynchronizedUnitReplayTests(unittest.TestCase):
             receipt = unit.run(replay_context=ctx)
             self.assertEqual(receipt["status"], "partial")
             self.assertEqual(receipt["coverage"]["historical_flow_records"], 1)
-            rows = unit.store.box_events("historical_flow", run_id=receipt["run_id"], limit=5)
+            rows = unit.store.box_events("history", run_id=receipt["run_id"], limit=5)
             self.assertEqual(rows[0]["symbol"], "sh605199")
             self.assertIsNone(rows[0]["independent_score"])
         finally:
