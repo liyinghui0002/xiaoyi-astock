@@ -30,17 +30,17 @@ class U26Learning(UnitBase):
         return self.dir / "cases.jsonl"
 
     def _feedback_path(self):
-        """原始多AI意见仅存U26私有目录，不发布到shared_pool。"""
-        name = "ai_feedback.test.jsonl" if self.mode == "test" else "ai_feedback.jsonl"
+        """统一多AI参与选股研究池；按unit_id分区，不属于shared_pool或推荐池。"""
+        name = "multi_ai_selection_pool.test.jsonl" if self.mode == "test" else "multi_ai_selection_pool.jsonl"
         return self.dir / name
 
     def submit_ai_feedback(self, record: dict[str, Any]) -> dict[str, Any]:
-        """追加一条独立AI意见；不融合、不投票、不改写任何业务单元结论。"""
+        """追加AI按指定小单元逻辑运行的独立选股结果；不推荐、不融合、不投票。"""
         return append_feedback(self._feedback_path(), record)
 
-    def read_ai_feedback(self) -> list[dict[str, Any]]:
-        """按原始提交顺序读取意见，供后续对照研究。"""
-        return read_feedback(self._feedback_path())
+    def read_ai_feedback(self, unit_id: str | None = None) -> list[dict[str, Any]]:
+        """按原始提交顺序读取结果；可按unit_id筛选，供学习单元横向对照。"""
+        return read_feedback(self._feedback_path(), unit_id=unit_id)
 
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
         p = ctx["params"]
