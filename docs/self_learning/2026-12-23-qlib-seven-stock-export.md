@@ -16,7 +16,7 @@ Produce a compact, temporary research artifact from the Qlib/Tushare-derived arc
 - 605199.SH — 2024-11-26
 - 002242.SZ — 2025-11-13
 
-Each target exports up to T-20 through T+20 daily bars, including OHLC, VWAP, volume (raw lots and converted shares), derived amount (VWAP × shares), total/circulating market value raw fields, adjustment factor, price limits, preclose and pct change. Missing source values remain null; no forward-fill is applied. Point-in-time financial summaries, historical all/ST membership, and industry membership at the target as-of are exported separately.
+Each target exports exactly 42 daily bars from T-20 through T+21, including OHLC, VWAP, volume (raw lots and converted shares), derived amount (VWAP × shares), total/circulating market value raw fields, adjustment factor, price limits, preclose and pct change. Missing source values remain null; no forward-fill is applied. Point-in-time financial summaries, historical all/ST membership, and industry membership at the target as-of are exported separately.
 
 ## Provenance and limits
 
@@ -33,7 +33,7 @@ Each target exports up to T-20 through T+20 daily bars, including OHLC, VWAP, vo
 The run is accepted only if:
 1. manifest and archive SHA256 plus archive size match the pinned values;
 2. every target's daily feature files, universe/ST membership and PIT files pass manifest member SHA and internal checksum checks;
-3. each target window is reported with actual row count and null coverage;
+3. each target window has exactly 42 rows (T-20 through T+21) so delayed entry at D+1 close still leaves 20 forward sessions; actual row count and null coverage are reported;
 4. the compact JSON artifact is uploaded and its SHA256 is recorded;
 5. all seven target windows are present before any seven-stock comparison is claimed.
 
