@@ -23,7 +23,8 @@
       ],
       "unknown": [
         "历史分钟K、当日真实source_available_at、原始U14采集receipt和完整market_all快照缺失。"
-      ]
+      ],
+      "decision_as_of": "2024-07-17T09:35:00+08:00"
     },
     {
       "symbol": "002261",
@@ -45,7 +46,8 @@
       ],
       "unknown": [
         "历史分钟K、当日真实source_available_at、原始U14采集receipt和完整market_all快照缺失。"
-      ]
+      ],
+      "decision_as_of": "2024-08-26T09:35:00+08:00"
     },
     {
       "symbol": "600839",
@@ -67,7 +69,8 @@
       ],
       "unknown": [
         "历史分钟K、当日真实source_available_at、原始U14采集receipt和完整market_all快照缺失。"
-      ]
+      ],
+      "decision_as_of": "2024-08-20T09:35:00+08:00"
     },
     {
       "symbol": "000158",
@@ -100,7 +103,8 @@
       ],
       "unknown": [
         "历史分钟K、当日真实source_available_at、原始U14采集receipt和完整market_all快照缺失。"
-      ]
+      ],
+      "decision_as_of": "2024-11-27T09:35:00+08:00"
     },
     {
       "symbol": "603366",
@@ -122,7 +126,8 @@
       ],
       "unknown": [
         "历史分钟K、当日真实source_available_at、原始U14采集receipt和完整market_all快照缺失。"
-      ]
+      ],
+      "decision_as_of": "2024-11-21T09:35:00+08:00"
     },
     {
       "symbol": "002242",
@@ -144,7 +149,8 @@
       ],
       "unknown": [
         "历史分钟K、当日真实source_available_at、原始U14采集receipt和完整market_all快照缺失。"
-      ]
+      ],
+      "decision_as_of": "2025-11-14T09:35:00+08:00"
     },
     {
       "symbol": "000158",
@@ -166,7 +172,8 @@
       ],
       "unknown": [
         "历史分钟K、当日真实source_available_at、原始U14采集receipt和完整market_all快照缺失。"
-      ]
+      ],
+      "decision_as_of": "2024-09-19T09:35:00+08:00"
     }
   ],
   "source_capability_review": [
