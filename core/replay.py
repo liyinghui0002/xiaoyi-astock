@@ -54,6 +54,7 @@ class ReplayContext:
     _source_requests: list[str] = field(default_factory=list, init=False)
     _consumed_sources: list[dict[str, Any]] = field(default_factory=list, init=False)
     _missing: list[str] = field(default_factory=list, init=False)
+    _optional_missing: list[str] = field(default_factory=list, init=False)
 
     def __post_init__(self) -> None:
         if _instant(self.as_of) is None:
@@ -86,10 +87,14 @@ class ReplayContext:
         finally:
             _ACTIVE.reset(token)
 
-    def read_fact(self, kind: str, requested_date: str | None = None) -> dict[str, Any] | None:
+    def read_fact(self, kind: str, requested_date: str | None = None,
+                  required: bool = True) -> dict[str, Any] | None:
+        def reject(reason: str) -> None:
+            (self._missing if required else self._optional_missing).append(reason)
+
         item = self.facts.get(kind)
         if not item:
-            self._missing.append(f"fact:{kind}")
+            reject(f"fact:{kind}")
             return None
         cutoff = _instant(self.as_of)
         data_date = _day(item.get("data_date"))
@@ -100,26 +105,26 @@ class ReplayContext:
             self._missing.append(f"future_fact:{kind}:{data_date or 'unknown'}")
             return None
         if requested_date and data_date != _day(requested_date):
-            self._missing.append(f"date_mismatch:{kind}:{data_date}")
+            reject(f"date_mismatch:{kind}:{data_date}")
             return None
         basis = item.get("availability_basis")
         if not _not_after(available, cutoff):
-            self._missing.append(f"unverified_availability:{kind}:{available or 'missing'}")
+            reject(f"unverified_availability:{kind}:{available or 'missing'}")
             return None
         if self.evidence_mode == "strict_archived":
             if basis not in {"provider_timestamp", "official_publication_timestamp"}:
-                self._missing.append(f"unverified_availability_basis:{kind}:{basis or 'missing'}")
+                reject(f"unverified_availability_basis:{kind}:{basis or 'missing'}")
                 return None
             if not _not_after(collected, cutoff):
-                self._missing.append(f"not_archived_by_asof:{kind}:{collected or 'missing'}")
+                reject(f"not_archived_by_asof:{kind}:{collected or 'missing'}")
                 return None
         elif self.evidence_mode == "public_reconstruction":
             if basis not in {"provider_timestamp", "official_publication_timestamp"}:
-                self._missing.append(f"unverified_public_availability_basis:{kind}:{basis or 'missing'}")
+                reject(f"unverified_public_availability_basis:{kind}:{basis or 'missing'}")
                 return None
         elif self.evidence_mode == "proxy_reconstruction":
             if basis != "conservative_policy_proxy" or not item.get("assumption_ref"):
-                self._missing.append(f"proxy_availability_assumption_missing:{kind}")
+                reject(f"proxy_availability_assumption_missing:{kind}")
                 return None
         ref = {"kind": kind, "data_date": data_date, "source_available_at": available,
                "collected_at": item.get("collected_at"), "fact_id": item.get("fact_id"),
@@ -225,4 +230,5 @@ class ReplayContext:
                 "source_requests": list(self._source_requests),
                 "consumed_source_refs": copy.deepcopy(self._consumed_sources),
                 "missing_or_blocked": list(self._missing),
+                "optional_missing": list(self._optional_missing),
                 "live_network_allowed": False}
