@@ -21,7 +21,7 @@
 
 ## C｜U26 A股学习
 现状：multi_ai_selection_pool结构化追加账本已存在；自动AI运行、同as_of比较、OutcomeLabel联动、样本外追踪未接通。
-行动：先实现逐unit比较和差异案例，再做能力画像与实验提案；PIT回测复用PR #38，不另造回测引擎；正式策略变更保留单元独立复核、回滚。
+行动：先实现逐unit比较和差异案例，再做能力画像与实验提案；PIT回测复用PR #38，不另造回测引擎。整合时必须保留main/PR #42现有精确推荐日forward_window、pending案例重验与原case key；合入PR #38 OutcomeLabel前先做身份映射，叠加PR #39 AI收件箱而不是用任一分支的U26Learning整文件覆盖另一分支；正式策略变更保留单元独立复核、回滚。
 验收：同unit_id、同snapshot_id/as_of、同事实可用范围；保留所有原始意见和分歧；不投票、不自动覆盖。
 
 ## D｜U28早期发现
