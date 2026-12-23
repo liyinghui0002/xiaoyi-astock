@@ -517,3 +517,13 @@
 - **验证**：PIT CI Run 51209768053 SUCCESS（68项分组测试）；U28 isolated tests Run 51209768209 SUCCESS（107/107）；时间完整性Run 51206029385 SUCCESS；多单元Run 51207116237 SUCCESS。
 - **尚未完成**：STRICT_ARCHIVED/PUBLIC_RECONSTRUCTION来源下的正式OutcomeLabel自动生成与账本回写、实际09:35分钟成交价、U01历史板块成员、U11社媒原始首发、U13全七股连续3/5/10/20日资金序列、U14完整点时股票池和严格归档行情、U28新增三只股票历史观察、交易成本/滑点/涨跌停成交、purged walk-forward及最终留出集。
 - **下一步**：补实际09:35分钟价格与严格/公开证据级OutcomeLabel来源，再接U01/U14历史点时输入；逐步扩大样本；保持所有研究回放只写test state，不改生产调度。
+
+
+## Qlib七股第二数据集价格路径交叉核验（2026-12-23）
+
+- **导出分支**：gpt/qlib-seven-stock-export-20261223；最新Run 51220086566 SUCCESS；Artifact 17616250194；7只目标股×42根交易日（T-20至T+21）=294根。
+- **数据完整性**：Qlib manifest/archive SHA校验通过；archive 883,089,271字节，SHA256 50d6fbb35634eb858f0e665e4811cbcbdcaccfba1d1e0084e8b7227deae17757。导出JSON SHA256 1b6a52142e5e28e033fe0cbcace90447ce1eacfdbdd4476392b3ce226683d26d。
+- **交叉结果**：对比QTrade七股回放Run 51208775853 / Artifact 17611770304，T+1/T+3/T+5/T+10/T+20共35组，收盘收益、MFE、MAE在两位小数精度全部一致；3个重叠锚点的OHLC、成交量、成交额、前收盘核验均匹配。
+- **关键窗口修正**：首轮41根窗口不足以验证延迟入场后的T+20；已改为T-20至T+21共42根并加硬断言。首轮Artifact 17616180553不用于T+20；最新42根Artifact才可用于T+20复核。根因与修复见E-64。
+- **解释边界**：这是历史价格路径跨数据集一致性，不证明上游来源完全独立，也不证明小艺当时已采集/消费。Qlib源可用时间未知，所有记录仍为PROXY_RECONSTRUCTION；导出只含七只目标股窗口，不替代4,422只覆盖集全市场扫描，也不证明策略有效。
+- **下一步**：将42根Qlib输入作为第二价格源，接入PIT OutcomeLabel比较/复算流程；之后再评估U03/U06目标行情fixture一致性。Qlib PIT财务摘要在修订顺序/update semantics完成审计前，不进入U12评分。
