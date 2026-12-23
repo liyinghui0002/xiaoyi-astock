@@ -45,7 +45,7 @@
 | U11 | u11_theme_sentiment | 题材/产业链/社会舆情 | ✅ v2 完成 | 板块热度可用；扩展历史概念/产业链/社会热点传播，社媒和历史板块成分仍待补源 |
 | U12 | u12_risk_profile | 公司历史与风险档案 | ✅ v2 完成 | 扩展公司全景、资产/子公司/参股/客户供应链档案；历史点时关系仍待补齐 |
 | U13 | u13_fund_flow | 资金行为与市场资金数据 | 🧪 历史源与生产证据扩展 | 3/5/10/20窗口计算已有；二六三成交额/换手代理字段已交叉核对，非真实主力净流；PR #44含生产者/来源修复，133/133 CI通过，未合入main |
-| U14 | u14_market_feed | 公共行情采集与快照 | 🧪 历史数据与生产者修复并行 | QTrade/Qlib目标样本研究级核验完成，非历史系统消费证明；PR #44含U13/U14修复，133/133 CI通过，未合入main；全市场历史facts/消费receipt仍缺 |
+| U14 | u14_market_feed | 公共行情采集与快照 | 🧪 生产采集已跑通；事实时间与消费回执待完善 | QTrade/Qlib目标样本研究级核验完成，非历史系统消费证明；PR #44含U13/U14修复，133/133 CI通过，未合入main；全市场历史facts/消费receipt仍缺 |
 | U15 | u15_premarket | 盘前外部市场回顾 | ✅ v2 完成 | 外盘源（sina gb_*）已验证 |
 | U16 | u16_warmup | 交易日预热 | ✅ v2 完成 | |
 | U17 | u17_auction | 集合竞价观察 | ✅ v2 完成 | |
@@ -57,8 +57,8 @@
 | U23 | u23_daily_review | 每日策略复盘 | ✅ v2 完成 | 只读池 |
 | U24 | u24_weekly_eval | 每周策略效果评估 | ✅ v2 完成 | |
 | U25 | u25_monthly_review | 每月复盘与升级研究 | ✅ v2 完成 | |
-| U26 | u26_self_learning | A股系统自我学习与案例知识 | 🧪 多AI逐单元研究池第一阶段已实现 | U26统一multi_ai_selection_pool JSONL，按unit_id保存/筛选外部AI逐单元研究结果；校验unit_run_id、unit_research_only、selection_output并拒绝用户推荐字段；test/normal隔离、幂等追加、冲突拒绝；外部AI共享池只读接入、自动逐单元运行、对照报表和OutcomeLabel联动仍待实现；与GPT全局自学习独立 |
-| U27 | u27_notify | 推荐展示与用户通知 | ✅ v2 完成 | |
+| U26 | u26_self_learning | A股系统自我学习与案例知识 | 🧪 多AI逐单元研究池第一阶段已实现；自动学习闭环待接通 | U26统一multi_ai_selection_pool JSONL，按unit_id保存/筛选外部AI逐单元研究结果；校验unit_run_id、unit_research_only、selection_output并拒绝用户推荐字段；test/normal隔离、幂等追加、冲突拒绝；外部AI共享池只读接入、自动逐单元运行、对照报表和OutcomeLabel联动仍待实现；与GPT全局自学习独立 |
+| U27 | u27_notify | 推荐展示与用户通知 | 🧪 公开结论简报已实现；盘中主动外发未接通 | main仅有15:10收盘简报调度；盘中汇总/PushPlus或Server酱微信发送/送达回执未接入。PR #8仅为SMTP邮件适配器且仍Draft。|
 | U28 | u28_pre_layout | 低位反复异动与资金预布局观察 | 🧪 独立研究观察（自动入口已启用） | Top80+全市场快照事件队列；独立watch观察箱、candidate中间层、recommend优先复核箱；推荐默认阈值62且非买入信号；本轮新增代码与测试已由PR #37 Actions Run 51193429043验证成功（unit-tests job success）；PR #37已于2026-12-23合并main（squash `bd8abb5f8f6e4a0f39440856b64022f243cc6ba9`）；CI通过，生产真实观察及跨workflow SQLite回读仍待验收；工作日10:25独立cron/watchdog/dispatch已合入main；等待首次生产schedule回执及跨workflow状态回读 |
 
 **单元职责补充**：U01–U07继续分别解释公司关系、资金、价格位置和筹码等事实，不合并为统一评分；U10–U13提供可复用公共事实，各策略按需读取；U19只追加独立复核意见；U22归档；U23–U26复盘学习。上表状态只反映已有代码/验证，不因新增蓝图自动升级。
@@ -568,3 +568,28 @@
 - 实际审查发现UnitBase仅支持normal/test；传入research会落到生产state.sqlite/.lock，而facts/pool会落入测试池，存在跨模式混用风险。
 - PR #55在PR #42父线上增加fail-closed模式白名单与回归测试，尚未合并。
 - 外部AI执行协议同步加注：test模式仍可能触发core.sources实时请求，不能当成research沙箱；在research runner、冻结快照只读、网络禁用、私有数据排除和U26自动归档实现前，不开放外部AI自动运行。
+
+
+## 2026-12-23 六条工作线并行迭代状态（本PR文档更新）
+
+| 工作线 | 当前已确认事实 | 下一步实施 | 验收边界 |
+|---|---|---|---|
+| A U27交付 | main代码生成Markdown简报；调度只在15:10 afterhours运行；主动微信外发未接通；PR #8 SMTP邮件适配器Draft | 复用现有通知通道/凭证作用域，设计盘中brief、幂等outbox、独立渠道、重试和API回执 | 不读写凭证；不发真实测试消息；配置存在不等于API接受，API接受不等于手机送达 |
+| B U14数据 | 2026-12-23 11:16:37 watchdog回执中U14 success，5583只/56页/0页失败/0对账差，已发布facts；source_timestamp仍missing | 复用PR #31 fact_id/version/消费receipt和PR #51 U14生产者增强，避免重复实现 | 同时验证source时间、采集时间、snapshot身份、各消费单元实际读取版本 |
+| C U26学习 | JSONL研究账本已实现；自动运行、对照、OutcomeLabel、样本外闭环未实现 | 按27.13分阶段实现比较器、能力画像、案例归因和候选升级提案 | 不自动覆盖策略、不以AI投票、不跨系统合并学习库 |
+| D U28预布局 | 11:16 watchdog回执写入5582行全市场快照；基线就绪数0，broad_path仍warming_up | 观察连续交易日同时间槽快照、异动队列和Top80外独立发现 | 不将快照写入量当成发现能力；严格PIT，无未来数据 |
+| E U13/U11证据 | U13当前有25条观察但缺主力净流/龙虎榜；U11板块级热度可用，社媒数据源未接入 | 复用PR #51 U13/U14父线和现有provider审计，扩展可靠来源与降级标签 | 代理指标、单源和未核验叙事明确降级，不冒充真实资金或已证实消息 |
+| F 轻量运行协调 | main已有分组cron/watchdog；PR #52完善终态回执仍Draft | 对齐PR #52并补数据供给/消费、通知和部分失败状态可观测性 | 只负责时钟、补跑、审计、隔离、恢复，不做中央选股或否决 |
+
+### 当前main生产运行证据
+- GitHub Actions Run 51236032767（2026-12-23 schedule，main，normal）在北京时间11:16:37启动；watchdog catchup计划为premarket/daily/prelayout/intraday。
+- U14实际success：5583只，56页成功，0页失败，0对账差，published_to_pool=true；但全市场source_timestamp仍为missing。
+- U01/U02/U06/U09/U13/U18/U19等本轮有success回执；U20为replay=true，不能当实时行情。
+- U28写入5582条全市场快照，但broad_baseline_ready_count=0、broad_path_status=warming_up，尚不能宣称全市场预布局已成熟。
+- U27未在盘中组运行；main的U27代码只生成报告，不主动外发。今天11:29无盘中微信消息与当前代码/调度设计一致，不是U14未启动导致。
+
+### PR依赖与防重复
+- PR #8：SMTP邮件适配器，非微信推送。
+- PR #31：fact身份和消费回执。
+- PR #51/#52/#55：分别是U13/U14、watchdog、research fail-closed的PR #42父线子PR，未合并。
+- PR #38/#39/#54：PIT、蓝图、多AI统一采集仍为Draft；本PR只扩展文档，不将它们标记为生产上线。
