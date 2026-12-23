@@ -23,7 +23,7 @@ class U13FundFlowTests(unittest.TestCase):
         self.flow_records = []
         for day, net in [("2024-08-20", 100), ("2024-08-21", -50), ("2024-08-22", 80)]:
             self.flow_records.append({
-                "symbol": "sh600000", "data_date": day,
+                "symbol": "sh600000", "data_date": day, "source": "eastmoney_stock_moneyflow",
                 "source_available_at": f"{day}T15:00:00+08:00",
                 "collected_at": f"{day}T15:01:00+08:00",
                 "net_amount": net, "turnover_amount": 1000,

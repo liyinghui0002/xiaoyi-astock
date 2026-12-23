@@ -28,7 +28,7 @@ class U14MarketFeedTests(unittest.TestCase):
         def write_fact(kind, payload, **kwargs):
             writes.append((kind, payload, kwargs))
             return {"kind": kind}
-        with patch("units.u14_market_feed.facts.read_fact", return_value=None), \
+        with patch("units.u14_market_feed.facts.read_fact", return_value={"quality": {"next_cursor": 1}, "payload": []}), \
              patch("units.u14_market_feed.facts.write_fact", side_effect=write_fact), \
              patch("units.u14_market_feed.now_sh",
                    return_value=datetime(2024, 8, 23, 16, 0, tzinfo=timezone(timedelta(hours=8)))), \
