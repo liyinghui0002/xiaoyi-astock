@@ -1,0 +1,48 @@
+name: AkShare seven-stock turnover cross-check
+
+on:
+  push:
+    branches:
+      - gpt/qlib-seven-stock-export-20261223
+    paths:
+      - "scripts/probe_akshare_seven_stock_turnover.py"
+      - ".github/workflows/akshare-turnover-crosscheck.yml"
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  crosscheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download pinned Qlib and QTrade research artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: qlib-seven-stock-pit-inputs
+          run-id: 51220692028
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: qlib_inputs
+      - uses: actions/download-artifact@v4
+        with:
+          name: seven-stock-delayed-entry-outcomes
+          run-id: 51208775853
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: qtrade_inputs
+      - name: Install pinned AkShare provider
+        run: python -m pip install --disable-pip-version-check akshare==1.20.74
+      - name: Fetch Eastmoney historical turnover and compare price paths
+        run: python scripts/probe_akshare_seven_stock_turnover.py
+      - name: Upload source cross-check report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: akshare-seven-stock-turnover-crosscheck
+          path: ci_artifacts/akshare_seven_stock_turnover_crosscheck.json
+          if-no-files-found: warn
+          retention-days: 7
