@@ -236,7 +236,7 @@ P1：
 - Run 51208775853 SUCCESS；代码SHA 0669108a084e3bce24cf14f14cc78cec048a1b8e；170个唯一as_of、287个股票—交易日样本，U03/U06各170次mode=test均success。
 - 生成1,435条PROXY_RECONSTRUCTION标签：T+1/T+3/T+5/T+10/T+20各287条；PIT时间校验1,435 accepted、0 rejected；evaluation_as_of=2026-11-20T23:59:59+08:00。
 - Artifact 17611770304，含seven_stock_t20_t20_proxy_replay.json与proxy_outcome_labels.jsonl。
-- PIT CI Run 51208993316 SUCCESS（68项分组测试）；U28 isolated tests Run 51208993207 SUCCESS（107/107）。
+- PIT CI Run 51209768053 SUCCESS（68项分组测试）；U28 isolated tests Run 51209768209 SUCCESS（107/107）。
 
 ### 七股锚点结果
 
