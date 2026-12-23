@@ -431,3 +431,12 @@
 - **002467运行回执核验**：2026-12-21 AkShare换手38.04% vs U13私有记录38.04068%，差0.00068个百分点；成交额差0.03元；涨幅6.47% vs 6.468%。这验证U13量价字段高度一致，但不补足主力净流入/龙虎榜证据。
 - **边界**：仅7个目标股票有完整历史换手率，不能据此给4,422/5,490只全市场股票计算完整U06分数/排名；全套数据仍为PROXY_RECONSTRUCTION，不证明小艺历史采集/消费，也不证明策略有效。
 - **下一步**：先做七股target-only U06评分诊断并标明universe_partial；并行评估将Eastmoney历史turnover字段纳入U14可选来源。全市场排名必须等全市场覆盖，不得用7股排名冒充全市场排名。
+
+
+## PIT/U28适配器测试夹具纠正（2026-12-23，非生产故障）
+
+- **失败运行**：PIT CI Run 51228373882 / Job 158235357396；新增 `test_u28_pit_adapter.py` 时在构造U28PreLayout(mode=test)阶段出现 `sqlite3.OperationalError: unable to open database file`。
+- **根因**：测试将 `core.unit.unit_dir` 替换为临时路径函数，但没有先创建对应单元目录；UnitStore按契约直接连接SQLite文件，故测试夹具路径不存在。
+- **修复**：测试夹具的 `isolated_unit_dir` 先 `mkdir(parents=True, exist_ok=True)`，再返回路径；没有修改U28生产逻辑、UnitStore或生产状态。
+- **复验**：PIT push Run 51228466088 SUCCESS；PR validation Run 51228472695 SUCCESS；U28 isolated Run 51228472701 SUCCESS（108/108）。
+- **性质与边界**：这是研究测试夹具缺陷，不是生产运行故障；保留失败Run作为历史记录。由于全局ERRORS编号登记表目前在父线PR #42且其E编号尚待跨分支统一，本次先按测试夹具纠正记录，合并前必须按 `docs/error-id-registry.md` 最新版统一编号，不在旧分支擅自复用编号。
