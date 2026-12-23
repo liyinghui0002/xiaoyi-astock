@@ -476,4 +476,23 @@
 - U26只有`evidence_level=validated_pit_outcome`的success/fail才视为终态；旧版本无证据等级的成功/失败不再信任。
 - 测试/生产状态隔离：`cases.test.jsonl`与`pit_outcomes.test.jsonl`独立于生产文件。新pool输出published_at带Asia/Shanghai时区；旧无时区记录不猜时区，保持pending。
 - **精确CI**：Run `51199828043` / Job `158139771735`，tested SHA `d849e749c9e6a4982437313abec764ee020b4709` SUCCESS，53/53（PIT引擎25、ReplayContext 15、同步回放2、证据完整性3、UnitBase适配器2、U26/OutcomeLabel 6）。
-- **仍未完成**：真实OutcomeLabel自动生成/写入生产账本、历史推荐published_at回补、U03/U06真实历史数据逐日回放、完整点时universe/退市/板块/资金/公告数据、交易成本和样本外walk-forward。U26目前是安全消费端，账本没有数据时不会编造学习结果。
+- **仍未完成**：真实OutcomeLabel自动生成/写入生产账本、历史推荐published_at回补、U03/U06严格归档/公开可用时间历史数据回放、完整点时universe/退市/板块/资金/公告数据、交易成本和样本外walk-forward。U26目前是安全消费端，账本没有数据时不会编造学习结果。
+
+
+## 十二-J. 七股T-20至T+20 U03/U06逐日代理回放（2026-12-23）
+
+- **回放范围**：大众交通600611（2024-07-16）、四川长虹600839（2024-08-19）、拓维信息002261（2024-08-23）、常山北明000158（2024-09-18）、日出东方603366（2024-11-20）、葫芦娃605199（2024-11-26）、九阳股份002242（2025-11-13）；每只股票锚点前后各20个交易日，共287个股票—交易日样本、170个唯一数据日。
+- **数据与运行**：QTrade 2022—2026五个年度分片5,226,804行，SHA逐文件校验；Actions Run 51202798407 / Job 158149797015 SUCCESS；代码SHA 615fea8108fd774eb42ae8a2547d3700622c72de；U03/U06各170次mode=test运行全部success；artifact 17609201220，SHA256 31fd80d55fc7c32f5c6ef89af3c3dea05d7bc75a5aa6e60b1fb33d8b38f1de69。
+- **时间纪律**：QTrade声明historical_pit_certified=false且historical_available_at=null；170个截面全部PROXY_RECONSTRUCTION，STRICT_ARCHIVED=0、PUBLIC_RECONSTRUCTION=0。每个数据日D的收盘数据仅按显式假设在下一交易日09:30可用，策略as_of为下一交易日09:35；没有伪造D日15:00来源可用时间。代码模式current_rules_counterfactual，不证明历史系统当时消费。
+- **锚点结果**：
+  - 大众交通：U03成交额门rank23、recommend 77.1；U06硬门rank10/Top40；T+20收盘+89.39%，MFE+128.98%、MAE-5.10%。
+  - 四川长虹：U03 rank11、raw首次进入66.0；U06 rank15/Top40；T+20+1.28%，MFE+13.01%、MAE-2.99%。
+  - 拓维信息：U03 rank22、raw首次进入59.5；U06 rank20/Top40；T+20+27.22%，MFE+41.30%、MAE-1.02%。
+  - 常山北明：U03 rank2、watch 59.7；U06 rank14/Top40；T+20+152.35%，MFE+195.73%、MAE-2.52%。
+  - 日出东方：U03 rank57、recommend 80.0；U06 rank74/未进Top40；T+20+27.44%，MFE+93.43%、MAE+6.57%。
+  - 葫芦娃：U03 rank274/未进Top60；U06 rank39/Top40；T+20+14.23%，MFE+77.18%、MAE-0.35%。
+  - 九阳股份：U03 rank606/未进Top60；U06 rank35/Top40；T+20-5.88%，MFE+14.38%、MAE-8.05%。
+- **限制**：U06缺历史换手率/流通市值，故只报告硬门排名，不解释分数和分箱；QTrade覆盖4,422只证券，不证明全A/退市/ST/历史板块完整；未计交易成本、滑点、涨跌停成交约束。U01/U10/U11/U12/U13及历史筹码证据未覆盖完整七股，尤其葫芦娃、日出东方、九阳股份缺多单元资料；不得把代理结果当作严格盲测。
+- **错误闭环**：首轮Run 51202528573因sqlite3.Row被当作dict而中断；按E-57修复后Run 51202798407成功。错误原因、修复和防复发规则已写入ERRORS E-57。
+- **分支边界**：仅研究分支与PR #38 Draft；未合并main、未修改生产状态库、shared_pool、schedule或真实交易行为。
+- **下一步**：建立七股逐日多单元证据矩阵；补齐U01历史板块/成分、U10公告首次披露、U11舆情首次传播、U12公司资产与业务时点、U13资金3/5/10/20日序列；先补能核验的公开发布时间，未知继续UNKNOWN，不用代理字段冒充严格数据。
