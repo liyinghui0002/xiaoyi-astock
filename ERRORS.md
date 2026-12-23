@@ -338,3 +338,13 @@
 - **修复**：改为读取`row.keys()`并按键索引；对可选字段先检查键是否存在，避免假设SQLite行对象实现dict接口。
 - **修复后验证**：修复提交`615fea8108fd774eb42ae8a2547d3700622c72de`；Actions Run `51202798407` / Job `158149797015` SUCCESS，完成7组各41个交易日窗口、170个唯一as-of截面，U03/U06各170次测试模式调用全部success；artifact `17609201220`，ZIP SHA256 `31fd80d55fc7c32f5c6ef89af3c3dea05d7bc75a5aa6e60b1fb33d8b38f1de69`。精确测试代码SHA为`615fea8108fd774eb42ae8a2547d3700622c72de`。
 - **防复发规则**：跨层读取UnitStore/SQLite返回值前先核对真实类型与字段契约；测试/回放脚本同时覆盖sqlite3.Row和普通dict输入，不可凭外观假设对象方法。
+
+
+## E-58：多单元证据时间校验器遇到unknown时间占位符时未受控报错（2026-12-23）
+
+- **失败运行**：PIT CI Run 51203924166 / Job 158153545118；U28 isolated unit tests Run 51203924092 / Job 158153544390。两项均在ReplayEvidenceTemporalIntegrityTests失败，PIT引擎、ReplayContext及其他单元测试本身通过。
+- **错误**：u13_fund_flow.json新增日出东方龙虎榜点观察将source_available_at写为字符串unknown；validate_replay_evidence.day()直接调用date.fromisoformat，抛出ValueError，未将非法时间作为可诊断校验错误返回。
+- **根因**：证据层允许保留“首次发布时间未知”的研究事实，但校验器未处理非法/未知时间值；同时未知时间不能被当作历史可用时间。
+- **修复**：该记录改为本次首次核验日2026-12-23并标记excluded_from_as_of=true、availability_basis=first_verified_in_research_on_2026-12-23；不会进入2024-11-21截面。U14三条QTrade代理记录的case.as_of同步改为下一交易日决策日期。校验器增加ISO日期解析失败的结构化错误，新增unknown时间回归测试。
+- **验证状态**：代码修复提交19eba1aef568fa889ea0a31ccf60bed0a85a3a87，测试提交03d62d84ab482e130858380300a6d6b6d70f5b36；完整Chronology/PIT/U28重跑待回执。
+- **防复发规则**：未知来源时间只能保留为UNKNOWN并排除对应历史as_of，不能填成data_date或随意猜时间；校验器必须把无效时间转成明确错误，不得因解析异常中断整个诊断流程。
