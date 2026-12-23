@@ -148,8 +148,28 @@ def read_feedback(path: str | Path, *, unit_id: str | None = None) -> list[dict[
     return rows
 
 
+def _normalize_symbol(value: Any) -> str | None:
+    """Normalize common A-share ticker spellings to the six-digit exchange code."""
+    code = str(value or "").strip().upper().replace(" ", "")
+    if not code:
+        return None
+    for prefix in ("SHSE.", "SZSE.", "BSE.", "SH.", "SZ.", "BJ."):
+        if code.startswith(prefix):
+            code = code[len(prefix):]
+            break
+    for suffix in (".SHSE", ".SZSE", ".SH", ".SZ", ".BJ", ".SS"):
+        if code.endswith(suffix):
+            code = code[:-len(suffix)]
+            break
+    for prefix in ("SH", "SZ", "BJ"):
+        if code.startswith(prefix):
+            code = code[len(prefix):]
+            break
+    return code if len(code) == 6 and code.isdigit() else None
+
+
 def _symbol_set(value: Any) -> set[str]:
-    """Extract symbols from the documented per-unit research output shape."""
+    """Extract and normalize A-share symbols from documented per-unit output shapes."""
     rows: list[Any] = []
     if isinstance(value, list):
         rows = value
@@ -162,18 +182,19 @@ def _symbol_set(value: Any) -> set[str]:
                 rows.extend(child)
             elif isinstance(child, (str, dict)):
                 rows.append(child)
+        boxes = value.get("boxes")
+        if isinstance(boxes, dict):
+            for child in boxes.values():
+                if isinstance(child, list):
+                    rows.extend(child)
+                elif isinstance(child, (str, dict)):
+                    rows.append(child)
     out: set[str] = set()
     for item in rows:
         symbol = item if isinstance(item, str) else item.get("symbol") if isinstance(item, dict) else None
-        if not symbol:
-            continue
-        code = str(symbol).strip().upper()
-        for prefix in ("SH", "SZ", "BJ"):
-            if code.startswith(prefix) and len(code) > 2:
-                code = code[2:]
-                break
-        if code:
-            out.add(code)
+        normalized = _normalize_symbol(symbol)
+        if normalized:
+            out.add(normalized)
     return out
 
 
@@ -191,32 +212,65 @@ def build_unit_comparison(feedback: dict[str, Any],
     same_day = [r for r in unit_output_history
                 if str(r.get("unit_id") or unit_id) == unit_id
                 and _date_key(r.get("data_date") or r.get("published_at")) == as_of_day]
-    unit_record = max(same_day, key=lambda r: str(r.get("published_at") or "")) if same_day else None
     fb_context = feedback.get("market_context") or {}
     fb_snapshot = feedback.get("snapshot_id") or fb_context.get("snapshot_id")
-    fb_facts = {str(x) for x in (feedback.get("fact_ids") or []) if x}
-    unit_payload = (unit_record or {}).get("payload") or {}
-    unit_snapshot = (unit_record or {}).get("snapshot_id") or unit_payload.get("snapshot_id")
-    unit_facts = {
-        str(x) for x in ((unit_record or {}).get("fact_ids")
-                         or (unit_record or {}).get("consumed_fact_ids")
-                         or unit_payload.get("fact_ids")
-                         or unit_payload.get("consumed_fact_ids")
-                         or []) if x
+    fb_facts = {
+        str(x) for x in (feedback.get("fact_ids") or feedback.get("consumed_fact_ids")
+                         or fb_context.get("fact_ids") or []) if x
     }
+
+    def output_snapshot(record: dict[str, Any]) -> Any:
+        payload = record.get("payload") or {}
+        return record.get("snapshot_id") or payload.get("snapshot_id")
+
+    def output_facts(record: dict[str, Any]) -> set[str]:
+        payload = record.get("payload") or {}
+        return {
+            str(x) for x in (record.get("fact_ids") or record.get("consumed_fact_ids")
+                             or payload.get("fact_ids") or payload.get("consumed_fact_ids")
+                             or []) if x
+        }
+
+    # Prefer an exact identity match over the latest same-day run. A later run on
+    # the same date may use a different snapshot and must not hide an earlier match.
+    snapshot_matches = [r for r in same_day
+                        if fb_snapshot and output_snapshot(r)
+                        and str(fb_snapshot) == str(output_snapshot(r))]
+    fact_matches = [r for r in same_day if fb_facts and output_facts(r) == fb_facts]
+    if snapshot_matches:
+        unit_record = max(snapshot_matches, key=lambda r: str(r.get("published_at") or ""))
+    elif fact_matches:
+        unit_record = max(fact_matches, key=lambda r: str(r.get("published_at") or ""))
+    else:
+        unit_record = max(same_day, key=lambda r: str(r.get("published_at") or "")) if same_day else None
+
+    unit_payload = (unit_record or {}).get("payload") or {}
+    unit_snapshot = output_snapshot(unit_record or {})
+    unit_facts = output_facts(unit_record or {})
+    snapshot_match = (str(fb_snapshot) == str(unit_snapshot)
+                      if fb_snapshot and unit_snapshot else None)
+    fact_set_match = (fb_facts == unit_facts if fb_facts and unit_facts else None)
     if not as_of_day:
         alignment = "as_of_missing"
+        alignment_basis = None
     elif not unit_record:
         alignment = "no_same_day_unit_output"
-    elif fb_snapshot and unit_snapshot and str(fb_snapshot) != str(unit_snapshot):
-        alignment = "snapshot_mismatch"
-    elif fb_facts and unit_facts and fb_facts != unit_facts:
-        alignment = "fact_set_mismatch"
-    elif (fb_snapshot and unit_snapshot and str(fb_snapshot) == str(unit_snapshot)) or (
-            fb_facts and unit_facts and fb_facts == unit_facts):
+        alignment_basis = None
+    elif snapshot_match is True:
         alignment = "strict"
+        alignment_basis = "snapshot_id"
+    elif fact_set_match is True:
+        alignment = "strict"
+        alignment_basis = "fact_ids"
+    elif fb_snapshot and unit_snapshot:
+        alignment = "snapshot_mismatch"
+        alignment_basis = None
+    elif fb_facts and unit_facts:
+        alignment = "fact_set_mismatch"
+        alignment_basis = None
     else:
         alignment = "date_only_unverified"
+        alignment_basis = None
 
     ai_symbols = _symbol_set(feedback.get("selection_output"))
     unit_by_box = {
@@ -245,6 +299,11 @@ def build_unit_comparison(feedback: dict[str, Any],
         "snapshot_id": fb_snapshot,
         "xiaoyi_snapshot_id": unit_snapshot,
         "alignment": alignment,
+        "alignment_basis": alignment_basis,
+        "snapshot_match": snapshot_match,
+        "fact_set_match": fact_set_match,
+        "ai_fact_ids": sorted(fb_facts),
+        "xiaoyi_fact_ids": sorted(unit_facts),
         "strictly_comparable": alignment == "strict",
         "ai_symbols": sorted(ai_symbols),
         "xiaoyi_symbols": sorted(unit_symbols),
