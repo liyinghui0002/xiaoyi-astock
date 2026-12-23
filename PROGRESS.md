@@ -58,7 +58,7 @@
 | U23 | u23_daily_review | 每日策略复盘 | ✅ v2 完成 | 只读池 |
 | U24 | u24_weekly_eval | 每周策略效果评估 | ✅ v2 完成 | |
 | U25 | u25_monthly_review | 每月复盘与升级研究 | ✅ v2 完成 | |
-| U26 | u26_self_learning | 自我学习与案例知识 | 🧪 PIT标签消费与多AI反馈入口并行开发 | PIT OutcomeLabel安全消费端已接入；同步新增U26私有追加式AI反馈入口，保留原始意见/候选/替换/多空理由/证据/as_of/版本；自动模型连接与对照报表未接通 |
+| U26 | u26_self_learning | 自我学习与案例知识 | 🧪 PIT标签消费与多AI逐单元研究池并行 | PIT OutcomeLabel安全消费端与U26统一multi_ai_selection_pool JSONL研究池并行；按unit_id保存/筛选AI逐单元输出，unit_research_only并拒绝用户推荐；test/normal隔离；外部AI共享池读取、自动逐单元运行、对照报表及OutcomeLabel联动待实现 |
 | U27 | u27_notify | 推荐展示与用户通知 | ✅ v2 完成 | |
 | U28 | u28_pre_layout | 低位反复异动与资金预布局观察 | 🧪 独立研究观察（自动入口已启用） | Top80+全市场快照事件队列；独立watch观察箱、candidate中间层、recommend优先复核箱；推荐默认阈值62且非买入信号；本轮新增代码与测试已由PR #37 Actions Run 51193429043验证成功（unit-tests job success）；PR #37已于2026-12-23合并main（squash `bd8abb5f8f6e4a0f39440856b64022f243cc6ba9`）；CI通过，生产真实观察及跨workflow SQLite回读仍待验收；工作日10:25独立cron/watchdog/dispatch已合入main；等待首次生产schedule回执及跨workflow状态回读 |
 
@@ -613,3 +613,9 @@
 - 与PR #39同步：U26私有统一研究池按unit_id保存其他AI按U01–U28相同小单元逻辑产生的独立选股研究输出；每条记录包含unit_run_id/as_of/模型策略版本/selection_output/evidence。
 - 研究池与shared_pool公共输入、PIT OutcomeLabel账本、业务单元私有状态及用户推荐池分离；AI不得向用户做买卖推荐，不投票、不融合、不覆盖单元判断。
 - 外部AI自动读取shared_pool、逐单元运行调度、结果自动采集和差异/OutcomeLabel分析尚未接通。
+
+### 2026-12-23 外部多AI逐单元研究池（PR #38，未合入main）
+
+- 与PR #39同步：外部AI只读授权shared_pool公共事实，按小艺适用选股单元逻辑逐单元独立分析，不向用户做推荐；研究输出由U26统一multi_ai_selection_pool按unit_id索引，不写shared_pool、不覆盖单元私有判断。
+- 记录契约要求unit_id、unit_run_id、strategy_version、as_of、submitted_at、output_scope=unit_research_only、selection_output；拒绝非空user_recommendation；保留原始意见、候选、多空理由、证据引用与fact_ids。
+- 外部AI只读接入、自动运行编排、自动采集、逐单元对照报表及OutcomeLabel联动尚未接通。
