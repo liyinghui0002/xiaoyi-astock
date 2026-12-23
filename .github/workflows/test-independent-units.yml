@@ -8,6 +8,8 @@ on:
       - "units/**"
       - "tests/**"
       - "registry.py"
+      - "docs/**"
+      - "**/*.md"
       - ".github/workflows/test-independent-units.yml"
   push:
     branches:
