@@ -257,6 +257,24 @@ def process_outbox(root: str | Path, env: dict[str, str] | None = None,
             message = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
             continue
+        if message.get("status") == "sending":
+            # A previous worker may have stopped after the request began but before its receipt was saved.
+            # Never resend that same channel: classify it as unknown and advance to the next channel.
+            index = int(message.get("next_channel_index", 0))
+            attempts = message.setdefault("attempts", [])
+            if attempts and attempts[-1].get("status") == "sending":
+                attempts[-1].update({"status": "unknown", "receipt_at": _now(),
+                                     "error_type": "worker_interrupted"})
+            elif index < len(CHANNELS):
+                attempts.append({
+                    "attempt_id": str(uuid.uuid4()), "message_id": message["message_id"],
+                    "channel": CHANNELS[index], "attempted_at": _now(),
+                    "receipt_at": _now(), "status": "unknown",
+                    "error_type": "worker_interrupted",
+                })
+            message["next_channel_index"] = min(index + 1, len(CHANNELS))
+            message["status"] = "queued"
+            _atomic_json(path, message)
         if message.get("status") != "queued":
             continue
         message["status"] = "sending"
