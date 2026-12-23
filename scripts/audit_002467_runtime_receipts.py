@@ -15,7 +15,7 @@ SHARED_ROOT = ROOT / "data" / "shared_pool"
 START = "2026-12-09"
 END = "2026-12-22"
 TERMS = ("002467", "二六三")
-DATE_RE = re.compile(r"20\\d{2}-\\d{2}-\\d{2}")
+DATE_RE = re.compile(r"20\d{2}-\d{2}-\d{2}")
 TEXT_TYPES = ("TEXT", "CHAR", "CLOB", "JSON")
 
 
