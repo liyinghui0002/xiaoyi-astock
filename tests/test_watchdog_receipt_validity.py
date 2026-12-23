@@ -1,9 +1,45 @@
 """Regression tests for watchdog receipt validity and per-group catch-up."""
 
+import importlib.util
+import sys
 from datetime import datetime
+from pathlib import Path
+from types import ModuleType
 from unittest.mock import patch
 
-from ci import run_group
+
+def _load_run_group():
+    # Isolate the scheduler module from production unit imports and external data
+    # adapters; these tests exercise only pure receipt/catch-up logic.
+    core = ModuleType("core")
+    core.__path__ = []
+    calendar = ModuleType("core.calendar")
+    calendar.is_trade_day = lambda: True
+    clock = ModuleType("core.clock")
+    clock.now_iso = lambda: "2026-12-23T10:00:00+08:00"
+    clock.now_sh = lambda: datetime(2026, 12, 23, 10, 0)
+    clock.trading_phase = lambda: "intraday"
+    config = ModuleType("core.config")
+    config.ensure_dirs = lambda: None
+    registry = ModuleType("registry")
+    registry.UNITS = {}
+
+    modules = {
+        "core": core,
+        "core.calendar": calendar,
+        "core.clock": clock,
+        "core.config": config,
+        "registry": registry,
+    }
+    path = Path(__file__).resolve().parents[1] / "ci" / "run_group.py"
+    spec = importlib.util.spec_from_file_location("watchdog_run_group_under_test", path)
+    module = importlib.util.module_from_spec(spec)
+    with patch.dict(sys.modules, modules):
+        spec.loader.exec_module(module)
+    return module
+
+
+run_group = _load_run_group()
 
 
 def _receipts(group):
