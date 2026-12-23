@@ -18,7 +18,8 @@
           "limitations": "非交易所真实账户身份；本条为单日，不足以计算3/5/10/20日序列。",
           "collected_at": "2026-12-23"
         }
-      ]
+      ],
+      "decision_as_of": "2024-07-18T09:35:00+08:00"
     },
     {
       "symbol": "002261",
@@ -44,7 +45,8 @@
           "limitations": "龙虎榜披露/媒体复盘属于当日收盘后信息，不能用于当日盘中截面。",
           "collected_at": "2026-12-23"
         }
-      ]
+      ],
+      "decision_as_of": "2024-08-26T09:35:00+08:00"
     },
     {
       "symbol": "600839",
@@ -70,7 +72,8 @@
           "limitations": "收盘后数据；不可倒灌盘中。",
           "collected_at": "2026-12-23"
         }
-      ]
+      ],
+      "decision_as_of": "2024-08-26T09:35:00+08:00"
     },
     {
       "symbol": "000158",
@@ -105,7 +108,8 @@
           "limitations": "收盘后发布；单日估算，不是3/5/10/20日序列。",
           "collected_at": "2026-12-23"
         }
-      ]
+      ],
+      "decision_as_of": "2026-09-22T09:35:00+08:00"
     },
     {
       "symbol": "600611",
@@ -122,7 +126,8 @@
           "credibility": "media_lhb_and_vendor_flow_estimate",
           "limitations": "龙虎榜营业部净额与供应商主力资金估算是不同口径，不能相加或视为真实账户全量资金。"
         }
-      ]
+      ],
+      "decision_as_of": "2024-07-22T09:35:00+08:00"
     },
     {
       "symbol": "600611",
@@ -139,7 +144,8 @@
           "credibility": "media_lhb_and_vendor_flow_estimate",
           "limitations": "龙虎榜营业部净额仅覆盖上榜席位；供应商资金分层是成交分类估算。"
         }
-      ]
+      ],
+      "decision_as_of": "2024-07-26T09:35:00+08:00"
     },
     {
       "symbol": "600611",
@@ -156,7 +162,8 @@
           "credibility": "vendor_estimate",
           "limitations": "仅日频估算；未取得精确发布时间，按日期级保守处理。"
         }
-      ]
+      ],
+      "decision_as_of": "2024-07-31T09:35:00+08:00"
     },
     {
       "symbol": "605199",
@@ -173,7 +180,8 @@
           "collected_at": "2026-12-23",
           "limitations": "该系列在12-02 09:32才公开，绝不可用于11-26锚点或此前任何截面；‘主力资金’是供应商分类估算，不代表真实账户身份；不与龙虎榜营业部净额相加。"
         }
-      ]
+      ],
+      "decision_as_of": "2024-12-02T09:35:00+08:00"
     },
     {
       "symbol": "603366",
@@ -193,7 +201,8 @@
           "excluded_from_as_of": true,
           "availability_basis": "first_verified_in_research_on_2026-12-23"
         }
-      ]
+      ],
+      "decision_as_of": "2024-11-21T09:35:00+08:00"
     },
     {
       "symbol": "002242",
@@ -210,7 +219,8 @@
           "collected_at": "2026-12-23",
           "limitations": "不可回填至2025-11-13 09:35；机构/北向席位净额不是全市场资金流，也不是3/5/10/20日全序列。"
         }
-      ]
+      ],
+      "decision_as_of": "2025-11-17T09:35:00+08:00"
     }
   ],
   "external_dataset_candidates": [
