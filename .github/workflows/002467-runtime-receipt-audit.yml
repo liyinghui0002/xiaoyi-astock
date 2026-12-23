@@ -25,6 +25,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Test date-window filtering before scanning
+        run: python -m unittest discover -s tests -p "test_002467_runtime_receipts.py" -v
       - name: Read per-unit SQLite receipts without modifying runtime-data
         run: python scripts/audit_002467_runtime_receipts.py
       - name: Upload read-only audit report
