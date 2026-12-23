@@ -133,7 +133,9 @@ class U13FundFlow(UnitBase):
                     del merged[key]
                 for record in daily_rows:
                     normalized = {
-                        **record, "collected_at": now_sh().isoformat(),
+                        **record, "symbol": symbol,
+                        "data_date": str(record.get("data_date") or record.get("trade_date") or ""),
+                        "collected_at": now_sh().isoformat(),
                         "vendor": record.get("vendor") or ("eastmoney" if provider == "eastmoney_stock_moneyflow" else "sina"),
                     }
                     key = (str(symbol), str(normalized.get("data_date")), str(normalized.get("source")))
