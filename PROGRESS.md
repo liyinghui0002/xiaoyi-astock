@@ -575,13 +575,13 @@
 - 边界：只证明合成PIT输入到U28现有分析入口可运行、test状态隔离和回放时钟/网络边界；不证明历史真实发现、全市场历史证据完整、策略有效或生产schedule稳定。
 - 新增U05市场生态、U06妖股雷达的共享adapter独立回归：两者分别以自己的UnitBase(mode=test)、同一as_of公共market_all事实、独立manifest/参数SHA执行；PIT Run 51229044135 SUCCESS，PR Run 51229051618 SUCCESS，U28 isolated suite Run 51229051537 SUCCESS（109/109）。
 - 新增U01龙头、U02补涨龙、U03老龙头的真实UnitBase PIT adapter回归：U01/U02通过板块成员与K线source fixture，U03通过历史K线source fixture；与U05/U06/U28合计6个业务单元已有adapter合成接入测试。PIT Run 51229571944 SUCCESS；PR Run 51229579144 SUCCESS；U28 isolated Run 51229579179 SUCCESS（111/111）。
-- **仍未完成**：U03/U06七股历史回放脚本当前仍有直接构造ReplayContext的旧调用路径，尚未统一改为manifest→PITBacktestEngine→run_unit_with_pit；adapter测试通过不代表旧脚本已迁移。下一步先把这条实际脚本路径统一，再补U04/U07和U28历史盲测。
+- **状态更新（2026-12-23）**：U03/U06七股代理回放脚本与U10–U13多单元锚点回放脚本均已改走逐单元manifest adapter；U10–U13锚点workflow Run 51231598054 SUCCESS。U03/U06代理回放仍待Run 51231598152完成。下一步补U04/U07各自PIT adapter历史输入，并扩展U28多阶段历史证据与盲测。
 
 ### 2026-12-23 多AI反馈入口与PIT U26协调（PR #38，未合入main）
 
 - 与PR #39同步新增 `core/ai_feedback.py`、`tests/test_ai_feedback.py`，并在本分支PIT版U26保留同一 `submit_ai_feedback()` / `read_ai_feedback()` 私有入口，避免后续PIT标签升级时丢失多AI意见入口。
 - U26的PIT OutcomeLabel消费逻辑与AI反馈账本职责分离：反馈不进入标签特征、不自动形成胜负标签、不改变各单元判断。
-- 本分支代码提交后需以最新HEAD CI回执验证；PR #38与#39的U26/PROGRESS存在文件重叠，后续集成必须内容级合并，不可整文件覆盖。
+- 本分支PIT CI与U28 isolated tests已验证：Run 51231608004 / 51231607888（SHA 22e3c320...）SUCCESS；随后更高HEAD Run 51231634817 / 51231634909（SHA 52904725...）SUCCESS。PR #38与#39的U26/PROGRESS存在文件重叠，后续集成必须内容级合并，不可整文件覆盖。
 
 
 ### 2026-12-23 U03/U06七股回放入口迁移（PR #38，未合入main）
@@ -591,9 +591,9 @@
 - 本轮Actions运行已触发，等待精确HEAD的PIT/回放工作流回执；该迁移只修正统一入口，不代表七股代理样本已成为严格归档盲测。
 - `scripts/replay_seven_stock_multiunit_anchor.py` 中U10–U13也已改为逐单元manifest adapter，证据按各自历史fact分项冻结；首次入口CI暴露换行转义错误E-72，已修复并等待修复后精确HEAD的锚点回放回执。
 
-- E-72记录：U10–U13锚点脚本首轮PIT adapter迁移的字面量换行转义错误；修复提交 `4b59914af7d329627a327a27003e4b6960c6b517`，后续CI回执待回读。
+- E-72记录：U10–U13锚点脚本首轮PIT adapter迁移的字面量换行转义错误；修复提交 `4b59914af7d329627a327a27003e4b6960c6b517`；后续U10–U13锚点回放Run `51231598054` SUCCESS。
 
-- E-73记录：U03/U06与U10–U13的PIT adapter首次迁移因重新生成fact_id/collected_at而被正确拒绝；已修复为沿用原始fact元数据（U03/U06提交 `458252c8bda6c5f03e0572ac02c8d71889e02a94`；U10–U13提交 `8c439c728b702de9af173d0fde067fabe2c2a490`），回放workflow回执待验。
+- E-73记录：U03/U06与U10–U13的PIT adapter首次迁移因重新生成fact_id/collected_at而被正确拒绝；已修复为沿用原始fact元数据（U03/U06提交 `458252c8bda6c5f03e0572ac02c8d71889e02a94`；U10–U13提交 `8c439c728b702de9af173d0fde067fabe2c2a490`），U10–U13锚点回放Run `51231598054` SUCCESS；U03/U06代理回放仍待Run `51231598152`完成。
 
 - U26反馈账本追加校验：`content_sha256`作为存储元数据由系统生成；test模式使用独立 `ai_feedback.test.jsonl`，不污染正式反馈文件。新增回归测试覆盖读回后幂等重提及test/normal文件隔离。
-- E-74记录：U03/U06迁移后报告仍引用旧 `u03_ctx`；已改从PIT adapter回执读取网络边界并记录manifest SHA，修复提交 `22e3c3203416e33e6432aa68a812064deb2cea04`，待回放CI。
+- E-74记录：U03/U06迁移后报告仍引用旧 `u03_ctx`；已改从PIT adapter回执读取网络边界并记录manifest SHA，修复提交 `22e3c3203416e33e6432aa68a812064deb2cea04`；U10–U13锚点回放Run `51231598054` SUCCESS，U03/U06代理回放Run `51231598152`仍在运行。
