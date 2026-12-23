@@ -45,7 +45,7 @@ jobs:
               ("sina_moneyflow_rank",
                lambda: sina_moneyflow_rank(num=5)),
               ("sina_moneyflow_history",
-               lambda: sina_stock_moneyflow_history(symbol, limit=5)),
+               lambda: sina_stock_moneyflow_history(symbol, limit=120)),
           )
           for name, call in probes:
               try:

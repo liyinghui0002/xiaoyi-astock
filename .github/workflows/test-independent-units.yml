@@ -49,11 +49,11 @@ jobs:
               ("eastmoney_daily_fund_flow",
                lambda: eastmoney_stock_moneyflow("sh600000", limit=5, as_of=today_str())),
               ("sina_daily_kline",
-               lambda: sina_kline("sh600000", datalen=5, scale=240)),
+               lambda: sina_kline("sh600000", datalen=120, scale=240)),
               ("sina_moneyflow_rank",
                lambda: sina_moneyflow_rank(num=5)),
               ("sina_moneyflow_history",
-               lambda: sina_stock_moneyflow_history("sh600000", limit=5)),
+               lambda: sina_stock_moneyflow_history("sh600000", limit=120)),
           )
           for name, call in probes:
               try:
