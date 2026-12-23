@@ -246,13 +246,13 @@ def manifest_for_unit(day: str, next_day: str, fact: dict, fixtures: dict,
     collected = iso_now()
     fact_value = dict(fact)
     evidence = [EvidenceRecord(
-        evidence_id=f"qtrade-market-all:{day}:{unit.unit_id}",
+        evidence_id=fact_value["fact_id"],
         symbol=FACT_SYMBOL, field="fact:market_all", value=fact_value,
         data_date=day, source_family="QTrade retrospective daily dataset",
         source_ref=DATASET_REF, source_available_at=fact["source_available_at"],
         availability_basis=AvailabilityBasis.CONSERVATIVE_POLICY_PROXY.value,
-        timestamp_precision="trading_date", collected_at=collected,
-        first_seen_at=collected, payload_sha256=canonical_sha256(fact_value),
+        timestamp_precision="trading_date", collected_at=fact_value["collected_at"],
+        first_seen_at=fact_value["collected_at"], payload_sha256=canonical_sha256(fact_value),
         value_sha256=canonical_sha256(fact_value), assumption_ref=ASSUMPTION_REF,
     )]
     for url, fixture in fixtures.items():
