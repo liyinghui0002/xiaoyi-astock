@@ -390,3 +390,12 @@
 - **实际成交边界**：这仍不是09:35可成交价；若要测量实际09:35入场，必须补齐分钟级价格/成交量数据。当前日线代理只能证明延迟收盘入场假设下的结果。
 - **验证状态**：修复代码已提交，U03/U06全量170个as_of重跑及OutcomeLabel时间测试待Actions回执。
 - **防复发**：所有回测必须分开保存signal_as_of、entry_time/price、outcome_start/end、label_available_at；标签未成熟不得评估；outcome数据不得进入策略features。
+
+
+## E-63：OutcomeLabel结果区间时间缺少时区（2026-12-23）
+
+- **失败运行**：PIT CI Run 51208589268、U28 isolated tests Run 51208589261；新增延迟入场标签测试失败，校验返回outcome_start_timezone_required。
+- **根因**：日线bar的outcome_start/outcome_end只写YYYY-MM-DD，OutcomeLabel契约要求明确时区的时间点，不能用日期字符串猜测日内时间。
+- **修复**：结果起止统一记录为交易日15:00:00+08:00；label_available_at仍为结果结束后下一交易日09:30:00+08:00。修复提交0669108a084e3bce24cf14f14cc78cec048a1b8e。
+- **验证**：PIT CI Run 51208808034 SUCCESS（25+4+16+9+6+2+6=68项分组测试）；U28 isolated tests Run 51208808186 SUCCESS（107/107）。
+- **防复发**：OutcomeLabel的signal_as_of、outcome_start、outcome_end、label_available_at必须使用明确时区的ISO时间；日期型日线收盘统一显式映射到15:00 Asia/Shanghai。
