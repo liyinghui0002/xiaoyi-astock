@@ -351,3 +351,10 @@
 - **修复二**：当计划包含`daily`或`prelayout`且历史回执中不存在同日、成功、market_all.status=ok、symbols>0的U14快照时，自动补入U14作为best-effort生产者；已有有效同日快照则不重复采集。U14失败仍不阻断后续单元，U28的fact_date完成校验继续拒绝旧快照。
 - **回归测试**：新增覆盖无有效U14时补入生产者、有效同日回执避免重复采集、过期/失败回执触发刷新、无关分组不注入U14。代码/测试精确SHA `1fcef650b35a7ea9ffc48256b02a7f9d263bc701`，PR Run `51247869457` / Job `158299763505`，127/127 tests SUCCESS；日志确认4项新增测试均执行。其后仅更新ERRORS/PROGRESS/编号登记文档，未改代码或测试；当前PR完整HEAD晚于已测试SHA，代码与测试blob保持不变，但未取得最新完整HEAD独立CI回执，不能冒称当前完整HEAD测试通过。
 - **边界**：只调整watchdog补跑顺序和best-effort数据供给；不改正常定时组入口、策略阈值、单元状态机或生产调度配置。
+
+
+### E-104后续发现：专项回归workflow未随代码逻辑承接（2026-12-23）
+- 现象：PR #52独有`.github/workflows/watchdog-receipt-regression.yml`；PR #56已承接其回执有效性代码与测试，但原先没有该独立专项workflow。
+- 处理：在PR #56分支新增专项workflow，push触发包含当前#56分支，pull_request触发覆盖main与#42父线；移除paths过滤，避免仅文档同步后最终HEAD没有新的专项回归。
+- 写入commit：`b054a579fd2dd8bc351d3e8d94899994b1706eda`。最终测试回执待workflow在后续PROGRESS/ERRORS/registry同步提交后针对最终HEAD运行。
+- 归属：这是E-104整合完整性补充，不新增错误编号；#52仍保留为历史/独立审查入口，不关闭、不重定向。
