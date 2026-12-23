@@ -91,7 +91,7 @@ class U10Announcement(UnitBase):
         coverage = {"symbols": len(watch_syms), "fetch_ok": ok, "fetch_fail": fail,
                     "bulletins_total": total_items, "fact_date": fact.get("data_date"),
                     "limitation": "公告列表页未提供可核验披露时间时，source_timestamp=missing；采集时间由运行回执单独记录"}
-        return {"status": "success" if ok else "partial",
+        return {"status": "success" if ok and not fail else "partial",
                 "boxes": {"raw": raw, "pending": pending, "risk": risk},
                 "coverage": coverage,
                 "publish": {"kind": "announcement",
