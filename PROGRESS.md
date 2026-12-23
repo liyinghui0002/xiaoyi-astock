@@ -474,3 +474,12 @@
 
 - 历史档案中原E-37第二个子条目属于独立的历史题材/行情回填与复权时变风险，已单独分配E-60；原E-38与E-40的第二段属于同一事件补充回执，已调整为补充小节，不再重复创建事件编号。
 - E-53至E-60的本次编号分配及原编号映射以 `docs/error-id-registry.md` 为准；原始失败Run、根因和成功回执保留，不覆盖历史。
+
+
+## ERRORS编号冲突整改与恢复PR入口（2026-12-23最新回读）
+
+- 全局唯一编号登记表：`docs/error-id-registry.md`。E-53仍为main已合入的U28；E-54为本父线U10；E-55为原PR #41 watchdog；E-56至E-59为原PR #40及恢复子线U13/U14事件；E-60为历史题材/行情回填与复权时变独立事件。
+- 旧入口迁移：原PR #41关闭并由PR #46 `gpt/pr41-watchdog-rebased-20261223`替代；原PR #44关闭并由PR #45 `gpt/pr44-u13-u14-rebased-20261223`替代。旧分支和提交均保留，关闭只代表入口迁移。
+- 当前依赖：PR #42父线（base main）；PR #45 U13/U14、PR #46 watchdog（base PR #42恢复分支）。三个PR均为Draft，均未合入main。
+- 精确HEAD验证：PR #42 `7121e57aa018904231cd96c5b858170e8e644142` Run `51224265116` 114 tests SUCCESS；U28研究workflow Run `51224265214` SUCCESS。PR #45 `ac9f3b115b49c024ea6e26dce1d6c6395b9b2a9e` Run `51224916284` 133 tests SUCCESS，公开源探测Skipped。PR #46 `2e13371b23e50f704b1084efb4fffae75216e9d8` Run `51225391996` 114 tests SUCCESS，watchdog专项Run `51225391972` SUCCESS。
+- 合并前置：先完成PR #42最终审查并由用户授权后合入main；随后PR #45/#46分别改基最新main，核对差异仅保留各自独有功能，再按新HEAD重跑全部相关CI。CI通过不等于生产持续运行验收。
