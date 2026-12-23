@@ -1,0 +1,50 @@
+name: U27 intraday and WeChat delivery tests
+
+on:
+  push:
+    branches: [gpt/u27-intraday-wechat-20261223]
+    paths:
+      - "core/notifications.py"
+      - "units/u27_display.py"
+      - "ci/run_group.py"
+      - "tests/test_u27_wechat_delivery.py"
+      - ".github/workflows/u27-wechat-tests.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "core/notifications.py"
+      - "units/u27_display.py"
+      - "ci/run_group.py"
+      - "tests/test_u27_wechat_delivery.py"
+      - ".github/workflows/u27-wechat-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  delivery-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check whether a provider secret exists (never send or reveal it)
+        env:
+          PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
+          PUSHPLUSTOKEN: ${{ secrets.PUSHPLUSTOKEN }}
+          SERVERCHAN_SENDKEY: ${{ secrets.SERVERCHAN_SENDKEY }}
+        run: |
+          set +x
+          if [ -n "${PUSHPLUS_TOKEN:-}" ] || [ -n "${PUSHPLUSTOKEN:-}" ]; then
+            echo "WECHAT_PROVIDER_CONFIGURED=PushPlus" >> "$GITHUB_STEP_SUMMARY"
+          elif [ -n "${SERVERCHAN_SENDKEY:-}" ]; then
+            echo "WECHAT_PROVIDER_CONFIGURED=ServerChan" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "WECHAT_PROVIDER_CONFIGURED=none" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Run U27 notification and existing display tests
+        run: |
+          python3 -m unittest discover -s tests -p "test_u27_wechat_delivery.py" -v
+          python3 -m unittest discover -s tests -p "test_display_runtime.py" -v
