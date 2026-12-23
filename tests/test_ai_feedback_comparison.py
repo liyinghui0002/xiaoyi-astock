@@ -91,6 +91,40 @@ class U26ComparisonTests(unittest.TestCase):
             self.assertEqual(readback[0]["comparison_id"], row["comparison_id"])
             self.assertEqual(len(readback[0]["content_sha256"]), 64)
 
+    def test_same_snapshot_is_strict_even_when_unit_consumed_fact_subset_differs(self):
+        ai = feedback(fact_ids=["fact-a", "fact-b", "fact-c"])
+        xiaoyi = unit_output(fact_ids=["fact-a", "fact-b"])
+        result = build_unit_comparison(ai, [xiaoyi])
+        self.assertEqual(result["alignment"], "strict")
+        self.assertEqual(result["alignment_basis"], "snapshot_id")
+        self.assertFalse(result["fact_set_match"])
+
+    def test_same_fact_set_is_strict_even_when_snapshot_ids_differ(self):
+        ai = feedback(snapshot_id="snapshot-ai", fact_ids=["fact-a", "fact-b"])
+        xiaoyi = unit_output(snapshot_id="snapshot-xiaoyi", fact_ids=["fact-a", "fact-b"])
+        result = build_unit_comparison(ai, [xiaoyi])
+        self.assertEqual(result["alignment"], "strict")
+        self.assertEqual(result["alignment_basis"], "fact_ids")
+        self.assertFalse(result["snapshot_match"])
+
+    def test_exact_snapshot_output_is_selected_over_later_same_day_mismatch(self):
+        exact = unit_output(run_id="exact-run", published_at="2026-12-22 10:02:00")
+        later = unit_output(run_id="later-run", published_at="2026-12-22 14:30:00",
+                             snapshot_id="snapshot-later", fact_ids=["fact-x"])
+        result = build_unit_comparison(feedback(), [exact, later])
+        self.assertEqual(result["xiaoyi_run_id"], "exact-run")
+        self.assertEqual(result["alignment"], "strict")
+
+    def test_exchange_prefix_and_suffix_symbols_normalize_to_same_code(self):
+        ai = feedback(selection_output={"candidates": [
+            {"symbol": "SH.600000"}, {"symbol": "SZ000002"}]})
+        xiaoyi = unit_output(payload={"recommend": [
+            {"symbol": "600000.SH"}, {"symbol": "000002.SZ"}]})
+        result = build_unit_comparison(ai, [xiaoyi])
+        self.assertEqual(result["intersection"], ["000002", "600000"])
+        self.assertEqual(result["ai_only"], [])
+        self.assertEqual(result["xiaoyi_only"], [])
+
     def test_u26_processes_ai_comparison_even_without_new_recommendation_cases(self):
         with tempfile.TemporaryDirectory() as tmp:
             unit = U26Learning.__new__(U26Learning)
