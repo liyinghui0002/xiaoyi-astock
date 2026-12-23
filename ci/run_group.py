@@ -56,7 +56,8 @@ SCHEDULE_MAP = {
     "25 2 * * 1-5": "prelayout",  # 10:25 独立低位预布局观察
     "5 2,3,5,6 * * 1-5": "intraday",
     "35 1,2,3,5,6 * * 1-5": "intraday",  # 14:35 那次细分为 close
-    "7 * * * 1-5": "watchdog",           # E-24：每小时第7分钟兑底心跳，补跑该跑未跑的组
+    "7,27,47 * * * 1-5": "watchdog",    # E-54：每小时三次兑底心跳（12-23 全天 schedule 大面积丢失实证，见 ERRORS.md E-54）
+    "7 * * * 1-5": "watchdog",           # E-24：旧每小时入口保留登记，兼容历史 workflow 文件与旧回执解析
 }
 
 WATCHDOG_INTRADAY_THROTTLE_MIN = 75  # 盘中组为刷新型：距上次运行不足此分钟数则不补跑

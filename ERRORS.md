@@ -286,3 +286,17 @@
 - **处置**：研究分支将全市场先行异动追加进入U28自己的watch观察箱；candidate继续作为中间层；新增recommend优先复核箱，默认阈值62分且可配置，只从满足U28候选条件的对象中晋级。recommend必须保留理由、评分、证据、风险和失效条件。
 - **边界**：recommend仅代表U28内部优先跟踪/补充公司、题材、资金等独立证据，不代表跨单元确认、买入信号或自动下单；未接入的公司/题材/筹码/资金证据不得伪造，缺失保持UNKNOWN。原Top80路径、全市场事件队列、生产调度和其他单元行为不变。
 - **验证**：新增测试覆盖观察箱快照先行线索、候选晋级推荐箱及低于阈值不晋级；PR #37 Actions Run 51193429043 / Job 158118047391 SUCCESS；PR #37已合并main，merge commit `bd8abb5f8f6e4a0f39440856b64022f243cc6ba9`；生产真实观察及跨workflow SQLite回读仍待验收。
+
+
+## E-54：GitHub schedule 全天大面积丢失且每小时 watchdog 兑底同样被丢弃（2026-12-23）
+
+- **现象**：2026-12-23（交易日）全日计划时点 08:40/09:20/10:05/10:15/10:25/10:35/11:05/11:35/13:05/13:35/14:05（北京时间）全部未产生 schedule 事件；仅 03:07 UTC 的 watchdog cron 延迟到 03:16 UTC（11:16 北京时间）触发一次（Run 51236032767，job 158260719380，success），catchup_plan 一次性补跑 premarket/daily/prelayout/intraday 全部缺失组；此后 04:07/05:07/06:07 UTC 的 watchdog 计划点也全部未触发，下午盘中组（13:05/13:35/14:05）无兑底。同时段 gpt/* 分支 push/PR CI 运行正常，证明 Actions 平台本身可用，属 GitHub schedule 高负载丢弃（E-24 已知问题类别，当日恶化到近全量丢弃）。
+- **直接缓解（2026-12-23 14:24 北京时间）**：手动 workflow_dispatch 触发 watchdog（Run 51265375568），补跑当日午后缺失的 intraday 组；不改任何单元代码。
+- **根因**：GitHub 官方承认 schedule 在高峰负载下延迟甚至丢弃；单点每小时 watchdog 自身也是 schedule 事件，同样会被丢弃，兑底入口存在单点脆弱性。
+- **治理（本轮修复）**：
+  1. `.github/workflows/scheduled-run.yml` watchdog cron 由 `7 * * * 1-5` 加密为 `7,27,47 * * * 1-5`（每小时 07/27/47 三次兑底心跳；无缺失时 catchup_plan 秒退，成本可忽略）；
+  2. `ci/run_group.py` SCHEDULE_MAP 同步登记 `"7,27,47 * * * 1-5": "watchdog"`，旧键 `"7 * * * 1-5"` 保留映射以兼容历史回执与旧 workflow 引用；
+  3. 新增回归测试 `test_watchdog_cron_densified_to_every_20_minutes` 断言新旧 cron 均映射 watchdog；本地全量单测 52/52 通过。
+  - 预期效果：单个 schedule 事件丢弃时，任意计划组最迟约 20–40 分钟内由 watchdog 补跑；watchdog 自身两次连续丢弃才可能造成兑底延迟超过 40 分钟。
+- **未完成/后续验证**：修改默认分支 cron 会触发 GitHub 重新注册 schedule（E-24 官方排障路径），需在下个交易日核对：(1) schedule 事件是否恢复触发；(2) 07/27/47 三个时点的 watchdog 回执；(3) U28 10:25 首个独立 schedule 生产回执与跨 workflow SQLite 回读（E-52 验收口径）。
+- **防复发**：watchdog 兑底入口不得只有单一 schedule 事件；每次新增计划时点必须评估"该时点被丢弃后的最大兑底延迟"。若 20 分钟密度仍出现连续丢失，下一步方案为外部触发器（外部 cron 服务调 workflow_dispatch API，凭证走 Repo Secret，绝不入仓）——需用户另行授权配置。

@@ -13,6 +13,11 @@ class U28IndependentScheduleTests(unittest.TestCase):
         self.assertIn("u28_pre_layout", run_group.GROUPS["all"])
         self.assertEqual(run_group.resolve_group("25 2 * * 1-5", None), "prelayout")
 
+    def test_watchdog_cron_densified_to_every_20_minutes(self):
+        # E-54：watchdog 由每小时一次加密为 07/27/47 三次，降低 GitHub schedule 丢弃导致的兑底缺失风险
+        self.assertEqual(run_group.resolve_group("7,27,47 * * * 1-5", None), "watchdog")
+        self.assertEqual(run_group.resolve_group("7 * * * 1-5", None), "watchdog")
+
     def test_watchdog_catches_up_prelayout_without_other_group_dependency(self):
         now = datetime(2026, 12, 23, 10, 25, tzinfo=timezone(timedelta(hours=8)))
         with patch.object(run_group, "_today_group_receipts", return_value=[]):
