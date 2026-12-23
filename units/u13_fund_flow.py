@@ -186,7 +186,9 @@ class U13FundFlow(UnitBase):
                     minute_fail += 1
                     minute_status = "source_failed"
 
-            symbol_flow = [record for record in flow_records if record.get("symbol") == symbol\n                           and record.get("source") == "eastmoney_stock_moneyflow"]
+            symbol_flow = [record for record in flow_records
+                           if record.get("symbol") == symbol
+                           and record.get("source") == "eastmoney_stock_moneyflow"]
             flow_windows = aggregate_fund_flow_windows(symbol_flow, as_of)
             for horizon in complete_windows:
                 if flow_windows["windows"][horizon]["status"] == "complete":
