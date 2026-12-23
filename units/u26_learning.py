@@ -47,11 +47,12 @@ class U26Learning(UnitBase):
         name = "multi_ai_comparisons.test.jsonl" if self.mode == "test" else "multi_ai_comparisons.jsonl"
         return self.dir / name
 
-    def _process_ai_feedback(self, limit: int = 100) -> dict[str, Any]:
+    def _process_ai_feedback(self, limit: int = 0) -> dict[str, Any]:
         """按unit_id对照公开输出；同日但缺少快照身份时只记录弱对齐，不计胜负。"""
         feedback_rows = self.read_ai_feedback()
+        selected_rows = feedback_rows[-limit:] if limit > 0 else feedback_rows
         written = duplicate = weak = pending = 0
-        for feedback in feedback_rows[-limit:]:
+        for feedback in selected_rows:
             unit_id = str(feedback.get("unit_id") or "")
             history = pool.read_output_history(unit_id, mode=self.mode)
             comparison = build_unit_comparison(feedback, history)
@@ -64,14 +65,14 @@ class U26Learning(UnitBase):
                 weak += 1
             elif comparison["alignment"] != "strict":
                 pending += 1
-        return {"feedback_rows_seen": min(len(feedback_rows), limit),
+        return {"feedback_rows_seen": len(selected_rows),
                 "comparisons_written": written, "comparisons_duplicate": duplicate,
                 "date_only_unverified": weak, "not_comparable_or_pending": pending,
                 "comparison_library_total": len(read_comparisons(self._comparison_path()))}
 
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
         p = ctx["params"]
-        ai_comparison = self._process_ai_feedback(limit=int(p.get("max_feedback_rows", 100)))
+        ai_comparison = self._process_ai_feedback(limit=int(p.get("max_feedback_rows", 0)))
         # 已有案例（避免重复）
         done: set[str] = set()
         if self._cases_path().exists():
