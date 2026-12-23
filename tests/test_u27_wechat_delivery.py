@@ -93,6 +93,14 @@ class U27WechatDeliveryTests(unittest.TestCase):
         self.assertNotIn("2026-12-23|u03_old_leader|recommend|600000", keys)
         self.assertNotIn("2026-12-23|u20_afternoon_watch|intraday_alert|000004", keys)
 
+    def test_yesterdays_u18_live_flag_is_not_reused(self):
+        outputs = fresh_outputs()
+        outputs["u18_intraday_scan"]["published_at"] = "2026-12-22 10:02:00"
+        events = build_fresh_alert_events(outputs, "2026-12-23")
+        self.assertNotIn("2026-12-23|u18_intraday_scan|intraday_alert|000003",
+                         {x["key"] for x in events})
+
+
     def test_test_mode_never_sends(self):
         store = FakeStore()
         def forbidden(*args, **kwargs):
