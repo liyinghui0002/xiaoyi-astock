@@ -15,6 +15,7 @@ from units.u26_learning import U26Learning
 def feedback(**updates):
     row = {
         "feedback_id": "ai-a-u01-20261222-01",
+        "ai_id": "model-a",
         "provider": "test-provider",
         "model": "model-a",
         "model_version": "v1",
@@ -56,6 +57,7 @@ class U26ComparisonTests(unittest.TestCase):
     def test_strict_same_snapshot_comparison_preserves_differences(self):
         result = build_unit_comparison(feedback(), [unit_output()])
         self.assertEqual(result["alignment"], "strict")
+        self.assertEqual(result["ai_id"], "model-a")
         self.assertTrue(result["strictly_comparable"])
         self.assertEqual(result["intersection"], ["000001"])
         self.assertEqual(result["ai_only"], ["000002"])
@@ -125,12 +127,52 @@ class U26ComparisonTests(unittest.TestCase):
         self.assertEqual(result["ai_only"], [])
         self.assertEqual(result["xiaoyi_only"], [])
 
+
+    def test_feedback_requires_authenticated_ai_identity(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "pool.jsonl"
+            with self.assertRaises(ValueError):
+                append_feedback(path, feedback(), authenticated_ai_id="model-b")
+            self.assertFalse(path.exists())
+
+    def test_feedback_requires_ai_id_and_u08_is_always_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "pool.jsonl"
+            with self.assertRaises(ValueError):
+                append_feedback(path, feedback(ai_id=""), authenticated_ai_id="model-a")
+            for unit_id in ("u08_position_t", "U08_POSITION_T", "u08"):
+                with self.assertRaisesRegex(ValueError, "U08"):
+                    append_feedback(path, feedback(unit_id=unit_id), authenticated_ai_id="model-a")
+            self.assertFalse(path.exists())
+
+    def test_private_and_credential_fields_are_rejected_anywhere(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "pool.jsonl"
+            for updates in (
+                {"selection_output": {"candidates": [{"symbol": "600000", "cost_basis": 12.3}]}},
+                {"market_context": {"api_key": "must-not-be-stored"}},
+                {"result_linkage": {"position_quantity": 100}},
+                {"holding_quantity": 100},
+            ):
+                with self.assertRaisesRegex(ValueError, "private-position or credential"):
+                    append_feedback(path, feedback(**updates), authenticated_ai_id="model-a")
+            self.assertFalse(path.exists())
+
+    def test_read_feedback_can_filter_by_ai_identity(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "pool.jsonl"
+            append_feedback(path, feedback(), authenticated_ai_id="model-a")
+            other = feedback(feedback_id="ai-b-u01-20261222-01", ai_id="model-b")
+            append_feedback(path, other, authenticated_ai_id="model-b")
+            self.assertEqual(len(read_feedback(path, ai_id="model-a")), 1)
+            self.assertEqual(read_feedback(path, ai_id="model-a")[0]["ai_id"], "model-a")
+
     def test_u26_processes_ai_comparison_even_without_new_recommendation_cases(self):
         with tempfile.TemporaryDirectory() as tmp:
             unit = U26Learning.__new__(U26Learning)
             unit.mode = "test"
             unit.dir = Path(tmp)
-            append_feedback(unit._feedback_path(), feedback())
+            append_feedback(unit._feedback_path(), feedback(), authenticated_ai_id="model-a")
             history = [unit_output(payload={"recommend": [], "candidate": [], "watch": [{"symbol": "000001"}]})]
             def read_history(unit_id, mode="normal", limit=200):
                 return history if unit_id == "u01_leader" else []
