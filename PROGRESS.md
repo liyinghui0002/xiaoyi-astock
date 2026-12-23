@@ -604,6 +604,6 @@
 
 ## 2026-12-23 多线代码首批验证回执（PR未合并）
 - U26 PR #57 exact head a0f07f89ba2360f1240bc75ad61e312df2e283bd：Run 51240703110 SUCCESS；6项新增AI比较测试、7项既有反馈测试全部通过。
-- U27 PR #58 exact head 03ce41b5f774f5ba815262525e37d1?：Run 51241275678 SUCCESS；10项微信outbox/盘中简报测试通过。U28研究测试Run 51241275667 SUCCESS。
+- U27 PR #58 exact head 03ce41b5f774f5ba8150c2cfd6341e3bcd48563d：Run 51241275678 SUCCESS；10项微信outbox/盘中简报测试通过。U28研究测试Run 51241275667 SUCCESS。
 - U27 provider secret presence probe显示PushPlus与Server酱变量为空；当前只完成代码与mock验证，不代表真实微信通道已启用。
 - PR #31与PR #42/#51/#52/#55存在大范围文件重叠，禁止整PR叠加；其fact lineage代码仅作选择性移植参考，必须保留PR38 PIT replay接口。
