@@ -1,6 +1,11 @@
 import json
+import tempfile
 import unittest
+from datetime import datetime, timezone
+from pathlib import Path
+from unittest.mock import patch
 
+from units.u27_display import U27Display
 from core.notifications import (
     build_fresh_alert_events,
     deliver_new_candidate_alerts,
@@ -135,6 +140,41 @@ class U27WechatDeliveryTests(unittest.TestCase):
                                                environ={"PUSHPLUS_TOKEN": "x"}, opener=opener)
         self.assertEqual(first["status"], "not_configured")
         self.assertEqual(second["status"], "accepted")
+
+
+    def test_u27_intraday_brief_includes_u28_and_source_date_without_sending_in_test_mode(self):
+        unit = U27Display.__new__(U27Display)
+        unit.mode = "test"
+        store = FakeStore()
+        outputs = {
+            "u28_pre_layout": {
+                "published_at": "2026-12-23 10:04:00",
+                "rule_version": "research-v0.2.0",
+                "payload": {
+                    "fact_ref": {"data_date": "2026-12-23", "collected_at": "2026-12-23T10:04:00+08:00"},
+                    "candidate": [{"symbol": "000005", "name": "预布局股", "score": 66, "discovery_path": "broad_event_queue"}],
+                    "watch": [{"symbol": "000006", "name": "观察股", "score": None}],
+                    "recommend": [],
+                    "broad_queue_pending": 3,
+                },
+            }
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            with (
+                patch("units.u27_display.pool.read_all_outputs", return_value=outputs),
+                patch("units.u27_display.today_str", return_value="2026-12-23"),
+                patch("units.u27_display.trading_phase", return_value="intraday"),
+                patch("units.u27_display.now_sh", return_value=datetime(2026, 12, 23, 10, 5, tzinfo=timezone.utc)),
+                patch("core.config.ROOT", Path(tmp)),
+            ):
+                result = unit.analyze({"store": store})
+            report = Path(tmp) / "reports" / "intraday_brief_2026-12-23_1005.md"
+            self.assertTrue(report.exists())
+            content = report.read_text(encoding="utf-8")
+            self.assertIn("低位预布局", content)
+            self.assertIn("事实日期：2026-12-23", content)
+            self.assertEqual(result["coverage"]["notification"]["status"], "skipped_test_mode")
+            self.assertNotIn("u27_wechat_outbox_v1", store.values)
 
 
 if __name__ == "__main__":
