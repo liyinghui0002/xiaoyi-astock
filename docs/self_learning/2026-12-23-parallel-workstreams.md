@@ -50,3 +50,18 @@
 
 ## E-104｜watchdog数据生产者/消费者顺序（2026-12-23）
 生产Run 51236032767的真实日志证明：catchup_plan为premarket/daily/prelayout/intraday，组展开后U28先读取12月22日facts，U14随后才采集12月23日5583只行情；U03/U04/U05/U07/U10与U16也存在先消费旧快照的可能。PR #56新增watchdog_unit_order，U14优先、U28在生产者后、U16预热延后到策略输出后；失败仍逐单元隔离、不设中央成功门禁。Actions Run 51240029378 / Job 158273946420，118/118测试SUCCESS。PR #56仍Draft、未合并main。
+
+
+## 2026-12-23 最新CI与PR冲突回查
+
+### 已通过的隔离代码批次
+- U26 PR #57：head a0f07f89ba2360f1240bc75ad61e312df2e283bd；Run 51240703110 SUCCESS。6个新比较测试与7个旧AI反馈回归测试通过。
+- U27 PR #58：head 03ce41b5f774f5ba81526242fc7b384a019b030；Run 51241275678 SUCCESS，10项通知/简报测试通过；U28预布局专项Run 51241275667 SUCCESS。
+- U27 secrets probe：PUSHPLUS_TOKEN、PUSHPLUSTOKEN、SERVERCHAN_SENDKEY均为空。未发送真实微信测试消息；真实发送需在xiaoyi仓库配置其中一个Actions secret。
+
+### PR冲突矩阵
+- PR31（base旧main d73a7afa）与PR42有33个文件重叠、与PR51有7个、与PR52有3个、与PR55有3个；是宽分支，不是可直接合并的窄事实血缘补丁。
+- PR42（base当前main fe87b9c）是PR51/52/55的共同父线；这三条先在PR42父线上协调。
+- PR31事实身份与消费追踪可抽取最小子集，但其UnitBase版本没有PR38 replay_context接口；必须与PIT及PR55 research隔离进行三方兼容审查。
+- PR38与PR39有7个文件重叠，PR54/PR57基于PR39；U27 PR58独立基于main，并与PR31 U27展示文件重叠。
+- 不合并Draft，不把PR31全量叠到PR42，不重复造fact_id/consumer receipt。
