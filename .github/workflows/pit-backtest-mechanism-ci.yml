@@ -12,6 +12,10 @@ on:
       - ".github/workflows/pit-backtest-mechanism-ci.yml"
       - "tests/test_u28_pit_adapter.py"
       - "units/u28_pre_layout.py"
+      - "PROGRESS.md"
+      - "ERRORS.md"
+      - "README.md"
+      - "docs/self_learning/2026-12-23-pit-backtest-mechanism.md"
   pull_request:
     branches: [main]
     paths:
@@ -22,6 +26,10 @@ on:
       - ".github/workflows/pit-backtest-mechanism-ci.yml"
       - "tests/test_u28_pit_adapter.py"
       - "units/u28_pre_layout.py"
+      - "PROGRESS.md"
+      - "ERRORS.md"
+      - "README.md"
+      - "docs/self_learning/2026-12-23-pit-backtest-mechanism.md"
 
 permissions:
   contents: read
