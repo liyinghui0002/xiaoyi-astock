@@ -57,7 +57,7 @@
 | U23 | u23_daily_review | 每日策略复盘 | ✅ v2 完成 | 只读池 |
 | U24 | u24_weekly_eval | 每周策略效果评估 | ✅ v2 完成 | |
 | U25 | u25_monthly_review | 每月复盘与升级研究 | ✅ v2 完成 | |
-| U26 | u26_self_learning | A股系统自我学习与案例知识 | 🧪 反馈入口第一阶段已实现 | 新增U26私有追加式AI反馈JSONL入口（原始意见/候选/替换建议/看多看空理由/证据/as_of/模型与策略版本/不确定性）；重复提交幂等、同ID冲突拒绝；不融合、不投票、不写shared_pool；外部模型自动连接/采集、对照报表及OutcomeLabel联动仍待实现；与GPT全局自我学习系统独立 |
+| U26 | u26_self_learning | A股系统自我学习与案例知识 | 🧪 多AI逐单元研究池第一阶段已实现 | U26统一multi_ai_selection_pool JSONL，按unit_id保存/筛选外部AI逐单元研究结果；校验unit_run_id、unit_research_only、selection_output并拒绝用户推荐字段；test/normal隔离、幂等追加、冲突拒绝；外部AI共享池只读接入、自动逐单元运行、对照报表和OutcomeLabel联动仍待实现；与GPT全局自学习独立 |
 | U27 | u27_notify | 推荐展示与用户通知 | ✅ v2 完成 | |
 | U28 | u28_pre_layout | 低位反复异动与资金预布局观察 | 🧪 独立研究观察（自动入口已启用） | Top80+全市场快照事件队列；独立watch观察箱、candidate中间层、recommend优先复核箱；推荐默认阈值62且非买入信号；本轮新增代码与测试已由PR #37 Actions Run 51193429043验证成功（unit-tests job success）；PR #37已于2026-12-23合并main（squash `bd8abb5f8f6e4a0f39440856b64022f243cc6ba9`）；CI通过，生产真实观察及跨workflow SQLite回读仍待验收；工作日10:25独立cron/watchdog/dispatch已合入main；等待首次生产schedule回执及跨workflow状态回读 |
 
@@ -533,3 +533,10 @@
 - 将原先泛化的AI意见反馈记录升级为逐单元选股研究输出记录：必填unit_id、unit_run_id、selection_output、output_scope=unit_research_only；拒绝用户推荐型输出。
 - U26统一研究池文件为 `multi_ai_selection_pool.jsonl`，按unit_id读取；test模式隔离为 `multi_ai_selection_pool.test.jsonl`。该池与shared_pool公共输入池、各业务单元私有状态/推荐池严格分开。
 - 已更新总蓝图、U26细化蓝图和跨PR协调文档。外部AI只读shared_pool、自动运行全部单元和自动采集尚未实现；本次代码仅提供结构化存储/筛选接口。
+
+### 2026-12-23 外部多AI逐单元研究池（PR #39，未合入main）
+
+- 用户明确：外部AI从授权shared_pool选取公共资料，分别运行小艺各适用选股小单元逻辑；不做用户推荐，只提交每个unit_id的独立研究结果，供U26逐单元对照学习。
+- 当前代码：U26私有目录中的统一multi_ai_selection_pool JSONL，按unit_id/provider/model/version记录和筛选；test模式使用独立测试账本。
+- 记录契约要求unit_id、unit_run_id、strategy_version、as_of、submitted_at、output_scope=unit_research_only、selection_output；拒绝非空user_recommendation；保留原始意见、候选、替换建议、多空理由、证据引用和fact_ids。
+- 当前仍未实现：外部AI共享池只读授权和快照接口、自动按小单元运行编排、自动写入池、U26同as_of逐单元对照报表、OutcomeLabel关联与样本外效果分析。当前入口只验证存储契约，不代表外部AI已自动接入。
