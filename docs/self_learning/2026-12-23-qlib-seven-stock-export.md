@@ -38,3 +38,13 @@ The run is accepted only if:
 5. all seven target windows are present before any seven-stock comparison is claimed.
 
 The artifact is temporary (7-day retention) and is not written to production state, shared_pool, or a validated OutcomeLabel ledger.
+
+
+## Latest accepted export and cross-check (2026-12-23)
+
+- Corrected workflow Run 51220086566 / Job 158207686166 SUCCESS; script SHA 69fa77ef64422d46a71fdac3ae62b4eb0cefa8a1.
+- Artifact 17616250194, ZIP SHA256 3ae548fa13b810a0d186df6867968acfe7c21e9fb615ae3eacf3c99d8087bfa8; compact JSON SHA256 1b6a52142e5e28e033fe0cbcace90447ce1eacfdbdd4476392b3ce226683d26d.
+- 7 targets × 42 sessions (T-20 through T+21) = 294 bars; all target windows passed the exact 42-row assertion.
+- Compared against QTrade seven-stock replay Run 51208775853 / Artifact 17611770304. Across T+1/T+3/T+5/T+10/T+20 (35 stock-horizon cases), close return, MFE and MAE are identical after rounding to two decimal places. The three overlapping anchor-day cross-source checks (600611, 002261, 600839) match OHLC, volume, amount and preclose.
+- The earlier 41-bar artifact 17616180553 is superseded for T+20; it is only sufficient for T+1/T+3/T+5/T+10.
+- This validates price-path consistency between the two exported datasets, not upstream source independence or Xiaoyi historical collection/consumption. All results remain PROXY_RECONSTRUCTION.
