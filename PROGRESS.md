@@ -562,3 +562,9 @@
 - 明确U26现有multi_ai_selection_pool是统一研究输出池，不新建重复选票池；与shared_pool/facts、单元私有业务库分离。新增cross_unit_research_reuse借用账本方向。
 - 新增执行话术docs/multi_ai/agent_execution_protocol.md，供接入AI按统一采集、只读调用、逐单元研究、禁止用户推荐、追加归档和失败隔离协议执行。
 - **状态：仅文档蓝图/执行协议已写入本PR开发分支；统一采集队列、快照权限接口、28单元适配器、外部AI编排、自动归档和跨AI学习接口均未因此自动实现或上线。**
+
+
+## E-103多AI研究运行时防护（2026-12-23，依赖PR #55）
+- 实际审查发现UnitBase仅支持normal/test；传入research会落到生产state.sqlite/.lock，而facts/pool会落入测试池，存在跨模式混用风险。
+- PR #55在PR #42父线上增加fail-closed模式白名单与回归测试，尚未合并。
+- 外部AI执行协议同步加注：test模式仍可能触发core.sources实时请求，不能当成research沙箱；在research runner、冻结快照只读、网络禁用、私有数据排除和U26自动归档实现前，不开放外部AI自动运行。
