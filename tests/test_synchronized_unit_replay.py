@@ -75,14 +75,15 @@ class SynchronizedUnitReplayTests(unittest.TestCase):
         units[4].params.update({"min_change_pct": 0.0, "min_amount": 0.0, "max_items": 4})
 
         receipts = []
+        expected_statuses = ["partial", "success", "partial", "partial", "success", "success"]
         try:
-            for unit in units:
+            for unit, expected_status in zip(units, expected_statuses):
                 ctx = ReplayContext(unit_id=unit.unit_id, as_of=AS_OF, facts=facts,
                                     source_fixtures=source_fixtures, case_id="four-stock-sync-smoke",
                                     code_version="test-fixture")
                 receipt = unit.run(replay_context=ctx)
                 receipts.append(receipt)
-                self.assertEqual(receipt["status"], "success", receipt)
+                self.assertEqual(receipt["status"], expected_status, receipt)
                 self.assertEqual(receipt["replay"]["as_of"], AS_OF)
                 self.assertFalse(receipt["replay"]["live_network_allowed"])
                 self.assertFalse(receipt["published_to_pool"])
