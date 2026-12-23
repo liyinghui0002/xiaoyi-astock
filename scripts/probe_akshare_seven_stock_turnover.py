@@ -155,7 +155,6 @@ def main():
 
             outcomes = {}
             matches = {}
-            qtrade_target = qtrade["targets"][symbol]
             qtrade_result = qtrade["results_by_data_date"][target["as_of"]]
             qtrade_labels = next(x for x in qtrade_result["targets"] if x["code"] == symbol)["outcome_labels"]
             for h in HORIZONS:
