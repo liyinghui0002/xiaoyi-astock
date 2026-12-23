@@ -33,15 +33,15 @@ class U26Learning(UnitBase):
         return self.dir / name
 
     def _feedback_path(self):
-        \"\"\"原始多AI意见仅存U26私有目录，不发布到shared_pool。\"\"\"
-        return self.dir / \"ai_feedback.jsonl\"
+        """原始多AI意见仅存U26私有目录，不发布到shared_pool。"""
+        return self.dir / "ai_feedback.jsonl"
 
     def submit_ai_feedback(self, record: dict[str, Any]) -> dict[str, Any]:
-        \"\"\"追加一条独立AI意见；不融合、不投票、不改写任何业务单元结论。\"\"\"
+        """追加一条独立AI意见；不融合、不投票、不改写任何业务单元结论。"""
         return append_feedback(self._feedback_path(), record)
 
     def read_ai_feedback(self) -> list[dict[str, Any]]:
-        \"\"\"按原始提交顺序读取意见，供后续对照研究。\"\"\"
+        """按原始提交顺序读取意见，供后续对照研究。"""
         return read_feedback(self._feedback_path())
 
     def _outcomes_path(self):
