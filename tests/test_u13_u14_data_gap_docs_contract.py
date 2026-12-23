@@ -21,7 +21,8 @@ class U13U14DataGapDocumentationContractTests(unittest.TestCase):
         blueprint = self.read("docs/blueprint.md")
         self.assertIn("public_history_reconstruction", blueprint)
         self.assertIn("source_available_at", blueprint)
-        self.assertIn("不设置全局门禁", blueprint)
+        self.assertIn("全局启动门禁", blueprint)
+        self.assertIn("不得阻断其他单元", blueprint)
         self.assertIn("成交额占比保持UNKNOWN", blueprint)
 
     def test_error_box_records_provider_failover_and_history_gap(self):
