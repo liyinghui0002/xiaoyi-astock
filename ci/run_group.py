@@ -215,15 +215,48 @@ def resolve_group(schedule: str | None, group: str | None) -> str:
     return g
 
 
-def watchdog_unit_order(plans: list[str]) -> list[str]:
-    """Order watchdog catch-up by data dependencies without creating cross-unit gates.
+def _market_feed_observation_complete(summary: dict, today: str) -> bool:
+    """A prior U14 receipt is reusable only when it contains a same-day complete market snapshot."""
+    if summary.get("mode") != "normal" or not str(summary.get("started_at", "")).startswith(today):
+        return False
+    receipts = summary.get("receipts") or []
+    unit = next((r for r in receipts if r.get("unit_id") == "u14_market_feed"), None)
+    if not unit or unit.get("status") != "success":
+        return False
+    coverage = unit.get("coverage") or {}
+    market = coverage.get("market_all") or {}
+    try:
+        symbols = int(market.get("symbols") or 0)
+    except (TypeError, ValueError):
+        return False
+    return (
+        coverage.get("data_date") == today
+        and market.get("status") == "ok"
+        and symbols > 0
+    )
 
-    U14 refreshes public market facts before dependent research units consume them.
-    U28 runs after the producer; U16 prewarm runs after strategy outputs are refreshed.
-    A failed producer still does not block later units; each receipt remains isolated.
+
+def watchdog_unit_order(
+    plans: list[str],
+    prior_summaries: list[dict] | None = None,
+    today: str | None = None,
+) -> list[str]:
+    """Order catch-up by data supply, without making producer success a cross-unit gate.
+
+    If daily/prelayout consumers need current market facts and no complete same-day
+    U14 receipt exists, schedule U14 as a best-effort producer even when its normal
+    group is absent from the catch-up plan. Later units still run if U14 fails.
     """
+    today = today or now_sh().strftime("%Y-%m-%d")
     uids = list(dict.fromkeys(uid for group in plans for uid in GROUPS.get(group, [])))
     uids = [uid for uid in uids if uid not in PRIVATE_NEVER_CI]
+    needs_market_facts = bool({"daily", "prelayout"} & set(plans))
+    has_fresh_market_feed = any(
+        _market_feed_observation_complete(summary, today)
+        for summary in (prior_summaries or [])
+    )
+    if needs_market_facts and "u14_market_feed" not in uids and not has_fresh_market_feed:
+        uids.insert(0, "u14_market_feed")
     first = [uid for uid in ("u14_market_feed",) if uid in uids]
     last = [uid for uid in ("u28_pre_layout", "u16_prewarm") if uid in uids]
     deferred = set(first + last)
@@ -294,7 +327,9 @@ def main() -> int:
                        "private_excluded": [], "receipts": []}
             _finish(summary)
             return 0
-        uids = watchdog_unit_order(plans)
+        today = now_sh().strftime("%Y-%m-%d")
+        prior_summaries = _today_group_receipts(today)
+        uids = watchdog_unit_order(plans, prior_summaries=prior_summaries, today=today)
         summary = {"group": "watchdog", "mode": args.mode, "started_at": now_iso(),
                    "phase": trading_phase(), "trade_day": is_trade_day(),
                    "catchup_plan": plans, "private_excluded": [], "receipts": []}
