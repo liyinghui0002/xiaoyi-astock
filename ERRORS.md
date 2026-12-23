@@ -399,3 +399,11 @@
 - **修复**：结果起止统一记录为交易日15:00:00+08:00；label_available_at仍为结果结束后下一交易日09:30:00+08:00。修复提交0669108a084e3bce24cf14f14cc78cec048a1b8e。
 - **最终验证**：PIT CI Run 51209768053 SUCCESS（68项分组测试）；U28 isolated tests Run 51209768209 SUCCESS（107/107）。
 - **防复发**：OutcomeLabel的signal_as_of、outcome_start、outcome_end、label_available_at必须使用明确时区的ISO时间；日期型日线收盘统一显式映射到15:00 Asia/Shanghai。
+
+
+## E-67：AkShare交叉核验workflow引用了错误的QTrade Artifact名称（2026-12-23）
+
+- **失败运行**：AkShare cross-check Run 51221757740；Qlib artifact 17616346297下载成功，第二个download-artifact因name不存在失败；AkShare安装和数据请求均未执行，未生成交叉核验报告。
+- **根因**：根据artifact文件名推断了Artifact名称；实际QTrade run 51208775853的Artifact名称为seven-stock-t20-t20-proxy-replay。
+- **修复**：workflow已改为读取GitHub Actions实际返回的Artifact名称，修复提交4acd66d569792cb07ebecb739530670ba9a87ae8；新Run待回执。
+- **防复发**：跨Run下载Artifact前先读取该run的artifact metadata，精确使用name/run_id，不根据本地ZIP文件名或报告名猜测。
