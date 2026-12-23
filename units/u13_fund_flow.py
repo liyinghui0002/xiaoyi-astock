@@ -19,7 +19,7 @@ class U13FundFlow(UnitBase):
     rule_version = "v2.0.0"
     description = "统一口径的资金/量能公共事实（代理口径，标注局限）"
     default_params = {"top_n": 25, "minute_sample": 10}
-    uses_facts = ("market_all",)
+    uses_facts = ("market_all", "historical_fund_flow")
 
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
         p = ctx["params"]
@@ -29,6 +29,27 @@ class U13FundFlow(UnitBase):
                     "notes": {"reason": "共享池无 market_all，请先运行 u14_market_feed"}}
         rows: list[dict[str, Any]] = fact["payload"]
         fact_ref = {"kind": fact["kind"], "data_date": fact["data_date"], "collected_at": fact["collected_at"]}
+        historical_fact = facts.read_fact("historical_fund_flow", mode=self.mode) or {}
+        historical_items = historical_fact.get("payload") or []
+        historical_rows = []
+        for entry in historical_items:
+            historical_rows.append({
+                "symbol": entry["symbol"], "name": entry.get("name", ""),
+                "score": None, "reason": entry.get("summary", "历史资金流点观察"),
+                "evidence": {
+                    "published_at": entry.get("published_at"),
+                    "source_available_at": entry.get("source_available_at"),
+                    "credibility": entry.get("credibility"),
+                    "window_estimates": entry.get("window_estimates"),
+                    "url": entry.get("url"),
+                    "fact_ref": {"kind": "historical_fund_flow",
+                                 "data_date": historical_fact.get("data_date")},
+                },
+                "source_ids": ["fact:historical_fund_flow"],
+                "source_timestamp": str(entry.get("published_at") or entry.get("source_available_at") or "missing"),
+                "risks": ["供应商估算/龙虎榜席位数据不代表真实账户身份或全市场净流入"],
+                "invalid_conditions": ["缺完整交易日序列或口径不一致时不得生成3/5/10/20日趋势判断"],
+            })
 
         ranked = sorted(rows, key=lambda s: s["amount"], reverse=True)[: p["top_n"]]
         raw, watch = [], []
@@ -68,8 +89,12 @@ class U13FundFlow(UnitBase):
                           if any(row.get(field) is None for row in rows)]
         coverage = {"top_n": p["top_n"], "minute_ok": minute_ok, "minute_fail": minute_fail,
                     "fact_date": fact["data_date"], "missing_fields": missing_fields,
-                    "limitation": "资金口径限制：无主力净流入/龙虎榜数据源；分钟数据缺失时只保留成交额/价格代理，不得解释为资金净流入"}
-        return {"status": "partial" if minute_fail or missing_fields else "success", "boxes": {"raw": raw, "watch": watch}, "coverage": coverage,
+                    "historical_flow_records": len(historical_rows),
+                    "historical_flow_symbols": sorted({x["symbol"] for x in historical_rows}),
+                    "historical_flow_fact_date": historical_fact.get("data_date"),
+                    "limitation": "资金口径限制：无完整主力净流入/龙虎榜源；分钟数据缺失时只保留成交额/价格代理，不得解释为资金净流入；历史供应商点观察只作证据，不自动混入实时排名"}
+        return {"status": "partial" if minute_fail or missing_fields or not historical_rows else "success",
+                "boxes": {"raw": raw, "watch": watch, "historical_flow": historical_rows}, "coverage": coverage,
                 "publish": {"kind": "fund_flow",
                             "active": [{"symbol": i["symbol"], "name": i["name"],
                                         "amount_yi": round(i["evidence"]["amount"] / 1e8, 2),
