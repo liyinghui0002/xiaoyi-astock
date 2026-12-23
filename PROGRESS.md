@@ -57,7 +57,7 @@
 | U23 | u23_daily_review | 每日策略复盘 | ✅ v2 完成 | 只读池 |
 | U24 | u24_weekly_eval | 每周策略效果评估 | ✅ v2 完成 | |
 | U25 | u25_monthly_review | 每月复盘与升级研究 | ✅ v2 完成 | |
-| U26 | u26_self_learning | A股系统自我学习与案例知识 | ✅ v2 完成 | 新增多AI独立反馈信息箱蓝图；模型连接/自动采集未接通；与GPT全局自我学习系统独立 |
+| U26 | u26_self_learning | A股系统自我学习与案例知识 | 🧪 反馈入口第一阶段已实现 | 新增U26私有追加式AI反馈JSONL入口（原始意见/候选/替换建议/看多看空理由/证据/as_of/模型与策略版本/不确定性）；重复提交幂等、同ID冲突拒绝；不融合、不投票、不写shared_pool；外部模型自动连接/采集、对照报表及OutcomeLabel联动仍待实现；与GPT全局自我学习系统独立 |
 | U27 | u27_notify | 推荐展示与用户通知 | ✅ v2 完成 | |
 | U28 | u28_pre_layout | 低位反复异动与资金预布局观察 | 🧪 独立研究观察（自动入口已启用） | Top80+全市场快照事件队列；独立watch观察箱、candidate中间层、recommend优先复核箱；推荐默认阈值62且非买入信号；本轮新增代码与测试已由PR #37 Actions Run 51193429043验证成功（unit-tests job success）；PR #37已于2026-12-23合并main（squash `bd8abb5f8f6e4a0f39440856b64022f243cc6ba9`）；CI通过，生产真实观察及跨workflow SQLite回读仍待验收；工作日10:25独立cron/watchdog/dispatch已合入main；等待首次生产schedule回执及跨workflow状态回读 |
 
@@ -518,3 +518,10 @@
 - 新增 `docs/self_learning/2026-12-23-backtest-integration-coordination.md`：列出PR #38/#39/#42/#49/#50/#34的当前依赖、文件重叠、集成顺序、U28 PIT接入状态及所有AI接手协议。
 - U28真实单元PIT适配器合成测试已在PR #38分支通过；历史多阶段、正负样本盲测仍待执行。
 - 文档和状态快照不能替代接手时刷新GitHub最新PR、Actions、main PROGRESS/ERRORS。
+
+
+### 2026-12-23 多AI反馈入口第一阶段（PR #39，未合入main）
+
+- 新增 `core/ai_feedback.py`：追加式JSONL存储、文件锁、flush/fsync、SHA-256内容摘要；相同feedback_id与内容重复提交返回duplicate，不同内容复用同ID时拒绝覆盖。
+- U26新增 `submit_ai_feedback()` / `read_ai_feedback()`，默认写入U26私有目录 `ai_feedback.jsonl`；不写共享池、不修改U01–U25结论、不进行模型投票或融合。
+- 新增 `tests/test_ai_feedback.py`：覆盖原始意见保留、重复幂等、冲突拒绝、必填字段和类型校验。代码已提交，CI尚未运行/验证；自动模型连接、采集任务、跨模型对照与OutcomeLabel效果分析未完成。
