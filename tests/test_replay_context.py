@@ -28,6 +28,17 @@ class ReplayContextTests(unittest.TestCase):
             self.assertIsNone(facts.read_fact("market_all", mode="test"))
         self.assertIn("future_fact:market_all:2024-08-21", ctx.receipt()["missing_or_blocked"])
 
+
+    def test_missing_optional_fact_is_separate_from_required_missing_inputs(self):
+        ctx = ReplayContext(unit_id="u10_announcement", as_of=self.as_of,
+                            facts={"market_all": self.fact})
+        with ctx.activate():
+            self.assertIsNone(facts.read_fact("historical_bulletins", mode="test", required=False))
+            self.assertIsNotNone(facts.read_fact("market_all", mode="test"))
+        receipt = ctx.receipt()
+        self.assertEqual(receipt["missing_or_blocked"], [])
+        self.assertIn("fact:historical_bulletins", receipt["optional_missing"])
+
     def test_future_output_is_not_visible(self):
         future = {"unit_id": "u03_old_leader", "data_date": "2024-08-21",
                   "published_at": "2024-08-21T15:10:00+08:00", "payload": {}}
