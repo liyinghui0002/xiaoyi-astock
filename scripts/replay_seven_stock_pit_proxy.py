@@ -466,11 +466,13 @@ def main():
     )
     if label_validation["rejected_labels"]:
         raise RuntimeError(f"proxy_outcome_label_validation_failed:{label_validation['rejected_labels'][:5]}")
+    out = ROOT / "artifacts"
+    out.mkdir(exist_ok=True)
     by_horizon = {}
     for label in proxy_outcome_labels:
         horizon = label.case_id.rsplit(":T", 1)[-1]
         by_horizon[horizon] = by_horizon.get(horizon, 0) + 1
-    label_path = ROOT / "artifacts" / "proxy_outcome_labels.jsonl"
+    label_path = out / "proxy_outcome_labels.jsonl"
     label_lines = []
     for label in proxy_outcome_labels:
         row = asdict(label)
@@ -521,8 +523,6 @@ def main():
             "No production state, shared_pool, schedules, or main branch are changed.",
         ],
     }
-    out = ROOT / "artifacts"
-    out.mkdir(exist_ok=True)
     path = out / "seven_stock_t20_t20_proxy_replay.json"
     path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps({
