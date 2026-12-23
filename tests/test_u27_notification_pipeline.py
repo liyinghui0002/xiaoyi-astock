@@ -125,7 +125,8 @@ class U27NotificationPipelineTests(unittest.TestCase):
     def test_missing_email_then_pushplus_failure_then_official_account(self):
         with tempfile.TemporaryDirectory() as tmp:
             queued = enqueue_fresh_events(sample_outputs(), "2026-12-23", tmp)
-            env = {"WECHAT_OFFICIAL_APPID": "appid", "WECHAT_OFFICIAL_APPSECRET": "secret",
+            env = {"WECHAT_OFFICIAL_ENABLED": "1",
+                   "WECHAT_OFFICIAL_APPID": "appid", "WECHAT_OFFICIAL_APPSECRET": "secret",
                    "WECHAT_OFFICIAL_OPENID": "openid", "WECHAT_OFFICIAL_TEMPLATE_ID": "template"}
             calls = []
             def opener(request, timeout=15):
