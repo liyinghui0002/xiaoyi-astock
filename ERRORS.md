@@ -492,5 +492,5 @@
 - **现象**：新增U28跨单元PIT研究入口的失败隔离测试时，第二条研究记录写入前读取已有账本发生`json.decoder.JSONDecodeError: Extra data`；Actions Run `51232732277` / `51232732333`失败，均定位到`test_u05_and_u06_reuse_the_same_pit_adapter_independently`。
 - **根因**：JSONL追加代码把换行写成了字面量反斜杠+n，导致多条JSON对象粘连在同一行；首次记录能写入，第二次读取时才暴露。
 - **修复**：将写入分隔符改为Python实际换行字符，提交`5762e845fffe88d310cbcbd7bf8fa31f9e7507fd`；保留失败运行记录。
-- **验证状态**：修复后PIT/单元测试工作流已触发，等待精确HEAD回执。
+- **验证**：修复后同一HEAD `1c29514fa8a980f932adbcc8973783f102127124` 的U28 isolated tests Run `51232917695` SUCCESS（116 tests），PIT CI Run `51232917719` SUCCESS；跨单元成功/失败隔离及多行JSONL回读通过。
 - **防复发**：JSONL账本必须逐行解析回读，至少测试两条连续追加、失败后继续追加和重复study_id冲突；不能只验证首条写入。
