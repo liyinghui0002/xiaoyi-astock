@@ -58,7 +58,7 @@
 | U23 | u23_daily_review | 每日策略复盘 | ✅ v2 完成 | 只读池 |
 | U24 | u24_weekly_eval | 每周策略效果评估 | ✅ v2 完成 | |
 | U25 | u25_monthly_review | 每月复盘与升级研究 | ✅ v2 完成 | |
-| U26 | u26_self_learning | 自我学习与案例知识 | ✅ v2 完成 | PIT OutcomeLabel安全消费端已接入；自动标签生成器/生产标签账本仍未完成 |
+| U26 | u26_self_learning | 自我学习与案例知识 | 🧪 PIT标签消费与多AI反馈入口并行开发 | PIT OutcomeLabel安全消费端已接入；同步新增U26私有追加式AI反馈入口，保留原始意见/候选/替换/多空理由/证据/as_of/版本；自动模型连接与对照报表未接通 |
 | U27 | u27_notify | 推荐展示与用户通知 | ✅ v2 完成 | |
 | U28 | u28_pre_layout | 低位反复异动与资金预布局观察 | 🧪 独立研究观察（自动入口已启用） | Top80+全市场快照事件队列；独立watch观察箱、candidate中间层、recommend优先复核箱；推荐默认阈值62且非买入信号；本轮新增代码与测试已由PR #37 Actions Run 51193429043验证成功（unit-tests job success）；PR #37已于2026-12-23合并main（squash `bd8abb5f8f6e4a0f39440856b64022f243cc6ba9`）；CI通过，生产真实观察及跨workflow SQLite回读仍待验收；工作日10:25独立cron/watchdog/dispatch已合入main；等待首次生产schedule回执及跨workflow状态回读 |
 
@@ -576,3 +576,9 @@
 - 新增U05市场生态、U06妖股雷达的共享adapter独立回归：两者分别以自己的UnitBase(mode=test)、同一as_of公共market_all事实、独立manifest/参数SHA执行；PIT Run 51229044135 SUCCESS，PR Run 51229051618 SUCCESS，U28 isolated suite Run 51229051537 SUCCESS（109/109）。
 - 新增U01龙头、U02补涨龙、U03老龙头的真实UnitBase PIT adapter回归：U01/U02通过板块成员与K线source fixture，U03通过历史K线source fixture；与U05/U06/U28合计6个业务单元已有adapter合成接入测试。PIT Run 51229571944 SUCCESS；PR Run 51229579144 SUCCESS；U28 isolated Run 51229579179 SUCCESS（111/111）。
 - **仍未完成**：U03/U06七股历史回放脚本当前仍有直接构造ReplayContext的旧调用路径，尚未统一改为manifest→PITBacktestEngine→run_unit_with_pit；adapter测试通过不代表旧脚本已迁移。下一步先把这条实际脚本路径统一，再补U04/U07和U28历史盲测。
+
+### 2026-12-23 多AI反馈入口与PIT U26协调（PR #38，未合入main）
+
+- 与PR #39同步新增 `core/ai_feedback.py`、`tests/test_ai_feedback.py`，并在本分支PIT版U26保留同一 `submit_ai_feedback()` / `read_ai_feedback()` 私有入口，避免后续PIT标签升级时丢失多AI意见入口。
+- U26的PIT OutcomeLabel消费逻辑与AI反馈账本职责分离：反馈不进入标签特征、不自动形成胜负标签、不改变各单元判断。
+- 本分支代码提交后需以最新HEAD CI回执验证；PR #38与#39的U26/PROGRESS存在文件重叠，后续集成必须内容级合并，不可整文件覆盖。
