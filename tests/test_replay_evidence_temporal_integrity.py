@@ -20,6 +20,17 @@ class ReplayEvidenceTemporalIntegrityTests(unittest.TestCase):
             path.write_text(json.dumps(record), encoding="utf-8")
             self.assertIn("without item-level exclusion", validate_file(path)[0])
 
+
+    def test_unknown_source_timestamp_is_reported_without_crashing(self):
+        record = {"cases": [{"symbol": "603366", "as_of": "2024-11-21",
+                   "status": "partial", "evidence": [{
+                       "source_available_at": "unknown",
+                       "collected_at": "2026-12-23"}]}]}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "unknown.json"
+            path.write_text(json.dumps(record), encoding="utf-8")
+            self.assertIn("invalid source_available_at", validate_file(path)[0])
+
     def test_later_source_is_allowed_only_when_explicitly_excluded(self):
         record = {"cases": [{"symbol": "000158", "as_of": "2026-09-16",
                    "status": "partial", "evidence": [{
