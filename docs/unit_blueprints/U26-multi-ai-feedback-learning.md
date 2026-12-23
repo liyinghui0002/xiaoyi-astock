@@ -20,8 +20,8 @@
 
 ## 建议的统一记录结构
 
-provider、model、model_version、strategy_version、unit_id、run_id、feedback_id、as_of、submitted_at、shared_pool_snapshot_id、candidates、observations、replacement_suggestions、bull_reasons、bear_reasons、evidence_refs、uncertainty、raw_opinion、result_linkage。
-output_mode必须为research_only；recommendations必须为空。
+provider、model、model_version、strategy_version、unit_id、unit_run_id、feedback_id、as_of、submitted_at、shared_pool_snapshot_id/fact_ids、selection_output、candidates、observations、replacement_suggestions、bull_reasons、bear_reasons、evidence_refs、uncertainty、raw_opinion、result_linkage。
+output_scope必须为unit_research_only；selection_output内外均不得包含非空recommend/recommendations/user_recommendation/buy_signal/sell_signal等推荐或买卖信号字段。
 
 每条记录追加保存、可追溯、可重复读取；相同ID和相同内容幂等，冲突内容拒绝覆盖。
 
@@ -44,9 +44,10 @@ U26是小艺A股业务学习单元；GPT全局自我学习系统仍是独立系�
 
 ## 当前实现状态
 
-- 第一阶段已实现U26私有追加式JSONL账本及submit/read接口。
-- 本轮将记录契约收紧为逐单元研究结果：必填unit_id、run_id、output_mode；output_mode必须为research_only；禁止非空recommendations。
-- 当前仍未接通外部AI的共享池读取授权、自动运行编排、multi_ai_selection_pool正式分区、按单元对照报表、OutcomeLabel关联和样本外效果追踪；不能把记录接口说成自动多AI运行已经完成。
+- 第一阶段已实现U26统一多AI参与选股研究池（按unit_id索引的追加式JSONL），test/normal文件隔离，支持按unit_id读取；不属于事实shared_pool，也不是用户推荐池。
+- 记录契约必填provider/model/model_version/unit_id/unit_run_id/strategy_version/as_of/submitted_at/output_scope/selection_output/raw_opinion；output_scope必须为unit_research_only。已拒绝顶层用户推荐字段，并补充递归拒绝selection_output中的recommend/recommendations/buy_signal/sell_signal等非空字段。
+- 追加写入幂等、同ID冲突拒绝；原始输出和证据引用保留，不做模型融合或投票。
+- 当前仍未接通外部AI的shared_pool只读授权/快照、自动运行编排、跨AI×unit自动对照报表、OutcomeLabel关联和样本外效果追踪；不能把记录接口说成自动多AI运行已经完成。
 
 
 ## 多AI参与选股池：按小艺单元逻辑运行，不做用户推荐（2026-12-23补充）
