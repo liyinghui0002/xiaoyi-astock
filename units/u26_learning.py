@@ -9,6 +9,7 @@ import json
 from typing import Any
 
 from core import pool, sources
+from core.ai_feedback import append_feedback, read_feedback
 from core.unit import UnitBase
 
 STRATEGY_UNITS = ["u01_leader", "u02_second_leader", "u03_old_leader", "u04_ambush",
@@ -27,6 +28,18 @@ class U26Learning(UnitBase):
 
     def _cases_path(self):
         return self.dir / "cases.jsonl"
+
+    def _feedback_path(self):
+        """原始多AI意见仅存U26私有目录，不发布到shared_pool。"""
+        return self.dir / "ai_feedback.jsonl"
+
+    def submit_ai_feedback(self, record: dict[str, Any]) -> dict[str, Any]:
+        """追加一条独立AI意见；不融合、不投票、不改写任何业务单元结论。"""
+        return append_feedback(self._feedback_path(), record)
+
+    def read_ai_feedback(self) -> list[dict[str, Any]]:
+        """按原始提交顺序读取意见，供后续对照研究。"""
+        return read_feedback(self._feedback_path())
 
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
         p = ctx["params"]
