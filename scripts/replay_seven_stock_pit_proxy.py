@@ -12,6 +12,7 @@ import os
 import subprocess
 import sys
 from collections import deque
+from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -25,7 +26,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import replay_qtrade_u28_universe as qtrade
 from core.replay import ReplayContext
 from research.pit_backtest.engine import (
-    AvailabilityBasis, DataMode, EvidenceRecord, PITBacktestEngine,
+    AvailabilityBasis, DataMode, EvidenceRecord, OutcomeLabel, PITBacktestEngine,
     StrategyVersion, UniverseSnapshot, canonical_sha256,
 )
 from units.u03_old_leader import U03OldLeader
@@ -290,25 +291,43 @@ def target_series(table: pa.Table, code: str) -> list[dict]:
              "high": float(r["high"]), "low": float(r["low"])} for r in valid]
 
 
-def forward_outcomes(series: list[dict], signal_day: str) -> dict:
-    index = next((i for i, r in enumerate(series) if r["day"] == signal_day), None)
+def forward_outcomes(series: list[dict], signal_day: str, entry_day: str,
+                     decision_as_of: str, calendar: list[str]) -> dict:
+    index = next((i for i, r in enumerate(series) if r["day"] == entry_day), None)
     if index is None:
-        return {"status": "signal_bar_missing"}
+        return {"status": "entry_bar_missing", "signal_data_date": signal_day,
+                "signal_as_of": decision_as_of, "entry_day": entry_day,
+                "entry_rule": "next_session_close_after_09:35_decision_proxy",
+                "not_passed_to_strategy": True}
     entry = series[index]["close"]
     future = series[index + 1:]
-    result = {"status": "separate_outcome_only", "entry_close": entry,
-              "not_passed_to_strategy": True}
-    for horizon in (5, 10, 20):
+    result = {
+        "status": "separate_outcome_only", "signal_data_date": signal_day,
+        "signal_as_of": decision_as_of, "entry_day": entry_day,
+        "entry_close": entry,
+        "entry_rule": "next_session_close_after_09:35_decision_proxy",
+        "not_passed_to_strategy": True,
+    }
+    for horizon in (1, 3, 5, 10, 20):
         sample = future[:horizon]
+        complete = len(sample) == horizon
+        end_day = sample[-1]["day"] if complete else None
+        label_available_at = None
+        if complete and end_day in calendar:
+            end_index = calendar.index(end_day)
+            if end_index + 1 < len(calendar):
+                label_available_at = calendar[end_index + 1] + "T09:30:00+08:00"
         result[str(horizon)] = {
-            "available_bars": len(sample),
-            "complete": len(sample) == horizon,
+            "available_bars": len(sample), "complete": complete and label_available_at is not None,
+            "outcome_start": sample[0]["day"] if sample else None,
+            "outcome_end": end_day,
+            "label_available_at": label_available_at,
             "close_return_pct": round((sample[-1]["close"] / entry - 1) * 100, 2)
-                if len(sample) == horizon else None,
+                if complete else None,
             "mfe_pct": round((max(x["high"] for x in sample) / entry - 1) * 100, 2)
-                if len(sample) == horizon else None,
+                if complete else None,
             "mae_pct": round((min(x["low"] for x in sample) / entry - 1) * 100, 2)
-                if len(sample) == horizon else None,
+                if complete else None,
         }
     return result
 
@@ -331,6 +350,7 @@ def main():
     committed_at = commit_time()
     params = {"u03": u03.params, "u06": u06.params}
     results = {}
+    proxy_outcome_labels: list[OutcomeLabel] = []
     target_series_cache = {t["code"]: target_series(table, t["code"]) for t in TARGETS.values()}
     for day in sorted(target_days):
         next_day = calendar[calendar.index(day) + 1]
@@ -385,8 +405,24 @@ def main():
                 "u06_hard_gate_rank": rank6,
                 "u06_in_top40": bool(rank6 and rank6 <= u06.params["max_items"]),
                 "u06_score_interpretation": "WITHHELD_MISSING_HISTORICAL_TURNOVER_AND_FLOAT_MARKET_CAP",
-                "outcome_labels": forward_outcomes(target_series_cache[code], day),
+                "outcome_labels": forward_outcomes(target_series_cache[code], day, next_day, as_of, calendar),
             })
+            outcome = targets[-1]["outcome_labels"]
+            for horizon in (1, 3, 5, 10, 20):
+                metric = outcome.get(str(horizon), {})
+                if not metric.get("complete") or not metric.get("label_available_at"):
+                    continue
+                proxy_outcome_labels.append(OutcomeLabel(
+                    symbol=symbol_for(code),
+                    signal_as_of=as_of,
+                    outcome_start=metric["outcome_start"],
+                    outcome_end=metric["outcome_end"],
+                    label_available_at=metric["label_available_at"],
+                    forward_return=float(metric["close_return_pct"]) / 100.0,
+                    label_source_ref=f"{DATASET_REF}#daily-bars:{code}:{next_day}:{metric['outcome_end']}",
+                    case_id=f"seven-stock:{code}:{as_of}:T{horizon}",
+                    evidence_mode=DataMode.PROXY_RECONSTRUCTION.value,
+                ))
         results[day] = {
             "data_date": day, "decision_as_of": as_of,
             "availability_assumption": ASSUMPTION_REF,
@@ -424,6 +460,26 @@ def main():
             "u03": receipt3.get("status"), "u06": receipt6.get("status"),
         }, ensure_ascii=False), flush=True)
 
+    evaluation_as_of = calendar[-1] + "T23:59:59+08:00"
+    label_validation = PITBacktestEngine().evaluate_labels(
+        labels=proxy_outcome_labels, evaluation_as_of=evaluation_as_of
+    )
+    if label_validation["rejected_labels"]:
+        raise RuntimeError(f"proxy_outcome_label_validation_failed:{label_validation['rejected_labels'][:5]}")
+    by_horizon = {}
+    for label in proxy_outcome_labels:
+        horizon = label.case_id.rsplit(":T", 1)[-1]
+        by_horizon[horizon] = by_horizon.get(horizon, 0) + 1
+    label_path = ROOT / "artifacts" / "proxy_outcome_labels.jsonl"
+    label_lines = []
+    for label in proxy_outcome_labels:
+        row = asdict(label)
+        row["label_id"] = canonical_sha256(row)
+        row["record_sha256"] = canonical_sha256(row)
+        row["ledger_status"] = "proxy_only_not_promotable_to_learning"
+        label_lines.append(json.dumps(row, ensure_ascii=False, sort_keys=True))
+    label_path.write_text("\n".join(label_lines) + ("\n" if label_lines else ""), encoding="utf-8")
+
     report = {
         "title": "Seven-stock T-20..T+20 U03/U06 proxy reconstruction",
         "dataset": "panxy1019/qtrade@382b312",
@@ -438,6 +494,19 @@ def main():
                            "start": days[0], "end": days[-1]}
                    for name, days in windows.items()},
         "results_by_data_date": results,
+        "proxy_outcome_label_panel": {
+            "path": str(label_path.relative_to(ROOT)),
+            "candidate_count": len(proxy_outcome_labels),
+            "accepted_by_pit_time_validator": len(label_validation["accepted_labels"]),
+            "rejected_by_pit_time_validator": len(label_validation["rejected_labels"]),
+            "evaluation_as_of": evaluation_as_of,
+            "by_horizon": by_horizon,
+            "evidence_mode": DataMode.PROXY_RECONSTRUCTION.value,
+            "not_appended_to_validated_outcome_ledger": True,
+            "not_promotable_to_u26_learning": True,
+            "entry_rule": "next_session_close_after_09:35_decision_proxy",
+            "label_available_rule": "next_trading_session_09:30_after_outcome_end_proxy",
+        },
         "limits": [
             "QTrade declares historical_pit_certified=false and historical_available_at=null.",
             "The previous close is assumed available at next trading day 09:30; decisions are evaluated at 09:35, never at same-day 15:05.",
@@ -447,6 +516,8 @@ def main():
             "U06 hard-gate/top40 membership is reported only; its score/tier is withheld because historical turnover and float market cap are absent.",
             "Historical U01 concept membership, U10 full announcement archive, U11 social-media first-seen data, U13 3/5/10/20 fund-flow series, and chip distribution remain incomplete.",
             "Forward returns/MFE/MAE are independent outcome labels and are never passed into U03/U06 feature inputs.",
+            "Entry uses the signal session close after a 09:35 decision, a delayed-entry proxy; it is not an executable 09:35 fill. Actual 09:35 execution requires intraday price data.",
+            "Outcome labels are PROXY_RECONSTRUCTION, written only to a separate artifact and explicitly not appended to the validated OutcomeLabel ledger or U26 learning path.",
             "No production state, shared_pool, schedules, or main branch are changed.",
         ],
     }
@@ -455,8 +526,10 @@ def main():
     path = out / "seven_stock_t20_t20_proxy_replay.json"
     path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps({
-        "artifact": str(path), "unique_data_dates": len(results),
-        "target_windows": len(TARGETS), "proxy_reconstruction_days": len(results),
+        "artifact": str(path), "outcome_label_artifact": str(label_path),
+        "proxy_outcome_label_count": len(proxy_outcome_labels),
+        "unique_data_dates": len(results), "target_windows": len(TARGETS),
+        "proxy_reconstruction_days": len(results),
         "all_u03_success": all(r["u03"]["receipt_status"] == "success" for r in results.values()),
         "all_u06_success": all(r["u06"]["receipt_status"] == "success" for r in results.values()),
     }, ensure_ascii=False), flush=True)
