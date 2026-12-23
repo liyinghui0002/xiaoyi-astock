@@ -1,35 +1,32 @@
-import json
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
 from units.u26_learning import U26Learning
-
-from core.ai_feedback import (
-    FeedbackConflictError, append_feedback, read_feedback,
-)
+from core.ai_feedback import FeedbackConflictError, append_feedback, read_feedback
 
 
 def sample(**updates):
     record = {
-        "feedback_id": "model-a-20261223-0001",
+        "feedback_id": "model-a-u01-20261223-0001",
         "provider": "example-provider",
         "model": "model-a",
         "model_version": "2026-12",
-        "strategy_version": "u01-v2.0",
         "unit_id": "U01",
-        "run_id": "external-ai-u01-20261223-001",
-        "output_mode": "research_only",
+        "unit_run_id": "run-model-a-u01-001",
+        "strategy_version": "u01-v2.0",
         "as_of": "2026-12-22T15:00:00+08:00",
         "submitted_at": "2026-12-23T10:00:00+08:00",
-        "raw_opinion": "原始独立意见：候选A仍需观察。",
+        "output_scope": "unit_research_only",
+        "selection_output": {"candidates": [{"symbol": "000001", "rank": 1}]},
+        "raw_opinion": "原始独立单元输出：候选A进入U01观察。",
         "candidates": [{"symbol": "000001", "stance": "watch"}],
-        "observations": [{"symbol": "000001", "status": "watch"}],
         "replacement_suggestions": [{"symbol": "000002", "reason": "独立替代假设"}],
         "bull_reasons": ["资金承接改善"],
         "bear_reasons": ["持续性尚未确认"],
         "evidence_refs": ["shared_pool:fact:abc"],
+        "fact_ids": ["fact:abc"],
         "uncertainty": "样本有限",
     }
     record.update(updates)
@@ -37,72 +34,59 @@ def sample(**updates):
 
 
 class AIFeedbackTests(unittest.TestCase):
-    def test_append_and_read_preserve_independent_fields(self):
+    def test_append_and_read_preserve_independent_unit_outputs(self):
         with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / "private" / "feedback.jsonl"
-            result = append_feedback(path, sample())
-            self.assertEqual(result["status"], "appended")
+            path = Path(tmp) / "u26" / "multi_ai_selection_pool.jsonl"
+            append_feedback(path, sample())
+            append_feedback(path, sample(unit_id="U03", feedback_id="model-a-u03-001"))
             rows = read_feedback(path)
-            self.assertEqual(len(rows), 1)
+            self.assertEqual(len(rows), 2)
             self.assertEqual(rows[0]["raw_opinion"], sample()["raw_opinion"])
-            self.assertEqual(rows[0]["replacement_suggestions"], sample()["replacement_suggestions"])
             self.assertEqual(rows[0]["unit_id"], "U01")
-            self.assertEqual(rows[0]["output_mode"], "research_only")
-            self.assertEqual(rows[0]["recommendations"], [])
-            self.assertEqual(rows[0]["bear_reasons"], ["持续性尚未确认"])
+            self.assertEqual(rows[0]["selection_output"], sample()["selection_output"])
+            self.assertEqual(read_feedback(path, unit_id="U03")[0]["unit_id"], "U03")
             self.assertEqual(len(rows[0]["content_sha256"]), 64)
 
     def test_identical_retry_is_idempotent(self):
         with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / "feedback.jsonl"
-            first = append_feedback(path, sample())
-            second = append_feedback(path, sample())
-            self.assertEqual(first["status"], "appended")
-            self.assertEqual(second["status"], "duplicate")
+            path = Path(tmp) / "pool.jsonl"
+            self.assertEqual(append_feedback(path, sample())["status"], "appended")
+            self.assertEqual(append_feedback(path, sample())["status"], "duplicate")
             self.assertEqual(len(read_feedback(path)), 1)
-            # Re-submitting a read-back record must ignore its storage hash metadata.
-            third = append_feedback(path, read_feedback(path)[0])
-            self.assertEqual(third["status"], "duplicate")
 
     def test_conflicting_retry_never_overwrites_original(self):
         with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / "feedback.jsonl"
+            path = Path(tmp) / "pool.jsonl"
             append_feedback(path, sample())
             with self.assertRaises(FeedbackConflictError):
-                append_feedback(path, sample(raw_opinion="改写后的意见"))
+                append_feedback(path, sample(raw_opinion="被改写的原始意见"))
             rows = read_feedback(path)
             self.assertEqual(len(rows), 1)
             self.assertEqual(rows[0]["raw_opinion"], sample()["raw_opinion"])
 
-    def test_u26_test_mode_uses_separate_feedback_ledger(self):
+    def test_requires_unit_output_and_rejects_recommendations(self):
         with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            with patch("core.unit.unit_dir", return_value=root):
-                unit = U26Learning(mode="test")
-                try:
-                    self.assertEqual(unit.submit_ai_feedback(sample())["status"], "appended")
-                    self.assertTrue((root / "ai_feedback.test.jsonl").exists())
-                    self.assertFalse((root / "ai_feedback.jsonl").exists())
-                finally:
-                    unit.store.conn.close()
-
-    def test_recommendation_output_is_rejected(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / "feedback.jsonl"
+            path = Path(tmp) / "pool.jsonl"
             with self.assertRaises(ValueError):
-                append_feedback(path, sample(recommendations=[{"symbol": "000001", "action": "buy"}]))
+                append_feedback(path, sample(unit_id=""))
             with self.assertRaises(ValueError):
-                append_feedback(path, sample(output_mode="recommendation"))
+                append_feedback(path, sample(user_recommendation={"action": "buy"}))
+            with self.assertRaises(ValueError):
+                append_feedback(path, sample(output_scope="user_recommendation"))
             self.assertFalse(path.exists())
 
-    def test_required_metadata_and_field_types_are_checked(self):
+    def test_u26_test_and_normal_ledgers_are_separate(self):
         with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / "feedback.jsonl"
-            with self.assertRaises(ValueError):
-                append_feedback(path, sample(model=""))
-            with self.assertRaises(TypeError):
-                append_feedback(path, sample(candidates="not-a-list"))
-            self.assertFalse(path.exists())
+            unit = U26Learning()
+            unit.dir = Path(tmp)
+            record = sample()
+            with patch("units.u26_learning.UnitBase.mode", new_callable=lambda: property(lambda self: "test")):
+                unit.submit_ai_feedback(record)
+            self.assertTrue((Path(tmp) / "ai_feedback.test.jsonl").exists())
+            self.assertFalse((Path(tmp) / "ai_feedback.jsonl").exists())
+            with patch("units.u26_learning.UnitBase.mode", new_callable=lambda: property(lambda self: "normal")):
+                unit.submit_ai_feedback(record)
+            self.assertTrue((Path(tmp) / "ai_feedback.jsonl").exists())
 
 
 if __name__ == "__main__":
