@@ -1278,3 +1278,6 @@ U26在已有推荐案例和后续表现追踪基础上，逐步扩展：
 5. 交易成本、滑点、涨跌停可成交、停牌、组合容量、purged walk-forward和最终留出集。
 
 PR #38保持Draft/open/未合并main。上述回放只写测试状态，不写生产state.sqlite、不发布shared_pool、不触发生产schedule。
+
+
+- **七股Qlib第二数据集复核**：研究分支Run 51220086566成功，7只目标股42根日线；与QTrade延迟入场T+1/3/5/10/20共35组收益/MFE/MAE两位小数一致。仍为PROXY_RECONSTRUCTION价格路径一致性，不证明历史消费/来源独立/策略有效；窗口修复见ERRORS E-64。
