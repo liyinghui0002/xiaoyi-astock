@@ -207,7 +207,9 @@ class SynchronizedUnitReplayTests(unittest.TestCase):
             self.assertEqual(receipt["status"], "partial")
             self.assertEqual(receipt["coverage"]["minute_fail"], 4)
             self.assertIn("turnover", receipt["coverage"]["missing_fields"])
-            self.assertIn("UNKNOWN", receipt["boxes"]["watch"][0]["reason"])
+            watch_rows = unit.store.box_events("watch", run_id=receipt["run_id"], limit=10)
+            self.assertTrue(watch_rows)
+            self.assertIn("UNKNOWN", watch_rows[0]["reason"])
         finally:
             unit.store.conn.close()
 
