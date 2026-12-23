@@ -74,7 +74,8 @@
 - [x] 明确U28跨单元反向发现职责：自主补漏并调用共享回测研究龙头、妖股、补涨、接力及其他方向；向其他单元反馈线索，保持私有判断独立。
 - [x] 明确回测是全系统共享研究/升级基础设施，不设U29。
 - [x] 明确多AI独立选股意见统一反馈、保留原始分歧并按同一as_of比较，纳入U26 A股业务学习闭环。
-- [ ] 后续实现多AI反馈入口的结构化存储、回读、对照报表和版本效果追踪；本次只修正文档规则，不声称入口已完成代码接通。
+- [x] 第一阶段已实现多AI反馈入口结构化追加存储与原始回读：`core/ai_feedback.py`、`tests/test_ai_feedback.py`、U26 `submit_ai_feedback()` / `read_ai_feedback()`；PR #39 Run 51230515675 SUCCESS。相同反馈幂等、同ID冲突拒绝。
+- [ ] 后续实现外部模型连接/自动采集、同as_of对照报表、差异归因、OutcomeLabel关联和版本效果追踪；当前不声称自动模型协作已接通。
 
 
 ### 阶段A：回测底座与U28先行接入
@@ -117,3 +118,11 @@
 6. CI成功只证明对应测试；真实schedule、跨workflow持久化、实时来源可用性和策略有效性分别验收。
 7. 任何AI不得声称未执行/未验证的工作已完成；不得因某一单元缺源而阻塞其他单元。
 
+
+
+### 多AI反馈入口第一阶段实现与双分支协调（2026-12-23）
+
+- PR #39与PR #38均已同步 `core/ai_feedback.py`、`tests/test_ai_feedback.py` 和U26私有 `submit_ai_feedback()` / `read_ai_feedback()` 接口；PR #38保留其PIT OutcomeLabel消费逻辑，反馈账本与OutcomeLabel账本分离。
+- PR #39最新测试Run `51230515675` SUCCESS（unit-tests）。PR #38修复后同一HEAD `3c38bc0d174cab0229e207f9a4177e5b8d2937b5` 的PIT CI Run `51230682791` 与U28 isolated tests Run `51230682793` 均SUCCESS。
+- PR #38与#39的 `units/u26_learning.py`、`PROGRESS.md`、`ERRORS.md`存在内容重叠；后续集成必须保留PIT标签消费与AI反馈接口两组能力，按文件内容级合并。错误转义问题已登记E-70并在两条开发线同步。
+- 尚未完成：外部AI连接、自动采集、反馈对照报表、结果标签关联、差异/漏选归因和样本外效果评估。
