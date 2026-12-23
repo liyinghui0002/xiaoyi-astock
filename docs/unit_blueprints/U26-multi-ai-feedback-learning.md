@@ -47,3 +47,18 @@ U26是小艺A股业务学习单元；GPT全局自我学习系统保持独立，�
 - 已实现U26统一multi_ai_selection_pool JSONL追加账本，并按unit_id筛选读取。
 - 已实现逐单元研究记录字段校验、禁止用户推荐字段、原始结果留存、重复提交幂等、同ID冲突拒绝和test/normal隔离。
 - 尚未接通外部AI共享池只读授权/快照、自动逐单元运行编排、自动收集、U26逐单元对照报表、OutcomeLabel关联和样本外效果追踪。存储入口不等于外部AI已自动运行。
+
+## 多AI统一采集与隔离运行补充（2026-12-23）
+
+### 目标运行结构
+小艺主云仓统一采集并维护shared_pool只读事实快照；所有外部AI复用同一snapshot_id/as_of，使用自己的模型能力逐个运行适用选股单元，再把AI×unit_id独立结果追加到U26现有multi_ai_selection_pool。无论接入多少AI，都不为每个AI复制一套长期维护的小艺正式系统，也不让每个AI分别直连行情/公告/舆情供应商。
+
+### 运行和权限
+- U14/主云仓采集服务统一处理数据源请求、去重、缓存、限流、并发预算和采集回执；AI缺资料时提交data_need_request，由主云仓统一排队采集。
+- 外部AI读取授权的shared_pool快照和版本化单元逻辑；逐个适用unit_id独立运行，绑定commit/version/manifest/parameter hash和run_id。
+- 外部AI在隔离research/test环境运行，不占生产锁、不写生产state、单元私有状态、shared_pool、runtime-data或schedule；U08持仓私有数据排除，U27通知不开放。
+- 只输出unit_research_only，不向用户直接推荐、不输出买卖/仓位指令、不代发通知。
+- 研究结果统一追加到U26私有multi_ai_selection_pool；保留原始意见和分歧，不投票、不融合、不覆盖业务单元结论。
+
+### 当前实现边界
+本补充只定义目标蓝图与接入协议。现有U26反馈账本是第一阶段存储原型；统一采集队列、shared_pool快照授权、逐单元隔离调用适配器、AI编排、自动归档、跨单元借用账本和跨AI学习接口仍需分别开发和验证。不得把文档写入等同生产能力上线。
