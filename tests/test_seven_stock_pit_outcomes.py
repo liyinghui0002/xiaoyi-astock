@@ -28,11 +28,11 @@ class ProxyOutcomeLabelTests(unittest.TestCase):
         self.assertEqual(result["entry_close"], 11.0)
         self.assertEqual(result["entry_rule"], "next_session_close_after_09:35_decision_proxy")
         self.assertTrue(result["not_passed_to_strategy"])
-        self.assertEqual(result["1"]["outcome_start"], "2024-01-04")
-        self.assertEqual(result["1"]["outcome_end"], "2024-01-04")
+        self.assertEqual(result["1"]["outcome_start"], "2024-01-04T15:00:00+08:00")
+        self.assertEqual(result["1"]["outcome_end"], "2024-01-04T15:00:00+08:00")
         self.assertEqual(result["1"]["label_available_at"], "2024-01-05T09:30:00+08:00")
         self.assertAlmostEqual(result["1"]["close_return_pct"], (12 / 11 - 1) * 100, places=2)
-        self.assertEqual(result["3"]["outcome_end"], "2024-01-08")
+        self.assertEqual(result["3"]["outcome_end"], "2024-01-08T15:00:00+08:00")
         self.assertEqual(result["3"]["label_available_at"], "2024-01-09T09:30:00+08:00")
 
     def test_missing_entry_bar_does_not_fall_back_to_signal_day_close(self):
