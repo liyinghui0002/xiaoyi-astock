@@ -70,7 +70,7 @@ class U26ComparisonTests(unittest.TestCase):
         self.assertIn("不用于胜负", result["comparison_note"])
 
     def test_snapshot_mismatch_is_retained_but_not_comparable(self):
-        result = build_unit_comparison(feedback(), [unit_output(snapshot_id="snapshot-2")])
+        result = build_unit_comparison(feedback(), [unit_output(snapshot_id="snapshot-2", fact_ids=["fact-x"])])
         self.assertEqual(result["alignment"], "snapshot_mismatch")
         self.assertFalse(result["strictly_comparable"])
         self.assertEqual(result["intersection"], ["000001"])
