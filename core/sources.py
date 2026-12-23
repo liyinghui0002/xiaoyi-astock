@@ -297,3 +297,96 @@ def _f(v: str) -> float | None:
         return float(v)
     except (TypeError, ValueError):
         return None
+
+
+# --------------------------------------------------------------- 东方财富日级个股资金流（估算口径）
+EASTMONEY_FLOW_URL = "https://push2his.eastmoney.com/api/qt/stock/fflow/daykline/get"
+EASTMONEY_FLOW_FIELDS = "f51,f52,f53,f54,f55,f56,f57,f58,f59,f60,f61,f62,f63,f64,f65"
+
+
+def to_eastmoney_secid(code: str) -> str:
+    """转换沪深A股代码；北交所映射未核验，明确拒绝猜测。"""
+    value = str(code or "").strip().lower()
+    if value.startswith("sh"):
+        market, value = "1", value[2:]
+    elif value.startswith("sz"):
+        market, value = "0", value[2:]
+    elif value.startswith(("60", "68")):
+        market = "1"
+    elif value.startswith(("00", "001", "002", "003", "30")):
+        market = "0"
+    else:
+        raise ValueError("unsupported_or_unverified_eastmoney_market")
+    if len(value) != 6 or not value.isdigit():
+        raise ValueError("stock_code_must_be_six_digits")
+    return f"{market}.{value}"
+
+
+def eastmoney_stock_moneyflow(code: str, *, limit: int = 120,
+                              as_of: str | None = None) -> list[dict[str, Any]]:
+    """读取沪深个股日级资金流历史；东财分层算法估算，不代表真实主力账户。"""
+    from datetime import datetime
+    from urllib.parse import urlencode
+    from zoneinfo import ZoneInfo
+
+    if not 1 <= int(limit) <= 500:
+        raise ValueError("invalid_moneyflow_limit")
+    canonical = to_sina_symbol(code)
+    secid = to_eastmoney_secid(canonical)
+    cutoff = as_of or datetime.now(ZoneInfo("Asia/Shanghai")).strftime("%Y-%m-%d")
+    try:
+        datetime.strptime(cutoff, "%Y-%m-%d")
+    except ValueError as exc:
+        raise ValueError("invalid_as_of_date") from exc
+    params = {
+        "secid": secid, "klt": "101", "lmt": str(limit),
+        "fields1": "f1,f2,f3,f7", "fields2": EASTMONEY_FLOW_FIELDS,
+        "ut": "b2884a393a59ad64002292a3e90d46a5",
+    }
+    payload = fetch_json(
+        EASTMONEY_FLOW_URL + "?" + urlencode(params),
+        headers={"Referer": "https://data.eastmoney.com/",
+                 "User-Agent": "Mozilla/5.0"}, timeout=20,
+    )
+    if not isinstance(payload, dict) or payload.get("rc") not in (0, None):
+        raise FetchError("eastmoney_moneyflow_response_error")
+    data = payload.get("data")
+    if not isinstance(data, dict) or not isinstance(data.get("klines"), list):
+        raise FetchError("eastmoney_moneyflow_payload_missing_klines")
+    out: list[dict[str, Any]] = []
+    for line in data["klines"]:
+        parts = str(line).split(",")
+        if len(parts) < 14:
+            raise FetchError("eastmoney_moneyflow_line_too_short")
+        trade_date = parts[0].strip()
+        try:
+            datetime.strptime(trade_date, "%Y-%m-%d")
+        except ValueError as exc:
+            raise FetchError("eastmoney_moneyflow_invalid_trade_date") from exc
+        if trade_date > cutoff:
+            continue
+        try:
+            values = [float(value) if value not in ("", "-") else None
+                      for value in parts[1:14]]
+        except (TypeError, ValueError) as exc:
+            raise FetchError("eastmoney_moneyflow_invalid_numeric_field") from exc
+        main_net, turnover_amount = values[0], values[12]
+        if main_net is None or turnover_amount is None or turnover_amount <= 0:
+            raise FetchError("eastmoney_moneyflow_missing_required_amount")
+        out.append({
+            "symbol": canonical, "name": data.get("name"),
+            "data_date": trade_date, "trade_date": trade_date,
+            "net_amount": main_net, "turnover_amount": turnover_amount,
+            "main_net": main_net, "small_net": values[1], "mid_net": values[2],
+            "large_net": values[3], "super_net": values[4],
+            "main_net_ratio": values[5], "small_net_ratio": values[6],
+            "mid_net_ratio": values[7], "large_net_ratio": values[8],
+            "super_net_ratio": values[9], "close": values[10],
+            "change_pct": values[11], "amount": turnover_amount,
+            "amount_unit": "CNY", "source": "eastmoney_stock_moneyflow",
+            "vendor": "eastmoney",
+            "flow_definition": "vendor_order_size_classification_estimate",
+            "source_timestamp": trade_date,
+            "source_available_at": trade_date,
+        })
+    return out

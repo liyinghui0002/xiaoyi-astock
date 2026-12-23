@@ -14,6 +14,38 @@ class U14MarketFeedTests(unittest.TestCase):
     def tearDown(self):
         self.unit.store.conn.close()
 
+    def test_history_collector_records_partial_universe_and_rotates(self):
+        from datetime import datetime, timezone, timedelta
+        unit = self.unit
+        unit.params.update({"history_batch_size": 1, "history_priority_count": 1,
+                            "history_limit": 10, "history_watch_symbols": []})
+        rows = [
+            {"symbol": "sh600000", "amount": 300},
+            {"symbol": "sz000001", "amount": 200},
+            {"symbol": "sz000002", "amount": 100},
+        ]
+        writes = []
+        def write_fact(kind, payload, **kwargs):
+            writes.append((kind, payload, kwargs))
+            return {"kind": kind}
+        with patch("units.u14_market_feed.facts.read_fact", return_value=None), \
+             patch("units.u14_market_feed.facts.write_fact", side_effect=write_fact), \
+             patch("units.u14_market_feed.now_sh",
+                   return_value=datetime(2024, 8, 23, 16, 0, tzinfo=timezone(timedelta(hours=8)))), \
+             patch("units.u14_market_feed.sources.sina_kline", return_value=[
+                 {"day": "2024-08-22", "open": 10, "high": 11, "low": 9,
+                  "close": 10.5, "volume": 1000}
+             ]) as kline:
+            result = unit._collect_history(rows, "2024-08-23")
+        self.assertEqual(result["symbols_requested"], 2)
+        self.assertEqual(result["symbols_succeeded"], 2)
+        self.assertEqual(result["symbols_uncovered_count"], 1)
+        self.assertEqual(result["status"], "partial")
+        self.assertEqual(kline.call_count, 2)
+        self.assertEqual(writes[0][0], "market_kline_daily")
+        self.assertEqual(writes[1][0], "market_history_gaps")
+        self.assertEqual(writes[1][1][0]["symbol"], "sz000002")
+
     def test_source_date_is_used_and_failed_board_is_written_as_failed_fact(self):
         row = {
             "symbol": "sh600000", "code": "600000", "name": "样例股票",
@@ -31,6 +63,10 @@ class U14MarketFeedTests(unittest.TestCase):
             return f"ref:{kind}"
 
         with patch("units.u14_market_feed.today_str", return_value="2026-12-23"), \
+             patch("units.u14_market_feed.sources.sina_kline", return_value=[
+                 {"day": "2024-08-22", "open": 10, "high": 11, "low": 9, "close": 10.5, "volume": 1000}
+             ]), \
+             patch("units.u14_market_feed.facts.read_fact", return_value=None), \
              patch("units.u14_market_feed.sources.market_page",
                    side_effect=[[row], [], []]), \
              patch("units.u14_market_feed.sources.market_count", return_value=1), \

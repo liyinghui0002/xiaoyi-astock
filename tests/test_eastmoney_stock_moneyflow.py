@@ -1,0 +1,46 @@
+import unittest
+from unittest.mock import patch
+
+from core.httputil import FetchError
+from core.sources import eastmoney_stock_moneyflow, to_eastmoney_secid
+
+FLOW_LINE = "2026-12-22,1000,-100,-200,300,500,1.0,-0.1,-0.2,0.3,0.5,10.5,2.0,999999,0"
+
+
+class EastmoneyStockMoneyflowTests(unittest.TestCase):
+    def test_market_mapping_and_canonical_symbol(self):
+        self.assertEqual(to_eastmoney_secid("sh600519"), "1.600519")
+        self.assertEqual(to_eastmoney_secid("sz300750"), "0.300750")
+        with self.assertRaisesRegex(ValueError, "unsupported_or_unverified"):
+            to_eastmoney_secid("920001")
+
+    def test_normalizes_estimated_daily_flow_and_filters_future(self):
+        with patch("core.sources.fetch_json", return_value={
+            "rc": 0, "data": {"name": "样例", "klines": [
+                FLOW_LINE, FLOW_LINE.replace("2026-12-22", "2026-12-23")
+            ]}
+        }):
+            rows = eastmoney_stock_moneyflow("sh600000", as_of="2026-12-22")
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["symbol"], "sh600000")
+        self.assertEqual(rows[0]["net_amount"], 1000.0)
+        self.assertEqual(rows[0]["turnover_amount"], 999999.0)
+        self.assertEqual(rows[0]["source_available_at"], "2026-12-22")
+        self.assertEqual(rows[0]["flow_definition"], "vendor_order_size_classification_estimate")
+
+    def test_invalid_limit_and_asof_rejected_before_http(self):
+        with patch("core.sources.fetch_json") as fetcher:
+            with self.assertRaisesRegex(ValueError, "invalid_moneyflow_limit"):
+                eastmoney_stock_moneyflow("sh600000", limit=0)
+            with self.assertRaisesRegex(ValueError, "invalid_as_of_date"):
+                eastmoney_stock_moneyflow("sh600000", as_of="2026-99-99")
+            fetcher.assert_not_called()
+
+    def test_bad_provider_payload_is_source_failure(self):
+        with patch("core.sources.fetch_json", return_value={"rc": 0, "data": {}}):
+            with self.assertRaisesRegex(FetchError, "payload_missing_klines"):
+                eastmoney_stock_moneyflow("sh600000", as_of="2026-12-23")
+
+
+if __name__ == "__main__":
+    unittest.main()

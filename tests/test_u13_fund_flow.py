@@ -33,11 +33,6 @@ class U13FundFlowTests(unittest.TestCase):
         self.unit.store.conn.close()
 
     def test_flow_windows_are_separate_from_vwap_proxy_and_cut_off_by_as_of(self):
-        minute = {"ticks": [
-            {"time": "09:30", "price": 10.0, "cum_volume": 500, "cum_amount": 500000},
-            {"time": "10:00", "price": 10.2, "cum_volume": 1000, "cum_amount": 1000000},
-            {"time": "10:05", "price": 10.5, "cum_volume": 1500, "cum_amount": 1525000},
-        ]}
         def read_fact(kind, mode="normal"):
             if kind == "market_all":
                 return self.market
@@ -47,7 +42,7 @@ class U13FundFlowTests(unittest.TestCase):
         with patch("units.u13_fund_flow.facts.read_fact", side_effect=read_fact), \
              patch("units.u13_fund_flow.trading_phase", return_value="intraday"), \
              patch("units.u13_fund_flow.now_sh") as now_sh, \
-             patch("units.u13_fund_flow.sources.tencent_minute", return_value=minute):
+             patch("units.u13_fund_flow.sources.tencent_minute") as live_minute:
             from datetime import datetime, timezone, timedelta
             now_sh.return_value = datetime(2024, 8, 23, 10, 0, tzinfo=timezone(timedelta(hours=8)))
             result = self.unit.analyze({"params": self.unit.params, "replay": ReplayStub()})
@@ -58,9 +53,39 @@ class U13FundFlowTests(unittest.TestCase):
         self.assertEqual(windows["3"]["net_amount"], 130.0)
         self.assertEqual(windows["5"]["status"], "insufficient_data")
         self.assertIsNone(windows["5"]["net_amount"])
-        self.assertEqual(item["evidence"]["minute_last_time"], "10:00")
-        self.assertEqual(item["evidence"]["price_vs_vwap_pct"], 2.0)
+        self.assertEqual(item["evidence"]["minute_status"], "not_requested")
+        self.assertIsNone(item["evidence"]["price_vs_vwap_pct"])
+        live_minute.assert_not_called()
         self.assertEqual(result["status"], "partial")
+
+    def test_live_mode_collects_fund_flow_and_persists_gap_aware_fact(self):
+        from datetime import datetime, timezone, timedelta
+        market = {**self.market, "data_date": "2024-08-23"}
+        provider_rows = [{
+            "symbol": "sh600000", "data_date": "2024-08-22",
+            "source_available_at": "2024-08-22",
+            "net_amount": 120.0, "turnover_amount": 1000.0,
+            "source": "eastmoney_stock_moneyflow",
+        }]
+        writes = []
+        def read_fact(kind, mode="normal"):
+            return market if kind == "market_all" else None
+        with patch("units.u13_fund_flow.facts.read_fact", side_effect=read_fact), \
+             patch("units.u13_fund_flow.facts.write_fact",
+                   side_effect=lambda *a, **k: writes.append((a, k)) or {"kind": a[0]}), \
+             patch("units.u13_fund_flow.trading_phase", return_value="intraday"), \
+             patch("units.u13_fund_flow.today_str", return_value="2024-08-23"), \
+             patch("units.u13_fund_flow.now_sh",
+                   return_value=datetime(2024, 8, 23, 10, 0, tzinfo=timezone(timedelta(hours=8)))), \
+             patch("units.u13_fund_flow.sources.eastmoney_stock_moneyflow",
+                   return_value=provider_rows) as provider, \
+             patch("units.u13_fund_flow.sources.tencent_minute", return_value={"ticks": []}):
+            result = self.unit.analyze({"params": self.unit.params, "replay": None})
+        provider.assert_called_once()
+        self.assertEqual(writes[0][0][0], "fund_flow_daily")
+        self.assertEqual(result["coverage"]["fund_flow_fetch_succeeded_symbols"], ["sh600000"])
+        self.assertEqual(result["boxes"]["watch"][0]["evidence"]["fund_flow_windows"]["windows"]["3"]["status"],
+                         "insufficient_data")
 
     def test_missing_flow_fact_stays_unknown_not_zero(self):
         def read_fact(kind, mode="normal"):

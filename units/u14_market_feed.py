@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import Any
 
 from core import facts, sources
-from core.clock import today_str
+from core.clock import now_sh, today_str
 from core.unit import UnitBase
 
 INDEX_SYMBOLS = ["sh000001", "sz399001", "sz399006", "sh000688", "bj899050"]
@@ -26,8 +26,109 @@ class U14MarketFeed(UnitBase):
     expected_phases = None
     rule_version = "v2.1.0"
     description = "采集全市场/指数/板块公共事实；每类来源独立写入质量状态，失败不保留伪装成新鲜的旧快照"
-    default_params = {"max_pages": 60}
+    default_params = {"max_pages": 60, "history_batch_size": 20, "history_priority_count": 10, "history_limit": 120, "history_watch_symbols": []}
     uses_facts = ()
+
+    def _collect_history(self, market_rows: list[dict[str, Any]], collection_date: str) -> dict[str, Any]:
+        """Incrementally collect bounded daily K-line history without blocking other units."""
+        previous = facts.read_fact("market_kline_daily", mode=self.mode) or {}
+        previous_rows = list(previous.get("payload") or [])
+        previous_quality = previous.get("quality") or {}
+        by_key = {(str(r.get("symbol")), str(r.get("day"))): r
+                  for r in previous_rows if r.get("symbol") and r.get("day")}
+        universe = sorted({str(r.get("symbol")) for r in market_rows if r.get("symbol")})
+        if not universe:
+            return {"status": "insufficient_data", "symbols_requested": 0,
+                    "symbols_succeeded": 0, "symbols_failed": 0,
+                    "symbols_uncovered": 0, "fact_ref": None, "gap_fact_ref": None}
+        priority_count = max(0, int(self.params.get("history_priority_count", 10)))
+        batch_size = max(0, int(self.params.get("history_batch_size", 20)))
+        history_limit = max(1, min(500, int(self.params.get("history_limit", 120))))
+        configured = [str(s) for s in self.params.get("history_watch_symbols", []) if s]
+        liquid = [str(r["symbol"]) for r in sorted(
+            market_rows, key=lambda item: item.get("amount") or 0, reverse=True)
+            if r.get("symbol")]
+        priority = list(dict.fromkeys(configured + liquid))[:priority_count]
+        cursor = int(previous_quality.get("next_cursor") or 0) % len(universe)
+        rotated = [universe[(cursor + i) % len(universe)]
+                   for i in range(min(batch_size, len(universe)))]
+        targets = list(dict.fromkeys(priority + rotated))
+        next_cursor = (cursor + min(batch_size, len(universe))) % len(universe)
+        now = now_sh()
+        fetched_at = now.isoformat()
+        failed: dict[str, str] = {}
+        succeeded: list[str] = []
+        for symbol in targets:
+            try:
+                bars = sources.sina_kline(symbol, datalen=history_limit, scale=240)
+                valid = 0
+                for bar in bars:
+                    day = str(bar.get("day") or "")[:10]
+                    try:
+                        from datetime import datetime
+                        datetime.strptime(day, "%Y-%m-%d")
+                    except ValueError:
+                        continue
+                    if day > collection_date:
+                        continue
+                    if day == collection_date and now.strftime("%H:%M") < "15:05":
+                        continue
+                    normalized = {
+                        "symbol": symbol, "day": day,
+                        "open": bar.get("open"), "high": bar.get("high"),
+                        "low": bar.get("low"), "close": bar.get("close"),
+                        "volume": bar.get("volume"), "source": "sina_kline",
+                        "source_available_at": f"{day}T15:00:00+08:00",
+                        "availability_precision": "trade_date_only_conservative_eod",
+                        "collected_at": fetched_at,
+                        "knowledge_mode": "public_history_reconstruction",
+                    }
+                    by_key[(symbol, day)] = normalized
+                    valid += 1
+                if valid:
+                    succeeded.append(symbol)
+                else:
+                    failed[symbol] = "empty_or_no_completed_bars"
+            except sources.FetchError as exc:
+                failed[symbol] = type(exc).__name__
+        grouped: dict[str, list[dict[str, Any]]] = {}
+        for record in by_key.values():
+            grouped.setdefault(str(record["symbol"]), []).append(record)
+        merged: list[dict[str, Any]] = []
+        for records in grouped.values():
+            merged.extend(sorted(records, key=lambda r: str(r["day"]))[-history_limit:])
+        covered = {str(r["symbol"]) for r in merged}
+        uncovered = sorted(set(universe) - covered)
+        quality = {
+            "status": "ok" if not uncovered and not failed else "partial",
+            "source": "sina_kline", "knowledge_mode": "public_history_reconstruction",
+            "symbols_in_market_universe": len(universe),
+            "symbols_with_history": len(covered),
+            "symbols_uncovered_count": len(uncovered),
+            "uncovered_symbols_sample": uncovered[:100],
+            "symbols_requested": len(targets), "symbols_succeeded": len(succeeded),
+            "symbols_failed": len(failed), "failed_symbols": failed,
+            "bars_retained": len(merged), "history_limit_per_symbol": history_limit,
+            "next_cursor": next_cursor, "batch_size": batch_size,
+            "priority_symbols": priority,
+            "limitation": "滚动批次逐步补齐；历史K线为当前公开接口重建，不证明当时系统已知；当日收盘前排除当日未完成日线",
+        }
+        fact_ref = facts.write_fact(
+            "market_kline_daily", merged, quality=quality,
+            source_timestamp="missing", data_date=collection_date, mode=self.mode,
+        )
+        gap_map = {symbol: "history_not_yet_collected" for symbol in uncovered}
+        gap_map.update(failed)
+        gap_rows = [{"symbol": symbol, "reason": reason}
+                    for symbol, reason in sorted(gap_map.items())]
+        gap_ref = facts.write_fact(
+            "market_history_gaps", gap_rows,
+            quality={"status": "partial" if gap_rows else "ok",
+                     "uncovered_symbols": len(uncovered), "failed_symbols": len(failed),
+                     "universe_symbols": len(universe)},
+            source_timestamp="missing", data_date=collection_date, mode=self.mode,
+        )
+        return {**quality, "fact_ref": fact_ref, "gap_fact_ref": gap_ref}
 
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
         p = ctx["params"]
@@ -79,11 +180,12 @@ class U14MarketFeed(UnitBase):
                 except sources.FetchError as error:
                     fallback_note = f"sina_rank与tencent_quotes均不可达：{str(error)[:80]}"
 
-        source_times = [str(row.get("ticktime") or row.get("source_timestamp"))
-                        for row in rows if row.get("ticktime") or row.get("source_timestamp")]
-        source_times = [value for value in source_times if value and value != "None"]
-        source_timestamp = max(source_times) if source_times else "missing"
-        source_dates = [_source_date(value) for value in source_times]
+        source_times = [str(row.get("source_timestamp") or row.get("ticktime"))
+                        for row in rows if row.get("source_timestamp") or row.get("ticktime")]
+        full_source_times = [value for value in source_times
+                             if value and len(value) >= 19 and _source_date(value)]
+        source_timestamp = max(full_source_times) if full_source_times else "missing"
+        source_dates = [_source_date(value) for value in full_source_times]
         source_dates = [value for value in source_dates if value]
         data_date = max(source_dates) if source_dates else collection_date
         date_basis = "source_timestamp" if source_dates else "collection_date_unverified"
@@ -104,6 +206,7 @@ class U14MarketFeed(UnitBase):
             "market_all", rows, quality=market_quality,
             source_timestamp=source_timestamp, data_date=data_date, mode=self.mode,
         )
+        history_quality = self._collect_history(rows, collection_date)
 
         # 指数：失败也写入明确failed的当日事实，避免消费者误读上一交易日快照。
         index_fail = False
@@ -172,12 +275,15 @@ class U14MarketFeed(UnitBase):
             "indexes": {"count": len(index_rows), "failed": index_fail},
             "boards": board_counts, "board_failures": board_failures,
             "data_date": data_date, "collection_date": collection_date,
+            "historical_kline": history_quality,
         }
         return {
             "status": status, "boxes": {}, "coverage": coverage,
             "publish": {
                 "kind": "market_feed", "data_date": data_date,
-                "facts": {"market_all": ref_market, "indexes": ref_indexes, **board_refs},
+                "facts": {"market_all": ref_market, "indexes": ref_indexes, **board_refs,
+                         "market_kline_daily": history_quality.get("fact_ref"),
+                         "market_history_gaps": history_quality.get("gap_fact_ref")},
                 "quality_summary": market_quality,
             },
             "notes": {"data_date": data_date, "collection_date": collection_date,
