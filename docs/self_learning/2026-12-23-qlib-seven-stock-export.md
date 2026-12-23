@@ -48,3 +48,14 @@ The artifact is temporary (7-day retention) and is not written to production sta
 - Compared against QTrade seven-stock replay Run 51208775853 / Artifact 17611770304. Across T+1/T+3/T+5/T+10/T+20 (35 stock-horizon cases), close return, MFE and MAE are identical after rounding to two decimal places. The three overlapping anchor-day cross-source checks (600611, 002261, 600839) match OHLC, volume, amount and preclose.
 - The earlier 41-bar artifact 17616180553 is superseded for T+20; it is only sufficient for T+1/T+3/T+5/T+10.
 - This validates price-path consistency between the two exported datasets, not upstream source independence or Xiaoyi historical collection/consumption. All results remain PROXY_RECONSTRUCTION.
+
+
+## U06 turnover / float-market-cap field audit
+
+The exporter now checks for optional Qlib daily features: turnover_rate, turnover_rate_f, float_share and free_share. When present, it exports the raw fields and computes transparent cross-check ratios from volume shares:
+- volume_shares / (float_share × 10,000) × 100 → derived turnover_rate against circulating shares;
+- volume_shares / (free_share × 10,000) × 100 → derived free-float turnover_rate_f.
+
+The official [Tushare daily_basic documentation](https://tushare.pro/document/2?doc_id=32) states that daily_basic updates during 15:00–17:00; turnover_rate is based on unlimited circulating shares, turnover_rate_f on free float, float_share/free_share are in 10,000 shares, and circ_mv is in 10,000 CNY. This supports field units and definitions, but not the exact historical availability of the retrospective Qlib snapshot. The exporter therefore keeps the evidence mode PROXY_RECONSTRUCTION and does not silently upgrade source availability.
+
+U06 can consume a direct turnover_rate or a validated float_share-derived equivalent, and circ_mv in 10,000 CNY as nmc. It must not substitute turnover_rate_f for turnover_rate without an explicit policy decision. If the optional fields are absent or fail consistency checks, U06 keeps the corresponding fields unavailable and does not invent a score.
