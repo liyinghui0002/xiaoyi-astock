@@ -255,30 +255,53 @@ class U28PITAdapterTests(unittest.TestCase):
                 return unit_path
 
             with patch("core.unit.unit_dir", side_effect=isolated_unit_dir):
-                for unit_class in (U05Ecosystem, U06DemonRadar):
-                    unit = unit_class(mode="test")
-                    try:
-                        strategy = StrategyVersion(
-                            code_sha=CODE_SHA, committed_at=COLLECTED,
-                            parameter_sha256=canonical_sha256(unit.params),
-                            version_mode="current_rules_counterfactual",
-                        )
-                        manifest = PITBacktestEngine().prepare(
-                            as_of=AS_OF, evidence=[evidence],
-                            data_mode=DataMode.PUBLIC_RECONSTRUCTION.value,
-                            strategy=strategy,
-                        )
-                        result = run_unit_with_pit(
-                            unit, manifest=manifest, runtime_code_sha=CODE_SHA,
-                        )
-                        self.assertEqual(result["unit_receipt"]["status"], "success")
-                        self.assertEqual(result["unit_receipt"]["mode"], "test")
-                        self.assertEqual(result["replay_receipt"]["unit_id"], unit.unit_id)
-                        self.assertFalse(result["replay_receipt"]["live_network_allowed"])
-                        self.assertFalse(result["unit_receipt"]["published_to_pool"])
-                        self.assertTrue(result["replay_receipt"]["consumed_fact_refs"])
-                    finally:
-                        unit.store.conn.close()
+                researcher = U28PreLayout(mode="test")
+                try:
+                    for unit_class in (U05Ecosystem, U06DemonRadar):
+                        unit = unit_class(mode="test")
+                        try:
+                            strategy = StrategyVersion(
+                                code_sha=CODE_SHA, committed_at=COLLECTED,
+                                parameter_sha256=canonical_sha256(unit.params),
+                                version_mode="current_rules_counterfactual",
+                            )
+                            manifest = PITBacktestEngine().prepare(
+                                as_of=AS_OF, evidence=[evidence],
+                                data_mode=DataMode.PUBLIC_RECONSTRUCTION.value,
+                                strategy=strategy,
+                            )
+                            study = researcher.run_cross_unit_pit_study(
+                                unit, study_id=f"u28-{unit.unit_id}-20240823",
+                                manifest=manifest, runtime_code_sha=CODE_SHA,
+                            )
+                            result = study["result"]
+                            self.assertEqual(study["status"], "success")
+                            self.assertEqual(result["unit_receipt"]["status"], "success")
+                            self.assertEqual(result["unit_receipt"]["mode"], "test")
+                            self.assertEqual(result["replay_receipt"]["unit_id"], unit.unit_id)
+                            self.assertFalse(result["replay_receipt"]["live_network_allowed"])
+                            self.assertFalse(result["unit_receipt"]["published_to_pool"])
+                            self.assertTrue(result["replay_receipt"]["consumed_fact_refs"])
+                            if unit_class is U05Ecosystem:
+                                failed = researcher.run_cross_unit_pit_study(
+                                    unit, study_id="u28-intentional-failure-20240823",
+                                    manifest=manifest, runtime_code_sha="x" * 40,
+                                )
+                                self.assertEqual(failed["status"], "failed")
+                                self.assertIn("runtime_code_sha_does_not_match_manifest",
+                                              failed["study_record"]["error"])
+                        finally:
+                            unit.store.conn.close()
+                    ledger = Path(temp_dir) / "u28_pre_layout" / "cross_unit_studies.test.jsonl"
+                    records = [json.loads(line) for line in ledger.read_text(encoding="utf-8").splitlines()]
+                    self.assertEqual(len(records), 3)
+                    self.assertEqual(records[0]["researcher_unit_id"], "u28_pre_layout")
+                    self.assertEqual(records[0]["target_unit_id"], "u05_ecosystem")
+                    self.assertEqual(records[1]["target_unit_id"], "u05_ecosystem")
+                    self.assertEqual(records[1]["status"], "failed")
+                    self.assertEqual(records[2]["target_unit_id"], "u06_demon_radar")
+                finally:
+                    researcher.store.conn.close()
 
     def test_u28_runs_from_point_in_time_market_fact_in_isolated_test_store(self):
         fact_value = {
