@@ -825,7 +825,7 @@ class U28PreLayout(UnitBase):
                     if existing.get("study_id") == record["study_id"]:
                         raise ValueError(f"duplicate_u28_study_id:{study_id}")
                 stream.seek(0, os.SEEK_END)
-                stream.write(json.dumps(record, ensure_ascii=False, sort_keys=True) + "\\n")
+                stream.write(json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n")
                 stream.flush()
                 os.fsync(stream.fileno())
             finally:
