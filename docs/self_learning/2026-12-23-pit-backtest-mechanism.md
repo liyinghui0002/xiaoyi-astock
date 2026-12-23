@@ -286,3 +286,13 @@ P1：
 - 6/7目标通过Top40门并获得条件分数：大众交通79.9 recommend（rank10）；拓维信息49.6 watch（rank20）；四川长虹47.1 watch（rank15）；常山北明71.6 recommend（rank14）；葫芦娃43.0 watch（rank39）；九阳股份39.7 pending（rank35）。
 - 日出东方rank74，未进入Top40，明确不评分。首轮单股隔离时得到的76.2 recommend是移除上游门后的假设结果，按E-71降级，不作为实际U06输出。
 - **边界**：该诊断使用实际U06 analyze评分逻辑，但每次只传单个目标行，rank来自QTrade 4,422证券代理全市场；不是UnitBase完整运行，也不是全市场U06分数排名。仍属PROXY_RECONSTRUCTION。
+
+
+## 十八、U28真实单元接入共享PIT适配器（2026-12-23）
+
+- 新增 `tests/test_u28_pit_adapter.py`，不使用替身策略单元，而是实例化现有 `U28PreLayout(mode=test)`，通过 `PITBacktestEngine.prepare` 和 `run_unit_with_pit` 完成适配器调用。
+- 输入为一条as_of前来源可用的合成 `market_all` 事实；`max_scan=0`、`broad_kline_budget=0`，只验证U28的全市场快照写入和私有test状态，不调用实时K线源。
+- 验证了U28回执unit_id/mode/status、冻结as_of、网络关闭、证据模式、非历史真实消费声明及test Store回读。
+- PIT CI Run 51228466088 SUCCESS；PR validation Run 51228472695 SUCCESS；U28 isolated suite Run 51228472701 SUCCESS（108/108）。
+- 首轮失败Run 51228373882为测试临时目录未创建，修复夹具后通过；不是U28生产代码故障。
+- 该项仅是接口联通和隔离测试，不代表U28历史盲测、全市场覆盖、生产运行或策略有效性已完成。下一步必须提供带时间证据的历史market_all快照和逐日K线/观察事件，按STRICT_ARCHIVED、PUBLIC_RECONSTRUCTION、PROXY_RECONSTRUCTION分级回放。
