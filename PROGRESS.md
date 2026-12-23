@@ -554,3 +554,11 @@
 - 已在#56分支新增同名workflow，保留Python 3.12 + pytest专项执行；push覆盖#56及历史watchdog分支，PR更新覆盖main与当前#42父线，不设置paths过滤，确保文档同步后的PR HEAD也触发专项回归。
 - 写入提交：`b054a579fd2dd8bc351d3e8d94899994b1706eda`。此提交之后PROGRESS/ERRORS/registry仍需同步，最终以全部写入后的PR HEAD回执为准；workflow已写入但当前HEAD测试尚待触发/验证。
 - #52保留开放，不关闭、不改base；#56继续作为整合候选。focused workflow承接不代表#52全部差异已替代，也不代表生产部署完成。
+
+
+## PR #56父线刷新与E-104最新验证状态（2026-12-23）
+- PR #42父线当前HEAD已前进到 `d571e219e641133e297116b9161ce55b855a2ee4`；相对PR #56原父线祖先 `3a695db18df304524ba0591e4012642c1bf6ba8b`新增2个提交，增量仅涉及PROGRESS.md 38行，未修改业务代码。
+- PR #56本分支此前HEAD `6cfad4136022f80cb45a12dd45caf832eaa2543a`；本次采用非强推双父merge commit方式吸收PR #42最新父线，保留PR #56已有代码、测试、focused workflow及文档；PROGRESS在合并树内以本节更新当前状态。
+- PR #55已独立刷新至HEAD `62d38f1af7b75a473818e7c9c9d41328c237b671`，base精确为PR #42新HEAD `d571e219e641133e297116b9161ce55b855a2ee4`；Run `51251710216` / Job `158312452049`，日志确认117/117 SUCCESS。
+- PR #56旧HEAD `6cfad4136022f80cb45a12dd45caf832eaa2543a`的focused workflow Run `51251091337` / Job `158310408094`精确通过6/6；127/127全量测试属于更早代码/测试SHA `1fcef650...`，不是当前PR #56完整HEAD回执。父线合并后的新HEAD需重新执行focused回归，并尽可能重跑全量测试。
+- PR #56不因刷新而部署；E-104修复仍未进入main生产调度。U14 best-effort失败不阻断其他单元，U28仍按自身fact_date判断是否完成。
