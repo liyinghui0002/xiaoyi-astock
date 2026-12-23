@@ -29,7 +29,11 @@ class U13U14DataGapDocumentationContractTests(unittest.TestCase):
         errors = self.read("ERRORS.md")
         self.assertIn("E-53", errors)
         self.assertIn("E-54", errors)
-        self.assertIn("E-55", errors)
+        self.assertIn("E-56", errors)
+        self.assertIn("E-57", errors)
+        self.assertIn("E-58", errors)
+        self.assertIn("E-59", errors)
+        self.assertEqual(errors.count("## E-54："), 1)
         self.assertIn("HTTP优先、HTTPS回退", errors)
 
     def test_roadmap_and_readme_report_partial_coverage(self):
