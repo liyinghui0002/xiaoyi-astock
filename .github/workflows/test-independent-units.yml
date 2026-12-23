@@ -39,8 +39,11 @@ jobs:
         if: github.event_name == 'push' && contains(github.event.head_commit.message, '[source-probe]')
         run: |
           python3 - <<'PY'
+          from urllib.parse import urlencode
           from core.clock import today_str
-          from core.sources import eastmoney_stock_moneyflow, sina_kline, sina_moneyflow_rank
+          from core.httputil import fetch_json
+          from core.sources import (EASTMONEY_FLOW_FIELDS, EASTMONEY_FLOW_URL,
+                                    eastmoney_stock_moneyflow, sina_kline, sina_moneyflow_rank)
 
           probes = (
               ("eastmoney_daily_fund_flow",
@@ -61,4 +64,20 @@ jobs:
                   print(f"{name}_status=unavailable")
                   print(f"{name}_error_type={type(exc).__name__}")
                   print(f"{name}_error_detail={str(exc)[:240]}")
+                  if name == "eastmoney_daily_fund_flow":
+                      try:
+                          params = {"secid": "1.600000", "klt": "101", "lmt": "5",
+                                    "fields1": "f1,f2,f3,f7", "fields2": EASTMONEY_FLOW_FIELDS,
+                                    "ut": "b2884a393a59ad64002292a3e90d46a5"}
+                          raw = fetch_json(EASTMONEY_FLOW_URL + "?" + urlencode(params),
+                                           headers={"Referer": "https://data.eastmoney.com/",
+                                                    "User-Agent": "Mozilla/5.0"},
+                                           timeout=6, retries=1)
+                          lines = ((raw.get("data") or {}).get("klines") or [])
+                          print(f"eastmoney_raw_line_count={len(lines)}")
+                          if lines:
+                              print(f"eastmoney_raw_field_count={len(lines[0].split(','))}")
+                              print(f"eastmoney_raw_first_line={lines[0]}")
+                      except Exception as raw_exc:
+                          print(f"eastmoney_raw_probe_error={type(raw_exc).__name__}:{str(raw_exc)[:160]}")
           PY
