@@ -288,7 +288,7 @@
 - **验证**：新增测试覆盖观察箱快照先行线索、候选晋级推荐箱及低于阈值不晋级；PR #37 Actions Run 51193429043 / Job 158118047391 SUCCESS；PR #37已合并main，merge commit `bd8abb5f8f6e4a0f39440856b64022f243cc6ba9`；生产真实观察及跨workflow SQLite回读仍待验收。
 
 
-## E-54：PIT backtest engine与拒绝路径测试契约不一致（2026-12-23，待定位）
+## E-67：PIT backtest engine与拒绝路径测试契约不一致（2026-12-23，待定位）
 
 - **失败回执**：main commit `3608cd42b51dc21937836581c3491cd7064d2ea8` 对应Actions Run `51197580041` / Job `158132147880`，`point-in-time-backtest`失败；日志显示20项测试中1 fail、9 errors。相邻Run `51197566527`、`51197545687`、`51197496133`、`51197481770`、`51197435082`也失败，但不同提交的测试数量/异常不完全相同。
 - **已观察到的现象**：多个拒绝场景测试调用`engine.prepare()`时，输入证据被全部拒绝后直接抛出`ValueError: no_point_in_time_feature_evidence_accepted`，导致测试无法检查具体拒绝审计结果；另有测试报告缺少`actual_system_knowledge_proven`字段，以及重复symbol feature version未触发预期异常。
