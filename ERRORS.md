@@ -346,7 +346,7 @@
 - **错误**：u13_fund_flow.json新增日出东方龙虎榜点观察将source_available_at写为字符串unknown；validate_replay_evidence.day()直接调用date.fromisoformat，抛出ValueError，未将非法时间作为可诊断校验错误返回。
 - **根因**：证据层允许保留“首次发布时间未知”的研究事实，但校验器未处理非法/未知时间值；同时未知时间不能被当作历史可用时间。
 - **修复**：该记录改为本次首次核验日2026-12-23并标记excluded_from_as_of=true、availability_basis=first_verified_in_research_on_2026-12-23；不会进入2024-11-21截面。U14三条QTrade代理记录的case.as_of同步改为下一交易日决策日期。校验器增加ISO日期解析失败的结构化错误，新增unknown时间回归测试。
-- **验证状态**：代码修复提交19eba1aef568fa889ea0a31ccf60bed0a85a3a87，测试提交03d62d84ab482e130858380300a6d6b6d70f5b36；完整Chronology/PIT/U28重跑待回执。
+- **最终验证**：Chronology Run 51206029385 SUCCESS；PIT CI Run 51207124184 SUCCESS（64项分组测试全部通过）；U28 isolated tests Run 51207126181 SUCCESS（103/103）。
 - **防复发规则**：未知来源时间只能保留为UNKNOWN并排除对应历史as_of，不能填成data_date或随意猜时间；校验器必须把无效时间转成明确错误，不得因解析异常中断整个诊断流程。
 
 
@@ -356,7 +356,7 @@
 - **错误**：测试尝试读取receipt["boxes"]["watch"]，但UnitBase运行回执不直接返回boxes；单元结果保存在该单元自己的UnitStore中。
 - **根因**：测试未遵循既有单元输出契约，混淆运行回执与单元本地观察箱持久化结果。
 - **修复**：改为按receipt.run_id调用unit.store.box_events("watch")回读本次运行输出，再验证UNKNOWN换手字段。
-- **修复提交**：8276bf07690903963d3729863b2c673bbff842b1；PIT/U28重跑待回执。
+- **最终验证**：PIT CI Run 51207124184 SUCCESS（含U26/ReplayContext/单元回放回归）；U28 isolated tests Run 51207126181 SUCCESS，103/103。
 - **防复发规则**：验证单元结果必须从UnitStore按本次run_id回读；receipt只用于运行状态、覆盖率和回放证据，不假设其包含boxes内容。
 
 
@@ -366,5 +366,16 @@
 - **错误定性**：该Run只证明U10/U11/U12/U13在4,422只快照上的部分代码路径可运行，**不作为七股多单元回测结果**；artifact保留但标记为scope-mismatch exploratory。
 - **根因**：脚本误以为replay_seven_stock_pit_proxy.build_snapshots()返回目标股子集；实际返回指定日期的全覆盖行情快照。run_slice未按七个目标代码过滤。
 - **修复**：run_slice显式按TARGETS七个code过滤；U10/U13排名限定在七股样本内，报告明确声明不是全市场排名。修复提交710172cd396aa922c7a155d8e2721d368d32a4a5。
-- **验证状态**：修复后七股样本专用重跑Run 51206794167及其后续稳定提交的Run待最终回执。
+- **最终验证**：修复后Run 51207116237 / Job（seven-stock-multiunit-anchor）SUCCESS，精确SHA 310c10567e5b688f700c86f0913e3fb48bd2f36d；7只目标股×7个锚点+1个605199盘后追踪，共8个as_of切片、32次U10/U11/U12/U13独立测试模式调用；每个切片7/7目标代码齐全；9/9未来证据排除检查全部为true；artifact 17609573343。
 - **防复发规则**：函数名build_snapshots不能推断返回范围；每次研究样本回放都必须显式校验输入证券集合、样本数量、目标覆盖清单，并把scope写入artifact；市场全量与目标样本不得混称。
+
+
+## E-61：U10-U13历史证据适配首轮违反UnitStore箱体契约（2026-12-23）
+
+- **失败运行**：PIT CI Run 51205996557、U28 isolated tests Run 51205996545；新增历史证据消费测试出现KeyError/空回读。
+- **错误一**：U11/U12/U13把无分数的历史证据写入自定义box名（raw/history以外的background、historical_flow等），但UnitStore只接受既定箱体和history sidecar，导致结果未持久化。
+- **错误二**：测试把independent_score误读为score，且U10状态预期未按实际成功/失败的source数量校准。
+- **错误三**：研究证据fact是可选输入，却被加入mandatory uses_facts，会把正常生产模式下不存在的研究fact误报为必需依赖。
+- **修复**：U11无分数题材证据、U12公司背景、U13历史资金点观察统一写入UnitStore支持的history sidecar；UnitBase.report增加history回读。U10/U11/U12/U13历史证据fact保持optional；core/facts.py与core/replay.py增加required=False，可选缺失进入optional_missing，不污染missing_or_blocked。U10任一公告源失败即partial；U12缺历史估值/公司档案字段即partial；U13缺分钟/资金字段或历史流证据即partial；不把缺失解释为0或无风险。测试按run_id从UnitStore回读，并使用实际independent_score字段。
+- **最终验证**：PIT CI Run 51207124184 SUCCESS（64项分组测试）；U28 isolated tests Run 51207126181 SUCCESS（103/103）；七股多单元回放Run 51207116237 SUCCESS，32次独立单元调用。
+- **防复发**：新增证据只允许进入UnitStore已有box或history sidecar；研究fact缺失必须区分optional_missing与required missing；测试必须回读本次run_id的实际持久化结果，不能猜receipt结构或自定义箱体名。
