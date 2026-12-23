@@ -547,3 +547,10 @@
 - 新增4项回归测试：缺失生产者注入、有效同日回执复用、过期/失败回执刷新、无关分组不注入。代码/测试SHA `1fcef650b35a7ea9ffc48256b02a7f9d263bc701`，PR Run `51247869457` / Job `158299763505`，127/127 SUCCESS，日志逐项确认4项新增测试通过。
 - 随后仅更新ERRORS/PROGRESS/编号登记文档；后续提交仅更新ERRORS/PROGRESS/编号登记文档；当前完整HEAD晚于已测试SHA，代码与测试blob未改变，但没有最新完整HEAD独立CI回执。
 - U14失败不阻断后续单元；U28仍按自身fact_date校验拒绝把旧快照记为当日完成。正常定时组、策略阈值、单元状态机和生产schedule均未改。
+
+
+## E-104专项回归workflow承接（2026-12-23）
+- 审查PR #52与#56差异时发现：#52独有`.github/workflows/watchdog-receipt-regression.yml`，此前#56虽已继承回执校验代码与测试，却未继承独立focused workflow。
+- 已在#56分支新增同名workflow，保留Python 3.12 + pytest专项执行；push覆盖#56及历史watchdog分支，PR更新覆盖main与当前#42父线，不设置paths过滤，确保文档同步后的PR HEAD也触发专项回归。
+- 写入提交：`b054a579fd2dd8bc351d3e8d94899994b1706eda`。此提交之后PROGRESS/ERRORS/registry仍需同步，最终以全部写入后的PR HEAD回执为准；workflow已写入但当前HEAD测试尚待触发/验证。
+- #52保留开放，不关闭、不改base；#56继续作为整合候选。focused workflow承接不代表#52全部差异已替代，也不代表生产部署完成。
