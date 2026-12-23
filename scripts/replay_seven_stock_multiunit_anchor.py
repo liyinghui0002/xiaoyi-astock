@@ -231,7 +231,8 @@ def run_slice(label, data_date, decision_as_of, rows, calendar, units):
                 except json.JSONDecodeError:
                     pass
         receipts[key] = {
-            "unit_id": receipt.get("unit_id"), "status": receipt.get("status"),\n            "pit_manifest_sha256": pit_result["pit_manifest_sha256"],
+            "unit_id": receipt.get("unit_id"), "status": receipt.get("status"),
+            "pit_manifest_sha256": pit_result["pit_manifest_sha256"],
             "evidence_box": evidence_box, "evidence_rows": evidence_rows,
             "run_id": receipt.get("run_id"), "coverage": receipt.get("coverage"),
             "consumed_fact_refs": receipt.get("replay", {}).get("consumed_fact_refs"),
