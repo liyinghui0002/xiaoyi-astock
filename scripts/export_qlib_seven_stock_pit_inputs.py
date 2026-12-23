@@ -232,6 +232,8 @@ def main():
                 bar["preclose"] = feature_at("close", position - 1) if position > 0 else None
                 bar["pct_chg"] = (bar["close"] / bar["preclose"] - 1.0) if bar["close"] is not None and bar["preclose"] not in (None, 0) else None
                 daily_bars.append(bar)
+            if len(daily_bars) != 42:
+                raise RuntimeError(f"QLIB_TARGET_WINDOW_INCOMPLETE {instrument} {asof} rows={len(daily_bars)} expected=42")
             basic = basic_rows.get(instrument,{})
             all_active = intervals(all_raw,instrument,asof)
             st_active = intervals(st_raw,instrument,asof)
