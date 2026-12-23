@@ -128,7 +128,9 @@ def build_unit_fact(kind, data_date, decision_as_of, symbols, calendar, market_a
 def run_slice(label, data_date, decision_as_of, rows, calendar, units):
     next_day = decision_as_of[:10]
     market_available = next_day + "T09:30:00+08:00"
-    sample_rows = [r.copy() for r in rows if r.get("change_pct") is not None]
+    target_codes = {v["code"] for v in base.TARGETS.values()}
+    sample_rows = [r.copy() for r in rows
+                   if r.get("code") in target_codes and r.get("change_pct") is not None]
     for row in sample_rows:
         row["nmc"] = None
         row["pe"] = None
@@ -180,7 +182,7 @@ def run_slice(label, data_date, decision_as_of, rows, calendar, units):
         }
     return {
         "data_date": data_date, "decision_as_of": decision_as_of,
-        "data_mode": "proxy_reconstruction", "sample_scope": "seven target stocks only; not full market",
+        "data_mode": "proxy_reconstruction", "sample_scope": "seven target stocks only; U10/U13 ranks are within this sample, not market-wide",
         "rows_in_sample": len(sample_rows), "historical_fact_counts": fact_counts,
         "units": receipts,
     }
@@ -233,10 +235,10 @@ def main():
         "title": "Seven-stock synchronized multi-unit anchor and post-event follow-up replay",
         "dataset": "panxy1019/qtrade@382b312", "shards": shard_receipts,
         "data_mode": "proxy_reconstruction", "code_mode": "current_rules_counterfactual",
-        "scope": "U10/U11/U12/U13 independent test-mode replay on seven-stock sample at each anchor; plus 605199 post-event flow follow-up; U03/U06 separately completed 170-as-of replay",
+        "scope": "U10/U11/U12/U13 independent test-mode replay on the seven target-stock sample at each anchor; plus 605199 post-event flow follow-up; U03/U06 separately completed 170-as-of replay on the 4,422-stock QTrade coverage set",
         "results": results,
         "limits": [
-            "The seven-stock sample is not a full-market U10/U13 ranking universe.",
+            "U10/U13 ranks are computed only within the seven target-stock sample and must not be interpreted as full-market ranks; U03/U06 use the separate 4,422-stock coverage set."
             "U01 historical board constituents are not available; U11 consumes only curated news evidence and withholds board scores.",
             "U12 receives official company-profile evidence but historical nmc/PE/PB remain unknown; status partial is expected.",
             "U13 consumes timestamp-filtered point observations; no complete 3/5/10/20 series exists for all seven. 605199's 3/5/10 estimate is published on 2024-12-02 and only appears in the post-event follow-up, never the 2024-11-26 anchor.",
