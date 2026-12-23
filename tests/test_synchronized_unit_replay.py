@@ -214,6 +214,111 @@ class SynchronizedUnitReplayTests(unittest.TestCase):
         finally:
             unit.store.conn.close()
 
+    def test_u10_consumes_historical_bulletin_fact_without_live_network(self):
+        unit = U10Announcement(mode="test")
+        unit.params.update({"from_pool_units": [], "top_n_fallback": 1,
+                            "max_symbols": 1, "max_per_symbol": 5})
+        bulletin = {"symbol": "sh600611", "items": [{
+            "title": "公司风险提示公告", "id": "123", "url": "https://example.test/123",
+            "published_at": "2024-08-23T18:00:00+08:00"}]}
+        ctx = ReplayContext(
+            unit_id=unit.unit_id, as_of=AS_OF,
+            facts={"market_all": snapshot("market_all", market_rows()[:1]),
+                   "historical_bulletins": snapshot("historical_bulletins", [bulletin])},
+            case_id="u10-historical-bulletins", code_version="test-fixture")
+        try:
+            receipt = unit.run(replay_context=ctx)
+            self.assertEqual(receipt["status"], "success")
+            self.assertTrue(receipt["replay"]["consumed_fact_refs"])
+            self.assertEqual(receipt["replay"]["source_requests"], [])
+            rows = unit.store.box_events("pending", run_id=receipt["run_id"], limit=5)
+            self.assertEqual(rows[0]["source_timestamp"], "2024-08-23T18:00:00+08:00")
+        finally:
+            unit.store.conn.close()
+
+    def test_u11_consumes_historical_theme_evidence_without_fabricating_board_score(self):
+        unit = U11ThemeSentiment(mode="test")
+        item = {"symbol": "sh603366", "name": "日出东方",
+                "summary": "华为超充主题传播及公司内部试用反证",
+                "classification": "market_theme_plus_official_counterevidence",
+                "published_at": "2024-11-20T18:08:16+08:00",
+                "source_available_at": "2024-11-20T18:08:16+08:00",
+                "url": "https://example.test/theme", "credibility": "mainstream_media"}
+        ctx = ReplayContext(
+            unit_id=unit.unit_id, as_of="2024-11-21T09:35:00+08:00",
+            facts={"historical_theme_evidence": {
+                **snapshot("historical_theme_evidence", [item]),
+                "data_date": "2024-11-20",
+            }},
+            case_id="u11-historical-theme", code_version="test-fixture")
+        try:
+            receipt = unit.run(replay_context=ctx)
+            self.assertEqual(receipt["status"], "partial")
+            self.assertEqual(receipt["coverage"]["historical_evidence_items"], 1)
+            rows = unit.store.box_events("raw", run_id=receipt["run_id"], limit=5)
+            self.assertIsNone(rows[0]["score"])
+        finally:
+            unit.store.conn.close()
+
+    def test_u12_consumes_historical_company_profile_separately_from_market_risk(self):
+        unit = U12RiskProfile(mode="test")
+        rows = market_rows()
+        for row in rows:
+            row["nmc"] = None
+            row["pe"] = None
+            row["pb"] = None
+        profile = {"symbol": "sh600611", "name": "大众交通",
+                   "summary": "公司历史业务和智能网联业务风险提示",
+                   "published_at": "2024-07-16", "source_available_at": "2024-07-17T09:30:00+08:00",
+                   "url": "https://example.test/profile", "credibility": "official"}
+        ctx = ReplayContext(
+            unit_id=unit.unit_id, as_of="2024-07-17T09:35:00+08:00",
+            facts={"market_all": snapshot("market_all", rows),
+                   "historical_company_profile": {
+                       **snapshot("historical_company_profile", [profile]),
+                       "data_date": "2024-07-16",
+                   }},
+            case_id="u12-historical-profile", code_version="test-fixture")
+        try:
+            receipt = unit.run(replay_context=ctx)
+            self.assertEqual(receipt["status"], "partial")
+            self.assertEqual(receipt["coverage"]["company_profile_items"], 1)
+            rows = unit.store.box_events("background", run_id=receipt["run_id"], limit=5)
+            self.assertEqual(rows[0]["symbol"], "sh600611")
+        finally:
+            unit.store.conn.close()
+
+    def test_u13_consumes_historical_fund_flow_as_separate_unranked_evidence(self):
+        unit = U13FundFlow(mode="test")
+        unit.params.update({"top_n": 4, "minute_sample": 0})
+        rows = market_rows()
+        for row in rows:
+            row["turnover"] = None
+            row["nmc"] = None
+        flow = {"symbol": "sh605199", "name": "葫芦娃",
+                "summary": "供应商口径3/5/10日估算为8312.96/15150.41/14706.95万元，20日缺失",
+                "published_at": "2024-12-02T09:32:00+08:00",
+                "source_available_at": "2024-12-02T09:32:00+08:00",
+                "window_estimates": {"3": 8312.96, "5": 15150.41, "10": 14706.95, "20": None},
+                "url": "https://example.test/flow", "credibility": "vendor_estimate"}
+        ctx = ReplayContext(
+            unit_id=unit.unit_id, as_of="2024-12-02T09:35:00+08:00",
+            facts={"market_all": snapshot("market_all", rows),
+                   "historical_fund_flow": {
+                       **snapshot("historical_fund_flow", [flow]),
+                       "data_date": "2024-11-29",
+                   }},
+            case_id="u13-historical-flow", code_version="test-fixture")
+        try:
+            receipt = unit.run(replay_context=ctx)
+            self.assertEqual(receipt["status"], "partial")
+            self.assertEqual(receipt["coverage"]["historical_flow_records"], 1)
+            rows = unit.store.box_events("historical_flow", run_id=receipt["run_id"], limit=5)
+            self.assertEqual(rows[0]["symbol"], "sh605199")
+            self.assertIsNone(rows[0]["independent_score"])
+        finally:
+            unit.store.conn.close()
+
 
 if __name__ == "__main__":
     unittest.main()
