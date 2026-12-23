@@ -455,7 +455,7 @@
 - **现象**：U10/U11/U12/U13七股锚点回放首次切换到PIT manifest adapter后，Actions Run `51231119764` / Job `158244460511`在执行脚本时失败；日志明确报`SyntaxError: unexpected character after line continuation character`，定位到回执字典中的字面量`\\n`。
 - **根因**：代码更新字符串把期望的实际换行写成了反斜杠+n两个字符；本地回读检查未覆盖该行，CI在脚本入口执行时发现。
 - **修复**：回读文件并将字面量`\\n`替换为实际换行，修复提交`4b59914af7d329627a327a27003e4b6960c6b517`。
-- **验证状态**：修复提交已触发新的锚点回放workflow；待该精确HEAD的运行结果回读后，才能标记修复验证完成。此前失败run保留，不以新run覆盖历史。
+- **验证**：后续原始fact元数据修复后，U10/U11/U12/U13锚点回放Run `51231352989` SUCCESS；证明语法修复和该分支入口在修正后的完整执行链路通过。此前失败run保留，不以新run覆盖历史。
 - **防复发**：生成Python代码时优先使用完整原文模板；提交前回读变更区块并检查反斜杠、引号、缩进；脚本类任务除通用单测外，必须运行对应真实入口workflow。
 
 
@@ -464,7 +464,7 @@
 - **现象**：U03/U06七股代理回放Run `51230959967`失败，错误为`fact_metadata_mismatch:market_all:collected_at`；U10/U11/U12/U13锚点回放Run `51231151827`失败，错误为`fact_metadata_mismatch:historical_bulletins:fact_id`。
 - **根因**：迁移脚本建立EvidenceRecord时重新生成了`evidence_id`或`collected_at`，与其携带的原始fact中的`fact_id`、`collected_at`不一致。PIT adapter按设计拒绝这种元数据不一致，防止证据身份/采集时间被重写。
 - **修复**：两个脚本均改为直接沿用原始fact的`fact_id`、`collected_at`，并使用原fact时间构造EvidenceRecord；没有放宽adapter校验。修复提交：U03/U06 `458252c8bda6c5f03e0572ac02c8d71889e02a94`；U10–U13 `8c439c728b702de9af173d0fde067fabe2c2a490`。
-- **验证状态**：修复后PIT CI与两个真实回放workflow正在/待触发；必须回读同一最新HEAD的回放成功回执后才可关闭本错误。
+- **验证进展**：U10/U11/U12/U13锚点回放Run `51231352989` SUCCESS；U03/U06七股代理回放仍在Run `51231598152`执行中，需待该回执成功后才可整体关闭E-73。
 - **防复发**：manifest只能包装原始fact，不得重新生成证据ID、采集时间或来源身份；适配器metadata mismatch是正确保护，不可通过删除比较或放宽时序门禁绕过。
 
 
