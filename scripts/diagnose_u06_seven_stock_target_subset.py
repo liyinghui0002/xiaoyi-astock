@@ -38,6 +38,8 @@ def main():
             qtrade_target = next(
                 x for x in qt["results_by_data_date"][anchor]["targets"] if x["code"] == code
             )
+            full_rank = qtrade_target.get("u06_hard_gate_rank")
+            full_gate_pass = bool(qtrade_target.get("u06_in_top40"))
             symbol = ("sh" if target["instrument"].endswith(".SH") else "sz") + code
             row = {
                 "symbol": symbol,
@@ -63,6 +65,19 @@ def main():
                 if qlib_bar["close"] is not None and qlib_bar["preclose"] not in (None, 0)
                 else None
             )
+            if not full_gate_pass:
+                results.append({
+                    "instrument": target["instrument"], "name": name, "as_of": anchor,
+                    "input": row,
+                    "u06_status": "not_scanned_by_full_universe_top40_gate",
+                    "pre_filtered": 0, "box": None, "score": None, "reason": None,
+                    "evidence": None,
+                    "qtrade_full_universe_hard_gate_rank": full_rank,
+                    "qtrade_full_universe_in_top40": False,
+                    "scope": "excluded by the 4,422-security QTrade proxy top-40 gate; no isolated score is reported",
+                })
+                continue
+
             fake_fact = {
                 "kind": "market_all",
                 "data_date": anchor,
@@ -89,8 +104,8 @@ def main():
                 "box": assignment, "score": score,
                 "reason": item.get("reason") if item else None,
                 "evidence": item.get("evidence") if item else None,
-                "qtrade_full_universe_hard_gate_rank": qtrade_target.get("u06_hard_gate_rank"),
-                "qtrade_full_universe_in_top40": qtrade_target.get("u06_in_top40"),
+                "qtrade_full_universe_hard_gate_rank": full_rank,
+                "qtrade_full_universe_in_top40": full_gate_pass,
                 "scope": "single_target_only; no full-market ranking",
             })
     finally:
@@ -101,7 +116,7 @@ def main():
         "unit": "U06DemonRadar",
         "execution": "direct analyze() call in mode=test; UnitBase.run not invoked; no state.sqlite/state.test.sqlite/shared_pool writes",
         "evidence_mode": "PROXY_RECONSTRUCTION",
-        "universe_scope": "7 independent single-target snapshots; not a full-market ranking",
+        "universe_scope": "full-universe QTrade proxy top-40 eligibility, then one-target U06 score calculation for eligible targets only; no full-market U06 score ranking",
         "data_sources": {
             "price_amount_market_cap": "Qlib 2026-10-03 archive export",
             "turnover": "AkShare stock_zh_a_hist_em / Eastmoney",
@@ -118,6 +133,8 @@ def main():
             "targets": len(results),
             "prefiltered": sum(1 for x in results if x["pre_filtered"]),
             "prefilter_failed": sum(1 for x in results if not x["pre_filtered"]),
+            "full_universe_gate_passed": sum(1 for x in results if x.get("qtrade_full_universe_in_top40")),
+            "full_universe_gate_excluded": sum(1 for x in results if x.get("qtrade_full_universe_in_top40") is False),
             "scored": sum(1 for x in results if x["score"] is not None),
             "boxes": {box: sum(1 for x in results if x["box"] == box) for box in ("recommend", "candidate", "watch", "pending")},
         },
@@ -131,7 +148,7 @@ def main():
     for x in results:
         print("U06_TARGET " + json.dumps({
             "instrument": x["instrument"], "as_of": x["as_of"],
-            "prefiltered": bool(x["pre_filtered"]), "box": x["box"],
+            "prefiltered": bool(x["pre_filtered"]), "full_gate_pass": x.get("qtrade_full_universe_in_top40"), "box": x["box"],
             "score": x["score"], "full_universe_hard_gate_rank": x["qtrade_full_universe_hard_gate_rank"],
         }, ensure_ascii=False))
     print(f"U06_TARGET_DIAGNOSTIC_OK path={path} bytes={len(raw)}")
