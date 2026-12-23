@@ -15,6 +15,8 @@ on:
       - "core/facts.py"
       - "core/unit.py"
       - "core/store.py"
+      - "research/pit_backtest/engine.py"
+      - "research/pit_backtest/outcome_labels.py"
       - "units/replay_evidence/u10_announcement.json"
       - "units/replay_evidence/u11_theme_sentiment.json"
       - "units/replay_evidence/u12_risk_profile.json"
