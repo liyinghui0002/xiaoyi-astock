@@ -12,6 +12,8 @@ from research.pit_backtest.engine import (
 )
 from research.pit_backtest.xiaoyi_adapter import run_unit_with_pit
 from units.u05_ecosystem import U05Ecosystem
+from units.u01_leader import U01Leader
+from units.u02_second_leader import U02SecondLeader
 from units.u03_old_leader import U03OldLeader
 from units.u06_demon_radar import U06DemonRadar
 from units.u28_pre_layout import U28PreLayout
@@ -25,6 +27,121 @@ CODE_SHA = "b" * 40
 
 class U28PITAdapterTests(unittest.TestCase):
 
+
+
+    def test_u01_and_u02_consume_board_and_kline_fixtures_through_adapter(self):
+        bars = []
+        start = date(2024, 5, 1)
+        for index in range(80):
+            close = 5.0 + index * 0.07
+            bars.append({
+                "day": (start + timedelta(days=index)).isoformat(),
+                "open": close, "high": close * 1.01, "low": close * 0.99,
+                "close": close, "volume": 1_000_000 + index * 10_000,
+            })
+        member_url = (
+            "http://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/"
+            "Market_Center.getHQNodeData?page=1&num=100&sort=changepercent&asc=0&node=BK_AI"
+        )
+        kline_url = (
+            "http://money.finance.sina.com.cn/quotes_service/api/json_v2.php/"
+            "CN_MarketData.getKLineData?symbol=sh600611&scale=240&ma=no&datalen=120"
+        )
+        market_value = {
+            "kind": "market_all", "data_date": "2024-08-23",
+            "source_available_at": AVAILABLE, "collected_at": COLLECTED,
+            "availability_basis": AvailabilityBasis.PROVIDER_TIMESTAMP.value,
+            "payload": [{
+                "symbol": "sh600611", "code": "600611", "name": "大众交通",
+                "price": 10.5, "change_pct": 3.0, "amount": 200_000_000,
+                "volume": 10_000_000, "turnover": 8.0, "nmc": 20_000_000_000,
+                "high": 10.6, "low": 10.2, "prev_close": 10.2, "ticktime": "14:55:00",
+            }],
+        }
+        board_concept = {
+            "kind": "boards_concept", "data_date": "2024-08-23",
+            "source_available_at": AVAILABLE, "collected_at": COLLECTED,
+            "availability_basis": AvailabilityBasis.PROVIDER_TIMESTAMP.value,
+            "payload": [{"board_code": "BK_AI", "name": "人工智能", "chg_pct": 4.0,
+                         "lead_name": "样例龙头"}],
+        }
+        board_industry = {
+            "kind": "boards_industry", "data_date": "2024-08-23",
+            "source_available_at": AVAILABLE, "collected_at": COLLECTED,
+            "availability_basis": AvailabilityBasis.PROVIDER_TIMESTAMP.value,
+            "payload": [],
+        }
+        member_payload = [{
+            "symbol": "sh600611", "code": "600611", "name": "大众交通",
+            "trade": "10.5", "settlement": "10.2", "changepercent": "3.0",
+            "open": "10.2", "high": "10.6", "low": "10.1",
+            "volume": "10000000", "amount": "200000000",
+            "turnoverratio": "8.0", "mktcap": "30000000000",
+            "nmc": "20000000000", "per": "25", "pb": "2", "ticktime": "14:55:00",
+        }]
+        source_values = [
+            (member_url, {"body": json.dumps(member_payload, ensure_ascii=False)}),
+            (kline_url, {"body": json.dumps(bars, ensure_ascii=False)}),
+        ]
+        evidence = []
+        for evidence_id, kind, value in (
+            ("market", "fact:market_all", market_value),
+            ("concept", "fact:boards_concept", board_concept),
+            ("industry", "fact:boards_industry", board_industry),
+        ):
+            evidence.append(EvidenceRecord(
+                evidence_id=f"u01-u02-{evidence_id}-20240823",
+                symbol="__FACT__", field=kind, value=value,
+                data_date="2024-08-23", source_family="synthetic-fixture",
+                source_ref=f"fixture://{kind}/2024-08-23",
+                source_available_at=AVAILABLE,
+                availability_basis=AvailabilityBasis.PROVIDER_TIMESTAMP.value,
+                timestamp_precision="instant", collected_at=COLLECTED,
+                first_seen_at=COLLECTED, payload_sha256="1" * 64,
+                value_sha256=canonical_sha256(value),
+            ))
+        for index, (url, value) in enumerate(source_values):
+            evidence.append(EvidenceRecord(
+                evidence_id=f"u01-u02-source-{index}",
+                symbol="__SOURCE__", field=f"source:{url}", value=value,
+                data_date="2024-08-23", source_family="synthetic-fixture",
+                source_ref=url, source_available_at=AVAILABLE,
+                availability_basis=AvailabilityBasis.PROVIDER_TIMESTAMP.value,
+                timestamp_precision="instant", collected_at=COLLECTED,
+                first_seen_at=COLLECTED, payload_sha256="2" * 64,
+                value_sha256=canonical_sha256(value),
+            ))
+        with tempfile.TemporaryDirectory() as temp_dir:
+            def isolated_unit_dir(uid):
+                unit_path = Path(temp_dir) / uid
+                unit_path.mkdir(parents=True, exist_ok=True)
+                return unit_path
+
+            with patch("core.unit.unit_dir", side_effect=isolated_unit_dir):
+                for unit_class in (U01Leader, U02SecondLeader):
+                    unit = unit_class(mode="test")
+                    try:
+                        strategy = StrategyVersion(
+                            code_sha=CODE_SHA, committed_at=COLLECTED,
+                            parameter_sha256=canonical_sha256(unit.params),
+                            version_mode="current_rules_counterfactual",
+                        )
+                        manifest = PITBacktestEngine().prepare(
+                            as_of=AS_OF, evidence=evidence,
+                            data_mode=DataMode.PUBLIC_RECONSTRUCTION.value,
+                            strategy=strategy,
+                        )
+                        result = run_unit_with_pit(
+                            unit, manifest=manifest, runtime_code_sha=CODE_SHA,
+                        )
+                        self.assertEqual(result["unit_receipt"]["status"], "success")
+                        self.assertEqual(result["unit_receipt"]["mode"], "test")
+                        self.assertEqual(result["replay_receipt"]["unit_id"], unit.unit_id)
+                        self.assertEqual(len(result["replay_receipt"]["consumed_source_refs"]), 2)
+                        self.assertFalse(result["replay_receipt"]["live_network_allowed"])
+                        self.assertFalse(result["unit_receipt"]["published_to_pool"])
+                    finally:
+                        unit.store.conn.close()
 
     def test_u03_old_leader_consumes_manifest_market_and_kline_fixtures(self):
         bars = []
