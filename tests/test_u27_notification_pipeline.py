@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from core.notifications import (
     CHANNELS, build_fresh_events, enqueue_fresh_events, process_outbox,
-    send_position_t_pushplus, send_pushplus, send_qq_email,
+    notify_position_t_if_holding, send_position_t_pushplus, send_pushplus, send_qq_email,
 )
 
 
@@ -173,6 +173,14 @@ class U27NotificationPipelineTests(unittest.TestCase):
             self.assertEqual(saved["attempts"][0]["status"], "unknown")
             self.assertEqual(saved["attempts"][0]["error_type"], "worker_interrupted")
             self.assertEqual(saved["attempts"][1]["channel"], "pushplus")
+
+    def test_position_t_no_holdings_means_no_push(self):
+        def forbidden(*args, **kwargs):
+            raise AssertionError("no-holdings U08 must not send")
+        result = notify_position_t_if_holding(False, "t", "c",
+                                               env={"POSITION_T_PRIVATE_MODE": "1"},
+                                               opener=forbidden)
+        self.assertEqual(result["status"], "skipped_no_holdings")
 
     def test_position_t_pushplus_requires_private_runtime_flag(self):
         result = send_position_t_pushplus("t", "c", env={})
