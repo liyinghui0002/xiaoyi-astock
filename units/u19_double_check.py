@@ -51,6 +51,15 @@ class U19DoubleCheck(UnitBase):
             sym = it.get("symbol")
             s = rows.get(sym)
             if not s:
+                pending.append({
+                    "symbol": sym or "UNKNOWN", "name": it.get("name", ""), "score": None,
+                    "reason": f"复核对象来自{uid}，但目标日market_all缺少该标的，保留待复核而非静默丢弃",
+                    "evidence": {"from_unit": uid, "from_box": box, "verdict": "待补行情",
+                                 "fact_ref": fact_ref, "missing_market_row": True},
+                    "source_ids": [f"pool:{uid}", "fact:market_all"],
+                    "source_timestamp": "missing", "risks": ["目标日行情缺失，无法形成独立复核意见"],
+                    "invalid_conditions": ["目标日行情补齐后重新复核"],
+                })
                 continue
             try:
                 m = sources.tencent_minute(sym)
@@ -104,7 +113,9 @@ class U19DoubleCheck(UnitBase):
             if verdict == "确认":
                 watch.append({**item})
 
-        coverage = {"targets": len(targets), "confirmed": len(watch),
+        coverage = {"targets": len(targets), "evaluated": len(raw),
+                    "missing_market_rows": sum(1 for i in pending if i.get("evidence", {}).get("missing_market_row")),
+                    "confirmed": len(watch),
                     "doubted": sum(1 for i in pending if i["evidence"]["verdict"] == "存疑"),
                     "minute_fail": minute_fail, "fact_date": fact["data_date"]}
         return {"status": "success", "boxes": {"raw": raw, "pending": pending, "watch": watch},

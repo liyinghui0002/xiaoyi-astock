@@ -45,7 +45,7 @@ UNITS: dict[str, Type[UnitBase]] = {c.unit_id: c for c in [
 
 ORDERED_IDS = sorted(UNITS)
 
-# 总蓝图 28 单元规划（状态见 PROGRESS.md）
+# 总蓝图 27 单元规划（状态见 PROGRESS.md）
 PLANNED = {
     "u01_leader": "龙头选股策略", "u02_second_leader": "补涨龙/替补龙策略",
     "u03_old_leader": "老龙头复活策略", "u04_ambush": "潜伏机会策略",
@@ -54,11 +54,11 @@ PLANNED = {
     "u09_candidate_t": "Candidate-T 非持仓做T", "u10_announcement": "公告/公司事件/政策情报",
     "u11_theme_sentiment": "题材/产业链/社会舆情情报", "u12_risk_profile": "公司历史与风险背景档案",
     "u13_fund_flow": "资金行为与市场资金数据", "u14_market_feed": "公共行情采集与快照",
-    "u15_premarket": "盘前外部市场回顾", "u16_warmup": "交易日预热",
+    "u15_global_review": "盘前外部市场回顾", "u16_prewarm": "交易日预热",
     "u17_auction": "集合竞价观察", "u18_intraday_scan": "盘中动态扫描",
-    "u19_review": "二次扫描与复核", "u20_afternoon": "午后动态观察",
-    "u21_close": "尾盘观察", "u22_archive": "收盘归档与当日复盘",
-    "u23_daily_review": "每日策略复盘", "u24_weekly_eval": "每周策略效果评估",
-    "u25_monthly_review": "每月复盘与升级研究", "u26_self_learning": "A股系统自我学习与案例知识",
-    "u27_notify": "推荐展示与用户通知", "u28_pre_layout": "低位反复异动与资金预布局观察",
+    "u19_double_check": "二次扫描与复核", "u20_afternoon_watch": "午后动态观察",
+    "u21_tail_watch": "尾盘观察", "u22_close_archive": "收盘归档与当日复盘",
+    "u23_daily_review": "每日策略复盘", "u24_weekly_review": "每周策略效果评估",
+    "u25_monthly_review": "每月复盘与升级研究", "u26_learning": "A股系统自我学习与案例知识",
+    "u27_display": "推荐展示与用户通知",
 }

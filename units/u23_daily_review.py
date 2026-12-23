@@ -31,7 +31,9 @@ class U23DailyReview(UnitBase):
     uses_facts = ()
 
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
-        day = today_str()
+        # 历史回放必须以注入的 as_of 为业务日期，不能读取当前系统日期。
+        replay = ctx.get("replay")
+        day = replay.as_of[:10] if replay is not None else today_str()
         stats, raw = [], []
         risk_syms: set[str] = set()
         for r in _day_records("u12_risk_profile", day, self.mode):

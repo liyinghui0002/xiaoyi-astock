@@ -113,3 +113,18 @@ def aggregate_fund_flow_windows(
                           "net_outflow" if net_sum < 0 else "balanced"),
         }
     return result
+
+
+def invalid_fund_flow_windows(as_of: str, reason: str) -> dict[str, Any]:
+    """Non-throwing unit fallback for malformed per-symbol flow history."""
+    return {
+        "as_of": as_of, "knowledge_mode": "invalid_data",
+        "eligible_trading_days": 0, "rejected": {"invalid_records": 1},
+        "error": reason,
+        "windows": {
+            str(n): {"status": "invalid_data", "required_trading_days": n,
+                     "available_trading_days": 0, "net_amount": None,
+                     "turnover_amount": None, "net_pct_of_turnover": None}
+            for n in WINDOWS
+        },
+    }

@@ -1,7 +1,7 @@
-"""U26 系统自我学习与案例知识单元（v2 重建版）。
+"""U26 系统自我学习与案例知识单元（精确点时验证版）。
 
-从池历史中提取"推荐→后续走势"案例，沉淀案例库（data/units/u26_learning/cases.jsonl 私有），
-并发布案例摘要到池。案例标注 成功/失败/待验证，不做策略自动改写。
+案例以策略/股票/推荐日期为单位追加记录；pending案例会在新交易日数据到达后重新验证。
+策略建议与代码自动改写严格分离。
 """
 from __future__ import annotations
 
@@ -9,10 +9,12 @@ import json
 from typing import Any
 
 from core import pool, sources
+from core.performance import evaluate_forward_window
 from core.unit import UnitBase
 
 STRATEGY_UNITS = ["u01_leader", "u02_second_leader", "u03_old_leader", "u04_ambush",
                   "u06_demon_radar", "u07_omission_scan"]
+FINAL_OUTCOMES = {"success", "fail", "neutral"}
 
 
 class U26Learning(UnitBase):
@@ -20,87 +22,191 @@ class U26Learning(UnitBase):
     name = "自我学习与案例知识单元"
     cycle = "afterhours"
     expected_phases = None
-    rule_version = "v2.0.0"
-    description = "推荐案例库：进入理由+后续走势验证，标记成功/失败/待验证（供策略改进参考）"
-    default_params = {"horizon_days": 3, "max_cases": 15, "win_threshold": 3.0, "lose_threshold": -3.0}
+    rule_version = "v2.1.0"
+    description = "逐条记录推荐、失败与待验证案例；按精确推荐日和未来交易日窗口复核"
+    default_params = {"horizon_days": 3, "max_cases": 15, "win_threshold": 3.0, "lose_threshold": -3.0,
+                      "kline_bars": 120}
     uses_facts = ()
 
     def _cases_path(self):
-        return self.dir / "cases.jsonl"
+        # 测试模式必须写独立案例文件，不触碰生产案例库。
+        filename = "cases.test.jsonl" if self.mode == "test" else "cases.jsonl"
+        return self.dir / filename
 
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
         p = ctx["params"]
-        # 已有案例（避免重复）
-        done: set[str] = set()
-        if self._cases_path().exists():
-            for line in self._cases_path().read_text(encoding="utf-8").splitlines():
+        latest_cases: dict[str, dict[str, Any]] = {}
+        path = self._cases_path()
+        if path.exists():
+            for line in path.read_text(encoding="utf-8").splitlines():
                 try:
-                    done.add(json.loads(line)["key"])
-                except (json.JSONDecodeError, KeyError):
+                    case = json.loads(line)
+                    key = case.get("key")
+                    if key:
+                        latest_cases[key] = case
+                except (json.JSONDecodeError, TypeError):
                     continue
 
-        new_cases = []
-        raw, watch = [], []
+        picks: dict[str, dict[str, Any]] = {}
+        history_records = 0
         for uid in STRATEGY_UNITS:
-            for r in pool.read_output_history(uid, mode=self.mode):
-                for it in (r.get("payload") or {}).get("recommend") or []:
-                    key = f"{uid}:{it.get('symbol')}:{r.get('data_date')}"
-                    if not it.get("symbol") or key in done:
+            for record in pool.read_output_history(uid, mode=self.mode):
+                history_records += 1
+                pick_date = str(record.get("data_date") or "")[:10]
+                for item in (record.get("payload") or {}).get("recommend") or []:
+                    symbol = item.get("symbol")
+                    if not symbol or not pick_date:
                         continue
-                    new_cases.append({"key": key, "unit": uid, "symbol": it["symbol"],
-                                      "name": it.get("name", ""), "reason": it.get("reason", ""),
-                                      "score": it.get("score"), "pick_date": r.get("data_date")})
-        if not new_cases:
-            return {"status": "skipped", "boxes": {}, "coverage": {"new_cases": 0, "library": len(done)},
-                    "notes": {"reason": "无新案例（历史已全部沉淀）"}}
-        new_cases = new_cases[: p["max_cases"]]
+                    key = f"{uid}:{symbol}:{pick_date}"
+                    previous = latest_cases.get(key)
+                    if previous and previous.get("outcome") in FINAL_OUTCOMES:
+                        continue
+                    if key not in picks:
+                        picks[key] = {
+                            "key": key, "unit": uid, "symbol": symbol,
+                            "name": item.get("name", ""), "reason": item.get("reason", ""),
+                            "score": item.get("score"), "pick_date": pick_date,
+                            "pick_run_id": record.get("run_id"),
+                        }
 
-        kline_ok = kline_fail = 0
-        verified = {"success": 0, "fail": 0, "pending": 0}
-        with open(self._cases_path(), "a", encoding="utf-8") as f:
-            for c in new_cases:
-                try:
-                    k = sources.sina_kline(c["symbol"], datalen=30)
-                except sources.FetchError:
-                    k = []
-                if not k or len(k) < 2:
-                    kline_fail += 1
-                    outcome, ret = "pending", None
-                else:
-                    kline_ok += 1
-                    closes = [r0["close"] for r0 in k]
-                    ret = (closes[-1] / closes[-min(len(closes), p["horizon_days"])] - 1) * 100 \
-                        if closes[-min(len(closes), p["horizon_days"])] else None
-                    if ret is None:
-                        outcome = "pending"
-                    elif ret >= p["win_threshold"]:
+        # Pending cases are owned by U26; they must remain verifiable even if
+        # their original shared-pool output ages out of the history window.
+        for key, previous in latest_cases.items():
+            if previous.get("outcome") != "pending" or key in picks:
+                continue
+            picks[key] = {
+                "key": key, "unit": previous.get("unit", ""),
+                "symbol": previous.get("symbol", ""), "name": previous.get("name", ""),
+                "reason": previous.get("reason", ""), "score": previous.get("score"),
+                "pick_date": previous.get("pick_date", ""),
+                "pick_run_id": previous.get("pick_run_id"),
+            }
+
+        cases_to_check = sorted(picks.values(), key=lambda x: (x["pick_date"], x["unit"], x["symbol"]))
+        if not cases_to_check:
+            return {
+                "status": "skipped", "boxes": {},
+                "coverage": {"cases_checked": 0, "library_total": len(latest_cases),
+                             "history_records": history_records},
+                "notes": {"reason": "没有新推荐案例或需要继续验证的pending案例"},
+            }
+        cases_to_check = cases_to_check[:p["max_cases"]]
+
+        raw, watch, pending_box = [], [], []
+        kline_cache: dict[str, list[dict[str, Any]] | None] = {}
+        kline_fail_symbols: set[str] = set()
+        kline_empty_symbols: set[str] = set()
+        verified = {"success": 0, "fail": 0, "neutral": 0, "pending": 0}
+        appended = unchanged_pending = 0
+
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("a", encoding="utf-8") as handle:
+            for case_ref in cases_to_check:
+                symbol = case_ref["symbol"]
+                if symbol not in kline_cache:
+                    try:
+                        kline_cache[symbol] = sources.sina_kline(symbol, datalen=p["kline_bars"])
+                    except sources.FetchError:
+                        kline_cache[symbol] = None
+                        kline_fail_symbols.add(symbol)
+                rows = kline_cache[symbol]
+                if rows is not None and not rows:
+                    kline_empty_symbols.add(symbol)
+
+                window = (evaluate_forward_window(rows or [], case_ref["pick_date"], p["horizon_days"])
+                          if rows is not None else {
+                              "status": "source_failed", "pick_date": case_ref["pick_date"],
+                              "horizon_days": p["horizon_days"],
+                          })
+                last_checked_date = max(
+                    (str(row.get("day") or "")[:10] for row in (rows or []) if row.get("day")),
+                    default=None,
+                )
+                if window.get("status") == "evaluated":
+                    ret = window["ret_pct"]
+                    if ret >= p["win_threshold"]:
                         outcome = "success"
                     elif ret <= p["lose_threshold"]:
                         outcome = "fail"
                     else:
-                        outcome = "pending"
-                verified[outcome] = verified.get(outcome, 0) + 1
-                case = {**c, "outcome": outcome, "ret_pct": round(ret, 2) if ret is not None else None,
+                        outcome = "neutral"
+                else:
+                    outcome, ret = "pending", None
+
+                verified[outcome] += 1
+                previous = latest_cases.get(case_ref["key"])
+                same_pending_snapshot = bool(
+                    outcome == "pending" and previous
+                    and previous.get("outcome") == "pending"
+                    and previous.get("evaluation_status") == window.get("status")
+                    and previous.get("last_checked_date") == last_checked_date
+                )
+                if same_pending_snapshot:
+                    unchanged_pending += 1
+                else:
+                    case = {
+                        **case_ref,
+                        "outcome": outcome,
+                        "ret_pct": round(ret, 4) if ret is not None else None,
                         "horizon_days": p["horizon_days"],
-                        "note": "案例用于策略改进参考，不构成策略自动改写"}
-                f.write(json.dumps(case, ensure_ascii=False) + "\n")
+                        "evaluation_status": window.get("status"),
+                        "forward_window": window,
+                        "last_checked_date": last_checked_date,
+                        "case_event_type": "verification_update" if previous else "initial_assessment",
+                        "verification_count": int((previous or {}).get("verification_count", 0)) + 1,
+                        "previous_outcome": (previous or {}).get("outcome"),
+                        "note": "案例仅供策略学习；不自动改写策略参数或生产代码",
+                    }
+                    handle.write(json.dumps(case, ensure_ascii=False) + "\n")
+                    latest_cases[case_ref["key"]] = case
+                    appended += 1
+
+                current = latest_cases.get(case_ref["key"]) or {
+                    **case_ref, "outcome": outcome, "ret_pct": ret,
+                    "evaluation_status": window.get("status"), "forward_window": window,
+                    "last_checked_date": last_checked_date,
+                }
                 item = {
-                    "symbol": c["symbol"], "name": c["name"], "score": c["score"],
-                    "reason": (f"{c['unit']} 推荐案例：{c['reason'][:60]}…→ 验证结果 {outcome}"
-                               + (f"（{ret:+.1f}%）" if ret is not None else "（待验证）")),
-                    "evidence": case, "source_ids": [f"pool:{c['unit']}", "sina_kline"],
-                    "source_timestamp": str(c["pick_date"]),
-                    "risks": ["案例为事后验证，存在幸存者偏差，仅作参考"],
-                    "invalid_conditions": [],
+                    "symbol": symbol, "name": case_ref["name"], "score": case_ref["score"],
+                    "reason": (f"{case_ref['unit']}在{case_ref['pick_date']}推荐；验证状态{outcome}"
+                               + (f"（未来{p['horizon_days']}个交易日{ret:+.2f}%）" if ret is not None
+                                  else f"（{window.get('status')}）")),
+                    "evidence": current,
+                    "source_ids": [f"pool:{case_ref['unit']}", "sina_kline"],
+                    "source_timestamp": str(last_checked_date or case_ref["pick_date"]),
+                    "risks": ["历史收益为收盘价毛收益，未扣交易费用/滑点",
+                              "只有精确匹配推荐日期且未来交易日完整才给最终结果"],
+                    "invalid_conditions": ["未来交易日不足、推荐日期缺失或日线不完整时保持pending"],
                 }
                 raw.append({**item, "box": "raw"})
-                if outcome in ("success", "fail"):
-                    watch.append({**item})
+                if outcome == "pending":
+                    pending_box.append(item)
+                else:
+                    watch.append(item)
 
-        coverage = {"new_cases": len(new_cases), "library_total": len(done) + len(new_cases),
-                    "kline_ok": kline_ok, "kline_fail": kline_fail,
-                    "verified": verified}
-        return {"status": "success", "boxes": {"raw": raw, "watch": watch}, "coverage": coverage,
-                "publish": {"kind": "learning", "new_cases": len(new_cases),
-                            "verified": verified, "library_total": len(done) + len(new_cases)},
-                "notes": {"verified": verified, "note": "案例库为私有文件，摘要已发布到池"}}
+        coverage = {
+            "history_records": history_records,
+            "cases_checked": len(cases_to_check),
+            "cases_appended": appended,
+            "unchanged_pending": unchanged_pending,
+            "library_total": len(latest_cases),
+            "kline_symbols_queried": len(kline_cache),
+            "kline_fail_symbols": len(kline_fail_symbols),
+            "kline_empty_symbols": len(kline_empty_symbols),
+            "verified": verified,
+            "horizon_days": p["horizon_days"],
+            "exact_pick_date_alignment": True,
+        }
+        boxes = {"raw": raw, "watch": watch}
+        if pending_box:
+            boxes["pending"] = pending_box
+        return {
+            "status": "partial" if pending_box else ("success" if watch else "skipped"),
+            "boxes": boxes,
+            "coverage": coverage,
+            "publish": {"kind": "learning", "cases_checked": len(cases_to_check),
+                        "cases_appended": appended, "verified": verified,
+                        "library_total": len(latest_cases)},
+            "notes": {"verified": verified,
+                      "note": "案例库为单元私有追加式文件；pending在新数据到达后继续复核；不自动改写策略"},
+        }
