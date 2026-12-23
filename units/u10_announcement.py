@@ -38,7 +38,7 @@ class U10Announcement(UnitBase):
         p = ctx["params"]
         fact = facts.read_fact("market_all", mode=self.mode) or {}
         rows = {s["symbol"]: s for s in (fact.get("payload") or [])}
-        historical_fact = facts.read_fact("historical_bulletins", mode=self.mode)
+        historical_fact = facts.read_fact("historical_bulletins", mode=self.mode, required=False)
         historical_items = {
             item["symbol"]: item.get("items") or []
             for item in (historical_fact or {}).get("payload") or []
