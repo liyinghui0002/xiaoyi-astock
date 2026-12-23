@@ -544,13 +544,13 @@
 > 本节为当前PR #42父线的最新审计快照，覆盖上文较早的子线入口/跨系统同步快照。历史段落保留作审计记录，不再作为当前分支状态依据。
 
 ### 当前代码基线
-- 小艺main：`f8ea30977d73184edcdf2f7894d84241440a94cb`；PR #42恢复父线：`d571e219e641133e297116b9161ce55b855a2ee4`，相对main 231 ahead / 6 behind。相较上一轮3a695db，新增2个仅更新PROGRESS.md的提交；当前完整HEAD无新独立CI，上一轮代码测试回执仍绑定旧代码/测试SHA。main落后差异经compare核对仅涉及PROGRESS.md；该进度块含旧时间点与旧PR入口，故在本节重建，不把旧状态复制为当前事实。
+- 小艺main：`f8ea30977d73184edcdf2f7894d84241440a94cb`；PR #42恢复父线：当前HEAD以PR元数据为准；相较上一轮3a695db，已新增仅更新PROGRESS.md的提交。当前完整HEAD无新独立CI，上一轮代码测试回执仍绑定旧代码/测试SHA。main落后差异经compare核对仅涉及PROGRESS.md；该进度块含旧时间点与旧PR入口，故在本节重建，不把旧状态复制为当前事实。
 - 当前PR #42仍Draft/Open。Run `51245049485`与U28 Run `51245049455`对应此前代码HEAD；本轮d571仅改PROGRESS.md，尚无该文档HEAD的独立workflow回执，不代表完整父线66文件已完成最终验收。
 
 ### 当前重点工作线总览
 | 工作线 | 当前HEAD / 依赖 | 精确验证 | 现状 |
 |---|---|---|---|
-| #42主线父PR | `d571e219e641133e297116b9161ce55b855a2ee4` / main旧SHA | 旧代码HEAD Run `51245049485`、`51245049455`成功；d571为PROGRESS-only delta，无精确HEAD CI | Draft；231 ahead / 6 behind；主线文件级整合审查仍未结束 |
+| #42主线父PR | HEAD以PR元数据为准 / main旧SHA | 旧代码HEAD Run `51245049485`、`51245049455`成功；后续为PROGRESS-only delta，无精确HEAD CI | Draft；相对main仍落后6个main-only提交；ahead数量以实时compare为准；主线文件级整合审查仍未结束 |
 | #38 PIT研究 | `52fb8cfe135a8949e25241e0c6f25e1f050b6aa5` / base main旧SHA | Run `51236378694`、`51236378907`成功 | Draft；45文件差异，非全部27单元覆盖 |
 | #39蓝图/U26基础 | `bc306ca446707fa356c6c34b7980ee334f3682da` / base main旧SHA | Run `51245056875`成功 | Draft；U26 AI反馈为代码原型，不等于外部AI生产接入 |
 | #54多AI采集协议 | `080b730d2c4f6cd9055730f2c5bcdd2a7a1d8c4a` / parent #39旧SHA | 当前HEAD无PR run | Draft；外部AI执行器/只读快照授权/自动归档未完成 |
