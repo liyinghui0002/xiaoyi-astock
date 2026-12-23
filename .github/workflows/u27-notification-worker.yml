@@ -1,0 +1,56 @@
+name: U27 notification receipt worker
+
+on:
+  schedule:
+    - cron: "*/5 * * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: u27-notification-worker
+  cancel-in-progress: false
+
+jobs:
+  send-and-record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Process queued messages and persist each channel receipt
+        env:
+          QQ_SMTP_HOST: ${{ secrets.QQ_SMTP_HOST }}
+          QQ_SMTP_PORT: ${{ secrets.QQ_SMTP_PORT }}
+          QQ_SMTP_USER: ${{ secrets.QQ_SMTP_USER }}
+          QQ_SMTP_PASSWORD: ${{ secrets.QQ_SMTP_PASSWORD }}
+          QQ_SMTP_TO: ${{ secrets.QQ_SMTP_TO }}
+          PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
+          WECHAT_OFFICIAL_APPID: ${{ secrets.WECHAT_OFFICIAL_APPID }}
+          WECHAT_OFFICIAL_APPSECRET: ${{ secrets.WECHAT_OFFICIAL_APPSECRET }}
+          WECHAT_OFFICIAL_OPENID: ${{ secrets.WECHAT_OFFICIAL_OPENID }}
+          WECHAT_OFFICIAL_TEMPLATE_ID: ${{ secrets.WECHAT_OFFICIAL_TEMPLATE_ID }}
+        run: python3 ci/process_notifications.py
+      - name: Commit notification receipts without blocking business workflows
+        if: always()
+        run: |
+          git config user.name "xiaoyi-notification-bot"
+          git config user.email "actions@github.com"
+          mkdir -p reports/notifications/outbox
+          git add -A reports/notifications/outbox/
+          if git diff --cached --quiet; then
+            echo "No notification receipt changes"
+            exit 0
+          fi
+          git commit -m "notifications: persist U27 channel receipts"
+          for i in 1 2 3; do
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            echo "receipt push retry $i"
+            sleep 4
+          done
+          exit 1

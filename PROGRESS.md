@@ -58,7 +58,7 @@
 | U24 | u24_weekly_eval | 每周策略效果评估 | ✅ v2 完成 | |
 | U25 | u25_monthly_review | 每月复盘与升级研究 | ✅ v2 完成 | |
 | U26 | u26_self_learning | 自我学习与案例知识 | ✅ v2 完成 | |
-| U27 | u27_notify | 推荐展示与用户通知 | ✅ v2 完成 | |
+| U27 | u27_notify | 推荐展示与用户通知 | 🧪 异步回执通道整改 | 盘中简报入队；普通消息QQ邮箱→PushPlus→公众号；独立worker每5分钟处理回执；U08持仓Position-T私有PushPlus路径隔离，不进入公共Runner |
 | U28 | u28_pre_layout | 低位反复异动与资金预布局观察 | 🧪 独立研究观察（自动入口已启用） | Top80+全市场快照事件队列；独立watch观察箱、candidate中间层、recommend优先复核箱；推荐默认阈值62且非买入信号；本轮新增代码与测试已由PR #37 Actions Run 51193429043验证成功（unit-tests job success）；PR #37已于2026-12-23合并main（squash `bd8abb5f8f6e4a0f39440856b64022f243cc6ba9`）；CI通过，生产真实观察及跨workflow SQLite回读仍待验收；工作日10:25独立cron/watchdog/dispatch已合入main；等待首次生产schedule回执及跨workflow状态回读 |
 
 ## 四、v2 相比 v1（repo/astock）的关键修复
@@ -480,3 +480,15 @@
 - PR #57 U26多AI比较精确HEAD CI回执；PR #54外部AI只读研究链路后续实现与权限验收；PR #58真实通知仍未发送。
 - GPT自我学习PR #105与规则候选的最新main追平、PR依赖/重复文件审查，以及当前HEAD的独立验证；原生CI/Cloudflare失败原因继续按UNKNOWN或PRE_RUNNER_FAILURE分类。
 - 本次同步只更新状态文档，不合并PR、不改生产代码/策略/阈值/调度、不调用外部AI、不启用通知或部署。
+
+
+## 2026-12-23 U27异步通知回执整改（独立分支，待CI与审查）
+
+- 现状纠正：旧PR #58的PushPlus优先/Server酱备用、U27内同步发送不符合用户最新确认，不能作为最终实现。
+- 普通业务消息顺序固定为：QQ邮箱 → PushPlus → 微信公众号；邮件标题/内容按P0/P1/P2/P3重要等级展示，等级不改变单元评分、推荐或交易行为。
+- U27只生成公开研究简报并将新鲜事件写入reports/notifications/outbox/，不调用网络发送接口；独立worker每5分钟扫描队列，发送/回执处理不占用单元运行线程。
+- 每条消息以message_id幂等；每个通道有attempt_id、发送时间、回执时间、provider receipt、status和fallback原因。accepted/failed/unknown/not_configured分开；无渠道提供可信送达证明时不伪报delivered。
+- 当前SMTP成功回执仅代表SMTP服务器接受；PushPlus/公众号API成功仅代表服务商/接口接受。delivered只允许在获得可信送达回执后记录。
+- worker在发送前落盘sending状态；异常中断后把该通道记为unknown并继续下一通道，不重发同一通道，避免盲目重复。
+- U08真实持仓永不进入公共Runner、共享池或公共outbox；Position-T PushPlus专用接口要求私有运行环境标记。每5分钟私有调度接入仍待私有执行环境配置与验收。
+- 当前分支：gpt/u27-async-receipts-20261223；实现、模拟测试和CI待核；未合并main、未配置真实凭据、未发送真实消息。
