@@ -52,6 +52,19 @@
 - U06的叙事研究以#34已完成的规则/证据矩阵为基础；后续代码增强应在现有U06量价路径上增加可选叙事证据，不得删除原策略或把缺源当负分。
 - E编号必须以全局docs/error-id-registry.md为唯一分配入口。当前分支间ERRORS内容有不同进度，合并前必须先汇总并查重；不得从旧分支复制编号。
 
+
+### 4. 已回读的精确文件交集（GitHub PR changed-files清单）
+
+- **#38 ∩ #39（4）**：ERRORS.md、PROGRESS.md、README.md、docs/blueprint.md。
+- **#38 ∩ #42（10）**：上述4个文档 + tests/test_synchronized_unit_replay.py、units/u10_announcement.py、units/u11_theme_sentiment.py、units/u12_risk_profile.py、units/u13_fund_flow.py、units/u26_learning.py。
+- **#39 ∩ #42（4）**：ERRORS.md、PROGRESS.md、README.md、docs/blueprint.md。
+- **#38 ∩ #49（5）**：ERRORS.md、PROGRESS.md、README.md、docs/blueprint.md、units/u13_fund_flow.py。
+- **#38 ∩ #50（2）**：ERRORS.md、PROGRESS.md。
+- **#42 ∩ #49（11）**：父子线共享的workflow、ERRORS/PROGRESS/README/blueprint、U13/U14测试与实现文件；这是预期stacked依赖，不是可直接独立合并的差异。
+- **#42 ∩ #50（2）**、**#49 ∩ #50（2）**：ERRORS.md、PROGRESS.md；合并时必须统一父线最新记录，不能后写覆盖先写。
+
+因此，#38与#42的核心代码交集集中在U10/U11/U12/U13/U26及同步回放测试；整合策略是逐文件合并，不得用#38整文件覆盖#42。文档交集必须保留两个分支的完整新增段落，再做重复编号和状态去重。
+
 ## 四、逐步落地路线
 
 ### 阶段A：回测底座与U28先行接入
