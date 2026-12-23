@@ -564,3 +564,13 @@
 
 - **解释边界**：6只通过QTrade代理全市场Top40门，获得U06条件分数；日出东方虽在单股隔离假设下可得到高分，但全市场硬门排名74，真实全市场流程不会评分，故正确排除。该分数调用了实际U06 analyze方法，但没有UnitBase完整运行，也不是全市场分数排序；所有数据仍为PROXY_RECONSTRUCTION。
 - 首轮忽略Top40上游门的孤立分数已按E-71降级，不引用其日出东方recommend结果。
+
+
+## 2026-12-23 U28接入共享PIT回测适配器（首个真实单元联通）
+
+- 新增 `tests/test_u28_pit_adapter.py`：使用真实 `U28PreLayout`，通过 `PITBacktestEngine.prepare` 生成点时manifest，再由 `run_unit_with_pit` 调用 `mode=test`。
+- 合成输入只提供as_of前可用的 `market_all`，设置 `max_scan=0`、`broad_kline_budget=0`，确保本测试验证公共快照历史与U28私有test store，不触发日K网络请求。
+- 验证：PIT push Run 51228466088 SUCCESS；PR validation Run 51228472695 SUCCESS；U28 isolated Run 51228472701 SUCCESS，108/108。
+- 首轮Run 51228373882失败根因是测试替身的 `unit_dir` 只返回路径、未创建目录，SQLite无法打开；已在测试夹具创建目录后修复。不是U28生产代码故障。
+- 边界：只证明合成PIT输入到U28现有分析入口可运行、test状态隔离和回放时钟/网络边界；不证明历史真实发现、全市场历史证据完整、策略有效或生产schedule稳定。
+- 下一步：补U28历史逐日market_all与K线证据包、负样本和多阶段盲测；再按相同adapter contract接入U01/U02/U04/U05/U07等单元。
