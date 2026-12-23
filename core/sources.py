@@ -370,9 +370,9 @@ def eastmoney_stock_moneyflow(code: str, *, limit: int = 120,
                       for value in parts[1:15]]
         except (TypeError, ValueError) as exc:
             raise FetchError("eastmoney_moneyflow_invalid_numeric_field") from exc
-        main_net, turnover_amount = values[0], values[13]
-        if main_net is None or turnover_amount is None or turnover_amount <= 0:
-            raise FetchError("eastmoney_moneyflow_missing_required_amount")
+        main_net, turnover_amount = values[0], values[12]
+        if main_net is None:
+            raise FetchError("eastmoney_moneyflow_missing_main_net")
         out.append({
             "symbol": canonical, "name": data.get("name"),
             "data_date": trade_date, "trade_date": trade_date,
@@ -382,7 +382,7 @@ def eastmoney_stock_moneyflow(code: str, *, limit: int = 120,
             "main_net_ratio": values[5], "small_net_ratio": values[6],
             "mid_net_ratio": values[7], "large_net_ratio": values[8],
             "super_net_ratio": values[9], "close": values[10],
-            "change_pct": values[11], "turnover_ratio": values[12], "amount": turnover_amount,
+            "change_pct": values[11], "amount": turnover_amount, "vendor_extra_f65": values[13],
             "amount_unit": "CNY", "source": "eastmoney_stock_moneyflow",
             "vendor": "eastmoney",
             "flow_definition": "vendor_order_size_classification_estimate",
@@ -417,5 +417,53 @@ def sina_moneyflow_rank(num: int = 30) -> list[dict[str, Any]]:
             "amount_unit": "provider_native_unverified",
             "source": "sina_moneyflow_rank",
             "flow_definition": "sina_rank_estimate_unpublished_methodology",
+        })
+    return out
+
+
+# --------------------------------------------------------------- 新浪个股日级资金流历史（大单/超大单估算）
+def sina_stock_moneyflow_history(code: str, *, limit: int = 120) -> list[dict[str, Any]]:
+    """新浪个股历史资金流：主力净额按超大单(r0)+大单(r1)计算，保留供应商原始分层字段。"""
+    from urllib.parse import urlencode
+
+    if not 1 <= int(limit) <= 500:
+        raise ValueError("invalid_sina_moneyflow_history_limit")
+    canonical = to_sina_symbol(code)
+    url = ("https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/"
+           "MoneyFlow.ssl_qsfx_lscjfb?" + urlencode({
+               "page": 1, "num": int(limit), "sort": "opendate",
+               "asc": 0, "daima": canonical,
+           }))
+    data = fetch_json(url, headers=SINA_REF, timeout=6, retries=1)
+    if not isinstance(data, list):
+        raise FetchError("sina_moneyflow_history_bad_payload")
+    out: list[dict[str, Any]] = []
+    for item in data:
+        day = str(item.get("opendate") or "")[:10]
+        try:
+            from datetime import datetime
+            datetime.strptime(day, "%Y-%m-%d")
+            r0_net = float(item.get("r0_net"))
+            r1_net = float(item.get("r1_net"))
+            net_total = float(item.get("netamount"))
+        except (TypeError, ValueError) as exc:
+            raise FetchError("sina_moneyflow_history_invalid_required_fields") from exc
+        out.append({
+            "symbol": canonical, "data_date": day, "trade_date": day,
+            "net_amount": r0_net + r1_net,
+            "net_total_amount": net_total,
+            "turnover_amount": None,
+            "r0_net": r0_net, "r1_net": r1_net,
+            "r2_net": _f(item.get("r2_net")), "r3_net": _f(item.get("r3_net")),
+            "r0": _f(item.get("r0")), "r1": _f(item.get("r1")),
+            "r2": _f(item.get("r2")), "r3": _f(item.get("r3")),
+            "price": _f(item.get("trade")),
+            "change_pct": _f(item.get("changeratio")),
+            "turnover_rate_raw": _f(item.get("turnover")),
+            "net_total_ratio_raw": _f(item.get("ratioamount")),
+            "amount_unit": "provider_native_unverified",
+            "source": "sina_stock_moneyflow_history", "vendor": "sina",
+            "flow_definition": "sina_r0_r1_large_order_net_estimate",
+            "source_timestamp": day, "source_available_at": day,
         })
     return out

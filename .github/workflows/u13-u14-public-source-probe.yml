@@ -34,7 +34,7 @@ jobs:
           python - <<'PY'
           import os
           from core.clock import today_str
-          from core.sources import eastmoney_stock_moneyflow, sina_kline, sina_moneyflow_rank
+          from core.sources import eastmoney_stock_moneyflow, sina_kline, sina_moneyflow_rank, sina_stock_moneyflow_history
 
           symbol = os.environ["SYMBOL"]
           probes = (
@@ -44,6 +44,8 @@ jobs:
                lambda: sina_kline(symbol, datalen=5, scale=240)),
               ("sina_moneyflow_rank",
                lambda: sina_moneyflow_rank(num=5)),
+              ("sina_moneyflow_history",
+               lambda: sina_stock_moneyflow_history(symbol, limit=5)),
           )
           for name, call in probes:
               try:
