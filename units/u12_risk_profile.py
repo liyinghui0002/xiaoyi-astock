@@ -22,7 +22,7 @@ class U12RiskProfile(UnitBase):
 
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
         p = ctx["params"]
-        profile_fact = facts.read_fact("historical_company_profile", mode=self.mode) or {}
+        profile_fact = facts.read_fact("historical_company_profile", mode=self.mode, required=False) or {}
         profile_items = profile_fact.get("payload") or []
         background = []
         for entry in profile_items:
