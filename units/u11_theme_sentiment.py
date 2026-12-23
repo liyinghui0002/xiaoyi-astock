@@ -22,7 +22,7 @@ class U11ThemeSentiment(UnitBase):
         con = (facts.read_fact("boards_concept", mode=self.mode) or {}).get("payload") or []
         ind = (facts.read_fact("boards_industry", mode=self.mode) or {}).get("payload") or []
         if not con and not ind:
-            historical = facts.read_fact("historical_theme_evidence", mode=self.mode) or {}
+            historical = facts.read_fact("historical_theme_evidence", mode=self.mode, required=False) or {}
             items = historical.get("payload") or []
             if not items:
                 return {"status": "insufficient_data", "boxes": {}, "coverage": {
