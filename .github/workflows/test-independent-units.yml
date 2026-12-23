@@ -69,15 +69,21 @@ jobs:
                           params = {"secid": "1.600000", "klt": "101", "lmt": "5",
                                     "fields1": "f1,f2,f3,f7", "fields2": EASTMONEY_FLOW_FIELDS,
                                     "ut": "b2884a393a59ad64002292a3e90d46a5"}
-                          raw = fetch_json(EASTMONEY_FLOW_URL + "?" + urlencode(params),
-                                           headers={"Referer": "https://data.eastmoney.com/",
-                                                    "User-Agent": "Mozilla/5.0"},
-                                           timeout=6, retries=1)
-                          lines = ((raw.get("data") or {}).get("klines") or [])
-                          print(f"eastmoney_raw_line_count={len(lines)}")
-                          if lines:
-                              print(f"eastmoney_raw_field_count={len(lines[0].split(','))}")
-                              print(f"eastmoney_raw_first_line={lines[0]}")
+                          for host in ("https://push2his.eastmoney.com", "https://push2.eastmoney.com"):
+                              try:
+                                  raw = fetch_json(host + "/api/qt/stock/fflow/daykline/get?" + urlencode(params),
+                                                   headers={"Referer": "https://data.eastmoney.com/",
+                                                            "User-Agent": "Mozilla/5.0"},
+                                                   timeout=6, retries=1)
+                                  lines = ((raw.get("data") or {}).get("klines") or [])
+                                  print(f"eastmoney_host={host}_status={'ok' if lines else 'empty'}")
+                                  print(f"eastmoney_host={host}_row_count={len(lines)}")
+                                  if lines:
+                                      print(f"eastmoney_host={host}_field_count={len(lines[0].split(','))}")
+                                      print(f"eastmoney_host={host}_first_line={lines[0]}")
+                              except Exception as host_exc:
+                                  print(f"eastmoney_host={host}_status=unavailable")
+                                  print(f"eastmoney_host={host}_error={type(host_exc).__name__}:{str(host_exc)[:160]}")
                       except Exception as raw_exc:
                           print(f"eastmoney_raw_probe_error={type(raw_exc).__name__}:{str(raw_exc)[:160]}")
           PY
