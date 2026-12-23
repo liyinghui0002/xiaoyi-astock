@@ -77,6 +77,23 @@
 | E-73 | PIT adapter拒绝被重生成的fact身份/采集时间 | PIT研究PR #38 / U03/U06、U10–U13回放 | 2026-12-23新增 | 已修复；U10–U13 Run 51231598054、U03/U06 Run 51231598152均成功 |
 | E-74 | U03/U06迁移后报告仍引用已删除ReplayContext变量 | PIT研究PR #38 / 七股代理回放 | 2026-12-23新增 | 已修复，Run 51231598152成功 |
 | E-75 | U28跨单元研究回执账本JSONL换行转义导致记录粘连 | PIT研究PR #38 / U28跨单元PIT研究入口 | 2026-12-23新增 | 已修复；Run 51232917695（116 tests）/ 51232917719 SUCCESS |
+| E-76 | U07跨日复盘过早消费不可比价格样本 | 历史分支 gpt/p0-fact-lineage-20261222 | 原分支ERRORS.md | 历史编号保留；修复状态以原始分支/后续main回执为准，不得复用 |
+| E-77 | U18共享bar复用遗漏market fact引用初始化 | 历史分支 gpt/p0-fact-lineage-20261222 | 原分支ERRORS.md | 历史编号保留；修复状态以原始分支/后续main回执为准，不得复用 |
+| E-78 | bar完整度按tick条数误判导致partial bar产生delta | 历史分支 gpt/p0-fact-lineage-20261222 | 原分支ERRORS.md | 历史编号保留；修复状态以原始分支/后续main回执为准，不得复用 |
+| E-79 | U14源时间汇总行数与逐源精度分类口径不一致 | 历史分支 gpt/p0-fact-lineage-20261222 | 原分支ERRORS.md | 历史编号保留；修复状态以原始分支/后续main回执为准，不得复用 |
+| E-80 | U09 CLI fixture日期错配导致正确skipped被误判 | 历史分支 gpt/p0-fact-lineage-20261222 | 原分支ERRORS.md | 历史编号保留；修复状态以原始分支/后续main回执为准，不得复用 |
+| E-81 | GitHub文件编辑换行转义错误导致资金适配模块语法失败 | 历史分支 gpt/p0-fact-lineage-20261222 | 原分支ERRORS.md | 历史编号保留；修复状态以原始分支/后续main回执为准，不得复用 |
+| E-82 | U10 CLI fixture把retrieved_at固定为历史日期 | 历史分支 gpt/p0-fact-lineage-20261222 | 原分支ERRORS.md | 历史编号保留；修复状态以原始分支/后续main回执为准，不得复用 |
+| E-83 | U19资金旁证CLI fixture的market_all日期与U13输出日期不一致 | 历史分支 gpt/p0-fact-lineage-20261222 | 原分支ERRORS.md | 历史编号保留；修复状态以原始分支/后续main回执为准，不得复用 |
+| E-84 | U23每日复盘fixture未固定pool.publish日期 | 历史分支 gpt/p0-fact-lineage-20261222 | 原分支ERRORS.md | 历史编号保留；修复状态以原始分支/后续main回执为准，不得复用 |
+| E-85 | U06多单元上下文fixture未固定共享池publisher日期 | 历史分支 gpt/p0-fact-lineage-20261222 | 原分支ERRORS.md | 历史编号保留；修复状态以原始分支/后续main回执为准，不得复用 |
+| E-86 | U13只读探测脚本从ci子目录启动时未加入仓库根路径 | 历史分支 gpt/p0-fact-lineage-20261222 | 原分支ERRORS.md | 历史编号保留；修复状态以原始分支/后续main回执为准，不得复用 |
+| E-87 | AkShare日线午夜ISO日期被误判为full_datetime | 历史分支 gpt/p0-fact-lineage-20261222 | 原分支ERRORS.md | 历史编号保留；修复状态以原始分支/后续main回执为准，不得复用 |
+| E-88 | U10重复采集覆盖事件首次可用时间 | 历史分支 gpt/p0-fact-lineage-20261222 | 原分支ERRORS.md | 历史编号保留；修复状态以原始分支/后续main回执为准，不得复用 |
+| E-89 | U07将策略输出缺失/过期误判为确认遗漏 | 历史分支 gpt/p0-fact-lineage-20261222 | 原分支ERRORS.md | 历史编号保留；修复状态以原始分支/后续main回执为准，不得复用 |
+| E-90 | U09无分钟基线research-only观察重复请求前瞻回标 | 历史分支 gpt/p0-fact-lineage-20261222 | 原分支ERRORS.md | 历史编号保留；修复状态以原始分支/后续main回执为准，不得复用 |
+| E-91 | U12独立公告观察箱股票名称映射错误 | 历史分支 gpt/p0-fact-lineage-20261222 | 原分支ERRORS.md | 历史编号保留；修复状态以原始分支/后续main回执为准，不得复用 |
+| E-92 | U12自定义announcement_watch箱未进入UnitStore持久化 | 历史分支 gpt/p0-fact-lineage-20261222 | 原分支ERRORS.md | 历史编号保留；修复状态以原始分支/后续main回执为准，不得复用 |
 | E-93 | 七股回放报告读取sqlite3.Row时误用dict.get | PR #38（旧本地E-57） | 原PR #38本地编号E-57 | 已映射；原编号保留为历史别名 |
 | E-94 | 证据时间校验器遇到unknown时间占位符未受控报错 | PR #38（旧本地E-58） | 原PR #38本地编号E-58 | 已映射；原编号保留为历史别名 |
 | E-95 | U13部分状态测试误从receipt读取boxes | PR #38（旧本地E-59） | 原PR #38本地编号E-59 | 已映射；原编号保留为历史别名 |
