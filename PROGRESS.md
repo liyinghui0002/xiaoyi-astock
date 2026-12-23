@@ -554,15 +554,15 @@
 | #38 PIT研究 | `52fb8cfe135a8949e25241e0c6f25e1f050b6aa5` / base main旧SHA | Run `51236378694`、`51236378907`成功 | Draft；45文件差异，非全部27单元覆盖 |
 | #39蓝图/U26基础 | `bc306ca446707fa356c6c34b7980ee334f3682da` / base main旧SHA | Run `51245056875`成功 | Draft；U26 AI反馈为代码原型，不等于外部AI生产接入 |
 | #54多AI采集协议 | `080b730d2c4f6cd9055730f2c5bcdd2a7a1d8c4a` / parent #39旧SHA | 当前HEAD无PR run | Draft；外部AI执行器/只读快照授权/自动归档未完成 |
-| #55研究模式隔离 | `62d38f1af7b75a473818e7c9c9d41328c237b671` / parent #42当前线 | Run `51251710216` / Job `158312452049`，117/117成功，当前HEAD | Draft；已同步父线进度并完成当前HEAD独立单测 |
-| #56 watchdog | `6cfad4136022f80cb45a12dd45caf832eaa2543a` / parent #42当前线待同步 | 当前HEAD focused Run `51251091337` / Job `158310408094`，6/6成功；代码/测试SHA `2c418558…`完整测试127/127 | Draft；已补回#52独有focused workflow；父线同步后需重跑全套CI，E-104修复未部署 |
+| #55研究模式隔离 | HEAD以PR元数据为准 / parent #42当前线 | Run `51251710216` / Job `158312452049`，117/117成功（测试SHA `62d38f1…`）；之后仅有进度文档/merge提交 | Draft；已追平父线；当前代码测试与后续文档HEAD差异需按changed paths判定 |
+| #56 watchdog | HEAD以PR元数据为准 / parent #42待同步至最新 | focused Run `51251091337` / Job `158310408094`，6/6成功（测试SHA `6cfad41…`）；全量127/127 Run `51247869457`绑定代码/测试SHA `1fcef650…` | Draft；已补回#52独有focused workflow；最新父线同步后需重跑focused与全量CI，E-104修复未部署 |
 | #57 U26多AI比较 | `940d2dd6fd1f3cfcb6463de09f4f003cd8e848fd` / parent #39旧SHA | 当前HEAD无PR run；旧代码/测试SHA 18/18 | Draft；当前完整HEAD无精确CI回执 |
 | #58 U27盘中通知 | `03ce41b5f774f5ba8150c2cfd6341e3bcd48563d` / base main旧SHA | Run `51241275667`成功；U27 Run `51241275678` 10/10 | Draft；没有真实微信送达证明 |
 | #51 U13/U14旧子线 | `ba1e3d429a24266a1820c69c670ff8ae21dcc165` / parent #42旧SHA | 当前HEAD无PR run；旧SHA 135/135 | Draft；落后父线45提交，mergeable=false |
 | #52 watchdog旧子线 | `c248745167c3f2a2e2f3d0d94925e37b768b5f98` / parent #42旧SHA | 历史完整/专项Run成功 | Draft；落后父线45提交；#56承接主要代码逻辑但未完整替代其独有workflow |
 
 ### 父子依赖与风险边界
-- #42是#51/#52/#55/#56的父线；当前只有#56与#42当前HEAD完全对齐。#51/#52各落后45提交，#55落后2提交；不能直接合入父线。
+- #42是#51/#52/#55/#56的父线；#55已追平本父线当前HEAD；#56仍需吸收最新父线进度提交；#51/#52各落后45提交，不能直接整合。
 - #39是#54/#57的父线；两子PR均落后4提交。#38与#39都修改U26相关能力：必须同时保留PIT OutcomeLabel消费和AI意见收件箱，不可相互覆盖。
 - #38/#39/#42均相对main落后6提交；在main侧的差异集中于PROGRESS.md，需以本节最新事实为准，不能把旧进度快照直接搬入。
 - E-53编号仍属于main已合入U28；当前父线登记E-54至E-60映射与历史编号别名。任何后续编号新增必须先全局扫描，不在陈旧子分支上分配。
