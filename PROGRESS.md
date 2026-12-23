@@ -544,4 +544,5 @@
 - 复核PR #54协议后发现当前UnitBase仅支持normal/test；传入research会误选生产state.sqlite/.lock，而facts/pool又会落入test池。
 - 已在UnitBase初始化最前端加入模式白名单，research/unknown在任何目录、SQLite或锁创建前fail closed；normal/test路径保持不变。
 - 新增回归测试覆盖research与unknown拒绝；本PR独立验证通过前不开放外部AI运行。
+- 代码/测试HEAD `861d0dbd9b06dd6c64b206f696e0dab4f6943775`，Actions Run `51239286665` / Job `158271502665`，117/117 tests SUCCESS。
 - 当前仍未实现research sandbox、只读快照授权、禁用供应商网络、AI逐单元调用和U26自动归档。
