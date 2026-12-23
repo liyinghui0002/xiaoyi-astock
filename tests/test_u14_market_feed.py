@@ -48,6 +48,27 @@ class U14MarketFeedTests(unittest.TestCase):
         self.assertEqual(gaps[1][0]["symbol"], "sz000002")
         self.assertEqual(manifest[2]["quality"]["symbols_with_history"], 2)
 
+    def test_daily_history_excludes_future_and_unfinished_current_bar(self):
+        from datetime import datetime, timezone, timedelta
+        writes = []
+        def write_fact(kind, payload, **kwargs):
+            writes.append((kind, payload, kwargs))
+            return {"kind": kind}
+        with patch("units.u14_market_feed.facts.read_fact", return_value=None), \
+             patch("units.u14_market_feed.facts.write_fact", side_effect=write_fact), \
+             patch("units.u14_market_feed.now_sh",
+                   return_value=datetime(2024, 8, 23, 10, 0, tzinfo=timezone(timedelta(hours=8)))), \
+             patch("units.u14_market_feed.sources.sina_kline", return_value=[
+                 {"day": "2024-08-22", "open": 10, "high": 11, "low": 9, "close": 10, "volume": 100},
+                 {"day": "2024-08-23", "open": 10, "high": 12, "low": 9, "close": 11, "volume": 200},
+                 {"day": "2024-08-26", "open": 11, "high": 13, "low": 10, "close": 12, "volume": 300},
+             ]):
+            self.unit.params.update({"history_batch_size": 0, "history_priority_count": 1})
+            self.unit._collect_history([{"symbol": "sh600000", "amount": 100}], "2024-08-23")
+        per_symbol = next(item for item in writes if item[0] == "market_kline_daily_sh600000")
+        self.assertEqual([row["day"] for row in per_symbol[1]], ["2024-08-22"])
+        self.assertEqual(per_symbol[1][0]["knowledge_mode"], "public_history_reconstruction")
+
     def test_source_date_is_used_and_failed_board_is_written_as_failed_fact(self):
         row = {
             "symbol": "sh600000", "code": "600000", "name": "样例股票",
