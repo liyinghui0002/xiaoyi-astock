@@ -1,0 +1,64 @@
+name: U13 U14 public data source probe
+# Read-only provider probe; never writes production facts.
+# Probe maximum 120 daily rows to confirm window depth.
+
+on:
+  push:
+    branches:
+      - "gpt/u13-u14-data-evidence-20261223"
+      - "gpt/pr49-u13-u14-parent-refresh-20261223"
+      - "gpt/pr51-u13-u14-parent-refresh2-20261223"
+    paths:
+      - ".github/workflows/u13-u14-public-source-probe.yml"
+  workflow_dispatch:
+    inputs:
+      symbol:
+        description: "沪深A股代码，例如 sh600000"
+        required: true
+        default: "sh600000"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Probe public providers independently
+        env:
+          SYMBOL: ${{ inputs.symbol || 'sh600000' }}
+        run: |
+          python - <<'PY'
+          import os
+          from core.clock import today_str
+          from core.sources import eastmoney_stock_moneyflow, sina_kline, sina_moneyflow_rank, sina_stock_moneyflow_history
+
+          symbol = os.environ["SYMBOL"]
+          probes = (
+              ("eastmoney_daily_fund_flow",
+               lambda: eastmoney_stock_moneyflow(symbol, limit=120, as_of=today_str())),
+              ("sina_daily_kline",
+               lambda: sina_kline(symbol, datalen=120, scale=240)),
+              ("sina_moneyflow_rank",
+               lambda: sina_moneyflow_rank(num=5)),
+              ("sina_moneyflow_history",
+               lambda: sina_stock_moneyflow_history(symbol, limit=120)),
+          )
+          for name, call in probes:
+              try:
+                  rows = call()
+                  print(f"{name}_status={'ok' if rows else 'empty'}")
+                  print(f"{name}_rows={len(rows)}")
+                  if rows:
+                      print(f"{name}_first_date={rows[0].get('data_date') or rows[0].get('day')}")
+              except Exception as exc:
+                  print(f"{name}_status=unavailable")
+                  print(f"{name}_error_type={type(exc).__name__}")
+                  print(f"{name}_error_detail={str(exc)[:240]}")
+          PY
