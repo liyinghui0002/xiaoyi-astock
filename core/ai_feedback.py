@@ -31,6 +31,25 @@ def _canonical(record: dict[str, Any]) -> str:
                       separators=(",", ":"), allow_nan=False, default=str)
 
 
+_PROHIBITED_OUTPUT_KEYS = {
+    "recommend", "recommendations", "user_recommendation",
+    "buy_signal", "sell_signal", "buy_recommendation", "sell_recommendation",
+}
+
+
+def _contains_prohibited_output(value: Any) -> bool:
+    if isinstance(value, dict):
+        for key, child in value.items():
+            if str(key).strip().lower() in _PROHIBITED_OUTPUT_KEYS:
+                if child not in (None, False, "", []):
+                    return True
+            if _contains_prohibited_output(child):
+                return True
+    elif isinstance(value, list):
+        return any(_contains_prohibited_output(item) for item in value)
+    return False
+
+
 def _validate(record: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(record, dict):
         raise TypeError("feedback record must be a dict")
@@ -45,6 +64,8 @@ def _validate(record: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("AI participation outputs must not contain user recommendations")
     if not isinstance(clean["selection_output"], (dict, list)):
         raise TypeError("selection_output must be a dict or list")
+    if _contains_prohibited_output(clean["selection_output"]):
+        raise ValueError("selection_output must contain unit research findings only; recommendations/signals are prohibited")
     for key in LIST_FIELDS:
         value = clean.get(key, [])
         if not isinstance(value, list):
