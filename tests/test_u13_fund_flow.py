@@ -165,6 +165,40 @@ class U13FundFlowTests(unittest.TestCase):
         self.assertEqual(result["coverage"]["fund_flow_history_covered_symbols"], 1)
         self.assertEqual(result["coverage"]["fund_flow_history_uncovered_symbols_count"], 1)
 
+    def test_provider_rows_are_bound_to_requested_symbol(self):
+        from datetime import datetime, timezone, timedelta
+        market = {"payload": [
+            {"symbol": "sh600000", "name": "沪市样例", "close": 10, "amount": 1000},
+            {"symbol": "sz000001", "name": "深市样例", "close": 10, "amount": 900},
+        ], "data_date": "2024-08-23"}
+        self.unit._own_active_symbols = lambda limit: []
+        self.unit.params.update({"top_n": 2, "flow_fetch_limit": 2, "minute_sample": 0})
+        provider_rows = [{
+            "symbol": "sh600000", "data_date": "2024-08-22",
+            "source_available_at": "2024-08-22", "net_amount": 20.0,
+            "turnover_amount": None, "source": "eastmoney_stock_moneyflow",
+        }]
+        writes = []
+        def read_fact(kind, mode="normal"):
+            return market if kind == "market_all" else None
+        with patch("units.u13_fund_flow.facts.read_fact", side_effect=read_fact), \
+             patch("units.u13_fund_flow.facts.write_fact",
+                   side_effect=lambda *a, **k: writes.append((a, k)) or {"kind": a[0]}), \
+             patch("units.u13_fund_flow.trading_phase", return_value="intraday"), \
+             patch("units.u13_fund_flow.today_str", return_value="2024-08-23"), \
+             patch("units.u13_fund_flow.now_sh",
+                   return_value=datetime(2024, 8, 23, 10, 0, tzinfo=timezone(timedelta(hours=8)))), \
+             patch("units.u13_fund_flow.sources.eastmoney_stock_moneyflow", return_value=provider_rows), \
+             patch("units.u13_fund_flow.sources.sina_stock_moneyflow_history") as sina_history, \
+             patch("units.u13_fund_flow.sources.sina_moneyflow_rank", return_value=[]), \
+             patch("units.u13_fund_flow.sources.tencent_minute", return_value={"ticks": []}):
+            self.unit.analyze({"params": self.unit.params, "replay": None})
+        sina_history.assert_not_called()
+        daily_write = next(args for args, kwargs in writes if args[0] == "fund_flow_daily")
+        daily_rows = daily_write[1]
+        self.assertEqual(len(daily_rows), 2)
+        self.assertEqual({row["symbol"] for row in daily_rows}, {"sh600000", "sz000001"})
+
     def test_missing_flow_fact_stays_unknown_not_zero(self):
         def read_fact(kind, mode="normal"):
             return self.market if kind == "market_all" else None
