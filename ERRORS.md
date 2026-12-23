@@ -459,7 +459,7 @@
 - **防复发**：生成Python代码时优先使用完整原文模板；提交前回读变更区块并检查反斜杠、引号、缩进；脚本类任务除通用单测外，必须运行对应真实入口workflow。
 
 
-## E-73：PIT adapter拒绝重新生成的fact身份/采集时间元数据（2026-12-23，已修复待回归）
+## E-73：PIT adapter拒绝重新生成的fact身份/采集时间元数据（2026-12-23，已修复）
 
 - **现象**：U03/U06七股代理回放Run `51230959967`失败，错误为`fact_metadata_mismatch:market_all:collected_at`；U10/U11/U12/U13锚点回放Run `51231151827`失败，错误为`fact_metadata_mismatch:historical_bulletins:fact_id`。
 - **根因**：迁移脚本建立EvidenceRecord时重新生成了`evidence_id`或`collected_at`，与其携带的原始fact中的`fact_id`、`collected_at`不一致。PIT adapter按设计拒绝这种元数据不一致，防止证据身份/采集时间被重写。
@@ -468,7 +468,7 @@
 - **防复发**：manifest只能包装原始fact，不得重新生成证据ID、采集时间或来源身份；适配器metadata mismatch是正确保护，不可通过删除比较或放宽时序门禁绕过。
 
 
-## E-74：U03/U06切换PIT adapter后报告仍引用已删除的ReplayContext变量（2026-12-23，已修复待回归）
+## E-74：U03/U06切换PIT adapter后报告仍引用已删除的ReplayContext变量（2026-12-23，已修复）
 
 - **现象**：七股U03/U06代理回放在完成单元执行后生成报告时失败，Actions Run `51231345327` / Job对应脚本日志报`NameError: name 'u03_ctx' is not defined`；原脚本改用`run_unit_with_pit`后已不再创建`u03_ctx`对象，但报告仍读取旧变量。
 - **根因**：执行入口迁移后只替换了运行段，报告段未同步迁移到adapter返回结构，属于调用方残留引用。
@@ -487,7 +487,7 @@
 - **防复发**：单元诊断必须复现完整上游门、排序和筛选链；不能把单元内部评分函数的孤立结果当作真实业务流程结果。
 
 
-## E-75：U28跨单元研究回执账本换行转义导致JSONL记录粘连（2026-12-23，已修复待回归）
+## E-75：U28跨单元研究回执账本换行转义导致JSONL记录粘连（2026-12-23，已修复）
 
 - **现象**：新增U28跨单元PIT研究入口的失败隔离测试时，第二条研究记录写入前读取已有账本发生`json.decoder.JSONDecodeError: Extra data`；Actions Run `51232732277` / `51232732333`失败，均定位到`test_u05_and_u06_reuse_the_same_pit_adapter_independently`。
 - **根因**：JSONL追加代码把换行写成了字面量反斜杠+n，导致多条JSON对象粘连在同一行；首次记录能写入，第二次读取时才暴露。
