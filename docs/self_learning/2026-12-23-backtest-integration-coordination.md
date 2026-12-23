@@ -30,8 +30,8 @@
 - U28已通过既有PR进入main，拥有独立运行组、私有状态、观察箱、候选箱、推荐箱和watchdog补跑。
 - U28不属于正式U01–U27 PLANNED统计，也不新增U29。
 - PR #38此前的PIT适配器覆盖U03/U06、U10–U13和U26，但尚未证明U28真实业务单元可经PIT adapter运行。
-- 2026-12-23在PR #38分支新增tests/test_u28_pit_adapter.py，通过真实U28PreLayout、公共market_all历史事实、mode=test和独立临时状态目录验证适配器接入。
-- 首轮测试失败是测试夹具没有创建临时目录，不是U28生产代码问题；修复后PIT CI Run 51228466088 SUCCESS、PR回归Run 51228472695 SUCCESS、U28 isolated tests Run 51228472701 SUCCESS（108/108）。这只证明该合成输入接入路径和隔离边界，不证明历史真实U28发现能力或生产连续运行。
+- 2026-12-23在PR #38分支新增tests/test_u28_pit_adapter.py，通过真实U28PreLayout、公共market_all历史事实、mode=test和独立临时状态目录验证适配器接入；随后同一adapter又由U05Ecosystem和U06DemonRadar独立复用。
+- 首轮测试失败是测试夹具没有创建临时目录，不是U28生产代码问题；修复后PIT CI Run 51228466088 SUCCESS、PR回归Run 51228472695 SUCCESS、U28 isolated tests Run 51228472701 SUCCESS（108/108）。随后U05/U06共享adapter复用新增测试通过：PIT Run 51229044135、PR Run 51229051618、U28 isolated Run 51229051537均SUCCESS（109/109）。这只证明该合成输入接入路径和隔离边界，不证明历史真实U28发现能力或生产连续运行。
 
 ## 三、文件重叠与正确集成顺序
 
@@ -58,11 +58,12 @@
 - [x] 建立PIT EvidenceRecord、StrategyVersion、manifest、OutcomeLabel和ReplayContext时间边界。
 - [x] 建立UnitBase mode=test adapter，隔离生产state和shared_pool发布。
 - [x] 新增U28真实单元的PIT adapter合成回归测试（PR #38分支，Run 51228466088 / 51228472695 SUCCESS）。
+- [x] U05市场生态与U06妖股雷达独立复用同一adapter（Run 51229044135 / 51229051618 SUCCESS；U28 isolated 109/109）。
 - [ ] 增加U28历史market_all、逐日K线、宽快照队列和观察箱轨迹的as-of证据包；严格区分归档、公开重建和代理重建。
 - [ ] 用多个历史阶段和正负样本回放U28，记录首见日期、watch/candidate/recommend晋级、漏检与退出原因；不得只挑后来上涨的样本。
 
 ### 阶段B：各单元独立接入和协调
-- [ ] U01/U02/U03/U04/U05/U06/U07分别建立自己的历史输入映射、PIT回放与漏斗回执。
+- [ ] U01/U02/U03/U04/U07分别建立自己的历史输入映射、PIT回放与漏斗回执；U05/U06已有adapter合成接入测试，仍需补各自历史证据与多阶段盲测。
 - [ ] U10/U11/U12/U13/U14按各自数据源和可得时间补齐公告、题材/舆情、公司事实、资金、行情与universe证据；缺项单独降级。
 - [ ] U08/U09及盘中单元按各自时间尺度和私有持仓隔离设计回测输入；不把日线回测冒充盘中回测。
 - [ ] 各单元独立运行、独立状态、独立结果；共享的是证据和回测基础设施，不是私有判断。
