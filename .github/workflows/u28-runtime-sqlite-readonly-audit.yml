@@ -6,7 +6,7 @@ on:
       - gpt/u28-readonly-sqlite-audit-20261223
     paths:
       - "audit-request.json"
-      - "audit-trigger.txt"
+      - "audit-trigger-*"
       - "scripts/audit_u28_runtime_db.py"
       - ".github/workflows/u28-runtime-sqlite-readonly-audit.yml"
 
