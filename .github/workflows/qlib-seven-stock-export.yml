@@ -1,0 +1,32 @@
+name: Qlib seven-stock PIT input export
+
+on:
+  push:
+    branches:
+      - gpt/qlib-seven-stock-export-20261223
+    paths:
+      - "scripts/export_qlib_seven_stock_pit_inputs.py"
+      - ".github/workflows/qlib-seven-stock-export.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  export-pit-inputs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download, verify archive, and export seven-stock point-in-time inputs
+        run: python scripts/export_qlib_seven_stock_pit_inputs.py
+      - name: Upload compact derived research inputs (no source archive)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qlib-seven-stock-pit-inputs
+          path: ci_artifacts/qlib_pit_seven_stock_inputs.json
+          if-no-files-found: warn
+          retention-days: 7
