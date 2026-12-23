@@ -18,10 +18,14 @@ def sample(**updates):
         "model": "model-a",
         "model_version": "2026-12",
         "strategy_version": "u01-v2.0",
+        "unit_id": "U01",
+        "run_id": "external-ai-u01-20261223-001",
+        "output_mode": "research_only",
         "as_of": "2026-12-22T15:00:00+08:00",
         "submitted_at": "2026-12-23T10:00:00+08:00",
         "raw_opinion": "原始独立意见：候选A仍需观察。",
         "candidates": [{"symbol": "000001", "stance": "watch"}],
+        "observations": [{"symbol": "000001", "status": "watch"}],
         "replacement_suggestions": [{"symbol": "000002", "reason": "独立替代假设"}],
         "bull_reasons": ["资金承接改善"],
         "bear_reasons": ["持续性尚未确认"],
@@ -42,6 +46,9 @@ class AIFeedbackTests(unittest.TestCase):
             self.assertEqual(len(rows), 1)
             self.assertEqual(rows[0]["raw_opinion"], sample()["raw_opinion"])
             self.assertEqual(rows[0]["replacement_suggestions"], sample()["replacement_suggestions"])
+            self.assertEqual(rows[0]["unit_id"], "U01")
+            self.assertEqual(rows[0]["output_mode"], "research_only")
+            self.assertEqual(rows[0]["recommendations"], [])
             self.assertEqual(rows[0]["bear_reasons"], ["持续性尚未确认"])
             self.assertEqual(len(rows[0]["content_sha256"]), 64)
 
@@ -78,6 +85,15 @@ class AIFeedbackTests(unittest.TestCase):
                     self.assertFalse((root / "ai_feedback.jsonl").exists())
                 finally:
                     unit.store.conn.close()
+
+    def test_recommendation_output_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "feedback.jsonl"
+            with self.assertRaises(ValueError):
+                append_feedback(path, sample(recommendations=[{"symbol": "000001", "action": "buy"}]))
+            with self.assertRaises(ValueError):
+                append_feedback(path, sample(output_mode="recommendation"))
+            self.assertFalse(path.exists())
 
     def test_required_metadata_and_field_types_are_checked(self):
         with tempfile.TemporaryDirectory() as tmp:
