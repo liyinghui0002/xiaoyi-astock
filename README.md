@@ -266,6 +266,6 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - U03/U06七股T-20至T+20代理回放：修订后Run [51208775853](https://github.com/liyinghui0002/xiaoyi-astock/actions/runs/51208775853) SUCCESS；170个唯一as_of、287个股票—交易日样本，生成1,435条延迟入场代理OutcomeLabel（T+1/3/5/10/20各287条，1,435 accepted / 0 rejected）；Artifact 17611770304。入场按决策日收盘延迟代理，不是实际09:35成交价；标签不进入正式学习账本。QTrade覆盖4,422只，非完整A股历史股票池。
 - U10/U11/U12/U13各自读取可选历史证据fact，在七股样本7个锚点+605199盘后追踪执行32次独立test-mode调用；最新复核Run [51209933444](https://github.com/liyinghui0002/xiaoyi-astock/actions/runs/51209933444) SUCCESS；9/9未来证据排除检查通过，Artifact 17611341870。各单元partial是因公告/板块/估值/分钟资金缺口而正确降级。
 - 葫芦娃3/5/10日供应商资金估算只在2024-12-02 09:32发布，故只在12-02 09:35追踪截面可用，不能回填11-26锚点；20日数据缺失。
-- PIT CI [51208993316](https://github.com/liyinghui0002/xiaoyi-astock/actions/runs/51208993316) SUCCESS（68项分组测试）；U28研究回归 [51208993207](https://github.com/liyinghui0002/xiaoyi-astock/actions/runs/51208993207) SUCCESS（107/107）。
+- PIT CI [51209768053](https://github.com/liyinghui0002/xiaoyi-astock/actions/runs/51209768053) SUCCESS（68项分组测试）；U28研究回归 [51209768209](https://github.com/liyinghui0002/xiaoyi-astock/actions/runs/51209768209) SUCCESS（107/107）。
 - 详细证据矩阵：`docs/self_learning/2026-12-23-seven-stock-multiunit-evidence-matrix.md`；PIT规范与逐日结果：`docs/self_learning/2026-12-23-pit-backtest-mechanism.md`；总体架构见`docs/blueprint.md`第27章。
 - 严格归档数据、完整点时universe、历史板块/舆情/资金源、实际09:35分钟成交价、交易成本与样本外验证仍未完成；旧的signal-day-close收益已按E-62降级，当前延迟入场结果仍是代理研究，不是严格盲测，也不证明历史系统当时真实发现或消费。
