@@ -66,7 +66,7 @@ def sina_kline(symbol: str, datalen: int = 120, scale: int = 240) -> list[dict[s
         "http://money.finance.sina.com.cn/quotes_service/api/json_v2.php/"
         f"CN_MarketData.getKLineData?symbol={sym}&scale={scale}&ma=no&datalen={datalen}"
     )
-    data = fetch_json(url, headers=SINA_REF)
+    data = fetch_json(url, headers=SINA_REF, timeout=6, retries=1)
     if not isinstance(data, list):
         raise FetchError(f"bad kline payload: {sym}")
     rows = []
@@ -346,7 +346,7 @@ def eastmoney_stock_moneyflow(code: str, *, limit: int = 120,
     payload = fetch_json(
         EASTMONEY_FLOW_URL + "?" + urlencode(params),
         headers={"Referer": "https://data.eastmoney.com/",
-                 "User-Agent": "Mozilla/5.0"}, timeout=20,
+                 "User-Agent": "Mozilla/5.0"}, timeout=6, retries=1,
     )
     if not isinstance(payload, dict) or payload.get("rc") not in (0, None):
         raise FetchError("eastmoney_moneyflow_response_error")

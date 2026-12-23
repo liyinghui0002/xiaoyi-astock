@@ -16,7 +16,7 @@ class U13FundFlow(UnitBase):
     expected_phases = None
     rule_version = "v2.1.0"
     description = "资金/量能代理与可选3/5/10/20交易日净流账本；不把代理指标冒充真实主力资金"
-    default_params = {"top_n": 25, "minute_sample": 10, "watch_symbols": [], "flow_history_limit": 120, "flow_fetch_limit": 25}
+    default_params = {"top_n": 25, "minute_sample": 10, "watch_symbols": [], "flow_history_limit": 120, "flow_fetch_limit": 5}
     uses_facts = ("market_all",)
 
     def _own_active_symbols(self, limit: int) -> list[str]:
@@ -91,7 +91,16 @@ class U13FundFlow(UnitBase):
         flow_fetch_failed: dict[str, str] = {}
         # Live collection is best-effort and U13-local. Historical replay never calls a live provider.
         if replay is None and run_mode != "stale_or_nontrading":
-            fetch_targets = list(selected)[:max(0, int(p.get("flow_fetch_limit", 25)))]
+            all_flow_targets = list(selected)
+            flow_cursor = int(((flow_fact or {}).get("quality") or {}).get("next_symbol_cursor") or 0)
+            flow_limit = min(max(0, int(p.get("flow_fetch_limit", 5))), len(all_flow_targets))
+            if all_flow_targets:
+                flow_cursor %= len(all_flow_targets)
+                fetch_targets = [all_flow_targets[(flow_cursor + i) % len(all_flow_targets)]
+                                 for i in range(flow_limit)]
+                next_flow_cursor = (flow_cursor + flow_limit) % len(all_flow_targets)
+            else:
+                fetch_targets, next_flow_cursor = [], 0
             merged = {(str(r.get("symbol")), str(r.get("data_date")), str(r.get("source"))): r
                       for r in flow_records if r.get("symbol") and r.get("data_date")}
             for symbol in fetch_targets:
@@ -130,6 +139,7 @@ class U13FundFlow(UnitBase):
                 "source": "eastmoney_stock_moneyflow",
                 "flow_definition": "vendor_order_size_classification_estimate",
                 "symbols_requested": len(fetch_targets),
+                "next_symbol_cursor": next_flow_cursor,
                 "symbols_succeeded": len(flow_fetch_ok),
                 "symbols_failed": len(flow_fetch_failed),
                 "failed_symbols": flow_fetch_failed,
@@ -176,7 +186,7 @@ class U13FundFlow(UnitBase):
                     minute_fail += 1
                     minute_status = "source_failed"
 
-            symbol_flow = [record for record in flow_records if record.get("symbol") == symbol]
+            symbol_flow = [record for record in flow_records if record.get("symbol") == symbol\n                           and record.get("source") == "eastmoney_stock_moneyflow"]
             flow_windows = aggregate_fund_flow_windows(symbol_flow, as_of)
             for horizon in complete_windows:
                 if flow_windows["windows"][horizon]["status"] == "complete":

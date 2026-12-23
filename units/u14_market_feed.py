@@ -26,7 +26,7 @@ class U14MarketFeed(UnitBase):
     expected_phases = None
     rule_version = "v2.1.0"
     description = "采集全市场/指数/板块公共事实；每类来源独立写入质量状态，失败不保留伪装成新鲜的旧快照"
-    default_params = {"max_pages": 60, "history_batch_size": 20, "history_priority_count": 10, "history_limit": 120, "history_watch_symbols": []}
+    default_params = {"max_pages": 60, "history_batch_size": 10, "history_priority_count": 5, "history_limit": 120, "history_watch_symbols": []}
     uses_facts = ()
 
     def _collect_history(self, market_rows: list[dict[str, Any]], collection_date: str) -> dict[str, Any]:
@@ -98,12 +98,13 @@ class U14MarketFeed(UnitBase):
         for records in grouped.values():
             merged.extend(sorted(records, key=lambda r: str(r["day"]))[-history_limit:])
         covered = {str(r["symbol"]) for r in merged}
-        uncovered = sorted(set(universe) - covered)
+        covered_in_universe = covered.intersection(universe)
+        uncovered = sorted(set(universe) - covered_in_universe)
         quality = {
             "status": "ok" if not uncovered and not failed else "partial",
             "source": "sina_kline", "knowledge_mode": "public_history_reconstruction",
             "symbols_in_market_universe": len(universe),
-            "symbols_with_history": len(covered),
+            "symbols_with_history": len(covered_in_universe),
             "symbols_uncovered_count": len(uncovered),
             "uncovered_symbols_sample": uncovered[:100],
             "symbols_requested": len(targets), "symbols_succeeded": len(succeeded),
