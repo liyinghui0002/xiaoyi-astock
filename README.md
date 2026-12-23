@@ -222,7 +222,7 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - U10/U11/U12公司档案、公告事件、板块产业链与社会叙事：docs/unit_blueprints/U10-U11-U12-company-intelligence.md。
 - U13/U08/U09资金周期、价格筹码与做T：docs/unit_blueprints/U13-U08-U09-fund-price-chip-research.md。
 - 多单元同标的研究、生命周期、漏选和反向盲测：docs/unit_blueprints/multiunit-company-case-and-lifecycle.md。
-- U26多AI独立反馈信息箱：docs/unit_blueprints/U26-multi-ai-feedback-learning.md。
+- U26多AI独立反馈信息箱与逐单元比较：docs/unit_blueprints/U26-multi-ai-feedback-learning.md；T4权限/沙箱/归档评审：docs/multi_ai/T4_REVIEW_AND_IMPLEMENTATION_STATUS_20261223.md。
 - 这些文档是业务蓝图与职责拆分，不代表尚未接入的历史数据源、关系图谱或模型连接已经实现；28单元状态与缺口见PROGRESS.md。
 
 
