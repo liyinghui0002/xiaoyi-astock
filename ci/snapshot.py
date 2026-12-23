@@ -27,6 +27,11 @@ BRANCH = "runtime-data"
 FACT_KEEP_PER_DAY = 4
 FACT_KEEP_DAYS = 7
 EXCLUDE_UNITS = {"u08_position_t"}
+# Append-only U26 learning ledgers must survive ephemeral GitHub Actions runners.
+# Test ledgers are intentionally excluded from runtime-data.
+PERSISTENT_UNIT_FILES = {
+    "u26_learning": ("cases.jsonl", "multi_ai_selection_pool.jsonl", "multi_ai_comparisons.jsonl"),
+}
 
 
 def git(*args: str, check: bool = True, env=None) -> subprocess.CompletedProcess:
@@ -60,7 +65,10 @@ def _stage(staging: Path) -> None:
         for ud in sorted(units_dir.iterdir()):
             if not ud.is_dir() or ud.name in EXCLUDE_UNITS:
                 continue
-            for fname in ("state.sqlite", "config.json"):
+            for fname in ("state.sqlite", "config.json", *PERSISTENT_UNIT_FILES.get(ud.name, ())):
+                # Explicit allowlist only: never copy *.test.jsonl or arbitrary unit-private files.
+                if fname.endswith(".test.jsonl"):
+                    continue
                 src = ud / fname
                 if src.exists():
                     dst = staging / "data" / "units" / ud.name / fname
