@@ -602,4 +602,4 @@
 - 没有强推、没有重写旧提交或删除历史分支。
 - 仅将PR #51独有代码/测试和README/蓝图内容叠加到父线；ERRORS.md以三方合并保留父线记录并补入U13/U14 E-56至E-59；全局编号登记表直接继承父线版本，E-56至E-59与登记表一致。
 - U13/U14核心源与测试blob仍分别为 `core/sources.py` `52a2a04e6577c4b717f34dbc18224d0b3553b1cc`、`tests/test_u13_fund_flow.py` `26861d26afae1823a0f7d31d9f1d0b6cb4bcffd4`，与此前135/135通过的代码/测试SHA `1889f91e65d633aa9db8422efbb666be83f299e7`一致。
-- 当前合并HEAD的完整CI尚待重新执行；旧Run `51231621436`仅绑定旧HEAD，不能冒充新HEAD回执。下一步以新HEAD触发完整单测并回读Run/Job日志。
+- 新父线合并HEAD `d9178eaa297e14c6d819298e4fa1bfd3e64322b9`已取得精确PR Actions回执：Run `51330626037` / Job `158576626603` SUCCESS，日志明确 `Ran 135 tests` / `OK`；公开源探测步骤Skipped（本次不发起provider调用）。该Run绑定上述精确SHA。
