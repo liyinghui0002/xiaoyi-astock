@@ -511,3 +511,10 @@
 - **效果指标**：首次发现提前量、扫描/候选覆盖率、头部命中率、候补/补涨/接力命中率、漏报误报、过早退出、观察中断、最大有利/不利波动、最大回撤、扣费后风险收益和相对旧版的增量价值；正例、负例和未成熟样本均保留。
 - **文档归属**：业务总原则见`docs/blueprint.md`第27.7.1、27.7.2、27.10节；U26执行闭环见`docs/unit_blueprints/U26-multi-ai-feedback-learning.md`；跨单元历史生命周期见`docs/unit_blueprints/multiunit-company-case-and-lifecycle.md`。
 - **实现状态**：本次仅更新业务蓝图、U26职责细化、跨单元研究说明、README入口和PROGRESS记录；未修改回测引擎代码、生产策略、参数、调度或main。PR #38的PIT回测机制仍是独立Draft研究分支，不能把机制设计和研究CI等同于全系统自我升级已完成。
+
+
+## 2026-12-23 多PR集成与回测协调入口
+
+- 新增 `docs/self_learning/2026-12-23-backtest-integration-coordination.md`：列出PR #38/#39/#42/#49/#50/#34的当前依赖、文件重叠、集成顺序、U28 PIT接入状态及所有AI接手协议。
+- U28真实单元PIT适配器合成测试已在PR #38分支通过；历史多阶段、正负样本盲测仍待执行。
+- 文档和状态快照不能替代接手时刷新GitHub最新PR、Actions、main PROGRESS/ERRORS。
