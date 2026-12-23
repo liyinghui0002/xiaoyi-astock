@@ -32,7 +32,7 @@ class U10Announcement(UnitBase):
     default_params = {"from_pool_units": ["u01_leader", "u02_second_leader", "u03_old_leader",
                                           "u04_ambush", "u06_demon_radar", "u07_omission_scan"],
                       "top_n_fallback": 8, "max_per_symbol": 8, "max_symbols": 12}
-    uses_facts = ("market_all", "historical_bulletins")
+    uses_facts = ("market_all",)
 
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
         p = ctx["params"]
