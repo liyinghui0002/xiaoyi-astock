@@ -256,6 +256,8 @@ def process_outbox(root: str | Path, env: dict[str, str] | None = None,
     if not directory.exists():
         return counts
     for path in sorted(directory.glob("*.json")):
+        if counts["processed"] >= 5:
+            break
         try:
             message = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
