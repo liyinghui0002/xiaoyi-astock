@@ -177,6 +177,22 @@ def resolve_group(schedule: str | None, group: str | None) -> str:
     return g
 
 
+def watchdog_unit_order(plans: list[str]) -> list[str]:
+    """Order watchdog catch-up by data dependencies without creating cross-unit gates.
+
+    U14 refreshes public market facts before dependent research units consume them.
+    U28 runs after the producer; U16 prewarm runs after strategy outputs are refreshed.
+    A failed producer still does not block later units; each receipt remains isolated.
+    """
+    uids = list(dict.fromkeys(uid for group in plans for uid in GROUPS.get(group, [])))
+    uids = [uid for uid in uids if uid not in PRIVATE_NEVER_CI]
+    first = [uid for uid in ("u14_market_feed",) if uid in uids]
+    last = [uid for uid in ("u28_pre_layout", "u16_prewarm") if uid in uids]
+    deferred = set(first + last)
+    middle = [uid for uid in uids if uid not in deferred]
+    return first + middle + last
+
+
 def run_units(uids: list[str], mode: str, force: bool) -> list[dict]:
     """逐个独立启动单元；构造/运行/关闭外围异常同样局部隔离，不中断同组后续单元（同 E-19 方向）。"""
     receipts = []
@@ -240,8 +256,7 @@ def main() -> int:
                        "private_excluded": [], "receipts": []}
             _finish(summary)
             return 0
-        uids = list(dict.fromkeys(uid for g in plans for uid in GROUPS.get(g, [])))
-        uids = [u for u in uids if u not in PRIVATE_NEVER_CI]
+        uids = watchdog_unit_order(plans)
         summary = {"group": "watchdog", "mode": args.mode, "started_at": now_iso(),
                    "phase": trading_phase(), "trade_day": is_trade_day(),
                    "catchup_plan": plans, "private_excluded": [], "receipts": []}
