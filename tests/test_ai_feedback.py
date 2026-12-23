@@ -72,6 +72,16 @@ class AIFeedbackTests(unittest.TestCase):
                 append_feedback(path, sample(user_recommendation={"action": "buy"}))
             with self.assertRaises(ValueError):
                 append_feedback(path, sample(output_scope="user_recommendation"))
+            with self.assertRaises(ValueError):
+                append_feedback(path, sample(selection_output={
+                    "candidates": [{"symbol": "000001"}],
+                    "nested": {"recommendations": [{"symbol": "000001"}]},
+                }))
+            with self.assertRaises(ValueError):
+                append_feedback(path, sample(selection_output={
+                    "candidates": [{"symbol": "000001"}],
+                    "buy_signal": True,
+                }))
             self.assertFalse(path.exists())
 
     def test_u26_test_and_normal_ledgers_are_separate(self):
