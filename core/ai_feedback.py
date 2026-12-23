@@ -1,7 +1,8 @@
-"""Append-only, unit-private storage for independent AI research feedback.
+"""Append-only U26 multi-AI selection pool; preserves each AI/unit output.
 
-The caller supplies a private path (normally U26's unit directory). This module
-never publishes feedback to shared_pool and never merges or ranks opinions.
+External AIs may read authorized shared_pool facts, run unit selection logic,
+and append raw per-unit selections here. This is not the factual shared_pool,
+not a recommendation channel, and never merges/ranks/overrides unit outputs.
 """
 from __future__ import annotations
 
@@ -17,7 +18,8 @@ REQUIRED = (
     "as_of", "submitted_at", "raw_opinion",
 )
 LIST_FIELDS = ("candidates", "replacement_suggestions", "bull_reasons",
-               "bear_reasons", "evidence_refs")
+               "bear_reasons", "evidence_refs", "shared_pool_snapshot_refs",
+               "unit_outputs")
 
 
 class FeedbackConflictError(ValueError):
@@ -43,6 +45,24 @@ def _validate(record: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(value, list):
             raise TypeError(f"{key} must be a list")
         clean[key] = value
+    clean.setdefault("output_kind", "unit_selection_only")
+    if clean["output_kind"] != "unit_selection_only":
+        raise ValueError("AI participation records must be unit_selection_only; recommendations are prohibited")
+    clean.setdefault("shared_pool_snapshot_refs", [])
+    clean.setdefault("unit_outputs", [])
+    if not isinstance(clean["unit_outputs"], list):
+        raise TypeError("unit_outputs must be a list")
+    for index, output in enumerate(clean["unit_outputs"]):
+        if not isinstance(output, dict):
+            raise TypeError(f"unit_outputs[{index}] must be a dict")
+        required_output = ("unit_id", "unit_logic_version", "as_of", "selected_candidates")
+        missing_output = [key for key in required_output if key not in output or output[key] in (None, "")]
+        if missing_output:
+            raise ValueError(f"unit_outputs[{index}] missing: " + ", ".join(missing_output))
+        if not isinstance(output["selected_candidates"], list):
+            raise TypeError(f"unit_outputs[{index}].selected_candidates must be a list")
+        if any(key in output for key in ("recommend", "recommendations", "buy_signal", "sell_signal")):
+            raise ValueError(f"unit_outputs[{index}] contains prohibited recommendation fields")
     clean.setdefault("uncertainty", "")
     clean.setdefault("market_context", {})
     clean.setdefault("result_linkage", {})
@@ -58,7 +78,7 @@ def _validate(record: dict[str, Any]) -> dict[str, Any]:
 
 
 def append_feedback(path: str | Path, record: dict[str, Any]) -> dict[str, Any]:
-    """Append one immutable opinion; identical retries are idempotent.
+    """Append one immutable AI selection run; identical retries are idempotent.
 
     A conflicting retry with the same feedback_id is rejected rather than
     overwriting the earlier model opinion. The path must remain unit-private.
@@ -97,7 +117,7 @@ def append_feedback(path: str | Path, record: dict[str, Any]) -> dict[str, Any]:
 
 
 def read_feedback(path: str | Path) -> list[dict[str, Any]]:
-    """Read feedback in append order without modifying or consolidating it."""
+    """Read AI selection runs in append order without modifying or consolidating them."""
     target = Path(path)
     if not target.exists():
         return []
