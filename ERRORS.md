@@ -342,10 +342,12 @@
 - 精确验证：PR #38 HEAD d732cd7e PIT 73项、U28 117项SUCCESS；PR #39 HEAD 0075cbc0 58项SUCCESS。两条分支仍未合并main。
 
 
-## E-104：watchdog多组补跑先消费后采集，导致当日行情被旧快照覆盖（2026-12-23，已修复）
+## E-104：watchdog补跑时消费者先于市场事实采集，或缺少生产者刷新（2026-12-23，修复迭代中）
 
-- **生产证据**：main schedule Run `51236032767`（北京时间11:16）整体success；watchdog的catchup_plan为`premarket,daily,prelayout,intraday`。日志显示U28先执行，coverage.fact_date=`2026-12-22`、写入61条；随后U14才执行，采集当日市场全量5583只、reconciliation_gap=0。因U14在消费者之后，U28与部分日频单元本轮使用了旧交易日快照。
-- **根因**：watchdog将多个待补跑组按catchup_plan生成顺序直接展开；没有优先执行公共事实生产者U14，也没有把依赖策略输出的U16预热放在策略组之后。
-- **修复**：新增`watchdog_unit_order()`：若U14在本轮计划内则优先执行；U28放在公共事实生产者之后；U16预热延后到策略组之后。该排序仅是数据供给顺序，不设跨单元成功门禁；任一单元失败仍继续运行其他单元。
-- **回归测试**：覆盖U14先于U28、U16晚于日频/盘中策略、U08仍排除，以及没有U14时其他单元顺序不被强制改变。Actions Run `51240029378` / Job `158273946420`，118/118 tests SUCCESS；日志确认两项新增顺序测试均实际执行。
-- **边界**：不修改正常定时组的独立入口、不修改策略阈值或单元状态机；U14失败时后续单元仍可运行，但U28的fact_date完成校验仍会拒绝把旧快照记为当日有效完成。
+- **生产证据**：main schedule Run `51236032767`（北京时间11:16）整体success；watchdog的catchup_plan为`premarket,daily,prelayout,intraday`。回执显示U28先执行，coverage.fact_date=`2026-12-22`、写入61条；随后U14才采集当日市场全量5583只、reconciliation_gap=0。U28本轮使用旧交易日快照。
+- **根因一**：watchdog把多个待补跑组按catchup_plan顺序直接展开，没有优先执行公共事实生产者U14，也没有把依赖策略输出的U16预热放在策略组之后。
+- **根因二（复核发现）**：当catchup_plan只有`daily`/`prelayout`而没有`intraday`时，旧排序函数只重排计划中已有的U14，不会在缺少同日有效U14回执时补入生产者；U28虽会拒绝把旧fact_date计作当日完成，却可能反复消费旧快照。
+- **修复一**：`watchdog_unit_order()`将计划内U14前置、U28后置、U16预热延后；不设置跨单元成功门禁。
+- **修复二**：当计划包含`daily`或`prelayout`且历史回执中不存在同日、成功、market_all.status=ok、symbols>0的U14快照时，自动补入U14作为best-effort生产者；已有有效同日快照则不重复采集。U14失败仍不阻断后续单元，U28的fact_date完成校验继续拒绝旧快照。
+- **回归测试**：新增覆盖无有效U14时补入生产者、有效同日回执避免重复采集、过期/失败回执触发刷新、无关分组不注入U14。旧实现的118/118结果仅适用于前一HEAD `4be11748`，不覆盖本轮新代码；本轮精确HEAD验证待回执。
+- **边界**：只调整watchdog补跑顺序和best-effort数据供给；不改正常定时组入口、策略阈值、单元状态机或生产调度配置。
