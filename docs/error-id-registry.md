@@ -148,3 +148,10 @@
 
 - E-101：PIT OutcomeLedger追加前验证所有现有行的OutcomeLabel身份、label_id与record_sha256；读-去重-追加由fcntl排他锁保护。PR #38 HEAD `52fb8cfe135a8949e25241e0c6f25e1f050b6aa5`，PIT 73项、U28/unit-tests 117项SUCCESS。
 - E-102：U26 AI feedback读取与append幂等去重统一验证content_sha256，篡改行拒绝；fcntl锁保护追加。PR #39 HEAD `90953ce34377bf4bbe2f0db7ae71cad5401f9331`，58项测试SUCCESS。
+
+
+## E-103：U26逐单元对照同日快照选择与证券代码归一化缺口
+
+| 编号 | 问题 | 所属PR | 日期 | 状态 |
+|---|---|---|---|---|
+| E-103 | 同日多次小艺运行未优先匹配相同snapshot_id/fact_ids；strict对齐顺序与契约不一致；SH.600000/600000.SH等代码格式未归一化 | PR #57 | 2026-12-23 | 已修复；精确HEAD 0cf031b1a22ca3da6c190c71c32c09a0071a6836，Run 51244081893 18/18 SUCCESS；详见PR #57 ERRORS.md |
