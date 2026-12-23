@@ -483,3 +483,36 @@
 - 当前依赖：PR #42父线（base main）；PR #45 U13/U14、PR #46 watchdog（base PR #42恢复分支）。三个PR均为Draft，均未合入main。
 - 精确HEAD验证：PR #42 `7121e57aa018904231cd96c5b858170e8e644142` Run `51224265116` 114 tests SUCCESS；U28研究workflow Run `51224265214` SUCCESS。PR #45 `ac9f3b115b49c024ea6e26dce1d6c6395b9b2a9e` Run `51224916284` 133 tests SUCCESS，公开源探测Skipped。PR #46 `2e13371b23e50f704b1084efb4fffae75216e9d8` Run `51225391996` 114 tests SUCCESS，watchdog专项Run `51225391972` SUCCESS。
 - 合并前置：先完成PR #42最终审查并由用户授权后合入main；随后PR #45/#46分别改基最新main，核对差异仅保留各自独有功能，再按新HEAD重跑全部相关CI。CI通过不等于生产持续运行验收。
+
+
+## 普通分组 watchdog 回执有效性修复（2026-12-23，隔离分支待CI）
+- 审计发现：普通分组只要存在当日回执就会被视为完成；即使部分单元失败、未实现或缺少回执，也可能抑制补跑。watchdog多组聚合回执还可能让失败组与成功组无法分别判定。
+- 本分支新增逐单元完成校验：仅当该组每个预期单元均有success或明确的skipped终态回执、无error且为normal模式，才抑制补跑；缺失、failed、not_implemented、partial等均保持可补跑。
+- watchdog聚合回执按catchup_plan逐组映射校验，避免失败组被误判完成，也避免一个失败组导致其他成功组重复补跑。U28继续使用原有更严格的全市场快照写入判定。
+- 新增5项回归测试，覆盖部分失败、缺失回执、未实现单元、test模式隔离，以及watchdog多组结果的独立去重。
+- 安全边界：仅修改watchdog完成判定与测试；不改业务单元、评分阈值、生产数据、共享池内容、cron、全局并发锁或U08私有数据路径。待PR CI通过后再评估是否合并main。
+
+
+
+
+### E-55修复验证回执（2026-12-23）
+- PR #41隔离分支 Actions Run 51217242666 / Job 158198164836：SUCCESS；5项定向回归测试全部通过（5 passed，0.64s）。
+- 验证覆盖：普通组任一单元失败时不得去重；缺失/未实现回执不得去重；test模式不得抑制生产补跑；watchdog成功组抑制重复执行；watchdog失败组仍保持补跑资格。
+- 本次测试工作流只执行定向回归测试，不等同完整仓库测试或生产schedule验收。
+- 当前修复仍在PR #41 Draft隔离分支；main、runtime-data、生产cron与全局并发锁未改。待审查后再决定是否合并。
+
+
+
+
+### 最新分支头复验（2026-12-23）
+- PR #41最新源代码与测试文件对应提交已由Actions Run 51217413402 / Job 158198729564再次执行；日志为5 passed in 0.14s，SUCCESS。
+- 定向workflow已收窄为仅在调度器源码、对应测试或该workflow自身变更时触发；进度/错误文档更新不再触发无意义重复测试。
+- 当前分支最新workflow配置调整提交为c303787d0b48fff39bc976bb19d381ded985f773；该配置提交未检索到独立的新run。前述Run 51217413402验证了相同源代码/测试内容，未验证本次workflow触发过滤器本身。
+
+
+
+
+## Watchdog最新恢复入口（2026-12-23）
+- 当前恢复PR入口：PR #48，分支 `gpt/pr46-watchdog-rebased-latest-20261223`，base为最新父线 `gpt/pr35-mainline-integration-20261223`；原PR #41及其恢复入口PR #46保留为历史来源，不再作为最终合并目标。
+- 逐单元回执完成判定与5项回归测试均从已验证源码/测试文件复制；原始根因和历史5/5回执保留。
+- 新分支需重新运行完整单测和watchdog专项workflow，回执必须绑定最新HEAD；生产cron、runtime-data和全局并发控制未改。
