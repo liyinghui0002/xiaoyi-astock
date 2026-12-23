@@ -346,7 +346,7 @@
 - **错误**：u13_fund_flow.json新增日出东方龙虎榜点观察将source_available_at写为字符串unknown；validate_replay_evidence.day()直接调用date.fromisoformat，抛出ValueError，未将非法时间作为可诊断校验错误返回。
 - **根因**：证据层允许保留“首次发布时间未知”的研究事实，但校验器未处理非法/未知时间值；同时未知时间不能被当作历史可用时间。
 - **修复**：该记录改为本次首次核验日2026-12-23并标记excluded_from_as_of=true、availability_basis=first_verified_in_research_on_2026-12-23；不会进入2024-11-21截面。U14三条QTrade代理记录的case.as_of同步改为下一交易日决策日期。校验器增加ISO日期解析失败的结构化错误，新增unknown时间回归测试。
-- **最终验证**：Chronology Run 51206029385 SUCCESS；PIT CI Run 51207124184 SUCCESS（64项分组测试全部通过）；U28 isolated tests Run 51207126181 SUCCESS（103/103）。
+- **最终验证**：Chronology Run 51206029385 SUCCESS；PIT CI Run 51208993316 SUCCESS（68项分组测试全部通过）；U28 isolated tests Run 51208993207 SUCCESS（107/107）。
 - **防复发规则**：未知来源时间只能保留为UNKNOWN并排除对应历史as_of，不能填成data_date或随意猜时间；校验器必须把无效时间转成明确错误，不得因解析异常中断整个诊断流程。
 
 
@@ -356,7 +356,7 @@
 - **错误**：测试尝试读取receipt["boxes"]["watch"]，但UnitBase运行回执不直接返回boxes；单元结果保存在该单元自己的UnitStore中。
 - **根因**：测试未遵循既有单元输出契约，混淆运行回执与单元本地观察箱持久化结果。
 - **修复**：改为按receipt.run_id调用unit.store.box_events("watch")回读本次运行输出，再验证UNKNOWN换手字段。
-- **最终验证**：PIT CI Run 51207124184 SUCCESS（含U26/ReplayContext/单元回放回归）；U28 isolated tests Run 51207126181 SUCCESS，103/103。
+- **最终验证**：PIT CI Run 51208993316 SUCCESS（含U26/ReplayContext/单元回放回归）；U28 isolated tests Run 51208993207 SUCCESS，107/107。
 - **防复发规则**：验证单元结果必须从UnitStore按本次run_id回读；receipt只用于运行状态、覆盖率和回放证据，不假设其包含boxes内容。
 
 
