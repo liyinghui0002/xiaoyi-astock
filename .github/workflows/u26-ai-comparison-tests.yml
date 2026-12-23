@@ -5,6 +5,8 @@ on:
     branches: [gpt/u26-ai-unit-comparison-20261223]
     paths:
       - "core/ai_feedback.py"
+      - "ci/snapshot.py"
+      - "tests/test_u26_snapshot_persistence.py"
       - "units/u26_learning.py"
       - "tests/test_ai_feedback_comparison.py"
       - ".github/workflows/u26-ai-comparison-tests.yml"
@@ -30,5 +32,6 @@ jobs:
           python-version: "3.12"
       - name: Run U26 AI comparison and existing feedback regressions
         run: |
+          python3 -m unittest discover -s tests -p "test_u26_snapshot_persistence.py" -v
           python3 -m unittest discover -s tests -p "test_ai_feedback_comparison.py" -v
           python3 -m unittest discover -s tests -p "test_ai_feedback.py" -v
