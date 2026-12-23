@@ -24,12 +24,12 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import replay_qtrade_u28_universe as qtrade
-from core.replay import ReplayContext
 from research.pit_backtest.engine import (
     AvailabilityBasis, DataMode, EvidenceRecord, OutcomeLabel, PITBacktestEngine,
     StrategyVersion, UniverseSnapshot, canonical_sha256,
 )
 from research.pit_backtest.outcome_labels import forward_outcomes
+from research.pit_backtest.xiaoyi_adapter import FACT_SYMBOL, SOURCE_SYMBOL, run_unit_with_pit
 from units.u03_old_leader import U03OldLeader
 from units.u06_demon_radar import U06DemonRadar
 
@@ -238,6 +238,50 @@ def manifest_for_day(day: str, next_day: str, rows: list[dict],
     )
 
 
+
+def manifest_for_unit(day: str, next_day: str, fact: dict, fixtures: dict,
+                      unit, code_committed_at: str) -> dict:
+    """Build a per-unit PIT manifest; no script may bypass the adapter."""
+    as_of = next_day + "T09:35:00+08:00"
+    collected = iso_now()
+    fact_value = dict(fact)
+    evidence = [EvidenceRecord(
+        evidence_id=f"qtrade-market-all:{day}:{unit.unit_id}",
+        symbol=FACT_SYMBOL, field="fact:market_all", value=fact_value,
+        data_date=day, source_family="QTrade retrospective daily dataset",
+        source_ref=DATASET_REF, source_available_at=fact["source_available_at"],
+        availability_basis=DataMode.PROXY_RECONSTRUCTION.value.replace(
+            "proxy_reconstruction", AvailabilityBasis.CONSERVATIVE_POLICY_PROXY.value
+        ),
+        timestamp_precision="trading_date", collected_at=collected,
+        first_seen_at=collected, payload_sha256=canonical_sha256(fact_value),
+        value_sha256=canonical_sha256(fact_value), assumption_ref=ASSUMPTION_REF,
+    )]
+    for url, fixture in fixtures.items():
+        value = {"body": fixture["body"]}
+        evidence.append(EvidenceRecord(
+            evidence_id=f"qtrade-kline:{unit.unit_id}:{day}:{canonical_sha256(url)[:12]}",
+            symbol=SOURCE_SYMBOL, field=f"source:{url}", value=value,
+            data_date=day, source_family="Sina historical K-line fixture",
+            source_ref=url, source_available_at=fixture["source_available_at"],
+            availability_basis=fixture["availability_basis"],
+            timestamp_precision="trading_date", collected_at=collected,
+            first_seen_at=collected, payload_sha256=canonical_sha256(value),
+            value_sha256=canonical_sha256(value),
+            assumption_ref=fixture.get("assumption_ref") or ASSUMPTION_REF,
+        ))
+    strategy = StrategyVersion(
+        code_sha=HEAD_SHA, committed_at=code_committed_at,
+        parameter_sha256=canonical_sha256(unit.params),
+        version_mode="current_rules_counterfactual",
+    )
+    return PITBacktestEngine().prepare(
+        as_of=as_of, evidence=evidence,
+        data_mode=DataMode.PROXY_RECONSTRUCTION.value,
+        strategy=strategy, universe=None,
+    )
+
+
 def make_fact(day: str, next_day: str, rows: list[dict], manifest: dict,
               collected_at: str, excluded: int) -> dict:
     available = next_day + "T09:30:00+08:00"
@@ -339,18 +383,12 @@ def main():
                 "assumption_ref": ASSUMPTION_REF,
             }
         as_of = next_day + "T09:35:00+08:00"
-        u03_ctx = ReplayContext(
-            unit_id=u03.unit_id, as_of=as_of, facts={"market_all": fact},
-            source_fixtures=fixtures, code_version=f"current_rules_counterfactual:{HEAD_SHA}",
-            case_id=f"seven-stock:{day}:u03", evidence_mode=DataMode.PROXY_RECONSTRUCTION.value,
-        )
-        u06_ctx = ReplayContext(
-            unit_id=u06.unit_id, as_of=as_of, facts={"market_all": fact},
-            code_version=f"current_rules_counterfactual:{HEAD_SHA}",
-            case_id=f"seven-stock:{day}:u06", evidence_mode=DataMode.PROXY_RECONSTRUCTION.value,
-        )
-        receipt3 = u03.run(replay_context=u03_ctx)
-        receipt6 = u06.run(replay_context=u06_ctx)
+        manifest3 = manifest_for_unit(day, next_day, fact, fixtures, u03, committed_at)
+        manifest6 = manifest_for_unit(day, next_day, fact, {}, u06, committed_at)
+        pit3 = run_unit_with_pit(u03, manifest=manifest3, runtime_code_sha=HEAD_SHA)
+        pit6 = run_unit_with_pit(u06, manifest=manifest6, runtime_code_sha=HEAD_SHA)
+        receipt3 = pit3["unit_receipt"]
+        receipt6 = pit6["unit_receipt"]
         targets = []
         for name in day_targets[day]:
             target = TARGETS[name]
