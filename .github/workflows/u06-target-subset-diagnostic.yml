@@ -1,0 +1,50 @@
+name: U06 seven-stock target-only scoring diagnostic
+
+on:
+  push:
+    branches:
+      - gpt/qlib-seven-stock-export-20261223
+    paths:
+      - "scripts/diagnose_u06_seven_stock_target_subset.py"
+      - ".github/workflows/u06-target-subset-diagnostic.yml"
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download verified Qlib, AkShare and QTrade research artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: qlib-seven-stock-pit-inputs
+          run-id: 51220692028
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: qlib_inputs
+      - uses: actions/download-artifact@v4
+        with:
+          name: akshare-seven-stock-turnover-crosscheck
+          run-id: 51222117371
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: akshare_inputs
+      - uses: actions/download-artifact@v4
+        with:
+          name: seven-stock-t20-t20-proxy-replay
+          run-id: 51208775853
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: qtrade_inputs
+      - name: Run actual U06 analyze method with target-only proxy facts
+        run: python scripts/diagnose_u06_seven_stock_target_subset.py
+      - name: Upload U06 target-only diagnostic
+        uses: actions/upload-artifact@v4
+        with:
+          name: u06-seven-stock-target-subset-diagnostic
+          path: ci_artifacts/u06_seven_stock_target_subset_diagnostic.json
+          retention-days: 7
