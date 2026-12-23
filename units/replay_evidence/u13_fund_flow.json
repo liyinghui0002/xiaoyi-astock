@@ -18,7 +18,8 @@
           "limitations": "非交易所真实账户身份；本条为单日，不足以计算3/5/10/20日序列。",
           "collected_at": "2026-12-23"
         }
-      ]
+      ],
+      "decision_as_of": "2024-07-18T09:35:00+08:00"
     },
     {
       "symbol": "002261",
@@ -44,7 +45,8 @@
           "limitations": "龙虎榜披露/媒体复盘属于当日收盘后信息，不能用于当日盘中截面。",
           "collected_at": "2026-12-23"
         }
-      ]
+      ],
+      "decision_as_of": "2024-08-26T09:35:00+08:00"
     },
     {
       "symbol": "600839",
@@ -70,7 +72,8 @@
           "limitations": "收盘后数据；不可倒灌盘中。",
           "collected_at": "2026-12-23"
         }
-      ]
+      ],
+      "decision_as_of": "2024-08-26T09:35:00+08:00"
     },
     {
       "symbol": "000158",
@@ -105,7 +108,8 @@
           "limitations": "收盘后发布；单日估算，不是3/5/10/20日序列。",
           "collected_at": "2026-12-23"
         }
-      ]
+      ],
+      "decision_as_of": "2026-09-22T09:35:00+08:00"
     },
     {
       "symbol": "600611",
@@ -122,7 +126,8 @@
           "credibility": "media_lhb_and_vendor_flow_estimate",
           "limitations": "龙虎榜营业部净额与供应商主力资金估算是不同口径，不能相加或视为真实账户全量资金。"
         }
-      ]
+      ],
+      "decision_as_of": "2024-07-22T09:35:00+08:00"
     },
     {
       "symbol": "600611",
@@ -139,7 +144,8 @@
           "credibility": "media_lhb_and_vendor_flow_estimate",
           "limitations": "龙虎榜营业部净额仅覆盖上榜席位；供应商资金分层是成交分类估算。"
         }
-      ]
+      ],
+      "decision_as_of": "2024-07-26T09:35:00+08:00"
     },
     {
       "symbol": "600611",
@@ -156,7 +162,125 @@
           "credibility": "vendor_estimate",
           "limitations": "仅日频估算；未取得精确发布时间，按日期级保守处理。"
         }
-      ]
+      ],
+      "decision_as_of": "2024-07-31T09:35:00+08:00"
+    },
+    {
+      "symbol": "605199",
+      "name": "葫芦娃",
+      "as_of": "2024-12-02",
+      "status": "public_after_anchor_10_session_vendor_estimates",
+      "evidence": [
+        {
+          "published_at": "2024-12-02T09:32:00+08:00",
+          "source_available_at": "2024-12-02T09:32:00+08:00",
+          "credibility": "vendor_estimated_main_fund_flow",
+          "summary": "证券时报数据宝于12-02 09:32发布11-18至11-29逐日主力资金净流入估算（万元）及换手率：11-18 -37.53/0.92%；11-19 11.71/0.85%；11-20 28.57/0.83%；11-21 41.09/0.83%；11-22 -487.30/1.06%；11-25 23.07/0.68%；11-26 6814.38/3.67%；11-27 2513.20/8.78%；11-28 4661.06/6.21%；11-29 1138.70/1.17%。按该供应商口径，最近3/5/10个交易日净流入估算分别为8312.96/15150.41/14706.95万元；20日序列缺失。",
+          "url": "https://www.stcn.com/article/detail/1434299.html",
+          "collected_at": "2026-12-23",
+          "limitations": "该系列在12-02 09:32才公开，绝不可用于11-26锚点或此前任何截面；‘主力资金’是供应商分类估算，不代表真实账户身份；不与龙虎榜营业部净额相加。",
+          "window_estimates": {
+            "unit": "万元",
+            "net_flow_3d": 8312.96,
+            "net_flow_5d": 15150.41,
+            "net_flow_10d": 14706.95,
+            "net_flow_20d": null,
+            "calculation_basis": "sum of vendor-published daily main-fund net-flow estimates from 2024-11-27 through 2024-11-29; 5/10 use preceding listed trading sessions"
+          },
+          "flow_series": [
+            [
+              "2024-11-18",
+              -37.53,
+              0.92
+            ],
+            [
+              "2024-11-19",
+              11.71,
+              0.85
+            ],
+            [
+              "2024-11-20",
+              28.57,
+              0.83
+            ],
+            [
+              "2024-11-21",
+              41.09,
+              0.83
+            ],
+            [
+              "2024-11-22",
+              -487.3,
+              1.06
+            ],
+            [
+              "2024-11-25",
+              23.07,
+              0.68
+            ],
+            [
+              "2024-11-26",
+              6814.38,
+              3.67
+            ],
+            [
+              "2024-11-27",
+              2513.2,
+              8.78
+            ],
+            [
+              "2024-11-28",
+              4661.06,
+              6.21
+            ],
+            [
+              "2024-11-29",
+              1138.7,
+              1.17
+            ]
+          ]
+        }
+      ],
+      "decision_as_of": "2024-12-02T09:35:00+08:00"
+    },
+    {
+      "symbol": "603366",
+      "name": "日出东方",
+      "as_of": "2024-11-21",
+      "status": "point_observations_only_source_time_unverified",
+      "evidence": [
+        {
+          "published_at": "2024-11-20",
+          "source_available_at": "2026-12-23",
+          "time_precision": "date_only_or_unknown",
+          "summary": "历史龙虎榜聚合页列示2024-11-20日出东方龙虎榜买入总额约3.032亿元、卖出总额约4.893亿元；仅为上榜营业部席位统计，不能代表全市场净流入/流出。",
+          "url": "https://stock.quote.stockstar.com/info/notice_603366_5.shtml",
+          "credibility": "public_lhb_aggregator",
+          "collected_at": "2026-12-23",
+          "limitations": "未核验该页面的首次发布时间/采集时间；source_available_at保持unknown，不进入精确as-of特征。龙虎榜只覆盖上榜席位。 因首次发布时间无法核验，按本次首次核验日作为可用时间并从2024-11-21截面排除。",
+          "excluded_from_as_of": true,
+          "availability_basis": "first_verified_in_research_on_2026-12-23"
+        }
+      ],
+      "decision_as_of": "2024-11-21T09:35:00+08:00"
+    },
+    {
+      "symbol": "002242",
+      "name": "九阳股份",
+      "as_of": "2025-11-17",
+      "status": "point_observations_only_published_after_anchor",
+      "evidence": [
+        {
+          "published_at": "2025-11-14T17:32:38+08:00",
+          "source_available_at": "2025-11-14T17:32:38+08:00",
+          "summary": "证券之星转述2025-11-14龙虎榜三日买卖数据：机构合计净卖出816.85万元、北向资金席位净卖出622.32万元；该数据对应11-14交易公开信息，晚于11-13锚点，且仅覆盖龙虎榜席位。",
+          "url": "https://stock.stockstar.com/RB2025111400028241.shtml",
+          "credibility": "public_lhb_summary",
+          "collected_at": "2026-12-23",
+          "limitations": "不可回填至2025-11-13 09:35；机构/北向席位净额不是全市场资金流，也不是3/5/10/20日全序列。"
+        }
+      ],
+      "decision_as_of": "2025-11-17T09:35:00+08:00"
     }
   ],
   "external_dataset_candidates": [

@@ -27,8 +27,8 @@ def _instant(value: Any) -> datetime | None:
         dt = datetime.fromisoformat(raw)
     except ValueError:
         return None
-    if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=timezone(timedelta(hours=8)))
+    if dt.tzinfo is None or dt.utcoffset() is None:
+        return None
     return dt
 
 
@@ -48,16 +48,34 @@ class ReplayContext:
     code_version: str = "unknown"
     case_id: str = ""
     require_collected_by_asof: bool = True
+    evidence_mode: str = "strict_archived"
     _consumed_facts: list[dict[str, Any]] = field(default_factory=list, init=False)
     _consumed_outputs: list[dict[str, Any]] = field(default_factory=list, init=False)
     _source_requests: list[str] = field(default_factory=list, init=False)
+    _consumed_sources: list[dict[str, Any]] = field(default_factory=list, init=False)
     _missing: list[str] = field(default_factory=list, init=False)
+    _optional_missing: list[str] = field(default_factory=list, init=False)
 
     def __post_init__(self) -> None:
         if _instant(self.as_of) is None:
             raise ValueError("as_of must be an ISO date or timestamp")
         if not self.unit_id:
             raise ValueError("unit_id required")
+        if self.require_collected_by_asof is not True:
+            raise ValueError(
+                "retrospective_reconstruction_must_use_explicit_evidence_mode"
+            )
+        if self.evidence_mode not in {
+            "strict_archived", "public_reconstruction", "proxy_reconstruction"
+        }:
+            raise ValueError("replay_evidence_mode_unknown")
+
+    @property
+    def as_of_datetime(self) -> datetime:
+        value = _instant(self.as_of)
+        if value is None:
+            raise ValueError("as_of_requires_timezone")
+        return value
 
     @contextmanager
     def activate(self, unit_id: str | None = None) -> Iterator["ReplayContext"]:
@@ -69,29 +87,53 @@ class ReplayContext:
         finally:
             _ACTIVE.reset(token)
 
-    def read_fact(self, kind: str, requested_date: str | None = None) -> dict[str, Any] | None:
+    def read_fact(self, kind: str, requested_date: str | None = None,
+                  required: bool = True) -> dict[str, Any] | None:
+        def reject(reason: str) -> None:
+            (self._missing if required else self._optional_missing).append(reason)
+
         item = self.facts.get(kind)
         if not item:
-            self._missing.append(f"fact:{kind}")
+            reject(f"fact:{kind}")
             return None
         cutoff = _instant(self.as_of)
         data_date = _day(item.get("data_date"))
-        available = item.get("source_available_at") or item.get("source_timestamp")
+        # Availability is a separate fact; never infer it from data timestamp.
+        available = item.get("source_available_at")
         collected = item.get("collected_at")
         if not data_date or data_date > _day(self.as_of):
             self._missing.append(f"future_fact:{kind}:{data_date or 'unknown'}")
             return None
         if requested_date and data_date != _day(requested_date):
-            self._missing.append(f"date_mismatch:{kind}:{data_date}")
+            reject(f"date_mismatch:{kind}:{data_date}")
             return None
+        basis = item.get("availability_basis")
         if not _not_after(available, cutoff):
-            self._missing.append(f"unverified_availability:{kind}:{available or 'missing'}")
+            reject(f"unverified_availability:{kind}:{available or 'missing'}")
             return None
-        if self.require_collected_by_asof and not _not_after(collected, cutoff):
-            self._missing.append(f"not_archived_by_asof:{kind}:{collected or 'missing'}")
-            return None
+        if self.evidence_mode == "strict_archived":
+            if basis not in {"provider_timestamp", "official_publication_timestamp"}:
+                reject(f"unverified_availability_basis:{kind}:{basis or 'missing'}")
+                return None
+            if not _not_after(collected, cutoff):
+                reject(f"not_archived_by_asof:{kind}:{collected or 'missing'}")
+                return None
+        elif self.evidence_mode == "public_reconstruction":
+            if basis not in {"provider_timestamp", "official_publication_timestamp"}:
+                reject(f"unverified_public_availability_basis:{kind}:{basis or 'missing'}")
+                return None
+        elif self.evidence_mode == "proxy_reconstruction":
+            if basis != "conservative_policy_proxy" or not item.get("assumption_ref"):
+                reject(f"proxy_availability_assumption_missing:{kind}")
+                return None
         ref = {"kind": kind, "data_date": data_date, "source_available_at": available,
-               "collected_at": item.get("collected_at"), "fact_id": item.get("fact_id")}
+               "collected_at": item.get("collected_at"), "fact_id": item.get("fact_id"),
+               "source_ref": item.get("source_ref"),
+               "availability_basis": basis, "evidence_mode": self.evidence_mode,
+               "archive_had_record_by_as_of": (
+                   self.evidence_mode == "strict_archived" and _not_after(collected, cutoff)
+               ),
+               "actual_unit_consumption_proven": False}
         self._consumed_facts.append(ref)
         return copy.deepcopy(item)
 
@@ -143,16 +185,50 @@ class ReplayContext:
             self._missing.append(f"future_or_unknown_source:{url}")
             from .httputil import FetchError
             raise FetchError(f"replay blocked source not available by as_of: {url}")
-        if self.require_collected_by_asof and not _not_after(fixture.get("collected_at"), cutoff):
-            self._missing.append(f"source_not_archived_by_asof:{url}")
-            from .httputil import FetchError
-            raise FetchError(f"replay source was not archived by as_of: {url}")
+        basis = fixture.get("availability_basis")
+        if self.evidence_mode == "strict_archived":
+            if basis not in {"provider_timestamp", "official_publication_timestamp"}:
+                self._missing.append(f"source_availability_basis_unverified:{url}")
+                from .httputil import FetchError
+                raise FetchError(f"replay source availability basis missing: {url}")
+            if not _not_after(fixture.get("collected_at"), cutoff):
+                self._missing.append(f"source_not_archived_by_asof:{url}")
+                from .httputil import FetchError
+                raise FetchError(f"replay source was not archived by as_of: {url}")
+        elif self.evidence_mode == "public_reconstruction":
+            if basis not in {"provider_timestamp", "official_publication_timestamp"}:
+                self._missing.append(f"source_public_availability_basis_unverified:{url}")
+                from .httputil import FetchError
+                raise FetchError(f"replay source public availability basis missing: {url}")
+        elif self.evidence_mode == "proxy_reconstruction":
+            if basis != "conservative_policy_proxy" or not fixture.get("assumption_ref"):
+                self._missing.append(f"source_proxy_assumption_missing:{url}")
+                from .httputil import FetchError
+                raise FetchError(f"replay source proxy assumption missing: {url}")
+        self._consumed_sources.append({
+            "url": url,
+            "source_available_at": fixture.get("source_available_at"),
+            "collected_at": fixture.get("collected_at"),
+            "availability_basis": basis,
+            "evidence_mode": self.evidence_mode,
+            "actual_historical_consumption_proven": False,
+        })
         return str(fixture["body"])
 
     def receipt(self) -> dict[str, Any]:
         return {"case_id": self.case_id, "unit_id": self.unit_id, "as_of": self.as_of,
-                "code_version": self.code_version, "require_collected_by_asof": self.require_collected_by_asof,
+                "code_version": self.code_version,
+                "require_collected_by_asof": self.evidence_mode == "strict_archived",
+                "collection_gate_applied": self.evidence_mode == "strict_archived",
+                "evidence_mode": self.evidence_mode,
+                "historical_input_archive_check": (
+                    "passed" if self.evidence_mode == "strict_archived" else "not_applicable"
+                ),
+                "actual_unit_consumption_proven": False,
                 "consumed_fact_refs": copy.deepcopy(self._consumed_facts),
                 "consumed_output_refs": copy.deepcopy(self._consumed_outputs),
-                "source_requests": list(self._source_requests), "missing_or_blocked": list(self._missing),
+                "source_requests": list(self._source_requests),
+                "consumed_source_refs": copy.deepcopy(self._consumed_sources),
+                "missing_or_blocked": list(self._missing),
+                "optional_missing": list(self._optional_missing),
                 "live_network_allowed": False}

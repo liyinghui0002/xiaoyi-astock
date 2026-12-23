@@ -78,7 +78,7 @@ class UnitBase:
                 return receipt
             # 时段校验
             if self.expected_phases is not None and not self.params.get("ignore_phase"):
-                ph = trading_phase()
+                ph = trading_phase(replay_context.as_of_datetime if replay_context is not None else None)
                 if ph not in self.expected_phases:
                     receipt.update({"finished_at": now_iso(), "status": "skipped",
                                     "reason": f"当前时段 {ph} 不属于本单元运行时段（可设 ignore_phase 强制）",
@@ -96,7 +96,11 @@ class UnitBase:
                 else:
                     result = self.analyze(ctx) or {}
                 boxes = result.get("boxes") or {}
-                written = self._write_findings(boxes, run_id)
+                if replay_context is not None:
+                    with replay_context.activate(self.unit_id):
+                        written = self._write_findings(boxes, run_id)
+                else:
+                    written = self._write_findings(boxes, run_id)
                 coverage = result.get("coverage") or {}
                 status = result.get("status") or "success"
                 if not coverage:
@@ -182,7 +186,7 @@ class UnitBase:
                                "cycle": self.cycle, "run_id": run_id,
                                "last_run_status": last[0]["status"] if last else None}
         if run_id:
-            for box in ("recommend", "candidate", "watch", "track", "failed", "risk", "exit", "reentry"):
+            for box in ("recommend", "candidate", "watch", "track", "failed", "risk", "exit", "reentry", "history"):
                 rows = self.store.box_events(box, run_id=run_id, limit=limit)
                 if rows:
                     out[box] = [{

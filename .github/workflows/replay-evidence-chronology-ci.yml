@@ -1,0 +1,29 @@
+name: Replay evidence chronology CI
+
+on:
+  push:
+    branches:
+      - gpt/pit-backtest-mechanism-20261223
+    paths:
+      - "units/replay_evidence/**"
+      - "scripts/validate_replay_evidence.py"
+      - "tests/test_replay_evidence_temporal_integrity.py"
+      - ".github/workflows/replay-evidence-chronology-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  replay-evidence-chronology:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate publication and collection chronology
+        run: |
+          python scripts/validate_replay_evidence.py
+          python -m unittest discover -s tests -p "test_replay_evidence_temporal_integrity.py" -v
+          python -m unittest discover -s tests -p "test_u13_fund_flow_windows.py" -v

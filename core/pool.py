@@ -15,7 +15,7 @@ import json
 import threading
 from typing import Any
 
-from .clock import now_iso, today_str
+from .clock import now_iso, now_sh, today_str
 from .config import POOL, POOL_TEST
 
 _wlock = threading.Lock()
@@ -34,7 +34,7 @@ def publish(unit_id: str, payload: dict[str, Any], *, mode: str = "normal",
             d.mkdir(parents=True, exist_ok=True)
             record = {
                 "unit_id": unit_id,
-                "published_at": now_iso(),
+                "published_at": now_sh().isoformat(timespec="seconds"),
                 "data_date": today_str(),
                 "run_id": run_id,
                 "rule_version": rule_version,

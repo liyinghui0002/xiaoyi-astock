@@ -215,3 +215,76 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - PR #33已合入main：`86d47df146ef81477223b9bf4895bd4fd168828a`。工作日10:25（北京时间）独立`prelayout` schedule、watchdog补跑和workflow_dispatch入口已进入默认分支。
 - 合并前修复main与PR同时新增`tests/test_pre_layout_signal.py`造成的冲突；合并保留双方测试，最终CI Run 51186030183与51186040815均SUCCESS，45/45。
 - 当前状态为“默认分支已启用定时配置，等待首次schedule运行回执”，不能提前宣称连续自动观察已验收。
+
+## 独立PIT回测机制（研究路径，2026-12-23）
+
+- 新增`research/pit_backtest/`，由小艺自学习研究路径使用；不注册为U29，不进入U01–U28生产调度，不改策略参数。
+- 明确区分STRICT_ARCHIVED、PUBLIC_RECONSTRUCTION、PROXY_RECONSTRUCTION三种数据证据模式，以及historical_code/current_rules_counterfactual两种代码版本模式。
+- 回测特征必须有独立source_available_at；不再用data_date/source_timestamp替代。事后下载只可作为公众历史反事实重建，不能证明系统当时已知。
+- 未来收益标签独立存储，不传入策略函数；执行回调阻断常见socket网络入口；输出manifest与策略结果SHA。
+- `core/replay.py`已拒绝require_collected_by_asof=False、缺时区时间及source_timestamp回退。详细规范、验收边界和未完成项见`docs/self_learning/2026-12-23-pit-backtest-mechanism.md`。
+- 基础引擎、U26 OutcomeLabel消费端及U03/U06测试模式代理适配已完成；七股T-20至T+20逐日代理回放已成功，但全部170个截面均为PROXY_RECONSTRUCTION，不能证明历史系统当时已知/消费，也不能证明全A覆盖或策略收益优势。
+
+### PIT回测机制验证回执更新（2026-12-23）
+
+- 版本更新为v0.2，新增独立`source_published_at`校验和`UniverseSnapshot`；缺失点时股票池或不包含退市证券的active-only池不能标为全市场完整。
+- Actions Run 51198119093 / Job 158134024822，精确SHA `46be16af8f54d39256fba85d3ae5020a3c519aca` SUCCESS：41项测试全部通过（PIT引擎25、ReplayContext 11、同步单元回放2、证据时间完整性3）。
+- 仍未接入真实U01/U03/U06单元适配器；41/41只证明机制边界和现有回放兼容性，不证明历史数据完整或策略有效。
+
+### PIT回测机制v0.3：接入现有单元隔离回放
+
+- 新增`research/pit_backtest/xiaoyi_adapter.py`：先验证PIT manifest SHA、运行代码SHA、参数SHA，再把已通过的历史事实与source fixture映射给ReplayContext；只允许UnitBase `mode=test`，使用`state.test.sqlite`，禁止发布shared_pool。
+- `core.replay`现在显式支持strict_archived/public_reconstruction/proxy_reconstruction；public reconstruction允许事后采集，但必须有来源可用时间依据，回执明确不能证明历史实际消费。
+- `core.clock`在回放上下文中使用as_of虚拟时钟；`core.unit`观察箱事件时间按as_of记录，真实workflow运行时间仍单独记录。
+- Actions Run 51198956970 / Job 158136804924，精确SHA `d6b2ab828412c2c39b1f1c1ed387dc320f50a7bc` SUCCESS：47/47测试通过（25 PIT引擎、15 ReplayContext、2同步回放、3证据时间完整性、2 UnitBase适配器）。
+- 已通过fixture单元验证通用适配器，不等于U03/U06真实历史数据已接通；U26仍需迁移到独立OutcomeLabel账本，旧最新K线标签逻辑不能作为合格PIT学习结果。
+
+### U26自学习标签迁移到PIT OutcomeLabel（2026-12-23）
+
+- U26已移除自行请求最新新浪K线并将其误作推荐后续表现的路径；只消费独立`pit_outcomes.jsonl`中通过时间校验的OutcomeLabel。
+- OutcomeLabel必须匹配`case_id`、股票代码和推荐`published_at`；label_available_at未到、时间不匹配、版本冲突或账本哈希不符时保持pending。
+- Outcome账本追加式、label/record双哈希、重复写入幂等；U26只把带`validated_pit_outcome`证据等级的success/fail视为终态。
+- 测试库使用`cases.test.jsonl` / `pit_outcomes.test.jsonl`，与生产案例库分离；旧U26无证据等级的成功/失败记录不再被信任。
+- 新输出published_at改为带Asia/Shanghai时区的ISO时间；旧无时区输出不会被强行补时区，缺时间案例保持pending。
+- 最终Actions Run 51199828043 / Job 158139771735，tested SHA `d849e749c9e6a4982437313abec764ee020b4709` SUCCESS，53/53测试通过。真实OutcomeLabel数据生成与生产账本填充尚未完成。
+
+
+### 七股T-20至T+20代理回放（研究分支，2026-12-23）
+
+- 七股分别覆盖锚点前后各20个交易日，共287个股票—交易日样本、170个唯一数据截面；U03/U06各170次测试模式运行全部成功。
+- Actions Run 51202798407 / Job 158149797015 SUCCESS；代码SHA 615fea8108fd774eb42ae8a2547d3700622c72de；artifact 17609201220，SHA256 31fd80d55fc7c32f5c6ef89af3c3dea05d7bc75a5aa6e60b1fb33d8b38f1de69。
+- 所有截面均为PROXY_RECONSTRUCTION：QTrade没有历史source_available_at；按数据日后下一交易日09:30作为显式代理可用时间、09:35作为决策截面。STRICT_ARCHIVED=0、PUBLIC_RECONSTRUCTION=0。
+- U06只报告硬门排名，不解释分数/分箱，因为历史换手率与流通市值缺失。QTrade覆盖4,422只证券，不具备完整退市/ST/历史板块成员证明。
+- 七股锚点结果、逐日信号、独立T+5/T+10/T+20结果及证据边界见 docs/self_learning/2026-12-23-pit-backtest-mechanism.md。该结果是当前规则反事实代理研究，不是严格盲测或小艺历史真实消费证明。
+- U01历史板块、U10/U11公告舆情、U12完整公司档案、U13 3/5/10/20日资金序列、历史筹码分布、交易成本与样本外验证仍待补齐；PR #38保持Draft、未合并main。
+
+
+## 七股点时回测与多单元证据研究（2026-12-23）
+
+- 独立研究PR：[#38](https://github.com/liyinghui0002/xiaoyi-astock/pull/38)，当前Draft/open，未合并main；不进入U01–U28生产调度，不改生产策略或生产状态库。
+- PIT机制区分STRICT_ARCHIVED、PUBLIC_RECONSTRUCTION、PROXY_RECONSTRUCTION及historical_code/current_rules_counterfactual；来源可用时间、采集时间、单元实际消费回执分开记录。
+- U03/U06七股T-20至T+20代理回放：修订后Run [51208775853](https://github.com/liyinghui0002/xiaoyi-astock/actions/runs/51208775853) SUCCESS；170个唯一as_of、287个股票—交易日样本，生成1,435条延迟入场代理OutcomeLabel（T+1/3/5/10/20各287条，1,435 accepted / 0 rejected）；Artifact 17611770304。入场按决策日收盘延迟代理，不是实际09:35成交价；标签不进入正式学习账本。QTrade覆盖4,422只，非完整A股历史股票池。
+- U10/U11/U12/U13各自读取可选历史证据fact，在七股样本7个锚点+605199盘后追踪执行32次独立test-mode调用；最新复核Run [51209933444](https://github.com/liyinghui0002/xiaoyi-astock/actions/runs/51209933444) SUCCESS；9/9未来证据排除检查通过，Artifact 17611341870。各单元partial是因公告/板块/估值/分钟资金缺口而正确降级。
+- 葫芦娃3/5/10日供应商资金估算只在2024-12-02 09:32发布，故只在12-02 09:35追踪截面可用，不能回填11-26锚点；20日数据缺失。
+- PIT CI [51209768053](https://github.com/liyinghui0002/xiaoyi-astock/actions/runs/51209768053) SUCCESS（68项分组测试）；U28研究回归 [51209768209](https://github.com/liyinghui0002/xiaoyi-astock/actions/runs/51209768209) SUCCESS（107/107）。
+- 详细证据矩阵：`docs/self_learning/2026-12-23-seven-stock-multiunit-evidence-matrix.md`；PIT规范与逐日结果：`docs/self_learning/2026-12-23-pit-backtest-mechanism.md`；总体架构见`docs/blueprint.md`第27章。
+- 严格归档数据、完整点时universe、历史板块/舆情/资金源、实际09:35分钟成交价、交易成本与样本外验证仍未完成；旧的signal-day-close收益已按E-98降级，当前延迟入场结果仍是代理研究，不是严格盲测，也不证明历史系统当时真实发现或消费。
+
+
+- Qlib七股第二数据集核验：Run [51220086566](https://github.com/liyinghui0002/xiaoyi-astock/actions/runs/51220086566) SUCCESS，Artifact 17616250194，7股×42根=294根；与QTrade T+1/T+3/T+5/T+10/T+20共35组收益/MFE/MAE两位小数全部一致。仅为PROXY_RECONSTRUCTION价格路径一致性，不证明历史消费或策略有效。窗口修复见E-64。
+
+- U06历史换手率缺口：Qlib七股归档有circ_mv（万元），但turnover_rate/turnover_rate_f/float_share/free_share均缺失；当前不伪造换手率或完整评分，见E-65。
+
+- U06七股目标样本换手率已由AkShare/Eastmoney补齐（294/294日）；Qlib circ_mv提供nmc。Qlib/AkShare/QTrade三套价格路径35组前向结果两位小数一致，且002467 U13 12-21换手/成交额与AkShare高度一致；仍不是全市场U06完整排名，见E-69。
+
+- U06七股条件评分：6/7通过4,422证券代理全市场Top40门并获得条件分数（大众交通79.9 recommend、常山北明71.6 recommend、拓维信息49.6 watch、四川长虹47.1 watch、葫芦娃43.0 watch、九阳股份39.7 pending）；日出东方全市场排名74未评分。该诊断调用U06 analyze但不是完整UnitBase运行或全市场评分，见E-71。
+
+
+### U28共享PIT回测适配器接入（研究分支）
+
+- 真实U28PreLayout已通过共享PIT adapter的合成as-of回归：PIT Run 51228466088、PR Run 51228472695 SUCCESS；U28 isolated Run 51228472701 SUCCESS（108/108）。
+- 该测试只证明接口与mode=test隔离，不代表历史真实发现能力或生产验收。细节见 `docs/self_learning/2026-12-23-pit-backtest-mechanism.md` 第十八节。
+
+- 同一PIT adapter已进一步由U05市场生态与U06妖股雷达独立复用，U05/U06/U28三单元接口回归在Run 51229051537中109/109通过；其余单元仍按自身数据契约逐步接入。
+
+- PIT adapter已扩展到U01龙头、U02补涨龙、U03老龙头；与U05/U06/U28共6个真实业务单元完成合成接口测试。PIT Run 51229571944、PR Run 51229579144、U28 isolated Run 51229579179均SUCCESS（111/111）。注意：U03/U06既有七股回放脚本仍需从直接ReplayContext迁移到manifest adapter，不能把单元测试等同脚本迁移完成。

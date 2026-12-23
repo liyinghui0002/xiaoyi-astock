@@ -286,3 +286,231 @@
 - **处置**：研究分支将全市场先行异动追加进入U28自己的watch观察箱；candidate继续作为中间层；新增recommend优先复核箱，默认阈值62分且可配置，只从满足U28候选条件的对象中晋级。recommend必须保留理由、评分、证据、风险和失效条件。
 - **边界**：recommend仅代表U28内部优先跟踪/补充公司、题材、资金等独立证据，不代表跨单元确认、买入信号或自动下单；未接入的公司/题材/筹码/资金证据不得伪造，缺失保持UNKNOWN。原Top80路径、全市场事件队列、生产调度和其他单元行为不变。
 - **验证**：新增测试覆盖观察箱快照先行线索、候选晋级推荐箱及低于阈值不晋级；PR #37 Actions Run 51193429043 / Job 158118047391 SUCCESS；PR #37已合并main，merge commit `bd8abb5f8f6e4a0f39440856b64022f243cc6ba9`；生产真实观察及跨workflow SQLite回读仍待验收。
+
+## E-66：七股QTrade事后重建被误称为历史盲测（2026-12-23）
+
+- **影响运行**：QTrade七股U03/U06回放Run 51196297580 / Job 158127801157；14次测试模式单元调用成功，但不构成严格历史盲测证据。
+- **违规事实**：
+  1. runner显式设置`require_collected_by_asof=False`，允许2026年事后下载的历史数据进入2024/2025 as_of；
+  2. 将历史交易日15:00人为写入`source_available_at`，没有原始来源发布时间/可用时间证据；
+  3. 使用2026代码基线，不能证明策略代码在历史as_of时已存在；
+  4. QTrade约4,422只覆盖集没有证明包含该日全部上市/停牌/退市证券，不能支持全市场漏选结论。
+- **根因**：把“数据日期是历史日期”误当作“当时可用”；把“事后公开历史反事实”与“严格点时历史复现/当时系统已知”混为一谈；回放上下文允许布尔参数关闭采集时间门，来源可用时间还会回退到source_timestamp。
+- **纠正处置**：
+  - 七股结果降级为`RETROSPECTIVE_EXPLORATION_ONLY`，不得用于证明历史系统发现、推荐、提前量、漏选率或策略收益；
+  - 新增独立PIT回测机制`research/pit_backtest/`，区分STRICT_ARCHIVED、PUBLIC_RECONSTRUCTION、PROXY_RECONSTRUCTION；
+  - 区分historical_code与current_rules_counterfactual；
+  - 特征/未来标签分离，source_available_at独立校验，哈希固定，执行网络阻断；
+  - `core/replay.py`拒绝`require_collected_by_asof=False`，移除source_timestamp可用时间回退，拒绝无时区时间。
+- **预防规则**：历史数据的data_date、source_published_at、source_available_at、collected_at、first_seen_at必须分列；缺来源可用时间不得猜测；事后采集只能进入PUBLIC_RECONSTRUCTION；代理可用时间必须进入PROXY_RECONSTRUCTION；当前代码回放历史只能称当前规则反事实；没有单元消费回执不能声称历史系统实际知道。
+- **验证边界**：PIT基础引擎与回归测试已提交研究分支；GitHub Actions精确SHA测试结果尚待回执。U01/U03/U06真实适配、点时universe、历史板块/资金/舆情时间线、成本模型和样本外验证尚未完成。未改main、生产策略、生产调度或真实交易行为。
+
+## E-67：PIT回测首轮测试契约不一致（2026-12-23）
+
+- **失败运行**：PIT workflow Runs 51197435082、51197481770、51197496133、51197545687、51197566527、51197580041、51197791892、51197804358；这些run对应不同中间SHA，均未作为通过证据。
+- **根因一**：测试预期所有证据被拒绝时仍返回含rejected_features的诊断manifest，但引擎初版直接抛出`no_point_in_time_feature_evidence_accepted`，使拒绝原因无法回读。
+- **根因二**：重复symbol/field版本异常在逐条try中被捕获为普通rejected row，未升级为整个截面冲突。
+- **根因三**：测试断言仍使用旧字段名`actual_system_knowledge_proven`，与已纠正的`actual_system_consumption_proven`不一致；proxy缺失假设的预期错误码与实际分层顺序不一致。
+- **修复**：全量拒绝时返回`status=no_eligible_features`诊断manifest，执行阶段拒绝空特征；同一symbol/field重复版本在截面级fail closed；统一测试字段与proxy错误码。
+- **最终验证**：Actions Run 51198119093 / Job 158134024822，精确SHA `46be16af8f54d39256fba85d3ae5020a3c519aca` SUCCESS，41/41通过（25 PIT引擎、11 ReplayContext、2同步单元回放、3证据时间完整性）。
+- **防复发**：输入质量门拒绝数据时必须保留可回读的拒绝清单；截面级冲突不得降级成普通缺失；测试字段变更需全仓搜索并同步更新；每次以Actions实际tested SHA作为验证对象。
+
+### E-67后续扩展验证（2026-12-23）
+
+- 在首次41/41基础验证后，继续补入UnitBase真实适配器、ReplayContext三种证据模式、来源消费回执和as_of虚拟时钟。
+- 最终Actions Run `51198956970` / Job `158136804924`，精确SHA `d6b2ab828412c2c39b1f1c1ed387dc320f50a7bc` SUCCESS，47/47通过（PIT引擎25、ReplayContext 15、同步单元回放2、证据时间完整性3、UnitBase适配器2）。
+- 适配器只用fixture单元验证；U03/U06真实历史输入和U26标签账本迁移仍未完成，不能扩大验证结论。
+
+## E-68：U26 OutcomeLabel迁移首轮测试在文件关闭后重复flush（2026-12-23）
+
+- **失败运行**：PIT workflow Runs 51199606497、51199619063、51199718098、51199727658；U26的3项测试均在`stream.flush()`处报`ValueError: I/O operation on closed file`。
+- **根因**：`with cases_path.open(...)`退出后又执行`stream.flush()`；with退出时文件已自动flush并关闭。
+- **修复**：移除with块外重复flush，保留上下文管理器自动flush/close；OutcomeLabel账本自身仍在append函数内显式flush+fsync。
+- **最终验证**：Actions Run 51199828043 / Job 158139771735，精确SHA `d849e749c9e6a4982437313abec764ee020b4709` SUCCESS，53/53测试通过；U26六项测试覆盖成熟标签、无标签pending重试、旧无证据结果降级、未来标签不可提前读取、账本幂等和哈希篡改拒绝。
+- **边界**：这证明U26安全消费端可用，不证明真实历史OutcomeLabel已生成或生产账本已填充；未改main或生产调度。
+
+
+## E-93：七股T-20至T+20回放报告读取SQLite行对象时调用字典接口（2026-12-23）
+
+- **失败运行**：Actions Run 51202528573 / Job 158148896391；QTrade五年分片下载与SHA校验通过，前12个交易日U03/U06均成功，但报告汇总在读取U03观察箱时中断，未生成报告artifact。
+- **错误**：`AttributeError: 'sqlite3.Row' object has no attribute 'get'`，位置为`scripts/replay_seven_stock_pit_proxy.py::box_for_target`。
+- **根因**：`UnitStore.box_events()`返回sqlite3.Row；新回放脚本误按普通dict使用`.get()`，没有沿用其真实返回类型契约。
+- **修复**：改为读取`row.keys()`并按键索引；对可选字段先检查键是否存在，避免假设SQLite行对象实现dict接口。
+- **修复后验证**：修复提交`615fea8108fd774eb42ae8a2547d3700622c72de`；Actions Run `51202798407` / Job `158149797015` SUCCESS，完成7组各41个交易日窗口、170个唯一as-of截面，U03/U06各170次测试模式调用全部success；artifact `17609201220`，ZIP SHA256 `31fd80d55fc7c32f5c6ef89af3c3dea05d7bc75a5aa6e60b1fb33d8b38f1de69`。精确测试代码SHA为`615fea8108fd774eb42ae8a2547d3700622c72de`。
+- **防复发规则**：跨层读取UnitStore/SQLite返回值前先核对真实类型与字段契约；测试/回放脚本同时覆盖sqlite3.Row和普通dict输入，不可凭外观假设对象方法。
+
+
+## E-94：多单元证据时间校验器遇到unknown时间占位符时未受控报错（2026-12-23）
+
+- **失败运行**：PIT CI Run 51203924166 / Job 158153545118；U28 isolated unit tests Run 51203924092 / Job 158153544390。两项均在ReplayEvidenceTemporalIntegrityTests失败，PIT引擎、ReplayContext及其他单元测试本身通过。
+- **错误**：u13_fund_flow.json新增日出东方龙虎榜点观察将source_available_at写为字符串unknown；validate_replay_evidence.day()直接调用date.fromisoformat，抛出ValueError，未将非法时间作为可诊断校验错误返回。
+- **根因**：证据层允许保留“首次发布时间未知”的研究事实，但校验器未处理非法/未知时间值；同时未知时间不能被当作历史可用时间。
+- **修复**：该记录改为本次首次核验日2026-12-23并标记excluded_from_as_of=true、availability_basis=first_verified_in_research_on_2026-12-23；不会进入2024-11-21截面。U14三条QTrade代理记录的case.as_of同步改为下一交易日决策日期。校验器增加ISO日期解析失败的结构化错误，新增unknown时间回归测试。
+- **最终验证**：Chronology Run 51206029385 SUCCESS；PIT CI Run 51209768053 SUCCESS（68项分组测试全部通过）；U28 isolated tests Run 51209768209 SUCCESS（107/107）。
+- **防复发规则**：未知来源时间只能保留为UNKNOWN并排除对应历史as_of，不能填成data_date或随意猜时间；校验器必须把无效时间转成明确错误，不得因解析异常中断整个诊断流程。
+
+
+## E-95：U13部分状态测试错误地从运行回执读取boxes字段（2026-12-23）
+
+- **失败运行**：PIT CI Run 51205117149 / Job 158157535932；U28 isolated tests Run 51205117031 / Job 158157535931。PIT引擎25项、ReplayContext 15项及新增U10/U12部分状态测试均通过；仅新增U13测试报KeyError。
+- **错误**：测试尝试读取receipt["boxes"]["watch"]，但UnitBase运行回执不直接返回boxes；单元结果保存在该单元自己的UnitStore中。
+- **根因**：测试未遵循既有单元输出契约，混淆运行回执与单元本地观察箱持久化结果。
+- **修复**：改为按receipt.run_id调用unit.store.box_events("watch")回读本次运行输出，再验证UNKNOWN换手字段。
+- **最终验证**：PIT CI Run 51209768053 SUCCESS（含U26/ReplayContext/单元回放回归）；U28 isolated tests Run 51209768209 SUCCESS，107/107。
+- **防复发规则**：验证单元结果必须从UnitStore按本次run_id回读；receipt只用于运行状态、覆盖率和回放证据，不假设其包含boxes内容。
+
+
+## E-96：七股多单元锚点脚本误把完整QTrade快照当作七股样本（2026-12-23）
+
+- **发现运行**：Multi-unit Run 51206546358 / Job 158162339248 SUCCESS，但回读artifact发现U11 evidence fact的missing_symbols包含整个4,422只QTrade覆盖集，U10 fallback实际处理的是市场成交额前7而非指定七股。
+- **错误定性**：该Run只证明U10/U11/U12/U13在4,422只快照上的部分代码路径可运行，**不作为七股多单元回测结果**；artifact保留但标记为scope-mismatch exploratory。
+- **根因**：脚本误以为replay_seven_stock_pit_proxy.build_snapshots()返回目标股子集；实际返回指定日期的全覆盖行情快照。run_slice未按七个目标代码过滤。
+- **修复**：run_slice显式按TARGETS七个code过滤；U10/U13排名限定在七股样本内，报告明确声明不是全市场排名。修复提交710172cd396aa922c7a155d8e2721d368d32a4a5。
+- **最终验证**：修复后最新Run 51209933444 / Job（seven-stock-multiunit-anchor）SUCCESS；7只目标股×7个锚点+1个605199盘后追踪，共8个as_of切片、32次U10/U11/U12/U13独立测试模式调用；每个切片7/7目标代码齐全；9/9未来证据排除检查全部为true；artifact 17611341870。
+- **防复发规则**：函数名build_snapshots不能推断返回范围；每次研究样本回放都必须显式校验输入证券集合、样本数量、目标覆盖清单，并把scope写入artifact；市场全量与目标样本不得混称。
+
+
+## E-97：U10-U13历史证据适配首轮违反UnitStore箱体契约（2026-12-23）
+
+- **失败运行**：PIT CI Run 51205996557、U28 isolated tests Run 51205996545；新增历史证据消费测试出现KeyError/空回读。
+- **错误一**：U11/U12/U13把无分数的历史证据写入自定义box名（raw/history以外的background、historical_flow等），但UnitStore只接受既定箱体和history sidecar，导致结果未持久化。
+- **错误二**：测试把independent_score误读为score，且U10状态预期未按实际成功/失败的source数量校准。
+- **错误三**：研究证据fact是可选输入，却被加入mandatory uses_facts，会把正常生产模式下不存在的研究fact误报为必需依赖。
+- **修复**：U11无分数题材证据、U12公司背景、U13历史资金点观察统一写入UnitStore支持的history sidecar；UnitBase.report增加history回读。U10/U11/U12/U13历史证据fact保持optional；core/facts.py与core/replay.py增加required=False，可选缺失进入optional_missing，不污染missing_or_blocked。U10任一公告源失败即partial；U12缺历史估值/公司档案字段即partial；U13缺分钟/资金字段或历史流证据即partial；不把缺失解释为0或无风险。测试按run_id从UnitStore回读，并使用实际independent_score字段。
+- **最终验证**：PIT CI Run 51209768053 SUCCESS（68项分组测试）；U28 isolated tests Run 51209768209 SUCCESS（107/107）；七股多单元回放最新Run 51209933444 SUCCESS，32次独立单元调用。
+- **防复发**：新增证据只允许进入UnitStore已有box或history sidecar；研究fact缺失必须区分optional_missing与required missing；测试必须回读本次run_id的实际持久化结果，不能猜receipt结构或自定义箱体名。
+
+
+## E-98：U03/U06前向收益的入场价早于09:35决策时点（2026-12-23）
+
+- **发现运行**：U03/U06七股逐日代理回放Run 51202798407。策略决策as_of为数据日D下一交易日09:35，但旧forward_outcomes以D日收盘价作为entry，再计算D+1起的T+5/T+10/T+20结果。
+- **影响范围**：前向收益/MFE/MAE仅作为独立outcome展示，未传入U03/U06特征或推荐；但entry价早于decision_as_of，不能解释为09:35后可执行的交易收益，旧收益数字降级为signal-day-close retrospective outcome，不作为可执行回测收益。
+- **根因**：信号数据日、决策时间、入场时间、结果起始时间被混为一体；日线数据没有09:35成交价，不能假装有盘中成交。
+- **修复方案**：以决策所在交易日收盘价作为延迟入场代理（decision=09:35，entry=当日收盘）；T+1/T+3/T+5/T+10/T+20从入场后的下一交易日开始；label_available_at设为结果结束后的下一交易日09:30代理。另生成独立PROXY_RECONSTRUCTION OutcomeLabel面板，使用PITBacktestEngine验证成熟时间，但不写入validated ledger、不晋升U26学习。
+- **实际成交边界**：这仍不是09:35可成交价；若要测量实际09:35入场，必须补齐分钟级价格/成交量数据。当前日线代理只能证明延迟收盘入场假设下的结果。
+- **最终验证**：U03/U06重跑Run 51208775853 SUCCESS；170个唯一as_of、287个股票—交易日样本；生成1,435条PROXY_RECONSTRUCTION标签（T+1/T+3/T+5/T+10/T+20各287条），PIT时间验证1,435 accepted / 0 rejected；evaluation_as_of=2026-11-20T23:59:59+08:00；Artifact 17611770304。标签只写独立proxy_outcome_labels.jsonl，不进入validated OutcomeLabel ledger或U26。PIT CI Run 51209768053 SUCCESS（68项）；U28 Run 51209768209 SUCCESS（107/107）。
+- **防复发**：所有回测必须分开保存signal_as_of、entry_time/price、outcome_start/end、label_available_at；标签未成熟不得评估；outcome数据不得进入策略features。
+
+
+## E-99：OutcomeLabel结果区间时间缺少时区（2026-12-23）
+
+- **失败运行**：PIT CI Run 51208589268、U28 isolated tests Run 51208589261；新增延迟入场标签测试失败，校验返回outcome_start_timezone_required。
+- **根因**：日线bar的outcome_start/outcome_end只写YYYY-MM-DD，OutcomeLabel契约要求明确时区的时间点，不能用日期字符串猜测日内时间。
+- **修复**：结果起止统一记录为交易日15:00:00+08:00；label_available_at仍为结果结束后下一交易日09:30:00+08:00。修复提交0669108a084e3bce24cf14f14cc78cec048a1b8e。
+- **最终验证**：PIT CI Run 51209768053 SUCCESS（68项分组测试）；U28 isolated tests Run 51209768209 SUCCESS（107/107）。
+- **防复发**：OutcomeLabel的signal_as_of、outcome_start、outcome_end、label_available_at必须使用明确时区的ISO时间；日期型日线收盘统一显式映射到15:00 Asia/Shanghai。
+
+
+## E-64：Qlib延迟入场T+20输入窗口少一根前向K线（2026-12-23）
+
+- **发现**：首轮Qlib七股导出Run 51219661478 / Artifact 17616180553导出T-20至T+20共41根K线。PIT前向标签的入场为决策日D+1收盘，T+20结果还需要入场后20个交易日，即信号数据日D+21；41根窗口只够T+19，不能用于Qlib侧T+20复核。
+- **影响**：首轮41根Artifact仅用于T+1/T+3/T+5/T+10交叉比较；未把它用于T+20标签或U26学习。不得把首轮窗口称为完整T+20输入。
+- **根因**：窗口按信号日T+20截断，没有把延迟入场日计入前向期限。
+- **修复**：Qlib导出窗口改为T-20至T+21，共42根交易日；每只股票严格断言42根，否则失败。脚本与说明见独立研究分支gpt/qlib-seven-stock-export-20261223。
+- **验证**：最新Run 51220086566 SUCCESS；Artifact 17616250194；ZIP SHA256 3ae548fa13b810a0d186df6867968acfe7c21e9fb615ae3eacf3c99d8087bfa8；JSON SHA256 1b6a52142e5e28e033fe0cbcace90447ce1eacfdbdd4476392b3ce226683d26d；7只股票、每只42根，共294根。与QTrade Run 51208775853 / Artifact 17611770304对比，7只×T+1/T+3/T+5/T+10/T+20共35组，收盘收益、MFE、MAE均在百分比保留两位小数后完全一致；3个重叠锚点OHLC、成交量、成交额和前收盘核验全部匹配。
+- **证据边界**：这是两个历史数据集的价格路径一致性核验，不证明来源完全独立（上游独立性未审计），也不证明小艺当时采集/消费；两套输入均为PROXY_RECONSTRUCTION，不能升级为STRICT_ARCHIVED或策略有效性证明。Qlib导出仅包含七只目标股窗口，不替代全市场U03/U06扫描池。
+- **防复发**：任何延迟入场前向标签必须按“信号日D + 决策/入场日D+1 + 入场后h根结果”计算窗口；T+h至少需要D+1+h的日线数据，并对每只股票的有效bar数做断言。
+
+
+## E-65：Qlib日线归档不含U06所需换手率/流通股本字段（2026-12-23）
+
+- **发现**：Qlib七股导出Run 51220692028 / Artifact 17616346297检查可选字段turnover_rate、turnover_rate_f、float_share、free_share；七只目标股四个字段全部为null。
+- **已确认字段**：circ_mv与total_mv存在；官方Tushare daily_basic文档说明circ_mv单位为万元、float_share/free_share单位为万股，turnover_rate与turnover_rate_f分别以流通股/自由流通股为分母，接口更新窗口为交易日15:00—17:00（来源：https://tushare.pro/document/2?doc_id=32）。
+- **影响**：Qlib的circ_mv可按U06代码的nmc输入单位（万元）提供流通市值代理；但没有float_share/free_share或turnover_rate，不能可靠推导U06换手率。不得用volume/circ_mv直接冒充官方turnover_rate，也不得把缺失值填0后把评分当完整。
+- **处理**：U06仍只报告硬门排名/部分证据，不解释完整评分；寻找带历史换手率与股本字段的第二来源（如经过验证的历史daily_basic/Eastmoney数据），明确单位、发布时间和as_of，再单独接入。
+- **验证**：Qlib Run 51220692028 SUCCESS，Artifact 17616346297；7/7目标股可用circ_mv，但4个可选换手/股本字段0/7非空。
+- **防复发**：换手率必须来自直接字段或经分母股本单位验证的公式；流通市值不能替代流通股数。字段缺失时保持UNKNOWN/PARTIAL，不得伪造0值完整分数。
+
+
+## E-69：七股U06换手率第二来源补齐（目标样本级，2026-12-23）
+
+- **来源**：AkShare 1.20.74 stock_zh_a_hist_em（Eastmoney历史日线）+ Qlib circ_mv；均为公开历史重建，无原始item级source_available_at。
+- **验证运行**：AkShare Run 51222117371 SUCCESS；Artifact 17616512749；JSON SHA256 6f12fb0e1b584813955edb3434a8a17d0a98a655723f1ee8182b4137570ae20f；7只目标股×42根=294根，换手率294/294非空。
+- **跨源结果**：7只股票的42根日期全部与Qlib对齐；OHLC、volume（AkShare原始成交量×100与Qlib shares）、amount全部匹配；T+1/T+3/T+5/T+10/T+20共35组收盘收益/MFE/MAE全部在两位小数后匹配QTrade。
+- **U06目标输入**：7个锚点换手率分别为大众交通27.11%、拓维信息9.22%、四川长虹7.60%、常山北明22.20%、日出东方21.87%、葫芦娃3.67%、九阳股份3.85%；Qlib circ_mv（万元）可作为nmc目标字段。
+- **002467运行回执核验**：2026-12-21 AkShare换手38.04% vs U13私有记录38.04068%，差0.00068个百分点；成交额差0.03元；涨幅6.47% vs 6.468%。这验证U13量价字段高度一致，但不补足主力净流入/龙虎榜证据。
+- **边界**：仅7个目标股票有完整历史换手率，不能据此给4,422/5,490只全市场股票计算完整U06分数/排名；全套数据仍为PROXY_RECONSTRUCTION，不证明小艺历史采集/消费，也不证明策略有效。
+- **下一步**：先做七股target-only U06评分诊断并标明universe_partial；并行评估将Eastmoney历史turnover字段纳入U14可选来源。全市场排名必须等全市场覆盖，不得用7股排名冒充全市场排名。
+
+
+## PIT/U28适配器测试夹具纠正（2026-12-23，非生产故障）
+
+- **失败运行**：PIT CI Run 51228373882 / Job 158235357396；新增 `test_u28_pit_adapter.py` 时在构造U28PreLayout(mode=test)阶段出现 `sqlite3.OperationalError: unable to open database file`。
+- **根因**：测试将 `core.unit.unit_dir` 替换为临时路径函数，但没有先创建对应单元目录；UnitStore按契约直接连接SQLite文件，故测试夹具路径不存在。
+- **修复**：测试夹具的 `isolated_unit_dir` 先 `mkdir(parents=True, exist_ok=True)`，再返回路径；没有修改U28生产逻辑、UnitStore或生产状态。
+- **复验**：PIT push Run 51228466088 SUCCESS；PR validation Run 51228472695 SUCCESS；U28 isolated Run 51228472701 SUCCESS（108/108）。
+- **性质与边界**：这是研究测试夹具缺陷，不是生产运行故障；保留失败Run作为历史记录。由于全局ERRORS编号登记表目前在父线PR #42且其E编号尚待跨分支统一，本次先按测试夹具纠正记录，合并前必须按 `docs/error-id-registry.md` 最新版统一编号，不在旧分支擅自复用编号。
+
+## E-70：U26多AI反馈入口代码生成时字符串转义错误（2026-12-23，已修复）
+
+- **现象**：PR #38首次接入U26反馈入口后，Python测试工作流失败；失败提交`e0c3b32a1dba371916463ba76e4f671e262626ee`对应PIT CI Run `51230667229`、U28单元测试Run `51230667115`。失败步骤分别为PIT temporal safety tests与isolated unit/replay tests。
+- **根因**：通过GitHub文件更新接口生成Python方法时，docstring和路径字符串保留了多余反斜杠，形成无效Python语法；属于代码生成转义层错误，不是反馈账本逻辑或U26 PIT OutcomeLabel逻辑问题。
+- **修复**：回读`units/u26_learning.py`原文，定位并移除错误转义后重新提交；修复提交`3c38bc0d174cab0229e207f9a4177e5b8d2937b5`。
+- **验证**：修复后PIT CI Run `51230682791` SUCCESS；U28 isolated unit tests Run `51230682793` SUCCESS。两项均针对修复后的同一HEAD SHA。
+- **防复发**：通过API或脚本生成代码后，立即fetch回读目标文件并检查实际转义/缩进，再触发CI；首轮失败必须读取失败步骤，不能把后续成功覆盖失败历史。
+
+
+## E-72：U10–U13七股锚点回放适配器迁移中的换行转义残留（2026-12-23，已修复）
+
+- **现象**：U10/U11/U12/U13七股锚点回放首次切换到PIT manifest adapter后，Actions Run `51231119764` / Job `158244460511`在执行脚本时失败；日志明确报`SyntaxError: unexpected character after line continuation character`，定位到回执字典中的字面量`\\n`。
+- **根因**：代码更新字符串把期望的实际换行写成了反斜杠+n两个字符；本地回读检查未覆盖该行，CI在脚本入口执行时发现。
+- **修复**：回读文件并将字面量`\\n`替换为实际换行，修复提交`4b59914af7d329627a327a27003e4b6960c6b517`。
+- **验证**：后续原始fact元数据修复后，U10/U11/U12/U13锚点回放Run `51231352989` SUCCESS；证明语法修复和该分支入口在修正后的完整执行链路通过。此前失败run保留，不以新run覆盖历史。
+- **防复发**：生成Python代码时优先使用完整原文模板；提交前回读变更区块并检查反斜杠、引号、缩进；脚本类任务除通用单测外，必须运行对应真实入口workflow。
+
+
+## E-73：PIT adapter拒绝重新生成的fact身份/采集时间元数据（2026-12-23，已修复）
+
+- **现象**：U03/U06七股代理回放Run `51230959967`失败，错误为`fact_metadata_mismatch:market_all:collected_at`；U10/U11/U12/U13锚点回放Run `51231151827`失败，错误为`fact_metadata_mismatch:historical_bulletins:fact_id`。
+- **根因**：迁移脚本建立EvidenceRecord时重新生成了`evidence_id`或`collected_at`，与其携带的原始fact中的`fact_id`、`collected_at`不一致。PIT adapter按设计拒绝这种元数据不一致，防止证据身份/采集时间被重写。
+- **修复**：两个脚本均改为直接沿用原始fact的`fact_id`、`collected_at`，并使用原fact时间构造EvidenceRecord；没有放宽adapter校验。修复提交：U03/U06 `458252c8bda6c5f03e0572ac02c8d71889e02a94`；U10–U13 `8c439c728b702de9af173d0fde067fabe2c2a490`。
+- **验证**：U10/U11/U12/U13锚点回放Run `51231598054` SUCCESS；U03/U06七股代理回放Run `51231598152` SUCCESS，170个唯一as_of、U03/U06各170次mode=test执行全部success。两条入口均通过原始fact元数据一致性校验。
+- **防复发**：manifest只能包装原始fact，不得重新生成证据ID、采集时间或来源身份；适配器metadata mismatch是正确保护，不可通过删除比较或放宽时序门禁绕过。
+
+
+## E-74：U03/U06切换PIT adapter后报告仍引用已删除的ReplayContext变量（2026-12-23，已修复）
+
+- **现象**：七股U03/U06代理回放在完成单元执行后生成报告时失败，Actions Run `51231345327` / Job对应脚本日志报`NameError: name 'u03_ctx' is not defined`；原脚本改用`run_unit_with_pit`后已不再创建`u03_ctx`对象，但报告仍读取旧变量。
+- **根因**：执行入口迁移后只替换了运行段，报告段未同步迁移到adapter返回结构，属于调用方残留引用。
+- **修复**：报告改从`pit3/pit6['replay_receipt']`读取网络边界回执，并记录每个单元的PIT manifest SHA；提交`22e3c3203416e33e6432aa68a812064deb2cea04`。
+- **验证**：修复后七股代理回放Run `51231598152` SUCCESS；报告从PIT adapter回执读取网络边界，并记录U03/U06各自manifest SHA。
+- **防复发**：迁移API时全文件搜索旧变量名/旧对象引用；除单元运行段外，报告、审计、产物字段也必须同步改为新接口返回结构。
+
+
+## E-71：U06七股诊断绕过全市场Top40上游门（2026-12-23，已修复）
+
+- **现象**：首轮U06 target-only条件评分诊断将7只目标股单独送入评分，没有先执行真实流程的全市场硬门/Top40筛选；日出东方即使全市场硬门排名74，仍在孤立样本中产生了高分结果，容易被误读为U06实际候选或推荐。
+- **根因**：诊断只验证了U06评分函数，不复现上游全市场候选门，导致局部样本评分越过真实业务前置条件。
+- **影响边界**：错误仅属于研究诊断解释，不是U06生产代码行为；孤立样本分数已降级，不作为历史发现证据。
+- **修复**：先以QTrade 4,422证券代理全市场硬门排名，只有rank≤40的目标才调用U06评分；日出东方rank74正确排除。修订诊断Run `51222872409` SUCCESS，Artifact `17616557279`。
+- **验证限制**：只有7只目标股的换手率/nmc字段可用；结果仍是PROXY_RECONSTRUCTION、target-only条件评分，不是全市场U06完整分数或策略有效性证明。
+- **防复发**：单元诊断必须复现完整上游门、排序和筛选链；不能把单元内部评分函数的孤立结果当作真实业务流程结果。
+
+
+## E-75：U28跨单元研究回执账本换行转义导致JSONL记录粘连（2026-12-23，已修复）
+
+- **现象**：新增U28跨单元PIT研究入口的失败隔离测试时，第二条研究记录写入前读取已有账本发生`json.decoder.JSONDecodeError: Extra data`；Actions Run `51232732277` / `51232732333`失败，均定位到`test_u05_and_u06_reuse_the_same_pit_adapter_independently`。
+- **根因**：JSONL追加代码把换行写成了字面量反斜杠+n，导致多条JSON对象粘连在同一行；首次记录能写入，第二次读取时才暴露。
+- **修复**：将写入分隔符改为Python实际换行字符，提交`5762e845fffe88d310cbcbd7bf8fa31f9e7507fd`；保留失败运行记录。
+- **验证**：修复后同一HEAD `1c29514fa8a980f932adbcc8973783f102127124` 的U28 isolated tests Run `51232917695` SUCCESS（116 tests），PIT CI Run `51232917719` SUCCESS；跨单元成功/失败隔离及多行JSONL回读通过。
+- **防复发**：JSONL账本必须逐行解析回读，至少测试两条连续追加、失败后继续追加和重复study_id冲突；不能只验证首条写入。
+
+
+## E-100：U26多AI账本测试错误地patch不存在的UnitBase.mode属性（2026-12-23，已修复）
+
+- **现象**：多AI逐单元研究记录入口测试在验证test/normal文件隔离时失败。PR #38 Unit Tests Run `51235190529` / Job `158257932365`报AttributeError：`core.unit.UnitBase`没有类级`mode`属性；PR #39对应首轮测试Run `51235176854`也失败。
+- **根因**：测试把实例属性`mode`误当成UnitBase类属性进行mock patch；生产代码的`UnitBase.__init__`实际按构造参数设置`self.mode`。
+- **修复**：测试改为分别实例化`U26Learning(mode="test")`和`U26Learning(mode="normal")`，分别验证两个文件路径，不再patch不存在的类属性。
+- **后续同轮问题与修复**：①PR #39早期测试因JSONL篡改测试把分隔符写成字面量`\\n`，触发`JSONDecodeError: Extra data`并掩盖content hash mismatch（Run `51235333753`）；已修正为真实换行并保留哈希校验。②PR #38某次测试仍断言旧文件名`ai_feedback.test.jsonl`（Run `51235482353`），与统一池改名不同步；已更新为`multi_ai_selection_pool.test.jsonl`。③PR #39一次中间测试曾因测试代码文件与U26新文件名更新顺序不一致失败；最终测试文件已回读确认。
+- **最终验证**：PR #39最新代码测试Run `51235486716` SUCCESS（SHA `f84f86f21b56bc2f582936dfa8d106fa57af985f`）；PR #38最新代码U28/unit tests Run `51235510492` SUCCESS、PIT CI Run `51235510495` SUCCESS（均为SHA `93c7852cab2c6a7add2e1f7441908475c4b13658`）。
+- **防复发**：测试mock前先回读真实类定义和属性生命周期；优先用真实构造参数建立test/normal对象，避免patch不存在的属性；新增接口测试必须覆盖正常路径和隔离边界。
+
+
+## E-101：PIT OutcomeLedger追加时把未验证的label_id当作幂等依据（2026-12-23，已修复）
+
+- **发现**：代码审查发现`append_validated_outcomes()`原先只解析已有JSONL行并读取`label_id`，未重新校验label_id与OutcomeLabel字段是否匹配，也未校验record_sha256。损坏/篡改记录可能保留一个有效label_id，使后续有效标签被误判为duplicate并静默跳过。
+- **根因**：读取消费路径验证哈希，但追加路径去重没有复用相同完整性契约；读取现有ID与追加也没有进程间锁。
+- **修复**：新增`_validated_existing_label_id()`，重建OutcomeLabel并重算label_id/record_sha256；发现损坏行时fail closed。追加过程使用fcntl排他锁覆盖“读已有ID+追加+flush/fsync”临界区。
+- **回归测试**：`test_tampered_existing_row_cannot_suppress_valid_append`篡改forward_return但保留旧哈希，确认追加拒绝且不静默吞掉新标签。
+- **验证**：PR #38 HEAD `d732cd7e035eb6619b1eadd3d21699fdc8ebf6db`，PIT Run `51235846505` / Job `158260104174` 73项SUCCESS；U28/unit-tests Run `51235846562` / Job `158260103908` 117项SUCCESS。
+- **边界**：不把PROXY_RECONSTRUCTION标签写入validated ledger；未改生产交易或调度。

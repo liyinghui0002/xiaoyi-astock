@@ -1,0 +1,56 @@
+name: PIT backtest mechanism CI
+
+on:
+  push:
+    branches:
+      - gpt/pit-backtest-mechanism-20261223
+    paths:
+      - "research/pit_backtest/**"
+      - "tests/test_pit_backtest_engine.py"
+      - "core/replay.py"
+      - "tests/test_replay_context.py"
+      - ".github/workflows/pit-backtest-mechanism-ci.yml"
+      - "tests/test_u28_pit_adapter.py"
+      - "tests/test_u26_pit_outcomes.py"
+      - "units/u28_pre_layout.py"
+      - "PROGRESS.md"
+      - "ERRORS.md"
+      - "README.md"
+      - "docs/self_learning/2026-12-23-pit-backtest-mechanism.md"
+  pull_request:
+    branches: [main]
+    paths:
+      - "research/pit_backtest/**"
+      - "tests/test_pit_backtest_engine.py"
+      - "core/replay.py"
+      - "tests/test_replay_context.py"
+      - ".github/workflows/pit-backtest-mechanism-ci.yml"
+      - "tests/test_u28_pit_adapter.py"
+      - "units/u28_pre_layout.py"
+      - "PROGRESS.md"
+      - "ERRORS.md"
+      - "README.md"
+      - "docs/self_learning/2026-12-23-pit-backtest-mechanism.md"
+
+permissions:
+  contents: read
+
+jobs:
+  point-in-time-backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run PIT engine and ReplayContext temporal safety tests
+        run: |
+          python -m unittest discover -s tests -p "test_pit_backtest_engine.py" -v
+          python -m unittest discover -s tests -p "test_seven_stock_pit_outcomes.py" -v
+          python -m unittest discover -s tests -p "test_replay_context.py" -v
+          python -m unittest discover -s tests -p "test_synchronized_unit_replay.py" -v
+          python -m unittest discover -s tests -p "test_replay_evidence_temporal_integrity.py" -v
+          python -m unittest discover -s tests -p "test_pit_backtest_xiaoyi_adapter.py" -v
+          python -m unittest discover -s tests -p "test_u28_pit_adapter.py" -v
+          python -m unittest discover -s tests -p "test_u26_pit_outcomes.py" -v

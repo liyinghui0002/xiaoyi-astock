@@ -84,6 +84,63 @@
           "limitations": "该记录是预案，不是交易完成公告；后续2024年11月完成交割的事实不得倒灌至2024年8月。"
         }
       ]
+    },
+    {
+      "symbol": "605199",
+      "name": "葫芦娃",
+      "as_of": "2024-11-26",
+      "status": "usable_company_profile_date_only",
+      "evidence": [
+        {
+          "published_at": "2024-08-28",
+          "source_available_at": "2024-08-28",
+          "time_precision": "date_only",
+          "summary": "2024年半年度报告披露公司主要经营活动包括药品生产/委托生产、批发零售、进出口及医疗器械等；公司为儿科药品企业，产品覆盖儿童呼吸系统、消化系统及抗感染等领域。",
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202408281639522376_1.pdf",
+          "credibility": "official_company_half_year_report",
+          "collected_at": "2026-12-23",
+          "limitations": "仅作为当时已公开的公司背景；不能将后续产品销售或后续业绩回填至2024-11-26。"
+        }
+      ],
+      "decision_as_of": "2024-11-27T09:35:00+08:00"
+    },
+    {
+      "symbol": "603366",
+      "name": "日出东方",
+      "as_of": "2024-11-20",
+      "status": "usable_company_profile_date_only",
+      "evidence": [
+        {
+          "published_at": "2024-10-29",
+          "source_available_at": "2024-10-29",
+          "time_precision": "date_only",
+          "summary": "2024年三季报披露公司前三季度营业收入32.6942亿元，同比下降6.28%；归母净利润6726.42万元，同比下降60.40%；扣非净利润1240.34万元，同比下降90.22%；经营活动现金流净额-8054.89万元。业务包括清洁能源热应用、清洁能源电应用/分布式光储一体化及厨电等板块。",
+          "url": "https://money.finance.sina.com.cn/corp/view/vCB_AllBulletinDetail.php?id=10553725&stockid=603366",
+          "credibility": "official_company_quarterly_report",
+          "collected_at": "2026-12-23",
+          "limitations": "日级公告日期，无精确发布时间；不把超充站内部试用描述为已形成收入。"
+        }
+      ],
+      "decision_as_of": "2024-11-21T09:35:00+08:00"
+    },
+    {
+      "symbol": "002242",
+      "name": "九阳股份",
+      "as_of": "2025-11-13",
+      "status": "usable_company_profile_date_only",
+      "evidence": [
+        {
+          "published_at": "2025-10-28",
+          "source_available_at": "2025-10-28",
+          "time_precision": "date_only",
+          "summary": "2025年三季报披露前三季度营业收入55.8510亿元，同比下降9.66%；归母净利润1.2359亿元，同比增长26.03%；经营活动现金流净额3.4703亿元，同比下降16.77%。Q3单季收入同比下降10.99%，归母净利润85.46万元；报告说明比较数据因会计政策变更而追溯调整。",
+          "url": "https://vip.stock.finance.sina.com.cn/corp/view/vCB_AllBulletinDetail.php?id=11542674&stockid=002242",
+          "credibility": "official_company_quarterly_report",
+          "collected_at": "2026-12-23",
+          "limitations": "只作为11-13之前的公开公司背景；不代表未来市场对该股的定价原因。"
+        }
+      ],
+      "decision_as_of": "2025-11-14T09:35:00+08:00"
     }
   ]
 }

@@ -1,0 +1,49 @@
+name: Seven-stock synchronized multi-unit anchor replay
+
+on:
+  push:
+    branches:
+      - gpt/pit-backtest-mechanism-20261223
+    paths:
+      - "scripts/replay_seven_stock_multiunit_anchor.py"
+      - "scripts/replay_seven_stock_pit_proxy.py"
+      - "units/u10_announcement.py"
+      - "units/u11_theme_sentiment.py"
+      - "units/u12_risk_profile.py"
+      - "units/u13_fund_flow.py"
+      - "core/replay.py"
+      - "core/facts.py"
+      - "core/unit.py"
+      - "core/store.py"
+      - "research/pit_backtest/engine.py"
+      - "research/pit_backtest/outcome_labels.py"
+      - "units/replay_evidence/u10_announcement.json"
+      - "units/replay_evidence/u11_theme_sentiment.json"
+      - "units/replay_evidence/u12_risk_profile.json"
+      - "units/replay_evidence/u13_fund_flow.json"
+      - ".github/workflows/seven-stock-multiunit-anchor-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  seven-stock-multiunit-anchor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Parquet reader
+        run: pip install pyarrow
+      - name: Run independent U10/U11/U12/U13 anchor slices
+        run: python scripts/replay_seven_stock_multiunit_anchor.py
+      - name: Upload synchronized unit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: seven-stock-multiunit-anchor-replay
+          path: artifacts/seven_stock_multiunit_anchor_replay.json
+          if-no-files-found: warn
+          retention-days: 30

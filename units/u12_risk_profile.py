@@ -22,10 +22,32 @@ class U12RiskProfile(UnitBase):
 
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
         p = ctx["params"]
+        profile_fact = facts.read_fact("historical_company_profile", mode=self.mode, required=False) or {}
+        profile_items = profile_fact.get("payload") or []
+        background = []
+        for entry in profile_items:
+            background.append({
+                "symbol": entry["symbol"], "name": entry.get("name", ""),
+                "score": None, "reason": entry.get("summary", "历史公司背景证据"),
+                "evidence": {
+                    "published_at": entry.get("published_at"),
+                    "source_available_at": entry.get("source_available_at"),
+                    "credibility": entry.get("credibility"),
+                    "url": entry.get("url"),
+                    "fact_ref": {"kind": "historical_company_profile",
+                                 "data_date": profile_fact.get("data_date")},
+                },
+                "source_ids": ["fact:historical_company_profile"],
+                "source_timestamp": str(entry.get("published_at") or "missing"),
+                "risks": entry.get("risks", []),
+                "invalid_conditions": ["公司背景资料不是完整资产/诉讼/处罚档案；缺项保持UNKNOWN"],
+            })
         fact = facts.read_fact("market_all", mode=self.mode)
         if not fact or not fact.get("payload"):
-            return {"status": "insufficient_data", "boxes": {}, "coverage": {"fact": "missing"},
-                    "notes": {"reason": "共享池无 market_all，请先运行 u14_market_feed"}}
+            return {"status": "partial" if background else "insufficient_data",
+                    "boxes": {"background": background},
+                    "coverage": {"fact": "missing", "company_profile_items": len(background)},
+                    "notes": {"reason": "缺market_all；仅保留已验证公司背景，不推断无风险"}}
         rows: list[dict[str, Any]] = fact["payload"]
         fact_ref = {"kind": fact["kind"], "data_date": fact["data_date"], "collected_at": fact["collected_at"]}
 
@@ -70,10 +92,18 @@ class U12RiskProfile(UnitBase):
             raw.append({**item, "box": "raw"})
             risk.append({**item})
 
+        missing_fields = [field for field in ("nmc", "pe", "pb")
+                          if any(row.get(field) is None for row in rows)]
+        profile_symbols = {item["symbol"] for item in background}
+        scanned_symbols = {row["symbol"] for row in rows}
+        missing_profile_symbols = sorted(scanned_symbols - profile_symbols)
         coverage = {"flagged_total": len(flagged), "scanned": len(rows),
-                    "fact_date": fact["data_date"],
-                    "limitation": "历史诉讼/监管处罚/曾用名明细待接入公告与监管数据源"}
-        return {"status": "success", "boxes": {"raw": raw, "risk": risk}, "coverage": coverage,
+                    "fact_date": fact["data_date"], "missing_fields": missing_fields,
+                    "company_profile_items": len(background),
+                    "missing_profile_symbols": missing_profile_symbols,
+                    "limitation": "历史诉讼/监管处罚/曾用名明细待接入公告与监管数据源；缺失市值/估值字段或公司档案时只报告已有风险，不得将无标记解释为无风险"}
+        return {"status": "partial" if missing_fields or missing_profile_symbols else "success",
+                "boxes": {"raw": raw, "risk": risk, "history": background}, "coverage": coverage,
                 "publish": {"kind": "risk_profile",
                             "high_risk": [{"symbol": i["symbol"], "name": i["name"],
                                            "flags": i["evidence"]["flags"][:3]} for i in risk[:20]],
