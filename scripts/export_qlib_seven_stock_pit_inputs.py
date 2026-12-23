@@ -28,6 +28,7 @@ TARGETS = {
     "002242.SZ": {"as_of": "2025-11-13", "qtrade": None},
 }
 DAILY_FIELDS = ["open","high","low","close","vwap","volume","total_mv","circ_mv","factor","up_limit","down_limit"]
+OPTIONAL_DAILY_FIELDS = ["turnover_rate","turnover_rate_f","float_share","free_share"]
 PIT_MAGIC = b"QLPITD2\0"
 PIT_INDEX_MAGIC = b"QLPITI2\0"
 PIT_HEADER = struct.Struct("<8sII16sQ32s")
@@ -174,11 +175,16 @@ def main():
         for instrument, target in TARGETS.items():
             asof = target["as_of"]
             features = {}
+            optional_features = {}
             start_indices = set()
             for field in DAILY_FIELDS:
                 start, values = read_feature(z,file_map,instrument,field,calendar)
                 start_indices.add(start)
                 features[field] = (start,values)
+            for field in OPTIONAL_DAILY_FIELDS:
+                path = f"cn_data/features/{instrument}/{field}.day.bin"
+                if path in file_map:
+                    optional_features[field] = read_feature(z,file_map,instrument,field,calendar)
             if len(start_indices) != 1:
                 raise RuntimeError(f"FEATURE_START_INDEX_MISMATCH {instrument} {start_indices}")
             cal_index = calendar.index(asof)
@@ -212,12 +218,18 @@ def main():
                 comparisons["preclose_vs_previous_close"] = {"qlib":qlib_values["preclose"],"match":qlib_values["preclose"] is not None}
 
             def feature_at(field, calendar_position):
-                field_start, field_values = features[field]
+                pair = features.get(field) or optional_features.get(field)
+                if pair is None:
+                    return None
+                field_start, field_values = pair
                 offset = calendar_position - field_start
                 if offset < 0 or offset >= len(field_values):
                     return None
                 value = float(field_values[offset])
                 return value if math.isfinite(value) else None
+
+            for field in OPTIONAL_DAILY_FIELDS:
+                qlib_values[field] = feature_at(field, cal_index)
 
             window_start = max(0, cal_index - 20)
             window_end = min(len(calendar), cal_index + 22)
@@ -226,11 +238,21 @@ def main():
                 bar = {"data_date": calendar[position]}
                 for field in DAILY_FIELDS:
                     bar[field] = feature_at(field, position)
+                for field in OPTIONAL_DAILY_FIELDS:
+                    bar[field] = feature_at(field, position)
                 bar["volume_lots"] = bar.pop("volume")
                 bar["volume_shares"] = bar["volume_lots"] * 100 if bar["volume_lots"] is not None else None
                 bar["amount_yuan"] = bar["vwap"] * bar["volume_shares"] if bar["vwap"] is not None and bar["volume_shares"] is not None else None
                 bar["preclose"] = feature_at("close", position - 1) if position > 0 else None
                 bar["pct_chg"] = (bar["close"] / bar["preclose"] - 1.0) if bar["close"] is not None and bar["preclose"] not in (None, 0) else None
+                bar["turnover_rate_from_float_share_pct"] = (
+                    bar["volume_shares"] / (bar["float_share"] * 10000) * 100
+                    if bar["volume_shares"] is not None and bar["float_share"] not in (None, 0) else None
+                )
+                bar["turnover_rate_from_free_share_pct"] = (
+                    bar["volume_shares"] / (bar["free_share"] * 10000) * 100
+                    if bar["volume_shares"] is not None and bar["free_share"] not in (None, 0) else None
+                )
                 daily_bars.append(bar)
             if len(daily_bars) != 42:
                 raise RuntimeError(f"QLIB_TARGET_WINDOW_INCOMPLETE {instrument} {asof} rows={len(daily_bars)} expected=42")
@@ -260,6 +282,11 @@ def main():
         "evidence_mode":"PROXY_RECONSTRUCTION",
         "availability_assumption":"No source publication timestamp is available for daily bars. Any later replay must explicitly assume a daily bar is usable only after the next trading session opens; this is an assumption, not a verified source timestamp.",
         "window":"T-20 through T+21 inclusive (42 trading sessions) to include delayed entry plus T+20 forward outcome",
+        "daily_basic_field_availability": {
+            field: sum(1 for target in exported_targets if target["qlib_raw_features"].get(field) is not None)
+            for field in OPTIONAL_DAILY_FIELDS
+        },
+        "daily_basic_unit_reference":"Tushare daily_basic documentation: turnover_rate is percent against float_share; turnover_rate_f is percent against free_share; float_share/free_share are 10k shares and circ_mv is 10k CNY. Source publication window is 15:00-17:00, but exact item-level availability in this retrospective archive is unknown.",
         "targets":exported_targets,
         "limitations":[
             "This is public historical reconstruction, not proof Xiaoyi collected or consumed these facts at the historical as-of.",
