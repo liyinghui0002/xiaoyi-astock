@@ -119,6 +119,8 @@ class U27NotificationPipelineTests(unittest.TestCase):
                              ["qq_email", "pushplus"])
             self.assertEqual(item["attempts"][0]["status"], "failed")
             self.assertEqual(item["attempts"][1]["status"], "accepted")
+            self.assertEqual(item["attempts"][1]["fallback_reason"],
+                             "previous_qq_email_failed_no_success_receipt")
 
     def test_missing_email_then_pushplus_failure_then_official_account(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -175,6 +177,10 @@ class U27NotificationPipelineTests(unittest.TestCase):
     def test_position_t_pushplus_requires_private_runtime_flag(self):
         result = send_position_t_pushplus("t", "c", env={})
         self.assertEqual(result["status"], "private_runtime_required")
+        public_runner = send_position_t_pushplus("t", "c",
+                                                 env={"POSITION_T_PRIVATE_MODE": "1",
+                                                      "GITHUB_ACTIONS": "true"})
+        self.assertEqual(public_runner["status"], "private_runtime_required")
 
     def test_pushplus_api_acceptance_is_not_device_delivery(self):
         result = send_pushplus("t", "c", env={}, opener=lambda *a, **k: None)
