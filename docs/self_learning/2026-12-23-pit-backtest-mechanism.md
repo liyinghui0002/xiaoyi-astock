@@ -303,3 +303,12 @@ P1：
 - 两单元均消费同一as_of market_all事实，但各自输出、回执和test store独立；确认回放不发布shared_pool且不允许实时网络。
 - PIT push Run 51229044135 SUCCESS；PR validation Run 51229051618 SUCCESS；U28 isolated suite Run 51229051537 SUCCESS（109/109）。
 - 当前已验证U05、U06、U28三个真实业务单元复用同一adapter接口；U01/U02/U03/U04/U07及其他单元仍需逐一补适配输入和独立测试，不能由三个样本推断全单元均已接入。
+
+
+### U01/U02/U03 adapter接入验证（2026-12-23）
+
+- U01Leader与U02SecondLeader通过PIT manifest分别消费market_all、boards_concept、boards_industry及带时间元数据的板块成员/K线source fixtures；两单元各自独立mode=test运行。
+- U03OldLeader通过PIT manifest分别消费market_all与历史K线source fixture；验证真实U03 UnitBase运行、来源fixture消费、网络阻断和test状态隔离。
+- PIT push Run 51229571944 SUCCESS；PR validation Run 51229579144 SUCCESS；U28 isolated suite Run 51229579179 SUCCESS（111/111）。
+- 当前明确通过adapter合成接入测试的业务单元：U01、U02、U03、U05、U06、U28。U04、U07及其他单元未据此宣称已接入。
+- **迁移缺口**：现有七股U03/U06历史回放脚本仍直接构造ReplayContext，尚未统一调用PITBacktestEngine.prepare与run_unit_with_pit。必须把脚本输入转为EvidenceRecord/manifest后再运行，避免测试入口与正式研究脚本走两套时间证据门。
