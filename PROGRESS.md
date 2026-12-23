@@ -525,3 +525,4 @@
 - 新增 `core/ai_feedback.py`：追加式JSONL存储、文件锁、flush/fsync、SHA-256内容摘要；相同feedback_id与内容重复提交返回duplicate，不同内容复用同ID时拒绝覆盖。
 - U26新增 `submit_ai_feedback()` / `read_ai_feedback()`，默认写入U26私有目录 `ai_feedback.jsonl`；不写共享池、不修改U01–U25结论、不进行模型投票或融合。
 - 新增 `tests/test_ai_feedback.py`：覆盖原始意见保留、重复幂等、冲突拒绝、必填字段和类型校验。代码已提交，CI尚未运行/验证；自动模型连接、采集任务、跨模型对照与OutcomeLabel效果分析未完成。
+- U26反馈账本追加校验：`content_sha256`作为存储元数据由系统生成；test模式使用独立 `ai_feedback.test.jsonl`，不污染正式反馈文件。新增回归测试覆盖读回后幂等重提及test/normal文件隔离。
