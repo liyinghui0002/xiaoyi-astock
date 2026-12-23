@@ -40,8 +40,9 @@ def forward_outcomes(series: list[dict], signal_day: str, entry_day: str,
         complete = bars_complete and label_available_at is not None
         result[str(horizon)] = {
             "available_bars": len(sample), "complete": complete,
-            "outcome_start": sample[0]["day"] if sample else None,
-            "outcome_end": end_day, "label_available_at": label_available_at,
+            "outcome_start": sample[0]["day"] + "T15:00:00+08:00" if sample else None,
+            "outcome_end": end_day + "T15:00:00+08:00" if end_day else None,
+            "label_available_at": label_available_at,
             "close_return_pct": round((sample[-1]["close"] / entry - 1) * 100, 2)
                 if bars_complete else None,
             "mfe_pct": round((max(x["high"] for x in sample) / entry - 1) * 100, 2)
