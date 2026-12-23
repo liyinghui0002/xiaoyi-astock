@@ -47,15 +47,33 @@ def evaluate_forward_window(
         return {"status": "invalid_pick_bar", "pick_date": target,
                 "horizon_days": horizon_days}
 
-    future = bars[index + 1:index + 1 + horizon_days]
-    if len(future) < horizon_days:
+    # Count distinct future trading dates, not raw rows: duplicate vendor rows
+    # must never satisfy multiple positions in an N-session horizon.
+    future_rows = bars[index + 1:]
+    date_counts: dict[str, int] = {}
+    for row in future_rows:
+        day = _day(row.get("day"))
+        date_counts[day] = date_counts.get(day, 0) + 1
+    future_dates = sorted(date_counts)
+    horizon_dates = future_dates[:horizon_days]
+    duplicate_dates = [day for day in horizon_dates if date_counts[day] > 1]
+    if duplicate_dates:
+        return {
+            "status": "duplicate_forward_date",
+            "pick_date": target,
+            "horizon_days": horizon_days,
+            "duplicate_dates": duplicate_dates,
+        }
+    if len(horizon_dates) < horizon_days:
         return {
             "status": "pending_forward_bars",
             "pick_date": target,
             "horizon_days": horizon_days,
-            "forward_bars_available": len(future),
-            "latest_available_date": _day(future[-1].get("day")) if future else target,
+            "forward_bars_available": len(horizon_dates),
+            "latest_available_date": horizon_dates[-1] if horizon_dates else target,
         }
+    future = [next(row for row in future_rows if _day(row.get("day")) == day)
+              for day in horizon_dates]
 
     try:
         closes = [float(row["close"]) for row in future]
