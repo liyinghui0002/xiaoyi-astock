@@ -27,8 +27,8 @@ FORBIDDEN_PRIVATE_KEYS = {
 }
 FORBIDDEN_PRIVATE_KEY_PARTS = (
     "apikey", "accesstoken", "refreshtoken", "password", "secret",
-    "authorization", "costbasis", "holding", "position", "private",
-    "account", "portfolio",
+    "authorization", "costbasis", "holdingquantity", "positionquantity",
+    "positionqty", "private", "account", "portfolio",
 )
 LIST_FIELDS = ("candidates", "replacement_suggestions", "bull_reasons",
                "bear_reasons", "evidence_refs", "fact_ids")
