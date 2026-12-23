@@ -42,7 +42,8 @@ class U13FundFlowTests(unittest.TestCase):
         with patch("units.u13_fund_flow.facts.read_fact", side_effect=read_fact), \
              patch("units.u13_fund_flow.trading_phase", return_value="intraday"), \
              patch("units.u13_fund_flow.now_sh") as now_sh, \
-             patch("units.u13_fund_flow.sources.eastmoney_stock_moneyflow") as live_flow, \\\n             patch("units.u13_fund_flow.sources.tencent_minute") as live_minute:
+             patch("units.u13_fund_flow.sources.eastmoney_stock_moneyflow") as live_flow, \
+             patch("units.u13_fund_flow.sources.tencent_minute") as live_minute:
             from datetime import datetime, timezone, timedelta
             now_sh.return_value = datetime(2024, 8, 23, 10, 0, tzinfo=timezone(timedelta(hours=8)))
             result = self.unit.analyze({"params": self.unit.params, "replay": ReplayStub()})
