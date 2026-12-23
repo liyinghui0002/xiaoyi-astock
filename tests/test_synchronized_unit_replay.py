@@ -40,6 +40,13 @@ def snapshot(kind, payload):
             "fact_id": f"synthetic:{kind}:2024-08-23", "payload": payload}
 
 
+def point_fact(kind, payload, data_date, available_at):
+    return {"kind": kind, "data_date": data_date, "source_timestamp": available_at,
+            "source_available_at": available_at, "collected_at": available_at,
+            "availability_basis": "provider_timestamp",
+            "fact_id": f"synthetic:{kind}:{data_date}", "payload": payload}
+
+
 class SynchronizedUnitReplayTests(unittest.TestCase):
     def test_u10_u11_u12_u13_run_independently_on_same_asof(self):
         facts = {
@@ -222,9 +229,10 @@ class SynchronizedUnitReplayTests(unittest.TestCase):
             "title": "公司风险提示公告", "id": "123", "url": "https://example.test/123",
             "published_at": "2024-08-23T18:00:00+08:00"}]}
         ctx = ReplayContext(
-            unit_id=unit.unit_id, as_of=AS_OF,
+            unit_id=unit.unit_id, as_of="2024-08-26T09:35:00+08:00",
             facts={"market_all": snapshot("market_all", market_rows()[:1]),
-                   "historical_bulletins": snapshot("historical_bulletins", [bulletin])},
+                   "historical_bulletins": point_fact("historical_bulletins", [bulletin],
+                       "2024-08-23", "2024-08-23T18:00:00+08:00")},
             case_id="u10-historical-bulletins", code_version="test-fixture")
         try:
             receipt = unit.run(replay_context=ctx)
@@ -246,10 +254,8 @@ class SynchronizedUnitReplayTests(unittest.TestCase):
                 "url": "https://example.test/theme", "credibility": "mainstream_media"}
         ctx = ReplayContext(
             unit_id=unit.unit_id, as_of="2024-11-21T09:35:00+08:00",
-            facts={"historical_theme_evidence": {
-                **snapshot("historical_theme_evidence", [item]),
-                "data_date": "2024-11-20",
-            }},
+            facts={"historical_theme_evidence": point_fact("historical_theme_evidence", [item],
+                "2024-11-20", "2024-11-20T18:08:16+08:00")},
             case_id="u11-historical-theme", code_version="test-fixture")
         try:
             receipt = unit.run(replay_context=ctx)
@@ -273,11 +279,10 @@ class SynchronizedUnitReplayTests(unittest.TestCase):
                    "url": "https://example.test/profile", "credibility": "official"}
         ctx = ReplayContext(
             unit_id=unit.unit_id, as_of="2024-07-17T09:35:00+08:00",
-            facts={"market_all": snapshot("market_all", rows),
-                   "historical_company_profile": {
-                       **snapshot("historical_company_profile", [profile]),
-                       "data_date": "2024-07-16",
-                   }},
+            facts={"market_all": point_fact("market_all", rows, "2024-07-16",
+                                      "2024-07-17T09:30:00+08:00"),
+                   "historical_company_profile": point_fact("historical_company_profile", [profile],
+                       "2024-07-16", "2024-07-17T09:30:00+08:00")},
             case_id="u12-historical-profile", code_version="test-fixture")
         try:
             receipt = unit.run(replay_context=ctx)
@@ -303,11 +308,10 @@ class SynchronizedUnitReplayTests(unittest.TestCase):
                 "url": "https://example.test/flow", "credibility": "vendor_estimate"}
         ctx = ReplayContext(
             unit_id=unit.unit_id, as_of="2024-12-02T09:35:00+08:00",
-            facts={"market_all": snapshot("market_all", rows),
-                   "historical_fund_flow": {
-                       **snapshot("historical_fund_flow", [flow]),
-                       "data_date": "2024-11-29",
-                   }},
+            facts={"market_all": point_fact("market_all", rows, "2024-11-29",
+                                      "2024-12-02T09:30:00+08:00"),
+                   "historical_fund_flow": point_fact("historical_fund_flow", [flow],
+                       "2024-11-29", "2024-12-02T09:32:00+08:00")},
             case_id="u13-historical-flow", code_version="test-fixture")
         try:
             receipt = unit.run(replay_context=ctx)
