@@ -1,4 +1,5 @@
 name: independent-unit-tests
+# One-time public source probe is opt-in by commit marker and does not gate unit availability.
 
 on:
   workflow_dispatch:
