@@ -366,7 +366,7 @@
 - **错误定性**：该Run只证明U10/U11/U12/U13在4,422只快照上的部分代码路径可运行，**不作为七股多单元回测结果**；artifact保留但标记为scope-mismatch exploratory。
 - **根因**：脚本误以为replay_seven_stock_pit_proxy.build_snapshots()返回目标股子集；实际返回指定日期的全覆盖行情快照。run_slice未按七个目标代码过滤。
 - **修复**：run_slice显式按TARGETS七个code过滤；U10/U13排名限定在七股样本内，报告明确声明不是全市场排名。修复提交710172cd396aa922c7a155d8e2721d368d32a4a5。
-- **最终验证**：修复后Run 51207116237 / Job（seven-stock-multiunit-anchor）SUCCESS，精确SHA 310c10567e5b688f700c86f0913e3fb48bd2f36d；7只目标股×7个锚点+1个605199盘后追踪，共8个as_of切片、32次U10/U11/U12/U13独立测试模式调用；每个切片7/7目标代码齐全；9/9未来证据排除检查全部为true；artifact 17609573343。
+- **最终验证**：修复后最新Run 51209933444 / Job（seven-stock-multiunit-anchor）SUCCESS；7只目标股×7个锚点+1个605199盘后追踪，共8个as_of切片、32次U10/U11/U12/U13独立测试模式调用；每个切片7/7目标代码齐全；9/9未来证据排除检查全部为true；artifact 17611341870。
 - **防复发规则**：函数名build_snapshots不能推断返回范围；每次研究样本回放都必须显式校验输入证券集合、样本数量、目标覆盖清单，并把scope写入artifact；市场全量与目标样本不得混称。
 
 
@@ -377,7 +377,7 @@
 - **错误二**：测试把independent_score误读为score，且U10状态预期未按实际成功/失败的source数量校准。
 - **错误三**：研究证据fact是可选输入，却被加入mandatory uses_facts，会把正常生产模式下不存在的研究fact误报为必需依赖。
 - **修复**：U11无分数题材证据、U12公司背景、U13历史资金点观察统一写入UnitStore支持的history sidecar；UnitBase.report增加history回读。U10/U11/U12/U13历史证据fact保持optional；core/facts.py与core/replay.py增加required=False，可选缺失进入optional_missing，不污染missing_or_blocked。U10任一公告源失败即partial；U12缺历史估值/公司档案字段即partial；U13缺分钟/资金字段或历史流证据即partial；不把缺失解释为0或无风险。测试按run_id从UnitStore回读，并使用实际independent_score字段。
-- **最终验证**：PIT CI Run 51208993316 SUCCESS（68项分组测试）；U28 isolated tests Run 51208993207 SUCCESS（107/107）；七股多单元回放Run 51207116237 SUCCESS，32次独立单元调用。
+- **最终验证**：PIT CI Run 51208993316 SUCCESS（68项分组测试）；U28 isolated tests Run 51208993207 SUCCESS（107/107）；七股多单元回放最新Run 51209933444 SUCCESS，32次独立单元调用。
 - **防复发**：新增证据只允许进入UnitStore已有box或history sidecar；研究fact缺失必须区分optional_missing与required missing；测试必须回读本次run_id的实际持久化结果，不能猜receipt结构或自定义箱体名。
 
 
