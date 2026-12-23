@@ -544,18 +544,18 @@
 > 本节为当前PR #42父线的最新审计快照，覆盖上文较早的子线入口/跨系统同步快照。历史段落保留作审计记录，不再作为当前分支状态依据。
 
 ### 当前代码基线
-- 小艺main：`f8ea30977d73184edcdf2f7894d84241440a94cb`；PR #42恢复父线：`3a695db18df304524ba0591e4012642c1bf6ba8b`，相对main 229 ahead / 6 behind。main落后差异经compare核对仅涉及PROGRESS.md；该进度块含旧时间点与旧PR入口，故在本节重建，不把旧状态复制为当前事实。
-- 当前PR #42仍Draft/Open。最新可见独立单元测试Run `51245049485` SUCCESS，U28 Run `51245049455` SUCCESS；本节仅更新进度记录，不代表完整父线66文件已完成最终验收。
+- 小艺main：`f8ea30977d73184edcdf2f7894d84241440a94cb`；PR #42恢复父线：`d571e219e641133e297116b9161ce55b855a2ee4`，相对main 231 ahead / 6 behind。相较上一轮3a695db，新增2个仅更新PROGRESS.md的提交；当前完整HEAD无新独立CI，上一轮代码测试回执仍绑定旧代码/测试SHA。main落后差异经compare核对仅涉及PROGRESS.md；该进度块含旧时间点与旧PR入口，故在本节重建，不把旧状态复制为当前事实。
+- 当前PR #42仍Draft/Open。Run `51245049485`与U28 Run `51245049455`对应此前代码HEAD；本轮d571仅改PROGRESS.md，尚无该文档HEAD的独立workflow回执，不代表完整父线66文件已完成最终验收。
 
 ### 当前重点工作线总览
 | 工作线 | 当前HEAD / 依赖 | 精确验证 | 现状 |
 |---|---|---|---|
-| #42主线父PR | `3a695db18df304524ba0591e4012642c1bf6ba8b` / base main旧SHA | Run `51245049485`、`51245049455`成功 | Draft；主线文件级整合审查仍未结束 |
+| #42主线父PR | `d571e219e641133e297116b9161ce55b855a2ee4` / main旧SHA | 旧代码HEAD Run `51245049485`、`51245049455`成功；d571为PROGRESS-only delta，无精确HEAD CI | Draft；231 ahead / 6 behind；主线文件级整合审查仍未结束 |
 | #38 PIT研究 | `52fb8cfe135a8949e25241e0c6f25e1f050b6aa5` / base main旧SHA | Run `51236378694`、`51236378907`成功 | Draft；45文件差异，非全部27单元覆盖 |
 | #39蓝图/U26基础 | `bc306ca446707fa356c6c34b7980ee334f3682da` / base main旧SHA | Run `51245056875`成功 | Draft；U26 AI反馈为代码原型，不等于外部AI生产接入 |
 | #54多AI采集协议 | `080b730d2c4f6cd9055730f2c5bcdd2a7a1d8c4a` / parent #39旧SHA | 当前HEAD无PR run | Draft；外部AI执行器/只读快照授权/自动归档未完成 |
-| #55研究模式隔离 | `a37515dba5025b7db520ace291e19c090f2350e4` / parent #42当前SHA `3f49235d…` | Run `51250981586` / Job `158310045989`，117/117成功 | Draft；已同步父线进度并完成当前HEAD独立单测 |
-| #56 watchdog | `6cfad4136022f80cb45a12dd45caf832eaa2543a` / 正在同步parent #42 `3f49235d…` | 当前HEAD focused Run `51251091337` / Job `158310408094`，6/6成功；代码/测试SHA `2c418558…`完整测试127/127 | Draft；新增独立focused workflow；完整HEAD尚待合并父线进度后重跑全套CI，E-104修复未部署 |
+| #55研究模式隔离 | `62d38f1af7b75a473818e7c9c9d41328c237b671` / parent #42当前线 | Run `51251710216` / Job `158312452049`，117/117成功，当前HEAD | Draft；已同步父线进度并完成当前HEAD独立单测 |
+| #56 watchdog | `6cfad4136022f80cb45a12dd45caf832eaa2543a` / parent #42当前线待同步 | 当前HEAD focused Run `51251091337` / Job `158310408094`，6/6成功；代码/测试SHA `2c418558…`完整测试127/127 | Draft；已补回#52独有focused workflow；父线同步后需重跑全套CI，E-104修复未部署 |
 | #57 U26多AI比较 | `940d2dd6fd1f3cfcb6463de09f4f003cd8e848fd` / parent #39旧SHA | 当前HEAD无PR run；旧代码/测试SHA 18/18 | Draft；当前完整HEAD无精确CI回执 |
 | #58 U27盘中通知 | `03ce41b5f774f5ba8150c2cfd6341e3bcd48563d` / base main旧SHA | Run `51241275667`成功；U27 Run `51241275678` 10/10 | Draft；没有真实微信送达证明 |
 | #51 U13/U14旧子线 | `ba1e3d429a24266a1820c69c670ff8ae21dcc165` / parent #42旧SHA | 当前HEAD无PR run；旧SHA 135/135 | Draft；落后父线45提交，mergeable=false |
