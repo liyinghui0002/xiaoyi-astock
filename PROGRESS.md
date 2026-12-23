@@ -589,4 +589,6 @@
 - `scripts/replay_seven_stock_pit_proxy.py` 已将U03/U06执行从脚本直接构造 `ReplayContext` 改为逐单元 `EvidenceRecord → PITBacktestEngine.prepare → run_unit_with_pit`；每个单元使用自己的参数哈希与manifest，保留 `PROXY_RECONSTRUCTION` / `current_rules_counterfactual` 标记。
 - U03的K线fixture也进入该单元manifest证据清单；U06不伪造不存在的K线fixture。结果报告新增各单元manifest SHA。
 - 本轮Actions运行已触发，等待精确HEAD的PIT/回放工作流回执；该迁移只修正统一入口，不代表七股代理样本已成为严格归档盲测。
-- `scripts/replay_seven_stock_multiunit_anchor.py` 中U10–U13仍有直接 `ReplayContext`，后续按各自证据来源映射迁移，不能与U03/U06迁移混为已完成。
+- `scripts/replay_seven_stock_multiunit_anchor.py` 中U10–U13也已改为逐单元manifest adapter，证据按各自历史fact分项冻结；首次入口CI暴露换行转义错误E-72，已修复并等待修复后精确HEAD的锚点回放回执。
+
+- E-72记录：U10–U13锚点脚本首轮PIT adapter迁移的字面量换行转义错误；修复提交 `4b59914af7d329627a327a27003e4b6960c6b517`，后续CI回执待回读。
