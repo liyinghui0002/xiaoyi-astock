@@ -152,6 +152,32 @@ class U13FundFlow(UnitBase):
             )
             flow_fact = {"data_date": target_date, "payload": flow_records,
                          "collected_at": fetched_at, "quality": flow_quality, "ref": flow_ref}
+        rank_records: list[dict[str, Any]] = []
+        rank_failure = None
+        rank_status = "not_requested"
+        rank_fact_ref = None
+        if replay is None and run_mode != "stale_or_nontrading":
+            try:
+                rank_records = sources.sina_moneyflow_rank(num=30)
+                rank_status = "ok" if rank_records else "empty"
+            except (sources.FetchError, ValueError, TypeError) as exc:
+                rank_failure = type(exc).__name__
+                rank_status = "failed"
+            rank_collected_at = now_sh().isoformat()
+            for record in rank_records:
+                record["collected_at"] = rank_collected_at
+                record["data_date"] = target_date
+                record["date_basis"] = "collection_date_unverified"
+            rank_fact_ref = facts.write_fact(
+                "fund_flow_rank_intraday", rank_records,
+                quality={"status": rank_status, "source": "sina_moneyflow_rank",
+                         "symbols": len(rank_records), "failure_type": rank_failure,
+                         "date_basis": "collection_date_unverified",
+                         "amount_unit": "provider_native_unverified",
+                         "limitation": "仅当日榜单估算；无可靠源时间/公开单位定义；不进入3/5/10/20日历史窗口"},
+                source_timestamp="missing", data_date=target_date, mode=self.mode,
+            )
+        rank_by_symbol = {record["symbol"]: record for record in rank_records if record.get("symbol")}
         flow_fact_available = bool(flow_fact and flow_records)
         raw, watch = [], []
         minute_ok = minute_fail = minute_missing = 0
@@ -212,13 +238,14 @@ class U13FundFlow(UnitBase):
                     "fact_date": fact_date, "market_fact_current": market_current,
                     "fund_flow_fact_available": flow_fact_available,
                     "fund_flow_windows": flow_windows,
+                    "intraday_flow_rank": rank_by_symbol.get(symbol),
                     "fact_ref": {"kind": "market_all", "data_date": fact_date,
                                  "collected_at": market.get("collected_at")} if market else None,
                     "flow_fact_ref": {"kind": "fund_flow_daily",
                                       "data_date": flow_fact.get("data_date")} if flow_fact else None,
                     "data_limitation": "成交额/换手/VWAP为量价代理；3/5/10/20日资金窗只有fund_flow_daily完整事实存在时才有效",
                 },
-                "source_ids": ["fact:market_all", "fact:fund_flow_daily", "tencent_minute"],
+                "source_ids": ["fact:market_all", "fact:fund_flow_daily", "fact:fund_flow_rank_intraday", "tencent_minute"],
                 "source_timestamp": str(row.get("source_timestamp") or "missing"),
                 "risks": ["供应商主力净流入是分类估算，不代表真实主力账户身份",
                           "成交额/换手/VWAP不能替代净流入账本"],
@@ -237,6 +264,8 @@ class U13FundFlow(UnitBase):
             "fund_flow_fetch_succeeded_symbols": flow_fetch_ok,
             "fund_flow_fetch_failed_symbols": flow_fetch_failed,
             "fund_flow_fetch_attempted": len(flow_fetch_ok) + len(flow_fetch_failed),
+            "intraday_rank_status": rank_status, "intraday_rank_symbols": len(rank_records),
+            "intraday_rank_failure_type": rank_failure,
             "complete_3d_symbols": complete_windows["3"],
             "complete_5d_symbols": complete_windows["5"],
             "complete_10d_symbols": complete_windows["10"],
@@ -255,7 +284,8 @@ class U13FundFlow(UnitBase):
                     if item["evidence"]["amount"] is not None else None,
                     "price_vs_vwap_pct": item["evidence"]["price_vs_vwap_pct"],
                     "flow_windows": item["evidence"]["fund_flow_windows"]["windows"],
+                    "intraday_flow_rank": item["evidence"]["intraday_flow_rank"],
                 } for item in watch[:10]],
             },
-            "notes": {"note": "代理口径和真实资金窗口分开；缺少fund_flow_daily时只保留量价代理并明确partial"},
+            "notes": {"note": "东财历史资金流估算、新浪当日榜单估算、量价代理三类证据分开；榜单不进入历史窗口"},
         }

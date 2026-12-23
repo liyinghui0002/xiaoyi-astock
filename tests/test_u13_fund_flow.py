@@ -43,6 +43,7 @@ class U13FundFlowTests(unittest.TestCase):
              patch("units.u13_fund_flow.trading_phase", return_value="intraday"), \
              patch("units.u13_fund_flow.now_sh") as now_sh, \
              patch("units.u13_fund_flow.sources.eastmoney_stock_moneyflow") as live_flow, \
+             patch("units.u13_fund_flow.sources.sina_moneyflow_rank") as live_rank, \
              patch("units.u13_fund_flow.sources.tencent_minute") as live_minute:
             from datetime import datetime, timezone, timedelta
             now_sh.return_value = datetime(2024, 8, 23, 10, 0, tzinfo=timezone(timedelta(hours=8)))
@@ -58,6 +59,7 @@ class U13FundFlowTests(unittest.TestCase):
         self.assertIsNone(item["evidence"]["price_vs_vwap_pct"])
         live_minute.assert_not_called()
         live_flow.assert_not_called()
+        live_rank.assert_not_called()
         self.assertEqual(result["status"], "partial")
 
     def test_live_mode_collects_fund_flow_and_persists_gap_aware_fact(self):
@@ -81,10 +83,16 @@ class U13FundFlowTests(unittest.TestCase):
                    return_value=datetime(2024, 8, 23, 10, 0, tzinfo=timezone(timedelta(hours=8)))), \
              patch("units.u13_fund_flow.sources.eastmoney_stock_moneyflow",
                    return_value=provider_rows) as provider, \
+             patch("units.u13_fund_flow.sources.sina_moneyflow_rank", return_value=[{
+                 "symbol": "sh600000", "net_amount": 50, "source": "sina_moneyflow_rank"
+             }]), \
              patch("units.u13_fund_flow.sources.tencent_minute", return_value={"ticks": []}):
             result = self.unit.analyze({"params": self.unit.params, "replay": None})
         provider.assert_called_once()
         self.assertEqual(writes[0][0][0], "fund_flow_daily")
+        self.assertEqual(writes[1][0][0], "fund_flow_rank_intraday")
+        self.assertEqual(result["coverage"]["intraday_rank_status"], "ok")
+        self.assertEqual(result["boxes"]["watch"][0]["evidence"]["intraday_flow_rank"]["net_amount"], 50)
         self.assertEqual(result["coverage"]["fund_flow_fetch_succeeded_symbols"], ["sh600000"])
         self.assertEqual(result["boxes"]["watch"][0]["evidence"]["fund_flow_windows"]["windows"]["3"]["status"],
                          "insufficient_data")

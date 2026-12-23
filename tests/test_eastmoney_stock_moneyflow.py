@@ -44,3 +44,19 @@ class EastmoneyStockMoneyflowTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SinaMoneyflowRankTests(unittest.TestCase):
+    def test_rank_is_kept_separate_and_unit_unverified(self):
+        from core.sources import sina_moneyflow_rank
+        with patch("core.sources.fetch_json", return_value=[{
+            "symbol": "sh600000", "name": "样例", "trade": "10.2",
+            "netamount": "1000", "inamount": "2000", "outamount": "1000",
+            "r0_net": "500", "r3_net": "300",
+        }]):
+            rows = sina_moneyflow_rank(30)
+        self.assertEqual(rows[0]["symbol"], "sh600000")
+        self.assertEqual(rows[0]["net_amount"], 1000.0)
+        self.assertEqual(rows[0]["amount_unit"], "provider_native_unverified")
+        self.assertEqual(rows[0]["flow_definition"], "sina_rank_estimate_unpublished_methodology")
+

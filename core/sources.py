@@ -390,3 +390,32 @@ def eastmoney_stock_moneyflow(code: str, *, limit: int = 120,
             "source_available_at": trade_date,
         })
     return out
+
+
+# --------------------------------------------------------------- 新浪个股资金流排行（当日榜单估算）
+def sina_moneyflow_rank(num: int = 30) -> list[dict[str, Any]]:
+    """新浪当日个股资金流排行；榜单口径，统计方法/单位未充分公开，不作历史净流账本。"""
+    if not 1 <= int(num) <= 100:
+        raise ValueError("invalid_sina_moneyflow_rank_limit")
+    url = ("https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/"
+           f"MoneyFlow.ssl_bkzj_ssggzj?page=1&num={int(num)}")
+    data = fetch_json(url, headers=SINA_REF, timeout=6, retries=1)
+    if not isinstance(data, list):
+        raise FetchError("sina_moneyflow_rank_bad_payload")
+    out: list[dict[str, Any]] = []
+    for row in data:
+        symbol = to_sina_symbol(str(row.get("symbol") or row.get("code") or ""))
+        if not symbol or symbol in ("sz", "sh", "bj"):
+            continue
+        out.append({
+            "symbol": symbol, "name": row.get("name"),
+            "price": _f(row.get("trade")),
+            "net_amount": _f(row.get("netamount")),
+            "in_amount": _f(row.get("inamount")),
+            "out_amount": _f(row.get("outamount")),
+            "r0_net": _f(row.get("r0_net")), "r3_net": _f(row.get("r3_net")),
+            "amount_unit": "provider_native_unverified",
+            "source": "sina_moneyflow_rank",
+            "flow_definition": "sina_rank_estimate_unpublished_methodology",
+        })
+    return out

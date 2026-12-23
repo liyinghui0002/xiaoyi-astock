@@ -33,7 +33,7 @@ jobs:
           python - <<'PY'
           import os
           from core.clock import today_str
-          from core.sources import eastmoney_stock_moneyflow, sina_kline
+          from core.sources import eastmoney_stock_moneyflow, sina_kline, sina_moneyflow_rank
 
           symbol = os.environ["SYMBOL"]
           probes = (
@@ -41,6 +41,8 @@ jobs:
                lambda: eastmoney_stock_moneyflow(symbol, limit=5, as_of=today_str())),
               ("sina_daily_kline",
                lambda: sina_kline(symbol, datalen=5, scale=240)),
+              ("sina_moneyflow_rank",
+               lambda: sina_moneyflow_rank(num=5)),
           )
           for name, call in probes:
               try:
@@ -51,5 +53,5 @@ jobs:
                       print(f"{name}_first_date={rows[0].get('data_date') or rows[0].get('day')}")
               except Exception as exc:
                   print(f"{name}_status=unavailable")
-                  print(f"{name}_error_type={type(exc).__name__}")
+                  print(f"{name}_error_type={type(exc).__name__}")\n                  print(f"{name}_error_detail={str(exc)[:240]}")
           PY
