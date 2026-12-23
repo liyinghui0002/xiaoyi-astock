@@ -120,7 +120,7 @@ class U13FundFlow(UnitBase):
                 if not daily_rows:
                     try:
                         daily_rows = sources.sina_stock_moneyflow_history(
-                            symbol, limit=int(p.get("flow_history_limit", 120)))
+                            symbol, limit=int(p.get("flow_history_limit", 120)), as_of=target_date)
                         provider = "sina_stock_moneyflow_history" if daily_rows else None
                     except (sources.FetchError, ValueError, TypeError) as exc:
                         flow_fetch_failed[symbol] = f"eastmoney:{eastmoney_error or 'empty'};sina:{type(exc).__name__}"

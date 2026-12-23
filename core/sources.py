@@ -422,12 +422,19 @@ def sina_moneyflow_rank(num: int = 30) -> list[dict[str, Any]]:
 
 
 # --------------------------------------------------------------- 新浪个股日级资金流历史（大单/超大单估算）
-def sina_stock_moneyflow_history(code: str, *, limit: int = 120) -> list[dict[str, Any]]:
+def sina_stock_moneyflow_history(code: str, *, limit: int = 120, as_of: str | None = None) -> list[dict[str, Any]]:
     """新浪个股历史资金流：主力净额按超大单(r0)+大单(r1)计算，保留供应商原始分层字段。"""
+    from datetime import datetime
     from urllib.parse import urlencode
+    from zoneinfo import ZoneInfo
 
     if not 1 <= int(limit) <= 500:
         raise ValueError("invalid_sina_moneyflow_history_limit")
+    cutoff = as_of or datetime.now(ZoneInfo("Asia/Shanghai")).strftime("%Y-%m-%d")
+    try:
+        datetime.strptime(cutoff, "%Y-%m-%d")
+    except ValueError as exc:
+        raise ValueError("invalid_sina_moneyflow_history_as_of") from exc
     canonical = to_sina_symbol(code)
     path = ("quotes_service/api/json_v2.php/MoneyFlow.ssl_qsfx_lscjfb?"
             + urlencode({"page": 1, "num": int(limit), "sort": "opendate",
@@ -454,6 +461,8 @@ def sina_stock_moneyflow_history(code: str, *, limit: int = 120) -> list[dict[st
         try:
             from datetime import datetime
             datetime.strptime(day, "%Y-%m-%d")
+            if day > cutoff:
+                continue
             r0_net = float(item.get("r0_net"))
             r1_net = float(item.get("r1_net"))
             net_total = float(item.get("netamount"))
