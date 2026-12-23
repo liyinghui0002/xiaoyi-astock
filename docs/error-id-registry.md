@@ -141,3 +141,10 @@
 
 
 | E-100 | U26多AI账本测试错误patch不存在的UnitBase.mode属性 | PR #38/#39 U26反馈/选股研究池测试 | 2026-12-23 | 已修复并经CI验证；详见PR #38/#39 ERRORS.md |
+| E-101 | PIT OutcomeLedger追加去重未验证已有label_id/record_sha256 | PR #38 | 2026-12-23代码审查 | 已修复；精确HEAD d732cd7e PIT 73项、U28 117项SUCCESS |
+| E-102 | U26多AI反馈账本读取/去重未验证content_sha256 | PR #39 | 2026-12-23代码审查 | 已修复；精确HEAD 0075cbc0 U28/unit-tests 58项SUCCESS |
+
+## E-101/E-102追加式账本完整性回执（2026-12-23）
+
+- E-101：PIT OutcomeLedger追加前验证所有现有行的OutcomeLabel身份、label_id与record_sha256；读-去重-追加由fcntl排他锁保护。PR #38 HEAD `d732cd7e035eb6619b1eadd3d21699fdc8ebf6db`，PIT 73项、U28/unit-tests 117项SUCCESS。
+- E-102：U26 AI feedback读取与append幂等去重统一验证content_sha256，篡改行拒绝；fcntl锁保护追加。PR #39 HEAD `0075cbc0c3473823403858aaab8916dbaad8afeb`，58项测试SUCCESS。
