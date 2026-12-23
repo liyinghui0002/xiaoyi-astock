@@ -151,3 +151,10 @@
 - PR #42父线最新文档/编号登记HEAD `baae760576ae4c47da09aacd5870cc187b516feb`：独立单元测试与U28研究workflow正在运行；上一提交 `8fa3d4fcf0f734dbd98da76f17720c074b3b81b7`的两项CI均SUCCESS。父线仍Draft，尚未授权合并。
 - PR #51/#52保持Draft并依赖PR #42；#49/#50已关闭为superseded，不能再作为活跃子PR使用。
 - 编号协调：父线 `docs/error-id-registry.md`已登记E-64/E-65/E-69/E-70/E-71/E-72/E-73/E-74；PR #38/#39 `ERRORS.md`已回填对应详细记录。E-66至E-68暂不复用，等待历史分支扫描。
+
+
+### U28跨单元研究入口最新回执
+
+- PR #38在U28中新增 `run_cross_unit_pit_study()`，U28可在双方mode=test下指定任意目标单元，按目标单元独立manifest调用PIT adapter；只读取manifest批准的公共证据，不读取目标单元私有DB。
+- 研究记录只追加到U28自己的 `cross_unit_studies.test.jsonl`；失败会被记录并返回，不阻断后续目标。测试已验证U28→U05/U06、一次故意失败后的继续执行，以及多行JSONL回读。
+- 精确HEAD `1c29514fa8a980f932adbcc8973783f102127124`：U28 isolated Run `51232917695` SUCCESS（116 tests），PIT CI Run `51232917719` SUCCESS。该入口尚未进入main，也不接生产调度。
