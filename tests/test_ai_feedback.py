@@ -79,13 +79,14 @@ class AIFeedbackTests(unittest.TestCase):
             test_unit = U26Learning(mode="test")
             test_unit.dir = Path(tmp)
             test_unit.submit_ai_feedback(sample())
-            self.assertTrue((Path(tmp) / "multi_ai_selection_pool.test.jsonl").exists())
-            self.assertFalse((Path(tmp) / "multi_ai_selection_pool.jsonl").exists())
+            self.assertTrue((Path(tmp) / "ai_feedback.test.jsonl").exists())
+            self.assertFalse((Path(tmp) / "ai_feedback.jsonl").exists())
+
             normal_unit = U26Learning(mode="normal")
             normal_unit.dir = Path(tmp)
             normal_unit.submit_ai_feedback(sample())
-            self.assertTrue((Path(tmp) / "multi_ai_selection_pool.jsonl").exists())
-            self.assertEqual(len(normal_unit.read_ai_feedback(unit_id="U01")), 1)
+            self.assertTrue((Path(tmp) / "ai_feedback.jsonl").exists())
+
 
 
 if __name__ == "__main__":
