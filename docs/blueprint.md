@@ -1454,3 +1454,6 @@ output_scope固定为unit_research_only。不得提交user_recommendation、买�
 6. 阶段5：逐个接入外部AI经验交换接口；每个AI可独立学习，不要求所有AI拥有相同学习架构。
 
 **当前实现边界**：已有U26第一阶段结构化JSONL反馈/研究账本能力，但不能据此宣称统一采集队列、shared_pool快照授权、28单元外部AI调用、自动多AI编排、自动归档、跨单元借用账本或跨AI自学习接口已经上线。所有阶段必须逐项实现、回读和验证；蓝图不是执行回执。
+
+
+**E-103运行时边界补充（2026-12-23）**：当前UnitBase只正式支持normal/test；research模式尚未实现。旧代码将research误映射到生产state.sqlite/.lock，而facts/pool又落入测试池。PR #55提出初始化前fail-closed防护但仍为Draft。test模式仍可能调用实时sources，不等同外部AI只读研究沙箱。正式开放外部AI前必须实现独立research数据库/锁/配置、冻结快照只读、实时网络禁用、私有数据排除和U26追加归档接口，并逐项验证。
