@@ -41,6 +41,7 @@ jobs:
         run: |
           git config user.name "xiaoyi-notification-bot"
           git config user.email "actions@github.com"
+          mkdir -p reports/notifications/outbox
           git add -A reports/notifications/outbox/
           if git diff --cached --quiet; then
             echo "No notification receipt changes"
