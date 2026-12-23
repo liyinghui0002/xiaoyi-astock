@@ -410,3 +410,13 @@
 - **验证**：最新Run 51220086566 SUCCESS；Artifact 17616250194；ZIP SHA256 3ae548fa13b810a0d186df6867968acfe7c21e9fb615ae3eacf3c99d8087bfa8；JSON SHA256 1b6a52142e5e28e033fe0cbcace90447ce1eacfdbdd4476392b3ce226683d26d；7只股票、每只42根，共294根。与QTrade Run 51208775853 / Artifact 17611770304对比，7只×T+1/T+3/T+5/T+10/T+20共35组，收盘收益、MFE、MAE均在百分比保留两位小数后完全一致；3个重叠锚点OHLC、成交量、成交额和前收盘核验全部匹配。
 - **证据边界**：这是两个历史数据集的价格路径一致性核验，不证明来源完全独立（上游独立性未审计），也不证明小艺当时采集/消费；两套输入均为PROXY_RECONSTRUCTION，不能升级为STRICT_ARCHIVED或策略有效性证明。Qlib导出仅包含七只目标股窗口，不替代全市场U03/U06扫描池。
 - **防复发**：任何延迟入场前向标签必须按“信号日D + 决策/入场日D+1 + 入场后h根结果”计算窗口；T+h至少需要D+1+h的日线数据，并对每只股票的有效bar数做断言。
+
+
+## E-65：Qlib日线归档不含U06所需换手率/流通股本字段（2026-12-23）
+
+- **发现**：Qlib七股导出Run 51220692028 / Artifact 17616346297检查可选字段turnover_rate、turnover_rate_f、float_share、free_share；七只目标股四个字段全部为null。
+- **已确认字段**：circ_mv与total_mv存在；官方Tushare daily_basic文档说明circ_mv单位为万元、float_share/free_share单位为万股，turnover_rate与turnover_rate_f分别以流通股/自由流通股为分母，接口更新窗口为交易日15:00—17:00（来源：https://tushare.pro/document/2?doc_id=32）。
+- **影响**：Qlib的circ_mv可按U06代码的nmc输入单位（万元）提供流通市值代理；但没有float_share/free_share或turnover_rate，不能可靠推导U06换手率。不得用volume/circ_mv直接冒充官方turnover_rate，也不得把缺失值填0后把评分当完整。
+- **处理**：U06仍只报告硬门排名/部分证据，不解释完整评分；寻找带历史换手率与股本字段的第二来源（如经过验证的历史daily_basic/Eastmoney数据），明确单位、发布时间和as_of，再单独接入。
+- **验证**：Qlib Run 51220692028 SUCCESS，Artifact 17616346297；7/7目标股可用circ_mv，但4个可选换手/股本字段0/7非空。
+- **防复发**：换手率必须来自直接字段或经分母股本单位验证的公式；流通市值不能替代流通股数。字段缺失时保持UNKNOWN/PARTIAL，不得伪造0值完整分数。
