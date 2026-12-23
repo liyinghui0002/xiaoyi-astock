@@ -70,10 +70,12 @@ class U12RiskProfile(UnitBase):
             raw.append({**item, "box": "raw"})
             risk.append({**item})
 
+        missing_fields = [field for field in ("nmc", "pe", "pb")
+                          if any(row.get(field) is None for row in rows)]
         coverage = {"flagged_total": len(flagged), "scanned": len(rows),
-                    "fact_date": fact["data_date"],
-                    "limitation": "历史诉讼/监管处罚/曾用名明细待接入公告与监管数据源"}
-        return {"status": "success", "boxes": {"raw": raw, "risk": risk}, "coverage": coverage,
+                    "fact_date": fact["data_date"], "missing_fields": missing_fields,
+                    "limitation": "历史诉讼/监管处罚/曾用名明细待接入公告与监管数据源；缺失市值/估值字段时只报告已有风险，不得将无标记解释为无风险"}
+        return {"status": "partial" if missing_fields else "success", "boxes": {"raw": raw, "risk": risk}, "coverage": coverage,
                 "publish": {"kind": "risk_profile",
                             "high_risk": [{"symbol": i["symbol"], "name": i["name"],
                                            "flags": i["evidence"]["flags"][:3]} for i in risk[:20]],
