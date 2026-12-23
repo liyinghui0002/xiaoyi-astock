@@ -143,6 +143,7 @@
 | E-100 | U26多AI账本测试错误patch不存在的UnitBase.mode属性 | PR #38/#39 U26反馈/选股研究池测试 | 2026-12-23 | 已修复并经CI验证；详见PR #38/#39 ERRORS.md |
 | E-101 | PIT OutcomeLedger追加去重未验证已有label_id/record_sha256 | PR #38 | 2026-12-23代码审查 | 已修复；最新HEAD 52fb8cfe Run 51236378694 PIT 73项、U28 Run 51236378907 117项SUCCESS |
 | E-102 | U26多AI反馈账本读取/去重未验证content_sha256 | PR #39 | 2026-12-23代码审查 | 已修复；最新HEAD 90953ce3 Run 51236393002 U28/unit-tests 58项SUCCESS |
+| E-104 | watchdog补跑顺序导致U28/日频消费者先于U14采集读取旧快照 | PR #56 | 2026-12-23 main生产日志Run 51236032767 | 已增加U14优先、U28随后、U16预热延后的依赖排序；待CI回执 |
 
 ## E-101/E-102追加式账本完整性回执（2026-12-23）
 
