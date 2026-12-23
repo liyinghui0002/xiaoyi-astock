@@ -261,7 +261,7 @@ class SynchronizedUnitReplayTests(unittest.TestCase):
             receipt = unit.run(replay_context=ctx)
             self.assertEqual(receipt["status"], "partial")
             self.assertEqual(receipt["coverage"]["historical_evidence_items"], 1)
-            rows = unit.store.box_events("raw", run_id=receipt["run_id"], limit=5)
+            rows = unit.store.box_events("history", run_id=receipt["run_id"], limit=5)
             self.assertIsNone(rows[0]["independent_score"])
         finally:
             unit.store.conn.close()
