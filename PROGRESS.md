@@ -537,3 +537,10 @@
 - E-101：PR #38 OutcomeLedger append去重改为先验证所有现有label_id/record_sha256，损坏行fail closed，fcntl锁保护读—去重—追加；73项PIT与117项U28/unit tests成功。
 - E-102：PR #39 U26 AI feedback read/append统一验证content_sha256，篡改意见拒绝，fcntl锁保护追加；58项测试成功。
 - 两项修复只影响研究账本完整性，不改交易策略、评分阈值或生产调度；PR #38/#39仍需在PR #42父线合并后重基和复验。
+
+
+## E-104 watchdog依赖顺序修复（2026-12-23）
+
+- main生产schedule Run `51236032767`日志确认11:16 watchdog按premarket/daily/prelayout/intraday顺序执行；U28先使用12月22日fact，U14随后才完成12月23日5583只行情采集。
+- 新增watchdog_unit_order：U14公共事实生产优先，U28随后，U16预热在策略输出之后；无跨单元成功门禁，失败隔离不变。
+- 新增2项回归测试，验证生产者/消费者顺序及U08排除。该修复在独立PR分支，未改main或其他单元。
