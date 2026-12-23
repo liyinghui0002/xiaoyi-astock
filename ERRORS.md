@@ -296,3 +296,10 @@
 - **回归测试**：新增5项测试，覆盖部分失败、缺失回执、未实现单元、test模式及watchdog成功/失败分组去重。测试尚未在GitHub Actions执行；不得宣称通过。
 - **影响边界**：未修改生产main、cron、共享运行状态、U01-U28业务逻辑、评分阈值或U08私有数据；当前只在gpt/watchdog-receipt-validity-20261223隔离分支。
 - **后续**：先运行PR CI并读取日志；若失败按根因修复。确认main无冲突、测试通过后再按用户授权推进合并。全局concurrency: xiaoyi-runtime与逐单元串行执行暂不改动，避免在尚未完成runtime-data单写者设计前引入并发覆盖风险。
+
+
+### E-54修复验证状态更新（2026-12-23）
+- 更正此前“测试尚未在GitHub Actions执行”的阶段性记录：后续已新增独立定向测试workflow。
+- Actions Run 51217242666 / Job 158198164836 SUCCESS；日志明确显示5 passed in 0.64s。
+- 这只证明新增回归用例通过，不证明完整仓库测试、生产schedule或跨workflow运行状态已验收。
+- PR #41仍为Draft；未合并main，未触碰runtime-data。下一步为代码审查和主线合并前复核。
