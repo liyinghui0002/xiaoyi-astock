@@ -101,3 +101,5 @@ jobs:
           PY
 
 # Re-run after restoring U13/U14 producer implementation and README coverage wording.
+
+# Re-run documentation contract after adding explicit non-global-gate wording.
