@@ -553,3 +553,13 @@
 
 - 读取和追加去重均重算content_sha256；篡改行fail closed；append由fcntl锁保护。
 - 精确HEAD `0075cbc0c3473823403858aaab8916dbaad8afeb`：58项U28/unit-tests SUCCESS，包含两项篡改回归。
+
+
+## 2026-12-23 U26逐单元AI对照第一批代码（独立PR，未合并）
+
+- 新增U26对照账本：按AI feedback的unit_id读取对应小艺公开输出，保留交集、AI独有发现、小艺独有发现及各业务箱来源。
+- 对照时显式区分strict（相同snapshot_id或相同非空fact_id集合）、date_only_unverified、snapshot_mismatch、fact_set_mismatch、no_same_day_unit_output、as_of_missing；仅严格对齐允许进入后续可比性评估，同日弱对齐不计入胜负/能力画像。
+- 对照账本追加写入、内容SHA校验、相同comparison_id幂等、冲突拒绝；test/normal文件隔离。
+- 修复U26分析流程的一个逻辑缺口：即使没有新的小艺recommend案例，只要有新的AI逐单元研究结果，也会处理并写入对照账本，不再被“无新案例”提前return跳过。
+- 新增6项专项回归测试，覆盖严格对齐、弱对齐、快照冲突、缺少小艺输出、追加幂等、U26无推荐案例时仍处理AI对照。
+- 当前状态：代码已写入分支；Hosted CI尚待本分支push回执；未合并main、未触碰生产状态。
