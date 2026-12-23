@@ -143,15 +143,15 @@ def manifest_for_unit(data_date, decision_as_of, facts, unit, code_committed_at)
     for kind, fact in sorted(facts.items()):
         value = dict(fact)
         evidence.append(EvidenceRecord(
-            evidence_id=f"{kind}:{data_date}:{unit.unit_id}",
+            evidence_id=fact["fact_id"],
             symbol=FACT_SYMBOL, field=f"fact:{kind}", value=value,
             data_date=data_date,
             source_family=f"curated historical evidence pack:{kind}",
             source_ref=(fact.get("quality") or {}).get("source_pack") or kind,
             source_available_at=fact["source_available_at"],
             availability_basis=AvailabilityBasis.CONSERVATIVE_POLICY_PROXY.value,
-            timestamp_precision="instant", collected_at=collected,
-            first_seen_at=collected, payload_sha256=canonical_sha256(value),
+            timestamp_precision="instant", collected_at=fact["collected_at"],
+            first_seen_at=fact["collected_at"], payload_sha256=canonical_sha256(value),
             value_sha256=canonical_sha256(value),
             assumption_ref=fact.get("assumption_ref") or
                 "proxy:historical_evidence_pack_availability_filtered_before_as_of",
