@@ -36,6 +36,8 @@ def _validate(record: dict[str, Any]) -> dict[str, Any]:
     if missing:
         raise ValueError("missing required feedback fields: " + ", ".join(missing))
     clean = dict(record)
+    # Hash is storage metadata, never trusted as caller-supplied opinion content.
+    clean.pop("content_sha256", None)
     for key in LIST_FIELDS:
         value = clean.get(key, [])
         if not isinstance(value, list):
