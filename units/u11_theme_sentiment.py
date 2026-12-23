@@ -15,7 +15,7 @@ class U11ThemeSentiment(UnitBase):
     rule_version = "v2.0.0"
     description = "题材热度、板块扩散与退潮（板块级代理）；社媒/传闻核验待接入，缺失不编造"
     default_params = {"top_n": 15, "hot_min": 3.0, "fade_max": -2.0}
-    uses_facts = ("market_all", "historical_theme_evidence")
+    uses_facts = ("market_all",)
 
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
         p = ctx["params"]
