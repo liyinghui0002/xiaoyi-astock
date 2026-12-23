@@ -582,3 +582,11 @@
 - 与PR #39同步新增 `core/ai_feedback.py`、`tests/test_ai_feedback.py`，并在本分支PIT版U26保留同一 `submit_ai_feedback()` / `read_ai_feedback()` 私有入口，避免后续PIT标签升级时丢失多AI意见入口。
 - U26的PIT OutcomeLabel消费逻辑与AI反馈账本职责分离：反馈不进入标签特征、不自动形成胜负标签、不改变各单元判断。
 - 本分支代码提交后需以最新HEAD CI回执验证；PR #38与#39的U26/PROGRESS存在文件重叠，后续集成必须内容级合并，不可整文件覆盖。
+
+
+### 2026-12-23 U03/U06七股回放入口迁移（PR #38，未合入main）
+
+- `scripts/replay_seven_stock_pit_proxy.py` 已将U03/U06执行从脚本直接构造 `ReplayContext` 改为逐单元 `EvidenceRecord → PITBacktestEngine.prepare → run_unit_with_pit`；每个单元使用自己的参数哈希与manifest，保留 `PROXY_RECONSTRUCTION` / `current_rules_counterfactual` 标记。
+- U03的K线fixture也进入该单元manifest证据清单；U06不伪造不存在的K线fixture。结果报告新增各单元manifest SHA。
+- 本轮Actions运行已触发，等待精确HEAD的PIT/回放工作流回执；该迁移只修正统一入口，不代表七股代理样本已成为严格归档盲测。
+- `scripts/replay_seven_stock_multiunit_anchor.py` 中U10–U13仍有直接 `ReplayContext`，后续按各自证据来源映射迁移，不能与U03/U06迁移混为已完成。
