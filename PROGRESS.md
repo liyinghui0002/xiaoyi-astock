@@ -574,4 +574,5 @@
 - 首轮Run 51228373882失败根因是测试替身的 `unit_dir` 只返回路径、未创建目录，SQLite无法打开；已在测试夹具创建目录后修复。不是U28生产代码故障。
 - 边界：只证明合成PIT输入到U28现有分析入口可运行、test状态隔离和回放时钟/网络边界；不证明历史真实发现、全市场历史证据完整、策略有效或生产schedule稳定。
 - 新增U05市场生态、U06妖股雷达的共享adapter独立回归：两者分别以自己的UnitBase(mode=test)、同一as_of公共market_all事实、独立manifest/参数SHA执行；PIT Run 51229044135 SUCCESS，PR Run 51229051618 SUCCESS，U28 isolated suite Run 51229051537 SUCCESS（109/109）。
-- 下一步：补U28历史逐日market_all与K线证据包、负样本和多阶段盲测；再按相同adapter contract接入U01/U02/U03/U04/U07等单元。
+- 新增U01龙头、U02补涨龙、U03老龙头的真实UnitBase PIT adapter回归：U01/U02通过板块成员与K线source fixture，U03通过历史K线source fixture；与U05/U06/U28合计6个业务单元已有adapter合成接入测试。PIT Run 51229571944 SUCCESS；PR Run 51229579144 SUCCESS；U28 isolated Run 51229579179 SUCCESS（111/111）。
+- **仍未完成**：U03/U06七股历史回放脚本当前仍有直接构造ReplayContext的旧调用路径，尚未统一改为manifest→PITBacktestEngine→run_unit_with_pit；adapter测试通过不代表旧脚本已迁移。下一步先把这条实际脚本路径统一，再补U04/U07和U28历史盲测。
