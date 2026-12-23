@@ -324,6 +324,6 @@ def send_position_t_pushplus(title: str, content: str, env: dict[str, str] | Non
                              opener: Callable[..., Any] | None = None) -> dict[str, Any]:
     """Private U08-only path. Public GitHub runners must never invoke it or receive holdings."""
     env = os.environ if env is None else env
-    if env.get("POSITION_T_PRIVATE_MODE") != "1":
+    if env.get("GITHUB_ACTIONS") == "true" or env.get("POSITION_T_PRIVATE_MODE") != "1":
         return {"status": "private_runtime_required", "provider": "pushplus"}
     return send_pushplus(title, content, env, opener)
