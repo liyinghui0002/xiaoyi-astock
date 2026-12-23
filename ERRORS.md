@@ -360,3 +360,13 @@
 - **后续同轮问题与修复**：①PR #39早期测试因JSONL篡改测试把分隔符写成字面量`\\n`，触发`JSONDecodeError: Extra data`并掩盖content hash mismatch（Run `51235333753`）；已修正为真实换行并保留哈希校验。②PR #38某次测试仍断言旧文件名`ai_feedback.test.jsonl`（Run `51235482353`），与统一池改名不同步；已更新为`multi_ai_selection_pool.test.jsonl`。③PR #39一次中间测试曾因测试代码文件与U26新文件名更新顺序不一致失败；最终测试文件已回读确认。
 - **最终验证**：PR #39最新代码测试Run `51235486716` SUCCESS（SHA `f84f86f21b56bc2f582936dfa8d106fa57af985f`）；PR #38最新代码U28/unit tests Run `51235510492` SUCCESS、PIT CI Run `51235510495` SUCCESS（均为SHA `93c7852cab2c6a7add2e1f7441908475c4b13658`）。
 - **防复发**：测试mock前先回读真实类定义和属性生命周期；优先用真实构造参数建立test/normal对象，避免patch不存在的属性；新增接口测试必须覆盖正常路径和隔离边界。
+
+
+## E-102：U26多AI反馈账本读取/去重未验证content_sha256（2026-12-23，已修复）
+
+- **发现**：代码审查发现反馈JSONL读取与幂等去重曾信任记录中自带的`content_sha256`，未重算原始内容摘要；若raw_opinion被修改但旧摘要保留，篡改内容可能被当成原始AI意见读取，或在重试时错误返回duplicate。
+- **根因**：追加时生成摘要，但读取/去重没有执行对称的完整性校验。
+- **修复**：新增统一`_load_verified()`，读取与append去重前都重新计算content digest；append使用fcntl锁保护读取—去重—追加；冲突ID与篡改行明确拒绝。
+- **回归测试**：`test_tampered_feedback_is_rejected_on_read`与`test_tampered_feedback_cannot_suppress_a_valid_retry`。
+- **验证**：PR #39 HEAD `0075cbc0c3473823403858aaab8916dbaad8afeb`，U28/unit-tests Run `51235653130` / Job `158259467836` 58项SUCCESS。
+- **边界**：保留原始AI意见，不做多数投票、不覆盖单元结论、不自动生成用户买卖推荐；test/normal账本隔离。
