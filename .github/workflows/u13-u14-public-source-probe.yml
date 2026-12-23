@@ -39,9 +39,9 @@ jobs:
           symbol = os.environ["SYMBOL"]
           probes = (
               ("eastmoney_daily_fund_flow",
-               lambda: eastmoney_stock_moneyflow(symbol, limit=5, as_of=today_str())),
+               lambda: eastmoney_stock_moneyflow(symbol, limit=120, as_of=today_str())),
               ("sina_daily_kline",
-               lambda: sina_kline(symbol, datalen=5, scale=240)),
+               lambda: sina_kline(symbol, datalen=120, scale=240)),
               ("sina_moneyflow_rank",
                lambda: sina_moneyflow_rank(num=5)),
               ("sina_moneyflow_history",
