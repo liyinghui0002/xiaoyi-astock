@@ -186,7 +186,7 @@ class UnitBase:
                                "cycle": self.cycle, "run_id": run_id,
                                "last_run_status": last[0]["status"] if last else None}
         if run_id:
-            for box in ("recommend", "candidate", "watch", "track", "failed", "risk", "exit", "reentry"):
+            for box in ("recommend", "candidate", "watch", "track", "failed", "risk", "exit", "reentry", "history"):
                 rows = self.store.box_events(box, run_id=run_id, limit=limit)
                 if rows:
                     out[box] = [{
