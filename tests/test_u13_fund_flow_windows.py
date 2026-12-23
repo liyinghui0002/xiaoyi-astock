@@ -31,6 +31,17 @@ class U13FundFlowWindowTests(unittest.TestCase):
         self.assertEqual(result["windows"]["3"]["available_trading_days"], 3)
         self.assertEqual(result["windows"]["20"]["net_amount"], 500.0)
 
+    def test_net_windows_can_be_complete_when_provider_has_no_turnover_amount(self):
+        data = rows(20)
+        for row in data:
+            row["turnover_amount"] = None
+        result = aggregate_fund_flow_windows(data, "2024-08-20T23:59:59+08:00")
+        self.assertEqual(result["windows"]["20"]["status"], "complete")
+        self.assertEqual(result["windows"]["20"]["net_amount"], 500.0)
+        self.assertIsNone(result["windows"]["20"]["turnover_amount"])
+        self.assertIsNone(result["windows"]["20"]["net_pct_of_turnover"])
+        self.assertEqual(result["windows"]["20"]["turnover_missing_days"], 20)
+
     def test_missing_history_is_unknown_not_zero(self):
         result = aggregate_fund_flow_windows(
             rows(7), "2024-08-20T23:59:59+08:00")
