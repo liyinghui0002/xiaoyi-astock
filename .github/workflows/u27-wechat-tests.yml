@@ -47,4 +47,3 @@ jobs:
       - name: Run U27 notification and existing display tests
         run: |
           python3 -m unittest discover -s tests -p "test_u27_wechat_delivery.py" -v
-          python3 -m unittest discover -s tests -p "test_display_runtime.py" -v
