@@ -1257,3 +1257,8 @@ U26在已有推荐案例和后续表现追踪基础上，逐步扩展：
 - 组合验证可使用临时集成分支；集成测试结果不能替代各PR独立验收。所有CI必须绑定实际tested SHA。
 - 本次：PR #35原分支基于main旧共同祖先，main领先21个提交且双方有同路径修改；恢复分支以main SHA `fe87b9cc9e9bc578a86ea241f0def27126b9611d` 与PR #35 HEAD `06a63345eff9f3f3acbc979ff72335cfa6e43a8b` 建立双父提交，保留main已有U28和点时回放改动，并叠加PR #35的单元整改。恢复分支：`gpt/pr35-mainline-integration-20261223`。PR #40仍是该父线的子PR，须在父线验证后再重建。
 - U28继续作为独立研究运行单元保留在运行注册UNITS中，但不进入正式27单元PLANNED统计；U28调度组保持独立，不并入U01-U27正式完成率。
+
+
+### 历史回放的外部来源边界
+
+历史as_of回放期间，公告、新闻、资金、分钟和其他外部来源只能通过ReplayContext读取已注入且时间戳有效的source fixture；缺少fixture时标记missing_or_blocked，不允许实时网络回退。公告实际披露时间、source_available_at和collected_at分别保存；缺少披露时间的记录进入pending，不用采集日代替披露日。
