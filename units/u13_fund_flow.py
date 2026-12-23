@@ -243,6 +243,8 @@ class U13FundFlow(UnitBase):
                                  "collected_at": market.get("collected_at")} if market else None,
                     "flow_fact_ref": {"kind": "fund_flow_daily",
                                       "data_date": flow_fact.get("data_date")} if flow_fact else None,
+                    "rank_fact_ref": {"kind": "fund_flow_rank_intraday", "data_date": target_date}
+                                     if rank_fact_ref else None,
                     "data_limitation": "成交额/换手/VWAP为量价代理；3/5/10/20日资金窗只有fund_flow_daily完整事实存在时才有效",
                 },
                 "source_ids": ["fact:market_all", "fact:fund_flow_daily", "fact:fund_flow_rank_intraday", "tencent_minute"],

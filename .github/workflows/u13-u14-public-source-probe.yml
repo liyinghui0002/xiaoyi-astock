@@ -53,5 +53,6 @@ jobs:
                       print(f"{name}_first_date={rows[0].get('data_date') or rows[0].get('day')}")
               except Exception as exc:
                   print(f"{name}_status=unavailable")
-                  print(f"{name}_error_type={type(exc).__name__}")\n                  print(f"{name}_error_detail={str(exc)[:240]}")
+                  print(f"{name}_error_type={type(exc).__name__}")
+                  print(f"{name}_error_detail={str(exc)[:240]}")
           PY
