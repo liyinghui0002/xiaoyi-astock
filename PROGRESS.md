@@ -453,7 +453,7 @@
 - **新增测试**：`tests/test_pit_backtest_engine.py`覆盖数据模式、事后采集、未知/未来可用时间、未来代码、date_only代理、标签时序、值哈希、重复版本、manifest篡改和网络阻断；`tests/test_replay_context.py`增加旧绕过口和时间回退回归。
 - **当前验证状态**：workflow `PIT backtest mechanism CI`已创建，等待Actions针对本分支精确HEAD运行；在读取run/job/测试数量前不报通过。
 - **明确未完成**：U01/U03/U06单元适配、点时全市场universe/退市/ST/历史板块成员、公告/舆情/资金多源时间线、成本与涨跌停成交模型、purged walk-forward和样本外评估。
-- **前轮结果降级**：QTrade七股Run 51196297580只保留为事后探索；因当时使用`require_collected_by_asof=False`、人为把历史日期15:00写成source_available_at、使用2026代码基线且缺完整点时universe，不能称严格盲测/历史系统能力证明。详见E-54与机制说明。
+- **前轮结果降级**：QTrade七股Run 51196297580只保留为事后探索；因当时使用`require_collected_by_asof=False`、人为把历史日期15:00写成source_available_at、使用2026代码基线且缺完整点时universe，不能称严格盲测/历史系统能力证明。详见E-66与机制说明。
 
 ### 十二-J验证回执补充（2026-12-23）
 
@@ -484,7 +484,7 @@
 
 - **回放范围**：大众交通600611（2024-07-16）、四川长虹600839（2024-08-19）、拓维信息002261（2024-08-23）、常山北明000158（2024-09-18）、日出东方603366（2024-11-20）、葫芦娃605199（2024-11-26）、九阳股份002242（2025-11-13）；每只股票锚点前后各20个交易日，共287个股票—交易日样本、170个唯一数据日。
 - **数据与运行**：QTrade 2022—2026五个年度分片5,226,804行，SHA逐文件校验，覆盖4,422只证券；修订后Run 51208775853 / Job 158169875192 SUCCESS；代码SHA 0669108a084e3bce24cf14f14cc78cec048a1b8e；U03/U06各170次mode=test运行全部success；artifact 17611770304（含回放报告与proxy_outcome_labels.jsonl）。
-- **时间纪律**：QTrade声明historical_pit_certified=false且historical_available_at=null；170个截面全部PROXY_RECONSTRUCTION，STRICT_ARCHIVED=0、PUBLIC_RECONSTRUCTION=0。每个数据日D的收盘数据仅按显式假设在下一交易日09:30可用，策略as_of为下一交易日09:35。信号日收盘价早于决策时点，旧版前向收益因此按E-62降级为retrospective，不作为可执行收益。
+- **时间纪律**：QTrade声明historical_pit_certified=false且historical_available_at=null；170个截面全部PROXY_RECONSTRUCTION，STRICT_ARCHIVED=0、PUBLIC_RECONSTRUCTION=0。每个数据日D的收盘数据仅按显式假设在下一交易日09:30可用，策略as_of为下一交易日09:35。信号日收盘价早于决策时点，旧版前向收益因此按E-98降级为retrospective，不作为可执行收益。
 - **修订后的入场/标签规则**：缺少09:35分钟成交价时，以决策所在交易日收盘价作为延迟入场代理；T+1/T+3/T+5/T+10/T+20从入场后的下一交易日收盘开始计算；label_available_at为结果结束后下一交易日09:30。它不是实际09:35成交价，实际入场仍需分钟数据。
 - **OutcomeLabel代理面板**：共1,435条PROXY_RECONSTRUCTION标签，T+1/T+3/T+5/T+10/T+20各287条；PIT时间验证1,435 accepted、0 rejected；evaluation_as_of=2026-11-20T23:59:59+08:00。标签只写独立artifact，不写validated OutcomeLabel ledger，不进入U26学习。
 - **锚点结果**（延迟收盘入场代理；百分比，不含成本/滑点）：
@@ -501,14 +501,14 @@
 
 - **T+20波动区间**：MFE/MAE分别为大众交通+129.92%/-4.71%，四川长虹+9.50%/-5.99%，拓维信息+34.81%/-5.57%，常山北明+176.36%/+2.76%，日出东方+75.82%/+0.23%，葫芦娃+61.08%/-1.92%，九阳股份+3.94%/-16.43%。
 - **结果解释边界**：这是七只目标股、当前规则反事实、QTrade代理日线下的价格路径观察，不是组合净值或策略胜率；未计交易成本、滑点、涨跌停可成交、停牌、仓位与止损；U06缺历史换手率/流通市值，故只报告硬门排名，不解释分数；U03成交额排名不是主力净流入或真实资金承接。
-- **旧结果处理**：Run 51202798407的单元运行回执仍可作为历史代码运行证据，但其以D日收盘价入场的前向收益数字已被本次延迟入场结果替代；错误原因与修复见ERRORS E-62。首轮sqlite3.Row中断仍见E-57。
+- **旧结果处理**：Run 51202798407的单元运行回执仍可作为历史代码运行证据，但其以D日收盘价入场的前向收益数字已被本次延迟入场结果替代；错误原因与修复见ERRORS E-98。首轮sqlite3.Row中断仍见E-93。
 - **分支边界**：仅研究分支与PR #38 Draft；未合并main、未修改生产状态库、shared_pool、schedule或真实交易行为。
 
 ## 二十三、2026-12-23 PIT机制与七股多单元回测同步进展
 
 - **当前工作分支**：gpt/pit-backtest-mechanism-20261223；本轮多单元回放所用代码SHA 310c10567e5b688f700c86f0913e3fb48bd2f36d（后续提交仅同步文档与PR说明）。
 - **PR #38**：Draft/open/未合并；main未变更；没有修改生产schedule、生产state.sqlite或shared_pool。
-- **旧七股回测结论已纠正**：Run 51196297580因事后采集、伪造15:00可用时间、当前代码回放历史等问题，降级为RETROSPECTIVE_EXPLORATION_ONLY，登记ERRORS.md E-54；不得引用为盲测成绩。
+- **旧七股回测结论已纠正**：Run 51196297580因事后采集、伪造15:00可用时间、当前代码回放历史等问题，降级为RETROSPECTIVE_EXPLORATION_ONLY，登记ERRORS.md E-66；不得引用为盲测成绩。
 - **PIT基础机制**：STRICT_ARCHIVED/PUBLIC_RECONSTRUCTION/PROXY_RECONSTRUCTION；historical_code/current_rules_counterfactual；来源发布时间、可用时间、采集时间、单元实际消费receipt分离；OutcomeLabel独立追加账本、未来标签不可见、U26只消费证据标签。
 - **U03/U06回放**：七股T-20至T+20，170个唯一as_of截面，修订后Run 51208775853 SUCCESS；生成1,435条延迟入场代理OutcomeLabel（五个期限各287条，时间验证全通过），但不进入正式学习账本。使用QTrade 4,422只覆盖集代理数据，不是完整A股历史股票池，也不证明历史系统当时已采集。
 - **U10/U11/U12/U13多单元回放**：七股7个锚点+605199盘后追踪，共8个as_of切片、32次独立mode=test运行；最新复核Run 51209933444 SUCCESS；每切片7/7目标代码齐全；9/9未来证据排除检查通过；artifact 17611341870。
