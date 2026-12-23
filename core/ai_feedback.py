@@ -14,9 +14,21 @@ from pathlib import Path
 from typing import Any
 
 REQUIRED = (
-    "feedback_id", "provider", "model", "model_version", "unit_id",
+    "feedback_id", "ai_id", "provider", "model", "model_version", "unit_id",
     "unit_run_id", "strategy_version", "as_of", "submitted_at",
     "output_scope", "selection_output", "raw_opinion",
+)
+FORBIDDEN_PRIVATE_KEYS = {
+    "api_key", "apikey", "access_token", "refresh_token", "token",
+    "password", "secret", "authorization", "cookie", "cost_basis",
+    "avg_cost", "holding_quantity", "position_quantity", "position_qty",
+    "shares_held", "private_notes", "account_id", "account_number",
+    "broker_account", "portfolio", "holdings", "position",
+}
+FORBIDDEN_PRIVATE_KEY_PARTS = (
+    "apikey", "accesstoken", "refreshtoken", "password", "secret",
+    "authorization", "costbasis", "holding", "position", "private",
+    "account", "portfolio",
 )
 LIST_FIELDS = ("candidates", "replacement_suggestions", "bull_reasons",
                "bear_reasons", "evidence_refs", "fact_ids")
@@ -46,13 +58,29 @@ def _contains_forbidden_output(value: Any) -> bool:
     return False
 
 
+def _contains_forbidden_private(value: Any) -> bool:
+    """Reject private-position and credential fields anywhere in the record."""
+    if isinstance(value, dict):
+        for key, child in value.items():
+            normalized = "".join(ch for ch in str(key).lower() if ch.isalnum())
+            exact = {"".join(ch for ch in item if ch.isalnum())
+                     for item in FORBIDDEN_PRIVATE_KEYS}
+            if normalized in exact or any(part in normalized for part in FORBIDDEN_PRIVATE_KEY_PARTS):
+                return True
+            if _contains_forbidden_private(child):
+                return True
+    elif isinstance(value, list):
+        return any(_contains_forbidden_private(item) for item in value)
+    return False
+
+
 def _content_digest(row: dict[str, Any]) -> str:
     content = dict(row)
     content.pop("content_sha256", None)
     return hashlib.sha256(_canonical(content).encode("utf-8")).hexdigest()
 
 
-def _validate(record: dict[str, Any]) -> dict[str, Any]:
+def _validate(record: dict[str, Any], *, authenticated_ai_id: str) -> dict[str, Any]:
     if not isinstance(record, dict):
         raise TypeError("feedback record must be a dict")
     missing = [key for key in REQUIRED if not str(record.get(key, "")).strip()]
@@ -60,6 +88,22 @@ def _validate(record: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("missing required fields: " + ", ".join(missing))
     clean = dict(record)
     clean.pop("content_sha256", None)
+    ai_id = str(clean["ai_id"]).strip()
+    trusted_ai_id = str(authenticated_ai_id or "").strip()
+    if not trusted_ai_id or ai_id != trusted_ai_id:
+        raise ValueError("ai_id must match the authenticated adapter identity")
+    if len(ai_id) > 80 or not all(ch.isalnum() or ch in "_.-" for ch in ai_id):
+        raise ValueError("invalid ai_id")
+    unit_id = str(clean["unit_id"]).strip().lower().replace("-", "_")
+    if unit_id == "u08" or unit_id.startswith("u08_"):
+        raise ValueError("U08 private Position-T data is forbidden")
+    clean["unit_id"] = unit_id
+    if _contains_forbidden_private(clean):
+        raise ValueError("feedback contains private-position or credential fields")
+    if not isinstance(clean["raw_opinion"], str):
+        raise TypeError("raw_opinion must be a string")
+    if len(clean["raw_opinion"]) > 20000:
+        raise ValueError("raw_opinion exceeds the 20000-character limit")
     if clean["output_scope"] != "unit_research_only":
         raise ValueError("output_scope must be unit_research_only; AI outputs are not user recommendations")
     if not isinstance(clean["selection_output"], (dict, list)):
@@ -98,9 +142,14 @@ def _load_verified(line: str, line_no: int) -> dict[str, Any]:
     return row
 
 
-def append_feedback(path: str | Path, record: dict[str, Any]) -> dict[str, Any]:
-    """Append one immutable per-unit AI research result; identical retries are idempotent."""
-    clean = _validate(record)
+def append_feedback(path: str | Path, record: dict[str, Any], *,
+                    authenticated_ai_id: str) -> dict[str, Any]:
+    """Append one immutable result; authenticated_ai_id must come from trusted adapter auth.
+
+    This validates an identity supplied by the trusted caller; it is not itself an
+    authentication service or an external network endpoint.
+    """
+    clean = _validate(record, authenticated_ai_id=authenticated_ai_id)
     digest = _content_digest(clean)
     clean["content_sha256"] = digest
     line = _canonical(clean) + "\n"
@@ -132,7 +181,8 @@ def append_feedback(path: str | Path, record: dict[str, Any]) -> dict[str, Any]:
             "content_sha256": digest}
 
 
-def read_feedback(path: str | Path, *, unit_id: str | None = None) -> list[dict[str, Any]]:
+def read_feedback(path: str | Path, *, unit_id: str | None = None,
+                  ai_id: str | None = None) -> list[dict[str, Any]]:
     """Read original AI outputs in append order; optionally filter one Xiaoyi unit."""
     target = Path(path)
     if not target.exists():
@@ -143,7 +193,8 @@ def read_feedback(path: str | Path, *, unit_id: str | None = None) -> list[dict[
             if not line.strip():
                 continue
             row = _load_verified(line, line_no)
-            if unit_id is None or row.get("unit_id") == unit_id:
+            if ((unit_id is None or row.get("unit_id") == unit_id)
+                    and (ai_id is None or row.get("ai_id") == ai_id)):
                 rows.append(row)
     return rows
 
@@ -279,13 +330,15 @@ def build_unit_comparison(feedback: dict[str, Any],
     }
     unit_symbols = set().union(*unit_by_box.values()) if unit_by_box else set()
     xiaoyi_run_id = (unit_record or {}).get("run_id")
-    comparison_seed = "|".join((str(feedback.get("feedback_id") or ""),
+    comparison_seed = "|".join((str(feedback.get("ai_id") or ""),
+                                 str(feedback.get("feedback_id") or ""),
                                  str(xiaoyi_run_id or "no-unit-output"),
                                  str(fb_snapshot or ""), str(unit_snapshot or "")))
     comparison_id = hashlib.sha256(comparison_seed.encode("utf-8")).hexdigest()
     return {
         "comparison_id": comparison_id,
         "feedback_id": feedback.get("feedback_id"),
+        "ai_id": feedback.get("ai_id"),
         "provider": feedback.get("provider"),
         "model": feedback.get("model"),
         "model_version": feedback.get("model_version"),
