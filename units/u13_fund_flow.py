@@ -110,23 +110,23 @@ class U13FundFlow(UnitBase):
                       for r in flow_records if r.get("symbol") and r.get("data_date")}
             for symbol in fetch_targets:
                 daily_rows = []
-                sina_error = None
+                eastmoney_error = None
                 try:
-                    daily_rows = sources.sina_stock_moneyflow_history(
-                        symbol, limit=int(p.get("flow_history_limit", 120)))
+                    daily_rows = sources.eastmoney_stock_moneyflow(
+                        symbol, limit=int(p.get("flow_history_limit", 120)), as_of=target_date)
                 except (sources.FetchError, ValueError, TypeError) as exc:
-                    sina_error = type(exc).__name__
-                provider = "sina_stock_moneyflow_history" if daily_rows else None
+                    eastmoney_error = type(exc).__name__
+                provider = "eastmoney_stock_moneyflow" if daily_rows else None
                 if not daily_rows:
                     try:
-                        daily_rows = sources.eastmoney_stock_moneyflow(
-                            symbol, limit=int(p.get("flow_history_limit", 120)), as_of=target_date)
-                        provider = "eastmoney_stock_moneyflow" if daily_rows else None
+                        daily_rows = sources.sina_stock_moneyflow_history(
+                            symbol, limit=int(p.get("flow_history_limit", 120)))
+                        provider = "sina_stock_moneyflow_history" if daily_rows else None
                     except (sources.FetchError, ValueError, TypeError) as exc:
-                        flow_fetch_failed[symbol] = f"sina:{sina_error or 'empty'};eastmoney:{type(exc).__name__}"
+                        flow_fetch_failed[symbol] = f"eastmoney:{eastmoney_error or 'empty'};sina:{type(exc).__name__}"
                 if not daily_rows:
                     if symbol not in flow_fetch_failed:
-                        flow_fetch_failed[symbol] = f"sina:{sina_error or 'empty'};eastmoney:empty"
+                        flow_fetch_failed[symbol] = f"eastmoney:{eastmoney_error or 'empty'};sina:empty"
                     continue
                 # Keep one declared provider per symbol/date to avoid duplicate-day aggregation.
                 for key in [key for key in merged if key[0] == symbol]:
@@ -140,7 +140,7 @@ class U13FundFlow(UnitBase):
                     merged[key] = normalized
                 flow_fetch_ok.append(symbol)
                 flow_provider_by_symbol[symbol] = provider
-                if provider == "eastmoney_stock_moneyflow":
+                if provider == "sina_stock_moneyflow_history":
                     flow_fetch_fallback.append(symbol)
             fetched_at = now_sh().isoformat()
             for record in merged.values():
@@ -158,7 +158,7 @@ class U13FundFlow(UnitBase):
             uncovered_selected = sorted(set(all_flow_targets) - set(covered_selected))
             flow_quality = {
                 "status": "ok" if not uncovered_selected and not flow_fetch_failed else "partial",
-                "source": "sina_history_with_eastmoney_fallback",
+                "source": "eastmoney_with_sina_fallback",
                 "provider_by_symbol": flow_provider_by_symbol,
                 "flow_definition": "provider_specific_main_order_net_estimate",
                 "symbols_in_selected_universe": len(all_flow_targets),
@@ -172,7 +172,7 @@ class U13FundFlow(UnitBase):
                 "fallback_symbols_this_run": flow_fetch_fallback,
                 "failed_symbols": flow_fetch_failed,
                 "records": len(flow_records),
-                "limitation": "新浪历史为主、东财历史为回退；两者均为供应商订单分类估算，新浪无可靠成交额字段时净额窗口可计算但成交额占比保持UNKNOWN",
+                "limitation": "东财历史优先提供净额与成交额；接口不可用时回退新浪大/超大单历史，新浪缺少可靠成交额字段时净额窗口可计算但成交额占比保持UNKNOWN",
             }
             flow_ref = facts.write_fact(
                 "fund_flow_daily", flow_records, quality=flow_quality,
