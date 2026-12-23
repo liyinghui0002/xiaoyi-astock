@@ -1,8 +1,8 @@
-"""Append-only storage for external-AI per-unit research, never recommendations.
+"""Append-only research outputs from external AIs running Xiaoyi unit logic.
 
-External AIs consume authorized shared_pool facts, independently apply the
-specified small-unit logic, and submit research candidates/observations only.
-Records are kept in U26's comparison ledger and are not business-unit outputs.
+The U26 ledger is a comparison pool partitioned by unit_id, not a recommendation
+pool and never shared_pool. Each AI reads shared_pool facts read-only and submits
+its own per-unit selection output without voting, merging, or overriding units.
 """
 from __future__ import annotations
 
@@ -14,11 +14,12 @@ from pathlib import Path
 from typing import Any
 
 REQUIRED = (
-    "feedback_id", "provider", "model", "model_version", "strategy_version",
-    "unit_id", "run_id", "output_mode", "as_of", "submitted_at", "raw_opinion",
+    "feedback_id", "provider", "model", "model_version", "unit_id",
+    "unit_run_id", "strategy_version", "as_of", "submitted_at",
+    "output_scope", "selection_output", "raw_opinion",
 )
-LIST_FIELDS = ("candidates", "observations", "replacement_suggestions",
-               "bull_reasons", "bear_reasons", "evidence_refs")
+LIST_FIELDS = ("candidates", "replacement_suggestions", "bull_reasons",
+               "bear_reasons", "evidence_refs", "fact_ids")
 
 
 class FeedbackConflictError(ValueError):
@@ -35,21 +36,15 @@ def _validate(record: dict[str, Any]) -> dict[str, Any]:
         raise TypeError("feedback record must be a dict")
     missing = [key for key in REQUIRED if not str(record.get(key, "")).strip()]
     if missing:
-        raise ValueError("missing required feedback fields: " + ", ".join(missing))
+        raise ValueError("missing required fields: " + ", ".join(missing))
     clean = dict(record)
-    if clean["output_mode"] != "research_only":
-        raise ValueError("external AI output_mode must be research_only")
-    # External AIs may discover and compare candidates, but may not issue
-    # recommendations or user-facing buy/sell instructions.
-    if clean.get("recommendations") not in (None, []):
-        raise ValueError("external AI recommendations are prohibited")
-    if clean.get("recommendation") not in (None, ""):
-        raise ValueError("external AI recommendation field is prohibited")
-    if clean.get("action") not in (None, "", "observe", "research"):
-        raise ValueError("external AI action must be observe/research only")
-    clean["recommendations"] = []
-    # Hash is storage metadata, never trusted as caller-supplied opinion content.
     clean.pop("content_sha256", None)
+    if clean["output_scope"] != "unit_research_only":
+        raise ValueError("output_scope must be unit_research_only; AI outputs are not user recommendations")
+    if clean.get("user_recommendation") not in (None, False, "", []):
+        raise ValueError("AI participation outputs must not contain user recommendations")
+    if not isinstance(clean["selection_output"], (dict, list)):
+        raise TypeError("selection_output must be a dict or list")
     for key in LIST_FIELDS:
         value = clean.get(key, [])
         if not isinstance(value, list):
@@ -65,16 +60,11 @@ def _validate(record: dict[str, Any]) -> dict[str, Any]:
         raise TypeError("result_linkage must be a dict")
     if clean["review_status"] not in ("pending", "reviewed", "absorbed", "not_adopted"):
         raise ValueError("invalid review_status")
-    # Preserve original text and structured fields as submitted; no synthesis here.
     return clean
 
 
 def append_feedback(path: str | Path, record: dict[str, Any]) -> dict[str, Any]:
-    """Append one immutable per-unit research result; identical retries are idempotent.
-
-    The caller stores this in U26's multi-AI comparison ledger, keyed by unit_id.
-    A conflicting retry with the same feedback_id is rejected, never overwritten.
-    """
+    """Append one immutable per-unit AI research result; identical retries are idempotent."""
     clean = _validate(record)
     payload = _canonical(clean)
     digest = hashlib.sha256(payload.encode("utf-8")).hexdigest()
@@ -108,8 +98,8 @@ def append_feedback(path: str | Path, record: dict[str, Any]) -> dict[str, Any]:
             "content_sha256": digest}
 
 
-def read_feedback(path: str | Path) -> list[dict[str, Any]]:
-    """Read feedback in append order without modifying or consolidating it."""
+def read_feedback(path: str | Path, *, unit_id: str | None = None) -> list[dict[str, Any]]:
+    """Read original AI outputs in append order; optionally filter one Xiaoyi unit."""
     target = Path(path)
     if not target.exists():
         return []
@@ -119,7 +109,9 @@ def read_feedback(path: str | Path) -> list[dict[str, Any]]:
             if not line.strip():
                 continue
             try:
-                rows.append(json.loads(line))
+                row = json.loads(line)
             except json.JSONDecodeError as exc:
                 raise ValueError(f"invalid feedback JSONL at line {line_no}") from exc
+            if unit_id is None or row.get("unit_id") == unit_id:
+                rows.append(row)
     return rows
