@@ -544,3 +544,23 @@
 - 七股锚点换手率：大众交通27.11%、拓维信息9.22%、四川长虹7.60%、常山北明22.20%、日出东方21.87%、葫芦娃3.67%、九阳股份3.85%；Qlib circ_mv可提供万元口径nmc。
 - 002467 12-21 AkShare换手率38.04% vs U13记录38.04068%，成交额差0.03元，涨幅6.47% vs 6.468%。
 - **U06边界**：目前只有7只目标股补齐turnover+nmc，不能重算全市场U06分数/排名；下一步先做target-only partial诊断，再评估U14增加Eastmoney历史turnover可选来源。见E-69。
+
+
+## U06七股条件评分诊断（2026-12-23）
+
+- 运行：U06 target-only conditional diagnostic Run 51222872409 SUCCESS；Artifact 17616557279；JSON SHA256 2f689d47330a0143c46348e6876c814b3418f1bd64c932f9737822e5cea61942。
+- 方法：先使用QTrade 4,422证券代理全市场硬门排名，只有rank<=40目标才进入U06评分；随后调用实际U06DemonRadar.analyze（mode=test，直接函数调用，不执行UnitBase.run、不写state.sqlite/state.test.sqlite/shared_pool）。评分字段来自AkShare换手率与Qlib circ_mv。
+- 结果（条件重建分数，不是历史实际运行回执）：
+
+| 股票 | 全市场硬门排名 | 条件分数 | U06箱体 |
+|---|---:|---:|---|
+| 大众交通 | 10 | 79.9 | recommend |
+| 拓维信息 | 20 | 49.6 | watch |
+| 四川长虹 | 15 | 47.1 | watch |
+| 常山北明 | 14 | 71.6 | recommend |
+| 日出东方 | 74 | 未评分（未进Top40） | — |
+| 葫芦娃 | 39 | 43.0 | watch |
+| 九阳股份 | 35 | 39.7 | pending |
+
+- **解释边界**：6只通过QTrade代理全市场Top40门，获得U06条件分数；日出东方虽在单股隔离假设下可得到高分，但全市场硬门排名74，真实全市场流程不会评分，故正确排除。该分数调用了实际U06 analyze方法，但没有UnitBase完整运行，也不是全市场分数排序；所有数据仍为PROXY_RECONSTRUCTION。
+- 首轮忽略Top40上游门的孤立分数已按E-71降级，不引用其日出东方recommend结果。
