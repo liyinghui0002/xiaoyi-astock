@@ -59,3 +59,10 @@ The exporter now checks for optional Qlib daily features: turnover_rate, turnove
 The official [Tushare daily_basic documentation](https://tushare.pro/document/2?doc_id=32) states that daily_basic updates during 15:00–17:00; turnover_rate is based on unlimited circulating shares, turnover_rate_f on free float, float_share/free_share are in 10,000 shares, and circ_mv is in 10,000 CNY. This supports field units and definitions, but not the exact historical availability of the retrospective Qlib snapshot. The exporter therefore keeps the evidence mode PROXY_RECONSTRUCTION and does not silently upgrade source availability.
 
 U06 can consume a direct turnover_rate or a validated float_share-derived equivalent, and circ_mv in 10,000 CNY as nmc. It must not substitute turnover_rate_f for turnover_rate without an explicit policy decision. If the optional fields are absent or fail consistency checks, U06 keeps the corresponding fields unavailable and does not invent a score.
+
+
+## Optional U06 daily-basic field result (Run 51220692028)
+
+- Latest optional-field export Run 51220692028 SUCCESS; Artifact 17616346297; ZIP digest sha256:697729a4192ab6ad1e5dbafd92de748c601f31d859eec0471dcce41edc009e3b; compact JSON SHA256 db2e3164fb4177dbf5eebb650c1efc482cebc37da7c9551503211bfa8d2f4ef3.
+- All seven targets have circ_mv and total_mv, but turnover_rate, turnover_rate_f, float_share and free_share are null for 7/7 targets. The archive therefore cannot supply a reliable U06 turnover rate.
+- U06 may receive circ_mv as nmc in 10,000 CNY units after verifying its unit mapping; turnover remains UNKNOWN. Do not derive turnover from volume/circ_mv or use zero as a complete score. See xiaoyi ERRORS.md E-65.
