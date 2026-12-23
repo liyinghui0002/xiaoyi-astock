@@ -307,3 +307,25 @@
 - **修复**：`sources.bulletins`在ReplayContext激活时只调用`replay.fetch_text`读取带source_available_at/collected_at的fixture，禁止网络回退；普通运行仍使用公开HTTP。U10统一提取六位证券代码。披露时间缺失的公告保留pending，不伪造published_at。
 - **验证**：恢复父线HEAD `74ead341a34149bee85efed111d655f0167baa99`，Actions Run `51221673366` / Job `158212979685` 114/114 SUCCESS；U28独立回放Run `51221673321` / Job `158212980129` 114/114 SUCCESS。
 - **防复发**：历史模式所有外部源必须经ReplayContext fixture；缺fixture必须阻断网络并记录missing_or_blocked。source URL必须按接口契约归一化并有回归测试。
+
+
+## E-55：普通分组 watchdog 将“有回执”误判为“全部完成”（2026-12-23）
+- **现象**：catchup_plan读取当日普通分组回执时，只要发现group名称和时间戳就登记为已运行；没有检查组内每个预期单元的实际状态。部分失败、缺失回执或not_implemented可能被错误地去重，导致失败工作不再补跑。
+- **附加风险**：watchdog把多个计划组的单元合并成一个回执列表；若只看总回执存在性，不能正确区分哪些组成功、哪些组失败。
+- **根因**：将调度/执行回执存在等同于业务单元完成；完成判定没有按蓝图分组映射到预期单元。
+- **修复候选（隔离分支）**：新增逐组逐单元回执校验。仅success/skipped且无error的完整终态可以抑制补跑；缺少回执、failed、not_implemented及其他非终态继续允许补跑。watchdog聚合回执按catchup_plan拆分核验；U28保留原有数据质量门。
+- **回归测试**：新增5项测试，覆盖部分失败、缺失回执、未实现单元、test模式及watchdog成功/失败分组去重。测试尚未在GitHub Actions执行；不得宣称通过。
+- **影响边界**：未修改生产main、cron、共享运行状态、U01-U28业务逻辑、评分阈值或U08私有数据；当前只在gpt/watchdog-receipt-validity-20261223隔离分支。
+- **后续**：先运行PR CI并读取日志；若失败按根因修复。确认main无冲突、测试通过后再按用户授权推进合并。全局concurrency: xiaoyi-runtime与逐单元串行执行暂不改动，避免在尚未完成runtime-data单写者设计前引入并发覆盖风险。
+
+
+### E-55修复验证状态更新（2026-12-23）
+- 更正此前“测试尚未在GitHub Actions执行”的阶段性记录：后续已新增独立定向测试workflow。
+- Actions Run 51217242666 / Job 158198164836 SUCCESS；日志明确显示5 passed in 0.64s。
+- 这只证明新增回归用例通过，不证明完整仓库测试、生产schedule或跨workflow运行状态已验收。
+- PR #41仍为Draft；未合并main，未触碰runtime-data。下一步为代码审查和主线合并前复核。
+
+
+### E-55最新复验补充
+- Actions Run 51217413402 / Job 158198729564：SUCCESS，5 passed in 0.14s；源代码与测试内容与此前成功run一致。
+- workflow触发范围收窄后，最新仅workflow配置提交c303787d0b48fff39bc976bb19d381ded985f773未发现独立run；不得把该配置变更本身称为已验证。
