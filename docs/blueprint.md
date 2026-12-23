@@ -1509,3 +1509,10 @@ U26可长期建立每个AI/模型/版本的能力画像，按unit_id和市场环
 - PR #52：watchdog终态回执与补跑验证，基于PR #42父线，Draft。
 - PR #55：research模式fail-closed修复，基于PR #42父线，Draft；外部AI研究沙箱未完成前不得开放自动调用。
 - PR #38/#39/#54：PIT基础、总体蓝图和多AI统一采集架构仍为Draft，需按父子依赖审查，不擅自合并。
+
+
+### 27.14.5 watchdog数据生产者与消费者顺序（E-104，2026-12-23）
+- 生产日志Run 51236032767显示，watchdog catchup_plan为premarket/daily/prelayout/intraday；原组展开顺序导致U28先使用fact_date=2026-12-22，U14随后才采集12月23日全市场5583只。部分日频策略和U16预热也可能先消费旧快照。
+- PR #56新增watchdog_unit_order：若本轮包含U14，先执行公共事实生产者；U28放在U14之后；U16预热放在策略组之后。该排序不设置跨单元成功门禁，单元失败隔离继续有效。
+- 验证：PR #56 Actions Run 51240029378 / Job 158273946420，118/118 tests SUCCESS；PR仍Draft，未合并main。
+- U28的当日完成判定仍必须要求fact_date等于当日、broad_path_status为ready/warming_up且快照写入行数大于0；U14失败时旧快照不得被记作当日有效观察。
