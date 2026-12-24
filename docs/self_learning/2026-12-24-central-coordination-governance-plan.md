@@ -97,3 +97,27 @@ GPT接手#68的只读治理观测层规划与阶段推进，不另开重复任�
 - #67 HEAD 866bc04，68/68 SUCCESS，默认关闭，取代旧#59方向。
 - #69治理观测首版代码/工作流HEAD 460b7f3，56/56 SUCCESS，Ready/mergeable但未合并。
 - CI通过只证明对应分支测试通过；生产运行、runtime-data跨workflow回读和通知送达仍分别验收。
+
+## 2026-12-24 续接复核：精确PR HEAD、CI、Review与认领状态
+
+本次重新读取7个PR元数据、各自精确head SHA、对应workflow run/job、review列表及Issue #68评论。
+
+| PR | 精确HEAD | Run / Job | 测试结果 | 当前状态 |
+|---|---|---|---|---|
+| #69 | `8c76e2f06b50a37ec73961dbe19553cae66f5c70` | 51552946599 / 159329171717 | 56/56 SUCCESS，job日志确认 | Ready；main base；mergeable；未合并 |
+| #62 | `7db01d098774ab424ace29c62648199ec2586dd5` | 51536906806 / 159276252825 | 53/53 SUCCESS | Draft；独立main分支 |
+| #63 | `10c745dd0d7b9b88ac0e2cd221346293ced09e9d` | 51536933371 / 159276340559 | 70/70 SUCCESS | Draft；独立main分支 |
+| #64 | `49845ca4792739ccbed05bc162e4a5621c743e62` | 51537279692 / 159277461693 | 76/76 SUCCESS | Draft；依赖#63 |
+| #65 | `8f18564bdcd7fc7baa4d925846056e8a36231c7e` | 51538752291 / 159282273478 | 60/60 SUCCESS | Draft；依赖#62 |
+| #66 | `1aa61f789b4ca293f764aed6b90667386d91477a` | 51538827774 / 159282511415 | 74/74 SUCCESS | Draft；依赖#63 |
+| #67 | `866bc04fd4c75b492c9d3ce7474aef1a18651a59` | 51538398851 / 159281127278 | 68/68 SUCCESS | Draft；独立main分支；默认关闭，替代#59方向 |
+
+### 本次复核结论与经验
+- 七个PR当前均open、merged=false、mergeable=true；#69 Ready，其余六个仍Draft。七个PR的review submissions均为空且未请求reviewer。mergeable不是review批准。
+- #68仍open、assignees为空；认领依据是评论#8027484080的明确认领记录。报告时必须区分“评论认领”和“正式assignee指派”。
+- 对#69当前HEAD另取对应CI Run 51552946599 / Job 159329171717并读取job日志，确认Ran 56 tests / OK。#65/#66的最新HEAD回执属于push事件，不应因pull_request事件查询为空就误判为没有CI。
+- 没有失败回执，无需重跑或修代码。历史U03 JSONDecodeError仍是单独待定位项。
+- 新增执行规则：查询某SHA的CI时，按PR元数据确认head SHA后，同时核对pull_request与push事件；若无run，不能直接判定未测试。对当前HEAD优先找精确SHA对应run，再读取job步骤/日志核实测试数量。
+- 新增状态规则：PR状态至少拆分为open/merged、draft/ready、mergeable、review、CI、生产运行、跨workflow恢复七个维度；任何一个维度成功都不能代替其他维度。
+- #62/#63是独立父线；#64/#66依赖#63，#65依赖#62；#67独立但必须与旧#59去重。等待父PR review时，继续其他无依赖任务，不空等。
+- 本轮未合并任何PR，未改生产策略/阈值/cron/Secret，未启用真实通知，未触碰U08私有持仓。#69生产schedule观测和其他PR各自生产验收仍未完成。
