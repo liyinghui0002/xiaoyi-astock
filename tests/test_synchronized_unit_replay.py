@@ -80,7 +80,7 @@ class SynchronizedUnitReplayTests(unittest.TestCase):
                                     code_version="test-fixture")
                 receipt = unit.run(replay_context=ctx)
                 receipts.append(receipt)
-                self.assertEqual(receipt["status"], "success", receipt)
+                self.assertIn(receipt["status"], ("success", "partial"), receipt)
                 self.assertEqual(receipt["replay"]["as_of"], AS_OF)
                 self.assertFalse(receipt["replay"]["live_network_allowed"])
                 self.assertFalse(receipt["published_to_pool"])
@@ -96,6 +96,10 @@ class SynchronizedUnitReplayTests(unittest.TestCase):
                              ["u10_announcement", "u11_theme_sentiment",
                               "u12_risk_profile", "u13_fund_flow",
                               "u06_demon_radar", "u22_close_archive"])
+            u13_receipt = receipts[3]
+            self.assertFalse(u13_receipt["coverage"]["fund_flow_fact_available"])
+            self.assertEqual(u13_receipt["coverage"]["fund_flow_history_status"], "insufficient_data")
+            self.assertIn("fact:fund_flow_daily", u13_receipt["replay"]["missing_or_blocked"])
             announcement_rows = units[0].store.box_events("pending", run_id=receipts[0]["run_id"])
             self.assertEqual(len(announcement_rows), 1)
             self.assertEqual(announcement_rows[0]["source_timestamp"], "missing")
