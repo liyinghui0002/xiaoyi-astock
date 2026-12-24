@@ -539,3 +539,12 @@
 - 最新HEAD `10991d18163372464f7dc96fc2b699700f1bbcd9`，Run `51538587257` / Job `159281738301`：完整仓库测试60/60 SUCCESS。
 - 新增过期历史窗口终态：pick_date早于U14保留窗口的案例标记unavailable，不再无限pending/反复追加revision；缺事实或未来bar不足才保持pending。
 - PR #65仍依赖PR #62持久化修复与PR #63 U14事实；生产跨workflow回读仍待真实案例。
+
+
+## 2026-12-24最新核验：U26公共生命周期箱容器级白名单
+
+- 复核发现：`pool.public_boxes`原先只做item字段白名单，但会原样保留输入box名称，因此`raw`或`internal`容器仍可能被发布；原测试甚至把raw保留当作预期，和蓝图“共享池不发布raw”的契约冲突。
+- 最小修复：增加容器名白名单，仅允许recommend/candidate/watch/pending；raw/internal/未知box直接排除。U26消费者本身仍只读取SOURCE_BOXES，不改变案例来源和业务逻辑。
+- 回归测试：将raw/internal输入作为负向样本，必须只返回recommend；同时保留item字段白名单与缺省字段归一化测试。
+- 精确验证：代码HEAD `86f17b3274a779890460ac85f306b912ce396530`，Run `51558028897` / Job `159346004781`，60/60 SUCCESS。该HEAD之后如有文档-only提交，单独记录，不将其伪装成代码测试HEAD。
+- PR #65已准备进入Ready for review；仍依赖PR #62持久化和PR #63 U14事实。未合并main、未触碰U08、未改策略或生产runtime-data。
