@@ -56,3 +56,10 @@
 2. **质量不确定不做中央阻断**：消费者不把未经验证的事实当作新鲜数据，但仍允许使用自己的watch/track对象或其他独立事实best-effort运行，缺口明确标UNKNOWN/partial。
 3. **局部降级不放宽全组测试**：若某个单元在特定场景允许partial，只对该单元放宽；同组其他单元仍保持success断言，避免为了一个单元掩盖其他单元退化。
 4. **CI失败先读精确Job日志**：本轮71项测试中唯一失败是新鲜度收紧后测试夹具缺少source_timestamp；补齐可信时间字段后重新运行新HEAD全量测试。旧HEAD失败不覆盖新HEAD成功，也不反向把旧失败隐去。
+
+
+## 经验规则补充：跨workflow复用回执必须核验来源时间
+
+- 消费者（含watchdog）复用生产者回执时，不能只看unit status=success、data_date=今天或覆盖数量；必须同时核验source_timestamp和date_basis。
+- 同一事实新鲜度契约应在生产者、消费单元和watchdog三处一致；缺失或collection_date_unverified时应补跑/标UNKNOWN，而不是把事实冒充当日数据。
+- 补跑失败不得成为其他单元的硬门禁；补跑只改善数据供给，其他单元仍按自身可用事实独立运行。
