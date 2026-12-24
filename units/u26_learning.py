@@ -256,7 +256,12 @@ class U26Learning(UnitBase):
         if not selected:
             return {
                 "status": "skipped", "boxes": {},
-                "coverage": {"new_cases": 0, "pending_revisited": 0, "library_total": len(latest)},
+                "coverage": {
+                    "new_cases": 0, "pending_revisited": 0, "library_total": len(latest),
+                    "matured_cases": sum(1 for case in latest.values() if case.get("case_status") == "matured"),
+                    "unavailable_cases": sum(1 for case in latest.values() if case.get("case_status") == "unavailable"),
+                    "pending_cases": sum(1 for case in latest.values() if case.get("case_status") == "pending"),
+                },
                 "notes": {"reason": "无新观察案例且没有待成熟案例"},
             }
 
