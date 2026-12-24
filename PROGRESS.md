@@ -534,3 +534,11 @@
 - PR #71当前HEAD `7835bd5637da6405bd5b867849f5df574b2e6d61`，已non-force同步当前main `7b2f7ab75f738eb579b4a881b3fdb80794db387e`；compare 6 ahead / 0 behind，Ready/Open/mergeable=true，未合并。
 - 精确HEAD Run `51574185210` / Job `159399981132` SUCCESS，58/58测试通过；覆盖回执分类、continue_now、必填字段、CLI输出与安全边界。
 - 实际入口为 `python3 ci/receipt_progress.py <receipt.json>`；当前只证明项目级CLI/测试可用，不证明ChatGPT平台全局hook或跨平台后台dispatcher已接通。无生产cron、通知、U08数据或交易策略改动。
+
+
+### PR #71 当前精确HEAD回执补录（2026-12-24）
+
+- 当前HEAD 819c993fd50446384be305951187a9c64b681402。
+- Actions Run 51575123399 / Job 159403106286：SUCCESS；Job日志回读 Ran 58 tests / OK。
+- 覆盖回执验收/不验收、独立任务continue_now不阻塞、必填字段、输入类型、安全边界和CLI JSON输出。
+- PR Open/Ready for review/mergeable clean；尚无独立Review提交。生产调度、Secret、通知和策略未改。
