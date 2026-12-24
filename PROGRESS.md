@@ -534,3 +534,11 @@
 - PR #73已创建为Draft，head SHA af54ee6200fd4f28da1ee178bf0398008ff8a975，base main SHA 7b2f7ab75f738eb579b4a881b3fdb80794db387e；6个文件变更（HTTP解析、数据源schema、7项回归测试、ERRORS、PROGRESS、自我学习报告）。
 - 已回读PR详情与分支文件；GitHub显示mergeable=true，但尚未出现该精确HEAD的Actions workflow run（当前查询返回0条）。因此测试状态为PENDING，不能记为CI通过或修复上线。
 - 下一检查点：PR #73首次Actions run出现后，核对head_sha、workflow/job结论及测试日志；等待期间继续独立核查D2 afterhours liveness和D4 VWAP，不空转。
+
+
+### D2 afterhours有效回执修复候选（2026-12-24）
+
+- 复核发现：现有catchup_plan虽有15:10–23:59 afterhours补跑窗口，但对afterhours普通分组回执采用“存在即算完成”的宽松判断；watchdog补跑结果也未按四个消费者的真实输出日期统一验收。
+- 已在PR #73分支增加_afterhours_observation_complete：要求normal模式、U22/U23/U26/U27四个单元均success，且各自outputs/latest.json的data_date/day均为当日；watchdog补跑与直接afterhours回执使用同一验收条件。
+- 新增6项回归测试：四单元当日成功、任一失败、陈旧输出、test模式、陈旧afterhours回执触发补跑、当日有效输出抑制重复补跑。
+- 当前状态：代码/测试候选已写入PR #73分支，尚待精确HEAD Actions回执；未合并main、未触发生产补跑、未修改schedule/cron/Secret。GitHub schedule事件本身仍可能丢失，外部触发器需要Owner另行授权。
