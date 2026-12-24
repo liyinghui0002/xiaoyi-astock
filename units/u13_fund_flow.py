@@ -1,12 +1,38 @@
 """U13 资金行为单元（代理量价 + 3/5/10/20日点时资金账本）。"""
 from __future__ import annotations
 
+import math
 from typing import Any
 
 from core import facts, sources
 from core.clock import now_sh, today_str, trading_phase
 from core.unit import UnitBase
 from units.u13_fund_flow_windows import aggregate_fund_flow_windows
+
+def _validated_price_vs_vwap(price: Any, cum_amount: Any, cum_volume: Any,
+                             *, max_abs_pct: float = 50.0) -> tuple[float | None, str]:
+    """Return a conservative VWAP proxy only when inputs are self-consistent."""
+    try:
+        price_value = float(price)
+        amount_value = float(cum_amount)
+        volume_value = float(cum_volume)
+    except (TypeError, ValueError):
+        return None, "invalid_inputs"
+    if not all(math.isfinite(v) for v in (price_value, amount_value, volume_value)):
+        return None, "invalid_inputs"
+    if price_value <= 0 or amount_value <= 0 or volume_value <= 0:
+        return None, "invalid_inputs"
+    # Current provider contract assumes Tencent cumulative volume is in lots (手).
+    # If the assumption is wrong for a symbol, the guard below preserves UNKNOWN.
+    vwap = amount_value / (volume_value * 100.0)
+    if not math.isfinite(vwap) or vwap <= 0:
+        return None, "invalid_vwap"
+    bias = (price_value / vwap - 1.0) * 100.0
+    if not math.isfinite(bias) or abs(bias) > max_abs_pct:
+        return None, "proxy_outlier"
+    return round(bias, 2), "ok"
+
+
 
 
 class U13FundFlow(UnitBase):
@@ -227,7 +253,7 @@ class U13FundFlow(UnitBase):
         rank_by_symbol = {record["symbol"]: record for record in rank_records if record.get("symbol")}
         flow_fact_available = bool(flow_fact and flow_records)
         raw, watch = [], []
-        minute_ok = minute_fail = minute_missing = 0
+        minute_ok = minute_fail = minute_missing = minute_proxy_outlier = 0
         complete_windows = {"3": 0, "5": 0, "10": 0, "20": 0}
         for index, (symbol, row) in enumerate(selected.items()):
             row = row or {}
@@ -242,16 +268,16 @@ class U13FundFlow(UnitBase):
                         ticks = [tick for tick in ticks if str(tick.get("time") or "")[:5] <= cutoff_time]
                     last = ticks[-1] if ticks else None
                     last_minute_time = str(last.get("time"))[:5] if last else None
-                    if last and last.get("cum_amount") and last.get("cum_volume"):
-                        vwap = last["cum_amount"] / (last["cum_volume"] * 100)
+                    if last:
                         price_now = last.get("price") or (row.get("price") if market_current else None)
-                        if price_now and vwap > 0:
-                            bias = round((price_now / vwap - 1) * 100, 2)
-                            minute_status = "ok"
+                        bias, minute_status = _validated_price_vs_vwap(
+                            price_now, last.get("cum_amount"), last.get("cum_volume"))
+                        if minute_status == "ok":
                             minute_ok += 1
                         else:
-                            minute_status = "missing_price_or_vwap"
                             minute_missing += 1
+                            if minute_status == "proxy_outlier":
+                                minute_proxy_outlier += 1
                     else:
                         minute_status = "incomplete_ticks"
                         minute_missing += 1
@@ -279,6 +305,8 @@ class U13FundFlow(UnitBase):
                     "amount": amount, "turnover": turnover, "change_pct": change,
                     "volume": row.get("volume"), "price_vs_vwap_pct": bias,
                     "minute_status": minute_status, "minute_last_time": last_minute_time,
+                    "vwap_unit_assumption": "cum_volume_in_hands_x100",
+                    "vwap_outlier_threshold_pct": 50.0,
                     "run_mode": run_mode, "phase": phase, "target_date": target_date,
                     "fact_date": fact_date, "market_fact_current": market_current,
                     "fund_flow_fact_available": flow_fact_available,
@@ -307,6 +335,7 @@ class U13FundFlow(UnitBase):
             "market_fact_current": market_current, "symbols": len(watch),
             "tracked_symbols": len(tracked), "minute_ok": minute_ok,
             "minute_fail": minute_fail, "minute_missing": minute_missing,
+            "minute_proxy_outlier": minute_proxy_outlier,
             "fund_flow_fact_available": flow_fact_available,
             "fund_flow_records": len(flow_records),
             "fund_flow_fetch_succeeded_symbols": flow_fetch_ok,
