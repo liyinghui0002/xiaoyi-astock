@@ -28,6 +28,13 @@ on:
       - "tests/test_snapshot_stage.py"
       - "units/u26_learning.py"
       - "tests/test_u26_learning.py"
+      - "tests/test_public_pool_lifecycle_boxes.py"
+      - "units/u01_leader.py"
+      - "units/u02_second_leader.py"
+      - "units/u03_old_leader.py"
+      - "units/u04_ambush.py"
+      - "units/u06_demon_radar.py"
+      - "units/u07_omission_scan.py"
       - "tests/test_unit_evidence_staging.py"
       - ".github/workflows/test-pre-layout.yml"
 
