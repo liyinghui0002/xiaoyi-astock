@@ -1266,3 +1266,9 @@ U26在已有推荐案例和后续表现追踪基础上，逐步扩展：
 - `pool.public_boxes`只允许symbol/name/score/reason/evidence/source_ids/source_timestamp/risks/invalid_conditions；不发布raw、不发布私有持仓或单元私有状态。
 - U01/U02/U03/U04/U06/U07显式发布recommend/candidate/watch/pending；U28显式发布recommend/candidate/watch。U26从该公共摘要消费，不读取其他单元私有sqlite。
 - 增加新箱体或新增来源单元时，必须同步更新公共发布白名单、生产者测试和U26消费测试；不得将内部boxes默认全量公开。
+
+
+### 共享池公开箱体容器级白名单补充（2026-12-24）
+- `pool.public_boxes`不仅要过滤item字段，还必须过滤box容器名；只做字段allowlist仍可能把`raw`/内部箱以公开容器名写入共享池。
+- 允许容器严格限定为recommend/candidate/watch/pending；raw/internal/未知box不得输出。
+- 负向测试必须显式输入raw和internal，并断言输出完全不含这两类容器；不得把“字段已脱敏”误判为“容器可公开”。
