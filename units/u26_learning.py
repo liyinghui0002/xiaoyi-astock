@@ -279,6 +279,7 @@ class U26Learning(UnitBase):
                     counts["revisited"] += 1
                 else:
                     counts["new"] += 1
+                base_case["source_boxes"] = sorted(set(base_case.get("source_boxes") or []))
                 stock_fact = self._read_market_fact(candidate["symbol"], fact_cache)
                 evidence = base_case.get("evidence_snapshot", {}).get("item_evidence") or {}
                 sector_symbol = evidence.get("sector_index_symbol") or evidence.get("sector_benchmark_symbol")
