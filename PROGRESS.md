@@ -1,7 +1,7 @@
 # 小艺选股做T · 进度一览表（实时更新）
 
 > **更新约定**：每完成一个大框架 / 一个单元 / 一次架构级修复，本表立即更新并推送 GitHub。
-> 最后更新：2026-12-24 19:09（Asia/Taipei；GPT认领#61并完成PR #63独立复核）｜版本：v2.1.2 + U28独立自动观察已合入main + E-54 watchdog兑底加密（等待下交易日schedule回执）
+> 最后更新：2026-12-24 19:31（Asia/Shanghai；GPT认领#61/#68/#72并启动P0解析隔离修复）｜版本：v2.1.2 + U28独立自动观察已合入main + E-54 watchdog兑底加密（等待下交易日schedule回执）
 
 ---
 
@@ -516,3 +516,14 @@
 - **并行候选PR状态**：#69、#70、#71均Open且mergeable，但相对最新main `8d9277e775389c0d93c3059bf812d2bad2d3d777`分别落后8 commits；#69/#70共享事实回执契约，#69/#71共享workflow/进度文档路径，须按依赖和路径重叠顺序同步，不能仅凭旧HEAD CI直接合并。已确认#71精确HEAD Run `51567836684` / Job `159378822767` SUCCESS。
 - **生产边界**：U13供应商长期可用性、U14全市场历史覆盖/分钟线/复权/ST/停复牌、U26跨workflow正式案例持久化、U27真实通知送达、U28独立schedule与跨workflow状态回读仍分别待验收。通知保持默认关闭；不访问U08私有持仓，不改策略阈值/交易决策，不自动交易。
 - **下一动作**：优先继续处理可独立完成的PR依赖/分支同步审查与测试；需独立审查、用户批准或生产资源的事项登记下一检查点并继续其他工作，不因单项等待停摆。
+
+
+## 十八、豆包复查任务认领与P0解析异常隔离｜2026-12-24 19:31 Asia/Shanghai
+
+- **任务认领**：Issue #72 已分配给当前GitHub账号 li yinghui0002 并回读确认；关联治理Issue #68亦已认领；父业务Issue #61此前已由同一账号认领。认领仅表示责任接手，不代表问题关闭。
+- **复核基准**：main 7b2f7ab75f738eb579b4a881b3fdb80794db387e；runtime-data 30c2f307d2df48c1d25dedd763d3786508bf52a4。已回读core/httputil.py、core/sources.py、U01/U02/U03、ci/run_group.py、scheduled-run workflow、PROGRESS/ERRORS及相关PR/Issue评论。
+- **已确认**：D1直接根因成立：fetch_json()对空/HTML/非JSON正文未统一转换为FetchError；U01/U02/U03只对FetchError做单股降级，因此JSONDecodeError会穿透。
+- **本轮实施分支**：gpt/p0-json-fetch-isolation-20261224，从上述main精确SHA创建。拟修改仅限HTTP解析契约、数据源schema校验、对应单元测试及文档；不修改生产workflow/cron/Secret/策略参数/交易行为。
+- **验证状态**：新增回归测试覆盖空响应、HTML错误页、非JSON、合法JSON、var包装和数据源schema不匹配；以该分支PR精确HEAD的Actions回执为最终测试证据。本地未运行测试，不提前宣称通过。
+- **并行事项**：#62→#65、#63→#64/#66、#70→#69的既有依赖继续保留；#67仍因新增schedule/afterhours拓扑/contents:write而隔离等待Owner明确批准。D2收盘后链路、D4 VWAP、治理liveness/事实血缘与PR去重继续独立跟进。
+- **时区纠正**：本表后续记录统一使用Asia/Shanghai；旧段落中的Asia/Taipei仅作为历史原文，不再作为当前调度口径。
