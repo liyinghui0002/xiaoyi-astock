@@ -80,7 +80,10 @@ class SynchronizedUnitReplayTests(unittest.TestCase):
                                     code_version="test-fixture")
                 receipt = unit.run(replay_context=ctx)
                 receipts.append(receipt)
-                self.assertIn(receipt["status"], ("success", "partial"), receipt)
+                if unit.unit_id == "u13_fund_flow":
+                    self.assertIn(receipt["status"], ("success", "partial"), receipt)
+                else:
+                    self.assertEqual(receipt["status"], "success", receipt)
                 self.assertEqual(receipt["replay"]["as_of"], AS_OF)
                 self.assertFalse(receipt["replay"]["live_network_allowed"])
                 self.assertFalse(receipt["published_to_pool"])
