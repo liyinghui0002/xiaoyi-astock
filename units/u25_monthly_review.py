@@ -37,7 +37,7 @@ class U25MonthlyReview(UnitBase):
         version_counter: Counter = Counter()
         box_counter: Counter = Counter()
         unit_days: dict[str, set[str]] = defaultdict(set)
-        u19_verdicts: dict[str, dict[str, str]] = defaultdict(dict)
+        u19_verdict_records: dict[str, dict[str, tuple[str, str]]] = defaultdict(dict)
 
         for uid in SOURCE_UNITS:
             for record in pool.read_output_history(uid, mode=self.mode):
@@ -62,11 +62,14 @@ class U25MonthlyReview(UnitBase):
             for item in payload.get("confirmed") or []:
                 symbol = item.get("symbol")
                 if symbol:
-                    u19_verdicts[month][symbol] = "confirmed"
+                    u19_verdict_records[month][symbol] = (str(record.get("published_at") or ""), "confirmed")
             for item in payload.get("doubted") or []:
                 symbol = item.get("symbol")
-                if symbol and symbol not in u19_verdicts[month]:
-                    u19_verdicts[month][symbol] = "doubted"
+                if symbol:
+                    old = u19_verdict_records[month].get(symbol)
+                    timestamp = str(record.get("published_at") or "")
+                    if old is None or timestamp >= old[0]:
+                        u19_verdict_records[month][symbol] = (timestamp, "doubted")
 
         # U24按case_key去重，保留最后一次发布的成熟/待成熟结果摘要。
         latest_cases: dict[str, tuple[str, dict[str, Any]]] = {}
@@ -135,8 +138,8 @@ class U25MonthlyReview(UnitBase):
             })
 
         u19_monthly = []
-        for month in sorted(u19_verdicts):
-            verdicts = u19_verdicts[month]
+        for month in sorted(u19_verdict_records):
+            verdicts = {symbol: value[1] for symbol, value in u19_verdict_records[month].items()}
             confirmed = sum(1 for v in verdicts.values() if v == "confirmed")
             doubted = sum(1 for v in verdicts.values() if v == "doubted")
             reviewed = confirmed + doubted
