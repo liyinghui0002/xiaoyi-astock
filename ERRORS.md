@@ -352,3 +352,12 @@
 ### E-56至E-59、E-107验证补充（2026-12-24）
 
 当前mainline移植PR #63 Run `51534341991` / Job `159267925739`精确HEAD 70/70 SUCCESS。首轮旧同步回放测试状态断言不适配U13新增资金事实，已按缺失事实应返回partial修正；数据缺失仍保持UNKNOWN，不伪造资金值。
+
+
+## E-107：采集日期标签被误当作已验证当日行情（2026-12-24，PR #63审查发现并修复）
+
+- **现象**：U14在行情源时间缺失时，仍可能按采集日填写market_all.data_date，并通过quality.date_basis=`collection_date_unverified`标注日期未经验证；U13旧逻辑仅比较data_date与目标日，可能误把该快照当作当日实时行情。
+- **根因**：消费者只读data_date，未同时检查source_timestamp和date_basis。
+- **修复**：U13要求source_timestamp日期与目标日匹配，且排除collection_date_unverified；缺少可靠时间时不将行情用于当日排名/价格证据。单元仍可用独立watch/track对象best-effort运行，不形成中央门禁。
+- **验证**：新增负向回归测试；PR #63精确HEAD `c5feb35931229d99ffae8558a06e38fbf7376023` Run `51567469786` / Job `159377601229`，71 tests SUCCESS。
+- **防复发**：生产者写入data_date只是日期归属标签，不等于来源时效已验证；消费者必须检查source_timestamp/date_basis/quality。禁止用采集时间伪装来源时间。
