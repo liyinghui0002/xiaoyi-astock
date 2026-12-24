@@ -14,6 +14,8 @@ class U13FundFlowTests(unittest.TestCase):
         self.unit = U13FundFlow(mode="test")
         self.market = {
             "data_date": "2024-08-23", "collected_at": "2024-08-23T09:59:00+08:00",
+            "source_timestamp": "2024-08-23T10:00:00+08:00",
+            "quality": {"status": "ok", "date_basis": "source_timestamp"},
             "payload": [{
                 "symbol": "sh600000", "name": "样例股票", "amount": 500000000,
                 "turnover": 5.0, "change_pct": 2.0, "volume": 1000000,
@@ -31,6 +33,29 @@ class U13FundFlowTests(unittest.TestCase):
 
     def tearDown(self):
         self.unit.store.conn.close()
+
+    def test_collection_date_fallback_is_not_treated_as_current_market_data(self):
+        market = {
+            "data_date": "2024-08-23",
+            "source_timestamp": "missing",
+            "quality": {"status": "partial", "date_basis": "collection_date_unverified"},
+            "payload": [{
+                "symbol": "sh600000", "name": "样例股票", "amount": 500000000,
+                "turnover": 5.0, "change_pct": 2.0, "price": 10.2,
+            }],
+        }
+        self.unit._own_active_symbols = lambda limit: ["sh600000"]
+
+        def read_fact(kind, mode="normal"):
+            return market if kind == "market_all" else None
+
+        with patch("units.u13_fund_flow.facts.read_fact", side_effect=read_fact):
+            result = self.unit.analyze({"params": self.unit.params, "replay": ReplayStub()})
+
+        item = result["boxes"]["watch"][0]
+        self.assertFalse(item["evidence"]["market_fact_current"])
+        self.assertIsNone(item["evidence"]["amount"])
+        self.assertEqual(item["evidence"]["run_mode"], "historical_replay")
 
     def test_flow_windows_are_separate_from_vwap_proxy_and_cut_off_by_as_of(self):
         def read_fact(kind, mode="normal"):
@@ -139,7 +164,8 @@ class U13FundFlowTests(unittest.TestCase):
         market = {"payload": [
             {"symbol": "sh600000", "close": 10, "amount": 1000},
             {"symbol": "sz000001", "close": 10, "amount": 900},
-        ], "data_date": "2024-08-23"}
+        ], "data_date": "2024-08-23",
+            "source_timestamp": "2024-08-23T10:00:00+08:00"}
         self.unit._own_active_symbols = lambda limit: []  # isolate this fixture from persisted test-state
         provider_rows = [{
             "symbol": "sh600000", "data_date": "2024-08-22",
