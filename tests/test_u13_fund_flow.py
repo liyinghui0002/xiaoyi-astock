@@ -196,7 +196,8 @@ class U13FundFlowTests(unittest.TestCase):
         market = {"payload": [
             {"symbol": "sh600000", "name": "沪市样例", "close": 10, "amount": 1000},
             {"symbol": "sz000001", "name": "深市样例", "close": 10, "amount": 900},
-        ], "data_date": "2024-08-23"}
+        ], "data_date": "2024-08-23",
+            "source_timestamp": "2024-08-23T10:00:00+08:00"}
         self.unit._own_active_symbols = lambda limit: []
         self.unit.params.update({"top_n": 2, "flow_fetch_limit": 2, "minute_sample": 0})
         provider_rows = [{
