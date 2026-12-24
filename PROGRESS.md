@@ -576,3 +576,10 @@
 - 新增负向测试：同日data_date但collection_date_unverified/source_timestamp=missing时，watchdog必须重新安排U14。
 - PR #64代码HEAD `797c99ef93339b34ce790ddc74ee050499f0c952`，Run `51569222546` / Job `159383497137`，78 tests SUCCESS。分支相对父线 `191834949ea486a314f87f98c5b3b82e5cf85658` ahead 17/behind 0；PR Open、未合并。
 - 本项仅改善watchdog补跑排序和receipt复用判断；不改变现有cron、不增加新schedule、不形成中央业务门禁，不触碰U08。
+
+
+## 2026-12-24｜PR #64最新父线同步与精确HEAD验证
+
+- PR #64当前HEAD `41ab01d2c372242b848e7ed55ea96976140870a2`，以non-force双父merge commit同步U13/U14父线HEAD `993a2f1ff73250b8c50f135c3d04f70d07ad81da`；compare 24 ahead / 0 behind，Ready/Open/mergeable=true，未合并。
+- 精确HEAD Run `51576022356` / Job `159406117135` SUCCESS，78/78隔离单元/回放测试通过；workflow同步保留了watchdog负向测试路径。
+- Watchdog仍是补跑/回执复用辅助，不是中央业务门禁；U14来源时间缺失时不得把采集日标签当作当日行情。未改生产cron、策略阈值、通知、U08私有数据；未合并。
