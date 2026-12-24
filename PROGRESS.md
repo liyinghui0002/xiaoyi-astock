@@ -554,3 +554,19 @@
 - 回读scheduled-run实际调用方式后发现：直接执行 `python3 ci/governance_summary.py` 时，Python的脚本目录是sys.path首项，不能假设仓库根目录自动可导入；单元测试模块导入成功不足以证明CLI入口可用。
 - 已在CLI显式将仓库ROOT加入sys.path，并新增从仓库外临时目录启动CLI的子进程测试，避免入口路径漂移。
 - 最终代码/工作流精确HEAD `460b7f32433d429c81efb0033807fb93adbdbebd`：Actions Run `51552618445` / Job `159328094395` SUCCESS，全量56/56，4项治理测试均实际执行。其后仅PROGRESS/学习文档回写，分支最新HEAD以PR页面为准；这些后续提交不改变已测试的代码/工作流。PR #69已转Ready、mergeable；尚未合并main，生产观测步骤尚未在真实schedule中执行。
+
+
+### 14.9 阶段0并行PR最新回执快照（2026-12-24）
+| PR | 当前精确HEAD | 最新已记录CI | 依赖/状态 |
+|---|---|---|---|
+| #62 | `7db01d098774ab424ace29c62648199ec2586dd5` | Run 51536906806，53/53 SUCCESS | 独立main基线，Draft，生产cases跨workflow回读待验 |
+| #63 | `10c745dd0d7b9b88ac0e2cd221346293ced09e9d` | Run 51536933371，70/70 SUCCESS | 独立main基线，Draft，供应商长期可用/覆盖待验 |
+| #64 | `49845ca4792739ccbed05bc162e4a5621c743e62` | Run 51537279692，76/76 SUCCESS | 以#63为父线，Draft，需#63先合并 |
+| #65 | `8f18564bdcd7fc7baa4d925846056e8a36231c7e` | Run 51538752291，60/60 SUCCESS | 以#62为父线，Draft，需#62先合并 |
+| #66 | `1aa61f789b4ca293f764aed6b90667386d91477a` | Run 51538827774，74/74 SUCCESS | 以#63为父线，Draft，需#63先合并 |
+| #67 | `866bc04fd4c75b492c9d3ce7474aef1a18651a59` | Run 51538398851，68/68 SUCCESS | 独立main基线，Draft，默认关闭；替代旧#59方向 |
+| #69 | 分支当前HEAD以PR页面为准 | Run 51552618445，56/56 SUCCESS | 本治理任务，Ready/mergeable，尚未合并 |
+
+- 以上是各PR正文与精确HEAD对应的CI证据快照，不代表PR已合并或生产验收完成。
+- #62/#63可分别审查；#64/#65/#66按父子依赖排队；#67与#59只保留一条通知实现，禁止双worker。
+- 当前不自动合并；等待review/合并回执时继续推进独立治理工作，不空等。
