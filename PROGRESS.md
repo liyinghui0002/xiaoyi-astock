@@ -581,3 +581,13 @@
 - PR #51对应的U13日级资金流事实表为 `fund_flow_daily`；U14逐股日线事实使用 `market_kline_daily`，未覆盖/失败对象写入 `market_history_gaps`。
 - U13供应商估算不等于真实主力账户净流；缺日为UNKNOWN/insufficient_data，不补0。U14全市场快照不代表个股历史全覆盖；公开历史回补标记public_history_reconstruction，不冒充当时已知。
 - 缺源、部分覆盖和单元局部失败只影响对应单元字段，明确标记partial/UNKNOWN，不停止U01-U27其他单元；不设全局启动门禁。
+
+
+## 豆包T1–T5最终执行回执（2026-12-25 06:24 Asia/Taipei）
+
+- **T1预约**：`核验U28生产回执` automation `6b2d7d98a74c8191804e09daa40c6e6a`仍为active，预约10:40 Asia/Taipei；06:24尚未到窗口，10:25 U28 schedule及07/27/47 watchdog的当日生产回执均未判定。
+- **T2父线**：PR #42最终父线HEAD `ef68d5332ee481cec817e6f46ae7dc2b3fe48d69`，相对main 238 ahead/0 behind；Run `51677612265` 117/117与U28 Run `51677612267` 117/117 SUCCESS。保留Draft，不合并main。
+- **T3子线**：PR #51最终HEAD `c8eb60f51830455ac4e4ddc25d3f8387c7172ce1`，Run `51677652460` 136/136 SUCCESS；PR #55最终HEAD `54cccb8e8d555f0b0320ee3d9a47a7fefc4b6ce7`，Run `51677657973` 118/118 SUCCESS；PR #56最终HEAD `bddfa83497a5727b83d5d59aa1dce8faafa9a05c`，Run `51677659079` 128/128 SUCCESS，专项Run `51677659087` 6/6 SUCCESS。三条子线均相对父线behind=0；PR #52不作为重复入口合并。
+- **T4评审**：PR #54最新文档评审分支HEAD `f4e3536ec5b84a9054d30118966786c6c44dab53`，相对PR #39父线28 ahead/0 behind；评审报告确认外部AI生产接入前提未实现。PR #57 HEAD `2f08d9b2c8b5e7e6bdadbb75d8d85affdb0066cb`，36 ahead/0 behind，Run `51677131245` SUCCESS；其代码/测试SHA `ed76e54b0ad6e5bf9b6b7ccf236e82a020e41b45` Run `51347196026` 23项通过。PR #29评论 `8048055769`确认旧inbox不作为第二个正式入口。
+- **T5评估**：ai-cloud-workstation PR #136最新HEAD `22fc508f5c41d969a2c147e9626e37932fbf766f`，当前main `988ea62357570fab2f218ffb4f8748435c203d44`，compare 17 ahead/0 behind，唯一PR差异仍是28单元轻量协调评估文档；最新PR评论 `8048106678`。PR保持Draft/Open，不合并。
+- **执行边界**：上述PR/CI回执仅对应各自精确HEAD；不等于生产部署或真实数据验收。未开放外部AI权限、未改生产调度/策略/持仓/Secrets，未执行交易。T1预约等待不阻塞其他独立任务。
