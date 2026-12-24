@@ -500,3 +500,12 @@
 - 新增可调用入口 `python3 ci/receipt_progress.py <receipt.json>`，用于将回执分类为“核验后关闭/同步”或“记录缺口并预约复查”，同时明确输出独立任务立即继续、不得被回执阻塞。
 - 安全约束固化：不自动合并、不改生产配置、不发真实通知、不访问私有持仓。
 - **状态口径**：文档和调用脚本已提交；自动接入GPT/跨平台编排器、CI实跑测试仍待单独接线和验证，不宣称已自动触发。
+
+
+## 二十、OPS-RECEIPT-001调用入口测试接线（2026-12-24）
+
+- main已有`ci/receipt_progress.py`，但之前未见专门回归测试文件，也未在现有测试workflow路径过滤中登记该入口。
+- 新建PR #71：新增`tests/test_receipt_progress.py`，覆盖验收通过/未通过、独立任务continue_now、必填字段、输入类型、安全边界和CLI JSON输出；同步将脚本与测试路径接入现有pre-layout workflow。
+- 首次CI发现测试错误地导入不存在的`ROOT`常量；根据精确Job日志修正为从测试文件位置解析仓库根目录。
+- PR #71当前代码HEAD `ef5dad95853fcb5dba6fb8c9eb780d4ee754cb86`，Run `51567508065` / Job `159377729586`，58 tests SUCCESS。PR Open/Ready/mergeable，未合并。
+- 本项只增加测试和触发路径，不改变生产执行、cron、策略、通知或U08。
