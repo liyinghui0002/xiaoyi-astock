@@ -531,3 +531,7 @@
 - #70：已Ready for review；精确HEAD `8cbb83f1729ed5bf6b37f982af2e185dbf2765b5`，Run `51556746538` / Job `159341721744`，60/60 SUCCESS。尚未合并main或生产验收。
 - #64/#66仍依赖#63，#65依赖#62，#67独立但与#59去重；这些子PR仍Draft。所有PR均未合并，当前未见Review记录。
 - Ready状态只表示可以进入Review，不表示批准/合并；CI、Review、main合入、生产运行、runtime-data跨workflow恢复仍分别验收。
+
+### 2026-12-24 blueprint对齐回执
+- 已将G3事实身份/版本、消费引用、ReplayContext和脱敏error_frame契约补入`docs/blueprint.md`。
+- PR #70代码测试HEAD `8cbb83f1729ed5bf6b37f982af2e185dbf2765b5` Run `51556746538` 60/60 SUCCESS；当前最新HEAD以PR页面为准，后续仅文档同步，不改变代码/测试/工作流。
