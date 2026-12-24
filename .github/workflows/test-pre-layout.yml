@@ -31,6 +31,7 @@ on:
       - "tests/test_snapshot_stage.py"
       - "tests/test_synchronized_unit_replay.py"
       - "tests/test_unit_evidence_staging.py"
+      - "tests/test_watchdog_unit_order.py"
       - ".github/workflows/test-pre-layout.yml"
 
 permissions:
