@@ -310,3 +310,8 @@
 - **修复方案**：沿用现有快照流程，仅为 `u26_learning` 增加 `cases.jsonl`；不复制 `test/cases.jsonl`；继续排除 `u08_position_t`；补隔离测试，并接入现有 PR 测试 workflow 的路径触发。
 - **验证边界**：本条登记的是已复核根因与修复候选。只有新增测试在PR精确HEAD通过，且后续 runtime-data 实际回读存在正式案例文件，才能分别标记代码测试通过、生产跨workflow持久化通过。
 - **防复发**：新增任何单元生产侧文件时，必须同步检查 snapshot allowlist、测试/私有数据排除边界、restore/save 两端以及跨workflow回读；不能仅验证单次本地文件存在。
+
+
+### E-106验证补充（2026-12-24）
+
+PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53/53通过，隔离持久化测试1/1通过。生产runtime-data尚无正式cases.jsonl，跨workflow生产回读仍待真实案例产生后验证。
