@@ -24,7 +24,7 @@ class U24WeeklyReviewTests(unittest.TestCase):
 
     def test_pick_date_aligned_multi_horizon_uses_u14_facts_only(self):
         item = {"symbol": "sh600000", "name": "fixture", "score": 70,
-                "evidence": {"pick_date": "2026-01-01", "market_stage": "UNKNOWN"},
+                "evidence": {"pick_date": "2025-12-31", "market_stage": "UNKNOWN"},
                 "source_ids": ["fact:market_all"], "source_timestamp": "2026-01-01"}
         record = {"data_date": "2026-01-01", "rule_version": "v3", "run_id": "run-1",
                   "published_at": "2026-01-01T15:00:00+08:00",
@@ -53,7 +53,7 @@ class U24WeeklyReviewTests(unittest.TestCase):
 
     def test_missing_pick_date_history_remains_pending(self):
         item = {"symbol": "sz000001", "name": "fixture", "evidence": {"pick_date": "2026-01-01"}}
-        record = {"data_date": "2026-01-01", "payload": {"recommend": [item]}}
+        record = {"data_date": "2025-12-31", "payload": {"recommend": [item]}}
         stock = {"kind": "market_kline_daily_sz000001", "data_date": "2026-03-02",
                  "payload": make_bars()}
         def read_history(uid, mode="normal"):
