@@ -526,3 +526,9 @@
 - 当前U26读取共享池显式public_boxes，不读取单元私有SQLite；共享池只发布摘要，完整证据保存在U26私有cases.jsonl。
 - 缺少U14逐股日K事实时案例保持pending；依赖PR #63的U14事实生产能力。PR #62先合并以保障案例文件跨workflow持久化。
 - 生产真实案例生成、runtime-data保存与下一workflow恢复仍待验证；未触碰生产runtime-data。
+
+
+### 2026-12-24补充：U26过期历史窗口终态
+
+- U26已区分“缺少事实/未来数据不足”的pending与“pick_date早于U14当前保留窗口”的unavailable终态，防止过期案例永久占用复核队列。
+- 过期案例仍保留完整证据和UNKNOWN结果，但不再反复追加revision；新回归测试待精确HEAD CI。
