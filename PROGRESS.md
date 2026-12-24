@@ -629,3 +629,7 @@
 - 按要求读取PR #66旧提交 `8349f1582aba8ef90030774be7df7c351ce16ece` 的失败Run `51538669374` / Job `159282003376`完整日志。唯一失败为 `tests/test_u24_weekly_review.py::U24WeeklyReviewTests.test_missing_pick_date_history_remains_pending`：期望 `pending`，实际 `unavailable`；共74 tests，1 failure。失败不是基础设施/网络问题，而是U24对缺失pick-date历史的状态分类行为与测试契约不一致。
 - 当前PR #66精确HEAD `1aa61f789b4ca293f764aed6b90667386d91477a`的Run `51538827774`已SUCCESS（74/74）；后续提交标题 `fix: distinguish expired U24 history from pending cases`与失败用例语义相符。已通过当前HEAD CI验证修复结果，不对旧Run重跑，不把旧失败计为当前HEAD失败；尚未逐行比对补丁差异，修复实现审阅仍可在PR review阶段进行。
 - 该失败日志证明：pending（尚未成熟/缺少历史）与unavailable（已确认不可用）必须分开，不能因缺数据就过早终态化；案例生命周期状态要以历史可用性/成熟条件区分。
+
+### 2026-12-24 blueprint对齐回执
+- 已将轻量协调层的只读边界补入`docs/blueprint.md`：仅观察公开registry/schedule/CI receipts/facts元数据；不读取U08私有数据、不门禁、不调度、不评分、不交易。
+- PR #69代码测试HEAD `7fd82a41e3748ba02a2573023d2bb15a460eb741` Run `51555637731` 56/56 SUCCESS；当前最新HEAD以PR页面为准，新增为文档同步，不改变代码/工作流。
