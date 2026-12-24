@@ -15,7 +15,10 @@ def decide(receipt: dict[str, Any]) -> dict[str, Any]:
     if "acceptance_met" not in receipt:
         raise ValueError("acceptance_met is required")
 
-    accepted = bool(receipt["acceptance_met"])
+    accepted_value = receipt["acceptance_met"]
+    if not isinstance(accepted_value, bool):
+        raise ValueError("acceptance_met must be a boolean")
+    accepted = accepted_value
     independent = receipt.get("independent_tasks") or []
     if not isinstance(independent, list):
         raise ValueError("independent_tasks must be a list")

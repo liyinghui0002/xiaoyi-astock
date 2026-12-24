@@ -311,3 +311,13 @@
 - **规则**：回执先核验；验收通过即关闭并同步；不通过只记录具体缺口和下一检查点；所有独立任务立即继续；禁止无新证据空转；完成后同步Issue/PR、PROGRESS和学习案例并回读。
 - **防复发**：新增 `docs/self_learning/receipt-driven-parallel-progress.md` 与 `ci/receipt_progress.py`。调用方式：`python3 ci/receipt_progress.py <receipt.json>`。
 - **边界**：该入口输出编排动作，不会自动合并PR、改生产配置、发通知或访问U08私有持仓。自动接入总调度器尚待验证。
+
+
+## E-107：回执验收字段将字符串 false 误判为通过（2026-12-24）
+
+- **现象**：`ci/receipt_progress.py`原先使用`bool(receipt["acceptance_met"])`；JSON字符串`"false"`、非零数字等truthy值会被当作验收通过，可能错误触发关闭/同步路径。
+- **根因**：入口只检查字段存在，未验证JSON类型；Python truthiness不能替代严格布尔契约。
+- **修复**：要求`acceptance_met`必须是JSON boolean（Python bool），否则明确抛出`ValueError`；保留true/false正常分支行为。
+- **回归覆盖**：拒绝字符串true/false、整数0/1、null、数组和对象；现有CLI和并行任务不阻塞测试保持。
+- **验证状态**：修复已写入PR #71候选分支；等待该精确HEAD Actions回执。未验证前不得写成通过或已上线。
+- **防复发**：所有影响任务关闭/验收的输入字段必须做严格类型校验；禁止用truthiness推断业务验收状态。

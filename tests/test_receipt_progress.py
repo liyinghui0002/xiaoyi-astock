@@ -49,6 +49,12 @@ class ReceiptProgressTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "acceptance_met"):
             decide({"receipt_id": "missing-acceptance"})
 
+    def test_acceptance_must_be_a_json_boolean(self):
+        for value in ("false", "true", 0, 1, None, [], {}):
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(ValueError, "must be a boolean"):
+                    decide({"receipt_id": "invalid-acceptance", "acceptance_met": value})
+
     def test_independent_tasks_must_be_a_list(self):
         with self.assertRaisesRegex(ValueError, "must be a list"):
             decide({"receipt_id": "bad-shape", "acceptance_met": False,

@@ -542,3 +542,10 @@
 - Actions Run 51575123399 / Job 159403106286：SUCCESS；Job日志回读 Ran 58 tests / OK。
 - 覆盖回执验收/不验收、独立任务continue_now不阻塞、必填字段、输入类型、安全边界和CLI JSON输出。
 - PR Open/Ready for review/mergeable clean；尚无独立Review提交。生产调度、Secret、通知和策略未改。
+
+
+### 2026-12-24｜PR #71回执验收字段严格类型修复（待CI）
+- 复核实际CLI入口发现`bool("false") is True`，可能将字符串形式的否定回执误判为通过。
+- 在`ci/receipt_progress.py`要求`acceptance_met`必须为JSON boolean；新增回归测试拒绝字符串true/false、数字0/1、null、数组、对象。
+- 修复范围仅限回执输入契约与测试；不改生产调度、策略、通知或私有数据访问。
+- 当前状态：候选代码/测试已写入PR #71分支，精确HEAD CI待回执；不得沿用旧58-test CI作为新代码验证。
