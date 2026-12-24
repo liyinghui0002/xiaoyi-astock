@@ -1,0 +1,151 @@
+import json
+import tempfile
+import unittest
+from datetime import date, timedelta
+from pathlib import Path
+from unittest.mock import patch
+
+from units.u26_learning import HORIZONS, U26Learning
+
+
+def output_record(unit_id, symbol, boxes, *, pick_date="2026-01-01"):
+    item = {
+        "symbol": symbol, "name": symbol, "score": 72.0,
+        "reason": "synthetic observation",
+        "evidence": {"fact_ref": {"kind": "market_all", "data_date": pick_date}},
+        "source_ids": ["fact:market_all"], "source_timestamp": pick_date,
+        "risks": ["fixture risk"], "invalid_conditions": ["fixture invalidation"],
+    }
+    payload = {box: [item] for box in boxes}
+    return {
+        "unit_id": unit_id, "data_date": pick_date, "published_at": pick_date + "T15:00:00+08:00",
+        "run_id": "fixture-run-" + unit_id, "rule_version": "v9-fixture", "payload": payload,
+    }
+
+
+def bars(start="2026-01-01", count=61, step=1.0, base=100.0):
+    first = date.fromisoformat(start)
+    out = []
+    for i in range(count):
+        close = base + i * step
+        out.append({
+            "day": (first + timedelta(days=i)).isoformat(),
+            "open": close, "high": close + 2, "low": close - 1, "close": close, "volume": 1000,
+            "knowledge_mode": "public_history_reconstruction",
+        })
+    return out
+
+
+class U26LearningTests(unittest.TestCase):
+    def setUp(self):
+        self.unit = U26Learning(mode="test")
+        self.temp = tempfile.TemporaryDirectory()
+        self.path = Path(self.temp.name) / "cases.jsonl"
+        self.path.touch()
+        self.path_patch = patch.object(self.unit, "_cases_path", return_value=self.path)
+        self.path_patch.start()
+
+    def tearDown(self):
+        self.path_patch.stop()
+        self.unit.store.conn.close()
+        self.temp.cleanup()
+
+    def test_collects_all_lifecycle_boxes_and_u28_without_u08(self):
+        records = {
+            "u01_leader": [output_record("u01_leader", "sh600000", ["recommend", "candidate"])],
+            "u02_second_leader": [output_record("u02_second_leader", "sz000001", ["watch", "pending"])],
+            "u28_pre_layout": [output_record("u28_pre_layout", "sz000002", ["watch", "candidate"])],
+        }
+        def read_history(uid, mode="normal"):
+            return records.get(uid, [])
+        with patch("units.u26_learning.pool.read_output_history", side_effect=read_history) as reader, \
+             patch("units.u26_learning.facts.read_fact", return_value=None):
+            result = self.unit.analyze({"params": self.unit.params})
+        cases = [json.loads(line) for line in self.path.read_text(encoding="utf-8").splitlines()]
+        by_key = {case["key"]: case for case in cases}
+        self.assertEqual(result["coverage"]["new_cases"], 3)
+        self.assertEqual(len(cases), 3)
+        self.assertEqual(by_key["u01_leader:sh600000:2026-01-01"]["source_boxes"], ["candidate", "recommend"])
+        self.assertEqual(by_key["u02_second_leader:sz000001:2026-01-01"]["source_boxes"], ["pending", "watch"])
+        self.assertEqual(by_key["u28_pre_layout:sz000002:2026-01-01"]["unit_role"], "research")
+        self.assertEqual(by_key["u28_pre_layout:sz000002:2026-01-01"]["market_stage"], "UNKNOWN")
+        self.assertEqual({call.args[0] for call in reader.call_args_list}, {
+            "u01_leader", "u02_second_leader", "u03_old_leader", "u04_ambush",
+            "u06_demon_radar", "u07_omission_scan", "u28_pre_layout",
+        })
+        self.assertEqual(result["status"], "partial")
+
+    def test_aligns_3_5_10_20_60_day_outcomes_to_pick_date(self):
+        stock_bars = bars(count=61, step=1.0, base=100.0)
+        stock_bars[2]["low"] = 95.0
+        index_bars = bars(count=61, step=0.5, base=100.0)
+        stock_fact = {
+            "kind": "market_kline_daily_sh600000", "data_date": stock_bars[-1]["day"],
+            "collected_at": "2026-03-02T16:00:00+08:00", "source_timestamp": "2026-03-02",
+            "payload": stock_bars,
+        }
+        index_fact = {
+            "kind": "market_kline_daily_sh000001", "data_date": index_bars[-1]["day"],
+            "collected_at": "2026-03-02T16:00:00+08:00", "source_timestamp": "2026-03-02",
+            "payload": index_bars,
+        }
+        record = output_record("u01_leader", "sh600000", ["recommend"])
+        def read_history(uid, mode="normal"):
+            return [record] if uid == "u01_leader" else []
+        def read_fact(kind, mode="normal"):
+            return {"market_kline_daily_sh600000": stock_fact,
+                    "market_kline_daily_sh000001": index_fact}.get(kind)
+        with patch("units.u26_learning.pool.read_output_history", side_effect=read_history), \
+             patch("units.u26_learning.facts.read_fact", side_effect=read_fact):
+            result = self.unit.analyze({"params": self.unit.params})
+        case = json.loads(self.path.read_text(encoding="utf-8").splitlines()[-1])
+        self.assertEqual(list(case["outcomes"]), [str(h) for h in HORIZONS])
+        self.assertEqual(case["outcomes"]["3"]["ret_pct"], 3.0)
+        self.assertEqual(case["outcomes"]["5"]["ret_pct"], 5.0)
+        self.assertEqual(case["outcomes"]["60"]["ret_pct"], 60.0)
+        self.assertEqual(case["outcomes"]["3"]["relative_index_ret_pct"], 1.5)
+        self.assertEqual(case["outcomes"]["3"]["max_drawdown_pct"], -5.0)
+        self.assertTrue(case["outcomes"]["3"]["break_below_pick_low"])
+        self.assertIsNone(case["outcomes"]["3"]["relative_sector_ret_pct"])
+        self.assertEqual(case["case_status"], "matured")
+        self.assertEqual(case["rule_version"], "v9-fixture")
+        self.assertEqual(case["source_run_id"], "fixture-run-u01_leader")
+        self.assertEqual(result["coverage"]["matured_cases"], 1)
+        # Shared pool gets a summary, not the full private evidence snapshot.
+        self.assertNotIn("evidence_snapshot", result["boxes"]["watch"][0]["evidence"])
+
+    def test_pending_case_is_revisited_append_only_when_more_bars_arrive(self):
+        record = output_record("u01_leader", "sh600000", ["recommend"])
+        def read_history(uid, mode="normal"):
+            return [record] if uid == "u01_leader" else []
+        with patch("units.u26_learning.pool.read_output_history", side_effect=read_history), \
+             patch("units.u26_learning.facts.read_fact", return_value=None):
+            first = self.unit.analyze({"params": self.unit.params})
+        first_case = json.loads(self.path.read_text(encoding="utf-8").splitlines()[-1])
+        self.assertEqual(first_case["revision"], 1)
+        self.assertEqual(first_case["case_status"], "pending")
+        short_bars = bars(count=11, step=1.0, base=100.0)
+        stock_fact = {
+            "kind": "market_kline_daily_sh600000", "data_date": short_bars[-1]["day"],
+            "collected_at": "2026-01-11T16:00:00+08:00", "source_timestamp": "2026-01-11",
+            "payload": short_bars,
+        }
+        def read_fact(kind, mode="normal"):
+            return stock_fact if kind == "market_kline_daily_sh600000" else None
+        with patch("units.u26_learning.pool.read_output_history", side_effect=read_history), \
+             patch("units.u26_learning.facts.read_fact", side_effect=read_fact):
+            second = self.unit.analyze({"params": self.unit.params})
+        lines = self.path.read_text(encoding="utf-8").splitlines()
+        self.assertEqual(len(lines), 2)
+        revised = json.loads(lines[-1])
+        self.assertEqual(revised["revision"], 2)
+        self.assertEqual(revised["previous_revision"], 1)
+        self.assertEqual(revised["created_at"], first_case["created_at"])
+        self.assertEqual(revised["outcomes"]["3"]["status"], "complete")
+        self.assertEqual(revised["outcomes"]["10"]["status"], "pending")
+        self.assertEqual(revised["outcomes"]["60"]["status"], "pending")
+        self.assertEqual(second["coverage"]["pending_revisited"], 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
