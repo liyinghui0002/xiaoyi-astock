@@ -535,3 +535,13 @@
 ### 2026-12-24 blueprint对齐回执
 - 已将G3事实身份/版本、消费引用、ReplayContext和脱敏error_frame契约补入`docs/blueprint.md`。
 - PR #70代码测试HEAD `8cbb83f1729ed5bf6b37f982af2e185dbf2765b5` Run `51556746538` 60/60 SUCCESS；当前最新HEAD以PR页面为准，后续仅文档同步，不改变代码/测试/工作流。
+
+
+### 14.2 JSON解析异常定位：优先保留仓库内调用帧（2026-12-24）
+
+- 复核发现：JSONDecodeError的traceback最后一帧通常位于Python标准库`json.decoder`，只保留最后一帧会得到`decoder.py`，无法定位小艺仓库内的真实调用点。
+- 已修正UnitBase：从traceback尾部向前扫描，优先选择最深的仓库内帧；仅当没有仓库内帧时才回退到外部basename。仍只输出repo相对路径/function/line，不暴露绝对路径。
+- 回归测试将普通ValueError改为真实`json.loads("{")`触发的JSONDecodeError，确保不会错误选中stdlib decoder帧。
+- 精确代码HEAD `8f2c4635497f2dc2aefa2434d850f375c0cf8264`：Run `51559512109` / Job `159350968351`，60 tests SUCCESS。
+- 此修复仍在PR #70分支，未合并main；U01/U02/U03生产JSONDecodeError根因仍UNKNOWN，需合并上线后取得新的生产回执才能定位。
+
