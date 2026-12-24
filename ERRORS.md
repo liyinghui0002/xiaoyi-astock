@@ -312,6 +312,11 @@
 - **防复发**：新增任何单元生产侧文件时，必须同步检查 snapshot allowlist、测试/私有数据排除边界、restore/save 两端以及跨workflow回读；不能仅验证单次本地文件存在。
 
 
+### E-106验证补充（2026-12-24）
+
+PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53/53通过，隔离持久化测试1/1通过。生产runtime-data尚无正式cases.jsonl，跨workflow生产回读仍待真实案例产生后验证。
+
+
 ## E-108：U26只收推荐且待验证案例不再复核（2026-12-24）
 
 - **现象**：旧U26只采集六个策略单元的recommend；candidate/watch/pending及U28观察未纳入；只用3日近似收益且按K线数组位置而非pick_date精确对齐；pending案例写入后被done集合永久跳过。
