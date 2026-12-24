@@ -55,3 +55,11 @@
 - 上交所历史数据接口说明：https://www.sseinfo.com/services/assortment/market/hqywwd/wdzsjk/c/10800481/files/43b75567ae224148bd576acf11d30bd3.pdf
 - 证券时报大众交通2024-07-19资金与龙虎榜：https://www.stcn.com/article/detail/1263882.html
 - 证券时报大众交通2024-07-25资金与龙虎榜：https://www.stcn.com/article/detail/1269214.html
+
+
+## 2026-12-24补充：VWAP单位不确定性与异常值保护
+
+- 当日runtime-data U13的price_vs_vwap_pct出现9974.03、10175.3。不能把这些极端值解释成真实资金/价格偏离。
+- 现有分时计算按cum_volume×100将成交量从“手”换算为股，但上游字段对所有证券的单位一致性尚未由本项目原始样本充分证明。
+- PR #63候选新增_validate_price_vs_vwap：价格、累计成交额、累计成交量必须为有限正数；在当前单位假设下，偏离绝对值超过50%即标记proxy_outlier并返回None；coverage记录异常计数，evidence保留单位假设/阈值。
+- 该护栏只负责拒绝明显失真的代理值，不会自动猜测或改写源单位；缺少可验证单位时保持UNKNOWN。4项新增回归测试待PR精确HEAD CI确认。
