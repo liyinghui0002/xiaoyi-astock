@@ -5,7 +5,11 @@ from collections import Counter
 from datetime import datetime
 from pathlib import Path
 from typing import Any
+import sys
 from zoneinfo import ZoneInfo
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
 
 SHANGHAI = ZoneInfo("Asia/Shanghai")
 PRIVATE_UNITS = {"u08_position_t"}
@@ -113,7 +117,7 @@ def build_snapshot(root: Path, now: datetime | None = None):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--root", type=Path, default=Path(__file__).resolve().parent.parent)
+    ap.add_argument("--root", type=Path, default=ROOT)
     ap.add_argument("--output", type=Path)
     args = ap.parse_args()
     rendered = json.dumps(build_snapshot(args.root), ensure_ascii=False, indent=2) + "\n"
