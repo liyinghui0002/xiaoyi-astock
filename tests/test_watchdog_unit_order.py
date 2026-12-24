@@ -15,7 +15,11 @@ class WatchdogUnitOrderTests(unittest.TestCase):
                 "status": status,
                 "coverage": {
                     "data_date": date,
-                    "market_all": {"status": market_status, "symbols": symbols},
+                    "market_all": {
+                        "status": market_status, "symbols": symbols,
+                        "date_basis": "source_timestamp",
+                        "source_timestamp": f"{date}T10:00:00+08:00",
+                    },
                 },
             }],
         }
@@ -54,6 +58,17 @@ class WatchdogUnitOrderTests(unittest.TestCase):
                 ["daily", "prelayout"], prior_summaries=[summary],
                 today="2026-12-24")
             self.assertEqual(uids[0], "u14_market_feed")
+
+    def test_does_not_reuse_same_day_collection_date_without_source_timestamp(self):
+        summary = self._market_summary()
+        summary["receipts"][0]["coverage"]["market_all"].update({
+            "date_basis": "collection_date_unverified",
+            "source_timestamp": "missing",
+        })
+        uids = run_group.watchdog_unit_order(
+            ["daily", "prelayout"], prior_summaries=[summary],
+            today="2026-12-24")
+        self.assertEqual(uids[0], "u14_market_feed")
 
     def test_unrelated_group_does_not_inject_u14(self):
         uids = run_group.watchdog_unit_order(
