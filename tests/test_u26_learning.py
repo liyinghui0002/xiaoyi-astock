@@ -146,7 +146,7 @@ class U26LearningTests(unittest.TestCase):
         self.assertEqual(case["case_status"], "unavailable")
         self.assertEqual(case["outcomes"]["3"]["reason"], "pick_date_outside_retained_history_window")
         self.assertEqual(second["coverage"]["pending_revisited"], 0)
-        self.assertEqual(second["coverage"]["unavailable_cases"], 0)
+        self.assertEqual(second["coverage"]["unavailable_cases"], 1)
 
     def test_pending_case_is_revisited_append_only_when_more_bars_arrive(self):
         record = output_record("u01_leader", "sh600000", ["recommend"])
