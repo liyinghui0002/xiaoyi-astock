@@ -1272,3 +1272,10 @@ U26在已有推荐案例和后续表现追踪基础上，逐步扩展：
 - `pool.public_boxes`不仅要过滤item字段，还必须过滤box容器名；只做字段allowlist仍可能把`raw`/内部箱以公开容器名写入共享池。
 - 允许容器严格限定为recommend/candidate/watch/pending；raw/internal/未知box不得输出。
 - 负向测试必须显式输入raw和internal，并断言输出完全不含这两类容器；不得把“字段已脱敏”误判为“容器可公开”。
+
+
+## U26正式案例文件跨workflow快照契约（2026-12-24）
+- U26正式案例文件为私有`data/units/u26_learning/cases.jsonl`，由生产snapshot allowlist明确纳入跨workflow保存与恢复。
+- `test/cases.jsonl`不进入生产快照；U08私有持仓目录继续整体排除。
+- U26案例内容仍留在U26私有存储，不因共享池公开摘要而外泄；生产验收必须等真实案例产生后验证save、runtime-data回读及下一workflow restore。
+- 该文件快照修复依赖PR #62先合入；PR #65扩展案例生命周期时不得绕过该父依赖。

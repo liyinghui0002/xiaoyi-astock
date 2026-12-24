@@ -352,3 +352,11 @@ PR #65当前HEAD `ac67717623345ea82fbe49d994ad438c5385a8e3` Run `51535939272` / 
 ### E-108最终回执（2026-12-24）
 
 PR #65最新HEAD `10991d18163372464f7dc96fc2b699700f1bbcd9` Run `51538587257` / Job `159281738301`：60/60 SUCCESS。包含多箱/ U28采集、公共箱体白名单、3/5/10/20/60日pick_date对齐、收益/回撤/相对指数、pending revision和过期历史窗口unavailable终态。
+
+
+### E-106最新验证补充（2026-12-24）
+- PR #62已同步main，merge commit/当前HEAD d80fa4634137d05e0d17d3f457d61f96b2ab0a08。
+- Run 51579264133 / Job 159416941862 SUCCESS；日志确认53 tests OK，其中test_u26_production_cases_are_staged_but_private_and_test_data_are_not通过。
+- PR #62 mergeable=true、未合并；生产runtime-data仍无正式cases.jsonl，必须等真实U26案例产生后跨workflow回读。
+
+- 文档同步HEAD b08ceff04879680e0a85993a03f5415cfea8048b：Run 51579473764 / Job 159417650459 SUCCESS，53 tests OK；快照隔离测试通过。

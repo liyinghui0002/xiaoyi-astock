@@ -558,3 +558,13 @@
 - 回归测试：将raw/internal输入作为负向样本，必须只返回recommend；同时保留item字段白名单与缺省字段归一化测试。
 - 精确验证：代码HEAD `86f17b3274a779890460ac85f306b912ce396530`，Run `51558028897` / Job `159346004781`，60/60 SUCCESS。该HEAD之后如有文档-only提交，单独记录，不将其伪装成代码测试HEAD。
 - PR #65已准备进入Ready for review；仍依赖PR #62持久化和PR #63 U14事实。未合并main、未触碰U08、未改策略或生产runtime-data。
+
+
+### U26案例持久化PR #62最新状态（2026-12-24）
+- 已将PR #62分支以双父merge commit同步当前main 7b2f7ab75f738eb579b4a881b3fdb80794db387e，保留U26专属snapshot allowlist/test/workflow触发，并合入当前main最新PROGRESS/ERRORS内容。
+- 同步main后的代码HEAD d80fa4634137d05e0d17d3f457d61f96b2ab0a08：Run 51579264133 / Job 159416941862 SUCCESS，53 tests OK。其后仅文档更新至HEAD b08ceff04879680e0a85993a03f5415cfea8048b；Run 51579473764 / Job 159417650459 SUCCESS，53 tests OK。
+- PR #62 Open/Ready for review/mergeable=true，未合并；runtime-data仍无正式U26 cases.jsonl，生产跨workflow持久化未验收。
+- PR #65依赖#62，父分支更新后子PR base需同步；不得绕过父依赖直接合并。
+
+### U26案例持久化父线最新验证补录
+- 父PR #62最新文档HEAD `da7ed943c51d362e225178e5ea2a0ce89e85dc39`，前序代码/文档精确HEAD CI分别53 tests SUCCESS；该父线仍Open/未合并，正式runtime-data案例恢复待真实U26运行。
