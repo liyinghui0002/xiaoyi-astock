@@ -12,8 +12,8 @@ class PublicPoolBoxesTests(unittest.TestCase):
             "risks": ["risk"], "invalid_conditions": ["invalidation"],
             "private_position": {"shares": 1000}, "raw_ticks": [1, 2, 3],
         }
-        published = pool.public_boxes({"recommend": [item], "raw": [item]})
-        self.assertEqual(set(published), {"recommend", "raw"})
+        published = pool.public_boxes({"recommend": [item], "raw": [item], "internal": [item]})
+        self.assertEqual(set(published), {"recommend"})
         self.assertNotIn("private_position", published["recommend"][0])
         self.assertNotIn("raw_ticks", published["recommend"][0])
         self.assertEqual(published["recommend"][0]["evidence"], {"fact_ref": "market_all"})
