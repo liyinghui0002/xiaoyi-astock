@@ -542,3 +542,11 @@
 - 已在PR #73分支增加_afterhours_observation_complete：要求normal模式、U22/U23/U26/U27四个单元均success，且各自outputs/latest.json的data_date/day均为当日；watchdog补跑与直接afterhours回执使用同一验收条件。
 - 新增6项回归测试：四单元当日成功、任一失败、陈旧输出、test模式、陈旧afterhours回执触发补跑、当日有效输出抑制重复补跑。
 - 当前状态：代码/测试候选已写入PR #73分支，尚待精确HEAD Actions回执；未合并main、未触发生产补跑、未修改schedule/cron/Secret。GitHub schedule事件本身仍可能丢失，外部触发器需要Owner另行授权。
+
+
+### PR #73 精确HEAD验证回执（2026-12-24）
+
+- 精确HEAD：73f27fe27dffd8ef7abbd19ad749e30eb1d7329c。
+- Actions Run 51576904485 / Job 159409051401：unit-tests SUCCESS；日志回读确认Ran 65 tests，OK。
+- 本轮新增的D1解析隔离7项与D2 afterhours liveness 6项均在该Run中逐项显示ok。
+- 状态：分支代码与回归测试已验证；PR仍Draft/Open、未合并main，生产修复未上线。下一步等待独立Review/Owner合并授权及合并后生产回执。
