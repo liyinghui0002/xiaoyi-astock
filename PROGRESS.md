@@ -553,4 +553,4 @@
 ### 14.8 CLI真实入口复核与修正（2026-12-24）
 - 回读scheduled-run实际调用方式后发现：直接执行 `python3 ci/governance_summary.py` 时，Python的脚本目录是sys.path首项，不能假设仓库根目录自动可导入；单元测试模块导入成功不足以证明CLI入口可用。
 - 已在CLI显式将仓库ROOT加入sys.path，并新增从仓库外临时目录启动CLI的子进程测试，避免入口路径漂移。
-- 本次修正及生产观测步骤继续等待新精确HEAD CI；观测步骤仍为continue-on-error，不会阻断生产单元。
+- 最终代码/工作流精确HEAD `460b7f32433d429c81efb0033807fb93adbdbebd`：Actions Run `51552618445` / Job `159328094395` SUCCESS，全量56/56，4项治理测试均实际执行。其后仅PROGRESS/学习文档回写，PR当前文档HEAD `75a9e76d1e0f40c550ca14f4df770a2f91f6ae38`。PR #69已转Ready、mergeable；尚未合并main，生产观测步骤尚未在真实schedule中执行。
