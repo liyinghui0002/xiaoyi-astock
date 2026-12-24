@@ -317,7 +317,7 @@
 
 - **现象**：U01/U02盘中与U03日频出现JSONDecodeError并整单failed；同类空响应、HTML错误页或非JSON正文可能绕过单源/单股降级。
 - **根因**：core/httputil.py::fetch_json只直接执行json.loads，没有把JSON格式/解码异常归一为FetchError；业务单元按sources.FetchError处理单点失败，异常穿透到Unit外围。
-- **修复候选**：分支gpt/p0-json-fetch-isolation-20261224统一捕获JSON解析异常并转为FetchError，保留响应长度/短摘要诊断；数据源适配器对list/dict schema显式校验；新增回归测试覆盖空响应、HTML、非法JSON、var包装及schema不匹配。
+- **修复候选**：分支gpt/p0-json-fetch-isolation-20261224统一捕获JSON解析异常并转为FetchError，保留Content-Type、响应长度/短摘要诊断；数据源适配器对list/dict schema显式校验；新增回归测试覆盖空响应、HTML、非法JSON、var包装、schema不匹配及Content-Type诊断。
 - **验证状态**：代码写入候选分支后，须回读精确HEAD并以Actions Run/Job为准；本地未执行，PR CI尚未回执时标记PENDING，不得写成已修复上线。
 - **防复发**：所有数据源解析错误必须在适配层归一成FetchError；单元只处理业务级降级，不直接捕获JSON库异常。错误分类区分network/http/empty_response/json_parse/schema_mismatch/field_missing；坏数据不得触发无限重试。
 - **生产边界**：不通过测试分支触发真实生产选股/做T，不修改cron、Secret、阈值或通知外发。
@@ -331,3 +331,10 @@
 - **回归测试**：新增8项覆盖成功、单元失败、陈旧输出、test模式、陈旧回执触发补跑、当日有效输出停止重复补跑、简报文件缺失与路径穿越拒绝。U27简报文件必须存在且非空。精确HEAD CI待回执。
 - **防复发**：日终链路按消费者实际输出日期验收；旧日期输出不得冒充今日简报；测试模式不得记为生产完成；schedule事件缺失与业务输出缺失分别记录。
 - **边界**：本修复只改补跑完成判定，不改cron、workflow权限、Secret或外部触发器；GitHub schedule本身被丢弃的风险仍需独立处理。
+
+
+### E-55验证补充（2026-12-24）
+
+- fetch()新增可选return_metadata=True，仅供fetch_json读取响应Content-Type；默认fetch行为与返回类型不变，Replay仍不回源。
+- fetch_json异常摘要现含content_type、chars、80字符preview和异常类型。
+- 精确代码/测试HEAD eb9f17c5bf8a817589cac127056afce2c6684fca；Run 51577927235 / Job 159412476758 SUCCESS，68 tests OK。
