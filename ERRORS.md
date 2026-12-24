@@ -302,6 +302,17 @@
 - **防复发**：watchdog 兑底入口不得只有单一 schedule 事件；每次新增计划时点必须评估"该时点被丢弃后的最大兑底延迟"。若 20 分钟密度仍出现连续丢失，下一步方案为外部触发器（外部 cron 服务调 workflow_dispatch API，凭证走 Repo Secret，绝不入仓）——需用户另行授权配置。
 
 
+---
+
+## OPS-RECEIPT-001｜回执等待造成整体停滞（2026-12-24）
+
+- **问题**：收到CI/Review/运行回执后，仍在重复思考或等待单项结果，导致其他独立任务停摆；总结停留在聊天文案，没有进入权威规则和可调用入口。
+- **根因**：缺少统一的回执后动作协议及可执行分派入口；没有强制区分“待回执任务”和“可并行独立任务”。
+- **规则**：回执先核验；验收通过即关闭并同步；不通过只记录具体缺口和下一检查点；所有独立任务立即继续；禁止无新证据空转；完成后同步Issue/PR、PROGRESS和学习案例并回读。
+- **防复发**：新增 `docs/self_learning/receipt-driven-parallel-progress.md` 与 `ci/receipt_progress.py`。调用方式：`python3 ci/receipt_progress.py <receipt.json>`。
+- **边界**：该入口输出编排动作，不会自动合并PR、改生产配置、发通知或访问U08私有持仓。自动接入总调度器尚待验证。
+
+
 ## E-106：U26 正式案例 JSONL 未纳入 runtime-data 快照白名单（2026-12-24）
 
 - **现象**：U26 将正式学习案例追加写入 `data/units/u26_learning/cases.jsonl`，但 `ci/snapshot.py` 的生产快照阶段只复制各单元 `state.sqlite` 与 `config.json`，未复制该 JSONL。GitHub Actions 临时运行环境结束后，案例文件无法通过现有 runtime-data 中转链路持续保存。
