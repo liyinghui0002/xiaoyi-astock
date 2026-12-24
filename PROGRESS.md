@@ -522,3 +522,12 @@
 - #64/#66依赖#63，#65依赖#62；#67与旧#59通知路径重复，不双worker。
 - 所有PR仍Open、未合并、无Review；PR CI成功不等于批准或生产上线。
 - 本轮未改生产策略、阈值、cron、Secret；未启用真实通知、未访问U08。
+
+
+## 十九、治理回执的异常文本脱敏（2026-12-24）
+
+- 交叉审查发现：UnitBase异常的原始error字符串可能包含供应商请求URL/查询参数；治理摘要若原样导出到Step Summary和Artifact，会扩大敏感信息暴露面。
+- PR #69现改为仅输出`error_present`、`error_type`和脱敏`error_frame`，不导出原始error文本；事实payload仍不导出。
+- 新增回归测试：注入带token查询参数的模拟供应商URL，确认治理摘要不含原始URL/token。
+- PR #69精确代码HEAD `fa398b90bc326fedd32688e91f165607c8523e09`，Run `51567328061` / Job `159377120204`，59 tests SUCCESS。
+- 此项只收紧治理Artifact的公开投影；原始单元/CI运行回执仍保留既有错误诊断字段，后续需按权限边界单独审查，不声称本次已全面脱敏所有日志。
