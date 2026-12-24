@@ -329,3 +329,10 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 ### E-108验证补充（2026-12-24）
 
 PR #65当前HEAD `ac67717623345ea82fbe49d994ad438c5385a8e3` Run `51535939272` / Job `159272002611`：59/59 SUCCESS。首轮两项测试断言问题已修正；同时补齐UnitBase只发布result.publish、不自动发布boxes的共享池契约缺口。U26不再依赖单元内部私有boxes，改读各源单元显式授权的public_boxes。
+
+
+### E-108补充：过期推荐日不再无限pending（2026-12-24）
+
+- 当U14事实已保留的最早K线日期晚于pick_date时，U26将该案例标记为terminal unavailable（pick_date_outside_retained_history_window），不再每次运行重复复核、占用pending队列。
+- 若事实缺失或未来数据不足，则继续pending；不补0、不猜测。
+- 新增回归测试验证过期案例只追加一次，不无限生成revision。
