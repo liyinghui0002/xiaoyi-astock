@@ -152,3 +152,28 @@ GPT接手#68的只读治理观测层规划与阶段推进，不另开重复任�
 - 后续当前HEAD `1aa61f789b4ca293f764aed6b90667386d91477a`对应Run `51538827774`为74/74 SUCCESS，且中间提交标题为“distinguish expired U24 history from pending cases”。因此旧失败已在后续HEAD测试通过，但不能只凭提交标题断言代码审查完成。
 - 新规则：缺少pick-date历史、观察窗口尚未成熟应保持pending；只有明确超过可用期/确认不可恢复时才归为unavailable/expired。测试应分别覆盖两类生命周期，避免把“尚无证据”压成终态。
 - 本次只读日志并核验当前HEAD CI；未重跑旧提交、未改业务策略或生产运行参数。
+
+
+## 2026-12-24 17:50：G3事实消费回执与G2治理视图契约对齐
+
+### 发现
+PR #70 的 UnitBase 回执使用 `consumed_facts`（对象数组，含fact_id/fact_version/质量与时间元数据），而PR #69首版治理摘要只查找旧提案字段 `consumed_fact_ids`。如果不对齐，生产单元即使真实记录了事实消费，治理视图仍会显示UNKNOWN，形成“底层已记账、上层看不见”的假缺口。
+
+### 修复
+- 治理摘要同时兼容新`consumed_facts`和旧`consumed_fact_ids`。
+- 对新格式只投影白名单元数据：fact_id、fact_version、kind、data_date、collected_at、source_timestamp、source、quality_status。
+- 不复制事实payload；不从缺失字段推断空列表；显式空数组表示本轮没有记录到消费事实，缺失字段继续UNKNOWN。
+- 同步暴露脱敏error_type/error_frame，供后续失败观察使用。
+- 新增两项测试：新字段消费、payload排除、异常帧；旧字段兼容、缺失UNKNOWN。
+
+### 验证
+- PR #69代码HEAD `9214547ec8df09827abdc96f9f103af05f42a966`，Run `51558932795` / Job `159349031726`：58 tests成功。
+- PR #70 HEAD `ddeebdc4956417292640dc247f0c668f189246d8`，Run `51558529830` / Job `159347677817`：60 tests成功。
+- 上述仍是PR分支CI；未合并、未生产验证。
+
+### 可执行经验规则
+1. 跨PR契约不能只按设计文档对齐，必须读取生产代码实际写出的字段名和类型。
+2. 数据生产者与治理消费者应使用同一真实字段契约；若兼容旧字段，必须有正反例测试。
+3. “字段缺失”与“显式空列表”语义不同：缺失=UNKNOWN，空列表=本轮无消费记录。
+4. 汇总层只投影白名单元数据，绝不复制原始事实payload。
+5. PR文件交集和base SHA必须纳入集成计划；单PR mergeable不代表多PR合并顺序安全。
