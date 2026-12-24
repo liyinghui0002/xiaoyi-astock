@@ -526,3 +526,13 @@
 - 修正同步回放测试契约后，Run `51534341991` / Job `159267925739`，精确HEAD `9ab18e4f49488dcd20021754045edc1e63d4f177`：70/70 SUCCESS。
 - U13缺少fund_flow_daily时显式partial/UNKNOWN；没有用空资金流或成功状态掩盖数据缺失。
 - 生产供应商长期可用性、全市场覆盖、复权/ST/停复牌/分钟线仍未验收；PR保持Draft且未合并main。
+
+
+## 十六、U13/U14代码交叉审查与新鲜度缺口修复（2026-12-24）
+
+- PR #63代码审查发现：U14在缺少源时间时会以采集日填写market_all.data_date，并标记quality.date_basis=`collection_date_unverified`；U13原逻辑仅比较data_date与目标日，可能把“采集日期标签”误当成已验证的当日行情。
+- 修复：U13现在同时要求data_date、source_timestamp日期匹配目标日，且不允许date_basis为collection_date_unverified；未验证快照不用于当日排名/价格证据，但单元仍可基于自身watch/track对象继续运行并标注partial/UNKNOWN。
+- 新增回归测试：同日data_date但source_timestamp=missing、date_basis=collection_date_unverified时，U13不得输出当日行情证据。
+- 同步审查发现原同步回放测试把全部6个单元状态从success放宽为success/partial，范围过宽；现收紧为仅U13可partial，其他单元仍必须success，避免掩盖无关单元退化。
+- PR #63精确代码HEAD `c5feb35931229d99ffae8558a06e38fbf7376023`，Run `51567469786` / Job `159377601229`，71 tests SUCCESS。此前HEAD `4cd72b99798c6aa2b31142449ea77b875e8369eb` 失败1项（测试夹具缺source_timestamp）；已修正夹具并在新HEAD全量通过。
+- 本轮未修改生产cron、策略阈值、评分权重或通知配置；未合并main。PR分支测试通过不代表生产已验证。
