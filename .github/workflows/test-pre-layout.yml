@@ -5,6 +5,7 @@ on:
     branches:
       - gpt/pre-layout-radar-u28-20261223
       - gpt/u28-watchdog-data-ready-20261223
+      - gpt/u26-case-maturity-mainline-20261224
   pull_request:
     branches:
       - main
@@ -25,6 +26,8 @@ on:
       - "tests/test_synchronized_unit_replay.py"
       - "ci/snapshot.py"
       - "tests/test_snapshot_stage.py"
+      - "units/u26_learning.py"
+      - "tests/test_u26_learning.py"
       - "tests/test_unit_evidence_staging.py"
       - ".github/workflows/test-pre-layout.yml"
 
