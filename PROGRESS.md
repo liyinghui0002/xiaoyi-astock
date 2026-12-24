@@ -595,4 +595,4 @@
 
 ### PR #66父线同步回执（2026-12-24）
 - 已将当前U13/U14父线HEAD `feb609d51e7d80af38d3e3cf6ddc76e82ae47b4e`作为第二父提交纳入PR #66；下游PR以父线最新HEAD为基准复核。
-- 代码/测试精确HEAD待本次同步后的Actions回执；旧75-test CI不替代新HEAD验证。
+- 代码/测试精确HEAD `74c81141c9697d44345b639e095e62439aa83fa1`，Run `51585613121` / Job `159438130499` SUCCESS，日志确认79 tests OK；旧75-test CI仅作历史记录。
