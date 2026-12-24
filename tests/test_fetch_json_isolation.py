@@ -47,5 +47,14 @@ class FetchJsonIsolationTests(unittest.TestCase):
                 sources.tencent_minute("sh600000")
 
 
+    def test_content_type_is_preserved_in_parse_error(self):
+        with patch("core.httputil.fetch", return_value={
+            "text": "<html>proxy error</html>", "content_type": "text/html; charset=utf-8"
+        }):
+            with self.assertRaises(FetchError) as caught:
+                fetch_json("https://example.invalid/data")
+        self.assertIn("content_type='text/html; charset=utf-8'", str(caught.exception))
+
+
 if __name__ == "__main__":
     unittest.main()
