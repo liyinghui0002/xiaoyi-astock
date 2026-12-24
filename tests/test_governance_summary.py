@@ -1,9 +1,9 @@
 from __future__ import annotations
-import json, tempfile, unittest
+import json, tempfile, unittest, subprocess, sys
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
-from ci.governance_summary import build_manifest, build_snapshot
+from ci.governance_summary import ROOT, build_manifest, build_snapshot
 
 class GovernanceSummaryTests(unittest.TestCase):
     def test_manifest_excludes_private_unit(self):
@@ -25,6 +25,16 @@ class GovernanceSummaryTests(unittest.TestCase):
             self.assertEqual(result["receipt_ledger"]["unit_status_counts"], {"failed":1})
             self.assertEqual([x["unit_id"] for x in result["receipt_ledger"]["runs"][0]["unit_receipts"]],
                              ["u03_old_leader"])
+
+    def test_cli_runs_as_script_from_outside_repository_root(self):
+        with tempfile.TemporaryDirectory() as td:
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "ci" / "governance_summary.py"), "--root", td],
+                cwd=td, capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(result.returncode, 0, msg=result.stderr)
+            payload = json.loads(result.stdout)
+            self.assertEqual(payload["schema_version"], "governance-observation.v1")
 
     def test_current_date_is_not_claimed_as_verified_freshness_or_payload_exported(self):
         with tempfile.TemporaryDirectory() as td:
