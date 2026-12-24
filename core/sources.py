@@ -138,6 +138,8 @@ def market_page(page: int = 1, num: int = 100, node: str = "hs_a",
         f"Market_Center.getHQNodeData?page={page}&num={num}&sort={sort}&asc={asc}&node={node}"
     )
     data = fetch_json(url, headers=SINA_REF)
+    if not isinstance(data, list):
+        raise FetchError(f"bad market-page payload: page={page}, node={node}")
     rows = []
     for r in data or []:
         try:
@@ -176,9 +178,9 @@ BOARD_URLS = {
 
 
 def boards(kind: str = "industry") -> list[dict[str, Any]]:
-    txt = fetch(BOARD_URLS[kind], headers=SINA_REF, encoding="gbk")
-    body = txt.split("=", 1)[1].strip().rstrip(";")
-    payload = json.loads(body)
+    payload = fetch_json(BOARD_URLS[kind], headers=SINA_REF, encoding="gbk")
+    if not isinstance(payload, dict):
+        raise FetchError(f"bad board payload: kind={kind}")
     out = []
     for code, raw in payload.items():
         f = raw.split(",")
@@ -214,6 +216,8 @@ def board_members(node: str, pages: int = 1, num: int = 100) -> list[dict[str, A
 def tencent_minute(symbol: str) -> dict[str, Any]:
     sym = to_sina_symbol(symbol)
     data = fetch_json(f"https://web.ifzq.gtimg.cn/appstock/app/minute/query?code={sym}")
+    if not isinstance(data, dict):
+        raise FetchError(f"bad minute payload: {sym}: expected object")
     try:
         node = data["data"][sym]["data"]
         qt = node.get("qt", {}).get(sym, [])
@@ -225,7 +229,7 @@ def tencent_minute(symbol: str) -> dict[str, Any]:
                 ticks.append({"time": p[0], "price": float(p[1]), "cum_volume": float(p[2]),
                               "cum_amount": float(p[3]) if len(p) > 3 else None})
         return {"symbol": sym, "prev_close": prev_close, "ticks": ticks, "source": "tencent_minute"}
-    except (KeyError, IndexError, ValueError) as e:
+    except (KeyError, IndexError, TypeError, ValueError) as e:
         raise FetchError(f"bad minute payload: {sym}: {e}") from e
 
 
