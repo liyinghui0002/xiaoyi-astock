@@ -104,7 +104,7 @@ GPT接手#68的只读治理观测层规划与阶段推进，不另开重复任�
 
 | PR | 精确HEAD | Run / Job | 测试结果 | 当前状态 |
 |---|---|---|---|---|
-| #69 | `8c76e2f06b50a37ec73961dbe19553cae66f5c70` | 51552946599 / 159329171717 | 56/56 SUCCESS，job日志确认 | Ready；main base；mergeable；未合并 |
+| #69 | `8c76e2f06b50a37ec73961dbe19553cae66f5c70`（本次复核起始HEAD；后续文档回写后的最新HEAD以PR元数据/Issue #68最新回执为准） | 51552946599 / 159329171717 | 56/56 SUCCESS，job日志确认 | Ready；main base；mergeable；未合并 |
 | #62 | `7db01d098774ab424ace29c62648199ec2586dd5` | 51536906806 / 159276252825 | 53/53 SUCCESS | Draft；独立main分支 |
 | #63 | `10c745dd0d7b9b88ac0e2cd221346293ced09e9d` | 51536933371 / 159276340559 | 70/70 SUCCESS | Draft；独立main分支 |
 | #64 | `49845ca4792739ccbed05bc162e4a5621c743e62` | 51537279692 / 159277461693 | 76/76 SUCCESS | Draft；依赖#63 |
