@@ -541,4 +541,4 @@
 - 缺少fact_id/fact_version/consumed_fact_ids时明确输出UNKNOWN；只有当日data_date但缺少可验证质量信息时标记date_current_quality_unknown，不冒充fresh。
 - 新增测试覆盖U08排除、workflow成功与单元失败区分、消费事实引用UNKNOWN、当日日期不等于已验证新鲜度、facts payload不进入治理输出。
 - 将CLI与测试路径纳入现有单测workflow触发范围，复用全量unittest入口，不新增工作流/cron。
-- 验证：PR #69精确HEAD `19e20e3d61484cfa07d549e988c6eb4347eb62ca`，Actions Run `51551991378` / Job `159326040901` SUCCESS；全量unittest 55项通过，其中本模块3项新测试均实际执行。CLI/测试仍仅在PR分支，未接入生产workflow执行，未修改main。
+- 验证：初始精确HEAD `19e20e3d61484cfa07d549e988c6eb4347eb62ca` 的Run `51551991378` / Job `159326040901` SUCCESS；修正CLI末尾换行后的最终精确HEAD `b03be64802a82455817c1a0bbe5b644e997ac14d`，Run `51552201829` / Job `159326732509` SUCCESS。两次全量均55项通过，最终回执中3项治理测试全部执行通过。CLI/测试仍仅在PR分支，未接入生产workflow执行，未修改main。
