@@ -86,5 +86,32 @@ class U13FundFlowWindowTests(unittest.TestCase):
         self.assertEqual(result["windows"]["20"]["status"], "insufficient_data")
 
 
+    def test_vwap_proxy_accepts_consistent_hand_volume_units(self):
+        from units.u13_fund_flow import _validated_price_vs_vwap
+        bias, status = _validated_price_vs_vwap(10.0, 10_000_000.0, 10_000.0)
+        self.assertEqual(status, "ok")
+        self.assertEqual(bias, 0.0)
+
+    def test_vwap_proxy_marks_unit_mismatch_as_outlier_unknown(self):
+        from units.u13_fund_flow import _validated_price_vs_vwap
+        bias, status = _validated_price_vs_vwap(100.0, 1_000_000_000.0, 10_000_000.0)
+        self.assertIsNone(bias)
+        self.assertEqual(status, "proxy_outlier")
+
+    def test_vwap_proxy_rejects_zero_or_negative_inputs(self):
+        from units.u13_fund_flow import _validated_price_vs_vwap
+        for values in ((0, 1000, 100), (10, 0, 100), (10, 1000, 0), (10, -1, 100)):
+            with self.subTest(values=values):
+                bias, status = _validated_price_vs_vwap(*values)
+                self.assertIsNone(bias)
+                self.assertEqual(status, "invalid_inputs")
+
+    def test_vwap_proxy_rejects_non_finite_inputs(self):
+        from units.u13_fund_flow import _validated_price_vs_vwap
+        bias, status = _validated_price_vs_vwap(10, float("inf"), 100)
+        self.assertIsNone(bias)
+        self.assertEqual(status, "invalid_inputs")
+
+
 if __name__ == "__main__":
     unittest.main()
