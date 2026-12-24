@@ -1,7 +1,7 @@
 # 小艺选股做T · 进度一览表（实时更新）
 
 > **更新约定**：每完成一个大框架 / 一个单元 / 一次架构级修复，本表立即更新并推送 GitHub。
-> 最后更新：2026-12-24 19:09（Asia/Taipei；GPT认领#61并完成PR #63独立复核）｜版本：v2.1.2 + U28独立自动观察已合入main + E-54 watchdog兑底加密（等待下交易日schedule回执）
+> 最后更新：2026-12-25（Asia/Taipei；豆包下发T1–T5专项续接核验）｜版本：v2.1.2 + U28独立schedule生产回执待核验 + T2/T3父线整合待续
 
 ---
 
@@ -516,3 +516,16 @@
 - **并行候选PR状态**：#69、#70、#71均Open且mergeable，但相对最新main `8d9277e775389c0d93c3059bf812d2bad2d3d777`分别落后8 commits；#69/#70共享事实回执契约，#69/#71共享workflow/进度文档路径，须按依赖和路径重叠顺序同步，不能仅凭旧HEAD CI直接合并。已确认#71精确HEAD Run `51567836684` / Job `159378822767` SUCCESS。
 - **生产边界**：U13供应商长期可用性、U14全市场历史覆盖/分钟线/复权/ST/停复牌、U26跨workflow正式案例持久化、U27真实通知送达、U28独立schedule与跨workflow状态回读仍分别待验收。通知保持默认关闭；不访问U08私有持仓，不改策略阈值/交易决策，不自动交易。
 - **下一动作**：优先继续处理可独立完成的PR依赖/分支同步审查与测试；需独立审查、用户批准或生产资源的事项登记下一检查点并继续其他工作，不因单项等待停摆。
+
+
+## 2026-12-25｜豆包下发 T1–T5 专项续接回执
+
+> 本节只记录豆包于 2026-12-23 下发的 T1–T5；不扩展其他任务。核验基线：xiaoyi-astock main HEAD `93abf28972349678691e37d002ee9609eb092d45`。
+
+- **T1｜U28 schedule/watchdog/SQLite生产验收：待回执。** 当前主线 `.github/workflows/scheduled-run.yml`仍配置10:25 prelayout cron与07/27/47 watchdog。回查2026-12-24全部可见schedule事件，未找到本地10:25（02:25 UTC）U28专属schedule运行，也未找到10:07/10:27/10:47三个watchdog窗口回执。Run `51608012147`为15:10收盘后schedule（`EVENT_SCHEDULE=10 7 * * 1-5`），日志显示U14/U22/U23/U26/U27成功，但不是U28 prelayout验收。PR #60只读SQLite审计工具保留；其旧请求仍指向12-23，旧审计明确ready_for_t1=false。已预约2026-12-25 10:40（Asia/Taipei）复查；待窗口产生后再运行只读审计，核对当日fact_date、broad_snapshot_rows_written与SQLite integrity/receipt一致性。不得用其他schedule或手动dispatch代替。
+- **T2｜PR #56 watchdog生产者先行顺序：代码/测试复核完成，整合与生产验收未完成。** PR #56 HEAD `8665e0673c34b00996e4811ef81f8df0022f4c1b`；精确全量Run `51253355324` / Job `158317820643`成功，日志确认127 tests；专项Run `51253355330` / Job `158317820691`为6项回归通过。PR仍Draft/Open。共同父PR #42 HEAD `011104f29d7bfd0c38b0c23021949520f629c27b`相对当前main已235 ahead/26 behind且diverged；未获安全整合条件，故不合并、不改生产schedule。待父线协调后再做child-only diff与最终HEAD复验，并在U28当日facts生产回执到位后验收。
+- **T3｜PR #55/#51/#52父线刷新：逐项核验完成，最终整合待父线。** PR #55 HEAD `ed6e423e2fc3b6d4252865c09d389d03d6636f8b`，Run `51253345545` / Job `158317789761`成功，117 tests；仅实现unsupported research mode fail-closed，不代表research sandbox已上线。PR #51 HEAD `27c2dfbe0693ddb4505c4bfcc9c325ebc9a63b14`，代码/测试SHA `d9178eaa297e14c6d819298e4fa1bfd3e64322b9`的Run `51330626037` / Job `158576626603`成功，135 tests；provider probe skipped。PR #52 HEAD `c248745167c3f2a2e2f3d0d94925e37b768b5f98`有116全量+5专项测试历史回执，但已落后父线，receipt能力由PR #56扩展承接；保留为历史，不单独合并造成重复。PR #51/#55仍依赖尚未与main协调的PR #42父线。
+- **T4｜多AI设计评审：评审交付完成，生产接入未启用。** PR #54评审文档已回读；PR #57当前HEAD `d0d9ac9027209c255bf485a63209486790f576e6`，其代码/测试SHA `ed76e54b0ad6e5bf9b6b7ccf236e82a020e41b45`精确Run `51347196026` / Job `158633204128`通过23 tests。PR #29旧inbox契约重复且不兼容，保留历史、不作为第二个正式池。结论：外部AI身份服务、冻结shared_pool只读ACL/API、research runner/网络deny、U26跨Runner自动归档均未实现；未经后续授权不得开放生产接入。
+- **T5｜28单元轻量中央协调评估：文档交付并刷新完成。** 主舱PR #136分支以非强推双亲提交 `f325fff60bf7bc4dc533ef85ca024de97d8cabea`刷新到ai-cloud-workstation main `5f67380dcd9c3d2595ad8878d5c0331e7e49ebeb`；compare 12 ahead/0 behind，唯一差异为评估文档 `docs/28_UNIT_LIGHTWEIGHT_COORDINATION_ASSESSMENT_20261223.md`（184行），未带回旧任务板删除。PR仍Draft/Open、未合并。原则：只读状态对账、跨执行者任务claim幂等、资源级写入串行化；禁止中央评分/推荐/否决/全局门禁。
+
+**本轮结论：T4评审阶段与T5评估文档阶段已交付；T1待2026-12-25生产回执；T2/T3代码复核已完成但受PR #42父线分叉阻塞，均未合并/部署。所有已验证、待验收与未实现边界如上区分。**
