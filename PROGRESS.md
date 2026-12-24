@@ -557,6 +557,15 @@
 ### PR #73 最新精确HEAD验证（2026-12-24）
 
 - 最新HEAD：5024ba85aba73036a6a915fe914b0ff3cdb6c98a。
-- Actions Run 51577452616 / Job 159410886398：unit-tests SUCCESS；日志回读确认Ran 67 tests，OK。
+- Actions Run 51577452616 / Job 159410886398：unit-tests SUCCESS；日志回读确认Ran 68 tests，OK。
 - 其中D1解析/schema 7项、D2 afterhours 8项全部逐项通过；D2额外验证U27简报文件必须存在、非空且拒绝路径穿越。
 - PR仍Draft/Open、mergeable=true、未合并main。代码分支回归已验证，生产链路尚未通过合并后真实schedule/输出回执验收。
+
+
+### PR #73 D1诊断信息补全与最终代码回执（2026-12-24）
+
+- fetch()增加可选return_metadata模式，fetch_json保留Content-Type；坏JSON错误摘要包含Content-Type、响应长度、截断80字符预览及异常类型。普通fetch调用默认仍返回str，历史Replay路径保持无网络行为。
+- 新增Content-Type回归测试；D1现8项、D2现8项，共16项本轮新增回归测试。
+- 代码/测试精确HEAD：eb9f17c5bf8a817589cac127056afce2c6684fca。
+- Actions Run 51577927235 / Job 159412476758：unit-tests SUCCESS；日志确认68 tests，OK。
+- 状态：代码与回归测试分支已验证；PR #73 Ready for review、Open、未合并；生产修复仍待合并后真实回执。
