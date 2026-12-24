@@ -45,7 +45,7 @@
 
 - 现有catchup_plan已有15:10–23:59 afterhours窗口，但旧逻辑对普通afterhours回执采用“存在即算完成”，不足以证明U22/U23/U26/U27当日输出有效。
 - 新增_afterhours_observation_complete，要求normal模式、四个单元均success，并且各自latest.json的data_date/day与当日一致；watchdog补跑和afterhours直跑共用。
-- 新增6项回归测试覆盖单元失败、陈旧输出、test模式、陈旧回执继续补跑和有效回执抑制重复补跑。
+- 新增8项回归测试覆盖单元失败、陈旧输出、test模式、陈旧回执继续补跑、有效回执抑制重复补跑，以及U27简报文件缺失/路径穿越拒绝。U27的brief_file必须存在、非空且为仓库内相对路径。
 - 当前仍为PR候选，精确HEAD Actions尚待回执；GitHub schedule事件本身可能丢失，未授权外部触发器，不擅改cron/Secret。
 
 ## 4. 治理深化路线（非中央业务门禁）
