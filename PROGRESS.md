@@ -609,3 +609,9 @@
 - 当前可能触发JSON解析的位置至少包括core/facts.py的read_fact读取market_all JSON，以及core/httputil.py的fetch_json被core/sources.py的sina_kline调用。U03同时使用这两条路径；没有traceback不能确认究竟是损坏/空的market_all事实，还是新浪K线返回空/非JSON响应。根因仍为UNKNOWN，未声称已修复。
 - 本轮未修改U03策略或数据源行为，未重跑生产单元，未访问U08。下一小步应先补充脱敏的异常定位字段（相对文件路径/函数/行号，不输出完整请求头或敏感值），加回归测试后，再用隔离测试/回放fixture复现并确定具体数据入口；不得用猜测性异常吞掉替代诊断。
 - 本次复核说明：单元失败时即使workflow继续完成，治理摘要必须保留单元级失败；但诊断信息应脱敏且不读取其他单元私有SQLite。
+
+
+## #67与旧#59通知实现去重核对（2026-12-24）
+- 另行读取旧PR #59：open、Draft、merged=false、mergeable=false；其head为83e633b6c030672fbe770d8b5fc163c52fab4438。相对当前main HEAD 76e69a40d9d3224a066ff68ab57cfed49f5ae602，compare状态diverged，ahead 24 / behind 3。
+- #59与当前PR #67的改动文件有9个共同路径（core/notifications.py、ci/process_notifications.py、ci/run_group.py、units/u27_display.py、两个通知workflow/测试相关文件、PROGRESS.md、ERRORS.md、docs/blueprint.md等）；#67基于当前main，当前head 866bc04，CI 68/68 SUCCESS，仍Draft且默认关闭。
+- 因此#67是当前主线移植候选，#59是旧父线重复候选；保持#59不合并、不重复部署，不擅自关闭旧PR。合并前仍应人工审查#67与#59差异，确保只保留一条worker和一套outbox链路。
