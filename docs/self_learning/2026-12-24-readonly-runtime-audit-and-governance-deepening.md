@@ -70,3 +70,11 @@
 - 分支由main精确SHA 7b2f7ab75f738eb579b4a881b3fdb80794db387e创建。
 - 新增7项回归测试；本地未运行。待PR创建后读取精确HEAD、Actions Run/Job和测试日志，再更新本节与PROGRESS/ERRORS。
 - runtime-data仍以审计基准30c2f307d2df48c1d25dedd763d3786508bf52a4为本次只读对账点；未改运行数据。
+
+
+## 8. PR #73最新精确HEAD回归验证
+
+- 最新HEAD：5024ba85aba73036a6a915fe914b0ff3cdb6c98a。
+- Actions Run 51577452616 / Job 159410886398：unit-tests SUCCESS；日志显示Ran 67 tests，OK。
+- D1解析/schema 7项与D2 afterhours 8项均逐项ok；D2还验证U27简报文件缺失和路径穿越拒绝。
+- PR仍Draft/Open，未合并main；未触发生产补跑。生产有效回执仍待合并后验收。
