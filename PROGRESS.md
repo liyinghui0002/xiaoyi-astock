@@ -490,3 +490,47 @@
 - **U28 首个生产运行证据口径修正**：U28 今日已进入生产运行，但触发方式是 11:16 的 watchdog 补跑（catchup_plan 含 prelayout），不是 10:25 独立 schedule——首个独立 10:25 schedule 回执仍未发生，跨 workflow SQLite 回读与 20 日同槽基线预热仍待验收；且该轮 U28 消费的是前一日 market_all fact_date（u14 在同轮稍后才采集当日数据），生产者先行顺序问题归 PR #56 修复，未记为已解决。
 - **任务派发到主舱任务板**：将 PR #56/#55/#51/#52/#42 推进验收、多AI协作功能（PR #54/#57/#29）设计评审、U28 下交易日 schedule 回执观察、中央调控治理方案评估等任务已登记到 `ai-cloud-workstation/TASK_SYSTEM_PROGRESS_BOARD.md`（多平台作战系统任务板），由 GPT 主脑及各协作 AI 领取；同步检查点 ID：SYNC-20261223-1500。
 - **中央调控评估结论（详见报告）**：维持"单元独立、无中央门禁"架构不动摇；建议新增的中央能力限定为三类非否决性协调——全景状态对账仪表盘（只读）、任务/分支登记与领取（防重复工作，复用主舱 governance/line-claim 思路）、共享池写入串行化已在租约层解决。禁止把治理升级为中央评分改写或中央调度门禁。
+
+
+
+## 十四、轻量协调与治理观测层认领及现状复核（2026-12-24，北京时间）
+
+> 对应 Issue #68，父工单 #61。本节为复核与实施认领记录，不代表治理代码已上线。
+
+### 14.1 复核基准与运行证据
+- 复核仓库：liyinghui0002/xiaoyi-astock；基准 main HEAD：76e69a40d9d3224a066ff68ab57cfed49f5ae602。
+- 已核对 PROGRESS、blueprint、ERRORS、architecture、deployment、ci/run_group.py、scheduled-run.yml、Issue #61/#68、在途PR与Actions运行日志。
+- main已有U01–U28代码/注册基础；ci/run_group.py与scheduled workflow仍是分组启动器、外部闹钟和状态中转，不是中央业务控制器。
+- schedule已恢复触发：Run 51547929347（北京时间16:44）与51549712541（16:53）均为schedule事件且workflow/job success；runtime-data分别回传147个文件/14.4MB、148个文件/14.6MB，receipt artifact分别为17751029865、17752833957。
+- workflow成功不代表所有单元成功：Run 51549712541中U03失败，错误为JSONDecodeError: Expecting value: line 1 column 1 (char 0)；U04/U05/U07/U10成功。U05当轮fact_date=2026-12-24、symbols=5583。
+- Run 51547929347中U13写入25条watch、minute_ok=10，但回执明确无主力净流入/龙虎榜数据源；U18为replay=true的afterhours回放，不算真实盘中执行。
+- 稳定fact_id/fact_version/consumed_fact_ids与统一回执质量等级仍未形成main最小闭环。
+
+### 14.2 在途PR依赖与去重
+- #62：U26 cases.jsonl跨workflow持久化；分支CI 53/53，缺真实案例生成后下一轮restore回读。
+- #63：U13/U14生产事实刷新；分支CI 70/70，缺长期来源稳定性与生产覆盖验收。
+- #64：watchdog生产者先行；分支CI 76/76，依赖#63，需合并后真实schedule验收。
+- #65：U26生命周期与60日结果；分支CI 59/59，依赖#62。
+- #66：U23–U25多阶段复盘；分支CI 74/74，依赖#63。
+- #67：U27 opt-in异步outbox；分支CI 68/68，默认关闭，未配置Secret/未真实外发；与旧#59重叠，优先保留一条worker路径，禁止双重部署。
+- 上述测试数字来自PR正文回执摘要；合并前仍须核对当前精确HEAD、CI、依赖与生产验收边界。Draft不等于main已上线。
+
+### 14.3 本轮认领范围与执行顺序
+1. GPT接手认领Issue #68；与父工单#61保持关联，不重复建设U13/U14/U26/通知业务功能。
+2. 先收敛阶段0：复核#62/#63/#64/#65/#66/#67与旧#59的依赖、分支HEAD、CI和生产验收缺口；独立工作不因单一PR阻塞。
+3. 并行完成治理层最小只读骨架：manifest、receipt ledger、fact lineage、quality summary；优先复用现有回执与事实文件，不引入中央数据库/常驻服务。
+4. 先让运行状态可读、缺口可见、故障可追踪；缺字段标UNKNOWN/partial，不伪造新鲜度；消费者按自身容忍度降级，不做全局阻断。
+5. 同步维护本节、PROGRESS与Issue #68；每次提交后回读文件、HEAD、CI和运行回执。
+
+### 14.4 红线与防漂移
+- 不新增中央门禁、中央评分、中央交易决策，不覆盖单元结论。
+- U08私有持仓不得进入公共Runner、shared_pool、runtime-data公共快照或通知outbox。
+- 不以治理为由修改策略阈值/权重/cron频率；不因治理层缺字段阻断单元运行。
+- 区分workflow/job success、单元success、有效业务输出、snapshot save、下一轮restore；区分schedule与workflow_dispatch、replay与normal。
+- 区分source_available_at、collected_at、data_date、消费回执；历史重建不得冒充当时系统已采集/消费。
+- 通知accepted不等于delivered；PR分支CI不等于main上线；main上线不等于生产验收。
+
+### 14.5 当前状态
+- 已执行：云仓只读复核、最近schedule日志回读、PR依赖/重复方向核查、本分支文档同步。
+- 待验证：PR阶段0合并与生产回执；治理只读骨架CI；fact_id/consumed_fact_ids生产贯通；U03 JSONDecodeError根因定位。
+- 未执行：未合并PR，未修改main生产代码/调度/策略，未配置Secret，未启用真实通知，未触碰U08私有持仓。
