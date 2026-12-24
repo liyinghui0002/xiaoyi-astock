@@ -599,3 +599,13 @@
 2. #62/#63可独立审查；#64/#66等待#63，#65等待#62；#67单独审查并继续与#59去重。
 3. 等待Review期间继续推进只读事实血缘/回执观测，不因任何单个PR等待而暂停其他独立工作。
 4. 每次状态变化同步本节、Issue #68/#61回执，并回读验证。
+
+
+## 十六、U03生产失败日志复核（Run 51549712541）
+
+- 已读取schedule Run 51549712541 / Job 159318481401完整日志及U03失败附近上下文。该workflow/job整体success，runtime-data已中转148个文件（14.6MB），receipt artifact 17752833957成功上传；但daily组中U03 u03_old_leader failed，错误为 JSONDecodeError: Expecting value: line 1 column 1 (char 0)，同组U04/U05/U07/U10成功。
+- 日志只包含U03失败状态和异常摘要，没有Python traceback，不能把workflow/job success误报为全单元成功。
+- 已对照main代码：core/unit.py在单元异常时会生成receipt中的traceback，但写入run存储前主动排除该字段；ci/run_group.py的run_units汇总回执时也只保留固定字段，不包含traceback。因此Actions receipt丢失了定位JSONDecodeError调用位置的关键证据。
+- 当前可能触发JSON解析的位置至少包括core/facts.py的read_fact读取market_all JSON，以及core/httputil.py的fetch_json被core/sources.py的sina_kline调用。U03同时使用这两条路径；没有traceback不能确认究竟是损坏/空的market_all事实，还是新浪K线返回空/非JSON响应。根因仍为UNKNOWN，未声称已修复。
+- 本轮未修改U03策略或数据源行为，未重跑生产单元，未访问U08。下一小步应先补充脱敏的异常定位字段（相对文件路径/函数/行号，不输出完整请求头或敏感值），加回归测试后，再用隔离测试/回放fixture复现并确定具体数据入口；不得用猜测性异常吞掉替代诊断。
+- 本次复核说明：单元失败时即使workflow继续完成，治理摘要必须保留单元级失败；但诊断信息应脱敏且不读取其他单元私有SQLite。
