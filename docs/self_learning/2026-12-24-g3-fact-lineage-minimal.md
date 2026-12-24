@@ -68,3 +68,10 @@ Issue #68的复核确认：公共facts已有kind/data_date/collected_at/source_t
 5. legacy读取兼容补充元数据，但不批量改写历史文件。
 6. 回执只保留元数据引用，不复制payload或私有状态。
 7. 分支测试通过、合并main、生产实际运行、跨workflow恢复是四个独立验收状态。
+
+
+## 8. 同步的生产失败观察与异常帧可见性
+- 另行读取main上的最近schedule回执：Run `51547929347`中U14/U13成功、U01/U02失败（JSONDecodeError）；Run `51549712541`中U03失败（同类JSONDecodeError）；较早Run `51527598398`中U03成功。workflow级success不代表所有单元成功；三个失败单元不能仅凭相同异常摘要就断言同一根因。
+- 为避免下一次失败仍丢失定位信息，UnitBase新增脱敏`error_type`和`error_frame`（仓库相对path/function/line），run_group回执只透传这两个字段，不透传完整traceback。
+- 该诊断代码仅在PR #70分支，当前尚未合并main；U01/U02/U03根因仍UNKNOWN，未声称修复。
+- 新增`tests/test_unit_error_frame.py`与run_group透传测试，CI待最新HEAD回执。
