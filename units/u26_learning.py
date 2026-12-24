@@ -1,18 +1,158 @@
-"""U26 系统自我学习与案例知识单元（v2 重建版）。
+"""U26 learning case ledger: candidate/watch/pending/recommend and U28 observations.
 
-从池历史中提取"推荐→后续走势"案例，沉淀案例库（data/units/u26_learning/cases.jsonl 私有），
-并发布案例摘要到池。案例标注 成功/失败/待验证，不做策略自动改写。
+The private JSONL is append-only. Public pool output contains summaries only.
+No strategy rules are rewritten automatically.
 """
 from __future__ import annotations
 
 import json
 from typing import Any
 
-from core import pool, sources
+from core import facts, pool
+from core.clock import now_iso, today_str
 from core.unit import UnitBase
 
-STRATEGY_UNITS = ["u01_leader", "u02_second_leader", "u03_old_leader", "u04_ambush",
-                  "u06_demon_radar", "u07_omission_scan"]
+STRATEGY_UNITS = [
+    "u01_leader", "u02_second_leader", "u03_old_leader", "u04_ambush",
+    "u06_demon_radar", "u07_omission_scan",
+]
+RESEARCH_UNITS = ["u28_pre_layout"]
+SOURCE_UNITS = STRATEGY_UNITS + RESEARCH_UNITS
+SOURCE_BOXES = ("recommend", "candidate", "watch", "pending")
+HORIZONS = (3, 5, 10, 20, 60)
+
+
+def _load_latest_cases(path) -> dict[str, dict[str, Any]]:
+    latest: dict[str, dict[str, Any]] = {}
+    if not path.exists():
+        return latest
+    for line in path.read_text(encoding="utf-8").splitlines():
+        try:
+            case = json.loads(line)
+            key = case.get("key")
+            if key:
+                latest[key] = case
+        except (json.JSONDecodeError, TypeError):
+            continue
+    return latest
+
+
+def _valid_bars(payload: Any, as_of: str) -> list[dict[str, Any]]:
+    if not isinstance(payload, list):
+        return []
+    bars = []
+    for row in payload:
+        if not isinstance(row, dict):
+            continue
+        day = str(row.get("day") or "")[:10]
+        try:
+            close = float(row.get("close"))
+            low = float(row.get("low"))
+            high = float(row.get("high"))
+        except (TypeError, ValueError):
+            continue
+        if len(day) != 10 or day > as_of or close <= 0 or low <= 0 or high <= 0:
+            continue
+        bars.append({**row, "day": day, "close": close, "low": low, "high": high})
+    return sorted({row["day"]: row for row in bars}.values(), key=lambda row: row["day"])
+
+
+def _benchmark_return(bars: list[dict[str, Any]], pick_date: str, target_date: str):
+    by_day = {row["day"]: row for row in bars}
+    start, end = by_day.get(pick_date), by_day.get(target_date)
+    if not start or not end or not start.get("close"):
+        return None
+    return (end["close"] / start["close"] - 1.0) * 100.0
+
+
+def _evaluate_case(case: dict[str, Any], stock_fact: dict | None,
+                   index_bars: list[dict[str, Any]], sector_fact: dict | None,
+                   win_threshold: float, lose_threshold: float) -> dict[str, Any]:
+    pick_date = str(case.get("pick_date") or "")[:10]
+    if not stock_fact:
+        return {
+            "outcomes": {str(h): {"status": "pending", "reason": "missing_u14_history_fact"}
+                         for h in HORIZONS},
+            "stock_fact_ref": None,
+            "case_status": "pending",
+        }
+    as_of = str(stock_fact.get("data_date") or "")[:10]
+    bars = _valid_bars(stock_fact.get("payload"), as_of)
+    by_day = {row["day"]: i for i, row in enumerate(bars)}
+    pick_index = by_day.get(pick_date)
+    if pick_index is None:
+        return {
+            "outcomes": {str(h): {"status": "pending", "reason": "pick_date_not_in_fact_window"}
+                         for h in HORIZONS},
+            "stock_fact_ref": {
+                "kind": stock_fact.get("kind"), "data_date": stock_fact.get("data_date"),
+                "collected_at": stock_fact.get("collected_at"),
+                "source_timestamp": stock_fact.get("source_timestamp"),
+            },
+            "case_status": "pending",
+        }
+    pick = bars[pick_index]
+    base = pick["close"]
+    index_by_day = {row["day"]: row for row in index_bars}
+    sector_bars = _valid_bars(sector_fact.get("payload"), str(sector_fact.get("data_date") or ""))
+        if sector_fact else []
+    sector_by_day = {row["day"]: row for row in sector_bars}
+    outcomes = {}
+    for horizon in HORIZONS:
+        target_index = pick_index + horizon
+        if target_index >= len(bars):
+            outcomes[str(horizon)] = {
+                "status": "pending", "reason": "insufficient_future_trading_bars",
+                "available_future_bars": max(0, len(bars) - pick_index - 1),
+            }
+            continue
+        target = bars[target_index]
+        segment = bars[pick_index + 1:target_index + 1]
+        end_close = target["close"]
+        ret = (end_close / base - 1.0) * 100.0
+        min_low = min(row["low"] for row in segment) if segment else base
+        max_high = max(row["high"] for row in segment) if segment else base
+        drawdown = (min_low / base - 1.0) * 100.0
+        favorable = (max_high / base - 1.0) * 100.0
+        index_ret = _benchmark_return(index_bars, pick_date, target["day"])
+        sector_ret = _benchmark_return(sector_bars, pick_date, target["day"])
+        if ret >= win_threshold:
+            label = "success"
+        elif ret <= lose_threshold:
+            label = "fail"
+        else:
+            label = "pending"
+        outcomes[str(horizon)] = {
+            "status": "complete", "label": label,
+            "target_date": target["day"], "base_close": round(base, 4),
+            "target_close": round(end_close, 4), "ret_pct": round(ret, 2),
+            "max_drawdown_pct": round(drawdown, 2),
+            "max_favorable_pct": round(favorable, 2),
+            "break_below_pick_low": bool(min_low < pick["low"]),
+            "index_ret_pct": round(index_ret, 2) if index_ret is not None else None,
+            "relative_index_ret_pct": round(ret - index_ret, 2) if index_ret is not None else None,
+            "sector_ret_pct": round(sector_ret, 2) if sector_ret is not None else None,
+            "relative_sector_ret_pct": round(ret - sector_ret, 2) if sector_ret is not None else None,
+            "sector_status": "ok" if sector_ret is not None else "unknown_no_sector_benchmark",
+        }
+    matured = outcomes["60"]["status"] == "complete"
+    return {
+        "outcomes": outcomes,
+        "stock_fact_ref": {
+            "kind": stock_fact.get("kind"), "data_date": stock_fact.get("data_date"),
+            "collected_at": stock_fact.get("collected_at"),
+            "source_timestamp": stock_fact.get("source_timestamp"),
+            "knowledge_mode": "public_history_reconstruction",
+        },
+        "index_fact_ref": {
+            "kind": "market_kline_daily_sh000001",
+            "data_date": stock_fact.get("data_date"),
+        } if index_bars else None,
+        "sector_fact_ref": {
+            "kind": sector_fact.get("kind"), "data_date": sector_fact.get("data_date"),
+        } if sector_fact else None,
+        "case_status": "matured" if matured else "pending",
+    }
 
 
 class U26Learning(UnitBase):
@@ -20,87 +160,173 @@ class U26Learning(UnitBase):
     name = "自我学习与案例知识单元"
     cycle = "afterhours"
     expected_phases = None
-    rule_version = "v2.0.0"
-    description = "推荐案例库：进入理由+后续走势验证，标记成功/失败/待验证（供策略改进参考）"
-    default_params = {"horizon_days": 3, "max_cases": 15, "win_threshold": 3.0, "lose_threshold": -3.0}
+    rule_version = "v2.1.0"
+    description = "多阶段观察案例与3/5/10/20/60交易日结果账本；只提供学习参考，不自动改策略"
+    default_params = {
+        "max_cases": 15, "win_threshold": 3.0, "lose_threshold": -3.0,
+        "horizon_days": 3, "horizons": list(HORIZONS),
+    }
     uses_facts = ()
 
     def _cases_path(self):
         return self.dir / "cases.jsonl"
 
+    def _read_market_fact(self, symbol: str, cache: dict[str, dict | None]):
+        kind = f"market_kline_daily_{symbol}"
+        if kind not in cache:
+            cache[kind] = facts.read_fact(kind, mode=self.mode)
+        return cache[kind]
+
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
         p = ctx["params"]
-        # 已有案例（避免重复）
-        done: set[str] = set()
-        if self._cases_path().exists():
-            for line in self._cases_path().read_text(encoding="utf-8").splitlines():
-                try:
-                    done.add(json.loads(line)["key"])
-                except (json.JSONDecodeError, KeyError):
+        path = self._cases_path()
+        latest = _load_latest_cases(path)
+        today = today_str()
+        picks: dict[str, dict[str, Any]] = {}
+
+        for uid in SOURCE_UNITS:
+            for record in pool.read_output_history(uid, mode=self.mode):
+                pick_date = str(record.get("data_date") or "")[:10]
+                if not pick_date or pick_date > today:
                     continue
+                payload = record.get("payload") or {}
+                for box in SOURCE_BOXES:
+                    for item in payload.get(box) or []:
+                        symbol = str(item.get("symbol") or "").strip()
+                        if not symbol:
+                            continue
+                        key = f"{uid}:{symbol}:{pick_date}"
+                        evidence = item.get("evidence") or {}
+                        if key not in picks:
+                            picks[key] = {
+                                "key": key, "schema_version": 2, "unit": uid,
+                                "unit_role": "research" if uid in RESEARCH_UNITS else "strategy",
+                                "symbol": symbol, "name": item.get("name", ""),
+                                "pick_date": pick_date, "score": item.get("score"),
+                                "reason": item.get("reason", ""),
+                                "rule_version": record.get("rule_version") or "UNKNOWN",
+                                "source_run_id": record.get("run_id"),
+                                "published_at": record.get("published_at"),
+                                "evidence_snapshot": {
+                                    "item_evidence": evidence,
+                                    "source_ids": item.get("source_ids") or [],
+                                    "source_timestamp": item.get("source_timestamp") or "missing",
+                                    "risks": item.get("risks") or [],
+                                    "invalid_conditions": item.get("invalid_conditions") or [],
+                                },
+                                "market_stage": evidence.get("market_stage")
+                                    or evidence.get("market_regime") or "UNKNOWN",
+                                "source_boxes": [],
+                            }
+                        if box not in picks[key]["source_boxes"]:
+                            picks[key]["source_boxes"].append(box)
 
-        new_cases = []
+        pending_existing = [
+            case for case in latest.values()
+            if case.get("case_status") != "matured"
+        ]
+        pending_existing.sort(key=lambda c: str(c.get("updated_at") or c.get("created_at") or ""))
+        new_picks = [case for key, case in picks.items() if key not in latest]
+        new_picks.sort(key=lambda c: (c.get("pick_date", ""), c.get("unit", ""), c.get("symbol", "")), reverse=True)
+        max_cases = max(1, int(p.get("max_cases", 15)))
+        pending_limit = max_cases // 2 if new_picks else max_cases
+        selected_pending = pending_existing[:pending_limit]
+        selected_new = new_picks[:max(0, max_cases - len(selected_pending))]
+        if not selected_new and len(selected_pending) < max_cases:
+            selected_pending += pending_existing[len(selected_pending):max_cases]
+        selected = selected_pending + selected_new
+        if not selected:
+            return {
+                "status": "skipped", "boxes": {},
+                "coverage": {"new_cases": 0, "pending_revisited": 0, "library_total": len(latest)},
+                "notes": {"reason": "无新观察案例且没有待成熟案例"},
+            }
+
+        fact_cache: dict[str, dict | None] = {}
+        index_fact = self._read_market_fact("sh000001", fact_cache)
+        index_bars = _valid_bars(
+            index_fact.get("payload"), str(index_fact.get("data_date") or "")
+        ) if index_fact else []
+        appended = []
         raw, watch = [], []
-        for uid in STRATEGY_UNITS:
-            for r in pool.read_output_history(uid, mode=self.mode):
-                for it in (r.get("payload") or {}).get("recommend") or []:
-                    key = f"{uid}:{it.get('symbol')}:{r.get('data_date')}"
-                    if not it.get("symbol") or key in done:
-                        continue
-                    new_cases.append({"key": key, "unit": uid, "symbol": it["symbol"],
-                                      "name": it.get("name", ""), "reason": it.get("reason", ""),
-                                      "score": it.get("score"), "pick_date": r.get("data_date")})
-        if not new_cases:
-            return {"status": "skipped", "boxes": {}, "coverage": {"new_cases": 0, "library": len(done)},
-                    "notes": {"reason": "无新案例（历史已全部沉淀）"}}
-        new_cases = new_cases[: p["max_cases"]]
+        counts = {"new": 0, "revisited": 0, "matured": 0, "pending": 0, "missing_stock_fact": 0}
+        horizon_counts = {str(h): 0 for h in HORIZONS}
+        now = now_iso()
 
-        kline_ok = kline_fail = 0
-        verified = {"success": 0, "fail": 0, "pending": 0}
-        with open(self._cases_path(), "a", encoding="utf-8") as f:
-            for c in new_cases:
-                try:
-                    k = sources.sina_kline(c["symbol"], datalen=30)
-                except sources.FetchError:
-                    k = []
-                if not k or len(k) < 2:
-                    kline_fail += 1
-                    outcome, ret = "pending", None
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with open(path, "a", encoding="utf-8") as f:
+            for candidate in selected:
+                old_case = latest.get(candidate["key"])
+                base_case = dict(old_case or candidate)
+                if old_case:
+                    base_case["source_boxes"] = sorted(set(
+                        list(old_case.get("source_boxes") or []) + list(candidate.get("source_boxes") or [])
+                    ))
+                    counts["revisited"] += 1
                 else:
-                    kline_ok += 1
-                    closes = [r0["close"] for r0 in k]
-                    ret = (closes[-1] / closes[-min(len(closes), p["horizon_days"])] - 1) * 100 \
-                        if closes[-min(len(closes), p["horizon_days"])] else None
-                    if ret is None:
-                        outcome = "pending"
-                    elif ret >= p["win_threshold"]:
-                        outcome = "success"
-                    elif ret <= p["lose_threshold"]:
-                        outcome = "fail"
-                    else:
-                        outcome = "pending"
-                verified[outcome] = verified.get(outcome, 0) + 1
-                case = {**c, "outcome": outcome, "ret_pct": round(ret, 2) if ret is not None else None,
-                        "horizon_days": p["horizon_days"],
-                        "note": "案例用于策略改进参考，不构成策略自动改写"}
-                f.write(json.dumps(case, ensure_ascii=False) + "\n")
+                    counts["new"] += 1
+                stock_fact = self._read_market_fact(candidate["symbol"], fact_cache)
+                evidence = base_case.get("evidence_snapshot", {}).get("item_evidence") or {}
+                sector_symbol = evidence.get("sector_index_symbol") or evidence.get("sector_benchmark_symbol")
+                sector_fact = self._read_market_fact(str(sector_symbol), fact_cache) if sector_symbol else None
+                evaluation = _evaluate_case(
+                    base_case, stock_fact, index_bars, sector_fact,
+                    float(p.get("win_threshold", 3.0)), float(p.get("lose_threshold", -3.0)),
+                )
+                previous_revision = int((old_case or {}).get("revision") or 0)
+                case = {
+                    **base_case, **evaluation,
+                    "revision": previous_revision + 1,
+                    "previous_revision": previous_revision or None,
+                    "created_at": (old_case or {}).get("created_at") or now,
+                    "updated_at": now,
+                    "horizons": list(HORIZONS),
+                    "note": "事后公开历史行情回补，仅供策略复盘；不自动修改策略规则或交易决策",
+                }
+                f.write(json.dumps(case, ensure_ascii=False, default=str) + "\n")
+                appended.append(case)
+                if evaluation["case_status"] == "matured":
+                    counts["matured"] += 1
+                else:
+                    counts["pending"] += 1
+                    if not stock_fact:
+                        counts["missing_stock_fact"] += 1
+                for horizon in HORIZONS:
+                    if case["outcomes"][str(horizon)]["status"] == "complete":
+                        horizon_counts[str(horizon)] += 1
+                summary = {
+                    "case_key": case["key"], "unit": case["unit"],
+                    "unit_role": case["unit_role"], "source_boxes": case["source_boxes"],
+                    "pick_date": case["pick_date"], "rule_version": case["rule_version"],
+                    "market_stage": case["market_stage"], "case_status": case["case_status"],
+                    "revision": case["revision"], "outcomes": case["outcomes"],
+                    "knowledge_mode": "public_history_reconstruction",
+                }
                 item = {
-                    "symbol": c["symbol"], "name": c["name"], "score": c["score"],
-                    "reason": (f"{c['unit']} 推荐案例：{c['reason'][:60]}…→ 验证结果 {outcome}"
-                               + (f"（{ret:+.1f}%）" if ret is not None else "（待验证）")),
-                    "evidence": case, "source_ids": [f"pool:{c['unit']}", "sina_kline"],
-                    "source_timestamp": str(c["pick_date"]),
-                    "risks": ["案例为事后验证，存在幸存者偏差，仅作参考"],
-                    "invalid_conditions": [],
+                    "symbol": case["symbol"], "name": case["name"], "score": case.get("score"),
+                    "reason": f"{case['unit']} {','.join(case['source_boxes'])}案例；60日成熟状态：{case['case_status']}",
+                    "evidence": summary,
+                    "source_ids": [f"pool:{case['unit']}", "fact:market_kline_daily"],
+                    "source_timestamp": case["pick_date"],
+                    "risks": ["事后历史回补存在幸存者偏差；市场阶段缺失时标UNKNOWN"],
+                    "invalid_conditions": ["缺少逐股U14日K事实时结果保持待验证"],
                 }
                 raw.append({**item, "box": "raw"})
-                if outcome in ("success", "fail"):
-                    watch.append({**item})
+                watch.append(item)
 
-        coverage = {"new_cases": len(new_cases), "library_total": len(done) + len(new_cases),
-                    "kline_ok": kline_ok, "kline_fail": kline_fail,
-                    "verified": verified}
-        return {"status": "success", "boxes": {"raw": raw, "watch": watch}, "coverage": coverage,
-                "publish": {"kind": "learning", "new_cases": len(new_cases),
-                            "verified": verified, "library_total": len(done) + len(new_cases)},
-                "notes": {"verified": verified, "note": "案例库为私有文件，摘要已发布到池"}}
+        coverage = {
+            "source_units": len(SOURCE_UNITS), "new_cases": counts["new"],
+            "pending_revisited": counts["revisited"], "matured_cases": counts["matured"],
+            "pending_cases": counts["pending"], "missing_stock_fact": counts["missing_stock_fact"],
+            "horizon_complete_cases": horizon_counts, "library_total": len(latest) + counts["new"],
+        }
+        status = "partial" if counts["pending"] or counts["missing_stock_fact"] else "success"
+        return {
+            "status": status, "boxes": {"raw": raw, "watch": watch},
+            "coverage": coverage,
+            "publish": {"kind": "learning", **coverage},
+            "notes": {
+                "note": "完整证据快照只写U26私有cases.jsonl；共享池只发布案例摘要",
+                "policy": "不自动改策略、不改阈值、不触发交易",
+            },
+        }
