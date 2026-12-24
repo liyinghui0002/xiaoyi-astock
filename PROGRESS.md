@@ -542,3 +542,9 @@
 - 新增测试覆盖U08排除、workflow成功与单元失败区分、消费事实引用UNKNOWN、当日日期不等于已验证新鲜度、facts payload不进入治理输出。
 - 将CLI与测试路径纳入现有单测workflow触发范围，复用全量unittest入口，不新增工作流/cron。
 - 验证：初始精确HEAD `19e20e3d61484cfa07d549e988c6eb4347eb62ca` 的Run `51551991378` / Job `159326040901` SUCCESS；修正CLI末尾换行后的最终精确HEAD `b03be64802a82455817c1a0bbe5b644e997ac14d`，Run `51552201829` / Job `159326732509` SUCCESS。两次全量均55项通过，最终回执中3项治理测试全部执行通过。CLI/测试仍仅在PR分支，未接入生产workflow执行，未修改main。
+
+
+### 14.7 生产运行观测接入（只读、best-effort，待PR CI）
+- 将治理摘要CLI作为scheduled-run的always()+continue-on-error观测步骤，输出到Runner临时目录并写入GitHub Step Summary；同一CI receipt artifact一并附带治理JSON，便于每次运行查看与回溯。
+- 观测步骤位于单元执行之后、runtime-data save之前；仅读取公共CI回执与shared_pool facts元数据，不影响单元执行、快照保存、报告提交或调度。
+- CLI失败不会阻断业务运行；不新增cron/工作流，不改变单元顺序/策略/阈值，不触碰U08。
