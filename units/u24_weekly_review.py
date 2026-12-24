@@ -167,7 +167,10 @@ class U24WeeklyReview(UnitBase):
             return {"status": "skipped", "boxes": {}, "coverage": {"picks": 0},
                     "notes": {"reason": "共享池暂无可评估的公开生命周期样本"}}
 
-        max_symbols = max(1, int(p.get("max_symbols", 40)))
+        try:
+            max_symbols = max(1, int(p.get("max_symbols", 40)))
+        except (TypeError, ValueError):
+            max_symbols = 40
         selected = sorted(picks.values(),
                           key=lambda x: (x["pick_date"], x["unit"], x["symbol"]), reverse=True)[:max_symbols]
         fact_cache: dict[str, dict | None] = {}
