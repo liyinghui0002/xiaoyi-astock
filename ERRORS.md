@@ -369,3 +369,8 @@ PR #66 Run `51536607550` / Job `159275279808`：74/74 SUCCESS。首轮两项失�
 - 当U14事实存在但最早保留K线晚于pick_date，U24将该案例标记为unavailable，不混入pending；缺事实或未来bar不足才继续pending。
 - U25分别统计pending与unavailable，避免过期历史窗口样本被误报为待成熟。
 - 新增U24过期历史窗口回归测试；精确HEAD CI待回执。
+
+
+### E-109最终回执（2026-12-24）
+
+PR #66最新HEAD `5798ee361a89f5f54308f8756b5543c2a5ae320e` Run `51538691758` / Job `159282077260`：74/74 SUCCESS。U23/U24/U25四项新测试通过，包含U24过期历史窗口unavailable终态和U25分开统计。
