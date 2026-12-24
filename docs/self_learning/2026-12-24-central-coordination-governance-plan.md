@@ -145,3 +145,10 @@ GPT接手#68的只读治理观测层规划与阶段推进，不另开重复任�
 - #64/#67存在同SHA重复unit-tests回执，应同时保留run ID，不只取列表第一条；状态统计按SHA、事件、run尝试分别记录。
 - 依赖关系以PR base.ref/base SHA实证：#64/#66依赖#63，#65依赖#62；等待父PR时继续独立任务。Review、mergeability、CI、生产运行、跨workflow恢复分别记账，不能相互替代。
 - 本轮当前HEAD CI全通过，无需重跑；未合并PR，未触碰生产策略、阈值、cron、Secret、真实通知或U08。
+
+
+## 历史CI失败复盘：U24 pending与unavailable状态边界
+- 读取PR #66旧HEAD `8349f1582aba8ef90030774be7df7c351ce16ece` 的Run `51538669374` / Job `159282003376`日志，失败测试 `test_missing_pick_date_history_remains_pending`断言期望`pending`，实际为`unavailable`；74项中仅此1项失败。
+- 后续当前HEAD `1aa61f789b4ca293f764aed6b90667386d91477a`对应Run `51538827774`为74/74 SUCCESS，且中间提交标题为“distinguish expired U24 history from pending cases”。因此旧失败已在后续HEAD测试通过，但不能只凭提交标题断言代码审查完成。
+- 新规则：缺少pick-date历史、观察窗口尚未成熟应保持pending；只有明确超过可用期/确认不可恢复时才归为unavailable/expired。测试应分别覆盖两类生命周期，避免把“尚无证据”压成终态。
+- 本次只读日志并核验当前HEAD CI；未重跑旧提交、未改业务策略或生产运行参数。
