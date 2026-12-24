@@ -16,7 +16,7 @@ def output_record(unit_id, symbol, boxes, *, pick_date="2026-01-01"):
         "source_ids": ["fact:market_all"], "source_timestamp": pick_date,
         "risks": ["fixture risk"], "invalid_conditions": ["fixture invalidation"],
     }
-    payload = {box: [item] for box in boxes}
+    payload = {"public_boxes": {box: [item] for box in boxes}}
     return {
         "unit_id": unit_id, "data_date": pick_date, "published_at": pick_date + "T15:00:00+08:00",
         "run_id": "fixture-run-" + unit_id, "rule_version": "v9-fixture", "payload": payload,
