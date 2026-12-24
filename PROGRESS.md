@@ -570,3 +570,32 @@
 - 以上是各PR正文与精确HEAD对应的CI证据快照，不代表PR已合并或生产验收完成。
 - #62/#63可分别审查；#64/#65/#66按父子依赖排队；#67与#59只保留一条通知实现，禁止双worker。
 - 当前不自动合并；等待review/合并回执时继续推进独立治理工作，不空等。
+
+## 十五、在途PR精确状态与CI/Review复核（2026-12-24，北京时间）
+
+本节由GPT直接回读GitHub PR元数据、精确head SHA、对应Actions run/job、review列表及Issue #68评论；不是沿用旧文档快照。
+
+| PR | 当前精确HEAD | 对应最新CI Run / Job | 结果 | 状态 / 依赖 |
+|---|---|---|---|---|
+| #69 | `8c76e2f06b50a37ec73961dbe19553cae66f5c70` | 51552946599 / 159329171717 | 56/56 SUCCESS（job日志确认Ran 56 tests / OK） | Ready；base main；mergeable=true；未合并 |
+| #62 | `7db01d098774ab424ace29c62648199ec2586dd5` | 51536906806 / 159276252825 | 53/53 SUCCESS | Draft；base main；mergeable=true；独立 |
+| #63 | `10c745dd0d7b9b88ac0e2cd221346293ced09e9d` | 51536933371 / 159276340559 | 70/70 SUCCESS | Draft；base main；mergeable=true；独立 |
+| #64 | `49845ca4792739ccbed05bc162e4a5621c743e62` | 51537279692 / 159277461693 | 76/76 SUCCESS | Draft；base #63分支；mergeable=true；依赖#63 |
+| #65 | `8f18564bdcd7fc7baa4d925846056e8a36231c7e` | 51538752291 / 159282273478 | 60/60 SUCCESS | Draft；base #62分支；mergeable=true；依赖#62 |
+| #66 | `1aa61f789b4ca293f764aed6b90667386d91477a` | 51538827774 / 159282511415 | 74/74 SUCCESS | Draft；base #63分支；mergeable=true；依赖#63 |
+| #67 | `866bc04fd4c75b492c9d3ce7474aef1a18651a59` | 51538398851 / 159281127278 | 68/68 SUCCESS | Draft；base main；mergeable=true；独立；通知默认关闭，须与旧#59去重 |
+
+### Review、认领与风险状态
+- #69与#62–#67均未发现已提交PR Review（review列表为空），均未设置requested reviewers；mergeable=true不代表审查批准。
+- #69为Ready for review；#62–#67仍为Draft。以上PR均open、merged=false；本轮没有执行合并。
+- Issue #68仍open，GitHub assignees为空；评论#8027484080明确记录GPT接手认领。因此认领是评论留痕，不是GitHub assignee字段上的正式指派。
+- 没有失败CI需要修复或重跑。#69当前HEAD对应Run 51552946599已完成，job日志核实56项测试全部通过；#65/#66使用push事件回执，其余列出的Run为pull_request事件回执。
+- PR分支CI通过不等于已合并、生产运行或跨workflow恢复验证。#62案例JSONL生产生成/下一轮restore、#63供应商稳定性和覆盖率、#64真实watchdog生产顺序、#65/#66真实事实驱动成熟结果、#67真实通知送达仍分别待生产验收。
+- #69的scheduled-run观测步骤尚未在main的真实schedule中执行；必须在合并后回读Step Summary与receipt artifact，并确认runtime-data save/restore不受影响。
+- U03历史JSONDecodeError仍保留为待定位事项，不将其误报为本轮CI失败。
+
+### 下一检查点
+1. #69等待人工Review；不自动合并。若head变化，重新按新SHA取CI，不沿用旧Run。
+2. #62/#63可独立审查；#64/#66等待#63，#65等待#62；#67单独审查并继续与#59去重。
+3. 等待Review期间继续推进只读事实血缘/回执观测，不因任何单个PR等待而暂停其他独立工作。
+4. 每次状态变化同步本节、Issue #68/#61回执，并回读验证。
