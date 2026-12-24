@@ -57,7 +57,7 @@
 | U23 | u23_daily_review | 每日策略复盘 | 🟡 基础复盘可运行，错误复发闭环待补 | GPT MainAgent分析复核（2026-12-24）；后续：错误/漏判/误判回溯、策略版本与证据快照绑定 |
 | U24 | u24_weekly_eval | 每周策略效果评估 | 🟡 基础评估可运行，多周期验证待补 | GPT MainAgent分析复核（2026-12-24）；后续：按pick_date严格对齐3/5/10/20/60日、回撤及相对指数/板块表现 |
 | U25 | u25_monthly_review | 每月复盘与升级研究 | 🟡 月度统计基础已建，策略改进闭环待补 | GPT MainAgent分析复核（2026-12-24）；后续：错误复发、成熟案例复核、规则版本效果与反例边界 |
-| U26 | u26_self_learning | 自我学习与案例知识 | 🟡 PR候选：多箱观察采集+3/5/10/20/60日成熟结果，未进main | GPT MainAgent分析（2026-12-24）；依赖PR #62案例持久化与U14逐股日K事实；后续：真实生产回读、相对板块基准、成熟案例/错误复发闭环 |
+| U26 | u26_self_learning | 自我学习与案例知识 | 🟡 v2基础完成，案例跨workflow持久化待验收 | 正式 cases.jsonl 纳入 runtime-data 白名单修复分支，待精确HEAD CI |
 | U27 | u27_notify | 推荐展示与用户通知 | 🟡 简报生成已具备，生产外发未上线 | GPT MainAgent分析复核（2026-12-24）；后续：mock outbox、去重、失败兜底、渠道送达回执；真实发送须用户批准 |
 | U28 | u28_pre_layout | 低位反复异动与资金预布局观察 | 🧪 独立研究观察（自动入口已启用） | Top80+全市场快照事件队列；独立watch观察箱、candidate中间层、recommend优先复核箱；推荐默认阈值62且非买入信号；本轮新增代码与测试已由PR #37 Actions Run 51193429043验证成功（unit-tests job success）；PR #37已于2026-12-23合并main（squash `bd8abb5f8f6e4a0f39440856b64022f243cc6ba9`）；CI通过，生产真实观察及跨workflow SQLite回读仍待验收；工作日10:25独立cron/watchdog/dispatch已合入main；等待首次生产schedule回执及跨workflow状态回读 |
 
@@ -500,6 +500,13 @@
 - **验证设计**：新增隔离测试覆盖 U26 正式案例纳入、测试案例排除、U08 私有目录排除、其他单元状态库照常保留；扩展已有 PR 测试 workflow 的路径过滤，使快照文件变化也触发回归测试。
 - **当前状态**：代码与测试已准备在独立分支提交；等待精确HEAD Actions回执。未合并main、未触碰生产runtime-data。
 - **历史复核**：旧 PR #4 基于 `integration/merge-deploy-caliber`，与当前 main 已分叉（旧分支 5 ahead / 52 behind），故只复用其中最小已审查改动，不直接合并旧PR。
+
+
+## 2026-12-24最新核验：U26案例持久化代码级CI
+
+- Run `51533172937` / Job `159264122263`：完整仓库测试53/53 SUCCESS。
+- Run `51533107033` / Job `159263902556`：独立快照持久化测试1/1 SUCCESS。
+- 生产runtime-data当前仍无正式U26 cases.jsonl历史文件；尚无真实案例可验证跨workflow恢复。保持“代码测试通过、生产回读待验证”，不得标记生产闭环完成。
 
 
 ## 十五、GPT独立接手推进｜U26多阶段观察案例与成熟结果（E-108，2026-12-24）
