@@ -73,6 +73,31 @@ jobs:
           if [ "$IN_FORCE" = "true" ]; then FORCE="--force"; fi
           python3 ci/run_group.py --schedule "$EVENT_SCHEDULE" --group "$IN_GROUP" --mode "$MODE" $FORCE
 
+      - name: 生成只读治理观测回执
+        if: always()
+        continue-on-error: true
+        run: |
+          python3 ci/governance_summary.py --output "$RUNNER_TEMP/governance-observation.json"
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          p = Path(os.environ["RUNNER_TEMP"]) / "governance-observation.json"
+          data = json.loads(p.read_text(encoding="utf-8"))
+          counts = data.get("receipt_ledger", {}).get("unit_status_counts", {})
+          facts = data.get("fact_inventory", [])
+          lines = [
+              "## 小艺只读治理观测",
+              f"- 运行日期：{data.get('receipt_ledger', {}).get('date', 'UNKNOWN')}",
+              f"- 当日分组回执：{len(data.get('receipt_ledger', {}).get('runs', []))}",
+              f"- 单元状态计数：{json.dumps(counts, ensure_ascii=False)}",
+              f"- 公共事实元数据条目：{len(facts)}",
+              "- 说明：只读观测；UNKNOWN不推断为成功/新鲜；不读取U08私有状态。",
+              "",
+          ]
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              f.write("\\n".join(lines))
+          PY
+
       - name: 回传运行状态到 runtime-data 分支
         if: always()
         run: python3 ci/snapshot.py save
