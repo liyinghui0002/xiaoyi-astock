@@ -136,3 +136,12 @@ GPT接手#68的只读治理观测层规划与阶段推进，不另开重复任�
 - 实际读取两个PR改动路径后，#67与#59有9个共同文件路径；#59相对当前main diverged（ahead 24 / behind 3）且mergeable=false，#67基于当前main、68/68 CI成功、Draft、默认关闭。
 - 不因文件名相同就机械合并，也不同时部署两个worker。当前优先审查#67的当前mainline移植实现；#59保持旧候选状态，除非明确确认替换和审计完成，不自动关闭/合并。
 - PR去重至少比较base SHA、ahead/behind、改动文件交集、实际实现差异、CI和生产安全开关；同名功能不代表代码等价。
+
+
+## 2026-12-24 17:26 续接回执与CI精确性规则
+- 每次复核必须先刷新PR元数据，再按当前head SHA读取check-runs；不能把PR最新状态和旧run混为一谈。
+- CI查询需兼顾pull_request与push事件；某些子PR（如#65/#66）当前HEAD的有效run由push触发。事件查询空结果不是无CI证据，应改查该SHA的check-runs。
+- 历史失败必须绑定其head SHA。#66旧提交 `8349f1582aba8ef90030774be7df7c351ce16ece` 的Run `51538669374`失败，不影响当前HEAD `1aa61f789b4ca293f764aed6b90667386d91477a`的Run `51538827774`成功结论。
+- #64/#67存在同SHA重复unit-tests回执，应同时保留run ID，不只取列表第一条；状态统计按SHA、事件、run尝试分别记录。
+- 依赖关系以PR base.ref/base SHA实证：#64/#66依赖#63，#65依赖#62；等待父PR时继续独立任务。Review、mergeability、CI、生产运行、跨workflow恢复分别记账，不能相互替代。
+- 本轮当前HEAD CI全通过，无需重跑；未合并PR，未触碰生产策略、阈值、cron、Secret、真实通知或U08。
