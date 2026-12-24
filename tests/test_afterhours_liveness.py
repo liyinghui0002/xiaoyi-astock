@@ -1,0 +1,80 @@
+"""Afterhours watchdog must require fresh outputs, not merely a group receipt."""
+import json
+import tempfile
+import unittest
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from unittest.mock import patch
+
+from ci import run_group
+
+
+SH = timezone(timedelta(hours=8))
+TODAY = "2026-12-24"
+UNITS = ("u22_close_archive", "u23_daily_review", "u26_learning", "u27_display")
+
+
+class AfterhoursLivenessTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.root_patch = patch.object(run_group, "ROOT", self.root)
+        self.root_patch.start()
+        self.addCleanup(self.root_patch.stop)
+        self.addCleanup(self.tmp.cleanup)
+
+    def write_outputs(self, data_date=TODAY):
+        for uid in UNITS:
+            folder = self.root / "data" / "shared_pool" / "outputs" / uid
+            folder.mkdir(parents=True, exist_ok=True)
+            payload = {"unit_id": uid, "data_date": data_date, "payload": {"day": data_date}}
+            (folder / "latest.json").write_text(json.dumps(payload), encoding="utf-8")
+
+    def receipt(self, *, mode="normal", statuses=None):
+        statuses = statuses or {uid: "success" for uid in UNITS}
+        return {
+            "group": "afterhours", "mode": mode,
+            "receipts": [{"unit_id": uid, "status": statuses.get(uid, "success")} for uid in UNITS],
+        }
+
+    def test_all_four_successful_same_day_outputs_complete_afterhours(self):
+        self.write_outputs()
+        self.assertTrue(run_group._afterhours_observation_complete(self.receipt(), TODAY))
+
+    def test_one_failed_unit_keeps_afterhours_incomplete(self):
+        self.write_outputs()
+        self.assertFalse(run_group._afterhours_observation_complete(
+            self.receipt(statuses={"u26_learning": "failed"}), TODAY))
+
+    def test_stale_output_keeps_afterhours_incomplete(self):
+        self.write_outputs(data_date="2026-12-23")
+        self.assertFalse(run_group._afterhours_observation_complete(self.receipt(), TODAY))
+
+    def test_test_mode_never_counts_as_production_completion(self):
+        self.write_outputs()
+        self.assertFalse(run_group._afterhours_observation_complete(
+            self.receipt(mode="test"), TODAY))
+
+    def test_watchdog_retries_afterhours_when_previous_group_receipt_is_stale(self):
+        self.write_outputs(data_date="2026-12-23")
+        records = [
+            {"group": "daily", "started_at": "2026-12-24 10:30:00", "finished_at": "2026-12-24 10:31:00"},
+            {**self.receipt(), "started_at": "2026-12-24 15:20:00", "finished_at": "2026-12-24 15:21:00"},
+        ]
+        with patch.object(run_group, "_today_group_receipts", return_value=records):
+            plan = run_group.catchup_plan(datetime(2026, 12, 24, 16, 0, tzinfo=SH))
+        self.assertIn("afterhours", plan)
+
+    def test_watchdog_stops_retrying_afterhours_only_after_fresh_completion(self):
+        self.write_outputs()
+        records = [
+            {"group": "daily", "started_at": "2026-12-24 10:30:00", "finished_at": "2026-12-24 10:31:00"},
+            {**self.receipt(), "started_at": "2026-12-24 15:20:00", "finished_at": "2026-12-24 15:21:00"},
+        ]
+        with patch.object(run_group, "_today_group_receipts", return_value=records):
+            plan = run_group.catchup_plan(datetime(2026, 12, 24, 16, 0, tzinfo=SH))
+        self.assertNotIn("afterhours", plan)
+
+
+if __name__ == "__main__":
+    unittest.main()
