@@ -123,14 +123,23 @@ class UnitBase:
                 frames = traceback.extract_tb(e.__traceback__)
                 error_frame = None
                 if frames:
-                    last = frames[-1]
-                    try:
-                        error_path = Path(last.filename).resolve().relative_to(
-                            Path(__file__).resolve().parents[1]
-                        ).as_posix()
-                    except ValueError:
-                        error_path = Path(last.filename).name
-                    error_frame = {"path": error_path, "function": last.name, "line": last.lineno}
+                    project_root = Path(__file__).resolve().parents[1]
+                    selected = None
+                    # Prefer the deepest repository-owned frame; JSON/provider
+                    # exceptions often end in stdlib code such as json.decoder.
+                    for frame in reversed(frames):
+                        try:
+                            relative = Path(frame.filename).resolve().relative_to(project_root)
+                        except ValueError:
+                            continue
+                        selected = (relative.as_posix(), frame)
+                        break
+                    if selected is not None:
+                        error_path, frame = selected
+                    else:
+                        frame = frames[-1]
+                        error_path = Path(frame.filename).name
+                    error_frame = {"path": error_path, "function": frame.name, "line": frame.lineno}
                 receipt.update({"finished_at": now_iso(), "status": "failed",
                                 "error": f"{type(e).__name__}: {e}",
                                 "error_type": type(e).__name__, "error_frame": error_frame,
