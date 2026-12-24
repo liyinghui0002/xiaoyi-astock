@@ -1,4 +1,5 @@
-"""UnitBase reports a sanitized final exception frame without absolute paths."""
+"""UnitBase prefers a repo-owned frame over stdlib JSON decoder frames."""
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -12,7 +13,7 @@ class _FailingUnit(UnitBase):
     name = "error frame test"
 
     def analyze(self, ctx):
-        raise ValueError("fixture failure")
+        json.loads("{")
 
 
 class UnitErrorFrameTests(unittest.TestCase):
@@ -27,7 +28,7 @@ class UnitErrorFrameTests(unittest.TestCase):
                 finally:
                     unit.close()
         self.assertEqual(receipt["status"], "failed")
-        self.assertEqual(receipt["error_type"], "ValueError")
+        self.assertEqual(receipt["error_type"], "JSONDecodeError")
         self.assertEqual(receipt["error_frame"]["function"], "analyze")
         self.assertTrue(receipt["error_frame"]["path"].endswith("test_unit_error_frame.py"))
         self.assertNotIn(str(Path(tmp)), receipt["error_frame"]["path"])
