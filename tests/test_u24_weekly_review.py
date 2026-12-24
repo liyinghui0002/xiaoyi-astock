@@ -1,0 +1,73 @@
+import unittest
+from datetime import date, timedelta
+from unittest.mock import patch
+
+from units.u24_weekly_review import U24WeeklyReview
+
+
+def make_bars(count=61, step=1.0, base=100.0):
+    first = date(2026, 1, 1)
+    out = []
+    for i in range(count):
+        close = base + i * step
+        out.append({"day": (first + timedelta(days=i)).isoformat(),
+                    "close": close, "low": close - 1, "high": close + 2})
+    return out
+
+
+class U24WeeklyReviewTests(unittest.TestCase):
+    def setUp(self):
+        self.unit = U24WeeklyReview(mode="test")
+
+    def tearDown(self):
+        self.unit.store.conn.close()
+
+    def test_pick_date_aligned_multi_horizon_uses_u14_facts_only(self):
+        item = {"symbol": "sh600000", "name": "fixture", "score": 70,
+                "evidence": {"pick_date": "2026-01-01", "market_stage": "UNKNOWN"},
+                "source_ids": ["fact:market_all"], "source_timestamp": "2026-01-01"}
+        record = {"data_date": "2026-01-01", "rule_version": "v3", "run_id": "run-1",
+                  "published_at": "2026-01-01T15:00:00+08:00",
+                  "payload": {"public_boxes": {"recommend": [item], "candidate": [item]}}}
+        stock = {"kind": "market_kline_daily_sh600000", "data_date": "2026-03-02",
+                 "collected_at": "2026-03-02T16:00:00+08:00", "payload": make_bars()}
+        index = {"kind": "market_kline_daily_sh000001", "data_date": "2026-03-02",
+                 "collected_at": "2026-03-02T16:00:00+08:00", "payload": make_bars(step=0.5)}
+        def read_history(uid, mode="normal"):
+            return [record] if uid == "u01_leader" else []
+        def read_fact(kind, mode="normal"):
+            return {"market_kline_daily_sh600000": stock,
+                    "market_kline_daily_sh000001": index}.get(kind)
+        with patch("units.u24_weekly_review.pool.read_output_history", side_effect=read_history), \
+             patch("units.u24_weekly_review.facts.read_fact", side_effect=read_fact):
+            result = self.unit.analyze({"params": self.unit.params})
+        self.assertEqual(result["status"], "success")
+        self.assertEqual(result["coverage"]["picks"], 1)
+        self.assertEqual(result["coverage"]["pending_cases"], 0)
+        case = result["publish"]["case_summaries"][0]
+        self.assertEqual(case["source_boxes"], ["candidate", "recommend"])
+        self.assertEqual(case["outcomes"]["3"]["ret_pct"], 3.0)
+        self.assertEqual(case["outcomes"]["60"]["ret_pct"], 60.0)
+        self.assertEqual(case["outcomes"]["3"]["relative_index_ret_pct"], 1.5)
+        self.assertNotIn("evidence_snapshot", case)
+
+    def test_missing_pick_date_history_remains_pending(self):
+        item = {"symbol": "sz000001", "name": "fixture", "evidence": {"pick_date": "2026-01-01"}}
+        record = {"data_date": "2026-01-01", "payload": {"recommend": [item]}}
+        stock = {"kind": "market_kline_daily_sz000001", "data_date": "2026-03-02",
+                 "payload": make_bars()}
+        def read_history(uid, mode="normal"):
+            return [record] if uid == "u01_leader" else []
+        def read_fact(kind, mode="normal"):
+            return stock if kind == "market_kline_daily_sz000001" else None
+        with patch("units.u24_weekly_review.pool.read_output_history", side_effect=read_history), \
+             patch("units.u24_weekly_review.facts.read_fact", side_effect=read_fact):
+            result = self.unit.analyze({"params": self.unit.params})
+        self.assertEqual(result["status"], "partial")
+        case = result["publish"]["case_summaries"][0]
+        self.assertEqual(case["case_status"], "pending")
+        self.assertEqual(case["outcomes"]["3"]["reason"], "pick_date_not_in_fact_window")
+
+
+if __name__ == "__main__":
+    unittest.main()
