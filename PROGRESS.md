@@ -534,3 +534,11 @@
 - 已执行：云仓只读复核、最近schedule日志回读、PR依赖/重复方向核查、本分支文档同步。
 - 待验证：PR阶段0合并与生产回执；治理只读骨架CI；fact_id/consumed_fact_ids生产贯通；U03 JSONDecodeError根因定位。
 - 未执行：未合并PR，未修改main生产代码/调度/策略，未配置Secret，未启用真实通知，未触碰U08私有持仓。
+
+
+### 14.6 治理观测最小骨架（2026-12-24，实施中）
+- 本分支新增 `ci/governance_summary.py`：只读派生公开单元/分组/cron manifest，汇总当日CI组回执到单元级，盘点shared_pool facts元数据；不读取单元SQLite、不读取U08目录、不读取facts payload，不控制调度/评分/交易。
+- 缺少fact_id/fact_version/consumed_fact_ids时明确输出UNKNOWN；只有当日data_date但缺少可验证质量信息时标记date_current_quality_unknown，不冒充fresh。
+- 新增测试覆盖U08排除、workflow成功与单元失败区分、消费事实引用UNKNOWN、当日日期不等于已验证新鲜度、facts payload不进入治理输出。
+- 将CLI与测试路径纳入现有单测workflow触发范围，复用全量unittest入口，不新增工作流/cron。
+- 当前为代码分支实施，待PR CI回执；未接入生产workflow执行，未修改main。
