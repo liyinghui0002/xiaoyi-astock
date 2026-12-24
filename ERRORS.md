@@ -57,10 +57,12 @@
 
 ## 四、新错误登记流程
 
-1. 发现异常 → 在本文件"五、待处理问题"登记（编号顺延 E-16 起）：现象、复现步骤、疑似根因。
+1. 发现异常 → 先查阅 `docs/error-id-registry.md`，从全局登记表分配下一个未占用编号；不得按本地分支编号或从旧模板复制编号。
 2. 修复 → 在"一、清单"追加治理方案一行，并在 PROGRESS.md 更新里程碑。
 3. 涉及契约变更 → 同步更新 `docs/architecture.md`。
 4. 无法定位 → 保留最小复现证据（run_id、回执 JSON、事实引用），不要删除数据。
+5. 并行分支须先登记编号预留（branch/PR、根因摘要、分配人/时间）；合并前以目标父线最新登记表为准做冲突扫描。
+6. 编号重映射只改变正式编号，不覆盖原始编号；在迁移映射中永久记录原编号、正式编号、来源分支/PR、原始HEAD、根因和历史回执。不同根因不得合并为同一事件。
 
 ## 五、待处理问题
 
@@ -311,3 +313,60 @@
 - **规则**：回执先核验；验收通过即关闭并同步；不通过只记录具体缺口和下一检查点；所有独立任务立即继续；禁止无新证据空转；完成后同步Issue/PR、PROGRESS和学习案例并回读。
 - **防复发**：新增 `docs/self_learning/receipt-driven-parallel-progress.md` 与 `ci/receipt_progress.py`。调用方式：`python3 ci/receipt_progress.py <receipt.json>`。
 - **边界**：该入口输出编排动作，不会自动合并PR、改生产配置、发通知或访问U08私有持仓。自动接入总调度器尚待验证。
+
+
+## PR依赖与合并治理（2026-12-23）
+
+- 独立PR默认直接基于最新main；确需未合入基础能力时，必须显式建立stacked PR，记录父PR编号、父分支、父HEAD SHA、子分支独有提交和验证SHA。
+- stacked PR的子PR不得以自身CI通过作为独立合入main的依据。先稳定并合入父PR，再把子PR重新衔接到最新main，核对差异仅包含子PR自身改动并重新运行CI。
+- 父分支更新后，子分支必须同步重建或合并父分支更新；不得静默继续依赖旧父SHA。若无法安全重建，保留原分支，另建恢复分支，不强推覆盖原分支。
+- 组合验证可使用临时集成分支；集成测试结果不能替代各PR独立验收。所有CI必须绑定实际tested SHA。
+- 本次：PR #35原分支基于main旧共同祖先，main领先21个提交且双方有同路径修改；恢复分支以main SHA `fe87b9cc9e9bc578a86ea241f0def27126b9611d` 与PR #35 HEAD `06a63345eff9f3f3acbc979ff72335cfa6e43a8b` 建立双父提交，保留main已有U28和点时回放改动，并叠加PR #35的单元整改。恢复分支：`gpt/pr35-mainline-integration-20261223`。PR #40仍是该父线的子PR，须在父线验证后再重建。
+- U28继续作为独立研究运行单元保留在运行注册UNITS中，但不进入正式27单元PLANNED统计；U28调度组保持独立，不并入U01-U27正式完成率。
+
+
+## E-106：U10历史公告回放曾绕过ReplayContext并错误拼接证券代码（2026-12-23）
+
+- **现象**：U10历史回放调用公告列表时直接访问实时HTTP；另将带市场前缀的symbol直接拼入公告URL，导致历史source fixture无法命中。
+- **根因**：公告数据源适配器没有读取active ReplayContext；U10消费者没有统一转换公告接口所需的六位证券代码。
+- **修复**：`sources.bulletins`在ReplayContext激活时只调用`replay.fetch_text`读取带source_available_at/collected_at的fixture，禁止网络回退；普通运行仍使用公开HTTP。U10统一提取六位证券代码。披露时间缺失的公告保留pending，不伪造published_at。
+- **验证**：恢复父线HEAD `74ead341a34149bee85efed111d655f0167baa99`，Actions Run `51221673366` / Job `158212979685` 114/114 SUCCESS；U28独立回放Run `51221673321` / Job `158212980129` 114/114 SUCCESS。
+- **防复发**：历史模式所有外部源必须经ReplayContext fixture；缺fixture必须阻断网络并记录missing_or_blocked。source URL必须按接口契约归一化并有回归测试。
+
+
+## E-63：前向收益窗口把重复未来交易日计入多个bar（2026-12-23）
+
+- **发现位置**：父线 `core/performance.py::evaluate_forward_window`。原实现按排序后的行情行切片未来N行，只拒绝重复pick_date，没有检查未来窗口中的重复交易日。
+- **影响**：供应商/拼接行情若同一交易日重复，重复行可能被当成多个forward bars，导致T+N窗口、ret_pct、MFE、MAE统计失真，污染U23/U24/U26后续复盘。
+- **根因**：把“行情记录行数”当成“不同交易日数量”，没有在未来窗口按交易日去重并检测同日多版本冲突。
+- **修复**：前向窗口按不同交易日期计算；进入目标horizon的日期若存在重复记录，返回`duplicate_forward_date`及冲突日期，不将重复记录计为多个交易日；不足N个不同未来交易日仍返回pending。
+- **新增回归测试**：覆盖重复未来日即使只请求1日窗口也拒绝、重复未来日不能填充多个horizon bar。原有排序、pick_date、pending和收益计算路径保留。
+- **最终验证**：最近完整测试HEAD `7370e61d54ef5d49a8cfe62564be1757ca1ac471`，Actions Run `51236475128` / Job `158262189603`，116/116 SUCCESS；U28研究Run `51236475130` / Job `158262189901`，116/116 SUCCESS。修复代码/测试提交`308e6bb78ce491af1b2d3a0fb533aacc0f97d9e0`；父线最新HEAD已重新运行完整主套件与U28套件，均通过。未改main或生产策略/调度。
+- **防复发**：所有按交易日定义的窗口必须以唯一交易日期计数；数据质量冲突必须显式拒绝或标记，不得把重复行当作额外交易日。
+
+
+## 跨PR编号预留：E-64–E-75（2026-12-23）
+
+- 本父线的 `docs/error-id-registry.md` 已登记PIT研究/多AI反馈分支的E-64、E-65、E-69、E-70、E-71、E-72、E-73、E-74、E-75；详细根因、修复与Actions回执保留在PR #38/#39对应分支的 `ERRORS.md`。
+- E-75为U28跨单元研究回执账本JSONL换行转义导致记录粘连，PR #38已修复并有专属Run 51232917695/51232917719回执；PR #38最新HEAD 8caaac3d PIT CI Run 51234360330 72项、U28 Run 51234360270 116项均SUCCESS。
+- E-66/E-67/E-68已映射PR #38旧E-54/E-55/E-56；PR #39旧E-54作为E-67同根因别名。E-76至E-92由历史分支gpt/p0-fact-lineage-20261222占用并保留；PR #38旧E-57至E-63映射E-93至E-99。
+- PR #38/#39仍未合入main；这些编号登记只用于跨分支避免冲突，不代表代码已进入生产。
+
+
+## 跨PR旧编号映射补充（2026-12-23）
+
+- PR #38旧本地E-54至E-63已由全局登记表统一映射为E-66至E-68、E-93至E-99；PR #39旧E-54并入E-67同根因历史别名。
+- 历史分支`gpt/p0-fact-lineage-20261222`已使用E-76至E-92，禁止复用。PR #38原E-64/E-65/E-69至E-75保持原号。
+- 原PR/分支中的旧编号不得删除或覆盖；正式登记以`docs/error-id-registry.md`为准，引用迁移须同步ERRORS、PROGRESS、README、蓝图和研究证据矩阵。
+
+
+## E-101/E-102：追加式研究账本完整性修复（2026-12-23）
+
+- E-101（PR #38）：PIT OutcomeLedger原先append去重只信任已有label_id，未校验label_id与OutcomeLabel内容、record_sha256；现已增加重建/重算、fail-closed和fcntl锁。测试覆盖篡改旧行不能抑制有效重试。
+- E-102（PR #39）：U26 AI反馈账本原先read/append幂等未重算content_sha256；现已统一校验、篡改拒绝并加fcntl锁。测试覆盖篡改意见保留旧摘要时读取和重试均拒绝。
+- 精确验证：PR #38 HEAD d732cd7e PIT 73项、U28 117项SUCCESS；PR #39 HEAD 0075cbc0 58项SUCCESS。两条分支仍未合并main。
+
+## E-54编号归属澄清（2026-12-25）
+
+- 当前main的E-54唯一归属为GitHub schedule丢失/watchdog兑底问题。
+- PR #42原始E-54（U10历史公告ReplayContext问题）迁移为E-106；原编号仅保留为历史别名，根因与验证回执不变。

@@ -553,3 +553,14 @@
 ## T5主舱PR136最终HEAD回读｜2026-12-25
 
 - 主舱PR #136在T1–T5认领账本与任务板回写后，再次以非强推双亲提交追平ai-cloud-workstation main `a556100077175df4aad39d8780633231b31cdbcb`；最终PR HEAD `576b8d8f11c816eb86904bb6eebbbf92ef95cd27`，compare 14 ahead / 0 behind，唯一差异为184行轻量中央协调评估文档。PR仍Draft/Open/未合并；最终回执已写入PR #136评论8045274743。
+
+
+## 豆包T2/T3｜PR #42 父线main同步执行回执（2026-12-25）
+
+- 本轮严格限定在豆包 `SYNC-20261223-1500` 的T2/T3父线依赖，不扩展其他任务。
+- 同步前精确基线：main `9e456c458e20e2417fabc6244d5cd32302fb9c8e`；PR #42 `011104f29d7bfd0c38b0c23021949520f629c27b`；共同祖先 `fe87b9cc9e9bc578a86ea241f0def27126b9611d`。main领先31提交，父线领先235提交，分叉。
+- 文件级对照：main独有12个路径、父线独有63个路径，仅 `ERRORS.md`、`PROGRESS.md`、`README.md` 三个路径重叠。采取非强推、双亲提交的路径级同步；保留main已有schedule/workflow与跨仓库提醒，不整文件覆盖。
+- 错误编号冲突已裁决：main E-54继续代表schedule/watchdog问题；PR #42原始E-54（U10 ReplayContext）改映射为E-106；E-103/#55、E-104/#56、E-105/#57保留。
+- PR #51精确HEAD `27c2dfbe0693ddb4505c4bfcc9c325ebc9a63b14`对应Run `51330783779`成功（公开源探测步骤Skipped）；PR #55精确HEAD `ed6e423e2fc3b6d4252865c09d389d03d6636f8b`对应Run `51253345545`成功；PR #56精确HEAD `8665e0673c34b00996e4811ef81f8df0022f4c1b`对应Run `51253355324`与专项Run `51253355330`成功。上述均为子线旧HEAD回执，不替代父线同步后的复验。
+- PR #57当前HEAD `d0d9ac9027209c255bf485a63209486790f576e6`未查到该精确HEAD的pull_request workflow run；历史18/18回执不视为当前HEAD验证。
+- 父线本次同步提交的CI尚待触发和精确HEAD回执；PR #42仍Draft，不合并main。子PR在父线更新后需逐条刷新、核对child-only diff并复验。

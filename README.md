@@ -218,3 +218,9 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - PR #33已合入main：`86d47df146ef81477223b9bf4895bd4fd168828a`。工作日10:25（北京时间）独立`prelayout` schedule、watchdog补跑和workflow_dispatch入口已进入默认分支。
 - 合并前修复main与PR同时新增`tests/test_pre_layout_signal.py`造成的冲突；合并保留双方测试，最终CI Run 51186030183与51186040815均SUCCESS，45/45。
 - 当前状态为“默认分支已启用定时配置，等待首次schedule运行回执”，不能提前宣称连续自动观察已验收。
+
+## PR依赖与错误编号治理
+
+- 堆叠PR必须记录父PR、父分支与精确HEAD；父线更新后子线须刷新并按新HEAD复验，不能用旧HEAD测试代替。
+- 错误编号统一以 `docs/error-id-registry.md` 为准；历史编号映射保留，不得覆盖main已使用编号。
+- 父线和子线的CI通过只证明对应SHA的代码/测试，不代表已合入main或已完成生产运行验收。详见 `PROGRESS.md` 与 `ERRORS.md`。

@@ -125,7 +125,7 @@ def main(argv=None) -> int:
                 "cycle": cls.cycle if cls else None,
                 "rule_version": cls.rule_version if cls else None,
             })
-        _print({"implemented": len(UNITS), "planned": len(PLANNED), "current_phase": trading_phase(), "units": units})
+        _print({"implemented": sum(1 for uid in PLANNED if uid in UNITS), "planned": len(PLANNED), "research_runtime": sorted(set(UNITS) - set(PLANNED)), "current_phase": trading_phase(), "units": units})
         return 0
 
     ids = ORDERED_IDS if getattr(args, "unit", "all") == "all" else [args.unit]

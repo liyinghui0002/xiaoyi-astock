@@ -1,101 +1,148 @@
-"""U10 公告/公司事件/政策情报单元（v2 重建版）。"""
+"""U10 公告/新闻情报单元（采集时间与披露时间分离版）。"""
 from __future__ import annotations
 
 from typing import Any
 
 from core import facts, pool, sources
+from core.clock import today_str
 from core.unit import UnitBase
-
-KEYWORDS = {
-    "业绩": ["业绩", "预增", "预减", "年报", "半年报", "季报", "扭亏", "亏损"],
-    "监管": ["问询", "关注函", "监管", "立案", "处罚", "警示", "停牌", "核查", "退市", "风险提示"],
-    "股权": ["减持", "增持", "回购", "质押", "解禁", "控制权", "股权转让", "要约"],
-    "经营": ["中标", "合同", "订单", "投资", "收购", "重组", "发行", "产能", "扩产", "合作"],
-    "分红": ["分红", "派息", "利润分配", "股息"],
-}
-
-
-def _classify(title: str) -> str:
-    for cat, kws in KEYWORDS.items():
-        if any(k in title for k in kws):
-            return cat
-    return "其他"
+from core.time_context import point_in_time_check
 
 
 class U10Announcement(UnitBase):
     unit_id = "u10_announcement"
-    name = "公告/公司事件/政策情报单元"
-    cycle = "daily"
+    name = "公告与新闻情报单元"
+    cycle = "intraday"
     expected_phases = None
-    rule_version = "v2.0.0"
-    description = "收集上市公司公告与公司事件证据（原文链接、分类），只提供证据不做策略否决"
-    default_params = {"from_pool_units": ["u01_leader", "u02_second_leader", "u03_old_leader",
-                                          "u04_ambush", "u06_demon_radar", "u07_omission_scan"],
-                      "top_n_fallback": 8, "max_per_symbol": 8, "max_symbols": 12}
+    rule_version = "v2.1.0"
+    description = "独立追踪公开公告/新闻；严格区分披露时间、可得时间、采集时间和as_of"
+    default_params = {
+        "from_units": ["u01_leader", "u02_second_leader", "u03_old_leader", "u04_ambush",
+                       "u06_demon_radar", "u09_candidate_t"],
+        "watch_symbols": [], "max_symbols": 20,
+    }
     uses_facts = ("market_all",)
+
+    def _own_active_symbols(self, limit: int) -> list[str]:
+        try:
+            rows = self.store.query(
+                "SELECT DISTINCT symbol FROM events WHERE unit_id=? "
+                "AND box NOT IN ('runlog','rulever') ORDER BY id DESC LIMIT ?",
+                (self.unit_id, max(limit * 4, limit)),
+            )
+        except Exception:  # noqa: BLE001
+            return []
+        symbols = []
+        for row in rows:
+            symbol = row["symbol"]
+            current = self.store.current_event(symbol, self.unit_id)
+            if current and current["box"] in ("watch", "candidate", "recommend", "track"):
+                if symbol not in symbols:
+                    symbols.append(symbol)
+            if len(symbols) >= limit:
+                break
+        return symbols
 
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
         p = ctx["params"]
+        replay = ctx.get("replay")
+        target_date = replay.as_of[:10] if replay is not None else today_str()
         fact = facts.read_fact("market_all", mode=self.mode) or {}
-        rows = {s["symbol"]: s for s in (fact.get("payload") or [])}
-
-        # 关注对象：优先取池中各单元公开推荐/候选（只读）
-        watch_syms: list[str] = []
-        for uid in p["from_pool_units"]:
-            rec = pool.read_output(uid, mode=self.mode)
-            payload = (rec or {}).get("payload") or {}
+        fact_date = str(fact.get("data_date") or "")[:10]
+        rows = {item["symbol"]: item for item in (fact.get("payload") or []) if item.get("symbol")}
+        symbols = []
+        for symbol in list(p.get("watch_symbols") or []) + self._own_active_symbols(p["max_symbols"]):
+            if symbol and symbol not in symbols:
+                symbols.append(symbol)
+        for uid in p["from_units"]:
+            record = pool.read_output(uid, mode=self.mode) or {}
+            if str(record.get("data_date") or "")[:10] != target_date:
+                continue
+            payload = record.get("payload") or {}
             for box in ("recommend", "candidate"):
-                for it in payload.get(box) or []:
-                    if it.get("symbol") and it["symbol"] not in watch_syms:
-                        watch_syms.append(it["symbol"])
-        source_note = "pool:recommend/candidate"
-        if not watch_syms:  # 回退：按成交额前列
-            ranked = sorted((fact.get("payload") or []), key=lambda s: s["amount"], reverse=True)
-            watch_syms = [s["symbol"] for s in ranked[: p["top_n_fallback"]]]
-            source_note = "fallback:top_amount（池中暂无候选）"
-        watch_syms = watch_syms[: p["max_symbols"]]
+                for item in payload.get(box) or []:
+                    symbol = item.get("symbol")
+                    if symbol and symbol not in symbols:
+                        symbols.append(symbol)
+        if not symbols and rows:
+            fallback = sorted(rows.values(), key=lambda x: x.get("amount", 0), reverse=True)[:p["max_symbols"]]
+            symbols = [item["symbol"] for item in fallback]
+        symbols = symbols[:p["max_symbols"]]
+        if not symbols:
+            return {"status": "partial" if not fact else "skipped", "boxes": {},
+                    "coverage": {"symbols": 0, "market_fact": "missing" if not fact else "available"},
+                    "notes": {"reason": "没有配置/历史观察对象、同日上游候选或可用行情兜底对象"}}
 
-        raw, pending, risk = [], [], []
-        ok = fail = total_items = 0
-        for sym in watch_syms:
-            code = sym[-6:]
+        raw, watch, pending = [], [], []
+        fetch_ok = fetch_fail = empty_symbols = no_publish_time = 0
+        historical_unverifiable = 0
+        collected_on = today_str()
+        for symbol in symbols:
             try:
-                items = sources.bulletins(code, limit=p["max_per_symbol"])
-                ok += 1
+                items = sources.bulletins(symbol[-6:] if len(symbol) >= 6 else symbol)
+                fetch_ok += 1
             except sources.FetchError:
-                fail += 1
+                fetch_fail += 1
                 continue
             if not items:
+                empty_symbols += 1
                 continue
-            total_items += len(items)
-            cats = sorted({_classify(i["title"]) for i in items})
-            risk_titles = [i["title"] for i in items
-                          if _classify(i["title"]) in ("监管", "股权")
-                          and any(k in i["title"] for k in ("减持", "立案", "问询", "风险"))]
-            s = rows.get(sym, {})
-            ev = {"bulletins": items, "categories": cats, "from": source_note,
-                  "price": s.get("price"), "fact_ref": {"kind": "market_all", "data_date": fact.get("data_date")}}
-            item = {
-                "symbol": sym, "name": s.get("name", ""), "score": None,
-                "reason": f"抓到{len(items)}条公告，分类：{'/'.join(cats)}",
-                "evidence": ev, "source_ids": ["sina_bulletin"],
-                "source_timestamp": str(max((i.get("published_at") for i in items if i.get("published_at")), default="missing")),  # 不以采集日冒充披露时间
-                "risks": risk_titles[:3],
-                "invalid_conditions": ["分类为关键词自动识别，可能不准；以公告原文为准"],
-            }
-            raw.append({**item, "box": "raw"})
-            pending.append({**item})
-            if risk_titles:
-                risk.append({**item})
+            row = rows.get(symbol, {})
+            for news in items:
+                published_at = news.get("published_at") or news.get("pub_time") or news.get("publish_time")
+                source_available_at = news.get("source_available_at")
+                collected_at = news.get("collected_at")
+                time_verified = bool(published_at and source_available_at and collected_at)
+                if not published_at:
+                    no_publish_time += 1
+                historical_eligible = False
+                if replay is not None:
+                    historical_eligible = point_in_time_check(news, replay.as_of)["eligible"]
+                    if not historical_eligible:
+                        historical_unverifiable += 1
+                item = {
+                    "symbol": symbol, "name": row.get("name", symbol), "score": None,
+                    "reason": (news.get("title") or "")[:100],
+                    "evidence": {
+                        "title": news.get("title"), "abstract": news.get("abstract"),
+                        "url": news.get("url"), "published_at": published_at,
+                        "source_available_at": source_available_at, "collected_at": collected_at,
+                        "collected_on": collected_on, "publication_time_verified": time_verified,
+                        "historical_as_of_eligible": historical_eligible if replay is not None else None,
+                        "as_of": replay.as_of if replay is not None else None,
+                        "fact_ref": {"kind": "market_all", "data_date": fact_date} if fact else None,
+                    },
+                    "source_ids": ["bulletins"],
+                    "source_timestamp": str(published_at or "missing"),
+                    "risks": ["公告/新闻列表源可能不提供原始披露时间；不得用采集日替代披露日"],
+                    "invalid_conditions": ["历史回放必须同时具备published_at、source_available_at、collected_at且均不晚于as_of"],
+                }
+                raw.append({**item, "box": "raw"})
+                if replay is not None and not historical_eligible:
+                    pending.append(item)
+                else:
+                    watch.append(item)
 
-        coverage = {"symbols": len(watch_syms), "fetch_ok": ok, "fetch_fail": fail,
-                    "bulletins_total": total_items, "fact_date": fact.get("data_date"),
-                    "limitation": "公告列表页未提供可核验披露时间时，source_timestamp=missing；采集时间由运行回执单独记录"}
-        return {"status": "success" if ok else "partial",
-                "boxes": {"raw": raw, "pending": pending, "risk": risk},
-                "coverage": coverage,
-                "publish": {"kind": "announcement",
-                            "symbols": [{"symbol": i["symbol"], "name": i["name"],
-                                         "categories": i["evidence"]["categories"]} for i in raw],
-                            "fact_ref": {"kind": "market_all", "data_date": fact.get("data_date")}},
-                "notes": {"source": source_note}}
+        coverage = {
+            "target_date": target_date, "market_fact_date": fact_date,
+            "symbols_requested": len(symbols), "fetch_ok": fetch_ok,
+            "fetch_fail": fetch_fail, "empty_symbols": empty_symbols,
+            "items_found": len(raw), "items_without_published_at": no_publish_time,
+            "historical_unverifiable": historical_unverifiable,
+            "market_fact_available": bool(fact),
+        }
+        status = "success" if fetch_ok and not fetch_fail and not no_publish_time and not historical_unverifiable else "partial"
+        if not raw:
+            status = "partial" if fetch_fail or not fact else "success"
+        boxes = {"raw": raw, "watch": watch}
+        if pending:
+            boxes["pending"] = pending
+        return {
+            "status": status, "boxes": boxes, "coverage": coverage,
+            "publish": {"kind": "announcements", "target_date": target_date,
+                        "items": [{"symbol": item["symbol"], "title": item["evidence"]["title"],
+                                   "url": item["evidence"]["url"],
+                                   "published_at": item["evidence"]["published_at"]}
+                                  for item in watch[:20]]},
+            "notes": {"note": "采集日仅代表本系统本次读取日期；没有原始披露时间的内容不进入历史as_of结论"},
+        }
