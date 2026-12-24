@@ -35,6 +35,8 @@ class UnitBase:
 
     def __init__(self, mode: str = "normal"):
         assert self.unit_id, "unit_id required"
+        if mode not in {"normal", "test"}:
+            raise ValueError("unsupported unit mode; only normal and test are implemented")
         self.mode = mode
         self.dir = unit_dir(self.unit_id)
         db = "state.test.sqlite" if mode == "test" else "state.sqlite"
