@@ -564,3 +564,11 @@
 - PR #51精确HEAD `27c2dfbe0693ddb4505c4bfcc9c325ebc9a63b14`对应Run `51330783779`成功（公开源探测步骤Skipped）；PR #55精确HEAD `ed6e423e2fc3b6d4252865c09d389d03d6636f8b`对应Run `51253345545`成功；PR #56精确HEAD `8665e0673c34b00996e4811ef81f8df0022f4c1b`对应Run `51253355324`与专项Run `51253355330`成功。上述均为子线旧HEAD回执，不替代父线同步后的复验。
 - PR #57当前HEAD `d0d9ac9027209c255bf485a63209486790f576e6`未查到该精确HEAD的pull_request workflow run；历史18/18回执不视为当前HEAD验证。
 - 父线本次同步提交的CI尚待触发和精确HEAD回执；PR #42仍Draft，不合并main。子PR在父线更新后需逐条刷新、核对child-only diff并复验。
+
+
+## 豆包T2｜PR #56 watchdog生产者先行刷新（2026-12-25）
+
+- 已将PR #56的独有改动以非强推双亲提交方式衔接到当前PR #42父线；保留U14优先、U28后置、U16预热最后，以及缺少有效同日U14回执时best-effort补入生产者的实现。
+- 同步保留普通分组逐单元回执核验、失败/缺失继续补跑逻辑，以及独立 `watchdog-receipt-regression` 专项workflow。
+- 原PR #56旧HEAD `8665e0673c34b00996e4811ef81f8df0022f4c1b` 的全量Run `51253355324` 与专项Run `51253355330`均成功；本次刷新后的新HEAD必须重新取得两条精确CI回执，旧回执不继承为新HEAD通过。
+- 生产验收仍需在U28 10:25 schedule及watchdog真实回执后确认，不得将代码合入或测试成功等同生产顺序已生效。
