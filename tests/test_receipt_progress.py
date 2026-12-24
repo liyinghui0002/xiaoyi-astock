@@ -6,7 +6,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from ci.receipt_progress import ROOT, decide
+from ci.receipt_progress import decide
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
 class ReceiptProgressTests(unittest.TestCase):
@@ -60,7 +62,7 @@ class ReceiptProgressTests(unittest.TestCase):
                 "independent_tasks": ["continue"],
             }), encoding="utf-8")
             result = subprocess.run(
-                [sys.executable, str(ROOT / "ci" / "receipt_progress.py"), str(receipt)],
+                [sys.executable, str(REPO_ROOT / "ci" / "receipt_progress.py"), str(receipt)],
                 cwd=td, capture_output=True, text=True, check=False,
             )
             self.assertEqual(result.returncode, 0, msg=result.stderr)
