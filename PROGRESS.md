@@ -569,3 +569,10 @@
 - 代码/测试精确HEAD：eb9f17c5bf8a817589cac127056afce2c6684fca。
 - Actions Run 51577927235 / Job 159412476758：unit-tests SUCCESS；日志确认68 tests，OK。
 - 状态：代码与回归测试分支已验证；PR #73 Ready for review、Open、未合并；生产修复仍待合并后真实回执。
+
+
+### 2026-12-24｜临时隔离实盘workflow checkout来源纠偏
+- Schedule Run 51586407187触发workflow .github/workflows/temporary-intraday-live-observation.yml，但job实际checkout固定分支 gpt/p0-fact-lineage-20261222，精确HEAD 3da7ff0232f31030d0d81514fb4f26e900fe0235，不是main或PR #63分支。
+- Compare该旧分支与当前main 7b2f7ab75f738eb579b4a881b3fdb80794db387e：923 ahead / 54 behind。Run成功只证明该旧隔离分支在test模式下运行，不能作为当前main/PR63/生产验收证据。
+- Job日志显示U22/U23/U24/U25/U26/U27均success；U14报告5583证券、Sina 55/56页成功、腾讯fallback 100/100；这些属于旧隔离分支诊断。日志同时显示production_state_dbs=[]、production_shared_outputs=[]，未写生产库。
+- runtime-data U22/U23/U26/U27仍为2026-12-23；U26正式cases.jsonl仍404。该workflow固定checkout ref的更新需Owner确认，本轮不改schedule/checkout配置。

@@ -93,3 +93,10 @@
 - 当前PR #73代码/测试HEAD `eb9f17c5bf8a817589cac127056afce2c6684fca`，Run `51577927235` / Job `159412476758` SUCCESS，68 tests OK；日志确认D1解析/Schema 8项、D2 afterhours 8项全部通过。
 - PR最新分支HEAD `d0d4c85ef8c28168d5258f841f0a3a16e239590b`仅有PROGRESS/ERRORS/学习文档更新；PR Open/Ready for review、未合并。
 - 生产schedule/afterhours回执与runtime-data输出仍待真实主线运行验收；未触发生产补跑、未修改cron/Secret/策略。
+
+
+## 经验规则：定时workflow事件HEAD不等于实际checkout代码
+- 必须同时读取workflow run的event head_sha、workflow文件中的checkout ref、job日志实际checkout SHA。
+- 若workflow固定checkout另一个分支，必须比较该分支与当前main/目标PR的ahead/behind；不能用schedule run成功证明当前main/PR代码已验证。
+- 旧分支隔离实盘测试只能作为该分支的诊断证据；生产验收必须核验实际checkout SHA、运行模式、生产状态库/共享输出是否写入及runtime-data后续回读。
+- 本次Run 51586407187由main schedule触发，但实际checkout gpt/p0-fact-lineage-20261222 HEAD 3da7ff0232f31030d0d81514fb4f26e900fe0235，相对main 923 ahead/54 behind；已标记E-110，未擅自修改workflow。
