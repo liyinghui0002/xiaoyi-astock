@@ -1,0 +1,30 @@
+name: watchdog-receipt-regression
+
+on:
+  push:
+    branches:
+      - gpt/watchdog-dependency-order-20261223
+      - gpt/watchdog-receipt-validity-20261223
+      - gpt/pr50-watchdog-final-20261223
+      - gpt/pr41-watchdog-rebased-20261223
+  pull_request:
+    branches:
+      - main
+      - gpt/pr35-mainline-integration-20261223
+
+permissions:
+  contents: read
+
+jobs:
+  focused-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test runner
+        run: python -m pip install pytest
+      - name: Run watchdog receipt regression tests
+        run: python -m pytest -q tests/test_watchdog_receipt_validity.py
