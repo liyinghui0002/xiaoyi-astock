@@ -59,7 +59,22 @@ def fetch(url: str, *, headers: dict | None = None, timeout: float = 12.0,
 
 
 def fetch_json(url: str, **kw):
+    """Fetch JSON and normalize malformed provider responses to FetchError."""
     txt = fetch(url, **kw).strip()
+    if not txt:
+        raise FetchError(f"empty JSON response: {url} (chars=0)")
     if txt.startswith("var "):
+        if "=" not in txt:
+            raise FetchError(f"malformed JSONP/var response: {url} (chars={len(txt)})")
         txt = txt.split("=", 1)[1].strip().rstrip(";")
-    return json.loads(txt)
+    if not txt:
+        raise FetchError(f"empty JSON payload: {url} (chars=0)")
+    try:
+        return json.loads(txt)
+    except (json.JSONDecodeError, UnicodeDecodeError, TypeError, ValueError) as exc:
+        # Keep diagnostics bounded; never dump full response bodies or request headers.
+        preview = " ".join(txt[:80].split())
+        raise FetchError(
+            f"invalid JSON response: {url} (chars={len(txt)}, "
+            f"preview={preview!r}, error={type(exc).__name__})"
+        ) from exc
