@@ -211,18 +211,14 @@ class U24WeeklyReview(UnitBase):
                     if outcome.get("relative_index_ret_pct") is not None:
                         bucket.setdefault(str(horizon) + "_relative_index", []).append(outcome["relative_index_ret_pct"])
                     bucket.setdefault(str(horizon) + "_success", []).append(1.0 if outcome["label"] == "success" else 0.0)
-            case = {
-                **pick, **evaluation,
-                "source_boxes": sorted(pick["source_boxes"]),
-                "knowledge_mode": "public_history_reconstruction",
-            }
-            case_summaries.append(case)
             summary = {
                 "case_key": pick["key"], "unit": pick["unit"], "unit_role": pick["unit_role"],
                 "rule_version": pick["rule_version"], "pick_date": pick["pick_date"],
                 "source_boxes": sorted(pick["source_boxes"]), "case_status": evaluation["case_status"],
                 "market_stage": pick["market_stage"], "outcomes": outcomes,
+                "knowledge_mode": "public_history_reconstruction",
             }
+            case_summaries.append(summary)
             item = {
                 "symbol": pick["symbol"], "name": pick["name"], "score": pick.get("score"),
                 "reason": f"{pick['unit']} {','.join(summary['source_boxes'])}；60日成熟={evaluation['case_status']}",
