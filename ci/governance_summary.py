@@ -70,7 +70,9 @@ def _receipts(log_dir: Path, today: str):
                     "unit_id": uid, "status": r.get("status", "UNKNOWN"),
                     "written": r.get("written"), "coverage": coverage,
                     "published_to_pool": r.get("published_to_pool"),
-                    "error": r.get("error"), "fact_date": coverage.get("fact_date"),
+                    # Do not export raw exception strings: providers may embed URLs,
+                    # query parameters, filesystem paths, or other sensitive values.
+                    "error_present": bool(r.get("error")), "fact_date": coverage.get("fact_date"),
                     "consumed_fact_ids": fact_ids, "consumed_facts": safe_refs,
                     "error_type": r.get("error_type", "UNKNOWN"),
                     "error_frame": r.get("error_frame", "UNKNOWN"),
