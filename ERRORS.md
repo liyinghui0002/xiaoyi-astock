@@ -319,3 +319,8 @@
 - **修复候选**：扩展recommend/candidate/watch/pending与U28 watch/candidate；增加显式pool.public_boxes白名单序列化，由各源单元主动发布经筛选的公开摘要；按unit/symbol/pick_date去重并合并source_boxes；使用U14逐股日K公共事实精确对齐3/5/10/20/60交易日；记录回撤、破位、相对指数/板块；pending按revision追加复核，60日完成才matured。
 - **证据/隔离**：完整证据快照只存U26私有cases.jsonl；共享池只发摘要；U08私有持仓不读；U26不重复直连行情源；缺失事实和市场阶段保持UNKNOWN。
 - **验证**：首轮Run 51535330299 / Job 159271125122：56项中54项通过、2项测试断言失败（箱体顺序非确定、10个未来bar被误认为10日未成熟）；已修正为排序source_boxes，并将未成熟fixture改为9个未来bar；修复后精确HEAD CI待回执。
+
+
+### E-108验证补充（2026-12-24）
+
+PR #65当前HEAD `ac67717623345ea82fbe49d994ad438c5385a8e3` Run `51535939272` / Job `159272002611`：59/59 SUCCESS。首轮两项测试断言问题已修正；同时补齐UnitBase只发布result.publish、不自动发布boxes的共享池契约缺口。U26不再依赖单元内部私有boxes，改读各源单元显式授权的public_boxes。
