@@ -1,7 +1,7 @@
 # 小艺选股做T · 进度一览表（实时更新）
 
 > **更新约定**：每完成一个大框架 / 一个单元 / 一次架构级修复，本表立即更新并推送 GitHub。
-> 最后更新：2026-12-24 19:09（Asia/Taipei；GPT认领#61并完成PR #63独立复核）｜版本：v2.1.2 + U28独立自动观察已合入main + E-54 watchdog兑底加密（等待下交易日schedule回执）
+> 最后更新：2026-12-24（PR #62已同步当前main并完成精确HEAD 53/53验证；U26生产跨workflow回读仍待真实案例）｜版本：v2.1.2 + U28独立自动观察已合入main + E-54 watchdog兑底加密（等待后续schedule回执）
 
 ---
 
@@ -538,3 +538,10 @@
 - Rebased as a two-parent merge commit onto current main 7b2f7ab75f738eb579b4a881b3fdb80794db387e while preserving the U26-only snapshot allowlist change and the current mainline docs/workflow changes.
 - Latest pre-sync code/test HEAD 10db473e535816ef71a481b9f67df8122eba1619 had exact-head unit-tests success: Run 51561503718 / Job 159357613285, 53 tests. The new merge commit will receive its own exact-head CI before this sync is treated as validated.
 - Runtime-data currently has no data/units/u26_learning/cases.jsonl; production cross-workflow persistence remains pending a real U26 case and restore/save readback.
+
+
+### U26案例持久化PR #62最新状态（2026-12-24）
+- 已将PR #62分支以双父merge commit同步当前main 7b2f7ab75f738eb579b4a881b3fdb80794db387e，保留U26专属snapshot allowlist/test/workflow触发，并合入当前main最新PROGRESS/ERRORS内容。
+- 当前代码与文档HEAD：d80fa4634137d05e0d17d3f457d61f96b2ab0a08；Actions Run 51579264133 / Job 159416941862 SUCCESS，日志确认53 tests OK。
+- PR #62 Open/Ready for review/mergeable=true，未合并；runtime-data仍无正式U26 cases.jsonl，生产跨workflow持久化未验收。
+- PR #65依赖#62，父分支更新后子PR base需同步；不得绕过父依赖直接合并。

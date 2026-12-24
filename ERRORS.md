@@ -326,3 +326,9 @@
 ### E-106验证补充（2026-12-24）
 
 PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53/53通过，隔离持久化测试1/1通过。生产runtime-data尚无正式cases.jsonl，跨workflow生产回读仍待真实案例产生后验证。
+
+
+### E-106最新验证补充（2026-12-24）
+- PR #62已同步main，merge commit/当前HEAD d80fa4634137d05e0d17d3f457d61f96b2ab0a08。
+- Run 51579264133 / Job 159416941862 SUCCESS；日志确认53 tests OK，其中test_u26_production_cases_are_staged_but_private_and_test_data_are_not通过。
+- PR #62 mergeable=true、未合并；生产runtime-data仍无正式cases.jsonl，必须等真实U26案例产生后跨workflow回读。
