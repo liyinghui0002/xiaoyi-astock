@@ -548,3 +548,8 @@
 
 - 已在主舱 `governance/ledger/line_claims.jsonl` 原子追加并回读认领：`gpt-doubao-t1-t5-continuation-20261225`；scope=`xiaoyi-astock:SYNC-20261223-1500:T1-T5`，owner=GPT，租约至 `2026-12-25T08:20:46Z`（Asia/Taipei 16:20:46）。
 - 认领前回放现有151条事件并检查活动租约，无同scope冲突；追加后152条事件可解析，claim_id、scope、owner、lease均回读一致。等待T1回执不阻塞T2–T5独立工作。
+
+
+## T5主舱PR136最终HEAD回读｜2026-12-25
+
+- 主舱PR #136在T1–T5认领账本与任务板回写后，再次以非强推双亲提交追平ai-cloud-workstation main `a556100077175df4aad39d8780633231b31cdbcb`；最终PR HEAD `576b8d8f11c816eb86904bb6eebbbf92ef95cd27`，compare 14 ahead / 0 behind，唯一差异为184行轻量中央协调评估文档。PR仍Draft/Open/未合并；最终回执已写入PR #136评论8045274743。
