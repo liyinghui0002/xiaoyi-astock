@@ -51,7 +51,7 @@ class U24WeeklyReviewTests(unittest.TestCase):
         self.assertEqual(case["outcomes"]["3"]["relative_index_ret_pct"], 1.5)
         self.assertNotIn("evidence_snapshot", case)
 
-    def test_missing_pick_date_history_remains_pending(self):
+    def test_pick_date_outside_retained_history_is_unavailable(self):
         item = {"symbol": "sz000001", "name": "fixture", "evidence": {"pick_date": "2025-12-31"}}
         record = {"data_date": "2025-12-31", "payload": {"recommend": [item]}}
         stock = {"kind": "market_kline_daily_sz000001", "data_date": "2026-03-02",
@@ -65,8 +65,9 @@ class U24WeeklyReviewTests(unittest.TestCase):
             result = self.unit.analyze({"params": self.unit.params})
         self.assertEqual(result["status"], "partial")
         case = result["publish"]["case_summaries"][0]
-        self.assertEqual(case["case_status"], "pending")
-        self.assertEqual(case["outcomes"]["3"]["reason"], "pick_date_not_in_fact_window")
+        self.assertEqual(case["case_status"], "unavailable")
+        self.assertEqual(case["outcomes"]["3"]["status"], "unavailable")
+        self.assertEqual(case["outcomes"]["3"]["reason"], "pick_date_outside_retained_history_window")
 
 
 if __name__ == "__main__":
