@@ -27,7 +27,6 @@
 | M8 时段观察单元 U15–U22 | ✅ 完成 | 2026-12-21 | 各时段独立（见 21:50 验证记录） |
 | M9 复盘/学习/通知 U23–U27 | ✅ 完成 | 2026-12-21 | 复盘只读共享池 outputs，不直连私有库（见 22:05 验证记录） |
 | M10 部署调度层（外部闹钟+状态中转） | ✅ 完成 | 2026-12-21 | GitHub Actions 按时段分组触发；runtime-data 分支中转状态；U08 永不上公共 Runner；见 docs/deployment.md |
-| M11 公共事实身份与单元消费回执（G3最小闭环） | 🟡 分支实现候选 | 2026-12-24 | 稳定 fact_id + 内容 fact_version；UnitBase分析期间追踪消费引用；run_group回执透传；旧事实读取时兼容补ID、不改写历史文件；另保留脱敏error_frame；PR #70 Ready for review；精确HEAD 8cbb83 Run 51556746538，60/60通过 |
 
 ## 三、27个正式单元 + U28研究单元状态表
 
@@ -492,25 +491,15 @@
 - **任务派发到主舱任务板**：将 PR #56/#55/#51/#52/#42 推进验收、多AI协作功能（PR #54/#57/#29）设计评审、U28 下交易日 schedule 回执观察、中央调控治理方案评估等任务已登记到 `ai-cloud-workstation/TASK_SYSTEM_PROGRESS_BOARD.md`（多平台作战系统任务板），由 GPT 主脑及各协作 AI 领取；同步检查点 ID：SYNC-20261223-1500。
 - **中央调控评估结论（详见报告）**：维持"单元独立、无中央门禁"架构不动摇；建议新增的中央能力限定为三类非否决性协调——全景状态对账仪表盘（只读）、任务/分支登记与领取（防重复工作，复用主舱 governance/line-claim 思路）、共享池写入串行化已在租约层解决。禁止把治理升级为中央评分改写或中央调度门禁。
 
-## 十四、G3公共事实身份与消费回执最小闭环（2026-12-24）
 
-- 目标：补齐Issue #68治理计划中的最小事实血缘，不移植旧PR #31整条大分支，不改业务单元策略与调度顺序。
-- 实现分支：`gpt/g3-fact-lineage-minimal-20261224`，基于当前main `76e69a40d9d3224a066ff68ab57cfed49f5ae602`。
-- 已改文件：`core/facts.py`、`core/unit.py`、`ci/run_group.py`；新增3个纯本地测试：`tests/test_fact_lineage.py`、`tests/test_unit_fact_receipt.py`、`tests/test_run_group_lineage_receipt.py`。
-- 设计：
-  1. `fact_id`按事实类别、数据日期和来源生成稳定逻辑ID；`fact_version`按规范化完整事实内容生成SHA-256版本指纹。内容变化更新版本，不把payload复制进消费回执。
-  2. `read_fact`在普通读取与ReplayContext读取时都登记消费引用；用上下文隔离收集，按ID+版本去重。
-  3. UnitBase只在`analyze()`范围追踪，单元回执与run_group公开CI回执携带`consumed_facts`；时段跳过保持空数组。
-  4. 旧事实在内存中补身份，不回写/迁移历史文件；保留ReplayContext as-of读取路径。
-- 复核边界：没有读取/写入U08私有数据；没有改GROUPS、SCHEDULE_MAP、cron、策略阈值、评分权重或通知；没有改变单元独立运行和异常隔离。
-- 当前状态：代码与测试已写入分支并回读；PR #70已Ready for review；精确HEAD `8cbb83f1729ed5bf6b37f982af2e185dbf2765b5`对应Run `51556746538` / Job `159341721744`，60/60测试SUCCESS。未合并main、未生产运行、未证明所有单元都已开始消费新回执。与PR #69都涉及PROGRESS文档，合并前需要内容级冲突协调。
-- 经验规则：事实“身份”与“版本”分开；旧数据可兼容读取但不能伪造历史消费记录；只在真实读取发生时写消费引用；事实payload和U08私有状态不得进入治理回执；Replay读取必须继续遵守as-of隔离。
+---
 
-### 验收点
-- 新写入事实具备fact_id/fact_version；同类别/日期/来源保持逻辑ID，内容变化更新版本。
-- legacy事实只在读取时计算身份，磁盘原文件不变。
-- 同一轮重复读取去重；ReplayContext读取也能记录；回执不含payload。
-- UnitBase回执和run_group回执都保留消费引用；PR CI通过后再复核生产兼容。
+## OPS-RECEIPT-001｜回执驱动与等待不阻塞（2026-12-24）
+
+- 已将用户总规则写入 `docs/self_learning/receipt-driven-parallel-progress.md`：有总结必须立规矩；规则必须进入总规矩/自学习资料，并具备实际调用口及回读验证。
+- 新增可调用入口 `python3 ci/receipt_progress.py <receipt.json>`，用于将回执分类为“核验后关闭/同步”或“记录缺口并预约复查”，同时明确输出独立任务立即继续、不得被回执阻塞。
+- 安全约束固化：不自动合并、不改生产配置、不发真实通知、不访问私有持仓。
+- **状态口径**：文档和调用脚本已提交；自动接入GPT/跨平台编排器、CI实跑测试仍待单独接线和验证，不宣称已自动触发。
 
 
 ### 14.1 生产失败并行复核与安全异常定位补充（2026-12-24）
@@ -544,4 +533,3 @@
 - 回归测试将普通ValueError改为真实`json.loads("{")`触发的JSONDecodeError，确保不会错误选中stdlib decoder帧。
 - 精确代码HEAD `8f2c4635497f2dc2aefa2434d850f375c0cf8264`：Run `51559512109` / Job `159350968351`，60 tests SUCCESS。
 - 此修复仍在PR #70分支，未合并main；U01/U02/U03生产JSONDecodeError根因仍UNKNOWN，需合并上线后取得新的生产回执才能定位。
-
