@@ -78,3 +78,12 @@
 - Actions Run 51577452616 / Job 159410886398：unit-tests SUCCESS；日志显示Ran 67 tests，OK。
 - D1解析/schema 7项与D2 afterhours 8项均逐项ok；D2还验证U27简报文件缺失和路径穿越拒绝。
 - PR仍Draft/Open，未合并main；未触发生产补跑。生产有效回执仍待合并后验收。
+
+
+## 9. D1诊断信息补全与最终代码回执
+
+- fetch()新增可选return_metadata=True，fetch_json可以记录响应Content-Type；普通fetch默认返回str，历史Replay路径不回源且保持兼容。
+- JSON异常摘要包含Content-Type、响应长度、截断80字符预览和异常类型；不打印完整响应或请求头。
+- 新增Content-Type回归测试；D1解析/schema测试共8项，D2 afterhours liveness测试共8项。
+- 代码/测试精确HEAD：eb9f17c5bf8a817589cac127056afce2c6684fca；Actions Run 51577927235 / Job 159412476758 SUCCESS，68 tests OK。
+- PR #73仍Open/Ready for review/未合并，生产回执待验收。
