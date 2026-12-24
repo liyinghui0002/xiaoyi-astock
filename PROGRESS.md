@@ -505,7 +505,7 @@
 ## 十五、GPT独立接手推进｜U26多阶段观察案例与成熟结果（E-108，2026-12-24）
 
 - **接手基线**：PR #65分支基于PR #62的U26案例持久化修复分支；先保证案例文件跨workflow快照，再扩展学习样本。
-- **样本来源**：六个策略单元的recommend/candidate/watch/pending，以及独立研究单元U28的watch/candidate；同单元、同证券、同pick_date合并为一个案例并保留source_boxes；不读取U08持仓私有库。
+- **样本来源**：六个策略单元的recommend/candidate/watch/pending，以及独立研究单元U28的watch/candidate；各源单元通过pool.public_boxes显式发布经白名单筛选的公开摘要（UnitBase不会自动把boxes写入共享池）；同单元、同证券、同pick_date合并为一个案例并保留source_boxes；不读取U08持仓私有库。
 - **证据快照**：U26私有cases.jsonl记录run_id、rule_version、pick_date、来源箱体、原始evidence/source_ids/风险/失效条件和market_stage；缺失市场阶段标UNKNOWN。共享池只发布摘要，不发布完整私有证据快照。
 - **结果验证**：只读取公共U14逐股日K事实，不再由U26重复请求新浪行情；按pick_date精确对齐3/5/10/20/60个后续交易日，记录收益、最大回撤、最大有利波动、跌破推荐日低点、相对上证指数表现；无板块指数映射时板块相对表现保持UNKNOWN。
 - **待成熟案例**：pending案例每次只追加新revision，不覆盖旧记录；数据不足继续pending，不补0；60日窗口完成后才标记matured。
