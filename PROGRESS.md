@@ -497,6 +497,6 @@
 - **主线基准**：main `76e69a40d9d3224a066ff68ab57cfed49f5ae602`；本轮新分支 `gpt/u26-case-persistence-main-20261224`，从当前 main 创建，不沿用旧 PR #4 的过期集成父线。
 - **根因复核**：U26 正式案例写入 `data/units/u26_learning/cases.jsonl`，但 `ci/snapshot.py` 原快照白名单仅复制 `state.sqlite` 与 `config.json`；GitHub Actions 临时环境结束后，案例 JSONL 不会随 runtime-data 回传。
 - **本轮修复**：仅将 U26 正式 `cases.jsonl` 加入既有单元文件白名单；不递归复制 `test/cases.jsonl`；继续排除 U08 私有持仓目录；不改 U26 业务逻辑、候选箱、评分或调度。
-- **验证设计**：新增隔离测试覆盖 U26 正式案例纳入、测试案例排除、U08 私有目录排除、其他单元状态库照常保留；新增窄范围 PR workflow，对快照文件变化执行该测试。
+- **验证设计**：新增隔离测试覆盖 U26 正式案例纳入、测试案例排除、U08 私有目录排除、其他单元状态库照常保留；扩展已有 PR 测试 workflow 的路径过滤，使快照文件变化也触发回归测试。
 - **当前状态**：代码与测试已准备在独立分支提交；等待精确HEAD Actions回执。未合并main、未触碰生产runtime-data。
 - **历史复核**：旧 PR #4 基于 `integration/merge-deploy-caliber`，与当前 main 已分叉（旧分支 5 ahead / 52 behind），故只复用其中最小已审查改动，不直接合并旧PR。
