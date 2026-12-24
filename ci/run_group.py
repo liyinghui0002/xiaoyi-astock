@@ -124,9 +124,23 @@ def _afterhours_observation_complete(summary: dict, today: str) -> bool:
             output = json.loads(latest.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
             return False
-        data_date = output.get("data_date") or (output.get("payload") or {}).get("day")
+        payload = output.get("payload") or {}
+        data_date = output.get("data_date") or payload.get("day")
         if data_date != today:
             return False
+        if uid == "u27_display":
+            brief_file = payload.get("brief_file")
+            if not isinstance(brief_file, str) or not brief_file.strip():
+                return False
+            brief_rel = Path(brief_file)
+            if brief_rel.is_absolute() or ".." in brief_rel.parts:
+                return False
+            brief_path = ROOT / brief_rel
+            try:
+                if not brief_path.is_file() or brief_path.stat().st_size <= 0:
+                    return False
+            except OSError:
+                return False
     return True
 
 
