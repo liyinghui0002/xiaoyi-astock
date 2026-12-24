@@ -336,3 +336,8 @@ PR #65当前HEAD `ac67717623345ea82fbe49d994ad438c5385a8e3` Run `51535939272` / 
 - 当U14事实已保留的最早K线日期晚于pick_date时，U26将该案例标记为terminal unavailable（pick_date_outside_retained_history_window），不再每次运行重复复核、占用pending队列。
 - 若事实缺失或未来数据不足，则继续pending；不补0、不猜测。
 - 新增回归测试验证过期案例只追加一次，不无限生成revision。
+
+
+### E-108最终回执（2026-12-24）
+
+PR #65最新HEAD `10991d18163372464f7dc96fc2b699700f1bbcd9` Run `51538587257` / Job `159281738301`：60/60 SUCCESS。包含多箱/ U28采集、公共箱体白名单、3/5/10/20/60日pick_date对齐、收益/回撤/相对指数、pending revision和过期历史窗口unavailable终态。
