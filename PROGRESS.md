@@ -577,3 +577,10 @@
 - U25汇总月度生命周期箱、策略规则版本、U19复核与U24成熟结果；样本量不足20时仅观察，不自动调权。
 - 三单元均不读取U08私有持仓，不自动修改策略、不触发交易；复盘层不成为其他单元的业务门禁。
 - PR #66代码HEAD `94ae0a2aa9383c9e386a8409dbc1a257d27b89ae`，Run `51569048804` / Job `159382905720`，75 tests SUCCESS。分支相对U13/U14父线 `191834949ea486a314f87f98c5b3b82e5cf85658` ahead 36/behind 0；PR Open、未合并。
+
+
+## 2026-12-24｜PR #66最新父线同步与精确HEAD验证
+
+- PR #66当前HEAD `a446810157e15ce57cfbe46bbc9e6d5dbb485f6e`，已non-force双父merge commit同步U13/U14父线HEAD `993a2f1ff73250b8c50f135c3d04f70d07ad81da`；compare 40 ahead / 0 behind，Ready/Open/mergeable=true，未合并。
+- 精确HEAD Run `51576144045` / Job `159406514159` SUCCESS，75/75隔离单元/回放测试通过；日/周/月复盘层U23/U24/U25与父线U13/U14保持分离。
+- 当前只证明代码与测试可运行；复盘层实际schedule、持久化、跨workflow状态回读仍需后续验收。未改生产cron、策略阈值、真实通知、U08私有数据；未合并。
