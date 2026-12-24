@@ -51,11 +51,14 @@ def publish(unit_id: str, payload: dict[str, Any], *, mode: str = "normal",
 def public_boxes(boxes: dict[str, list], limit: int = 200) -> dict[str, list[dict[str, Any]]]:
     """发布经单元明确授权的候选/观察/待核验摘要，不发布raw或私有状态。"""
     out: dict[str, list[dict[str, Any]]] = {}
+    public_box_names = {"recommend", "candidate", "watch", "pending"}
     allowed = (
         "symbol", "name", "score", "reason", "evidence", "source_ids",
         "source_timestamp", "risks", "invalid_conditions",
     )
     for box, items in (boxes or {}).items():
+        if box not in public_box_names:
+            continue
         safe_items = []
         for item in (items or [])[:limit]:
             if not isinstance(item, dict) or not item.get("symbol"):
