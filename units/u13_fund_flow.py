@@ -1,14 +1,12 @@
-"""U13 资金行为与市场资金数据单元（v2 重建版）。
-
-无主力净流入/龙虎榜公开源：以成交额、换手、价格相对分时均价偏离作代理口径，
-数据局限必须在证据与 coverage 中标注，不得冒充官方资金口径。
-"""
+"""U13 资金行为单元（代理量价 + 3/5/10/20日点时资金账本）。"""
 from __future__ import annotations
 
 from typing import Any
 
 from core import facts, sources
+from core.clock import now_sh, today_str, trading_phase
 from core.unit import UnitBase
+from units.u13_fund_flow_windows import aggregate_fund_flow_windows
 
 
 class U13FundFlow(UnitBase):
@@ -16,60 +14,320 @@ class U13FundFlow(UnitBase):
     name = "资金行为与市场资金数据单元"
     cycle = "intraday"
     expected_phases = None
-    rule_version = "v2.0.0"
-    description = "统一口径的资金/量能公共事实（代理口径，标注局限）"
-    default_params = {"top_n": 25, "minute_sample": 10}
+    rule_version = "v2.1.0"
+    description = "资金/量能代理与可选3/5/10/20交易日净流账本；不把代理指标冒充真实主力资金"
+    default_params = {"top_n": 25, "minute_sample": 10, "watch_symbols": [], "flow_history_limit": 120, "flow_fetch_limit": 5}
     uses_facts = ("market_all",)
+
+    def _own_active_symbols(self, limit: int) -> list[str]:
+        try:
+            rows = self.store.query(
+                "SELECT DISTINCT symbol FROM events WHERE unit_id=? "
+                "AND box NOT IN ('runlog','rulever') ORDER BY id DESC LIMIT ?",
+                (self.unit_id, max(limit * 4, limit)),
+            )
+        except Exception:  # noqa: BLE001
+            return []
+        symbols = []
+        for row in rows:
+            symbol = row["symbol"]
+            current = self.store.current_event(symbol, self.unit_id)
+            if current and current["box"] in ("watch", "candidate", "recommend", "track"):
+                if symbol not in symbols:
+                    symbols.append(symbol)
+            if len(symbols) >= limit:
+                break
+        return symbols
 
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
         p = ctx["params"]
-        fact = facts.read_fact("market_all", mode=self.mode)
-        if not fact or not fact.get("payload"):
-            return {"status": "insufficient_data", "boxes": {}, "coverage": {"fact": "missing"},
-                    "notes": {"reason": "共享池无 market_all，请先运行 u14_market_feed"}}
-        rows: list[dict[str, Any]] = fact["payload"]
-        fact_ref = {"kind": fact["kind"], "data_date": fact["data_date"], "collected_at": fact["collected_at"]}
+        replay = ctx.get("replay")
+        market = facts.read_fact("market_all", mode=self.mode) or {}
+        target_date = replay.as_of[:10] if replay is not None else today_str()
+        fact_date = str(market.get("data_date") or "")[:10]
+        market_current = bool(market and fact_date == target_date)
+        rows = (market.get("payload") or []) if market_current else []
+        rows_by_symbol = {row["symbol"]: row for row in rows if row.get("symbol")}
 
-        ranked = sorted(rows, key=lambda s: s["amount"], reverse=True)[: p["top_n"]]
-        raw, watch = [], []
-        minute_ok = minute_fail = 0
-        for i, s in enumerate(ranked):
-            bias = None
-            if i < p["minute_sample"]:
+        now = now_sh()
+        phase = trading_phase(now)
+        if replay is not None:
+            run_mode = "historical_replay"
+            as_of = replay.as_of
+            cutoff_time = replay.as_of[11:16] if len(replay.as_of) >= 16 else None
+        elif phase in ("auction", "intraday", "noon", "afternoon", "close"):
+            run_mode = "live_intraday" if market_current else "live_intraday_no_baseline"
+            as_of = now.isoformat()
+            cutoff_time = now.strftime("%H:%M")
+        elif phase == "afterhours" and market_current:
+            run_mode = "same_day_afterhours_replay"
+            as_of = f"{target_date}T15:00:00+08:00"
+            cutoff_time = "15:00"
+        else:
+            run_mode = "stale_or_nontrading"
+            as_of = now.isoformat()
+            cutoff_time = None
+
+        tracked = []
+        for symbol in list(p.get("watch_symbols") or []) + self._own_active_symbols(p["top_n"]):
+            if symbol and symbol not in tracked:
+                tracked.append(symbol)
+        automatic = sorted(rows, key=lambda row: row.get("amount", 0), reverse=True)[:p["top_n"]]
+        selected = {row["symbol"]: row for row in automatic if row.get("symbol")}
+        for symbol in tracked:
+            if symbol in rows_by_symbol:
+                selected.setdefault(symbol, rows_by_symbol[symbol])
+            elif symbol not in selected:
+                selected[symbol] = None
+        if not selected:
+            return {"status": "insufficient_data" if not market_current else "skipped",
+                    "boxes": {}, "coverage": {"market_fact_date": fact_date,
+                                               "target_date": target_date, "symbols": 0},
+                    "notes": {"reason": "无当日行情事实和本单元独立观察对象"}}
+
+        flow_fact = facts.read_fact("fund_flow_daily", mode=self.mode)
+        flow_records = list((flow_fact or {}).get("payload") or [])
+        previous_flow_quality = (flow_fact or {}).get("quality") or {}
+        flow_provider_by_symbol = dict(previous_flow_quality.get("provider_by_symbol") or {})
+        flow_fetch_ok: list[str] = []
+        flow_fetch_failed: dict[str, str] = {}
+        flow_fetch_fallback: list[str] = []
+        next_flow_cursor = int(previous_flow_quality.get("next_symbol_cursor") or 0)
+        # Best-effort per-stock history: Eastmoney first, Sina daily history fallback.
+        # Historical replay never calls live money-flow or minute providers.
+        if replay is None and run_mode != "stale_or_nontrading":
+            all_flow_targets = sorted(selected)
+            flow_cursor = next_flow_cursor
+            flow_limit = min(max(0, int(p.get("flow_fetch_limit", 5))), len(all_flow_targets))
+            if all_flow_targets:
+                flow_cursor %= len(all_flow_targets)
+                fetch_targets = [all_flow_targets[(flow_cursor + i) % len(all_flow_targets)]
+                                 for i in range(flow_limit)]
+                next_flow_cursor = (flow_cursor + flow_limit) % len(all_flow_targets)
+            else:
+                fetch_targets, next_flow_cursor = [], 0
+            merged = {(str(r.get("symbol")), str(r.get("data_date")), str(r.get("source"))): r
+                      for r in flow_records if r.get("symbol") and r.get("data_date")}
+            for symbol in fetch_targets:
+                daily_rows = []
+                eastmoney_error = None
                 try:
-                    m = sources.tencent_minute(s["symbol"])
-                    last = (m.get("ticks") or [None])[-1]
+                    daily_rows = sources.eastmoney_stock_moneyflow(
+                        symbol, limit=int(p.get("flow_history_limit", 120)), as_of=target_date)
+                except (sources.FetchError, ValueError, TypeError) as exc:
+                    eastmoney_error = type(exc).__name__
+                provider = "eastmoney_stock_moneyflow" if daily_rows else None
+                if not daily_rows:
+                    try:
+                        daily_rows = sources.sina_stock_moneyflow_history(
+                            symbol, limit=int(p.get("flow_history_limit", 120)), as_of=target_date)
+                        provider = "sina_stock_moneyflow_history" if daily_rows else None
+                    except (sources.FetchError, ValueError, TypeError) as exc:
+                        flow_fetch_failed[symbol] = f"eastmoney:{eastmoney_error or 'empty'};sina:{type(exc).__name__}"
+                if not daily_rows:
+                    if symbol not in flow_fetch_failed:
+                        flow_fetch_failed[symbol] = f"eastmoney:{eastmoney_error or 'empty'};sina:empty"
+                    continue
+                # Keep one declared provider per symbol/date to avoid duplicate-day aggregation.
+                for key in [key for key in merged if key[0] == symbol]:
+                    del merged[key]
+                for record in daily_rows:
+                    normalized = {
+                        **record, "symbol": symbol,
+                        "data_date": str(record.get("data_date") or record.get("trade_date") or ""),
+                        "collected_at": now_sh().isoformat(),
+                        "vendor": record.get("vendor") or ("eastmoney" if provider == "eastmoney_stock_moneyflow" else "sina"),
+                    }
+                    key = (str(symbol), str(normalized.get("data_date")), str(normalized.get("source")))
+                    merged[key] = normalized
+                flow_fetch_ok.append(symbol)
+                flow_provider_by_symbol[symbol] = provider
+                if provider == "sina_stock_moneyflow_history":
+                    flow_fetch_fallback.append(symbol)
+            fetched_at = now_sh().isoformat()
+            for record in merged.values():
+                if record.get("symbol") in flow_fetch_ok:
+                    record["collected_at"] = fetched_at
+            if run_mode in ("live_intraday", "live_intraday_no_baseline"):
+                as_of = fetched_at
+            by_symbol: dict[str, list[dict[str, Any]]] = {}
+            for record in merged.values():
+                by_symbol.setdefault(str(record.get("symbol") or ""), []).append(record)
+            flow_records = []
+            for records in by_symbol.values():
+                flow_records.extend(sorted(records, key=lambda r: str(r.get("data_date") or ""))[-500:])
+            covered_selected = sorted(set(flow_provider_by_symbol).intersection(all_flow_targets))
+            uncovered_selected = sorted(set(all_flow_targets) - set(covered_selected))
+            flow_quality = {
+                "status": "ok" if not uncovered_selected and not flow_fetch_failed else "partial",
+                "source": "eastmoney_with_sina_fallback",
+                "provider_by_symbol": flow_provider_by_symbol,
+                "flow_definition": "provider_specific_main_order_net_estimate",
+                "symbols_in_selected_universe": len(all_flow_targets),
+                "symbols_with_history": len(covered_selected),
+                "symbols_uncovered_count": len(uncovered_selected),
+                "uncovered_symbols_sample": uncovered_selected[:100],
+                "symbols_requested": len(fetch_targets),
+                "next_symbol_cursor": next_flow_cursor,
+                "symbols_succeeded_this_run": len(flow_fetch_ok),
+                "symbols_failed_this_run": len(flow_fetch_failed),
+                "fallback_symbols_this_run": flow_fetch_fallback,
+                "failed_symbols": flow_fetch_failed,
+                "records": len(flow_records),
+                "limitation": "东财历史优先提供净额与成交额；接口不可用时回退新浪大/超大单历史，新浪缺少可靠成交额字段时净额窗口可计算但成交额占比保持UNKNOWN",
+            }
+            flow_ref = facts.write_fact(
+                "fund_flow_daily", flow_records, quality=flow_quality,
+                source_timestamp="missing", data_date=target_date, mode=self.mode,
+            )
+            flow_fact = {"data_date": target_date, "payload": flow_records,
+                         "collected_at": fetched_at, "quality": flow_quality, "ref": flow_ref}
+        flow_fetch_failed = flow_fetch_failed or {}
+        flow_fetch_ok = flow_fetch_ok or []
+        flow_fetch_fallback = flow_fetch_fallback or []
+        flow_provider_by_symbol = flow_provider_by_symbol or {}
+        flow_fact_available = bool(flow_fact and flow_records)
+        rank_records: list[dict[str, Any]] = []
+        rank_failure = None
+        rank_status = "not_requested"
+        rank_fact_ref = None
+        if replay is None and run_mode != "stale_or_nontrading":
+            try:
+                rank_records = sources.sina_moneyflow_rank(num=30)
+                rank_status = "ok" if rank_records else "empty"
+            except (sources.FetchError, ValueError, TypeError) as exc:
+                rank_failure = type(exc).__name__
+                rank_status = "failed"
+            rank_collected_at = now_sh().isoformat()
+            for record in rank_records:
+                record["collected_at"] = rank_collected_at
+                record["data_date"] = target_date
+                record["date_basis"] = "collection_date_unverified"
+            rank_fact_ref = facts.write_fact(
+                "fund_flow_rank_intraday", rank_records,
+                quality={"status": rank_status, "source": "sina_moneyflow_rank",
+                         "symbols": len(rank_records), "failure_type": rank_failure,
+                         "date_basis": "collection_date_unverified",
+                         "amount_unit": "provider_native_unverified",
+                         "limitation": "仅当日榜单估算；无可靠源时间/公开单位定义；不进入3/5/10/20日历史窗口"},
+                source_timestamp="missing", data_date=target_date, mode=self.mode,
+            )
+        rank_by_symbol = {record["symbol"]: record for record in rank_records if record.get("symbol")}
+        flow_fact_available = bool(flow_fact and flow_records)
+        raw, watch = [], []
+        minute_ok = minute_fail = minute_missing = 0
+        complete_windows = {"3": 0, "5": 0, "10": 0, "20": 0}
+        for index, (symbol, row) in enumerate(selected.items()):
+            row = row or {}
+            minute_status = "not_requested"
+            bias = None
+            last_minute_time = None
+            if index < p["minute_sample"] and replay is None and run_mode != "stale_or_nontrading":
+                try:
+                    minute_data = sources.tencent_minute(symbol)
+                    ticks = sorted(minute_data.get("ticks") or [], key=lambda item: str(item.get("time") or ""))
+                    if cutoff_time:
+                        ticks = [tick for tick in ticks if str(tick.get("time") or "")[:5] <= cutoff_time]
+                    last = ticks[-1] if ticks else None
+                    last_minute_time = str(last.get("time"))[:5] if last else None
                     if last and last.get("cum_amount") and last.get("cum_volume"):
-                        avg = last["cum_amount"] / (last["cum_volume"] * 100)
-                        bias = round((s["price"] / avg - 1) * 100, 2)
-                    minute_ok += 1
+                        vwap = last["cum_amount"] / (last["cum_volume"] * 100)
+                        price_now = last.get("price") or (row.get("price") if market_current else None)
+                        if price_now and vwap > 0:
+                            bias = round((price_now / vwap - 1) * 100, 2)
+                            minute_status = "ok"
+                            minute_ok += 1
+                        else:
+                            minute_status = "missing_price_or_vwap"
+                            minute_missing += 1
+                    else:
+                        minute_status = "incomplete_ticks"
+                        minute_missing += 1
                 except sources.FetchError:
                     minute_fail += 1
+                    minute_status = "source_failed"
+
+            symbol_flow = [record for record in flow_records if record.get("symbol") == symbol]
+            flow_windows = aggregate_fund_flow_windows(symbol_flow, as_of)
+            for horizon in complete_windows:
+                if flow_windows["windows"][horizon]["status"] == "complete":
+                    complete_windows[horizon] += 1
+
+            amount = row.get("amount")
+            turnover = row.get("turnover")
+            change = row.get("change_pct")
             item = {
-                "symbol": s["symbol"], "name": s["name"], "score": None,
-                "reason": (f"成交额{round(s['amount'] / 1e8, 2)}亿（全市场前列），换手{s['turnover']}%，"
-                           f"涨{s['change_pct']}%"
-                           + (f"，价格相对分时均价{bias:+.2f}%" if bias is not None else "")),
-                "evidence": {"amount": s["amount"], "turnover": s["turnover"],
-                             "change_pct": s["change_pct"], "volume": s["volume"],
-                             "price_vs_vwap_pct": bias, "fact_ref": fact_ref,
-                             "data_limitation": "无主力净流入/龙虎榜源；以成交额、换手、价格相对分时均价偏离作代理"},
-                "source_ids": ["fact:market_all", "tencent_minute"],
-                "source_timestamp": str(s.get("ticktime") or "missing"),
-                "risks": ["资金数据为代理指标，非供应商主力资金口径"],
-                "invalid_conditions": ["成交额排名跌出前列", "价格跌破分时均价"],
+                "symbol": symbol, "name": row.get("name", symbol), "score": None,
+                "reason": (f"成交额{round(amount / 1e8, 2)}亿" if amount is not None else "成交额UNKNOWN")
+                           + (f"，换手{turnover}%" if turnover is not None else "，换手UNKNOWN")
+                           + (f"，涨幅{change}%" if change is not None else "，涨幅UNKNOWN")
+                           + (f"，价格相对分时均价{bias:+.2f}%" if bias is not None else "")
+                           + "；3/5/10/20日资金窗口见证据",
+                "evidence": {
+                    "amount": amount, "turnover": turnover, "change_pct": change,
+                    "volume": row.get("volume"), "price_vs_vwap_pct": bias,
+                    "minute_status": minute_status, "minute_last_time": last_minute_time,
+                    "run_mode": run_mode, "phase": phase, "target_date": target_date,
+                    "fact_date": fact_date, "market_fact_current": market_current,
+                    "fund_flow_fact_available": flow_fact_available,
+                    "fund_flow_windows": flow_windows,
+                    "fund_flow_provider": flow_provider_by_symbol.get(symbol),
+                    "intraday_flow_rank": rank_by_symbol.get(symbol),
+                    "fact_ref": {"kind": "market_all", "data_date": fact_date,
+                                 "collected_at": market.get("collected_at")} if market else None,
+                    "flow_fact_ref": {"kind": "fund_flow_daily",
+                                      "data_date": flow_fact.get("data_date")} if flow_fact else None,
+                    "rank_fact_ref": {"kind": "fund_flow_rank_intraday", "data_date": target_date}
+                                     if rank_fact_ref else None,
+                    "data_limitation": "成交额/换手/VWAP为量价代理；3/5/10/20日资金窗只有fund_flow_daily完整事实存在时才有效",
+                },
+                "source_ids": ["fact:market_all", "fact:fund_flow_daily", "fact:fund_flow_rank_intraday", "tencent_minute"],
+                "source_timestamp": str(row.get("source_timestamp") or "missing"),
+                "risks": ["供应商主力净流入是分类估算，不代表真实主力账户身份",
+                          "成交额/换手/VWAP不能替代净流入账本"],
+                "invalid_conditions": ["资金窗口缺日、时间戳不完整或未来事实不得填0/纳入历史as_of"],
             }
             raw.append({**item, "box": "raw"})
-            watch.append({**item})
+            watch.append(item)
 
-        coverage = {"top_n": p["top_n"], "minute_ok": minute_ok, "minute_fail": minute_fail,
-                    "fact_date": fact["data_date"],
-                    "limitation": "资金口径限制：无主力净流入/龙虎榜数据源"}
-        return {"status": "success", "boxes": {"raw": raw, "watch": watch}, "coverage": coverage,
-                "publish": {"kind": "fund_flow",
-                            "active": [{"symbol": i["symbol"], "name": i["name"],
-                                        "amount_yi": round(i["evidence"]["amount"] / 1e8, 2),
-                                        "price_vs_vwap_pct": i["evidence"]["price_vs_vwap_pct"]}
-                                       for i in watch[:10]],
-                            "fact_ref": fact_ref},
-                "notes": {"note": "代理口径已在证据与 coverage 标注"}}
+        coverage = {
+            "target_date": target_date, "market_fact_date": fact_date,
+            "market_fact_current": market_current, "symbols": len(watch),
+            "tracked_symbols": len(tracked), "minute_ok": minute_ok,
+            "minute_fail": minute_fail, "minute_missing": minute_missing,
+            "fund_flow_fact_available": flow_fact_available,
+            "fund_flow_records": len(flow_records),
+            "fund_flow_fetch_succeeded_symbols": flow_fetch_ok,
+            "fund_flow_fetch_failed_symbols": flow_fetch_failed,
+            "fund_flow_fetch_fallback_symbols": flow_fetch_fallback,
+            "fund_flow_history_status": (flow_fact or {}).get("quality", {}).get("status", "insufficient_data"),
+            "fund_flow_history_selected_symbols": (flow_fact or {}).get("quality", {}).get("symbols_in_selected_universe", 0),
+            "fund_flow_history_covered_symbols": (flow_fact or {}).get("quality", {}).get("symbols_with_history", 0),
+            "fund_flow_history_uncovered_symbols_count": (flow_fact or {}).get("quality", {}).get("symbols_uncovered_count", 0),
+            "fund_flow_provider_by_symbol": flow_provider_by_symbol,
+            "fund_flow_fetch_attempted": len(flow_fetch_ok) + len(flow_fetch_failed),
+            "intraday_rank_status": rank_status, "intraday_rank_symbols": len(rank_records),
+            "intraday_rank_failure_type": rank_failure,
+            "complete_3d_symbols": complete_windows["3"],
+            "complete_5d_symbols": complete_windows["5"],
+            "complete_10d_symbols": complete_windows["10"],
+            "complete_20d_symbols": complete_windows["20"],
+            "run_mode": run_mode, "as_of": as_of,
+            "limitation": "东财日级资金流为供应商估算；未成功获取的股票/交易日保持insufficient_data，不用成交额或VWAP代理补齐",
+        }
+        status = "success" if market_current and flow_fact_available and all(v == len(watch) for v in complete_windows.values())             and not minute_fail and not minute_missing else "partial"
+        return {
+            "status": status, "boxes": {"raw": raw, "watch": watch}, "coverage": coverage,
+            "publish": {
+                "kind": "fund_flow", "target_date": target_date, "run_mode": run_mode,
+                "active": [{
+                    "symbol": item["symbol"], "name": item["name"],
+                    "amount_yi": round(item["evidence"]["amount"] / 1e8, 2)
+                    if item["evidence"]["amount"] is not None else None,
+                    "price_vs_vwap_pct": item["evidence"]["price_vs_vwap_pct"],
+                    "flow_windows": item["evidence"]["fund_flow_windows"]["windows"],
+                    "intraday_flow_rank": item["evidence"]["intraday_flow_rank"],
+                } for item in watch[:10]],
+            },
+            "notes": {"note": "东财日级历史与新浪大/超大单历史回退分别标注；新浪榜单仅作当日旁证；量价代理不填补净额窗口"},
+        }
