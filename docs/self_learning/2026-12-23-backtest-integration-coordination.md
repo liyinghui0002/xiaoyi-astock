@@ -184,6 +184,14 @@
 - 严禁AI参与者向用户做买卖推荐；它们只提供系统内部候选/观察/排序/替换假设和证据。每条输出绑定AI、unit_id、unit_run_id、as_of、策略版本和证据引用。
 - 输出允许放各单元AI分区或统一池；当前代码实现U26私有 `multi_ai_selection_pool.jsonl`，按unit_id分区。它不属于shared_pool，不是推荐池，不具备中央控制权。
 - 学习单元负责同as_of对照各AI与小艺相同单元输出；不以多数票代替验证，不自动覆盖任何单元判断。自动拉取shared_pool、执行全部单元、采集AI输出和生成差异/结果报告仍未接通。
+## 2026-12-23 多AI统一采集/调用/归档架构增量
+
+- 用户确认目标：小艺主云仓统一采集公共资料，所有AI共同只读shared_pool；AI使用各自大模型逐个运行适用的U01–U28研究逻辑；每个AI×unit_id输出统一进入U26私有multi_ai_selection_pool，不向用户直接推荐，不写U27通知。
+- 文档增量：docs/blueprint.md 27.12、docs/unit_blueprints/U26-multi-ai-feedback-learning.md补充、docs/multi_ai/agent_execution_protocol.md执行话术、PROGRESS.md状态说明。
+- 统一采集设计：复用U14/主云仓采集器；来源级并发/速率限制、规范化请求去重、缓存、统一快照、data_need_request队列；外部AI不得自行直连供应商，避免模型数增加导致请求洪峰。
+- 隔离调用设计：正式逻辑由主仓维护；优先受控只读接口，备用为指定commit的临时隔离副本；AI×unit_id独立run_id；research/test状态隔离，不占生产锁、不写生产state/shared_pool/runtime-data/schedule；U08持仓和U27通知明确排除。
+- 三池边界：shared_pool/facts=统一公共输入；U26 multi_ai_selection_pool=统一AI研究输出；各单元私有库=本单元自己的业务判断。cross_unit_research_reuse为跨单元借用追踪账本方向。
+- 当前仅完成文档与执行协议设计；尚未实现采集队列/快照权限、单元调用适配器、AI自动编排、自动归档和跨AI学习接口。后续逐阶段接入并分别验证，不以文档完成冒充生产完成。
 
 ## 2026-12-23 最新跨PR分支重叠与回测结果复核
 
