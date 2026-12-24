@@ -360,3 +360,8 @@ PR #65最新HEAD `10991d18163372464f7dc96fc2b699700f1bbcd9` Run `51538587257` / 
 - PR #62 mergeable=true、未合并；生产runtime-data仍无正式cases.jsonl，必须等真实U26案例产生后跨workflow回读。
 
 - 文档同步HEAD b08ceff04879680e0a85993a03f5415cfea8048b：Run 51579473764 / Job 159417650459 SUCCESS，53 tests OK；快照隔离测试通过。
+
+
+### E-106父子PR同步后复验（2026-12-24）
+- PR #65已以#62最新HEAD `da7ed943c51d362e225178e5ea2a0ce89e85dc39`作为第二父提交同步；同步HEAD `53d57edb5712078c839195be1b6561302414cdd5` Run `51585106119` / Job `159436471196` SUCCESS，60 tests OK。
+- 代码层快照白名单和U26生命周期组合测试通过；生产runtime-data正式cases.jsonl仍缺失，跨workflow持久化未验收。

@@ -31,3 +31,9 @@ U26将正式案例追加写入 data/units/u26_learning/cases.jsonl，但生产�
 
 ## 防漂移规则
 新增任何单元生产侧状态文件，必须同时检查snapshot allowlist、测试/私有数据排除、save/restore两端及跨workflow真实回读。只验证单次文件存在不构成持久化闭环。
+
+
+## PR #65同步最新U26案例持久化父线回执（2026-12-24）
+- #65双父提交 `53d57edb5712078c839195be1b6561302414cdd5`已纳入#62最新文档HEAD `da7ed943c51d362e225178e5ea2a0ce89e85dc39`。
+- 精确同步HEAD Run `51585106119` / Job `159436471196` SUCCESS，60 tests OK。
+- 仍需真实U26案例写入runtime-data，并由下一workflow恢复同一case key/revision，才算生产闭环；不得手工写runtime-data。
