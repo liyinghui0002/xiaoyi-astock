@@ -319,5 +319,5 @@
 - **根因**：入口只检查字段存在，未验证JSON类型；Python truthiness不能替代严格布尔契约。
 - **修复**：要求`acceptance_met`必须是JSON boolean（Python bool），否则明确抛出`ValueError`；保留true/false正常分支行为。
 - **回归覆盖**：拒绝字符串true/false、整数0/1、null、数组和对象；现有CLI和并行任务不阻塞测试保持。
-- **验证状态**：修复已写入PR #71候选分支；等待该精确HEAD Actions回执。未验证前不得写成通过或已上线。
+- **验证状态**：精确HEAD `7d156bf1456abaed403aedbe25fac126c77271cb` 的Run `51584852473` / Job `159435611357` SUCCESS；日志确认59 tests OK。仅代表分支代码测试通过，未合并、未生产上线。
 - **防复发**：所有影响任务关闭/验收的输入字段必须做严格类型校验；禁止用truthiness推断业务验收状态。

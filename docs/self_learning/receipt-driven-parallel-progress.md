@@ -70,3 +70,9 @@
 - 不得使用Python/JavaScript truthiness推断业务验收；例如Python中`bool("false")`为True。
 - 对决定关闭任务、合并、发布或生产验收的字段，必须要求明确布尔类型；字符串、数字、null、数组、对象均拒绝或转入人工核验，不得默认通过。
 - 为正/反路径及错误类型添加回归测试，并以修改后的精确HEAD CI回执验证。
+
+
+## 2026-12-24｜严格布尔验收修复回执
+- 精确HEAD `7d156bf1456abaed403aedbe25fac126c77271cb`，Run `51584852473` / Job `159435611357` SUCCESS，日志确认59 tests OK。
+- `acceptance_met`必须是JSON boolean；字符串/数字/null/数组/对象拒绝；旧CLI入口和独立任务continue_now不阻塞测试继续通过。
+- PR #71仍Open、未合并、无独立Review；脚本可用不等于平台全局自动dispatcher已接通。

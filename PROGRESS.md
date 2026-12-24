@@ -548,4 +548,4 @@
 - 复核实际CLI入口发现`bool("false") is True`，可能将字符串形式的否定回执误判为通过。
 - 在`ci/receipt_progress.py`要求`acceptance_met`必须为JSON boolean；新增回归测试拒绝字符串true/false、数字0/1、null、数组、对象。
 - 修复范围仅限回执输入契约与测试；不改生产调度、策略、通知或私有数据访问。
-- 当前状态：候选代码/测试已写入PR #71分支，精确HEAD CI待回执；不得沿用旧58-test CI作为新代码验证。
+- 验证回执：精确HEAD `7d156bf1456abaed403aedbe25fac126c77271cb`，Run `51584852473` / Job `159435611357` SUCCESS，日志确认59 tests OK；新测试覆盖字符串true/false、数字0/1、null、数组、对象拒绝。PR仍Open，未合并，独立Review待回执。
