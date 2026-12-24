@@ -45,7 +45,19 @@ class U13FundFlow(UnitBase):
         market = facts.read_fact("market_all", mode=self.mode) or {}
         target_date = replay.as_of[:10] if replay is not None else today_str()
         fact_date = str(market.get("data_date") or "")[:10]
-        market_current = bool(market and fact_date == target_date)
+        market_quality = market.get("quality") if isinstance(market.get("quality"), dict) else {}
+        source_timestamp = str(
+            market.get("source_timestamp") or market_quality.get("source_timestamp") or ""
+        )
+        source_date = source_timestamp[:10] if len(source_timestamp) >= 10 else ""
+        # A collection-date fallback is not proof of a current market snapshot.
+        # Keep the unit runnable with tracked symbols, but never rank unverified
+        # same-day rows as live/current evidence.
+        market_current = bool(
+            market and fact_date == target_date and source_date == target_date
+            and source_timestamp not in ("", "missing", "unknown")
+            and market_quality.get("date_basis") != "collection_date_unverified"
+        )
         rows = (market.get("payload") or []) if market_current else []
         rows_by_symbol = {row["symbol"]: row for row in rows if row.get("symbol")}
 
