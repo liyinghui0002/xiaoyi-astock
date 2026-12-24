@@ -511,3 +511,11 @@
 - **待成熟案例**：pending案例每次只追加新revision，不覆盖旧记录；数据不足继续pending，不补0；60日窗口完成后才标记matured。
 - **首轮测试复核**：Run 51535330299 / Job 159271125122：56项中54通过；两项均为测试契约/确定性问题，已修正：source_boxes统一排序；10日窗口需要10根后续交易bar，测试fixture改为9根后续bar以验证pending。
 - **边界**：历史行情标记public_history_reconstruction，不伪装成当时系统已知；不自动改策略、评分、阈值或交易；当前精确HEAD CI与生产事实覆盖均待验证。
+
+
+## 2026-12-24最新核验：U26多阶段学习与公共箱体契约
+
+- Run `51535939272` / Job `159272002611`：完整仓库测试59/59 SUCCESS；包含U26多箱、U28、pick_date对齐、3/5/10/20/60日、收益/回撤、相对指数、pending revision，以及公共箱体白名单和生产者契约测试。
+- 当前U26读取共享池显式public_boxes，不读取单元私有SQLite；共享池只发布摘要，完整证据保存在U26私有cases.jsonl。
+- 缺少U14逐股日K事实时案例保持pending；依赖PR #63的U14事实生产能力。PR #62先合并以保障案例文件跨workflow持久化。
+- 生产真实案例生成、runtime-data保存与下一workflow恢复仍待验证；未触碰生产runtime-data。
