@@ -623,3 +623,9 @@
 - 依赖图复核：#62、#63、#67直接基于main；#64、#66以#63分支为base，需#63先行；#65以#62分支为base，需#62先行。#67仍需与旧#59做实现去重，默认通知关闭。上述PR均无Review，不因mergeable=true视为批准。
 - Issue #68仍open、assignees为空；认领通过既有评论留痕（非正式assignee）。最新评论回执时间17:25:03，已包含#69精确HEAD与Run 51554707154 / Job 159334970959、56/56成功证据。
 - 本轮未发现当前精确HEAD失败CI，无需重跑；历史U03 JSONDecodeError仍单独待定位。未合并PR、未改变生产策略/阈值/cron/Secret、未启用真实通知、未触碰U08。PR分支CI成功不等于已合并、生产运行或跨workflow恢复验证。
+
+
+### 14.11 历史失败日志定点复核（2026-12-24）
+- 按要求读取PR #66旧提交 `8349f1582aba8ef90030774be7df7c351ce16ece` 的失败Run `51538669374` / Job `159282003376`完整日志。唯一失败为 `tests/test_u24_weekly_review.py::U24WeeklyReviewTests.test_missing_pick_date_history_remains_pending`：期望 `pending`，实际 `unavailable`；共74 tests，1 failure。失败不是基础设施/网络问题，而是U24对缺失pick-date历史的状态分类行为与测试契约不一致。
+- 当前PR #66精确HEAD `1aa61f789b4ca293f764aed6b90667386d91477a`的Run `51538827774`已SUCCESS（74/74）；后续提交标题 `fix: distinguish expired U24 history from pending cases`与失败用例语义相符。已通过当前HEAD CI验证修复结果，不对旧Run重跑，不把旧失败计为当前HEAD失败；尚未逐行比对补丁差异，修复实现审阅仍可在PR review阶段进行。
+- 该失败日志证明：pending（尚未成熟/缺少历史）与unavailable（已确认不可用）必须分开，不能因缺数据就过早终态化；案例生命周期状态要以历史可用性/成熟条件区分。
