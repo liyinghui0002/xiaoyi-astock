@@ -55,3 +55,11 @@ GitHub 网页 → Actions → xiaoyi-scheduled-run → Run workflow：
 3. Runner 出口 IP 访问行情源偶发限流：单元自带重试/降级/coverage 标注，失败局部隔离。
 4. 本仓库为纯规则引擎（零第三方依赖、无 LLM 调用）；零积分模型池接入属
    ai-cloud-workstation 主仓的编排层工作，不在本工作流内。
+
+
+## 六、与全系统公共控制/执行架构的关系（避免误判）
+
+- 本文描述的是 `xiaoyi-astock` 自身的 GitHub Actions 调度和 `runtime-data` 状态中转；不能仅凭本仓库公开或拥有 Actions，就认定它是整个多仓库体系的全局公共控制仓。
+- 对每个跨仓库任务，必须查看实际 workflow 文件、触发来源、Runner 类型、源码检出 ref/SHA 和结果写回位置，分别确认控制位置与执行位置。
+- 私仓额度受限时，按当时实际额度优先选择经核实可用且获授权的执行路径；额度恢复或权限变化后重新评估。此安排不构成永久禁止私仓执行。
+- 本说明不改变本仓库现有 workflow、cron、分组、`runtime-data` 中转、U08 隔离或各单元独立运行机制。需要进行跨仓库操作前，先读 `docs/cross-repository-architecture.md`。
