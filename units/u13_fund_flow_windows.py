@@ -35,8 +35,8 @@ def aggregate_fund_flow_windows(
 ) -> dict[str, Any]:
     """Aggregate only complete, timestamp-valid trading-day windows.
 
-    Required row fields: data_date, source_available_at, collected_at,
-    net_amount, turnover_amount. Missing rows never become zero.
+    Required row fields: data_date, source_available_at, collected_at, net_amount.
+    turnover_amount is optional; net windows can be complete while turnover ratios remain unknown.
     """
     cutoff = _instant(as_of)
     if cutoff is None:
@@ -67,12 +67,18 @@ def aggregate_fund_flow_windows(
             continue
         try:
             net = float(row["net_amount"])
-            turnover = float(row["turnover_amount"])
-            if turnover <= 0:
-                raise ValueError("turnover_amount must be positive")
         except (KeyError, TypeError, ValueError):
             rejected["invalid_amounts"] += 1
             continue
+        turnover = None
+        raw_turnover = row.get("turnover_amount")
+        if raw_turnover not in (None, ""):
+            try:
+                parsed_turnover = float(raw_turnover)
+                if parsed_turnover > 0:
+                    turnover = parsed_turnover
+            except (TypeError, ValueError):
+                turnover = None
         if day in eligible:
             raise ValueError(f"duplicate fund-flow record for {day}")
         eligible[day] = {"data_date": day, "net_amount": net,
@@ -99,17 +105,37 @@ def aggregate_fund_flow_windows(
             }
             continue
         net_sum = sum(r["net_amount"] for r in sample)
-        turnover_sum = sum(r["turnover_amount"] for r in sample)
+        turnover_values = [r["turnover_amount"] for r in sample
+                           if r["turnover_amount"] is not None]
+        turnover_sum = sum(turnover_values) if len(turnover_values) == n else None
         positive = sum(1 for r in sample if r["net_amount"] > 0)
         negative = sum(1 for r in sample if r["net_amount"] < 0)
         result["windows"][str(n)] = {
             "status": "complete", "required_trading_days": n,
             "available_trading_days": n, "net_amount": round(net_sum, 2),
-            "turnover_amount": round(turnover_sum, 2),
-            "net_pct_of_turnover": round(net_sum / turnover_sum * 100, 4),
+            "turnover_amount": round(turnover_sum, 2) if turnover_sum is not None else None,
+            "turnover_available_days": len(turnover_values),
+            "turnover_missing_days": n - len(turnover_values),
+            "net_pct_of_turnover": round(net_sum / turnover_sum * 100, 4)
+            if turnover_sum is not None and turnover_sum > 0 else None,
             "positive_days": positive, "negative_days": negative,
             "flat_days": n - positive - negative,
             "direction": ("net_inflow" if net_sum > 0 else
                           "net_outflow" if net_sum < 0 else "balanced"),
         }
     return result
+
+
+def invalid_fund_flow_windows(as_of: str, reason: str) -> dict[str, Any]:
+    """Non-throwing unit fallback for malformed per-symbol flow history."""
+    return {
+        "as_of": as_of, "knowledge_mode": "invalid_data",
+        "eligible_trading_days": 0, "rejected": {"invalid_records": 1},
+        "error": reason,
+        "windows": {
+            str(n): {"status": "invalid_data", "required_trading_days": n,
+                     "available_trading_days": 0, "net_amount": None,
+                     "turnover_amount": None, "net_pct_of_turnover": None}
+            for n in WINDOWS
+        },
+    }
