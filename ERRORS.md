@@ -311,3 +311,13 @@
 - **规则**：回执先核验；验收通过即关闭并同步；不通过只记录具体缺口和下一检查点；所有独立任务立即继续；禁止无新证据空转；完成后同步Issue/PR、PROGRESS和学习案例并回读。
 - **防复发**：新增 `docs/self_learning/receipt-driven-parallel-progress.md` 与 `ci/receipt_progress.py`。调用方式：`python3 ci/receipt_progress.py <receipt.json>`。
 - **边界**：该入口输出编排动作，不会自动合并PR、改生产配置、发通知或访问U08私有持仓。自动接入总调度器尚待验证。
+
+
+## E-55：JSON解析异常穿透数据源隔离边界（2026-12-24）
+
+- **现象**：U01/U02盘中与U03日频出现JSONDecodeError并整单failed；同类空响应、HTML错误页或非JSON正文可能绕过单源/单股降级。
+- **根因**：core/httputil.py::fetch_json只直接执行json.loads，没有把JSON格式/解码异常归一为FetchError；业务单元按sources.FetchError处理单点失败，异常穿透到Unit外围。
+- **修复候选**：分支gpt/p0-json-fetch-isolation-20261224统一捕获JSON解析异常并转为FetchError，保留响应长度/短摘要诊断；数据源适配器对list/dict schema显式校验；新增回归测试覆盖空响应、HTML、非法JSON、var包装及schema不匹配。
+- **验证状态**：代码写入候选分支后，须回读精确HEAD并以Actions Run/Job为准；本地未执行，PR CI尚未回执时标记PENDING，不得写成已修复上线。
+- **防复发**：所有数据源解析错误必须在适配层归一成FetchError；单元只处理业务级降级，不直接捕获JSON库异常。错误分类区分network/http/empty_response/json_parse/schema_mismatch/field_missing；坏数据不得触发无限重试。
+- **生产边界**：不通过测试分支触发真实生产选股/做T，不修改cron、Secret、阈值或通知外发。
