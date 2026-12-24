@@ -26,6 +26,47 @@ class GovernanceSummaryTests(unittest.TestCase):
             self.assertEqual([x["unit_id"] for x in result["receipt_ledger"]["runs"][0]["unit_receipts"]],
                              ["u03_old_leader"])
 
+    def test_consumed_facts_are_summarized_without_payload_and_error_frame_is_safe(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td); logs = root / "data/logs"; logs.mkdir(parents=True)
+            (logs / "ci_intraday_20261224.json").write_text(json.dumps({
+                "group":"intraday","mode":"normal","status":"done",
+                "started_at":"2026-12-24T10:00:00+08:00",
+                "receipts":[{
+                    "unit_id":"u01_leader","status":"failed",
+                    "consumed_facts":[{
+                        "fact_id":"market_all:2026-12-24:test","fact_version":"a"*64,
+                        "kind":"market_all","data_date":"2026-12-24",
+                        "quality_status":"ok","payload":[{"secret":"never export"}]
+                    }],
+                    "error_type":"JSONDecodeError",
+                    "error_frame":{"path":"core/provider.py","function":"decode","line":42}
+                }]}), encoding="utf-8")
+            now = datetime(2026,12,24,11,0,tzinfo=ZoneInfo("Asia/Shanghai"))
+            row = build_snapshot(root, now)["receipt_ledger"]["runs"][0]["unit_receipts"][0]
+            self.assertEqual(row["consumed_fact_ids"], ["market_all:2026-12-24:test"])
+            self.assertEqual(row["consumed_facts"][0]["fact_version"], "a"*64)
+            self.assertNotIn("payload", row["consumed_facts"][0])
+            self.assertEqual(row["error_type"], "JSONDecodeError")
+            self.assertEqual(row["error_frame"]["path"], "core/provider.py")
+
+    def test_legacy_consumed_fact_ids_are_supported_and_missing_stays_unknown(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td); logs = root / "data/logs"; logs.mkdir(parents=True)
+            (logs / "ci_daily_20261224.json").write_text(json.dumps({
+                "group":"daily","mode":"normal","status":"done",
+                "started_at":"2026-12-24T10:00:00+08:00",
+                "receipts":[
+                    {"unit_id":"u03_old_leader","status":"success",
+                     "consumed_fact_ids":["market_all:legacy-id"]},
+                    {"unit_id":"u04_ambush","status":"success"}
+                ]}), encoding="utf-8")
+            now = datetime(2026,12,24,11,0,tzinfo=ZoneInfo("Asia/Shanghai"))
+            rows = build_snapshot(root, now)["receipt_ledger"]["runs"][0]["unit_receipts"]
+            self.assertEqual(rows[0]["consumed_fact_ids"], ["market_all:legacy-id"])
+            self.assertEqual(rows[1]["consumed_fact_ids"], "UNKNOWN")
+            self.assertEqual(rows[1]["consumed_facts"], "UNKNOWN")
+
     def test_cli_runs_as_script_from_outside_repository_root(self):
         with tempfile.TemporaryDirectory() as td:
             result = subprocess.run(
