@@ -54,9 +54,9 @@
 | U20 | u20_afternoon | 午后动态观察 | ✅ v2 完成 | |
 | U21 | u21_close | 尾盘观察 | ✅ v2 完成 | |
 | U22 | u22_archive | 收盘归档与当日复盘 | ✅ v2 完成 | 归档+回放 |
-| U23 | u23_daily_review | 每日策略复盘 | ✅ v2 完成 | 只读池 |
-| U24 | u24_weekly_eval | 每周策略效果评估 | ✅ v2 完成 | |
-| U25 | u25_monthly_review | 每月复盘与升级研究 | ✅ v2 完成 | |
+| U23 | u23_daily_review | 每日策略复盘 | 🟡 PR候选：生命周期箱+U19去重确认率 | GPT MainAgent分析（2026-12-24）；独立统计正式策略/T候选/U28；U08不读取；错误复发等待标准事件契约 |
+| U24 | u24_weekly_eval | 每周策略效果评估 | 🟡 PR候选：pick_date严格对齐3/5/10/20/60日 | GPT MainAgent分析（2026-12-24）；只读U14逐股日K公共事实，不重复请求行情；相对板块无映射则UNKNOWN |
+| U25 | u25_monthly_review | 每月复盘与升级研究 | 🟡 PR候选：月度成熟结果/规则版本效果 | GPT MainAgent分析（2026-12-24）；汇总U24案例、U19确认/存疑率；样本不足不比较；错误复发仍UNKNOWN |
 | U26 | u26_self_learning | 自我学习与案例知识 | ✅ v2 完成 | |
 | U27 | u27_notify | 推荐展示与用户通知 | ✅ v2 完成 | |
 | U28 | u28_pre_layout | 低位反复异动与资金预布局观察 | 🧪 独立研究观察（自动入口已启用） | Top80+全市场快照事件队列；独立watch观察箱、candidate中间层、recommend优先复核箱；推荐默认阈值62且非买入信号；本轮新增代码与测试已由PR #37 Actions Run 51193429043验证成功（unit-tests job success）；PR #37已于2026-12-23合并main（squash `bd8abb5f8f6e4a0f39440856b64022f243cc6ba9`）；CI通过，生产真实观察及跨workflow SQLite回读仍待验收；工作日10:25独立cron/watchdog/dispatch已合入main；等待首次生产schedule回执及跨workflow状态回读 |
@@ -509,3 +509,12 @@
 - 根因不是资金流采集器异常，而是回放fixture未提供`fund_flow_daily`，U13新增资金覆盖契约后正确返回partial/insufficient_data。
 - 已修正测试：其他单元继续验收原状态；U13允许success/partial，并明确断言fund_flow_daily缺失、窗口UNKNOWN及ReplayContext缺失记录。
 - 修复后的精确HEAD全量CI待回执；本次失败保留为E-107，不覆盖历史失败证据。
+
+
+## 十七、GPT独立接手推进｜U23/U24/U25学习复盘闭环（E-109，2026-12-24）
+
+- **U23每日复盘**：统计六个正式策略单元recommend/candidate/watch/pending箱体、前一交易日delta、U12风险重叠；U19按证券最新复核结论去重计算确认/存疑率；U09做T候选与U28研究单独统计；明确不读取U08持仓私有库。无前值delta为UNKNOWN；无当日单元运行则返回partial。
+- **U24每周效果**：不再调用新浪接口重复取行情；只读U14逐股日K公共事实；按每条输出pick_date精确对齐3/5/10/20/60个后续交易日，记录收益、最大回撤、最大有利波动、跌破pick日低点、相对上证指数表现；板块指数无可靠映射时UNKNOWN；输出脱敏case_summaries供U25消费。
+- **U25每月复盘**：按pick_date月份、单元、rule_version汇总U24成熟结果，统计多周期收益/胜率/回撤/相对指数；按最新U19结论计算月度确认率；每个版本60日成熟样本不足20不作版本结论。
+- **未闭环项**：当前尚无统一公开错误事件契约，U23/U25错误复发统计明确UNKNOWN；不从各单元私有SQLite读取错误；不自动调权、不自动改策略。
+- **验证**：新增U23/U24/U25单元测试；当前精确HEAD CI待回执。所有结果只供研究复盘，生产连续性与样本成熟度需持续观察。
