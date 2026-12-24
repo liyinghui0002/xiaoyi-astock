@@ -87,6 +87,7 @@ class U25MonthlyReview(UnitBase):
         performance: dict[tuple[str, str, str], dict[str, list[float]]] = {}
         mature_case_count = 0
         pending_case_count = 0
+        unavailable_case_count = 0
         for _, case in latest_cases.values():
             pick_date = str(case.get("pick_date") or "")[:10]
             month = pick_date[:7]
@@ -94,8 +95,10 @@ class U25MonthlyReview(UnitBase):
             version = case.get("rule_version") or "UNKNOWN"
             if case.get("case_status") == "matured":
                 mature_case_count += 1
-            else:
+            elif case.get("case_status") == "pending":
                 pending_case_count += 1
+            elif case.get("case_status") == "unavailable":
+                unavailable_case_count += 1
             for horizon in HORIZONS:
                 outcome = (case.get("outcomes") or {}).get(str(horizon)) or {}
                 if outcome.get("status") != "complete":
@@ -174,7 +177,8 @@ class U25MonthlyReview(UnitBase):
             "months": len(months), "span": f"{months[0]}~{months[-1]}" if months else "UNKNOWN",
             "units_active": len(unit_days), "records": sum(month_counter.values()),
             "u24_cases": len(latest_cases), "mature_cases": mature_case_count,
-            "pending_cases": pending_case_count, "performance_groups": len(performance_by_month),
+            "pending_cases": pending_case_count, "unavailable_cases": unavailable_case_count,
+            "performance_groups": len(performance_by_month),
             "u19_months": len(u19_monthly), "accumulating": accumulating,
             "version_sample_counts": dict(version_samples),
             "error_recurrence": "UNKNOWN_no_standard_public_error_event_contract",
