@@ -1,7 +1,7 @@
 # 小艺选股做T · 进度一览表（实时更新）
 
 > **更新约定**：每完成一个大框架 / 一个单元 / 一次架构级修复，本表立即更新并推送 GitHub。
-> 最后更新：2026-12-23 14:4x（北京时间）｜版本：v2.1.2 + U28独立自动观察已合入main + E-54 watchdog兑底加密（等待下交易日schedule回执）
+> 最后更新：2026-12-24（GPT MainAgent独立复核；代码测试/生产运行分别记账）｜版本：v2.1.2 + U28独立自动观察已合入main + E-54 watchdog兑底加密（等待下交易日schedule回执）
 
 ---
 
@@ -44,8 +44,8 @@
 | U10 | u10_announcement | 公告/公司事件/政策情报 | ✅ v2 完成 | 新浪公告源已验证可用 |
 | U11 | u11_theme_sentiment | 题材/产业链/社会舆情 | ✅ v2 完成 | 板块热度可用；社媒待补源 |
 | U12 | u12_risk_profile | 公司历史与风险档案 | ✅ v2 完成 | |
-| U13 | u13_fund_flow | 资金行为与市场资金数据 | 🧪 历史源候选审查 | 新发现ellendan/a-share-21：2021-2025-02、9.78M行、含DDE/主动被动大中单字段；仅页面审查，未下载/验哈希/核字段口径；不得视为真实主力净流 |
-| U14 | u14_market_feed | 公共行情采集与快照 | 🧪 候选扩展审查 | QTrade/Qlib已有研究级核验；新增ellendan/a-share-prices不复权主板日线候选（2005-2026-03，SHA待复算，缺ST/停牌）；ellendan/a-share-21资金字段候选；zcxi/suju冲突隔离；历史runtime facts/消费receipt仍缺 |
+| U13 | u13_fund_flow | 资金行为与市场资金数据 | 🧪 历史源候选审查 | GPT MainAgent分析复核（2026-12-24）：main仍以成交额/换手/分时均价偏离做代理；历史窗口helper未接入生产；后续：核字段口径、下载验哈希、多源对账、板块联动与连续性验证；不得冒充真实主力净流 |
+| U14 | u14_market_feed | 公共行情采集与快照 | 🧪 候选扩展审查 | GPT MainAgent分析复核（2026-12-24）：main已有时间戳facts快照；runtime-data仅保留每kind/date最新4份且7天；后续：滚动日/分钟线、复权/ST/停复牌状态、市场广度、覆盖率与消费回执；历史候选仍需逐源验真 |
 | U15 | u15_premarket | 盘前外部市场回顾 | ✅ v2 完成 | 外盘源（sina gb_*）已验证 |
 | U16 | u16_warmup | 交易日预热 | ✅ v2 完成 | |
 | U17 | u17_auction | 集合竞价观察 | ✅ v2 完成 | |
@@ -54,11 +54,11 @@
 | U20 | u20_afternoon | 午后动态观察 | ✅ v2 完成 | |
 | U21 | u21_close | 尾盘观察 | ✅ v2 完成 | |
 | U22 | u22_archive | 收盘归档与当日复盘 | ✅ v2 完成 | 归档+回放 |
-| U23 | u23_daily_review | 每日策略复盘 | ✅ v2 完成 | 只读池 |
-| U24 | u24_weekly_eval | 每周策略效果评估 | ✅ v2 完成 | |
-| U25 | u25_monthly_review | 每月复盘与升级研究 | ✅ v2 完成 | |
+| U23 | u23_daily_review | 每日策略复盘 | 🟡 基础复盘可运行，错误复发闭环待补 | GPT MainAgent分析复核（2026-12-24）；后续：错误/漏判/误判回溯、策略版本与证据快照绑定 |
+| U24 | u24_weekly_eval | 每周策略效果评估 | 🟡 基础评估可运行，多周期验证待补 | GPT MainAgent分析复核（2026-12-24）；后续：按pick_date严格对齐3/5/10/20/60日、回撤及相对指数/板块表现 |
+| U25 | u25_monthly_review | 每月复盘与升级研究 | 🟡 月度统计基础已建，策略改进闭环待补 | GPT MainAgent分析复核（2026-12-24）；后续：错误复发、成熟案例复核、规则版本效果与反例边界 |
 | U26 | u26_self_learning | 自我学习与案例知识 | 🟡 v2基础完成，案例跨workflow持久化待验收 | 正式 cases.jsonl 纳入 runtime-data 白名单修复分支，待精确HEAD CI |
-| U27 | u27_notify | 推荐展示与用户通知 | ✅ v2 完成 | |
+| U27 | u27_notify | 推荐展示与用户通知 | 🟡 简报生成已具备，生产外发未上线 | GPT MainAgent分析复核（2026-12-24）；后续：mock outbox、去重、失败兜底、渠道送达回执；真实发送须用户批准 |
 | U28 | u28_pre_layout | 低位反复异动与资金预布局观察 | 🧪 独立研究观察（自动入口已启用） | Top80+全市场快照事件队列；独立watch观察箱、candidate中间层、recommend优先复核箱；推荐默认阈值62且非买入信号；本轮新增代码与测试已由PR #37 Actions Run 51193429043验证成功（unit-tests job success）；PR #37已于2026-12-23合并main（squash `bd8abb5f8f6e4a0f39440856b64022f243cc6ba9`）；CI通过，生产真实观察及跨workflow SQLite回读仍待验收；工作日10:25独立cron/watchdog/dispatch已合入main；等待首次生产schedule回执及跨workflow状态回读 |
 
 ## 四、v2 相比 v1（repo/astock）的关键修复
