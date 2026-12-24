@@ -59,7 +59,7 @@
 重新比较#62/#63/#64/#65/#66/#67与当前main；按依赖拆开审查，不因一个PR卡住其他独立PR。#62先处理持久化；#63提供事实生产者能力；#64基于#63处理watchdog顺序；#65依赖#62；#66依赖#63；#67取代#59旧方向。每个PR核对HEAD、改动文件、冲突、CI、main是否已包含、runtime-data和真实消费回执。
 
 ### 阶段1：治理最小可运行骨架（首版已在PR分支实现）
-已新增 `ci/governance_summary.py` 只读CLI/JSON：从现有registry/GROUPS/SCHEDULE_MAP派生manifest，汇总当日CI组回执到单元级，并盘点shared_pool facts元数据；不读取单元SQLite、不读取U08目录、不导出facts payload。缺失的fact_id/fact_version/consumed_fact_ids标UNKNOWN。新增3项测试覆盖单元级失败可见、U08排除、当日日期不冒充已验证新鲜度。初始HEAD `19e20e3d61484cfa07d549e988c6eb4347eb62ca` 的Run `51551991378` / Job `159326040901`全量55项成功；修正CLI末尾换行后的最终HEAD `b03be64802a82455817c1a0bbe5b644e997ac14d` 的Run `51552201829` / Job `159326732509`再次全量55项成功，3项治理测试全部执行通过。随后将只读CLI接入scheduled-run的always()+continue-on-error观测步骤，输出GitHub Step Summary并附加到既有CI receipt artifact；观测失败不会阻断单元或runtime-data保存。该接入仍在PR分支，尚未合入main。
+已新增 `ci/governance_summary.py` 只读CLI/JSON：从现有registry/GROUPS/SCHEDULE_MAP派生manifest，汇总当日CI组回执到单元级，并盘点shared_pool facts元数据；不读取单元SQLite、不读取U08目录、不导出facts payload。缺失的fact_id/fact_version/consumed_fact_ids标UNKNOWN。新增3项测试覆盖单元级失败可见、U08排除、当日日期不冒充已验证新鲜度。初始HEAD `19e20e3d61484cfa07d549e988c6eb4347eb62ca` 的Run `51551991378` / Job `159326040901`全量55项成功；修正CLI末尾换行后的最终HEAD `b03be64802a82455817c1a0bbe5b644e997ac14d` 的Run `51552201829` / Job `159326732509`再次全量55项成功，3项治理测试全部执行通过。随后将只读CLI接入scheduled-run的always()+continue-on-error观测步骤，输出GitHub Step Summary并附加到既有CI receipt artifact；观测失败不会阻断单元或runtime-data保存。该接入仍在PR分支，尚未合入main。代码/工作流精确HEAD `460b7f32433d429c81efb0033807fb93adbdbebd` 的Run `51552618445` / Job `159328094395`全量56/56成功，4项治理测试全部执行通过；其后仅文档回写，当前PR HEAD为 `75a9e76d1e0f40c550ca14f4df770a2f91f6ae38`。生产观测仍待合并后首次真实schedule回执。
 
 ### 阶段2：事实血缘和质量标签
 facts渐进补fact_id/version；消费者逐步记录consumed_fact_ids。旧格式继续可读，缺字段UNKNOWN；生产者best-effort前置，失败不阻断无依赖消费者。
