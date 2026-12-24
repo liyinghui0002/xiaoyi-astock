@@ -1,7 +1,7 @@
 # 小艺选股做T · 进度一览表（实时更新）
 
 > **更新约定**：每完成一个大框架 / 一个单元 / 一次架构级修复，本表立即更新并推送 GitHub。
-> 最后更新：2026-12-24 17:50（北京时间）｜版本：v2.1.2 + M11轻量治理观测分支候选（未合并）
+> 最后更新：2026-12-23 14:4x（北京时间）｜版本：v2.1.2 + U28独立自动观察已合入main + E-54 watchdog兑底加密（等待下交易日schedule回执）
 
 ---
 
@@ -27,7 +27,6 @@
 | M8 时段观察单元 U15–U22 | ✅ 完成 | 2026-12-21 | 各时段独立（见 21:50 验证记录） |
 | M9 复盘/学习/通知 U23–U27 | ✅ 完成 | 2026-12-21 | 复盘只读共享池 outputs，不直连私有库（见 22:05 验证记录） |
 | M10 部署调度层（外部闹钟+状态中转） | ✅ 完成 | 2026-12-21 | GitHub Actions 按时段分组触发；runtime-data 分支中转状态；U08 永不上公共 Runner；见 docs/deployment.md |
-| M11 轻量协调与治理观测层（G1/G2/G3最小闭环） | 🟡 分支实现候选 | 2026-12-24 | PR #69只读manifest/receipt/fact治理摘要，PR #70补fact_id/version与consumed_facts；#69最新代码HEAD 9214547精确CI 58/58成功，#70 HEAD ddeebdc 60/60成功；均Ready未合并，生产观测待合并后验收 |
 
 ## 三、27个正式单元 + U28研究单元状态表
 
@@ -493,147 +492,14 @@
 - **中央调控评估结论（详见报告）**：维持"单元独立、无中央门禁"架构不动摇；建议新增的中央能力限定为三类非否决性协调——全景状态对账仪表盘（只读）、任务/分支登记与领取（防重复工作，复用主舱 governance/line-claim 思路）、共享池写入串行化已在租约层解决。禁止把治理升级为中央评分改写或中央调度门禁。
 
 
+---
 
-## 十四、轻量协调与治理观测层认领及现状复核（2026-12-24，北京时间）
+## OPS-RECEIPT-001｜回执驱动与等待不阻塞（2026-12-24）
 
-> 对应 Issue #68，父工单 #61。本节为复核与实施认领记录，不代表治理代码已上线。
-
-### 14.1 复核基准与运行证据
-- 复核仓库：liyinghui0002/xiaoyi-astock；基准 main HEAD：76e69a40d9d3224a066ff68ab57cfed49f5ae602。
-- 已核对 PROGRESS、blueprint、ERRORS、architecture、deployment、ci/run_group.py、scheduled-run.yml、Issue #61/#68、在途PR与Actions运行日志。
-- main已有U01–U28代码/注册基础；ci/run_group.py与scheduled workflow仍是分组启动器、外部闹钟和状态中转，不是中央业务控制器。
-- schedule已恢复触发：Run 51547929347（北京时间16:44）与51549712541（16:53）均为schedule事件且workflow/job success；runtime-data分别回传147个文件/14.4MB、148个文件/14.6MB，receipt artifact分别为17751029865、17752833957。
-- workflow成功不代表所有单元成功：Run 51549712541中U03失败，错误为JSONDecodeError: Expecting value: line 1 column 1 (char 0)；U04/U05/U07/U10成功。U05当轮fact_date=2026-12-24、symbols=5583。
-- Run 51547929347中U13写入25条watch、minute_ok=10，但回执明确无主力净流入/龙虎榜数据源；U18为replay=true的afterhours回放，不算真实盘中执行。
-- 稳定fact_id/fact_version/consumed_fact_ids与统一回执质量等级仍未形成main最小闭环。
-
-### 14.2 在途PR依赖与去重
-- #62：U26 cases.jsonl跨workflow持久化；分支CI 53/53，缺真实案例生成后下一轮restore回读。
-- #63：U13/U14生产事实刷新；分支CI 70/70，缺长期来源稳定性与生产覆盖验收。
-- #64：watchdog生产者先行；分支CI 76/76，依赖#63，需合并后真实schedule验收。
-- #65：U26生命周期与60日结果；分支CI 59/59，依赖#62。
-- #66：U23–U25多阶段复盘；分支CI 74/74，依赖#63。
-- #67：U27 opt-in异步outbox；分支CI 68/68，默认关闭，未配置Secret/未真实外发；与旧#59重叠，优先保留一条worker路径，禁止双重部署。
-- 上述测试数字来自PR正文回执摘要；合并前仍须核对当前精确HEAD、CI、依赖与生产验收边界。Draft不等于main已上线。
-
-### 14.3 本轮认领范围与执行顺序
-1. GPT接手认领Issue #68；与父工单#61保持关联，不重复建设U13/U14/U26/通知业务功能。
-2. 先收敛阶段0：复核#62/#63/#64/#65/#66/#67与旧#59的依赖、分支HEAD、CI和生产验收缺口；独立工作不因单一PR阻塞。
-3. 并行完成治理层最小只读骨架：manifest、receipt ledger、fact lineage、quality summary；优先复用现有回执与事实文件，不引入中央数据库/常驻服务。
-4. 先让运行状态可读、缺口可见、故障可追踪；缺字段标UNKNOWN/partial，不伪造新鲜度；消费者按自身容忍度降级，不做全局阻断。
-5. 同步维护本节、PROGRESS与Issue #68；每次提交后回读文件、HEAD、CI和运行回执。
-
-### 14.4 红线与防漂移
-- 不新增中央门禁、中央评分、中央交易决策，不覆盖单元结论。
-- U08私有持仓不得进入公共Runner、shared_pool、runtime-data公共快照或通知outbox。
-- 不以治理为由修改策略阈值/权重/cron频率；不因治理层缺字段阻断单元运行。
-- 区分workflow/job success、单元success、有效业务输出、snapshot save、下一轮restore；区分schedule与workflow_dispatch、replay与normal。
-- 区分source_available_at、collected_at、data_date、消费回执；历史重建不得冒充当时系统已采集/消费。
-- 通知accepted不等于delivered；PR分支CI不等于main上线；main上线不等于生产验收。
-
-### 14.5 当前状态
-- 已执行：云仓只读复核、schedule日志回读、PR依赖/去重核查、#68认领；PR #69完成只读治理CLI、scheduled-run best-effort观测步骤、4项治理测试和PROGRESS/学习文档同步；最终代码/工作流CI 56/56成功，文档已回读。
-- 待验证：PR #69 review/合入；合入后首次真实schedule的Step Summary与治理artifact；fact_id/consumed_fact_ids生产贯通；U03 JSONDecodeError根因定位；#62/#63等PR的生产回执与依赖收敛。
-- 未执行：PR #69尚未合并main，生产schedule尚未实际执行新观测步骤；未改main生产策略/阈值/cron，未配置Secret，未启用真实通知，未触碰U08私有持仓。
-
-
-### 14.6 治理观测最小骨架（2026-12-24，实施中）
-- 本分支新增 `ci/governance_summary.py`：只读派生公开单元/分组/cron manifest，汇总当日CI组回执到单元级，盘点shared_pool facts元数据；不读取单元SQLite、不读取U08目录、不读取facts payload，不控制调度/评分/交易。
-- 缺少fact_id/fact_version/consumed_fact_ids时明确输出UNKNOWN；只有当日data_date但缺少可验证质量信息时标记date_current_quality_unknown，不冒充fresh。
-- 新增测试覆盖U08排除、workflow成功与单元失败区分、消费事实引用UNKNOWN、当日日期不等于已验证新鲜度、facts payload不进入治理输出。
-- 将CLI与测试路径纳入现有单测workflow触发范围，复用全量unittest入口，不新增工作流/cron。
-- 验证：初始精确HEAD `19e20e3d61484cfa07d549e988c6eb4347eb62ca` 的Run `51551991378` / Job `159326040901` SUCCESS；修正CLI末尾换行后的最终精确HEAD `b03be64802a82455817c1a0bbe5b644e997ac14d`，Run `51552201829` / Job `159326732509` SUCCESS。两次全量均55项通过，最终回执中3项治理测试全部执行通过。CLI/测试仍仅在PR分支，未接入生产workflow执行，未修改main。
-
-
-### 14.7 生产运行观测接入（只读、best-effort，PR分支CI已通过，待合入后生产回执）
-- 将治理摘要CLI作为scheduled-run的always()+continue-on-error观测步骤，输出到Runner临时目录并写入GitHub Step Summary；同一CI receipt artifact一并附带治理JSON，便于每次运行查看与回溯。
-- 观测步骤位于单元执行之后、runtime-data save之前；仅读取公共CI回执与shared_pool facts元数据，不影响单元执行、快照保存、报告提交或调度。
-- CLI失败不会阻断业务运行；不新增cron/工作流，不改变单元顺序/策略/阈值，不触碰U08。
-
-
-### 14.8 CLI真实入口复核与修正（2026-12-24）
-- 回读scheduled-run实际调用方式后发现：直接执行 `python3 ci/governance_summary.py` 时，Python的脚本目录是sys.path首项，不能假设仓库根目录自动可导入；单元测试模块导入成功不足以证明CLI入口可用。
-- 已在CLI显式将仓库ROOT加入sys.path，并新增从仓库外临时目录启动CLI的子进程测试，避免入口路径漂移。
-- 最终代码/工作流精确HEAD `460b7f32433d429c81efb0033807fb93adbdbebd`：Actions Run `51552618445` / Job `159328094395` SUCCESS，全量56/56，4项治理测试均实际执行。其后仅PROGRESS/学习文档回写，分支最新HEAD以PR页面为准；这些后续提交不改变已测试的代码/工作流。PR #69已转Ready、mergeable；尚未合并main，生产观测步骤尚未在真实schedule中执行。
-
-
-### 14.9 阶段0并行PR最新回执快照（2026-12-24）
-| PR | 当前精确HEAD | 最新已记录CI | 依赖/状态 |
-|---|---|---|---|
-| #62 | `7db01d098774ab424ace29c62648199ec2586dd5` | Run 51536906806，53/53 SUCCESS | 独立main基线，Draft，生产cases跨workflow回读待验 |
-| #63 | `10c745dd0d7b9b88ac0e2cd221346293ced09e9d` | Run 51536933371，70/70 SUCCESS | 独立main基线，Draft，供应商长期可用/覆盖待验 |
-| #64 | `49845ca4792739ccbed05bc162e4a5621c743e62` | Run 51537279692，76/76 SUCCESS | 以#63为父线，Draft，需#63先合并 |
-| #65 | `8f18564bdcd7fc7baa4d925846056e8a36231c7e` | Run 51538752291，60/60 SUCCESS | 以#62为父线，Draft，需#62先合并 |
-| #66 | `1aa61f789b4ca293f764aed6b90667386d91477a` | Run 51538827774，74/74 SUCCESS | 以#63为父线，Draft，需#63先合并 |
-| #67 | `866bc04fd4c75b492c9d3ce7474aef1a18651a59` | Run 51538398851，68/68 SUCCESS | 独立main基线，Draft，默认关闭；替代旧#59方向 |
-| #69 | 分支当前HEAD以PR页面为准 | Run 51552618445，56/56 SUCCESS | 本治理任务，Ready/mergeable，尚未合并 |
-
-- 以上是各PR正文与精确HEAD对应的CI证据快照，不代表PR已合并或生产验收完成。
-- #62/#63可分别审查；#64/#65/#66按父子依赖排队；#67与#59只保留一条通知实现，禁止双worker。
-- 当前不自动合并；等待review/合并回执时继续推进独立治理工作，不空等。
-
-## 十五、在途PR精确状态与CI/Review复核（2026-12-24，北京时间）
-
-本节由GPT直接回读GitHub PR元数据、精确head SHA、对应Actions run/job、review列表及Issue #68评论；不是沿用旧文档快照。
-
-| PR | 当前精确HEAD | 对应最新CI Run / Job | 结果 | 状态 / 依赖 |
-|---|---|---|---|---|
-| #69 | `8c76e2f06b50a37ec73961dbe19553cae66f5c70`（本次复核起始HEAD；后续文档回写后的最新HEAD以PR元数据/Issue #68最新回执为准） | 51552946599 / 159329171717 | 56/56 SUCCESS（job日志确认Ran 56 tests / OK） | Ready；base main；mergeable=true；未合并 |
-| #62 | `7db01d098774ab424ace29c62648199ec2586dd5` | 51536906806 / 159276252825 | 53/53 SUCCESS | Draft；base main；mergeable=true；独立 |
-| #63 | `10c745dd0d7b9b88ac0e2cd221346293ced09e9d` | 51536933371 / 159276340559 | 70/70 SUCCESS | Draft；base main；mergeable=true；独立 |
-| #64 | `49845ca4792739ccbed05bc162e4a5621c743e62` | 51537279692 / 159277461693 | 76/76 SUCCESS | Draft；base #63分支；mergeable=true；依赖#63 |
-| #65 | `8f18564bdcd7fc7baa4d925846056e8a36231c7e` | 51538752291 / 159282273478 | 60/60 SUCCESS | Draft；base #62分支；mergeable=true；依赖#62 |
-| #66 | `1aa61f789b4ca293f764aed6b90667386d91477a` | 51538827774 / 159282511415 | 74/74 SUCCESS | Draft；base #63分支；mergeable=true；依赖#63 |
-| #67 | `866bc04fd4c75b492c9d3ce7474aef1a18651a59` | 51538398851 / 159281127278 | 68/68 SUCCESS | Draft；base main；mergeable=true；独立；通知默认关闭，须与旧#59去重 |
-
-### Review、认领与风险状态
-- #69与#62–#67均未发现已提交PR Review（review列表为空），均未设置requested reviewers；mergeable=true不代表审查批准。
-- #69为Ready for review；#62–#67仍为Draft。以上PR均open、merged=false；本轮没有执行合并。
-- Issue #68仍open，GitHub assignees为空；评论#8027484080明确记录GPT接手认领。因此认领是评论留痕，不是GitHub assignee字段上的正式指派。
-- 没有失败CI需要修复或重跑。#69当前HEAD对应Run 51552946599已完成，job日志核实56项测试全部通过；#65/#66使用push事件回执，其余列出的Run为pull_request事件回执。
-- PR分支CI通过不等于已合并、生产运行或跨workflow恢复验证。#62案例JSONL生产生成/下一轮restore、#63供应商稳定性和覆盖率、#64真实watchdog生产顺序、#65/#66真实事实驱动成熟结果、#67真实通知送达仍分别待生产验收。
-- #69的scheduled-run观测步骤尚未在main的真实schedule中执行；必须在合并后回读Step Summary与receipt artifact，并确认runtime-data save/restore不受影响。
-- U03历史JSONDecodeError仍保留为待定位事项，不将其误报为本轮CI失败。
-
-### 下一检查点
-1. #69等待人工Review；不自动合并。若head变化，重新按新SHA取CI，不沿用旧Run。
-2. #62/#63可独立审查；#64/#66等待#63，#65等待#62；#67单独审查并继续与#59去重。
-3. 等待Review期间继续推进只读事实血缘/回执观测，不因任何单个PR等待而暂停其他独立工作。
-4. 每次状态变化同步本节、Issue #68/#61回执，并回读验证。
-
-
-## 十六、U03生产失败日志复核（Run 51549712541）
-
-- 已读取schedule Run 51549712541 / Job 159318481401完整日志及U03失败附近上下文。该workflow/job整体success，runtime-data已中转148个文件（14.6MB），receipt artifact 17752833957成功上传；但daily组中U03 u03_old_leader failed，错误为 JSONDecodeError: Expecting value: line 1 column 1 (char 0)，同组U04/U05/U07/U10成功。
-- 日志只包含U03失败状态和异常摘要，没有Python traceback，不能把workflow/job success误报为全单元成功。
-- 已对照main代码：core/unit.py在单元异常时会生成receipt中的traceback，但写入run存储前主动排除该字段；ci/run_group.py的run_units汇总回执时也只保留固定字段，不包含traceback。因此Actions receipt丢失了定位JSONDecodeError调用位置的关键证据。
-- 当前可能触发JSON解析的位置至少包括core/facts.py的read_fact读取market_all JSON，以及core/httputil.py的fetch_json被core/sources.py的sina_kline调用。U03同时使用这两条路径；没有traceback不能确认究竟是损坏/空的market_all事实，还是新浪K线返回空/非JSON响应。根因仍为UNKNOWN，未声称已修复。
-- 本轮未修改U03策略或数据源行为，未重跑生产单元，未访问U08。下一小步应先补充脱敏的异常定位字段（相对文件路径/函数/行号，不输出完整请求头或敏感值），加回归测试后，再用隔离测试/回放fixture复现并确定具体数据入口；不得用猜测性异常吞掉替代诊断。
-- 本次复核说明：单元失败时即使workflow继续完成，治理摘要必须保留单元级失败；但诊断信息应脱敏且不读取其他单元私有SQLite。
-
-
-## #67与旧#59通知实现去重核对（2026-12-24）
-- 另行读取旧PR #59：open、Draft、merged=false、mergeable=false；其head为83e633b6c030672fbe770d8b5fc163c52fab4438。相对当前main HEAD 76e69a40d9d3224a066ff68ab57cfed49f5ae602，compare状态diverged，ahead 24 / behind 3。
-- #59与当前PR #67的改动文件有9个共同路径（core/notifications.py、ci/process_notifications.py、ci/run_group.py、units/u27_display.py、两个通知workflow/测试相关文件、PROGRESS.md、ERRORS.md、docs/blueprint.md等）；#67基于当前main，当前head 866bc04，CI 68/68 SUCCESS，仍Draft且默认关闭。
-- 因此#67是当前主线移植候选，#59是旧父线重复候选；保持#59不合并、不重复部署，不擅自关闭旧PR。合并前仍应人工审查#67与#59差异，确保只保留一条worker和一套outbox链路。
-
-
-### 14.10 自动续接复核（2026-12-24 17:26，北京时间）
-- PR #69精确HEAD `ea3b663bdd1fc55bb39f39cf434cb43403965f80`；open、Ready（draft=false）、merged=false、mergeable=true；无已提交Review、无inline review comments、无requested reviewers。该精确HEAD的unit-tests Run `51554707154` / Job `159334970959` SUCCESS（56 tests / OK，见Job日志链接）。
-- PR #62–#67均open、未合并、Draft、mergeable=true、无review提交/请求审查人。精确HEAD与CI：#62 `7db01d0` Run `51536906806` SUCCESS；#63 `10c745d` Run `51536933371` SUCCESS；#64 `49845ca` Run `51537279692`及重复触发Run `51537275705`均SUCCESS；#65 `8f18564` Run `51538752291` SUCCESS（push事件）；#66 `1aa61f7` Run `51538827774` SUCCESS（push事件）；#67 `866bc04` Run `51538398851`及重复触发Run `51538396150`均SUCCESS。历史#66较早失败Run `51538669374`对应旧提交 `8349f15`，不是当前PR HEAD；不得将旧提交失败冒充当前HEAD失败。当前精确HEAD检查均为completed/success。
-- 依赖图复核：#62、#63、#67直接基于main；#64、#66以#63分支为base，需#63先行；#65以#62分支为base，需#62先行。#67仍需与旧#59做实现去重，默认通知关闭。上述PR均无Review，不因mergeable=true视为批准。
-- Issue #68仍open、assignees为空；认领通过既有评论留痕（非正式assignee）。最新评论回执时间17:25:03，已包含#69精确HEAD与Run 51554707154 / Job 159334970959、56/56成功证据。
-- 本轮未发现当前精确HEAD失败CI，无需重跑；历史U03 JSONDecodeError仍单独待定位。未合并PR、未改变生产策略/阈值/cron/Secret、未启用真实通知、未触碰U08。PR分支CI成功不等于已合并、生产运行或跨workflow恢复验证。
-
-
-### 14.11 历史失败日志定点复核（2026-12-24）
-- 按要求读取PR #66旧提交 `8349f1582aba8ef90030774be7df7c351ce16ece` 的失败Run `51538669374` / Job `159282003376`完整日志。唯一失败为 `tests/test_u24_weekly_review.py::U24WeeklyReviewTests.test_missing_pick_date_history_remains_pending`：期望 `pending`，实际 `unavailable`；共74 tests，1 failure。失败不是基础设施/网络问题，而是U24对缺失pick-date历史的状态分类行为与测试契约不一致。
-- 当前PR #66精确HEAD `1aa61f789b4ca293f764aed6b90667386d91477a`的Run `51538827774`已SUCCESS（74/74）；后续提交标题 `fix: distinguish expired U24 history from pending cases`与失败用例语义相符。已通过当前HEAD CI验证修复结果，不对旧Run重跑，不把旧失败计为当前HEAD失败；尚未逐行比对补丁差异，修复实现审阅仍可在PR review阶段进行。
-- 该失败日志证明：pending（尚未成熟/缺少历史）与unavailable（已确认不可用）必须分开，不能因缺数据就过早终态化；案例生命周期状态要以历史可用性/成熟条件区分。
-
-### 2026-12-24 blueprint对齐回执
-- 已将轻量协调层的只读边界补入`docs/blueprint.md`：仅观察公开registry/schedule/CI receipts/facts元数据；不读取U08私有数据、不门禁、不调度、不评分、不交易。
-- PR #69代码测试HEAD `7fd82a41e3748ba02a2573023d2bb15a460eb741` Run `51555637731` 56/56 SUCCESS；当前最新HEAD以PR页面为准，新增为文档同步，不改变代码/工作流。
+- 已将用户总规则写入 `docs/self_learning/receipt-driven-parallel-progress.md`：有总结必须立规矩；规则必须进入总规矩/自学习资料，并具备实际调用口及回读验证。
+- 新增可调用入口 `python3 ci/receipt_progress.py <receipt.json>`，用于将回执分类为“核验后关闭/同步”或“记录缺口并预约复查”，同时明确输出独立任务立即继续、不得被回执阻塞。
+- 安全约束固化：不自动合并、不改生产配置、不发真实通知、不访问私有持仓。
+- **状态口径**：文档和调用脚本已提交；自动接入GPT/跨平台编排器、CI实跑测试仍待单独接线和验证，不宣称已自动触发。
 
 
 ## 十七、M11治理回执契约对齐与并行PR集成复核（2026-12-24）
