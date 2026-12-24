@@ -81,15 +81,18 @@ def _evaluate_case(case: dict[str, Any], stock_fact: dict | None,
     by_day = {row["day"]: i for i, row in enumerate(bars)}
     pick_index = by_day.get(pick_date)
     if pick_index is None:
+        expired = bool(bars and pick_date and pick_date < bars[0]["day"])
+        outcome_status = "unavailable" if expired else "pending"
+        reason = "pick_date_outside_retained_history_window" if expired else "pick_date_not_in_fact_window"
         return {
-            "outcomes": {str(h): {"status": "pending", "reason": "pick_date_not_in_fact_window"}
+            "outcomes": {str(h): {"status": outcome_status, "reason": reason}
                          for h in HORIZONS},
             "stock_fact_ref": {
                 "kind": stock_fact.get("kind"), "data_date": stock_fact.get("data_date"),
                 "collected_at": stock_fact.get("collected_at"),
                 "source_timestamp": stock_fact.get("source_timestamp"),
             },
-            "case_status": "pending",
+            "case_status": "unavailable" if expired else "pending",
         }
     pick = bars[pick_index]
     base = pick["close"]
@@ -235,7 +238,7 @@ class U26Learning(UnitBase):
                 ))
         pending_existing = [
             case for case in latest.values()
-            if case.get("case_status") != "matured"
+            if case.get("case_status") not in ("matured", "unavailable")
         ]
         pending_existing.sort(key=lambda c: str(c.get("updated_at") or c.get("created_at") or ""))
         new_picks = [case for key, case in picks.items() if key not in latest]
@@ -264,7 +267,8 @@ class U26Learning(UnitBase):
         ) if index_fact else []
         appended = []
         raw, watch = [], []
-        counts = {"new": 0, "revisited": 0, "matured": 0, "pending": 0, "missing_stock_fact": 0}
+        counts = {"new": 0, "revisited": 0, "matured": 0, "pending": 0,
+                  "unavailable": 0, "missing_stock_fact": 0}
         horizon_counts = {str(h): 0 for h in HORIZONS}
         now = now_iso()
 
@@ -303,6 +307,8 @@ class U26Learning(UnitBase):
                 appended.append(case)
                 if evaluation["case_status"] == "matured":
                     counts["matured"] += 1
+                elif evaluation["case_status"] == "unavailable":
+                    counts["unavailable"] += 1
                 else:
                     counts["pending"] += 1
                     if not stock_fact:
@@ -333,10 +339,11 @@ class U26Learning(UnitBase):
         coverage = {
             "source_units": len(SOURCE_UNITS), "new_cases": counts["new"],
             "pending_revisited": counts["revisited"], "matured_cases": counts["matured"],
-            "pending_cases": counts["pending"], "missing_stock_fact": counts["missing_stock_fact"],
+            "pending_cases": counts["pending"], "unavailable_cases": counts["unavailable"],
+            "missing_stock_fact": counts["missing_stock_fact"],
             "horizon_complete_cases": horizon_counts, "library_total": len(latest) + counts["new"],
         }
-        status = "partial" if counts["pending"] or counts["missing_stock_fact"] else "success"
+        status = "partial" if counts["pending"] or counts["missing_stock_fact"] or counts["unavailable"] else "success"
         return {
             "status": status, "boxes": {"raw": raw, "watch": watch},
             "coverage": coverage,
