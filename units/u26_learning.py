@@ -192,6 +192,8 @@ class U26Learning(UnitBase):
                 if not pick_date or pick_date > today:
                     continue
                 payload = record.get("payload") or {}
+                if not isinstance(payload, dict):
+                    continue
                 for box in SOURCE_BOXES:
                     for item in payload.get(box) or []:
                         symbol = str(item.get("symbol") or "").strip()
@@ -199,6 +201,8 @@ class U26Learning(UnitBase):
                             continue
                         key = f"{uid}:{symbol}:{pick_date}"
                         evidence = item.get("evidence") or {}
+                        if not isinstance(evidence, dict):
+                            evidence = {}
                         if key not in picks:
                             picks[key] = {
                                 "key": key, "schema_version": 2, "unit": uid,
@@ -235,7 +239,10 @@ class U26Learning(UnitBase):
         pending_existing.sort(key=lambda c: str(c.get("updated_at") or c.get("created_at") or ""))
         new_picks = [case for key, case in picks.items() if key not in latest]
         new_picks.sort(key=lambda c: (c.get("pick_date", ""), c.get("unit", ""), c.get("symbol", "")), reverse=True)
-        max_cases = max(1, int(p.get("max_cases", 15)))
+        try:
+            max_cases = max(1, int(p.get("max_cases", 15)))
+        except (TypeError, ValueError):
+            max_cases = 15
         pending_limit = max_cases // 2 if new_picks else max_cases
         selected_pending = pending_existing[:pending_limit]
         selected_new = new_picks[:max(0, max_cases - len(selected_pending))]
