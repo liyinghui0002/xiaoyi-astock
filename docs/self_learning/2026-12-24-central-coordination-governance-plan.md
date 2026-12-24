@@ -185,3 +185,12 @@ PR #70 的 UnitBase 回执使用 `consumed_facts`（对象数组，含fact_id/fa
 - 多PR集成状态应批量并行核对：base SHA、head SHA、ahead/behind、文件交集、依赖关系、精确HEAD check-runs、Review和生产验证分别记账。
 - CI通过只证明该HEAD的测试通过；不代表Review、合并、生产运行或跨workflow恢复完成。
 - 一个PR等待Review时，继续其他独立PR与诊断任务；预约回执仅是补充，不得成为推进主路径。
+
+
+## 2026-12-24｜PR #69与G3父分支集成复验
+- #69不是独立于#70的平行实现：治理摘要消费UnitBase实际输出的`consumed_facts`和脱敏`error_frame`，因此先将已通过60项测试的#70分支作为第二父提交，再叠加#69专属治理代码与workflow观测步骤。
+- 同步commit：`cb0d142404dab04d3ba07794564bc780c45a2373`；父提交为#69原HEAD `2ee2276a6feee321d1843c7bdcc69ba59c3c22af`和#70 HEAD `b742e4765e80972b07087ff1680cbc46c04ca4ab`。当前main是该提交祖先（ahead 77 / behind 0）。
+- 对共享文档做内容级合并：PROGRESS保留双方历史与最新#70回执；blueprint同时保留G3事实契约和只读治理边界；receipt规则补入公开摘要异常文本脱敏经验。工作流文件只叠加PR新增观测步骤/测试路径，不覆盖main已有cron和schedule配置。
+- 精确HEAD Run `51583659827` / Job `159431644868`：67 tests SUCCESS。覆盖新/旧事实消费字段、UNKNOWN与空列表语义、payload排除、原始异常URL/token不进入治理摘要。
+- 经验：下游治理PR应堆叠在已验证的数据生产者契约之上；生产workflow的变更必须逐行对比当前main，避免旧分支覆盖新的cron/schedule；治理步骤必须continue-on-error，不能阻断业务单元与runtime-data保存。
+- 状态边界：#69仍Open/mergeable、未合并、无独立Review；真实schedule回执与runtime-data观察产物尚未验收。

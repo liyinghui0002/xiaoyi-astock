@@ -585,3 +585,10 @@
 - 新增回归测试：注入带token查询参数的模拟供应商URL，确认治理摘要不含原始URL/token。
 - PR #69精确代码HEAD `fa398b90bc326fedd32688e91f165607c8523e09`，Run `51567328061` / Job `159377120204`，59 tests SUCCESS。
 - 此项只收紧治理Artifact的公开投影；原始单元/CI运行回执仍保留既有错误诊断字段，后续需按权限边界单独审查，不声称本次已全面脱敏所有日志。
+
+
+### 2026-12-24 20:20｜PR #69依赖#70完成接口对齐与精确HEAD测试
+- PR #69已以#70已验证分支为第二父提交进行集成同步：#69原HEAD `2ee2276a6feee321d1843c7bdcc69ba59c3c22af` + #70最新文档HEAD `b742e4765e80972b07087ff1680cbc46c04ca4ab`；同步commit `cb0d142404dab04d3ba07794564bc780c45a2373`。
+- 保留#69治理摘要、schedule只读观测步骤、测试路径、治理计划与异常文本脱敏规则；共享PROGRESS/blueprint/receipt规则文档按内容合并。Compare当前main：ahead 77 / behind 0。
+- 精确同步HEAD Run `51583659827` / Job `159431644868` SUCCESS；日志确认`Ran 67 tests`、`OK`，包含consumed_facts新契约、legacy兼容、payload排除、原始异常URL/token不外泄等测试。
+- #69现为堆叠于#70之上的候选分支；#70先合入后再评估#69独立diff。#69仍Open/mergeable、无独立Review、未合并；治理观测尚未经过真实schedule生产验证。
