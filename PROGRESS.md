@@ -567,3 +567,12 @@
 - PR #63当前HEAD `fe885848374dd9e638b4a187a527701c1117d6f2`，base为当前main `7b2f7ab75f738eb579b4a881b3fdb80794db387e`，28 ahead / 0 behind，Ready/Open/mergeable=true，未合并。
 - 当前PR HEAD精确Run `51573481348` / Job `159397619764` SUCCESS，71/71隔离单元与回放测试通过。此HEAD相对代码测试HEAD `2de8d014d8744331cf9ef6a6996c80a26ff0eee8`仅为PROGRESS/主线文档同步，无代码路径变化。
 - U13/U14生产数据真实性与覆盖限制保持不变；无生产cron、策略阈值、评分权重、通知Secret或U08数据变更；未合并。
+
+
+## 二十一、Watchdog补跑顺序与U14事实复用契约（2026-12-24）
+
+- PR #64已基于最新U13/U14父线重建分支；watchdog顺序为U14优先、U28/U16收尾；daily/prelayout需要行情事实且无完整当日U14回执时，尽力补跑U14；U14失败不阻断后续独立单元。
+- 交叉审查发现U13现已要求source_timestamp/date_basis，watchdog也必须采用相同来源时效契约；已补充要求market_all.date_basis=source_timestamp且source_timestamp日期与目标日匹配，避免只凭data_date/status复用未核验快照。
+- 新增负向测试：同日data_date但collection_date_unverified/source_timestamp=missing时，watchdog必须重新安排U14。
+- PR #64代码HEAD `797c99ef93339b34ce790ddc74ee050499f0c952`，Run `51569222546` / Job `159383497137`，78 tests SUCCESS。分支相对父线 `191834949ea486a314f87f98c5b3b82e5cf85658` ahead 17/behind 0；PR Open、未合并。
+- 本项仅改善watchdog补跑排序和receipt复用判断；不改变现有cron、不增加新schedule、不形成中央业务门禁，不触碰U08。

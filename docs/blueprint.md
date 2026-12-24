@@ -1264,3 +1264,11 @@ U26在已有推荐案例和后续表现追踪基础上，逐步扩展：
 - 逐股日K轮转采集应保留每只证券独立事实、覆盖索引和未覆盖缺口；公开历史回补必须标记`public_history_reconstruction`，不能伪装成当时系统已经掌握。
 - 当前U14候选只补逐股日K，不代表复权、ST/停复牌、分钟线或全市场历史横截面已齐备。
 - U13/U14的覆盖率和历史完整性是各自数据质量信息，不构成中央门禁；其他单元仍可按自身可用事实独立运行。
+
+
+## 27. Watchdog作为数据供给补跑器的边界（2026-12-24）
+
+- watchdog按既有schedule回执判断数据供给是否缺失；daily/prelayout需要行情事实且无完整当日U14回执时，U14可被best-effort提前补跑，U28/U16按既定顺序收尾。
+- 可复用U14回执必须同时具备当日data_date、market_all.status=ok、date_basis=source_timestamp、同日source_timestamp及正数覆盖量；collection_date_unverified不得视为已验证新鲜度。
+- U14失败不阻断其他独立单元；watchdog不是中央调度器/中央业务门禁，不修改单元策略结论或阈值，也不改变现有cron。
+- PR #64精确代码HEAD `797c99ef93339b34ce790ddc74ee050499f0c952`，78 tests SUCCESS（Run 51569222546 / Job 159383497137）；尚未合并main。
