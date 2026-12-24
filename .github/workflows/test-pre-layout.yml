@@ -28,6 +28,8 @@ on:
       - "tests/test_u14_market_feed.py"
       - "tests/test_eastmoney_stock_moneyflow.py"
       - "ci/snapshot.py"
+      - "ci/run_group.py"
+      - "tests/test_watchdog_unit_order.py"
       - "tests/test_snapshot_stage.py"
       - "tests/test_synchronized_unit_replay.py"
       - "tests/test_unit_evidence_staging.py"
