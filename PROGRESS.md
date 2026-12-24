@@ -54,9 +54,9 @@
 | U20 | u20_afternoon | 午后动态观察 | ✅ v2 完成 | |
 | U21 | u21_close | 尾盘观察 | ✅ v2 完成 | |
 | U22 | u22_archive | 收盘归档与当日复盘 | ✅ v2 完成 | 归档+回放 |
-| U23 | u23_daily_review | 每日策略复盘 | 🟡 PR候选：生命周期箱+U19去重确认率 | GPT MainAgent分析（2026-12-24）；独立统计正式策略/T候选/U28；U08不读取；错误复发等待标准事件契约 |
-| U24 | u24_weekly_eval | 每周策略效果评估 | 🟡 PR候选：pick_date严格对齐3/5/10/20/60日 | GPT MainAgent分析（2026-12-24）；只读U14逐股日K公共事实，不重复请求行情；相对板块无映射则UNKNOWN |
-| U25 | u25_monthly_review | 每月复盘与升级研究 | 🟡 PR候选：月度成熟结果/规则版本效果 | GPT MainAgent分析（2026-12-24）；汇总U24案例、U19确认/存疑率；样本不足不比较；错误复发仍UNKNOWN |
+| U23 | u23_daily_review | 每日策略复盘 | ✅ v2 完成 | 只读池 |
+| U24 | u24_weekly_eval | 每周策略效果评估 | ✅ v2 完成 | |
+| U25 | u25_monthly_review | 每月复盘与升级研究 | ✅ v2 完成 | |
 | U26 | u26_self_learning | 自我学习与案例知识 | ✅ v2 完成 | |
 | U27 | u27_notify | 推荐展示与用户通知 | ✅ v2 完成 | |
 | U28 | u28_pre_layout | 低位反复异动与资金预布局观察 | 🧪 独立研究观察（自动入口已启用） | Top80+全市场快照事件队列；独立watch观察箱、candidate中间层、recommend优先复核箱；推荐默认阈值62且非买入信号；本轮新增代码与测试已由PR #37 Actions Run 51193429043验证成功（unit-tests job success）；PR #37已于2026-12-23合并main（squash `bd8abb5f8f6e4a0f39440856b64022f243cc6ba9`）；CI通过，生产真实观察及跨workflow SQLite回读仍待验收；工作日10:25独立cron/watchdog/dispatch已合入main；等待首次生产schedule回执及跨workflow状态回读 |
@@ -509,6 +509,13 @@
 - 根因不是资金流采集器异常，而是回放fixture未提供`fund_flow_daily`，U13新增资金覆盖契约后正确返回partial/insufficient_data。
 - 已修正测试：其他单元继续验收原状态；U13允许success/partial，并明确断言fund_flow_daily缺失、窗口UNKNOWN及ReplayContext缺失记录。
 - 修复后的精确HEAD全量CI待回执；本次失败保留为E-107，不覆盖历史失败证据。
+
+
+## 2026-12-24最新核验：U13/U14当前mainline移植CI
+
+- 修正同步回放测试契约后，Run `51534341991` / Job `159267925739`，精确HEAD `9ab18e4f49488dcd20021754045edc1e63d4f177`：70/70 SUCCESS。
+- U13缺少fund_flow_daily时显式partial/UNKNOWN；没有用空资金流或成功状态掩盖数据缺失。
+- 生产供应商长期可用性、全市场覆盖、复权/ST/停复牌/分钟线仍未验收；PR保持Draft且未合并main。
 
 
 ## 十七、GPT独立接手推进｜U23/U24/U25学习复盘闭环（E-109，2026-12-24）
