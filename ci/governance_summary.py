@@ -48,12 +48,32 @@ def _receipts(log_dir: Path, today: str):
                 uid = str(r.get("unit_id") or "UNKNOWN")
                 if uid in PRIVATE_UNITS: continue
                 coverage = r.get("coverage") if isinstance(r.get("coverage"), dict) else {}
+                # Accept the current UnitBase receipt contract (consumed_facts)
+                # and the earlier proposed ID-only field. Never copy fact payloads.
+                refs = r.get("consumed_facts")
+                if isinstance(refs, list):
+                    safe_refs = [
+                        {k: item[k] for k in (
+                            "fact_id", "fact_version", "kind", "data_date",
+                            "collected_at", "source_timestamp", "source", "quality_status"
+                        ) if k in item}
+                        for item in refs if isinstance(item, dict)
+                    ]
+                    fact_ids = [item.get("fact_id", "UNKNOWN") for item in safe_refs]
+                elif isinstance(r.get("consumed_fact_ids"), list):
+                    safe_refs = "UNKNOWN"
+                    fact_ids = r["consumed_fact_ids"]
+                else:
+                    safe_refs = "UNKNOWN"
+                    fact_ids = "UNKNOWN"
                 units.append({
                     "unit_id": uid, "status": r.get("status", "UNKNOWN"),
                     "written": r.get("written"), "coverage": coverage,
                     "published_to_pool": r.get("published_to_pool"),
                     "error": r.get("error"), "fact_date": coverage.get("fact_date"),
-                    "consumed_fact_ids": "UNKNOWN",
+                    "consumed_fact_ids": fact_ids, "consumed_facts": safe_refs,
+                    "error_type": r.get("error_type", "UNKNOWN"),
+                    "error_frame": r.get("error_frame", "UNKNOWN"),
                 })
             runs.append({
                 "file": path.name, "group": d.get("group", "UNKNOWN"),
