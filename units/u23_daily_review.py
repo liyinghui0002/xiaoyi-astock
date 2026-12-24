@@ -106,13 +106,19 @@ class U23DailyReview(UnitBase):
         for uid in RESEARCH_UNITS:
             research_stats.append(collect(uid, "research"))
 
-        confirmed = doubted = 0
+        latest_verdicts: dict[str, str] = {}
         for record in pool.read_output_history("u19_double_check", mode=self.mode):
             if str(record.get("data_date") or "")[:10] != day:
                 continue
             payload = record.get("payload") or {}
-            confirmed += len(payload.get("confirmed") or [])
-            doubted += len(payload.get("doubted") or [])
+            for item in payload.get("confirmed") or []:
+                if item.get("symbol"):
+                    latest_verdicts[item["symbol"]] = "confirmed"
+            for item in payload.get("doubted") or []:
+                if item.get("symbol"):
+                    latest_verdicts[item["symbol"]] = "doubted"
+        confirmed = sum(1 for verdict in latest_verdicts.values() if verdict == "confirmed")
+        doubted = sum(1 for verdict in latest_verdicts.values() if verdict == "doubted")
         reviewed = confirmed + doubted
         confirmation_rate = round(confirmed / reviewed, 4) if reviewed else None
 
