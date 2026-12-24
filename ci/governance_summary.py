@@ -116,7 +116,7 @@ def main():
     ap.add_argument("--root", type=Path, default=Path(__file__).resolve().parent.parent)
     ap.add_argument("--output", type=Path)
     args = ap.parse_args()
-    rendered = json.dumps(build_snapshot(args.root), ensure_ascii=False, indent=2) + "\\n"
+    rendered = json.dumps(build_snapshot(args.root), ensure_ascii=False, indent=2) + "\n"
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(rendered, encoding="utf-8")
