@@ -177,3 +177,11 @@ PR #70 的 UnitBase 回执使用 `consumed_facts`（对象数组，含fact_id/fa
 3. “字段缺失”与“显式空列表”语义不同：缺失=UNKNOWN，空列表=本轮无消费记录。
 4. 汇总层只投影白名单元数据，绝不复制原始事实payload。
 5. PR文件交集和base SHA必须纳入集成计划；单PR mergeable不代表多PR合并顺序安全。
+
+
+## 18:36 经验规则：PR dirty状态必须刷新后再深挖
+- `mergeable_state=dirty`是某一时刻的集成快照，不可直接当作持续阻塞。先刷新PR head/base，再compare当前base...head。
+- 若compare为ahead、behind=0且mergeable_state=clean，立即关闭“落后/冲突”诊断分支，不再围绕旧dirty快照反复追查。
+- 多PR集成状态应批量并行核对：base SHA、head SHA、ahead/behind、文件交集、依赖关系、精确HEAD check-runs、Review和生产验证分别记账。
+- CI通过只证明该HEAD的测试通过；不代表Review、合并、生产运行或跨workflow恢复完成。
+- 一个PR等待Review时，继续其他独立PR与诊断任务；预约回执仅是补充，不得成为推进主路径。
