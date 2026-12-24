@@ -542,3 +542,9 @@
 
 - ai-cloud-workstation主舱PR #136在前次回执后因main继续推进，再次采用非强推双亲提交追平最新main `747185ce086bfb83fd90938cb62781500a21cece`；最终PR HEAD `84a08806274b2849905936ac30b6a4e33353be02`，父提交为旧PR HEAD `f325fff60bf7bc4dc533ef85ca024de97d8cabea` + 最新main。
 - 最终compare 13 ahead / 0 behind，唯一差异仍是 `docs/28_UNIT_LIGHTWEIGHT_COORDINATION_ASSESSMENT_20261223.md`（184行）。PR保持Draft/Open/未合并；未改A股生产代码/运行态。
+
+
+## 豆包T1–T5续接认领账本回执｜2026-12-25
+
+- 已在主舱 `governance/ledger/line_claims.jsonl` 原子追加并回读认领：`gpt-doubao-t1-t5-continuation-20261225`；scope=`xiaoyi-astock:SYNC-20261223-1500:T1-T5`，owner=GPT，租约至 `2026-12-25T08:20:46Z`（Asia/Taipei 16:20:46）。
+- 认领前回放现有151条事件并检查活动租约，无同scope冲突；追加后152条事件可解析，claim_id、scope、owner、lease均回读一致。等待T1回执不阻塞T2–T5独立工作。
