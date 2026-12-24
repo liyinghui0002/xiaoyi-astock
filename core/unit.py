@@ -15,6 +15,7 @@ from __future__ import annotations
 import fcntl
 import json
 import traceback
+from pathlib import Path
 from typing import Any
 
 from . import facts, pool
@@ -119,8 +120,20 @@ class UnitBase:
                     "published_to_pool": published, "consumed_facts": consumed_facts,
                 })
             except Exception as e:  # noqa: BLE001 —— 异常隔离：本单元失败不传播
+                frames = traceback.extract_tb(e.__traceback__)
+                error_frame = None
+                if frames:
+                    last = frames[-1]
+                    try:
+                        error_path = Path(last.filename).resolve().relative_to(
+                            Path(__file__).resolve().parents[1]
+                        ).as_posix()
+                    except ValueError:
+                        error_path = Path(last.filename).name
+                    error_frame = {"path": error_path, "function": last.name, "line": last.lineno}
                 receipt.update({"finished_at": now_iso(), "status": "failed",
                                 "error": f"{type(e).__name__}: {e}",
+                                "error_type": type(e).__name__, "error_frame": error_frame,
                                 "traceback": traceback.format_exc(limit=6),
                                 "consumed_facts": consumed_facts})
             if replay_context is not None:
