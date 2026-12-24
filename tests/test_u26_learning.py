@@ -124,7 +124,7 @@ class U26LearningTests(unittest.TestCase):
         first_case = json.loads(self.path.read_text(encoding="utf-8").splitlines()[-1])
         self.assertEqual(first_case["revision"], 1)
         self.assertEqual(first_case["case_status"], "pending")
-        short_bars = bars(count=11, step=1.0, base=100.0)
+        short_bars = bars(count=10, step=1.0, base=100.0)
         stock_fact = {
             "kind": "market_kline_daily_sh600000", "data_date": short_bars[-1]["day"],
             "collected_at": "2026-01-11T16:00:00+08:00", "source_timestamp": "2026-01-11",
