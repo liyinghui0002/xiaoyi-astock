@@ -50,6 +50,29 @@ class GovernanceSummaryTests(unittest.TestCase):
             self.assertEqual(row["error_type"], "JSONDecodeError")
             self.assertEqual(row["error_frame"]["path"], "core/provider.py")
 
+    def test_raw_error_text_is_not_exported_to_governance_artifact(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td); logs = root / "data/logs"; logs.mkdir(parents=True)
+            secret_url = "https://provider.example/api?token=do-not-export"
+            (logs / "ci_daily_20261224.json").write_text(json.dumps({
+                "group":"daily","mode":"normal","status":"done",
+                "started_at":"2026-12-24T10:00:00+08:00",
+                "receipts":[{
+                    "unit_id":"u03_old_leader","status":"failed",
+                    "error":f"FetchError: {secret_url}",
+                    "error_type":"FetchError",
+                    "error_frame":{"path":"core/sources.py","function":"fetch_json","line":88}
+                }]
+            }), encoding="utf-8")
+            now = datetime(2026,12,24,11,0,tzinfo=ZoneInfo("Asia/Shanghai"))
+            row = build_snapshot(root, now)["receipt_ledger"]["runs"][0]["unit_receipts"][0]
+            encoded = json.dumps(row, ensure_ascii=False)
+            self.assertTrue(row["error_present"])
+            self.assertEqual(row["error_type"], "FetchError")
+            self.assertNotIn(secret_url, encoded)
+            self.assertNotIn("do-not-export", encoded)
+            self.assertNotIn("error", row)
+
     def test_legacy_consumed_fact_ids_are_supported_and_missing_stays_unknown(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td); logs = root / "data/logs"; logs.mkdir(parents=True)
