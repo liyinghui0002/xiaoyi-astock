@@ -532,3 +532,10 @@
 
 - U26已区分“缺少事实/未来数据不足”的pending与“pick_date早于U14当前保留窗口”的unavailable终态，防止过期案例永久占用复核队列。
 - 过期案例仍保留完整证据和UNKNOWN结果，但不再反复追加revision；新回归测试待精确HEAD CI。
+
+
+## 2026-12-24最终回执：U26多阶段学习
+
+- 最新HEAD `10991d18163372464f7dc96fc2b699700f1bbcd9`，Run `51538587257` / Job `159281738301`：完整仓库测试60/60 SUCCESS。
+- 新增过期历史窗口终态：pick_date早于U14保留窗口的案例标记unavailable，不再无限pending/反复追加revision；缺事实或未来bar不足才保持pending。
+- PR #65仍依赖PR #62持久化修复与PR #63 U14事实；生产跨workflow回读仍待真实案例。
