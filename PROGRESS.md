@@ -512,3 +512,13 @@
 - 集成文件交叉：#69/#70共享PROGRESS与blueprint；#69/#67共享test-pre-layout workflow、PROGRESS与blueprint；#70/#67共享run_group、PROGRESS与blueprint。父子PR必须按base SHA推进；共享文件逐个基于最新main重放和CI，不把各自mergeable=true视为彼此无冲突。
 - U01/U02/U03生产JSONDecodeError根因仍UNKNOWN；#70的异常帧字段未合并main，生产故障未声称修复。
 - 所有PR仍未合并；未改生产策略、阈值、cron、Secret；未启用真实通知；未触碰U08。PR分支CI成功与生产schedule、runtime-data跨workflow恢复、真实通知送达分别验收。
+
+
+## 十八、18:36 多PR追平main后的并行复核（2026-12-24）
+
+- main HEAD：`0bb3297a91a73df2a3d2543659015a587fc196db`。
+- #62/#63/#64/#65/#66/#67/#69/#70八条PR当前均ahead、behind=0，mergeable_state=clean；最新精确HEAD的unit-tests均SUCCESS。
+- 测试数：#62 53、#63 70、#64 76（同HEAD两个成功run）、#65 60、#66 74、#67 68（同HEAD两个成功run）、#69 58、#70 60。
+- #64/#66依赖#63，#65依赖#62；#67与旧#59通知路径重复，不双worker。
+- 所有PR仍Open、未合并、无Review；PR CI成功不等于批准或生产上线。
+- 本轮未改生产策略、阈值、cron、Secret；未启用真实通知、未访问U08。
