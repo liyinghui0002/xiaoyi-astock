@@ -577,7 +577,7 @@
 
 | PR | 当前精确HEAD | 对应最新CI Run / Job | 结果 | 状态 / 依赖 |
 |---|---|---|---|---|
-| #69 | `8c76e2f06b50a37ec73961dbe19553cae66f5c70` | 51552946599 / 159329171717 | 56/56 SUCCESS（job日志确认Ran 56 tests / OK） | Ready；base main；mergeable=true；未合并 |
+| #69 | `8c76e2f06b50a37ec73961dbe19553cae66f5c70`（本次复核起始HEAD；后续文档回写后的最新HEAD以PR元数据/Issue #68最新回执为准） | 51552946599 / 159329171717 | 56/56 SUCCESS（job日志确认Ran 56 tests / OK） | Ready；base main；mergeable=true；未合并 |
 | #62 | `7db01d098774ab424ace29c62648199ec2586dd5` | 51536906806 / 159276252825 | 53/53 SUCCESS | Draft；base main；mergeable=true；独立 |
 | #63 | `10c745dd0d7b9b88ac0e2cd221346293ced09e9d` | 51536933371 / 159276340559 | 70/70 SUCCESS | Draft；base main；mergeable=true；独立 |
 | #64 | `49845ca4792739ccbed05bc162e4a5621c743e62` | 51537279692 / 159277461693 | 76/76 SUCCESS | Draft；base #63分支；mergeable=true；依赖#63 |
