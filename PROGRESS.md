@@ -1,7 +1,7 @@
 # 小艺选股做T · 进度一览表（实时更新）
 
 > **更新约定**：每完成一个大框架 / 一个单元 / 一次架构级修复，本表立即更新并推送 GitHub。
-> 最后更新：2026-12-23 14:4x（北京时间）｜版本：v2.1.2 + U28独立自动观察已合入main + E-54 watchdog兑底加密（等待下交易日schedule回执）
+> 最后更新：2026-12-24 17:50（北京时间）｜版本：v2.1.2 + M11轻量治理观测分支候选（未合并）
 
 ---
 
@@ -27,6 +27,7 @@
 | M8 时段观察单元 U15–U22 | ✅ 完成 | 2026-12-21 | 各时段独立（见 21:50 验证记录） |
 | M9 复盘/学习/通知 U23–U27 | ✅ 完成 | 2026-12-21 | 复盘只读共享池 outputs，不直连私有库（见 22:05 验证记录） |
 | M10 部署调度层（外部闹钟+状态中转） | ✅ 完成 | 2026-12-21 | GitHub Actions 按时段分组触发；runtime-data 分支中转状态；U08 永不上公共 Runner；见 docs/deployment.md |
+| M11 轻量协调与治理观测层（G1/G2/G3最小闭环） | 🟡 分支实现候选 | 2026-12-24 | PR #69只读manifest/receipt/fact治理摘要，PR #70补fact_id/version与consumed_facts；#69最新代码HEAD 9214547精确CI 58/58成功，#70 HEAD ddeebdc 60/60成功；均Ready未合并，生产观测待合并后验收 |
 
 ## 三、27个正式单元 + U28研究单元状态表
 
@@ -633,3 +634,15 @@
 ### 2026-12-24 blueprint对齐回执
 - 已将轻量协调层的只读边界补入`docs/blueprint.md`：仅观察公开registry/schedule/CI receipts/facts元数据；不读取U08私有数据、不门禁、不调度、不评分、不交易。
 - PR #69代码测试HEAD `7fd82a41e3748ba02a2573023d2bb15a460eb741` Run `51555637731` 56/56 SUCCESS；当前最新HEAD以PR页面为准，新增为文档同步，不改变代码/工作流。
+
+
+## 十七、M11治理回执契约对齐与并行PR集成复核（2026-12-24）
+
+- PR #69最新代码HEAD `9214547ec8df09827abdc96f9f103af05f42a966`：Actions Run `51558932795` / Job `159349031726`，58 tests成功；本轮新增的两项测试覆盖新`consumed_facts`契约、旧`consumed_fact_ids`兼容、payload不外泄及脱敏error_frame。
+- PR #70最新HEAD `ddeebdc4956417292640dc247f0c668f189246d8`：Run `51558529830` / Job `159347677817`，60 tests成功；包括fact_id/fact_version、普通与ReplayContext消费追踪、UnitBase/run_group回执及脱敏error_frame。
+- 关键跨PR接口修复：治理摘要原先只认`consumed_fact_ids`，而UnitBase新回执实际写`consumed_facts`。现已同时支持两种格式；从消费对象只提取fact_id、fact_version、kind、data_date、collected_at、source_timestamp、source、quality_status；明确不复制payload。缺字段保持UNKNOWN，显式空列表保留为空列表。
+- 新增治理测试：新消费格式+payload排除+error_frame；旧ID数组兼容+缺字段UNKNOWN。两项均包含在58/58精确HEAD CI中。
+- 并行核对：#62 53/53、#63 70/70、#64 76/76、#65 60/60、#66 74/74、#67 68/68均有精确HEAD成功回执；#64/#66依赖#63，#65依赖#62。#67与旧#59重叠9个文件，#67基于当前main并有默认关闭/回放隔离/event_key去重；不同时合并两个通知实现。
+- 集成文件交叉：#69/#70共享PROGRESS与blueprint；#69/#67共享test-pre-layout workflow、PROGRESS与blueprint；#70/#67共享run_group、PROGRESS与blueprint。父子PR必须按base SHA推进；共享文件逐个基于最新main重放和CI，不把各自mergeable=true视为彼此无冲突。
+- U01/U02/U03生产JSONDecodeError根因仍UNKNOWN；#70的异常帧字段未合并main，生产故障未声称修复。
+- 所有PR仍未合并；未改生产策略、阈值、cron、Secret；未启用真实通知；未触碰U08。PR分支CI成功与生产schedule、runtime-data跨workflow恢复、真实通知送达分别验收。
