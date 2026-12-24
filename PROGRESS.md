@@ -527,3 +527,10 @@
 - **验证状态**：新增回归测试覆盖空响应、HTML错误页、非JSON、合法JSON、var包装和数据源schema不匹配；以该分支PR精确HEAD的Actions回执为最终测试证据。本地未运行测试，不提前宣称通过。
 - **并行事项**：#62→#65、#63→#64/#66、#70→#69的既有依赖继续保留；#67仍因新增schedule/afterhours拓扑/contents:write而隔离等待Owner明确批准。D2收盘后链路、D4 VWAP、治理liveness/事实血缘与PR去重继续独立跟进。
 - **时区纠正**：本表后续记录统一使用Asia/Shanghai；旧段落中的Asia/Taipei仅作为历史原文，不再作为当前调度口径。
+
+
+### PR #73 状态回读（2026-12-24 19:35 Asia/Shanghai）
+
+- PR #73已创建为Draft，head SHA af54ee6200fd4f28da1ee178bf0398008ff8a975，base main SHA 7b2f7ab75f738eb579b4a881b3fdb80794db387e；6个文件变更（HTTP解析、数据源schema、7项回归测试、ERRORS、PROGRESS、自我学习报告）。
+- 已回读PR详情与分支文件；GitHub显示mergeable=true，但尚未出现该精确HEAD的Actions workflow run（当前查询返回0条）。因此测试状态为PENDING，不能记为CI通过或修复上线。
+- 下一检查点：PR #73首次Actions run出现后，核对head_sha、workflow/job结论及测试日志；等待期间继续独立核查D2 afterhours liveness和D4 VWAP，不空转。
