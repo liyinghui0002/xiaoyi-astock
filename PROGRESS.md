@@ -531,9 +531,9 @@
 - 通知accepted不等于delivered；PR分支CI不等于main上线；main上线不等于生产验收。
 
 ### 14.5 当前状态
-- 已执行：云仓只读复核、最近schedule日志回读、PR依赖/重复方向核查、本分支文档同步。
-- 待验证：PR阶段0合并与生产回执；治理只读骨架CI；fact_id/consumed_fact_ids生产贯通；U03 JSONDecodeError根因定位。
-- 未执行：未合并PR，未修改main生产代码/调度/策略，未配置Secret，未启用真实通知，未触碰U08私有持仓。
+- 已执行：云仓只读复核、schedule日志回读、PR依赖/去重核查、#68认领；PR #69完成只读治理CLI、scheduled-run best-effort观测步骤、4项治理测试和PROGRESS/学习文档同步；最终代码/工作流CI 56/56成功，文档已回读。
+- 待验证：PR #69 review/合入；合入后首次真实schedule的Step Summary与治理artifact；fact_id/consumed_fact_ids生产贯通；U03 JSONDecodeError根因定位；#62/#63等PR的生产回执与依赖收敛。
+- 未执行：PR #69尚未合并main，生产schedule尚未实际执行新观测步骤；未改main生产策略/阈值/cron，未配置Secret，未启用真实通知，未触碰U08私有持仓。
 
 
 ### 14.6 治理观测最小骨架（2026-12-24，实施中）
@@ -544,7 +544,7 @@
 - 验证：初始精确HEAD `19e20e3d61484cfa07d549e988c6eb4347eb62ca` 的Run `51551991378` / Job `159326040901` SUCCESS；修正CLI末尾换行后的最终精确HEAD `b03be64802a82455817c1a0bbe5b644e997ac14d`，Run `51552201829` / Job `159326732509` SUCCESS。两次全量均55项通过，最终回执中3项治理测试全部执行通过。CLI/测试仍仅在PR分支，未接入生产workflow执行，未修改main。
 
 
-### 14.7 生产运行观测接入（只读、best-effort，待PR CI）
+### 14.7 生产运行观测接入（只读、best-effort，PR分支CI已通过，待合入后生产回执）
 - 将治理摘要CLI作为scheduled-run的always()+continue-on-error观测步骤，输出到Runner临时目录并写入GitHub Step Summary；同一CI receipt artifact一并附带治理JSON，便于每次运行查看与回溯。
 - 观测步骤位于单元执行之后、runtime-data save之前；仅读取公共CI回执与shared_pool facts元数据，不影响单元执行、快照保存、报告提交或调度。
 - CLI失败不会阻断业务运行；不新增cron/工作流，不改变单元顺序/策略/阈值，不触碰U08。
@@ -553,4 +553,4 @@
 ### 14.8 CLI真实入口复核与修正（2026-12-24）
 - 回读scheduled-run实际调用方式后发现：直接执行 `python3 ci/governance_summary.py` 时，Python的脚本目录是sys.path首项，不能假设仓库根目录自动可导入；单元测试模块导入成功不足以证明CLI入口可用。
 - 已在CLI显式将仓库ROOT加入sys.path，并新增从仓库外临时目录启动CLI的子进程测试，避免入口路径漂移。
-- 最终代码/工作流精确HEAD `460b7f32433d429c81efb0033807fb93adbdbebd`：Actions Run `51552618445` / Job `159328094395` SUCCESS，全量56/56，4项治理测试均实际执行。其后仅PROGRESS/学习文档回写，PR当前文档HEAD `75a9e76d1e0f40c550ca14f4df770a2f91f6ae38`。PR #69已转Ready、mergeable；尚未合并main，生产观测步骤尚未在真实schedule中执行。
+- 最终代码/工作流精确HEAD `460b7f32433d429c81efb0033807fb93adbdbebd`：Actions Run `51552618445` / Job `159328094395` SUCCESS，全量56/56，4项治理测试均实际执行。其后仅PROGRESS/学习文档回写，PR当前文档HEAD `108ceb2cea0d0f4bff3b2d0f482888faa9a5274a`。PR #69已转Ready、mergeable；尚未合并main，生产观测步骤尚未在真实schedule中执行。
