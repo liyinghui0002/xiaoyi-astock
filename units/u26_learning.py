@@ -194,8 +194,9 @@ class U26Learning(UnitBase):
                 payload = record.get("payload") or {}
                 if not isinstance(payload, dict):
                     continue
+                published_boxes = payload.get("public_boxes") or payload
                 for box in SOURCE_BOXES:
-                    for item in payload.get(box) or []:
+                    for item in published_boxes.get(box) or []:
                         symbol = str(item.get("symbol") or "").strip()
                         if not symbol:
                             continue
