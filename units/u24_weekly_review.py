@@ -63,8 +63,12 @@ def _evaluate(pick: dict[str, Any], stock_fact: dict | None,
     pick_date = pick["pick_date"]
     pick_index = by_day.get(pick_date)
     if pick_index is None:
-        return {"outcomes": {str(h): {"status": "pending", "reason": "pick_date_not_in_fact_window"}
-                             for h in HORIZONS}, "case_status": "pending"}
+        expired = bool(bars and pick_date and pick_date < bars[0]["day"])
+        outcome_status = "unavailable" if expired else "pending"
+        reason = "pick_date_outside_retained_history_window" if expired else "pick_date_not_in_fact_window"
+        return {"outcomes": {str(h): {"status": outcome_status, "reason": reason}
+                             for h in HORIZONS},
+                "case_status": "unavailable" if expired else "pending"}
     pick_bar = bars[pick_index]
     base = pick_bar["close"]
     sector_bars = _valid_bars(sector_fact)
@@ -183,7 +187,7 @@ class U24WeeklyReview(UnitBase):
         index_bars = _valid_bars(index_fact)
         metric_rows: dict[tuple[str, str], dict[str, list[float]]] = {}
         case_summaries, raw, watch = [], [], []
-        missing_history = pending_cases = evaluated = 0
+        missing_history = pending_cases = unavailable_cases = evaluated = 0
         horizon_complete = {str(h): 0 for h in HORIZONS}
 
         for pick in selected:
@@ -199,8 +203,10 @@ class U24WeeklyReview(UnitBase):
                 evaluated += 1
             else:
                 missing_history += 1
-            if evaluation["case_status"] != "matured":
+            if evaluation["case_status"] == "pending":
                 pending_cases += 1
+            elif evaluation["case_status"] == "unavailable":
+                unavailable_cases += 1
             outcomes = evaluation["outcomes"]
             for horizon in HORIZONS:
                 outcome = outcomes[str(horizon)]
@@ -262,10 +268,11 @@ class U24WeeklyReview(UnitBase):
         coverage = {
             "picks": len(picks), "evaluated": evaluated, "selected": len(selected),
             "missing_history": missing_history, "pending_cases": pending_cases,
+            "unavailable_cases": unavailable_cases,
             "horizon_complete_cases": horizon_complete,
             "source_units": len(SOURCE_UNITS), "uses_shared_u14_facts_only": True,
         }
-        status = "partial" if pending_cases or missing_history else "success"
+        status = "partial" if pending_cases or missing_history or unavailable_cases else "success"
         weekly_item = {
             "symbol": "WEEKLY:U24", "name": "策略效果周评", "score": None,
             "reason": f"样本{len(selected)}；已评估{evaluated}；待成熟{pending_cases}",
