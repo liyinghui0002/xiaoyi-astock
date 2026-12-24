@@ -1,9 +1,16 @@
 # 小艺选股做T · 进度一览表（实时更新）
 
 > **更新约定**：每完成一个大框架 / 一个单元 / 一次架构级修复，本表立即更新并推送 GitHub。
-> 最后更新：2026-12-23 14:4x（北京时间）｜版本：v2.1.2 + U28独立自动观察已合入main + E-54 watchdog兑底加密（等待下交易日schedule回执）
+> 最后更新：2026-12-24 19:09（Asia/Taipei；GPT认领#61并完成PR #63独立复核）｜版本：v2.1.2 + U28独立自动观察已合入main + E-54 watchdog兑底加密（等待下交易日schedule回执）
 
 ---
+
+## 接手前最高优先级提醒（跨仓库架构）
+
+- `xiaoyi-astock` 是小艺选股业务主仓；**公开仓库不等于全系统公共控制仓**。控制/workflow仓、业务源码仓、实际Runner、状态/结果位置必须按具体任务分别核实。
+- 私仓额度约束是阶段性的：额度受限时按已核实的公共执行路径安排；额度恢复后重新评估，不得写成永久禁令。
+- 不为跨仓库架构调整改动小艺现有正常 workflow、cron、Runner、`runtime-data`、单元独立机制、业务策略或私有数据边界。
+- AI 接手必读：`docs/cross-repository-architecture.md`；详细运行关系见 `docs/deployment.md`。本次仅更新文档提醒，不代表生产运行配置已改变。
 
 ## 一、总体状态
 
@@ -44,8 +51,8 @@
 | U10 | u10_announcement | 公告/公司事件/政策情报 | ✅ v2 完成 | 新浪公告源已验证可用 |
 | U11 | u11_theme_sentiment | 题材/产业链/社会舆情 | ✅ v2 完成 | 板块热度可用；社媒待补源 |
 | U12 | u12_risk_profile | 公司历史与风险档案 | ✅ v2 完成 | |
-| U13 | u13_fund_flow | 资金行为与市场资金数据 | 🧪 历史源候选审查 | 新发现ellendan/a-share-21：2021-2025-02、9.78M行、含DDE/主动被动大中单字段；仅页面审查，未下载/验哈希/核字段口径；不得视为真实主力净流 |
-| U14 | u14_market_feed | 公共行情采集与快照 | 🧪 候选扩展审查 | QTrade/Qlib已有研究级核验；新增ellendan/a-share-prices不复权主板日线候选（2005-2026-03，SHA待复算，缺ST/停牌）；ellendan/a-share-21资金字段候选；zcxi/suju冲突隔离；历史runtime facts/消费receipt仍缺 |
+| U13 | u13_fund_flow | 资金行为与市场资金数据 | 🧪 PR #63候选已实现、71项精确HEAD测试通过，待独立审查/合并 | 东财优先、新浪回退的供应商分类估算；缺日UNKNOWN不补0；不得视为真实主力账户资金；长期可用性与生产覆盖未验收 |
+| U14 | u14_market_feed | 公共行情采集与快照 | 🧪 PR #63候选已实现、71项精确HEAD测试通过，待独立审查/合并 | 增加逐股日K轮转历史与覆盖缺口；历史回补标记public_history_reconstruction；分钟线、复权因子、ST/停复牌及全市场历史覆盖仍未验收 |
 | U15 | u15_premarket | 盘前外部市场回顾 | ✅ v2 完成 | 外盘源（sina gb_*）已验证 |
 | U16 | u16_warmup | 交易日预热 | ✅ v2 完成 | |
 | U17 | u17_auction | 集合竞价观察 | ✅ v2 完成 | |
@@ -54,11 +61,11 @@
 | U20 | u20_afternoon | 午后动态观察 | ✅ v2 完成 | |
 | U21 | u21_close | 尾盘观察 | ✅ v2 完成 | |
 | U22 | u22_archive | 收盘归档与当日复盘 | ✅ v2 完成 | 归档+回放 |
-| U23 | u23_daily_review | 每日策略复盘 | ✅ v2 完成 | 只读池 |
-| U24 | u24_weekly_eval | 每周策略效果评估 | ✅ v2 完成 | |
-| U25 | u25_monthly_review | 每月复盘与升级研究 | ✅ v2 完成 | |
-| U26 | u26_self_learning | 自我学习与案例知识 | ✅ v2 完成 | |
-| U27 | u27_notify | 推荐展示与用户通知 | ✅ v2 完成 | |
+| U23 | u23_daily_review | 每日策略复盘 | ✅ v2基座完成；PR #66增强待整合 | 只读池；新增多阶段复盘指标候选，需按依赖顺序整合 |
+| U24 | u24_weekly_eval | 每周策略效果评估 | ✅ v2基座完成；PR #66增强待整合 | 按pick_date对齐3/5/10/20/60日效果候选；样本不足不作版本结论 |
+| U25 | u25_monthly_review | 每月复盘与升级研究 | ✅ v2基座完成；PR #66增强待整合 | 规则版本/错误复发分析候选；不自动调权或改策略 |
+| U26 | u26_self_learning | 自我学习与案例知识 | ✅ v2基座完成；PR #62/#65扩展待整合与生产回读 | cases.jsonl跨workflow持久化与多状态生命周期候选；正式生产案例恢复仍待验收 |
+| U27 | u27_notify | 推荐展示与用户通知 | ✅ v2简报完成；PR #67通知outbox待审查/整合 | 默认关闭；未配置Secret、未批准测试前不真实外发；送达须独立回执 |
 | U28 | u28_pre_layout | 低位反复异动与资金预布局观察 | 🧪 独立研究观察（自动入口已启用） | Top80+全市场快照事件队列；独立watch观察箱、candidate中间层、recommend优先复核箱；推荐默认阈值62且非买入信号；本轮新增代码与测试已由PR #37 Actions Run 51193429043验证成功（unit-tests job success）；PR #37已于2026-12-23合并main（squash `bd8abb5f8f6e4a0f39440856b64022f243cc6ba9`）；CI通过，生产真实观察及跨workflow SQLite回读仍待验收；工作日10:25独立cron/watchdog/dispatch已合入main；等待首次生产schedule回执及跨workflow状态回读 |
 
 ## 四、v2 相比 v1（repo/astock）的关键修复
@@ -501,6 +508,53 @@
 - 安全约束固化：不自动合并、不改生产配置、不发真实通知、不访问私有持仓。
 - **状态口径**：文档和调用脚本已提交；自动接入GPT/跨平台编排器、CI实跑测试仍待单独接线和验证，不宣称已自动触发。
 
+
+## 十七、GPT认领豆包交接任务并行推进｜2026-12-24 19:09 Asia/Taipei
+
+- **认领记录**：父任务Issue #61已分配给仓库所有者账号（GitHub assignee回读成功）；Issue评论记录本轮认领与执行边界。认领不等于任务完成。
+- **PR #63（U13/U14）**：当前PR HEAD `2de8d014d8744331cf9ef6a6996c80a26ff0eee8`，base/current main `8d9277e775389c0d93c3059bf812d2bad2d3d777`；代码/测试精确HEAD `c5feb35931229d99ffae8558a06e38fbf7376023`，Run `51567469786` / Job `159377601229`，71 tests SUCCESS；当前PR HEAD另有Run `51572507817` / Job `159394392348` SUCCESS。测试HEAD至当前HEAD的12个提交仅改文档/规则文件。GPT已提交独立复核评论；GitHub拒绝PR作者自批（422），仍需独立审查人批准；未合并、未生产验收。
+- **并行候选PR状态**：#69、#70、#71均Open且mergeable，但相对最新main `8d9277e775389c0d93c3059bf812d2bad2d3d777`分别落后8 commits；#69/#70共享事实回执契约，#69/#71共享workflow/进度文档路径，须按依赖和路径重叠顺序同步，不能仅凭旧HEAD CI直接合并。已确认#71精确HEAD Run `51567836684` / Job `159378822767` SUCCESS。
+- **生产边界**：U13供应商长期可用性、U14全市场历史覆盖/分钟线/复权/ST/停复牌、U26跨workflow正式案例持久化、U27真实通知送达、U28独立schedule与跨workflow状态回读仍分别待验收。通知保持默认关闭；不访问U08私有持仓，不改策略阈值/交易决策，不自动交易。
+- **下一动作**：优先继续处理可独立完成的PR依赖/分支同步审查与测试；需独立审查、用户批准或生产资源的事项登记下一检查点并继续其他工作，不因单项等待停摆。
+
+### 14.1 生产失败并行复核与安全异常定位补充（2026-12-24）
+
+- main schedule Run `51547929347` / Job `159312569537`（intraday）中U14 success、U13 success，但U01与U02均failed，异常摘要均为`JSONDecodeError: Expecting value: line 1 column 1 (char 0)`；同组其他单元继续执行，runtime-data和Artifact保存成功。
+- main schedule Run `51549712541` / Job `159318481401`（daily）中U03 failed，同样为JSONDecodeError；U04/U05/U07/U10 success，workflow继续保存148个文件和receipt artifact。
+- 较早Run `51527598398` / Job `159245970466`中U03 success。故U03并非每次必现；目前不能把U03/U01/U02三个失败合并推断为同一个数据入口根因。
+- 新增诊断字段：UnitBase失败回执保留`error_type`与最后异常帧`error_frame={path,function,line}`；路径限制为仓库相对路径，仓库外仅保留basename；不把完整traceback写入公开group receipt。run_group透传这两个脱敏字段。
+- 新增测试覆盖异常帧脱敏及run_group透传。此代码只在PR #70分支，未合入main；不能声称生产故障已被修复。下次相同失败发生在合并上线后，才可用新error_frame区分真实报错文件/函数/行号。
+- 未改业务策略、行情源行为、调度顺序；未触碰U08。U01/U02/U03根因均继续标记UNKNOWN，待新回执证据，不阻塞G3和其他任务。
+
+
+### 14.2 认领主线与父PR状态同步（2026-12-24 17:37）
+
+- #69：Ready/open/mergeable=true，精确HEAD `7fd82a41e3748ba02a2573023d2bb15a460eb741`，Run `51555637731` / Job `159338081104`，56/56 SUCCESS；等待Review，未合并。
+- #62：已从Draft转Ready for review；精确HEAD `7db01d098774ab424ace29c62648199ec2586dd5`，Run `51536906806` / Job `159276252825`，53/53 SUCCESS。改动仅增加U26正式cases.jsonl快照白名单；测试确认不包含test案例和U08私有目录。
+- #63：已从Draft转Ready for review；精确HEAD `10c745dd0d7b9b88ac0e2cd221346293ced09e9d`，Run `51536933371` / Job `159276340559`，70/70 SUCCESS。审阅U13时间窗/来源回退与UNKNOWN语义、U14显式失败事实及限量轮转日K；仍需真实供应商长期可用性/生产覆盖验收。
+- #70：已Ready for review；精确HEAD `8cbb83f1729ed5bf6b37f982af2e185dbf2765b5`，Run `51556746538` / Job `159341721744`，60/60 SUCCESS。尚未合并main或生产验收。
+- #64/#66仍依赖#63，#65依赖#62，#67独立但与#59去重；这些子PR仍Draft。所有PR均未合并，当前未见Review记录。
+- Ready状态只表示可以进入Review，不表示批准/合并；CI、Review、main合入、生产运行、runtime-data跨workflow恢复仍分别验收。
+
+### 2026-12-24 blueprint对齐回执
+- 已将G3事实身份/版本、消费引用、ReplayContext和脱敏error_frame契约补入`docs/blueprint.md`。
+- PR #70代码测试HEAD `8cbb83f1729ed5bf6b37f982af2e185dbf2765b5` Run `51556746538` 60/60 SUCCESS；当前最新HEAD以PR页面为准，后续仅文档同步，不改变代码/测试/工作流。
+
+
+### 14.2 JSON解析异常定位：优先保留仓库内调用帧（2026-12-24）
+
+- 复核发现：JSONDecodeError的traceback最后一帧通常位于Python标准库`json.decoder`，只保留最后一帧会得到`decoder.py`，无法定位小艺仓库内的真实调用点。
+- 已修正UnitBase：从traceback尾部向前扫描，优先选择最深的仓库内帧；仅当没有仓库内帧时才回退到外部basename。仍只输出repo相对路径/function/line，不暴露绝对路径。
+- 回归测试将普通ValueError改为真实`json.loads("{")`触发的JSONDecodeError，确保不会错误选中stdlib decoder帧。
+- 精确代码HEAD `8f2c4635497f2dc2aefa2434d850f375c0cf8264`：Run `51559512109` / Job `159350968351`，60 tests SUCCESS。
+- 此修复仍在PR #70分支，未合并main；U01/U02/U03生产JSONDecodeError根因仍UNKNOWN，需合并上线后取得新的生产回执才能定位。
+
+
+### 2026-12-24 20:17｜PR #70追平当前main与精确HEAD复验
+- 已基于main `7b2f7ab75f738eb579b4a881b3fdb80794db387e`重建PR #70树，保留双方`PROGRESS.md`、`docs/blueprint.md`内容及PR全部代码/测试文件；双父同步提交：`65f7a18b992bb0d3f500ba4d26eeb145eddb21c9`。
+- Compare确认main为该提交祖先：ahead 24 / behind 0；PR仍Open，未合并，Review列表为空。
+- 精确HEAD Actions Run `51583188884` / Job `159430060992` SUCCESS；日志明确`Ran 60 tests`、`OK`。
+- 此回执只证明分支代码/测试在当前main基线通过，不代表Review批准、合并或U01/U02/U03生产根因已解决；下一步按依赖同步PR #69，并等待独立Review。
 
 ## 十七、M11治理回执契约对齐与并行PR集成复核（2026-12-24）
 
