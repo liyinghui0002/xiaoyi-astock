@@ -75,3 +75,11 @@ Issue #68的复核确认：公共facts已有kind/data_date/collected_at/source_t
 - 为避免下一次失败仍丢失定位信息，UnitBase新增脱敏`error_type`和`error_frame`（仓库相对path/function/line），run_group回执只透传这两个字段，不透传完整traceback。
 - 该诊断代码仅在PR #70分支，当前尚未合并main；U01/U02/U03根因仍UNKNOWN，未声称修复。
 - 新增`tests/test_unit_error_frame.py`与run_group透传测试，CI待最新HEAD回执。
+
+
+## 9. 当前精确HEAD与父线同步（2026-12-24 17:37）
+- PR #70当前HEAD `8cbb83f1729ed5bf6b37f982af2e185dbf2765b5`的Run `51556746538` / Job `159341721744`确认60/60 SUCCESS，已转Ready for review。该回执覆盖新增fact identity、ReplayContext consumption、UnitBase/run_group回执及脱敏error_frame测试。
+- PR #69当前HEAD `7fd82a41e3748ba02a2573023d2bb15a460eb741`的Run `51555637731`确认56/56 SUCCESS。
+- PR #62转Ready，HEAD `7db01d0` 53/53；PR #63转Ready，HEAD `10c745d` 70/70。#64/#66仍依赖#63，#65依赖#62，#67独立且与#59去重。Ready不等于批准或合并。
+- main schedule观察：U14/U13曾成功，U01/U02在Run `51547929347`失败；U03在Run `51549712541`失败但较早Run `51527598398`成功。均为JSONDecodeError摘要，根因未知。PR #70只补安全error_frame，未声称生产修复。
+- 所有状态仍区分CI、Review、merge、生产运行、跨workflow恢复；未自动合并或改生产配置。
