@@ -336,3 +336,8 @@
 - **修复**：允许该测试中的单元返回`success/partial`；对U13额外断言资金事实不可用、窗口状态为`insufficient_data`，且ReplayContext明确记录`fact:fund_flow_daily`缺失。不得为了满足旧测试而伪造空资金流或强制返回success。
 - **验证**：首次失败Run 51534097046 / Job 159267125260，70 tests中69通过、1失败；修复后等待当前分支精确HEAD全量CI。
 - **防复发**：新增事实依赖时，必须同步检查历史回放fixture、覆盖状态和status契约；数据缺失应通过partial/UNKNOWN显式表达，不可用成功状态掩盖。
+
+
+### E-56至E-59、E-107验证补充（2026-12-24）
+
+当前mainline移植PR #63 Run `51534341991` / Job `159267925739`精确HEAD 70/70 SUCCESS。首轮旧同步回放测试状态断言不适配U13新增资金事实，已按缺失事实应返回partial修正；数据缺失仍保持UNKNOWN，不伪造资金值。
