@@ -207,7 +207,8 @@ def run_units(uids: list[str], mode: str, force: bool) -> list[dict]:
                                   "error": f"close failed: {type(exc).__name__}: {exc}"})
         receipts.append({k: r.get(k) for k in
                          ("unit_id", "status", "written", "coverage",
-                          "published_to_pool", "consumed_facts", "reason", "error")})
+                          "published_to_pool", "consumed_facts", "reason", "error",
+                          "error_type", "error_frame")})
         print(f"[{now_iso()}] {uid}: {r.get('status')}", flush=True)
     return receipts
 
