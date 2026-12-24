@@ -5,6 +5,7 @@ on:
     branches:
       - gpt/pre-layout-radar-u28-20261223
       - gpt/u28-watchdog-data-ready-20261223
+      - gpt/watchdog-unit-order-mainline-20261224
   pull_request:
     branches:
       - main
