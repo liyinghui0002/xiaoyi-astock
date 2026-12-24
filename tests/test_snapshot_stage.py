@@ -22,7 +22,7 @@ class SnapshotStageTests(unittest.TestCase):
             put("units/u26_learning/state.sqlite")
             put("units/u26_learning/config.json", "{}")
             put("units/u26_learning/cases.jsonl", '{"key":"u01:000001:2026-12-22"}')
-            put("units/u26_learning/test/cases.jsonl", '{"key":"test-only"}\\n')
+            put("units/u26_learning/test/cases.jsonl", '{"key":"test-only"}')
             put("units/u08_position_t/state.sqlite", "private holdings")
             put("units/u01_leader/state.sqlite")
 
