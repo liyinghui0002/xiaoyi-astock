@@ -101,3 +101,11 @@ Issue #68的复核确认：公共facts已有kind/data_date/collected_at/source_t
 3. 测试必须用真实JSON解析异常验证，而不是只用自定义ValueError替代。
 4. 新诊断字段合并main并在生产新回执中出现之前，历史故障根因仍标UNKNOWN。
 
+
+
+## 10. 追平当前main后的精确HEAD复验（2026-12-24）
+- 为避免只保留旧PR树覆盖主线文档，先读取main与PR #70完整Git tree；对`PROGRESS.md`和`docs/blueprint.md`做内容合并，其余PR改动文件按PR tree逐项叠加到当前main tree。
+- 双父同步commit：`65f7a18b992bb0d3f500ba4d26eeb145eddb21c9`；父提交分别为旧PR HEAD `a417741bc687865faa901f9d4ae57829a51bbe94`与main `7b2f7ab75f738eb579b4a881b3fdb80794db387e`。
+- Git compare确认main为祖先（ahead 24 / behind 0）；Actions Run `51583188884` / Job `159430060992`对精确HEAD执行60项测试，日志为`Ran 60 tests`、`OK`。
+- 经验：文档路径重叠时不能直接选PR版本或main版本；应以当前main tree为底，逐路径叠加代码改动，对共享文档做内容级合并，并用双父commit保留历史关系。
+- 状态边界：PR仍Open、未合并、无独立Review；CI通过不等于生产验证。U01/U02/U03历史JSONDecodeError仍UNKNOWN，待修复进入main后取得新生产回执。

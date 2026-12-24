@@ -548,3 +548,10 @@
 - 回归测试将普通ValueError改为真实`json.loads("{")`触发的JSONDecodeError，确保不会错误选中stdlib decoder帧。
 - 精确代码HEAD `8f2c4635497f2dc2aefa2434d850f375c0cf8264`：Run `51559512109` / Job `159350968351`，60 tests SUCCESS。
 - 此修复仍在PR #70分支，未合并main；U01/U02/U03生产JSONDecodeError根因仍UNKNOWN，需合并上线后取得新的生产回执才能定位。
+
+
+### 2026-12-24 20:17｜PR #70追平当前main与精确HEAD复验
+- 已基于main `7b2f7ab75f738eb579b4a881b3fdb80794db387e`重建PR #70树，保留双方`PROGRESS.md`、`docs/blueprint.md`内容及PR全部代码/测试文件；双父同步提交：`65f7a18b992bb0d3f500ba4d26eeb145eddb21c9`。
+- Compare确认main为该提交祖先：ahead 24 / behind 0；PR仍Open，未合并，Review列表为空。
+- 精确HEAD Actions Run `51583188884` / Job `159430060992` SUCCESS；日志明确`Ran 60 tests`、`OK`。
+- 此回执只证明分支代码/测试在当前main基线通过，不代表Review批准、合并或U01/U02/U03生产根因已解决；下一步按依赖同步PR #69，并等待独立Review。
