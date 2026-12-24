@@ -87,3 +87,9 @@
 - 新增Content-Type回归测试；D1解析/schema测试共8项，D2 afterhours liveness测试共8项。
 - 代码/测试精确HEAD：eb9f17c5bf8a817589cac127056afce2c6684fca；Actions Run 51577927235 / Job 159412476758 SUCCESS，68 tests OK。
 - PR #73仍Open/Ready for review/未合并，生产回执待验收。
+
+
+## 10. 最终状态复核
+- 当前PR #73代码/测试HEAD `eb9f17c5bf8a817589cac127056afce2c6684fca`，Run `51577927235` / Job `159412476758` SUCCESS，68 tests OK；日志确认D1解析/Schema 8项、D2 afterhours 8项全部通过。
+- PR最新分支HEAD `d0d4c85ef8c28168d5258f841f0a3a16e239590b`仅有PROGRESS/ERRORS/学习文档更新；PR Open/Ready for review、未合并。
+- 生产schedule/afterhours回执与runtime-data输出仍待真实主线运行验收；未触发生产补跑、未修改cron/Secret/策略。
