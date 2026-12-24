@@ -1,4 +1,7 @@
 name: independent-unit-tests
+# One-time public source probe is opt-in by commit marker and does not gate unit availability.
+# Re-run full unit suite after global ERRORS identifier migration.
+# Provider history-depth probes request up to 120 rows, without production writes.
 
 on:
   workflow_dispatch:
@@ -7,6 +10,11 @@ on:
       - "core/**"
       - "units/**"
       - "tests/**"
+      - "PROGRESS.md"
+      - "ERRORS.md"
+      - "README.md"
+      - "docs/**"
+      - "**/*.md"
       - "registry.py"
       - "docs/**"
       - "**/*.md"
@@ -14,6 +22,9 @@ on:
   push:
     branches:
       - "gpt/independent-unit-optimization-20261223"
+      - "gpt/u13-u14-data-evidence-20261223"
+      - "gpt/pr49-u13-u14-final-20261223"
+      - "gpt/pr49-u13-u14-parent-refresh-20261223"
     paths:
       - "core/**"
       - "units/**"
@@ -35,3 +46,61 @@ jobs:
           python-version: "3.12"
       - name: Run isolated unit tests
         run: python3 -m unittest discover -s tests -v
+      - name: Probe U13/U14 public data providers (one-time, best-effort)
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[source-probe]')
+        run: |
+          python3 - <<'PY'
+          from urllib.parse import urlencode
+          from core.clock import today_str
+          from core.httputil import fetch_json
+          from core.sources import (EASTMONEY_FLOW_FIELDS, EASTMONEY_FLOW_URL,
+                                    eastmoney_stock_moneyflow, sina_kline, sina_moneyflow_rank, sina_stock_moneyflow_history)
+
+          probes = (
+              ("eastmoney_daily_fund_flow",
+               lambda: eastmoney_stock_moneyflow("sh600000", limit=120, as_of=today_str())),
+              ("sina_daily_kline",
+               lambda: sina_kline("sh600000", datalen=120, scale=240)),
+              ("sina_moneyflow_rank",
+               lambda: sina_moneyflow_rank(num=5)),
+              ("sina_moneyflow_history",
+               lambda: sina_stock_moneyflow_history("sh600000", limit=120)),
+          )
+          for name, call in probes:
+              try:
+                  rows = call()
+                  print(f"{name}_status={'ok' if rows else 'empty'}")
+                  print(f"{name}_rows={len(rows)}")
+                  if rows:
+                      print(f"{name}_first_date={rows[0].get('data_date') or rows[0].get('day')}")
+              except Exception as exc:
+                  print(f"{name}_status=unavailable")
+                  print(f"{name}_error_type={type(exc).__name__}")
+                  print(f"{name}_error_detail={str(exc)[:240]}")
+                  if name == "eastmoney_daily_fund_flow":
+                      try:
+                          params = {"secid": "1.600000", "klt": "101", "lmt": "120",
+                                    "fields1": "f1,f2,f3,f7", "fields2": EASTMONEY_FLOW_FIELDS,
+                                    "ut": "b2884a393a59ad64002292a3e90d46a5"}
+                          for host in ("https://push2his.eastmoney.com", "https://push2.eastmoney.com"):
+                              try:
+                                  raw = fetch_json(host + "/api/qt/stock/fflow/daykline/get?" + urlencode(params),
+                                                   headers={"Referer": "https://data.eastmoney.com/",
+                                                            "User-Agent": "Mozilla/5.0"},
+                                                   timeout=6, retries=1)
+                                  lines = ((raw.get("data") or {}).get("klines") or [])
+                                  print(f"eastmoney_host={host}_status={'ok' if lines else 'empty'}")
+                                  print(f"eastmoney_host={host}_row_count={len(lines)}")
+                                  if lines:
+                                      print(f"eastmoney_host={host}_field_count={len(lines[0].split(','))}")
+                                      print(f"eastmoney_host={host}_first_line={lines[0]}")
+                              except Exception as host_exc:
+                                  print(f"eastmoney_host={host}_status=unavailable")
+                                  print(f"eastmoney_host={host}_error={type(host_exc).__name__}:{str(host_exc)[:160]}")
+                      except Exception as raw_exc:
+                          print(f"eastmoney_raw_probe_error={type(raw_exc).__name__}:{str(raw_exc)[:160]}")
+          PY
+
+# Re-run after restoring U13/U14 producer implementation and README coverage wording.
+
+# Re-run documentation contract after adding explicit non-global-gate wording.
