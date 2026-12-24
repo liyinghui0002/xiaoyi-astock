@@ -536,3 +536,9 @@
 - 当前PR #42 HEAD `011104f29d7bfd0c38b0c23021949520f629c27b`相对main `93abf28972349678691e37d002ee9609eb092d45`为235 ahead / 26 behind。按共同merge-base逐路径比较：main近26个提交触及15个路径，PR #42涉及66个路径，只有`ERRORS.md`、`PROGRESS.md`、`README.md`三处重叠；其余63个PR路径为非重叠候选。
 - 发现真实编号冲突：PR #42的`docs/error-id-registry.md`将E-54分配给U10历史ReplayContext问题，而当前main的`ERRORS.md`已将E-54用于2026-12-23 schedule丢失/watchdog问题。不得直接把父分支ERRORS/registry覆盖到main；须先完成全局错误编号三方协调，再同步其余文件。
 - 已在PR #42追加审查评论（comment 8045222985），未强推、未合并、未改生产配置。该父线仍是PR #51/#52/#55/#56的共同依赖；T2/T3等待父线安全刷新后再做child-only diff与最终SHA精确验证。
+
+
+## T5主舱文档最终追平回执｜2026-12-25
+
+- ai-cloud-workstation主舱PR #136在前次回执后因main继续推进，再次采用非强推双亲提交追平最新main `747185ce086bfb83fd90938cb62781500a21cece`；最终PR HEAD `84a08806274b2849905936ac30b6a4e33353be02`，父提交为旧PR HEAD `f325fff60bf7bc4dc533ef85ca024de97d8cabea` + 最新main。
+- 最终compare 13 ahead / 0 behind，唯一差异仍是 `docs/28_UNIT_LIGHTWEIGHT_COORDINATION_ASSESSMENT_20261223.md`（184行）。PR保持Draft/Open/未合并；未改A股生产代码/运行态。
