@@ -27,7 +27,7 @@
 | M8 时段观察单元 U15–U22 | ✅ 完成 | 2026-12-21 | 各时段独立（见 21:50 验证记录） |
 | M9 复盘/学习/通知 U23–U27 | ✅ 完成 | 2026-12-21 | 复盘只读共享池 outputs，不直连私有库（见 22:05 验证记录） |
 | M10 部署调度层（外部闹钟+状态中转） | ✅ 完成 | 2026-12-21 | GitHub Actions 按时段分组触发；runtime-data 分支中转状态；U08 永不上公共 Runner；见 docs/deployment.md |
-| M11 公共事实身份与单元消费回执（G3最小闭环） | 🟡 分支实现候选 | 2026-12-24 | 稳定 fact_id + 内容 fact_version；UnitBase分析期间追踪消费引用；run_group回执透传；旧事实读取时兼容补ID、不改写历史文件；另保留脱敏error_frame；PR #70 CI待回执 |
+| M11 公共事实身份与单元消费回执（G3最小闭环） | 🟡 分支实现候选 | 2026-12-24 | 稳定 fact_id + 内容 fact_version；UnitBase分析期间追踪消费引用；run_group回执透传；旧事实读取时兼容补ID、不改写历史文件；另保留脱敏error_frame；PR #70 Ready for review；精确HEAD 8cbb83 Run 51556746538，60/60通过 |
 
 ## 三、27个正式单元 + U28研究单元状态表
 
@@ -503,7 +503,7 @@
   3. UnitBase只在`analyze()`范围追踪，单元回执与run_group公开CI回执携带`consumed_facts`；时段跳过保持空数组。
   4. 旧事实在内存中补身份，不回写/迁移历史文件；保留ReplayContext as-of读取路径。
 - 复核边界：没有读取/写入U08私有数据；没有改GROUPS、SCHEDULE_MAP、cron、策略阈值、评分权重或通知；没有改变单元独立运行和异常隔离。
-- 当前状态：代码与测试已写入分支并回读；等待PR CI。未合并main、未生产运行、未证明所有单元都已开始消费新回执。与PR #69都涉及PROGRESS文档，合并前需要内容级冲突协调。
+- 当前状态：代码与测试已写入分支并回读；PR #70已Ready for review；精确HEAD `8cbb83f1729ed5bf6b37f982af2e185dbf2765b5`对应Run `51556746538` / Job `159341721744`，60/60测试SUCCESS。未合并main、未生产运行、未证明所有单元都已开始消费新回执。与PR #69都涉及PROGRESS文档，合并前需要内容级冲突协调。
 - 经验规则：事实“身份”与“版本”分开；旧数据可兼容读取但不能伪造历史消费记录；只在真实读取发生时写消费引用；事实payload和U08私有状态不得进入治理回执；Replay读取必须继续遵守as-of隔离。
 
 ### 验收点
@@ -521,3 +521,13 @@
 - 新增诊断字段：UnitBase失败回执保留`error_type`与最后异常帧`error_frame={path,function,line}`；路径限制为仓库相对路径，仓库外仅保留basename；不把完整traceback写入公开group receipt。run_group透传这两个脱敏字段。
 - 新增测试覆盖异常帧脱敏及run_group透传。此代码只在PR #70分支，未合入main；不能声称生产故障已被修复。下次相同失败发生在合并上线后，才可用新error_frame区分真实报错文件/函数/行号。
 - 未改业务策略、行情源行为、调度顺序；未触碰U08。U01/U02/U03根因均继续标记UNKNOWN，待新回执证据，不阻塞G3和其他任务。
+
+
+### 14.2 认领主线与父PR状态同步（2026-12-24 17:37）
+
+- #69：Ready/open/mergeable=true，精确HEAD `7fd82a41e3748ba02a2573023d2bb15a460eb741`，Run `51555637731` / Job `159338081104`，56/56 SUCCESS；等待Review，未合并。
+- #62：已从Draft转Ready for review；精确HEAD `7db01d098774ab424ace29c62648199ec2586dd5`，Run `51536906806` / Job `159276252825`，53/53 SUCCESS。改动仅增加U26正式cases.jsonl快照白名单；测试确认不包含test案例和U08私有目录。
+- #63：已从Draft转Ready for review；精确HEAD `10c745dd0d7b9b88ac0e2cd221346293ced09e9d`，Run `51536933371` / Job `159276340559`，70/70 SUCCESS。审阅U13时间窗/来源回退与UNKNOWN语义、U14显式失败事实及限量轮转日K；仍需真实供应商长期可用性/生产覆盖验收。
+- #70：已Ready for review；精确HEAD `8cbb83f1729ed5bf6b37f982af2e185dbf2765b5`，Run `51556746538` / Job `159341721744`，60/60 SUCCESS。尚未合并main或生产验收。
+- #64/#66仍依赖#63，#65依赖#62，#67独立但与#59去重；这些子PR仍Draft。所有PR均未合并，当前未见Review记录。
+- Ready状态只表示可以进入Review，不表示批准/合并；CI、Review、main合入、生产运行、runtime-data跨workflow恢复仍分别验收。
