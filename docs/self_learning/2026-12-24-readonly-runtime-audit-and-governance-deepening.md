@@ -41,6 +41,13 @@
 - D8 U28宽基观察：market_history有累积而broad_events/queue为0，当前先标warming_up/insufficient_history，不以零事件直接判失败。
 - D9文档时区：当前代码统一Asia/Shanghai；本轮后续新增文档统一该口径，历史旧记录不追溯性改写。
 
+### D2 / E-56：afterhours有效回执判定（P0，候选修复）
+
+- 现有catchup_plan已有15:10–23:59 afterhours窗口，但旧逻辑对普通afterhours回执采用“存在即算完成”，不足以证明U22/U23/U26/U27当日输出有效。
+- 新增_afterhours_observation_complete，要求normal模式、四个单元均success，并且各自latest.json的data_date/day与当日一致；watchdog补跑和afterhours直跑共用。
+- 新增6项回归测试覆盖单元失败、陈旧输出、test模式、陈旧回执继续补跑和有效回执抑制重复补跑。
+- 当前仍为PR候选，精确HEAD Actions尚待回执；GitHub schedule事件本身可能丢失，未授权外部触发器，不擅改cron/Secret。
+
 ## 4. 治理深化路线（非中央业务门禁）
 
 1. 调度清单：unit/group/cycle/cron/事实输入/输出/隐私标记/预期窗口可机器读取，并检查workflow与SCHEDULE_MAP漂移。
