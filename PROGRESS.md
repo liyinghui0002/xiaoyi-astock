@@ -527,3 +527,10 @@
 - 首次CI发现测试错误地导入不存在的`ROOT`常量；根据精确Job日志修正为从测试文件位置解析仓库根目录。
 - PR #71当前代码HEAD `ef5dad95853fcb5dba6fb8c9eb780d4ee754cb86`，Run `51567508065` / Job `159377729586`，58 tests SUCCESS。PR Open/Ready/mergeable，未合并。
 - 本项只增加测试和触发路径，不改变生产执行、cron、策略、通知或U08。
+
+
+## 2026-12-24｜OPS-RECEIPT-001主线同步与精确HEAD复验
+
+- PR #71当前HEAD `7835bd5637da6405bd5b867849f5df574b2e6d61`，已non-force同步当前main `7b2f7ab75f738eb579b4a881b3fdb80794db387e`；compare 6 ahead / 0 behind，Ready/Open/mergeable=true，未合并。
+- 精确HEAD Run `51574185210` / Job `159399981132` SUCCESS，58/58测试通过；覆盖回执分类、continue_now、必填字段、CLI输出与安全边界。
+- 实际入口为 `python3 ci/receipt_progress.py <receipt.json>`；当前只证明项目级CLI/测试可用，不证明ChatGPT平台全局hook或跨平台后台dispatcher已接通。无生产cron、通知、U08数据或交易策略改动。
