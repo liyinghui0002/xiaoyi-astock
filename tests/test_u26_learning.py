@@ -125,6 +125,29 @@ class U26LearningTests(unittest.TestCase):
             source = (root / "units" / filename).read_text(encoding="utf-8")
             self.assertIn('"public_boxes": pool.public_boxes(', source, filename)
 
+    def test_expired_pick_date_is_terminal_and_not_revisited_forever(self):
+        record = output_record("u01_leader", "sh600000", ["recommend"])
+        def read_history(uid, mode="normal"):
+            return [record] if uid == "u01_leader" else []
+        stock_bars = bars(start="2026-02-01", count=61)
+        stock_fact = {
+            "kind": "market_kline_daily_sh600000", "data_date": stock_bars[-1]["day"],
+            "collected_at": "2026-04-02T16:00:00+08:00", "payload": stock_bars,
+        }
+        def read_fact(kind, mode="normal"):
+            return stock_fact if kind == "market_kline_daily_sh600000" else None
+        with patch("units.u26_learning.pool.read_output_history", side_effect=read_history), \
+             patch("units.u26_learning.facts.read_fact", side_effect=read_fact):
+            first = self.unit.analyze({"params": self.unit.params})
+            second = self.unit.analyze({"params": self.unit.params})
+        lines = self.path.read_text(encoding="utf-8").splitlines()
+        case = json.loads(lines[-1])
+        self.assertEqual(len(lines), 1)
+        self.assertEqual(case["case_status"], "unavailable")
+        self.assertEqual(case["outcomes"]["3"]["reason"], "pick_date_outside_retained_history_window")
+        self.assertEqual(second["coverage"]["pending_revisited"], 0)
+        self.assertEqual(second["coverage"]["unavailable_cases"], 0)
+
     def test_pending_case_is_revisited_append_only_when_more_bars_arrive(self):
         record = output_record("u01_leader", "sh600000", ["recommend"])
         def read_history(uid, mode="normal"):
