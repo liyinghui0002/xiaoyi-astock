@@ -321,3 +321,13 @@
 - **验证状态**：代码写入候选分支后，须回读精确HEAD并以Actions Run/Job为准；本地未执行，PR CI尚未回执时标记PENDING，不得写成已修复上线。
 - **防复发**：所有数据源解析错误必须在适配层归一成FetchError；单元只处理业务级降级，不直接捕获JSON库异常。错误分类区分network/http/empty_response/json_parse/schema_mismatch/field_missing；坏数据不得触发无限重试。
 - **生产边界**：不通过测试分支触发真实生产选股/做T，不修改cron、Secret、阈值或通知外发。
+
+
+## E-56：afterhours分组回执被误当成日终链路完成（2026-12-24）
+
+- **现象**：U22归档、U23日复盘、U26学习、U27简报可能缺少当日有效输出，但watchdog的组级完成判断过于宽松。
+- **根因**：catchup_plan对普通afterhours回执只检查分组存在；没有同时验证四个消费者单元success与outputs/latest.json数据归属日期。分组启动/完成不能等同业务产物完成。
+- **修复候选**：PR #73新增_afterhours_observation_complete；必须四个单元均success且四份最新公开输出data_date/day均等于当日。watchdog补跑和afterhours直跑共用该检查。
+- **回归测试**：新增6项覆盖成功、单元失败、陈旧输出、test模式、陈旧回执触发补跑和当日有效输出停止重复补跑。精确HEAD CI待回执。
+- **防复发**：日终链路按消费者实际输出日期验收；旧日期输出不得冒充今日简报；测试模式不得记为生产完成；schedule事件缺失与业务输出缺失分别记录。
+- **边界**：本修复只改补跑完成判定，不改cron、workflow权限、Secret或外部触发器；GitHub schedule本身被丢弃的风险仍需独立处理。
