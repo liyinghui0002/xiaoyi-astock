@@ -1258,3 +1258,11 @@ U26在已有推荐案例和后续表现追踪基础上，逐步扩展：
 - 案例库为U26私有append-only JSONL；待验证案例后续每次追加revision，旧版本保留；60日结果完成后才标记matured。
 - 共享池只发布案例摘要，不发布完整证据快照；学习结论只供人工复核，不自动修改任何策略规则、评分、阈值或交易行为。
 - 所有公开历史回补标记public_history_reconstruction，不能伪装成系统当时已知；生产持久化仍依赖PR #62快照修复先合并并实际运行验收。
+
+
+## 共享池生命周期箱公开契约（配合U26）
+
+- UnitBase只把单元显式提供的`result.publish`写入共享池，不自动复制`result.boxes`。因此各单元必须主动声明愿意共享的箱体，不能假设本地watch/pending会自动对其他单元可见。
+- `pool.public_boxes`只允许symbol/name/score/reason/evidence/source_ids/source_timestamp/risks/invalid_conditions；不发布raw、不发布私有持仓或单元私有状态。
+- U01/U02/U03/U04/U06/U07显式发布recommend/candidate/watch/pending；U28显式发布recommend/candidate/watch。U26从该公共摘要消费，不读取其他单元私有sqlite。
+- 增加新箱体或新增来源单元时，必须同步更新公共发布白名单、生产者测试和U26消费测试；不得将内部boxes默认全量公开。
