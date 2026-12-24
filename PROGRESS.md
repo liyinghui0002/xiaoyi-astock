@@ -574,4 +574,9 @@
 - runtime-data当日U13输出出现price_vs_vwap_pct=9974.03与10175.3；固定按cum_volume×100换算依赖成交量单位假设，单位错配可能把代理VWAP放大/缩小100倍。
 - 已在PR #63分支增加_validate_price_vs_vwap：对价格、累计成交额、累计成交量做数值/有限/正值校验；偏离绝对值超过±50%标记proxy_outlier并返回UNKNOWN，不进入理由中的偏离数值。
 - coverage新增minute_proxy_outlier；evidence保留单位假设与阈值；不自动修正单位、不用截断值伪装有效值。
-- 新增4项回归测试：正常口径、100倍单位错配、零/负输入、非有限输入。PR #63精确HEAD CI待重新触发；旧HEAD 70/70不能替代新代码验证。
+- 新增4项回归测试：正常口径、100倍单位错配、零/负输入、非有限输入。PR #63最新精确HEAD `feb609d51e7d80af38d3e3cf6ddc76e82ae47b4e`，Run `51577189054` / Job `159410008785` SUCCESS，日志确认75 tests OK；VWAP代理异常值回归已通过。
+
+
+### PR #63 D4最终验证回执（2026-12-24）
+- 精确HEAD `feb609d51e7d80af38d3e3cf6ddc76e82ae47b4e`，Run `51577189054` / Job `159410008785` SUCCESS，日志确认75 tests OK。
+- 供应商成交量单位仍未最终核实；越界代理返回UNKNOWN，不代表真实资金流口径已解决。PR仍Open、未合并、无独立Review。
