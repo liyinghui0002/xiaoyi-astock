@@ -315,7 +315,7 @@
 ## E-108：U26只收推荐且待验证案例不再复核（2026-12-24）
 
 - **现象**：旧U26只采集六个策略单元的recommend；candidate/watch/pending及U28观察未纳入；只用3日近似收益且按K线数组位置而非pick_date精确对齐；pending案例写入后被done集合永久跳过。
-- **根因**：案例键与采集范围仅覆盖推荐列表；结果验证把最新K线位置当作推荐日基准；案例状态没有append-only revision和成熟条件。
-- **修复候选**：扩展recommend/candidate/watch/pending与U28 watch/candidate；按unit/symbol/pick_date去重并合并source_boxes；使用U14逐股日K公共事实精确对齐3/5/10/20/60交易日；记录回撤、破位、相对指数/板块；pending按revision追加复核，60日完成才matured。
+- **根因**：案例键与采集范围仅覆盖推荐列表；结果验证把最新K线位置当作推荐日基准；案例状态没有append-only revision和成熟条件。另发现UnitBase只把result.publish写入共享池，不会自动发布result.boxes；旧六个策略单元的publish字段仅含recommend/candidate，U28才显式含watch，因此U26无法从共享池读到所有生命周期箱。
+- **修复候选**：扩展recommend/candidate/watch/pending与U28 watch/candidate；增加显式pool.public_boxes白名单序列化，由各源单元主动发布经筛选的公开摘要；按unit/symbol/pick_date去重并合并source_boxes；使用U14逐股日K公共事实精确对齐3/5/10/20/60交易日；记录回撤、破位、相对指数/板块；pending按revision追加复核，60日完成才matured。
 - **证据/隔离**：完整证据快照只存U26私有cases.jsonl；共享池只发摘要；U08私有持仓不读；U26不重复直连行情源；缺失事实和市场阶段保持UNKNOWN。
 - **验证**：首轮Run 51535330299 / Job 159271125122：56项中54项通过、2项测试断言失败（箱体顺序非确定、10个未来bar被误认为10日未成熟）；已修正为排序source_boxes，并将未成熟fixture改为9个未来bar；修复后精确HEAD CI待回执。
