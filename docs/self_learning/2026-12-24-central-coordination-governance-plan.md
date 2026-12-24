@@ -58,8 +58,8 @@
 ### 阶段0：在途PR收敛（当前优先）
 重新比较#62/#63/#64/#65/#66/#67与当前main；按依赖拆开审查，不因一个PR卡住其他独立PR。#62先处理持久化；#63提供事实生产者能力；#64基于#63处理watchdog顺序；#65依赖#62；#66依赖#63；#67取代#59旧方向。每个PR核对HEAD、改动文件、冲突、CI、main是否已包含、runtime-data和真实消费回执。
 
-### 阶段1：治理最小可运行骨架
-新增只读manifest + receipt summary CLI/JSON；优先复用现有数据。先用runtime-data样本和合成fixture测试，不等待所有单元升级或真实行情齐全。
+### 阶段1：治理最小可运行骨架（首版已在PR分支实现）
+已新增 `ci/governance_summary.py` 只读CLI/JSON：从现有registry/GROUPS/SCHEDULE_MAP派生manifest，汇总当日CI组回执到单元级，并盘点shared_pool facts元数据；不读取单元SQLite、不读取U08目录、不导出facts payload。缺失的fact_id/fact_version/consumed_fact_ids标UNKNOWN。新增3项测试覆盖单元级失败可见、U08排除、当日日期不冒充已验证新鲜度。精确HEAD `19e20e3d61484cfa07d549e988c6eb4347eb62ca` 的Actions Run `51551991378` / Job `159326040901`全量55项成功。本工具尚未合入main或接入生产workflow。
 
 ### 阶段2：事实血缘和质量标签
 facts渐进补fact_id/version；消费者逐步记录consumed_fact_ids。旧格式继续可读，缺字段UNKNOWN；生产者best-effort前置，失败不阻断无依赖消费者。
