@@ -27,7 +27,7 @@
 | M8 时段观察单元 U15–U22 | ✅ 完成 | 2026-12-21 | 各时段独立（见 21:50 验证记录） |
 | M9 复盘/学习/通知 U23–U27 | ✅ 完成 | 2026-12-21 | 复盘只读共享池 outputs，不直连私有库（见 22:05 验证记录） |
 | M10 部署调度层（外部闹钟+状态中转） | ✅ 完成 | 2026-12-21 | GitHub Actions 按时段分组触发；runtime-data 分支中转状态；U08 永不上公共 Runner；见 docs/deployment.md |
-| M11 公共事实身份与单元消费回执（G3最小闭环） | 🟡 分支实现候选 | 2026-12-24 | 稳定 fact_id + 内容 fact_version；UnitBase分析期间追踪消费引用；run_group回执透传；旧事实读取时兼容补ID、不改写历史文件；PR/CI待验证 |
+| M11 公共事实身份与单元消费回执（G3最小闭环） | 🟡 分支实现候选 | 2026-12-24 | 稳定 fact_id + 内容 fact_version；UnitBase分析期间追踪消费引用；run_group回执透传；旧事实读取时兼容补ID、不改写历史文件；另保留脱敏error_frame；PR #70 CI待回执 |
 
 ## 三、27个正式单元 + U28研究单元状态表
 
@@ -511,3 +511,13 @@
 - legacy事实只在读取时计算身份，磁盘原文件不变。
 - 同一轮重复读取去重；ReplayContext读取也能记录；回执不含payload。
 - UnitBase回执和run_group回执都保留消费引用；PR CI通过后再复核生产兼容。
+
+
+### 14.1 生产失败并行复核与安全异常定位补充（2026-12-24）
+
+- main schedule Run `51547929347` / Job `159312569537`（intraday）中U14 success、U13 success，但U01与U02均failed，异常摘要均为`JSONDecodeError: Expecting value: line 1 column 1 (char 0)`；同组其他单元继续执行，runtime-data和Artifact保存成功。
+- main schedule Run `51549712541` / Job `159318481401`（daily）中U03 failed，同样为JSONDecodeError；U04/U05/U07/U10 success，workflow继续保存148个文件和receipt artifact。
+- 较早Run `51527598398` / Job `159245970466`中U03 success。故U03并非每次必现；目前不能把U03/U01/U02三个失败合并推断为同一个数据入口根因。
+- 新增诊断字段：UnitBase失败回执保留`error_type`与最后异常帧`error_frame={path,function,line}`；路径限制为仓库相对路径，仓库外仅保留basename；不把完整traceback写入公开group receipt。run_group透传这两个脱敏字段。
+- 新增测试覆盖异常帧脱敏及run_group透传。此代码只在PR #70分支，未合入main；不能声称生产故障已被修复。下次相同失败发生在合并上线后，才可用新error_frame区分真实报错文件/函数/行号。
+- 未改业务策略、行情源行为、调度顺序；未触碰U08。U01/U02/U03根因均继续标记UNKNOWN，待新回执证据，不阻塞G3和其他任务。
