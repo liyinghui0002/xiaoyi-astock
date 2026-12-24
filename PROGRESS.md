@@ -529,3 +529,10 @@
 - **T5｜28单元轻量中央协调评估：文档交付并刷新完成。** 主舱PR #136分支以非强推双亲提交 `f325fff60bf7bc4dc533ef85ca024de97d8cabea`刷新到ai-cloud-workstation main `5f67380dcd9c3d2595ad8878d5c0331e7e49ebeb`；compare 12 ahead/0 behind，唯一差异为评估文档 `docs/28_UNIT_LIGHTWEIGHT_COORDINATION_ASSESSMENT_20261223.md`（184行），未带回旧任务板删除。PR仍Draft/Open、未合并。原则：只读状态对账、跨执行者任务claim幂等、资源级写入串行化；禁止中央评分/推荐/否决/全局门禁。
 
 **本轮结论：T4评审阶段与T5评估文档阶段已交付；T1待2026-12-25生产回执；T2/T3代码复核已完成但受PR #42父线分叉阻塞，均未合并/部署。所有已验证、待验收与未实现边界如上区分。**
+
+
+## T2/T3父线同步阻塞根因补充｜2026-12-25
+
+- 当前PR #42 HEAD `011104f29d7bfd0c38b0c23021949520f629c27b`相对main `93abf28972349678691e37d002ee9609eb092d45`为235 ahead / 26 behind。按共同merge-base逐路径比较：main近26个提交触及15个路径，PR #42涉及66个路径，只有`ERRORS.md`、`PROGRESS.md`、`README.md`三处重叠；其余63个PR路径为非重叠候选。
+- 发现真实编号冲突：PR #42的`docs/error-id-registry.md`将E-54分配给U10历史ReplayContext问题，而当前main的`ERRORS.md`已将E-54用于2026-12-23 schedule丢失/watchdog问题。不得直接把父分支ERRORS/registry覆盖到main；须先完成全局错误编号三方协调，再同步其余文件。
+- 已在PR #42追加审查评论（comment 8045222985），未强推、未合并、未改生产配置。该父线仍是PR #51/#52/#55/#56的共同依赖；T2/T3等待父线安全刷新后再做child-only diff与最终SHA精确验证。
