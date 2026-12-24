@@ -310,3 +310,12 @@
 - **修复方案**：沿用现有快照流程，仅为 `u26_learning` 增加 `cases.jsonl`；不复制 `test/cases.jsonl`；继续排除 `u08_position_t`；补隔离测试，并接入现有 PR 测试 workflow 的路径触发。
 - **验证边界**：本条登记的是已复核根因与修复候选。只有新增测试在PR精确HEAD通过，且后续 runtime-data 实际回读存在正式案例文件，才能分别标记代码测试通过、生产跨workflow持久化通过。
 - **防复发**：新增任何单元生产侧文件时，必须同步检查 snapshot allowlist、测试/私有数据排除边界、restore/save 两端以及跨workflow回读；不能仅验证单次本地文件存在。
+
+
+## E-108：U26只收推荐且待验证案例不再复核（2026-12-24）
+
+- **现象**：旧U26只采集六个策略单元的recommend；candidate/watch/pending及U28观察未纳入；只用3日近似收益且按K线数组位置而非pick_date精确对齐；pending案例写入后被done集合永久跳过。
+- **根因**：案例键与采集范围仅覆盖推荐列表；结果验证把最新K线位置当作推荐日基准；案例状态没有append-only revision和成熟条件。
+- **修复候选**：扩展recommend/candidate/watch/pending与U28 watch/candidate；按unit/symbol/pick_date去重并合并source_boxes；使用U14逐股日K公共事实精确对齐3/5/10/20/60交易日；记录回撤、破位、相对指数/板块；pending按revision追加复核，60日完成才matured。
+- **证据/隔离**：完整证据快照只存U26私有cases.jsonl；共享池只发摘要；U08私有持仓不读；U26不重复直连行情源；缺失事实和市场阶段保持UNKNOWN。
+- **验证**：新增U26多箱、U28、pick_date对齐、收益/回撤、相对指数、pending revision回归测试；当前精确HEAD CI待回执。
