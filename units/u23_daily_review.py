@@ -146,7 +146,7 @@ class U23DailyReview(UnitBase):
             "risks": [f"风险重叠：{overlaps}"] if overlaps else [],
             "invalid_conditions": ["没有前一交易日记录时delta为UNKNOWN，不按0处理"],
         }
-        status = "success" if stats else "partial"
+        status = "success" if any(stat["runs_today"] for stat in stats) else "partial"
         return {
             "status": status, "boxes": {"raw": raw + [{**summary, "box": "raw"}], "watch": [summary]},
             "coverage": coverage,
