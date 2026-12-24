@@ -567,4 +567,4 @@
 - PR #65依赖#62，父分支更新后子PR base需同步；不得绕过父依赖直接合并。
 
 ### U26案例持久化父线最新验证补录
-- 父PR #62最新文档HEAD `da7ed943c51d362e225178e5ea2a0ce89e85dc39`，前序代码/文档精确HEAD CI分别53 tests SUCCESS；该父线仍Open/未合并，正式runtime-data案例恢复待真实U26运行。
+- 父PR #62最新文档HEAD `da7ed943c51d362e225178e5ea2a0ce89e85dc39`；PR #65同步HEAD `53d57edb5712078c839195be1b6561302414cdd5` Run `51585106119` / Job `159436471196` SUCCESS，60 tests OK。父线仍Open/未合并，正式runtime-data案例恢复待真实U26运行。
