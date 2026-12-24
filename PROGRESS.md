@@ -615,3 +615,11 @@
 - 另行读取旧PR #59：open、Draft、merged=false、mergeable=false；其head为83e633b6c030672fbe770d8b5fc163c52fab4438。相对当前main HEAD 76e69a40d9d3224a066ff68ab57cfed49f5ae602，compare状态diverged，ahead 24 / behind 3。
 - #59与当前PR #67的改动文件有9个共同路径（core/notifications.py、ci/process_notifications.py、ci/run_group.py、units/u27_display.py、两个通知workflow/测试相关文件、PROGRESS.md、ERRORS.md、docs/blueprint.md等）；#67基于当前main，当前head 866bc04，CI 68/68 SUCCESS，仍Draft且默认关闭。
 - 因此#67是当前主线移植候选，#59是旧父线重复候选；保持#59不合并、不重复部署，不擅自关闭旧PR。合并前仍应人工审查#67与#59差异，确保只保留一条worker和一套outbox链路。
+
+
+### 14.10 自动续接复核（2026-12-24 17:26，北京时间）
+- PR #69精确HEAD `ea3b663bdd1fc55bb39f39cf434cb43403965f80`；open、Ready（draft=false）、merged=false、mergeable=true；无已提交Review、无inline review comments、无requested reviewers。该精确HEAD的unit-tests Run `51554707154` / Job `159334970959` SUCCESS（56 tests / OK，见Job日志链接）。
+- PR #62–#67均open、未合并、Draft、mergeable=true、无review提交/请求审查人。精确HEAD与CI：#62 `7db01d0` Run `51536906806` SUCCESS；#63 `10c745d` Run `51536933371` SUCCESS；#64 `49845ca` Run `51537279692`及重复触发Run `51537275705`均SUCCESS；#65 `8f18564` Run `51538752291` SUCCESS（push事件）；#66 `1aa61f7` Run `51538827774` SUCCESS（push事件）；#67 `866bc04` Run `51538398851`及重复触发Run `51538396150`均SUCCESS。历史#66较早失败Run `51538669374`对应旧提交 `8349f15`，不是当前PR HEAD；不得将旧提交失败冒充当前HEAD失败。当前精确HEAD检查均为completed/success。
+- 依赖图复核：#62、#63、#67直接基于main；#64、#66以#63分支为base，需#63先行；#65以#62分支为base，需#62先行。#67仍需与旧#59做实现去重，默认通知关闭。上述PR均无Review，不因mergeable=true视为批准。
+- Issue #68仍open、assignees为空；认领通过既有评论留痕（非正式assignee）。最新评论回执时间17:25:03，已包含#69精确HEAD与Run 51554707154 / Job 159334970959、56/56成功证据。
+- 本轮未发现当前精确HEAD失败CI，无需重跑；历史U03 JSONDecodeError仍单独待定位。未合并PR、未改变生产策略/阈值/cron/Secret、未启用真实通知、未触碰U08。PR分支CI成功不等于已合并、生产运行或跨workflow恢复验证。
