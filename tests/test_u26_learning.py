@@ -114,6 +114,17 @@ class U26LearningTests(unittest.TestCase):
         # Shared pool gets a summary, not the full private evidence snapshot.
         self.assertNotIn("evidence_snapshot", result["boxes"]["watch"][0]["evidence"])
 
+    def test_source_units_explicitly_publish_lifecycle_boxes(self):
+        root = Path(__file__).resolve().parents[1]
+        units = [
+            "u01_leader.py", "u02_second_leader.py", "u03_old_leader.py",
+            "u04_ambush.py", "u06_demon_radar.py", "u07_omission_scan.py",
+            "u28_pre_layout.py",
+        ]
+        for filename in units:
+            source = (root / "units" / filename).read_text(encoding="utf-8")
+            self.assertIn('"public_boxes": pool.public_boxes(', source, filename)
+
     def test_pending_case_is_revisited_append_only_when_more_bars_arrive(self):
         record = output_record("u01_leader", "sh600000", ["recommend"])
         def read_history(uid, mode="normal"):
