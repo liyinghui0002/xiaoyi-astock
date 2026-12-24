@@ -149,7 +149,10 @@ class U25MonthlyReview(UnitBase):
                 "confirmation_rate": round(confirmed / reviewed, 4) if reviewed else None,
             })
 
-        min_samples = max(1, int(ctx["params"].get("min_version_samples", 20)))
+        try:
+            min_samples = max(1, int(ctx["params"].get("min_version_samples", 20)))
+        except (TypeError, ValueError):
+            min_samples = 20
         version_samples: dict[str, int] = defaultdict(int)
         for (_, unit, version), values in performance.items():
             version_samples[f"{unit}@{version}"] += len(values.get("60_ret", []))
