@@ -9,10 +9,11 @@ from core.ai_feedback import FeedbackConflictError, append_feedback, read_feedba
 def sample(**updates):
     record = {
         "feedback_id": "model-a-u01-20261223-0001",
+        "ai_id": "model-a",
         "provider": "example-provider",
         "model": "model-a",
         "model_version": "2026-12",
-        "unit_id": "U01",
+        "unit_id": "u01_leader",
         "unit_run_id": "run-model-a-u01-001",
         "strategy_version": "u01-v2.0",
         "as_of": "2026-12-22T15:00:00+08:00",
@@ -36,29 +37,29 @@ class AIFeedbackTests(unittest.TestCase):
     def test_append_and_read_preserve_independent_unit_outputs(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "u26" / "multi_ai_selection_pool.jsonl"
-            append_feedback(path, sample())
-            append_feedback(path, sample(unit_id="U03", feedback_id="model-a-u03-001"))
+            append_feedback(path, sample(), authenticated_ai_id="model-a")
+            append_feedback(path, sample(unit_id="u03_old_leader", feedback_id="model-a-u03-001"), authenticated_ai_id="model-a")
             rows = read_feedback(path)
             self.assertEqual(len(rows), 2)
             self.assertEqual(rows[0]["raw_opinion"], sample()["raw_opinion"])
-            self.assertEqual(rows[0]["unit_id"], "U01")
+            self.assertEqual(rows[0]["unit_id"], "u01_leader")
             self.assertEqual(rows[0]["selection_output"], sample()["selection_output"])
-            self.assertEqual(read_feedback(path, unit_id="U03")[0]["unit_id"], "U03")
+            self.assertEqual(read_feedback(path, unit_id="u03_old_leader")[0]["unit_id"], "u03_old_leader")
             self.assertEqual(len(rows[0]["content_sha256"]), 64)
 
     def test_identical_retry_is_idempotent(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "pool.jsonl"
-            self.assertEqual(append_feedback(path, sample())["status"], "appended")
-            self.assertEqual(append_feedback(path, sample())["status"], "duplicate")
+            self.assertEqual(append_feedback(path, sample(), authenticated_ai_id="model-a")["status"], "appended")
+            self.assertEqual(append_feedback(path, sample(), authenticated_ai_id="model-a")["status"], "duplicate")
             self.assertEqual(len(read_feedback(path)), 1)
 
     def test_conflicting_retry_never_overwrites_original(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "pool.jsonl"
-            append_feedback(path, sample())
+            append_feedback(path, sample(), authenticated_ai_id="model-a")
             with self.assertRaises(FeedbackConflictError):
-                append_feedback(path, sample(raw_opinion="被改写的原始意见"))
+                append_feedback(path, sample(raw_opinion="被改写的原始意见"), authenticated_ai_id="model-a")
             rows = read_feedback(path)
             self.assertEqual(len(rows), 1)
             self.assertEqual(rows[0]["raw_opinion"], sample()["raw_opinion"])
@@ -67,32 +68,32 @@ class AIFeedbackTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "pool.jsonl"
             with self.assertRaises(ValueError):
-                append_feedback(path, sample(unit_id=""))
+                append_feedback(path, sample(unit_id=""), authenticated_ai_id="model-a")
             with self.assertRaises(ValueError):
-                append_feedback(path, sample(user_recommendation={"action": "buy"}))
+                append_feedback(path, sample(user_recommendation={"action": "buy"}), authenticated_ai_id="model-a")
             with self.assertRaises(ValueError):
-                append_feedback(path, sample(output_scope="user_recommendation"))
+                append_feedback(path, sample(output_scope="user_recommendation"), authenticated_ai_id="model-a")
             self.assertFalse(path.exists())
 
     def test_u26_test_and_normal_ledgers_are_separate(self):
         with tempfile.TemporaryDirectory() as tmp:
             test_unit = U26Learning(mode="test")
             test_unit.dir = Path(tmp)
-            test_unit.submit_ai_feedback(sample())
+            test_unit.submit_ai_feedback(sample(), authenticated_ai_id="model-a")
             self.assertTrue((Path(tmp) / "multi_ai_selection_pool.test.jsonl").exists())
             self.assertFalse((Path(tmp) / "multi_ai_selection_pool.jsonl").exists())
             normal_unit = U26Learning(mode="normal")
             normal_unit.dir = Path(tmp)
-            normal_unit.submit_ai_feedback(sample())
+            normal_unit.submit_ai_feedback(sample(), authenticated_ai_id="model-a")
             self.assertTrue((Path(tmp) / "multi_ai_selection_pool.jsonl").exists())
-            self.assertEqual(len(normal_unit.read_ai_feedback(unit_id="U01")), 1)
+            self.assertEqual(len(normal_unit.read_ai_feedback(unit_id="u01_leader")), 1)
 
 
     def test_tampered_feedback_is_rejected_on_read(self):
         import json
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "pool.jsonl"
-            append_feedback(path, sample())
+            append_feedback(path, sample(), authenticated_ai_id="model-a")
             row = json.loads(path.read_text(encoding="utf-8").splitlines()[0])
             row["raw_opinion"] = "被篡改但保留旧摘要"
             path.write_text(json.dumps(row, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -103,12 +104,12 @@ class AIFeedbackTests(unittest.TestCase):
         import json
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "pool.jsonl"
-            append_feedback(path, sample())
+            append_feedback(path, sample(), authenticated_ai_id="model-a")
             row = json.loads(path.read_text(encoding="utf-8").splitlines()[0])
             row["raw_opinion"] = "被篡改但保留旧摘要"
             path.write_text(json.dumps(row, ensure_ascii=False) + "\n", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "content hash mismatch"):
-                append_feedback(path, sample())
+                append_feedback(path, sample(), authenticated_ai_id="model-a")
             self.assertEqual(len(path.read_text(encoding="utf-8").splitlines()), 1)
 
 
