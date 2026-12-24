@@ -28,7 +28,12 @@ class AfterhoursLivenessTests(unittest.TestCase):
             folder = self.root / "data" / "shared_pool" / "outputs" / uid
             folder.mkdir(parents=True, exist_ok=True)
             payload = {"unit_id": uid, "data_date": data_date, "payload": {"day": data_date}}
+            if uid == "u27_display":
+                payload["payload"]["brief_file"] = "reports/daily_brief_test.md"
             (folder / "latest.json").write_text(json.dumps(payload), encoding="utf-8")
+        brief = self.root / "reports" / "daily_brief_test.md"
+        brief.parent.mkdir(parents=True, exist_ok=True)
+        brief.write_text("# Daily brief\\n", encoding="utf-8")
 
     def receipt(self, *, mode="normal", statuses=None):
         statuses = statuses or {uid: "success" for uid in UNITS}
@@ -74,6 +79,20 @@ class AfterhoursLivenessTests(unittest.TestCase):
         with patch.object(run_group, "_today_group_receipts", return_value=records):
             plan = run_group.catchup_plan(datetime(2026, 12, 24, 16, 0, tzinfo=SH))
         self.assertNotIn("afterhours", plan)
+
+
+    def test_missing_daily_brief_file_keeps_afterhours_incomplete(self):
+        self.write_outputs()
+        (self.root / "reports" / "daily_brief_test.md").unlink()
+        self.assertFalse(run_group._afterhours_observation_complete(self.receipt(), TODAY))
+
+    def test_brief_path_traversal_is_rejected(self):
+        self.write_outputs()
+        latest = self.root / "data" / "shared_pool" / "outputs" / "u27_display" / "latest.json"
+        payload = json.loads(latest.read_text(encoding="utf-8"))
+        payload["payload"]["brief_file"] = "../outside.md"
+        latest.write_text(json.dumps(payload), encoding="utf-8")
+        self.assertFalse(run_group._afterhours_observation_complete(self.receipt(), TODAY))
 
 
 if __name__ == "__main__":
