@@ -574,3 +574,10 @@
 - T4：PR #54评审报告已回读，外部AI生产接入仍未实现/未授权启用。PR #57刷新HEAD `2f08d9b2c8b5e7e6bdadbb75d8d85affdb0066cb`，Run `51677131245`成功；其代码/测试SHA `ed76e54b0ad6e5bf9b6b7ccf236e82a020e41b45` 的23项验证Run `51347196026`成功。PR #29旧inbox与U26当前池不兼容，不建立第二个正式入口。
 - T5：主舱PR #136刷新HEAD `eb7ba7c1221ff9ee5df4e63d768cc17228242e86`，当前main `d7beb26b835df44328edcfdba96979210f4833ec`，compare 15 ahead/0 behind，唯一差异为28单元轻量协调评估文档；PR仍Draft/Open。
 - 所有测试结果只适用于记录的精确SHA；没有任何A股PR合入main或生产部署。T1预约回执未到不阻塞T2–T5后续处理。
+
+
+## U13/U14历史事实供给文档契约补齐｜2026-12-25
+
+- PR #51对应的U13日级资金流事实表为 `fund_flow_daily`；U14逐股日线事实使用 `market_kline_daily`，未覆盖/失败对象写入 `market_history_gaps`。
+- U13供应商估算不等于真实主力账户净流；缺日为UNKNOWN/insufficient_data，不补0。U14全市场快照不代表个股历史全覆盖；公开历史回补标记public_history_reconstruction，不冒充当时已知。
+- 缺源、部分覆盖和单元局部失败只影响对应单元字段，明确标记partial/UNKNOWN，不停止U01-U27其他单元；不设全局启动门禁。
