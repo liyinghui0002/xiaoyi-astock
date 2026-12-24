@@ -1277,3 +1277,10 @@ U26在已有推荐案例和后续表现追踪基础上，逐步扩展：
 ## PR #64父线同步后的验证边界（2026-12-24）
 - 当前watchdog代码HEAD `b42a6e6092a8c3c93481b06c3012995a21c54afd`，精确Run `51585915869` / Job `159439144233`，82 tests SUCCESS。
 - 此CI只验证分支代码契约；真实schedule事件、U14当日来源时间与补跑输出仍需生产回执。
+
+
+### PR #64最新父线同步与完整文档恢复后精确HEAD回执（2026-12-24）
+- 当前同步HEAD `b4036e42dd93dbb7ae74891ac053e63e20a11684`，纳入父线最新HEAD `d67e4f55bd993b0222115499f4793798590ce6a1`；compare 29 ahead / 0 behind。
+- Run `51587419305` / Job `159444167912` SUCCESS，日志确认82 tests OK。
+- 已恢复完整PROGRESS/ERRORS/blueprint/learning正文，并回读确认父线U13/U14内容与子线watchdog内容均保留。
+- 仍未合并main；生产schedule和U14当日来源时效仍待真实回执。

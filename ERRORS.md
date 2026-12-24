@@ -390,3 +390,12 @@
 - PR #64双父同步HEAD `b42a6e6092a8c3c93481b06c3012995a21c54afd`纳入U13/U14最新父线HEAD `feb609d51e7d80af38d3e3cf6ddc76e82ae47b4e`；compare 25 ahead / 0 behind。
 - Run `51585915869` / Job `159439144233` SUCCESS；日志确认82 tests OK。
 - 仅证明分支代码/测试通过；未合并main，未修改cron、Secret、策略或U08；生产watchdog补跑与当日U14事实复用仍待真实schedule回执。
+
+
+## E-109：PR分支文档同步误将增量片段覆盖为完整文件（2026-12-24）
+
+- **现象**：PR #64分支一次文档同步后，PROGRESS/ERRORS/blueprint/learning文件出现仅保留子任务片段的情况，主线原有内容未完整保留。
+- **根因**：把子分支提取出的差异/增量段误当作完整文件写回；未在写入前验证完整文件的起始标题、主体长度和父线既有章节。
+- **修复**：以最新父分支完整tree为基底，重新叠加子分支专属代码/测试与文档章节；完整恢复PROGRESS/ERRORS/blueprint/learning；使用父子双父提交保留历史。
+- **验证**：恢复后精确HEAD `b4036e42dd93dbb7ae74891ac053e63e20a11684` Run `51587419305` / Job `159444167912` SUCCESS，82 tests OK；文件回读确认主线U13/U14章节与子线watchdog章节同时存在。
+- **防复发**：任何文档合并都必须从完整父线文件开始，按章节合并子线增量；写入后检查标题、关键章节、预期长度和blob SHA，不能把diff片段当整文件。
