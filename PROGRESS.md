@@ -569,6 +569,14 @@
 - U13/U14生产数据真实性与覆盖限制保持不变；无生产cron、策略阈值、评分权重、通知Secret或U08数据变更；未合并。
 
 
+### D4 / E-57 U13 VWAP代理异常值护栏（2026-12-24）
+
+- runtime-data当日U13输出出现price_vs_vwap_pct=9974.03与10175.3；固定按cum_volume×100换算依赖成交量单位假设，单位错配可能把代理VWAP放大/缩小100倍。
+- 已在PR #63分支增加_validate_price_vs_vwap：对价格、累计成交额、累计成交量做数值/有限/正值校验；偏离绝对值超过±50%标记proxy_outlier并返回UNKNOWN，不进入理由中的偏离数值。
+- coverage新增minute_proxy_outlier；evidence保留单位假设与阈值；不自动修正单位、不用截断值伪装有效值。
+- 新增4项回归测试：正常口径、100倍单位错配、零/负输入、非有限输入。PR #63精确HEAD CI待重新触发；旧HEAD 70/70不能替代新代码验证。
+
+
 ## 二十二、U23-U25日周月复盘层接入（2026-12-24）
 
 - PR #66已基于最新U13/U14父线重建分支，保留U23每日、U24每周、U25每月三个独立复盘单元及各自测试；现有registry已登记三单元。
@@ -584,3 +592,7 @@
 - PR #66当前HEAD `a446810157e15ce57cfbe46bbc9e6d5dbb485f6e`，已non-force双父merge commit同步U13/U14父线HEAD `993a2f1ff73250b8c50f135c3d04f70d07ad81da`；compare 40 ahead / 0 behind，Ready/Open/mergeable=true，未合并。
 - 精确HEAD Run `51576144045` / Job `159406514159` SUCCESS，75/75隔离单元/回放测试通过；日/周/月复盘层U23/U24/U25与父线U13/U14保持分离。
 - 当前只证明代码与测试可运行；复盘层实际schedule、持久化、跨workflow状态回读仍需后续验收。未改生产cron、策略阈值、真实通知、U08私有数据；未合并。
+
+### PR #66父线同步回执（2026-12-24）
+- 已将当前U13/U14父线HEAD `feb609d51e7d80af38d3e3cf6ddc76e82ae47b4e`作为第二父提交纳入PR #66；下游PR以父线最新HEAD为基准复核。
+- 代码/测试精确HEAD待本次同步后的Actions回执；旧75-test CI不替代新HEAD验证。
