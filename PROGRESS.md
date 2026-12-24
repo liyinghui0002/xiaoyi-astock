@@ -546,3 +546,10 @@
 - U24已区分真正待成熟（pending）与pick_date早于U14保留历史窗口（unavailable）；U25同步分开统计。
 - 不会把已无法回补的历史样本永久计入待成熟队列；缺少事实仍标UNKNOWN。
 - 新增回归测试，当前精确HEAD CI待回执。
+
+
+## 2026-12-24最终回执：U23/U24/U25学习复盘
+
+- 最新代码/测试HEAD `5798ee361a89f5f54308f8756b5543c2a5ae320e`，Run `51538691758` / Job `159282077260`：完整仓库测试74/74 SUCCESS。
+- U24新增pick_date早于U14保留历史窗口时标记unavailable；只有缺事实/未来bar不足才pending。U25分别统计pending与unavailable。
+- 错误复发仍因缺少统一公共错误事件契约标UNKNOWN；U08私有持仓不读取。
