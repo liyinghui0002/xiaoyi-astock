@@ -83,3 +83,21 @@ Issue #68的复核确认：公共facts已有kind/data_date/collected_at/source_t
 - PR #62转Ready，HEAD `7db01d0` 53/53；PR #63转Ready，HEAD `10c745d` 70/70。#64/#66仍依赖#63，#65依赖#62，#67独立且与#59去重。Ready不等于批准或合并。
 - main schedule观察：U14/U13曾成功，U01/U02在Run `51547929347`失败；U03在Run `51549712541`失败但较早Run `51527598398`成功。均为JSONDecodeError摘要，根因未知。PR #70只补安全error_frame，未声称生产修复。
 - 所有状态仍区分CI、Review、merge、生产运行、跨workflow恢复；未自动合并或改生产配置。
+
+
+## 9. JSONDecodeError异常帧必须定位仓库调用点
+
+### 发现
+只保留traceback最后一帧对JSONDecodeError不够：异常最终在Python标准库`json.decoder.raw_decode`抛出，公开回执只会留下`decoder.py`，看不到小艺代码中哪个provider/facts调用触发了解析。
+
+### 修复与验证
+- 从异常traceback尾部向前扫描，选择最深的仓库内frame（repo相对路径、函数、行号）；如果整条traceback都不在仓库内，才回退到外部basename。
+- 测试改为真实执行`json.loads("{")`，验证error_type为JSONDecodeError且error_frame指向仓库内调用函数，而不是stdlib decoder。
+- PR #70精确HEAD `8f2c4635497f2dc2aefa2434d850f375c0cf8264` Run `51559512109` / Job `159350968351`：60 tests SUCCESS。
+
+### 可执行规则
+1. 异常栈定位不应机械保存最后一帧；先过滤到仓库内调用点，避免stdlib/第三方库抹掉业务根因。
+2. 诊断字段只保留相对路径、函数、行号和异常类型，不输出绝对路径、请求头、凭据或原始payload。
+3. 测试必须用真实JSON解析异常验证，而不是只用自定义ValueError替代。
+4. 新诊断字段合并main并在生产新回执中出现之前，历史故障根因仍标UNKNOWN。
+
