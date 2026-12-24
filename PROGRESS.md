@@ -544,7 +544,7 @@
 - PR Open/Ready for review/mergeable clean；尚无独立Review提交。生产调度、Secret、通知和策略未改。
 
 
-### 2026-12-24｜PR #71回执验收字段严格类型修复（待CI）
+### 2026-12-24｜PR #71回执验收字段严格类型修复（精确HEAD测试通过）
 - 复核实际CLI入口发现`bool("false") is True`，可能将字符串形式的否定回执误判为通过。
 - 在`ci/receipt_progress.py`要求`acceptance_met`必须为JSON boolean；新增回归测试拒绝字符串true/false、数字0/1、null、数组、对象。
 - 修复范围仅限回执输入契约与测试；不改生产调度、策略、通知或私有数据访问。
