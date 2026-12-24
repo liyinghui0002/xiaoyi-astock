@@ -548,3 +548,9 @@
 - 将治理摘要CLI作为scheduled-run的always()+continue-on-error观测步骤，输出到Runner临时目录并写入GitHub Step Summary；同一CI receipt artifact一并附带治理JSON，便于每次运行查看与回溯。
 - 观测步骤位于单元执行之后、runtime-data save之前；仅读取公共CI回执与shared_pool facts元数据，不影响单元执行、快照保存、报告提交或调度。
 - CLI失败不会阻断业务运行；不新增cron/工作流，不改变单元顺序/策略/阈值，不触碰U08。
+
+
+### 14.8 CLI真实入口复核与修正（2026-12-24）
+- 回读scheduled-run实际调用方式后发现：直接执行 `python3 ci/governance_summary.py` 时，Python的脚本目录是sys.path首项，不能假设仓库根目录自动可导入；单元测试模块导入成功不足以证明CLI入口可用。
+- 已在CLI显式将仓库ROOT加入sys.path，并新增从仓库外临时目录启动CLI的子进程测试，避免入口路径漂移。
+- 本次修正及生产观测步骤继续等待新精确HEAD CI；观测步骤仍为continue-on-error，不会阻断生产单元。
