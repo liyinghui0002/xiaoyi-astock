@@ -564,3 +564,13 @@
 - PR #51精确HEAD `27c2dfbe0693ddb4505c4bfcc9c325ebc9a63b14`对应Run `51330783779`成功（公开源探测步骤Skipped）；PR #55精确HEAD `ed6e423e2fc3b6d4252865c09d389d03d6636f8b`对应Run `51253345545`成功；PR #56精确HEAD `8665e0673c34b00996e4811ef81f8df0022f4c1b`对应Run `51253355324`与专项Run `51253355330`成功。上述均为子线旧HEAD回执，不替代父线同步后的复验。
 - PR #57当前HEAD `d0d9ac9027209c255bf485a63209486790f576e6`未查到该精确HEAD的pull_request workflow run；历史18/18回执不视为当前HEAD验证。
 - 父线本次同步提交的CI尚待触发和精确HEAD回执；PR #42仍Draft，不合并main。子PR在父线更新后需逐条刷新、核对child-only diff并复验。
+
+
+## 豆包T1–T5续接最新状态回读（2026-12-25）
+
+- T1：只读预约 `核验U28生产回执` 仍启用，计划 `2026-12-25 10:40 Asia/Taipei`；当前尚未到预约窗口，不把schedule配置视为生产回执。
+- T2：PR #42父线当前代码/文档整合HEAD `42c647049b52fff05454bd27cbff0dd6795748d9`，Run `51676577029` 117/117、U28 Run `51676577024` 117/117均成功；PR #42仍Draft/Open，未合并main。
+- T3：PR #51刷新HEAD `28112b19037db7b2e97e8fd91ce93e521b73157b`，Run `51676925933` 136/136成功（只读provider probe skipped）；PR #55刷新HEAD `de61bea4cce25c016e8c089b76a2ac61c88df45d`，Run `51676699525` 118/118成功；PR #56刷新HEAD `be7cfc304d48b310e53b5d9b6c3f6ca78b04858c`，Run `51676773249` 128/128及专项Run `51676773241` 6/6成功。三条子线均曾回读behind=0；PR #52保留为历史/重复入口，不与#56重复合并。
+- T4：PR #54评审报告已回读，外部AI生产接入仍未实现/未授权启用。PR #57刷新HEAD `2f08d9b2c8b5e7e6bdadbb75d8d85affdb0066cb`，Run `51677131245`成功；其代码/测试SHA `ed76e54b0ad6e5bf9b6b7ccf236e82a020e41b45` 的23项验证Run `51347196026`成功。PR #29旧inbox与U26当前池不兼容，不建立第二个正式入口。
+- T5：主舱PR #136刷新HEAD `eb7ba7c1221ff9ee5df4e63d768cc17228242e86`，当前main `d7beb26b835df44328edcfdba96979210f4833ec`，compare 15 ahead/0 behind，唯一差异为28单元轻量协调评估文档；PR仍Draft/Open。
+- 所有测试结果只适用于记录的精确SHA；没有任何A股PR合入main或生产部署。T1预约回执未到不阻塞T2–T5后续处理。
