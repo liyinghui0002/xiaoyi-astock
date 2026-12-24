@@ -57,7 +57,7 @@
 | U23 | u23_daily_review | 每日策略复盘 | ✅ v2 完成 | 只读池 |
 | U24 | u24_weekly_eval | 每周策略效果评估 | ✅ v2 完成 | |
 | U25 | u25_monthly_review | 每月复盘与升级研究 | ✅ v2 完成 | |
-| U26 | u26_self_learning | 自我学习与案例知识 | ✅ v2 完成 | |
+| U26 | u26_self_learning | 自我学习与案例知识 | 🟡 v2基础完成，案例跨workflow持久化待验收 | 正式 cases.jsonl 纳入 runtime-data 白名单修复分支，待精确HEAD CI |
 | U27 | u27_notify | 推荐展示与用户通知 | ✅ v2 完成 | |
 | U28 | u28_pre_layout | 低位反复异动与资金预布局观察 | 🧪 独立研究观察（自动入口已启用） | Top80+全市场快照事件队列；独立watch观察箱、candidate中间层、recommend优先复核箱；推荐默认阈值62且非买入信号；本轮新增代码与测试已由PR #37 Actions Run 51193429043验证成功（unit-tests job success）；PR #37已于2026-12-23合并main（squash `bd8abb5f8f6e4a0f39440856b64022f243cc6ba9`）；CI通过，生产真实观察及跨workflow SQLite回读仍待验收；工作日10:25独立cron/watchdog/dispatch已合入main；等待首次生产schedule回执及跨workflow状态回读 |
 
@@ -490,3 +490,13 @@
 - **U28 首个生产运行证据口径修正**：U28 今日已进入生产运行，但触发方式是 11:16 的 watchdog 补跑（catchup_plan 含 prelayout），不是 10:25 独立 schedule——首个独立 10:25 schedule 回执仍未发生，跨 workflow SQLite 回读与 20 日同槽基线预热仍待验收；且该轮 U28 消费的是前一日 market_all fact_date（u14 在同轮稍后才采集当日数据），生产者先行顺序问题归 PR #56 修复，未记为已解决。
 - **任务派发到主舱任务板**：将 PR #56/#55/#51/#52/#42 推进验收、多AI协作功能（PR #54/#57/#29）设计评审、U28 下交易日 schedule 回执观察、中央调控治理方案评估等任务已登记到 `ai-cloud-workstation/TASK_SYSTEM_PROGRESS_BOARD.md`（多平台作战系统任务板），由 GPT 主脑及各协作 AI 领取；同步检查点 ID：SYNC-20261223-1500。
 - **中央调控评估结论（详见报告）**：维持"单元独立、无中央门禁"架构不动摇；建议新增的中央能力限定为三类非否决性协调——全景状态对账仪表盘（只读）、任务/分支登记与领取（防重复工作，复用主舱 governance/line-claim 思路）、共享池写入串行化已在租约层解决。禁止把治理升级为中央评分改写或中央调度门禁。
+
+
+## 十四、GPT独立接手推进｜U26案例持久化（2026-12-24）
+
+- **主线基准**：main `76e69a40d9d3224a066ff68ab57cfed49f5ae602`；本轮新分支 `gpt/u26-case-persistence-main-20261224`，从当前 main 创建，不沿用旧 PR #4 的过期集成父线。
+- **根因复核**：U26 正式案例写入 `data/units/u26_learning/cases.jsonl`，但 `ci/snapshot.py` 原快照白名单仅复制 `state.sqlite` 与 `config.json`；GitHub Actions 临时环境结束后，案例 JSONL 不会随 runtime-data 回传。
+- **本轮修复**：仅将 U26 正式 `cases.jsonl` 加入既有单元文件白名单；不递归复制 `test/cases.jsonl`；继续排除 U08 私有持仓目录；不改 U26 业务逻辑、候选箱、评分或调度。
+- **验证设计**：新增隔离测试覆盖 U26 正式案例纳入、测试案例排除、U08 私有目录排除、其他单元状态库照常保留；新增窄范围 PR workflow，对快照文件变化执行该测试。
+- **当前状态**：代码与测试已准备在独立分支提交；等待精确HEAD Actions回执。未合并main、未触碰生产runtime-data。
+- **历史复核**：旧 PR #4 基于 `integration/merge-deploy-caliber`，与当前 main 已分叉（旧分支 5 ahead / 52 behind），故只复用其中最小已审查改动，不直接合并旧PR。
