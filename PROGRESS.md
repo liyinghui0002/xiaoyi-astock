@@ -509,3 +509,10 @@
 - 根因不是资金流采集器异常，而是回放fixture未提供`fund_flow_daily`，U13新增资金覆盖契约后正确返回partial/insufficient_data。
 - 已修正测试：其他单元继续验收原状态；U13允许success/partial，并明确断言fund_flow_daily缺失、窗口UNKNOWN及ReplayContext缺失记录。
 - 修复后的精确HEAD全量CI待回执；本次失败保留为E-107，不覆盖历史失败证据。
+
+
+## 2026-12-24最新核验：U13/U14当前mainline移植CI
+
+- 修正同步回放测试契约后，Run `51534341991` / Job `159267925739`，精确HEAD `9ab18e4f49488dcd20021754045edc1e63d4f177`：70/70 SUCCESS。
+- U13缺少fund_flow_daily时显式partial/UNKNOWN；没有用空资金流或成功状态掩盖数据缺失。
+- 生产供应商长期可用性、全市场覆盖、复权/ST/停复牌/分钟线仍未验收；PR保持Draft且未合并main。
