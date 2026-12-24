@@ -192,9 +192,14 @@ def _market_feed_observation_complete(summary: dict, today: str) -> bool:
         symbols = int(market.get("symbols") or 0)
     except (TypeError, ValueError):
         return False
+    source_timestamp = str(market.get("source_timestamp") or "")
+    source_date = source_timestamp[:10] if len(source_timestamp) >= 10 else ""
     return (
         coverage.get("data_date") == today
         and market.get("status") == "ok"
+        and market.get("date_basis") == "source_timestamp"
+        and source_date == today
+        and source_timestamp not in ("", "missing", "unknown")
         and symbols > 0
     )
 
