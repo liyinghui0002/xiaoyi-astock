@@ -542,6 +542,6 @@
 
 ### U26案例持久化PR #62最新状态（2026-12-24）
 - 已将PR #62分支以双父merge commit同步当前main 7b2f7ab75f738eb579b4a881b3fdb80794db387e，保留U26专属snapshot allowlist/test/workflow触发，并合入当前main最新PROGRESS/ERRORS内容。
-- 当前代码与文档HEAD：d80fa4634137d05e0d17d3f457d61f96b2ab0a08；Actions Run 51579264133 / Job 159416941862 SUCCESS，日志确认53 tests OK。
+- 同步main后的代码HEAD d80fa4634137d05e0d17d3f457d61f96b2ab0a08：Run 51579264133 / Job 159416941862 SUCCESS，53 tests OK。其后仅文档更新至HEAD b08ceff04879680e0a85993a03f5415cfea8048b；Run 51579473764 / Job 159417650459 SUCCESS，53 tests OK。
 - PR #62 Open/Ready for review/mergeable=true，未合并；runtime-data仍无正式U26 cases.jsonl，生产跨workflow持久化未验收。
 - PR #65依赖#62，父分支更新后子PR base需同步；不得绕过父依赖直接合并。

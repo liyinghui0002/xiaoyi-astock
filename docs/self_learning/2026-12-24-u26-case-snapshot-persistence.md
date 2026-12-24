@@ -18,7 +18,9 @@ U26将正式案例追加写入 data/units/u26_learning/cases.jsonl，但生产�
 
 ## 回归验证
 - 隔离测试验证U26正式案例被stage、test案例不stage、U08目录不stage、其他单元状态库照常stage。
-- 原代码/测试HEAD 10db473e535816ef71a481b9f67df8122eba1619：Run 51561503718 / Job 159357613285，53 tests SUCCESS；独立隔离Run 51561503718需再核对原日志。新合并HEAD需重新运行完整CI。
+- 原代码/测试HEAD 10db473e535816ef71a481b9f67df8122eba1619：Run 51561503718 / Job 159357613285，53 tests SUCCESS。
+- 同步当前main后的代码HEAD d80fa4634137d05e0d17d3f457d61f96b2ab0a08：Run 51579264133 / Job 159416941862，53 tests SUCCESS。
+- 文档同步HEAD b08ceff04879680e0a85993a03f5415cfea8048b：Run 51579473764 / Job 159417650459，53 tests SUCCESS；日志确认新增U26快照隔离测试通过。
 - 本文档不把CI通过等同生产持久化完成。
 
 ## 生产验收标准
