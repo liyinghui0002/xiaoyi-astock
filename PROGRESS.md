@@ -51,8 +51,8 @@
 | U10 | u10_announcement | 公告/公司事件/政策情报 | ✅ v2 完成 | 新浪公告源已验证可用 |
 | U11 | u11_theme_sentiment | 题材/产业链/社会舆情 | ✅ v2 完成 | 板块热度可用；社媒待补源 |
 | U12 | u12_risk_profile | 公司历史与风险档案 | ✅ v2 完成 | |
-| U13 | u13_fund_flow | 资金行为与市场资金数据 | 🧪 历史源候选审查 | 新发现ellendan/a-share-21：2021-2025-02、9.78M行、含DDE/主动被动大中单字段；仅页面审查，未下载/验哈希/核字段口径；不得视为真实主力净流 |
-| U14 | u14_market_feed | 公共行情采集与快照 | 🧪 候选扩展审查 | QTrade/Qlib已有研究级核验；新增ellendan/a-share-prices不复权主板日线候选（2005-2026-03，SHA待复算，缺ST/停牌）；ellendan/a-share-21资金字段候选；zcxi/suju冲突隔离；历史runtime facts/消费receipt仍缺 |
+| U13 | u13_fund_flow | 资金行为与市场资金数据 | 🧪 PR #63分支实现/CI通过（未合并） | 东财日级分层净额估算优先、新浪历史估算回退；逐股轮转与3/5/10/20日窗口；来源时间/采集时间校验，缺失保持UNKNOWN；不代表真实主力账户净流；生产供应商长期可用性待验收 |
+| U14 | u14_market_feed | 公共行情采集与快照 | 🧪 PR #63分支实现/CI通过（未合并） | 全市场快照外增加逐股日K优先5只+轮转10只、覆盖索引与缺口事实；标记public_history_reconstruction，不代表历史时点系统已知；分钟线/复权/ST/停复牌/全市场覆盖仍未验收 |
 | U15 | u15_premarket | 盘前外部市场回顾 | ✅ v2 完成 | 外盘源（sina gb_*）已验证 |
 | U16 | u16_warmup | 交易日预热 | ✅ v2 完成 | |
 | U17 | u17_auction | 集合竞价观察 | ✅ v2 完成 | |
@@ -543,3 +543,11 @@
 - 同步审查发现原同步回放测试把全部6个单元状态从success放宽为success/partial，范围过宽；现收紧为仅U13可partial，其他单元仍必须success，避免掩盖无关单元退化。
 - PR #63精确代码HEAD `c5feb35931229d99ffae8558a06e38fbf7376023`，Run `51567469786` / Job `159377601229`，71 tests SUCCESS。此前HEAD `4cd72b99798c6aa2b31142449ea77b875e8369eb` 失败1项（测试夹具缺source_timestamp）；已修正夹具并在新HEAD全量通过。
 - 本轮未修改生产cron、策略阈值、评分权重或通知配置；未合并main。PR分支测试通过不代表生产已验证。
+
+
+## 2026-12-24｜U13/U14 mainline候选同步与精确HEAD验证
+
+- PR #63分支 `gpt/u13-u14-mainline-20261224` 已以非force双父merge commit同步当前main `8d9277e775389c0d93c3059bf812d2bad2d3d777`，新HEAD `2de8d014d8744331cf9ef6a6996c80a26ff0eee8`；compare为26 ahead / 0 behind，PR Ready/Open/mergeable=true，未合并。
+- 精确HEAD Actions Run `51572507817` / Job `159394392348` SUCCESS，完整隔离单元与回放测试71/71通过。
+- U13供应商资金流仍是订单规模分层估算，不代表真实主力账户；U14日K是公开历史重建，不证明历史时点系统已知。全市场生产覆盖、长期供应商可用性、分钟线/复权/ST/停复牌状态均未验收。
+- 未改生产cron、策略阈值、评分权重、通知Secret或U08私有数据；未合并PR。
