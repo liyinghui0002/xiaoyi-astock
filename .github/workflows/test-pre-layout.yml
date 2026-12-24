@@ -8,6 +8,7 @@ on:
   pull_request:
     branches:
       - main
+      - gpt/u13-u14-mainline-20261224
     paths:
       - "units/u28_pre_layout.py"
       - "ci/run_group.py"
@@ -31,6 +32,12 @@ on:
       - "tests/test_snapshot_stage.py"
       - "tests/test_synchronized_unit_replay.py"
       - "tests/test_unit_evidence_staging.py"
+      - "units/u23_daily_review.py"
+      - "units/u24_weekly_review.py"
+      - "units/u25_monthly_review.py"
+      - "tests/test_u23_daily_review.py"
+      - "tests/test_u24_weekly_review.py"
+      - "tests/test_u25_monthly_review.py"
       - ".github/workflows/test-pre-layout.yml"
 
 permissions:
