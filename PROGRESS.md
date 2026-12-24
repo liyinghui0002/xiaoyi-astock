@@ -509,4 +509,5 @@
 - **证据快照**：U26私有cases.jsonl记录run_id、rule_version、pick_date、来源箱体、原始evidence/source_ids/风险/失效条件和market_stage；缺失市场阶段标UNKNOWN。共享池只发布摘要，不发布完整私有证据快照。
 - **结果验证**：只读取公共U14逐股日K事实，不再由U26重复请求新浪行情；按pick_date精确对齐3/5/10/20/60个后续交易日，记录收益、最大回撤、最大有利波动、跌破推荐日低点、相对上证指数表现；无板块指数映射时板块相对表现保持UNKNOWN。
 - **待成熟案例**：pending案例每次只追加新revision，不覆盖旧记录；数据不足继续pending，不补0；60日窗口完成后才标记matured。
+- **首轮测试复核**：Run 51535330299 / Job 159271125122：56项中54通过；两项均为测试契约/确定性问题，已修正：source_boxes统一排序；10日窗口需要10根后续交易bar，测试fixture改为9根后续bar以验证pending。
 - **边界**：历史行情标记public_history_reconstruction，不伪装成当时系统已知；不自动改策略、评分、阈值或交易；当前精确HEAD CI与生产事实覆盖均待验证。
