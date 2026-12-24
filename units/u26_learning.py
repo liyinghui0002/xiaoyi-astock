@@ -94,8 +94,10 @@ def _evaluate_case(case: dict[str, Any], stock_fact: dict | None,
     pick = bars[pick_index]
     base = pick["close"]
     index_by_day = {row["day"]: row for row in index_bars}
-    sector_bars = _valid_bars(sector_fact.get("payload"), str(sector_fact.get("data_date") or ""))
+    sector_bars = (
+        _valid_bars(sector_fact.get("payload"), str(sector_fact.get("data_date") or ""))
         if sector_fact else []
+    )
     sector_by_day = {row["day"]: row for row in sector_bars}
     outcomes = {}
     for horizon in HORIZONS:
@@ -221,6 +223,11 @@ class U26Learning(UnitBase):
                         if box not in picks[key]["source_boxes"]:
                             picks[key]["source_boxes"].append(box)
 
+        for key, candidate in picks.items():
+            if key in latest:
+                latest[key]["source_boxes"] = sorted(set(
+                    list(latest[key].get("source_boxes") or []) + list(candidate.get("source_boxes") or [])
+                ))
         pending_existing = [
             case for case in latest.values()
             if case.get("case_status") != "matured"
