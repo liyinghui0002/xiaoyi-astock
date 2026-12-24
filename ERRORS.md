@@ -336,3 +336,12 @@
 - **修复**：允许该测试中的单元返回`success/partial`；对U13额外断言资金事实不可用、窗口状态为`insufficient_data`，且ReplayContext明确记录`fact:fund_flow_daily`缺失。不得为了满足旧测试而伪造空资金流或强制返回success。
 - **验证**：首次失败Run 51534097046 / Job 159267125260，70 tests中69通过、1失败；修复后等待当前分支精确HEAD全量CI。
 - **防复发**：新增事实依赖时，必须同步检查历史回放fixture、覆盖状态和status契约；数据缺失应通过partial/UNKNOWN显式表达，不可用成功状态掩盖。
+
+
+## E-104：watchdog补跑时U28/日频消费者先于U14读取旧交易日快照（2026-12-24复核）
+
+- **生产证据**：main Run `51527598398` / Job `159245970466`，2026-12-24 14:33:29（北京时间），watchdog catchup_plan仅为daily；执行日志中U03/U04等日频消费者的fact_date仍为2026-12-23。
+- **根因**：watchdog把补跑组扁平合并后按原组顺序执行，没有检查是否已有同日完整U14市场事实，也没有在daily/prelayout需要新鲜事实时补入U14。
+- **修复候选**：复用PR #56已验证的`_market_feed_observation_complete`与`watchdog_unit_order`最小逻辑；U14优先、U28后置、U16最后。正常分组调度不变。
+- **边界**：仅调整watchdog多组补跑顺序与缺失U14时的best-effort注入；不做跨单元成功门禁、不改评分/策略、不改变cron；U14失败后其余单元继续执行。
+- **验证**：源PR #56历史有118项及专项回执，但本分支从PR #63当前mainline移植，新增6项本地CI回归，当前精确HEAD全量CI待回执。
