@@ -567,3 +567,11 @@
 - PR #63当前HEAD `fe885848374dd9e638b4a187a527701c1117d6f2`，base为当前main `7b2f7ab75f738eb579b4a881b3fdb80794db387e`，28 ahead / 0 behind，Ready/Open/mergeable=true，未合并。
 - 当前PR HEAD精确Run `51573481348` / Job `159397619764` SUCCESS，71/71隔离单元与回放测试通过。此HEAD相对代码测试HEAD `2de8d014d8744331cf9ef6a6996c80a26ff0eee8`仅为PROGRESS/主线文档同步，无代码路径变化。
 - U13/U14生产数据真实性与覆盖限制保持不变；无生产cron、策略阈值、评分权重、通知Secret或U08数据变更；未合并。
+
+
+### D4 / E-57 U13 VWAP代理异常值护栏（2026-12-24）
+
+- runtime-data当日U13输出出现price_vs_vwap_pct=9974.03与10175.3；固定按cum_volume×100换算依赖成交量单位假设，单位错配可能把代理VWAP放大/缩小100倍。
+- 已在PR #63分支增加_validate_price_vs_vwap：对价格、累计成交额、累计成交量做数值/有限/正值校验；偏离绝对值超过±50%标记proxy_outlier并返回UNKNOWN，不进入理由中的偏离数值。
+- coverage新增minute_proxy_outlier；evidence保留单位假设与阈值；不自动修正单位、不用截断值伪装有效值。
+- 新增4项回归测试：正常口径、100倍单位错配、零/负输入、非有限输入。PR #63精确HEAD CI待重新触发；旧HEAD 70/70不能替代新代码验证。
