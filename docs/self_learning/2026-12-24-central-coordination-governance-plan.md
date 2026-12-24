@@ -121,3 +121,12 @@ GPT接手#68的只读治理观测层规划与阶段推进，不另开重复任�
 - 新增状态规则：PR状态至少拆分为open/merged、draft/ready、mergeable、review、CI、生产运行、跨workflow恢复七个维度；任何一个维度成功都不能代替其他维度。
 - #62/#63是独立父线；#64/#66依赖#63，#65依赖#62；#67独立但必须与旧#59去重。等待父PR review时，继续其他无依赖任务，不空等。
 - 本轮未合并任何PR，未改生产策略/阈值/cron/Secret，未启用真实通知，未触碰U08私有持仓。#69生产schedule观测和其他PR各自生产验收仍未完成。
+
+
+## U03失败诊断经验补充（Run 51549712541）
+
+- 生产schedule Run 51549712541 / Job 159318481401日志确认：U03失败为JSONDecodeError: Expecting value: line 1 column 1 (char 0)；同组其他单元继续成功，workflow/job成功并保存runtime-data，说明局部失败隔离有效，但不能将组级成功视为U03成功。
+- 排查代码发现诊断链路丢失：UnitBase.run()曾生成traceback，但持久化时排除traceback；ci/run_group.py::run_units()生成公开group receipt时再次只选固定字段，因此Actions日志只有异常摘要。
+- JSONDecodeError候选路径包括market_all事实JSON读取，以及Sina K线fetch_json()解析；由于没有stack frame，二者无法区分。根因必须保持UNKNOWN。
+- 新增经验规则：异常定位至少保留脱敏的最后异常帧（repo相对路径、函数、行号）和异常类型；不输出完整请求头、凭据或不必要的原始payload。异常观测字段应有回归测试，并确保单元隔离不受影响。
+- 本轮仅完成日志和代码路径审计，未修复U03、未重跑生产单元。后续先修诊断可见性，再用隔离fixture复现，不做猜测性吞异常。
