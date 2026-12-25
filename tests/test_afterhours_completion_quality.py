@@ -141,5 +141,17 @@ class AfterhoursCompletionQualityTests(unittest.TestCase):
                 self.assertFalse(_afterhours_observation_complete(summary, TODAY))
 
 
+    def test_malformed_quality_summary_does_not_raise_or_complete(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            summary = self._fixture(root)
+            path = root / "data" / "shared_pool" / "outputs" / "u14_market_feed" / "latest.json"
+            record = json.loads(path.read_text(encoding="utf-8"))
+            record["payload"]["quality_summary"] = ["malformed"]
+            path.write_text(json.dumps(record), encoding="utf-8")
+            with patch("ci.run_group.ROOT", root):
+                self.assertFalse(_afterhours_observation_complete(summary, TODAY))
+
+
 if __name__ == "__main__":
     unittest.main()
