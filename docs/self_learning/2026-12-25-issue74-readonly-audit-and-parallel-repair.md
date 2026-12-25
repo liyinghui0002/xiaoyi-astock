@@ -48,3 +48,20 @@ G1 调度/单元清单、G2 回执 liveness、G3 事实血缘与质量、G4 学�
 4. 待执行：针对当前精确 HEAD 重新运行/读取 Actions，并逐个记录 checkout SHA。
 5. 待执行：生产回执只在实际 schedule/dispatch 运行后验收；CI success 不等于生产验收。
 6. 本轮未合并 PR、未改生产代码/策略/cron/Secret、未启用通知、未访问 U08 私有数据。
+
+
+## 2026-12-25 并行维修回执补充（当前main刷新分支）
+
+| 新PR | 对应能力 | 精确代码/测试HEAD | Actions回执 | 当前状态 |
+|---|---|---|---|---|
+| #76 | D1/D2：JSON异常隔离、afterhours新鲜输出验收 | `7f89ad640631d480274bc2676423b7eddbd91fb2` | Run `51691205903` / Job `159789806734`，70 tests SUCCESS | Review/生产回执待验 |
+| #77 | D3：U26 cases.jsonl快照持久化；OPS-RECEIPT-001严格布尔回执 | `2f7361fce0a5b0206c4eda4ddf13466f59a6968f` | Run `51691083108` / Job `159789402749`，60 tests SUCCESS | Review/生产cases.jsonl恢复待验 |
+| #78 | D4：U13/U14资金事实、VWAP proxy_outlier | `5b0f2a6ca190d4fb34030b85a09c9a21dd68bf81` | Run `51691642217` / Job `159791241585`，75 tests SUCCESS | Review/生产覆盖待验 |
+| #79 | D7/G3：fact_id/version/consumed_facts/error_frame | `87ae96cdb76c0111391cb10bd0e9538d59a1c623` | Run `51691876791` / Job `159792021157`，60 tests SUCCESS | Review/生产血缘回执待验 |
+
+- 四个新PR均以当前main `9e456c458e20e2417fabc6244d5cd32302fb9c8e`为共同基准；最新compare分别为16/14/15/11 ahead、0 behind，GitHub mergeable均为true；均Open、未合并，Review列表为空。
+- #77首轮CI失败7项，根因为已有main文件未被覆盖；已修复并保留失败记录，第二轮60/60通过。不得删除失败证据。
+- 旧#73/#62/#71/#63/#70继续保留为历史候选并已追加迁移说明；未关闭。#31/#4/#59等重复/旧父线仍待Owner统一处置。
+- #64/#65/#66/#69仍依赖旧父线，已在各自PR留言标明新依赖，待#77/#78/#79 Review/集成后再刷新，不让旧分支覆盖新实现。
+- 本次所有新PR均未合并；没有真实afterhours、U26 cases.jsonl跨workflow恢复、供应商生产覆盖或事实血缘生产验收。
+- 当前没有可用的独立Reviewer/第二模型审批回执；不得把作者自检或CI成功写成独立批准。
