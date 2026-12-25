@@ -1039,3 +1039,16 @@
 - 当前优先：继续#76–#79独立审查/集成准备；同时保留U28自然回执、U26生产cases文件/restore、#78跨板块单位为预约检查点。
 - 并行：继续主云仓索引/认领链根因与PR150/151依赖复核；PR137/139先做可拆分内容盘点，不做大范围无差别rebase。
 - 未执行：未手动dispatch/rerun、未合并PR、未修改cron/策略/Secret/权限/真实通知、未写生产runtime-data、未访问U08私有持仓、未调用或冒称调用Doubao。
+
+
+## 2026-12-25｜四条维修PR共享文件逐项对照与集成顺序复核
+
+- 重新读取#76/#77/#78/#79精确HEAD及全部变更文件；四条PR均以当前main `d144bfd71369099460d3bd0bdf15070fc773aac2`为base，compare分别27/0、30/0、17/0、22/0，均Open/未合并。
+- 重叠文件已逐份回读SHA和内容：#76/#79的`tests/test_afterhours_liveness.py` blob完全相同（`2093ca18cf499460e6f62504d75b520130eb3491`），`units/u27_display.py`完全相同（`231692740276825dce8496970c9327190dde6081`）；`ci/run_group.py`的afterhours完整性检查主体相同，#79额外把`consumed_facts`、`error_type`、`error_frame`纳入分组receipt。
+- #76/#78的`core/sources.py`：#78版本保留#76的market-page/board/Tencent minute schema guards，并在其后增加Eastmoney日级资金流适配器；属于有依赖的扩展，不应让较小版本覆盖较大版本。
+- #77/#78的`.github/workflows/test-pre-layout.yml`：#78版本保留#77的U26 snapshot/receipt测试路径，并增加U13/U14测试路径，属于路径集合扩展。
+- 因此推荐集成顺序仍为#76→#77→#78→#79；具体执行时每次合并后重新读取共享文件并跑受影响测试，不能并发合并同文件PR。该顺序是内容审查结论，不代表已经合并。
+- 精确HEAD CI记录：#76 Run 51712453895（76 tests）；#77 Run 51712495191（66 tests）；#78 Run 51711762544（76 tests）；#79 Run 51712458518（76 tests）。四条均无独立正式Review，仍待Owner/独立Reviewer决策；生产U28/U26自然回执仍单独等待。
+- 并行自学习仓复核：ai-cloud-workstation main `435a6e01b93036f1d0413a9fda1dc8be92566bf9`；#150/#151均behind 9，#150仅治理/学习文档路径，#151为Cloud Vault/任务索引代码与测试路径，路径集合不重叠；#137/#139分别behind 454，不做整支rebase，转为模块级提取。canonical active-task-index仍是旧快照且`inventory_complete=false`，外部队列未知。
+- 继续沿用已核实的T1–T5有效认领租约，不创建重叠claim；预约回执不阻塞本轮PR审查与自学习模块盘点。
+- 未执行：未合并PR、未改生产调度/策略/Secret/权限/真实通知、未写runtime-data、未访问U08私有数据、未手动dispatch/rerun、未冒称调用Doubao。
