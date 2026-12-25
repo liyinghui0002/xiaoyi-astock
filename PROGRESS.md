@@ -919,3 +919,15 @@
 - PR #87当前main父线HEAD `cd1ee16a81aed5f3e361345341d59d8d9ceab35d`；Actions Run `51790831273` / Job `160111557667`，event=push且run关联PR #87，实际checkout SHA一致。
 - Job全部步骤SUCCESS，日志确认143/143 tests OK；新增unsupported mode拒绝负例及normal/test正例均执行通过。
 - 状态：IMPLEMENTED / EXACT_HEAD_CI_PASS / OPEN_NOT_MERGED / WAITING_INDEPENDENT_REVIEW；#80保留历史，不带入其AGENTS.md删除与文档回退。生产运行和部署未发生。
+
+
+## 2026-12-26｜断点续接与多线并行认领（GPT当前会话）
+
+- 按小艺多线作战规则先读现场、Issue/PR、经验档案，再认领scope；已在Issue #74追加认领评论（comment id `8070390942`），创建独立分支 `gpt/parallel-resume-claim-and-sync-20261226`。
+- 五条责任线：L1门禁PR审查（#97/#93）；L2 28单元矩阵轻量差异核查；L3自然schedule/watchdog/afterhours回执；L4 AGENTS/PROGRESS/ERRORS/self_learning同步；L5等待时并行补位。均由GPT当前会话负责本分支只读审查与文档scope；未声称其他Agent已接单。
+- PR #97当前head `2c6853b5d3f89d4ffe29b8be2018289a89d306b1`，base `cedb956882df00c804315010747bc35c149584c4`，Open/unmerged；精确HEAD关联Run `51810074263` / Job `160172787621`，unit-tests SUCCESS。接口未返回测试总数，不记录未经证实的数量。
+- PR #97旧文档中“最新测试HEAD=160f...”已落后于当前PR head；本轮找到当前head对应Run，需修正旧回执文字，避免SHA/Run错配。
+- PR #96 head `c05fb26899a2ff79534dfab7ce8a8881519893b5`、PR #93 head `08f204b5f6fae8176a0f31af418f1cc542a5b6a1`仍Open/unmerged，二者base记录为旧SHA `4a7a14571a27fc891dda5ca3ef686249faa538e4`；必须追平当前main并重新验收，不重复造轮。
+- PR #97中的28单元矩阵属于静态审计；动态27公开单元闭市全量test、法定假日组合和生产自然schedule仍待真实回执。U08仅验证公共排除规则，不访问私有数据。
+- 详细任务台账、SHA与待办见 `docs/self_learning/2026-12-26-parallel-resume-and-claim-ledger.md`。
+- 本轮未合并PR，未改生产cron/Secret/Runner权限/外部触发器/策略阈值，未触发生产运行或通知。
