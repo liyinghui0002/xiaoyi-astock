@@ -600,3 +600,11 @@
 - 静态扫描U01-U28共28个单元模块，未发现剩余units.*跨单元import；代码/测试文件已回读。GitHub Actions未返回本HEAD的pull_request或push Run，精确CI仍PENDING；不得将静态扫描替代完整CI。
 - **E-108待修**：U01/U02/U03/U04/U06/U07/U10/U12/U13/U18/U20/U21的own_active_symbols查询异常仍catch Exception并return []，未进入coverage/receipt。已登记E-108，下一项应在UnitBase增加run-scoped coverage warnings，局部失败时主扫描继续、receipt标记partial；用故障注入测试验证。
 - PR #42仍Draft/Open、mergeable=true、未合并；父线修复后再按依赖刷新#51/#55/#56，#52保留为历史入口。未改main、生产runtime-data、调度、策略或U08私有数据。
+
+
+## U13/U14跨PR重叠协调（2026-12-25 19:48 +08）
+
+- PR #51（T3 child on PR #42）与PR #78（standalone on main）都改动U13/U14源、helper、测试和文档；分支diverged。比较PR51 HEAD b772c15c7faec0b272e48b68bd3193616bfade7e与PR78 HEAD 5774663b33c50f2f71fb90dbdf642e03a1d7ab72，PR78独有25提交、PR51独有266提交，多个U13/U14文件重叠。
+- PR #78包含更完整的provider contract（vendor/source/amount_unit/flow_definition）、混合供应商拒绝、Sina单位未验证、turnover缺失保持UNKNOWN及U14历史K线缺口事实；PR #51不能与PR78不加审查地双合并。
+- PR #42当前E-107将资金窗口纯计算helper迁到core，但其helper仍需吸收PR78的provider contract逻辑。后续以PR #42为父线，在单一子线迁入PR78有效业务代码/测试；保留core为唯一实现、旧U13路径兼容re-export，审查PR51独有改动后再决定是否替代旧子线。
+- 本轮仅完成依赖比较与文档记录，未复制代码、未关闭/合并PR。PR78 Run 51771912606的81项成功仅绑定其原始HEAD，不替代整合后的精确HEAD验证。
