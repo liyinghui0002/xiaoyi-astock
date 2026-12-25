@@ -1095,3 +1095,11 @@
 - Runner回归PR #112 merge `9f75404fd7400184a22222dd63ce7e0123ca9467`；功能/测试HEAD `ae8e8abbcb1c82e98fefd5843a72fe5efbddb6db`，Run `51819382704` / Job `160202504350`，195 tests / OK。
 - 旧PR #98/#99分别关闭为duplicate；没有删除历史记录。U26现有生产重复案例不回写清理，等待下一次normal运行验证新增重复已停止。
 - Runner测试只验证逐单元失败隔离契约，不声称27个单元生产全量烟测已经完成。
+
+
+## 2026-12-26｜全小艺模式多线并行复核快照
+- 本次复核基线main：`a6ce189899a508691faf309bfcbce2e216a9f53b`；执行前已回读AGENTS、PROGRESS、ERRORS、蓝图、跨仓库架构、部署、开放PR、Actions与canonical claim ledger。
+- 已合入并验证：PR #104时间/日历/周末采集；PR #105 U27 stale分区；PR #108 U26同轮去重；PR #112 Runner逐单元失败隔离回归。详细SHA/Run/Job/测试数见`docs/self_learning/2026-12-26-current-main-parallel-workstream-ledger.md`。
+- 旧PR #90/#98/#99/#109分别由刷新版本替代并duplicate关闭；避免同一任务多个分支重复改。
+- 当前待处理：G1/G2 PR #110（需非阻塞观察+刷新main）；watchdog/live-test #89/#96（共享入口合并审查，#96隔离路径需修正）；public-pool #94→U23-U25 #95（helper未接入publish）；notification #67（发送时段保护缺失，default-off）；15:45 cron候选#89/#111未经用户明确批准不得合并。
+- 继续保持：不新增中央业务门禁；闭市test不要求实时行情；未知日历不全局锁；单元独立；U08私有数据排除；不擅改生产cron/Secret/Runner权限/策略。
