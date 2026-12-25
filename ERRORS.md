@@ -628,14 +628,14 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - **额外隔离**：`--group all`在normal模式下于ensure_dirs前拒绝；可选全公开单元真实行情烟测只运行test模式、POOL_TEST，排除U08；只恢复market_all事实，不恢复生产数据库/共享业务输出。临时烟测workflow使用当前workflow ref，避免固定旧分支。
 - **回归测试**：新增“早先完整+后续失败必须重新补跑”“早先失败+后续完整可解除补跑”“重复unit_id不得掩盖failed”三项测试。
 - **范围控制**：不包含PR #89/#111的15:45生产cron，不修改任何cron频率、Secret、Runner权限、交易策略或生产状态。
-- **验证**：PR #122初版HEAD `91babb2b74d00c539b695039822cf7b86f70b2e9`的Run `51857126944` / Job `160323302961`为259 tests / OK；后续callee隔离HEAD `fdbad355c835b75752233323fd07ba96b172f3a7`的Run `51857464180` / Job `160324404304`为261 tests / OK。最新watchdog逻辑与新增回归代码/测试HEAD `7408ad3d10faaa9e874f2068323dad87011eea64`等待精确HEAD CI，不继承旧回执。
+- **验证**：PR #122初版HEAD `91babb2b74d00c539b695039822cf7b86f70b2e9`的Run `51857126944` / Job `160323302961`为259 tests / OK；callee隔离HEAD `fdbad355c835b75752233323fd07ba96b172f3a7`的Run `51857464180` / Job `160324404304`为261 tests / OK。最新watchdog/隔离代码与测试HEAD `7408ad3d10faaa9e874f2068323dad87011eea64`，Run `51857819979` / Job `160325533344` SUCCESS，264 tests / OK；`test_latest_incomplete_attempt_supersedes_earlier_complete_group`和`test_duplicate_unit_receipts_cannot_hide_a_failed_receipt`均实际通过。之后到PR最新HEAD `8cccc8861f07923c943323b48de97903d3106cfa`只有AGENTS/ERRORS/PROGRESS/README/蓝图/并行台账6项文档变更，compare确认无代码/测试/workflow变更。
 
 
 ## E-126｜交易所公告监测脚本在自然schedule启动时找不到项目模块（2026-12-26）
 - **现象**：main精确HEAD `60fad9ab91aa405b1891e1dc9e2535cefdc8caed` 的market-calendar-watch Run `51852740637` / Job `160309165120`在扫描步骤失败，日志为`ModuleNotFoundError: No module named 'core'`；候选写入步骤未执行。
 - **根因**：直接执行`python3 ci/watch_market_calendar.py`时Python将`ci/`作为`sys.path[0]`，脚本未先加入仓库根目录。
 - **修复候选**：PR #121在导入core前把仓库根目录加入`sys.path`，并新增离线直接入口回归。
-- **验证**：PR #121精确代码/测试HEAD `cc6b877a8c52e36e863a47bbe6a1df835609d588`，Run `51856085673` / Job `160319943720` SUCCESS，244 tests / OK；新增直接入口测试通过。
+- **验证**：PR #121精确代码/测试HEAD `cc6b877a8c52e36e863a47bbe6a1df835609d588`，Run `51856085673` / Job `160319943720`及后续Run `51856734799` / Job `160322035822`均SUCCESS，244 tests / OK；新增直接入口测试通过。
 - **边界**：PR #121仍Open、未合并；未改cron/频率/权限/通知/交易门禁；合并后仍需自然schedule验证真实公告源。该监测失败不阻断任何其他单元。
 
 
