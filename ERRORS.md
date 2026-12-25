@@ -494,3 +494,10 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - 更早的闭市/force/test隔离精确HEAD `dcf1d2075af34ec9d6db210226746bec95e63b77`对应Run `51803967585` / Job `160153384347`，147 tests OK。
 - **状态纠正**：本文件前文“PR #97未合并/待CI”的记录属于历史时间点；以本节和main当前HEAD为准，GATE-001/003/009修复已进入main。
 - **规则保持简洁**：test闭市放行，不把实时行情可用性作为测试启动条件；normal生产保护不变。生产真实数据验收仍单独记录，不阻塞测试和独立开发。
+
+
+## E-103｜UnitBase未支持模式写状态风险已修复（PR #102，2026-12-26）
+- main原实现未校验mode，非test的任意字符串会落入生产state.sqlite路径。
+- 修复：UnitBase仅接受normal/test；其他mode在unit_dir/SQLite/lock创建前抛出ValueError。
+- PR #102 squash merge `b3e939c795e0b93d0a6071a1bda04e2f8d08f0f0`；精确HEAD `edd3fc8badb833d8812e03446e6f754e7c5ec721` Run `51813088913` / Job `160182402395` SUCCESS，150 tests OK。
+- 不增加实时数据或交易时段门禁；test闭市放行保持不变。旧PR #93由PR #102替代，不再重复实施。
