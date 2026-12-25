@@ -1,7 +1,7 @@
 # 小艺选股做T · 进度一览表（实时更新）
 
 > **更新约定**：每完成一个大框架 / 一个单元 / 一次架构级修复，本表立即更新并推送 GitHub。
-> 最后更新：2026-12-25（Asia/Shanghai；PR #75–#79均已完成合并，生产回执仍分层待验）｜版本：v2.1.2 + P0隔离/U26持久化/U13-U14事实/G3血缘已入main
+> 最后更新：2026-12-26（Asia/Shanghai；PR #97闭市test放行已合并main）｜版本：v2.1.2 + 闭市测试门禁修复已入main
 
 ---
 
@@ -979,3 +979,13 @@
 - market_all缺失时，依赖该事实的U01–U07/U09/U12/U16/U18–U21/U28在本单元返回insufficient_data；U13/U14/U15按自身源状态返回insufficient_data/partial；U22缺事实索引时insufficient_data；U23–U27分别按输出/历史/案例缺失局部skipped或coverage处理。缺数据不向全局传播。
 - `run_group.run_units`逐个运行并捕获构造/执行/关闭异常，失败回执不阻断同组后续单元。
 - 静态矩阵：`docs/self_learning/2026-12-25-closed-market-28-unit-matrix.md`。动态闭市全量27单元mode=test、节假日/数据陈旧组合和自然schedule仍待真实回执；不得把静态审查写成动态测试通过。
+
+
+## 2026-12-26｜闭市测试放行修复已合入main
+
+- **已合并**：PR #97，squash merge commit `64438501f4ab244f559fd6c1fe3a7e756a29c1aa`；父提交为原main `cedb956882df00c804315010747bc35c149584c4`。
+- **当前规则**：非交易日仅阻止 `mode=normal` 生产运行；`mode=test` 在周末/节假日可直接启动，不要求实时行情，也不要求 `--force`。测试可使用历史/缓存/模拟数据并按既有数据口径标注。
+- **生产保护**：`normal` 闭市仍受保护；`normal + --force` 在目录/单元启动前拒绝；test dispatch不恢复/保存生产runtime-data、不提交生产主报告。
+- **精确验证**：PR代码/测试/工作流HEAD `160f766a1558ae4633f0f18cddc610ee9c653a55` 对应Run `51804828197` / Job `160156144851`成功；三项闭市/force回归及test dispatch副作用隔离均通过。另一个精确HEAD `dcf1d2075af34ec9d6db210226746bec95e63b77`的Run `51803967585` / Job `160153384347`为147 tests / OK。PR最终head后续仅有文档提交。
+- **证据边界**：PR已合入main；PR合并前CI成功，但合并提交 `6443850`本身尚无独立push CI回执。尚未证明真实生产schedule或真实行情生产运行，不能将测试通过等同生产回执。
+- **后续并行**：PR #93未知mode保护需追平main后重验；PR #101 afterhours来源新鲜度处理单独修复，不得阻塞闭市test运行。
