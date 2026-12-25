@@ -600,5 +600,5 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - **首轮验证失败复盘**：Run 51822667822有9项失败，根因为_stage()内局部from datetime import date遮蔽模块级date；另一个窗口测试仅patch helper但未提供已完成afterhours组回执。已移除局部导入，并提供带group/started_at/finished_at的完成回执夹具。
 - **前一版日历审查**：HEAD 42934c30使用list_trading_days()，虽211 tests通过，但不应用临时override，也无法识别缺失年度/未解释的工作日闭市；该版本未合并。
 - **刷新分支首轮失败复盘**：Run 51823739873 / Job 160216436275有8项错误，仍是_snapshot._stage()内局部from datetime import date遮蔽模块级date；已删除该局部导入，所有快照阶段测试恢复。
-- **当前验证**：override-aware代码/测试HEAD `e378aa0c1ad3d2030c4919a9ce6b5b3d82c16b0a`，Run `51823848233` / Job `160216779112` SUCCESS，217 tests / OK；main直接提交 `9fe93d02fa8c2c34e2ad773f29f2f5aa7766befd`。PR #117已关闭，不作为合并候选。自然runtime-data save/restore回读仍待验证。
+- **当前验证**：override-aware代码/测试HEAD `e378aa0c1ad3d2030c4919a9ce6b5b3d82c16b0a`，Run `51823848233` / Job `160216779112` SUCCESS，217 tests / OK；PR #118已合并main（merge `9fe93d02fa8c2c34e2ad773f29f2f5aa7766befd`）；旧PR #117关闭未合并。PR #117已关闭，不作为合并候选。自然runtime-data save/restore回读仍待验证。
 - **防复发**：审计证据保留窗口必须与市场交易日口径一致；日历未知时宁可多保留，不得把未知当成可安全删除。
