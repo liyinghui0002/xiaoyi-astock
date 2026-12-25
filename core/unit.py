@@ -15,6 +15,7 @@ from __future__ import annotations
 import fcntl
 import json
 import traceback
+from pathlib import Path
 from typing import Any
 
 from . import facts, pool
@@ -66,6 +67,7 @@ class UnitBase:
         receipt: dict[str, Any] = {
             "unit_id": self.unit_id, "name": self.name, "run_id": run_id, "mode": self.mode,
             "started_at": started, "rule_version": self.rule_version,
+            "consumed_facts": [],
         }
         lock_file = self.dir / ".lock"
         lf = open(lock_file, "w")
@@ -85,6 +87,7 @@ class UnitBase:
                                     "phase": ph})
                     self.store.save_run(run_id, self.mode, started, "skipped", {"phase": ph}, receipt)
                     return receipt
+            consumed_facts: list[dict[str, Any]] = []
             try:
                 self.store.record_rule_version(self.rule_version, self.params)
                 ctx = {"run_id": run_id, "params": self.params, "mode": self.mode,
@@ -92,9 +95,11 @@ class UnitBase:
                        "replay": replay_context}
                 if replay_context is not None:
                     with replay_context.activate(self.unit_id):
-                        result = self.analyze(ctx) or {}
+                        with facts.track_consumed() as consumed_facts:
+                            result = self.analyze(ctx) or {}
                 else:
-                    result = self.analyze(ctx) or {}
+                    with facts.track_consumed() as consumed_facts:
+                        result = self.analyze(ctx) or {}
                 boxes = result.get("boxes") or {}
                 written = self._write_findings(boxes, run_id)
                 coverage = result.get("coverage") or {}
@@ -112,12 +117,34 @@ class UnitBase:
                 receipt.update({
                     "finished_at": now_iso(), "status": status, "written": written,
                     "coverage": coverage, "notes": result.get("notes", {}),
-                    "published_to_pool": published,
+                    "published_to_pool": published, "consumed_facts": consumed_facts,
                 })
             except Exception as e:  # noqa: BLE001 —— 异常隔离：本单元失败不传播
+                frames = traceback.extract_tb(e.__traceback__)
+                error_frame = None
+                if frames:
+                    project_root = Path(__file__).resolve().parents[1]
+                    selected = None
+                    # Prefer the deepest repository-owned frame; JSON/provider
+                    # exceptions often end in stdlib code such as json.decoder.
+                    for frame in reversed(frames):
+                        try:
+                            relative = Path(frame.filename).resolve().relative_to(project_root)
+                        except ValueError:
+                            continue
+                        selected = (relative.as_posix(), frame)
+                        break
+                    if selected is not None:
+                        error_path, frame = selected
+                    else:
+                        frame = frames[-1]
+                        error_path = Path(frame.filename).name
+                    error_frame = {"path": error_path, "function": frame.name, "line": frame.lineno}
                 receipt.update({"finished_at": now_iso(), "status": "failed",
                                 "error": f"{type(e).__name__}: {e}",
-                                "traceback": traceback.format_exc(limit=6)})
+                                "error_type": type(e).__name__, "error_frame": error_frame,
+                                "traceback": traceback.format_exc(limit=6),
+                                "consumed_facts": consumed_facts})
             if replay_context is not None:
                 with replay_context.activate(self.unit_id):
                     sc = self.selfcheck()
@@ -131,7 +158,7 @@ class UnitBase:
                 "reason,evidence_snapshot,collected_at,rule_version,run_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
                 (self.unit_id, self.unit_id, "", "", "runlog", now_iso(), receipt.get("status", "unknown"),
                  f"run mode={self.mode}", json.dumps(
-                     {k: v for k, v in receipt.items() if k in ("written", "coverage", "published_to_pool", "replay", "replay_publication_suppressed")},
+                     {k: v for k, v in receipt.items() if k in ("written", "coverage", "published_to_pool", "consumed_facts", "replay", "replay_publication_suppressed")},
                      ensure_ascii=False, default=str),
                  now_iso(), self.rule_version, run_id),
             )
