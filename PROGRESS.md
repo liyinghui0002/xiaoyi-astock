@@ -1,7 +1,7 @@
 # 小艺选股做T · 进度一览表（实时更新）
 
 > **更新约定**：每完成一个大框架 / 一个单元 / 一次架构级修复，本表立即更新并推送 GitHub。
-> 最后更新：2026-12-26（Asia/Shanghai；PR #105/#108/#112均已合并main）｜版本：v2.1.2 + 闭市测试/统一时间/U27新鲜度/U26去重/Runner隔离回归已入main
+> 最后更新：2026-12-26（Asia/Shanghai；PR #104/#105/#108/#112/#114均已合并main）｜版本：v2.1.2 + 时间/日历/U27新鲜度/U26去重/Runner隔离/U23-U25复盘已入main
 
 ---
 
@@ -61,9 +61,9 @@
 | U20 | u20_afternoon | 午后动态观察 | ✅ v2 完成 | |
 | U21 | u21_close | 尾盘观察 | ✅ v2 完成 | |
 | U22 | u22_archive | 收盘归档与当日复盘 | ✅ v2 完成 | 归档+回放 |
-| U23 | u23_daily_review | 每日策略复盘 | 🧪 PR #114当前main刷新候选；201 tests / OK | 生命周期箱统计、U19最新复核、U12风险重叠；不读U08、不覆盖策略结论 |
-| U24 | u24_weekly_eval | 每周策略效果评估 | 🧪 PR #114当前main刷新候选；201 tests / OK | 按pick_date对齐U14公共日K评估3/5/10/20/60交易日；历史重建明确标注，缺事实保持pending/unavailable |
-| U25 | u25_monthly_review | 每月复盘与升级研究 | 🧪 PR #114当前main刷新候选；201 tests / OK | 汇总月度规则版本、U19复核与U24成熟案例；样本不足只观察，不自动调权 |
+| U23 | u23_daily_review | 每日策略复盘 | ✅ PR #114已合并；201 tests / OK | 生命周期箱统计、U19最新复核、U12风险重叠；不读U08、不覆盖策略结论 |
+| U24 | u24_weekly_eval | 每周策略效果评估 | ✅ PR #114已合并；201 tests / OK | 按pick_date对齐U14公共日K评估3/5/10/20/60交易日；历史重建明确标注，缺事实保持pending/unavailable |
+| U25 | u25_monthly_review | 每月复盘与升级研究 | ✅ PR #114已合并；201 tests / OK | 汇总月度规则版本、U19复核与U24成熟案例；样本不足只观察，不自动调权 |
 | U26 | u26_self_learning | 自我学习与案例知识 | ✅ v2基座完成；PR #77已合并（96项追平后CI通过）；正式cases.jsonl跨workflow生产回读待验 | cases.jsonl跨workflow持久化与多状态生命周期候选；正式生产案例恢复仍待验收 |
 | U27 | u27_notify | 推荐展示与用户通知 | ✅ v2简报与fresh/stale/unknown分区已合并（PR #105）；PR #67外发outbox仍默认关闭且待补时间窗保护 | 事实日期按fact_date→fact_ref.data_date→payload.data_date解析；已知过期优先标stale；非交易时间静默规则不得被通知worker绕过 |
 | U28 | u28_pre_layout | 低位反复异动与资金预布局观察 | 🧪 独立研究观察（自动入口已启用） | Top80+全市场快照事件队列；独立watch观察箱、candidate中间层、recommend优先复核箱；推荐默认阈值62且非买入信号；本轮新增代码与测试已由PR #37 Actions Run 51193429043验证成功（unit-tests job success）；PR #37已于2026-12-23合并main（squash `bd8abb5f8f6e4a0f39440856b64022f243cc6ba9`）；CI通过，生产真实观察及跨workflow SQLite回读仍待验收；工作日10:25独立cron/watchdog/dispatch已合入main；等待首次生产schedule回执及跨workflow状态回读 |
@@ -1105,10 +1105,16 @@
 - 继续保持：不新增中央业务门禁；闭市test不要求实时行情；未知日历不全局锁；单元独立；U08私有数据排除；不擅改生产cron/Secret/Runner权限/策略。
 
 
-## 2026-12-26｜U23-U25多阶段复盘/评估刷新候选（PR候选）
+## 2026-12-26｜U23-U25多阶段复盘/评估已合入main（PR #114）
 - 从旧PR #95只移植U23/U24/U25及专项测试；不移植其U13/U14/core/sources旧父线差异，复用main现有U14历史K线事实接口。
 - U23按recommend/candidate/watch/pending生命周期箱统计策略单元、U09 T候选、U28研究观察；U19确认/存疑按published_at最新记录计算；U12风险重叠只提示，不覆盖其他单元结论。
 - U24按pick_date对齐U14公共日K事实，评估3/5/10/20/60交易日收益/回撤/相对指数；明确标注public_history_reconstruction，不伪装成当时系统已知；缺事实/历史窗口不足保持pending/unavailable。
 - U25按月汇总规则版本、U19复核与U24成熟案例；样本不足只标accumulating，不自动调权、不修改策略。
 - 新增乱序U19回归，确保published_at较旧的confirmed不会覆盖较新的doubted；U23前序日基线按data_date/published_at取最大记录。
-- 精确HEAD与CI待回执；生产回读、真实市场历史事实覆盖率与跨workflow持久化仍待验收。
+- 合并：PR #114 squash merge `1777fd78a565d1d2b9c95dfa98ebc8154b29cfef`；精确功能HEAD `ef3372f856fb7e7d563d046ea40f8dc835e2b517`，Run `51820808272` / Job `160207079493` SUCCESS，201 tests / OK。生产回读、真实市场历史事实覆盖率与跨workflow持久化仍待验收。
+
+
+## 2026-12-26｜U23-U25复盘层合入回执同步
+- PR #114已合并，merge `1777fd78a565d1d2b9c95dfa98ebc8154b29cfef`。
+- 精确功能HEAD `ef3372f856fb7e7d563d046ea40f8dc835e2b517`，Run `51820808272` / Job `160207079493` SUCCESS，201 tests / OK。
+- 仅完成代码/测试层；U23真实normal回读、U24真实U14历史K线覆盖率、U25跨月成熟样本仍待运行证据；不自动调权，不构成中央门禁。
