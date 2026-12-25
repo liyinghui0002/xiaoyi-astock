@@ -114,5 +114,51 @@ class U14MarketFeedTests(unittest.TestCase):
         self.assertEqual(concept_write[2]["data_date"], "2024-08-23")
 
 
+class TencentQuoteVolumeUnitTests(unittest.TestCase):
+    @staticmethod
+    def _quote(symbol, code, raw_volume, price="122.70", turnover="14.98"):
+        fields = [""] * 46
+        fields[1] = "sample"
+        fields[2] = code
+        fields[3] = price
+        fields[4] = "118.65"
+        fields[5] = "120.09"
+        fields[6] = str(raw_volume)
+        fields[30] = "20261225150000"
+        fields[32] = "3.4"
+        fields[33] = "125.96"
+        fields[34] = "116.2"
+        fields[37] = "132740"
+        fields[38] = turnover
+        fields[39] = ""
+        fields[44] = "89.53"
+        fields[45] = "147.24"
+        return f'v_{symbol}="' + "~".join(fields) + '";'
+
+    def test_688_snapshot_volume_is_already_shares(self):
+        raw = self._quote("sh688691", "688691", 10931723)
+        with patch("core.sources.fetch", return_value=raw):
+            row = sources.tencent_quotes(["sh688691"])["sh688691"]
+        self.assertEqual(row["volume"], 10931723)
+        self.assertEqual(row["volume_unit"], "share")
+        self.assertEqual(row["volume_source_unit"], "share")
+
+    def test_689_snapshot_volume_is_already_shares(self):
+        raw = self._quote("sh689001", "689001", 1234567)
+        with patch("core.sources.fetch", return_value=raw):
+            row = sources.tencent_quotes(["sh689001"])["sh689001"]
+        self.assertEqual(row["volume"], 1234567)
+        self.assertEqual(row["volume_source_unit"], "share")
+
+    def test_regular_shanghai_and_shenzhen_snapshot_volume_converts_lots(self):
+        raw = self._quote("sh600519", "600519", 12345) + self._quote("sz000001", "000001", 23456)
+        with patch("core.sources.fetch", return_value=raw):
+            rows = sources.tencent_quotes(["sh600519", "sz000001"])
+        self.assertEqual(rows["sh600519"]["volume"], 1234500)
+        self.assertEqual(rows["sz000001"]["volume"], 2345600)
+        self.assertEqual(rows["sh600519"]["volume_source_unit"], "lot_100_shares")
+        self.assertEqual(rows["sz000001"]["volume_source_unit"], "lot_100_shares")
+
+
 if __name__ == "__main__":
     unittest.main()
