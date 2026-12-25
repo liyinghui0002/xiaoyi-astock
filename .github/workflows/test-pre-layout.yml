@@ -8,6 +8,7 @@ on:
       - gpt/u28-watchdog-data-ready-20261223
       - gpt/u27-stale-source-mainline-refresh-20261226
       - gpt/receipt-retention-status-aware-20261226
+      - gpt/governance-g1-g2-crossday-ledger-mainline-20261226
       - gpt/u23-u25-learning-loop-mainline-refresh2-20261226
   pull_request:
     branches:
@@ -52,6 +53,12 @@ on:
       - "docs/deployment.md"
       - "docs/blueprint.md"
       - "ci/snapshot.py"
+      - "ci/governance_manifest.py"
+      - "ci/governance_summary.py"
+      - "tests/test_governance_manifest.py"
+      - "tests/test_governance_summary.py"
+      - "registry.py"
+      - "AGENTS.md"
       - "ci/receipt_progress.py"
       - "tests/test_receipt_progress.py"
       - "units/u13_fund_flow.py"
@@ -92,4 +99,31 @@ jobs:
         run: python scripts/stage_unit_replay_evidence.py
       - name: Run isolated unit and replay tests
         run: python -m unittest discover -s tests -v
+      - name: Audit read-only unit and schedule manifest
+        continue-on-error: true
+        run: python ci/governance_manifest.py --check --output "$RUNNER_TEMP/xiaoyi-unit-manifest.json"
+      - name: Summarize manifest observation
+        if: always()
+        continue-on-error: true
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          p = Path(os.environ["RUNNER_TEMP"]) / "xiaoyi-unit-manifest.json"
+          if not p.exists():
+              print("Manifest unavailable; observation is non-blocking.")
+              raise SystemExit(0)
+          data = json.loads(p.read_text(encoding="utf-8"))
+          consistency = data.get("consistency", {})
+          print(f"units={data.get('unit_count')} errors={consistency.get('error_count')} warnings={consistency.get('warning_count')}")
+          PY
+      - name: Upload read-only unit manifest
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: xiaoyi-unit-manifest-${{ github.run_id }}
+          path: ${{ runner.temp }}/xiaoyi-unit-manifest.json
+          if-no-files-found: ignore
+          retention-days: 14
 
