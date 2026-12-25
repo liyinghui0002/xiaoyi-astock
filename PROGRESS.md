@@ -932,3 +932,8 @@
 - 代码/测试HEAD b8673901174057a33d2e2cc6d846b167032f559b；GitHub Actions Run 51802518095，Job 160148775759，event=pull_request，unit-tests job及所有可见steps均SUCCESS。
 - workflow执行python -m unittest discover -s tests -v；Run/Job元数据未返回测试数量明细，因此只记录job success，不编造测试总数。
 - CI仅证明该PR精确HEAD的隔离单元/回放测试通过，不证明自然schedule、生产数据或afterhours运行成功；PR #97仍Open/未合并。
+
+
+- GATE-007：两个临时盘中真实行情观察workflow固定checkout旧分支，已有PR #96提出按github.ref_name检出当前代码；本轮不重复实现。
+- GATE-008：scheduled-run.yml原watchdog注释错误宣称对GitHub schedule整体丢失免疫；已更正为仅降低单个事件丢失风险，不改cron。
+- GATE-009：workflow_dispatch的mode=test此前仍无条件restore/save runtime-data并提交reports；因snapshot.save会写runtime-data、U27测试简报写入reports，可能污染生产中转/报告。候选修复为test dispatch跳过restore/save/report commit，新增三项静态回归。
