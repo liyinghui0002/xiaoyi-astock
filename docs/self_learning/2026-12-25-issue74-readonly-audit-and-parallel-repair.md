@@ -711,3 +711,12 @@ PR #75–#79均Open/未合并；#76–#79精确HEAD单测通过，#75当前HEAD�
 - 精确HEAD对应CI：#75本轮未检出PR CI run；#76 Run `51772715570` success（此前日志80 tests OK）；#77 Run `51769931907` success（68 tests OK）；#78 Run `51780567872` success（92 tests OK）；#79 Run `51772978882` success（83 tests OK）。CI成功只证明候选代码测试，不等于独立批准或生产验收。
 - 独立Review：#75无review；#76–#79目前均只有COMMENTED记录，未见APPROVED。依赖仍按#76→#77→#78→#79→#75推进，但PR base均为main，依赖顺序不是分支堆叠关系。未经授权不合并。
 - 下一检查点：20:37预约复核（核实其真实run/result；同时看20:27自然watchdog窗口）。等待期间不手动dispatch/rerun/cancel，不改生产cron/策略/Secret/通知/runtime-data，不访问U08私有数据，不交易。
+
+
+## 2026-12-25 20:35 +08｜自然运行复核与集成状态变化
+
+- GitHub Actions schedule窗口20:20–20:36出现20:22:42 Run `51784398273`，success；另有20:32:14 Run `51785570568`和20:32:37 Run `51785618099`仍in_progress。20:22 Run是temporary-intraday-live-observation，不是精确20:27 afterhours生产任务。
+- 完成Run实际checkout branch/SHA：`gpt/p0-fact-lineage-20261222` / `3da7ff0232f31030d0d81514fb4f26e900fe0235`；run head SHA为`54c78a154a135ad7b135168c9a7794a649bb9eff`。runtime-data恢复2026-12-25 market_all快照5584 symbols。U14 producer、U22/U23/U26/U27消费者均success，然而全为mode=test，不是正式生产receipt。
+- U26日志显示new_cases=11、library_total=11、verified.pending=11、written.total=0；没有`cases.jsonl`或snapshot保存证据，故正式案例持久化→runtime-data snapshot→下一独立workflow restore仍NOT_TESTABLE。日志未出现catchup_plan字段。
+- PR #75–#79已全部merged，合并时间和merge SHA见Issue #74的20:35评论；本自动化未执行merge。Review仍无独立APPROVED证据，CI通过/合并均不等于生产验收。
+- 20:32两个schedule run仍运行，日志接口暂报BlobNotFound；待下一次自然回执复核，不手动rerun。
