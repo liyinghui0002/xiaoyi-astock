@@ -8,10 +8,12 @@ from __future__ import annotations
 import argparse
 import ast
 import json
+from datetime import datetime
 import re
 import sys
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -30,6 +32,22 @@ def _dispatch_groups(workflow_text: str) -> list[str]:
         return []
     return [part.strip().strip("'\"") for part in match.group(1).split(",") if part.strip()]
 
+
+
+def _resolved_schedule_targets(run_group: Any, schedule_map: dict[str, str]) -> dict[str, list[str]]:
+    """Resolve cron entries under both sides of any time-dependent group override."""
+    resolved: dict[str, list[str]] = {}
+    samples = (
+        datetime(2026, 1, 5, 13, 59),
+        datetime(2026, 1, 5, 14, 0),
+    )
+    for cron in schedule_map:
+        targets = set()
+        for sample in samples:
+            with patch.object(run_group, "now_sh", return_value=sample):
+                targets.add(run_group.resolve_group(cron, None))
+        resolved[cron] = sorted(targets)
+    return resolved
 
 def _snapshot_constants(snapshot_text: str) -> dict[str, Any]:
     tree = ast.parse(snapshot_text)
@@ -56,6 +74,7 @@ def audit_consistency(
     blueprint_text: str,
     watchdog_available: bool,
     planned_ids: set[str] | None = None,
+    schedule_targets: dict[str, list[str]] | None = None,
 ) -> list[dict[str, str]]:
     """Return observable mismatches; warnings never block any unit."""
     issues: list[dict[str, str]] = []
@@ -100,6 +119,17 @@ def audit_consistency(
         add("SNAPSHOT_EXTRA_FILE_UNIT_UNKNOWN", "error", ", ".join(unknown_extra))
     if "u08_position_t" in extra_unit_files:
         add("SNAPSHOT_EXTRA_FILE_PRIVATE_UNIT", "error", "U08 must never enter snapshot extra-file allowlists.")
+
+    resolved_groups = {
+        group
+        for cron, default_group in schedule_map.items()
+        for group in (schedule_targets or {}).get(cron, [default_group])
+    }
+    unscheduled_groups = sorted(
+        group for group in groups if group != "all" and group not in resolved_groups
+    )
+    if unscheduled_groups:
+        add("REGISTERED_GROUP_WITHOUT_SCHEDULE", "error", ", ".join(unscheduled_groups))
 
     watchdog_crons = [cron for cron, group in schedule_map.items() if group == "watchdog"]
     if not watchdog_available:
@@ -160,6 +190,7 @@ def build_manifest(root: Path = ROOT) -> dict[str, Any]:
     snapshot_values = _snapshot_constants(snapshot_path.read_text(encoding="utf-8"))
     groups = {name: list(ids) for name, ids in run_group.GROUPS.items()}
     schedule_map = dict(run_group.SCHEDULE_MAP)
+    schedule_targets = _resolved_schedule_targets(run_group, schedule_map)
     registry_ids = set(UNITS)
     workflow_crons = _cron_entries(workflow_text)
     dispatch_groups = _dispatch_groups(workflow_text)
@@ -171,8 +202,8 @@ def build_manifest(root: Path = ROOT) -> dict[str, Any]:
         for uid in sorted(registry_ids)
     }
     schedules = {
-        uid: sorted(cron for cron, group in schedule_map.items()
-                    if group in memberships[uid] or (group == "watchdog" and uid in memberships[uid]))
+        uid: sorted(cron for cron, targets in schedule_targets.items()
+                    if set(targets) & set(memberships[uid]))
         for uid in sorted(registry_ids)
     }
     units = []
@@ -214,6 +245,7 @@ def build_manifest(root: Path = ROOT) -> dict[str, Any]:
         blueprint_text=blueprint_path.read_text(encoding="utf-8"),
         watchdog_available=callable(getattr(run_group, "catchup_plan", None)),
         planned_ids=set(PLANNED),
+        schedule_targets=schedule_targets,
     )
     return {
         "schema_version": 1,
@@ -226,6 +258,7 @@ def build_manifest(root: Path = ROOT) -> dict[str, Any]:
         "units": units,
         "groups": groups,
         "schedule_map": schedule_map,
+        "resolved_schedule_targets": schedule_targets,
         "workflow_crons": workflow_crons,
         "workflow_dispatch_groups": dispatch_groups,
         "snapshot_policy": {
