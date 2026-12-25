@@ -1014,3 +1014,28 @@
 - runtime-data当前U26只有state.sqlite，没有生产cases.jsonl。根因分两层：main snapshot allowlist缺失（PR77候选修复）+今日afterhours自然组未运行（独立调度缺口）。PR77临时git保存/restore测试不能证明生产跨workflow恢复。
 - 下一验收顺序：授权合并后等待自然afterhours→确认U26业务receipt及cases.jsonl→确认runtime-data commit包含文件→下一独立workflow restore并核对内容/哈希。未取得每一层证据前保持WAITING；本轮未dispatch/rerun或写生产数据。
 - 当前任务账本更新：current_task=U28自然prelayout receipt WAITING_RECEIPT；next_task=U26自然afterhours与PR77生产持久化链路分层验收；waiting_tasks=U28 schedule/receipt、U26 afterhours/cases/restore、#78跨板块单位；blocked_owner_actions=PR合并/生产调度授权仍由Owner决定。
+
+
+## 2026-12-25 16:53｜断点续接与认领优先复核（最新API回读）
+
+### 当前权威基线与自然运行
+- 小艺 main 当前HEAD：`d144bfd71369099460d3bd0bdf15070fc773aac2`；runtime-data当前HEAD：`6101f3f31bc1a9cd1cc5eee88bf7c8759255cd87`。
+- 最新自然schedule Run `51751870745` / Job `159986407216`，实际Runner `1000013689`，checkout SHA与main一致；restore、分组运行、runtime-data save、报告提交、receipt上传步骤均SUCCESS。此为workflow/快照成功，不等于U28/U26业务完成。
+- 12-25可见schedule仅Run `51694664167`、`51743078963`、`51744383227`、`51749105909`、`51751870745`；未见10:25 U28 prelayout、10:27/10:47 watchdog或15:10 afterhours自然事件。
+- runtime-data中U28 latest仍为12-24 17:08:31，run_id=`u28_pre_layout-20261224170453-73f910`；U26生产`cases.jsonl`路径仍不存在（404）。SQLite行数仍UNKNOWN，不做二进制行数推断。
+
+### 维修PR与旧分支收敛
+- 当前主线替代PR：#76 HEAD `7512d8162fe582d03c0146405ab23674fba16069` / Run `51712453895`（76 tests）；#77 HEAD `b1f91a8d94faafb4bcdc4dee8243328d5afa5585` / Run `51712495191`（66 tests）；#78 HEAD `ea131cb4a4fa04000ed53b6dc54ae28b0776daf1` / Run `51711762544`（76 tests）；#79 HEAD `712f8ad6b57808ecd01ce2634b910ff4feaaac42` / Run `51712458518`（76 tests）。均精确HEAD CI SUCCESS、base=d144bfd、mergeable=true、Open未合并、正式Review=0。
+- 旧#62/#63/#70/#71/#73仍指向旧base `7b2f7ab...`，当前head相对main均dirty/mergeable=false；不得继续把旧分支当主集成路径。主线候选顺序仍为#76→#77→#78→#79；共享文件重叠处需按依赖刷新，不并行合并。
+- #78单位契约仍是待补证而非CI失败：Tencent p[2]/p[3]无显式单位元数据，U13固定×100；目前只有单只单时点样本，跨板块volume/amount单位仍UNKNOWN。
+
+### 全局认领与自学习并行状态
+- ai-cloud-workstation main已前进至`435a6e01b93036f1d0413a9fda1dc8be92566bf9`；canonical active-task-index仍是12-24旧快照（21卡、READY=0、inventory_complete=false、inventory_hash=null），不能冒称全局库存已刷新。
+- main最新索引刷新schedule Run `51747503611`仍是runner_id=0、steps=[]，分类PRE_RUNNER/NOT_RUN；不对同类无steps任务空转重试。
+- PR #150/#151仍基于旧main `5dc0ac3...`，当前main compare均behind 9；#150精确HEAD Run `51712911692`、#151精确HEAD Runs `51708938110`/`51708938174`均runner_id=0、steps=[]。PR #137/#139相对当前main分别behind 454，先保留其候选内容，禁止盲目整支同步。
+- 已回放`governance/ledger/line_claims.jsonl`全部198条，JSONL无解析错误；当前唯一有效活动claim为`gpt-doubao-t1-t5-continuation-20261225`，owner=GPT，scope=`xiaoyi-astock:SYNC-20261223-1500:T1-T5`，lease_until=`2026-12-25T10:40:00Z`。本轮沿用该认领，不创建重叠claim；等待项不阻塞其他独立任务。
+
+### 接力动作
+- 当前优先：继续#76–#79独立审查/集成准备；同时保留U28自然回执、U26生产cases文件/restore、#78跨板块单位为预约检查点。
+- 并行：继续主云仓索引/认领链根因与PR150/151依赖复核；PR137/139先做可拆分内容盘点，不做大范围无差别rebase。
+- 未执行：未手动dispatch/rerun、未合并PR、未修改cron/策略/Secret/权限/真实通知、未写生产runtime-data、未访问U08私有持仓、未调用或冒称调用Doubao。
