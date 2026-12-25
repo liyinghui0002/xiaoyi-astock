@@ -334,3 +334,13 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - runtime-data当前 `data/shared_pool/outputs/u26_learning/latest.json` 仍指向 `2026-12-24` / run_id `u26_learning-20261224224847-24fc85`；events.jsonl最后一条同为12-24。递归树确认U26目录只有state.sqlite，没有生产 `data/units/u26_learning/cases.jsonl`。
 - U26状态：当日afterhours业务receipt未取得；生产cases文件及下一workflow restore未验收。预约17:47（Asia/Taipei）仍启用且尚未运行；预约不等于业务回执。下一自然检查点继续按U26合法afterhours schedule，不手动dispatch/rerun冒充自然运行。
 - 本轮未修改生产调度/策略/Secret/权限/通知，未合并PR，未写生产runtime-data，未访问U08私有持仓。
+
+
+## 2026-12-25 17:36 +08｜U13新浪资金源异常行隔离增量
+
+- 继续审查小艺PR #78时发现新浪资金流排行/历史接口只验证顶层list，未验证每个元素为dict；异常元素会导致AttributeError穿透U13源级FetchError降级。
+- 已在PR #78分支增加两处行级schema guard：`sina_moneyflow_rank_row_not_object`、`sina_moneyflow_history_row_not_object`，并新增两项非对象行回归测试。实现commit `9194663baaa6654e12ac9788a0201093b5fa8a7b`，测试HEAD `5a40cf67d7a5bc1a7cc4c8eeddabcbf7531c32a0`。Contents API回读确认写入；新HEAD尚无Actions Run，等待精确CI回执，不能沿用旧75 tests通过结论。
+- PR #78仍Open/未合并；core/sources.py与#76共享，必须在整合时保留#76 P0 schema/JSON隔离修复，不并发合并。
+- 自学习PR #152两个Job及#154一个Job最新HEAD CI均在Runner分配前失败：runner_id=0、runner_name空、steps=[]、日志BlobNotFound。分类为PRE_RUNNER_UNKNOWN/TESTS_NOT_RUN/ROOT_CAUSE_UNKNOWN，不归因代码测试失败；不重复空重试。
+- U26 17:47（Asia/Taipei）自然回执预约仍待执行；此前已确认17:00 daily没有U26业务回执。预约未执行前不更新为完成。
+- 未合并PR，未改生产调度/策略/Secret/权限/通知，未写生产runtime-data，未访问U08私有持仓。
