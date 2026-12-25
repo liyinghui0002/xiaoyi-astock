@@ -212,7 +212,8 @@ def build_manifest(root: Path = ROOT) -> dict[str, Any]:
         extra_unit_files=extra_unit_files,
         progress_text=progress_path.read_text(encoding="utf-8"),
         blueprint_text=blueprint_path.read_text(encoding="utf-8"),
-        watchdog_available=callable(getattr(run_group, "catchup_plan", None)),\n        planned_ids=set(PLANNED),
+        watchdog_available=callable(getattr(run_group, "catchup_plan", None)),
+        planned_ids=set(PLANNED),
     )
     return {
         "schema_version": 1,
