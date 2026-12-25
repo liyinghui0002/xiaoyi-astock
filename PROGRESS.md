@@ -1280,3 +1280,13 @@
 - 负例日志确认U14 producer失败、U14 market_all fact日期过期、U14 fact refs结构错误均执行并通过；U27章节来源新鲜度/路径测试通过；G3 constructor/close/primary+cleanup异常保留测试通过。
 - 文件对照回读：#79 afterhours helper与#76函数内容完全一致；afterhours测试文件与#76版本完全一致；#79的`_exception_fields`、`cleanup_error_type`、`consumed_facts`仍保留。完成共享文件版本同步，不重复实现功能。
 - #79仍Open/mergeable/未合并；Review仍COMMENTED，无独立APPROVED。该CI只证明候选分支精确HEAD测试通过，不等于main生产上线或afterhours真实receipt。
+
+
+## 2026-12-25 18:39 +08｜#78共享HTTP/测试触发依赖受控刷新（WAITING_CI）
+
+- 差异核对确认#78的`core/sources.py`已包含#76的market_page/boards/tencent_minute schema guards，同时保留U13资金源适配和Sina非对象行隔离；该文件不重复复制。
+- #78的`core/httputil.py`仍与main旧版本相同，缺少#76坏JSON/空响应归一化；workflow虽包含U13/U14和#77 snapshot/receipt测试，但未包含`tests/test_fetch_json_isolation.py`。
+- 已在#78分支最小同步：复制#76精确`core/httputil.py`；新增#76的`tests/test_fetch_json_isolation.py`；workflow只追加该测试路径，保留#77 snapshot/receipt及#78 U13/U14触发路径。
+- commits：`c88e31f1d65b8fd8e243b708d17430d030c09d6c`（httputil）、`4219d6ff8b466bdc7f027dfcc2920bd6dc4810cb`（test）、`5774663b33c50f2f71fb90dbdf642e03a1d7ab72`（workflow，当前#78 HEAD）。回读确认httputil与#76完全一致，新增测试和workflow路径存在，sources.py的五项预期schema guards均存在。
+- 新HEAD精确Actions Run尚未出现，状态WAITING_CI；旧HEAD `cb3df6396ab5af614e0655ca333cd6f0d9751a7a`的81 tests不能替代新HEAD验证。下一步按精确HEAD检查pull_request Run/Job/steps/logs；失败时定位首个失败点，不手动rerun。
+- PR #78仍Open/mergeable/未合并；跨板块真实供应商单位样本矩阵仍待，UNKNOWN边界不放宽。
