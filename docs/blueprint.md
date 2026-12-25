@@ -1345,3 +1345,9 @@ U26在已有推荐案例和后续表现追踪基础上，逐步扩展：
 - 同一组回执内unit_id必须唯一；重复unit_id代表身份/状态冲突，不能以最后一条success覆盖先前failed。
 - partial/skipped仍按既定终态口径处理；质量warning不成为全局门禁。afterhours/prelayout继续独立执行严格输出/run_id验收。
 - watchdog失败/不完整只让对应分组在原窗口内具备best-effort补跑资格，不改变各业务单元独立性，不阻断其他组。
+
+
+## 通知时间接口与发送链的接线边界（2026-12-26）
+- `core.clock.is_market_notification_window()`是时间事实查询接口，不是通知执行器。main当前U27只生成简报，未部署/合入通知sender、worker或provider调用入口。
+- 因此接口当前`NOT_CONNECTED_BY_DESIGN`；不得因函数存在、单测通过或旧PR候选存在，就声称通知发送链已经使用它。
+- 未来获Owner批准的sender必须在每次provider调用前检查该接口；非交易日、盘前、午休、盘后、日历unknown或时间接口异常时静默保留queued，不写失败attempt、不切fallback。default-off、Secret和外发审批边界不变。
