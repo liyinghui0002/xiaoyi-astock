@@ -94,13 +94,13 @@ class AfterhoursLivenessTests(unittest.TestCase):
     def test_receipt_run_id_must_match_latest_output_run_id(self):
         self.write_outputs()
         summary = self.receipt()
-        summary["receipts"][0]["run_id"] = "old-run"
+        next(r for r in summary["receipts"] if r["unit_id"] == "u22_close_archive")["run_id"] = "old-run"
         self.assertFalse(run_group._afterhours_observation_complete(summary, TODAY))
 
     def test_missing_receipt_run_id_keeps_afterhours_incomplete(self):
         self.write_outputs()
         summary = self.receipt()
-        del summary["receipts"][0]["run_id"]
+        del next(r for r in summary["receipts"] if r["unit_id"] == "u22_close_archive")["run_id"]
         self.assertFalse(run_group._afterhours_observation_complete(summary, TODAY))
 
     def test_u27_brief_requires_per_section_source_freshness_metadata(self):
