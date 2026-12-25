@@ -389,3 +389,12 @@
 - **故障注入回归**：新增`tests/test_own_active_symbols_warnings.py`，覆盖12单元逐个store query失败、typed warning、success→partial及已有partial保留。
 - **精确验证**：PR #42 HEAD `4e7f43eae13465f6a09157d7a5ef8908501377b4`；Run `51780855045` / Job `160079731829`，121/121 SUCCESS；U28研究Run `51780855003` / Job `160079731747`，121/121 SUCCESS。均对应精确HEAD，steps全部成功。
 - **状态**：IMPLEMENTED / EXACT_CI_PASS / WAITING_INDEPENDENT_REVIEW_AND_MERGE；仍为PR候选，不是main或生产部署。
+
+
+## E-103：未实现的research运行模式会回落写入生产单元状态（2026-12-23）
+
+- **发现**：PR #54多AI执行协议提出隔离research/test运行，但当前`UnitBase.__init__`只区分`test`与其他值；传入`mode="research"`会选择生产`state.sqlite`和生产`.lock`。与此同时`core.facts/core.pool`把非normal模式映射到测试池，形成生产状态与测试共享池混用。该模式尚无完整隔离配置、网络访问和输出适配器。
+- **处置**：在`UnitBase.__init__`创建单元目录、数据库和锁之前，只接受`normal/test`；其余模式立即抛出ValueError。该修复不改变normal/test现有路径。
+- **回归测试**：`tests/test_parallel_unit_regressions.py::test_unsupported_unit_mode_fails_closed_before_state_path_is_created`分别注入`research`与`unknown`，并断言`unit_dir`从未调用。
+- **验证边界**：research sandbox尚未实现；该防护只阻止未实现模式误用生产状态，不授权外部AI调用小单元执行器。
+- **候选状态**：代码/测试已移植到当前PR #42父线刷新分支，等待PR精确HEAD CI；未合并main、未改生产调度或数据。
