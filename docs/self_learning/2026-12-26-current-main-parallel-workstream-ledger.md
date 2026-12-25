@@ -75,3 +75,13 @@
 - PR #111仍是15:45 afterhours cron候选，最新HEAD d3872595540f75f71559bcb1a56b7c843a1e9b76；先前功能HEAD e105405864836e4fe6efab8149847ac53fed1e7c Run 51819325183 / Job 160202320831 193 tests / OK；同步PROGRESS/ERRORS/最新workflow后的HEAD尚无新CI。该cron需Owner单独批准，未获批准不合并/不启用；外部cron workflow_dispatch也未授权。
 - #155–#158 Issues已追加进度/审查评论；ai-cloud-workstation governance/active-task-index.json已人工同步，commit 254caa8e9dcc4011b26859bd20a5d6af615ed48d，回读待复核。私有仓Actions runner/自动刷新仍未恢复，不把手动更新写成自动刷新。
 - 权限边界：未合并PR #110/#111/#115；未配置外部cron/Secret/Runner权限/通知；未触碰U08私有数据、交易策略或阈值。
+
+
+## 2026-12-26 17:40Z后续增量回读（纠正早期候选状态）
+- PR #114 U23-U25复盘层已合并：`1777fd78a565d1d2b9c95dfa98ebc8154b29cfef`；201 tests / OK。
+- PR #115共享池净化已合并：`cdb30804e736980d880ec0965a7b033d80d5a39b`；功能/测试HEAD `e38a19159d4138c65b90dd73078a412327963791`，Run `51822756648` / Job `160213292244`，208 tests / OK。已在canonical pool.publish递归净化、排除U08共享池写入、过滤NaN/Infinity，端到端回读latest/events。
+- 旧PR #94 helper-only分支已关闭superseded；PR #116已关闭，不再推进；PR #95已关闭/由#114范围替代。
+- PR #117是N3回执保留唯一候选，当前211 tests / OK；review指出cutoff需逐日使用calendar.status()应用临时override，并检测缺失年份/未解释的工作日，未知或不完整时fallback 30天，避免错误提前删除。该项等待修正/复核。
+- PR #110 G1/G2候选已将manifest观察step改为continue-on-error，214 tests / OK；但仍基于旧main，且scheduled-run.yml新增只读生产观察step尚未获得单独确认，暂不合并。
+- PR #89/#96仍共享run_group/test workflow；#96需修复restore_market_universe目标POOL_TEST；#89/#111 15:45生产cron未经用户明确批准不得合并/启用。
+- PR #67通知worker仍缺`core.clock.is_market_notification_window()`发送时段保护；保持default-off，不启用Secret/通道。
