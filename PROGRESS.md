@@ -997,3 +997,10 @@
 - 精确PR HEAD `edd3fc8badb833d8812e03446e6f754e7c5ec721`，Run `51813088913` / Job `160182402395` SUCCESS，日志 `Ran 150 tests` / OK；新增两项模式正负例通过。
 - 该修复不增加闭市/实时行情门禁；test仍可闭市运行。PR #93为同一E-103旧父线候选，后续标记为被PR #102替代。
 - 合并后main提交尚待push workflow独立回执；本次无生产运行、无cron/Secret/Runner/策略变更。
+
+
+## 2026-12-26｜afterhours完成判定轻量修复候选（PR #101）
+- 已补充 `quality_summary` 类型防护：非dict不再触发AttributeError向watchdog外层传播；新增malformed list回归，保持afterhours判定返回不完成。
+- 最新分支HEAD `5ae81c2cf33439847de80aec2fc0035df271b863`，Run `51813142139` / Job `160182572511` SUCCESS，日志 `Ran 157 tests` / OK。
+- 业务口径：同日market_all可用事实和当日交付输出完成后，来源partial/stale/unknown作为质量提示，不要求所有来源完美才停止重复补跑；缺少market_all、输出缺失/错日、receipt与output run_id不匹配仍不完成。
+- 当前PR #101仍Draft、mergeable=false，base仍为旧main `cedb956...`；尚未合入。下一步先在最新main上做最小整合/精确CI，不让该项阻塞闭市test。
