@@ -4,6 +4,7 @@ from __future__ import annotations
 from typing import Any
 
 from core import sources
+from core.clock import market_context, now_iso
 from core.unit import UnitBase
 
 
@@ -28,6 +29,21 @@ class U15GlobalReview(UnitBase):
             return {"status": "insufficient_data", "boxes": {}, "coverage": {"indices": 0},
                     "notes": {"reason": "外盘接口返回空"}}
 
+        # 周末/闭市采集仍保存到U15自己的SQLite；下一交易日再随盘前输出给U27展示。
+        time_context = market_context()
+        offhours_history = self.store.get_kv("offhours_global_context", []) or []
+        if not time_context["trade_day"]:
+            snapshot = {
+                "collected_at": now_iso(),
+                "market_trade_day": False,
+                "indices": [{"index": x["index"], "market": x["market"], "name": x["name"],
+                             "price": x["price"], "chg_pct": x["chg_pct"],
+                             "source_timestamp": str(x.get("time") or "missing")} for x in idx],
+            }
+            if not any(item.get("collected_at") == snapshot["collected_at"] for item in offhours_history):
+                offhours_history.append(snapshot)
+                offhours_history = offhours_history[-10:]
+                self.store.set_kv("offhours_global_context", offhours_history)
         avg = sum(x["chg_pct"] or 0 for x in idx) / len(idx)
         if avg >= p["strong_up"]:
             tone = "偏暖"
@@ -50,10 +66,13 @@ class U15GlobalReview(UnitBase):
             raw.append({**item, "box": "raw"})
             watch.append({**item})
 
-        coverage = {"indices": len(idx), "avg_chg_pct": round(avg, 2), "tone": tone}
+        coverage = {"indices": len(idx), "avg_chg_pct": round(avg, 2), "tone": tone,
+                    "market_trade_day": time_context["trade_day"],
+                    "offhours_context_saved": len(offhours_history) if not time_context["trade_day"] else 0}
         return {"status": "success", "boxes": {"raw": raw, "watch": watch},
                 "coverage": coverage,
                 "publish": {"kind": "global_review", "tone": tone,
                             "avg_chg_pct": round(avg, 2),
-                            "indices": [{"name": x["name"], "chg_pct": x["chg_pct"]} for x in idx]},
+                            "indices": [{"name": x["name"], "chg_pct": x["chg_pct"]} for x in idx],
+                            "offhours_context": offhours_history if time_context["trade_day"] else []},
                 "notes": {"tone": tone}}
