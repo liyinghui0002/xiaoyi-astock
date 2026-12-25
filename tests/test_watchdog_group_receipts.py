@@ -39,10 +39,12 @@ class WatchdogGroupReceiptTests(unittest.TestCase):
             }],
         }
 
-    def test_group_requires_every_public_unit_to_be_success_or_skipped(self):
+    def test_group_accepts_partial_as_terminal_but_retries_failed_or_missing(self):
         summary = {"mode": "normal", "receipts": self.group_receipts("daily")}
         self.assertTrue(run_group._group_observation_complete(summary, "daily"))
         summary["receipts"][0]["status"] = "partial"
+        self.assertTrue(run_group._group_observation_complete(summary, "daily"))
+        summary["receipts"][0]["status"] = "failed"
         self.assertFalse(run_group._group_observation_complete(summary, "daily"))
 
     def test_missing_receipt_and_test_mode_do_not_suppress_catchup(self):
