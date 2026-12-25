@@ -255,3 +255,10 @@ G1 调度/单元清单、G2 回执 liveness、G3 事实血缘与质量、G4 学�
 - PR #76 COMMENT review `6506562521`仍待回应：afterhours组含U14，但消费者验收只检查U22/U23/U26/U27，需明确边界或补U14负例。
 - 三条均为COMMENTED，不是APPROVED或REQUEST_CHANGES。CI通过不替代Review及生产验收。
 - 生产边界不变：无runtime-data写入、无U08访问、无合并、无生产调度/策略/Secret/权限/通知变更。
+
+
+## 2026-12-25 18:20 +08｜PR #79 G3错误血缘独立审查
+
+- PR #79 HEAD `712f8ad6b57808ecd01ce2634b910ff4feaaac42`：COMMENT review `6506640112`指出UnitBase.run内部分析异常有error_type/error_frame，但run_group.run_units的构造异常/close异常只写error字符串，结构化错误字段会丢失；close异常还可能覆盖原run错误。建议统一异常归一化并补constructor/close负例，保留primary与cleanup错误。
+- Review API回读为COMMENTED，不是批准/修改请求；尚未修复/未合并。
+- #76/#77/#78/#79均有独立COMMENTED审查意见；逐条等待作者回应/新HEAD并复核修复与精确CI。未批准/合并任何PR。
