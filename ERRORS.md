@@ -428,3 +428,11 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - **回归测试**：`tests/test_store_raw_finding_write_count.py`覆盖首次raw返回事件ID且仅一条事件、重复raw不再计数/不重复写入。PR #85 merge `4a1172df523862d1811531ce605e71a2fe614749`；精确HEAD `62c65f27f4c6cac455308371b3eb8b770ee8b24b`，Actions Run `51788009855` / Job `160102560402` SUCCESS，141 tests OK，新增两项均执行通过。
 - **证据边界**：`written.total`统计的是SQLite新增事件，不是`cases.jsonl`文件行数。2026-12-25三轮隔离运行均为test mode，不能由此证明生产cases.jsonl跨workflow持久化；该生产验收仍独立待观察。
 - **防复发**：新增任何首次状态/事件写入逻辑时，同时断言返回ID、数据库行数、重复事件行为与运行回执计数；不能只验证SQL没有抛异常。
+
+
+## E-103｜UnitBase对未实现模式fail-closed（2026-12-25，PR #93候选）
+
+- **现象**：research/unknown/shadow等未实现mode可能进入UnitBase并创建unit_dir/SQLite/lock，污染正式状态或绕过模式隔离。
+- **修复**：在任何目录/数据库/锁创建前校验mode，仅接受normal/test；其他模式立即抛出明确异常。
+- **验证**：PR #93待精确HEAD CI；旧PR #87的143 tests回执仅作历史证据。
+- **边界**：不影响normal/test运行；不触碰U08私有数据。
