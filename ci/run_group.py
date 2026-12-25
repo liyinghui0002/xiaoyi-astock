@@ -170,6 +170,39 @@ def _afterhours_observation_complete(summary: dict, today: str) -> bool:
                     return False
                 if section.get("stale_input") not in ("true", "false", "unknown"):
                     return False
+                source_unit = section["unit_id"]
+                if Path(source_unit).name != source_unit or source_unit in ("", ".", ".."):
+                    return False
+                source_root = ROOT / "data" / "shared_pool" / "outputs"
+                try:
+                    source_root_resolved = source_root.resolve()
+                    source_latest = (source_root / source_unit / "latest.json").resolve(strict=True)
+                    source_latest.relative_to(source_root_resolved)
+                    source_output = json.loads(source_latest.read_text(encoding="utf-8"))
+                except (OSError, RuntimeError, ValueError, json.JSONDecodeError):
+                    return False
+                if not isinstance(source_output, dict):
+                    return False
+                source_payload = source_output.get("payload")
+                if not isinstance(source_payload, dict):
+                    return False
+                actual_source = {
+                    "published_at": str(source_output.get("published_at") or "UNKNOWN"),
+                    "data_date": str(source_output.get("data_date") or "UNKNOWN"),
+                    "fact_date": str(source_payload.get("fact_date") or "UNKNOWN"),
+                    "run_id": str(source_output.get("run_id") or "UNKNOWN"),
+                }
+                expected_source = {key: section[key] for key in actual_source}
+                if actual_source != expected_source:
+                    return False
+                if "UNKNOWN" in tuple(actual_source.values()):
+                    expected_stale = "unknown"
+                elif actual_source["data_date"] != day or actual_source["fact_date"] != day:
+                    expected_stale = "true"
+                else:
+                    expected_stale = "false"
+                if section["stale_input"] != expected_stale:
+                    return False
                 source_line = (
                     f"- 来源单元：{section['unit_id']}｜published_at={section['published_at']}｜"
                     f"data_date={section['data_date']}｜fact_date={section['fact_date']}｜"
