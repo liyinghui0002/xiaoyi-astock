@@ -44,19 +44,20 @@ class U26Learning(UnitBase):
                     continue
 
         new_cases = []
+        seen = set(done)  # includes persisted keys plus keys accepted in this run
         raw, watch = [], []
         for uid in STRATEGY_UNITS:
             for r in pool.read_output_history(uid, mode=self.mode):
                 for it in (r.get("payload") or {}).get("recommend") or []:
                     key = f"{uid}:{it.get('symbol')}:{r.get('data_date')}"
-                    if not it.get("symbol") or key in done:
+                    if not it.get("symbol") or key in seen:
                         continue
                     new_cases.append({"key": key, "unit": uid, "symbol": it["symbol"],
                                       "name": it.get("name", ""), "reason": it.get("reason", ""),
                                       "score": it.get("score"), "pick_date": r.get("data_date")})
                     # Reserve the key immediately so duplicate history events in
                     # this same run cannot append the same unit/symbol/date twice.
-                    done.add(key)
+                    seen.add(key)
         if not new_cases:
             return {"status": "skipped", "boxes": {}, "coverage": {"new_cases": 0, "library": len(done)},
                     "notes": {"reason": "无新案例（历史已全部沉淀）"}}
