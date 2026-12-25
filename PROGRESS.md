@@ -1353,3 +1353,11 @@
 - 文档重叠仍为PROGRESS（四PR）和ERRORS（#76/#77），应按#76→#77→#78→#79顺序保留追加，最后由#75统一更新总览。
 
 结论：共享代码并非全部逐字相同，但非相同部分已逐项确认是有意叠加而非互相覆盖；当前候选集成顺序可保持。该核对不等于PR已堆叠或合并；四条仍Open/未合并，独立Review和生产回执继续等待。
+
+
+## 2026-12-25 18:57 +08｜main历史前进复核（避免无意义rebase）
+
+- main从上一轮基线`d144bfd71369099460d3bd0bdf15070fc773aac2`前进到`60d4f51fe740f12debdd6a95a0da74f79740cced`。新增4条提交为两次`docs: sync exact PR review and runner receipts`及两次`revert: restore main after misplaced documentation sync`。
+- GitHub compare `d144bfd...60d4f51`结果ahead=4、behind=0、files=[]：这4条历史提交净效果不改变仓库树。故#76/#77/#78/#79显示behind=4属于历史分叉，不是文件差异；当前PR相对新main分别ahead 33/32/25/27、behind均4。#75文档PR ahead 191、behind4。
+- 不为追平这4条无净文件变化的历史提交而rebase/改写四条候选分支；保持原定依赖集成顺序，集成前再检查精确文件差异和CI。
+- 18:56 +08核对预约自动化仍active，next=19:07 +08，尚无last_run/latest_result。自然schedule最新仍17:17 U28 prelayout；runtime-data仍为`930048a99ba263db0087b4a24e10429717968d7f`，U26目录仍只有state.sqlite。
