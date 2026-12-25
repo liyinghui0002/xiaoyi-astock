@@ -31,7 +31,13 @@ SAFE_COVERAGE_FIELDS = {
 }
 
 
+def _path_has_symlink(path: Path) -> bool:
+    return any(part.is_symlink() for part in (path, *path.parents))
+
+
 def _read_json(path: Path):
+    if _path_has_symlink(path):
+        return None, "blocked_symlink"
     try:
         value = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
@@ -54,14 +60,18 @@ def _safe_coverage(value: Any) -> dict[str, Any]:
             continue
         if key == "market_all" and isinstance(item, dict):
             result[key] = {
-                subkey: subvalue for subkey, subvalue in item.items()
+                subkey: (_safe_source(subvalue) if subkey == "source" else subvalue)
+                for subkey, subvalue in item.items()
                 if subkey in {"status", "symbols", "data_date", "date_basis", "source_timestamp", "source"}
                 and isinstance(subvalue, (str, int, float, bool, type(None)))
+                and len(str(subvalue)) <= 256
             }
         elif isinstance(item, (str, int, float, bool, type(None))):
             if key == "file" and isinstance(item, str):
                 candidate = Path(item)
                 result[key] = candidate.name if candidate.is_absolute() or ".." in candidate.parts else item[:240]
+            elif key == "source" and isinstance(item, str):
+                result[key] = _safe_source(item)
             else:
                 result[key] = item
     return result
@@ -226,15 +236,16 @@ def _receipts(log_dir: Path, today: str, workflow_run_id: str, workflow_attempt:
 
 def _facts(base: Path, today: str):
     output = []
-    if not base.exists():
+    if not base.exists() or _path_has_symlink(base):
         return output
     for kind in sorted(base.iterdir()):
-        if not kind.is_dir():
+        if not kind.is_dir() or _path_has_symlink(kind):
             continue
         for day in sorted(kind.iterdir()):
-            if not day.is_dir():
+            if not day.is_dir() or _path_has_symlink(day):
                 continue
-            paths = sorted(path for path in day.glob("*.json") if path.name != "latest.json")
+            paths = sorted(path for path in day.glob("*.json")
+                           if path.name != "latest.json" and not _path_has_symlink(path))
             if not paths and (day / "latest.json").exists():
                 paths = [day / "latest.json"]
             for path in paths:
@@ -262,8 +273,8 @@ def _facts(base: Path, today: str):
                     "source": _safe_source(data.get("source")),
                     "quality_label": label,
                     "file": str(path.relative_to(base)),
-                    "fact_id": data.get("fact_id", "UNKNOWN"),
-                    "fact_version": data.get("fact_version", "UNKNOWN"),
+                    "fact_id": _safe_fact_id(data.get("fact_id")),
+                    "fact_version": _safe_fact_id(data.get("fact_version")),
                 })
     return output
 
@@ -272,7 +283,7 @@ def _u26_case_maturity(path: Path):
     counts = Counter()
     invalid = 0
     total = 0
-    if path.is_symlink():
+    if _path_has_symlink(path):
         return {"status": "blocked_symlink", "total": 0, "outcome_counts": {}, "invalid_lines": 0}
     if not path.exists():
         return {"status": "not_found", "total": 0, "outcome_counts": {}, "invalid_lines": 0}
@@ -287,7 +298,8 @@ def _u26_case_maturity(path: Path):
             case = json.loads(line)
             if not isinstance(case, dict):
                 raise ValueError("invalid_shape")
-            counts[str(case.get("outcome") or "unknown")] += 1
+            outcome = str(case.get("outcome") or "unknown").strip().lower()
+            counts[outcome if outcome in {"success", "fail", "pending", "unavailable", "unknown"} else "unknown"] += 1
             total += 1
         except (json.JSONDecodeError, ValueError):
             invalid += 1
@@ -301,7 +313,7 @@ def _u26_case_maturity(path: Path):
 
 
 def _u27_outbox_status(path: Path):
-    if path.is_symlink():
+    if _path_has_symlink(path):
         return {"status": "blocked_symlink", "enabled": False, "counts": {}}
     if not path.exists():
         return {"status": "not_implemented_or_not_present", "enabled": False, "counts": {}}
@@ -317,7 +329,8 @@ def _u27_outbox_status(path: Path):
         try:
             item = json.loads(line)
             if isinstance(item, dict):
-                counts[str(item.get("status") or "unknown")] += 1
+                status = str(item.get("status") or "unknown").strip().lower()
+                counts[status if status in {"pending", "sent", "failed", "skipped", "unknown"} else "unknown"] += 1
             else:
                 invalid += 1
         except json.JSONDecodeError:
