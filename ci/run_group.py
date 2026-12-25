@@ -109,9 +109,12 @@ def _afterhours_observation_complete(summary: dict, today: str) -> bool:
     """Require the afterhours producer receipt and all close-cycle consumer outputs.
 
     U14 is the group's market-data producer, not one of the four close-cycle
-    output consumers. It must still succeed with a same-day market_all fact;
-    U22/U23/U26/U27 must each publish a fresh, receipt-bound output. This
-    observational check never gates independent unit execution.
+    output consumers. It must publish a same-day usable market_all fact; an
+    explicitly partial fact is accepted as a completed collection with a
+    quality warning, not retried forever. U22/U23/U26/U27 must each publish a
+    same-day receipt-bound output. Stale/unknown source sections remain visible
+    and accurately labeled, but do not block unrelated close-cycle outputs.
+    This observational check never gates independent unit execution.
     """
     if not isinstance(summary, dict) or summary.get("mode") != "normal":
         return False
@@ -122,7 +125,7 @@ def _afterhours_observation_complete(summary: dict, today: str) -> bool:
         return False
     receipts = {r.get("unit_id"): r for r in raw_receipts if isinstance(r, dict)}
     producer_receipt = receipts.get(producer)
-    if not producer_receipt or producer_receipt.get("status") != "success":
+    if not producer_receipt or producer_receipt.get("status") not in ("success", "partial"):
         return False
     producer_run_id = producer_receipt.get("run_id")
     if not isinstance(producer_run_id, str) or not producer_run_id.strip():
@@ -144,12 +147,23 @@ def _afterhours_observation_complete(summary: dict, today: str) -> bool:
     market_ref = fact_refs.get("market_all")
     if producer_date != today or not isinstance(market_ref, dict):
         return False
-    if market_ref.get("data_date") != today or market_ref.get("quality_status") != "ok":
+    if market_ref.get("data_date") != today or market_ref.get("quality_status") not in ("ok", "partial"):
+        return False
+    # Partial means usable output with an explicit quality limitation. Require
+    # a non-empty universe and no page failures; do not make metadata gaps a
+    # global afterhours stop condition.
+    quality = producer_payload.get("quality_summary") or {}
+    try:
+        symbols = int(quality.get("unique_symbols") or 0)
+        pages_fail = int(quality.get("pages_fail") or 0)
+    except (TypeError, ValueError):
+        return False
+    if symbols <= 0 or pages_fail > 0 or quality.get("market_count_status") not in ("ok", None):
         return False
 
     for uid in required:
         receipt = receipts.get(uid)
-        if not receipt or receipt.get("status") != "success":
+        if not receipt or receipt.get("status") not in ("success", "partial"):
             return False
         receipt_run_id = receipt.get("run_id")
         if not isinstance(receipt_run_id, str) or not receipt_run_id.strip():
@@ -218,7 +232,10 @@ def _afterhours_observation_complete(summary: dict, today: str) -> bool:
                 actual_source = {
                     "published_at": str(source_output.get("published_at") or "UNKNOWN"),
                     "data_date": str(source_output.get("data_date") or "UNKNOWN"),
-                    "fact_date": str(source_payload.get("fact_date") or "UNKNOWN"),
+                    "fact_date": str(source_payload.get("fact_date")
+                                     or ((source_payload.get("fact_ref") or {}).get("data_date")
+                                         if isinstance(source_payload.get("fact_ref"), dict) else None)
+                                     or "UNKNOWN"),
                     "run_id": str(source_output.get("run_id") or "UNKNOWN"),
                 }
                 expected_source = {key: section[key] for key in actual_source}
@@ -232,10 +249,7 @@ def _afterhours_observation_complete(summary: dict, today: str) -> bool:
                     expected_stale = "false"
                 if section["stale_input"] != expected_stale:
                     return False
-                # Stale/unknown sections may be shown, but cannot certify freshness.
-                if expected_stale != "false":
-                    return False
-                source_line = (
+                # Stale/unknown sections are allowed when explicitly labeled; freshness remains visible.\n                source_line = (
                     f"- 来源单元：{section['unit_id']}｜published_at={section['published_at']}｜"
                     f"data_date={section['data_date']}｜fact_date={section['fact_date']}｜"
                     f"run_id={section['run_id']}｜stale_input={section['stale_input']}"
