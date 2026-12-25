@@ -937,3 +937,10 @@
 - GATE-007：两个临时盘中真实行情观察workflow固定checkout旧分支，已有PR #96提出按github.ref_name检出当前代码；本轮不重复实现。
 - GATE-008：scheduled-run.yml原watchdog注释错误宣称对GitHub schedule整体丢失免疫；已更正为仅降低单个事件丢失风险，不改cron。
 - GATE-009：workflow_dispatch的mode=test此前仍无条件restore/save runtime-data并提交reports；因snapshot.save会写runtime-data、U27测试简报写入reports，可能污染生产中转/报告。候选修复为test dispatch跳过restore/save/report commit，新增三项静态回归。
+
+
+### 2026-12-25 PR #97 最新验证回执
+- 最终代码/测试/工作流HEAD：15a85455b795b74f2533d64fb348279c1212806a。
+- Actions Run 51803421903 / Job 160151680235，event=pull_request，unit-tests SUCCESS；checkout、历史证据staging、unittest discover步骤均SUCCESS。
+- 此后仅同步本段进度文字，不改代码/测试/工作流；若后续再改上述文件，必须重新绑定新HEAD验证。
+- PR #97 Open、未合并；CI通过不代表生产schedule/真实行情/afterhours验收通过。
