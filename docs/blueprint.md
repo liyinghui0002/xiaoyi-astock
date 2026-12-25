@@ -1302,3 +1302,4 @@ U26在已有推荐案例和后续表现追踪基础上，逐步扩展：
 - U08 Position-T持仓是私有数据，`pool.publish("u08_position_t", ...)`必须拒绝写共享池；拒绝发布不得阻断U08自身业务运行或私有SQLite。
 - NaN/Infinity不得进入JSON；过滤非有限数值并使用`allow_nan=False`。
 - 发布净化失败只影响共享池发布回执，不得变成全局业务门禁；测试必须调用真实`pool.publish()`并回读`latest.json`与`events.jsonl`。
+- PR #115功能/测试HEAD `e38a19159d4138c65b90dd73078a412327963791`，Run `51822756648` / Job `160213292244` SUCCESS，208 tests / OK；当前PR待合并。
