@@ -551,3 +551,27 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - **修复**：按`payload.fact_date → payload.fact_ref.data_date → payload.data_date`回退；若fact_date已知且早于当天，优先标记stale；只有无法判断日期时才标unknown。简报将fresh与stale/unknown来源分区，保留所有来源、不改业务评分。
 - **验证**：PR #105 HEAD `34f2a6531a233c729dba6a4ab16ebe46433b8963`，Run `51818493691` / Job `160199707120` SUCCESS，190 tests / OK；合并commit `0faaca7319400d21ffa2e3a41d4fdad78d21396d`。
 - **防复发**：发布时点、数据日期、事实日期必须分开；事实日期优先使用显式fact reference；未知元数据不得覆盖已知过期事实。fresh/stale/unknown只是展示分类，不应变成新的全局门禁。
+
+
+## E-117｜U26同一轮多个历史输出重复沉淀相同案例key（2026-12-26，PR #108候选）
+- **现象**：正式runtime-data `cases.jsonl`曾回读30行/26个唯一key，存在4条重复历史行。
+- **根因**：U26只在加载持久化历史时初始化`done`；本轮扫描多个history events时，append新key后未更新本轮seen集合。
+- **修复**：使用`seen=set(done)`；每次新案例加入new_cases后立即更新seen；不把本轮key写入done，避免`library_total=len(done)+len(new_cases)`双计。
+- **验证**：PR #108基于当前main，精确代码/测试HEAD `eb90fa32b2fa42f4576d85295a03544e7d5a7518`，Run `51819071530` / Job `160201518054` SUCCESS，191 tests / OK。
+- **边界**：既有生产重复历史行不回写/删除；test仍使用独立cases.test.jsonl；不改案例身份、评分、收益逻辑、策略或U08私有数据。合并后需观察下一次normal U26运行是否不再新增重复。
+- **防复发**：批量去重必须区分持久化集合与本轮seen集合；append/emit新key后立即更新seen，并同时核对JSONL行数、唯一key数和coverage计数。
+
+
+## E-118｜Runner单元失败隔离缺少独立回归覆盖（2026-12-26，当前main刷新候选）
+- **现状**：`run_group.run_units`已逐单元捕获insufficient_data、构造/执行/关闭异常和未注册单元；但此前缺少专项测试锁定“一个单元异常不阻断后续单元”的契约。
+- **补强**：新增四项隔离回归，只增加测试，不改Runner实现。
+- **验证边界**：旧PR #99精确HEAD的145 tests仅作历史证据；本轮基于main `3c5bcab681ed92ad4164d2e86a2c66d5ee2b689f`刷新，待新HEAD CI。无生产调度或业务运行变更。
+- **防复发**：测试真实回执状态/字段，不为迎合夹具修改产品契约；分别覆盖insufficient_data、constructor error、close error、not_implemented。
+
+
+## E-120｜15:10 afterhours调度缺失且早期watchdog未覆盖（2026-12-26，PR #111候选）
+- **现象**：12-25主线自然运行Artifact未见15:10 afterhours组回执；15:06 watchdog的catchup_plan仅daily/close，早于15:10 afterhours窗口；后续15:27/15:47 watchdog schedule也未观察到。
+- **根因**：业务catchup窗口已在main，但触发它的GitHub schedule事件未被观察到；watchdog本身也依赖同一schedule服务，不能证明可对抗平台级schedule丢失。
+- **最小补强**：新增15:45独立watchdog schedule及SCHEDULE_MAP映射，补测缺失afterhours会补跑、已验证结果不重复。PR #111 HEAD `e105405864836e4fe6efab8149847ac53fed1e7c` Run `51819325183` / Job `160202320831` SUCCESS，193 tests / OK。
+- **未闭环**：PR尚未合并；下个交易日自然schedule/afterhours receipt待验证。外部cron→workflow_dispatch需Owner明确授权，本轮未配置。
+- **防复发**：必须区分“窗口逻辑存在”“schedule事件送达”“group receipt完成”“新鲜output存在”四层；任一层不得冒充下一层。
