@@ -158,7 +158,9 @@ def _sanitize_ci_unit_receipt(receipt: object) -> dict | None:
                         if isinstance(written.get(k), (int, float)) and
                         not isinstance(written.get(k), bool) and
                         (not isinstance(written.get(k), float) or math.isfinite(written.get(k)))), "UNKNOWN")
-    elif not (isinstance(written, (int, float, bool)) or written is None):
+    elif isinstance(written, float) and not math.isfinite(written):
+        written = "UNKNOWN"
+    elif isinstance(written, bool) or not (isinstance(written, (int, float)) or written is None):
         written = "UNKNOWN"
     fact_ids, fact_refs = _safe_ci_facts(receipt)
     error_type = _safe_ci_id(receipt.get("error_type"), 100)
