@@ -731,3 +731,28 @@
 - 四条PR均0 behind、mergeable=true、Open/未合并；本次回读没有独立正式Review。265 tests只属于候选分支精确HEAD CI，不等于main合并或生产验收。
 - #76的receipt/latest run_id绑定及U27简报逐章节source freshness仍未覆盖，维持审查缺口；#78的Tencent成交量单位契约/独立样本对账仍待核实。#77/#78共享workflow，#76/#79共享run_group；按#76→#77→#78→#79审查集成，等待不阻塞独立任务。
 - 本次未合并PR、未改main、未修改生产策略/阈值/cron/Secret/真实通知，未访问U08私有持仓。
+
+
+## 2026-12-25 10:08｜10:07 watchdog预约回执 + PR #78/#79精确日志复核
+
+### 调度与runtime-data
+- 已按main对应schedule head查询 `xiaoyi-scheduled-run` 的Actions schedule事件：可回读的今日schedule仍只有Run `51694664167`（08:32，北京时间），没有发现09:47或10:07附近新建的schedule/watchdog Run。针对10:07的查询结果为空；因此本轮没有可读取的10:07 Job/steps/logs，也没有业务组执行回执，不能写成watchdog已运行或已补跑。
+- main HEAD仍为 `d144bfd71369099460d3bd0bdf15070fc773aac2`；runtime-data HEAD仍为 `769e6d55047dab81341ed9ae191dac752c446434`。runtime-data未出现新提交，当前仍不能确认12-25 premarket/intraday真实业务成功。此前08:32 Run的job success但group=watchdog、status=skipped、catchup_plan=[]、receipts=[]，仍只算watchdog流程正常跳过，不算业务组成功。
+- 09:20–09:40 auction窗口已过，不补历史竞价；10:07未触发补跑不能据此认定premarket/intraday完成。后续只在真实run与业务receipt出现后再验收。
+
+### PR精确HEAD CI / Review / 集成边界
+| PR | 精确HEAD | Run / Job | 日志测试数 | HEAD CI | Review | 当前状态 |
+|---|---|---|---:|---|---:|---|
+| #76 | `43be029a4cede7e56a9150d7d17ce04092ae08c5` | `51703689385 / 159830903371` | 70 | success | 0 | Open、mergeable；D2补强缺口仍在 |
+| #77 | `dbe3e475bd32db514bf8d680fb3da09e0ceb625b` | `51703701847 / 159830944349` | 60 | success | 0 | Open、mergeable；生产cases.jsonl跨workflow恢复未验收 |
+| #78 | `2a5e4aa633797354c657537526df73f43b457615` | `51703713168 / 159830980524` | 75 | success | 0 | Open、mergeable；成交量单位契约待核实 |
+| #79 | `145edcfb55a5dc599552933960114104d22264ff` | `51703724132 / 159831017319` | 60 | success | 0 | Open、mergeable；生产事实消费血缘未验收 |
+- 四条PR base均为当前main `d144bfd71369099460d3bd0bdf15070fc773aac2`，均0 behind；CI日志的测试步骤明确输出 `Ran N tests ... OK`，不是只看run总状态。所有正式独立Review仍为0，均未合并。测试只证明候选分支精确HEAD。
+
+### PR #76 afterhours防假绿复核
+- 当前PR #76代码仍只检查四个receipt status=success、latest output的data_date为当日、U27 brief路径安全且文件非空。
+- **尚未实现**：receipt.run_id与对应latest.json.run_id逐单元绑定；U27简报逐章节标注source unit、published_at、data_date、fact_date，并对陈旧输入输出stale_input/UNKNOWN。
+- 因此09:48提出的独立意见仍未闭合；PR #79的run_group helper也带有相同旧逻辑，不应在后续集成时重复带入未补强版本。D2继续保持OPEN/待修订，不影响#77/#78/#79各自独立工作。
+
+### 本轮动作与安全边界
+- 仅读取Actions、Job steps/logs、PR差异/元数据/Review和runtime-data ref，并同步本分支文档；未手动dispatch、未重跑生产任务、未合并PR、未修改main/生产cron/策略/Secret/真实通知，未访问U08私有数据。
