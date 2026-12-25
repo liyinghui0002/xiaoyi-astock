@@ -29,12 +29,12 @@ class U27DisplaySafetyTests(unittest.TestCase):
         self.addCleanup(unit.store.conn.close)
         return unit
 
-    def _run(self, root, replay=None, window=True, env_enabled="false"):
+    def _run(self, root, replay=None, window=True, env_enabled="false", phase="intraday"):
         unit = self._make_unit(root)
         with patch("core.config.ROOT", Path(root)), \
              patch("units.u27_display.pool.read_all_outputs", return_value=self._outputs()), \
              patch("units.u27_display.today_str", return_value="2026-12-24"), \
-             patch("units.u27_display.trading_phase", return_value="intraday"), \
+             patch("units.u27_display.trading_phase", return_value=phase), \
              patch("units.u27_display.now_sh", return_value=datetime(2026, 12, 24, 10, 5)), \
              patch("units.u27_display.is_market_notification_window", return_value=window), \
              patch.dict(os.environ, {"U27_NOTIFICATIONS_ENABLED": env_enabled}):
@@ -61,6 +61,12 @@ class U27DisplaySafetyTests(unittest.TestCase):
                 result = self._run(tmp, window=True, env_enabled="true")
             self.assertEqual(result["coverage"]["notification"]["status"], "queued")
             enqueue.assert_called_once()
+
+    def test_close_auction_phase_uses_intraday_brief_path(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = self._run(tmp, phase="close", window=False, env_enabled="false")
+            self.assertEqual(result["coverage"]["brief_kind"], "intraday")
+            self.assertEqual(result["publish"]["brief_file"], "reports/intraday_brief_2026-12-24_1005.md")
 
     def test_quiet_window_skips_queue_but_still_generates_intraday_brief(self):
         with tempfile.TemporaryDirectory() as tmp:
