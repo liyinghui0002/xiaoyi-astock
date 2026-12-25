@@ -929,3 +929,14 @@
 
 
 - 首轮PR #96 CI发现测试断言误要求GROUPS[all]包含U08（Run `51799428837` 1/144 failure）；已按真实私有排除契约修正为registry minus PRIVATE，产品代码未改。等待最终HEAD重跑。
+
+
+---
+
+## 2026-12-25｜PR #96全公开单元真实行情隔离烟测入口缺陷（E-113）
+
+- PR #96旧代码/测试HEAD `da6fef00b1658333d173d10e0e5450a8e045c758` 的Run `51799616210` / Job `160139532787`通过144 tests，但该CI只导入脚本/运行单测，没有调用`ci/run_all_market_live_test.py::main`。
+- 静态复核发现main第413行先执行`len(expected)`，但`expected = set(UNITS) - PRIVATE`直到第443行才赋值；正式手动/定时烟测入口会在实际运行所有单元前触发UnboundLocalError。属于测试未覆盖真实入口的缺陷，不是28单元业务逻辑失败。
+- 已在PR #96分支将expected初始化前移到main入口，并新增`test_main_reports_public_unit_count_before_runner_failure_check`：mock隔离Runner返回失败，确认main可先输出公开单元数并进入明确失败回执，而非UnboundLocalError。
+- 新分支HEAD待CI；PR #96仍Open/未合并，且落后main 2 commits，需在PR #97/#98 workflow改动整合后再刷新父线、复验。
+- 安全边界：不运行真实生产单元，不修改生产cron/Secret/通知/评分；该烟测只允许mode=test，U08排除。详见`docs/self_learning/2026-12-25-pr96-live-test-entry-guard.md`。
