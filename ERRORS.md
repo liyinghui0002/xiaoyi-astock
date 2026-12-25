@@ -508,3 +508,11 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - 最小修复：先检查`isinstance(quality, dict)`，异常数据只让afterhours完成判定返回False；新增malformed list回归。
 - 最新精确HEAD `5ae81c2cf33439847de80aec2fc0035df271b863` Run `51813142139` / Job `160182572511` SUCCESS，157 tests OK。
 - PR #101仍Draft/旧base/mergeable=false，修复尚未进入main；等待基于当前main整合与新HEAD CI。闭市test放行不受影响。
+
+
+## E-114｜afterhours质量摘要异常与过严来源新鲜度门禁已修复（PR #103，2026-12-26）
+- 根因：truthy非dict quality_summary会触发AttributeError；旧完成判定又把来源stale/unknown当作整组未交付，可能造成watchdog无限补跑。
+- 修复：quality_summary先做dict类型保护；U14同日market_all必须存在且可用，partial事实要求非空symbols、无页失败并保留质量标注；U22/U23/U26/U27同日、receipt-bound输出及U27简报仍必需；来源stale/unknown只标注，不否定已交付；缺事实、缺输出、错日、run_id不匹配或freshness标签错误仍不完成。
+- U27优先按已知data_date/fact_ref.data_date判定stale；未知日期仍标unknown，不伪装fresh。
+- PR #103精确HEAD `8b0f8a0f9d943263b075062eaeac22057c7e09ae` Run `51813529482` / Job `160183811270`，160 tests OK；已合入main，merge `1a7f7233de20aa7ea6a4f15c4a7a7c1098f57423`。
+- 防复发：完成判定应把“当日交付是否完成”与“来源质量是否完美”分开；数据质量差异用于标注和后续补强，不应无故阻塞已交付结果或独立单元。
