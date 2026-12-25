@@ -919,3 +919,10 @@
 - PR #87当前main父线HEAD `cd1ee16a81aed5f3e361345341d59d8d9ceab35d`；Actions Run `51790831273` / Job `160111557667`，event=push且run关联PR #87，实际checkout SHA一致。
 - Job全部步骤SUCCESS，日志确认143/143 tests OK；新增unsupported mode拒绝负例及normal/test正例均执行通过。
 - 状态：IMPLEMENTED / EXACT_HEAD_CI_PASS / OPEN_NOT_MERGED / WAITING_INDEPENDENT_REVIEW；#80保留历史，不带入其AGENTS.md删除与文档回退。生产运行和部署未发生。
+
+
+## 2026-12-25｜全局运行门禁二次审计与闭市测试修复候选
+- 审计基准main bba3062465d80ae52e9c2b90e598ab2eaf7146d3；复核AGENTS、PROGRESS、ERRORS、蓝图、架构、部署、安全、workflow、registry、28单元、core运行层、CLI和测试。
+- GATE-001：run_group原先非交易日无条件拦截normal/test；现候选修复为仅normal受交易日保护，test闭市可运行；新增两项回归。
+- GATE-002未知mode风险已有PR #93/E-103候选，不重复造轮；GATE-003 force语义、GATE-004自然schedule回执、GATE-005回归矩阵、GATE-006文档状态漂移登记于docs/self_learning/2026-12-25-full-gate-audit-and-repair.md。
+- 当前分支候选，未合并；待精确HEAD CI。未改生产cron/Secret/外部触发器/策略阈值，未触碰U08。
