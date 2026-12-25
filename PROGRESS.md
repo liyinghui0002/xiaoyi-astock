@@ -929,6 +929,6 @@
 - snapshot save日志：`[save] 已中转234个文件（20.0 MB）→ runtime-data@e4f44113`。runtime-data回读正式`data/units/u26_learning/cases.jsonl`，Blob `d40d5e6cd4917ec481561a13e196911159ce23fd`，30行、26个唯一key、JSON解析错误0。
 - 同一案例键重复：`u01_leader:sz002086:2026-12-23`出现3次；`u03_old_leader:sz301047:2026-12-22`出现2次；`u03_old_leader:sh605179:2026-12-23`出现2次，共4条重复行。
 - 根因已定位到`units/u26_learning.py`：`done`只在读取旧文件时填充，收集本轮多条历史输出时未及时加入当前key，导致同一unit/symbol/data_date在同一轮重复进入`new_cases`。这与E-111（SQLite raw写入回执计数）是不同缺陷，不重复归档或混淆。
-- 最小修复候选：每次append新案例后立即`done.add(key)`；保留历史输出顺序中的首次出现；新增同一证券同一日期跨多个history events只写一行的回归。
-- 状态：分支候选`gpt/u26-case-dedup-20261225`；待精确HEAD CI、Review和合并。生产文件/快照持久化已取得证据；去重质量尚未修复上线。
+- 最小修复候选：以`seen=set(done)`分离历史持久化集合与本轮去重集合；每次append新案例后立即`seen.add(key)`；保留历史输出顺序中的首次出现。
+- 首次CI Run `51809152194` / Job `160169866169`运行142项测试，新增回归失败1项；失败揭示若直接把本轮key加入`done`，`library_total=len(done)+len(new_cases)`会双计。已改为独立`seen`集合，新代码HEAD `5fe79145a636074692f71337ee472ecb1f8ab7ba`待重新CI。\n- 状态：分支候选`gpt/u26-case-dedup-20261225`；待新精确HEAD CI、Review和合并。生产文件/快照持久化已取得证据；去重质量尚未修复上线。
 - 关联学习规则：同一业务身份键的去重集合必须在“本轮收集阶段”同步更新，不能只在“读取历史文件阶段”初始化；验证案例行数、唯一key数和coverage.library_total一致。详见`docs/self_learning/2026-12-25-u26-duplicate-case-key.md`。
