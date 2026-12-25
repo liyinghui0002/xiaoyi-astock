@@ -58,3 +58,9 @@
 - PR #101 head `cd11f14c8521ea047387db23d4f0bb1a2a5f0742`，Run `51810625277` / Job `160174568923` SUCCESS，145 tests OK。
 - U27四项新回归均通过；workflow path filter覆盖U27代码与测试。
 - PR仍Open/Draft/未合并；生产简报和自然afterhours回执尚未验证。
+
+
+### PR整合顺序与共享文件冲突控制
+- PR #97与#93/#96/#101共享`.github/workflows/test-pre-layout.yml`、PROGRESS/ERRORS/README等文件；#96还共享`ci/run_group.py`。PR #100是本轮文档总账，也共享README/PROGRESS/ERRORS。
+- 为避免旧分支覆盖新状态，不并行合并。建议顺序：先独立审查并处理#97；再将#101追平最新main并复核CI；随后分别刷新#93、#96（各自重新CI）；最后刷新#100文档账本。每一步都以当时main SHA为父线，不能仅按PR创建时间排序。
+- 当前所有相关PR均未由本轮合并；#100/#101为本轮新增Draft PR，等待独立Review与集成窗口。
