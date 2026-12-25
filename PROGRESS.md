@@ -1248,3 +1248,18 @@
 - #78 强制provider/source/amount_unit/flow_definition契约，跨供应商/单位/定义窗口标mixed_provider_contract，Sina未知单位标unit_unverified并不输出净额；HEAD `cb3df6396ab5af614e0655ca333cd6f0d9751a7a`，Run `51770063991` / Job `160045017053`，81 tests OK。中间HEAD曾因旧fixture缺字段失败，修正fixture后新HEAD成功，保留失败记录。
 - #79 run_group构造/关闭异常统一结构化error_type/error_frame，cleanup错误不覆盖primary，补constructor/close/双异常负例：HEAD `b4ce65f1f345d6b5a5c08e8b520a9e638ca0996e`，Run `51770150081` / Job `160045309849`，79 tests OK。
 - 四条PR最终均Open、非Draft、未合并、mergeable=true；COMMENTED不是APPROVED。候选CI不代表main生产上线。U26真实生产cases.jsonl和下一workflow restore仍待自然回执。
+
+
+## 2026-12-25 18:35 +08｜T1–T5当前HEAD、自然调度与持久化状态复核
+
+- 当前main HEAD：`d144bfd71369099460d3bd0bdf15070fc773aac2`；runtime-data HEAD：`930048a99ba263db0087b4a24e10429717968d7f`。本次只更新任务文档分支，不写main或runtime-data。
+- PR #76 HEAD `598a395bb2cacd2600333ddc7e2a7ca0202c4d8f`，Run 51770462504 / Job 160046349802，步骤全部SUCCESS，日志回读79 tests；#77 HEAD `31cdf2481378c2fe67e2b9ae6c8a981835bb8fbf`，Run 51769931907 / Job 160044591214，68 tests；#78 HEAD `cb3df6396ab5af614e0655ca333cd6f0d9751a7a`，Run 51770063991 / Job 160045017053，81 tests；#79 HEAD `b4ce65f1f345d6b5a5c08e8b520a9e638ca0996e`，Run 51770150081 / Job 160045309849，79 tests。四项均为精确HEAD匹配的候选分支CI成功。
+- PR #76–#79当前均Open、非Draft、mergeable、base为当前main、未合并。Review记录为COMMENTED，作者均为仓库所有者账号；无独立APPROVED。不得把自审COMMENTED当作外部独立审查。
+- #76已补齐U14作为afterhours producer的receipt成功、run_id、latest与当日market_all fact质量校验；U22/U23/U26/U27为close-cycle输出消费者，另有U27逐章节来源新鲜度验证。
+- #77已拒绝symlinked units根目录、单元目录及白名单文件，并限制resolve路径位于所属unit目录；包含U26 cases.jsonl指向U08私有文件/目录的负例。此修复仍只在候选分支，未写生产runtime-data。
+- #78窗口聚合强制provider/source/amount_unit/flow_definition契约；跨provider/定义混合标记mixed_provider_contract，未知金额单位不输出net_amount。跨板块真实样本矩阵仍待，不能把单只证券样本外推成全市场单位契约。
+- #79构造、运行、关闭异常统一写error_type/error_frame；close异常保留为cleanup_error，不覆盖primary执行根因；新增构造失败、关闭失败和双重失败负例。
+- Actions API按event=schedule查询今日自然运行共8条，最新Run 51761559724 / Job 160017743166，workflow成功但实际业务组为U28 prelayout，仅U28 receipt成功；不能当成afterhours或watchdog。未观察到12-25 afterhours业务Run。
+- runtime-data U26 latest仍为data_date=2026-12-24、run_id=`u26_learning-20261224224847-24fc85`；生产`data/units/u26_learning/cases.jsonl` API返回404，state.sqlite仍存在。当前没有新cases对象可供下一独立workflow restore，故状态为WAITING/NOT_TESTABLE，不是restore failure。
+- 19:07 Asia/Shanghai预约继续只读检查自然schedule、afterhours U14/U22/U23/U26/U27 receipt、runtime-data HEAD与U26 restore；预约本身不是执行回执。期间继续可独立的Review与整合准备。
+- 本轮未手动dispatch/rerun/cancel，未合并PR，未改cron/Secret/策略/通知，未写runtime-data，未访问U08私有数据。
