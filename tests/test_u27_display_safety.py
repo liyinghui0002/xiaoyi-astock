@@ -52,14 +52,25 @@ class U27DisplaySafetyTests(unittest.TestCase):
 
 
     def test_clock_failure_silences_notifications_but_does_not_block_brief(self):
+        outputs = {
+            "u01_leader": {
+                "published_at": "2026-12-24T10:00:00+08:00",
+                "rule_version": "v1",
+                "payload": {"fact_ref": {"data_date": "2026-12-24"},
+                            "recommend": [{"symbol": "sh600000", "name": "fixture", "score": 70}]},
+            }
+        }
         with tempfile.TemporaryDirectory() as tmp:
-            with patch("units.u27_display.trading_phase", side_effect=RuntimeError("clock unavailable")), \
+            with patch("core.config.ROOT", Path(tmp)), \
+                 patch("units.u27_display.pool.read_all_outputs", return_value=outputs), \
+                 patch("units.u27_display.today_str", return_value="2026-12-24"), \
+                 patch("units.u27_display.trading_phase", side_effect=RuntimeError("clock unavailable")), \
                  patch("units.u27_display.now_sh", side_effect=RuntimeError("clock unavailable")), \
                  patch("units.u27_display.is_market_notification_window", side_effect=RuntimeError("clock unavailable")), \
                  patch("units.u27_display.enqueue_fresh_events",
                        side_effect=AssertionError("clock failure must not enqueue")) as enqueue, \
                  patch.dict(os.environ, {"U27_NOTIFICATIONS_ENABLED": "true"}):
-                result = self._run(tmp)
+                result = self.unit.analyze({"params": self.unit.params})
             self.assertEqual(result["coverage"]["notification"]["status"], "skipped_quiet_window")
             self.assertEqual(result["publish"]["brief_file"], "reports/daily_brief_2026-12-24.md")
             self.assertTrue((Path(tmp) / "reports" / "daily_brief_2026-12-24.md").is_file())
