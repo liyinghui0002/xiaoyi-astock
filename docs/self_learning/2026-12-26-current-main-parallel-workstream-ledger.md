@@ -207,3 +207,12 @@
 - 未来获Owner批准建立sender时，必须在每次provider调用前调用统一时间口；窗口关闭或unknown时保留queued、不写失败attempt、不切fallback。
 - 交叉核验的其他实际调用链：`UnitBase.run()`→`pool.publish()`→`safe_public_payload()`；`scheduled-run.yml`→`ci/snapshot.py restore/save`与`ci/governance_summary.py`。这些接口已有实际调用路径，不重复建设。
 - 本项已同步AGENTS、ERRORS E-128、PROGRESS、README、蓝图和本台账；没有新增通知sender或真实外发动作。
+
+
+## 2026-12-26｜PR #124 U15 offhours终态与回放时间边界
+
+- PR #124在U15第二轮审查中发现E-129：历史周末offhours_context已成功读取，但当日指数/RSS为空时旧has_data忽略历史上下文并返回insufficient_data，导致watchdog可能重复补跑。
+- 已在PR #124唯一分支修复：offhours_context计入has_data；仅有历史上下文时返回partial终态。测试 `test_saved_offhours_context_counts_as_data_when_current_sources_are_empty` 通过。
+- 回放边界核查：`sources.global_news → core.httputil.fetch → active ReplayContext.fetch_text`，历史模式不走live网络；fixture缺失或source_available_at/collected_at晚于as_of会拒绝。新增 `test_replay_blocks_live_rss_and_future_source_fixtures` 通过。
+- 精确代码/测试HEAD `239afed82022b992fec38dac93c15c8d0c169c86`；Run `51859209068` / Job `160329983681` SUCCESS，252/252；manifest 28 units、0 errors、19 warnings。后续只追加PR内学习文档，代码/测试SHA不变。
+- PR #124仍Open未合并；真实RSS自然global_collect回执待下一自然周期。PR #124与PR #122共享 `.github/workflows/test-pre-layout.yml`，合并前需按顺序refresh/rebase保留双方触发分支和paths；不得在未刷新时覆盖对方工作。
