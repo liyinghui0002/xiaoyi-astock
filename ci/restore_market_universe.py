@@ -49,7 +49,14 @@ def is_complete_market_fact(fact: dict[str, Any]) -> bool:
 
 def restore_market_universe(target_pool: Path | None = None) -> dict[str, Any]:
     """Restore only into an isolated test pool; never default to production shared_pool."""
-    target_pool = Path(target_pool) if target_pool is not None else Path(POOL_TEST)
+    # This helper is a test-only restore interface. Never accept a caller-supplied
+    # production/shared pool (or any other destination), even if the caller passes it
+    # explicitly through the CLI. Resolve paths before comparison to block symlink aliases.
+    allowed_pool = Path(POOL_TEST).resolve()
+    requested_pool = Path(target_pool).resolve() if target_pool is not None else allowed_pool
+    if requested_pool != allowed_pool:
+        raise ValueError("restore_market_universe only permits the isolated POOL_TEST destination")
+    target_pool = allowed_pool
     fetch = subprocess.run(
         ["git", "fetch", "--filter=blob:none", "--depth=1", "origin", BRANCH],
         cwd=ROOT, capture_output=True, text=True, check=False,
