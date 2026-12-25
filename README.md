@@ -280,3 +280,8 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - 本轮复核发现U27/U26/Runner/Governance存在重复PR，已保留唯一刷新分支：#105/#108/#112合并，#90/#98/#99/#109关闭duplicate。
 - 当前未完成线：#110 G1/G2需非阻塞观察和刷新；#89/#96共享Runner入口；#94公共池净化未接入publish；#95依赖#94；#67通知worker缺少统一发送时段保护且保持default-off。
 - 15:45生产cron候选#89/#111未经用户明确批准，不合并/不启用。详见`docs/self_learning/2026-12-26-current-main-parallel-workstream-ledger.md`。
+
+
+### 2026-12-26 U23-U25日周月复盘层已合入main
+- PR #114 merge `1777fd78a565d1d2b9c95dfa98ebc8154b29cfef`；精确HEAD `ef3372f856fb7e7d563d046ea40f8dc835e2b517` Run `51820808272` / Job `160207079493`：201 tests / OK。
+- 只读公开共享池和U14公共日K，不读U08、不自动调权；生产真实历史覆盖率仍待验收。
