@@ -385,5 +385,7 @@
 - **发现位置**：PR #42父线U01、U02、U03、U04、U06、U07、U10、U12、U13、U18、U20、U21的own_active_symbols辅助函数。
 - **现象**：本单元events查询遇到SQLite/schema/locking等异常时，捕获Exception后直接return []；主扫描可能继续，但receipt/coverage没有标记本单元历史watch/candidate/track读取失败。
 - **影响**：本单元自己的活跃观察池可能被误当作确实为空；这会降低扫描覆盖且难以从回执识别，虽然不应因此阻断其他单元。
-- **目标修复**：使用UnitBase的run-scoped typed coverage warning；局部状态读取失败时返回空补充列表以继续独立主扫描，同时写入own_active_symbols_status=failed、error_type、sampled_count=0并将success降为partial。新增故障注入测试，证明主扫描仍写出结果且receipt/runlog可见警告。
-- **状态**：OPEN / FIX_NOT_STARTED；12个命中位置已逐一确认，待在父线统一实现并复验。
+- **已实现**：UnitBase新增`_record_coverage_warning()`与`_apply_coverage_warnings()`，每次run清空本地warning buffer；analyze后将结构化warning合并进coverage/receipt，若原status为success则降为partial。12个单元在查询失败时记录field=own_active_symbols、status=failed、error_type及sampled_count=0，仍返回空补充列表继续主扫描。
+- **故障注入回归**：新增`tests/test_own_active_symbols_warnings.py`，覆盖12单元逐个store query失败、typed warning、success→partial及已有partial保留。
+- **精确验证**：PR #42 HEAD `4e7f43eae13465f6a09157d7a5ef8908501377b4`；Run `51780855045` / Job `160079731829`，121/121 SUCCESS；U28研究Run `51780855003` / Job `160079731747`，121/121 SUCCESS。均对应精确HEAD，steps全部成功。
+- **状态**：IMPLEMENTED / EXACT_CI_PASS / WAITING_INDEPENDENT_REVIEW_AND_MERGE；仍为PR候选，不是main或生产部署。
