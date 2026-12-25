@@ -1,8 +1,10 @@
+import subprocess
 import sys
 import unittest
 from unittest.mock import patch
 
 from ci.restore_market_universe import is_complete_market_fact
+from ci import run_all_market_live_test as live_test
 from ci.run_group import GROUPS, PRIVATE_NEVER_CI, main as run_group_main
 from registry import UNITS
 from ci.run_all_market_live_test import PRIVATE
@@ -30,6 +32,13 @@ class LiveMarketTestIsolationTests(unittest.TestCase):
             result = run_group_main()
         self.assertEqual(result, 2)
         ensure.assert_not_called()
+
+
+    def test_main_reports_public_unit_count_before_runner_failure_check(self):
+        failed = subprocess.CompletedProcess(args=[], returncode=1, stdout="", stderr="synthetic runner failure")
+        with patch.object(live_test, "restore_market_universe"):
+            with patch.object(live_test, "run", return_value=failed):
+                self.assertEqual(live_test.main(), 4)
 
 
 if __name__ == "__main__":
