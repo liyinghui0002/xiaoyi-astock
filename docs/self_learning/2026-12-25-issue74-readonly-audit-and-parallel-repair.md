@@ -65,3 +65,13 @@ G1 调度/单元清单、G2 回执 liveness、G3 事实血缘与质量、G4 学�
 - #64/#65/#66/#69仍依赖旧父线，已在各自PR留言标明新依赖，待#77/#78/#79 Review/集成后再刷新，不让旧分支覆盖新实现。
 - 本次所有新PR均未合并；没有真实afterhours、U26 cases.jsonl跨workflow恢复、供应商生产覆盖或事实血缘生产验收。
 - 当前没有可用的独立Reviewer/第二模型审批回执；不得把作者自检或CI成功写成独立批准。
+
+
+### 当前集成路线修订（替代本报告前段的旧PR依赖编号）
+- #75：只读复核报告/项目概览/PROGRESS文档PR，docs-only。
+- #76：P0坏JSON隔离 + afterhours业务新鲜度验收。
+- #77：U26 cases.jsonl快照持久化 + OPS-RECEIPT-001严格布尔回执。
+- #78：U13/U14资金事实与VWAP护栏；workflow路径已包含#77的测试路径，保留P0 sources schema guards。
+- #79：G3事实身份/消费血缘；run_group回执已包含#76 afterhours实现。
+- 推荐集成顺序：#76 → #77 → #78 → #79；随后按依赖刷新#64（基于#78）、#65（基于#77+#78）、#66（基于#65+#78）、#69（基于#79）。
+- 以上PR均Open/未合并、当前compare 0 behind、mergeable true；Review列表均为空。独立Review和Owner批准前不合并。
