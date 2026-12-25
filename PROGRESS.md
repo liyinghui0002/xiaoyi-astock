@@ -1088,3 +1088,12 @@
 - 新测试覆盖：insufficient_data本地返回、构造异常、close异常、未注册单元；四种情况均断言后续单元继续执行。
 - 本轮以main `3c5bcab681ed92ad4164d2e86a2c66d5ee2b689f`为父线刷新，增加测试工作流路径触发；不改生产调度、Runner、业务单元、策略或数据。
 - 代码/测试CI待当前新PR精确HEAD验证；旧PR #99的145 tests回执仅作历史参考。
+
+
+## 2026-12-26｜U23-U25多阶段复盘/评估刷新候选
+- 从旧PR #95只移植U23/U24/U25及其专项测试；不移植其U13/U14/core/sources旧父线差异，复用main现有U14历史K线事实接口。
+- U23按recommend/candidate/watch/pending生命周期箱统计策略单元、U09 T候选、U28研究观察；U19确认/存疑按published_at最新记录计算；U12风险重叠只提示，不覆盖其他单元结论。
+- U24按pick_date对齐U14公共日K事实，评估3/5/10/20/60交易日收益/回撤/相对指数；明确标注public_history_reconstruction，不伪装成当时系统已知；缺事实/历史窗口不足保持pending/unavailable。
+- U25按月汇总规则版本、U19复核与U24成熟案例；样本不足只标accumulating，不自动调权、不修改策略。
+- U23/U25新增乱序U19记录回归，确保published_at较旧的confirmed不会覆盖较新的doubted。
+- 当前候选分支尚未取得精确HEAD CI；生产回读、真实市场历史事实覆盖率与跨workflow持久化仍待验收。
