@@ -532,3 +532,5 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - 修复：旧闭市测试改为patch `market_context`；`core.calendar`恢复兼容 `calendar_coverage()` / `holiday_list(year)`，由版本化日历文件提供结果；所有旧时钟函数委托给 `market_context()`。
 - 最新精确HEAD `33493f0b9048fd459ccc4f7d36ff9e9263f95303`，Actions Run `51816672899` / Job `160193874683` SUCCESS，182 tests / OK。
 - 防复发：更换公共基础模块前，必须保留既有导入名和诊断API；测试要从“patch旧内部函数”迁移到“patch公开统一入口”，同时保留兼容层，不得删掉旧测试绕过失败。
+
+- 后续补充两项时间边界回归：竞价间隔/盘后通知窗口，以及UTC跨日转换。最终PR #104 HEAD `c3ee56e58a8d773d6a951e24a67460c4226b5d0` Run `51816797607` / Job `160194263081` SUCCESS，184 tests / OK。
