@@ -51,6 +51,20 @@ class U27DisplaySafetyTests(unittest.TestCase):
             enqueue.assert_not_called()
 
 
+    def test_clock_failure_silences_notifications_but_does_not_block_brief(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch("units.u27_display.trading_phase", side_effect=RuntimeError("clock unavailable")), \
+                 patch("units.u27_display.now_sh", side_effect=RuntimeError("clock unavailable")), \
+                 patch("units.u27_display.is_market_notification_window", side_effect=RuntimeError("clock unavailable")), \
+                 patch("units.u27_display.enqueue_fresh_events",
+                       side_effect=AssertionError("clock failure must not enqueue")) as enqueue, \
+                 patch.dict(os.environ, {"U27_NOTIFICATIONS_ENABLED": "true"}):
+                result = self._run(tmp)
+            self.assertEqual(result["coverage"]["notification"]["status"], "skipped_quiet_window")
+            self.assertEqual(result["publish"]["brief_file"], "reports/daily_brief_2026-12-24.md")
+            self.assertTrue((Path(tmp) / "reports" / "daily_brief_2026-12-24.md").is_file())
+            enqueue.assert_not_called()
+
     def test_quiet_window_skips_queue_but_still_generates_intraday_brief(self):
         with tempfile.TemporaryDirectory() as tmp:
             with patch("units.u27_display.enqueue_fresh_events",
