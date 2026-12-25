@@ -93,3 +93,9 @@ PROGRESS/README/deployment包含不同日期的历史规则、自动schedule待�
 ### 文档同步与审计边界更新
 - docs/deployment.md已同步normal/test/force语义：test闭市可运行，test dispatch跳过生产runtime-data restore/save与reports提交，normal+force拒绝；生产cron与Runner未改。
 - 本轮已逐份回读全部7个workflow文件；静态workflow入口/checkout/mode/权限核对已完成。仍待动态cron路由边界测试、28单元所有缺事实降级路径逐项负例、生产自然schedule回执。
+
+
+### GATE-010｜U17集合竞价窗口限制（合理的单元专属边界，保留）
+- 证据：U17在非auction/premarket时返回skipped，且只在9:15–9:30窗口使用实时行情；U17的职责是竞价观察，不能把盘后日线open-gap代理冒充真实竞价盘口。
+- 分类：不是全局启动门禁，也不是本轮缺陷；属于合理的单元业务时段边界。
+- 闭市全量test group启动时，U17可产生单元级skipped receipt，不得因此阻断同组其他单元。若未来要历史竞价复盘，应新增明确的历史竞价数据源/fixture并标注replay，不得拿普通日线开盘价伪装竞价快照。
