@@ -62,3 +62,11 @@
 - 回执分层：静态审查、代码修改、精确HEAD CI、单元动态运行、自然schedule、生产数据真实性、生产验收不得混写。
 - 同步文档时保留历史记录，不覆盖原始回执；每次更新后回读文件内容与SHA。未实际收到其他Agent accepted/started回执，不得宣称对方已接单；静态claim/Issue评论不等于Agent心跳。
 - 不因推进速度越权修改生产workflow/cron、Runner权限、Secret、外部触发器、通知或交易策略；U08私有数据保持排除。未获授权的生产调度变更先保留候选，不合并、不启用。
+
+
+## CI回执保留与快照剪枝规则（2026-12-26）
+
+- runtime-data的CI回执保留最近14个A股交易日，并包含其间周末/节假日回执；交易日历未知/不完整时回退30个自然日，宁可多保留，不得误删审计证据。
+- 仅保留normal-mode回执；test/replay、符号链接、路径越界和U08私有数据不进入runtime-data。
+- watchdog的premarket/auction/daily/prelayout/intraday/close/afterhours/weekly/monthly各自按自己的窗口判断；完成判断还要核验当日回执与新鲜输出，历史回执不能冒充当日完成。
+- 新增或修改生产cron/外部触发器仍需Owner明确授权；本规则不构成启用15:45 cron或外部workflow_dispatch的授权。
