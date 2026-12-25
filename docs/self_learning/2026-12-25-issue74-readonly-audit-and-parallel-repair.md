@@ -425,3 +425,8 @@ U26 latest输出仍有15个案例统计，但正式`data/units/u26_learning/case
 - runtime-data `data/logs/ci_intraday_20261225_165509.json`记录U14在16:53:46–16:55:09因`JSONDecodeError: Expecting value: line 1 column 1 (char 0)`失败；同组U01/U02/U06/U09/U11/U13/U18/U19/U20均success，group status=done。
 - U14 latest仍是16:02:57，失败没有覆盖旧latest。该生产异常对应#76/#78新增的empty/bad JSON归一化隔离；改进是把错误转成有界、可诊断的FetchError并保持单元隔离，不是上游异常时伪造success。
 - 19:07 watchdog自然afterhours将重新尝试U14，并独立运行U22/U23/U26/U27；最终以精确receipt和新鲜度验收。若U14仍失败，T3保持未完成，其他单元结果照实保留。
+
+
+## 2026-12-25 19:02 +08｜T4真实失败receipt与结构化异常对照
+
+runtime-data的16:53 U14失败receipt当前main只提供error文本/traceback，没有独立`error_type/error_frame/cleanup_error_type/cleanup_error_frame`字段。#79候选`core/unit.py`增加异常类型、首个应用栈帧及cleanup异常保留，并已有constructor/close/primary+cleanup双异常测试（83 tests CI通过）。此为机器可读诊断增强，不把失败改为success；合并后需用真实失败receipt回验。
