@@ -67,3 +67,10 @@ PROGRESS/README/deployment包含不同日期的历史规则、自动schedule待�
 - scheduled-run.yml允许mode=test且描述为测试库/不中转，但restore、save和reports提交步骤此前无条件执行。snapshot.save会push runtime-data；U27会把test pool结果写入同日reports文件，报告提交步骤可能将测试简报推回main。
 - 修复候选：仅workflow_dispatch + mode=test跳过runtime-data restore/save和reports提交；schedule与normal dispatch保持原行为。Artifact回执步骤保留。
 - 新增三项workflow隔离测试，分别验证test dispatch跳过restore、save和main报告提交；待精确HEAD CI。
+
+
+### 2026-12-25 PR #97 最新验证回执
+- 最终代码/测试/工作流HEAD：15a85455b795b74f2533d64fb348279c1212806a。
+- Actions Run 51803421903 / Job 160151680235，event=pull_request，unit-tests SUCCESS；checkout、历史证据staging、unittest discover步骤均SUCCESS。
+- 此后仅同步本段进度文字，不改代码/测试/工作流；若后续再改上述文件，必须重新绑定新HEAD验证。
+- PR #97 Open、未合并；CI通过不代表生产schedule/真实行情/afterhours验收通过。
