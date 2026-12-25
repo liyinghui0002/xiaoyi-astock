@@ -1,7 +1,7 @@
 # 小艺选股做T · 进度一览表（实时更新）
 
 > **更新约定**：每完成一个大框架 / 一个单元 / 一次架构级修复，本表立即更新并推送 GitHub。
-> 最后更新：2026-12-26（Asia/Shanghai；PR #105 U27陈旧来源分区已合并main，PR #104统一时间入口已合并）｜版本：v2.1.2 + 闭市测试/统一时间/U27新鲜度修复已入main
+> 最后更新：2026-12-26（Asia/Shanghai；PR #105/#108/#112均已合并main）｜版本：v2.1.2 + 闭市测试/统一时间/U27新鲜度/U26去重/Runner隔离回归已入main
 
 ---
 
@@ -65,7 +65,7 @@
 | U24 | u24_weekly_eval | 每周策略效果评估 | ✅ v2基座完成；PR #66增强待整合 | 按pick_date对齐3/5/10/20/60日效果候选；样本不足不作版本结论 |
 | U25 | u25_monthly_review | 每月复盘与升级研究 | ✅ v2基座完成；PR #66增强待整合 | 规则版本/错误复发分析候选；不自动调权或改策略 |
 | U26 | u26_self_learning | 自我学习与案例知识 | ✅ v2基座完成；PR #77已合并（96项追平后CI通过）；正式cases.jsonl跨workflow生产回读待验 | cases.jsonl跨workflow持久化与多状态生命周期候选；正式生产案例恢复仍待验收 |
-| U27 | u27_notify | 推荐展示与用户通知 | ✅ v2简报与fresh/stale/unknown分区已合并（PR #105）；PR #67外发outbox仍默认关闭 | 事实日期按fact_date→fact_ref.data_date→payload.data_date解析；已知过期优先标stale；非交易时间不外发规则保持 |
+| U27 | u27_notify | 推荐展示与用户通知 | ✅ v2简报与fresh/stale/unknown分区已合并（PR #105）；PR #67外发outbox仍默认关闭且待补时间窗保护 | 事实日期按fact_date→fact_ref.data_date→payload.data_date解析；已知过期优先标stale；非交易时间静默规则不得被通知worker绕过 |
 | U28 | u28_pre_layout | 低位反复异动与资金预布局观察 | 🧪 独立研究观察（自动入口已启用） | Top80+全市场快照事件队列；独立watch观察箱、candidate中间层、recommend优先复核箱；推荐默认阈值62且非买入信号；本轮新增代码与测试已由PR #37 Actions Run 51193429043验证成功（unit-tests job success）；PR #37已于2026-12-23合并main（squash `bd8abb5f8f6e4a0f39440856b64022f243cc6ba9`）；CI通过，生产真实观察及跨workflow SQLite回读仍待验收；工作日10:25独立cron/watchdog/dispatch已合入main；等待首次生产schedule回执及跨workflow状态回读 |
 
 ## 四、v2 相比 v1（repo/astock）的关键修复
@@ -1074,17 +1074,24 @@
 - 边界：U27仍只生成简报；PR #67真实外发候选保持default-off，未配置Secret、未启用渠道。非交易时间静默规则未被本次改动放宽。
 
 
-## 2026-12-26｜U26同轮重复案例key修复刷新到当前main（PR #108）
+## 2026-12-26｜U26同轮重复案例key修复已合入main（PR #108）
 - 原PR #98旧父线相对当前main diverged（22 commits behind），不直接合并；本轮只移植最小U26代码/测试差异，基于main `4e0e286c81bccdcb5b7ac672b59af67d843b0bf5`新建PR #108。
 - 修复：历史持久化集合`done`保持不变，增加本轮`seen=set(done)`；每次接收新案例后立即`seen.add(key)`，防止同一unit/symbol/data_date在多个history events中重复写入。
 - 回归：同一symbol/date在两个history events出现，断言JSONL仅一行、new_cases=1、library_total=1、raw finding=1；test/production案例文件隔离不变。
 - workflow path filter增加U26代码与测试文件，确保修改触发单测；没有修改生产调度。
 - 精确PR HEAD `eb90fa32b2fa42f4576d85295a03544e7d5a7518` 对应Run `51819071530` / Job `160201518054` SUCCESS，`Ran 191 tests` / OK，新回归实际执行通过。
-- 状态：PR #108 Open、当前main基线、CI通过，待合并；旧PR #98仍为历史候选，待#108合入后duplicate关闭。生产已有4条重复历史行不在本轮清理范围；只阻止新增重复。
+- 合并：PR #108 squash merge `3c5bcab681ed92ad4164d2e86a2c66d5ee2b689f`；旧PR #98已duplicate关闭。生产已有4条重复历史行不在本轮清理范围；只阻止新增重复。下一次normal U26运行仍待观察。
 
 
-## 2026-12-26｜Runner单元失败隔离专项回归刷新到当前main（PR候选）
+## 2026-12-26｜Runner单元失败隔离专项回归已合入main（PR #112）
 - 复核现有`ci.run_group.run_units`逐单元异常隔离实现已在main；旧PR #99仅新增专项回归测试，不重复修改Runner产品代码。
 - 新测试覆盖：insufficient_data本地返回、构造异常、close异常、未注册单元；四种情况均断言后续单元继续执行。
 - 本轮以main `3c5bcab681ed92ad4164d2e86a2c66d5ee2b689f`为父线刷新，增加测试工作流路径触发；不改生产调度、Runner、业务单元、策略或数据。
-- 代码/测试CI待当前新PR精确HEAD验证；旧PR #99的145 tests回执仅作历史参考。
+- 精确PR HEAD `ae8e8abbcb1c82e98fefd5843a72fe5efbddb6db` 对应Run `51819382704` / Job `160202504350` SUCCESS，195 tests / OK；PR #112 squash merge `9f75404fd7400184a22222dd63ce7e0123ca9467`。旧PR #99已duplicate关闭。只补回归，不改Runner实现或生产调度。
+
+
+## 2026-12-26｜U26去重与Runner隔离两条独立修复线合入
+- U26 PR #108 merge `3c5bcab681ed92ad4164d2e86a2c66d5ee2b689f`；功能/测试HEAD `eb90fa32b2fa42f4576d85295a03544e7d5a7518`，Run `51819071530` / Job `160201518054`，191 tests / OK。
+- Runner回归PR #112 merge `9f75404fd7400184a22222dd63ce7e0123ca9467`；功能/测试HEAD `ae8e8abbcb1c82e98fefd5843a72fe5efbddb6db`，Run `51819382704` / Job `160202504350`，195 tests / OK。
+- 旧PR #98/#99分别关闭为duplicate；没有删除历史记录。U26现有生产重复案例不回写清理，等待下一次normal运行验证新增重复已停止。
+- Runner测试只验证逐单元失败隔离契约，不声称27个单元生产全量烟测已经完成。
