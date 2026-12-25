@@ -428,3 +428,13 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - **回归测试**：`tests/test_store_raw_finding_write_count.py`覆盖首次raw返回事件ID且仅一条事件、重复raw不再计数/不重复写入。PR #85 merge `4a1172df523862d1811531ce605e71a2fe614749`；精确HEAD `62c65f27f4c6cac455308371b3eb8b770ee8b24b`，Actions Run `51788009855` / Job `160102560402` SUCCESS，141 tests OK，新增两项均执行通过。
 - **证据边界**：`written.total`统计的是SQLite新增事件，不是`cases.jsonl`文件行数。2026-12-25三轮隔离运行均为test mode，不能由此证明生产cases.jsonl跨workflow持久化；该生产验收仍独立待观察。
 - **防复发**：新增任何首次状态/事件写入逻辑时，同时断言返回ID、数据库行数、重复事件行为与运行回执计数；不能只验证SQL没有抛异常。
+
+
+## E-112：watchdog把分组回执存在误当作组内所有单元完成（2026-12-25，PR #89候选）
+
+- **现象**：旧watchdog对普通分组主要按组回执是否出现判定完成；组内部分单元failed/partial/缺少回执时，可能不再补跑。
+- **风险**：workflow/组级状态为done并不代表每个预期单元都成功；U14市场事实也可能data_date为当日但来源时间未验证。
+- **修复候选**：普通组逐单元核验success/skipped终态；watchdog多组分别验收；afterhours继续使用既有严格输出/run_id校验；daily/prelayout缺少有效U14回执时best-effort前置补采，必须核验date_basis=source_timestamp与同日source_timestamp；U14失败不阻断后续独立单元。
+- **盘中节流**：失败尝试也计入最近尝试时间，避免每个watchdog心跳都重复刷新；达到既有75分钟节流间隔后再试。
+- **验证**：PR #89精确HEAD `fadd15b5dba20f75c855b344968dd66557bab76d`，Run `51791787146` / Job `160114597420` SUCCESS，150/150 tests OK。
+- **边界**：仅为PR候选，未合并main/未生产部署；不改cron/策略阈值、不构成中央业务门禁、不访问U08私有数据。
