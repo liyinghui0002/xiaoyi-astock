@@ -287,7 +287,7 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - 全局自学习仓：#150/#151落后主干9提交且改动路径分离；#137/#139落后454提交，采取模块级提取，不盲目整支rebase。全局任务索引仍标记inventory incomplete。
 
 
-## 2026-12-26 01:05 +08（Run 51759454895，日志时间 2026-12-25 17:05 +08）｜自然运行恢复后的分组业务回执
+## 2026-12-25 17:05 +08（Run 51759454895）｜自然运行恢复后的分组业务回执
 
 - 最新自然schedule Run `51759454895` / Job `160010978744`，head/main SHA `d144bfd71369099460d3bd0bdf15070fc773aac2`，workflow SUCCESS；steps完整执行，非PRE_RUNNER。
 - 实际运行参数：group=`daily`、mode=`normal`、phase=`afterhours`、trade_day=true。运行恢复了runtime-data中76份facts；分组receipt仅包含U03/U04/U05/U07/U10，五单元均status=success，fact_date=2026-12-25；日志没有U26/U28条目。
