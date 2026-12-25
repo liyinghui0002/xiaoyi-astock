@@ -31,3 +31,11 @@
 - `mode=test`：周末/节假日允许启动，不要求实时真实行情，不要求 `--force`；使用隔离测试状态/数据池，明确标注历史、缓存或模拟数据。
 - `mode=normal`：闭市保持生产保护；禁止用 `--force`绕过。测试模式不得回写生产runtime-data或生产主报告。
 - 不要把“真实生产数据验收”设为测试、修复、回放或独立开发的启动门槛；真实数据质量只影响相应生产结论，不阻断无依赖任务。
+
+
+## 闭市测试与afterhours质量规则（2026-12-26）
+- 闭市/节假日 `mode=test`直接允许启动，不要求实时行情或force；使用隔离测试状态/数据池，历史/缓存/模拟数据按实际来源标注。
+- `mode=normal`闭市继续保护；normal+force拒绝；test dispatch不得回写生产runtime-data或生产主报告。
+- UnitBase仅接受normal/test，未知mode在创建单元目录、SQLite、lock前拒绝。
+- Afterhours交付完成与来源质量分开：当日可用market_all及同日receipt-bound输出仍是完成条件；partial/stale/unknown可带明确警告完成，不因来源不完美无限补跑；缺当日market_all、输出缺失/错日、run_id不一致或质量结构异常仍不能完成。
+- 不以真实生产回执作为闭市test、回放、修复或独立开发的启动门槛。
