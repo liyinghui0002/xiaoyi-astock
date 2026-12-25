@@ -1242,3 +1242,8 @@
 - PR #122已评论并关闭为superseded，保留历史。PR #111 15:45 cron仍未获Owner批准，不合并/不启用。
 - PR #124仍与PR #125共享 .github/workflows/test-pre-layout.yml；应在#125先完成独立Review/合并后，再刷新#124并确认双方branch/path触发条件完整。
 - 不执行真实live smoke、不改现有schedule/permissions/Secret/Runner、不发通知、不触碰U08。
+
+## 2026-12-26｜#158旧父线/Draft替代关系核验
+- #62由#77/#85替代并合入；#63由#78替代并合入；#65由#77/#115替代并合入；#66由#114替代并合入；#67关闭未合并、通知default-off；#69/#70由#79/#120替代并合入；#71由#77替代并合入；#73由#76替代并合入；#80的unsupported mode guard已在当前main实现（旧#87/#93候选关闭）；#82由#77/#85替代并合入。
+- #64/#81原#89旧候选已关闭；其watchdog最新attempt/组回执/POOL_TEST callee隔离现由PR #125承接，264/264通过但尚未合并main。旧PR关闭不等于功能已合入，#125仍需独立Review与合并后生产回读。
+- #122因定时workflow checkout ref风险关闭superseded；PR #125为安全代码候选。#111 15:45 cron仍需Owner批准。
