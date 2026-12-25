@@ -74,7 +74,7 @@ jobs:
           for issue in state["issues"]:
               lines.append(f"- {issue['severity'].upper()} {issue['code']}: {issue['detail']}")
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
-              f.write("\\n".join(lines) + "\\n")
+              f.write("\n".join(lines) + "\n")
           PY
       - name: Upload read-only unit manifest
         uses: actions/upload-artifact@v4
