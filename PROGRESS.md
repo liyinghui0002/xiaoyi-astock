@@ -926,3 +926,6 @@
 - 当前main刷新候选把脚本和market_all恢复helper纳入main；workflow改为checkout `github.ref_name`，schedule事件使用main，手动dispatch可指定候选分支。
 - all组仅允许mode=test，normal模式在ensure_dirs前拒绝；动态识别注册单元数（当前27个公开单元），不再硬编码26。
 - 测试覆盖完整market universe质量契约、U08排除和all组normal-mode fail-closed；精确HEAD CI待回执。
+
+
+- 首轮PR #96 CI发现测试断言误要求GROUPS[all]包含U08（Run `51799428837` 1/144 failure）；已按真实私有排除契约修正为registry minus PRIVATE，产品代码未改。等待最终HEAD重跑。
