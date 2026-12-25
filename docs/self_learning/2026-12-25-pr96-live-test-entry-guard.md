@@ -17,3 +17,10 @@ CI只导入脚本并运行辅助函数测试，没有实际调用main，因此�
 
 ## 修复验证回执
 修正后代码/测试HEAD `a2e7297349f9f190e1ab49d9778f5bad5e8ef065`：Run `51809717766` / Job `160171644021` SUCCESS，日志确认`Ran 145 tests` / `OK`，main入口失败分支回归通过。PR #96仍Open/未合并，且相对main落后2 commits；该CI不代表实际真实行情全单元烟测已执行。
+
+
+## 2026-12-26补充：恢复目标必须绑定test pool
+- live-test恢复runtime-data中的market_all只允许写`POOL_TEST`，不能因入口运行mode=test就默认写production shared_pool。
+- restore函数默认POOL_TEST，调用入口显式传POOL_TEST；测试回读文件确认production shared_pool不存在/未修改。
+- PR #96 HEAD `4b51059166373ddaf2275bddc7659c95722e7399` Run `51826372068` / Job `160224790716` SUCCESS，146 tests / OK。
+- workflow schedule/permissions仍待Owner批准；当前PR旧基线，不合并。
