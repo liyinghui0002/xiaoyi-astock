@@ -398,4 +398,5 @@
 - **修复**：沿用现有snapshot机制，仅为`u26_learning`增加生产`cases.jsonl`白名单；`test/cases.jsonl`和`cases.test.jsonl`不进入快照。snapshot对单元目录和文件拒绝symlink并验证resolve仍位于本单元目录内，继续排除`u08_position_t`。U26在读取/早退前创建当前模式的案例文件，normal写`cases.jsonl`、test写`cases.test.jsonl`。
 - **回归测试**：`tests/test_snapshot_stage.py`覆盖案例save/restore、空文件、测试文件排除、U08目录排除、U26文件symlink和单元目录symlink；`tests/test_u26_case_file_isolation.py`覆盖无新案例仍创建文件、test文件隔离并保留production案例。
 - **编号裁决**：旧PR #62/#77分支曾把此问题标为E-106；当前PR #42 canonical登记中E-106已归属U10 ReplayContext，不能沿用旧分支编号。本当前父线刷新候选统一登记为E-109，E-106保持U10不变。
-- **当前状态**：代码/测试已移植到PR #42当前父线刷新分支，精确HEAD CI待回执。即使测试通过，也只证明临时Git save/restore与隔离逻辑；真实`runtime-data`生产案例保存、下一自然workflow恢复同一案例仍待业务回执。未手工写runtime-data、未访问U08私有持仓、未改生产调度/策略/Secret/权限/通知。
+- **精确当前父线验证**：PR #82代码/文档HEAD `69960ccef38fd73a5a150f6ad23836b469ae4ca2`；Run `51784771141` / Job `160092259423` SUCCESS，128/128 tests通过；日志实际checkout合成merge `01f7a16`，parents为PR82 HEAD与PR42当前父线`d7a8882552f6dd86f95df7244e431254da17cc7c`。日志确认save/restore、空文件、symlink、U08排除、test/production隔离回归均执行通过。
+- **当前状态**：IMPLEMENTED / CURRENT_PARENT_CI_PASS / WAITING_INDEPENDENT_REVIEW；PR #82 Draft/Open、mergeable=true、未合并。测试只证明临时Git保存/恢复逻辑；真实`runtime-data`生产案例保存、下一自然workflow恢复同一案例仍待业务回执。未手工写runtime-data、未访问U08私有持仓、未改生产调度/策略/Secret/权限/通知。
