@@ -270,8 +270,7 @@ def _afterhours_observation_complete(summary: dict, today: str) -> bool:
 def _group_observation_complete(summary: dict, group: str) -> bool:
     """A group receipt is complete only when every expected public unit is terminal.
 
-    This is watchdog observation only. A missing/failed/partial unit makes this
-    group eligible for best-effort retry; it never blocks another unit.
+    This is watchdog observation only. A missing/failed unit makes this group eligible for best-effort retry; partial is a terminal receipt with a quality warning, not a group gate.
     """
     if not isinstance(summary, dict) or summary.get("mode") != "normal":
         return False
@@ -286,7 +285,7 @@ def _group_observation_complete(summary: dict, group: str) -> bool:
         for receipt in raw_receipts
         if isinstance(receipt, dict) and isinstance(receipt.get("unit_id"), str)
     }
-    terminal = {"success", "skipped"}
+    terminal = {"success", "partial", "skipped"}
     for uid in expected:
         receipt = receipts.get(uid)
         if not receipt or receipt.get("status") not in terminal or receipt.get("error"):
