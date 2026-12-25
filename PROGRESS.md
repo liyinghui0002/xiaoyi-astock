@@ -702,3 +702,10 @@
 - 复核main的catchup_plan()精确窗口后，纠正前文“09:47可能补跑auction”的表述：auction仅在09:20–09:40窗口内补跑；09:47已出窗，不会补跑auction。09:47 watchdog若缺回执，预期检查premarket（08:40–12:00）与intraday（09:35–14:30，受75分钟节流），不包括auction。
 - 这是代码既定窗口设计，U17竞价观察出窗后不补跑，不应强行补历史竞价。若09:20 schedule确实丢失，记录为窗口错过/未运行，而不是09:47 watchdog未完成。
 - 10:07 watchdog仍可补premarket/intraday；daily从10:15起进入补跑窗口，prelayout从10:25起进入窗口。继续按各自窗口判断，不把所有缺失组一起塞入catchup。
+
+## 2026-12-25 09:50｜09:47 watchdog仍未出现，预约10:07复查
+
+- 09:50回读GitHub Actions schedule events，最新仍只有Run 51694664167（08:32 watchdog）；09:47预期run尚不可见。runtime-data HEAD仍为769e6d55047dab81341ed9ae191dac752c446434。
+- 04:19与08:32 watchdog业务日志均为status=skipped、catchup_plan=[]、receipts=[]；U22/U23/U26/U27 latest的data_date均为2026-12-24，run_id均为12-24 22:48附近。当前没有12-25盘前/盘中业务组回执。
+- 依据catchup_plan窗口：auction 09:20–09:40已出窗，不补历史竞价；10:07 watchdog若正常触发，预期可补premarket（08:40–12:00）及满足75分钟节流的intraday（09:35–14:30）；daily从10:15起、prelayout从10:25起进入补跑窗口。此为代码规则推导，尚非实际运行回执。
+- 未手动dispatch或修改cron；09:50预约任务已手动run_now执行并完成本次回读。下一检查点10:07 watchdog，10:10另有PR CI复核预约；期间继续独立任务。
