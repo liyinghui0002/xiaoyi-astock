@@ -27,6 +27,8 @@ BRANCH = "runtime-data"
 FACT_KEEP_PER_DAY = 4
 FACT_KEEP_DAYS = 7
 EXCLUDE_UNITS = {"u08_position_t"}
+# U26 正式案例库属于生产学习状态；test/ 下案例不进入 runtime-data。
+EXTRA_UNIT_FILES = {"u26_learning": ("cases.jsonl",)}
 
 
 def git(*args: str, check: bool = True, env=None) -> subprocess.CompletedProcess:
@@ -56,16 +58,33 @@ def _stage(staging: Path) -> None:
     """把允许中转的生产数据复制到 staging/data。"""
     # 1) 各单元状态库与用户配置（排除私有单元/测试库）
     units_dir = DATA / "units"
-    if units_dir.exists():
+    # Resolve only real unit directories directly beneath data/units.  A
+    # symlinked unit directory must not bypass EXCLUDE_UNITS.
+    if units_dir.exists() and not units_dir.is_symlink():
+        units_root = units_dir.resolve(strict=True)
         for ud in sorted(units_dir.iterdir()):
-            if not ud.is_dir() or ud.name in EXCLUDE_UNITS:
+            if ud.name in EXCLUDE_UNITS or ud.is_symlink() or not ud.is_dir():
                 continue
-            for fname in ("state.sqlite", "config.json"):
+            try:
+                unit_root = ud.resolve(strict=True)
+                unit_root.relative_to(units_root)
+            except (OSError, RuntimeError, ValueError):
+                continue
+            extra_files = EXTRA_UNIT_FILES.get(ud.name, ())
+            for fname in ("state.sqlite", "config.json", *extra_files):
                 src = ud / fname
-                if src.exists():
-                    dst = staging / "data" / "units" / ud.name / fname
-                    dst.parent.mkdir(parents=True, exist_ok=True)
-                    shutil.copy2(src, dst)
+                # copy2 follows symlinks by default. Reject them explicitly,
+                # then verify the resolved regular file remains in this unit.
+                if src.is_symlink() or not src.is_file():
+                    continue
+                try:
+                    resolved_src = src.resolve(strict=True)
+                    resolved_src.relative_to(unit_root)
+                except (OSError, RuntimeError, ValueError):
+                    continue
+                dst = staging / "data" / "units" / ud.name / fname
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(resolved_src, dst)
     # 2) 共享池 outputs（公开结论，追加式事件流）
     out_src = DATA / "shared_pool" / "outputs"
     if out_src.exists():
