@@ -249,3 +249,11 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - #77 runtime-data当前仍无cases.jsonl，仅有state.sqlite。normal无新案例物化空cases.jsonl、test文件隔离及快照白名单有候选CI/临时Git测试支持，但生产生成+后续workflow真实restore未闭合。
 - #78单只茅台minute/query样本仅支持样本级手×100换算；科创板与深市样本、跨板块单位契约仍待。
 - WAITING_RECEIPT：自然schedule/watchdog 11:07复查；U26真实cases.jsonl及后续restore待自然生产运行；#78跨板块样本待取得。等待不阻塞独立任务。
+
+
+## 2026-12-25 16:20｜全盘续接状态（与PROGRESS同步）
+
+- 最新main `d144bfd71369099460d3bd0bdf15070fc773aac2`；runtime-data `6101f3f31bc1a9cd1cc5eee88bf7c8759255cd87`，schedule Run `51751870745` / Job `159986407216`，workflow与快照回传成功。
+- U28当日仍无prelayout业务receipt，latest仍为12-24；U28 latest/events/SQLite blob均未变化。U26生产cases.jsonl仍缺失。不得把workflow SUCCESS当作单元完成。
+- #76–#79均有各自当前HEAD精确CI通过，但仍Open/未合并；U28自然运行、U26生产持久化、U13供应商单位跨板块验证和afterhours生产新鲜度仍待。
+- 豆包T1–T5：T1未完成；T2/T3候选测试通过但未合入生产；T4没有真实外部AI身份/接受回执；T5仅文档候选。全局自学习与跨平台任务状态详见PROGRESS末尾2026-12-25 16:20复核记录。
