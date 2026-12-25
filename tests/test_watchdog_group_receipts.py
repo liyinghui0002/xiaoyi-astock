@@ -151,6 +151,16 @@ class WatchdogGroupReceiptTests(unittest.TestCase):
         self.assertFalse(run_group._market_feed_observation_complete(
             self.market_summary(date="2026-12-24"), "2026-12-25"))
 
+    def test_duplicate_u14_receipts_cannot_hide_failed_producer_attempt(self):
+        summary = self.market_summary()
+        failed = self.market_summary(status="failed")["receipts"][0]
+        summary["receipts"].append(failed)
+        self.assertFalse(run_group._market_feed_observation_complete(
+            summary, "2026-12-25"))
+        uids = run_group.watchdog_unit_order(
+            ["daily", "prelayout"], prior_summaries=[summary], today="2026-12-25")
+        self.assertEqual(uids[0], "u14_market_feed")
+
     def test_watchdog_orders_u14_first_and_u28_last_without_u08(self):
         uids = run_group.watchdog_unit_order(
             ["daily", "prelayout"], prior_summaries=[], today="2026-12-25")
