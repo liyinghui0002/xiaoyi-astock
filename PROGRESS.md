@@ -1072,3 +1072,12 @@
 - 回归验证：PR HEAD `34f2a6531a233c729dba6a4ab16ebe46433b8963` 对应Run `51818493691` / Job `160199707120` SUCCESS，`Ran 190 tests` / OK；两项U27新回归均实际执行通过。
 - 旧PR #90已关闭为duplicate，保留历史；其代码/测试旧版本不再重复认领。PR #105的刷新版本已合入main。
 - 边界：U27仍只生成简报；PR #67真实外发候选保持default-off，未配置Secret、未启用渠道。非交易时间静默规则未被本次改动放宽。
+
+
+## 2026-12-26｜U26同轮重复案例key修复刷新到当前main（PR #108）
+- 原PR #98旧父线相对当前main diverged（22 commits behind），不直接合并；本轮只移植最小U26代码/测试差异，基于main `4e0e286c81bccdcb5b7ac672b59af67d843b0bf5`新建PR #108。
+- 修复：历史持久化集合`done`保持不变，增加本轮`seen=set(done)`；每次接收新案例后立即`seen.add(key)`，防止同一unit/symbol/data_date在多个history events中重复写入。
+- 回归：同一symbol/date在两个history events出现，断言JSONL仅一行、new_cases=1、library_total=1、raw finding=1；test/production案例文件隔离不变。
+- workflow path filter增加U26代码与测试文件，确保修改触发单测；没有修改生产调度。
+- 精确PR HEAD `eb90fa32b2fa42f4576d85295a03544e7d5a7518` 对应Run `51819071530` / Job `160201518054` SUCCESS，`Ran 191 tests` / OK，新回归实际执行通过。
+- 状态：PR #108 Open、当前main基线、CI通过，待合并；旧PR #98仍为历史候选，待#108合入后duplicate关闭。生产已有4条重复历史行不在本轮清理范围；只阻止新增重复。
