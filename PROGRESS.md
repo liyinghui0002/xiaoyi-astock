@@ -919,3 +919,9 @@
 - PR #87当前main父线HEAD `cd1ee16a81aed5f3e361345341d59d8d9ceab35d`；Actions Run `51790831273` / Job `160111557667`，event=push且run关联PR #87，实际checkout SHA一致。
 - Job全部步骤SUCCESS，日志确认143/143 tests OK；新增unsupported mode拒绝负例及normal/test正例均执行通过。
 - 状态：IMPLEMENTED / EXACT_HEAD_CI_PASS / OPEN_NOT_MERGED / WAITING_INDEPENDENT_REVIEW；#80保留历史，不带入其AGENTS.md删除与文档回退。生产运行和部署未发生。
+
+
+## 2026-12-25｜G1只读单元/调度登记manifest候选（PR #88）
+- 新增 `ci/governance_manifest.py`：从registry.py、ci/run_group.py、scheduled-run.yml、ci/snapshot.py及PROGRESS/blueprint派生28单元登记、组/cron/workflow_dispatch关系、U08私有排除、U26额外快照文件和文档覆盖；输出只读JSON manifest及一致性差异。
+- 新增7项单元测试，覆盖有效登记、未登记单元、无组单元、workflow/SCHEDULE_MAP漂移、U08快照隔离、watchdog实现缺失及旧watchdog cron兼容别名。
+- 只把审计接入代码测试workflow，不接入生产workflow；不会拦截/排序/修改业务单元，不做中央评分或交易决策。G1当前为候选，待精确HEAD CI。
