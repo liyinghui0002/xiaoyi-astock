@@ -7,7 +7,7 @@ from core import facts
 from core.clock import now_sh, today_str
 from core.unit import UnitBase
 from core.time_context import is_point_in_time_eligible
-from units.u13_fund_flow_windows import aggregate_fund_flow_windows
+from core.fund_flow_windows import aggregate_fund_flow_windows
 
 
 def _c(x, lo=0.0, hi=1.0):
