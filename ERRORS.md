@@ -486,3 +486,11 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - 已逐个读取27个公开Unit实现与registry；U08只核对Runner排除，不访问私有数据。所有公开单元`expected_phases=None`；U17仅保留本单元竞价窗口skip。
 - market_all缺失时依赖它的单元本地返回insufficient_data；U13/U14/U15按各自来源partial/insufficient_data；U22–U27按事实索引/公开输出/历史/案例缺失局部处理；`run_units`对单元异常隔离。
 - 静态矩阵：`docs/self_learning/2026-12-25-closed-market-28-unit-matrix.md`。该结论不是动态全量测试；闭市/周末/法定假日×mode×数据质量回归仍待补齐。
+
+
+## GATE-001/003/009｜闭市测试放行修复已合入main（2026-12-26）
+- PR #97已于2026-12-26合并，merge commit `64438501f4ab244f559fd6c1fe3a7e756a29c1aa`，父提交`cedb956882df00c804315010747bc35c149584c4`。
+- 最终代码/测试/工作流HEAD `160f766a1558ae4633f0f18cddc610ee9c653a55`对应Run `51804828197` / Job `160156144851`，unit-tests SUCCESS；核心闭市测试：test周末无需force可运行、normal周末保持保护、normal+force在创建目录前拒绝；test dispatch跳过生产快照restore/save和主报告提交。
+- 更早的闭市/force/test隔离精确HEAD `dcf1d2075af34ec9d6db210226746bec95e63b77`对应Run `51803967585` / Job `160153384347`，147 tests OK。
+- **状态纠正**：本文件前文“PR #97未合并/待CI”的记录属于历史时间点；以本节和main当前HEAD为准，GATE-001/003/009修复已进入main。
+- **规则保持简洁**：test闭市放行，不把实时行情可用性作为测试启动条件；normal生产保护不变。生产真实数据验收仍单独记录，不阻塞测试和独立开发。
