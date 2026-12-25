@@ -464,7 +464,7 @@
 
 ### 小艺当前真实状态（按main与在途PR分层）
 - main已有：U01–U27正式单元框架；U28独立研究观察已合入；U28观察/候选/推荐箱增强已合入（commit bd8abb5f8f6e4a0f39440856b64022f243cc6ba9）；U28 schedule首次生产运行和跨workflow状态回读仍待验收。
-- 在途重点：PR #42主线恢复/独立单元优化父线；PR #39大蓝图扩展；PR #51 U13/U14数据生产者刷新（正文记录精确测试135/135）；PR #55 E-103研究模式隔离（精确测试117/117）；PR #81刷新PR #56的E-104 watchdog生产者先行/逐组回执完整性（当前父线CI待回执；旧PR #56历史回执不移植）；PR #54多AI共享采集与隔离研究协议（文档/蓝图，不是可运行外部AI执行器）；PR #57 U26多AI逐单元比较（精确HEAD 940d2dd6fd1f3cfcb6463de09f4f003cd8e848fd，专用精确HEAD验证仍待回执）；PR #58 U27盘中简报/微信通知（Draft，未发送真实消息）；PR #38 PIT历史回测研究（独立研究线，不是U29、不进入生产调度）。
+- 在途重点：PR #42主线恢复/独立单元优化父线；PR #39大蓝图扩展；PR #51 U13/U14数据生产者刷新（正文记录精确测试135/135）；PR #55 E-103研究模式隔离（精确测试117/117）；PR #81刷新PR #56的E-104 watchdog生产者先行/逐组回执完整性（当前父线132/132 + watchdog专项6/6通过；待独立Review/合并；旧PR #56历史回执不移植）；PR #54多AI共享采集与隔离研究协议（文档/蓝图，不是可运行外部AI执行器）；PR #57 U26多AI逐单元比较（精确HEAD 940d2dd6fd1f3cfcb6463de09f4f003cd8e848fd，专用精确HEAD验证仍待回执）；PR #58 U27盘中简报/微信通知（Draft，未发送真实消息）；PR #38 PIT历史回测研究（独立研究线，不是U29、不进入生产调度）。
 - PR #55/#56均基于PR #42父线；PR #57基于PR #39蓝图线；不得跳过父子依赖直接合并。PR #54明确外部AI执行器、只读快照授权、research sandbox、U26自动归档尚未全部实现。
 - 最近生产Run证据：PR #56记录的生产schedule Run 51236032767暴露U28先消费前一日fact_date、U14后采集当日5583只的顺序问题；修复仍在Draft，不能记为main已修复。
 
@@ -636,4 +636,4 @@
 - 新刷新候选PR #81：分支`gpt/pr56-current-parent-refresh-20261225`，base PR #42 HEAD `d7a8882552f6dd86f95df7244e431254da17cc7c`。迁入文件：`ci/run_group.py`、`tests/test_u28_independent_schedule.py`、`tests/test_watchdog_receipt_validity.py`、两份测试workflow、ERRORS与error-id-registry。
 - 保留父线现有E-107/E-108内容：对照PR56旧分支差异时发现其ERRORS/registry会删除E-107/E-108记录；刷新时只提取E-104新增记录，保留父线全部E-107/E-108，不覆盖旧档案。
 - E-104行为：逐组按每个单元terminal receipt判断补跑；daily/prelayout缺少当日完整U14 market_all时best-effort先运行U14；失败不形成跨单元门禁；U28置后、U16预热最后。真实市场业务和策略不改。
-- 当前PR81精确HEAD CI待回执；旧PR56历史Run/测试不移植到新父线。未合并main、未改生产调度/策略/Secret/权限/通知或runtime-data，未访问U08私有持仓。
+- 当前PR81代码/文档HEAD `c4381c531f66fbd4958d20360958fd47238d01a8`：Run `51783990883` / Job `160089759328` 132/132 SUCCESS；watchdog专项Run `51783990982` / Job `160089759717` 6/6 SUCCESS。日志均checkout合成merge `7c66641`，base精确为PR42父线`d7a8882552f6dd86f95df7244e431254da17cc7c`。PR81仍Draft/Open、mergeable=true、待独立Review/合并；旧PR56历史回执不移植到新父线。未合并main、未改生产调度/策略/Secret/权限/通知或runtime-data，未访问U08私有持仓。
