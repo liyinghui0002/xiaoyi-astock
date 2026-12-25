@@ -193,3 +193,12 @@ G1 调度/单元清单、G2 回执 liveness、G3 事实血缘与质量、G4 学�
 - 四条PR均Open、非Draft、mergeable=true、未合并；正式Review仍为0。以上仅为精确分支HEAD测试回执，不等于main生产上线。共享文件依赖顺序维持#76→#77→#78→#79，不并发合并。
 - 今日schedule事件回读：截至17:40 +08，最新自然schedule为Run `51761559724`（17:16，prelayout）；此前Run `51759454895`、`51758557429`虽workflow成功，但业务组为daily且未产出U26 receipt。17:47 U26自然回执预约仍待执行；不手动dispatch/rerun，不以预约代替业务回执。
 - 当前main仍为 `d144bfd71369099460d3bd0bdf15070fc773aac2`；PR #75文档变更仅落在本PR分支，未合并。未改生产调度/策略/Secret/权限/通知，未访问U08私有持仓。
+
+
+## 2026-12-25 17:42 +08｜afterhours自然补跑窗口规则复核
+
+- main workflow `.github/workflows/scheduled-run.yml` blob `c060b7edcd8c590e4d550c212ebb66bc47c2fbd2`：afterhours cron 为 `10 7 * * 1-5`（Asia/Shanghai 15:10）；watchdog cron 为 `7,27,47 * * * 1-5`。
+- main `ci/run_group.py` blob `c87f382f36de159a5c017f157778d52a85e3d85c`：afterhours组包含U14/U22/U23/U26/U27；`catchup_plan()` 在15:10–23:59若当天afterhours未运行，仍将afterhours列入补跑计划。
+- 今日Actions自然schedule最新仍是17:16 prelayout Run `51761559724`；尚未观察到15:10 afterhours或其后watchdog实际补跑。17:47是下一自然watchdog检查点，预期核验实际schedule event、group=watchdog、catchup_plan是否含afterhours、五个单元receipt及runtime-data更新；这只是配置推导，不是未来运行成功承诺。
+- 同时保留17:47只读预约，不能把预约、workflow success或watchdog success替代U26业务receipt。若自然补跑成功，再检查生产cases.jsonl和后续workflow restore；若未触发/未补跑，记录具体缺口并预约下一自然检查点，继续其他独立工作。
+- 未手动dispatch/rerun，未改cron/生产配置/策略/Secret/权限/通知，未写runtime-data，未访问U08私有持仓。
