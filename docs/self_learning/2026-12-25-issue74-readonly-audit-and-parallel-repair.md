@@ -403,3 +403,11 @@ U26 latest输出仍有15个案例统计，但正式`data/units/u26_learning/case
 - 因此19:07 +08自然watchdog理论上应补跑afterhours（前提是届时当天receipt仍缺失、交易日守卫通过）；这是代码路径预期，不是已发生事实。当前不手动dispatch。
 - afterhours组应观察U14 producer及U22/U23/U26/U27四个输出consumer。运行后需检查精确run/job/log、runtime-data最新输出和U26 cases.jsonl/下一workflow restore；若失败则记录receipt并继续其余T1/T2/T4/T5，不停工。
 - 19:07预约自动化仍active，next=19:07 +08，18:56 peek无last_run/latest_result。
+
+
+## 2026-12-25 18:59 +08｜T1与T3生产回执的自然依赖链
+
+- 回读#77的`units/u26_learning.py`：U26生产模式在分析开始时创建`data/units/u26_learning/cases.jsonl`（`parent.mkdir` + `touch(exist_ok=True)`），即使本轮`new_cases=0`也会保留空文件；test模式使用独立`cases.test.jsonl`。
+- 同一分支`ci/snapshot.py::_stage`仅当正式`cases.jsonl`存在且为单元目录内的真实文件时才复制到runtime-data；restore从runtime-data的`data/`取回。symlink拒绝和U08排除仍生效。
+- 因此19:07 watchdog若自然补跑afterhours并成功执行U26，可能同时产生T3的U14/U22/U23/U26/U27回执及T1的正式cases.jsonl快照；但下一独立workflow restore才是T1生产跨workflow验证，不能用同一次save替代。
+- 当前缺文件的直接原因是当天尚无afterhours组执行（16:03 close只运行U14/U21），不是已证实的U26写文件逻辑故障。此判断由代码路径和runtime日志共同支持，等待自然运行验证。
