@@ -85,3 +85,14 @@
 - PR #110 G1/G2候选已将manifest观察step改为continue-on-error，214 tests / OK；但仍基于旧main，且scheduled-run.yml新增只读生产观察step尚未获得单独确认，暂不合并。
 - PR #89/#96仍共享run_group/test workflow；#96需修复restore_market_universe目标POOL_TEST；#89/#111 15:45生产cron未经用户明确批准不得合并/启用。
 - PR #67通知worker仍缺`core.clock.is_market_notification_window()`发送时段保护；保持default-off，不启用Secret/通道。
+
+
+## 2026-12-26 17:45Z｜N3 override-aware回执保留合入与回读
+
+- PR #118已合入main：merge `9fe93d02fa8c2c34e2ad773f29f2f5aa7766befd`；功能/测试HEAD `e378aa0c1ad3d2030c4919a9ce6b5b3d82c16b0a`，Run `51823848233` / Job `160216779112` SUCCESS，217 tests / OK。
+- runtime-data现在保留最近14个A股交易日及其间周末/节假日的normal-mode CI回执；逐日calendar.status()并尊重force_open/force_closed override；任一unknown、年度日历缺失或工作日闭市未由workday_closed/override解释时，保守回退30自然日。test/replay、symlink、越界路径和U08私有数据不进入runtime-data。
+- watchdog现有分组窗口回归已合入：afterhours 15:10、周五weekly 15:40、每月1日monthly 15:50；已完成afterhours不重复补跑。此PR不增加生产cron。
+- 失败复盘：Run `51823739873` / Job `160216436275`有8项错误，仍因`_stage()`内局部`from datetime import date`遮蔽模块级date；删除局部导入后217 tests通过。前一版PR #117用list_trading_days忽略override，已关闭superseded，不合并。
+- **生产验收待办**：下一个自然runtime-data save/restore周期回读跨日ci_*.json，确认14交易日留存真实生效；CI成功不等于生产数据回读完成。
+- PR #115 public pool递归净化已合并（208 tests / OK）；PR #114 U23-U25已合并（201 tests / OK）；PR #65/#94/#66/#95/#4旧父线/Draft按替代关系关闭。
+- 权限边界不变：PR #111 15:45 cron未经Owner单独批准不得合并/启用；外部cron workflow_dispatch未授权；PR #67通知outbox default-off，未设置Secret/发送渠道；PR #110 G1/G2仍待刷新main和精确HEAD CI。
