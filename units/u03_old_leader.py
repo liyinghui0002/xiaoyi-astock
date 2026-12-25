@@ -35,7 +35,8 @@ class U03OldLeader(UnitBase):
                 "AND box NOT IN ('runlog','rulever') ORDER BY id DESC LIMIT ?",
                 (self.unit_id, max(limit * 4, limit)),
             )
-        except Exception:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001 — keep the main scan running but expose missing local state
+            self._record_coverage_warning("own_active_symbols", exc, sampled_count=0)
             return []
         symbols = []
         for row in rows:
