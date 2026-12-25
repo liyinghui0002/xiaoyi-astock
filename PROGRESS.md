@@ -1224,3 +1224,13 @@
 - 当前PR #122最新HEAD以实时PR元数据为准；相对代码/测试验证HEAD `7408ad3d10faaa9e874f2068323dad87011eea64`的后续差异仅涉及6个文档文件（AGENTS/ERRORS/PROGRESS/README/蓝图/并行台账），没有代码、测试或workflow变化；PR Open、未合并。
 - E-128接口核查：`core.clock.is_market_notification_window()`存在，但main没有通知sender/worker；U27只生成简报。状态`NOT_CONNECTED_BY_DESIGN`，不误报成已接通；保持default-off，无Secret、无真实发送。
 - 实际已接入的其他调用口已回读：`UnitBase.run → pool.publish → safe_public_payload`；`scheduled-run → snapshot restore/save + governance_summary`。
+
+
+### 2026-12-26｜PR #124 U15周末情报状态与回放接口复核
+
+- 发现E-129：U15下个交易日已读到有效offhours_context，但当日实时指数/RSS为空时，旧has_data忽略历史上下文并返回insufficient_data；UnitBase虽发布payload，watchdog却可能因非终态反复补跑。
+- 已在PR #124候选修复：历史offhours_context计入has_data；仅有历史上下文时返回partial终态，质量信息保留且不阻断其他单元。
+- 新增测试`test_saved_offhours_context_counts_as_data_when_current_sources_are_empty`通过。
+- 回放安全链已核验：`sources.global_news → core.httputil.fetch → active ReplayContext.fetch_text`；未来/未知source_available_at或归档晚于as_of的fixture拒绝，live网络不回退。新增`test_replay_blocks_live_rss_and_future_source_fixtures`通过。
+- PR #124代码/测试HEAD `239afed82022b992fec38dac93c15c8d0c169c86`；Run `51859209068`/Job `160329983681`SUCCESS，252 tests / OK；manifest 28 units、0 errors、19 warnings。后续只追加PR内学习文档，代码/测试结果不变。
+- 官方RSS目录已复核：Fed、ECB、EIA均有对应官方RSS目录/类别；CI仍使用mock，真实源抓取必须等自然global_collect回执，不以web目录或mock测试替代生产验证。
