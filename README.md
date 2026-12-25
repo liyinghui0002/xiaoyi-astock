@@ -508,7 +508,7 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 ## 2026-12-25 19:11 +08｜19:07自然watchdog窗口复核（只读生产证据）
 
 - GitHub Actions API按 `event=schedule`、创建日期 `2026-12-25` 回读：今日共8条schedule Run；最新仍为 `51761559724`（2026-12-25 09:16:49Z / 17:16:49 +08），其后截至19:11未观察到19:07 watchdog窗口对应的新Run。目标状态：`SCHEDULE_EVENT_NOT_OBSERVED / ROOT_CAUSE_UNKNOWN`。不推断quota、权限或平台根因。
-- 最新自然Run `51761559724` workflow `xiaoyi-scheduled-run`、head `d144bfd71369099460d3bd0bdf15070fc773aac2`、Job `160017743166` SUCCESS；steps 1–9均完成。原始Job日志：`EVENT_SCHEDULE=25 2 * * 1-5`，实际启动17:17:00 +08，输出 `group=prelayout`、`phase=afterhours`、`status=done`，仅U28 `u28_pre_layout` success。phase字段不能替代实际group；该Run不是watchdog，也不是U14/U22/U23/U26/U27 afterhours回执。
+- 最新自然Run `51761559724` workflow `xiaoyi-scheduled-run`、head `d144bfd71369099460d3bd0bdf15070fc773aac2`、Job `160017743166` SUCCESS；steps 1–9均完成。原始Job日志：`EVENT_SCHEDULE=25 2 * * 1-5`，该cron对应计划北京时间10:25，实际启动17:17:00 +08，延迟约6小时52分，输出 `group=prelayout`、`phase=afterhours`、`status=done`，仅U28 `u28_pre_layout` success。phase字段不能替代实际group；该Run不是watchdog，也不是U14/U22/U23/U26/U27 afterhours回执。
 - 19:07目标窗口没有Run，因此没有该窗口的Job、steps、日志、EVENT_SCHEDULE、group、catchup_plan或业务receipt；不得填造或从其他Run移植。
 - workflow元数据回读：`.github/workflows/scheduled-run.yml` state=active，默认分支main；静态watchdog cron为 `7,27,47 * * * 1-5`。配置存在与自然事件实际出现是两类证据。
 - runtime-data HEAD：`930048a99ba263db0087b4a24e10429717968d7f`。最近可见watchdog日志 `ci_watchdog_20261225_150651.json`（15:04:45–15:06:51 +08）记录实际 `group=watchdog`、`catchup_plan=[daily, close]`；该历史Run含U14 producer receipt（5584 symbols、56 pages、quality status=ok），但没有U22/U23/U26/U27 receipts。它不是19:07窗口的替代证据。
