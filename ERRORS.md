@@ -436,3 +436,9 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - 修复候选：仅normal执行非交易日拦截；test继续使用隔离测试库/测试池。增加test周末可进入run_units、normal周末保持skipped正负例。
 - 状态：分支候选，待精确HEAD CI；未合并main。
 - 防复发：mode、trade_day、phase、freshness分别测试，不合并为统一启动门禁。
+
+
+### PR #97 精确代码/测试HEAD回执
+- 代码/测试HEAD b8673901174057a33d2e2cc6d846b167032f559b；GitHub Actions Run 51802518095，Job 160148775759，event=pull_request，unit-tests job及所有可见steps均SUCCESS。
+- workflow执行python -m unittest discover -s tests -v；Run/Job元数据未返回测试数量明细，因此只记录job success，不编造测试总数。
+- CI仅证明该PR精确HEAD的隔离单元/回放测试通过，不证明自然schedule、生产数据或afterhours运行成功；PR #97仍Open/未合并。
