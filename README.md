@@ -278,7 +278,7 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 
 ### 2026-12-26 全小艺模式多线并行状态
 - 本轮复核发现U27/U26/Runner/Governance存在重复PR，已保留唯一刷新分支：#105/#108/#112合并，#90/#98/#99/#109关闭duplicate。
-- 当前未完成线：#110 G1/G2需非阻塞观察和刷新；#89/#96共享Runner入口；公共池递归净化已由PR #115合入；U23-U25已由PR #114合入；#67通知worker缺少统一发送时段保护且保持default-off。
+- 当前未完成线：#110 G1/G2需非阻塞观察和刷新；#89/#96共享Runner入口；公共池递归净化已由PR #115合入；U23-U25已由PR #114合入；#67通知worker候选已关闭且未合并；main仅生成简报、不主动外发。未来worker必须在worker与每个provider入口复核统一市场通知窗口，且保持default-off。
 - 15:45生产cron候选#89/#111未经用户明确批准，不合并/不启用。详见`docs/self_learning/2026-12-26-current-main-parallel-workstream-ledger.md`。
 
 
@@ -293,3 +293,7 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 
 
 - CI回执跨日留存：最近14个A股交易日及其间周末/节假日；逐日calendar.status()并尊重临时override。日历未知或工作日休市未解释时回退30自然日。
+
+### 2026-12-26 N3跨日CI回执保留已合入main
+- main commit `9fe93d02fa8c2c34e2ad773f29f2f5aa7766befd`；功能/测试HEAD `e378aa0c1ad3d2030c4919a9ce6b5b3d82c16b0a` Run `51823848233` / Job `160216779112`：217 tests / OK。
+- 最近14个A股交易日及其间周末/节假日的normal回执保留；逐日使用calendar.status()并尊重临时override；unknown/不完整时回退30自然日。
