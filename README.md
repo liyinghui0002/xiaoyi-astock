@@ -239,3 +239,10 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - 首次业务发现本身处于`raw`箱时，旧逻辑会先插入raw，再重复插入同一唯一键；数据库实际保留首次事件，但函数返回第二次插入的None，导致`written.total`少计。
 - 最小修复为首次raw写入后直接返回事件ID；重复raw仍不重复写入。新增两项回归测试，覆盖首次写入计数和重复抑制。
 - 不改评分、策略、生产调度、runtime-data或U08私有数据。验证状态以PR #85精确HEAD的Actions回执为准。
+
+
+### 2026-12-26 断点续接与多线复核状态
+- 本轮并行认领与审计台账：`docs/self_learning/2026-12-26-parallel-resume-and-claim-ledger.md`；任务认领已登记Issue #74，详细状态同步至AGENTS.md、PROGRESS.md、ERRORS.md。
+- PR #97仍Open/未合并；当前head `2c6853b5d3f89d4ffe29b8be2018289a89d306b1` 对应Run `51810074263` / Job `160172787621` SUCCESS。该证据只代表精确HEAD自动测试，不代表生产afterhours或自然schedule验收。
+- PR #96/#93仍Open/未合并且基于较早main；需要追平当前main并重新验证。闭市28单元矩阵当前为静态复核，动态全量测试仍待执行。
+- 未合并PR、未修改生产cron/Secret/Runner权限/策略参数；不将test隔离回执写成生产成功。
