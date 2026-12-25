@@ -1,4 +1,6 @@
 """Regression tests for production runtime snapshot allowlisting."""
+import shutil
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -8,6 +10,49 @@ from ci import snapshot
 
 
 class SnapshotStageTests(unittest.TestCase):
+    def test_u26_cases_survive_runtime_data_save_and_next_workflow_restore(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            data = root / "data"
+            staging = root / "staging"
+            cases = data / "units" / "u26_learning" / "cases.jsonl"
+            cases.parent.mkdir(parents=True, exist_ok=True)
+            cases.write_text('{"case_id":"u01:000001:2026-12-25","status":"pending"}\\n', encoding="utf-8")
+            (cases.parent / "test").mkdir()
+            (cases.parent / "test" / "cases.jsonl").write_text('{"case_id":"test-only"}\\n', encoding="utf-8")
+            private = data / "units" / "u08_position_t" / "state.sqlite"
+            private.parent.mkdir(parents=True, exist_ok=True)
+            private.write_text("private holdings", encoding="utf-8")
+
+            with patch.object(snapshot, "DATA", data):
+                snapshot._stage(staging)
+
+            remote = root / "runtime-data.git"
+            work = root / "save-worktree"
+            fresh = root / "next-workflow"
+            subprocess.run(["git", "init", "--bare", str(remote)], check=True, capture_output=True)
+            subprocess.run(["git", "init", str(work)], check=True, capture_output=True)
+            subprocess.run(["git", "config", "user.email", "test@example.invalid"], cwd=work, check=True)
+            subprocess.run(["git", "config", "user.name", "Snapshot Test"], cwd=work, check=True)
+            shutil.copytree(staging / "data", work / "data")
+            subprocess.run(["git", "add", "data"], cwd=work, check=True)
+            subprocess.run(["git", "commit", "-m", "runtime snapshot test"], cwd=work, check=True, capture_output=True)
+            subprocess.run(["git", "branch", "-M", "runtime-data"], cwd=work, check=True)
+            subprocess.run(["git", "remote", "add", "origin", str(remote)], cwd=work, check=True)
+            subprocess.run(["git", "push", "-u", "origin", "runtime-data"], cwd=work, check=True, capture_output=True)
+            subprocess.run(["git", "clone", "--branch", "runtime-data", str(remote), str(fresh)],
+                           check=True, capture_output=True)
+            shutil.rmtree(fresh / "data")
+
+            with patch.object(snapshot, "ROOT", fresh), patch.object(snapshot, "DATA", fresh / "data"):
+                snapshot.restore()
+
+            restored = fresh / "data" / "units" / "u26_learning" / "cases.jsonl"
+            self.assertTrue(restored.is_file())
+            self.assertEqual(restored.read_text(encoding="utf-8"), cases.read_text(encoding="utf-8"))
+            self.assertFalse((fresh / "data" / "units" / "u26_learning" / "test" / "cases.jsonl").exists())
+            self.assertFalse((fresh / "data" / "units" / "u08_position_t").exists())
+
     def test_u26_production_cases_are_staged_but_private_and_test_data_are_not(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
