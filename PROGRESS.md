@@ -1577,3 +1577,13 @@ runtime-data的16:53 U14失败receipt当前main只提供error文本/traceback，
 3. 若cases.jsonl首次出现，必须再以之后独立workflow的restore日志/回读证明跨workflow恢复；生成与restore分开记账。
 4. #75文档分支保留本次事实/推断/等待边界；#76–#79继续等待独立APPROVED与相对最新main的依赖/冲突复核，不自动合并。
 5. 本轮未手动dispatch/rerun/cancel，未合并PR，未改cron/Secret/策略/通知/runtime-data，未访问U08私有数据，未交易。
+
+
+## 2026-12-25 19:47 +08｜自然schedule与生产回执复核
+
+- 当日可读到8条自然 `event=schedule` Run：#37 `51694664167`（Job `159801284520`，watchdog/skipped，08:32）；#38 `51743078963`（`159958346513`，premarket，14:54）；#39 `51744383227`（`159962502405`，watchdog，15:04）；#40 `51749105909`（`159977623692`，auction，15:40）；#41 `51751870745`（`159986407216`，close，16:02）；#42 `51758557429`（`160008064950`，intraday，16:53）；#43 `51759454895`（`160010978744`，daily，17:00）；#44 `51761559724`（`160017743166`，prelayout，17:17）。8条Run的workflow Job均completed/success，steps已逐项读取，日志均回读；最新自然Run仍为#44，未见afterhours schedule Run。
+- 业务receipt不能用workflow绿色代替：#39 watchdog仅catchup daily/close，U14/U21等有receipt而U22/U23/U26/U27无；#41 close仅U14/U21成功；#42 intraday中U14 failed（空响应触发JSONDecodeError），同组其余9单元success；#43 daily成功；#44 prelayout仅U28成功。当天没有观察到afterhours组Run/receipt。
+- runtime-data最新HEAD仍为 `930048a99ba263db0087b4a24e10429717968d7f`（由Run #44快照提交，17:18:09 +08）。U14 latest为16:02:57、data_date=12-25；U22/U23 latest为12-24 22:48:47；U26/U27 latest为12-24 22:48:52。U26正式 `cases.jsonl` 不存在；`state.sqlite` 存在（blob SHA `0598500fa32bc1015de876fbfbb83529b937fff8`）；U26 `latest.json` 与 `events.jsonl` 均停留在12-24，events最后run_id为 `u26_learning-20261224224847-24fc85`。因此分别记为：afterhours schedule event未观察到、当日afterhours业务receipt缺失、生产cases文件缺失、restore未测试（无新文件可证明后续独立workflow恢复），不得合并成一个“运行失败”。
+- #76–#79精确HEAD仍分别为 `8ed7fbd08d8e2adbb924606fb374383a910bdef6`、`31cdf2481378c2fe67e2b9ae6c8a981835bb8fbf`、`5774663b33c50f2f71fb90dbdf642e03a1d7ab72`、`b5c25410491ae70e03e0c6e0407be3e704ed5c08`；对应Run/Job分别为 `51772715570/160053679722`（80 tests）、`51769931907/160044591214`（68）、`51771912606/160051045998`（89）、`51772978882/160054545950`（83），日志均显示OK。四条仍Open/未合并；Review仅COMMENTED，无APPROVED，不能当作独立批准。
+- GPT PR #154当前HEAD `05782facca5e1c4b8efbaa844296457c7df86c50`。复用公共只读Runner Run `51777774023` / Job `160069858715`，只读checkout该SHA；日志显示SOURCE_SHA=EXPECTED_SHA，Python测试22+13+8=43项通过。私仓原生Actions Run `51777426142` / Job `160068715154` failure、steps=null、日志BlobNotFound，归类PRE_RUNNER_UNKNOWN/TESTS_NOT_RUN，不覆盖公共Runner的精确SHA测试回执。PR仍Draft/Open、Review COMMENTED、未合并；不是平台runtime hook或生产接入。
+- 本轮未dispatch/rerun/cancel、未合并/rebase、未改生产cron/策略/Secret/权限/通知/runtime-data，未访问U08。下一checkpoint只读观察下一自然schedule/afterhours业务回执，并在cases.jsonl首次生成后再等待下一独立workflow验证restore；等待不阻塞PR独立审查与文档工作。
