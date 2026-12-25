@@ -64,7 +64,7 @@
 | U23 | u23_daily_review | 每日策略复盘 | ✅ v2基座完成；PR #66增强待整合 | 只读池；新增多阶段复盘指标候选，需按依赖顺序整合 |
 | U24 | u24_weekly_eval | 每周策略效果评估 | ✅ v2基座完成；PR #66增强待整合 | 按pick_date对齐3/5/10/20/60日效果候选；样本不足不作版本结论 |
 | U25 | u25_monthly_review | 每月复盘与升级研究 | ✅ v2基座完成；PR #66增强待整合 | 规则版本/错误复发分析候选；不自动调权或改策略 |
-| U26 | u26_self_learning | 自我学习与案例知识 | ✅ v2基座完成；PR #77已合并（96项追平后CI通过）；正式cases.jsonl跨workflow生产回读待验 | cases.jsonl跨workflow持久化与多状态生命周期候选；正式生产案例恢复仍待验收 |
+| U26 | u26_self_learning | 自我学习与案例知识 | 🧪 正式案例JSONL已在runtime-data回读；新发现同轮历史输出重复key，修复分支待CI | Run 51801668178 / Job 160146071301 normal成功并保存快照；30行/26唯一key，E-112去重修复候选 |
 | U27 | u27_notify | 推荐展示与用户通知 | ✅ v2简报完成；PR #67通知outbox待审查/整合 | 默认关闭；未配置Secret、未批准测试前不真实外发；送达须独立回执 |
 | U28 | u28_pre_layout | 低位反复异动与资金预布局观察 | 🧪 独立研究观察（自动入口已启用） | Top80+全市场快照事件队列；独立watch观察箱、candidate中间层、recommend优先复核箱；推荐默认阈值62且非买入信号；本轮新增代码与测试已由PR #37 Actions Run 51193429043验证成功（unit-tests job success）；PR #37已于2026-12-23合并main（squash `bd8abb5f8f6e4a0f39440856b64022f243cc6ba9`）；CI通过，生产真实观察及跨workflow SQLite回读仍待验收；工作日10:25独立cron/watchdog/dispatch已合入main；等待首次生产schedule回执及跨workflow状态回读 |
 
@@ -919,3 +919,16 @@
 - PR #87当前main父线HEAD `cd1ee16a81aed5f3e361345341d59d8d9ceab35d`；Actions Run `51790831273` / Job `160111557667`，event=push且run关联PR #87，实际checkout SHA一致。
 - Job全部步骤SUCCESS，日志确认143/143 tests OK；新增unsupported mode拒绝负例及normal/test正例均执行通过。
 - 状态：IMPLEMENTED / EXACT_HEAD_CI_PASS / OPEN_NOT_MERGED / WAITING_INDEPENDENT_REVIEW；#80保留历史，不带入其AGENTS.md删除与文档回退。生产运行和部署未发生。
+
+
+---
+
+## 2026-12-25｜U26生产案例持久化回读与重复key缺陷（E-112）
+
+- 正式生产证据：Actions Run `51801668178` / Job `160146071301`，event=schedule，日志确认`mode=normal`、group=watchdog、catchup_plan=[afterhours, weekly]；U22/U23/U26/U27 success，U14 partial（来源时间缺失，market_all标记partial），不能把整组误记为所有单元均success。
+- snapshot save日志：`[save] 已中转234个文件（20.0 MB）→ runtime-data@e4f44113`。runtime-data回读正式`data/units/u26_learning/cases.jsonl`，Blob `d40d5e6cd4917ec481561a13e196911159ce23fd`，30行、26个唯一key、JSON解析错误0。
+- 同一案例键重复：`u01_leader:sz002086:2026-12-23`出现3次；`u03_old_leader:sz301047:2026-12-22`出现2次；`u03_old_leader:sh605179:2026-12-23`出现2次，共4条重复行。
+- 根因已定位到`units/u26_learning.py`：`done`只在读取旧文件时填充，收集本轮多条历史输出时未及时加入当前key，导致同一unit/symbol/data_date在同一轮重复进入`new_cases`。这与E-111（SQLite raw写入回执计数）是不同缺陷，不重复归档或混淆。
+- 最小修复候选：每次append新案例后立即`done.add(key)`；保留历史输出顺序中的首次出现；新增同一证券同一日期跨多个history events只写一行的回归。
+- 状态：分支候选`gpt/u26-case-dedup-20261225`；待精确HEAD CI、Review和合并。生产文件/快照持久化已取得证据；去重质量尚未修复上线。
+- 关联学习规则：同一业务身份键的去重集合必须在“本轮收集阶段”同步更新，不能只在“读取历史文件阶段”初始化；验证案例行数、唯一key数和coverage.library_total一致。详见`docs/self_learning/2026-12-25-u26-duplicate-case-key.md`。
