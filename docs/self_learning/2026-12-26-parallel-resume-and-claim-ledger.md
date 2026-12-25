@@ -52,3 +52,9 @@
 - 最新简报发现U12 2026-12-21来源仍显示`stale_input=unknown`。U27根因是UNKNOWN优先于已知过期日期，且未读取`fact_ref.data_date`。PR #101加入日期优先级修复与4项回归。
 - 发现广域单测workflow的PR path filter漏掉U27代码/测试；PR #101已加入两条路径，待精确HEAD CI回执。
 - 当前PR #101 head `cd11f14c8521ea047387db23d4f0bb1a2a5f0742`，未合并；尚无对应PR Run。修复候选不得写成CI通过。
+
+
+## PR #101精确HEAD CI完成
+- PR #101 head `cd11f14c8521ea047387db23d4f0bb1a2a5f0742`，Run `51810625277` / Job `160174568923` SUCCESS，145 tests OK。
+- U27四项新回归均通过；workflow path filter覆盖U27代码与测试。
+- PR仍Open/Draft/未合并；生产简报和自然afterhours回执尚未验证。
