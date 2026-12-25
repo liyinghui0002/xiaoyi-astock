@@ -1,0 +1,84 @@
+"""公共事实身份与消费追踪测试（纯本地，不访问网络）。"""
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from core import facts
+
+
+class FactLineageTests(unittest.TestCase):
+    def test_identity_is_stable_and_content_change_advances_version(self):
+        base = {
+            "kind": "market_all", "data_date": "2026-12-22",
+            "collected_at": "2026-12-22T10:00:00+08:00",
+            "source_timestamp": "2026-12-22T09:59:00+08:00",
+            "quality": {"status": "ok", "source": "test-provider"},
+            "payload": [{"symbol": "sh600000", "price": 10}],
+        }
+        first = facts._attach_identity(dict(base))
+        same = facts._attach_identity(dict(base))
+        changed = dict(base)
+        changed["payload"] = [{"symbol": "sh600000", "price": 10.1}]
+        changed_version = facts._attach_identity(changed)
+        self.assertEqual(first["fact_id"], same["fact_id"])
+        self.assertEqual(first["fact_version"], same["fact_version"])
+        self.assertEqual(first["fact_id"], changed_version["fact_id"])
+        self.assertNotEqual(first["fact_version"], changed_version["fact_version"])
+
+    def test_write_and_read_fact_records_consumed_reference_without_payload(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with patch.object(facts, "POOL_TEST", root), patch.object(facts, "ensure_dirs", lambda: None):
+                ref = facts.write_fact(
+                    "market_all", [{"symbol": "sh600000"}],
+                    quality={"status": "ok", "source": "test-provider"},
+                    source_timestamp="2026-12-22T10:00:00+08:00",
+                    data_date="2026-12-22", mode="test",
+                )
+                with facts.track_consumed() as consumed:
+                    got = facts.read_fact("market_all", mode="test")
+                    facts.read_fact("market_all", mode="test")
+        self.assertEqual(ref["fact_id"], got["fact_id"])
+        self.assertEqual(ref["fact_version"], got["fact_version"])
+        self.assertEqual(len(consumed), 1)
+        self.assertEqual(consumed[0]["fact_id"], got["fact_id"])
+        self.assertEqual(consumed[0]["quality_status"], "ok")
+        self.assertNotIn("payload", consumed[0])
+
+    def test_legacy_fact_gets_identity_without_rewriting_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / "facts" / "market_all" / "2026-12-22"
+            target.mkdir(parents=True)
+            file_path = target / "latest.json"
+            file_path.write_text(json.dumps({
+                "kind": "market_all", "data_date": "2026-12-22",
+                "collected_at": "2026-12-22T10:00:00+08:00",
+                "source_timestamp": "missing", "quality": {"status": "legacy", "source": "old"},
+                "payload": [],
+            }), encoding="utf-8")
+            with patch.object(facts, "POOL_TEST", root):
+                got = facts.read_fact("market_all", mode="test")
+            self.assertTrue(got["fact_id"].startswith("market_all:2026-12-22:"))
+            self.assertEqual(len(got["fact_version"]), 64)
+            self.assertNotIn("fact_id", json.loads(file_path.read_text(encoding="utf-8")))
+
+    def test_replay_reads_are_also_tracked(self):
+        class Replay:
+            def read_fact(self, kind, date):
+                return {"kind": kind, "data_date": date or "2026-12-22",
+                        "collected_at": "2026-12-22T10:00:00+08:00",
+                        "source_timestamp": "missing", "quality": {"status": "replay"},
+                        "payload": []}
+        with patch("core.replay.active_replay", return_value=Replay()):
+            with facts.track_consumed() as consumed:
+                got = facts.read_fact("market_all")
+        self.assertEqual(got["kind"], "market_all")
+        self.assertEqual(len(consumed), 1)
+        self.assertEqual(consumed[0]["quality_status"], "replay")
+
+
+if __name__ == "__main__":
+    unittest.main()
