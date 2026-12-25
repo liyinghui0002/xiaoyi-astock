@@ -243,3 +243,10 @@ main ci/run_group.py catchup_plan()明确auction补跑窗口为09:20–09:40。0
 - 本轮runtime-data树中U28 latest/events仍为12-24旧输出；U26 latest/events仍为12-24，生产`data/units/u26_learning/cases.jsonl`仍不存在。故该成功schedule只证明daily组五单元运行和快照保存成功，不代表U28 prelayout或U26 afterhours业务运行成功。
 - 下一动作：保持U28/U26各自自然调度预约检查点；期间继续PR #76–#79审查/集成准备和全局自学习PR #152/#153迁移验证。不得用daily组成功替代U28/U26专属receipt，也不手动dispatch补造生产回执。
 - 未执行：未手动dispatch/rerun、未修改cron/策略/Secret/通知、未合并PR、未写生产runtime-data；本次runtime-data保存由自然schedule自身完成。
+
+
+## 2026-12-25 17:16｜并行复核补充
+
+本轮重新核验小艺维修PR #76–#79：共同base为main `d144bfd71369099460d3bd0bdf15070fc773aac2`；四条PR均Open、mergeable=true、无正式Review。精确merge-ref CI日志分别确认76/66/76/76项单测实际执行并OK。共享文件依赖维持#76→#77→#78→#79分步整合，不自动合并。
+
+并行核验ai-cloud-workstation当前main候选PR #152/#153/#154：均Open/Draft/mergeable；最新对应job均无steps，日志BlobNotFound，统一标记PRE_RUNNER_UNKNOWN / TESTS_NOT_RUN / ROOT_CAUSE_UNKNOWN。旧PR #150/#151不再作为当前主线验证入口；不重复空重试。当前有效claim `gpt-xiaoyi-cloud-parallel-continuation-20261225-0902`仍在租期内，继续沿用。
