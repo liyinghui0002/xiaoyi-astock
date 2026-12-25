@@ -660,3 +660,9 @@
 - **T4 PR #39父线**：87/33；PR #54/#57对当前main分别115/33、123/33。PR #57当前HEAD专项6/6，历史23测试不属于当前HEAD。外部AI身份认证、token绑定、只读ACL、独立research runner、egress deny和跨Runner归档未实现。
 - **T5 ai-cloud PR #136**：23/28 ahead/behind，仅文档评估，Cloudflare preview Failed/Not deployed。PR #133 CAS候选55/529，父PR #130已Closed；无生产任务claim服务证据。
 - **生产边界**：以上PR均未合并生产main；没有启用自动化、改生产调度/策略/Secrets/权限、访问U08持仓或触发交易。CI只证明对应精确SHA测试，不能替代生产回执。
+
+## 2026-12-25｜PR #42全单元静态依赖扫描
+
+- 对PR #42分支U01–U27全部27个unit源文件扫描跨单元import、直接打开其他unit SQLite/路径：发现U06直接import U13的aggregate_fund_flow_windows，违反单元独立和只经shared_pool通信原则；已在PR #42评论。
+- 同一扫描发现12个单元的_own_active_symbols模式捕获所有Exception后静默return []：U01/U02/U03/U04/U06/U07/U10/U12/U13/U18/U20/U21。此类存储读取故障可能静默丢失本单元观察池；已在PR #42追加精确列表与回归测试要求。
+- 其他单元未发现相同直接import/该模式；本扫描仅覆盖上述依赖与异常模式，不代表78文件PR全部逐行审查。
