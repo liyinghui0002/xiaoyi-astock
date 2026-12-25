@@ -163,7 +163,6 @@ def _stage(staging: Path) -> None:
     print(f"[snapshot] 保留CI回执 {retained_receipts} 份，窗口 {cutoff.isoformat()} 至 {today.isoformat()}")
     facts_src = DATA / "shared_pool" / "facts"
     if facts_src.exists():
-        from datetime import date
         cutoff = (date.today() - timedelta(days=FACT_KEEP_DAYS)).isoformat()
         for kind_dir in sorted(facts_src.iterdir()):
             if not kind_dir.is_dir():
