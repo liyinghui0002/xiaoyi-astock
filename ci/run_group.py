@@ -104,6 +104,46 @@ def _prelayout_observation_complete(summary: dict, today: str) -> bool:
     )
 
 
+def _afterhours_observation_complete(summary: dict, today: str) -> bool:
+    """Require successful same-day outputs from all close-cycle consumers.
+
+    A group/workflow receipt alone is not proof that archive, review, learning,
+    and brief outputs are fresh. This check is observational only; it never
+    gates independent unit execution.
+    """
+    if summary.get("mode") != "normal":
+        return False
+    required = ("u22_close_archive", "u23_daily_review", "u26_learning", "u27_display")
+    receipts = {r.get("unit_id"): r for r in (summary.get("receipts") or [])}
+    for uid in required:
+        receipt = receipts.get(uid)
+        if not receipt or receipt.get("status") != "success":
+            return False
+        latest = ROOT / "data" / "shared_pool" / "outputs" / uid / "latest.json"
+        try:
+            output = json.loads(latest.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            return False
+        payload = output.get("payload") or {}
+        data_date = output.get("data_date") or payload.get("day")
+        if data_date != today:
+            return False
+        if uid == "u27_display":
+            brief_file = payload.get("brief_file")
+            if not isinstance(brief_file, str) or not brief_file.strip():
+                return False
+            brief_rel = Path(brief_file)
+            if brief_rel.is_absolute() or ".." in brief_rel.parts:
+                return False
+            brief_path = ROOT / brief_rel
+            try:
+                if not brief_path.is_file() or brief_path.stat().st_size <= 0:
+                    return False
+            except OSError:
+                return False
+    return True
+
+
 def catchup_plan(now=None) -> list[str]:
     """watchdog 兑底：按调度表返回“截至现在今天应跑但未跑/需要刷新”的组。
 
@@ -126,12 +166,19 @@ def catchup_plan(now=None) -> list[str]:
         if g == "prelayout" and _prelayout_observation_complete(d, today):
             if g not in ran or ts[11:16] > ran[g]:
                 ran[g] = ts[11:16]
-        elif g == "watchdog" and "prelayout" in (d.get("catchup_plan") or []):
-            # watchdog补跑的结果也必须计入prelayout完成记录，避免每小时重复跑。
-            if _prelayout_observation_complete(d, today):
+        elif g == "watchdog":
+            # watchdog补跑的结果必须按各自业务输出验收，不能只看catchup_plan。
+            if "prelayout" in (d.get("catchup_plan") or []) and _prelayout_observation_complete(d, today):
                 if "prelayout" not in ran or ts[11:16] > ran["prelayout"]:
                     ran["prelayout"] = ts[11:16]
-        elif g and g != "prelayout" and g != "watchdog":
+            if "afterhours" in (d.get("catchup_plan") or []) and _afterhours_observation_complete(d, today):
+                if "afterhours" not in ran or ts[11:16] > ran["afterhours"]:
+                    ran["afterhours"] = ts[11:16]
+        elif g == "afterhours":
+            if _afterhours_observation_complete(d, today):
+                if "afterhours" not in ran or ts[11:16] > ran["afterhours"]:
+                    ran["afterhours"] = ts[11:16]
+        elif g and g != "prelayout":
             if g not in ran or ts[11:16] > ran[g]:
                 ran[g] = ts[11:16]
 
