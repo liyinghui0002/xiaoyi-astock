@@ -673,3 +673,10 @@
 - **维修候选状态**：#76 HEAD 7e553879... Run 51691317893 success；#77 HEAD 3b0ee0ad... Run 51691181340 success；#78 HEAD 11400016... Run 51691942781 success；#79 HEAD 5320fd8e... Run 51691977505 success。四条PR均Open、非Draft、mergeable=true、无独立Review；对当前main d144bfd71369099460d3bd0bdf15070fc773aac2 均2 commits behind。此前0-behind状态已过期，合并前需刷新base并做独立审查；未自动合并。
 - **文档PR**：#75 HEAD f0eb2a49...，对当前main 20 ahead/0 behind，mergeable=true，无CI、无独立Review；本次将盘前回执与PR状态写入该文档分支，仍待审查。
 - **当前优先序**：先让#76/#77/#78/#79按依赖顺序完成base刷新/独立review与合并准备；生产侧持续核对schedule实际组回执和runtime-data产物；#64/#65/#66/#69等依赖子PR暂不提前集成。等待任何单条review或CI期间继续其他独立核查。
+
+## 2026-12-25 09:45｜维修PR安全追平与精确HEAD复验
+
+- main HEAD d144bfd71369099460d3bd0bdf15070fc773aac2 与旧基准9e456c458e20e2417fabc6244d5cd32302fb9c8e的tree SHA均为4abf5c945eb9f78d9c851887ff8f9321d10a1e87；中间仅新增/撤回Doubao审查文档，main最终源码树未变化。
+- 因此对#76/#77/#78/#79采用非强推双父merge commit追平当前main，PR原代码tree逐条保持不变；新HEAD分别为#76 43be029a4cede7e56a9150d7d17ce04092ae08c5、#77 dbe3e475bd32db514bf8d680fb3da09e0ceb625b、#78 2a5e4aa633797354c657537526df73f43b457615、#79 145edcfb55a5dc599552933960114104d22264ff。四条PR现均0 behind、mergeable=true、Open/未合并。
+- 新HEAD精确CI：#76 Run 51703689385 / Job 159830903371，70 tests OK；#77 Run 51703701847 / Job 159830944349，60 tests OK。#78 Run 51703713168、#79 Run 51703724132当时仍in_progress，已设10:10预约回执；等待不阻塞其他任务。
+- 四条PR仍无独立Review。未合并；下一步仍按#76→#77→#78→#79顺序，逐步审查共享文件/依赖并在每次集成后重验。
