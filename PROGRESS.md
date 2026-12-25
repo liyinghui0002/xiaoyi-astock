@@ -553,3 +553,14 @@
 ## T5主舱PR136最终HEAD回读｜2026-12-25
 
 - 主舱PR #136在T1–T5认领账本与任务板回写后，再次以非强推双亲提交追平ai-cloud-workstation main `a556100077175df4aad39d8780633231b31cdbcb`；最终PR HEAD `576b8d8f11c816eb86904bb6eebbbf92ef95cd27`，compare 14 ahead / 0 behind，唯一差异为184行轻量中央协调评估文档。PR仍Draft/Open/未合并；最终回执已写入PR #136评论8045274743。
+
+
+## 2026-12-25 18:49 +08｜四项审查回应与Runner证据复核
+
+- #76 afterhours边界：当前HEAD `8ed7fbd08d8e2adbb924606fb374383a910bdef6`，Run `51772715570` / Job `160053679722`，精确HEAD测试步骤SUCCESS，日志 `Ran 80 tests`。U14被明确为producer，仍要求success receipt、run_id绑定latest、当日market_all且quality=ok；U22/U23/U26/U27是四个输出consumer。自然afterhours生产receipt尚未取得。
+- #77 U26快照隔离：当前HEAD `31cdf2481378c2fe67e2b9ae6c8a981835bb8fbf`，Run `51769931907` / Job `160044591214`，`Ran 68 tests` / OK。拒绝symlinked units根、unit目录和白名单文件，resolve必须留在unit目录；含U26 cases.jsonl/目录指向U08私有路径负例。runtime-data仍无生产cases.jsonl，跨workflow restore NOT_TESTABLE_YET；未访问U08。
+- #78 U13单位契约：当前HEAD `5774663b33c50f2f71fb90dbdf642e03a1d7ab72`，Run `51771912606` / Job `160051045998`，`Ran 89 tests` / OK。跨vendor/amount_unit/flow_definition混合拒绝求和并置金额null；Sina native未验证单位保持unit_unverified。真实跨板块供应商契约样本仍待。
+- #79 G3外围异常血缘：当前HEAD `b5c25410491ae70e03e0c6e0407be3e704ed5c08`，Run `51772978882` / Job `160054545950`，`Ran 83 tests` / OK。constructor/close/primary+cleanup双失败结构化回执通过；cleanup不覆盖primary；afterhours helper/tests与#76一致。
+- 四条代码PR均Open/未合并；本轮Review API仍只有作者本人COMMENTED，无独立APPROVED。以上CI均是候选分支精确HEAD验证，不是main上线或生产回执。
+- PR #152 HEAD `862438c1207f25a1c5dce8ba7b3d113920c7e820`：Runs `51763317427`/`51763317400`，Jobs `160023370215`/`160023370055`；PR #154 HEAD `3503da1c2c49f5e9580382ebbb06a69db39d5752`：Run `51763259806` / Job `160023200365`。本轮Job steps均为空，日志下载返回BlobNotFound；无有效Runner/测试回执，分类PRE_RUNNER_UNKNOWN / TESTS_NOT_RUN / ROOT_CAUSE_UNKNOWN。旧HEAD结果不移植为新HEAD通过。
+- 依赖顺序保持#76→#77→#78→#79；不合并、不改生产代码/调度/策略/Secret/权限/通知、不访问U08。等待自然afterhours、U26 cases/restore、跨板块样本及独立Review不阻塞其他READY任务。
