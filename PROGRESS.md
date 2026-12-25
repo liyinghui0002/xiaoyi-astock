@@ -756,3 +756,10 @@
 
 ### 本轮动作与安全边界
 - 仅读取Actions、Job steps/logs、PR差异/元数据/Review和runtime-data ref，并同步本分支文档；未手动dispatch、未重跑生产任务、未合并PR、未修改main/生产cron/策略/Secret/真实通知，未访问U08私有数据。
+
+
+## 2026-12-25 10:25｜U28自然调度现场回查
+
+- GitHub Actions全量Run列表截至10:25 Asia/Taipei没有新的schedule事件；今日最近`xiaoyi-scheduled-run`仍为08:32 Run `51694664167`（head 9e456c458e20e2417fabc6244d5cd32302fb9c8e）。
+- 10:07 watchdog未触发，10:25自然调度本次也未观察到新Run；现有最新业务回执仍为空。PR #76–#79的PR CI success与watchdog/skipped均不能代替U28业务组成功回执。
+- 10:40预约自动化`Automation_bc74e84012d881919a3c296d9fd74daa`仍enabled，负责复核10:25/10:27 Run/Job/steps/runtime-data；不修改Cron或生产调度。
