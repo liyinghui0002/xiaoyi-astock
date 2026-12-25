@@ -363,17 +363,24 @@ def catchup_plan(now=None) -> list[str]:
         return []
     today = now.strftime("%Y-%m-%d")
     t = now.strftime("%H:%M")
-    ran: dict[str, str] = {}  # group -> 最后一次完整业务回执的 HH:MM
+    latest_group_attempts: dict[str, tuple[str, bool]] = {}
     last_attempt: dict[str, str] = {}  # 刷新型盘中组按最近尝试节流，失败也不高频重跑
+
+    def _record_group_attempt(group: str, timestamp: str, complete: bool) -> None:
+        previous = latest_group_attempts.get(group)
+        if previous is None or timestamp >= previous[0]:
+            latest_group_attempts[group] = (timestamp, complete)
+
     for d in _today_group_receipts(today):
         g = d.get("group")
         ts = str(d.get("finished_at") or d.get("started_at") or "")
         if not ts[11:16]:
             continue
+        attempt_time = ts[11:16]
         if g == "watchdog":
             planned_groups = d.get("catchup_plan") or []
             if "intraday" in planned_groups:
-                last_attempt["intraday"] = max(last_attempt.get("intraday", ""), ts[11:16])
+                last_attempt["intraday"] = max(last_attempt.get("intraday", ""), attempt_time)
             for planned_group in planned_groups:
                 if planned_group == "prelayout":
                     complete = _prelayout_observation_complete(d, today)
@@ -381,24 +388,23 @@ def catchup_plan(now=None) -> list[str]:
                     complete = _afterhours_observation_complete(d, today)
                 else:
                     complete = _group_observation_complete(d, planned_group)
-                if complete and (
-                    planned_group not in ran or ts[11:16] > ran[planned_group]
-                ):
-                    ran[planned_group] = ts[11:16]
+                _record_group_attempt(planned_group, attempt_time, complete)
         elif g == "prelayout":
-            if _prelayout_observation_complete(d, today):
-                if g not in ran or ts[11:16] > ran[g]:
-                    ran[g] = ts[11:16]
+            _record_group_attempt(g, attempt_time, _prelayout_observation_complete(d, today))
         elif g == "afterhours":
-            if _afterhours_observation_complete(d, today):
-                if g not in ran or ts[11:16] > ran[g]:
-                    ran[g] = ts[11:16]
+            _record_group_attempt(g, attempt_time, _afterhours_observation_complete(d, today))
         elif g:
             if g == "intraday":
-                last_attempt["intraday"] = max(last_attempt.get("intraday", ""), ts[11:16])
-            if _group_observation_complete(d, g):
-                if g not in ran or ts[11:16] > ran[g]:
-                    ran[g] = ts[11:16]
+                last_attempt["intraday"] = max(last_attempt.get("intraday", ""), attempt_time)
+            _record_group_attempt(g, attempt_time, _group_observation_complete(d, g))
+
+    # A later incomplete attempt supersedes an earlier complete receipt: its units
+    # may have partially overwritten outputs, so the earlier green cannot mask it.
+    ran: dict[str, str] = {
+        group: timestamp
+        for group, (timestamp, complete) in latest_group_attempts.items()
+        if complete
+    }
 
     def _last(g: str) -> str:
         return ran.get(g, "")
