@@ -442,3 +442,14 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - **根因**：测试预期没有遵守系统真实私有隔离规则；GROUPS[all]正确排除了U08，PRIVATE_NEVER_CI也明确列出U08。
 - **纠正**：将断言改为`set(GROUPS['all']) == set(UNITS) - PRIVATE`，并继续验证U08注册存在但不进入公开测试执行集合。
 - **边界**：产品代码无需改动；这是测试fixture/断言错误。修复后必须对最终HEAD重跑全套CI。
+
+
+---
+
+## E-113：PR #96全单元真实行情烟测入口先读后定义expected（2026-12-25）
+
+- **现象**：`ci/run_all_market_live_test.py::main`在第413行打印`len(expected)`，但`expected = set(UNITS) - PRIVATE`原先位于第443行；实际执行烟测会在调用隔离Runner后、判断returncode前触发UnboundLocalError，无法完成完整烟测。
+- **发现过程**：PR #96旧HEAD `da6fef00b1658333d173d10e0e5450a8e045c758` 的Run `51799616210` / Job `160139532787`通过144 tests，但现有测试仅导入脚本，没有执行main入口；本次静态逐行复核发现入口缺陷。
+- **最小修复候选**：在main开始处先定义`expected = set(UNITS) - PRIVATE`，删除后续重复定义；新增main入口回归，mock `restore_market_universe`与Runner失败回执，断言main返回预期错误码4而不是UnboundLocalError。
+- **状态**：已写入PR #96候选分支`gpt/live-market-test-current-main-20261225`；代码/测试新HEAD待精确CI。PR #96仍Open、未合并、落后main 2 commits；需与PR #97/#98对共享workflow/runner变更协调后刷新。
+- **防复发**：关键CLI/Workflow脚本测试不能只import模块或测试纯helper；必须至少调用一次真实main入口，并覆盖成功/失败返回路径。CI通过只代表实际执行过的入口和分支，不可将未调用的入口记为已验证。
