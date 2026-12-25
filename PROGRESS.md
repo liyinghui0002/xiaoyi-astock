@@ -925,3 +925,10 @@
 - 新增 `ci/governance_manifest.py`：从registry.py、ci/run_group.py、scheduled-run.yml、ci/snapshot.py及PROGRESS/blueprint派生28单元登记、组/cron/workflow_dispatch关系、U08私有排除、U26额外快照文件和文档覆盖；输出只读JSON manifest及一致性差异。
 - 新增7项单元测试，覆盖有效登记、未登记单元、无组单元、workflow/SCHEDULE_MAP漂移、U08快照隔离、watchdog实现缺失及旧watchdog cron兼容别名。
 - 只把审计接入代码测试workflow，不接入生产workflow；不会拦截/排序/修改业务单元，不做中央评分或交易决策。G1当前为候选，待精确HEAD CI。
+
+
+### 2026-12-25｜G1只读单元/调度manifest精确HEAD验收
+- 最终候选HEAD `c35dbdc5458c3559e2dafe3ceec17babc5cc334d`；Run `51792211177` / Job `160115960073` SUCCESS，manifest consistency命令、摘要发布、Artifact上传及全量单测步骤均SUCCESS；日志确认151/151 tests OK。
+- Manifest Artifact `xiaoyi-unit-manifest-51792211177`（Artifact ID `17851365797`），保留至2027-01-08；已下载回读，确认28个注册单元、0个error、19个warning。
+- 19个warning由1个历史watchdog cron别名（`7 * * * 1-5`）及8个单元的PROGRESS/PLANNED旧ID与registry当前unit_id别名差异组成；蓝图按U编号覆盖完整。该差异先作为只读提示，不自动改写现有ID/调度。
+- 状态：EXACT_HEAD_CI_PASS / MANIFEST_ARTIFACT_READBACK / OPEN_NOT_MERGED / WAITING_INDEPENDENT_REVIEW；无生产调度/业务门禁变化。
