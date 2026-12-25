@@ -589,5 +589,5 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - **现象**：旧PR #94新增`public_boxes()`和helper单测，但`core.unit.UnitBase.run()`仍调用`pool.publish()`；latest.json/events.jsonl实际发布路径未使用helper。首轮刷新只过滤顶层字段/生命周期箱，非box嵌套dict/list仍可能带出private_position/token/raw_payload；U08也缺少明确共享池排除；NaN/Infinity可写成非标准JSON。
 - **根因**：只测helper/顶层字段，没有覆盖canonical write path、所有嵌套容器、私有单元边界和JSON数值有效性。
 - **修复**：`core.pool.publish()`调用`safe_public_payload()`；lifecycle box与非box公共摘要均递归白名单；U08 publish直接拒绝但不影响单元执行；非有限数值丢弃，JSON使用`allow_nan=False`。
-- **验证**：PR #115刷新后新增latest.json/events.jsonl端到端回读、嵌套隐私字段、U08排除、U23-U25字段保留和NaN/Infinity回归；精确HEAD CI待回执。
+- **验证**：PR #115功能/测试HEAD `e38a19159d4138c65b90dd73078a412327963791`，Run `51822756648` / Job `160213292244` SUCCESS，208 tests / OK；之后仅同步文档。
 - **防复发**：安全净化必须覆盖canonical write path和所有嵌套dict/list；不能只测helper或顶层key；不得把U08私有持仓放进共享池；非有限数值必须拒绝。
