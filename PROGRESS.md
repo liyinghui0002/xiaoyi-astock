@@ -947,3 +947,7 @@
 - G4只读视图汇总U26 cases.jsonl的outcome计数（不导出案例正文）和U27 outbox状态（默认disabled，不发送）；本轮weekly merged-PR impact明确标UNKNOWN，不调用GitHub外部API。
 - scheduled-run仅增加`if: always() + continue-on-error: true`观察步骤，Artifact沿用14天保留；不改cron/runner/单元顺序/业务输出，不拦截单元。
 - Artifact为每次运行快照，不声称已形成单一跨日合并账本；14天是日历天不是交易日。待CI和workflow YAML校验。
+
+
+### G2/G4隔离边界补充
+- 治理摘要只在normal模式运行；workflow_dispatch的`mode=test`跳过该步骤，避免测试运行读取生产U26案例库或共享事实。两个观察步骤均`continue-on-error: true`，测试新增静态回归核对该边界。
