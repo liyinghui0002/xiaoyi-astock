@@ -968,3 +968,14 @@
 - 代码/测试/工作流HEAD 160f766a1558ae4633f0f18cddc610ee9c653a55；Actions Run 51804828197 / Job 160156144851，event=pull_request，unit-tests SUCCESS，所有可见steps SUCCESS。
 - 新增U17闭市局部skip边界测试，确认它不调用实时行情；U17仍按业务职责只在竞价窗口运行，闭市skip不阻断其他单元。
 - 该回执仅证明隔离单元/回放测试通过，不证明生产自然schedule或真实行情生产运行成功；PR #97仍Open/未合并。
+
+
+---
+
+## 2026-12-25｜28单元闭市/缺数据静态复核矩阵（GATE-005推进）
+
+- 已逐个读取registry与27个公开单元实现，U08仅核对公共Runner排除规则，不访问私有代码状态/持仓数据。
+- 28个registry条目中，27个公开单元由GROUPS[all]覆盖，U08被PRIVATE_NEVER_CI排除；公开单元`expected_phases=None`，无全局时段门禁。U17只在自身业务函数中保留竞价窗口skip。
+- market_all缺失时，依赖该事实的U01–U07/U09/U12/U16/U18–U21/U28在本单元返回insufficient_data；U13/U14/U15按自身源状态返回insufficient_data/partial；U22缺事实索引时insufficient_data；U23–U27分别按输出/历史/案例缺失局部skipped或coverage处理。缺数据不向全局传播。
+- `run_group.run_units`逐个运行并捕获构造/执行/关闭异常，失败回执不阻断同组后续单元。
+- 静态矩阵：`docs/self_learning/2026-12-25-closed-market-28-unit-matrix.md`。动态闭市全量27单元mode=test、节假日/数据陈旧组合和自然schedule仍待真实回执；不得把静态审查写成动态测试通过。
