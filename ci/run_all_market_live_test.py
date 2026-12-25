@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from core import facts  # noqa: E402
+from core.pool import POOL_TEST  # noqa: E402
 from registry import UNITS  # noqa: E402
 from ci.restore_market_universe import restore_market_universe  # noqa: E402
 
@@ -402,7 +403,7 @@ def main() -> int:
     expected = set(UNITS) - PRIVATE
     # Restore only the latest verified public market symbol universe. Never restore
     # unit state databases or shared business outputs into this isolated runner.
-    restore_market_universe(ROOT / "data" / "shared_pool")
+    restore_market_universe(POOL_TEST)
     # GROUPS["all"] starts with U14 exactly once, then runs all consumers against
     # that same market_all fact version. Do not prime U14 separately: a second feed
     # would overwrite the snapshot after early consumers had already read the first.
