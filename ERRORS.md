@@ -411,3 +411,10 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - 实际test模式使用2026-12-25市场事实；无failed_units、missing_units、unexpected_units；U27简报收录15个公开输出。U13分钟采集10/10成功、25个watch项，但vendor_flow仍disabled_by_default、0条供应商资金记录；U26产生11个test案例，均pending。
 - 隔离日志：`production_state_dbs=[]`、`production_shared_outputs=[]`、`test_shared_pool_exists=true`。未触碰生产数据库/生产输出，未证明生产runtime-data快照/恢复。
 - 处置口径：记录为真实行情test-isolation演练SUCCESS，不记为生产运行SUCCESS。workflow固定checkout ref仍是E-110根因；未经明确授权不改schedule/checkout/生产配置。
+
+
+### E-54最新观察补充｜2026-12-25 20:07 afterhours schedule缺失
+
+- 预约复核任务 `dcba5c9c-86b4-8333-b620-40ce7c6a2998` 于北京时间20:17执行并完成，检查19:55–20:30窗口的 `xiaoyi-scheduled-run` 自然schedule未发现Run；分类为 `SCHEDULE_EVENT_NOT_OBSERVED / ROOT_CAUSE_UNKNOWN`，无Run不记failed或skipped。
+- 20:22的 `temporary-intraday-live-observation` Run `51784398273`不是xiaoyi-scheduled-run；且固定checkout旧隔离分支、mode=test、无生产数据库/输出，不可作为afterhours生产兑底。
+- 20:37预约仍active待回执；持续记录自然schedule与隔离测试的区别，不通过手动dispatch或测试Run伪造生产成功。
