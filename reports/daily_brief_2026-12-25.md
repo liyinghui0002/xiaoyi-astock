@@ -94,6 +94,6 @@
 - 摘要字段：symbols
 
 ## 每日复盘
-- 来源单元：u23_daily_review｜published_at=2026-12-25 22:42:34｜data_date=2026-12-25｜fact_date=UNKNOWN｜run_id=u23_daily_review-20261225224234-f20279｜stale_input=unknown
+- 来源单元：u23_daily_review｜published_at=2026-12-25 22:45:31｜data_date=2026-12-25｜fact_date=UNKNOWN｜run_id=u23_daily_review-20261225224531-1490f4｜stale_input=unknown
 - 规则版本：v2.0.0
 - 当日推荐合计 11；U19 确认 7
