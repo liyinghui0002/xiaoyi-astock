@@ -403,3 +403,11 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - PR #79 mergeable=true/clean后合并，merge commit `460ad3807472bce374ba8ac04a8ac066a0bf00fd`。
 - PR #75文档归档合并，merge commit `9b5f76cfd6bc4e86d75e793510f10f6df7148934`；只合入两份Issue #74审计文档，未用其旧README/PROGRESS/ERRORS快照覆盖当前主线。
 - 当前PR #75–#79均已完成合并；生产afterhours、U26 cases.jsonl跨workflow恢复、U13/U14长期供应商覆盖、G3生产消费回执仍需各自自然运行证据，不能用CI替代。
+
+
+### E-110最新回执补充｜2026-12-25 20:22盘后test隔离演练
+
+- Run `51784398273` / Job `160091053076` SUCCESS；event head_sha为PR #76 merge `54c78a154a135ad7b135168c9a7794a649bb9eff`，但日志明确checkout ref=`gpt/p0-fact-lineage-20261222`，实际分支HEAD `3da7ff0232f31030d0d81514fb4f26e900fe0235`。不可把Run归因为main或PR #77–#79。
+- 实际test模式使用2026-12-25市场事实；无failed_units、missing_units、unexpected_units；U27简报收录15个公开输出。U13分钟采集10/10成功、25个watch项，但vendor_flow仍disabled_by_default、0条供应商资金记录；U26产生11个test案例，均pending。
+- 隔离日志：`production_state_dbs=[]`、`production_shared_outputs=[]`、`test_shared_pool_exists=true`。未触碰生产数据库/生产输出，未证明生产runtime-data快照/恢复。
+- 处置口径：记录为真实行情test-isolation演练SUCCESS，不记为生产运行SUCCESS。workflow固定checkout ref仍是E-110根因；未经明确授权不改schedule/checkout/生产配置。
