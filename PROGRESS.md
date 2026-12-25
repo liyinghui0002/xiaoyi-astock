@@ -877,3 +877,10 @@
 - **重要限制**：U13 `vendor_flow.enabled=false`、`status=disabled_by_default`、`records=0`，本轮没有供应商资金流实测；仍以市场行为代理为主。U26本轮新增11个测试案例，全部pending；test模式不写生产cases.jsonl。U27输出显示U10来源不新鲜、U12不可用，故不能将简报覆盖等同所有上游信息完整。
 - **隔离证明**：日志明确 `production_state_dbs=[]`、`production_shared_outputs=[]`、`test_shared_pool_exists=true`。运行成功只证明隔离演练链路，不证明main生产代码已运行、生产runtime-data已更新或跨workflow持久化闭环。
 - **下一步**：保留E-110检查点；需先将临时观察workflow的checkout ref纳入受控更新流程，再对目标main SHA重复test隔离运行。未改schedule、cron、Secret或生产配置。
+
+
+### 20:17预约复核回执｜自然afterhours schedule仍未观察到（2026-12-25）
+
+- Automation `6b2e592d344c8191a2ff978f92898897`于 `2026-12-25T12:17:04Z`启动、`12:19:26Z`完成；回读结果检查北京时间19:55–20:30的 `xiaoyi-scheduled-run` 自然schedule，未发现该workflow的Run，状态 `SCHEDULE_EVENT_NOT_OBSERVED / ROOT_CAUSE_UNKNOWN`。没有对应Run，因此没有Jobs/Steps/Logs可判定。
+- 20:22出现的Run `51784398273`属于另一个 `temporary-intraday-live-observation` workflow，且固定checkout旧隔离分支、全程mode=test；不能替代afterhours生产schedule。
+- 20:37预约复核 `Automation_da14722562ec8191b967937b0e2d8eba` 当前仍active、尚无last_run/latest_result；待其真实回执到达后再核验。等待期间不阻塞其他独立工作。
