@@ -57,6 +57,15 @@ class LiveMarketTestIsolationTests(unittest.TestCase):
             self.assertFalse(production_pool.exists())
             self.assertFalse(test_pool.exists())
 
+    def test_restore_rejects_test_pool_aliasing_production_pool(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            production_pool = Path(tmp) / "shared_pool"
+            with patch.object(restore_module, "POOL", production_pool), \
+                 patch.object(restore_module, "POOL_TEST", production_pool):
+                with self.assertRaisesRegex(RuntimeError, "POOL_TEST resolves to the production POOL"):
+                    restore_market_universe()
+            self.assertFalse(production_pool.exists())
+
     def test_restore_defaults_to_test_pool_and_leaves_production_pool_untouched(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
