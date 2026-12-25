@@ -96,3 +96,10 @@
 - **生产验收待办**：下一个自然runtime-data save/restore周期回读跨日ci_*.json，确认14交易日留存真实生效；CI成功不等于生产数据回读完成。
 - PR #115 public pool递归净化已合并（208 tests / OK）；PR #114 U23-U25已合并（201 tests / OK）；PR #65/#94/#66/#95/#4旧父线/Draft按替代关系关闭。
 - 权限边界不变：PR #111 15:45 cron未经Owner单独批准不得合并/启用；外部cron workflow_dispatch未授权；PR #67通知outbox default-off，未设置Secret/发送渠道；PR #110 G1/G2仍待刷新main和精确HEAD CI。
+
+
+## 2026-12-26 17:45Z｜任务看板与索引回读
+
+- ai-cloud-workstation `governance/active-task-index.json`人工同步commit `71d1710410c3e1c82604cd495536d534db320c09`，写后回读JSON成功，#155–#158均保留in_progress并更新PR/Run/Job/下一步边界。
+- ai-cloud-workstation `TASK_SYSTEM_PROGRESS_BOARD.md`同步commit `02ce26070bbc55f1cf91d2f74a327a42e663d18a`，回读确认最新#155–#158状态、PR118合并、N3生产回读待办、15:45 cron审批边界。
+- 自动active-task-index刷新仍依赖私有仓Actions runner；本次是人工同步，不宣称workflow自动刷新。
