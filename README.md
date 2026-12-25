@@ -225,3 +225,10 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - PR #33已合入main：`86d47df146ef81477223b9bf4895bd4fd168828a`。工作日10:25（北京时间）独立`prelayout` schedule、watchdog补跑和workflow_dispatch入口已进入默认分支。
 - 合并前修复main与PR同时新增`tests/test_pre_layout_signal.py`造成的冲突；合并保留双方测试，最终CI Run 51186030183与51186040815均SUCCESS，45/45。
 - 当前状态为“默认分支已启用定时配置，等待首次schedule运行回执”，不能提前宣称连续自动观察已验收。
+
+## 2026-12-25 原始发现箱写入回执计数修正（PR待验）
+
+- 根因：`UnitStore.record_finding()`首次写入任意业务箱前会先登记`raw`；当输入箱本身就是`raw`时，旧逻辑随后再次插入相同唯一键，第二次插入被忽略并返回None，导致真实首次写入被回执统计为`written.total=0`。
+- 最小修复：首次输入箱为`raw`时，直接返回首次插入的事件ID；重复raw仍按“只记一次”返回None，不改变箱体状态机和其他单元业务规则。
+- 回归测试：新增`tests/test_store_raw_finding_write_count.py`，覆盖首次写入返回ID、数据库只存在一条事件、重复raw不重复计数。
+- 本次修复尚待PR CI验证；不改生产调度、策略、runtime-data或私有数据。
