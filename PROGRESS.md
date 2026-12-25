@@ -884,3 +884,13 @@
 - Automation `6b2e592d344c8191a2ff978f92898897`于 `2026-12-25T12:17:04Z`启动、`12:19:26Z`完成；回读结果检查北京时间19:55–20:30的 `xiaoyi-scheduled-run` 自然schedule，未发现该workflow的Run，状态 `SCHEDULE_EVENT_NOT_OBSERVED / ROOT_CAUSE_UNKNOWN`。没有对应Run，因此没有Jobs/Steps/Logs可判定。
 - 20:22出现的Run `51784398273`属于另一个 `temporary-intraday-live-observation` workflow，且固定checkout旧隔离分支、全程mode=test；不能替代afterhours生产schedule。
 - 20:37预约复核 `Automation_da14722562ec8191b967937b0e2d8eba` 当前仍active、尚无last_run/latest_result；待其真实回执到达后再核验。等待期间不阻塞其他独立工作。
+
+
+## 2026-12-25 20:35 +08｜自然 schedule 回执与PR集成更新
+
+- 自然schedule查询北京时间20:20–20:36发现Run `51784398273`（20:22:42，success）、`51785570568`（20:32:14，in_progress）、`51785618099`（20:32:37，in_progress）。20:22 Run不是精确20:27触发，按实际创建时间记账。
+- 已完成Run的实际checkout为 `gpt/p0-fact-lineage-20261222` / SHA `3da7ff0232f31030d0d81514fb4f26e900fe0235`；Run head SHA `54c78a154a135ad7b135168c9a7794a649bb9eff`。runtime-data恢复market_all 2026-12-25快照，5584 symbols。
+- U14、U22、U23、U26、U27均返回success，但所有回执mode=test。U26 new_cases=11、library_total=11、written.total=0；未找到cases.jsonl/snapshot保存证据，正式生产案例持久化与跨workflow restore仍NOT_TESTABLE。日志未找到catchup_plan字段。
+- PR合并状态重新读取：#76 20:20:06、#77 20:24:58、#78 20:26:29、#75 20:28:15、#79 20:29:10（北京时间）均merged=true。合并commit分别为 `54c78a154a135ad7b135168c9a7794a649bb9eff`、`9daf4b56eee4495f8809d3a8d62ad3cdfa94f493`、`57c056cda7832fe6fb3a9f54957cc0026d727194`、`9b5f76cfd6bc4e86d75e793510f10f6df7148934`、`460ad3807472bce374ba8ac04a8ac066a0bf00fd`。本自动化没有执行merge。Review API未见独立APPROVED，不能将合并等同独立审查或生产验收。
+- 两个20:32 schedule Run仍in_progress，日志下载返回BlobNotFound，待自然完成后再回读，不手动rerun。
+- 证据边界与详细receipt见Issue #74 20:35复核评论。
