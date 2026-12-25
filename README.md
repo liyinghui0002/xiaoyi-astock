@@ -652,3 +652,11 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - 复核PR #75–#79：均Open、未合并、mergeable=true；#76–#79精确HEAD CI分别80/68/92/83 tests success；#76–#79仍无独立APPROVED，COMMENTED记录来自仓库Owner。#75为文档同步PR。
 - 生产等待项保持不变：19:07与19:47自然watchdog均未观察到schedule Run；U26正式cases.jsonl缺失，后续独立workflow restore仍NOT_TESTABLE；调度根因维持 `SCHEDULE_EVENT_NOT_OBSERVED / ROOT_CAUSE_UNKNOWN`。预约状态不替代自然生产回执。
 - 下一检查点：20:17 +08回读该预约任务实际run/result，并复核20:07自然schedule窗口；若无自然Run，记录无事件而非failed/skipped。等待期间继续READY代码/文档工作，不手动dispatch/rerun/cancel，不合并PR，不改生产cron/策略/Secret/通知/runtime-data，不访问U08私有数据。
+
+
+## 2026-12-25 20:00 +08｜T1持久化与私有数据隔离代码复核
+
+- 只读复核PR #77精确HEAD `31cdf2481378c2fe67e2b9ae6c8a981835bb8fbf`：`units/u26_learning.py`在mode=test时使用`cases.test.jsonl`，normal模式使用生产`cases.jsonl`；`core/unit.py::run`要求历史Replay必须mode=test，避免Replay写生产案例库。
+- `ci/snapshot.py::_stage`已拒绝units根目录/单元目录/白名单文件符号链接，并对解析路径做单元目录内约束；U26 cases.jsonl→U08私有文件和U26目录→U08目录两种symlink负例均已加入测试。PR #77精确HEAD CI Run 51769931907 / Job 160044591214，68 tests OK，包含快照保存/下一workflow restore、空案例文件和symlink隔离测试。
+- 这是候选代码静态回读与CI验证，不是生产U26 cases生成、runtime-data保存或下一独立workflow restore的真实回执；生产验收仍NOT_TESTABLE，PR仍Open/未合并。
+- 本轮未修改代码、未运行生产单元、未访问U08私有数据。下一步继续等自然生产receipt，同时并行保持T2–T4和Review状态检查。
