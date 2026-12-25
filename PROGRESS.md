@@ -1662,3 +1662,10 @@ runtime-data的16:53 U14失败receipt当前main只提供error文本/traceback，
 - 为覆盖20:27自然watchdog并让等待不阻塞其他任务，另建立20:37一次性回执任务 `Automation_da14722562ec8191b967937b0e2d8eba`，已回读enabled/active、next_run_time=20:37 +08；尚未执行，不能记为完成。
 - 两个预约分别检查20:07与20:27自然schedule事件、业务receipt、runtime-data/U26跨workflow链、PR #75–#79状态，并按证据同步Issue/PR文档。均不dispatch/rerun/cancel、不合并、不改生产配置、不访问U08私有数据。
 - 等待期间继续独立代码审查；预约创建成功不等于自然schedule或生产验收成功。
+
+
+## 2026-12-25 20:02 +08｜OPS-RECEIPT-001执行入口差异复核
+
+- 回读main的`ERRORS.md`与`docs/self_learning/receipt-driven-parallel-progress.md`：OPS-RECEIPT-001要求先核验回执、等待不阻塞独立任务、禁止空转、同步Issue/PR/PROGRESS/学习案例并回读；规则明确自动化集成未完成不得伪称自动触发。
+- 对比main与PR #77精确HEAD的`ci/receipt_progress.py`：main仍以`bool(acceptance_met)`宽松转换，且未强制`next_action`及等待时的`next_check/fallback_route`；PR #77候选版改为严格JSON boolean、必填next_action、等待必须有复查点与备用路线，并显式输出安全边界。PR #77对应测试在精确HEAD Run 51769931907 / Job 160044591214的68 tests中通过。
+- 结论：候选分支已把OPS-RECEIPT-001从文档规则向可测试入口推进；main尚未合入，不能宣称全局入口已升级。自动接入总调度器也仍未验收。
