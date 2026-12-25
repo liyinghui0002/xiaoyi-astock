@@ -216,3 +216,9 @@
 - 回放边界核查：`sources.global_news → core.httputil.fetch → active ReplayContext.fetch_text`，历史模式不走live网络；fixture缺失或source_available_at/collected_at晚于as_of会拒绝。新增 `test_replay_blocks_live_rss_and_future_source_fixtures` 通过。
 - 精确代码/测试HEAD `239afed82022b992fec38dac93c15c8d0c169c86`；Run `51859209068` / Job `160329983681` SUCCESS，252/252；manifest 28 units、0 errors、19 warnings。后续只追加PR内学习文档，代码/测试SHA不变。
 - PR #124仍Open未合并；真实RSS自然global_collect回执待下一自然周期。PR #124与PR #122共享 `.github/workflows/test-pre-layout.yml`，合并前需按顺序refresh/rebase保留双方触发分支和paths；不得在未刷新时覆盖对方工作。
+
+## 2026-12-26 续作｜PR #122执行上下文风险拆分
+- 复核PR #122发现：两个已有schedule的temporary-intraday-live-observation workflow从固定隔离分支改为GitHub workflow ref，会使schedule事件从main checkout并执行main代码；这属于执行上下文变化，不是纯测试修复。
+- 未获Owner授权不应合并该变化。已建立PR #125安全替代，排除这两个workflow文件；保留watchdog最新attempt、duplicate receipt拒绝、POOL_TEST callee强制隔离与回归。
+- PR #125 HEAD 9f1bafa93555e7c7b26a1bb33395fa2ec8c7f943，Run 51861125693 / Job 160336132012 SUCCESS，264/264；manifest 28/0/19。PR #122关闭superseded；PR #125仍待独立Review。
+- 该发现已写入E-130、AGENTS、PROGRESS、README、蓝图与部署说明；live smoke不作为普通CI/修复前置。
