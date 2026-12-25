@@ -47,10 +47,8 @@ def today_str() -> str:
 
 
 def is_trade_day(now: datetime | None = None) -> bool:
-    """是否交易日；日历未知（None）时保守返回 False，不猜测开市。"""
-    now = _as_sh(now)
-    flag = calendar.is_trading_day(now)
-    return flag is True
+    """兼容旧调用名；统一委托给market_context。"""
+    return market_context(now)["trade_day"]
 
 
 def _phase_from_context(now: datetime, trade_day_status: bool | None) -> str:
@@ -64,8 +62,8 @@ def _phase_from_context(now: datetime, trade_day_status: bool | None) -> str:
 
 
 def trading_phase(now: datetime | None = None) -> str:
-    dt = _as_sh(now)
-    return _phase_from_context(dt, calendar.is_trading_day(dt))
+    """兼容旧调用名；统一委托给market_context。"""
+    return market_context(now)["phase"]
 
 
 def market_context(now: datetime | None = None, exchange: str = "SSE") -> dict:
