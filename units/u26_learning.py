@@ -37,6 +37,10 @@ class U26Learning(UnitBase):
         p = ctx["params"]
         latest_cases: dict[str, dict[str, Any]] = {}
         path = self._cases_path()
+        # Materialize the production/test JSONL even when there are no new cases;
+        # runtime snapshot can then preserve the U26 case library across workflows.
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.touch(exist_ok=True)
         if path.exists():
             for line in path.read_text(encoding="utf-8").splitlines():
                 try:
