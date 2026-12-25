@@ -14,6 +14,9 @@ on:
       - "units/u28_pre_layout.py"
       - "ci/run_group.py"
       - "ci/governance_manifest.py"
+      - "ci/governance_summary.py"
+      - ".github/workflows/scheduled-run.yml"
+      - "tests/test_governance_summary.py"
       - "registry.py"
       - "tests/test_governance_manifest.py"
       - "PROGRESS.md"
@@ -73,6 +76,8 @@ jobs:
           python-version: "3.12"
       - name: Stage historical evidence into owning unit test folders
         run: python scripts/stage_unit_replay_evidence.py
+      - name: Build read-only governance observation summary
+        run: python ci/governance_summary.py --output "$RUNNER_TEMP/governance-observation.json"
       - name: Audit read-only unit and schedule manifest
         run: python ci/governance_manifest.py --check --output "$RUNNER_TEMP/xiaoyi-unit-manifest.json"
       - name: Publish read-only manifest summary
