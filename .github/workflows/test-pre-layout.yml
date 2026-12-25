@@ -1,5 +1,5 @@
-name: U28 pre-layout research tests
-# Covers isolated U26 snapshot persistence and OPS-RECEIPT-001 dispatcher regressions.
+name: Xiaoyi isolated unit and replay tests
+# Broad isolated regression suite; path filters must include every changed unit and its tests.
 
 on:
   push:
@@ -11,6 +11,8 @@ on:
       - main
     paths:
       - "units/u28_pre_layout.py"
+      - "units/u27_display.py"
+      - "tests/test_u27_stale_date_priority.py"
       - "ci/run_group.py"
       - "tests/test_u28_independent_schedule.py"
       - "units/u10_announcement.py"
