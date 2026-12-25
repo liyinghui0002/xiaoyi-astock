@@ -1307,3 +1307,11 @@
 - 剩余文档重叠：`PROGRESS.md`由#76/#77/#78/#79共同修改；`ERRORS.md`由#76/#77共同修改。它们都是各自基于同一main追加记录，不能盲目并行合并；正式集成时需按#76→#77→#78→#79顺序核对/解决同文件追加，统一进度账本由#75文档分支收尾。
 - 建议集成次序维持#76→#77→#78→#79：先P0异常隔离/afterhours验收，再U26快照持久化，再U13/U14资金事实与VWAP，再G3事实身份/消费血缘。#78和#79已同步#76/#77相应代码共享文件，但仍保留各自main-based候选，不等同已堆叠或已合并。
 - 当前所有Review可见状态仍为COMMENTED，作者为仓库所有者账号；无独立APPROVED。不得将自审评论当成外部审查或合并授权。Owner未批准前不合并。
+
+
+## 2026-12-25 18:47 +08｜T3 U14 producer receipt边界补测通过
+
+- PR #76新增`test_missing_u14_producer_receipt_keeps_afterhours_incomplete`，明确U14是afterhours组市场数据producer，不是四个close-cycle输出消费者之一；因此验收要求U14 receipt存在且success、run_id与latest一致、当日market_all fact quality=ok，同时U22/U23/U26/U27四个消费者各自有新鲜且receipt-bound输出。
+- 精确HEAD `8ed7fbd08d8e2adbb924606fb374383a910bdef6`对应Run `51772715570` / Job `160053679722`，event=pull_request，Job及测试步骤SUCCESS；日志实际执行新增负例并回读`Ran 80 tests`。
+- 这是在原有79 tests通过基础上增加缺失U14 receipt负例，不改变U14职责边界，不把U14混为四个close-cycle消费者；producer失败和producer receipt缺失均不得判afterhours完成。
+- 仍未取得当天自然afterhours组业务receipt；CI不等于生产验收。PR #76仍Open、未合并，独立Review仍待。
