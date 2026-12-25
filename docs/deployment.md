@@ -73,3 +73,10 @@ GitHub 网页 → Actions → xiaoyi-scheduled-run → Run workflow：
 - 监测工作流独立运行，不依赖A股交易日，不修改交易单元调度，也不阻断任何业务单元。
 - 新公告先进入 `data/calendar/announcement_watch.json`，状态为 `pending_review`；不自动改变交易日历/override，不发送外部通知。核验后再由维护者更新正式日历或临时覆盖。
 - GitHub Actions schedule属于尽力触发，可能延迟或丢失；该监测是近实时轮询，不承诺绝对实时。任一交易所页面暂时不可用时，其余来源继续检查并在日志记录失败。
+
+
+## 九、CI回执保留窗口的日历口径
+
+- 保留最近14个A股交易日及其间周末/节假日的normal-mode CI回执；逐日调用calendar.status()并尊重临时override。
+- 任一日期日历状态unknown、年度文件缺失或工作日闭市未被workday_closed/override解释时，回退30个自然日，避免基于不完整日历删除证据。
+- test/replay、symlink、越界路径及U08私有目录不进入runtime-data。
