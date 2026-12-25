@@ -709,3 +709,13 @@
 - 04:19与08:32 watchdog业务日志均为status=skipped、catchup_plan=[]、receipts=[]；U22/U23/U26/U27 latest的data_date均为2026-12-24，run_id均为12-24 22:48附近。当前没有12-25盘前/盘中业务组回执。
 - 依据catchup_plan窗口：auction 09:20–09:40已出窗，不补历史竞价；10:07 watchdog若正常触发，预期可补premarket（08:40–12:00）及满足75分钟节流的intraday（09:35–14:30）；daily从10:15起、prelayout从10:25起进入补跑窗口。此为代码规则推导，尚非实际运行回执。
 - 未手动dispatch或修改cron；09:50预约任务已手动run_now执行并完成本次回读。下一检查点10:07 watchdog，10:10另有PR CI复核预约；期间继续独立任务。
+
+
+## 2026-12-25 09:54｜09:47 watchdog预期窗口后盘中回执复核
+
+- GitHub Actions schedule查询截至北京时间09:54：今日最新且唯一的 `xiaoyi-scheduled-run` 仍为 Run `51694664167`（run #37，created 08:32:47，head main `9e456c458e20e2417fabc6244d5cd32302fb9c8e`）；09:47预期窗口没有新的schedule run。该Run Job `159801284520` 全部steps success，但日志明确 `group=watchdog`、`status=skipped`、`catchup_plan=[]`、`receipts=[]`，原因“今天计划内的组均已运行或不在补跑窗口，无需兜底”。这是watchdog流程成功执行并跳过，不是业务组成功。
+- runtime-data HEAD仍为 `769e6d55047dab81341ed9ae191dac752c446434`。当日仅有 `ci_watchdog_20261225_041906.json` 与 `ci_watchdog_20261225_083256.json` 两份watchdog记录；二者均skipped、catchup_plan为空、receipts为空。08:32 Run artifact成功上传，仅836 bytes，包含的也只有两份watchdog回执；没有新增业务组receipt。
+- 业务输出回读：U01 latest仍为2026-12-23；U13 latest为2026-12-24 16:43；U14 latest为2026-12-24 22:48；U18 latest为2026-12-24 16:43；U22/U23/U26/U27 latest均为2026-12-24 22:48附近。故截至09:54没有12-25当日premarket/auction/intraday真实业务完成回执。
+- 分窗口判定：08:40 premarket未见有效当日业务组receipt，不能判通过；09:20 auction窗口（09:20–09:40）已错过，未见竞价receipt，09:47 watchdog也不会补历史auction；09:35 intraday未见当日receipt，09:47 watchdog预期run本身缺失，当前没有catchup_plan实际运行结果可确认。不得把schedule/job success当业务完成。
+- 下一合法观察点：按main现有catchup窗口规则，10:07 watchdog若真实触发，可评估补跑premarket（08:40–12:00）与符合75分钟节流的intraday（09:35–14:30）；auction不回补。10:15起daily进入补跑窗口，10:25起prelayout进入窗口。以上是代码窗口推导，不代表已排队或已执行。
+- 本次只读；未手动dispatch、未重试、未修改cron/策略/Secret/真实通知，未访问U08私有持仓。独立任务继续，不因09:47窗口缺失而阻塞。
