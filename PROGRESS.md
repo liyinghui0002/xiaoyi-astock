@@ -944,7 +944,7 @@
 - 从最新简报确认U12来源2026-12-21被显示为`stale_input=unknown`。复核U27发现根因：先检查任意UNKNOWN字段，再判断已知data_date是否过期；且未从payload.fact_ref.data_date回读事实日期。
 - 已在PR #101提出最小修复：已知旧data_date优先判定stale；读取payload.fact_date或fact_ref.data_date；未知日期仍标unknown；增加4项正/负回归测试。
 - 进一步发现当前广域单测workflow path filter未包含U27代码/测试文件；PR #101已补入`units/u27_display.py`与`tests/test_u27_stale_date_priority.py`路径，并将workflow名称改为通用Xiaoyi isolated unit and replay tests。
-- PR #101当前head `cd11f14c8521ea047387db23d4f0bb1a2a5f0742`，Open/Draft；截至本次回读尚无该head对应PR Actions Run，CI待触发/回执。未把代码候选标成已验证。
+- PR #101当前head `cd11f14c8521ea047387db23d4f0bb1a2a5f0742`，Open/Draft；首次查询时Run尚未出现，随后已回读精确HEAD Run `51810625277` / Job `160174568923` SUCCESS，145 tests OK。生产部署仍待验收。
 
 
 ### PR #101｜U27陈旧来源判定修复精确HEAD CI回执
@@ -958,3 +958,8 @@
 - PR #97与#93/#96/#101共享`.github/workflows/test-pre-layout.yml`、PROGRESS/ERRORS/README等文件；#96还共享`ci/run_group.py`。PR #100是本轮文档总账，也共享README/PROGRESS/ERRORS。
 - 为避免旧分支覆盖新状态，不并行合并。建议顺序：先独立审查并处理#97；再将#101追平最新main并复核CI；随后分别刷新#93、#96（各自重新CI）；最后刷新#100文档账本。每一步都以当时main SHA为父线，不能仅按PR创建时间排序。
 - 当前所有相关PR均未由本轮合并；#100/#101为本轮新增Draft PR，等待独立Review与集成窗口。
+
+
+### PR #100｜本轮多线认领与档案同步
+- Draft PR #100：`https://github.com/liyinghui0002/xiaoyi-astock/pull/100`；当前分支head以PR实时回读为准，文档范围为AGENTS/PROGRESS/ERRORS/README/self_learning五个文件。
+- 已在Issue #74登记认领，并将任务台账、E-114/E-115/E-116、PR整合顺序写入本分支。PR #100未合并；等待独立Review与集成窗口。
