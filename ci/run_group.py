@@ -147,19 +147,21 @@ def _afterhours_observation_complete(summary: dict, today: str) -> bool:
     market_ref = fact_refs.get("market_all")
     if producer_date != today or not isinstance(market_ref, dict):
         return False
-    if market_ref.get("data_date") != today or market_ref.get("quality_status") not in ("ok", "partial"):
+    quality_status = market_ref.get("quality_status")
+    if market_ref.get("data_date") != today or quality_status not in ("ok", "partial"):
         return False
     # Partial means usable output with an explicit quality limitation. Require
-    # a non-empty universe and no page failures; do not make metadata gaps a
-    # global afterhours stop condition.
-    quality = producer_payload.get("quality_summary") or {}
-    try:
-        symbols = int(quality.get("unique_symbols") or 0)
-        pages_fail = int(quality.get("pages_fail") or 0)
-    except (TypeError, ValueError):
-        return False
-    if symbols <= 0 or pages_fail > 0 or quality.get("market_count_status") not in ("ok", None):
-        return False
+    # a non-empty universe and no page failures; a fully-ok producer keeps its
+    # existing contract and does not need the optional summary fields.
+    if producer_receipt.get("status") == "partial" or quality_status == "partial":
+        quality = producer_payload.get("quality_summary") or {}
+        try:
+            symbols = int(quality.get("unique_symbols") or 0)
+            pages_fail = int(quality.get("pages_fail") or 0)
+        except (TypeError, ValueError):
+            return False
+        if symbols <= 0 or pages_fail > 0 or quality.get("market_count_status") not in ("ok", None):
+            return False
 
     for uid in required:
         receipt = receipts.get(uid)
