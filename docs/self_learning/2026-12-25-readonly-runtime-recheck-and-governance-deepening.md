@@ -169,3 +169,33 @@ main ci/run_group.py catchup_plan()明确auction补跑窗口为09:20–09:40。0
 - runtime-data HEAD 769e6d55047dab81341ed9ae191dac752c446434完整树显示data/units/u26_learning仅有state.sqlite（blob 0598500fa32bc1015de876fbfbb83529b937fff8），无正式cases.jsonl。生产持久化与真实跨workflow restore仍未完成。
 - 状态：#77 branch_candidate/ci_pass；生产cases.jsonl和后续workflow restore为WAITING_RECEIPT。下一次自然U26产生案例后回读文件、case key/revision与后续workflow恢复；不手工写runtime-data或手动触发生产。
 - current_task=U28 10:47 watchdog回执；next_task=10:50回读，之后等待自然U26新案例并验证restore；waiting_tasks=U28 receipt、#76 freshness契约、#77生产cases.jsonl及restore；blocked_owner_actions=目前无，生产合并/配置仍需审批。
+
+
+## 2026-12-25 16:20｜小艺工作模式：全盘断点复核与跨系统经验
+
+### 复核证据
+- 当前小艺main `d144bfd71369099460d3bd0bdf15070fc773aac2`；runtime-data `6101f3f31bc1a9cd1cc5eee88bf7c8759255cd87`；schedule Run `51751870745` / Job `159986407216`实际checkout SHA与workflow head均为`d144bfd71369099460d3bd0bdf15070fc773aac2`。
+- 运行工作流成功完成162文件、18.0MB runtime-data快照回传；U14全市场快照覆盖5584只，U21写入10条观察；watchdog catchup为daily/close。U28没有当日prelayout receipt，latest仍为12-24，SQLite blob不变；因此U28业务成功、当日快照新增行数和跨workflow恢复均不能宣称通过。
+- U26生产cases.jsonl仍未进入runtime-data；PR #77候选测试不能替代生产生成/后续workflow恢复。
+- PR #76–#79精确HEAD CI分别为76/66/76/76 tests OK；全部Open/未合并。#78仅单只茅台单时点支持成交量手数假设；跨板块契约仍UNKNOWN。
+
+### 豆包T1–T5的现状分层
+- T1 U28自然schedule与跨workflow SQLite验收：WAITING_RECEIPT。
+- T2 watchdog生产者先行PR #56：候选测试已过，Draft/未合并/未生产验收。
+- T3 PR #51/#55：候选测试已过，仍依赖#42父线，Draft/未合并。
+- T4 多AI协作：协议与比较候选存在，但Doubao身份、独立会话、accepted/started receipt、read-only ACL和research runner未验证；不伪造第二模型调用。
+- T5 中央协调评估：PR #136仅文档候选，必须保持只读协调层，不升级为中央门禁/评分/交易决策。
+
+### 通用学习规则（本轮复核确认）
+1. 每次续接同时读取当前main、运行分支、runtime-data和任务看板；历史回执只用于定位，不能替代当前SHA。
+2. 对自动化严格分层：workflow event → job/steps → 实际checkout SHA → 单元receipt → runtime-data commit → 下一workflow restore。任一层缺失，只能标明该层WAITING，不得向下推断成功。
+3. 回执等待先登记`current_task/next_task/waiting_tasks/blocked_owner_actions`，然后并行推进无依赖任务；不重复空等。
+4. 只在确实拥有证据时写明行数、数据日期、写入量；SQLite二进制未解读时明确行数UNKNOWN。
+5. PR依赖链先看父线当前SHA和文件重叠；测试成功、mergeable和文档完成都不等于合并/生产上线。
+6. 跨AI来源必须保留来源归属；没有可验证会话身份和接受回执，不把用户提供的豆包任务记录说成已调用豆包。
+7. 每次完成一项都同步更新小艺PROGRESS/概览、自学习记录和关联Issue，再逐项回读；等待项不得阻塞独立任务。
+
+### 下一阶段任务
+- 首要：U28自然prelayout生产receipt与U26 cases.jsonl/restore闭环；不手动替代自然schedule。
+- 并行：#76–#79按依赖顺序完成独立Review和生产验收准备；#78取得科创板/深市同时间样本；#42/#56父子分支按当前main重核。
+- 全局学习：以ai-cloud-workstation当前main `5dc0ac3bf0de3d886be9a0e222620332af6e3414`为准，canonical task index仍是12-24快照且inventory_complete=false；PR #105/#114为旧候选，优先审查当前#137/#139/#150/#151的依赖和最新SHA。
