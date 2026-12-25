@@ -1134,3 +1134,12 @@
 - 功能/测试HEAD `e38a19159d4138c65b90dd73078a412327963791`，Run `51822756648` / Job `160213292244` SUCCESS，208 tests / OK；后续只同步文档。
 - 旧PR #94 helper-only分支已关闭superseded；PR #116已关闭，不再推进。U23-U25复盘字段、U28发现元数据经端到端测试确认保留。
 - 本次只改变共享池发布净化，不改变策略/评分/单元调度/生产cron/通知/Secret/Runner权限；U08共享池发布明确拒绝，U08自身运行不受影响。
+
+
+## 2026-12-26｜U27异步通知静默窗口修复候选（PR #67刷新）
+- PR #67已刷新到最新main；U27继续生成盘中/收盘简报，只有normal、非replay、显式opt-in且统一市场通知窗口开放时才入队。
+- worker、QQ SMTP、PushPlus、公众号发送入口均二次检查`core.clock.is_market_notification_window()`；非交易日/盘前/午休/盘后/unknown静默，队列保持queued，不写attempt。
+- 统一事实日期优先级与PR #105一致：payload.fact_date→fact_ref.data_date→payload.data_date；旧事实不入队。
+- U27纳入intraday group并包含U28预布局摘要；U27报告仍保留fresh/stale/unknown来源分区。
+- 测试新增quiet-window defer、provider直连静默、U27安静时仍生成报告、事实日期优先级；当前精确HEAD CI待回执。
+- worker schedule、Secret、仓库变量仍default-off；本PR保持Draft，未经用户单独批准不合并/启用生产cron。
