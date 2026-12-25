@@ -456,3 +456,9 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - Actions Run 51803421903 / Job 160151680235，event=pull_request，unit-tests SUCCESS；checkout、历史证据staging、unittest discover步骤均SUCCESS。
 - 此后仅同步本段进度文字，不改代码/测试/工作流；若后续再改上述文件，必须重新绑定新HEAD验证。
 - PR #97 Open、未合并；CI通过不代表生产schedule/真实行情/afterhours验收通过。
+
+
+## GATE-003｜force参数绕过normal生产保护（2026-12-25）
+- 现象：workflow允许normal + force=true，run_group会跳过交易日保护并向单元设置ignore_phase，可能写生产库。
+- 修复候选：仅允许mode=test使用--force；normal + force在ensure_dirs和单元启动前拒绝。
+- 回归：断言SystemExit(2)且ensure_dirs未调用；待PR #97新HEAD CI。
