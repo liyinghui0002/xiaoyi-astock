@@ -1282,3 +1282,5 @@ U26在已有推荐案例和后续表现追踪基础上，逐步扩展：
 - U26案例成熟度只汇总success/fail/pending计数，不导出symbol/name/reason/案例正文；U27 outbox只显示状态/计数，enabled保持false，不发送通知。
 - Artifact是每次运行的14日历天快照，不是单一跨日账本，也不等于14交易日。weekly merged-PR impact暂标UNKNOWN，未调用外部GitHub API。
 - 观察步骤`if: always()`且`continue-on-error: true`，不得阻断任何单元或改写业务结论。
+
+- 隔离边界：`mode=test`时跳过生产治理摘要，避免测试运行读取生产U26案例库/共享事实；normal模式观察步骤仍为`if: always()`和`continue-on-error: true`。
