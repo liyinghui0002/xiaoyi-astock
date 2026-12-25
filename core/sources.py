@@ -109,7 +109,9 @@ def tencent_quotes(symbols: list[str]) -> dict[str, dict[str, Any]]:
                     "open": float(f[5]), "prev_close": float(f[4]), "price": float(f[3]),
                     "high": float(f[33]), "low": float(f[34]),
                     "change_pct": float(f[32]),
-                    "volume": float(f[6]) * 100,          # 手 -> 股
+                    "volume": float(f[6]) * (1 if str(f[2]).startswith(("688", "689")) else 100),
+                    "volume_unit": "share",
+                    "volume_source_unit": ("share" if str(f[2]).startswith(("688", "689")) else "lot_100_shares"),
                     "amount": float(f[37]) * 10000,       # 万 -> 元
                     "turnover": float(f[38]) if f[38] else 0.0,
                     "mktcap": float(f[45]) * 100000000 if f[45] else 0.0,   # 亿 -> 元
