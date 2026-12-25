@@ -14,6 +14,7 @@ on:
       - "units/u27_display.py"
       - "tests/test_u27_stale_date_priority.py"
       - "tests/test_afterhours_completion_quality.py"
+      - "tests/test_afterhours_liveness.py"
       - "ci/run_group.py"
       - "tests/test_u28_independent_schedule.py"
       - "units/u10_announcement.py"
