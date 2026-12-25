@@ -959,3 +959,6 @@
 ### 文档同步与审计边界更新
 - docs/deployment.md已同步normal/test/force语义：test闭市可运行，test dispatch跳过生产runtime-data restore/save与reports提交，normal+force拒绝；生产cron与Runner未改。
 - 本轮已逐份回读全部7个workflow文件；静态workflow入口/checkout/mode/权限核对已完成。仍待动态cron路由边界测试、28单元所有缺事实降级路径逐项负例、生产自然schedule回执。
+
+
+- GATE-010：确认U17仅在竞价窗口运行属于合理单元专属业务边界，不是全局门禁；闭市test组中可返回本单元skipped，不得阻断其他单元。新增不调用实时行情的闭市局部skip回归测试。
