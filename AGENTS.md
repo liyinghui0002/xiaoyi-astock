@@ -69,3 +69,10 @@
 - 14交易日回执保留窗口必须逐日调用calendar.status()，尊重force_open/force_closed override；不得只用静态list_trading_days忽略override。
 - 任一日期状态unknown、年度日历缺失、或工作日休市未由workday_closed/override解释时，回退30自然日，不得提前剪枝。
 - test/replay、symlink、越界路径和U08私有数据不进入runtime-data。
+
+## 公共CI回执持久化安全规则（2026-12-26）
+
+- runtime-data为公开持久化边界；CI回执必须先按字段白名单净化，再写入快照。禁止原样复制error/cleanup_error正文、URL query/token、绝对路径、任意嵌套payload或U08 receipt。
+- 仅保留watchdog和审计需要的状态、时间、组/单元/run_id、coverage、consumed_fact_ids、error_present/type/frame等字段。
+- scheduled-run artifact只上传净化后的治理摘要，不上传raw ci_*.json；治理观察步骤必须continue-on-error。
+- G2跨日账本必须消费滚动14交易日窗口；历史run_id未知时写UNKNOWN，不得用当前workflow id填充历史记录。
