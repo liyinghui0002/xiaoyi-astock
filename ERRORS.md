@@ -567,3 +567,11 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - **补强**：新增四项隔离回归，只增加测试，不改Runner实现。
 - **验证**：PR #112 HEAD `ae8e8abbcb1c82e98fefd5843a72fe5efbddb6db`，Run `51819382704` / Job `160202504350` SUCCESS，195 tests / OK；merge `9f75404fd7400184a22222dd63ce7e0123ca9467`。旧PR #99已duplicate关闭。无生产调度或业务运行变更。
 - **防复发**：测试真实回执状态/字段，不为迎合夹具修改产品契约；分别覆盖insufficient_data、constructor error、close error、not_implemented。
+
+
+## E-119｜多窗口并行分支重复认领与共享文件冲突（2026-12-26）
+- **现象**：多个开放PR覆盖同一业务修复：#90/#105同一U27 stale来源；#98/#108同一U26案例去重；#99/#112同一Runner隔离回归；#109/#110同一G1/G2治理观测。另有#89/#96共享`ci/run_group.py`和test workflow；#89/#111重复提交15:45 cron。
+- **根因**：分支创建前未统一核对canonical claim ledger、开放PR、当前base/head与共享文件写入范围；旧分支没有在刷新分支成功后及时标记duplicate。
+- **处置**：保留刷新且基于当前main的版本：#105/#108/#112已合并；#90/#98/#99/#109关闭duplicate。#110保留唯一G1/G2候选；#89/#96作为一条共享入口整合线；#111保持未批准候选。
+- **防复发**：每次动手前先读全蓝图/进度/错误/部署并枚举开放PR/分支/最近提交；正式claim先检查租期和写入scope；同一任务唯一主写分支；共享文件按依赖串行整合；刷新PR成功后及时关闭旧duplicate；没有其他Agent真实accepted/started回执不声称对方已接单。
+- **权限边界**：不为消除PR数量而强行合并；未经用户明确批准，不新增生产cron/Secret/Runner权限/外部触发器；不读取U08私有数据。
