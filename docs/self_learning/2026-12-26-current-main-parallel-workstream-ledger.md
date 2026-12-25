@@ -142,3 +142,77 @@
 - PR #110旧候选已关闭未合并；只读manifest/summary与跨14交易日账本由main commit `14e2a9e3857bafe05b1dcbced018058e3ee70edf`纳入。
 - 功能/测试HEAD `eba10d975498c54f98a4a8c686f904005e0db26e` Run `51826455677` / Job `160225050842` SUCCESS，243 tests / OK；另一次Run `51826484457`亦SUCCESS。
 - manifest audit和scheduled-run summary步骤均continue-on-error；不改变现有cron、不增加Runner权限、不阻断业务；只上传净化后的governance-observation artifact。
+
+
+## 2026-12-26 22:30Z｜Watchdog/live smoke合并整合候选
+- 新整合分支 `gpt/watchdog-live-smoke-refresh-20261226` 基于当前main `60fad9ab91aa405b1891e1dc9e2535cefdc8caed`，将PR #89的分组回执完整性/U14优先顺序与PR #96的可选live smoke/POOL_TEST隔离合并为单一工作流。
+- 明确剔除PR #89/#111的15:45生产cron；不改scheduled-run.yml cron，不更改Secret/Runner权限/策略参数。
+- PR #96的`--group all` normal拒绝保护已加入；临时live-observation workflow checkout改为`github.ref_name`，使用workflow自身代码；live smoke只运行test模式、POOL_TEST、排除U08，普通闭市测试不依赖它。
+- PR #89/#96仍保持原Open，待PR #122 CI成功并审查后再关闭为superseded；PR #111保留为未批准cron候选，不合并。
+- PR #121修复calendar watcher import路径：244 tests CI成功，PR仍Open；代码/测试回执与后续文档同步分开记录。
+
+
+## 2026-12-26｜全小艺模式断点续接增量（当前会话）
+
+### 重新确认的任务认领
+- 跨仓canonical claim：`gpt-xiaoyi-full-parallel-resume-20261226-2213z`；owner/executor=GPT；ai-cloud-workstation `governance/active-task-index.json`在22:26Z快照中记录该claim有效至00:13Z。后续继续操作前仍需重新核对租期和写入scope。
+- 当前唯一小艺业务源码主仓：`liyinghui0002/xiaoyi-astock`；本轮main基线：`60fad9ab91aa405b1891e1dc9e2535cefdc8caed`。控制仓、实际Runner和runtime-data位置继续按`docs/cross-repository-architecture.md`逐项识别，不凭仓库名推断。
+
+### 并行线更新
+| 线 | 最新证据 | 当前状态/下一步 |
+|---|---|---|
+| Calendar watcher入口 | PR #121 HEAD `cc6b877a8c52e36e863a47bbe6a1df835609d588`；Run `51856734799` / Job `160322035822`；244/244 SUCCESS，直接脚本入口测试通过 | PR Open未合并；合并后等待自然schedule验证真实交易所站点访问 |
+| Watchdog + optional live smoke | PR #122基于main `60fad9ab91aa405b1891e1dc9e2535cefdc8caed`；分组回执完整性、U14 best-effort顺序、`--group all` test-only、POOL_TEST隔离；明确不含15:45 cron | PR唯一整合分支；旧#89/#96不再单独扩展，待#122审查/合并后再关闭superseded |
+| Live-smoke restore callee隔离 | 代码/测试HEAD `fdbad355c835b75752233323fd07ba96b172f3a7`；Run `51857464180` / Job `160324404304`；261/261 SUCCESS，显式生产路径与POOL_TEST/POOL别名两项负例通过 | 其后新增CLI显式生产路径拒绝测试，代码/测试HEAD `6bc404c0d68949c23de6185ab731d17e2d2ffcae`；最新HEAD CI待回执，不继承旧261/261 |
+| G1/G2治理观测 | PR #120已合入；manifest 28 units、0 errors、19 warnings；观察步骤continue-on-error | 不重复推进旧PR #110；G3生产消费事实回执仍待独立审计 |
+| U27通知 | PR #67保留default-off；尚缺统一通知窗口保护的已验收实现 | 仅可继续做不启用外发的代码/测试；不设置Secret、不启用worker/provider、不改收件范围，生产发送需Owner单独批准 |
+| 15:45 afterhours cron | PR #111候选 | 未获Owner单独批准，不合并、不启用、不以外部workflow_dispatch替代 |
+
+### 本轮新发现与修复
+- E-125：watchdog组级done不等于组内每个预期单元都有有效终态回执；PR #122按单元回执核验，partial作为质量警告终态，缺失/failed重试。
+- E-126：calendar watcher直接执行脚本时`sys.path[0]`指向`ci/`，导致找不到`core`；PR #121在脚本入口加入仓库根目录，244 tests验证。
+- E-127：`restore_market_universe(target_pool)`原先只靠默认`POOL_TEST`和调用方传参，没有在callee强制隔离；现在强制`POOL_TEST != POOL`且目标路径必须解析后严格等于`POOL_TEST`。发现的是接口可被误用的风险，没有证据表明生产池曾被该函数写入。
+- E-127测试扩展：显式传入生产池拒绝、POOL_TEST误配置为生产POOL拒绝、CLI传入生产路径时在git fetch前拒绝；最新CLI负例已写入候选，等待最新HEAD CI。
+
+### 同步与验收边界
+- 已同步PR #122分支的`AGENTS.md`、`ERRORS.md`、`PROGRESS.md`、`README.md`、`docs/blueprint.md`及本台账；错误档案新编号E-125/E-126/E-127。
+- 当前PR #122最新分支HEAD以GitHub回读为准；截至本条写入前，PR基于main 38 ahead / 0 behind，尚未合并。
+- 不改生产cron、Secret、Runner权限、通知配置、策略参数、交易决策或U08私有数据；未执行真实行情烟测；PR #121/#122均未合并。
+- 沙箱/单元测试通过只证明精确候选HEAD；calendar watcher真实自然schedule、live smoke真实市场源质量、生产runtime-data自然回读仍分别独立验收。
+
+
+## 2026-12-26｜Watchdog反向时序与重复回执二次审查
+
+- 对PR #122的候选`catchup_plan()`做反向时序审查后，发现初版仍存在false-green：较早complete后若较晚attempt失败，`ran`只保留较早成功；此外重复unit_id会被dict comprehension后值覆盖。
+- 已在唯一整合分支修正：按每个group最新attempt记录complete/failed；最新失败/不完整覆盖旧成功，后续最新成功可解除；重复unit_id直接判不完整。
+- 新增测试：`test_latest_incomplete_attempt_supersedes_earlier_complete_group`、`test_duplicate_unit_receipts_cannot_hide_a_failed_receipt`。
+- 最新watchdog代码/测试HEAD `7408ad3d10faaa9e874f2068323dad87011eea64`，精确HEAD CI待回执。之前259/259、261/261分别属于旧HEAD，不能继承。
+- 这次是对既有候选的二次修复，不另开分支/PR；AGENTS、ERRORS、PROGRESS、README、蓝图均已同步最新尝试语义。生产cron/Secret/权限/策略/U08均未改。
+
+
+## 2026-12-26｜PR #121/#122最终精确HEAD回执同步
+
+- PR #121 calendar watcher：代码/测试HEAD `cc6b877a8c52e36e863a47bbe6a1df835609d588`；Run `51856085673`/Job `160319943720`与Run `51856734799`/Job `160322035822`均SUCCESS，244/244；直接脚本入口测试通过。PR仍Open、未合并。
+- PR #122 watchdog/live smoke：最终代码/测试HEAD `7408ad3d10faaa9e874f2068323dad87011eea64`；Run `51857819979`/Job `160325533344`SUCCESS，264/264；latest-attempt supersession、duplicate receipt rejection、CLI restore target rejection、POOL_TEST alias rejection均通过；manifest 28 units、0 errors、19 warnings。
+- PR最新HEAD以实时PR元数据及跨仓任务索引为准；已测试代码/测试HEAD之后仅同步6个文档文件，compare确认无代码/测试/workflow变更。PR base仍是main `60fad9ab91aa405b1891e1dc9e2535cefdc8caed`，PR Open未合并。
+- #89/#96继续作为被#122整合的旧共享文件候选，不再各自改写；待#122审查/合并后按替代关系关闭。#111 15:45 cron未经Owner单独批准不得合并/启用；#67通知外发仍default-off且本轮未配置Secret/渠道。
+- 自然schedule/真实市场/生产回执仍独立待验：PR #121合并后需自然schedule验证公告源；PR #122 live smoke尚未执行；runtime-data自然跨日save/restore回读仍待下一自然周期。
+
+
+## 2026-12-26｜通知时间接口是否被利用的主线核查
+
+- 回读main `core.clock.is_market_notification_window()`确认查询函数存在；回读main `units/u27_display.py`确认U27只生成简报、不主动外发；`ci/process_notifications.py`、通知worker和对应workflow在main均不存在；PR #67为closed/unmerged。
+- 结论不是“通知接口已经接通”，而是`NOT_CONNECTED_BY_DESIGN`：目前没有生产sender调用方，所以helper无生产调用点符合当前“不主动外发”的主线边界。
+- 旧PR #67候选worker未调用该helper，曾被指出会绕过盘前/午休/盘后/日历unknown静默规则；不恢复、不启用、不配置Secret。
+- 未来获Owner批准建立sender时，必须在每次provider调用前调用统一时间口；窗口关闭或unknown时保留queued、不写失败attempt、不切fallback。
+- 交叉核验的其他实际调用链：`UnitBase.run()`→`pool.publish()`→`safe_public_payload()`；`scheduled-run.yml`→`ci/snapshot.py restore/save`与`ci/governance_summary.py`。这些接口已有实际调用路径，不重复建设。
+- 本项已同步AGENTS、ERRORS E-128、PROGRESS、README、蓝图和本台账；没有新增通知sender或真实外发动作。
+
+
+## 2026-12-26｜PR #124 U15 offhours终态与回放时间边界
+
+- PR #124在U15第二轮审查中发现E-129：历史周末offhours_context已成功读取，但当日指数/RSS为空时旧has_data忽略历史上下文并返回insufficient_data，导致watchdog可能重复补跑。
+- 已在PR #124唯一分支修复：offhours_context计入has_data；仅有历史上下文时返回partial终态。测试 `test_saved_offhours_context_counts_as_data_when_current_sources_are_empty` 通过。
+- 回放边界核查：`sources.global_news → core.httputil.fetch → active ReplayContext.fetch_text`，历史模式不走live网络；fixture缺失或source_available_at/collected_at晚于as_of会拒绝。新增 `test_replay_blocks_live_rss_and_future_source_fixtures` 通过。
+- 精确代码/测试HEAD `239afed82022b992fec38dac93c15c8d0c169c86`；Run `51859209068` / Job `160329983681` SUCCESS，252/252；manifest 28 units、0 errors、19 warnings。后续只追加PR内学习文档，代码/测试SHA不变。
+- PR #124仍Open未合并；真实RSS自然global_collect回执待下一自然周期。PR #124与PR #122共享 `.github/workflows/test-pre-layout.yml`，合并前需按顺序refresh/rebase保留双方触发分支和paths；不得在未刷新时覆盖对方工作。
