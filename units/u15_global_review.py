@@ -1,9 +1,10 @@
 """U15 盘前外部市场回顾单元（v2 重建版）。"""
 from __future__ import annotations
 
+from datetime import date
 from typing import Any
 
-from core import sources
+from core import calendar, sources
 from core.clock import market_context, now_iso
 from core.unit import UnitBase
 
@@ -29,10 +30,11 @@ class U15GlobalReview(UnitBase):
             return {"status": "insufficient_data", "boxes": {}, "coverage": {"indices": 0},
                     "notes": {"reason": "外盘接口返回空"}}
 
-        # 周末/闭市采集仍保存到U15自己的SQLite；下一交易日再随盘前输出给U27展示。
+        # 周末/闭市快照只在“已知休市”时记录；日历未知不能伪装成休市。
         time_context = market_context()
+        trade_day_status = time_context.get("trade_day_status")
         offhours_history = self.store.get_kv("offhours_global_context", []) or []
-        if not time_context["trade_day"]:
+        if trade_day_status is False:
             snapshot = {
                 "collected_at": now_iso(),
                 "market_trade_day": False,
@@ -44,6 +46,22 @@ class U15GlobalReview(UnitBase):
                 offhours_history.append(snapshot)
                 offhours_history = offhours_history[-10:]
                 self.store.set_kv("offhours_global_context", offhours_history)
+
+        # 只在采集日期之后的第一个A股交易日展示；保留历史，不让旧周末快照天天重复进入U27简报。
+        offhours_context = []
+        if trade_day_status is True:
+            today = str(time_context.get("now") or now_iso())[:10]
+            for item in offhours_history:
+                collected_at = item.get("collected_at")
+                if not isinstance(collected_at, str) or len(collected_at) < 10:
+                    continue
+                try:
+                    next_day = calendar.next_trading_day(collected_at[:10])
+                except (TypeError, ValueError):
+                    continue
+                if next_day is not None and next_day.isoformat() == today:
+                    offhours_context.append(item)
+
         avg = sum(x["chg_pct"] or 0 for x in idx) / len(idx)
         if avg >= p["strong_up"]:
             tone = "偏暖"
@@ -67,12 +85,13 @@ class U15GlobalReview(UnitBase):
             watch.append({**item})
 
         coverage = {"indices": len(idx), "avg_chg_pct": round(avg, 2), "tone": tone,
-                    "market_trade_day": time_context["trade_day"],
-                    "offhours_context_saved": len(offhours_history) if not time_context["trade_day"] else 0}
+                    "market_trade_day": trade_day_status,
+                    "offhours_context_saved": len(offhours_history) if trade_day_status is False else 0,
+                    "offhours_context_published": len(offhours_context)}
         return {"status": "success", "boxes": {"raw": raw, "watch": watch},
                 "coverage": coverage,
                 "publish": {"kind": "global_review", "tone": tone,
                             "avg_chg_pct": round(avg, 2),
                             "indices": [{"name": x["name"], "chg_pct": x["chg_pct"]} for x in idx],
-                            "offhours_context": offhours_history if time_context["trade_day"] else []},
+                            "offhours_context": offhours_context},
                 "notes": {"tone": tone}}
