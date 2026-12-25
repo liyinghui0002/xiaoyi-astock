@@ -110,3 +110,10 @@
 - PR #67通知worker仍关闭/未合并。main当前U27只生成简报、不主动外发；本轮quiet-window worker代码/测试仍是关闭分支候选，不进入main。永久规则已写入AGENTS/blueprint/self-learning：worker和每个provider sender复核统一市场通知窗口；窗口中途关闭退回queued；schedule/Secret/收件范围需Owner单独批准。
 - PR #115公共池递归净化已合并，PR #114 U23-U25复盘层已合并；PR #94/#95/#116关闭superseded。
 - PR #110仍需刷新main并确认scheduled-run.yml只读生产观察步骤是否获授权；PR #89/#96共享Runner链仍未整合；PR #111 15:45 cron未批准。
+
+
+## PR #94/#95历史父子关系核对更正
+- PR #95文件清单仅包含U23/U24/U25单元、专项测试、蓝图/进度和测试workflow；它曾合并到PR #94分支（merge `61e111741b9b7d7d213491264924245bf6372936`），但PR #94最终关闭未合并main。
+- PR #114随后从旧PR #95选择性移植U23-U25到最新main并合并（201 tests / OK）。
+- PR #94自身文件清单仅有`core/pool.py`、公共池测试、测试workflow和PROGRESS；它只加了helper，未接入canonical publish。该缺口现由PR #115递归净化合并解决（208 tests / OK）。
+- 因此不应把PR #95描述成包含U13/U14/core/sources改动；这两条PR的实际文件范围如上，旧父线其他PR需单独审查。
