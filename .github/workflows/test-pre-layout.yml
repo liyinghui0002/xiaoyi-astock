@@ -28,6 +28,12 @@ on:
       - "ci/snapshot.py"
       - "ci/receipt_progress.py"
       - "tests/test_receipt_progress.py"
+      - "units/u13_fund_flow.py"
+      - "units/u14_market_feed.py"
+      - "tests/test_u13_fund_flow.py"
+      - "tests/test_u14_market_feed.py"
+      - "tests/test_eastmoney_stock_moneyflow.py"
+      - "tests/test_fetch_json_isolation.py"
       - "tests/test_unit_evidence_staging.py"
       - ".github/workflows/test-pre-layout.yml"
 
