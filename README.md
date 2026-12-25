@@ -241,3 +241,4 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - 不改评分、策略、生产调度、runtime-data或U08私有数据。验证状态以PR #85精确HEAD的Actions回执为准。
 
 - U27陈旧来源分区展示已从旧父线PR #86移植到当前main分支候选PR #90（`gpt/u27-stale-source-separation-mainline-20261225`）；原#86的142项CI回执仅作历史证据，新候选以精确HEAD CI为准。
+- PR #90 U27当前main刷新候选：精确HEAD `1eeef52d6f4583c3645f447845bbf2b7224ecd03` Run `51792428761` / Job `160116683035` SUCCESS，142 tests OK；fresh/stale/unknown分区回归通过，Open未合并，待独立Review。
