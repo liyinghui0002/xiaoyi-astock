@@ -796,3 +796,25 @@
 
 ### 安全边界
 - 本轮未合并PR、未修改生产策略/阈值/Cron/Secret、未启用真实通知、未访问U08私有持仓；PR #75仍为文档候选分支。
+
+
+
+## 2026-12-25 10:36｜#76/#79 afterhours防假绿补强已落地候选分支
+
+### PR #76（主维修分支）
+- 最新HEAD：`5ecb7212d24ddcfdf71bff90bf44bdda5680a569`。
+- 修改：`ci/run_group.py` 将UnitBase.run返回的run_id带入组receipt；afterhours验收要求每个必需单元receipt.run_id与shared_pool/outputs/{unit}/latest.json.run_id一致，并要求latest包含published_at。
+- U27：`units/u27_display.py` 每个简报章节增加source unit、published_at、data_date、fact_date、run_id、stale_input；缺失事实日期明确写UNKNOWN/stale_input=unknown，并将source_sections写入U27 latest payload。
+- 新增4项测试：receipt/latest run_id不匹配、缺失run_id、缺失章节元数据、UNKNOWN事实日期显式标记。
+- 精确CI：Run `51710319692` / Job `159852681170` SUCCESS，74 tests OK。
+
+### PR #79（共享helper同步）
+- 最新HEAD：`653e791b4fabbccb4263404f26765e5f9ccb3801`。
+- 将同一run_id绑定与U27章节source freshness实现移植到G3分支；保留原有consumed_facts/error_type/error_frame回执字段；新增同一组afterhours负例测试。
+- 精确CI：Run `51710488876` / Job `159853227955` SUCCESS，74 tests OK。
+- #76与#79共享run_group helper，后续集成以#76实现为先，避免重复引入旧helper；两条分支当前仍Open/未合并。
+
+### 仍需验收
+- #76/#79的CI仅证明候选HEAD；还需真实afterhours业务receipt验证、生产runtime-data回读和U27章节来源实际覆盖情况。
+- #78腾讯minute/query当前单个茅台样本（09:55）显示raw cum_volume=4576、cum_amount=698,464,089、price=1525；按cum_volume×100换算得到VWAP约1526.36，与价格接近。此为单只证券单时点样本，不构成全板块单位契约；科创板样本仍待可访问数据核对。保留单位假设与UNKNOWN/离群保护，不据此放宽生产逻辑。
+- 10:40 U28自然调度复核仍按预约执行；10:50维修接力复核继续处理独立事项。等待回执期间不停止代码审查与文档同步。
