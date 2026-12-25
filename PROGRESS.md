@@ -588,3 +588,63 @@
 - **PR #75**：README/PROGRESS/学习文档同步PR当前也与main冲突；本轮已直接将最新整合事实写入main的README与本文件，后续需整理PR分支，避免重复覆盖或重复合并。
 - **生产验证边界**：查询merge SHA `54c78a154a135ad7b135168c9a7794a649bb9eff` 未发现对应Actions workflow run；CI通过和代码合并均不等同真实afterhours生产回执。
 - **本轮文档回写规则**：以main为权威状态；每次代码/PR状态变化后同步README总览、PROGRESS进度和ERRORS问题经验，写后回读三份文件及Blob SHA。PR分支冲突不作为停止其他独立工作或不更新主线文档的理由。
+
+
+
+---
+
+## U26正式案例跨 workflow 快照持久化｜2026-12-25（当前 main 追平候选）
+
+- 将既有 PR #62 的独立代码/测试差异重新基于当前 main `9e456c458e20e2417fabc6244d5cd32302fb9c8e`建立分支 `gpt/u26-case-persistence-current-main-20261225`；只移植 `ci/snapshot.py`、快照 workflow、隔离测试与案例持久化说明，未携带旧父线历史。
+- 保留当前 main 的 ERRORS/PROGRESS 内容；追加 U26 E-106 案例持久化记录。原 PR #62 历史精确代码/测试 Run `51579264133` / Job `159416941862`（53 tests）仅作历史证据，新分支仍需重新跑精确 HEAD CI。
+- 状态：`branch_candidate`；runtime-data 尚无正式 `cases.jsonl` 可供生产回读，跨 workflow 生产闭环未验收。
+- 不手工写生产 runtime-data，不改 U26 业务规则/阈值/候选箱/调度，不访问 U08 私有持仓。
+
+
+## OPS-RECEIPT-001｜回执验收与独立任务并行推进调用口（2026-12-25 current-main candidate）
+
+- 在U26快照候选分支上同时纳入既有PR #71 的独立回执工具、回归测试和学习规则，避免两个PR分别修改同一个 `.github/workflows/test-pre-layout.yml` 造成冲突。
+- `ci/receipt_progress.py` 将 acceptance_met 严格要求为 boolean；回执验收后输出核验关闭/同步动作，未验收时记录缺口，并明确独立任务继续推进。
+- workflow paths 同时登记 `ci/snapshot.py` / `tests/test_snapshot_stage.py` 与 `ci/receipt_progress.py` / `tests/test_receipt_progress.py`；由同一CI入口覆盖两个互不阻塞的基础设施测试。
+- 状态：当前main追平分支候选；新HEAD须由Actions重新测试。PR #71旧分支仍为历史候选，不得单独合并其同路径旧workflow文件。
+
+
+### OPS-RECEIPT-001候选首次CI失败与修复回执｜2026-12-25
+- 首次合并测试Run `51690949372` / Job `159788968397`：60 tests，7 failures，全部集中在 `test_acceptance_must_be_a_json_boolean`，旧版 `ci/receipt_progress.py` 未拒绝字符串/数字/null/list/object。
+- 根因：目标分支原有 `ci/receipt_progress.py` 已存在，初次迁移误按新增文件处理，导致旧文件未被覆盖；并非测试本身或U26快照代码失败。
+- 已改为按现有文件Blob SHA更新为严格布尔实现（源Blob `916bc220a1ef24edb8bfb413d5c079bad78630b9`），并同步更新学习规则；新增 workflow 注释触发当前合并分支重新执行CI。
+- 状态仍为 `branch_candidate`，待重新运行后的精确HEAD CI；失败Run保留，不删除、不覆盖历史。
+
+
+### U26快照 + OPS-RECEIPT-001合并候选精确CI回执｜2026-12-25
+- 修复迁移遗漏：严格布尔实现已写入既有 `ci/receipt_progress.py`，并回读确认；旧失败Run `51690949372` / Job `159788968397`保留为根因证据（60 tests / 7 failures）。
+- 修复后精确HEAD `2f7361fce0a5b0206c4eda4ddf13466f59a6968f`：Run `51691083108` / Job `159789402749` SUCCESS，日志回读 `Ran 60 tests`，未出现FAILED。
+- 当前仍是候选分支，缺独立Review与生产U26正式cases.jsonl跨workflow恢复回执；不把CI成功写成生产验收。
+
+
+
+## 2026-12-25 10:38｜U26 cases.jsonl跨workflow恢复测试与回执接力字段
+
+- 新增端到端隔离测试：从U26生产cases.jsonl经snapshot._stage进入临时runtime-data Git分支，再在全新工作目录调用snapshot.restore，断言同一case内容恢复；同时断言test/cases.jsonl与U08私有目录未进入恢复快照。
+- 精确HEAD `8ccad20236950c916a5a47eded2502a11a50ebf5`：Run `51710692340` / Job `159853895106` SUCCESS，61 tests OK。
+- 另将OPS-RECEIPT-001 dispatcher改为必须提供next_action；等待状态必须同时提供next_check与fallback_route，缺字段即拒绝生成计划。当前dispatcher/test代码提交为 `5e7ab6f99e0c94277c779af8e4743d3f5f0b24a7` / `b2f07c3654efe2c959b2560197ff7060610aa327`，随后修正测试输入的HEAD `9c670fb5fd9a4b482164b66f63595d679b0ac4b9` 正在触发CI；不得把前一条61/61回执当成此最新HEAD验证。
+- dispatcher仍是无外部副作用的计划生成器；调用方/自动化需消费next_action并继续派发，不能把“CLI有输出”写成平台全局自动接力已接通。
+- U26生产cases.jsonl跨workflow真实runtime-data恢复仍未验收；本次端到端为临时Git仓库测试，不手工写生产runtime-data。
+
+
+
+## 2026-12-25 10:49｜U26生产案例文件物化与test隔离
+
+- 复核发现U26在无新推荐案例时直接返回skipped，导致cases.jsonl从未创建；同时test模式此前复用同一cases.jsonl路径，存在测试污染生产案例文件的风险。
+- 已修复：normal模式先确保 `data/units/u26_learning/cases.jsonl` 存在（即使当前0条新案例也会物化空文件）；test模式改写独立 `cases.test.jsonl`，不会触碰生产文件。
+- snapshot白名单只包含生产cases.jsonl，不包含cases.test.jsonl；端到端测试确认下一工作目录恢复生产文件且排除test/U08目录。
+- 精确HEAD `de07c10dbdc2c383ae06f480295e3ef20762b045`：Run `51712033161` / Job `159858218475` SUCCESS，65 tests OK。
+- 边界：这证明候选代码和临时Git快照路径；生产runtime-data尚未自然生成并回读cases.jsonl，需等下一次真实U26运行/快照/下一workflow restore。未手工写生产runtime-data。
+
+
+
+## 2026-12-25 10:51｜空cases.jsonl快照回归补齐
+
+- 新增测试确认即使生产 `cases.jsonl` 是0字节，`snapshot._stage`仍会将其放入runtime-data快照，保证“无新案例”状态也可跨workflow保留。
+- PR77精确HEAD `72784b681bfaaee22eec4aa390c25faadf2422e5`：Run `51712289999` / Job `159859057159` SUCCESS，66 tests OK。
+- 生产cases.jsonl由U26 normal模式物化；test模式cases.test.jsonl不进入snapshot；真实runtime-data生产文件仍待下一次自然workflow回读。
