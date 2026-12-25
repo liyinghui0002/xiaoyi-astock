@@ -940,3 +940,10 @@
 - 已在PR #96分支将expected初始化前移到main入口，并新增`test_main_reports_public_unit_count_before_runner_failure_check`：mock隔离Runner返回失败，确认main可先输出公开单元数并进入明确失败回执，而非UnboundLocalError。
 - 修正后代码/测试HEAD `a2e7297349f9f190e1ab49d9778f5bad5e8ef065` 的Run `51809717766` / Job `160171644021` SUCCESS，日志确认145 tests OK；PR #96仍Open/未合并、落后main 2 commits，需在PR #97/#98 workflow改动整合后刷新父线、复验。
 - 安全边界：不运行真实生产单元，不修改生产cron/Secret/通知/评分；该烟测只允许mode=test，U08排除。详见`docs/self_learning/2026-12-25-pr96-live-test-entry-guard.md`。
+
+
+## 2026-12-26｜PR #96 live-market restore隔离修复候选
+- 复核发现旧入口把runtime-data的market_all事实恢复到生产`data/shared_pool`，违反mode=test隔离。
+- 修复：`ci.restore_market_universe()`默认目标改为`POOL_TEST`；`ci.run_all_market_live_test.py`显式传入`POOL_TEST`；新增回归确认只写test pool，生产shared_pool不创建/不修改。
+- PR #96功能/测试HEAD `4b51059166373ddaf2275bddc7659c95722e7399` Run `51826372068` / Job `160224790716` SUCCESS，146 tests / OK。
+- 当前PR仍基于旧main `4a7a1457`；temporary-intraday workflows的schedule/权限仍未获Owner批准，不合并/不启用，需先刷新main并拆分生产workflow。
