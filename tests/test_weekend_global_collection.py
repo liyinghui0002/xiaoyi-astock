@@ -43,6 +43,19 @@ class TestWeekendGlobalCollection(unittest.TestCase):
         self.assertEqual(code, 0)
         run_units.assert_called_once_with(["u15_global_review"], "normal", False)
 
+    def test_normal_unknown_calendar_does_not_globally_skip_group(self):
+        import sys
+        argv = ["run_group.py", "--group", "daily", "--mode", "normal"]
+        with patch.object(sys, "argv", argv), \
+             patch.object(run_group, "ensure_dirs"), \
+             patch.object(run_group, "market_context", return_value={"trade_day": False, "trade_day_status": None, "phase": "non_trading"}), \
+             patch.object(run_group, "run_units", return_value=[{"unit_id": "u03_old_leader", "status": "success"}]) as run_units, \
+             patch.object(run_group, "_finish") as finish:
+            code = run_group.main()
+        self.assertEqual(code, 0)
+        run_units.assert_called_once_with(["u03_old_leader"], "normal", False)
+        self.assertIsNone(finish.call_args.args[0]["trade_day_status"])
+
     def test_weekend_snapshot_is_saved_in_u15_private_store(self):
         unit = U15GlobalReview.__new__(U15GlobalReview)
         unit.store = _MemoryStore()
