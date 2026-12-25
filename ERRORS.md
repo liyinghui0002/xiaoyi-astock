@@ -591,3 +591,12 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - **修复**：`core.pool.publish()`调用`safe_public_payload()`；lifecycle box与非box公共摘要均递归白名单；U08 publish直接拒绝但不影响单元执行；非有限数值丢弃，JSON使用`allow_nan=False`。
 - **验证**：PR #115功能/测试HEAD `e38a19159d4138c65b90dd73078a412327963791`，Run `51822756648` / Job `160213292244` SUCCESS，208 tests / OK；之后仅同步文档。
 - **防复发**：安全净化必须覆盖canonical write path和所有嵌套dict/list；不能只测helper或顶层key；不得把U08私有持仓放进共享池；非有限数值必须拒绝。
+
+
+## E-110｜U27异步通知链路补充：统一市场时间静默窗口（2026-12-26）
+- **现象**：旧候选worker按5分钟schedule触发，虽有default-off opt-in，但process_outbox和底层provider发送函数没有复核统一市场时间；若变量被启用，盘前/午休/盘后/非交易日/日历unknown仍可能外发。
+- **根因**：仅有“是否启用通知”开关，没有把交易时间事实作为每条外发路径的第二重条件。
+- **修复候选**：U27入队、process_outbox、QQ SMTP、PushPlus、公众号发送入口统一检查`core.clock.is_market_notification_window()`；异常/unknown按静默处理；quiet-window保留队列、不写发送attempt。
+- **数据新鲜度**：build_fresh_events按PR #105相同优先级使用payload.fact_date→fact_ref.data_date→payload.data_date，旧事实不入队。
+- **验证**：mock交易窗口默认开放；新增quiet-window worker defer、所有provider入口不调用网络、U27安静窗口仍生成简报、事实日期优先级测试；当前精确HEAD CI待回执。
+- **未执行**：worker schedule保持未合并候选；未设置U27_NOTIFICATIONS_ENABLED，未读取/配置真实Secret，未触发真实外发。
