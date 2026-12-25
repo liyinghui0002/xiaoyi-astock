@@ -1214,3 +1214,12 @@
 - 下一自然检查点：**2026-12-25 18:27 Asia/Taipei（UTC 10:27）**，只读核对新的 `event=schedule`、真实group/catchup_plan/receipt和runtime-data HEAD；若出现U26 cases.jsonl，继续等下一条独立workflow验证同一cases文件与SQLite恢复。18:07检查未触发不是业务失败，也不暂停T1–T5其他READY工作。
 - T1–T5并行接力：继续#76 afterhours U14成员验收边界、#77生产cases持久化实现/测试审查、#78 U13/U14供应商单位与样本覆盖、#79事实血缘审查；外部Review/生产回执等待独立登记，不让U26等待阻塞其他任务。#76已有1条COMMENTED（6506562521）而非APPROVED；#77/#78/#79尚未见独立批准。
 - 安全边界：未手动dispatch/rerun，未合并PR，未改生产cron/策略/Secret/权限/通知，未写runtime-data，未访问U08私有持仓。
+
+
+## 2026-12-25 18:19 +08｜PR #77/#78独立审查新增安全与数据质量边界
+
+- PR #77 HEAD `b1f91a8d94faafb4bcdc4dee8243328d5afa5585`：COMMENT review `6506632832`指出snapshot._stage对U26 cases.jsonl的copy2默认跟随symlink，可能由U26白名单路径链接到U08私有文件而绕过目录排除。要求禁止symlink、resolve限制在单元目录内并补跨目录symlink负例。当前未修复/未合并。
+- PR #78 HEAD `5a40cf67d7a5bc1a7cc4c8eeddabcbf7531c32a0`：COMMENT review `6506630978`指出Eastmoney CNY与Sina provider_native_unverified历史记录可能跨日期混入同一窗口，聚合器不校验单位却可能标complete。要求拒绝/分组混合单位并补负例。当前未修复/未合并。
+- PR #76 COMMENT review `6506562521`仍待回应：afterhours组含U14，但消费者验收只检查U22/U23/U26/U27，需明确边界或补U14负例。
+- 三条均为COMMENTED，不是APPROVED或REQUEST_CHANGES。CI通过不替代Review及生产验收。
+- 生产边界不变：无runtime-data写入、无U08访问、无合并、无生产调度/策略/Secret/权限/通知变更。
