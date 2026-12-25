@@ -400,3 +400,12 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - runtime-data分支HEAD仍为 `930048a99ba263db0087b4a24e10429717968d7f`。U26 `latest.json`仍为2026-12-24 22:48:52（run_id `u26_learning-20261224224847-24fc85`，blob `dc29bbec7be670ecb11a4968ba84e9ffe2493f82`）；`events.jsonl`最后记录仍为12-24（blob `f68cf01c5b5332eb4622d1f103adebaa476519cf`）；`state.sqlite`存在（blob `0598500fa32bc1015de876fbfbb83529b937fff8`）；生产 `data/units/u26_learning/cases.jsonl`在runtime-data tree中不存在。未发生U26新写入，因此没有可供下一独立workflow验证的新增文件/SQLite快照；restore连续性保持未验收，而不是判为恢复失败。
 - **下一自然检查点：18:07 Asia/Taipei watchdog**（UTC 10:07）。到点后只读核对真实schedule event、workflow/job日志、实际group/catchup_plan、五单元业务receipt和runtime-data新HEAD；若U26产出cases.jsonl，再在其后的下一独立workflow检查restore文件与SQLite连续性。等待不阻塞T1–T5其他独立工作。
 - 边界：没有手动dispatch/rerun，没有合并PR，没有修改cron/策略/Secret/权限/通知，没有写runtime-data，没有访问U08私有持仓。
+
+
+## 2026-12-25 17:59 +08｜自然schedule缺失边界复核
+
+- 仓库元数据确认 `xiaoyi-astock` Public、default branch=main；`xiaoyi-scheduled-run` workflow id `462675744` 状态active，不是disabled。
+- 当日 `event=schedule` 仍只有8条自然运行，最新Run `51761559724`（17:16 Asia/Taipei）；17:47之后及17:59复核时均无新schedule事件。当前只能排除workflow被禁用，不能推断GitHub schedule平台根因、quota或权限根因；分类 `SCHEDULE_EVENT_NOT_OBSERVED / ROOT_CAUSE_UNKNOWN`。
+- runtime-data HEAD `930048a99ba263db0087b4a24e10429717968d7f`；U26 latest/events仍为12-24，state.sqlite存在，生产cases.jsonl不存在。未发生新U26产出，下一workflow restore无法验收。
+- Issue #74已追加本轮原始证据评论 `8062899218` 并回读。18:07 Asia/Taipei自然检查点已创建，Automation `6b2e3dd50b4881919fc9c0f6deca8973`；预约不是运行回执。
+- 未手动dispatch/rerun、未合并PR、未改workflow/cron/生产策略/Secret/权限/通知、未写runtime-data、未访问U08私有持仓。
