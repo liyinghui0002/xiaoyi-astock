@@ -428,3 +428,10 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - **回归测试**：`tests/test_store_raw_finding_write_count.py`覆盖首次raw返回事件ID且仅一条事件、重复raw不再计数/不重复写入。PR #85 merge `4a1172df523862d1811531ce605e71a2fe614749`；精确HEAD `62c65f27f4c6cac455308371b3eb8b770ee8b24b`，Actions Run `51788009855` / Job `160102560402` SUCCESS，141 tests OK，新增两项均执行通过。
 - **证据边界**：`written.total`统计的是SQLite新增事件，不是`cases.jsonl`文件行数。2026-12-25三轮隔离运行均为test mode，不能由此证明生产cases.jsonl跨workflow持久化；该生产验收仍独立待观察。
 - **防复发**：新增任何首次状态/事件写入逻辑时，同时断言返回ID、数据库行数、重复事件行为与运行回执计数；不能只验证SQL没有抛异常。
+
+
+## E-106｜临时盘中live test固定checkout旧分支（2026-12-25）
+- **现象**：两个temporary-intraday-live-observation workflow每5–10分钟运行，但固定checkout `gpt/p0-fact-lineage-20261222` SHA `3da7ff0232f31030d0d81514fb4f26e900fe0235`，比当前main落后三天；main没有对应run_all_market_live_test/restore helper。
+- **影响**：这些run虽使用真实公开market_all事实、mode=test、contents:read、U08排除、无生产DB/outputs，但只能验证旧分支，不能验证当前main。
+- **修复候选**：将两个workflow checkout改为`github.ref_name`；把隔离脚本和只恢复market_all事实的helper纳入当前main；all组仅允许test mode；公开单元数动态取registry。
+- **验证**：新增安全回归测试；合并前需在PR分支手动dispatch一次，确认checkout SHA为候选分支且生产state DB/outputs为空。
