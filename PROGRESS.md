@@ -1343,3 +1343,13 @@
 - 四条代码PR均Open/未合并；Review API只有作者本人COMMENTED，无独立APPROVED。候选CI不等于main上线或生产回执。
 - #152 HEAD `862438c1207f25a1c5dce8ba7b3d113920c7e820`：Runs `51763317427`/`51763317400`，Jobs `160023370215`/`160023370055`；#154 HEAD `3503da1c2c49f5e9580382ebbb06a69db39d5752`：Run `51763259806` / Job `160023200365`。本轮Job steps均为空，日志下载返回BlobNotFound；无有效Runner/测试回执，分类PRE_RUNNER_UNKNOWN / TESTS_NOT_RUN / ROOT_CAUSE_UNKNOWN。旧HEAD结果不移植为新HEAD通过。
 - 依赖顺序#76→#77→#78→#79；不合并、不改生产代码/调度/策略/Secret/权限/通知、不访问U08。等待自然afterhours、U26 cases/restore、跨板块样本及独立Review不阻塞其他READY任务。
+
+## 2026-12-25 18:54 +08｜四条候选PR共享代码文件交叉核对
+
+本轮按changed-files清单重新计算#76–#79所有文件交集，并逐个回读代码文件：
+- #76/#78：`core/httputil.py`与`tests/test_fetch_json_isolation.py`完全一致；#78的`core/sources.py`前304行与#76版本完全一致，后续仅追加Eastmoney/Sina资金流适配器（193行），保留#76 parser/schema guards。
+- #76/#79：`tests/test_afterhours_liveness.py`与`units/u27_display.py`完全一致；#79的`ci/run_group.py`保留与#76一致的`_afterhours_observation_complete`，并额外包含G3的`consumed_facts/error_type/error_frame/cleanup_error_*`字段与外围异常捕获。
+- #77/#78：#78 workflow保留#77全部测试路径，额外加入U13/U14/Eastmoney及JSON隔离测试路径；没有覆盖删除U26 snapshot/receipt测试触发项。
+- 文档重叠仍为PROGRESS（四PR）和ERRORS（#76/#77），应按#76→#77→#78→#79顺序保留追加，最后由#75统一更新总览。
+
+结论：共享代码并非全部逐字相同，但非相同部分已逐项确认是有意叠加而非互相覆盖；当前候选集成顺序可保持。该核对不等于PR已堆叠或合并；四条仍Open/未合并，独立Review和生产回执继续等待。
