@@ -239,3 +239,5 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - 首次业务发现本身处于`raw`箱时，旧逻辑会先插入raw，再重复插入同一唯一键；数据库实际保留首次事件，但函数返回第二次插入的None，导致`written.total`少计。
 - 最小修复为首次raw写入后直接返回事件ID；重复raw仍不重复写入。新增两项回归测试，覆盖首次写入计数和重复抑制。
 - 不改评分、策略、生产调度、runtime-data或U08私有数据。验证状态以PR #85精确HEAD的Actions回执为准。
+
+- Temporary live-market smoke workflows now have a current-main refresh candidate (PR #96): they will checkout the workflow ref and run all public units in test isolation; `all` is refused in normal mode.
