@@ -69,3 +69,10 @@
 - 14交易日回执保留窗口必须逐日调用calendar.status()，尊重force_open/force_closed override；不得只用静态list_trading_days忽略override。
 - 任一日期状态unknown、年度日历缺失、或工作日休市未由workday_closed/override解释时，回退30自然日，不得提前剪枝。
 - test/replay、symlink、越界路径和U08私有数据不进入runtime-data。
+
+## 通知静默窗口执行细则（2026-12-26）
+- 当前main的U27只生成简报，不主动外发；任何未来通知worker/provider实现都必须先保持default-off。
+- 真正外发前，worker和每个QQ SMTP/PushPlus/公众号provider入口都必须复核`core.clock.is_market_notification_window()`；非交易日、盘前、午休、盘后、日历unknown或时间接口异常均静默。
+- worker运行期间若窗口关闭，当前消息必须退回queued、不写失败attempt、不切换fallback；不能在15:00后继续发送下一条。
+- U27简报生成/数据采集/测试与通知发送分离；静默窗口不能阻断简报或其他单元运行。
+- 任何真实通知schedule、Secret、仓库变量、收件范围或外部触发器均须Owner单独批准；default-off不等于已获准合并生产cron。
