@@ -1101,7 +1101,7 @@
 - 本次复核基线main：`a6ce189899a508691faf309bfcbce2e216a9f53b`；执行前已回读AGENTS、PROGRESS、ERRORS、蓝图、跨仓库架构、部署、开放PR、Actions与canonical claim ledger。
 - 已合入并验证：PR #104时间/日历/周末采集；PR #105 U27 stale分区；PR #108 U26同轮去重；PR #112 Runner逐单元失败隔离回归。详细SHA/Run/Job/测试数见`docs/self_learning/2026-12-26-current-main-parallel-workstream-ledger.md`。
 - 旧PR #90/#98/#99/#109分别由刷新版本替代并duplicate关闭；避免同一任务多个分支重复改。
-- 当前待处理：G1/G2 PR #110（需非阻塞观察+刷新main）；watchdog/live-test #89/#96（共享入口合并审查，#96隔离路径需修正）；public-pool #94→U23-U25 #95（helper未接入publish）；notification #67（发送时段保护缺失，default-off）；15:45 cron候选#89/#111未经用户明确批准不得合并。
+- 当前待处理：G1/G2 PR #110（需非阻塞观察+刷新main）；watchdog/live-test #89/#96（共享入口合并审查，#96隔离路径需修正）；public-pool递归净化已由PR #115合入；U23-U25已由PR #114合入；notification #67（发送时段保护缺失，default-off）；15:45 cron候选#89/#111未经用户明确批准不得合并。
 - 继续保持：不新增中央业务门禁；闭市test不要求实时行情；未知日历不全局锁；单元独立；U08私有数据排除；不擅改生产cron/Secret/Runner权限/策略。
 
 
@@ -1120,10 +1120,17 @@
 - 仅完成代码/测试层；U23真实normal回读、U24真实U14历史K线覆盖率、U25跨月成熟样本仍待运行证据；不自动调权，不构成中央门禁。
 
 
-## 2026-12-26｜公共共享池lifecycle box真实发布路径递归净化（PR #115刷新候选）
+## 2026-12-26｜公共共享池lifecycle box真实发布路径递归净化已合入main（PR #115）
 - 旧PR #94只新增`public_boxes()` helper，未接入`core.unit.UnitBase.run()`实际调用的`core.pool.publish()`；此前测试只测helper，不能证明latest/events写盘已净化。
 - PR #115已刷新到最新main `a73662a9203a57a8eaf1cb517843c8038db88104`，在canonical publish边界调用`safe_public_payload()`。
 - `recommend/candidate/watch/pending`四类生命周期箱按字段/嵌套白名单过滤；非box公共摘要也按递归键白名单过滤；未知顶层字段/嵌套对象不写入；保留U23-U25复盘字段、U28的discovery_path/recommendation_scope。
 - U08 Position-T明确禁止写入shared_pool，但不影响U08自身运行/私有SQLite；NaN/Infinity拒绝，JSON序列化使用`allow_nan=False`。
 - 新增端到端测试：真实调用pool.publish后回读latest.json/events.jsonl；并覆盖嵌套private_position/token/raw_payload、U08排除、U23-U25字段保留、NaN/Infinity。
 - 验证：功能/测试HEAD `e38a19159d4138c65b90dd73078a412327963791`，Run `51822756648` / Job `160213292244` SUCCESS，208 tests / OK；之后仅同步文档。PR #115待合并；PR #94旧helper-only分支与PR #116已关闭刷新分支不作为合并候选。
+
+
+## 2026-12-26｜公共共享池发布净化合入回执
+- PR #115已合并main：`cdb30804e736980d880ec0965a7b033d80d5a39b`。
+- 功能/测试HEAD `e38a19159d4138c65b90dd73078a412327963791`，Run `51822756648` / Job `160213292244` SUCCESS，208 tests / OK；后续只同步文档。
+- 旧PR #94 helper-only分支已关闭superseded；PR #116已关闭，不再推进。U23-U25复盘字段、U28发现元数据经端到端测试确认保留。
+- 本次只改变共享池发布净化，不改变策略/评分/单元调度/生产cron/通知/Secret/Runner权限；U08共享池发布明确拒绝，U08自身运行不受影响。
