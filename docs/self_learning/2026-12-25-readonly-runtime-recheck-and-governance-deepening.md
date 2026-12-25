@@ -149,3 +149,14 @@ main ci/run_group.py catchup_plan()明确auction补跑窗口为09:20–09:40。0
 - 四条PR均基于当前main d144bfd71369099460d3bd0bdf15070fc773aac2，0 behind、mergeable=true、Open/未合并，正式独立Review=0。CI成功仍是候选分支验证，不是main生产验收。
 - #76 afterhours仍未绑定receipt.run_id与latest.run_id，也未逐章节输出简报来源及published_at/data_date/fact_date/stale_input；其当前patch仅做同日data_date、brief非空和路径安全检查。#79共用helper也含此缺口。D2继续未闭合。
 - 处理边界：未合并、未触发生产补跑、未改cron/策略/Secret/通知，未访问U08私有数据。等待10:07回执未阻塞其余CI日志与文档同步工作。
+
+## 2026-12-25 10:39｜U28自然调度回执缺失与PR76负例审查
+
+- 10:20–10:55（北京时间）Actions查询未发现10:25 schedule或10:27 watchdog；10:47 watchdog在本次检查时尚未到点。最近schedule为08:32 Run 51694664167，Job 159801284520虽SUCCESS，但业务回执group=watchdog/status=skipped/catchup_plan=[]/receipts=[]。
+- runtime-data当前HEAD 769e6d55047dab81341ed9ae191dac752c446434，提交时间2026-12-25T00:32:57Z；U28 latest仍是2026-12-24 17:08:31，run_id u28_pre_layout-20261224170453-73f910。U28 state.sqlite/latest.json blob未变化；10:25没有业务运行，因此本次快照写入行数为0。SQLite总行数未解读。没有10:25 run可验证跨workflow restore。
+- U28状态记为WAITING_RECEIPT；下一检查点10:50回读10:47 watchdog与业务产物。未手动dispatch或更改cron。若继续缺失，按现有catchup窗口检查合法补跑并并行处理其他PR。
+- PR #76代码HEAD 5ecb7212d24ddcfdf71bff90bf44bdda5680a569，Run 51710319692 / Job 159852681170 SUCCESS，74 tests；实际checkout merge ref HEAD 742f8065c5c9746061b961d36dc2d0d8c9f789c7。#79同步HEAD 653e791b4fabbccb4263404f26765e5f9ccb3801，Run 51710488876 / Job 159853227955 SUCCESS，74 tests。
+- #76现有负例覆盖run_id错配/缺失、章节元数据缺失、UNKNOWN事实日期、旧data_date、单元失败、test模式、brief缺失与路径安全。剩余缺口：没有明确测试来源data_date/fact_date落后时stale_input=true写入并保留在简报；也没有来源unit/run_id与U27消费快照错配测试。helper允许true/unknown状态通过，因此需明确“标记后可发布”还是“陈旧输入阻止afterhours完成”的业务契约。
+- 状态：U28 WAITING_RECEIPT；#76审查完成、契约待确认；PR #76/#77/#78/#79均候选分支，未合并、未生产验收。
+- current_task=U28 10:47 watchdog回执；next_task=10:50回读，若缺失则转#78供应商单位契约/#77持久化；waiting_tasks=U28业务receipt、快照行数与restore、#76 stale-input契约、#77生产cases.jsonl；blocked_owner_actions=目前无，只有业务契约确认或合并/生产变更时需Owner批准。
+- 保护边界：不手动替代schedule，不改cron/策略/Secret/通知，不访问U08，不写生产runtime-data。
