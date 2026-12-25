@@ -54,6 +54,9 @@ class U26Learning(UnitBase):
                     new_cases.append({"key": key, "unit": uid, "symbol": it["symbol"],
                                       "name": it.get("name", ""), "reason": it.get("reason", ""),
                                       "score": it.get("score"), "pick_date": r.get("data_date")})
+                    # Reserve the key immediately so duplicate history events in
+                    # this same run cannot append the same unit/symbol/date twice.
+                    done.add(key)
         if not new_cases:
             return {"status": "skipped", "boxes": {}, "coverage": {"new_cases": 0, "library": len(done)},
                     "notes": {"reason": "无新案例（历史已全部沉淀）"}}
