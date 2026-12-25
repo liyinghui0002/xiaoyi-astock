@@ -924,3 +924,10 @@
 ### 2026-12-25｜公共字段白名单兼容U24下游评估
 - 根据PR #66的真实消费者代码复核，U24从公开evidence读取`sector_index_symbol`/`sector_benchmark_symbol`及`market_stage`/`market_regime`，并优先读取pick_date。PR #94已将这些明确的公共元数据字段纳入schema，避免安全净化误删合法评估输入。
 - 加入字段保留测试；未知嵌套对象仍默认丢弃。精确HEAD CI待回执。
+
+
+### 2026-12-25｜U23/U24/U25日周月复盘层当前main刷新候选（依赖PR #94）
+- 从旧PR #66移植U23每日生命周期箱/U19风险重叠、U24按pick_date进行3/5/10/20/60日收益回测、U25按规则版本和成熟样本月度复盘。
+- 只读共享公共历史与U14公共日K，不读U08持仓私有状态，不改源策略、不自动调权、不做交易决策。
+- 新分支基于公共pool安全净化候选PR #94；U24需要的sector benchmark/market stage/pick_date字段已加入#94白名单。
+- 当前PR #95候选待精确HEAD CI；必须先集成#94公共接口，再将本PR重定向main。
