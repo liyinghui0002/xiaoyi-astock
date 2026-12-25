@@ -1081,3 +1081,10 @@
 - workflow path filter增加U26代码与测试文件，确保修改触发单测；没有修改生产调度。
 - 精确PR HEAD `eb90fa32b2fa42f4576d85295a03544e7d5a7518` 对应Run `51819071530` / Job `160201518054` SUCCESS，`Ran 191 tests` / OK，新回归实际执行通过。
 - 状态：PR #108 Open、当前main基线、CI通过，待合并；旧PR #98仍为历史候选，待#108合入后duplicate关闭。生产已有4条重复历史行不在本轮清理范围；只阻止新增重复。
+
+
+## 2026-12-26｜Runner单元失败隔离专项回归刷新到当前main（PR候选）
+- 复核现有`ci.run_group.run_units`逐单元异常隔离实现已在main；旧PR #99仅新增专项回归测试，不重复修改Runner产品代码。
+- 新测试覆盖：insufficient_data本地返回、构造异常、close异常、未注册单元；四种情况均断言后续单元继续执行。
+- 本轮以main `3c5bcab681ed92ad4164d2e86a2c66d5ee2b689f`为父线刷新，增加测试工作流路径触发；不改生产调度、Runner、业务单元、策略或数据。
+- 代码/测试CI待当前新PR精确HEAD验证；旧PR #99的145 tests回执仅作历史参考。

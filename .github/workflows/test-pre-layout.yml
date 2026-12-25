@@ -31,6 +31,7 @@ on:
       - "tests/test_synchronized_unit_replay.py"
       - "units/u26_learning.py"
       - "tests/test_u26_case_file_isolation.py"
+      - "tests/test_run_group_unit_isolation.py"
       - "tests/test_snapshot_stage.py"
       - "ci/snapshot.py"
       - "ci/receipt_progress.py"
