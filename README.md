@@ -289,4 +289,4 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 
 ### 2026-12-26 公共共享池lifecycle box递归净化（PR #115刷新候选）
 - canonical `pool.publish()`现在作为净化接入点；生命周期箱与非box摘要递归白名单，U08禁止写共享池，NaN/Infinity过滤。
-- 端到端latest.json/events.jsonl、U23-U25字段保留、U28元数据、U08隔离和非有限数值测试已加入；当前精确HEAD CI待回执。
+- 端到端latest.json/events.jsonl、U23-U25字段保留、U28元数据、U08隔离和非有限数值测试已加入；功能/测试HEAD `e38a19159d4138c65b90dd73078a412327963791` Run `51822756648` / Job `160213292244`：208 tests / OK；PR待合并。
