@@ -276,3 +276,12 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - 当前main：`d144bfd71369099460d3bd0bdf15070fc773aac2`；最新自然schedule Run `51751870745`成功完成workflow和runtime-data快照回传，但U28最新业务输出仍停留12-24，U26生产`cases.jsonl`仍缺失。
 - 当前维修主线PR #76/#77/#78/#79均为精确HEAD CI通过、Open未合并；旧#62/#63/#70/#71/#73基于旧main且已dirty，不作为当前集成路径。
 - 当前验收仍分层：U28自然schedule/receipt/SQLite恢复待回执；U26自然afterhours/cases生成/runtime-data/下一workflow restore待回执；#78跨板块供应商单位待补证。详见`PROGRESS.md`。
+
+
+## 2026-12-25｜维修PR集成顺序复核
+
+- #76/#77/#78/#79均以当前main为base且各自精确HEAD CI通过，仍Open/未合并。
+- 已逐项核对共享文件：#79在#76的afterhours检查基础上扩展receipt字段；#78的core/sources.py保留#76 schema guards并扩展Eastmoney适配器；#78工作流保留#77测试路径并增加U13/U14路径。
+- 建议顺序：#76→#77→#78→#79；每步合并后回读共享文件并跑对应测试。当前只是审查建议，尚未合并。
+- U28自然回执、U26生产cases.jsonl/下一workflow restore、U13跨板块供应商单位证据仍分层等待，不以PR CI替代生产验收。
+- 全局自学习仓：#150/#151落后主干9提交且改动路径分离；#137/#139落后454提交，采取模块级提取，不盲目整支rebase。全局任务索引仍标记inventory incomplete。
