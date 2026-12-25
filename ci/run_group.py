@@ -197,7 +197,7 @@ def _afterhours_observation_complete(summary: dict, today: str) -> bool:
                     return False
                 if "UNKNOWN" in tuple(actual_source.values()):
                     expected_stale = "unknown"
-                elif actual_source["data_date"] != day or actual_source["fact_date"] != day:
+                elif actual_source["data_date"] != today or actual_source["fact_date"] != today:
                     expected_stale = "true"
                 else:
                     expected_stale = "false"
