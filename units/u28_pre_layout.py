@@ -5,7 +5,7 @@
 from __future__ import annotations
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
-from core import facts, sources
+from core import facts, sources, pool
 from core.features import limit_pct
 from core.unit import UnitBase
 
@@ -740,6 +740,7 @@ class U28PreLayout(UnitBase):
             "coverage": coverage,
             "publish": {
                 "kind": "pre_layout_watch",
+                "public_boxes": pool.public_boxes({"recommend": recommend, "candidate": candidate, "watch": watch}),
                 "candidate": [{"symbol": x["symbol"], "name": x["name"], "score": x["score"],
                                "discovery_path": x.get("discovery_path")} for x in candidate],
                 "watch": [{"symbol": x["symbol"], "name": x["name"], "score": x.get("score"),
