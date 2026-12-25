@@ -553,17 +553,17 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - **防复发**：发布时点、数据日期、事实日期必须分开；事实日期优先使用显式fact reference；未知元数据不得覆盖已知过期事实。fresh/stale/unknown只是展示分类，不应变成新的全局门禁。
 
 
-## E-117｜U26同一轮多个历史输出重复沉淀相同案例key（2026-12-26，PR #108候选）
+## E-117｜U26同一轮多个历史输出重复沉淀相同案例key（2026-12-26，PR #108已修复并合入）
 - **现象**：正式runtime-data `cases.jsonl`曾回读30行/26个唯一key，存在4条重复历史行。
 - **根因**：U26只在加载持久化历史时初始化`done`；本轮扫描多个history events时，append新key后未更新本轮seen集合。
 - **修复**：使用`seen=set(done)`；每次新案例加入new_cases后立即更新seen；不把本轮key写入done，避免`library_total=len(done)+len(new_cases)`双计。
-- **验证**：PR #108基于当前main，精确代码/测试HEAD `eb90fa32b2fa42f4576d85295a03544e7d5a7518`，Run `51819071530` / Job `160201518054` SUCCESS，191 tests / OK。
-- **边界**：既有生产重复历史行不回写/删除；test仍使用独立cases.test.jsonl；不改案例身份、评分、收益逻辑、策略或U08私有数据。合并后需观察下一次normal U26运行是否不再新增重复。
+- **验证**：PR #108精确代码/测试HEAD `eb90fa32b2fa42f4576d85295a03544e7d5a7518`，Run `51819071530` / Job `160201518054` SUCCESS，191 tests / OK；merge `3c5bcab681ed92ad4164d2e86a2c66d5ee2b689f`。
+- **边界**：既有生产重复历史行不回写/删除；test仍使用独立cases.test.jsonl；不改案例身份、评分、收益逻辑、策略或U08私有数据。合并后仍需观察下一次normal U26运行是否不再新增重复。
 - **防复发**：批量去重必须区分持久化集合与本轮seen集合；append/emit新key后立即更新seen，并同时核对JSONL行数、唯一key数和coverage计数。
 
 
-## E-118｜Runner单元失败隔离缺少独立回归覆盖（2026-12-26，当前main刷新候选）
+## E-118｜Runner单元失败隔离缺少独立回归覆盖（2026-12-26，PR #112已合入）
 - **现状**：`run_group.run_units`已逐单元捕获insufficient_data、构造/执行/关闭异常和未注册单元；但此前缺少专项测试锁定“一个单元异常不阻断后续单元”的契约。
 - **补强**：新增四项隔离回归，只增加测试，不改Runner实现。
-- **验证边界**：旧PR #99精确HEAD的145 tests仅作历史证据；本轮基于main `3c5bcab681ed92ad4164d2e86a2c66d5ee2b689f`刷新，待新HEAD CI。无生产调度或业务运行变更。
+- **验证**：PR #112 HEAD `ae8e8abbcb1c82e98fefd5843a72fe5efbddb6db`，Run `51819382704` / Job `160202504350` SUCCESS，195 tests / OK；merge `9f75404fd7400184a22222dd63ce7e0123ca9467`。旧PR #99已duplicate关闭。无生产调度或业务运行变更。
 - **防复发**：测试真实回执状态/字段，不为迎合夹具修改产品契约；分别覆盖insufficient_data、constructor error、close error、not_implemented。
