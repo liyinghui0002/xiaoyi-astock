@@ -1678,3 +1678,13 @@ runtime-data的16:53 U14失败receipt当前main只提供error文本/traceback，
 - T4（PR #79）：构造、run、close外围异常统一经`_exception_fields`输出error/error_type/error_frame；close失败不覆盖原始run失败，作为cleanup_error单独保留。新增constructor failure与close failure结构化回执测试。精确HEAD `b5c25410491ae70e03e0c6e0407be3e704ed5c08`，Run `51772978882` / Job `160054545950`，日志确认83 tests OK，两个新增异常测试实际执行通过。
 - 本次复核结论：此前T3 U14边界、T2跨供应商单位聚合、T4构造/关闭异常的COMMENT意见，在当前候选HEAD均已有对应实现与负例测试；可标记为“候选代码已响应/CI已验证”，但不代表独立Reviewer已APPROVED或生产已验收。PR #76–#79仍Open/未合并；U26生产案例生成、runtime-data snapshot与下一独立workflow restore仍NOT_TESTABLE。
 - 未改生产cron/策略/Secret/通知/runtime-data，未dispatch/rerun/cancel，未合并PR，未访问U08私有数据，未交易。
+
+
+## 2026-12-25 20:17 +08｜20:07自然watchdog复核
+
+- GitHub Actions REST按`event=schedule`查询北京时间19:55–20:30（UTC 11:55–12:30），`total_count=0`；包含20:07目标窗口仍未观察到自然schedule Run。结论：`SCHEDULE_EVENT_NOT_OBSERVED / ROOT_CAUSE_UNKNOWN`。没有Run，因此没有可检查的Job、Steps、Logs或catchup_plan；不将无Run记为failed/skipped。
+- 因无本次afterhours Run，无法从本次执行核验U14 producer及U22/U23/U26/U27 consumer业务receipt、runtime-data新鲜度，亦无法证明U26正式`cases.jsonl`生成→snapshot保存→下一独立workflow restore链。该生产链继续标记`NOT_TESTABLE`，不得以候选测试代替生产证据。
+- PR状态（本轮重新读取）：#75 HEAD `79e4d544f076ed154c44639d600c078f9b2fcd9e`，#76 `8ed7fbd08d8e2adbb924606fb374383a910bdef6`，#77 `31cdf2481378c2fe67e2b9ae6c8a981835bb8fbf`，#78 `d9e6c5e6a76b271b250cd71b0e3f6bf7b27cdf11`，#79 `b5c25410491ae70e03e0c6e0407be3e704ed5c08`；五项均Open、未合并、mergeable=true，均以main为base（不是Git stacked branch）。
+- 精确HEAD对应CI：#75本轮未检出PR CI run；#76 Run `51772715570` success（此前日志80 tests OK）；#77 Run `51769931907` success（68 tests OK）；#78 Run `51780567872` success（92 tests OK）；#79 Run `51772978882` success（83 tests OK）。CI成功只证明候选代码测试，不等于独立批准或生产验收。
+- 独立Review：#75无review；#76–#79目前均只有COMMENTED记录，未见APPROVED。依赖仍按#76→#77→#78→#79→#75推进，但PR base均为main，依赖顺序不是分支堆叠关系。未经授权不合并。
+- 下一检查点：20:37预约复核（核实其真实run/result；同时看20:27自然watchdog窗口）。等待期间不手动dispatch/rerun/cancel，不改生产cron/策略/Secret/通知/runtime-data，不访问U08私有数据，不交易。
