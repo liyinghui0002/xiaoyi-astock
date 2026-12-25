@@ -818,3 +818,13 @@
 - #76/#79的CI仅证明候选HEAD；还需真实afterhours业务receipt验证、生产runtime-data回读和U27章节来源实际覆盖情况。
 - #78腾讯minute/query当前单个茅台样本（09:55）显示raw cum_volume=4576、cum_amount=698,464,089、price=1525；按cum_volume×100换算得到VWAP约1526.36，与价格接近。此为单只证券单时点样本，不构成全板块单位契约；科创板样本仍待可访问数据核对。保留单位假设与UNKNOWN/离群保护，不据此放宽生产逻辑。
 - 10:40 U28自然调度复核仍按预约执行；10:50维修接力复核继续处理独立事项。等待回执期间不停止代码审查与文档同步。
+
+
+
+## 2026-12-25 10:40｜U26 cases.jsonl恢复回归与回执接力契约
+
+- PR #77当前候选HEAD：`d5b30d088f637c32303504a1e7357dbcea565b94`；main base `d144bfd71369099460d3bd0bdf15070fc773aac2`；PR Open/未合并。
+- 新增临时Git runtime-data端到端测试：snapshot._stage将U26生产cases.jsonl写入runtime-data测试仓，在新workflow目录调用snapshot.restore后恢复相同case内容；同时确认test/cases.jsonl与U08私有目录未进入恢复快照。
+- 回执：Run `51710860230` / Job `159854436924` SUCCESS，63 tests OK。该Run覆盖最新PR77 HEAD；其中snapshot save/restore隔离测试在前一精确SHA `8ccad20236950c916a5a47eded2502a11a50ebf5` 已先通过61 tests。
+- OPS-RECEIPT-001 dispatcher现要求必填next_action；等待状态还必须给next_check和fallback_route，缺字段即拒绝生成计划。输出明确continue_now/blocked_by_receipt=false/continuation_required=true。此CLI只生成计划，不自动执行GitHub动作；自动化调用方仍需消费next_action。
+- 生产runtime-data真实cases.jsonl仍未由自然workflow生成并跨workflow回读；本次只是临时Git仓库隔离测试，未手工写生产runtime-data。
