@@ -62,7 +62,7 @@ class U27Display(UnitBase):
         day = today_str()
         try:
             phase = trading_phase()
-            intraday = phase in ("intraday", "afternoon")
+            intraday = phase in ("auction", "intraday", "afternoon", "close")
             stamp = now_sh().strftime("%H:%M")
         except Exception:
             intraday = False
