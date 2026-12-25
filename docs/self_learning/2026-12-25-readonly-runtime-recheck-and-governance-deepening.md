@@ -277,3 +277,10 @@ U26预约17:47只读回执检查；其间并行继续PR #76–#79审查准备及
 - 四条代码PR均Open/未合并；Review API只有作者本人COMMENTED，无独立APPROVED。候选CI不等于main上线或生产回执。
 - #152 HEAD `862438c1207f25a1c5dce8ba7b3d113920c7e820`：Runs `51763317427`/`51763317400`，Jobs `160023370215`/`160023370055`；#154 HEAD `3503da1c2c49f5e9580382ebbb06a69db39d5752`：Run `51763259806` / Job `160023200365`。本轮Job steps均为空，日志下载返回BlobNotFound；无有效Runner/测试回执，分类PRE_RUNNER_UNKNOWN / TESTS_NOT_RUN / ROOT_CAUSE_UNKNOWN。旧HEAD结果不移植为新HEAD通过。
 - 依赖顺序#76→#77→#78→#79；不合并、不改生产代码/调度/策略/Secret/权限/通知、不访问U08。等待自然afterhours、U26 cases/restore、跨板块样本及独立Review不阻塞其他READY任务。
+
+### 2026-12-25 19:09 +08｜E-54再次出现可量化的schedule延迟样本
+
+- 自然Run `51761559724`的GitHub Actions Job `160017743166`原始日志显示：`EVENT_SCHEDULE=25 2 * * 1-5`，即计划北京时间10:25的U28 prelayout schedule；但实际脚本开始时间为北京时间17:17:00，约晚6小时52分钟。日志中的 `group=prelayout`、`phase=afterhours`、U28 success彼此一致；phase仅是运行时钟阶段，不是调度分组。不能把该Run算作afterhours组。
+- 19:08:56回读event=schedule最新20条仍无19:07 watchdog新Run。该证据与E-54记录的GitHub schedule延迟/丢弃模式一致，但单个样本不能证明19:07事件被平台丢弃的具体原因；当前精确状态仍为`SCHEDULE_EVENT_NOT_OBSERVED/ROOT_CAUSE_UNKNOWN`。
+- 结论：每小时三次watchdog仍依赖同一GitHub schedule事件通道，不能宣称对持续schedule延迟/丢弃完全免疫。外部触发器属于E-54后续方案，需用户另行授权配置；本轮不改cron/Secret、不手动dispatch。
+- 下一步：保持19:27只读复核；若继续无自然事件，记录连续未观察窗口和精确时间，不以旧Run代替。等待不阻塞T1/T2/T4/T5的其他工作。
