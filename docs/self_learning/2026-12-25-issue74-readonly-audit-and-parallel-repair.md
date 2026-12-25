@@ -311,3 +311,11 @@ G1 调度/单元清单、G2 回执 liveness、G3 事实血缘与质量、G4 学�
 - 提交helper `d2403090a0220becee876ab5b3c3f36f86fc9df0`，测试提交/当前HEAD `ebca510cd3c535ab897bdc4f61984836e600d615`。已回读代码和测试内容；精确HEAD CI尚未出现，状态WAITING_CI，不能沿用旧HEAD 79 tests作为新HEAD通过证据。
 
 经验规则：并行PR有同名共享文件时，先比较blob/内容和依赖差异，再按“上游成熟实现为底、只移植本分支增量”的最小合并方式刷新；必须保留上下游测试；新HEAD必须重新验证，旧HEAD CI不能继承。等待CI期间继续其他独立任务。
+
+
+## 2026-12-25 18:38 +08｜#79受控同步后的精确HEAD CI回执
+
+- PR #79新HEAD `ebca510cd3c535ab897bdc4f61984836e600d615`，Run `51771627117` / Job `160050104517`，event=pull_request且head_sha精确匹配，Job/test step SUCCESS，日志回读`Ran 82 tests`。
+- U14 producer失败/过期market_all fact/错误fact refs结构三类负例均执行通过；U27逐章节来源新鲜度/路径边界通过；G3 constructor/close异常及primary/cleanup双异常保留通过。
+- 复核文件内容：#79 afterhours helper与#76完全一致，afterhours测试文件与#76完全一致；#79 G3异常结构化字段和consumed_facts仍在。该次属于受控最小同步，未覆盖G3功能。
+- PR仍Open、未合并，Review COMMENTED、无独立APPROVED；候选CI不等于生产afterhours receipt或main上线。
