@@ -438,3 +438,10 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - **盘中节流**：失败尝试也计入最近尝试时间，避免每个watchdog心跳都重复刷新；达到既有75分钟节流间隔后再试。
 - **验证**：PR #89精确HEAD `fadd15b5dba20f75c855b344968dd66557bab76d`，Run `51791787146` / Job `160114597420` SUCCESS，150/150 tests OK。
 - **边界**：仅为PR候选，未合并main/未生产部署；不改cron/策略阈值、不构成中央业务门禁、不访问U08私有数据。
+
+
+## E-104｜15:10 afterhours schedule丢失的第二触发点缓解（2026-12-25）
+- **现象**：Artifact显示15:10 afterhours组回执缺失；15:06 watchdog早于afterhours窗口，17:17执行的是prelayout，不构成afterhours补跑。
+- **修复候选**：增加工作日15:40 watchdog cron，映射到既有catchup_plan；15:40若afterhours未通过严格新鲜输出验收则补跑，已验收则跳过。
+- **边界**：仅增加同一GitHub Actions平台的第二触发点，降低单次schedule事件丢失风险；不能解决GitHub整体schedule事件丢失。外部cron/dispatch仍待Owner授权。
+- **验证**：新增路由与补跑/不重复测试，精确HEAD CI待回执。
