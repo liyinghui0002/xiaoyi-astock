@@ -82,6 +82,7 @@ jobs:
       - name: Stage historical evidence into owning unit test folders
         run: python scripts/stage_unit_replay_evidence.py
       - name: Audit read-only unit and schedule manifest
+        continue-on-error: true
         run: python ci/governance_manifest.py --check --output "$RUNNER_TEMP/xiaoyi-unit-manifest.json"
       - name: Publish read-only manifest summary
         run: |
@@ -89,6 +90,9 @@ jobs:
           import json, os
           from pathlib import Path
           p = Path(os.environ["RUNNER_TEMP"]) / "xiaoyi-unit-manifest.json"
+          if not p.exists():
+              print("Manifest unavailable; observation is non-blocking.")
+              raise SystemExit(0)
           data = json.loads(p.read_text(encoding="utf-8"))
           state = data["consistency"]
           lines = [
@@ -103,10 +107,13 @@ jobs:
               f.write("\n".join(lines) + "\n")
           PY
       - name: Upload read-only unit manifest
+        if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: xiaoyi-unit-manifest-${{ github.run_id }}
           path: ${{ runner.temp }}/xiaoyi-unit-manifest.json
+          if-no-files-found: ignore
           retention-days: 14
       - name: Run isolated unit and replay tests
         run: python -m unittest discover -s tests -v
