@@ -1,0 +1,84 @@
+import gzip
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import ci.restore_market_universe as restore_module
+from ci.restore_market_universe import is_complete_market_fact, restore_market_universe
+from ci import run_all_market_live_test as live_test
+from ci.run_group import GROUPS, PRIVATE_NEVER_CI, main as run_group_main
+from registry import UNITS
+from ci.run_all_market_live_test import PRIVATE
+
+
+class LiveMarketTestIsolationTests(unittest.TestCase):
+    def test_market_universe_requires_complete_quality_contract(self):
+        fact = {
+            "quality": {"status": "ok", "market_count_reported": 2, "reconciliation_gap": 0},
+            "payload": [{"symbol": "sh600000"}, {"symbol": "sz000001"}],
+        }
+        self.assertTrue(is_complete_market_fact(fact))
+        fact["quality"]["status"] = "partial"
+        self.assertFalse(is_complete_market_fact(fact))
+
+    def test_all_group_covers_registry_but_private_u08_is_excluded_at_runner(self):
+        self.assertEqual(set(GROUPS["all"]), set(UNITS) - PRIVATE)
+        self.assertEqual(PRIVATE, {"u08_position_t"})
+        self.assertTrue(PRIVATE.issubset(UNITS))
+        self.assertTrue(PRIVATE.issubset(PRIVATE_NEVER_CI))
+
+    def test_all_group_refuses_normal_mode_before_creating_state(self):
+        with patch.object(sys, "argv", ["run_group.py", "--group", "all", "--mode", "normal"]), \
+             patch("ci.run_group.ensure_dirs") as ensure:
+            result = run_group_main()
+        self.assertEqual(result, 2)
+        ensure.assert_not_called()
+
+
+    def test_main_reports_public_unit_count_before_runner_failure_check(self):
+        failed = subprocess.CompletedProcess(args=[], returncode=1, stdout="", stderr="synthetic runner failure")
+        with patch.object(live_test, "restore_market_universe") as restore:
+            with patch.object(live_test, "run", return_value=failed):
+                self.assertEqual(live_test.main(), 4)
+            restore.assert_called_once_with(live_test.POOL_TEST)
+
+    def test_restore_defaults_to_test_pool_and_leaves_production_pool_untouched(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            test_pool = root / "data" / "shared_pool-test"
+            production_pool = root / "data" / "shared_pool"
+            fact = {
+                "data_date": "2026-12-25",
+                "quality": {"status": "ok", "market_count_reported": 1, "reconciliation_gap": 0},
+                "payload": [{"symbol": "sh600000"}],
+            }
+            compressed = gzip.compress(json.dumps(fact).encode("utf-8"))
+
+            def fake_git_run(args, **kwargs):
+                if args[1] == "fetch":
+                    return subprocess.CompletedProcess(args, 0, "", "")
+                if args[1] == "ls-tree":
+                    return subprocess.CompletedProcess(
+                        args, 0,
+                        "data/shared_pool/facts/market_all/2026-12-25/latest.json.gz\n", "",
+                    )
+                raise AssertionError(f"unexpected git command: {args}")
+
+            with patch.object(restore_module, "ROOT", root), \
+                 patch.object(restore_module, "POOL_TEST", test_pool), \
+                 patch.object(restore_module.subprocess, "run", side_effect=fake_git_run), \
+                 patch.object(restore_module, "git_bytes", return_value=compressed):
+                result = restore_market_universe()
+
+            restored = test_pool / "facts" / "market_all" / "2026-12-25" / "latest.json"
+            self.assertEqual(result["status"], "restored")
+            self.assertTrue(restored.is_file())
+            self.assertFalse(production_pool.exists())
+
+
+if __name__ == "__main__":
+    unittest.main()
