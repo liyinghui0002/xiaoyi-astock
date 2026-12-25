@@ -1,7 +1,7 @@
 # 小艺选股做T · 进度一览表（实时更新）
 
 > **更新约定**：每完成一个大框架 / 一个单元 / 一次架构级修复，本表立即更新并推送 GitHub。
-> 最后更新：2026-12-25（Asia/Taipei；豆包下发T1–T5专项续接核验）｜版本：v2.1.2 + U28独立schedule生产回执待核验 + T2/T3父线整合待续
+> 最后更新：2026-12-25（Asia/Taipei；T1–T5并行续接、T2/T3父线追平及精确HEAD复验）｜版本：v2.1.2 + T1生产回执待10:40复核 + T2/T3候选已追平main待独立审查
 
 ---
 
@@ -51,8 +51,8 @@
 | U10 | u10_announcement | 公告/公司事件/政策情报 | ✅ v2 完成 | 新浪公告源已验证可用 |
 | U11 | u11_theme_sentiment | 题材/产业链/社会舆情 | ✅ v2 完成 | 板块热度可用；社媒待补源 |
 | U12 | u12_risk_profile | 公司历史与风险档案 | ✅ v2 完成 | |
-| U13 | u13_fund_flow | 资金行为与市场资金数据 | 🧪 PR #63候选已实现、71项精确HEAD测试通过，待独立审查/合并 | 东财优先、新浪回退的供应商分类估算；缺日UNKNOWN不补0；不得视为真实主力账户资金；长期可用性与生产覆盖未验收 |
-| U14 | u14_market_feed | 公共行情采集与快照 | 🧪 PR #63候选已实现、71项精确HEAD测试通过，待独立审查/合并 | 增加逐股日K轮转历史与覆盖缺口；历史回补标记public_history_reconstruction；分钟线、复权因子、ST/停复牌及全市场历史覆盖仍未验收 |
+| U13 | u13_fund_flow | 资金行为与市场资金数据 | 🧪 PR #51候选已追平main；精确HEAD 136 tests通过，待独立审查/整合 | 供应商探测本轮skipped；东财优先、新浪回退仍为代理口径；缺日UNKNOWN不补0；不得视为真实主力账户资金；长期可用性与生产覆盖未验收 |
+| U14 | u14_market_feed | 公共行情采集与快照 | 🧪 PR #51候选已追平main；精确HEAD 136 tests通过，待独立审查/整合 | 增加逐股日K轮转历史与覆盖缺口；历史回补标记public_history_reconstruction；本轮provider probe skipped；分钟线、复权因子、ST/停复牌及全市场历史覆盖仍未验收 |
 | U15 | u15_premarket | 盘前外部市场回顾 | ✅ v2 完成 | 外盘源（sina gb_*）已验证 |
 | U16 | u16_warmup | 交易日预热 | ✅ v2 完成 | |
 | U17 | u17_auction | 集合竞价观察 | ✅ v2 完成 | |
@@ -64,9 +64,9 @@
 | U23 | u23_daily_review | 每日策略复盘 | ✅ v2基座完成；PR #66增强待整合 | 只读池；新增多阶段复盘指标候选，需按依赖顺序整合 |
 | U24 | u24_weekly_eval | 每周策略效果评估 | ✅ v2基座完成；PR #66增强待整合 | 按pick_date对齐3/5/10/20/60日效果候选；样本不足不作版本结论 |
 | U25 | u25_monthly_review | 每月复盘与升级研究 | ✅ v2基座完成；PR #66增强待整合 | 规则版本/错误复发分析候选；不自动调权或改策略 |
-| U26 | u26_self_learning | 自我学习与案例知识 | ✅ v2基座完成；PR #62/#65扩展待整合与生产回读 | cases.jsonl跨workflow持久化与多状态生命周期候选；正式生产案例恢复仍待验收 |
+| U26 | u26_self_learning | 自我学习与案例知识 | ✅ v2基座完成；PR #62/#65案例持久化待整合；PR #57多AI比较候选待父线追平 | PR #57当前HEAD 2f08d9b专项23 tests通过，但父PR #39落后main 33 commits；外部AI身份/只读快照/研究沙箱/跨Runner归档未上线 |
 | U27 | u27_notify | 推荐展示与用户通知 | ✅ v2简报完成；PR #67通知outbox待审查/整合 | 默认关闭；未配置Secret、未批准测试前不真实外发；送达须独立回执 |
-| U28 | u28_pre_layout | 低位反复异动与资金预布局观察 | 🧪 独立研究观察（自动入口已启用） | Top80+全市场快照事件队列；独立watch观察箱、candidate中间层、recommend优先复核箱；推荐默认阈值62且非买入信号；本轮新增代码与测试已由PR #37 Actions Run 51193429043验证成功（unit-tests job success）；PR #37已于2026-12-23合并main（squash `bd8abb5f8f6e4a0f39440856b64022f243cc6ba9`）；CI通过，生产真实观察及跨workflow SQLite回读仍待验收；工作日10:25独立cron/watchdog/dispatch已合入main；等待首次生产schedule回执及跨workflow状态回读 |
+| U28 | u28_pre_layout | 低位反复异动与资金预布局观察 | 🧪 独立研究观察（自动入口已启用；2026-12-25 T1待当日回执） | Top80+全市场快照事件队列；watch/candidate/recommend独立分箱；10:25 schedule与07/27/47 watchdog已在main；本日预约10:40（Asia/Taipei）只读复核schedule事件、当日fact_date、broad_snapshot_rows_written、SQLite integrity及跨workflow恢复；未到窗口前不判失败；不以手动dispatch替代独立schedule |
 
 ## 四、v2 相比 v1（repo/astock）的关键修复
 
@@ -553,3 +553,47 @@
 ## T5主舱PR136最终HEAD回读｜2026-12-25
 
 - 主舱PR #136在T1–T5认领账本与任务板回写后，再次以非强推双亲提交追平ai-cloud-workstation main `a556100077175df4aad39d8780633231b31cdbcb`；最终PR HEAD `576b8d8f11c816eb86904bb6eebbbf92ef95cd27`，compare 14 ahead / 0 behind，唯一差异为184行轻量中央协调评估文档。PR仍Draft/Open/未合并；最终回执已写入PR #136评论8045274743。
+
+
+## 2026-12-25｜T1–T5断点续接与D1–D9二次复核（GPT独立回执）
+
+复核基线：xiaoyi-astock main d144bfd71369099460d3bd0bdf15070fc773aac2。Issue #74正文基线9e456c458e20e2417fabc6244d5cd32302fb9c8e已落后main 2个提交；两提交树SHA与旧基线相同，未引入业务文件变化。当前仍以main代码和真实Run/Job为准，不把Issue正文旧HEAD当最新。
+
+### T2｜PR #42父线 + PR #56 E-104生产者先行顺序
+- PR #42已用非强推双亲提交追平当前main：新HEAD 3fc383c562bbb8eaf1b3f91dfa294328e18f391f，compare 240 ahead / 0 behind；原代码树未改。
+- PR #56新HEAD bddbca24b2628cb5535b9714595222e2b60adc47，compare 276 ahead / 0 behind；精确HEAD Run 51700465513 / Job 159820365486：128 tests OK；专项Run 51700465516 / Job 159820366081：6/6 passed。
+- PR #42新HEAD精确Run 51700411455 / Job 159820183547：117 tests OK；U28研究Run 51700411483 / Job 159820183614：117 tests OK。
+- 状态：父线与子线均追平main、当前HEAD CI通过；PR仍Draft/Open，未合并；生产watchdog/U28消费当日事实顺序仍待实际schedule回执。
+
+### T3｜PR #55/#51父线刷新
+- PR #55新HEAD fd47ea384dafae72609e900c3fffbb2c3f13c465，compare 263 ahead / 0 behind；Run 51700485154 / Job 159820430224：118 tests OK。仅证明unsupported research mode fail-closed候选测试通过，不代表research sandbox上线。
+- PR #51新HEAD b772c15c7faec0b272e48b68bd3193616bfade7e，compare 266 ahead / 0 behind；Run 51700496759 / Job 159820468860：136 tests OK；provider probe明确skipped，不计入生产供应商可用性。
+- PR #55/#51仍Draft/Open、未合并；代码候选可审查，但生产U13/U14覆盖、分钟线/复权/ST/停复牌、research隔离和U26跨workflow案例回读仍分别待验收。
+
+### T4｜多AI协作设计与U26比较
+- PR #54 HEAD f4e3536ec5b84a9054d30118966786c6c44dab53为协议/蓝图文档；已明确外部AI不能直连供应商、不能读取U08、不能把test当research、不能跨AI读取原始inbox；当前没有外部AI身份服务、shared_pool冻结只读ACL/API、research runner/network deny或生产追加API。
+- PR #57当前HEAD 2f08d9b2c8b5e7e6bdadbb75d8d85affdb0066cb的U26比较测试Run 51677131245 / Job 159743332717通过：1项snapshot + 15项U26安全/比较 + 7项既有反馈回归，共23项。
+- PR #57仍基于PR #39；PR #39当前87 ahead / 33 behind、mergeable=false，PR #57也落后main 33 commits。该父线包含ERRORS/PROGRESS/README重叠，不能直接按旧树双亲同步；需先做三文件内容级合并和错误编号冲突核对。
+- PR #29旧反馈箱与PR #57共享core/ai_feedback.py、units/u26_learning.py及测试路径，schema/写入契约重复且不兼容；旧Run 50946783142 / Job 157276101306仅6项测试通过，不覆盖覆盖写/并发锁问题；保留历史参考，不作为第二个生产池。
+
+### T5｜28单元轻量中央协调评估
+- 主舱PR #136评估文档已以正确的main-tree为基底完成非强推同步：最终HEAD e4f612e7716352d36961832e3105c9454456f4f2，compare 25 ahead / 0 behind，PR changed-files仅保留评估文档1个路径。
+- PR #136仍Draft/Open，只有COMMENTED而非APPROVED正式审查，未合并。方案维持只读全景对账、任务/分支幂等claim、共享资源级写入串行化；不引入中央评分、推荐、否决或业务门禁。
+
+### T1｜U28 schedule/watchdog/SQLite生产验收
+- 2026-12-25 10:25（Asia/Taipei）独立schedule尚未到触发窗口；不以之前收盘schedule或手动dispatch替代。
+- 预约检查点：2026-12-25 10:40（Asia/Taipei）。回读当日schedule event、10:07/10:27/10:47 watchdog窗口、U28当日fact_date、broad_snapshot_rows_written、SQLite integrity、runtime-data快照和下一workflow restore。若窗口未产生回执，按缺失的最小任务登记，不阻塞其他任务。
+
+### D1–D9 / N1–N6当前状态摘要
+- D1坏JSON/空响应归一化：main仍未闭合，PR #73候选需按当前HEAD复核。
+- D2 afterhours完成验收：输出曾刷新，但main catchup仍需按U22/U23/U26/U27当日输出逐项验证。
+- D3 U26 cases.jsonl跨workflow持久化：main未闭合；先PR #62，再按依赖处理PR #65。
+- D4 U13 VWAP单位/分母/离群护栏：main未闭合；PR #63/后续父线候选待整合，异常值不得进入策略排序。
+- D5在途PR闭环：main未闭合；依赖与重复PR需逐层清理。
+- D6重复/陈旧PR：PR #29旧反馈箱不作为第二正式池；其余按父子依赖/路径重叠分组，未授权不关闭。
+- D7事实血缘：main未闭合；PR #70的fact_id/version/consumed_fact_ids契约需先于只读治理摘要。
+- D8 U28 broad_events=0：按20日历史基线预热处理，当前不判失败；满20交易日仍为0再查阈值与落盘。
+- D9时区文档：main仍有Asia/Taipei/Asia/Shanghai口径不一致，低优先级统一。
+- N1状态阶段混用、N2简报陈旧输入、N3回执保留不足、N4周五weekly窗口、N5 PR父子依赖、N6 workflow head与实际checkout SHA混淆：均纳入复核文档；未把文档/分支/CI/生产/main合并互相替代。
+
+边界：本轮只同步候选分支与进度文档；没有合并PR、没有改生产策略/参数/cron、没有配置Secret、没有触发外部AI或真实通知、没有访问U08私有持仓、没有交易。所有PR CI通过仅代表各自精确分支测试通过，不代表main生产上线。
