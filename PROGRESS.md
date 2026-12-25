@@ -553,3 +553,19 @@
 ## T5主舱PR136最终HEAD回读｜2026-12-25
 
 - 主舱PR #136在T1–T5认领账本与任务板回写后，再次以非强推双亲提交追平ai-cloud-workstation main `a556100077175df4aad39d8780633231b31cdbcb`；最终PR HEAD `576b8d8f11c816eb86904bb6eebbbf92ef95cd27`，compare 14 ahead / 0 behind，唯一差异为184行轻量中央协调评估文档。PR仍Draft/Open/未合并；最终回执已写入PR #136评论8045274743。
+
+
+---
+
+## Issue #74｜2026-12-25 二次复核与并行维修状态（审计基准 main 9e456c458e20e2417fabc6244d5cd32302fb9c8e）
+
+- Issue #74 已指派给 `liyinghui0002`，GitHub assignee 回读成功。
+- 当前 main/runtime-data 基准分别为 `9e456c458e20e2417fabc6244d5cd32302fb9c8e` / `580478ba518fcfcd58912670f5025d20549915bc`；本次审计报告见 `docs/self_learning/2026-12-25-issue74-readonly-audit-and-parallel-repair.md`。
+- D1/D2 由 PR #73 承接，D3 由 #62 承接，D4 由 #63 承接，D7/G3 由 #70 承接，G1/G2 只读摘要由 #69 承接；上述 PR 均基于旧 main `7b2f7ab`，相对当前 main diverged/behind，尚未合并，当前不可将其记为 main 生效。
+- PR #73 最新 HEAD `088561c4b8b65c7398cd19c1947c9a0d3d258693`（27 ahead / 7 behind），无独立 Review；PR #62/#63/#70 分别 20/35/25 ahead 且均 7 behind；#69/#71 同样仍需追平和独立审查。
+- D5 依赖顺序：#73 → #62 → #63 → #70 → #69；其后再处理 #64/#65/#66；#71 单独核验。重复 PR 仅登记归并关系，未获授权/独立确认前不关闭。
+- 状态口径强制分层：`docs_only`、`branch_candidate`、`ci_pass`、`production_receipt`、`merged_main`、`closed`。PR HEAD CI 不代表 main 已上线；workflow head_sha 不代表 job checkout SHA。
+- N1–N6 与 G1–G4 的事实、依赖、验收标准和护栏详见上述复盘报告。
+- D8 U28 当前按 `warming_up/insufficient_history` 处理，不把 0 事件误判失败；D9 新增文档统一 `Asia/Shanghai`，不改写历史时区记录。
+- 中央治理保持只读协调观测层，不做中央评分/推荐/否决/交易门禁；不自动改策略/权重/cron/持仓；通知默认关闭；不访问 U08 私有数据。
+- 本次状态：文档/分支候选记录已开始；尚无 PR 合并或生产验收。等待独立 Review/CI 时继续其他可独立任务。
