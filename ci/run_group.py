@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from core.clock import is_trade_day, market_context, now_iso, now_sh, trading_phase  # noqa: E402
+from core.clock import market_context, now_iso, now_sh, trading_phase  # noqa: E402
 from core.config import ensure_dirs  # noqa: E402
 from registry import UNITS  # noqa: E402
 
@@ -404,9 +404,9 @@ def run_units(uids: list[str], mode: str, force: bool) -> list[dict]:
     return receipts
 
 
-def closed_market_protected(group: str, mode: str, force: bool = False) -> bool:
+def closed_market_protected(group: str, mode: str, time_context: dict, force: bool = False) -> bool:
     """保留交易组闭市生产保护；非A股市场依赖的U15采集组可独立运行。"""
-    return mode == "normal" and not is_trade_day() and group != "global_collect" and not force
+    return mode == "normal" and not time_context.get("trade_day") and group != "global_collect" and not force
 
 
 def main() -> int:
@@ -424,7 +424,7 @@ def main() -> int:
     group = resolve_group(args.schedule, args.group)
 
     time_context = market_context()
-    if closed_market_protected(group, args.mode, args.force):
+    if closed_market_protected(group, args.mode, time_context, args.force):
         summary = {"group": group, "mode": args.mode, "started_at": now_iso(),
                    "phase": time_context["phase"], "trade_day": time_context["trade_day"],
                    "private_excluded": [], "receipts": [], "status": "skipped",
@@ -445,7 +445,7 @@ def main() -> int:
         uids = list(dict.fromkeys(uid for g in plans for uid in GROUPS.get(g, [])))
         uids = [u for u in uids if u not in PRIVATE_NEVER_CI]
         summary = {"group": "watchdog", "mode": args.mode, "started_at": now_iso(),
-                   "phase": trading_phase(), "trade_day": is_trade_day(),
+                   "phase": time_context["phase"], "trade_day": time_context["trade_day"],
                    "catchup_plan": plans, "private_excluded": [], "receipts": []}
         summary["receipts"] = run_units(uids, args.mode, args.force)
         statuses = [r.get("status") for r in summary["receipts"]]
