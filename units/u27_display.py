@@ -44,13 +44,34 @@ class U27Display(UnitBase):
                  "> 数据与结论均来自共享信息数据池（公共事实 + 各单元公开结论）；不含任何私有持仓数据。", ""]
         counted = 0
         raw = []
+        source_sections = []
         for uid in ORDER:
             rec = outs.get(uid)
             if not rec:
                 continue
             pl = rec.get("payload") or {}
             counted += 1
-            sec = [f"## {LABEL.get(uid, uid)}", f"- 发布时间：{rec.get('published_at', '')}｜规则版本 {rec.get('rule_version', '-')}"]
+            published_at = str(rec.get("published_at") or "UNKNOWN")
+            data_date = str(rec.get("data_date") or "UNKNOWN")
+            fact_date = str(pl.get("fact_date") or "UNKNOWN")
+            source_run_id = str(rec.get("run_id") or "UNKNOWN")
+            if "UNKNOWN" in (published_at, data_date, fact_date, source_run_id):
+                stale_input = "unknown"
+            elif data_date != day or fact_date != day:
+                stale_input = "true"
+            else:
+                stale_input = "false"
+            source_section = {
+                "unit_id": uid, "published_at": published_at, "data_date": data_date,
+                "fact_date": fact_date, "run_id": source_run_id, "stale_input": stale_input,
+            }
+            source_sections.append(source_section)
+            source_line = (
+                f"- 来源单元：{uid}｜published_at={published_at}｜data_date={data_date}｜"
+                f"fact_date={fact_date}｜run_id={source_run_id}｜stale_input={stale_input}"
+            )
+            sec = [f"## {LABEL.get(uid, uid)}", source_line,
+                   f"- 规则版本：{rec.get('rule_version', '-')}"]
             if uid == "u15_global_review":
                 sec.append(f"- 情绪基调：**{pl.get('tone', '-')}**（外盘平均 {pl.get('avg_chg_pct', '-')}%）")
                 for x in pl.get("indices") or []:
@@ -81,7 +102,9 @@ class U27Display(UnitBase):
             lines.extend(sec + [""])
             raw.append({"symbol": f"BRIEF:{uid}", "name": LABEL.get(uid, uid), "score": None,
                         "reason": f"已写入简报（{LABEL.get(uid, uid)}）",
-                        "evidence": {"unit": uid, "published_at": rec.get("published_at")},
+                        "evidence": {"unit": uid, "published_at": published_at,
+                                     "data_date": data_date, "fact_date": fact_date,
+                                     "run_id": source_run_id, "stale_input": stale_input},
                         "source_ids": [f"pool:{uid}"], "source_timestamp": day,
                         "risks": [], "invalid_conditions": []})
 
@@ -105,6 +128,7 @@ class U27Display(UnitBase):
                 "boxes": {"raw": raw + [{**item, "box": "raw"}], "watch": [{**item}]},
                 "coverage": coverage,
                 "publish": {"kind": "display", "day": day, "units": counted,
-                            "brief_file": f"reports/daily_brief_{day}.md"},
+                            "brief_file": f"reports/daily_brief_{day}.md",
+                            "source_sections": source_sections},
                 "notes": {"file": str(path), "units": counted,
                           "note": "通知动作由用户/调度触发，本单元不主动外发"}}

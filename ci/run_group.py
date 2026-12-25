@@ -104,6 +104,146 @@ def _prelayout_observation_complete(summary: dict, today: str) -> bool:
     )
 
 
+def _afterhours_observation_complete(summary: dict, today: str) -> bool:
+    """Require the afterhours producer receipt and all close-cycle consumer outputs.
+
+    U14 is the group's market-data producer, not one of the four close-cycle
+    output consumers. It must still succeed with a same-day market_all fact;
+    U22/U23/U26/U27 must each publish a fresh, receipt-bound output. This
+    observational check never gates independent unit execution.
+    """
+    if not isinstance(summary, dict) or summary.get("mode") != "normal":
+        return False
+    producer = "u14_market_feed"
+    required = ("u22_close_archive", "u23_daily_review", "u26_learning", "u27_display")
+    raw_receipts = summary.get("receipts")
+    if not isinstance(raw_receipts, list):
+        return False
+    receipts = {r.get("unit_id"): r for r in raw_receipts if isinstance(r, dict)}
+    producer_receipt = receipts.get(producer)
+    if not producer_receipt or producer_receipt.get("status") != "success":
+        return False
+    producer_run_id = producer_receipt.get("run_id")
+    if not isinstance(producer_run_id, str) or not producer_run_id.strip():
+        return False
+    producer_latest = ROOT / "data" / "shared_pool" / "outputs" / producer / "latest.json"
+    try:
+        producer_output = json.loads(producer_latest.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return False
+    if not isinstance(producer_output, dict) or producer_output.get("run_id") != producer_run_id:
+        return False
+    producer_payload = producer_output.get("payload")
+    if not isinstance(producer_payload, dict):
+        return False
+    producer_date = producer_output.get("data_date") or producer_payload.get("data_date")
+    fact_refs = producer_payload.get("facts")
+    if not isinstance(fact_refs, dict):
+        return False
+    market_ref = fact_refs.get("market_all")
+    if producer_date != today or not isinstance(market_ref, dict):
+        return False
+    if market_ref.get("data_date") != today or market_ref.get("quality_status") != "ok":
+        return False
+
+    for uid in required:
+        receipt = receipts.get(uid)
+        if not receipt or receipt.get("status") != "success":
+            return False
+        receipt_run_id = receipt.get("run_id")
+        if not isinstance(receipt_run_id, str) or not receipt_run_id.strip():
+            return False
+        latest = ROOT / "data" / "shared_pool" / "outputs" / uid / "latest.json"
+        try:
+            output = json.loads(latest.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            return False
+        if not isinstance(output, dict):
+            return False
+        if output.get("run_id") != receipt_run_id:
+            return False
+        if not isinstance(output.get("published_at"), str) or not output.get("published_at").strip():
+            return False
+        payload = output.get("payload")
+        if not isinstance(payload, dict):
+            return False
+        data_date = output.get("data_date") or payload.get("day")
+        if data_date != today:
+            return False
+        if uid == "u27_display":
+            brief_file = payload.get("brief_file")
+            if not isinstance(brief_file, str) or not brief_file.strip():
+                return False
+            brief_rel = Path(brief_file)
+            if brief_rel.is_absolute() or ".." in brief_rel.parts:
+                return False
+            try:
+                root_resolved = ROOT.resolve()
+                brief_resolved = (ROOT / brief_rel).resolve(strict=True)
+                brief_resolved.relative_to(root_resolved)
+                if not brief_resolved.is_file() or brief_resolved.stat().st_size <= 0:
+                    return False
+                brief_text = brief_resolved.read_text(encoding="utf-8")
+            except (OSError, RuntimeError, ValueError):
+                return False
+            source_sections = payload.get("source_sections")
+            if not isinstance(source_sections, list) or not source_sections:
+                return False
+            for section in source_sections:
+                if not isinstance(section, dict):
+                    return False
+                fields = ("unit_id", "published_at", "data_date", "fact_date", "run_id", "stale_input")
+                if any(not isinstance(section.get(key), str) or not section.get(key).strip()
+                       for key in fields):
+                    return False
+                if section.get("stale_input") not in ("true", "false", "unknown"):
+                    return False
+                source_unit = section["unit_id"]
+                if Path(source_unit).name != source_unit or source_unit in ("", ".", ".."):
+                    return False
+                source_root = ROOT / "data" / "shared_pool" / "outputs"
+                try:
+                    source_root_resolved = source_root.resolve()
+                    source_latest = (source_root / source_unit / "latest.json").resolve(strict=True)
+                    source_latest.relative_to(source_root_resolved)
+                    source_output = json.loads(source_latest.read_text(encoding="utf-8"))
+                except (OSError, RuntimeError, ValueError, json.JSONDecodeError):
+                    return False
+                if not isinstance(source_output, dict):
+                    return False
+                source_payload = source_output.get("payload")
+                if not isinstance(source_payload, dict):
+                    return False
+                actual_source = {
+                    "published_at": str(source_output.get("published_at") or "UNKNOWN"),
+                    "data_date": str(source_output.get("data_date") or "UNKNOWN"),
+                    "fact_date": str(source_payload.get("fact_date") or "UNKNOWN"),
+                    "run_id": str(source_output.get("run_id") or "UNKNOWN"),
+                }
+                expected_source = {key: section[key] for key in actual_source}
+                if actual_source != expected_source:
+                    return False
+                if "UNKNOWN" in tuple(actual_source.values()):
+                    expected_stale = "unknown"
+                elif actual_source["data_date"] != today or actual_source["fact_date"] != today:
+                    expected_stale = "true"
+                else:
+                    expected_stale = "false"
+                if section["stale_input"] != expected_stale:
+                    return False
+                # Stale/unknown sections may be shown, but cannot certify freshness.
+                if expected_stale != "false":
+                    return False
+                source_line = (
+                    f"- 来源单元：{section['unit_id']}｜published_at={section['published_at']}｜"
+                    f"data_date={section['data_date']}｜fact_date={section['fact_date']}｜"
+                    f"run_id={section['run_id']}｜stale_input={section['stale_input']}"
+                )
+                if source_line not in brief_text:
+                    return False
+    return True
+
+
 def catchup_plan(now=None) -> list[str]:
     """watchdog 兑底：按调度表返回“截至现在今天应跑但未跑/需要刷新”的组。
 
@@ -126,12 +266,19 @@ def catchup_plan(now=None) -> list[str]:
         if g == "prelayout" and _prelayout_observation_complete(d, today):
             if g not in ran or ts[11:16] > ran[g]:
                 ran[g] = ts[11:16]
-        elif g == "watchdog" and "prelayout" in (d.get("catchup_plan") or []):
-            # watchdog补跑的结果也必须计入prelayout完成记录，避免每小时重复跑。
-            if _prelayout_observation_complete(d, today):
+        elif g == "watchdog":
+            # watchdog补跑的结果必须按各自业务输出验收，不能只看catchup_plan。
+            if "prelayout" in (d.get("catchup_plan") or []) and _prelayout_observation_complete(d, today):
                 if "prelayout" not in ran or ts[11:16] > ran["prelayout"]:
                     ran["prelayout"] = ts[11:16]
-        elif g and g != "prelayout" and g != "watchdog":
+            if "afterhours" in (d.get("catchup_plan") or []) and _afterhours_observation_complete(d, today):
+                if "afterhours" not in ran or ts[11:16] > ran["afterhours"]:
+                    ran["afterhours"] = ts[11:16]
+        elif g == "afterhours":
+            if _afterhours_observation_complete(d, today):
+                if "afterhours" not in ran or ts[11:16] > ran["afterhours"]:
+                    ran["afterhours"] = ts[11:16]
+        elif g and g != "prelayout":
             if g not in ran or ts[11:16] > ran[g]:
                 ran[g] = ts[11:16]
 
@@ -206,7 +353,7 @@ def run_units(uids: list[str], mode: str, force: bool) -> list[dict]:
                         r.update({"status": "failed",
                                   "error": f"close failed: {type(exc).__name__}: {exc}"})
         receipts.append({k: r.get(k) for k in
-                         ("unit_id", "status", "written", "coverage",
+                         ("unit_id", "run_id", "status", "written", "coverage",
                           "published_to_pool", "reason", "error")})
         print(f"[{now_iso()}] {uid}: {r.get('status')}", flush=True)
     return receipts
