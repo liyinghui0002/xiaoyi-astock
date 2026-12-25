@@ -23,7 +23,11 @@ class AfterhoursLivenessTests(unittest.TestCase):
         self.addCleanup(self.root_patch.stop)
         self.addCleanup(self.tmp.cleanup)
 
-    def write_outputs(self, data_date=TODAY):
+    def write_outputs(self, data_date=TODAY, source_data_date=None,
+                      source_fact_date="UNKNOWN", source_stale="unknown",
+                      source_run_id="run-u11"):
+        source_data_date = source_data_date or data_date
+        source_published_at = f"{source_data_date}T15:00:00+08:00"
         for uid in UNITS:
             folder = self.root / "data" / "shared_pool" / "outputs" / uid
             folder.mkdir(parents=True, exist_ok=True)
@@ -33,17 +37,25 @@ class AfterhoursLivenessTests(unittest.TestCase):
             if uid == "u27_display":
                 payload["payload"]["brief_file"] = "reports/daily_brief_test.md"
                 payload["payload"]["source_sections"] = [{
-                    "unit_id": "u11_theme_sentiment", "published_at": f"{data_date}T15:00:00+08:00",
-                    "data_date": data_date, "fact_date": "UNKNOWN", "run_id": "run-u11",
-                    "stale_input": "unknown",
+                    "unit_id": "u11_theme_sentiment", "published_at": source_published_at,
+                    "data_date": source_data_date, "fact_date": source_fact_date,
+                    "run_id": source_run_id, "stale_input": source_stale,
                 }]
             (folder / "latest.json").write_text(json.dumps(payload), encoding="utf-8")
+        source_folder = self.root / "data" / "shared_pool" / "outputs" / "u11_theme_sentiment"
+        source_folder.mkdir(parents=True, exist_ok=True)
+        (source_folder / "latest.json").write_text(json.dumps({
+            "unit_id": "u11_theme_sentiment", "published_at": source_published_at,
+            "data_date": source_data_date, "run_id": source_run_id,
+            "payload": {"fact_date": source_fact_date},
+        }), encoding="utf-8")
         brief = self.root / "reports" / "daily_brief_test.md"
         brief.parent.mkdir(parents=True, exist_ok=True)
         brief.write_text(
             "# Daily brief\\n"
-            f"- 来源单元：u11_theme_sentiment｜published_at={data_date}T15:00:00+08:00"
-            f"｜data_date={data_date}｜fact_date=UNKNOWN｜run_id=run-u11｜stale_input=unknown\\n",
+            f"- 来源单元：u11_theme_sentiment｜published_at={source_published_at}"
+            f"｜data_date={source_data_date}｜fact_date={source_fact_date}"
+            f"｜run_id={source_run_id}｜stale_input={source_stale}\\n",
             encoding="utf-8",
         )
 
@@ -80,6 +92,21 @@ class AfterhoursLivenessTests(unittest.TestCase):
     def test_u27_brief_explicitly_marks_unknown_fact_date(self):
         self.write_outputs()
         self.assertTrue(run_group._afterhours_observation_complete(self.receipt(), TODAY))
+
+    def test_u27_stale_source_is_explicit_and_does_not_fake_freshness(self):
+        self.write_outputs(source_data_date="2026-12-23", source_fact_date="2026-12-23",
+                           source_stale="true")
+        brief = (self.root / "reports" / "daily_brief_test.md").read_text(encoding="utf-8")
+        self.assertIn("stale_input=true", brief)
+        self.assertTrue(run_group._afterhours_observation_complete(self.receipt(), TODAY))
+
+    def test_u27_source_run_id_must_match_actual_source_latest(self):
+        self.write_outputs()
+        source_latest = self.root / "data" / "shared_pool" / "outputs" / "u11_theme_sentiment" / "latest.json"
+        source = json.loads(source_latest.read_text(encoding="utf-8"))
+        source["run_id"] = "different-run"
+        source_latest.write_text(json.dumps(source), encoding="utf-8")
+        self.assertFalse(run_group._afterhours_observation_complete(self.receipt(), TODAY))
 
     def test_one_failed_unit_keeps_afterhours_incomplete(self):
         self.write_outputs()
