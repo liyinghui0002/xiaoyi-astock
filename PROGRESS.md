@@ -598,7 +598,7 @@
 - **E-107已实现（精确CI待验）**：U06原先直接导入U13私有helper；将纯资金窗口聚合函数迁移为core/fund_flow_windows.py，U06/U13统一从core导入，units/u13_fund_flow_windows.py保留兼容re-export。新增tests/test_registry_contract.py AST规则，拒绝跨单元模块import。
 - 相关提交：core helper b5c9c1201127c111849a138e55f700ed160b69a6；兼容wrapper fce5c73554bd9bba071780bd0d4caf642100f188；U06 import e8b2224d1ba366edd2fdc20af0c1239d191c1213；U13 import 4878f4c8bf5bbca04c271127aba1725f9633b3de；AST回归 2a0546328ba8062f6d26dea2dab73614b37781ac。
 - 静态扫描U01-U28共28个单元模块，未发现剩余units.*跨单元import；代码/测试文件已回读。GitHub Actions未返回本HEAD的pull_request或push Run，精确CI仍PENDING；不得将静态扫描替代完整CI。
-- **E-108待修**：U01/U02/U03/U04/U06/U07/U10/U12/U13/U18/U20/U21的own_active_symbols查询异常仍catch Exception并return []，未进入coverage/receipt。已登记E-108，下一项应在UnitBase增加run-scoped coverage warnings，局部失败时主扫描继续、receipt标记partial；用故障注入测试验证。
+- **E-108已实现并精确CI通过**：U01/U02/U03/U04/U06/U07/U10/U12/U13/U18/U20/U21共12单元的own_active_symbols查询异常现记录run-scoped coverage warning（field/status/error_type/sampled_count），仍返回空补充列表以继续主扫描；UnitBase将warning并入coverage/receipt，并把原success降为partial。新增12单元故障注入及状态降级测试。
 - PR #42仍Draft/Open、mergeable=true、未合并；父线修复后再按依赖刷新#51/#55/#56，#52保留为历史入口。未改main、生产runtime-data、调度、策略或U08私有数据。
 
 
@@ -608,3 +608,13 @@
 - PR #78包含更完整的provider contract（vendor/source/amount_unit/flow_definition）、混合供应商拒绝、Sina单位未验证、turnover缺失保持UNKNOWN及U14历史K线缺口事实；PR #51不能与PR78不加审查地双合并。
 - PR #42当前E-107将资金窗口纯计算helper迁到core，但其helper仍需吸收PR78的provider contract逻辑。后续以PR #42为父线，在单一子线迁入PR78有效业务代码/测试；保留core为唯一实现、旧U13路径兼容re-export，审查PR51独有改动后再决定是否替代旧子线。
 - 本轮仅完成依赖比较与文档记录，未复制代码、未关闭/合并PR。PR78 Run 51771912606的81项成功仅绑定其原始HEAD，不替代整合后的精确HEAD验证。
+
+
+## 豆包T2父线｜E-108局部状态读取失败可见化（2026-12-25 19:53 +08）
+
+- E-108已在PR #42候选分支实现：`UnitBase._record_coverage_warning()`与`_apply_coverage_warnings()`提供run-scoped warning；`run()`每次重置warning buffer，analyze后统一写入coverage并保存receipt；原status=success时降为partial，不阻断本单元主扫描或其他单元。
+- 12个命中单元均改为捕获异常后记录`own_active_symbols`、`status=failed`、`error_type`、`sampled_count=0`，仍返回[]作为可选补充watchlist，避免局部DB错误阻断主扫描。
+- 新增`tests/test_own_active_symbols_warnings.py`：12个单元逐一注入store query失败；验证空补充列表+typed warning；验证success→partial且保留扫描结果；验证已有partial不被覆盖。
+- 精确HEAD `4e7f43eae13465f6a09157d7a5ef8908501377b4`：Run `51780855045` / Job `160079731829`，121 tests SUCCESS；U28研究回归Run `51780855003` / Job `160079731747`，121 tests SUCCESS。两条均checkout精确HEAD且完整steps成功。
+- E-107跨单元import迁移也随同一HEAD通过AST回归；静态扫描U01-U28共28个模块无跨单元import。E-107/E-108均为候选分支修复，PR #42仍Draft/Open、未合并；不代表main/生产已部署。
+- 当前PR #42相对上个文档回读HEAD `7947a2bfe244a40ecc6c811ca4faa1c4a7665d42`为15 ahead/0 behind；仍以PR #42为父线。未改main、生产数据、cron、策略、Secret、通知或U08私有数据。
