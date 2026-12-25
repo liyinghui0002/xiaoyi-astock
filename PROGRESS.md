@@ -828,3 +828,26 @@
 - 回执：Run `51710860230` / Job `159854436924` SUCCESS，63 tests OK。该Run覆盖最新PR77 HEAD；其中snapshot save/restore隔离测试在前一精确SHA `8ccad20236950c916a5a47eded2502a11a50ebf5` 已先通过61 tests。
 - OPS-RECEIPT-001 dispatcher现要求必填next_action；等待状态还必须给next_check和fallback_route，缺字段即拒绝生成计划。输出明确continue_now/blocked_by_receipt=false/continuation_required=true。此CLI只生成计划，不自动执行GitHub动作；自动化调用方仍需消费next_action。
 - 生产runtime-data真实cases.jsonl仍未由自然workflow生成并跨workflow回读；本次只是临时Git仓库隔离测试，未手工写生产runtime-data。
+
+## 2026-12-25 10:39｜U28 10:25自然调度回执缺失；并行完成#76 freshness负例审查
+
+### U28 / prelayout 自然调度核验
+- 查询范围：2026-12-25 10:20–10:55 Asia/Shanghai（UTC 02:20–02:55）Actions runs；当前可见结果均为pull_request事件（U28测试workflow），没有10:25 schedule run，也没有10:27 watchdog run。10:47 watchdog在本次核验时尚未到点，不提前判定缺失。
+- 今日最近schedule仍为Run 51694664167（08:32附近），event=schedule，head_sha=9e456c458e20e2417fabc6244d5cd32302fb9c8e。Job 159801284520 SUCCESS，全部步骤成功；但业务日志回执为group=watchdog、status=skipped、catchup_plan=[]、receipts=[]。因此workflow/job成功不代表U28成功。
+- 实际checkout：该schedule job checkout默认分支main的当时SHA 9e456c458e20e2417fabc6244d5cd32302fb9c8e；其后runtime-data中转commit 769e6d55047dab81341ed9ae191dac752c446434（2026-12-25T00:32:57Z）只回传08:32 watchdog快照。
+- U28业务latest仍为run_id=u28_pre_layout-20261224170453-73f910、published_at=2026-12-24 17:08:31、data_date=2026-12-24；未见2026-12-25 U28业务receipt。runtime-data树中U28 state.sqlite blob仍为5254f0a933bdcd2750d41b1e80387995c1435237，latest.json blob为0c419d53e6f330124f0ad14e78108c7d8ab85882。本次没有10:25运行，因此本轮业务快照写入行数=0；未对SQLite总行数做二进制解读。
+- watchdog现存回执仅04:19与08:32两份，均status=skipped、catchup_plan=[]、receipts=[]；未发现10:27 watchdog记录。10:47尚未发生，不能预判其是否补跑。跨workflow restore没有10:25运行可供验证，不能宣称恢复成功。
+- 状态：WAITING_RECEIPT。next_check_at=2026-12-25 10:50 Asia/Shanghai（回读10:47 watchdog、U28业务receipt、runtime-data commit及snapshot/restore）。fallback_route：若10:47无run或无U28业务receipt，记录schedule/watchdog缺失，按main现有catchup窗口检查后续合法补跑，不手动dispatch、不改cron；同时继续#76/#77等独立维修。
+
+### 并行任务：PR #76 afterhours / U27 freshness负例审查
+- PR #76当前代码HEAD 5ecb7212d24ddcfdf71bff90bf44bdda5680a569；Run 51710319692 / Job 159852681170 SUCCESS，日志Ran 74 tests。实际CI checkout为PR merge ref refs/remotes/pull/76/merge，checkout HEAD 742f8065c5c9746061b961d36dc2d0d8c9f789c7，其合并父项包含PR head与main d144bfd71369099460d3bd0bdf15070fc773aac2。#79同步实现HEAD 653e791b4fabbccb4263404f26765e5f9ccb3801，Run 51710488876 / Job 159853227955 SUCCESS，74 tests。
+- 已验证的负例：receipt.run_id与latest.run_id不匹配、receipt缺run_id、U27章节元数据缺失、fact_date UNKNOWN显式标注、单元失败、旧data_date、test模式、简报缺失/路径穿越/错误JSON形状/符号链接逃逸均有相应保护或测试。
+- 发现的剩余测试缺口：尚无专门断言data_date/fact_date落后时U27必须生成stale_input=true并在简报章节保留该标记；也未测试来源unit/run_id与U27实际消费快照之间的篡改/错配。当前helper校验source_sections字段与简报文本一致，但允许true/unknown作为显式状态；这是可接受的“带风险发布”还是应阻止afterhours完成，需要PR作者/Owner明确契约。故本项记为审查意见已完成、契约待确认，不把D2生产验收关闭。
+- 已在PR #76留言请求补充stale=true/unknown负例和来源快照错配测试；不批准、不合并。#76/#79仍Open/未合并。
+
+### 当前接力状态
+- current_task：U28 10:47 watchdog / 10:25 prelayout迟到回执复核（WAITING_RECEIPT）。
+- next_task：10:50回读自然watchdog、U28 latest、runtime-data commit和跨workflow恢复证据；若仍缺失，转PR #78单位契约或PR #77生产快照接力，不空等。
+- waiting_tasks：U28自然schedule业务receipt；U28 runtime-data快照行数/下一workflow restore；#76 stale-input接受标准；#77生产cases.jsonl自然保存/恢复。
+- blocked_owner_actions：无须Owner现在操作；仅在需要接受“stale/unknown是否允许afterhours通过”或批准合并/生产配置变更时再请求明确确认。
+- 边界：未手动替代schedule、未修改cron/策略/Secret/真实通知，未访问U08私有数据，未写生产runtime-data。
