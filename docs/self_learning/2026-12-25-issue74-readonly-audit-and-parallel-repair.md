@@ -353,3 +353,8 @@ GitHub compare相对main `d144bfd71369099460d3bd0bdf15070fc773aac2`显示：#76 
 复核原审查意见后，确认U14是afterhours组的市场数据producer；U22/U23/U26/U27才是四个close-cycle输出消费者。候选实现已经要求U14 receipt success、run_id绑定latest、market_all事实日期为当日且quality=ok，并单独验证四个消费者新鲜输出。为避免缺失receipt未被直接锁定，新增缺失U14 receipt负例。
 
 PR #76精确HEAD `8ed7fbd08d8e2adbb924606fb374383a910bdef6` / Run `51772715570` / Job `160053679722`：新增负例实际执行通过，Job/test step SUCCESS，80 tests OK。生产afterhours自然receipt仍未观测，不把分支CI当作生产验收。
+
+
+## 2026-12-25 18:49 +08｜共享afterhours测试同步到G3分支
+
+#76补入U14 producer receipt缺失负例后，为避免#79共享afterhours helper和测试漂移，将同一测试文件同步到#79，保留G3异常血缘字段和测试。#79新HEAD `b5c25410491ae70e03e0c6e0407be3e704ed5c08` / Run 51772978882 / Job 160054545950，精确HEAD成功，日志实际执行新增U14负例并回读83 tests OK。#76/#79测试文件重新对照一致。生产自然afterhours receipt仍未观测。
