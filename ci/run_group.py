@@ -307,9 +307,14 @@ def _market_feed_observation_complete(summary: dict, today: str) -> bool:
     raw_receipts = summary.get("receipts")
     if not isinstance(raw_receipts, list):
         return False
-    unit = next((r for r in raw_receipts
-                 if isinstance(r, dict) and r.get("unit_id") == "u14_market_feed"), None)
-    if not unit or unit.get("status") != "success":
+    matching = [r for r in raw_receipts
+                if isinstance(r, dict) and r.get("unit_id") == "u14_market_feed"]
+    # Duplicate producer receipts are ambiguous; never let the first green row
+    # hide a later failed or conflicting U14 attempt.
+    if len(matching) != 1:
+        return False
+    unit = matching[0]
+    if unit.get("status") != "success":
         return False
     coverage = unit.get("coverage") or {}
     market = coverage.get("market_all") or {}
