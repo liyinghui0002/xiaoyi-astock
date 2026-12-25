@@ -6,6 +6,7 @@ save   ：把生产运行数据打包成单根提交 force-push 到 runtime-data
 红线与瘦身：
 - u08_position_t 目录（用户持仓私有）永不上传；
 - 测试库 state.test.sqlite / shared_pool-test / logs / .lock 永不上传；
+- CI回执保留最近14个A股交易日及其间周末/节假日回执，日历未知时保守回退30个自然日；
 - facts 每 kind/date 只保留最新 4 份快照并 gzip；日期超过 7 天的 facts 清除
   （outputs 事件流与各单元状态库是追加式历史，完整保留）。
 """
@@ -17,7 +18,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from datetime import timedelta
+from datetime import date, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -29,6 +30,24 @@ FACT_KEEP_DAYS = 7
 EXCLUDE_UNITS = {"u08_position_t"}
 # U26 正式案例库属于生产学习状态；test/ 下案例不进入 runtime-data。
 EXTRA_UNIT_FILES = {"u26_learning": ("cases.jsonl",)}
+
+
+def _receipt_retention_cutoff(today: date) -> date:
+    """Keep 14 A-share trading days plus all intervening calendar-day receipts."""
+    try:
+        from core import calendar
+        start = today - timedelta(days=60)
+        trading_days = sorted(
+            day for day in calendar.list_trading_days(start, today)
+            if isinstance(day, date) and day <= today
+        )
+        if len(trading_days) >= 14:
+            return trading_days[-14]
+    except Exception:
+        pass
+    # If the calendar is missing/incomplete, preserve a wider window rather
+    # than pruning audit evidence based on an unknown market calendar.
+    return today - timedelta(days=30)
 
 
 def git(*args: str, check: bool = True, env=None) -> subprocess.CompletedProcess:
@@ -90,22 +109,41 @@ def _stage(staging: Path) -> None:
     if out_src.exists():
         shutil.copytree(out_src, staging / "data" / "shared_pool" / "outputs")
     # 3) facts：限日期、限份数、gzip
-    # 4) 当日 CI 回执（data/logs/ci_*.json）：watchdog 兑底判定“今天哪些组已跑”的依据（E-24）
+    # 4) CI回执：保留最近14个A股交易日及其间周末/节假日，供跨日审计与watchdog回读
     import json as _json
     from core.clock import today_str as _today
-    today = _today()
+    today = date.fromisoformat(_today())
+    cutoff = _receipt_retention_cutoff(today)
     logs_src = DATA / "logs"
-    if logs_src.exists():
-        for f in sorted(logs_src.glob("ci_*.json")):
-            try:
-                started = (_json.loads(f.read_text(encoding="utf-8"))
-                           .get("started_at", ""))
-            except (OSError, _json.JSONDecodeError):
-                continue
-            if str(started).startswith(today):
-                dst = staging / "data" / "logs" / f.name
-                dst.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(f, dst)
+    retained_receipts = 0
+    if logs_src.exists() and not logs_src.is_symlink():
+        try:
+            logs_root = logs_src.resolve(strict=True)
+        except (OSError, RuntimeError):
+            logs_root = None
+        if logs_root is not None:
+            for f in sorted(logs_src.glob("ci_*.json")):
+                if f.is_symlink() or not f.is_file():
+                    continue
+                try:
+                    resolved = f.resolve(strict=True)
+                    resolved.relative_to(logs_root)
+                    receipt = _json.loads(resolved.read_text(encoding="utf-8"))
+                    if not isinstance(receipt, dict):
+                        continue
+                    mode = str(receipt.get("mode") or "normal").strip().lower()
+                    if mode != "normal":
+                        continue
+                    started = str(receipt.get("started_at") or "")
+                    receipt_day = date.fromisoformat(started[:10])
+                except (OSError, RuntimeError, ValueError, _json.JSONDecodeError):
+                    continue
+                if cutoff <= receipt_day <= today:
+                    dst = staging / "data" / "logs" / f.name
+                    dst.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(resolved, dst)
+                    retained_receipts += 1
+    print(f"[snapshot] 保留CI回执 {retained_receipts} 份，窗口 {cutoff.isoformat()} 至 {today.isoformat()}")
     facts_src = DATA / "shared_pool" / "facts"
     if facts_src.exists():
         from datetime import date
