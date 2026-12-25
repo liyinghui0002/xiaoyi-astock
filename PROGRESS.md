@@ -1118,3 +1118,11 @@
 - PR #114已合并，merge `1777fd78a565d1d2b9c95dfa98ebc8154b29cfef`。
 - 精确功能HEAD `ef3372f856fb7e7d563d046ea40f8dc835e2b517`，Run `51820808272` / Job `160207079493` SUCCESS，201 tests / OK。
 - 仅完成代码/测试层；U23真实normal回读、U24真实U14历史K线覆盖率、U25跨月成熟样本仍待运行证据；不自动调权，不构成中央门禁。
+
+
+## 2026-12-26｜N3跨日CI回执保留与watchdog分组窗口回归候选
+- 原snapshot._stage仅把当天ci_*.json写入runtime-data，跨天审计回执会丢失。候选改为保留最近14个A股交易日及其间周末/节假日的normal-mode回执；日历未知/不完整时保守回退30个自然日，避免因日历缺失误删审计证据。
+- 显式排除test/replay回执、符号链接和路径越界文件；U08私有目录排除规则不变。runtime-data仍为单根快照，不写入U08。
+- 新增回归：14交易日+周末保留、过期回执剪枝、test/replay与symlink拒绝、日历缺失宽窗口fallback。
+- 另新增watchdog现有分组窗口边界测试：afterhours 15:10、weekly周五15:40、monthly每月1日15:50；已完成afterhours不重复补跑。此项锁定既有窗口，不改cron、不改生产schedule。
+- 当前候选分支尚未取得精确HEAD CI；真实runtime-data跨日保留回读待下一个自然save/restore周期验证。
