@@ -124,3 +124,15 @@
 - 测试回读test-pool文件并确认production shared_pool不创建/不修改；功能/测试HEAD `4b51059166373ddaf2275bddc7659c95722e7399` Run `51826372068` / Job `160224790716` SUCCESS，146 tests / OK；之后只有文档同步。
 - PR #96当前HEAD因文档同步为`0e6d6b61bca4b4ce434fe90c222fef15d7f79df0`，仍基于旧main `4a7a1457`；需刷新最新main。
 - 两个temporary-intraday workflows包含生产schedule/permissions，未经Owner单独批准不得合并/启用；live acceptance脚本不得成为普通mode=test、闭市测试、修复或独立单元运行前置。
+
+
+## 2026-12-26 18:07Z｜PR #120 G1/G2只读观测合入与公开回执净化
+
+- PR #120已合入main：merge `14e2a9e3857bafe05b1dcbced018058e3ee70edf`。功能/测试HEAD `eba10d975498c54f98a4a8c686f904005e0db26e`；Run `51826455677` / Job `160225050842`与Run `51826484457` / Job `160225142573`均SUCCESS，243 tests / OK。manifest audit：28 units、0 errors、19 warnings（兼容/别名观察，不是门禁）。
+- G1：从registry/GROUPS/SCHEDULE_MAP/workflow/snapshot allowlist/docs派生只读manifest；测试和生产观察均continue-on-error，不阻断单元。
+- G2：治理摘要消费PR #118保留的滚动14交易日回执，输出window_start/end、daily/group/unit status counts、recurrence_counts；历史run_id缺失写UNKNOWN，不冒用当前workflow ID。
+- E-123公开持久化安全：runtime-data快照只保存字段白名单净化后的CI回执，移除raw error/cleanup_error、URL query/token、绝对路径、任意嵌套payload和U08 receipt；scheduled-run artifact仅上传governance-observation.json，不上传raw ci_*.json。现有runtime-data历史未手动重写，等待下一个自然save覆盖。
+- G4只观察U26案例成熟度计数和U27 outbox状态；outbox保持default-off，无Secret/渠道/通知外发。G3代码PR #79已合并，生产consumed_fact_ids回执仍待回读。
+- 旧候选PR #110（旧G1/G2）、PR #119（过时refresh分支）均已关闭superseded；PR #120是实际合并PR。PR #117 list_trading_days旧实现也已关闭，因未尊重calendar override。
+- ai-cloud-workstation `governance/active-task-index.json`人工同步commit `471ccfb825688b812e65718133fba8c586235f66`；`TASK_SYSTEM_PROGRESS_BOARD.md`同步commit `54ab3a73fed0b2c52eae5512ddb5028d0b274887`。写后已回读索引JSON和看板尾部；自动刷新仍受私有仓Actions runner状态限制，本次为人工同步。
+- #155仍待自然afterhours receipt/fresh output验证；PR #111 15:45 cron及外部workflow_dispatch未获Owner授权。#156待自然runtime-data save/restore回读。#157待G3生产事实血缘回读。#158剩PR #67通知外发仍default-off且需Owner授权。
