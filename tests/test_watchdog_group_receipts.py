@@ -112,6 +112,19 @@ class WatchdogGroupReceiptTests(unittest.TestCase):
         self.assertEqual(uids[-1], "u28_pre_layout")
         self.assertNotIn("u08_position_t", uids)
 
+    def test_stale_or_failed_market_receipt_triggers_u14_refresh(self):
+        stale = self.market_summary(date="2026-12-24")
+        failed = self.market_summary(status="failed")
+        for prior in (stale, failed):
+            uids = run_group.watchdog_unit_order(
+                ["daily", "prelayout"], prior_summaries=[prior], today="2026-12-25")
+            self.assertEqual(uids[0], "u14_market_feed")
+
+    def test_unrelated_group_does_not_inject_u14(self):
+        uids = run_group.watchdog_unit_order(
+            ["weekly"], prior_summaries=[], today="2026-12-25")
+        self.assertNotIn("u14_market_feed", uids)
+
     def test_complete_market_feed_receipt_prevents_duplicate_u14_fetch(self):
         uids = run_group.watchdog_unit_order(
             ["daily", "prelayout"],
