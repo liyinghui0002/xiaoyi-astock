@@ -926,3 +926,9 @@
 - GATE-001：run_group原先非交易日无条件拦截normal/test；现候选修复为仅normal受交易日保护，test闭市可运行；新增两项回归。
 - GATE-002未知mode风险已有PR #93/E-103候选，不重复造轮；GATE-003 force语义、GATE-004自然schedule回执、GATE-005回归矩阵、GATE-006文档状态漂移登记于docs/self_learning/2026-12-25-full-gate-audit-and-repair.md。
 - 当前分支候选，未合并；待精确HEAD CI。未改生产cron/Secret/外部触发器/策略阈值，未触碰U08。
+
+
+### PR #97 精确代码/测试HEAD回执
+- 代码/测试HEAD b8673901174057a33d2e2cc6d846b167032f559b；GitHub Actions Run 51802518095，Job 160148775759，event=pull_request，unit-tests job及所有可见steps均SUCCESS。
+- workflow执行python -m unittest discover -s tests -v；Run/Job元数据未返回测试数量明细，因此只记录job success，不编造测试总数。
+- CI仅证明该PR精确HEAD的隔离单元/回放测试通过，不证明自然schedule、生产数据或afterhours运行成功；PR #97仍Open/未合并。
