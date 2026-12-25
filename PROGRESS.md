@@ -1455,3 +1455,10 @@ runtime-data的16:53 U14失败receipt当前main只提供error文本/traceback，
 - 这两个样本都属于沪市普通股票，只能作为两个沪市样本对“成交量按手计”的交叉支持；不是供应商正式单位契约，也不构成科创板/创业板/北交所验证。sh688256、sz300750本次接口抓取未能成功，不能补写为已验证。
 - 因此#78仍保留单位假设标签与±50%离群保护；跨板块单位契约状态保持UNKNOWN，不扩大为全市场已验证。后续需要至少覆盖沪市、深市主板、创业板、科创板（及适用时北交所）的同步样本，并对照独立成交额/成交量口径后，才能考虑将单位声明升级为已验证。
 - 本轮仅公开接口只读采样与文档更新；未改资金流算法、未放宽UNKNOWN、未写runtime-data、未合并PR。
+
+
+## 2026-12-25｜PR与main当前基线差异复核
+
+- 当前main HEAD为`60d4f51fe740f12debdd6a95a0da74f79740cced`。PR #76/#77/#78/#79相对该HEAD分别为33/32/25/27 ahead、均4 behind；PR #75为233 ahead/4 behind。不能只沿用PR原base SHA上的mergeable状态。
+- 进一步比较旧共同基线`d144bfd71369099460d3bd0bdf15070fc773aac2`至当前main：4 commits ahead、0 behind、changed files=[]。说明这4个main提交没有文件树差异；但GitHub比较仍显示PR分支历史落后4提交。集成前仍须按依赖顺序重新检查PR base/mergeability和精确CI，不能仅凭changed files=[]直接合并。
+- 当前PR状态仍Open/未合并；本轮不擅自rebase、更新base或合并。由Owner在独立审查和集成窗口授权后处理。
