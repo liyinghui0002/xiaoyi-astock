@@ -24,10 +24,10 @@ _SAMPLE = [{
 
 class TestWeekendGlobalCollection(unittest.TestCase):
     def test_existing_closed_market_protection_exempts_only_global_collect(self):
-        with patch.object(run_group, "is_trade_day", return_value=False):
-            self.assertFalse(run_group.closed_market_protected("global_collect", "normal"))
-            self.assertTrue(run_group.closed_market_protected("premarket", "normal"))
-            self.assertFalse(run_group.closed_market_protected("premarket", "test"))
+        closed = {"trade_day": False}
+        self.assertFalse(run_group.closed_market_protected("global_collect", "normal", closed))
+        self.assertTrue(run_group.closed_market_protected("premarket", "normal", closed))
+        self.assertFalse(run_group.closed_market_protected("premarket", "test", closed))
 
     def test_weekend_snapshot_is_saved_in_u15_private_store(self):
         unit = U15GlobalReview.__new__(U15GlobalReview)
