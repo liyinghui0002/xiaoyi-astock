@@ -1143,3 +1143,12 @@
 - 新增回归：14交易日+周末保留、过期回执剪枝、test/replay与symlink拒绝、calendar override force_open、unknown calendar及unexplained weekday fallback。
 - 另新增watchdog现有分组窗口边界测试：afterhours 15:10、weekly周五15:40、monthly每月1日15:50；已完成afterhours不重复补跑。此项锁定既有窗口，不改cron、不改生产schedule。
 - 前一版HEAD 42934c30的211 tests通过，但未覆盖calendar override；override-aware代码/测试HEAD `e378aa0c1ad3d2030c4919a9ce6b5b3d82c16b0a`，Run `51823848233` / Job `160216779112` SUCCESS，217 tests / OK。已由main直接提交 `9fe93d02fa8c2c34e2ad773f29f2f5aa7766befd` 纳入；PR #117已关闭/不作为合并候选。自然runtime-data跨日保留回读待下一个自然save/restore周期验证。
+
+
+## 2026-12-26｜G1/G2只读治理观测与跨日回执账本候选（刷新main）
+- G1从registry、GROUPS、SCHEDULE_MAP、workflow、snapshot白名单和文档派生只读manifest并检查一致性；所有审计步骤continue-on-error，告警不阻断任何单元。
+- G2治理摘要读取runtime-data中最近14个A股交易日的normal-mode回执及期间周末/节假日回执，输出统一状态、按日/分组统计、错误类别、错误帧和recurrence_key；每个workflow artifact是该滚动窗口的只读快照。
+- 公开runtime-data快照在写入前净化CI回执：保留watchdog必需的group/mode/status/time、unit/run_id、coverage、consumed_fact_ids、error_present/type/frame；删除原始error/cleanup_error正文、绝对路径、任意嵌套payload和U08记录。scheduled-run artifact仅上传治理摘要，不上传raw ci_*.json。
+- U08私有持仓不进入manifest、receipt ledger或runtime-data；U26仅输出案例成熟度计数，不导出案例正文；U27 outbox保持default-off。
+- scheduled-run治理观察与test workflow manifest audit均为continue-on-error；不增加cron、不改变生产schedule、不发送通知。
+- 当前候选精确HEAD CI待回执；自然生产runtime-data save/restore回读待下个周期验证。既有runtime-data分支历史未做破坏性改写，未来自然save将写入净化快照。
