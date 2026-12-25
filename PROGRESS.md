@@ -1198,3 +1198,13 @@
 - 新增回归：`test_latest_incomplete_attempt_supersedes_earlier_complete_group`覆盖先成功后失败与先失败后成功；`test_duplicate_unit_receipts_cannot_hide_a_failed_receipt`覆盖重复身份矛盾回执。
 - 最新watchdog代码/测试HEAD `7408ad3d10faaa9e874f2068323dad87011eea64`；该HEAD精确CI待回执。之前PR #122 259/259（Run 51857126944）与callee隔离261/261（Run 51857464180）均只适用于各自旧HEAD，不可继承。
 - 已同步AGENTS/ERRORS规则；README、蓝图及并行台账继续同步。当前PR #122仍基于main `60fad9ab91aa405b1891e1dc9e2535cefdc8caed`，不含15:45 cron，不改生产调度/Secret/权限/策略/U08。
+
+
+### PR #122 最新watchdog/隔离代码精确HEAD验收（2026-12-26）
+
+- 最新代码/测试HEAD `7408ad3d10faaa9e874f2068323dad87011eea64`；公共Actions Run `51857819979`/Job `160325533344` SUCCESS，日志确认264 tests / OK。
+- 本轮新增的4项关键回归均在日志明确执行通过：latest incomplete attempt supersedes earlier complete、duplicate unit receipts cannot hide failure、CLI production target rejected before git fetch、POOL_TEST/POOL alias rejected；原默认test-pool恢复正例仍通过。
+- manifest audit同一Run回读28 units、0 consistency errors、19 warnings（兼容/别名提示）。
+- PR最新HEAD `8cccc8861f07923c943323b48de97903d3106cfa`相对已测试代码/测试HEAD `7408ad3d10faaa9e874f2068323dad87011eea64`仅有AGENTS/ERRORS/PROGRESS/README/蓝图/并行台账6个文档文件变化；compare确认无代码、测试或workflow变化。最新PR仍Open、未合并，base为main `60fad9ab91aa405b1891e1dc9e2535cefdc8caed`。
+- PR #121精确HEAD `cc6b877a8c52e36e863a47bbe6a1df835609d588`的Run `51856085673`/Job `160319943720`和Run `51856734799`/Job `160322035822`均SUCCESS，244 tests / OK；直接脚本入口测试通过。
+- 状态分层：PR #121/#122候选代码测试合格；PR均未合并；calendar watcher真实自然schedule和公告源访问待合并后回执；live smoke真实市场执行未运行；生产runtime-data自然save/restore回读仍待自然周期。未更改cron/Secret/权限/策略/U08。
