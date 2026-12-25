@@ -49,3 +49,9 @@ U26将正式案例追加写入 data/units/u26_learning/cases.jsonl，但生产�
 - test/replay模式改用 `cases.test.jsonl`，与生产案例文件隔离；snapshot白名单仅含生产cases.jsonl，不会将测试案例保存到runtime-data。
 - PR77最新HEAD `de07c10dbdc2c383ae06f480295e3ef20762b045`，Run `51712033161` / Job `159858218475` SUCCESS，65 tests OK。
 - 真实runtime-data的生产cases.jsonl与下一workflow恢复仍待自然运行回执，不能以临时Git测试替代生产验收。
+
+
+## 空cases.jsonl快照回归
+
+- 0字节生产cases.jsonl也会被snapshot._stage纳入runtime-data快照；test-mode cases.test.jsonl仍排除。
+- Run `51712289999` / Job `159859057159` SUCCESS，66 tests OK，HEAD `72784b681bfaaee22eec4aa390c25faadf2422e5`。
