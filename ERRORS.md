@@ -435,3 +435,10 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - **影响**：这些run虽使用真实公开market_all事实、mode=test、contents:read、U08排除、无生产DB/outputs，但只能验证旧分支，不能验证当前main。
 - **修复候选**：将两个workflow checkout改为`github.ref_name`；把隔离脚本和只恢复market_all事实的helper纳入当前main；all组仅允许test mode；公开单元数动态取registry。
 - **验证**：新增安全回归测试；合并前需在PR分支手动dispatch一次，确认checkout SHA为候选分支且生产state DB/outputs为空。
+
+
+## E-107｜live-test隔离回归测试误把U08纳入all组（2026-12-25）
+- **现象**：PR #96首轮CI Run `51799428837` / Job `160138925381` 144 tests中1项失败，断言GROUPS[all]等于全部UNITS，错误地要求包含U08。
+- **根因**：测试预期没有遵守系统真实私有隔离规则；GROUPS[all]正确排除了U08，PRIVATE_NEVER_CI也明确列出U08。
+- **纠正**：将断言改为`set(GROUPS['all']) == set(UNITS) - PRIVATE`，并继续验证U08注册存在但不进入公开测试执行集合。
+- **边界**：产品代码无需改动；这是测试fixture/断言错误。修复后必须对最终HEAD重跑全套CI。
