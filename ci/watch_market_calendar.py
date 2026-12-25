@@ -21,7 +21,7 @@ SOURCES = {
     "SZSE": "https://www.szse.cn/disclosure/notice/general/",
     "BSE": "https://www.bse.cn/disclosure/Rest_arrangement.html",
 }
-KEYWORDS = ("休市", "停市", "临时停市", "交易时间", "交易日安排", "交易安排")
+KEYWORDS = ("休市", "停市", "临时停市", "暂停交易", "交易中断", "交易时间", "交易日安排", "交易安排")
 
 
 class _AnchorParser(HTMLParser):
