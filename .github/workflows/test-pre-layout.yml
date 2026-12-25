@@ -7,8 +7,6 @@ on:
       - gpt/pre-layout-radar-u28-20261223
       - gpt/u28-watchdog-data-ready-20261223
       - gpt/u27-stale-source-mainline-refresh-20261226
-      - gpt/governance-manifest-mainline-refresh-20261226
-      - gpt/governance-summary-mainline-refresh-20261226
       - gpt/governance-g1-g2-mainline-refresh2-20261226
   pull_request:
     branches:
@@ -40,6 +38,9 @@ on:
       - "tests/test_replay_evidence_temporal_integrity.py"
       - "tests/test_u13_fund_flow_windows.py"
       - "tests/test_synchronized_unit_replay.py"
+      - "units/u26_learning.py"
+      - "tests/test_u26_case_file_isolation.py"
+      - "tests/test_run_group_unit_isolation.py"
       - "tests/test_snapshot_stage.py"
       - "ci/snapshot.py"
       - "ci/receipt_progress.py"
