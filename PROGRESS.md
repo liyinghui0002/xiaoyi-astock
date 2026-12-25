@@ -1,7 +1,7 @@
 # 小艺选股做T · 进度一览表（实时更新）
 
 > **更新约定**：每完成一个大框架 / 一个单元 / 一次架构级修复，本表立即更新并推送 GitHub。
-> 最后更新：2026-12-25 08:40（Asia/Shanghai；Doubao原始复核报告全文复核、Issue #74独立交叉审查）｜版本：v2.1.2 + #76–#79候选待Review/合并 + U28生产回执待核验
+ > 最后更新：2026-12-25（本分支持续复核与回执更新；未使用未核验时间戳）｜版本：v2.1.2 + #76–#79候选待Review/合并 + U28生产回执待核验
 
 ---
 
@@ -636,14 +636,14 @@
 - **最终证据**：PR #75 HEAD d4d1f91d6cc97d69588bb71b702320a0bfa76d79；报告文件在PR分支可读，blob ce33e6bf440284b88240e296e3771a4abb018f5d；main当前HEAD d144bfd71369099460d3bd0bdf15070fc773aac2，同路径NOT_FOUND；PR compare 13 ahead/0 behind、mergeable=true。
 - **边界**：main历史保留本轮文档添加/删除提交，最终树无该文件；没有生产代码/策略/调度/Secret/权限/持仓变化。此为文档分支落点纠正，不是生产故障。
 
-## 2026-12-25 09:20｜#76–#79相对当前main的比较基准更正
+## 2026-12-25｜#76–#79相对当前main的比较基准更正
 
 - 审计基准main为9e456c458e20e2417fabc6244d5cd32302fb9c8e；本轮文档落点纠正后当前main为d144bfd71369099460d3bd0bdf15070fc773aac2（仅两条文档提交，无生产代码变化）。
 - PR #75当前HEAD 41f33617ca866c1215f5efef1841771546d92f83，相对当前main 14 ahead/0 behind，mergeable=true。
 - PR #76/#77/#78/#79相对当前main分别16/2、14/2、15/2、11/2 ahead/behind；GitHub mergeable字段为null/unknown，均Open/非Draft/无正式Review。各自CI 70/60/75/60只证明测试SHA，不等于当前main同步或生产验收。
 - 集成前先把四个PR刷新到当前main；共享文件重叠仍按#76→#77→#78→#79顺序，每一步集成后刷新下一分支。
 
-## 2026-12-25 09:40｜T1只读审计artifact结果与脚本缺口
+## 2026-12-25｜T1只读审计artifact结果与脚本缺口
 
 - 下载并读取历史T1审计Run 51332210677 artifact 17662452517。结果ready_for_t1=false：SQLite integrity=ok、U28 normal/success、broad_snapshot_rows_written=5583，但broad_path_status=warming_up、baseline_ready_count=0；U28运行16:57:02，不在要求的10:25–10:45窗口；10:07/10:27/10:47三个watchdog窗口均未匹配。该结果证明本次只读审计正确判定“未就绪”，不是T1完成。
 - 审计脚本新增发现两处潜在假绿：sqlite_row_matches_receipt只按status+coverage字段匹配，未比较SQLite run_id与unit receipt run_id，也未明确要求receipt mode=normal；three_watchdog_windows_present只检查时间容差内存在receipt，不要求status=done/success，也不检查catchup_plan包含预期组。
