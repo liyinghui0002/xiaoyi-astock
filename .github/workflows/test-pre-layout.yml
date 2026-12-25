@@ -7,9 +7,11 @@ on:
       - gpt/pre-layout-radar-u28-20261223
       - gpt/u28-watchdog-data-ready-20261223
       - gpt/public-pool-evidence-sanitization-current-main-20261225
+      - gpt/u23-u25-learning-loop-current-main-after-public-pool-20261225
   pull_request:
     branches:
       - main
+      - gpt/public-pool-evidence-sanitization-current-main-20261225
     paths:
       - "units/u28_pre_layout.py"
       - "ci/run_group.py"
@@ -36,6 +38,12 @@ on:
       - "tests/test_eastmoney_stock_moneyflow.py"
       - "tests/test_fetch_json_isolation.py"
       - "tests/test_unit_evidence_staging.py"
+      - "units/u23_daily_review.py"
+      - "units/u24_weekly_review.py"
+      - "units/u25_monthly_review.py"
+      - "tests/test_u23_daily_review.py"
+      - "tests/test_u24_weekly_review.py"
+      - "tests/test_u25_monthly_review.py"
       - "tests/test_public_pool_lifecycle_boxes.py"
       - ".github/workflows/test-pre-layout.yml"
 
