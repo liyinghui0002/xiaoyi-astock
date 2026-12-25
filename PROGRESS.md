@@ -1092,3 +1092,14 @@
 - U28预约 `6b2e2f83e3088191bf412ebeebc2ce78`：is_enabled=true、schedule_status=active、next_run_time=2026-12-28 10:40 Asia/Taipei、last_run=null。
 - U26预约 `6b2e2f89cfdc81918efde2be04a4ca00`：is_enabled=true、schedule_status=active、next_run_time=2026-12-28 15:25 Asia/Taipei、last_run=null。
 - 两项均为只读回执复核，不会手动dispatch或写生产数据；缺回执时记录WAITING_RECEIPT与fallback_route，继续其他无依赖任务。它们是预约检查，不是U28/U26业务已经运行的证据。
+
+
+## 2026-12-25 17:22 +08｜并行续接与自然回执复核
+
+- 沿用有效认领 `gpt-xiaoyi-cloud-parallel-continuation-20261225-0902`，租期至2026-12-25 21:02:24 Asia/Taipei；本轮不重复认领。
+- 小艺当前main HEAD经README回读为 `ec060450250005370177082320fd5dcf0b1a784f`；现有维修PR #76–#79仍Open、mergeable、未合并，候选共同base为 `d144bfd71369099460d3bd0bdf15070fc773aac2`。四条精确merge-ref CI之前已分别确认76/66/76/76 tests OK；正式Review仍为0。继续保留依赖顺序和逐条Review，不自动合并。
+- 自然运行复核：Run `51759454895` / Job `160010978744`为daily组，U03/U04/U05/U07/U10成功，不能算afterhours/U26回执；Run `51758557429`没有U26 receipt；Run `51761559724`为自然schedule prelayout，U28 receipt success（68条：watch37/candidate19/recommend12；K线80/80；全市场快照5584行，warming_up）。
+- runtime-data最新可见快照提交 `31eb08a755753fca1415b769d0fecd579052e31b`含U26 state.sqlite和latest/events，但没有 `data/units/u26_learning/cases.jsonl`；U26 latest仍为 `2026-12-24`，run_id `u26_learning-20261224224847-24fc85`，new_cases=15。故U26当日afterhours业务receipt/cases生产持久化仍未完成。PR #77候选已覆盖cases物化及snapshot白名单，66 tests通过，仍Open未合并。
+- 运行调度配置确认U26属于afterhours组，计划cron 15:10（UTC 07:10）；当前可见自然schedule运行尚未取得该组U26回执。已预约17:47（Asia/Taipei）只读复核；等待期间继续其他独立维修和自学习任务，不手动dispatch/rerun。
+- 全局自学习PR #152/#153/#154仍Open/Draft，当前记录的Runner jobs无steps且日志BlobNotFound，归类PRE_RUNNER_UNKNOWN/TESTS_NOT_RUN/ROOT_CAUSE_UNKNOWN；不归因代码失败，不空重试。
+- 安全边界：本轮未合并PR、未改生产schedule/策略/Secret/权限/通知、未写生产runtime-data、未访问U08私有持仓、未手动dispatch/rerun、未声称外部AI已执行。
