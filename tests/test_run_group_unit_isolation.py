@@ -76,7 +76,7 @@ class RunGroupUnitIsolationTests(unittest.TestCase):
             ["u_test_close_error", "u_test_ok"],
         )
         self.assertEqual(receipts[0]["status"], "failed")
-        self.assertEqual(receipts[0]["cleanup_error_type"], "RuntimeError")
+        self.assertEqual(receipts[0]["error_type"], "RuntimeError")
         self.assertEqual(receipts[1]["status"], "success")
 
     def test_unimplemented_unit_does_not_block_later_units(self):
