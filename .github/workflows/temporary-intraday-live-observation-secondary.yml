@@ -17,10 +17,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - name: Checkout isolated test branch (never main business code)
+      - name: Checkout the workflow ref; all public units run in test mode with production state isolated
         uses: actions/checkout@v4
         with:
-          ref: gpt/p0-fact-lineage-20261222
+          ref: ${{ github.ref_name }}
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
