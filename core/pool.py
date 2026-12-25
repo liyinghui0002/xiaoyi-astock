@@ -200,7 +200,7 @@ _PUBLIC_NESTED_FIELDS = {
     "unit_id", "unit", "unit_role", "role", "name", "symbol", "score", "reason",
     "evidence", "source_ids", "source_timestamp", "pick_date", "risks", "invalid_conditions",
     "discovery_path", "recommendation_scope", "kind", "data_date", "collected_at",
-    "published_at", "fact_date", "run_id", "rule_version", "status", "source", "source_name", "section", "title", "count", "total", "market_state", "market_phase", "is_trade_day",
+    "published_at", "fact_date", "run_id", "rule_version", "status", "source", "source_name", "stale_input", "section", "title", "count", "total", "market_state", "market_phase", "is_trade_day",
     "quality_status", "market_count_reported", "reconciliation_gap", "missing_sources",
     "pages_fail", "error_count", "market_stage", "market_regime", "sector_index_symbol",
     "sector_benchmark_symbol", "main_lines", "emotion_phase", "breadth", "top_boards",
