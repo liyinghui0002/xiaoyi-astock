@@ -2,7 +2,7 @@
 
 规则：系统时钟可能与上海时区不一致，一律先转到 Asia/Shanghai 再使用。
 交易日判定委托 core/calendar.py（法定节假日 / 调休 / 周末统一口径）；
-日历缺年份返回未知时按保守休市处理，不猜测开市。
+日历缺年份返回 unknown，不猜测开市；通知窗口保持关闭，但unknown不得被全局等同为已确认休市，运行单元各自决定。
 """
 from __future__ import annotations
 
