@@ -592,3 +592,12 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - **GPT任务认领PR #152**：已修复首次GitHub Issue GET与紧邻POST的preWrite GET均未检查Issue状态的问题；两处现在要求state=open，新增初次关闭及GET期间关闭负例，断言POST=0；worker fixture同步增加state=open。最新HEAD `9b50c8fe34deff2fa4ccdc62903522faf6fc7b97`，逐文件回读通过，精确HEAD CI尚待，状态WAITING_CI；PR仍Draft/Open/未合并。
 - **小艺T1自然回执**：19:27窗口只读复核仍未观察到新event=schedule Run；runtime-data HEAD仍为 `930048a99ba263db0087b4a24e10429717968d7f`，没有当日afterhours组日志，U26生产cases.jsonl仍不存在，下一workflow restore为NOT_TESTABLE。不得把预约自动化卡片当成自然Run回执。
 - 等待不阻塞独立任务；复用既有PR/Runner，不另造实现。未合并PR、未手动dispatch/rerun、未改生产cron/策略/Secret/权限/通知，未访问U08私有持仓。
+
+
+## 2026-12-25 19:30 +08｜Issue #74 T1–T5 增量复核
+
+- 19:29回读预约自动化 `Automation_24422985bb608191b0a88e76f66b4522`：仍enabled/active，计划时间19:27，但last_run/latest_result均null、run_history为空；预约配置不等于已执行回执。
+- GitHub Actions `event=schedule`最新10条仍以Run `51761559724`为最新（17:16:49 +08，group=prelayout/U28）；截至19:29未观察到19:27后自然Run。runtime-data HEAD仍为`930048a99ba263db0087b4a24e10429717968d7f`，当日仅9份既有组日志、没有`ci_afterhours_*.json`；U26正式`cases.jsonl`在runtime-data仍为404/不存在。T1生产跨workflow闭环、T3真实afterhours验收继续WAITING，调度根因仍UNKNOWN。
+- 复核审查意见后的精确代码HEAD：#77 `31cdf2481378c2fe67e2b9ae6c8a981835bb8fbf`含U26案例文件/单元目录symlink隔离与save→独立restore负例；#78 `5774663b33c50f2f71fb90dbdf642e03a1d7ab72`含跨provider单位混合拒绝、Sina单位未验证拒绝测试；#79 `b5c25410491ae70e03e0c6e0407be3e704ed5c08`含constructor/close/primary+cleanup异常结构化测试。#76–#79精确HEAD的unit-tests均completed/success；这是代码测试证据，不是生产部署/业务验收。
+- 当前PR状态：#75 Open/未合并，HEAD `fbd83a96e495576ad6a184bccd54cdc252695562`；#76–#79仍Open/未合并，head分别为既有候选SHA，均mergeable=true。#75当前HEAD未发现check-run。Review API目前仅有仓库所有者账号的COMMENTED记录，未见独立APPROVED；不将自审评论视为独立批准。
+- 本轮未dispatch/rerun/cancel、未合并/rebase、未修改生产cron/Secret/策略/通知/runtime-data，未访问U08私有数据。后续按#76→#77→#78→#79→#75顺序继续；生产回执等待不阻塞代码审查、文档核对和PR独立验证。
