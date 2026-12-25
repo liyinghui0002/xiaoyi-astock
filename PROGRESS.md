@@ -1418,3 +1418,6 @@ runtime-data的16:53 U14失败receipt当前main只提供error文本/traceback，
 - 再核对main：旧基线`d144bfd71369099460d3bd0bdf15070fc773aac2`至`60d4f51fe740f12debdd6a95a0da74f79740cced`比较结果ahead=4、behind=0、files=[]。这4条提交没有净文件变化，当前PR base仍显示d144旧SHA不构成文件冲突证据；不为纯历史差异rebase，不改写PR分支。
 - 19:27只读复核仍active，next=19:27 +08。保持只读自然观察，不手动dispatch/rerun/cancel、不合并、不改Cron/Secret/策略/通知/runtime-data、不访问U08私有数据。
 - 下一步并行：等待19:27复核检查新自然Run；其他工作继续保持PR候选代码和文档一致性，不重复修已通过的负例。若仍无目标组回执，登记为调度事件未观察/根因未知，不能凭空推断为权限、quota或业务失败。
+
+
+补充E-54实证：读取自然Run 51761559724的原始Job日志，EVENT_SCHEDULE=`25 2 * * 1-5`（北京时间计划10:25），实际脚本17:17:00启动，延迟约6小时52分钟；实际group=prelayout、phase=afterhours、U28成功。phase不等于group。该样本支持schedule严重延迟现象，但不能单独确定19:07 watchdog未出现的具体原因；仍标记ROOT_CAUSE_UNKNOWN。详细证据和后续授权边界见ERRORS.md的E-54增量记录。
