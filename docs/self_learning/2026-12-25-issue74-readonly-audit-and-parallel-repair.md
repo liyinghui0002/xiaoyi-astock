@@ -650,3 +650,13 @@ PR #75–#79均Open/未合并；#76–#79精确HEAD单测通过，#75当前HEAD�
 1. 等待独立Reviewer APPROVED/Owner决策，不因CI success或mergeable=true自动合并。
 2. 等待下一自然afterhours生产回执；按U14 producer与U22/U23/U26/U27消费者逐项核验新鲜度和run_id。
 3. U26按生产cases生成→snapshot保存→后续独立workflow restore三段分别验收；等待期间继续其他独立PR/文档核对。
+
+
+## 2026-12-25 19:56 +08｜T1–T5依赖集成图复核
+
+- #76/#78：`core/httputil.py` blob完全一致（`b2e6c00ccc9299c8bdcf68b97a9979b44a7239ab`）。#78 `core/sources.py`包含#76的market_page/boards/tencent_minute schema guards，并保留U13 provider adapter及本轮快照单位修复；blob不同是预期的功能叠加。
+- #76/#79：`tests/test_afterhours_liveness.py` blob完全一致（`0778c4c0778b458bb87f8e8be9750b8eb06c8643`）。#79 `ci/run_group.py`保留G3 exception_fields、cleanup_error_type、consumed_facts，同时含#76 afterhours helper与U14 producer receipt/market_all质量校验。
+- #77/#78：#78 workflow保留#77的`test_snapshot_stage.py`与`test_receipt_progress.py`，并包含U13/U14和JSON isolation测试路径。
+- 当前main HEAD `60d4f51fe740f12debdd6a95a0da74f79740cced`；PR #76/#77/#78/#79对main分别33/4、32/4、27/4、27/4（ahead/behind），状态diverged。main相对旧base `d144bfd71369099460d3bd0bdf15070fc773aac2`为4 commits ahead、0 behind、compare files=[]，所以不为消除behind数字做无意义rebase；当前GitHub mergeable均true。
+- 四条PR精确HEAD CI分别80/68/92/83 tests success；仍Open/未合并、无独立APPROVED。依赖文件检查只证明候选分支携带预期改动，不等于PR堆叠、生产部署或业务验收。
+- 后续按#76→#77→#78→#79→#75顺序，等待独立Review/Owner决策；不自动合并、不强行改写历史。
