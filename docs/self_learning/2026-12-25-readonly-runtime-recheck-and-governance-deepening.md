@@ -215,3 +215,12 @@ main ci/run_group.py catchup_plan()明确auction补跑窗口为09:20–09:40。0
 - 今日workflow runs中没有15:10 afterhours事件；15:06 watchdog catchup只含daily/close，16:02 delayed schedule实际解析为close，故U26没有业务receipt。与此同时main snapshot allowlist也不包含cases.jsonl，PR #77候选才补入该路径。
 - PR #77的临时git测试只证明候选代码的stage/restore机制，不等于生产afterhours已触发、文件已生成、快照已提交或下一workflow已恢复。
 - 后续按五层验收：自然调度→U26业务receipt/文件生成→runtime-data持久化→下一workflow restore→内容/哈希一致。缺层即等待，不用手动dispatch掩盖自然调度缺口。
+
+
+## 2026-12-25 16:53｜续接复核：认领先行、旧PR去重、证据分层
+- 先回放全局claim JSONL并检查活动租约；存在有效同scope claim时沿用，不重复创建重叠claim。租约过期后新任务才新建claim，不能倒填时间。
+- PR维护先比较当前main SHA与每个PR的base/head；旧分支dirty或大幅behind时，优先定位当前main上的替代PR，不盲目合并旧分支。
+- schedule验证必须读真实run/job/runner/steps/checkout SHA，并继续核对单元receipt、runtime-data提交和下一workflow restore；任何上游SUCCESS不得推断下游业务完成。
+- 无steps/runner_id=0归类PRE_RUNNER/NOT_RUN，停止同类无证据重试；继续其他独立任务，并保留预约检查点。
+- 当前实例：小艺U28自然schedule缺失与U26 cases文件缺失是独立问题；PR #77快照白名单修复不解决自然afterhours未触发。PR #78单样本不构成全板块单位契约。
+- 任务板快照若未刷新或inventory_complete=false，必须标注快照时间和未知外部队列，不将配置仓Issue清单说成全局完整库存。
