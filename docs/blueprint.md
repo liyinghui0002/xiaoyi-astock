@@ -1264,3 +1264,11 @@ U26在已有推荐案例和后续表现追踪基础上，逐步扩展：
 - 逐股日K轮转采集应保留每只证券独立事实、覆盖索引和未覆盖缺口；公开历史回补必须标记`public_history_reconstruction`，不能伪装成当时系统已经掌握。
 - 当前U14候选只补逐股日K，不代表复权、ST/停复牌、分钟线或全市场历史横截面已齐备。
 - U13/U14的覆盖率和历史完整性是各自数据质量信息，不构成中央门禁；其他单元仍可按自身可用事实独立运行。
+
+
+## G1｜只读单元与调度登记manifest（治理观测层）
+
+- `ci/governance_manifest.py`从现有`registry.py`、`ci/run_group.py`、`scheduled-run.yml`、`ci/snapshot.py`和进度/蓝图文档派生单元、分组、cron、workflow_dispatch、私有排除及额外快照文件manifest。
+- 一致性审计只报告注册缺失、组引用未知单元、workflow/SCHEDULE_MAP漂移、watchdog入口缺失、快照私有排除不一致和文档覆盖提醒；输出JSON供人查看，不修改任何单元状态、业务输出、参数或调度。
+- U08继续从公共CI快照中排除；U26的正式`cases.jsonl`沿用已存在的快照白名单；U28保留独立研究标记。
+- 仅在代码测试workflow中运行一致性测试，不作为生产workflow或中央业务门禁。
