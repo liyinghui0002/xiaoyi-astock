@@ -13,6 +13,7 @@ on:
       - "units/u28_pre_layout.py"
       - "ci/run_group.py"
       - "tests/test_u28_independent_schedule.py"
+      - "tests/test_watchdog_group_receipts.py"
       - "units/u10_announcement.py"
       - "units/u13_fund_flow_windows.py"
       - "units/replay_evidence/**"
