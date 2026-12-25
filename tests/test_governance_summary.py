@@ -5,7 +5,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
@@ -51,11 +51,48 @@ class GovernanceSummaryTests(unittest.TestCase):
             result = build_snapshot(root, now, workflow_run_id="workflow-123", workflow_attempt="2")
             ledger = result["receipt_ledger"]
             self.assertEqual(ledger["unit_status_counts"], {"failed": 1})
-            self.assertEqual(ledger["runs"][0]["run_id"], "workflow-123")
-            self.assertEqual(ledger["runs"][0]["workflow_attempt"], "2")
+            self.assertEqual(ledger["workflow_run_id"], "workflow-123")
+            self.assertEqual(ledger["workflow_attempt"], "2")
+            self.assertEqual(ledger["runs"][0]["run_id"], "UNKNOWN")
+            self.assertEqual(ledger["runs"][0]["workflow_attempt"], "UNKNOWN")
             unit = ledger["runs"][0]["unit_receipts"][0]
             self.assertEqual(unit["run_id"], "unit-03")
             self.assertFalse(unit["isolated"])
+
+    def test_receipt_ledger_covers_rolling_14_trading_day_window(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            logs = root / "data/logs"
+            logs.mkdir(parents=True)
+            rows = [
+                ("ci_weekend_20261219.json", "2026-12-19", "success"),
+                ("ci_daily_20261224.json", "2026-12-24", "success"),
+                ("ci_daily_20261225.json", "2026-12-25", "failed"),
+                ("ci_old_20261207.json", "2026-12-07", "success"),
+                ("ci_test_20261224.json", "2026-12-24", "success"),
+            ]
+            for name, day, status in rows:
+                payload = {
+                    "group": "daily", "mode": "test" if "test" in name else "normal",
+                    "status": "done", "started_at": f"{day}T15:10:00+08:00",
+                    "receipts": [{"unit_id": "u01_leader", "status": status}],
+                }
+                (logs / name).write_text(json.dumps(payload), encoding="utf-8")
+            now = datetime(2026, 12, 25, 16, 0, tzinfo=ZoneInfo("Asia/Shanghai"))
+            with patch("ci.snapshot._receipt_retention_cutoff", return_value=date(2026, 12, 8)):
+                ledger = build_snapshot(
+                    root, now, workflow_run_id="current-workflow", workflow_attempt="3"
+                )["receipt_ledger"]
+            self.assertEqual(ledger["window_start"], "2026-12-08")
+            self.assertEqual(ledger["window_end"], "2026-12-25")
+            self.assertEqual(ledger["retention_trading_days"], 14)
+            self.assertEqual(
+                {run["receipt_date"] for run in ledger["runs"]},
+                {"2026-12-19", "2026-12-24", "2026-12-25"},
+            )
+            self.assertEqual(ledger["unit_status_counts"], {"failed": 1, "success": 2})
+            self.assertEqual(ledger["workflow_run_id"], "current-workflow")
+            self.assertEqual(ledger["runs"][0]["run_id"], "UNKNOWN")
 
     def test_consumed_facts_payload_and_absolute_error_path_are_not_exported(self):
         with tempfile.TemporaryDirectory() as td:
