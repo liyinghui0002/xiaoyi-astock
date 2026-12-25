@@ -628,7 +628,7 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - **额外隔离**：`--group all`在normal模式下于ensure_dirs前拒绝；可选全公开单元真实行情烟测只运行test模式、POOL_TEST，排除U08；只恢复market_all事实，不恢复生产数据库/共享业务输出。临时烟测workflow使用当前workflow ref，避免固定旧分支。
 - **回归测试**：新增“早先完整+后续失败必须重新补跑”“早先失败+后续完整可解除补跑”“重复unit_id不得掩盖failed”三项测试。
 - **范围控制**：不包含PR #89/#111的15:45生产cron，不修改任何cron频率、Secret、Runner权限、交易策略或生产状态。
-- **验证**：PR #122初版HEAD `91babb2b74d00c539b695039822cf7b86f70b2e9`的Run `51857126944` / Job `160323302961`为259 tests / OK；callee隔离HEAD `fdbad355c835b75752233323fd07ba96b172f3a7`的Run `51857464180` / Job `160324404304`为261 tests / OK。最新watchdog/隔离代码与测试HEAD `7408ad3d10faaa9e874f2068323dad87011eea64`，Run `51857819979` / Job `160325533344` SUCCESS，264 tests / OK；`test_latest_incomplete_attempt_supersedes_earlier_complete_group`和`test_duplicate_unit_receipts_cannot_hide_a_failed_receipt`均实际通过。之后到PR最新HEAD `d8148ab9d3032065885d441b9a77ac3819f9f68a`只有AGENTS/ERRORS/PROGRESS/README/蓝图/并行台账6项文档变更，compare确认无代码/测试/workflow变更。
+- **验证**：PR #122初版HEAD `91babb2b74d00c539b695039822cf7b86f70b2e9`的Run `51857126944` / Job `160323302961`为259 tests / OK；callee隔离HEAD `fdbad355c835b75752233323fd07ba96b172f3a7`的Run `51857464180` / Job `160324404304`为261 tests / OK。最新watchdog/隔离代码与测试HEAD `7408ad3d10faaa9e874f2068323dad87011eea64`，Run `51857819979` / Job `160325533344` SUCCESS，264 tests / OK；`test_latest_incomplete_attempt_supersedes_earlier_complete_group`和`test_duplicate_unit_receipts_cannot_hide_a_failed_receipt`均实际通过。之后PR只追加AGENTS/ERRORS/PROGRESS/README/蓝图/并行台账6类文档同步；最新PR HEAD以实时PR元数据和跨仓任务索引为准，compare确认测试HEAD之后没有代码/测试/workflow变更。
 
 
 ## E-126｜交易所公告监测脚本在自然schedule启动时找不到项目模块（2026-12-26）
