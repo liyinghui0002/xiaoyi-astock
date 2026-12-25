@@ -660,3 +660,12 @@ PR #75–#79均Open/未合并；#76–#79精确HEAD单测通过，#75当前HEAD�
 - 当前main HEAD `60d4f51fe740f12debdd6a95a0da74f79740cced`；PR #76/#77/#78/#79对main分别33/4、32/4、27/4、27/4（ahead/behind），状态diverged。main相对旧base `d144bfd71369099460d3bd0bdf15070fc773aac2`为4 commits ahead、0 behind、compare files=[]，所以不为消除behind数字做无意义rebase；当前GitHub mergeable均true。
 - 四条PR精确HEAD CI分别80/68/92/83 tests success；仍Open/未合并、无独立APPROVED。依赖文件检查只证明候选分支携带预期改动，不等于PR堆叠、生产部署或业务验收。
 - 后续按#76→#77→#78→#79→#75顺序，等待独立Review/Owner决策；不自动合并、不强行改写历史。
+
+
+## 2026-12-25 19:56 +08｜下一预约回执状态确认
+
+- 只读回读自动化任务“豆包任务20:07回执复核”，ID=`6b2e592d344c8191a2ff978f92898897`。截至19:56:36 +08，任务为enabled/active，计划时间20:17 +08；`last_run=null`、`latest_result=null`、run_history为空。故当前只证明预约已创建并启用，尚无执行回执，不能写成已运行/已完成。
+- 现有认领沿用 `gpt-xiaoyi-cloud-parallel-continuation-20261225-1812`，Issue #74记录lease截至22:19 +08；不另建重叠claim。
+- 复核PR #75–#79：均Open、未合并、mergeable=true；#76–#79精确HEAD CI分别80/68/92/83 tests success；#76–#79仍无独立APPROVED，COMMENTED记录来自仓库Owner。#75为文档同步PR。
+- 生产等待项保持不变：19:07与19:47自然watchdog均未观察到schedule Run；U26正式cases.jsonl缺失，后续独立workflow restore仍NOT_TESTABLE；调度根因维持 `SCHEDULE_EVENT_NOT_OBSERVED / ROOT_CAUSE_UNKNOWN`。预约状态不替代自然生产回执。
+- 下一检查点：20:17 +08回读该预约任务实际run/result，并复核20:07自然schedule窗口；若无自然Run，记录无事件而非failed/skipped。等待期间继续READY代码/文档工作，不手动dispatch/rerun/cancel，不合并PR，不改生产cron/策略/Secret/通知/runtime-data，不访问U08私有数据。
