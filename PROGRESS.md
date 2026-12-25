@@ -569,3 +569,9 @@
 ### P0刷新分支精确CI回执｜2026-12-25
 - 代码/测试HEAD：`c0ecfc68782bed47092d97a645c58bb3b37742a3`；Actions Run `51690711553` / Job `159788162996`，workflow `U28 pre-layout research tests`，checkout head_sha 与代码/测试HEAD一致，结果 SUCCESS，日志回读 `Ran 68 tests` / `OK`。
 - CI仅证明该分支测试通过；尚无独立Review、未合并main、未做生产afterhours实际回执验收。后续若只更新文档，必须分别记录代码/测试SHA与文档最终SHA。
+
+
+### P0 afterhours验收边界加固与精确CI回执｜2026-12-25
+- 额外补齐坏latest JSON结构（非object/payload非object）降级为未完成，以及U27简报路径resolve后必须仍位于仓库根目录内，拒绝符号链接逃逸；新增2项回归测试。
+- 最终代码/测试HEAD：`7f89ad640631d480274bc2676423b7eddbd91fb2`；Actions Run `51691205903` / Job `159789806734` SUCCESS，日志回读 `Ran 70 tests`，未出现FAILED；check-run head_sha与该HEAD一致。
+- 状态：`ci_pass` / branch_candidate；仍待独立Review、合并及真实afterhours生产回执。旧Run/旧HEAD不替代此精确回执。
