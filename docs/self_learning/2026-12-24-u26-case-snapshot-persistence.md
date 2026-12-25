@@ -40,3 +40,12 @@ U26将正式案例追加写入 data/units/u26_learning/cases.jsonl，但生产�
 - 同一测试确认test/cases.jsonl和U08私有持仓目录不进入快照/恢复结果。
 - Run `51710692340` / Job `159853895106` SUCCESS，61 tests OK，精确HEAD `8ccad20236950c916a5a47eded2502a11a50ebf5`。
 - 此为临时Git仓库的保存/恢复测试，不等于真实runtime-data分支已有生产cases.jsonl，也不等于下一次生产workflow已读回；仍需自然workflow receipt验收。
+
+
+
+## 2026-12-25生产cases.jsonl物化与测试隔离补充
+
+- U26 normal模式现在即使没有新案例也会创建 `cases.jsonl`（可为空），保证snapshot allowlist有确定文件入口。
+- test/replay模式改用 `cases.test.jsonl`，与生产案例文件隔离；snapshot白名单仅含生产cases.jsonl，不会将测试案例保存到runtime-data。
+- PR77最新HEAD `de07c10dbdc2c383ae06f480295e3ef20762b045`，Run `51712033161` / Job `159858218475` SUCCESS，65 tests OK。
+- 真实runtime-data的生产cases.jsonl与下一workflow恢复仍待自然运行回执，不能以临时Git测试替代生产验收。
