@@ -668,3 +668,10 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - **回放安全**：`core.httputil.fetch()`在ReplayContext激活时调用`ReplayContext.fetch_text()`，不走live网络；fixture缺失或source_available_at/collected_at晚于as_of会拒绝。新增`test_replay_blocks_live_rss_and_future_source_fixtures`验证live urlopen未调用、未来fixture被阻断。
 - **验证**：PR #124代码/测试HEAD `239afed82022b992fec38dac93c15c8d0c169c86`；Run `51859209068`/Job `160329983681`SUCCESS，252 tests / OK；manifest 28 units、0 errors、19 warnings。PR最新文档提交后仍需以live PR metadata确认，CI代码/测试SHA保持上述值。
 - **边界**：PR #124仍Open未合并；CI mock不代表真实RSS生产拉取成功，下一次自然global_collect回执仍待验证；未改cron、通知、策略或交易门禁。
+
+## E-130｜已有定时隔离workflow的checkout ref切换会改变实际执行代码（2026-12-26）
+- **发现**：PR #122将两个已有schedule的temporary-intraday-live-observation workflow从固定隔离分支改为workflow ref。虽然cron和permissions文本没有变化，但schedule事件默认运行在main ref，实际执行代码会从隔离分支切换为main。
+- **风险**：这不是单纯测试路径修复，而是改变定时任务执行代码版本；未经Owner批准不能随普通watchdog修复合并。
+- **处置**：从当前main刷新安全替代PR #125，保留watchdog latest-attempt、重复unit receipt拒绝、POOL_TEST callee隔离及测试，完全排除两个已有schedule workflow文件。PR #122关闭为superseded，历史保留。
+- **验证**：PR #125精确HEAD 9f1bafa93555e7c7b26a1bb33395fa2ec8c7f943，Run 51861125693 / Job 160336132012 SUCCESS，264 tests / OK；manifest 28 units、0 errors、19 warnings。PR #125仍需独立Review，未合并。
+- **防复发**：已有schedule workflow的checkout ref变更必须单独审批、单独PR、单独验收；live smoke不作为普通测试前置。
