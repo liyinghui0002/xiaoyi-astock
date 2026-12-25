@@ -1303,3 +1303,11 @@ U26在已有推荐案例和后续表现追踪基础上，逐步扩展：
 - NaN/Infinity不得进入JSON；过滤非有限数值并使用`allow_nan=False`。
 - 发布净化失败只影响共享池发布回执，不得变成全局业务门禁；测试必须调用真实`pool.publish()`并回读`latest.json`与`events.jsonl`。
 - PR #115已合并：`cdb30804e736980d880ec0965a7b033d80d5a39b`；功能/测试HEAD `e38a19159d4138c65b90dd73078a412327963791`，Run `51822756648` / Job `160213292244` SUCCESS，208 tests / OK。
+
+
+## 二十、CI回执跨日留存与watchdog组窗口
+
+- runtime-data保存最近14个A股交易日的normal-mode CI回执，并包含这些交易日之间的周末/节假日回执，供跨日审计；watchdog的当日完成判断仍只读当日回执，不把历史成功冒充今天完成。
+- 交易日历缺失或不完整时，快照保守回退30个自然日；不得因未知日历而剪掉审计证据。
+- test/replay回执、符号链接、越界路径和U08私有目录不进入runtime-data。
+- afterhours、weekly、monthly catchup窗口由watchdog按各自时段独立判断；窗口边界测试锁定15:10、周五15:40、每月1日15:50。此文档不授权新增cron或外部触发器。
