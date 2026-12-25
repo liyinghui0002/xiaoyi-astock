@@ -925,3 +925,8 @@
 - 从旧父线PR #86移植唯一代码/测试差异到当前main `4a7a14571a27fc891dda5ca3ef686249faa538e4`，避免旧分支文档/工作流差异。
 - 将fresh来源放入“当日有效来源”，stale/unknown来源独立放入“陈旧/未知来源（仅供参考，不作为当日有效推荐）”；coverage增加fresh_units/stale_units/unknown_units。
 - 测试覆盖fresh/stale/unknown三种来源；仅改简报展示，不删除源结论、不改单元评分、阈值、候选和通知。待当前main精确HEAD CI。
+
+
+### 2026-12-25｜PR #90 U27当前main刷新候选精确HEAD CI回执
+- PR #90精确HEAD `1eeef52d6f4583c3645f447845bbf2b7224ecd03`；Run `51792428761` / Job `160116683035` SUCCESS，实际checkout与HEAD一致，日志确认142/142 tests OK（含fresh/stale/unknown分区回归）。
+- 状态：EXACT_HEAD_CI_PASS / OPEN_NOT_MERGED / WAITING_INDEPENDENT_REVIEW；旧PR #86的142项成功回执仅作历史证据，#90是当前main刷新候选。生产简报尚未由此证明已更新。
