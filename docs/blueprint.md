@@ -1310,3 +1310,9 @@ U26在已有推荐案例和后续表现追踪基础上，逐步扩展：
 - 逐日使用calendar.status()，保留最近14个A股交易日及其间周末/节假日回执；必须尊重force_open/force_closed override。
 - 任一日期trading_day为unknown、年度日历缺失，或工作日休市未由workday_closed/override解释时，保守回退30个自然日，不得提前剪枝。
 - test/replay、符号链接、越界路径和U08私有目录不进入runtime-data；历史回执不冒充当日完成。
+
+## 二十一、通知worker未来接入的静默保护要求
+- 当前main的U27仅生成简报、不主动外发；任何未来worker仍须default-off。
+- 入队、worker、每个provider发送入口均使用统一`core.clock.is_market_notification_window()`；日历unknown/接口异常按静默处理。
+- worker运行中窗口关闭时，消息退回queued，不记录失败attempt、不触发fallback；报告生成不受影响。
+- schedule、Secret、仓库变量、收件范围、外部触发器须Owner单独批准；不得把候选分支或default-off配置描述为已上线。
