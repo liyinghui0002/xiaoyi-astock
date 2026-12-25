@@ -720,3 +720,10 @@ PR #75–#79均Open/未合并；#76–#79精确HEAD单测通过，#75当前HEAD�
 - U26日志显示new_cases=11、library_total=11、verified.pending=11、written.total=0；没有`cases.jsonl`或snapshot保存证据，故正式案例持久化→runtime-data snapshot→下一独立workflow restore仍NOT_TESTABLE。日志未出现catchup_plan字段。
 - PR #75–#79已全部merged，合并时间和merge SHA见Issue #74的20:35评论；本自动化未执行merge。Review仍无独立APPROVED证据，CI通过/合并均不等于生产验收。
 - 20:32两个schedule run仍运行，日志接口暂报BlobNotFound；待下一次自然回执复核，不手动rerun。
+
+### 20:32自然schedule完成回执补充（20:36 +08）
+
+- Run `51785570568` / Job `160094791365`已success；实际checkout branch `gpt/p0-fact-lineage-20261222`，SHA `3da7ff0232f31030d0d81514fb4f26e900fe0235`，Run head `29c4238e152894934c993344aebad25622408b34`。
+- runtime-data恢复2026-12-25 market_all快照5584 symbols；U14 `u14_market_feed-20261225203223-c3f06b`、U22 `u22_close_archive-20261225203532-6db8d8`、U23 `u23_daily_review-20261225203532-4f7252`、U26 `u26_learning-20261225203532-5b8fbe`、U27 `u27_display-20261225203537-f708b3`均success，但全部mode=test。
+- U26 new_cases=11、library_total=11、verified.pending=11、written.total=0；没有cases.jsonl/snapshot证据，生产持久化闭环仍NOT_TESTABLE。日志未找到catchup_plan字段。
+- Run `51785618099`与`51786011089`仍in_progress，尚未形成最终日志回执。详情见Issue #74 comment 8066333018。
