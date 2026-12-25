@@ -66,6 +66,13 @@ def sample_outputs():
 
 
 class U27NotificationPipelineTests(unittest.TestCase):
+    def setUp(self):
+        self.market_window = patch("core.notifications.is_market_notification_window", return_value=True)
+        self.market_window.start()
+
+    def tearDown(self):
+        self.market_window.stop()
+
     def test_fresh_filter_excludes_stale_and_private_position_t(self):
         events = build_fresh_events(sample_outputs(), "2026-12-23")
         keys = {e["key"] for e in events}
@@ -85,6 +92,13 @@ class U27NotificationPipelineTests(unittest.TestCase):
             self.assertEqual(item["status"], "queued")
             self.assertEqual(item["priority"], "P1")
             self.assertEqual(item["attempts"], [])
+
+    def test_payload_fact_date_takes_precedence_over_newer_fact_ref(self):
+        outputs = sample_outputs()
+        outputs["u01_leader"]["payload"]["fact_date"] = "2026-12-22"
+        # Even if the secondary fact_ref is newer, the explicit primary fact_date is stale.
+        events = build_fresh_events(outputs, "2026-12-23")
+        self.assertFalse(any(event["unit_id"] == "u01_leader" for event in events))
 
     def test_stale_u18_alert_is_excluded(self):
         outputs = sample_outputs()
@@ -128,6 +142,37 @@ class U27NotificationPipelineTests(unittest.TestCase):
             self.assertEqual(result["disabled"], 1)
             self.assertEqual(result["processed"], 0)
             self.assertEqual(message["status"], "queued")
+
+    def test_worker_quiet_window_defers_without_attempting_provider(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            queued = enqueue_fresh_events(sample_outputs(), "2026-12-23", tmp)
+            with patch("core.notifications.is_market_notification_window", return_value=False), \
+                 patch("core.notifications._send", side_effect=AssertionError("provider must not be called")):
+                result = process_outbox(tmp, env={"U27_NOTIFICATIONS_ENABLED": "true"})
+            path = Path(tmp) / "reports/notifications/outbox" / f"{queued['message_id']}.json"
+            message = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual(result["quiet_window"], 1)
+            self.assertEqual(result["processed"], 0)
+            self.assertEqual(message["status"], "queued")
+            self.assertEqual(message["attempts"], [])
+
+    def test_all_direct_provider_paths_are_silent_outside_market_window(self):
+        def forbidden(*args, **kwargs):
+            raise AssertionError("quiet-window provider call must not happen")
+        env = {
+            "QQ_SMTP_USER": "a@qq.com", "QQ_SMTP_PASSWORD": "test", "QQ_SMTP_TO": "a@qq.com",
+            "PUSHPLUS_TOKEN": "test-token", "WECHAT_OFFICIAL_ENABLED": "1",
+            "WECHAT_OFFICIAL_APPID": "appid", "WECHAT_OFFICIAL_APPSECRET": "secret",
+            "WECHAT_OFFICIAL_OPENID": "openid", "WECHAT_OFFICIAL_TEMPLATE_ID": "template",
+            "POSITION_T_PRIVATE_MODE": "1",
+        }
+        with patch("core.notifications.is_market_notification_window", return_value=False):
+            self.assertEqual(send_qq_email("t", "c", env=env, smtp_factory=forbidden)["status"], "quiet_window")
+            self.assertEqual(send_pushplus("t", "c", env=env, opener=forbidden)["status"], "quiet_window")
+            self.assertEqual(send_position_t_pushplus("t", "c", env=env, opener=forbidden)["status"], "quiet_window")
+            from core.notifications import send_wechat_official
+            self.assertEqual(send_wechat_official("t", "c", env=env, opener=forbidden)["status"], "quiet_window")
+            self.assertEqual(notify_position_t_if_holding(True, "t", "c", env=env, opener=forbidden)["status"], "quiet_window")
 
     def test_qq_email_success_stops_fallback(self):
         with tempfile.TemporaryDirectory() as tmp:
