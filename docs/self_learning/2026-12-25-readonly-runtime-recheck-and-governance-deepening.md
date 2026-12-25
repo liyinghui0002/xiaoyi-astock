@@ -122,3 +122,10 @@ Doubao T1–T5是独立认领范围，不与Issue #74混为一项：
 ## 13. watchdog auction窗口边界纠正
 
 main ci/run_group.py catchup_plan()明确auction补跑窗口为09:20–09:40。09:47 watchdog已出窗，因此只能补premarket（08:40–12:00）和符合75分钟节流的intraday（09:35–14:30），不能补auction。竞价组出窗后不补历史竞价，是U17时段设计，不应误报为watchdog漏补；若09:20 schedule丢失，应单独记窗口错过。daily从10:15开始，prelayout从10:25开始进入catchup窗口。
+
+## 14. 09:50盘中回执检查结果
+
+- 截至09:50，GitHub schedule事件最新仍为08:32 Run 51694664167；09:47预期watchdog run尚不可见。runtime-data HEAD未变：769e6d55047dab81341ed9ae191dac752c446434。
+- 12-25 04:19与08:32两份watchdog JSON均skipped、catchup_plan=[]、receipts=[]。U22/U23/U26/U27 latest仍为data_date=2026-12-24，run_id集中在12-24 22:48附近；无12-25盘前/盘中组业务回执。
+- 根据main catchup_plan代码，10:07窗口若watchdog正常运行，premarket可补（08:40–12:00）、intraday可补（09:35–14:30且满足75分钟节流）；auction 09:20–09:40已出窗不补；daily 10:15开始，prelayout 10:25开始。此为预期窗口，不是已执行结果。
+- 未修改cron/策略/Secret、未手动替代自然schedule、未触发交易/通知。下一自然检查点10:07，继续并行处理其他任务。
