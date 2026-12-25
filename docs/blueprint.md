@@ -1356,3 +1356,7 @@ U26在已有推荐案例和后续表现追踪基础上，逐步扩展：
 ## U15周末全球情报终态与point-in-time边界（2026-12-26候选）
 - U15在下一个交易日读取到有效offhours_context时，该历史情报本身即是有效输入；即使当日实时指数/RSS暂时为空，也应返回partial终态而不是insufficient_data，避免watchdog重复补跑。
 - 历史回放中的RSS请求必须经过ReplayContext.fetch_text；fixture必须具备source_available_at与collected_at且不晚于as_of，禁止回退到live网络。缺失/未来fixture作为missing/blocked证据记录，不得混入回放结果。
+
+## 二十三、定时执行代码版本与隔离测试边界
+- schedule触发的workflow不仅由cron和权限决定，checkout ref同样决定实际执行代码版本；变更固定隔离ref属于生产执行行为变更，需Owner单独批准。
+- 隔离live smoke与普通单测/开发/修复流程分离，不成为单元运行或其他任务的前置门槛。
