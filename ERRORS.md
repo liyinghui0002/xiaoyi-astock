@@ -525,3 +525,10 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - 交易所公告监测采用独立轮询与待复核清单；网络失败不更新市场状态，不影响test或其他单元。未核验公告不得自动写入override。
 - 通知边界：当前main的U27不主动外发；PR #67通知外发候选未合并且默认关闭。本修复只提供统一通知时间事实，不启用外发。
 - 防复发：修改时间/日历前先检查所有调用点；新增日历测试覆盖法定休市、调休周末、时区跨日、临时override、未知状态和通知静默；闭市test继续不要求实时行情。
+
+
+### PR #104 首轮CI失败与恢复记录（2026-12-26）
+- 首轮精确HEAD `5f5db323a4b4bbe018012cb683ba254c24682819` 失败：旧闭市测试仍patch `run_group.is_trade_day`，统一时间入口改造后该属性不再作为分组门禁依赖；旧S-03测试仍导入 `calendar_coverage`、`holiday_list`，新日历替换时漏保留这两个兼容API。
+- 修复：旧闭市测试改为patch `market_context`；`core.calendar`恢复兼容 `calendar_coverage()` / `holiday_list(year)`，由版本化日历文件提供结果；所有旧时钟函数委托给 `market_context()`。
+- 最新精确HEAD `33493f0b9048fd459ccc4f7d36ff9e9263f95303`，Actions Run `51816672899` / Job `160193874683` SUCCESS，182 tests / OK。
+- 防复发：更换公共基础模块前，必须保留既有导入名和诊断API；测试要从“patch旧内部函数”迁移到“patch公开统一入口”，同时保留兼容层，不得删掉旧测试绕过失败。
