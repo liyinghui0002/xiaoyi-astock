@@ -989,3 +989,11 @@
 - **精确验证**：PR代码/测试/工作流HEAD `160f766a1558ae4633f0f18cddc610ee9c653a55` 对应Run `51804828197` / Job `160156144851`成功；三项闭市/force回归及test dispatch副作用隔离均通过。另一个精确HEAD `dcf1d2075af34ec9d6db210226746bec95e63b77`的Run `51803967585` / Job `160153384347`为147 tests / OK。PR最终head后续仅有文档提交。
 - **证据边界**：PR已合入main；PR合并前CI成功，但合并提交 `6443850`本身尚无独立push CI回执。尚未证明真实生产schedule或真实行情生产运行，不能将测试通过等同生产回执。
 - **后续并行**：PR #93未知mode保护需追平main后重验；PR #101 afterhours来源新鲜度处理单独修复，不得阻塞闭市test运行。
+
+
+## 2026-12-26｜运行模式白名单保护合入main（PR #102）
+- PR #102已squash合并，merge commit `b3e939c795e0b93d0a6071a1bda04e2f8d08f0f0`。
+- main基线 `b857a54f2ab6567251de5477846213eae6a062a7` 上的UnitBase现只接受normal/test；research/unknown/shadow等在unit_dir、SQLite和lock创建前拒绝。
+- 精确PR HEAD `edd3fc8badb833d8812e03446e6f754e7c5ec721`，Run `51813088913` / Job `160182402395` SUCCESS，日志 `Ran 150 tests` / OK；新增两项模式正负例通过。
+- 该修复不增加闭市/实时行情门禁；test仍可闭市运行。PR #93为同一E-103旧父线候选，后续标记为被PR #102替代。
+- 合并后main提交尚待push workflow独立回执；本次无生产运行、无cron/Secret/Runner/策略变更。
