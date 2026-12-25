@@ -657,3 +657,14 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - **正确边界**：保持U27只生成简报、通知外发default-off。未来如获Owner单独批准建立sender，必须在每次调用QQ/PushPlus/公众号等provider前复核时间窗口；窗口关闭时保留queued、不写失败attempt、不切fallback；异常/unknown一律静默。
 - **验证**：只读回读main `core/clock.py`、`units/u27_display.py`、`scheduled-run.yml`及PR #67状态/评论；未发现main发送调用方，通知worker相关文件在main为NOT_FOUND。未新增sender、未配置Secret、未启用真实发送。
 - **状态**：`NOT_CONNECTED_BY_DESIGN`；后续通知sender任务必须把接口接入和provider前拦截作为必测项，不能仅测试helper存在。
+
+
+## E-129｜U15已发布周末历史情报却被标记insufficient_data（PR #124候选）
+
+- **现象**：下一个A股交易日U15成功读取到已保存的`offhours_context`，但当日实时指数与RSS均为空时，旧`has_data`只判断`idx/global_news`，返回`insufficient_data`。UnitBase仍发布payload，但该状态不是watchdog终态，可能引发重复补跑。
+- **根因**：状态计算遗漏了已经合法发布的历史闭市上下文；“当日新抓取为空”不等于“本次没有有效输入”。
+- **修复候选**：`has_data = bool(idx or global_news or offhours_context)`；仅有历史上下文时标记`partial`，保留数据质量提示且满足终态，不阻断其他单元。
+- **回归测试**：`test_saved_offhours_context_counts_as_data_when_current_sources_are_empty`验证指数/RSS为空但历史上下文有效时仍发布并返回partial。
+- **回放安全**：`core.httputil.fetch()`在ReplayContext激活时调用`ReplayContext.fetch_text()`，不走live网络；fixture缺失或source_available_at/collected_at晚于as_of会拒绝。新增`test_replay_blocks_live_rss_and_future_source_fixtures`验证live urlopen未调用、未来fixture被阻断。
+- **验证**：PR #124代码/测试HEAD `239afed82022b992fec38dac93c15c8d0c169c86`；Run `51859209068`/Job `160329983681`SUCCESS，252 tests / OK；manifest 28 units、0 errors、19 warnings。PR最新文档提交后仍需以live PR metadata确认，CI代码/测试SHA保持上述值。
+- **边界**：PR #124仍Open未合并；CI mock不代表真实RSS生产拉取成功，下一次自然global_collect回执仍待验证；未改cron、通知、策略或交易门禁。
