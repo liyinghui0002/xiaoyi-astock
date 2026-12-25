@@ -19,6 +19,7 @@
 - **架构阶段**：✅ v2 公共基座 + 共享信息数据池契约建成，示范单元跑通
 - **单元进度**：U01–U27为正式单元；U28为独立研究观察单元（不计入正式27单元生产调度）——今日（12-23）schedule 全天大面积丢失，全部计划组由 11:16 watchdog 补跑一次覆盖（Run 51236032767）；午后盘中组缺失已由手动 dispatch watchdog 补跑（Run 51265375568）；watchdog 已加密为每小时三次（E-54），下交易日验证恢复情况。
 - **当前系统结论（示例输出）**：市场阶段=震荡，情绪周期=高潮，涨停154家（详见池中 outputs/u05_ecosystem）
+- **T2父线候选修复状态（非main/非生产）**：PR #42最终文档HEAD `f2d9717b39ff59ce19c1b0fe4bdd77842c0c49b4`；E-107跨单元import迁移与E-108十二单元本地状态读取warning候选均已实现。代码HEAD `4e7f43eae13465f6a09157d7a5ef8908501377b4`的单测Run `51780855045`为121/121；最终文档HEAD Run `51781001884`及U28研究Run `51781001816`均121/121。PR仍Draft/Open，待独立Review/合并，未进入main/生产。
 
 ## 二、里程碑
 
@@ -39,27 +40,27 @@
 
 | 编号 | unit_id | 名称 | 状态 | 备注 |
 |---|---|---|---|---|
-| U01 | u01_leader | 龙头选股策略 | ✅ v2 完成 | |
-| U02 | u02_second_leader | 补涨龙/替补龙策略 | ✅ v2 完成 | |
-| U03 | u03_old_leader | 老龙头复活策略 | ✅ v2 完成 | |
-| U04 | u04_ambush | 潜伏机会策略 | ✅ v2 完成 | |
+| U01 | u01_leader | 龙头选股策略 | 🧪 v2基座完成；E-108候选已CI 121/121，待审查/合并 | 本地观察池查询失败写入coverage warning，主扫描继续 |
+| U02 | u02_second_leader | 补涨龙/替补龙策略 | 🧪 v2基座完成；E-108候选已CI 121/121，待审查/合并 | 本地观察池查询失败写入coverage warning，主扫描继续 |
+| U03 | u03_old_leader | 老龙头复活策略 | 🧪 v2基座完成；E-108候选已CI 121/121，待审查/合并 | 本地观察池查询失败写入coverage warning，主扫描继续 |
+| U04 | u04_ambush | 潜伏机会策略 | 🧪 v2基座完成；E-108候选已CI 121/121，待审查/合并 | 本地观察池查询失败写入coverage warning，主扫描继续 |
 | U05 | u05_ecosystem | 市场生态策略 | ✅ v2 完成 | 只读共享池 facts，结论已入池 |
-| U06 | u06_demon_radar | 妖股情报雷达 | ✅ v2 完成 | |
-| U07 | u07_omission_scan | 遗漏对照体/曲线美扫描 | ✅ v2 完成 | |
+| U06 | u06_demon_radar | 妖股情报雷达 | 🧪 v2基座完成；E-107/E-108候选已CI 121/121，待审查/合并 | 跨单元资金窗口纯函数迁至core；本地观察池查询失败写warning，主扫描继续 |
+| U07 | u07_omission_scan | 遗漏对照体/曲线美扫描 | 🧪 v2基座完成；E-108候选已CI 121/121，待审查/合并 | 本地观察池查询失败写入coverage warning，主扫描继续 |
 | U08 | u08_position_t | Position-T 持仓做T | ✅ v2 完成 | 持仓为私有数据，不发布到池 |
 | U09 | u09_candidate_t | Candidate-T 非持仓做T | ✅ v2 完成 | 候选来源=池中各单元公开输出 |
-| U10 | u10_announcement | 公告/公司事件/政策情报 | ✅ v2 完成 | 新浪公告源已验证可用 |
+| U10 | u10_announcement | 公告/公司事件/政策情报 | 🧪 v2基座完成；E-108候选已CI 121/121，待审查/合并 | 本地观察池查询失败写入coverage warning，主扫描继续 |
 | U11 | u11_theme_sentiment | 题材/产业链/社会舆情 | ✅ v2 完成 | 板块热度可用；社媒待补源 |
-| U12 | u12_risk_profile | 公司历史与风险档案 | ✅ v2 完成 | |
-| U13 | u13_fund_flow | 资金行为与市场资金数据 | 🧪 PR #63候选已实现、71项精确HEAD测试通过，待独立审查/合并 | 东财优先、新浪回退的供应商分类估算；缺日UNKNOWN不补0；不得视为真实主力账户资金；长期可用性与生产覆盖未验收 |
+| U12 | u12_risk_profile | 公司历史与风险档案 | 🧪 v2基座完成；E-108候选已CI 121/121，待审查/合并 | 本地观察池查询失败写入coverage warning，主扫描继续 |
+| U13 | u13_fund_flow | 资金行为与市场资金数据 | 🧪 v2基座完成；E-107/E-108候选已CI 121/121，待审查/合并 | 资金窗口纯函数统一迁至core；仍为资金代理口径，不代表真实主力账户资金 |
 | U14 | u14_market_feed | 公共行情采集与快照 | 🧪 PR #63候选已实现、71项精确HEAD测试通过，待独立审查/合并 | 增加逐股日K轮转历史与覆盖缺口；历史回补标记public_history_reconstruction；分钟线、复权因子、ST/停复牌及全市场历史覆盖仍未验收 |
 | U15 | u15_premarket | 盘前外部市场回顾 | ✅ v2 完成 | 外盘源（sina gb_*）已验证 |
 | U16 | u16_warmup | 交易日预热 | ✅ v2 完成 | |
 | U17 | u17_auction | 集合竞价观察 | ✅ v2 完成 | |
-| U18 | u18_intraday_scan | 盘中动态扫描 | ✅ v2 完成 | |
+| U18 | u18_intraday_scan | 盘中动态扫描 | 🧪 v2基座完成；E-108候选已CI 121/121，待审查/合并 | 本地观察池查询失败写入coverage warning，主扫描继续 |
 | U19 | u19_review | 二次扫描与复核 | ✅ v2 完成 | 只读池 outputs，意见不删候选 |
-| U20 | u20_afternoon | 午后动态观察 | ✅ v2 完成 | |
-| U21 | u21_close | 尾盘观察 | ✅ v2 完成 | |
+| U20 | u20_afternoon_watch | 午后动态观察 | 🧪 v2基座完成；E-108候选已CI 121/121，待审查/合并 | 本地观察池查询失败写入coverage warning，主扫描继续 |
+| U21 | u21_tail_watch | 尾盘观察 | 🧪 v2基座完成；E-108候选已CI 121/121，待审查/合并 | 本地观察池查询失败写入coverage warning，主扫描继续 |
 | U22 | u22_archive | 收盘归档与当日复盘 | ✅ v2 完成 | 归档+回放 |
 | U23 | u23_daily_review | 每日策略复盘 | ✅ v2基座完成；PR #66增强待整合 | 只读池；新增多阶段复盘指标候选，需按依赖顺序整合 |
 | U24 | u24_weekly_eval | 每周策略效果评估 | ✅ v2基座完成；PR #66增强待整合 | 按pick_date对齐3/5/10/20/60日效果候选；样本不足不作版本结论 |
@@ -553,3 +554,77 @@
 ## T5主舱PR136最终HEAD回读｜2026-12-25
 
 - 主舱PR #136在T1–T5认领账本与任务板回写后，再次以非强推双亲提交追平ai-cloud-workstation main `a556100077175df4aad39d8780633231b31cdbcb`；最终PR HEAD `576b8d8f11c816eb86904bb6eebbbf92ef95cd27`，compare 14 ahead / 0 behind，唯一差异为184行轻量中央协调评估文档。PR仍Draft/Open/未合并；最终回执已写入PR #136评论8045274743。
+
+
+## 豆包T2/T3｜PR #42 父线main同步执行回执（2026-12-25）
+
+- 本轮严格限定在豆包 `SYNC-20261223-1500` 的T2/T3父线依赖，不扩展其他任务。
+- 同步前精确基线：main `9e456c458e20e2417fabc6244d5cd32302fb9c8e`；PR #42 `011104f29d7bfd0c38b0c23021949520f629c27b`；共同祖先 `fe87b9cc9e9bc578a86ea241f0def27126b9611d`。main领先31提交，父线领先235提交，分叉。
+- 文件级对照：main独有12个路径、父线独有63个路径，仅 `ERRORS.md`、`PROGRESS.md`、`README.md` 三个路径重叠。采取非强推、双亲提交的路径级同步；保留main已有schedule/workflow与跨仓库提醒，不整文件覆盖。
+- 错误编号冲突已裁决：main E-54继续代表schedule/watchdog问题；PR #42原始E-54（U10 ReplayContext）改映射为E-106；E-103/#55、E-104/#56、E-105/#57保留。
+- PR #51精确HEAD `27c2dfbe0693ddb4505c4bfcc9c325ebc9a63b14`对应Run `51330783779`成功（公开源探测步骤Skipped）；PR #55精确HEAD `ed6e423e2fc3b6d4252865c09d389d03d6636f8b`对应Run `51253345545`成功；PR #56精确HEAD `8665e0673c34b00996e4811ef81f8df0022f4c1b`对应Run `51253355324`与专项Run `51253355330`成功。上述均为子线旧HEAD回执，不替代父线同步后的复验。
+- PR #57当前HEAD `d0d9ac9027209c255bf485a63209486790f576e6`未查到该精确HEAD的pull_request workflow run；历史18/18回执不视为当前HEAD验证。
+- 父线本次同步提交的CI尚待触发和精确HEAD回执；PR #42仍Draft，不合并main。子PR在父线更新后需逐条刷新、核对child-only diff并复验。
+
+
+## 豆包T1–T5续接最新状态回读（2026-12-25）
+
+- T1：只读预约 `核验U28生产回执` 仍启用，计划 `2026-12-25 10:40 Asia/Taipei`；当前尚未到预约窗口，不把schedule配置视为生产回执。
+- T2：PR #42父线当前代码/文档整合HEAD `42c647049b52fff05454bd27cbff0dd6795748d9`，Run `51676577029` 117/117、U28 Run `51676577024` 117/117均成功；PR #42仍Draft/Open，未合并main。
+- T3：PR #51刷新HEAD `28112b19037db7b2e97e8fd91ce93e521b73157b`，Run `51676925933` 136/136成功（只读provider probe skipped）；PR #55刷新HEAD `de61bea4cce25c016e8c089b76a2ac61c88df45d`，Run `51676699525` 118/118成功；PR #56刷新HEAD `be7cfc304d48b310e53b5d9b6c3f6ca78b04858c`，Run `51676773249` 128/128及专项Run `51676773241` 6/6成功。三条子线均曾回读behind=0；PR #52保留为历史/重复入口，不与#56重复合并。
+- T4：PR #54评审报告已回读，外部AI生产接入仍未实现/未授权启用。PR #57刷新HEAD `2f08d9b2c8b5e7e6bdadbb75d8d85affdb0066cb`，Run `51677131245`成功；其代码/测试SHA `ed76e54b0ad6e5bf9b6b7ccf236e82a020e41b45` 的23项验证Run `51347196026`成功。PR #29旧inbox与U26当前池不兼容，不建立第二个正式入口。
+- T5：主舱PR #136刷新HEAD `eb7ba7c1221ff9ee5df4e63d768cc17228242e86`，当前main `d7beb26b835df44328edcfdba96979210f4833ec`，compare 15 ahead/0 behind，唯一差异为28单元轻量协调评估文档；PR仍Draft/Open。
+- 所有测试结果只适用于记录的精确SHA；没有任何A股PR合入main或生产部署。T1预约回执未到不阻塞T2–T5后续处理。
+
+
+## U13/U14历史事实供给文档契约补齐｜2026-12-25
+
+- PR #51对应的U13日级资金流事实表为 `fund_flow_daily`；U14逐股日线事实使用 `market_kline_daily`，未覆盖/失败对象写入 `market_history_gaps`。
+- U13供应商估算不等于真实主力账户净流；缺日为UNKNOWN/insufficient_data，不补0。U14全市场快照不代表个股历史全覆盖；公开历史回补标记public_history_reconstruction，不冒充当时已知。
+- 缺源、部分覆盖和单元局部失败只影响对应单元字段，明确标记partial/UNKNOWN，不停止U01-U27其他单元；不设全局启动门禁。
+
+
+## 豆包T1–T5最终执行回执（2026-12-25 06:24 Asia/Taipei）
+
+- **T1预约**：`核验U28生产回执` automation `6b2d7d98a74c8191804e09daa40c6e6a`仍为active，预约10:40 Asia/Taipei；06:24尚未到窗口，10:25 U28 schedule及07/27/47 watchdog的当日生产回执均未判定。
+- **T2父线**：PR #42最终父线HEAD `ef68d5332ee481cec817e6f46ae7dc2b3fe48d69`，相对main 238 ahead/0 behind；Run `51677612265` 117/117与U28 Run `51677612267` 117/117 SUCCESS。保留Draft，不合并main。
+- **T3子线**：PR #51最终HEAD `c8eb60f51830455ac4e4ddc25d3f8387c7172ce1`，Run `51677652460` 136/136 SUCCESS；PR #55最终HEAD `54cccb8e8d555f0b0320ee3d9a47a7fefc4b6ce7`，Run `51677657973` 118/118 SUCCESS；PR #56最终HEAD `bddfa83497a5727b83d5d59aa1dce8faafa9a05c`，Run `51677659079` 128/128 SUCCESS，专项Run `51677659087` 6/6 SUCCESS。三条子线均相对父线behind=0；PR #52不作为重复入口合并。
+- **T4评审**：PR #54最新文档评审分支HEAD `f4e3536ec5b84a9054d30118966786c6c44dab53`，相对PR #39父线28 ahead/0 behind；评审报告确认外部AI生产接入前提未实现。PR #57 HEAD `2f08d9b2c8b5e7e6bdadbb75d8d85affdb0066cb`，36 ahead/0 behind，Run `51677131245` SUCCESS；其代码/测试SHA `ed76e54b0ad6e5bf9b6b7ccf236e82a020e41b45` Run `51347196026` 23项通过。PR #29评论 `8048055769`确认旧inbox不作为第二个正式入口。
+- **T5评估**：ai-cloud-workstation PR #136最新HEAD `22fc508f5c41d969a2c147e9626e37932fbf766f`，当前main `988ea62357570fab2f218ffb4f8748435c203d44`，compare 17 ahead/0 behind，唯一PR差异仍是28单元轻量协调评估文档；最新PR评论 `8048106678`。PR保持Draft/Open，不合并。
+- **执行边界**：上述PR/CI回执仅对应各自精确HEAD；不等于生产部署或真实数据验收。未开放外部AI权限、未改生产调度/策略/持仓/Secrets，未执行交易。T1预约等待不阻塞其他独立任务。
+
+
+## 豆包T2父线｜跨单元边界静态修复（2026-12-25 19:43 +08）
+
+- **E-107已实现（精确CI待验）**：U06原先直接导入U13私有helper；将纯资金窗口聚合函数迁移为core/fund_flow_windows.py，U06/U13统一从core导入，units/u13_fund_flow_windows.py保留兼容re-export。新增tests/test_registry_contract.py AST规则，拒绝跨单元模块import。
+- 相关提交：core helper b5c9c1201127c111849a138e55f700ed160b69a6；兼容wrapper fce5c73554bd9bba071780bd0d4caf642100f188；U06 import e8b2224d1ba366edd2fdc20af0c1239d191c1213；U13 import 4878f4c8bf5bbca04c271127aba1725f9633b3de；AST回归 2a0546328ba8062f6d26dea2dab73614b37781ac。
+- 静态扫描U01-U28共28个单元模块，未发现剩余units.*跨单元import；代码/测试文件已回读。GitHub Actions未返回本HEAD的pull_request或push Run，精确CI仍PENDING；不得将静态扫描替代完整CI。
+- **E-108已实现并精确CI通过**：U01/U02/U03/U04/U06/U07/U10/U12/U13/U18/U20/U21共12单元的own_active_symbols查询异常现记录run-scoped coverage warning（field/status/error_type/sampled_count），仍返回空补充列表以继续主扫描；UnitBase将warning并入coverage/receipt，并把原success降为partial。新增12单元故障注入及状态降级测试。
+- PR #42仍Draft/Open、mergeable=true、未合并；父线修复后再按依赖刷新#51/#55/#56，#52保留为历史入口。未改main、生产runtime-data、调度、策略或U08私有数据。
+
+
+## U13/U14跨PR重叠协调（2026-12-25 19:48 +08）
+
+- PR #51（T3 child on PR #42）与PR #78（standalone on main）都改动U13/U14源、helper、测试和文档；分支diverged。比较PR51 HEAD b772c15c7faec0b272e48b68bd3193616bfade7e与PR78 HEAD 5774663b33c50f2f71fb90dbdf642e03a1d7ab72，PR78独有25提交、PR51独有266提交，多个U13/U14文件重叠。
+- PR #78包含更完整的provider contract（vendor/source/amount_unit/flow_definition）、混合供应商拒绝、Sina单位未验证、turnover缺失保持UNKNOWN及U14历史K线缺口事实；PR #51不能与PR78不加审查地双合并。
+- PR #42当前E-107将资金窗口纯计算helper迁到core，但其helper仍需吸收PR78的provider contract逻辑。后续以PR #42为父线，在单一子线迁入PR78有效业务代码/测试；保留core为唯一实现、旧U13路径兼容re-export，审查PR51独有改动后再决定是否替代旧子线。
+- 本轮仅完成依赖比较与文档记录，未复制代码、未关闭/合并PR。PR78 Run 51771912606的81项成功仅绑定其原始HEAD，不替代整合后的精确HEAD验证。
+
+
+## 豆包T2父线｜E-108局部状态读取失败可见化（2026-12-25 19:53 +08）
+
+- E-108已在PR #42候选分支实现：`UnitBase._record_coverage_warning()`与`_apply_coverage_warnings()`提供run-scoped warning；`run()`每次重置warning buffer，analyze后统一写入coverage并保存receipt；原status=success时降为partial，不阻断本单元主扫描或其他单元。
+- 12个命中单元均改为捕获异常后记录`own_active_symbols`、`status=failed`、`error_type`、`sampled_count=0`，仍返回[]作为可选补充watchlist，避免局部DB错误阻断主扫描。
+- 新增`tests/test_own_active_symbols_warnings.py`：12个单元逐一注入store query失败；验证空补充列表+typed warning；验证success→partial且保留扫描结果；验证已有partial不被覆盖。
+- 精确HEAD `4e7f43eae13465f6a09157d7a5ef8908501377b4`：Run `51780855045` / Job `160079731829`，121 tests SUCCESS；U28研究回归Run `51780855003` / Job `160079731747`，121 tests SUCCESS。两条均checkout精确HEAD且完整steps成功。
+- E-107跨单元import迁移也随同一HEAD通过AST回归；静态扫描U01-U28共28个模块无跨单元import。E-107/E-108均为候选分支修复，PR #42仍Draft/Open、未合并；不代表main/生产已部署。
+- 当前PR #42相对上个文档回读HEAD `7947a2bfe244a40ecc6c811ca4faa1c4a7665d42`为15 ahead/0 behind；仍以PR #42为父线。未改main、生产数据、cron、策略、Secret、通知或U08私有数据。
+
+
+## T3子线与父线当前漂移（2026-12-25 20:04 +08）
+
+- 父线PR #42最新文档HEAD `04b1830b1c0ddea37cdee1a73e7b9348e8879ba3`；代码/测试HEAD `4e7f43eae13465f6a09157d7a5ef8908501377b4`精确121/121通过，随后文档同步HEAD `f2d9717...`也精确121/121通过。`04b1830...`仅追加单元状态表和进度说明，尚未观察到新CI Run；不沿用旧SHA冒充本HEAD验证。
+- PR #51：27 ahead/27 behind；与父线改动路径重叠12项，含U13/U14 helper/资金源、测试、core/sources和文档；必须先处理PR78同路径业务逻辑选择，不双线直接合并。
+- PR #55：24 ahead/27 behind；与父线重叠6项，含`core/unit.py`（父线刚新增E-108 warning机制）、并行回归测试和文档；需以父线UnitBase为准重验子线语义。
+- PR #56：37 ahead/27 behind；与父线重叠5项，含workflow、文档和注册错误表；核心watchdog代码路径主要在子线独有，但仍需刷新后做child-only diff与精确CI。
+- 三条子线均Draft/Open、mergeable=false、未合并。PR #52保留为过时历史入口，不重做。当前只记录依赖与重叠，不执行自动rebase/合并。

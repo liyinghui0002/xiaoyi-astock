@@ -18,9 +18,22 @@ def _load_positions(unit_dir) -> list[dict[str, Any]]:
         return []
     try:
         data = json.loads(f.read_text(encoding="utf-8"))
-        return data if isinstance(data, list) else []
-    except Exception:  # noqa: BLE001
-        return []
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ValueError("positions_file_unreadable") from exc
+    if not isinstance(data, list):
+        raise ValueError("positions_file_must_be_list")
+    for index, item in enumerate(data):
+        if not isinstance(item, dict) or not item.get("symbol"):
+            raise ValueError(f"invalid_position_row:{index}")
+        try:
+            qty = float(item.get("qty", 0))
+            available = float(item.get("available", qty))
+            cost = float(item.get("cost", 0))
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"invalid_position_numeric:{index}") from exc
+        if qty < 0 or available < 0 or available > qty or cost < 0:
+            raise ValueError(f"invalid_position_range:{index}")
+    return data
 
 
 def _intraday(sym: str) -> dict[str, Any] | None:
@@ -53,7 +66,12 @@ class U08PositionT(UnitBase):
 
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
         p = ctx["params"]
-        positions = _load_positions(self.dir)
+        try:
+            positions = _load_positions(self.dir)
+        except ValueError as exc:
+            return {"status": "partial", "boxes": {},
+                    "coverage": {"positions": "invalid", "private_input": "unreadable_or_malformed"},
+                    "notes": {"reason": str(exc), "action": "修复本单元私有positions.json后重试"}}
         if not positions:
             return {"status": "skipped", "boxes": {},
                     "coverage": {"positions": 0},

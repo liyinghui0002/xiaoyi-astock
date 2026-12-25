@@ -33,9 +33,21 @@ class U16Prewarm(UnitBase):
         ann = (pool.read_output("u10_announcement", mode=self.mode) or {}).get("payload") or {}
 
         watch, raw = [], []
+        stale_outputs, missing_outputs = [], []
+        target_date = str(fact.get("data_date") or "")
         for uid in p["strategy_units"]:
             rec = pool.read_output(uid, mode=self.mode)
-            payload = (rec or {}).get("payload") or {}
+            if not rec:
+                missing_outputs.append(uid)
+                continue
+            output_date = str(rec.get("data_date") or "")
+            if target_date and output_date and output_date != target_date:
+                stale_outputs.append({"unit_id": uid, "data_date": output_date})
+                continue
+            if target_date and not output_date:
+                missing_outputs.append(uid)
+                continue
+            payload = rec.get("payload") or {}
             for box in ("recommend", "candidate"):
                 for it in payload.get(box) or []:
                     sym = it.get("symbol")
@@ -63,8 +75,11 @@ class U16Prewarm(UnitBase):
                     watch.append({**item})
 
         coverage = {"watchlist": len(watch), "strategy_units": p["strategy_units"],
-                    "ann_units": bool(ann), "fact_date": fact["data_date"]}
-        return {"status": "success" if watch else "skipped",
+                    "ann_units": bool(ann), "fact_date": fact["data_date"],
+                    "stale_outputs_excluded": stale_outputs, "missing_or_undated_outputs": missing_outputs}
+        status = "success" if watch and not (stale_outputs or missing_outputs) else (
+            "partial" if watch or stale_outputs or missing_outputs else "skipped")
+        return {"status": status,
                 "boxes": {"raw": raw, "watch": watch},
                 "coverage": coverage,
                 "publish": {"kind": "prewarm",

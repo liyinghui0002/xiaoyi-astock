@@ -21,11 +21,33 @@ class U04Ambush(UnitBase):
     description = "提前发现尚未明显启动、但具备低位结构、资金试探、潜在催化的早期机会"
     default_params = {
         "chg_lo": -1.5, "chg_hi": 3.0, "amount_lo": 5e7, "amount_hi": 8e8,
+        "watch_symbols": [],
         "nmc_lo": 2e5, "nmc_hi": 3e6, "pre_top": 16,
         "recommend_max": 4, "candidate_max": 8,
         "recommend_min": 66.0, "candidate_min": 54.0, "watch_min": 40.0,
     }
     uses_facts = ("market_all",)
+
+    def _own_active_symbols(self, limit: int) -> list[str]:
+        try:
+            rows = self.store.query(
+                "SELECT DISTINCT symbol FROM events WHERE unit_id=? "
+                "AND box NOT IN ('runlog','rulever') ORDER BY id DESC LIMIT ?",
+                (self.unit_id, max(limit * 4, limit)),
+            )
+        except Exception as exc:  # noqa: BLE001 — keep the main scan running but expose missing local state
+            self._record_coverage_warning("own_active_symbols", exc, sampled_count=0)
+            return []
+        symbols = []
+        for row in rows:
+            symbol = row["symbol"]
+            current = self.store.current_event(symbol, self.unit_id)
+            if current and current["box"] in ("watch", "candidate", "recommend", "track"):
+                if symbol not in symbols:
+                    symbols.append(symbol)
+            if len(symbols) >= limit:
+                break
+        return symbols
 
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
         p = ctx["params"]
@@ -36,13 +58,23 @@ class U04Ambush(UnitBase):
         rows: list[dict[str, Any]] = fact["payload"]
         fact_ref = {"kind": fact["kind"], "data_date": fact["data_date"], "collected_at": fact["collected_at"]}
 
-        pre = [s for s in rows
-               if p["chg_lo"] <= s["change_pct"] <= p["chg_hi"]
-               and p["amount_lo"] <= s["amount"] <= p["amount_hi"]
-               and p["nmc_lo"] <= s["nmc"] <= p["nmc_hi"]
-               and not s["name"].startswith(("ST", "*ST"))]
-        pre.sort(key=lambda s: s["turnover"], reverse=True)
-        pre = pre[: p["pre_top"]]
+        tracked = []
+        for symbol in list(p.get("watch_symbols") or []) + self._own_active_symbols(p["pre_top"]):
+            if symbol and symbol not in tracked:
+                tracked.append(symbol)
+        tracked_set = set(tracked)
+        automatic = [s for s in rows
+                     if p["chg_lo"] <= s["change_pct"] <= p["chg_hi"]
+                     and p["amount_lo"] <= s["amount"] <= p["amount_hi"]
+                     and p["nmc_lo"] <= s["nmc"] <= p["nmc_hi"]
+                     and not s["name"].startswith(("ST", "*ST"))]
+        automatic.sort(key=lambda s: s["turnover"], reverse=True)
+        selected = {s["symbol"]: s for s in automatic[:p["pre_top"]]}
+        rows_by_symbol = {s["symbol"]: s for s in rows if s.get("symbol")}
+        for symbol in tracked:
+            if symbol in rows_by_symbol:
+                selected.setdefault(symbol, rows_by_symbol[symbol])
+        pre = list(selected.values())
 
         kline_ok = kline_fail = 0
         raw, watch, cand, rec, pending = [], [], [], [], []
@@ -53,10 +85,35 @@ class U04Ambush(UnitBase):
                 k = None
             if not k:
                 kline_fail += 1
+                item = {
+                    "symbol": s["symbol"], "name": s["name"], "score": None,
+                    "reason": "历史K线缺失，无法验证低位箱体/波动收敛；保留待核验",
+                    "evidence": {"discovery_path": "tracked_watchlist" if s["symbol"] in tracked_set else "automatic_scan",
+                                 "kline_status": "missing", "fact_ref": fact_ref},
+                    "source_ids": ["fact:market_all", "sina_kline"],
+                    "source_timestamp": str(s.get("ticktime") or "missing"),
+                    "risks": ["K线缺失，不能确认潜伏结构"],
+                    "invalid_conditions": ["补齐历史K线后重新评估"],
+                }
+                raw.append({**item, "box": "raw"})
+                pending.append(item)
                 continue
             kline_ok += 1
             feat = kline_features(k, s["code"], s["name"])
             if feat.get("missing"):
+                if s["symbol"] in tracked_set:
+                    item = {
+                        "symbol": s["symbol"], "name": s["name"], "score": None,
+                        "reason": "持续观察对象的K线结构字段不完整；保留待核验",
+                        "evidence": {"discovery_path": "tracked_watchlist", "kline_status": "invalid_features",
+                                     "fact_ref": fact_ref},
+                        "source_ids": ["fact:market_all", "sina_kline"],
+                        "source_timestamp": str(s.get("ticktime") or "missing"),
+                        "risks": ["结构字段不完整，不进行潜伏评分"],
+                        "invalid_conditions": ["补齐结构字段后重新评估"],
+                    }
+                    raw.append({**item, "box": "raw"})
+                    pending.append(item)
                 continue
             score = (_c((20 - feat["range20_pct"]) / 20) * 25
                      + _c((4 - feat["volatility20"]) / 4) * 15
@@ -66,7 +123,8 @@ class U04Ambush(UnitBase):
                      + (8 if feat["ma5_gt_ma10"] else 0)
                      + _c((20 - feat["ret20"]) / 20) * 12)
             score = round(min(score, 100), 1)
-            ev = {"kline": {kk: feat[kk] for kk in ("ret5", "ret20", "range20_pct", "volatility20",
+            ev = {"discovery_path": "tracked_watchlist" if s["symbol"] in tracked_set else "automatic_scan",
+                  "kline": {kk: feat[kk] for kk in ("ret5", "ret20", "range20_pct", "volatility20",
                                                     "vol_ratio5_20", "above_ma20", "from_high60_pct", "smoothness")},
                   "change_pct": s["change_pct"], "amount": round(s["amount"] / 1e8, 2),
                   "turnover": s["turnover"], "nmc_yi": round(s["nmc"] / 1e4, 1),
@@ -105,11 +163,14 @@ class U04Ambush(UnitBase):
         boxes = {"raw": raw, "watch": watch, "candidate": cand, "recommend": rec}
         if pending:
             boxes["pending"] = pending
-        coverage = {"pre_filtered": len(pre), "kline_ok": kline_ok, "kline_fail": kline_fail,
+        coverage = {"pre_filtered": len(pre), "tracked_symbols": len(tracked),
+                    "tracked_added": sum(1 for symbol in tracked if symbol in rows_by_symbol and symbol not in {x["symbol"] for x in automatic[:p["pre_top"]]}),
+                    "kline_ok": kline_ok, "kline_fail": kline_fail,
                     "kline_coverage": round(kline_ok / max(len(pre), 1), 2),
                     "fact_date": fact["data_date"]}
         return {
-            "status": "success", "boxes": boxes, "coverage": coverage,
+            "status": "partial" if kline_fail or pending else "success",
+            "boxes": boxes, "coverage": coverage,
             "publish": {"kind": "ambush",
                         "recommend": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]} for i in rec],
                         "candidate": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]} for i in cand],

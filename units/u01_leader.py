@@ -25,12 +25,34 @@ class U01Leader(UnitBase):
     description = "识别当前主线题材中得到资金认可、具市场辨识度与持续性的核心龙头"
     default_params = {
         "main_line_n": 4,            # 主线板块数量（本单元业务参数，不进公共层）
+        "watch_symbols": [],         # 用户配置的独立观察对象；不依赖其他策略输出
         "board_min_chg": 1.0,        # 板块入选主线最小涨幅
         "pre_top": 24,               # 预筛数量
         "recommend_max": 5, "candidate_max": 10,
         "recommend_min": 72.0, "candidate_min": 58.0, "watch_min": 42.0,
     }
     uses_facts = ("market_all",)
+
+    def _own_active_symbols(self, limit: int) -> list[str]:
+        try:
+            rows = self.store.query(
+                "SELECT DISTINCT symbol FROM events WHERE unit_id=? "
+                "AND box NOT IN ('runlog','rulever') ORDER BY id DESC LIMIT ?",
+                (self.unit_id, max(limit * 4, limit)),
+            )
+        except Exception as exc:  # noqa: BLE001 — keep the main scan running but expose missing local state
+            self._record_coverage_warning("own_active_symbols", exc, sampled_count=0)
+            return []
+        symbols = []
+        for row in rows:
+            symbol = row["symbol"]
+            current = self.store.current_event(symbol, self.unit_id)
+            if current and current["box"] in ("watch", "candidate", "recommend", "track"):
+                if symbol not in symbols:
+                    symbols.append(symbol)
+            if len(symbols) >= limit:
+                break
+        return symbols
 
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
         p = ctx["params"]
@@ -41,27 +63,57 @@ class U01Leader(UnitBase):
                     "notes": {"reason": "共享池无 market_all，请先运行 u14_market_feed"}}
         rows: list[dict[str, Any]] = fact["payload"]
         fact_ref = {"kind": fact["kind"], "data_date": fact["data_date"], "collected_at": fact["collected_at"]}
+        rows_by_symbol = {row["symbol"]: row for row in rows if row.get("symbol")}
+        fallback_symbols = []
+        for symbol in list(p.get("watch_symbols") or []) + self._own_active_symbols(p["candidate_max"]):
+            if symbol and symbol not in fallback_symbols:
+                fallback_symbols.append(symbol)
 
         # ---- 主线识别（本单元自己的业务判断）----
         lines: list[dict[str, Any]] = []
         for kind in ("concept", "industry"):
             b = facts.read_fact(f"boards_{kind}", mode=self.mode) or {}
+            if not b or str(b.get("data_date") or "")[:10] != str(fact["data_date"])[:10]:
+                continue
             for br in (b.get("payload") or []):
                 if br["chg_pct"] >= p["board_min_chg"]:
                     lines.append(br)
         lines.sort(key=lambda x: x["chg_pct"], reverse=True)
         lines = lines[: p["main_line_n"]]
         if not lines:
-            return {"status": "insufficient_data", "boxes": {}, "coverage": {"main_lines": 0},
-                    "notes": {"reason": "无满足条件的主线板块"}}
+            fallback = []
+            for symbol in fallback_symbols:
+                row = rows_by_symbol.get(symbol)
+                if not row:
+                    continue
+                fallback.append({
+                    "symbol": symbol, "name": row.get("name", symbol), "score": None,
+                    "reason": "当日主线板块证据缺失/不匹配；保留独立观察，不冒充龙头推荐",
+                    "evidence": {"discovery_path": "independent_watchlist_fallback",
+                                 "board_membership": "unverified", "fact_ref": fact_ref},
+                    "source_ids": ["fact:market_all"], "source_timestamp": str(row.get("ticktime") or "missing"),
+                    "risks": ["当前没有同日主线板块证据，不能确认龙头归属"],
+                    "invalid_conditions": ["补齐同日板块证据后重新评估"],
+                })
+            boxes = {"raw": [{**item, "box": "raw"} for item in fallback]}
+            if fallback:
+                boxes["pending"] = fallback
+            return {"status": "partial", "boxes": boxes,
+                    "coverage": {"main_lines": 0, "fallback_watch_symbols": len(fallback),
+                                 "fact_date": fact["data_date"]},
+                    "notes": {"reason": "同日主线板块事实缺失或不匹配；单元继续维护自己的观察对象"}}
 
         # ---- 板块成员池 ----
         pool: dict[str, dict[str, Any]] = {}
+        member_fetch_fail = member_empty = 0
         for b in lines:
             try:
                 members = sources.board_members(b["board_code"], pages=1, num=100)
             except sources.FetchError:
                 members = []
+                member_fetch_fail += 1
+            if not members:
+                member_empty += 1
             for m in members:
                 if m["symbol"] in pool:
                     pool[m["symbol"]]["_boards"].append(b["name"])
@@ -69,6 +121,25 @@ class U01Leader(UnitBase):
                     m["_boards"] = [b["name"]]
                     m["_board_chg"] = b["chg_pct"]
                     pool[m["symbol"]] = m
+
+        # 板块成员源不完整时，保留本单元自己的观察对象，不伪造其主线归属。
+        fallback_items = []
+        for symbol in fallback_symbols:
+            if symbol in pool:
+                continue
+            row = rows_by_symbol.get(symbol)
+            if not row:
+                continue
+            fallback_items.append({
+                "symbol": symbol, "name": row.get("name", symbol), "score": None,
+                "reason": "板块成员映射暂不可验证；保留观察，不进入龙头推荐评分",
+                "evidence": {"discovery_path": "independent_watchlist_fallback",
+                             "board_membership": "unverified", "main_lines": [b["name"] for b in lines],
+                             "fact_ref": fact_ref},
+                "source_ids": ["fact:market_all"], "source_timestamp": str(row.get("ticktime") or "missing"),
+                "risks": ["缺少该股票与当日主线板块的可验证成员关系"],
+                "invalid_conditions": ["获得同日板块成员证据后重新评估"],
+            })
 
         # ---- 预筛 + 评分 ----
         prelim = []
@@ -150,15 +221,17 @@ class U01Leader(UnitBase):
         cand = cand[: p["candidate_max"]]
 
         boxes: dict[str, list] = {"raw": raw, "watch": watch, "candidate": cand, "recommend": rec}
-        if failed:
-            boxes["pending"] = failed  # 分数不够=待核验/继续观察，不占失败箱
+        if failed or fallback_items:
+            boxes["pending"] = failed + fallback_items  # 低分或成员关系缺失均保留，不静默丢弃
         coverage = {"pool_symbols": len(pool), "pre_top": p["pre_top"],
+                    "member_fetch_fail": member_fetch_fail, "member_empty": member_empty,
+                    "fallback_watch_symbols": len(fallback_items),
                     "kline_ok": kline_ok, "kline_fail": kline_fail,
                     "kline_coverage": round(kline_ok / max(len(prelim), 1), 2),
                     "main_lines": [b["name"] for b in lines],
                     "fact_date": fact["data_date"]}
         return {
-            "status": "success",
+            "status": "partial" if (member_fetch_fail or member_empty or fallback_items or kline_fail) else "success",
             "boxes": boxes,
             "coverage": coverage,
             "publish": {"kind": "leader", "main_lines": [b["name"] for b in lines],
