@@ -919,3 +919,10 @@
 - PR #87当前main父线HEAD `cd1ee16a81aed5f3e361345341d59d8d9ceab35d`；Actions Run `51790831273` / Job `160111557667`，event=push且run关联PR #87，实际checkout SHA一致。
 - Job全部步骤SUCCESS，日志确认143/143 tests OK；新增unsupported mode拒绝负例及normal/test正例均执行通过。
 - 状态：IMPLEMENTED / EXACT_HEAD_CI_PASS / OPEN_NOT_MERGED / WAITING_INDEPENDENT_REVIEW；#80保留历史，不带入其AGENTS.md删除与文档回退。生产运行和部署未发生。
+
+
+### 2026-12-25｜临时盘中真实行情观察切换到当前workflow ref
+- 原temporary-intraday-live-observation两个workflow固定checkout旧分支`gpt/p0-fact-lineage-20261222`（SHA `3da7ff0232f31030d0d81514fb4f26e900fe0235`），尽管日志显示mode=test、contents:read、U08排除、生产DB/输出为空，但并未验证当前main。
+- 当前main刷新候选把脚本和market_all恢复helper纳入main；workflow改为checkout `github.ref_name`，schedule事件使用main，手动dispatch可指定候选分支。
+- all组仅允许mode=test，normal模式在ensure_dirs前拒绝；动态识别注册单元数（当前27个公开单元），不再硬编码26。
+- 测试覆盖完整market universe质量契约、U08排除和all组normal-mode fail-closed；精确HEAD CI待回执。
