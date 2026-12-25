@@ -346,3 +346,10 @@ GitHub compare相对main `d144bfd71369099460d3bd0bdf15070fc773aac2`显示：#76 
 尚存文档重叠：PROGRESS由#76/#77/#78/#79同时追加；ERRORS由#76/#77同时追加。不能盲目并行合并；后续按#76→#77→#78→#79集成时逐项保留各自记录，最后由#75统一更新总览/进度文档。该步骤是合并前准备，不代表PR已经堆叠、批准或合并。
 
 经验规则：并行PR共享代码文件，先比较blob和内容，优先把下游候选同步到上游成熟实现并重新跑精确HEAD CI；共享文档若同基线追加，则明确集成顺序和单次冲突处理责任，不能用CI绿色替代合并准备。无Owner批准/独立审查时不擅自合并。
+
+
+## 2026-12-25 18:47 +08｜U14职责边界补测
+
+复核原审查意见后，确认U14是afterhours组的市场数据producer；U22/U23/U26/U27才是四个close-cycle输出消费者。候选实现已经要求U14 receipt success、run_id绑定latest、market_all事实日期为当日且quality=ok，并单独验证四个消费者新鲜输出。为避免缺失receipt未被直接锁定，新增缺失U14 receipt负例。
+
+PR #76精确HEAD `8ed7fbd08d8e2adbb924606fb374383a910bdef6` / Run `51772715570` / Job `160053679722`：新增负例实际执行通过，Job/test step SUCCESS，80 tests OK。生产afterhours自然receipt仍未观测，不把分支CI当作生产验收。
