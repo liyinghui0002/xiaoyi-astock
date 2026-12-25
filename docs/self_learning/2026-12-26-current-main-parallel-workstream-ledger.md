@@ -188,3 +188,12 @@
 - 新增测试：`test_latest_incomplete_attempt_supersedes_earlier_complete_group`、`test_duplicate_unit_receipts_cannot_hide_a_failed_receipt`。
 - 最新watchdog代码/测试HEAD `7408ad3d10faaa9e874f2068323dad87011eea64`，精确HEAD CI待回执。之前259/259、261/261分别属于旧HEAD，不能继承。
 - 这次是对既有候选的二次修复，不另开分支/PR；AGENTS、ERRORS、PROGRESS、README、蓝图均已同步最新尝试语义。生产cron/Secret/权限/策略/U08均未改。
+
+
+## 2026-12-26｜PR #121/#122最终精确HEAD回执同步
+
+- PR #121 calendar watcher：代码/测试HEAD `cc6b877a8c52e36e863a47bbe6a1df835609d588`；Run `51856085673`/Job `160319943720`与Run `51856734799`/Job `160322035822`均SUCCESS，244/244；直接脚本入口测试通过。PR仍Open、未合并。
+- PR #122 watchdog/live smoke：最终代码/测试HEAD `7408ad3d10faaa9e874f2068323dad87011eea64`；Run `51857819979`/Job `160325533344`SUCCESS，264/264；latest-attempt supersession、duplicate receipt rejection、CLI restore target rejection、POOL_TEST alias rejection均通过；manifest 28 units、0 errors、19 warnings。
+- PR最新HEAD `8cccc8861f07923c943323b48de97903d3106cfa`仅在已测试代码/测试HEAD之后增加6个文档文件的同步提交，compare确认无代码/测试/workflow变更。PR base仍是main `60fad9ab91aa405b1891e1dc9e2535cefdc8caed`，PR Open未合并。
+- #89/#96继续作为被#122整合的旧共享文件候选，不再各自改写；待#122审查/合并后按替代关系关闭。#111 15:45 cron未经Owner单独批准不得合并/启用；#67通知外发仍default-off且本轮未配置Secret/渠道。
+- 自然schedule/真实市场/生产回执仍独立待验：PR #121合并后需自然schedule验证公告源；PR #122 live smoke尚未执行；runtime-data自然跨日save/restore回读仍待下一自然周期。
