@@ -17,8 +17,18 @@ from email.message import EmailMessage
 from pathlib import Path
 from typing import Any, Callable
 
+from core.clock import is_market_notification_window
+
 CHANNELS = ("qq_email", "pushplus", "wechat_official")
 OUTBOX_RELATIVE = Path("reports") / "notifications" / "outbox"
+
+
+def _notification_window_open() -> bool:
+    """Fail closed: only the shared Beijing-time market window permits outbound notices."""
+    try:
+        return bool(is_market_notification_window())
+    except Exception:
+        return False
 
 
 def _now() -> str:
@@ -43,7 +53,7 @@ def build_fresh_events(outputs: dict[str, dict[str, Any]], day: str) -> list[dic
             continue
         payload = record.get("payload") or {}
         fact_ref = payload.get("fact_ref") or {}
-        source_date = str(fact_ref.get("data_date") or payload.get("fact_date") or "")
+        source_date = str(payload.get("fact_date") or fact_ref.get("data_date") or payload.get("data_date") or "")
         if source_date == day:
             for box in ("recommend", "candidate"):
                 for item in payload.get(box) or []:
@@ -63,7 +73,7 @@ def build_fresh_events(outputs: dict[str, dict[str, Any]], day: str) -> list[dic
                                      else ("P1" if box == "recommend" else "P2")),
                     })
         u18_fact_ref = payload.get("fact_ref") or {}
-        u18_fact_date = str(u18_fact_ref.get("data_date") or payload.get("fact_date") or "")[:10]
+        u18_fact_date = str(payload.get("fact_date") or u18_fact_ref.get("data_date") or payload.get("data_date") or "")[:10]
         if (unit_id == "u18_intraday_scan" and payload.get("replay") is False
                 and payload.get("phase") in ("intraday", "afternoon")
                 and u18_fact_date == day):
@@ -148,6 +158,8 @@ def send_qq_email(title: str, content: str, env: dict[str, str] | None = None,
     recipient = (env.get("QQ_SMTP_TO") or user).strip()
     if not user or not password or not recipient:
         return {"status": "not_configured", "provider": "qq_email"}
+    if not _notification_window_open():
+        return {"status": "quiet_window", "provider": "qq_email"}
     message = EmailMessage()
     message["From"], message["To"], message["Subject"] = user, recipient, title
     message.set_content(content)
@@ -176,6 +188,8 @@ def send_pushplus(title: str, content: str, env: dict[str, str] | None = None,
     token = (env.get("PUSHPLUS_TOKEN") or "").strip()
     if not token:
         return {"status": "not_configured", "provider": "pushplus"}
+    if not _notification_window_open():
+        return {"status": "quiet_window", "provider": "pushplus"}
     open_url = opener or urllib.request.urlopen
     payload = {"token": token, "title": title, "content": content,
                "template": "txt", "channel": "wechat"}
@@ -215,6 +229,8 @@ def send_wechat_official(title: str, content: str, env: dict[str, str] | None = 
                 "reason": "official_account_channel_not_explicitly_enabled"}
     if not all((appid, secret, openid, template_id)):
         return {"status": "not_configured", "provider": "wechat_official"}
+    if not _notification_window_open():
+        return {"status": "quiet_window", "provider": "wechat_official"}
     open_url = opener or urllib.request.urlopen
     token_url = "https://api.weixin.qq.com/cgi-bin/token?" + urllib.parse.urlencode({
         "grant_type": "client_credential", "appid": appid, "secret": secret})
@@ -276,9 +292,12 @@ def process_outbox(root: str | Path, env: dict[str, str] | None = None,
     """Worker only: each channel attempt gets a durable receipt; unknown also advances fallback."""
     env = os.environ if env is None else env
     directory = Path(root) / OUTBOX_RELATIVE
-    counts = {"processed": 0, "accepted": 0, "failed": 0, "unknown": 0, "not_configured": 0, "disabled": 0}
+    counts = {"processed": 0, "accepted": 0, "failed": 0, "unknown": 0, "not_configured": 0, "disabled": 0, "quiet_window": 0}
     if str(env.get("U27_NOTIFICATIONS_ENABLED") or "").lower() != "true":
         counts["disabled"] = 1
+        return counts
+    if not _notification_window_open():
+        counts["quiet_window"] = 1
         return counts
     if not directory.exists():
         return counts
