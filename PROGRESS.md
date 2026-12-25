@@ -1151,4 +1151,4 @@
 - 公开runtime-data快照在写入前净化CI回执：保留watchdog必需的group/mode/status/time、unit/run_id、coverage、consumed_fact_ids、error_present/type/frame；删除原始error/cleanup_error正文、绝对路径、任意嵌套payload和U08记录。scheduled-run artifact仅上传治理摘要，不上传raw ci_*.json。
 - U08私有持仓不进入manifest、receipt ledger或runtime-data；U26仅输出案例成熟度计数，不导出案例正文；U27 outbox保持default-off。
 - scheduled-run治理观察与test workflow manifest audit均为continue-on-error；不增加cron、不改变生产schedule、不发送通知。
-- 当前候选精确HEAD CI待回执；自然生产runtime-data save/restore回读待下个周期验证。既有runtime-data分支历史未做破坏性改写，未来自然save将写入净化快照。
+- 功能/测试HEAD `eba10d975498c54f98a4a8c686f904005e0db26e`：Run `51826455677` / Job `160225050842` SUCCESS，243 tests / OK；重复Run `51826484457` / Job `160225142573`同样SUCCESS，243 tests / OK。manifest回执：28 units、0 errors、19 warnings（兼容/别名提示，不是阻断项）。自然生产runtime-data save/restore回读待下个周期验证；既有runtime-data分支历史未做破坏性改写，未来自然save将写入净化快照。
