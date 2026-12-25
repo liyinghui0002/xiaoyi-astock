@@ -6,6 +6,7 @@ on:
     branches:
       - gpt/pre-layout-radar-u28-20261223
       - gpt/u28-watchdog-data-ready-20261223
+      - gpt/u27-async-outbox-mainline-20261224
       - gpt/u27-stale-source-mainline-refresh-20261226
       - gpt/u23-u25-learning-loop-mainline-refresh2-20261226
   pull_request:
@@ -60,6 +61,13 @@ on:
       - "tests/test_eastmoney_stock_moneyflow.py"
       - "tests/test_fetch_json_isolation.py"
       - "tests/test_unit_evidence_staging.py"
+      - "core/notifications.py"
+      - "ci/process_notifications.py"
+      - "ci/run_group.py"
+      - "units/u27_display.py"
+      - "tests/test_u27_notification_pipeline.py"
+      - "tests/test_u27_display_safety.py"
+      - ".github/workflows/u27-notification-worker.yml"
       - "tests/test_calendar_clock.py"
       - "tests/test_calendar_watch.py"
       - "tests/test_weekend_global_collection.py"
