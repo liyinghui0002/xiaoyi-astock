@@ -901,3 +901,12 @@
 - 10:47 watchdog窗口已过；截至10:48 Actions API无10:47附近新schedule/watchdog Run，最近schedule仍为08:32 Run `51694664167`。
 - `.github/workflows/scheduled-run.yml` main当前配置 `7,27,47 * * * 1-5`，workflow id `462675744` state=active。不能把workflow active当作schedule已触发。
 - 不手动workflow_dispatch替代自然schedule；下一检查点11:07 watchdog，10:50自动化再回读。等待不阻塞独立维修。
+
+
+
+## 2026-12-25 10:49｜U26 cases.jsonl实际生成入口补齐
+
+- PR77最新HEAD `de07c10dbdc2c383ae06f480295e3ef20762b045`，Run `51712033161` / Job `159858218475` SUCCESS，65 tests OK。
+- U26 normal模式现在在无新案例时也物化空 `cases.jsonl`，避免snapshot白名单有路径但生产文件不存在；test模式写入独立 `cases.test.jsonl`，不污染生产文件。
+- snapshot仅纳入生产cases.jsonl，不纳入cases.test.jsonl；临时Git runtime-data保存/新工作目录恢复测试仍通过，U08目录不进入快照。
+- 生产runtime-data真实文件及下一次生产workflow恢复仍待自然运行；不能把候选CI或临时Git仓库测试写成生产回执。
