@@ -1272,3 +1272,13 @@ U26在已有推荐案例和后续表现追踪基础上，逐步扩展：
 - 一致性审计只报告注册缺失、组引用未知单元、workflow/SCHEDULE_MAP漂移、watchdog入口缺失、快照私有排除不一致和文档覆盖提醒；输出JSON供人查看，不修改任何单元状态、业务输出、参数或调度。
 - U08继续从公共CI快照中排除；U26的正式`cases.jsonl`沿用已存在的快照白名单；U28保留独立研究标记。
 - 仅在代码测试workflow中运行一致性测试，不作为生产workflow或中央业务门禁。
+
+
+## G2/G4｜只读治理回执与成熟度视图（PR #92候选，依赖G1）
+
+- 每次正常workflow运行后，生成只读治理快照并与原始`ci_*.json`一同进入现有14天Artifact；不复制/移动单元日志，不改变runtime-data原始保留策略。
+- 回执摘要包括workflow run/attempt、group、unit run_id、mode/isolation、统一status、coverage/fact_date、消费事实ID/version、错误类型/脱敏帧和recurrence_key；缺失字段保持UNKNOWN。
+- 公共事实库存只投影fact_id/version/data_date/collected_at/source_timestamp/quality等元数据，不导出payload。U08私有单元及状态不进入治理摘要。
+- U26案例成熟度只汇总success/fail/pending计数，不导出symbol/name/reason/案例正文；U27 outbox只显示状态/计数，enabled保持false，不发送通知。
+- Artifact是每次运行的14日历天快照，不是单一跨日账本，也不等于14交易日。weekly merged-PR impact暂标UNKNOWN，未调用外部GitHub API。
+- 观察步骤`if: always()`且`continue-on-error: true`，不得阻断任何单元或改写业务结论。
