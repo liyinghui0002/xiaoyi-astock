@@ -894,3 +894,10 @@
 - PR合并状态重新读取：#76 20:20:06、#77 20:24:58、#78 20:26:29、#75 20:28:15、#79 20:29:10（北京时间）均merged=true。合并commit分别为 `54c78a154a135ad7b135168c9a7794a649bb9eff`、`9daf4b56eee4495f8809d3a8d62ad3cdfa94f493`、`57c056cda7832fe6fb3a9f54957cc0026d727194`、`9b5f76cfd6bc4e86d75e793510f10f6df7148934`、`460ad3807472bce374ba8ac04a8ac066a0bf00fd`。本自动化没有执行merge。Review API未见独立APPROVED，不能将合并等同独立审查或生产验收。
 - 两个20:32 schedule Run仍in_progress，日志下载返回BlobNotFound，待自然完成后再回读，不手动rerun。
 - 证据边界与详细receipt见Issue #74 20:35复核评论。
+
+### 20:32自然schedule完成回执补充（20:36 +08）
+
+- Run `51785570568` / Job `160094791365`已success；实际checkout branch `gpt/p0-fact-lineage-20261222`，SHA `3da7ff0232f31030d0d81514fb4f26e900fe0235`，Run head `29c4238e152894934c993344aebad25622408b34`。
+- runtime-data恢复2026-12-25 market_all快照5584 symbols；U14 `u14_market_feed-20261225203223-c3f06b`、U22 `u22_close_archive-20261225203532-6db8d8`、U23 `u23_daily_review-20261225203532-4f7252`、U26 `u26_learning-20261225203532-5b8fbe`、U27 `u27_display-20261225203537-f708b3`均success，但全部mode=test。
+- U26 new_cases=11、library_total=11、verified.pending=11、written.total=0；没有cases.jsonl/snapshot证据，生产持久化闭环仍NOT_TESTABLE。日志未找到catchup_plan字段。
+- Run `51785618099`与`51786011089`仍in_progress，尚未形成最终日志回执。详情见Issue #74 comment 8066333018。
