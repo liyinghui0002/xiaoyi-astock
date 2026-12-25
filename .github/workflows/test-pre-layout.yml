@@ -7,12 +7,26 @@ on:
       - gpt/pre-layout-radar-u28-20261223
       - gpt/u28-watchdog-data-ready-20261223
       - gpt/u27-stale-source-mainline-refresh-20261226
+      - gpt/public-pool-boxes-integration-mainline-20261226
   pull_request:
     branches:
       - main
     paths:
       - "units/u28_pre_layout.py"
       - "ci/run_group.py"
+      - "core/pool.py"
+      - "units/u01_leader.py"
+      - "units/u02_second_leader.py"
+      - "units/u03_old_leader.py"
+      - "units/u04_ambush.py"
+      - "units/u06_demon_radar.py"
+      - "units/u07_omission_scan.py"
+      - "units/u28_pre_layout.py"
+      - "tests/test_public_pool_lifecycle_boxes.py"
+      - "PROGRESS.md"
+      - "ERRORS.md"
+      - "docs/blueprint.md"
+      - "AGENTS.md"
       - ".github/workflows/scheduled-run.yml"
       - "tests/test_workflow_test_mode_isolation.py"
       - "tests/test_u17_auction_phase_boundary.py"
