@@ -1005,3 +1005,12 @@
 - 已在PR #78评论记录最小补强建议：保留raw值与unit metadata；未知单位返回unknown_volume_unit并保持VWAP UNKNOWN；跨板块同时间样本；覆盖单位不一致/缺字段/时间戳不匹配负例。
 - 本轮未改PR代码、50%阈值或策略。PR #78仍Open；76 tests只证明现有回归通过，不等于供应商单位契约已验收。
 - current_task=U28自然receipt WAITING_RECEIPT；next_task=#77生产cases.jsonl/restore闭环并跟进#78单位补证；waiting_tasks=U28 receipt/行数/restore、U26 cases/restore、#78跨板块单位、#76/#79 afterhours生产receipt；blocked_owner_actions=无即时用户操作。
+
+
+## 2026-12-25 16:45｜U26生产持久化与自然afterhours调度分层复核
+
+- 当前main的`ci/snapshot.py`未把U26 `cases.jsonl`加入allowlist；PR #77候选新增`EXTRA_UNIT_FILES`并覆盖production/test/U08隔离，66 tests PASS，但尚未合并。
+- 当前main `ci/run_group.py`将U26放在`afterhours`组；workflow 15:10（UTC 07:10）自然schedule今日未出现在schedule runs列表。今日可见自然schedule runs仅08:32、14:54、15:04、15:40、16:02（北京时间）；10:25 prelayout、10:27/10:47 watchdog、15:10 afterhours均无对应Run。15:06 watchdog的catchup_plan仅[daily,close]；16:02的延迟schedule实际解析为close组，仅U14/U21成功，无U26 receipt。
+- runtime-data当前U26只有state.sqlite，没有生产cases.jsonl。根因分两层：main snapshot allowlist缺失（PR77候选修复）+今日afterhours自然组未运行（独立调度缺口）。PR77临时git保存/restore测试不能证明生产跨workflow恢复。
+- 下一验收顺序：授权合并后等待自然afterhours→确认U26业务receipt及cases.jsonl→确认runtime-data commit包含文件→下一独立workflow restore并核对内容/哈希。未取得每一层证据前保持WAITING；本轮未dispatch/rerun或写生产数据。
+- 当前任务账本更新：current_task=U28自然prelayout receipt WAITING_RECEIPT；next_task=U26自然afterhours与PR77生产持久化链路分层验收；waiting_tasks=U28 schedule/receipt、U26 afterhours/cases/restore、#78跨板块单位；blocked_owner_actions=PR合并/生产调度授权仍由Owner决定。
