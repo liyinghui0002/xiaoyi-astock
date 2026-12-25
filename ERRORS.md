@@ -589,5 +589,6 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - **现象**：ci/snapshot.py仅复制started_at属于当天的ci_*.json；runtime-data force快照会丢弃前一交易日及更早回执，无法回看连续7–14个交易日的组/单元执行证据。
 - **根因**：快照保留窗口按自然日当天判断，而不是按A股交易日滚动窗口。
 - **修复**：保留最近14个A股交易日及其间全部日历日回执；若交易日历缺失/不完整，回退30个自然日，保守保留而不误删。只收normal模式，拒绝test/replay、symlink和越界文件。
-- **验证**：新增14交易日、周末/节假日、过期剪枝、mode隔离、symlink和未知日历fallback测试；精确HEAD CI待回执。自然runtime-data save/restore回读仍待验证。
+- **首轮验证失败复盘**：Run 51822667822有9项失败，根因为`_stage()`内局部`from datetime import date`遮蔽模块级date，导致在局部赋值前引用；另一个窗口测试仅patch helper但未提供已完成afterhours组回执，测试夹具与实际catchup_plan契约不符。已移除局部导入，并提供带group/started_at/finished_at的完成回执夹具。
+- **修复后验证**：精确代码/测试HEAD `42934c3074a9d5e4924e7e47381a15308d504ed2`；Run `51822845922` / Job `160213566962` SUCCESS，211 tests / OK。自然runtime-data save/restore回读仍待验证。
 - **防复发**：审计证据保留窗口必须与市场交易日口径一致；日历未知时宁可多保留，不得把未知当成可安全删除。
