@@ -1263,3 +1263,12 @@
 - runtime-data U26 latest仍为data_date=2026-12-24、run_id=`u26_learning-20261224224847-24fc85`；生产`data/units/u26_learning/cases.jsonl` API返回404，state.sqlite仍存在。当前没有新cases对象可供下一独立workflow restore，故状态为WAITING/NOT_TESTABLE，不是restore failure。
 - 19:07 Asia/Shanghai预约继续只读检查自然schedule、afterhours U14/U22/U23/U26/U27 receipt、runtime-data HEAD与U26 restore；预约本身不是执行回执。期间继续可独立的Review与整合准备。
 - 本轮未手动dispatch/rerun/cancel，未合并PR，未改cron/Secret/策略/通知，未写runtime-data，未访问U08私有数据。
+
+
+## 2026-12-25 18:37 +08｜#79共享afterhours helper受控刷新（WAITING_CI）
+
+- 复核发现#79的`ci/run_group.py`仍使用旧版afterhours helper，未包含#76后续补齐的U14 producer receipt/latest/market_all fact当日质量校验；同名测试文件亦缺少U14负例。
+- 已在#79分支最小同步：仅将`_afterhours_observation_complete()`替换为#76精确版本；保留#79 G3的`_exception_fields()`、constructor/run/close结构化错误、cleanup_error及consumed_facts字段。测试文件同步#76完整afterhours用例，保留U27来源新鲜度、路径边界并补U14 producer失败/过期fact/错误fact结构负例。
+- 两个提交：`d2403090a0220becee876ab5b3c3f36f86fc9df0`（helper）和`ebca510cd3c535ab897bdc4f61984836e600d615`（tests，当前#79 HEAD）。API回读确认新HEAD包含U14 producer检查和G3异常字段；PR仍Open/mergeable/未合并。
+- 新HEAD尚未出现精确Actions Run，标记WAITING_CI；旧HEAD `b4ce65f1f345d6b5a5c08e8b520a9e638ca0996e`的79 tests不能替代新HEAD测试。下一步回读该精确HEAD的pull_request Run/Job/steps/logs；失败则按首个真实失败点修复，不手动rerun。
+- 此同步属于#79与#76共享文件的受控刷新，不改变生产代码；未合并、未写runtime-data、未改调度/Secret/策略/通知、未访问U08。
