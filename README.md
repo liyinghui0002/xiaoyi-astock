@@ -243,3 +243,9 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 
 
 - 2026-12-26：PR #102已将UnitBase运行模式限制为normal/test，未知模式在创建单元目录/状态库前拒绝；闭市test放行规则不变。精确CI Run 51813088913 / Job 160182402395，150 tests OK。
+
+
+### 2026-12-26 闭市测试/afterhours门禁更新
+- 闭市mode=test放行、normal生产保护及test副作用隔离已由PR #97合入。
+- UnitBase仅接受normal/test，未知mode在创建状态目录前拒绝（PR #102）。
+- Afterhours要求当日可用market_all与同日receipt-bound输出；partial/stale/unknown来源允许带警告完成交付，缺事实/错日/缺输出/错run_id仍不完成（PR #103）。160项精确HEAD CI通过。
