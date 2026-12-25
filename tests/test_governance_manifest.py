@@ -25,7 +25,8 @@ class GovernanceManifestTests(unittest.TestCase):
             dispatch_groups=["daily", "prelayout", "watchdog", "all"],
             snapshot_excluded={"u08_position_t"},
             extra_unit_files={"u26_learning": ["cases.jsonl"]},
-            progress_text="u01_leader u08_position_t u26_learning u28_pre_layout",
+            progress_text="| U01 | u01_leader |\n| U08 | u08_position_t |\n| U26 | u26_learning |\n| U28 | u28_pre_layout |",
+            planned_ids={"u01_leader", "u08_position_t", "u26_learning", "u28_pre_layout"},
             blueprint_text="U01 U08 U26 U28",
             watchdog_available=True,
         )
@@ -33,6 +34,20 @@ class GovernanceManifestTests(unittest.TestCase):
     def test_valid_registration_and_schedule_has_no_errors(self):
         issues = audit_consistency(**self.valid_inputs())
         self.assertFalse([item for item in issues if item["severity"] == "error"])
+
+    def test_progress_id_alias_is_reported_without_false_missing_coverage(self):
+        args = self.valid_inputs()
+        args["progress_text"] = args["progress_text"].replace("u26_learning", "u26_legacy_name")
+        issues = audit_consistency(**args)
+        codes = {item["code"] for item in issues}
+        self.assertIn("PROGRESS_UNIT_ID_ALIAS", codes)
+        self.assertNotIn("PROGRESS_UNIT_COVERAGE_GAP", codes)
+
+    def test_planned_registry_id_alias_is_reported(self):
+        args = self.valid_inputs()
+        args["planned_ids"] = {"u01_leader", "u08_position_t", "u26_old_name", "u28_pre_layout"}
+        issues = audit_consistency(**args)
+        self.assertIn("PLANNED_UNIT_ID_ALIAS", {item["code"] for item in issues})
 
     def test_unregistered_group_unit_is_reported(self):
         args = self.valid_inputs()
