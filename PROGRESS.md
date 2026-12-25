@@ -594,3 +594,13 @@
 - 另将OPS-RECEIPT-001 dispatcher改为必须提供next_action；等待状态必须同时提供next_check与fallback_route，缺字段即拒绝生成计划。当前dispatcher/test代码提交为 `5e7ab6f99e0c94277c779af8e4743d3f5f0b24a7` / `b2f07c3654efe2c959b2560197ff7060610aa327`，随后修正测试输入的HEAD `9c670fb5fd9a4b482164b66f63595d679b0ac4b9` 正在触发CI；不得把前一条61/61回执当成此最新HEAD验证。
 - dispatcher仍是无外部副作用的计划生成器；调用方/自动化需消费next_action并继续派发，不能把“CLI有输出”写成平台全局自动接力已接通。
 - U26生产cases.jsonl跨workflow真实runtime-data恢复仍未验收；本次端到端为临时Git仓库测试，不手工写生产runtime-data。
+
+
+
+## 2026-12-25 10:49｜U26生产案例文件物化与test隔离
+
+- 复核发现U26在无新推荐案例时直接返回skipped，导致cases.jsonl从未创建；同时test模式此前复用同一cases.jsonl路径，存在测试污染生产案例文件的风险。
+- 已修复：normal模式先确保 `data/units/u26_learning/cases.jsonl` 存在（即使当前0条新案例也会物化空文件）；test模式改写独立 `cases.test.jsonl`，不会触碰生产文件。
+- snapshot白名单只包含生产cases.jsonl，不包含cases.test.jsonl；端到端测试确认下一工作目录恢复生产文件且排除test/U08目录。
+- 精确HEAD `de07c10dbdc2c383ae06f480295e3ef20762b045`：Run `51712033161` / Job `159858218475` SUCCESS，65 tests OK。
+- 边界：这证明候选代码和临时Git快照路径；生产runtime-data尚未自然生成并回读cases.jsonl，需等下一次真实U26运行/快照/下一workflow restore。未手工写生产runtime-data。
