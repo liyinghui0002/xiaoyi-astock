@@ -285,3 +285,13 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - 建议顺序：#76→#77→#78→#79；每步合并后回读共享文件并跑对应测试。当前只是审查建议，尚未合并。
 - U28自然回执、U26生产cases.jsonl/下一workflow restore、U13跨板块供应商单位证据仍分层等待，不以PR CI替代生产验收。
 - 全局自学习仓：#150/#151落后主干9提交且改动路径分离；#137/#139落后454提交，采取模块级提取，不盲目整支rebase。全局任务索引仍标记inventory incomplete。
+
+
+## 2026-12-26 01:05 +08（Run 51759454895，日志时间 2026-12-25 17:05 +08）｜自然运行恢复后的分组业务回执
+
+- 最新自然schedule Run `51759454895` / Job `160010978744`，head/main SHA `d144bfd71369099460d3bd0bdf15070fc773aac2`，workflow SUCCESS；steps完整执行，非PRE_RUNNER。
+- 实际运行参数：group=`daily`、mode=`normal`、phase=`afterhours`、trade_day=true。运行恢复了runtime-data中76份facts；分组receipt仅包含U03/U04/U05/U07/U10，五单元均status=success，fact_date=2026-12-25；日志没有U26/U28条目。
+- 快照保存成功：164个文件、18.6MB，runtime-data新提交短SHA `31eb08a7`；完整分支HEAD回读为`31eb08a755753fca1415b769d0fecd579052e31b`。报告步骤显示“无新报告”；CI回执artifact ID `17838816568`，SHA256 `63b72b3bfeea58826ffb094776b3b8ee8f4c1bb3a9f83c582c8ef8a77f0705a8`。
+- 本轮runtime-data树中U28 latest/events仍为12-24旧输出；U26 latest/events仍为12-24，生产`data/units/u26_learning/cases.jsonl`仍不存在。故该成功schedule只证明daily组五单元运行和快照保存成功，不代表U28 prelayout或U26 afterhours业务运行成功。
+- 下一动作：保持U28/U26各自自然调度预约检查点；期间继续PR #76–#79审查/集成准备和全局自学习PR #152/#153迁移验证。不得用daily组成功替代U28/U26专属receipt，也不手动dispatch补造生产回执。
+- 未执行：未手动dispatch/rerun、未修改cron/策略/Secret/通知、未合并PR、未写生产runtime-data；本次runtime-data保存由自然schedule自身完成。
