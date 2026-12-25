@@ -155,6 +155,8 @@ def _afterhours_observation_complete(summary: dict, today: str) -> bool:
     # existing contract and does not need the optional summary fields.
     if producer_receipt.get("status") == "partial" or quality_status == "partial":
         quality = producer_payload.get("quality_summary") or {}
+        if not isinstance(quality, dict):
+            return False
         try:
             symbols = int(quality.get("unique_symbols") or 0)
             pages_fail = int(quality.get("pages_fail") or 0)
