@@ -101,3 +101,11 @@ Doubao T1–T5是独立认领范围，不与Issue #74混为一项：
 - runtime-data HEAD 769e6d55047dab81341ed9ae191dac752c446434；日志ci_watchdog_20261225_041906.json、ci_watchdog_20261225_083256.json均skipped且无receipt。U22/U23/U26/U27 latest仍指向12-24 22:48附近；不能据此认定12-25盘前单元已运行。
 - 维修PR最新状态：#76/#77/#78/#79各自当前HEAD精确CI success（Runs 51691317893/51691181340/51691942781/51691977505），但对当前main d144bfd71369099460d3bd0bdf15070fc773aac2均2 behind、无独立Review、未合并。#75文档PR 20 ahead/0 behind，无CI/独立Review。
 - 规则：workflow/job success ≠ business group receipt success；watchdog skipped + receipts=[]必须保持“没有业务执行回执”，不能写成系统已跑完。对照当天计划窗口和每组最新有效receipt，未完成的组应在合法补跑窗口内安排补跑；不擅自改cron或业务策略。
+
+## 11. 维修PR安全追平与新HEAD CI
+
+- 证据：main HEAD d144bfd71369099460d3bd0bdf15070fc773aac2与旧基准9e456c458e20e2417fabc6244d5cd32302fb9c8e的Git tree SHA完全相同（4abf5c945eb9f78d9c851887ff8f9321d10a1e87），main仅有审查文档添加后撤回的净零树变更。
+- 因此用PR head作为第一父、当前main作为第二父、保持PR原tree不变，创建非强推merge commit；#76/#77/#78/#79各自tree SHA未变，分支ref以expected_sha非强推更新成功。
+- 新HEAD：#76 43be029a4cede7e56a9150d7d17ce04092ae08c5；#77 dbe3e475bd32db514bf8d680fb3da09e0ceb625b；#78 2a5e4aa633797354c657537526df73f43b457615；#79 145edcfb55a5dc599552933960114104d22264ff。四条PR对main均0 behind、mergeable=true、仍Open/未合并。
+- 精确CI回执：#76 Run 51703689385 / Job 159830903371，70 tests OK；#77 Run 51703701847 / Job 159830944349，60 tests OK。#78 Run 51703713168、#79 Run 51703724132当时in_progress，10:10预约回读。
+- 此次只刷新分支祖先关系，不改变PR代码树、不合并PR、不改变生产配置。CI成功仍只属于分支验证，不等于main生产上线；四条PR均待独立Review与生产验收。
