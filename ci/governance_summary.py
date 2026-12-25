@@ -107,7 +107,11 @@ def _recurrence_key(unit_id: str, error_type: str, error_frame: Any) -> str | No
 
 def build_manifest() -> dict[str, Any]:
     from ci.governance_manifest import build_manifest as build_unit_manifest
-    return build_unit_manifest()
+    manifest = build_unit_manifest()
+    manifest["units"] = [unit for unit in manifest["units"] if unit["unit_id"] not in PRIVATE_UNITS]
+    manifest["unit_count"] = len(manifest["units"])
+    manifest["private_units_excluded"] = sorted(PRIVATE_UNITS)
+    return manifest
 
 
 def _receipts(log_dir: Path, today: str, workflow_run_id: str, workflow_attempt: str):
@@ -133,7 +137,7 @@ def _receipts(log_dir: Path, today: str, workflow_run_id: str, workflow_attempt:
                 coverage = _safe_coverage(receipt.get("coverage"))
                 fact_ids, fact_refs = _safe_fact_refs(receipt)
                 error_type = str(receipt.get("error_type") or "UNKNOWN")
-                error_frame = receipt.get("error_frame")
+                error_frame = _safe_error_frame(receipt.get("error_frame"))
                 recurrence = _recurrence_key(unit_id, error_type, error_frame)
                 units.append({
                     "unit_id": unit_id,
@@ -149,7 +153,7 @@ def _receipts(log_dir: Path, today: str, workflow_run_id: str, workflow_attempt:
                     "consumed_facts": fact_refs,
                     "error_present": bool(receipt.get("error")),
                     "error_type": error_type,
-                    "error_frame": _safe_error_frame(error_frame),
+                    "error_frame": error_frame,
                     "recurrence_key": recurrence,
                 })
             runs.append({
