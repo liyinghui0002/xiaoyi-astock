@@ -25,6 +25,14 @@ LABEL = {"u15_global_review": "外部市场", "u11_theme_sentiment": "题材热�
          "u28_pre_layout": "低位预布局"}
 
 
+def _notification_window_open() -> bool:
+    """Fail closed for notification only; report generation remains independent."""
+    try:
+        return bool(is_market_notification_window())
+    except Exception:
+        return False
+
+
 def _fact_date(payload: dict[str, Any]) -> str:
     """Resolve the actual source fact date; publish date alone is not evidence freshness."""
     fact_ref = payload.get("fact_ref")
@@ -52,9 +60,13 @@ class U27Display(UnitBase):
 
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
         day = today_str()
-        phase = trading_phase()
-        intraday = phase in ("intraday", "afternoon")
-        stamp = now_sh().strftime("%H:%M")
+        try:
+            phase = trading_phase()
+            intraday = phase in ("intraday", "afternoon")
+            stamp = now_sh().strftime("%H:%M")
+        except Exception:
+            intraday = False
+            stamp = "UNKNOWN"
         outs = pool.read_all_outputs(mode=self.mode)
         if not outs:
             return {"status": "skipped", "boxes": {}, "coverage": {"outputs": 0},
@@ -183,7 +195,7 @@ class U27Display(UnitBase):
             notification = {"status": "skipped_replay_mode", "event_count": 0}
         elif os.environ.get("U27_NOTIFICATIONS_ENABLED", "").lower() != "true":
             notification = {"status": "disabled_by_default", "event_count": 0}
-        elif not is_market_notification_window():
+        elif not _notification_window_open():
             notification = {"status": "skipped_quiet_window", "event_count": 0}
         else:
             try:
