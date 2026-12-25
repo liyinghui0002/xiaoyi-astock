@@ -65,7 +65,7 @@
 | U23 | u23_daily_review | 每日策略复盘 | ✅ v2基座完成；PR #66增强待整合 | 只读池；新增多阶段复盘指标候选，需按依赖顺序整合 |
 | U24 | u24_weekly_eval | 每周策略效果评估 | ✅ v2基座完成；PR #66增强待整合 | 按pick_date对齐3/5/10/20/60日效果候选；样本不足不作版本结论 |
 | U25 | u25_monthly_review | 每月复盘与升级研究 | ✅ v2基座完成；PR #66增强待整合 | 规则版本/错误复发分析候选；不自动调权或改策略 |
-| U26 | u26_self_learning | 自我学习与案例知识 | ✅ v2基座完成；PR #62/#65扩展待整合与生产回读 | cases.jsonl跨workflow持久化与多状态生命周期候选；正式生产案例恢复仍待验收 |
+| U26 | u26_self_learning | 自我学习与案例知识 | 🧪 v2基座完成；PR #82当前父线持久化刷新候选，7项专项回归待精确CI | 保留当前精确点时验证/多状态生命周期；生产cases.jsonl仅白名单保存，test文件排除；真实跨workflow案例恢复待验收 |
 | U27 | u27_notify | 推荐展示与用户通知 | ✅ v2简报完成；PR #67通知outbox待审查/整合 | 默认关闭；未配置Secret、未批准测试前不真实外发；送达须独立回执 |
 | U28 | u28_pre_layout | 低位反复异动与资金预布局观察 | 🧪 独立研究观察（自动入口已启用） | Top80+全市场快照事件队列；独立watch观察箱、candidate中间层、recommend优先复核箱；推荐默认阈值62且非买入信号；本轮新增代码与测试已由PR #37 Actions Run 51193429043验证成功（unit-tests job success）；PR #37已于2026-12-23合并main（squash `bd8abb5f8f6e4a0f39440856b64022f243cc6ba9`）；CI通过，生产真实观察及跨workflow SQLite回读仍待验收；工作日10:25独立cron/watchdog/dispatch已合入main；等待首次生产schedule回执及跨workflow状态回读 |
 
@@ -628,3 +628,12 @@
 - PR #55：24 ahead/27 behind；与父线重叠6项，含`core/unit.py`（父线刚新增E-108 warning机制）、并行回归测试和文档；需以父线UnitBase为准重验子线语义。
 - PR #56：37 ahead/27 behind；与父线重叠5项，含workflow、文档和注册错误表；核心watchdog代码路径主要在子线独有，但仍需刷新后做child-only diff与精确CI。
 - 三条子线均Draft/Open、mergeable=false、未合并。PR #52保留为过时历史入口，不重做。当前只记录依赖与重叠，不执行自动rebase/合并。
+
+
+## T1｜U26案例文件物化与runtime-data快照当前父线刷新（2026-12-25 20:20 +08）
+
+- 自动化20:07只读复核发现：U26 12月24日成功输出报告`new_cases=15`、`library_total=15`，但main的snapshot `_stage()`只复制`state.sqlite/config.json`，不复制`cases.jsonl`；因此案例生成不等于持久化。
+- 复核已有PR #62/#77，确认旧分支已做过allowlist与symlink防护，但其U26实现比当前父线少约100行，不能整文件复制；旧PR #62/#77将问题标为E-106，与当前父线E-106（U10 ReplayContext）冲突。本刷新分支保留当前U26业务实现，只增加空文件物化和快照白名单/符号链接防护，统一登记E-109。
+- 当前分支`gpt/u26-case-snapshot-current-parent-20261225`基于PR #42 HEAD `d7a8882552f6dd86f95df7244e431254da17cc7c`；代码改动：`ci/snapshot.py`只为U26生产`cases.jsonl`增加白名单，拒绝symlink单元目录/文件并resolve边界；`units/u26_learning.py`在空案例早退前创建当前模式文件，test使用`cases.test.jsonl`。
+- 新增`tests/test_snapshot_stage.py`五项，覆盖空文件、保存/恢复、U08排除、test文件排除和symlink；新增`tests/test_u26_case_file_isolation.py`两项，覆盖无新案例仍物化和test/production隔离。当前精确HEAD CI待回执。
+- 生产验收边界：不得手工写入runtime-data；待真实U26自然运行产生案例后，检查runtime-data保存并由下一自然workflow恢复同一案例，才可宣告闭环。未访问U08私有持仓，未改cron/策略/Secret/权限/通知。
