@@ -15,7 +15,7 @@ on:
     - cron: "10 7 * * 1-5"        # 15:10 收盘后：归档/复盘/学习/简报
     - cron: "40 7 * * 5"          # 周五 15:40 周评估+风险档案
     - cron: "50 7 1 * *"          # 每月1日 15:50 月度复盘
-    - cron: "7,27,47 * * * 1-5"     # E-24/E-54 每小时三次 watchdog 兑底（07/27/47分）：补跑计划内未跑的组（对 GitHub schedule 延迟/丢失/新仓库注册延迟免疫）
+    - cron: "7,27,47 * * * 1-5"     # E-24/E-54 每小时三次 watchdog 兑底（07/27/47分）：降低单个触发事件丢失风险；不能免疫GitHub schedule整体延迟/丢失
   workflow_dispatch:
     inputs:
       group:
@@ -59,6 +59,7 @@ jobs:
           git config user.email "actions@github.com"
 
       - name: 取回运行状态（runtime-data 分支中转）
+        if: github.event_name != 'workflow_dispatch' || inputs.mode != 'test'
         run: python3 ci/snapshot.py restore
 
       - name: 分组运行单元
@@ -74,11 +75,11 @@ jobs:
           python3 ci/run_group.py --schedule "$EVENT_SCHEDULE" --group "$IN_GROUP" --mode "$MODE" $FORCE
 
       - name: 回传运行状态到 runtime-data 分支
-        if: always()
+        if: always() && (github.event_name != 'workflow_dispatch' || inputs.mode != 'test')
         run: python3 ci/snapshot.py save
 
       - name: 新报告提交回 main（中转给用户阅读）
-        if: always()
+        if: always() && (github.event_name != 'workflow_dispatch' || inputs.mode != 'test')
         run: |
           git add reports/ 2>/dev/null || true
           if git diff --cached --quiet; then

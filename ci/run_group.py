@@ -389,10 +389,13 @@ def main() -> int:
     ap.add_argument("--force", action="store_true", help="忽略交易日/时段限制（仅调试用）")
     args = ap.parse_args()
 
+    if args.force and args.mode != "test":
+        ap.error("--force is restricted to mode=test; normal production protections cannot be bypassed")
+
     ensure_dirs()
     group = resolve_group(args.schedule, args.group)
 
-    if not is_trade_day() and not args.force:
+    if args.mode == "normal" and not is_trade_day() and not args.force:
         summary = {"group": group, "mode": args.mode, "started_at": now_iso(),
                    "phase": trading_phase(), "trade_day": is_trade_day(),
                    "private_excluded": [], "receipts": [], "status": "skipped",

@@ -55,6 +55,7 @@ python3 -m cli recover u05_ecosystem
 ## 状态
 
 建设进度见 `PROGRESS.md`（实时更新）。已知问题与治理规则见 `ERRORS.md`。
+- 闭市/缺数据逐单元静态复核矩阵：`docs/self_learning/2026-12-25-closed-market-28-unit-matrix.md`（28 registry条目、U08仅审查公共排除规则；27公开单元缺数据局部降级；动态全量闭市测试仍待执行）。
 
 ### 2026-12-25 当前整合状态（按GitHub回读）
 - PR #76（数据源异常隔离与afterhours验收）已合并main，merge commit：`54c78a154a135ad7b135168c9a7794a649bb9eff`；合并前精确HEAD `8ed7fbd08d8e2adbb924606fb374383a910bdef6` 的CI为70 tests SUCCESS。

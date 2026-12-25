@@ -428,3 +428,61 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - **回归测试**：`tests/test_store_raw_finding_write_count.py`覆盖首次raw返回事件ID且仅一条事件、重复raw不再计数/不重复写入。PR #85 merge `4a1172df523862d1811531ce605e71a2fe614749`；精确HEAD `62c65f27f4c6cac455308371b3eb8b770ee8b24b`，Actions Run `51788009855` / Job `160102560402` SUCCESS，141 tests OK，新增两项均执行通过。
 - **证据边界**：`written.total`统计的是SQLite新增事件，不是`cases.jsonl`文件行数。2026-12-25三轮隔离运行均为test mode，不能由此证明生产cases.jsonl跨workflow持久化；该生产验收仍独立待观察。
 - **防复发**：新增任何首次状态/事件写入逻辑时，同时断言返回ID、数据库行数、重复事件行为与运行回执计数；不能只验证SQL没有抛异常。
+
+
+## GATE-001｜非交易日误拦截隔离测试（2026-12-25）
+- 现象：周末/法定休市日，run_group总入口对normal与test使用同一非交易日判断，导致测试模式整组skipped。
+- 根因：交易日保护未区分运行模式，既有测试隔离原则未落实到组入口。
+- 修复候选：仅normal执行非交易日拦截；test继续使用隔离测试库/测试池。增加test周末可进入run_units、normal周末保持skipped正负例。
+- 状态：分支候选，待精确HEAD CI；未合并main。
+- 防复发：mode、trade_day、phase、freshness分别测试，不合并为统一启动门禁。
+
+
+### PR #97 精确代码/测试HEAD回执
+- 代码/测试HEAD b8673901174057a33d2e2cc6d846b167032f559b；GitHub Actions Run 51802518095，Job 160148775759，event=pull_request，unit-tests job及所有可见steps均SUCCESS。
+- workflow执行python -m unittest discover -s tests -v；Run/Job元数据未返回测试数量明细，因此只记录job success，不编造测试总数。
+- CI仅证明该PR精确HEAD的隔离单元/回放测试通过，不证明自然schedule、生产数据或afterhours运行成功；PR #97仍Open/未合并。
+
+
+## GATE-009｜手动test模式仍触发生产快照/报告回写（2026-12-25）
+- 现象：scheduled-run.yml提供mode=test且描述不中转，但restore、save、reports提交步骤无条件执行。
+- 影响：test执行可能把U27测试简报写入reports并提交main；snapshot.save仍会向runtime-data分支推送生产快照。
+- 修复候选：workflow_dispatch + mode=test跳过runtime-data restore/save和reports提交；schedule/normal行为保持。
+- 回归：分别断言restore/save/report commit均带test模式保护；待精确HEAD CI。
+
+
+### 2026-12-25 PR #97 最新验证回执
+- 最终代码/测试/工作流HEAD：15a85455b795b74f2533d64fb348279c1212806a。
+- Actions Run 51803421903 / Job 160151680235，event=pull_request，unit-tests SUCCESS；checkout、历史证据staging、unittest discover步骤均SUCCESS。
+- 此后仅同步本段进度文字，不改代码/测试/工作流；若后续再改上述文件，必须重新绑定新HEAD验证。
+- PR #97 Open、未合并；CI通过不代表生产schedule/真实行情/afterhours验收通过。
+
+
+## GATE-003｜force参数绕过normal生产保护（2026-12-25）
+- 现象：workflow允许normal + force=true，run_group会跳过交易日保护并向单元设置ignore_phase，可能写生产库。
+- 修复候选：仅允许mode=test使用--force；normal + force在ensure_dirs和单元启动前拒绝。
+- 回归：断言SystemExit(2)且ensure_dirs未调用；待PR #97新HEAD CI。
+
+
+### 2026-12-25 GATE-001/003/009最终代码与测试回执
+- 代码/测试/工作流HEAD dcf1d2075af34ec9d6db210226746bec95e63b77；Actions Run 51803967585 / Job 160153384347，event=pull_request，unit-tests SUCCESS，所有可见steps SUCCESS。
+- 覆盖改动：非交易日test继续执行；normal闭市仍保护；normal+force在ensure_dirs前拒绝；workflow_dispatch test跳过runtime-data restore/save与main报告提交；watchdog注释纠正同平台残余风险。
+- unittest discover执行成功；API未暴露测试数量，故不编造总数。
+- PR #97仍Open/未合并；本回执只证明该HEAD的自动测试，不证明生产自然schedule、真实行情或afterhours成功。
+
+
+### 文档同步与审计边界更新
+- docs/deployment.md已同步normal/test/force语义：test闭市可运行，test dispatch跳过生产runtime-data restore/save与reports提交，normal+force拒绝；生产cron与Runner未改。
+- 本轮已逐份回读全部7个workflow文件；静态workflow入口/checkout/mode/权限核对已完成。仍待动态cron路由边界测试、28单元所有缺事实降级路径逐项负例、生产自然schedule回执。
+
+
+### 2026-12-25 GATE-010补充测试精确HEAD回执
+- 代码/测试/工作流HEAD 160f766a1558ae4633f0f18cddc610ee9c653a55；Actions Run 51804828197 / Job 160156144851，event=pull_request，unit-tests SUCCESS，所有可见steps SUCCESS。
+- 新增U17闭市局部skip边界测试，确认它不调用实时行情；U17仍按业务职责只在竞价窗口运行，闭市skip不阻断其他单元。
+- 该回执仅证明隔离单元/回放测试通过，不证明生产自然schedule或真实行情生产运行成功；PR #97仍Open/未合并。
+
+
+### GATE-005静态复核补充（2026-12-25）
+- 已逐个读取27个公开Unit实现与registry；U08只核对Runner排除，不访问私有数据。所有公开单元`expected_phases=None`；U17仅保留本单元竞价窗口skip。
+- market_all缺失时依赖它的单元本地返回insufficient_data；U13/U14/U15按各自来源partial/insufficient_data；U22–U27按事实索引/公开输出/历史/案例缺失局部处理；`run_units`对单元异常隔离。
+- 静态矩阵：`docs/self_learning/2026-12-25-closed-market-28-unit-matrix.md`。该结论不是动态全量测试；闭市/周末/法定假日×mode×数据质量回归仍待补齐。

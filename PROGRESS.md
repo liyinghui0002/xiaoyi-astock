@@ -919,3 +919,63 @@
 - PR #87当前main父线HEAD `cd1ee16a81aed5f3e361345341d59d8d9ceab35d`；Actions Run `51790831273` / Job `160111557667`，event=push且run关联PR #87，实际checkout SHA一致。
 - Job全部步骤SUCCESS，日志确认143/143 tests OK；新增unsupported mode拒绝负例及normal/test正例均执行通过。
 - 状态：IMPLEMENTED / EXACT_HEAD_CI_PASS / OPEN_NOT_MERGED / WAITING_INDEPENDENT_REVIEW；#80保留历史，不带入其AGENTS.md删除与文档回退。生产运行和部署未发生。
+
+
+## 2026-12-25｜全局运行门禁二次审计与闭市测试修复候选
+- 审计基准main bba3062465d80ae52e9c2b90e598ab2eaf7146d3；复核AGENTS、PROGRESS、ERRORS、蓝图、架构、部署、安全、workflow、registry、28单元、core运行层、CLI和测试。
+- GATE-001：run_group原先非交易日无条件拦截normal/test；现候选修复为仅normal受交易日保护，test闭市可运行；新增两项回归。
+- GATE-002未知mode风险已有PR #93/E-103候选，不重复造轮；GATE-003 force语义、GATE-004自然schedule回执、GATE-005回归矩阵、GATE-006文档状态漂移登记于docs/self_learning/2026-12-25-full-gate-audit-and-repair.md。
+- 当前分支候选，未合并；待精确HEAD CI。未改生产cron/Secret/外部触发器/策略阈值，未触碰U08。
+
+
+### PR #97 精确代码/测试HEAD回执
+- 代码/测试HEAD b8673901174057a33d2e2cc6d846b167032f559b；GitHub Actions Run 51802518095，Job 160148775759，event=pull_request，unit-tests job及所有可见steps均SUCCESS。
+- workflow执行python -m unittest discover -s tests -v；Run/Job元数据未返回测试数量明细，因此只记录job success，不编造测试总数。
+- CI仅证明该PR精确HEAD的隔离单元/回放测试通过，不证明自然schedule、生产数据或afterhours运行成功；PR #97仍Open/未合并。
+
+
+- GATE-007：两个临时盘中真实行情观察workflow固定checkout旧分支，已有PR #96提出按github.ref_name检出当前代码；本轮不重复实现。
+- GATE-008：scheduled-run.yml原watchdog注释错误宣称对GitHub schedule整体丢失免疫；已更正为仅降低单个事件丢失风险，不改cron。
+- GATE-009：workflow_dispatch的mode=test此前仍无条件restore/save runtime-data并提交reports；因snapshot.save会写runtime-data、U27测试简报写入reports，可能污染生产中转/报告。候选修复为test dispatch跳过restore/save/report commit，新增三项静态回归。
+
+
+### 2026-12-25 PR #97 最新验证回执
+- 最终代码/测试/工作流HEAD：15a85455b795b74f2533d64fb348279c1212806a。
+- Actions Run 51803421903 / Job 160151680235，event=pull_request，unit-tests SUCCESS；checkout、历史证据staging、unittest discover步骤均SUCCESS。
+- 此后仅同步本段进度文字，不改代码/测试/工作流；若后续再改上述文件，必须重新绑定新HEAD验证。
+- PR #97 Open、未合并；CI通过不代表生产schedule/真实行情/afterhours验收通过。
+
+
+- GATE-003已在PR #97追加修复候选：拒绝normal + --force组合，force仅允许test；在创建运行目录前报错，避免调试参数绕过生产交易日/时段保护。新增回归测试，待新HEAD CI。
+
+
+### 2026-12-25 GATE-001/003/009最终代码与测试回执
+- 代码/测试/工作流HEAD dcf1d2075af34ec9d6db210226746bec95e63b77；Actions Run 51803967585 / Job 160153384347，event=pull_request，unit-tests SUCCESS，所有可见steps SUCCESS。
+- 覆盖改动：非交易日test继续执行；normal闭市仍保护；normal+force在ensure_dirs前拒绝；workflow_dispatch test跳过runtime-data restore/save与main报告提交；watchdog注释纠正同平台残余风险。
+- unittest discover执行成功；API未暴露测试数量，故不编造总数。
+- PR #97仍Open/未合并；本回执只证明该HEAD的自动测试，不证明生产自然schedule、真实行情或afterhours成功。
+
+
+### 文档同步与审计边界更新
+- docs/deployment.md已同步normal/test/force语义：test闭市可运行，test dispatch跳过生产runtime-data restore/save与reports提交，normal+force拒绝；生产cron与Runner未改。
+- 本轮已逐份回读全部7个workflow文件；静态workflow入口/checkout/mode/权限核对已完成。仍待动态cron路由边界测试、28单元所有缺事实降级路径逐项负例、生产自然schedule回执。
+
+
+- GATE-010：确认U17仅在竞价窗口运行属于合理单元专属业务边界，不是全局门禁；闭市test组中可返回本单元skipped，不得阻断其他单元。新增不调用实时行情的闭市局部skip回归测试。
+
+
+### 2026-12-25 GATE-010补充测试精确HEAD回执
+- 代码/测试/工作流HEAD 160f766a1558ae4633f0f18cddc610ee9c653a55；Actions Run 51804828197 / Job 160156144851，event=pull_request，unit-tests SUCCESS，所有可见steps SUCCESS。
+- 新增U17闭市局部skip边界测试，确认它不调用实时行情；U17仍按业务职责只在竞价窗口运行，闭市skip不阻断其他单元。
+- 该回执仅证明隔离单元/回放测试通过，不证明生产自然schedule或真实行情生产运行成功；PR #97仍Open/未合并。
+
+
+---
+
+## 2026-12-25｜28单元闭市/缺数据静态复核矩阵（GATE-005推进）
+
+- 已逐个读取registry与27个公开单元实现，U08仅核对公共Runner排除规则，不访问私有代码状态/持仓数据。
+- 28个registry条目中，27个公开单元由GROUPS[all]覆盖，U08被PRIVATE_NEVER_CI排除；公开单元`expected_phases=None`，无全局时段门禁。U17只在自身业务函数中保留竞价窗口skip。
+- market_all缺失时，依赖该事实的U01–U07/U09/U12/U16/U18–U21/U28在本单元返回insufficient_data；U13/U14/U15按自身源状态返回insufficient_data/partial；U22缺事实索引时insufficient_data；U23–U27分别按输出/历史/案例缺失局部skipped或coverage处理。缺数据不向全局传播。
+- `run_group.run_units`逐个运行并捕获构造/执行/关闭异常，失败回执不阻断同组后续单元。
+- 静态矩阵：`docs/self_learning/2026-12-25-closed-market-28-unit-matrix.md`。动态闭市全量27单元mode=test、节假日/数据陈旧组合和自然schedule仍待真实回执；不得把静态审查写成动态测试通过。
