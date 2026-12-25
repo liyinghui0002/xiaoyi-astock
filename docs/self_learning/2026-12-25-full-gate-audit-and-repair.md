@@ -99,3 +99,9 @@ PROGRESS/README/deployment包含不同日期的历史规则、自动schedule待�
 - 证据：U17在非auction/premarket时返回skipped，且只在9:15–9:30窗口使用实时行情；U17的职责是竞价观察，不能把盘后日线open-gap代理冒充真实竞价盘口。
 - 分类：不是全局启动门禁，也不是本轮缺陷；属于合理的单元业务时段边界。
 - 闭市全量test group启动时，U17可产生单元级skipped receipt，不得因此阻断同组其他单元。若未来要历史竞价复盘，应新增明确的历史竞价数据源/fixture并标注replay，不得拿普通日线开盘价伪装竞价快照。
+
+
+### 2026-12-25 GATE-010补充测试精确HEAD回执
+- 代码/测试/工作流HEAD 160f766a1558ae4633f0f18cddc610ee9c653a55；Actions Run 51804828197 / Job 160156144851，event=pull_request，unit-tests SUCCESS，所有可见steps SUCCESS。
+- 新增U17闭市局部skip边界测试，确认它不调用实时行情；U17仍按业务职责只在竞价窗口运行，闭市skip不阻断其他单元。
+- 该回执仅证明隔离单元/回放测试通过，不证明生产自然schedule或真实行情生产运行成功；PR #97仍Open/未合并。
