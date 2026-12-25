@@ -312,3 +312,9 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - watchdog分组完成观察改为逐单元回执核验；U14作为缺失同日可信市场事实时的best-effort生产者，不阻断其他单元。
 - `--group all`仅允许test；可选live smoke仅在POOL_TEST运行并排除U08，不作为普通测试或开发门槛。
 - 不包含15:45生产cron；PR #122仍待精确HEAD CI和审查。
+
+
+### 测试行情恢复接口的callee级隔离（2026-12-26候选）
+- `ci.restore_market_universe.restore_market_universe()`内部强制目标解析后必须等于`POOL_TEST`，且`POOL_TEST`不得与生产`POOL`解析到同一路径。
+- 不接受调用方任意覆盖目标目录；显式生产路径、其他路径或配置别名必须在网络读取/建目录/写盘前拒绝。
+- 仅有调用方传入`POOL_TEST`或默认参数并不足以构成安全证明；隔离边界由callee自行执行并通过负例测试锁定。
