@@ -160,3 +160,12 @@ main ci/run_group.py catchup_plan()明确auction补跑窗口为09:20–09:40。0
 - 状态：U28 WAITING_RECEIPT；#76审查完成、契约待确认；PR #76/#77/#78/#79均候选分支，未合并、未生产验收。
 - current_task=U28 10:47 watchdog回执；next_task=10:50回读，若缺失则转#78供应商单位契约/#77持久化；waiting_tasks=U28业务receipt、快照行数与restore、#76 stale-input契约、#77生产cases.jsonl；blocked_owner_actions=目前无，只有业务契约确认或合并/生产变更时需Owner批准。
 - 保护边界：不手动替代schedule，不改cron/策略/Secret/通知，不访问U08，不写生产runtime-data。
+
+
+## 2026-12-25 10:41｜PR #77生产持久化接力复核
+
+- PR #77 HEAD d5b30d088f637c32303504a1e7357dbcea565b94，Run 51710860230 / Job 159854436924 SUCCESS，63 tests；实际CI checkout merge ref HEAD 7dd21c0bda5d1bf1d8fe86303b620d20819f56ce。
+- PR候选ci/snapshot.py把U26生产cases.jsonl加入allowlist；临时Git仓库端到端测试验证stage→push→新workflow restore同一case内容，test/cases.jsonl和U08目录排除。此证据只证明隔离测试逻辑。
+- runtime-data HEAD 769e6d55047dab81341ed9ae191dac752c446434完整树显示data/units/u26_learning仅有state.sqlite（blob 0598500fa32bc1015de876fbfbb83529b937fff8），无正式cases.jsonl。生产持久化与真实跨workflow restore仍未完成。
+- 状态：#77 branch_candidate/ci_pass；生产cases.jsonl和后续workflow restore为WAITING_RECEIPT。下一次自然U26产生案例后回读文件、case key/revision与后续workflow恢复；不手工写runtime-data或手动触发生产。
+- current_task=U28 10:47 watchdog回执；next_task=10:50回读，之后等待自然U26新案例并验证restore；waiting_tasks=U28 receipt、#76 freshness契约、#77生产cases.jsonl及restore；blocked_owner_actions=目前无，生产合并/配置仍需审批。
