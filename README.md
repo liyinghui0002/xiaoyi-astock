@@ -295,3 +295,10 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - 本轮runtime-data树中U28 latest/events仍为12-24旧输出；U26 latest/events仍为12-24，生产`data/units/u26_learning/cases.jsonl`仍不存在。故该成功schedule只证明daily组五单元运行和快照保存成功，不代表U28 prelayout或U26 afterhours业务运行成功。
 - 下一动作：保持U28/U26各自自然调度预约检查点；期间继续PR #76–#79审查/集成准备和全局自学习PR #152/#153迁移验证。不得用daily组成功替代U28/U26专属receipt，也不手动dispatch补造生产回执。
 - 未执行：未手动dispatch/rerun、未修改cron/策略/Secret/通知、未合并PR、未写生产runtime-data；本次runtime-data保存由自然schedule自身完成。
+
+
+## 2026-12-25 17:16｜维修与自学习并行状态
+
+- 小艺维修PR #76–#79：共同base为当前main；四条精确merge-ref测试日志确认76/66/76/76项通过，均Open、mergeable、未合并且无正式Review。按共享文件依赖分步整合，不自动合并。
+- 生产待验收：U28自然prelayout、U26自然afterhours/cases.jsonl持久化、#76/#79 afterhours业务receipt、#78跨板块单位契约。
+- 全局自学习PR #152/#153/#154已在当前main上拆分迁移；最新Actions没有steps且日志不可取，状态为PRE_RUNNER_UNKNOWN，不归因代码失败。详见PROGRESS.md。
