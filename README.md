@@ -56,7 +56,7 @@ python3 -m cli recover u05_ecosystem
 
 建设进度见 `PROGRESS.md`（实时更新）。已知问题与治理规则见 `ERRORS.md`。
 
-- **2026-12-25 Issue #74 当前状态**：复核报告与D1–D9/N1–N6维修路线见 [Issue #74独立复核报告](docs/self_learning/2026-12-25-issue74-readonly-audit-and-parallel-repair.md)。当前main为 `d144bfd71369099460d3bd0bdf15070fc773aac2`；PR #76/#77/#78/#79均以该main为base、0 behind、mergeable=true、Open/未合并；各自精确HEAD CI已通过70/60/75/60项测试（共265项）。#76仍需补receipt.run_id与latest.run_id绑定及U27逐章节新鲜度；#77需生产cases.jsonl跨workflow恢复回执；#78需腾讯成交量单位契约/独立样本对账；#79需生产facts消费回执。CI通过不等于生产验收或PR合并。
+- **2026-12-25 Issue #74 当前状态**：复核报告与D1–D9/N1–N6维修路线见 [Issue #74独立复核报告](docs/self_learning/2026-12-25-issue74-readonly-audit-and-parallel-repair.md)。当前main为 `d144bfd71369099460d3bd0bdf15070fc773aac2`；PR #76/#77/#78/#79均以该main为base、0 behind、mergeable=true、Open/未合并；最新候选HEAD CI分别为#76 74/74（Run 51710319692）、#77 60/60（Run 51703701847）、#78 75/75（Run 51703713168）、#79 74/74（Run 51710488876）。各分支测试集有重叠，不将测试执行次数相加为独立覆盖数。#76/#79分支已补receipt.run_id与latest.run_id绑定及U27逐章节source freshness标记；#77需生产cases.jsonl跨workflow恢复回执；#78需腾讯成交量单位进一步跨板块对账。CI通过不等于生产验收或PR合并。
 - **执行接力规则**：等待自然调度、CI、Review或外部回执时，登记 `WAITING_RECEIPT/next_check_at/fallback_route`，同时继续不依赖该回执的独立任务；回执到达后核验精确run/job/steps/logs与revision，更新原任务，再执行预先登记的next_action。预约不是任务完成，也不能成为停工理由。
 
 
