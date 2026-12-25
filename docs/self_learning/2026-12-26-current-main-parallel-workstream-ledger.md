@@ -64,3 +64,14 @@
 - 公共池净化修复已从旧PR #94刷新为PR #116：真实`pool.publish()`调用safe_public_payload，端到端latest.json/events.jsonl回读测试；旧PR #94仍待替代版本合并后关闭。PR #116当前HEAD `736ecaa9d6ba8c038c1df255cdf4e541814f582b`，CI待回执。
 - PR #115是刷新前的旧父线版本，待PR #116成功合并后duplicate关闭。
 - U23-U25代码已合入，但真实normal输出、U14历史事实覆盖率、跨workflow持久化仍待运行证据。
+
+
+## 2026-12-26 17:26Z之后的增量回读与独立审查
+
+- PR #114已合并main：U23/U24/U25多阶段复盘与U19乱序修复；merge 1777fd78a565d1d2b9c95dfa98ebc8154b29cfef，精确HEAD ef3372f856fb7e7d563d046ea40f8dc835e2b517，Run 51820808272 / Job 160207079493，201 tests / OK。真实normal输出、U14历史覆盖率、跨workflow持久化仍待自然运行。
+- PR #115为当前public-pool canonical write path唯一Open候选：pool.publish调用safe_public_payload，Run 51820843504 / Job 160207195440，199 tests / OK；PR #116已关闭未合并。独立Review发现3个阻塞：非box嵌套对象原样复制；未按unit_id明确排除U08；NaN/Infinity未过滤。已在PR #115留言，修复前不合并。PR #94 helper旧分支和PR #65旧父线不直接合并；本会话创建的临时分支gpt/public-pool-boxes-integration-mainline-20261226未开PR，发现PR #115/#116后停止继续写入。
+- PR #95/#66 U23-U25部分已由PR #114合入，U13/U14/core/sources与当前main逐文件一致；PR #95/#66已duplicate关闭。PR #90/#88/#92及本轮临时PR #106/#107/#109已duplicate关闭。
+- G1/G2唯一候选仍为PR #110。当前HEAD 75e99fb4b8896263fcf59ec8728648f4cb99cc77；先前功能HEAD 3254fddbaba447257ba2487488357b46508bdc9e Run 51819173332 / Job 160201831655 214 tests / OK，manifest artifact回读28 units、0 errors、19 warnings。新HEAD已把manifest audit改为continue-on-error、summary加缺文件保护、artifact上传设为always/ignore/continue-on-error；该新HEAD尚无CI回执，且base旧，合并前必须refresh+精确CI。
+- PR #111仍是15:45 afterhours cron候选，最新HEAD d3872595540f75f71559bcb1a56b7c843a1e9b76；先前功能HEAD e105405864836e4fe6efab8149847ac53fed1e7c Run 51819325183 / Job 160202320831 193 tests / OK；同步PROGRESS/ERRORS/最新workflow后的HEAD尚无新CI。该cron需Owner单独批准，未获批准不合并/不启用；外部cron workflow_dispatch也未授权。
+- #155–#158 Issues已追加进度/审查评论；ai-cloud-workstation governance/active-task-index.json已人工同步，commit 254caa8e9dcc4011b26859bd20a5d6af615ed48d，回读待复核。私有仓Actions runner/自动刷新仍未恢复，不把手动更新写成自动刷新。
+- 权限边界：未合并PR #110/#111/#115；未配置外部cron/Secret/Runner权限/通知；未触碰U08私有数据、交易策略或阈值。
