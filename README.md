@@ -61,6 +61,7 @@ python3 -m cli recover u05_ecosystem
 - PR #77（U26案例持久化/回执驱动）已合并main，merge commit：`9daf4b56eee4495f8809d3a8d62ad3cdfa94f493`；追平后精确HEAD `b0fada58141de0e8885860d07902ee103535a41c` 的Run `51784604780` / Job `160091723886` SUCCESS，96 tests。#78（U13/U14）已合并main，merge commit：`57c056cda7832fe6fb3a9f54957cc0026d727194`；追平后精确HEAD `3e75ccf90d8db7a9033fd8e1e96fe61716fa6824` 的Run `51784810160` / Job `160092388989` SUCCESS，128 tests。#79（G3事实身份与消费血缘）已合并main，merge commit：`460ad3807472bce374ba8ac04a8ac066a0bf00fd`；追平后代码/测试HEAD `6ef522c4f8955ca4ffb453e62a564d5205cff4d4` 的Run `51784988500` / Job `160092969288` SUCCESS，139 tests；最终HEAD仅追加进度与审计文档。
 - PR #75已合并，merge commit：`9b5f76cfd6bc4e86d75e793510f10f6df7148934`；保留Issue #74只读审计与运行复核两份历史报告，未将其中旧状态覆盖当前总览。
 - 最新独立盘后市场测试：Run `51784398273` SUCCESS，运行日期2026-12-25；但实际checkout为旧隔离分支 `gpt/p0-fact-lineage-20261222` / SHA `3da7ff0232f31030d0d81514fb4f26e900fe0235`，不是main。26个单元回执中无failed，U27简报纳入15个输出；U13 vendor_flow仍disabled_by_default（0条供应商资金记录），U26新增11个test案例均pending；`production_state_dbs=[]`、`production_shared_outputs=[]`。此为真实行情的test隔离演练，不是生产运行或持久化验收。
+- PR #96全公开单元实盘行情隔离烟测：旧HEAD Run `51799616210` / Job `160139532787`通过144 tests，但静态回读发现`ci/run_all_market_live_test.py::main`在定义`expected`前先读取`len(expected)`，实际烟测入口会UnboundLocalError；已在分支`gpt/live-market-test-current-main-20261225`前移初始化并新增main启动回归，待新HEAD CI。PR #96仍Open，未合并；该候选只跑mode=test并排除U08。
 
 
 
