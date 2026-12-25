@@ -301,3 +301,13 @@ G1 调度/单元清单、G2 回执 liveness、G3 事实血缘与质量、G4 学�
 
 ### 本轮执行边界
 仅更新PR #75文档分支并回读验证；未修改main/runtime-data，未合并PR，未手动触发工作流，未改生产cron/Secret/策略/通知，未访问U08私有数据。
+
+
+## 2026-12-25 18:37 +08｜避免共享文件版本漂移：#79最小同步案例
+
+本轮没有重写#79功能，而是对共享文件做差异复核后，发现#79保留旧版`_afterhours_observation_complete()`，缺少#76后续增加的U14 producer验收。正确做法是只替换同一函数和对应测试，不复制整条PR，也不覆盖G3功能：
+- #79 `ci/run_group.py`采用#76精确helper，纳入U14 receipt成功、run_id、latest绑定、当日market_all fact与quality_status=ok；保留#79 G3 `_exception_fields`、异常结构化字段和cleanup_error。
+- #79 `tests/test_afterhours_liveness.py`同步#76的afterhours测试集，包含U14 producer失败/事实日期过期/事实结构错误负例，并保留U27逐章节来源核验。
+- 提交helper `d2403090a0220becee876ab5b3c3f36f86fc9df0`，测试提交/当前HEAD `ebca510cd3c535ab897bdc4f61984836e600d615`。已回读代码和测试内容；精确HEAD CI尚未出现，状态WAITING_CI，不能沿用旧HEAD 79 tests作为新HEAD通过证据。
+
+经验规则：并行PR有同名共享文件时，先比较blob/内容和依赖差异，再按“上游成熟实现为底、只移植本分支增量”的最小合并方式刷新；必须保留上下游测试；新HEAD必须重新验证，旧HEAD CI不能继承。等待CI期间继续其他独立任务。
