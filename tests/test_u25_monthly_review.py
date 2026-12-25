@@ -1,0 +1,64 @@
+import unittest
+from unittest.mock import patch
+
+from units.u25_monthly_review import U25MonthlyReview
+
+
+def record(day, payload, version="v1", published_at=None):
+    return {"data_date": day, "published_at": published_at or day + "T16:00:00+08:00",
+            "rule_version": version, "payload": payload}
+
+
+class U25MonthlyReviewTests(unittest.TestCase):
+    def setUp(self):
+        self.unit = U25MonthlyReview(mode="test")
+
+    def tearDown(self):
+        self.unit.store.conn.close()
+
+    def test_monthly_versions_u19_and_u24_mature_outcomes_are_aggregated(self):
+        history = {
+            "u01_leader": [
+                record("2026-01-15", {"public_boxes": {"recommend": [{"symbol": "sh600000"}] }}, "v1"),
+                record("2026-02-15", {"public_boxes": {"candidate": [{"symbol": "sz000001"}] }}, "v2"),
+            ],
+            "u19_double_check": [
+                record("2026-01-20", {"confirmed": [{"symbol": "sh600000"}],
+                                      "doubted": [{"symbol": "sz000001"}]}),
+                record("2026-02-20", {"confirmed": [{"symbol": "sz000001"}]}),
+            ],
+            "u24_weekly_review": [
+                record("2026-02-28", {"case_summaries": [
+                    {"case_key": "u01:sh600000:2026-01-15", "unit": "u01_leader",
+                     "rule_version": "v1", "pick_date": "2026-01-15", "case_status": "matured",
+                     "outcomes": {"60": {"status": "complete", "label": "success",
+                                         "ret_pct": 10.0, "max_drawdown_pct": -5.0,
+                                         "relative_index_ret_pct": 3.0}}},
+                    {"case_key": "u01:sz000001:2026-02-15", "unit": "u01_leader",
+                     "rule_version": "v2", "pick_date": "2026-02-15", "case_status": "matured",
+                     "outcomes": {"60": {"status": "complete", "label": "fail",
+                                         "ret_pct": -5.0, "max_drawdown_pct": -10.0,
+                                         "relative_index_ret_pct": -2.0}}},
+                ]}, published_at="2026-02-28T16:00:00+08:00")
+            ],
+        }
+        def read_history(uid, mode="normal"):
+            return history.get(uid, [])
+        with patch("units.u25_monthly_review.pool.read_output_history", side_effect=read_history) as reader:
+            result = self.unit.analyze({"params": self.unit.params})
+        self.assertEqual(result["coverage"]["months"], 2)
+        self.assertEqual(result["coverage"]["mature_cases"], 2)
+        self.assertTrue(result["coverage"]["accumulating"])
+        jan = next(x for x in result["publish"]["performance_by_month"]
+                   if x["month"] == "2026-01")
+        feb = next(x for x in result["publish"]["performance_by_month"]
+                   if x["month"] == "2026-02")
+        self.assertEqual(jan["horizons"]["60"]["avg_ret_pct"], 10.0)
+        self.assertEqual(feb["horizons"]["60"]["avg_ret_pct"], -5.0)
+        self.assertEqual(result["publish"]["u19_monthly"][0]["confirmation_rate"], 0.5)
+        called = {call.args[0] for call in reader.call_args_list}
+        self.assertNotIn("u08_position_t", called)
+
+
+if __name__ == "__main__":
+    unittest.main()
