@@ -958,3 +958,40 @@
 - #77 runtime-data当前仍无cases.jsonl，仅有state.sqlite。normal无新案例物化空cases.jsonl、test文件隔离及快照白名单有候选CI/临时Git测试支持，但生产生成+后续workflow真实restore未闭合。
 - #78单只茅台minute/query样本仅支持样本级手×100换算；科创板与深市样本、跨板块单位契约仍待。
 - WAITING_RECEIPT：自然schedule/watchdog 11:07复查；U26真实cases.jsonl及后续restore待自然生产运行；#78跨板块样本待取得。等待不阻塞独立任务。
+## 2026-12-25 16:20 Asia/Shanghai｜全盘断点续接与豆包T1–T5复核
+
+### 当前基线与生产证据
+- xiaoyi-astock main：`d144bfd71369099460d3bd0bdf15070fc773aac2`；runtime-data：`6101f3f31bc1a9cd1cc5eee88bf7c8759255cd87`（2026-12-25T08:03:08Z）。
+- 最新自然schedule Run `51751870745` / Job `159986407216`：event=schedule，workflow head=`d144bfd71369099460d3bd0bdf15070fc773aac2`，Job日志明确checkout同一SHA；checkout、runtime restore、group run、runtime-data push、report和artifact步骤均SUCCESS。runtime-data回传162个文件、18.0MB，commit为`6101f3f31bc1a9cd1cc5eee88bf7c8759255cd87`，artifact ID `17835815175`。这只证明workflow及快照提交成功，不代表每个业务单元均成功。
+- 15:06:51 watchdog receipt：`catchup_plan=[daily,close]`；U03/U04/U05/U07/U10/U14/U21均有成功回执。U14 market_all覆盖5584只、56页、0失败、0重复、reconciliation_gap=0；U21写入10条watch，fact_date=2026-12-25。16:02:10 close receipt中U14和U21再次成功。未发现当日`prelayout`业务receipt。
+- U28 `latest.json`仍为published_at=`2026-12-24 17:08:31`、data_date=`2026-12-24`、run_id=`u28_pre_layout-20261224170453-73f910`，fact_ref collected_at=`2026-12-24 16:42:58`。latest/events/state.sqlite blob与上一runtime-data快照完全相同（latest `0c419d53e6f330124f0ad14e78108c7d8ab85882`、events `5948cebabc7111f6cf23a10c8591e4eef484f753`、SQLite `5254f0a933bdcd2750d41b1e80387995c1435237`）；无12-25 prelayout log。10:25独立schedule、10:27/10:47 watchdog没有形成U28业务回执；15:06 watchdog的catchup只含daily/close，prelayout窗口已过；16:02 close也未运行U28。故U28本日仍`WAITING_RECEIPT`，不是成功或失败的业务运行。
+- U28 SQLite为二进制，当前只读接口未提供行数查询；本轮不虚报snapshot写入行数。由于U28状态文件blob未变化，可确认本次没有新的U28状态快照内容；跨workflow恢复没有新的U28运行可供验收。
+- U26 runtime-data仍只有`data/units/u26_learning/state.sqlite`，没有生产`cases.jsonl`。PR #77的空文件物化与stage/restore仅有候选CI/临时Git测试证据，生产文件及下一workflow恢复仍未闭合。
+
+### 维修PR与业务缺口
+- #76 HEAD `7512d8162fe582d03c0146405ab23674fba16069`，Run `51712453895` / Job `159859585698`，76 tests OK；afterhours guard已覆盖receipt/latest run_id、逐章节来源元数据和stale/unknown负例。仍未合入main、无生产afterhours完成回执。
+- #77 HEAD `b1f91a8d94faafb4bcdc4dee8243328d5afa5585`，Run `51712495191` / Job `159859715739`，66 tests OK；生产cases.jsonl仍未出现在runtime-data，跨workflow真实restore待验收。
+- #78 HEAD `ea131cb4a4fa04000ed53b6dc54ae28b0776daf1`，Run `51711762544` / Job `159857338518`，76 tests OK；腾讯minute/query仅一只茅台单时点样本支持手×100假设，科创板/深市跨板块单位契约未完成，不能外推全市场。
+- #79 HEAD `712f8ad6b57808ecd01ce2634b910ff4feaaac42`，Run `51712458518` / Job `159859600650`，76 tests OK；G3事实身份/消费回执仍为分支候选。
+- #76–#79均Open、未合并；CI通过不等于main生产上线。集成顺序保持#76→#77→#78→#79，需独立Review与逐步生产验收，不自动合并。
+- #42/#56仍Draft；#56生产者先行顺序尚未进入main/生产，U28消费当日事实的闭环未完成。#51/#55仍Draft并依赖#42父线。#54/#57仍是多AI协议/比较候选，没有可验证的外部AI只读ACL、research runner、身份/接受回执或U26自动归档；#58真实通知继续默认关闭。#60只读SQLite审计工具仍Draft，未产生U28生产receipt。
+- #65依赖U26持久化与U14事实，#66依赖前序业务闭环；#69/#70/#71等治理PR基于较旧main，不能用旧HEAD CI冒充当前main集成。
+
+### 豆包T1–T5任务断点
+- T1 U28自然schedule/watchdog/SQLite生产验收：未完成；等待自然prelayout receipt、fact_date、SQLite写入与后续workflow restore。不得手动dispatch掩盖自然触发缺失。
+- T2 PR #56 watchdog生产者先行：候选代码及测试历史回执已完成（128项全量+6项专项），但PR仍Draft/未合并/未生产验收；需按当前#42父线重核分支关系、独立Review及当日事实消费回执。
+- T3 PR #51/#55：候选测试分别有136/118项历史成功回执，但均Draft且依赖#42；research mode fail-closed不等于research sandbox已上线，U13/U14供应商覆盖也未等于生产验收。
+- T4 多AI协作：PR #54协议文档与#57 U26比较候选仍未形成真实外部AI接入；Doubao身份/会话、accepted/started receipt未验证。本轮未调用或假称调用第二模型。
+- T5 28单元轻量协调评估：主舱PR #136文档候选HEAD `e4f612e7716352d36961832e3105c9454456f4f2`，Open/Draft/未合并；仅只读协调评估，不是中央门禁或生产派发。
+
+### GPT全局自我学习与任务看板交叉核对
+- `ai-cloud-workstation` main=`5dc0ac3bf0de3d886be9a0e222620332af6e3414`。canonical active-task-index仍是2026-12-24 06:34Z快照：21张卡，active=4（3 in_progress、1 blocked_external）、parked=15、terminal=2、READY=0；`inventory_complete=false`、`inventory_hash=null`，CloudOps/Cloud Vault宿主队列未被覆盖，不能称为全局完整库存。heartbeat/poller/agent identity/disconnect-session均未验证。
+- 当前主云仓相关任务：#119索引刷新/外部写回未闭环；#7密钥告警PR132仅有作者COMMENTED，不能视为独立批准或生产监控；#120仍依赖CloudOps #4/#20新鲜heartbeat和授权身份，保持BLOCKED_EXTERNAL；Runner #7/PR67仍待Owner对unit-specific cache restore语义确认。#143/#145仍Open，不能把分段审计或分支CI写成生产自动认领完成。
+- 全局自学习PR #105为旧Draft候选HEAD `b122884b8481711ad320151634abc97e34ff1005`，Cloudflare构建曾失败且未部署；PR #114仍Draft旧集成线。当前主线另有#137/#139/#150等自学习/启动前置候选及#151任务索引集成候选，均须按最新main逐项核对，不能直接把PR #105/#114旧SHA作为完成基线。旧A股仓PR #99是混合历史学习沙箱，不是全局自学习主线，不与小艺业务仓合并。
+
+### 当前接力账本
+- `current_task`：U28自然schedule缺失的生产业务验收（WAITING_RECEIPT）；同时推进#76–#79顺序审查与主线集成准备。
+- `next_task`：先核对PR #76/#79最终HEAD与独立Review；并行推进PR #77生产cases文件闭环方案、PR #78跨板块供应商单位样本审查；随后按依赖推进#42/#56、#51/#55。
+- `waiting_tasks`：U28自然prelayout receipt/SQLite行数/下一workflow restore；U26生产cases.jsonl/restore；#78跨板块成交量单位契约；#76/#79 afterhours生产receipt；Doubao T4真实身份/接受回执；主云仓index自动刷新与CloudOps/Cloud Vault宿主heartbeat。
+- `blocked_owner_actions`：无即时必须操作；PR合并、生产配置/调度、Secret、真实通知、CloudOps宿主凭据与外部AI授权均需各自明确Owner批准。不得越权执行。
+- 安全边界：未合并PR、未改cron/策略/Secret/真实通知、未访问U08私有数据、未写生产runtime-data、未执行交易。
