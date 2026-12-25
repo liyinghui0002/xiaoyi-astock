@@ -20,6 +20,7 @@
 - **单元进度**：U01–U27为正式单元；U28为独立研究观察单元（不计入正式27单元生产调度）——今日（12-23）schedule 全天大面积丢失，全部计划组由 11:16 watchdog 补跑一次覆盖（Run 51236032767）；午后盘中组缺失已由手动 dispatch watchdog 补跑（Run 51265375568）；watchdog 已加密为每小时三次（E-54），下交易日验证恢复情况。
 - **当前系统结论（示例输出）**：市场阶段=震荡，情绪周期=高潮，涨停154家（详见池中 outputs/u05_ecosystem）
 - **T2父线候选修复状态（非main/非生产）**：PR #42最终文档HEAD `f2d9717b39ff59ce19c1b0fe4bdd77842c0c49b4`；E-107跨单元import迁移与E-108十二单元本地状态读取warning候选均已实现。代码HEAD `4e7f43eae13465f6a09157d7a5ef8908501377b4`的单测Run `51780855045`为121/121；最终文档HEAD Run `51781001884`及U28研究Run `51781001816`均121/121。PR仍Draft/Open，待独立Review/合并，未进入main/生产。
+- **T3 E-103当前父线刷新候选（非main/非生产）**：原PR #55分支因与PR #42父线出现29个提交漂移而不再作为当前合并入口；已从PR #42精确HEAD `d7a8882552f6dd86f95df7244e431254da17cc7c`建立PR #80刷新分支，仅重用三文件E-103变更。PR #80 HEAD `8ee4ed4ae1b22ea0e9363522b19c4fdf1bacabc8`，Run `51783128401` / Job `160086973422`，合成合并HEAD `d9b2635`对当前父线执行122/122 SUCCESS。PR #80仍Draft/Open，待独立Review；旧PR #55保持Open，待Owner决定标记superseded/关闭。research sandbox未实现，不允许外部AI调用执行器。
 
 ## 二、里程碑
 
@@ -464,7 +465,7 @@
 
 ### 小艺当前真实状态（按main与在途PR分层）
 - main已有：U01–U27正式单元框架；U28独立研究观察已合入；U28观察/候选/推荐箱增强已合入（commit bd8abb5f8f6e4a0f39440856b64022f243cc6ba9）；U28 schedule首次生产运行和跨workflow状态回读仍待验收。
-- 在途重点：PR #42主线恢复/独立单元优化父线；PR #39大蓝图扩展；PR #51 U13/U14数据生产者刷新（正文记录精确测试135/135）；PR #55 E-103研究模式隔离（精确测试117/117）；PR #56 E-104 watchdog生产者先行顺序（精确测试118/118）；PR #54多AI共享采集与隔离研究协议（文档/蓝图，不是可运行外部AI执行器）；PR #57 U26多AI逐单元比较（精确HEAD 940d2dd6fd1f3cfcb6463de09f4f003cd8e848fd，专用精确HEAD验证仍待回执）；PR #58 U27盘中简报/微信通知（Draft，未发送真实消息）；PR #38 PIT历史回测研究（独立研究线，不是U29、不进入生产调度）。
+- 在途重点：PR #42主线恢复/独立单元优化父线；PR #39大蓝图扩展；PR #51 U13/U14数据生产者刷新（正文记录精确测试135/135）；PR #80刷新PR #55的E-103研究模式fail-closed（当前父线合成CI 122/122；旧PR #55待Owner处理）；PR #56 E-104 watchdog生产者先行顺序（精确测试118/118）；PR #54多AI共享采集与隔离研究协议（文档/蓝图，不是可运行外部AI执行器）；PR #57 U26多AI逐单元比较（精确HEAD 940d2dd6fd1f3cfcb6463de09f4f003cd8e848fd，专用精确HEAD验证仍待回执）；PR #58 U27盘中简报/微信通知（Draft，未发送真实消息）；PR #38 PIT历史回测研究（独立研究线，不是U29、不进入生产调度）。
 - PR #55/#56均基于PR #42父线；PR #57基于PR #39蓝图线；不得跳过父子依赖直接合并。PR #54明确外部AI执行器、只读快照授权、research sandbox、U26自动归档尚未全部实现。
 - 最近生产Run证据：PR #56记录的生产schedule Run 51236032767暴露U28先消费前一日fact_date、U14后采集当日5583只的顺序问题；修复仍在Draft，不能记为main已修复。
 
@@ -628,3 +629,12 @@
 - PR #55：24 ahead/27 behind；与父线重叠6项，含`core/unit.py`（父线刚新增E-108 warning机制）、并行回归测试和文档；需以父线UnitBase为准重验子线语义。
 - PR #56：37 ahead/27 behind；与父线重叠5项，含workflow、文档和注册错误表；核心watchdog代码路径主要在子线独有，但仍需刷新后做child-only diff与精确CI。
 - 三条子线均Draft/Open、mergeable=false、未合并。PR #52保留为过时历史入口，不重做。当前只记录依赖与重叠，不执行自动rebase/合并。
+
+
+## T3 E-103当前父线刷新回执（2026-12-25 20:13 +08）
+
+- 认领与重复检查：沿用当前有效主线claim，不新增同范围claim；原PR #55已存在E-103实现，未重做功能。因其与PR #42当前父线出现29 commits漂移且旧HEAD测试基于旧合成base，建立唯一刷新候选PR #80，不关闭/不合并旧PR #55，等待Owner决定旧入口状态。
+- 父线：PR #42 HEAD `d7a8882552f6dd86f95df7244e431254da17cc7c`。刷新分支：`gpt/pr55-current-parent-refresh-20261225`。PR #80 HEAD `8ee4ed4ae1b22ea0e9363522b19c4fdf1bacabc8`。
+- E-103只在UnitBase构造阶段拒绝非normal/test模式，确保在unit_dir/SQLite/lock创建前抛ValueError；normal/test行为不变。测试覆盖research与unknown，并断言unit_dir未调用。
+- 精确当前父线验证：Run `51783128401` / Job `160086973422` SUCCESS；日志实际checkout合成merge commit `d9b2635`，parents为PR80 HEAD `8ee4ed4...`与PR42 parent `d7a888...`；122/122 tests通过。
+- 状态：IMPLEMENTED / CURRENT_PARENT_SYNTHETIC_CI_PASS / WAITING_INDEPENDENT_REVIEW；PR #80 Draft/Open、未合并；PR #55旧入口仍Open，未关闭。research sandbox、外部AI执行授权、生产模式扩展均未实现。
