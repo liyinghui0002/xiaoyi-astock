@@ -591,3 +591,12 @@
 - **T4评审**：PR #54最新文档评审分支HEAD `f4e3536ec5b84a9054d30118966786c6c44dab53`，相对PR #39父线28 ahead/0 behind；评审报告确认外部AI生产接入前提未实现。PR #57 HEAD `2f08d9b2c8b5e7e6bdadbb75d8d85affdb0066cb`，36 ahead/0 behind，Run `51677131245` SUCCESS；其代码/测试SHA `ed76e54b0ad6e5bf9b6b7ccf236e82a020e41b45` Run `51347196026` 23项通过。PR #29评论 `8048055769`确认旧inbox不作为第二个正式入口。
 - **T5评估**：ai-cloud-workstation PR #136最新HEAD `22fc508f5c41d969a2c147e9626e37932fbf766f`，当前main `988ea62357570fab2f218ffb4f8748435c203d44`，compare 17 ahead/0 behind，唯一PR差异仍是28单元轻量协调评估文档；最新PR评论 `8048106678`。PR保持Draft/Open，不合并。
 - **执行边界**：上述PR/CI回执仅对应各自精确HEAD；不等于生产部署或真实数据验收。未开放外部AI权限、未改生产调度/策略/持仓/Secrets，未执行交易。T1预约等待不阻塞其他独立任务。
+
+
+## 豆包T2父线｜跨单元边界静态修复（2026-12-25 19:43 +08）
+
+- **E-107已实现（精确CI待验）**：U06原先直接导入U13私有helper；将纯资金窗口聚合函数迁移为core/fund_flow_windows.py，U06/U13统一从core导入，units/u13_fund_flow_windows.py保留兼容re-export。新增tests/test_registry_contract.py AST规则，拒绝跨单元模块import。
+- 相关提交：core helper b5c9c1201127c111849a138e55f700ed160b69a6；兼容wrapper fce5c73554bd9bba071780bd0d4caf642100f188；U06 import e8b2224d1ba366edd2fdc20af0c1239d191c1213；U13 import 4878f4c8bf5bbca04c271127aba1725f9633b3de；AST回归 2a0546328ba8062f6d26dea2dab73614b37781ac。
+- 静态扫描U01-U28共28个单元模块，未发现剩余units.*跨单元import；代码/测试文件已回读。GitHub Actions未返回本HEAD的pull_request或push Run，精确CI仍PENDING；不得将静态扫描替代完整CI。
+- **E-108待修**：U01/U02/U03/U04/U06/U07/U10/U12/U13/U18/U20/U21的own_active_symbols查询异常仍catch Exception并return []，未进入coverage/receipt。已登记E-108，下一项应在UnitBase增加run-scoped coverage warnings，局部失败时主扫描继续、receipt标记partial；用故障注入测试验证。
+- PR #42仍Draft/Open、mergeable=true、未合并；父线修复后再按依赖刷新#51/#55/#56，#52保留为历史入口。未改main、生产runtime-data、调度、策略或U08私有数据。
