@@ -27,3 +27,5 @@ U26从旧cases.jsonl加载key到`done`，但在同一轮扫描多个history even
 
 ## 修复验证回执
 修正后代码/测试HEAD `5fe79145a636074692f71337ee472ecb1f8ab7ba`：Actions Run `51809335774` / Job `160170431429` SUCCESS，日志确认`Ran 142 tests` / `OK`，新增重复history回归通过。PR #98 Open、未合并；生产既有重复行不回写，需合并后观察下一次正常U26运行是否停止新增重复。
+
+PR #98文档同步后的验证：HEAD `8bb487cc8c4fdb9cfc0d3e13e0d597fa67e09aa0`，Run `51809485348` / Job `160170899294` SUCCESS，日志再次确认142 tests / OK。
