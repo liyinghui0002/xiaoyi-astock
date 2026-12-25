@@ -727,3 +727,10 @@ PR #75–#79均Open/未合并；#76–#79精确HEAD单测通过，#75当前HEAD�
 - runtime-data恢复2026-12-25 market_all快照5584 symbols；U14 `u14_market_feed-20261225203223-c3f06b`、U22 `u22_close_archive-20261225203532-6db8d8`、U23 `u23_daily_review-20261225203532-4f7252`、U26 `u26_learning-20261225203532-5b8fbe`、U27 `u27_display-20261225203537-f708b3`均success，但全部mode=test。
 - U26 new_cases=11、library_total=11、verified.pending=11、written.total=0；没有cases.jsonl/snapshot证据，生产持久化闭环仍NOT_TESTABLE。日志未找到catchup_plan字段。
 - Run `51785618099`与`51786011089`仍in_progress，尚未形成最终日志回执。详情见Issue #74 comment 8066333018。
+
+### 2026-12-25 20:40 +08 后续回读纠正
+
+- 20:32–20:36期间仍运行的三个隔离schedule现均已完成：Run `51785618099`（Job `160094941172`）、`51786011089`（Job `160096178477`）、`51786104717`（Job `160096480237`）全部SUCCESS。
+- 三个Job均实际checkout `gpt/p0-fact-lineage-20261222` / SHA `3da7ff0232f31030d0d81514fb4f26e900fe0235`，并非Run head SHA `29c4238e152894934c993344aebad25622408b34`；三轮均为`mode=test`，恢复2026-12-25 market_all快照5584 symbols。
+- 每轮U14/U22/U23/U26/U27均success。U26三轮均处理11个案例、全部pending；`written.total=0`不应解释为cases文件写入失败：该字段统计的是UnitStore新增事件数，不是cases.jsonl行数。代码审查发现`UnitStore.record_finding()`对首次raw输入先插入raw，再重复插入同一唯一键，导致首次插入成功但返回None、回执计数为0。该计数缺陷已另开PR #84最小修复并添加回归测试；U26正式生产案例文件跨workflow保存/恢复仍因这三轮均为test模式而未被生产回执验证。
+- 不再将这三轮标记为in_progress；它们是隔离测试成功证据，不是afterhours生产workflow自然触发或生产持久化证据。
