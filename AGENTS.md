@@ -62,3 +62,10 @@
 - 回执分层：静态审查、代码修改、精确HEAD CI、单元动态运行、自然schedule、生产数据真实性、生产验收不得混写。
 - 同步文档时保留历史记录，不覆盖原始回执；每次更新后回读文件内容与SHA。未实际收到其他Agent accepted/started回执，不得宣称对方已接单；静态claim/Issue评论不等于Agent心跳。
 - 不因推进速度越权修改生产workflow/cron、Runner权限、Secret、外部触发器、通知或交易策略；U08私有数据保持排除。未获授权的生产调度变更先保留候选，不合并、不启用。
+
+
+## CI回执保留必须尊重日历状态（2026-12-26）
+
+- 14交易日回执保留窗口必须逐日调用calendar.status()，尊重force_open/force_closed override；不得只用静态list_trading_days忽略override。
+- 任一日期状态unknown、年度日历缺失、或工作日休市未由workday_closed/override解释时，回退30自然日，不得提前剪枝。
+- test/replay、symlink、越界路径和U08私有数据不进入runtime-data。
