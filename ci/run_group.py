@@ -111,10 +111,13 @@ def _afterhours_observation_complete(summary: dict, today: str) -> bool:
     and brief outputs are fresh. This check is observational only; it never
     gates independent unit execution.
     """
-    if summary.get("mode") != "normal":
+    if not isinstance(summary, dict) or summary.get("mode") != "normal":
         return False
     required = ("u22_close_archive", "u23_daily_review", "u26_learning", "u27_display")
-    receipts = {r.get("unit_id"): r for r in (summary.get("receipts") or [])}
+    raw_receipts = summary.get("receipts")
+    if not isinstance(raw_receipts, list):
+        return False
+    receipts = {r.get("unit_id"): r for r in raw_receipts if isinstance(r, dict)}
     for uid in required:
         receipt = receipts.get(uid)
         if not receipt or receipt.get("status") != "success":
@@ -124,7 +127,11 @@ def _afterhours_observation_complete(summary: dict, today: str) -> bool:
             output = json.loads(latest.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
             return False
-        payload = output.get("payload") or {}
+        if not isinstance(output, dict):
+            return False
+        payload = output.get("payload")
+        if not isinstance(payload, dict):
+            return False
         data_date = output.get("data_date") or payload.get("day")
         if data_date != today:
             return False
@@ -135,11 +142,13 @@ def _afterhours_observation_complete(summary: dict, today: str) -> bool:
             brief_rel = Path(brief_file)
             if brief_rel.is_absolute() or ".." in brief_rel.parts:
                 return False
-            brief_path = ROOT / brief_rel
             try:
-                if not brief_path.is_file() or brief_path.stat().st_size <= 0:
+                root_resolved = ROOT.resolve()
+                brief_resolved = (ROOT / brief_rel).resolve(strict=True)
+                brief_resolved.relative_to(root_resolved)
+                if not brief_resolved.is_file() or brief_resolved.stat().st_size <= 0:
                     return False
-            except OSError:
+            except (OSError, RuntimeError, ValueError):
                 return False
     return True
 
