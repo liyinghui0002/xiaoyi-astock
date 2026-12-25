@@ -173,3 +173,11 @@ G1 调度/单元清单、G2 回执 liveness、G3 事实血缘与质量、G4 学�
 - PR #78仍Open/未合并，独立Review与生产数据验收仍待完成；shared core/sources.py与#76依赖须按序整合，不能并发合并。新浪金额单位/方法未验证，东财字段属于供应商订单分类估算，不是实际主力账户流。
 - 自学习PR #152两个Job及#154一个Job最新HEAD仍为PRE_RUNNER_UNKNOWN（runner_id=0、steps=[]、BlobNotFound），不把它们误记为测试失败或通过。U26 17:47自然回执预约仍待执行。
 - 未合并PR、未改变生产调度/策略/Secret/权限/通知，未写生产runtime-data，未访问U08私有持仓。
+
+
+### PR #76–#79共享文件整合顺序复核｜2026-12-25 17:38 +08
+
+- 逐分支回读blob SHA确认：#76与#78的`core/httputil.py`不同（#76 b2e6c00…，#78 90d8316…），#78未携带#76 JSON异常归一化实现；两者`core/sources.py`也不同（#76 967fdf6…，#78 c32c71d…）。整合#78必须保留#76 FetchError/schema隔离。
+- #77与#78的`.github/workflows/test-pre-layout.yml`不同（#77 8b24c47…，#78 00327d8…）；先保留#77 snapshot/receipt测试触发路径，再叠加#78 U13/U14测试路径。
+- #76与#79的`ci/run_group.py`不同（#76 b030ee7…，#79 cf50ca5…），#79需在#76整合后刷新并保留G3 lineage增量。
+- 建议顺序仍为#76→#77→#78→#79；不并发合并，不代表已授权合并。#78当前精确HEAD 78 tests通过，Review/Owner合并与生产验收仍待完成。
