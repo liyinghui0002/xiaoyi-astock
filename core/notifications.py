@@ -330,6 +330,7 @@ def process_outbox(root: str | Path, env: dict[str, str] | None = None,
             continue
         message["status"] = "sending"
         _atomic_json(path, message)
+        deferred_for_quiet = False
         while int(message.get("next_channel_index", 0)) < len(CHANNELS):
             index = int(message.get("next_channel_index", 0))
             channel = CHANNELS[index]
@@ -345,6 +346,16 @@ def process_outbox(root: str | Path, env: dict[str, str] | None = None,
             message.setdefault("attempts", []).append(attempt)
             _atomic_json(path, message)
             result = _send(channel, message, env, smtp_factory, opener)
+            if result.get("status") == "quiet_window":
+                # The window may close after the worker starts; defer without a false attempt or fallback.
+                message["attempts"].pop()
+                message["status"] = "queued"
+                message["next_channel_index"] = index
+                message.pop("final_status", None)
+                _atomic_json(path, message)
+                counts["quiet_window"] += 1
+                deferred_for_quiet = True
+                break
             attempt.update(result)
             attempt["receipt_at"] = _now()
             message["next_channel_index"] = index + 1
@@ -361,6 +372,8 @@ def process_outbox(root: str | Path, env: dict[str, str] | None = None,
                 "not_configured" if statuses and all(s == "not_configured" for s in statuses) else
                 "failed"
             )
+        if deferred_for_quiet:
+            continue
         if message.get("final_status") in counts:
             counts[message["final_status"]] += 1
         counts["processed"] += 1
