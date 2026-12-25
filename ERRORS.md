@@ -366,3 +366,8 @@
 - **候选修复**：PR #76将空响应、JSON解析/编码/类型错误规范化为FetchError，错误诊断有长度上限且保留content_type；新增回归测试覆盖空响应、HTML错误页、非JSON正文、JSONP、错误schema和content-type。精确HEAD CI Run 51772715570 / Job 160053679722，80 tests OK。
 - **状态边界**：#76尚未合并部署，生产问题未关闭。部署后需用真实自然运行确认U14回执从整单元failed转为来源级partial/fallback或成功，同时其它单元继续独立运行；候选CI通过不等于生产修复。
 - **防复发**：所有JSON供应商入口统一经fetch_json；将网络/内容解析失败转换为FetchError；调用方按单源降级，不捕获后静默伪造空成功；记录有限诊断，不记录完整敏感响应体或请求头。
+
+
+### E-55运行证据补充（Actions原始Job日志回读）
+- 对应自然schedule Run `51758557429` / Job `160008064950`，workflow job日志实际执行`ci/snapshot.py restore`成功（facts解压76份），随后`EVENT_SCHEDULE=5 2,3,5,6 * * 1-5`、`IN_GROUP`为空，由SCHEDULE_MAP映射为intraday；U14于16:54:05 +08失败，最终summary仍为group=intraday，snapshot save步骤随后启动。日志原文确认U14错误为JSONDecodeError，非仅runtime-data二次摘要。
+- 该Run整体结论success只表示workflow步骤正常完成；业务receipt中U14 failed，不能把Actions绿色Run等同于U14业务成功。
