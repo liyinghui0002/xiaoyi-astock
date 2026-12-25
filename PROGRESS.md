@@ -1103,3 +1103,12 @@
 - 旧PR #90/#98/#99/#109分别由刷新版本替代并duplicate关闭；避免同一任务多个分支重复改。
 - 当前待处理：G1/G2 PR #110（需非阻塞观察+刷新main）；watchdog/live-test #89/#96（共享入口合并审查，#96隔离路径需修正）；public-pool #94→U23-U25 #95（helper未接入publish）；notification #67（发送时段保护缺失，default-off）；15:45 cron候选#89/#111未经用户明确批准不得合并。
 - 继续保持：不新增中央业务门禁；闭市test不要求实时行情；未知日历不全局锁；单元独立；U08私有数据排除；不擅改生产cron/Secret/Runner权限/策略。
+
+
+## 2026-12-26｜U23-U25多阶段复盘/评估刷新候选（PR候选）
+- 从旧PR #95只移植U23/U24/U25及专项测试；不移植其U13/U14/core/sources旧父线差异，复用main现有U14历史K线事实接口。
+- U23按recommend/candidate/watch/pending生命周期箱统计策略单元、U09 T候选、U28研究观察；U19确认/存疑按published_at最新记录计算；U12风险重叠只提示，不覆盖其他单元结论。
+- U24按pick_date对齐U14公共日K事实，评估3/5/10/20/60交易日收益/回撤/相对指数；明确标注public_history_reconstruction，不伪装成当时系统已知；缺事实/历史窗口不足保持pending/unavailable。
+- U25按月汇总规则版本、U19复核与U24成熟案例；样本不足只标accumulating，不自动调权、不修改策略。
+- 新增乱序U19回归，确保published_at较旧的confirmed不会覆盖较新的doubted；U23前序日基线按data_date/published_at取最大记录。
+- 精确HEAD与CI待回执；生产回读、真实市场历史事实覆盖率与跨workflow持久化仍待验收。
