@@ -553,3 +553,14 @@
 ## T5主舱PR136最终HEAD回读｜2026-12-25
 
 - 主舱PR #136在T1–T5认领账本与任务板回写后，再次以非强推双亲提交追平ai-cloud-workstation main `a556100077175df4aad39d8780633231b31cdbcb`；最终PR HEAD `576b8d8f11c816eb86904bb6eebbbf92ef95cd27`，compare 14 ahead / 0 behind，唯一差异为184行轻量中央协调评估文档。PR仍Draft/Open/未合并；最终回执已写入PR #136评论8045274743。
+
+
+---
+
+## G3事实身份/消费血缘当前main追平候选｜2026-12-25
+
+- 从当前main `9e456c458e20e2417fabc6244d5cd32302fb9c8e`新建分支 `gpt/g3-fact-lineage-current-main-20261225`，移植旧#70的fact_id/fact_version、消费追踪、UnitBase回执和错误帧元数据；`ci/run_group.py`以P0 #76代码为基底，合并consumed_facts/error_type/error_frame字段。
+- 保留ReplayContext as-of消费追踪；历史旧事实仅内存派生身份，不批量改写；回执不含事实payload/私有状态；观测缺口不升级中央门禁。
+- 旧#70的精确Run 51583339740 / Job 159430558816（60 tests）仅作历史证据，新分支待精确HEAD CI。
+- `docs/blueprint.md`与U13/U14候选#78存在同文件更新，先不覆盖，后续统一合并G3契约，避免并行文档丢失。
+- 状态：`branch_candidate`；未合并、未生产验收。详见 `docs/self_learning/2026-12-25-g3-current-main-refresh.md`。
