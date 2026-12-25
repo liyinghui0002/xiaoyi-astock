@@ -394,3 +394,12 @@ U26 latest输出仍有15个案例统计，但正式`data/units/u26_learning/case
 - GitHub compare `d144bfd...60d4f51`结果ahead=4、behind=0、files=[]：这4条历史提交净效果不改变仓库树。故#76/#77/#78/#79显示behind=4属于历史分叉，不是文件差异；当前PR相对新main分别ahead 33/32/25/27、behind均4。#75文档PR ahead 191、behind4。
 - 不为追平这4条无净文件变化的历史提交而rebase/改写四条候选分支；保持原定依赖集成顺序，集成前再检查精确文件差异和CI。
 - 18:56 +08核对预约自动化仍active，next=19:07 +08，尚无last_run/latest_result。自然schedule最新仍17:17 U28 prelayout；runtime-data仍为`930048a99ba263db0087b4a24e10429717968d7f`，U26目录仍只有state.sqlite。
+
+
+## 2026-12-25 18:58 +08｜afterhours自然补跑路径确认
+
+- main的`scheduled-run.yml`保留每小时07/27/47分watchdog；`ci/run_group.py::catchup_plan`在15:10–23:59发现当天无afterhours组receipt时，会把`afterhours`加入补跑计划。
+- runtime-data今日日志中有`ci_close_20261225_160307.json`（16:02–16:03，group=close，仅U14和U21），以及17:18 U28 prelayout；没有`group=afterhours`回执。不要把close/prelayout误当afterhours。
+- 因此19:07 +08自然watchdog理论上应补跑afterhours（前提是届时当天receipt仍缺失、交易日守卫通过）；这是代码路径预期，不是已发生事实。当前不手动dispatch。
+- afterhours组应观察U14 producer及U22/U23/U26/U27四个输出consumer。运行后需检查精确run/job/log、runtime-data最新输出和U26 cases.jsonl/下一workflow restore；若失败则记录receipt并继续其余T1/T2/T4/T5，不停工。
+- 19:07预约自动化仍active，next=19:07 +08，18:56 peek无last_run/latest_result。
