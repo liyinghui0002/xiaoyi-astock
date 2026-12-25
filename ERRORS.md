@@ -418,3 +418,13 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - 预约复核任务 `dcba5c9c-86b4-8333-b620-40ce7c6a2998` 于北京时间20:17执行并完成，检查19:55–20:30窗口的 `xiaoyi-scheduled-run` 自然schedule未发现Run；分类为 `SCHEDULE_EVENT_NOT_OBSERVED / ROOT_CAUSE_UNKNOWN`，无Run不记failed或skipped。
 - 20:22的 `temporary-intraday-live-observation` Run `51784398273`不是xiaoyi-scheduled-run；且固定checkout旧隔离分支、mode=test、无生产数据库/输出，不可作为afterhours生产兑底。
 - 20:37预约仍active待回执；持续记录自然schedule与隔离测试的区别，不通过手动dispatch或测试Run伪造生产成功。
+
+
+## E-111：首次 raw 发现已落库但写入回执误报 0（2026-12-25）
+
+- **现象**：U26在所有新案例均为pending时只向`raw`箱提供发现项；运行回执显示`written.total=0`，容易被误判为案例未写入。
+- **根因**：`UnitStore.record_finding()`首次发现时先插入`raw/first_entry`；若本次输入箱本身也是`raw`，旧逻辑随后再次插入相同(run_id, unit_id, strategy_id, symbol, box)唯一键，第二次`INSERT OR IGNORE`返回None，覆盖了首次插入已成功的事实。
+- **最小修复**：首次发现本身为`raw`时，直接返回首次插入的事件ID；后续重复raw仍按只记录一次返回None。未改变状态机、评分、策略、调度或数据隔离。
+- **回归测试**：`tests/test_store_raw_finding_write_count.py`覆盖首次raw返回事件ID且仅一条事件、重复raw不再计数/不重复写入。PR #85 merge `4a1172df523862d1811531ce605e71a2fe614749`；精确HEAD `62c65f27f4c6cac455308371b3eb8b770ee8b24b`，Actions Run `51788009855` / Job `160102560402` SUCCESS，141 tests OK，新增两项均执行通过。
+- **证据边界**：`written.total`统计的是SQLite新增事件，不是`cases.jsonl`文件行数。2026-12-25三轮隔离运行均为test mode，不能由此证明生产cases.jsonl跨workflow持久化；该生产验收仍独立待观察。
+- **防复发**：新增任何首次状态/事件写入逻辑时，同时断言返回ID、数据库行数、重复事件行为与运行回执计数；不能只验证SQL没有抛异常。
