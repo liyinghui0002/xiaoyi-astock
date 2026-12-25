@@ -348,3 +348,12 @@
 - 19:08:56回读event=schedule最新20条仍无19:07 watchdog新Run。该证据与E-54记录的GitHub schedule延迟/丢弃模式一致，但单个样本不能证明19:07事件被平台丢弃的具体原因；当前精确状态仍为`SCHEDULE_EVENT_NOT_OBSERVED/ROOT_CAUSE_UNKNOWN`。
 - 结论：每小时三次watchdog仍依赖同一GitHub schedule事件通道，不能宣称对持续schedule延迟/丢弃完全免疫。外部触发器属于E-54后续方案，需用户另行授权配置；本轮不改cron/Secret、不手动dispatch。
 - 下一步：保持19:27只读复核；若继续无自然事件，记录连续未观察窗口和精确时间，不以旧Run代替。等待不阻塞T1/T2/T4/T5的其他工作。
+
+
+## 2026-12-25｜U14生产JSONDecodeError与#76候选修复映射
+
+- runtime-data日志`data/logs/ci_intraday_20261225_165509.json`：group=intraday，started_at=16:53:46、finished_at=16:55:09 +08；U14 status=failed，error=`JSONDecodeError: Expecting value: line 1 column 1 (char 0)`。同组U01/U02/U06/U09/U11/U13/U18/U19/U20均success，说明异常被限制在U14单元，没有扩散为全组失败。
+- 同日U14另有成功回执：watchdog 15:04:45–15:06:51、close 16:02:10–16:03:07；但不能用其他时段成功覆盖16:53这次真实失败。
+- main U14已有针对`sources.FetchError`的分页、市场计数、指数、板块局部捕获与降级；但main的`core.httputil.fetch_json`会把空/非JSON响应的原始JSONDecodeError直接抛出，未进入这些FetchError分支。
+- #76候选将空JSON、错误JSON、错误编码/类型等规范化为`FetchError`，诊断信息限制长度并保留content_type；新增测试覆盖空响应、HTML错误页、非JSON正文、JSONP、错误schema及content-type。故它与这条真实U14故障直接对应：使来源异常进入U14已有局部降级，而不是逃逸成整单元failed。
+- 状态边界：#76候选精确HEAD的80 tests CI成功，但未合并部署；生产U14 JSONDecodeError尚未证明修复。需要部署后再观察相同来源异常是否转为FetchError并保持其它来源/单元运行，不能仅凭单测关闭。
