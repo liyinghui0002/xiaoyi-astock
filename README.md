@@ -56,6 +56,8 @@ python3 -m cli recover u05_ecosystem
 
 建设进度见 `PROGRESS.md`（实时更新）。已知问题与治理规则见 `ERRORS.md`。
 
+- **2026-12-25 Issue #74 复核**：二次复核报告与D1–D9/N1–N6维修路线见 [`docs/self_learning/2026-12-25-issue74-readonly-audit-and-parallel-repair.md`](docs/self_learning/2026-12-25-issue74-readonly-audit-and-parallel-repair.md)。当前重点PR均基于旧main，需追平当前main并重新验证；候选分支不代表main生产上线。
+
 
 ## U28 低位反复异动与资金预布局观察（研究版）
 
