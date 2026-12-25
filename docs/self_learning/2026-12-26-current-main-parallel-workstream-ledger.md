@@ -136,3 +136,9 @@
 - 旧候选PR #110（旧G1/G2）、PR #119（过时refresh分支）均已关闭superseded；PR #120是实际合并PR。PR #117 list_trading_days旧实现也已关闭，因未尊重calendar override。
 - ai-cloud-workstation `governance/active-task-index.json`人工同步commit `471ccfb825688b812e65718133fba8c586235f66`；`TASK_SYSTEM_PROGRESS_BOARD.md`同步commit `54ab3a73fed0b2c52eae5512ddb5028d0b274887`。写后已回读索引JSON和看板尾部；自动刷新仍受私有仓Actions runner状态限制，本次为人工同步。
 - #155仍待自然afterhours receipt/fresh output验证；PR #111 15:45 cron及外部workflow_dispatch未获Owner授权。#156待自然runtime-data save/restore回读。#157待G3生产事实血缘回读。#158剩PR #67通知外发仍default-off且需Owner授权。
+
+
+## G1/G2观察工具最新主线状态（2026-12-26）
+- PR #110旧候选已关闭未合并；只读manifest/summary与跨14交易日账本由main commit `14e2a9e3857bafe05b1dcbced018058e3ee70edf`纳入。
+- 功能/测试HEAD `eba10d975498c54f98a4a8c686f904005e0db26e` Run `51826455677` / Job `160225050842` SUCCESS，243 tests / OK；另一次Run `51826484457`亦SUCCESS。
+- manifest audit和scheduled-run summary步骤均continue-on-error；不改变现有cron、不增加Runner权限、不阻断业务；只上传净化后的governance-observation artifact。
