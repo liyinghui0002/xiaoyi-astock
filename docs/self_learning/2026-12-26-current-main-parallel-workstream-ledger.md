@@ -106,7 +106,7 @@
 
 
 ## 2026-12-26 17:47Z最终状态校正
-- N3跨日CI回执保留已通过main直接提交 `9fe93d02fa8c2c34e2ad773f29f2f5aa7766befd` 纳入；override-aware功能/测试HEAD `e378aa0c1ad3d2030c4919a9ce6b5b3d82c16b0a` Run `51823848233` / Job `160216779112` SUCCESS，217 tests / OK。PR #117已关闭，不能描述为PR merge；自然runtime-data save/restore回读仍待验证。
+- N3跨日CI回执保留已由PR #118合并main（merge `9fe93d02fa8c2c34e2ad773f29f2f5aa7766befd`）；override-aware功能/测试HEAD `e378aa0c1ad3d2030c4919a9ce6b5b3d82c16b0a` Run `51823848233` / Job `160216779112` SUCCESS，217 tests / OK。PR #117旧候选已关闭未合并，PR #118为实际合并PR；自然runtime-data save/restore回读仍待验证。
 - PR #67通知worker仍关闭/未合并。main当前U27只生成简报、不主动外发；本轮quiet-window worker代码/测试仍是关闭分支候选，不进入main。永久规则已写入AGENTS/blueprint/self-learning：worker和每个provider sender复核统一市场通知窗口；窗口中途关闭退回queued；schedule/Secret/收件范围需Owner单独批准。
 - PR #115公共池递归净化已合并，PR #114 U23-U25复盘层已合并；PR #94/#95/#116关闭superseded。
 - PR #110仍需刷新main并确认scheduled-run.yml只读生产观察步骤是否获授权；PR #89/#96共享Runner链仍未整合；PR #111 15:45 cron未批准。
