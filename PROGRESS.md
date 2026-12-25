@@ -629,3 +629,9 @@
 - **治理理论边界**：G1–G4只做调度/单元清单、回执liveness、事实血缘质量、学习/变更/通知状态的只读协调观测；不覆盖单元独立评分、不建立中央推荐/否决/全局业务门禁，不自动改策略/权重/cron/持仓。生产者失败不阻断无依赖单元，消费者只标记stale/partial/unknown。
 - **集成顺序**：先#76（补run_id与分节新鲜度后），再#77（cases.jsonl跨workflow回读），再#78（U13/U14供应商单位/时间戳证据），最后#79（真实消费receipt）。#75为文档审计PR；所有PR均需独立Review和Owner批准，不自动合并。
 - **本轮边界**：仅只读复核和文档候选更新；未改main/runtime-data、策略/阈值/cron/Secret/通知/持仓；未合并PR、未触发交易。
+
+## 2026-12-25 09:10｜复核报告文件目标分支回读纠正
+
+- **目标ref纠正**：创建只读复核报告时，文件曾短暂落到默认main而非预期PR #75分支；已确认该文件为本轮自己新增后，使用Git blob/tree/commit/update_ref(expected_sha)迁移到PR #75分支，并删除main上的本轮副本。
+- **最终证据**：PR #75 HEAD d4d1f91d6cc97d69588bb71b702320a0bfa76d79；报告文件在PR分支可读，blob ce33e6bf440284b88240e296e3771a4abb018f5d；main当前HEAD d144bfd71369099460d3bd0bdf15070fc773aac2，同路径NOT_FOUND；PR compare 13 ahead/0 behind、mergeable=true。
+- **边界**：main历史保留本轮文档添加/删除提交，最终树无该文件；没有生产代码/策略/调度/Secret/权限/持仓变化。此为文档分支落点纠正，不是生产故障。
