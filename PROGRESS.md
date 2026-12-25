@@ -1168,3 +1168,14 @@
 - PR #121只修正脚本导入路径并增加离线直接入口回归；精确HEAD `cc6b877a8c52e36e863a47bbe6a1df835609d588`，Run `51856085673` / Job `160319943720` SUCCESS，244 tests / OK。
 - PR #121仍Open、未合并；合并后待自然schedule确认真实公告源访问。PR #121只负责代码与测试，统一进度/错误文档由当前主线整合PR #122同步，避免并行PR修改同一文档。
 - Run `51842147149`实际为周六04:16 watchdog闭市跳过、零回执，不得算作U15 global_collect成功；周末独立采集仍待自然回执。
+
+
+## 2026-12-26｜全小艺模式复核与接口调用边界补强（PR #122候选）
+
+- 本轮操作前回读：`AGENTS.md`、`docs/blueprint.md`、`PROGRESS.md`、`ERRORS.md`、`docs/architecture.md`、`docs/cross-repository-architecture.md`、`docs/deployment.md`及既有并行工作台账；main基线`60fad9ab91aa405b1891e1dc9e2535cefdc8caed`。
+- PR #121公告监测脚本入口修复：精确代码/测试HEAD`cc6b877a8c52e36e863a47bbe6a1df835609d588`，Run `51856085673`/Job `160319943720`与后续Run `51856734799`/Job `160322035822`均SUCCESS；新增直接脚本入口测试通过。PR仍Open，未合并；合并后仍需自然schedule验证真实公告源。
+- PR #122 watchdog/live-smoke整合分支此前HEAD`91babb2b74d00c539b695039822cf7b86f70b2e9`，Run `51857126944`/Job `160323302961`SUCCESS，日志确认259 tests / OK；manifest审计28 units、0 errors、19 warnings。该回执只适用于上述旧HEAD，不覆盖本轮后续修改。
+- 本轮额外接口审查发现E-127：`restore_market_universe(target_pool)`虽默认使用`POOL_TEST`且当前调用点显式传入测试池，但callee仍接受任意目标路径，CLI也开放`--target-pool`，调用方若误传生产`POOL`可能写入生产shared_pool。**未发现该函数已经写入生产池的证据**；本轮在PR #122候选中增加callee内部路径强制校验，并增加显式生产路径/POOL_TEST配置别名负例测试。
+- E-125为watchdog组内逐单元回执验收缺口；E-126为公告监测脚本直接入口导入缺口；E-127为测试恢复接口目标路径未在callee强制隔离。对应错误档案已同步，避免继续复用E-121/E-122重复编号。
+- 已同步AGENTS、ERRORS；README与业务蓝图补充接口级隔离规则。当前新增代码/测试及文档提交均位于PR #122唯一整合分支；等待最新HEAD CI，不能继承Run `51857126944`的259/259结果。
+- 当前阶段：代码/测试候选修复已写入；最新HEAD精确CI待验证；PR #121/#122均未合并；未改生产cron、Secret、Runner权限、策略参数、通知配置或U08私有数据；未执行真实行情烟测。
