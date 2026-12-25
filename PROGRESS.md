@@ -553,3 +553,14 @@
 ## T5主舱PR136最终HEAD回读｜2026-12-25
 
 - 主舱PR #136在T1–T5认领账本与任务板回写后，再次以非强推双亲提交追平ai-cloud-workstation main `a556100077175df4aad39d8780633231b31cdbcb`；最终PR HEAD `576b8d8f11c816eb86904bb6eebbbf92ef95cd27`，compare 14 ahead / 0 behind，唯一差异为184行轻量中央协调评估文档。PR仍Draft/Open/未合并；最终回执已写入PR #136评论8045274743。
+
+
+---
+
+## P0 数据源异常隔离与 afterhours 业务验收｜2026-12-25（基于最新 main 追平）
+
+- 从旧 PR #73 分支抽取代码/测试差异，重新以当前 main `9e456c458e20e2417fabc6244d5cd32302fb9c8e` 建立独立分支 `gpt/p0-json-fetch-isolation-main-20261225`；当前 main 相对共同基点的新增提交只涉及 `PROGRESS.md` 与 12-24 daily brief，故代码文件可逐项移植，进度文件则保留 main 最新内容后追加本记录。
+- 已移植候选：`core/httputil.py`、`core/sources.py`、`ci/run_group.py`、`tests/test_fetch_json_isolation.py`、`tests/test_afterhours_liveness.py`；并保留当前 main 的 ERRORS 档案后追加 E-55/E-56 相关条目，未覆盖 main 已有错误历史。
+- 当前状态：`branch_candidate`；尚未运行新分支精确 HEAD CI，尚未独立 Review、合并或生产验收。必须以新 PR 的精确 HEAD/Run/Job 回执为准。
+- 验收目标：坏 JSON/空响应/HTML/JSONP/schema 异常归一为 source-local FetchError；afterhours 必须 U22/U23/U26/U27 全部 success 且当日 latest output 有效，U27 简报非空且路径安全，未达标时 watchdog 继续补跑。
+- 边界：未更改 cron、Secret、策略参数、评分权重、通知外发或 U08 私有数据；不将旧 PR #73 的历史 CI 直接记为新分支验证。
