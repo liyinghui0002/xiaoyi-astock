@@ -763,3 +763,8 @@
 - GitHub Actions全量Run列表截至10:25 Asia/Taipei没有新的schedule事件；今日最近`xiaoyi-scheduled-run`仍为08:32 Run `51694664167`（head 9e456c458e20e2417fabc6244d5cd32302fb9c8e）。
 - 10:07 watchdog未触发，10:25自然调度本次也未观察到新Run；现有最新业务回执仍为空。PR #76–#79的PR CI success与watchdog/skipped均不能代替U28业务组成功回执。
 - 10:40预约自动化`Automation_bc74e84012d881919a3c296d9fd74daa`仍enabled，负责复核10:25/10:27 Run/Job/steps/runtime-data；不修改Cron或生产调度。
+
+
+### 2026-12-25 10:28｜10:27 watchdog复核回执
+- 10:28:24全量Actions Run列表回读，10:27 watchdog后仍无新Run；今日最近schedule仍为08:32 Run `51694664167`，10:25/10:27均未观察到新schedule/watchdog Run。
+- 无新增业务组receipt/runtime-data回执；U28自然调度尚未验收。10:40预约自动化继续核验，不手工补跑、不改Cron、不将CI success当业务success。
