@@ -235,7 +235,7 @@ main ci/run_group.py catchup_plan()明确auction补跑窗口为09:20–09:40。0
 - 任务索引`inventory_complete=false`时，任务认领只覆盖已配置仓可见范围；外部队列继续标UNKNOWN。等待外部回执期间，继续无依赖的代码审查、模块盘点和文档同步。
 
 
-## 2026-12-26 01:05 +08（Run 51759454895，日志时间 2026-12-25 17:05 +08）｜自然运行恢复后的分组业务回执
+## 2026-12-25 17:05 +08（Run 51759454895）｜自然运行恢复后的分组业务回执
 
 - 最新自然schedule Run `51759454895` / Job `160010978744`，head/main SHA `d144bfd71369099460d3bd0bdf15070fc773aac2`，workflow SUCCESS；steps完整执行，非PRE_RUNNER。
 - 实际运行参数：group=`daily`、mode=`normal`、phase=`afterhours`、trade_day=true。运行恢复了runtime-data中76份facts；分组receipt仅包含U03/U04/U05/U07/U10，五单元均status=success，fact_date=2026-12-25；日志没有U26/U28条目。
