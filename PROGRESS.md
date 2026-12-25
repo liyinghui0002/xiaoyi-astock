@@ -861,3 +861,26 @@
 - #77状态：branch_candidate + ci_pass；生产runtime-data receipt与下一workflow restore为WAITING_RECEIPT。next_check_at=下一次自然生产workflow完成后，回读runtime-data是否出现cases.jsonl及后续workflow restore后的同case key/revision；fallback_route=若自然U26无新案例则保持等待并继续#78供应商单位契约，不手工写runtime-data、不触发生产组。
 - current_task：U28 10:47 watchdog迟到回执（WAITING_RECEIPT）；next_task：10:50回读U28；随后在U26有自然新案例时验收cases.jsonl跨workflow恢复；waiting_tasks：U28自然业务receipt/快照/restore、#76 stale-input接受标准、#77生产cases.jsonl生成及恢复；blocked_owner_actions：目前无，合并和生产配置仍需独立审查/授权。
 - 边界：未写runtime-data、未手动触发生产、未修改cron/策略/Secret/通知，未访问U08私有数据。
+
+
+
+## 2026-12-25 10:44｜U28自然调度复核与afterhours第二轮补强
+
+### U28自然调度回执（10:40预约任务）
+- Automation run `d7bf3826-b494-832c-9138-5997eeec1e68` completed。
+- 10:25 schedule未发现Run；10:27 watchdog未发现Run；10:47 watchdog当时尚未到检查时间。
+- 最近schedule仍为08:32 Run `51694664167` / Job `159801284520` SUCCESS，但业务receipt为watchdog/skipped、catchup_plan=[]、receipts=[]；当天业务快照新增行数0，U28最新有效业务输出仍为2026-12-24。
+- 不能把workflow SUCCESS当作U28业务成功。下一检查点10:47 watchdog；10:50自动化回读。等待不阻塞PR76/79及PR78独立工作。
+
+### PR #76/#79 afterhours source lineage再补强
+- 自动化审查发现两项额外缺口：U27是否实际写出stale_input=true；U27章节source unit/run_id是否与当下真实latest.json一致。
+- PR #76最新HEAD `c847d8a4b94438cd47b0eca3c5c69cb68f91ac5b`：增加source latest交叉核验（published_at/data_date/fact_date/run_id）、路径边界和stale_input状态一致性；新增“旧来源明确stale_input=true但不伪装新鲜”及“来源latest run_id不匹配必须失败”两项测试。Run `51711497234` / Job `159856497044` SUCCESS，76 tests OK。
+- PR #79最新HEAD `e0dd55141580be47be028c90069684dd2e06f52e`：同步同一校验并保留G3 consumed_facts/error_type/error_frame字段。Run `51711502377` / Job `159856514160` SUCCESS，76 tests OK。
+- 明确业务口径：U27可发布包含陈旧/未知来源的简报，但每个章节必须准确标记true/unknown；afterhours只在必需单元当日输出、U27自身回执/latest匹配、章节元数据与实际来源latest一致时完成。stale/unknown不会被标成fresh；如后续业务要求“陈旧输入阻止发布”，需另立明确策略，不在本轮擅自阻断。
+- PR #76/#79仍Open/未合并；CI通过不代表生产afterhours真实receipt或runtime-data跨workflow恢复已验证。
+
+### 当前总览
+- #76 76/76；#77 63/63；#78 75/75；#79 76/76。分支测试集有重叠，不相加为独立覆盖数。
+- #77真实生产runtime-data cases.jsonl和下一workflow恢复仍待自然回执。
+- #78腾讯minute/query目前只有茅台单只单时点样本支持手数×100，科创板/深市跨板块对账仍待。
+- README/PROGRESS已同步并回读。
