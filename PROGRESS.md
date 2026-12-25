@@ -1156,7 +1156,7 @@
 
 ## 2026-12-26｜Watchdog分组回执完整性与可选live smoke隔离（PR #122候选）
 - 从当前main刷新独立整合分支；合并PR #89的分组完整性/U14优先顺序逻辑，但明确剔除15:45 cron；吸收PR #96可选全公开单元live smoke与POOL_TEST恢复机制。
-- 普通watchdog组现在按预期公开单元success/skipped回执判定完整；afterhours/prelayout沿用原严格验收；daily/prelayout缺可信U14同日来源时间时先尽力运行U14，再继续独立消费者；失败不阻断后续单元。
+- 普通watchdog组现在按预期公开单元success/partial/skipped终态回执，partial保留质量警告但不触发反复重跑判定完整；afterhours/prelayout沿用原严格验收；daily/prelayout缺可信U14同日来源时间时先尽力运行U14，再继续独立消费者；失败不阻断后续单元。
 - `--group all`normal模式在ensure_dirs前拒绝；可选全公开单元烟测仅test/POOL_TEST/无U08，且不成为普通test/开发门槛。
 - 两个临时live-observation workflow改为checkout自身workflow ref；仅更新测试路径，不改变其既有schedule。
 - **明确未纳入**：PR #89/#111的15:45生产cron；未改生产调度、Secret、Runner权限、策略参数。
