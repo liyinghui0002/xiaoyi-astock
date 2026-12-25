@@ -1,7 +1,6 @@
 """U15 盘前外部市场回顾单元（v2 重建版）。"""
 from __future__ import annotations
 
-from datetime import date
 from typing import Any
 
 from core import calendar, sources
