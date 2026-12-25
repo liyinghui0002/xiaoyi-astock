@@ -231,3 +231,7 @@ G1 调度/单元清单、G2 回执 liveness、G3 事实血缘与质量、G4 学�
 - PR #77代码检查确认生产cases.jsonl白名单、无新案例时touch空文件、test模式隔离cases.test.jsonl；临时git snapshot/restore测试不能替代生产生成与下一自然workflow restore。
 - PR #78仍仅有样本级Tencent手×100假设和provider-specific资金流估算；未形成跨板块单位契约，资金流不冒充真实主力账户净流。
 - 安全边界不变：无手动dispatch/rerun、无合并、无生产配置/策略/Secret/权限/通知变更、无runtime-data写入、无U08访问。
+
+
+### 18:09 +08｜Review计数更正
+- PR #76 review `6506562521`已由GitHub Review API回读为 `COMMENTED`（review ID `PRR_kwDOWb5OA88AAAABg9JD2Q`，2026-12-25T10:08:36Z），不是“正式Review=0”。#76当前有一条COMMENTED审查，尚无APPROVED；#77/#78/#79本轮仍未见正式Review。四条PR仍Open/未合并。
