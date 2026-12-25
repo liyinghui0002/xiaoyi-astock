@@ -8,11 +8,26 @@
   "timezone": "Asia/Shanghai",
   "source": {
     "primary": "official exchange notices",
-    "verified_against": [
-      "SSE 2027 holiday notice, 2026-12-23",
-      "BSE 2027 holiday notice, 2026-12-23"
+    "official_notices": [
+      {
+        "exchange": "SSE",
+        "notice": "上证函〔2026〕4229号",
+        "url": "https://www.sse.com.cn/disclosure/announcement/general/c/c_20261223_10841920.shtml"
+      },
+      {
+        "exchange": "BSE",
+        "notice": "北证公告〔2026〕52号",
+        "url": "https://www.bse.cn/important_news/200030305.html"
+      }
     ],
-    "note": "SZSE 2027 notice not independently located during this pass; dates align with SSE/BSE notice. Confirm against SZSE before changing any differing date."
+    "secondary_crosscheck": [
+      {
+        "exchange": "SZSE",
+        "notice": "深证会〔2026〕492号",
+        "url": "https://stcn.com/xinpi/jg-detail.html?id=10140063"
+      }
+    ],
+    "note": "沪深北三所2027休市日期一致；上交所、北交所使用官方公告链接，深交所公告内容/文号由证券时报转载交叉核对，深交所官方详情页链接本轮未单独解析。"
   },
   "version": "v2026.12.26",
   "updated_at": "2026-12-26T00:00:00+08:00",
