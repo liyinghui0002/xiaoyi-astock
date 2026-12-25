@@ -958,7 +958,7 @@
 - #77 runtime-data当前仍无cases.jsonl，仅有state.sqlite。normal无新案例物化空cases.jsonl、test文件隔离及快照白名单有候选CI/临时Git测试支持，但生产生成+后续workflow真实restore未闭合。
 - #78单只茅台minute/query样本仅支持样本级手×100换算；科创板与深市样本、跨板块单位契约仍待。
 - WAITING_RECEIPT：自然schedule/watchdog 11:07复查；U26真实cases.jsonl及后续restore待自然生产运行；#78跨板块样本待取得。等待不阻塞独立任务。
-## 2026-12-25 16:20 Asia/Shanghai｜全盘断点续接与豆包T1–T5复核
+## 2026-12-25 16:27 Asia/Shanghai｜全盘断点续接与豆包T1–T5复核
 
 ### 当前基线与生产证据
 - xiaoyi-astock main：`d144bfd71369099460d3bd0bdf15070fc773aac2`；runtime-data：`6101f3f31bc1a9cd1cc5eee88bf7c8759255cd87`（2026-12-25T08:03:08Z）。
@@ -997,7 +997,7 @@
 - 安全边界：未合并PR、未改cron/策略/Secret/真实通知、未访问U08私有数据、未写生产runtime-data、未执行交易。
 
 
-## 2026-12-25 16:35｜PR #78供应商成交量单位契约独立审查
+## 2026-12-25 16:29｜PR #78供应商成交量单位契约独立审查
 
 - 当前PR #78分支 `gpt/u13-u14-current-main-20261225`：`core/sources.py` blob `ae4f0f33d5bca6827bedcbd54c84fe2d890dd516`；`units/u13_fund_flow.py` blob `2944c6b1fa2d8558ca976b620b89eab93c5aaff4`。
 - Tencent `tencent_minute()`将原始p[2]/p[3]写为cum_volume/cum_amount但没有单位元数据；U13 VWAP helper对所有证券固定乘100，且50% outlier guard仅能挡明显失真，不能证明供应商单位正确。
@@ -1007,7 +1007,7 @@
 - current_task=U28自然receipt WAITING_RECEIPT；next_task=#77生产cases.jsonl/restore闭环并跟进#78单位补证；waiting_tasks=U28 receipt/行数/restore、U26 cases/restore、#78跨板块单位、#76/#79 afterhours生产receipt；blocked_owner_actions=无即时用户操作。
 
 
-## 2026-12-25 16:45｜U26生产持久化与自然afterhours调度分层复核
+## 2026-12-25 16:31｜U26生产持久化与自然afterhours调度分层复核
 
 - 当前main的`ci/snapshot.py`未把U26 `cases.jsonl`加入allowlist；PR #77候选新增`EXTRA_UNIT_FILES`并覆盖production/test/U08隔离，66 tests PASS，但尚未合并。
 - 当前main `ci/run_group.py`将U26放在`afterhours`组；workflow 15:10（UTC 07:10）自然schedule今日未出现在schedule runs列表。今日可见自然schedule runs仅08:32、14:54、15:04、15:40、16:02（北京时间）；10:25 prelayout、10:27/10:47 watchdog、15:10 afterhours均无对应Run。15:06 watchdog的catchup_plan仅[daily,close]；16:02的延迟schedule实际解析为close组，仅U14/U21成功，无U26 receipt。
