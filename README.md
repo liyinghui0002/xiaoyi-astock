@@ -56,7 +56,8 @@ python3 -m cli recover u05_ecosystem
 
 建设进度见 `PROGRESS.md`（实时更新）。已知问题与治理规则见 `ERRORS.md`。
 
-- **2026-12-25 Issue #74 复核**：二次复核报告与D1–D9/N1–N6维修路线见 [`docs/self_learning/2026-12-25-issue74-readonly-audit-and-parallel-repair.md`](docs/self_learning/2026-12-25-issue74-readonly-audit-and-parallel-repair.md)。当前重点PR均基于旧main，需追平当前main并重新验证；候选分支不代表main生产上线。
+- **2026-12-25 Issue #74 当前状态**：复核报告与D1–D9/N1–N6维修路线见 [Issue #74独立复核报告](docs/self_learning/2026-12-25-issue74-readonly-audit-and-parallel-repair.md)。当前main为 `d144bfd71369099460d3bd0bdf15070fc773aac2`；PR #76/#77/#78/#79均以该main为base、0 behind、mergeable=true、Open/未合并；各自精确HEAD CI已通过70/60/75/60项测试（共265项）。#76仍需补receipt.run_id与latest.run_id绑定及U27逐章节新鲜度；#77需生产cases.jsonl跨workflow恢复回执；#78需腾讯成交量单位契约/独立样本对账；#79需生产facts消费回执。CI通过不等于生产验收或PR合并。
+- **执行接力规则**：等待自然调度、CI、Review或外部回执时，登记 `WAITING_RECEIPT/next_check_at/fallback_route`，同时继续不依赖该回执的独立任务；回执到达后核验精确run/job/steps/logs与revision，更新原任务，再执行预先登记的next_action。预约不是任务完成，也不能成为停工理由。
 
 
 ## U28 低位反复异动与资金预布局观察（研究版）
