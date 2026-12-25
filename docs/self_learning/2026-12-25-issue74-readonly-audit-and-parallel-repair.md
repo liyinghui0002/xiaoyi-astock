@@ -527,3 +527,11 @@ runtime-data的16:53 U14失败receipt当前main只提供error文本/traceback，
 ### E-55运行证据补充（Actions原始Job日志回读）
 - 对应自然schedule Run `51758557429` / Job `160008064950`，workflow job日志实际执行`ci/snapshot.py restore`成功（facts解压76份），随后`EVENT_SCHEDULE=5 2,3,5,6 * * 1-5`、`IN_GROUP`为空，由SCHEDULE_MAP映射为intraday；U14于16:54:05 +08失败，最终summary仍为group=intraday，snapshot save步骤随后启动。日志原文确认U14错误为JSONDecodeError，非仅runtime-data二次摘要。
 - 该Run整体结论success只表示workflow步骤正常完成；业务receipt中U14 failed，不能把Actions绿色Run等同于U14业务成功。
+
+
+## 2026-12-25 19:27 +08｜第二次预约watchdog回执复核
+
+- 19:27:01、19:27:15、19:27:30 +08多次回读Actions `event=schedule`最新100条，最新仍为Run `51761559724`（17:16:49 +08）；未出现19:27 watchdog自然Run，也没有新的runtime-data快照提交，HEAD仍为`930048a99ba263db0087b4a24e10429717968d7f`。
+- 预约只读复核自动化仍为enabled/active，next显示19:27，但截至19:27:30 last_run/latest_result仍为null；不能将预约设置本身当成已执行回执。
+- runtime-data日志目录仍只有9份当日组日志：premarket、auction、intraday、close、daily、prelayout和3份watchdog；没有`ci_afterhours_*.json`。U26正式目录仍只有state.sqlite，没有cases.jsonl。
+- 状态保持`SCHEDULE_EVENT_NOT_OBSERVED / ROOT_CAUSE_UNKNOWN`。本次只记录观测窗口，不推断GitHub具体丢弃原因；不手动dispatch、不改cron/Secret/生产配置。下一次继续利用后续自然事件或下一预约复核，同时不阻塞T1/T2/T4/T5其他工作。
