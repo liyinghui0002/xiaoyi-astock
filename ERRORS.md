@@ -551,3 +551,12 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - **修复**：按`payload.fact_date → payload.fact_ref.data_date → payload.data_date`回退；若fact_date已知且早于当天，优先标记stale；只有无法判断日期时才标unknown。简报将fresh与stale/unknown来源分区，保留所有来源、不改业务评分。
 - **验证**：PR #105 HEAD `34f2a6531a233c729dba6a4ab16ebe46433b8963`，Run `51818493691` / Job `160199707120` SUCCESS，190 tests / OK；合并commit `0faaca7319400d21ffa2e3a41d4fdad78d21396d`。
 - **防复发**：发布时点、数据日期、事实日期必须分开；事实日期优先使用显式fact reference；未知元数据不得覆盖已知过期事实。fresh/stale/unknown只是展示分类，不应变成新的全局门禁。
+
+
+## E-117｜U26同一轮多个历史输出重复沉淀相同案例key（2026-12-26，PR #108候选）
+- **现象**：正式runtime-data `cases.jsonl`曾回读30行/26个唯一key，存在4条重复历史行。
+- **根因**：U26只在加载持久化历史时初始化`done`；本轮扫描多个history events时，append新key后未更新本轮seen集合。
+- **修复**：使用`seen=set(done)`；每次新案例加入new_cases后立即更新seen；不把本轮key写入done，避免`library_total=len(done)+len(new_cases)`双计。
+- **验证**：PR #108基于当前main，精确代码/测试HEAD `eb90fa32b2fa42f4576d85295a03544e7d5a7518`，Run `51819071530` / Job `160201518054` SUCCESS，191 tests / OK。
+- **边界**：既有生产重复历史行不回写/删除；test仍使用独立cases.test.jsonl；不改案例身份、评分、收益逻辑、策略或U08私有数据。合并后需观察下一次normal U26运行是否不再新增重复。
+- **防复发**：批量去重必须区分持久化集合与本轮seen集合；append/emit新key后立即更新seen，并同时核对JSONL行数、唯一key数和coverage计数。

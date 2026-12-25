@@ -29,6 +29,8 @@ on:
       - "tests/test_replay_evidence_temporal_integrity.py"
       - "tests/test_u13_fund_flow_windows.py"
       - "tests/test_synchronized_unit_replay.py"
+      - "units/u26_learning.py"
+      - "tests/test_u26_case_file_isolation.py"
       - "tests/test_snapshot_stage.py"
       - "ci/snapshot.py"
       - "ci/receipt_progress.py"
