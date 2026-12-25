@@ -1056,3 +1056,10 @@
 - 机器核对日历数据：243个交易日、18个工作日节假日；0重复日期、0周末交易日、0个workday_closed日期误入trading_days。
 - 最新精确代码/测试/日历HEAD：`21916d0fae0d44d13ab72b3db58c7aff3223c96e`；Actions Run `51817350812` / Job `160196035002` SUCCESS，188 tests / OK。
 - PR #104仍Open、未合并；周末U15调度和30分钟公告监测工作流尚未在main生效。
+
+
+## 2026-12-26｜PR #104 已合并并回读验证
+- PR #104 已合并至main，merge commit：`918bfff35f4e942ac54b4b72c2cd5100e1326909`；main当前HEAD以GitHub回读为准。
+- 最终功能/数据HEAD `21916d0fae0d44d13ab72b3db58c7aff3223c96e`，Run `51817350812` / Job `160196035002` SUCCESS，188 tests / OK；合并前最新PR HEAD `df2fade8caf956ef797a5392a5726511bc1ec6a5` 的Run `51817460325` / Job `160196384187` SUCCESS，188 tests / OK。
+- 已回读main确认：统一时间接口、U15周末global_collect、公告监测workflow、2027日历和unknown不触发全局闭市保护均已进入main。
+- 周末U15 cron与30分钟公告监测已进入默认分支；首次生产schedule/monitor运行回执尚待实际触发，不把配置存在等同运行成功。
