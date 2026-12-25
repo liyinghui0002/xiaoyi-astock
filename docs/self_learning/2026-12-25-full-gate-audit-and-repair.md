@@ -81,3 +81,10 @@ PROGRESS/README/deployment包含不同日期的历史规则、自动schedule待�
 - 修复：参数解析后、ensure_dirs/任何单元启动前，拒绝normal + --force；force仅允许mode=test。normal生产日历与单元时段保护不可被调试参数绕过。
 - 回归：新增normal+force在创建目录前被拒绝的测试；现有test闭市可运行、normal闭市保护继续保留。
 - 状态：PR #97候选，待新精确HEAD CI；未合并。
+
+
+### 2026-12-25 GATE-001/003/009最终代码与测试回执
+- 代码/测试/工作流HEAD dcf1d2075af34ec9d6db210226746bec95e63b77；Actions Run 51803967585 / Job 160153384347，event=pull_request，unit-tests SUCCESS，所有可见steps SUCCESS。
+- 覆盖改动：非交易日test继续执行；normal闭市仍保护；normal+force在ensure_dirs前拒绝；workflow_dispatch test跳过runtime-data restore/save与main报告提交；watchdog注释纠正同平台残余风险。
+- unittest discover执行成功；API未暴露测试数量，故不编造总数。
+- PR #97仍Open/未合并；本回执只证明该HEAD的自动测试，不证明生产自然schedule、真实行情或afterhours成功。
