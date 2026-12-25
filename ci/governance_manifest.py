@@ -179,12 +179,20 @@ def build_manifest(root: Path = ROOT) -> dict[str, Any]:
     for uid in sorted(registry_ids):
         cls = UNITS[uid]
         number = re.match(r"u(\d+)_", uid)
+        unit_number = int(number.group(1)) if number else None
+        planned_id = next((
+            key for key in PLANNED
+            if unit_number is not None
+            and (match := re.match(r"u(\d+)_", key))
+            and int(match.group(1)) == unit_number
+        ), uid)
         units.append({
             "unit_id": uid,
-            "unit_number": int(number.group(1)) if number else None,
+            "unit_number": unit_number,
             "class_name": cls.__name__,
             "name": getattr(cls, "name", ""),
-            "planned_description": PLANNED.get(uid) or next((desc for key, desc in PLANNED.items()\n                if re.match(r"u(\d+)_", key) and number and int(re.match(r"u(\d+)_", key).group(1)) == int(number.group(1))), ""),\n            "planned_unit_id": next((key for key in PLANNED\n                if re.match(r"u(\d+)_", key) and number and int(re.match(r"u(\d+)_", key).group(1)) == int(number.group(1))), uid),
+            "planned_description": PLANNED.get(uid) or PLANNED.get(planned_id, ""),
+            "planned_unit_id": planned_id,
             "cycle": getattr(cls, "cycle", "unknown"),
             "uses_facts": list(getattr(cls, "uses_facts", ()) or ()),
             "rule_version": getattr(cls, "rule_version", "unknown"),
@@ -194,7 +202,6 @@ def build_manifest(root: Path = ROOT) -> dict[str, Any]:
             "research": uid == "u28_pre_layout",
             "snapshot_extra_files": list(extra_unit_files.get(uid, ())),
         })
-
     issues = audit_consistency(
         registry_ids=registry_ids,
         groups=groups,
