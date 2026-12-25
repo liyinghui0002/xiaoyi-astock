@@ -274,3 +274,9 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - 只为main已有的逐单元失败隔离契约增加四项专项测试，不改Runner业务实现或生产调度；精确HEAD CI待回执。
 
 - PR #112 merge `9f75404fd7400184a22222dd63ce7e0123ca9467`；精确HEAD `ae8e8abbcb1c82e98fefd5843a72fe5efbddb6db` Run `51819382704` / Job `160202504350`：195 tests / OK；仅补Runner逐单元隔离测试，不改生产实现。
+
+
+### 2026-12-26 全小艺模式多线并行状态
+- 本轮复核发现U27/U26/Runner/Governance存在重复PR，已保留唯一刷新分支：#105/#108/#112合并，#90/#98/#99/#109关闭duplicate。
+- 当前未完成线：#110 G1/G2需非阻塞观察和刷新；#89/#96共享Runner入口；#94公共池净化未接入publish；#95依赖#94；#67通知worker缺少统一发送时段保护且保持default-off。
+- 15:45生产cron候选#89/#111未经用户明确批准，不合并/不启用。详见`docs/self_learning/2026-12-26-current-main-parallel-workstream-ledger.md`。
