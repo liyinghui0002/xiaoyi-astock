@@ -459,3 +459,13 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - runtime-data HEAD仍为 `930048a99ba263db0087b4a24e10429717968d7f`。U26 latest/events仍为12-24 run `u26_learning-20261224224847-24fc85`、new_cases=15；state.sqlite存在，生产cases.jsonl不存在。
 - U14 market_feed已于16:02:57 +08产出当日数据（run `u14_market_feed-20261225160210-2c7b26`，5584 symbols，quality=ok）；U22/U23/U26/U27仍指向12-24 22:48附近，缺少12-25 afterhours消费者回执。没有U26新生产cases文件，下一workflow restore无对象可验，WAITING/NOT_TESTABLE，不判成功或失败。
 - 不推断quota/权限/平台根因；不手动dispatch/rerun、不合并、不改生产cron/策略/Secret/权限/通知、不访问U08。
+
+
+## 2026-12-25 18:29 +08｜PR #76–#79四项独立审查意见候选修复回执
+
+本轮在四条候选分支补齐修复和负例，均已精确HEAD CI成功；PR仍Open/未合并，Review均为COMMENTED、无APPROVED：
+- #76 U14 producer receipt/latest/fact当日质量校验 + U22/U23/U26/U27消费者与U27简报来源新鲜度：HEAD `598a395bb2cacd2600333ddc7e2a7ca0202c4d8f`，Run `51770462504` / Job `160046349802`，79 tests OK。
+- #77 snapshot拒绝symlinked units根目录/单元目录/白名单文件并限制resolve在单元目录，补U26指向U08私有文件/目录负例：HEAD `31cdf2481378c2fe67e2b9ae6c8a981835bb8fbf`，Run `51769931907` / Job `160044591214`，68 tests OK。
+- #78 强制provider/source/amount_unit/flow_definition契约，跨供应商/单位/定义窗口标mixed_provider_contract，Sina未知单位标unit_unverified并不输出净额；HEAD `cb3df6396ab5af614e0655ca333cd6f0d9751a7a`，Run `51770063991` / Job `160045017053`，81 tests OK。中间HEAD曾因旧fixture缺字段失败，修正fixture后新HEAD成功，保留失败记录。
+- #79 run_group构造/关闭异常统一结构化error_type/error_frame，cleanup错误不覆盖primary，补constructor/close/双异常负例：HEAD `b4ce65f1f345d6b5a5c08e8b520a9e638ca0996e`，Run `51770150081` / Job `160045309849`，79 tests OK。
+- 四条PR最终均Open、非Draft、未合并、mergeable=true；COMMENTED不是APPROVED。候选CI不代表main生产上线。U26真实生产cases.jsonl和下一workflow restore仍待自然回执。
