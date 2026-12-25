@@ -932,3 +932,9 @@
 - PR #89精确HEAD `fadd15b5dba20f75c855b344968dd66557bab76d`；Run `51791787146` / Job `160114597420` SUCCESS，实际checkout与HEAD一致，日志确认150/150 tests OK。
 - 新增回归覆盖组内partial/missing、watchdog多组分别验收、afterhours严格新鲜输出、盘中失败节流、U14 source_timestamp/date_basis、U14失败不阻断后续单元及U08排除。
 - 状态：EXACT_HEAD_CI_PASS / OPEN_NOT_MERGED / WAITING_INDEPENDENT_REVIEW；PR #64/#81保留历史，不机械合并。未改cron/策略/生产配置。
+
+
+### 2026-12-25｜PR #89 watchdog补充负例回归与最新精确HEAD
+- 在原150项回归基础上补充U14 stale/failed回执触发重采，以及weekly等无关组不注入U14两项测试。
+- 最新代码/测试HEAD `74339ee4c86107656059566bbea898a53fc1a906`；Run `51792791802` / Job `160117826726` SUCCESS，152/152 tests OK。
+- 状态：EXACT_HEAD_CI_PASS / OPEN_NOT_MERGED / WAITING_INDEPENDENT_REVIEW；仍不改cron/业务阈值/交易决策/U08。
