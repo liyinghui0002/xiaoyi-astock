@@ -1145,7 +1145,7 @@
 - 前一版HEAD 42934c30的211 tests通过，但未覆盖calendar override；override-aware代码/测试HEAD `e378aa0c1ad3d2030c4919a9ce6b5b3d82c16b0a`，Run `51823848233` / Job `160216779112` SUCCESS，217 tests / OK。已由PR #118合并main（merge `9fe93d02fa8c2c34e2ad773f29f2f5aa7766befd`）；PR #117旧候选已关闭；PR #118为实际合并PR。自然runtime-data跨日保留回读待下一个自然save/restore周期验证。
 
 
-## 2026-12-26｜G1/G2只读治理观测与跨日回执账本候选（刷新main）
+## 2026-12-26｜G1/G2只读治理观测与跨日回执账本已合入main（非阻断）
 - G1从registry、GROUPS、SCHEDULE_MAP、workflow、snapshot白名单和文档派生只读manifest并检查一致性；所有审计步骤continue-on-error，告警不阻断任何单元。
 - G2治理摘要读取runtime-data中最近14个A股交易日的normal-mode回执及期间周末/节假日回执，输出统一状态、按日/分组统计、错误类别、错误帧和recurrence_key；每个workflow artifact是该滚动窗口的只读快照。
 - 公开runtime-data快照在写入前净化CI回执：保留watchdog必需的group/mode/status/time、unit/run_id、coverage、consumed_fact_ids、error_present/type/frame；删除原始error/cleanup_error正文、绝对路径、任意嵌套payload和U08记录。scheduled-run artifact仅上传治理摘要，不上传raw ci_*.json。
