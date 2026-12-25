@@ -619,12 +619,16 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 
 
 ## E-125｜watchdog把不完整分组回执误认为已完成（PR #122候选）
-- **现象**：main原`catchup_plan()`对普通组只检查是否存在当天组回执；同组某个公开单元缺回执/failed/partial时，仍可能被当作已完成，watchdog不再补跑。
-- **根因**：组级工作流status=done与组内每个预期单元的业务回执完整性不是同一件事。
-- **修复候选**：逐单元核验success/partial/skipped终态回执（partial是质量警告，不是重跑门禁）；afterhours与prelayout继续使用各自严格输出验收；daily/prelayout无可信U14同日market_all来源时间时，将U14作为best-effort生产者前置，失败只留回执并继续消费者；盘中节流按最近一次尝试计算。
+
+- **现象一**：main原`catchup_plan()`对普通组只检查是否存在当天组回执；同组某个公开单元缺回执/failed时，仍可能被当作已完成，watchdog不再补跑。
+- **现象二**：候选初版虽已逐单元核验，但`ran`只在完整回执时更新；若较早一次运行完整、较晚一次运行失败/不完整，较晚尝试不会清除旧的complete记录，旧green仍可能掩盖后续部分写入。
+- **现象三**：`_group_observation_complete()`用字典推导式构造unit_id映射，重复unit_id时后者覆盖前者；若先failed后success，可能把重复/矛盾回执误判为完整。
+- **根因**：把“曾经有一次完整回执”误当成“最近一次尝试仍完整”；并且没有拒绝同组重复身份回执。
+- **修复候选**：逐单元核验success/partial/skipped终态；每个分组按最新一次尝试判定，后续failed/missing/invalid必须覆盖较早成功；重复unit_id回执直接判不完整。partial仍是带质量警告的终态，不升级为全局重跑门禁。afterhours与prelayout继续使用各自严格输出验收；U14缺可信同日market_all来源时best-effort前置，失败只留回执并继续消费者；盘中节流按最近一次尝试计算。
 - **额外隔离**：`--group all`在normal模式下于ensure_dirs前拒绝；可选全公开单元真实行情烟测只运行test模式、POOL_TEST，排除U08；只恢复market_all事实，不恢复生产数据库/共享业务输出。临时烟测workflow使用当前workflow ref，避免固定旧分支。
+- **回归测试**：新增“早先完整+后续失败必须重新补跑”“早先失败+后续完整可解除补跑”“重复unit_id不得掩盖failed”三项测试。
 - **范围控制**：不包含PR #89/#111的15:45生产cron，不修改任何cron频率、Secret、Runner权限、交易策略或生产状态。
-- **验证**：PR #122精确HEAD CI待回执；合并后如运行可选live smoke，须单独记录真实行情质量和隔离证据，不得替代普通测试。
+- **验证**：PR #122初版HEAD `91babb2b74d00c539b695039822cf7b86f70b2e9`的Run `51857126944` / Job `160323302961`为259 tests / OK；后续callee隔离HEAD `fdbad355c835b75752233323fd07ba96b172f3a7`的Run `51857464180` / Job `160324404304`为261 tests / OK。最新watchdog逻辑与新增回归代码/测试HEAD `7408ad3d10faaa9e874f2068323dad87011eea64`等待精确HEAD CI，不继承旧回执。
 
 
 ## E-126｜交易所公告监测脚本在自然schedule启动时找不到项目模块（2026-12-26）
