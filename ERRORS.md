@@ -583,3 +583,11 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - **修复**：U23/U25均按published_at比较，同一symbol只保留当月/当日最新复核结论；U23前序日基线也按data_date与published_at取最大记录。
 - **验证**：PR #114精确HEAD `ef3372f856fb7e7d563d046ea40f8dc835e2b517`，Run `51820808272` / Job `160207079493` SUCCESS，201 tests / OK；merge `1777fd78a565d1d2b9c95dfa98ebc8154b29cfef`。未修改U13/U14数据源、策略阈值、自动调权或U08私有数据。
 - **防复发**：事件流聚合必须按业务时间戳排序/比较，不依赖JSONL物理行顺序。
+
+
+## E-120｜共享池白名单helper未接入真实publish写盘且嵌套字段未净化（2026-12-26，PR #115刷新候选）
+- **现象**：旧PR #94新增`public_boxes()`和helper单测，但`core.unit.UnitBase.run()`仍调用`pool.publish()`；latest.json/events.jsonl实际发布路径未使用helper。首轮刷新只过滤顶层字段/生命周期箱，非box嵌套dict/list仍可能带出private_position/token/raw_payload；U08也缺少明确共享池排除；NaN/Infinity可写成非标准JSON。
+- **根因**：只测helper/顶层字段，没有覆盖canonical write path、所有嵌套容器、私有单元边界和JSON数值有效性。
+- **修复**：`core.pool.publish()`调用`safe_public_payload()`；lifecycle box与非box公共摘要均递归白名单；U08 publish直接拒绝但不影响单元执行；非有限数值丢弃，JSON使用`allow_nan=False`。
+- **验证**：PR #115刷新后新增latest.json/events.jsonl端到端回读、嵌套隐私字段、U08排除、U23-U25字段保留和NaN/Infinity回归；精确HEAD CI待回执。
+- **防复发**：安全净化必须覆盖canonical write path和所有嵌套dict/list；不能只测helper或顶层key；不得把U08私有持仓放进共享池；非有限数值必须拒绝。
