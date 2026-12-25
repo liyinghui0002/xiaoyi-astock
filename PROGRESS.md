@@ -1298,3 +1298,12 @@
 - 新增的坏JSON隔离测试实际执行并通过：empty response、HTML response、bounded diagnostic、content-type preservation、market_page错误schema；workflow触发路径已包含`tests/test_fetch_json_isolation.py`。
 - #78的`core/httputil.py`与#76文件完全一致；`core/sources.py`保留#76 schema guards及U13资金源适配；workflow保留#77 snapshot/receipt路径与#78 U13/U14路径。
 - #78仍Open/mergeable/未合并；Review COMMENTED、无独立APPROVED。跨板块真实供应商单位样本矩阵仍待，UNKNOWN护栏继续有效。CI不等于main生产上线或市场实测完成。
+
+
+## 2026-12-25 18:41 +08｜T1–T5共享文件整合准备核对
+
+- 与当前main `d144bfd71369099460d3bd0bdf15070fc773aac2`逐一compare：#76 ahead 32/behind 0；#77 ahead 32/behind 0；#78 ahead 25/behind 0；#79 ahead 26/behind 0。四条均Open、mergeable；仍未合并。
+- 代码共享文件已做最小同步：#76/#79的`ci/run_group.py::_afterhours_observation_complete`和`tests/test_afterhours_liveness.py`内容一致，#79额外保留G3异常血缘字段；#76/#78的`core/httputil.py`内容一致，#78的`core/sources.py`已包含#76 schema guards及U13适配；#77/#78的workflow中#78保留snapshot/receipt测试路径并叠加U13/U14与JSON隔离测试路径。
+- 剩余文档重叠：`PROGRESS.md`由#76/#77/#78/#79共同修改；`ERRORS.md`由#76/#77共同修改。它们都是各自基于同一main追加记录，不能盲目并行合并；正式集成时需按#76→#77→#78→#79顺序核对/解决同文件追加，统一进度账本由#75文档分支收尾。
+- 建议集成次序维持#76→#77→#78→#79：先P0异常隔离/afterhours验收，再U26快照持久化，再U13/U14资金事实与VWAP，再G3事实身份/消费血缘。#78和#79已同步#76/#77相应代码共享文件，但仍保留各自main-based候选，不等同已堆叠或已合并。
+- 当前所有Review可见状态仍为COMMENTED，作者为仓库所有者账号；无独立APPROVED。不得将自审评论当成外部审查或合并授权。Owner未批准前不合并。
