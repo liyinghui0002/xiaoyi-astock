@@ -6,26 +6,28 @@ from ci.governance_manifest import audit_consistency
 class GovernanceManifestTests(unittest.TestCase):
     def valid_inputs(self):
         return dict(
-            registry_ids={"u01_leader", "u08_position_t", "u28_pre_layout"},
+            registry_ids={"u01_leader", "u08_position_t", "u26_learning", "u28_pre_layout"},
             groups={
                 "daily": ["u01_leader"],
                 "private": ["u08_position_t"],
                 "prelayout": ["u28_pre_layout"],
-                "all": ["u01_leader", "u08_position_t", "u28_pre_layout"],
+                "afterhours": ["u26_learning"],
+                "all": ["u01_leader", "u08_position_t", "u26_learning", "u28_pre_layout"],
             },
             schedule_map={
                 "15 2 * * 1-5": "daily",
                 "25 2 * * 1-5": "prelayout",
+                "10 7 * * 1-5": "afterhours",
                 "7,27,47 * * * 1-5": "watchdog",
             },
             workflow_crons=[
-                "15 2 * * 1-5", "25 2 * * 1-5", "7,27,47 * * * 1-5",
+                "15 2 * * 1-5", "25 2 * * 1-5", "10 7 * * 1-5", "7,27,47 * * * 1-5",
             ],
             dispatch_groups=["daily", "prelayout", "watchdog", "all"],
             snapshot_excluded={"u08_position_t"},
             extra_unit_files={"u26_learning": ["cases.jsonl"]},
-            progress_text="u01_leader u08_position_t u28_pre_layout",
-            blueprint_text="U01 U08 U28",
+            progress_text="u01_leader u08_position_t u26_learning u28_pre_layout",
+            blueprint_text="U01 U08 U26 U28",
             watchdog_available=True,
         )
 
