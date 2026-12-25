@@ -428,3 +428,13 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - **回归测试**：`tests/test_store_raw_finding_write_count.py`覆盖首次raw返回事件ID且仅一条事件、重复raw不再计数/不重复写入。PR #85 merge `4a1172df523862d1811531ce605e71a2fe614749`；精确HEAD `62c65f27f4c6cac455308371b3eb8b770ee8b24b`，Actions Run `51788009855` / Job `160102560402` SUCCESS，141 tests OK，新增两项均执行通过。
 - **证据边界**：`written.total`统计的是SQLite新增事件，不是`cases.jsonl`文件行数。2026-12-25三轮隔离运行均为test mode，不能由此证明生产cases.jsonl跨workflow持久化；该生产验收仍独立待观察。
 - **防复发**：新增任何首次状态/事件写入逻辑时，同时断言返回ID、数据库行数、重复事件行为与运行回执计数；不能只验证SQL没有抛异常。
+
+
+## E-114｜PR #97审计回执描述与当前HEAD漂移（2026-12-26）
+
+- **现象**：PR #97正文/审计文档仍引用旧“最新代码/测试/工作流HEAD” `160f766a1558ae4633f0f18cddc610ee9c653a55`；当前PR实际head已更新为 `2c6853b5d3f89d4ffe29b8be2018289a89d306b1`。
+- **核对证据**：PR #97当前base `cedb956882df00c804315010747bc35c149584c4`，head `2c6853b5d3f89d4ffe29b8be2018289a89d306b1`；按该精确head查询到Actions Run `51810074263` / Job `160172787621`，unit-tests job及可见步骤SUCCESS。
+- **影响**：旧SHA对应的CI不能冒充当前HEAD的CI；文档状态容易让接手者误判当前代码测试关系。
+- **处置**：已确认当前HEAD有对应成功Run；仍需把PR描述/PROGRESS/ERRORS中的旧“最新HEAD”文字更新为当前精确SHA及Run。没有测试数量明细，不写测试总数。
+- **边界**：这是证据登记漂移，不等于发现当前代码回归；PR #97仍Open/unmerged，CI不证明生产自然schedule、真实行情或afterhours成功。
+- **防复发**：每次代码/测试/Workflow提交后，重新读取PR head SHA，再以该SHA查询Run/Job；同步文档后再次回读。不能复制旧回执中的“最新”标签。
