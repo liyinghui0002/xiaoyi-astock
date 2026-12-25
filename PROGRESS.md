@@ -924,3 +924,9 @@
 ### 2026-12-25｜E-103当前main刷新候选（PR #93）
 - 从旧父线PR #87移植到当前main：UnitBase在创建unit_dir/SQLite/lock之前拒绝research/unknown/shadow等未实现模式；normal/test保持可运行。
 - 回归覆盖unsupported mode不创建状态目录、normal/test正例；待精确HEAD CI。
+
+
+### 2026-12-25｜PR #93 E-103当前main刷新候选精确HEAD CI回执
+- PR #93最终代码/测试HEAD `c1a972d3bc4cd883e2ac6d7f237ab0e96cd40de0`；最终workflow HEAD `8f97210b9646b64cf0453ddb515bd09db6b9a9fc` Run `51794868655` / Job `160124427582` SUCCESS，143/143 tests OK。
+- 负例确认research/unknown/shadow在创建unit_dir/SQLite/lock前拒绝；normal/test正例通过。
+- 状态：EXACT_HEAD_CI_PASS / OPEN_NOT_MERGED / WAITING_INDEPENDENT_REVIEW；PR #87旧父线待标记duplicate关闭，历史保留。
