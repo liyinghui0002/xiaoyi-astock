@@ -957,3 +957,9 @@
 - PR #92精确HEAD `23d5f14cd98ef011023655901b5ead1d01045370`；Run `51793622463` / Job `160120471834` SUCCESS，163/163 tests OK。
 - 回归覆盖G1 manifest复用、run_id/attempt、unit mode/isolation/status、事实消费引用脱payload、异常帧路径脱敏、recurrence_key、U26案例仅计数、U27 outbox default-off、test mode跳过生产观察、CLI外部目录执行。
 - PR #92堆叠于PR #88，Open/未合并；CI通过不代表生产workflow已运行。生产摘要只在合并后normal schedule运行时产生；不触发外部通知/cron变更。
+
+
+### 2026-12-25｜G2/G4隔离边界最终精确HEAD回执
+- 最新候选HEAD `8ce11c763ec77fdee6b7844b054c5ab205eff2ae`；Run `51793729359` / Job `160120818872` SUCCESS，manifest audit、Step Summary、Artifact上传及163/163 tests均SUCCESS。
+- 新增静态回归确认scheduled-run的两个治理观察步骤均`continue-on-error: true`，且`mode=test`跳过，避免测试运行读取生产U26案例库/共享事实。
+- PR #92仍堆叠于#88、Open未合并；scheduled-run生产步骤尚未在main运行，不能声称已生成生产治理Artifact。
