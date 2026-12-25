@@ -109,3 +109,12 @@ Doubao T1–T5是独立认领范围，不与Issue #74混为一项：
 - 新HEAD：#76 43be029a4cede7e56a9150d7d17ce04092ae08c5；#77 dbe3e475bd32db514bf8d680fb3da09e0ceb625b；#78 2a5e4aa633797354c657537526df73f43b457615；#79 145edcfb55a5dc599552933960114104d22264ff。四条PR对main均0 behind、mergeable=true、仍Open/未合并。
 - 精确CI回执：#76 Run 51703689385 / Job 159830903371，70 tests OK；#77 Run 51703701847 / Job 159830944349，60 tests OK。#78 Run 51703713168、#79 Run 51703724132当时in_progress，10:10预约回读。
 - 此次只刷新分支祖先关系，不改变PR代码树、不合并PR、不改变生产配置。CI成功仍只属于分支验证，不等于main生产上线；四条PR均待独立Review与生产验收。
+
+## 12. 四条维修PR新HEAD CI全部通过
+
+- #76 HEAD 43be029a4cede7e56a9150d7d17ce04092ae08c5，Run 51703689385 / Job 159830903371，70 tests OK。
+- #77 HEAD dbe3e475bd32db514bf8d680fb3da09e0ceb625b，Run 51703701847 / Job 159830944349，60 tests OK。
+- #78 HEAD 2a5e4aa633797354c657537526df73f43b457615，Run 51703713168 / Job 159830980524，75 tests OK。
+- #79 HEAD 145edcfb55a5dc599552933960114104d22264ff，Run 51703724132 / Job 159831017319，60 tests OK。
+- 四条PR的精确HEAD均与对应CI run head_sha一致，四个job steps完整，测试输出明确为Ran N tests / OK。四条PR均0 behind当前main、mergeable=true、Open/未合并、独立Review=0。
+- 265 tests是分支候选验证，不是main生产上线；仍按#76→#77→#78→#79依赖顺序逐条审查与集成，且每次集成后重验消费者。
