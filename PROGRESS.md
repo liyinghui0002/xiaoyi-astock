@@ -51,8 +51,8 @@
 | U10 | u10_announcement | 公告/公司事件/政策情报 | ✅ v2 完成 | 新浪公告源已验证可用 |
 | U11 | u11_theme_sentiment | 题材/产业链/社会舆情 | ✅ v2 完成 | 板块热度可用；社媒待补源 |
 | U12 | u12_risk_profile | 公司历史与风险档案 | ✅ v2 完成 | |
-| U13 | u13_fund_flow | 资金行为与市场资金数据 | 🧪 PR #78候选已实现、旧HEAD 75项CI通过；#76合并后分支冲突，需追平main并复验 | 东财优先、新浪回退的供应商分类估算；缺日UNKNOWN不补0；不得视为真实主力账户资金；长期可用性与生产覆盖未验收 |
-| U14 | u14_market_feed | 公共行情采集与快照 | 🧪 PR #78候选已实现、旧HEAD 75项CI通过；#76合并后分支冲突，需追平main并复验 | 增加逐股日K轮转历史与覆盖缺口；历史回补标记public_history_reconstruction；分钟线、复权因子、ST/停复牌及全市场历史覆盖仍未验收 |
+| U13 | u13_fund_flow | 资金行为与市场资金数据 | ✅ PR #78已合并；追平后128项CI通过 | 东财优先、新浪回退的供应商分类估算；缺日UNKNOWN不补0；不得视为真实主力账户资金；长期可用性与生产覆盖未验收 |
+| U14 | u14_market_feed | 公共行情采集与快照 | ✅ PR #78已合并；追平后128项CI通过 | 增加逐股日K轮转历史与覆盖缺口；历史回补标记public_history_reconstruction；分钟线、复权因子、ST/停复牌及全市场历史覆盖仍未验收 |
 | U15 | u15_premarket | 盘前外部市场回顾 | ✅ v2 完成 | 外盘源（sina gb_*）已验证 |
 | U16 | u16_warmup | 交易日预热 | ✅ v2 完成 | |
 | U17 | u17_auction | 集合竞价观察 | ✅ v2 完成 | |
@@ -583,7 +583,7 @@
 
 - **PR #76已合并main**：merge commit `54c78a154a135ad7b135168c9a7794a649bb9eff`；PR最终HEAD `8ed7fbd08d8e2adbb924606fb374383a910bdef6`；合并前精确CI Run `51691205903` / Job `159789806734` SUCCESS，日志确认70 tests。该变更包含JSON/响应schema异常隔离、afterhours消费者当日输出验收与路径安全检查。
 - **PR #77**：U26案例持久化与回执驱动候选；旧HEAD `31cdf2481378c2fe67e2b9ae6c8a981835bb8fbf` 的Run `51691083108` / Job `159789402749` 为60 tests SUCCESS。#76合并后GitHub回报mergeable=false，旧HEAD尚未追平main，不能沿用旧CI作为新HEAD验收。
-- **PR #78**：U13/U14资金事实与行情/VWAP候选；旧HEAD `d9e6c5e6a76b271b250cd71b0e3f6bf7b27cdf11` 的Run `51691642217` / Job `159791241585` 为75 tests SUCCESS。当前分支与main冲突，需保留#76数据源适配器修复后追平并重跑。
+- **PR #78**：U13/U14资金事实与行情/VWAP候选；旧HEAD `d9e6c5e6a76b271b250cd71b0e3f6bf7b27cdf11` 的Run `51691642217` / Job `159791241585` 为75 tests SUCCESS。当时分支尚未追平main；后续已安全追平、重跑并合并，见下方最终回执。
 - **PR #79**：G3事实身份、消费血缘与错误回执候选；旧HEAD `b5c25410491ae70e03e0c6e0407be3e704ed5c08` 的Run `51691876791` / Job `159792021157` 为60 tests SUCCESS。当前分支与main冲突，需保留#76 afterhours/run_group实现及#78蓝图改动后追平并重跑。
 - **PR #75**：README/PROGRESS/学习文档同步PR当前也与main冲突；本轮已直接将最新整合事实写入main的README与本文件，后续需整理PR分支，避免重复覆盖或重复合并。
 - **生产验证边界**：查询merge SHA `54c78a154a135ad7b135168c9a7794a649bb9eff` 未发现对应Actions workflow run；CI通过和代码合并均不等同真实afterhours生产回执。
@@ -678,3 +678,14 @@
 - 代码/测试HEAD：`5b0f2a6ca190d4fb34030b85a09c9a21dd68bf81`；Actions Run `51691642217` / Job `159791241585` SUCCESS，日志回读 `Ran 75 tests`，未出现FAILED，check-run head_sha精确匹配。
 - 该测试覆盖U13资金事实/窗口、U14逐股日K、VWAP proxy_outlier、P0 sources schema guards和现有回放测试。
 - 仍待独立Review与生产覆盖/供应商长期可用性验收；不把研究回补写成历史系统当时已消费。
+
+
+---
+
+## PR #78｜U13/U14资金事实与行情/VWAP护栏已合并（2026-12-25）
+
+- **追平方式**：基于当时main `97c4c307d79c2c7831b3477ed6a3b618d19048c9`创建双亲merge commit，保留PR原HEAD `d9e6c5e6a76b271b250cd71b0e3f6bf7b27cdf11`历史；未强制推送。合并前比较确认PR分支相对main 0 behind。
+- **最终HEAD**：`3e75ccf90d8db7a9033fd8e1e96fe61716fa6824`；Actions Run `51784810160` / Job `160092388989` SUCCESS，日志回读 `Ran 128 tests` / `OK`。
+- **main合并提交**：`57c056cda7832fe6fb3a9f54957cc0026d727194`，GitHub返回merged=true。
+- **业务边界**：U13为供应商分类估算，不是真实机构/主力账户净流；缺失交易日保持UNKNOWN。U14逐股日K轮转不等于全市场历史横截面完整；分钟线、复权、ST/停复牌和完整universe仍有缺口。VWAP异常值标记proxy_outlier，不猜测成交量单位。
+- **生产边界**：CI通过不代表供应商长期可用、全市场覆盖或生产数据持续性已验收；不改策略评分/买卖决策/调度/Secret/通知/U08私有数据。
