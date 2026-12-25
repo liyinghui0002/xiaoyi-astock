@@ -171,7 +171,7 @@ main ci/run_group.py catchup_plan()明确auction补跑窗口为09:20–09:40。0
 - current_task=U28 10:47 watchdog回执；next_task=10:50回读，之后等待自然U26新案例并验证restore；waiting_tasks=U28 receipt、#76 freshness契约、#77生产cases.jsonl及restore；blocked_owner_actions=目前无，生产合并/配置仍需审批。
 
 
-## 2026-12-25 16:20｜小艺工作模式：全盘断点复核与跨系统经验
+## 2026-12-25 16:27｜小艺工作模式：全盘断点复核与跨系统经验
 
 ### 复核证据
 - 当前小艺main `d144bfd71369099460d3bd0bdf15070fc773aac2`；runtime-data `6101f3f31bc1a9cd1cc5eee88bf7c8759255cd87`；schedule Run `51751870745` / Job `159986407216`实际checkout SHA与workflow head均为`d144bfd71369099460d3bd0bdf15070fc773aac2`。
@@ -201,7 +201,7 @@ main ci/run_group.py catchup_plan()明确auction补跑窗口为09:20–09:40。0
 - 全局学习：以ai-cloud-workstation当前main `5dc0ac3bf0de3d886be9a0e222620332af6e3414`为准，canonical task index仍是12-24快照且inventory_complete=false；PR #105/#114为旧候选，优先审查当前#137/#139/#150/#151的依赖和最新SHA。
 
 
-## 2026-12-25 16:35｜供应商单位契约审查经验
+## 2026-12-25 16:29｜供应商单位契约审查经验
 
 - 复核PR #78发现source adapter将Tencent minute/query原始累计量/累计额直接输出，未附单位元数据；消费者U13对所有证券固定乘100计算VWAP。
 - 单样本价量自洽只能支持该证券/该时点假设，不能证明全市场单位契约。偏差阈值是异常检测，不是单位验证；单位未知必须保留UNKNOWN，不能靠阈值自动推断。
@@ -209,7 +209,7 @@ main ci/run_group.py catchup_plan()明确auction补跑窗口为09:20–09:40。0
 - 已将具体发现和最小修复建议写入PR #78评论；本轮只审查，不改供应商代码、阈值或交易策略。
 
 
-## 2026-12-25 16:45｜U26持久化链路的双根因区分
+## 2026-12-25 16:31｜U26持久化链路的双根因区分
 
 - U26生产cases.jsonl缺失不能只归因于snapshot.py：需同时核对单元是否自然执行、是否在执行前触碰/创建文件、snapshot allowlist是否包含该文件、runtime-data commit是否包含、下一workflow是否真实restore。
 - 今日workflow runs中没有15:10 afterhours事件；15:06 watchdog catchup只含daily/close，16:02 delayed schedule实际解析为close，故U26没有业务receipt。与此同时main snapshot allowlist也不包含cases.jsonl，PR #77候选才补入该路径。
