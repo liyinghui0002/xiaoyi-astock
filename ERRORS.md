@@ -354,7 +354,7 @@
 - **根因**：PR分支快照与main持续推进不同步；同步责任被错误地当成额外确认事项，而非每次实质变更的完成步骤。
 - **处置**：已将PR #76精确合并SHA、合并前70项CI回执、#77/#78/#79旧HEAD测试证据及冲突状态写入main的README.md与PROGRESS.md；不把旧HEAD测试冒充追平后的新HEAD验证。
 - **防复发规则**：每次实质代码/PR状态变化，自动执行“查当前main与所有相关PR → 更新README总览/PROGRESS/ERRORS及必要学习案例 → 回读Blob SHA核对”；分支冲突时仍先同步权威main状态，再继续处理冲突，不反复询问用户是否需要常规同步。
-- **当前未完成**：#77已追平、96项CI通过并合并；#78/#79/#75仍需逐项追平与复验；#76真实afterhours生产回执及U26正式cases.jsonl跨workflow生产回读仍待自然运行。不得将文档同步完成表述为PR整合或生产验收完成。
+- **当前未完成**：#77已追平、96项CI通过并合并；#78已追平、128项CI通过并合并；#79/#75仍需逐项追平与复验；#76真实afterhours生产回执及U26正式cases.jsonl跨workflow生产回读仍待自然运行。不得将文档同步完成表述为PR整合或生产验收完成。
 
 
 ## E-106：U26 正式案例 JSONL 未纳入 runtime-data 快照白名单（2026-12-24）
@@ -386,3 +386,12 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - 追平后HEAD `b0fada58141de0e8885860d07902ee103535a41c`；CI Run `51784604780` / Job `160091723886` SUCCESS，96 tests OK。
 - PR #77 mergeable=true后按用户既有授权合并；merge commit `9daf4b56eee4495f8809d3a8d62ad3cdfa94f493`。
 - 生产cases.jsonl跨workflow真实恢复仍未验收；测试成功不等于生产数据已持久化。
+
+
+### E-57执行回执补充｜PR #78安全追平与合并（2026-12-25）
+
+- PR #78分支包含P0 JSON解析隔离实现与测试，并已核对 core/httputil.py、core/sources.py、tests/test_fetch_json_isolation.py 的P0护栏与U13/U14改动同时保留。
+- 以当时main `97c4c307d79c2c7831b3477ed6a3b618d19048c9`为第一父提交、PR原HEAD `d9e6c5e6a76b271b250cd71b0e3f6bf7b27cdf11`为第二父提交创建merge commit；分支使用expected_sha保护更新，未强推。
+- 追平后HEAD `3e75ccf90d8db7a9033fd8e1e96fe61716fa6824`；Run `51784810160` / Job `160092388989` SUCCESS，128 tests OK。
+- PR #78 mergeable=true且compare为0 behind后合并；merge commit `57c056cda7832fe6fb3a9f54957cc0026d727194`。
+- 仍需真实供应商长期可用性、U13/U14生产覆盖与历史完整性验收；CI不替代生产证据。
