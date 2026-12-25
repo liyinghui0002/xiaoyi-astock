@@ -133,3 +133,14 @@ G1 调度/单元清单、G2 回执 liveness、G3 事实血缘与质量、G4 学�
 - 已修正夹具：fresh正例默认当天fact_date + stale_input=false；unknown负例显式设置UNKNOWN并验证仍可展示但验收不fresh。
 - #76新HEAD d4094c82531ef457602aba91d801db408a9edb4b / Run 51712435814 queued；#79新HEAD c449c1d513f4492f0da7aaf21f6bae8c2718e772 / Run 51712440025 queued。两个精确HEAD CI尚未完成，不提前宣称修复通过。
 - 失败后已继续修正并排队新验证；无生产配置变更、无合并、无手动生产dispatch。
+
+
+## 2026-12-25 10:52｜精确HEAD CI最终回执（修复后）
+
+- 当前PR HEAD：#76 7512d8162fe582d03c0146405ab23674fba16069；#77 b1f91a8d94faafb4bcdc4dee8243328d5afa5585；#78 ea131cb4a4fa04000ed53b6dc54ae28b0776daf1；#79 712f8ad6b57808ecd01ce2634b910ff4feaaac42。
+- 当前HEAD精确CI：#76 Run 51712453895 / Job 159859585698，76 tests OK；#77 Run 51712495191 / Job 159859715739，66 tests OK；#78 Run 51711762544 / Job 159857338518，76 tests OK；#79 Run 51712458518 / Job 159859600650，76 tests OK。各Job测试步骤及日志均回读，均Ran N tests / OK。
+- 四条PR均0 behind、mergeable=true、Open/未合并、独立Review=0。#76/#79中间一次负例测试失败已记录，根因是测试夹具；修正后当前HEAD精确CI成功。
+- #76/#79现要求U27各章节source manifest与source latest.json的published_at/data_date/fact_date/run_id逐项相等，stale_input与来源状态相符；stale/unknown可展示但不得令验收fresh。生产afterhours真实回执仍待自然运行。
+- #77 runtime-data当前仍无cases.jsonl，仅有state.sqlite。normal无新案例物化空cases.jsonl、test文件隔离及快照白名单有候选CI/临时Git测试支持，但生产生成+后续workflow真实restore未闭合。
+- #78单只茅台minute/query样本仅支持样本级手×100换算；科创板与深市样本、跨板块单位契约仍待。
+- WAITING_RECEIPT：自然schedule/watchdog 11:07复查；U26真实cases.jsonl及后续restore待自然生产运行；#78跨板块样本待取得。等待不阻塞独立任务。
