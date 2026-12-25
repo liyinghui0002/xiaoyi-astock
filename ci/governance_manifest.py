@@ -110,20 +110,20 @@ def audit_consistency(
     progress_rows = {
         int(number): unit_id.strip()
         for number, unit_id in re.findall(
-            r"^\\|\\s*U(\\d{2})\\s*\\|\\s*([^|]+)\\|",
+            r"^\|\s*U(\d{2})\s*\|\s*([^|]+)\|",
             progress_text, re.MULTILINE,
         )
     }
     planned_by_number = {}
     for planned_id in planned_ids or set():
-        match = re.match(r"u(\\d+)_", planned_id)
+        match = re.match(r"u(\d+)_", planned_id)
         if match:
             planned_by_number[int(match.group(1))] = planned_id
 
     missing_progress = []
     missing_blueprint = []
     for uid in sorted(registry_ids):
-        match = re.match(r"u(\\d+)_", uid)
+        match = re.match(r"u(\d+)_", uid)
         unit_no = int(match.group(1)) if match else None
         documented_id = progress_rows.get(unit_no) if unit_no is not None else None
         if documented_id is None:
@@ -184,7 +184,7 @@ def build_manifest(root: Path = ROOT) -> dict[str, Any]:
             "unit_number": int(number.group(1)) if number else None,
             "class_name": cls.__name__,
             "name": getattr(cls, "name", ""),
-            "planned_description": PLANNED.get(uid) or next((desc for key, desc in PLANNED.items()\n                if re.match(r"u(\\d+)_", key) and number and int(re.match(r"u(\\d+)_", key).group(1)) == int(number.group(1))), ""),\n            "planned_unit_id": next((key for key in PLANNED\n                if re.match(r"u(\\d+)_", key) and number and int(re.match(r"u(\\d+)_", key).group(1)) == int(number.group(1))), uid),
+            "planned_description": PLANNED.get(uid) or next((desc for key, desc in PLANNED.items()\n                if re.match(r"u(\d+)_", key) and number and int(re.match(r"u(\d+)_", key).group(1)) == int(number.group(1))), ""),\n            "planned_unit_id": next((key for key in PLANNED\n                if re.match(r"u(\d+)_", key) and number and int(re.match(r"u(\d+)_", key).group(1)) == int(number.group(1))), uid),
             "cycle": getattr(cls, "cycle", "unknown"),
             "uses_facts": list(getattr(cls, "uses_facts", ()) or ()),
             "rule_version": getattr(cls, "rule_version", "unknown"),
