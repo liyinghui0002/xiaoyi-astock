@@ -365,3 +365,14 @@ PR #76精确HEAD `8ed7fbd08d8e2adbb924606fb374383a910bdef6` / Run `51772715570` 
 event=schedule最新可见8条自然Run。16:54 Run `51758557429`的U14 producer失败；17:00 Run `51759454895`是daily且单元success，但不是afterhours；17:17 Run `51761559724`执行U28 prelayout success。18:49未见afterhours组Run/receipt。runtime-data HEAD `930048a99ba263db0087b4a24e10429717968d7f`：U14 latest 12-25 16:02；U22/U23/U26/U27 latest仍12-24 22:48，U27 brief仍12-24。不能将workflow成功或daily成功误判为afterhours闭环。
 
 U26 latest输出仍有15个案例统计，但正式`data/units/u26_learning/cases.jsonl`缺失，只有state.sqlite。PR #77的本地git save/clone/restore回归测试通过，但生产文件生成和后续独立workflow restore仍未发生。结论保持WAITING_PRODUCTION_RECEIPT。
+
+
+## 2026-12-25 18:54 +08｜四条候选PR共享代码文件交叉核对
+
+本轮按changed-files清单重新计算#76–#79所有文件交集，并逐个回读代码文件：
+- #76/#78：`core/httputil.py`与`tests/test_fetch_json_isolation.py`完全一致；#78的`core/sources.py`前304行与#76版本完全一致，后续仅追加Eastmoney/Sina资金流适配器（193行），保留#76 parser/schema guards。
+- #76/#79：`tests/test_afterhours_liveness.py`与`units/u27_display.py`完全一致；#79的`ci/run_group.py`保留与#76一致的`_afterhours_observation_complete`，并额外包含G3的`consumed_facts/error_type/error_frame/cleanup_error_*`字段与外围异常捕获。
+- #77/#78：#78 workflow保留#77全部测试路径，额外加入U13/U14/Eastmoney及JSON隔离测试路径；没有覆盖删除U26 snapshot/receipt测试触发项。
+- 文档重叠仍为PROGRESS（四PR）和ERRORS（#76/#77），应按#76→#77→#78→#79顺序保留追加，最后由#75统一更新总览。
+
+结论：共享代码并非全部逐字相同，但非相同部分已逐项确认是有意叠加而非互相覆盖；当前候选集成顺序可保持。该核对不等于PR已堆叠或合并；四条仍Open/未合并，独立Review和生产回执继续等待。
