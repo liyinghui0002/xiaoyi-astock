@@ -6,6 +6,7 @@ name: xiaoyi-scheduled-run
 
 on:
   schedule:
+    - cron: "0 0 * * 0,6"         # 周末08:00：U15独立外部市场快照采集，不依赖A股开市
     - cron: "40 0 * * 1-5"        # 08:40 盘前：外盘回顾+预热
     - cron: "20 1 * * 1-5"        # 09:20 集合竞价观察
     - cron: "35 1,2,3,5,6 * * 1-5" # 09:35/10:35/11:35/13:35 盘中；14:35 自动转尾盘组
@@ -23,7 +24,7 @@ on:
         type: choice
         required: true
         default: afterhours
-        options: [premarket, auction, intraday, daily, prelayout, close, afterhours, weekly, monthly, all, watchdog]
+        options: [global_collect, premarket, auction, intraday, daily, prelayout, close, afterhours, weekly, monthly, all, watchdog]
       mode:
         description: "normal=生产库；test=测试库（不中转）"
         type: choice
