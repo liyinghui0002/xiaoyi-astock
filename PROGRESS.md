@@ -918,5 +918,5 @@
 
 - 当前main已能逐来源输出published_at/data_date/fact_date/run_id/stale_input，但新鲜与陈旧/未知来源仍处于同一简报流中。
 - 新分支 `gpt/u27-stale-source-separation-20261225` 将fresh来源放入“当日有效来源”，将stale/unknown来源放入“陈旧/未知来源（仅供参考，不作为当日有效推荐）”，并在coverage中增加fresh_units/stale_units/unknown_units。
-- 新增 `tests/test_u27_stale_source_separation.py`，覆盖fresh/stale/unknown三种来源；已把测试路径加入test-pre-layout workflow。CI尚未取得Run/Job回执，状态为CODE_WRITTEN/CI_PENDING，不是已验证或已合并。
+- 新增 `tests/test_u27_stale_source_separation.py`，覆盖fresh/stale/unknown三种来源；已把测试路径加入test-pre-layout workflow。精确HEAD `b84b6532b487a509f2256b9db41c2963c6720890`，Run `51790523970` / Job `160110575149` SUCCESS，日志确认142 tests OK（含新增回归）；PR #86 Open/未合并/待独立Review。状态为CI_PASS，不代表main合并或生产验收。
 - 不改变各单元输出、评分、阈值、候选结果和通知；U08私有数据不参与。
