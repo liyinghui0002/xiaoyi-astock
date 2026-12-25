@@ -1462,3 +1462,13 @@ runtime-data的16:53 U14失败receipt当前main只提供error文本/traceback，
 - 当前main HEAD为`60d4f51fe740f12debdd6a95a0da74f79740cced`。PR #76/#77/#78/#79相对该HEAD分别为33/32/25/27 ahead、均4 behind；PR #75为233 ahead/4 behind。不能只沿用PR原base SHA上的mergeable状态。
 - 进一步比较旧共同基线`d144bfd71369099460d3bd0bdf15070fc773aac2`至当前main：4 commits ahead、0 behind、changed files=[]。说明这4个main提交没有文件树差异；但GitHub比较仍显示PR分支历史落后4提交。集成前仍须按依赖顺序重新检查PR base/mergeability和精确CI，不能仅凭changed files=[]直接合并。
 - 当前PR状态仍Open/未合并；本轮不擅自rebase、更新base或合并。由Owner在独立审查和集成窗口授权后处理。
+
+
+## 2026-12-25｜U26 runtime-data与afterhours组二次核验（19:20 +08）
+
+- runtime-data分支树（248 paths）只包含`data/units/u26_learning/state.sqlite`，未包含正式`data/units/u26_learning/cases.jsonl`；共享池U26只有`events.jsonl`与`latest.json`。events最后一条published_at为2026-12-24 22:48:52，run_id=`u26_learning-20261224224847-24fc85`，new_cases=15、success=7、fail=1、pending=7、library_total=15。没有2026-12-25 U26案例生成回执。
+- 当日最近watchdog日志`ci_watchdog_20261225_150651.json`实际started_at=15:04:45、finished_at=15:06:51 +08，group=watchdog、phase=afterhours、catchup_plan=[daily, close]；receipts只有U03/U04/U05/U07/U10/U14/U21，没有U22/U23/U26/U27。U14 producer receipt为5584 symbols、56 pages、quality/coverage状态ok。该日志不是目标afterhours业务组回执。
+- 两个较早watchdog日志（04:19:06、08:32:56）均status=skipped、catchup_plan=[]、receipts=[]。
+- main当前`ci/run_group.py`明确afterhours组成员为U14/U22/U23/U26/U27；`scheduled-run.yml`的schedule事件由EVENT_SCHEDULE映射组，workflow_dispatch的group默认值afterhours不能反推schedule事件组。最新Actions schedule Run仍为51761559724（北京时间17:16:49创建），job日志group=prelayout、phase=afterhours，只运行U28；截至19:19:57 +08没有新watchdog或afterhours自然Run。
+- #77候选分支的U26实现会在无新案例时先touch正式cases.jsonl；snapshot.py白名单显式包含该文件，排除测试文件与U08私有数据。候选测试覆盖save→独立clone/restore、空文件、测试文件隔离及symlink隔离；但这些仅为候选分支单测，不是生产真实闭环。
+- 结论：T1生产cases.jsonl生成、runtime-data快照保存、下一独立Workflow restore三步仍未验证；T3真实afterhours验收仍WAITING。预约19:27 +08复核保持启用，等待自然Run，不手动dispatch。
