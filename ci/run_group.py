@@ -389,6 +389,11 @@ def main() -> int:
     ap.add_argument("--force", action="store_true", help="忽略交易日/时段限制（仅调试用）")
     args = ap.parse_args()
 
+    # The all-group is reserved for isolated public-unit smoke tests; never allow a normal run.
+    if args.group == "all" and args.mode != "test":
+        print("group=all is test-only; refusing normal mode before creating state directories", file=sys.stderr)
+        return 2
+
     ensure_dirs()
     group = resolve_group(args.schedule, args.group)
 
