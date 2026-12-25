@@ -675,3 +675,12 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - 回读main的`ERRORS.md`与`docs/self_learning/receipt-driven-parallel-progress.md`：OPS-RECEIPT-001要求先核验回执、等待不阻塞独立任务、禁止空转、同步Issue/PR/PROGRESS/学习案例并回读；规则明确自动化集成未完成不得伪称自动触发。
 - 对比main与PR #77精确HEAD的`ci/receipt_progress.py`：main仍以`bool(acceptance_met)`宽松转换，且未强制`next_action`及等待时的`next_check/fallback_route`；PR #77候选版改为严格JSON boolean、必填next_action、等待必须有复查点与备用路线，并显式输出安全边界。PR #77对应测试在精确HEAD Run 51769931907 / Job 160044591214的68 tests中通过。
 - 结论：候选分支已把OPS-RECEIPT-001从文档规则向可测试入口推进；main尚未合入，不能宣称全局入口已升级。自动接入总调度器也仍未验收。
+
+
+## 2026-12-25 20:06 +08｜T3/T2/T4审查意见复核关闭候选项
+
+- T3（PR #76）：afterhours验收边界已明确为U14 producer receipt必须存在且success、latest事实日期/run_id与receipt一致；U22/U23/U26/U27四个消费者另行按当日新鲜输出验收。负例覆盖缺失U14 receipt、U14 failed、U14 latest与receipt/当日事实不一致。精确HEAD `8ed7fbd08d8e2adbb924606fb374383a910bdef6`，Run `51772715570` / Job `160053679722`，日志确认80 tests OK。
+- T2（PR #78）：U13每条资金记录必须有vendor/source/amount_unit/flow_definition；每个窗口必须保持同一provider contract，跨provider/定义混合时标记mixed_provider_contract且净额为null；非CNY或未验证单位标记unit_unverified且净额为null。回归覆盖Eastmoney+CNY与Sina未知单位混合、Sina未知单位窗口、缺失provider contract。腾讯快照成交量板块单位修复仍在同一候选HEAD。精确HEAD `d9e6c5e6a76b271b250cd71b0e3f6bf7b27cdf11`，Run `51780567872` / Job `160078822809`，日志确认92 tests OK（含混合单位/未知单位负例及688/689快照单位回归）。
+- T4（PR #79）：构造、run、close外围异常统一经`_exception_fields`输出error/error_type/error_frame；close失败不覆盖原始run失败，作为cleanup_error单独保留。新增constructor failure与close failure结构化回执测试。精确HEAD `b5c25410491ae70e03e0c6e0407be3e704ed5c08`，Run `51772978882` / Job `160054545950`，日志确认83 tests OK，两个新增异常测试实际执行通过。
+- 本次复核结论：此前T3 U14边界、T2跨供应商单位聚合、T4构造/关闭异常的COMMENT意见，在当前候选HEAD均已有对应实现与负例测试；可标记为“候选代码已响应/CI已验证”，但不代表独立Reviewer已APPROVED或生产已验收。PR #76–#79仍Open/未合并；U26生产案例生成、runtime-data snapshot与下一独立workflow restore仍NOT_TESTABLE。
+- 未改生产cron/策略/Secret/通知/runtime-data，未dispatch/rerun/cancel，未合并PR，未访问U08私有数据，未交易。
