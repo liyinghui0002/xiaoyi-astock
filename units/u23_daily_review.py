@@ -1,9 +1,4 @@
-"""U23 每日策略复盘单元（v2 重建版）。
-
-只读共享池追加式历史（不读任何单元私有库）：
-- 各策略单元当日 recommend/candidate 数量与构成变化（对比昨日）；
-- U19 复核确认率；U12 风险标记与选股候选的重叠告警。
-"""
+"""U23每日策略复盘：按生命周期箱统计产出、U19复核与U12风险重叠。"""
 from __future__ import annotations
 
 from typing import Any
@@ -12,12 +7,34 @@ from core import pool
 from core.clock import today_str
 from core.unit import UnitBase
 
-STRATEGY_UNITS = ["u01_leader", "u02_second_leader", "u03_old_leader", "u04_ambush",
-                  "u06_demon_radar", "u07_omission_scan"]
+STRATEGY_UNITS = [
+    "u01_leader", "u02_second_leader", "u03_old_leader", "u04_ambush",
+    "u06_demon_radar", "u07_omission_scan",
+]
+T_UNITS = ["u09_candidate_t"]
+RESEARCH_UNITS = ["u28_pre_layout"]
+BOXES = ("recommend", "candidate", "watch", "pending")
 
 
-def _day_records(unit_id: str, day: str, mode: str) -> list[dict]:
-    return [r for r in pool.read_output_history(unit_id, mode=mode) if r.get("data_date") == day]
+def _published_boxes(payload: dict[str, Any]) -> dict[str, list]:
+    return payload.get("public_boxes") or payload
+
+
+def _counts(payload: dict[str, Any]) -> dict[str, int]:
+    boxes = _published_boxes(payload)
+    return {box: len(boxes.get(box) or []) for box in BOXES}
+
+
+def _latest_day_record(records: list[dict], day: str, *, before: bool = False):
+    valid = []
+    for record in records:
+        record_day = str(record.get("data_date") or "")[:10]
+        if (record_day < day if before else record_day == day):
+            valid.append(record)
+    return max(valid, key=lambda record: (
+        str(record.get("data_date") or "")[:10],
+        str(record.get("published_at") or ""),
+    )) if valid else None
 
 
 class U23DailyReview(UnitBase):
@@ -25,70 +42,126 @@ class U23DailyReview(UnitBase):
     name = "每日策略复盘单元"
     cycle = "afterhours"
     expected_phases = None
-    rule_version = "v2.0.0"
-    description = "各策略当日产出复盘：数量变化、复核确认率、风险重叠（只读池历史）"
+    rule_version = "v2.1.0"
+    description = "各策略生命周期箱变化、U19确认/存疑率、U12风险重叠；只读共享池历史"
     default_params = {}
     uses_facts = ()
 
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
         day = today_str()
-        stats, raw = [], []
         risk_syms: set[str] = set()
-        for r in _day_records("u12_risk_profile", day, self.mode):
-            for it in (r.get("payload") or {}).get("high_risk") or []:
-                if it.get("symbol"):
-                    risk_syms.add(it["symbol"])
-        dup_risk = []
+        for record in pool.read_output_history("u12_risk_profile", mode=self.mode):
+            if str(record.get("data_date") or "")[:10] != day:
+                continue
+            payload = record.get("payload") or {}
+            for item in payload.get("high_risk") or []:
+                if item.get("symbol"):
+                    risk_syms.add(item["symbol"])
+
+        stats, t_stats, research_stats, raw, overlaps = [], [], [], [], []
+
+        def collect(uid: str, role: str):
+            history = pool.read_output_history(uid, mode=self.mode)
+            today_record = _latest_day_record(history, day)
+            previous_record = _latest_day_record(history, day, before=True)
+            current = (today_record or {}).get("payload") or {}
+            previous = (previous_record or {}).get("payload") or {}
+            current_counts = _counts(current)
+            previous_counts = _counts(previous)
+            deltas = {
+                box: (current_counts[box] - previous_counts[box]) if previous_record else None
+                for box in BOXES
+            }
+            active_items = []
+            current_boxes = _published_boxes(current)
+            for box in BOXES:
+                active_items.extend(current_boxes.get(box) or [])
+            risk_overlap = sorted({
+                item.get("symbol") for item in active_items
+                if item.get("symbol") in risk_syms
+            })
+            if risk_overlap:
+                overlaps.append({"unit": uid, "role": role, "symbols": risk_overlap})
+            stat = {
+                "unit": uid, "role": role, **current_counts,
+                "delta": deltas, "runs_today": sum(
+                    1 for record in history if str(record.get("data_date") or "")[:10] == day
+                ),
+                "rule_version": (today_record or {}).get("rule_version") or "UNKNOWN",
+                "risk_overlap": risk_overlap,
+                "baseline_available": bool(previous_record),
+            }
+            return stat
 
         for uid in STRATEGY_UNITS:
-            hist = pool.read_output_history(uid, mode=self.mode)
-            today_rec = [r for r in hist if r.get("data_date") == day]
-            yest = [r for r in hist if r.get("data_date") != day]
-            cur = (today_rec[-1].get("payload") or {}) if today_rec else {}
-            prev = (yest[-1].get("payload") or {}) if yest else {}
-            n_rec = len(cur.get("recommend") or [])
-            n_cand = len(cur.get("candidate") or [])
-            p_rec = len(prev.get("recommend") or [])
-            p_cand = len(prev.get("candidate") or [])
-            overl = sorted({i["symbol"] for i in (cur.get("recommend") or []) + (cur.get("candidate") or [])
-                            if i.get("symbol") in risk_syms})
-            if overl:
-                dup_risk.append({"unit": uid, "symbols": overl})
-            stats.append({"unit": uid, "recommend": n_rec, "candidate": n_cand,
-                          "delta_recommend": n_rec - p_rec, "delta_candidate": n_cand - p_cand,
-                          "runs_today": len(today_rec), "risk_overlap": overl})
-            raw.append({"symbol": f"STAT:{uid}", "name": uid, "score": None,
-                        "reason": f"当日推荐{n_rec}（前值{p_rec}）、候选{n_cand}（前值{p_cand}）；运行{len(today_rec)}次",
-                        "evidence": {"unit": uid, "recommend": n_rec, "candidate": n_cand,
-                                     "delta_recommend": n_rec - p_rec, "delta_candidate": n_cand - p_cand},
-                        "source_ids": [f"pool:{uid}"], "source_timestamp": day,
-                        "risks": [f"与U12风险标记重叠：{','.join(overl)}"] if overl else [],
-                        "invalid_conditions": []})
+            stat = collect(uid, "strategy")
+            stats.append(stat)
+            raw.append({
+                "symbol": "STAT:" + uid, "name": uid, "score": None,
+                "reason": "；".join(f"{box}={stat[box]}" for box in BOXES),
+                "evidence": stat, "source_ids": [f"pool:{uid}"],
+                "source_timestamp": day,
+                "risks": [f"与U12风险标记重叠：{','.join(stat['risk_overlap'])}"] if stat["risk_overlap"] else [],
+                "invalid_conditions": [],
+            })
+        for uid in T_UNITS:
+            t_stats.append(collect(uid, "t_candidate"))
+        for uid in RESEARCH_UNITS:
+            research_stats.append(collect(uid, "research"))
 
-        # U19 复核确认率
-        checks = []
-        for r in _day_records("u19_double_check", day, self.mode):
-            pl = r.get("payload") or {}
-            checks.append(len(pl.get("confirmed") or []))
-        confirmed_today = sum(checks)
+        latest_verdicts: dict[str, tuple[str, str]] = {}
+        for record in pool.read_output_history("u19_double_check", mode=self.mode):
+            if str(record.get("data_date") or "")[:10] != day:
+                continue
+            timestamp = str(record.get("published_at") or "")
+            payload = record.get("payload") or {}
+            for box, verdict in (("confirmed", "confirmed"), ("doubted", "doubted")):
+                for item in payload.get(box) or []:
+                    symbol = item.get("symbol")
+                    old = latest_verdicts.get(symbol) if symbol else None
+                    if symbol and (old is None or timestamp >= old[0]):
+                        latest_verdicts[symbol] = (timestamp, verdict)
+        confirmed = sum(1 for _, verdict in latest_verdicts.values() if verdict == "confirmed")
+        doubted = sum(1 for _, verdict in latest_verdicts.values() if verdict == "doubted")
+        reviewed = confirmed + doubted
+        confirmation_rate = round(confirmed / reviewed, 4) if reviewed else None
 
-        coverage = {"day": day, "strategy_units": len(stats),
-                    "total_recommend": sum(s["recommend"] for s in stats),
-                    "total_candidate": sum(s["candidate"] for s in stats),
-                    "confirmed_by_u19": confirmed_today,
-                    "risk_overlap_units": len(dup_risk)}
-        item = {
-            "symbol": "REVIEW:" + day, "name": f"{day} 每日策略复盘", "score": None,
-            "reason": (f"{len(stats)}个策略单元；推荐合计{coverage['total_recommend']}、候选合计{coverage['total_candidate']}；"
-                       f"U19确认{confirmed_today}条；风险重叠{len(dup_risk)}个单元"),
-            "evidence": {"stats": stats, "risk_overlap": dup_risk},
-            "source_ids": ["pool:outputs_history"], "source_timestamp": day,
-            "risks": [f"候选与风险标记重叠：{dup_risk}"] if dup_risk else [],
-            "invalid_conditions": ["数据首日无前值对比，delta 仅供参考"],
+        totals = {box: sum(stat[box] for stat in stats) for box in BOXES}
+        coverage = {
+            "day": day, "strategy_units": len(stats), "t_candidate_units": len(t_stats),
+            "research_units": len(research_stats), "strategy_box_totals": totals,
+            "confirmed_by_u19": confirmed, "doubted_by_u19": doubted,
+            "u19_reviewed_total": reviewed, "u19_confirmation_rate": confirmation_rate,
+            "risk_overlap_units": len(overlaps),
         }
-        return {"status": "success",
-                "boxes": {"raw": raw + [{**item, "box": "raw"}], "watch": [{**item}]},
-                "coverage": coverage,
-                "publish": {"kind": "daily_review", "day": day, "stats": stats,
-                            "confirmed_by_u19": confirmed_today, "risk_overlap": dup_risk},
-                "notes": {"day": day, "note": "仅读池历史，未触碰任何私有库"}}
+        summary = {
+            "symbol": "REVIEW:" + day, "name": f"{day} 每日策略复盘", "score": None,
+            "reason": (
+                f"{len(stats)}个正式策略单元；推荐{totals['recommend']}、候选{totals['candidate']}、"
+                f"观察{totals['watch']}、待核验{totals['pending']}；"
+                f"U19确认{confirmed}/复核{reviewed}；风险重叠{len(overlaps)}个单元"
+            ),
+            "evidence": {
+                "strategy_stats": stats, "t_candidate_stats": t_stats,
+                "research_stats": research_stats, "risk_overlap": overlaps,
+                "u19_confirmation_rate": confirmation_rate,
+            },
+            "source_ids": ["pool:outputs_history"], "source_timestamp": day,
+            "risks": [f"风险重叠：{overlaps}"] if overlaps else [],
+            "invalid_conditions": ["没有前一交易日记录时delta为UNKNOWN，不按0处理"],
+        }
+        status = "success" if any(stat["runs_today"] for stat in stats) else "partial"
+        return {
+            "status": status, "boxes": {"raw": raw + [{**summary, "box": "raw"}], "watch": [summary]},
+            "coverage": coverage,
+            "publish": {
+                "kind": "daily_review", "day": day, "stats": stats,
+                "t_candidate_stats": t_stats, "research_stats": research_stats,
+                "box_totals": totals, "confirmed": confirmed, "doubted": doubted,
+                "confirmation_rate": confirmation_rate, "risk_overlap": overlaps,
+            },
+            "notes": {
+                "day": day, "note": "仅读共享池公开历史；U08持仓私有数据不读取",
+                "error_recurrence": "UNKNOWN：当前尚无统一公开错误事件契约",
+            },
+        }
