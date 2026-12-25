@@ -14,6 +14,7 @@ class PublicPoolBoxesTests(unittest.TestCase):
                 "kline": {"ret5": 3.2, "above_ma20": True,
                           "account": {"id": "secret"}},
                 "boards": ["AI", "算力"],
+                "market_stage": "risk_on", "sector_index_symbol": "sh000300",
                 "private_position": {"shares": 1000},
                 "account": {"balance": 100000},
                 "token": "secret-token", "secret": "secret",
@@ -22,6 +23,7 @@ class PublicPoolBoxesTests(unittest.TestCase):
                 "raw_ticks": [1, 2, 3],
             },
             "source_ids": ["fact:market_all"], "source_timestamp": "2026-12-25",
+            "pick_date": "2026-12-25",
             "risks": ["risk"], "invalid_conditions": ["invalidation"],
             "private_position": {"shares": 1000}, "raw_ticks": [1, 2, 3],
         }
@@ -36,6 +38,9 @@ class PublicPoolBoxesTests(unittest.TestCase):
                          {"kind": "market_all", "data_date": "2026-12-25"})
         self.assertEqual(safe["evidence"]["kline"], {"ret5": 3.2, "above_ma20": True})
         self.assertEqual(safe["evidence"]["boards"], ["AI", "算力"])
+        self.assertEqual(safe["evidence"]["market_stage"], "risk_on")
+        self.assertEqual(safe["evidence"]["sector_index_symbol"], "sh000300")
+        self.assertEqual(safe["pick_date"], "2026-12-25")
         for key in ("private_position", "account", "token", "secret", "password",
                     "cost_basis", "unknown_nested", "raw_ticks"):
             self.assertNotIn(key, safe["evidence"])
