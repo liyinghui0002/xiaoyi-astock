@@ -480,3 +480,12 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - 四条代码PR均Open/未合并；Review API只有作者本人COMMENTED，无独立APPROVED。候选CI不等于main上线或生产回执。
 - #152 HEAD `862438c1207f25a1c5dce8ba7b3d113920c7e820`：Runs `51763317427`/`51763317400`，Jobs `160023370215`/`160023370055`；#154 HEAD `3503da1c2c49f5e9580382ebbb06a69db39d5752`：Run `51763259806` / Job `160023200365`。本轮Job steps均为空，日志下载返回BlobNotFound；无有效Runner/测试回执，分类PRE_RUNNER_UNKNOWN / TESTS_NOT_RUN / ROOT_CAUSE_UNKNOWN。旧HEAD结果不移植为新HEAD通过。
 - 依赖顺序#76→#77→#78→#79；不合并、不改生产代码/调度/策略/Secret/权限/通知、不访问U08。等待自然afterhours、U26 cases/restore、跨板块样本及独立Review不阻塞其他READY任务。
+
+## 2026-12-25 19:07 +08｜19:07自然watchdog首轮回读
+
+- 19:07:02 +08查询GitHub Actions `event=schedule` 最新5条Run，最新仍为Run `51761559724`（17:16 +08，实际group=prelayout/U28）；截至本次查询未返回19:07新Run。该结果只表示当前API回读时尚未观察到新Run，不推断调度根因，也不把尚未出现的Run判为失败。
+- runtime-data HEAD仍为 `930048a99ba263db0087b4a24e10429717968d7f`（17:18 snapshot）。U26目录经GitHub contents API回读仅有 `state.sqlite`，正式 `cases.jsonl`仍不存在；因此T1生产生成/保存/下一独立workflow restore仍WAITING_RECEIPT/NOT_TESTABLE。
+- PR #75–#79仍Open、未合并、mergeable=true。精确当前HEAD：#75 `998d73b0d20fee2a8829504347c1816b3ae7ace9`；#76 `8ed7fbd08d8e2adbb924606fb374383a910bdef6`；#77 `31cdf2481378c2fe67e2b9ae6c8a981835bb8fbf`；#78 `5774663b33c50f2f71fb90dbdf642e03a1d7ab72`；#79 `b5c25410491ae70e03e0c6e0407be3e704ed5c08`。
+- 当前HEAD检查：#76/#77/#78/#79 unit-tests均completed/success（分别80/68/89/83 tests）；#75当前HEAD未发现check-run。Review API：#75无Review；#76–#79只有作者本人COMMENTED，无独立APPROVED。候选CI通过不代表生产上线。
+- 19:07预约任务已提前于19:02完成并显示finished/disabled，不能再视为待执行；第二段19:27只读复核仍active，next=19:27 +08。保持不手动dispatch/rerun/cancel、不合并、不改生产配置、不访问U08。
+- 当前处理：T1/T3继续等自然afterhours及业务receipt；T2真实VWAP异常和T4结构化错误候选均已通过当前HEAD CI但待审查/上线；T5文档同步在本分支持续更新。等待不阻塞其他独立工作。
