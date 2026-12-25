@@ -13,7 +13,8 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 
 class ReceiptProgressTests(unittest.TestCase):
     def test_accepted_receipt_requests_verification_and_sync(self):
-        result = decide({"receipt_id": "run-123", "acceptance_met": True})
+        result = decide({"receipt_id": "run-123", "acceptance_met": True,
+                         "next_action": "continue next queued task"})
         self.assertEqual(result["rule_id"], "OPS-RECEIPT-001")
         self.assertEqual(result["receipt_action"], "verify_then_close_or_sync")
         self.assertEqual(result["independent_work"], [])
@@ -26,9 +27,15 @@ class ReceiptProgressTests(unittest.TestCase):
             "acceptance_met": False,
             "independent_tasks": ["review parent PR", "inspect production receipt"],
             "next_check": "after next scheduled run",
+            "next_action": "review next independent PR",
+            "fallback_route": "if no run, inspect PR #78 vendor unit evidence",
         })
         self.assertEqual(result["receipt_action"], "record_gap_and_set_recheck")
         self.assertEqual(result["next_check"], "after next scheduled run")
+        self.assertEqual(result["next_action"]["action"], "continue_now")
+        self.assertFalse(result["next_action"]["blocked_by_receipt"])
+        self.assertEqual(result["fallback_route"], "if no run, inspect PR #78 vendor unit evidence")
+        self.assertTrue(result["continuation_required"])
         self.assertEqual([x["action"] for x in result["independent_work"]],
                          ["continue_now", "continue_now"])
         self.assertTrue(all(not x["blocked_by_receipt"]
@@ -49,6 +56,15 @@ class ReceiptProgressTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "acceptance_met"):
             decide({"receipt_id": "missing-acceptance"})
 
+    def test_next_action_is_required_to_prevent_receipt_stall(self):
+        with self.assertRaisesRegex(ValueError, "next_action"):
+            decide({"receipt_id": "no-next-action", "acceptance_met": True})
+
+    def test_waiting_receipt_requires_next_check_and_fallback_route(self):
+        with self.assertRaisesRegex(ValueError, "next_check and fallback_route"):
+            decide({"receipt_id": "waiting", "acceptance_met": False,
+                    "next_action": "continue another task"})
+
     def test_acceptance_must_be_a_json_boolean(self):
         for value in ("false", "true", 0, 1, None, [], {}):
             with self.subTest(value=value):
@@ -65,6 +81,9 @@ class ReceiptProgressTests(unittest.TestCase):
             receipt = Path(td) / "receipt.json"
             receipt.write_text(json.dumps({
                 "receipt_id": "cli-run", "acceptance_met": False,
+                "next_action": "continue next independent task",
+                "next_check": "next watchdog",
+                "fallback_route": "review PR #78",
                 "independent_tasks": ["continue"],
             }), encoding="utf-8")
             result = subprocess.run(
