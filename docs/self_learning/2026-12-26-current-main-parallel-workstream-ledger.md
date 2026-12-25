@@ -1,0 +1,59 @@
+# 2026-12-26 全小艺模式断点续接与并行工作台账
+
+## 执行规则
+- 每次开始/恢复前回读AGENTS、PROGRESS、ERRORS、docs/blueprint、cross-repository architecture、deployment、Issue/PR/Actions、成功与失败案例。
+- 先核对当前main和开放分支/PR，查唯一owner/写入scope；有重叠时先确定唯一主分支，不同时改同一文件。
+- 无硬依赖的任务并行推进；共享文件改动按顺序整合；等待CI时继续其他独立审查。
+- 单元失败只隔离本单元；不把数据质量warning升级为全局门禁。
+- 明确区分：代码完成、精确HEAD CI、单元动态运行、自然schedule、生产数据真实性、生产验收。
+- 不擅自修改生产cron、Secret、Runner权限、交易策略或U08私有数据；未获批准的调度变更保持未合并候选。
+- 不声称其他AI/窗口已接单，除非收到其真实accepted/started回执。
+
+## 当前认领
+- canonical claim：`gpt-xiaoyi-full-parallel-resume-20261226-1700z`
+- owner：GPT（当前会话）
+- scope：xiaoyi-astock Issue #74 与 ai-cloud-workstation Issues #155–#158 的当前主线对账、独立修复与并行协调。
+- claim租期：2026-12-25T17:00:36Z 至 2026-12-25T21:00:36Z；租期后须重新检查/续领，不能沿用过期claim。
+- 本次回读基线：main `a6ce189899a508691faf309bfcbce2e216a9f53b`。
+- 已在Issue #74和ai-cloud-workstation任务台账登记；没有声称其他窗口或外部Agent心跳已确认。
+
+## 当前并行线
+| 线 | 当前范围 | 事实状态 | 依赖/下一步 |
+|---|---|---|---|
+| 时间/日历/周末采集 | PR #104 | 已合并；统一`core.clock.market_context()`，test闭市放行，unknown不全局拦截，U15周末global_collect，公告候选监测 | 首次自然schedule/公告监测回执仍待观察 |
+| U27陈旧来源 | PR #105 | 已合并；fact_date→fact_ref.data_date→payload.data_date；已知旧日期优先stale | PR #67 worker仍未接统一通知窗口保护，保持default-off |
+| U26案例去重 | PR #108 | 已合并；`done`与本轮`seen`分离，新增案例立即更新seen | 既有生产4条重复历史不回写；下一次normal U26运行观察新增是否停止 |
+| Runner单元隔离 | PR #112 | 已合并；insufficient_data/构造异常/close异常/未注册单元均不阻断后续单元 | 只证明测试契约，不等于27个公开单元生产烟测 |
+| 治理观测G1/G2 | PR #110（唯一候选） | PR #109与其代码/测试重复，#109已duplicate关闭；#110精确HEAD旧基线CI 214 tests成功 | #110需刷新到最新main；manifest观察step必须continue-on-error，不能成为门禁；G3 PR #79已合并 |
+| Watchdog + live-market test | PR #89/#96 | 两者共享`ci/run_group.py`与test workflow，必须合成一个入口整合线；PR #111仅重复15:45 cron | #96 restore目标误写POOL而非POOL_TEST；#89/#111新增15:45生产cron未获用户明确批准，不合并/不启用 |
+| Public pool + U23-U25 | PR #94→#95 | #95依赖#94；#94已有public_boxes helper和字段白名单，但真实`pool.publish()`未调用helper，净化尚未生效 | 必须接入canonical publish path并端到端回读latest/events；保留U05-U27非box公共摘要字段 |
+| Notification worker | PR #67 | default-off；worker每5分钟触发但当前未检查`is_market_notification_window()` | 盘前/午休/盘后/非交易日/unknown均须静默，修复后仍不自动启用Secret |
+| 旧分支收敛 | PR #90/#98/#99/#109 | 已分别由#105/#108/#112/#110替代并duplicate关闭 | 保留历史，不重复推进 |
+| 文档/总规矩 | PR #100旧分支 | 旧base过时，当前规则移植到本分支 | 合并后关闭#100为duplicate |
+
+## 精确验证回执
+- PR #104 merge：`918bfff35f4e942ac54b4b72c2cd5100e1326909`；功能/测试HEAD `21916d0fae0d44d13ab72b3db58c7aff3223c96e`，Run `51817350812` / Job `160196035002`，188 tests / OK。
+- PR #105 merge：`0faaca7319400d21ffa2e3a41d4fdad78d21396d`；HEAD `34f2a6531a233c729dba6a4ab16ebe46433b8963`，Run `51818493691` / Job `160199707120`，190 tests / OK。
+- PR #108 merge：`3c5bcab681ed92ad4164d2e86a2c66d5ee2b689f`；HEAD `eb90fa32b2fa42f4576d85295a03544e7d5a7518`，Run `51819071530` / Job `160201518054`，191 tests / OK。
+- PR #112 merge：`9f75404fd7400184a22222dd63ce7e0123ca9467`；HEAD `ae8e8abbcb1c82e98fefd5843a72fe5efbddb6db`，Run `51819382704` / Job `160202504350`，195 tests / OK。
+- 以上CI均是各自精确候选HEAD的GitHub Actions测试回执；不等于生产自然调度或实时行情烟测。
+- PR #110旧候选HEAD `3254fddbaba447257ba2487488357b46508bdc9e` Run `51819173332` / Job `160201831655`，214 tests / OK；manifest回读28 units、0 consistency errors、19 alias/compatibility warnings。因base旧且观察step可能阻断CI，不可直接合并。
+
+## 并行冲突记录
+- U27 #90/#105：同一fresh/stale/unknown范围；#105刷新后合并，#90关闭duplicate。
+- U26 #98/#108：同一same-run case dedup；#108刷新后合并，#98关闭duplicate。
+- Runner #99/#112：同一unit failure isolation regression；#112刷新后合并，#99关闭duplicate。
+- Governance #109/#110：同一G1/G2 manifest/summary及测试；#110的workflow覆盖更完整，#109关闭duplicate。
+- Watchdog #89与live test #96：共享run_group和test workflow；需单一整合分支。
+- PR #89与#111：都包含15:45 afterhours watchdog cron候选；未获用户明确批准，不得合并。
+- PR #94与#95：公共池schema与消费端有依赖，必须先修复真实publish净化再刷新消费端。
+- PR #100：旧文档branch基线落后；只移植规则，不复制旧HEAD/PR状态。
+
+## 禁止误判
+- PR存在≠已合并；workflow active≠已自然运行；CI success≠生产验收。
+- schedule配置存在≠自然schedule成功；公告watcher active≠已收到新公告。
+- U15周末global_collect只实现海外指数快照，不代表完整全球新闻/产业链报告已完成。
+- PR #96 live-market smoke要求真实market_all仅是独立烟测验收，不得成为普通闭市test/代码开发前置。
+- U27 fresh/stale/unknown是展示分类，不是新的全局质量门禁。
+- 公共池字段白名单helper未接入publish前，不得宣称共享池已完成净化。
+
