@@ -936,3 +936,14 @@
 - PR77 HEAD `72784b681bfaaee22eec4aa390c25faadf2422e5`：Run `51712289999` / Job `159859057159` SUCCESS，66 tests OK。
 - 新增0字节生产cases.jsonl快照测试；无新案例时物化的空文件也会进入snapshot，test-mode cases.test.jsonl仍排除。
 - 真实runtime-data的生产cases.jsonl及下一workflow恢复仍待自然回执；临时Git快照测试不能替代生产验收。
+
+
+
+## 2026-12-25 10:52｜afterhours严格新鲜度策略与最新CI闭环
+
+- PR #76 HEAD `7512d8162fe582d03c0146405ab23674fba16069`：Run `51712453895` / Job `159859585698` SUCCESS，76 tests OK。
+- PR #79 HEAD `712f8ad6b57808ecd01ce2634b910ff4feaaac42`：Run `51712458518` / Job `159859600650` SUCCESS，76 tests OK；保留G3 consumed_facts/error_type/error_frame字段。
+- 严格验收策略：U27可展示陈旧/未知章节，但stale_input=true/unknown不能使afterhours判定complete；只有source latest与章节manifest完全匹配且fact_date/data_date均为当日的章节，才可作为fresh完成依据。未知事实日期不伪装fresh。
+- 当前runtime-data只读样本显示U27来源数据日期并不一致：u15/u11/u05/u13/u03/u04/u06/u07/u09/u19/u10/u23多为2026-12-24；u01/u02为12-23；u12为12-21。当前日期12-25，说明至少部分来源确实陈旧；afterhours保持incomplete是正确的，不应假绿。
+- 真实afterhours恢复依赖各来源单元新运行并发布当前日期fact_date；当前若无明确fact_date，仍记UNKNOWN。后续可在来源单元逐步补fact_date，不在本轮推断填充。
+- PR #76/#79均Open/未合并；生产业务回执、真实source latest更新仍待自然schedule。等待不阻塞PR77/78和文档推进。
