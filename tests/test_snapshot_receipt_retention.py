@@ -2,7 +2,7 @@
 import json
 import tempfile
 import unittest
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from unittest.mock import patch
 
@@ -84,7 +84,7 @@ class SnapshotReceiptRetentionTests(unittest.TestCase):
             staging = root / "staging"
             self._write_receipt(logs, "ci_replay_20261224_151000.json", "2026-12-24", mode="replay")
             (logs / "ci_broken_20261224_151000.json").write_text("{broken", encoding="utf-8")
-            trading_days = [date(2026, 12, 8) + __import__("datetime").timedelta(days=i) for i in range(14)]
+            trading_days = [date(2026, 12, 8) + timedelta(days=i) for i in range(14)]
             with patch.object(snapshot, "DATA", data), \
                  patch("core.clock.today_str", return_value="2026-12-26"), \
                  patch("core.calendar.list_trading_days", return_value=trading_days):
