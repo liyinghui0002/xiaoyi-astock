@@ -62,6 +62,13 @@ class SinaMoneyflowRankTests(unittest.TestCase):
         self.assertEqual(rows[0]["flow_definition"], "sina_rank_estimate_unpublished_methodology")
 
 
+    def test_rank_rejects_non_object_rows_as_source_failure(self):
+        from core.sources import sina_moneyflow_rank
+        with patch("core.sources.fetch_json", return_value=[None]):
+            with self.assertRaisesRegex(FetchError, "rank_row_not_object"):
+                sina_moneyflow_rank(30)
+
+
 
 class SinaStockMoneyflowHistoryTests(unittest.TestCase):
     def test_sina_history_filters_rows_after_as_of(self):
@@ -76,6 +83,13 @@ class SinaStockMoneyflowHistoryTests(unittest.TestCase):
         with patch("core.sources.fetch_json", return_value=[row, future]):
             rows = sina_stock_moneyflow_history("sh600000", limit=5, as_of="2026-12-22")
         self.assertEqual([item["data_date"] for item in rows], ["2026-12-22"])
+
+    def test_sina_history_rejects_non_object_rows_as_source_failure(self):
+        from core.sources import sina_stock_moneyflow_history
+        with patch("core.sources.fetch_json", return_value=[None]):
+            with self.assertRaisesRegex(FetchError, "history_row_not_object"):
+                sina_stock_moneyflow_history("sh600000", limit=5)
+
 
     def test_sina_history_retries_http_then_https(self):
         from core.sources import sina_stock_moneyflow_history
