@@ -543,3 +543,11 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - **修复**：U15仅在 `trade_day_status is False` 时保存离市快照；仅当 `calendar.next_trading_day(collected_at)` 等于当前北京时间日期时输出；历史仍保留在U15私有SQLite，不因展示而删除。新增“次日展示后不重复”和“未知日历不标休市”测试。交易组normal保护也调整为只拦截明确休市（status is False），未知状态不作为全局闭市事实。
 - **验证与失败复盘**：Run `51817187820` / Job `160195520226` 的188项测试中，1项失败仅因测试把daily组错误硬编码为单个U03；实际daily组正常调用了5个单元。已将断言改为核对完整 `GROUPS["daily"]`。随后HEAD `247b9f56500d374f36a2ce913d61ab40c1a7d8bc` 的Run `51817244631` / Job `160195705149` SUCCESS，188 tests / OK；更新2027交易日历来源元数据后的精确HEAD `21916d0fae0d44d13ab72b3db58c7aff3223c96e`，Run `51817350812` / Job `160196035002`再次SUCCESS，188 tests / OK。
 - **防复发**：所有消费者必须保留交易日历三态语义（开市/休市/未知）；历史快照的保存、首次展示、后续留存必须分开处理；测试必须断言完整分组行为，不能把组内单元数写死为单个成员。
+
+
+## E-116｜U27事实日期回退不完整导致陈旧来源被误分类（2026-12-26，PR #105已修复）
+- **现象**：部分上游将事实日期放在`payload.fact_ref.data_date`或`payload.data_date`，旧U27只读`payload.fact_date`；同时如果published_at/data_date/run_id任一字段UNKNOWN，旧判断会先返回unknown，可能掩盖另一个已知过期fact_date。
+- **根因**：事实日期字段回退顺序不完整，且未知字段判断优先于已知过期事实判断。
+- **修复**：按`payload.fact_date → payload.fact_ref.data_date → payload.data_date`回退；若fact_date已知且早于当天，优先标记stale；只有无法判断日期时才标unknown。简报将fresh与stale/unknown来源分区，保留所有来源、不改业务评分。
+- **验证**：PR #105 HEAD `34f2a6531a233c729dba6a4ab16ebe46433b8963`，Run `51818493691` / Job `160199707120` SUCCESS，190 tests / OK；合并commit `0faaca7319400d21ffa2e3a41d4fdad78d21396d`。
+- **防复发**：发布时点、数据日期、事实日期必须分开；事实日期优先使用显式fact reference；未知元数据不得覆盖已知过期事实。fresh/stale/unknown只是展示分类，不应变成新的全局门禁。
