@@ -36,8 +36,8 @@ class U27StaleSourceSeparationTests(unittest.TestCase):
         unit = U27Display.__new__(U27Display)
         unit.mode = "test"
         with tempfile.TemporaryDirectory() as td:
-            with patch("units.u27_display.pool.read_all_outputs", return_value=outputs), \\
-                 patch("units.u27_display.today_str", return_value=today), \\
+            with patch("units.u27_display.pool.read_all_outputs", return_value=outputs), \
+                 patch("units.u27_display.today_str", return_value=today), \
                  patch("core.config.ROOT", Path(td)):
                 result = unit.analyze({})
             brief = (Path(td) / "reports" / f"daily_brief_{today}.md").read_text(encoding="utf-8")
