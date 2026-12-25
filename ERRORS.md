@@ -370,3 +370,20 @@
 
 - 当前main的E-54唯一归属为GitHub schedule丢失/watchdog兑底问题。
 - PR #42原始E-54（U10历史公告ReplayContext问题）迁移为E-106；原编号仅保留为历史别名，根因与验证回执不变。
+
+
+## E-107：U06跨单元导入U13私有helper（2026-12-25）
+
+- **发现位置**：PR #42 父线 units/u06_demon_radar.py 直接从 units.u13_fund_flow_windows 导入 aggregate_fund_flow_windows。
+- **违反约束**：单元业务状态、运行周期和故障必须自治；单元之间只通过shared_pool交换版本化公共事实/输出，不应直接依赖其他单元模块。
+- **修复候选**：将无状态、纯计算的资金窗口聚合函数迁移到 core.fund_flow_windows；U06/U13均从core导入。保留 units.u13_fund_flow_windows 作为向后兼容re-export，避免重复实现和破坏旧测试/调用方。tests/test_registry_contract.py新增AST静态检查，拒绝任一unit模块导入其他unit模块，同时允许同一unit的helper。
+- **当前证据**：改动已写入PR #42分支并逐文件回读；对U01-U28共28个单元模块进行静态导入扫描，未再发现units.*跨单元import。精确CI尚未取得，不得标记为最终验收。
+- **状态**：IMPLEMENTED / STATIC_SCAN_PASS / EXACT_CI_PENDING；未合并main、未改生产调度或数据。
+
+## E-108：own_active_symbols查询失败被静默转换为空列表（2026-12-25）
+
+- **发现位置**：PR #42父线U01、U02、U03、U04、U06、U07、U10、U12、U13、U18、U20、U21的own_active_symbols辅助函数。
+- **现象**：本单元events查询遇到SQLite/schema/locking等异常时，捕获Exception后直接return []；主扫描可能继续，但receipt/coverage没有标记本单元历史watch/candidate/track读取失败。
+- **影响**：本单元自己的活跃观察池可能被误当作确实为空；这会降低扫描覆盖且难以从回执识别，虽然不应因此阻断其他单元。
+- **目标修复**：使用UnitBase的run-scoped typed coverage warning；局部状态读取失败时返回空补充列表以继续独立主扫描，同时写入own_active_symbols_status=failed、error_type、sampled_count=0并将success降为partial。新增故障注入测试，证明主扫描仍写出结果且receipt/runlog可见警告。
+- **状态**：OPEN / FIX_NOT_STARTED；12个命中位置已逐一确认，待在父线统一实现并复验。
