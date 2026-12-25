@@ -6,6 +6,7 @@ on:
     branches:
       - gpt/pre-layout-radar-u28-20261223
       - gpt/u28-watchdog-data-ready-20261223
+      - gpt/u27-stale-source-mainline-refresh-20261226
   pull_request:
     branches:
       - main
