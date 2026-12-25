@@ -768,3 +768,31 @@
 ### 2026-12-25 10:28｜10:27 watchdog复核回执
 - 10:28:24全量Actions Run列表回读，10:27 watchdog后仍无新Run；今日最近schedule仍为08:32 Run `51694664167`，10:25/10:27均未观察到新schedule/watchdog Run。
 - 无新增业务组receipt/runtime-data回执；U28自然调度尚未验收。10:40预约自动化继续核验，不手工补跑、不改Cron、不将CI success当业务success。
+
+
+
+## 2026-12-25 10:32｜回执接力修正与维修PR当前快照
+
+### 当前维修分支与CI
+- 小艺main：`d144bfd71369099460d3bd0bdf15070fc773aac2`。
+- PR #76：HEAD `43be029a4cede7e56a9150d7d17ce04092ae08c5`，Run `51703689385` / Job `159830903371`，70 tests PASS。
+- PR #77：HEAD `dbe3e475bd32db514bf8d680fb3da09e0ceb625b`，Run `51703701847` / Job `159830944349`，60 tests PASS。
+- PR #78：HEAD `2a5e4aa633797354c657537526df73f43b457615`，Run `51703713168` / Job `159830980524`，75 tests PASS。
+- PR #79：HEAD `145edcfb55a5dc599552933960114104d22264ff`，Run `51703724132` / Job `159831017319`，60 tests PASS。
+- 四条PR均0 behind、mergeable=true、Open/未合并；正式独立Review仍未取得。265项测试只证明候选HEAD CI，不代表main或生产业务已运行。
+
+### 未闭合项与下一步
+- #76：补receipt.run_id与latest.json.run_id绑定；U27简报逐章节保留source unit/published_at/data_date/fact_date，陈旧输入显式标记stale_input/UNKNOWN。
+- #77：验证cases.jsonl真实生成、runtime-data持久化和下一workflow恢复读回。
+- #78：验证腾讯成交量单位契约、原始样本和独立数据源对账。
+- #79：验证facts来源版本、consumed_fact_ids和消费者回执。
+- U28：10:25自然schedule尚未发现真实Run/业务receipt；10:40预约复核继续观察，不手动替代自然schedule、不改Cron。
+
+### 回执接力规则（用户要求，2026-12-25）
+- 预约只负责回查，不是任务终点。任何WAITING_RECEIPT必须登记next_check_at、next_action和fallback_route。
+- 等待期间继续下一项独立工作；回执到达后先核验精确run/job/steps/logs/revision，再更新原任务状态并执行next_action。
+- 不得只汇报“已预约/等待回执”；不得把workflow success、watchdog skipped、PR CI success混为业务单元成功。
+- 本轮已将该规则同步至README概览；10:40 U28自然调度复核和10:50维修PR接力复核均已预约。预约不会阻塞当前独立维修。
+
+### 安全边界
+- 本轮未合并PR、未修改生产策略/阈值/Cron/Secret、未启用真实通知、未访问U08私有持仓；PR #75仍为文档候选分支。
