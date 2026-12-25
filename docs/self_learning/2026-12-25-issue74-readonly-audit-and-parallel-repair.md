@@ -633,3 +633,20 @@ PR #75–#79均Open/未合并；#76–#79精确HEAD单测通过，#75当前HEAD�
 3. U26正式cases.jsonl首次生成并进入runtime-data后，再检查时间上更晚的独立workflow restore日志及文件内容/哈希回读。
 4. PR #76–#79先处理上述审查意见，再做独立Reviewer复核；不因CI success或mergeable=true而合并。
 5. 本轮未手动dispatch/rerun/cancel，未合并PR，未改cron/Secret/策略/通知/runtime-data，未访问U08私有数据，未交易。
+
+
+## 2026-12-25 19:52 +08｜T1–T5接力与T2腾讯快照单位修复
+
+- 当前并行认领沿用 `gpt-xiaoyi-cloud-parallel-continuation-20261225-1812`（lease截至22:19 +08），不重复创建重叠claim。主线仍按#76→#77→#78→#79→#75。
+- #76 T3 HEAD `8ed7fbd08d8e2adbb924606fb374383a910bdef6`：Run 51772715570 / Job 160053679722，80 tests OK。
+- #77 T1 HEAD `31cdf2481378c2fe67e2b9ae6c8a981835bb8fbf`：Run 51769931907 / Job 160044591214，68 tests OK。
+- #78 T2新HEAD `d9e6c5e6a76b271b250cd71b0e3f6bf7b27cdf11`：Run 51780567872 / Job 160078822809，92 tests OK。新增3项腾讯快照成交量单位回归；688/689按股，其余沪深A股按手×100转股，输出显式volume_unit/volume_source_unit。依据与代码边界见PR #78评论8065061280。只修复qt.gtimg.cn快照，不改tencent_minute分时接口。
+- #79 T4 HEAD `b5c25410491ae70e03e0c6e0407be3e704ed5c08`：Run 51772978882 / Job 160054545950，83 tests OK。
+- 以上#76–#79均Open/未合并；正式Review仍仅COMMENTED、无独立APPROVED。候选CI不等于main生产上线。
+- 19:47预约回执Run `d22b47af-e1f8-832d-b6cd-1c91a7ca2a4c`已完成（19:48:59启动、19:50:32完成）。19:07和19:47均未观察到自然watchdog schedule Run；最新自然Run仍为17:17的prelayout/U28。当天无afterhours生产receipt；U22/U23/U26/U27 latest仍为12-24；U26正式cases.jsonl不存在，下一workflow restore NOT_TESTABLE。调度根因维持SCHEDULE_EVENT_NOT_OBSERVED / ROOT_CAUSE_UNKNOWN。
+- 本轮未dispatch/rerun/cancel、未合并PR、未改生产cron/策略/Secret/通知/runtime-data，未访问U08私有数据，未交易。
+
+### 后续并行项
+1. 等待独立Reviewer APPROVED/Owner决策，不因CI success或mergeable=true自动合并。
+2. 等待下一自然afterhours生产回执；按U14 producer与U22/U23/U26/U27消费者逐项核验新鲜度和run_id。
+3. U26按生产cases生成→snapshot保存→后续独立workflow restore三段分别验收；等待期间继续其他独立PR/文档核对。
