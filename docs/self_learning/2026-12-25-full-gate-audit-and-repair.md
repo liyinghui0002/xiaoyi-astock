@@ -1,0 +1,49 @@
+# 全小艺运行规则与门禁复核登记（2026-12-25）
+
+## 审计基准
+仓库liyinghui0002/xiaoyi-astock；main基准SHA bba3062465d80ae52e9c2b90e598ab2eaf7146d3。回读AGENTS、PROGRESS、ERRORS、blueprint、architecture、deployment、ops-security、workflow、registry、28个unit实现、core/unit、calendar、clock、run_group、CLI和现有测试。此为代码/配置静态审计，不声称本轮已完成所有生产运行证据审计；未访问U08私有状态或Secret明文。
+
+## A. 正确规则/机制（保留）
+1. AGENTS禁止中央业务接管/新增全局门禁，要求先读进度、错误、蓝图、跨仓库架构和部署。
+2. architecture规定单元独立、失败隔离、共享池只读、测试/生产库池隔离、U08私有数据不进入公共Runner。
+3. UnitBase.expected_phases默认None，时段门禁是单元可选项，不是统一实时行情启动门禁。
+4. U18/U20/U21存在非实时窗口复盘口径；U17竞价窗口限制是单元专属业务窗口。
+5. U13缺失/不新鲜资金事实可降级或标insufficient_data，只影响该单元。
+6. afterhours已有严格生产验收与catchup/watchdog观察；组回执、phase和单元输出必须分开判读。
+7. ReplayContext限制未来事实和无fixture网络访问，保留点时完整性。
+8. U08私有持仓、通知外发、Secret、真实交易和生产触发器保留授权边界。
+
+## B. 问题/缺口登记
+### GATE-001｜非交易日总入口错误拦截test（本分支已修候选）
+原ci/run_group.py对normal/test共用非交易日拦截，导致周末/法定休市日test整组skipped。根因是交易日生产保护未区分运行模式。现改为仅normal受保护，test继续使用隔离库/池；新增周末test可进入run_units、normal仍skipped两项测试。状态：候选，待精确HEAD CI，未合并。
+
+### GATE-002｜UnitBase未知mode可能落入生产库（已有候选，不重复造轮）
+main的UnitBase只对mode=test选择测试库，其他任意mode可能落入state.sqlite。已有PR #93/E-103候选在创建目录/SQLite/lock前拒绝normal/test以外模式，报告143项CI通过但仍Open未合并。本轮不重复实现。
+
+### GATE-003｜force可绕过非交易日与单元phase保护
+run_group --force绕过交易日保护并写入ignore_phase；deployment称调试用，但手动workflow也暴露该输入。属于操作语义缺口。本轮不改生产workflow；后续需限定隔离测试或Owner批准诊断，并记录审计回执。
+
+### GATE-004｜自然schedule可靠性缺口
+main有afterhours/watchdog schedule；历史Artifact曾未观察到15:10 afterhours及后续watchdog回执。PR #89的同平台第二触发点只能降低单事件丢失风险，不能保证平台整体调度不丢。状态：待自然schedule证据；外部cron未授权不配置。
+
+### GATE-005｜闭市/模式回归矩阵不完整
+已有calendar、replay、afterhours、unit-specific tests，但缺少周末/法定假日×normal/test×group/单元×数据缺失×U08排除的完整组合。先补最直接入口回归，其余增量补齐，不能引入全局质量门禁。
+
+### GATE-006｜文档状态漂移
+PROGRESS/README/deployment包含不同日期的历史规则、自动schedule待验证记录和后续回执，容易把历史状态当现状。需要保留历史并明确标注当前状态，不能覆盖原始运行证据。
+
+## C. 永久防复发规则
+1. mode、trade_day、phase、freshness是四个独立维度，不得混成总启动门禁。
+2. 开发/测试/历史回放在闭市、周末、法定休市日必须可启动；模拟/历史/缓存/fixture须标注并隔离生产库/池。
+3. normal生产可按交易日/业务时段保护；限制仅作用于需要该时段/数据的单元，不阻断其他单元。
+4. 单元缺事实只影响本单元coverage/status，不向上传播成整组/全系统停机。
+5. force/debug override不得无审计绕过生产保护；生产触发器和外部副作用须Owner授权。
+6. 每个门禁有正例、负例、边界测试；最终状态绑定精确SHA和Actions logs。
+7. 分开记录文档规则、代码实现、自动测试、自然schedule、单元回执、数据质量、生产验收。
+8. 用户纠正须同步总规则、启动调用口、项目错误档案、学习索引、进度板并逐文件回读；无平台hook时明确为会话级主动纪律。
+
+## D. 仍需核查
+28个单元缺facts是否仅局部降级；全部workflow的schedule/dispatch/job-if/checkout-ref/permissions/artifact/mode；cron动态路由边界；各单元expected_phases/uses_facts/网络/replay/事实日期映射；连续自然schedule与afterhours回执；registry aliases、snapshot allowlist和U08排除一致性。
+
+## E. 本轮边界
+仅修非交易日test入口、回归测试和登记文档；不改生产cron、Runner、Secret、外部通知、交易策略/阈值、U08私有状态。未合并；CI和生产回执待验证。
