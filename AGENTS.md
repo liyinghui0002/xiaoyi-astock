@@ -91,4 +91,5 @@
 - `--group all`仅允许`mode=test`，必须在创建状态目录前拒绝normal；U08永远排除公共Runner。
 - 可选真实行情全公开单元烟测只在test模式、POOL_TEST和隔离工作区运行；只恢复已验证market_all事实，不恢复生产SQLite/共享业务输出，不含U08。该烟测失败/缺真实数据不得阻断普通闭市测试、代码开发或其他单元。
 - `ci.restore_market_universe.restore_market_universe()`必须在函数内部强制目标等于独立`POOL_TEST`，并确认`POOL_TEST`解析后不等于生产`POOL`；不得仅依赖调用方传入POOL_TEST或CLI默认值。显式传入生产池、其他路径或配置别名必须在任何网络/写盘前拒绝，并有负例测试。
+- Watchdog必须以每个分组的**最新一次尝试**判定完成；后续不完整/失败回执必须覆盖较早的成功回执，不能让旧green掩盖后续部分写入。组内重复unit_id回执一律判不完整；partial/skipped仍按既定终态口径处理，质量warning不升级为全局门禁。
 - 不新增/调整生产cron；15:45 afterhours触发点未获单独批准不得合并。
