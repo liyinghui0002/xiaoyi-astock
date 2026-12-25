@@ -1,0 +1,50 @@
+# 2026-12-25 Issue #74 二次复核与并行维修记录
+
+## 审计边界与基准
+- 仓库：`liyinghui0002/xiaoyi-astock`；生产基准分支：`main`。
+- 复核时间：2026-12-25 07:59–08:05 Asia/Shanghai。
+- main HEAD：`9e456c458e20e2417fabc6244d5cd32302fb9c8e`；runtime-data HEAD：`580478ba518fcfcd58912670f5025d20549915bc`。
+- 依据：豆包上传的 `xiaoyi_astock_readonly_recheck_20261225.md`、GitHub Issue #74、当前 main/runtime-data refs、PR 元数据/比较结果/Review 列表/Actions 回执。
+- 本轮已将 Issue #74 指派给仓库所有者账号 `liyinghui0002`；指派回读成功。
+- 本文将文档、分支、CI、合并和生产验收分层记录；不把候选分支或旧 Run 结果冒充 main 生产能力。
+
+## 最新基线回读
+- `main` 仍为 `9e456c458e20e2417fabc6244d5cd32302fb9c8e`（2026-12-24 20:21:47Z）。
+- `runtime-data` 仍为 `580478ba518fcfcd58912670f5025d20549915bc`（2026-12-24 20:19:07Z）。
+- 本轮回读确认 PR #73/#62/#63/#70/#69/#71 均仍 Open、未合并；其 base SHA 均为旧 main `7b2f7ab75f738eb579b4a881b3fdb80794db387e`，相对当前 main 均为 diverged，当前 API mergeable=false。
+- PR #73 最新 HEAD 为 `088561c4b8b65c7398cd19c1947c9a0d3d258693`，相对当前 main 27 ahead / 7 behind；Review 列表为空。PR #62 为20 ahead/7 behind；#63 为35 ahead/7 behind；#70 为25 ahead/7 behind。#69/#71 也仍基于旧 base，且没有独立 APPROVE。
+- PR #73 的 exact-head run 列表能回读到 Run `51588690174`（U28 pre-layout research tests，success），但这不是 #73 的独立全量 CI/生产回执；PR 正文记录的 68 tests success 对应历史精确 SHA，不得替代当前 HEAD 的重新验证。
+- 当前 #73/#62/#63/#70/#69/#71 均无独立 APPROVE；PR #63 有 COMMENTED，不等于批准。
+- 由于分支落后且 diverged，不能直接合并；应先基于当前 main 做逐文件差异/冲突协调，保留 main 新提交，重新跑精确 HEAD CI，再等待独立 Review。不得用 force-push 覆盖已有提交。
+
+## D1–D9 状态（以当前 main 为准）
+| 项 | 当前判定 | 下一步 |
+|---|---|---|
+| D1 坏 JSON/空响应隔离 | main 未闭合；修复候选在 #73 | 先追平 main，复核异常归一化和 schema 测试，再做精确 HEAD CI |
+| D2 afterhours 新鲜度验收 | main 契约未闭合；#73 候选 | 验证 U22/U23/U26/U27 同日 success、U27 简报非空及安全路径 |
+| D3 U26 案例跨 workflow 持久化 | main 未闭合；#62 候选 | 先核验快照白名单/restore 路径，再验证 cases.jsonl 跨 workflow 回读 |
+| D4 U13 VWAP 异常值护栏 | main 未闭合；#63 候选 | 追平后验证单位、分母、缺字段、离群值处理和负例 |
+| D5 在途能力 main 闭环 | 未闭合 | 依赖顺序：#73 → #62 → #63 → #70 → #69；随后 #64/#65/#66；#71 独立评估 |
+| D6 重复/陈旧 PR | 未闭合 | 建立保留/替代/重复映射；未经 Review/批准不关闭旧 PR |
+| D7 事实血缘/回执结构 | main 未闭合；#70 候选 | 先核验 fact_id/version/consumed_fact_ids，再叠只读治理摘要 #69 |
+| D8 U28 宽基事件为 0 | 暂按 warming_up/insufficient_history，不判失败 | 继续积累 20 个交易日基线；窗口不足时保留明确状态 |
+| D9 时区文档 | main 文档待统一 | 后续新增文档统一 Asia/Shanghai；历史记录保留原始时间并注明原时区，不静默改写 |
+
+## N1–N6 新发现与治理路线
+- N1：进度必须分层为 docs_only / branch_candidate / ci_pass / production_receipt / merged_main / closed；每项绑定 SHA、Run、Job 和回读证据。
+- N2：U27 对每个输入标注 published_at/data_date/fact_date；旧输入显式 stale_input，不与当日新鲜结论等强度混排。
+- N3：CI/生产回执保留最近 7–14 个交易日（建议值，待实现评估），并记录 group/mode/run_id/unit status/coverage/fact_date/error/consumed facts。
+- N4：周度任务只在周五 15:40 Asia/Shanghai 后判断是否逾期；月度 U25 仅在月初窗口验收。
+- N5：PR 依赖按 D5 顺序整理；先解决共同旧父线，不在冲突未明时批量合并。
+- N6：治理报告必须分别记录 workflow head_sha、job 实际 checkout SHA、运行单元代码 SHA。
+
+## 中央治理深化边界
+G1 调度/单元清单、G2 回执 liveness、G3 事实血缘与质量、G4 学习/变更/通知状态仅作为只读协调观测层。不得覆盖单元独立评分、不得中央推荐/否决/门禁；生产者失败不得阻断无依赖单元；不自动改策略、权重、cron、真实持仓；通知 outbox 默认关闭，未经 Owner 批准不配置 Secret 或发送真实通知；不读取 U08 私有持仓。
+
+## 执行/等待/下一检查点
+1. 已完成：Issue #74 指派回读。
+2. 已完成：main/runtime-data refs 与重点 PR 元数据、比较结果、Review 列表回读。
+3. 待执行：将 #73/#62/#63/#70 等候选逐个安全追平当前 main，先做无冲突/低风险独立项；不能因一个 PR 等待 Review 阻塞其他独立项。
+4. 待执行：针对当前精确 HEAD 重新运行/读取 Actions，并逐个记录 checkout SHA。
+5. 待执行：生产回执只在实际 schedule/dispatch 运行后验收；CI success 不等于生产验收。
+6. 本轮未合并 PR、未改生产代码/策略/cron/Secret、未启用通知、未访问 U08 私有数据。
