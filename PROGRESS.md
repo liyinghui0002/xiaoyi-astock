@@ -1,7 +1,7 @@
 # 小艺选股做T · 进度一览表（实时更新）
 
 > **更新约定**：每完成一个大框架 / 一个单元 / 一次架构级修复，本表立即更新并推送 GitHub。
-> 最后更新：2026-12-25（Asia/Shanghai；Issue #74二次复核与并行维修状态）｜版本：v2.1.2 + U28独立schedule生产回执待核验 + T2/T3父线整合待续
+> 最后更新：2026-12-25 08:40（Asia/Shanghai；Doubao原始复核报告全文复核、Issue #74独立交叉审查）｜版本：v2.1.2 + #76–#79候选待Review/合并 + U28生产回执待核验
 
 ---
 
@@ -51,8 +51,8 @@
 | U10 | u10_announcement | 公告/公司事件/政策情报 | ✅ v2 完成 | 新浪公告源已验证可用 |
 | U11 | u11_theme_sentiment | 题材/产业链/社会舆情 | ✅ v2 完成 | 板块热度可用；社媒待补源 |
 | U12 | u12_risk_profile | 公司历史与风险档案 | ✅ v2 完成 | |
-| U13 | u13_fund_flow | 资金行为与市场资金数据 | 🧪 PR #63候选已实现、71项精确HEAD测试通过，待独立审查/合并 | 东财优先、新浪回退的供应商分类估算；缺日UNKNOWN不补0；不得视为真实主力账户资金；长期可用性与生产覆盖未验收 |
-| U14 | u14_market_feed | 公共行情采集与快照 | 🧪 PR #63候选已实现、71项精确HEAD测试通过，待独立审查/合并 | 增加逐股日K轮转历史与覆盖缺口；历史回补标记public_history_reconstruction；分钟线、复权因子、ST/停复牌及全市场历史覆盖仍未验收 |
+| U13 | u13_fund_flow | 资金行为与市场资金数据 | 🧪 PR #78当前main候选、75项精确HEAD测试通过，Open未合并 | 东财优先、新浪回退的供应商分类估算；缺日UNKNOWN不补0；VWAP累计成交量单位仍需供应商契约/独立样本确认；不得视为真实主力账户资金；生产覆盖未验收 |
+| U14 | u14_market_feed | 公共行情采集与快照 | 🧪 PR #78当前main候选、75项精确HEAD测试通过，Open未合并 | 增加逐股日K轮转历史与覆盖缺口；历史回补标记public_history_reconstruction；分钟线、复权因子、ST/停复牌及全市场历史覆盖仍未验收 |
 | U15 | u15_premarket | 盘前外部市场回顾 | ✅ v2 完成 | 外盘源（sina gb_*）已验证 |
 | U16 | u16_warmup | 交易日预热 | ✅ v2 完成 | |
 | U17 | u17_auction | 集合竞价观察 | ✅ v2 完成 | |
@@ -61,12 +61,12 @@
 | U20 | u20_afternoon | 午后动态观察 | ✅ v2 完成 | |
 | U21 | u21_close | 尾盘观察 | ✅ v2 完成 | |
 | U22 | u22_archive | 收盘归档与当日复盘 | ✅ v2 完成 | 归档+回放 |
-| U23 | u23_daily_review | 每日策略复盘 | ✅ v2基座完成；PR #66增强待整合 | 只读池；新增多阶段复盘指标候选，需按依赖顺序整合 |
-| U24 | u24_weekly_eval | 每周策略效果评估 | ✅ v2基座完成；PR #66增强待整合 | 按pick_date对齐3/5/10/20/60日效果候选；样本不足不作版本结论 |
-| U25 | u25_monthly_review | 每月复盘与升级研究 | ✅ v2基座完成；PR #66增强待整合 | 规则版本/错误复发分析候选；不自动调权或改策略 |
-| U26 | u26_self_learning | 自我学习与案例知识 | ✅ v2基座完成；PR #62/#65扩展待整合与生产回读 | cases.jsonl跨workflow持久化与多状态生命周期候选；正式生产案例恢复仍待验收 |
+| U23 | u23_daily_review | 每日策略复盘 | ✅ v2基座完成；PR #66旧父线增强待刷新 | 只读池；新增多阶段复盘指标候选，需在#77/#78整合后按依赖顺序刷新 |
+| U24 | u24_weekly_eval | 每周策略效果评估 | ✅ v2基座完成；PR #66旧父线增强待刷新 | 按pick_date对齐3/5/10/20/60日效果候选；样本不足不作版本结论 |
+| U25 | u25_monthly_review | 每月复盘与升级研究 | ✅ v2基座完成；PR #66旧父线增强待刷新 | 规则版本/错误复发分析候选；不自动调权或改策略 |
+| U26 | u26_self_learning | 自我学习与案例知识 | ✅ v2基座完成；PR #77快照持久化候选60项测试通过，PR #65旧父线生命周期扩展待刷新 | runtime-data仍未见cases.jsonl；必须验证生产生成→snapshot save→下一workflow restore同一文件；CI不等于跨workflow回读 |
 | U27 | u27_notify | 推荐展示与用户通知 | ✅ v2简报完成；PR #67通知outbox待审查/整合 | 默认关闭；未配置Secret、未批准测试前不真实外发；送达须独立回执 |
-| U28 | u28_pre_layout | 低位反复异动与资金预布局观察 | 🧪 独立研究观察（自动入口已启用） | Top80+全市场快照事件队列；独立watch观察箱、candidate中间层、recommend优先复核箱；推荐默认阈值62且非买入信号；本轮新增代码与测试已由PR #37 Actions Run 51193429043验证成功（unit-tests job success）；PR #37已于2026-12-23合并main（squash `bd8abb5f8f6e4a0f39440856b64022f243cc6ba9`）；CI通过，生产真实观察及跨workflow SQLite回读仍待验收；工作日10:25独立cron/watchdog/dispatch已合入main；等待首次生产schedule回执及跨workflow状态回读 |
+| U28 | u28_pre_layout | 低位反复异动与资金预布局观察 | 🧪 独立研究观察（自动入口已启用；12-25自然schedule回执待核） | Top80+全市场快照事件队列；独立watch观察箱、candidate中间层、recommend优先复核箱；推荐默认阈值62且非买入信号；本轮新增代码与测试已由PR #37 Actions Run 51193429043验证成功（unit-tests job success）；PR #37已于2026-12-23合并main（squash `bd8abb5f8f6e4a0f39440856b64022f243cc6ba9`）；CI通过，生产真实观察及跨workflow SQLite回读仍待验收；工作日10:25独立cron/watchdog/dispatch已合入main；等待首次生产schedule回执及跨workflow状态回读 |
 
 ## 四、v2 相比 v1（repo/astock）的关键修复
 
@@ -611,3 +611,21 @@
 | D8 U28宽基事件为0 | 继续按warming_up/insufficient_history | 满20个交易日基线后复核 |
 | D9 时区 | 新增/更新文档统一Asia/Shanghai；README/PROGRESS入口已更新 | 等PR #75独立Review/合并，历史Asia/Taipei记录不静默改写 |
 
+## 2026-12-25 08:40｜Doubao原始报告全文复核与Issue #74独立交叉验证
+
+- **原始材料已读取**：用户提供的《xiaoyi_astock_readonly_recheck_20261225(1).md》，全文221行；文档自述分析人为“豆包 MainAgent（李英辉侧只读复核）”。该署名是文档自述，未通过Doubao平台身份接口独立认证。
+- **复核基准**：main 9e456c458e20e2417fabc6244d5cd32302fb9c8e；runtime-data 580478ba518fcfcd58912670f5025d20549915bc；本轮追加核对时间08:37–08:40 Asia/Shanghai。
+- **D1确认**：main core/httputil.py仍是直接json.loads(txt)，没有把JSONDecodeError/UnicodeDecodeError归一为FetchError；#76候选有隔离与回归测试，未合并main。
+- **D2确认并提出新增缺口**：main catchup_plan尚未做afterhours消费者新鲜度验收；#76候选新增_afterhours_observation_complete。独立复读#76代码发现，它检查四个receipt成功、normal mode、latest.data_date同日及U27简报路径安全/非空，但未绑定receipt.run_id与latest.run_id，也未逐章节检查简报输入source_timestamp/published_at。12-24简报主线/补涨引用12-23，风险提示引用12-21；因此“同日data_date+文件非空”仍可能假绿，须补run-id绑定和section-level stale_input检查。
+- **D3确认**：runtime-data U26目录仅有state.sqlite，无cases.jsonl；#77候选snapshot.py新增EXTRA_UNIT_FILES白名单，但生产生成与下一workflow restore回读尚无证据。
+- **D4确认并保留未知**：U13事件有VWAP异常值；U14 12-23全市场仅800/5583、gap 4783，12-24恢复5583/5583、gap 0。#78候选75项测试通过，但其代码注释明确假设Tencent cum_volume单位为“手”；50%离群阈值不能证明供应商单位契约，须外部文档/独立样本核验。资金流仍是代理估算，不得称真实主力净流。
+- **D5/D6依赖更新**：#76–#79均Open、非Draft、0 behind、mergeable=true、无正式Review/未合并；旧#4/#62/#63/#70等仍Open且旧父线不同。新旧PR不能全部视为待合并，需建立superseded/保留映射。
+- **D7确认**：main core/facts.py尚无fact_id/fact_version/consumed_fact_ids；#79候选增加事实身份和消费血缘，60项测试通过，生产消费receipt仍未验收。
+- **D8边界**：runtime-data U28 latest为2026-12-24 17:08:31，data_date=2026-12-24，early_watch为空、broad_queue_pending=0。Doubao原始报告记录SQLite market_history=16748、broad_events=0、broad_queue=0；本轮未解析SQLite二进制，故该三个数据库计数保留为“原报告陈述”，不冒充本轮独立复算。12-25自然schedule与PR #60 SQLite审计仍未发生。
+- **D9/N1–N6**：主代码时钟为Asia/Shanghai，历史文档保留Asia/Taipei/UTC；CI/生产/合并状态需分层；N2简报陈旧、N3回执只保留当日、N6旧隔离Run实际checkout旧分支且mode=test均得到代码/文件/日志支持；N4周五weekly窗口15:40后才验收，本轮08:40尚未到。
+- **N6精确日志**：Run 51586407187 / Job 159440791868实际checkout gpt/p0-fact-lineage-20261222，SHA 3da7ff0232f31030d0d81514fb4f26e900fe0235，且输出mode=test；不能作为main生产证据。
+- **PR文件重叠**：#77与#78都修改.github/workflows/test-pre-layout.yml；#76与#79都修改ci/run_group.py，且#79复制了#76的afterhours helper。因此推荐顺序#76→#77→#78→#79，并且每一步集成后必须刷新后续PR，解决共享文件重叠；不能只看各自0 behind就批量合并。
+- **T1状态补充**：T1预约automation 6b2d7d98a74c8191804e09daa40c6e6a实际is_enabled=false、schedule_status=paused、next_run=10:55、无run记录。10:25/10:47窗口尚未到；不能声称自动预约已启用，也不能把手动/测试运行替代自然schedule。未经Owner明确授权不擅自启用。
+- **治理理论边界**：G1–G4只做调度/单元清单、回执liveness、事实血缘质量、学习/变更/通知状态的只读协调观测；不覆盖单元独立评分、不建立中央推荐/否决/全局业务门禁，不自动改策略/权重/cron/持仓。生产者失败不阻断无依赖单元，消费者只标记stale/partial/unknown。
+- **集成顺序**：先#76（补run_id与分节新鲜度后），再#77（cases.jsonl跨workflow回读），再#78（U13/U14供应商单位/时间戳证据），最后#79（真实消费receipt）。#75为文档审计PR；所有PR均需独立Review和Owner批准，不自动合并。
+- **本轮边界**：仅只读复核和文档候选更新；未改main/runtime-data、策略/阈值/cron/Secret/通知/持仓；未合并PR、未触发交易。
