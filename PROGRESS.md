@@ -1040,3 +1040,11 @@
 - 同步更新 AGENTS.md 与 ERRORS.md（E-115），并扩展 test-pre-layout.yml 的路径过滤，使U15、市场日历监测和相关测试变更会触发完整单测。
 - 精确代码/测试HEAD：`ba8cc0174a07807fc2c8ba703a8893ff75bac553`；Actions Run `51817071158` / Job `160195145183` SUCCESS，`Ran 187 tests` / `OK`。
 - 后续仅有错误档案编号/回执同步提交；代码与测试内容未再变化。PR #104仍Open、未合并；周末U15生产调度与公告监测工作流尚未上线。
+
+
+### PR #104｜未知日历不触发全局闭市保护（2026-12-26）
+
+- 统一门禁改为仅当 `trade_day_status is False`（明确休市）才保护交易组normal运行；`None`（日历未知）不作为全局闭市事实，各单元继续按自己的数据/时段职责处理。`global_collect`仍是独立外部市场采集组。
+- 新增正常模式下unknown calendar仍能进入daily分组的回归测试；首轮失败是测试把daily组错误写成仅U03，实际分组正常包含5个单元，已修正为按完整GROUPS清单断言。
+- 精确代码/测试HEAD：`247b9f56500d374f36a2ce913d61ab40c1a7d8bc`；Run `51817244631` / Job `160195705149` SUCCESS，188 tests / OK。
+- 后续提交仅为错误档案、进度及文档同步；PR #104仍Open、未合并，生产workflow/cron尚未启用。
