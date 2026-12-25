@@ -939,3 +939,11 @@
 - 最终候选HEAD `2225241f95b06c4a2cca077de77daaa153d72144`；Run `51792565512` / Job `160117143494` SUCCESS，manifest audit、摘要发布、Artifact上传及全量测试步骤均SUCCESS，153/153 tests OK。
 - Artifact `xiaoyi-unit-manifest-51792565512`（ID `17850469617`，保留至2027-01-08）已下载回读：28单元、0 errors、19 warnings；U21 scheduled_crons现含`35 1,2,3,5,6 * * 1-5`，解析目标为intraday/close。19 warnings为1条历史watchdog cron别名及8组PROGRESS/PLANNED旧ID与registry canonical unit_id别名。
 - 状态：EXACT_HEAD_CI_PASS / MANIFEST_ARTIFACT_READBACK / OPEN_NOT_MERGED / WAITING_INDEPENDENT_REVIEW；只读观察，不改生产cron或业务单元。
+
+
+## 2026-12-25｜G2回执账本与G4只读成熟度视图候选（PR #92，堆叠于G1 #88）
+- 新增`ci/governance_summary.py`：复用G1完整manifest；对当日normal回执生成只读快照，包含workflow run/attempt、单元run_id/mode/isolation/status、coverage/fact_date、consumed_fact_ids、error_type/error_frame及recurrence_key聚合。
+- 事实库存只输出fact_id/version/data_date/source_timestamp/quality元数据，不导出payload；错误不透传原始error文本；U08完全排除。
+- G4只读视图汇总U26 cases.jsonl的outcome计数（不导出案例正文）和U27 outbox状态（默认disabled，不发送）；本轮weekly merged-PR impact明确标UNKNOWN，不调用GitHub外部API。
+- scheduled-run仅增加`if: always() + continue-on-error: true`观察步骤，Artifact沿用14天保留；不改cron/runner/单元顺序/业务输出，不拦截单元。
+- Artifact为每次运行快照，不声称已形成单一跨日合并账本；14天是日历天不是交易日。待CI和workflow YAML校验。
