@@ -27,22 +27,57 @@ class AfterhoursLivenessTests(unittest.TestCase):
         for uid in UNITS:
             folder = self.root / "data" / "shared_pool" / "outputs" / uid
             folder.mkdir(parents=True, exist_ok=True)
-            payload = {"unit_id": uid, "data_date": data_date, "payload": {"day": data_date}}
+            payload = {"unit_id": uid, "published_at": f"{data_date}T16:00:00+08:00",
+                       "data_date": data_date, "run_id": f"run-{uid}",
+                       "payload": {"day": data_date}}
             if uid == "u27_display":
                 payload["payload"]["brief_file"] = "reports/daily_brief_test.md"
+                payload["payload"]["source_sections"] = [{
+                    "unit_id": "u11_theme_sentiment", "published_at": f"{data_date}T15:00:00+08:00",
+                    "data_date": data_date, "fact_date": "UNKNOWN", "run_id": "run-u11",
+                    "stale_input": "unknown",
+                }]
             (folder / "latest.json").write_text(json.dumps(payload), encoding="utf-8")
         brief = self.root / "reports" / "daily_brief_test.md"
         brief.parent.mkdir(parents=True, exist_ok=True)
-        brief.write_text("# Daily brief\\n", encoding="utf-8")
+        brief.write_text(
+            "# Daily brief\\n"
+            f"- 来源单元：u11_theme_sentiment｜published_at={data_date}T15:00:00+08:00"
+            f"｜data_date={data_date}｜fact_date=UNKNOWN｜run_id=run-u11｜stale_input=unknown\\n",
+            encoding="utf-8",
+        )
 
     def receipt(self, *, mode="normal", statuses=None):
         statuses = statuses or {uid: "success" for uid in UNITS}
         return {
             "group": "afterhours", "mode": mode,
-            "receipts": [{"unit_id": uid, "status": statuses.get(uid, "success")} for uid in UNITS],
+            "receipts": [{"unit_id": uid, "run_id": f"run-{uid}",
+                          "status": statuses.get(uid, "success")} for uid in UNITS],
         }
 
     def test_all_four_successful_same_day_outputs_complete_afterhours(self):
+        self.write_outputs()
+        self.assertTrue(run_group._afterhours_observation_complete(self.receipt(), TODAY))
+
+    def test_receipt_run_id_must_match_latest_output_run_id(self):
+        self.write_outputs()
+        summary = self.receipt()
+        summary["receipts"][0]["run_id"] = "old-run"
+        self.assertFalse(run_group._afterhours_observation_complete(summary, TODAY))
+
+    def test_missing_receipt_run_id_keeps_afterhours_incomplete(self):
+        self.write_outputs()
+        summary = self.receipt()
+        del summary["receipts"][0]["run_id"]
+        self.assertFalse(run_group._afterhours_observation_complete(summary, TODAY))
+
+    def test_u27_brief_requires_per_section_source_freshness_metadata(self):
+        self.write_outputs()
+        brief = self.root / "reports" / "daily_brief_test.md"
+        brief.write_text("# Daily brief\\n", encoding="utf-8")
+        self.assertFalse(run_group._afterhours_observation_complete(self.receipt(), TODAY))
+
+    def test_u27_brief_explicitly_marks_unknown_fact_date(self):
         self.write_outputs()
         self.assertTrue(run_group._afterhours_observation_complete(self.receipt(), TODAY))
 
