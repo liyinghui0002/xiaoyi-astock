@@ -107,7 +107,7 @@ class U27DisplaySafetyTests(unittest.TestCase):
                  patch.dict(os.environ, {"U27_NOTIFICATIONS_ENABLED": "false"}):
                 result = unit.analyze({"params": unit.params})
             report = (Path(tmp) / result["publish"]["brief_file"]).read_text(encoding="utf-8")
-            self.assertNotIn("u08_position_t", result["publish"]["source_sections"])
+            self.assertFalse(any(section.get("unit_id") == "u08_position_t" for section in result["publish"]["source_sections"]))
             self.assertNotIn("999999", report)
             self.assertNotIn("private_position", report)
 
