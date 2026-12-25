@@ -24,7 +24,7 @@ class AfterhoursLivenessTests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
 
     def write_outputs(self, data_date=TODAY, source_data_date=None,
-                      source_fact_date="UNKNOWN", source_stale="unknown",
+                      source_fact_date=TODAY, source_stale="false",
                       source_run_id="run-u11"):
         source_data_date = source_data_date or data_date
         source_published_at = f"{source_data_date}T15:00:00+08:00"
@@ -90,7 +90,8 @@ class AfterhoursLivenessTests(unittest.TestCase):
         self.assertFalse(run_group._afterhours_observation_complete(self.receipt(), TODAY))
 
     def test_u27_unknown_fact_date_is_visible_but_not_fresh(self):
-        self.write_outputs()
+        self.write_outputs(source_fact_date="UNKNOWN", source_stale="unknown")
+        brief = self.root / "reports" / "daily_brief_test.md"
         self.assertIn("stale_input=unknown", brief.read_text(encoding="utf-8"))
         self.assertFalse(run_group._afterhours_observation_complete(self.receipt(), TODAY))
 
