@@ -101,6 +101,27 @@ class AfterhoursCompletionQualityTests(unittest.TestCase):
             with patch("ci.run_group.ROOT", root):
                 self.assertTrue(_afterhours_observation_complete(summary, TODAY))
 
+    def test_known_old_output_date_is_stale_even_when_fact_date_is_unknown(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            summary = self._fixture(root, stale_label="true")
+            source_path = root / "data" / "shared_pool" / "outputs" / "u12_risk_profile" / "latest.json"
+            source = json.loads(source_path.read_text(encoding="utf-8"))
+            source["payload"] = {}
+            source_path.write_text(json.dumps(source), encoding="utf-8")
+            section_path = root / "data" / "shared_pool" / "outputs" / "u27_display" / "latest.json"
+            record = json.loads(section_path.read_text(encoding="utf-8"))
+            record["payload"]["source_sections"][0]["fact_date"] = "UNKNOWN"
+            section_path.write_text(json.dumps(record), encoding="utf-8")
+            report = root / "reports" / "daily_brief_2026-12-25.md"
+            report.write_text(
+                "- 来源单元：u12_risk_profile｜published_at=2026-12-21 23:37:26｜"
+                "data_date=2026-12-21｜fact_date=UNKNOWN｜run_id=u12-old-run｜stale_input=true\n",
+                encoding="utf-8",
+            )
+            with patch("ci.run_group.ROOT", root):
+                self.assertTrue(_afterhours_observation_complete(summary, TODAY))
+
     def test_stale_source_mislabeled_fresh_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
