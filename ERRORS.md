@@ -462,3 +462,13 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - PR #101精确HEAD `cd11f14c8521ea047387db23d4f0bb1a2a5f0742`；Run `51810625277` / Job `160174568923` SUCCESS，145 tests OK。
 - U27 stale date priority四项回归通过；广域测试workflow path filter现包含U27实现与测试路径。
 - 状态：CODE_CANDIDATE / EXACT_HEAD_CI_PASS / OPEN_DRAFT_NOT_MERGED；生产简报仍需合并部署后的真实回执验证。
+
+
+## E-117｜afterhours完成门禁把输入质量警告升级为全组不完成（2026-12-26）
+
+- **现象**：runtime-data中U14/U22/U23/U26/U27均已有2026-12-25同日输出；但U14 market_all为partial（5584 symbols、pages_fail=0、market_count_status=ok、source_timestamp missing），U27简报有U12 2026-12-21旧输出且stale_input=unknown。
+- **根因**：`_afterhours_observation_complete`要求U14 receipt必须success且market_all quality_status必须ok；同时要求U27 source_sections每一项expected_stale都必须false。partial数据和任何stale/unknown输入都会使整个afterhours观察不完成，即使U22/U23/U26/U27已产生同日输出。
+- **影响**：watchdog可能反复重跑已完成的afterhours消费者；一个单元/一项旧输入拖住整组，违背单元独立与“数据质量警告不等于任务不能交付”原则。
+- **修复候选**：PR #101扩展`_afterhours_observation_complete`：允许U14 success/partial，但要求same-day market_all、非空证券覆盖、pages_fail=0；允许消费者success/partial且要求同日、receipt-bound输出；校验stale/unknown标签与真实来源一致，但不再因准确标记的stale/unknown而阻断交付。
+- **回归测试**：新增`tests/test_afterhours_completion_quality.py`，覆盖partial生产事实+stale输入仍完成、unknown输入准确标注仍完成、错误标成fresh被拒绝、缺market_all仍拒绝。PR #101最新HEAD CI正在运行，待回执。
+- **边界**：此修复只改变afterhours“输出链完成”判定，不把partial/unknown变成fresh，不隐藏质量警告，不修改生产cron/Secret/策略；生产部署仍需合并后验证。
