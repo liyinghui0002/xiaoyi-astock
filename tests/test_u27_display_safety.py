@@ -24,16 +24,15 @@ class U27DisplaySafetyTests(unittest.TestCase):
 
     def _make_unit(self, root):
         # UnitBase and U27Display each bind ROOT at import time; isolate both.
-        with patch("core.config.ROOT", Path(root)), \
-             patch("core.unit.ROOT", Path(root)), \
-             patch("units.u27_display.ROOT", Path(root)):
+        with patch("core.unit.ROOT", Path(root)):
             unit = U27Display(mode="normal")
         self.addCleanup(unit.store.conn.close)
         return unit
 
     def _run(self, root, replay=None, window=True, env_enabled="false"):
         unit = self._make_unit(root)
-        with patch("units.u27_display.pool.read_all_outputs", return_value=self._outputs()), \
+        with patch("core.config.ROOT", Path(root)), \
+             patch("units.u27_display.pool.read_all_outputs", return_value=self._outputs()), \
              patch("units.u27_display.today_str", return_value="2026-12-24"), \
              patch("units.u27_display.trading_phase", return_value="intraday"), \
              patch("units.u27_display.now_sh", return_value=datetime(2026, 12, 24, 10, 5)), \
@@ -77,7 +76,8 @@ class U27DisplaySafetyTests(unittest.TestCase):
         outputs = self._outputs()
         with tempfile.TemporaryDirectory() as tmp:
             unit = self._make_unit(tmp)
-            with patch("units.u27_display.pool.read_all_outputs", return_value=outputs), \
+            with patch("core.config.ROOT", Path(tmp)), \
+                 patch("units.u27_display.pool.read_all_outputs", return_value=outputs), \
                  patch("units.u27_display.today_str", return_value="2026-12-24"), \
                  patch("units.u27_display.trading_phase", side_effect=RuntimeError("clock unavailable")), \
                  patch("units.u27_display.now_sh", side_effect=RuntimeError("clock unavailable")), \
