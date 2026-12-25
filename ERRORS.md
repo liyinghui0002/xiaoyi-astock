@@ -641,5 +641,5 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - **根因**：安全边界只依赖默认参数和调用方自律，没有在被调用函数内部强制校验；原测试只验证默认路径不污染生产池，没有覆盖显式传入生产路径或`POOL_TEST`配置误指向生产池。
 - **修复候选**：函数内部解析并比较`POOL_TEST`与生产`POOL`；两者相同立即拒绝。调用方显式传入的路径必须解析后严格等于`POOL_TEST`，否则在git fetch、建目录或写文件前拒绝。
 - **回归测试**：新增显式生产目标拒绝、`POOL_TEST`与`POOL`配置别名拒绝；保留默认恢复成功且生产池不存在的原测试。
-- **验证边界**：代码/测试已写入PR #122候选分支，等待新精确HEAD CI；未合并main、未执行真实行情烟测、未写生产runtime-data或生产shared_pool。
+- **验证**：第一轮callee双重防护代码/测试HEAD `fdbad355c835b75752233323fd07ba96b172f3a7`，Run `51857464180` / Job `160324404304` SUCCESS，261 tests / OK；两项负例`test_restore_rejects_explicit_production_pool_target`、`test_restore_rejects_test_pool_aliasing_production_pool`均实际执行通过。随后再增加CLI入口拒绝测试，最新HEAD `6bc404c0d68949c23de6185ab731d17e2d2ffcae`等待新精确HEAD CI，不继承前一HEAD回执。未合并main、未执行真实行情烟测、未写生产runtime-data或生产shared_pool。
 - **防复发**：隔离路径不能只写在文档或调用方参数中；必须由callee强制验证路径身份、解析后的真实目标和生产路径不相等，并测试错误参数在任何副作用前失败。
