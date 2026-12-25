@@ -1134,3 +1134,12 @@
 - 功能/测试HEAD `e38a19159d4138c65b90dd73078a412327963791`，Run `51822756648` / Job `160213292244` SUCCESS，208 tests / OK；后续只同步文档。
 - 旧PR #94 helper-only分支已关闭superseded；PR #116已关闭，不再推进。U23-U25复盘字段、U28发现元数据经端到端测试确认保留。
 - 本次只改变共享池发布净化，不改变策略/评分/单元调度/生产cron/通知/Secret/Runner权限；U08共享池发布明确拒绝，U08自身运行不受影响。
+
+
+## 2026-12-26｜N3跨日CI回执保留与watchdog分组窗口回归候选（override-aware刷新）
+- 原snapshot._stage仅把当天ci_*.json写入runtime-data，跨天审计回执会丢失。候选改为保留最近14个A股交易日及其间周末/节假日的normal-mode回执；按calendar.status()逐日判定，尊重人工override。
+- 若任一日期交易日状态unknown、年度日历缺失，或工作日被判休市但不在workday_closed且无override解释，则保守回退30个自然日，避免错误提前剪枝。
+- 显式排除test/replay回执、符号链接和路径越界文件；U08私有目录排除规则不变。
+- 新增回归：14交易日+周末保留、过期回执剪枝、test/replay与symlink拒绝、calendar override force_open、unknown calendar及unexplained weekday fallback。
+- 另新增watchdog现有分组窗口边界测试：afterhours 15:10、weekly周五15:40、monthly每月1日15:50；已完成afterhours不重复补跑。此项锁定既有窗口，不改cron、不改生产schedule。
+- 前一版HEAD 42934c30的211 tests通过，但未覆盖calendar override；override-aware代码/测试HEAD e378aa0c1ad3d2030c4919a9ce6b5b3d82c16b0a，Run 51823848233 / Job 160216779112 SUCCESS，217 tests / OK。自然runtime-data跨日保留回读待下一个自然save/restore周期验证。
