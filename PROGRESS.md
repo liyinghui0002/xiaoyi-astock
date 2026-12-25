@@ -619,3 +619,12 @@
 - 精确HEAD `4e7f43eae13465f6a09157d7a5ef8908501377b4`：Run `51780855045` / Job `160079731829`，121 tests SUCCESS；U28研究回归Run `51780855003` / Job `160079731747`，121 tests SUCCESS。两条均checkout精确HEAD且完整steps成功。
 - E-107跨单元import迁移也随同一HEAD通过AST回归；静态扫描U01-U28共28个模块无跨单元import。E-107/E-108均为候选分支修复，PR #42仍Draft/Open、未合并；不代表main/生产已部署。
 - 当前PR #42相对上个文档回读HEAD `7947a2bfe244a40ecc6c811ca4faa1c4a7665d42`为15 ahead/0 behind；仍以PR #42为父线。未改main、生产数据、cron、策略、Secret、通知或U08私有数据。
+
+
+## T3子线与父线当前漂移（2026-12-25 20:04 +08）
+
+- 父线PR #42最新文档HEAD `04b1830b1c0ddea37cdee1a73e7b9348e8879ba3`；代码/测试HEAD `4e7f43eae13465f6a09157d7a5ef8908501377b4`精确121/121通过，随后文档同步HEAD `f2d9717...`也精确121/121通过。`04b1830...`仅追加单元状态表和进度说明，尚未观察到新CI Run；不沿用旧SHA冒充本HEAD验证。
+- PR #51：27 ahead/27 behind；与父线改动路径重叠12项，含U13/U14 helper/资金源、测试、core/sources和文档；必须先处理PR78同路径业务逻辑选择，不双线直接合并。
+- PR #55：24 ahead/27 behind；与父线重叠6项，含`core/unit.py`（父线刚新增E-108 warning机制）、并行回归测试和文档；需以父线UnitBase为准重验子线语义。
+- PR #56：37 ahead/27 behind；与父线重叠5项，含workflow、文档和注册错误表；核心watchdog代码路径主要在子线独有，但仍需刷新后做child-only diff与精确CI。
+- 三条子线均Draft/Open、mergeable=false、未合并。PR #52保留为过时历史入口，不重做。当前只记录依赖与重叠，不执行自动rebase/合并。
