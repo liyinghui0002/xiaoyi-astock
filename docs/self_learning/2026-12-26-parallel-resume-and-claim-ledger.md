@@ -46,3 +46,9 @@
 - main报告提交 `cedb956882df00c804315010747bc35c149584c4`更新了`reports/daily_brief_2026-12-25.md`（SHA `26979853d2de3e055f3769a0859f42ee7195865c`）；U23 run_id `u23_daily_review-20261225224531-1490f4`。
 - 因此20:44审计中“当日简报不存在”只代表当时状态，现已由后续报告覆盖；最新状态是简报存在。
 - U12风险来源仍是2026-12-21，stale_input=unknown；fact_date多处UNKNOWN。记录E-115，继续检查U27陈旧输入展示与afterhours四消费者独立回执。不能把U23新鲜等同U22/U26/U27均新鲜。
+
+
+## 2026-12-26｜U27陈旧来源与CI路径覆盖补充
+- 最新简报发现U12 2026-12-21来源仍显示`stale_input=unknown`。U27根因是UNKNOWN优先于已知过期日期，且未读取`fact_ref.data_date`。PR #101加入日期优先级修复与4项回归。
+- 发现广域单测workflow的PR path filter漏掉U27代码/测试；PR #101已加入两条路径，待精确HEAD CI回执。
+- 当前PR #101 head `cd11f14c8521ea047387db23d4f0bb1a2a5f0742`，未合并；尚无对应PR Run。修复候选不得写成CI通过。
