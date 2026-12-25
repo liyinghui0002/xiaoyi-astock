@@ -1,7 +1,7 @@
 # 小艺选股做T · 进度一览表（实时更新）
 
 > **更新约定**：每完成一个大框架 / 一个单元 / 一次架构级修复，本表立即更新并推送 GitHub。
- > 最后更新：2026-12-25（本分支持续复核与回执更新；未使用未核验时间戳）｜版本：v2.1.2 + #76–#79候选待Review/合并 + U28生产回执待核验
+> 最后更新：2026-12-25（本分支持续复核与回执更新；未使用未核验时间戳）｜版本：v2.1.2 + #76–#79候选待Review/合并 + U28生产回执待核验
 
 ---
 
@@ -648,3 +648,15 @@
 - 下载并读取历史T1审计Run 51332210677 artifact 17662452517。结果ready_for_t1=false：SQLite integrity=ok、U28 normal/success、broad_snapshot_rows_written=5583，但broad_path_status=warming_up、baseline_ready_count=0；U28运行16:57:02，不在要求的10:25–10:45窗口；10:07/10:27/10:47三个watchdog窗口均未匹配。该结果证明本次只读审计正确判定“未就绪”，不是T1完成。
 - 审计脚本新增发现两处潜在假绿：sqlite_row_matches_receipt只按status+coverage字段匹配，未比较SQLite run_id与unit receipt run_id，也未明确要求receipt mode=normal；three_watchdog_windows_present只检查时间容差内存在receipt，不要求status=done/success，也不检查catchup_plan包含预期组。
 - PR #60当前HEAD 707e661仍无CI、相对main落后26；audit-request/trigger仍为2026-12-23；预约automation paused/disabled。已在PR #60评论要求增加wrong run_id/wrong mode/skipped watchdog/missing catchup group回归测试；未运行或修改生产状态。
+
+## 2026-12-25｜豆包T1–T5当前状态最终回读
+
+> 本节为当前状态覆盖层；前文带有旧PR HEAD/旧预约时间的T1–T5段落属于历史快照，不代表当前状态。
+
+- **当前Xiaoyi main**：d144bfd71369099460d3bd0bdf15070fc773aac2。PR #75文档复核候选在本分支；PR #76–#79相对当前main分别16/2、14/2、15/2、11/2 ahead/behind，GitHub mergeable字段null/unknown，均Open/无正式Review。
+- **T1 PR #60**：8/26 ahead/behind；当前HEAD 707e661无CI，旧Run 51332210677只验证2026-12-23 request/旧SHA。Artifact 17662452517显示ready_for_t1=false：U28 run 16:57不在10:25–10:45窗口，三个watchdog时间窗未匹配，baseline warming_up。审计脚本缺少SQLite run_id/receipt.run_id、receipt mode和watchdog成功状态/catchup_plan检查；当前automation paused/disabled，next_run=10:55、last_run=null，未擅自启用。
+- **T2 PR #42**：239/2 ahead/behind，精确HEAD CI 117/117+U28 117/117；分支已把原U10 E-54映射为E-106。复核发现U06直接导入U13 helper，违反单元独立/只通过shared_pool通信；多单元own_active_symbols捕获异常后静默返回空列表，可能隐藏自身状态读取故障。PR #51源探测workflow当前HEAD无run，且只输出status/rows/first_date，不证明字段单位/时间戳/全覆盖。
+- **T3 PR #51/#55/#56**：对当前main分别265/2、262/2、275/2；对当前PR #42 parent均0 behind；精确HEAD测试136/136、118/118、128/128+专项6/6。mode=test仍可能调用实时provider，不等于research sandbox；20分钟watchdog仍依赖同一GitHub schedule服务。
+- **T4 PR #39父线**：87/33；PR #54/#57对当前main分别115/33、123/33。PR #57当前HEAD专项6/6，历史23测试不属于当前HEAD。外部AI身份认证、token绑定、只读ACL、独立research runner、egress deny和跨Runner归档未实现。
+- **T5 ai-cloud PR #136**：23/28 ahead/behind，仅文档评估，Cloudflare preview Failed/Not deployed。PR #133 CAS候选55/529，父PR #130已Closed；无生产任务claim服务证据。
+- **生产边界**：以上PR均未合并生产main；没有启用自动化、改生产调度/策略/Secrets/权限、访问U08持仓或触发交易。CI只证明对应精确SHA测试，不能替代生产回执。
