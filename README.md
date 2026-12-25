@@ -270,3 +270,9 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 
 - 今日自然schedule清单无10:25 prelayout和15:10 afterhours；15:06 watchdog只补daily/close，16:02延迟schedule实际运行close（U14/U21），没有U26 receipt。
 - main snapshot allowlist也未包含U26 cases.jsonl，PR #77候选已补入但未合并。生产文件缺失是“afterhours未运行 + allowlist缺项”两层，不把候选临时git测试说成生产restore。
+
+
+## 2026-12-25 16:53｜最新运行与维修状态
+- 当前main：`d144bfd71369099460d3bd0bdf15070fc773aac2`；最新自然schedule Run `51751870745`成功完成workflow和runtime-data快照回传，但U28最新业务输出仍停留12-24，U26生产`cases.jsonl`仍缺失。
+- 当前维修主线PR #76/#77/#78/#79均为精确HEAD CI通过、Open未合并；旧#62/#63/#70/#71/#73基于旧main且已dirty，不作为当前集成路径。
+- 当前验收仍分层：U28自然schedule/receipt/SQLite恢复待回执；U26自然afterhours/cases生成/runtime-data/下一workflow restore待回执；#78跨板块供应商单位待补证。详见`PROGRESS.md`。
