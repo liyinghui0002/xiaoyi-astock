@@ -551,3 +551,26 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - **修复**：按`payload.fact_date → payload.fact_ref.data_date → payload.data_date`回退；若fact_date已知且早于当天，优先标记stale；只有无法判断日期时才标unknown。简报将fresh与stale/unknown来源分区，保留所有来源、不改业务评分。
 - **验证**：PR #105 HEAD `34f2a6531a233c729dba6a4ab16ebe46433b8963`，Run `51818493691` / Job `160199707120` SUCCESS，190 tests / OK；合并commit `0faaca7319400d21ffa2e3a41d4fdad78d21396d`。
 - **防复发**：发布时点、数据日期、事实日期必须分开；事实日期优先使用显式fact reference；未知元数据不得覆盖已知过期事实。fresh/stale/unknown只是展示分类，不应变成新的全局门禁。
+
+
+## E-117｜U26同一轮多个历史输出重复沉淀相同案例key（2026-12-26，PR #108候选）
+- **现象**：正式runtime-data `cases.jsonl`曾回读30行/26个唯一key，存在4条重复历史行。
+- **根因**：U26只在加载持久化历史时初始化`done`；本轮扫描多个history events时，append新key后未更新本轮seen集合。
+- **修复**：使用`seen=set(done)`；每次新案例加入new_cases后立即更新seen；不把本轮key写入done，避免`library_total=len(done)+len(new_cases)`双计。
+- **验证**：PR #108基于当前main，精确代码/测试HEAD `eb90fa32b2fa42f4576d85295a03544e7d5a7518`，Run `51819071530` / Job `160201518054` SUCCESS，191 tests / OK。
+- **边界**：既有生产重复历史行不回写/删除；test仍使用独立cases.test.jsonl；不改案例身份、评分、收益逻辑、策略或U08私有数据。合并后需观察下一次normal U26运行是否不再新增重复。
+- **防复发**：批量去重必须区分持久化集合与本轮seen集合；append/emit新key后立即更新seen，并同时核对JSONL行数、唯一key数和coverage计数。
+
+
+## E-118｜Runner单元失败隔离缺少独立回归覆盖（2026-12-26，当前main刷新候选）
+- **现状**：`run_group.run_units`已逐单元捕获insufficient_data、构造/执行/关闭异常和未注册单元；但此前缺少专项测试锁定“一个单元异常不阻断后续单元”的契约。
+- **补强**：新增四项隔离回归，只增加测试，不改Runner实现。
+- **验证边界**：旧PR #99精确HEAD的145 tests仅作历史证据；本轮基于main `3c5bcab681ed92ad4164d2e86a2c66d5ee2b689f`刷新，待新HEAD CI。无生产调度或业务运行变更。
+- **防复发**：测试真实回执状态/字段，不为迎合夹具修改产品契约；分别覆盖insufficient_data、constructor error、close error、not_implemented。
+
+
+## E-119｜中央只读观测输出字段边界与状态枚举（2026-12-26，PR #110候选）
+- **风险**：治理观测层若输出原始事实payload、错误文本、case/message正文、任意URL或不受控ID，可能把业务私有信息带入artifact/Step Summary；若状态枚举拼写不一致，也会破坏跨单元汇总。
+- **处理**：状态统一为success/partial/failed/skipped/insufficient_data/not_implemented/unknown；fact_id/source做格式与长度限制，URL source仅保留hostname；coverage文件路径拒绝绝对路径与父目录穿越；symlink输入拒绝读取；U08及正文/payload不进入摘要。
+- **验证**：PR #110候选HEAD `3254fddbaba447257ba2487488357b46508bdc9e`，Run `51819173332` / Job `160201831655` SUCCESS，214 tests / OK；manifest artifact readback 28 units/0 errors/19 warnings。生产运行与T+1回读尚未验证。
+- **边界**：摘要为只读观察，不评分、不拦截、不写业务状态、不发通知；Artifact 14 calendar days per run，不等同14 trading days或统一跨run账本。
