@@ -1073,3 +1073,15 @@
 - 全局自学习并行：ai-cloud-workstation当前候选base `7f8ae65aad305bf90eae40543b00e2ace228583d`。PR #152 `637524febeeb5c453134239739af515ddaf1e36f`、#153 `215625981c9d6c1b883f0166218cf17548f2c66d`、#154 `b9a9fa40e124d6e2f8e5ff23e021a27056a248b5`均Open/Draft/mergeable。对应最新Actions运行存在job但steps=[]，日志BlobNotFound；归类PRE_RUNNER_UNKNOWN/TESTS_NOT_RUN/ROOT_CAUSE_UNKNOWN，不算代码测试失败，也不重复空重试。
 - 已回读全局认领账本199行、0解析错误；有效续接claim `gpt-xiaoyi-cloud-parallel-continuation-20261225-0902`覆盖小艺T1–T5及自学习模块迁移，lease至2026-12-25T13:02:24Z，继续沿用，不创建重叠claim。
 - 本轮未合并PR、未部署Worker/D1、未改生产调度/策略/Secret/权限/通知、未写生产runtime-data、未访问U08私有数据、未手动dispatch/rerun、未冒称调用Doubao。
+
+
+## 2026-12-25 17:18 +08｜U28自然prelayout回执首次成功
+
+- 自然schedule Run `51761559724` / Job `160017743166` SUCCESS，event=schedule，main checkout `d144bfd71369099460d3bd0bdf15070fc773aac2`。workflow配置的cron为UTC `25 2 * * 1-5`（Asia/Taipei 10:25），实际于17:17启动，属于严重延迟送达的自然schedule，不是准点执行或手动dispatch。
+- 实际group=prelayout、mode=normal、phase=afterhours、trade_day=true；U28 receipt status=success，run_id=`u28_pre_layout-20261225171700-dcf616`，published_at=17:18:08，fact_date=2026-12-25。
+- 业务结果：written total=68（watch 37 / candidate 19 / recommend 12）；universe_eligible=4224，sampled=80，K线80/80成功；broad_snapshot_rows_written=5584，broad_path_status=warming_up，baseline_ready_count=0，missing_ticktime=0，chronology_invalid=0，new_events_today=0，pending queue=0，published_to_pool=true；universe_scan_complete=false。
+- runtime-data保存成功：165 files / 19.8MB，commit `930048a99ba263db0087b4a24e10429717968d7f`。提交树包含U28 `data/shared_pool/outputs/u28_pre_layout/latest.json`（blob `961dee690e4e571e311172d27eb870d85c9b42a2`）、events与 `data/units/u28_pre_layout/state.sqlite`（blob `7f7b626e210afa4bf993bd30a9119e6738c92c3b`）。
+- **T1状态更新**：U28首次自然schedule业务receipt已取得，且本次U28状态库已进入runtime-data快照；但下一独立workflow restore、SQLite integrity/行数与内容连续性尚未验证，不能宣称跨workflow持久化验收完成。快照文件存在不等于下一次已成功恢复。
+- U28本次引用的market_all fact_date=2026-12-25、collected_at=16:02:55；全市场同槽基线仍warming_up（ready_count=0），当前80只K线路径不是全市场完整K线扫描。推荐箱仅为U28内部优先复核，不是买入信号。
+- U26未在本次prelayout组运行；runtime-data仍无生产 `data/units/u26_learning/cases.jsonl`，U26 latest仍为12-24。U26 afterhours自然运行/生产cases文件/下一workflow restore继续独立等待。
+- 下一检查点：17:40复核runtime-data最新提交与下一自然workflow是否restore U28 state.sqlite；U26继续等其合法afterhours组。期间继续#76–#79集成准备及自学习#152–#154候选验证，不空等。
