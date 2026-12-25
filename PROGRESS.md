@@ -1054,7 +1054,7 @@
 - 未执行：未合并PR、未改生产调度/策略/Secret/权限/真实通知、未写runtime-data、未访问U08私有数据、未手动dispatch/rerun、未冒称调用Doubao。
 
 
-## 2026-12-26 01:05 +08（Run 51759454895，日志时间 2026-12-25 17:05 +08）｜自然运行恢复后的分组业务回执
+## 2026-12-25 17:05 +08（Run 51759454895）｜自然运行恢复后的分组业务回执
 
 - 最新自然schedule Run `51759454895` / Job `160010978744`，head/main SHA `d144bfd71369099460d3bd0bdf15070fc773aac2`，workflow SUCCESS；steps完整执行，非PRE_RUNNER。
 - 实际运行参数：group=`daily`、mode=`normal`、phase=`afterhours`、trade_day=true。运行恢复了runtime-data中76份facts；分组receipt仅包含U03/U04/U05/U07/U10，五单元均status=success，fact_date=2026-12-25；日志没有U26/U28条目。
