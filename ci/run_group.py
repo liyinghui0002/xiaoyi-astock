@@ -106,19 +106,47 @@ def _prelayout_observation_complete(summary: dict, today: str) -> bool:
 
 
 def _afterhours_observation_complete(summary: dict, today: str) -> bool:
-    """Require successful same-day outputs from all close-cycle consumers.
+    """Require the afterhours producer receipt and all close-cycle consumer outputs.
 
-    A group/workflow receipt alone is not proof that archive, review, learning,
-    and brief outputs are fresh. This check is observational only; it never
-    gates independent unit execution.
+    U14 is the group's market-data producer, not one of the four close-cycle
+    output consumers. It must still succeed with a same-day market_all fact;
+    U22/U23/U26/U27 must each publish a fresh, receipt-bound output. This
+    observational check never gates independent unit execution.
     """
     if not isinstance(summary, dict) or summary.get("mode") != "normal":
         return False
+    producer = "u14_market_feed"
     required = ("u22_close_archive", "u23_daily_review", "u26_learning", "u27_display")
     raw_receipts = summary.get("receipts")
     if not isinstance(raw_receipts, list):
         return False
     receipts = {r.get("unit_id"): r for r in raw_receipts if isinstance(r, dict)}
+    producer_receipt = receipts.get(producer)
+    if not producer_receipt or producer_receipt.get("status") != "success":
+        return False
+    producer_run_id = producer_receipt.get("run_id")
+    if not isinstance(producer_run_id, str) or not producer_run_id.strip():
+        return False
+    producer_latest = ROOT / "data" / "shared_pool" / "outputs" / producer / "latest.json"
+    try:
+        producer_output = json.loads(producer_latest.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return False
+    if not isinstance(producer_output, dict) or producer_output.get("run_id") != producer_run_id:
+        return False
+    producer_payload = producer_output.get("payload")
+    if not isinstance(producer_payload, dict):
+        return False
+    producer_date = producer_output.get("data_date") or producer_payload.get("data_date")
+    fact_refs = producer_payload.get("facts")
+    if not isinstance(fact_refs, dict):
+        return False
+    market_ref = fact_refs.get("market_all")
+    if producer_date != today or not isinstance(market_ref, dict):
+        return False
+    if market_ref.get("data_date") != today or market_ref.get("quality_status") != "ok":
+        return False
+
     for uid in required:
         receipt = receipts.get(uid)
         if not receipt or receipt.get("status") != "success":
@@ -215,7 +243,6 @@ def _afterhours_observation_complete(summary: dict, today: str) -> bool:
                 if source_line not in brief_text:
                     return False
     return True
-
 
 def catchup_plan(now=None) -> list[str]:
     """watchdog 兑底：按调度表返回“截至现在今天应跑但未跑/需要刷新”的组。
