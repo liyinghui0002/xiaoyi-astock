@@ -913,3 +913,10 @@
 - 首次业务发现本身处于`raw`箱时，旧逻辑会先插入raw，再重复插入同一唯一键；数据库实际保留首次事件，但函数返回第二次插入的None，导致`written.total`少计。
 - 最小修复为首次raw写入后直接返回事件ID；重复raw仍不重复写入。新增两项回归测试，覆盖首次写入计数和重复抑制。
 - 不改评分、策略、生产调度、runtime-data或U08私有数据。验证状态以PR #85精确HEAD的Actions回执为准。
+
+
+## 2026-12-25 21:28｜E-103不支持运行模式防护候选
+
+- 当前main的UnitBase会把除test外的未知mode回落到生产state.sqlite路径，存在误写生产状态风险。
+- 新分支 `gpt/e103-mode-guard-current-main-20261225` 在创建unit_dir/UnitStore前只接受normal/test；research/unknown/shadow均抛出ValueError；新增负例与normal/test正例测试。
+- 精确CI待触发与回读；尚未合并main。未改业务策略、生产调度、Secret或U08私有数据。
