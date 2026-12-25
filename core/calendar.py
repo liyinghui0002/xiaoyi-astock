@@ -130,7 +130,7 @@ def is_trading_day(value: Any, exchange: str = "SSE") -> bool | None:
     返回：
         True  交易日
         False 休市（周末 / 法定节假日 / 人工强制休市）
-        None  本地缓存无该年数据，状态未知（调用方应按保守休市处理并告警）
+        None  本地缓存无该年数据，状态未知；不能等同已确认休市或触发全局停机。
     """
     day = _as_date(value)
     ov = _override_for(day, exchange)
