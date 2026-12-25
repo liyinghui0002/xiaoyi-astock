@@ -264,3 +264,21 @@ def status(value: Any = None, exchange: str = "SSE") -> dict[str, Any]:
 # 兼容主线旧调用名；底层只保留 is_trading_day 一个判断实现。
 def is_trade_day(value: Any = None, exchange: str = "SSE") -> bool:
     return is_trading_day(value or datetime.now(BEIJING), exchange) is True
+
+
+def calendar_coverage() -> list[int]:
+    """兼容S-03旧诊断接口：返回仓库内已有年度日历年份。"""
+    years = []
+    if _CAL_DIR.exists():
+        for path in _CAL_DIR.glob("trade_calendar_*.json"):
+            try:
+                years.append(int(path.stem.rsplit("_", 1)[1]))
+            except (ValueError, IndexError):
+                continue
+    return sorted(set(years))
+
+
+def holiday_list(year: int) -> set[str]:
+    """兼容旧调用：返回指定年度落在工作日的休市日期集合。"""
+    cal = load_calendar(int(year)) or {}
+    return set((cal.get("workday_closed") or {}).keys())
