@@ -952,3 +952,9 @@
 - Actions Run `51810625277` / Job `160174568923`，workflow `Xiaoyi isolated unit and replay tests`，event=pull_request，SUCCESS。
 - Job日志确认 `Ran 145 tests in 0.623s`、`OK`；U27新增4项测试全部执行通过。
 - workflow path filter已包含U27代码与测试；PR #101仍Open/Draft/未合并。该CI不代表生产简报已部署修复，也不代表afterhours生产验收完成。
+
+
+### PR整合顺序与共享文件冲突控制
+- PR #97与#93/#96/#101共享`.github/workflows/test-pre-layout.yml`、PROGRESS/ERRORS/README等文件；#96还共享`ci/run_group.py`。PR #100是本轮文档总账，也共享README/PROGRESS/ERRORS。
+- 为避免旧分支覆盖新状态，不并行合并。建议顺序：先独立审查并处理#97；再将#101追平最新main并复核CI；随后分别刷新#93、#96（各自重新CI）；最后刷新#100文档账本。每一步都以当时main SHA为父线，不能仅按PR创建时间排序。
+- 当前所有相关PR均未由本轮合并；#100/#101为本轮新增Draft PR，等待独立Review与集成窗口。
