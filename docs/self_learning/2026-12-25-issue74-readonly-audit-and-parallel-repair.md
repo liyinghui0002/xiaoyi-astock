@@ -513,3 +513,12 @@ runtime-data的16:53 U14失败receipt当前main只提供error文本/traceback，
 - #77候选在U26增加按运行mode分离的`cases.jsonl/cases.test.jsonl`，并在分析开始时创建对应文件，即使无新案例也会留下空正式文件；snapshot增加U26正式cases.jsonl allowlist，并拒绝单元目录/文件symlink逃逸，排除测试文件与U08私有数据。
 - 因此当前生产runtime-data缺少cases.jsonl与main代码机制一致，是可由#77候选修复的明确缺口，不是仅凭runtime-data缺文件推断运行故障。候选分支尚未合并部署，所以生产现状仍保持原样。
 - 候选测试证明本地模拟save→独立clone/restore的文件保留路径；尚缺生产自然afterhours执行、实际snapshot commit包含该文件、下一独立workflow restore后的文件内容/哈希回读三个运行证据。T1不能提前关闭。
+
+
+## 2026-12-25｜U14生产JSONDecodeError与#76候选修复映射
+
+- runtime-data日志`data/logs/ci_intraday_20261225_165509.json`：group=intraday，started_at=16:53:46、finished_at=16:55:09 +08；U14 status=failed，error=`JSONDecodeError: Expecting value: line 1 column 1 (char 0)`。同组U01/U02/U06/U09/U11/U13/U18/U19/U20均success，说明异常被限制在U14单元，没有扩散为全组失败。
+- 同日U14另有成功回执：watchdog 15:04:45–15:06:51、close 16:02:10–16:03:07；但不能用其他时段成功覆盖16:53这次真实失败。
+- main U14已有针对`sources.FetchError`的分页、市场计数、指数、板块局部捕获与降级；但main的`core.httputil.fetch_json`会把空/非JSON响应的原始JSONDecodeError直接抛出，未进入这些FetchError分支。
+- #76候选将空JSON、错误JSON、错误编码/类型等规范化为`FetchError`，诊断信息限制长度并保留content_type；新增测试覆盖空响应、HTML错误页、非JSON正文、JSONP、错误schema及content-type。故它与这条真实U14故障直接对应：使来源异常进入U14已有局部降级，而不是逃逸成整单元failed。
+- 状态边界：#76候选精确HEAD的80 tests CI成功，但未合并部署；生产U14 JSONDecodeError尚未证明修复。需要部署后再观察相同来源异常是否转为FetchError并保持其它来源/单元运行，不能仅凭单测关闭。
