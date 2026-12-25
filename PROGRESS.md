@@ -696,3 +696,9 @@
 - 已在PR #76留言：补afterhours receipt.run_id与latest.run_id绑定，并对U27简报逐章节核对source unit/published_at/data_date/fact_date，覆盖错配与陈旧分节负例。
 - 已在PR #78留言：腾讯累计成交量单位假设需来源契约或独立同时间样本对账；50%离群阈值不证明单位正确，资金输出继续标注代理口径。
 - 两项意见均不否定当前精确HEAD CI结果；属于CI未覆盖的业务契约/真实源语义验收缺口，保持未闭合并等待作者修订与新回执。
+
+## 2026-12-25 09:49｜09:47 watchdog补跑窗口口径纠正
+
+- 复核main的catchup_plan()精确窗口后，纠正前文“09:47可能补跑auction”的表述：auction仅在09:20–09:40窗口内补跑；09:47已出窗，不会补跑auction。09:47 watchdog若缺回执，预期检查premarket（08:40–12:00）与intraday（09:35–14:30，受75分钟节流），不包括auction。
+- 这是代码既定窗口设计，U17竞价观察出窗后不补跑，不应强行补历史竞价。若09:20 schedule确实丢失，记录为窗口错过/未运行，而不是09:47 watchdog未完成。
+- 10:07 watchdog仍可补premarket/intraday；daily从10:15起进入补跑窗口，prelayout从10:25起进入窗口。继续按各自窗口判断，不把所有缺失组一起塞入catchup。
