@@ -290,3 +290,7 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 ### 2026-12-26 公共共享池lifecycle box递归净化已合入main（PR #115）
 - canonical `pool.publish()`现在作为净化接入点；生命周期箱与非box摘要递归白名单，U08禁止写共享池，NaN/Infinity过滤。
 - 端到端latest.json/events.jsonl、U23-U25字段保留、U28元数据、U08隔离和非有限数值测试已加入；功能/测试HEAD `e38a19159d4138c65b90dd73078a412327963791` Run `51822756648` / Job `160213292244`：208 tests / OK；PR已合并，merge `cdb30804e736980d880ec0965a7b033d80d5a39b`。
+
+
+- runtime-data快照：保留最近14个A股交易日的normal-mode CI回执及其间周末/节假日回执；日历未知/不完整时回退30个自然日。test/replay、symlink、越界路径和U08私有数据不上传。
+- watchdog分组窗口沿用当前main：afterhours 15:10、weekly周五15:40、monthly每月1日15:50；回归测试只锁定边界，不增加cron。
