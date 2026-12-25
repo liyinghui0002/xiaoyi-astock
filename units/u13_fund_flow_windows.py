@@ -45,7 +45,8 @@ def aggregate_fund_flow_windows(
     eligible: dict[str, dict[str, Any]] = {}
     rejected = {"future_data_date": 0, "source_not_yet_public": 0,
                 "collected_after_as_of": 0, "missing_timestamps": 0,
-                "invalid_timestamp_order": 0, "invalid_amounts": 0}
+                "invalid_timestamp_order": 0, "invalid_amounts": 0,
+                "missing_provider_contract": 0}
     for row in records:
         day = str(row.get("data_date") or "")[:10]
         published = _instant(row.get("source_available_at"))
@@ -70,6 +71,13 @@ def aggregate_fund_flow_windows(
         except (KeyError, TypeError, ValueError):
             rejected["invalid_amounts"] += 1
             continue
+        vendor = str(row.get("vendor") or "").strip()
+        source = str(row.get("source") or "").strip()
+        amount_unit = str(row.get("amount_unit") or "").strip()
+        flow_definition = str(row.get("flow_definition") or "").strip()
+        if not all((vendor, source, amount_unit, flow_definition)):
+            rejected["missing_provider_contract"] += 1
+            continue
         turnover = None
         raw_turnover = row.get("turnover_amount")
         if raw_turnover not in (None, ""):
@@ -84,7 +92,8 @@ def aggregate_fund_flow_windows(
         eligible[day] = {"data_date": day, "net_amount": net,
                          "turnover_amount": turnover,
                          "source_available_at": row["source_available_at"],
-                         "collected_at": row["collected_at"]}
+                         "collected_at": row["collected_at"],
+                         "provider_contract": (vendor, source, amount_unit, flow_definition)}
 
     ordered = [eligible[k] for k in sorted(eligible)]
     result: dict[str, Any] = {
@@ -104,6 +113,26 @@ def aggregate_fund_flow_windows(
                 "turnover_amount": None, "net_pct_of_turnover": None,
             }
             continue
+        contracts = {r["provider_contract"] for r in sample}
+        if len(contracts) != 1:
+            result["windows"][str(n)] = {
+                "status": "mixed_provider_contract", "required_trading_days": n,
+                "available_trading_days": n, "net_amount": None,
+                "turnover_amount": None, "net_pct_of_turnover": None,
+                "provider_contracts": [list(x) for x in sorted(contracts)],
+            }
+            continue
+        vendor, source, amount_unit, flow_definition = next(iter(contracts))
+        if amount_unit != "CNY":
+            result["windows"][str(n)] = {
+                "status": "unit_unverified", "required_trading_days": n,
+                "available_trading_days": n, "net_amount": None,
+                "turnover_amount": None, "net_pct_of_turnover": None,
+                "provider_contract": {"vendor": vendor, "source": source,
+                                      "amount_unit": amount_unit,
+                                      "flow_definition": flow_definition},
+            }
+            continue
         net_sum = sum(r["net_amount"] for r in sample)
         turnover_values = [r["turnover_amount"] for r in sample
                            if r["turnover_amount"] is not None]
@@ -118,6 +147,9 @@ def aggregate_fund_flow_windows(
             "turnover_missing_days": n - len(turnover_values),
             "net_pct_of_turnover": round(net_sum / turnover_sum * 100, 4)
             if turnover_sum is not None and turnover_sum > 0 else None,
+            "provider_contract": {"vendor": vendor, "source": source,
+                                  "amount_unit": amount_unit,
+                                  "flow_definition": flow_definition},
             "positive_days": positive, "negative_days": negative,
             "flat_days": n - positive - negative,
             "direction": ("net_inflow" if net_sum > 0 else
