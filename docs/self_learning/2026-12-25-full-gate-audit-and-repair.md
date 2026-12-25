@@ -74,3 +74,10 @@ PROGRESS/README/deployment包含不同日期的历史规则、自动schedule待�
 - Actions Run 51803421903 / Job 160151680235，event=pull_request，unit-tests SUCCESS；checkout、历史证据staging、unittest discover步骤均SUCCESS。
 - 此后仅同步本段进度文字，不改代码/测试/工作流；若后续再改上述文件，必须重新绑定新HEAD验证。
 - PR #97 Open、未合并；CI通过不代表生产schedule/真实行情/afterhours验收通过。
+
+
+### GATE-003｜force可绕过normal生产保护（本分支新增修复候选）
+- 证据：run_group的--force可绕过交易日总入口并向每个单元设置ignore_phase；workflow_dispatch允许mode=normal与force=true组合，可能在闭市写入生产库。
+- 修复：参数解析后、ensure_dirs/任何单元启动前，拒绝normal + --force；force仅允许mode=test。normal生产日历与单元时段保护不可被调试参数绕过。
+- 回归：新增normal+force在创建目录前被拒绝的测试；现有test闭市可运行、normal闭市保护继续保留。
+- 状态：PR #97候选，待新精确HEAD CI；未合并。
