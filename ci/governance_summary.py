@@ -8,7 +8,7 @@ import os
 import re
 import sys
 from collections import Counter
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -157,16 +157,26 @@ def build_manifest() -> dict[str, Any]:
 
 
 def _receipts(log_dir: Path, today: str, workflow_run_id: str, workflow_attempt: str):
+    from ci.snapshot import _receipt_retention_cutoff
+
+    today_date = date.fromisoformat(today)
+    cutoff = _receipt_retention_cutoff(today_date)
     runs, invalid = [], []
-    if log_dir.exists():
+    if log_dir.exists() and not _path_has_symlink(log_dir):
         for path in sorted(log_dir.glob("ci_*.json")):
             data, error_type = _read_json(path)
             if error_type:
                 invalid.append({"file": path.name, "error_type": error_type})
                 continue
-            if not str(data.get("started_at") or "").startswith(today):
+            started = str(data.get("started_at") or "")
+            try:
+                receipt_day = date.fromisoformat(started[:10])
+            except ValueError:
+                invalid.append({"file": path.name, "error_type": "invalid_started_at"})
                 continue
-            mode = str(data.get("mode") or "UNKNOWN")
+            if not cutoff <= receipt_day <= today_date:
+                continue
+            mode = str(data.get("mode") or "UNKNOWN").strip().lower()
             if mode == "test":
                 continue
             units = []
@@ -183,7 +193,8 @@ def _receipts(log_dir: Path, today: str, workflow_run_id: str, workflow_attempt:
                 recurrence = _recurrence_key(unit_id, error_type, error_frame)
                 units.append({
                     "unit_id": unit_id,
-                    "run_id": str(receipt.get("run_id") or workflow_run_id or "UNKNOWN"),
+                    "run_id": str(receipt.get("run_id") or data.get("run_id") or "UNKNOWN"),
+                    "workflow_attempt": str(receipt.get("workflow_attempt") or data.get("workflow_attempt") or "UNKNOWN"),
                     "mode": mode,
                     "isolated": mode != "normal",
                     "status": _status(receipt.get("status")),
@@ -200,16 +211,17 @@ def _receipts(log_dir: Path, today: str, workflow_run_id: str, workflow_attempt:
                 })
             runs.append({
                 "file": path.name,
-                "run_id": workflow_run_id or "UNKNOWN",
-                "workflow_attempt": workflow_attempt or "UNKNOWN",
-                "group": data.get("group", "UNKNOWN"),
+                "receipt_date": receipt_day.isoformat(),
+                "run_id": str(data.get("run_id") or "UNKNOWN"),
+                "workflow_attempt": str(data.get("workflow_attempt") or "UNKNOWN"),
+                "group": str(data.get("group") or "UNKNOWN")[:80],
                 "mode": mode,
                 "isolated": mode != "normal",
-                "trigger": data.get("trigger", "UNKNOWN"),
-                "started_at": data.get("started_at", "UNKNOWN"),
-                "finished_at": data.get("finished_at", "UNKNOWN"),
+                "trigger": str(data.get("trigger") or "UNKNOWN")[:80],
+                "started_at": started[:40],
+                "finished_at": str(data.get("finished_at") or "UNKNOWN")[:40],
                 "workflow_group_status": _status(data.get("status")),
-                "catchup_plan": data.get("catchup_plan") or [],
+                "catchup_plan": [str(item)[:80] for item in (data.get("catchup_plan") or []) if isinstance(item, str)],
                 "unit_receipts": units,
             })
     unit_counts = Counter(
@@ -220,13 +232,29 @@ def _receipts(log_dir: Path, today: str, workflow_run_id: str, workflow_attempt:
         for run in runs for row in run["unit_receipts"]
         if row.get("recurrence_key")
     )
+    daily_status_counts = {}
+    group_status_counts = Counter()
+    for run in runs:
+        day_counts = daily_status_counts.setdefault(run["receipt_date"], Counter())
+        group_status_counts[run["workflow_group_status"]] += 1
+        for row in run["unit_receipts"]:
+            day_counts[row["status"]] += 1
     return {
         "date": today,
+        "window_start": cutoff.isoformat(),
+        "window_end": today,
+        "retention_trading_days": 14,
+        "fallback_calendar_days": 30,
+        "retention_policy": "14_trading_days_plus_intervening_calendar_days; 30_calendar_day_fallback_if_calendar_unknown",
         "workflow_run_id": workflow_run_id or "UNKNOWN",
         "workflow_attempt": workflow_attempt or "UNKNOWN",
-        "retention_days": 14,
         "runs": runs,
         "unit_status_counts": dict(sorted(unit_counts.items())),
+        "daily_status_counts": {
+            day: dict(sorted(counts.items()))
+            for day, counts in sorted(daily_status_counts.items())
+        },
+        "group_status_counts": dict(sorted(group_status_counts.items())),
         "recurrence_counts": dict(sorted(recurrence_counts.items())),
         "invalid_receipts": invalid,
         "private_unit_rows_omitted": True,
@@ -372,8 +400,7 @@ def build_snapshot(root: Path = ROOT, now: datetime | None = None,
             "note": "No GitHub PR API query is performed by this read-only local summary.",
         },
         "known_gaps": [
-            "Artifact retention is 14 calendar days, not 14 trading days.",
-            "Workflow artifacts are per-run snapshots; they are not a single merged cross-run ledger.",
+            "Each governance artifact is a per-run snapshot of the rolling 14-trading-day runtime receipt ledger, not a mutable central database.",
             "Weekly merged-PR impact is UNKNOWN until a separately authorized read-only GitHub query is added.",
             "U26 case contents and U27 message contents are never exported.",
             "This summary never gates, scores, changes thresholds, sends notifications, or trades.",
