@@ -57,3 +57,10 @@
 - U27 fresh/stale/unknown是展示分类，不是新的全局质量门禁。
 - 公共池字段白名单helper未接入publish前，不得宣称共享池已完成净化。
 
+
+
+## 2026-12-26 17:20Z之后的增量回读
+- PR #114已合并：`1777fd78a565d1d2b9c95dfa98ebc8154b29cfef`；HEAD `ef3372f856fb7e7d563d046ea40f8dc835e2b517`，Run `51820808272` / Job `160207079493`，201 tests / OK。
+- 公共池净化修复已从旧PR #94刷新为PR #116：真实`pool.publish()`调用safe_public_payload，端到端latest.json/events.jsonl回读测试；旧PR #94仍待替代版本合并后关闭。PR #116当前HEAD `736ecaa9d6ba8c038c1df255cdf4e541814f582b`，CI待回执。
+- PR #115是刷新前的旧父线版本，待PR #116成功合并后duplicate关闭。
+- U23-U25代码已合入，但真实normal输出、U14历史事实覆盖率、跨workflow持久化仍待运行证据。
