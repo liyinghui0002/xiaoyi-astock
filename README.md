@@ -302,3 +302,10 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - 小艺维修PR #76–#79：共同base为当前main；四条精确merge-ref测试日志确认76/66/76/76项通过，均Open、mergeable、未合并且无正式Review。按共享文件依赖分步整合，不自动合并。
 - 生产待验收：U28自然prelayout、U26自然afterhours/cases.jsonl持久化、#76/#79 afterhours业务receipt、#78跨板块单位契约。
 - 全局自学习PR #152/#153/#154已在当前main上拆分迁移；最新Actions没有steps且日志不可取，状态为PRE_RUNNER_UNKNOWN，不归因代码失败。详见PROGRESS.md。
+
+
+## 2026-12-25 17:18｜U28自然运行恢复
+
+- U28自然schedule Run 51761559724 / Job 160017743166成功（实际延迟至17:17启动），写入68条观察/候选/内部推荐，并将5,584行全市场快照写入runtime-data。
+- runtime-data commit：`930048a99ba263db0087b4a24e10429717968d7f`；U28 state.sqlite已随165文件快照保存。下一workflow恢复与SQLite完整性仍待验收；20日基线仍warming_up，不能标记完整生产验收。
+- U26本轮未运行，cases.jsonl仍缺失；#76–#79和自学习#152–#154按各自依赖继续推进。
