@@ -95,5 +95,22 @@ class AfterhoursLivenessTests(unittest.TestCase):
         self.assertFalse(run_group._afterhours_observation_complete(self.receipt(), TODAY))
 
 
+    def test_latest_output_wrong_json_shape_keeps_afterhours_incomplete(self):
+        self.write_outputs()
+        latest = self.root / "data" / "shared_pool" / "outputs" / "u22_close_archive" / "latest.json"
+        latest.write_text("[]", encoding="utf-8")
+        self.assertFalse(run_group._afterhours_observation_complete(self.receipt(), TODAY))
+
+    def test_brief_symlink_outside_root_is_rejected(self):
+        self.write_outputs()
+        brief = self.root / "reports" / "daily_brief_test.md"
+        brief.unlink()
+        outside = self.root.parent / f"{self.root.name}-outside-brief.md"
+        outside.write_text("# outside\\n", encoding="utf-8")
+        self.addCleanup(lambda: outside.unlink(missing_ok=True))
+        brief.symlink_to(outside)
+        self.assertFalse(run_group._afterhours_observation_complete(self.receipt(), TODAY))
+
+
 if __name__ == "__main__":
     unittest.main()
