@@ -13,6 +13,9 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
+import sys
+sys.path.insert(0, str(ROOT))
+from core.config import POOL_TEST  # noqa: E402
 BRANCH = "runtime-data"
 FACT_PREFIX = "data/shared_pool/facts/market_all/"
 
@@ -44,8 +47,9 @@ def is_complete_market_fact(fact: dict[str, Any]) -> bool:
     )
 
 
-def restore_market_universe(target_pool: Path) -> dict[str, Any]:
-    """Fetch only tree metadata, then materialize one verified market_all blob into target_pool."""
+def restore_market_universe(target_pool: Path | None = None) -> dict[str, Any]:
+    """Restore only into an isolated test pool; never default to production shared_pool."""
+    target_pool = Path(target_pool) if target_pool is not None else Path(POOL_TEST)
     fetch = subprocess.run(
         ["git", "fetch", "--filter=blob:none", "--depth=1", "origin", BRANCH],
         cwd=ROOT, capture_output=True, text=True, check=False,
@@ -120,7 +124,7 @@ def restore_market_universe(target_pool: Path) -> dict[str, Any]:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--target-pool", default=str(ROOT / "data" / "shared_pool"))
+    parser.add_argument("--target-pool", default=str(POOL_TEST))
     args = parser.parse_args()
     restore_market_universe(Path(args.target_pool))
     # A missing baseline must not block the independent U14 collector.
