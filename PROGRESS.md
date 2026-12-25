@@ -1004,3 +1004,13 @@
 - 最新分支HEAD `5ae81c2cf33439847de80aec2fc0035df271b863`，Run `51813142139` / Job `160182572511` SUCCESS，日志 `Ran 157 tests` / OK。
 - 业务口径：同日market_all可用事实和当日交付输出完成后，来源partial/stale/unknown作为质量提示，不要求所有来源完美才停止重复补跑；缺少market_all、输出缺失/错日、receipt与output run_id不匹配仍不完成。
 - 当前PR #101仍Draft、mergeable=false，base仍为旧main `cedb956...`；尚未合入。下一步先在最新main上做最小整合/精确CI，不让该项阻塞闭市test。
+
+
+## 2026-12-26｜闭市测试与afterhours轻量门禁连续修复已合入main
+
+- **PR #97**：闭市 `mode=test` 放行；normal闭市保护、normal+force前置拒绝、test dispatch生产副作用隔离。merge `64438501f4ab244f559fd6c1fe3a7e756a29c1aa`。
+- **PR #102**：UnitBase仅接受normal/test，未知模式在创建目录/SQLite/lock前拒绝。精确HEAD `edd3fc8badb833d8812e03446e6f754e7c5ec721` Run `51813088913` / Job `160182402395`，150 tests OK；merge `b3e939c795e0b93d0a6071a1bda04e2f8d08f0f0`。
+- **PR #103**：afterhours完成判定轻量化；当日可用market_all仍必需，partial可用事实可完成并提示质量；partial消费者、明确标注的stale/unknown来源不再导致无限重试；缺失/错日事实或输出、run_id不匹配、错误标fresh、坏quality_summary仍不完成。U27已修正已知旧日期优先标stale。
+- PR #103精确HEAD `8b0f8a0f9d943263b075062eaeac22057c7e09ae` Run `51813529482` / Job `160183811270`，日志确认160 tests / OK；squash merge `1a7f7233de20aa7ea6a4f15c4a7a7c1098f57423`。
+- 旧PR #93由#102替代并关闭；旧PR #101由#103替代并关闭。PR #96实时行情test隔离烟测入口仍是独立候选，旧基线落后，尚未合入/未执行本轮全量实盘观察。
+- **证据边界**：本轮完成闭市测试CI与afterhours判定修复，不代表真实生产afterhours自然schedule已触发，也不代表生产实时行情已验收。未改cron/Secret/Runner权限/策略参数，未访问U08私有数据。
