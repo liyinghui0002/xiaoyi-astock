@@ -1,0 +1,89 @@
+# 2026-12-25｜只读运行复核与治理深化独立审查
+
+## 0. 原始材料与审查身份
+
+- 原始材料：用户提供的《xiaoyi_astock_readonly_recheck_20261225(1).md》，已完整读取221行。
+- 原始材料自述：分析人“豆包 MainAgent（李英辉侧只读复核）”，回读时间2026-12-25 07:54 Asia/Shanghai。此为文档署名，未通过Doubao平台身份接口独立认证。
+- 本次独立复核：GPT；没有调用第二模型/外部Doubao私聊。
+- 仓库：liyinghui0002/xiaoyi-astock。
+- main HEAD：9e456c458e20e2417fabc6244d5cd32302fb9c8e。
+- runtime-data HEAD：580478ba518fcfcd58912670f5025d20549915bc。
+- 核查内容：Issue #72/#74、PR #75–#79、旧PR依赖、主分支代码、候选PR差异、Actions原始日志、runtime-data输出、U27简报、U13/U14历史事件。
+
+## 1. 总结结论
+
+Doubao原始报告的总体方向基本正确：D1–D7和N1–N3/N5/N6均有代码、数据或日志支撑；D8按基线预热/insufficient_history处理是合理的；N4属于尚未到期的时间窗口，不是故障。
+
+本次发现两项需要补强的独立异议：
+1. #76 afterhours验收仍可能假绿：未校验每个latest输出的run_id是否与receipt.run_id一致，也没有逐章节核验U27简报输入的新鲜度。
+2. #78 U13 VWAP代理仍依赖“腾讯累计成交量单位为手”的假设；50%偏离护栏只能拒绝极端值，不能证明供应商字段单位正确。
+
+## 2. D1–D9交叉核验
+
+| 编号 | 原始判断 | 本轮证据与结论 | 剩余工作 |
+|---|---|---|---|
+| D1 | 坏JSON/空响应导致U01/U02/U03整单失败 | main core/httputil.py仍直接json.loads(txt)；旧日志有JSONDecodeError。#76候选加入异常隔离与测试，尚未合入main。 | 归一FetchError、schema校验、源异常回归、精确HEAD CI、Review与生产回执。 |
+| D2 | afterhours复盘/学习/简报漏跑或被误判完成 | main catchup_plan没有afterhours消费者新鲜度验收；12-24 U22/U23/U26/U27 outputs均有同日版本，brief存在；但brief部分章节仍引用12-23/12-21。#76候选已增加输出日期与路径检查。 | 补receipt.run_id与latest.run_id绑定；对brief每个章节记录source unit、published_at、data_date/fact_date并标stale_input；不可只检查文件非空。 |
+| D3 | U26案例未跨workflow持久化 | runtime-data U26目录只有state.sqlite，无cases.jsonl；#77候选增加snapshot白名单。 | 真实生产生成cases.jsonl、save到runtime-data、下一workflow restore并核对同一案例内容/hash。 |
+| D4 | U13 VWAP异常值 | U13 events反复出现9974.03%、10175.3%等偏离；U14 12-23 800/5583、gap 4783，12-24 5583/5583、gap 0。#78 75项测试通过。 | 核验Tencent cum_volume单位、成交额/成交量换算和供应商契约；代理资金流不等于真实主力净流；保留负例和UNKNOWN。 |
+| D5 | 在途能力未形成main闭环 | #76–#79仍Open/未合并；main缺少候选PR中的相应实现。 | 按共享文件和依赖顺序逐项集成，每一步刷新后续分支。 |
+| D6 | 旧PR重复/陈旧 | #4/#62、#59/#67、#31/#70等旧候选仍Open；#51/#52/#56与#63/#64/#66存在旧父线/重复路径。 | 建立保留/替代/重复映射；未获Owner批准不关闭旧PR。 |
+| D7 | 事实血缘不足 | main core/facts.py无fact_id/fact_version/consumed_fact_ids；#79候选增加血缘，60项测试通过。 | 生产单元必须输出实际消费fact_id/version的receipt，并能跨单元追溯。 |
+| D8 | U28 broad_events=0 | runtime-data latest 2026-12-24 17:08:31，early_watch为空、broad_queue_pending=0。Doubao原报告记录SQLite market_history=16748、broad_events=0、broad_queue=0；本轮未解析SQLite二进制，数据库计数仍标为原报告陈述。 | 保持warming_up/insufficient_history；满20个交易日基线后再判断阈值或实现问题。 |
+| D9 | 时区文档不一致 | core/clock.py采用Asia/Shanghai；历史文档有Asia/Taipei/UTC。 | 新文档统一Asia/Shanghai，历史记录保留原时区并注明转换，不静默改写。 |
+
+## 3. N1–N6交叉核验
+
+- N1状态混用：成立。必须区分docs_only、branch_candidate、ci_pass、production_receipt、merged_main、closed，并绑定SHA/Run/Job。
+- N2简报陈旧输入：成立。12-24简报主线/补涨仍引用12-23 16:42结果，风险提示引用12-21 23:37结果。
+- N3日志保留不足：成立。runtime-data可见日志仅ci_watchdog_20261225_041906.json，状态skipped、catchup_plan和receipts为空；snapshot.py只复制started_at为当日的ci_*.json。
+- N4周度窗口：合理。weekly应在周五15:40 Asia/Shanghai后验收；本轮核查时为08:40，不能提前判失败。
+- N5 PR依赖：成立但需补共享文件关系。#77与#78共同修改.github/workflows/test-pre-layout.yml；#76与#79共同修改ci/run_group.py，且#79分支包含与#76相同的afterhours helper。
+- N6隔离Run不代表main：成立。Run 51586407187 / Job 159440791868实际checkout gpt/p0-fact-lineage-20261222，SHA 3da7ff0232f31030d0d81514fb4f26e900fe0235，且运行mode=test；不是main生产回执。
+
+## 4. 当前PR状态与推荐集成路线
+
+- #75：文档审计PR，Open、未合并。
+- #76：D1/D2，70 tests通过，Open、未合并、正式Review=0。
+- #77：D3与OPS-RECEIPT-001，60 tests通过，Open、未合并、正式Review=0。
+- #78：D4，75 tests通过，Open、未合并、正式Review=0。
+- #79：D7/G3，60 tests通过，Open、未合并、正式Review=0。
+- 旧#4/#31/#59/#62/#63/#64/#65/#66/#67/#69/#70/#71/#73仍需按真实依赖映射，不能批量合并。
+
+推荐顺序：#76 → #77 → #78 → #79；每一步集成后刷新下一PR，特别是#77/#78共享workflow文件、#76/#79共享run_group.py。#75文档PR需要独立Review；可先后合并，但无论何时集成都必须刷新PROGRESS和冲突文件。
+
+## 5. G1–G4治理深化的理论依据
+
+**目标不是建立中央决策器，而是补齐跨单元可观测性。** 小艺蓝图要求每个单元独立运行、独立评分、独立留痕；公共共享池只承担事实/输出共享，协调层只能观察、提示和记录，不得否决单元结论。
+
+- G1调度/单元清单：从registry派生unit/cycle/group/uses_facts/outputs/expected window，核对cron、SCHEDULE_MAP、GROUPS、workflow dispatch与watchdog。
+- G2回执liveness：不仅检查“workflow启动”，还检查unit status、coverage、facts/events/outputs、data_date、source_timestamp、published_at和补跑回执。
+- G3事实血缘与质量：稳定fact_id/fact_version；单元回执记录真实消费版本；指标需单位/分母/离群值检查；历史重建不得冒充当时消费。
+- G4学习/变更/通知状态：案例生命周期与成熟窗口；PR/Run/规则版本/人工批准留痕；通知outbox区分accepted/delivered/failed/unknown，默认关闭。
+
+护栏：不汇总覆盖单元独立评分；不建立中央推荐/否决/全局门禁；生产者失败不阻断无依赖单元；消费者对旧事实只标stale/partial；不自动改策略、阈值、权重、cron、持仓；不触碰U08私有数据。
+
+## 6. T1–T5额外状态核对
+
+Doubao T1–T5是独立认领范围，不与Issue #74混为一项：
+- T1预约automation 6b2d7d98a74c8191804e09daa40c6e6a实际paused/disabled，next_run=10:55、last_run=null；未授权前不擅自启用，不能把计划时间当运行回执。
+- T2 PR #42 Draft/Open，HEAD 1f9475a544ec7a36a34161ba20ce9326c7735371，270 ahead/0 behind；未合并。
+- T3 PR #51/#55/#56 Draft/Open并依赖#42；旧#52不可与#56重复整合。
+- T4 PR #54/#57 Draft/Open；外部AI生产接入仍缺身份认证、只读ACL、独立research Runner、网络出口deny和跨Runner归档。
+- T5 ai-cloud-workstation PR #136 Draft/Open，HEAD 57ad415e37a7a6324132884373ba641b69be6113，23 ahead/0 behind，仅184行评估文档；mergeable=true，但只有COMMENTED、无正式APPROVED review。
+
+## 7. 本轮已做与未做
+
+已做：读取Doubao原始报告全文；复核Issue #74、PR元数据、候选代码、历史Actions job日志、runtime-data输出和U27简报；识别#76新鲜度验收缺口与#78供应商单位假设；核对T1预约自动化实际paused状态。
+
+未做：未合并PR；未修改main/runtime-data生产代码或配置；未启用T1 automation；未触发T1自然schedule审计；未解析U28 SQLite二进制；未调用Doubao平台私聊或身份验证接口；未进行交易。
+
+## 8. 后续执行清单
+
+1. #76补run_id绑定与简报分节新鲜度；测试陈旧分节、receipt/latest错配。
+2. #77真实验证cases.jsonl save/restore跨workflow。
+3. #78核验Tencent累计成交量单位和供应商字段契约；保留UNKNOWN与负样本。
+4. #79验证真实消费receipt与fact_id/version对应。
+5. 逐项清理旧PR依赖关系，保留历史，不擅自关闭。
+6. T1到窗口后核对自然schedule与watchdog事件；当前automation paused，不提前宣称成功。
+7. 每完成一项更新PROGRESS、对应自学习记录、Issue/PR评论，并写后回读。
