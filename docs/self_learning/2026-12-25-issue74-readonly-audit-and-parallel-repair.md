@@ -164,3 +164,12 @@ G1 调度/单元清单、G2 回执 liveness、G3 事实血缘与质量、G4 学�
 - 自学习PR #152两个Job及#154一个Job最新HEAD CI均在Runner分配前失败：runner_id=0、runner_name空、steps=[]、日志BlobNotFound。分类为PRE_RUNNER_UNKNOWN/TESTS_NOT_RUN/ROOT_CAUSE_UNKNOWN，不归因代码测试失败；不重复空重试。
 - U26 17:47（Asia/Taipei）自然回执预约仍待执行；此前已确认17:00 daily没有U26业务回执。预约未执行前不更新为完成。
 - 未合并PR，未改生产调度/策略/Secret/权限/通知，未写生产runtime-data，未访问U08私有持仓。
+
+
+## 2026-12-25 17:36 +08｜U13新浪异常行隔离精确CI验收
+
+- PR #78独立审查发现新浪资金流排行/历史接口顶层list内若含非dict行，会因row.get/item.get抛出AttributeError，绕过U13源级FetchError降级。已增加两处行级schema guard及两项回归测试。
+- 最新测试HEAD `5a40cf67d7a5bc1a7cc4c8eeddabcbf7531c32a0` 对应Run `51763777154` / Job `160024816121` SUCCESS；日志确认新增两项测试通过，全套78 tests / OK。该证据精确匹配HEAD。
+- PR #78仍Open/未合并，独立Review与生产数据验收仍待完成；shared core/sources.py与#76依赖须按序整合，不能并发合并。新浪金额单位/方法未验证，东财字段属于供应商订单分类估算，不是实际主力账户流。
+- 自学习PR #152两个Job及#154一个Job最新HEAD仍为PRE_RUNNER_UNKNOWN（runner_id=0、steps=[]、BlobNotFound），不把它们误记为测试失败或通过。U26 17:47自然回执预约仍待执行。
+- 未合并PR、未改变生产调度/策略/Secret/权限/通知，未写生产runtime-data，未访问U08私有持仓。
