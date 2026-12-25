@@ -1351,3 +1351,8 @@ U26在已有推荐案例和后续表现追踪基础上，逐步扩展：
 - `core.clock.is_market_notification_window()`是时间事实查询接口，不是通知执行器。main当前U27只生成简报，未部署/合入通知sender、worker或provider调用入口。
 - 因此接口当前`NOT_CONNECTED_BY_DESIGN`；不得因函数存在、单测通过或旧PR候选存在，就声称通知发送链已经使用它。
 - 未来获Owner批准的sender必须在每次provider调用前检查该接口；非交易日、盘前、午休、盘后、日历unknown或时间接口异常时静默保留queued，不写失败attempt、不切fallback。default-off、Secret和外发审批边界不变。
+
+
+## U15周末全球情报终态与point-in-time边界（2026-12-26候选）
+- U15在下一个交易日读取到有效offhours_context时，该历史情报本身即是有效输入；即使当日实时指数/RSS暂时为空，也应返回partial终态而不是insufficient_data，避免watchdog重复补跑。
+- 历史回放中的RSS请求必须经过ReplayContext.fetch_text；fixture必须具备source_available_at与collected_at且不晚于as_of，禁止回退到live网络。缺失/未来fixture作为missing/blocked证据记录，不得混入回放结果。
