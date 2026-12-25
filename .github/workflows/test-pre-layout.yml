@@ -50,6 +50,7 @@ on:
       - "tests/test_weekend_global_collection.py"
       - "units/u15_global_review.py"
       - "units/u27_display.py"
+      - "tests/test_u27_stale_source_separation.py"
       - "data/calendar/**"
       - ".github/workflows/market-calendar-watch.yml"
       - ".github/workflows/test-pre-layout.yml"
