@@ -1,0 +1,37 @@
+name: xiaoyi-market-calendar-watch
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: xiaoyi-market-calendar-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Scan official exchange announcement indexes
+        run: python3 ci/watch_market_calendar.py
+      - name: Persist newly discovered announcement candidates
+        run: |
+          git config user.name "xiaoyi-calendar-watch"
+          git config user.email "actions@github.com"
+          git add data/calendar/announcement_watch.json
+          if git diff --cached --quiet; then
+            echo "No new official calendar announcement candidates."
+          else
+            git commit -m "calendar: record newly discovered exchange notices"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi

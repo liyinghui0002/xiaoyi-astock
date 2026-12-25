@@ -17,8 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from core.calendar import is_trade_day  # S-03：真实交易日（周末+交易所休市日）
-from core.clock import now_iso, now_sh, trading_phase  # noqa: E402
+from core.clock import market_context, now_iso, now_sh  # noqa: E402
 from core.config import ensure_dirs  # noqa: E402
 from registry import UNITS  # noqa: E402
 
@@ -38,6 +37,8 @@ GROUPS: dict[str, list[str]] = {
     "monthly": ["u25_monthly_review"],
     # U28独立日内入口：不与其他策略组绑定，失败不阻断任何组。
     "prelayout": ["u28_pre_layout"],
+    # 周末/闭市外部市场信息采集：仅U15，不依赖A股开市或market_all。
+    "global_collect": ["u15_global_review"],
 }
 GROUPS["all"] = [uid for g in ("premarket", "auction", "intraday", "daily", "close",
                                "afterhours", "weekly", "monthly", "prelayout") for uid in GROUPS[g]]
@@ -59,6 +60,7 @@ SCHEDULE_MAP = {
     "35 1,2,3,5,6 * * 1-5": "intraday",  # 14:35 那次细分为 close
     "7,27,47 * * * 1-5": "watchdog",    # E-54：每小时三次兑底心跳（12-23 全天 schedule 大面积丢失实证，见 ERRORS.md E-54）
     "7 * * * 1-5": "watchdog",           # E-24：旧每小时入口保留登记，兼容历史 workflow 文件与旧回执解析
+    "0 0 * * 0,6": "global_collect",  # 北京时间周六/周日 08:00，独立采集U15外部市场快照
 }
 
 WATCHDOG_INTRADAY_THROTTLE_MIN = 75  # 盘中组为刷新型：距上次运行不足此分钟数则不补跑
@@ -402,6 +404,11 @@ def run_units(uids: list[str], mode: str, force: bool) -> list[dict]:
     return receipts
 
 
+def closed_market_protected(group: str, mode: str, time_context: dict, force: bool = False) -> bool:
+    """保留交易组闭市生产保护；非A股市场依赖的U15采集组可独立运行。"""
+    return mode == "normal" and time_context.get("trade_day_status") is False and group != "global_collect" and not force
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--group")
@@ -416,11 +423,13 @@ def main() -> int:
     ensure_dirs()
     group = resolve_group(args.schedule, args.group)
 
-    if args.mode == "normal" and not is_trade_day() and not args.force:
+    time_context = market_context()
+    if closed_market_protected(group, args.mode, time_context, args.force):
         summary = {"group": group, "mode": args.mode, "started_at": now_iso(),
-                   "phase": trading_phase(), "trade_day": is_trade_day(),
+                   "phase": time_context["phase"], "trade_day": time_context["trade_day"],
+                   "trade_day_status": time_context["trade_day_status"],
                    "private_excluded": [], "receipts": [], "status": "skipped",
-                   "reason": "非交易日（周末；法定节假日由单元数据日期校验兜底，见 S-03）"}
+                   "reason": "非交易日：交易组保持生产保护；global_collect 为独立外部市场采集组"}
         _finish(summary)
         return 0
 
@@ -428,7 +437,8 @@ def main() -> int:
         plans = catchup_plan()
         if not plans:
             summary = {"group": "watchdog", "mode": args.mode, "started_at": now_iso(),
-                       "phase": trading_phase(), "trade_day": is_trade_day(),
+                       "phase": time_context["phase"], "trade_day": time_context["trade_day"],
+                   "trade_day_status": time_context["trade_day_status"],
                        "status": "skipped", "catchup_plan": [],
                        "reason": "今天计划内的组均已运行或不在补跑窗口，无需兜底",
                        "private_excluded": [], "receipts": []}
@@ -437,7 +447,8 @@ def main() -> int:
         uids = list(dict.fromkeys(uid for g in plans for uid in GROUPS.get(g, [])))
         uids = [u for u in uids if u not in PRIVATE_NEVER_CI]
         summary = {"group": "watchdog", "mode": args.mode, "started_at": now_iso(),
-                   "phase": trading_phase(), "trade_day": is_trade_day(),
+                   "phase": time_context["phase"], "trade_day": time_context["trade_day"],
+                   "trade_day_status": time_context["trade_day_status"],
                    "catchup_plan": plans, "private_excluded": [], "receipts": []}
         summary["receipts"] = run_units(uids, args.mode, args.force)
         statuses = [r.get("status") for r in summary["receipts"]]
@@ -451,7 +462,8 @@ def main() -> int:
     skipped_private = [u for u in GROUPS[group] if u in PRIVATE_NEVER_CI]
 
     summary = {"group": group, "mode": args.mode, "started_at": now_iso(),
-               "phase": trading_phase(), "trade_day": is_trade_day(),
+               "phase": time_context["phase"], "trade_day": time_context["trade_day"],
+                   "trade_day_status": time_context["trade_day_status"],
                "private_excluded": skipped_private, "receipts": []}
 
     summary["receipts"] = run_units(uids, args.mode, args.force)

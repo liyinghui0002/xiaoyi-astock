@@ -9,8 +9,7 @@ class NonTradingDayModeGateTests(unittest.TestCase):
         argv = ["run_group.py", "--group", "daily", "--mode", mode]
         with patch.object(sys, "argv", argv), \
              patch.object(run_group, "ensure_dirs"), \
-             patch.object(run_group, "is_trade_day", return_value=False), \
-             patch.object(run_group, "trading_phase", return_value="closed"), \
+             patch.object(run_group, "market_context", return_value={"trade_day": False, "trade_day_status": False, "phase": "non_trading"}), \
              patch.object(run_group, "now_iso", return_value="2026-12-26T10:00:00+08:00"), \
              patch.object(run_group, "run_units", return_value=[{"unit_id":"u03_old_leader","status":"success"}]) as run_units, \
              patch.object(run_group, "_finish") as finish:

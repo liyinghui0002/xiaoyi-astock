@@ -81,6 +81,12 @@ class U27Display(UnitBase):
                 sec.append(f"- 情绪基调：**{pl.get('tone', '-')}**（外盘平均 {pl.get('avg_chg_pct', '-')}%）")
                 for x in pl.get("indices") or []:
                     sec.append(f"  - {x['name']}：{x['chg_pct']:+.2f}%")
+                offhours = pl.get("offhours_context") or []
+                if offhours:
+                    sec.append(f"- 周末/闭市采集历史：{len(offhours)} 份（保留采集时间与源时间；不视为A股盘中行情）")
+                    for snap in offhours[-3:]:
+                        labels = "、".join(f"{it['name']} {it.get('chg_pct')}%" for it in snap.get("indices", [])[:5])
+                        sec.append(f"  - {snap.get('collected_at', 'UNKNOWN')}：{labels}")
             elif uid == "u11_theme_sentiment":
                 hot = pl.get("hot") or []
                 sec.append("- 热点题材：" + ("、".join(f"{h['name']}({h['score']})" for h in hot[:5]) or "无"))

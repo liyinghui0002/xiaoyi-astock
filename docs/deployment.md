@@ -13,6 +13,7 @@ v2 仓库只有代码与文档，**没有任何部署调度层**（无 `.github/
 
 | 北京时间 | 分组 | 单元 |
 |---|---|---|
+| 周六/周日 08:00 | global_collect | U15 外部市场快照（独立于A股交易日） |
 | 交易日 08:40 | premarket | u15 外盘回顾、u16 预热 |
 | 交易日 09:20 | auction | u14 行情、u17 竞价（内置 9:15–9:30 窗口） |
 | 交易日 09:35/10:05/10:35/11:05/11:35/13:05/13:35/14:05 | intraday | u14、u01、u02、u06、u09、u11、u13、u18、u19、u20 |
@@ -23,7 +24,7 @@ v2 仓库只有代码与文档，**没有任何部署调度层**（无 `.github/
 | 周五 15:40 | weekly | u12 风险档案、u24 周评估 |
 | 每月 1 日 15:50 | monthly | u25 月度复盘 |
 
-- 交易日判定：`core/calendar.py`（S-03 已接入）——周末 + 沪深北交易所官方休市日历（2026 年公告，证监办发〔2025〕130号）；日历未登记年份自动降级动态探测（上证指数快照归属日/日K），再降级周末规则；单元层 data_date 校验仍为最后兜底。
+- 交易日/时段事实统一由 `core.clock.market_context()` 提供，底层读取 `core/calendar.py` 的年度日历与临时覆盖；未知日历不伪造开市。周末U15的global_collect只采集外部市场快照，不依赖A股开市。
 - **watchdog 兜底（E-24）**：每小时 cron `7 * * * 1-5`（北京时间 15:07 等）触发 watchdog 分组，`ci/run_group.catchup_plan` 按"当日已跑回执"补跑该跑未跑的组（盘中组 75 分钟节流；竞价组出窗不补）。当日回执随 runtime-data 中转（ci/snapshot.py）。手动补跑：Run workflow 选 group=watchdog。
 - GitHub 定时在高峰期可能延迟 5–30 分钟甚至丢弃个别触发：竞价组若延迟出窗，u17 会按设计 skipped，属预期行为。
 - **新增 cron 必须同步登记 `ci/run_group.py` 的 `SCHEDULE_MAP`**，否则该次触发会报错退出（防呆）。
@@ -64,4 +65,11 @@ GitHub 网页 → Actions → xiaoyi-scheduled-run → Run workflow：
 - 本文描述的是 `xiaoyi-astock` 自身的 GitHub Actions 调度和 `runtime-data` 状态中转；不能仅凭本仓库公开或拥有 Actions，就认定它是整个多仓库体系的全局公共控制仓。
 - 对每个跨仓库任务，必须查看实际 workflow 文件、触发来源、Runner 类型、源码检出 ref/SHA 和结果写回位置，分别确认控制位置与执行位置。
 - 私仓额度受限时，按当时实际额度优先选择经核实可用且获授权的执行路径；额度恢复或权限变化后重新评估。此安排不构成永久禁止私仓执行。
-- 本说明不改变本仓库现有 workflow、cron、分组、`runtime-data` 中转、U08 隔离或各单元独立运行机制。需要进行跨仓库操作前，先读 `docs/cross-repository-architecture.md`。
+- 本次仅增加U15周末外部快照分组/cron，以及独立交易所公告监测workflow；不改变 `runtime-data` 中转、U08隔离、交易策略和其他单元周期。公告监测不接管交易日历、不设置中央启动门禁。需要进行跨仓库操作前，先读 `docs/cross-repository-architecture.md`。
+
+
+## 七、独立交易所公告监测
+- `.github/workflows/market-calendar-watch.yml` 每30分钟尝试读取上交所、深交所、北交所公开公告入口，记录新增休市/停市/交易时间公告候选。
+- 监测工作流独立运行，不依赖A股交易日，不修改交易单元调度，也不阻断任何业务单元。
+- 新公告先进入 `data/calendar/announcement_watch.json`，状态为 `pending_review`；不自动改变交易日历/override，不发送外部通知。核验后再由维护者更新正式日历或临时覆盖。
+- GitHub Actions schedule属于尽力触发，可能延迟或丢失；该监测是近实时轮询，不承诺绝对实时。任一交易所页面暂时不可用时，其余来源继续检查并在日志记录失败。
