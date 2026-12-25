@@ -309,3 +309,10 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - U28自然schedule Run 51761559724 / Job 160017743166成功（实际延迟至17:17启动），写入68条观察/候选/内部推荐，并将5,584行全市场快照写入runtime-data。
 - runtime-data commit：`930048a99ba263db0087b4a24e10429717968d7f`；U28 state.sqlite已随165文件快照保存。下一workflow恢复与SQLite完整性仍待验收；20日基线仍warming_up，不能标记完整生产验收。
 - U26本轮未运行，cases.jsonl仍缺失；#76–#79和自学习#152–#154按各自依赖继续推进。
+
+
+## 2026-12-25 17:20 +08｜U28/U26预约回执检查点确认
+
+- U28预约 `6b2e2f83e3088191bf412ebeebc2ce78`：is_enabled=true、schedule_status=active、next_run_time=2026-12-28 10:40 Asia/Taipei、last_run=null。
+- U26预约 `6b2e2f89cfdc81918efde2be04a4ca00`：is_enabled=true、schedule_status=active、next_run_time=2026-12-28 15:25 Asia/Taipei、last_run=null。
+- 两项均为只读回执复核，不会手动dispatch或写生产数据；缺回执时记录WAITING_RECEIPT与fallback_route，继续其他无依赖任务。它们是预约检查，不是U28/U26业务已经运行的证据。
