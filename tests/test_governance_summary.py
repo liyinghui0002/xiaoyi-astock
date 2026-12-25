@@ -148,6 +148,11 @@ class GovernanceSummaryTests(unittest.TestCase):
             _recurrence_key("u02_second_leader", "FetchError", frame),
         )
 
+    def test_scheduled_observer_is_nonblocking_and_skips_test_mode(self):
+        workflow = (ROOT / ".github" / "workflows" / "scheduled-run.yml").read_text(encoding="utf-8")
+        self.assertGreaterEqual(workflow.count("if: always() && inputs.mode != 'test'"), 2)
+        self.assertGreaterEqual(workflow.count("continue-on-error: true"), 2)
+
     def test_cli_runs_from_outside_repository_root(self):
         with tempfile.TemporaryDirectory() as td:
             result = subprocess.run(
