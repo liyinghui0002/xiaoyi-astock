@@ -26,6 +26,8 @@ on:
       - "tests/test_synchronized_unit_replay.py"
       - "tests/test_snapshot_stage.py"
       - "ci/snapshot.py"
+      - "core/unit.py"
+      - "tests/test_unsupported_unit_mode_guard.py"
       - "ci/receipt_progress.py"
       - "tests/test_receipt_progress.py"
       - "units/u13_fund_flow.py"
