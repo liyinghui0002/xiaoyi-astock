@@ -98,6 +98,40 @@ class SnapshotStageTests(unittest.TestCase):
             self.assertFalse((staged / "u08_position_t").exists())
             self.assertTrue((staged / "u01_leader" / "state.sqlite").is_file())
 
+    def test_u26_cases_symlink_to_private_u08_file_is_not_staged(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            data = root / "data"
+            staging = root / "staging"
+            private = data / "units" / "u08_position_t" / "private.jsonl"
+            private.parent.mkdir(parents=True, exist_ok=True)
+            private.write_text('{"holding":"private"}\\n', encoding="utf-8")
+            cases = data / "units" / "u26_learning" / "cases.jsonl"
+            cases.parent.mkdir(parents=True, exist_ok=True)
+            cases.symlink_to(private)
+
+            with patch.object(snapshot, "DATA", data):
+                snapshot._stage(staging)
+
+            self.assertFalse((staging / "data" / "units" / "u26_learning" / "cases.jsonl").exists())
+
+    def test_symlinked_unit_directory_cannot_bypass_private_unit_exclusion(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            data = root / "data"
+            staging = root / "staging"
+            private = data / "units" / "u08_position_t"
+            private.mkdir(parents=True)
+            (private / "state.sqlite").write_text("private holdings", encoding="utf-8")
+            units = data / "units"
+            (units / "u26_learning").symlink_to(private, target_is_directory=True)
+
+            with patch.object(snapshot, "DATA", data):
+                snapshot._stage(staging)
+
+            self.assertFalse((staging / "data" / "units" / "u26_learning").exists())
+            self.assertFalse((staging / "data" / "units" / "u08_position_t").exists())
+
 
 if __name__ == "__main__":
     unittest.main()
