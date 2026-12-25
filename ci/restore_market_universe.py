@@ -15,7 +15,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 import sys
 sys.path.insert(0, str(ROOT))
-from core.config import POOL_TEST  # noqa: E402
+from core.config import POOL, POOL_TEST  # noqa: E402
 BRANCH = "runtime-data"
 FACT_PREFIX = "data/shared_pool/facts/market_all/"
 
@@ -52,7 +52,10 @@ def restore_market_universe(target_pool: Path | None = None) -> dict[str, Any]:
     # This helper is a test-only restore interface. Never accept a caller-supplied
     # production/shared pool (or any other destination), even if the caller passes it
     # explicitly through the CLI. Resolve paths before comparison to block symlink aliases.
+    production_pool = Path(POOL).resolve()
     allowed_pool = Path(POOL_TEST).resolve()
+    if allowed_pool == production_pool:
+        raise RuntimeError("POOL_TEST resolves to the production POOL; refusing unsafe restore configuration")
     requested_pool = Path(target_pool).resolve() if target_pool is not None else allowed_pool
     if requested_pool != allowed_pool:
         raise ValueError("restore_market_universe only permits the isolated POOL_TEST destination")
