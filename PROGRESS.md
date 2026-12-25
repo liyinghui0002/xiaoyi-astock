@@ -1085,3 +1085,10 @@
 - U28本次引用的market_all fact_date=2026-12-25、collected_at=16:02:55；全市场同槽基线仍warming_up（ready_count=0），当前80只K线路径不是全市场完整K线扫描。推荐箱仅为U28内部优先复核，不是买入信号。
 - U26未在本次prelayout组运行；runtime-data仍无生产 `data/units/u26_learning/cases.jsonl`，U26 latest仍为12-24。U26 afterhours自然运行/生产cases文件/下一workflow restore继续独立等待。
 - 下一检查点：17:40复核runtime-data最新提交与下一自然workflow是否restore U28 state.sqlite；U26继续等其合法afterhours组。期间继续#76–#79集成准备及自学习#152–#154候选验证，不空等。
+
+
+## 2026-12-25 17:20 +08｜U28/U26预约回执检查点确认
+
+- U28预约 `6b2e2f83e3088191bf412ebeebc2ce78`：is_enabled=true、schedule_status=active、next_run_time=2026-12-28 10:40 Asia/Taipei、last_run=null。
+- U26预约 `6b2e2f89cfdc81918efde2be04a4ca00`：is_enabled=true、schedule_status=active、next_run_time=2026-12-28 15:25 Asia/Taipei、last_run=null。
+- 两项均为只读回执复核，不会手动dispatch或写生产数据；缺回执时记录WAITING_RECEIPT与fallback_route，继续其他无依赖任务。它们是预约检查，不是U28/U26业务已经运行的证据。
