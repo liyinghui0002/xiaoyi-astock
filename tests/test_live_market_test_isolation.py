@@ -46,6 +46,17 @@ class LiveMarketTestIsolationTests(unittest.TestCase):
                 self.assertEqual(live_test.main(), 4)
             restore.assert_called_once_with(live_test.POOL_TEST)
 
+    def test_restore_rejects_explicit_production_pool_target(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            test_pool = root / "data" / "shared_pool-test"
+            production_pool = root / "data" / "shared_pool"
+            with patch.object(restore_module, "POOL_TEST", test_pool):
+                with self.assertRaisesRegex(ValueError, "only permits the isolated POOL_TEST"):
+                    restore_market_universe(production_pool)
+            self.assertFalse(production_pool.exists())
+            self.assertFalse(test_pool.exists())
+
     def test_restore_defaults_to_test_pool_and_leaves_production_pool_untouched(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
