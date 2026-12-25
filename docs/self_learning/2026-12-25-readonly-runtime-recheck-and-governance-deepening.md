@@ -94,3 +94,10 @@ Doubao T1–T5是独立认领范围，不与Issue #74混为一项：
 - 实际U28 run started_at=2026-12-23 16:57:02，不在10:25–10:45窗口；broad_snapshot_rows_written=5583、broad_path_status=warming_up、broad_baseline_ready_count=0；三个预期watchdog窗口均未匹配。故该artifact正确说明当日不满足T1就绪条件。
 - 代码审查发现：sqlite_row_matches_receipt没有比较SQLite run_id与unit receipt run_id，也未明确校验receipt mode=normal；watchdog检查只确认容差时间内有receipt，不验证status=done/success或catchup_plan内容。需要补四类回归：wrong run_id、wrong mode、skipped watchdog、missing catchup group。
 - 当前PR #60 HEAD 707e661无CI、26 behind main；request/trigger仍为12-23，自动化paused。此处只读复核，未改生产数据。
+
+## 10. 2026-12-25盘前schedule业务回执复核
+
+- 真实schedule Run 51694664167 / Job 159801284520 的GitHub job conclusion=success，但run_group.py实际输出group=watchdog、status=skipped、catchup_plan=[]、receipts=[]；这属于“调度器成功执行并判断不补跑”，不是业务单元成功。
+- runtime-data HEAD 769e6d55047dab81341ed9ae191dac752c446434；日志ci_watchdog_20261225_041906.json、ci_watchdog_20261225_083256.json均skipped且无receipt。U22/U23/U26/U27 latest仍指向12-24 22:48附近；不能据此认定12-25盘前单元已运行。
+- 维修PR最新状态：#76/#77/#78/#79各自当前HEAD精确CI success（Runs 51691317893/51691181340/51691942781/51691977505），但对当前main d144bfd71369099460d3bd0bdf15070fc773aac2均2 behind、无独立Review、未合并。#75文档PR 20 ahead/0 behind，无CI/独立Review。
+- 规则：workflow/job success ≠ business group receipt success；watchdog skipped + receipts=[]必须保持“没有业务执行回执”，不能写成系统已跑完。对照当天计划窗口和每组最新有效receipt，未完成的组应在合法补跑窗口内安排补跑；不擅自改cron或业务策略。
