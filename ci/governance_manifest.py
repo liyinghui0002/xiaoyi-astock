@@ -65,7 +65,7 @@ def audit_consistency(
     production_groups = {name: ids for name, ids in groups.items() if name != "all"}
     grouped_ids = {uid for ids in production_groups.values() for uid in ids}
     unknown_group_ids = sorted(grouped_ids - registry_ids)
-    ungrouped_ids = sorted(registry_ids - grouped_ids)
+    ungrouped_ids = sorted(registry_ids - grouped_ids - snapshot_excluded)
     if unknown_group_ids:
         add("GROUP_REFERENCES_UNREGISTERED_UNIT", "error", ", ".join(unknown_group_ids))
     if ungrouped_ids:
