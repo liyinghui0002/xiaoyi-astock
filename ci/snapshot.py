@@ -187,7 +187,8 @@ def _sanitize_ci_receipt(value: object) -> dict | None:
     """Persist only watchdog-safe and audit-safe metadata; never raw exception text."""
     if not isinstance(value, dict):
         return None
-    mode = _safe_ci_text(value.get("mode"), 40).lower()
+    raw_mode = value.get("mode")
+    mode = _safe_ci_text(raw_mode, 40).lower() if raw_mode not in (None, "") else "normal"
     if mode != "normal":
         return None
     safe = {
