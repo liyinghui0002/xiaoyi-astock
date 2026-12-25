@@ -137,7 +137,10 @@ def _afterhours_observation_complete(summary: dict, today: str) -> bool:
     if not isinstance(producer_payload, dict):
         return False
     producer_date = producer_output.get("data_date") or producer_payload.get("data_date")
-    market_ref = (producer_payload.get("facts") or {}).get("market_all")
+    fact_refs = producer_payload.get("facts")
+    if not isinstance(fact_refs, dict):
+        return False
+    market_ref = fact_refs.get("market_all")
     if producer_date != today or not isinstance(market_ref, dict):
         return False
     if market_ref.get("data_date") != today or market_ref.get("quality_status") != "ok":
