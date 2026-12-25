@@ -1303,3 +1303,10 @@ U26在已有推荐案例和后续表现追踪基础上，逐步扩展：
 - NaN/Infinity不得进入JSON；过滤非有限数值并使用`allow_nan=False`。
 - 发布净化失败只影响共享池发布回执，不得变成全局业务门禁；测试必须调用真实`pool.publish()`并回读`latest.json`与`events.jsonl`。
 - PR #115已合并：`cdb30804e736980d880ec0965a7b033d80d5a39b`；功能/测试HEAD `e38a19159d4138c65b90dd73078a412327963791`，Run `51822756648` / Job `160213292244` SUCCESS，208 tests / OK。
+
+
+## 二十一、CI回执保留窗口必须尊重交易日历三态与override
+
+- 逐日使用calendar.status()，保留最近14个A股交易日及其间周末/节假日回执；必须尊重force_open/force_closed override。
+- 任一日期trading_day为unknown、年度日历缺失，或工作日休市未由workday_closed/override解释时，保守回退30个自然日，不得提前剪枝。
+- test/replay、符号链接、越界路径和U08私有目录不进入runtime-data；历史回执不冒充当日完成。
