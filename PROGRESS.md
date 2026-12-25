@@ -1125,4 +1125,4 @@
 - 显式排除test/replay回执、符号链接和路径越界文件；U08私有目录排除规则不变。runtime-data仍为单根快照，不写入U08。
 - 新增回归：14交易日+周末保留、过期回执剪枝、test/replay与symlink拒绝、日历缺失宽窗口fallback。
 - 另新增watchdog现有分组窗口边界测试：afterhours 15:10、weekly周五15:40、monthly每月1日15:50；已完成afterhours不重复补跑。此项锁定既有窗口，不改cron、不改生产schedule。
-- 当前候选分支尚未取得精确HEAD CI；真实runtime-data跨日保留回读待下一个自然save/restore周期验证。
+- 精确代码/测试HEAD 42934c3074a9d5e4924e7e47381a15308d504ed2；Actions Run 51822845922 / Job 160213566962 SUCCESS，211 tests / OK。首轮Run 51822667822暴露date局部导入遮蔽及completed receipt测试夹具不完整，已修复并复跑通过。真实runtime-data跨日保留回读待下一个自然save/restore周期验证。
