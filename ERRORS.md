@@ -621,7 +621,7 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 ## E-122｜watchdog把不完整分组回执误认为已完成（PR #122候选）
 - **现象**：main原`catchup_plan()`对普通组只检查是否存在当天组回执；同组某个公开单元缺回执/failed/partial时，仍可能被当作已完成，watchdog不再补跑。
 - **根因**：组级工作流status=done与组内每个预期单元的业务回执完整性不是同一件事。
-- **修复候选**：逐单元核验success/skipped；afterhours与prelayout继续使用各自严格输出验收；daily/prelayout无可信U14同日market_all来源时间时，将U14作为best-effort生产者前置，失败只留回执并继续消费者；盘中节流按最近一次尝试计算。
+- **修复候选**：逐单元核验success/partial/skipped终态回执（partial是质量警告，不是重跑门禁）；afterhours与prelayout继续使用各自严格输出验收；daily/prelayout无可信U14同日market_all来源时间时，将U14作为best-effort生产者前置，失败只留回执并继续消费者；盘中节流按最近一次尝试计算。
 - **额外隔离**：`--group all`在normal模式下于ensure_dirs前拒绝；可选全公开单元真实行情烟测只运行test模式、POOL_TEST，排除U08；只恢复market_all事实，不恢复生产数据库/共享业务输出。临时烟测workflow使用当前workflow ref，避免固定旧分支。
 - **范围控制**：不包含PR #89/#111的15:45生产cron，不修改任何cron频率、Secret、Runner权限、交易策略或生产状态。
 - **验证**：PR #122精确HEAD CI待回执；合并后如运行可选live smoke，须单独记录真实行情质量和隔离证据，不得替代普通测试。
