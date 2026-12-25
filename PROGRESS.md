@@ -1152,3 +1152,12 @@
 - U08私有持仓不进入manifest、receipt ledger或runtime-data；U26仅输出案例成熟度计数，不导出案例正文；U27 outbox保持default-off。
 - scheduled-run治理观察与test workflow manifest audit均为continue-on-error；不增加cron、不改变生产schedule、不发送通知。
 - 功能/测试HEAD `eba10d975498c54f98a4a8c686f904005e0db26e`：Run `51826455677` / Job `160225050842` SUCCESS，243 tests / OK；重复Run `51826484457` / Job `160225142573`同样SUCCESS，243 tests / OK。manifest回执：28 units、0 errors、19 warnings（兼容/别名提示，不是阻断项）。自然生产runtime-data save/restore回读待下个周期验证；既有runtime-data分支历史未做破坏性改写，未来自然save将写入净化快照。
+
+
+## 2026-12-26｜Watchdog分组回执完整性与可选live smoke隔离（PR #122候选）
+- 从当前main刷新独立整合分支；合并PR #89的分组完整性/U14优先顺序逻辑，但明确剔除15:45 cron；吸收PR #96可选全公开单元live smoke与POOL_TEST恢复机制。
+- 普通watchdog组现在按预期公开单元success/skipped回执判定完整；afterhours/prelayout沿用原严格验收；daily/prelayout缺可信U14同日来源时间时先尽力运行U14，再继续独立消费者；失败不阻断后续单元。
+- `--group all`normal模式在ensure_dirs前拒绝；可选全公开单元烟测仅test/POOL_TEST/无U08，且不成为普通test/开发门槛。
+- 两个临时live-observation workflow改为checkout自身workflow ref；仅更新测试路径，不改变其既有schedule。
+- **明确未纳入**：PR #89/#111的15:45生产cron；未改生产调度、Secret、Runner权限、策略参数。
+- PR #122精确HEAD及244+测试回执待CI；当前仍为候选，不宣称已合并或真实行情已验收。
