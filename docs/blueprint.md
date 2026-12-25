@@ -1310,3 +1310,10 @@ U26在已有推荐案例和后续表现追踪基础上，逐步扩展：
 - 逐日使用calendar.status()，保留最近14个A股交易日及其间周末/节假日回执；必须尊重force_open/force_closed override。
 - 任一日期trading_day为unknown、年度日历缺失，或工作日休市未由workday_closed/override解释时，保守回退30个自然日，不得提前剪枝。
 - test/replay、符号链接、越界路径和U08私有目录不进入runtime-data；历史回执不冒充当日完成。
+
+## 二十二、G1/G2只读治理观测与公开回执边界
+
+- G1 manifest从现有注册/分组/日历/调度/workflow/snapshot白名单派生，只观察不修正业务结论；审计warning/error不得成为单元运行门禁。
+- G2从runtime-data滚动14交易日回执重建只读账本，状态按日/分组/单元聚合，错误只保留类别、相对错误帧和recurrence_key；未知历史run_id必须标UNKNOWN。
+- 公开runtime-data仅保留净化回执；原始异常正文、token URL、绝对路径、任意嵌套payload和U08私有行不得持久化或上传artifact。
+- 每个workflow artifact是滚动窗口快照，不是中央可变数据库；不控制单元、不评分、不改阈值、不下单、不外发通知。
