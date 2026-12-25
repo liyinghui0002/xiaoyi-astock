@@ -257,3 +257,12 @@ main ci/run_group.py catchup_plan()明确auction补跑窗口为09:20–09:40。0
 - U28预约 `6b2e2f83e3088191bf412ebeebc2ce78`：is_enabled=true、schedule_status=active、next_run_time=2026-12-28 10:40 Asia/Taipei、last_run=null。
 - U26预约 `6b2e2f89cfdc81918efde2be04a4ca00`：is_enabled=true、schedule_status=active、next_run_time=2026-12-28 15:25 Asia/Taipei、last_run=null。
 - 两项均为只读回执复核，不会手动dispatch或写生产数据；缺回执时记录WAITING_RECEIPT与fallback_route，继续其他无依赖任务。它们是预约检查，不是U28/U26业务已经运行的证据。
+
+
+## 2026-12-25 17:22｜自然运行复核与等待分流
+
+自然schedule Run 51759454895 / Job 160010978744是daily组，U03/U04/U05/U07/U10成功；不能误记为afterhours或U26回执。Run 51758557429没有U26 receipt。U28自然prelayout Run 51761559724成功，68条写入（watch37/candidate19/recommend12），80只K线成功、5584行全市场快照保存，baseline仍warming_up。
+
+runtime-data commit 31eb08a755753fca1415b769d0fecd579052e31b包含U26 state.sqlite/latest/events，但不含生产cases.jsonl；latest仍为2026-12-24，new_cases=15。U26 afterhours自然回执/生产cases/下一workflow restore分开验收。PR #77候选代码已有66项测试通过，仍Open未合并。
+
+U26预约17:47只读回执检查；其间并行继续PR #76–#79审查准备及自学习#152–#154 Runner问题之外的独立任务。无PR合并、生产写入、手动dispatch/rerun或私有持仓访问。
