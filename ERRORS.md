@@ -618,7 +618,7 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - **验证**：同一精确HEAD `eba10d975498c54f98a4a8c686f904005e0db26e`的两次Actions Run `51826455677`、`51826484457`均243 tests / OK；新增跨日/周末/过期/test模式/历史run_id不误归属测试。main commit `14e2a9e3857bafe05b1dcbced018058e3ee70edf`已纳入；PR #110旧候选关闭未合并。manifest audit与scheduled summary均continue-on-error，不是新门禁。
 
 
-## E-122｜watchdog把不完整分组回执误认为已完成（PR #122候选）
+## E-125｜watchdog把不完整分组回执误认为已完成（PR #122候选）
 - **现象**：main原`catchup_plan()`对普通组只检查是否存在当天组回执；同组某个公开单元缺回执/failed/partial时，仍可能被当作已完成，watchdog不再补跑。
 - **根因**：组级工作流status=done与组内每个预期单元的业务回执完整性不是同一件事。
 - **修复候选**：逐单元核验success/partial/skipped终态回执（partial是质量警告，不是重跑门禁）；afterhours与prelayout继续使用各自严格输出验收；daily/prelayout无可信U14同日market_all来源时间时，将U14作为best-effort生产者前置，失败只留回执并继续消费者；盘中节流按最近一次尝试计算。
@@ -627,9 +627,19 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - **验证**：PR #122精确HEAD CI待回执；合并后如运行可选live smoke，须单独记录真实行情质量和隔离证据，不得替代普通测试。
 
 
-## E-121｜交易所公告监测脚本在自然schedule启动时找不到项目模块（2026-12-26）
+## E-126｜交易所公告监测脚本在自然schedule启动时找不到项目模块（2026-12-26）
 - **现象**：main精确HEAD `60fad9ab91aa405b1891e1dc9e2535cefdc8caed` 的market-calendar-watch Run `51852740637` / Job `160309165120`在扫描步骤失败，日志为`ModuleNotFoundError: No module named 'core'`；候选写入步骤未执行。
 - **根因**：直接执行`python3 ci/watch_market_calendar.py`时Python将`ci/`作为`sys.path[0]`，脚本未先加入仓库根目录。
 - **修复候选**：PR #121在导入core前把仓库根目录加入`sys.path`，并新增离线直接入口回归。
 - **验证**：PR #121精确代码/测试HEAD `cc6b877a8c52e36e863a47bbe6a1df835609d588`，Run `51856085673` / Job `160319943720` SUCCESS，244 tests / OK；新增直接入口测试通过。
 - **边界**：PR #121仍Open、未合并；未改cron/频率/权限/通知/交易门禁；合并后仍需自然schedule验证真实公告源。该监测失败不阻断任何其他单元。
+
+
+## E-127｜隔离行情恢复接口允许调用方指定生产池路径（PR #122候选，2026-12-26）
+
+- **现象**：`ci.restore_market_universe.restore_market_universe(target_pool)`默认写入`POOL_TEST`，当前唯一生产调用点也显式传入`POOL_TEST`；但函数同时接受任意调用方路径，CLI还公开`--target-pool`参数。若未来调用方传入生产`POOL`，函数会按该路径创建目录并写入恢复的market_all事实。当前没有证据表明生产池曾被该函数写入，本条记录的是可触发的接口安全缺口。
+- **根因**：安全边界只依赖默认参数和调用方自律，没有在被调用函数内部强制校验；原测试只验证默认路径不污染生产池，没有覆盖显式传入生产路径或`POOL_TEST`配置误指向生产池。
+- **修复候选**：函数内部解析并比较`POOL_TEST`与生产`POOL`；两者相同立即拒绝。调用方显式传入的路径必须解析后严格等于`POOL_TEST`，否则在git fetch、建目录或写文件前拒绝。
+- **回归测试**：新增显式生产目标拒绝、`POOL_TEST`与`POOL`配置别名拒绝；保留默认恢复成功且生产池不存在的原测试。
+- **验证边界**：代码/测试已写入PR #122候选分支，等待新精确HEAD CI；未合并main、未执行真实行情烟测、未写生产runtime-data或生产shared_pool。
+- **防复发**：隔离路径不能只写在文档或调用方参数中；必须由callee强制验证路径身份、解析后的真实目标和生产路径不相等，并测试错误参数在任何副作用前失败。
