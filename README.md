@@ -324,3 +324,8 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - 分组是否完成由该分组**最新一次尝试**决定；后续失败/缺失回执不能被较早的成功记录掩盖。
 - 同一分组出现重复unit_id回执时判为不完整，避免后写的success覆盖前一条failed。
 - partial/skipped仍按单元既定终态口径处理；afterhours/prelayout继续使用严格输出验收；失败补跑只作用于相应组，不阻断其他单元。
+
+
+### 通知时间接口当前接线状态（2026-12-26）
+- `core.clock.is_market_notification_window()`目前是可调用的时间查询helper，但main没有通知sender/worker；U27只生成简报、不主动外发。
+- 当前状态为`NOT_CONNECTED_BY_DESIGN`，不能将helper存在描述为通知发送链已接通。未来获批的sender必须在每次provider调用前检查窗口，unknown/非交易时段静默；default-off保持不变。
