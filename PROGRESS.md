@@ -926,3 +926,9 @@
 - 合并U14来源时效契约：复用市场事实必须同时满足normal、当日receipt、data_date、market_all.status、date_basis=source_timestamp、同日source_timestamp及symbols>0；U14补跑失败不阻断后续独立单元。
 - 盘中组按最近一次尝试节流，避免失败后每20分钟重复高频重跑；不改变现有cron和组内业务参数。
 - 新增回归覆盖组级部分失败、多组独立完成、afterhours严格验收、盘中失败节流、U14时间戳来源契约、U14先行/U28后置、U08排除及失败隔离。待精确HEAD CI。
+
+
+### 2026-12-25｜PR #89 watchdog逐组回执与U14新鲜事实复用精确HEAD回执
+- PR #89精确HEAD `fadd15b5dba20f75c855b344968dd66557bab76d`；Run `51791787146` / Job `160114597420` SUCCESS，实际checkout与HEAD一致，日志确认150/150 tests OK。
+- 新增回归覆盖组内partial/missing、watchdog多组分别验收、afterhours严格新鲜输出、盘中失败节流、U14 source_timestamp/date_basis、U14失败不阻断后续单元及U08排除。
+- 状态：EXACT_HEAD_CI_PASS / OPEN_NOT_MERGED / WAITING_INDEPENDENT_REVIEW；PR #64/#81保留历史，不机械合并。未改cron/策略/生产配置。
