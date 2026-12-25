@@ -251,22 +251,22 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - WAITING_RECEIPT：自然schedule/watchdog 11:07复查；U26真实cases.jsonl及后续restore待自然生产运行；#78跨板块样本待取得。等待不阻塞独立任务。
 
 
-## 2026-12-25 16:20｜全盘续接状态（与PROGRESS同步）
+## 2026-12-25 16:27｜全盘续接状态（与PROGRESS同步）
 
 - 最新main `d144bfd71369099460d3bd0bdf15070fc773aac2`；runtime-data `6101f3f31bc1a9cd1cc5eee88bf7c8759255cd87`，schedule Run `51751870745` / Job `159986407216`，workflow与快照回传成功。
 - U28当日仍无prelayout业务receipt，latest仍为12-24；U28 latest/events/SQLite blob均未变化。U26生产cases.jsonl仍缺失。不得把workflow SUCCESS当作单元完成。
 - #76–#79均有各自当前HEAD精确CI通过，但仍Open/未合并；U28自然运行、U26生产持久化、U13供应商单位跨板块验证和afterhours生产新鲜度仍待。
-- 豆包T1–T5：T1未完成；T2/T3候选测试通过但未合入生产；T4没有真实外部AI身份/接受回执；T5仅文档候选。全局自学习与跨平台任务状态详见PROGRESS末尾2026-12-25 16:20复核记录。
+- 豆包T1–T5：T1未完成；T2/T3候选测试通过但未合入生产；T4没有真实外部AI身份/接受回执；T5仅文档候选。全局自学习与跨平台任务状态详见PROGRESS末尾2026-12-25 16:27复核记录。
 
 
-## 2026-12-25 16:35｜U13供应商单位契约审查补充
+## 2026-12-25 16:29｜U13供应商单位契约审查补充
 
 - PR #78独立审查发现Tencent minute/query适配器保留原始累计量/累计额但未携带单位元数据；U13 VWAP对所有证券固定按手×100换算。
 - 当前只有sh600519单只单时点样本支持该假设。50%异常值护栏不是单位验证；未知单位应保持VWAP UNKNOWN，不能推断。
 - 具体源码blob、负例建议及跨板块验证矩阵已记录在PROGRESS与自学习文档，并评论PR #78。未改供应商代码、阈值或策略。
 
 
-## 2026-12-25 16:45｜U26持久化/调度双根因补充
+## 2026-12-25 16:31｜U26持久化/调度双根因补充
 
 - 今日自然schedule清单无10:25 prelayout和15:10 afterhours；15:06 watchdog只补daily/close，16:02延迟schedule实际运行close（U14/U21），没有U26 receipt。
 - main snapshot allowlist也未包含U26 cases.jsonl，PR #77候选已补入但未合并。生产文件缺失是“afterhours未运行 + allowlist缺项”两层，不把候选临时git测试说成生产restore。
