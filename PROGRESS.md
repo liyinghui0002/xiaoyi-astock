@@ -1290,3 +1290,11 @@
 - commits：`c88e31f1d65b8fd8e243b708d17430d030c09d6c`（httputil）、`4219d6ff8b466bdc7f027dfcc2920bd6dc4810cb`（test）、`5774663b33c50f2f71fb90dbdf642e03a1d7ab72`（workflow，当前#78 HEAD）。回读确认httputil与#76完全一致，新增测试和workflow路径存在，sources.py的五项预期schema guards均存在。
 - 新HEAD精确Actions Run尚未出现，状态WAITING_CI；旧HEAD `cb3df6396ab5af614e0655ca333cd6f0d9751a7a`的81 tests不能替代新HEAD验证。下一步按精确HEAD检查pull_request Run/Job/steps/logs；失败时定位首个失败点，不手动rerun。
 - PR #78仍Open/mergeable/未合并；跨板块真实供应商单位样本矩阵仍待，UNKNOWN边界不放宽。
+
+
+## 2026-12-25 18:40 +08｜#78共享HTTP隔离同步后精确HEAD CI通过
+
+- #78新HEAD `5774663b33c50f2f71fb90dbdf642e03a1d7ab72`对应Run `51771912606` / Job `160051045998`，event=pull_request且head_sha精确匹配；Job和测试步骤全部SUCCESS，日志回读`Ran 89 tests`。
+- 新增的坏JSON隔离测试实际执行并通过：empty response、HTML response、bounded diagnostic、content-type preservation、market_page错误schema；workflow触发路径已包含`tests/test_fetch_json_isolation.py`。
+- #78的`core/httputil.py`与#76文件完全一致；`core/sources.py`保留#76 schema guards及U13资金源适配；workflow保留#77 snapshot/receipt路径与#78 U13/U14路径。
+- #78仍Open/mergeable/未合并；Review COMMENTED、无独立APPROVED。跨板块真实供应商单位样本矩阵仍待，UNKNOWN护栏继续有效。CI不等于main生产上线或市场实测完成。
