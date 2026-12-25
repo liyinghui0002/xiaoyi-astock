@@ -931,3 +931,10 @@
 - PR #97中的28单元矩阵属于静态审计；动态27公开单元闭市全量test、法定假日组合和生产自然schedule仍待真实回执。U08仅验证公共排除规则，不访问私有数据。
 - 详细任务台账、SHA与待办见 `docs/self_learning/2026-12-26-parallel-resume-and-claim-ledger.md`。
 - 本轮未合并PR，未改生产cron/Secret/Runner权限/外部触发器/策略阈值，未触发生产运行或通知。
+
+
+### 2026-12-25 22:45 +08｜afterhours简报后续回读（新增证据）
+- main最新报告提交 `cedb956882df00c804315010747bc35c149584c4`，commit message为`reports: 自动运行产出 2026-12-25T14:45Z`；报告文件SHA `26979853d2de3e055f3769a0859f42ee7195865c`。
+- `reports/daily_brief_2026-12-25.md`存在，U23每日复盘来源更新时间为22:45:31 +08，run_id=`u23_daily_review-20261225224531-1490f4`，当日推荐合计11、U19确认7。
+- 但U12风险提示仍引用2026-12-21 23:37:26输出（data_date=2026-12-21），报告中stale_input仍为unknown；其余多处fact_date=UNKNOWN。该报告证明简报文件已更新，不证明U22/U26/U27四个消费者均完成，也不证明自然schedule Run/Job成功。
+- 状态更新：afterhours由“无当日简报”修正为“当日简报存在、部分来源明显陈旧、四消费者生产回执仍待核”。不再沿用20:44时点“简报不存在”的旧结论作为当前状态。
