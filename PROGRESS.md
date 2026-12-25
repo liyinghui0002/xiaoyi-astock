@@ -1533,3 +1533,11 @@ runtime-data的16:53 U14失败receipt当前main只提供error文本/traceback，
 - 预约任务 `Automation_24422985bb608191b0a88e76f66b4522`已从无回执转为真实`in_progress`：run_id=`4a8f1576-8d94-8331-b97b-80a3575c1475`，scheduled_for=19:27 +08，started_at=19:31:42 +08，尚无completed_at/latest_result；不能提前写成完成。
 - 同一任务已成功安排下一次只读检查：next_run_time=19:47 +08，enabled/active。当前in-progress回执与下一次预约分别记录，不相互覆盖。
 - 等待该回执期间继续独立代码核对与文档同步；不dispatch/rerun/cancel自然workflow，不修改生产调度。
+
+
+## 2026-12-25 19:35 +08｜PR与main基线差异再次核对
+
+- 当前main HEAD=`60d4f51fe740f12debdd6a95a0da74f79740cced`；PR #75–#79的base仍显示旧SHA `d144bfd71369099460d3bd0bdf15070fc773aac2`，相对main均落后4 commits。
+- 精确比较旧base→当前main：ahead=4、behind=0、changed_files=0，说明这4个main提交没有文件树差异；但PR的Git历史仍显示behind=4，不能将其改写成behind=0。
+- 当前代码PR相对main比较：#76 33 ahead/4 behind（9 files），#77 32/4（11 files），#78 25/4（16 files），#79 27/4（12 files）；PR #75文档分支5个文件，ahead计数随本轮文档提交继续变化，behind仍4。
+- 所有PR保持Open/未合并；本轮不rebase、不更新base、不合并。集成时仍按#76→#77→#78→#79→#75顺序复核精确HEAD、CI和独立Review。
