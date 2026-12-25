@@ -220,3 +220,14 @@ G1 调度/单元清单、G2 回执 liveness、G3 事实血缘与质量、G4 学�
 - runtime-data HEAD `930048a99ba263db0087b4a24e10429717968d7f`；U26 latest/events仍为12-24，state.sqlite存在，生产cases.jsonl不存在。未发生新U26产出，下一workflow restore无法验收。
 - Issue #74已追加本轮原始证据评论 `8062899218` 并回读。18:07 Asia/Taipei自然检查点已创建，Automation `6b2e3dd50b4881919fc9c0f6deca8973`；预约不是运行回执。
 - 未手动dispatch/rerun、未合并PR、未改workflow/cron/生产策略/Secret/权限/通知、未写runtime-data、未访问U08私有持仓。
+
+
+## 2026-12-25 18:07 +08｜18:07自然schedule复核与维修并行接力
+
+- 18:07:19 Asia/Taipei直接查询Actions API：当日event=schedule仍只有8条，最新Run `51761559724`（17:16 prelayout）；18:07窗口无新Run。仓库Public/default main、`xiaoyi-scheduled-run` workflow active；仅能分类 `SCHEDULE_EVENT_NOT_OBSERVED / ROOT_CAUSE_UNKNOWN`，不能推断平台、quota或权限根因。
+- runtime-data HEAD仍为 `930048a99ba263db0087b4a24e10429717968d7f`。U26 latest/events仍为12-24；state.sqlite存在；生产cases.jsonl不存在。没有U26新生产输出，下一workflow restore无对象可验，状态继续WAITING而非restore failure。
+- PR #76–#79当前精确HEAD仍分别为 `7512d8162fe582d03c0146405ab23674fba16069` / `b1f91a8d94faafb4bcdc4dee8243328d5afa5585` / `5a40cf67d7a5bc1a7cc4c8eeddabcbf7531c32a0` / `712f8ad6b57808ecd01ce2634b910ff4feaaac42`，对应精确HEAD测试为76/66/78/76项成功；四条仍Open、未合并、无正式Review。测试只代表候选分支。
+- PR #76新增独立COMMENT审查（review 6506562521）：要求澄清afterhours完成判定为何仅检查U22/U23/U26/U27，而afterhours组还包含U14；建议补U14缺失/failed负例或明确排除理由。未提交批准/拒绝，不合并。
+- PR #77代码检查确认生产cases.jsonl白名单、无新案例时touch空文件、test模式隔离cases.test.jsonl；临时git snapshot/restore测试不能替代生产生成与下一自然workflow restore。
+- PR #78仍仅有样本级Tencent手×100假设和provider-specific资金流估算；未形成跨板块单位契约，资金流不冒充真实主力账户净流。
+- 安全边界不变：无手动dispatch/rerun、无合并、无生产配置/策略/Secret/权限/通知变更、无runtime-data写入、无U08访问。
