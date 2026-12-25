@@ -945,3 +945,10 @@
 - 已在PR #101提出最小修复：已知旧data_date优先判定stale；读取payload.fact_date或fact_ref.data_date；未知日期仍标unknown；增加4项正/负回归测试。
 - 进一步发现当前广域单测workflow path filter未包含U27代码/测试文件；PR #101已补入`units/u27_display.py`与`tests/test_u27_stale_date_priority.py`路径，并将workflow名称改为通用Xiaoyi isolated unit and replay tests。
 - PR #101当前head `cd11f14c8521ea047387db23d4f0bb1a2a5f0742`，Open/Draft；截至本次回读尚无该head对应PR Actions Run，CI待触发/回执。未把代码候选标成已验证。
+
+
+### PR #101｜U27陈旧来源判定修复精确HEAD CI回执
+- 代码/测试/workflow精确HEAD：`cd11f14c8521ea047387db23d4f0bb1a2a5f0742`。
+- Actions Run `51810625277` / Job `160174568923`，workflow `Xiaoyi isolated unit and replay tests`，event=pull_request，SUCCESS。
+- Job日志确认 `Ran 145 tests in 0.623s`、`OK`；U27新增4项测试全部执行通过。
+- workflow path filter已包含U27代码与测试；PR #101仍Open/Draft/未合并。该CI不代表生产简报已部署修复，也不代表afterhours生产验收完成。
