@@ -1062,3 +1062,14 @@
 - 本轮runtime-data树中U28 latest/events仍为12-24旧输出；U26 latest/events仍为12-24，生产`data/units/u26_learning/cases.jsonl`仍不存在。故该成功schedule只证明daily组五单元运行和快照保存成功，不代表U28 prelayout或U26 afterhours业务运行成功。
 - 下一动作：保持U28/U26各自自然调度预约检查点；期间继续PR #76–#79审查/集成准备和全局自学习PR #152/#153迁移验证。不得用daily组成功替代U28/U26专属receipt，也不手动dispatch补造生产回执。
 - 未执行：未手动dispatch/rerun、未修改cron/策略/Secret/通知、未合并PR、未写生产runtime-data；本次runtime-data保存由自然schedule自身完成。
+
+
+## 2026-12-25 17:16 +08｜并行续接：维修PR与自学习迁移复核
+
+- 以小艺main `d144bfd71369099460d3bd0bdf15070fc773aac2`为共同base，重新读取PR #76–#79元数据、变更路径、正式Review列表及Actions job日志。四条均Open/non-Draft、mergeable=true、正式Review=0，未合并。
+- 精确候选HEAD与实际测试日志：#76 `7512d8162fe582d03c0146405ab23674fba16069` / Run 51712453895 / Job 159859585698，checkout PR merge ref `e43ed42`，76 tests OK；#77 `b1f91a8d94faafb4bcdc4dee8243328d5afa5585` / Run 51712495191 / Job 159859715739，checkout merge ref `48013e5`，66 tests OK；#78 `ea131cb4a4fa04000ed53b6dc54ae28b0776daf1` / Run 51711762544 / Job 159857338518，checkout merge ref `9c79d30`，76 tests OK；#79 `712f8ad6b57808ecd01ce2634b910ff4feaaac42` / Run 51712458518 / Job 159859600650，checkout merge ref `ac11f85`，76 tests OK。日志均明确执行 `python -m unittest discover -s tests -v` 并返回Ran N tests / OK。
+- 共享文件复核：#76/#79共享afterhours与U27展示路径；#77/#78共享测试workflow；#76/#78共享sources适配器。保留#76→#77→#78→#79逐步整合建议，每步重新回读共享文件并测试；不并发合并、不自动合并。
+- 生产验收仍分层：#76/#79自然afterhours业务receipt未验证；#77生产runtime-data的cases.jsonl与下一workflow restore未验证；#78跨市场/板块成交量与金额单位仍UNKNOWN。U28自然prelayout receipt及U26自然afterhours缺失继续预约，不阻塞独立任务。
+- 全局自学习并行：ai-cloud-workstation当前候选base `7f8ae65aad305bf90eae40543b00e2ace228583d`。PR #152 `637524febeeb5c453134239739af515ddaf1e36f`、#153 `215625981c9d6c1b883f0166218cf17548f2c66d`、#154 `b9a9fa40e124d6e2f8e5ff23e021a27056a248b5`均Open/Draft/mergeable。对应最新Actions运行存在job但steps=[]，日志BlobNotFound；归类PRE_RUNNER_UNKNOWN/TESTS_NOT_RUN/ROOT_CAUSE_UNKNOWN，不算代码测试失败，也不重复空重试。
+- 已回读全局认领账本199行、0解析错误；有效续接claim `gpt-xiaoyi-cloud-parallel-continuation-20261225-0902`覆盖小艺T1–T5及自学习模块迁移，lease至2026-12-25T13:02:24Z，继续沿用，不创建重叠claim。
+- 本轮未合并PR、未部署Worker/D1、未改生产调度/策略/Secret/权限/通知、未写生产runtime-data、未访问U08私有数据、未手动dispatch/rerun、未冒称调用Doubao。
