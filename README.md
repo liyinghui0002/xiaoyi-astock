@@ -329,3 +329,8 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 ### 通知时间接口当前接线状态（2026-12-26）
 - `core.clock.is_market_notification_window()`目前是可调用的时间查询helper，但main没有通知sender/worker；U27只生成简报、不主动外发。
 - 当前状态为`NOT_CONNECTED_BY_DESIGN`，不能将helper存在描述为通知发送链已接通。未来获批的sender必须在每次provider调用前检查窗口，unknown/非交易时段静默；default-off保持不变。
+
+
+### U15周末情报的终态与回放边界（2026-12-26候选）
+- 下个交易日若已读到有效offhours_context，即使当日指数/RSS为空，也返回partial终态，不以insufficient_data触发重复补跑。
+- 历史回放RSS必须使用ReplayContext内按as_of校验的归档fixture；禁止live网络回退，晚于as_of的来源不可用。
