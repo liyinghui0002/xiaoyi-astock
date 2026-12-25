@@ -884,3 +884,11 @@
 - Automation `6b2e592d344c8191a2ff978f92898897`于 `2026-12-25T12:17:04Z`启动、`12:19:26Z`完成；回读结果检查北京时间19:55–20:30的 `xiaoyi-scheduled-run` 自然schedule，未发现该workflow的Run，状态 `SCHEDULE_EVENT_NOT_OBSERVED / ROOT_CAUSE_UNKNOWN`。没有对应Run，因此没有Jobs/Steps/Logs可判定。
 - 20:22出现的Run `51784398273`属于另一个 `temporary-intraday-live-observation` workflow，且固定checkout旧隔离分支、全程mode=test；不能替代afterhours生产schedule。
 - 20:37预约复核 `Automation_da14722562ec8191b967937b0e2d8eba` 当前仍active、尚无last_run/latest_result；待其真实回执到达后再核验。等待期间不阻塞其他独立工作。
+
+
+## 2026-12-25 原始发现箱写入回执计数修正（PR待验）
+
+- 根因：`UnitStore.record_finding()`首次写入任意业务箱前会先登记`raw`；当输入箱本身就是`raw`时，旧逻辑随后再次插入相同唯一键，第二次插入被忽略并返回None，导致真实首次写入被回执统计为`written.total=0`。
+- 最小修复：首次输入箱为`raw`时，直接返回首次插入的事件ID；重复raw仍按“只记一次”返回None，不改变箱体状态机和其他单元业务规则。
+- 回归测试：新增`tests/test_store_raw_finding_write_count.py`，覆盖首次写入返回ID、数据库只存在一条事件、重复raw不重复计数。
+- 本次修复尚待PR CI验证；不改生产调度、策略、runtime-data或私有数据。
