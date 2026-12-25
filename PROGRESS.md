@@ -947,3 +947,14 @@
 - 当前runtime-data只读样本显示U27来源数据日期并不一致：u15/u11/u05/u13/u03/u04/u06/u07/u09/u19/u10/u23多为2026-12-24；u01/u02为12-23；u12为12-21。当前日期12-25，说明至少部分来源确实陈旧；afterhours保持incomplete是正确的，不应假绿。
 - 真实afterhours恢复依赖各来源单元新运行并发布当前日期fact_date；当前若无明确fact_date，仍记UNKNOWN。后续可在来源单元逐步补fact_date，不在本轮推断填充。
 - PR #76/#79均Open/未合并；生产业务回执、真实source latest更新仍待自然schedule。等待不阻塞PR77/78和文档推进。
+
+
+## 2026-12-25 10:52｜精确HEAD CI最终回执（修复后）
+
+- 当前PR HEAD：#76 7512d8162fe582d03c0146405ab23674fba16069；#77 b1f91a8d94faafb4bcdc4dee8243328d5afa5585；#78 ea131cb4a4fa04000ed53b6dc54ae28b0776daf1；#79 712f8ad6b57808ecd01ce2634b910ff4feaaac42。
+- 当前HEAD精确CI：#76 Run 51712453895 / Job 159859585698，76 tests OK；#77 Run 51712495191 / Job 159859715739，66 tests OK；#78 Run 51711762544 / Job 159857338518，76 tests OK；#79 Run 51712458518 / Job 159859600650，76 tests OK。各Job测试步骤及日志均回读，均Ran N tests / OK。
+- 四条PR均0 behind、mergeable=true、Open/未合并、独立Review=0。#76/#79中间一次负例测试失败已记录，根因是测试夹具；修正后当前HEAD精确CI成功。
+- #76/#79现要求U27各章节source manifest与source latest.json的published_at/data_date/fact_date/run_id逐项相等，stale_input与来源状态相符；stale/unknown可展示但不得令验收fresh。生产afterhours真实回执仍待自然运行。
+- #77 runtime-data当前仍无cases.jsonl，仅有state.sqlite。normal无新案例物化空cases.jsonl、test文件隔离及快照白名单有候选CI/临时Git测试支持，但生产生成+后续workflow真实restore未闭合。
+- #78单只茅台minute/query样本仅支持样本级手×100换算；科创板与深市样本、跨板块单位契约仍待。
+- WAITING_RECEIPT：自然schedule/watchdog 11:07复查；U26真实cases.jsonl及后续restore待自然生产运行；#78跨板块样本待取得。等待不阻塞独立任务。
