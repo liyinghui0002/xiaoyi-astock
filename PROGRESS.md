@@ -865,3 +865,15 @@
 - main merge commit：`9b5f76cfd6bc4e86d75e793510f10f6df7148934`。
 - 保留两份历史审计报告：`docs/self_learning/2026-12-25-issue74-readonly-audit-and-parallel-repair.md`、`docs/self_learning/2026-12-25-readonly-runtime-recheck-and-governance-deepening.md`。
 - 旧报告中的main SHA、PR状态、runtime-data和生产观察均按报告时间理解；不覆盖本进度表当前状态，不把历史审计冒充最新回执。
+
+
+---
+
+## 2026-12-25 20:22｜盘后真实行情 test-isolation 演练回执（非生产）
+
+- **Run**：GitHub Actions `51784398273` / Job `160091053076`，workflow `temporary-intraday-live-observation`，event=schedule，Run SUCCESS。
+- **代码归属核验**：事件head_sha为PR #76 merge `54c78a154a135ad7b135168c9a7794a649bb9eff`，但job实际checkout固定为 `gpt/p0-fact-lineage-20261222`，分支HEAD `3da7ff0232f31030d0d81514fb4f26e900fe0235`；不是当前main。按E-110隔离，不归因到当前main或PR #77–#79。
+- **运行结果**：真实行情事实进入test隔离，日志显示无failed_units、missing_units或unexpected_units；U27生成当日测试简报并纳入15个公开单元输出；U13使用当日market_all事实，10/10分钟采集成功，25个watch项写入测试池。
+- **重要限制**：U13 `vendor_flow.enabled=false`、`status=disabled_by_default`、`records=0`，本轮没有供应商资金流实测；仍以市场行为代理为主。U26本轮新增11个测试案例，全部pending；test模式不写生产cases.jsonl。U27输出显示U10来源不新鲜、U12不可用，故不能将简报覆盖等同所有上游信息完整。
+- **隔离证明**：日志明确 `production_state_dbs=[]`、`production_shared_outputs=[]`、`test_shared_pool_exists=true`。运行成功只证明隔离演练链路，不证明main生产代码已运行、生产runtime-data已更新或跨workflow持久化闭环。
+- **下一步**：保留E-110检查点；需先将临时观察workflow的checkout ref纳入受控更新流程，再对目标main SHA重复test隔离运行。未改schedule、cron、Secret或生产配置。
