@@ -51,6 +51,36 @@ class UnitBase:
         except Exception:  # noqa: BLE001
             return {}
 
+    def _record_coverage_warning(self, field: str, exc: Exception, sampled_count: int = 0) -> None:
+        """Record a local optional-state read failure without stopping this unit."""
+        warnings = getattr(self, "_coverage_warnings", None)
+        if warnings is None:
+            warnings = []
+            self._coverage_warnings = warnings
+        warnings.append({
+            "field": field,
+            "status": "failed",
+            "error_type": type(exc).__name__,
+            "sampled_count": int(sampled_count),
+        })
+
+    def _apply_coverage_warnings(self, result: dict[str, Any]) -> dict[str, Any]:
+        """Expose run-scoped local read failures in coverage and downgrade false-green success."""
+        warnings = list(getattr(self, "_coverage_warnings", []) or [])
+        if not warnings:
+            return result
+        result = dict(result or {})
+        coverage = dict(result.get("coverage") or {})
+        existing = coverage.get("warnings") or []
+        if not isinstance(existing, list):
+            existing = [{"field": "existing_warnings", "status": "unstructured"}]
+        coverage["warnings"] = [*existing, *warnings]
+        coverage["warning_count"] = len(coverage["warnings"])
+        result["coverage"] = coverage
+        if result.get("status") in (None, "success"):
+            result["status"] = "partial"
+        return result
+
     # ------------------------------------------------------------ 子类实现
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:  # pragma: no cover
         raise NotImplementedError
@@ -61,6 +91,7 @@ class UnitBase:
             raise ValueError("historical replay must use mode='test' to isolate production state")
         if replay_context is not None and replay_context.unit_id != self.unit_id:
             raise ValueError("ReplayContext.unit_id must match the invoking unit")
+        self._coverage_warnings = []
         run_id = new_run_id(self.unit_id)
         started = now_iso()
         receipt: dict[str, Any] = {
@@ -95,6 +126,7 @@ class UnitBase:
                         result = self.analyze(ctx) or {}
                 else:
                     result = self.analyze(ctx) or {}
+                result = self._apply_coverage_warnings(result)
                 boxes = result.get("boxes") or {}
                 written = self._write_findings(boxes, run_id)
                 coverage = result.get("coverage") or {}
