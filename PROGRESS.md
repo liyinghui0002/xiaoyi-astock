@@ -962,3 +962,9 @@
 
 
 - GATE-010：确认U17仅在竞价窗口运行属于合理单元专属业务边界，不是全局门禁；闭市test组中可返回本单元skipped，不得阻断其他单元。新增不调用实时行情的闭市局部skip回归测试。
+
+
+### 2026-12-25 GATE-010补充测试精确HEAD回执
+- 代码/测试/工作流HEAD 160f766a1558ae4633f0f18cddc610ee9c653a55；Actions Run 51804828197 / Job 160156144851，event=pull_request，unit-tests SUCCESS，所有可见steps SUCCESS。
+- 新增U17闭市局部skip边界测试，确认它不调用实时行情；U17仍按业务职责只在竞价窗口运行，闭市skip不阻断其他单元。
+- 该回执仅证明隔离单元/回放测试通过，不证明生产自然schedule或真实行情生产运行成功；PR #97仍Open/未合并。
