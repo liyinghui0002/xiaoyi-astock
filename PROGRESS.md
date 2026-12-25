@@ -919,3 +919,8 @@
 - PR #87当前main父线HEAD `cd1ee16a81aed5f3e361345341d59d8d9ceab35d`；Actions Run `51790831273` / Job `160111557667`，event=push且run关联PR #87，实际checkout SHA一致。
 - Job全部步骤SUCCESS，日志确认143/143 tests OK；新增unsupported mode拒绝负例及normal/test正例均执行通过。
 - 状态：IMPLEMENTED / EXACT_HEAD_CI_PASS / OPEN_NOT_MERGED / WAITING_INDEPENDENT_REVIEW；#80保留历史，不带入其AGENTS.md删除与文档回退。生产运行和部署未发生。
+
+
+### 2026-12-25｜E-103当前main刷新候选（PR #93）
+- 从旧父线PR #87移植到当前main：UnitBase在创建unit_dir/SQLite/lock之前拒绝research/unknown/shadow等未实现模式；normal/test保持可运行。
+- 回归覆盖unsupported mode不创建状态目录、normal/test正例；待精确HEAD CI。
