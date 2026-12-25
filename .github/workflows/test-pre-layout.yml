@@ -25,6 +25,8 @@ on:
       - "tests/test_u13_fund_flow_windows.py"
       - "tests/test_synchronized_unit_replay.py"
       - "tests/test_snapshot_stage.py"
+      - "units/u26_learning.py"
+      - "tests/test_u26_case_file_isolation.py"
       - "ci/snapshot.py"
       - "ci/receipt_progress.py"
       - "tests/test_receipt_progress.py"
