@@ -64,10 +64,10 @@ GitHub 网页 → Actions → xiaoyi-scheduled-run → Run workflow：
 - 本文描述的是 `xiaoyi-astock` 自身的 GitHub Actions 调度和 `runtime-data` 状态中转；不能仅凭本仓库公开或拥有 Actions，就认定它是整个多仓库体系的全局公共控制仓。
 - 对每个跨仓库任务，必须查看实际 workflow 文件、触发来源、Runner 类型、源码检出 ref/SHA 和结果写回位置，分别确认控制位置与执行位置。
 - 私仓额度受限时，按当时实际额度优先选择经核实可用且获授权的执行路径；额度恢复或权限变化后重新评估。此安排不构成永久禁止私仓执行。
-- 本说明不改变本仓库现有 workflow、cron、分组、`runtime-data` 中转、U08 隔离或各单元独立运行机制。需要进行跨仓库操作前，先读 `docs/cross-repository-architecture.md`。
+- 本次仅增加U15周末外部快照分组/cron，以及独立交易所公告监测workflow；不改变 `runtime-data` 中转、U08隔离、交易策略和其他单元周期。公告监测不接管交易日历、不设置中央启动门禁。需要进行跨仓库操作前，先读 `docs/cross-repository-architecture.md`。
 
 
-## 六、独立交易所公告监测
+## 七、独立交易所公告监测
 - `.github/workflows/market-calendar-watch.yml` 每30分钟尝试读取上交所、深交所、北交所公开公告入口，记录新增休市/停市/交易时间公告候选。
 - 监测工作流独立运行，不依赖A股交易日，不修改交易单元调度，也不阻断任何业务单元。
 - 新公告先进入 `data/calendar/announcement_watch.json`，状态为 `pending_review`；不自动改变交易日历/override，不发送外部通知。核验后再由维护者更新正式日历或临时覆盖。
