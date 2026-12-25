@@ -225,3 +225,17 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - PR #33已合入main：`86d47df146ef81477223b9bf4895bd4fd168828a`。工作日10:25（北京时间）独立`prelayout` schedule、watchdog补跑和workflow_dispatch入口已进入默认分支。
 - 合并前修复main与PR同时新增`tests/test_pre_layout_signal.py`造成的冲突；合并保留双方测试，最终CI Run 51186030183与51186040815均SUCCESS，45/45。
 - 当前状态为“默认分支已启用定时配置，等待首次schedule运行回执”，不能提前宣称连续自动观察已验收。
+
+### 2026-12-25 20:40 +08 隔离运行最终回读
+
+- 20:32–20:36期间仍运行的三个隔离schedule现均已完成：Run `51785618099` / Job `160094941172`、Run `51786011089` / Job `160096178477`、Run `51786104717` / Job `160096480237`全部SUCCESS。
+- 三个Job均实际checkout `gpt/p0-fact-lineage-20261222` / SHA `3da7ff0232f31030d0d81514fb4f26e900fe0235`，均为`mode=test`，恢复2026-12-25 market_all快照5584 symbols；U14/U22/U23/U26/U27均success。
+- U26每轮处理11个案例且全部pending。`written.total=0`统计的是UnitStore新增事件，不是cases.jsonl行数。根因是首次raw输入先插入raw，随后又尝试插入相同唯一键，导致首次插入成功但返回None；最小修复及回归测试见PR #85。
+- 这三轮是隔离测试成功证据，不是afterhours生产workflow自然触发或U26生产案例跨workflow持久化证据。生产持久化仍待自然生产回执；不得用该缺口阻塞其他独立开发任务。
+
+
+## 2026-12-25 原始发现箱回执计数修正（PR #85）
+
+- 首次业务发现本身处于`raw`箱时，旧逻辑会先插入raw，再重复插入同一唯一键；数据库实际保留首次事件，但函数返回第二次插入的None，导致`written.total`少计。
+- 最小修复为首次raw写入后直接返回事件ID；重复raw仍不重复写入。新增两项回归测试，覆盖首次写入计数和重复抑制。
+- 不改评分、策略、生产调度、runtime-data或U08私有数据。验证状态以PR #85精确HEAD的Actions回执为准。
