@@ -56,7 +56,7 @@ python3 -m cli recover u05_ecosystem
 
 建设进度见 `PROGRESS.md`（实时更新）。已知问题与治理规则见 `ERRORS.md`。
 
-- **2026-12-25 Issue #74 当前状态**：复核报告与D1–D9/N1–N6维修路线见 [Issue #74独立复核报告](docs/self_learning/2026-12-25-issue74-readonly-audit-and-parallel-repair.md)。当前main为 `d144bfd71369099460d3bd0bdf15070fc773aac2`；PR #76/#77/#78/#79均以该main为base、0 behind、mergeable=true、Open/未合并；最新候选HEAD CI分别为#76 76/76（Run 51711497234）、#77 63/63（Run 51710860230）、#78 75/75（Run 51703713168）、#79 76/76（Run 51711502377）。各分支测试集有重叠，不将测试执行次数相加为独立覆盖数。#76/#79已补receipt/latest run_id绑定、U27逐章节来源元数据、stale_input显式标记及对实际source latest的run_id/date交叉核验；#77候选已通过临时Git仓库save/restore与next_action/fallback回归；生产runtime-data真实cases.jsonl跨workflow回读仍待验收；#78仅有单只茅台minute/query样本支持当前手数假设，全板块契约仍待验证。CI通过不等于生产验收或PR合并。
+- **2026-12-25 Issue #74 当前状态**：复核报告与D1–D9/N1–N6维修路线见 [Issue #74独立复核报告](docs/self_learning/2026-12-25-issue74-readonly-audit-and-parallel-repair.md)。当前main为 `d144bfd71369099460d3bd0bdf15070fc773aac2`；PR #76/#77/#78/#79均以该main为base、0 behind、mergeable=true、Open/未合并；最新候选HEAD CI分别为#76 76/76（Run 51711497234）、#77 63/63（Run 51710860230）、#78 76/76（Run 51711762544）、#79 76/76（Run 51711502377）。各分支测试集有重叠，不将测试执行次数相加为独立覆盖数。#76/#79已补receipt/latest run_id绑定、U27逐章节来源元数据、stale_input显式标记及对实际source latest的run_id/date交叉核验；#77候选已通过临时Git仓库save/restore与next_action/fallback回归；生产runtime-data真实cases.jsonl跨workflow回读仍待验收；#78仅有单只茅台minute/query样本支持当前手数假设，全板块契约仍待验证。CI通过不等于生产验收或PR合并。
 - **执行接力规则**：等待自然调度、CI、Review或外部回执时，登记 `WAITING_RECEIPT/next_check_at/fallback_route`，同时继续不依赖该回执的独立任务；回执到达后核验精确run/job/steps/logs与revision，更新原任务，再执行预先登记的next_action。预约不是任务完成，也不能成为停工理由。
 
 
