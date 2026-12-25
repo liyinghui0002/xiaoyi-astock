@@ -118,3 +118,7 @@ Doubao T1–T5是独立认领范围，不与Issue #74混为一项：
 - #79 HEAD 145edcfb55a5dc599552933960114104d22264ff，Run 51703724132 / Job 159831017319，60 tests OK。
 - 四条PR的精确HEAD均与对应CI run head_sha一致，四个job steps完整，测试输出明确为Ran N tests / OK。四条PR均0 behind当前main、mergeable=true、Open/未合并、独立Review=0。
 - 265 tests是分支候选验证，不是main生产上线；仍按#76→#77→#78→#79依赖顺序逐条审查与集成，且每次集成后重验消费者。
+
+## 13. watchdog auction窗口边界纠正
+
+main ci/run_group.py catchup_plan()明确auction补跑窗口为09:20–09:40。09:47 watchdog已出窗，因此只能补premarket（08:40–12:00）和符合75分钟节流的intraday（09:35–14:30），不能补auction。竞价组出窗后不补历史竞价，是U17时段设计，不应误报为watchdog漏补；若09:20 schedule丢失，应单独记窗口错过。daily从10:15开始，prelayout从10:25开始进入catchup窗口。
