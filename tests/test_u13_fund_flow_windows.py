@@ -18,6 +18,10 @@ def rows(n=20, *, collected_late=False):
                              else d.isoformat()),
             "net_amount": 100.0 if i % 2 == 0 else -50.0,
             "turnover_amount": 1000.0,
+            "vendor": "eastmoney",
+            "source": "eastmoney_stock_moneyflow",
+            "amount_unit": "CNY",
+            "flow_definition": "vendor_order_size_classification_estimate",
         })
     return out
 
@@ -30,6 +34,50 @@ class U13FundFlowWindowTests(unittest.TestCase):
         self.assertEqual(result["windows"]["20"]["status"], "complete")
         self.assertEqual(result["windows"]["3"]["available_trading_days"], 3)
         self.assertEqual(result["windows"]["20"]["net_amount"], 500.0)
+
+    def test_net_windows_can_be_complete_when_provider_has_no_turnover_amount(self):
+        data = rows(20)
+        for row in data:
+            row["turnover_amount"] = None
+        result = aggregate_fund_flow_windows(data, "2024-08-20T23:59:59+08:00")
+        self.assertEqual(result["windows"]["20"]["status"], "complete")
+        self.assertEqual(result["windows"]["20"]["net_amount"], 500.0)
+        self.assertIsNone(result["windows"]["20"]["turnover_amount"])
+        self.assertIsNone(result["windows"]["20"]["net_pct_of_turnover"])
+        self.assertEqual(result["windows"]["20"]["turnover_missing_days"], 20)
+
+    def test_mixed_eastmoney_and_sina_units_are_not_summed(self):
+        data = rows(3)
+        data[-1].update({
+            "vendor": "sina", "source": "sina_stock_moneyflow_history",
+            "amount_unit": "provider_native_unverified",
+            "flow_definition": "sina_r0_r1_large_order_net_estimate",
+        })
+        result = aggregate_fund_flow_windows(data, "2024-08-20T23:59:59+08:00")
+        self.assertEqual(result["windows"]["3"]["status"], "mixed_provider_contract")
+        self.assertIsNone(result["windows"]["3"]["net_amount"])
+
+    def test_sina_native_unverified_units_do_not_claim_complete_amount_window(self):
+        data = rows(3)
+        for row in data:
+            row.update({
+                "vendor": "sina", "source": "sina_stock_moneyflow_history",
+                "amount_unit": "provider_native_unverified",
+                "flow_definition": "sina_r0_r1_large_order_net_estimate",
+            })
+        result = aggregate_fund_flow_windows(data, "2024-08-20T23:59:59+08:00")
+        self.assertEqual(result["windows"]["3"]["status"], "unit_unverified")
+        self.assertIsNone(result["windows"]["3"]["net_amount"])
+
+    def test_missing_provider_contract_is_rejected(self):
+        data = rows(3)
+        for row in data:
+            for key in ("vendor", "source", "amount_unit", "flow_definition"):
+                row.pop(key, None)
+        result = aggregate_fund_flow_windows(data, "2024-08-20T23:59:59+08:00")
+        self.assertEqual(result["eligible_trading_days"], 0)
+        self.assertEqual(result["rejected"]["missing_provider_contract"], 3)
+        self.assertEqual(result["windows"]["3"]["status"], "insufficient_data")
 
     def test_missing_history_is_unknown_not_zero(self):
         result = aggregate_fund_flow_windows(
@@ -73,6 +121,42 @@ class U13FundFlowWindowTests(unittest.TestCase):
             data, "2024-08-20T15:05:00+08:00", require_collected_by_asof=False)
         self.assertEqual(result["rejected"]["source_not_yet_public"], 1)
         self.assertEqual(result["windows"]["20"]["status"], "insufficient_data")
+
+
+    def test_vwap_proxy_accepts_consistent_hand_volume_units(self):
+        from units.u13_fund_flow import _validated_price_vs_vwap
+        bias, status = _validated_price_vs_vwap(10.0, 10_000_000.0, 10_000.0)
+        self.assertEqual(status, "ok")
+        self.assertEqual(bias, 0.0)
+
+    def test_tencent_minute_query_maotai_observed_sample_supports_hand_volume(self):
+        from units.u13_fund_flow import _validated_price_vs_vwap
+        # Observed Tencent minute/query sample: sh600519, 2026-12-25 09:55:29+08:00.
+        # This is a single-snapshot fixture, not a universal provider contract.
+        bias, status = _validated_price_vs_vwap(1525.0, 698_464_089.0, 4576.0)
+        self.assertEqual(status, "ok")
+        self.assertIsNotNone(bias)
+        self.assertLess(abs(bias), 0.2)
+
+    def test_vwap_proxy_marks_unit_mismatch_as_outlier_unknown(self):
+        from units.u13_fund_flow import _validated_price_vs_vwap
+        bias, status = _validated_price_vs_vwap(100.0, 1_000_000_000.0, 10_000_000.0)
+        self.assertIsNone(bias)
+        self.assertEqual(status, "proxy_outlier")
+
+    def test_vwap_proxy_rejects_zero_or_negative_inputs(self):
+        from units.u13_fund_flow import _validated_price_vs_vwap
+        for values in ((0, 1000, 100), (10, 0, 100), (10, 1000, 0), (10, -1, 100)):
+            with self.subTest(values=values):
+                bias, status = _validated_price_vs_vwap(*values)
+                self.assertIsNone(bias)
+                self.assertEqual(status, "invalid_inputs")
+
+    def test_vwap_proxy_rejects_non_finite_inputs(self):
+        from units.u13_fund_flow import _validated_price_vs_vwap
+        bias, status = _validated_price_vs_vwap(10, float("inf"), 100)
+        self.assertIsNone(bias)
+        self.assertEqual(status, "invalid_inputs")
 
 
 if __name__ == "__main__":
