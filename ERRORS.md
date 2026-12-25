@@ -428,3 +428,12 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - **回归测试**：`tests/test_store_raw_finding_write_count.py`覆盖首次raw返回事件ID且仅一条事件、重复raw不再计数/不重复写入。PR #85 merge `4a1172df523862d1811531ce605e71a2fe614749`；精确HEAD `62c65f27f4c6cac455308371b3eb8b770ee8b24b`，Actions Run `51788009855` / Job `160102560402` SUCCESS，141 tests OK，新增两项均执行通过。
 - **证据边界**：`written.total`统计的是SQLite新增事件，不是`cases.jsonl`文件行数。2026-12-25三轮隔离运行均为test mode，不能由此证明生产cases.jsonl跨workflow持久化；该生产验收仍独立待观察。
 - **防复发**：新增任何首次状态/事件写入逻辑时，同时断言返回ID、数据库行数、重复事件行为与运行回执计数；不能只验证SQL没有抛异常。
+
+
+## TEST-ISOLATION-001：清理异常回归测试断言与既有回执契约不一致（2026-12-25）
+
+- **现象**：PR #99首轮Run `51810461417` / Job `160174041847`，145项测试中仅`test_close_exception_is_local_and_later_units_still_run`失败。
+- **根因**：测试夹具中`run()`成功但`close()`抛异常。现有`run_units()`按设计将该单元最终状态改为`failed`，并将清理异常字段放在主`error_type/error`；只有原始run已失败时，清理异常才写入`cleanup_error_type`。测试误用了后一种情形的字段。
+- **修复**：只修正测试断言为`error_type=RuntimeError`，没有改Runner实现。
+- **验证**：最终HEAD `387caa80c47b2240c649a4457ff63d78adf33028`，Run `51810548234` / Job `160174319018` SUCCESS，145 tests OK，四项Runner隔离回归全部通过。
+- **防复发**：新增异常测试先核对真实receipt字段与状态迁移；区分“主运行失败+清理失败”和“主运行成功+清理失败”，不为迎合测试而改变已存在的运行契约。
