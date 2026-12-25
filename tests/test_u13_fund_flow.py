@@ -29,6 +29,8 @@ class U13FundFlowTests(unittest.TestCase):
                 "source_available_at": f"{day}T15:00:00+08:00",
                 "collected_at": f"{day}T15:01:00+08:00",
                 "net_amount": net, "turnover_amount": 1000,
+                "vendor": "eastmoney", "amount_unit": "CNY",
+                "flow_definition": "vendor_order_size_classification_estimate",
             })
 
     def tearDown(self):
@@ -95,7 +97,8 @@ class U13FundFlowTests(unittest.TestCase):
             "symbol": "sh600000", "data_date": "2024-08-22",
             "source_available_at": "2024-08-22",
             "net_amount": 120.0, "turnover_amount": 1000.0,
-            "source": "eastmoney_stock_moneyflow",
+            "source": "eastmoney_stock_moneyflow", "vendor": "eastmoney",
+            "amount_unit": "CNY",
             "flow_definition": "vendor_order_size_classification_estimate",
         }]
         writes = []
@@ -135,6 +138,7 @@ class U13FundFlowTests(unittest.TestCase):
             "symbol": "sh600000", "data_date": "2024-08-22",
             "source_available_at": "2024-08-22", "net_amount": 80.0,
             "turnover_amount": None, "source": "sina_stock_moneyflow_history",
+            "vendor": "sina", "amount_unit": "provider_native_unverified",
             "flow_definition": "sina_r0_r1_large_order_net_estimate",
         }]
         writes = []
@@ -171,6 +175,8 @@ class U13FundFlowTests(unittest.TestCase):
             "symbol": "sh600000", "data_date": "2024-08-22",
             "source_available_at": "2024-08-22", "net_amount": 20.0,
             "turnover_amount": None, "source": "sina_stock_moneyflow_history",
+            "vendor": "sina", "amount_unit": "provider_native_unverified",
+            "flow_definition": "sina_r0_r1_large_order_net_estimate",
         }]
         self.unit.params["flow_fetch_limit"] = 1
         def read_fact(kind, mode="normal"):
@@ -204,6 +210,8 @@ class U13FundFlowTests(unittest.TestCase):
             "symbol": "sh600000", "data_date": "2024-08-22",
             "source_available_at": "2024-08-22", "net_amount": 20.0,
             "turnover_amount": None, "source": "eastmoney_stock_moneyflow",
+            "vendor": "eastmoney", "amount_unit": "CNY",
+            "flow_definition": "vendor_order_size_classification_estimate",
         }]
         writes = []
         def read_fact(kind, mode="normal"):
