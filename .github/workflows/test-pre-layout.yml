@@ -7,8 +7,7 @@ on:
       - gpt/pre-layout-radar-u28-20261223
       - gpt/u28-watchdog-data-ready-20261223
       - gpt/u27-stale-source-mainline-refresh-20261226
-      - gpt/receipt-retention-status-aware-20261226
-      - gpt/governance-g1-g2-crossday-ledger-mainline-20261226
+      - gpt/governance-g1-g2-crossday-ledger-mainline-refresh2-20261226
       - gpt/u23-u25-learning-loop-mainline-refresh2-20261226
   pull_request:
     branches:
