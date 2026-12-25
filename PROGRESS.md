@@ -1142,4 +1142,4 @@
 - 显式排除test/replay回执、符号链接和路径越界文件；U08私有目录排除规则不变。
 - 新增回归：14交易日+周末保留、过期回执剪枝、test/replay与symlink拒绝、calendar override force_open、unknown calendar及unexplained weekday fallback。
 - 另新增watchdog现有分组窗口边界测试：afterhours 15:10、weekly周五15:40、monthly每月1日15:50；已完成afterhours不重复补跑。此项锁定既有窗口，不改cron、不改生产schedule。
-- 前一版HEAD 42934c30的211 tests通过，但未覆盖calendar override；override-aware代码/测试HEAD `e378aa0c1ad3d2030c4919a9ce6b5b3d82c16b0a`，Run `51823848233` / Job `160216779112` SUCCESS，217 tests / OK。已由main直接提交 `9fe93d02fa8c2c34e2ad773f29f2f5aa7766befd` 纳入；PR #117已关闭/不作为合并候选。自然runtime-data跨日保留回读待下一个自然save/restore周期验证。
+- 前一版HEAD 42934c30的211 tests通过，但未覆盖calendar override；override-aware代码/测试HEAD `e378aa0c1ad3d2030c4919a9ce6b5b3d82c16b0a`，Run `51823848233` / Job `160216779112` SUCCESS，217 tests / OK。已由PR #118合并main（merge `9fe93d02fa8c2c34e2ad773f29f2f5aa7766befd`）；PR #117旧候选已关闭；PR #118为实际合并PR。自然runtime-data跨日保留回读待下一个自然save/restore周期验证。
