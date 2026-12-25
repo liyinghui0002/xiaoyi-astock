@@ -677,3 +677,11 @@ PR #75–#79均Open/未合并；#76–#79精确HEAD单测通过，#75当前HEAD�
 - `ci/snapshot.py::_stage`已拒绝units根目录/单元目录/白名单文件符号链接，并对解析路径做单元目录内约束；U26 cases.jsonl→U08私有文件和U26目录→U08目录两种symlink负例均已加入测试。PR #77精确HEAD CI Run 51769931907 / Job 160044591214，68 tests OK，包含快照保存/下一workflow restore、空案例文件和symlink隔离测试。
 - 这是候选代码静态回读与CI验证，不是生产U26 cases生成、runtime-data保存或下一独立workflow restore的真实回执；生产验收仍NOT_TESTABLE，PR仍Open/未合并。
 - 本轮未修改代码、未运行生产单元、未访问U08私有数据。下一步继续等自然生产receipt，同时并行保持T2–T4和Review状态检查。
+
+
+## 2026-12-25 20:00 +08｜下一检查点预约已建立并回读
+
+- 20:17回执任务 `6b2e592d344c8191a2ff978f92898897`仍enabled/active，计划20:17 +08；截至本次回读尚无run/result。
+- 为覆盖20:27自然watchdog并让等待不阻塞其他任务，另建立20:37一次性回执任务 `Automation_da14722562ec8191b967937b0e2d8eba`，已回读enabled/active、next_run_time=20:37 +08；尚未执行，不能记为完成。
+- 两个预约分别检查20:07与20:27自然schedule事件、业务receipt、runtime-data/U26跨workflow链、PR #75–#79状态，并按证据同步Issue/PR文档。均不dispatch/rerun/cancel、不合并、不改生产配置、不访问U08私有数据。
+- 等待期间继续独立代码审查；预约创建成功不等于自然schedule或生产验收成功。
