@@ -207,3 +207,11 @@ main ci/run_group.py catchup_plan()明确auction补跑窗口为09:20–09:40。0
 - 单样本价量自洽只能支持该证券/该时点假设，不能证明全市场单位契约。偏差阈值是异常检测，不是单位验证；单位未知必须保留UNKNOWN，不能靠阈值自动推断。
 - 后续供应商审查应分开验证volume与amount单位、市场/证券类型、原始响应时间、fact_date和字段版本；跨板块同时间正例与单位不一致/缺字段负例应成对覆盖。
 - 已将具体发现和最小修复建议写入PR #78评论；本轮只审查，不改供应商代码、阈值或交易策略。
+
+
+## 2026-12-25 16:45｜U26持久化链路的双根因区分
+
+- U26生产cases.jsonl缺失不能只归因于snapshot.py：需同时核对单元是否自然执行、是否在执行前触碰/创建文件、snapshot allowlist是否包含该文件、runtime-data commit是否包含、下一workflow是否真实restore。
+- 今日workflow runs中没有15:10 afterhours事件；15:06 watchdog catchup只含daily/close，16:02 delayed schedule实际解析为close，故U26没有业务receipt。与此同时main snapshot allowlist也不包含cases.jsonl，PR #77候选才补入该路径。
+- PR #77的临时git测试只证明候选代码的stage/restore机制，不等于生产afterhours已触发、文件已生成、快照已提交或下一workflow已恢复。
+- 后续按五层验收：自然调度→U26业务receipt/文件生成→runtime-data持久化→下一workflow restore→内容/哈希一致。缺层即等待，不用手动dispatch掩盖自然调度缺口。
