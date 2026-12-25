@@ -87,3 +87,7 @@ GitHub 网页 → Actions → xiaoyi-scheduled-run → Run workflow：
 - 摘要聚合runtime-data最近14个A股交易日的回执；当日watchdog仍只用当天回执判定，历史成功不冒充当日完成。
 - runtime-data只存净化回执；Actions artifact只上传governance-observation.json，不上传原始ci_*.json。
 - manifest一致性审计只报告差异，不自动改注册表、调度、单元参数或业务结论。
+## 十一、已有schedule workflow的checkout ref审批
+- 修改已有定时workflow的checkout ref会改变定时触发时实际执行的代码版本，即使cron、permissions和Secret未变化也属于执行上下文变更。
+- 固定隔离测试分支不得随普通代码PR切换为GitHub workflow ref或main；须单独Owner批准、单独PR与独立验收。
+- live-market smoke保持可选隔离观察，不作为普通测试或开发修复前置。
