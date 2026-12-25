@@ -472,3 +472,12 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - **修复候选**：PR #101扩展`_afterhours_observation_complete`：允许U14 success/partial，但要求same-day market_all、非空证券覆盖、pages_fail=0；允许消费者success/partial且要求同日、receipt-bound输出；校验stale/unknown标签与真实来源一致，但不再因准确标记的stale/unknown而阻断交付。
 - **回归测试**：新增`tests/test_afterhours_completion_quality.py`，覆盖partial生产事实+stale输入仍完成、unknown输入准确标注仍完成、错误标成fresh被拒绝、缺market_all仍拒绝。PR #101最新HEAD CI正在运行，待回执。
 - **边界**：此修复只改变afterhours“输出链完成”判定，不把partial/unknown变成fresh，不隐藏质量警告，不修改生产cron/Secret/策略；生产部署仍需合并后验证。
+
+
+## E-118｜afterhours门禁注释编辑误写字面量换行导致CI导入失败（2026-12-26）
+
+- **现象**：PR #101扩展`_afterhours_observation_complete`后，Run `51810900998` / Job `160175467937`失败；4个测试模块因导入`ci.run_group`时SyntaxError而失败，日志定位`ci/run_group.py:256` unmatched ')'.
+- **根因**：自动替换注释时将转义序列`\n`作为字面字符写入Python源文件，注释与`source_line = (`落在同一物理行，破坏语法。
+- **修复**：已替换为真实换行，最新HEAD `55daad68909427fd4226b8bcf63c0969223d1e7c`。
+- **状态**：等待最新HEAD CI重新触发/回执；首轮Run明确记为失败，不得用其他115项已运行测试覆盖整体失败。
+- **防复发**：代码替换后必须立即回读改动上下文，确认真实换行/缩进，再触发CI；对Python源文件编辑不能只检查替换字符串是否命中。
