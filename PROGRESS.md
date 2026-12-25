@@ -553,3 +553,16 @@
 ## T5主舱PR136最终HEAD回读｜2026-12-25
 
 - 主舱PR #136在T1–T5认领账本与任务板回写后，再次以非强推双亲提交追平ai-cloud-workstation main `a556100077175df4aad39d8780633231b31cdbcb`；最终PR HEAD `576b8d8f11c816eb86904bb6eebbbf92ef95cd27`，compare 14 ahead / 0 behind，唯一差异为184行轻量中央协调评估文档。PR仍Draft/Open/未合并；最终回执已写入PR #136评论8045274743。
+
+
+---
+
+## U13/U14资金事实与VWAP护栏当前main追平候选｜2026-12-25
+
+- 从当前main `9e456c458e20e2417fabc6244d5cd32302fb9c8e`新建分支 `gpt/u13-u14-current-main-20261225`，迁移旧PR #63的U13/U14代码、测试、蓝图和数据源学习说明；不沿用旧父线。
+- `core/sources.py`以P0护栏版本为基底，再追加东财日级资金流/新浪历史资金流/榜单适配器；保留顶层schema检查，避免覆盖P0修复。
+- U13保留供应商估算资金口径与3/5/10/20日窗口时间校验；新浪盘中榜单单位/方法未验证，不混入历史窗口；缺日UNKNOWN不补0。
+- U14逐股日K轮转补强不等于全市场历史横截面完整；分钟线、复权、ST/停复牌、完整universe和系统当时消费回执仍待补。
+- 保留VWAP proxy_outlier护栏；单位假设未最终验证，不自动猜测修正。
+- 旧#63 ERRORS中的E-56至E-59/E-107与当前E-55/E-56存在编号冲突；本分支不复制旧ERRORS，待Owner统一编号后再落账。详见 `docs/self_learning/2026-12-25-u13-u14-current-main-refresh.md`。
+- 旧#63精确Run 51577189054 / Job 159410008785（75 tests）仅作历史证据；本分支尚待新HEAD CI。状态：`branch_candidate`。
