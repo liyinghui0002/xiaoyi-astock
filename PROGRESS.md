@@ -938,3 +938,10 @@
 - `reports/daily_brief_2026-12-25.md`存在，U23每日复盘来源更新时间为22:45:31 +08，run_id=`u23_daily_review-20261225224531-1490f4`，当日推荐合计11、U19确认7。
 - 但U12风险提示仍引用2026-12-21 23:37:26输出（data_date=2026-12-21），报告中stale_input仍为unknown；其余多处fact_date=UNKNOWN。该报告证明简报文件已更新，不证明U22/U26/U27四个消费者均完成，也不证明自然schedule Run/Job成功。
 - 状态更新：afterhours由“无当日简报”修正为“当日简报存在、部分来源明显陈旧、四消费者生产回执仍待核”。不再沿用20:44时点“简报不存在”的旧结论作为当前状态。
+
+
+### 2026-12-26｜U27陈旧来源判定修复候选与测试入口补齐
+- 从最新简报确认U12来源2026-12-21被显示为`stale_input=unknown`。复核U27发现根因：先检查任意UNKNOWN字段，再判断已知data_date是否过期；且未从payload.fact_ref.data_date回读事实日期。
+- 已在PR #101提出最小修复：已知旧data_date优先判定stale；读取payload.fact_date或fact_ref.data_date；未知日期仍标unknown；增加4项正/负回归测试。
+- 进一步发现当前广域单测workflow path filter未包含U27代码/测试文件；PR #101已补入`units/u27_display.py`与`tests/test_u27_stale_date_priority.py`路径，并将workflow名称改为通用Xiaoyi isolated unit and replay tests。
+- PR #101当前head `cd11f14c8521ea047387db23d4f0bb1a2a5f0742`，Open/Draft；截至本次回读尚无该head对应PR Actions Run，CI待触发/回执。未把代码候选标成已验证。
