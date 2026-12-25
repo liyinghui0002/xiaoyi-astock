@@ -1221,6 +1221,6 @@
 
 ### 2026-12-26｜PR #122文档回读与通知接口状态最终同步
 
-- 当前PR #122 HEAD `d8148ab9d3032065885d441b9a77ac3819f9f68a`；相对代码/测试验证HEAD `7408ad3d10faaa9e874f2068323dad87011eea64`为15 commits ahead / 0 behind，差异仅6个文档文件（AGENTS/ERRORS/PROGRESS/README/蓝图/并行台账），没有代码、测试或workflow变化；PR Open、未合并、mergeable=true。
+- 当前PR #122最新HEAD以实时PR元数据为准；相对代码/测试验证HEAD `7408ad3d10faaa9e874f2068323dad87011eea64`的后续差异仅涉及6个文档文件（AGENTS/ERRORS/PROGRESS/README/蓝图/并行台账），没有代码、测试或workflow变化；PR Open、未合并。
 - E-128接口核查：`core.clock.is_market_notification_window()`存在，但main没有通知sender/worker；U27只生成简报。状态`NOT_CONNECTED_BY_DESIGN`，不误报成已接通；保持default-off，无Secret、无真实发送。
 - 实际已接入的其他调用口已回读：`UnitBase.run → pool.publish → safe_public_payload`；`scheduled-run → snapshot restore/save + governance_summary`。
