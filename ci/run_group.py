@@ -122,12 +122,19 @@ def _afterhours_observation_complete(summary: dict, today: str) -> bool:
         receipt = receipts.get(uid)
         if not receipt or receipt.get("status") != "success":
             return False
+        receipt_run_id = receipt.get("run_id")
+        if not isinstance(receipt_run_id, str) or not receipt_run_id.strip():
+            return False
         latest = ROOT / "data" / "shared_pool" / "outputs" / uid / "latest.json"
         try:
             output = json.loads(latest.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
             return False
         if not isinstance(output, dict):
+            return False
+        if output.get("run_id") != receipt_run_id:
+            return False
+        if not isinstance(output.get("published_at"), str) or not output.get("published_at").strip():
             return False
         payload = output.get("payload")
         if not isinstance(payload, dict):
@@ -148,8 +155,28 @@ def _afterhours_observation_complete(summary: dict, today: str) -> bool:
                 brief_resolved.relative_to(root_resolved)
                 if not brief_resolved.is_file() or brief_resolved.stat().st_size <= 0:
                     return False
+                brief_text = brief_resolved.read_text(encoding="utf-8")
             except (OSError, RuntimeError, ValueError):
                 return False
+            source_sections = payload.get("source_sections")
+            if not isinstance(source_sections, list) or not source_sections:
+                return False
+            for section in source_sections:
+                if not isinstance(section, dict):
+                    return False
+                fields = ("unit_id", "published_at", "data_date", "fact_date", "run_id", "stale_input")
+                if any(not isinstance(section.get(key), str) or not section.get(key).strip()
+                       for key in fields):
+                    return False
+                if section.get("stale_input") not in ("true", "false", "unknown"):
+                    return False
+                source_line = (
+                    f"- 来源单元：{section['unit_id']}｜published_at={section['published_at']}｜"
+                    f"data_date={section['data_date']}｜fact_date={section['fact_date']}｜"
+                    f"run_id={section['run_id']}｜stale_input={section['stale_input']}"
+                )
+                if source_line not in brief_text:
+                    return False
     return True
 
 
@@ -262,7 +289,7 @@ def run_units(uids: list[str], mode: str, force: bool) -> list[dict]:
                         r.update({"status": "failed",
                                   "error": f"close failed: {type(exc).__name__}: {exc}"})
         receipts.append({k: r.get(k) for k in
-                         ("unit_id", "status", "written", "coverage",
+                         ("unit_id", "run_id", "status", "written", "coverage",
                           "published_to_pool", "reason", "error")})
         print(f"[{now_iso()}] {uid}: {r.get('status')}", flush=True)
     return receipts
