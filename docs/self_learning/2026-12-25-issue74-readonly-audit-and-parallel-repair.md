@@ -543,3 +543,30 @@ runtime-data的16:53 U14失败receipt当前main只提供error文本/traceback，
 - **GPT任务认领PR #152**：已修复首次GitHub Issue GET与紧邻POST的preWrite GET均未检查Issue状态的问题；两处现在要求state=open，新增初次关闭及GET期间关闭负例，断言POST=0；worker fixture同步增加state=open。最新HEAD `9b50c8fe34deff2fa4ccdc62903522faf6fc7b97`，逐文件回读通过，精确HEAD CI尚待，状态WAITING_CI；PR仍Draft/Open/未合并。
 - **小艺T1自然回执**：19:27窗口只读复核仍未观察到新event=schedule Run；runtime-data HEAD仍为 `930048a99ba263db0087b4a24e10429717968d7f`，没有当日afterhours组日志，U26生产cases.jsonl仍不存在，下一workflow restore为NOT_TESTABLE。不得把预约自动化卡片当成自然Run回执。
 - 等待不阻塞独立任务；复用既有PR/Runner，不另造实现。未合并PR、未手动dispatch/rerun、未改生产cron/策略/Secret/权限/通知，未访问U08私有持仓。
+
+
+## 2026-12-25 19:30 +08｜审查意见回归验证与预约回执边界
+
+### 本轮新核验
+
+1. **预约任务不是执行证据**：`Automation_24422985bb608191b0a88e76f66b4522`仍enabled/active，next为19:27，但last_run/latest_result为空、run_history为空。不得将预约卡片显示的计划时间写成已执行。
+2. **自然schedule未观察到新事件**：Actions `event=schedule`最新记录仍为Run `51761559724`，17:16:49 +08创建，实际group=prelayout/U28。19:27后未出现新Run；不能把phase=afterhours解释成group=afterhours，也不能从无Run推断具体平台根因。
+3. **生产数据仍未闭环**：runtime-data HEAD仍为`930048a99ba263db0087b4a24e10429717968d7f`；当日没有`ci_afterhours_*.json`；U26正式`data/units/u26_learning/cases.jsonl`不存在。T1生产生成→snapshot save→下一独立workflow restore与T3真实afterhours均保持WAITING/NOT_TESTABLE。
+4. **审查意见对照当前代码HEAD**：
+   - #77当前HEAD `31cdf2481378c2fe67e2b9ae6c8a981835bb8fbf`的`ci/snapshot.py`拒绝文件/目录symlink并限定resolve路径；`tests/test_snapshot_stage.py`含U26 cases.jsonl指向U08私有文件、以及U26目录指向U08目录的负例，并含save→独立restore测试。
+   - #78当前HEAD `5774663b33c50f2f71fb90dbdf642e03a1d7ab72`的`tests/test_u13_fund_flow_windows.py`含Eastmoney CNY与Sina provider_native_unverified混合时拒绝求和、Sina未知单位不宣称金额窗口complete的负例。
+   - #79当前HEAD `b5c25410491ae70e03e0c6e0407be3e704ed5c08`的`ci/run_group.py`复用结构化异常归一化，并保留primary run error与cleanup error；`tests/test_run_group_lineage_receipt.py`覆盖constructor、close和双异常。
+   - #76–#79对应精确HEAD的unit-tests均completed/success。上述说明代码当前包含修复和负例测试，不代表生产已部署，也不代替独立审查。
+5. **独立审查状态**：当前Review API只见仓库所有者账号的COMMENTED记录，未见独立APPROVED；#75没有Review。必须继续将作者自审与独立Review分开标注。
+
+### 可复用经验
+
+- 对审查意见不能只看评论文字，也要检查评论之后的精确HEAD、测试文件和CI结果；若后续HEAD已包含修复与负例测试，应更新状态，避免重复造轮子。
+- 生产文件缺失要同时核对生产代码路径、snapshot allowlist和自然运行回执；临时Git仓库测试只能证明机制候选，不能替代生产save/restore。
+- 等待自动化回执时，记录预约ID/计划时间/last_run/latest_result，并继续所有无依赖的代码、测试和文档任务；没有执行记录就明确写WAITING，不推断失败原因。
+- 对外部供应商字段保留vendor、amount_unit、flow_definition契约；不同单位不能混加，UNKNOWN不能靠代理数据填补。
+- 结构化错误应覆盖构造、执行、关闭三层；cleanup异常不得覆盖primary error。
+
+### 当前边界
+
+PR #75–#79均Open/未合并；#76–#79精确HEAD单测通过，#75当前HEAD无check-run。未手动dispatch/rerun/cancel，未合并/rebase，未改生产配置/runtime-data，未访问U08。下一步按#76→#77→#78→#79→#75继续独立Review和集成前核验。
