@@ -319,3 +319,12 @@ G1 调度/单元清单、G2 回执 liveness、G3 事实血缘与质量、G4 学�
 - U14 producer失败/过期market_all fact/错误fact refs结构三类负例均执行通过；U27逐章节来源新鲜度/路径边界通过；G3 constructor/close异常及primary/cleanup双异常保留通过。
 - 复核文件内容：#79 afterhours helper与#76完全一致，afterhours测试文件与#76完全一致；#79 G3异常结构化字段和consumed_facts仍在。该次属于受控最小同步，未覆盖G3功能。
 - PR仍Open、未合并，Review COMMENTED、无独立APPROVED；候选CI不等于生产afterhours receipt或main上线。
+
+
+## 2026-12-25 18:39 +08｜#78依赖对齐：只补缺失HTTP隔离，不重复复制sources
+
+复核#76/#78共享文件blob和实际内容后，确认#78的`core/sources.py`已经包含#76的三项schema guard（market_page顶层list、boards顶层object、Tencent minute顶层object/TypeError归一），同时带有U13资金源适配与Sina非对象行guard。因此不复制整个sources.py，避免覆盖U13新实现。
+
+真正缺失的是#78的`core/httputil.py`仍与main相同，且workflow未触发#76新增的坏JSON隔离测试。已仅做三项增量：将httputil替换为#76精确文件；新增`tests/test_fetch_json_isolation.py`；workflow追加该测试路径并保留#77/#78原有测试路径。提交链为`c88e31f1d65b8fd8e243b708d17430d030c09d6c`、`4219d6ff8b466bdc7f027dfcc2920bd6dc4810cb`、`5774663b33c50f2f71fb90dbdf642e03a1d7ab72`。回读确认文件内容和触发路径；新HEAD CI仍WAITING_CI，不能继承旧HEAD 81 tests。
+
+经验规则：共享文件整合前比较内容而非只看文件名；若一个分支已包含上游增量，只补真正缺失文件与测试触发，不整文件覆盖。
