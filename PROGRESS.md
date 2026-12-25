@@ -1,7 +1,7 @@
 # 小艺选股做T · 进度一览表（实时更新）
 
 > **更新约定**：每完成一个大框架 / 一个单元 / 一次架构级修复，本表立即更新并推送 GitHub。
-> 最后更新：2026-12-25（Asia/Shanghai；PR #75–#79均已完成合并，生产回执仍分层待验）｜版本：v2.1.2 + P0隔离/U26持久化/U13-U14事实/G3血缘已入main
+> 最后更新：2026-12-25（Asia/Shanghai；PR #99 Runner单元隔离回归已通过精确HEAD CI，仍未合并）｜版本：v2.1.2 + P0隔离/U26持久化/U13-U14事实/G3血缘候选
 
 ---
 
@@ -919,3 +919,12 @@
 - PR #87当前main父线HEAD `cd1ee16a81aed5f3e361345341d59d8d9ceab35d`；Actions Run `51790831273` / Job `160111557667`，event=push且run关联PR #87，实际checkout SHA一致。
 - Job全部步骤SUCCESS，日志确认143/143 tests OK；新增unsupported mode拒绝负例及normal/test正例均执行通过。
 - 状态：IMPLEMENTED / EXACT_HEAD_CI_PASS / OPEN_NOT_MERGED / WAITING_INDEPENDENT_REVIEW；#80保留历史，不带入其AGENTS.md删除与文档回退。生产运行和部署未发生。
+
+
+## 2026-12-25｜GPT接续认领：Runner单元级异常隔离回归（PR #99）
+
+- **认领ID**：`gpt-runner-unit-isolation-regression-20261225`。去重后确认#97已有28单元静态缺数据矩阵、#96已有公开单元隔离烟测入口；本任务不重复实现二者。
+- **新增内容**：`tests/test_run_group_unit_isolation.py`覆盖`insufficient_data`、构造异常、关闭异常、未注册单元四种情况，验证同组后续单元继续执行；`test-pre-layout.yml`增加该测试文件的触发路径。
+- **精确验证**：最终HEAD `387caa80c47b2240c649a4457ff63d78adf33028`；Run `51810548234` / Job `160174319018` SUCCESS，`Ran 145 tests` / `OK`，新增4项均执行通过。
+- **过程纠错**：首轮Run `51810461417` / Job `160174041847`有1项失败，原因是测试把run成功后close失败的回执误期待为`cleanup_error_type`；现有Runner契约实际将最终状态改为failed并将清理异常写入`error_type`。修正测试断言后新HEAD全绿；未修改Runner业务实现。
+- **状态**：代码/测试已提交分支，精确HEAD CI通过，PR #99 Open/未合并；未触碰生产数据、策略、cron、Secret、U08私有数据。27个公开单元闭市全量动态烟测仍由PR #96入口任务负责，生产回执仍需自然运行验证。
