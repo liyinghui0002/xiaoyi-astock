@@ -62,3 +62,12 @@
 - 回执分层：静态审查、代码修改、精确HEAD CI、单元动态运行、自然schedule、生产数据真实性、生产验收不得混写。
 - 同步文档时保留历史记录，不覆盖原始回执；每次更新后回读文件内容与SHA。未实际收到其他Agent accepted/started回执，不得宣称对方已接单；静态claim/Issue评论不等于Agent心跳。
 - 不因推进速度越权修改生产workflow/cron、Runner权限、Secret、外部触发器、通知或交易策略；U08私有数据保持排除。未获授权的生产调度变更先保留候选，不合并、不启用。
+
+
+## 通知静默窗口规则（2026-12-26补充）
+- 任何外发通知必须同时满足显式opt-in（`U27_NOTIFICATIONS_ENABLED=true`）与统一北京时间窗口`core.clock.is_market_notification_window()`。
+- 非交易日、盘前、午休、盘后、日历unknown一律静默；unknown不允许降级成“允许发送”。
+- U27入队、outbox worker和QQ SMTP/PushPlus/公众号底层发送入口都必须各自复核时间窗口，避免绕过单点保护。
+- quiet-window只延后/跳过通知，不阻断简报生成、数据采集、单元运行或测试。
+- 公共worker不执行U08 Position-T私有发送路径；私有U08发送也必须复用相同通知窗口。
+- worker schedule/Secret/仓库变量保持default-off；未经用户单独批准，不启用外发通道或新增生产cron。
