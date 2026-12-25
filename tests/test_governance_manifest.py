@@ -9,10 +9,9 @@ class GovernanceManifestTests(unittest.TestCase):
             registry_ids={"u01_leader", "u08_position_t", "u26_learning", "u28_pre_layout"},
             groups={
                 "daily": ["u01_leader"],
-                "private": ["u08_position_t"],
                 "prelayout": ["u28_pre_layout"],
                 "afterhours": ["u26_learning"],
-                "all": ["u01_leader", "u08_position_t", "u26_learning", "u28_pre_layout"],
+                "all": ["u01_leader", "u26_learning", "u28_pre_layout"],
             },
             schedule_map={
                 "15 2 * * 1-5": "daily",
@@ -40,6 +39,12 @@ class GovernanceManifestTests(unittest.TestCase):
         args["groups"]["daily"].append("u99_missing")
         issues = audit_consistency(**args)
         self.assertIn("GROUP_REFERENCES_UNREGISTERED_UNIT", {item["code"] for item in issues})
+
+    def test_private_u08_cannot_be_registered_in_public_group(self):
+        args = self.valid_inputs()
+        args["groups"]["daily"].append("u08_position_t")
+        issues = audit_consistency(**args)
+        self.assertIn("PRIVATE_UNIT_REGISTERED_IN_PUBLIC_GROUP", {item["code"] for item in issues})
 
     def test_registered_unit_without_group_is_reported(self):
         args = self.valid_inputs()
