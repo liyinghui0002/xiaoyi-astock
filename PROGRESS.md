@@ -1103,3 +1103,13 @@
 - 运行调度配置确认U26属于afterhours组，计划cron 15:10（UTC 07:10）；当前可见自然schedule运行尚未取得该组U26回执。已预约17:47（Asia/Taipei）只读复核；等待期间继续其他独立维修和自学习任务，不手动dispatch/rerun。
 - 全局自学习PR #152/#153/#154仍Open/Draft，当前记录的Runner jobs无steps且日志BlobNotFound，归类PRE_RUNNER_UNKNOWN/TESTS_NOT_RUN/ROOT_CAUSE_UNKNOWN；不归因代码失败，不空重试。
 - 安全边界：本轮未合并PR、未改生产schedule/策略/Secret/权限/通知、未写生产runtime-data、未访问U08私有持仓、未手动dispatch/rerun、未声称外部AI已执行。
+
+
+## 2026-12-25 17:28 +08｜自然运行与U26回执复核增量
+
+- 当前main分支HEAD经GitHub branches API回读为 `d144bfd71369099460d3bd0bdf15070fc773aac2`；PR #75–#79的base_sha均为该提交，基线一致。此前README的 `ec060450...` 是文件blob SHA，不是commit SHA，已纠正口径。
+- 自然schedule Run `51759454895` / Job `160010978744` 的真实日志显示：group=daily、mode=normal、phase=afterhours、trade_day=true；receipt仅含U03/U04/U05/U07/U10，均成功。该次不含U26，不能作为U26回执。
+- 自然schedule Run `51761559724` / Job `160017743166` 为U28独立prelayout，业务receipt成功，runtime-data HEAD `930048a99ba263db0087b4a24e10429717968d7f`。U28状态已在前节记录；下一workflow restore仍待验证。
+- runtime-data当前 `data/shared_pool/outputs/u26_learning/latest.json` 仍指向 `2026-12-24` / run_id `u26_learning-20261224224847-24fc85`；events.jsonl最后一条同为12-24。递归树确认U26目录只有state.sqlite，没有生产 `data/units/u26_learning/cases.jsonl`。
+- U26状态：当日afterhours业务receipt未取得；生产cases文件及下一workflow restore未验收。预约17:47（Asia/Taipei）仍启用且尚未运行；预约不等于业务回执。下一自然检查点继续按U26合法afterhours schedule，不手动dispatch/rerun冒充自然运行。
+- 本轮未修改生产调度/策略/Secret/权限/通知，未合并PR，未写生产runtime-data，未访问U08私有持仓。
