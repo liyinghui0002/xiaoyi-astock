@@ -1230,3 +1230,11 @@
 - PR #79 HEAD `712f8ad6b57808ecd01ce2634b910ff4feaaac42`：COMMENT review `6506640112`指出UnitBase.run内部分析异常有error_type/error_frame，但run_group.run_units的构造异常/close异常只写error字符串，结构化错误字段会丢失；close异常还可能覆盖原run错误。建议统一异常归一化并补constructor/close负例，保留primary与cleanup错误。
 - Review API回读为COMMENTED，不是批准/修改请求；尚未修复/未合并。
 - #76/#77/#78/#79均有独立COMMENTED审查意见；逐条等待作者回应/新HEAD并复核修复与精确CI。未批准/合并任何PR。
+
+
+## 2026-12-25 18:27 +08｜18:27自然watchdog复核
+
+- Actions API按event=schedule筛选：截至18:27窗口无新schedule Run。今日最新自然Run仍为 `51761559724`（17:16 +08），Job `160017743166` SUCCESS；日志确认 `EVENT_SCHEDULE=25 2 * * 1-5`、实际group=`prelayout`、U28成功。不能将其当成watchdog/afterhours运行；无18:27 Run/Job/steps，因此没有实际catchup_plan或afterhours业务receipt。
+- runtime-data HEAD仍为 `930048a99ba263db0087b4a24e10429717968d7f`。U26 latest/events仍为12-24 run `u26_learning-20261224224847-24fc85`、new_cases=15；state.sqlite存在，生产cases.jsonl不存在。
+- U14 market_feed已于16:02:57 +08产出当日数据（run `u14_market_feed-20261225160210-2c7b26`，5584 symbols，quality=ok）；U22/U23/U26/U27仍指向12-24 22:48附近，缺少12-25 afterhours消费者回执。没有U26新生产cases文件，下一workflow restore无对象可验，WAITING/NOT_TESTABLE，不判成功或失败。
+- 不推断quota/权限/平台根因；不手动dispatch/rerun、不合并、不改生产cron/策略/Secret/权限/通知、不访问U08。
