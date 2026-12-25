@@ -1295,11 +1295,11 @@ U26在已有推荐案例和后续表现追踪基础上，逐步扩展：
 - PR #114已合并main（merge `1777fd78a565d1d2b9c95dfa98ebc8154b29cfef`）；精确HEAD `ef3372f856fb7e7d563d046ea40f8dc835e2b517`，Run `51820808272` / Job `160207079493` SUCCESS，201 tests / OK。生产历史覆盖率/跨workflow回读仍待自然运行验收。
 
 
-## 十九、共享池公开发布净化与U08隔离（2026-12-26，PR #115刷新候选）
+## 十九、共享池公开发布净化与U08隔离（2026-12-26，PR #115已合入main）
 - `core.pool.publish()`是UnitBase公开发布的唯一共享池写入边界；发布前必须调用`safe_public_payload()`，不能只提供未调用的helper。
 - `recommend/candidate/watch/pending`生命周期箱按显式字段/嵌套证据白名单过滤；非box摘要（facts、active、offhours_context、U23-U25复盘、U27 sections等）也按递归白名单过滤，未知顶层字段和未知嵌套对象丢弃。
 - U28的`discovery_path`与`recommendation_scope`属于公开研究上下文，应保留；U24需要的`pick_date`、`sector_index_symbol`、`sector_benchmark_symbol`、`market_stage/market_regime`等字段应保留。
 - U08 Position-T持仓是私有数据，`pool.publish("u08_position_t", ...)`必须拒绝写共享池；拒绝发布不得阻断U08自身业务运行或私有SQLite。
 - NaN/Infinity不得进入JSON；过滤非有限数值并使用`allow_nan=False`。
 - 发布净化失败只影响共享池发布回执，不得变成全局业务门禁；测试必须调用真实`pool.publish()`并回读`latest.json`与`events.jsonl`。
-- PR #115功能/测试HEAD `e38a19159d4138c65b90dd73078a412327963791`，Run `51822756648` / Job `160213292244` SUCCESS，208 tests / OK；当前PR待合并。
+- PR #115已合并：`cdb30804e736980d880ec0965a7b033d80d5a39b`；功能/测试HEAD `e38a19159d4138c65b90dd73078a412327963791`，Run `51822756648` / Job `160213292244` SUCCESS，208 tests / OK。
