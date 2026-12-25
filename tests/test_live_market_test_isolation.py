@@ -57,6 +57,22 @@ class LiveMarketTestIsolationTests(unittest.TestCase):
             self.assertFalse(production_pool.exists())
             self.assertFalse(test_pool.exists())
 
+    def test_restore_cli_rejects_production_target_before_git_fetch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            production_pool = root / "data" / "shared_pool"
+            test_pool = root / "data" / "shared_pool-test"
+            argv = ["restore_market_universe.py", "--target-pool", str(production_pool)]
+            with patch.object(restore_module, "POOL", production_pool), \
+                 patch.object(restore_module, "POOL_TEST", test_pool), \
+                 patch.object(sys, "argv", argv), \
+                 patch.object(restore_module.subprocess, "run") as git_run:
+                with self.assertRaisesRegex(ValueError, "only permits the isolated POOL_TEST"):
+                    restore_module.main()
+                git_run.assert_not_called()
+            self.assertFalse(production_pool.exists())
+            self.assertFalse(test_pool.exists())
+
     def test_restore_rejects_test_pool_aliasing_production_pool(self):
         with tempfile.TemporaryDirectory() as tmp:
             production_pool = Path(tmp) / "shared_pool"
