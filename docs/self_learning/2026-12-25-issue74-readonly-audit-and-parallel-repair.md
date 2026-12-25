@@ -144,3 +144,13 @@ G1 调度/单元清单、G2 回执 liveness、G3 事实血缘与质量、G4 学�
 - #77 runtime-data当前仍无cases.jsonl，仅有state.sqlite。normal无新案例物化空cases.jsonl、test文件隔离及快照白名单有候选CI/临时Git测试支持，但生产生成+后续workflow真实restore未闭合。
 - #78单只茅台minute/query样本仅支持样本级手×100换算；科创板与深市样本、跨板块单位契约仍待。
 - WAITING_RECEIPT：自然schedule/watchdog 11:07复查；U26真实cases.jsonl及后续restore待自然生产运行；#78跨板块样本待取得。等待不阻塞独立任务。
+
+
+## 2026-12-25 17:28 +08｜自然运行与U26回执复核增量
+
+- 当前main分支HEAD经GitHub branches API回读为 `d144bfd71369099460d3bd0bdf15070fc773aac2`；PR #75–#79的base_sha均为该提交，基线一致。此前README的 `ec060450...` 是文件blob SHA，不是commit SHA，已纠正口径。
+- 自然schedule Run `51759454895` / Job `160010978744` 的真实日志显示：group=daily、mode=normal、phase=afterhours、trade_day=true；receipt仅含U03/U04/U05/U07/U10，均成功。该次不含U26，不能作为U26回执。
+- 自然schedule Run `51761559724` / Job `160017743166` 为U28独立prelayout，业务receipt成功，runtime-data HEAD `930048a99ba263db0087b4a24e10429717968d7f`。U28状态已在前节记录；下一workflow restore仍待验证。
+- runtime-data当前 `data/shared_pool/outputs/u26_learning/latest.json` 仍指向 `2026-12-24` / run_id `u26_learning-20261224224847-24fc85`；events.jsonl最后一条同为12-24。递归树确认U26目录只有state.sqlite，没有生产 `data/units/u26_learning/cases.jsonl`。
+- U26状态：当日afterhours业务receipt未取得；生产cases文件及下一workflow restore未验收。预约17:47（Asia/Taipei）仍启用且尚未运行；预约不等于业务回执。下一自然检查点继续按U26合法afterhours schedule，不手动dispatch/rerun冒充自然运行。
+- 本轮未修改生产调度/策略/Secret/权限/通知，未合并PR，未写生产runtime-data，未访问U08私有持仓。
