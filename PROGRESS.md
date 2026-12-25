@@ -928,3 +928,11 @@
 - 已修正夹具：fresh正例默认当天fact_date + stale_input=false；unknown负例显式设置UNKNOWN并验证仍可展示但验收不fresh。
 - #76新HEAD d4094c82531ef457602aba91d801db408a9edb4b / Run 51712435814 queued；#79新HEAD c449c1d513f4492f0da7aaf21f6bae8c2718e772 / Run 51712440025 queued。两个精确HEAD CI尚未完成，不提前宣称修复通过。
 - 失败后已继续修正并排队新验证；无生产配置变更、无合并、无手动生产dispatch。
+
+
+
+## 2026-12-25 10:51｜U26空案例文件也进入runtime-data快照
+
+- PR77 HEAD `72784b681bfaaee22eec4aa390c25faadf2422e5`：Run `51712289999` / Job `159859057159` SUCCESS，66 tests OK。
+- 新增0字节生产cases.jsonl快照测试；无新案例时物化的空文件也会进入snapshot，test-mode cases.test.jsonl仍排除。
+- 真实runtime-data的生产cases.jsonl及下一workflow恢复仍待自然回执；临时Git快照测试不能替代生产验收。
