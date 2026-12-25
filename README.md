@@ -334,3 +334,5 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 ### U15周末情报的终态与回放边界（2026-12-26候选）
 - 下个交易日若已读到有效offhours_context，即使当日指数/RSS为空，也返回partial终态，不以insufficient_data触发重复补跑。
 - 历史回放RSS必须使用ReplayContext内按as_of校验的归档fixture；禁止live网络回退，晚于as_of的来源不可用。
+
+当前维护边界补充：已有定时workflow的checkout ref即使不改变cron或permissions，也会改变schedule实际执行的代码版本。固定隔离分支不得未经Owner批准切换为main或workflow ref；live-market smoke保持可选，不作为普通CI/修复前置。相关E-130与PR #125记录见PROGRESS.md、ERRORS.md。
