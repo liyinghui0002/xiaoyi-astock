@@ -7,6 +7,7 @@ on:
       - gpt/pre-layout-radar-u28-20261223
       - gpt/u28-watchdog-data-ready-20261223
       - gpt/u27-stale-source-mainline-refresh-20261226
+      - gpt/afterhours-watchdog-1545-mainline-20261226
   pull_request:
     branches:
       - main
@@ -14,6 +15,8 @@ on:
       - "units/u28_pre_layout.py"
       - "ci/run_group.py"
       - "tests/test_afterhours_watchdog_fallback.py"
+      - "PROGRESS.md"
+      - "ERRORS.md"
       - ".github/workflows/scheduled-run.yml"
       - "tests/test_workflow_test_mode_isolation.py"
       - "tests/test_u17_auction_phase_boundary.py"
@@ -30,6 +33,9 @@ on:
       - "tests/test_replay_evidence_temporal_integrity.py"
       - "tests/test_u13_fund_flow_windows.py"
       - "tests/test_synchronized_unit_replay.py"
+      - "units/u26_learning.py"
+      - "tests/test_u26_case_file_isolation.py"
+      - "tests/test_run_group_unit_isolation.py"
       - "tests/test_snapshot_stage.py"
       - "ci/snapshot.py"
       - "ci/receipt_progress.py"
