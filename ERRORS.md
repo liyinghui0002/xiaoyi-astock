@@ -501,3 +501,10 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - 修复：UnitBase仅接受normal/test；其他mode在unit_dir/SQLite/lock创建前抛出ValueError。
 - PR #102 squash merge `b3e939c795e0b93d0a6071a1bda04e2f8d08f0f0`；精确HEAD `edd3fc8badb833d8812e03446e6f754e7c5ec721` Run `51813088913` / Job `160182402395` SUCCESS，150 tests OK。
 - 不增加实时数据或交易时段门禁；test闭市放行保持不变。旧PR #93由PR #102替代，不再重复实施。
+
+
+## E-114｜afterhours质量摘要异常类型可能中断watchdog（PR #101候选，2026-12-26）
+- 根因：`quality_summary`若为truthy list/string，旧逻辑调用`.get`会抛AttributeError，可能使catchup_plan整体异常。
+- 最小修复：先检查`isinstance(quality, dict)`，异常数据只让afterhours完成判定返回False；新增malformed list回归。
+- 最新精确HEAD `5ae81c2cf33439847de80aec2fc0035df271b863` Run `51813142139` / Job `160182572511` SUCCESS，157 tests OK。
+- PR #101仍Draft/旧base/mergeable=false，修复尚未进入main；等待基于当前main整合与新HEAD CI。闭市test放行不受影响。
