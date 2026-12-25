@@ -55,6 +55,8 @@ jobs:
           python-version: "3.12"
       - name: Stage historical evidence into owning unit test folders
         run: python scripts/stage_unit_replay_evidence.py
+      - name: Audit read-only unit and schedule manifest
+        run: python ci/governance_manifest.py --check --output "$RUNNER_TEMP/xiaoyi-unit-manifest.json"
       - name: Run isolated unit and replay tests
         run: python -m unittest discover -s tests -v
 
