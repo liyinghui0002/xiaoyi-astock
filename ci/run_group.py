@@ -406,7 +406,7 @@ def run_units(uids: list[str], mode: str, force: bool) -> list[dict]:
 
 def closed_market_protected(group: str, mode: str, time_context: dict, force: bool = False) -> bool:
     """保留交易组闭市生产保护；非A股市场依赖的U15采集组可独立运行。"""
-    return mode == "normal" and not time_context.get("trade_day") and group != "global_collect" and not force
+    return mode == "normal" and time_context.get("trade_day_status") is False and group != "global_collect" and not force
 
 
 def main() -> int:
