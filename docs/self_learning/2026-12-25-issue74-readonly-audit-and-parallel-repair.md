@@ -75,3 +75,18 @@ G1 调度/单元清单、G2 回执 liveness、G3 事实血缘与质量、G4 学�
 - #79：G3事实身份/消费血缘；run_group回执已包含#76 afterhours实现。
 - 推荐集成顺序：#76 → #77 → #78 → #79；随后按依赖刷新#64（基于#78）、#65（基于#77+#78）、#66（基于#65+#78）、#69（基于#79）。
 - 以上PR均Open/未合并、当前compare 0 behind、mergeable true；Review列表均为空。独立Review和Owner批准前不合并。
+
+
+### D1–D9刷新后的当前状态（以新PR/CI回执为准）
+| 项 | 最新状态 | 尚缺 |
+|---|---|---|
+| D1 坏JSON/空响应隔离 | #76 当前main候选，70 tests CI通过 | 独立Review、合并、生产源异常回执 |
+| D2 afterhours新鲜度验收 | #76 同一候选，已加schema/符号链接路径护栏，70 tests通过 | 真实afterhours四单元当日输出与watchdog补跑回执 |
+| D3 U26案例持久化 | #77 当前main候选，60 tests通过；OPS-RECEIPT-001严格布尔同步纳入 | 正式cases.jsonl生成、runtime-data保存与下一workflow恢复同一案例 |
+| D4 U13/U14 | #78 当前main候选，75 tests通过 | 供应商长期可用性、单位确认、生产覆盖与历史数据边界 |
+| D5 依赖闭环 | #76→#77→#78→#79候选顺序已整理 | 独立Review/集成后再刷新#64/#65/#66/#69 |
+| D6 重复PR | 已识别#4/#62、#59/#67、#31/#70等旧/重复关系；已留言标注替代关系 | Owner确认后再关闭，不擅自关闭 |
+| D7 事实血缘 | #79当前main候选，60 tests通过 | 生产facts与consumed_facts回执、跨单元追溯验收 |
+| D8 U28宽基事件为0 | 继续按warming_up/insufficient_history | 满20个交易日基线后复核 |
+| D9 时区 | 新增/更新文档统一Asia/Shanghai；README/PROGRESS入口已更新 | 等PR #75独立Review/合并，历史Asia/Taipei记录不静默改写 |
+
