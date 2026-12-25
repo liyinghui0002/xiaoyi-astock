@@ -24,7 +24,7 @@
 
 `python3 ci/receipt_progress.py <receipt.json>`
 
-输入JSON至少包含 `receipt_id`、`acceptance_met`；可选 `independent_tasks`、`next_check`。输出JSON给出本轮应执行的核验、关闭/记录缺口、并行推进和同步动作。它是编排决策入口，不会自动合并PR、修改生产配置或发送通知。
+输入JSON必须包含 `receipt_id`、`acceptance_met`、`next_action`；当 `acceptance_met=false` 时，还必须包含 `next_check` 与 `fallback_route`；`independent_tasks`可选但必须为列表。输出JSON同时给出下一项动作、回查点、失败绕行和不阻塞的独立工作。它是编排决策入口，不会自行执行GitHub任务，也不会自动合并PR、修改生产配置或发送通知；调用方必须消费输出并继续派发next_action。
 
 示例：
 
@@ -32,8 +32,10 @@
 {
   "receipt_id": "run-or-comment-id",
   "acceptance_met": false,
+  "next_action": "继续核对PR #78供应商成交量单位",
   "independent_tasks": ["继续核对另一个独立PR", "回读进度表"],
-  "next_check": "下次CI完成后"
+  "next_check": "下次CI完成后",
+  "fallback_route": "若没有新Run，继续PR #76代码审查"
 }
 ```
 
@@ -48,3 +50,39 @@
 ## 本规则来源
 
 2026-12-24 用户明确要求：总结必须立规矩、写入总规矩或自我学习系统，且必须有实际调用口，不能只有文案。此次将“回执到达后核验、关闭/记录缺口、预约复查、并行推进独立工作、同步回读”的经验固化为通用规则。
+
+
+## 经验规则补充：规则调用入口必须有CI回归测试
+
+- 规则文档、脚本入口和自动化触发是三层不同交付；存在脚本不等于已被测试覆盖，测试文件存在也不等于CI路径过滤会触发。
+- 新增规则dispatcher时，至少覆盖通过/不通过、独立任务不阻塞、必填字段、输入类型、安全边界和CLI入口。
+- 修改测试后以新HEAD精确回执为准；首次失败应读取完整Job日志定位导入/路径等根因，修正后继续验证，不把失败HEAD和成功HEAD混为一谈。
+
+
+## 2026-12-24精确HEAD回执补充
+
+- OPS-RECEIPT-001当前PR #71 HEAD 819c993fd50446384be305951187a9c64b681402。
+- Run 51575123399 / Job 159403106286 SUCCESS，日志确认58 tests OK。
+- 脚本可独立CLI调用，不代表平台全局dispatcher或跨平台自动编排已接通。
+- PR无独立Review，未合并；不自动合并、不改生产配置、不发真实通知、不访问U08。
+
+
+## 经验规则补充：验收字段必须严格类型化
+
+- 不得使用Python/JavaScript truthiness推断业务验收；例如Python中`bool("false")`为True。
+- 对决定关闭任务、合并、发布或生产验收的字段，必须要求明确布尔类型；字符串、数字、null、数组、对象均拒绝或转入人工核验，不得默认通过。
+- 为正/反路径及错误类型添加回归测试，并以修改后的精确HEAD CI回执验证。
+
+
+## 2026-12-24｜严格布尔验收修复回执
+- 精确HEAD `7d156bf1456abaed403aedbe25fac126c77271cb`，Run `51584852473` / Job `159435611357` SUCCESS，日志确认59 tests OK。
+- `acceptance_met`必须是JSON boolean；字符串/数字/null/数组/对象拒绝；旧CLI入口和独立任务continue_now不阻塞测试继续通过。
+- PR #71仍Open、未合并、无独立Review；脚本可用不等于平台全局自动dispatcher已接通。
+
+
+## 2026-12-25｜防止“只有预约、没有接力”的调用契约补强
+
+- 用户指出预约回执不能成为停工点。dispatcher现强制要求 `next_action`；等待中的回执还必须提供`next_check`与`fallback_route`，缺少则拒绝生成计划。
+- 输出包含`next_action.action=continue_now`、`blocked_by_receipt=false`、`continuation_required=true`；独立任务继续执行，不以等待为前置条件。
+- 最新代码/测试：`ci/receipt_progress.py` commit `5e7ab6f99e0c94277c779af8e4743d3f5f0b24a7`；测试commit `b2f07c3654efe2c959b2560197ff7060610aa327`。精确HEAD CI Run `51710756929` 尚待回执。
+- 边界：该CLI只生成可执行计划，不会自行启动GitHub任务；平台自动接力仍要求调用方消费计划并执行next_action。不能把脚本存在写成全局自动编排已接通。

@@ -1,4 +1,5 @@
 name: U28 pre-layout research tests
+# Covers isolated U26 snapshot persistence and OPS-RECEIPT-001 dispatcher regressions.
 
 on:
   push:
@@ -23,6 +24,10 @@ on:
       - "tests/test_replay_evidence_temporal_integrity.py"
       - "tests/test_u13_fund_flow_windows.py"
       - "tests/test_synchronized_unit_replay.py"
+      - "tests/test_snapshot_stage.py"
+      - "ci/snapshot.py"
+      - "ci/receipt_progress.py"
+      - "tests/test_receipt_progress.py"
       - "tests/test_unit_evidence_staging.py"
       - ".github/workflows/test-pre-layout.yml"
 

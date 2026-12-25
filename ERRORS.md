@@ -355,3 +355,26 @@
 - **处置**：已将PR #76精确合并SHA、合并前70项CI回执、#77/#78/#79旧HEAD测试证据及冲突状态写入main的README.md与PROGRESS.md；不把旧HEAD测试冒充追平后的新HEAD验证。
 - **防复发规则**：每次实质代码/PR状态变化，自动执行“查当前main与所有相关PR → 更新README总览/PROGRESS/ERRORS及必要学习案例 → 回读Blob SHA核对”；分支冲突时仍先同步权威main状态，再继续处理冲突，不反复询问用户是否需要常规同步。
 - **当前未完成**：#77/#78/#79/#75分支追平、冲突逐文件协调、新HEAD CI和后续合并；#76真实afterhours生产回执。不得将文档同步完成表述为PR整合或生产验收完成。
+
+
+## E-106：U26 正式案例 JSONL 未纳入 runtime-data 快照白名单（2026-12-24）
+
+- **现象**：U26 将正式学习案例追加写入 `data/units/u26_learning/cases.jsonl`，但 `ci/snapshot.py` 的生产快照阶段只复制各单元 `state.sqlite` 与 `config.json`，未复制该 JSONL。GitHub Actions 临时运行环境结束后，案例文件无法通过现有 runtime-data 中转链路持续保存。
+- **影响**：U26 即使在单次运行中生成案例，也不能据此认定案例已跨 workflow 持久化；后续运行可能看不到此前案例，学习历史断裂。
+- **根因**：快照白名单按固定文件名复制，未登记 U26 的正式案例文件。
+- **修复方案**：沿用现有快照流程，仅为 `u26_learning` 增加 `cases.jsonl`；不复制 `test/cases.jsonl`；继续排除 `u08_position_t`；补隔离测试，并接入现有 PR 测试 workflow 的路径触发。
+- **验证边界**：本条登记的是已复核根因与修复候选。只有新增测试在PR精确HEAD通过，且后续 runtime-data 实际回读存在正式案例文件，才能分别标记代码测试通过、生产跨workflow持久化通过。
+- **防复发**：新增任何单元生产侧文件时，必须同步检查 snapshot allowlist、测试/私有数据排除边界、restore/save 两端以及跨workflow回读；不能仅验证单次本地文件存在。
+
+
+### E-106验证补充（2026-12-24）
+
+PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53/53通过，隔离持久化测试1/1通过。生产runtime-data尚无正式cases.jsonl，跨workflow生产回读仍待真实案例产生后验证。
+
+
+### E-106最新验证补充（2026-12-24）
+- PR #62已同步main，merge commit/当前HEAD d80fa4634137d05e0d17d3f457d61f96b2ab0a08。
+- Run 51579264133 / Job 159416941862 SUCCESS；日志确认53 tests OK，其中test_u26_production_cases_are_staged_but_private_and_test_data_are_not通过。
+- PR #62 mergeable=true、未合并；生产runtime-data仍无正式cases.jsonl，必须等真实U26案例产生后跨workflow回读。
+
+- 文档同步HEAD b08ceff04879680e0a85993a03f5415cfea8048b：Run 51579473764 / Job 159417650459 SUCCESS，53 tests OK；快照隔离测试通过。
