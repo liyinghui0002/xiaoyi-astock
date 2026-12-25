@@ -199,3 +199,11 @@ main ci/run_group.py catchup_plan()明确auction补跑窗口为09:20–09:40。0
 - 首要：U28自然prelayout生产receipt与U26 cases.jsonl/restore闭环；不手动替代自然schedule。
 - 并行：#76–#79按依赖顺序完成独立Review和生产验收准备；#78取得科创板/深市同时间样本；#42/#56父子分支按当前main重核。
 - 全局学习：以ai-cloud-workstation当前main `5dc0ac3bf0de3d886be9a0e222620332af6e3414`为准，canonical task index仍是12-24快照且inventory_complete=false；PR #105/#114为旧候选，优先审查当前#137/#139/#150/#151的依赖和最新SHA。
+
+
+## 2026-12-25 16:35｜供应商单位契约审查经验
+
+- 复核PR #78发现source adapter将Tencent minute/query原始累计量/累计额直接输出，未附单位元数据；消费者U13对所有证券固定乘100计算VWAP。
+- 单样本价量自洽只能支持该证券/该时点假设，不能证明全市场单位契约。偏差阈值是异常检测，不是单位验证；单位未知必须保留UNKNOWN，不能靠阈值自动推断。
+- 后续供应商审查应分开验证volume与amount单位、市场/证券类型、原始响应时间、fact_date和字段版本；跨板块同时间正例与单位不一致/缺字段负例应成对覆盖。
+- 已将具体发现和最小修复建议写入PR #78评论；本轮只审查，不改供应商代码、阈值或交易策略。
