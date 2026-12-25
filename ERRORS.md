@@ -602,3 +602,17 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - **刷新分支首轮失败复盘**：Run 51823739873 / Job 160216436275有8项错误，仍是_snapshot._stage()内局部from datetime import date遮蔽模块级date；已删除该局部导入，所有快照阶段测试恢复。
 - **当前验证**：override-aware代码/测试HEAD `e378aa0c1ad3d2030c4919a9ce6b5b3d82c16b0a`，Run `51823848233` / Job `160216779112` SUCCESS，217 tests / OK；PR #118已合并main（merge `9fe93d02fa8c2c34e2ad773f29f2f5aa7766befd`）；旧PR #117关闭未合并。PR #117已关闭，不作为合并候选。自然runtime-data save/restore回读仍待验证。
 - **防复发**：审计证据保留窗口必须与市场交易日口径一致；日历未知时宁可多保留，不得把未知当成可安全删除。
+
+
+## E-123｜公开runtime-data/Actions artifact保留原始CI异常正文（2026-12-26）
+- **现象**：ci/run_group.py异常回执包含原始error/cleanup_error文本；原snapshot复制ci_*.json到公开runtime-data，scheduled-run artifact也上传raw日志。异常字符串可能包含URL query、临时路径或其他敏感文本；14交易日保留会扩大暴露窗口。
+- **根因**：快照与artifact按文件原样复制，没有在公开持久化边界执行字段白名单。
+- **修复**：snapshot写入前对回执做allowlist净化，只保留watchdog和审计所需元数据；原始异常正文不落runtime-data。Actions artifact只上传净化后的governance-observation.json，不上传raw ci_*.json。U08 receipt行被排除。
+- **首轮失败复盘**：Run `51826184903` / Job `160224189249`有1项失败，原因是JSON写入尾部把换行转义了两次，落盘出现字面\\n导致Extra data；已改为真实换行。
+- **验证**：功能/测试HEAD `eba10d975498c54f98a4a8c686f904005e0db26e`的Run `51826455677` / Job `160225050842`与Run `51826484457` / Job `160225142573`均SUCCESS，243 tests / OK。既有runtime-data分支历史提交未做破坏性改写，未来自然save会写入净化快照。
+
+## E-124｜G2治理摘要只读取当日回执，缺少滚动跨日账本（2026-12-26）
+- **现象**：governance_summary._receipts按started_at只匹配today；即使runtime-data保留14交易日，观测摘要仍只展示当天组/单元状态。
+- **根因**：摘要消费端未使用runtime-data滚动回执保留窗口。
+- **修复**：读取ci.snapshot._receipt_retention_cutoff确定窗口，聚合14交易日及其间日历日回执，输出window_start/end、daily_status_counts、group_status_counts、unit_status_counts和recurrence_counts；历史run_id未知时明确UNKNOWN，不借用当前workflow id冒充。
+- **验证**：同一精确HEAD `eba10d975498c54f98a4a8c686f904005e0db26e`的两次Actions Run `51826455677`、`51826484457`均243 tests / OK；新增跨日/周末/过期/test模式/历史run_id不误归属测试。

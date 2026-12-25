@@ -76,3 +76,11 @@
 - worker运行期间若窗口关闭，当前消息必须退回queued、不写失败attempt、不切换fallback；不能在15:00后继续发送下一条。
 - U27简报生成/数据采集/测试与通知发送分离；静默窗口不能阻断简报或其他单元运行。
 - 任何真实通知schedule、Secret、仓库变量、收件范围或外部触发器均须Owner单独批准；default-off不等于已获准合并生产cron。
+
+
+## 公共CI回执持久化安全规则（2026-12-26）
+
+- runtime-data为公开持久化边界；CI回执必须先按字段白名单净化，再写入快照。禁止原样复制error/cleanup_error正文、URL query/token、绝对路径、任意嵌套payload或U08 receipt。
+- 仅保留watchdog和审计需要的状态、时间、组/单元/run_id、coverage、consumed_fact_ids、error_present/type/frame等字段。
+- scheduled-run artifact只上传净化后的治理摘要，不上传raw ci_*.json；治理观察步骤必须continue-on-error。
+- G2跨日账本必须消费滚动14交易日窗口；历史run_id未知时写UNKNOWN，不得用当前workflow id填充历史记录。

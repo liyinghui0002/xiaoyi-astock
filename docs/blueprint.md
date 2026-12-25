@@ -1316,3 +1316,11 @@ U26在已有推荐案例和后续表现追踪基础上，逐步扩展：
 - 入队、worker、每个provider发送入口均使用统一`core.clock.is_market_notification_window()`；日历unknown/接口异常按静默处理。
 - worker运行中窗口关闭时，消息退回queued，不记录失败attempt、不触发fallback；报告生成不受影响。
 - schedule、Secret、仓库变量、收件范围、外部触发器须Owner单独批准；不得把候选分支或default-off配置描述为已上线。
+
+
+## 二十二、G1/G2只读治理观测与公开回执边界
+
+- G1 manifest从现有注册/分组/日历/调度/workflow/snapshot白名单派生，只观察不修正业务结论；审计warning/error不得成为单元运行门禁。
+- G2从runtime-data滚动14交易日回执重建只读账本，状态按日/分组/单元聚合，错误只保留类别、相对错误帧和recurrence_key；未知历史run_id必须标UNKNOWN。
+- 公开runtime-data仅保留净化回执；原始异常正文、token URL、绝对路径、任意嵌套payload和U08私有行不得持久化或上传artifact。
+- 每个workflow artifact是滚动窗口快照，不是中央可变数据库；不控制单元、不评分、不改阈值、不下单、不外发通知。
