@@ -31,6 +31,18 @@ class TestWeekendGlobalCollection(unittest.TestCase):
         self.assertFalse(run_group.closed_market_protected("premarket", "normal", unknown))
         self.assertFalse(run_group.closed_market_protected("premarket", "test", closed))
 
+    def test_normal_closed_market_global_collect_runs_u15(self):
+        import sys
+        argv = ["run_group.py", "--group", "global_collect", "--mode", "normal"]
+        with patch.object(sys, "argv", argv), \
+             patch.object(run_group, "ensure_dirs"), \
+             patch.object(run_group, "market_context", return_value={"trade_day": False, "trade_day_status": False, "phase": "non_trading"}), \
+             patch.object(run_group, "run_units", return_value=[{"unit_id": "u15_global_review", "status": "success"}]) as run_units, \
+             patch.object(run_group, "_finish"):
+            code = run_group.main()
+        self.assertEqual(code, 0)
+        run_units.assert_called_once_with(["u15_global_review"], "normal", False)
+
     def test_weekend_snapshot_is_saved_in_u15_private_store(self):
         unit = U15GlobalReview.__new__(U15GlobalReview)
         unit.store = _MemoryStore()
