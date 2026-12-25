@@ -73,6 +73,40 @@ jobs:
           if [ "$IN_FORCE" = "true" ]; then FORCE="--force"; fi
           python3 ci/run_group.py --schedule "$EVENT_SCHEDULE" --group "$IN_GROUP" --mode "$MODE" $FORCE
 
+      - name: 生成只读治理观测回执
+        if: always()
+        continue-on-error: true
+        run: python3 ci/governance_summary.py --output "$RUNNER_TEMP/governance-observation.json"
+
+      - name: 发布只读治理观测摘要
+        if: always()
+        continue-on-error: true
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          p = Path(os.environ["RUNNER_TEMP"]) / "governance-observation.json"
+          if not p.exists():
+              print("治理摘要未生成；不影响单元执行或runtime-data回传。")
+              raise SystemExit(0)
+          data = json.loads(p.read_text(encoding="utf-8"))
+          ledger = data.get("receipt_ledger", {})
+          lines = [
+              "## 小艺只读治理观测",
+              f"- 工作流Run：{ledger.get('workflow_run_id', 'UNKNOWN')}",
+              f"- 当日分组回执：{len(ledger.get('runs', []))}",
+              f"- 单元状态：{json.dumps(ledger.get('unit_status_counts', {}), ensure_ascii=False)}",
+              f"- 重复故障键：{len(ledger.get('recurrence_counts', {}))}",
+              f"- 公共事实元数据：{len(data.get('fact_inventory', []))}",
+              f"- U26案例成熟度：{json.dumps(data.get('learning_case_maturity', {}), ensure_ascii=False)}",
+              f"- U27通知outbox：{json.dumps(data.get('notification_outbox', {}), ensure_ascii=False)}",
+              "- 说明：只读观测；不读取U08私有状态，不导出案例/消息正文，不拦截单元。",
+              "",
+          ]
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              f.write("\n".join(lines))
+          PY
+
       - name: 回传运行状态到 runtime-data 分支
         if: always()
         run: python3 ci/snapshot.py save
