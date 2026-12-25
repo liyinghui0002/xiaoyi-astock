@@ -8,6 +8,64 @@ from ci import run_group, snapshot
 
 
 class U28IndependentScheduleTests(unittest.TestCase):
+
+    def test_watchdog_orders_market_fact_producer_before_consumers(self):
+        plans = ["premarket", "daily", "prelayout", "intraday"]
+        uids = run_group.watchdog_unit_order(plans)
+        self.assertEqual(uids[0], "u14_market_feed")
+        self.assertLess(uids.index("u14_market_feed"), uids.index("u28_pre_layout"))
+        self.assertLess(uids.index("u03_old_leader"), uids.index("u16_prewarm"))
+        self.assertLess(uids.index("u01_leader"), uids.index("u16_prewarm"))
+        self.assertEqual(uids[-1], "u16_prewarm")
+        self.assertNotIn("u08_position_t", uids)
+
+    def _market_feed_summary(self, *, data_date="2026-12-23", status="success",
+                             market_status="ok", symbols=5582):
+        return {
+            "mode": "normal",
+            "started_at": "2026-12-23T09:20:00+08:00",
+            "receipts": [{
+                "unit_id": "u14_market_feed",
+                "status": status,
+                "coverage": {
+                    "data_date": data_date,
+                    "market_all": {"status": market_status, "symbols": symbols},
+                },
+            }],
+        }
+
+    def test_watchdog_injects_market_producer_when_daily_consumers_need_fresh_facts(self):
+        uids = run_group.watchdog_unit_order(
+            ["daily", "prelayout"], prior_summaries=[], today="2026-12-23"
+        )
+        self.assertEqual(uids[0], "u14_market_feed")
+        self.assertLess(uids.index("u14_market_feed"), uids.index("u03_old_leader"))
+        self.assertLess(uids.index("u14_market_feed"), uids.index("u28_pre_layout"))
+        self.assertNotIn("u08_position_t", uids)
+
+    def test_watchdog_reuses_complete_same_day_market_feed_without_duplicate_fetch(self):
+        prior = self._market_feed_summary()
+        uids = run_group.watchdog_unit_order(
+            ["daily", "prelayout"], prior_summaries=[prior], today="2026-12-23"
+        )
+        self.assertNotIn("u14_market_feed", uids)
+        self.assertEqual(uids[-1], "u28_pre_layout")
+
+    def test_watchdog_refreshes_stale_or_failed_market_feed(self):
+        stale = self._market_feed_summary(data_date="2026-12-22")
+        failed = self._market_feed_summary(status="failed")
+        for prior in (stale, failed):
+            uids = run_group.watchdog_unit_order(
+                ["daily", "prelayout"], prior_summaries=[prior], today="2026-12-23"
+            )
+            self.assertEqual(uids[0], "u14_market_feed")
+
+    def test_watchdog_does_not_inject_market_producer_for_unrelated_groups(self):
+        uids = run_group.watchdog_unit_order(
+            ["weekly"], prior_summaries=[], today="2026-12-23"
+        )
+        self.assertNotIn("u14_market_feed", uids)
+
     def test_u28_has_its_own_group_and_is_in_all(self):
         self.assertEqual(run_group.GROUPS["prelayout"], ["u28_pre_layout"])
         self.assertIn("u28_pre_layout", run_group.GROUPS["all"])

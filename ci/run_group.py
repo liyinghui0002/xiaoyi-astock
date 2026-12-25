@@ -104,6 +104,34 @@ def _prelayout_observation_complete(summary: dict, today: str) -> bool:
     )
 
 
+def _group_observation_complete(summary: dict, group: str) -> bool:
+    """普通分组必须逐单元核验终态；workflow/分组回执存在不等于全部完成。
+
+    success/skipped 是已完成的终态尝试；failed/not_implemented/partial、
+    缺少单元回执或异常字段均不能抑制 watchdog 补跑。U28继续使用更严格的
+    全市场快照数据完成判定。
+    """
+    if group == "prelayout":
+        started = str(summary.get("started_at", ""))
+        return _prelayout_observation_complete(summary, started[:10])
+    if summary.get("mode") != "normal":
+        return False
+    expected = [uid for uid in GROUPS.get(group, []) if uid not in PRIVATE_NEVER_CI]
+    if not expected:
+        return False
+    receipts = {
+        r.get("unit_id"): r
+        for r in (summary.get("receipts") or [])
+        if isinstance(r, dict) and r.get("unit_id")
+    }
+    terminal = {"success", "skipped"}
+    for uid in expected:
+        receipt = receipts.get(uid)
+        if not receipt or receipt.get("status") not in terminal or receipt.get("error"):
+            return False
+    return True
+
+
 def catchup_plan(now=None) -> list[str]:
     """watchdog 兑底：按调度表返回“截至现在今天应跑但未跑/需要刷新”的组。
 
@@ -123,17 +151,27 @@ def catchup_plan(now=None) -> list[str]:
         ts = str(d.get("finished_at") or d.get("started_at") or "")
         if not ts[11:16]:
             continue
-        if g == "prelayout" and _prelayout_observation_complete(d, today):
-            if g not in ran or ts[11:16] > ran[g]:
-                ran[g] = ts[11:16]
-        elif g == "watchdog" and "prelayout" in (d.get("catchup_plan") or []):
-            # watchdog补跑的结果也必须计入prelayout完成记录，避免每小时重复跑。
+        if g == "watchdog":
+            # watchdog可能一次补多个组；逐组核验对应单元回执，
+            # 成功组不重复跑，失败/缺失组仍可补跑。
+            for planned_group in (d.get("catchup_plan") or []):
+                complete = (
+                    _prelayout_observation_complete(d, today)
+                    if planned_group == "prelayout"
+                    else _group_observation_complete(d, planned_group)
+                )
+                if complete and (
+                    planned_group not in ran or ts[11:16] > ran[planned_group]
+                ):
+                    ran[planned_group] = ts[11:16]
+        elif g == "prelayout":
             if _prelayout_observation_complete(d, today):
-                if "prelayout" not in ran or ts[11:16] > ran["prelayout"]:
-                    ran["prelayout"] = ts[11:16]
-        elif g and g != "prelayout" and g != "watchdog":
-            if g not in ran or ts[11:16] > ran[g]:
-                ran[g] = ts[11:16]
+                if g not in ran or ts[11:16] > ran[g]:
+                    ran[g] = ts[11:16]
+        elif g:
+            if _group_observation_complete(d, g):
+                if g not in ran or ts[11:16] > ran[g]:
+                    ran[g] = ts[11:16]
 
     def _last(g: str) -> str:
         return ran.get(g, "")
@@ -176,6 +214,55 @@ def resolve_group(schedule: str | None, group: str | None) -> str:
     if schedule.strip() == "35 1,2,3,5,6 * * 1-5" and now_sh().hour >= 14:
         return "close"
     return g
+
+
+def _market_feed_observation_complete(summary: dict, today: str) -> bool:
+    """A prior U14 receipt is reusable only when it contains a same-day complete market snapshot."""
+    if summary.get("mode") != "normal" or not str(summary.get("started_at", "")).startswith(today):
+        return False
+    receipts = summary.get("receipts") or []
+    unit = next((r for r in receipts if r.get("unit_id") == "u14_market_feed"), None)
+    if not unit or unit.get("status") != "success":
+        return False
+    coverage = unit.get("coverage") or {}
+    market = coverage.get("market_all") or {}
+    try:
+        symbols = int(market.get("symbols") or 0)
+    except (TypeError, ValueError):
+        return False
+    return (
+        coverage.get("data_date") == today
+        and market.get("status") == "ok"
+        and symbols > 0
+    )
+
+
+def watchdog_unit_order(
+    plans: list[str],
+    prior_summaries: list[dict] | None = None,
+    today: str | None = None,
+) -> list[str]:
+    """Order catch-up by data supply, without making producer success a cross-unit gate.
+
+    If daily/prelayout consumers need current market facts and no complete same-day
+    U14 receipt exists, schedule U14 as a best-effort producer even when its normal
+    group is absent from the catch-up plan. Later units still run if U14 fails.
+    """
+    today = today or now_sh().strftime("%Y-%m-%d")
+    uids = list(dict.fromkeys(uid for group in plans for uid in GROUPS.get(group, [])))
+    uids = [uid for uid in uids if uid not in PRIVATE_NEVER_CI]
+    needs_market_facts = bool({"daily", "prelayout"} & set(plans))
+    has_fresh_market_feed = any(
+        _market_feed_observation_complete(summary, today)
+        for summary in (prior_summaries or [])
+    )
+    if needs_market_facts and "u14_market_feed" not in uids and not has_fresh_market_feed:
+        uids.insert(0, "u14_market_feed")
+    first = [uid for uid in ("u14_market_feed",) if uid in uids]
+    last = [uid for uid in ("u28_pre_layout", "u16_prewarm") if uid in uids]
+    deferred = set(first + last)
+    middle = [uid for uid in uids if uid not in deferred]
+    return first + middle + last
 
 
 def run_units(uids: list[str], mode: str, force: bool) -> list[dict]:
@@ -241,8 +328,9 @@ def main() -> int:
                        "private_excluded": [], "receipts": []}
             _finish(summary)
             return 0
-        uids = list(dict.fromkeys(uid for g in plans for uid in GROUPS.get(g, [])))
-        uids = [u for u in uids if u not in PRIVATE_NEVER_CI]
+        today = now_sh().strftime("%Y-%m-%d")
+        prior_summaries = _today_group_receipts(today)
+        uids = watchdog_unit_order(plans, prior_summaries=prior_summaries, today=today)
         summary = {"group": "watchdog", "mode": args.mode, "started_at": now_iso(),
                    "phase": trading_phase(), "trade_day": is_trade_day(),
                    "catchup_plan": plans, "private_excluded": [], "receipts": []}
