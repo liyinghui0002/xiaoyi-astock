@@ -179,3 +179,12 @@
 - 当前PR #122最新分支HEAD以GitHub回读为准；截至本条写入前，PR基于main 38 ahead / 0 behind，尚未合并。
 - 不改生产cron、Secret、Runner权限、通知配置、策略参数、交易决策或U08私有数据；未执行真实行情烟测；PR #121/#122均未合并。
 - 沙箱/单元测试通过只证明精确候选HEAD；calendar watcher真实自然schedule、live smoke真实市场源质量、生产runtime-data自然回读仍分别独立验收。
+
+
+## 2026-12-26｜Watchdog反向时序与重复回执二次审查
+
+- 对PR #122的候选`catchup_plan()`做反向时序审查后，发现初版仍存在false-green：较早complete后若较晚attempt失败，`ran`只保留较早成功；此外重复unit_id会被dict comprehension后值覆盖。
+- 已在唯一整合分支修正：按每个group最新attempt记录complete/failed；最新失败/不完整覆盖旧成功，后续最新成功可解除；重复unit_id直接判不完整。
+- 新增测试：`test_latest_incomplete_attempt_supersedes_earlier_complete_group`、`test_duplicate_unit_receipts_cannot_hide_a_failed_receipt`。
+- 最新watchdog代码/测试HEAD `7408ad3d10faaa9e874f2068323dad87011eea64`，精确HEAD CI待回执。之前259/259、261/261分别属于旧HEAD，不能继承。
+- 这次是对既有候选的二次修复，不另开分支/PR；AGENTS、ERRORS、PROGRESS、README、蓝图均已同步最新尝试语义。生产cron/Secret/权限/策略/U08均未改。
