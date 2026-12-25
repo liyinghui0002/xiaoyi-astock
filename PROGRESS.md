@@ -689,3 +689,21 @@
 - **main合并提交**：`57c056cda7832fe6fb3a9f54957cc0026d727194`，GitHub返回merged=true。
 - **业务边界**：U13为供应商分类估算，不是真实机构/主力账户净流；缺失交易日保持UNKNOWN。U14逐股日K轮转不等于全市场历史横截面完整；分钟线、复权、ST/停复牌和完整universe仍有缺口。VWAP异常值标记proxy_outlier，不猜测成交量单位。
 - **生产边界**：CI通过不代表供应商长期可用、全市场覆盖或生产数据持续性已验收；不改策略评分/买卖决策/调度/Secret/通知/U08私有数据。
+
+
+
+---
+
+## G3事实身份/消费血缘当前main追平候选｜2026-12-25
+
+- 从当前main `9e456c458e20e2417fabc6244d5cd32302fb9c8e`新建分支 `gpt/g3-fact-lineage-current-main-20261225`，移植旧#70的fact_id/fact_version、消费追踪、UnitBase回执和错误帧元数据；`ci/run_group.py`以P0 #76代码为基底，合并consumed_facts/error_type/error_frame字段。
+- 保留ReplayContext as-of消费追踪；历史旧事实仅内存派生身份，不批量改写；回执不含事实payload/私有状态；观测缺口不升级中央门禁。
+- 旧#70的精确Run 51583339740 / Job 159430558816（60 tests）仅作历史证据，新分支待精确HEAD CI。
+- `docs/blueprint.md`与U13/U14候选#78存在同文件更新，先不覆盖，后续统一合并G3契约，避免并行文档丢失。
+- 状态：`branch_candidate`；未合并、未生产验收。详见 `docs/self_learning/2026-12-25-g3-current-main-refresh.md`。
+
+
+### G3事实身份/消费回执精确CI回执｜2026-12-25
+- 代码/测试HEAD：`87ae96cdb76c0111391cb10bd0e9538d59a1c623`；Actions Run `51691876791` / Job `159792021157` SUCCESS，日志回读 `Ran 60 tests`，无FAILED，check-run head_sha精确匹配。
+- 此CI覆盖fact_id/fact_version、重复读取去重、ReplayContext消费追踪、UnitBase/run_group回执、错误帧脱敏及P0 afterhours检查。
+- 仍待独立Review、与U13/U14蓝图文档合并、生产facts/consumed_facts回执验证；不把分支CI等同生产血缘闭环。
