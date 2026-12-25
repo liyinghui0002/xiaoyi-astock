@@ -578,3 +578,9 @@
 - 根因：目标分支原有 `ci/receipt_progress.py` 已存在，初次迁移误按新增文件处理，导致旧文件未被覆盖；并非测试本身或U26快照代码失败。
 - 已改为按现有文件Blob SHA更新为严格布尔实现（源Blob `916bc220a1ef24edb8bfb413d5c079bad78630b9`），并同步更新学习规则；新增 workflow 注释触发当前合并分支重新执行CI。
 - 状态仍为 `branch_candidate`，待重新运行后的精确HEAD CI；失败Run保留，不删除、不覆盖历史。
+
+
+### U26快照 + OPS-RECEIPT-001合并候选精确CI回执｜2026-12-25
+- 修复迁移遗漏：严格布尔实现已写入既有 `ci/receipt_progress.py`，并回读确认；旧失败Run `51690949372` / Job `159788968397`保留为根因证据（60 tests / 7 failures）。
+- 修复后精确HEAD `2f7361fce0a5b0206c4eda4ddf13466f59a6968f`：Run `51691083108` / Job `159789402749` SUCCESS，日志回读 `Ran 60 tests`，未出现FAILED。
+- 当前仍是候选分支，缺独立Review与生产U26正式cases.jsonl跨workflow恢复回执；不把CI成功写成生产验收。
