@@ -45,6 +45,13 @@ on:
       - "tests/test_eastmoney_stock_moneyflow.py"
       - "tests/test_fetch_json_isolation.py"
       - "tests/test_unit_evidence_staging.py"
+      - "tests/test_calendar_clock.py"
+      - "tests/test_calendar_watch.py"
+      - "tests/test_weekend_global_collection.py"
+      - "units/u15_global_review.py"
+      - "units/u27_display.py"
+      - "data/calendar/**"
+      - ".github/workflows/market-calendar-watch.yml"
       - ".github/workflows/test-pre-layout.yml"
 
 permissions:
