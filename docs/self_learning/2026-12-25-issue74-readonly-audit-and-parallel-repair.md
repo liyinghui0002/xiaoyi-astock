@@ -387,3 +387,10 @@ U26 latest输出仍有15个案例统计，但正式`data/units/u26_learning/case
 - 四条代码PR均Open/未合并；Review API只有作者本人COMMENTED，无独立APPROVED。候选CI不等于main上线或生产回执。
 - #152 HEAD `862438c1207f25a1c5dce8ba7b3d113920c7e820`：Runs `51763317427`/`51763317400`，Jobs `160023370215`/`160023370055`；#154 HEAD `3503da1c2c49f5e9580382ebbb06a69db39d5752`：Run `51763259806` / Job `160023200365`。本轮Job steps均为空，日志下载返回BlobNotFound；无有效Runner/测试回执，分类PRE_RUNNER_UNKNOWN / TESTS_NOT_RUN / ROOT_CAUSE_UNKNOWN。旧HEAD结果不移植为新HEAD通过。
 - 依赖顺序#76→#77→#78→#79；不合并、不改生产代码/调度/策略/Secret/权限/通知、不访问U08。等待自然afterhours、U26 cases/restore、跨板块样本及独立Review不阻塞其他READY任务。
+
+## 2026-12-25 18:57 +08｜main历史前进复核（避免无意义rebase）
+
+- main从上一轮基线`d144bfd71369099460d3bd0bdf15070fc773aac2`前进到`60d4f51fe740f12debdd6a95a0da74f79740cced`。新增4条提交为两次`docs: sync exact PR review and runner receipts`及两次`revert: restore main after misplaced documentation sync`。
+- GitHub compare `d144bfd...60d4f51`结果ahead=4、behind=0、files=[]：这4条历史提交净效果不改变仓库树。故#76/#77/#78/#79显示behind=4属于历史分叉，不是文件差异；当前PR相对新main分别ahead 33/32/25/27、behind均4。#75文档PR ahead 191、behind4。
+- 不为追平这4条无净文件变化的历史提交而rebase/改写四条候选分支；保持原定依赖集成顺序，集成前再检查精确文件差异和CI。
+- 18:56 +08核对预约自动化仍active，next=19:07 +08，尚无last_run/latest_result。自然schedule最新仍17:17 U28 prelayout；runtime-data仍为`930048a99ba263db0087b4a24e10429717968d7f`，U26目录仍只有state.sqlite。
