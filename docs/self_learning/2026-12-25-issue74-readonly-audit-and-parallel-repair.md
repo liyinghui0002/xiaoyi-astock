@@ -610,3 +610,26 @@ PR #75–#79均Open/未合并；#76–#79精确HEAD单测通过，#75当前HEAD�
 - #76–#79精确HEAD仍分别为 `8ed7fbd08d8e2adbb924606fb374383a910bdef6`、`31cdf2481378c2fe67e2b9ae6c8a981835bb8fbf`、`5774663b33c50f2f71fb90dbdf642e03a1d7ab72`、`b5c25410491ae70e03e0c6e0407be3e704ed5c08`；对应Run/Job分别为 `51772715570/160053679722`（80 tests）、`51769931907/160044591214`（68）、`51771912606/160051045998`（89）、`51772978882/160054545950`（83），日志均显示OK。四条仍Open/未合并；Review仅COMMENTED，无APPROVED，不能当作独立批准。
 - GPT PR #154当前HEAD `05782facca5e1c4b8efbaa844296457c7df86c50`。复用公共只读Runner Run `51777774023` / Job `160069858715`，只读checkout该SHA；日志显示SOURCE_SHA=EXPECTED_SHA，Python测试22+13+8=43项通过。私仓原生Actions Run `51777426142` / Job `160068715154` failure、steps=null、日志BlobNotFound，归类PRE_RUNNER_UNKNOWN/TESTS_NOT_RUN，不覆盖公共Runner的精确SHA测试回执。PR仍Draft/Open、Review COMMENTED、未合并；不是平台runtime hook或生产接入。
 - 本轮未dispatch/rerun/cancel、未合并/rebase、未改生产cron/策略/Secret/权限/通知/runtime-data，未访问U08。下一checkpoint只读观察下一自然schedule/afterhours业务回执，并在cases.jsonl首次生成后再等待下一独立workflow验证restore；等待不阻塞PR独立审查与文档工作。
+
+
+## 2026-12-25 19:49 +08｜第二次只读回读（19:07与19:47自然watchdog）
+
+### 本轮新增事实
+- 重新从GitHub Actions API读取当日 `event=schedule` 历史（76条总记录，按创建时间倒序）；最新自然Run仍为 `51761559724`，创建于17:16:49 +08（09:16:49Z）。19:07（11:07Z）及19:47（11:47Z）均无schedule Run；因此两时点均无可对应的run/job/steps/logs，也不能将其标记为failed或skipped。19:47回读时仍未观察到新触发。
+- 重新读取最近watchdog Run `51744383227` / Job `159962502405`：Job completed/success，steps 1–9全部completed/success；日志内业务回执显示catchup_plan为[daily, close]，实际包含U14/U21成功回执，没有U22/U23/U26/U27。该Run发生在15:04–15:06 +08，早于afterhours补跑窗口，不是19:07/19:47对应运行。
+- 重新读取最近自然Run `51761559724` / Job `160017743166`：completed/success，steps 1–9全部成功；日志确认group=prelayout、U28成功，phase=afterhours仅为时钟阶段，不是afterhours组。save日志将165个文件写入runtime-data HEAD `930048a99ba263db0087b4a24e10429717968d7f`。
+- 重新读取runtime-data五个latest：U14 2026-12-25 16:02:57（data_date=12-25）；U22/U23 仍为12-24 22:48:47；U26/U27仍为12-24 22:48:52。runtime-data树中U26正式目录仅有state.sqlite，无 `data/units/u26_learning/cases.jsonl`（内容API 404）。main `ci/snapshot.py` 当前stage白名单仍仅复制state.sqlite/config.json；未包含cases.jsonl。故正式生成和snapshot保存均无证据，独立workflow restore尚不可验收。
+- PR #75当前HEAD为 `131a61d3ec27e593edab0a2f897d2d4643458f3d`，Open/未合并；本轮回读的PROGRESS及本学习文档已含本次前序19:47检查记录。#76–#79当前HEAD分别为 `8ed7fbd08d8e2adbb924606fb374383a910bdef6`、`31cdf2481378c2fe67e2b9ae6c8a981835bb8fbf`、`5774663b33c50f2f71fb90dbdf642e03a1d7ab72`、`b5c25410491ae70e03e0c6e0407be3e704ed5c08`；对应精确HEAD unit-tests Run分别为 `51772715570`、`51769931907`、`51771912606`、`51772978882`，均completed/success。
+- Review API回读：#75无Review；#76–#79各有一条COMMENTED，作者均为仓库Owner账号 `liyinghui0002`，属于Owner自己的审查意见，不是独立Reviewer批准；没有APPROVED。PR #75–#79均Open/未合并。#76意见要求澄清U14与四个close-cycle消费者验收边界；#77意见要求防U26 cases.jsonl符号链接逃逸；#78意见要求禁止CNY与未验证单位跨源混合聚合；#79意见要求构造/close异常结构化归一化。这些COMMENT均为待处理审查意见，不视为修复完成。
+
+### 推断与边界
+- 19:07和19:47均没有run对象，故没有这两个时点的实际catchup_plan。依据main既有cron/SCHEDULE_MAP与catchup_plan源码，15:10–23:59且当天无afterhours receipt时应计划afterhours，成员为U14/U22/U23/U26/U27；这仍是代码推断，不是执行证据。
+- schedule事件缺失根因继续标记 `SCHEDULE_EVENT_NOT_OBSERVED / ROOT_CAUSE_UNKNOWN`。当前证据无法区分未生成、平台延迟或丢弃；GitHub官方文档只说明高负载时schedule可能延迟/丢弃，不证明本次具体根因。
+- 生产afterhours未闭合；U26生产案例生成→snapshot保存→后续独立workflow restore三段均未闭合。PR精确HEAD CI成功只证明分支测试通过，不证明生产部署。
+
+### 下一步
+1. 继续只读观察自然schedule；出现run后读取精确run/job/steps/logs/catchup_plan及五单元receipt，不手动dispatch/rerun/cancel。
+2. afterhours需验证U14/U22/U23/U26/U27当日receipt及latest新鲜度；不可用phase=afterhours或workflow success替代。
+3. U26正式cases.jsonl首次生成并进入runtime-data后，再检查时间上更晚的独立workflow restore日志及文件内容/哈希回读。
+4. PR #76–#79先处理上述审查意见，再做独立Reviewer复核；不因CI success或mergeable=true而合并。
+5. 本轮未手动dispatch/rerun/cancel，未合并PR，未改cron/Secret/策略/通知/runtime-data，未访问U08私有数据，未交易。
