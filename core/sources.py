@@ -138,6 +138,8 @@ def market_page(page: int = 1, num: int = 100, node: str = "hs_a",
         f"Market_Center.getHQNodeData?page={page}&num={num}&sort={sort}&asc={asc}&node={node}"
     )
     data = fetch_json(url, headers=SINA_REF)
+    if not isinstance(data, list):
+        raise FetchError(f"bad market-page payload: page={page}, node={node}")
     rows = []
     for r in data or []:
         try:
@@ -176,9 +178,9 @@ BOARD_URLS = {
 
 
 def boards(kind: str = "industry") -> list[dict[str, Any]]:
-    txt = fetch(BOARD_URLS[kind], headers=SINA_REF, encoding="gbk")
-    body = txt.split("=", 1)[1].strip().rstrip(";")
-    payload = json.loads(body)
+    payload = fetch_json(BOARD_URLS[kind], headers=SINA_REF, encoding="gbk")
+    if not isinstance(payload, dict):
+        raise FetchError(f"bad board payload: kind={kind}")
     out = []
     for code, raw in payload.items():
         f = raw.split(",")
@@ -214,6 +216,8 @@ def board_members(node: str, pages: int = 1, num: int = 100) -> list[dict[str, A
 def tencent_minute(symbol: str) -> dict[str, Any]:
     sym = to_sina_symbol(symbol)
     data = fetch_json(f"https://web.ifzq.gtimg.cn/appstock/app/minute/query?code={sym}")
+    if not isinstance(data, dict):
+        raise FetchError(f"bad minute payload: {sym}: expected object")
     try:
         node = data["data"][sym]["data"]
         qt = node.get("qt", {}).get(sym, [])
@@ -225,7 +229,7 @@ def tencent_minute(symbol: str) -> dict[str, Any]:
                 ticks.append({"time": p[0], "price": float(p[1]), "cum_volume": float(p[2]),
                               "cum_amount": float(p[3]) if len(p) > 3 else None})
         return {"symbol": sym, "prev_close": prev_close, "ticks": ticks, "source": "tencent_minute"}
-    except (KeyError, IndexError, ValueError) as e:
+    except (KeyError, IndexError, TypeError, ValueError) as e:
         raise FetchError(f"bad minute payload: {sym}: {e}") from e
 
 
@@ -297,3 +301,192 @@ def _f(v: str) -> float | None:
         return float(v)
     except (TypeError, ValueError):
         return None
+
+# --------------------------------------------------------------- 东方财富日级个股资金流（估算口径）
+EASTMONEY_FLOW_URL = "https://push2his.eastmoney.com/api/qt/stock/fflow/daykline/get"
+EASTMONEY_FLOW_FIELDS = "f51,f52,f53,f54,f55,f56,f57,f58,f59,f60,f61,f62,f63,f64,f65"
+
+
+def to_eastmoney_secid(code: str) -> str:
+    """转换沪深A股代码；北交所映射未核验，明确拒绝猜测。"""
+    value = str(code or "").strip().lower()
+    if value.startswith("sh"):
+        market, value = "1", value[2:]
+    elif value.startswith("sz"):
+        market, value = "0", value[2:]
+    elif value.startswith(("60", "68")):
+        market = "1"
+    elif value.startswith(("00", "001", "002", "003", "30")):
+        market = "0"
+    else:
+        raise ValueError("unsupported_or_unverified_eastmoney_market")
+    if len(value) != 6 or not value.isdigit():
+        raise ValueError("stock_code_must_be_six_digits")
+    return f"{market}.{value}"
+
+
+def eastmoney_stock_moneyflow(code: str, *, limit: int = 120,
+                              as_of: str | None = None) -> list[dict[str, Any]]:
+    """读取沪深个股日级资金流历史；东财分层算法估算，不代表真实主力账户。"""
+    from datetime import datetime
+    from urllib.parse import urlencode
+    from zoneinfo import ZoneInfo
+
+    if not 1 <= int(limit) <= 500:
+        raise ValueError("invalid_moneyflow_limit")
+    canonical = to_sina_symbol(code)
+    secid = to_eastmoney_secid(canonical)
+    cutoff = as_of or datetime.now(ZoneInfo("Asia/Shanghai")).strftime("%Y-%m-%d")
+    try:
+        datetime.strptime(cutoff, "%Y-%m-%d")
+    except ValueError as exc:
+        raise ValueError("invalid_as_of_date") from exc
+    params = {
+        "secid": secid, "klt": "101", "lmt": str(limit),
+        "fields1": "f1,f2,f3,f7", "fields2": EASTMONEY_FLOW_FIELDS,
+        "ut": "b2884a393a59ad64002292a3e90d46a5",
+    }
+    payload = fetch_json(
+        EASTMONEY_FLOW_URL + "?" + urlencode(params),
+        headers={"Referer": "https://data.eastmoney.com/",
+                 "User-Agent": "Mozilla/5.0"}, timeout=6, retries=1,
+    )
+    if not isinstance(payload, dict) or payload.get("rc") not in (0, None):
+        raise FetchError("eastmoney_moneyflow_response_error")
+    data = payload.get("data")
+    if not isinstance(data, dict) or not isinstance(data.get("klines"), list):
+        raise FetchError("eastmoney_moneyflow_payload_missing_klines")
+    out: list[dict[str, Any]] = []
+    for line in data["klines"]:
+        parts = str(line).split(",")
+        if len(parts) < 15:
+            raise FetchError("eastmoney_moneyflow_line_too_short")
+        trade_date = parts[0].strip()
+        try:
+            datetime.strptime(trade_date, "%Y-%m-%d")
+        except ValueError as exc:
+            raise FetchError("eastmoney_moneyflow_invalid_trade_date") from exc
+        if trade_date > cutoff:
+            continue
+        try:
+            values = [float(value) if value not in ("", "-") else None
+                      for value in parts[1:15]]
+        except (TypeError, ValueError) as exc:
+            raise FetchError("eastmoney_moneyflow_invalid_numeric_field") from exc
+        main_net, turnover_amount = values[0], values[12]
+        if main_net is None:
+            raise FetchError("eastmoney_moneyflow_missing_main_net")
+        out.append({
+            "symbol": canonical, "name": data.get("name"),
+            "data_date": trade_date, "trade_date": trade_date,
+            "net_amount": main_net, "turnover_amount": turnover_amount,
+            "main_net": main_net, "small_net": values[1], "mid_net": values[2],
+            "large_net": values[3], "super_net": values[4],
+            "main_net_ratio": values[5], "small_net_ratio": values[6],
+            "mid_net_ratio": values[7], "large_net_ratio": values[8],
+            "super_net_ratio": values[9], "close": values[10],
+            "change_pct": values[11], "amount": turnover_amount, "vendor_extra_f65": values[13],
+            "amount_unit": "CNY", "source": "eastmoney_stock_moneyflow",
+            "vendor": "eastmoney",
+            "flow_definition": "vendor_order_size_classification_estimate",
+            "source_timestamp": trade_date,
+            "source_available_at": trade_date,
+        })
+    return out
+
+
+# --------------------------------------------------------------- 新浪个股资金流排行（当日榜单估算）
+def sina_moneyflow_rank(num: int = 30) -> list[dict[str, Any]]:
+    """新浪当日个股资金流排行；榜单口径，统计方法/单位未充分公开，不作历史净流账本。"""
+    if not 1 <= int(num) <= 100:
+        raise ValueError("invalid_sina_moneyflow_rank_limit")
+    url = ("https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/"
+           f"MoneyFlow.ssl_bkzj_ssggzj?page=1&num={int(num)}")
+    data = fetch_json(url, headers=SINA_REF, timeout=6, retries=1)
+    if not isinstance(data, list):
+        raise FetchError("sina_moneyflow_rank_bad_payload")
+    out: list[dict[str, Any]] = []
+    for row in data:
+        symbol = to_sina_symbol(str(row.get("symbol") or row.get("code") or ""))
+        if not symbol or symbol in ("sz", "sh", "bj"):
+            continue
+        out.append({
+            "symbol": symbol, "name": row.get("name"),
+            "price": _f(row.get("trade")),
+            "net_amount": _f(row.get("netamount")),
+            "in_amount": _f(row.get("inamount")),
+            "out_amount": _f(row.get("outamount")),
+            "r0_net": _f(row.get("r0_net")), "r3_net": _f(row.get("r3_net")),
+            "amount_unit": "provider_native_unverified",
+            "source": "sina_moneyflow_rank",
+            "flow_definition": "sina_rank_estimate_unpublished_methodology",
+        })
+    return out
+
+
+# --------------------------------------------------------------- 新浪个股日级资金流历史（大单/超大单估算）
+def sina_stock_moneyflow_history(code: str, *, limit: int = 120, as_of: str | None = None) -> list[dict[str, Any]]:
+    """新浪个股历史资金流：主力净额按超大单(r0)+大单(r1)计算，保留供应商原始分层字段。"""
+    from datetime import datetime
+    from urllib.parse import urlencode
+    from zoneinfo import ZoneInfo
+
+    if not 1 <= int(limit) <= 500:
+        raise ValueError("invalid_sina_moneyflow_history_limit")
+    cutoff = as_of or datetime.now(ZoneInfo("Asia/Shanghai")).strftime("%Y-%m-%d")
+    try:
+        datetime.strptime(cutoff, "%Y-%m-%d")
+    except ValueError as exc:
+        raise ValueError("invalid_sina_moneyflow_history_as_of") from exc
+    canonical = to_sina_symbol(code)
+    path = ("quotes_service/api/json_v2.php/MoneyFlow.ssl_qsfx_lscjfb?"
+            + urlencode({"page": 1, "num": int(limit), "sort": "opendate",
+                         "asc": 0, "daima": canonical}))
+    data = None
+    last_error = None
+    # Sina's HTTP endpoint is used by established public recorders; HTTPS is a fallback
+    # because TLS handshakes intermittently time out from hosted runners.
+    for scheme in ("http", "https"):
+        try:
+            candidate = fetch_json(f"{scheme}://vip.stock.finance.sina.com.cn/{path}",
+                                   headers=SINA_REF, timeout=6, retries=1)
+            if isinstance(candidate, list):
+                data = candidate
+                break
+            last_error = FetchError("sina_moneyflow_history_bad_payload")
+        except FetchError as exc:
+            last_error = exc
+    if not isinstance(data, list):
+        raise FetchError("sina_moneyflow_history_transport_or_payload_failed") from last_error
+    out: list[dict[str, Any]] = []
+    for item in data:
+        day = str(item.get("opendate") or "")[:10]
+        try:
+            from datetime import datetime
+            datetime.strptime(day, "%Y-%m-%d")
+            if day > cutoff:
+                continue
+            r0_net = float(item.get("r0_net"))
+            r1_net = float(item.get("r1_net"))
+            net_total = float(item.get("netamount"))
+        except (TypeError, ValueError) as exc:
+            raise FetchError("sina_moneyflow_history_invalid_required_fields") from exc
+        out.append({
+            "symbol": canonical, "data_date": day, "trade_date": day,
+            "net_amount": r0_net + r1_net,
+            "net_total_amount": net_total,
+            "turnover_amount": None,
+            "r0_net": r0_net, "r1_net": r1_net,
+            "r2_net": _f(item.get("r2_net")), "r3_net": _f(item.get("r3_net")),
+            "r0": _f(item.get("r0")), "r1": _f(item.get("r1")),
+            "r2": _f(item.get("r2")), "r3": _f(item.get("r3")),
+            "price": _f(item.get("trade")),
+            "change_pct": _f(item.get("changeratio")),
+            "turnover_rate_raw": _f(item.get("turnover")),
+            "net_total_ratio_raw": _f(item.get("ratioamount")),
+            "amount_unit": "provider_native_unverified",
+            "source": "sina_stock_moneyflow_history", "vendor": "sina",
+            "flow_definition": "sina_r0_r1_large_order_net_estimate",
+            "source_timestamp": day, "source_available_at": day,
+        })
+    return out
