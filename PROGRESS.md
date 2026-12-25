@@ -64,7 +64,7 @@
 | U23 | u23_daily_review | 每日策略复盘 | ✅ v2基座完成；PR #66增强待整合 | 只读池；新增多阶段复盘指标候选，需按依赖顺序整合 |
 | U24 | u24_weekly_eval | 每周策略效果评估 | ✅ v2基座完成；PR #66增强待整合 | 按pick_date对齐3/5/10/20/60日效果候选；样本不足不作版本结论 |
 | U25 | u25_monthly_review | 每月复盘与升级研究 | ✅ v2基座完成；PR #66增强待整合 | 规则版本/错误复发分析候选；不自动调权或改策略 |
-| U26 | u26_self_learning | 自我学习与案例知识 | ✅ v2基座完成；PR #77案例持久化/回执驱动候选旧HEAD 60项CI通过，#76合并后分支冲突，需追平复验；生产cases.jsonl恢复待验 | cases.jsonl跨workflow持久化与多状态生命周期候选；正式生产案例恢复仍待验收 |
+| U26 | u26_self_learning | 自我学习与案例知识 | ✅ v2基座完成；PR #77已合并（96项追平后CI通过）；正式cases.jsonl跨workflow生产回读待验 | cases.jsonl跨workflow持久化与多状态生命周期候选；正式生产案例恢复仍待验收 |
 | U27 | u27_notify | 推荐展示与用户通知 | ✅ v2简报完成；PR #67通知outbox待审查/整合 | 默认关闭；未配置Secret、未批准测试前不真实外发；送达须独立回执 |
 | U28 | u28_pre_layout | 低位反复异动与资金预布局观察 | 🧪 独立研究观察（自动入口已启用） | Top80+全市场快照事件队列；独立watch观察箱、candidate中间层、recommend优先复核箱；推荐默认阈值62且非买入信号；本轮新增代码与测试已由PR #37 Actions Run 51193429043验证成功（unit-tests job success）；PR #37已于2026-12-23合并main（squash `bd8abb5f8f6e4a0f39440856b64022f243cc6ba9`）；CI通过，生产真实观察及跨workflow SQLite回读仍待验收；工作日10:25独立cron/watchdog/dispatch已合入main；等待首次生产schedule回执及跨workflow状态回读 |
 
@@ -648,3 +648,13 @@
 - 新增测试确认即使生产 `cases.jsonl` 是0字节，`snapshot._stage`仍会将其放入runtime-data快照，保证“无新案例”状态也可跨workflow保留。
 - PR77精确HEAD `72784b681bfaaee22eec4aa390c25faadf2422e5`：Run `51712289999` / Job `159859057159` SUCCESS，66 tests OK。
 - 生产cases.jsonl由U26 normal模式物化；test模式cases.test.jsonl不进入snapshot；真实runtime-data生产文件仍待下一次自然workflow回读。
+
+
+---
+
+## PR #77｜U26案例持久化与回执驱动已合并（2026-12-25）
+
+- **合并凭证**：PR #77追平当前main后形成双亲提交 `b0fada58141de0e8885860d07902ee103535a41c`；Actions Run `51784604780` / Job `160091723886` SUCCESS，日志回读 `Ran 96 tests` / `OK`；GitHub回报mergeable=true。
+- **main合并提交**：`9daf4b56eee4495f8809d3a8d62ad3cdfa94f493`，GitHub返回merged=true。
+- **落地内容**：U26生产 `cases.jsonl` 纳入runtime-data快照；test模式隔离为 `cases.test.jsonl`；快照拒绝符号链接越界，继续排除U08私有目录；OPS-RECEIPT-001要求严格boolean、next_action以及等待态next_check/fallback_route。
+- **验证边界**：96项CI覆盖代码与临时保存/恢复测试；真实生产runtime-data出现正式cases.jsonl并在下一workflow恢复，仍待自然运行回执。未手工写生产runtime-data。
