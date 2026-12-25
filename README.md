@@ -554,3 +554,11 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - main当前`ci/run_group.py`明确afterhours组成员为U14/U22/U23/U26/U27；`scheduled-run.yml`的schedule事件由EVENT_SCHEDULE映射组，workflow_dispatch的group默认值afterhours不能反推schedule事件组。最新Actions schedule Run仍为51761559724（北京时间17:16:49创建），job日志group=prelayout、phase=afterhours，只运行U28；截至19:19:57 +08没有新watchdog或afterhours自然Run。
 - #77候选分支的U26实现会在无新案例时先touch正式cases.jsonl；snapshot.py白名单显式包含该文件，排除测试文件与U08私有数据。候选测试覆盖save→独立clone/restore、空文件、测试文件隔离及symlink隔离；但这些仅为候选分支单测，不是生产真实闭环。
 - 结论：T1生产cases.jsonl生成、runtime-data快照保存、下一独立Workflow restore三步仍未验证；T3真实afterhours验收仍WAITING。预约19:27 +08复核保持启用，等待自然Run，不手动dispatch。
+
+
+## 2026-12-25｜T1主线与#77候选差异根因定位
+
+- 直接比较main与#77候选文件：main的`units/u26_learning.py`在`new_cases`为空时直接返回skipped，不创建cases.jsonl；只有存在新案例时才以append方式打开文件。main的`ci/snapshot.py`仅复制每个单元的state.sqlite/config.json，没有U26案例文件白名单。
+- #77候选在U26增加按运行mode分离的`cases.jsonl/cases.test.jsonl`，并在分析开始时创建对应文件，即使无新案例也会留下空正式文件；snapshot增加U26正式cases.jsonl allowlist，并拒绝单元目录/文件symlink逃逸，排除测试文件与U08私有数据。
+- 因此当前生产runtime-data缺少cases.jsonl与main代码机制一致，是可由#77候选修复的明确缺口，不是仅凭runtime-data缺文件推断运行故障。候选分支尚未合并部署，所以生产现状仍保持原样。
+- 候选测试证明本地模拟save→独立clone/restore的文件保留路径；尚缺生产自然afterhours执行、实际snapshot commit包含该文件、下一独立workflow restore后的文件内容/哈希回读三个运行证据。T1不能提前关闭。
