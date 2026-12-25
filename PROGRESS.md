@@ -566,3 +566,9 @@
 - 保留VWAP proxy_outlier护栏；单位假设未最终验证，不自动猜测修正。
 - 旧#63 ERRORS中的E-56至E-59/E-107与当前E-55/E-56存在编号冲突；本分支不复制旧ERRORS，待Owner统一编号后再落账。详见 `docs/self_learning/2026-12-25-u13-u14-current-main-refresh.md`。
 - 旧#63精确Run 51577189054 / Job 159410008785（75 tests）仅作历史证据；本分支尚待新HEAD CI。状态：`branch_candidate`。
+
+
+### U13/U14当前main刷新精确CI回执｜2026-12-25
+- 代码/测试HEAD：`5b0f2a6ca190d4fb34030b85a09c9a21dd68bf81`；Actions Run `51691642217` / Job `159791241585` SUCCESS，日志回读 `Ran 75 tests`，未出现FAILED，check-run head_sha精确匹配。
+- 该测试覆盖U13资金事实/窗口、U14逐股日K、VWAP proxy_outlier、P0 sources schema guards和现有回放测试。
+- 仍待独立Review与生产覆盖/供应商长期可用性验收；不把研究回补写成历史系统当时已消费。
