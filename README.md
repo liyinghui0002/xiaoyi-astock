@@ -316,3 +316,11 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - U28预约 `6b2e2f83e3088191bf412ebeebc2ce78`：is_enabled=true、schedule_status=active、next_run_time=2026-12-28 10:40 Asia/Taipei、last_run=null。
 - U26预约 `6b2e2f89cfdc81918efde2be04a4ca00`：is_enabled=true、schedule_status=active、next_run_time=2026-12-28 15:25 Asia/Taipei、last_run=null。
 - 两项均为只读回执复核，不会手动dispatch或写生产数据；缺回执时记录WAITING_RECEIPT与fallback_route，继续其他无依赖任务。它们是预约检查，不是U28/U26业务已经运行的证据。
+
+
+## 2026-12-25 17:22｜运行状态与下一检查点
+
+- 当前main HEAD：`ec060450250005370177082320fd5dcf0b1a784f`。维修PR #76–#79保持Open/mergeable/未合并；精确merge-ref测试76/66/76/76通过，正式Review仍待处理。
+- U28自然prelayout Run 51761559724成功：写入68条（watch37/candidate19/recommend12），80只K线成功，5584行全市场快照已保存，状态warming_up，基线未成熟。
+- U26自然afterhours尚无当日receipt；runtime-data commit 31eb08a755753fca1415b769d0fecd579052e31b含U26 state.sqlite/latest/events但不含生产cases.jsonl，latest仍为2026-12-24。PR #77已实现候选修复并有66项测试通过，尚未合并。
+- 17:47 Asia/Taipei预约只读复核U26自然afterhours/快照；不手动触发生产运行。等待不阻塞其他维修与自学习推进。
