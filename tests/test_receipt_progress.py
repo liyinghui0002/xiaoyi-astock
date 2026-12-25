@@ -42,7 +42,10 @@ class ReceiptProgressTests(unittest.TestCase):
                             for x in result["independent_work"]))
 
     def test_safety_boundaries_are_explicit(self):
-        safety = decide({"receipt_id": "safe", "acceptance_met": False})["safety"]
+        safety = decide({"receipt_id": "safe", "acceptance_met": False,
+                         "next_action": "continue another task",
+                         "next_check": "next receipt",
+                         "fallback_route": "inspect independent PR"})["safety"]
         self.assertEqual(safety, {
             "auto_merge": False,
             "production_config_changes": False,
@@ -74,6 +77,9 @@ class ReceiptProgressTests(unittest.TestCase):
     def test_independent_tasks_must_be_a_list(self):
         with self.assertRaisesRegex(ValueError, "must be a list"):
             decide({"receipt_id": "bad-shape", "acceptance_met": False,
+                    "next_action": "continue another task",
+                    "next_check": "next receipt",
+                    "fallback_route": "inspect independent PR",
                     "independent_tasks": "do not block"})
 
     def test_cli_reads_receipt_and_emits_json(self):
