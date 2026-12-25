@@ -70,6 +70,9 @@ def audit_consistency(
         add("GROUP_REFERENCES_UNREGISTERED_UNIT", "error", ", ".join(unknown_group_ids))
     if ungrouped_ids:
         add("REGISTERED_UNIT_WITHOUT_GROUP", "error", ", ".join(ungrouped_ids))
+    private_in_groups = sorted(grouped_ids & snapshot_excluded)
+    if private_in_groups:
+        add("PRIVATE_UNIT_REGISTERED_IN_PUBLIC_GROUP", "error", ", ".join(private_in_groups))
 
     workflow_set = set(workflow_crons)
     schedule_set = set(schedule_map)
