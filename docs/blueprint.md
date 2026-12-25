@@ -1264,3 +1264,11 @@ U26在已有推荐案例和后续表现追踪基础上，逐步扩展：
 - 逐股日K轮转采集应保留每只证券独立事实、覆盖索引和未覆盖缺口；公开历史回补必须标记`public_history_reconstruction`，不能伪装成当时系统已经掌握。
 - 当前U14候选只补逐股日K，不代表复权、ST/停复牌、分钟线或全市场历史横截面已齐备。
 - U13/U14的覆盖率和历史完整性是各自数据质量信息，不构成中央门禁；其他单元仍可按自身可用事实独立运行。
+
+
+## Watchdog分组完成观察与事实生产者顺序（PR #89候选）
+
+- watchdog不能只因当天存在某个组回执就认定该组完成；普通组逐单元核验预期公开单元均为success/skipped，缺失/failed/partial仍可补跑。多组watchdog分别核验各组结果。
+- afterhours继续调用严格的新鲜输出与run_id绑定验收；prelayout继续调用既有快照写入验收，不能被普通组success覆盖。
+- daily/prelayout需要当日市场事实且没有可验证U14回执时，watchdog将U14作为best-effort生产者前置；复用回执必须同时验证data_date、market status、date_basis、source_timestamp日期与覆盖数。
+- U14失败仅记录失败回执，不阻断后续独立单元；盘中组按最近一次尝试时间节流。所有改动只影响watchdog观察/补跑，不修改单元业务结论、cron或阈值。
