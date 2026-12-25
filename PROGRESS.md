@@ -1510,3 +1510,19 @@ runtime-data的16:53 U14失败receipt当前main只提供error文本/traceback，
 - **GPT任务认领PR #152**：已修复首次GitHub Issue GET与紧邻POST的preWrite GET均未检查Issue状态的问题；两处现在要求state=open，新增初次关闭及GET期间关闭负例，断言POST=0；worker fixture同步增加state=open。最新HEAD `9b50c8fe34deff2fa4ccdc62903522faf6fc7b97`，逐文件回读通过，精确HEAD CI尚待，状态WAITING_CI；PR仍Draft/Open/未合并。
 - **小艺T1自然回执**：19:27窗口只读复核仍未观察到新event=schedule Run；runtime-data HEAD仍为 `930048a99ba263db0087b4a24e10429717968d7f`，没有当日afterhours组日志，U26生产cases.jsonl仍不存在，下一workflow restore为NOT_TESTABLE。不得把预约自动化卡片当成自然Run回执。
 - 等待不阻塞独立任务；复用既有PR/Runner，不另造实现。未合并PR、未手动dispatch/rerun、未改生产cron/策略/Secret/权限/通知，未访问U08私有持仓。
+
+
+## 2026-12-25 19:30 +08｜Issue #74 T1–T5 当前状态复核
+
+| 任务 | 当前证据 | 状态 |
+|---|---|---|
+| T1 U26案例持久化 | #77候选精确HEAD含生产cases.jsonl白名单、空文件物化、symlink隔离、临时Git save→独立restore测试；runtime-data HEAD仍无正式cases.jsonl，未有生产save/下一workflow restore证据 | 候选代码测试通过；生产闭环WAITING |
+| T2 U13资金事实/VWAP/单位质量 | #78候选精确HEAD含跨provider/amount_unit混合拒绝与未知单位负例；腾讯成交量×100股仅有两只沪市样本支持，其他板块未验证 | 候选测试通过；全市场单位契约UNKNOWN |
+| T3 来源异常隔离/afterhours | #76候选CI通过；自然schedule最新仍Run 51761559724（prelayout/U28），没有19:27后新Run或当日afterhours组日志 | 代码候选通过；生产验收WAITING，根因UNKNOWN |
+| T4 G3事实身份/消费血缘/错误回执 | #79候选精确HEAD含constructor/close异常及primary+cleanup双异常测试；unit-tests success | 候选代码测试通过；独立Review/生产验证待完成 |
+| T5 文档/错误档案/学习同步 | README、PROGRESS与本学习文档已追加19:30复核记录并回读；PR #75 HEAD fbd83a96e495576ad6a184bccd54cdc252695562 | 文档同步已写入候选分支，未合并 |
+
+- 19:27预约自动化仍active但无last_run/latest_result；不可把计划卡片当作回执。
+- #76–#79均Open/未合并，精确HEAD unit-tests success；#75 Open/未合并且当前HEAD无check-run。Review API未见独立APPROVED。
+- 生产runtime-data HEAD=930048a99ba263db0087b4a24e10429717968d7f；U26正式cases.jsonl不存在；当日无ci_afterhours日志。
+- 不手动dispatch/rerun/cancel，不合并/rebase，不改生产cron/Secret/策略/通知/runtime-data，不访问U08。下一检查继续读取自然schedule、runtime-data与独立Review；并行推进现有PR，不新建重复实现。
