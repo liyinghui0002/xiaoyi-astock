@@ -130,7 +130,7 @@ def publish(unit_id: str, payload: dict[str, Any], *, mode: str = "normal",
             }
             (d / "latest.json").write_text(json.dumps(record, ensure_ascii=False), encoding="utf-8")
             with open(d / "events.jsonl", "a", encoding="utf-8") as f:
-                f.write(json.dumps(record, ensure_ascii=False) + "\\n")
+                f.write(json.dumps(record, ensure_ascii=False) + "\n")
         return True
     except Exception:  # noqa: BLE001 —— 发布失败不阻塞业务
         return False
