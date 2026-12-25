@@ -88,6 +88,7 @@
 ## Watchdog验收与可选全单元烟测（2026-12-26候选）
 - watchdog不能仅凭某组存在一份workflow回执就认定该组完成；按该组预期公开单元核对success/partial/skipped终态回执，缺失/failed/partial可在原补跑窗口内best-effort重试，不构成其他单元启动门禁。
 - daily/prelayout需要当日市场事实且无可信U14同日来源时间回执时，watchdog先尽力运行U14，再继续所有独立消费者；U14失败不得阻断后续单元。
+- U15若下个交易日已读到有效`offhours_context`，即使当日指数/RSS暂时为空，也必须按已有情报返回`partial`终态，不得标`insufficient_data`造成重复补跑；历史回放中的RSS必须通过ReplayContext时间戳fixture，禁止live网络或晚于as_of的来源。
 - `--group all`仅允许`mode=test`，必须在创建状态目录前拒绝normal；U08永远排除公共Runner。
 - 可选真实行情全公开单元烟测只在test模式、POOL_TEST和隔离工作区运行；只恢复已验证market_all事实，不恢复生产SQLite/共享业务输出，不含U08。该烟测失败/缺真实数据不得阻断普通闭市测试、代码开发或其他单元。
 - `ci.restore_market_universe.restore_market_universe()`必须在函数内部强制目标等于独立`POOL_TEST`，并确认`POOL_TEST`解析后不等于生产`POOL`；不得仅依赖调用方传入POOL_TEST或CLI默认值。显式传入生产池、其他路径或配置别名必须在任何网络/写盘前拒绝，并有负例测试。
