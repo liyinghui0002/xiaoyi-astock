@@ -7,6 +7,47 @@ from units.u27_display import U27Display
 
 
 class U27StaleSourceSeparationTests(unittest.TestCase):
+
+    def test_fact_date_falls_back_to_fact_ref_data_date_and_payload_data_date(self):
+        today = "2026-12-25"
+        outputs = {
+            "u01_leader": {
+                "published_at": f"{today}T15:00:00+08:00", "data_date": today,
+                "run_id": "ref-fresh", "payload": {
+                    "fact_ref": {"kind": "market_all", "data_date": today},
+                    "recommend": [{"name": "ref fresh", "symbol": "600001", "score": 80}],
+                },
+            },
+            "u02_second_leader": {
+                "published_at": f"{today}T15:00:00+08:00", "data_date": today,
+                "run_id": "payload-fresh", "payload": {
+                    "data_date": today,
+                    "recommend": [{"name": "payload fresh", "symbol": "600002", "score": 75}],
+                },
+            },
+            "u03_old_leader": {
+                "published_at": f"{today}T15:00:00+08:00", "data_date": today,
+                "run_id": "ref-stale", "payload": {
+                    "fact_ref": {"kind": "market_all", "data_date": "2026-12-24"},
+                    "recommend": [{"name": "ref stale", "symbol": "600003", "score": 70}],
+                },
+            },
+        }
+        unit = U27Display.__new__(U27Display)
+        unit.mode = "test"
+        with tempfile.TemporaryDirectory() as td:
+            with patch("units.u27_display.pool.read_all_outputs", return_value=outputs), \\
+                 patch("units.u27_display.today_str", return_value=today), \\
+                 patch("core.config.ROOT", Path(td)):
+                result = unit.analyze({})
+            brief = (Path(td) / "reports" / f"daily_brief_{today}.md").read_text(encoding="utf-8")
+        states = {item["unit_id"]: item["stale_input"] for item in result["publish"]["source_sections"]}
+        self.assertEqual(states["u01_leader"], "false")
+        self.assertEqual(states["u02_second_leader"], "false")
+        self.assertEqual(states["u03_old_leader"], "true")
+        self.assertIn("ref fresh", brief)
+        self.assertIn("ref stale", brief)
+
     def test_stale_and_unknown_sources_are_separated_from_fresh_sections(self):
         today = "2026-12-25"
         outputs = {
