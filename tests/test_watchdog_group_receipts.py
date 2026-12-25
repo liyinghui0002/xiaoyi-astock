@@ -69,6 +69,49 @@ class WatchdogGroupReceiptTests(unittest.TestCase):
         self.assertNotIn("daily", plan)
         self.assertIn("weekly", plan)
 
+    def test_duplicate_unit_receipts_cannot_hide_a_failed_receipt(self):
+        receipts = self.group_receipts("daily")
+        receipts[0]["status"] = "failed"
+        receipts[0]["error"] = "first attempt failed"
+        receipts.append({
+            "unit_id": receipts[0]["unit_id"],
+            "status": "success",
+            "error": None,
+        })
+        self.assertFalse(run_group._group_observation_complete(
+            {"mode": "normal", "receipts": receipts}, "daily"))
+
+    def test_latest_incomplete_attempt_supersedes_earlier_complete_group(self):
+        complete = {
+            "mode": "normal",
+            "group": "daily",
+            "started_at": "2026-12-25T10:15:00+08:00",
+            "finished_at": "2026-12-25T10:16:00+08:00",
+            "receipts": self.group_receipts("daily"),
+        }
+        incomplete = {
+            "mode": "normal",
+            "group": "daily",
+            "started_at": "2026-12-25T11:00:00+08:00",
+            "finished_at": "2026-12-25T11:01:00+08:00",
+            "receipts": self.group_receipts(
+                "daily", failed_unit=run_group.GROUPS["daily"][0]),
+        }
+        now = datetime(2026, 12, 25, 11, 30)
+        with patch.object(run_group, "_today_group_receipts",
+                          return_value=[complete, incomplete]):
+            plan = run_group.catchup_plan(now=now)
+        self.assertIn("daily", plan)
+
+        # A later complete attempt resolves an earlier failure.
+        with patch.object(run_group, "_today_group_receipts",
+                          return_value=[incomplete, complete | {
+                              "started_at": "2026-12-25T11:10:00+08:00",
+                              "finished_at": "2026-12-25T11:11:00+08:00",
+                          }]):
+            plan = run_group.catchup_plan(now=now)
+        self.assertNotIn("daily", plan)
+
     def test_afterhours_watchdog_uses_strict_fresh_output_check(self):
         summary = {
             "mode": "normal",
