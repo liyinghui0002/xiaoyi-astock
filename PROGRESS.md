@@ -564,3 +564,8 @@
 - 当前状态：`branch_candidate`；尚未运行新分支精确 HEAD CI，尚未独立 Review、合并或生产验收。必须以新 PR 的精确 HEAD/Run/Job 回执为准。
 - 验收目标：坏 JSON/空响应/HTML/JSONP/schema 异常归一为 source-local FetchError；afterhours 必须 U22/U23/U26/U27 全部 success 且当日 latest output 有效，U27 简报非空且路径安全，未达标时 watchdog 继续补跑。
 - 边界：未更改 cron、Secret、策略参数、评分权重、通知外发或 U08 私有数据；不将旧 PR #73 的历史 CI 直接记为新分支验证。
+
+
+### P0刷新分支精确CI回执｜2026-12-25
+- 代码/测试HEAD：`c0ecfc68782bed47092d97a645c58bb3b37742a3`；Actions Run `51690711553` / Job `159788162996`，workflow `U28 pre-layout research tests`，checkout head_sha 与代码/测试HEAD一致，结果 SUCCESS，日志回读 `Ran 68 tests` / `OK`。
+- CI仅证明该分支测试通过；尚无独立Review、未合并main、未做生产afterhours实际回执验收。后续若只更新文档，必须分别记录代码/测试SHA与文档最终SHA。
