@@ -407,6 +407,8 @@ def sina_moneyflow_rank(num: int = 30) -> list[dict[str, Any]]:
         raise FetchError("sina_moneyflow_rank_bad_payload")
     out: list[dict[str, Any]] = []
     for row in data:
+        if not isinstance(row, dict):
+            raise FetchError("sina_moneyflow_rank_row_not_object")
         symbol = to_sina_symbol(str(row.get("symbol") or row.get("code") or ""))
         if not symbol or symbol in ("sz", "sh", "bj"):
             continue
@@ -460,6 +462,8 @@ def sina_stock_moneyflow_history(code: str, *, limit: int = 120, as_of: str | No
         raise FetchError("sina_moneyflow_history_transport_or_payload_failed") from last_error
     out: list[dict[str, Any]] = []
     for item in data:
+        if not isinstance(item, dict):
+            raise FetchError("sina_moneyflow_history_row_not_object")
         day = str(item.get("opendate") or "")[:10]
         try:
             from datetime import datetime
