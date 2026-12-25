@@ -225,3 +225,9 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - PR #33已合入main：`86d47df146ef81477223b9bf4895bd4fd168828a`。工作日10:25（北京时间）独立`prelayout` schedule、watchdog补跑和workflow_dispatch入口已进入默认分支。
 - 合并前修复main与PR同时新增`tests/test_pre_layout_signal.py`造成的冲突；合并保留双方测试，最终CI Run 51186030183与51186040815均SUCCESS，45/45。
 - 当前状态为“默认分支已启用定时配置，等待首次schedule运行回执”，不能提前宣称连续自动观察已验收。
+
+## 2026-12-25 20:35自然运行复核补充
+
+- 20:22:42自然schedule Run `51784398273`成功，但它是隔离测试workflow，不是afterhours生产workflow。实际checkout `gpt/p0-fact-lineage-20261222` / `3da7ff0232f31030d0d81514fb4f26e900fe0235`，Run head为 `54c78a154a135ad7b135168c9a7794a649bb9eff`，二者不同。
+- 本轮所有U14/U22/U23/U26/U27回执均为mode=test；U26 new_cases=11但written.total=0，没有cases.jsonl/snapshot保存证据，生产持久化闭环仍未验收。详见Issue #74 20:35回执。
+- PR #75–#79已于20:20–20:29陆续合并；本次自动化未执行合并。
