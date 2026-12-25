@@ -604,3 +604,11 @@
 - snapshot白名单只包含生产cases.jsonl，不包含cases.test.jsonl；端到端测试确认下一工作目录恢复生产文件且排除test/U08目录。
 - 精确HEAD `de07c10dbdc2c383ae06f480295e3ef20762b045`：Run `51712033161` / Job `159858218475` SUCCESS，65 tests OK。
 - 边界：这证明候选代码和临时Git快照路径；生产runtime-data尚未自然生成并回读cases.jsonl，需等下一次真实U26运行/快照/下一workflow restore。未手工写生产runtime-data。
+
+
+
+## 2026-12-25 10:51｜空cases.jsonl快照回归补齐
+
+- 新增测试确认即使生产 `cases.jsonl` 是0字节，`snapshot._stage`仍会将其放入runtime-data快照，保证“无新案例”状态也可跨workflow保留。
+- PR77精确HEAD `72784b681bfaaee22eec4aa390c25faadf2422e5`：Run `51712289999` / Job `159859057159` SUCCESS，66 tests OK。
+- 生产cases.jsonl由U26 normal模式物化；test模式cases.test.jsonl不进入snapshot；真实runtime-data生产文件仍待下一次自然workflow回读。
