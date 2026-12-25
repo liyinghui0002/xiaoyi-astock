@@ -24,3 +24,6 @@ U26从旧cases.jsonl加载key到`done`，但在同一轮扫描多个history even
 
 ## CI失败与修正
 首次CI Run `51809152194` / Job `160169866169`运行142项测试，新增回归发现`library_total`为2而预期1。原因是把本轮key直接写入`done`，与`len(done)+len(new_cases)`重复计数。修正为独立`seen=set(done)`：只更新seen，done仍表示持久化历史。新HEAD `5fe79145a636074692f71337ee472ecb1f8ab7ba`待重新CI。失败记录保留，不覆盖历史。
+
+## 修复验证回执
+修正后代码/测试HEAD `5fe79145a636074692f71337ee472ecb1f8ab7ba`：Actions Run `51809335774` / Job `160170431429` SUCCESS，日志确认`Ran 142 tests` / `OK`，新增重复history回归通过。PR #98 Open、未合并；生产既有重复行不回写，需合并后观察下一次正常U26运行是否停止新增重复。
