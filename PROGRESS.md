@@ -919,3 +919,10 @@
 - PR #87当前main父线HEAD `cd1ee16a81aed5f3e361345341d59d8d9ceab35d`；Actions Run `51790831273` / Job `160111557667`，event=push且run关联PR #87，实际checkout SHA一致。
 - Job全部步骤SUCCESS，日志确认143/143 tests OK；新增unsupported mode拒绝负例及normal/test正例均执行通过。
 - 状态：IMPLEMENTED / EXACT_HEAD_CI_PASS / OPEN_NOT_MERGED / WAITING_INDEPENDENT_REVIEW；#80保留历史，不带入其AGENTS.md删除与文档回退。生产运行和部署未发生。
+
+
+## 2026-12-25｜Watchdog逐组回执与U14新鲜事实复用修复候选（PR #89）
+- 基于当前main重新融合旧PR #64/#81的独立价值：普通分组逐单元核验success/skipped终态；缺失/failed/partial保持可补跑；watchdog多组分别核验；afterhours仍调用PR #76已合入的严格生产输出验收；prelayout仍使用原有严格快照验收。
+- 合并U14来源时效契约：复用市场事实必须同时满足normal、当日receipt、data_date、market_all.status、date_basis=source_timestamp、同日source_timestamp及symbols>0；U14补跑失败不阻断后续独立单元。
+- 盘中组按最近一次尝试节流，避免失败后每20分钟重复高频重跑；不改变现有cron和组内业务参数。
+- 新增回归覆盖组级部分失败、多组独立完成、afterhours严格验收、盘中失败节流、U14时间戳来源契约、U14先行/U28后置、U08排除及失败隔离。待精确HEAD CI。
