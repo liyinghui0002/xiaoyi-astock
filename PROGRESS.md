@@ -642,3 +642,9 @@
 - PR #75当前HEAD 41f33617ca866c1215f5efef1841771546d92f83，相对当前main 14 ahead/0 behind，mergeable=true。
 - PR #76/#77/#78/#79相对当前main分别16/2、14/2、15/2、11/2 ahead/behind；GitHub mergeable字段为null/unknown，均Open/非Draft/无正式Review。各自CI 70/60/75/60只证明测试SHA，不等于当前main同步或生产验收。
 - 集成前先把四个PR刷新到当前main；共享文件重叠仍按#76→#77→#78→#79顺序，每一步集成后刷新下一分支。
+
+## 2026-12-25 09:40｜T1只读审计artifact结果与脚本缺口
+
+- 下载并读取历史T1审计Run 51332210677 artifact 17662452517。结果ready_for_t1=false：SQLite integrity=ok、U28 normal/success、broad_snapshot_rows_written=5583，但broad_path_status=warming_up、baseline_ready_count=0；U28运行16:57:02，不在要求的10:25–10:45窗口；10:07/10:27/10:47三个watchdog窗口均未匹配。该结果证明本次只读审计正确判定“未就绪”，不是T1完成。
+- 审计脚本新增发现两处潜在假绿：sqlite_row_matches_receipt只按status+coverage字段匹配，未比较SQLite run_id与unit receipt run_id，也未明确要求receipt mode=normal；three_watchdog_windows_present只检查时间容差内存在receipt，不要求status=done/success，也不检查catchup_plan包含预期组。
+- PR #60当前HEAD 707e661仍无CI、相对main落后26；audit-request/trigger仍为2026-12-23；预约automation paused/disabled。已在PR #60评论要求增加wrong run_id/wrong mode/skipped watchdog/missing catchup group回归测试；未运行或修改生产状态。
