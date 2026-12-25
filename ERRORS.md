@@ -456,3 +456,9 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - **修复候选**：PR #101将workflow名称调整为`Xiaoyi isolated unit and replay tests`，并将`units/u27_display.py`、`tests/test_u27_stale_date_priority.py`加入pull_request paths。
 - **状态**：PR #101 head `cd11f14c8521ea047387db23d4f0bb1a2a5f0742`；本次回读未发现对应PR Actions Run，待CI实际触发并核对精确HEAD/Job/测试结果。
 - **防复发**：新增/修改任一单元代码或测试时，必须检查至少一个CI workflow path filter能覆盖该路径；测试文件存在不等于CI会执行。
+
+
+### E-115 / E-116验证补充｜PR #101
+- PR #101精确HEAD `cd11f14c8521ea047387db23d4f0bb1a2a5f0742`；Run `51810625277` / Job `160174568923` SUCCESS，145 tests OK。
+- U27 stale date priority四项回归通过；广域测试workflow path filter现包含U27实现与测试路径。
+- 状态：CODE_CANDIDATE / EXACT_HEAD_CI_PASS / OPEN_DRAFT_NOT_MERGED；生产简报仍需合并部署后的真实回执验证。
