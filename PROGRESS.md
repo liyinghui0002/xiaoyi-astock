@@ -951,3 +951,9 @@
 
 ### G2/G4隔离边界补充
 - 治理摘要只在normal模式运行；workflow_dispatch的`mode=test`跳过该步骤，避免测试运行读取生产U26案例库或共享事实。两个观察步骤均`continue-on-error: true`，测试新增静态回归核对该边界。
+
+
+### 2026-12-25｜G2/G4只读摘要候选精确HEAD CI回执
+- PR #92精确HEAD `23d5f14cd98ef011023655901b5ead1d01045370`；Run `51793622463` / Job `160120471834` SUCCESS，163/163 tests OK。
+- 回归覆盖G1 manifest复用、run_id/attempt、unit mode/isolation/status、事实消费引用脱payload、异常帧路径脱敏、recurrence_key、U26案例仅计数、U27 outbox default-off、test mode跳过生产观察、CLI外部目录执行。
+- PR #92堆叠于PR #88，Open/未合并；CI通过不代表生产workflow已运行。生产摘要只在合并后normal schedule运行时产生；不触发外部通知/cron变更。
