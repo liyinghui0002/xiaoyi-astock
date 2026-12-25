@@ -82,6 +82,87 @@ class SnapshotReceiptRetentionTests(unittest.TestCase):
             self.assertFalse((staged / "ci_test_20261224_151000.json").exists())
             self.assertFalse((staged / "ci_symlink_20261225_151000.json").exists())
 
+    def test_staged_ci_receipts_strip_raw_errors_and_private_fields(self):
+        today = date(2026, 12, 26)
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            data = root / "data"
+            logs = data / "logs"
+            staging = root / "staging"
+            logs.mkdir(parents=True)
+            raw = {
+                "group": "afterhours", "mode": "normal", "status": "done",
+                "started_at": "2026-12-25T15:10:00+08:00",
+                "finished_at": "2026-12-25T15:20:00+08:00",
+                "phase": "afterhours", "trade_day": True, "trade_day_status": True,
+                "private_excluded": ["u08_position_t"], "reason": "do not persist",
+                "receipts": [
+                    {
+                        "unit_id": "u01_leader", "run_id": "run-01", "status": "failed",
+                        "written": {"total": 3, "private_path": "/tmp/private"},
+                        "published_to_pool": False,
+                        "coverage": {
+                            "fact_date": "2026-12-25",
+                            "source": "https://provider.example/path?token=secret",
+                            "private_payload": {"secret": "never"},
+                            "market_all": {
+                                "status": "ok", "data_date": "2026-12-25",
+                                "source": "https://provider.example/?token=secret",
+                                "secret": "never",
+                            },
+                        },
+                        "consumed_facts": [{
+                            "fact_id": "market_all:2026-12-25:v1",
+                            "kind": "market_all",
+                            "source": "https://provider.example/?token=secret",
+                            "payload": {"secret": "never"},
+                        }],
+                        "error": "FetchError https://provider.example/?token=secret",
+                        "error_type": "FetchError",
+                        "error_frame": {
+                            "path": "/runner/work/private/core/provider.py",
+                            "function": "fetch_json", "line": 42,
+                        },
+                        "cleanup_error": "PermissionError /tmp/private",
+                        "cleanup_error_type": "PermissionError",
+                        "cleanup_error_frame": {
+                            "path": "../private/cleanup.py", "function": "close", "line": 9,
+                        },
+                    },
+                    {"unit_id": "u08_position_t", "run_id": "private", "status": "success"},
+                ],
+            }
+            (logs / "ci_afterhours_20261225_151000.json").write_text(
+                json.dumps(raw), encoding="utf-8"
+            )
+            with patch.object(snapshot, "DATA", data), \
+                 patch("core.clock.today_str", return_value=today.isoformat()), \
+                 patch("ci.snapshot._receipt_retention_cutoff", return_value=date(2026, 12, 8)):
+                snapshot._stage(staging)
+
+            staged = staging / "data" / "logs" / "ci_afterhours_20261225_151000.json"
+            safe = json.loads(staged.read_text(encoding="utf-8"))
+            encoded = json.dumps(safe, ensure_ascii=False)
+            self.assertEqual(safe["group"], "afterhours")
+            self.assertEqual(len(safe["receipts"]), 1)
+            row = safe["receipts"][0]
+            self.assertEqual(row["written"], 3)
+            self.assertTrue(row["error_present"])
+            self.assertEqual(row["error_type"], "FetchError")
+            self.assertEqual(row["error_frame"]["path"], "provider.py")
+            self.assertTrue(row["cleanup_error_present"])
+            self.assertEqual(row["cleanup_error_frame"]["path"], "cleanup.py")
+            self.assertEqual(row["coverage"]["source"], "provider.example")
+            self.assertNotIn("private_excluded", safe)
+            self.assertNotIn("reason", safe)
+            self.assertNotIn("error", row)
+            self.assertNotIn("cleanup_error", row)
+            self.assertNotIn("payload", encoded)
+            self.assertNotIn("private_payload", encoded)
+            self.assertNotIn("secret", encoded)
+            self.assertNotIn("/runner/work", encoded)
+            self.assertNotIn("/tmp/private", encoded)
+
     def test_calendar_override_force_open_counts_as_trading_day(self):
         today = date(2026, 12, 26)
         trading_days = [
