@@ -89,16 +89,17 @@ class AfterhoursLivenessTests(unittest.TestCase):
         brief.write_text("# Daily brief\\n", encoding="utf-8")
         self.assertFalse(run_group._afterhours_observation_complete(self.receipt(), TODAY))
 
-    def test_u27_brief_explicitly_marks_unknown_fact_date(self):
+    def test_u27_unknown_fact_date_is_visible_but_not_fresh(self):
         self.write_outputs()
-        self.assertTrue(run_group._afterhours_observation_complete(self.receipt(), TODAY))
+        self.assertIn("stale_input=unknown", brief.read_text(encoding="utf-8"))
+        self.assertFalse(run_group._afterhours_observation_complete(self.receipt(), TODAY))
 
     def test_u27_stale_source_is_explicit_and_does_not_fake_freshness(self):
         self.write_outputs(source_data_date="2026-12-23", source_fact_date="2026-12-23",
                            source_stale="true")
         brief = (self.root / "reports" / "daily_brief_test.md").read_text(encoding="utf-8")
         self.assertIn("stale_input=true", brief)
-        self.assertTrue(run_group._afterhours_observation_complete(self.receipt(), TODAY))
+        self.assertFalse(run_group._afterhours_observation_complete(self.receipt(), TODAY))
 
     def test_u27_source_run_id_must_match_actual_source_latest(self):
         self.write_outputs()
