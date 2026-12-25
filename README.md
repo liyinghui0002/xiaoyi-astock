@@ -230,3 +230,11 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - #77：代码保证normal无新案例也touch生产cases.jsonl，test模式使用cases.test.jsonl；snapshot白名单只打包cases.jsonl，排除test文件。runtime-data当前U26目录仍无cases.jsonl；临时Git stage/restore测试不等于生产下一workflow真实恢复。
 - #78：腾讯minute/query当前仅有sh600519单只单时点样本（2026-12-25 09:55:29，4576手、成交额698,464,089，换算VWAP约1526.36、价格偏差约0.09%）；仅支持该样本假设。科创板与深市样本、跨板块单位契约仍WAITING_RECEIPT，50% outlier/UNKNOWN护栏保留。
 - 安全边界：不合并PR、不改生产策略/阈值/Cron/Secret、不启用真实通知、不访问U08私有持仓。所有CI与候选代码状态均不等于生产验收。
+
+
+## 2026-12-25 10:51｜afterhours新HEAD测试夹具纠正
+
+- 首轮补强CI失败（#76 Run 51712241182 / Job 159858898111；#79 Run 51712252181 / Job 159858935697），日志定位为测试夹具问题：默认fact_date设为UNKNOWN，正常fresh用例因此被guard拒绝；unknown负例漏定义brief变量。
+- 已修正夹具：fresh正例默认当天fact_date + stale_input=false；unknown负例显式设置UNKNOWN并验证仍可展示但验收不fresh。
+- #76新HEAD d4094c82531ef457602aba91d801db408a9edb4b / Run 51712435814 queued；#79新HEAD c449c1d513f4492f0da7aaf21f6bae8c2718e772 / Run 51712440025 queued。两个精确HEAD CI尚未完成，不提前宣称修复通过。
+- 失败后已继续修正并排队新验证；无生产配置变更、无合并、无手动生产dispatch。
