@@ -625,3 +625,11 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - **额外隔离**：`--group all`在normal模式下于ensure_dirs前拒绝；可选全公开单元真实行情烟测只运行test模式、POOL_TEST，排除U08；只恢复market_all事实，不恢复生产数据库/共享业务输出。临时烟测workflow使用当前workflow ref，避免固定旧分支。
 - **范围控制**：不包含PR #89/#111的15:45生产cron，不修改任何cron频率、Secret、Runner权限、交易策略或生产状态。
 - **验证**：PR #122精确HEAD CI待回执；合并后如运行可选live smoke，须单独记录真实行情质量和隔离证据，不得替代普通测试。
+
+
+## E-121｜交易所公告监测脚本在自然schedule启动时找不到项目模块（2026-12-26）
+- **现象**：main精确HEAD `60fad9ab91aa405b1891e1dc9e2535cefdc8caed` 的market-calendar-watch Run `51852740637` / Job `160309165120`在扫描步骤失败，日志为`ModuleNotFoundError: No module named 'core'`；候选写入步骤未执行。
+- **根因**：直接执行`python3 ci/watch_market_calendar.py`时Python将`ci/`作为`sys.path[0]`，脚本未先加入仓库根目录。
+- **修复候选**：PR #121在导入core前把仓库根目录加入`sys.path`，并新增离线直接入口回归。
+- **验证**：PR #121精确代码/测试HEAD `cc6b877a8c52e36e863a47bbe6a1df835609d588`，Run `51856085673` / Job `160319943720` SUCCESS，244 tests / OK；新增直接入口测试通过。
+- **边界**：PR #121仍Open、未合并；未改cron/频率/权限/通知/交易门禁；合并后仍需自然schedule验证真实公告源。该监测失败不阻断任何其他单元。
