@@ -919,3 +919,9 @@
 - PR #87当前main父线HEAD `cd1ee16a81aed5f3e361345341d59d8d9ceab35d`；Actions Run `51790831273` / Job `160111557667`，event=push且run关联PR #87，实际checkout SHA一致。
 - Job全部步骤SUCCESS，日志确认143/143 tests OK；新增unsupported mode拒绝负例及normal/test正例均执行通过。
 - 状态：IMPLEMENTED / EXACT_HEAD_CI_PASS / OPEN_NOT_MERGED / WAITING_INDEPENDENT_REVIEW；#80保留历史，不带入其AGENTS.md删除与文档回退。生产运行和部署未发生。
+
+
+### 2026-12-25｜OPS-RECEIPT-001当前main测试接线候选（PR #91）
+- 复核当前main的`ci/receipt_progress.py`已包含严格JSON boolean校验；旧PR #71核心修复已在main，当前缺口是测试覆盖和workflow路径接线。
+- 新PR #91仅移植`tests/test_receipt_progress.py`并将脚本/测试加入现有代码测试workflow；覆盖true/false、字符串、数字、null、数组、对象、独立任务继续与CLI JSON输出。
+- 不改调度、生产配置、合并行为、通知或U08私有数据；待精确HEAD CI。
