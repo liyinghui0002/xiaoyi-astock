@@ -256,3 +256,9 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - U15周末外部市场指数快照入口：周六/周日08:00（北京时间）；仅在日历明确休市时保存于U15自身状态库，只在其后第一个A股交易日盘前展示一次，后续保留历史但不重复推送；日历未知不伪装成休市。
 - 交易所公告监测：独立workflow每30分钟尽力轮询公开公告入口，仅记录待复核事项，不自动改日历、不发通知、不设全局门禁。
 - PR #104已合并到main（merge `918bfff35f4e942ac54b4b72c2cd5100e1326909`）；周末U15调度和公告监测workflow已激活，首次实际调度回执仍需单独核验。
+
+
+### 2026-12-26 U27陈旧/未知来源分区已合入main
+- PR #105已合并，merge `0faaca7319400d21ffa2e3a41d4fdad78d21396d`；事实日期按fact_date→fact_ref.data_date→payload.data_date回退，已知过期优先标stale，fresh与stale/unknown分区展示。
+- PR #105精确HEAD `34f2a6531a233c729dba6a4ab16ebe46433b8963` Run `51818493691` / Job `160199707120`：190 tests / OK。
+- 旧PR #90已duplicate关闭；PR #67通知外发仍default-off，未启用渠道或Secret。
