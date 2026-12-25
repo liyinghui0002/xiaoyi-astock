@@ -20,6 +20,8 @@ on:
       - "tests/test_u23_daily_review.py"
       - "tests/test_u24_weekly_review.py"
       - "tests/test_u25_monthly_review.py"
+      - "core/pool.py"
+      - "tests/test_public_pool_lifecycle_boxes.py"
       - "PROGRESS.md"
       - "ERRORS.md"
       - ".github/workflows/scheduled-run.yml"
