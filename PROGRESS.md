@@ -940,7 +940,7 @@
 - 状态：EXACT_HEAD_CI_PASS / OPEN_NOT_MERGED / WAITING_INDEPENDENT_REVIEW；仍不改cron/业务阈值/交易决策/U08。
 
 
-### 2026-12-25｜15:40独立afterhours兑底候选
-- 新增工作日15:40 watchdog schedule（`40 7 * * 1-5`）并登记SCHEDULE_MAP；复用既有严格afterhours完成验收，缺失/不完整时由catchup_plan补跑，已验收则不重复执行。
+### 2026-12-25｜15:45独立afterhours兑底候选
+- 新增工作日15:45 watchdog schedule（`45 7 * * 1-5`）并登记SCHEDULE_MAP；复用既有严格afterhours完成验收，缺失/不完整时由catchup_plan补跑，已验收则不重复执行。
 - 这是同一GitHub Actions调度平台内的第二个独立触发点，降低单一15:10事件丢失风险；不能声称免疫GitHub schedule整体延迟/丢失，外部cron仍需Owner另行授权。
 - 精确HEAD CI待回执。
