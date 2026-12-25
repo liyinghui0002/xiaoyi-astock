@@ -1324,3 +1324,35 @@ U26在已有推荐案例和后续表现追踪基础上，逐步扩展：
 - G2从runtime-data滚动14交易日回执重建只读账本，状态按日/分组/单元聚合，错误只保留类别、相对错误帧和recurrence_key；未知历史run_id必须标UNKNOWN。
 - 公开runtime-data仅保留净化回执；原始异常正文、token URL、绝对路径、任意嵌套payload和U08私有行不得持久化或上传artifact。
 - 每个workflow artifact是滚动窗口快照，不是中央可变数据库；不控制单元、不评分、不改阈值、不下单、不外发通知。
+
+## Watchdog分组回执完整性与可选真实行情烟测（2026-12-26候选）
+- 组workflow的`done`只代表调度器完成，不代表组内每个预期公开单元均成功；watchdog应逐单元核对回执，缺失/failed/partial按原补跑窗口best-effort重试。
+- afterhours和prelayout继续沿用已有业务输出验收，不能用普通success替代；U14市场事实复用需校验同日、来源时间、质量状态和覆盖数量。
+- daily/prelayout缺少可信U14同日事实时先运行U14，再继续其余独立单元；不把U14失败升级成组级停止条件。
+- `--group all`只允许test模式；可选live smoke只在隔离POOL_TEST执行、排除U08、只恢复market_all事实，不读取生产SQLite或共享业务输出。
+- 可选live smoke不是普通test/开发的前置条件；不增加生产cron，不合并15:45候选。
+
+
+## 测试行情恢复接口的强制隔离（2026-12-26候选）
+- 可选真实行情烟测的历史市场事实恢复，只能写入独立`POOL_TEST`；生产`POOL`、生产SQLite、共享业务输出与U08私有数据均不属于该测试路径。
+- 隔离由被调用函数自身强制执行：解析`POOL_TEST`与`POOL`的真实路径，拒绝两者相同；调用方提供的目标必须与`POOL_TEST`完全一致。
+- 显式生产路径、任意其他目录和配置别名均须在任何网络访问、建目录或写文件前拒绝；测试覆盖成功默认恢复和拒绝错误目标两类路径。
+- 这是一条测试工具的安全边界，不改变各业务单元独立性，不新增中央门禁，也不把真实行情烟测变成普通闭市test/开发的前置条件。
+
+
+## Watchdog最新尝试与回执身份契约（2026-12-26候选）
+- 每个分组按当天最新一次运行尝试判断是否完成；后续不完整/失败尝试必须覆盖较早的成功状态，因为较晚尝试可能已经部分更新共享输出。
+- 同一组回执内unit_id必须唯一；重复unit_id代表身份/状态冲突，不能以最后一条success覆盖先前failed。
+- partial/skipped仍按既定终态口径处理；质量warning不成为全局门禁。afterhours/prelayout继续独立执行严格输出/run_id验收。
+- watchdog失败/不完整只让对应分组在原窗口内具备best-effort补跑资格，不改变各业务单元独立性，不阻断其他组。
+
+
+## 通知时间接口与发送链的接线边界（2026-12-26）
+- `core.clock.is_market_notification_window()`是时间事实查询接口，不是通知执行器。main当前U27只生成简报，未部署/合入通知sender、worker或provider调用入口。
+- 因此接口当前`NOT_CONNECTED_BY_DESIGN`；不得因函数存在、单测通过或旧PR候选存在，就声称通知发送链已经使用它。
+- 未来获Owner批准的sender必须在每次provider调用前检查该接口；非交易日、盘前、午休、盘后、日历unknown或时间接口异常时静默保留queued，不写失败attempt、不切fallback。default-off、Secret和外发审批边界不变。
+
+
+## U15周末全球情报终态与point-in-time边界（2026-12-26候选）
+- U15在下一个交易日读取到有效offhours_context时，该历史情报本身即是有效输入；即使当日实时指数/RSS暂时为空，也应返回partial终态而不是insufficient_data，避免watchdog重复补跑。
+- 历史回放中的RSS请求必须经过ReplayContext.fetch_text；fixture必须具备source_available_at与collected_at且不晚于as_of，禁止回退到live网络。缺失/未来fixture作为missing/blocked证据记录，不得混入回放结果。
