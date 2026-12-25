@@ -932,3 +932,10 @@
 - Manifest Artifact `xiaoyi-unit-manifest-51792211177`（Artifact ID `17851365797`），保留至2027-01-08；已下载回读，确认28个注册单元、0个error、19个warning。
 - 19个warning由1个历史watchdog cron别名（`7 * * * 1-5`）及8个单元的PROGRESS/PLANNED旧ID与registry当前unit_id别名差异组成；蓝图按U编号覆盖完整。该差异先作为只读提示，不自动改写现有ID/调度。
 - 状态：EXACT_HEAD_CI_PASS / MANIFEST_ARTIFACT_READBACK / OPEN_NOT_MERGED / WAITING_INDEPENDENT_REVIEW；无生产调度/业务门禁变化。
+
+
+### 2026-12-25｜G1 manifest条件调度解析补充与最终回执
+- 在首轮Artifact回读中发现U21尾盘组因`resolve_group()`按14:00动态将同一cron从intraday切换为close，初版manifest漏列其close入口；现通过实际调用`resolve_group`在13:59/14:00两侧派生条件调度目标，不硬编码猜测。
+- 最终候选HEAD `2225241f95b06c4a2cca077de77daaa153d72144`；Run `51792565512` / Job `160117143494` SUCCESS，manifest audit、摘要发布、Artifact上传及全量测试步骤均SUCCESS，153/153 tests OK。
+- Artifact `xiaoyi-unit-manifest-51792565512`（ID `17850469617`，保留至2027-01-08）已下载回读：28单元、0 errors、19 warnings；U21 scheduled_crons现含`35 1,2,3,5,6 * * 1-5`，解析目标为intraday/close。19 warnings为1条历史watchdog cron别名及8组PROGRESS/PLANNED旧ID与registry canonical unit_id别名。
+- 状态：EXACT_HEAD_CI_PASS / MANIFEST_ARTIFACT_READBACK / OPEN_NOT_MERGED / WAITING_INDEPENDENT_REVIEW；只读观察，不改生产cron或业务单元。
