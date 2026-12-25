@@ -893,3 +893,11 @@
 - 新增固定观测样本回归：腾讯minute/query `sh600519` 2026-12-25 09:55:29+08:00，price=1525.00、cum_volume=4576、cum_amount=698,464,089；按当前“手×100”换算VWAP约1526.36，price/VWAP偏差约0.09%，测试通过。
 - 精确CI：Run `51711762544` / Job `159857338518` SUCCESS，76 tests OK。
 - 限制：单只茅台、单一时点，只支持该样本的minute/query手数假设；不能推出全部A股、科创板或深市单位完全一致。保留明确`cum_volume_in_hands_x100`假设、50% proxy_outlier/UNKNOWN护栏；未修改生产阈值或策略。
+
+
+
+## 2026-12-25 10:48｜U28 watchdog cron active但预期Run缺失
+
+- 10:47 watchdog窗口已过；截至10:48 Actions API无10:47附近新schedule/watchdog Run，最近schedule仍为08:32 Run `51694664167`。
+- `.github/workflows/scheduled-run.yml` main当前配置 `7,27,47 * * * 1-5`，workflow id `462675744` state=active。不能把workflow active当作schedule已触发。
+- 不手动workflow_dispatch替代自然schedule；下一检查点11:07 watchdog，10:50自动化再回读。等待不阻塞独立维修。
