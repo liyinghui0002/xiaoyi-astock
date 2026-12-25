@@ -427,6 +427,7 @@ def main() -> int:
     if closed_market_protected(group, args.mode, time_context, args.force):
         summary = {"group": group, "mode": args.mode, "started_at": now_iso(),
                    "phase": time_context["phase"], "trade_day": time_context["trade_day"],
+                   "trade_day_status": time_context["trade_day_status"],
                    "private_excluded": [], "receipts": [], "status": "skipped",
                    "reason": "非交易日：交易组保持生产保护；global_collect 为独立外部市场采集组"}
         _finish(summary)
@@ -437,6 +438,7 @@ def main() -> int:
         if not plans:
             summary = {"group": "watchdog", "mode": args.mode, "started_at": now_iso(),
                        "phase": time_context["phase"], "trade_day": time_context["trade_day"],
+                   "trade_day_status": time_context["trade_day_status"],
                        "status": "skipped", "catchup_plan": [],
                        "reason": "今天计划内的组均已运行或不在补跑窗口，无需兜底",
                        "private_excluded": [], "receipts": []}
@@ -446,6 +448,7 @@ def main() -> int:
         uids = [u for u in uids if u not in PRIVATE_NEVER_CI]
         summary = {"group": "watchdog", "mode": args.mode, "started_at": now_iso(),
                    "phase": time_context["phase"], "trade_day": time_context["trade_day"],
+                   "trade_day_status": time_context["trade_day_status"],
                    "catchup_plan": plans, "private_excluded": [], "receipts": []}
         summary["receipts"] = run_units(uids, args.mode, args.force)
         statuses = [r.get("status") for r in summary["receipts"]]
@@ -460,6 +463,7 @@ def main() -> int:
 
     summary = {"group": group, "mode": args.mode, "started_at": now_iso(),
                "phase": time_context["phase"], "trade_day": time_context["trade_day"],
+                   "trade_day_status": time_context["trade_day_status"],
                "private_excluded": skipped_private, "receipts": []}
 
     summary["receipts"] = run_units(uids, args.mode, args.force)
