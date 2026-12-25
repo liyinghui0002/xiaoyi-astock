@@ -58,7 +58,7 @@ python3 -m cli recover u05_ecosystem
 
 ### 2026-12-25 当前整合状态（按GitHub回读）
 - PR #76（数据源异常隔离与afterhours验收）已合并main，merge commit：`54c78a154a135ad7b135168c9a7794a649bb9eff`；合并前精确HEAD `8ed7fbd08d8e2adbb924606fb374383a910bdef6` 的CI为70 tests SUCCESS。
-- PR #77（U26案例持久化/回执驱动）、#78（U13/U14资金与行情事实）、#79（G3事实身份与消费回执）仍Open；因#76合并后分支相对main发生分叉/冲突，旧HEAD测试不能替代追平后的新HEAD验证。
+- PR #77（U26案例持久化/回执驱动）已合并main，merge commit：`9daf4b56eee4495f8809d3a8d62ad3cdfa94f493`；追平后精确HEAD `b0fada58141de0e8885860d07902ee103535a41c` 的Run `51784604780` / Job `160091723886` SUCCESS，96 tests。#78（U13/U14）与#79（G3）仍待追平/复验。
 - PR #75为文档同步PR，当前同样与main冲突；本次将以main权威文件直接补齐同步记录，避免进度文档继续滞后。
 - 合并不等于生产验收：#76合并SHA当前未发现对应Actions运行；afterhours真实业务回执仍待观察。
 
