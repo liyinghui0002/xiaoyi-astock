@@ -11,6 +11,7 @@ import argparse
 import json
 import os
 import sys
+import traceback
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -243,7 +244,6 @@ def _afterhours_observation_complete(summary: dict, today: str) -> bool:
                     return False
     return True
 
-
 def catchup_plan(now=None) -> list[str]:
     """watchdog 兑底：按调度表返回“截至现在今天应跑但未跑/需要刷新”的组。
 
@@ -325,6 +325,21 @@ def resolve_group(schedule: str | None, group: str | None) -> str:
     return g
 
 
+def _exception_fields(exc: Exception) -> dict:
+    """Normalize outer runner exceptions into a stable, repository-relative receipt."""
+    error_frame = None
+    for frame in reversed(traceback.extract_tb(exc.__traceback__)):
+        try:
+            frame_path = Path(frame.filename).resolve()
+            relative = frame_path.relative_to(ROOT.resolve())
+        except (OSError, RuntimeError, ValueError):
+            continue
+        error_frame = {"path": relative.as_posix(), "function": frame.name, "line": frame.lineno}
+        break
+    return {"error": f"{type(exc).__name__}: {exc}",
+            "error_type": type(exc).__name__, "error_frame": error_frame}
+
+
 def run_units(uids: list[str], mode: str, force: bool) -> list[dict]:
     """逐个独立启动单元；构造/运行/关闭外围异常同样局部隔离，不中断同组后续单元（同 E-19 方向）。"""
     receipts = []
@@ -341,20 +356,27 @@ def run_units(uids: list[str], mode: str, force: bool) -> list[dict]:
                 u.params["ignore_phase"] = True
             r = u.run()
         except Exception as exc:  # noqa: BLE001 —— 外围异常不得中断同组后续单元
-            r = {"unit_id": uid, "status": "failed", "error": f"{type(exc).__name__}: {exc}"}
+            r = {"unit_id": uid, "status": "failed", **_exception_fields(exc)}
         finally:
             if u is not None:
                 try:
                     u.close()
                 except Exception as exc:  # noqa: BLE001 —— 关闭失败不能中断后续单元
-                    r = r or {"unit_id": uid, "status": "failed"}
-                    r.setdefault("unit_id", uid)
-                    if r.get("status") != "failed":
-                        r.update({"status": "failed",
-                                  "error": f"close failed: {type(exc).__name__}: {exc}"})
+                    cleanup = _exception_fields(exc)
+                    if not isinstance(r, dict) or r.get("status") != "failed":
+                        r = {"unit_id": uid, "status": "failed", **cleanup}
+                    else:
+                        # Preserve the primary execution failure; cleanup is secondary evidence.
+                        r["cleanup_error"] = cleanup["error"]
+                        r["cleanup_error_type"] = cleanup["error_type"]
+                        r["cleanup_error_frame"] = cleanup["error_frame"]
+        if not isinstance(r, dict):
+            exc = TypeError("unit.run() must return a dict receipt")
+            r = {"unit_id": uid, "status": "failed", **_exception_fields(exc)}
         receipts.append({k: r.get(k) for k in
                          ("unit_id", "run_id", "status", "written", "coverage",
-                          "published_to_pool", "reason", "error")})
+                          "published_to_pool", "consumed_facts", "reason", "error",
+                          "error_type", "error_frame", "cleanup_error", "cleanup_error_type", "cleanup_error_frame")})
         print(f"[{now_iso()}] {uid}: {r.get('status')}", flush=True)
     return receipts
 
