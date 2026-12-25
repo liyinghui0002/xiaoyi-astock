@@ -20,6 +20,7 @@ class SnapshotStageTests(unittest.TestCase):
             cases.write_text('{"case_id":"u01:000001:2026-12-25","status":"pending"}\\n', encoding="utf-8")
             (cases.parent / "test").mkdir()
             (cases.parent / "test" / "cases.jsonl").write_text('{"case_id":"test-only"}\\n', encoding="utf-8")
+            (cases.parent / "cases.test.jsonl").write_text('{"case_id":"test-mode"}\\n', encoding="utf-8")
             private = data / "units" / "u08_position_t" / "state.sqlite"
             private.parent.mkdir(parents=True, exist_ok=True)
             private.write_text("private holdings", encoding="utf-8")
@@ -51,6 +52,7 @@ class SnapshotStageTests(unittest.TestCase):
             self.assertTrue(restored.is_file())
             self.assertEqual(restored.read_text(encoding="utf-8"), cases.read_text(encoding="utf-8"))
             self.assertFalse((fresh / "data" / "units" / "u26_learning" / "test" / "cases.jsonl").exists())
+            self.assertFalse((fresh / "data" / "units" / "u26_learning" / "cases.test.jsonl").exists())
             self.assertFalse((fresh / "data" / "units" / "u08_position_t").exists())
 
     def test_u26_production_cases_are_staged_but_private_and_test_data_are_not(self):
