@@ -222,3 +222,8 @@
 - 未获Owner授权不应合并该变化。已建立PR #125安全替代，排除这两个workflow文件；保留watchdog最新attempt、duplicate receipt拒绝、POOL_TEST callee强制隔离与回归。
 - PR #125 HEAD 9f1bafa93555e7c7b26a1bb33395fa2ec8c7f943，Run 51861125693 / Job 160336132012 SUCCESS，264/264；manifest 28/0/19。PR #122关闭superseded；PR #125仍待独立Review。
 - 该发现已写入E-130、AGENTS、PROGRESS、README、蓝图与部署说明；live smoke不作为普通CI/修复前置。
+
+## 2026-12-26｜#158旧父线/Draft替代关系核验
+- #62由#77/#85替代并合入；#63由#78替代并合入；#65由#77/#115替代并合入；#66由#114替代并合入；#67关闭未合并、通知default-off；#69/#70由#79/#120替代并合入；#71由#77替代并合入；#73由#76替代并合入；#80的unsupported mode guard已在当前main实现（旧#87/#93候选关闭）；#82由#77/#85替代并合入。
+- #64/#81原#89旧候选已关闭；其watchdog最新attempt/组回执/POOL_TEST callee隔离现由PR #125承接，264/264通过但尚未合并main。旧PR关闭不等于功能已合入，#125仍需独立Review与合并后生产回读。
+- #122因定时workflow checkout ref风险关闭superseded；PR #125为安全代码候选。#111 15:45 cron仍需Owner批准。
