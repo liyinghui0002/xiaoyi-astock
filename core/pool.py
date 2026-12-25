@@ -16,14 +16,15 @@ _wlock = threading.Lock()
 
 _PUBLIC_BOX_NAMES = {"recommend", "candidate", "watch", "pending"}
 _PUBLIC_ITEM_FIELDS = {
-    "symbol", "name", "score", "reason", "evidence", "source_ids",
+    "symbol", "name", "score", "reason", "evidence", "source_ids", "pick_date",
     "source_timestamp", "risks", "invalid_conditions",
 }
 _PUBLIC_EVIDENCE_FIELDS = {
     "boards", "board", "board_chg", "leader_ref", "change_pct", "amount",
     "turnover", "nmc_yi", "price", "fact_ref", "kline", "hist_gain_pct",
     "hist_high", "catalyst", "amplitude_pct", "name_hint", "rumor_note",
-    "omitted_by_others", "why_missed",
+    "omitted_by_others", "why_missed", "pick_date", "market_stage", "market_regime",
+    "sector_index_symbol", "sector_benchmark_symbol",
 }
 _PUBLIC_FACT_REF_FIELDS = {"kind", "data_date", "collected_at", "source_timestamp"}
 _PUBLIC_KLINE_FIELDS = {
