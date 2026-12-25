@@ -1,0 +1,151 @@
+"""Afterhours watchdog must require fresh outputs, not merely a group receipt."""
+import json
+import tempfile
+import unittest
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from unittest.mock import patch
+
+from ci import run_group
+
+
+SH = timezone(timedelta(hours=8))
+TODAY = "2026-12-24"
+UNITS = ("u22_close_archive", "u23_daily_review", "u26_learning", "u27_display")
+
+
+class AfterhoursLivenessTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.root_patch = patch.object(run_group, "ROOT", self.root)
+        self.root_patch.start()
+        self.addCleanup(self.root_patch.stop)
+        self.addCleanup(self.tmp.cleanup)
+
+    def write_outputs(self, data_date=TODAY):
+        for uid in UNITS:
+            folder = self.root / "data" / "shared_pool" / "outputs" / uid
+            folder.mkdir(parents=True, exist_ok=True)
+            payload = {"unit_id": uid, "published_at": f"{data_date}T16:00:00+08:00",
+                       "data_date": data_date, "run_id": f"run-{uid}",
+                       "payload": {"day": data_date}}
+            if uid == "u27_display":
+                payload["payload"]["brief_file"] = "reports/daily_brief_test.md"
+                payload["payload"]["source_sections"] = [{
+                    "unit_id": "u11_theme_sentiment", "published_at": f"{data_date}T15:00:00+08:00",
+                    "data_date": data_date, "fact_date": "UNKNOWN", "run_id": "run-u11",
+                    "stale_input": "unknown",
+                }]
+            (folder / "latest.json").write_text(json.dumps(payload), encoding="utf-8")
+        brief = self.root / "reports" / "daily_brief_test.md"
+        brief.parent.mkdir(parents=True, exist_ok=True)
+        brief.write_text(
+            "# Daily brief\\n"
+            f"- 来源单元：u11_theme_sentiment｜published_at={data_date}T15:00:00+08:00"
+            f"｜data_date={data_date}｜fact_date=UNKNOWN｜run_id=run-u11｜stale_input=unknown\\n",
+            encoding="utf-8",
+        )
+
+    def receipt(self, *, mode="normal", statuses=None):
+        statuses = statuses or {uid: "success" for uid in UNITS}
+        return {
+            "group": "afterhours", "mode": mode,
+            "receipts": [{"unit_id": uid, "run_id": f"run-{uid}",
+                          "status": statuses.get(uid, "success")} for uid in UNITS],
+        }
+
+    def test_all_four_successful_same_day_outputs_complete_afterhours(self):
+        self.write_outputs()
+        self.assertTrue(run_group._afterhours_observation_complete(self.receipt(), TODAY))
+
+    def test_receipt_run_id_must_match_latest_output_run_id(self):
+        self.write_outputs()
+        summary = self.receipt()
+        summary["receipts"][0]["run_id"] = "old-run"
+        self.assertFalse(run_group._afterhours_observation_complete(summary, TODAY))
+
+    def test_missing_receipt_run_id_keeps_afterhours_incomplete(self):
+        self.write_outputs()
+        summary = self.receipt()
+        del summary["receipts"][0]["run_id"]
+        self.assertFalse(run_group._afterhours_observation_complete(summary, TODAY))
+
+    def test_u27_brief_requires_per_section_source_freshness_metadata(self):
+        self.write_outputs()
+        brief = self.root / "reports" / "daily_brief_test.md"
+        brief.write_text("# Daily brief\\n", encoding="utf-8")
+        self.assertFalse(run_group._afterhours_observation_complete(self.receipt(), TODAY))
+
+    def test_u27_brief_explicitly_marks_unknown_fact_date(self):
+        self.write_outputs()
+        self.assertTrue(run_group._afterhours_observation_complete(self.receipt(), TODAY))
+
+    def test_one_failed_unit_keeps_afterhours_incomplete(self):
+        self.write_outputs()
+        self.assertFalse(run_group._afterhours_observation_complete(
+            self.receipt(statuses={"u26_learning": "failed"}), TODAY))
+
+    def test_stale_output_keeps_afterhours_incomplete(self):
+        self.write_outputs(data_date="2026-12-23")
+        self.assertFalse(run_group._afterhours_observation_complete(self.receipt(), TODAY))
+
+    def test_test_mode_never_counts_as_production_completion(self):
+        self.write_outputs()
+        self.assertFalse(run_group._afterhours_observation_complete(
+            self.receipt(mode="test"), TODAY))
+
+    def test_watchdog_retries_afterhours_when_previous_group_receipt_is_stale(self):
+        self.write_outputs(data_date="2026-12-23")
+        records = [
+            {"group": "daily", "started_at": "2026-12-24 10:30:00", "finished_at": "2026-12-24 10:31:00"},
+            {**self.receipt(), "started_at": "2026-12-24 15:20:00", "finished_at": "2026-12-24 15:21:00"},
+        ]
+        with patch.object(run_group, "_today_group_receipts", return_value=records):
+            plan = run_group.catchup_plan(datetime(2026, 12, 24, 16, 0, tzinfo=SH))
+        self.assertIn("afterhours", plan)
+
+    def test_watchdog_stops_retrying_afterhours_only_after_fresh_completion(self):
+        self.write_outputs()
+        records = [
+            {"group": "daily", "started_at": "2026-12-24 10:30:00", "finished_at": "2026-12-24 10:31:00"},
+            {**self.receipt(), "started_at": "2026-12-24 15:20:00", "finished_at": "2026-12-24 15:21:00"},
+        ]
+        with patch.object(run_group, "_today_group_receipts", return_value=records):
+            plan = run_group.catchup_plan(datetime(2026, 12, 24, 16, 0, tzinfo=SH))
+        self.assertNotIn("afterhours", plan)
+
+
+    def test_missing_daily_brief_file_keeps_afterhours_incomplete(self):
+        self.write_outputs()
+        (self.root / "reports" / "daily_brief_test.md").unlink()
+        self.assertFalse(run_group._afterhours_observation_complete(self.receipt(), TODAY))
+
+    def test_brief_path_traversal_is_rejected(self):
+        self.write_outputs()
+        latest = self.root / "data" / "shared_pool" / "outputs" / "u27_display" / "latest.json"
+        payload = json.loads(latest.read_text(encoding="utf-8"))
+        payload["payload"]["brief_file"] = "../outside.md"
+        latest.write_text(json.dumps(payload), encoding="utf-8")
+        self.assertFalse(run_group._afterhours_observation_complete(self.receipt(), TODAY))
+
+
+    def test_latest_output_wrong_json_shape_keeps_afterhours_incomplete(self):
+        self.write_outputs()
+        latest = self.root / "data" / "shared_pool" / "outputs" / "u22_close_archive" / "latest.json"
+        latest.write_text("[]", encoding="utf-8")
+        self.assertFalse(run_group._afterhours_observation_complete(self.receipt(), TODAY))
+
+    def test_brief_symlink_outside_root_is_rejected(self):
+        self.write_outputs()
+        brief = self.root / "reports" / "daily_brief_test.md"
+        brief.unlink()
+        outside = self.root.parent / f"{self.root.name}-outside-brief.md"
+        outside.write_text("# outside\\n", encoding="utf-8")
+        self.addCleanup(lambda: outside.unlink(missing_ok=True))
+        brief.symlink_to(outside)
+        self.assertFalse(run_group._afterhours_observation_complete(self.receipt(), TODAY))
+
+
+if __name__ == "__main__":
+    unittest.main()
