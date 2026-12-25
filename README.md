@@ -306,3 +306,31 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 ### 2026-12-26 G1/G2只读治理观察已合入main
 - main commit `14e2a9e3857bafe05b1dcbced018058e3ee70edf`；功能/测试HEAD `eba10d975498c54f98a4a8c686f904005e0db26e`，Run `51826455677` / Job `160225050842`：243 tests / OK。
 - 单元/调度manifest和跨14交易日治理摘要均为只读观察；CI与scheduled-run步骤continue-on-error，不改cron、不增业务门禁、不改变Runner权限；只上传净化后的观察artifact。
+
+
+### 2026-12-26 Watchdog与可选全单元烟测（PR #122候选）
+- watchdog分组完成观察改为逐单元回执核验；U14作为缺失同日可信市场事实时的best-effort生产者，不阻断其他单元。
+- `--group all`仅允许test；可选live smoke仅在POOL_TEST运行并排除U08，不作为普通测试或开发门槛。
+- 不包含15:45生产cron；PR #122仍待精确HEAD CI和审查。
+
+
+### 测试行情恢复接口的callee级隔离（2026-12-26候选）
+- `ci.restore_market_universe.restore_market_universe()`内部强制目标解析后必须等于`POOL_TEST`，且`POOL_TEST`不得与生产`POOL`解析到同一路径。
+- 不接受调用方任意覆盖目标目录；显式生产路径、其他路径或配置别名必须在网络读取/建目录/写盘前拒绝。
+- 仅有调用方传入`POOL_TEST`或默认参数并不足以构成安全证明；隔离边界由callee自行执行并通过负例测试锁定。
+
+
+### Watchdog按最新尝试对账（2026-12-26候选）
+- 分组是否完成由该分组**最新一次尝试**决定；后续失败/缺失回执不能被较早的成功记录掩盖。
+- 同一分组出现重复unit_id回执时判为不完整，避免后写的success覆盖前一条failed。
+- partial/skipped仍按单元既定终态口径处理；afterhours/prelayout继续使用严格输出验收；失败补跑只作用于相应组，不阻断其他单元。
+
+
+### 通知时间接口当前接线状态（2026-12-26）
+- `core.clock.is_market_notification_window()`目前是可调用的时间查询helper，但main没有通知sender/worker；U27只生成简报、不主动外发。
+- 当前状态为`NOT_CONNECTED_BY_DESIGN`，不能将helper存在描述为通知发送链已接通。未来获批的sender必须在每次provider调用前检查窗口，unknown/非交易时段静默；default-off保持不变。
+
+
+### U15周末情报的终态与回放边界（2026-12-26候选）
+- 下个交易日若已读到有效offhours_context，即使当日指数/RSS为空，也返回partial终态，不以insufficient_data触发重复补跑。
+- 历史回放RSS必须使用ReplayContext内按as_of校验的归档fixture；禁止live网络回退，晚于as_of的来源不可用。
