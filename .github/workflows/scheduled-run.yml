@@ -74,12 +74,12 @@ jobs:
           python3 ci/run_group.py --schedule "$EVENT_SCHEDULE" --group "$IN_GROUP" --mode "$MODE" $FORCE
 
       - name: 生成只读治理观测回执
-        if: always()
+        if: always() && inputs.mode != 'test'
         continue-on-error: true
         run: python3 ci/governance_summary.py --output "$RUNNER_TEMP/governance-observation.json"
 
       - name: 发布只读治理观测摘要
-        if: always()
+        if: always() && inputs.mode != 'test'
         continue-on-error: true
         run: |
           python3 - <<'PY'
