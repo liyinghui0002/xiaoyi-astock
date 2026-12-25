@@ -57,7 +57,7 @@ SCHEDULE_MAP = {
     "25 2 * * 1-5": "prelayout",  # 10:25 独立低位预布局观察
     "5 2,3,5,6 * * 1-5": "intraday",
     "35 1,2,3,5,6 * * 1-5": "intraday",  # 14:35 那次细分为 close
-    "40 7 * * 1-5": "watchdog",          # 15:40 独立日常兑底：降低15:10 afterhours schedule丢失风险
+    "45 7 * * 1-5": "watchdog",          # 15:45 独立日常兑底：降低15:10 afterhours schedule丢失风险
     "7,27,47 * * * 1-5": "watchdog",    # E-54：每小时三次兑底心跳（12-23 全天 schedule 大面积丢失实证，见 ERRORS.md E-54）
     "7 * * * 1-5": "watchdog",           # E-24：旧每小时入口保留登记，兼容历史 workflow 文件与旧回执解析
 }
