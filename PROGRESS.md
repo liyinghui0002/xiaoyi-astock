@@ -944,3 +944,6 @@
 - Actions Run 51803421903 / Job 160151680235，event=pull_request，unit-tests SUCCESS；checkout、历史证据staging、unittest discover步骤均SUCCESS。
 - 此后仅同步本段进度文字，不改代码/测试/工作流；若后续再改上述文件，必须重新绑定新HEAD验证。
 - PR #97 Open、未合并；CI通过不代表生产schedule/真实行情/afterhours验收通过。
+
+
+- GATE-003已在PR #97追加修复候选：拒绝normal + --force组合，force仅允许test；在创建运行目录前报错，避免调试参数绕过生产交易日/时段保护。新增回归测试，待新HEAD CI。
