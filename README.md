@@ -58,8 +58,8 @@ python3 -m cli recover u05_ecosystem
 
 ### 2026-12-25 当前整合状态（按GitHub回读）
 - PR #76（数据源异常隔离与afterhours验收）已合并main，merge commit：`54c78a154a135ad7b135168c9a7794a649bb9eff`；合并前精确HEAD `8ed7fbd08d8e2adbb924606fb374383a910bdef6` 的CI为70 tests SUCCESS。
-- PR #77（U26案例持久化/回执驱动）已合并main，merge commit：`9daf4b56eee4495f8809d3a8d62ad3cdfa94f493`；追平后精确HEAD `b0fada58141de0e8885860d07902ee103535a41c` 的Run `51784604780` / Job `160091723886` SUCCESS，96 tests。#78（U13/U14）已合并main，merge commit：`57c056cda7832fe6fb3a9f54957cc0026d727194`；追平后精确HEAD `3e75ccf90d8db7a9033fd8e1e96fe61716fa6824` 的Run `51784810160` / Job `160092388989` SUCCESS，128 tests。#79（G3）仍待追平/复验。
-- PR #75为文档同步PR，当前同样与main冲突；本次将以main权威文件直接补齐同步记录，避免进度文档继续滞后。
+- PR #77（U26案例持久化/回执驱动）已合并main，merge commit：`9daf4b56eee4495f8809d3a8d62ad3cdfa94f493`；追平后精确HEAD `b0fada58141de0e8885860d07902ee103535a41c` 的Run `51784604780` / Job `160091723886` SUCCESS，96 tests。#78（U13/U14）已合并main，merge commit：`57c056cda7832fe6fb3a9f54957cc0026d727194`；追平后精确HEAD `3e75ccf90d8db7a9033fd8e1e96fe61716fa6824` 的Run `51784810160` / Job `160092388989` SUCCESS，128 tests。#79（G3事实身份与消费血缘）已合并main，merge commit：`460ad3807472bce374ba8ac04a8ac066a0bf00fd`；追平后代码/测试HEAD `6ef522c4f8955ca4ffb453e62a564d5205cff4d4` 的Run `51784988500` / Job `160092969288` SUCCESS，139 tests；最终HEAD仅追加进度与审计文档。
+- PR #75已合并，merge commit：`9b5f76cfd6bc4e86d75e793510f10f6df7148934`；保留Issue #74只读审计与运行复核两份历史报告，未将其中旧状态覆盖当前总览。
 - 合并不等于生产验收：#76合并SHA当前未发现对应Actions运行；afterhours真实业务回执仍待观察。
 
 
