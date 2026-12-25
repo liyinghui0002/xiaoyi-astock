@@ -64,7 +64,7 @@
 | U23 | u23_daily_review | 每日策略复盘 | ✅ v2基座完成；PR #66增强待整合 | 只读池；新增多阶段复盘指标候选，需按依赖顺序整合 |
 | U24 | u24_weekly_eval | 每周策略效果评估 | ✅ v2基座完成；PR #66增强待整合 | 按pick_date对齐3/5/10/20/60日效果候选；样本不足不作版本结论 |
 | U25 | u25_monthly_review | 每月复盘与升级研究 | ✅ v2基座完成；PR #66增强待整合 | 规则版本/错误复发分析候选；不自动调权或改策略 |
-| U26 | u26_self_learning | 自我学习与案例知识 | 🧪 正式案例JSONL已在runtime-data回读；新发现同轮历史输出重复key，修复分支待CI | Run 51801668178 / Job 160146071301 normal成功并保存快照；30行/26唯一key，E-112去重修复候选 |
+| U26 | u26_self_learning | 自我学习与案例知识 | 🧪 正式案例JSONL已在runtime-data回读；E-112同轮重复key修复分支142 tests CI通过，PR #98待Review/合并 | Run 51801668178 / Job 160146071301 normal成功并保存快照；30行/26唯一key，E-112去重修复候选 |
 | U27 | u27_notify | 推荐展示与用户通知 | ✅ v2简报完成；PR #67通知outbox待审查/整合 | 默认关闭；未配置Secret、未批准测试前不真实外发；送达须独立回执 |
 | U28 | u28_pre_layout | 低位反复异动与资金预布局观察 | 🧪 独立研究观察（自动入口已启用） | Top80+全市场快照事件队列；独立watch观察箱、candidate中间层、recommend优先复核箱；推荐默认阈值62且非买入信号；本轮新增代码与测试已由PR #37 Actions Run 51193429043验证成功（unit-tests job success）；PR #37已于2026-12-23合并main（squash `bd8abb5f8f6e4a0f39440856b64022f243cc6ba9`）；CI通过，生产真实观察及跨workflow SQLite回读仍待验收；工作日10:25独立cron/watchdog/dispatch已合入main；等待首次生产schedule回执及跨workflow状态回读 |
 
@@ -930,5 +930,5 @@
 - 同一案例键重复：`u01_leader:sz002086:2026-12-23`出现3次；`u03_old_leader:sz301047:2026-12-22`出现2次；`u03_old_leader:sh605179:2026-12-23`出现2次，共4条重复行。
 - 根因已定位到`units/u26_learning.py`：`done`只在读取旧文件时填充，收集本轮多条历史输出时未及时加入当前key，导致同一unit/symbol/data_date在同一轮重复进入`new_cases`。这与E-111（SQLite raw写入回执计数）是不同缺陷，不重复归档或混淆。
 - 最小修复候选：以`seen=set(done)`分离历史持久化集合与本轮去重集合；每次append新案例后立即`seen.add(key)`；保留历史输出顺序中的首次出现。
-- 首次CI Run `51809152194` / Job `160169866169`运行142项测试，新增回归失败1项；失败揭示若直接把本轮key加入`done`，`library_total=len(done)+len(new_cases)`会双计。已改为独立`seen`集合，新代码HEAD `5fe79145a636074692f71337ee472ecb1f8ab7ba`待重新CI。\n- 状态：分支候选`gpt/u26-case-dedup-20261225`；待新精确HEAD CI、Review和合并。生产文件/快照持久化已取得证据；去重质量尚未修复上线。
+- 首次CI Run `51809152194` / Job `160169866169`运行142项测试，新增回归失败1项；失败揭示若直接把本轮key加入`done`，`library_total=len(done)+len(new_cases)`会双计。已改为独立`seen`集合，修正后代码/测试HEAD `5fe79145a636074692f71337ee472ecb1f8ab7ba` 的Run `51809335774` / Job `160170431429` SUCCESS，日志确认142 tests OK；其后仅文档更新，当前文档HEAD `118fb6b9e83168c9171a23abd0e989dac330e0b3`。\n- 状态：分支候选`gpt/u26-case-dedup-20261225`；代码/测试精确HEAD CI通过（142 tests），PR #98待独立Review和合并。生产文件/快照持久化已取得证据；去重质量尚未修复上线。
 - 关联学习规则：同一业务身份键的去重集合必须在“本轮收集阶段”同步更新，不能只在“读取历史文件阶段”初始化；验证案例行数、唯一key数和coverage.library_total一致。详见`docs/self_learning/2026-12-25-u26-duplicate-case-key.md`。
