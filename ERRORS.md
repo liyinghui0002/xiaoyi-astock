@@ -453,3 +453,11 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - **最小修复候选**：在main开始处先定义`expected = set(UNITS) - PRIVATE`，删除后续重复定义；新增main入口回归，mock `restore_market_universe`与Runner失败回执，断言main返回预期错误码4而不是UnboundLocalError。
 - **状态**：已写入PR #96候选分支`gpt/live-market-test-current-main-20261225`；修正后代码/测试HEAD `a2e7297349f9f190e1ab49d9778f5bad5e8ef065` 的Run `51809717766` / Job `160171644021` SUCCESS，145 tests OK。PR #96仍Open、未合并、落后main 2 commits；需与PR #97/#98对共享workflow/runner变更协调后刷新。
 - **防复发**：关键CLI/Workflow脚本测试不能只import模块或测试纯helper；必须至少调用一次真实main入口，并覆盖成功/失败返回路径。CI通过只代表实际执行过的入口和分支，不可将未调用的入口记为已验证。
+
+
+## E-123｜live-market test restore默认写入生产shared_pool（2026-12-26，PR #96候选修复）
+- **现象**：`run_all_market_live_test.py`调用`restore_market_universe(ROOT/data/shared_pool)`，restore CLI默认也写生产pool，即使后续所有单元使用mode=test。
+- **根因**：恢复market_all事实的目标目录没有与运行mode绑定，造成test数据污染production shared_pool。
+- **修复**：restore函数默认`POOL_TEST`，live-test入口显式传`POOL_TEST`；新增实际写盘测试，确认production shared_pool不创建/不修改。
+- **验证**：PR #96 HEAD `4b51059166373ddaf2275bddc7659c95722e7399` Run `51826372068` / Job `160224790716` SUCCESS，146 tests / OK。
+- **未执行**：PR仍基于旧main；temporary-intraday workflows schedule/permissions未获批准，不合并/不启用。
