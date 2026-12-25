@@ -262,3 +262,9 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - PR #105已合并，merge `0faaca7319400d21ffa2e3a41d4fdad78d21396d`；事实日期按fact_date→fact_ref.data_date→payload.data_date回退，已知过期优先标stale，fresh与stale/unknown分区展示。
 - PR #105精确HEAD `34f2a6531a233c729dba6a4ab16ebe46433b8963` Run `51818493691` / Job `160199707120`：190 tests / OK。
 - 旧PR #90已duplicate关闭；PR #67通知外发仍default-off，未启用渠道或Secret。
+
+
+### 2026-12-26 U26同轮重复案例key修复候选（PR #108）
+- 从旧PR #98移植最小差异到最新main；历史done集合与本轮seen集合分离，新增案例后立即更新seen。
+- 精确代码/测试HEAD `eb90fa32b2fa42f4576d85295a03544e7d5a7518`，Run `51819071530` / Job `160201518054`：191 tests / OK。
+- PR #108 Open/待合并；既有生产重复行不清理，合并后只验证后续新增不再重复。
