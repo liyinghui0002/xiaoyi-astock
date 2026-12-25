@@ -585,3 +585,18 @@ PR #75–#79均Open/未合并；#76–#79精确HEAD单测通过，#75当前HEAD�
 - 精确比较旧base→当前main：ahead=4、behind=0、changed_files=0，说明这4个main提交没有文件树差异；但PR的Git历史仍显示behind=4，不能将其改写成behind=0。
 - 当前代码PR相对main比较：#76 33 ahead/4 behind（9 files），#77 32/4（11 files），#78 25/4（16 files），#79 27/4（12 files）；PR #75文档分支5个文件，ahead计数随本轮文档提交继续变化，behind仍4。
 - 所有PR保持Open/未合并；本轮不rebase、不更新base、不合并。集成时仍按#76→#77→#78→#79→#75顺序复核精确HEAD、CI和独立Review。
+
+
+## 2026-12-25 19:31 +08｜19:07自然watchdog专项复核
+
+本节与PROGRESS中的同时间记录配套，强调事实、源码推断和等待状态不得混写。
+
+- **事实**：Actions按event=schedule查询北京时间19:00–19:25（11:00–11:25Z）结果total_count=0；全日schedule共8条，最新Run 51761559724为17:16:49 +08。19:07没有Run，因此无对应job/steps/logs，不能写成failed/skipped。
+- **最近watchdog**：Run 51744383227 / Job 159962502405于15:04–15:06 +08完成，steps 1–9成功；日志的EVENT_SCHEDULE为watchdog表达式。runtime回执catchup_plan=[daily, close]，U14/U21 success，无U22/U23/U26/U27。该窗口早于15:10 afterhours补跑窗口。
+- **延迟样本**：Run 51761559724 / Job 160017743166于17:17 +08实际执行EVENT_SCHEDULE=25 2 * * 1-5，group=prelayout、U28 success；phase=afterhours仅表示执行时钟阶段，不是afterhours组。该Run与19:07 watchdog无关。
+- **运行数据**：runtime-data HEAD 930048a99ba263db0087b4a24e10429717968d7f；当日无ci_afterhours日志。U14 latest为16:02:57 +08、data_date=12-25；U22/U23 latest仍为12-24 22:48:47，U26/U27仍为12-24 22:48:52。故U14有当日刷新，但U22/U23/U26/U27未完成当日afterhours刷新。
+- **U26持久化**：正式data/units/u26_learning/cases.jsonl不存在；目录只有state.sqlite。main snapshot.py白名单只有state.sqlite/config.json，不含cases.jsonl。生产生成和snapshot save未发生证据；下一独立workflow restore不可测试。PR #77候选测试不能替代生产回执。
+- **源码推断**：19:07没有run，故没有实际catchup_plan可读；当前catchup_plan在15:10–23:59且当天没有afterhours receipt时应加入afterhours，GROUPS包含U14/U22/U23/U26/U27。这是源码推断，不是执行证据。
+- **根因**：SCHEDULE_EVENT_NOT_OBSERVED / ROOT_CAUSE_UNKNOWN。workflow active且cron/SCHEDULE_MAP登记一致；没有证据证明本次因配置禁用。GitHub官方说明schedule可能延迟/丢弃，但不能据此认定本次具体根因。
+- **PR**：#75 Open/未合并，HEAD cbfce8bc30e179f01d052db4fd99bdf1c9538a22，无check-run/Review；#76–#79 Open/未合并，当前HEAD精确unit-tests均success，但Review API只有COMMENTED、无APPROVED，且各分支相对当前main落后4 commits并diverged。
+- **下一步**：继续等自然schedule事件，出现后读run/job/steps/logs；自然afterhours须验证U14/U22/U23/U26/U27 receipt与fresh latest；cases.jsonl生成后再验证后续独立workflow restore。禁止dispatch/rerun/cancel、合并、改cron/Secret/策略/通知/runtime-data、读取U08或交易。
