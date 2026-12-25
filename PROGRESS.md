@@ -569,3 +569,20 @@
 - D8 U28 当前按 `warming_up/insufficient_history` 处理，不把 0 事件误判失败；D9 新增文档统一 `Asia/Shanghai`，不改写历史时区记录。
 - 中央治理保持只读协调观测层，不做中央评分/推荐/否决/交易门禁；不自动改策略/权重/cron/持仓；通知默认关闭；不访问 U08 私有数据。
 - 本次状态：文档/分支候选记录已开始；尚无 PR 合并或生产验收。等待独立 Review/CI 时继续其他可独立任务。
+
+
+## 2026-12-25 并行维修回执补充（当前main刷新分支）
+
+| 新PR | 对应能力 | 精确代码/测试HEAD | Actions回执 | 当前状态 |
+|---|---|---|---|---|
+| #76 | D1/D2：JSON异常隔离、afterhours新鲜输出验收 | `7f89ad640631d480274bc2676423b7eddbd91fb2` | Run `51691205903` / Job `159789806734`，70 tests SUCCESS | Review/生产回执待验 |
+| #77 | D3：U26 cases.jsonl快照持久化；OPS-RECEIPT-001严格布尔回执 | `2f7361fce0a5b0206c4eda4ddf13466f59a6968f` | Run `51691083108` / Job `159789402749`，60 tests SUCCESS | Review/生产cases.jsonl恢复待验 |
+| #78 | D4：U13/U14资金事实、VWAP proxy_outlier | `5b0f2a6ca190d4fb34030b85a09c9a21dd68bf81` | Run `51691642217` / Job `159791241585`，75 tests SUCCESS | Review/生产覆盖待验 |
+| #79 | D7/G3：fact_id/version/consumed_facts/error_frame | `87ae96cdb76c0111391cb10bd0e9538d59a1c623` | Run `51691876791` / Job `159792021157`，60 tests SUCCESS | Review/生产血缘回执待验 |
+
+- 四个新PR均以当前main `9e456c458e20e2417fabc6244d5cd32302fb9c8e`为共同基准；最新compare分别为16/14/15/11 ahead、0 behind，GitHub mergeable均为true；均Open、未合并，Review列表为空。
+- #77首轮CI失败7项，根因为已有main文件未被覆盖；已修复并保留失败记录，第二轮60/60通过。不得删除失败证据。
+- 旧#73/#62/#71/#63/#70继续保留为历史候选并已追加迁移说明；未关闭。#31/#4/#59等重复/旧父线仍待Owner统一处置。
+- #64/#65/#66/#69仍依赖旧父线，已在各自PR留言标明新依赖，待#77/#78/#79 Review/集成后再刷新，不让旧分支覆盖新实现。
+- 本次所有新PR均未合并；没有真实afterhours、U26 cases.jsonl跨workflow恢复、供应商生产覆盖或事实血缘生产验收。
+- 当前没有可用的独立Reviewer/第二模型审批回执；不得把作者自检或CI成功写成独立批准。
