@@ -1,4 +1,5 @@
 """Guard formal-unit accounting while keeping U28 as a separate research runtime unit."""
+import ast
 from pathlib import Path
 import re
 import unittest
@@ -25,6 +26,43 @@ class RegistryContractTests(unittest.TestCase):
             with self.subTest(unit_id=unit_id):
                 module_path = cls.__module__.replace(".", "/") + ".py"
                 self.assertTrue((Path(__file__).resolve().parents[1] / module_path).is_file())
+
+    def test_unit_modules_do_not_import_other_unit_modules(self):
+        root = Path(__file__).resolve().parents[1]
+        unit_ids = sorted(UNITS, key=len, reverse=True)
+        violations = []
+
+        def owning_unit(module_name):
+            for unit_id in unit_ids:
+                if module_name == unit_id or module_name.startswith(unit_id + "_"):
+                    return unit_id
+            return None
+
+        for path in sorted((root / "units").glob("*.py")):
+            source_unit = owning_unit(path.stem)
+            if source_unit is None:
+                continue
+            tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+            for node in ast.walk(tree):
+                targets = []
+                if isinstance(node, ast.ImportFrom):
+                    if node.module == "units":
+                        targets.extend(alias.name for alias in node.names)
+                    elif node.module and node.module.startswith("units."):
+                        targets.append(node.module.split(".", 1)[1])
+                elif isinstance(node, ast.Import):
+                    targets.extend(
+                        alias.name.split(".", 1)[1]
+                        for alias in node.names
+                        if alias.name.startswith("units.")
+                    )
+                for target in targets:
+                    target_unit = owning_unit(target)
+                    if target_unit and target_unit != source_unit:
+                        violations.append(
+                            f"{path.relative_to(root)} imports {target_unit} ({target})"
+                        )
+        self.assertEqual(violations, [])
 
     def test_progress_and_roadmap_formal_tables_match_registry(self):
         root = Path(__file__).resolve().parents[1]
