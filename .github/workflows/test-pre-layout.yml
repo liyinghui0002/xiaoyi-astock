@@ -35,6 +35,7 @@ on:
       - "tests/test_eastmoney_stock_moneyflow.py"
       - "tests/test_fetch_json_isolation.py"
       - "tests/test_unit_evidence_staging.py"
+      - "tests/test_unsupported_unit_mode_guard.py"
       - ".github/workflows/test-pre-layout.yml"
 
 permissions:
