@@ -447,3 +447,12 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - **分类**：已知陈旧输入标注问题（与Issue #74 N2同类），本次补充了最新报告证据；不把报告存在等同于afterhours四消费者完成。
 - **下一步**：检查U27展示汇总是否把来源时间、data_date、fact_date和stale_input明确显示；若stale_input为unknown，按未知处理，不默认为fresh。对U12缺少当日风险输出单独安排补跑/降级，不阻塞U22/U23/U26/U27其他独立单元。
 - **边界**：本轮只回读公开简报，没有读取U08私有数据，也未触发生产任务、修改生产调度或写入生产数据。
+
+
+## E-116｜广域单测workflow path filter遗漏U27变更（2026-12-26）
+
+- **现象**：现有`.github/workflows/test-pre-layout.yml`虽然运行`python -m unittest discover -s tests -v`，但PR path filter未覆盖`units/u27_display.py`和U27相关测试；仅修改U27代码/测试不会触发该广域测试workflow。
+- **根因**：workflow名称和path filter沿用U28/U13/U14历史扩展，未随测试覆盖范围同步维护。
+- **修复候选**：PR #101将workflow名称调整为`Xiaoyi isolated unit and replay tests`，并将`units/u27_display.py`、`tests/test_u27_stale_date_priority.py`加入pull_request paths。
+- **状态**：PR #101 head `cd11f14c8521ea047387db23d4f0bb1a2a5f0742`；本次回读未发现对应PR Actions Run，待CI实际触发并核对精确HEAD/Job/测试结果。
+- **防复发**：新增/修改任一单元代码或测试时，必须检查至少一个CI workflow path filter能覆盖该路径；测试文件存在不等于CI会执行。
