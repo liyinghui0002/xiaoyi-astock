@@ -6,6 +6,7 @@ on:
     branches:
       - gpt/pre-layout-radar-u28-20261223
       - gpt/u28-watchdog-data-ready-20261223
+      - gpt/watchdog-group-receipt-mainline-20261225
   pull_request:
     branches:
       - main
@@ -27,6 +28,7 @@ on:
       - "tests/test_synchronized_unit_replay.py"
       - "tests/test_snapshot_stage.py"
       - "ci/snapshot.py"
+      - ".github/workflows/scheduled-run.yml"
       - "ci/receipt_progress.py"
       - "tests/test_receipt_progress.py"
       - "units/u13_fund_flow.py"
