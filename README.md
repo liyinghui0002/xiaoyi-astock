@@ -255,3 +255,8 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 
 ### 2026-12-26 U27陈旧来源修复候选
 - PR #101针对U27把已知旧data_date/fact_ref.data_date优先标记为stale，并补充4项回归测试；同时修复广域单测workflow未覆盖U27代码/测试路径的问题。PR当前Open/Draft，精确HEAD CI待回执，详见E-115/E-116。
+
+
+### 2026-12-26 U27陈旧来源修复CI回执
+- PR #101精确HEAD `cd11f14c8521ea047387db23d4f0bb1a2a5f0742`；Run `51810625277` / Job `160174568923` SUCCESS，145 tests OK；U27四项回归通过。
+- PR仍Open/Draft/未合并；修复尚未进入main，生产简报待合并后回读。
