@@ -117,3 +117,10 @@
 - PR #114随后从旧PR #95选择性移植U23-U25到最新main并合并（201 tests / OK）。
 - PR #94自身文件清单仅有`core/pool.py`、公共池测试、测试workflow和PROGRESS；它只加了helper，未接入canonical publish。该缺口现由PR #115递归净化合并解决（208 tests / OK）。
 - 因此不应把PR #95描述成包含U13/U14/core/sources改动；这两条PR的实际文件范围如上，旧父线其他PR需单独审查。
+
+
+## PR #96 live-market测试隔离复核（2026-12-26）
+- 发现`run_all_market_live_test.py`原先把runtime-data的market_all事实恢复到production shared_pool；已在PR #96候选分支修正为默认/显式`POOL_TEST`。
+- 测试回读test-pool文件并确认production shared_pool不创建/不修改；功能/测试HEAD `4b51059166373ddaf2275bddc7659c95722e7399` Run `51826372068` / Job `160224790716` SUCCESS，146 tests / OK；之后只有文档同步。
+- PR #96当前HEAD因文档同步为`0e6d6b61bca4b4ce434fe90c222fef15d7f79df0`，仍基于旧main `4a7a1457`；需刷新最新main。
+- 两个temporary-intraday workflows包含生产schedule/permissions，未经Owner单独批准不得合并/启用；live acceptance脚本不得成为普通mode=test、闭市测试、修复或独立单元运行前置。
