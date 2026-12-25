@@ -23,6 +23,21 @@ LABEL = {"u15_global_review": "外部市场", "u11_theme_sentiment": "题材热�
          "u12_risk_profile": "风险提示", "u10_announcement": "公告情报", "u23_daily_review": "每日复盘"}
 
 
+def _fact_date(payload: dict[str, Any]) -> str:
+    """Resolve the actual source fact date; publish date alone is not evidence freshness."""
+    fact_ref = payload.get("fact_ref")
+    candidates = [
+        payload.get("fact_date"),
+        fact_ref.get("data_date") if isinstance(fact_ref, dict) else None,
+        payload.get("data_date"),
+    ]
+    for value in candidates:
+        raw = str(value or "").strip()
+        if len(raw) >= 10 and raw[4:5] == "-" and raw[7:8] == "-":
+            return raw[:10]
+    return "UNKNOWN"
+
+
 class U27Display(UnitBase):
     unit_id = "u27_display"
     name = "推荐展示与用户通知单元"
@@ -45,6 +60,9 @@ class U27Display(UnitBase):
         counted = 0
         raw = []
         source_sections = []
+        fresh_sections = []
+        stale_sections = []
+        fresh_units = stale_units = unknown_units = 0
         for uid in ORDER:
             rec = outs.get(uid)
             if not rec:
@@ -54,7 +72,7 @@ class U27Display(UnitBase):
             published_at = str(rec.get("published_at") or "UNKNOWN")
             data_date = str(rec.get("data_date") or "UNKNOWN")
             fact_ref = pl.get("fact_ref") if isinstance(pl.get("fact_ref"), dict) else {}
-            fact_date = str(pl.get("fact_date") or fact_ref.get("data_date") or "UNKNOWN")
+            fact_date = _fact_date(pl)
             source_run_id = str(rec.get("run_id") or "UNKNOWN")
             # A known old data_date is stale even when another metadata field is unknown.
             # Only classify freshness as unknown when the dates needed for comparison are absent.
@@ -71,6 +89,12 @@ class U27Display(UnitBase):
                 "fact_date": fact_date, "run_id": source_run_id, "stale_input": stale_input,
             }
             source_sections.append(source_section)
+            if stale_input == "false":
+                fresh_units += 1
+            elif stale_input == "true":
+                stale_units += 1
+            else:
+                unknown_units += 1
             source_line = (
                 f"- 来源单元：{uid}｜published_at={published_at}｜data_date={data_date}｜"
                 f"fact_date={fact_date}｜run_id={source_run_id}｜stale_input={stale_input}"
@@ -110,7 +134,10 @@ class U27Display(UnitBase):
             else:
                 keys = [k for k in pl if k not in ("kind", "fact_ref")][:3]
                 sec.append(f"- 摘要字段：{'、'.join(keys)}")
-            lines.extend(sec + [""])
+            if stale_input == "false":
+                fresh_sections.extend(sec + [""])
+            else:
+                stale_sections.extend(sec + [""])
             raw.append({"symbol": f"BRIEF:{uid}", "name": LABEL.get(uid, uid), "score": None,
                         "reason": f"已写入简报（{LABEL.get(uid, uid)}）",
                         "evidence": {"unit": uid, "published_at": published_at,
@@ -118,6 +145,12 @@ class U27Display(UnitBase):
                                      "run_id": source_run_id, "stale_input": stale_input},
                         "source_ids": [f"pool:{uid}"], "source_timestamp": day,
                         "risks": [], "invalid_conditions": []})
+
+        # 新鲜来源与陈旧/未知来源分区展示；不删除来源结论、不改变单元评分。
+        if fresh_sections:
+            lines.extend(["## 当日有效来源", ""] + fresh_sections)
+        if stale_sections:
+            lines.extend(["## 陈旧/未知来源（仅供参考，不作为当日有效推荐）", ""] + stale_sections)
 
         # 写简报文件
         from core.config import ROOT
@@ -134,7 +167,9 @@ class U27Display(UnitBase):
             "risks": ["简报为公开结论汇总，不含私有持仓数据"],
             "invalid_conditions": [],
         }
-        coverage = {"day": day, "units_in_brief": counted, "file": f"reports/daily_brief_{day}.md"}
+        coverage = {"day": day, "units_in_brief": counted, "fresh_units": fresh_units,
+                    "stale_units": stale_units, "unknown_units": unknown_units,
+                    "file": f"reports/daily_brief_{day}.md"}
         return {"status": "success",
                 "boxes": {"raw": raw + [{**item, "box": "raw"}], "watch": [{**item}]},
                 "coverage": coverage,
