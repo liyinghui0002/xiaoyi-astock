@@ -13,6 +13,7 @@ on:
     paths:
       - "units/u28_pre_layout.py"
       - "ci/run_group.py"
+      - "tests/test_afterhours_watchdog_fallback.py"
       - ".github/workflows/scheduled-run.yml"
       - "tests/test_workflow_test_mode_isolation.py"
       - "tests/test_u17_auction_phase_boundary.py"
