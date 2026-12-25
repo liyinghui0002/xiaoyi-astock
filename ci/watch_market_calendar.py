@@ -78,7 +78,7 @@ def run_watch() -> dict:
         }
     except (OSError, json.JSONDecodeError):
         state = {"version": 1, "notices": []}
-    known = {item.get("url") for item in state.get("notices", [])}
+    known = {item.get("notice_key") or item.get("url") for item in state.get("notices", [])}
     added, failures = [], []
     checked_at = now_sh().isoformat(timespec="seconds")
     for exchange, page_url in SOURCES.items():
@@ -90,18 +90,19 @@ def run_watch() -> dict:
                 # page fingerprint only when its substantive content changes.
                 digest = hashlib.sha256(html.encode("utf-8")).hexdigest()
                 candidates = [{"title": "北交所休市安排页面内容变化（待人工复核）",
-                               "url": page_url, "page_digest": digest}]
+                               "url": page_url, "notice_key": page_url + "#" + digest, "page_digest": digest}]
             for item in candidates:
-                if item["url"] in known:
+                notice_key = item.get("notice_key") or item["url"]
+                if notice_key in known:
                     continue
                 notice = {
-                    "exchange": exchange, **item,
+                    "exchange": exchange, **item, "notice_key": notice_key,
                     "detected_at": checked_at,
                     "review_status": "pending_review",
                     "effect": "not_applied_to_calendar",
                 }
                 state.setdefault("notices", []).append(notice)
-                known.add(item["url"])
+                known.add(notice_key)
                 added.append(notice)
         except Exception as exc:  # noqa: BLE001 - one exchange outage must not stop others
             failures.append({"exchange": exchange, "error": str(exc)[:240]})
