@@ -1303,3 +1303,12 @@ U26在已有推荐案例和后续表现追踪基础上，逐步扩展：
 - NaN/Infinity不得进入JSON；过滤非有限数值并使用`allow_nan=False`。
 - 发布净化失败只影响共享池发布回执，不得变成全局业务门禁；测试必须调用真实`pool.publish()`并回读`latest.json`与`events.jsonl`。
 - PR #115已合并：`cdb30804e736980d880ec0965a7b033d80d5a39b`；功能/测试HEAD `e38a19159d4138c65b90dd73078a412327963791`，Run `51822756648` / Job `160213292244` SUCCESS，208 tests / OK。
+
+
+## 二十、U27通知统一时间静默与双重保护（2026-12-26，PR #67刷新候选）
+- U27简报生成与外发分离；简报不依赖通知窗口，quiet-window不能阻断报告、采集、测试或其他单元。
+- 入队、outbox worker和每个provider sender均复核`core.clock.is_market_notification_window()`；非交易日、盘前、午休、盘后、日历unknown均静默，异常按静默处理。
+- worker在quiet-window不处理队列、不写sending attempt；消息保持queued，避免假失败和错误fallback。
+- 事实日期优先级与U27 stale来源分类一致：payload.fact_date→fact_ref.data_date→payload.data_date；旧事实不入队。
+- U08私有Position-T发送路径不进入公共worker，私有发送也不能绕过统一时间窗口。
+- `U27_NOTIFICATIONS_ENABLED`、渠道Secret、worker schedule均default-off；未获用户单独批准不得启用或合并生产cron。
