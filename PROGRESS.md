@@ -1,7 +1,7 @@
 # 小艺选股做T · 进度一览表（实时更新）
 
 > **更新约定**：每完成一个大框架 / 一个单元 / 一次架构级修复，本表立即更新并推送 GitHub。
-> 最后更新：2026-12-26（Asia/Shanghai；PR #97闭市test放行已合并main）｜版本：v2.1.2 + 闭市测试门禁修复已入main
+> 最后更新：2026-12-26（Asia/Shanghai；PR #105 U27陈旧来源分区已合并main，PR #104统一时间入口已合并）｜版本：v2.1.2 + 闭市测试/统一时间/U27新鲜度修复已入main
 
 ---
 
@@ -65,7 +65,7 @@
 | U24 | u24_weekly_eval | 每周策略效果评估 | ✅ v2基座完成；PR #66增强待整合 | 按pick_date对齐3/5/10/20/60日效果候选；样本不足不作版本结论 |
 | U25 | u25_monthly_review | 每月复盘与升级研究 | ✅ v2基座完成；PR #66增强待整合 | 规则版本/错误复发分析候选；不自动调权或改策略 |
 | U26 | u26_self_learning | 自我学习与案例知识 | ✅ v2基座完成；PR #77已合并（96项追平后CI通过）；正式cases.jsonl跨workflow生产回读待验 | cases.jsonl跨workflow持久化与多状态生命周期候选；正式生产案例恢复仍待验收 |
-| U27 | u27_notify | 推荐展示与用户通知 | ✅ v2简报完成；PR #67通知outbox待审查/整合 | 默认关闭；未配置Secret、未批准测试前不真实外发；送达须独立回执 |
+| U27 | u27_notify | 推荐展示与用户通知 | ✅ v2简报与fresh/stale/unknown分区已合并（PR #105）；PR #67外发outbox仍默认关闭 | 事实日期按fact_date→fact_ref.data_date→payload.data_date解析；已知过期优先标stale；非交易时间不外发规则保持 |
 | U28 | u28_pre_layout | 低位反复异动与资金预布局观察 | 🧪 独立研究观察（自动入口已启用） | Top80+全市场快照事件队列；独立watch观察箱、candidate中间层、recommend优先复核箱；推荐默认阈值62且非买入信号；本轮新增代码与测试已由PR #37 Actions Run 51193429043验证成功（unit-tests job success）；PR #37已于2026-12-23合并main（squash `bd8abb5f8f6e4a0f39440856b64022f243cc6ba9`）；CI通过，生产真实观察及跨workflow SQLite回读仍待验收；工作日10:25独立cron/watchdog/dispatch已合入main；等待首次生产schedule回执及跨workflow状态回读 |
 
 ## 四、v2 相比 v1（repo/astock）的关键修复
@@ -1063,3 +1063,12 @@
 - 最终功能/数据HEAD `21916d0fae0d44d13ab72b3db58c7aff3223c96e`，Run `51817350812` / Job `160196035002` SUCCESS，188 tests / OK；合并前最新PR HEAD `df2fade8caf956ef797a5392a5726511bc1ec6a5` 的Run `51817460325` / Job `160196384187` SUCCESS，188 tests / OK。
 - 已回读main确认：统一时间接口、U15周末global_collect、公告监测workflow、2027日历和unknown不触发全局闭市保护均已进入main。
 - 周末U15 cron与30分钟公告监测已进入默认分支；首次生产schedule/monitor运行回执尚待实际触发，不把配置存在等同运行成功。
+
+
+## 2026-12-26｜U27陈旧/未知来源分区修复已合入main（PR #105）
+- PR #105已squash合并，merge commit `0faaca7319400d21ffa2e3a41d4fdad78d21396d`；main当前功能HEAD以GitHub回读为准。
+- 代码/测试：`units/u27_display.py`增加事实日期回退顺序 `payload.fact_date → payload.fact_ref.data_date → payload.data_date`；已知过期事实优先判定stale，即使published_at/data_date/run_id其他字段UNKNOWN，也不把已知过期伪装成unknown/fresh。
+- 展示：当日有效来源与陈旧/未知来源分区；保留原始来源结论，不删来源、不改评分/阈值/推荐结论；coverage增加fresh/stale/unknown单元计数。
+- 回归验证：PR HEAD `34f2a6531a233c729dba6a4ab16ebe46433b8963` 对应Run `51818493691` / Job `160199707120` SUCCESS，`Ran 190 tests` / OK；两项U27新回归均实际执行通过。
+- 旧PR #90已关闭为duplicate，保留历史；其代码/测试旧版本不再重复认领。PR #105的刷新版本已合入main。
+- 边界：U27仍只生成简报；PR #67真实外发候选保持default-off，未配置Secret、未启用渠道。非交易时间静默规则未被本次改动放宽。
