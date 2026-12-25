@@ -975,3 +975,8 @@
 - 这证明四个afterhours消费者均有同日生产输出，但不证明自然schedule event；workflow Run/Job仍未从本次公开可用证据中定位。
 - U27 source_sections仍含U12 2026-12-21旧输出且stale_input=unknown；其他来源fact_date也大量UNKNOWN。
 - 现行afterhours完成判定会因U14 market_all quality_status=partial、以及U27任何stale/unknown source section而拒绝完成，导致已产出四个同日结果仍可能继续watchdog补跑。PR #101新增修复候选：把“输出链完成”与“输入新鲜度/质量警告”分离，允许同日可用partial数据与准确标注的stale/unknown来源完成交付，不让一个单元的陈旧输入阻塞其他独立单元。
+
+
+### PR #101 afterhours gate首轮CI失败与修复待复验
+- Run `51810900998` / Job `160175467937`失败；日志定位为`ci/run_group.py:252`注释误含字面量`\n`，造成SyntaxError并使4个测试模块导入失败；115项其他已加载测试已执行，但整体不能算通过。
+- 已修正换行，PR #101最新代码HEAD `55daad68909427fd4226b8bcf63c0969223d1e7c`；等待新HEAD CI回执。错误归档E-118。
