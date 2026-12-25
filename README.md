@@ -260,3 +260,9 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 ### 2026-12-26 U27陈旧来源修复CI回执
 - PR #101精确HEAD `cd11f14c8521ea047387db23d4f0bb1a2a5f0742`；Run `51810625277` / Job `160174568923` SUCCESS，145 tests OK；U27四项回归通过。
 - PR仍Open/Draft/未合并；修复尚未进入main，生产简报待合并后回读。
+
+
+### PR整合顺序与共享文件冲突控制
+- PR #97与#93/#96/#101共享`.github/workflows/test-pre-layout.yml`、PROGRESS/ERRORS/README等文件；#96还共享`ci/run_group.py`。PR #100是本轮文档总账，也共享README/PROGRESS/ERRORS。
+- 为避免旧分支覆盖新状态，不并行合并。建议顺序：先独立审查并处理#97；再将#101追平最新main并复核CI；随后分别刷新#93、#96（各自重新CI）；最后刷新#100文档账本。每一步都以当时main SHA为父线，不能仅按PR创建时间排序。
+- 当前所有相关PR均未由本轮合并；#100/#101为本轮新增Draft PR，等待独立Review与集成窗口。
