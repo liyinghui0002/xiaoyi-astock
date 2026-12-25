@@ -24,7 +24,7 @@
 
 `python3 ci/receipt_progress.py <receipt.json>`
 
-输入JSON至少包含 `receipt_id`、`acceptance_met`；可选 `independent_tasks`、`next_check`。输出JSON给出本轮应执行的核验、关闭/记录缺口、并行推进和同步动作。它是编排决策入口，不会自动合并PR、修改生产配置或发送通知。
+输入JSON必须包含 `receipt_id`、`acceptance_met`、`next_action`；当 `acceptance_met=false` 时，还必须包含 `next_check` 与 `fallback_route`；`independent_tasks`可选但必须为列表。输出JSON同时给出下一项动作、回查点、失败绕行和不阻塞的独立工作。它是编排决策入口，不会自行执行GitHub任务，也不会自动合并PR、修改生产配置或发送通知；调用方必须消费输出并继续派发next_action。
 
 示例：
 
@@ -32,8 +32,10 @@
 {
   "receipt_id": "run-or-comment-id",
   "acceptance_met": false,
+  "next_action": "继续核对PR #78供应商成交量单位",
   "independent_tasks": ["继续核对另一个独立PR", "回读进度表"],
-  "next_check": "下次CI完成后"
+  "next_check": "下次CI完成后",
+  "fallback_route": "若没有新Run，继续PR #76代码审查"
 }
 ```
 
@@ -76,3 +78,11 @@
 - 精确HEAD `7d156bf1456abaed403aedbe25fac126c77271cb`，Run `51584852473` / Job `159435611357` SUCCESS，日志确认59 tests OK。
 - `acceptance_met`必须是JSON boolean；字符串/数字/null/数组/对象拒绝；旧CLI入口和独立任务continue_now不阻塞测试继续通过。
 - PR #71仍Open、未合并、无独立Review；脚本可用不等于平台全局自动dispatcher已接通。
+
+
+## 2026-12-25｜防止“只有预约、没有接力”的调用契约补强
+
+- 用户指出预约回执不能成为停工点。dispatcher现强制要求 `next_action`；等待中的回执还必须提供`next_check`与`fallback_route`，缺少则拒绝生成计划。
+- 输出包含`next_action.action=continue_now`、`blocked_by_receipt=false`、`continuation_required=true`；独立任务继续执行，不以等待为前置条件。
+- 最新代码/测试：`ci/receipt_progress.py` commit `5e7ab6f99e0c94277c779af8e4743d3f5f0b24a7`；测试commit `b2f07c3654efe2c959b2560197ff7060610aa327`。精确HEAD CI Run `51710756929` 尚待回执。
+- 边界：该CLI只生成可执行计划，不会自行启动GitHub任务；平台自动接力仍要求调用方消费计划并执行next_action。不能把脚本存在写成全局自动编排已接通。
