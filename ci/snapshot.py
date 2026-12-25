@@ -14,6 +14,8 @@ from __future__ import annotations
 
 import gzip
 import os
+import math
+import re
 import shutil
 import subprocess
 import sys
@@ -30,6 +32,180 @@ FACT_KEEP_DAYS = 7
 EXCLUDE_UNITS = {"u08_position_t"}
 # U26 正式案例库属于生产学习状态；test/ 下案例不进入 runtime-data。
 EXTRA_UNIT_FILES = {"u26_learning": ("cases.jsonl",)}
+
+
+def _safe_ci_text(value: object, limit: int = 240) -> str:
+    if not isinstance(value, str):
+        return "UNKNOWN"
+    raw = value.strip().replace("\\x00", "")
+    if not raw:
+        return "UNKNOWN"
+    if raw.startswith(("https://", "http://")):
+        try:
+            from urllib.parse import urlsplit
+            return (urlsplit(raw).hostname or "UNKNOWN")[:120]
+        except ValueError:
+            return "UNKNOWN"
+    return raw.splitlines()[0][:limit]
+
+
+def _safe_ci_id(value: object, limit: int = 200) -> str:
+    raw = str(value or "").strip()
+    if not raw or len(raw) > limit or not re.fullmatch(r"[A-Za-z0-9_.:-]+", raw):
+        return "UNKNOWN"
+    return raw
+
+
+def _safe_ci_frame(value: object):
+    if not isinstance(value, dict):
+        return None
+    raw_path = str(value.get("path") or "UNKNOWN").replace("\\", "/")
+    parts = Path(raw_path).parts
+    if raw_path.startswith("/") or re.match(r"^[A-Za-z]:/", raw_path) or ".." in parts:
+        raw_path = Path(raw_path).name or "UNKNOWN"
+    else:
+        raw_path = Path(raw_path).as_posix()
+    line = value.get("line")
+    if not isinstance(line, int) or isinstance(line, bool) or line < 0:
+        line = "UNKNOWN"
+    return {
+        "path": _safe_ci_text(raw_path, 200),
+        "function": _safe_ci_text(value.get("function"), 80),
+        "line": line,
+    }
+
+
+def _safe_ci_coverage(value: object) -> dict:
+    if not isinstance(value, dict):
+        return {}
+    allowed = {
+        "fact_date", "data_date", "source_timestamp", "status", "count", "rows",
+        "scanned", "outputs", "new_cases", "library_total", "kline_ok", "kline_fail",
+        "verified", "units", "day", "source", "quality_status", "date_basis",
+        "file", "symbols", "broad_path_status", "broad_snapshot_rows_written",
+    }
+    out = {}
+    for key, item in value.items():
+        if key not in allowed and key != "market_all":
+            continue
+        if key == "market_all" and isinstance(item, dict):
+            nested = {}
+            for subkey in ("status", "symbols", "data_date", "date_basis", "source_timestamp", "source", "quality_status"):
+                subvalue = item.get(subkey)
+                if isinstance(subvalue, str):
+                    nested[subkey] = _safe_ci_text(subvalue)
+                elif isinstance(subvalue, (int, bool)) or subvalue is None:
+                    nested[subkey] = subvalue
+                elif isinstance(subvalue, float) and math.isfinite(subvalue):
+                    nested[subkey] = subvalue
+            out[key] = nested
+        elif key == "source":
+            out[key] = _safe_ci_text(item, 120)
+        elif key == "file":
+            raw = str(item or "")
+            candidate = Path(raw)
+            out[key] = candidate.name if candidate.is_absolute() or ".." in candidate.parts else _safe_ci_text(raw, 160)
+        elif isinstance(item, str):
+            out[key] = _safe_ci_text(item)
+        elif isinstance(item, (int, bool)) or item is None:
+            out[key] = item
+        elif isinstance(item, float) and math.isfinite(item):
+            out[key] = item
+    return out
+
+
+def _safe_ci_facts(receipt: dict) -> tuple[list, list]:
+    fields = ("fact_id", "fact_version", "kind", "data_date", "collected_at", "source_timestamp", "source", "quality_status")
+    refs, ids = [], []
+    raw = receipt.get("consumed_facts")
+    if isinstance(raw, list):
+        for item in raw:
+            if not isinstance(item, dict):
+                continue
+            safe = {}
+            for key in fields:
+                if key not in item:
+                    continue
+                value = item[key]
+                if key == "fact_id":
+                    value = _safe_ci_id(value)
+                    if value != "UNKNOWN":
+                        ids.append(value)
+                elif key == "source":
+                    value = _safe_ci_text(value, 120)
+                elif isinstance(value, str):
+                    value = _safe_ci_text(value)
+                elif not (isinstance(value, (int, bool)) or value is None or
+                          (isinstance(value, float) and math.isfinite(value))):
+                    value = "UNKNOWN"
+                safe[key] = value
+            refs.append(safe)
+    raw_ids = receipt.get("consumed_fact_ids")
+    if isinstance(raw_ids, list):
+        ids.extend(_safe_ci_id(item) for item in raw_ids)
+    return sorted({item for item in ids if item != "UNKNOWN"}), refs
+
+
+def _sanitize_ci_unit_receipt(receipt: object) -> dict | None:
+    if not isinstance(receipt, dict):
+        return None
+    unit_id = _safe_ci_id(receipt.get("unit_id"), 100)
+    if unit_id == "u08_position_t":
+        return None
+    written = receipt.get("written")
+    if isinstance(written, dict):
+        written = next((written.get(k) for k in ("total", "rows", "count", "records")
+                        if isinstance(written.get(k), (int, float)) and
+                        not isinstance(written.get(k), bool) and
+                        (not isinstance(written.get(k), float) or math.isfinite(written.get(k)))), "UNKNOWN")
+    elif not (isinstance(written, (int, float, bool)) or written is None):
+        written = "UNKNOWN"
+    fact_ids, fact_refs = _safe_ci_facts(receipt)
+    error_type = _safe_ci_id(receipt.get("error_type"), 100)
+    cleanup_error_type = _safe_ci_id(receipt.get("cleanup_error_type"), 100)
+    return {
+        "unit_id": unit_id,
+        "run_id": _safe_ci_id(receipt.get("run_id"), 120),
+        "status": _safe_ci_text(receipt.get("status"), 40).lower(),
+        "written": written if written is not None else "UNKNOWN",
+        "published_to_pool": receipt.get("published_to_pool") if isinstance(receipt.get("published_to_pool"), bool) else "UNKNOWN",
+        "coverage": _safe_ci_coverage(receipt.get("coverage")),
+        "consumed_fact_ids": fact_ids,
+        "consumed_facts": fact_refs,
+        "error_present": bool(receipt.get("error_present") or receipt.get("error")),
+        "error_type": error_type,
+        "error_frame": _safe_ci_frame(receipt.get("error_frame")),
+        "cleanup_error_present": bool(receipt.get("cleanup_error_present") or receipt.get("cleanup_error")),
+        "cleanup_error_type": cleanup_error_type,
+        "cleanup_error_frame": _safe_ci_frame(receipt.get("cleanup_error_frame")),
+    }
+
+
+def _sanitize_ci_receipt(value: object) -> dict | None:
+    """Persist only watchdog-safe and audit-safe metadata; never raw exception text."""
+    if not isinstance(value, dict):
+        return None
+    mode = _safe_ci_text(value.get("mode"), 40).lower()
+    if mode != "normal":
+        return None
+    safe = {
+        "receipt_schema_version": "safe-ci-receipt.v1",
+        "group": _safe_ci_id(value.get("group"), 80),
+        "mode": "normal",
+        "started_at": _safe_ci_text(value.get("started_at"), 40),
+        "finished_at": _safe_ci_text(value.get("finished_at"), 40),
+        "phase": _safe_ci_text(value.get("phase"), 40),
+        "trade_day": value.get("trade_day") if isinstance(value.get("trade_day"), bool) else None,
+        "trade_day_status": value.get("trade_day_status") if isinstance(value.get("trade_day_status"), bool) else None,
+        "status": _safe_ci_text(value.get("status"), 40).lower(),
+        "catchup_plan": [_safe_ci_id(item, 80) for item in (value.get("catchup_plan") or []) if isinstance(item, str)],
+        "receipts": [],
+    }
+    for receipt in value.get("receipts") or []:
+        safe_receipt = _sanitize_ci_unit_receipt(receipt)
+        if safe_receipt is not None:
+            safe["receipts"].append(safe_receipt)
+    return safe
 
 
 def _receipt_retention_cutoff(today: date) -> date:
@@ -156,9 +332,15 @@ def _stage(staging: Path) -> None:
                 except (OSError, RuntimeError, ValueError, _json.JSONDecodeError):
                     continue
                 if cutoff <= receipt_day <= today:
+                    safe_receipt = _sanitize_ci_receipt(receipt)
+                    if safe_receipt is None:
+                        continue
                     dst = staging / "data" / "logs" / f.name
                     dst.parent.mkdir(parents=True, exist_ok=True)
-                    shutil.copy2(resolved, dst)
+                    dst.write_text(
+                        _json.dumps(safe_receipt, ensure_ascii=False, indent=2) + "\\n",
+                        encoding="utf-8",
+                    )
                     retained_receipts += 1
     print(f"[snapshot] 保留CI回执 {retained_receipts} 份，窗口 {cutoff.isoformat()} 至 {today.isoformat()}")
     facts_src = DATA / "shared_pool" / "facts"
