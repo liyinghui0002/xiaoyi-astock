@@ -156,6 +156,25 @@ class U27NotificationPipelineTests(unittest.TestCase):
             self.assertEqual(message["status"], "queued")
             self.assertEqual(message["attempts"], [])
 
+    def test_market_window_closing_mid_worker_defers_without_fallback_attempt(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            queued = enqueue_fresh_events(sample_outputs(), "2026-12-23", tmp)
+            env = {
+                "U27_NOTIFICATIONS_ENABLED": "true",
+                "QQ_SMTP_USER": "a@qq.com", "QQ_SMTP_PASSWORD": "test", "QQ_SMTP_TO": "a@qq.com",
+                "PUSHPLUS_TOKEN": "test-token",
+            }
+            # Worker starts in-window; the first provider rechecks after the window closes.
+            with patch("core.notifications.is_market_notification_window", side_effect=[True, False]):
+                result = process_outbox(tmp, env=env)
+            path = Path(tmp) / "reports/notifications/outbox" / f"{queued['message_id']}.json"
+            message = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual(result["quiet_window"], 1)
+            self.assertEqual(result["processed"], 0)
+            self.assertEqual(message["status"], "queued")
+            self.assertEqual(message["next_channel_index"], 0)
+            self.assertEqual(message["attempts"], [])
+
     def test_all_direct_provider_paths_are_silent_outside_market_window(self):
         def forbidden(*args, **kwargs):
             raise AssertionError("quiet-window provider call must not happen")
