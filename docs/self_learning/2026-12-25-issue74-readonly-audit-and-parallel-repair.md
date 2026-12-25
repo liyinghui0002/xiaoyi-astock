@@ -570,3 +570,10 @@ runtime-data的16:53 U14失败receipt当前main只提供error文本/traceback，
 ### 当前边界
 
 PR #75–#79均Open/未合并；#76–#79精确HEAD单测通过，#75当前HEAD无check-run。未手动dispatch/rerun/cancel，未合并/rebase，未改生产配置/runtime-data，未访问U08。下一步按#76→#77→#78→#79→#75继续独立Review和集成前核验。
+
+
+## 2026-12-25 19:33 +08｜预约回执启动与并行继续
+
+- 预约任务 `Automation_24422985bb608191b0a88e76f66b4522`已从无回执转为真实`in_progress`：run_id=`4a8f1576-8d94-8331-b97b-80a3575c1475`，scheduled_for=19:27 +08，started_at=19:31:42 +08，尚无completed_at/latest_result；不能提前写成完成。
+- 同一任务已成功安排下一次只读检查：next_run_time=19:47 +08，enabled/active。当前in-progress回执与下一次预约分别记录，不相互覆盖。
+- 等待该回执期间继续独立代码核对与文档同步；不dispatch/rerun/cancel自然workflow，不修改生产调度。
