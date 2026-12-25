@@ -165,3 +165,7 @@
 - main已有E-54（schedule丢失/watchdog兑底），不得被父线覆盖。
 - PR #42历史E-54（U10 ReplayContext）正式迁移为E-106，旧E-54作为来源分支历史别名永久保留。
 - E-103（PR #55）、E-104（PR #56）、E-105（PR #57）编号保持不变；E-106为本次父线整合新增映射。
+
+
+| E-107 | U06直接依赖U13单元私有helper，违反单元自治边界 | PR #42 / U06与U13资金窗口聚合 | 2026-12-25 | 实现已移至core共享纯函数，U13旧路径保留兼容re-export；静态扫描通过，精确CI待验证 |
+| E-108 | 12个单元吞掉own_active_symbols本地状态查询异常并静默返回空列表 | PR #42 / U01-U04、U06、U07、U10、U12、U13、U18、U20、U21 | 2026-12-25 | 已登记待修；需继续主扫描同时在receipt/coverage暴露typed warning，不得静默当作空watchlist |
