@@ -599,5 +599,5 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - 19:29回读预约自动化 `Automation_24422985bb608191b0a88e76f66b4522`：仍enabled/active，计划时间19:27，但last_run/latest_result均null、run_history为空；预约配置不等于已执行回执。
 - GitHub Actions `event=schedule`最新10条仍以Run `51761559724`为最新（17:16:49 +08，group=prelayout/U28）；截至19:29未观察到19:27后自然Run。runtime-data HEAD仍为`930048a99ba263db0087b4a24e10429717968d7f`，当日仅9份既有组日志、没有`ci_afterhours_*.json`；U26正式`cases.jsonl`在runtime-data仍为404/不存在。T1生产跨workflow闭环、T3真实afterhours验收继续WAITING，调度根因仍UNKNOWN。
 - 复核审查意见后的精确代码HEAD：#77 `31cdf2481378c2fe67e2b9ae6c8a981835bb8fbf`含U26案例文件/单元目录symlink隔离与save→独立restore负例；#78 `5774663b33c50f2f71fb90dbdf642e03a1d7ab72`含跨provider单位混合拒绝、Sina单位未验证拒绝测试；#79 `b5c25410491ae70e03e0c6e0407be3e704ed5c08`含constructor/close/primary+cleanup异常结构化测试。#76–#79精确HEAD的unit-tests均completed/success；这是代码测试证据，不是生产部署/业务验收。
-- 当前PR状态：#75 Open/未合并，HEAD `fbd83a96e495576ad6a184bccd54cdc252695562`；#76–#79仍Open/未合并，head分别为既有候选SHA，均mergeable=true。#75当前HEAD未发现check-run。Review API目前仅有仓库所有者账号的COMMENTED记录，未见独立APPROVED；不将自审评论视为独立批准。
+- 当前PR状态：#75–#79均Open/未合并、mergeable=true；#75文档分支在本轮追加同步提交后HEAD继续前进，精确当前HEAD以GitHub实时PR页为准。#76–#79代码HEAD与精确HEAD CI状态见下方任务账本。#75当前HEAD未发现check-run。Review API目前仅有仓库所有者账号的COMMENTED记录，未见独立APPROVED；不将自审评论视为独立批准。
 - 本轮未dispatch/rerun/cancel、未合并/rebase、未修改生产cron/Secret/策略/通知/runtime-data，未访问U08私有数据。后续按#76→#77→#78→#79→#75顺序继续；生产回执等待不阻塞代码审查、文档核对和PR独立验证。
