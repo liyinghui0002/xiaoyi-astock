@@ -647,3 +647,13 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - **回归测试**：新增显式生产目标拒绝、`POOL_TEST`与`POOL`配置别名拒绝；保留默认恢复成功且生产池不存在的原测试。
 - **验证**：第一轮callee双重防护代码/测试HEAD `fdbad355c835b75752233323fd07ba96b172f3a7`，Run `51857464180` / Job `160324404304` SUCCESS，261 tests / OK；两项负例`test_restore_rejects_explicit_production_pool_target`、`test_restore_rejects_test_pool_aliasing_production_pool`均实际执行通过。随后再增加CLI入口拒绝测试，最新HEAD `6bc404c0d68949c23de6185ab731d17e2d2ffcae`等待新精确HEAD CI，不继承前一HEAD回执。未合并main、未执行真实行情烟测、未写生产runtime-data或生产shared_pool。
 - **防复发**：隔离路径不能只写在文档或调用方参数中；必须由callee强制验证路径身份、解析后的真实目标和生产路径不相等，并测试错误参数在任何副作用前失败。
+
+
+## E-128｜通知时间窗口接口存在但主线没有发送调用方（当前为有意未接通）
+
+- **现状**：main `core/clock.py`已提供`is_market_notification_window()`查询接口；但main `units/u27_display.py`只生成每日简报，明确不主动外发。main不存在`ci/process_notifications.py`、通知worker入口或对应workflow；PR #67已关闭且未合并。
+- **调用链核查**：时间接口存在，但没有生产sender/provider调用方；因此当前是`NOT_CONNECTED_BY_DESIGN`，不能声称“通知窗口保护已接入发送链”。这不是当前真实外发故障，因为main没有外发执行器。
+- **历史风险**：已关闭的PR #67候选worker曾被指出未调用`core.clock.is_market_notification_window()`；若直接启用，可能在盘前、午休、盘后或日历unknown时发送。该候选没有进入main。
+- **正确边界**：保持U27只生成简报、通知外发default-off。未来如获Owner单独批准建立sender，必须在每次调用QQ/PushPlus/公众号等provider前复核时间窗口；窗口关闭时保留queued、不写失败attempt、不切fallback；异常/unknown一律静默。
+- **验证**：只读回读main `core/clock.py`、`units/u27_display.py`、`scheduled-run.yml`及PR #67状态/评论；未发现main发送调用方，通知worker相关文件在main为NOT_FOUND。未新增sender、未配置Secret、未启用真实发送。
+- **状态**：`NOT_CONNECTED_BY_DESIGN`；后续通知sender任务必须把接口接入和provider前拦截作为必测项，不能仅测试helper存在。
