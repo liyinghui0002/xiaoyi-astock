@@ -884,3 +884,12 @@
 - #77真实生产runtime-data cases.jsonl和下一workflow恢复仍待自然回执。
 - #78腾讯minute/query目前只有茅台单只单时点样本支持手数×100，科创板/深市跨板块对账仍待。
 - README/PROGRESS已同步并回读。
+
+
+
+## 2026-12-25 10:46｜U13腾讯minute/query单样本单位回归测试
+
+- PR #78最新HEAD `ea131cb4a4fa04000ed53b6dc54ae28b0776daf1`。
+- 新增固定观测样本回归：腾讯minute/query `sh600519` 2026-12-25 09:55:29+08:00，price=1525.00、cum_volume=4576、cum_amount=698,464,089；按当前“手×100”换算VWAP约1526.36，price/VWAP偏差约0.09%，测试通过。
+- 精确CI：Run `51711762544` / Job `159857338518` SUCCESS，76 tests OK。
+- 限制：单只茅台、单一时点，只支持该样本的minute/query手数假设；不能推出全部A股、科创板或深市单位完全一致。保留明确`cum_volume_in_hands_x100`假设、50% proxy_outlier/UNKNOWN护栏；未修改生产阈值或策略。
