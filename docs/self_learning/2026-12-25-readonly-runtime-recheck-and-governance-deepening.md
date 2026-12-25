@@ -233,3 +233,13 @@ main ci/run_group.py catchup_plan()明确auction补跑窗口为09:20–09:40。0
 - 因此按#76→#77→#78→#79顺序集成，并在每一步后重读文件、测试；不得并行合并共享文件PR，也不得把建议顺序写成已执行。
 - 自学习仓PR #150/#151虽落后9提交，但变更路径分别为治理文档与Cloud Vault/任务索引代码，适合拆成两条当前main上的独立迁移；#137/#139落后454提交，必须模块级提取，禁止整支rebase。
 - 任务索引`inventory_complete=false`时，任务认领只覆盖已配置仓可见范围；外部队列继续标UNKNOWN。等待外部回执期间，继续无依赖的代码审查、模块盘点和文档同步。
+
+
+## 2026-12-26 01:05 +08（Run 51759454895，日志时间 2026-12-25 17:05 +08）｜自然运行恢复后的分组业务回执
+
+- 最新自然schedule Run `51759454895` / Job `160010978744`，head/main SHA `d144bfd71369099460d3bd0bdf15070fc773aac2`，workflow SUCCESS；steps完整执行，非PRE_RUNNER。
+- 实际运行参数：group=`daily`、mode=`normal`、phase=`afterhours`、trade_day=true。运行恢复了runtime-data中76份facts；分组receipt仅包含U03/U04/U05/U07/U10，五单元均status=success，fact_date=2026-12-25；日志没有U26/U28条目。
+- 快照保存成功：164个文件、18.6MB，runtime-data新提交短SHA `31eb08a7`；完整分支HEAD回读为`31eb08a755753fca1415b769d0fecd579052e31b`。报告步骤显示“无新报告”；CI回执artifact ID `17838816568`，SHA256 `63b72b3bfeea58826ffb094776b3b8ee8f4c1bb3a9f83c582c8ef8a77f0705a8`。
+- 本轮runtime-data树中U28 latest/events仍为12-24旧输出；U26 latest/events仍为12-24，生产`data/units/u26_learning/cases.jsonl`仍不存在。故该成功schedule只证明daily组五单元运行和快照保存成功，不代表U28 prelayout或U26 afterhours业务运行成功。
+- 下一动作：保持U28/U26各自自然调度预约检查点；期间继续PR #76–#79审查/集成准备和全局自学习PR #152/#153迁移验证。不得用daily组成功替代U28/U26专属receipt，也不手动dispatch补造生产回执。
+- 未执行：未手动dispatch/rerun、未修改cron/策略/Secret/通知、未合并PR、未写生产runtime-data；本次runtime-data保存由自然schedule自身完成。
