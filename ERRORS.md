@@ -567,3 +567,11 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - **补强**：新增四项隔离回归，只增加测试，不改Runner实现。
 - **验证边界**：旧PR #99精确HEAD的145 tests仅作历史证据；本轮基于main `3c5bcab681ed92ad4164d2e86a2c66d5ee2b689f`刷新，待新HEAD CI。无生产调度或业务运行变更。
 - **防复发**：测试真实回执状态/字段，不为迎合夹具修改产品契约；分别覆盖insufficient_data、constructor error、close error、not_implemented。
+
+
+## E-121｜U23/U25复盘对U19乱序记录依赖文件顺序（2026-12-26，当前刷新候选）
+- **现象**：U23/U25聚合U19 confirmed/doubted记录时，若历史文件中较旧记录出现在较新记录之后，可能覆盖真实较新的复核结论；U25此前仅对doubted做时间比较，confirmed无时间比较。
+- **根因**：依赖read_output_history的行顺序，未统一按published_at选最新结论。
+- **修复**：U23/U25均按published_at比较，同一symbol只保留当月/当日最新复核结论；U23前序日基线也按data_date与published_at取最大记录。
+- **验证**：新增乱序回归测试；当前main刷新候选CI待精确HEAD回执。未修改U13/U14数据源、策略阈值、自动调权或U08私有数据。
+- **防复发**：事件流聚合必须按业务时间戳排序/比较，不依赖JSONL物理行顺序。
