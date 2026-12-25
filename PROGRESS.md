@@ -1203,3 +1203,14 @@
 
 ### 18:09 +08｜Review计数更正
 - PR #76 review `6506562521`已由GitHub Review API回读为 `COMMENTED`（review ID `PRR_kwDOWb5OA88AAAABg9JD2Q`，2026-12-25T10:08:36Z），不是“正式Review=0”。#76当前有一条COMMENTED审查，尚无APPROVED；#77/#78/#79本轮仍未见正式Review。四条PR仍Open/未合并。
+
+
+## 2026-12-25 18:11 +08｜18:07自然watchdog最终复核（只读）
+
+- Actions `event=schedule`按当前main精确HEAD `d144bfd71369099460d3bd0bdf15070fc773aac2`查询：目标18:07（UTC 10:07）之后没有新的schedule Run。今日已观察到的自然schedule仍为此前8条，最新可回读Run `51761559724` / Job `160017743166`；日志时间17:17–17:18 +08，`EVENT_SCHEDULE=25 2 * * 1-5`，实际 `group=prelayout`、`mode=normal`、`phase=afterhours`，仅U28成功（watch=37、candidate=19、recommend=12；broad_snapshot_rows_written=5584）。这不是18:07 watchdog，也不是afterhours业务组。
+- 同日最近daily Run `51759454895` / Job `160010978744`实际group=daily，仅U03/U04/U05/U07/U10成功；不是U14/U22/U23/U26/U27。两条workflow的job steps均完成，日志可读；但目标18:07没有Run，因此没有该目标的workflow/job/steps/logs，也没有实际watchdog `catchup_plan`回执。静态代码计划不得冒充本次执行计划。
+- 分类严格拆分：① `SCHEDULE_EVENT_NOT_OBSERVED / ROOT_CAUSE_UNKNOWN`：18:07自然schedule事件未出现，workflow active/default main/Public仅排除workflow disabled，不能推断平台/quota/权限根因；② `BUSINESS_NOT_RUN_OR_NOT_RECEIPTED`：目标watchdog及afterhours组未实际执行，U14/U22/U23/U26/U27均无本轮业务receipt；③ `DATA_NOT_MATERIALIZED`：runtime-data未出现本轮U26新数据；④ `RESTORE_NOT_TESTABLE_YET`：没有新cases文件/新SQLite快照可供下一独立workflow恢复验收，不等于restore失败。
+- runtime-data分支文件回读仍为：U26 `latest.json` blob `dc29bbec7be670ecb11a4968ba84e9ffe2493f82`，data_date=2026-12-24、published_at=2026-12-24 22:48:52、run_id=`u26_learning-20261224224847-24fc85`、new_cases=15；`events.jsonl` blob `f68cf01c5b5332eb4622d1f103adebaa476519cf`末条同为12-24；`state.sqlite` blob `0598500fa32bc1015de876fbfbb83529b937fff8`存在，base64解码前缀为SQLite format 3；生产 `data/units/u26_learning/cases.jsonl`仍404不存在。未执行SQLite integrity_check或跨workflow restore，不能称完整性/恢复已通过。
+- 下一自然检查点：**2026-12-25 18:27 Asia/Taipei（UTC 10:27）**，只读核对新的 `event=schedule`、真实group/catchup_plan/receipt和runtime-data HEAD；若出现U26 cases.jsonl，继续等下一条独立workflow验证同一cases文件与SQLite恢复。18:07检查未触发不是业务失败，也不暂停T1–T5其他READY工作。
+- T1–T5并行接力：继续#76 afterhours U14成员验收边界、#77生产cases持久化实现/测试审查、#78 U13/U14供应商单位与样本覆盖、#79事实血缘审查；外部Review/生产回执等待独立登记，不让U26等待阻塞其他任务。#76已有1条COMMENTED（6506562521）而非APPROVED；#77/#78/#79尚未见独立批准。
+- 安全边界：未手动dispatch/rerun，未合并PR，未改生产cron/策略/Secret/权限/通知，未写runtime-data，未访问U08私有持仓。
