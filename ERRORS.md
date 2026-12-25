@@ -428,3 +428,11 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - **回归测试**：`tests/test_store_raw_finding_write_count.py`覆盖首次raw返回事件ID且仅一条事件、重复raw不再计数/不重复写入。PR #85 merge `4a1172df523862d1811531ce605e71a2fe614749`；精确HEAD `62c65f27f4c6cac455308371b3eb8b770ee8b24b`，Actions Run `51788009855` / Job `160102560402` SUCCESS，141 tests OK，新增两项均执行通过。
 - **证据边界**：`written.total`统计的是SQLite新增事件，不是`cases.jsonl`文件行数。2026-12-25三轮隔离运行均为test mode，不能由此证明生产cases.jsonl跨workflow持久化；该生产验收仍独立待观察。
 - **防复发**：新增任何首次状态/事件写入逻辑时，同时断言返回ID、数据库行数、重复事件行为与运行回执计数；不能只验证SQL没有抛异常。
+
+
+## GATE-001｜非交易日误拦截隔离测试（2026-12-25）
+- 现象：周末/法定休市日，run_group总入口对normal与test使用同一非交易日判断，导致测试模式整组skipped。
+- 根因：交易日保护未区分运行模式，既有测试隔离原则未落实到组入口。
+- 修复候选：仅normal执行非交易日拦截；test继续使用隔离测试库/测试池。增加test周末可进入run_units、normal周末保持skipped正负例。
+- 状态：分支候选，待精确HEAD CI；未合并main。
+- 防复发：mode、trade_day、phase、freshness分别测试，不合并为统一启动门禁。
