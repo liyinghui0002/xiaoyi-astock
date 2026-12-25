@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from core import facts, sources
+from core import facts, sources, pool
 from core.features import kline_features
 from core.unit import UnitBase
 
@@ -116,6 +116,7 @@ class U03OldLeader(UnitBase):
         return {
             "status": "success", "boxes": boxes, "coverage": coverage,
             "publish": {"kind": "old_leader",
+                        "public_boxes": pool.public_boxes({"recommend": rec, "candidate": cand, "watch": watch, "pending": pending}),
                         "recommend": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]} for i in rec],
                         "candidate": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]} for i in cand],
                         "fact_ref": fact_ref},
