@@ -1323,3 +1323,12 @@
 - #79新HEAD `b5c25410491ae70e03e0c6e0407be3e704ed5c08`对应Run `51772978882` / Job `160054545950`，精确HEAD的pull_request run完成，Job/test step SUCCESS；日志实际执行U14缺失receipt负例，`Ran 83 tests`。
 - #76/#79 afterhours测试文件已回读一致；#79仍保留constructor/close/primary+cleanup异常结构化测试。
 - #79仍Open/未合并，无独立APPROVED；该CI不代表main生产afterhours验收。
+
+
+## 2026-12-25 18:49 +08｜自然调度与U26持久化证据复核
+
+- Actions event=schedule最新可见8条自然Run；最新Run `51761559724` / Job `160017743166`，17:17 Asia/Shanghai实际执行U28 prelayout success，不是afterhours。
+- Run `51758557429` / Job `160008064950`（16:53启动、16:54运行）包含U14 producer失败；后续Run `51759454895` / Job `160010978744`（17:00 daily）单元均success，但该组不包含afterhours的U14/U22/U23/U26/U27 close-cycle验收；17:17 Run仍为prelayout。18:49回读未见当天afterhours组Run/receipt。
+- runtime-data HEAD仍为 `930048a99ba263db0087b4a24e10429717968d7f`。U14 latest为`u14_market_feed-20261225160210-2c7b26`（16:02:57，data_date=12-25）；U22/U23/U26/U27 latest仍是12-24 22:48附近，U27 brief仍为`reports/daily_brief_2026-12-24.md`。因此当前不存在可通过afterhours验收的同日四消费者输出。
+- U26 latest仍显示12-24的15个案例（success 7/fail 1/pending 7），但runtime-data `data/units/u26_learning/`只有`state.sqlite`，没有生产`cases.jsonl`。候选测试的本地git save/clone/restore通过不替代生产文件生成及下一独立workflow restore。
+- 当前判定：T3等待自然afterhours receipt；T1等待U26正式cases.jsonl生成及后续workflow restore。两项均为WAITING_PRODUCTION_RECEIPT，不是代码CI失败。
