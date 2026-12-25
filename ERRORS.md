@@ -616,3 +616,12 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - **根因**：摘要消费端未使用runtime-data滚动回执保留窗口。
 - **修复**：读取ci.snapshot._receipt_retention_cutoff确定窗口，聚合14交易日及其间日历日回执，输出window_start/end、daily_status_counts、group_status_counts、unit_status_counts和recurrence_counts；历史run_id未知时明确UNKNOWN，不借用当前workflow id冒充。
 - **验证**：同一精确HEAD `eba10d975498c54f98a4a8c686f904005e0db26e`的两次Actions Run `51826455677`、`51826484457`均243 tests / OK；新增跨日/周末/过期/test模式/历史run_id不误归属测试。main commit `14e2a9e3857bafe05b1dcbced018058e3ee70edf`已纳入；PR #110旧候选关闭未合并。manifest audit与scheduled summary均continue-on-error，不是新门禁。
+
+
+## E-122｜watchdog把不完整分组回执误认为已完成（PR #122候选）
+- **现象**：main原`catchup_plan()`对普通组只检查是否存在当天组回执；同组某个公开单元缺回执/failed/partial时，仍可能被当作已完成，watchdog不再补跑。
+- **根因**：组级工作流status=done与组内每个预期单元的业务回执完整性不是同一件事。
+- **修复候选**：逐单元核验success/skipped；afterhours与prelayout继续使用各自严格输出验收；daily/prelayout无可信U14同日market_all来源时间时，将U14作为best-effort生产者前置，失败只留回执并继续消费者；盘中节流按最近一次尝试计算。
+- **额外隔离**：`--group all`在normal模式下于ensure_dirs前拒绝；可选全公开单元真实行情烟测只运行test模式、POOL_TEST，排除U08；只恢复market_all事实，不恢复生产数据库/共享业务输出。临时烟测workflow使用当前workflow ref，避免固定旧分支。
+- **范围控制**：不包含PR #89/#111的15:45生产cron，不修改任何cron频率、Secret、Runner权限、交易策略或生产状态。
+- **验证**：PR #122精确HEAD CI待回执；合并后如运行可选live smoke，须单独记录真实行情质量和隔离证据，不得替代普通测试。
