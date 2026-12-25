@@ -919,3 +919,8 @@
 - PR #87当前main父线HEAD `cd1ee16a81aed5f3e361345341d59d8d9ceab35d`；Actions Run `51790831273` / Job `160111557667`，event=push且run关联PR #87，实际checkout SHA一致。
 - Job全部步骤SUCCESS，日志确认143/143 tests OK；新增unsupported mode拒绝负例及normal/test正例均执行通过。
 - 状态：IMPLEMENTED / EXACT_HEAD_CI_PASS / OPEN_NOT_MERGED / WAITING_INDEPENDENT_REVIEW；#80保留历史，不带入其AGENTS.md删除与文档回退。生产运行和部署未发生。
+
+
+### 2026-12-25｜公共字段白名单兼容U24下游评估
+- 根据PR #66的真实消费者代码复核，U24从公开evidence读取`sector_index_symbol`/`sector_benchmark_symbol`及`market_stage`/`market_regime`，并优先读取pick_date。PR #94已将这些明确的公共元数据字段纳入schema，避免安全净化误删合法评估输入。
+- 加入字段保留测试；未知嵌套对象仍默认丢弃。精确HEAD CI待回执。
