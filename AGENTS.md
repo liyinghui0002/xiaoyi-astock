@@ -95,3 +95,9 @@
 - Watchdog必须以每个分组的**最新一次尝试**判定完成；后续不完整/失败回执必须覆盖较早的成功回执，不能让旧green掩盖后续部分写入。组内重复unit_id回执一律判不完整；partial/skipped仍按既定终态口径处理，质量warning不升级为全局门禁。
 - `core.clock.is_market_notification_window()`目前只是时间查询接口；main的U27只生成简报，没有通知sender/worker和provider调用方，因此该接口当前无生产调用点属于`NOT_CONNECTED_BY_DESIGN`，不得声称通知链已接通。未来任何sender必须在每次provider发送前调用该接口；非交易日、盘前、午休、盘后、日历unknown或时间接口异常一律静默；default-off和Owner授权边界继续有效。
 - 不新增/调整生产cron；15:45 afterhours触发点未获单独批准不得合并。
+
+## 已有定时workflow的checkout ref保护（2026-12-26）
+- 对已有schedule的workflow，修改checkout ref本身就是执行代码版本/生产行为变更，即使cron、permissions、Secret均未改变。
+- 不得把固定隔离测试分支改成GitHub workflow ref或main，除非Owner明确批准该执行上下文切换。
+- 这类workflow变更必须与普通代码/单测PR拆分；普通代码PR不得顺带切换其checkout ref。
+- 任何live-market smoke保持可选，不作为普通CI、开发、修复、闭市测试或单元运行前置。
