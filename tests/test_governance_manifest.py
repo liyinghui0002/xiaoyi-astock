@@ -1,6 +1,6 @@
 import unittest
 
-from ci.governance_manifest import _resolved_schedule_targets, audit_consistency
+from ci.governance_manifest import _resolved_schedule_targets, audit_consistency, build_manifest
 from ci import run_group
 
 
@@ -36,6 +36,11 @@ class GovernanceManifestTests(unittest.TestCase):
         targets = _resolved_schedule_targets(run_group, run_group.SCHEDULE_MAP)
         cron = "35 1,2,3,5,6 * * 1-5"
         self.assertEqual(targets[cron], ["close", "intraday"])
+
+    def test_manifest_includes_conditional_close_cron_for_u21(self):
+        manifest = build_manifest()
+        u21 = next(unit for unit in manifest["units"] if unit["unit_id"] == "u21_tail_watch")
+        self.assertIn("35 1,2,3,5,6 * * 1-5", u21["scheduled_crons"])
 
     def test_valid_registration_and_schedule_has_no_errors(self):
         issues = audit_consistency(**self.valid_inputs())
