@@ -442,3 +442,10 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - 代码/测试HEAD b8673901174057a33d2e2cc6d846b167032f559b；GitHub Actions Run 51802518095，Job 160148775759，event=pull_request，unit-tests job及所有可见steps均SUCCESS。
 - workflow执行python -m unittest discover -s tests -v；Run/Job元数据未返回测试数量明细，因此只记录job success，不编造测试总数。
 - CI仅证明该PR精确HEAD的隔离单元/回放测试通过，不证明自然schedule、生产数据或afterhours运行成功；PR #97仍Open/未合并。
+
+
+## GATE-009｜手动test模式仍触发生产快照/报告回写（2026-12-25）
+- 现象：scheduled-run.yml提供mode=test且描述不中转，但restore、save、reports提交步骤无条件执行。
+- 影响：test执行可能把U27测试简报写入reports并提交main；snapshot.save仍会向runtime-data分支推送生产快照。
+- 修复候选：workflow_dispatch + mode=test跳过runtime-data restore/save和reports提交；schedule/normal行为保持。
+- 回归：分别断言restore/save/report commit均带test模式保护；待精确HEAD CI。
