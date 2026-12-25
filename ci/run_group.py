@@ -459,7 +459,7 @@ def main() -> int:
     skipped_private = [u for u in GROUPS[group] if u in PRIVATE_NEVER_CI]
 
     summary = {"group": group, "mode": args.mode, "started_at": now_iso(),
-               "phase": trading_phase(), "trade_day": is_trade_day(),
+               "phase": time_context["phase"], "trade_day": time_context["trade_day"],
                "private_excluded": skipped_private, "receipts": []}
 
     summary["receipts"] = run_units(uids, args.mode, args.force)
