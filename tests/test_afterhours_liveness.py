@@ -91,6 +91,14 @@ class AfterhoursLivenessTests(unittest.TestCase):
         latest.write_text(json.dumps(payload), encoding="utf-8")
         self.assertFalse(run_group._afterhours_observation_complete(self.receipt(), TODAY))
 
+    def test_u14_malformed_fact_reference_shape_keeps_afterhours_incomplete(self):
+        self.write_outputs()
+        latest = self.root / "data" / "shared_pool" / "outputs" / "u14_market_feed" / "latest.json"
+        payload = json.loads(latest.read_text(encoding="utf-8"))
+        payload["payload"]["facts"] = ["not-an-object"]
+        latest.write_text(json.dumps(payload), encoding="utf-8")
+        self.assertFalse(run_group._afterhours_observation_complete(self.receipt(), TODAY))
+
     def test_receipt_run_id_must_match_latest_output_run_id(self):
         self.write_outputs()
         summary = self.receipt()
