@@ -378,3 +378,9 @@
 
 - 当前main的E-54唯一归属为GitHub schedule丢失/watchdog兑底问题。
 - PR #42原始E-54（U10历史公告ReplayContext问题）迁移为E-106；原编号仅保留为历史别名，根因与验证回执不变。
+
+
+### 2026-12-25续接复核：历史CI基线与当前父线分开
+- PR #55当前分支HEAD `fd47ea384dafae72609e900c3fffbb2c3f13c465`曾由Run `51700485154` / Job `159820430224`通过118/118；日志实际checkout合成merge commit `cc6f3fa`，其base为`3fc383c562bbb8eaf1b3f91dfa294328e18f391f`，PR head为本分支上述SHA。该回执不能自动证明当前PR #42父线HEAD `d7a8882552f6dd86f95df7244e431254da17cc7c`组合后仍通过。
+- 当前父线相对共同祖先已前进29 commits；与PR #55独有差异仅涉及本文件、`core/unit.py`、`tests/test_parallel_unit_regressions.py`，均为新增变更（compare统计未见删除）。GitHub当前报告PR #55 mergeable=true，但必须以本次续接后产生的最新PR synthetic merge CI验证最新父线组合，不把旧118/118迁移为当前父线PASS。
+- 本次仅追加复核边界说明，未改变模式校验逻辑；后续检查最新Run日志中的merge base/checkout SHA及118+测试结果。
