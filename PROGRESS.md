@@ -963,3 +963,15 @@
 ### PR #100｜本轮多线认领与档案同步
 - Draft PR #100：`https://github.com/liyinghui0002/xiaoyi-astock/pull/100`；当前分支head以PR实时回读为准，文档范围为AGENTS/PROGRESS/ERRORS/README/self_learning五个文件。
 - 已在Issue #74登记认领，并将任务台账、E-114/E-115/E-116、PR整合顺序写入本分支。PR #100未合并；等待独立Review与集成窗口。
+
+
+### 2026-12-25生产afterhours输出链回读（runtime-data）
+- runtime-data分支存在同日U14/U22/U23/U26/U27五份最新输出，均为`data_date=2026-12-25`：
+  - U14 SHA `fa211439413921398d213d9bad476f31f9dfd2a3`，run `u14_market_feed-20261225224419-d52f99`，market_all 5584 symbols、pages_fail=0、market_count_status=ok，但quality_status=partial且source_timestamp=missing。
+  - U22 SHA `b5ce742ef646da51828acbe5773973af232d92db`，run `u22_close_archive-20261225224531-61945c`。
+  - U23 SHA `64dfd3a6e24f702c5f8eabf81dd3ce466343f477`，run `u23_daily_review-20261225224531-1490f4`。
+  - U26 SHA `05c76d40b0b4d2eca8dec4d207366cc8c31c2cf5`，run `u26_learning-20261225224531-51e193`，new_cases=15（verified success=1/fail=6/pending=8）。
+  - U27 SHA `e6170e9a1d6d1b10057d520bdb13b83ca4422911`，run `u27_display-20261225224539-6b4364`，units=15。
+- 这证明四个afterhours消费者均有同日生产输出，但不证明自然schedule event；workflow Run/Job仍未从本次公开可用证据中定位。
+- U27 source_sections仍含U12 2026-12-21旧输出且stale_input=unknown；其他来源fact_date也大量UNKNOWN。
+- 现行afterhours完成判定会因U14 market_all quality_status=partial、以及U27任何stale/unknown source section而拒绝完成，导致已产出四个同日结果仍可能继续watchdog补跑。PR #101新增修复候选：把“输出链完成”与“输入新鲜度/质量警告”分离，允许同日可用partial数据与准确标注的stale/unknown来源完成交付，不让一个单元的陈旧输入阻塞其他独立单元。
