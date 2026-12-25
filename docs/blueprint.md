@@ -1324,3 +1324,10 @@ U26在已有推荐案例和后续表现追踪基础上，逐步扩展：
 - G2从runtime-data滚动14交易日回执重建只读账本，状态按日/分组/单元聚合，错误只保留类别、相对错误帧和recurrence_key；未知历史run_id必须标UNKNOWN。
 - 公开runtime-data仅保留净化回执；原始异常正文、token URL、绝对路径、任意嵌套payload和U08私有行不得持久化或上传artifact。
 - 每个workflow artifact是滚动窗口快照，不是中央可变数据库；不控制单元、不评分、不改阈值、不下单、不外发通知。
+
+## Watchdog分组回执完整性与可选真实行情烟测（2026-12-26候选）
+- 组workflow的`done`只代表调度器完成，不代表组内每个预期公开单元均成功；watchdog应逐单元核对回执，缺失/failed/partial按原补跑窗口best-effort重试。
+- afterhours和prelayout继续沿用已有业务输出验收，不能用普通success替代；U14市场事实复用需校验同日、来源时间、质量状态和覆盖数量。
+- daily/prelayout缺少可信U14同日事实时先运行U14，再继续其余独立单元；不把U14失败升级成组级停止条件。
+- `--group all`只允许test模式；可选live smoke只在隔离POOL_TEST执行、排除U08、只恢复market_all事实，不读取生产SQLite或共享业务输出。
+- 可选live smoke不是普通test/开发的前置条件；不增加生产cron，不合并15:45候选。
