@@ -1,0 +1,163 @@
+import unittest
+from datetime import datetime
+from unittest.mock import patch
+
+from ci import run_group
+
+
+class WatchdogGroupReceiptTests(unittest.TestCase):
+    def group_receipts(self, group, failed_unit=None):
+        rows = []
+        for uid in run_group.GROUPS[group]:
+            if uid in run_group.PRIVATE_NEVER_CI:
+                continue
+            rows.append({
+                "unit_id": uid,
+                "status": "failed" if uid == failed_unit else "success",
+                "error": "fixture failure" if uid == failed_unit else None,
+            })
+        return rows
+
+    def market_summary(self, *, date="2026-12-25", status="success",
+                       market_status="ok", date_basis="source_timestamp",
+                       source_timestamp=None, symbols=5582):
+        return {
+            "mode": "normal",
+            "started_at": f"{date}T09:20:00+08:00",
+            "receipts": [{
+                "unit_id": "u14_market_feed",
+                "status": status,
+                "coverage": {
+                    "data_date": date,
+                    "market_all": {
+                        "status": market_status,
+                        "symbols": symbols,
+                        "date_basis": date_basis,
+                        "source_timestamp": source_timestamp or f"{date}T10:00:00+08:00",
+                    },
+                },
+            }],
+        }
+
+    def test_group_requires_every_public_unit_to_be_success_or_skipped(self):
+        summary = {"mode": "normal", "receipts": self.group_receipts("daily")}
+        self.assertTrue(run_group._group_observation_complete(summary, "daily"))
+        summary["receipts"][0]["status"] = "partial"
+        self.assertFalse(run_group._group_observation_complete(summary, "daily"))
+
+    def test_missing_receipt_and_test_mode_do_not_suppress_catchup(self):
+        receipts = self.group_receipts("daily")[:-1]
+        self.assertFalse(run_group._group_observation_complete(
+            {"mode": "normal", "receipts": receipts}, "daily"))
+        self.assertFalse(run_group._group_observation_complete(
+            {"mode": "test", "receipts": self.group_receipts("daily")}, "daily"))
+
+    def test_watchdog_retries_incomplete_group_but_keeps_complete_group_done(self):
+        summary = {
+            "mode": "normal",
+            "started_at": "2026-12-25T10:30:00+08:00",
+            "finished_at": "2026-12-25T10:31:00+08:00",
+            "group": "watchdog",
+            "catchup_plan": ["daily", "weekly"],
+            "receipts": self.group_receipts("daily") + self.group_receipts("weekly", failed_unit=run_group.GROUPS["weekly"][0]),
+        }
+        now = datetime(2026, 12, 25, 16, 0)
+        with patch.object(run_group, "_today_group_receipts", return_value=[summary]):
+            plan = run_group.catchup_plan(now=now)
+        self.assertNotIn("daily", plan)
+        self.assertIn("weekly", plan)
+
+    def test_afterhours_watchdog_uses_strict_fresh_output_check(self):
+        summary = {
+            "mode": "normal",
+            "started_at": "2026-12-25T15:15:00+08:00",
+            "finished_at": "2026-12-25T15:16:00+08:00",
+            "group": "watchdog",
+            "catchup_plan": ["afterhours"],
+            "receipts": self.group_receipts("afterhours"),
+        }
+        with patch.object(run_group, "_today_group_receipts", return_value=[summary]), \
+             patch.object(run_group, "_afterhours_observation_complete", return_value=False), \
+             patch.object(run_group, "_group_observation_complete", return_value=True):
+            plan = run_group.catchup_plan(now=datetime(2026, 12, 25, 15, 20))
+        self.assertIn("afterhours", plan)
+
+
+    def test_intraday_failure_is_throttled_from_last_attempt_not_only_last_success(self):
+        summary = {
+            "mode": "normal",
+            "started_at": "2026-12-25T10:30:00+08:00",
+            "finished_at": "2026-12-25T10:31:00+08:00",
+            "group": "watchdog",
+            "catchup_plan": ["intraday"],
+            "receipts": self.group_receipts("intraday", failed_unit=run_group.GROUPS["intraday"][0]),
+        }
+        with patch.object(run_group, "_today_group_receipts", return_value=[summary]):
+            before = run_group.catchup_plan(now=datetime(2026, 12, 25, 11, 45))
+            after = run_group.catchup_plan(now=datetime(2026, 12, 25, 11, 46))
+        self.assertNotIn("intraday", before)
+        self.assertIn("intraday", after)
+
+    def test_market_feed_receipt_requires_verified_same_day_source_timestamp(self):
+        self.assertTrue(run_group._market_feed_observation_complete(
+            self.market_summary(), "2026-12-25"))
+        stale = self.market_summary(date_basis="collection_date_unverified", source_timestamp="missing")
+        self.assertFalse(run_group._market_feed_observation_complete(stale, "2026-12-25"))
+        self.assertFalse(run_group._market_feed_observation_complete(
+            self.market_summary(date="2026-12-24"), "2026-12-25"))
+
+    def test_watchdog_orders_u14_first_and_u28_last_without_u08(self):
+        uids = run_group.watchdog_unit_order(
+            ["daily", "prelayout"], prior_summaries=[], today="2026-12-25")
+        self.assertEqual(uids[0], "u14_market_feed")
+        self.assertEqual(uids[-1], "u28_pre_layout")
+        self.assertNotIn("u08_position_t", uids)
+
+    def test_stale_or_failed_market_receipt_triggers_u14_refresh(self):
+        stale = self.market_summary(date="2026-12-24")
+        failed = self.market_summary(status="failed")
+        for prior in (stale, failed):
+            uids = run_group.watchdog_unit_order(
+                ["daily", "prelayout"], prior_summaries=[prior], today="2026-12-25")
+            self.assertEqual(uids[0], "u14_market_feed")
+
+    def test_unrelated_group_does_not_inject_u14(self):
+        uids = run_group.watchdog_unit_order(
+            ["weekly"], prior_summaries=[], today="2026-12-25")
+        self.assertNotIn("u14_market_feed", uids)
+
+    def test_complete_market_feed_receipt_prevents_duplicate_u14_fetch(self):
+        uids = run_group.watchdog_unit_order(
+            ["daily", "prelayout"],
+            prior_summaries=[self.market_summary()],
+            today="2026-12-25")
+        self.assertNotIn("u14_market_feed", uids)
+
+    def test_u14_failure_does_not_block_later_independent_unit(self):
+        class FailingUnit:
+            def __init__(self, mode="normal"):
+                pass
+            def run(self):
+                raise RuntimeError("producer failed")
+            def close(self):
+                pass
+
+        class HealthyUnit:
+            def __init__(self, mode="normal"):
+                pass
+            def run(self):
+                return {"unit_id": "u01_leader", "status": "success"}
+            def close(self):
+                pass
+
+        with patch.dict(run_group.UNITS, {
+            "u14_market_feed": FailingUnit,
+            "u01_leader": HealthyUnit,
+        }, clear=True):
+            receipts = run_group.run_units(
+                ["u14_market_feed", "u01_leader"], mode="test", force=False)
+        self.assertEqual([r["status"] for r in receipts], ["failed", "success"])
+
+
+if __name__ == "__main__":
+    unittest.main()
