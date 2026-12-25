@@ -44,7 +44,9 @@ v2 仓库只有代码与文档，**没有任何部署调度层**（无 `.github/
 ## 四、手动触发
 
 GitHub 网页 → Actions → xiaoyi-scheduled-run → Run workflow：
-选分组（all=全部）、模式（normal/test）、是否 force。
+选分组（all=全部）、模式（normal/test）。normal为生产模式，受交易日/单元时段保护；test使用隔离测试库/测试池，在闭市/周末/节假日也可运行，不需要force。
+- workflow_dispatch选择mode=test时，跳过runtime-data生产状态restore/save与reports提交；测试回执仍可作为Actions Artifact留存。
+- --force仅允许mode=test，用于隔离测试时忽略单元时段限制；normal + --force会在创建目录/数据库/锁之前被拒绝。生产诊断例外须单独Owner批准，不使用普通force开关。
 命令行：`gh workflow run scheduled-run.yml -f group=afterhours -f mode=normal`。
 
 ## 五、已知边界
