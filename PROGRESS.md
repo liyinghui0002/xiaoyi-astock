@@ -1126,4 +1126,4 @@
 - `recommend/candidate/watch/pending`四类生命周期箱按字段/嵌套白名单过滤；非box公共摘要也按递归键白名单过滤；未知顶层字段/嵌套对象不写入；保留U23-U25复盘字段、U28的discovery_path/recommendation_scope。
 - U08 Position-T明确禁止写入shared_pool，但不影响U08自身运行/私有SQLite；NaN/Infinity拒绝，JSON序列化使用`allow_nan=False`。
 - 新增端到端测试：真实调用pool.publish后回读latest.json/events.jsonl；并覆盖嵌套private_position/token/raw_payload、U08排除、U23-U25字段保留、NaN/Infinity。
-- 状态：当前PR #115精确HEAD CI待回执；PR #94旧helper-only分支与PR #116已关闭刷新分支不作为合并候选。
+- 验证：功能/测试HEAD `e38a19159d4138c65b90dd73078a412327963791`，Run `51822756648` / Job `160213292244` SUCCESS，208 tests / OK；之后仅同步文档。PR #115待合并；PR #94旧helper-only分支与PR #116已关闭刷新分支不作为合并候选。
