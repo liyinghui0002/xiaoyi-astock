@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from core import facts
+from core import facts, pool
 from core.unit import UnitBase
 
 
@@ -100,6 +100,7 @@ class U06DemonRadar(UnitBase):
         return {
             "status": "success", "boxes": boxes, "coverage": coverage,
             "publish": {"kind": "demon_radar",
+                        "public_boxes": pool.public_boxes({"recommend": rec, "candidate": cand, "watch": watch, "pending": pending}),
                         "recommend": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]} for i in rec],
                         "candidate": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]} for i in cand],
                         "fact_ref": fact_ref},
