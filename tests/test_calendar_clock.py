@@ -113,6 +113,13 @@ class TestClockPhaseIntegration(unittest.TestCase):
         self.assertFalse(clock.is_market_notification_window(self.dt("2026-12-21 12:00")))
         self.assertTrue(clock.is_market_notification_window(self.dt("2026-12-21 10:00")))
 
+    def test_official_2027_calendar_dates(self):
+        self.assertFalse(calendar.is_trading_day("2027-02-05"))
+        self.assertFalse(calendar.is_trading_day("2027-05-08"))
+        self.assertFalse(calendar.is_trading_day("2027-10-07"))
+        self.assertTrue(calendar.is_trading_day("2027-02-15"))
+        self.assertTrue(calendar.is_trading_day("2027-10-08"))
+
     def test_expired_override_ignored(self):
         ov = [{"date": "2026-12-15", "exchange": "SSE", "force_closed": True,
                "reason": "已过期", "operator": "test", "expire_at": "2026-12-01"}]
