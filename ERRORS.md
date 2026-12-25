@@ -357,3 +357,12 @@
 - main U14已有针对`sources.FetchError`的分页、市场计数、指数、板块局部捕获与降级；但main的`core.httputil.fetch_json`会把空/非JSON响应的原始JSONDecodeError直接抛出，未进入这些FetchError分支。
 - #76候选将空JSON、错误JSON、错误编码/类型等规范化为`FetchError`，诊断信息限制长度并保留content_type；新增测试覆盖空响应、HTML错误页、非JSON正文、JSONP、错误schema及content-type。故它与这条真实U14故障直接对应：使来源异常进入U14已有局部降级，而不是逃逸成整单元failed。
 - 状态边界：#76候选精确HEAD的80 tests CI成功，但未合并部署；生产U14 JSONDecodeError尚未证明修复。需要部署后再观察相同来源异常是否转为FetchError并保持其它来源/单元运行，不能仅凭单测关闭。
+
+
+## E-55：U14空/非JSON行情响应以JSONDecodeError逃逸，绕过来源级降级（2026-12-25）
+
+- **现象**：生产回执`data/logs/ci_intraday_20261225_165509.json`记录U14在16:53:46–16:55:09 +08失败，错误为`JSONDecodeError: Expecting value: line 1 column 1 (char 0)`；同组其余九个单元均成功，失败局限于U14。
+- **根因**：U14已有对`sources.FetchError`的局部捕获和来源降级，但main的`core.httputil.fetch_json`对空/非JSON响应直接抛原始JSONDecodeError，未进入FetchError处理分支。
+- **候选修复**：PR #76将空响应、JSON解析/编码/类型错误规范化为FetchError，错误诊断有长度上限且保留content_type；新增回归测试覆盖空响应、HTML错误页、非JSON正文、JSONP、错误schema和content-type。精确HEAD CI Run 51772715570 / Job 160053679722，80 tests OK。
+- **状态边界**：#76尚未合并部署，生产问题未关闭。部署后需用真实自然运行确认U14回执从整单元failed转为来源级partial/fallback或成功，同时其它单元继续独立运行；候选CI通过不等于生产修复。
+- **防复发**：所有JSON供应商入口统一经fetch_json；将网络/内容解析失败转换为FetchError；调用方按单源降级，不捕获后静默伪造空成功；记录有限诊断，不记录完整敏感响应体或请求头。
