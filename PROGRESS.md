@@ -1072,3 +1072,27 @@
 - 回归验证：PR HEAD `34f2a6531a233c729dba6a4ab16ebe46433b8963` 对应Run `51818493691` / Job `160199707120` SUCCESS，`Ran 190 tests` / OK；两项U27新回归均实际执行通过。
 - 旧PR #90已关闭为duplicate，保留历史；其代码/测试旧版本不再重复认领。PR #105的刷新版本已合入main。
 - 边界：U27仍只生成简报；PR #67真实外发候选保持default-off，未配置Secret、未启用渠道。非交易时间静默规则未被本次改动放宽。
+
+
+## 2026-12-26｜U26同轮重复案例key修复刷新到当前main（PR #108）
+- 原PR #98旧父线相对当前main diverged（22 commits behind），不直接合并；本轮只移植最小U26代码/测试差异，基于main `4e0e286c81bccdcb5b7ac672b59af67d843b0bf5`新建PR #108。
+- 修复：历史持久化集合`done`保持不变，增加本轮`seen=set(done)`；每次接收新案例后立即`seen.add(key)`，防止同一unit/symbol/data_date在多个history events中重复写入。
+- 回归：同一symbol/date在两个history events出现，断言JSONL仅一行、new_cases=1、library_total=1、raw finding=1；test/production案例文件隔离不变。
+- workflow path filter增加U26代码与测试文件，确保修改触发单测；没有修改生产调度。
+- 精确PR HEAD `eb90fa32b2fa42f4576d85295a03544e7d5a7518` 对应Run `51819071530` / Job `160201518054` SUCCESS，`Ran 191 tests` / OK，新回归实际执行通过。
+- 状态：PR #108 Open、当前main基线、CI通过，待合并；旧PR #98仍为历史候选，待#108合入后duplicate关闭。生产已有4条重复历史行不在本轮清理范围；只阻止新增重复。
+
+
+## 2026-12-26｜Runner单元失败隔离专项回归刷新到当前main（PR候选）
+- 复核现有`ci.run_group.run_units`逐单元异常隔离实现已在main；旧PR #99仅新增专项回归测试，不重复修改Runner产品代码。
+- 新测试覆盖：insufficient_data本地返回、构造异常、close异常、未注册单元；四种情况均断言后续单元继续执行。
+- 本轮以main `3c5bcab681ed92ad4164d2e86a2c66d5ee2b689f`为父线刷新，增加测试工作流路径触发；不改生产调度、Runner、业务单元、策略或数据。
+- 代码/测试CI待当前新PR精确HEAD验证；旧PR #99的145 tests回执仅作历史参考。
+
+
+## 2026-12-26｜15:45 afterhours watchdog fallback候选（PR #111）
+- 当前main已有15:10 afterhours cron与15:10–23:59 catchup窗口，watchdog为07/27/47；12-25自然运行未观察到15:10 afterhours及15:27/15:47 watchdog事件，根因是GitHub schedule事件未观察到，不是业务窗口代码不存在。
+- PR #111只移植最小兜底：新增15:45独立watchdog cron与SCHEDULE_MAP映射；缺失afterhours会进入catchup_plan，已验证afterhours不重复执行。不把PR #89通用逐组回执/U14前置改动一并带入。
+- 精确HEAD `e105405864836e4fe6efab8149847ac53fed1e7c`，Run `51819325183` / Job `160202320831` SUCCESS，193 tests / OK。
+- PR #111 Open未合并；周六无自然A股afterhours生产事件，必须在下个交易日验证真实schedule/Job/runtime-data receipt。
+- 外部cron workflow_dispatch未获Owner授权；未配置外部cron、Secret、Runner或通知。内部schedule仍无法根治GitHub整体schedule丢失。
