@@ -389,3 +389,13 @@
 - **故障注入回归**：新增`tests/test_own_active_symbols_warnings.py`，覆盖12单元逐个store query失败、typed warning、success→partial及已有partial保留。
 - **精确验证**：PR #42 HEAD `4e7f43eae13465f6a09157d7a5ef8908501377b4`；Run `51780855045` / Job `160079731829`，121/121 SUCCESS；U28研究Run `51780855003` / Job `160079731747`，121/121 SUCCESS。均对应精确HEAD，steps全部成功。
 - **状态**：IMPLEMENTED / EXACT_CI_PASS / WAITING_INDEPENDENT_REVIEW_AND_MERGE；仍为PR候选，不是main或生产部署。
+
+
+## E-104：watchdog补跑时消费者先于U14采集或缺少有效同日生产者刷新（2026-12-23）
+
+- **生产证据**：main schedule Run `51236032767`显示watchdog catchup_plan包含`premarket,daily,prelayout,intraday`；U28先读取`fact_date=2026-12-22`并写入61条，随后U14才采集当日全市场快照。该次U28使用旧交易日事实。
+- **根因**：watchdog原先按计划组展开单元，没有把U14公共市场事实生产者前置；当计划只有daily/prelayout而没有intraday时，也不会在缺少同日有效U14回执时补入生产者。另一个相关缺陷是watchdog有分组回执但未逐单元检查终态，可能把部分失败误判为整组完成。
+- **修复候选**：新增`_group_observation_complete()`逐单元检查success/skipped终态；watchdog每个planned_group分别核验，已成功组不重复跑，失败/缺失组仍可补跑。新增`_market_feed_observation_complete()`校验U14当日、normal、success、market_all=ok、symbols>0；daily/prelayout缺有效快照时best-effort补入U14，不把U14成功设为其他单元的跨单元门禁；执行顺序U14先、普通消费者中间、U28后、U16预热最后。
+- **回归测试**：新增同日U14复用/旧日或失败U14刷新/无关组不注入生产者/分组部分失败继续补跑/成功组不重复补跑等测试；保留U28原有独立调度与快照测试。历史旧分支验证Run `51247869457`曾127/127通过，但不移植为当前父线结果。
+- **专项workflow**：新增`watchdog-receipt-regression.yml`，对watchdog receipt validity单独执行pytest；当前父线刷新分支已加入push和pull_request测试入口。
+- **当前状态**：PR #81刷新候选，base为PR #42当前HEAD `d7a8882552f6dd86f95df7244e431254da17cc7c`；精确HEAD CI待回执。未合并main、未修改生产cron/策略/数据、未访问U08私有持仓。
