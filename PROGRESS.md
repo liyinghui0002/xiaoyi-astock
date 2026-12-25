@@ -1208,3 +1208,12 @@
 - PR最新HEAD `8cccc8861f07923c943323b48de97903d3106cfa`相对已测试代码/测试HEAD `7408ad3d10faaa9e874f2068323dad87011eea64`仅有AGENTS/ERRORS/PROGRESS/README/蓝图/并行台账6个文档文件变化；compare确认无代码、测试或workflow变化。最新PR仍Open、未合并，base为main `60fad9ab91aa405b1891e1dc9e2535cefdc8caed`。
 - PR #121精确HEAD `cc6b877a8c52e36e863a47bbe6a1df835609d588`的Run `51856085673`/Job `160319943720`和Run `51856734799`/Job `160322035822`均SUCCESS，244 tests / OK；直接脚本入口测试通过。
 - 状态分层：PR #121/#122候选代码测试合格；PR均未合并；calendar watcher真实自然schedule和公告源访问待合并后回执；live smoke真实市场执行未运行；生产runtime-data自然save/restore回读仍待自然周期。未更改cron/Secret/权限/策略/U08。
+
+
+### 2026-12-26｜通知时间接口调用口专项核查（E-128）
+
+- main `core.clock.is_market_notification_window()`已存在，但核查`units/u27_display.py`确认其只生成简报、不主动外发；main不存在`ci/process_notifications.py`、通知worker入口或对应workflow；PR #67已关闭未合并。
+- 结论：该时间接口目前没有生产sender调用方，状态为`NOT_CONNECTED_BY_DESIGN`，不能宣称通知窗口保护已接入发送链。由于main没有外发执行器，这不是正在发生的通知发送故障。
+- PR #67旧候选worker曾被指出未调用统一时间口；直接启用存在盘前/午休/盘后/日历unknown外发风险。继续保持default-off，不恢复旧worker、不配置Secret、不发送真实通知。
+- 未来如Owner批准建立sender，必须在每次provider调用前调用`is_market_notification_window()`；窗口关闭或unknown时保留queued、不写失败attempt、不切fallback。该要求已同步AGENTS与ERRORS E-128。
+- 本轮也回读确认其他接口：`UnitBase.run()`实际调用`pool.publish()`，后者实际执行`safe_public_payload()`；scheduled-run实际调用`snapshot.py restore/save`和`governance_summary.py`。这些调用链存在，不应重复造helper。
