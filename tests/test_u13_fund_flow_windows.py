@@ -18,6 +18,10 @@ def rows(n=20, *, collected_late=False):
                              else d.isoformat()),
             "net_amount": 100.0 if i % 2 == 0 else -50.0,
             "turnover_amount": 1000.0,
+            "vendor": "eastmoney",
+            "source": "eastmoney_stock_moneyflow",
+            "amount_unit": "CNY",
+            "flow_definition": "vendor_order_size_classification_estimate",
         })
     return out
 
@@ -41,6 +45,39 @@ class U13FundFlowWindowTests(unittest.TestCase):
         self.assertIsNone(result["windows"]["20"]["turnover_amount"])
         self.assertIsNone(result["windows"]["20"]["net_pct_of_turnover"])
         self.assertEqual(result["windows"]["20"]["turnover_missing_days"], 20)
+
+    def test_mixed_eastmoney_and_sina_units_are_not_summed(self):
+        data = rows(3)
+        data[-1].update({
+            "vendor": "sina", "source": "sina_stock_moneyflow_history",
+            "amount_unit": "provider_native_unverified",
+            "flow_definition": "sina_r0_r1_large_order_net_estimate",
+        })
+        result = aggregate_fund_flow_windows(data, "2024-08-20T23:59:59+08:00")
+        self.assertEqual(result["windows"]["3"]["status"], "mixed_provider_contract")
+        self.assertIsNone(result["windows"]["3"]["net_amount"])
+
+    def test_sina_native_unverified_units_do_not_claim_complete_amount_window(self):
+        data = rows(3)
+        for row in data:
+            row.update({
+                "vendor": "sina", "source": "sina_stock_moneyflow_history",
+                "amount_unit": "provider_native_unverified",
+                "flow_definition": "sina_r0_r1_large_order_net_estimate",
+            })
+        result = aggregate_fund_flow_windows(data, "2024-08-20T23:59:59+08:00")
+        self.assertEqual(result["windows"]["3"]["status"], "unit_unverified")
+        self.assertIsNone(result["windows"]["3"]["net_amount"])
+
+    def test_missing_provider_contract_is_rejected(self):
+        data = rows(3)
+        for row in data:
+            for key in ("vendor", "source", "amount_unit", "flow_definition"):
+                row.pop(key, None)
+        result = aggregate_fund_flow_windows(data, "2024-08-20T23:59:59+08:00")
+        self.assertEqual(result["eligible_trading_days"], 0)
+        self.assertEqual(result["rejected"]["missing_provider_contract"], 3)
+        self.assertEqual(result["windows"]["3"]["status"], "insufficient_data")
 
     def test_missing_history_is_unknown_not_zero(self):
         result = aggregate_fund_flow_windows(
