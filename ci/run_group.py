@@ -280,11 +280,16 @@ def _group_observation_complete(summary: dict, group: str) -> bool:
     raw_receipts = summary.get("receipts")
     if not isinstance(raw_receipts, list):
         return False
-    receipts = {
-        receipt.get("unit_id"): receipt
-        for receipt in raw_receipts
-        if isinstance(receipt, dict) and isinstance(receipt.get("unit_id"), str)
-    }
+    receipts = {}
+    for receipt in raw_receipts:
+        if not isinstance(receipt, dict) or not isinstance(receipt.get("unit_id"), str):
+            continue
+        unit_id = receipt["unit_id"]
+        # Duplicate receipts are ambiguous: never let a later green row hide
+        # an earlier failed row for the same expected unit.
+        if unit_id in receipts:
+            return False
+        receipts[unit_id] = receipt
     terminal = {"success", "partial", "skipped"}
     for uid in expected:
         receipt = receipts.get(uid)
