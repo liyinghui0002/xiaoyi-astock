@@ -884,3 +884,17 @@
 - Automation `6b2e592d344c8191a2ff978f92898897`于 `2026-12-25T12:17:04Z`启动、`12:19:26Z`完成；回读结果检查北京时间19:55–20:30的 `xiaoyi-scheduled-run` 自然schedule，未发现该workflow的Run，状态 `SCHEDULE_EVENT_NOT_OBSERVED / ROOT_CAUSE_UNKNOWN`。没有对应Run，因此没有Jobs/Steps/Logs可判定。
 - 20:22出现的Run `51784398273`属于另一个 `temporary-intraday-live-observation` workflow，且固定checkout旧隔离分支、全程mode=test；不能替代afterhours生产schedule。
 - 20:37预约复核 `Automation_da14722562ec8191b967937b0e2d8eba` 当前仍active、尚无last_run/latest_result；待其真实回执到达后再核验。等待期间不阻塞其他独立工作。
+
+---
+
+## 2026-12-25 20:44｜全框架复核与中央治理推进构想（小艺Work，只读分析）
+
+- **复核基准**：`xiaoyi-astock@main 29c4238e15`，`runtime-data 930048a9`，`ai-cloud-workstation@main 5e66e58e51`。
+- **结论**：业务骨架符合蓝图（单元独立/共享事实池/无中央门禁/U08 隔离/不下单）；主要缺口在“可验证性”——调度丢失（E-54）、完成验收只看回执不看新鲜输出（E-56/D2）、回执只留当日（N3）、U27 陈旧输入无标注（N2）、事实血缘未在生产回执回读。
+- **今日端到端断点**：12-25 premarket/auction/close/intraday/daily/prelayout 回执齐全，但 **afterhours 组未观察到自然 schedule、无当日 `daily_brief_2026-12-25.md`**（watchdog 补跑窗口判断偏早，15:10 组未被覆盖）。
+- **中央调控/治理方向**：继续按 Issue #68 的 G1–G4 做**只读协调观测层**（manifest / 回执账本 / 事实血缘与新鲜度 / 学习变更通知视图），不做中央门禁、不做中央评分、不做交易决策；推进顺序 #73 → #62 → #63 → #70 → #69 → #64/#65/#66 → #67。
+- **点对点/端到端不符合清单**：afterhours 断裂、回执保留窗口、E-110 隔离 workflow 固定旧分支、U27 陈旧输入、完成判定缺新鲜 output、血缘/案例生产回读、PR 旧父线堆积、状态分层混写、U13 vendor_flow disabled、时区口径。
+- **需 Owner 决策**：① 是否授权外部 cron 调 workflow_dispatch 以根治 E-54；② 私有仓额度处置（Billing/重置/self-hosted runner）。
+- **详细文档**：`docs/self_learning/2026-12-25-full-framework-review-and-central-governance-plan.md`。
+- **执行项**：代码/合并/PR 收敛任务已挂主仓任务看板（ai-cloud-workstation Issues）。
+- 本次未修改任何代码、workflow、cron、Secret 或配置。
