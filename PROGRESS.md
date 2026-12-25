@@ -1434,3 +1434,14 @@ runtime-data的16:53 U14失败receipt当前main只提供error文本/traceback，
 - U26 runtime-data：`data/units/u26_learning/state.sqlite`存在（blob `0598500fa32bc1015de876fbfbb83529b937fff8`）；生产 `data/units/u26_learning/cases.jsonl` 不存在。U26 events.jsonl最新仍为12-24 run `u26_learning-20261224224847-24fc85`。没有新生产cases.jsonl，本轮不启动也不宣称下一独立workflow restore验证；状态 `WAITING_RECEIPT / NOT_TESTABLE`，无case key/revision可核验。
 - 后续：等待下一自然schedule窗口；若自然U26产出生产cases.jsonl，记录其case key/revision与文件SHA，再由下一独立workflow的restore日志/回执核验。等待不阻塞其他READY任务。
 - 安全边界：未手动dispatch/rerun，未合并PR，未修改生产cron/策略/Secret/权限/通知，未访问U08私有持仓。本文档更新仅发生在PR #75候选分支；不是main生产部署。
+
+
+## 2026-12-25｜T1–T5 PR共享文件集成兼容性复核
+
+- 只读列出PR变更路径：#75=5、#76=9、#77=11、#78=16、#79=12。共享路径不自动等于冲突，已逐文件比较当前分支blob及关键内容。
+- #76/#78：`core/httputil.py`与`tests/test_fetch_json_isolation.py` blob完全相同；`core/sources.py`虽不同，但`market_page`、`boards`、`tencent_minute`三个共享JSON隔离函数内容相同，#78在此基础上增加U13 Eastmoney/Sina资金流适配器，属于扩展版，集成时保留#78完整文件，不能用#76整文件覆盖。
+- #76/#79：`tests/test_afterhours_liveness.py`与`units/u27_display.py` blob完全相同；`ci/run_group.py`有差异，#79保留相同afterhours验收逻辑并叠加G3 constructor/run/close结构化异常及cleanup_error字段。集成时以#79完整文件保留G3，不得用#76整文件覆盖。
+- #77/#78：`.github/workflows/test-pre-layout.yml`不同；逐行核对#77全部paths均包含在#78，#78额外包含U13/U14相关触发路径，因此#78为触发路径扩展版。
+- #76–#79均修改PROGRESS.md；#76/#77同时改ERRORS.md；这些文档冲突统一留到代码PR集成完成后由#75最后合并，避免早期文档覆盖。依赖顺序维持#76→#77→#78→#79→#75。
+- 当前精确HEAD候选CI日志已回读：#76 80 tests OK、#77 68 tests OK、#78 89 tests OK、#79 83 tests OK；五个PR仍Open/未合并，未见独立APPROVED。以上是集成准备与候选CI，不是合并或生产验收。
+- 安全边界：本轮仅读取PR变更路径、分支文件与CI日志；没有合并、rebase、改写代码分支、改生产配置或访问U08私有数据。
