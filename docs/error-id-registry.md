@@ -167,5 +167,5 @@
 - E-103（PR #55）、E-104（PR #56）、E-105（PR #57）编号保持不变；E-106为本次父线整合新增映射。
 
 
-| E-107 | U06直接依赖U13单元私有helper，违反单元自治边界 | PR #42 / U06与U13资金窗口聚合 | 2026-12-25 | 实现已移至core共享纯函数，U13旧路径保留兼容re-export；静态扫描通过，精确CI待验证 |
-| E-108 | 12个单元吞掉own_active_symbols本地状态查询异常并静默返回空列表 | PR #42 / U01-U04、U06、U07、U10、U12、U13、U18、U20、U21 | 2026-12-25 | 已登记待修；需继续主扫描同时在receipt/coverage暴露typed warning，不得静默当作空watchlist |
+| E-107 | U06直接依赖U13单元私有helper，违反单元自治边界 | PR #42 / U06与U13资金窗口聚合 | 2026-12-25 | 已迁移至core共享纯函数，U13旧路径兼容re-export；U01-U28静态扫描无跨单元import；精确HEAD 4e7f43e Run 51780855045 121/121 SUCCESS |
+| E-108 | 12个单元吞掉own_active_symbols本地状态查询异常并静默返回空列表 | PR #42 / U01-U04、U06、U07、U10、U12、U13、U18、U20、U21 | 2026-12-25 | 已实现run-scoped typed coverage warning，局部失败继续主扫描且success降partial；精确HEAD 4e7f43e Run 51780855045 121/121 SUCCESS；待独立Review/合并 |
