@@ -194,7 +194,7 @@ _PUBLIC_PAYLOAD_FIELDS = {
     "unavailable_cases", "horizon_complete_cases", "source_units", "uses_shared_u14_facts_only",
     "best_unit", "months", "accumulating", "upgrade_ideas", "new_cases", "verified",
     "library_total", "units", "brief_file", "source_sections", "early_watch",
-    "broad_queue_pending", "note", "units_published", "performance_by_month", "u19_monthly",
+    "broad_queue_pending", "note", "units_published", "performance_by_month", "u19_monthly", "notification_status",
 }
 _PUBLIC_NESTED_FIELDS = {
     "unit_id", "unit", "unit_role", "role", "name", "symbol", "score", "reason",
