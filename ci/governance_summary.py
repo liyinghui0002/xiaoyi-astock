@@ -1,0 +1,323 @@
+"""Read-only governance receipt/fact snapshot; never gates, scores, or trades."""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import sys
+from collections import Counter
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+from zoneinfo import ZoneInfo
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+SHANGHAI = ZoneInfo("Asia/Shanghai")
+PRIVATE_UNITS = {"u08_position_t"}
+STATUSES = {"success", "partial", "failed", "skipped", "insufficientdata", "notimplemented", "unknown"}
+SAFE_FACT_FIELDS = (
+    "fact_id", "fact_version", "kind", "data_date", "collected_at",
+    "source_timestamp", "source", "quality_status",
+)
+SAFE_COVERAGE_FIELDS = {
+    "data_date", "fact_date", "source_timestamp", "status", "symbols",
+    "count", "rows", "scanned", "outputs", "new_cases", "library_total",
+    "kline_ok", "kline_fail", "verified", "units", "day", "market_all",
+    "source", "quality", "coverage", "file",
+}
+
+
+def _read_json(path: Path):
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        return None, type(exc).__name__
+    return (value, None) if isinstance(value, dict) else (None, "invalid_shape")
+
+
+def _status(value: Any) -> str:
+    raw = str(value or "unknown").strip().lower()
+    raw = {"insufficient_data": "insufficientdata", "not_implemented": "notimplemented"}.get(raw, raw)
+    return raw if raw in STATUSES else "unknown"
+
+
+def _safe_coverage(value: Any) -> dict[str, Any]:
+    if not isinstance(value, dict):
+        return {}
+    result = {}
+    for key, item in value.items():
+        if key not in SAFE_COVERAGE_FIELDS:
+            continue
+        if key == "market_all" and isinstance(item, dict):
+            result[key] = {
+                subkey: subvalue for subkey, subvalue in item.items()
+                if subkey in {"status", "symbols", "data_date", "date_basis", "source_timestamp", "source"}
+                and isinstance(subvalue, (str, int, float, bool, type(None)))
+            }
+        elif isinstance(item, (str, int, float, bool, type(None))):
+            result[key] = item
+    return result
+
+
+def _safe_fact_refs(receipt: dict[str, Any]):
+    refs = receipt.get("consumed_facts")
+    if isinstance(refs, list):
+        safe = [
+            {key: item[key] for key in SAFE_FACT_FIELDS if key in item}
+            for item in refs if isinstance(item, dict)
+        ]
+        return [item.get("fact_id", "UNKNOWN") for item in safe], safe
+    legacy = receipt.get("consumed_fact_ids")
+    if isinstance(legacy, list):
+        return list(legacy), "UNKNOWN"
+    return "UNKNOWN", "UNKNOWN"
+
+
+def _recurrence_key(unit_id: str, error_type: str, error_frame: Any) -> str | None:
+    if not error_type or error_type == "UNKNOWN":
+        return None
+    frame = error_frame if isinstance(error_frame, dict) else {}
+    stable = {
+        "unit_id": unit_id,
+        "error_type": error_type,
+        "path": frame.get("path", "UNKNOWN"),
+        "function": frame.get("function", "UNKNOWN"),
+        "line": frame.get("line", "UNKNOWN"),
+    }
+    digest = hashlib.sha256(json.dumps(stable, sort_keys=True).encode("utf-8")).hexdigest()[:20]
+    return "recurrence:" + digest
+
+
+def build_manifest() -> dict[str, Any]:
+    from ci.governance_manifest import build_manifest as build_unit_manifest
+    return build_unit_manifest()
+
+
+def _receipts(log_dir: Path, today: str, workflow_run_id: str, workflow_attempt: str):
+    runs, invalid = [], []
+    if log_dir.exists():
+        for path in sorted(log_dir.glob("ci_*.json")):
+            data, error_type = _read_json(path)
+            if error_type:
+                invalid.append({"file": path.name, "error_type": error_type})
+                continue
+            if not str(data.get("started_at") or "").startswith(today):
+                continue
+            mode = str(data.get("mode") or "UNKNOWN")
+            if mode == "test":
+                continue
+            units = []
+            for receipt in data.get("receipts") or []:
+                if not isinstance(receipt, dict):
+                    continue
+                unit_id = str(receipt.get("unit_id") or "UNKNOWN")
+                if unit_id in PRIVATE_UNITS:
+                    continue
+                coverage = _safe_coverage(receipt.get("coverage"))
+                fact_ids, fact_refs = _safe_fact_refs(receipt)
+                error_type = str(receipt.get("error_type") or "UNKNOWN")
+                error_frame = receipt.get("error_frame")
+                recurrence = _recurrence_key(unit_id, error_type, error_frame)
+                units.append({
+                    "unit_id": unit_id,
+                    "run_id": str(receipt.get("run_id") or workflow_run_id or "UNKNOWN"),
+                    "mode": mode,
+                    "isolated": mode != "normal",
+                    "status": _status(receipt.get("status")),
+                    "written": receipt.get("written") if isinstance(receipt.get("written"), (int, float, bool, type(None))) else "UNKNOWN",
+                    "coverage": coverage,
+                    "fact_date": coverage.get("fact_date") or coverage.get("data_date") or "UNKNOWN",
+                    "published_to_pool": receipt.get("published_to_pool") if isinstance(receipt.get("published_to_pool"), bool) else "UNKNOWN",
+                    "consumed_fact_ids": fact_ids,
+                    "consumed_facts": fact_refs,
+                    "error_present": bool(receipt.get("error")),
+                    "error_type": error_type,
+                    "error_frame": error_frame if isinstance(error_frame, dict) else "UNKNOWN",
+                    "recurrence_key": recurrence,
+                })
+            runs.append({
+                "file": path.name,
+                "run_id": workflow_run_id or "UNKNOWN",
+                "workflow_attempt": workflow_attempt or "UNKNOWN",
+                "group": data.get("group", "UNKNOWN"),
+                "mode": mode,
+                "isolated": mode != "normal",
+                "trigger": data.get("trigger", "UNKNOWN"),
+                "started_at": data.get("started_at", "UNKNOWN"),
+                "finished_at": data.get("finished_at", "UNKNOWN"),
+                "workflow_group_status": _status(data.get("status")),
+                "catchup_plan": data.get("catchup_plan") or [],
+                "unit_receipts": units,
+            })
+    unit_counts = Counter(
+        row["status"] for run in runs for row in run["unit_receipts"]
+    )
+    recurrence_counts = Counter(
+        row["recurrence_key"]
+        for run in runs for row in run["unit_receipts"]
+        if row.get("recurrence_key")
+    )
+    return {
+        "date": today,
+        "workflow_run_id": workflow_run_id or "UNKNOWN",
+        "workflow_attempt": workflow_attempt or "UNKNOWN",
+        "retention_days": 14,
+        "runs": runs,
+        "unit_status_counts": dict(sorted(unit_counts.items())),
+        "recurrence_counts": dict(sorted(recurrence_counts.items())),
+        "invalid_receipts": invalid,
+        "private_unit_rows_omitted": True,
+        "isolated_test_runs_omitted": True,
+    }
+
+
+def _facts(base: Path, today: str):
+    output = []
+    if not base.exists():
+        return output
+    for kind in sorted(base.iterdir()):
+        if not kind.is_dir():
+            continue
+        for day in sorted(kind.iterdir()):
+            if not day.is_dir():
+                continue
+            paths = sorted(path for path in day.glob("*.json") if path.name != "latest.json")
+            if not paths and (day / "latest.json").exists():
+                paths = [day / "latest.json"]
+            for path in paths:
+                data, error_type = _read_json(path)
+                if error_type:
+                    output.append({
+                        "kind": kind.name, "data_date": day.name,
+                        "file": str(path.relative_to(base)), "quality_label": "UNKNOWN",
+                        "read_error_type": error_type,
+                    })
+                    continue
+                quality = data.get("quality")
+                label = (
+                    quality.get("status") if isinstance(quality, dict) and quality.get("status")
+                    else "date_current_quality_unknown" if data.get("data_date", day.name) == today
+                    else "stale_date" if data.get("data_date", day.name)
+                    else "UNKNOWN"
+                )
+                output.append({
+                    "kind": data.get("kind") or kind.name,
+                    "data_date": data.get("data_date", day.name),
+                    "fact_date": data.get("fact_date", data.get("data_date", day.name)),
+                    "collected_at": data.get("collected_at", "UNKNOWN"),
+                    "source_timestamp": data.get("source_timestamp") or "UNKNOWN",
+                    "quality_label": label,
+                    "file": str(path.relative_to(base)),
+                    "fact_id": data.get("fact_id", "UNKNOWN"),
+                    "fact_version": data.get("fact_version", "UNKNOWN"),
+                })
+    return output
+
+
+def _u26_case_maturity(path: Path):
+    counts = Counter()
+    invalid = 0
+    total = 0
+    if not path.exists():
+        return {"status": "not_found", "total": 0, "outcome_counts": {}, "invalid_lines": 0}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        try:
+            case = json.loads(line)
+            if not isinstance(case, dict):
+                raise ValueError("invalid_shape")
+            counts[str(case.get("outcome") or "unknown")] += 1
+            total += 1
+        except (json.JSONDecodeError, ValueError):
+            invalid += 1
+    return {
+        "status": "read_only_summary",
+        "total": total,
+        "outcome_counts": dict(sorted(counts.items())),
+        "invalid_lines": invalid,
+        "case_contents_exported": False,
+    }
+
+
+def _u27_outbox_status(path: Path):
+    if not path.exists():
+        return {"status": "not_implemented_or_not_present", "enabled": False, "counts": {}}
+    counts = Counter()
+    invalid = 0
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        try:
+            item = json.loads(line)
+            if isinstance(item, dict):
+                counts[str(item.get("status") or "unknown")] += 1
+            else:
+                invalid += 1
+        except json.JSONDecodeError:
+            invalid += 1
+    return {
+        "status": "read_only_summary",
+        "enabled": False,
+        "counts": dict(sorted(counts.items())),
+        "invalid_lines": invalid,
+        "message_contents_exported": False,
+    }
+
+
+def build_snapshot(root: Path = ROOT, now: datetime | None = None,
+                   workflow_run_id: str | None = None,
+                   workflow_attempt: str | None = None) -> dict[str, Any]:
+    now = now or datetime.now(SHANGHAI)
+    now = now.astimezone(SHANGHAI)
+    today = now.date().isoformat()
+    data = root / "data"
+    ledger = _receipts(
+        data / "logs", today,
+        workflow_run_id or os.environ.get("GITHUB_RUN_ID", "UNKNOWN"),
+        workflow_attempt or os.environ.get("GITHUB_RUN_ATTEMPT", "UNKNOWN"),
+    )
+    cases = _u26_case_maturity(data / "units" / "u26_learning" / "cases.jsonl")
+    outbox = _u27_outbox_status(data / "units" / "u27_display" / "outbox.jsonl")
+    return {
+        "schema_version": "governance-observation.v2",
+        "generated_at": now.isoformat(),
+        "scope": "read_only_public_receipts_shared_facts_and_aggregate_unit_maturity",
+        "manifest": build_manifest(),
+        "receipt_ledger": ledger,
+        "fact_inventory": _facts(data / "shared_pool" / "facts", today),
+        "learning_case_maturity": cases,
+        "notification_outbox": outbox,
+        "weekly_change_impact": {
+            "status": "unknown_not_fetched",
+            "note": "No GitHub PR API query is performed by this read-only local summary.",
+        },
+        "known_gaps": [
+            "Artifact retention is 14 calendar days, not 14 trading days.",
+            "Workflow artifacts are per-run snapshots; they are not a single merged cross-run ledger.",
+            "Weekly merged-PR impact is UNKNOWN until a separately authorized read-only GitHub query is added.",
+            "U26 case contents and U27 message contents are never exported.",
+            "This summary never gates, scores, changes thresholds, sends notifications, or trades.",
+        ],
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, default=ROOT)
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args(argv)
+    rendered = json.dumps(build_snapshot(args.root), ensure_ascii=False, indent=2) + "\n"
+    if args.output:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(rendered, encoding="utf-8")
+    else:
+        print(rendered, end="")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
