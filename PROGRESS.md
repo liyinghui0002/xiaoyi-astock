@@ -680,3 +680,12 @@
 - 因此对#76/#77/#78/#79采用非强推双父merge commit追平当前main，PR原代码tree逐条保持不变；新HEAD分别为#76 43be029a4cede7e56a9150d7d17ce04092ae08c5、#77 dbe3e475bd32db514bf8d680fb3da09e0ceb625b、#78 2a5e4aa633797354c657537526df73f43b457615、#79 145edcfb55a5dc599552933960114104d22264ff。四条PR现均0 behind、mergeable=true、Open/未合并。
 - 新HEAD精确CI：#76 Run 51703689385 / Job 159830903371，70 tests OK；#77 Run 51703701847 / Job 159830944349，60 tests OK。#78 Run 51703713168、#79 Run 51703724132当时仍in_progress，已设10:10预约回执；等待不阻塞其他任务。
 - 四条PR仍无独立Review。未合并；下一步仍按#76→#77→#78→#79顺序，逐步审查共享文件/依赖并在每次集成后重验。
+
+## 2026-12-25 09:47｜四条维修PR追平后精确CI全绿
+
+- #76 HEAD 43be029a4cede7e56a9150d7d17ce04092ae08c5，Run 51703689385 / Job 159830903371：70 tests OK。
+- #77 HEAD dbe3e475bd32db514bf8d680fb3da09e0ceb625b，Run 51703701847 / Job 159830944349：60 tests OK。
+- #78 HEAD 2a5e4aa633797354c657537526df73f43b457615，Run 51703713168 / Job 159830980524：75 tests OK。
+- #79 HEAD 145edcfb55a5dc599552933960114104d22264ff，Run 51703724132 / Job 159831017319：60 tests OK。
+- 四条PR均已对当前main d144bfd71369099460d3bd0bdf15070fc773aac2非强推追平，0 behind、mergeable=true、Open/未合并；正式独立Review仍为0。四条测试总计265项仅是候选分支精确HEAD CI，不是生产验收。
+- 继续顺序#76→#77→#78→#79；在任何合并前仍需独立审查和生产回执。10:10预约再回读状态，等待不阻塞其他任务。
