@@ -1,6 +1,7 @@
 import unittest
 
-from ci.governance_manifest import audit_consistency
+from ci.governance_manifest import _resolved_schedule_targets, audit_consistency
+from ci import run_group
 
 
 class GovernanceManifestTests(unittest.TestCase):
@@ -30,6 +31,11 @@ class GovernanceManifestTests(unittest.TestCase):
             blueprint_text="U01 U08 U26 U28",
             watchdog_available=True,
         )
+
+    def test_time_dependent_close_schedule_is_attributed_to_intraday_and_close(self):
+        targets = _resolved_schedule_targets(run_group, run_group.SCHEDULE_MAP)
+        cron = "35 1,2,3,5,6 * * 1-5"
+        self.assertEqual(targets[cron], ["close", "intraday"])
 
     def test_valid_registration_and_schedule_has_no_errors(self):
         issues = audit_consistency(**self.valid_inputs())
