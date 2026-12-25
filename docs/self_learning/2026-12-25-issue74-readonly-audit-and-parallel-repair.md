@@ -411,3 +411,10 @@ U26 latest输出仍有15个案例统计，但正式`data/units/u26_learning/case
 - 同一分支`ci/snapshot.py::_stage`仅当正式`cases.jsonl`存在且为单元目录内的真实文件时才复制到runtime-data；restore从runtime-data的`data/`取回。symlink拒绝和U08排除仍生效。
 - 因此19:07 watchdog若自然补跑afterhours并成功执行U26，可能同时产生T3的U14/U22/U23/U26/U27回执及T1的正式cases.jsonl快照；但下一独立workflow restore才是T1生产跨workflow验证，不能用同一次save替代。
 - 当前缺文件的直接原因是当天尚无afterhours组执行（16:03 close只运行U14/U21），不是已证实的U26写文件逻辑故障。此判断由代码路径和runtime日志共同支持，等待自然运行验证。
+
+
+## 2026-12-25 19:00 +08｜T2发现真实生产VWAP异常样本
+
+- runtime-data `data/shared_pool/outputs/u13_fund_flow/latest.json`：run_id `u13_fund_flow-20261225165432-20f9ae`，published_at 16:54:41，data_date=2026-12-25。生产输出active列表含`sh688256` price_vs_vwap_pct=9791.38、`sh688815`=9896.52、`sh688825`=9896.52?（以原始JSON实际字段为准；另有N羲禾样本9170.76）。
+- 对照main的`units/u13_fund_flow.py`仍是直接`cum_amount/(cum_volume*100)`后计算偏离，没有有限值/正值/±50%异常护栏；#78候选分支增加`_validated_price_vs_vwap`，对异常返回`proxy_outlier/None`，并有超阈值测试。该真实生产输出说明T2不是纯理论防护，当前main仍能产出极端VWAP代理值。
+- 不从输出反推未知原始tick单位，不把异常原因武断归因于特定vendor；目前可确认的是旧生产公式未拦截极端偏离。#78 CI 89 tests通过，但未合并前不能称生产已修复。后续合并并自然运行U13后，应确认极端值转为UNKNOWN/None而非数千百分比。
