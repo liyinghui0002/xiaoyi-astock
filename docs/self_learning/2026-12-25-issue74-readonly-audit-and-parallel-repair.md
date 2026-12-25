@@ -535,3 +535,11 @@ runtime-data的16:53 U14失败receipt当前main只提供error文本/traceback，
 - 预约只读复核自动化仍为enabled/active，next显示19:27，但截至19:27:30 last_run/latest_result仍为null；不能将预约设置本身当成已执行回执。
 - runtime-data日志目录仍只有9份当日组日志：premarket、auction、intraday、close、daily、prelayout和3份watchdog；没有`ci_afterhours_*.json`。U26正式目录仍只有state.sqlite，没有cases.jsonl。
 - 状态保持`SCHEDULE_EVENT_NOT_OBSERVED / ROOT_CAUSE_UNKNOWN`。本次只记录观测窗口，不推断GitHub具体丢弃原因；不手动dispatch、不改cron/Secret/生产配置。下一次继续利用后续自然事件或下一预约复核，同时不阻塞T1/T2/T4/T5其他工作。
+
+
+## 2026-12-25 19:28 +08｜跨系统自学习与认领写回增量
+
+- **GPT自学习PR #154**：严格布尔观察证据修复已完成。steps_observed/logs_observed只接受严格bool；字符串"false"、0、1、None均不能算作观察回执。精确SHA `05782facca5e1c4b8efbaa844296457c7df86c50`，复用公共只读Runner Run `51777774023` / Job `160069858715`，checkout SHA匹配，三组测试22+13+8=43项通过。PR仍Draft/Open/未合并，Review仍COMMENTED；不代表ChatGPT平台hook/daemon或自动规则晋升。
+- **GPT任务认领PR #152**：已修复首次GitHub Issue GET与紧邻POST的preWrite GET均未检查Issue状态的问题；两处现在要求state=open，新增初次关闭及GET期间关闭负例，断言POST=0；worker fixture同步增加state=open。最新HEAD `9b50c8fe34deff2fa4ccdc62903522faf6fc7b97`，逐文件回读通过，精确HEAD CI尚待，状态WAITING_CI；PR仍Draft/Open/未合并。
+- **小艺T1自然回执**：19:27窗口只读复核仍未观察到新event=schedule Run；runtime-data HEAD仍为 `930048a99ba263db0087b4a24e10429717968d7f`，没有当日afterhours组日志，U26生产cases.jsonl仍不存在，下一workflow restore为NOT_TESTABLE。不得把预约自动化卡片当成自然Run回执。
+- 等待不阻塞独立任务；复用既有PR/Runner，不另造实现。未合并PR、未手动dispatch/rerun、未改生产cron/策略/Secret/权限/通知，未访问U08私有持仓。
