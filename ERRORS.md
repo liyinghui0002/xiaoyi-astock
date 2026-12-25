@@ -340,3 +340,11 @@
 - #77 runtime-data当前仍无cases.jsonl，仅有state.sqlite。normal无新案例物化空cases.jsonl、test文件隔离及快照白名单有候选CI/临时Git测试支持，但生产生成+后续workflow真实restore未闭合。
 - #78单只茅台minute/query样本仅支持样本级手×100换算；科创板与深市样本、跨板块单位契约仍待。
 - WAITING_RECEIPT：自然schedule/watchdog 11:07复查；U26真实cases.jsonl及后续restore待自然生产运行；#78跨板块样本待取得。等待不阻塞独立任务。
+
+
+### 2026-12-25 19:09 +08｜E-54再次出现可量化的schedule延迟样本
+
+- 自然Run `51761559724`的GitHub Actions Job `160017743166`原始日志显示：`EVENT_SCHEDULE=25 2 * * 1-5`，即计划北京时间10:25的U28 prelayout schedule；但实际脚本开始时间为北京时间17:17:00，约晚6小时52分钟。日志中的 `group=prelayout`、`phase=afterhours`、U28 success彼此一致；phase仅是运行时钟阶段，不是调度分组。不能把该Run算作afterhours组。
+- 19:08:56回读event=schedule最新20条仍无19:07 watchdog新Run。该证据与E-54记录的GitHub schedule延迟/丢弃模式一致，但单个样本不能证明19:07事件被平台丢弃的具体原因；当前精确状态仍为`SCHEDULE_EVENT_NOT_OBSERVED/ROOT_CAUSE_UNKNOWN`。
+- 结论：每小时三次watchdog仍依赖同一GitHub schedule事件通道，不能宣称对持续schedule延迟/丢弃完全免疫。外部触发器属于E-54后续方案，需用户另行授权配置；本轮不改cron/Secret、不手动dispatch。
+- 下一步：保持19:27只读复核；若继续无自然事件，记录连续未观察窗口和精确时间，不以旧Run代替。等待不阻塞T1/T2/T4/T5的其他工作。
