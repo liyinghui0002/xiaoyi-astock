@@ -80,3 +80,10 @@ GitHub 网页 → Actions → xiaoyi-scheduled-run → Run workflow：
 - 保留最近14个A股交易日及其间周末/节假日的normal-mode CI回执；逐日调用calendar.status()并尊重临时override。
 - 任一日期日历状态unknown、年度文件缺失或工作日闭市未被workday_closed/override解释时，回退30个自然日，避免基于不完整日历删除证据。
 - test/replay、symlink、越界路径及U08私有目录不进入runtime-data。
+
+## 十、G1/G2治理观测运行边界
+
+- scheduled-run在单元组运行后生成read-only治理摘要；摘要和artifact步骤均continue-on-error，不影响独立单元执行或runtime-data回传。
+- 摘要聚合runtime-data最近14个A股交易日的回执；当日watchdog仍只用当天回执判定，历史成功不冒充当日完成。
+- runtime-data只存净化回执；Actions artifact只上传governance-observation.json，不上传原始ci_*.json。
+- manifest一致性审计只报告差异，不自动改注册表、调度、单元参数或业务结论。
