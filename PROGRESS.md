@@ -1179,3 +1179,12 @@
 - E-125为watchdog组内逐单元回执验收缺口；E-126为公告监测脚本直接入口导入缺口；E-127为测试恢复接口目标路径未在callee强制隔离。对应错误档案已同步，避免继续复用E-121/E-122重复编号。
 - 已同步AGENTS、ERRORS；README与业务蓝图补充接口级隔离规则。当前新增代码/测试及文档提交均位于PR #122唯一整合分支；等待最新HEAD CI，不能继承Run `51857126944`的259/259结果。
 - 当前阶段：代码/测试候选修复已写入；最新HEAD精确CI待验证；PR #121/#122均未合并；未改生产cron、Secret、Runner权限、策略参数、通知配置或U08私有数据；未执行真实行情烟测。
+
+
+### 2026-12-26｜接口级隔离补强精确回执与CLI入口扩展
+
+- PR #121最新精确代码/测试HEAD `cc6b877a8c52e36e863a47bbe6a1df835609d588`；Run `51856734799`/Job `160322035822` SUCCESS，日志确认244 tests / OK，`test_direct_script_entrypoint_bootstraps_project_root`通过。PR仍Open、未合并；自然schedule真实源访问待合并后观察。
+- PR #122第一轮callee级隔离修复HEAD `fdbad355c835b75752233323fd07ba96b172f3a7`；Run `51857464180`/Job `160324404304` SUCCESS，261 tests / OK。新增显式生产路径拒绝和POOL_TEST/POOL别名拒绝两项负例均在日志中明确通过；manifest 28 units、0 errors、19 warnings。
+- 在261/261通过后，又补充CLI入口端到端负例：显式`--target-pool <production path>`必须在git fetch前被拒绝；对应测试HEAD `6bc404c0d68949c23de6185ab731d17e2d2ffcae`，等待该最新代码/测试HEAD的CI，不继承前一HEAD的261/261。
+- 最新错误档案编号：E-125 watchdog组内回执验收、E-126 calendar watcher直接入口、E-127 live-smoke恢复路径callee隔离。AGENTS、ERRORS、PROGRESS、README、蓝图均已同步本轮规则与边界。
+- 当前PR #122仍基于main `60fad9ab91aa405b1891e1dc9e2535cefdc8caed`，比较结果38 ahead / 0 behind；无生产cron/Secret/权限/策略/U08变更。PR未合并，真实行情烟测未执行。
