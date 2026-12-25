@@ -31,3 +31,12 @@ U26将正式案例追加写入 data/units/u26_learning/cases.jsonl，但生产�
 
 ## 防漂移规则
 新增任何单元生产侧状态文件，必须同时检查snapshot allowlist、测试/私有数据排除、save/restore两端及跨workflow真实回读。只验证单次文件存在不构成持久化闭环。
+
+
+
+## 2026-12-25跨workflow恢复回归补充
+
+- 新增端到端隔离测试：snapshot._stage将U26生产cases.jsonl写入临时runtime-data分支；在全新工作目录中执行snapshot.restore后，同一case内容恢复成功。
+- 同一测试确认test/cases.jsonl和U08私有持仓目录不进入快照/恢复结果。
+- Run `51710692340` / Job `159853895106` SUCCESS，61 tests OK，精确HEAD `8ccad20236950c916a5a47eded2502a11a50ebf5`。
+- 此为临时Git仓库的保存/恢复测试，不等于真实runtime-data分支已有生产cases.jsonl，也不等于下一次生产workflow已读回；仍需自然workflow receipt验收。
