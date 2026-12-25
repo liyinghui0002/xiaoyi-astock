@@ -306,3 +306,9 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 ### 2026-12-26 G1/G2只读治理观察已合入main
 - main commit `14e2a9e3857bafe05b1dcbced018058e3ee70edf`；功能/测试HEAD `eba10d975498c54f98a4a8c686f904005e0db26e`，Run `51826455677` / Job `160225050842`：243 tests / OK。
 - 单元/调度manifest和跨14交易日治理摘要均为只读观察；CI与scheduled-run步骤continue-on-error，不改cron、不增业务门禁、不改变Runner权限；只上传净化后的观察artifact。
+
+
+### 2026-12-26 Watchdog与可选全单元烟测（PR #122候选）
+- watchdog分组完成观察改为逐单元回执核验；U14作为缺失同日可信市场事实时的best-effort生产者，不阻断其他单元。
+- `--group all`仅允许test；可选live smoke仅在POOL_TEST运行并排除U08，不作为普通测试或开发门槛。
+- 不包含15:45生产cron；PR #122仍待精确HEAD CI和审查。
