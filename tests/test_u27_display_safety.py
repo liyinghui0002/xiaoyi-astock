@@ -1,0 +1,55 @@
+import os
+import tempfile
+import unittest
+from datetime import datetime
+from pathlib import Path
+from unittest.mock import patch
+
+from units.u27_display import U27Display
+
+
+class U27DisplaySafetyTests(unittest.TestCase):
+    def setUp(self):
+        self.unit = U27Display(mode="normal")
+
+    def tearDown(self):
+        self.unit.store.conn.close()
+
+    def _run(self, root, replay=None):
+        outputs = {
+            "u01_leader": {
+                "published_at": "2026-12-24T10:00:00+08:00",
+                "rule_version": "v1",
+                "payload": {
+                    "fact_ref": {"data_date": "2026-12-24", "collected_at": "2026-12-24T10:00:00+08:00"},
+                    "recommend": [{"symbol": "sh600000", "name": "fixture", "score": 70}],
+                    "candidate": [],
+                },
+            }
+        }
+        with patch("core.config.ROOT", Path(root)), \
+             patch("units.u27_display.pool.read_all_outputs", return_value=outputs), \
+             patch("units.u27_display.today_str", return_value="2026-12-24"), \
+             patch("units.u27_display.trading_phase", return_value="intraday"), \
+             patch("units.u27_display.now_sh", return_value=datetime(2026, 12, 24, 10, 5)):
+            return self.unit.analyze({"params": self.unit.params, "replay": replay})
+
+    def test_replay_never_enqueues_notifications(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch("units.u27_display.enqueue_fresh_events") as enqueue:
+                with patch.dict(os.environ, {"U27_NOTIFICATIONS_ENABLED": "true"}):
+                    result = self._run(tmp, replay={"mode": "replay"})
+            self.assertEqual(result["coverage"]["notification"]["status"], "skipped_replay_mode")
+            enqueue.assert_not_called()
+
+    def test_disabled_by_default_does_not_create_outbox(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch("units.u27_display.enqueue_fresh_events") as enqueue:
+                with patch.dict(os.environ, {"U27_NOTIFICATIONS_ENABLED": "false"}):
+                    result = self._run(tmp)
+            self.assertEqual(result["coverage"]["notification"]["status"], "disabled_by_default")
+            enqueue.assert_not_called()
+
+
+if __name__ == "__main__":
+    unittest.main()
