@@ -84,3 +84,10 @@
 - 仅保留watchdog和审计需要的状态、时间、组/单元/run_id、coverage、consumed_fact_ids、error_present/type/frame等字段。
 - scheduled-run artifact只上传净化后的治理摘要，不上传raw ci_*.json；治理观察步骤必须continue-on-error。
 - G2跨日账本必须消费滚动14交易日窗口；历史run_id未知时写UNKNOWN，不得用当前workflow id填充历史记录。
+
+## Watchdog验收与可选全单元烟测（2026-12-26候选）
+- watchdog不能仅凭某组存在一份workflow回执就认定该组完成；按该组预期公开单元核对success/skipped回执，缺失/failed/partial可在原补跑窗口内best-effort重试，不构成其他单元启动门禁。
+- daily/prelayout需要当日市场事实且无可信U14同日来源时间回执时，watchdog先尽力运行U14，再继续所有独立消费者；U14失败不得阻断后续单元。
+- `--group all`仅允许`mode=test`，必须在创建状态目录前拒绝normal；U08永远排除公共Runner。
+- 可选真实行情全公开单元烟测只在test模式、POOL_TEST和隔离工作区运行；只恢复已验证market_all事实，不恢复生产SQLite/共享业务输出，不含U08。该烟测失败/缺真实数据不得阻断普通闭市测试、代码开发或其他单元。
+- 不新增/调整生产cron；15:45 afterhours触发点未获单独批准不得合并。
