@@ -428,3 +428,16 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - **回归测试**：`tests/test_store_raw_finding_write_count.py`覆盖首次raw返回事件ID且仅一条事件、重复raw不再计数/不重复写入。PR #85 merge `4a1172df523862d1811531ce605e71a2fe614749`；精确HEAD `62c65f27f4c6cac455308371b3eb8b770ee8b24b`，Actions Run `51788009855` / Job `160102560402` SUCCESS，141 tests OK，新增两项均执行通过。
 - **证据边界**：`written.total`统计的是SQLite新增事件，不是`cases.jsonl`文件行数。2026-12-25三轮隔离运行均为test mode，不能由此证明生产cases.jsonl跨workflow持久化；该生产验收仍独立待观察。
 - **防复发**：新增任何首次状态/事件写入逻辑时，同时断言返回ID、数据库行数、重复事件行为与运行回执计数；不能只验证SQL没有抛异常。
+
+
+---
+
+## E-112：U26同一轮历史输出重复沉淀相同案例键（2026-12-25）
+
+- **现象**：runtime-data正式`data/units/u26_learning/cases.jsonl`有30行，但只有26个唯一案例key；其中`u01_leader:sz002086:2026-12-23`重复3次，`u03_old_leader:sz301047:2026-12-22`重复2次，`u03_old_leader:sh605179:2026-12-23`重复2次，共4条重复行。
+- **生产证据**：Run `51801668178` / Job `160146071301`为`mode=normal`的watchdog afterhours+weekly补跑；U26 receipt success，`new_cases=15`、`library_total=28`、`written.total=9`。snapshot save记录234个文件/20.0 MB；runtime-data正式cases.jsonl Blob `d40d5e6cd4917ec481561a13e196911159ce23fd`，30行/26唯一key/0 JSON解析错误。
+- **根因**：`units/u26_learning.py::analyze`读取旧案例时把key放入`done`，但遍历同一单元多个历史输出时，只检查`key in done`，append新案例后没有立即把key加入done。同一轮中的重复输出因此都进入`new_cases`并写入JSONL；coverage.library_total按len(done)+len(new_cases)统计，可能把重复案例算成新增。
+- **最小修复候选**：每次append后立即`done.add(key)`，保留历史事件顺序中的首次记录；不改案例身份规则、策略评分、收益验证、案例生命周期或snapshot机制。
+- **回归测试**：构造同一unit/symbol/data_date出现在两个history events的输入，断言cases.jsonl只写一行、new_cases=1、library_total=1、raw finding=1。新测试追加到`tests/test_u26_case_file_isolation.py`，并把U26代码/测试路径加入`.github/workflows/test-pre-layout.yml`。
+- **状态**：修复分支候选，待精确HEAD Actions CI、独立Review、合并及后续生产运行回读。现有生产重复行不在本轮自动改写或删除；历史追加式记录保留，修复只阻止新增重复。
+- **防复发**：任何按业务key去重的批处理，必须在当前批次append/emit时同步更新seen set；测试至少覆盖“已有文件重复”与“同一批输入重复”两类场景，并对比总行数、唯一key数、coverage计数。
