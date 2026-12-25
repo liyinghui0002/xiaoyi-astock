@@ -553,3 +553,13 @@
 ## T5主舱PR136最终HEAD回读｜2026-12-25
 
 - 主舱PR #136在T1–T5认领账本与任务板回写后，再次以非强推双亲提交追平ai-cloud-workstation main `a556100077175df4aad39d8780633231b31cdbcb`；最终PR HEAD `576b8d8f11c816eb86904bb6eebbbf92ef95cd27`，compare 14 ahead / 0 behind，唯一差异为184行轻量中央协调评估文档。PR仍Draft/Open/未合并；最终回执已写入PR #136评论8045274743。
+
+
+---
+
+## U26正式案例跨 workflow 快照持久化｜2026-12-25（当前 main 追平候选）
+
+- 将既有 PR #62 的独立代码/测试差异重新基于当前 main `9e456c458e20e2417fabc6244d5cd32302fb9c8e`建立分支 `gpt/u26-case-persistence-current-main-20261225`；只移植 `ci/snapshot.py`、快照 workflow、隔离测试与案例持久化说明，未携带旧父线历史。
+- 保留当前 main 的 ERRORS/PROGRESS 内容；追加 U26 E-106 案例持久化记录。原 PR #62 历史精确代码/测试 Run `51579264133` / Job `159416941862`（53 tests）仅作历史证据，新分支仍需重新跑精确 HEAD CI。
+- 状态：`branch_candidate`；runtime-data 尚无正式 `cases.jsonl` 可供生产回读，跨 workflow 生产闭环未验收。
+- 不手工写生产 runtime-data，不改 U26 业务规则/阈值/候选箱/调度，不访问 U08 私有持仓。
