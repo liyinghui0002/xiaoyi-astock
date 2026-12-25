@@ -78,6 +78,15 @@ class AfterhoursLivenessTests(unittest.TestCase):
         self.write_outputs()
         self.assertTrue(run_group._afterhours_observation_complete(self.receipt(), TODAY))
 
+    def test_missing_u14_producer_receipt_keeps_afterhours_incomplete(self):
+        self.write_outputs()
+        summary = self.receipt()
+        summary["receipts"] = [
+            receipt for receipt in summary["receipts"]
+            if receipt["unit_id"] != "u14_market_feed"
+        ]
+        self.assertFalse(run_group._afterhours_observation_complete(summary, TODAY))
+
     def test_u14_producer_must_succeed_even_when_all_consumers_are_fresh(self):
         self.write_outputs()
         self.assertFalse(run_group._afterhours_observation_complete(
