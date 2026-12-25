@@ -32,7 +32,12 @@ class WatchdogGroupWindowTests(unittest.TestCase):
         self.assertIn("monthly", at_start)
 
     def test_completed_afterhours_is_not_repeated_inside_its_window(self):
-        with patch.object(run_group, "_today_group_receipts", return_value=[]), \
+        completed = {
+            "group": "afterhours",
+            "started_at": "2026-12-25T15:15:00+08:00",
+            "finished_at": "2026-12-25T15:20:00+08:00",
+        }
+        with patch.object(run_group, "_today_group_receipts", return_value=[completed]), \
              patch.object(run_group, "_afterhours_observation_complete", return_value=True), \
              patch.object(run_group, "_prelayout_observation_complete", return_value=False):
             plan = run_group.catchup_plan(now=datetime(2026, 12, 25, 15, 30))
