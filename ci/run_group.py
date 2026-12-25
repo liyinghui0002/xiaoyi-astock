@@ -203,6 +203,9 @@ def _afterhours_observation_complete(summary: dict, today: str) -> bool:
                     expected_stale = "false"
                 if section["stale_input"] != expected_stale:
                     return False
+                # Stale/unknown sections may be shown, but cannot certify freshness.
+                if expected_stale != "false":
+                    return False
                 source_line = (
                     f"- 来源单元：{section['unit_id']}｜published_at={section['published_at']}｜"
                     f"data_date={section['data_date']}｜fact_date={section['fact_date']}｜"
