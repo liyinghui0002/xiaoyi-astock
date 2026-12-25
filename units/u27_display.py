@@ -45,6 +45,9 @@ class U27Display(UnitBase):
         counted = 0
         raw = []
         source_sections = []
+        fresh_sections = []
+        stale_sections = []
+        fresh_units = stale_units = unknown_units = 0
         for uid in ORDER:
             rec = outs.get(uid)
             if not rec:
@@ -66,6 +69,12 @@ class U27Display(UnitBase):
                 "fact_date": fact_date, "run_id": source_run_id, "stale_input": stale_input,
             }
             source_sections.append(source_section)
+            if stale_input == "false":
+                fresh_units += 1
+            elif stale_input == "true":
+                stale_units += 1
+            else:
+                unknown_units += 1
             source_line = (
                 f"- 来源单元：{uid}｜published_at={published_at}｜data_date={data_date}｜"
                 f"fact_date={fact_date}｜run_id={source_run_id}｜stale_input={stale_input}"
@@ -99,7 +108,10 @@ class U27Display(UnitBase):
             else:
                 keys = [k for k in pl if k not in ("kind", "fact_ref")][:3]
                 sec.append(f"- 摘要字段：{'、'.join(keys)}")
-            lines.extend(sec + [""])
+            if stale_input == "false":
+                fresh_sections.extend(sec + [""])
+            else:
+                stale_sections.extend(sec + [""])
             raw.append({"symbol": f"BRIEF:{uid}", "name": LABEL.get(uid, uid), "score": None,
                         "reason": f"已写入简报（{LABEL.get(uid, uid)}）",
                         "evidence": {"unit": uid, "published_at": published_at,
@@ -107,6 +119,13 @@ class U27Display(UnitBase):
                                      "run_id": source_run_id, "stale_input": stale_input},
                         "source_ids": [f"pool:{uid}"], "source_timestamp": day,
                         "risks": [], "invalid_conditions": []})
+
+        # 新鲜来源与陈旧/未知来源分区展示；不删除来源结论、不改变单元评分，
+        # 避免陈旧数据与当日有效推荐在同一层级混排。
+        if fresh_sections:
+            lines.extend(["## 当日有效来源", ""] + fresh_sections)
+        if stale_sections:
+            lines.extend(["## 陈旧/未知来源（仅供参考，不作为当日有效推荐）", ""] + stale_sections)
 
         # 写简报文件
         from core.config import ROOT
@@ -123,7 +142,9 @@ class U27Display(UnitBase):
             "risks": ["简报为公开结论汇总，不含私有持仓数据"],
             "invalid_conditions": [],
         }
-        coverage = {"day": day, "units_in_brief": counted, "file": f"reports/daily_brief_{day}.md"}
+        coverage = {"day": day, "units_in_brief": counted, "fresh_units": fresh_units,
+                    "stale_units": stale_units, "unknown_units": unknown_units,
+                    "file": f"reports/daily_brief_{day}.md"}
         return {"status": "success",
                 "boxes": {"raw": raw + [{**item, "box": "raw"}], "watch": [{**item}]},
                 "coverage": coverage,
