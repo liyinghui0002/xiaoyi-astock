@@ -25,15 +25,19 @@ class U26Learning(UnitBase):
     default_params = {"horizon_days": 3, "max_cases": 15, "win_threshold": 3.0, "lose_threshold": -3.0}
     uses_facts = ()
 
-    def _cases_path(self):
-        return self.dir / "cases.jsonl"
+    def _cases_path(self, mode: str | None = None):
+        # 测试/回放案例与生产案例隔离，避免test运行触碰生产cases.jsonl。
+        return self.dir / ("cases.test.jsonl" if mode == "test" else "cases.jsonl")
 
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
         p = ctx["params"]
-        # 已有案例（避免重复）
+        # 已有案例（避免重复）；test/replay必须写独立文件。
+        cases_path = self._cases_path(ctx.get("mode", self.mode))
+        cases_path.parent.mkdir(parents=True, exist_ok=True)
+        cases_path.touch(exist_ok=True)
         done: set[str] = set()
-        if self._cases_path().exists():
-            for line in self._cases_path().read_text(encoding="utf-8").splitlines():
+        if cases_path.exists():
+            for line in cases_path.read_text(encoding="utf-8").splitlines():
                 try:
                     done.add(json.loads(line)["key"])
                 except (json.JSONDecodeError, KeyError):
@@ -57,7 +61,7 @@ class U26Learning(UnitBase):
 
         kline_ok = kline_fail = 0
         verified = {"success": 0, "fail": 0, "pending": 0}
-        with open(self._cases_path(), "a", encoding="utf-8") as f:
+        with open(cases_path, "a", encoding="utf-8") as f:
             for c in new_cases:
                 try:
                     k = sources.sina_kline(c["symbol"], datalen=30)
