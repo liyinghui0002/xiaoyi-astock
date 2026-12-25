@@ -12,6 +12,8 @@ on:
     paths:
       - "units/u28_pre_layout.py"
       - "ci/run_group.py"
+      - ".github/workflows/scheduled-run.yml"
+      - "tests/test_workflow_test_mode_isolation.py"
       - "tests/test_nontrading_day_mode_gate.py"
       - "tests/test_u28_independent_schedule.py"
       - "units/u10_announcement.py"
