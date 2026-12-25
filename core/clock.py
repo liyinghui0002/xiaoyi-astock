@@ -53,10 +53,8 @@ def is_trade_day(now: datetime | None = None) -> bool:
     return flag is True
 
 
-def trading_phase(now: datetime | None = None) -> str:
-    now = _as_sh(now)
-    # 非交易日 / 日历未知：统一归 non_trading，不再仅按周末判断
-    if not is_trade_day(now):
+def _phase_from_context(now: datetime, trade_day_status: bool | None) -> str:
+    if trade_day_status is not True:
         return "non_trading"
     t = now.strftime("%H:%M")
     for name, lo, hi in PHASES:
@@ -65,11 +63,16 @@ def trading_phase(now: datetime | None = None) -> str:
     return "non_trading"
 
 
+def trading_phase(now: datetime | None = None) -> str:
+    dt = _as_sh(now)
+    return _phase_from_context(dt, calendar.is_trading_day(dt))
+
+
 def market_context(now: datetime | None = None, exchange: str = "SSE") -> dict:
     """统一时间调用口：只返回时间/市场事实，不替任何业务单元决定是否运行。"""
     dt = _as_sh(now)
     market = calendar.status(dt, exchange=exchange)
-    phase = trading_phase(dt)
+    phase = _phase_from_context(dt, market.get("trading_day"))
     return {
         "now": dt.isoformat(timespec="seconds"),
         "timezone": "Asia/Shanghai",
