@@ -571,3 +571,10 @@
 - `ci/receipt_progress.py` 将 acceptance_met 严格要求为 boolean；回执验收后输出核验关闭/同步动作，未验收时记录缺口，并明确独立任务继续推进。
 - workflow paths 同时登记 `ci/snapshot.py` / `tests/test_snapshot_stage.py` 与 `ci/receipt_progress.py` / `tests/test_receipt_progress.py`；由同一CI入口覆盖两个互不阻塞的基础设施测试。
 - 状态：当前main追平分支候选；新HEAD须由Actions重新测试。PR #71旧分支仍为历史候选，不得单独合并其同路径旧workflow文件。
+
+
+### OPS-RECEIPT-001候选首次CI失败与修复回执｜2026-12-25
+- 首次合并测试Run `51690949372` / Job `159788968397`：60 tests，7 failures，全部集中在 `test_acceptance_must_be_a_json_boolean`，旧版 `ci/receipt_progress.py` 未拒绝字符串/数字/null/list/object。
+- 根因：目标分支原有 `ci/receipt_progress.py` 已存在，初次迁移误按新增文件处理，导致旧文件未被覆盖；并非测试本身或U26快照代码失败。
+- 已改为按现有文件Blob SHA更新为严格布尔实现（源Blob `916bc220a1ef24edb8bfb413d5c079bad78630b9`），并同步更新学习规则；新增 workflow 注释触发当前合并分支重新执行CI。
+- 状态仍为 `branch_candidate`，待重新运行后的精确HEAD CI；失败Run保留，不删除、不覆盖历史。
