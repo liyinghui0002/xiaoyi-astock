@@ -201,6 +201,9 @@ class GovernanceSummaryTests(unittest.TestCase):
         workflow = (ROOT / ".github" / "workflows" / "scheduled-run.yml").read_text(encoding="utf-8")
         self.assertGreaterEqual(workflow.count("if: always() && inputs.mode != 'test'"), 2)
         self.assertGreaterEqual(workflow.count("continue-on-error: true"), 2)
+        self.assertIn("governance-observation.json", workflow)
+        self.assertNotIn("path: data/logs/ci_*.json", workflow)
+        self.assertIn("path: ${{ runner.temp }}/governance-observation.json", workflow)
 
     def test_cli_runs_from_outside_repository_root(self):
         with tempfile.TemporaryDirectory() as td:
