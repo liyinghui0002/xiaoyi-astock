@@ -1,0 +1,42 @@
+# 2026-12-26 断点续接与多线并行认领回执
+
+## 执行纪律
+- 依据小艺多线作战蓝图：先读现场与经验档案；任务按责任域拆分；每项唯一owner和写入scope；无硬依赖任务立即并行；等待回执时继续独立任务并预约复核；失败隔离，不阻塞其他线。
+- 业务主线仍为 xiaoyi-astock；不触碰旧GPT A股主仓。
+- 本轮先在 Issue #74 追加GPT当前会话的认领评论，再创建本分支。未声称小艺/豆包/其他Agent已接单；未把静态文档当真实Agent心跳。
+- Issue #74 comment id：8070390942。
+- 本分支：`gpt/parallel-resume-claim-and-sync-20261226`，从main创建。
+
+## 多线任务台账
+| Task | Owner | Scope | 状态 | 下一步 |
+|---|---|---|---|---|
+| L1 门禁PR审查 | GPT当前会话 | PR #97 / #93 | 进行中；#97最新HEAD已找到精确CI，仍未合并 | 独立审查diff、确认基线与Review，再决定是否请求合并 |
+| L2 28单元运行矩阵 | GPT当前会话 | 公开27单元静态检查；U08仅审公共排除规则 | 静态矩阵已在PR #97候选文档；动态全量test未执行 | 先做轻量抽查差异，再安排隔离动态回执 |
+| L3 调度与回执 | GPT当前会话 | scheduled-run / watchdog / afterhours | 发现自然schedule、test隔离与生产回执需分层；schedule整体丢失仍无独立外部监测 | 继续核对最近Run，等待预约回执；不改生产cron/Secret |
+| L4 文档与错误档案 | GPT当前会话 | AGENTS / PROGRESS / ERRORS / self_learning | 本分支正在同步 | 每个文件写入后回读内容与SHA |
+| L5 并行补位 | GPT当前会话 | 不依赖上述等待项的只读复核 | 持续 | 选择独立低风险核查，不空等 |
+
+## 已回读基线与证据
+- main审查基线：PR #97 base SHA `cedb956882df00c804315010747bc35c149584c4`。
+- AGENTS.md blob SHA：`ef304c620f3ef7197d9548ec9918469f73a08ebb`。
+- PROGRESS.md blob SHA：`b692ddaecc54e703d1141af6a6ed0c63dda344b4`。
+- ERRORS.md blob SHA：`a59c83c0e728df0a36d82c614c51a2257b8706c8`。
+- PR #97当前head：`2c6853b5d3f89d4ffe29b8be2018289a89d306b1`，base仍为`cedb956882df00c804315010747bc35c149584c4`，Open / unmerged。
+- 精确HEAD关联Actions Run `51810074263` / Job `160172787621`，event=pull_request，unit-tests job及可见步骤SUCCESS。该接口未给出测试数量；不编造数量。CI不等于生产自然schedule或真实行情验收。
+- PR #97文件清单包括：run_group、scheduled-run workflow、三项新增回归测试、28单元闭市静态矩阵、门禁审计文档、PROGRESS/ERRORS/README/deployment更新。
+- PR #96仍Open / unmerged，head `c05fb26899a2ff79534dfab7ce8a8881519893b5`，base记录为较早的`4a7a14571a27fc891dda5ca3ef686249faa538e4`；PR #93仍Open / unmerged，head `08f204b5f6fae8176a0f31af418f1cc542a5b6a1`，base同为较早SHA。两者需要追平当前main并重新验收，不能仅凭旧HEAD CI合并。
+- PR #97文档/PR描述仍保留旧的“最新测试HEAD=160f...”叙述；当前PR head已变为2c685...，本轮已找到该head对应Run 51810074263。应更新过期回执文字，避免审计者误认当前测试SHA。
+
+## 当前结论与待办
+1. GATE-001/003/009/010的修复候选在PR #97；正常闭市生产仍受保护，test闭市可启动，normal+force在创建目录前拒绝，test dispatch跳过生产runtime-data与main报告回写。
+2. PR #97仍未合并；本轮没有合并、改生产cron、Secret、Runner权限、外部触发器或交易策略。
+3. PR #97的28单元矩阵是静态审计，不等于27个公开单元的闭市动态全量test。
+4. afterhours自然schedule与watchdog仍需要真实Run/Job/单元输出/新鲜度回执；同平台watchdog无法防止GitHub schedule整体失效。
+5. PR #96/#93都需刷新到当前main并对最终HEAD重新CI；避免与#97共享文件并行冲突。
+6. U26正式cases.jsonl跨workflow生产恢复、U13供应商资金流长期覆盖、U27陈旧来源呈现仍分别验收，不互相替代。
+
+## 防复发
+- 文档规则、代码实现、精确HEAD CI、单元动态回执、自然schedule、生产数据真实性、生产验收分别记账。
+- 等待CI/平台回执时必须记录下一检查点并继续无依赖任务。
+- 不重复实现已有PR修复；先查Issue/PR/主线文件/历史案例。
+- 对U08只核对公共Runner和snapshot排除名单，不读取私有持仓、私有状态或密钥。
