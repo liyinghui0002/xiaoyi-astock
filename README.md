@@ -266,3 +266,7 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - PR #97与#93/#96/#101共享`.github/workflows/test-pre-layout.yml`、PROGRESS/ERRORS/README等文件；#96还共享`ci/run_group.py`。PR #100是本轮文档总账，也共享README/PROGRESS/ERRORS。
 - 为避免旧分支覆盖新状态，不并行合并。建议顺序：先独立审查并处理#97；再将#101追平最新main并复核CI；随后分别刷新#93、#96（各自重新CI）；最后刷新#100文档账本。每一步都以当时main SHA为父线，不能仅按PR创建时间排序。
 - 当前所有相关PR均未由本轮合并；#100/#101为本轮新增Draft PR，等待独立Review与集成窗口。
+
+
+### 本轮多线任务认领台账
+- Draft PR #100同步AGENTS/PROGRESS/ERRORS/README/self_learning五个文件，记录Issue #74认领、PR证据、E-114/E-115/E-116与安全整合顺序；尚未合并。
