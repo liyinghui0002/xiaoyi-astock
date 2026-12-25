@@ -87,3 +87,10 @@ Doubao T1–T5是独立认领范围，不与Issue #74混为一项：
 5. 逐项清理旧PR依赖关系，保留历史，不擅自关闭。
 6. T1到窗口后核对自然schedule与watchdog事件；当前automation paused，不提前宣称成功。
 7. 每完成一项更新PROGRESS、对应自学习记录、Issue/PR评论，并写后回读。
+
+## 9. T1审计artifact复核
+
+- 读取Run 51332210677 artifact 17662452517（u28-runtime-sqlite-audit-51332210677.zip）。ready_for_t1=false；sqlite_integrity_ok/normal_mode/run_success/same_day_fact_date/broad_snapshot_rows_written_positive/sqlite_row_matches_receipt/receipt_is_same_day为true，但prelayout_within_1025_window=false、three_watchdog_windows_present=false。
+- 实际U28 run started_at=2026-12-23 16:57:02，不在10:25–10:45窗口；broad_snapshot_rows_written=5583、broad_path_status=warming_up、broad_baseline_ready_count=0；三个预期watchdog窗口均未匹配。故该artifact正确说明当日不满足T1就绪条件。
+- 代码审查发现：sqlite_row_matches_receipt没有比较SQLite run_id与unit receipt run_id，也未明确校验receipt mode=normal；watchdog检查只确认容差时间内有receipt，不验证status=done/success或catchup_plan内容。需要补四类回归：wrong run_id、wrong mode、skipped watchdog、missing catchup group。
+- 当前PR #60 HEAD 707e661无CI、26 behind main；request/trigger仍为12-23，自动化paused。此处只读复核，未改生产数据。
