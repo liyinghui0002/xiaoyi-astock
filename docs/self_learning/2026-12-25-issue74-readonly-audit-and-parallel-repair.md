@@ -202,3 +202,12 @@ G1 调度/单元清单、G2 回执 liveness、G3 事实血缘与质量、G4 学�
 - 今日Actions自然schedule最新仍是17:16 prelayout Run `51761559724`；尚未观察到15:10 afterhours或其后watchdog实际补跑。17:47是下一自然watchdog检查点，预期核验实际schedule event、group=watchdog、catchup_plan是否含afterhours、五个单元receipt及runtime-data更新；这只是配置推导，不是未来运行成功承诺。
 - 同时保留17:47只读预约，不能把预约、workflow success或watchdog success替代U26业务receipt。若自然补跑成功，再检查生产cases.jsonl和后续workflow restore；若未触发/未补跑，记录具体缺口并预约下一自然检查点，继续其他独立工作。
 - 未手动dispatch/rerun，未改cron/生产配置/策略/Secret/权限/通知，未写runtime-data，未访问U08私有持仓。
+
+
+## 2026-12-25 17:49 +08｜17:47自然watchdog复核（只读）
+
+- GitHub Actions REST `event=schedule` 当日查询仍为76条总记录；最新自然Run仍是 `51761559724`（2026-12-25 17:16 Asia/Taipei，prelayout）。17:47目标窗口之后没有新schedule Run；因此本轮未出现可证明的自然watchdog事件，不能声称group=watchdog或取得实际catchup_plan。
+- 代码配置仍显示watchdog cron `7,27,47 * * * 1-5`，`SCHEDULE_MAP`将其解析为watchdog；`catchup_plan()`在15:10–23:59且当天afterhours未完成时会将afterhours列入计划。但这是代码规则，不是本次执行回执。由于没有17:47 workflow/job，U14/U22/U23/U26/U27五个业务receipt均未产生/未取得。
+- runtime-data分支HEAD仍为 `930048a99ba263db0087b4a24e10429717968d7f`。U26 `latest.json`仍为2026-12-24 22:48:52（run_id `u26_learning-20261224224847-24fc85`，blob `dc29bbec7be670ecb11a4968ba84e9ffe2493f82`）；`events.jsonl`最后记录仍为12-24（blob `f68cf01c5b5332eb4622d1f103adebaa476519cf`）；`state.sqlite`存在（blob `0598500fa32bc1015de876fbfbb83529b937fff8`）；生产 `data/units/u26_learning/cases.jsonl`在runtime-data tree中不存在。未发生U26新写入，因此没有可供下一独立workflow验证的新增文件/SQLite快照；restore连续性保持未验收，而不是判为恢复失败。
+- **下一自然检查点：18:07 Asia/Taipei watchdog**（UTC 10:07）。到点后只读核对真实schedule event、workflow/job日志、实际group/catchup_plan、五单元业务receipt和runtime-data新HEAD；若U26产出cases.jsonl，再在其后的下一独立workflow检查restore文件与SQLite连续性。等待不阻塞T1–T5其他独立工作。
+- 边界：没有手动dispatch/rerun，没有合并PR，没有修改cron/策略/Secret/权限/通知，没有写runtime-data，没有访问U08私有持仓。
