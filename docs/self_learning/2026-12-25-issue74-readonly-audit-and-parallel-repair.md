@@ -711,3 +711,18 @@ PR #75–#79均Open/未合并；#76–#79精确HEAD单测通过，#75当前HEAD�
 - 精确HEAD对应CI：#75本轮未检出PR CI run；#76 Run `51772715570` success（此前日志80 tests OK）；#77 Run `51769931907` success（68 tests OK）；#78 Run `51780567872` success（92 tests OK）；#79 Run `51772978882` success（83 tests OK）。CI成功只证明候选代码测试，不等于独立批准或生产验收。
 - 独立Review：#75无review；#76–#79目前均只有COMMENTED记录，未见APPROVED。依赖仍按#76→#77→#78→#79→#75推进，但PR base均为main，依赖顺序不是分支堆叠关系。未经授权不合并。
 - 下一检查点：20:37预约复核（核实其真实run/result；同时看20:27自然watchdog窗口）。等待期间不手动dispatch/rerun/cancel，不改生产cron/策略/Secret/通知/runtime-data，不访问U08私有数据，不交易。
+
+
+### 2026-12-25 20:40 +08 隔离运行最终回读
+
+- 20:32–20:36期间仍运行的三个隔离schedule现均已完成：Run `51785618099` / Job `160094941172`、Run `51786011089` / Job `160096178477`、Run `51786104717` / Job `160096480237`全部SUCCESS。
+- 三个Job均实际checkout `gpt/p0-fact-lineage-20261222` / SHA `3da7ff0232f31030d0d81514fb4f26e900fe0235`，均为`mode=test`，恢复2026-12-25 market_all快照5584 symbols；U14/U22/U23/U26/U27均success。
+- U26每轮处理11个案例且全部pending。`written.total=0`统计的是UnitStore新增事件，不是cases.jsonl行数。根因是首次raw输入先插入raw，随后又尝试插入相同唯一键，导致首次插入成功但返回None；最小修复及回归测试见PR #85。
+- 这三轮是隔离测试成功证据，不是afterhours生产workflow自然触发或U26生产案例跨workflow持久化证据。生产持久化仍待自然生产回执；不得用该缺口阻塞其他独立开发任务。
+
+
+## 2026-12-25 原始发现箱回执计数修正（PR #85）
+
+- 首次业务发现本身处于`raw`箱时，旧逻辑会先插入raw，再重复插入同一唯一键；数据库实际保留首次事件，但函数返回第二次插入的None，导致`written.total`少计。
+- 最小修复为首次raw写入后直接返回事件ID；重复raw仍不重复写入。新增两项回归测试，覆盖首次写入计数和重复抑制。
+- 不改评分、策略、生产调度、runtime-data或U08私有数据。验证状态以PR #85精确HEAD的Actions回执为准。
