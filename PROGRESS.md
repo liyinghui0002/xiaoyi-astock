@@ -1421,3 +1421,16 @@ runtime-data的16:53 U14失败receipt当前main只提供error文本/traceback，
 
 
 补充E-54实证：读取自然Run 51761559724的原始Job日志，EVENT_SCHEDULE=`25 2 * * 1-5`（北京时间计划10:25），实际脚本17:17:00启动，延迟约6小时52分钟；实际group=prelayout、phase=afterhours、U28成功。phase不等于group。该样本支持schedule严重延迟现象，但不能单独确定19:07 watchdog未出现的具体原因；仍标记ROOT_CAUSE_UNKNOWN。详细证据和后续授权边界见ERRORS.md的E-54增量记录。
+
+
+## 2026-12-25 19:11 +08｜19:07自然watchdog窗口复核（只读生产证据）
+
+- GitHub Actions API按 `event=schedule`、创建日期 `2026-12-25` 回读：今日共8条schedule Run；最新仍为 `51761559724`（2026-12-25 09:16:49Z / 17:16:49 +08），其后截至19:11未观察到19:07 watchdog窗口对应的新Run。目标状态：`SCHEDULE_EVENT_NOT_OBSERVED / ROOT_CAUSE_UNKNOWN`。不推断quota、权限或平台根因。
+- 最新自然Run `51761559724` workflow `xiaoyi-scheduled-run`、head `d144bfd71369099460d3bd0bdf15070fc773aac2`、Job `160017743166` SUCCESS；steps 1–9均完成。原始Job日志：`EVENT_SCHEDULE=25 2 * * 1-5`，实际启动17:17:00 +08，输出 `group=prelayout`、`phase=afterhours`、`status=done`，仅U28 `u28_pre_layout` success。phase字段不能替代实际group；该Run不是watchdog，也不是U14/U22/U23/U26/U27 afterhours回执。
+- 19:07目标窗口没有Run，因此没有该窗口的Job、steps、日志、EVENT_SCHEDULE、group、catchup_plan或业务receipt；不得填造或从其他Run移植。
+- workflow元数据回读：`.github/workflows/scheduled-run.yml` state=active，默认分支main；静态watchdog cron为 `7,27,47 * * * 1-5`。配置存在与自然事件实际出现是两类证据。
+- runtime-data HEAD：`930048a99ba263db0087b4a24e10429717968d7f`。最近可见watchdog日志 `ci_watchdog_20261225_150651.json`（15:04:45–15:06:51 +08）记录实际 `group=watchdog`、`catchup_plan=[daily, close]`；该历史Run含U14 producer receipt（5584 symbols、56 pages、quality status=ok），但没有U22/U23/U26/U27 receipts。它不是19:07窗口的替代证据。
+- 业务latest逐项回读：U14为12-25 16:02:57、data_date=12-25、run `u14_market_feed-20261225160210-2c7b26`、quality=ok、5584 symbols；U22仍为12-24 22:48:47；U23仍为12-24 22:48:47；U26仍为12-24 22:48:52、new_cases=15、verified success=7/fail=1/pending=7；U27仍为12-24 22:48:52，brief为 `reports/daily_brief_2026-12-24.md`。U22/U23/U26/U27均无12-25新业务latest。
+- U26 runtime-data：`data/units/u26_learning/state.sqlite`存在（blob `0598500fa32bc1015de876fbfbb83529b937fff8`）；生产 `data/units/u26_learning/cases.jsonl` 不存在。U26 events.jsonl最新仍为12-24 run `u26_learning-20261224224847-24fc85`。没有新生产cases.jsonl，本轮不启动也不宣称下一独立workflow restore验证；状态 `WAITING_RECEIPT / NOT_TESTABLE`，无case key/revision可核验。
+- 后续：等待下一自然schedule窗口；若自然U26产出生产cases.jsonl，记录其case key/revision与文件SHA，再由下一独立workflow的restore日志/回执核验。等待不阻塞其他READY任务。
+- 安全边界：未手动dispatch/rerun，未合并PR，未修改生产cron/策略/Secret/权限/通知，未访问U08私有持仓。本文档更新仅发生在PR #75候选分支；不是main生产部署。
