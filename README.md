@@ -285,3 +285,7 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 ### 2026-12-26 U23-U25日周月复盘层已合入main
 - PR #114 merge `1777fd78a565d1d2b9c95dfa98ebc8154b29cfef`；精确HEAD `ef3372f856fb7e7d563d046ea40f8dc835e2b517` Run `51820808272` / Job `160207079493`：201 tests / OK。
 - 只读公开共享池和U14公共日K，不读U08、不自动调权；生产真实历史覆盖率仍待验收。
+
+
+- runtime-data快照：保留最近14个A股交易日的normal-mode CI回执及其间周末/节假日回执；日历未知/不完整时回退30个自然日。test/replay、symlink、越界路径和U08私有数据不上传。
+- watchdog分组窗口沿用当前main：afterhours 15:10、weekly周五15:40、monthly每月1日15:50；回归测试只锁定边界，不增加cron。
