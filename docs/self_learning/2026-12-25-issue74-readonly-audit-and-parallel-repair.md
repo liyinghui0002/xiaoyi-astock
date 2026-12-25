@@ -280,3 +280,24 @@ G1 调度/单元清单、G2 回执 liveness、G3 事实血缘与质量、G4 学�
 - #78 强制provider/source/amount_unit/flow_definition契约，跨供应商/单位/定义窗口标mixed_provider_contract，Sina未知单位标unit_unverified并不输出净额；HEAD `cb3df6396ab5af614e0655ca333cd6f0d9751a7a`，Run `51770063991` / Job `160045017053`，81 tests OK。中间HEAD曾因旧fixture缺字段失败，修正fixture后新HEAD成功，保留失败记录。
 - #79 run_group构造/关闭异常统一结构化error_type/error_frame，cleanup错误不覆盖primary，补constructor/close/双异常负例：HEAD `b4ce65f1f345d6b5a5c08e8b520a9e638ca0996e`，Run `51770150081` / Job `160045309849`，79 tests OK。
 - 四条PR最终均Open、非Draft、未合并、mergeable=true；COMMENTED不是APPROVED。候选CI不代表main生产上线。U26真实生产cases.jsonl和下一workflow restore仍待自然回执。
+
+
+## 2026-12-25 18:35 +08｜复核修复结果与证据分层纠正
+
+本轮回到GitHub API重新读取PR对象、Review、精确HEAD Actions Run/Job/步骤日志、schedule事件清单和runtime-data文件，不沿用旧文档中间态。当前main=d144bfd71369099460d3bd0bdf15070fc773aac2；runtime-data=930048a99ba263db0087b4a24e10429717968d7f。
+
+### 已验证的候选分支修复
+- #76：U14不是四个close-cycle输出消费者之一，但作为afterhours组内producer，组级验收要求其receipt成功、run_id有效、latest绑定、当日market_all fact且quality_status=ok；四个close-cycle消费者继续独立验证。精确HEAD `598a395bb2cacd2600333ddc7e2a7ca0202c4d8f`，Run/Job 51770462504/160046349802，79 tests OK。
+- #77：snapshot stage拒绝symlinked units根、unit目录和白名单文件，解析路径必须仍位于对应unit目录；补U26 cases.jsonl或目录指向U08私有路径的负例。精确HEAD `31cdf2481378c2fe67e2b9ae6c8a981835bb8fbf`，Run/Job 51769931907/160044591214，68 tests OK。
+- #78：资金流窗口聚合必须保持provider/source/amount_unit/flow_definition契约一致；跨provider或定义混合不得继续输出伪完整net_amount，未知金额单位保持unit_unverified。精确HEAD `cb3df6396ab5af614e0655ca333cd6f0d9751a7a`，Run/Job 51770063991/160045017053，81 tests OK。仍缺跨板块真实源样本矩阵，不宣称全市场单位契约已证实。
+- #79：run_group构造、run、close外围异常统一结构化error_type/error_frame；cleanup异常不得覆盖primary执行错误。精确HEAD `b4ce65f1f345d6b5a5c08e8b520a9e638ca0996e`，Run/Job 51770150081/160045309849，79 tests OK。
+
+### 证据状态与剩余工作
+- 四个代码PR均Open/非Draft/mergeable、以当前main为base、未合并。当前Review API记录是COMMENTED，提交者为仓库所有者账号；无独立APPROVED。COMMENTED是审查意见记录，不是批准。
+- 今日event=schedule共有8条自然Run。最新Run 51761559724 / Job 160017743166 workflow成功，但日志显示实际group=prelayout，只有U28业务receipt；不能冒充afterhours或watchdog业务完成。
+- runtime-data U26 latest仍是2026-12-24 / run_id `u26_learning-20261224224847-24fc85`；生产`cases.jsonl`不存在（Contents API 404），state.sqlite存在。当前没有新的cases文件供后续workflow restore，故restore为NOT_TESTABLE_YET，而不是失败或通过。
+- 当前只推进候选分支验证和任务文档，不把CI success转成main上线/生产验收。继续保留依赖顺序#76→#77→#78→#79，整合时须保留共享文件增量，尤其#76的FetchError/schema隔离、#77的snapshot allowlist和workflow测试触发、#78的U13/U14路径、#79的G3 receipt字段。
+- 预约检查点为2026-12-25 19:07 Asia/Shanghai；若无自然业务receipt，登记SCHEDULE_EVENT_NOT_OBSERVED/ROOT_CAUSE_UNKNOWN并继续其他READY任务，不手动dispatch掩盖自然调度问题。
+
+### 本轮执行边界
+仅更新PR #75文档分支并回读验证；未修改main/runtime-data，未合并PR，未手动触发工作流，未改生产cron/Secret/策略/通知，未访问U08私有数据。
