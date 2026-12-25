@@ -113,6 +113,17 @@ class TestClockPhaseIntegration(unittest.TestCase):
         self.assertFalse(clock.is_market_notification_window(self.dt("2026-12-21 12:00")))
         self.assertTrue(clock.is_market_notification_window(self.dt("2026-12-21 10:00")))
 
+    def test_notification_window_respects_auction_gap_and_afterhours(self):
+        self.assertFalse(clock.is_market_notification_window(self.dt("2026-12-21 09:27")))
+        self.assertTrue(clock.is_market_notification_window(self.dt("2026-12-21 14:58")))
+        self.assertFalse(clock.is_market_notification_window(self.dt("2026-12-21 15:00")))
+
+    def test_aware_utc_datetime_is_converted_before_calendar_date_lookup(self):
+        utc = datetime.fromisoformat("2026-12-20T16:30:00+00:00")
+        ctx = clock.market_context(utc)
+        self.assertTrue(ctx["trade_day"])
+        self.assertTrue(ctx["now"].startswith("2026-12-21T00:30:00+08:00"))
+
     def test_official_2027_calendar_dates(self):
         self.assertFalse(calendar.is_trading_day("2027-02-05"))
         self.assertFalse(calendar.is_trading_day("2027-05-08"))
