@@ -264,3 +264,9 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - PR #78独立审查发现Tencent minute/query适配器保留原始累计量/累计额但未携带单位元数据；U13 VWAP对所有证券固定按手×100换算。
 - 当前只有sh600519单只单时点样本支持该假设。50%异常值护栏不是单位验证；未知单位应保持VWAP UNKNOWN，不能推断。
 - 具体源码blob、负例建议及跨板块验证矩阵已记录在PROGRESS与自学习文档，并评论PR #78。未改供应商代码、阈值或策略。
+
+
+## 2026-12-25 16:45｜U26持久化/调度双根因补充
+
+- 今日自然schedule清单无10:25 prelayout和15:10 afterhours；15:06 watchdog只补daily/close，16:02延迟schedule实际运行close（U14/U21），没有U26 receipt。
+- main snapshot allowlist也未包含U26 cases.jsonl，PR #77候选已补入但未合并。生产文件缺失是“afterhours未运行 + allowlist缺项”两层，不把候选临时git测试说成生产restore。
