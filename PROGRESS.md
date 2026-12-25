@@ -1315,3 +1315,11 @@
 - 精确HEAD `8ed7fbd08d8e2adbb924606fb374383a910bdef6`对应Run `51772715570` / Job `160053679722`，event=pull_request，Job及测试步骤SUCCESS；日志实际执行新增负例并回读`Ran 80 tests`。
 - 这是在原有79 tests通过基础上增加缺失U14 receipt负例，不改变U14职责边界，不把U14混为四个close-cycle消费者；producer失败和producer receipt缺失均不得判afterhours完成。
 - 仍未取得当天自然afterhours组业务receipt；CI不等于生产验收。PR #76仍Open、未合并，独立Review仍待。
+
+
+## 2026-12-25 18:49 +08｜T4同步T3 U14 receipt负例并验证
+
+- 为保持#76/#79共享afterhours测试一致，已将#76新增的`test_missing_u14_producer_receipt_keeps_afterhours_incomplete`同步到#79；未覆盖G3的`_exception_fields`、`consumed_facts`或cleanup错误血缘实现。
+- #79新HEAD `b5c25410491ae70e03e0c6e0407be3e704ed5c08`对应Run `51772978882` / Job `160054545950`，精确HEAD的pull_request run完成，Job/test step SUCCESS；日志实际执行U14缺失receipt负例，`Ran 83 tests`。
+- #76/#79 afterhours测试文件已回读一致；#79仍保留constructor/close/primary+cleanup异常结构化测试。
+- #79仍Open/未合并，无独立APPROVED；该CI不代表main生产afterhours验收。
