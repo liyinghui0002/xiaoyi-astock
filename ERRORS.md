@@ -311,3 +311,13 @@
 - **规则**：回执先核验；验收通过即关闭并同步；不通过只记录具体缺口和下一检查点；所有独立任务立即继续；禁止无新证据空转；完成后同步Issue/PR、PROGRESS和学习案例并回读。
 - **防复发**：新增 `docs/self_learning/receipt-driven-parallel-progress.md` 与 `ci/receipt_progress.py`。调用方式：`python3 ci/receipt_progress.py <receipt.json>`。
 - **边界**：该入口输出编排动作，不会自动合并PR、改生产配置、发通知或访问U08私有持仓。自动接入总调度器尚待验证。
+
+
+## 2026-12-25 10:50｜本轮并行接力复核增量
+
+- 当前main仍为 `d144bfd71369099460d3bd0bdf15070fc773aac2`；runtime-data仍为 `769e6d55047dab81341ed9ae191dac752c446434`。Actions API按今日schedule过滤仅返回08:32 Run `51694664167`；截至10:50未见09:47、10:07、10:27、10:47新schedule/watchdog Run。08:32 workflow SUCCESS但业务watchdog=skipped、catchup_plan=[]、receipts=[]；runtime-data的U26目录仅有state.sqlite，无cases.jsonl。自然生产案例与后续workflow restore仍未发生/未证实。
+- 当前PR HEAD已刷新：#76 `c847d8a4b94438cd47b0eca3c5c69cb68f91ac5b`（Run 51711497234 / Job 159856497044，76 tests）；#77 `de07c10dbdc2c383ae06f480295e3ef20762b045`（Run 51712033161 / Job 159858218475，65 tests）；#78 `ea131cb4a4fa04000ed53b6dc54ae28b0776daf1`（Run 51711762544 / Job 159857338518，76 tests）；#79 `e0dd55141580be47be028c90069684dd2e06f52e`（Run 51711502377 / Job 159856514160，76 tests）。四条Job steps均成功，日志分别为Ran 76/65/76/76 tests OK；均0 behind、mergeable=true、Open未合并、独立Review=0。
+- 新增afterhours负例修复：#76分支提交 `76bd521760b07263cb664dace3291ede7bb54ff2` 加强guard，提交 `20f4fdd7afb2a8eb78c0b76989c7e73c0900d69e` 更新测试；#79分支提交 `cb0454ff58f82bfe8f70b9cff3efa0ba2c94e5b0` 与 `6b36572b648426717a3fdda620c78b197f9fe872` 同步同一规则。陈旧/未知章节仍可展示，但不能使afterhours验收返回fresh。#76新HEAD CI Run 51712241182已queued；#79新HEAD尚未发现精确HEAD CI，均登记WAITING_RECEIPT，不阻塞#77/#78工作。旧HEAD通过不代替新HEAD验证。
+- #77：代码保证normal无新案例也touch生产cases.jsonl，test模式使用cases.test.jsonl；snapshot白名单只打包cases.jsonl，排除test文件。runtime-data当前U26目录仍无cases.jsonl；临时Git stage/restore测试不等于生产下一workflow真实恢复。
+- #78：腾讯minute/query当前仅有sh600519单只单时点样本（2026-12-25 09:55:29，4576手、成交额698,464,089，换算VWAP约1526.36、价格偏差约0.09%）；仅支持该样本假设。科创板与深市样本、跨板块单位契约仍WAITING_RECEIPT，50% outlier/UNKNOWN护栏保留。
+- 安全边界：不合并PR、不改生产策略/阈值/Cron/Secret、不启用真实通知、不访问U08私有持仓。所有CI与候选代码状态均不等于生产验收。
