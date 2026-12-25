@@ -170,7 +170,7 @@
 | E-107 | U06直接依赖U13单元私有helper，违反单元自治边界 | PR #42 / U06与U13资金窗口聚合 | 2026-12-25 | 已迁移至core共享纯函数，U13旧路径兼容re-export；U01-U28静态扫描无跨单元import；精确HEAD 4e7f43e Run 51780855045 121/121 SUCCESS |
 | E-108 | 12个单元吞掉own_active_symbols本地状态查询异常并静默返回空列表 | PR #42 / U01-U04、U06、U07、U10、U12、U13、U18、U20、U21 | 2026-12-25 | 已实现run-scoped typed coverage warning，局部失败继续主扫描且success降partial；精确HEAD 4e7f43e Run 51780855045 121/121 SUCCESS；待独立Review/合并 |
 
-| E-109 | U26正式案例文件未物化或未进入runtime-data快照 | PR #62/#77历史候选；当前父线刷新PR待创建 | 2026-12-25 | 仅生产cases.jsonl入快照；test文件排除；symlink隔离；当前父线精确CI待回执，真实跨workflow生产恢复待验收 |
+| E-109 | U26正式案例文件未物化或未进入runtime-data快照 | PR #62/#77历史候选；PR #82当前父线刷新 | 2026-12-25 | PR82 HEAD 69960cce当前父线Run 51784771141 / Job 160092259423 128/128 SUCCESS；临时Git save/restore与隔离通过；真实跨workflow生产恢复待验收 |
 
 
 - **E-109编号裁决（2026-12-25）**：旧PR #62/#77分支将U26案例持久化问题标为E-106，但当前canonical父线E-106已用于U10 ReplayContext；刷新分支不复制旧编号，改用当前唯一新编号E-109，E-106归属不变。
