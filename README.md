@@ -571,3 +571,8 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - main U14已有针对`sources.FetchError`的分页、市场计数、指数、板块局部捕获与降级；但main的`core.httputil.fetch_json`会把空/非JSON响应的原始JSONDecodeError直接抛出，未进入这些FetchError分支。
 - #76候选将空JSON、错误JSON、错误编码/类型等规范化为`FetchError`，诊断信息限制长度并保留content_type；新增测试覆盖空响应、HTML错误页、非JSON正文、JSONP、错误schema及content-type。故它与这条真实U14故障直接对应：使来源异常进入U14已有局部降级，而不是逃逸成整单元failed。
 - 状态边界：#76候选精确HEAD的80 tests CI成功，但未合并部署；生产U14 JSONDecodeError尚未证明修复。需要部署后再观察相同来源异常是否转为FetchError并保持其它来源/单元运行，不能仅凭单测关闭。
+
+
+### E-55运行证据补充（Actions原始Job日志回读）
+- 对应自然schedule Run `51758557429` / Job `160008064950`，workflow job日志实际执行`ci/snapshot.py restore`成功（facts解压76份），随后`EVENT_SCHEDULE=5 2,3,5,6 * * 1-5`、`IN_GROUP`为空，由SCHEDULE_MAP映射为intraday；U14于16:54:05 +08失败，最终summary仍为group=intraday，snapshot save步骤随后启动。日志原文确认U14错误为JSONDecodeError，非仅runtime-data二次摘要。
+- 该Run整体结论success只表示workflow步骤正常完成；业务receipt中U14 failed，不能把Actions绿色Run等同于U14业务成功。
