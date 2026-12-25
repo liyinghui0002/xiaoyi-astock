@@ -1,7 +1,7 @@
 # 小艺选股做T · 进度一览表（实时更新）
 
 > **更新约定**：每完成一个大框架 / 一个单元 / 一次架构级修复，本表立即更新并推送 GitHub。
-> 最后更新：2026-12-25（Asia/Taipei；PR #76已合并，#77–#79及#75待追平冲突分支）｜版本：v2.1.2 + P0数据源隔离已入main + U26/U13/U14/G3整合待续
+> 最后更新：2026-12-25（Asia/Shanghai；PR #75–#79均已完成合并，生产回执仍分层待验）｜版本：v2.1.2 + P0隔离/U26持久化/U13-U14事实/G3血缘已入main
 
 ---
 
@@ -584,8 +584,8 @@
 - **PR #76已合并main**：merge commit `54c78a154a135ad7b135168c9a7794a649bb9eff`；PR最终HEAD `8ed7fbd08d8e2adbb924606fb374383a910bdef6`；合并前精确CI Run `51691205903` / Job `159789806734` SUCCESS，日志确认70 tests。该变更包含JSON/响应schema异常隔离、afterhours消费者当日输出验收与路径安全检查。
 - **PR #77**：U26案例持久化与回执驱动候选；旧HEAD `31cdf2481378c2fe67e2b9ae6c8a981835bb8fbf` 的Run `51691083108` / Job `159789402749` 为60 tests SUCCESS。#76合并后GitHub回报mergeable=false，旧HEAD尚未追平main，不能沿用旧CI作为新HEAD验收。
 - **PR #78**：U13/U14资金事实与行情/VWAP候选；旧HEAD `d9e6c5e6a76b271b250cd71b0e3f6bf7b27cdf11` 的Run `51691642217` / Job `159791241585` 为75 tests SUCCESS。当时分支尚未追平main；后续已安全追平、重跑并合并，见下方最终回执。
-- **PR #79**：G3事实身份、消费血缘与错误回执候选；旧HEAD `b5c25410491ae70e03e0c6e0407be3e704ed5c08` 的Run `51691876791` / Job `159792021157` 为60 tests SUCCESS。当前分支与main冲突，需保留#76 afterhours/run_group实现及#78蓝图改动后追平并重跑。
-- **PR #75**：README/PROGRESS/学习文档同步PR当前也与main冲突；本轮已直接将最新整合事实写入main的README与本文件，后续需整理PR分支，避免重复覆盖或重复合并。
+- **PR #79（历史状态记录）**：G3旧HEAD `b5c25410491ae70e03e0c6e0407be3e704ed5c08` 的60项CI为历史证据；已追平#76/#77/#78/#75后重新验证并合并，最终回执见下方。
+- **PR #75（历史状态记录）**：文档PR已合并；仅保留两份Issue #74只读审计/运行复核报告，README/PROGRESS/ERRORS以main最新回读为准。
 - **生产验证边界**：查询merge SHA `54c78a154a135ad7b135168c9a7794a649bb9eff` 未发现对应Actions workflow run；CI通过和代码合并均不等同真实afterhours生产回执。
 - **本轮文档回写规则**：以main为权威状态；每次代码/PR状态变化后同步README总览、PROGRESS进度和ERRORS问题经验，写后回读三份文件及Blob SHA。PR分支冲突不作为停止其他独立工作或不更新主线文档的理由。
 
@@ -848,3 +848,20 @@
 - 代码/测试HEAD：`87ae96cdb76c0111391cb10bd0e9538d59a1c623`；Actions Run `51691876791` / Job `159792021157` SUCCESS，日志回读 `Ran 60 tests`，无FAILED，check-run head_sha精确匹配。
 - 此CI覆盖fact_id/fact_version、重复读取去重、ReplayContext消费追踪、UnitBase/run_group回执、错误帧脱敏及P0 afterhours检查。
 - 仍待独立Review、与U13/U14蓝图文档合并、生产facts/consumed_facts回执验证；不把分支CI等同生产血缘闭环。
+
+
+---
+
+## PR #79｜G3事实身份与消费血缘已合并（2026-12-25）
+
+- **最终代码/测试HEAD**：`6ef522c4f8955ca4ffb453e62a564d5205cff4d4`；Actions Run `51784988500` / Job `160092969288` SUCCESS，日志回读 `Ran 139 tests` / `OK`。
+- 最终PR分支HEAD `b32cfd6be58629a9b24914c354d6ba8b57dc0a97`相对前一代码/测试HEAD只增加PROGRESS与Issue #74审计文档；compare确认代码/测试文件未变化，故139项CI仍对应相同代码/测试Blob。
+- PR #79在compare 0 behind且GitHub返回mergeable=true/clean后合并；main merge commit `460ad3807472bce374ba8ac04a8ac066a0bf00fd`。
+- 落地：fact_id/fact_version稳定身份、单元实际消费事实引用、ReplayContext消费追踪、UnitBase/run_group回执透传、结构化error_type/error_frame；保留P0 afterhours验收和U27简报来源新鲜度字段。
+- 边界：未批量改写旧facts；回执不含事实payload/私有状态；生产所有单元实际生成消费血缘回执仍需自然运行验证。
+
+## PR #75｜Issue #74只读审计资料归档合并（2026-12-25）
+
+- main merge commit：`9b5f76cfd6bc4e86d75e793510f10f6df7148934`。
+- 保留两份历史审计报告：`docs/self_learning/2026-12-25-issue74-readonly-audit-and-parallel-repair.md`、`docs/self_learning/2026-12-25-readonly-runtime-recheck-and-governance-deepening.md`。
+- 旧报告中的main SHA、PR状态、runtime-data和生产观察均按报告时间理解；不覆盖本进度表当前状态，不把历史审计冒充最新回执。
