@@ -1,4 +1,5 @@
 name: U28 pre-layout research tests
+# Covers isolated U26 snapshot persistence and OPS-RECEIPT-001 dispatcher regressions.
 
 on:
   push:
