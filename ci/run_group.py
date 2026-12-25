@@ -243,10 +243,12 @@ def _afterhours_observation_complete(summary: dict, today: str) -> bool:
                 expected_source = {key: section[key] for key in actual_source}
                 if actual_source != expected_source:
                     return False
-                if "UNKNOWN" in tuple(actual_source.values()):
-                    expected_stale = "unknown"
-                elif actual_source["data_date"] != today or actual_source["fact_date"] != today:
+                if actual_source["data_date"] != "UNKNOWN" and actual_source["data_date"] != today:
                     expected_stale = "true"
+                elif actual_source["fact_date"] != "UNKNOWN" and actual_source["fact_date"] != today:
+                    expected_stale = "true"
+                elif "UNKNOWN" in tuple(actual_source.values()):
+                    expected_stale = "unknown"
                 else:
                     expected_stale = "false"
                 if section["stale_input"] != expected_stale:
