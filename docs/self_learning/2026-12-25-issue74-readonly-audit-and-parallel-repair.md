@@ -335,3 +335,14 @@ G1 调度/单元清单、G2 回执 liveness、G3 事实血缘与质量、G4 学�
 - 新增坏JSON隔离测试实际执行通过：空响应、HTML错误页、有限长度诊断、Content-Type保留、market_page错误顶层schema。不是只看workflow绿色，日志包含具体测试名称。
 - #78 httputil与#76精确文件一致；sources.py保留#76三项schema guard及#78的U13供应商适配；workflow包含#77 snapshot/receipt与#78 U13/U14及新增JSON隔离测试路径。
 - 真实供应商跨板块单位契约仍未由样本矩阵验证；当前实现对未知金额单位和跨provider混合保持UNKNOWN/null，不以测试通过冒充实盘单位证据。
+
+
+## 2026-12-25 18:41 +08｜并行PR共享文件的集成图与防冲突经验
+
+GitHub compare相对main `d144bfd71369099460d3bd0bdf15070fc773aac2`显示：#76 32 ahead/0 behind，#77 32/0，#78 25/0，#79 26/0。四条PR仍Open/mergeable/未合并。
+
+代码文件重叠已做最小对齐：#76/#79 afterhours helper与测试文件完全一致，#79保留G3字段；#76/#78 httputil完全一致，#78 sources包含#76 schema guards和U13适配；#77/#78 workflow由#78保留snapshot/receipt触发路径并增加U13/U14/JSON隔离测试路径。
+
+尚存文档重叠：PROGRESS由#76/#77/#78/#79同时追加；ERRORS由#76/#77同时追加。不能盲目并行合并；后续按#76→#77→#78→#79集成时逐项保留各自记录，最后由#75统一更新总览/进度文档。该步骤是合并前准备，不代表PR已经堆叠、批准或合并。
+
+经验规则：并行PR共享代码文件，先比较blob和内容，优先把下游候选同步到上游成熟实现并重新跑精确HEAD CI；共享文档若同基线追加，则明确集成顺序和单次冲突处理责任，不能用CI绿色替代合并准备。无Owner批准/独立审查时不擅自合并。
