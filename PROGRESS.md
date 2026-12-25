@@ -1106,7 +1106,7 @@
 
 
 ## 2026-12-26｜U23-U25多阶段复盘/评估已合入main（PR #114）
-- 从旧PR #95只移植U23/U24/U25及专项测试；不移植其U13/U14/core/sources旧父线差异，复用main现有U14历史K线事实接口。
+- 从旧PR #95只移植U23/U24/U25及专项测试；PR #95自身文件仅含U23-U25与测试，曾合入PR #94分支但未进入main。PR #94自身仅含public_boxes helper和测试，未接入publish；现由PR #115替代。U24复用main现有U14历史K线事实接口。
 - U23按recommend/candidate/watch/pending生命周期箱统计策略单元、U09 T候选、U28研究观察；U19确认/存疑按published_at最新记录计算；U12风险重叠只提示，不覆盖其他单元结论。
 - U24按pick_date对齐U14公共日K事实，评估3/5/10/20/60交易日收益/回撤/相对指数；明确标注public_history_reconstruction，不伪装成当时系统已知；缺事实/历史窗口不足保持pending/unavailable。
 - U25按月汇总规则版本、U19复核与U24成熟案例；样本不足只标accumulating，不自动调权、不修改策略。
@@ -1142,7 +1142,7 @@
 - 显式排除test/replay回执、符号链接和路径越界文件；U08私有目录排除规则不变。
 - 新增回归：14交易日+周末保留、过期回执剪枝、test/replay与symlink拒绝、calendar override force_open、unknown calendar及unexplained weekday fallback。
 - 另新增watchdog现有分组窗口边界测试：afterhours 15:10、weekly周五15:40、monthly每月1日15:50；已完成afterhours不重复补跑。此项锁定既有窗口，不改cron、不改生产schedule。
-- 前一版HEAD 42934c30的211 tests通过，但未覆盖calendar override；override-aware代码/测试HEAD `e378aa0c1ad3d2030c4919a9ce6b5b3d82c16b0a`，Run `51823848233` / Job `160216779112` SUCCESS，217 tests / OK。已由main直接提交 `9fe93d02fa8c2c34e2ad773f29f2f5aa7766befd` 纳入；PR #117已关闭/不作为合并候选。自然runtime-data跨日保留回读待下一个自然save/restore周期验证。
+- 前一版HEAD 42934c30的211 tests通过，但未覆盖calendar override；override-aware代码/测试HEAD `e378aa0c1ad3d2030c4919a9ce6b5b3d82c16b0a`，Run `51823848233` / Job `160216779112` SUCCESS，217 tests / OK。已由PR #118合并main（merge `9fe93d02fa8c2c34e2ad773f29f2f5aa7766befd`）；PR #117旧候选已关闭；PR #118为实际合并PR。自然runtime-data跨日保留回读待下一个自然save/restore周期验证。
 
 
 ## 2026-12-26｜G1/G2只读治理观测与跨日回执账本候选（刷新main）
