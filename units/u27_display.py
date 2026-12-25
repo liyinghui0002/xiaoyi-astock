@@ -53,12 +53,17 @@ class U27Display(UnitBase):
             counted += 1
             published_at = str(rec.get("published_at") or "UNKNOWN")
             data_date = str(rec.get("data_date") or "UNKNOWN")
-            fact_date = str(pl.get("fact_date") or "UNKNOWN")
+            fact_ref = pl.get("fact_ref") if isinstance(pl.get("fact_ref"), dict) else {}
+            fact_date = str(pl.get("fact_date") or fact_ref.get("data_date") or "UNKNOWN")
             source_run_id = str(rec.get("run_id") or "UNKNOWN")
-            if "UNKNOWN" in (published_at, data_date, fact_date, source_run_id):
-                stale_input = "unknown"
-            elif data_date != day or fact_date != day:
+            # A known old data_date is stale even when another metadata field is unknown.
+            # Only classify freshness as unknown when the dates needed for comparison are absent.
+            if data_date != "UNKNOWN" and data_date != day:
                 stale_input = "true"
+            elif fact_date != "UNKNOWN" and fact_date != day:
+                stale_input = "true"
+            elif "UNKNOWN" in (published_at, data_date, fact_date, source_run_id):
+                stale_input = "unknown"
             else:
                 stale_input = "false"
             source_section = {
