@@ -297,3 +297,7 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 ### 2026-12-26 N3跨日CI回执保留已合入main
 - PR #118 merge `9fe93d02fa8c2c34e2ad773f29f2f5aa7766befd`；功能/测试HEAD `e378aa0c1ad3d2030c4919a9ce6b5b3d82c16b0a` Run `51823848233` / Job `160216779112`：217 tests / OK。
 - 最近14个A股交易日及其间周末/节假日的normal回执保留；逐日使用calendar.status()并尊重临时override；unknown/不完整时回退30自然日。
+
+
+- G1/G2治理观测：从现有注册/调度派生只读manifest，聚合runtime-data最近14个交易日的净化回执；审计与摘要步骤非阻塞，不修改单元业务结论或发送通知。
+- 公开runtime-data只保存字段白名单净化后的CI回执；Actions artifact只上传净化治理摘要，不上传原始异常日志。
