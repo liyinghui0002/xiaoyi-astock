@@ -564,3 +564,9 @@
 - 旧#70的精确Run 51583339740 / Job 159430558816（60 tests）仅作历史证据，新分支待精确HEAD CI。
 - `docs/blueprint.md`与U13/U14候选#78存在同文件更新，先不覆盖，后续统一合并G3契约，避免并行文档丢失。
 - 状态：`branch_candidate`；未合并、未生产验收。详见 `docs/self_learning/2026-12-25-g3-current-main-refresh.md`。
+
+
+### G3事实身份/消费回执精确CI回执｜2026-12-25
+- 代码/测试HEAD：`87ae96cdb76c0111391cb10bd0e9538d59a1c623`；Actions Run `51691876791` / Job `159792021157` SUCCESS，日志回读 `Ran 60 tests`，无FAILED，check-run head_sha精确匹配。
+- 此CI覆盖fact_id/fact_version、重复读取去重、ReplayContext消费追踪、UnitBase/run_group回执、错误帧脱敏及P0 afterhours检查。
+- 仍待独立Review、与U13/U14蓝图文档合并、生产facts/consumed_facts回执验证；不把分支CI等同生产血缘闭环。
