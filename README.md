@@ -382,3 +382,12 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - 今日Actions自然schedule最新仍是17:16 prelayout Run `51761559724`；尚未观察到15:10 afterhours或其后watchdog实际补跑。17:47是下一自然watchdog检查点，预期核验实际schedule event、group=watchdog、catchup_plan是否含afterhours、五个单元receipt及runtime-data更新；这只是配置推导，不是未来运行成功承诺。
 - 同时保留17:47只读预约，不能把预约、workflow success或watchdog success替代U26业务receipt。若自然补跑成功，再检查生产cases.jsonl和后续workflow restore；若未触发/未补跑，记录具体缺口并预约下一自然检查点，继续其他独立工作。
 - 未手动dispatch/rerun，未改cron/生产配置/策略/Secret/权限/通知，未写runtime-data，未访问U08私有持仓。
+
+
+## 2026-12-25 17:42｜本轮GitHub原始回读补证
+
+- Actions API按 `event=schedule` 与当日创建日期检索，共8条自然schedule：Run IDs `51694664167`、`51743078963`、`51744383227`、`51749105909`、`51751870745`、`51758557429`、`51759454895`、`51761559724`；最新一条为17:16 prelayout。17:00附近的daily组Job `160010978744`完整执行且快照保存，但其业务receipt仅U03/U04/U05/U07/U10，不能作为U26 afterhours回执。17:16的prelayout Job `160017743166`也完整执行，输出为U28而非U26。
+- runtime-data HEAD `930048a99ba263db0087b4a24e10429717968d7f`：`u26_learning/latest.json` blob `dc29bbec7be670ecb11a4968ba84e9ffe2493f82`仍指向2026-12-24 22:48:52 / run_id `u26_learning-20261224224847-24fc85`；`events.jsonl` blob `f68cf01c5b5332eb4622d1f103adebaa476519cf`末条仍为12-24；`state.sqlite` blob `0598500fa32bc1015de876fbfbb83529b937fff8`存在；生产 `cases.jsonl` 不存在。
+- 17:42核查结论：**U26当日自然业务回执未取得**，案例文件生成与跨workflow restore未验收。17:47 watchdog是下一自然检查点，届时须以真实schedule run/job日志、实际group/catchup_plan、五单元receipt、runtime-data新commit及后续workflow恢复共同验收。若无补跑，记录缺口并预约下一个自然窗口；继续并行工作，不手动dispatch/rerun。
+- T2同步：PR #78 HEAD `5a40cf67d7a5bc1a7cc4c8eeddabcbf7531c32a0` / Run `51763777154` / Job `160024816121` 精确CI 78 tests / OK；新浪非对象行schema guard已验证。跨板块/单位契约仍待补证，PR未合并、Review/生产验收未完成。
+- 本次只读核查；未合并PR、未改生产调度/Secret/权限/策略/通知，未访问U08私有持仓。
