@@ -76,6 +76,20 @@ def _safe_fact_refs(receipt: dict[str, Any]):
     return "UNKNOWN", "UNKNOWN"
 
 
+
+def _safe_error_frame(value: Any):
+    if not isinstance(value, dict):
+        return "UNKNOWN"
+    raw_path = str(value.get("path") or "UNKNOWN").replace("\\", "/")
+    parts = Path(raw_path).parts
+    if raw_path.startswith("/") or ".." in parts:
+        raw_path = Path(raw_path).name or "UNKNOWN"
+    function = str(value.get("function") or "UNKNOWN")[:80]
+    line = value.get("line")
+    if not isinstance(line, int) or line < 0:
+        line = "UNKNOWN"
+    return {"path": raw_path, "function": function, "line": line}
+
 def _recurrence_key(unit_id: str, error_type: str, error_frame: Any) -> str | None:
     if not error_type or error_type == "UNKNOWN":
         return None
@@ -135,7 +149,7 @@ def _receipts(log_dir: Path, today: str, workflow_run_id: str, workflow_attempt:
                     "consumed_facts": fact_refs,
                     "error_present": bool(receipt.get("error")),
                     "error_type": error_type,
-                    "error_frame": error_frame if isinstance(error_frame, dict) else "UNKNOWN",
+                    "error_frame": _safe_error_frame(error_frame),
                     "recurrence_key": recurrence,
                 })
             runs.append({
@@ -221,9 +235,15 @@ def _u26_case_maturity(path: Path):
     counts = Counter()
     invalid = 0
     total = 0
+    if path.is_symlink():
+        return {"status": "blocked_symlink", "total": 0, "outcome_counts": {}, "invalid_lines": 0}
     if not path.exists():
         return {"status": "not_found", "total": 0, "outcome_counts": {}, "invalid_lines": 0}
-    for line in path.read_text(encoding="utf-8").splitlines():
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeError):
+        return {"status": "unreadable", "total": 0, "outcome_counts": {}, "invalid_lines": 0}
+    for line in lines:
         if not line.strip():
             continue
         try:
@@ -244,11 +264,17 @@ def _u26_case_maturity(path: Path):
 
 
 def _u27_outbox_status(path: Path):
+    if path.is_symlink():
+        return {"status": "blocked_symlink", "enabled": False, "counts": {}}
     if not path.exists():
         return {"status": "not_implemented_or_not_present", "enabled": False, "counts": {}}
     counts = Counter()
     invalid = 0
-    for line in path.read_text(encoding="utf-8").splitlines():
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeError):
+        return {"status": "unreadable", "enabled": False, "counts": {}}
+    for line in lines:
         if not line.strip():
             continue
         try:
