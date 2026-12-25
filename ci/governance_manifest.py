@@ -79,7 +79,10 @@ def audit_consistency(
         severity = "warning" if cron in LEGACY_CRON_ALIASES else "error"
         add("SCHEDULE_MAP_CRON_NOT_IN_WORKFLOW", severity, cron)
 
-    unknown_dispatch = sorted(set(dispatch_groups) - set(groups))
+    known_dispatch_groups = set(groups)
+    if watchdog_available:
+        known_dispatch_groups.add("watchdog")  # watchdog is a workflow mode, not a business GROUPS entry.
+    unknown_dispatch = sorted(set(dispatch_groups) - known_dispatch_groups)
     if unknown_dispatch:
         add("WORKFLOW_DISPATCH_GROUP_UNKNOWN", "error", ", ".join(unknown_dispatch))
     if not dispatch_groups:
