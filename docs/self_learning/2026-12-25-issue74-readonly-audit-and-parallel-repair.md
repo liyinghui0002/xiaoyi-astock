@@ -358,3 +358,10 @@ PR #76精确HEAD `8ed7fbd08d8e2adbb924606fb374383a910bdef6` / Run `51772715570` 
 ## 2026-12-25 18:49 +08｜共享afterhours测试同步到G3分支
 
 #76补入U14 producer receipt缺失负例后，为避免#79共享afterhours helper和测试漂移，将同一测试文件同步到#79，保留G3异常血缘字段和测试。#79新HEAD `b5c25410491ae70e03e0c6e0407be3e704ed5c08` / Run 51772978882 / Job 160054545950，精确HEAD成功，日志实际执行新增U14负例并回读83 tests OK。#76/#79测试文件重新对照一致。生产自然afterhours receipt仍未观测。
+
+
+## 2026-12-25 18:49 +08｜自然生产回执核验：不把daily/prelayout当afterhours
+
+event=schedule最新可见8条自然Run。16:54 Run `51758557429`的U14 producer失败；17:00 Run `51759454895`是daily且单元success，但不是afterhours；17:17 Run `51761559724`执行U28 prelayout success。18:49未见afterhours组Run/receipt。runtime-data HEAD `930048a99ba263db0087b4a24e10429717968d7f`：U14 latest 12-25 16:02；U22/U23/U26/U27 latest仍12-24 22:48，U27 brief仍12-24。不能将workflow成功或daily成功误判为afterhours闭环。
+
+U26 latest输出仍有15个案例统计，但正式`data/units/u26_learning/cases.jsonl`缺失，只有state.sqlite。PR #77的本地git save/clone/restore回归测试通过，但生产文件生成和后续独立workflow restore仍未发生。结论保持WAITING_PRODUCTION_RECEIPT。
