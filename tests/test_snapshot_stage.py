@@ -55,6 +55,20 @@ class SnapshotStageTests(unittest.TestCase):
             self.assertFalse((fresh / "data" / "units" / "u26_learning" / "cases.test.jsonl").exists())
             self.assertFalse((fresh / "data" / "units" / "u08_position_t").exists())
 
+    def test_empty_production_cases_jsonl_is_staged_for_runtime_restore(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            data = root / "data"
+            cases = data / "units" / "u26_learning" / "cases.jsonl"
+            cases.parent.mkdir(parents=True, exist_ok=True)
+            cases.write_text("", encoding="utf-8")
+            staging = root / "staging"
+            with patch.object(snapshot, "DATA", data):
+                snapshot._stage(staging)
+            staged = staging / "data" / "units" / "u26_learning" / "cases.jsonl"
+            self.assertTrue(staged.is_file())
+            self.assertEqual(staged.stat().st_size, 0)
+
     def test_u26_production_cases_are_staged_but_private_and_test_data_are_not(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
