@@ -92,6 +92,15 @@ class U13FundFlowWindowTests(unittest.TestCase):
         self.assertEqual(status, "ok")
         self.assertEqual(bias, 0.0)
 
+    def test_tencent_minute_query_maotai_observed_sample_supports_hand_volume(self):
+        from units.u13_fund_flow import _validated_price_vs_vwap
+        # Observed Tencent minute/query sample: sh600519, 2026-12-25 09:55:29+08:00.
+        # This is a single-snapshot fixture, not a universal provider contract.
+        bias, status = _validated_price_vs_vwap(1525.0, 698_464_089.0, 4576.0)
+        self.assertEqual(status, "ok")
+        self.assertIsNotNone(bias)
+        self.assertLess(abs(bias), 0.2)
+
     def test_vwap_proxy_marks_unit_mismatch_as_outlier_unknown(self):
         from units.u13_fund_flow import _validated_price_vs_vwap
         bias, status = _validated_price_vs_vwap(100.0, 1_000_000_000.0, 10_000_000.0)
