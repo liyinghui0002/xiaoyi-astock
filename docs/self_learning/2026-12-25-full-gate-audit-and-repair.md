@@ -47,3 +47,9 @@ PROGRESS/README/deployment包含不同日期的历史规则、自动schedule待�
 
 ## E. 本轮边界
 仅修非交易日test入口、回归测试和登记文档；不改生产cron、Runner、Secret、外部通知、交易策略/阈值、U08私有状态。未合并；CI和生产回执待验证。
+
+
+### PR #97 精确代码/测试HEAD回执
+- 代码/测试HEAD b8673901174057a33d2e2cc6d846b167032f559b；GitHub Actions Run 51802518095，Job 160148775759，event=pull_request，unit-tests job及所有可见steps均SUCCESS。
+- workflow执行python -m unittest discover -s tests -v；Run/Job元数据未返回测试数量明细，因此只记录job success，不编造测试总数。
+- CI仅证明该PR精确HEAD的隔离单元/回放测试通过，不证明自然schedule、生产数据或afterhours运行成功；PR #97仍Open/未合并。
