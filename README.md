@@ -489,3 +489,14 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - 当前HEAD检查：#76/#77/#78/#79 unit-tests均completed/success（分别80/68/89/83 tests）；#75当前HEAD未发现check-run。Review API：#75无Review；#76–#79只有作者本人COMMENTED，无独立APPROVED。候选CI通过不代表生产上线。
 - 19:07预约任务已提前于19:02完成并显示finished/disabled，不能再视为待执行；第二段19:27只读复核仍active，next=19:27 +08。保持不手动dispatch/rerun/cancel、不合并、不改生产配置、不访问U08。
 - 当前处理：T1/T3继续等自然afterhours及业务receipt；T2真实VWAP异常和T4结构化错误候选均已通过当前HEAD CI但待审查/上线；T5文档同步在本分支持续更新。等待不阻塞其他独立工作。
+
+
+## 2026-12-25 19:09 +08｜自动复核报告回读与审查闭环复核
+
+- 重新读取19:07预约自动化的完整结果：该复核实际于19:02:20启动、19:04:40完成（run id `36b81344-0624-8327-acdf-67e9f14f7cd1`）。报告确认最新自然schedule Run `51761559724`虽phase标记afterhours，但实际group为`prelayout`，仅运行U28；不能把phase误认成group，更不能算U14/U22/U23/U26/U27业务回执。该Run workflow success、job success、U28 success均不替代目标组验收。
+- 19:08:56再次直接回读Actions `event=schedule`最新20条，最新仍是Run `51761559724`；当前API回读未见19:07后新Run。runtime-data HEAD仍为`930048a99ba263db0087b4a24e10429717968d7f`，U26生产目录仍只有state.sqlite，cases.jsonl不存在。T1生产生成→snapshot→下一独立workflow restore仍WAITING/NOT_TESTABLE。
+- 重新逐项回读PR #76–#79的完整讨论时间线，原COMMENT审查点均有候选修复回执：#76补U14 producer receipt缺失/failed/过期fact/错误fact结构负例（80 tests）；#77补cases.jsonl及目录symlink逃逸到U08的拒绝和隔离负例（68 tests）；#78补跨provider/amount_unit/flow_definition混合拒绝聚合、未知单位UNKNOWN及VWAP异常保护（89 tests）；#79补constructor/run/close结构化错误、primary+cleanup双异常和U14 producer负例（83 tests）。以上均为候选分支精确HEAD CI，不是生产上线。
+- Review API仍只有仓库所有者本人对#76–#79提交的COMMENTED审查记录，未见独立APPROVED；#75无Review。不得将作者自己的COMMENTED作为独立批准。
+- 再核对main：旧基线`d144bfd71369099460d3bd0bdf15070fc773aac2`至`60d4f51fe740f12debdd6a95a0da74f79740cced`比较结果ahead=4、behind=0、files=[]。这4条提交没有净文件变化，当前PR base仍显示d144旧SHA不构成文件冲突证据；不为纯历史差异rebase，不改写PR分支。
+- 19:27只读复核仍active，next=19:27 +08。保持只读自然观察，不手动dispatch/rerun/cancel、不合并、不改Cron/Secret/策略/通知/runtime-data、不访问U08私有数据。
+- 下一步并行：等待19:27复核检查新自然Run；其他工作继续保持PR候选代码和文档一致性，不重复修已通过的负例。若仍无目标组回执，登记为调度事件未观察/根因未知，不能凭空推断为权限、quota或业务失败。
