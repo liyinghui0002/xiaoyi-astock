@@ -1052,3 +1052,13 @@
 - 并行自学习仓复核：ai-cloud-workstation main `435a6e01b93036f1d0413a9fda1dc8be92566bf9`；#150/#151均behind 9，#150仅治理/学习文档路径，#151为Cloud Vault/任务索引代码与测试路径，路径集合不重叠；#137/#139分别behind 454，不做整支rebase，转为模块级提取。canonical active-task-index仍是旧快照且`inventory_complete=false`，外部队列未知。
 - 继续沿用已核实的T1–T5有效认领租约，不创建重叠claim；预约回执不阻塞本轮PR审查与自学习模块盘点。
 - 未执行：未合并PR、未改生产调度/策略/Secret/权限/真实通知、未写runtime-data、未访问U08私有数据、未手动dispatch/rerun、未冒称调用Doubao。
+
+
+## 2026-12-26 01:05 +08（Run 51759454895，日志时间 2026-12-25 17:05 +08）｜自然运行恢复后的分组业务回执
+
+- 最新自然schedule Run `51759454895` / Job `160010978744`，head/main SHA `d144bfd71369099460d3bd0bdf15070fc773aac2`，workflow SUCCESS；steps完整执行，非PRE_RUNNER。
+- 实际运行参数：group=`daily`、mode=`normal`、phase=`afterhours`、trade_day=true。运行恢复了runtime-data中76份facts；分组receipt仅包含U03/U04/U05/U07/U10，五单元均status=success，fact_date=2026-12-25；日志没有U26/U28条目。
+- 快照保存成功：164个文件、18.6MB，runtime-data新提交短SHA `31eb08a7`；完整分支HEAD回读为`31eb08a755753fca1415b769d0fecd579052e31b`。报告步骤显示“无新报告”；CI回执artifact ID `17838816568`，SHA256 `63b72b3bfeea58826ffb094776b3b8ee8f4c1bb3a9f83c582c8ef8a77f0705a8`。
+- 本轮runtime-data树中U28 latest/events仍为12-24旧输出；U26 latest/events仍为12-24，生产`data/units/u26_learning/cases.jsonl`仍不存在。故该成功schedule只证明daily组五单元运行和快照保存成功，不代表U28 prelayout或U26 afterhours业务运行成功。
+- 下一动作：保持U28/U26各自自然调度预约检查点；期间继续PR #76–#79审查/集成准备和全局自学习PR #152/#153迁移验证。不得用daily组成功替代U28/U26专属receipt，也不手动dispatch补造生产回执。
+- 未执行：未手动dispatch/rerun、未修改cron/策略/Secret/通知、未合并PR、未写生产runtime-data；本次runtime-data保存由自然schedule自身完成。
