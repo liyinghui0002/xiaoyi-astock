@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import json
+import math
 import threading
 from typing import Any
 
@@ -101,3 +102,131 @@ def read_output_history(unit_id: str, mode: str = "normal", limit: int = 200) ->
     except OSError:
         return []
     return out
+
+
+_PUBLIC_BOX_NAMES = {"recommend", "candidate", "watch", "pending"}
+_PUBLIC_ITEM_FIELDS = {
+    "symbol", "name", "score", "reason", "evidence", "source_ids", "pick_date",
+    "source_timestamp", "risks", "invalid_conditions",
+}
+_PUBLIC_EVIDENCE_FIELDS = {
+    "boards", "board", "board_chg", "leader_ref", "change_pct", "amount",
+    "turnover", "nmc_yi", "price", "fact_ref", "kline", "hist_gain_pct",
+    "hist_high", "catalyst", "amplitude_pct", "name_hint", "rumor_note",
+    "omitted_by_others", "why_missed", "pick_date", "market_stage", "market_regime",
+    "sector_index_symbol", "sector_benchmark_symbol",
+}
+_PUBLIC_FACT_REF_FIELDS = {"kind", "data_date", "collected_at", "source_timestamp"}
+_PUBLIC_KLINE_FIELDS = {
+    "ret5", "ret20", "ret60", "from_high60_pct", "vol_ratio5_20",
+    "consec_limit_up", "zt_count_10", "above_ma20", "above_ma60",
+    "breakout20", "range20_pct", "volatility20", "smoothness", "up_days_20",
+}
+_MAX_TEXT = 500
+_MAX_LIST = 30
+
+
+def _pool(mode: str):
+    return POOL if mode == "normal" else POOL_TEST
+
+
+def _safe_scalar(value: Any):
+    if value is None or isinstance(value, (bool, int)):
+        return value
+    if isinstance(value, float):
+        return value if math.isfinite(value) else None
+    if isinstance(value, str):
+        return value[:_MAX_TEXT]
+    return None
+
+
+def _safe_string_list(value: Any) -> list[str]:
+    if not isinstance(value, (list, tuple)):
+        return []
+    return [item[:_MAX_TEXT] for item in value[:_MAX_LIST]
+            if isinstance(item, str) and item.strip()]
+
+
+def _safe_nested(value: Any, allowed: set[str]) -> dict[str, Any]:
+    if not isinstance(value, dict):
+        return {}
+    return {key: safe for key in allowed if key in value
+            if (safe := _safe_scalar(value[key])) is not None or value[key] is None}
+
+
+def _safe_evidence(value: Any) -> dict[str, Any]:
+    if not isinstance(value, dict):
+        return {}
+    out: dict[str, Any] = {}
+    for key in _PUBLIC_EVIDENCE_FIELDS:
+        if key not in value:
+            continue
+        item = value[key]
+        if key == "fact_ref":
+            safe = _safe_nested(item, _PUBLIC_FACT_REF_FIELDS)
+            if safe:
+                out[key] = safe
+        elif key == "kline":
+            safe = _safe_nested(item, _PUBLIC_KLINE_FIELDS)
+            if safe:
+                out[key] = safe
+        elif key == "boards":
+            out[key] = _safe_string_list(item)
+        else:
+            safe = _safe_scalar(item)
+            if safe is not None or item is None:
+                out[key] = safe
+    return out
+
+
+def _safe_public_item(item: Any) -> dict[str, Any] | None:
+    if not isinstance(item, dict):
+        return None
+    symbol = item.get("symbol")
+    if not isinstance(symbol, str) or not symbol.strip():
+        return None
+    out: dict[str, Any] = {"symbol": symbol[:20]}
+    for key in _PUBLIC_ITEM_FIELDS - {"symbol"}:
+        if key not in item:
+            continue
+        value = item[key]
+        if key == "evidence":
+            out[key] = _safe_evidence(value)
+        elif key in {"source_ids", "risks", "invalid_conditions"}:
+            out[key] = _safe_string_list(value)
+        elif key == "score":
+            if isinstance(value, (int, float)) and not isinstance(value, bool):
+                out[key] = value
+        else:
+            safe = _safe_scalar(value)
+            if isinstance(safe, str):
+                safe = safe[:_MAX_TEXT]
+            if safe is not None or value is None:
+                out[key] = safe
+    return out
+
+
+def public_boxes(boxes: dict[str, list], limit: int = 200) -> dict[str, list[dict[str, Any]]]:
+    """只发布经明确授权的候选/观察摘要；未知容器/字段/嵌套对象默认丢弃。"""
+    out: dict[str, list[dict[str, Any]]] = {}
+    for box, items in (boxes or {}).items():
+        if box not in _PUBLIC_BOX_NAMES or not isinstance(items, (list, tuple)):
+            continue
+        safe_items = []
+        try:
+            cap = max(0, min(int(limit), 500))
+        except (TypeError, ValueError):
+            cap = 200
+        for item in items[:cap]:
+            safe = _safe_public_item(item)
+            if safe is None:
+                continue
+            safe.setdefault("source_ids", [])
+            safe.setdefault("source_timestamp", "missing")
+            safe.setdefault("risks", [])
+            safe.setdefault("invalid_conditions", [])
+            safe_items.append(safe)
+        out[box] = safe_items
+    return out
+
+
