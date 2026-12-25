@@ -995,3 +995,13 @@
 - `waiting_tasks`：U28自然prelayout receipt/SQLite行数/下一workflow restore；U26生产cases.jsonl/restore；#78跨板块成交量单位契约；#76/#79 afterhours生产receipt；Doubao T4真实身份/接受回执；主云仓index自动刷新与CloudOps/Cloud Vault宿主heartbeat。
 - `blocked_owner_actions`：无即时必须操作；PR合并、生产配置/调度、Secret、真实通知、CloudOps宿主凭据与外部AI授权均需各自明确Owner批准。不得越权执行。
 - 安全边界：未合并PR、未改cron/策略/Secret/真实通知、未访问U08私有数据、未写生产runtime-data、未执行交易。
+
+
+## 2026-12-25 16:35｜PR #78供应商成交量单位契约独立审查
+
+- 当前PR #78分支 `gpt/u13-u14-current-main-20261225`：`core/sources.py` blob `ae4f0f33d5bca6827bedcbd54c84fe2d890dd516`；`units/u13_fund_flow.py` blob `2944c6b1fa2d8558ca976b620b89eab93c5aaff4`。
+- Tencent `tencent_minute()`将原始p[2]/p[3]写为cum_volume/cum_amount但没有单位元数据；U13 VWAP helper对所有证券固定乘100，且50% outlier guard仅能挡明显失真，不能证明供应商单位正确。
+- 目前证据只有sh600519单只单时点样本；没有沪深主板/创业板/科创板跨板块对账。金额单位也需独立核验，不能因volume假设成立而默认cum_amount为CNY。
+- 已在PR #78评论记录最小补强建议：保留raw值与unit metadata；未知单位返回unknown_volume_unit并保持VWAP UNKNOWN；跨板块同时间样本；覆盖单位不一致/缺字段/时间戳不匹配负例。
+- 本轮未改PR代码、50%阈值或策略。PR #78仍Open；76 tests只证明现有回归通过，不等于供应商单位契约已验收。
+- current_task=U28自然receipt WAITING_RECEIPT；next_task=#77生产cases.jsonl/restore闭环并跟进#78单位补证；waiting_tasks=U28 receipt/行数/restore、U26 cases/restore、#78跨板块单位、#76/#79 afterhours生产receipt；blocked_owner_actions=无即时用户操作。
