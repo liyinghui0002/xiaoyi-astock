@@ -563,3 +563,11 @@
 - 保留当前 main 的 ERRORS/PROGRESS 内容；追加 U26 E-106 案例持久化记录。原 PR #62 历史精确代码/测试 Run `51579264133` / Job `159416941862`（53 tests）仅作历史证据，新分支仍需重新跑精确 HEAD CI。
 - 状态：`branch_candidate`；runtime-data 尚无正式 `cases.jsonl` 可供生产回读，跨 workflow 生产闭环未验收。
 - 不手工写生产 runtime-data，不改 U26 业务规则/阈值/候选箱/调度，不访问 U08 私有持仓。
+
+
+## OPS-RECEIPT-001｜回执验收与独立任务并行推进调用口（2026-12-25 current-main candidate）
+
+- 在U26快照候选分支上同时纳入既有PR #71 的独立回执工具、回归测试和学习规则，避免两个PR分别修改同一个 `.github/workflows/test-pre-layout.yml` 造成冲突。
+- `ci/receipt_progress.py` 将 acceptance_met 严格要求为 boolean；回执验收后输出核验关闭/同步动作，未验收时记录缺口，并明确独立任务继续推进。
+- workflow paths 同时登记 `ci/snapshot.py` / `tests/test_snapshot_stage.py` 与 `ci/receipt_progress.py` / `tests/test_receipt_progress.py`；由同一CI入口覆盖两个互不阻塞的基础设施测试。
+- 状态：当前main追平分支候选；新HEAD须由Actions重新测试。PR #71旧分支仍为历史候选，不得单独合并其同路径旧workflow文件。
