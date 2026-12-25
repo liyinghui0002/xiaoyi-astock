@@ -55,6 +55,7 @@ def audit_consistency(
     progress_text: str,
     blueprint_text: str,
     watchdog_available: bool,
+    planned_ids: set[str] | None = None,
 ) -> list[dict[str, str]]:
     """Return observable mismatches; warnings never block any unit."""
     issues: list[dict[str, str]] = []
@@ -106,13 +107,36 @@ def audit_consistency(
     if not watchdog_crons or not any(cron in workflow_set for cron in watchdog_crons):
         add("WATCHDOG_SCHEDULE_NOT_REGISTERED", "error", "No watchdog cron is shared by SCHEDULE_MAP and workflow.")
 
+    progress_rows = {
+        int(number): unit_id.strip()
+        for number, unit_id in re.findall(
+            r"^\\|\\s*U(\\d{2})\\s*\\|\\s*([^|]+)\\|",
+            progress_text, re.MULTILINE,
+        )
+    }
+    planned_by_number = {}
+    for planned_id in planned_ids or set():
+        match = re.match(r"u(\\d+)_", planned_id)
+        if match:
+            planned_by_number[int(match.group(1))] = planned_id
+
     missing_progress = []
     missing_blueprint = []
     for uid in sorted(registry_ids):
-        match = re.match(r"u(\d+)_", uid)
+        match = re.match(r"u(\\d+)_", uid)
         unit_no = int(match.group(1)) if match else None
-        if uid not in progress_text:
+        documented_id = progress_rows.get(unit_no) if unit_no is not None else None
+        if documented_id is None:
             missing_progress.append(uid)
+        elif documented_id != uid:
+            add("PROGRESS_UNIT_ID_ALIAS", "warning",
+                f"U{unit_no:02d}: progress={documented_id}; registry={uid}")
+        planned_id = planned_by_number.get(unit_no) if unit_no is not None else None
+        if planned_ids is not None and planned_id is not None and planned_id != uid:
+            add("PLANNED_UNIT_ID_ALIAS", "warning",
+                f"U{unit_no:02d}: PLANNED={planned_id}; registry={uid}")
+        elif planned_ids is not None and planned_id is None:
+            add("PLANNED_UNIT_COVERAGE_GAP", "warning", uid)
         if unit_no is not None and f"U{unit_no:02d}" not in blueprint_text:
             missing_blueprint.append(uid)
     if missing_progress:
@@ -160,7 +184,7 @@ def build_manifest(root: Path = ROOT) -> dict[str, Any]:
             "unit_number": int(number.group(1)) if number else None,
             "class_name": cls.__name__,
             "name": getattr(cls, "name", ""),
-            "planned_description": PLANNED.get(uid, ""),
+            "planned_description": PLANNED.get(uid) or next((desc for key, desc in PLANNED.items()\n                if re.match(r"u(\\d+)_", key) and number and int(re.match(r"u(\\d+)_", key).group(1)) == int(number.group(1))), ""),\n            "planned_unit_id": next((key for key in PLANNED\n                if re.match(r"u(\\d+)_", key) and number and int(re.match(r"u(\\d+)_", key).group(1)) == int(number.group(1))), uid),
             "cycle": getattr(cls, "cycle", "unknown"),
             "uses_facts": list(getattr(cls, "uses_facts", ()) or ()),
             "rule_version": getattr(cls, "rule_version", "unknown"),
@@ -181,7 +205,7 @@ def build_manifest(root: Path = ROOT) -> dict[str, Any]:
         extra_unit_files=extra_unit_files,
         progress_text=progress_path.read_text(encoding="utf-8"),
         blueprint_text=blueprint_path.read_text(encoding="utf-8"),
-        watchdog_available=callable(getattr(run_group, "catchup_plan", None)),
+        watchdog_available=callable(getattr(run_group, "catchup_plan", None)),\n        planned_ids=set(PLANNED),
     )
     return {
         "schema_version": 1,
