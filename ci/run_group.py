@@ -392,7 +392,7 @@ def main() -> int:
     ensure_dirs()
     group = resolve_group(args.schedule, args.group)
 
-    if not is_trade_day() and not args.force:
+    if args.mode == "normal" and not is_trade_day() and not args.force:
         summary = {"group": group, "mode": args.mode, "started_at": now_iso(),
                    "phase": trading_phase(), "trade_day": is_trade_day(),
                    "private_excluded": [], "receipts": [], "status": "skipped",
