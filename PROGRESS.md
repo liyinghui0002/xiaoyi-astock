@@ -1272,3 +1272,11 @@
 - 两个提交：`d2403090a0220becee876ab5b3c3f36f86fc9df0`（helper）和`ebca510cd3c535ab897bdc4f61984836e600d615`（tests，当前#79 HEAD）。API回读确认新HEAD包含U14 producer检查和G3异常字段；PR仍Open/mergeable/未合并。
 - 新HEAD尚未出现精确Actions Run，标记WAITING_CI；旧HEAD `b4ce65f1f345d6b5a5c08e8b520a9e638ca0996e`的79 tests不能替代新HEAD测试。下一步回读该精确HEAD的pull_request Run/Job/steps/logs；失败则按首个真实失败点修复，不手动rerun。
 - 此同步属于#79与#76共享文件的受控刷新，不改变生产代码；未合并、未写runtime-data、未改调度/Secret/策略/通知、未访问U08。
+
+
+## 2026-12-25 18:38 +08｜#79共享afterhours helper同步后精确HEAD CI通过
+
+- 新HEAD `ebca510cd3c535ab897bdc4f61984836e600d615`对应Run `51771627117` / Job `160050104517`，event=pull_request，run.head_sha与PR HEAD精确匹配；Job和测试步骤SUCCESS，日志回读`Ran 82 tests`。
+- 负例日志确认U14 producer失败、U14 market_all fact日期过期、U14 fact refs结构错误均执行并通过；U27章节来源新鲜度/路径测试通过；G3 constructor/close/primary+cleanup异常保留测试通过。
+- 文件对照回读：#79 afterhours helper与#76函数内容完全一致；afterhours测试文件与#76版本完全一致；#79的`_exception_fields`、`cleanup_error_type`、`consumed_facts`仍保留。完成共享文件版本同步，不重复实现功能。
+- #79仍Open/mergeable/未合并；Review仍COMMENTED，无独立APPROVED。该CI只证明候选分支精确HEAD测试通过，不等于main生产上线或afterhours真实receipt。
