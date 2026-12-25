@@ -224,3 +224,12 @@ main ci/run_group.py catchup_plan()明确auction补跑窗口为09:20–09:40。0
 - 无steps/runner_id=0归类PRE_RUNNER/NOT_RUN，停止同类无证据重试；继续其他独立任务，并保留预约检查点。
 - 当前实例：小艺U28自然schedule缺失与U26 cases文件缺失是独立问题；PR #77快照白名单修复不解决自然afterhours未触发。PR #78单样本不构成全板块单位契约。
 - 任务板快照若未刷新或inventory_complete=false，必须标注快照时间和未知外部队列，不将配置仓Issue清单说成全局完整库存。
+
+
+## 2026-12-25｜共享文件集成审查与多线并行规则补充
+
+- 不能只看PR列表或单条CI；必须对共享文件逐项比较精确blob和内容，判断是相同实现、字段扩展还是路径集合扩展。
+- 本次#76/#79 afterhours检查测试与U27展示文件相同；#79只在分组receipt中扩展consumed_facts/error_type/error_frame。#78的sources.py包含#76 schema guards并增加Eastmoney适配器；#78测试工作流包含#77 U26路径并扩展U13/U14路径。
+- 因此按#76→#77→#78→#79顺序集成，并在每一步后重读文件、测试；不得并行合并共享文件PR，也不得把建议顺序写成已执行。
+- 自学习仓PR #150/#151虽落后9提交，但变更路径分别为治理文档与Cloud Vault/任务索引代码，适合拆成两条当前main上的独立迁移；#137/#139落后454提交，必须模块级提取，禁止整支rebase。
+- 任务索引`inventory_complete=false`时，任务认领只覆盖已配置仓可见范围；外部队列继续标UNKNOWN。等待外部回执期间，继续无依赖的代码审查、模块盘点和文档同步。
