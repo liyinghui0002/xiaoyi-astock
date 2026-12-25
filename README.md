@@ -242,3 +242,9 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - 不改评分、策略、生产调度、runtime-data或U08私有数据。验证状态以PR #85精确HEAD的Actions回执为准。
 
 - Temporary live-market smoke workflows now have a current-main refresh candidate (PR #96): they will checkout the workflow ref and run all public units in test isolation; `all` is refused in normal mode.
+
+
+### 2026-12-26 PR #96 live-market test隔离修复候选
+- runtime-data market_all恢复默认写入`POOL_TEST`，不触碰production shared_pool；入口显式传test pool。
+- exact HEAD `4b51059166373ddaf2275bddc7659c95722e7399` Run `51826372068` / Job `160224790716`：146 tests / OK。
+- PR仍旧main基线；temporary-intraday workflow schedules未获批准，保持未合并。
