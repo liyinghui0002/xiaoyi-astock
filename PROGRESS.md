@@ -1541,3 +1541,39 @@ runtime-data的16:53 U14失败receipt当前main只提供error文本/traceback，
 - 精确比较旧base→当前main：ahead=4、behind=0、changed_files=0，说明这4个main提交没有文件树差异；但PR的Git历史仍显示behind=4，不能将其改写成behind=0。
 - 当前代码PR相对main比较：#76 33 ahead/4 behind（9 files），#77 32/4（11 files），#78 25/4（16 files），#79 27/4（12 files）；PR #75文档分支5个文件，ahead计数随本轮文档提交继续变化，behind仍4。
 - 所有PR保持Open/未合并；本轮不rebase、不更新base、不合并。集成时仍按#76→#77→#78→#79→#75顺序复核精确HEAD、CI和独立Review。
+
+
+## 2026-12-25 19:31 +08｜19:07自然watchdog专项复核（文档回写）
+
+### 事实证据
+
+- 当前 main HEAD：`60d4f51fe740f12debdd6a95a0da74f79740cced`；runtime-data HEAD：`930048a99ba263db0087b4a24e10429717968d7f`。scheduled-run workflow 状态为active；main工作流仍含 `7,27,47 * * * 1-5` watchdog cron，`ci/run_group.py` 的 `SCHEDULE_MAP` 也登记该表达式。
+- GitHub Actions API按 `event=schedule`、2026-12-25 11:00–11:25Z（覆盖北京时间19:00–19:25）查询，`total_count=0`；全日schedule列表共8条，最新Run `51761559724`创建于17:16:49 +08。故19:07预期watchdog没有可识别的schedule Run；没有对应run id、job、steps或job log，不能把它记作failed、skipped或业务完成。
+- 最近的watchdog运行证据是Run `51744383227` / Job `159962502405`，北京时间15:04:34–15:06:57完成。Job steps 1–9均completed/success；原始日志显示 `EVENT_SCHEDULE=7,27,47 * * * 1-5`。其runtime回执 `ci_watchdog_20261225_150651.json` 的 `catchup_plan=[daily, close]`，U14与U21有success receipt；没有U22/U23/U26/U27 receipt。该回执发生在15:10 afterhours补跑窗口之前，不能替代19:07回执。
+- 另一条最近自然Run `51761559724` / Job `160017743166`：Actions整体success，步骤1–9成功；日志明确 `EVENT_SCHEDULE=25 2 * * 1-5`，实际北京时间17:17开始，执行group=prelayout、U28 success，虽 `phase=afterhours`，仍不是afterhours组。它是10:25计划事件延迟执行的证据，不是19:07 watchdog，也不是afterhours完成回执。
+- runtime-data当前树仅见当日9份ci日志（premarket、auction、intraday、close、daily、prelayout、3份watchdog）；没有19:07 watchdog日志，也没有 `ci_afterhours_*.json`。
+
+### 单元与持久化核验
+
+- U14 latest：`published_at=2026-12-25 16:02:57`、`data_date=2026-12-25`、run_id=`u14_market_feed-20261225160210-2c7b26`；这是16:02 close组附近的刷新，不是19:07 afterhours U14回执。
+- U22/U23 latest均为2026-12-24 22:48:47；U26 latest为2026-12-24 22:48:52（`new_cases=15`、`library_total=15`）；U27 latest为2026-12-24 22:48:52，简报指向 `reports/daily_brief_2026-12-24.md`。以上四个latest均未刷新到2026-12-25。
+- runtime-data `data/units/u26_learning/` 仅有 `state.sqlite`，正式 `cases.jsonl` 返回404且树中不存在。main当前 `ci/snapshot.py` 白名单仅stage `state.sqlite/config.json`，没有 `cases.jsonl`。因此生产cases生成未证实、runtime snapshot保存未发生；后续独立workflow restore属于NOT_TESTABLE，不能宣称已恢复。PR #77中的候选实现/临时测试不等于生产运行。
+
+### catchup_plan边界与根因分类
+
+- 19:07没有workflow run，因此**没有实际执行的19:07 catchup_plan可读**。代码层推断：`catchup_plan()` 在15:10–23:59且当天尚无afterhours receipt时会追加 `afterhours`；GROUPS中afterhours包含U14/U22/U23/U26/U27。由于runtime-data未见当日afterhours receipt，若19:07 watchdog自然触发，按当前代码和可见receipt应计划afterhours；这是源码+状态推断，不是运行回执。
+- 根因状态：`SCHEDULE_EVENT_NOT_OBSERVED / ROOT_CAUSE_UNKNOWN`。已排除“workflow被禁用”这一当前证据解释（workflow active），且cron与SCHEDULE_MAP登记一致；但现有证据不能判定该分钟事件未生成、被延迟到查询窗口之外或被平台丢弃。不得把可能性写成已证实根因。GitHub官方文档说明schedule在负载高时可能延迟或丢弃，但这只提供一般机制背景，不证明本次具体原因。
+
+### PR #75–#79与独立Review
+
+- #75 Open/未合并，HEAD `cbfce8bc30e179f01d052db4fd99bdf1c9538a22`，无check-run、无Review；相对当前main为266 ahead / 4 behind，分支文档更新不代表已合入main。
+- #76 Open/未合并，HEAD `8ed7fbd08d8e2adbb924606fb374383a910bdef6`，Run `51772715570` / Job `160053679722` 精确HEAD unit-tests success；#77 HEAD `31cdf2481378c2fe67e2b9ae6c8a981835bb8fbf`，Run `51769931907` / Job `160044591214` success；#78 HEAD `5774663b33c50f2f71fb90dbdf642e03a1d7ab72`，Run `51771912606` / Job `160051045998` success；#79 HEAD `b5c25410491ae70e03e0c6e0407be3e704ed5c08`，Run `51772978882` / Job `160054545950` success。
+- #76–#79均Open/未合并，GitHub Review API只有COMMENTED记录，没有APPROVED；#75无Review。四条代码PR相对当前main均落后4 commits，且merge-base比较为diverged；mergeable=true不等于可直接合并。候选CI通过不等于main生产上线。
+
+### 下一步与等待边界
+
+1. 继续只读观察下一次自然watchdog schedule；一旦出现，先核对run event/created_at/head_sha，再读job、steps、logs及runtime receipt，不手动dispatch/rerun/cancel。
+2. 只有自然afterhours receipt实际包含U14/U22/U23/U26/U27并且latest新鲜时，才判定组级业务输出；之后检查U26 cases.jsonl是否由生产workflow生成并进入runtime-data。
+3. 若cases.jsonl首次出现，必须再以之后独立workflow的restore日志/回读证明跨workflow恢复；生成与restore分开记账。
+4. #75文档分支保留本次事实/推断/等待边界；#76–#79继续等待独立APPROVED与相对最新main的依赖/冲突复核，不自动合并。
+5. 本轮未手动dispatch/rerun/cancel，未合并PR，未改cron/Secret/策略/通知/runtime-data，未访问U08私有数据，未交易。
