@@ -616,3 +616,55 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - **根因**：摘要消费端未使用runtime-data滚动回执保留窗口。
 - **修复**：读取ci.snapshot._receipt_retention_cutoff确定窗口，聚合14交易日及其间日历日回执，输出window_start/end、daily_status_counts、group_status_counts、unit_status_counts和recurrence_counts；历史run_id未知时明确UNKNOWN，不借用当前workflow id冒充。
 - **验证**：同一精确HEAD `eba10d975498c54f98a4a8c686f904005e0db26e`的两次Actions Run `51826455677`、`51826484457`均243 tests / OK；新增跨日/周末/过期/test模式/历史run_id不误归属测试。main commit `14e2a9e3857bafe05b1dcbced018058e3ee70edf`已纳入；PR #110旧候选关闭未合并。manifest audit与scheduled summary均continue-on-error，不是新门禁。
+
+
+## E-125｜watchdog把不完整分组回执误认为已完成（PR #122候选）
+
+- **现象一**：main原`catchup_plan()`对普通组只检查是否存在当天组回执；同组某个公开单元缺回执/failed时，仍可能被当作已完成，watchdog不再补跑。
+- **现象二**：候选初版虽已逐单元核验，但`ran`只在完整回执时更新；若较早一次运行完整、较晚一次运行失败/不完整，较晚尝试不会清除旧的complete记录，旧green仍可能掩盖后续部分写入。
+- **现象三**：`_group_observation_complete()`用字典推导式构造unit_id映射，重复unit_id时后者覆盖前者；若先failed后success，可能把重复/矛盾回执误判为完整。
+- **根因**：把“曾经有一次完整回执”误当成“最近一次尝试仍完整”；并且没有拒绝同组重复身份回执。
+- **修复候选**：逐单元核验success/partial/skipped终态；每个分组按最新一次尝试判定，后续failed/missing/invalid必须覆盖较早成功；重复unit_id回执直接判不完整。partial仍是带质量警告的终态，不升级为全局重跑门禁。afterhours与prelayout继续使用各自严格输出验收；U14缺可信同日market_all来源时best-effort前置，失败只留回执并继续消费者；盘中节流按最近一次尝试计算。
+- **额外隔离**：`--group all`在normal模式下于ensure_dirs前拒绝；可选全公开单元真实行情烟测只运行test模式、POOL_TEST，排除U08；只恢复market_all事实，不恢复生产数据库/共享业务输出。临时烟测workflow使用当前workflow ref，避免固定旧分支。
+- **回归测试**：新增“早先完整+后续失败必须重新补跑”“早先失败+后续完整可解除补跑”“重复unit_id不得掩盖failed”三项测试。
+- **范围控制**：不包含PR #89/#111的15:45生产cron，不修改任何cron频率、Secret、Runner权限、交易策略或生产状态。
+- **验证**：PR #122初版HEAD `91babb2b74d00c539b695039822cf7b86f70b2e9`的Run `51857126944` / Job `160323302961`为259 tests / OK；callee隔离HEAD `fdbad355c835b75752233323fd07ba96b172f3a7`的Run `51857464180` / Job `160324404304`为261 tests / OK。最新watchdog/隔离代码与测试HEAD `7408ad3d10faaa9e874f2068323dad87011eea64`，Run `51857819979` / Job `160325533344` SUCCESS，264 tests / OK；`test_latest_incomplete_attempt_supersedes_earlier_complete_group`和`test_duplicate_unit_receipts_cannot_hide_a_failed_receipt`均实际通过。之后PR只追加AGENTS/ERRORS/PROGRESS/README/蓝图/并行台账6类文档同步；最新PR HEAD以实时PR元数据和跨仓任务索引为准，compare确认测试HEAD之后没有代码/测试/workflow变更。
+
+
+## E-126｜交易所公告监测脚本在自然schedule启动时找不到项目模块（2026-12-26）
+- **现象**：main精确HEAD `60fad9ab91aa405b1891e1dc9e2535cefdc8caed` 的market-calendar-watch Run `51852740637` / Job `160309165120`在扫描步骤失败，日志为`ModuleNotFoundError: No module named 'core'`；候选写入步骤未执行。
+- **根因**：直接执行`python3 ci/watch_market_calendar.py`时Python将`ci/`作为`sys.path[0]`，脚本未先加入仓库根目录。
+- **修复候选**：PR #121在导入core前把仓库根目录加入`sys.path`，并新增离线直接入口回归。
+- **验证**：PR #121精确代码/测试HEAD `cc6b877a8c52e36e863a47bbe6a1df835609d588`，Run `51856085673` / Job `160319943720`及后续Run `51856734799` / Job `160322035822`均SUCCESS，244 tests / OK；新增直接入口测试通过。
+- **边界**：PR #121仍Open、未合并；未改cron/频率/权限/通知/交易门禁；合并后仍需自然schedule验证真实公告源。该监测失败不阻断任何其他单元。
+
+
+## E-127｜隔离行情恢复接口允许调用方指定生产池路径（PR #122候选，2026-12-26）
+
+- **现象**：`ci.restore_market_universe.restore_market_universe(target_pool)`默认写入`POOL_TEST`，当前唯一生产调用点也显式传入`POOL_TEST`；但函数同时接受任意调用方路径，CLI还公开`--target-pool`参数。若未来调用方传入生产`POOL`，函数会按该路径创建目录并写入恢复的market_all事实。当前没有证据表明生产池曾被该函数写入，本条记录的是可触发的接口安全缺口。
+- **根因**：安全边界只依赖默认参数和调用方自律，没有在被调用函数内部强制校验；原测试只验证默认路径不污染生产池，没有覆盖显式传入生产路径或`POOL_TEST`配置误指向生产池。
+- **修复候选**：函数内部解析并比较`POOL_TEST`与生产`POOL`；两者相同立即拒绝。调用方显式传入的路径必须解析后严格等于`POOL_TEST`，否则在git fetch、建目录或写文件前拒绝。
+- **回归测试**：新增显式生产目标拒绝、`POOL_TEST`与`POOL`配置别名拒绝；保留默认恢复成功且生产池不存在的原测试。
+- **验证**：第一轮callee双重防护代码/测试HEAD `fdbad355c835b75752233323fd07ba96b172f3a7`，Run `51857464180` / Job `160324404304` SUCCESS，261 tests / OK；两项负例`test_restore_rejects_explicit_production_pool_target`、`test_restore_rejects_test_pool_aliasing_production_pool`均实际执行通过。随后再增加CLI入口拒绝测试，最新HEAD `6bc404c0d68949c23de6185ab731d17e2d2ffcae`等待新精确HEAD CI，不继承前一HEAD回执。未合并main、未执行真实行情烟测、未写生产runtime-data或生产shared_pool。
+- **防复发**：隔离路径不能只写在文档或调用方参数中；必须由callee强制验证路径身份、解析后的真实目标和生产路径不相等，并测试错误参数在任何副作用前失败。
+
+
+## E-128｜通知时间窗口接口存在但主线没有发送调用方（当前为有意未接通）
+
+- **现状**：main `core/clock.py`已提供`is_market_notification_window()`查询接口；但main `units/u27_display.py`只生成每日简报，明确不主动外发。main不存在`ci/process_notifications.py`、通知worker入口或对应workflow；PR #67已关闭且未合并。
+- **调用链核查**：时间接口存在，但没有生产sender/provider调用方；因此当前是`NOT_CONNECTED_BY_DESIGN`，不能声称“通知窗口保护已接入发送链”。这不是当前真实外发故障，因为main没有外发执行器。
+- **历史风险**：已关闭的PR #67候选worker曾被指出未调用`core.clock.is_market_notification_window()`；若直接启用，可能在盘前、午休、盘后或日历unknown时发送。该候选没有进入main。
+- **正确边界**：保持U27只生成简报、通知外发default-off。未来如获Owner单独批准建立sender，必须在每次调用QQ/PushPlus/公众号等provider前复核时间窗口；窗口关闭时保留queued、不写失败attempt、不切fallback；异常/unknown一律静默。
+- **验证**：只读回读main `core/clock.py`、`units/u27_display.py`、`scheduled-run.yml`及PR #67状态/评论；未发现main发送调用方，通知worker相关文件在main为NOT_FOUND。未新增sender、未配置Secret、未启用真实发送。
+- **状态**：`NOT_CONNECTED_BY_DESIGN`；后续通知sender任务必须把接口接入和provider前拦截作为必测项，不能仅测试helper存在。
+
+
+## E-129｜U15已发布周末历史情报却被标记insufficient_data（PR #124候选）
+
+- **现象**：下一个A股交易日U15成功读取到已保存的`offhours_context`，但当日实时指数与RSS均为空时，旧`has_data`只判断`idx/global_news`，返回`insufficient_data`。UnitBase仍发布payload，但该状态不是watchdog终态，可能引发重复补跑。
+- **根因**：状态计算遗漏了已经合法发布的历史闭市上下文；“当日新抓取为空”不等于“本次没有有效输入”。
+- **修复候选**：`has_data = bool(idx or global_news or offhours_context)`；仅有历史上下文时标记`partial`，保留数据质量提示且满足终态，不阻断其他单元。
+- **回归测试**：`test_saved_offhours_context_counts_as_data_when_current_sources_are_empty`验证指数/RSS为空但历史上下文有效时仍发布并返回partial。
+- **回放安全**：`core.httputil.fetch()`在ReplayContext激活时调用`ReplayContext.fetch_text()`，不走live网络；fixture缺失或source_available_at/collected_at晚于as_of会拒绝。新增`test_replay_blocks_live_rss_and_future_source_fixtures`验证live urlopen未调用、未来fixture被阻断。
+- **验证**：PR #124代码/测试HEAD `239afed82022b992fec38dac93c15c8d0c169c86`；Run `51859209068`/Job `160329983681`SUCCESS，252 tests / OK；manifest 28 units、0 errors、19 warnings。PR最新文档提交后仍需以live PR metadata确认，CI代码/测试SHA保持上述值。
+- **边界**：PR #124仍Open未合并；CI mock不代表真实RSS生产拉取成功，下一次自然global_collect回执仍待验证；未改cron、通知、策略或交易门禁。
