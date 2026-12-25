@@ -1,7 +1,7 @@
 # 小艺选股做T · 进度一览表（实时更新）
 
 > **更新约定**：每完成一个大框架 / 一个单元 / 一次架构级修复，本表立即更新并推送 GitHub。
-> 最后更新：2026-12-25（Asia/Taipei；豆包下发T1–T5专项续接核验）｜版本：v2.1.2 + U28独立schedule生产回执待核验 + T2/T3父线整合待续
+> 最后更新：2026-12-25（Asia/Taipei；PR #76已合并，#77–#79及#75待追平冲突分支）｜版本：v2.1.2 + P0数据源隔离已入main + U26/U13/U14/G3整合待续
 
 ---
 
@@ -51,8 +51,8 @@
 | U10 | u10_announcement | 公告/公司事件/政策情报 | ✅ v2 完成 | 新浪公告源已验证可用 |
 | U11 | u11_theme_sentiment | 题材/产业链/社会舆情 | ✅ v2 完成 | 板块热度可用；社媒待补源 |
 | U12 | u12_risk_profile | 公司历史与风险档案 | ✅ v2 完成 | |
-| U13 | u13_fund_flow | 资金行为与市场资金数据 | 🧪 PR #63候选已实现、71项精确HEAD测试通过，待独立审查/合并 | 东财优先、新浪回退的供应商分类估算；缺日UNKNOWN不补0；不得视为真实主力账户资金；长期可用性与生产覆盖未验收 |
-| U14 | u14_market_feed | 公共行情采集与快照 | 🧪 PR #63候选已实现、71项精确HEAD测试通过，待独立审查/合并 | 增加逐股日K轮转历史与覆盖缺口；历史回补标记public_history_reconstruction；分钟线、复权因子、ST/停复牌及全市场历史覆盖仍未验收 |
+| U13 | u13_fund_flow | 资金行为与市场资金数据 | 🧪 PR #78候选已实现、旧HEAD 75项CI通过；#76合并后分支冲突，需追平main并复验 | 东财优先、新浪回退的供应商分类估算；缺日UNKNOWN不补0；不得视为真实主力账户资金；长期可用性与生产覆盖未验收 |
+| U14 | u14_market_feed | 公共行情采集与快照 | 🧪 PR #78候选已实现、旧HEAD 75项CI通过；#76合并后分支冲突，需追平main并复验 | 增加逐股日K轮转历史与覆盖缺口；历史回补标记public_history_reconstruction；分钟线、复权因子、ST/停复牌及全市场历史覆盖仍未验收 |
 | U15 | u15_premarket | 盘前外部市场回顾 | ✅ v2 完成 | 外盘源（sina gb_*）已验证 |
 | U16 | u16_warmup | 交易日预热 | ✅ v2 完成 | |
 | U17 | u17_auction | 集合竞价观察 | ✅ v2 完成 | |
@@ -64,7 +64,7 @@
 | U23 | u23_daily_review | 每日策略复盘 | ✅ v2基座完成；PR #66增强待整合 | 只读池；新增多阶段复盘指标候选，需按依赖顺序整合 |
 | U24 | u24_weekly_eval | 每周策略效果评估 | ✅ v2基座完成；PR #66增强待整合 | 按pick_date对齐3/5/10/20/60日效果候选；样本不足不作版本结论 |
 | U25 | u25_monthly_review | 每月复盘与升级研究 | ✅ v2基座完成；PR #66增强待整合 | 规则版本/错误复发分析候选；不自动调权或改策略 |
-| U26 | u26_self_learning | 自我学习与案例知识 | ✅ v2基座完成；PR #62/#65扩展待整合与生产回读 | cases.jsonl跨workflow持久化与多状态生命周期候选；正式生产案例恢复仍待验收 |
+| U26 | u26_self_learning | 自我学习与案例知识 | ✅ v2基座完成；PR #77案例持久化/回执驱动候选旧HEAD 60项CI通过，#76合并后分支冲突，需追平复验；生产cases.jsonl恢复待验 | cases.jsonl跨workflow持久化与多状态生命周期候选；正式生产案例恢复仍待验收 |
 | U27 | u27_notify | 推荐展示与用户通知 | ✅ v2简报完成；PR #67通知outbox待审查/整合 | 默认关闭；未配置Secret、未批准测试前不真实外发；送达须独立回执 |
 | U28 | u28_pre_layout | 低位反复异动与资金预布局观察 | 🧪 独立研究观察（自动入口已启用） | Top80+全市场快照事件队列；独立watch观察箱、candidate中间层、recommend优先复核箱；推荐默认阈值62且非买入信号；本轮新增代码与测试已由PR #37 Actions Run 51193429043验证成功（unit-tests job success）；PR #37已于2026-12-23合并main（squash `bd8abb5f8f6e4a0f39440856b64022f243cc6ba9`）；CI通过，生产真实观察及跨workflow SQLite回读仍待验收；工作日10:25独立cron/watchdog/dispatch已合入main；等待首次生产schedule回执及跨workflow状态回读 |
 
@@ -575,3 +575,16 @@
 - 额外补齐坏latest JSON结构（非object/payload非object）降级为未完成，以及U27简报路径resolve后必须仍位于仓库根目录内，拒绝符号链接逃逸；新增2项回归测试。
 - 最终代码/测试HEAD：`7f89ad640631d480274bc2676423b7eddbd91fb2`；Actions Run `51691205903` / Job `159789806734` SUCCESS，日志回读 `Ran 70 tests`，未出现FAILED；check-run head_sha与该HEAD一致。
 - 状态：`ci_pass` / branch_candidate；仍待独立Review、合并及真实afterhours生产回执。旧Run/旧HEAD不替代此精确回执。
+
+
+---
+
+## 2026-12-25｜PR #76合并与主线同步回执
+
+- **PR #76已合并main**：merge commit `54c78a154a135ad7b135168c9a7794a649bb9eff`；PR最终HEAD `8ed7fbd08d8e2adbb924606fb374383a910bdef6`；合并前精确CI Run `51691205903` / Job `159789806734` SUCCESS，日志确认70 tests。该变更包含JSON/响应schema异常隔离、afterhours消费者当日输出验收与路径安全检查。
+- **PR #77**：U26案例持久化与回执驱动候选；旧HEAD `31cdf2481378c2fe67e2b9ae6c8a981835bb8fbf` 的Run `51691083108` / Job `159789402749` 为60 tests SUCCESS。#76合并后GitHub回报mergeable=false，旧HEAD尚未追平main，不能沿用旧CI作为新HEAD验收。
+- **PR #78**：U13/U14资金事实与行情/VWAP候选；旧HEAD `d9e6c5e6a76b271b250cd71b0e3f6bf7b27cdf11` 的Run `51691642217` / Job `159791241585` 为75 tests SUCCESS。当前分支与main冲突，需保留#76数据源适配器修复后追平并重跑。
+- **PR #79**：G3事实身份、消费血缘与错误回执候选；旧HEAD `b5c25410491ae70e03e0c6e0407be3e704ed5c08` 的Run `51691876791` / Job `159792021157` 为60 tests SUCCESS。当前分支与main冲突，需保留#76 afterhours/run_group实现及#78蓝图改动后追平并重跑。
+- **PR #75**：README/PROGRESS/学习文档同步PR当前也与main冲突；本轮已直接将最新整合事实写入main的README与本文件，后续需整理PR分支，避免重复覆盖或重复合并。
+- **生产验证边界**：查询merge SHA `54c78a154a135ad7b135168c9a7794a649bb9eff` 未发现对应Actions workflow run；CI通过和代码合并均不等同真实afterhours生产回执。
+- **本轮文档回写规则**：以main为权威状态；每次代码/PR状态变化后同步README总览、PROGRESS进度和ERRORS问题经验，写后回读三份文件及Blob SHA。PR分支冲突不作为停止其他独立工作或不更新主线文档的理由。
