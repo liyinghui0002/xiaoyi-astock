@@ -719,3 +719,15 @@
 - 分窗口判定：08:40 premarket未见有效当日业务组receipt，不能判通过；09:20 auction窗口（09:20–09:40）已错过，未见竞价receipt，09:47 watchdog也不会补历史auction；09:35 intraday未见当日receipt，09:47 watchdog预期run本身缺失，当前没有catchup_plan实际运行结果可确认。不得把schedule/job success当业务完成。
 - 下一合法观察点：按main现有catchup窗口规则，10:07 watchdog若真实触发，可评估补跑premarket（08:40–12:00）与符合75分钟节流的intraday（09:35–14:30）；auction不回补。10:15起daily进入补跑窗口，10:25起prelayout进入窗口。以上是代码窗口推导，不代表已排队或已执行。
 - 本次只读；未手动dispatch、未重试、未修改cron/策略/Secret/真实通知，未访问U08私有持仓。独立任务继续，不因09:47窗口缺失而阻塞。
+
+
+## 2026-12-25 10:06｜四条维修PR精确HEAD CI与审查边界复核
+
+- 当前main基准：`d144bfd71369099460d3bd0bdf15070fc773aac2`。
+- PR #76 `43be029a4cede7e56a9150d7d17ce04092ae08c5`：Run `51703689385` / Job `159830903371` SUCCESS，测试步骤成功（70 tests）。
+- PR #77 `dbe3e475bd32db514bf8d680fb3da09e0ceb625b`：Run `51703701847` / Job `159830944349` SUCCESS，测试步骤成功（60 tests）。
+- PR #78 `2a5e4aa633797354c657537526df73f43b457615`：Run `51703713168` / Job `159830980524` SUCCESS，测试步骤成功（75 tests）。
+- PR #79 `145edcfb55a5dc599552933960114104d22264ff`：Run `51703724132` / Job `159831017319` SUCCESS，测试步骤成功（60 tests）。
+- 四条PR均0 behind、mergeable=true、Open/未合并；本次回读没有独立正式Review。265 tests只属于候选分支精确HEAD CI，不等于main合并或生产验收。
+- #76的receipt/latest run_id绑定及U27简报逐章节source freshness仍未覆盖，维持审查缺口；#78的Tencent成交量单位契约/独立样本对账仍待核实。#77/#78共享workflow，#76/#79共享run_group；按#76→#77→#78→#79审查集成，等待不阻塞独立任务。
+- 本次未合并PR、未改main、未修改生产策略/阈值/cron/Secret/真实通知，未访问U08私有持仓。
