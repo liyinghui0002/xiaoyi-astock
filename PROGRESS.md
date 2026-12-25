@@ -1234,3 +1234,11 @@
 - 回放安全链已核验：`sources.global_news → core.httputil.fetch → active ReplayContext.fetch_text`；未来/未知source_available_at或归档晚于as_of的fixture拒绝，live网络不回退。新增`test_replay_blocks_live_rss_and_future_source_fixtures`通过。
 - PR #124代码/测试HEAD `239afed82022b992fec38dac93c15c8d0c169c86`；Run `51859209068`/Job `160329983681`SUCCESS，252 tests / OK；manifest 28 units、0 errors、19 warnings。后续只追加PR内学习文档，代码/测试结果不变。
 - 官方RSS目录已复核：Fed、ECB、EIA均有对应官方RSS目录/类别；CI仍使用mock，真实源抓取必须等自然global_collect回执，不以web目录或mock测试替代生产验证。
+
+## 2026-12-26｜#158断点续作：PR #122拆分为安全代码候选PR #125
+- 复核大蓝图、AGENTS、PROGRESS、ERRORS、deployment与当前任务板后，发现PR #122虽然未改cron/permissions，却将两个已有schedule的temporary-intraday-live-observation workflow checkout从固定隔离分支切换为GitHub workflow ref；schedule运行时将因此改用main代码，属于未授权执行上下文变化。
+- 已从当前main 60fad9ab91aa405b1891e1dc9e2535cefdc8caed刷新PR #125，保留watchdog latest-attempt/duplicate receipt拒绝/POOL_TEST callee隔离/测试，排除两个scheduled live-observation workflow文件。
+- PR #125 HEAD 9f1bafa93555e7c7b26a1bb33395fa2ec8c7f943；Run 51861125693 / Job 160336132012 SUCCESS，264 tests / OK；manifest 28 units、0 errors、19 warnings。mergeable=true，PR Open，未合并，独立Review待完成。
+- PR #122已评论并关闭为superseded，保留历史。PR #111 15:45 cron仍未获Owner批准，不合并/不启用。
+- PR #124仍与PR #125共享 .github/workflows/test-pre-layout.yml；应在#125先完成独立Review/合并后，再刷新#124并确认双方branch/path触发条件完整。
+- 不执行真实live smoke、不改现有schedule/permissions/Secret/Runner、不发通知、不触碰U08。
