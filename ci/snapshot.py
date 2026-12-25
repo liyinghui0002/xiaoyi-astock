@@ -341,7 +341,7 @@ def _stage(staging: Path) -> None:
                     dst = staging / "data" / "logs" / f.name
                     dst.parent.mkdir(parents=True, exist_ok=True)
                     dst.write_text(
-                        _json.dumps(safe_receipt, ensure_ascii=False, indent=2) + "\\n",
+                        _json.dumps(safe_receipt, ensure_ascii=False, indent=2) + "\n",
                         encoding="utf-8",
                     )
                     retained_receipts += 1
