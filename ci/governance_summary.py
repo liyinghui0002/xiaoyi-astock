@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import os
 import re
 import sys
@@ -97,6 +98,22 @@ def _safe_source(value: Any) -> str:
         return host[:120] if host else "UNKNOWN"
     if len(raw) <= 120 and re.fullmatch(r"[A-Za-z0-9_.:-]+", raw):
         return raw
+    return "UNKNOWN"
+
+
+def _safe_written(value: Any):
+    if isinstance(value, dict):
+        for key in ("total", "rows", "count", "records"):
+            item = value.get(key)
+            if isinstance(item, int) and not isinstance(item, bool):
+                return item
+            if isinstance(item, float) and math.isfinite(item):
+                return item
+        return "UNKNOWN"
+    if isinstance(value, int) and not isinstance(value, bool):
+        return value
+    if isinstance(value, float) and math.isfinite(value):
+        return value
     return "UNKNOWN"
 
 
@@ -198,15 +215,18 @@ def _receipts(log_dir: Path, today: str, workflow_run_id: str, workflow_attempt:
                     "mode": mode,
                     "isolated": mode != "normal",
                     "status": _status(receipt.get("status")),
-                    "written": receipt.get("written") if isinstance(receipt.get("written"), (int, float, bool, type(None))) else "UNKNOWN",
+                    "written": _safe_written(receipt.get("written")),
                     "coverage": coverage,
                     "fact_date": coverage.get("fact_date") or coverage.get("data_date") or "UNKNOWN",
                     "published_to_pool": receipt.get("published_to_pool") if isinstance(receipt.get("published_to_pool"), bool) else "UNKNOWN",
                     "consumed_fact_ids": fact_ids,
                     "consumed_facts": fact_refs,
-                    "error_present": bool(receipt.get("error")),
+                    "error_present": bool(receipt.get("error_present") or receipt.get("error")),
                     "error_type": error_type,
                     "error_frame": error_frame,
+                    "cleanup_error_present": bool(receipt.get("cleanup_error_present") or receipt.get("cleanup_error")),
+                    "cleanup_error_type": _safe_source(receipt.get("cleanup_error_type")),
+                    "cleanup_error_frame": _safe_error_frame(receipt.get("cleanup_error_frame")),
                     "recurrence_key": recurrence,
                 })
             runs.append({
