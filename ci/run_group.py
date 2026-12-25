@@ -267,6 +267,94 @@ def _afterhours_observation_complete(summary: dict, today: str) -> bool:
                     return False
     return True
 
+def _group_observation_complete(summary: dict, group: str) -> bool:
+    """A group receipt is complete only when every expected public unit is terminal.
+
+    This is watchdog observation only. A missing/failed unit makes this group eligible for best-effort retry; partial is a terminal receipt with a quality warning, not a group gate.
+    """
+    if not isinstance(summary, dict) or summary.get("mode") != "normal":
+        return False
+    expected = [uid for uid in GROUPS.get(group, []) if uid not in PRIVATE_NEVER_CI]
+    if not expected:
+        return False
+    raw_receipts = summary.get("receipts")
+    if not isinstance(raw_receipts, list):
+        return False
+    receipts = {}
+    for receipt in raw_receipts:
+        if not isinstance(receipt, dict) or not isinstance(receipt.get("unit_id"), str):
+            continue
+        unit_id = receipt["unit_id"]
+        # Duplicate receipts are ambiguous: never let a later green row hide
+        # an earlier failed row for the same expected unit.
+        if unit_id in receipts:
+            return False
+        receipts[unit_id] = receipt
+    terminal = {"success", "partial", "skipped"}
+    for uid in expected:
+        receipt = receipts.get(uid)
+        if not receipt or receipt.get("status") not in terminal or receipt.get("error"):
+            return False
+    return True
+
+
+def _market_feed_observation_complete(summary: dict, today: str) -> bool:
+    """Only reuse a same-day U14 receipt with a verified source timestamp."""
+    if not isinstance(summary, dict) or summary.get("mode") != "normal":
+        return False
+    if not str(summary.get("started_at", "")).startswith(today):
+        return False
+    raw_receipts = summary.get("receipts")
+    if not isinstance(raw_receipts, list):
+        return False
+    unit = next((r for r in raw_receipts
+                 if isinstance(r, dict) and r.get("unit_id") == "u14_market_feed"), None)
+    if not unit or unit.get("status") != "success":
+        return False
+    coverage = unit.get("coverage") or {}
+    market = coverage.get("market_all") or {}
+    try:
+        symbols = int(market.get("symbols") or 0)
+    except (TypeError, ValueError):
+        return False
+    source_timestamp = str(market.get("source_timestamp") or "")
+    source_date = source_timestamp[:10] if len(source_timestamp) >= 10 else ""
+    return (
+        coverage.get("data_date") == today
+        and market.get("status") == "ok"
+        and market.get("date_basis") == "source_timestamp"
+        and source_date == today
+        and source_timestamp not in ("", "missing", "unknown")
+        and symbols > 0
+    )
+
+
+def watchdog_unit_order(
+    plans: list[str],
+    prior_summaries: list[dict] | None = None,
+    today: str | None = None,
+) -> list[str]:
+    """Run the public market-fact producer first, then independent consumers.
+
+    Producer failure is only a receipt; run_units continues with every later unit.
+    """
+    today = today or now_sh().strftime("%Y-%m-%d")
+    uids = list(dict.fromkeys(uid for group in plans for uid in GROUPS.get(group, [])))
+    uids = [uid for uid in uids if uid not in PRIVATE_NEVER_CI]
+    needs_market_facts = bool({"daily", "prelayout"} & set(plans))
+    has_fresh_market_feed = any(
+        _market_feed_observation_complete(summary, today)
+        for summary in (prior_summaries or [])
+    )
+    if needs_market_facts and "u14_market_feed" not in uids and not has_fresh_market_feed:
+        uids.insert(0, "u14_market_feed")
+    first = ["u14_market_feed"] if "u14_market_feed" in uids else []
+    last = [uid for uid in ("u28_pre_layout", "u16_prewarm") if uid in uids]
+    deferred = set(first + last)
+    middle = [uid for uid in uids if uid not in deferred]
+    return first + middle + last
+
+
 def catchup_plan(now=None) -> list[str]:
     """watchdog 兑底：按调度表返回“截至现在今天应跑但未跑/需要刷新”的组。
 
@@ -280,30 +368,48 @@ def catchup_plan(now=None) -> list[str]:
         return []
     today = now.strftime("%Y-%m-%d")
     t = now.strftime("%H:%M")
-    ran: dict[str, str] = {}  # group -> 最后一次满足完成条件的 HH:MM
+    latest_group_attempts: dict[str, tuple[str, bool]] = {}
+    last_attempt: dict[str, str] = {}  # 刷新型盘中组按最近尝试节流，失败也不高频重跑
+
+    def _record_group_attempt(group: str, timestamp: str, complete: bool) -> None:
+        previous = latest_group_attempts.get(group)
+        if previous is None or timestamp >= previous[0]:
+            latest_group_attempts[group] = (timestamp, complete)
+
     for d in _today_group_receipts(today):
         g = d.get("group")
         ts = str(d.get("finished_at") or d.get("started_at") or "")
         if not ts[11:16]:
             continue
-        if g == "prelayout" and _prelayout_observation_complete(d, today):
-            if g not in ran or ts[11:16] > ran[g]:
-                ran[g] = ts[11:16]
-        elif g == "watchdog":
-            # watchdog补跑的结果必须按各自业务输出验收，不能只看catchup_plan。
-            if "prelayout" in (d.get("catchup_plan") or []) and _prelayout_observation_complete(d, today):
-                if "prelayout" not in ran or ts[11:16] > ran["prelayout"]:
-                    ran["prelayout"] = ts[11:16]
-            if "afterhours" in (d.get("catchup_plan") or []) and _afterhours_observation_complete(d, today):
-                if "afterhours" not in ran or ts[11:16] > ran["afterhours"]:
-                    ran["afterhours"] = ts[11:16]
+        attempt_time = ts[11:16]
+        if g == "watchdog":
+            planned_groups = d.get("catchup_plan") or []
+            if "intraday" in planned_groups:
+                last_attempt["intraday"] = max(last_attempt.get("intraday", ""), attempt_time)
+            for planned_group in planned_groups:
+                if planned_group == "prelayout":
+                    complete = _prelayout_observation_complete(d, today)
+                elif planned_group == "afterhours":
+                    complete = _afterhours_observation_complete(d, today)
+                else:
+                    complete = _group_observation_complete(d, planned_group)
+                _record_group_attempt(planned_group, attempt_time, complete)
+        elif g == "prelayout":
+            _record_group_attempt(g, attempt_time, _prelayout_observation_complete(d, today))
         elif g == "afterhours":
-            if _afterhours_observation_complete(d, today):
-                if "afterhours" not in ran or ts[11:16] > ran["afterhours"]:
-                    ran["afterhours"] = ts[11:16]
-        elif g and g != "prelayout":
-            if g not in ran or ts[11:16] > ran[g]:
-                ran[g] = ts[11:16]
+            _record_group_attempt(g, attempt_time, _afterhours_observation_complete(d, today))
+        elif g:
+            if g == "intraday":
+                last_attempt["intraday"] = max(last_attempt.get("intraday", ""), attempt_time)
+            _record_group_attempt(g, attempt_time, _group_observation_complete(d, g))
+
+    # A later incomplete attempt supersedes an earlier complete receipt: its units
+    # may have partially overwritten outputs, so the earlier green cannot mask it.
+    ran: dict[str, str] = {
+        group: timestamp
+        for group, (timestamp, complete) in latest_group_attempts.items()
+        if complete
+    }
 
     def _last(g: str) -> str:
         return ran.get(g, "")
@@ -322,7 +428,8 @@ def catchup_plan(now=None) -> list[str]:
         plan.append("daily")
     if "10:25" <= t <= "11:30" and not _last("prelayout"):
         plan.append("prelayout")
-    if "09:35" <= t <= "14:30" and _minutes_ago(_last("intraday")) >= WATCHDOG_INTRADAY_THROTTLE_MIN:
+    intraday_last_attempt = last_attempt.get("intraday", "")
+    if "09:35" <= t <= "14:30" and _minutes_ago(intraday_last_attempt) >= WATCHDOG_INTRADAY_THROTTLE_MIN:
         plan.append("intraday")
     if "14:35" <= t <= "15:20" and not _last("close"):
         plan.append("close")
@@ -417,6 +524,11 @@ def main() -> int:
     ap.add_argument("--force", action="store_true", help="忽略交易日/时段限制（仅调试用）")
     args = ap.parse_args()
 
+    # The all-group is reserved for isolated public-unit smoke tests; never allow normal mode.
+    if args.group == "all" and args.mode != "test":
+        print("group=all is test-only; refusing normal mode before creating state directories", file=sys.stderr)
+        return 2
+
     if args.force and args.mode != "test":
         ap.error("--force is restricted to mode=test; normal production protections cannot be bypassed")
 
@@ -444,8 +556,9 @@ def main() -> int:
                        "private_excluded": [], "receipts": []}
             _finish(summary)
             return 0
-        uids = list(dict.fromkeys(uid for g in plans for uid in GROUPS.get(g, [])))
-        uids = [u for u in uids if u not in PRIVATE_NEVER_CI]
+        today = now_sh().strftime("%Y-%m-%d")
+        prior_summaries = _today_group_receipts(today)
+        uids = watchdog_unit_order(plans, prior_summaries=prior_summaries, today=today)
         summary = {"group": "watchdog", "mode": args.mode, "started_at": now_iso(),
                    "phase": time_context["phase"], "trade_day": time_context["trade_day"],
                    "trade_day_status": time_context["trade_day_status"],
