@@ -666,3 +666,10 @@
 - 对PR #42分支U01–U27全部27个unit源文件扫描跨单元import、直接打开其他unit SQLite/路径：发现U06直接import U13的aggregate_fund_flow_windows，违反单元独立和只经shared_pool通信原则；已在PR #42评论。
 - 同一扫描发现12个单元的_own_active_symbols模式捕获所有Exception后静默return []：U01/U02/U03/U04/U06/U07/U10/U12/U13/U18/U20/U21。此类存储读取故障可能静默丢失本单元观察池；已在PR #42追加精确列表与回归测试要求。
 - 其他单元未发现相同直接import/该模式；本扫描仅覆盖上述依赖与异常模式，不代表78文件PR全部逐行审查。
+
+## 2026-12-25 09:35｜盘前调度回执与维修PR总状态复核
+
+- **今日自动调度**：Schedule Run 51694664167 / Job 159801284520，实际checkout main SHA 9e456c458e20e2417fabc6244d5cd32302fb9c8e；08:32 watchdog job SUCCESS，但业务回执 status=skipped、catchup_plan=[]、receipts=[]。runtime-data commit 769e6d55047dab81341ed9ae191dac752c446434；日志 ci_watchdog_20261225_041906.json 与 ci_watchdog_20261225_083256.json 均为skipped、无补跑计划。不能把workflow/job success当成业务单元运行成功。当前U22/U23/U26/U27 latest仍为12-24 22:48左右；12-25盘前业务组是否已在其他schedule run完成，需结合对应组receipt再验，当前未见当日afterhours新产物。
+- **维修候选状态**：#76 HEAD 7e553879... Run 51691317893 success；#77 HEAD 3b0ee0ad... Run 51691181340 success；#78 HEAD 11400016... Run 51691942781 success；#79 HEAD 5320fd8e... Run 51691977505 success。四条PR均Open、非Draft、mergeable=true、无独立Review；对当前main d144bfd71369099460d3bd0bdf15070fc773aac2 均2 commits behind。此前0-behind状态已过期，合并前需刷新base并做独立审查；未自动合并。
+- **文档PR**：#75 HEAD f0eb2a49...，对当前main 20 ahead/0 behind，mergeable=true，无CI、无独立Review；本次将盘前回执与PR状态写入该文档分支，仍待审查。
+- **当前优先序**：先让#76/#77/#78/#79按依赖顺序完成base刷新/独立review与合并准备；生产侧持续核对schedule实际组回执和runtime-data产物；#64/#65/#66/#69等依赖子PR暂不提前集成。等待任何单条review或CI期间继续其他独立核查。
