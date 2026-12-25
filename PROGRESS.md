@@ -584,3 +584,13 @@
 - 修复迁移遗漏：严格布尔实现已写入既有 `ci/receipt_progress.py`，并回读确认；旧失败Run `51690949372` / Job `159788968397`保留为根因证据（60 tests / 7 failures）。
 - 修复后精确HEAD `2f7361fce0a5b0206c4eda4ddf13466f59a6968f`：Run `51691083108` / Job `159789402749` SUCCESS，日志回读 `Ran 60 tests`，未出现FAILED。
 - 当前仍是候选分支，缺独立Review与生产U26正式cases.jsonl跨workflow恢复回执；不把CI成功写成生产验收。
+
+
+
+## 2026-12-25 10:38｜U26 cases.jsonl跨workflow恢复测试与回执接力字段
+
+- 新增端到端隔离测试：从U26生产cases.jsonl经snapshot._stage进入临时runtime-data Git分支，再在全新工作目录调用snapshot.restore，断言同一case内容恢复；同时断言test/cases.jsonl与U08私有目录未进入恢复快照。
+- 精确HEAD `8ccad20236950c916a5a47eded2502a11a50ebf5`：Run `51710692340` / Job `159853895106` SUCCESS，61 tests OK。
+- 另将OPS-RECEIPT-001 dispatcher改为必须提供next_action；等待状态必须同时提供next_check与fallback_route，缺字段即拒绝生成计划。当前dispatcher/test代码提交为 `5e7ab6f99e0c94277c779af8e4743d3f5f0b24a7` / `b2f07c3654efe2c959b2560197ff7060610aa327`，随后修正测试输入的HEAD `9c670fb5fd9a4b482164b66f63595d679b0ac4b9` 正在触发CI；不得把前一条61/61回执当成此最新HEAD验证。
+- dispatcher仍是无外部副作用的计划生成器；调用方/自动化需消费next_action并继续派发，不能把“CLI有输出”写成平台全局自动接力已接通。
+- U26生产cases.jsonl跨workflow真实runtime-data恢复仍未验收；本次端到端为临时Git仓库测试，不手工写生产runtime-data。
