@@ -197,3 +197,13 @@
 - PR最新HEAD `8cccc8861f07923c943323b48de97903d3106cfa`仅在已测试代码/测试HEAD之后增加6个文档文件的同步提交，compare确认无代码/测试/workflow变更。PR base仍是main `60fad9ab91aa405b1891e1dc9e2535cefdc8caed`，PR Open未合并。
 - #89/#96继续作为被#122整合的旧共享文件候选，不再各自改写；待#122审查/合并后按替代关系关闭。#111 15:45 cron未经Owner单独批准不得合并/启用；#67通知外发仍default-off且本轮未配置Secret/渠道。
 - 自然schedule/真实市场/生产回执仍独立待验：PR #121合并后需自然schedule验证公告源；PR #122 live smoke尚未执行；runtime-data自然跨日save/restore回读仍待下一自然周期。
+
+
+## 2026-12-26｜通知时间接口是否被利用的主线核查
+
+- 回读main `core.clock.is_market_notification_window()`确认查询函数存在；回读main `units/u27_display.py`确认U27只生成简报、不主动外发；`ci/process_notifications.py`、通知worker和对应workflow在main均不存在；PR #67为closed/unmerged。
+- 结论不是“通知接口已经接通”，而是`NOT_CONNECTED_BY_DESIGN`：目前没有生产sender调用方，所以helper无生产调用点符合当前“不主动外发”的主线边界。
+- 旧PR #67候选worker未调用该helper，曾被指出会绕过盘前/午休/盘后/日历unknown静默规则；不恢复、不启用、不配置Secret。
+- 未来获Owner批准建立sender时，必须在每次provider调用前调用统一时间口；窗口关闭或unknown时保留queued、不写失败attempt、不切fallback。
+- 交叉核验的其他实际调用链：`UnitBase.run()`→`pool.publish()`→`safe_public_payload()`；`scheduled-run.yml`→`ci/snapshot.py restore/save`与`ci/governance_summary.py`。这些接口已有实际调用路径，不重复建设。
+- 本项已同步AGENTS、ERRORS E-128、PROGRESS、README、蓝图和本台账；没有新增通知sender或真实外发动作。
