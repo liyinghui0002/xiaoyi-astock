@@ -398,4 +398,5 @@
 - **修复候选**：新增`_group_observation_complete()`逐单元检查success/skipped终态；watchdog每个planned_group分别核验，已成功组不重复跑，失败/缺失组仍可补跑。新增`_market_feed_observation_complete()`校验U14当日、normal、success、market_all=ok、symbols>0；daily/prelayout缺有效快照时best-effort补入U14，不把U14成功设为其他单元的跨单元门禁；执行顺序U14先、普通消费者中间、U28后、U16预热最后。
 - **回归测试**：新增同日U14复用/旧日或失败U14刷新/无关组不注入生产者/分组部分失败继续补跑/成功组不重复补跑等测试；保留U28原有独立调度与快照测试。历史旧分支验证Run `51247869457`曾127/127通过，但不移植为当前父线结果。
 - **专项workflow**：新增`watchdog-receipt-regression.yml`，对watchdog receipt validity单独执行pytest；当前父线刷新分支已加入push和pull_request测试入口。
-- **当前状态**：PR #81刷新候选，base为PR #42当前HEAD `d7a8882552f6dd86f95df7244e431254da17cc7c`；精确HEAD CI待回执。未合并main、未修改生产cron/策略/数据、未访问U08私有持仓。
+- **精确当前父线验证**：PR #81代码/文档HEAD `c4381c531f66fbd4958d20360958fd47238d01a8`；Run `51783990883` / Job `160089759328`，132/132 SUCCESS；watchdog专项Run `51783990982` / Job `160089759717`，6/6 passed。两条日志均实际checkout合成merge `7c66641`，parents为PR81 HEAD与PR42当前父线`d7a8882552f6dd86f95df7244e431254da17cc7c`。
+- **当前状态**：IMPLEMENTED / CURRENT_PARENT_CI_PASS / WAITING_INDEPENDENT_REVIEW；PR #81 Draft/Open、mergeable=true、未合并main。未修改生产cron/策略/数据、未访问U08私有持仓。
