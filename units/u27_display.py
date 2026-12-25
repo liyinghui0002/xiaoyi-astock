@@ -23,6 +23,20 @@ LABEL = {"u15_global_review": "外部市场", "u11_theme_sentiment": "题材热�
          "u12_risk_profile": "风险提示", "u10_announcement": "公告情报", "u23_daily_review": "每日复盘"}
 
 
+def _fact_date(payload: dict[str, Any]) -> str:
+    """Resolve the actual source fact date; publish date alone is not evidence freshness."""
+    candidates = [
+        payload.get("fact_date"),
+        (payload.get("fact_ref") or {}).get("data_date") if isinstance(payload.get("fact_ref"), dict) else None,
+        payload.get("data_date"),
+    ]
+    for value in candidates:
+        raw = str(value or "").strip()
+        if len(raw) >= 10 and raw[4:5] == "-" and raw[7:8] == "-":
+            return raw[:10]
+    return "UNKNOWN"
+
+
 class U27Display(UnitBase):
     unit_id = "u27_display"
     name = "推荐展示与用户通知单元"
@@ -56,7 +70,7 @@ class U27Display(UnitBase):
             counted += 1
             published_at = str(rec.get("published_at") or "UNKNOWN")
             data_date = str(rec.get("data_date") or "UNKNOWN")
-            fact_date = str(pl.get("fact_date") or "UNKNOWN")
+            fact_date = _fact_date(pl)
             source_run_id = str(rec.get("run_id") or "UNKNOWN")
             if "UNKNOWN" in (published_at, data_date, fact_date, source_run_id):
                 stale_input = "unknown"
