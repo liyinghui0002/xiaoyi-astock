@@ -328,3 +328,10 @@ G1 调度/单元清单、G2 回执 liveness、G3 事实血缘与质量、G4 学�
 真正缺失的是#78的`core/httputil.py`仍与main相同，且workflow未触发#76新增的坏JSON隔离测试。已仅做三项增量：将httputil替换为#76精确文件；新增`tests/test_fetch_json_isolation.py`；workflow追加该测试路径并保留#77/#78原有测试路径。提交链为`c88e31f1d65b8fd8e243b708d17430d030c09d6c`、`4219d6ff8b466bdc7f027dfcc2920bd6dc4810cb`、`5774663b33c50f2f71fb90dbdf642e03a1d7ab72`。回读确认文件内容和触发路径；新HEAD CI仍WAITING_CI，不能继承旧HEAD 81 tests。
 
 经验规则：共享文件整合前比较内容而非只看文件名；若一个分支已包含上游增量，只补真正缺失文件与测试触发，不整文件覆盖。
+
+## 2026-12-25 18:40 +08｜#78共享HTTP隔离同步后的CI验证
+
+- 新HEAD `5774663b33c50f2f71fb90dbdf642e03a1d7ab72`：Run `51771912606` / Job `160051045998`，精确head_sha匹配，Job/test step SUCCESS，日志回读`Ran 89 tests`。
+- 新增坏JSON隔离测试实际执行通过：空响应、HTML错误页、有限长度诊断、Content-Type保留、market_page错误顶层schema。不是只看workflow绿色，日志包含具体测试名称。
+- #78 httputil与#76精确文件一致；sources.py保留#76三项schema guard及#78的U13供应商适配；workflow包含#77 snapshot/receipt与#78 U13/U14及新增JSON隔离测试路径。
+- 真实供应商跨板块单位契约仍未由样本矩阵验证；当前实现对未知金额单位和跨provider混合保持UNKNOWN/null，不以测试通过冒充实盘单位证据。
