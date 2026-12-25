@@ -930,3 +930,9 @@
 ### 2026-12-25｜PR #90 U27当前main刷新候选精确HEAD CI回执
 - PR #90精确HEAD `1eeef52d6f4583c3645f447845bbf2b7224ecd03`；Run `51792428761` / Job `160116683035` SUCCESS，实际checkout与HEAD一致，日志确认142/142 tests OK（含fresh/stale/unknown分区回归）。
 - 状态：EXACT_HEAD_CI_PASS / OPEN_NOT_MERGED / WAITING_INDEPENDENT_REVIEW；旧PR #86的142项成功回执仅作历史证据，#90是当前main刷新候选。生产简报尚未由此证明已更新。
+
+
+### 2026-12-25｜U27真实来源日期映射补强
+- U27 freshness now resolves source date in order: payload.fact_date → payload.fact_ref.data_date → payload.data_date; publish timestamp/date alone never upgrades an unknown source to fresh.
+- Added regression coverage for same-day nested fact_ref, top-level data_date, and stale nested fact_ref while publish date remains today.
+- Exact-head CI pending.
