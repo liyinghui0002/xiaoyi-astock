@@ -1140,3 +1140,15 @@
 - #77与#78的`.github/workflows/test-pre-layout.yml`不同（#77 8b24c47…，#78 00327d8…）；先保留#77 snapshot/receipt测试触发路径，再叠加#78 U13/U14测试路径。
 - #76与#79的`ci/run_group.py`不同（#76 b030ee7…，#79 cf50ca5…），#79需在#76整合后刷新并保留G3 lineage增量。
 - 建议顺序仍为#76→#77→#78→#79；不并发合并，不代表已授权合并。#78当前精确HEAD 78 tests通过，Review/Owner合并与生产验收仍待完成。
+
+
+## 2026-12-25 17:40 +08｜PR #76–#79精确HEAD日志复核与自然调度接力
+
+- 当前PR HEAD逐一回读并匹配精确SHA：
+  - #76 `7512d8162fe582d03c0146405ab23674fba16069`：Run `51712453895` / Job `159859585698` SUCCESS；日志 `Ran 76 tests`。
+  - #77 `b1f91a8d94faafb4bcdc4dee8243328d5afa5585`：Run `51712495191` / Job `159859715739` SUCCESS；日志 `Ran 66 tests`。
+  - #78 `5a40cf67d7a5bc1a7cc4c8eeddabcbf7531c32a0`：Run `51763777154` / Job `160024816121` SUCCESS；日志 `Ran 78 tests`，包含新增新浪资金流异常行隔离测试。
+  - #79 `712f8ad6b57808ecd01ce2634b910ff4feaaac42`：Run `51712458518` / Job `159859600650` SUCCESS；日志 `Ran 76 tests`。
+- 四条PR均Open、非Draft、mergeable=true、未合并；正式Review仍为0。以上仅为精确分支HEAD测试回执，不等于main生产上线。共享文件依赖顺序维持#76→#77→#78→#79，不并发合并。
+- 今日schedule事件回读：截至17:40 +08，最新自然schedule为Run `51761559724`（17:16，prelayout）；此前Run `51759454895`、`51758557429`虽workflow成功，但业务组为daily且未产出U26 receipt。17:47 U26自然回执预约仍待执行；不手动dispatch/rerun，不以预约代替业务回执。
+- 当前main仍为 `d144bfd71369099460d3bd0bdf15070fc773aac2`；PR #75文档变更仅落在本PR分支，未合并。未改生产调度/策略/Secret/权限/通知，未访问U08私有持仓。
