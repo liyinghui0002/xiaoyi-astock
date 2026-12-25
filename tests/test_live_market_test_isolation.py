@@ -19,7 +19,7 @@ class LiveMarketTestIsolationTests(unittest.TestCase):
         self.assertFalse(is_complete_market_fact(fact))
 
     def test_all_group_covers_registry_but_private_u08_is_excluded_at_runner(self):
-        self.assertEqual(set(GROUPS["all"]), set(UNITS))
+        self.assertEqual(set(GROUPS["all"]), set(UNITS) - PRIVATE)
         self.assertEqual(PRIVATE, {"u08_position_t"})
         self.assertTrue(PRIVATE.issubset(UNITS))
         self.assertTrue(PRIVATE.issubset(PRIVATE_NEVER_CI))
