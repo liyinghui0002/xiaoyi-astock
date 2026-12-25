@@ -53,7 +53,9 @@ class TestWeekendGlobalCollection(unittest.TestCase):
              patch.object(run_group, "_finish") as finish:
             code = run_group.main()
         self.assertEqual(code, 0)
-        run_units.assert_called_once_with(["u03_old_leader"], "normal", False)
+        expected_uids = run_group.GROUPS["daily"]
+        self.assertIn("u03_old_leader", expected_uids)
+        run_units.assert_called_once_with(expected_uids, "normal", False)
         self.assertIsNone(finish.call_args.args[0]["trade_day_status"])
 
     def test_weekend_snapshot_is_saved_in_u15_private_store(self):
