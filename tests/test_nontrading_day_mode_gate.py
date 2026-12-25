@@ -25,6 +25,14 @@ class NonTradingDayModeGateTests(unittest.TestCase):
         self.assertEqual(summary["mode"], "test")
         self.assertEqual(summary["status"], "done")
 
+    def test_force_is_rejected_before_production_directories_are_created(self):
+        argv = ["run_group.py", "--group", "daily", "--mode", "normal", "--force"]
+        with patch.object(sys, "argv", argv), patch.object(run_group, "ensure_dirs") as ensure:
+            with self.assertRaises(SystemExit) as exc:
+                run_group.main()
+        self.assertEqual(exc.exception.code, 2)
+        ensure.assert_not_called()
+
     def test_normal_mode_remains_protected_on_weekend(self):
         code, run_units, finish = self._run("normal")
         self.assertEqual(code, 0)
