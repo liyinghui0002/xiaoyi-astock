@@ -182,6 +182,12 @@ class PublicPoolBoxesTests(unittest.TestCase):
                 "month": "2026-12", "confirmed": 1, "doubted": 0,
                 "reviewed": 1, "confirmation_rate": 1.0,
             }],
+            "source_sections": [{
+                "unit_id": "u01_leader", "published_at": "2026-12-24T10:00:00+08:00",
+                "data_date": "2026-12-24", "fact_date": "2026-12-24",
+                "collected_at": "2026-12-24T09:59:00+08:00", "run_id": "r1",
+                "stale_input": "false", "token": "secret",
+            }],
             "private_position": {"shares": 999},
             "raw_payload": {"token": "secret"},
         })
@@ -200,6 +206,9 @@ class PublicPoolBoxesTests(unittest.TestCase):
         self.assertNotIn("token", safe["ranking_by_horizon"]["60"][0])
         self.assertEqual(safe["performance_by_month"][0]["horizons"]["60"]["avg_ret_pct"], 5.0)
         self.assertEqual(safe["u19_monthly"][0]["confirmation_rate"], 1.0)
+        self.assertEqual(safe["source_sections"][0]["stale_input"], "false")
+        self.assertEqual(safe["source_sections"][0]["collected_at"], "2026-12-24T09:59:00+08:00")
+        self.assertNotIn("token", safe["source_sections"][0])
         self.assertNotIn("private_position", safe)
         self.assertNotIn("raw_payload", safe)
         # U23/U24/U25 public summary contracts survive recursive filtering.
