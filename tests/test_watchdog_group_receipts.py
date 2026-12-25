@@ -84,7 +84,7 @@ class WatchdogGroupReceiptTests(unittest.TestCase):
 
 
     def test_daily_1540_fallback_schedule_resolves_to_watchdog_and_retries_missing_afterhours(self):
-        self.assertEqual(run_group.resolve_group("40 7 * * 1-5", None), "watchdog")
+        self.assertEqual(run_group.resolve_group("45 7 * * 1-5", None), "watchdog")
         with patch.object(run_group, "_today_group_receipts", return_value=[]):
             plan = run_group.catchup_plan(now=datetime(2026, 12, 25, 15, 40))
         self.assertIn("afterhours", plan)
