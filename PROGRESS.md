@@ -1188,3 +1188,13 @@
 - 在261/261通过后，又补充CLI入口端到端负例：显式`--target-pool <production path>`必须在git fetch前被拒绝；对应测试HEAD `6bc404c0d68949c23de6185ab731d17e2d2ffcae`，等待该最新代码/测试HEAD的CI，不继承前一HEAD的261/261。
 - 最新错误档案编号：E-125 watchdog组内回执验收、E-126 calendar watcher直接入口、E-127 live-smoke恢复路径callee隔离。AGENTS、ERRORS、PROGRESS、README、蓝图均已同步本轮规则与边界。
 - 当前PR #122仍基于main `60fad9ab91aa405b1891e1dc9e2535cefdc8caed`，比较结果38 ahead / 0 behind；无生产cron/Secret/权限/策略/U08变更。PR未合并，真实行情烟测未执行。
+
+
+### 2026-12-26｜Watchdog“旧成功掩盖新失败”二次复核与修复候选
+
+- 对PR #122初版的`catchup_plan()`再次做反向时序审查，发现此前未覆盖的false-green：较早一次分组完整、较晚一次分组失败/不完整时，旧实现只更新最近complete时间，不清除早先成功，可能忽略较晚运行对部分outputs的覆盖。
+- 同时发现`_group_observation_complete()`使用dict comprehension处理unit_id，重复回执会后者覆盖前者；矛盾的failed+success记录可能被误判为完整。
+- 最小修复候选：每个分组记录最新attempt的complete布尔值，最新不完整尝试覆盖此前成功；重复unit_id回执拒绝完成；后续完整尝试可以解除早先失败。partial/skipped仍保留既定终态，不引入全局质量门禁。
+- 新增回归：`test_latest_incomplete_attempt_supersedes_earlier_complete_group`覆盖先成功后失败与先失败后成功；`test_duplicate_unit_receipts_cannot_hide_a_failed_receipt`覆盖重复身份矛盾回执。
+- 最新watchdog代码/测试HEAD `7408ad3d10faaa9e874f2068323dad87011eea64`；该HEAD精确CI待回执。之前PR #122 259/259（Run 51857126944）与callee隔离261/261（Run 51857464180）均只适用于各自旧HEAD，不可继承。
+- 已同步AGENTS/ERRORS规则；README、蓝图及并行台账继续同步。当前PR #122仍基于main `60fad9ab91aa405b1891e1dc9e2535cefdc8caed`，不含15:45 cron，不改生产调度/Secret/权限/策略/U08。
