@@ -399,6 +399,7 @@ def output_lineage_audit(receipts: list[dict], root: Path = ROOT) -> dict:
 
 
 def main() -> int:
+    expected = set(UNITS) - PRIVATE
     # Restore only the latest verified public market symbol universe. Never restore
     # unit state databases or shared business outputs into this isolated runner.
     restore_market_universe(ROOT / "data" / "shared_pool")
@@ -440,7 +441,6 @@ def main() -> int:
     market_version_audit = market_fact_version_audit(receipts, market)
     source_time_audit = source_time_audit_summary(market, len(rows))
     u09_bar_audit = u09_shared_bar_fact_audit(by_id.get("u09_candidate_t") or {}, market)
-    expected = set(UNITS) - PRIVATE
     seen = set(by_id)
     missing = sorted(expected - seen)
     unexpected = sorted(seen - expected)
