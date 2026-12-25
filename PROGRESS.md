@@ -1118,3 +1118,12 @@
 - PR #114已合并，merge `1777fd78a565d1d2b9c95dfa98ebc8154b29cfef`。
 - 精确功能HEAD `ef3372f856fb7e7d563d046ea40f8dc835e2b517`，Run `51820808272` / Job `160207079493` SUCCESS，201 tests / OK。
 - 仅完成代码/测试层；U23真实normal回读、U24真实U14历史K线覆盖率、U25跨月成熟样本仍待运行证据；不自动调权，不构成中央门禁。
+
+
+## 2026-12-26｜公共共享池lifecycle box真实发布路径递归净化（PR #115刷新候选）
+- 旧PR #94只新增`public_boxes()` helper，未接入`core.unit.UnitBase.run()`实际调用的`core.pool.publish()`；此前测试只测helper，不能证明latest/events写盘已净化。
+- PR #115已刷新到最新main `a73662a9203a57a8eaf1cb517843c8038db88104`，在canonical publish边界调用`safe_public_payload()`。
+- `recommend/candidate/watch/pending`四类生命周期箱按字段/嵌套白名单过滤；非box公共摘要也按递归键白名单过滤；未知顶层字段/嵌套对象不写入；保留U23-U25复盘字段、U28的discovery_path/recommendation_scope。
+- U08 Position-T明确禁止写入shared_pool，但不影响U08自身运行/私有SQLite；NaN/Infinity拒绝，JSON序列化使用`allow_nan=False`。
+- 新增端到端测试：真实调用pool.publish后回读latest.json/events.jsonl；并覆盖嵌套private_position/token/raw_payload、U08排除、U23-U25字段保留、NaN/Infinity。
+- 验证：功能/测试HEAD `e38a19159d4138c65b90dd73078a412327963791`，Run `51822756648` / Job `160213292244` SUCCESS，208 tests / OK；之后仅同步文档。PR #115待合并；PR #94旧helper-only分支与PR #116已关闭刷新分支不作为合并候选。

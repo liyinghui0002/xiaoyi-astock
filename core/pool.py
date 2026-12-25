@@ -12,6 +12,8 @@
 from __future__ import annotations
 
 import json
+import math
+import re
 import threading
 from typing import Any
 
@@ -19,16 +21,127 @@ from .clock import now_iso, today_str
 from .config import POOL, POOL_TEST
 
 _wlock = threading.Lock()
+_DROP = object()
+
+_PUBLIC_BOX_NAMES = {"recommend", "candidate", "watch", "pending"}
+_PUBLIC_ITEM_FIELDS = {
+    "symbol", "name", "score", "reason", "evidence", "source_ids", "pick_date",
+    "source_timestamp", "risks", "invalid_conditions", "discovery_path", "recommendation_scope",
+}
+_PUBLIC_EVIDENCE_FIELDS = {
+    "boards", "board", "board_chg", "leader_ref", "change_pct", "amount",
+    "turnover", "nmc_yi", "price", "fact_ref", "kline", "hist_gain_pct",
+    "hist_high", "catalyst", "amplitude_pct", "name_hint", "rumor_note",
+    "omitted_by_others", "why_missed", "pick_date", "market_stage", "market_regime",
+    "sector_index_symbol", "sector_benchmark_symbol",
+}
+_PUBLIC_FACT_REF_FIELDS = {"kind", "data_date", "collected_at", "source_timestamp"}
+_PUBLIC_KLINE_FIELDS = {
+    "ret5", "ret20", "ret60", "from_high60_pct", "vol_ratio5_20",
+    "consec_limit_up", "zt_count_10", "above_ma20", "above_ma60",
+    "breakout20", "range20_pct", "volatility20", "smoothness", "up_days_20",
+}
+_MAX_TEXT = 500
+_MAX_LIST = 30
+
+
 
 
 def _pool(mode: str):
     return POOL if mode == "normal" else POOL_TEST
 
 
+def _safe_scalar(value: Any):
+    if isinstance(value, float) and not math.isfinite(value):
+        return _DROP
+    if value is None or isinstance(value, (bool, int, float)):
+        return value
+    if isinstance(value, str):
+        return value[:_MAX_TEXT]
+    return _DROP
+
+
+def _safe_string_list(value: Any) -> list[str]:
+    if not isinstance(value, (list, tuple)):
+        return []
+    return [item[:_MAX_TEXT] for item in value[:_MAX_LIST]
+            if isinstance(item, str) and item.strip()]
+
+
+def _safe_nested(value: Any, allowed: set[str]) -> dict[str, Any]:
+    if not isinstance(value, dict):
+        return {}
+    out = {}
+    for key in allowed:
+        if key not in value:
+            continue
+        safe = _safe_scalar(value[key])
+        if safe is not _DROP:
+            out[key] = safe
+    return out
+
+
+def _safe_evidence(value: Any) -> dict[str, Any]:
+    if not isinstance(value, dict):
+        return {}
+    out: dict[str, Any] = {}
+    for key in _PUBLIC_EVIDENCE_FIELDS:
+        if key not in value:
+            continue
+        item = value[key]
+        if key == "fact_ref":
+            safe = _safe_nested(item, _PUBLIC_FACT_REF_FIELDS)
+            if safe:
+                out[key] = safe
+        elif key == "kline":
+            safe = _safe_nested(item, _PUBLIC_KLINE_FIELDS)
+            if safe:
+                out[key] = safe
+        elif key == "boards":
+            out[key] = _safe_string_list(item)
+        else:
+            safe = _safe_scalar(item)
+            if safe is not _DROP:
+                out[key] = safe
+    return out
+
+
+def _safe_public_item(item: Any) -> dict[str, Any] | None:
+    if not isinstance(item, dict):
+        return None
+    symbol = item.get("symbol")
+    if not isinstance(symbol, str) or not symbol.strip():
+        return None
+    out: dict[str, Any] = {"symbol": symbol[:20]}
+    for key in _PUBLIC_ITEM_FIELDS - {"symbol"}:
+        if key not in item:
+            continue
+        value = item[key]
+        if key == "evidence":
+            out[key] = _safe_evidence(value)
+        elif key in {"source_ids", "risks", "invalid_conditions"}:
+            out[key] = _safe_string_list(value)
+        elif key == "score":
+            safe = _safe_scalar(value)
+            if isinstance(safe, (int, float)) and not isinstance(safe, bool):
+                out[key] = safe
+        else:
+            safe = _safe_scalar(value)
+            if isinstance(safe, str):
+                safe = safe[:_MAX_TEXT]
+            if safe is not _DROP:
+                out[key] = safe
+    return out
+
+
+
 def publish(unit_id: str, payload: dict[str, Any], *, mode: str = "normal",
             rule_version: str = "", run_id: str = "") -> bool:
     """发布本单元公开结论。失败返回 False（不抛异常，不阻塞业务）。"""
     try:
+        # U08 contains private Position-T state and must never publish to the shared pool.
+        if unit_id == "u08_position_t":
+            return False
         d = _pool(mode) / "outputs" / unit_id
         with _wlock:
             d.mkdir(parents=True, exist_ok=True)
@@ -38,14 +151,157 @@ def publish(unit_id: str, payload: dict[str, Any], *, mode: str = "normal",
                 "data_date": today_str(),
                 "run_id": run_id,
                 "rule_version": rule_version,
-                "payload": payload,
+                "payload": safe_public_payload(payload),
             }
-            (d / "latest.json").write_text(json.dumps(record, ensure_ascii=False), encoding="utf-8")
+            (d / "latest.json").write_text(json.dumps(record, ensure_ascii=False, allow_nan=False), encoding="utf-8")
             with open(d / "events.jsonl", "a", encoding="utf-8") as f:
-                f.write(json.dumps(record, ensure_ascii=False) + "\n")
+                f.write(json.dumps(record, ensure_ascii=False, allow_nan=False) + "\n")
         return True
     except Exception:  # noqa: BLE001 —— 发布失败不阻塞业务
         return False
+
+
+def public_boxes(boxes: dict[str, list], limit: int = 200) -> dict[str, list[dict[str, Any]]]:
+    """只发布经明确授权的候选/观察摘要；未知容器/字段/嵌套对象默认丢弃。"""
+    out: dict[str, list[dict[str, Any]]] = {}
+    for box, items in (boxes or {}).items():
+        if box not in _PUBLIC_BOX_NAMES or not isinstance(items, (list, tuple)):
+            continue
+        safe_items = []
+        for item in items[:max(0, min(int(limit), 500))]:
+            safe = _safe_public_item(item)
+            if safe is None:
+                continue
+            safe.setdefault("source_ids", [])
+            safe.setdefault("source_timestamp", "missing")
+            safe.setdefault("risks", [])
+            safe.setdefault("invalid_conditions", [])
+            safe_items.append(safe)
+        out[box] = safe_items
+    return out
+
+
+
+_PUBLIC_PAYLOAD_FIELDS = {
+    "kind", "main_lines", "fact_ref", "market_stage", "emotion_phase", "breadth", "score",
+    "top_boards", "symbols", "hot", "high_risk", "target_date", "run_mode", "active",
+    "data_date", "facts", "quality_summary", "tone", "avg_chg_pct", "indices",
+    "offhours_context", "watchlist", "gaps", "phase", "replay", "alerts", "confirmed",
+    "doubted", "signals", "day", "stats", "t_candidate_stats", "research_stats",
+    "box_totals", "confirmed_by_u19", "confirmation_rate", "risk_overlap",
+    "metrics_by_rule_version", "ranking_by_horizon", "case_summaries", "coverage",
+    "picks", "evaluated", "selected", "missing_history", "pending_cases",
+    "unavailable_cases", "horizon_complete_cases", "source_units", "uses_shared_u14_facts_only",
+    "best_unit", "months", "accumulating", "upgrade_ideas", "new_cases", "verified",
+    "library_total", "units", "brief_file", "source_sections", "early_watch",
+    "broad_queue_pending", "note", "units_published", "performance_by_month", "u19_monthly",
+}
+_PUBLIC_NESTED_FIELDS = {
+    "unit_id", "unit", "unit_role", "role", "name", "symbol", "score", "reason",
+    "evidence", "source_ids", "source_timestamp", "pick_date", "risks", "invalid_conditions",
+    "discovery_path", "recommendation_scope", "kind", "data_date", "collected_at",
+    "published_at", "fact_date", "run_id", "rule_version", "status", "source", "source_name", "section", "title", "count", "total", "market_state", "market_phase", "is_trade_day",
+    "quality_status", "market_count_reported", "reconciliation_gap", "missing_sources",
+    "pages_fail", "error_count", "market_stage", "market_regime", "sector_index_symbol",
+    "sector_benchmark_symbol", "main_lines", "emotion_phase", "breadth", "top_boards",
+    "change_pct", "board", "leader_symbol", "category", "event_type", "date", "impact",
+    "mention_count", "trend", "flags", "risk_score", "target_date", "run_mode",
+    "amount", "amount_yi", "price_vs_vwap_pct", "flow_windows", "intraday_flow_rank", "inflow_yi", "outflow_yi", "net_inflow_yi",
+    "chg_pct", "trade_day", "trade_day_status", "indices", "from", "gap_pct", "delta",
+    "vwap_bias", "price", "volume_ratio", "pm_vol_ratio", "chg_since_noon", "signal",
+    "pattern", "facts", "units_published", "stats", "t_candidate_stats", "research_stats",
+    "recommend", "candidate", "watch", "pending", "box_totals", "confirmed", "doubted",
+    "confirmation_rate", "risk_overlap", "runs_today", "baseline_available", "horizons",
+    "samples", "avg_ret_pct", "win_rate", "avg_max_drawdown_pct", "avg_relative_index_ret_pct",
+    "ranking_by_horizon", "metrics_by_rule_version", "case_summaries", "case_key",
+    "case_status", "source_boxes", "outcomes", "target_date", "ret_pct", "max_drawdown_pct",
+    "max_favorable_pct", "break_below_pick_low", "index_ret_pct", "relative_index_ret_pct",
+    "sector_ret_pct", "relative_sector_ret_pct", "sector_status", "available_future_bars",
+    "stock_fact_ref", "knowledge_mode", "months", "span", "units_active", "records",
+    "u24_cases", "mature_cases", "pending_cases", "unavailable_cases", "performance_groups",
+    "u19_months", "accumulating", "version_sample_counts", "error_recurrence",
+    "performance_by_month", "u19_monthly", "upgrade_ideas", "new_cases", "verified",
+    "library_total", "key", "market_stage", "quality_summary", "offhours_context",
+    "watchlist", "gaps", "phase", "replay", "alerts", "signals", "day", "coverage",
+    "picks", "evaluated", "selected", "missing_history", "horizon_complete_cases",
+    "source_units", "uses_shared_u14_facts_only", "best_unit", "brief_file",
+    "source_sections", "early_watch", "broad_queue_pending", "note", "box",
+    "market_all", "indexes", "boards_concept", "market_kline_daily",
+    "ret5", "ret20", "ret60", "from_high60_pct", "vol_ratio5_20", "consec_limit_up",
+    "zt_count_10", "above_ma20", "above_ma60", "breakout20", "range20_pct",
+    "volatility20", "smoothness", "up_days_20", "net_inflow_yi", "inflow_yi",
+    "outflow_yi", "source_timestamp", "published_at", "fact_ref", "kline", "boards",
+}
+_PUBLIC_NESTED_FIELDS.update(_PUBLIC_ITEM_FIELDS | _PUBLIC_EVIDENCE_FIELDS |
+                             _PUBLIC_FACT_REF_FIELDS | _PUBLIC_KLINE_FIELDS)
+_PUBLIC_NESTED_FIELDS.update({
+    "first_seen", "last_seen", "source_status", "source_date", "coverage_pct",
+    "missing_count", "source_count", "first_publish_at", "last_publish_at",
+    "public_history_reconstruction", "source_kind", "window", "inflow", "outflow",
+    "net_inflow", "volume", "turnover_rate", "market_cap_yi", "price_change_pct",
+})
+_PUBLIC_DYNAMIC_MAP_FIELDS = {
+    "facts", "version_sample_counts", "records_per_month", "box_counts", "flow_windows",
+    "outcomes", "horizons", "ranking_by_horizon", "horizon_complete_cases",
+}
+
+
+def _dynamic_public_key(parent_key: str, key: str) -> bool:
+    if parent_key in {"outcomes", "horizons", "ranking_by_horizon", "horizon_complete_cases"}:
+        return key in {"3", "5", "10", "20", "60"}
+    if parent_key == "flow_windows":
+        return key in {"1m", "5m", "15m", "30m", "60m", "1d", "5d", "intraday", "daily"}
+    if parent_key == "facts":
+        return key in {"market_all", "indexes", "boards_concept", "market_kline_daily"} or key.startswith("market_kline_daily_")
+    if parent_key == "version_sample_counts":
+        return bool(re.fullmatch(r"u\d{2}_[a-z0-9_]+@[-A-Za-z0-9_.]+", key))
+    if parent_key == "records_per_month":
+        return bool(re.fullmatch(r"\d{4}-\d{2}", key))
+    if parent_key == "box_counts":
+        return bool(re.fullmatch(r"\d{4}-\d{2}:u\d{2}_[a-z0-9_]+:(recommend|candidate|watch|pending)", key))
+    return False
+
+
+def _safe_public_tree(value: Any, *, parent_key: str = "", depth: int = 0):
+    if depth > 6:
+        return _DROP
+    if isinstance(value, dict):
+        out = {}
+        for key, item in list(value.items())[:100]:
+            if not isinstance(key, str) or len(key) > 80:
+                continue
+            if key not in _PUBLIC_NESTED_FIELDS and not _dynamic_public_key(parent_key, key):
+                continue
+            safe = _safe_public_tree(item, parent_key=key, depth=depth + 1)
+            if safe is not _DROP:
+                out[key] = safe
+        return out
+    if isinstance(value, (list, tuple)):
+        out = []
+        for item in value[:200]:
+            safe = _safe_public_tree(item, parent_key=parent_key, depth=depth + 1)
+            if safe is not _DROP:
+                out.append(safe)
+        return out
+    return _safe_scalar(value)
+
+
+def safe_public_payload(payload: dict[str, Any]) -> dict[str, Any]:
+    """Filter top-level publication fields and recursively allowlist known public summaries."""
+    if not isinstance(payload, dict):
+        return {}
+    out: dict[str, Any] = {}
+    for key, value in payload.items():
+        if key in _PUBLIC_BOX_NAMES:
+            out.update(public_boxes({key: value}))
+        elif key in _PUBLIC_PAYLOAD_FIELDS:
+            if key == "fact_ref":
+                safe = _safe_nested(value, _PUBLIC_FACT_REF_FIELDS)
+            else:
+                safe = _safe_public_tree(value, parent_key=key)
+            if safe is not _DROP:
+                out[key] = safe
+    return out
 
 
 def read_output(unit_id: str, mode: str = "normal") -> dict[str, Any] | None:
