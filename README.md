@@ -270,3 +270,8 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 
 ### 本轮多线任务认领台账
 - Draft PR #100同步AGENTS/PROGRESS/ERRORS/README/self_learning五个文件，记录Issue #74认领、PR证据、E-114/E-115/E-116与安全整合顺序；尚未合并。
+
+
+### 2026-12-25 afterhours生产输出链后续回读
+- runtime-data上U14/U22/U23/U26/U27均有同日输出；U14市场事实为partial，U27仍显示U12旧日期来源为unknown。完整证据与五个run_id见E-117和并行任务台账。
+- 现行afterhours完成门禁会因partial/unknown/stale输入阻止组级完成。PR #101正在修复“输出交付完成”与“来源质量警告”混为一谈的问题；CI/生产部署状态分别记录。
