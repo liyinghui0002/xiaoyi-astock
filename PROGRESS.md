@@ -65,7 +65,7 @@
 | U24 | u24_weekly_eval | 每周策略效果评估 | ✅ v2基座完成；PR #66增强待整合 | 按pick_date对齐3/5/10/20/60日效果候选；样本不足不作版本结论 |
 | U25 | u25_monthly_review | 每月复盘与升级研究 | ✅ v2基座完成；PR #66增强待整合 | 规则版本/错误复发分析候选；不自动调权或改策略 |
 | U26 | u26_self_learning | 自我学习与案例知识 | ✅ v2基座完成；PR #77已合并（96项追平后CI通过）；正式cases.jsonl跨workflow生产回读待验 | cases.jsonl跨workflow持久化与多状态生命周期候选；正式生产案例恢复仍待验收 |
-| U27 | u27_notify | 推荐展示与用户通知 | ✅ v2简报完成；PR #67通知outbox待审查/整合 | 默认关闭；未配置Secret、未批准测试前不真实外发；送达须独立回执 |
+| U27 | u27_notify | 推荐展示与用户通知 | 🧪 v2简报已运行；陈旧/未知来源分区展示候选待CI | 仅把stale_input=true/unknown来源分区展示并计数，不删除结论、不改评分/阈值；PR #67通知outbox仍默认关闭 |
 | U28 | u28_pre_layout | 低位反复异动与资金预布局观察 | 🧪 独立研究观察（自动入口已启用） | Top80+全市场快照事件队列；独立watch观察箱、candidate中间层、recommend优先复核箱；推荐默认阈值62且非买入信号；本轮新增代码与测试已由PR #37 Actions Run 51193429043验证成功（unit-tests job success）；PR #37已于2026-12-23合并main（squash `bd8abb5f8f6e4a0f39440856b64022f243cc6ba9`）；CI通过，生产真实观察及跨workflow SQLite回读仍待验收；工作日10:25独立cron/watchdog/dispatch已合入main；等待首次生产schedule回执及跨workflow状态回读 |
 
 ## 四、v2 相比 v1（repo/astock）的关键修复
@@ -913,3 +913,10 @@
 - 首次业务发现本身处于`raw`箱时，旧逻辑会先插入raw，再重复插入同一唯一键；数据库实际保留首次事件，但函数返回第二次插入的None，导致`written.total`少计。
 - 最小修复为首次raw写入后直接返回事件ID；重复raw仍不重复写入。新增两项回归测试，覆盖首次写入计数和重复抑制。
 - 不改评分、策略、生产调度、runtime-data或U08私有数据。验证状态以PR #85精确HEAD的Actions回执为准。
+
+## 2026-12-25 21:18｜U27陈旧来源分区展示候选
+
+- 当前main已能逐来源输出published_at/data_date/fact_date/run_id/stale_input，但新鲜与陈旧/未知来源仍处于同一简报流中。
+- 新分支 `gpt/u27-stale-source-separation-20261225` 将fresh来源放入“当日有效来源”，将stale/unknown来源放入“陈旧/未知来源（仅供参考，不作为当日有效推荐）”，并在coverage中增加fresh_units/stale_units/unknown_units。
+- 新增 `tests/test_u27_stale_source_separation.py`，覆盖fresh/stale/unknown三种来源；已把测试路径加入test-pre-layout workflow。CI尚未取得Run/Job回执，状态为CODE_WRITTEN/CI_PENDING，不是已验证或已合并。
+- 不改变各单元输出、评分、阈值、候选结果和通知；U08私有数据不参与。
