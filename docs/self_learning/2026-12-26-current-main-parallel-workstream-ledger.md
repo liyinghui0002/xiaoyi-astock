@@ -150,3 +150,32 @@
 - PR #96的`--group all` normal拒绝保护已加入；临时live-observation workflow checkout改为`github.ref_name`，使用workflow自身代码；live smoke只运行test模式、POOL_TEST、排除U08，普通闭市测试不依赖它。
 - PR #89/#96仍保持原Open，待PR #122 CI成功并审查后再关闭为superseded；PR #111保留为未批准cron候选，不合并。
 - PR #121修复calendar watcher import路径：244 tests CI成功，PR仍Open；代码/测试回执与后续文档同步分开记录。
+
+
+## 2026-12-26｜全小艺模式断点续接增量（当前会话）
+
+### 重新确认的任务认领
+- 跨仓canonical claim：`gpt-xiaoyi-full-parallel-resume-20261226-2213z`；owner/executor=GPT；ai-cloud-workstation `governance/active-task-index.json`在22:26Z快照中记录该claim有效至00:13Z。后续继续操作前仍需重新核对租期和写入scope。
+- 当前唯一小艺业务源码主仓：`liyinghui0002/xiaoyi-astock`；本轮main基线：`60fad9ab91aa405b1891e1dc9e2535cefdc8caed`。控制仓、实际Runner和runtime-data位置继续按`docs/cross-repository-architecture.md`逐项识别，不凭仓库名推断。
+
+### 并行线更新
+| 线 | 最新证据 | 当前状态/下一步 |
+|---|---|---|
+| Calendar watcher入口 | PR #121 HEAD `cc6b877a8c52e36e863a47bbe6a1df835609d588`；Run `51856734799` / Job `160322035822`；244/244 SUCCESS，直接脚本入口测试通过 | PR Open未合并；合并后等待自然schedule验证真实交易所站点访问 |
+| Watchdog + optional live smoke | PR #122基于main `60fad9ab91aa405b1891e1dc9e2535cefdc8caed`；分组回执完整性、U14 best-effort顺序、`--group all` test-only、POOL_TEST隔离；明确不含15:45 cron | PR唯一整合分支；旧#89/#96不再单独扩展，待#122审查/合并后再关闭superseded |
+| Live-smoke restore callee隔离 | 代码/测试HEAD `fdbad355c835b75752233323fd07ba96b172f3a7`；Run `51857464180` / Job `160324404304`；261/261 SUCCESS，显式生产路径与POOL_TEST/POOL别名两项负例通过 | 其后新增CLI显式生产路径拒绝测试，代码/测试HEAD `6bc404c0d68949c23de6185ab731d17e2d2ffcae`；最新HEAD CI待回执，不继承旧261/261 |
+| G1/G2治理观测 | PR #120已合入；manifest 28 units、0 errors、19 warnings；观察步骤continue-on-error | 不重复推进旧PR #110；G3生产消费事实回执仍待独立审计 |
+| U27通知 | PR #67保留default-off；尚缺统一通知窗口保护的已验收实现 | 仅可继续做不启用外发的代码/测试；不设置Secret、不启用worker/provider、不改收件范围，生产发送需Owner单独批准 |
+| 15:45 afterhours cron | PR #111候选 | 未获Owner单独批准，不合并、不启用、不以外部workflow_dispatch替代 |
+
+### 本轮新发现与修复
+- E-125：watchdog组级done不等于组内每个预期单元都有有效终态回执；PR #122按单元回执核验，partial作为质量警告终态，缺失/failed重试。
+- E-126：calendar watcher直接执行脚本时`sys.path[0]`指向`ci/`，导致找不到`core`；PR #121在脚本入口加入仓库根目录，244 tests验证。
+- E-127：`restore_market_universe(target_pool)`原先只靠默认`POOL_TEST`和调用方传参，没有在callee强制隔离；现在强制`POOL_TEST != POOL`且目标路径必须解析后严格等于`POOL_TEST`。发现的是接口可被误用的风险，没有证据表明生产池曾被该函数写入。
+- E-127测试扩展：显式传入生产池拒绝、POOL_TEST误配置为生产POOL拒绝、CLI传入生产路径时在git fetch前拒绝；最新CLI负例已写入候选，等待最新HEAD CI。
+
+### 同步与验收边界
+- 已同步PR #122分支的`AGENTS.md`、`ERRORS.md`、`PROGRESS.md`、`README.md`、`docs/blueprint.md`及本台账；错误档案新编号E-125/E-126/E-127。
+- 当前PR #122最新分支HEAD以GitHub回读为准；截至本条写入前，PR基于main 38 ahead / 0 behind，尚未合并。
+- 不改生产cron、Secret、Runner权限、通知配置、策略参数、交易决策或U08私有数据；未执行真实行情烟测；PR #121/#122均未合并。
+- 沙箱/单元测试通过只证明精确候选HEAD；calendar watcher真实自然schedule、live smoke真实市场源质量、生产runtime-data自然回读仍分别独立验收。
