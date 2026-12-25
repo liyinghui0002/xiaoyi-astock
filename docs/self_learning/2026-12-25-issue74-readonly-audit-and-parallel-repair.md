@@ -430,3 +430,13 @@ U26 latest输出仍有15个案例统计，但正式`data/units/u26_learning/case
 ## 2026-12-25 19:02 +08｜T4真实失败receipt与结构化异常对照
 
 runtime-data的16:53 U14失败receipt当前main只提供error文本/traceback，没有独立`error_type/error_frame/cleanup_error_type/cleanup_error_frame`字段。#79候选`core/unit.py`增加异常类型、首个应用栈帧及cleanup异常保留，并已有constructor/close/primary+cleanup双异常测试（83 tests CI通过）。此为机器可读诊断增强，不把失败改为success；合并后需用真实失败receipt回验。
+
+
+## 2026-12-25 19:07 +08｜19:07自然watchdog首轮回读
+
+- 19:07:02 +08查询GitHub Actions `event=schedule` 最新5条Run，最新仍为Run `51761559724`（17:16 +08，实际group=prelayout/U28）；截至本次查询未返回19:07新Run。该结果只表示当前API回读时尚未观察到新Run，不推断调度根因，也不把尚未出现的Run判为失败。
+- runtime-data HEAD仍为 `930048a99ba263db0087b4a24e10429717968d7f`（17:18 snapshot）。U26目录经GitHub contents API回读仅有 `state.sqlite`，正式 `cases.jsonl`仍不存在；因此T1生产生成/保存/下一独立workflow restore仍WAITING_RECEIPT/NOT_TESTABLE。
+- PR #75–#79仍Open、未合并、mergeable=true。精确当前HEAD：#75 `998d73b0d20fee2a8829504347c1816b3ae7ace9`；#76 `8ed7fbd08d8e2adbb924606fb374383a910bdef6`；#77 `31cdf2481378c2fe67e2b9ae6c8a981835bb8fbf`；#78 `5774663b33c50f2f71fb90dbdf642e03a1d7ab72`；#79 `b5c25410491ae70e03e0c6e0407be3e704ed5c08`。
+- 当前HEAD检查：#76/#77/#78/#79 unit-tests均completed/success（分别80/68/89/83 tests）；#75当前HEAD未发现check-run。Review API：#75无Review；#76–#79只有作者本人COMMENTED，无独立APPROVED。候选CI通过不代表生产上线。
+- 19:07预约任务已提前于19:02完成并显示finished/disabled，不能再视为待执行；第二段19:27只读复核仍active，next=19:27 +08。保持不手动dispatch/rerun/cancel、不合并、不改生产配置、不访问U08。
+- 当前处理：T1/T3继续等自然afterhours及业务receipt；T2真实VWAP异常和T4结构化错误候选均已通过当前HEAD CI但待审查/上线；T5文档同步在本分支持续更新。等待不阻塞其他独立工作。
