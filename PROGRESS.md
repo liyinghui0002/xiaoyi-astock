@@ -1520,7 +1520,7 @@ runtime-data的16:53 U14失败receipt当前main只提供error文本/traceback，
 | T2 U13资金事实/VWAP/单位质量 | #78候选精确HEAD含跨provider/amount_unit混合拒绝与未知单位负例；腾讯成交量×100股仅有两只沪市样本支持，其他板块未验证 | 候选测试通过；全市场单位契约UNKNOWN |
 | T3 来源异常隔离/afterhours | #76候选CI通过；自然schedule最新仍Run 51761559724（prelayout/U28），没有19:27后新Run或当日afterhours组日志 | 代码候选通过；生产验收WAITING，根因UNKNOWN |
 | T4 G3事实身份/消费血缘/错误回执 | #79候选精确HEAD含constructor/close异常及primary+cleanup双异常测试；unit-tests success | 候选代码测试通过；独立Review/生产验证待完成 |
-| T5 文档/错误档案/学习同步 | README、PROGRESS与本学习文档已追加19:30复核记录并回读；PR #75 HEAD fbd83a96e495576ad6a184bccd54cdc252695562 | 文档同步已写入候选分支，未合并 |
+| T5 文档/错误档案/学习同步 | README、PROGRESS与本学习文档已追加19:30复核记录并回读；PR #75仍Open/未合并，文档同步提交后HEAD继续前进，精确SHA以GitHub实时PR页为准 | 文档同步已写入候选分支，未合并 |
 
 - 19:27预约自动化仍active但无last_run/latest_result；不可把计划卡片当作回执。
 - #76–#79均Open/未合并，精确HEAD unit-tests success；#75 Open/未合并且当前HEAD无check-run。Review API未见独立APPROVED。
