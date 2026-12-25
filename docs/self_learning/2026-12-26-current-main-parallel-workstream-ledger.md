@@ -142,3 +142,11 @@
 - PR #110旧候选已关闭未合并；只读manifest/summary与跨14交易日账本由main commit `14e2a9e3857bafe05b1dcbced018058e3ee70edf`纳入。
 - 功能/测试HEAD `eba10d975498c54f98a4a8c686f904005e0db26e` Run `51826455677` / Job `160225050842` SUCCESS，243 tests / OK；另一次Run `51826484457`亦SUCCESS。
 - manifest audit和scheduled-run summary步骤均continue-on-error；不改变现有cron、不增加Runner权限、不阻断业务；只上传净化后的governance-observation artifact。
+
+
+## 2026-12-26 22:30Z｜Watchdog/live smoke合并整合候选
+- 新整合分支 `gpt/watchdog-live-smoke-refresh-20261226` 基于当前main `60fad9ab91aa405b1891e1dc9e2535cefdc8caed`，将PR #89的分组回执完整性/U14优先顺序与PR #96的可选live smoke/POOL_TEST隔离合并为单一工作流。
+- 明确剔除PR #89/#111的15:45生产cron；不改scheduled-run.yml cron，不更改Secret/Runner权限/策略参数。
+- PR #96的`--group all` normal拒绝保护已加入；临时live-observation workflow checkout改为`github.ref_name`，使用workflow自身代码；live smoke只运行test模式、POOL_TEST、排除U08，普通闭市测试不依赖它。
+- PR #89/#96仍保持原Open，待PR #122 CI成功并审查后再关闭为superseded；PR #111保留为未批准cron候选，不合并。
+- PR #121修复calendar watcher import路径：244 tests CI成功，PR仍Open；代码/测试回执与后续文档同步分开记录。
