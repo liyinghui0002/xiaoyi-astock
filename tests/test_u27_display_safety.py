@@ -76,6 +76,16 @@ class U27DisplaySafetyTests(unittest.TestCase):
             self.assertTrue((Path(tmp) / "reports" / "daily_brief_2026-12-24.md").is_file())
             enqueue.assert_not_called()
 
+    def test_open_market_window_enqueues_fresh_events(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch("units.u27_display.enqueue_fresh_events",
+                       return_value={"status": "queued", "event_count": 1}) as enqueue, \
+                 patch("units.u27_display.is_market_notification_window", return_value=True), \
+                 patch.dict(os.environ, {"U27_NOTIFICATIONS_ENABLED": "true"}):
+                result = self._run(tmp)
+            self.assertEqual(result["coverage"]["notification"]["status"], "queued")
+            enqueue.assert_called_once()
+
     def test_quiet_window_skips_queue_but_still_generates_intraday_brief(self):
         with tempfile.TemporaryDirectory() as tmp:
             with patch("units.u27_display.enqueue_fresh_events",
