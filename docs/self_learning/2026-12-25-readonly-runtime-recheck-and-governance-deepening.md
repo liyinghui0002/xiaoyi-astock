@@ -139,3 +139,13 @@ main ci/run_group.py catchup_plan()明确auction补跑窗口为09:20–09:40。0
 - 分窗口判定：08:40 premarket未见有效当日业务组receipt，不能判通过；09:20 auction窗口（09:20–09:40）已错过，未见竞价receipt，09:47 watchdog也不会补历史auction；09:35 intraday未见当日receipt，09:47 watchdog预期run本身缺失，当前没有catchup_plan实际运行结果可确认。不得把schedule/job success当业务完成。
 - 下一合法观察点：按main现有catchup窗口规则，10:07 watchdog若真实触发，可评估补跑premarket（08:40–12:00）与符合75分钟节流的intraday（09:35–14:30）；auction不回补。10:15起daily进入补跑窗口，10:25起prelayout进入窗口。以上是代码窗口推导，不代表已排队或已执行。
 - 本次只读；未手动dispatch、未重试、未修改cron/策略/Secret/真实通知，未访问U08私有持仓。独立任务继续，不因09:47窗口缺失而阻塞。
+
+
+## 2026-12-25 10:08｜预约回执：10:07调度缺失与维修PR日志验收
+
+- 重新查询main对应schedule事件：今日仍仅见08:32 Run 51694664167；09:47及10:07附近均未发现新的schedule/watchdog Run。10:07查询为空，没有Job/steps/logs，也没有业务组receipt；不得把“未出现”写成watchdog skipped，更不能写成业务成功。
+- runtime-data HEAD仍为 769e6d55047dab81341ed9ae191dac752c446434，未出现10:07新快照或业务回执。08:32 watchdog的已知状态仍是job success、业务status skipped、catchup_plan=[]、receipts=[]，只证明兜底流程执行后判定无需补跑。
+- #76–#79精确HEAD日志复核：#76 Run 51703689385 / Job 159830903371，70 tests OK；#77 Run 51703701847 / Job 159830944349，60 tests OK；#78 Run 51703713168 / Job 159830980524，75 tests OK；#79 Run 51703724132 / Job 159831017319，60 tests OK。各自测试步骤成功，日志均有Ran N tests/OK。
+- 四条PR均基于当前main d144bfd71369099460d3bd0bdf15070fc773aac2，0 behind、mergeable=true、Open/未合并，正式独立Review=0。CI成功仍是候选分支验证，不是main生产验收。
+- #76 afterhours仍未绑定receipt.run_id与latest.run_id，也未逐章节输出简报来源及published_at/data_date/fact_date/stale_input；其当前patch仅做同日data_date、brief非空和路径安全检查。#79共用helper也含此缺口。D2继续未闭合。
+- 处理边界：未合并、未触发生产补跑、未改cron/策略/Secret/通知，未访问U08私有数据。等待10:07回执未阻塞其余CI日志与文档同步工作。
