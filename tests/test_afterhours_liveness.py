@@ -11,7 +11,9 @@ from ci import run_group
 
 SH = timezone(timedelta(hours=8))
 TODAY = "2026-12-24"
+PRODUCER = "u14_market_feed"
 UNITS = ("u22_close_archive", "u23_daily_review", "u26_learning", "u27_display")
+GROUP_UNITS = (PRODUCER, *UNITS)
 
 
 class AfterhoursLivenessTests(unittest.TestCase):
@@ -28,12 +30,17 @@ class AfterhoursLivenessTests(unittest.TestCase):
                       source_run_id="run-u11"):
         source_data_date = source_data_date or data_date
         source_published_at = f"{source_data_date}T15:00:00+08:00"
-        for uid in UNITS:
+        for uid in GROUP_UNITS:
             folder = self.root / "data" / "shared_pool" / "outputs" / uid
             folder.mkdir(parents=True, exist_ok=True)
             payload = {"unit_id": uid, "published_at": f"{data_date}T16:00:00+08:00",
                        "data_date": data_date, "run_id": f"run-{uid}",
                        "payload": {"day": data_date}}
+            if uid == PRODUCER:
+                payload["payload"] = {
+                    "data_date": data_date,
+                    "facts": {"market_all": {"data_date": data_date, "quality_status": "ok"}},
+                }
             if uid == "u27_display":
                 payload["payload"]["brief_file"] = "reports/daily_brief_test.md"
                 payload["payload"]["source_sections"] = [{
@@ -60,27 +67,48 @@ class AfterhoursLivenessTests(unittest.TestCase):
         )
 
     def receipt(self, *, mode="normal", statuses=None):
-        statuses = statuses or {uid: "success" for uid in UNITS}
+        statuses = statuses or {uid: "success" for uid in GROUP_UNITS}
         return {
             "group": "afterhours", "mode": mode,
             "receipts": [{"unit_id": uid, "run_id": f"run-{uid}",
-                          "status": statuses.get(uid, "success")} for uid in UNITS],
+                          "status": statuses.get(uid, "success")} for uid in GROUP_UNITS],
         }
 
     def test_all_four_successful_same_day_outputs_complete_afterhours(self):
         self.write_outputs()
         self.assertTrue(run_group._afterhours_observation_complete(self.receipt(), TODAY))
 
+    def test_u14_producer_must_succeed_even_when_all_consumers_are_fresh(self):
+        self.write_outputs()
+        self.assertFalse(run_group._afterhours_observation_complete(
+            self.receipt(statuses={"u14_market_feed": "failed"}), TODAY))
+
+    def test_u14_producer_latest_must_match_receipt_and_today_fact(self):
+        self.write_outputs()
+        latest = self.root / "data" / "shared_pool" / "outputs" / "u14_market_feed" / "latest.json"
+        payload = json.loads(latest.read_text(encoding="utf-8"))
+        payload["payload"]["facts"]["market_all"]["data_date"] = "2026-12-23"
+        latest.write_text(json.dumps(payload), encoding="utf-8")
+        self.assertFalse(run_group._afterhours_observation_complete(self.receipt(), TODAY))
+
+    def test_u14_malformed_fact_reference_shape_keeps_afterhours_incomplete(self):
+        self.write_outputs()
+        latest = self.root / "data" / "shared_pool" / "outputs" / "u14_market_feed" / "latest.json"
+        payload = json.loads(latest.read_text(encoding="utf-8"))
+        payload["payload"]["facts"] = ["not-an-object"]
+        latest.write_text(json.dumps(payload), encoding="utf-8")
+        self.assertFalse(run_group._afterhours_observation_complete(self.receipt(), TODAY))
+
     def test_receipt_run_id_must_match_latest_output_run_id(self):
         self.write_outputs()
         summary = self.receipt()
-        summary["receipts"][0]["run_id"] = "old-run"
+        next(r for r in summary["receipts"] if r["unit_id"] == "u22_close_archive")["run_id"] = "old-run"
         self.assertFalse(run_group._afterhours_observation_complete(summary, TODAY))
 
     def test_missing_receipt_run_id_keeps_afterhours_incomplete(self):
         self.write_outputs()
         summary = self.receipt()
-        del summary["receipts"][0]["run_id"]
+        del next(r for r in summary["receipts"] if r["unit_id"] == "u22_close_archive")["run_id"]
         self.assertFalse(run_group._afterhours_observation_complete(summary, TODAY))
 
     def test_u27_brief_requires_per_section_source_freshness_metadata(self):
