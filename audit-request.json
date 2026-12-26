@@ -11,5 +11,6 @@
   ],
   "watchdog_tolerance_minutes": 10,
   "required_catchup_group_when_missing": "prelayout",
-  "purpose": "Read-only audit for the latest A-share session 2026-12-25. This workflow reads only U28 state and public group receipts; it does not write runtime-data."
+  "purpose": "Read-only audit for the latest A-share session 2026-12-25. T1 requires an actual broad baseline-ready row; this workflow reads only U28 state and public group receipts and does not write runtime-data.",
+  "minimum_broad_baseline_ready_count": 1
 }

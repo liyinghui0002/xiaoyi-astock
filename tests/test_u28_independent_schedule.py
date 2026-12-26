@@ -95,6 +95,14 @@ class U28IndependentScheduleTests(unittest.TestCase):
             self.assertFalse((staging / "data/units/u08_position_t/state.sqlite").exists())
 
 
+    def test_t1_readiness_requires_at_least_one_broad_baseline_ready(self):
+        from scripts import audit_u28_runtime_db as audit
+        self.assertFalse(audit._broad_baseline_ready({"broad_baseline_ready_count": 0}, 1))
+        self.assertFalse(audit._broad_baseline_ready({"broad_baseline_ready_count": None}, 1))
+        self.assertTrue(audit._broad_baseline_ready({"broad_baseline_ready_count": 1}, 1))
+        self.assertTrue(audit._broad_baseline_ready({"broad_baseline_ready_count": 3}, 2))
+
+
 if __name__ == "__main__":
     unittest.main()
 

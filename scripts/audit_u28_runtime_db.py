@@ -57,6 +57,13 @@ def _match_sqlite_run(rows: list[Any], unit_receipt: dict[str, Any],
     return None
 
 
+def _broad_baseline_ready(coverage: dict[str, Any], minimum: int) -> bool:
+    try:
+        return int((coverage or {}).get("broad_baseline_ready_count") or 0) >= int(minimum)
+    except (TypeError, ValueError):
+        return False
+
+
 def _watchdog_window_check(expected_date: str, expected_time: str,
                            receipts: list[dict[str, Any]],
                            tolerance: timedelta) -> dict[str, Any]:
@@ -105,6 +112,7 @@ def main() -> int:
     request = json.loads(Path(args.request).read_text(encoding="utf-8"))
     expected_date = str(request["expected_date"])
     minimum_rows = int(request.get("minimum_broad_snapshot_rows_written", 1))
+    minimum_baseline = int(request.get("minimum_broad_baseline_ready_count", 1))
     required_catchup_group = str(request.get("required_catchup_group_when_missing", "prelayout"))
     result = {
         "unit_id": UNIT, "expected_date": expected_date, "runtime_ref": args.runtime_ref,
@@ -225,6 +233,7 @@ def main() -> int:
                                 and receipt and receipt[3].get("status") == "success"),
             "same_day_fact_date": fact_date == expected_date,
             "broad_snapshot_rows_written_positive": rows_written >= minimum_rows,
+            "broad_baseline_ready_count_positive": _broad_baseline_ready(coverage, minimum_baseline),
             "sqlite_row_matches_receipt": bool(
                 matched and receipt and matched["run_id"] == receipt[3].get("run_id")
             ),
