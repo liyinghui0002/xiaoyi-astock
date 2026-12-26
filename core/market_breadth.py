@@ -29,6 +29,19 @@ def _code(value: Any) -> str:
     return text
 
 
+def _valid_source_datetime(value: Any) -> bool:
+    """A source timestamp is known only when a full calendar datetime parses."""
+    text = str(value if value is not None else "").strip()
+    if len(text) < 19 or text[10:11] not in (" ", "T"):
+        return False
+    normalized = text[:-1] + "+00:00" if text.endswith("Z") else text
+    try:
+        datetime.fromisoformat(normalized)
+    except ValueError:
+        return False
+    return True
+
+
 def _date(value: Any) -> str:
     text = str(value or "")
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
@@ -164,7 +177,7 @@ def build_market_breadth(
         "source": "eastmoney_limit_up_pool",
     }
 
-    source_time_known = bool(market_source_timestamp and market_source_timestamp != "missing")
+    source_time_known = _valid_source_datetime(market_source_timestamp)
     quality_status = "partial" if valid_quotes else "insufficient_data"
     quality = {
         "status": quality_status,
