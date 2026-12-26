@@ -85,6 +85,27 @@ class U13FundFlowWindowTests(unittest.TestCase):
         self.assertEqual(result["rejected"]["missing_provider_contract"], 3)
         self.assertEqual(result["windows"]["3"]["status"], "insufficient_data")
 
+    def test_malformed_data_date_is_rejected_without_truncating_suffix(self):
+        data = rows(3)
+        expected_days = [row["data_date"] for row in data]
+        data[1]["data_date"] = data[1]["data_date"] + "suffix"
+        result = aggregate_fund_flow_windows(
+            data, "2024-08-20T23:59:59+08:00",
+            expected_trading_days=expected_days)
+        self.assertEqual(result["rejected"]["invalid_data_date"], 1)
+        self.assertEqual(result["eligible_trading_days"], 2)
+        self.assertEqual(result["windows"]["3"]["status"], "insufficient_data")
+
+    def test_malformed_expected_calendar_day_fails_closed(self):
+        data = rows(3)
+        expected_days = [row["data_date"] for row in data]
+        expected_days[1] += "suffix"
+        result = aggregate_fund_flow_windows(
+            data, "2024-08-20T23:59:59+08:00",
+            expected_trading_days=expected_days)
+        self.assertEqual(result["windows"]["3"]["status"], "calendar_unavailable")
+        self.assertIsNone(result["windows"]["3"]["net_amount"])
+
     def test_missing_expected_trading_day_keeps_window_incomplete(self):
         data = rows(20)
         expected_days = [row["data_date"] for row in data]
