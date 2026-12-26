@@ -220,6 +220,57 @@ class U13FundFlowWindowTests(unittest.TestCase):
         self.assertIsNone(bias)
         self.assertEqual(status, "invalid_inputs")
 
+    def test_continuity_reports_positive_negative_streaks_and_daily_sequence(self):
+        data = rows(5)
+        signs = [1, 1, 1, -1, -1]
+        for row, sign in zip(data, signs):
+            row["net_amount"] = 100.0 if sign > 0 else -50.0
+        result = aggregate_fund_flow_windows(
+            data, "2024-08-20T23:59:59+08:00", windows=(5,)
+        )
+        window = result["windows"]["5"]
+        continuity = window["continuity"]
+        self.assertEqual(window["direction"], "net_inflow")
+        self.assertEqual(continuity["longest_positive_streak"], 3)
+        self.assertEqual(continuity["longest_negative_streak"], 2)
+        self.assertEqual(continuity["trailing_negative_streak"], 2)
+        self.assertEqual(continuity["net_direction_trailing_streak"], 0)
+        self.assertEqual(
+            [x["direction"] for x in continuity["daily_direction_sequence"]],
+            ["positive", "positive", "positive", "negative", "negative"],
+        )
+
+    def test_alternating_flow_has_no_multi_day_direction_streak(self):
+        result = aggregate_fund_flow_windows(
+            rows(5), "2024-08-20T23:59:59+08:00", windows=(5,)
+        )
+        continuity = result["windows"]["5"]["continuity"]
+        self.assertEqual(continuity["longest_positive_streak"], 1)
+        self.assertEqual(continuity["longest_negative_streak"], 1)
+
+    def test_non_finite_or_boolean_net_amount_is_rejected(self):
+        for invalid in (True, float("nan"), float("inf"), float("-inf")):
+            data = rows(3)
+            data[1]["net_amount"] = invalid
+            result = aggregate_fund_flow_windows(
+                data, "2024-08-20T23:59:59+08:00", windows=(3,)
+            )
+            self.assertEqual(result["rejected"]["invalid_amounts"], 1)
+            self.assertEqual(result["windows"]["3"]["status"], "insufficient_data")
+
+    def test_non_finite_or_boolean_turnover_is_kept_unknown(self):
+        for invalid in (True, float("nan"), float("inf"), float("-inf")):
+            data = rows(3)
+            data[1]["turnover_amount"] = invalid
+            result = aggregate_fund_flow_windows(
+                data, "2024-08-20T23:59:59+08:00", windows=(3,)
+            )
+            window = result["windows"]["3"]
+            self.assertEqual(window["status"], "complete")
+            self.assertIsNone(window["turnover_amount"])
+            self.assertIsNone(window["net_pct_of_turnover"])
+            self.assertEqual(result["rejected"]["invalid_turnover_amounts"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()
