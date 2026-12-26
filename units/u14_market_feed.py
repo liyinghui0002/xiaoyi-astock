@@ -21,7 +21,7 @@ def _source_date(value: Any) -> str | None:
 
 def _ticktime_format(value: Any) -> str:
     """Classify the provider's raw ticktime without manufacturing a source date."""
-    text = str(value or "").strip()
+    text = str(value if value is not None else "").strip()
     if not text:
         return "missing"
     if len(text) >= 19 and _source_date(text):
@@ -223,10 +223,11 @@ class U14MarketFeed(UnitBase):
         ticktime_examples: dict[str, list[str]] = {key: [] for key in ticktime_format_counts}
         for row in rows:
             raw_ticktime = row.get("ticktime")
+            raw_text = "" if raw_ticktime is None else str(raw_ticktime).strip()
             shape = _ticktime_format(raw_ticktime)
             ticktime_format_counts[shape] += 1
-            if raw_ticktime not in (None, "") and len(ticktime_examples[shape]) < 2:
-                ticktime_examples[shape].append(str(raw_ticktime)[:32])
+            if raw_text and len(ticktime_examples[shape]) < 2:
+                ticktime_examples[shape].append(raw_text[:32])
 
         source_times = [str(row.get("source_timestamp") or row.get("ticktime"))
                         for row in rows if row.get("source_timestamp") or row.get("ticktime")]
