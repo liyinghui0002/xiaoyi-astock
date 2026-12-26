@@ -414,7 +414,7 @@ class U13FundFlowTests(unittest.TestCase):
         self.assertEqual(result["status"], "partial")
 
 
-    def _assert_provider_history_rejected(self, provider_name, expected_failure="duplicate_provider_dates", invalid_date=False, future_date=False):
+    def _assert_provider_history_rejected(self, provider_name, expected_failure="duplicate_provider_dates", invalid_date=False, future_date=False, future_source_time=False):
         from datetime import datetime, timezone, timedelta
         from core.httputil import FetchError
 
@@ -433,7 +433,11 @@ class U13FundFlowTests(unittest.TestCase):
             [{**old_row, "data_date": "20240822", "source": provider_source}]
             if invalid_date else
             [{**old_row, "data_date": "2024-08-24", "source": provider_source}]
-            if future_date else [
+            if future_date else
+            [{**old_row, "data_date": "2024-08-22",
+              "source_available_at": "2024-08-23T10:00:01+08:00",
+              "source": provider_source}]
+            if future_source_time else [
                 {**old_row, "data_date": "2024-08-22", "source": provider_source},
                 {**old_row, "data_date": "2024-08-22", "net_amount": 999.0, "source": provider_source},
             ]
@@ -508,6 +512,18 @@ class U13FundFlowTests(unittest.TestCase):
     def test_sina_future_provider_date_does_not_replace_existing_history(self):
         self._assert_provider_history_rejected(
             "sina", expected_failure="future_provider_dates", future_date=True
+        )
+
+    def test_eastmoney_future_provider_source_time_does_not_replace_existing_history(self):
+        self._assert_provider_history_rejected(
+            "eastmoney", expected_failure="future_provider_source_time",
+            future_source_time=True
+        )
+
+    def test_sina_future_provider_source_time_does_not_replace_existing_history(self):
+        self._assert_provider_history_rejected(
+            "sina", expected_failure="future_provider_source_time",
+            future_source_time=True
         )
 
     def test_afterhours_collects_fund_history_without_current_market_snapshot(self):
