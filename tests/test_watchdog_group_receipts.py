@@ -1,5 +1,6 @@
 import unittest
 from datetime import datetime
+from pathlib import Path
 from unittest.mock import patch
 
 from ci import run_group
@@ -82,7 +83,7 @@ class WatchdogGroupReceiptTests(unittest.TestCase):
             {"mode": "normal", "receipts": receipts}, "daily"))
 
     def test_pre_layout_push_filter_contains_actual_watchdog_branch(self):
-        workflow = (ROOT / ".github" / "workflows" / "test-pre-layout.yml").read_text(encoding="utf-8")
+        workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "test-pre-layout.yml").read_text(encoding="utf-8")
         self.assertIn("gpt/watchdog-live-smoke-code-only-refresh-20261226", workflow)
         self.assertNotIn("gpt/watchdog-live-smoke-refresh-20261226", workflow)
     def test_latest_incomplete_attempt_supersedes_earlier_complete_group(self):
