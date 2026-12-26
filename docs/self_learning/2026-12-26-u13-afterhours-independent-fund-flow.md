@@ -258,3 +258,12 @@ Eastmoney/Sina个股资金历史端点仅返回交易日期，不能把date-only
 
 ### E-152公共Runner验证触发记录
 - 为使现有仅监听main目标分支的pull_request测试工作流覆盖本PR的堆叠父子代码，临时将PR #130 base指向main触发公共Runner；验证完成后恢复base到PR #128精确HEAD。仅用于沙箱验证，不合并、不改生产配置。
+
+
+## E-152｜盘后已完成交易日纳入窗口——精确HEAD验收回执（2026-12-27）
+
+- 最新代码/测试HEAD：`aa8399a46067e8ce57e1d07759c10cc77b57adb1`。
+- 精确PR Run `52013283228` / Job `160820400499` SUCCESS，**278 tests / OK**；manifest 28 units、0 errors、19 warnings。
+- 日志覆盖当前PR完整U13改动（交易日窗口、供应商重复日期隔离、盘后as_of刷新与E-152收盘后当日纳入）。E-152新增回归确认：14:59:59排除、15:00纳入、date-only仍排除、UTC与上海等价盘后时刻结果一致；缺market_all时整体状态仍partial。
+- PR曾临时以main为base触发公共Runner；精确Run完成后已恢复base到PR #128分支`fix/u13-duplicate-flow-history-isolation-final-20261226`。当前#128→#130 compare ahead42/behind0、mergeable=true，PR #130只保留U13独有5个文件。
+- 状态：沙箱测试通过，可继续后续迭代；PR仍Open/未合并；生产自然盘后运行和真实市场数据质量未验证，不阻塞开发。未改评分/权重/阈值/Cron/Secret/真实通知/U08。
