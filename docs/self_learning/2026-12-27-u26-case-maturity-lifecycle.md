@@ -28,3 +28,8 @@
 - 当前实现以当前main clean reapply；新增U26测试路径进入test-pre-layout，精确HEAD CI待运行。
 - U26 cycle=afterhours；本PR不修改cron/schedule。生产自然afterhours执行与cases.jsonl真实持久化仍待运行证据。
 - 不改Secret、Runner权限、真实通知、策略阈值、U08私有数据或交易行为。
+
+
+## Mainline integration check
+
+- This clean PR is based on the post-U15/U13 mainline; the test-pre-layout path list now explicitly includes tests/test_u26_learning.py so future U26 test-only changes continue to trigger the full suite.
