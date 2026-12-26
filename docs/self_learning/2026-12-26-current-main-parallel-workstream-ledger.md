@@ -142,3 +142,15 @@
 - PR #110旧候选已关闭未合并；只读manifest/summary与跨14交易日账本由main commit `14e2a9e3857bafe05b1dcbced018058e3ee70edf`纳入。
 - 功能/测试HEAD `eba10d975498c54f98a4a8c686f904005e0db26e` Run `51826455677` / Job `160225050842` SUCCESS，243 tests / OK；另一次Run `51826484457`亦SUCCESS。
 - manifest audit和scheduled-run summary步骤均continue-on-error；不改变现有cron、不增加Runner权限、不阻断业务；只上传净化后的governance-observation artifact。
+
+
+## 2026-12-26｜Issue #141全框架排查后的当前整合检查点（本节优先于旧状态描述）
+
+- 本次复核基准：main `60fad9ab91aa405b1891e1dc9e2535cefdc8caed`；Issue #141；runtime-data基准 `4cd9959`（该runtime-data SHA来自Issue #141报告，本次未重新读取runtime-data分支）。
+- 已重新回顾 `AGENTS.md`、`docs/blueprint.md`、`ERRORS.md`、`docs/cross-repository-architecture.md`、`docs/deployment.md`、本并行台账和Issue #141。业务主干保持：单元独立、失败隔离、共享池只读消费、U08私有隔离、只提示不下单；G1-G4只读观测，不做中央否决/统一评分/自动改策略。
+- 当前关键PR状态（本次GitHub元数据回读；均未合并）：#121 HEAD `cc6b877a8c52e36e863a47bbe6a1df835609d588`；#123 `d3d36621df2dd67f6270981da15f6464d290ec00`；#125 `74832ff9a43b824354de6e7f0867f6456ec9ef3c`；#128 `e14fc65801978b442c6c03e671993ade6e46d147`；#130 `197c27731386a1586d14e1fd81daa2379db39c5f`；#137 `b35e592c875ff56a9388cd9289083d537afd8904`；#139 `757d9d65915dabce74f7d8e858c1cdf405af4032`；#140 `f625f3306275772e4f1b50140bc804eee502224e`。#140以#137分支为base；其余上述PR当前base为main。
+- 独立审查动作：已对#121当前HEAD提交GPT代码审查COMMENT，未发现该小范围补丁阻断问题；仍需自然schedule验收。对#125提交GPT审查COMMENT，并在`ci/restore_market_universe.py`第116行指出路径逃逸风险：未校验的事实`data_date`直接拼接目标目录，绝对路径/../可能逃逸POOL_TEST。修复要求：严格验证规范YYYY-MM-DD、对resolved destination做POOL_TEST边界断言，并补路径穿越/非法日期负例。#125未获合并或生产验收。
+- 依赖关系继续锁定：#128先于#130（共享`units/u13_fund_flow.py`）；#125先于#139（共享`ci/run_group.py`）；#139先于#123（G3/G4消费新增写入血缘字段）；#137先于#140（stacked PR）。#121可独立推进。共享文件不并行写入，不以旧HEAD CI替代最新HEAD CI。
+- 状态口径：历史评论中记录的CI通过只适用于所列精确HEAD；不等于main已合并、自然schedule成功或真实市场生产验收。U24/U25/U28的pending/insufficient/warming仍是保护性状态，不误记为失败。
+- 本轮未改生产代码、未合并PR、未触发Actions/生产运行、未修改cron/Secret/Runner权限/策略参数/通知，未访问U08私有数据。新的路径逃逸审查项先留在PR审查记录，修复回读后再决定是否登记E编号。
+
