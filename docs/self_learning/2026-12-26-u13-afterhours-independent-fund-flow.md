@@ -183,3 +183,11 @@ Eastmoney/Sina个股资金历史端点仅返回交易日期，不能把date-only
 - **修复**：供应商响应校验阶段新增未来日期门禁；只要本轮该股票响应含未来日期，就标记`future_provider_dates`并保留旧历史，不进入替换/成功列表。Eastmoney和Sina fallback分别覆盖回归。
 - **验收**：测试断言两种供应商的未来日期响应均不覆盖既有有效历史、失败股票不计为本轮成功、U13保持partial。
 - **边界**：仅验证供应商日期不晚于本轮target_date；交易日成员完整性仍由expected_trading_days聚合器负责。未改评分、权重、阈值、cron、Secret、通知、Runner权限或U08。
+
+## 2026-12-27｜堆叠PR公共CI触发与回执闭环
+
+- **发现**：PR #130的base是#128分支；仓库现有`test-pre-layout.yml`的pull_request只监听base=main，push分支白名单也不包含#130，因此直接查询#130 HEAD没有原生PR/Push Run。不得把旧HEAD的Run挪作当前HEAD验收。
+- **失败尝试与清理**：曾在#130分支临时增加branch-local push workflow；GitHub没有触发该工作流。临时workflow文件已删除，未进入PR最终文件差异。
+- **成功绕行**：临时将PR base改为main，再追加临时文档文件触发PR synchronize；现有公共GitHub Actions workflow成功运行Run `52008962608` / Job `160806573877`，对应PR HEAD `a0126ba485687e50c748e815c334b81290c34440`，**273 tests / OK**；manifest 28 units、0 errors、19 warnings；artifact `17934718788`。这是PR事件公共runner测试，默认checkout的是PR合并验证树，不宣称为独立detached checkout。
+- **回滚临时验证状态**：测试完成后已将PR base恢复为#128精确HEAD `ea825b690578a8c53806909e95573f68a19086a4`，并删除临时文档触发文件。最终HEAD `4b1ad02954b15245adea58c02e3b14727a409919`相对受测HEAD只删除该临时文档，U13代码/测试树未变；compare #128→#130 ahead27/behind0，mergeable=true。
+- **资源与边界**：仅使用公开仓库自身的GitHub-hosted runner；未触发私仓Actions；未修改main工作流、生产Cron、Secret、Runner权限、策略、真实通知或U08。PR仍Open/未合并。
