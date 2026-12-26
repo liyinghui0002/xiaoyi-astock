@@ -188,3 +188,12 @@ U01–U07、U09–U12、U15–U22、U28保持独立；优先做真实输入覆�
 - Issue #61主账、#68轻量治理交叉引用、#74 D1-D9复核追踪；三者不重复计数。
 - 代码提交、静态审查、精确HEAD CI、公共Runner回执、自然schedule、生产数据真实性、生产验收必须分层记录。CI绿灯不等于合并/生产运行。
 - 本轮未合并PR，未修改策略/评分阈值/Cron/Secret/Runner权限，未启用真实通知，未触碰U08私有数据。
+
+
+## 2026-12-27｜U14研究线精确回执与全框架文档二次同步
+
+- #145 Qlib当前代码HEAD `9b6f9603690ba8ce2a48450ba8d84f7dd4ff0179`，Run `52011819502` / Job `160815734655` SUCCESS；883,089,271-byte归档SHA通过，71,487/71,487文件manifest逐项通过；新增证券覆盖诊断已执行。64只stock_basic不在all.txt的证券均为2010年前退市，all.txt 3只缺日线；四只目标股票与QTrade样本匹配。退市历史覆盖PARTIAL、Tushare上游授权与系统PIT UNKNOWN。
+- #146 BaoStock停牌探针Run `52011613378` / Job `160815250564` SUCCESS；17条停牌样本价格形态异常0、量额缺失17、非零量额0。workflow自身push路径已修正；当前文档HEAD `92a86a05d6ae1aefcd6159a6fd71801c942a9980`仅文档同步，脚本/workflow仍是受测Blob。BaoStock底层行情授权、source_available_at与系统PIT仍UNKNOWN。
+- #121当前HEAD 244 tests/OK；#125当前HEAD PR/Push双事件各290 tests/OK。main缺少的Watchdog receipt专项测试由#125唯一候选恢复，不另建重复测试。
+- #130 E-150文档最终HEAD `fb02d7445f672fac7a1240aaa074d6f6a6319c4f`已核对四个业务源码/测试Blob与受测HEAD完全一致（275 tests/OK）；#131文档最终HEAD `5673417ff37a13b9e0a0a501b648f03305e87590`已核对源码/测试Blob与受测HEAD一致（264 tests/OK）。
+- 本轮仍不自动合并；不改变生产策略、评分阈值、Cron、Secret、Runner权限、真实通知或U08私有数据。所有CI与公共数据探针均不能替代生产自然运行、真实市场时点可得性或历史消费receipt。
