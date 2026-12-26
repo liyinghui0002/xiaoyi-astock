@@ -410,12 +410,12 @@ class U14MarketFeed(UnitBase):
                 source_timestamp="missing", data_date=data_date, mode=self.mode,
             )
 
-        breadth_enabled = bool(p.get("enable_breadth_adapter", False))
+        breadth_enabled = p.get("enable_breadth_adapter") is True
         breadth_quality = (
             self._collect_market_breadth(rows, board_rows_by_kind, data_date, source_timestamp)
             if breadth_enabled else {"status": "not_enabled", "fact_ref": None}
         )
-        minute_enabled = bool(p.get("enable_minute_history_adapter", False))
+        minute_enabled = p.get("enable_minute_history_adapter") is True
         minute_quality = self._collect_minute_history(rows, data_date) if minute_enabled else {"status": "not_enabled", "fact_refs": {}}
 
         market_partial = (not rows or pages_fail > 0 or market_count_status == "failed"
