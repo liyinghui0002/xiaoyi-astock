@@ -9,6 +9,7 @@ import argparse
 import gzip
 import json
 import subprocess
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -113,9 +114,35 @@ def restore_market_universe(target_pool: Path | None = None) -> dict[str, Any]:
         print(json.dumps(result, ensure_ascii=False, default=str))
         return result
 
-    data_date = str(fact.get("data_date") or selected_path.split("/")[-2])
-    destination = target_pool / "facts" / "market_all" / data_date / "latest.json"
+    raw_data_date = str(fact.get("data_date") or selected_path.split("/")[-2]).strip()
+    try:
+        parsed_data_date = date.fromisoformat(raw_data_date)
+    except (TypeError, ValueError):
+        parsed_data_date = None
+    if parsed_data_date is None or parsed_data_date.isoformat() != raw_data_date:
+        result = {"status": "not_restored", "reason": "invalid_market_fact_data_date"}
+        print(json.dumps(result, ensure_ascii=False))
+        return result
+    data_date = parsed_data_date.isoformat()
+
+    destination = allowed_pool / "facts" / "market_all" / data_date / "latest.json"
+    allowed_root = allowed_pool.resolve()
+    resolved_destination = destination.resolve()
+    try:
+        resolved_destination.relative_to(allowed_root)
+    except ValueError:
+        result = {"status": "not_restored", "reason": "market_fact_destination_escapes_pool_test"}
+        print(json.dumps(result, ensure_ascii=False))
+        return result
     destination.parent.mkdir(parents=True, exist_ok=True)
+    # Re-check after directory creation in case an existing symlink redirects the path.
+    resolved_destination = destination.resolve()
+    try:
+        resolved_destination.relative_to(allowed_root)
+    except ValueError:
+        result = {"status": "not_restored", "reason": "market_fact_destination_escapes_pool_test"}
+        print(json.dumps(result, ensure_ascii=False))
+        return result
     destination.write_text(json.dumps(fact, ensure_ascii=False), encoding="utf-8")
     result = {
         "status": "restored",
