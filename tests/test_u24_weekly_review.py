@@ -2,24 +2,32 @@ import unittest
 from datetime import date, timedelta
 from unittest.mock import patch
 
-from units.u24_weekly_review import U24WeeklyReview, _valid_bars, _latest_u26_case_picks
+from units.u24_weekly_review import U24WeeklyReview, _valid_bars, _latest_u26_case_picks, _evaluate
 
 
 def make_bars(count=61, step=1.0, base=100.0):
-    first = date(2026, 1, 1)
+    day = date(2026, 1, 1)
     out = []
-    for i in range(count):
-        close = base + i * step
-        out.append({"day": (first + timedelta(days=i)).isoformat(),
-                    "close": close, "low": close - 1, "high": close + 2})
+    while len(out) < count:
+        if day.weekday() < 5:
+            close = base + len(out) * step
+            out.append({"day": day.isoformat(),
+                        "close": close, "low": close - 1, "high": close + 2})
+        day += timedelta(days=1)
     return out
 
 
 class U24WeeklyReviewTests(unittest.TestCase):
     def setUp(self):
         self.unit = U24WeeklyReview(mode="test")
+        self.calendar_patch = patch(
+            "units.u24_weekly_review.calendar.is_trading_day",
+            side_effect=lambda day: day.weekday() < 5,
+        )
+        self.calendar_patch.start()
 
     def tearDown(self):
+        self.calendar_patch.stop()
         self.unit.store.conn.close()
 
     def test_u14_fallback_bars_reject_malformed_dates_and_ohlc(self):
@@ -36,6 +44,42 @@ class U24WeeklyReviewTests(unittest.TestCase):
         rows = _valid_bars(fact)
         self.assertEqual([row["day"] for row in rows], ["2026-01-01"])
         self.assertEqual(_valid_bars({**fact, "data_date": "2026-01-04suffix"}), [])
+
+    def test_u14_fallback_rejects_duplicate_daily_bar_dates(self):
+        duplicated = {
+            "kind": "market_kline_daily_sh600000", "data_date": "2026-03-31",
+            "payload": [
+                {"day": "2026-01-01", "close": 100, "low": 99, "high": 101},
+                {"day": "2026-01-02", "close": 101, "low": 100, "high": 102},
+                {"day": "2026-01-02", "close": 105, "low": 104, "high": 106},
+            ],
+        }
+        self.assertEqual(_valid_bars(duplicated), [])
+        result = _evaluate({"pick_date": "2026-01-01"}, duplicated, [], None, 3.0, -3.0)
+        self.assertEqual(result["case_status"], "pending")
+        self.assertEqual(result["outcomes"]["3"]["reason"], "duplicate_daily_bar_dates")
+
+    def test_u14_fallback_missing_expected_trading_day_fails_closed(self):
+        stock_bars = make_bars(count=65)
+        pick_date = stock_bars[0]["day"]
+        missing_day = stock_bars[1]["day"]
+        stock_bars = [row for row in stock_bars if row["day"] != missing_day]
+        fact = {"kind": "market_kline_daily_sh600000", "data_date": stock_bars[-1]["day"],
+                "payload": stock_bars}
+        result = _evaluate({"pick_date": pick_date}, fact, [], None, 3.0, -3.0)
+        self.assertEqual(result["case_status"], "pending")
+        self.assertEqual(result["outcomes"]["3"]["status"], "pending")
+        self.assertEqual(result["outcomes"]["3"]["reason"], "missing_expected_trading_day_bar")
+        self.assertEqual(result["outcomes"]["60"]["status"], "pending")
+
+    def test_u14_fallback_unknown_calendar_never_marks_matured(self):
+        stock_bars = make_bars(count=65)
+        fact = {"kind": "market_kline_daily_sh600000", "data_date": stock_bars[-1]["day"],
+                "payload": stock_bars}
+        with patch("units.u24_weekly_review.calendar.is_trading_day", return_value=None):
+            result = _evaluate({"pick_date": stock_bars[0]["day"]}, fact, [], None, 3.0, -3.0)
+        self.assertEqual(result["case_status"], "pending")
+        self.assertEqual(result["outcomes"]["60"]["reason"], "trading_calendar_unknown")
 
     def test_u26_summary_pick_date_rejects_malformed_suffix(self):
         history = [{
