@@ -155,6 +155,17 @@ class WatchdogGroupReceiptTests(unittest.TestCase):
         self.assertFalse(run_group._market_feed_observation_complete(
             self.market_summary(date="2026-12-24"), "2026-12-25"))
 
+    def test_market_feed_receipt_rejects_malformed_and_future_source_time(self):
+        now = datetime.fromisoformat("2026-12-25T11:00:00+08:00")
+        valid_naive_local = self.market_summary(source_timestamp="2026-12-25 10:00:00")
+        self.assertTrue(run_group._market_feed_observation_complete(
+            valid_naive_local, "2026-12-25", now=now))
+        malformed = self.market_summary(source_timestamp="2026-12-25not-a-time")
+        self.assertFalse(run_group._market_feed_observation_complete(
+            malformed, "2026-12-25", now=now))
+        future = self.market_summary(source_timestamp="2026-12-25T12:00:00+08:00")
+        self.assertFalse(run_group._market_feed_observation_complete(
+            future, "2026-12-25", now=now))
     def test_duplicate_u14_receipts_cannot_hide_failed_producer_attempt(self):
         summary = self.market_summary()
         failed = self.market_summary(status="failed")["receipts"][0]
