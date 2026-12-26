@@ -730,10 +730,11 @@
 - **状态**：PR #164测试仍queued；未合并、未改生产调度/权限/阈值、未读U08私有数据。旧PR堆栈不阻塞独立READY任务。
 
 
-## E-153｜U01/U02缺证据回退移植后未显式提供空pending生命周期箱（2026-12-27）
+## E-153｜U01/U02/U04缺证据回退未显式提供空pending生命周期箱（2026-12-27）
 
-- **现象**：PR #164首次CI Run `52023320899` 501 tests中，U01缺少显式`pending`键导致`test_source_units_explicitly_publish_lifecycle_boxes`失败；补齐U01后，Run `52023640868` 502 tests中同一契约测试转而发现U02缺少显式`pending`键。
-- **根因**：旧实现仅在pending列表非空时动态添加键；源单元生命周期契约要求每次返回都显式包含`pending`，即使为空也必须给出`[]`，以便下游稳定消费。
-- **恢复**：U01与U02所有返回路径现在都显式提供pending箱；U01/U02缺market_all时新增空pending行为测试；U01/U02/U04的缺证据fallback行为测试在两轮CI中均通过。U04原本已满足显式pending契约。
-- **状态**：当前PR #164 HEAD `d6d299f8919f30b37d13d1d5d9a5bb29281c907d`已修复，精确HEAD新CI尚未取得回执；不得把前两轮失败或局部测试通过说成整套通过。
-- **防复发**：新增/调整unit的生命周期box时，所有成功、partial、insufficient_data和无候选返回路径均显式提供raw/watch/candidate/recommend/pending等约定键；以source contract测试和完整unit suite验收。
+- **现象**：PR #164连续三轮精确HEAD CI发现同一source contract缺口：Run `52023320899`（501 tests）先发现U01；修复后Run `52023640868`（502 tests）发现U02；修复后Run `52023798020`（503 tests）发现U04。各轮新增的watchlist fallback行为测试均通过。
+- **根因**：三个单元都只在pending列表非空时动态添加`pending`键；源单元生命周期契约要求所有返回路径显式包含`pending`，即使为空也必须给出`[]`，以便下游稳定消费。
+- **恢复**：U01/U02/U04的insufficient_data、partial和正常返回路径现均显式提供pending箱；新增market_all缺失时的空pending回归测试，并保留缺板块/成员/K线fallback测试。
+- **验证**：当前HEAD `e28441f200305ade6b0c71d183f3d8a2340bea47`，Run `52023990659` / Job `160854626754` SUCCESS，504 tests / OK；manifest 28 units、0 errors、19 warnings。
+- **防复发**：新增/调整unit生命周期box时，所有成功、partial、insufficient_data和无候选返回路径均显式提供raw/watch/candidate/recommend/pending等约定键；以source contract测试和完整unit suite验收。
+- **状态**：PR #164已Ready for review但未合并；仅沙箱CI验证通过，生产/真实环境未验证。U08排除，不改生产调度、Secret、Runner权限、策略阈值、真实通知或交易行为。
