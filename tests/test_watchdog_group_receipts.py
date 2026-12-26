@@ -230,7 +230,7 @@ class WatchdogGroupReceiptTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             log_dir = Path(tmp) / "data" / "logs"
             log_dir.mkdir(parents=True)
-            (log_dir / "ci_01_invalid_utf8.json").write_bytes(bytes([0xFF]))
+            (log_dir / "ci_01_invalid_utf8.json").write_bytes(b"\\xff")
             (log_dir / "ci_02_valid.json").write_text(
                 '{"started_at":"2026-12-25T10:00:00+08:00","mode":"normal","group":"daily"}',
                 encoding="utf-8")
