@@ -1,0 +1,22 @@
+# U14 市场广度隔离适配器（B3候选）
+
+## 范围
+
+本候选新增U14可选的市场广度事实：Sina全市场快照用于上涨/下跌/平盘家数与成交额汇总；Sina行业/概念快照用于板块上涨/下跌家数；东方财富近期涨停、跌停、炸板池用于封板池、炸板池、连板数观察。
+
+东方财富池接口的字段映射参考AKShare公开实现：涨停池使用\`getTopicZTPool\`，跌停池使用\`getTopicDTPool\`，炸板池使用\`getTopicZBPool\`；字段包含证券代码/名称、涨跌幅、成交额、封板时间、炸板次数及连板数。参考：[AKShare limit-pool implementation](https://docs.rs/akshare/latest/src/akshare/stock/feature/ztb_em.rs.html)。接口目录注明这些池仅能获取近期指定日期数据：[AKShare interface catalog](https://github.com/choppin/akshare-sync/blob/master/README-LIST.md)。
+
+## 重要口径与fail-closed
+
+- 只接受严格\`YYYYMMDD\`请求日期；返回中的\`qdate\`只作诊断，不覆盖请求日期。
+- \`data\`对象缺失表示不可用，不得伪装成0家；只有上游显式\`tc=0\`才记录为空池。
+- 供应商总数与返回行数不一致时，可信count置为null并标记partial。
+- Eastmoney池无可核验盘中源时间，\`source_available_at=null\`、\`source_timestamp=missing\`；即使行数有效，整体质量仍为partial，不进入ASOF_READY。
+- 池与Sina快照只做证券代码重叠诊断，不把两种语义不同的计数强行要求相等。
+- ST、停牌、新增/退市状态在本适配器中保持unknown，不填0。
+- 东方财富行情接口可能限流；请求仅尝试一次，不自动重试。参考[AKShare rate-limit guidance](https://github.com/akfamily/akshare/blob/main/docs/faq.md)。
+- U14参数\`enable_breadth_adapter\`默认false；未开启时不发起新增网络请求、不影响现有生产输出。
+
+## 未完成边界
+
+当前是隔离候选，不是生产广度指标。仍缺独立第二源的同语义对账、ST/停牌/上市退市状态覆盖、历史完整性及source_available_at盘中时间；不接入生产评分，不改变策略权重，不触发真实通知。

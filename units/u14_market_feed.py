@@ -4,6 +4,7 @@ from __future__ import annotations
 from typing import Any
 
 from core import facts, sources
+from core.market_breadth import build_market_breadth
 from core.clock import now_sh, today_str
 from core.unit import UnitBase
 
@@ -26,7 +27,7 @@ class U14MarketFeed(UnitBase):
     expected_phases = None
     rule_version = "v2.1.0"
     description = "采集全市场/指数/板块公共事实；每类来源独立写入质量状态，失败不保留伪装成新鲜的旧快照"
-    default_params = {"max_pages": 60, "history_batch_size": 10, "history_priority_count": 5, "history_limit": 120, "history_watch_symbols": []}
+    default_params = {"max_pages": 60, "history_batch_size": 10, "history_priority_count": 5, "history_limit": 120, "history_watch_symbols": [], "enable_breadth_adapter": False}
     uses_facts = ()
 
     def _collect_history(self, market_rows: list[dict[str, Any]], collection_date: str) -> dict[str, Any]:
@@ -152,6 +153,36 @@ class U14MarketFeed(UnitBase):
         )
         return {**quality, "fact_ref": manifest_ref, "gap_fact_ref": gap_ref}
 
+
+    def _collect_market_breadth(
+        self, market_rows: list[dict[str, Any]],
+        board_rows_by_kind: dict[str, list[dict[str, Any]]],
+        data_date: str, market_source_timestamp: str,
+    ) -> dict[str, Any]:
+        """Collect isolated breadth facts; opt-in only, never enabled by default."""
+        requested_date = data_date.replace("-", "")
+        pools: dict[str, Any] = {}
+        fetch_failures: dict[str, str] = {}
+        for kind in ("limit_up", "limit_down", "exploded"):
+            try:
+                pools[kind] = sources.eastmoney_limit_pool(kind, requested_date)
+            except sources.FetchError as exc:
+                pools[kind] = {"available": False, "rows": [], "reason": type(exc).__name__}
+                fetch_failures[kind] = type(exc).__name__
+        payload = build_market_breadth(
+            market_rows, board_rows_by_kind, pools,
+            data_date=data_date, collected_at=now_sh().isoformat(),
+            market_source_timestamp=market_source_timestamp,
+        )
+        quality = dict(payload["quality"])
+        quality["fetch_failures"] = fetch_failures
+        ref = facts.write_fact(
+            "market_breadth", payload, quality=quality,
+            source_timestamp=market_source_timestamp or "missing",
+            data_date=data_date, mode=self.mode,
+        )
+        return {**quality, "fact_ref": ref}
+
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
         p = ctx["params"]
         collection_date = today_str()
@@ -269,6 +300,7 @@ class U14MarketFeed(UnitBase):
         board_refs: dict[str, Any] = {}
         board_counts: dict[str, int] = {}
         board_failures = []
+        board_rows_by_kind: dict[str, list[dict[str, Any]]] = {}
         for kind in ("industry", "concept"):
             try:
                 board_rows = sources.boards(kind)
@@ -277,6 +309,7 @@ class U14MarketFeed(UnitBase):
                 board_rows = []
                 board_status = "failed"
                 board_failures.append(kind)
+            board_rows_by_kind[kind] = board_rows
             board_counts[kind] = len(board_rows)
             board_refs[kind] = facts.write_fact(
                 f"boards_{kind}", board_rows,
@@ -284,10 +317,16 @@ class U14MarketFeed(UnitBase):
                 source_timestamp="missing", data_date=data_date, mode=self.mode,
             )
 
+        breadth_enabled = bool(p.get("enable_breadth_adapter", False))
+        breadth_quality = (
+            self._collect_market_breadth(rows, board_rows_by_kind, data_date, source_timestamp)
+            if breadth_enabled else {"status": "not_enabled", "fact_ref": None}
+        )
+
         market_partial = (not rows or pages_fail > 0 or market_count_status == "failed"
                           or (gap is not None and abs(gap) > 5) or date_basis != "source_timestamp")
         board_partial = bool(board_failures) or any(count == 0 for count in board_counts.values())
-        any_partial = market_partial or index_fail or board_partial
+        any_partial = market_partial or index_fail or board_partial or (breadth_enabled and breadth_quality.get("status") != "ok")
         status = "partial" if any_partial else "success"
         if not rows:
             status = "insufficient_data"
@@ -298,6 +337,7 @@ class U14MarketFeed(UnitBase):
             "boards": board_counts, "board_failures": board_failures,
             "data_date": data_date, "collection_date": collection_date,
             "historical_kline": history_quality,
+            "market_breadth": breadth_quality,
         }
         return {
             "status": status, "boxes": {}, "coverage": coverage,
@@ -305,7 +345,8 @@ class U14MarketFeed(UnitBase):
                 "kind": "market_feed", "data_date": data_date,
                 "facts": {"market_all": ref_market, "indexes": ref_indexes, **board_refs,
                          "market_kline_daily": history_quality.get("fact_ref"),
-                         "market_history_gaps": history_quality.get("gap_fact_ref")},
+                         "market_history_gaps": history_quality.get("gap_fact_ref"),
+                         **({"market_breadth": breadth_quality.get("fact_ref")} if breadth_enabled else {})},
                 "quality_summary": market_quality,
             },
             "notes": {"data_date": data_date, "collection_date": collection_date,

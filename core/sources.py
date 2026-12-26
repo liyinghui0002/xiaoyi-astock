@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import json
 import re
+from datetime import datetime
+from urllib.parse import urlencode
 from typing import Any
 
 from .httputil import FetchError, fetch, fetch_json
@@ -496,3 +498,125 @@ def sina_stock_moneyflow_history(code: str, *, limit: int = 120, as_of: str | No
             "source_timestamp": day, "source_available_at": day,
         })
     return out
+
+
+# --------------------------------------------------------------- 东方财富涨停/跌停/炸板池（仅近期交易日）
+EASTMONEY_LIMIT_POOL_ENDPOINTS = {
+    "limit_up": "getTopicZTPool",
+    "limit_down": "getTopicDTPool",
+    "exploded": "getTopicZBPool",
+}
+EASTMONEY_LIMIT_POOL_FIELDS = (
+    "f1,f2,f3,f4,f6,f8,f10,f12,f13,f14,f15,f17,f18,f20,"
+    "f152,f221,f222,f223,f224,f225,f226,f227,f228,f229,f230,"
+    "f231,f232,f233,f234,f235"
+)
+
+
+def eastmoney_limit_pool(kind: str, date: str) -> dict[str, Any]:
+    """Fetch one recent-day Eastmoney limit-up/down/exploded pool."""
+    if kind not in EASTMONEY_LIMIT_POOL_ENDPOINTS:
+        raise ValueError(f"unsupported Eastmoney pool kind: {kind!r}")
+    if not isinstance(date, str) or not re.fullmatch(r"\d{8}", date):
+        raise ValueError("date must be strict YYYYMMDD")
+    try:
+        datetime.strptime(date, "%Y%m%d")
+    except ValueError as exc:
+        raise ValueError("date must be a real calendar date") from exc
+
+    params = {
+        "ut": "7eea3edcaed734bea9cbfc24409ed989",
+        "dpt": "wz.ztzt",
+        "date": date,
+        "Ession": date,
+        "sort": "fbt:asc",
+        "fields": EASTMONEY_LIMIT_POOL_FIELDS,
+        "pn": "1",
+        "pz": "5000",
+    }
+    endpoint = "https://push2ex.eastmoney.com/" + EASTMONEY_LIMIT_POOL_ENDPOINTS[kind]
+    url = endpoint + "?" + urlencode(params)
+    payload = fetch_json(
+        url, headers={"Referer": "https://quote.eastmoney.com/"},
+        timeout=15, retries=1,
+    )
+    if not isinstance(payload, dict):
+        raise FetchError(f"bad Eastmoney {kind} pool payload: expected object")
+    data = payload.get("data")
+    if not isinstance(data, dict):
+        return {
+            "available": False, "rows": [], "reported_count": None,
+            "requested_date": date, "qdate": payload.get("qdate"),
+            "source": "eastmoney_push2ex", "source_timestamp": "missing",
+            "source_available_at": None, "availability_precision": "trade_date_only",
+            "reason": "data_object_missing",
+        }
+
+    diff = data.get("diff")
+    reported = data.get("tc")
+    if diff is None and reported in (0, "0"):
+        diff = []
+    if not isinstance(diff, list):
+        return {
+            "available": False, "rows": [], "reported_count": None,
+            "requested_date": date, "qdate": payload.get("qdate") or data.get("qdate"),
+            "source": "eastmoney_push2ex", "source_timestamp": "missing",
+            "source_available_at": None, "availability_precision": "trade_date_only",
+            "reason": "diff_missing_or_invalid",
+        }
+
+    def number(value: Any) -> float | None:
+        if value is None or isinstance(value, bool) or value == "":
+            return None
+        try:
+            result = float(value)
+        except (TypeError, ValueError):
+            return None
+        return result if result == result and abs(result) != float("inf") else None
+
+    def integer(value: Any) -> int | None:
+        if isinstance(value, bool):
+            return None
+        if isinstance(value, int):
+            return value
+        if isinstance(value, str) and re.fullmatch(r"-?\d+", value.strip()):
+            return int(value)
+        return None
+
+    rows = []
+    for item in diff:
+        if not isinstance(item, dict):
+            continue
+        code = str(item.get("f12") or "").strip()
+        if not code:
+            continue
+        rows.append({
+            "code": code,
+            "name": str(item.get("f14") or "").strip() or None,
+            "change_pct": number(item.get("f3")),
+            "latest_price": number(item.get("f2")),
+            "amount": number(item.get("f6")),
+            "turnover_rate": number(item.get("f8")),
+            "seal_amount": number(item.get("f222")),
+            "first_seal_time": str(item.get("f223") or "") or None,
+            "last_seal_time": str(item.get("f224") or "") or None,
+            "open_or_break_count": integer(item.get("f225")),
+            "consecutive_count": integer(item.get("f226")),
+            "industry": str(item.get("f104") or "") or None,
+            "zt_statistics": str(item.get("f233") or "") or None,
+            "source": "eastmoney_push2ex",
+        })
+    reported_count = integer(reported)
+    return {
+        "available": True,
+        "rows": rows,
+        "reported_count": len(rows) if reported_count is None else reported_count,
+        "requested_date": date,
+        "qdate": payload.get("qdate") or data.get("qdate"),
+        "source": "eastmoney_push2ex",
+        "source_timestamp": "missing",
+        "source_available_at": None,
+        "availability_precision": "trade_date_only",
+        "count_consistent": reported_count is None or reported_count == len(rows),
+        "reason": None,
+    }
