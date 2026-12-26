@@ -9,6 +9,7 @@ on:
       - gpt/u27-stale-source-mainline-refresh-20261226
       - gpt/governance-g1-g2-crossday-ledger-mainline-refresh3-20261226
       - gpt/u23-u25-learning-loop-mainline-refresh2-20261226
+      - fix/u13-afterhours-flow-without-market-baseline-20261226
   pull_request:
     branches:
       - main
