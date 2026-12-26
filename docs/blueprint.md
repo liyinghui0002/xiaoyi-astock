@@ -1462,8 +1462,8 @@ PR #130最终文档HEAD `32386efaa82ef5869b7431587a4f66f26d6ef896`，代码HEAD 
 - **当前main**：`0486c643c60f0cee8a13529fdcc31374f8be56cc`。
 - **已合并闭环**：#128/#130 U13窗口与历史资金修复；#147日历公告入口；#148 U14严格来源时间；#149 Watchdog/POOL_TEST与afterhours独立性；#150 facts/events/outputs写入血缘；#151同秒事实快照不可变；#152 G3/G4只读治理观测；#132全局PROGRESS同步。
 - **当前待推进候选**：
-  - #131：U13行业/概念资金源适配器，隔离研究/手动探测；订单规模分类估算、source_available_at UNKNOWN、动态排序分页覆盖未验证，不进入PIT/生产评分。
-  - #124：U15周末全球宏观新闻，原父线#123已关闭，需清洁重放U15独立增量。
+  - #131：已由clean-main #155合并；U13行业/概念适配器仍隔离研究/手动探测，订单规模分类估算、source_available_at UNKNOWN、动态排序分页覆盖未验证，不进入PIT/生产评分。
+  - #124：已由clean-main #154合并；U15周末全球宏观新闻功能已进入main，原父线#123和旧PR分支仅供历史回溯。
   - #133→#143：U27 outbox与并发锁，default-off/mock-only，真实渠道未启用。
   - #137→#140：U26案例成熟度与U23-U25消费链；先去重#138，人工复核，不自动改策略。
   - #144：U14市场广度/分钟线，source date/time与单位UNKNOWN，不能进入ASOF_READY或生产评分。
