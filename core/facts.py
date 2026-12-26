@@ -170,7 +170,9 @@ def write_fact(kind: str, payload: Any, *, quality: dict[str, Any],
             "quality": quality,
             "payload": payload,
         })
-        path = d / f"{fname}.json"
+        # Keep same-second writes immutable: the timestamp remains sortable,
+        # while the content version distinguishes different snapshots.
+        path = d / f"{fname}_{fact['fact_version'][:16]}.json"
         path.write_text(json.dumps(fact, ensure_ascii=False), encoding="utf-8")
         (d / "latest.json").write_text(json.dumps(fact, ensure_ascii=False), encoding="utf-8")
     _record_written(fact)
