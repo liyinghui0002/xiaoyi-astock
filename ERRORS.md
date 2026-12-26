@@ -675,3 +675,11 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - **处置**：从当前main刷新安全替代PR #125，保留watchdog latest-attempt、重复unit receipt拒绝、POOL_TEST callee隔离及测试，完全排除两个已有schedule workflow文件。PR #122关闭为superseded，历史保留。
 - **验证**：PR #125精确HEAD 9f1bafa93555e7c7b26a1bb33395fa2ec8c7f943，Run 51861125693 / Job 160336132012 SUCCESS，264 tests / OK；manifest 28 units、0 errors、19 warnings。PR #125仍需独立Review，未合并。
 - **防复发**：已有schedule workflow的checkout ref变更必须单独审批、单独PR、单独验收；live smoke不作为普通测试前置。
+
+
+## E-143｜PR #125的push workflow分支过滤器未匹配实际分支名（2026-12-26）
+- **现象**：PR #125实际head分支为gpt/watchdog-live-smoke-code-only-refresh-20261226，但test-pre-layout.yml的push.branches仍配置为gpt/watchdog-live-smoke-refresh-20261226；pull_request触发可运行，但直接push事件不会命中该分支过滤器。
+- **根因**：从旧分支刷新PR后只更新了PR head ref，遗漏同步workflow push branch allowlist。
+- **修复**：将push分支过滤器改为精确实际head分支名，并新增workflow契约测试，要求实际分支存在、旧错误分支名不存在。
+- **验证**：修复后精确HEAD CI待回执；此前PR #125 HEAD 4b13a620e38a6d9bc510db50e9bd429fdef34e22的Run 51865010642 SUCCESS只适用于修复前版本，不覆盖本次改动。
+- **防复发**：PR分支改名/刷新后同步检查workflow push.branches过滤器；不能只依赖pull_request触发掩盖push入口缺失。
