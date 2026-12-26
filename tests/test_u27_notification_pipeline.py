@@ -1,0 +1,330 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from core.notifications import (
+    CHANNELS, build_fresh_events,
+    enqueue_fresh_events as _enqueue_fresh_events,
+    process_outbox as _process_outbox,
+    send_pushplus as _send_pushplus,
+)
+
+TEST_ENV = {"U27_NOTIFICATIONS_ENABLED": "true", "U27_NOTIFICATIONS_APPROVED": "true"}
+
+
+def enqueue_fresh_events(outputs, day, root, now_label=""):
+    return _enqueue_fresh_events(outputs, day, root, now_label, env=TEST_ENV, mode="normal")
+
+
+def process_outbox(*args, **kwargs):
+    env = dict(kwargs.pop("env", {}) or {})
+    env.update(TEST_ENV)
+    kwargs["env"] = env
+    kwargs["window_check"] = lambda: True
+    return _process_outbox(*args, **kwargs)
+
+
+def send_pushplus(*args, **kwargs):
+    env = dict(kwargs.pop("env", {}) or {})
+    env.update(TEST_ENV)
+    kwargs["env"] = env
+    kwargs["window_check"] = lambda: True
+    return _send_pushplus(*args, **kwargs)
+
+
+class FakeResponse:
+    def __init__(self, payload):
+        self.payload = json.dumps(payload).encode("utf-8")
+    def __enter__(self):
+        return self
+    def __exit__(self, *args):
+        return False
+    def read(self, limit=-1):
+        return self.payload[:limit]
+
+
+class FakeSMTP:
+    def __init__(self, *args, **kwargs):
+        self.sent = False
+    def __enter__(self):
+        return self
+    def __exit__(self, *args):
+        return False
+    def login(self, user, password):
+        return None
+    def send_message(self, message):
+        self.sent = True
+        return {}
+
+
+def sample_outputs():
+    return {
+        "u01_leader": {
+            "published_at": "2026-12-23 10:00:00",
+            "payload": {
+                "fact_ref": {"data_date": "2026-12-23", "collected_at": "2026-12-23T10:00:00+08:00"},
+                "recommend": [{"symbol": "000001", "name": "样例推荐", "score": 76}],
+                "candidate": [{"symbol": "000002", "name": "样例候选", "score": 58}],
+            },
+        },
+        "u03_old_leader": {
+            "published_at": "2026-12-23 10:01:00",
+            "payload": {
+                "fact_ref": {"data_date": "2026-12-22"},
+                "recommend": [{"symbol": "600000", "name": "过期事实"}],
+            },
+        },
+        "u18_intraday_scan": {
+            "published_at": "2026-12-23 10:02:00",
+            "payload": {"phase": "intraday", "replay": False,
+                        "alerts": [{"symbol": "000003", "name": "盘中异动", "delta": 3.1}]},
+        },
+        "u08_position_t": {
+            "published_at": "2026-12-23 10:03:00",
+            "payload": {"recommend": [{"symbol": "999999", "name": "私有持仓"}]},
+        },
+    }
+
+
+class U27NotificationPipelineTests(unittest.TestCase):
+    def setUp(self):
+        self._day_patch = patch("core.notifications.today_str", return_value="2026-12-23")
+        self._day_patch.start()
+
+    def tearDown(self):
+        self._day_patch.stop()
+
+    def test_fresh_filter_excludes_stale_and_private_position_t(self):
+        events = build_fresh_events(sample_outputs(), "2026-12-23")
+        keys = {e["key"] for e in events}
+        self.assertIn("2026-12-23|u01_leader|recommend|000001", keys)
+        self.assertIn("2026-12-23|u18_intraday_scan|intraday_alert|000003", keys)
+        self.assertNotIn("2026-12-23|u03_old_leader|recommend|600000", keys)
+        self.assertFalse(any("u08_position_t" in key for key in keys))
+
+    def test_enqueue_is_durable_and_idempotent_without_network(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            first = enqueue_fresh_events(sample_outputs(), "2026-12-23", tmp, "10:05")
+            second = enqueue_fresh_events(sample_outputs(), "2026-12-23", tmp, "10:10")
+            self.assertEqual(first["status"], "queued")
+            self.assertEqual(second["status"], "already_queued")
+            path = Path(tmp) / "reports/notifications/outbox" / f"{first['message_id']}.json"
+            item = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual(item["status"], "queued")
+            self.assertEqual(item["priority"], "P1")
+            self.assertEqual(item["attempts"], [])
+
+
+    def test_outbox_expires_previous_day_and_legacy_undated_messages(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            queued = enqueue_fresh_events(sample_outputs(), "2026-12-23", tmp)
+            outbox = Path(tmp) / "reports/notifications/outbox"
+            queued_path = outbox / f"{queued['message_id']}.json"
+            legacy_path = outbox / "legacy-undated.json"
+            legacy_path.write_text(json.dumps({
+                "message_id": "legacy-undated", "status": "queued",
+                "event_keys": [], "attempts": [], "next_channel_index": 0,
+            }), encoding="utf-8")
+            calls = []
+            with patch("core.notifications.today_str", return_value="2026-12-24"):
+                result = _process_outbox(
+                    tmp, env=TEST_ENV, window_check=lambda: True,
+                    opener=lambda *a, **k: calls.append("provider"),
+                    smtp_factory=lambda *a, **k: calls.append("smtp"),
+                )
+            queued_item = json.loads(queued_path.read_text(encoding="utf-8"))
+            legacy_item = json.loads(legacy_path.read_text(encoding="utf-8"))
+            self.assertEqual(result["stale"], 2)
+            self.assertEqual(result["processed"], 2)
+            self.assertEqual(queued_item["final_status"], "stale")
+            self.assertEqual(legacy_item["final_status"], "stale")
+            self.assertEqual(calls, [])
+
+    def test_enqueue_rejects_malformed_day(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = _enqueue_fresh_events(
+                sample_outputs(), "2026-12-23garbage", tmp,
+                env=TEST_ENV, mode="normal",
+            )
+            self.assertEqual(result["status"], "rejected")
+            self.assertEqual(result["reason"], "invalid_day")
+            self.assertFalse((Path(tmp) / "reports/notifications/outbox").exists())
+
+    def test_qq_email_success_stops_fallback(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            queued = enqueue_fresh_events(sample_outputs(), "2026-12-23", tmp)
+            env = {"QQ_SMTP_USER": "a@qq.com", "QQ_SMTP_PASSWORD": "test",
+                   "QQ_SMTP_TO": "a@qq.com"}
+            result = process_outbox(tmp, env=env, smtp_factory=FakeSMTP,
+                                    opener=lambda *a, **k: (_ for _ in ()).throw(AssertionError("fallback sent")))
+            self.assertEqual(result["accepted"], 1)
+            path = Path(tmp) / "reports/notifications/outbox" / f"{queued['message_id']}.json"
+            item = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual(item["final_status"], "accepted")
+            self.assertEqual([a["channel"] for a in item["attempts"]], ["qq_email"])
+            self.assertEqual(item["attempts"][0]["status"], "accepted")
+
+    def test_email_failure_falls_back_to_pushplus(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            queued = enqueue_fresh_events(sample_outputs(), "2026-12-23", tmp)
+            env = {"QQ_SMTP_USER": "a@qq.com", "QQ_SMTP_PASSWORD": "test",
+                   "QQ_SMTP_TO": "a@qq.com", "PUSHPLUS_TOKEN": "test-token"}
+            def reject_factory(*args, **kwargs):
+                class RejectSMTP(FakeSMTP):
+                    def send_message(self, message):
+                        return {"a@qq.com": (550, b"rejected")}
+                return RejectSMTP()
+            def opener(request, timeout=15):
+                return FakeResponse({"code": 200, "data": {"shortCode": "receipt-1"}})
+            result = process_outbox(tmp, env=env, smtp_factory=reject_factory, opener=opener)
+            path = Path(tmp) / "reports/notifications/outbox" / f"{queued['message_id']}.json"
+            item = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual(result["accepted"], 1)
+            self.assertEqual([a["channel"] for a in item["attempts"]],
+                             ["qq_email", "pushplus"])
+            self.assertEqual(item["attempts"][0]["status"], "failed")
+            self.assertEqual(item["attempts"][1]["status"], "accepted")
+            self.assertEqual(item["attempts"][1]["fallback_reason"],
+                             "previous_qq_email_failed_no_success_receipt")
+
+    def test_missing_email_then_pushplus_failure_then_official_account(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            queued = enqueue_fresh_events(sample_outputs(), "2026-12-23", tmp)
+            env = {"WECHAT_OFFICIAL_ENABLED": "1",
+                   "WECHAT_OFFICIAL_APPID": "appid", "WECHAT_OFFICIAL_APPSECRET": "secret",
+                   "WECHAT_OFFICIAL_OPENID": "openid", "WECHAT_OFFICIAL_TEMPLATE_ID": "template"}
+            calls = []
+            def opener(request, timeout=15):
+                calls.append(request)
+                if len(calls) == 1:
+                    return FakeResponse({"access_token": "wx-token"})
+                return FakeResponse({"errcode": 0, "msgid": 12345})
+            with patch("core.notifications.send_pushplus",
+                       return_value={"status": "failed", "provider": "pushplus", "api_code": "500"}):
+                result = process_outbox(tmp, env=env, opener=opener)
+            path = Path(tmp) / "reports/notifications/outbox" / f"{queued['message_id']}.json"
+            item = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual(result["accepted"], 1)
+            self.assertEqual([a["channel"] for a in item["attempts"]],
+                             ["qq_email", "pushplus", "wechat_official"])
+            self.assertEqual(item["attempts"][2]["receipt_id"], 12345)
+
+    def test_unknown_receipt_advances_to_next_channel_and_is_not_retried(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            queued = enqueue_fresh_events(sample_outputs(), "2026-12-23", tmp)
+            env = {"PUSHPLUS_TOKEN": "test-token"}
+            with patch("core.notifications.send_pushplus",
+                       return_value={"status": "unknown", "provider": "pushplus"}):
+                result = process_outbox(tmp, env=env)
+            path = Path(tmp) / "reports/notifications/outbox" / f"{queued['message_id']}.json"
+            item = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual(item["final_status"], "unknown")
+            self.assertEqual(item["attempts"][0]["status"], "not_configured")
+            self.assertEqual(item["attempts"][1]["status"], "unknown")
+            self.assertEqual(item["next_channel_index"], len(CHANNELS))
+            self.assertEqual(process_outbox(tmp, env=env)["processed"], 0)
+
+    def test_interrupted_send_moves_forward_without_repeating_channel(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            queued = enqueue_fresh_events(sample_outputs(), "2026-12-23", tmp)
+            path = Path(tmp) / "reports/notifications/outbox" / f"{queued['message_id']}.json"
+            item = json.loads(path.read_text(encoding="utf-8"))
+            item["status"] = "sending"
+            item["attempts"] = [{"channel": "qq_email", "status": "sending"}]
+            item["next_channel_index"] = 0
+            path.write_text(json.dumps(item), encoding="utf-8")
+            result = process_outbox(tmp, env={})
+            saved = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual(result["unknown"], 1)
+            self.assertEqual(saved["attempts"][0]["status"], "unknown")
+            self.assertEqual(saved["attempts"][0]["error_type"], "worker_interrupted")
+            self.assertEqual(saved["attempts"][1]["channel"], "pushplus")
+
+    def test_pushplus_api_acceptance_is_not_device_delivery(self):
+        result = send_pushplus("t", "c", env={}, opener=lambda *a, **k: None)
+        self.assertEqual(result["status"], "not_configured")
+        self.assertNotEqual(result["status"], "delivered")
+
+
+    def test_outbox_is_default_off_even_when_provider_credentials_exist(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            queued = enqueue_fresh_events(sample_outputs(), "2026-12-23", tmp)
+            result = _process_outbox(tmp, env={"PUSHPLUS_TOKEN": "present-but-not-authorized"},
+                                     window_check=lambda: True)
+            self.assertEqual(result["processed"], 0)
+            self.assertEqual(result["disabled"], 1)
+            path = Path(tmp) / "reports/notifications/outbox" / f"{queued['message_id']}.json"
+            item = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual(item["attempts"], [])
+            self.assertEqual(item["status"], "queued")
+
+    def test_outbox_defers_outside_market_window_without_provider_call(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            queued = enqueue_fresh_events(sample_outputs(), "2026-12-23", tmp)
+            env = dict(TEST_ENV, PUSHPLUS_TOKEN="mock-token")
+            result = _process_outbox(tmp, env=env, window_check=lambda: False)
+            self.assertEqual(result["processed"], 0)
+            self.assertEqual(result["deferred"], 1)
+            path = Path(tmp) / "reports/notifications/outbox" / f"{queued['message_id']}.json"
+            item = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual(item["attempts"], [])
+            self.assertEqual(item["status"], "queued")
+
+    def test_event_keys_are_deduplicated_across_expanding_batches(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            first = enqueue_fresh_events(sample_outputs(), "2026-12-23", tmp)
+            expanded = sample_outputs()
+            expanded["u01_leader"]["payload"]["candidate"].append(
+                {"symbol": "000004", "name": "新增候选", "score": 61})
+            second = enqueue_fresh_events(expanded, "2026-12-23", tmp)
+            self.assertEqual(first["event_count"], 3)
+            self.assertEqual(second["event_count"], 1)
+            path = Path(tmp) / "reports/notifications/outbox" / f"{second['message_id']}.json"
+            item = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual(item["event_keys"], ["2026-12-23|u01_leader|candidate|000004"])
+
+    def test_worker_lock_prevents_two_workers_from_processing_same_outbox(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            queued = enqueue_fresh_events(sample_outputs(), "2026-12-23", tmp)
+            outbox = Path(tmp) / "reports/notifications/outbox"
+            (outbox / ".worker.lock").write_text("another worker", encoding="utf-8")
+            result = _process_outbox(tmp, env=TEST_ENV, window_check=lambda: True)
+            self.assertEqual(result["busy"], 1)
+            self.assertEqual(result["processed"], 0)
+            item_path = outbox / f"{queued['message_id']}.json"
+            item = json.loads(item_path.read_text(encoding="utf-8"))
+            self.assertEqual(item["attempts"], [])
+            self.assertEqual(item["status"], "queued")
+
+    def test_window_closing_before_provider_keeps_same_channel_pending(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            queued = enqueue_fresh_events(sample_outputs(), "2026-12-23", tmp)
+            env = dict(TEST_ENV, QQ_SMTP_USER="test@qq.com",
+                       QQ_SMTP_PASSWORD="mock", QQ_SMTP_TO="test@qq.com")
+            checks = iter([True, True, False])
+            result = _process_outbox(tmp, env=env, smtp_factory=FakeSMTP,
+                                     window_check=lambda: next(checks))
+            self.assertEqual(result["deferred"], 1)
+            self.assertEqual(result["processed"], 0)
+            item_path = Path(tmp) / "reports/notifications/outbox" / f"{queued['message_id']}.json"
+            item = json.loads(item_path.read_text(encoding="utf-8"))
+            self.assertEqual(item["status"], "queued")
+            self.assertEqual(item["next_channel_index"], 0)
+            self.assertEqual(item["attempts"], [])
+
+    def test_enqueue_requires_owner_approval_and_normal_mode(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            no_approval = _enqueue_fresh_events(
+                sample_outputs(), "2026-12-23", tmp,
+                env={"U27_NOTIFICATIONS_ENABLED": "true"}, mode="normal")
+            test_mode = _enqueue_fresh_events(
+                sample_outputs(), "2026-12-23", tmp, env=TEST_ENV, mode="test")
+            self.assertEqual(no_approval["status"], "disabled")
+            self.assertEqual(test_mode["status"], "disabled")
+            self.assertFalse((Path(tmp) / "reports/notifications/outbox").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()
