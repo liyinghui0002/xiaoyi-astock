@@ -6,7 +6,7 @@ on:
       - gpt/u14-baostock-b4-source-probe-20261226
     paths:
       - "scripts/probe_baostock_suspension_anomalies.py"
-      - ".github/workflows/u14-baostock-b4-probe.yml"
+      - ".github/workflows/u14-baostock-suspension-anomaly-probe.yml"
 
 permissions:
   contents: read
