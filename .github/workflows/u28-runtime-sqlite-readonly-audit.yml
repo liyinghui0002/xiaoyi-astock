@@ -1,0 +1,40 @@
+name: U28 runtime-data SQLite read-only audit
+
+on:
+  push:
+    branches:
+      - gpt/u28-readonly-sqlite-audit-20261223
+    paths:
+      - "audit-request.json"
+      - "audit-trigger-*"
+      - "scripts/audit_u28_runtime_db.py"
+      - ".github/workflows/u28-runtime-sqlite-readonly-audit.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: u28-runtime-sqlite-readonly-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch runtime-data read-only
+        run: git fetch --no-tags --depth=1 origin runtime-data:refs/remotes/origin/runtime-data
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Audit U28 SQLite and matching prelayout receipt
+        run: python scripts/audit_u28_runtime_db.py --request audit-request.json --runtime-ref refs/remotes/origin/runtime-data --output u28-runtime-sqlite-audit.json
+      - name: Upload read-only audit result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: u28-runtime-sqlite-audit-${{ github.run_id }}
+          path: u28-runtime-sqlite-audit.json
+          retention-days: 14
+          if-no-files-found: error
