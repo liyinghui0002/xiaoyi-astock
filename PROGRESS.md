@@ -509,7 +509,7 @@
 - **状态口径**：文档和调用脚本已提交；自动接入GPT/跨平台编排器、CI实跑测试仍待单独接线和验证，不宣称已自动触发。
 
 
-## 十七、GPT认领豆包交接任务并行推进｜2026-12-24 19:09 Asia/Taipei
+## 十七、GPT认领豆包交接任务并行推进｜2026-12-24 19:09 Asia/Shanghai
 
 - **认领记录**：父任务Issue #61已分配给仓库所有者账号（GitHub assignee回读成功）；Issue评论记录本轮认领与执行边界。认领不等于任务完成。
 - **PR #63（U13/U14）**：当前PR HEAD `2de8d014d8744331cf9ef6a6996c80a26ff0eee8`，base/current main `8d9277e775389c0d93c3059bf812d2bad2d3d777`；代码/测试精确HEAD `c5feb35931229d99ffae8558a06e38fbf7376023`，Run `51567469786` / Job `159377601229`，71 tests SUCCESS；当前PR HEAD另有Run `51572507817` / Job `159394392348` SUCCESS。测试HEAD至当前HEAD的12个提交仅改文档/规则文件。GPT已提交独立复核评论；GitHub拒绝PR作者自批（422），仍需独立审查人批准；未合并、未生产验收。
@@ -522,7 +522,7 @@
 
 > 本节只记录豆包于 2026-12-23 下发的 T1–T5；不扩展其他任务。核验基线：xiaoyi-astock main HEAD `93abf28972349678691e37d002ee9609eb092d45`。
 
-- **T1｜U28 schedule/watchdog/SQLite生产验收：待回执。** 当前主线 `.github/workflows/scheduled-run.yml`仍配置10:25 prelayout cron与07/27/47 watchdog。回查2026-12-24全部可见schedule事件，未找到本地10:25（02:25 UTC）U28专属schedule运行，也未找到10:07/10:27/10:47三个watchdog窗口回执。Run `51608012147`为15:10收盘后schedule（`EVENT_SCHEDULE=10 7 * * 1-5`），日志显示U14/U22/U23/U26/U27成功，但不是U28 prelayout验收。PR #60只读SQLite审计工具保留；其旧请求仍指向12-23，旧审计明确ready_for_t1=false。已预约2026-12-25 10:40（Asia/Taipei）复查；待窗口产生后再运行只读审计，核对当日fact_date、broad_snapshot_rows_written与SQLite integrity/receipt一致性。不得用其他schedule或手动dispatch代替。
+- **T1｜U28 schedule/watchdog/SQLite生产验收：待回执。** 当前主线 `.github/workflows/scheduled-run.yml`仍配置10:25 prelayout cron与07/27/47 watchdog。回查2026-12-24全部可见schedule事件，未找到本地10:25（02:25 UTC）U28专属schedule运行，也未找到10:07/10:27/10:47三个watchdog窗口回执。Run `51608012147`为15:10收盘后schedule（`EVENT_SCHEDULE=10 7 * * 1-5`），日志显示U14/U22/U23/U26/U27成功，但不是U28 prelayout验收。PR #60只读SQLite审计工具保留；其旧请求仍指向12-23，旧审计明确ready_for_t1=false。已预约2026-12-25 10:40（Asia/Shanghai）复查；待窗口产生后再运行只读审计，核对当日fact_date、broad_snapshot_rows_written与SQLite integrity/receipt一致性。不得用其他schedule或手动dispatch代替。
 - **T2｜PR #56 watchdog生产者先行顺序：代码/测试复核完成，整合与生产验收未完成。** PR #56 HEAD `8665e0673c34b00996e4811ef81f8df0022f4c1b`；精确全量Run `51253355324` / Job `158317820643`成功，日志确认127 tests；专项Run `51253355330` / Job `158317820691`为6项回归通过。PR仍Draft/Open。共同父PR #42 HEAD `011104f29d7bfd0c38b0c23021949520f629c27b`相对当前main已235 ahead/26 behind且diverged；未获安全整合条件，故不合并、不改生产schedule。待父线协调后再做child-only diff与最终HEAD复验，并在U28当日facts生产回执到位后验收。
 - **T3｜PR #55/#51/#52父线刷新：逐项核验完成，最终整合待父线。** PR #55 HEAD `ed6e423e2fc3b6d4252865c09d389d03d6636f8b`，Run `51253345545` / Job `158317789761`成功，117 tests；仅实现unsupported research mode fail-closed，不代表research sandbox已上线。PR #51 HEAD `27c2dfbe0693ddb4505c4bfcc9c325ebc9a63b14`，代码/测试SHA `d9178eaa297e14c6d819298e4fa1bfd3e64322b9`的Run `51330626037` / Job `158576626603`成功，135 tests；provider probe skipped。PR #52 HEAD `c248745167c3f2a2e2f3d0d94925e37b768b5f98`有116全量+5专项测试历史回执，但已落后父线，receipt能力由PR #56扩展承接；保留为历史，不单独合并造成重复。PR #51/#55仍依赖尚未与main协调的PR #42父线。
 - **T4｜多AI设计评审：评审交付完成，生产接入未启用。** PR #54评审文档已回读；PR #57当前HEAD `d0d9ac9027209c255bf485a63209486790f576e6`，其代码/测试SHA `ed76e54b0ad6e5bf9b6b7ccf236e82a020e41b45`精确Run `51347196026` / Job `158633204128`通过23 tests。PR #29旧inbox契约重复且不兼容，保留历史、不作为第二个正式池。结论：外部AI身份服务、冻结shared_pool只读ACL/API、research runner/网络deny、U26跨Runner自动归档均未实现；未经后续授权不得开放生产接入。
@@ -546,7 +546,7 @@
 
 ## 豆包T1–T5续接认领账本回执｜2026-12-25
 
-- 已在主舱 `governance/ledger/line_claims.jsonl` 原子追加并回读认领：`gpt-doubao-t1-t5-continuation-20261225`；scope=`xiaoyi-astock:SYNC-20261223-1500:T1-T5`，owner=GPT，租约至 `2026-12-25T08:20:46Z`（Asia/Taipei 16:20:46）。
+- 已在主舱 `governance/ledger/line_claims.jsonl` 原子追加并回读认领：`gpt-doubao-t1-t5-continuation-20261225`；scope=`xiaoyi-astock:SYNC-20261223-1500:T1-T5`，owner=GPT，租约至 `2026-12-25T08:20:46Z`（Asia/Shanghai 16:20:46）。
 - 认领前回放现有151条事件并检查活动租约，无同scope冲突；追加后152条事件可解析，claim_id、scope、owner、lease均回读一致。等待T1回执不阻塞T2–T5独立工作。
 
 
@@ -690,7 +690,7 @@
 - **业务边界**：U13为供应商分类估算，不是真实机构/主力账户净流；缺失交易日保持UNKNOWN。U14逐股日K轮转不等于全市场历史横截面完整；分钟线、复权、ST/停复牌和完整universe仍有缺口。VWAP异常值标记proxy_outlier，不猜测成交量单位。
 - **生产边界**：CI通过不代表供应商长期可用、全市场覆盖或生产数据持续性已验收；不改策略评分/买卖决策/调度/Secret/通知/U08私有数据。
 
-> 最后更新：2026-12-25（Asia/Taipei；PR #76已合并，#77–#79及#75待追平冲突分支）｜版本：v2.1.2 + P0数据源隔离已入main + U26/U13/U14/G3整合待续
+> 最后更新：2026-12-25（Asia/Shanghai；PR #76已合并，#77–#79及#75待追平冲突分支）｜版本：v2.1.2 + P0数据源隔离已入main + U26/U13/U14/G3整合待续
 | U13 | u13_fund_flow | 资金行为与市场资金数据 | ✅ PR #78已合并；追平后128项CI通过 | 东财优先、新浪回退的供应商分类估算；缺日UNKNOWN不补0；不得视为真实主力账户资金；长期可用性与生产覆盖未验收 |
 | U14 | u14_market_feed | 公共行情采集与快照 | ✅ PR #78已合并；追平后128项CI通过 | 增加逐股日K轮转历史与覆盖缺口；历史回补标记public_history_reconstruction；分钟线、复权因子、ST/停复牌及全市场历史覆盖仍未验收 |
 | U26 | u26_self_learning | 自我学习与案例知识 | ✅ v2基座完成；PR #77已合并（96项追平后CI通过）；正式cases.jsonl跨workflow生产回读待验 | cases.jsonl跨workflow持久化与多状态生命周期候选；正式生产案例恢复仍待验收 |
@@ -1152,3 +1152,10 @@
 - U08私有持仓不进入manifest、receipt ledger或runtime-data；U26仅输出案例成熟度计数，不导出案例正文；U27 outbox保持default-off。
 - scheduled-run治理观察与test workflow manifest audit均为continue-on-error；不增加cron、不改变生产schedule、不发送通知。
 - 功能/测试HEAD `eba10d975498c54f98a4a8c686f904005e0db26e`：Run `51826455677` / Job `160225050842` SUCCESS，243 tests / OK；重复Run `51826484457` / Job `160225142573`同样SUCCESS，243 tests / OK。manifest回执：28 units、0 errors、19 warnings（兼容/别名提示，不是阻断项）。自然生产runtime-data save/restore回读待下个周期验证；既有runtime-data分支历史未做破坏性改写，未来自然save将写入净化快照。
+
+
+## 2026-12-26｜豆包MainAgent #74 D9时区文档统一候选
+- 全盘复核确认：`core/clock.py`、README、AGENTS、docs/architecture、docs/deployment、docs/blueprint、ERRORS均以Asia/Shanghai为统一时区口径；仅PROGRESS历史记录残留4处Asia/Taipei标签。
+- 已将PROGRESS中的4个历史标签统一为Asia/Shanghai；只调整时区名称，不改变任何日期、时刻、UTC时间、事件顺序或历史结论。2026年两地均为UTC+8，故该文档标签归一不改变记录的时间值。
+- 未改`core/clock.py`、calendar、cron、workflow、调度、策略、Secret或通知；不重写历史事实。
+- 本项为文档候选PR；合并前不宣称main已完成。后续所有新进度、预约、回执统一使用Asia/Shanghai。
