@@ -1152,3 +1152,11 @@
 - U08私有持仓不进入manifest、receipt ledger或runtime-data；U26仅输出案例成熟度计数，不导出案例正文；U27 outbox保持default-off。
 - scheduled-run治理观察与test workflow manifest audit均为continue-on-error；不增加cron、不改变生产schedule、不发送通知。
 - 功能/测试HEAD `eba10d975498c54f98a4a8c686f904005e0db26e`：Run `51826455677` / Job `160225050842` SUCCESS，243 tests / OK；重复Run `51826484457` / Job `160225142573`同样SUCCESS，243 tests / OK。manifest回执：28 units、0 errors、19 warnings（兼容/别名提示，不是阻断项）。自然生产runtime-data save/restore回读待下个周期验证；既有runtime-data分支历史未做破坏性改写，未来自然save将写入净化快照。
+
+## 2026-12-26｜U13行业/概念板块资金流源适配器（独立候选，待CI）
+- 基于当前main蓝图与Issue #61的U13 A4方向，新增独立适配器`core/sector_fund_flow.py`，先不修改U13生产路径，避免与PR #128/#130同时改动`units/u13_fund_flow.py`造成合并冲突。
+- 行业板块代码分页过滤`m:90+t:2`；概念板块分页过滤`m:90+t:3`；历史资金通过Eastmoney `push2his.eastmoney.com/api/qt/stock/fflow/daykline/get`读取，字段映射按AKShare当前源码交叉核对。
+- 新增`tests/test_sector_fund_flow.py`覆盖分页去重、行业/概念过滤、历史字段映射、未来日期过滤、source_available_at未知、非法输入、异常响应和重复日期保护。
+- 数据口径：板块主力净额为供应商订单规模分类估算；行业/概念分开保存，不与个股流水混加；接口只有交易日期、没有可信source_available_at，故PIT可用性UNKNOWN，不允许伪装成系统当时已知事实。
+- 本轮分支`feat/u13-sector-fund-flow-adapter-20261226`，父线main；新增自学习记录`docs/self_learning/2026-12-26-u13-sector-fund-flow-adapter.md`。PR与精确HEAD CI待回执。
+- 未接入U13轮转采集，未更改评分/阈值/权重/调度/cron/通知/Secrets，不触碰U08；生产和真实股市验证未执行。
