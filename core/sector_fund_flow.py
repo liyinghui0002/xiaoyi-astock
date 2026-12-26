@@ -63,14 +63,16 @@ def eastmoney_sector_fund_flow_boards(
     code map.
     """
     board_kind = _validate_kind(kind)
-    if not 1 <= int(page_size) <= 100 or not 1 <= int(max_pages) <= 50:
+    if (isinstance(page_size, bool) or not isinstance(page_size, int)
+            or isinstance(max_pages, bool) or not isinstance(max_pages, int)
+            or not 1 <= page_size <= 100 or not 1 <= max_pages <= 50):
         raise ValueError("invalid_sector_board_pagination")
     out: dict[str, dict[str, Any]] = {}
     total: int | None = None
 
-    for page in range(1, int(max_pages) + 1):
+    for page in range(1, max_pages + 1):
         params = {
-            "pn": str(page), "pz": str(int(page_size)), "po": "1", "np": "1",
+            "pn": str(page), "pz": str(page_size), "po": "1", "np": "1",
             "fltt": "2", "invt": "2", "fid": "f62",
             "fs": BOARD_FS[board_kind], "fields": "f12,f14,f62,f184",
             "ut": BOARD_UT,
@@ -90,13 +92,16 @@ def eastmoney_sector_fund_flow_boards(
         if isinstance(raw_total, bool):
             raise FetchError("eastmoney_sector_board_list_invalid_total")
         if isinstance(raw_total, int):
-            total = raw_total
+            page_total = raw_total
         elif isinstance(raw_total, str) and raw_total.strip().isdigit():
-            total = int(raw_total.strip())
+            page_total = int(raw_total.strip())
         else:
             raise FetchError("eastmoney_sector_board_list_invalid_total")
-        if total < 0:
+        if page_total < 0:
             raise FetchError("eastmoney_sector_board_list_invalid_total")
+        if total is not None and page_total != total:
+            raise FetchError("eastmoney_sector_board_list_total_changed_during_pagination")
+        total = page_total
 
         rows = data["diff"]
         for row in rows:
@@ -106,6 +111,9 @@ def eastmoney_sector_fund_flow_boards(
             name = str(row.get("f14") or "").strip()
             if not code.startswith("BK") or not code[2:].isdigit() or not name:
                 continue
+            existing = out.get(code)
+            if existing is not None and existing["board_name"] != name:
+                raise FetchError("eastmoney_sector_board_code_name_conflict")
             out[code] = {
                 "board_code": code,
                 "board_name": name,
@@ -147,14 +155,14 @@ def eastmoney_sector_fund_flow_history(
     code = str(board_code or "").strip().upper()
     if not code.startswith("BK") or not code[2:].isdigit():
         raise ValueError("invalid_eastmoney_board_code")
-    if not 1 <= int(limit) <= 500:
+    if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 500:
         raise ValueError("invalid_sector_history_limit")
     cutoff = _validate_date(as_of) if as_of is not None else datetime.now(
         ZoneInfo("Asia/Shanghai")
     ).strftime("%Y-%m-%d")
 
     params = {
-        "lmt": str(int(limit)),
+        "lmt": str(limit),
         "klt": "101",
         "fields1": "f1,f2,f3,f7",
         "fields2": HISTORY_FIELDS,
