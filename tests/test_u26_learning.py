@@ -5,7 +5,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from unittest.mock import patch
 
-from units.u26_learning import HORIZONS, U26Learning, _valid_bars
+from units.u26_learning import (HORIZONS, U26Learning, _valid_bars, _classify_case, _build_learning_candidates)
 from core.pool import safe_public_payload
 
 
@@ -249,6 +249,137 @@ class U26LearningTests(unittest.TestCase):
         self.assertEqual(revised["outcomes"]["10"]["status"], "pending")
         self.assertEqual(revised["outcomes"]["60"]["status"], "pending")
         self.assertEqual(second["coverage"]["pending_revisited"], 1)
+
+
+    def test_c4_classifies_strategy_role_without_claiming_stock_identity(self):
+        classified = _classify_case({
+            "unit": "u02_second_leader", "strategy_id": "u02_second_leader",
+            "source_boxes": ["recommend"],
+            "evidence_snapshot": {"item_evidence": {}, "invalid_conditions": ["龙头断板"]},
+            "outcomes": {"60": {"status": "complete", "label": "success"}},
+        })
+        self.assertEqual(classified["case_category"], "supplement")
+        self.assertEqual(classified["classification_source"], "strategy_unit_mapping")
+        self.assertEqual(classified["classification_confidence"], "strategy_role_only")
+        self.assertEqual(classified["classification_scope"], "strategy_class_not_verified_stock_identity")
+        self.assertEqual(classified["judgement_error"], "none")
+        self.assertEqual(classified["boundary_conditions"], ["龙头断板"])
+
+    def test_c4_distinguishes_false_positive_and_evidence_backed_missed_opportunity(self):
+        false_positive = _classify_case({
+            "unit": "u01_leader", "strategy_id": "u01_leader",
+            "source_boxes": ["recommend"],
+            "evidence_snapshot": {"item_evidence": {}, "invalid_conditions": ["跌破平台"]},
+            "outcomes": {"60": {"status": "complete", "label": "fail"}},
+        })
+        missed = _classify_case({
+            "unit": "u07_omission_scan", "strategy_id": "u07_omission_scan",
+            "source_boxes": ["candidate"],
+            "evidence_snapshot": {
+                "item_evidence": {"omitted_by_others": True, "why_missed": "未触发异动阈值"},
+                "invalid_conditions": ["跌破20日线"],
+            },
+            "outcomes": {"60": {"status": "complete", "label": "success"}},
+        })
+        unsupported_miss = _classify_case({
+            "unit": "u07_omission_scan", "strategy_id": "u07_omission_scan",
+            "source_boxes": ["candidate"],
+            "evidence_snapshot": {"item_evidence": {"omitted_by_others": False}},
+            "outcomes": {"60": {"status": "complete", "label": "success"}},
+        })
+        self.assertEqual(false_positive["judgement_error"], "false_positive")
+        self.assertEqual(false_positive["error_type"], "recommended_but_failed")
+        self.assertEqual(missed["judgement_error"], "false_negative")
+        self.assertEqual(missed["error_type"], "omitted_by_others_then_succeeded")
+        self.assertEqual(missed["missed_opportunity_evidence"], "未触发异动阈值")
+        self.assertEqual(unsupported_miss["judgement_error"], "none")
+
+    def test_c6_emits_review_only_candidate_with_counterexamples_and_sample_gate(self):
+        cases = []
+        for index in range(5):
+            label = "fail" if index < 2 else "success"
+            cases.append({
+                "key": f"u01_leader:sh60000{index}:2026-01-01",
+                "revision": 2, "unit": "u01_leader", "strategy_id": "u01_leader",
+                "unit_role": "strategy", "case_category": "leader",
+                "market_stage": "bull", "rule_version": "v9",
+                "case_status": "matured",
+                "judgement_error": "false_positive" if label == "fail" else "none",
+                "boundary_conditions": ["跌破关键平台"] if label == "fail" else [],
+                "outcomes": {"60": {"status": "complete", "label": label,
+                                    "ret_pct": -5.0 if label == "fail" else 8.0,
+                                    "max_drawdown_pct": -9.0 if label == "fail" else -2.0}},
+            })
+        candidates, below = _build_learning_candidates(cases, min_samples=5, min_recurrence=2)
+        self.assertEqual(below, 0)
+        self.assertEqual(len(candidates), 1)
+        candidate = candidates[0]
+        self.assertEqual(candidate["candidate_type"], "recommended_failure_pattern")
+        self.assertEqual(candidate["sample_count"], 5)
+        self.assertEqual(candidate["error_count"], 2)
+        self.assertEqual(candidate["counterexample_count"], 3)
+        self.assertEqual(len(candidate["counterexample_refs"]), 3)
+        self.assertEqual(candidate["validation_status"], "candidate_only_pending_independent_review")
+        self.assertEqual(candidate["approval_status"], "not_approved")
+        self.assertFalse(candidate["strategy_change_applied"])
+        self.assertEqual(candidate["boundary_conditions"], ["跌破关键平台"])
+
+        gated, below = _build_learning_candidates(cases[:4], min_samples=5, min_recurrence=2)
+        self.assertEqual(gated, [])
+        self.assertEqual(below, 1)
+
+    def test_c6_candidates_keep_u28_research_scope_separate(self):
+        cases = []
+        for index in range(5):
+            cases.append({
+                "key": f"u28_pre_layout:sz00000{index}:2026-01-01",
+                "revision": 1, "unit": "u28_pre_layout", "strategy_id": "u28_pre_layout",
+                "unit_role": "research", "case_category": "pre_layout_research",
+                "market_stage": "UNKNOWN", "rule_version": "v9",
+                "case_status": "matured",
+                "judgement_error": "false_positive" if index < 2 else "none",
+                "outcomes": {"60": {"status": "complete",
+                                    "label": "fail" if index < 2 else "success",
+                                    "ret_pct": -4.0 if index < 2 else 5.0}},
+            })
+        candidates, _ = _build_learning_candidates(cases, min_samples=5, min_recurrence=2)
+        self.assertEqual(len(candidates), 1)
+        self.assertTrue(candidates[0]["research_only"])
+        self.assertEqual(candidates[0]["unit_role"], "research")
+        self.assertFalse(candidates[0]["strategy_change_applied"])
+
+    def test_u26_publishes_learning_candidate_from_matured_ledger(self):
+        records = []
+        for index in range(5):
+            symbol = f"sh60000{index}"
+            record = output_record("u01_leader", symbol, ["recommend"])
+            records.append(record)
+        def read_history(uid, mode="normal"):
+            return records if uid == "u01_leader" else []
+        def read_fact(kind, mode="normal"):
+            if kind == "market_kline_daily_sh000001":
+                return None
+            if kind.startswith("market_kline_daily_"):
+                symbol = kind.removeprefix("market_kline_daily_")
+                index = int(symbol[-1])
+                stock_bars = bars(count=61, step=-1.0 if index < 2 else 1.0, base=100.0)
+                return {
+                    "kind": kind, "data_date": stock_bars[-1]["day"],
+                    "collected_at": "2026-03-02T16:00:00+08:00",
+                    "source_timestamp": "2026-03-02", "payload": stock_bars,
+                }
+            return None
+        with patch("units.u26_learning.pool.read_output_history", side_effect=read_history), \
+             patch("units.u26_learning.facts.read_fact", side_effect=read_fact):
+            result = self.unit.analyze({"params": self.unit.params})
+        self.assertEqual(result["coverage"]["learning_candidate_count"], 1)
+        candidate = result["publish"]["learning_candidates"][0]
+        self.assertEqual(candidate["candidate_type"], "recommended_failure_pattern")
+        self.assertEqual(candidate["sample_count"], 5)
+        self.assertEqual(candidate["error_count"], 2)
+        self.assertEqual(candidate["counterexample_count"], 3)
+        self.assertEqual(candidate["applicability_conditions"]["case_category"], "leader")
+        self.assertEqual(candidate["approval_status"], "not_approved")
 
 
 if __name__ == "__main__":
