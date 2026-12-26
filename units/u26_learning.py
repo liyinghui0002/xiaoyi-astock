@@ -31,8 +31,10 @@ def _load_latest_cases(path) -> dict[str, dict[str, Any]]:
     for line in path.read_text(encoding="utf-8").splitlines():
         try:
             case = json.loads(line)
+            if not isinstance(case, dict):
+                continue
             key = case.get("key")
-            if key:
+            if isinstance(key, str) and key.strip():
                 # Read old v1 cases without rewriting the append-only source file.
                 # The next evidence-backed revision upgrades the record to schema v2.
                 if case.get("schema_version") != 2:
@@ -98,7 +100,19 @@ def _valid_bars(payload: Any, as_of: str) -> list[dict[str, Any]]:
             continue
         if not all(math.isfinite(x) and x > 0 for x in (close, low, high)):
             continue
+        if high < low or not low <= close <= high:
+            continue
+        clean_open = None
+        if row.get("open") is not None:
+            try:
+                clean_open = float(row.get("open"))
+            except (TypeError, ValueError):
+                continue
+            if not math.isfinite(clean_open) or clean_open <= 0 or not low <= clean_open <= high:
+                continue
         clean = {**row, "day": day, "close": close, "low": low, "high": high}
+        if clean_open is not None:
+            clean["open"] = clean_open
         try:
             volume = float(row.get("volume"))
             clean["volume"] = volume if math.isfinite(volume) and volume >= 0 else None
@@ -120,6 +134,13 @@ def _evaluate_case(case: dict[str, Any], stock_fact: dict | None,
                    index_fact: dict | None, index_bars: list[dict[str, Any]], sector_fact: dict | None,
                    win_threshold: float, lose_threshold: float) -> dict[str, Any]:
     pick_date = _valid_day(case.get("pick_date"))
+    if pick_date is None:
+        return {
+            "outcomes": {str(h): {"status": "unavailable", "reason": "invalid_pick_date"}
+                         for h in HORIZONS},
+            "stock_fact_ref": None,
+            "case_status": "unavailable",
+        }
     if not stock_fact:
         return {
             "outcomes": {str(h): {"status": "insufficient_data", "reason": "missing_u14_history_fact"}
@@ -280,7 +301,8 @@ def _classify_case(case: dict[str, Any]) -> dict[str, Any]:
     source_boxes = case.get("source_boxes")
     if not isinstance(source_boxes, list):
         source_boxes = [case.get("current_status")] if isinstance(case.get("current_status"), str) else []
-    omitted = item_evidence.get("omitted_by_others") is True
+    source_unit = str(case.get("unit") or case.get("strategy_id") or "")
+    omitted = source_unit == "u07_omission_scan" and item_evidence.get("omitted_by_others") is True
     if label == "success" and omitted:
         judgement_error = "false_negative"
         error_type = "omitted_by_others_then_succeeded"
@@ -351,6 +373,14 @@ def _minimum_int(value: Any, default: int, minimum: int = 2) -> int:
         return default
 
 
+def _outcome_60(case: dict[str, Any]) -> dict[str, Any]:
+    outcomes = case.get("outcomes")
+    if not isinstance(outcomes, dict):
+        return {}
+    outcome = outcomes.get("60")
+    return outcome if isinstance(outcome, dict) else {}
+
+
 def _build_learning_candidates(
     cases, min_samples: int = 5, min_recurrence: int = 2,
 ) -> tuple[list[dict[str, Any]], int]:
@@ -361,9 +391,8 @@ def _build_learning_candidates(
     for case in cases:
         if not isinstance(case, dict) or case.get("case_status") != "matured":
             continue
-        outcomes = case.get("outcomes")
-        outcome = outcomes.get("60") if isinstance(outcomes, dict) else None
-        if not isinstance(outcome, dict) or outcome.get("status") != "complete":
+        outcome = _outcome_60(case)
+        if outcome.get("status") != "complete":
             continue
         if outcome.get("label") not in {"success", "fail"}:
             continue
@@ -389,7 +418,7 @@ def _build_learning_candidates(
             counter_label = "success" if error_kind == "false_positive" else "fail"
             counterexamples = [
                 case for case in group
-                if (case.get("outcomes") or {}).get("60", {}).get("label") == counter_label
+                if _outcome_60(case).get("label") == counter_label
             ]
             def case_ref(case):
                 result = (case.get("outcomes") or {}).get("60") or {}
@@ -407,13 +436,19 @@ def _build_learning_candidates(
             boundary_conditions = sorted({
                 condition
                 for case in errors
-                for condition in (case.get("boundary_conditions") or [])
+                for condition in (
+                    case.get("boundary_conditions")
+                    if isinstance(case.get("boundary_conditions"), (list, tuple)) else []
+                )
                 if isinstance(condition, str) and condition
             })[:12]
             data_quality_flags = sorted({
                 flag
                 for case in errors
-                for flag in (case.get("data_quality_flags") or [])
+                for flag in (
+                    case.get("data_quality_flags")
+                    if isinstance(case.get("data_quality_flags"), (list, tuple)) else []
+                )
                 if isinstance(flag, str) and flag
             })
             candidate_type = (
@@ -434,8 +469,8 @@ def _build_learning_candidates(
                 "market_stage": market_stage,
                 "rule_version": rule_version,
                 "sample_count": len(group),
-                "success_count": sum(1 for c in group if (c.get("outcomes") or {}).get("60", {}).get("label") == "success"),
-                "fail_count": sum(1 for c in group if (c.get("outcomes") or {}).get("60", {}).get("label") == "fail"),
+                "success_count": sum(1 for c in group if _outcome_60(c).get("label") == "success"),
+                "fail_count": sum(1 for c in group if _outcome_60(c).get("label") == "fail"),
                 "error_count": len(errors),
                 "counterexample_count": len(counterexamples),
                 "error_rate": round(len(errors) / len(group), 4),
@@ -500,6 +535,8 @@ class U26Learning(UnitBase):
 
         for uid in SOURCE_UNITS:
             for record in pool.read_output_history(uid, mode=self.mode):
+                if not isinstance(record, dict):
+                    continue
                 pick_date = _valid_day(record.get("data_date"))
                 if not pick_date or pick_date > today:
                     continue
@@ -638,7 +675,15 @@ class U26Learning(UnitBase):
                     counts["new"] += 1
                 base_case["source_boxes"] = sorted(set(base_case.get("source_boxes") or []))
                 stock_fact = self._read_market_fact(candidate["symbol"], fact_cache)
-                evidence = base_case.get("evidence_snapshot", {}).get("item_evidence") or {}
+                evidence_snapshot = base_case.get("evidence_snapshot")
+                invalid_evidence_snapshot = (
+                    evidence_snapshot is not None and not isinstance(evidence_snapshot, dict)
+                )
+                if not isinstance(evidence_snapshot, dict):
+                    evidence_snapshot = {}
+                base_case["evidence_snapshot"] = evidence_snapshot
+                item_evidence = evidence_snapshot.get("item_evidence")
+                evidence = item_evidence if isinstance(item_evidence, dict) else {}
                 sector_symbol = evidence.get("sector_index_symbol") or evidence.get("sector_benchmark_symbol")
                 sector_fact = self._read_market_fact(str(sector_symbol), fact_cache) if sector_symbol else None
                 evaluation = _evaluate_case(
@@ -650,6 +695,8 @@ class U26Learning(UnitBase):
                     stock_fact, index_fact, sector_fact, bool(sector_symbol),
                     (evaluation.get("stock_fact_ref") or {}).get("knowledge_mode"),
                 )
+                if invalid_evidence_snapshot:
+                    data_quality_flags.append("source_evidence_snapshot_invalid")
                 base_case.update(classification)
                 base_case["data_quality_flags"] = data_quality_flags
                 same_snapshot = bool(old_case) and (

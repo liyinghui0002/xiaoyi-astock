@@ -5,7 +5,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from unittest.mock import patch
 
-from units.u26_learning import (HORIZONS, U26Learning, _valid_bars, _classify_case, _build_learning_candidates, _data_quality_flags)
+from units.u26_learning import (HORIZONS, U26Learning, _valid_bars, _classify_case, _build_learning_candidates, _data_quality_flags, _load_latest_cases, _evaluate_case)
 from core.pool import safe_public_payload
 
 
@@ -97,9 +97,9 @@ class U26LearningTests(unittest.TestCase):
         def read_fact(kind, mode="normal"):
             return {"market_kline_daily_sh600000": stock_fact,
                     "market_kline_daily_sh000001": index_fact}.get(kind)
-        with patch("units.u26_learning.pool.read_output_history", side_effect=read_history), \
-             patch("units.u26_learning.facts.read_fact", side_effect=read_fact):
-            result = self.unit.analyze({"params": self.unit.params})
+        with patch("units.u26_learning.pool.read_output_history", side_effect=read_history):
+            with patch("units.u26_learning.facts.read_fact", side_effect=read_fact):
+                result = self.unit.analyze({"params": self.unit.params})
         case = json.loads(self.path.read_text(encoding="utf-8").splitlines()[-1])
         self.assertEqual(list(case["outcomes"]), [str(h) for h in HORIZONS])
         self.assertEqual(case["outcomes"]["3"]["ret_pct"], 3.0)
@@ -150,6 +150,14 @@ class U26LearningTests(unittest.TestCase):
         finally:
             probe.store.conn.close()
 
+    def test_load_latest_cases_skips_valid_non_object_jsonl_records(self):
+        self.path.write_text(
+            '[1]\n"scalar"\nnull\n{"key":"valid","schema_version":2}\n',
+            encoding="utf-8",
+        )
+        latest = _load_latest_cases(self.path)
+        self.assertEqual(list(latest), ["valid"])
+
     def test_strict_dates_reject_suffix_garbage_and_future_bars(self):
         payload = [
             {"day": "2026-01-01", "close": 100, "low": 99, "high": 101},
@@ -159,6 +167,25 @@ class U26LearningTests(unittest.TestCase):
         rows = _valid_bars(payload, "2026-01-03")
         self.assertEqual([row["day"] for row in rows], ["2026-01-01"])
         self.assertEqual(_valid_bars(payload, "2026-01-03garbage"), [])
+
+    def test_valid_bars_rejects_inconsistent_ohlc_ranges(self):
+        payload = [
+            {"day": "2026-01-01", "open": 100, "close": 100, "low": 99, "high": 101},
+            {"day": "2026-01-02", "open": 100, "close": 100, "low": 102, "high": 101},
+            {"day": "2026-01-03", "open": 100, "close": 103, "low": 99, "high": 102},
+            {"day": "2026-01-04", "open": 103, "close": 100, "low": 99, "high": 102},
+        ]
+        rows = _valid_bars(payload, "2026-01-04")
+        self.assertEqual([row["day"] for row in rows], ["2026-01-01"])
+
+    def test_invalid_pick_date_is_terminal_and_not_treated_as_pending(self):
+        result = _evaluate_case(
+            {"pick_date": "2026-01-01malformed"}, None, None, [], None, 3.0, -3.0
+        )
+        self.assertEqual(result["case_status"], "unavailable")
+        self.assertEqual(result["outcomes"]["60"], {
+            "status": "unavailable", "reason": "invalid_pick_date",
+        })
 
     def test_missing_fact_does_not_append_unchanged_pending_revision(self):
         record = output_record("u01_leader", "sh600000", ["recommend"])
@@ -217,6 +244,38 @@ class U26LearningTests(unittest.TestCase):
         self.assertEqual(case["outcomes"]["3"]["reason"], "pick_date_outside_retained_history_window")
         self.assertEqual(second["coverage"]["pending_revisited"], 0)
         self.assertEqual(second["coverage"]["unavailable_cases"], 1)
+
+    def test_malformed_legacy_evidence_snapshot_isolated_and_flagged(self):
+        record = output_record("u01_leader", "sh600000", ["recommend"])
+        existing = {
+            "key": "u01_leader:sh600000:2026-01-01", "schema_version": 2,
+            "unit": "u01_leader", "strategy_id": "u01_leader", "unit_role": "strategy",
+            "symbol": "sh600000", "name": "fixture", "pick_date": "2026-01-01",
+            "source_boxes": ["recommend"], "current_status": ["recommend"],
+            "source_run_ids": ["old-run"], "rule_version": "v9-fixture",
+            "market_stage": "UNKNOWN", "case_status": "insufficient",
+            "evidence_snapshot": "corrupt-legacy-value", "revision": 1,
+            "created_at": "2026-01-01T16:00:00+08:00", "outcomes": {},
+        }
+        self.path.write_text(json.dumps(existing) + "\n", encoding="utf-8")
+        stock_bars = bars(count=61)
+        stock_fact = {
+            "kind": "market_kline_daily_sh600000", "data_date": stock_bars[-1]["day"],
+            "collected_at": "2026-03-02T16:00:00+08:00",
+            "source_timestamp": "2026-03-02", "payload": stock_bars,
+        }
+        def read_history(uid, mode="normal"):
+            return [record] if uid == "u01_leader" else []
+        def read_fact(kind, mode="normal"):
+            return stock_fact if kind == "market_kline_daily_sh600000" else None
+        with patch("units.u26_learning.pool.read_output_history", side_effect=read_history):
+            with patch("units.u26_learning.facts.read_fact", side_effect=read_fact):
+                self.unit.analyze({"params": self.unit.params})
+        rows = [json.loads(line) for line in self.path.read_text(encoding="utf-8").splitlines()]
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[-1]["revision"], 2)
+        self.assertEqual(rows[-1]["evidence_snapshot"], {})
+        self.assertIn("source_evidence_snapshot_invalid", rows[-1]["data_quality_flags"])
 
     def test_pending_case_is_revisited_append_only_when_more_bars_arrive(self):
         record = output_record("u01_leader", "sh600000", ["recommend"])
@@ -298,12 +357,19 @@ class U26LearningTests(unittest.TestCase):
             "evidence_snapshot": {"item_evidence": {"omitted_by_others": False}},
             "outcomes": {"60": {"status": "complete", "label": "success"}},
         })
+        non_u07_claim = _classify_case({
+            "unit": "u01_leader", "strategy_id": "u01_leader",
+            "source_boxes": ["candidate"],
+            "evidence_snapshot": {"item_evidence": {"omitted_by_others": True, "why_missed": "unverified"}},
+            "outcomes": {"60": {"status": "complete", "label": "success"}},
+        })
         self.assertEqual(false_positive["judgement_error"], "false_positive")
         self.assertEqual(false_positive["error_type"], "recommended_but_failed")
         self.assertEqual(missed["judgement_error"], "false_negative")
         self.assertEqual(missed["error_type"], "omitted_by_others_then_succeeded")
         self.assertEqual(missed["missed_opportunity_evidence"], "未触发异动阈值")
         self.assertEqual(unsupported_miss["judgement_error"], "none")
+        self.assertEqual(non_u07_claim["judgement_error"], "none")
 
     def test_c6_emits_review_only_candidate_with_counterexamples_and_sample_gate(self):
         cases = []
@@ -338,6 +404,15 @@ class U26LearningTests(unittest.TestCase):
         gated, below = _build_learning_candidates(cases[:4], min_samples=2, min_recurrence=1)
         self.assertEqual(gated, [])
         self.assertEqual(below, 1)
+
+    def test_c6_ignores_malformed_outcome_shapes(self):
+        malformed = {
+            "case_status": "matured", "outcomes": ["not", "a", "mapping"],
+            "judgement_error": "false_positive",
+        }
+        candidates, below = _build_learning_candidates([malformed])
+        self.assertEqual(candidates, [])
+        self.assertEqual(below, 0)
 
     def test_c6_invalid_candidate_threshold_config_falls_back_safely(self):
         existing = {
