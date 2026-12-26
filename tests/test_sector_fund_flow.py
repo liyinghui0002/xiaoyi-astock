@@ -65,7 +65,39 @@ class EastmoneySectorFundFlowTests(unittest.TestCase):
                 eastmoney_sector_fund_flow_history("concept", "BK0900", as_of="2026-99-99")
             with self.assertRaisesRegex(ValueError, "invalid_sector_history_limit"):
                 eastmoney_sector_fund_flow_history("concept", "BK0900", limit=0)
+            for bad in (True, 1.5, "1"):
+                with self.subTest(bad=bad):
+                    with self.assertRaisesRegex(ValueError, "invalid_sector_board_pagination"):
+                        eastmoney_sector_fund_flow_boards("industry", page_size=bad)
+                    with self.assertRaisesRegex(ValueError, "invalid_sector_board_pagination"):
+                        eastmoney_sector_fund_flow_boards("industry", max_pages=bad)
+                    with self.assertRaisesRegex(ValueError, "invalid_sector_history_limit"):
+                        eastmoney_sector_fund_flow_history("industry", "BK001", limit=bad)
             fetcher.assert_not_called()
+
+    def test_board_list_rejects_total_drift_between_pages(self):
+        pages = [
+            {"rc": 0, "data": {"total": 2, "diff": [{"f12": "BK001", "f14": "行业甲"}]}},
+            {"rc": 0, "data": {"total": 3, "diff": [
+                {"f12": "BK002", "f14": "行业乙"},
+                {"f12": "BK003", "f14": "行业丙"},
+            ]}},
+        ]
+        with patch("core.sector_fund_flow.fetch_json", side_effect=pages):
+            with self.assertRaisesRegex(FetchError, "total_changed_during_pagination"):
+                eastmoney_sector_fund_flow_boards("industry", page_size=1)
+
+    def test_board_list_rejects_conflicting_names_for_duplicate_code(self):
+        pages = [
+            {"rc": 0, "data": {"total": 2, "diff": [{"f12": "BK001", "f14": "行业甲"}]}},
+            {"rc": 0, "data": {"total": 2, "diff": [
+                {"f12": "BK001", "f14": "另一个行业名"},
+                {"f12": "BK002", "f14": "行业乙"},
+            ]}},
+        ]
+        with patch("core.sector_fund_flow.fetch_json", side_effect=pages):
+            with self.assertRaisesRegex(FetchError, "board_code_name_conflict"):
+                eastmoney_sector_fund_flow_boards("industry", page_size=1)
 
     def test_board_list_requires_total_and_fails_closed(self):
         for data in ({ "diff": [] }, { "total": None, "diff": [] }, { "total": "", "diff": [] }):
