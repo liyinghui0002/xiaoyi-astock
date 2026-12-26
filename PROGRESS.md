@@ -1,3 +1,19 @@
+## 2026-12-27｜最新远端回读检查点（本节优先；下方旧表为历史快照）
+
+- 当前main：`16c668066950ef7eb55cecb8a79d75e880976dc7`。
+- 已合并：#128（`4e66349ac0c872be1ec022d684627e5ccd5ac2ff`）、#130（`e197ce9ed6703a9431d9f82a509090d68649aec8`）、#147（`16c668066950ef7eb55cecb8a79d75e880976dc7`）。#147承接#121的日历公告脚本入口修复，精确HEAD `93e4d87155fb0eeab2fc9b2f9167e01e4e683c6c`，PR Run `52014205583` / Job `160823352851` SUCCESS；#121已关闭为superseded，未合并。
+- 当前待整合候选：
+  - #148：U14严格来源时间校验与ticktime形态诊断；HEAD `142b9af035a9e4c2a207e17674ec1d0fa619eb20`，PR Run `52014352831` queued，尚未验收；真实盘中来源时间分布仍待自然回执。
+  - #125：Watchdog回执核验修复，HEAD `2317003472f9877dfdb0d9095f1d5d142510c65c`，base仍为旧main `1b108351339ef4b52a1b93522eb598a95d9d11cc`；必须刷新到当前main并精确HEAD重测。#139堆叠在#125，#123堆叠在#139，按顺序整合，不跳级。
+  - #131：U13行业/概念资金源适配器隔离候选；当前HEAD `5673417ff37a13b9e0a0a501b648f03305e87590`，PR Run `52011289685` SUCCESS；仅作隔离研究/手动探测，来源可用时间UNKNOWN、金额分类为估算，不接入生产评分。
+  - #144：U14市场广度/分钟线适配器，HEAD `57c8201b77643910a92eb11f7c6d48e7aaaa7771`，PR Run `52013434278` SUCCESS；分钟源日期、source_available_at及量额单位UNKNOWN，不能进入ASOF_READY或生产评分，保持Draft。
+  - #137→#140：U26学习成熟度与U23–U25消费链；候选仍Open/Draft，须重新核对当前main和精确HEAD CI后再整合。
+  - #132：本PR当前HEAD `3d7788e757a13e944b12c9ac95e3bb914f7f6152`，精确PR Run `52013507925` SUCCESS（243 tests）；与当前main比较ahead25/behind59，净差异仅PROGRESS和本任务学习记录。该分支的旧表包含已合并PR，故本节作为最新校正；合并前仍须核对新HEAD和依赖。
+  - #136：文档责任为ERRORS/blueprint/D1-D9，不改PROGRESS；当前HEAD `a97702580b4f48e5111832961fd4f1cf822bfda7`，base为#132分支。须在#132最新基线后复核，不得与#132争写共享文件。
+- **写入责任**：#132独占PROGRESS；#136负责ERRORS/blueprint/D1-D9；#133/#143通知候选继续default-off、mock-only，不配置Secret、不启用真实发送。
+- **验收分层**：以上CI均为沙箱/公共Runner候选验证；不等于生产自然schedule、真实行情源、自然盘中、真实通知或实盘验收。runtime-data本轮未重新读取，不写成最新生产回执。
+- **安全边界**：未改生产cron、Secret、Runner权限、策略阈值、真实通知、U08私有数据或交易行为。只提示、不下单；单元独立、失败隔离；G1–G4只读观测，不新增中央门禁。
+
 # 小艺选股做T · 进度一览表（实时更新）
 
 > **更新约定**：每完成一个大框架 / 一个单元 / 一次架构级修复，本表立即更新并推送 GitHub。
