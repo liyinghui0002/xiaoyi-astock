@@ -152,5 +152,70 @@ class U25MonthlyReviewTests(unittest.TestCase):
         self.assertNotIn("u08_position_t", called)
 
 
+    def test_monthly_rejects_non_iso_data_and_pick_dates(self):
+        history = {
+            "u01_leader": [record("2026-03-01suffix", {"recommend": [{"symbol": "sh600000"}]})],
+            "u19_double_check": [
+                record("2026-03-02suffix", {"confirmed": [{"symbol": "sh600000"}]})
+            ],
+            "u24_weekly_review": [
+                record("2026-03-03", {"case_summaries": [{
+                    "case_key": "bad-date", "unit": "u01_leader",
+                    "pick_date": "2026-02-30", "case_status": "matured",
+                    "outcomes": {"60": {"status": "complete", "label": "success",
+                                        "ret_pct": 10, "max_drawdown_pct": -2}},
+                }]})
+            ],
+        }
+        with patch("units.u25_monthly_review.pool.read_output_history",
+                   side_effect=lambda uid, mode="normal": history.get(uid, [])):
+            result = self.unit.analyze({"params": self.unit.params})
+        self.assertEqual(result["coverage"]["records"], 0)
+        self.assertEqual(result["coverage"]["u24_cases"], 1)
+        self.assertEqual(result["coverage"]["mature_cases"], 0)
+        self.assertEqual(result["publish"]["u19_monthly"], [])
+        self.assertEqual(result["publish"]["performance_by_month"], [])
+
+    def test_monthly_skips_non_finite_or_malformed_complete_metrics(self):
+        cases = []
+        bad_values = ["", "not-a-number", float("nan"), float("inf"), float("-inf")]
+        for index, value in enumerate(bad_values):
+            cases.append({
+                "case_key": f"bad-{index}", "unit": "u01_leader",
+                "rule_version": "v1", "pick_date": "2026-01-15",
+                "case_status": "matured",
+                "outcomes": {"60": {"status": "complete", "label": "success",
+                                    "ret_pct": value, "max_drawdown_pct": -2.0}},
+            })
+        cases.append({
+            "case_key": "bad-drawdown", "unit": "u01_leader",
+            "rule_version": "v1", "pick_date": "2026-01-15",
+            "case_status": "matured",
+            "outcomes": {"60": {"status": "complete", "label": "success",
+                                "ret_pct": 4.0, "max_drawdown_pct": "NaN"}},
+        })
+        cases.append({
+            "case_key": "good", "unit": "u01_leader",
+            "rule_version": "v1", "pick_date": "2026-01-15",
+            "case_status": "matured",
+            "outcomes": {"60": {"status": "complete", "label": "success",
+                                "ret_pct": 5.0, "max_drawdown_pct": -3.0,
+                                "relative_index_ret_pct": "Infinity"}},
+        })
+        history = {"u24_weekly_review": [
+            record("2026-01-31", {"case_summaries": cases})
+        ]}
+        with patch("units.u25_monthly_review.pool.read_output_history",
+                   side_effect=lambda uid, mode="normal": history.get(uid, [])):
+            result = self.unit.analyze({"params": self.unit.params})
+        self.assertEqual(result["coverage"]["mature_cases"], 7)
+        self.assertEqual(result["coverage"]["performance_groups"], 1)
+        metrics = result["publish"]["performance_by_month"][0]["horizons"]["60"]
+        self.assertEqual(metrics["samples"], 1)
+        self.assertEqual(metrics["avg_ret_pct"], 5.0)
+        self.assertEqual(metrics["avg_max_drawdown_pct"], -3.0)
+        self.assertIsNone(metrics["avg_relative_index_ret_pct"])
+
+
 if __name__ == "__main__":
     unittest.main()
