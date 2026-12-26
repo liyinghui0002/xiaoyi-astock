@@ -70,6 +70,8 @@ class UnitBase:
             "unit_id": self.unit_id, "name": self.name, "run_id": run_id, "mode": self.mode,
             "started_at": started, "rule_version": self.rule_version,
             "consumed_facts": [],
+            "facts_written": [], "facts_written_count": 0,
+            "events_written": 0, "outputs_published": 0,
         }
         lock_file = self.dir / ".lock"
         lf = open(lock_file, "w")
@@ -90,18 +92,23 @@ class UnitBase:
                     self.store.save_run(run_id, self.mode, started, "skipped", {"phase": ph}, receipt)
                     return receipt
             consumed_facts: list[dict[str, Any]] = []
+            facts_written: list[dict[str, Any]] = []
+            events_before = self.store.conn.execute(
+                "SELECT COUNT(*) FROM events WHERE unit_id=?", (self.unit_id,)
+            ).fetchone()[0]
             try:
                 self.store.record_rule_version(self.rule_version, self.params)
                 ctx = {"run_id": run_id, "params": self.params, "mode": self.mode,
                        "store": self.store, "facts": facts, "pool": pool,
                        "replay": replay_context}
-                if replay_context is not None:
-                    with replay_context.activate(self.unit_id):
+                with facts.track_written() as facts_written:
+                    if replay_context is not None:
+                        with replay_context.activate(self.unit_id):
+                            with facts.track_consumed() as consumed_facts:
+                                result = self.analyze(ctx) or {}
+                    else:
                         with facts.track_consumed() as consumed_facts:
                             result = self.analyze(ctx) or {}
-                else:
-                    with facts.track_consumed() as consumed_facts:
-                        result = self.analyze(ctx) or {}
                 boxes = result.get("boxes") or {}
                 written = self._write_findings(boxes, run_id)
                 coverage = result.get("coverage") or {}
@@ -147,24 +154,35 @@ class UnitBase:
                                 "error_type": type(e).__name__, "error_frame": error_frame,
                                 "traceback": traceback.format_exc(limit=6),
                                 "consumed_facts": consumed_facts})
+            receipt["facts_written"] = facts_written
+            receipt["facts_written_count"] = len(facts_written)
+            receipt["outputs_published"] = 1 if receipt.get("published_to_pool") else 0
+            events_before_runlog = self.store.conn.execute(
+                "SELECT COUNT(*) FROM events WHERE unit_id=?", (self.unit_id,)
+            ).fetchone()[0]
+            receipt["events_written"] = max(0, events_before_runlog - events_before + 1)
             if replay_context is not None:
                 with replay_context.activate(self.unit_id):
                     sc = self.selfcheck()
                 receipt["replay"] = replay_context.receipt()
             else:
                 sc = None
-            self.store.save_run(run_id, self.mode, started, receipt.get("status", "unknown"),
-                                receipt.get("coverage"), {k: v for k, v in receipt.items() if k != "traceback"})
             self.store.conn.execute(
                 "INSERT OR IGNORE INTO events(unit_id,strategy_id,symbol,name,box,event_time,current_status,"
                 "reason,evidence_snapshot,collected_at,rule_version,run_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
                 (self.unit_id, self.unit_id, "", "", "runlog", now_iso(), receipt.get("status", "unknown"),
                  f"run mode={self.mode}", json.dumps(
-                     {k: v for k, v in receipt.items() if k in ("written", "coverage", "published_to_pool", "consumed_facts", "replay", "replay_publication_suppressed")},
+                     {k: v for k, v in receipt.items() if k in ("written", "coverage", "published_to_pool", "consumed_facts", "facts_written", "facts_written_count", "events_written", "outputs_published", "replay", "replay_publication_suppressed")},
                      ensure_ascii=False, default=str),
                  now_iso(), self.rule_version, run_id),
             )
             self.store.conn.commit()
+            events_after_runlog = self.store.conn.execute(
+                "SELECT COUNT(*) FROM events WHERE unit_id=?", (self.unit_id,)
+            ).fetchone()[0]
+            receipt["events_written"] = max(0, events_after_runlog - events_before)
+            self.store.save_run(run_id, self.mode, started, receipt.get("status", "unknown"),
+                                receipt.get("coverage"), {k: v for k, v in receipt.items() if k != "traceback"})
             if sc is None:
                 sc = self.selfcheck()
             self.store.save_selfcheck(run_id, sc)
