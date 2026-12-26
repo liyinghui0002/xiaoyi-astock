@@ -204,3 +204,12 @@
 - 父子分支链 `#125→#139→#123→#124→#133→#143`、`#139→#142`、`#137→#140`已刷新，所有compare ahead且behind=0；每个更新后HEAD均有SUCCESS CI。
 - #136最新HEAD仍为 `6127f3f7714f0b4634ced80de77ba66ba5c7901a`，base #132 HEAD `7d462f3396c690585cd04d3884e3791584fc9e2f`，ahead16/behind0；本次只更新blueprint与D4/D5自学习文档，`PROGRESS.md`仍由#132独占。
 - B4 Qlib/BaoStock与A4 THS仅为研究候选；授权、来源可用时间与系统历史PIT未通过，不得标记生产验收。
+
+
+## 旧父线PR #42/#51/#52/#55/#56逐项对账｜2026-12-26
+
+- PR #42 HEAD `d7a8882552f6dd86f95df7244e431254da17cc7c`，相对main 268 ahead/561 behind，GitHub mergeable=false/dirty；不得整支合并。
+- PR #51 U13/U14旧实现的逐日资金窗口、U14日线历史/缺口基座已在当前main存在；进一步的U13 PIT、板块源和U14分钟/广度分别由#128/#130/#131/#144增强。旧PR的Actions workflow与过期PROGRESS/ERRORS契约测试不复制。
+- PR #52的逐组逐单元回执终态校验、PR #56的U14先行/U28-U16后置已由当前main-based PR #125承接；#125 HEAD `c00655e0cb510139420c5a6a243ce9b4465bd8e1`，PR/Push Runs `51958087491`/`51958082711` SUCCESS。
+- PR #55 research-mode fail-closed guard已存在于main `core/unit.py`与`tests/test_unsupported_unit_mode_guard.py`；真实research sandbox仍未实现。
+- 旧PR均未自动关闭或合并；剩余A2只等待Owner决定旧PR归档/关闭，以及是否从#42提取其它未覆盖的独立文件。该等待不阻塞当前独立修复任务。
