@@ -127,6 +127,8 @@ class U25MonthlyReview(UnitBase):
                 key = case.get("key") or case.get("case_key")
                 if not isinstance(key, str) or not key.strip():
                     continue
+                if not _valid_iso_day(case.get("pick_date")):
+                    continue
                 old = latest_cases.get(key)
                 try:
                     revision = int(case.get("revision") or 0)
@@ -186,6 +188,7 @@ class U25MonthlyReview(UnitBase):
         pending_case_count = 0
         unavailable_case_count = 0
         insufficient_case_count = 0
+        invalid_outcome_metric_count = 0
         for _, case in latest_cases.values():
             pick_date = _valid_iso_day(case.get("pick_date")) or ""
             if not pick_date:
@@ -215,6 +218,7 @@ class U25MonthlyReview(UnitBase):
                 # finite numbers. Do not silently turn empty strings into zero or let
                 # malformed values/NaN/Infinity poison the monthly aggregates.
                 if ret_pct is None or drawdown_pct is None:
+                    invalid_outcome_metric_count += 1
                     continue
                 relative_index_pct = _finite_number(outcome.get("relative_index_ret_pct"))
                 bucket = performance.setdefault(key, {})
@@ -292,6 +296,7 @@ class U25MonthlyReview(UnitBase):
             "u24_cases": len(latest_cases), "mature_cases": mature_case_count,
             "pending_cases": pending_case_count, "unavailable_cases": unavailable_case_count,
             "insufficient_cases": insufficient_case_count,
+            "invalid_outcome_metric_count": invalid_outcome_metric_count,
             "performance_groups": len(performance_by_month),
             "learning_candidate_count": len(learning_candidates),
             "learning_candidates_pending_review": learning_candidate_summary["pending_review"],
