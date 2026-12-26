@@ -570,6 +570,71 @@ class GovernanceSummaryTests(unittest.TestCase):
             payload = json.loads(result.stdout)
             self.assertEqual(payload["schema_version"], "governance-observation.v2")
 
+    def test_notification_outbox_directory_reports_counts_without_sensitive_content(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            outbox = root / "reports" / "notifications" / "outbox"
+            outbox.mkdir(parents=True)
+            records = {
+                "queued.json": {
+                    "status": "queued", "final_status": None,
+                    "created_at": "2026-12-25T10:00:00+00:00",
+                    "content": "SECRET MESSAGE BODY", "recipient": "private@example.invalid",
+                    "event_keys": ["2026-12-25|u01|candidate|600000"],
+                    "attempts": [{"provider": "qq_email", "status": "not_configured"}],
+                },
+                "accepted.json": {
+                    "status": "complete", "final_status": "accepted",
+                    "created_at": "2026-12-25T09:00:00+00:00",
+                    "attempts": [{"provider": "qq_email", "status": "accepted"}],
+                },
+                "failed.json": {
+                    "status": "complete", "final_status": "failed",
+                    "created_at": "2026-12-25T08:00:00+00:00",
+                    "attempts": [{"provider": "pushplus", "status": "failed"}],
+                },
+                "stale.json": {
+                    "status": "complete", "final_status": "stale",
+                    "created_at": "2026-12-24T08:00:00+00:00", "attempts": [],
+                },
+            }
+            for name, payload in records.items():
+                (outbox / name).write_text(json.dumps(payload), encoding="utf-8")
+            (outbox / "malformed.json").write_text("{not-json", encoding="utf-8")
+
+            result = build_snapshot(root, datetime(2026, 12, 25, 16, 0, tzinfo=SHANGHAI))
+            summary = result["notification_outbox"]
+            self.assertEqual(summary["status"], "partial")
+            self.assertFalse(summary["enabled"])
+            self.assertEqual(summary["file_count"], 5)
+            self.assertEqual(summary["pending_count"], 1)
+            self.assertEqual(summary["queued_count"], 1)
+            self.assertEqual(summary["complete_count"], 3)
+            self.assertEqual(summary["accepted_count"], 1)
+            self.assertEqual(summary["failed_count"], 1)
+            self.assertEqual(summary["stale_count"], 1)
+            self.assertEqual(summary["invalid_records"], 1)
+            self.assertEqual(summary["attempt_count"], 3)
+            self.assertEqual(summary["channel_attempt_counts"], {"pushplus": 1, "qq_email": 2})
+            rendered = json.dumps(summary, ensure_ascii=False).lower()
+            self.assertNotIn("secret message body", rendered)
+            self.assertNotIn("private@example.invalid", rendered)
+            self.assertNotIn("event_keys", rendered)
+            self.assertFalse(summary["message_contents_exported"])
+            self.assertFalse(summary["recipients_exported"])
+            self.assertFalse(summary["event_keys_exported"])
+            self.assertFalse(summary["secrets_exported"])
+
+    def test_notification_outbox_directory_symlink_is_blocked(self):
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as target:
+            root = Path(tmp)
+            (root / "reports" / "notifications").mkdir(parents=True)
+            (root / "reports" / "notifications" / "outbox").symlink_to(target, target_is_directory=True)
+            result = build_snapshot(root, datetime(2026, 12, 25, 16, 0, tzinfo=SHANGHAI))
+            self.assertEqual(result["notification_outbox"]["status"], "blocked_symlink")
+            self.assertFalse(result["notification_outbox"]["enabled"])
+
+
 
 if __name__ == "__main__":
     unittest.main()
