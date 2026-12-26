@@ -231,3 +231,14 @@ U01–U07、U09–U12、U15–U22、U28保持独立；优先做真实输入覆�
 - U14 #144当前HEAD 5b696，271 tests/OK的代码/测试Blob与此前受测版本一致；已将main e197作为第二父刷新到分支，但GitHub mergeable_state仍显示dirty，需进一步回读确认，不可宣称clean。Qlib #145 71,487/71,487文件精确复测成功；BaoStock #146停牌探针17条样本精确复测成功；数据授权和系统PIT仍UNKNOWN。
 - 当前PR #132 HEAD d7e749的精确Run 52014554698 / Job 160824471900 SUCCESS，283 tests/OK，manifest 28/0/19。PROGRESS由#132唯一维护；D1-D9仍由#136维护，需把#136父线刷新到#132最新提交。
 - 不自动合并；不改变生产策略/评分阈值/Cron/Secret/Runner权限/真实通知/U08。CI成功与公共数据探针不替代生产自然运行、真实市场时点可得性、通知送达或历史消费receipt。
+
+
+
+## 2026-12-27｜后续mainline合并与状态校正
+
+- 当前main已依次合并#147日历脚本入口、#148 U14严格来源时间、#149 Watchdog回执隔离、#150事实写入血缘、#151同秒事实快照不可变、#152 G3/G4只读治理观测。
+- 当前main HEAD：`6ccf517b5cd7c51df482fc230f64e232b0375091`。本轮CI分别为331、337、338、359 tests / OK；具体运行ID与artifact见PROGRESS.md最新检查点。
+- #121/#125/#129/#139/#142/#123均已关闭为superseded，功能分别由#147/#149/#148/#150/#151/#152承接；旧PR和分支仅保留历史回溯，不再作为合并入口。
+- #132只更新PROGRESS与学习回执；#136仍独占ERRORS/blueprint/D1-D9。共享文件单一写入责任继续有效。
+- U13资金流可作盘后brief best-effort enrichment，不得成为afterhours硬门槛；U14分钟线、行业资金来源时间/单位未知时保持UNKNOWN，不进入生产评分。
+- 生产自然schedule、真实市场数据、真实周度GitHub API和自然盘后回执仍待实际环境验证；沙箱通过不等于生产验收。
