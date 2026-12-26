@@ -75,13 +75,42 @@ class U14OptInMinuteCollectionTests(unittest.TestCase):
         minute = {"ticks": [{"time": "09:30", "price": 10, "cum_volume": 10, "cum_amount": 100}]}
         try:
             with patch("units.u14_market_feed.sources.tencent_minute", return_value=minute) as fetch_minute, \
-                 patch("units.u14_market_feed.facts.write_fact", return_value={"kind": "minute"}) as write:
+                 patch("units.u14_market_feed.facts.read_fact", return_value=None), \
+                 patch("units.u14_market_feed.facts.write_fact", side_effect=lambda *args, **kwargs: {"kind": args[0]}) as write:
                 result = unit._collect_minute_history(rows, "2026-12-25")
             self.assertEqual(result["symbols_requested"], 10)
             self.assertEqual(result["symbols_succeeded"], 10)
             self.assertEqual(result["limit"], 10)
             self.assertEqual(fetch_minute.call_count, 10)
             self.assertEqual(write.call_args.kwargs["source_timestamp"], "missing")
+            self.assertEqual(write.call_args.args[0], "market_kline_minute_index")
+            self.assertEqual(result["retention_days"], 20)
+        finally:
+            unit.store.conn.close()
+
+
+    def test_rolling_reference_index_keeps_latest_twenty_dates(self):
+        unit = U14MarketFeed(mode="test")
+        unit.params["minute_history_limit"] = 1
+        prior_days = [
+            {"data_date": f"2026-12-{day:02d}", "fact_ref": f"old-{day}"}
+            for day in range(1, 21)
+        ]
+        prior = {"payload": [{
+            "symbol": "sh600000", "fact_kind": "market_kline_minute", "days": prior_days,
+        }]}
+        minute = {"ticks": [{"time": "09:30", "price": 10, "cum_volume": 10, "cum_amount": 100}]}
+        try:
+            with patch("units.u14_market_feed.facts.read_fact", return_value=prior), \
+                 patch("units.u14_market_feed.sources.tencent_minute", return_value=minute), \
+                 patch("units.u14_market_feed.facts.write_fact", side_effect=lambda *args, **kwargs: {"kind": args[0]}) as write:
+                result = unit._collect_minute_history([{"symbol": "sh600000", "amount": 100}], "2026-12-25")
+            index_payload = write.call_args.args[1]
+            days = index_payload[0]["days"]
+            self.assertEqual(len(days), 20)
+            self.assertEqual(days[0]["data_date"], "2026-12-02")
+            self.assertEqual(days[-1]["data_date"], "2026-12-25")
+            self.assertEqual(result["retention_mode"], "rolling_reference_only_no_fact_deletion")
         finally:
             unit.store.conn.close()
 

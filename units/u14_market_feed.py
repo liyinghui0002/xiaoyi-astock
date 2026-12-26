@@ -208,8 +208,19 @@ class U14MarketFeed(UnitBase):
             return number if number == number and abs(number) != float("inf") else 0.0
 
         selected = sorted(candidates, key=amount_rank, reverse=True)[:limit]
+        previous_index = facts.read_fact("market_kline_minute_index", mode=self.mode) or {}
+        if not isinstance(previous_index, dict):
+            previous_index = {}
+        previous_entries = previous_index.get("payload") or []
+        index_entries: dict[str, dict[str, Any]] = {}
+        if isinstance(previous_entries, list):
+            for item in previous_entries:
+                if isinstance(item, dict) and item.get("symbol") and item.get("fact_kind") == "market_kline_minute":
+                    index_entries[str(item["symbol"])] = item
+
         refs: dict[str, Any] = {}
         failures: dict[str, str] = {}
+        retention_days = 20
         for row in selected:
             symbol = str(row.get("symbol"))
             try:
@@ -222,18 +233,47 @@ class U14MarketFeed(UnitBase):
                     source_timestamp="missing", data_date=data_date, mode=self.mode,
                 )
                 refs[symbol] = ref
+                old_entry = index_entries.get(symbol, {})
+                old_days = old_entry.get("days") if isinstance(old_entry, dict) else []
+                day_map: dict[str, dict[str, Any]] = {}
+                if isinstance(old_days, list):
+                    for day_item in old_days:
+                        if isinstance(day_item, dict) and day_item.get("data_date") and day_item.get("fact_ref") is not None:
+                            day_map[str(day_item["data_date"])] = day_item
+                day_map[data_date] = {"data_date": data_date, "fact_ref": ref}
+                index_entries[symbol] = {
+                    "symbol": symbol,
+                    "fact_kind": "market_kline_minute",
+                    "days": sorted(day_map.values(), key=lambda item: item["data_date"])[-retention_days:],
+                }
             except (sources.FetchError, ValueError, TypeError) as exc:
                 failures[symbol] = type(exc).__name__
+
+        index_ref = None
+        if refs:
+            index_payload = sorted(index_entries.values(), key=lambda item: item["symbol"])
+            index_ref = facts.write_fact(
+                "market_kline_minute_index", index_payload,
+                quality={
+                    "status": "partial", "symbols_indexed": len(index_payload),
+                    "retention_days": retention_days, "source_time_status": "unknown",
+                    "retention_mode": "rolling_reference_only_no_fact_deletion",
+                },
+                source_timestamp="missing", data_date=data_date, mode=self.mode,
+            )
         return {
             "status": "partial" if refs else "insufficient_data",
             "symbols_requested": len(selected),
             "symbols_succeeded": len(refs),
             "symbols_failed": len(failures),
             "fact_refs": refs,
+            "index_fact_ref": index_ref,
             "failures": failures,
             "source_timestamp": "missing",
             "source_time_status": "unknown",
             "limit": limit,
+            "retention_days": retention_days,
+            "retention_mode": "rolling_reference_only_no_fact_deletion",
         }
 
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
