@@ -197,3 +197,18 @@ U01–U07、U09–U12、U15–U22、U28保持独立；优先做真实输入覆�
 - #121当前HEAD 244 tests/OK；#125当前HEAD PR/Push双事件各290 tests/OK。main缺少的Watchdog receipt专项测试由#125唯一候选恢复，不另建重复测试。
 - #130 E-150文档最终HEAD `fb02d7445f672fac7a1240aaa074d6f6a6319c4f`已核对四个业务源码/测试Blob与受测HEAD完全一致（275 tests/OK）；#131文档最终HEAD `5673417ff37a13b9e0a0a501b648f03305e87590`已核对源码/测试Blob与受测HEAD一致（264 tests/OK）。
 - 本轮仍不自动合并；不改变生产策略、评分阈值、Cron、Secret、Runner权限、真实通知或U08私有数据。所有CI与公共数据探针均不能替代生产自然运行、真实市场时点可得性或历史消费receipt。
+
+
+## 2026-12-27｜豆包父线分叉解除与整链精确验收
+
+本轮已完成此前登记的#125→#139及#123→#124父线刷新，并沿依赖链同步#142/#123/#124/#133/#143。所有compare均已回读为ahead/behind=正数/0：
+- #125→#139 ahead1/0，Run 52012324092：295 tests/OK；
+- #139→#142 ahead17/0，Run 52012530638：296 tests/OK；
+- #139→#123 ahead24/0，Run 52012582139：316 tests/OK；
+- #123→#124 ahead12/0，Run 52012732226：331 tests/OK；
+- #124→#133 ahead9/0，Run 52012827242：347 tests/OK；
+- #133→#143 ahead6/0，Run 52012880489：350 tests/OK，线程并发扩展批次与独立进程flock锁竞争回归均通过。
+
+刷新策略：以最新父线树为基础，仅叠加子PR独有文件；对于共享文件按语义合并（#139 run_group与Watchdog测试；#124 test-pre-layout路径；#133 U27展示集成；#143 notification锁/测试），不复制父线代码、不另建重复PR。#142保留自己的facts快照不可变变化，#123保留G3/G4观察层变化。
+
+验收边界：所有PR仍Open/未合并；U27通知providers全mock、双重opt-in默认关闭；生产schedule、真实通知送达、生产事实写入与真实行情消费均未验证。没有修改策略、评分阈值、Cron、Secret、Runner权限或U08私有数据。
