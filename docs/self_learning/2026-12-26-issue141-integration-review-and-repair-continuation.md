@@ -94,3 +94,11 @@ Issue #141指出的关键缺口仍按其依赖图处理：U13盘后独立资金�
 - #124当前HEAD `089c38bda6654af25ef416fdcac27f366309101d`，256 tests / OK；新Review `6513026564`指出RSS item pubDate/updated未与as_of比较，需隔离未来发布时间并补回放测试。
 - #137当前HEAD `50b5919f5c2e3f7a78af2c045760e349df66d3be`，265 tests / OK；新Review `6513021214`指出按返回日K行数计算60日成熟度，未验证预期交易日连续性且重复日期静默覆盖，需修复后重测。#140当前HEAD `12894277e528a03fb2364c306a8cee1a237223e2`，双事件274 tests / OK，仍stacked等待#137。
 - 本轮未合并PR、未运行生产任务/自然schedule，未改cron/Secret/Runner权限/策略/通知/U08。候选CI通过不代表生产验收。
+
+## 2026-12-26｜文档同步后的分支基线校正（优先于前文旧mergeability）
+
+- 本轮代码基准为main `1b108351339ef4b52a1b93522eb598a95d9d11cc`；随后main完成三项文档同步：PROGRESS commit `5609d7bce748a18152f8f05368fb92f14ce0acbd`、并行台账commit `ee7f3dda22083f2173e819b69989a10652f9ed71`、Issue #141续接文档commit `eb406d66a3633e133d1ba05edcff7199b47780f1`。这些是文档提交，不改变业务代码。
+- 因此候选分支的behind数量相对文档同步前增加；#121/#125/#128/#130/#139/#123/#124/#137/#140均须以最新main重新compare，整合前刷新并对最终HEAD重新CI。不得把旧base上的mergeable=true或旧HEAD CI当作当前整合验收。
+- #121代码差异仍仅`ci/watch_market_calendar.py`与`tests/test_calendar_watch.py`，候选HEAD `2ab14869fd8c25ded14c29965e6753b74d615177`的244 tests / OK仍是有效的精确HEAD沙箱证据；刷新文档后需再次跑CI。
+- #125路径隔离修复和双事件270 tests / OK仍绑定HEAD `b5a18a000c6e772e949d414a4fd8222f0715d98c`；因PR含多份同步文档，刷新时需谨慎处理文档冲突，不覆盖PR安全修复。
+- 未合并任何PR；未触发生产运行；生产配置、策略和U08边界未变。
