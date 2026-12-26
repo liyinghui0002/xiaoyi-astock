@@ -116,6 +116,40 @@ class FactLineageTests(unittest.TestCase):
         self.assertEqual(written[0]["quality_status"], "ok")
         self.assertNotIn("payload", written[0])
 
+    def test_same_second_different_payloads_are_preserved_as_distinct_facts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            fixed_time = "2026-12-22T10:00:00+08:00"
+            with patch.object(facts, "POOL_TEST", root), patch.object(facts, "ensure_dirs", lambda: None), \
+                 patch.object(facts, "now_iso", return_value=fixed_time):
+                first = facts.write_fact(
+                    "market_all", [{"symbol": "sh600000", "price": 10.0}],
+                    quality={"status": "ok", "source": "test-provider"},
+                    source_timestamp=fixed_time, data_date="2026-12-22", mode="test",
+                )
+                second = facts.write_fact(
+                    "market_all", [{"symbol": "sh600000", "price": 10.5}],
+                    quality={"status": "ok", "source": "test-provider"},
+                    source_timestamp=fixed_time, data_date="2026-12-22", mode="test",
+                )
+            first_path = root / first["file"]
+            second_path = root / second["file"]
+            latest_path = root / "facts" / "market_all" / "2026-12-22" / "latest.json"
+            self.assertNotEqual(first["file"], second["file"])
+            self.assertTrue(first["file"].endswith(f"_{first['fact_version'][:16]}.json"))
+            self.assertTrue(second["file"].endswith(f"_{second['fact_version'][:16]}.json"))
+            self.assertTrue(first_path.is_file())
+            self.assertTrue(second_path.is_file())
+            first_fact = json.loads(first_path.read_text(encoding="utf-8"))
+            second_fact = json.loads(second_path.read_text(encoding="utf-8"))
+            latest_fact = json.loads(latest_path.read_text(encoding="utf-8"))
+            self.assertEqual(first_fact["payload"][0]["price"], 10.0)
+            self.assertEqual(second_fact["payload"][0]["price"], 10.5)
+            self.assertEqual(latest_fact["payload"][0]["price"], 10.5)
+            self.assertEqual(latest_fact["fact_version"], second["fact_version"])
+            self.assertEqual(first["fact_version"], facts._fact_digest(first_fact))
+            self.assertEqual(second["fact_version"], facts._fact_digest(second_fact))
+
     def test_legacy_fact_gets_identity_without_rewriting_file(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
