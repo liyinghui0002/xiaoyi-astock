@@ -37,3 +37,13 @@
 - 已将#139最新父HEAD `55f82ca10a7bba61d24ce060568e97fe4904d511`纳入本分支第二父；本分支保留同秒快照唯一版本文件名修复，并同时包含父线严格ISO时间戳净化器。
 - 为触发仅监听main目标分支的公共PR测试workflow，暂时将PR #142 base指向main；完成精确沙箱验证后恢复base到#139父分支。不合并、不改生产配置。
 - 当前代码/测试验证等待中；不把#139的296项测试回执替代本PR的组合验证。
+
+
+
+### Exact combined-parent validation receipt｜2026-12-27
+- Parent #139 HEAD `55f82ca10a7bba61d24ce060568e97fe4904d511` is included as the second parent; this branch preserves the immutable same-second snapshot filename fix and strict fact-ref timestamp contract.
+- During validation the PR temporarily targeted current main `e197ce9ed6703a9431d9f82a509090d68649aec8`; both PR workflows completed successfully before base was restored to parent #139.
+- PR Run `52013854297` / Job `160822229763` SUCCESS; full repository **332 tests / OK**. Receipt-lineage Run `52013854289` / Job `160822229524` SUCCESS; targeted fact-lineage **9 tests**, run-group **6 tests**, full repository **332 tests / OK**.
+- Logs explicitly confirm both `test_same_second_different_payloads_are_preserved_as_distinct_facts` and `test_safe_ref_timestamp_requires_canonical_full_iso_datetime` passed.
+- PR base restored to #139 branch at exact HEAD `55f82ca10a7bba61d24ce060568e97fe4904d511`; compare was ahead18/behind0 before documentation receipt.
+- Sandbox passed; PR remains Open/unmerged; production fact persistence and natural workflow receipt behavior remain unverified.
