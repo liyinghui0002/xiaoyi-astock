@@ -5,7 +5,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from core.notifications import (
-    CHANNELS, build_fresh_events,
+    CHANNELS, build_fresh_events, _worker_lock,
     enqueue_fresh_events as _enqueue_fresh_events,
     process_outbox as _process_outbox,
     send_pushplus as _send_pushplus,
@@ -289,14 +289,66 @@ class U27NotificationPipelineTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             queued = enqueue_fresh_events(sample_outputs(), "2026-12-23", tmp)
             outbox = Path(tmp) / "reports/notifications/outbox"
-            (outbox / ".worker.lock").write_text("another worker", encoding="utf-8")
-            result = _process_outbox(tmp, env=TEST_ENV, window_check=lambda: True)
+            import fcntl
+            import os
+            lock_fd = os.open(outbox / ".worker.lock", os.O_CREAT | os.O_RDWR, 0o600)
+            fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            try:
+                result = _process_outbox(tmp, env=TEST_ENV, window_check=lambda: True)
+            finally:
+                fcntl.flock(lock_fd, fcntl.LOCK_UN)
+                os.close(lock_fd)
             self.assertEqual(result["busy"], 1)
             self.assertEqual(result["processed"], 0)
             item_path = outbox / f"{queued['message_id']}.json"
             item = json.loads(item_path.read_text(encoding="utf-8"))
             self.assertEqual(item["attempts"], [])
             self.assertEqual(item["status"], "queued")
+
+    def test_worker_lock_file_is_not_unlinked_after_release(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            outbox = Path(tmp) / "reports/notifications/outbox"
+            outbox.mkdir(parents=True)
+            lock_path = outbox / ".worker.lock"
+            with _worker_lock(outbox) as acquired:
+                self.assertTrue(acquired)
+                self.assertTrue(lock_path.exists())
+            self.assertTrue(lock_path.exists())
+            with _worker_lock(outbox) as acquired_again:
+                self.assertTrue(acquired_again)
+
+    def test_enqueue_serializes_overlapping_batches_under_concurrency(self):
+        import threading
+        from concurrent.futures import ThreadPoolExecutor
+
+        with tempfile.TemporaryDirectory() as tmp:
+            day = "2026-12-23"
+            smaller = sample_outputs()
+            expanded = sample_outputs()
+            expanded["u01_leader"]["payload"]["candidate"].append(
+                {"symbol": "000004", "name": "新增候选", "score": 61})
+            smaller_events = build_fresh_events(smaller, day)
+            expanded_events = build_fresh_events(expanded, day)
+            barrier = threading.Barrier(2)
+
+            def synchronized_builder(outputs, event_day):
+                barrier.wait(timeout=5)
+                return smaller_events if outputs is smaller else expanded_events
+
+            with patch("core.notifications.build_fresh_events",
+                       side_effect=synchronized_builder):
+                with ThreadPoolExecutor(max_workers=2) as executor:
+                    first = executor.submit(enqueue_fresh_events, smaller, day, tmp)
+                    second = executor.submit(enqueue_fresh_events, expanded, day, tmp)
+                    results = [first.result(timeout=10), second.result(timeout=10)]
+
+            outbox = Path(tmp) / "reports/notifications/outbox"
+            messages = [json.loads(path.read_text(encoding="utf-8"))
+                        for path in outbox.glob("*.json")]
+            all_keys = [key for message in messages for key in message["event_keys"]]
+            self.assertEqual(len(set(all_keys)), 4)
+            self.assertEqual(len(all_keys), 4)
+            self.assertEqual(sum(result.get("event_count", 0) for result in results), 4)
 
     def test_window_closing_before_provider_keeps_same_channel_pending(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -324,6 +376,39 @@ class U27NotificationPipelineTests(unittest.TestCase):
             self.assertEqual(no_approval["status"], "disabled")
             self.assertEqual(test_mode["status"], "disabled")
             self.assertFalse((Path(tmp) / "reports/notifications/outbox").exists())
+
+
+    def test_worker_lock_is_exclusive_across_processes(self):
+        import subprocess
+        import sys
+
+        with tempfile.TemporaryDirectory() as tmp:
+            outbox = Path(tmp) / "reports/notifications/outbox"
+            outbox.mkdir(parents=True, exist_ok=True)
+            script = """
+import sys
+from pathlib import Path
+from core.notifications import _worker_lock
+
+with _worker_lock(Path(sys.argv[1])) as acquired:
+    print("ACQUIRED" if acquired else "BUSY")
+"""
+            repo_root = Path(__file__).resolve().parents[1]
+            with _worker_lock(outbox) as acquired:
+                self.assertTrue(acquired)
+                result = subprocess.run(
+                    [sys.executable, "-c", script, str(outbox)],
+                    cwd=repo_root,
+                    capture_output=True,
+                    text=True,
+                    timeout=10,
+                    check=False,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn("BUSY", result.stdout)
+                self.assertNotIn("ACQUIRED", result.stdout)
+            with _worker_lock(outbox) as reacquired:
+                self.assertTrue(reacquired)
 
 
 if __name__ == "__main__":
