@@ -294,6 +294,10 @@ def safe_public_payload(payload: dict[str, Any]) -> dict[str, Any]:
     for key, value in payload.items():
         if key in _PUBLIC_BOX_NAMES:
             out.update(public_boxes({key: value}))
+        elif key == "public_boxes":
+            safe = public_boxes(value)
+            if safe is not _DROP:
+                out[key] = safe
         elif key in _PUBLIC_PAYLOAD_FIELDS:
             if key == "fact_ref":
                 safe = _safe_nested(value, _PUBLIC_FACT_REF_FIELDS)

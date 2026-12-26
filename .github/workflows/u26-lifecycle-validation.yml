@@ -1,0 +1,42 @@
+name: U26 lifecycle validation
+
+on:
+  push:
+    branches:
+      - gpt/doubao-u26-lifecycle-current-main-20261226
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "core/pool.py"
+      - "units/u01_leader.py"
+      - "units/u02_second_leader.py"
+      - "units/u03_old_leader.py"
+      - "units/u04_ambush.py"
+      - "units/u06_demon_radar.py"
+      - "units/u07_omission_scan.py"
+      - "units/u26_learning.py"
+      - "units/u28_pre_layout.py"
+      - "tests/test_u26_learning.py"
+      - "tests/test_u26_case_file_isolation.py"
+      - "tests/test_public_pool_lifecycle_boxes.py"
+      - ".github/workflows/u26-lifecycle-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  lifecycle-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run U26 lifecycle and isolation regressions
+        run: |
+          python3 -m unittest discover -s tests -p 'test_u26*.py' -v
+          python3 -m unittest discover -s tests -p 'test_public_pool_lifecycle_boxes.py' -v
+      - name: Run full repository test suite
+        run: python3 -m unittest discover -s tests -v

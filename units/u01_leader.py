@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from core import facts, sources
+from core import facts, sources, pool as shared_pool
 from core.features import kline_features
 from core.unit import UnitBase
 
@@ -162,6 +162,7 @@ class U01Leader(UnitBase):
             "boxes": boxes,
             "coverage": coverage,
             "publish": {"kind": "leader", "main_lines": [b["name"] for b in lines],
+                "public_boxes": shared_pool.public_boxes({"recommend": rec, "candidate": cand, "watch": watch, "pending": failed}),
                         "recommend": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"],
                                        "reason": i["reason"]} for i in rec],
                         "candidate": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]}

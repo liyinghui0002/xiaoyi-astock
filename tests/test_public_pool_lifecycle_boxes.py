@@ -100,6 +100,7 @@ class PublicPoolBoxesTests(unittest.TestCase):
                     "fact_ref": {"kind": "market_all", "data_date": "2026-12-25",
                                  "private_token": "do-not-publish"},
                     "recommend": [item], "candidate": [item],
+                    "public_boxes": pool.public_boxes({"recommend": [item], "raw": [item]}),
                     "raw": [item], "internal": [item],
                     "facts": {"market_all": {"kind": "market_all", "data_date": "2026-12-25",
                                              "private_position": {"shares": 1000}}},
@@ -124,6 +125,11 @@ class PublicPoolBoxesTests(unittest.TestCase):
         self.assertNotIn("raw", latest["payload"])
         self.assertNotIn("internal", latest["payload"])
         self.assertEqual(len(latest["payload"]["recommend"]), 1)
+        self.assertEqual(set(latest["payload"]["public_boxes"]), {"recommend"})
+        self.assertEqual(len(latest["payload"]["public_boxes"]["recommend"]), 1)
+        safe_public = latest["payload"]["public_boxes"]["recommend"][0]
+        self.assertNotIn("private_position", safe_public)
+        self.assertNotIn("raw_ticks", safe_public)
         safe = latest["payload"]["recommend"][0]
         self.assertNotIn("private_position", safe)
         self.assertNotIn("raw_ticks", safe)
