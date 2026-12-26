@@ -22,3 +22,5 @@
 ## Validation repair note
 
 - Initial current-main CI ran 495 tests and exposed a test-fixture error: three optional-adapter tests were added to TencentQuoteVolumeUnitTests but the class lacked setUp/tearDown for self.unit. Added U14MarketFeed(mode="test") fixture and closes its test-store connection after each test. No production adapter behavior was changed by this repair. Exact final HEAD CI must re-run before merge.
+
+- Final readback: the U14 adapter and tests remain disabled/non-PIT; the fixture repair only initializes and closes the isolated test-mode unit store.
