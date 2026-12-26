@@ -1,0 +1,30 @@
+name: U13 sector-flow independent provider direction probe
+
+on:
+  push:
+    branches:
+      - feat/u13-sector-fund-flow-adapter-20261226
+    paths:
+      - "scripts/probe_sector_fund_flow_sources.py"
+      - ".github/workflows/sector-flow-second-source-probe.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: u13-sector-flow-second-source-probe
+  cancel-in-progress: false
+
+jobs:
+  provider-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install pinned public data client
+        run: python -m pip install akshare==1.20.88
+      - name: Compare same-session sector-flow direction without treating definitions as equivalent
+        run: PYTHONPATH=. python scripts/probe_sector_fund_flow_sources.py
