@@ -1,19 +1,140 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import tempfile
+from io import BytesIO
 import unittest
 from datetime import date, datetime
 from pathlib import Path
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
-from ci.governance_summary import ROOT, _recurrence_key, build_manifest, build_snapshot
+from ci.governance_summary import ROOT, _markdown_fence, _recurrence_key, _weekly_change_impact, build_manifest, build_snapshot
 
 
 class GovernanceSummaryTests(unittest.TestCase):
+    def test_markdown_fence_cannot_be_closed_by_untrusted_pr_title(self):
+        payload = json.dumps({"title": "malicious " + chr(96) * 3 + " and " + chr(96) * 4}, ensure_ascii=False)
+        fence = _markdown_fence(payload)
+        self.assertGreaterEqual(len(fence), 3)
+        self.assertNotIn(fence, payload)
+
+    def test_weekly_change_impact_lists_only_recent_main_merges(self):
+        payload = [
+            {"number": 200, "title": "Current merged PR", "merged_at": "2026-12-25T10:00:00Z",
+             "updated_at": "2026-12-25T10:00:00Z", "merge_commit_sha": "a" * 40,
+             "changed_files": 4, "additions": 20, "deletions": 3, "base": {"ref": "main"}},
+            {"number": 195, "title": "Shanghai midnight boundary", "merged_at": "2026-12-19T16:30:00Z",
+             "updated_at": "2026-12-19T16:30:00Z", "merge_commit_sha": "e" * 40,
+             "changed_files": 1, "additions": 2, "deletions": 0, "base": {"ref": "main"}},
+            {"number": 199, "title": "Window start inclusive", "merged_at": "2026-12-20T08:00:00Z",
+             "updated_at": "2026-12-20T08:00:00Z", "merge_commit_sha": "b" * 40,
+             "changed_files": 2, "additions": 5, "deletions": 1, "base": {"ref": "main"}},
+            {"number": 198, "title": "Too old", "merged_at": "2026-12-19T15:59:00Z",
+             "updated_at": "2026-12-19T15:59:00Z", "merge_commit_sha": "c" * 40, "base": {"ref": "main"}},
+            {"number": 197, "title": "Other base branch", "merged_at": "2026-12-25T11:00:00Z",
+             "updated_at": "2026-12-25T11:00:00Z", "merge_commit_sha": "d" * 40, "base": {"ref": "dev"}},
+            {"number": 196, "title": "Closed but not merged", "merged_at": None,
+             "updated_at": "2026-12-25T12:00:00Z", "base": {"ref": "main"}},
+        ]
+        now = datetime(2026, 12, 26, 6, 0, tzinfo=ZoneInfo("Asia/Shanghai"))
+        with patch("ci.governance_summary.urllib.request.urlopen",
+                   return_value=BytesIO(json.dumps(payload).encode("utf-8"))) as fetch:
+            result = _weekly_change_impact("2026-12-26", now, "liyinghui0002/xiaoyi-astock")
+        self.assertEqual(result["status"], "ok")
+        self.assertEqual(result["window_start"], "2026-12-20")
+        self.assertEqual(result["window_end"], "2026-12-26")
+        self.assertEqual(result["merged_pr_count"], 3)
+        self.assertEqual([item["number"] for item in result["merged_prs"]], [195, 199, 200])
+        self.assertEqual(result["merged_prs"][2]["changed_files"], 4)
+        request = fetch.call_args.args[0]
+        self.assertIn("state=closed", request.full_url)
+        self.assertIsNone(request.get_header("Authorization"))
+        self.assertEqual(fetch.call_args.kwargs["timeout"], 5)
+
+    def test_weekly_pr_api_page_cap_marks_partial_and_stops_after_three_pages(self):
+        now = datetime(2026, 12, 26, 6, 0, tzinfo=ZoneInfo("Asia/Shanghai"))
+        page = [{
+            "number": index + 1, "title": f"page row {index}",
+            "merged_at": None, "updated_at": "2026-12-25T10:00:00Z",
+            "base": {"ref": "main"},
+        } for index in range(100)]
+        responses = [BytesIO(json.dumps(page).encode("utf-8")) for _ in range(3)]
+        with patch("ci.governance_summary.urllib.request.urlopen", side_effect=responses) as fetch:
+            result = _weekly_change_impact("2026-12-26", now, "liyinghui0002/xiaoyi-astock")
+        self.assertEqual(result["status"], "partial")
+        self.assertTrue(result["truncated"])
+        self.assertEqual(fetch.call_count, 3)
+
+    def test_weekly_pr_api_stops_when_page_oldest_update_precedes_window(self):
+        now = datetime(2026, 12, 26, 6, 0, tzinfo=ZoneInfo("Asia/Shanghai"))
+        page = [{
+            "number": index + 1, "title": f"old page row {index}",
+            "merged_at": None, "updated_at": "2026-12-19T15:00:00Z",
+            "base": {"ref": "main"},
+        } for index in range(100)]
+        with patch("ci.governance_summary.urllib.request.urlopen",
+                   return_value=BytesIO(json.dumps(page).encode("utf-8"))) as fetch:
+            result = _weekly_change_impact("2026-12-26", now, "liyinghui0002/xiaoyi-astock")
+        self.assertEqual(result["status"], "ok")
+        self.assertFalse(result["truncated"])
+        self.assertEqual(fetch.call_count, 1)
+    def test_weekly_change_impact_api_failure_is_unknown_and_non_blocking(self):
+        now = datetime(2026, 12, 26, 6, 0, tzinfo=ZoneInfo("Asia/Shanghai"))
+        with patch("ci.governance_summary.urllib.request.urlopen", side_effect=TimeoutError()):
+            result = _weekly_change_impact("2026-12-26", now, "liyinghui0002/xiaoyi-astock")
+        self.assertEqual(result["status"], "unknown")
+        self.assertEqual(result["reason"], "TimeoutError")
+        self.assertEqual(result["window_start"], "2026-12-20")
+
+    def test_weekly_change_impact_requires_valid_public_repository_context(self):
+        now = datetime(2026, 12, 26, 6, 0, tzinfo=ZoneInfo("Asia/Shanghai"))
+        with patch("ci.governance_summary.urllib.request.urlopen") as fetch:
+            result = _weekly_change_impact("2026-12-26", now, "not-a-repository")
+        self.assertEqual(result["status"], "unknown")
+        self.assertEqual(result["reason"], "repository_context_missing")
+        fetch.assert_not_called()
+
+    def test_scheduled_observer_opt_in_includes_weekly_pr_metadata(self):
+        payload = [{
+            "number": 321, "title": "Merged governance PR", "merged_at": "2026-12-25T10:00:00Z",
+            "updated_at": "2026-12-25T10:00:00Z", "merge_commit_sha": "e" * 40,
+            "changed_files": 3, "additions": 12, "deletions": 2, "base": {"ref": "main"},
+        }]
+        now = datetime(2026, 12, 26, 6, 0, tzinfo=ZoneInfo("Asia/Shanghai"))
+        with tempfile.TemporaryDirectory() as td, patch.dict(os.environ, {
+            "GITHUB_REPOSITORY": "liyinghui0002/xiaoyi-astock",
+            "XIAOYI_GOVERNANCE_WEEKLY_PR_IMPACT": "1",
+        }), patch("ci.governance_summary.urllib.request.urlopen",
+                  return_value=BytesIO(json.dumps(payload).encode("utf-8"))):
+            result = build_snapshot(Path(td), now)
+        self.assertEqual(result["weekly_change_impact"]["status"], "ok")
+        self.assertEqual(result["weekly_change_impact"]["merged_pr_count"], 1)
+        self.assertEqual(result["weekly_change_impact"]["merged_prs"][0]["number"], 321)
+        workflow = (ROOT / ".github" / "workflows" / "scheduled-run.yml").read_text(encoding="utf-8")
+        self.assertIn("_markdown_fence(impact_json)", workflow)
+        self.assertIn('impact_json = json.dumps(data.get("weekly_change_impact", {}), ensure_ascii=False)', workflow)
+
+    def test_weekly_pr_api_is_opt_in_for_scheduled_observer_only(self):
+        now = datetime(2026, 12, 26, 6, 0, tzinfo=ZoneInfo("Asia/Shanghai"))
+        with patch.dict(os.environ, {
+            "GITHUB_REPOSITORY": "liyinghui0002/xiaoyi-astock",
+            "XIAOYI_GOVERNANCE_WEEKLY_PR_IMPACT": "0",
+        }), patch("ci.governance_summary.urllib.request.urlopen") as fetch:
+            result = build_snapshot(Path(tempfile.mkdtemp()), now)
+        self.assertEqual(result["weekly_change_impact"]["status"], "not_requested")
+        fetch.assert_not_called()
+
+    def test_workflow_only_enables_weekly_pr_api_for_weekly_runs(self):
+        workflow = (ROOT / ".github" / "workflows" / "scheduled-run.yml").read_text(encoding="utf-8")
+        self.assertIn("github.event.schedule == '40 7 * * 5'", workflow)
+        self.assertIn("inputs.group == 'weekly'", workflow)
+        self.assertIn("inputs.mode == 'normal'", workflow)
+        self.assertIn("&& '1' || '0'", workflow)
+        self.assertNotIn('XIAOYI_GOVERNANCE_WEEKLY_PR_IMPACT: "1"', workflow)
     def test_status_enum_preserves_contract_names(self):
         from ci.governance_summary import _status
         self.assertEqual(_status("insufficient_data"), "insufficient_data")
@@ -164,6 +285,111 @@ class GovernanceSummaryTests(unittest.TestCase):
             self.assertNotIn("600000", json.dumps(maturity))
             self.assertFalse(maturity["case_contents_exported"])
 
+    def test_receipt_ledger_preserves_fact_event_output_write_counts(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            logs = root / "data/logs"
+            logs.mkdir(parents=True)
+            (logs / "ci_20261225_120000.json").write_text(json.dumps({
+                "run_id": "run-lineage", "workflow_attempt": "1", "started_at": "2026-12-25T12:00:00+08:00",
+                "mode": "normal", "status": "success",
+                "receipts": [{
+                    "unit_id": "u01_leader", "run_id": "unit-lineage", "status": "success",
+                    "facts_written": [{
+                        "fact_id": "market_all:2026-12-25:fixture", "fact_version": "c" * 64,
+                        "kind": "market_all", "data_date": "2026-12-25",
+                        "source_timestamp": "https://provider.example/?token=secret",
+                    }],
+                    "facts_written_count": 1, "events_written": 4, "outputs_published": 1,
+                }],
+            }), encoding="utf-8")
+            ledger = build_snapshot(root, datetime(2026, 12, 25, 12, 1, tzinfo=ZoneInfo("Asia/Shanghai")))["receipt_ledger"]
+            row = ledger["runs"][0]["unit_receipts"][0]
+            self.assertEqual(row["facts_written_count"], 1)
+            self.assertEqual(row["facts_written"][0]["fact_id"], "market_all:2026-12-25:fixture")
+            self.assertEqual(row["facts_written"][0]["source_timestamp"], "UNKNOWN")
+            self.assertEqual(row["events_written"], 4)
+            self.assertEqual(row["outputs_published"], 1)
+            self.assertEqual(ledger["facts_written_total"], 1)
+            self.assertEqual(ledger["events_written_total"], 4)
+            self.assertEqual(ledger["outputs_published_total"], 1)
+            self.assertNotIn("token=secret", json.dumps(ledger))
+
+    def test_receipt_write_counts_reject_negative_values(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            logs = root / "data/logs"
+            logs.mkdir(parents=True)
+            (logs / "ci_20261225_120000.json").write_text(json.dumps({
+                "run_id": "run-negative-counts", "started_at": "2026-12-25T12:00:00+08:00",
+                "mode": "normal", "status": "success",
+                "receipts": [{
+                    "unit_id": "u01_leader", "status": "success",
+                    "facts_written": [{"fact_id": "market_all:negative", "data_date": "2026-12-25"}],
+                    "facts_written_count": -1, "events_written": -2, "outputs_published": -3,
+                }],
+            }), encoding="utf-8")
+            ledger = build_snapshot(root, datetime(2026, 12, 25, 12, 1, tzinfo=ZoneInfo("Asia/Shanghai")))["receipt_ledger"]
+            row = ledger["runs"][0]["unit_receipts"][0]
+            self.assertEqual(row["facts_written_count"], "UNKNOWN")
+            self.assertEqual(row["events_written"], "UNKNOWN")
+            self.assertEqual(row["outputs_published"], "UNKNOWN")
+            self.assertEqual(ledger["facts_written_total"], 0)
+            self.assertEqual(ledger["events_written_total"], 0)
+            self.assertEqual(ledger["outputs_published_total"], 0)
+        from ci.governance_summary import _safe_written
+        self.assertEqual(_safe_written({"total": -1}), "UNKNOWN")
+        self.assertEqual(_safe_written(-1), "UNKNOWN")
+        self.assertEqual(_safe_written(True), "UNKNOWN")
+    def test_u26_case_maturity_supports_new_lifecycle_and_legacy_rows(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            cases = root / "data/units/u26_learning/cases.jsonl"
+            cases.parent.mkdir(parents=True)
+            cases.write_text("\n".join([
+                json.dumps({"case_status": "matured", "outcome": "success", "symbol": "private1"}),
+                json.dumps({"case_status": "pending", "outcome": "pending", "symbol": "private2"}),
+                json.dumps({"case_status": "unavailable", "outcome": "unavailable", "symbol": "private3"}),
+                json.dumps({"case_status": "insufficient", "symbol": "private4"}),
+                json.dumps({"outcome": "fail", "symbol": "legacy"}),
+            ]), encoding="utf-8")
+            result = build_snapshot(root, datetime(2026, 12, 25, 11, 0, tzinfo=ZoneInfo("Asia/Shanghai")))
+            maturity = result["learning_case_maturity"]
+            self.assertEqual(maturity["total"], 5)
+            self.assertEqual(maturity["maturity_status_counts"], {"insufficient": 1, "matured": 1, "pending": 1, "unavailable": 1})
+            self.assertEqual(maturity["legacy_cases_without_maturity_status"], 1)
+            self.assertEqual(maturity["outcome_counts"], {"fail": 1, "pending": 1, "success": 1, "unavailable": 1, "unknown": 1})
+            self.assertNotIn("private1", json.dumps(maturity))
+
+    def test_fact_metadata_dates_and_timestamps_are_strictly_sanitized(self):
+        from ci.governance_summary import _safe_date_value, _safe_timestamp, _safe_fact_refs
+        self.assertEqual(_safe_date_value("2026-12-25"), "2026-12-25")
+        self.assertEqual(_safe_date_value("2026-12-25garbage"), "UNKNOWN")
+        self.assertEqual(_safe_timestamp("2026-12-25T09:30:00+08:00"), "2026-12-25T09:30:00+08:00")
+        self.assertEqual(_safe_timestamp("2026-12-25"), "UNKNOWN")
+        self.assertEqual(_safe_timestamp("2026-12-25 "), "UNKNOWN")
+        self.assertEqual(_safe_timestamp("2026-12-25Tnot-a-time"), "UNKNOWN")
+        self.assertEqual(_safe_timestamp("2026-12-25T29:61:99+08:00"), "UNKNOWN")
+        self.assertEqual(_safe_timestamp("2026-12-25T09:30:00+08:00garbage"), "UNKNOWN")
+        self.assertEqual(_safe_timestamp("09:30:00"), "time_only")
+        self.assertEqual(_safe_timestamp("09:30"), "time_only")
+        self.assertEqual(_safe_timestamp("https://provider.example/?token=secret"), "UNKNOWN")
+        _, refs = _safe_fact_refs({"consumed_facts": [{
+            "fact_id": "market_all:2026-12-25:v1", "data_date": "2026-12-25garbage",
+            "source_timestamp": "https://provider.example/?token=secret",
+        }]})
+        self.assertEqual(refs[0]["data_date"], "UNKNOWN")
+        self.assertEqual(refs[0]["source_timestamp"], "UNKNOWN")
+        _, date_only_refs = _safe_fact_refs({"consumed_facts": [{
+            "fact_id": "market_all:2026-12-25:v1",
+            "data_date": "2026-12-25",
+            "collected_at": "2026-12-25",
+            "source_timestamp": "2026-12-25",
+        }]})
+        self.assertEqual(date_only_refs[0]["data_date"], "2026-12-25")
+        self.assertEqual(date_only_refs[0]["collected_at"], "UNKNOWN")
+        self.assertEqual(date_only_refs[0]["source_timestamp"], "UNKNOWN")
+
     def test_u27_outbox_is_reported_default_off_when_absent(self):
         with tempfile.TemporaryDirectory() as td:
             result = build_snapshot(Path(td), datetime(2026, 12, 25, 11, 0, tzinfo=ZoneInfo("Asia/Shanghai")))
@@ -184,7 +410,136 @@ class GovernanceSummaryTests(unittest.TestCase):
             now = datetime(2026, 12, 25, 12, 1, tzinfo=ZoneInfo("Asia/Shanghai"))
             fact = build_snapshot(root, now)["fact_inventory"][0]
             self.assertEqual(fact["quality_label"], "date_current_quality_unknown")
+            self.assertTrue(fact["fact_id"].startswith("market_all:2026-12-25:"))
+            self.assertEqual(len(fact["fact_version"]), 64)
             self.assertNotIn("payload", fact)
+            stored = json.loads((folder / "120000.json").read_text(encoding="utf-8"))
+            self.assertNotIn("fact_id", stored)
+            self.assertNotIn("fact_version", stored)
+
+    def test_malformed_consumed_fact_reference_prevents_false_fresh_status(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            logs = root / "data/logs"
+            logs.mkdir(parents=True)
+            (logs / "ci_daily_20261225.json").write_text(json.dumps({
+                "group": "daily", "mode": "normal", "status": "done",
+                "started_at": "2026-12-25T10:00:00+08:00",
+                "receipts": [{"unit_id": "u03_old_leader", "status": "success",
+                    "consumed_facts": [
+                        {"fact_id": "market_all:2026-12-25:valid", "data_date": "2026-12-25"},
+                        "malformed-reference",
+                    ]}],
+            }), encoding="utf-8")
+            now = datetime(2026, 12, 25, 11, 0, tzinfo=ZoneInfo("Asia/Shanghai"))
+            row = build_snapshot(root, now)["receipt_ledger"]["runs"][0]["unit_receipts"][0]
+            self.assertEqual(row["freshness_status"], "unknown")
+            self.assertEqual(row["stale_input"], "unknown")
+            self.assertIn("UNKNOWN", row["consumed_fact_ids"])
+            self.assertTrue(row["consumed_facts"][1]["invalid_reference"])
+
+    def test_freshness_rejects_malformed_date_suffix_but_accepts_full_iso_datetime(self):
+        from ci.governance_summary import _freshness_status
+        self.assertEqual(_freshness_status("2026-12-25malformed", "2026-12-25"), "unknown")
+        self.assertEqual(_freshness_status("2026-12-25T10:30:00+08:00", "2026-12-25"), "fresh_input")
+
+    def test_cross_day_consumed_facts_are_explicitly_marked_stale_input(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            logs = root / "data/logs"
+            logs.mkdir(parents=True)
+            (logs / "ci_daily_20261225.json").write_text(json.dumps({
+                "group": "daily", "mode": "normal", "status": "done",
+                "started_at": "2026-12-25T10:00:00+08:00",
+                "receipts": [{
+                    "unit_id": "u03_old_leader", "status": "success",
+                    "consumed_facts": [
+                        {"fact_id": "market_all:2026-12-24:old", "data_date": "2026-12-24",
+                         "source": "fixture", "payload": [{"secret": "never export"}]},
+                        {"fact_id": "boards_industry:2026-12-25:new", "data_date": "2026-12-25",
+                         "source": "fixture"},
+                    ],
+                }],
+            }), encoding="utf-8")
+            now = datetime(2026, 12, 25, 11, 0, tzinfo=ZoneInfo("Asia/Shanghai"))
+            result = build_snapshot(root, now)
+            row = result["receipt_ledger"]["runs"][0]["unit_receipts"][0]
+            self.assertEqual(row["freshness_status"], "mixed_freshness")
+            self.assertTrue(row["stale_input"])
+            self.assertEqual(row["stale_input_fact_ids"], ["market_all:2026-12-24:old"])
+            self.assertEqual(row["consumed_facts"][0]["freshness_status"], "stale_input")
+            self.assertTrue(row["consumed_facts"][0]["stale_input"])
+            self.assertEqual(row["consumed_facts"][1]["freshness_status"], "fresh_input")
+            self.assertEqual(result["receipt_ledger"]["freshness_counts"], {"mixed_freshness": 1})
+            self.assertNotIn("payload", json.dumps(row))
+
+    def test_old_fact_is_stale_even_when_quality_label_is_ok_and_fetched_at_is_preserved(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            folder = root / "data/shared_pool/facts/market_all/2026-12-24"
+            folder.mkdir(parents=True)
+            (folder / "fact.json").write_text(json.dumps({
+                "kind": "market_all", "data_date": "2026-12-24",
+                "collected_at": "2026-12-24T15:00:00+08:00",
+                "fetched_at": "2026-12-24T15:00:02+08:00",
+                "source_timestamp": "2026-12-24T14:59:00+08:00",
+                "source": "fixture", "quality": {"status": "ok"},
+                "payload": [{"secret": "not exported"}],
+            }), encoding="utf-8")
+            now = datetime(2026, 12, 25, 11, 0, tzinfo=ZoneInfo("Asia/Shanghai"))
+            result = build_snapshot(root, now)
+            fact = result["fact_inventory"][0]
+            self.assertEqual(fact["quality_label"], "ok")
+            self.assertEqual(fact["freshness_status"], "stale_input")
+            self.assertTrue(fact["stale_input"])
+            self.assertEqual(fact["fetched_at"], "2026-12-24T15:00:02+08:00")
+            self.assertEqual(result["fact_freshness_counts"], {"stale_input": 1})
+            self.assertNotIn("payload", json.dumps(fact))
+
+    def test_missing_consumed_fact_date_is_unknown_not_fresh(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            logs = root / "data/logs"
+            logs.mkdir(parents=True)
+            (logs / "ci_daily_20261225.json").write_text(json.dumps({
+                "group": "daily", "mode": "normal", "status": "done",
+                "started_at": "2026-12-25T10:00:00+08:00",
+                "receipts": [{
+                    "unit_id": "u03_old_leader", "status": "success",
+                    "consumed_facts": [{"fact_id": "legacy:unknown-date"}],
+                }],
+            }), encoding="utf-8")
+            now = datetime(2026, 12, 25, 11, 0, tzinfo=ZoneInfo("Asia/Shanghai"))
+            row = build_snapshot(root, now)["receipt_ledger"]["runs"][0]["unit_receipts"][0]
+            self.assertEqual(row["freshness_status"], "unknown")
+            self.assertEqual(row["consumed_facts"][0]["freshness_status"], "unknown")
+            self.assertEqual(row["stale_input"], "unknown")
+            self.assertEqual(row["stale_input_fact_ids"], [])
+
+    def test_stale_input_unit_counts_only_include_true_not_false_or_unknown(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            logs = root / "data/logs"
+            logs.mkdir(parents=True)
+            (logs / "ci_daily_20261225.json").write_text(json.dumps({
+                "group": "daily", "mode": "normal", "status": "done",
+                "started_at": "2026-12-25T10:00:00+08:00",
+                "receipts": [
+                    {"unit_id": "u01_leader", "status": "success",
+                     "consumed_facts": [{"fact_id": "old:1", "data_date": "2026-12-24"}]},
+                    {"unit_id": "u02_second_leader", "status": "success",
+                     "consumed_facts": [{"fact_id": "new:1", "data_date": "2026-12-25"}]},
+                    {"unit_id": "u03_old_leader", "status": "success",
+                     "consumed_facts": [{"fact_id": "unknown:1"}]},
+                ],
+            }), encoding="utf-8")
+            now = datetime(2026, 12, 25, 11, 0, tzinfo=ZoneInfo("Asia/Shanghai"))
+            ledger = build_snapshot(root, now)["receipt_ledger"]
+            self.assertEqual(ledger["stale_input_unit_counts"], {"u01_leader": 1})
+            rows = {row["unit_id"]: row for row in ledger["runs"][0]["unit_receipts"]}
+            self.assertEqual(rows["u01_leader"]["stale_input"], "true")
+            self.assertEqual(rows["u02_second_leader"]["stale_input"], "false")
+            self.assertEqual(rows["u03_old_leader"]["stale_input"], "unknown")
 
     def test_recurrence_key_is_stable_for_same_unit_error_frame(self):
         frame = {"path": "core/provider.py", "function": "fetch_json", "line": 42}
