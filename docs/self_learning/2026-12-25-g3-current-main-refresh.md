@@ -17,3 +17,10 @@
 - 周度PR API继续匿名只读、最多3页、每页100条、5秒超时；新增回归确认第3页仍满页时status=partial且停止翻页，并确认当一页最旧updated_at早于观察窗口时立即停止后续请求。
 - 这些是只读治理观测层数据质量增强，不改变单元执行、评分、策略、交易、通知或门禁；API失败仍UNKNOWN/partial且continue-on-error。
 - 新增回归需在公共Runner精确SHA全量测试后才标记沙箱通过；生产周度schedule/真实GitHub API自然回执仍待观察，不阻断闭市期间继续迭代。
+
+
+
+## D7父线刷新后精确验证触发记录｜2026-12-27
+- 已将#139最新父HEAD `55f82ca10a7bba61d24ce060568e97fe4904d511`纳入本分支第二父；本PR独有差异仍限治理摘要代码、workflow契约与对应测试/学习文档。
+- `test-pre-layout.yml`的pull_request目标包含#139父分支，且paths覆盖`ci/governance_summary.py`与`tests/test_governance_summary.py`；通过本分支文档同步触发该PR沙箱检查，不切换base、不触发生产schedule。
+- #139父线严格ISO事实回执修复已在其自身精确HEAD通过296项测试；本PR仍需独立验证治理层对新字段的组合消费，不继承父线测试结论。

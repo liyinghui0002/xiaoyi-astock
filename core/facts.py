@@ -84,6 +84,14 @@ def _safe_ref_timestamp(value: Any) -> str:
         # datetime.fromisoformat accepts a date-only string as midnight;
         # that is not evidence of an exact source timestamp.
         return "UNKNOWN"
+    # fromisoformat also accepts compact dates, week dates and reduced-precision
+    # datetimes. Receipts require a complete extended ISO date+clock instead.
+    if not re.fullmatch(
+        r"\d{4}-\d{2}-\d{2}[T ](?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d"
+        r"(?:\.\d{1,6})?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)?",
+        raw,
+    ):
+        return "UNKNOWN"
     try:
         datetime.fromisoformat(raw.replace("Z", "+00:00"))
         return raw
