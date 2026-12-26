@@ -66,3 +66,12 @@
 - **回归**：混合格式同分钟重复测试确认仅保留首个点，输出统一HH:MM，valid_ticks=2、invalid_ticks=1。
 - **精确验证**：代码/测试HEAD `006a8a257fe48ea8a872e16d9d127541a643dc42`，Run `52009287483` / Job `160807602523` SUCCESS，**269 tests / OK**；manifest 28 units、0 errors、19 warnings；artifact `17934704388`。
 - **边界**：仅修复分钟粒度的重复/排序判断；Tencent源日期、source_available_at、量额单位仍UNKNOWN，不得将minute facts升格为ASOF_READY或生产评分输入。
+
+
+## E-152｜分钟累计成交额计数器独立回退未被标记（2026-12-27）
+
+- **发现**：原差分逻辑只检查累计成交量是否单调；若累计成交量继续增长、累计成交额却回退，成交额增量会变成null，但整条tick仍标记 `delta_status=ok`，掩盖单字段计数器重置。
+- **修复**：分别检查量/额累计计数器。任一已知计数器回退均标记 `counter_reset` 并计入重置事件；仍单调的成交量增量可以保留，成交额增量不插值。成交额基线缺失时标记 `partial_amount`，不再标记完整ok。
+- **回归**：新增 `test_amount_counter_reset_is_not_reported_as_ok` 与 `test_missing_amount_baseline_is_marked_partial`，分别覆盖成交量正常但成交额回退、成交额基线缺失。
+- **精确验证**：PR #144 HEAD `64cf1a75ddf074bee7da2ec6ceb086b7b42b00e2`；公共PR Run `52013353049` / Job `160820627707` SUCCESS，**271 tests / OK**；日志明确两项新增回归通过；manifest 28 units、0 errors、19 warnings；artifact `17936947701`。
+- **边界**：仅修复隔离分钟事实的增量质量状态；Tencent分钟日期、source_available_at及量额单位仍UNKNOWN，适配器默认关闭，不进入ASOF_READY或生产评分。PR仍Draft/Open/未合并；生产环境与真实市场验证未完成。
