@@ -134,7 +134,11 @@ class U26LearningTests(unittest.TestCase):
         ]
         for filename in units:
             source = (root / "units" / filename).read_text(encoding="utf-8")
-            self.assertIn('"public_boxes": pool.public_boxes(', source, filename)
+            self.assertIn('"recommend":', source, filename)
+            self.assertIn('"candidate":', source, filename)
+            self.assertIn('"watch":', source, filename)
+            if filename != "u28_pre_layout.py":
+                self.assertIn('"pending":', source, filename)
 
 
     def test_test_mode_uses_separate_case_file(self):
