@@ -78,6 +78,10 @@ def _today_group_receipts(today: str) -> list[dict]:
             d = json.loads(f.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
             continue
+        # A persisted receipt may be truncated or written by an older runtime.
+        # Ignore malformed root shapes and keep scanning later independent receipts.
+        if not isinstance(d, dict):
+            continue
         if str(d.get("started_at", "")).startswith(today) and d.get("mode") != "test":
             out.append(d)
     return out
@@ -339,8 +343,12 @@ def _market_feed_observation_complete(summary: dict, today: str, now: datetime |
     unit = matching[0]
     if unit.get("status") != "success":
         return False
-    coverage = unit.get("coverage") or {}
-    market = coverage.get("market_all") or {}
+    coverage = unit.get("coverage")
+    if not isinstance(coverage, dict):
+        return False
+    market = coverage.get("market_all")
+    if not isinstance(market, dict):
+        return False
     try:
         symbols = int(market.get("symbols") or 0)
     except (TypeError, ValueError):
