@@ -41,3 +41,14 @@
 - 市场广度质量中的 `market_source_timestamp_status` 只有在输入为完整且可解析的日期时间时才标记available。
 - `unknown`、`missing`、date-only及非法年月日/时分秒均保持unknown；不再仅凭非空字符串抬升来源时间状态。
 - 新增6类负例，覆盖显式unknown/missing/空值、date-only、非法时分秒和非法日历日期。
+
+## 2026-12-27｜第二独立广度源可用性核查
+
+本轮公开资料交叉核查结论：**暂未找到可确认永久免费、匿名可用且与Eastmoney涨停/跌停/炸板池同语义的第二源**。不把“另一个AKShare函数”误当成独立来源。
+
+- AKShare现有`stock_zt_pool_em`、`stock_zt_pool_dtgc_em`、`stock_zt_pool_zbgc_em`接口名称及数据源后缀均指向Eastmoney（`em`），只是同一上游的封装，不构成第二源。参考：[AKShare接口命名与来源说明](https://github.com/akfamily/akshare/blob/main/README.md)及[接口清单](https://github.com/akfamily/akshare/blob/main/docs/introduction.md)。
+- BaoStock官方日线字段包含date/OHLC/volume/amount/adjustflag/tradestatus/isST，可用于独立日级证券状态与行情交叉核验；官方字段表没有涨停池/跌停池/炸板池成员或封板时间字段，因此不能声称它与Eastmoney池语义等价。参考：[BaoStock官方K线字段说明](https://www.baostock.com/mainContent?file=stockKData.md)。
+- 智图API公开了涨停/跌停/炸板池端点，但URL要求token，并列出体验版、包月/包年等请求套餐；在未确认可持续免费额度及授权前，不纳入免费源。参考：[智图A股API文档](https://www.zhituapi.cn/hsstockapi.html)。
+- 一个公开的THS特色数据API封装包含涨停/跌停/炸板接口，但要求`X-api-key`；未能证明无需付费或存在永久免费稳定配额。参考：[THS特色数据API契约](https://fuyao.aicubes.cn/docs/api-reference/special-data/)。
+
+因此：B3继续保留Eastmoney池+Sina快照的现有诊断关系；BaoStock可作为日级独立行情/证券状态交叉验证候选，但不能替代同语义封板/炸板池；第二同语义源保持UNKNOWN。不得因API封装不同、token体验额度或字段可推导就标记second_source_verified/ASOF_READY。
