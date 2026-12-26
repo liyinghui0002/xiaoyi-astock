@@ -10,6 +10,7 @@ on:
       - gpt/governance-g1-g2-crossday-ledger-mainline-refresh3-20261226
       - gpt/u23-u25-learning-loop-mainline-refresh2-20261226
       - gpt/watchdog-live-smoke-code-only-refresh-20261226
+      - gpt/u15-weekend-global-intel-20261226
       - gpt/governance-g3-freshness-observer-20261226
   pull_request:
     branches:
@@ -24,6 +25,11 @@ on:
       - "tests/test_u23_daily_review.py"
       - "tests/test_u24_weekly_review.py"
       - "tests/test_u25_monthly_review.py"
+      - "core/notifications.py"
+      - "ci/process_notifications.py"
+      - "units/u27_display.py"
+      - "tests/test_u27_notification_pipeline.py"
+      - ".github/workflows/u27-notification-tests.yml"
       - "core/pool.py"
       - "tests/test_public_pool_lifecycle_boxes.py"
       - "PROGRESS.md"
@@ -46,6 +52,7 @@ on:
       - "tests/test_synchronized_unit_replay.py"
       - "units/u26_learning.py"
       - "tests/test_u26_case_file_isolation.py"
+      - "tests/test_u26_learning.py"
       - "tests/test_run_group_unit_isolation.py"
       - "tests/test_snapshot_stage.py"
       - "tests/test_snapshot_receipt_retention.py"
@@ -72,6 +79,9 @@ on:
       - "units/u13_fund_flow.py"
       - "units/u14_market_feed.py"
       - "units/u15_global_review.py"
+      - "tests/test_global_news_feed.py"
+      - "tests/test_u16_prewarm_global_context.py"
+      - "units/u16_prewarm.py"
       - "ci/watch_market_calendar.py"
       - "data/calendar/**"
       - "tests/test_weekend_global_collection.py"

@@ -1,30 +1,24 @@
-## 2026-12-27｜最新mainline远端回读检查点（本节优先；下方旧表均为历史快照）
+## 2026-12-27｜U15全球情报与U13板块资金适配器整合后检查点（本节优先；下方旧快照均为历史）
 
-- 当前main：`6ccf517b5cd7c51df482fc230f64e232b0375091`。
-- 已合并并回读：
-  - #128 U13交易日窗口/来源日期隔离：`4e66349ac0c872be1ec022d684627e5ccd5ac2ff`。
-  - #130 U13盘后资金历史采集修复：`e197ce9ed6703a9431d9f82a509090d68649aec8`。
-  - #147日历公告监测脚本直接入口修复：`16c668066950ef7eb55cecb8a79d75e880976dc7`。
-  - #148 U14严格来源时间校验/ticktime诊断：`99fb1e8ad038d585e1ba9ccb47ca3b3b6771a595`。
-  - #149 Watchdog回执隔离、POOL_TEST恢复安全与afterhours依赖校正：`f47bc732c1a2f9c1741e487d8ae4fcb4265c6cf7`；331 tests / OK，manifest 28 units、0 errors、19 warnings。
-  - #150事实写入血缘、净化引用与严格时间戳：`2f78f1a9032815435ffdff7f97f51678b8508f1d`；337 tests / OK。
-  - #151同秒事实快照不可变写入：`1c00a897545a7540d65ad7ecf477f0510f216639`；338 tests / OK。
-  - #152 G3/G4只读治理观测器：`6ccf517b5cd7c51df482fc230f64e232b0375091`；359 tests / OK，manifest 28 units、0 errors、19 warnings。
-- 已关闭为superseded（未合并，功能已由当前mainline替代）：#121、#125、#129、#139、#142、#123。原分支保留供依赖迁移/历史追溯，不再作为mainline合并入口。
-- 当前仍开放的主要候选及边界：
-  - #132：本PR为PROGRESS与全框架回执文档唯一责任分支；当前HEAD以GitHub实时PR元数据为准。此前HEAD `22d4abf17799a98417f3f9141a28045e50a0767c` 的PR Run `52015498048` SUCCESS，更新后HEAD `1620a75ee5670f959cb6ca4bf169b7786ecc1565` 的PR Run `52016104697` SUCCESS（359 tests / OK）；随后将当前main `6ccf517b5cd7c51df482fc230f64e232b0375091` 合入分支，最终合并前仍须核验最新PR HEAD的PR CI。净差异仅PROGRESS和本学习记录，旧下方表格是历史记录，不代表实时状态。
-  - #136：ERRORS/blueprint/D1-D9文档责任，不改PROGRESS；当前HEAD `030ef56a8a3b91061b7a79ae580cdf0f17d2487e`，base仍指向#132旧HEAD `a5cab7cfe6512d2be2db23cc0403a79f66eb93e5`。待#132合并后刷新base并对新HEAD复核/测试。
-  - #131：U13行业/概念资金源适配器，保持隔离研究/手动探测；来源可用时间UNKNOWN、金额分类估算，不接生产评分。需基于当前main干净整合并重测。
-  - #144：U14市场广度/分钟线适配器；分钟源日期、source_available_at和量额单位UNKNOWN，不能进入ASOF_READY或生产评分，保持Draft。
-  - #145/#146：Qlib历史档案与BaoStock证券状态/复权API资格研究；未完成PIT、权限和数据口径核验前不接生产。
-  - #124：U15周末全球宏观新闻采集；原base为已关闭的#123分支，需只重放U15自身增量到当前main，不携带旧治理父线。
-  - #133→#143：U27通知outbox与并发锁；继续default-off、mock-only，不配置Secret、不启用真实发送。
-  - #137→#140：U26案例成熟度与U23–U25消费链；先核对是否与#138重复，再按依赖整合。
-  - #111：15:45 afterhours fallback候选，需与#149当前Watchdog完成契约去重；不得直接叠加重复调度。
-  - #126：启动自检文档候选；需核对是否已有权威入口，避免只增加孤立手册。
-- **共享文件责任**：#132独占PROGRESS；#136负责ERRORS/blueprint/D1-D9；共享文件不得并行覆盖。
-- **验收分层**：以上测试为沙箱/公共Runner候选验证，不等于生产自然schedule、真实行情源、自然盘中、真实GitHub API周度回执或实盘验收。runtime-data本轮未重新读取，不写成最新生产回执。
-- **安全边界**：未改生产cron、Secret、Runner权限、真实通知、策略阈值、U08私有数据或交易行为。只提示、不下单；单元独立、失败局部隔离；G1–G4只读观测，不新增中央门禁。
+- 当前main：`b11a4c7188ea8bb98c7c8cc6d720822bffa6e1a2`。
+- 新增已合并：
+  - #154 U15全球官方RSS/Atom新闻、周末闭市上下文、U16跨日新鲜度校验、U27安全展示：`ac8c48f0b4ab7bb857cec681f84bab8ee9888439`；376 tests / OK，manifest 28 units、0 errors、19 warnings。
+  - #155 U13行业/概念资金源隔离适配器：`b11a4c7188ea8bb98c7c8cc6d720822bffa6e1a2`；398 tests / OK，manifest 28 units、0 errors、19 warnings。Eastmoney动态f62分页覆盖UNKNOWN；THS快照无PIT时间；适配器未接U13生产评分，live probe手动触发。
+- 前序已合并：#128/#130 U13个股资金窗口与历史资金修复；#147日历公告脚本入口；#148 U14来源时间严格校验；#149 Watchdog/POOL_TEST隔离；#150事实写入血缘；#151同秒快照不可变；#152 G3/G4只读治理观测；#132 PROGRESS；#153 D1-D9文档状态纠偏。
+- 已关闭为superseded：#121、#123、#124、#125、#129、#131、#136、#139、#142。对应功能已由#149/#150/#151/#152/#153/#154/#155干净整合替代；旧分支保留历史，不再作为当前mainline入口。
+- 当前开放/待复核候选：
+  - #137→#140：U26案例成熟度及U23-U25消费链；先与#138去重，再在当前main基线上整合。
+  - #133→#143：U27通知outbox/并发锁；继续default-off/mock-only，禁止启用真实发送或配置Secret。
+  - #144：U14市场广度/分钟线；source_available_at、时间/单位未闭环，不进ASOF_READY或生产评分。
+  - #145/#146：Qlib/BaoStock资格研究；PIT、证券状态、复权、数据授权未全部验证。
+  - #126：启动自检文档，原base已随#132合并失效，需干净重放并核对权威入口。
+  - #111：15:45 afterhours fallback需与#149 Watchdog契约去重；不得重复增加生产调度。
+  - #60：U28只读SQLite审计工具，需核验只读边界和是否已有等价实现。
+  - #138仍标注Superseded candidate，待核对与#137差异后关闭或记录独有部分。
+- 旧#58/#59等真实微信/邮件通知草案不自动启用；无Secret、无真实发送授权，不与#133 default-off outbox混淆。
+- **共享文件责任**：本次PR156同步PROGRESS/ERRORS/blueprint；合并后以main为唯一状态入口。后续修改共享文档前先回读Blob，避免并行覆盖。
+- **验收分层**：#154/#155为沙箱/公共Runner测试通过；真实RSS自然周末采集、真实Eastmoney稳定可用、THS PIT时间、自然盘后及实盘均未验证。runtime-data本轮未读取。
+- **安全边界**：未改生产Cron、Secret、Runner权限、真实通知、策略阈值、U08私有数据或交易行为。#154复用现有global_collect；#155的真实探针仅workflow_dispatch手动触发。
 
 # 小艺选股做T · 进度一览表（实时更新）
 

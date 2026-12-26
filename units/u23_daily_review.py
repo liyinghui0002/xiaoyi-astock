@@ -37,6 +37,47 @@ def _latest_day_record(records: list[dict], day: str, *, before: bool = False):
     )) if valid else None
 
 
+def _latest_u26_learning_summary(history: list[dict[str, Any]]) -> dict[str, Any]:
+    records = []
+    for record in history:
+        if not isinstance(record, dict):
+            continue
+        payload = record.get("payload")
+        if not isinstance(payload, dict):
+            continue
+        if not any(key in payload for key in ("library_total", "matured_cases", "pending_cases", "case_summaries")):
+            continue
+        records.append(record)
+    if not records:
+        return {
+            "available": False, "status": "UNKNOWN", "run_id": "UNKNOWN",
+            "data_date": "UNKNOWN", "library_total": "UNKNOWN",
+            "matured_cases": "UNKNOWN", "pending_cases": "UNKNOWN",
+            "insufficient_cases": "UNKNOWN", "unavailable_cases": "UNKNOWN",
+            "missing_stock_fact": "UNKNOWN", "unchanged_cases": "UNKNOWN",
+            "pending_revisited": "UNKNOWN", "case_summaries_count": "UNKNOWN",
+        }
+    latest = max(records, key=lambda row: (
+        str(row.get("data_date") or ""), str(row.get("published_at") or ""),
+        str(row.get("run_id") or ""),
+    ))
+    payload = latest.get("payload") or {}
+    return {
+        "available": True, "status": latest.get("status") or "UNKNOWN",
+        "run_id": latest.get("run_id") or "UNKNOWN",
+        "data_date": latest.get("data_date") or "UNKNOWN",
+        "library_total": payload.get("library_total", "UNKNOWN"),
+        "matured_cases": payload.get("matured_cases", "UNKNOWN"),
+        "pending_cases": payload.get("pending_cases", "UNKNOWN"),
+        "insufficient_cases": payload.get("insufficient_cases", "UNKNOWN"),
+        "unavailable_cases": payload.get("unavailable_cases", "UNKNOWN"),
+        "missing_stock_fact": payload.get("missing_stock_fact", "UNKNOWN"),
+        "unchanged_cases": payload.get("unchanged_cases", "UNKNOWN"),
+        "pending_revisited": payload.get("pending_revisited", "UNKNOWN"),
+        "case_summaries_count": len(payload.get("case_summaries") or []) if isinstance(payload.get("case_summaries"), list) else "UNKNOWN",
+    }
+
+
 class U23DailyReview(UnitBase):
     unit_id = "u23_daily_review"
     name = "每日策略复盘单元"
@@ -49,6 +90,9 @@ class U23DailyReview(UnitBase):
 
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
         day = today_str()
+        learning_case_summary = _latest_u26_learning_summary(
+            pool.read_output_history("u26_learning", mode=self.mode)
+        )
         risk_syms: set[str] = set()
         for record in pool.read_output_history("u12_risk_profile", mode=self.mode):
             if str(record.get("data_date") or "")[:10] != day:
@@ -133,6 +177,12 @@ class U23DailyReview(UnitBase):
             "confirmed_by_u19": confirmed, "doubted_by_u19": doubted,
             "u19_reviewed_total": reviewed, "u19_confirmation_rate": confirmation_rate,
             "risk_overlap_units": len(overlaps),
+            "u26_learning_available": learning_case_summary["available"],
+            "u26_learning_library_total": learning_case_summary["library_total"],
+            "u26_learning_matured_cases": learning_case_summary["matured_cases"],
+            "u26_learning_pending_cases": learning_case_summary["pending_cases"],
+            "u26_learning_insufficient_cases": learning_case_summary["insufficient_cases"],
+            "u26_learning_unavailable_cases": learning_case_summary["unavailable_cases"],
         }
         summary = {
             "symbol": "REVIEW:" + day, "name": f"{day} 每日策略复盘", "score": None,
@@ -145,6 +195,7 @@ class U23DailyReview(UnitBase):
                 "strategy_stats": stats, "t_candidate_stats": t_stats,
                 "research_stats": research_stats, "risk_overlap": overlaps,
                 "u19_confirmation_rate": confirmation_rate,
+                "u26_learning_case_summary": learning_case_summary,
             },
             "source_ids": ["pool:outputs_history"], "source_timestamp": day,
             "risks": [f"风险重叠：{overlaps}"] if overlaps else [],
@@ -159,6 +210,7 @@ class U23DailyReview(UnitBase):
                 "t_candidate_stats": t_stats, "research_stats": research_stats,
                 "box_totals": totals, "confirmed": confirmed, "doubted": doubted,
                 "confirmation_rate": confirmation_rate, "risk_overlap": overlaps,
+                "learning_case_summary": learning_case_summary,
             },
             "notes": {
                 "day": day, "note": "仅读共享池公开历史；U08持仓私有数据不读取",
