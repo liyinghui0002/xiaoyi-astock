@@ -171,7 +171,7 @@ class U25MonthlyReviewTests(unittest.TestCase):
                    side_effect=lambda uid, mode="normal": history.get(uid, [])):
             result = self.unit.analyze({"params": self.unit.params})
         self.assertEqual(result["coverage"]["records"], 0)
-        self.assertEqual(result["coverage"]["u24_cases"], 1)
+        self.assertEqual(result["coverage"]["u24_cases"], 0)
         self.assertEqual(result["coverage"]["mature_cases"], 0)
         self.assertEqual(result["publish"]["u19_monthly"], [])
         self.assertEqual(result["publish"]["performance_by_month"], [])
@@ -210,6 +210,7 @@ class U25MonthlyReviewTests(unittest.TestCase):
             result = self.unit.analyze({"params": self.unit.params})
         self.assertEqual(result["coverage"]["mature_cases"], 7)
         self.assertEqual(result["coverage"]["performance_groups"], 1)
+        self.assertEqual(result["coverage"]["invalid_outcome_metric_count"], 6)
         metrics = result["publish"]["performance_by_month"][0]["horizons"]["60"]
         self.assertEqual(metrics["samples"], 1)
         self.assertEqual(metrics["avg_ret_pct"], 5.0)
