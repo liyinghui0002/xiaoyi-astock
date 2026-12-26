@@ -318,6 +318,7 @@ class U13FundFlow(UnitBase):
                 duplicate_provider_date = False
                 invalid_provider_date = False
                 future_provider_date = False
+                future_provider_source_time = False
                 for provider_row in daily_rows:
                     if not isinstance(provider_row, dict):
                         invalid_provider_date = True
@@ -338,6 +339,19 @@ class U13FundFlow(UnitBase):
                     if provider_day in seen_provider_dates:
                         duplicate_provider_date = True
                     seen_provider_dates.add(provider_day)
+                    provider_available_at = str(
+                        provider_row.get("source_available_at") or ""
+                    ).strip()
+                    if _has_full_source_datetime(provider_available_at):
+                        published_at = datetime.fromisoformat(
+                            provider_available_at.replace("Z", "+00:00")
+                        )
+                        if published_at.tzinfo is None:
+                            published_at = published_at.replace(tzinfo=SHANGHAI)
+                        else:
+                            published_at = published_at.astimezone(SHANGHAI)
+                        if published_at > now_sh():
+                            future_provider_source_time = True
                 if duplicate_provider_date:
                     flow_fetch_failed[symbol] = "duplicate_provider_dates"
                     continue
@@ -346,6 +360,9 @@ class U13FundFlow(UnitBase):
                     continue
                 if future_provider_date:
                     flow_fetch_failed[symbol] = "future_provider_dates"
+                    continue
+                if future_provider_source_time:
+                    flow_fetch_failed[symbol] = "future_provider_source_time"
                     continue
 
                 # Keep one declared provider per symbol/date to avoid duplicate-day aggregation.
