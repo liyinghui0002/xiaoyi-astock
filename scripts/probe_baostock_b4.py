@@ -115,6 +115,33 @@ def main():
             as_of = target["as_of"]
             all_rows = collect(bs.query_all_stock(day=as_of), f"all_stock_{code}_{as_of}")
             all_map = {str(r.get("code")): r for r in all_rows}
+            daily_all_rows = collect(
+                bs.query_daily_history_k_AStock(date=as_of),
+                f"daily_history_all_A_stock_{code}_{as_of}",
+            )
+            daily_all_map = {str(r.get("code")): r for r in daily_all_rows}
+            st_rows = [r for r in daily_all_rows if str(r.get("isST")) == "1"]
+            suspended_rows = [r for r in daily_all_rows if str(r.get("tradestatus")) == "0"]
+            invalid_status_rows = [
+                r for r in daily_all_rows
+                if str(r.get("isST")) not in {"0", "1"}
+                or str(r.get("tradestatus")) not in {"0", "1"}
+            ]
+            invalid_suspension_rows = [
+                r for r in suspended_rows
+                if numeric(r, "volume") != 0
+                or numeric(r, "amount") != 0
+                or len({numeric(r, field) for field in ("open", "high", "low", "close", "preclose")}) != 1
+            ]
+            daily_factor_rows = collect(
+                bs.query_daily_adjust_factor(date=as_of),
+                f"daily_adjust_factor_all_A_stock_{code}_{as_of}",
+            )
+            daily_factor_invalid = [
+                r for r in daily_factor_rows
+                if any(numeric(r, field) is None or numeric(r, field) <= 0
+                       for field in ("foreAdjustFactor", "backAdjustFactor", "adjustFactor"))
+            ]
             history_rows = collect(
                 bs.query_history_k_data_plus(
                     code, HISTORY_FIELDS, start_date=as_of, end_date=as_of,
@@ -146,6 +173,20 @@ def main():
                 "historical_universe_count": len(all_rows),
                 "in_historical_universe": code in all_map,
                 "historical_security_status": all_map.get(code),
+                "daily_all_a_stock_count": len(daily_all_rows),
+                "daily_all_a_stock_st_count": len(st_rows),
+                "daily_all_a_stock_suspended_count": len(suspended_rows),
+                "daily_all_a_stock_invalid_status_count": len(invalid_status_rows),
+                "daily_all_a_stock_invalid_suspension_shape_count": len(invalid_suspension_rows),
+                "daily_all_a_stock_adjust_factor_event_count": len(daily_factor_rows),
+                "daily_all_a_stock_adjust_factor_invalid_count": len(daily_factor_invalid),
+                "daily_all_a_stock_target_row": daily_all_map.get(code),
+                "daily_all_a_stock_target_matches_individual_history": (
+                    bool(history_rows) and daily_all_map.get(code) is not None
+                    and all(str(daily_all_map[code].get(field)) == str(history_rows[0].get(field))
+                            for field in ("date", "code", "open", "high", "low", "close",
+                                          "volume", "amount", "tradestatus", "isST"))
+                ),
                 "daily_bar": history,
                 "qtrade_comparison": comparisons,
                 "adjust_factor_events": len(valid_factors),
