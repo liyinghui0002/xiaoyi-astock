@@ -28,6 +28,18 @@ def git_bytes(*args: str) -> bytes:
     ).stdout
 
 
+def _strict_int(value: Any) -> int | None:
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    if isinstance(value, str):
+        raw = value.strip()
+        if raw and raw.lstrip("+-").isdigit():
+            return int(raw)
+    return None
+
+
 def is_complete_market_fact(fact: dict[str, Any]) -> bool:
     if not isinstance(fact, dict):
         return False
@@ -37,16 +49,20 @@ def is_complete_market_fact(fact: dict[str, Any]) -> bool:
     rows = fact.get("payload") or []
     if quality.get("status") != "ok" or not isinstance(rows, list) or not rows:
         return False
-    total = quality.get("market_count_reported")
-    gap = quality.get("reconciliation_gap")
-    try:
-        total = int(total)
-        gap = int(gap)
-    except (TypeError, ValueError):
+    total = _strict_int(quality.get("market_count_reported"))
+    gap = _strict_int(quality.get("reconciliation_gap"))
+    if total is None or gap is None:
         return False
-    symbols = [row.get("symbol") for row in rows if isinstance(row, dict) and row.get("symbol")]
+    symbols = []
+    for row in rows:
+        if not isinstance(row, dict):
+            return False
+        symbol = row.get("symbol")
+        if not isinstance(symbol, str) or not symbol.strip():
+            return False
+        symbols.append(symbol.strip())
     return (
-        len(symbols) == len(rows)
+        total > 0
         and len(set(symbols)) == len(symbols)
         and abs(gap) <= 5
         and abs(len(rows) - total) <= 5

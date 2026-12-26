@@ -76,7 +76,7 @@ def _today_group_receipts(today: str) -> list[dict]:
     for f in sorted(log_dir.glob("ci_*.json")):
         try:
             d = json.loads(f.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError):
             continue
         # Ignore malformed JSON roots individually; one damaged receipt must not
         # prevent later independent group receipts from being considered.
