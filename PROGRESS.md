@@ -10,7 +10,7 @@
   - #137/#140已关闭且未合并，生命周期及复盘消费能力由#157/#158合入；#138已关闭未合并，按superseded历史保留。
   - #131已关闭未合并，U13板块资金适配器由#155合入；供应商PIT/来源可用时间仍不完整，不接生产评分。
 - 当前开放主候选（均不阻塞其他READY任务）：
-  - #144 U14市场广度/分钟历史：已从旧base刷新到当前main；HEAD `2ea20efb48fe068c2cc3cd5d3e4238ee548dcac9`，base=`1f482d25354b3f2f4ec63398e8535b74f9992d5c`，GitHub mergeable=true；精确PR Run `52019877497`仍在运行，尚未宣称测试通过。适配器default-off；分钟交易日期、source_available_at、量额单位及第二同语义源仍UNKNOWN/PARTIAL，不进入ASOF_READY或生产评分。
+  - #144 U14市场广度/分钟历史：已从旧base刷新到当前main；当前HEAD `d65b74bdb8f8cda42257e0b825ef780e8039ad53`，base=`1f482d25354b3f2f4ec63398e8535b74f9992d5c`，GitHub mergeable=true。刷新后首轮Run `52019877497`暴露3项测试夹具错误（测试方法落在未初始化`self.unit`的类中）；另一独立增量仅补测试fixture初始化，当前HEAD精确PR Run `52020028680` / Job `160841997622` SUCCESS，492 tests / OK，manifest 28 units、0 errors、19 warnings。适配器default-off；分钟交易日期、source_available_at、量额单位及第二同语义源仍UNKNOWN/PARTIAL，不进入ASOF_READY或生产评分。
   - #145 Qlib全量档案资格研究：已刷新到当前main；HEAD `952b38f77f5f092abfa27638de5e7d9cb0fbafe2`，base=`1f482d25354b3f2f4ec63398e8535b74f9992d5c`。当前HEAD未见新PR/Push Run；脚本Blob `3000c4217f31245f9d3b74d96a0b9ecde30d38d1`与先前全量归档验证Run `52011819502`所测脚本一致，但不把旧Run说成当前PR HEAD全量CI。Tushare授权、系统PIT和退市覆盖仍UNKNOWN/PARTIAL。
   - #146 BaoStock资格研究：Open/Draft，base为当前main；定向缺口查询Run `51962173445`及停牌形态探针Run `52011613378`有成功回执，但仅证明有限历史样本；数据授权、source_available_at、系统PIT及复权口径仍未闭合，不接生产。
   - #126小艺全模式启动自检文档：Open/Draft，责任文件仅AGENTS与自检学习文档；无代码测试要求，不等于平台自动hook。
