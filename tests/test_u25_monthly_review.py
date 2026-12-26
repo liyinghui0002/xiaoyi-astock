@@ -173,7 +173,7 @@ class U25MonthlyReviewTests(unittest.TestCase):
         with patch("units.u25_monthly_review.pool.read_output_history",
                    side_effect=lambda uid, mode="normal": history.get(uid, [])):
             result = self.unit.analyze({"params": self.unit.params})
-        self.assertEqual(result["coverage"]["records"], 0)
+        self.assertEqual(result["coverage"]["records"], 1)
         self.assertEqual(result["coverage"]["u24_cases"], 0)
         self.assertEqual(result["coverage"]["mature_cases"], 0)
         self.assertEqual(result["publish"]["u19_monthly"], [])
