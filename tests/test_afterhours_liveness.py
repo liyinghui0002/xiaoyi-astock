@@ -238,6 +238,30 @@ class AfterhoursLivenessTests(unittest.TestCase):
         brief.symlink_to(outside)
         self.assertFalse(run_group._afterhours_observation_complete(self.receipt(), TODAY))
 
+    def test_missing_u13_producer_receipt_keeps_afterhours_incomplete(self):
+        self.write_outputs()
+        summary = self.receipt()
+        summary["receipts"] = [
+            receipt for receipt in summary["receipts"]
+            if receipt["unit_id"] != "u13_fund_flow"
+        ]
+        self.assertFalse(run_group._afterhours_observation_complete(summary, TODAY))
+
+    def test_u13_producer_must_be_success_or_partial(self):
+        self.write_outputs()
+        self.assertFalse(run_group._afterhours_observation_complete(
+            self.receipt(statuses={"u13_fund_flow": "failed"}), TODAY))
+
+    def test_u13_producer_output_must_be_same_day_and_have_covered_history(self):
+        self.write_outputs()
+        latest = self.root / "data" / "shared_pool" / "outputs" / "u13_fund_flow" / "latest.json"
+        output = json.loads(latest.read_text(encoding="utf-8"))
+        output["data_date"] = "2026-12-23"
+        output["payload"]["coverage"]["target_date"] = "2026-12-23"
+        latest.write_text(json.dumps(output), encoding="utf-8")
+        self.assertFalse(run_group._afterhours_observation_complete(self.receipt(), TODAY))
+
+
 
 if __name__ == "__main__":
     unittest.main()
