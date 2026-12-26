@@ -23,10 +23,12 @@ class ScheduleRegistryContractTests(unittest.TestCase):
 
     def test_dispatch_groups_are_registered(self):
         workflow = (ROOT / ".github" / "workflows" / "scheduled-run.yml").read_text(encoding="utf-8")
-        match = re.search(r"options:\s*\[([^\]]+)\]", workflow)
+        dispatch = workflow.split("workflow_dispatch:", 1)[1].split("permissions:", 1)[0]
+        group_block = dispatch.split("group:", 1)[1].split("mode:", 1)[0]
+        match = re.search(r"options:\s*\[([^\]]+)\]", group_block)
         self.assertIsNotNone(match)
         options = {item.strip() for item in match.group(1).split(",")}
-        self.assertEqual(options, set(GROUPS) - {"all"})
+        self.assertEqual(options, set(GROUPS))
 
     def test_group_units_exist_and_private_u08_is_never_scheduled(self):
         for group, units in GROUPS.items():
@@ -47,7 +49,7 @@ class ScheduleRegistryContractTests(unittest.TestCase):
         all_units = GROUPS["all"]
         self.assertEqual(len(all_units), len(set(all_units)))
         self.assertNotIn("u08_position_t", all_units)
-        self.assertNotIn("u15_global_review", all_units)
+        self.assertEqual(all_units.count("u15_global_review"), 1)
         self.assertLess(all_units.index("u14_market_feed"), all_units.index("u01_leader"))
         self.assertLess(all_units.index("u13_fund_flow"), all_units.index("u01_leader"))
         self.assertLess(all_units.index("u14_market_feed"), all_units.index("u23_daily_review"))
