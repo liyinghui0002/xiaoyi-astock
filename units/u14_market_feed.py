@@ -1,6 +1,7 @@
 """U14 公共行情采集单元（显式失败快照与来源时间质量版）。"""
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any
 
 from core import facts, sources
@@ -13,10 +14,28 @@ INDEX_NAMES = {"sh000001": "上证指数", "sz399001": "深证成指", "sz399006
 
 
 def _source_date(value: Any) -> str | None:
-    text = str(value or "")
-    if len(text) >= 10 and text[4:5] == "-" and text[7:8] == "-":
-        return text[:10]
-    return None
+    """Return a real calendar date; separator positions alone are not validation."""
+    text = str(value or "").strip()
+    if len(text) < 10 or text[4:5] != "-" or text[7:8] != "-":
+        return None
+    date_text = text[:10]
+    try:
+        parsed = datetime.strptime(date_text, "%Y-%m-%d")
+    except ValueError:
+        return None
+    return date_text if parsed.strftime("%Y-%m-%d") == date_text else None
+
+
+def _source_datetime(value: Any) -> datetime | None:
+    """Accept only a complete, parseable ISO-like date-time from the provider."""
+    text = str(value if value is not None else "").strip()
+    if len(text) < 19 or text[10:11] not in (" ", "T"):
+        return None
+    normalized = text[:-1] + "+00:00" if text.endswith("Z") else text
+    try:
+        return datetime.fromisoformat(normalized)
+    except ValueError:
+        return None
 
 
 def _ticktime_format(value: Any) -> str:
@@ -24,7 +43,7 @@ def _ticktime_format(value: Any) -> str:
     text = str(value if value is not None else "").strip()
     if not text:
         return "missing"
-    if len(text) >= 19 and _source_date(text):
+    if _source_datetime(text) is not None:
         return "full_datetime"
     if len(text) == 10 and _source_date(text):
         return "date_only"
@@ -232,7 +251,7 @@ class U14MarketFeed(UnitBase):
         source_times = [str(row.get("source_timestamp") or row.get("ticktime"))
                         for row in rows if row.get("source_timestamp") or row.get("ticktime")]
         full_source_times = [value for value in source_times
-                             if value and len(value) >= 19 and _source_date(value)]
+                             if _source_datetime(value) is not None]
         source_timestamp = max(full_source_times) if full_source_times else "missing"
         source_dates = [_source_date(value) for value in full_source_times]
         source_dates = [value for value in source_dates if value]
