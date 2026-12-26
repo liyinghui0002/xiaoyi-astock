@@ -1324,3 +1324,87 @@ U26在已有推荐案例和后续表现追踪基础上，逐步扩展：
 - G2从runtime-data滚动14交易日回执重建只读账本，状态按日/分组/单元聚合，错误只保留类别、相对错误帧和recurrence_key；未知历史run_id必须标UNKNOWN。
 - 公开runtime-data仅保留净化回执；原始异常正文、token URL、绝对路径、任意嵌套payload和U08私有行不得持久化或上传artifact。
 - 每个workflow artifact是滚动窗口快照，不是中央可变数据库；不控制单元、不评分、不改阈值、不下单、不外发通知。
+
+## D9｜2026-12-26时区文档统一
+- 统一时间标识为Asia/Shanghai；代码入口仍唯一使用`core.clock.market_context()`和`core.clock.today_str()`。
+- PROGRESS历史记录中的4处旧时区标签标签已在候选分支归一为Asia/Shanghai，时间值和历史事件未改变；UTC+8仅作为偏移量说明保留。
+- 不新增第二套时钟/日历，不修改cron或生产调度。
+
+## D3｜2026-12-26 U26正式案例跨workflow持久化回执
+- U26正式`cases.jsonl`已纳入snapshot allowlist；test案例和U08私有数据继续排除。
+- 自然schedule Run `51870378540`成功，runtime-data commit `3ea366676e60128ca662c364b414e8e415007eba`回读正式案例文件30行、30条JSON有效、26个唯一key。
+- 当前样本有3组重复key、4条超额重复行；不修改生产数据，历史去重另行审批。PR #108已阻止同轮新增重复。
+
+## D4｜2026-12-26 U13 VWAP异常护栏状态
+- main已通过PR #78纳入VWAP输入有限/正值校验、单位假设和50% proxy_outlier护栏；5项专项测试在精确HEAD 128 tests中通过。
+- 单样本单位验证不能推广为全市场provider契约；未知/错配保持UNKNOWN，不参与排序增强。
+
+## D6-D8｜2026-12-26豆包任务状态
+- D6旧PR替代关系已盘点；关闭仍需Owner批准，禁止自动清理。
+- D7事实身份与G1/G2账本已合入；G3/G4 PR #123仍待独立Review/合并，部分完成。
+- D8 U28显式warming_up和watchdog验收条件已在PR #36合入；自然积累20交易日基线仍待观察。
+
+## D5｜2026-12-26 豆包MainAgent旧PR去重与真实承接
+- 已将旧#62/#63/#64/#65/#66/#67/#69/#70/#71/#73逐项映射到main合入或当前候选；关闭旧PR不等于代码合并，merge_commit_sha字段也不能替代merged=true。
+- 当前未闭合候选：#125 watchdog/afterhours、#133 U27 default-off通知、#137 U26 C1-C3；均CI通过但未合并，需独立Review/Owner决定。
+- D7 G1/G2已由#120合并；G3/G4由#123承接，仍Open。多窗口更新必须先核对HEAD和CI，不能覆盖其他窗口的最新提交。
+- U26 C1-C3只在PR #137达到沙箱阶段；C4/C5/C6仍未闭合，生产环境/真实股市验证待后续预约。
+
+## U26 C1-C3多窗口防重复｜2026-12-26
+- PR #137与#138在同一批12个文件上高度重叠；#137覆盖legacy迁移、事实身份、成交量与峰谷回撤，#138提供独立验证workflow。
+- 推荐#137作为canonical候选；未获Owner批准不关闭#138；禁止两条分支同时合并。
+
+## D7｜2026-12-26 receipt写入计数与治理读取的集成依赖
+- #139负责运行时写入facts_written/events_written/outputs_published并由run_group透传；#123负责只读治理摘要。
+- 推荐#139先进入main，再刷新#123；两条PR都需独立Review/Owner决定，CI成功不等于合并。
+
+## U27 outbox跨日过期保护｜2026-12-26
+- #133增加严格day字段；worker对缺失/畸形/跨日消息fail-closed标记stale，不调用provider。
+- 精确Run `51896019585`通过259 tests；PR仍Draft/Open，真实发送关闭。
+
+## C4-C6状态｜2026-12-26
+- C4分类与反例尚未实现；缺失来源字段必须UNKNOWN，不能按名称或题材推断。
+- C5 U23箱体日增减、U24多周期case_summaries、U25月度指标已在main；U24仍独立重建案例，不消费U26 append-only maturity/revision ledger。待U26 canonical PR合并后统一接口。
+- C6只研究、不自动改策略的边界已存在；learning_candidates证据化与人工批准状态仍缺。
+
+
+## 豆包MainAgent D5-D7当前状态覆盖｜2026-12-26 14:15 +08
+
+本节覆盖此前D5/C4-C6/D7旧状态描述；旧记录保留为历史。当前main仍为 `60fad9ab91aa405b1891e1dc9e2535cefdc8caed`，所有以下候选仍未合并。
+
+- **U26 C1-C4/C6**：PR #137 canonical候选，HEAD `b35e592c875ff56a9388cd9289083d537afd8904`，Run `51903089599` SUCCESS，260 tests。C4来源分类/误判漏判/data_quality_flags与C6 learning_candidates已实现于候选；C6最低门槛成熟60日样本≥5、同类错误≥2，只供人工复核，不自动批准或改策略。
+- **U26 C5**：PR #140堆叠于#137，HEAD `f625f3306275772e4f1b50140bc804eee502224e`，Runs `51903172815`/`51903176761` SUCCESS，266 tests。U23/U24/U25开始统一消费U26最新revision/outcomes；需#137先集成后再刷新#140。
+- PR #138与#137重叠12个文件，停止重复编辑，保留历史，Owner决定前不关闭/不同时合并。
+- **U27 outbox**：PR #133 HEAD `a94405bb52651cbdf61fd34265ee0169b6bb2501`，两次CI SUCCESS，259 tests；缺失/畸形/跨日消息标stale且不调用provider。双重opt-in与真实渠道default-off保持不变。
+- **Watchdog**：PR #125 HEAD `74832ff9a43b824354de6e7f0867f6456ec9ef3c`，265 tests通过；重复必需回执拒绝已修复，候选未合并。
+- **D7**：PR #139写入计数透传 HEAD `757d9d65915dabce74f7d8e858c1cdf405af4032`，push Run `51909800513`与PR Runs `51909803530`/`51909803603` SUCCESS，248 tests；新增date-only→UNKNOWN、time-only→time_only回归；PR #123 G3/G4 HEAD `d3d36621df2dd67f6270981da15f6464d290ec00`，Run `51896530008` SUCCESS，259 tests。先集成#139，再刷新#123。consumed_fact_ids消费血缘覆盖仍partial，生产观察字段未全部回读。
+- **D8**：PR #36已合并，warming_up状态与watchdog验收已验证49/49；20交易日基线继续自然积累。
+
+验收边界：以上为候选代码/沙箱回执，不代表main合并或生产验证；不自动合并，不改变策略/阈值/Cron/Secrets/真实通知/U08私有数据。
+
+
+## 豆包MainAgent D5-D7当前状态覆盖｜2026-12-26 18:00 +08
+
+本节为当前PR/依赖实时快照；此前14:25及更早状态保留为历史记录，不再代表当前HEAD。所有PR仍Open/未合并，精确HEAD CI只证明隔离沙箱验证通过，不等于main合入或生产运行。
+
+- **Watchdog #125**：HEAD `01cd1e9a5cccad3ed118c28897d021e0a2713b03`；PR Run `51935082778`与Push Run `51935077339`双事件均273 tests / OK。已隔离U14 coverage/market_all非dict与损坏JSON根节点，不阻断后续独立补跑。
+- **D7写入血缘 #139**：HEAD `a31b579dbdae6981e2549ef757d8a976ad5ede02`；PR Run `51936043986`与Push Run `51936038086`双事件均278 tests / OK；base #125最新HEAD，ahead8/behind0。写入facts引用、events、outputs计数与Watchdog异常回执修复共存。
+- **D7同秒快照 #142**：HEAD `68c5493146dbb5b763742c7681202cae59d1894e`；PR Run `51936170995`，专项8+6、全仓279 tests / OK；base #139，ahead3/behind0。固定时钟下同秒不同payload保持独立事实快照，latest指向最后写入。
+- **G3/G4 #123**：HEAD `47e666c15e9a8f603838e10ea7a9aad6c297d44d`；PR Run `51936232265`与Push Run `51936226321`双事件均294 tests / OK；base #139，ahead4/behind0。治理摘要为只读观察，不新增中央门禁。
+- **U15/U16 #124**：HEAD `aeac1d455abdecfc7f3c1c06b6f33a5b2c87bb23`；PR Run `51936752872`与Push Run `51936747807`双事件均309 tests / OK；base #123，ahead9/behind0。与#133共享的`units/u27_display.py`已作为下游整合基础。
+- **U27父线 #133**：HEAD `6c0a8d741eaaab445202708f0e88862ea8279cd1`；PR Run `51936869117`与Push Run `51936865014`双事件均325 tests / OK；base #124，ahead6/behind0。workflow的pull_request目标base已补入`gpt/u15-weekend-global-intel-20261226`。
+- **U27并发硬化 #143**：HEAD `9f4434456c6b4916a07bad6200f3abdb25deb0af`；精确HEAD PR Run `51936938862`，328 tests / OK；base #133，ahead3/behind0。线程/多进程Worker锁回归通过；当前HEAD没有Push事件回执，provider仍为mock、真实通知default-off。
+- **U13板块适配器 #131**：HEAD `a26a076d80620a953198fa06ecd497d6b5b06927`，253 tests / OK；source_available_at仍UNKNOWN，真实API连通、全板块覆盖及U13生产接线未验证。
+- **文档治理**：#132 PROGRESS HEAD `300a4e47dce86668a3fcf8105c8cdd0cd91bdb0d`，Run `51935343110` 243 tests / OK；#126 HEAD `58d0d8d8c0742bbfa876bbe33133532d1b6f1c15`、#136文档分支均已追平#132。#136仅维护ERRORS/blueprint/D1-D9，不修改PROGRESS。
+- **未改变的边界**：沙箱通过、生产环境未验证、真实股市接入待验证；未自动合并，未修改生产Cron/Secret/Runner权限/策略阈值/真实通知/U08私有数据。
+
+## 2026-12-26 14:45 +08｜跨PR共享文档写入责任
+- PR #132独占PROGRESS.md并维护全框架进度；PR #136不再修改PROGRESS，负责ERRORS.md、docs/blueprint.md和D1-D9自学习记录。
+- PR #133与PR #136共享docs/blueprint.md；必须在#136集成后刷新#133文档。推荐顺序#132→#136→#133，任何PR均不自动合并。
+
+
+## U15行业/概念板块历史适配器的输入质量与PIT边界（E-147，2026-12-26）
+- PR #131候选严格校验`as_of`和provider `trade_date`必须规范往返为`YYYY-MM-DD`；非规范日期拒绝/历史行fail-closed。
+- 板块列表响应必须提供有效非负`total`；缺失、空、布尔、负数、小数、非数字total均作为来源失败，不能按0处理或宣称分页完整。
+- 最终候选HEAD `a26a076d80620a953198fa06ecd497d6b5b06927`，Run `51929980149` / Job `160556552456` SUCCESS，253 tests / OK；对应错误档案E-147。
+- 当前仍是独立适配器候选，不接U13生产轮转；板块金额为估算，`source_available_at`保持UNKNOWN。真实API连通、全板块覆盖、字段/单位稳定性和生产接线尚未验证。
