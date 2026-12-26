@@ -373,6 +373,14 @@ def _minimum_int(value: Any, default: int, minimum: int = 2) -> int:
         return default
 
 
+def _outcome_60(case: dict[str, Any]) -> dict[str, Any]:
+    outcomes = case.get("outcomes")
+    if not isinstance(outcomes, dict):
+        return {}
+    outcome = outcomes.get("60")
+    return outcome if isinstance(outcome, dict) else {}
+
+
 def _build_learning_candidates(
     cases, min_samples: int = 5, min_recurrence: int = 2,
 ) -> tuple[list[dict[str, Any]], int]:
@@ -383,9 +391,8 @@ def _build_learning_candidates(
     for case in cases:
         if not isinstance(case, dict) or case.get("case_status") != "matured":
             continue
-        outcomes = case.get("outcomes")
-        outcome = outcomes.get("60") if isinstance(outcomes, dict) else None
-        if not isinstance(outcome, dict) or outcome.get("status") != "complete":
+        outcome = _outcome_60(case)
+        if outcome.get("status") != "complete":
             continue
         if outcome.get("label") not in {"success", "fail"}:
             continue
@@ -411,7 +418,7 @@ def _build_learning_candidates(
             counter_label = "success" if error_kind == "false_positive" else "fail"
             counterexamples = [
                 case for case in group
-                if (case.get("outcomes") or {}).get("60", {}).get("label") == counter_label
+                if _outcome_60(case).get("label") == counter_label
             ]
             def case_ref(case):
                 result = (case.get("outcomes") or {}).get("60") or {}
@@ -429,13 +436,19 @@ def _build_learning_candidates(
             boundary_conditions = sorted({
                 condition
                 for case in errors
-                for condition in (case.get("boundary_conditions") or [])
+                for condition in (
+                    case.get("boundary_conditions")
+                    if isinstance(case.get("boundary_conditions"), (list, tuple)) else []
+                )
                 if isinstance(condition, str) and condition
             })[:12]
             data_quality_flags = sorted({
                 flag
                 for case in errors
-                for flag in (case.get("data_quality_flags") or [])
+                for flag in (
+                    case.get("data_quality_flags")
+                    if isinstance(case.get("data_quality_flags"), (list, tuple)) else []
+                )
                 if isinstance(flag, str) and flag
             })
             candidate_type = (
@@ -456,8 +469,8 @@ def _build_learning_candidates(
                 "market_stage": market_stage,
                 "rule_version": rule_version,
                 "sample_count": len(group),
-                "success_count": sum(1 for c in group if (c.get("outcomes") or {}).get("60", {}).get("label") == "success"),
-                "fail_count": sum(1 for c in group if (c.get("outcomes") or {}).get("60", {}).get("label") == "fail"),
+                "success_count": sum(1 for c in group if _outcome_60(c).get("label") == "success"),
+                "fail_count": sum(1 for c in group if _outcome_60(c).get("label") == "fail"),
                 "error_count": len(errors),
                 "counterexample_count": len(counterexamples),
                 "error_rate": round(len(errors) / len(group), 4),
@@ -522,6 +535,8 @@ class U26Learning(UnitBase):
 
         for uid in SOURCE_UNITS:
             for record in pool.read_output_history(uid, mode=self.mode):
+                if not isinstance(record, dict):
+                    continue
                 pick_date = _valid_day(record.get("data_date"))
                 if not pick_date or pick_date > today:
                     continue
