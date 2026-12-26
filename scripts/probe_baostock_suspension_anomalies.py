@@ -45,6 +45,8 @@ def main():
             shape_ok = all(v is not None for v in prices) and len(set(prices)) == 1
             volume = number(row, "volume")
             amount = number(row, "amount")
+            # Empty provider turnover fields are UNKNOWN, not numeric zero.
+            # Keep missingness separate from the non-zero-turnover anomaly count.
             missing = volume is None or amount is None
             nonzero = (volume is not None and volume != 0) or (amount is not None and amount != 0)
             price_shape_invalid += int(not shape_ok)
