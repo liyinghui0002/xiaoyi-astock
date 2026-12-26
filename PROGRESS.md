@@ -1,3 +1,31 @@
+## 2026-12-27｜最新mainline远端回读检查点（本节优先；下方旧表均为历史快照）
+
+- 当前main：`6ccf517b5cd7c51df482fc230f64e232b0375091`。
+- 已合并并回读：
+  - #128 U13交易日窗口/来源日期隔离：`4e66349ac0c872be1ec022d684627e5ccd5ac2ff`。
+  - #130 U13盘后资金历史采集修复：`e197ce9ed6703a9431d9f82a509090d68649aec8`。
+  - #147日历公告监测脚本直接入口修复：`16c668066950ef7eb55cecb8a79d75e880976dc7`。
+  - #148 U14严格来源时间校验/ticktime诊断：`99fb1e8ad038d585e1ba9ccb47ca3b3b6771a595`。
+  - #149 Watchdog回执隔离、POOL_TEST恢复安全与afterhours依赖校正：`f47bc732c1a2f9c1741e487d8ae4fcb4265c6cf7`；331 tests / OK，manifest 28 units、0 errors、19 warnings。
+  - #150事实写入血缘、净化引用与严格时间戳：`2f78f1a9032815435ffdff7f97f51678b8508f1d`；337 tests / OK。
+  - #151同秒事实快照不可变写入：`1c00a897545a7540d65ad7ecf477f0510f216639`；338 tests / OK。
+  - #152 G3/G4只读治理观测器：`6ccf517b5cd7c51df482fc230f64e232b0375091`；359 tests / OK，manifest 28 units、0 errors、19 warnings。
+- 已关闭为superseded（未合并，功能已由当前mainline替代）：#121、#125、#129、#139、#142、#123。原分支保留供依赖迁移/历史追溯，不再作为mainline合并入口。
+- 当前仍开放的主要候选及边界：
+  - #132：本PR为PROGRESS与全框架回执文档唯一责任分支；当前HEAD以GitHub实时PR元数据为准。此前HEAD `22d4abf17799a98417f3f9141a28045e50a0767c` 的PR Run `52015498048` SUCCESS，更新后HEAD `1620a75ee5670f959cb6ca4bf169b7786ecc1565` 的PR Run `52016104697` SUCCESS（359 tests / OK）；随后将当前main `6ccf517b5cd7c51df482fc230f64e232b0375091` 合入分支，最终合并前仍须核验最新PR HEAD的PR CI。净差异仅PROGRESS和本学习记录，旧下方表格是历史记录，不代表实时状态。
+  - #136：ERRORS/blueprint/D1-D9文档责任，不改PROGRESS；当前HEAD `030ef56a8a3b91061b7a79ae580cdf0f17d2487e`，base仍指向#132旧HEAD `a5cab7cfe6512d2be2db23cc0403a79f66eb93e5`。待#132合并后刷新base并对新HEAD复核/测试。
+  - #131：U13行业/概念资金源适配器，保持隔离研究/手动探测；来源可用时间UNKNOWN、金额分类估算，不接生产评分。需基于当前main干净整合并重测。
+  - #144：U14市场广度/分钟线适配器；分钟源日期、source_available_at和量额单位UNKNOWN，不能进入ASOF_READY或生产评分，保持Draft。
+  - #145/#146：Qlib历史档案与BaoStock证券状态/复权API资格研究；未完成PIT、权限和数据口径核验前不接生产。
+  - #124：U15周末全球宏观新闻采集；原base为已关闭的#123分支，需只重放U15自身增量到当前main，不携带旧治理父线。
+  - #133→#143：U27通知outbox与并发锁；继续default-off、mock-only，不配置Secret、不启用真实发送。
+  - #137→#140：U26案例成熟度与U23–U25消费链；先核对是否与#138重复，再按依赖整合。
+  - #111：15:45 afterhours fallback候选，需与#149当前Watchdog完成契约去重；不得直接叠加重复调度。
+  - #126：启动自检文档候选；需核对是否已有权威入口，避免只增加孤立手册。
+- **共享文件责任**：#132独占PROGRESS；#136负责ERRORS/blueprint/D1-D9；共享文件不得并行覆盖。
+- **验收分层**：以上测试为沙箱/公共Runner候选验证，不等于生产自然schedule、真实行情源、自然盘中、真实GitHub API周度回执或实盘验收。runtime-data本轮未重新读取，不写成最新生产回执。
+- **安全边界**：未改生产cron、Secret、Runner权限、真实通知、策略阈值、U08私有数据或交易行为。只提示、不下单；单元独立、失败局部隔离；G1–G4只读观测，不新增中央门禁。
+
 # 小艺选股做T · 进度一览表（实时更新）
 
 > **更新约定**：每完成一个大框架 / 一个单元 / 一次架构级修复，本表立即更新并推送 GitHub。
@@ -1175,3 +1203,117 @@
 - U08私有持仓不进入manifest、receipt ledger或runtime-data；U26仅输出案例成熟度计数，不导出案例正文；U27 outbox保持default-off。
 - scheduled-run治理观察与test workflow manifest audit均为continue-on-error；不增加cron、不改变生产schedule、不发送通知。
 - 功能/测试HEAD `eba10d975498c54f98a4a8c686f904005e0db26e`：Run `51826455677` / Job `160225050842` SUCCESS，243 tests / OK；重复Run `51826484457` / Job `160225142573`同样SUCCESS，243 tests / OK。manifest回执：28 units、0 errors、19 warnings（兼容/别名提示，不是阻断项）。自然生产runtime-data save/restore回读待下个周期验证；既有runtime-data分支历史未做破坏性改写，未来自然save将写入净化快照。
+
+
+## 2026-12-26｜最新全框架实时状态快照（PR #132 PROGRESS唯一写入owner）
+
+本次回读main精确基线：`f483972cfb245479c52f57bbfd94934cf91f61f8`。以下是候选状态，不将CI成功等同main已合入或生产已运行。
+
+| 责任线 | 当前候选 | 精确验证 | 当前状态/依赖 |
+|---|---|---|---|
+| 日历公告入口 | #121 `836c0eeb616305ec12a74990197265446e15709a` | PR Run `51928546538`：244 tests / OK | base main；Open未合并；自然公告源观察待交易日 |
+| U14 ticktime诊断 | #129 `0853a6e1d194cb5a128ea681335c0375cc9b8911` | Run `51929236326`：245 tests / OK | main ahead12/behind0；只诊断原始ticktime，不推断源日期；Open未合并 |
+| Watchdog | #125 `01cd1e9a5cccad3ed118c28897d021e0a2713b03` | 精确HEAD PR Run `51935082778` / Push Run `51935077339`：273 tests / OK | base main；main...HEAD ahead62/behind0；U14损坏coverage及JSON根节点隔离已修复；Open未合并，生产未验证 |
+| D7写入血缘 | #139 `a31b579dbdae6981e2549ef757d8a976ad5ede02` | PR Run `51936043986` / Push Run `51936038086`：专项7+6、全仓278 tests / OK | base #125 `01cd1e9...`；ahead8/behind0；Watchdog坏回执隔离与facts写入血缘共存 |
+| 同秒事实快照 | #142 `68c5493146dbb5b763742c7681202cae59d1894e` | PR Run `51936170995`：专项8+6、全仓279 tests / OK | base #139 `a31b579...`；ahead3/behind0；Draft/Open |
+| G3/G4 | #123 `47e666c15e9a8f603838e10ea7a9aad6c297d44d` | PR Run `51936232265` / Push Run `51936226321`：294 tests / OK | base #139 `a31b579...`；ahead4/behind0；只读治理摘要 |
+| U15/U16全球情报 | #124 `aeac1d455abdecfc7f3c1c06b6f33a5b2c87bb23` | PR Run `51936752872` / Push Run `51936747807`：309 tests / OK | base #123 `47e666c...`；ahead9/behind0；U15/U16与U27展示安全渲染已整合 |
+| U26生命周期 | #137 `609214893e21d982400fc816a57f975cd6cea936` | PR Run `51931766066`：269 tests / OK | base main当前HEAD；ahead1/behind0；#140前置；Draft/Open |
+| U23-U25消费 | #140 `bd648ba366050eabfe10aff5f8519ad49774373e` | PR Run `51931797121`：281 tests / OK | base #137当前HEAD；ahead1/behind0；Draft/Open |
+| U13重复历史/交易日历 | #128 `2309944c18dc9083f1132ce6ef166bec686aef8b` | 公共runner `51928883072`：主测试14、窗口18、全仓252 / OK | main ahead1/behind0；#130前置；Open未合并 |
+| U13盘后独立资金历史 | #130 `c1b4347cc596b9b1ecc9ac73d0f63f2f4097629e` | Run `51929041098`：257 tests / OK | base #128，ahead1/behind0；Open未合并 |
+| U15板块历史适配器候选 | #131 `a26a076d80620a953198fa06ecd497d6b5b06927` | Run `51929980149` / Job `160556552456`：253 tests / OK | main ahead11/behind0；严格日期/板块total fail-closed；source_available_at UNKNOWN，真实API/覆盖/生产接线未验证；Open未合并 |
+| U27通知基础 | #133 `6c0a8d741eaaab445202708f0e88862ea8279cd1` | PR Run `51936869117` / Push Run `51936865014`：325 tests / OK | base #124 `aeac1d4...`；ahead6/behind0；真实PR目标base过滤已补齐；Draft/Open，真实发送关闭 |
+| U27并发硬化 | #143 `9f4434456c6b4916a07bad6200f3abdb25deb0af` | 精确HEAD PR Run `51936938862`：328 tests / OK | base #133 `6c0a8d7...`；ahead3/behind0；含多进程Worker锁回归；Draft/Open，真实通知关闭；当前HEAD无Push事件回执 |
+| 全模式启动自检文档 | #126当前HEAD以PR元数据为准 | 文档静态回读；无精确HEAD PR事件Run | Draft/Open；base=#132当前HEAD；ahead2/behind0；仅AGENTS/启动自检；PROGRESS由#132独占 |
+| 全框架/错误/蓝图文档 | #132当前HEAD以PR元数据为准 / #136当前HEAD以PR元数据为准 | #132上一已验HEAD `300a4e47...` PR Run `51935343110`：243 tests / OK；#136文档静态复核，无PR事件CI | #132独占PROGRESS；#136 base=#132当前HEAD、ahead9/behind0；均Open未合并 |
+
+### 当前串行依赖与写入owner
+- #125→#139已完成重基线，#139精确HEAD双事件278 tests / OK；#142/#123分别刷新并通过279/294 tests；#124→#133→#143已依次刷新，分别取得309、325双事件及328 PR事件测试回执。
+- #128 → #130；#137 → #140；#132 → #126/#136已追平。#133 HEAD `6c0a8d7...`的PR/Push双事件均325 tests / OK，workflow目标base过滤已修复；#143 HEAD `9f44344...`精确PR事件328 tests / OK，当前HEAD无Push事件回执。
+- 历史说明：#143旧261 tests Push-only及旧326 tests双事件均已由新HEAD `9f44344...`的328 tests PR事件回执取代；#133旧Push-only缺口已由新HEAD双事件325 tests关闭。#137/#140仍按各自当前HEAD与base单独验收。
+- #121、#129、#131是相对独立候选；#131真实来源时间和全板块覆盖尚未验证，不能写成生产接线完成。
+- #132独占`PROGRESS.md`；#136负责`ERRORS.md`、`docs/blueprint.md`与D1-D9学习记录；#133与#136共享文档，必须等#132/#136按序整合后刷新。
+- #126启动自检规则文档已堆叠在#132之后；#132独占PROGRESS，#126负责AGENTS.md与启动自检学习文件，#136负责ERRORS/blueprint/D1-D9。
+
+### 统一验收与安全边界
+- 闭市期间，精确HEAD沙箱测试通过即满足本轮开发/迭代验收，可继续下一项；生产运行未验证、真实股市数据待自然观察，不作为当前迭代门禁。
+- CI通过不等于PR合并；所有PR均由Owner决定，不自动合并。
+- 不改生产Cron/Secret/Runner权限/策略阈值/真实通知，不触碰U08私有数据。
+- 公共runner只读检出公开小艺源代码，未使用私仓Actions；临时验证工作流仅在公共runner分支，未改公共runner main。
+
+
+## 2026-12-27｜全模式续接：当前main、PR父线与多窗口去重快照
+
+- 本轮执行前已回读 `AGENTS.md`、`PROGRESS.md`、`ERRORS.md`、`docs/blueprint.md`、`docs/cross-repository-architecture.md`、`docs/deployment.md`、开放PR、Issue #61/#68/#74及精确HEAD检查。当前main：`d810583ee42e29bfe7bc24710670941704ff9e7a`。
+- **main最近提交异常记录**：main HEAD的最后提交为 `revert: remove test file accidentally added to main`，删除了 `tests/test_watchdog_group_receipts.py`（296行）。当前main的 `test-pre-layout.yml` 未列入该测试文件；PR #125的当前diff包含该文件，作为Watchdog receipt专项测试的唯一现有恢复/整合候选。不得另建重复测试PR，也不得在#125整合前私自补回main。
+
+### 当前候选和验收层级
+| 责任线 | 当前HEAD / 回执 | 状态与限制 |
+|---|---|---|
+| 日历公告入口 #121 | HEAD `03c2940bdbbd7c7c0a071f3b566a86ad880d1094`；当前HEAD check SUCCESS | 独立修复直接脚本入口的sys.path；不改schedule。官方公告源自然schedule访问仍待验。 |
+| Watchdog / live smoke #125 | HEAD `2317003472f9877dfdb0d9095f1d5d142510c65c`；当前PR/Push检查均SUCCESS | 当前main→HEAD ahead82/behind0；包含Watchdog receipt测试恢复及隔离修复；Open未合并。 |
+| U13窗口 #128 → 盘后历史 #130 | #128 HEAD `ea825b690578a8c53806909e95573f68a19086a4`；#130 HEAD `185569de45e2ef3941d62131ddbe193429bd18da`；公共Runner Run `52009532692` / Job `160808400295` SUCCESS，275 tests / OK | E-150供应商来源时间晚于观察时刻保护已精确验证；#130仍以#128为前置，未合并、未生产验证。 |
+| U14 ticktime #129 / 扩展 #144 | #129 HEAD `3a27dd09c3f40b6523a42c406eb4a17fe4b9abf9`；#144 HEAD `a3c77b8fd1d66c961aab94c9b288da94572c0b98`，Run `52009353468` / Job `160807815965` SUCCESS，269 tests / OK | #144已吸收#129的日期/时间格式诊断实现；两者均Open。不要把#129与#144作为两份独立实现重复合并；#129等待Owner处置superseded。 |
+| U13板块资金 #131 | HEAD `f8d3cd0b7d11d0778c4e993994732440b4662ba6`；Run `52010302531` / Job `160810863020` SUCCESS，264 tests / OK | 新增Eastmoney/THS NaN、Infinity、非法数值fail-closed回归已执行通过。THS仅当前/滚动快照；Eastmoney来源可用时刻UNKNOWN，保持隔离候选，不进入PIT/生产评分。 |
+| 写入血缘 #139 → #142 / #123 | #139 HEAD `944e28a2599e969c6065a9a443b96a2a5dc59adb`；#142 `f3efe4f4857dcb981b6bfb6f23dcc7633f21d8f3`；#123 `c36142a6fc18738c4a5a94f23c63f5d34b8afecd` | #125→#139 compare diverged（ahead11/behind10），共享 `ci/run_group.py` 与Watchdog测试。#139旧父线CI成功不等于刷新#125后的最终验收；#142/#123虽在#139当前HEAD之后，但都依赖#139，待父线串行刷新。 |
+| U15全球情报 #124 → U27通知 #133 → 并发硬化 #143 | #124 `9f598546e6596a48df0c03bdfc6e20a12c9c3dcc`；#133 `fa031c4ac23c49f3c23762cb7f19c71f55efd3b0`；#143 `f22b12ed8a7e721917d01d40a0a1c9539b5d308b` | #123→#124 compare diverged（ahead11/behind3），#124旧父线CI不能代表最新G3字段整合；#124→#133 ahead8/behind0，#133→#143 ahead5/behind0。真实通知保持default-off，provider均mock。 |
+| U26生命周期 #137 → U23-U25消费 #140 | #137 `ce9cf885b499f8dec3ff355913e98b7ec985d576`；#140 `96f23dc8585f2a617fd63558c01136805dc61c72` | 父子compare ahead8/behind0，当前父线关系完整；两条精确HEAD check均SUCCESS。仍待Owner决策与真实运行证据。 |
+| 全框架文档 #132 → D1-D9文档 #136 | #132 `7d462f3396c690585cd04d3884e3791584fc9e2f`；#136 `c6edf12aa4be32b65e8ed4fef1d3f6b0c9cc7059` | #132为PROGRESS唯一写入owner；#136相对#132 ahead25/behind0。当前回执在#132分支同步，#136随后须保留父线关系并回读文档。 |
+| U14数据源研究 #145/#146 | #145 `8e66f292702bfc304476c7bdeff05773e74c67fa`；#146 `76dd46a251b700d53d4f6f74304685fc3ddd3844` | Qlib历史归档与BaoStock证券状态/复权接口为不同研究线；Draft/Open，不视为生产接线或PIT验收。 |
+
+### 去重、串行与全局安全结论
+- 已确认的父子关系：#137→#140 ahead8/0；#133→#143 ahead5/0；#139→#142 ahead5/0、#139→#123 ahead12/0；#132→#136 ahead25/0。需刷新父线的只有#125→#139、#123→#124；不得把旧父线绿色CI当最终整合回执。
+- #121、#131、#144、#145、#146是可独立审查线；等待#139/#124不阻塞这些任务。#129与#144存在已确认的实现重叠，不重复合并。
+- Issue #61为主账；#68仅轻量治理交叉引用；#74为D1-D9复核追踪，三者不重复计数。PR评论已分别记录#124/#139父线差异，Issue #61已同步本轮总账。
+- 云仓 `ai-cloud-workstation` PR #161 HEAD `ceb70d28aafd244b24eb3c624e0370a13ac6eb09`仍Open未合并；只完成文档去重与审计回执，Worker/后台Hook未部署。
+- 本轮未合并PR，未改生产策略/评分阈值/Cron/Secret/Runner权限，未启用真实通知，未触碰U08。CI成功仅为候选代码/测试回执；生产自然运行、跨workflow恢复、真实行情与通知送达分别待验。
+
+
+## 2026-12-27｜U14研究线精确回执增量（覆盖本节较早研究快照）
+
+- PR #121当前HEAD `03c2940bdbbd7c7c0a071f3b566a86ad880d1094`：Run `51947302358` / Job `160611047743` SUCCESS，244 tests / OK；只修复日历公告脚本直接入口导入，不改schedule，合并后仍需自然公告源观察。
+- PR #125当前HEAD `2317003472f9877dfdb0d9095f1d5d142510c65c`：PR Run `52007842889` / Job `160802947411`与Push Run `52007837930` / Job `160802930059`均SUCCESS，分别290 tests / OK；包含Watchdog receipt专项测试文件恢复候选。main当前缺少该测试文件，不另建重复测试PR。
+- PR #145当前代码HEAD `9b6f9603690ba8ce2a48450ba8d84f7dd4ff0179`：Run `52011819502` / Job `160815734655` SUCCESS。883,089,271-byte Qlib归档SHA正确，71,487/71,487 manifest文件逐项通过；stock_basic 5,557唯一代码、333条退市标记，64只basic不在all.txt均为2010年前退市；all.txt 3只缺日线（000787.SZ、000805.SZ、600003.SH），daily close无all.txt外代码。四只目标股票与QTrade样本匹配。退市历史覆盖PARTIAL，Tushare上游授权与系统PIT UNKNOWN，不标ASOF_READY。
+- PR #146当前源码/工作流已验证：停牌探针Run `52011613378` / Job `160815250564` SUCCESS；5,111行、17条停牌样本，价格形态异常0、量额缺失17、非零量额0。workflow push.paths误指向B4文件的问题已修正；当前文档HEAD `92a86a05d6ae1aefcd6159a6fd71801c942a9980`仅文档同步，源码/工作流Blob仍与受测版本一致。BaoStock底层行情授权与系统PIT UNKNOWN。
+- PR #130 E-150最终文档HEAD `fb02d7445f672fac7a1240aaa074d6f6a6319c4f`已回读，四个U13业务源码/测试Blob与受测HEAD完全一致；275 tests / OK。PR #131最终文档HEAD `5673417ff37a13b9e0a0a501b648f03305e87590`已回读，源码/测试Blob与精确264 tests / OK回执一致；THS仍仅非PIT快照、Eastmoney来源可用时间UNKNOWN。
+- 上述研究均为隔离候选；未接生产事实、评分或策略。数据授权、来源可用时刻与系统历史消费receipt未满足时，不得声称ASOF_READY。
+
+
+## 2026-12-27｜豆包父线分叉解除：#125→#139→#142/#123→#124→#133→#143
+
+本节更正本文件前文“#125→#139 diverged、#123→#124 diverged”的暂存状态。已在原PR分支上按父线重建/双父刷新，逐一回读compare与精确PR事件CI：
+
+| 父子线 | 当前父/子关系 | 精确PR回执 |
+|---|---|---|
+| #125 → #139 | ahead1 / behind0；#139仅8个receipt-lineage文件 | Run 52012324092 / Job 160817353015：295 tests / OK；专项7+6 tests |
+| #139 → #142 | ahead17 / behind0；#142仅facts不可变写入、回归及学习档案 | Run 52012530638 / Job 160818027355：296 tests / OK；专项8+6 tests |
+| #139 → #123 | ahead24 / behind0；#123仅G3/G4 workflow、summary和测试 | Run 52012582139 / Job 160818190606：316 tests / OK；manifest 28/0/19 |
+| #123 → #124 | ahead12 / behind0；#124仅全球RSS、U15/U16/U27消费与测试 | Run 52012732226 / Job 160818653936：331 tests / OK；manifest 28/0/19 |
+| #124 → #133 | ahead9 / behind0；#133仅U27通知outbox/worker/展示及mock测试 | Run 52012827242 / Job 160818953748：347 tests / OK |
+| #133 → #143 | ahead6 / behind0；#143仅通知并发锁、并发回归与学习档案 | Run 52012880489 / Job 160819121525：350 tests / OK；线程扩展批次和跨进程锁测试均通过 |
+
+- 上述刷新保留各PR唯一功能差异，不重复复制父线实现；每个分支当前HEAD与base compare均为ahead/behind=正数/0，mergeable=true。未自动合并任何PR。
+- #124的test-pre-layout workflow已合并G3与U15/U16路径；#139的run_group receipt字段在最新#125 schedule/watchdog代码上重新整合；#142/#123保留各自facts与G3独有变化；#133/#143保留通知outbox与flock锁的分层实现。
+- U27真实通知仍双重opt-in默认关闭，全部CI provider mock；无Secret/生产schedule/收件范围变更。事实写入与治理观测均只完成沙箱验证，生产自然运行待验。
+- 其他依赖：#137→#140 ahead8/0；#132→#136由本PR最新提交继续保持双父刷新。#125自身当前HEAD Run PR/Push双事件各290 tests / OK。
+
+
+## 2026-12-27｜U13 E-152盘后交易日窗口验收与PR父线恢复
+
+- PR #130新增E-152：当as_of为完整时间戳、上海本地时间达到15:00收盘且交易日历明确该日为交易日时，才把as_of当日纳入资金窗口；盘中、date-only、非交易日及日历UNKNOWN仍不纳入/不猜测。分钟行情cutoff仍严格15:00，缺market_all时整体状态仍partial。
+- 精确代码/测试HEAD `aa8399a46067e8ce57e1d07759c10cc77b57adb1`：Run `52013283228` / Job `160820400499` SUCCESS，278 tests / OK；manifest 28 units、0 errors、19 warnings。覆盖14:59:59排除、15:00纳入、date-only排除及UTC/上海等价盘后时刻。
+- 为触发公共Runner曾临时将#130 base改为main；验收完成后已恢复base到#128分支`fix/u13-duplicate-flow-history-isolation-final-20261226`。当前#128→#130 ahead42/behind0、mergeable=true，PR只包含U13独有5个文件。
+- 当前PR #130文档同步HEAD `63d4887b8fda0df36aa8663ecdb11cf95ccd5e85`，仅文档变化；业务源码/测试Blob分别为`82b6ab7caa5b6fe57af02efd6dab1f7c84e5f75b`与`16bb606c1bd6706f202bd1cf9a898bbe57021e33`，均由上述精确Run覆盖。生产自然盘后与真实市场数据未验证，不阻塞后续开发。
+
+
+## 2026-12-27｜主线合并与当前PR状态更正（当前main e197ce9）
+
+- 当前main HEAD：`e197ce9ed6703a9431d9f82a509090d68649aec8`。PR #128已于2026-12-26 21:49:05合并，merge commit `4e66349ac0c872be1ec022d684627e5ccd5ac2ff`；PR #130随后于21:49:22合并，merge commit `e197ce9ed6703a9431d9f82a509090d68649aec8`，其第一父即#128 merge commit，形成正确的#128→#130顺序。该合并由其他窗口/仓库操作完成，不是本轮执行；本轮只回读验证。
+- main当前U13源码/测试Blob与PR #130已通过278 tests的最终代码/测试HEAD完全一致：units/u13_fund_flow.py `82b6ab7caa5b6fe57af02efd6dab1f7c84e5f75b`、tests/test_u13_fund_flow.py `16bb606c1bd6706f202bd1cf9a898bbe57021e33`、tests/test_u13_fund_flow_windows.py `09265c62649b2455aa4f4030f11f41f14e0b906f`、units/u13_fund_flow_windows.py `9b05b0aad38f2ec462a619b0b5d8acdf645ab4f7`；因此E-152及E-150已进入main。生产自然盘后与真实市场数据质量仍待验证。
+- PR #121已关闭但未合并（merged=false），244 tests/OK仅为候选分支沙箱证据，日历脚本修复未进入main；不得把它写成生产修复完成，不擅自重开。
+- PR #125仍Open、mergeable clean；当前HEAD `2317003472f9877dfdb0d9095f1d5d142510c65c`，PR/Push双Run分别290 tests/OK，责任文件仅Watchdog/调度治理11个文件。PR #139以#125为父线，当前HEAD `55f82ca10a7bba61d24ce060568e97fe4904d511`，compare ahead3/behind0；严格完整ISO来源时间校验Run 52013689903精确296 tests/OK。
+- 当前豆包依赖链已刷新：#139→#142（#142 HEAD `4e875d8d0c59086c590224b7bf27e6fa489feecc`，ahead20/0，当前PR回执297 tests/OK；其核心/测试Blob与先前332 tests单测回执一致）、#139→#123（#123 HEAD `551ba9819e69f6d3a7d1d37696d4fa71d884c808`，ahead27/0，317 tests/OK）、#123→#124（#124 HEAD `6ed7fa7e9fe70959d118154b38968919a307707d`，ahead13/0，332 tests/OK）、#124→#133（#133 HEAD `d2fe19f287410324605771c262a58a1a7220c7cd`，ahead10/0，348 tests/OK）、#133→#143（#143 HEAD `4514c5242b260b1cc40bf82c074312d562f2a87e`，ahead7/0，351 tests/OK）。全部仍Open，真实通知双重opt-in默认关闭、provider mock。
+- U13板块资金候选#131 HEAD `5673417ff37a13b9e0a0a501b648f03305e87590`，264 tests/OK；U14 #144当前HEAD `5b69645dffafd1b712a9ee20d6ab2549650404be`，源码/测试Blob与Run 52013434278的271 tests/OK相同，但GitHub当前mergeable_state仍为dirty；已刷新到main e197的双父merge commit，compare ahead25/behind0，需继续查清dirty状态并回读新PR事件CI，不得声称已clean。
+- U14研究#145 Qlib全量71,487/71,487文件精确复测通过；#146 BaoStock停牌探针17条样本精确复测通过。授权/PIT仍UNKNOWN，隔离研究，不接生产。
+- 本PR #132当前HEAD `a5cab7cfe6512d2be2db23cc0403a79f66eb93e5`，Run `52015208440` / Job `160826541883` SUCCESS，331 tests/OK，manifest 28/0/19。PROGRESS由本PR唯一维护；下游#136已刷新到HEAD `030ef56a8a3b91061b7a79ae580cdf0f17d2487e`，compare ahead31/behind0，changed-files仅ERRORS/blueprint/D1-D9/U26文档。
