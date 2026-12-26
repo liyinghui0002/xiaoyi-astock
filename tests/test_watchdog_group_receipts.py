@@ -1,0 +1,455 @@
+import unittest
+from datetime import datetime
+from pathlib import Path
+import tempfile
+from unittest.mock import patch
+
+from ci import run_group
+
+
+class WatchdogGroupReceiptTests(unittest.TestCase):
+    def group_receipts(self, group, failed_unit=None):
+        rows = []
+        for uid in run_group.GROUPS[group]:
+            if uid in run_group.PRIVATE_NEVER_CI:
+                continue
+            rows.append({
+                "unit_id": uid,
+                "status": "failed" if uid == failed_unit else "success",
+                "error": "fixture failure" if uid == failed_unit else None,
+            })
+        return rows
+
+    def market_summary(self, *, date="2026-12-25", status="success",
+                       market_status="ok", date_basis="source_timestamp",
+                       source_timestamp=None, symbols=5582):
+        return {
+            "mode": "normal",
+            "started_at": f"{date}T09:20:00+08:00",
+            "receipts": [{
+                "unit_id": "u14_market_feed",
+                "status": status,
+                "coverage": {
+                    "data_date": date,
+                    "market_all": {
+                        "status": market_status,
+                        "symbols": symbols,
+                        "date_basis": date_basis,
+                        "source_timestamp": source_timestamp or f"{date}T10:00:00+08:00",
+                    },
+                },
+            }],
+        }
+
+    def test_group_accepts_partial_as_terminal_but_retries_failed_or_missing(self):
+        summary = {"mode": "normal", "receipts": self.group_receipts("daily")}
+        self.assertTrue(run_group._group_observation_complete(summary, "daily"))
+        summary["receipts"][0]["status"] = "partial"
+        self.assertTrue(run_group._group_observation_complete(summary, "daily"))
+        summary["receipts"][0]["status"] = "failed"
+        self.assertFalse(run_group._group_observation_complete(summary, "daily"))
+
+    def test_missing_receipt_and_test_mode_do_not_suppress_catchup(self):
+        receipts = self.group_receipts("daily")[:-1]
+        self.assertFalse(run_group._group_observation_complete(
+            {"mode": "normal", "receipts": receipts}, "daily"))
+        self.assertFalse(run_group._group_observation_complete(
+            {"mode": "test", "receipts": self.group_receipts("daily")}, "daily"))
+
+    def test_watchdog_retries_incomplete_group_but_keeps_complete_group_done(self):
+        summary = {
+            "mode": "normal",
+            "started_at": "2026-12-25T10:30:00+08:00",
+            "finished_at": "2026-12-25T10:31:00+08:00",
+            "group": "watchdog",
+            "catchup_plan": ["daily", "weekly"],
+            "receipts": self.group_receipts("daily") + self.group_receipts("weekly", failed_unit=run_group.GROUPS["weekly"][0]),
+        }
+        now = datetime(2026, 12, 25, 16, 0)
+        with patch.object(run_group, "_today_group_receipts", return_value=[summary]):
+            plan = run_group.catchup_plan(now=now)
+        self.assertNotIn("daily", plan)
+        self.assertIn("weekly", plan)
+
+    def test_duplicate_unit_receipts_cannot_hide_a_failed_receipt(self):
+        receipts = self.group_receipts("daily")
+        receipts[0]["status"] = "failed"
+        receipts[0]["error"] = "first attempt failed"
+        receipts.append({
+            "unit_id": receipts[0]["unit_id"],
+            "status": "success",
+            "error": None,
+        })
+        self.assertFalse(run_group._group_observation_complete(
+            {"mode": "normal", "receipts": receipts}, "daily"))
+
+    def test_pre_layout_push_filter_contains_actual_watchdog_branch(self):
+        workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "test-pre-layout.yml").read_text(encoding="utf-8")
+        self.assertIn("gpt/watchdog-live-smoke-code-only-refresh-20261226", workflow)
+        self.assertNotIn("gpt/watchdog-live-smoke-refresh-20261226", workflow)
+    def test_latest_incomplete_attempt_supersedes_earlier_complete_group(self):
+        complete = {
+            "mode": "normal",
+            "group": "daily",
+            "started_at": "2026-12-25T10:15:00+08:00",
+            "finished_at": "2026-12-25T10:16:00+08:00",
+            "receipts": self.group_receipts("daily"),
+        }
+        incomplete = {
+            "mode": "normal",
+            "group": "daily",
+            "started_at": "2026-12-25T11:00:00+08:00",
+            "finished_at": "2026-12-25T11:01:00+08:00",
+            "receipts": self.group_receipts(
+                "daily", failed_unit=run_group.GROUPS["daily"][0]),
+        }
+        now = datetime(2026, 12, 25, 11, 30)
+        with patch.object(run_group, "_today_group_receipts",
+                          return_value=[complete, incomplete]):
+            plan = run_group.catchup_plan(now=now)
+        self.assertIn("daily", plan)
+
+        # A later complete attempt resolves an earlier failure.
+        with patch.object(run_group, "_today_group_receipts",
+                          return_value=[incomplete, complete | {
+                              "started_at": "2026-12-25T11:10:00+08:00",
+                              "finished_at": "2026-12-25T11:11:00+08:00",
+                          }]):
+            plan = run_group.catchup_plan(now=now)
+        self.assertNotIn("daily", plan)
+
+    def test_afterhours_required_receipts_reject_duplicates_in_both_orders(self):
+        expected = {"u14_market_feed", "u13_fund_flow", "u22_close_archive",
+                    "u23_daily_review", "u26_learning", "u27_display"}
+        base = self.group_receipts("afterhours")
+        duplicate_uid = "u27_display"
+        failed = {"unit_id": duplicate_uid, "status": "failed", "error": "fixture failure"}
+        success = {"unit_id": duplicate_uid, "status": "success", "error": None}
+        for pair in ([failed, success], [success, failed]):
+            rows = [row for row in base if row["unit_id"] != duplicate_uid] + list(pair)
+            self.assertIsNone(run_group._unique_required_receipts(rows, expected))
+        self.assertIsNotNone(run_group._unique_required_receipts(base, expected))
+
+    def test_afterhours_watchdog_uses_strict_fresh_output_check(self):
+        summary = {
+            "mode": "normal",
+            "started_at": "2026-12-25T15:15:00+08:00",
+            "finished_at": "2026-12-25T15:16:00+08:00",
+            "group": "watchdog",
+            "catchup_plan": ["afterhours"],
+            "receipts": self.group_receipts("afterhours"),
+        }
+        with patch.object(run_group, "_today_group_receipts", return_value=[summary]), \
+             patch.object(run_group, "_afterhours_observation_complete", return_value=False), \
+             patch.object(run_group, "_group_observation_complete", return_value=True):
+            plan = run_group.catchup_plan(now=datetime(2026, 12, 25, 15, 20))
+        self.assertIn("afterhours", plan)
+
+
+    def test_intraday_failure_is_throttled_from_last_attempt_not_only_last_success(self):
+        summary = {
+            "mode": "normal",
+            "started_at": "2026-12-25T10:30:00+08:00",
+            "finished_at": "2026-12-25T10:31:00+08:00",
+            "group": "watchdog",
+            "catchup_plan": ["intraday"],
+            "receipts": self.group_receipts("intraday", failed_unit=run_group.GROUPS["intraday"][0]),
+        }
+        with patch.object(run_group, "_today_group_receipts", return_value=[summary]):
+            before = run_group.catchup_plan(now=datetime(2026, 12, 25, 11, 45))
+            after = run_group.catchup_plan(now=datetime(2026, 12, 25, 11, 46))
+        self.assertNotIn("intraday", before)
+        self.assertIn("intraday", after)
+
+    def test_market_feed_receipt_requires_verified_same_day_source_timestamp(self):
+        self.assertTrue(run_group._market_feed_observation_complete(
+            self.market_summary(), "2026-12-25"))
+        stale = self.market_summary(date_basis="collection_date_unverified", source_timestamp="missing")
+        self.assertFalse(run_group._market_feed_observation_complete(stale, "2026-12-25"))
+        self.assertFalse(run_group._market_feed_observation_complete(
+            self.market_summary(date="2026-12-24"), "2026-12-25"))
+
+    def test_market_feed_receipt_rejects_malformed_and_future_source_time(self):
+        now = datetime.fromisoformat("2026-12-25T11:00:00+08:00")
+        valid_naive_local = self.market_summary(source_timestamp="2026-12-25 10:00:00")
+        self.assertTrue(run_group._market_feed_observation_complete(
+            valid_naive_local, "2026-12-25", now=now))
+        malformed = self.market_summary(source_timestamp="2026-12-25not-a-time")
+        self.assertFalse(run_group._market_feed_observation_complete(
+            malformed, "2026-12-25", now=now))
+        future = self.market_summary(source_timestamp="2026-12-25T12:00:00+08:00")
+        self.assertFalse(run_group._market_feed_observation_complete(
+            future, "2026-12-25", now=now))
+    def test_duplicate_u14_receipts_cannot_hide_failed_producer_attempt(self):
+        summary = self.market_summary()
+        failed = self.market_summary(status="failed")["receipts"][0]
+        summary["receipts"].append(failed)
+        self.assertFalse(run_group._market_feed_observation_complete(
+            summary, "2026-12-25"))
+        uids = run_group.watchdog_unit_order(
+            ["daily", "prelayout"], prior_summaries=[summary], today="2026-12-25")
+        self.assertEqual(uids[0], "u14_market_feed")
+
+    def test_malformed_market_coverage_shapes_fail_closed_without_blocking_plan(self):
+        for coverage in ([], "bad"):
+            summary = self.market_summary()
+            summary["receipts"][0]["coverage"] = coverage
+            self.assertFalse(run_group._market_feed_observation_complete(
+                summary, "2026-12-25"))
+            uids = run_group.watchdog_unit_order(
+                ["daily", "prelayout"], prior_summaries=[summary], today="2026-12-25")
+            self.assertEqual(uids[0], "u14_market_feed")
+            self.assertIn("u03_old_leader", uids)
+
+        for market in ([], "bad"):
+            summary = self.market_summary()
+            summary["receipts"][0]["coverage"]["market_all"] = market
+            self.assertFalse(run_group._market_feed_observation_complete(
+                summary, "2026-12-25"))
+            uids = run_group.watchdog_unit_order(
+                ["daily", "prelayout"], prior_summaries=[summary], today="2026-12-25")
+            self.assertEqual(uids[0], "u14_market_feed")
+            self.assertIn("u03_old_leader", uids)
+
+    def test_today_group_receipts_skips_non_object_json_roots_and_keeps_scanning(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            log_dir = Path(tmp) / "data" / "logs"
+            log_dir.mkdir(parents=True)
+            (log_dir / "ci_01_list.json").write_text("[]", encoding="utf-8")
+            (log_dir / "ci_02_null.json").write_text("null", encoding="utf-8")
+            (log_dir / "ci_03_scalar.json").write_text('"bad"', encoding="utf-8")
+            (log_dir / "ci_04_valid.json").write_text(
+                '{"started_at":"2026-12-25T10:00:00+08:00","mode":"normal","group":"daily"}',
+                encoding="utf-8")
+            with patch.object(run_group, "ROOT", Path(tmp)):
+                receipts = run_group._today_group_receipts("2026-12-25")
+        self.assertEqual(len(receipts), 1)
+        self.assertEqual(receipts[0]["group"], "daily")
+
+    def test_today_group_receipts_skips_invalid_utf8_and_keeps_scanning(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            log_dir = Path(tmp) / "data" / "logs"
+            log_dir.mkdir(parents=True)
+            (log_dir / "ci_01_invalid_utf8.json").write_bytes(bytes([0xFF]))
+            (log_dir / "ci_02_valid.json").write_text(
+                '{"started_at":"2026-12-25T10:00:00+08:00","mode":"normal","group":"daily"}',
+                encoding="utf-8")
+            with patch.object(run_group, "ROOT", Path(tmp)):
+                receipts = run_group._today_group_receipts("2026-12-25")
+        self.assertEqual(len(receipts), 1)
+        self.assertEqual(receipts[0]["group"], "daily")
+
+    def test_watchdog_orders_u14_first_and_u28_last_without_u08(self):
+        uids = run_group.watchdog_unit_order(
+            ["daily", "prelayout"], prior_summaries=[], today="2026-12-25")
+        self.assertEqual(uids[0], "u14_market_feed")
+        self.assertEqual(uids[-1], "u28_pre_layout")
+        self.assertNotIn("u08_position_t", uids)
+
+    def test_stale_or_failed_market_receipt_triggers_u14_refresh(self):
+        stale = self.market_summary(date="2026-12-24")
+        failed = self.market_summary(status="failed")
+        for prior in (stale, failed):
+            uids = run_group.watchdog_unit_order(
+                ["daily", "prelayout"], prior_summaries=[prior], today="2026-12-25")
+            self.assertEqual(uids[0], "u14_market_feed")
+
+    def test_unrelated_group_does_not_inject_u14(self):
+        uids = run_group.watchdog_unit_order(
+            ["weekly"], prior_summaries=[], today="2026-12-25")
+        self.assertNotIn("u14_market_feed", uids)
+
+    def test_complete_market_feed_receipt_prevents_duplicate_u14_fetch(self):
+        uids = run_group.watchdog_unit_order(
+            ["daily", "prelayout"],
+            prior_summaries=[self.market_summary()],
+            today="2026-12-25")
+        self.assertNotIn("u14_market_feed", uids)
+
+    def test_u14_failure_does_not_block_later_independent_unit(self):
+        class FailingUnit:
+            def __init__(self, mode="normal"):
+                pass
+            def run(self):
+                raise RuntimeError("producer failed")
+            def close(self):
+                pass
+
+        class HealthyUnit:
+            def __init__(self, mode="normal"):
+                pass
+            def run(self):
+                return {"unit_id": "u01_leader", "status": "success"}
+            def close(self):
+                pass
+
+        with patch.dict(run_group.UNITS, {
+            "u14_market_feed": FailingUnit,
+            "u01_leader": HealthyUnit,
+        }, clear=True):
+            receipts = run_group.run_units(
+                ["u14_market_feed", "u01_leader"], mode="test", force=False)
+        self.assertEqual([r["status"] for r in receipts], ["failed", "success"])
+
+    def test_afterhours_requires_same_day_u13_flow_fact_with_coverage(self):
+        today = "2026-12-25"
+        required = ("u14_market_feed", "u13_fund_flow", "u22_close_archive",
+                    "u23_daily_review", "u26_learning", "u27_display")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for uid in required:
+                (root / "data" / "shared_pool" / "outputs" / uid).mkdir(parents=True)
+            brief = root / "data" / "reports" / "brief.md"
+            brief.parent.mkdir(parents=True)
+            brief.write_text("same-day brief", encoding="utf-8")
+
+            receipts = []
+            for uid in required:
+                receipts.append({
+                    "unit_id": uid, "status": "partial" if uid == "u13_fund_flow" else "success",
+                    "run_id": f"run-{uid}",
+                })
+                payload = {"day": today}
+                output = {"run_id": f"run-{uid}", "published_at": f"{today}T16:00:00+08:00",
+                          "data_date": today, "payload": payload}
+                if uid == "u14_market_feed":
+                    output["payload"] = {"facts": {"market_all": {
+                        "data_date": today, "quality_status": "ok",
+                    }}}
+                elif uid == "u13_fund_flow":
+                    output["published_at"] = "UNKNOWN"
+                    output["payload"] = {"coverage": {
+                        "target_date": today, "fund_flow_fact_available": True,
+                        "fund_flow_history_status": "partial",
+                        "fund_flow_records": 12, "fund_flow_history_covered_symbols": 3,
+                    }}
+                elif uid == "u27_display":
+                    source_line = (
+                        f"- 来源单元：u13_fund_flow｜published_at=UNKNOWN｜data_date={today}｜"
+                        "fact_date=UNKNOWN｜run_id=run-u13_fund_flow｜stale_input=unknown"
+                    )
+                    brief.write_text(source_line, encoding="utf-8")
+                    output["payload"] = {
+                        "day": today, "brief_file": "data/reports/brief.md",
+                        "source_sections": [{
+                            "unit_id": "u13_fund_flow", "published_at": "UNKNOWN",
+                            "data_date": today, "fact_date": "UNKNOWN",
+                            "run_id": "run-u13_fund_flow", "stale_input": "unknown",
+                        }],
+                    }
+                (root / "data" / "shared_pool" / "outputs" / uid / "latest.json").write_text(
+                    __import__("json").dumps(output), encoding="utf-8"
+                )
+
+            summary = {"mode": "normal", "receipts": receipts}
+            with patch.object(run_group, "ROOT", root):
+                self.assertTrue(run_group._afterhours_observation_complete(summary, today))
+
+                flow_output_path = root / "data" / "shared_pool" / "outputs" / "u13_fund_flow" / "latest.json"
+                output = __import__("json").loads(flow_output_path.read_text(encoding="utf-8"))
+                output["payload"]["coverage"]["fund_flow_history_status"] = "insufficient_data"
+                flow_output_path.write_text(__import__("json").dumps(output), encoding="utf-8")
+                self.assertFalse(run_group._afterhours_observation_complete(summary, today))
+
+                output["payload"]["coverage"]["fund_flow_history_status"] = "partial"
+                output["payload"]["coverage"]["fund_flow_history_covered_symbols"] = 0
+                flow_output_path.write_text(__import__("json").dumps(output), encoding="utf-8")
+                self.assertFalse(run_group._afterhours_observation_complete(summary, today))
+
+    def test_watchdog_skips_u13_when_same_day_flow_receipt_is_complete(self):
+        today = "2026-12-25"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            latest = root / "data" / "shared_pool" / "outputs" / "u13_fund_flow" / "latest.json"
+            latest.parent.mkdir(parents=True)
+            latest.write_text(__import__("json").dumps({
+                "run_id": "u13-run", "published_at": f"{today}T16:00:00+08:00",
+                "data_date": today,
+                "payload": {"coverage": {
+                    "target_date": today, "fund_flow_fact_available": True,
+                    "fund_flow_history_status": "partial", "fund_flow_records": 10,
+                    "fund_flow_history_covered_symbols": 2,
+                }},
+            }), encoding="utf-8")
+            summary = {"mode": "normal", "receipts": [{
+                "unit_id": "u13_fund_flow", "status": "partial", "run_id": "u13-run",
+            }]}
+            with patch.object(run_group, "ROOT", root):
+                self.assertTrue(run_group._fund_flow_feed_observation_complete(summary, today))
+                uids = run_group.watchdog_unit_order(
+                    ["daily"], prior_summaries=[summary], today=today
+                )
+            self.assertNotIn("u13_fund_flow", uids)
+            self.assertIn("u03_old_leader", uids)
+
+    def test_watchdog_retries_u13_when_flow_receipt_is_stale_or_unusable(self):
+        today = "2026-12-25"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            latest = root / "data" / "shared_pool" / "outputs" / "u13_fund_flow" / "latest.json"
+            latest.parent.mkdir(parents=True)
+            latest.write_text(__import__("json").dumps({
+                "run_id": "u13-run", "published_at": f"{today}T16:00:00+08:00",
+                "data_date": "2026-12-24",
+                "payload": {"coverage": {
+                    "target_date": "2026-12-24", "fund_flow_fact_available": True,
+                    "fund_flow_history_status": "partial", "fund_flow_records": 10,
+                    "fund_flow_history_covered_symbols": 2,
+                }},
+            }), encoding="utf-8")
+            summary = {"mode": "normal", "receipts": [{
+                "unit_id": "u13_fund_flow", "status": "partial", "run_id": "u13-run",
+            }]}
+            with patch.object(run_group, "ROOT", root):
+                self.assertFalse(run_group._fund_flow_feed_observation_complete(summary, today))
+                uids = run_group.watchdog_unit_order(
+                    ["daily"], prior_summaries=[summary], today=today
+                )
+            self.assertIn("u13_fund_flow", uids)
+
+
+    def test_later_failed_u14_attempt_supersedes_earlier_green_for_watchdog_order(self):
+        today = "2026-12-25"
+        earlier = self.market_summary()
+        earlier["started_at"] = f"{today}T10:00:00+08:00"
+        earlier["finished_at"] = f"{today}T10:01:00+08:00"
+        earlier["receipts"][0]["run_id"] = "u14-good"
+        later = {"mode": "normal", "started_at": f"{today}T10:10:00+08:00",
+                 "finished_at": f"{today}T10:11:00+08:00",
+                 "receipts": [{"unit_id": "u14_market_feed", "status": "failed",
+                               "run_id": "u14-bad"}]}
+        uids = run_group.watchdog_unit_order(["daily"], prior_summaries=[earlier, later], today=today)
+        self.assertIn("u14_market_feed", uids)
+
+    def test_later_failed_u13_attempt_supersedes_earlier_green_for_watchdog_order(self):
+        today = "2026-12-25"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            latest = root / "data" / "shared_pool" / "outputs" / "u13_fund_flow" / "latest.json"
+            latest.parent.mkdir(parents=True)
+            latest.write_text(__import__("json").dumps({
+                "run_id": "u13-good", "published_at": f"{today}T16:00:00+08:00",
+                "data_date": today, "payload": {"coverage": {
+                    "target_date": today, "fund_flow_fact_available": True,
+                    "fund_flow_history_status": "partial", "fund_flow_records": 10,
+                    "fund_flow_history_covered_symbols": 2,
+                }},
+            }), encoding="utf-8")
+            earlier = {"mode": "normal", "started_at": f"{today}T10:00:00+08:00",
+                       "finished_at": f"{today}T10:01:00+08:00",
+                       "receipts": [{"unit_id": "u13_fund_flow", "status": "partial",
+                                     "run_id": "u13-good"}]}
+            later = {"mode": "normal", "started_at": f"{today}T10:10:00+08:00",
+                     "finished_at": f"{today}T10:11:00+08:00",
+                     "receipts": [{"unit_id": "u13_fund_flow", "status": "failed",
+                                   "run_id": "u13-bad"}]}
+            with patch.object(run_group, "ROOT", root):
+                uids = run_group.watchdog_unit_order(
+                    ["daily"], prior_summaries=[earlier, later], today=today
+                )
+            self.assertIn("u13_fund_flow", uids)
+
+
+
+if __name__ == "__main__":
+    unittest.main()
