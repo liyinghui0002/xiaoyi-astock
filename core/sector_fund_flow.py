@@ -278,6 +278,8 @@ def ths_sector_fund_flow_snapshot(
     except (AttributeError, TypeError, ValueError) as exc:
         raise FetchError("ths_sector_flow_invalid_frame") from exc
     observed_at = collected_at or datetime.now(ZoneInfo("Asia/Shanghai")).isoformat()
+    window_days = THS_FLOW_PERIODS[period]
+    period_key = "current" if window_days == 0 else f"{window_days}d"
     out: list[dict[str, Any]] = []
     seen: set[str] = set()
     for row in raw_rows:
@@ -299,6 +301,8 @@ def ths_sector_fund_flow_snapshot(
             "window_days": THS_FLOW_PERIODS[period],
             "data_date": None,
             "collection_date": observed_at[:10],
+            "window_start_date": None,
+            "window_end_date": None,
             "date_basis": "collection_date_unverified",
             "net_amount": round(native_net * 100_000_000, 2),
             "net_amount_native": native_net,
@@ -306,7 +310,7 @@ def ths_sector_fund_flow_snapshot(
             "provider_native_unit": "CNY_100M",
             "turnover_amount": None,
             "vendor": "ths",
-            "source": f"ths_sector_fund_flow_{board_kind}_{THS_FLOW_PERIODS[period]}d_snapshot",
+            "source": f"ths_sector_fund_flow_{board_kind}_{period_key}_snapshot",
             "flow_definition": "ths_sector_fund_flow_net_estimate",
             "source_timestamp": "missing",
             "source_available_at": None,

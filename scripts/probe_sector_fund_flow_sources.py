@@ -16,6 +16,7 @@ import akshare as ak
 from core.sector_fund_flow import (
     eastmoney_sector_fund_flow_boards,
     eastmoney_sector_fund_flow_history,
+    ths_sector_fund_flow_snapshot,
 )
 
 BEIJING = ZoneInfo("Asia/Shanghai")
@@ -155,20 +156,23 @@ def main():
         fetcher = getattr(ak, f"stock_fund_flow_{kind}_ths")
         multi_period[kind] = {}
         for period in periods:
-            frame = fetcher(symbol=period)
-            rows = frame.to_dict(orient="records")
+            rows = ths_sector_fund_flow_snapshot(
+                kind, period=period, collected_at=collected_at
+            )
             multi_period[kind][period] = {
                 "rows": len(rows),
                 "top_sample": [
                     {
-                        "name": str(row.get("行业") or row.get("概念") or ""),
-                        "net_amount_native_100m_cny": _number(row.get("净额")),
+                        "name": row["board_name"],
+                        "net_amount_native_100m_cny": row["net_amount_native"],
+                        "net_amount_cny": row["net_amount"],
                     }
                     for row in rows[:5]
                 ],
-                "source_available_at": None,
-                "data_date": None,
-                "pit_eligible": False,
+                "source_available_at": None if all(row["source_available_at"] is None for row in rows) else "unexpected",
+                "data_date": None if all(row["data_date"] is None for row in rows) else "unexpected",
+                "pit_eligible": all(row["pit_eligible"] is False for row in rows),
+                "window_days": rows[0]["window_days"] if rows else None,
             }
     result = {
         "provider_versions": {"akshare": ak.__version__},

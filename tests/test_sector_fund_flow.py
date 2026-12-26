@@ -227,6 +227,12 @@ class ThsSectorFundFlowSnapshotTests(unittest.TestCase):
             ths_sector_fund_flow_snapshot("industry", period="30日排行", client=client)
         self.assertEqual(client.calls, [])
 
+    def test_current_period_source_key_is_not_mislabeled_as_zero_day(self):
+        client = self.Client([{"行业": "银行", "净额": 1.0}])
+        rows = ths_sector_fund_flow_snapshot("industry", period="即时", client=client)
+        self.assertEqual(rows[0]["source"], "ths_sector_fund_flow_industry_current_snapshot")
+        self.assertEqual(rows[0]["window_days"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()
