@@ -228,6 +228,201 @@ def _evaluate_case(case: dict[str, Any], stock_fact: dict | None,
     }
 
 
+CASE_CATEGORY_BY_UNIT = {
+    "u01_leader": "leader",
+    "u02_second_leader": "supplement",
+    "u03_old_leader": "old_leader",
+    "u04_ambush": "ambush",
+    "u06_demon_radar": "demon",
+    "u07_omission_scan": "omission_scan",
+    "u28_pre_layout": "pre_layout_research",
+}
+CASE_CATEGORY_ALIASES = {
+    "龙头": "leader", "leader": "leader",
+    "补涨": "supplement", "补涨龙": "supplement", "supplement": "supplement",
+    "老龙头": "old_leader", "old_leader": "old_leader",
+    "潜伏": "ambush", "潜伏机会": "ambush", "ambush": "ambush",
+    "妖股": "demon", "demon": "demon",
+    "遗漏对照": "omission_scan", "omission_scan": "omission_scan",
+    "预布局研究": "pre_layout_research", "pre_layout_research": "pre_layout_research",
+}
+
+
+def _classify_case(case: dict[str, Any]) -> dict[str, Any]:
+    snapshot = case.get("evidence_snapshot")
+    snapshot = snapshot if isinstance(snapshot, dict) else {}
+    item_evidence = snapshot.get("item_evidence")
+    item_evidence = item_evidence if isinstance(item_evidence, dict) else {}
+    explicit = item_evidence.get("case_category") or item_evidence.get("strategy_category")
+    explicit = explicit if isinstance(explicit, str) else ""
+    normalized = CASE_CATEGORY_ALIASES.get(explicit.strip().lower()) or CASE_CATEGORY_ALIASES.get(explicit.strip())
+    strategy_id = str(case.get("strategy_id") or case.get("unit") or "UNKNOWN")
+    if normalized:
+        category = normalized
+        source = "source_evidence.case_category"
+        confidence = "explicit_source_label"
+        scope = "source_declared_category"
+    elif strategy_id in CASE_CATEGORY_BY_UNIT:
+        category = CASE_CATEGORY_BY_UNIT[strategy_id]
+        source = "strategy_unit_mapping"
+        confidence = "strategy_role_only"
+        scope = "strategy_class_not_verified_stock_identity"
+    else:
+        category = "unknown"
+        source = "unknown"
+        confidence = "unknown"
+        scope = "not_classified"
+    outcomes = case.get("outcomes")
+    outcomes = outcomes if isinstance(outcomes, dict) else {}
+    outcome = outcomes.get("60")
+    outcome = outcome if isinstance(outcome, dict) else {}
+    label = outcome.get("label") if outcome.get("status") == "complete" else None
+    source_boxes = case.get("source_boxes")
+    if not isinstance(source_boxes, list):
+        source_boxes = [case.get("current_status")] if isinstance(case.get("current_status"), str) else []
+    omitted = item_evidence.get("omitted_by_others") is True
+    if label == "success" and omitted:
+        judgement_error = "false_negative"
+        error_type = "omitted_by_others_then_succeeded"
+    elif label == "fail" and "recommend" in source_boxes:
+        judgement_error = "false_positive"
+        error_type = "recommended_but_failed"
+    elif label in {"success", "fail"}:
+        judgement_error = "none"
+        error_type = "none"
+    else:
+        judgement_error = "unknown"
+        error_type = "insufficient_outcome_evidence"
+    boundary_conditions = snapshot.get("invalid_conditions")
+    if not isinstance(boundary_conditions, list):
+        boundary_conditions = []
+    boundary_conditions = sorted({
+        str(value).strip() for value in boundary_conditions
+        if isinstance(value, str) and value.strip()
+    })
+    return {
+        "case_category": category,
+        "classification_source": source,
+        "classification_confidence": confidence,
+        "classification_scope": scope,
+        "judgement_error": judgement_error,
+        "error_type": error_type,
+        "judgement_basis": "u07_omission_evidence_and_60d_outcome"
+            if omitted else "source_box_and_60d_outcome",
+        "missed_opportunity_evidence": (
+            item_evidence.get("why_missed") if omitted and isinstance(item_evidence.get("why_missed"), str) else None
+        ),
+        "boundary_conditions": boundary_conditions,
+        "counterexample_status": (
+            "candidate_group_comparison_pending" if label in {"success", "fail"}
+            else "not_assessable_before_60d_maturity"
+        ),
+    }
+
+
+def _build_learning_candidates(
+    cases, min_samples: int = 5, min_recurrence: int = 2,
+) -> tuple[list[dict[str, Any]], int]:
+    """Create review-only candidates from mature 60-trading-day outcomes."""
+    groups: dict[tuple[str, str, str, str, str], list[dict[str, Any]]] = {}
+    for case in cases:
+        if not isinstance(case, dict) or case.get("case_status") != "matured":
+            continue
+        outcomes = case.get("outcomes")
+        outcome = outcomes.get("60") if isinstance(outcomes, dict) else None
+        if not isinstance(outcome, dict) or outcome.get("status") != "complete":
+            continue
+        if outcome.get("label") not in {"success", "fail"}:
+            continue
+        strategy_id = str(case.get("strategy_id") or case.get("unit") or "UNKNOWN")
+        category = str(case.get("case_category") or "unknown")
+        market_stage = str(case.get("market_stage") or "UNKNOWN")
+        rule_version = str(case.get("rule_version") or "UNKNOWN")
+        role = str(case.get("unit_role") or "strategy")
+        key = (strategy_id, category, market_stage, rule_version, role)
+        groups.setdefault(key, []).append(case)
+
+    candidates: list[dict[str, Any]] = []
+    below_threshold = 0
+    for key, group in sorted(groups.items()):
+        strategy_id, category, market_stage, rule_version, role = key
+        for error_kind in ("false_positive", "false_negative"):
+            errors = [case for case in group if case.get("judgement_error") == error_kind]
+            if not errors:
+                continue
+            if len(group) < min_samples or len(errors) < min_recurrence:
+                below_threshold += 1
+                continue
+            counter_label = "success" if error_kind == "false_positive" else "fail"
+            counterexamples = [
+                case for case in group
+                if (case.get("outcomes") or {}).get("60", {}).get("label") == counter_label
+            ]
+            def case_ref(case):
+                result = (case.get("outcomes") or {}).get("60") or {}
+                return {
+                    "case_key": case.get("key"),
+                    "revision": case.get("revision"),
+                    "symbol": case.get("symbol"),
+                    "pick_date": case.get("pick_date"),
+                    "source_boxes": case.get("source_boxes") or [],
+                    "outcome_label": result.get("label"),
+                    "ret_pct": result.get("ret_pct"),
+                    "max_drawdown_pct": result.get("max_drawdown_pct"),
+                    "stock_fact_ref": case.get("stock_fact_ref"),
+                }
+            boundary_conditions = sorted({
+                condition
+                for case in errors
+                for condition in (case.get("boundary_conditions") or [])
+                if isinstance(condition, str) and condition
+            })[:12]
+            candidate_type = (
+                "recommended_failure_pattern" if error_kind == "false_positive"
+                else "missed_opportunity_pattern"
+            )
+            candidate_id = "|".join((strategy_id, category, market_stage, rule_version, error_kind))
+            candidates.append({
+                "candidate_id": candidate_id,
+                "candidate_type": candidate_type,
+                "title": (
+                    f"{strategy_id}在{category}/{market_stage}样本中重复出现"
+                    + ("推荐后失败" if error_kind == "false_positive" else "其他策略漏选但后续成功")
+                ),
+                "strategy_id": strategy_id,
+                "unit_role": role,
+                "case_category": category,
+                "market_stage": market_stage,
+                "rule_version": rule_version,
+                "sample_count": len(group),
+                "success_count": sum(1 for c in group if (c.get("outcomes") or {}).get("60", {}).get("label") == "success"),
+                "fail_count": sum(1 for c in group if (c.get("outcomes") or {}).get("60", {}).get("label") == "fail"),
+                "error_count": len(errors),
+                "error_rate": round(len(errors) / len(group), 4),
+                "min_sample_size": min_samples,
+                "recurrence_min_count": min_recurrence,
+                "evidence_refs": [case_ref(case) for case in errors[:20]],
+                "counterexample_refs": [case_ref(case) for case in counterexamples[:10]],
+                "counterexample_status": "observed_opposite_outcomes" if counterexamples else "none_in_current_sample",
+                "boundary_conditions": boundary_conditions,
+                "applicability_conditions": {
+                    "strategy_id": strategy_id,
+                    "case_category": category,
+                    "market_stage": market_stage,
+                    "rule_version": rule_version,
+                    "unit_role": role,
+                },
+                "scope_completeness": "market_stage_unknown" if market_stage == "UNKNOWN" else "scoped",
+                "validation_status": "candidate_only_pending_independent_review",
+                "approval_status": "not_approved",
+                "strategy_change_applied": False,
+                "research_only": role == "research",
+                "note": "仅供人工复核的经验候选；不自动修改策略、权重、阈值、调度或交易。",
+            })
+    return candidates, below_threshold
+
+
+
 class U26Learning(UnitBase):
     unit_id = "u26_learning"
     name = "自我学习与案例知识单元"
@@ -238,6 +433,7 @@ class U26Learning(UnitBase):
     default_params = {
         "max_cases": 15, "win_threshold": 3.0, "lose_threshold": -3.0,
         "horizon_days": 3, "horizons": list(HORIZONS),
+        "learning_min_samples": 5, "learning_min_recurrence": 2,
     }
     uses_facts = ()
 
@@ -343,16 +539,30 @@ class U26Learning(UnitBase):
             selected_pending += pending_existing[len(selected_pending):max_cases]
         selected = selected_pending + selected_new
         if not selected:
+            learning_candidates, below_threshold = _build_learning_candidates(
+                latest.values(),
+                min_samples=max(2, int(p.get("learning_min_samples", 5))),
+                min_recurrence=max(2, int(p.get("learning_min_recurrence", 2))),
+            )
+            coverage = {
+                "new_cases": 0, "pending_revisited": 0, "library_total": len(latest),
+                "matured_cases": sum(1 for case in latest.values() if case.get("case_status") == "matured"),
+                "unavailable_cases": sum(1 for case in latest.values() if case.get("case_status") == "unavailable"),
+                "pending_cases": sum(1 for case in latest.values() if case.get("case_status") == "pending"),
+                "insufficient_cases": sum(1 for case in latest.values() if case.get("case_status") == "insufficient"),
+                "learning_candidate_count": len(learning_candidates),
+                "learning_candidate_groups_below_threshold": below_threshold,
+                "learning_min_samples": max(2, int(p.get("learning_min_samples", 5))),
+                "learning_min_recurrence": max(2, int(p.get("learning_min_recurrence", 2))),
+            }
             return {
-                "status": "skipped", "boxes": {},
-                "coverage": {
-                    "new_cases": 0, "pending_revisited": 0, "library_total": len(latest),
-                    "matured_cases": sum(1 for case in latest.values() if case.get("case_status") == "matured"),
-                    "unavailable_cases": sum(1 for case in latest.values() if case.get("case_status") == "unavailable"),
-                    "pending_cases": sum(1 for case in latest.values() if case.get("case_status") == "pending"),
-                    "insufficient_cases": sum(1 for case in latest.values() if case.get("case_status") == "insufficient"),
+                "status": "skipped", "boxes": {}, "coverage": coverage,
+                "publish": {"kind": "learning", **coverage, "case_summaries": [],
+                            "learning_candidates": learning_candidates},
+                "notes": {
+                    "reason": "无新观察案例且没有待成熟案例",
+                    "policy": "学习候选仅供人工复核，不自动修改策略",
                 },
-                "notes": {"reason": "无新观察案例且没有待成熟案例"},
             }
 
         fact_cache: dict[str, dict | None] = {}
@@ -393,6 +603,8 @@ class U26Learning(UnitBase):
                     base_case, stock_fact, index_fact, index_bars, sector_fact,
                     float(p.get("win_threshold", 3.0)), float(p.get("lose_threshold", -3.0)),
                 )
+                classification = _classify_case({**base_case, **evaluation})
+                base_case.update(classification)
                 same_snapshot = bool(old_case) and (
                     old_case.get("outcomes") == evaluation.get("outcomes")
                     and old_case.get("case_status") == evaluation.get("case_status")
@@ -402,6 +614,11 @@ class U26Learning(UnitBase):
                     and old_case.get("source_boxes") == base_case.get("source_boxes")
                     and old_case.get("source_run_ids") == base_case.get("source_run_ids")
                     and old_case.get("current_status") == base_case.get("current_status")
+                    and all(old_case.get(field) == base_case.get(field) for field in (
+                        "case_category", "classification_source", "classification_confidence",
+                        "classification_scope", "judgement_error", "error_type", "judgement_basis",
+                        "missed_opportunity_evidence", "boundary_conditions", "counterexample_status",
+                    ))
                 )
                 if same_snapshot:
                     counts["unchanged"] += 1
@@ -424,7 +641,7 @@ class U26Learning(UnitBase):
                     counts["revisited"] += 1
                 previous_revision = int((old_case or {}).get("revision") or 0)
                 case = {
-                    **base_case, **evaluation,
+                    **base_case, **evaluation, **classification,
                     "revision": previous_revision + 1,
                     "previous_revision": previous_revision or None,
                     "created_at": (old_case or {}).get("created_at") or now,
@@ -453,6 +670,14 @@ class U26Learning(UnitBase):
                     "current_status": case.get("current_status"),
                     "pick_date": case["pick_date"], "rule_version": case["rule_version"],
                     "market_stage": case["market_stage"], "case_status": case["case_status"],
+                    "case_category": case.get("case_category", "unknown"),
+                    "classification_source": case.get("classification_source", "unknown"),
+                    "classification_confidence": case.get("classification_confidence", "unknown"),
+                    "classification_scope": case.get("classification_scope", "not_classified"),
+                    "judgement_error": case.get("judgement_error", "unknown"),
+                    "error_type": case.get("error_type", "insufficient_outcome_evidence"),
+                    "boundary_conditions": case.get("boundary_conditions", []),
+                    "counterexample_status": case.get("counterexample_status", "not_assessable_before_60d_maturity"),
                     "revision": case["revision"], "outcomes": case["outcomes"],
                     "knowledge_mode": "public_history_reconstruction",
                 }
@@ -475,11 +700,33 @@ class U26Learning(UnitBase):
             "missing_stock_fact": counts["missing_stock_fact"], "unchanged_cases": counts["unchanged"],
             "horizon_complete_cases": horizon_counts, "library_total": len(latest) + counts["new"],
         }
+        latest_by_key = dict(latest)
+        for case in appended:
+            latest_by_key[case["key"]] = case
+        try:
+            learning_min_samples = max(2, int(p.get("learning_min_samples", 5)))
+        except (TypeError, ValueError):
+            learning_min_samples = 5
+        try:
+            learning_min_recurrence = max(2, int(p.get("learning_min_recurrence", 2)))
+        except (TypeError, ValueError):
+            learning_min_recurrence = 2
+        learning_candidates, learning_below_threshold = _build_learning_candidates(
+            latest_by_key.values(), min_samples=learning_min_samples,
+            min_recurrence=learning_min_recurrence,
+        )
+        coverage.update({
+            "learning_candidate_count": len(learning_candidates),
+            "learning_candidate_groups_below_threshold": learning_below_threshold,
+            "learning_min_samples": learning_min_samples,
+            "learning_min_recurrence": learning_min_recurrence,
+        })
         status = "partial" if counts["pending"] or counts["insufficient"] or counts["unavailable"] else "success"
         return {
             "status": status, "boxes": {"raw": raw, "watch": watch},
             "coverage": coverage,
-            "publish": {"kind": "learning", **coverage, "case_summaries": watch},
+            "publish": {"kind": "learning", **coverage, "case_summaries": watch,
+                        "learning_candidates": learning_candidates},
             "notes": {
                 "note": "完整证据快照只写U26私有cases.jsonl；共享池只发布案例摘要",
                 "policy": "不自动改策略、不改阈值、不触发交易",
