@@ -636,6 +636,27 @@ class U13FundFlowTests(unittest.TestCase):
         self.assertEqual(result["future_day"]["status"], "future_data_date")
         self.assertEqual(result["future_collection"]["status"], "future_collection_time")
 
+    def test_fund_flow_freshness_requires_valid_source_and_collection_order(self):
+        from units.u13_fund_flow import _fund_flow_freshness_by_symbol
+        records = [
+            {"symbol": "missing_source", "data_date": "2024-08-22",
+             "source_available_at": None, "collected_at": "2024-08-22T15:01:00+08:00"},
+            {"symbol": "source_future", "data_date": "2024-08-22",
+             "source_available_at": "2024-08-23T10:01:00+08:00",
+             "collected_at": "2024-08-23T10:02:00+08:00"},
+            {"symbol": "bad_order", "data_date": "2024-08-22",
+             "source_available_at": "2024-08-22T15:02:00+08:00",
+             "collected_at": "2024-08-22T15:01:00+08:00"},
+        ]
+        result = _fund_flow_freshness_by_symbol(
+            records, ["missing_source", "source_future", "bad_order"],
+            ["2024-08-20", "2024-08-21", "2024-08-22"],
+            "2024-08-23T10:00:00+08:00",
+        )
+        self.assertEqual(result["missing_source"]["status"], "missing_source_or_collection_time")
+        self.assertEqual(result["source_future"]["status"], "source_not_yet_public")
+        self.assertEqual(result["bad_order"]["status"], "invalid_timestamp_order")
+
 
 if __name__ == "__main__":
     unittest.main()
