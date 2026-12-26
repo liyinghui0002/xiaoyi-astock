@@ -158,7 +158,7 @@ def _evaluate(pick: dict[str, Any], stock_fact: dict | None,
                              for h in HORIZONS}, "case_status": "pending"}
     # A fallback fact containing bars on dates the authoritative calendar marks
     # closed is also ambiguous and must not be used for maturity decisions.
-    nontrading_bar_dates = [row["day"] for row in bars if row["day"] != pick_date
+    nontrading_bar_dates = [row["day"] for row in bars if row["day"] > pick_date
                             and row["day"] not in expected_dates]
     if nontrading_bar_dates:
         return {"outcomes": {str(h): {"status": "pending", "reason": "bar_on_nontrading_calendar_date"}
