@@ -44,7 +44,7 @@ class LiveMarketTestIsolationTests(unittest.TestCase):
             "quality": {"status": "ok", "market_count_reported": 2, "reconciliation_gap": 0},
             "payload": [{"symbol": "sh600000"}, {"symbol": "sz000001"}],
         }
-        for reported in (0, -1):
+        for reported in (0, -1, True, 2.5):
             with self.subTest(reported=reported):
                 quality = {**base["quality"], "market_count_reported": reported}
                 self.assertFalse(is_complete_market_fact({**base, "quality": quality}))
