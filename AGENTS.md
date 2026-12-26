@@ -101,3 +101,5 @@
 - 不得把固定隔离测试分支改成GitHub workflow ref或main，除非Owner明确批准该执行上下文切换。
 - 这类workflow变更必须与普通代码/单测PR拆分；普通代码PR不得顺带切换其checkout ref。
 - 任何live-market smoke保持可选，不作为普通CI、开发、修复、闭市测试或单元运行前置。
+
+- PR分支刷新/改名后必须同步核对CI workflow的push.branches allowlist与实际head.ref一致；pull_request能触发不代表push触发路径也正确。
