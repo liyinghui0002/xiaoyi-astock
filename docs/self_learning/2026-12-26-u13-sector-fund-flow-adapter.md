@@ -85,3 +85,15 @@ PROGRESS.md由PR #132独占维护；本PR不再携带PROGRESS快照改动，状�
 - 新增分页total漂移、重复代码名称冲突和参数类型负例。
 
 此修复仍只属于独立适配器，不接入U13生产轮转；行业/概念与个股资金流继续分开。source_available_at仍为UNKNOWN，供应商分类仍是估算，不得作为已知PIT真实主力资金证据。
+
+
+## THS独立板块资金源实测｜2026-12-26
+
+- Live probe HEAD `056806b7eac55048e0175e2dc07daf430dc915f7`；Run `51956894745` / Job `160641149211` SUCCESS。
+- AKShare `1.20.88` 的同花顺行业资金流返回90行，概念资金流返回387行；字段含板块名称、行业指数/涨跌幅、流入、流出、净额、公司家数等。
+- 本次Eastmoney行业/概念板块字典接口连续3次HTTP 502，无法完成同名板块方向对账；不报告一致率、不把两个供应商数据合并。
+- THS接口的行业/概念榜单是当前快照，不含可验证的source_available_at；未证明可回溯的历史逐日序列，也未证明PIT发布时间。
+- THS资金定义与Eastmoney订单规模分类估算不是等价口径；当前只认定为独立实时方向候选，不进入历史窗口或生产评分。
+- 源码依据：AKShare官方实现 `https://github.com/akfamily/akshare/blob/main/akshare/stock/flow/stock_fund_flow.py`，接口说明 `https://data.10jqka.com.cn/funds/hyzjl/` 与 `https://data.10jqka.com.cn/funds/gnzjl/`。
+
+因此A4当前状态：THS实时行业/概念快照已可访问；跨源同日对账、历史资金序列、源发布时间及供应商口径等价性仍未完成。
