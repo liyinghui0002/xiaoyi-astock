@@ -191,3 +191,10 @@ Eastmoney/Sina个股资金历史端点仅返回交易日期，不能把date-only
 - **成功绕行**：临时将PR base改为main，再追加临时文档文件触发PR synchronize；现有公共GitHub Actions workflow成功运行Run `52008962608` / Job `160806573877`，对应PR HEAD `a0126ba485687e50c748e815c334b81290c34440`，**273 tests / OK**；manifest 28 units、0 errors、19 warnings；artifact `17934718788`。这是PR事件公共runner测试，默认checkout的是PR合并验证树，不宣称为独立detached checkout。
 - **回滚临时验证状态**：测试完成后已将PR base恢复为#128精确HEAD `ea825b690578a8c53806909e95573f68a19086a4`，并删除临时文档触发文件。最终HEAD `4b1ad02954b15245adea58c02e3b14727a409919`相对受测HEAD只删除该临时文档，U13代码/测试树未变；compare #128→#130 ahead27/behind0，mergeable=true。
 - **资源与边界**：仅使用公开仓库自身的GitHub-hosted runner；未触发私仓Actions；未修改main工作流、生产Cron、Secret、Runner权限、策略、真实通知或U08。PR仍Open/未合并。
+
+## E-150｜供应商报告的source_available_at晚于本轮观察时刻时保留旧历史（2026-12-27）
+
+- **发现**：即使data_date不晚于target_date，供应商仍可能返回一个未来的完整source_available_at。窗口聚合器会按PIT拒绝该记录，但旧逻辑在聚合前已经替换旧历史，导致该股票可用历史丢失。
+- **修复**：在替换前将完整供应商时间戳解析并统一转换到Asia/Shanghai；无时区值按上海本地时间解释。若source_available_at晚于本轮观察时刻，标记`future_provider_source_time`并保留旧历史，不进入本轮成功列表。date-only/缺失时间仍按first_observed_by_system_at保守上界处理。
+- **回归**：Eastmoney与Sina fallback分别返回晚于固定观察时刻1秒的完整时间戳；断言旧有效历史保留、该股票本轮失败、U13保持partial。
+- **边界**：仅在采集替换入口拦截未来完整时间；聚合器仍保留独立PIT拒绝。未改评分、权重、阈值、cron、Secret、通知、Runner权限或U08。
