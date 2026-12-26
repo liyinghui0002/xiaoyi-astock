@@ -109,3 +109,13 @@ Run `51960625911` / Job `160652821445` SUCCESS，代码HEAD `4bd8d6d6468bacfed4a
 - 同一日单股历史接口样本sh.600277也返回相同空值；退市样本sh.600003的历史单股接口则返回显式`0.0000`。因此必须保留原始数值状态：显式0可记0，空字符串必须记UNKNOWN。
 - 四只目标股票的全市场批量日线与单股历史行逐字段一致；全市场`isST`/`tradestatus`状态字段均有效，日复权因子均通过有限正值检查。
 - 该验证仅覆盖四个历史日截面，不证明全历史连续覆盖或系统PIT；数据授权仍UNKNOWN。
+
+
+## 2026-12-27｜停牌探针workflow路径修正与精确回执
+
+- 发现`u14-baostock-suspension-anomaly-probe.yml`的push.paths误指向`u14-baostock-b4-probe.yml`，导致单独修改停牌探针workflow文件本身不会触发该workflow。已修正为引用自身路径。
+- 同时在停牌样本脚本中明确注释：供应商返回空volume/amount是UNKNOWN，不是数值0；缺失计数与非零成交量额异常分开。
+- 最新停牌探针源码Blob：`b4cf414eb1a795fcfbc55472867f9c08a3e56395`；workflow Blob：`2d2bd008cf4dfc99fa90a02b7b95e5164549e963`。
+- 精确Push Run `52011613378` / Job `160815250564` SUCCESS。报告：2024-07-16全A股5,111行、停牌17行；价格形态异常0、停牌量额缺失17、非零成交量额0；首个逐股历史接口样本sh.600277同样volume/amount为空字符串。
+- BaoStock B4主探针当前脚本Blob `dca0b37bfe29efab015dbe7e750bccab576f38c8`与Run `51960625911`受测HEAD脚本一致；Qlib日线缺口探针在当前HEAD `76dd46a251b700d53d4d6f74304685fc3ddd3844`由Run `51962173445` SUCCESS。
+- 当前HEAD文档同步不改变上述已测脚本/工作流Blob。结论仍限四个历史截面和样本：BaoStock底层行情授权、source_available_at及系统PIT均UNKNOWN；不接生产，不公开分发原始数据，不标记ASOF_READY。
