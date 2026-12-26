@@ -1187,23 +1187,23 @@
 | U14 ticktime诊断 | #129 `0853a6e1d194cb5a128ea681335c0375cc9b8911` | Run `51929236326`：245 tests / OK | main ahead12/behind0；只诊断原始ticktime，不推断源日期；Open未合并 |
 | Watchdog | #125 `01cd1e9a5cccad3ed118c28897d021e0a2713b03` | 精确HEAD PR Run `51935082778` / Push Run `51935077339`：273 tests / OK | base main；main...HEAD ahead62/behind0；U14损坏coverage及JSON根节点隔离已修复；Open未合并，生产未验证 |
 | D7写入血缘 | #139 `13494d6afd2e308b994a097f7a7e5daae203faab` | 历史精确HEAD PR Run `51931551112`：276 tests / OK | base仍为旧#125 `9136e5...`；相对新#125 `01cd1e9...` diverged（ahead1/behind3）；待Owner刷新后重测；#142/#123下游 |
-| 同秒事实快照 | #142 `bd006b39adf2a35666700461343fc43794dc29cd` | 历史精确HEAD PR Run `51931627331`：277 tests / OK | base仍为#139旧HEAD；待#139刷新并重新验证依赖组合；Draft/Open |
-| G3/G4 | #123 `cc1b722a4b2a7e749bc1a568b511757e1fdfd9fc` | 历史精确HEAD PR Run `51931670321`：292 tests / OK | base仍为#139旧HEAD；待#139刷新后重测；#124下游；Open未合并 |
-| U15/U16全球情报 | #124 `0e2e15adcaac7f539d1b72b8665a9f55ada05eb7` | PR Run `51931706011`：307 tests / OK | base #123当前HEAD；ahead1/behind0；U15/U16展示安全渲染已与#133候选整合；Open未合并 |
+| 同秒事实快照 | #142 `68c5493146dbb5b763742c7681202cae59d1894e` | PR Run `51936170995`：专项8+6、全仓279 tests / OK | base #139 `a31b579...`；ahead3/behind0；Draft/Open |
+| G3/G4 | #123 `47e666c15e9a8f603838e10ea7a9aad6c297d44d` | PR Run `51936232265` / Push Run `51936226321`：294 tests / OK | base #139 `a31b579...`；ahead4/behind0；只读治理摘要 |
+| U15/U16全球情报 | #124 `aeac1d455abdecfc7f3c1c06b6f33a5b2c87bb23` | PR Run `51936752872` / Push Run `51936747807`：309 tests / OK | base #123 `47e666c...`；ahead9/behind0；U15/U16与U27展示安全渲染已整合 |
 | U26生命周期 | #137 `609214893e21d982400fc816a57f975cd6cea936` | PR Run `51931766066`：269 tests / OK | base main当前HEAD；ahead1/behind0；#140前置；Draft/Open |
 | U23-U25消费 | #140 `bd648ba366050eabfe10aff5f8519ad49774373e` | PR Run `51931797121`：281 tests / OK | base #137当前HEAD；ahead1/behind0；Draft/Open |
 | U13重复历史/交易日历 | #128 `2309944c18dc9083f1132ce6ef166bec686aef8b` | 公共runner `51928883072`：主测试14、窗口18、全仓252 / OK | main ahead1/behind0；#130前置；Open未合并 |
 | U13盘后独立资金历史 | #130 `c1b4347cc596b9b1ecc9ac73d0f63f2f4097629e` | Run `51929041098`：257 tests / OK | base #128，ahead1/behind0；Open未合并 |
 | U15板块历史适配器候选 | #131 `a26a076d80620a953198fa06ecd497d6b5b06927` | Run `51929980149` / Job `160556552456`：253 tests / OK | main ahead11/behind0；严格日期/板块total fail-closed；source_available_at UNKNOWN，真实API/覆盖/生产接线未验证；Open未合并 |
-| U27通知基础 | #133 `b7fd914aa25c42fe7be3553e9a8fc2bae879fab3` | 当前HEAD Push Run `51932071800`：323 tests / OK；上一HEAD PR Run `51931890859`：323 tests / OK | base #124当前HEAD；ahead2/behind0；U15/U16展示与default-off outbox组合；Draft/Open，真实发送关闭 |
-| U27并发硬化 | #143 `e79ad87474ba48e46b6f61e99aed8bfff65c8a67` | 精确HEAD PR Run `51932839919` / Push Run `51932834414`：326 tests / OK | base #133当前HEAD；ahead5/behind0；含多进程Worker锁回归；Draft/Open，真实通知关闭 |
-| 全模式启动自检文档 | #126 `9f561d040cfac24ee8c4224f31acba45b12e3d4b` | 文档仅含AGENTS.md与启动自检学习文件；当前HEAD无精确PR事件Run | Draft/Open；base仍为旧#132 `8368c698...`，需刷新至#132当前HEAD后重测；PROGRESS由#132独占 |
+| U27通知基础 | #133 `6c0a8d741eaaab445202708f0e88862ea8279cd1` | PR Run `51936869117` / Push Run `51936865014`：325 tests / OK | base #124 `aeac1d4...`；ahead6/behind0；真实PR目标base过滤已补齐；Draft/Open，真实发送关闭 |
+| U27并发硬化 | #143 `9f4434456c6b4916a07bad6200f3abdb25deb0af` | 精确HEAD PR Run `51936938862`：328 tests / OK | base #133 `6c0a8d7...`；ahead3/behind0；含多进程Worker锁回归；Draft/Open，真实通知关闭；当前HEAD无Push事件回执 |
+| 全模式启动自检文档 | #126 `58d0d8d8c0742bbfa876bbe33133532d1b6f1c15` | 文档静态回读；无精确HEAD PR事件Run | Draft/Open；base #132 `300a4e4...`；ahead2/behind0；仅AGENTS/启动自检；PROGRESS由#132独占 |
 | 全框架/错误/蓝图文档 | #132（HEAD以当前PR元数据为准） / #136 `a26119cacdbe2df9ca939782912db86fdea15925` | #132最新文档提交后待精确HEAD PR事件Run（上一已验HEAD Run `51933097590`：243 tests / OK）；#136当前HEAD无PR事件Run，D5/D6主表及blueprint实时摘要仍待Owner校正 | #132独占PROGRESS；#136仍基于旧#132 `8368c698...`，需刷新至#132当前HEAD后再重测；均Open未合并 |
 
 ### 当前串行依赖与写入owner
-- #125最新HEAD `01cd1e9...`已双事件273 tests / OK；#139仍基于旧#125 HEAD，需先刷新并重测；其后依次刷新#142/#123，再检查下游#124。
-- #128 → #130；#137 → #140；#132 → #126/#136（#132新HEAD后两条下游均待刷新）；#124 → #133 → #143。#143 HEAD `e79ad874...`的Push/PR双事件均326 tests / OK；#133 HEAD `b7fd914...`当前只有Push 323 tests / OK，精确HEAD PR事件Run缺失；workflow pull_request目标base过滤仍待修复。
-- 历史说明：#143早期HEAD的261 tests仅为Push事件回执；该结论已被后续HEAD `e79ad874...`的Push/PR双事件326 tests / OK取代，不再作为当前状态。#133仍缺精确HEAD PR事件回执；#137/#140按各自当前HEAD与base单独验收，不将旧快照结论泛化。
+- #125→#139已完成重基线，#139精确HEAD双事件278 tests / OK；#142/#123分别刷新并通过279/294 tests；#124→#133→#143已依次刷新，分别取得309、325双事件及328 PR事件测试回执。
+- #128 → #130；#137 → #140；#132 → #126/#136已追平。#133 HEAD `6c0a8d7...`的PR/Push双事件均325 tests / OK，workflow目标base过滤已修复；#143 HEAD `9f44344...`精确PR事件328 tests / OK，当前HEAD无Push事件回执。
+- 历史说明：#143旧261 tests Push-only及旧326 tests双事件均已由新HEAD `9f44344...`的328 tests PR事件回执取代；#133旧Push-only缺口已由新HEAD双事件325 tests关闭。#137/#140仍按各自当前HEAD与base单独验收。
 - #121、#129、#131是相对独立候选；#131真实来源时间和全板块覆盖尚未验证，不能写成生产接线完成。
 - #132独占`PROGRESS.md`；#136负责`ERRORS.md`、`docs/blueprint.md`与D1-D9学习记录；#133与#136共享文档，必须等#132/#136按序整合后刷新。
 - #126启动自检规则文档已堆叠在#132之后；#132独占PROGRESS，#126负责AGENTS.md与启动自检学习文件，#136负责ERRORS/blueprint/D1-D9。
