@@ -16,6 +16,26 @@ class U23DailyReviewTests(unittest.TestCase):
     def tearDown(self):
         self.unit.store.conn.close()
 
+    def test_includes_u26_learning_case_maturity_summary(self):
+        history = {
+            "u26_learning": [record("2026-12-24", {
+                "library_total": 10, "matured_cases": 4, "pending_cases": 3,
+                "insufficient_cases": 2, "unavailable_cases": 1,
+                "missing_stock_fact": 2, "unchanged_cases": 5, "pending_revisited": 3,
+                "case_summaries": [{"symbol": "sh600000"}],
+            })],
+        }
+        with patch("units.u23_daily_review.today_str", return_value="2026-12-24"), \
+             patch("units.u23_daily_review.pool.read_output_history",
+                   side_effect=lambda uid, mode="normal": history.get(uid, [])):
+            result = self.unit.analyze({"params": self.unit.params})
+        summary = result["publish"]["learning_case_summary"]
+        self.assertTrue(summary["available"])
+        self.assertEqual(summary["matured_cases"], 4)
+        self.assertEqual(summary["insufficient_cases"], 2)
+        self.assertEqual(result["coverage"]["u26_learning_library_total"], 10)
+        self.assertEqual(result["coverage"]["u26_learning_pending_cases"], 3)
+
     def test_latest_u19_verdict_uses_timestamp_not_file_order(self):
         history = {
             "u19_double_check": [

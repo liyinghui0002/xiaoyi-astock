@@ -53,6 +53,46 @@ class PublicPoolBoxesTests(unittest.TestCase):
             self.assertNotIn(key, safe["evidence"])
 
 
+    def test_learning_candidates_keep_review_evidence_but_drop_private_fields(self):
+        safe = pool.safe_public_payload({
+            "kind": "learning",
+            "learning_candidates": [{
+                "candidate_id": "u01_leader|leader|bull|v1|false_positive",
+                "candidate_type": "recommended_failure_pattern",
+                "strategy_id": "u01_leader", "case_category": "leader",
+                "market_stage": "bull", "rule_version": "v1",
+                "sample_count": 5, "error_count": 2, "counterexample_count": 3,
+                "validation_status": "candidate_only_pending_independent_review",
+                "approval_status": "not_approved", "strategy_change_applied": False,
+                "evidence_refs": [{"case_key": "case-a", "revision": 2,
+                                   "outcome_label": "fail", "ret_pct": -5.0}],
+                "counterexample_refs": [{"case_key": "case-b", "revision": 1,
+                                         "outcome_label": "success", "ret_pct": 8.0}],
+                "applicability_conditions": {
+                    "strategy_id": "u01_leader", "case_category": "leader",
+                    "market_stage": "bull", "rule_version": "v1",
+                },
+                "boundary_conditions": ["跌破关键平台"],
+                "data_quality_flags": ["stock_quality_metadata_missing",
+                                       "public_history_reconstruction_not_point_in_time"],
+                "secret": "must-not-publish",
+                "private_position": {"shares": 1000},
+            }],
+            "private_position": {"shares": 1000},
+        })
+        candidate = safe["learning_candidates"][0]
+        self.assertEqual(candidate["sample_count"], 5)
+        self.assertEqual(candidate["counterexample_count"], 3)
+        self.assertEqual(candidate["data_quality_flags"], [
+            "stock_quality_metadata_missing",
+            "public_history_reconstruction_not_point_in_time",
+        ])
+        self.assertEqual(candidate["evidence_refs"][0]["outcome_label"], "fail")
+        self.assertEqual(candidate["applicability_conditions"]["market_stage"], "bull")
+        self.assertNotIn("secret", candidate)
+        self.assertNotIn("private_position", candidate)
+        self.assertNotIn("private_position", safe)
+
     def test_public_fact_references_preserve_id_and_version_only(self):
         published = pool.public_boxes({"recommend": [{
             "symbol": "sh600000",
@@ -150,6 +190,35 @@ class PublicPoolBoxesTests(unittest.TestCase):
         self.assertEqual(safe["recommendation_scope"], "review_only")
         self.assertEqual(events, [latest])
 
+
+    def test_u26_case_summary_and_coverage_contract_fields_survive(self):
+        payload = pool.safe_public_payload({
+            "case_summaries": [{
+                "symbol": "sh600000", "name": "fixture",
+                "evidence": {
+                    "case_key": "u01_leader:sh600000:2026-01-01", "revision": 3,
+                    "strategy_id": "leader_v1", "current_status": "watch",
+                    "case_status": "matured", "first_entry_time": "09:35:00",
+                    "outcomes": {"60": {
+                        "status": "complete", "label": "success", "ret_pct": 12.0,
+                        "volume_change_pct": 22.0, "drawdown_method": "peak_to_trough",
+                        "additional_metrics_status": "ok", "private_payload": "must-drop",
+                    }},
+                },
+            }],
+            "matured_cases": 4, "insufficient_cases": 2, "missing_stock_fact": 1,
+            "unchanged_cases": 3, "pending_revisited": 5,
+        })
+        case = payload["case_summaries"][0]["evidence"]
+        self.assertEqual(case["revision"], 3)
+        self.assertEqual(case["outcomes"]["60"]["label"], "success")
+        self.assertEqual(case["outcomes"]["60"]["volume_change_pct"], 22.0)
+        self.assertEqual(payload["matured_cases"], 4)
+        self.assertEqual(payload["insufficient_cases"], 2)
+        self.assertEqual(payload["missing_stock_fact"], 1)
+        self.assertEqual(payload["unchanged_cases"], 3)
+        self.assertEqual(payload["pending_revisited"], 5)
+        self.assertNotIn("private_payload", json.dumps(payload))
 
     def test_recursive_summary_allowlist_drops_private_nested_objects(self):
         safe = pool.safe_public_payload({
