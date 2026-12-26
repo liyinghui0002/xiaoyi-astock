@@ -84,3 +84,13 @@ Issue #141指出的关键缺口仍按其依赖图处理：U13盘后独立资金�
 - 最终候选HEAD `eb6d68bd2726b00ad4703119cead32eab36164f7`；PR Run `51912261426` / Job `160500036528` SUCCESS，270 tests / OK；push Run `51912256089`亦SUCCESS。
 - **状态分层**：候选分支沙箱CI通过；PR仍Open、未合并；生产/真实行情未验证。该修复不改变生产cron、权限、Secret、策略、通知或U08边界。待PR合并进入main后，再将该工程缺陷按规则登记E编号并做自然环境回读。
 
+## 2026-12-26｜Issue #141续接最新回读（优先覆盖本文较早快照）
+
+- 当前main：`1b108351339ef4b52a1b93522eb598a95d9d11cc`；本轮重新回顾AGENTS、业务蓝图、ERRORS、跨仓库架构、部署说明和关键PR评论/patch/Actions。runtime-data分支未重新读取。
+- #121已把main三项文档检查点同步到候选分支；HEAD `2ab14869fd8c25ded14c29965e6753b74d615177`，compare ahead 3 / behind 0，PR差异仍仅日历脚本和测试；Run `51912762655` / Job `160501613067` SUCCESS，244 tests / OK。已补当前HEAD COMMENT review。
+- #125最终HEAD `b5a18a000c6e772e949d414a4fd8222f0715d98c`，双事件CI均270 tests / OK；路径穿越/非法日期/symlink逃逸修复已验证。PR仍Open。
+- #128当前HEAD `e14fc65801978b442c6c03e671993ade6e46d147`，250 tests / OK；#130当前PR HEAD `5d55f885d4b3406508ebb0dc6050149bac806be2`，代码/测试HEAD `5c213827a6c15a6f8092fcbd1c49b4da8df15d37`，244 tests / OK。严格#128→#130。
+- #139当前HEAD `757d9d65915dabce74f7d8e858c1cdf405af4032`，精确HEAD push/PR专项248 tests / OK；仍等待#125整合。#123当前HEAD `d3d36621df2dd67f6270981da15f6464d290ec00`，259 tests / OK，等待#139。
+- #124当前HEAD `089c38bda6654af25ef416fdcac27f366309101d`，256 tests / OK；新Review `6513026564`指出RSS item pubDate/updated未与as_of比较，需隔离未来发布时间并补回放测试。
+- #137当前HEAD `50b5919f5c2e3f7a78af2c045760e349df66d3be`，265 tests / OK；新Review `6513021214`指出按返回日K行数计算60日成熟度，未验证预期交易日连续性且重复日期静默覆盖，需修复后重测。#140当前HEAD `12894277e528a03fb2364c306a8cee1a237223e2`，双事件274 tests / OK，仍stacked等待#137。
+- 本轮未合并PR、未运行生产任务/自然schedule，未改cron/Secret/Runner权限/策略/通知/U08。候选CI通过不代表生产验收。
