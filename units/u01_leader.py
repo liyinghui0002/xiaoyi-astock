@@ -162,10 +162,8 @@ class U01Leader(UnitBase):
             "boxes": boxes,
             "coverage": coverage,
             "publish": {"kind": "leader", "main_lines": [b["name"] for b in lines],
-                        "recommend": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"],
-                                       "reason": i["reason"]} for i in rec],
-                        "candidate": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]}
-                                       for i in cand],
+                        "recommend": rec, "candidate": cand, "watch": watch,
+                        "pending": failed,
                         "fact_ref": fact_ref},
             "notes": {"main_lines": [b["name"] for b in lines], "pool": len(pool)},
         }

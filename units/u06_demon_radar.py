@@ -100,8 +100,8 @@ class U06DemonRadar(UnitBase):
         return {
             "status": "success", "boxes": boxes, "coverage": coverage,
             "publish": {"kind": "demon_radar",
-                        "recommend": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]} for i in rec],
-                        "candidate": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]} for i in cand],
+                        "recommend": rec, "candidate": cand, "watch": watch,
+                        "pending": pending,
                         "fact_ref": fact_ref},
             "notes": {"pre_filtered": len(pre)},
         }

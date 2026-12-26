@@ -111,8 +111,8 @@ class U04Ambush(UnitBase):
         return {
             "status": "success", "boxes": boxes, "coverage": coverage,
             "publish": {"kind": "ambush",
-                        "recommend": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]} for i in rec],
-                        "candidate": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]} for i in cand],
+                        "recommend": rec, "candidate": cand, "watch": watch,
+                        "pending": pending,
                         "fact_ref": fact_ref},
             "notes": {"pre_filtered": len(pre)},
         }
