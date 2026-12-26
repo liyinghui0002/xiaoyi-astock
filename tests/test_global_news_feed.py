@@ -63,8 +63,9 @@ class GlobalNewsFeedTests(unittest.TestCase):
                 "source_id": "fed_monetary", "source_name": "Federal Reserve",
                 "category": "monetary_policy", "unknown_secret": "must not pass",
             }],
-            "feed_statuses": [{"source_id": "fed_monetary", "status": "ok",
-                               "item_count": 1, "feed_error_type": "TimeoutError", "feed_url": "https://private.example/?token=secret", "error": "must not pass"}],
+            "feed_statuses": [{"source_id": "fed_monetary", "status": "temporal_filtered",
+                               "item_count": 0, "future_item_count": 2, "unknown_time_item_count": 1,
+                               "feed_error_type": "TimeoutError", "feed_url": "https://private.example/?token=secret", "error": "must not pass"}],
             "offhours_context": [{"collected_at": "2026-12-27 08:00:00",
                                   "market_trade_day": False, "global_news": []}],
             "unknown_secret": "must not pass", "note": {"link": "https://private.example", "url": "https://private.example", "error": "must not pass", "summary": "must not pass"},
@@ -76,6 +77,8 @@ class GlobalNewsFeedTests(unittest.TestCase):
         self.assertNotIn("error", payload["feed_statuses"][0])
         self.assertNotIn("feed_url", payload["feed_statuses"][0])
         self.assertEqual(payload["feed_statuses"][0]["feed_error_type"], "TimeoutError")
+        self.assertEqual(payload["feed_statuses"][0]["future_item_count"], 2)
+        self.assertEqual(payload["feed_statuses"][0]["unknown_time_item_count"], 1)
         self.assertEqual(payload["note"], {})
         self.assertIs(payload["offhours_context"][0]["market_trade_day"], False)
 
@@ -115,6 +118,7 @@ class GlobalNewsFeedTests(unittest.TestCase):
         <item><title>Already published</title><link>https://example.test/past</link><pubDate>Sat, 26 Dec 2026 08:00:00 +0800</pubDate></item>
         <item><title>Future release</title><link>https://example.test/future</link><pubDate>Sat, 26 Dec 2026 10:00:00 +0800</pubDate></item>
         <item><title>Unknown release</title><link>https://example.test/unknown</link><pubDate>not-a-date</pubDate></item>
+        <item><title>Timezone-less release</title><link>https://example.test/no-timezone</link><pubDate>2026-12-26T08:30:00</pubDate></item>
         <item><title>Missing release</title><link>https://example.test/missing</link></item>
         </channel></rss>"""
         with patch.object(sources, "GLOBAL_NEWS_FEEDS", feeds), \
@@ -124,7 +128,7 @@ class GlobalNewsFeedTests(unittest.TestCase):
         self.assertEqual(statuses[0]["status"], "ok")
         self.assertEqual(statuses[0]["item_count"], 1)
         self.assertEqual(statuses[0]["future_item_count"], 1)
-        self.assertEqual(statuses[0]["unknown_time_item_count"], 2)
+        self.assertEqual(statuses[0]["unknown_time_item_count"], 3)
 
     def test_future_rss_item_is_filtered_even_when_replay_feed_was_available(self):
         from core.replay import ReplayContext

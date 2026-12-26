@@ -80,7 +80,7 @@ def _rss_link(node: ET.Element) -> str:
 _SHANGHAI = timezone(timedelta(hours=8))
 
 
-def _news_datetime(value: Any) -> datetime | None:
+def _news_datetime(value: Any, *, allow_naive: bool = False) -> datetime | None:
     """Parse RSS RFC2822 / Atom ISO timestamps; date-only means end-of-day Shanghai."""
     raw = str(value or "").strip()
     if not raw:
@@ -100,6 +100,8 @@ def _news_datetime(value: Any) -> datetime | None:
     if parsed is None:
         return None
     if parsed.tzinfo is None:
+        if not allow_naive:
+            return None
         parsed = parsed.replace(tzinfo=_SHANGHAI)
     return parsed.astimezone(_SHANGHAI)
 
@@ -113,7 +115,7 @@ def global_news(
     feed availability: a reachable feed does not make a future-dated item knowable.
     """
     limit = max(1, min(int(limit_per_feed), 20))
-    cutoff = _news_datetime(as_of) if as_of is not None else None
+    cutoff = _news_datetime(as_of, allow_naive=True) if as_of is not None else None
     if as_of is not None and cutoff is None:
         raise ValueError("as_of must be a valid ISO date or timestamp")
     items: list[dict[str, Any]] = []
