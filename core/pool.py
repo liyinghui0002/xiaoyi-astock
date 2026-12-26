@@ -195,16 +195,16 @@ _PUBLIC_PAYLOAD_FIELDS = {
     "best_unit", "months", "accumulating", "upgrade_ideas", "new_cases", "verified",
     "library_total", "units", "brief_file", "source_sections", "early_watch",
     "matured_cases", "insufficient_cases", "missing_stock_fact", "unchanged_cases", "pending_revisited",
-    "learning_case_summary", "case_source",
+    "learning_case_summary", "case_source", "global_news", "feed_statuses",
     "broad_queue_pending", "note", "units_published", "performance_by_month", "u19_monthly",
 }
 _PUBLIC_NESTED_FIELDS = {
     "unit_id", "unit", "unit_role", "role", "name", "symbol", "score", "reason",
     "evidence", "source_ids", "source_timestamp", "pick_date", "risks", "invalid_conditions",
     "discovery_path", "recommendation_scope", "kind", "data_date", "collected_at",
-    "published_at", "fact_date", "run_id", "rule_version", "status", "source", "source_name", "section", "title", "count", "total", "market_state", "market_phase", "is_trade_day",
+    "published_at", "fact_date", "run_id", "rule_version", "status", "source", "source_name", "section", "title", "count", "total", "market_state", "market_phase", "is_trade_day", "market_trade_day",
     "quality_status", "market_count_reported", "reconciliation_gap", "missing_sources",
-    "pages_fail", "error_count", "market_stage", "market_regime", "sector_index_symbol",
+    "pages_fail", "error_count", "future_item_count", "unknown_time_item_count", "market_stage", "market_regime", "sector_index_symbol",
     "sector_benchmark_symbol", "main_lines", "emotion_phase", "breadth", "top_boards",
     "change_pct", "board", "leader_symbol", "category", "event_type", "date", "impact",
     "mention_count", "trend", "flags", "risk_score", "target_date", "run_mode",
@@ -240,13 +240,12 @@ _PUBLIC_NESTED_FIELDS = {
     "sample_count", "success_count", "fail_count", "counterexample_count", "error_rate",
     "min_sample_size", "recurrence_min_count", "evidence_refs", "counterexample_refs",
     "applicability_conditions", "scope_completeness", "validation_status", "approval_status",
-    "strategy_change_applied", "research_only", "counterexample_count",
-    "case_category", "rumor_status", "leader_supplement_pair", "drawdown_method",
-    "volume_change_pct", "amount_change_pct", "turnover_change_pct",
-    "additional_metrics_status", "break_below_pick_low", "base_close", "target_close",
-    "index_ret_pct", "relative_index_ret_pct", "sector_ret_pct", "relative_sector_ret_pct",
-    "matured_cases", "insufficient_cases", "missing_stock_fact", "unchanged_cases",
-    "pending_revisited", "case_summaries_count", "available", "case_source",
+    "strategy_change_applied", "research_only", "case_category", "rumor_status",
+    "leader_supplement_pair", "drawdown_method", "volume_change_pct", "amount_change_pct",
+    "turnover_change_pct", "additional_metrics_status", "break_below_pick_low", "base_close",
+    "target_close", "index_ret_pct", "relative_index_ret_pct", "sector_ret_pct",
+    "relative_sector_ret_pct", "matured_cases", "insufficient_cases", "missing_stock_fact",
+    "unchanged_cases", "pending_revisited", "case_summaries_count", "available", "case_source", "global_news", "feed_statuses",
 }
 _PUBLIC_NESTED_FIELDS.update(_PUBLIC_ITEM_FIELDS | _PUBLIC_EVIDENCE_FIELDS |
                              _PUBLIC_FACT_REF_FIELDS | _PUBLIC_KLINE_FIELDS)
@@ -256,6 +255,13 @@ _PUBLIC_NESTED_FIELDS.update({
     "public_history_reconstruction", "source_kind", "window", "inflow", "outflow",
     "net_inflow", "volume", "turnover_rate", "market_cap_yi", "price_change_pct",
 })
+_PUBLIC_GLOBAL_NEWS_FIELDS = {
+    "title", "link", "summary", "published_at", "source_id", "source_name", "category",
+}
+_PUBLIC_FEED_STATUS_FIELDS = {
+    "source_id", "source_name", "category", "status", "item_count", "feed_error_type",
+    "future_item_count", "unknown_time_item_count",
+}
 _PUBLIC_DYNAMIC_MAP_FIELDS = {
     "facts", "version_sample_counts", "records_per_month", "box_counts", "flow_windows",
     "outcomes", "horizons", "ranking_by_horizon", "horizon_complete_cases",
@@ -282,6 +288,10 @@ def _safe_public_tree(value: Any, *, parent_key: str = "", depth: int = 0):
     if depth > 6:
         return _DROP
     if isinstance(value, dict):
+        if parent_key == "global_news":
+            return _safe_nested(value, _PUBLIC_GLOBAL_NEWS_FIELDS)
+        if parent_key == "feed_statuses":
+            return _safe_nested(value, _PUBLIC_FEED_STATUS_FIELDS)
         out = {}
         for key, item in list(value.items())[:100]:
             if not isinstance(key, str) or len(key) > 80:

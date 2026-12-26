@@ -2,6 +2,7 @@ import unittest
 from unittest.mock import patch
 
 from ci import run_group
+from core.httputil import FetchError
 from units.u15_global_review import U15GlobalReview
 
 
@@ -20,6 +21,13 @@ _SAMPLE = [{
     "price": 48000, "chg_pct": 0.5, "open": 47900, "high": 48100,
     "low": 47800, "time": "2026-12-25 16:00:00",
 }]
+_NEWS = [{
+    "title": "Fed monetary policy update", "link": "https://www.federalreserve.gov/example",
+    "summary": "Official policy update", "published_at": "Fri, 25 Dec 2026 14:00:00 GMT",
+    "source_id": "fed_monetary", "source_name": "Federal Reserve",
+    "category": "monetary_policy", "guid": "fed-1",
+}]
+_NEWS_STATUS = [{"source_id": "fed_monetary", "status": "ok", "items": 1}]
 
 
 class TestWeekendGlobalCollection(unittest.TestCase):
@@ -64,28 +72,66 @@ class TestWeekendGlobalCollection(unittest.TestCase):
         context = {"trade_day": False, "trade_day_status": False,
                    "now": "2026-12-27T08:00:00+08:00"}
         with patch("units.u15_global_review.sources.gb_global", return_value=_SAMPLE), \
+             patch("units.u15_global_review.sources.global_news", return_value=(_NEWS, _NEWS_STATUS)), \
              patch("units.u15_global_review.market_context", return_value=context), \
              patch("units.u15_global_review.now_iso", return_value="2026-12-27 08:00:00"):
             result = unit.analyze({"params": {"strong_up": 1.0, "strong_down": -1.0}})
         self.assertEqual(len(unit.store.value), 1)
         self.assertIs(unit.store.value[0]["market_trade_day"], False)
+        self.assertEqual(unit.store.value[0]["global_news"], _NEWS)
+        self.assertEqual(result["publish"]["global_news"], _NEWS)
         self.assertEqual(result["coverage"]["offhours_context_saved"], 1)
         self.assertEqual(result["coverage"]["offhours_context_published"], 0)
         self.assertEqual(result["publish"]["offhours_context"], [])
+        self.assertEqual(result["publish"]["global_news"], _NEWS)
+
+
+    def test_global_news_survives_overseas_index_source_failure(self):
+        unit = U15GlobalReview.__new__(U15GlobalReview)
+        unit.store = _MemoryStore()
+        context = {"trade_day": False, "trade_day_status": False,
+                   "now": "2026-12-27T08:00:00+08:00"}
+        with patch("units.u15_global_review.sources.gb_global", side_effect=FetchError("index offline")), \
+             patch("units.u15_global_review.sources.global_news", return_value=(_NEWS, _NEWS_STATUS)), \
+             patch("units.u15_global_review.market_context", return_value=context), \
+             patch("units.u15_global_review.now_iso", return_value="2026-12-27 08:00:00"):
+            result = unit.analyze({"params": {"strong_up": 1.0, "strong_down": -1.0}})
+        self.assertEqual(result["status"], "partial")
+        self.assertEqual(result["publish"]["global_news"], _NEWS)
+        self.assertEqual(unit.store.value[0]["global_news"], _NEWS)
+        self.assertEqual(result["coverage"]["index_fetch"], "failed")
 
     def test_next_trade_day_publishes_saved_weekend_context(self):
         unit = U15GlobalReview.__new__(U15GlobalReview)
         saved = [{"collected_at": "2026-12-27 08:00:00", "market_trade_day": False,
-                  "indices": [{"name": "道琼斯", "chg_pct": 0.5}]}]
+                  "indices": [{"name": "道琼斯", "chg_pct": 0.5}], "global_news": _NEWS}]
         unit.store = _MemoryStore(saved)
         context = {"trade_day": True, "trade_day_status": True,
                    "now": "2026-12-28T08:40:00+08:00"}
         with patch("units.u15_global_review.sources.gb_global", return_value=_SAMPLE), \
+             patch("units.u15_global_review.sources.global_news", return_value=([], [])), \
              patch("units.u15_global_review.market_context", return_value=context), \
              patch("units.u15_global_review.now_iso", return_value="2026-12-28 08:40:00"):
             result = unit.analyze({"params": {"strong_up": 1.0, "strong_down": -1.0}})
         self.assertEqual(result["publish"]["offhours_context"], saved)
+        self.assertEqual(result["publish"]["offhours_context"][0]["global_news"], _NEWS)
         self.assertEqual(unit.store.value, saved)
+        self.assertEqual(result["coverage"]["offhours_context_published"], 1)
+
+    def test_saved_offhours_context_counts_as_data_when_current_sources_are_empty(self):
+        unit = U15GlobalReview.__new__(U15GlobalReview)
+        saved = [{"collected_at": "2026-12-27 08:00:00", "market_trade_day": False,
+                  "indices": [{"name": "道琼斯", "chg_pct": 0.5}], "global_news": _NEWS}]
+        unit.store = _MemoryStore(saved)
+        context = {"trade_day": True, "trade_day_status": True,
+                   "now": "2026-12-28T08:40:00+08:00"}
+        with patch("units.u15_global_review.sources.gb_global", return_value=[]), \
+             patch("units.u15_global_review.sources.global_news", return_value=([], [])), \
+             patch("units.u15_global_review.market_context", return_value=context), \
+             patch("units.u15_global_review.now_iso", return_value="2026-12-28 08:40:00"):
+            result = unit.analyze({"params": {"strong_up": 1.0, "strong_down": -1.0}})
+        self.assertEqual(result["status"], "partial")
+        self.assertEqual(result["publish"]["offhours_context"], saved)
         self.assertEqual(result["coverage"]["offhours_context_published"], 1)
 
     def test_old_offhours_context_is_not_republished_on_later_trade_day(self):
@@ -96,6 +142,7 @@ class TestWeekendGlobalCollection(unittest.TestCase):
         context = {"trade_day": True, "trade_day_status": True,
                    "now": "2026-12-29T08:40:00+08:00"}
         with patch("units.u15_global_review.sources.gb_global", return_value=_SAMPLE), \
+             patch("units.u15_global_review.sources.global_news", return_value=([], [])), \
              patch("units.u15_global_review.market_context", return_value=context), \
              patch("units.u15_global_review.now_iso", return_value="2026-12-29 08:40:00"):
             result = unit.analyze({"params": {"strong_up": 1.0, "strong_down": -1.0}})
@@ -108,6 +155,7 @@ class TestWeekendGlobalCollection(unittest.TestCase):
         context = {"trade_day": False, "trade_day_status": None,
                    "now": "2027-01-05T08:00:00+08:00"}
         with patch("units.u15_global_review.sources.gb_global", return_value=_SAMPLE), \
+             patch("units.u15_global_review.sources.global_news", return_value=(_NEWS, _NEWS_STATUS)), \
              patch("units.u15_global_review.market_context", return_value=context), \
              patch("units.u15_global_review.now_iso", return_value="2027-01-05 08:00:00"):
             result = unit.analyze({"params": {"strong_up": 1.0, "strong_down": -1.0}})
@@ -115,6 +163,7 @@ class TestWeekendGlobalCollection(unittest.TestCase):
         self.assertIsNone(result["coverage"]["market_trade_day"])
         self.assertEqual(result["coverage"]["offhours_context_saved"], 0)
         self.assertEqual(result["publish"]["offhours_context"], [])
+        self.assertEqual(result["publish"]["global_news"], _NEWS)
 
 
 if __name__ == "__main__":

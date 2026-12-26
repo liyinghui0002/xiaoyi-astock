@@ -78,6 +78,22 @@ class RunGroupLineageTests(unittest.TestCase):
         self.assertEqual(receipts[0]["cleanup_error_type"], "RuntimeError")
         self.assertEqual(receipts[0]["cleanup_error"], "RuntimeError: cleanup fixture")
 
+    def test_run_units_keeps_write_lineage_counters(self):
+        class WriteLineageUnit(_DummyUnit):
+            def run(self):
+                return {
+                    "unit_id": "u_test_lineage", "status": "success",
+                    "facts_written": [{"fact_id": "market_all:2026-12-22:test",
+                                       "fact_version": "b" * 64, "kind": "market_all"}],
+                    "facts_written_count": 1, "events_written": 4, "outputs_published": 1,
+                }
+        with patch.dict(run_group.UNITS, {"u_test_lineage": WriteLineageUnit}):
+            receipts = run_group.run_units(["u_test_lineage"], "test", False)
+        self.assertEqual(receipts[0]["facts_written_count"], 1)
+        self.assertEqual(receipts[0]["events_written"], 4)
+        self.assertEqual(receipts[0]["outputs_published"], 1)
+        self.assertEqual(receipts[0]["facts_written"][0]["fact_version"], "b" * 64)
+
     def test_run_units_keeps_consumed_fact_references(self):
         with patch.dict(run_group.UNITS, {"u_test_lineage": _DummyUnit}):
             receipts = run_group.run_units(["u_test_lineage"], "test", False)
