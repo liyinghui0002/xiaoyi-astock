@@ -1252,3 +1252,9 @@
 ## 2026-12-26｜PR #125 push触发分支过滤修复（E-143）
 - 发现PR真实head分支与test-pre-layout.yml的push.branches名称不一致；pull_request CI能跑，但push事件过滤器不命中。
 - 已改为实际head.ref并新增workflow契约测试。ERRORS E-143、AGENTS、自学习和PROGRESS同步；修复后精确HEAD CI待回执。之前Run 51865010642仅适用于修复前HEAD，不继承。
+
+
+## 2026-12-26｜Watchdog U14来源时间解析与未来数据保护（E-144）
+- 发现旧逻辑仅比对source_timestamp前10位日期，未解析完整时间，可能把格式损坏或同日未来时间当作fresh。
+- 已改为完整datetime解析、统一转换Asia/Shanghai、要求source日期同日且不晚于当前时间；无偏移的供应商本地完整时间按上海时区解释。新增三类回归。
+- ERRORS E-144、AGENTS、自学习已同步。最终HEAD CI待回执；此前Run 51865010642只适用于E-144前HEAD。
