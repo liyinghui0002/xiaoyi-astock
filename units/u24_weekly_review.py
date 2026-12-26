@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from datetime import date
+import math
 from typing import Any
 
 from core import facts, pool
@@ -22,27 +24,50 @@ def _published_boxes(payload: dict[str, Any]) -> dict[str, list]:
     return payload.get("public_boxes") or payload
 
 
+def _valid_day(value: Any) -> str | None:
+    if not isinstance(value, str):
+        return None
+    raw = value.strip()
+    try:
+        parsed = date.fromisoformat(raw)
+    except ValueError:
+        return None
+    return parsed.isoformat() if raw == parsed.isoformat() else None
+
+
 def _valid_bars(fact: dict | None) -> list[dict[str, Any]]:
-    if not fact:
+    if not isinstance(fact, dict):
         return []
-    as_of = str(fact.get("data_date") or "")[:10]
+    as_of = _valid_day(fact.get("data_date"))
     payload = fact.get("payload")
-    if not isinstance(payload, list):
+    if not as_of or not isinstance(payload, list):
         return []
-    out = []
+    by_day: dict[str, dict[str, Any]] = {}
     for row in payload:
         if not isinstance(row, dict):
             continue
-        day = str(row.get("day") or "")[:10]
+        day = _valid_day(row.get("day"))
+        if not day or day > as_of:
+            continue
         try:
             close, low, high = float(row.get("close")), float(row.get("low")), float(row.get("high"))
         except (TypeError, ValueError):
             continue
-        if len(day) != 10 or (as_of and day > as_of) or close <= 0 or low <= 0 or high <= 0:
+        if not all(math.isfinite(value) and value > 0 for value in (close, low, high)):
             continue
-        out.append({**row, "day": day, "close": close, "low": low, "high": high})
-    return sorted({row["day"]: row for row in out}.values(), key=lambda row: row["day"])
-
+        if high < low or not low <= close <= high:
+            continue
+        clean = {**row, "day": day, "close": close, "low": low, "high": high}
+        if row.get("open") is not None:
+            try:
+                open_price = float(row.get("open"))
+            except (TypeError, ValueError):
+                continue
+            if not math.isfinite(open_price) or open_price <= 0 or not low <= open_price <= high:
+                continue
+            clean["open"] = open_price
+        by_day[day] = clean
+    return [by_day[key] for key in sorted(by_day)]
 
 def _ret(bars: list[dict[str, Any]], pick_date: str, target_date: str):
     by_day = {row["day"]: row for row in bars}
@@ -131,8 +156,20 @@ def _latest_u26_case_picks(history: list[dict[str, Any]]) -> list[dict[str, Any]
                 continue
             evidence = item.get("evidence") if isinstance(item.get("evidence"), dict) else item
             key = str(evidence.get("case_key") or evidence.get("key") or "").strip()
-            outcomes = evidence.get("outcomes") or item.get("outcomes")
-            if not key or not isinstance(outcomes, dict):
+            outcomes = evidence.get("outcomes")
+            if not isinstance(outcomes, dict):
+                outcomes = item.get("outcomes")
+            if not isinstance(outcomes, dict):
+                continue
+            outcomes = {
+                str(horizon): outcome for horizon, outcome in outcomes.items()
+                if str(horizon) in {"3", "5", "10", "20", "60"} and isinstance(outcome, dict)
+            }
+            raw_pick_date = evidence.get("pick_date")
+            if raw_pick_date in (None, ""):
+                raw_pick_date = record.get("data_date")
+            pick_date = _valid_day(raw_pick_date)
+            if not key or not pick_date or not outcomes:
                 continue
             try:
                 revision = int(evidence.get("revision") or 0)
@@ -141,14 +178,16 @@ def _latest_u26_case_picks(history: list[dict[str, Any]]) -> list[dict[str, Any]
             symbol = str(item.get("symbol") or evidence.get("symbol") or "").strip()
             if not symbol:
                 continue
+            raw_boxes = evidence.get("source_boxes")
+            source_boxes = sorted({str(value) for value in raw_boxes if value}) if isinstance(raw_boxes, (list, tuple)) else []
             pick = {
                 "key": key, "symbol": symbol, "name": item.get("name") or evidence.get("name") or "",
                 "unit": evidence.get("unit") or evidence.get("unit_id") or "UNKNOWN",
                 "unit_role": evidence.get("unit_role") or "UNKNOWN",
                 "strategy_id": evidence.get("strategy_id") or "UNKNOWN",
-                "pick_date": str(evidence.get("pick_date") or record.get("data_date") or "")[:10],
+                "pick_date": pick_date,
                 "rule_version": evidence.get("rule_version") or record.get("rule_version") or "UNKNOWN",
-                "source_boxes": sorted({str(x) for x in evidence.get("source_boxes") or [] if x}),
+                "source_boxes": source_boxes,
                 "case_status": evidence.get("case_status") or "UNKNOWN",
                 "market_stage": evidence.get("market_stage") or "UNKNOWN",
                 "current_status": evidence.get("current_status") or "UNKNOWN",
