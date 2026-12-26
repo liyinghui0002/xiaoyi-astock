@@ -81,7 +81,7 @@ def aggregate_fund_flow_windows(
         if collected < published:
             rejected["invalid_timestamp_order"] += 1
             continue
-        if day > cutoff.date().isoformat():
+        if day > cutoff.astimezone(SHANGHAI).date().isoformat():
             rejected["future_data_date"] += 1
             continue
         if published > cutoff:
