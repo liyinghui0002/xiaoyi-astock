@@ -23,3 +23,8 @@
 - 本次不配置QQ SMTP、PushPlus、微信公众号凭据，不触发真实网络发送，不改收件人范围或生产通知策略。
 - 不改生产Cron、Secret、Runner权限、真实通知开关、U08私有数据、策略阈值或交易行为。
 - 真实渠道送达、设备通知、自然盘中触发和生产worker运行仍未验证。
+
+
+## Validation repair note
+
+- Initial combined-PR test run exposed a test-fixture NameError because the new CLI guard tests used os.environ without importing os at module scope. Added the explicit module import; no production notification code or provider behavior changed. Exact final HEAD CI must re-run before merge.
