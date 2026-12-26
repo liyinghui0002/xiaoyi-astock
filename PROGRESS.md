@@ -1,19 +1,30 @@
-## 2026-12-27｜最新远端回读检查点（本节优先；下方旧表为历史快照）
+## 2026-12-27｜最新mainline远端回读检查点（本节优先；下方旧表均为历史快照）
 
-- 当前main：`99fb1e8ad038d585e1ba9ccb47ca3b3b6771a595`。
-- 已合并：#128（`4e66349ac0c872be1ec022d684627e5ccd5ac2ff`）、#130（`e197ce9ed6703a9431d9f82a509090d68649aec8`）、#147（`16c668066950ef7eb55cecb8a79d75e880976dc7`）、#148（`99fb1e8ad038d585e1ba9ccb47ca3b3b6771a595`）。
-  - #147承接#121日历公告监测脚本入口修复，精确HEAD `93e4d87155fb0eeab2fc9b2f9167e01e4e683c6c`，PR Run `52014205583` / Job `160823352851` SUCCESS。
-  - #148承接#129 U14严格来源时间校验与ticktime诊断，精确HEAD `142b9af035a9e4c2a207e17674ec1d0fa619eb20`，PR Run `52014352831` / Job `160823819481` SUCCESS；源码Blob `dc57a9244a355556c45edb0eba67952af58b310d`、测试Blob `f31c1b8331a5bddf1641b96017379c6e7a2dd2e8`已回读一致。#121/#129均已关闭为superseded，未合并。
-- 当前待整合候选：
-  - #125：Watchdog回执核验修复，HEAD `2317003472f9877dfdb0d9095f1d5d142510c65c`，base仍为旧main `1b108351339ef4b52a1b93522eb598a95d9d11cc`；必须刷新到当前main并精确HEAD重测。#139堆叠在#125，#123堆叠在#139，按顺序整合，不跳级。
-  - #131：U13行业/概念资金源适配器隔离候选；HEAD `5673417ff37a13b9e0a0a501b648f03305e87590`，PR Run `52011289685` SUCCESS；仅作隔离研究/手动探测，来源可用时间UNKNOWN、金额分类为估算，不接入生产评分。
-  - #144：U14市场广度/分钟线适配器，HEAD `57c8201b77643910a92eb11f7c6d48e7aaaa7771`，PR Run `52013434278` SUCCESS；分钟源日期、source_available_at及量额单位UNKNOWN，不能进入ASOF_READY或生产评分，保持Draft。
-  - #137→#140：U26学习成熟度与U23–U25消费链；候选仍Open/Draft，须重新核对当前main和精确HEAD CI后再整合。
-  - #132：本PR当前HEAD以GitHub实时PR元数据为准；上一检查点HEAD `3d7788e757a13e944b12c9ac95e3bb914f7f6152` 的PR Run `52013507925` SUCCESS（243 tests）。本轮再次更新PROGRESS后必须以新HEAD重新核验CI。此前与旧main比较ahead25/behind59，净差异仅PROGRESS和本任务学习记录；当前main已继续前进，合并前重新compare。
-  - #136：文档责任为ERRORS/blueprint/D1-D9，不改PROGRESS；当前HEAD `a97702580b4f48e5111832961fd4f1cf822bfda7`，base为#132分支。须在#132最新基线后复核，不得与#132争写共享文件。
-- **写入责任**：#132独占PROGRESS；#136负责ERRORS/blueprint/D1-D9；#133/#143通知候选继续default-off、mock-only，不配置Secret、不启用真实发送。
-- **验收分层**：以上CI均为沙箱/公共Runner候选验证；不等于生产自然schedule、真实行情源、自然盘中、真实通知或实盘验收。runtime-data本轮未重新读取，不写成最新生产回执。
-- **安全边界**：未改生产cron、Secret、Runner权限、策略阈值、真实通知、U08私有数据或交易行为。只提示、不下单；单元独立、失败隔离；G1–G4只读观测，不新增中央门禁。
+- 当前main：`6ccf517b5cd7c51df482fc230f64e232b0375091`。
+- 已合并并回读：
+  - #128 U13交易日窗口/来源日期隔离：`4e66349ac0c872be1ec022d684627e5ccd5ac2ff`。
+  - #130 U13盘后资金历史采集修复：`e197ce9ed6703a9431d9f82a509090d68649aec8`。
+  - #147日历公告监测脚本直接入口修复：`16c668066950ef7eb55cecb8a79d75e880976dc7`。
+  - #148 U14严格来源时间校验/ticktime诊断：`99fb1e8ad038d585e1ba9ccb47ca3b3b6771a595`。
+  - #149 Watchdog回执隔离、POOL_TEST恢复安全与afterhours依赖校正：`f47bc732c1a2f9c1741e487d8ae4fcb4265c6cf7`；331 tests / OK，manifest 28 units、0 errors、19 warnings。
+  - #150事实写入血缘、净化引用与严格时间戳：`2f78f1a9032815435ffdff7f97f51678b8508f1d`；337 tests / OK。
+  - #151同秒事实快照不可变写入：`1c00a897545a7540d65ad7ecf477f0510f216639`；338 tests / OK。
+  - #152 G3/G4只读治理观测器：`6ccf517b5cd7c51df482fc230f64e232b0375091`；359 tests / OK，manifest 28 units、0 errors、19 warnings。
+- 已关闭为superseded（未合并，功能已由当前mainline替代）：#121、#125、#129、#139、#142、#123。原分支保留供依赖迁移/历史追溯，不再作为mainline合并入口。
+- 当前仍开放的主要候选及边界：
+  - #132：本PR为PROGRESS与全框架回执文档唯一责任分支；当前HEAD以GitHub实时PR元数据为准。更新前HEAD `22d4abf17799a98417f3f9141a28045e50a0767c` 的PR Run `52015498048` SUCCESS；本次再次同步后必须对新HEAD重跑CI。与当前main的净差异仅PROGRESS和本学习记录，旧下方表格是历史记录，不代表实时状态。
+  - #136：ERRORS/blueprint/D1-D9文档责任，不改PROGRESS；当前HEAD `030ef56a8a3b91061b7a79ae580cdf0f17d2487e`，base仍指向#132旧HEAD `a5cab7cfe6512d2be2db23cc0403a79f66eb93e5`。待#132合并后刷新base并对新HEAD复核/测试。
+  - #131：U13行业/概念资金源适配器，保持隔离研究/手动探测；来源可用时间UNKNOWN、金额分类估算，不接生产评分。需基于当前main干净整合并重测。
+  - #144：U14市场广度/分钟线适配器；分钟源日期、source_available_at和量额单位UNKNOWN，不能进入ASOF_READY或生产评分，保持Draft。
+  - #145/#146：Qlib历史档案与BaoStock证券状态/复权API资格研究；未完成PIT、权限和数据口径核验前不接生产。
+  - #124：U15周末全球宏观新闻采集；原base为已关闭的#123分支，需只重放U15自身增量到当前main，不携带旧治理父线。
+  - #133→#143：U27通知outbox与并发锁；继续default-off、mock-only，不配置Secret、不启用真实发送。
+  - #137→#140：U26案例成熟度与U23–U25消费链；先核对是否与#138重复，再按依赖整合。
+  - #111：15:45 afterhours fallback候选，需与#149当前Watchdog完成契约去重；不得直接叠加重复调度。
+  - #126：启动自检文档候选；需核对是否已有权威入口，避免只增加孤立手册。
+- **共享文件责任**：#132独占PROGRESS；#136负责ERRORS/blueprint/D1-D9；共享文件不得并行覆盖。
+- **验收分层**：以上测试为沙箱/公共Runner候选验证，不等于生产自然schedule、真实行情源、自然盘中、真实GitHub API周度回执或实盘验收。runtime-data本轮未重新读取，不写成最新生产回执。
+- **安全边界**：未改生产cron、Secret、Runner权限、真实通知、策略阈值、U08私有数据或交易行为。只提示、不下单；单元独立、失败局部隔离；G1–G4只读观测，不新增中央门禁。
 
 # 小艺选股做T · 进度一览表（实时更新）
 
