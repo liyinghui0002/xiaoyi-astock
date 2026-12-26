@@ -61,6 +61,34 @@ class U25MonthlyReviewTests(unittest.TestCase):
         self.assertEqual(result["coverage"]["insufficient_cases"], 1)
         self.assertEqual(result["coverage"]["pending_cases"], 0)
 
+    def test_monthly_consumes_latest_u26_learning_candidates_without_approving_them(self):
+        candidate_v1 = {
+            "candidate_id": "u01_leader|leader|bull|v1|false_positive",
+            "candidate_type": "recommended_failure_pattern",
+            "sample_count": 5, "error_count": 2,
+            "validation_status": "candidate_only_pending_independent_review",
+            "approval_status": "not_approved", "strategy_change_applied": False,
+        }
+        candidate_v2 = {**candidate_v1, "sample_count": 7, "error_count": 3}
+        history = {
+            "u26_learning": [
+                record("2026-03-01", {"learning_candidates": [candidate_v2]},
+                       published_at="2026-03-01T18:00:00+08:00"),
+                record("2026-03-01", {"learning_candidates": [candidate_v1]},
+                       published_at="2026-03-01T17:00:00+08:00"),
+            ],
+        }
+        with patch("units.u25_monthly_review.pool.read_output_history",
+                   side_effect=lambda uid, mode="normal": history.get(uid, [])):
+            result = self.unit.analyze({"params": self.unit.params})
+        self.assertEqual(result["coverage"]["learning_candidate_count"], 1)
+        self.assertEqual(result["coverage"]["learning_candidates_pending_review"], 1)
+        self.assertEqual(result["coverage"]["learning_candidates_not_approved"], 1)
+        candidate = result["publish"]["learning_candidates"][0]
+        self.assertEqual(candidate["sample_count"], 7)
+        self.assertFalse(candidate["strategy_change_applied"])
+        self.assertEqual(result["publish"]["learning_candidate_summary"]["total"], 1)
+
     def test_monthly_versions_u19_and_u24_mature_outcomes_are_aggregated(self):
         history = {
             "u01_leader": [

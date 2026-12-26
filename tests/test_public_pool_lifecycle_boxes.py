@@ -53,6 +53,40 @@ class PublicPoolBoxesTests(unittest.TestCase):
             self.assertNotIn(key, safe["evidence"])
 
 
+    def test_learning_candidates_keep_review_evidence_but_drop_private_fields(self):
+        safe = pool.safe_public_payload({
+            "kind": "learning",
+            "learning_candidates": [{
+                "candidate_id": "u01_leader|leader|bull|v1|false_positive",
+                "candidate_type": "recommended_failure_pattern",
+                "strategy_id": "u01_leader", "case_category": "leader",
+                "market_stage": "bull", "rule_version": "v1",
+                "sample_count": 5, "error_count": 2, "counterexample_count": 3,
+                "validation_status": "candidate_only_pending_independent_review",
+                "approval_status": "not_approved", "strategy_change_applied": False,
+                "evidence_refs": [{"case_key": "case-a", "revision": 2,
+                                   "outcome_label": "fail", "ret_pct": -5.0}],
+                "counterexample_refs": [{"case_key": "case-b", "revision": 1,
+                                         "outcome_label": "success", "ret_pct": 8.0}],
+                "applicability_conditions": {
+                    "strategy_id": "u01_leader", "case_category": "leader",
+                    "market_stage": "bull", "rule_version": "v1",
+                },
+                "boundary_conditions": ["跌破关键平台"],
+                "secret": "must-not-publish",
+                "private_position": {"shares": 1000},
+            }],
+            "private_position": {"shares": 1000},
+        })
+        candidate = safe["learning_candidates"][0]
+        self.assertEqual(candidate["sample_count"], 5)
+        self.assertEqual(candidate["counterexample_count"], 3)
+        self.assertEqual(candidate["evidence_refs"][0]["outcome_label"], "fail")
+        self.assertEqual(candidate["applicability_conditions"]["market_stage"], "bull")
+        self.assertNotIn("secret", candidate)
+        self.assertNotIn("private_position", candidate)
+        self.assertNotIn("private_position", safe)
+
     def test_public_fact_references_preserve_id_and_version_only(self):
         published = pool.public_boxes({"recommend": [{
             "symbol": "sh600000",

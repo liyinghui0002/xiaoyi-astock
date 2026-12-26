@@ -90,6 +90,43 @@ class U25MonthlyReview(UnitBase):
                 if old is None or revision > old_revision or (revision == old_revision and published_at >= old[0]):
                     latest_cases[key] = (published_at, case)
 
+        # U26 owns the canonical append-only learning ledger. U25 consumes its
+        # review-only candidates; it does not rebuild or approve strategy changes.
+        latest_learning_candidates: dict[str, tuple[str, dict[str, Any]]] = {}
+        for record in pool.read_output_history("u26_learning", mode=self.mode):
+            published_at = str(record.get("published_at") or "")
+            payload = record.get("payload") or {}
+            if not isinstance(payload, dict):
+                continue
+            for candidate in payload.get("learning_candidates") or []:
+                if not isinstance(candidate, dict):
+                    continue
+                candidate_id = candidate.get("candidate_id")
+                if not candidate_id:
+                    continue
+                old = latest_learning_candidates.get(str(candidate_id))
+                if old is None or published_at >= old[0]:
+                    latest_learning_candidates[str(candidate_id)] = (published_at, candidate)
+        learning_candidates = [
+            value[1] for _, value in sorted(latest_learning_candidates.items())
+        ]
+        candidate_type_counts = Counter(
+            str(candidate.get("candidate_type") or "UNKNOWN")
+            for candidate in learning_candidates
+        )
+        learning_candidate_summary = {
+            "total": len(learning_candidates),
+            "pending_review": sum(
+                1 for candidate in learning_candidates
+                if candidate.get("validation_status") == "candidate_only_pending_independent_review"
+            ),
+            "not_approved": sum(
+                1 for candidate in learning_candidates
+                if candidate.get("approval_status") != "approved"
+            ),
+            "by_type": dict(candidate_type_counts),
+        }
+
         performance: dict[tuple[str, str, str], dict[str, list[float]]] = {}
         mature_case_count = 0
         pending_case_count = 0
@@ -121,7 +158,7 @@ class U25MonthlyReview(UnitBase):
                     bucket.setdefault(h + "_relative_index", []).append(float(outcome["relative_index_ret_pct"]))
                 bucket.setdefault(h + "_success", []).append(1.0 if outcome.get("label") == "success" else 0.0)
 
-        if not month_counter and not latest_cases:
+        if not month_counter and not latest_cases and not learning_candidates:
             return {"status": "skipped", "boxes": {}, "coverage": {"history": 0},
                     "notes": {"reason": "共享池暂无月度历史记录"}}
 
@@ -189,6 +226,9 @@ class U25MonthlyReview(UnitBase):
             "pending_cases": pending_case_count, "unavailable_cases": unavailable_case_count,
             "insufficient_cases": insufficient_case_count,
             "performance_groups": len(performance_by_month),
+            "learning_candidate_count": len(learning_candidates),
+            "learning_candidates_pending_review": learning_candidate_summary["pending_review"],
+            "learning_candidates_not_approved": learning_candidate_summary["not_approved"],
             "u19_months": len(u19_monthly), "accumulating": accumulating,
             "version_sample_counts": dict(version_samples),
             "error_recurrence": "UNKNOWN_no_standard_public_error_event_contract",
@@ -204,6 +244,8 @@ class U25MonthlyReview(UnitBase):
                 "months": months, "records_per_month": dict(month_counter),
                 "box_counts": dict(box_counter), "rule_versions": dict(version_counter),
                 "u19_monthly": u19_monthly, "performance_by_month": performance_by_month,
+                "learning_candidate_summary": learning_candidate_summary,
+                "learning_candidates": learning_candidates,
                 "upgrade_ideas": [
                     f"每个unit/rule_version达到{min_samples}个60日成熟样本后再比较版本效果",
                     "继续跟踪3/5/10/20/60日收益、回撤和相对指数表现",
@@ -224,6 +266,8 @@ class U25MonthlyReview(UnitBase):
                 "accumulating": accumulating, "coverage": coverage,
                 "performance_by_month": performance_by_month,
                 "u19_monthly": u19_monthly,
+                "learning_candidates": learning_candidates,
+                "learning_candidate_summary": learning_candidate_summary,
                 "upgrade_ideas": summary["evidence"]["upgrade_ideas"],
             },
             "notes": {
