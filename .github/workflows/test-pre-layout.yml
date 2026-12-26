@@ -77,7 +77,6 @@ on:
       - "tests/test_global_news_feed.py"
       - "tests/test_u16_prewarm_global_context.py"
       - "units/u16_prewarm.py"
-      - "units/u27_display.py"
       - "ci/watch_market_calendar.py"
       - "data/calendar/**"
       - "tests/test_weekend_global_collection.py"
