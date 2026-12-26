@@ -271,7 +271,7 @@ class U24WeeklyReview(UnitBase):
                 insufficient_cases += 1
             outcomes = evaluation["outcomes"]
             for horizon in HORIZONS:
-                outcome = outcomes[str(horizon)]
+                outcome = outcomes.get(str(horizon)) or {"status": "UNKNOWN"}
                 if outcome["status"] == "complete":
                     horizon_complete[str(horizon)] += 1
                     metric_key = (pick["unit"], pick["rule_version"])
