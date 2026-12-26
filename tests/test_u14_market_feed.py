@@ -199,13 +199,13 @@ class U14MarketFeedTests(unittest.TestCase):
                     return f"ref:{kind}"
 
                 self.unit._collect_history = lambda *args: {"status": "ok"}
-                with patch("units.u14_market_feed.today_str", return_value="2026-12-26"), \\
-                     patch("units.u14_market_feed.facts.read_fact", return_value=None), \\
+                with patch("units.u14_market_feed.today_str", return_value="2026-12-26"), \
+                     patch("units.u14_market_feed.facts.read_fact", return_value=None), \
                      patch("units.u14_market_feed.sources.market_page",
-                           side_effect=[[row], [], []]), \\
-                     patch("units.u14_market_feed.sources.market_count", return_value=1), \\
-                     patch("units.u14_market_feed.sources.sina_quotes", return_value={}), \\
-                     patch("units.u14_market_feed.sources.boards", return_value=[]), \\
+                           side_effect=[[row], [], []]), \
+                     patch("units.u14_market_feed.sources.market_count", return_value=1), \
+                     patch("units.u14_market_feed.sources.sina_quotes", return_value={}), \
+                     patch("units.u14_market_feed.sources.boards", return_value=[]), \
                      patch("units.u14_market_feed.facts.write_fact", side_effect=write_fact):
                     self.unit.analyze({"params": self.unit.params})
 
