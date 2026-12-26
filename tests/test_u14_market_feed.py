@@ -3,7 +3,7 @@ import unittest
 from unittest.mock import patch
 
 from core import sources
-from units.u14_market_feed import U14MarketFeed
+from units.u14_market_feed import U14MarketFeed, _source_datetime, _ticktime_format
 
 
 class U14MarketFeedTests(unittest.TestCase):
@@ -169,6 +169,58 @@ class U14MarketFeedTests(unittest.TestCase):
         self.assertEqual(concept_write[1], [])
         self.assertEqual(concept_write[2]["quality"]["status"], "failed")
         self.assertEqual(concept_write[2]["data_date"], "2024-08-23")
+
+
+    def test_invalid_full_datetimes_never_establish_market_source_time(self):
+        invalid_values = [
+            "2026-12-26 99:99:99",
+            "2026-99-26 15:00:00",
+            "2026-02-30 15:00:00",
+            "2026-12-26T15:61:00+08:00",
+            "2026-12-26 15:00:60",
+            "2026-12-26 15:00:00 trailing",
+        ]
+        for invalid_value in invalid_values:
+            with self.subTest(ticktime=invalid_value):
+                self.assertIsNone(_source_datetime(invalid_value))
+                self.assertEqual(_ticktime_format(invalid_value), "other")
+                row = {
+                    "symbol": "sh600000", "code": "600000", "name": "样例股票",
+                    "price": 10.2, "prev_close": 10.0, "change_pct": 2.0,
+                    "open": 10.0, "high": 10.3, "low": 9.9, "volume": 1000,
+                    "amount": 100000000, "turnover": 5.0, "mktcap": 1000000,
+                    "nmc": 500000, "pe": 20, "pb": 2,
+                    "ticktime": invalid_value, "source": "sina_rank",
+                }
+                writes = []
+
+                def write_fact(kind, payload, **kwargs):
+                    writes.append((kind, payload, kwargs))
+                    return f"ref:{kind}"
+
+                self.unit._collect_history = lambda *args: {"status": "ok"}
+                with patch("units.u14_market_feed.today_str", return_value="2026-12-26"), \\
+                     patch("units.u14_market_feed.facts.read_fact", return_value=None), \\
+                     patch("units.u14_market_feed.sources.market_page",
+                           side_effect=[[row], [], []]), \\
+                     patch("units.u14_market_feed.sources.market_count", return_value=1), \\
+                     patch("units.u14_market_feed.sources.sina_quotes", return_value={}), \\
+                     patch("units.u14_market_feed.sources.boards", return_value=[]), \\
+                     patch("units.u14_market_feed.facts.write_fact", side_effect=write_fact):
+                    self.unit.analyze({"params": self.unit.params})
+
+                market_write = next(x for x in writes if x[0] == "market_all")
+                quality = market_write[2]["quality"]
+                self.assertEqual(market_write[2]["source_timestamp"], "missing")
+                self.assertEqual(market_write[2]["data_date"], "2026-12-26")
+                self.assertEqual(quality["date_basis"], "collection_date_unverified")
+                self.assertEqual(quality["status"], "partial")
+                self.assertEqual(quality["ticktime_format_counts"]["other"], 1)
+
+    def test_timezone_qualified_iso_datetime_is_accepted(self):
+        value = "2024-08-23T15:00:00+08:00"
+        self.assertIsNotNone(_source_datetime(value))
+        self.assertEqual(_ticktime_format(value), "full_datetime")
 
 
 class TencentQuoteVolumeUnitTests(unittest.TestCase):
