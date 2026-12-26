@@ -8,7 +8,7 @@ on:
       - "audit-request.json"
       - "audit-trigger-*"
       - "scripts/audit_u28_runtime_db.py"
-      - "tests/test_u28_runtime_sqlite_audit.py"
+      - "tests/test_u28_independent_schedule.py"
       - ".github/workflows/u28-runtime-sqlite-readonly-audit.yml"
 
 permissions:
@@ -28,7 +28,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Test U28 audit predicates
-        run: python -m unittest discover -s tests -p "test_u28_runtime_sqlite_audit.py"
+        run: python -m unittest discover -s tests -p "test_u28_independent_schedule.py"
       - name: Fetch runtime-data read-only
         run: git fetch --no-tags --depth=1 origin runtime-data:refs/remotes/origin/runtime-data
       - name: Audit U28 SQLite and matching prelayout receipt
