@@ -47,6 +47,51 @@ class FactLineageTests(unittest.TestCase):
         self.assertEqual(consumed[0]["quality_status"], "ok")
         self.assertNotIn("payload", consumed[0])
 
+    def test_fact_references_sanitize_untrusted_metadata(self):
+        ref = facts._fact_ref({
+            "fact_id": "market_all:2026-12-22:fixture", "fact_version": "d" * 64,
+            "kind": "market_all", "data_date": "2026-12-22garbage",
+            "collected_at": "https://provider.example/?token=secret",
+            "source_timestamp": "https://provider.example/?token=secret",
+            "quality": {"source": "https://provider.example/api?token=secret", "status": "ok"},
+        })
+        self.assertEqual(ref["data_date"], "UNKNOWN")
+        self.assertEqual(ref["collected_at"], "UNKNOWN")
+        self.assertEqual(ref["source_timestamp"], "UNKNOWN")
+        self.assertEqual(ref["source"], "provider.example")
+        self.assertNotIn("secret", json.dumps(ref))
+
+    def test_partial_source_time_is_not_promoted_to_full_timestamp(self):
+        base = {
+            "fact_id": "market_all:2026-12-22:fixture", "fact_version": "d" * 64,
+            "kind": "market_all", "data_date": "2026-12-22",
+            "collected_at": "2026-12-22T10:00:00+08:00",
+            "quality": {"status": "ok", "source": "fixture"},
+        }
+        date_only = facts._fact_ref({**base, "source_timestamp": "2026-12-22"})
+        time_only = facts._fact_ref({**base, "source_timestamp": "10:30:00"})
+        full = facts._fact_ref({**base, "source_timestamp": "2026-12-22T10:30:00+08:00"})
+        self.assertEqual(date_only["source_timestamp"], "UNKNOWN")
+        self.assertEqual(time_only["source_timestamp"], "time_only")
+        self.assertEqual(full["source_timestamp"], "2026-12-22T10:30:00+08:00")
+
+    def test_track_written_records_safe_fact_references_without_payload(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with patch.object(facts, "POOL_TEST", root), patch.object(facts, "ensure_dirs", lambda: None):
+                with facts.track_written() as written:
+                    facts.write_fact(
+                        "market_all", [{"secret": "payload-not-exported"}],
+                        quality={"status": "ok", "source": "test-provider"},
+                        source_timestamp="2026-12-22T10:00:00+08:00",
+                        data_date="2026-12-22", mode="test",
+                    )
+        self.assertEqual(len(written), 1)
+        self.assertTrue(written[0]["fact_id"].startswith("market_all:2026-12-22:"))
+        self.assertEqual(len(written[0]["fact_version"]), 64)
+        self.assertEqual(written[0]["quality_status"], "ok")
+        self.assertNotIn("payload", written[0])
+
     def test_legacy_fact_gets_identity_without_rewriting_file(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
