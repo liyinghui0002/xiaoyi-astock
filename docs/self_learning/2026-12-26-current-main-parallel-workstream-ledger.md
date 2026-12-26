@@ -13,7 +13,7 @@
 - 当前执行范围：小艺选股主仓 `liyinghui0002/xiaoyi-astock` Issue #141及其依赖PR。
 - owner：GPT（当前会话）；此记录不代表其他Agent/窗口已接单或有心跳。
 - 写入范围：仅当前Issue #141协调、PR分支审查/修复和必要文档同步；共享文件按依赖串行整合。
-- 当前main基准：`1b108351339ef4b52a1b93522eb598a95d9d11cc`。
+- 本轮代码基准（文档同步前）：`1b108351339ef4b52a1b93522eb598a95d9d11cc`；之后main仅有PROGRESS/台账/续接文档同步提交。
 - 硬边界：不自动合并；不改生产cron/Secret/Runner权限/策略参数/通知/U08；runtime-data未回读前不宣称自然生产验收。
 
 ## 当前并行线（2026-12-26最新回读）
@@ -33,6 +33,8 @@
 - **唯一写入原则**：#128/#130共享U13文件；#125/#139共享run_group；#139/#123有字段依赖；#137/#140为stacked；#123/#124/#125共享test-pre-layout workflow。未到依赖前只做只读审查，不覆盖共享文件。
 - **已验证不等于生产**：以上均为候选分支精确HEAD CI；PR均未合并，尚无本轮生产自然schedule/真实行情验收。
 
+
+- 文档同步提交（均为文档更新，不含生产代码/策略）：PROGRESS `5609d7bce748a18152f8f05368fb92f14ce0acbd`；并行台账 `ee7f3dda22083f2173e819b69989a10652f9ed71`；Issue #141续接文档 `eb406d66a3633e133d1ba05edcff7199b47780f1`。之后所有候选分支在最终整合前均须按最新main重新比较/刷新，不能沿用旧mergeability。
 ## 精确验证回执
 - PR #104 merge：`918bfff35f4e942ac54b4b72c2cd5100e1326909`；功能/测试HEAD `21916d0fae0d44d13ab72b3db58c7aff3223c96e`，Run `51817350812` / Job `160196035002`，188 tests / OK。
 - PR #105 merge：`0faaca7319400d21ffa2e3a41d4fdad78d21396d`；HEAD `34f2a6531a233c729dba6a4ab16ebe46433b8963`，Run `51818493691` / Job `160199707120`，190 tests / OK。
