@@ -54,3 +54,11 @@
 - Parent chain has advanced: #125 current mainline refresh HEAD `b42d89b77e97c4d1d6863131764d4c7686ecd014`; #139 current refreshed HEAD `beb8b76fbf678ea2a021d064ad8ce10200009c28`.
 - This branch now includes #139 HEAD `beb8b76fbf678ea2a021d064ad8ce10200009c28` as second parent and retains both immutable snapshot versioning and strict ISO timestamp validation.
 - Previous 332-test run belongs to the prior parent snapshot `55f82ca10a7bba61d24ce060568e97fe4904d511`; it is historical only. New combined HEAD requires its own CI result.
+
+
+
+### Latest parent exact-head sandbox receipt｜2026-12-27
+- Parent #139 refreshed to `beb8b76fbf678ea2a021d064ad8ce10200009c28` after #125 was rebased onto current main; this PR base is that exact parent HEAD.
+- Combined PR #142 head tested: `930c083a9b91c219b7c8aef6759d09d7a4c770f5`. Source blob `898edbf0d0e3c9b12c016e309cc8c5e0b3f59828`; test blob `c846038e3155bbc492c005e07113061a8efbe941`.
+- Receipt-lineage Run `52015260956` / Job `160826711844` SUCCESS. Targeted fact-lineage **9 tests**, run-group **6 tests**, full repository **337 tests / OK**. Logs explicitly confirm both strict ISO timestamp and same-second immutable snapshot regressions.
+- PR #142 remains Open/unmerged; compare parent→child ahead22/behind0 before this documentation-only receipt. Production persistence and natural workflow receipt remain unverified.
