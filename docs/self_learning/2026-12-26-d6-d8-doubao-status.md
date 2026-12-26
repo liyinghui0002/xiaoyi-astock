@@ -171,3 +171,10 @@
 - #133 U27 outbox HEAD `7d71e1d3a4d5371b59536c35f664dea7c7e0aa80`，PR Run `51946128883` SUCCESS；#143并发写入锁HEAD `fba6fc9e33837c7dd5f575a34c32bf90f9aab315`，PR Run `51946148377` SUCCESS。默认仍关闭真实外发，mock/沙箱通过不等于用户手机送达。
 - #132文档主线HEAD `7d462f3396c690585cd04d3884e3791584fc9e2f`，PR Run `51946010574` SUCCESS；#136当前base已刷新到该HEAD。PROGRESS由#132独占；本PR只负责ERRORS/blueprint/D1-D9学习记录。
 - 上述候选均未合并main；生产自然receipt与真实通知送达仍分别待自然运行/用户明确批准。
+
+## 2026-12-27断点续验：B4/A4跨线状态
+
+- B4：BaoStock对Qlib all.txt三只缺daily-close证券完成定向历史查询，Run `51962173445` / Job `160657686339` SUCCESS；000787.SZ 3,785行、000805.SZ 3,590行、600003.SH 2,547行。此为独立供应商样本，不等于Qlib归档修复或全量退市覆盖认证。source_available_at、系统历史PIT、底层数据使用/再分发权利仍UNKNOWN；复权basis隔离；停牌日空量额UNKNOWN。
+- A4：新增Tushare `moneyflow_ind_ths`日级历史候选（每日盘后、2024-09-10起、6000积分、最多5000行），但非已确认免费源且无精确provider publication timestamp；THS多周期排行仍是当前快照，不当作逐日历史。A4仍未通过免费、授权、来源可用时间和跨源同义对账验收。
+- PR #145/#146、#131、父Issue #61与Issue #74均已同步本轮回执；未更改PROGRESS.md（由#132独占）。本PR #136仅负责ERRORS/blueprint/D1-D9学习文档。
+- 安全边界不变：研究/沙箱状态不提升为生产；不改策略、Cron、Secret、Runner权限、真实通知或U08私有数据。
