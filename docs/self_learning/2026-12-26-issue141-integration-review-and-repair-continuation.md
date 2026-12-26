@@ -102,3 +102,10 @@ Issue #141指出的关键缺口仍按其依赖图处理：U13盘后独立资金�
 - #121代码差异仍仅`ci/watch_market_calendar.py`与`tests/test_calendar_watch.py`，候选HEAD `2ab14869fd8c25ded14c29965e6753b74d615177`的244 tests / OK仍是有效的精确HEAD沙箱证据；刷新文档后需再次跑CI。
 - #125路径隔离修复和双事件270 tests / OK仍绑定HEAD `b5a18a000c6e772e949d414a4fd8222f0715d98c`；因PR含多份同步文档，刷新时需谨慎处理文档冲突，不覆盖PR安全修复。
 - 未合并任何PR；未触发生产运行；生产配置、策略和U08边界未变。
+
+## 2026-12-26｜PR #121最终HEAD复测回执（覆盖前述旧HEAD）
+
+- 最终文档同步HEAD：`c92254597bcfa5419ca1d5ec0a670071baffd647`；当时main基线`3bce76be4fb62cf41184600a1fe077b16ac7cbd2`；compare ahead 4 / behind 0，PR差异仅日历脚本与测试。
+- 精确HEAD PR Run `51913290390` / Job `160503301530` SUCCESS，244 tests / OK；`test_direct_script_entrypoint_bootstraps_project_root`通过。
+- 最终HEAD已补独立COMMENT Review，PR仍Open/未合并；自然schedule仍待Owner决策后观察。
+- main此后如有文档提交，候选分支的behind仅代表文档同步差异；最终合并前仍需重新核对精确base/mergeability。
