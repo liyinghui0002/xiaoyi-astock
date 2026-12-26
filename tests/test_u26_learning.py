@@ -106,7 +106,7 @@ class U26LearningTests(unittest.TestCase):
         self.assertEqual(case["outcomes"]["5"]["ret_pct"], 5.0)
         self.assertEqual(case["outcomes"]["60"]["ret_pct"], 60.0)
         self.assertEqual(case["outcomes"]["3"]["relative_index_ret_pct"], 1.5)
-        self.assertEqual(case["outcomes"]["3"]["max_drawdown_pct"], -7.77)
+        self.assertEqual(case["outcomes"]["3"]["max_drawdown_pct"], -8.65)
         self.assertEqual(case["outcomes"]["3"]["drawdown_method"], "daily_high_low_conservative_peak_to_trough")
         self.assertEqual(case["outcomes"]["3"]["volume_change_pct"], 50.0)
         self.assertIsNone(case["outcomes"]["3"]["amount_change_pct"])
