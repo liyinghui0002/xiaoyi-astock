@@ -101,6 +101,7 @@ def build_market_breadth(
     pool_summary = {}
     pool_codes = {}
     count_mismatches = []
+    pool_counts_unverified = []
     unavailable_pools = []
     for kind in ("limit_up", "limit_down", "exploded"):
         pool = pools.get(kind)
@@ -113,17 +114,22 @@ def build_market_breadth(
                  if isinstance(row, dict) and _code(row.get("code") or row.get("symbol"))}
         pool_codes[kind] = codes
         reported = pool.get("reported_count") if isinstance(pool, dict) else None
-        consistent = (not available or reported is None or
-                      (type(reported) is int and reported == len(rows)))
         if not available:
+            consistent = None
             unavailable_pools.append(kind)
-        if available and not consistent:
+        elif type(reported) is int:
+            consistent = reported == len(rows)
+        else:
+            consistent = None
+        if available and consistent is False:
             count_mismatches.append(kind)
+        if available and consistent is None:
+            pool_counts_unverified.append(kind)
         pool_summary[kind] = {
             "available": available,
             "observed_rows": len(rows) if available else None,
             "reported_count": reported if available else None,
-            "count": len(rows) if available and consistent else None,
+            "count": len(rows) if available and consistent is True else None,
             "count_consistent": consistent if available else None,
             "requested_date": pool.get("requested_date") if isinstance(pool, dict) else None,
             "qdate_diagnostic_only": pool.get("qdate") if isinstance(pool, dict) else None,
@@ -168,6 +174,7 @@ def build_market_breadth(
         "duplicate_symbols": duplicate_symbols,
         "pool_sources_unavailable": unavailable_pools,
         "pool_count_mismatches": count_mismatches,
+        "pool_counts_unverified": pool_counts_unverified,
         "market_source_timestamp_status": "available" if source_time_known else "unknown",
         "eastmoney_pool_source_timestamp_status": "unknown",
         "limitation": (
