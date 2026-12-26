@@ -33,6 +33,35 @@ def _load_latest_cases(path) -> dict[str, dict[str, Any]]:
             case = json.loads(line)
             key = case.get("key")
             if key:
+                # Read old v1 cases without rewriting the append-only source file.
+                # The next evidence-backed revision upgrades the record to schema v2.
+                if case.get("schema_version") != 2:
+                    legacy = dict(case)
+                    case["migration_from_schema_version"] = legacy.get("schema_version", 1)
+                    case["schema_version"] = 2
+                    case.setdefault("strategy_id", case.get("unit") or "UNKNOWN")
+                    case.setdefault("unit_role", "research" if case.get("unit") == "u28_pre_layout" else "strategy")
+                    case.setdefault("first_entry_time", "UNKNOWN")
+                    boxes = case.get("source_boxes")
+                    if not isinstance(boxes, list) or not boxes:
+                        boxes = ["recommend"]
+                    case["source_boxes"] = sorted(set(str(x) for x in boxes if x))
+                    case.setdefault("current_status", case["source_boxes"])
+                    case.setdefault("source_run_ids", [case["source_run_id"]] if case.get("source_run_id") else [])
+                    case.setdefault("rule_version", "legacy_unknown")
+                    case.setdefault("case_category", "UNKNOWN")
+                    case.setdefault("leader_supplement_pair", "UNKNOWN")
+                    case.setdefault("rumor_status", "UNKNOWN")
+                    case.setdefault("source_fact_refs", [])
+                    case.setdefault("market_stage", "UNKNOWN")
+                    case.setdefault("evidence_snapshot", {
+                        "legacy_case": {
+                            "outcome": legacy.get("outcome"),
+                            "ret_pct": legacy.get("ret_pct"),
+                            "horizon_days": legacy.get("horizon_days"),
+                        },
+                        "source_timestamp": "missing",
+                    })
                 latest[key] = case
         except (json.JSONDecodeError, TypeError):
             continue
