@@ -52,3 +52,9 @@
 - 一个公开的THS特色数据API封装包含涨停/跌停/炸板接口，但要求`X-api-key`；未能证明无需付费或存在永久免费稳定配额。参考：[THS特色数据API契约](https://fuyao.aicubes.cn/docs/api-reference/special-data/)。
 
 因此：B3继续保留Eastmoney池+Sina快照的现有诊断关系；BaoStock可作为日级独立行情/证券状态交叉验证候选，但不能替代同语义封板/炸板池；第二同语义源保持UNKNOWN。不得因API封装不同、token体验额度或字段可推导就标记second_source_verified/ASOF_READY。
+
+## 2026-12-27｜分钟时间规范化与同分钟重复隔离
+
+- 分钟事实的粒度固定为每分钟一个点；输入允许`HH:MM`与`HH:MM:SS`两种文本形式时，必须先归一为`HH:MM`再执行严格递增/重复检查。
+- 同一交易分钟即使分别写成`09:31`、`09:31:00`或不同秒值，也只保留首个有效点，后续点计入invalid_ticks，不得重复累计量额差分。
+- 新增混合格式同分钟重复回归，验证输出统一为HH:MM且重复点被隔离。
