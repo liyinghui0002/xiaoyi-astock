@@ -97,9 +97,9 @@ class U26LearningTests(unittest.TestCase):
         def read_fact(kind, mode="normal"):
             return {"market_kline_daily_sh600000": stock_fact,
                     "market_kline_daily_sh000001": index_fact}.get(kind)
-        with patch("units.u26_learning.pool.read_output_history", side_effect=read_history), \
-             patch("units.u26_learning.facts.read_fact", side_effect=read_fact):
-            result = self.unit.analyze({"params": self.unit.params})
+        with patch("units.u26_learning.pool.read_output_history", side_effect=read_history):
+            with patch("units.u26_learning.facts.read_fact", side_effect=read_fact):
+                self.unit.analyze({"params": self.unit.params})
         case = json.loads(self.path.read_text(encoding="utf-8").splitlines()[-1])
         self.assertEqual(list(case["outcomes"]), [str(h) for h in HORIZONS])
         self.assertEqual(case["outcomes"]["3"]["ret_pct"], 3.0)
@@ -404,6 +404,15 @@ class U26LearningTests(unittest.TestCase):
         gated, below = _build_learning_candidates(cases[:4], min_samples=2, min_recurrence=1)
         self.assertEqual(gated, [])
         self.assertEqual(below, 1)
+
+    def test_c6_ignores_malformed_outcome_shapes(self):
+        malformed = {
+            "case_status": "matured", "outcomes": ["not", "a", "mapping"],
+            "judgement_error": "false_positive",
+        }
+        candidates, below = _build_learning_candidates([malformed])
+        self.assertEqual(candidates, [])
+        self.assertEqual(below, 0)
 
     def test_c6_invalid_candidate_threshold_config_falls_back_safely(self):
         existing = {
