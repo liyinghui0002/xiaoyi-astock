@@ -82,6 +82,77 @@ class LiveMarketTestIsolationTests(unittest.TestCase):
                     restore_market_universe()
             self.assertFalse(production_pool.exists())
 
+    def test_restore_rejects_untrusted_market_fact_dates_before_writing(self):
+        for bad_date in ("/tmp/xiaoyi-escape", "../../../xiaoyi-escape", "2026-02-30", "20261225"):
+            with self.subTest(data_date=bad_date), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                test_pool = root / "data" / "shared_pool-test"
+                production_pool = root / "data" / "shared_pool"
+                fact = {
+                    "data_date": bad_date,
+                    "quality": {"status": "ok", "market_count_reported": 1, "reconciliation_gap": 0},
+                    "payload": [{"symbol": "sh600000"}],
+                }
+                compressed = gzip.compress(json.dumps(fact).encode("utf-8"))
+
+                def fake_git_run(args, **kwargs):
+                    if args[1] == "fetch":
+                        return subprocess.CompletedProcess(args, 0, "", "")
+                    if args[1] == "ls-tree":
+                        return subprocess.CompletedProcess(
+                            args, 0,
+                            "data/shared_pool/facts/market_all/2026-12-25/latest.json.gz\\n", "",
+                        )
+                    raise AssertionError(f"unexpected git command: {args}")
+
+                with patch.object(restore_module, "ROOT", root), \\
+                     patch.object(restore_module, "POOL_TEST", test_pool), \\
+                     patch.object(restore_module, "POOL", production_pool), \\
+                     patch.object(restore_module.subprocess, "run", side_effect=fake_git_run), \\
+                     patch.object(restore_module, "git_bytes", return_value=compressed):
+                    result = restore_market_universe()
+
+                self.assertEqual(result["reason"], "invalid_market_fact_data_date")
+                self.assertFalse(test_pool.exists())
+                self.assertFalse(production_pool.exists())
+
+    def test_restore_rejects_symlink_escape_from_test_pool(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            test_pool = root / "data" / "shared_pool-test"
+            production_pool = root / "data" / "shared_pool"
+            outside = root / "outside"
+            outside.mkdir()
+            (test_pool / "facts").mkdir(parents=True)
+            (test_pool / "facts" / "market_all").symlink_to(outside, target_is_directory=True)
+            fact = {
+                "data_date": "2026-12-25",
+                "quality": {"status": "ok", "market_count_reported": 1, "reconciliation_gap": 0},
+                "payload": [{"symbol": "sh600000"}],
+            }
+            compressed = gzip.compress(json.dumps(fact).encode("utf-8"))
+
+            def fake_git_run(args, **kwargs):
+                if args[1] == "fetch":
+                    return subprocess.CompletedProcess(args, 0, "", "")
+                if args[1] == "ls-tree":
+                    return subprocess.CompletedProcess(
+                        args, 0,
+                        "data/shared_pool/facts/market_all/2026-12-25/latest.json.gz\\n", "",
+                    )
+                raise AssertionError(f"unexpected git command: {args}")
+
+            with patch.object(restore_module, "ROOT", root), \\
+                 patch.object(restore_module, "POOL_TEST", test_pool), \\
+                 patch.object(restore_module, "POOL", production_pool), \\
+                 patch.object(restore_module.subprocess, "run", side_effect=fake_git_run), \\
+                 patch.object(restore_module, "git_bytes", return_value=compressed):
+                result = restore_market_universe()
+
+            self.assertEqual(result["reason"], "market_fact_destination_escapes_pool_test")
+            self.assertEqual(list(outside.iterdir()), [])
+            self.assertFalse(production_pool.exists())
+
     def test_restore_defaults_to_test_pool_and_leaves_production_pool_untouched(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
