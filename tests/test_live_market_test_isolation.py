@@ -197,7 +197,7 @@ class LiveMarketTestIsolationTests(unittest.TestCase):
                 "quality": {"status": "ok", "market_count_reported": 1, "reconciliation_gap": 0},
                 "payload": [{"symbol": "sz000001"}],
             }).encode("utf-8"))[:-8],
-            "corrupt_gzip": b"\\x1f\\x8b\\x08\\x00corrupt-stream",
+            "corrupt_gzip": b"\x1f\x8b\x08\x00corrupt-stream",
             "json_list": gzip.compress(b"[]"),
             "json_null": gzip.compress(b"null"),
             "malformed_quality": gzip.compress(json.dumps({
@@ -220,7 +220,7 @@ class LiveMarketTestIsolationTests(unittest.TestCase):
                         return subprocess.CompletedProcess(args, 0, "", "")
                     if args[1] == "ls-tree":
                         return subprocess.CompletedProcess(
-                            args, 0, older_path + "\\n" + newer_path + "\\n", "",
+                            args, 0, older_path + "\n" + newer_path + "\n", "",
                         )
                     raise AssertionError(f"unexpected git command: {args}")
 
