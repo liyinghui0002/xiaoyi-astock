@@ -119,12 +119,10 @@ def _evaluate_case(case: dict[str, Any], stock_fact: dict | None,
         }
     pick = bars[pick_index]
     base = pick["close"]
-    index_by_day = {row["day"]: row for row in index_bars}
     sector_bars = (
         _valid_bars(sector_fact.get("payload"), str(sector_fact.get("data_date") or ""))
         if sector_fact else []
     )
-    sector_by_day = {row["day"]: row for row in sector_bars}
     outcomes = {}
     for horizon in HORIZONS:
         target_index = pick_index + horizon
@@ -365,9 +363,24 @@ class U26Learning(UnitBase):
                     and old_case.get("sector_fact_ref") == evaluation.get("sector_fact_ref")
                     and old_case.get("source_boxes") == base_case.get("source_boxes")
                     and old_case.get("source_run_ids") == base_case.get("source_run_ids")
+                    and old_case.get("current_status") == base_case.get("current_status")
                 )
                 if same_snapshot:
                     counts["unchanged"] += 1
+                    prior_status = old_case.get("case_status")
+                    if prior_status == "matured":
+                        counts["matured"] += 1
+                    elif prior_status == "unavailable":
+                        counts["unavailable"] += 1
+                    elif prior_status == "insufficient":
+                        counts["insufficient"] += 1
+                        if not old_case.get("stock_fact_ref"):
+                            counts["missing_stock_fact"] += 1
+                    else:
+                        counts["pending"] += 1
+                    for horizon in HORIZONS:
+                        if (old_case.get("outcomes") or {}).get(str(horizon), {}).get("status") == "complete":
+                            horizon_counts[str(horizon)] += 1
                     continue
                 if old_case:
                     counts["revisited"] += 1
