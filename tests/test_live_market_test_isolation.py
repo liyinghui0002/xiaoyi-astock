@@ -99,18 +99,16 @@ class LiveMarketTestIsolationTests(unittest.TestCase):
                     if args[1] == "fetch":
                         return subprocess.CompletedProcess(args, 0, "", "")
                     if args[1] == "ls-tree":
-                        return subprocess.CompletedProcess(
-                            args, 0,
-                            "data/shared_pool/facts/market_all/2026-12-25/latest.json.gz\\n", "",
-                        )
+                        path = "data/shared_pool/facts/market_all/2026-12-25/latest.json.gz"
+                        return subprocess.CompletedProcess(args, 0, path + "\n", "")
                     raise AssertionError(f"unexpected git command: {args}")
 
-                with patch.object(restore_module, "ROOT", root), \\
-                     patch.object(restore_module, "POOL_TEST", test_pool), \\
-                     patch.object(restore_module, "POOL", production_pool), \\
-                     patch.object(restore_module.subprocess, "run", side_effect=fake_git_run), \\
-                     patch.object(restore_module, "git_bytes", return_value=compressed):
-                    result = restore_market_universe()
+                with patch.object(restore_module, "ROOT", root):
+                    with patch.object(restore_module, "POOL_TEST", test_pool):
+                        with patch.object(restore_module, "POOL", production_pool):
+                            with patch.object(restore_module.subprocess, "run", side_effect=fake_git_run):
+                                with patch.object(restore_module, "git_bytes", return_value=compressed):
+                                    result = restore_market_universe()
 
                 self.assertEqual(result["reason"], "invalid_market_fact_data_date")
                 self.assertFalse(test_pool.exists())
@@ -136,18 +134,16 @@ class LiveMarketTestIsolationTests(unittest.TestCase):
                 if args[1] == "fetch":
                     return subprocess.CompletedProcess(args, 0, "", "")
                 if args[1] == "ls-tree":
-                    return subprocess.CompletedProcess(
-                        args, 0,
-                        "data/shared_pool/facts/market_all/2026-12-25/latest.json.gz\\n", "",
-                    )
+                    path = "data/shared_pool/facts/market_all/2026-12-25/latest.json.gz"
+                    return subprocess.CompletedProcess(args, 0, path + "\n", "")
                 raise AssertionError(f"unexpected git command: {args}")
 
-            with patch.object(restore_module, "ROOT", root), \\
-                 patch.object(restore_module, "POOL_TEST", test_pool), \\
-                 patch.object(restore_module, "POOL", production_pool), \\
-                 patch.object(restore_module.subprocess, "run", side_effect=fake_git_run), \\
-                 patch.object(restore_module, "git_bytes", return_value=compressed):
-                result = restore_market_universe()
+            with patch.object(restore_module, "ROOT", root):
+                with patch.object(restore_module, "POOL_TEST", test_pool):
+                    with patch.object(restore_module, "POOL", production_pool):
+                        with patch.object(restore_module.subprocess, "run", side_effect=fake_git_run):
+                            with patch.object(restore_module, "git_bytes", return_value=compressed):
+                                result = restore_market_universe()
 
             self.assertEqual(result["reason"], "market_fact_destination_escapes_pool_test")
             self.assertEqual(list(outside.iterdir()), [])
