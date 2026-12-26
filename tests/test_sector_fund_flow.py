@@ -207,6 +207,26 @@ class ThsSectorFundFlowSnapshotTests(unittest.TestCase):
         with self.assertRaisesRegex(FetchError, "empty_snapshot"):
             ths_sector_fund_flow_snapshot("industry", client=self.Client([]))
 
+    def test_multi_day_period_is_preserved_and_sent_to_provider(self):
+        client = self.Client([{"行业": "银行", "净额": 5.2}])
+        rows = ths_sector_fund_flow_snapshot(
+            "industry", period="5日排行",
+            collected_at="2026-12-26T21:50:45+08:00", client=client,
+        )
+        self.assertEqual(client.calls, [("industry", "5日排行")])
+        self.assertEqual(rows[0]["period_label"], "5日排行")
+        self.assertEqual(rows[0]["window_days"], 5)
+        self.assertEqual(rows[0]["source"], "ths_sector_fund_flow_industry_5d_snapshot")
+        self.assertIsNone(rows[0]["data_date"])
+        self.assertIsNone(rows[0]["source_available_at"])
+        self.assertFalse(rows[0]["pit_eligible"])
+
+    def test_unsupported_ths_period_rejected_before_provider_call(self):
+        client = self.Client([{"行业": "银行", "净额": 5.2}])
+        with self.assertRaisesRegex(ValueError, "invalid_ths_sector_flow_period"):
+            ths_sector_fund_flow_snapshot("industry", period="30日排行", client=client)
+        self.assertEqual(client.calls, [])
+
 
 if __name__ == "__main__":
     unittest.main()

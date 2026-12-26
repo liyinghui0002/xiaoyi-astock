@@ -237,9 +237,13 @@ def eastmoney_sector_fund_flow_history(
     return sorted(out, key=lambda row: row["data_date"])
 
 
+THS_FLOW_PERIODS = {"即时": 0, "3日排行": 3, "5日排行": 5, "10日排行": 10, "20日排行": 20}
+
+
 def ths_sector_fund_flow_snapshot(
     kind: str,
     *,
+    period: str = "即时",
     collected_at: str | None = None,
     client: Any = None,
 ) -> list[dict[str, Any]]:
@@ -252,6 +256,8 @@ def ths_sector_fund_flow_snapshot(
     and cannot enter historical/PIT windows.
     """
     board_kind = _validate_kind(kind)
+    if period not in THS_FLOW_PERIODS:
+        raise ValueError("invalid_ths_sector_flow_period")
     if client is None:
         try:
             import akshare as client
@@ -264,7 +270,7 @@ def ths_sector_fund_flow_snapshot(
     fetcher = getattr(client, function_name, None)
     if not callable(fetcher):
         raise FetchError("ths_sector_flow_function_missing")
-    frame = fetcher(symbol="即时")
+    frame = fetcher(symbol=period)
     if frame is None or bool(getattr(frame, "empty", False)):
         raise FetchError("ths_sector_flow_empty_snapshot")
     try:
@@ -289,6 +295,8 @@ def ths_sector_fund_flow_snapshot(
         out.append({
             "board_name": name,
             "kind": board_kind,
+            "period_label": period,
+            "window_days": THS_FLOW_PERIODS[period],
             "data_date": None,
             "collection_date": observed_at[:10],
             "date_basis": "collection_date_unverified",
@@ -298,7 +306,7 @@ def ths_sector_fund_flow_snapshot(
             "provider_native_unit": "CNY_100M",
             "turnover_amount": None,
             "vendor": "ths",
-            "source": f"ths_sector_fund_flow_{board_kind}_current",
+            "source": f"ths_sector_fund_flow_{board_kind}_{THS_FLOW_PERIODS[period]}d_snapshot",
             "flow_definition": "ths_sector_fund_flow_net_estimate",
             "source_timestamp": "missing",
             "source_available_at": None,

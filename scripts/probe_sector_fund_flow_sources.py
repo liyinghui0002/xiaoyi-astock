@@ -149,11 +149,33 @@ def main():
     collected_at = datetime.now(BEIJING).isoformat()
     industry = ak.stock_fund_flow_industry_ths()
     concept = ak.stock_fund_flow_concept_ths()
+    periods = ("即时", "3日排行", "5日排行", "10日排行", "20日排行")
+    multi_period = {}
+    for kind in ("industry", "concept"):
+        fetcher = getattr(ak, f"stock_fund_flow_{kind}_ths")
+        multi_period[kind] = {}
+        for period in periods:
+            frame = fetcher(symbol=period)
+            rows = frame.to_dict(orient="records")
+            multi_period[kind][period] = {
+                "rows": len(rows),
+                "top_sample": [
+                    {
+                        "name": str(row.get("行业") or row.get("概念") or ""),
+                        "net_amount_native_100m_cny": _number(row.get("净额")),
+                    }
+                    for row in rows[:5]
+                ],
+                "source_available_at": None,
+                "data_date": None,
+                "pit_eligible": False,
+            }
     result = {
         "provider_versions": {"akshare": ak.__version__},
         "collected_at": collected_at,
         "industry": probe_kind("industry", industry, collected_at),
         "concept": probe_kind("concept", concept, collected_at),
+        "multi_period": multi_period,
     }
     print("SECTOR_FLOW_SECOND_SOURCE_PROBE " + json.dumps(result, ensure_ascii=False, sort_keys=True))
     print("SECTOR_FLOW_LIMITATION source_available_at remains unknown; THS current snapshots do not establish a historical daily series or PIT publication time.")
