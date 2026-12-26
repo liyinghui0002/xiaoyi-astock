@@ -85,7 +85,10 @@ class AfterhoursLivenessTests(unittest.TestCase):
             "# Daily brief\\n"
             f"- 来源单元：u11_theme_sentiment｜published_at={source_published_at}"
             f"｜data_date={source_data_date}｜fact_date={source_fact_date}"
-            f"｜run_id={source_run_id}｜stale_input={source_stale}\\n",
+            f"｜run_id={source_run_id}｜stale_input={source_stale}\\n"
+            f"- 来源单元：u13_fund_flow｜published_at={data_date}T16:00:00+08:00"
+            f"｜data_date={data_date}｜fact_date=UNKNOWN｜run_id=run-u13_fund_flow"
+            f"｜stale_input=unknown\\n",
             encoding="utf-8",
         )
 
