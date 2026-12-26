@@ -1,3 +1,11 @@
+## 2026-12-27｜U01/U02/U04独立watchlist缺证据回退（最新增量）
+
+- 旧PR #42父分支相对当前main落后720 commits，不能整体合并。#51/#52/#55/#56中的U13/U14、Watchdog receipt/order、unsupported mode guard均已有当前main替代；PR42的time_context/performance/fund_flow_windows helper也分别被core.clock+core.facts、U24/U26、U13窗口实现替代。已向相关PR写入去重审查评论。
+- 仍未覆盖的真实缺口是U01/U02/U04：同日板块/成员/K线证据缺失时，用户配置watch_symbols与各unit自身active符号会被直接丢弃。已选择性移植到PR #164，HEAD `03a7be4f1e99385fc21adfcb9c9da4881dc3ce54`，base当前main `24ed8d5`，8 files，Draft/Open；Unit-tests Run `52023320899` queued，尚未宣称通过。
+- 回退只保留unscored/pending并标注unverified，不进入candidate/recommend、不发布为已验证事实；只读取各unit自己的store，不跨unit共享watchlist。U08代码和私有数据完全排除，不改策略阈值或生产调度。
+- 活动认领：`gpt-xiaoyi-u01-u02-u04-watchlist-fallback-20261227`，写入中央治理PR #162分支，租约至2026-12-27T00:14:54Z；尚未合入中央main。测试完成后释放。
+- PR #42及#51/#52/#55/#56保持历史分支，不整支合并；其余fallback测试需逐项对照当前main后再决定是否移植，不阻塞其他READY任务。
+
 ## 2026-12-27｜最新main实时续接与多窗口去重（本节为当前状态入口）
 
 - 当前main HEAD：`24ed8d55eb4daf684818823914f8f654d7fe1cf0`；本节按最新远端回读更新，下面旧快照均保留为历史。

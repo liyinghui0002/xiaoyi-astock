@@ -718,3 +718,13 @@
 - **根因/边界**：这是运行时证据缺口，不是审计脚本或CI失败。当前main已配置10:25 prelayout和07/27/47 watchdog；本轮不改生产cron，不手动触发生产组，不把workflow绿色误报为T1就绪。
 - **恢复与预防**：审计器已要求run_id/normal mode/coverage精确匹配，skipped watchdog不计成功，缺失prelayout必须有成功catchup_plan和U28成功回执，并要求broad_baseline_ready_count至少1。保留只读审计artifact与runtime-data commit SHA；下一交易日复查自然运行。
 - **状态**：审计代码与回归测试已通过沙箱CI；T1未就绪、生产/真实环境未验证。未写runtime-data、未读U08私有状态、未改Secret/Runner权限/策略阈值/真实通知。
+
+
+## E-152｜720-commit旧堆叠PR造成重复实现风险，需选择性提取（2026-12-27）
+
+- **现象**：PR #42及堆叠子PR #51/#52/#55/#56相对当前main约落后720 commits；直接合并会把旧版core/unit、ci/run_group、U13/U14和多份历史实现覆盖到新主线。
+- **根因**：长周期多窗口并行后，子PR继续以旧父分支为base，后续主线已通过#149/#155/#160实现同类能力，导致旧分支仍显示大量ahead提交但功能已被更新实现替代。
+- **核对证据**：当前main已具备unsupported mode fail-closed及对应测试；Watchdog receipt/order由#149及当前测试覆盖；U13/U14由#155/#160覆盖；core.time_context由core.clock/core.facts替代；core.performance由U24/U26交易日表现逻辑替代；core.fund_flow_windows由U13窗口实现替代。
+- **恢复**：不合并整个PR42堆栈；保留历史分支并逐文件对照。发现U01/U02/U04仍缺少watchlist在同日证据缺失时的安全保留能力，已单独移植到PR #164（仅pending/unverified、不晋升、不发布，U08排除）。
+- **预防**：每个旧PR先比对当前main的文件Blob、功能和测试，再决定关闭、保留或选择性移植；不得按ahead commit数判断可合并性。共享工作流单一写入者，其他旧PR必须基于当前main重新评估。
+- **状态**：PR #164测试仍queued；未合并、未改生产调度/权限/阈值、未读U08私有数据。旧PR堆栈不阻塞独立READY任务。
