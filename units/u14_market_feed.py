@@ -19,6 +19,21 @@ def _source_date(value: Any) -> str | None:
     return None
 
 
+def _ticktime_format(value: Any) -> str:
+    """Classify the provider's raw ticktime without manufacturing a source date."""
+    text = str(value if value is not None else "").strip()
+    if not text:
+        return "missing"
+    if len(text) >= 19 and _source_date(text):
+        return "full_datetime"
+    if len(text) == 10 and _source_date(text):
+        return "date_only"
+    if (len(text) == 8 and text[2] == ":" and text[5] == ":"
+            and text[:2].isdigit() and text[3:5].isdigit() and text[6:8].isdigit()):
+        return "time_only"
+    return "other"
+
+
 class U14MarketFeed(UnitBase):
     unit_id = "u14_market_feed"
     name = "公共行情采集与快照单元"
@@ -202,6 +217,18 @@ class U14MarketFeed(UnitBase):
                 except sources.FetchError as error:
                     fallback_note = f"sina_rank与tencent_quotes均不可达：{str(error)[:80]}"
 
+        ticktime_format_counts = {
+            "full_datetime": 0, "date_only": 0, "time_only": 0, "missing": 0, "other": 0,
+        }
+        ticktime_examples: dict[str, list[str]] = {key: [] for key in ticktime_format_counts}
+        for row in rows:
+            raw_ticktime = row.get("ticktime")
+            raw_text = "" if raw_ticktime is None else str(raw_ticktime).strip()
+            shape = _ticktime_format(raw_ticktime)
+            ticktime_format_counts[shape] += 1
+            if raw_text and len(ticktime_examples[shape]) < 2:
+                ticktime_examples[shape].append(raw_text[:32])
+
         source_times = [str(row.get("source_timestamp") or row.get("ticktime"))
                         for row in rows if row.get("source_timestamp") or row.get("ticktime")]
         full_source_times = [value for value in source_times
@@ -221,6 +248,8 @@ class U14MarketFeed(UnitBase):
             "reconciliation_gap": gap,
             "source": "tencent_quotes_fallback" if fallback_note and rows else "sina_rank",
             "source_timestamp": source_timestamp, "date_basis": date_basis,
+            "ticktime_format_counts": ticktime_format_counts,
+            "ticktime_examples": ticktime_examples,
             "fallback_note": fallback_note,
             "limitation": "若无来源时间则data_date按采集日暂记并标注未核验；fallback证券名单可能陈旧",
         }
