@@ -199,7 +199,7 @@ class WatchdogGroupReceiptTests(unittest.TestCase):
             uids = run_group.watchdog_unit_order(
                 ["daily", "prelayout"], prior_summaries=[summary], today="2026-12-25")
             self.assertEqual(uids[0], "u14_market_feed")
-            self.assertIn("u01_leader", uids)
+            self.assertIn("u03_old_leader", uids)
 
         for market in ([], "bad"):
             summary = self.market_summary()
@@ -209,7 +209,7 @@ class WatchdogGroupReceiptTests(unittest.TestCase):
             uids = run_group.watchdog_unit_order(
                 ["daily", "prelayout"], prior_summaries=[summary], today="2026-12-25")
             self.assertEqual(uids[0], "u14_market_feed")
-            self.assertIn("u01_leader", uids)
+            self.assertIn("u03_old_leader", uids)
 
     def test_today_group_receipts_skips_non_object_json_roots_and_keeps_scanning(self):
         with tempfile.TemporaryDirectory() as tmp:
