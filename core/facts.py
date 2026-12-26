@@ -10,7 +10,10 @@ from __future__ import annotations
 import contextvars
 import hashlib
 import json
+import re
 import threading
+from datetime import date, datetime
+from urllib.parse import urlsplit
 from contextlib import contextmanager
 from typing import Any, Iterator
 
@@ -20,6 +23,9 @@ from .config import POOL, POOL_TEST, ensure_dirs
 _wlock = threading.Lock()
 _consumed_refs: contextvars.ContextVar[list[dict[str, Any]] | None] = contextvars.ContextVar(
     "xiaoyi_consumed_fact_refs", default=None
+)
+_written_refs: contextvars.ContextVar[list[dict[str, Any]] | None] = contextvars.ContextVar(
+    "xiaoyi_written_fact_refs", default=None
 )
 
 
@@ -42,17 +48,64 @@ def _attach_identity(fact: dict[str, Any]) -> dict[str, Any]:
     return fact
 
 
+def _safe_ref_source(value: Any) -> str:
+    raw = str(value or "").strip()
+    if not raw or len(raw) > 160:
+        return "unknown"
+    if "://" in raw:
+        try:
+            return urlsplit(raw).hostname or "unknown"
+        except ValueError:
+            return "unknown"
+    return raw if re.fullmatch(r"[A-Za-z0-9_.:-]{1,120}", raw) else "unknown"
+
+
+def _safe_ref_date(value: Any) -> str:
+    raw = str(value or "").strip()
+    if len(raw) != 10 or raw[4:5] != "-" or raw[7:8] != "-":
+        return "UNKNOWN"
+    try:
+        return date.fromisoformat(raw).isoformat()
+    except ValueError:
+        return "UNKNOWN"
+
+
+def _safe_ref_timestamp(value: Any) -> str:
+    raw = str(value or "").strip()
+    if raw.lower() in {"missing", "unknown", "time_only"}:
+        return raw.lower()
+    if not raw or len(raw) > 64:
+        return "UNKNOWN"
+    if re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,6})?)?", raw):
+        # A clock-only value has no date and must never masquerade as a full
+        # source timestamp in freshness/lineage receipts.
+        return "time_only"
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", raw):
+        # datetime.fromisoformat accepts a date-only string as midnight;
+        # that is not evidence of an exact source timestamp.
+        return "UNKNOWN"
+    try:
+        datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        return raw
+    except ValueError:
+        return "UNKNOWN"
+
+
 def _fact_ref(fact: dict[str, Any]) -> dict[str, Any]:
     quality = fact.get("quality") or {}
+    raw_fact_id = str(fact.get("fact_id") or "")
+    raw_version = str(fact.get("fact_version") or "")
+    raw_kind = str(fact.get("kind") or "")
+    raw_quality = str(quality.get("status") or "unknown")
     return {
-        "fact_id": fact["fact_id"],
-        "fact_version": fact["fact_version"],
-        "kind": fact.get("kind"),
-        "data_date": fact.get("data_date"),
-        "collected_at": fact.get("collected_at"),
-        "source_timestamp": fact.get("source_timestamp", "missing"),
-        "source": quality.get("source"),
-        "quality_status": quality.get("status", "unknown"),
+        "fact_id": raw_fact_id if re.fullmatch(r"[A-Za-z0-9_.:-]{1,180}", raw_fact_id) else "UNKNOWN",
+        "fact_version": raw_version if re.fullmatch(r"[0-9a-f]{64}", raw_version) else "UNKNOWN",
+        "kind": raw_kind if re.fullmatch(r"[A-Za-z0-9_.:-]{1,80}", raw_kind) else "unknown",
+        "data_date": _safe_ref_date(fact.get("data_date")),
+        "collected_at": _safe_ref_timestamp(fact.get("collected_at")),
+        "source_timestamp": _safe_ref_timestamp(fact.get("source_timestamp", "missing")),
+        "source": _safe_ref_source(quality.get("source")),
+        "quality_status": raw_quality if re.fullmatch(r"[A-Za-z0-9_.:-]{1,40}", raw_quality) else "unknown",
     }
 
 
@@ -75,6 +128,24 @@ def _record_consumed(fact: dict[str, Any]) -> None:
     key = (ref["fact_id"], ref["fact_version"])
     if not any((item["fact_id"], item["fact_version"]) == key for item in refs):
         refs.append(ref)
+
+
+@contextmanager
+def track_written() -> Iterator[list[dict[str, Any]]]:
+    """Track public facts written during one unit execution; refs contain no payload."""
+    refs: list[dict[str, Any]] = []
+    token = _written_refs.set(refs)
+    try:
+        yield refs
+    finally:
+        _written_refs.reset(token)
+
+
+def _record_written(fact: dict[str, Any]) -> None:
+    refs = _written_refs.get()
+    if refs is None:
+        return
+    refs.append(_fact_ref(_attach_identity(fact)))
 
 
 def _pool(mode: str):
@@ -102,6 +173,7 @@ def write_fact(kind: str, payload: Any, *, quality: dict[str, Any],
         path = d / f"{fname}.json"
         path.write_text(json.dumps(fact, ensure_ascii=False), encoding="utf-8")
         (d / "latest.json").write_text(json.dumps(fact, ensure_ascii=False), encoding="utf-8")
+    _record_written(fact)
     return {**_fact_ref(fact), "file": str(path.relative_to(_pool(mode)))}
 
 
