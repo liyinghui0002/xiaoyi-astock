@@ -84,6 +84,7 @@
 - 仅保留watchdog和审计需要的状态、时间、组/单元/run_id、coverage、consumed_fact_ids、error_present/type/frame等字段。
 - scheduled-run artifact只上传净化后的治理摘要，不上传raw ci_*.json；治理观察步骤必须continue-on-error。
 - G2跨日账本必须消费滚动14交易日窗口；历史run_id未知时写UNKNOWN，不得用当前workflow id填充历史记录。
+
 ## 小艺全模式工作规则识别与启动自检（长期规则；版本滚动）
 
 - 规则体系的稳定名称是“**小艺全模式工作规则**”；V2、V3、V4等仅表示阶段版本，不是永久启动名称或固定验收上限。每次接手必须识别并采用当前权威入口声明的最新有效版本；新版本经确认生效后，旧版本仅作历史记录，不得继续作为最高标准。

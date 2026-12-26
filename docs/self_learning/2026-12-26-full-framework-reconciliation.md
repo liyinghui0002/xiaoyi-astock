@@ -162,3 +162,83 @@ U01–U07、U09–U12、U15–U22、U28保持独立；优先做真实输入覆�
 - PR #123 G3/G4 HEADd3d36621df2dd67f6270981da15f6464d290ec00，Run51896530008，259 tests；consumed_fact_ids覆盖仍partial。#139先、#123后刷新。
 - 共享文档写入顺序：PR132负责PROGRESS；PR136负责ERRORS/blueprint/D1-D9 self-learning，不再改PROGRESS；PR133需在前两者集成后刷新共享文档。
 - 所有候选未合并main，CI不是生产验收；不自动合并、不改生产策略/阈值/Cron/Secrets/真实通知/U08。
+
+
+## 2026-12-27｜全模式续接与多窗口父线复核
+
+### 当前事实基线
+- 当前main HEAD：`d810583ee42e29bfe7bc24710670941704ff9e7a`。启动前回读了AGENTS、PROGRESS、ERRORS、蓝图、跨仓库架构、部署说明和Issue/PR/Actions。
+- main最新提交删除了`tests/test_watchdog_group_receipts.py`；PR #125当前差异含该测试文件及Watchdog修复，是现有唯一恢复/整合候选。禁止另建同功能PR或在#125整合前重复补写。
+- #121当前HEAD独立修复calendar-watch直接入口sys.path，当前HEAD check SUCCESS；不涉及test-pre-layout共享workflow，生产公告源仍需自然schedule验收。
+
+### 资金行情候选边界
+- #130 E-150供应商来源时间晚于观察时刻保护已由公共Runner Run 52009532692 / Job 160808400295精确验证275 tests / OK；PR仍Open、未合并。
+- #131最新HEAD f8d3cd0b7d11d0778c4e993994732440b4662ba6，Run 52010302531 / Job 160810863020精确执行264 tests / OK，Eastmoney/THS非有限数值回归均通过。THS即时与3/5/10/20日均为当前滚动快照；source_available_at未知，不具PIT资格；Eastmoney板块字典探针曾HTTP 502，方向一致率UNKNOWN。
+- #144最新HEAD a3c77b8fd1d66c961aab94c9b288da94572c0b98，Run 52009353468 / Job 160807815965为269 tests / OK。#144已包含#129日期/ticktime严格解析实现；#129保留历史候选，不重复合并。
+
+### 多窗口依赖图（按当前HEAD compare）
+- #125→#139：diverged（ahead11/behind10），共享ci/run_group.py与tests/test_watchdog_group_receipts.py；#139旧父线CI不得当作基于#125最新HEAD的最终验收。先刷新#139，再刷新下游。
+- #139→#142：ahead5/behind0；#139→#123：ahead12/behind0。两者当前代码均在#139 HEAD之后，但仍依赖#139最终刷新。
+- #123→#124：diverged（ahead11/behind3），共享test-pre-layout.yml；先刷新#124并对精确HEAD重测。
+- #124→#133：ahead8/behind0；#133→#143：ahead5/behind0。真实通知继续default-off、mock-only。
+- #137→#140：ahead8/behind0；#132→#136：ahead25/behind0。
+- #145 Qlib与#146 BaoStock是两条独立研究线，不视为生产接入；#121/#131/#144可独立审查，不因父线等待停工。
+
+### 防重复与验收分层
+- Issue #61主账、#68轻量治理交叉引用、#74 D1-D9复核追踪；三者不重复计数。
+- 代码提交、静态审查、精确HEAD CI、公共Runner回执、自然schedule、生产数据真实性、生产验收必须分层记录。CI绿灯不等于合并/生产运行。
+- 本轮未合并PR，未修改策略/评分阈值/Cron/Secret/Runner权限，未启用真实通知，未触碰U08私有数据。
+
+
+## 2026-12-27｜U14研究线精确回执与全框架文档二次同步
+
+- #145 Qlib当前代码HEAD `9b6f9603690ba8ce2a48450ba8d84f7dd4ff0179`，Run `52011819502` / Job `160815734655` SUCCESS；883,089,271-byte归档SHA通过，71,487/71,487文件manifest逐项通过；新增证券覆盖诊断已执行。64只stock_basic不在all.txt的证券均为2010年前退市，all.txt 3只缺日线；四只目标股票与QTrade样本匹配。退市历史覆盖PARTIAL、Tushare上游授权与系统PIT UNKNOWN。
+- #146 BaoStock停牌探针Run `52011613378` / Job `160815250564` SUCCESS；17条停牌样本价格形态异常0、量额缺失17、非零量额0。workflow自身push路径已修正；当前文档HEAD `92a86a05d6ae1aefcd6159a6fd71801c942a9980`仅文档同步，脚本/workflow仍是受测Blob。BaoStock底层行情授权、source_available_at与系统PIT仍UNKNOWN。
+- #121当前HEAD 244 tests/OK；#125当前HEAD PR/Push双事件各290 tests/OK。main缺少的Watchdog receipt专项测试由#125唯一候选恢复，不另建重复测试。
+- #130 E-150文档最终HEAD `fb02d7445f672fac7a1240aaa074d6f6a6319c4f`已核对四个业务源码/测试Blob与受测HEAD完全一致（275 tests/OK）；#131文档最终HEAD `5673417ff37a13b9e0a0a501b648f03305e87590`已核对源码/测试Blob与受测HEAD一致（264 tests/OK）。
+- 本轮仍不自动合并；不改变生产策略、评分阈值、Cron、Secret、Runner权限、真实通知或U08私有数据。所有CI与公共数据探针均不能替代生产自然运行、真实市场时点可得性或历史消费receipt。
+
+
+## 2026-12-27｜豆包父线分叉解除与整链精确验收
+
+本轮已完成此前登记的#125→#139及#123→#124父线刷新，并沿依赖链同步#142/#123/#124/#133/#143。所有compare均已回读为ahead/behind=正数/0：
+- #125→#139 ahead1/0，Run 52012324092：295 tests/OK；
+- #139→#142 ahead17/0，Run 52012530638：296 tests/OK；
+- #139→#123 ahead24/0，Run 52012582139：316 tests/OK；
+- #123→#124 ahead12/0，Run 52012732226：331 tests/OK；
+- #124→#133 ahead9/0，Run 52012827242：347 tests/OK；
+- #133→#143 ahead6/0，Run 52012880489：350 tests/OK，线程并发扩展批次与独立进程flock锁竞争回归均通过。
+
+刷新策略：以最新父线树为基础，仅叠加子PR独有文件；对于共享文件按语义合并（#139 run_group与Watchdog测试；#124 test-pre-layout路径；#133 U27展示集成；#143 notification锁/测试），不复制父线代码、不另建重复PR。#142保留自己的facts快照不可变变化，#123保留G3/G4观察层变化。
+
+验收边界：所有PR仍Open/未合并；U27通知providers全mock、双重opt-in默认关闭；生产schedule、真实通知送达、生产事实写入与真实行情消费均未验证。没有修改策略、评分阈值、Cron、Secret、Runner权限或U08私有数据。
+
+
+## 2026-12-27｜U13 E-152盘后交易日窗口验收
+
+- #130 E-152将as_of当天纳入窗口限定为：完整时间戳、Asia/Shanghai本地时间>=15:00、交易日历明确is_trading_day=True。盘中/date-only/非交易日/日历UNKNOWN仍不纳入或猜测；分钟行情cutoff保持15:00，缺market_all时overall仍partial。
+- 精确代码/测试HEAD `aa8399a46067e8ce57e1d07759c10cc77b57adb1`，Run `52013283228` / Job `160820400499` SUCCESS，278 tests/OK，manifest 28/0/19；覆盖14:59:59、15:00、date-only和UTC/上海等价时间边界。
+- 临时main-base触发公共Runner后，PR #130已恢复base到#128；当前#128→#130 ahead42/behind0、mergeable=true。当前文档HEAD `63d4887b8fda0df36aa8663ecdb11cf95ccd5e85`只追加学习回执，源码/测试Blob与精确受测HEAD一致。
+- 沙箱通过可继续迭代；生产自然盘后和真实市场数据未验证，不设为当前开发门禁。
+
+
+## 2026-12-27｜U13主线合并事实与当前PR状态校正
+
+- 当前main HEAD `e197ce9ed6703a9431d9f82a509090d68649aec8`。PR #128于21:49:05合并（`4e66349ac0c872be1ec022d684627e5ccd5ac2ff`），PR #130于21:49:22合并（`e197ce9ed6703a9431d9f82a509090d68649aec8`），第二个merge commit第一父为#128 merge commit。该合并由其他窗口/仓库操作完成，本轮只回读确认。
+- main当前U13代码/测试Blob与PR #130最终受测HEAD完全一致（278 tests/OK）：U13 fund flow、trading-day window和E-152盘后15:00交易日边界已进入main。生产自然盘后与真实市场数据质量仍待验。
+- PR #121已关闭但未合并；其244 tests/OK只属于候选分支，calendar-watch脚本修复未进入main，不得误报生产修复。
+- PR #139严格完整ISO来源时间验证当前HEAD 55f82，精确296 tests/OK；#142当前HEAD 4e875，compare对#139 ahead20/0，当前receipt-lineage 297 tests/OK；其核心/测试Blob与此前332 tests的完整单测回执一致。#123当前HEAD 551ba，ahead27/0、317 tests/OK；#124当前HEAD 6ed7fa，ahead13/0、332 tests/OK；#133当前HEAD d2fe，ahead10/0、348 tests/OK；#143当前HEAD 4514，ahead7/0、351 tests/OK。所有PR仍Open/未合并。
+- U14 #144当前HEAD 5b696，271 tests/OK的代码/测试Blob与此前受测版本一致；已将main e197作为第二父刷新到分支，但GitHub mergeable_state仍显示dirty，需进一步回读确认，不可宣称clean。Qlib #145 71,487/71,487文件精确复测成功；BaoStock #146停牌探针17条样本精确复测成功；数据授权和系统PIT仍UNKNOWN。
+- 当前PR #132 HEAD d7e749的精确Run 52014554698 / Job 160824471900 SUCCESS，283 tests/OK，manifest 28/0/19。PROGRESS由#132唯一维护；D1-D9仍由#136维护，需把#136父线刷新到#132最新提交。
+- 不自动合并；不改变生产策略/评分阈值/Cron/Secret/Runner权限/真实通知/U08。CI成功与公共数据探针不替代生产自然运行、真实市场时点可得性、通知送达或历史消费receipt。
+
+
+
+## 2026-12-27｜后续mainline合并与状态校正
+
+- 当前main已依次合并#147日历脚本入口、#148 U14严格来源时间、#149 Watchdog回执隔离、#150事实写入血缘、#151同秒事实快照不可变、#152 G3/G4只读治理观测。
+- 当前main HEAD：`6ccf517b5cd7c51df482fc230f64e232b0375091`。本轮CI分别为331、337、338、359 tests / OK；具体运行ID与artifact见PROGRESS.md最新检查点。
+- #121/#125/#129/#139/#142/#123均已关闭为superseded，功能分别由#147/#149/#148/#150/#151/#152承接；旧PR和分支仅保留历史回溯，不再作为合并入口。
+- #132只更新PROGRESS与学习回执；#136仍独占ERRORS/blueprint/D1-D9。共享文件单一写入责任继续有效。
+- U13资金流可作盘后brief best-effort enrichment，不得成为afterhours硬门槛；U14分钟线、行业资金来源时间/单位未知时保持UNKNOWN，不进入生产评分。
+- 生产自然schedule、真实市场数据、真实周度GitHub API和自然盘后回执仍待实际环境验证；沙箱通过不等于生产验收。

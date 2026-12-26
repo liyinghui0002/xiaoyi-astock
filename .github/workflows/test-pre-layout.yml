@@ -9,9 +9,13 @@ on:
       - gpt/u27-stale-source-mainline-refresh-20261226
       - gpt/governance-g1-g2-crossday-ledger-mainline-refresh3-20261226
       - gpt/u23-u25-learning-loop-mainline-refresh2-20261226
+      - gpt/watchdog-live-smoke-code-only-refresh-20261226
+      - gpt/u15-weekend-global-intel-20261226
+      - gpt/governance-g3-freshness-observer-20261226
   pull_request:
     branches:
       - main
+      - gpt/doubao-receipt-write-lineage-20261226
     paths:
       - "units/u28_pre_layout.py"
       - "ci/run_group.py"
@@ -43,10 +47,17 @@ on:
       - "tests/test_synchronized_unit_replay.py"
       - "units/u26_learning.py"
       - "tests/test_u26_case_file_isolation.py"
+      - "tests/test_u26_learning.py"
       - "tests/test_run_group_unit_isolation.py"
       - "tests/test_snapshot_stage.py"
       - "tests/test_snapshot_receipt_retention.py"
       - "tests/test_watchdog_group_windows.py"
+      - "tests/test_watchdog_group_receipts.py"
+      - "ci/run_all_market_live_test.py"
+      - "ci/restore_market_universe.py"
+      - "tests/test_live_market_test_isolation.py"
+      - ".github/workflows/temporary-intraday-live-observation.yml"
+      - ".github/workflows/temporary-intraday-live-observation-secondary.yml"
       - "PROGRESS.md"
       - "ERRORS.md"
       - "docs/deployment.md"
@@ -63,6 +74,9 @@ on:
       - "units/u13_fund_flow.py"
       - "units/u14_market_feed.py"
       - "units/u15_global_review.py"
+      - "tests/test_global_news_feed.py"
+      - "tests/test_u16_prewarm_global_context.py"
+      - "units/u16_prewarm.py"
       - "ci/watch_market_calendar.py"
       - "data/calendar/**"
       - "tests/test_weekend_global_collection.py"
