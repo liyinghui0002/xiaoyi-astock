@@ -1,0 +1,36 @@
+{
+  "receipt_schema_version": "safe-ci-receipt.v1",
+  "group": "prelayout",
+  "mode": "normal",
+  "started_at": "2026-12-25 17:17:00",
+  "finished_at": "2026-12-25 17:18:08",
+  "phase": "afterhours",
+  "trade_day": true,
+  "trade_day_status": null,
+  "status": "done",
+  "catchup_plan": [],
+  "receipts": [
+    {
+      "unit_id": "u28_pre_layout",
+      "run_id": "UNKNOWN",
+      "status": "success",
+      "written": 68,
+      "published_to_pool": true,
+      "coverage": {
+        "fact_date": "2026-12-25",
+        "kline_ok": 80,
+        "kline_fail": 0,
+        "broad_path_status": "warming_up",
+        "broad_snapshot_rows_written": 5584
+      },
+      "consumed_fact_ids": [],
+      "consumed_facts": [],
+      "error_present": false,
+      "error_type": "UNKNOWN",
+      "error_frame": null,
+      "cleanup_error_present": false,
+      "cleanup_error_type": "UNKNOWN",
+      "cleanup_error_frame": null
+    }
+  ]
+}

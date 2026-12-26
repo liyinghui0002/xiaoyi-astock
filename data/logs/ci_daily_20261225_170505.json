@@ -1,0 +1,113 @@
+{
+  "receipt_schema_version": "safe-ci-receipt.v1",
+  "group": "daily",
+  "mode": "normal",
+  "started_at": "2026-12-25 17:00:59",
+  "finished_at": "2026-12-25 17:05:05",
+  "phase": "afterhours",
+  "trade_day": true,
+  "trade_day_status": null,
+  "status": "done",
+  "catchup_plan": [],
+  "receipts": [
+    {
+      "unit_id": "u03_old_leader",
+      "run_id": "UNKNOWN",
+      "status": "success",
+      "written": 36,
+      "published_to_pool": true,
+      "coverage": {
+        "scanned": 60,
+        "kline_ok": 59,
+        "kline_fail": 1,
+        "fact_date": "2026-12-25"
+      },
+      "consumed_fact_ids": [],
+      "consumed_facts": [],
+      "error_present": false,
+      "error_type": "UNKNOWN",
+      "error_frame": null,
+      "cleanup_error_present": false,
+      "cleanup_error_type": "UNKNOWN",
+      "cleanup_error_frame": null
+    },
+    {
+      "unit_id": "u04_ambush",
+      "run_id": "UNKNOWN",
+      "status": "success",
+      "written": 16,
+      "published_to_pool": true,
+      "coverage": {
+        "kline_ok": 16,
+        "kline_fail": 0,
+        "fact_date": "2026-12-25"
+      },
+      "consumed_fact_ids": [],
+      "consumed_facts": [],
+      "error_present": false,
+      "error_type": "UNKNOWN",
+      "error_frame": null,
+      "cleanup_error_present": false,
+      "cleanup_error_type": "UNKNOWN",
+      "cleanup_error_frame": null
+    },
+    {
+      "unit_id": "u05_ecosystem",
+      "run_id": "UNKNOWN",
+      "status": "success",
+      "written": 2,
+      "published_to_pool": true,
+      "coverage": {
+        "symbols": 5584,
+        "fact_date": "2026-12-25"
+      },
+      "consumed_fact_ids": [],
+      "consumed_facts": [],
+      "error_present": false,
+      "error_type": "UNKNOWN",
+      "error_frame": null,
+      "cleanup_error_present": false,
+      "cleanup_error_type": "UNKNOWN",
+      "cleanup_error_frame": null
+    },
+    {
+      "unit_id": "u07_omission_scan",
+      "run_id": "UNKNOWN",
+      "status": "success",
+      "written": 18,
+      "published_to_pool": true,
+      "coverage": {
+        "kline_ok": 18,
+        "kline_fail": 0,
+        "fact_date": "2026-12-25"
+      },
+      "consumed_fact_ids": [],
+      "consumed_facts": [],
+      "error_present": false,
+      "error_type": "UNKNOWN",
+      "error_frame": null,
+      "cleanup_error_present": false,
+      "cleanup_error_type": "UNKNOWN",
+      "cleanup_error_frame": null
+    },
+    {
+      "unit_id": "u10_announcement",
+      "run_id": "UNKNOWN",
+      "status": "success",
+      "written": 14,
+      "published_to_pool": true,
+      "coverage": {
+        "symbols": 12,
+        "fact_date": "2026-12-25"
+      },
+      "consumed_fact_ids": [],
+      "consumed_facts": [],
+      "error_present": false,
+      "error_type": "UNKNOWN",
+      "error_frame": null,
+      "cleanup_error_present": false,
+      "cleanup_error_type": "UNKNOWN",
+      "cleanup_error_frame": null
+    }
+  ]
+}

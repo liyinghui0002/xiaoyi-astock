@@ -1,0 +1,59 @@
+{
+  "receipt_schema_version": "safe-ci-receipt.v1",
+  "group": "close",
+  "mode": "normal",
+  "started_at": "2026-12-25 16:02:10",
+  "finished_at": "2026-12-25 16:03:07",
+  "phase": "afterhours",
+  "trade_day": true,
+  "trade_day_status": null,
+  "status": "done",
+  "catchup_plan": [],
+  "receipts": [
+    {
+      "unit_id": "u14_market_feed",
+      "run_id": "UNKNOWN",
+      "status": "success",
+      "written": 0,
+      "published_to_pool": true,
+      "coverage": {
+        "market_all": {
+          "status": "ok",
+          "symbols": 5584,
+          "data_date": null,
+          "date_basis": null,
+          "source_timestamp": null,
+          "source": "sina_rank",
+          "quality_status": null
+        }
+      },
+      "consumed_fact_ids": [],
+      "consumed_facts": [],
+      "error_present": false,
+      "error_type": "UNKNOWN",
+      "error_frame": null,
+      "cleanup_error_present": false,
+      "cleanup_error_type": "UNKNOWN",
+      "cleanup_error_frame": null
+    },
+    {
+      "unit_id": "u21_tail_watch",
+      "run_id": "UNKNOWN",
+      "status": "success",
+      "written": 10,
+      "published_to_pool": true,
+      "coverage": {
+        "symbols": 10,
+        "fact_date": "2026-12-25"
+      },
+      "consumed_fact_ids": [],
+      "consumed_facts": [],
+      "error_present": false,
+      "error_type": "UNKNOWN",
+      "error_frame": null,
+      "cleanup_error_present": false,
+      "cleanup_error_type": "UNKNOWN",
+      "cleanup_error_frame": null
+    }
+  ]
+}

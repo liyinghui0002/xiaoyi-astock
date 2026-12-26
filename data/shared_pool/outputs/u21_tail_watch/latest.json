@@ -1,0 +1,1 @@
+{"unit_id": "u21_tail_watch", "published_at": "2026-12-25 16:03:07", "data_date": "2026-12-25", "run_id": "u21_tail_watch-20261225160257-2f9275", "rule_version": "v2.0.0", "payload": {"kind": "tail_watch", "phase": "afterhours", "replay": true, "signals": []}}

@@ -1,0 +1,13 @@
+{
+  "receipt_schema_version": "safe-ci-receipt.v1",
+  "group": "watchdog",
+  "mode": "normal",
+  "started_at": "2026-12-25 08:32:56",
+  "finished_at": "UNKNOWN",
+  "phase": "premarket",
+  "trade_day": true,
+  "trade_day_status": null,
+  "status": "skipped",
+  "catchup_plan": [],
+  "receipts": []
+}

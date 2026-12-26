@@ -1,0 +1,1 @@
+{"unit_id": "u11_theme_sentiment", "published_at": "2026-12-25 16:54:32", "data_date": "2026-12-25", "run_id": "u11_theme_sentiment-20261225165432-83ffcd", "rule_version": "v2.0.0", "payload": {"kind": "theme_sentiment", "hot": [], "fact_ref": {"kind": "boards_concept", "data_date": "2026-12-25"}}}

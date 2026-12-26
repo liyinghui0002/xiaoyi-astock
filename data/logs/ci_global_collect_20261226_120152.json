@@ -1,0 +1,30 @@
+{
+  "receipt_schema_version": "safe-ci-receipt.v1",
+  "group": "global_collect",
+  "mode": "normal",
+  "started_at": "2026-12-26 12:01:50",
+  "finished_at": "2026-12-26 12:01:52",
+  "phase": "non_trading",
+  "trade_day": false,
+  "trade_day_status": false,
+  "status": "done",
+  "catchup_plan": [],
+  "receipts": [
+    {
+      "unit_id": "u15_global_review",
+      "run_id": "u15_global_review-20261226120150-84f074",
+      "status": "success",
+      "written": 4,
+      "published_to_pool": true,
+      "coverage": {},
+      "consumed_fact_ids": [],
+      "consumed_facts": [],
+      "error_present": false,
+      "error_type": "UNKNOWN",
+      "error_frame": null,
+      "cleanup_error_present": false,
+      "cleanup_error_type": "UNKNOWN",
+      "cleanup_error_frame": null
+    }
+  ]
+}

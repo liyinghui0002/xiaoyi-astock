@@ -1,0 +1,1 @@
+{"unit_id": "u04_ambush", "published_at": "2026-12-25 17:04:46", "data_date": "2026-12-25", "run_id": "u04_ambush-20261225170437-70b5fb", "rule_version": "v2.0.0", "payload": {"kind": "ambush", "recommend": [], "candidate": [], "fact_ref": {"kind": "market_all", "data_date": "2026-12-25", "collected_at": "2026-12-25 16:02:55"}}}

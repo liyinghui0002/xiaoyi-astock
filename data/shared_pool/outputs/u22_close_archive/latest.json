@@ -1,0 +1,1 @@
+{"unit_id": "u22_close_archive", "published_at": "2026-12-25 22:45:31", "data_date": "2026-12-25", "run_id": "u22_close_archive-20261225224531-61945c", "rule_version": "v2.0.0", "payload": {"kind": "close_archive", "day": "2026-12-25", "facts": ["market_all", "boards_concept", "boards_industry"], "units_published": 25}}

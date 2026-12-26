@@ -1,0 +1,1 @@
+{"unit_id": "u25_monthly_review", "published_at": "2026-12-21 23:37:35", "data_date": "2026-12-21", "run_id": "u25_monthly_review-20261221233735-faca8b", "rule_version": "v2.0.0", "payload": {"kind": "monthly_review", "months": ["2026-12"], "accumulating": true, "upgrade_ideas": ["样本≥20后引入：主线识别阈值 vs 实际胜率的扫描实验（U24 数据支撑）", "规则版本演进 A/B：新旧版本并行跑一周对比推荐质量", "将 U19 复核存疑率纳入策略权重调整依据"]}}

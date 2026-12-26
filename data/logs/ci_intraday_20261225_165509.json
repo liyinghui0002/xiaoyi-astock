@@ -1,0 +1,198 @@
+{
+  "receipt_schema_version": "safe-ci-receipt.v1",
+  "group": "intraday",
+  "mode": "normal",
+  "started_at": "2026-12-25 16:53:46",
+  "finished_at": "2026-12-25 16:55:09",
+  "phase": "afterhours",
+  "trade_day": true,
+  "trade_day_status": null,
+  "status": "done",
+  "catchup_plan": [],
+  "receipts": [
+    {
+      "unit_id": "u14_market_feed",
+      "run_id": "UNKNOWN",
+      "status": "failed",
+      "written": "UNKNOWN",
+      "published_to_pool": "UNKNOWN",
+      "coverage": {},
+      "consumed_fact_ids": [],
+      "consumed_facts": [],
+      "error_present": true,
+      "error_type": "UNKNOWN",
+      "error_frame": null,
+      "cleanup_error_present": false,
+      "cleanup_error_type": "UNKNOWN",
+      "cleanup_error_frame": null
+    },
+    {
+      "unit_id": "u01_leader",
+      "run_id": "UNKNOWN",
+      "status": "success",
+      "written": 11,
+      "published_to_pool": true,
+      "coverage": {
+        "kline_ok": 11,
+        "kline_fail": 0,
+        "fact_date": "2026-12-25"
+      },
+      "consumed_fact_ids": [],
+      "consumed_facts": [],
+      "error_present": false,
+      "error_type": "UNKNOWN",
+      "error_frame": null,
+      "cleanup_error_present": false,
+      "cleanup_error_type": "UNKNOWN",
+      "cleanup_error_frame": null
+    },
+    {
+      "unit_id": "u02_second_leader",
+      "run_id": "UNKNOWN",
+      "status": "success",
+      "written": 13,
+      "published_to_pool": true,
+      "coverage": {
+        "kline_ok": 13,
+        "kline_fail": 0,
+        "fact_date": "2026-12-25"
+      },
+      "consumed_fact_ids": [],
+      "consumed_facts": [],
+      "error_present": false,
+      "error_type": "UNKNOWN",
+      "error_frame": null,
+      "cleanup_error_present": false,
+      "cleanup_error_type": "UNKNOWN",
+      "cleanup_error_frame": null
+    },
+    {
+      "unit_id": "u06_demon_radar",
+      "run_id": "UNKNOWN",
+      "status": "success",
+      "written": 40,
+      "published_to_pool": true,
+      "coverage": {
+        "fact_date": "2026-12-25"
+      },
+      "consumed_fact_ids": [],
+      "consumed_facts": [],
+      "error_present": false,
+      "error_type": "UNKNOWN",
+      "error_frame": null,
+      "cleanup_error_present": false,
+      "cleanup_error_type": "UNKNOWN",
+      "cleanup_error_frame": null
+    },
+    {
+      "unit_id": "u09_candidate_t",
+      "run_id": "UNKNOWN",
+      "status": "success",
+      "written": 20,
+      "published_to_pool": true,
+      "coverage": {
+        "fact_date": "2026-12-25"
+      },
+      "consumed_fact_ids": [],
+      "consumed_facts": [],
+      "error_present": false,
+      "error_type": "UNKNOWN",
+      "error_frame": null,
+      "cleanup_error_present": false,
+      "cleanup_error_type": "UNKNOWN",
+      "cleanup_error_frame": null
+    },
+    {
+      "unit_id": "u11_theme_sentiment",
+      "run_id": "UNKNOWN",
+      "status": "success",
+      "written": 0,
+      "published_to_pool": true,
+      "coverage": {
+        "fact_date": "2026-12-25"
+      },
+      "consumed_fact_ids": [],
+      "consumed_facts": [],
+      "error_present": false,
+      "error_type": "UNKNOWN",
+      "error_frame": null,
+      "cleanup_error_present": false,
+      "cleanup_error_type": "UNKNOWN",
+      "cleanup_error_frame": null
+    },
+    {
+      "unit_id": "u13_fund_flow",
+      "run_id": "UNKNOWN",
+      "status": "success",
+      "written": 25,
+      "published_to_pool": true,
+      "coverage": {
+        "fact_date": "2026-12-25"
+      },
+      "consumed_fact_ids": [],
+      "consumed_facts": [],
+      "error_present": false,
+      "error_type": "UNKNOWN",
+      "error_frame": null,
+      "cleanup_error_present": false,
+      "cleanup_error_type": "UNKNOWN",
+      "cleanup_error_frame": null
+    },
+    {
+      "unit_id": "u18_intraday_scan",
+      "run_id": "UNKNOWN",
+      "status": "success",
+      "written": 12,
+      "published_to_pool": true,
+      "coverage": {
+        "symbols": 12,
+        "fact_date": "2026-12-25"
+      },
+      "consumed_fact_ids": [],
+      "consumed_facts": [],
+      "error_present": false,
+      "error_type": "UNKNOWN",
+      "error_frame": null,
+      "cleanup_error_present": false,
+      "cleanup_error_type": "UNKNOWN",
+      "cleanup_error_frame": null
+    },
+    {
+      "unit_id": "u19_double_check",
+      "run_id": "UNKNOWN",
+      "status": "success",
+      "written": 15,
+      "published_to_pool": true,
+      "coverage": {
+        "fact_date": "2026-12-25"
+      },
+      "consumed_fact_ids": [],
+      "consumed_facts": [],
+      "error_present": false,
+      "error_type": "UNKNOWN",
+      "error_frame": null,
+      "cleanup_error_present": false,
+      "cleanup_error_type": "UNKNOWN",
+      "cleanup_error_frame": null
+    },
+    {
+      "unit_id": "u20_afternoon_watch",
+      "run_id": "UNKNOWN",
+      "status": "success",
+      "written": 10,
+      "published_to_pool": true,
+      "coverage": {
+        "symbols": 10,
+        "fact_date": "2026-12-25"
+      },
+      "consumed_fact_ids": [],
+      "consumed_facts": [],
+      "error_present": false,
+      "error_type": "UNKNOWN",
+      "error_frame": null,
+      "cleanup_error_present": false,
+      "cleanup_error_type": "UNKNOWN",
+      "cleanup_error_frame": null
+    }
+  ]
+}
