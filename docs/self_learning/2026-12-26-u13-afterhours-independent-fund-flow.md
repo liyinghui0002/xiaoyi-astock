@@ -216,3 +216,21 @@ Eastmoney/Sina个股资金历史端点仅返回交易日期，不能把date-only
   - `units/u13_fund_flow_windows.py`：`4515da8588c48858b89abb0fe9289769002bc4fa`
 - 公共Runner Run `52009532692` / Job `160808400295` SUCCESS，275 tests / OK；两项E-150未来完整source_available_at回归已执行通过；manifest 28 units、0 errors、19 warnings。
 - 因此：E-150业务代码与测试精确覆盖已成立；当前HEAD比受测HEAD只增加文档，不把文档同步误写成新代码测试。PR仍Open、未合并；生产运行/真实行情验证仍未完成。
+
+
+## E-151｜非上海时区 as_of 的交易日截面统一（2026-12-27）
+
+### 根因
+`aggregate_fund_flow_windows` 的未来 `data_date` 拦截曾使用带时区时间戳自身的 `cutoff.date()`，而交易日历筛选已使用 `cutoff.astimezone(SHANGHAI).date()`。当调用方传入非上海时区且时间跨越日界时，两处日期口径不一致：可能把上海截面尚未到达的日期计入 `eligible_trading_days`。
+
+### 修复
+- 未来交易日判断统一使用 `cutoff.astimezone(SHANGHAI).date()`。
+- 新增 `test_future_data_date_uses_shanghai_calendar_date_for_non_shanghai_as_of`，覆盖 `2024-08-22T00:30:00+10:00`（上海仍为前一日）的边界，确认未来记录被拒绝、eligible计数为0、窗口保持 `insufficient_data`。
+- 不改变生产评分、资金代理口径或适配器启用状态。
+
+### 验收回执
+- 代码提交：`ae554f9092ff93f0d8138cf8100d9174f77950fc`；测试提交：`a5968eae74f350cf3f1ff036c45abddfcd300c08`。
+- 公共PR Run `52012611163` / Job `160818278318` SUCCESS；全仓 **276 tests / OK**；日志包含新增跨时区回归；manifest 28 units、0 errors、19 warnings；artifact `17937585911`。
+- Run触发HEAD为临时触发提交 `1abf8bbc9e059b531d2591b9c73f6200a4651648`；清理临时触发文件后的最终PR HEAD为 `2d66b80f6c3a6a71e214e060836413ed010a2c21`。回读确认最终HEAD与受测HEAD的 `units/u13_fund_flow_windows.py`、`tests/test_u13_fund_flow_windows.py` 两个Blob完全一致；临时触发文件已删除。
+- PR base已恢复到#128精确HEAD `ea825b690578a8c53806909e95573f68a19086a4`；compare ahead39/behind0，mergeable=true。
+- 状态：沙箱已通过；PR仍Open/未合并；生产环境和真实市场验证未完成。
