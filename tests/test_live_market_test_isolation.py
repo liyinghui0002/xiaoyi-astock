@@ -183,5 +183,66 @@ class LiveMarketTestIsolationTests(unittest.TestCase):
             self.assertFalse(production_pool.exists())
 
 
+    def test_restore_skips_corrupt_or_malformed_newer_candidates_and_uses_older_complete_snapshot(self):
+        older_path = "data/shared_pool/facts/market_all/2026-12-25/latest.json.gz"
+        newer_path = "data/shared_pool/facts/market_all/2026-12-26/latest.json.gz"
+        older_fact = {
+            "data_date": "2026-12-25",
+            "quality": {"status": "ok", "market_count_reported": 1, "reconciliation_gap": 0},
+            "payload": [{"symbol": "sh600000"}],
+        }
+        malformed_candidates = {
+            "truncated_gzip": gzip.compress(json.dumps({
+                "data_date": "2026-12-26",
+                "quality": {"status": "ok", "market_count_reported": 1, "reconciliation_gap": 0},
+                "payload": [{"symbol": "sz000001"}],
+            }).encode("utf-8"))[:-8],
+            "corrupt_gzip": b"\\x1f\\x8b\\x08\\x00corrupt-stream",
+            "json_list": gzip.compress(b"[]"),
+            "json_null": gzip.compress(b"null"),
+            "malformed_quality": gzip.compress(json.dumps({
+                "data_date": "2026-12-26", "quality": [],
+                "payload": [{"symbol": "sz000001"}],
+            }).encode("utf-8")),
+        }
+        for label, newer_bytes in malformed_candidates.items():
+            with self.subTest(candidate=label), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                test_pool = root / "data" / "shared_pool-test"
+                production_pool = root / "data" / "shared_pool"
+                compressed_by_path = {
+                    older_path: gzip.compress(json.dumps(older_fact).encode("utf-8")),
+                    newer_path: newer_bytes,
+                }
+
+                def fake_git_run(args, **kwargs):
+                    if args[1] == "fetch":
+                        return subprocess.CompletedProcess(args, 0, "", "")
+                    if args[1] == "ls-tree":
+                        return subprocess.CompletedProcess(
+                            args, 0, older_path + "\\n" + newer_path + "\\n", "",
+                        )
+                    raise AssertionError(f"unexpected git command: {args}")
+
+                def fake_git_bytes(*args):
+                    path = args[1].removeprefix("FETCH_HEAD:")
+                    return compressed_by_path[path]
+
+                with patch.object(restore_module, "ROOT", root), \\
+                     patch.object(restore_module, "POOL_TEST", test_pool), \\
+                     patch.object(restore_module, "POOL", production_pool), \\
+                     patch.object(restore_module.subprocess, "run", side_effect=fake_git_run), \\
+                     patch.object(restore_module, "git_bytes", side_effect=fake_git_bytes):
+                    result = restore_market_universe()
+
+                restored = test_pool / "facts" / "market_all" / "2026-12-25" / "latest.json"
+                self.assertEqual(result["status"], "restored")
+                self.assertEqual(result["source_path"], older_path)
+                self.assertEqual(result["rejected_newer_candidates"], 1)
+                self.assertTrue(restored.is_file())
+                self.assertEqual(json.loads(restored.read_text(encoding="utf-8")), older_fact)
+                self.assertFalse(production_pool.exists())
+
+
 if __name__ == "__main__":
     unittest.main()
