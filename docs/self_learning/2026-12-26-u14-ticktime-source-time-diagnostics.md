@@ -35,3 +35,10 @@
 - 复核PR #129 patch时发现原始ticktime样例留存对raw_ticktime直接调用len()，分类虽已转str仍不能保护非字符串输入。
 - 已改为None安全的raw_text规范化，分类和样例截断使用同一文本；新增整数150000回归，要求U14不中断、source_timestamp仍missing、other计数和样例正确。
 - 该修复不改变source_timestamp推断、不拼接采集日期、不改变数据源和新鲜度语义。CI待新HEAD回执。
+
+
+## E-139最终复核与验收回执（2026-12-26）
+- 当前PR HEAD `67741d4d71b03681f5f74372b6808f5f2e476c03`，代码/测试差异包含U14诊断与非字符串输入修复；精确HEAD Run `51884967626` / Job `160412892730` SUCCESS。
+- 日志逐项确认time-only与integer ticktime回归执行通过；245 tests / OK；manifest 28 units、0 errors、19 warnings；artifact `xiaoyi-unit-manifest-51884967626`已上传。
+- 独立COMMENT Review `6513409078`已提交；未发现阻断性问题。非阻断边界：格式分类是原始形态诊断，不等于日期/时区语义校验；后续若要改变source_timestamp/freshness解析，需另行设计严格测试。
+- PR仍Open / 未合并。沙箱已通过；生产环境/真实行情源未验证。下一交易日自然回执用于确认真实ticktime分布，不作为当前迭代门槛。
