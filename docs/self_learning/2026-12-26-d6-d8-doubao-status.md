@@ -163,3 +163,11 @@
 - #143当前HEAD `e79ad87474ba48e46b6f61e99aed8bfff65c8a67`，base=#133 `b7fd914aa25c42fe7be3553e9a8fc2bae879fab3`，ahead5/behind0；Push Run `51932834414` 与PR Run `51932839919`均SUCCESS，326 tests / OK。
 - #133当前HEAD `b7fd914aa25c42fe7be3553e9a8fc2bae879fab3`，base=#124 `0e2e15adcaac7f539d1b72b8665a9f55ada05eb7`，ahead2/behind0；当前HEAD Push Run `51932071800` 323 tests / OK，上一HEAD PR Run `51931890859` 323 tests / OK。当前HEAD同SHA PR事件Run仍未回读到。
 - 本节覆盖此前文档PR HEAD/回执记录；所有候选仍Open、未合并。生产运行、真实市场数据接入、真实通知送达仍分别待验证，不阻塞沙箱迭代。
+
+## D6-D8当前状态覆盖｜2026-12-26
+
+- #137 U26生命周期候选HEAD `609214893e21d982400fc816a57f975cd6cea936`，PR Run `51931766066` SUCCESS；#140 U23/U24/U25消费候选HEAD `cdeed3347fd310d0397f63c3a965924262949b49`，PR Run `51943252276` SUCCESS；compare #137→#140 ahead7/behind0。C6学习只输出人工复核候选，不自动改阈值/权重/策略。
+- #139写入血缘最新HEAD `92651ac273ab4ccac6d02a14477ce20a62342ccf`，Push Run `51945755964` SUCCESS；#123 G3/G4最新HEAD `59024ebf869776f35801b11be92107b3fcf50d30`，Push/PR Runs `51945803008`/`51945808634` SUCCESS；#142同秒快照HEAD `3703a65b1f4560da4fa57650f5f051b21783a175`，公共Runner Run `51945911142` / Job `160606720968` SUCCESS。
+- #133 U27 outbox HEAD `7d71e1d3a4d5371b59536c35f664dea7c7e0aa80`，PR Run `51946128883` SUCCESS；#143并发写入锁HEAD `fba6fc9e33837c7dd5f575a34c32bf90f9aab315`，PR Run `51946148377` SUCCESS。默认仍关闭真实外发，mock/沙箱通过不等于用户手机送达。
+- #132文档主线HEAD `7d462f3396c690585cd04d3884e3791584fc9e2f`，PR Run `51946010574` SUCCESS；#136当前base已刷新到该HEAD。PROGRESS由#132独占；本PR只负责ERRORS/blueprint/D1-D9学习记录。
+- 上述候选均未合并main；生产自然receipt与真实通知送达仍分别待自然运行/用户明确批准。

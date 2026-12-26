@@ -164,3 +164,17 @@
 - #143当前HEAD `e79ad87474ba48e46b6f61e99aed8bfff65c8a67`，base=#133 `b7fd914aa25c42fe7be3553e9a8fc2bae879fab3`，ahead5/behind0；Push Run `51932834414` 与PR Run `51932839919`均SUCCESS，326 tests / OK。
 - #133当前HEAD `b7fd914aa25c42fe7be3553e9a8fc2bae879fab3`，base=#124 `0e2e15adcaac7f539d1b72b8665a9f55ada05eb7`，ahead2/behind0；当前HEAD Push Run `51932071800` 323 tests / OK，上一HEAD PR Run `51931890859` 323 tests / OK。当前HEAD同SHA PR事件Run仍未回读到。
 - 本节覆盖此前文档PR HEAD/回执记录；所有候选仍Open、未合并。生产运行、真实市场数据接入、真实通知送达仍分别待验证，不阻塞沙箱迭代。
+
+## 当前D5-D7父子分支与回执覆盖｜2026-12-26
+
+以下为最新实时状态入口，前文旧HEAD/旧Run均保留为历史记录。
+
+- **#125 Watchdog**：HEAD `2d37beb3acd8575c3bbf5db36fc47a2861a96b58`，PR/Push Runs `51943549688`/`51943545135` SUCCESS，276 tests；新增market_all symbol/计数严格校验。
+- **#139写入血缘**：已基于最新#125刷新，HEAD `92651ac273ab4ccac6d02a14477ce20a62342ccf`，compare #125→#139 ahead10/behind0；Push Run `51945755964` SUCCESS。父线非法UTF-8单文件隔离与子线写入计数透传共存；回归文件保留真实bytes([0xFF])夹具。
+- **#123 G3/G4**：已基于最新#139刷新，HEAD `59024ebf869776f35801b11be92107b3fcf50d30`，compare #139→#123 ahead5/behind0；Push/PR Runs `51945803008`/`51945808634` SUCCESS。
+- **#142事实快照**：已基于最新#139刷新，HEAD `3703a65b1f4560da4fa57650f5f051b21783a175`，compare #139→#142 ahead4/behind0；公共Runner Run `51945911142` / Job `160606720968` SUCCESS，same-second不同payload独立落盘。
+- **#137 U26**：HEAD `609214893e21d982400fc816a57f975cd6cea936`，PR Run `51931766066` SUCCESS；#140 C5消费者HEAD `cdeed3347fd310d0397f63c3a965924262949b49`，PR Run `51943252276` SUCCESS；#137→#140 ahead7/behind0。C6仅生成人工复核候选，不自动修改策略。
+- **#133/#143通知链**：#133新HEAD `7d71e1d3a4d5371b59536c35f664dea7c7e0aa80`，PR Run `51946128883` SUCCESS；#143新HEAD `fba6fc9e33837c7dd5f575a34c32bf90f9aab315`，PR Run `51946148377` SUCCESS。#124→#133→#143已刷新；outbox默认关闭，真实发送仍未批准/未验证。
+- **#132/#136文档顺序**：#132最新HEAD `7d462f3396c690585cd04d3884e3791584fc9e2f`，PR Run `51946010574` SUCCESS；#136已将#132最新HEAD纳入base刷新，本PR只维护ERRORS/blueprint/D1-D9学习记录，不修改PROGRESS。
+
+所有PR保持Open/未合并；CI成功不等于生产自然运行。

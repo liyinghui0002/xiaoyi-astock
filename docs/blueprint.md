@@ -1408,3 +1408,22 @@ U26在已有推荐案例和后续表现追踪基础上，逐步扩展：
 - 板块列表响应必须提供有效非负`total`；缺失、空、布尔、负数、小数、非数字total均作为来源失败，不能按0处理或宣称分页完整。
 - 最终候选HEAD `a26a076d80620a953198fa06ecd497d6b5b06927`，Run `51929980149` / Job `160556552456` SUCCESS，253 tests / OK；对应错误档案E-147。
 - 当前仍是独立适配器候选，不接U13生产轮转；板块金额为估算，`source_available_at`保持UNKNOWN。真实API连通、全板块覆盖、字段/单位稳定性和生产接线尚未验证。
+
+## D5-D9候选链最新状态覆盖｜2026-12-26
+
+本节为当前状态入口，旧快照保留作历史，不再作为当前HEAD依据。
+
+| 任务链 | 当前HEAD | 当前验证 | 依赖/状态 |
+|---|---|---|---|
+| D2 Watchdog #125 | `2d37beb3acd8575c3bbf5db36fc47a2861a96b58` | PR/Push `51943549688`/`51943545135` SUCCESS，276 tests | Open/未合并；生产自然Watchdog待观察 |
+| D4 U13 #128 | `efe9366923f7476addcb8fc17006a711cc37dd38` | PR `51944914993` SUCCESS，256 tests | #130父线；Open/未合并 |
+| D4 U13 #130 | `bea6ed6821042a0003db9f1fac0a33732966d393` | 公共Runner `51945911142` / Job `160606721349` SUCCESS | #128→#130 ahead9/behind0；Open/未合并 |
+| D4 U14 #129 | `4f30ca109a017fd88b8c01d06d01c6d8dd70ccf9` | PR `51941979593` SUCCESS，247 tests | 诊断候选；Open/未合并 |
+| D4行业资金 #131 | `a1bf52a5af5fe1e019be752b39858330460d25b3` | PR `51943740399` SUCCESS，255 tests | source_available_at仍UNKNOWN，生产接线暂停 |
+| D7写入血缘 #139 | `92651ac273ab4ccac6d02a14477ce20a62342ccf` | Push `51945755964` SUCCESS | #125→#139 ahead10/behind0 |
+| D7观察 #123 | `59024ebf869776f35801b11be92107b3fcf50d30` | Push/PR `51945803008`/`51945808634` SUCCESS | #139→#123 ahead5/behind0 |
+| D7事实快照 #142 | `3703a65b1f4560da4fa57650f5f051b21783a175` | 公共Runner `51945911142` / Job `160606720968` SUCCESS | #139→#142 ahead4/behind0 |
+| D8 U26 #137/#140 | `609214893e21d982400fc816a57f975cd6cea936` / `cdeed3347fd310d0397f63c3a965924262949b49` | PR `51931766066` / `51943252276` SUCCESS | #137→#140 ahead7/behind0；均Open |
+| D9通知 #133/#143 | `7d71e1d3a4d5371b59536c35f664dea7c7e0aa80` / `fba6fc9e33837c7dd5f575a34c32bf90f9aab315` | PR `51946128883` / `51946148377` SUCCESS | #124→#133→#143均已刷新；真实外发保持关闭 |
+
+#132当前HEAD `7d462f3396c690585cd04d3884e3791584fc9e2f`，PR Run `51946010574` SUCCESS；#136以#132最新HEAD为base刷新。以上PR均未自动合并；CI/公共Runner通过不等于生产验收。

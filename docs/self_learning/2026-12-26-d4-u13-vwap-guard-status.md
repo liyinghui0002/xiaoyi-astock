@@ -14,3 +14,10 @@
 - D4“极端VWAP代理值不得进入排序增强”已在main闭合，不再重复开发。
 - Tencent累计成交量手数×100仍为来源契约假设；一个实测证券样本不能证明所有市场/板块/供应商一致。未知单位继续UNKNOWN，跨板块源语义另行验证。
 - 不把VWAP/成交额代理当真实主力账户净流，不自动修改策略权重或阈值。
+
+## 最新D4状态覆盖｜2026-12-26
+
+- U13 #128最新HEAD `efe9366923f7476addcb8fc17006a711cc37dd38`，PR Run `51944914993` SUCCESS，256 tests / OK；严格as_of格式门禁已覆盖规范日期/完整时间戳及非规范格式负例。
+- U13 afterhours #130已刷新到最新#128父线：HEAD `bea6ed6821042a0003db9f1fac0a33732966d393`，#128→#130 compare ahead9/behind0；公共Runner Run `51945911142` / Job `160606721349` SUCCESS，精确SHA校验与完整单测通过。仍Open/未合并。
+- U13板块适配器 #131 HEAD `a1bf52a5af5fe1e019be752b39858330460d25b3`，PR Run `51943740399` SUCCESS，255 tests / OK；分页total漂移、BK名称冲突、参数类型fail-closed已覆盖。真实source_available_at仍UNKNOWN，真实API连通/全板块覆盖/生产接线未验证，故保持隔离候选。
+- 供应商订单分类仍是估算，不可描述为交易所真实主力资金；未接线前不得改变U13生产评分。
