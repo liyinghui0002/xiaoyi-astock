@@ -681,7 +681,7 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - **现象**：PR #125实际head分支为gpt/watchdog-live-smoke-code-only-refresh-20261226，但test-pre-layout.yml的push.branches仍配置为gpt/watchdog-live-smoke-refresh-20261226；pull_request触发可运行，但直接push事件不会命中该分支过滤器。
 - **根因**：从旧分支刷新PR后只更新了PR head ref，遗漏同步workflow push branch allowlist。
 - **修复**：将push分支过滤器改为精确实际head分支名，并新增workflow契约测试，要求实际分支存在、旧错误分支名不存在。
-- **验证**：修复后精确HEAD CI待回执；此前PR #125 HEAD 4b13a620e38a6d9bc510db50e9bd429fdef34e22的Run 51865010642 SUCCESS只适用于修复前版本，不覆盖本次改动。
+- **验证**：首轮E-143 CI失败是新增测试引用了未定义的ROOT变量；已改为Path(__file__).resolve().parents[1]定位仓库根目录。属于测试夹具路径错误，不是workflow实现回归；最终HEAD CI待回执。此前PR #125 HEAD 4b13a620e38a6d9bc510db50e9bd429fdef34e22的Run 51865010642仅适用于修复前版本。
 - **防复发**：PR分支改名/刷新后同步检查workflow push.branches过滤器；不能只依赖pull_request触发掩盖push入口缺失。
 
 
