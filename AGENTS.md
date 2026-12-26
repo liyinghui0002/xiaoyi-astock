@@ -103,3 +103,5 @@
 - 任何live-market smoke保持可选，不作为普通CI、开发、修复、闭市测试或单元运行前置。
 
 - PR分支刷新/改名后必须同步核对CI workflow的push.branches allowlist与实际head.ref一致；pull_request能触发不代表push触发路径也正确。
+
+- Watchdog复用U14同日market_all回执前必须完整解析source_timestamp、核对来源日期和当前北京时间，拒绝格式损坏/未来时间；不得仅凭日期字符串前缀判定fresh。
