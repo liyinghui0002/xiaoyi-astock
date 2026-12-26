@@ -1,9 +1,15 @@
 import unittest
 from datetime import datetime, timedelta, timezone
 
-from units.u13_fund_flow_windows import aggregate_fund_flow_windows
+from units.u13_fund_flow_windows import aggregate_fund_flow_windows as _aggregate_fund_flow_windows
 
 SH = timezone(timedelta(hours=8))
+
+
+def aggregate_fund_flow_windows(records, as_of, **kwargs):
+    kwargs.setdefault("expected_trading_days", [row["data_date"] for row in records])
+    return _aggregate_fund_flow_windows(records, as_of, **kwargs)
+
 
 
 def rows(n=20, *, collected_late=False):
@@ -78,6 +84,25 @@ class U13FundFlowWindowTests(unittest.TestCase):
         self.assertEqual(result["eligible_trading_days"], 0)
         self.assertEqual(result["rejected"]["missing_provider_contract"], 3)
         self.assertEqual(result["windows"]["3"]["status"], "insufficient_data")
+
+    def test_missing_expected_trading_day_keeps_window_incomplete(self):
+        data = rows(20)
+        expected_days = [row["data_date"] for row in data]
+        missing_day = expected_days[10]
+        data = [row for row in data if row["data_date"] != missing_day]
+        result = aggregate_fund_flow_windows(
+            data, "2024-08-20T23:59:59+08:00",
+            expected_trading_days=expected_days)
+        self.assertEqual(result["windows"]["20"]["status"], "insufficient_data")
+        self.assertIn(missing_day, result["windows"]["20"]["missing_trading_days"])
+        self.assertIsNone(result["windows"]["20"]["net_amount"])
+
+    def test_unknown_calendar_never_falls_back_to_last_n_rows(self):
+        result = aggregate_fund_flow_windows(
+            rows(20), "2024-08-20T23:59:59+08:00",
+            expected_trading_days=None)
+        self.assertEqual(result["windows"]["20"]["status"], "calendar_unavailable")
+        self.assertIsNone(result["windows"]["20"]["net_amount"])
 
     def test_missing_history_is_unknown_not_zero(self):
         result = aggregate_fund_flow_windows(

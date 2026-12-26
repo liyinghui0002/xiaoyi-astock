@@ -2,7 +2,7 @@
 import unittest
 from unittest.mock import patch
 
-from units.u13_fund_flow import U13FundFlow
+from units.u13_fund_flow import U13FundFlow, _expected_fund_flow_trading_days
 
 
 class ReplayStub:
@@ -12,6 +12,10 @@ class ReplayStub:
 class U13FundFlowTests(unittest.TestCase):
     def setUp(self):
         self.unit = U13FundFlow(mode="test")
+        self.calendar_patch = patch(
+            "units.u13_fund_flow._expected_fund_flow_trading_days",
+            return_value=["2024-08-20", "2024-08-21", "2024-08-22"])
+        self.calendar_patch.start()
         self.market = {
             "data_date": "2024-08-23", "collected_at": "2024-08-23T09:59:00+08:00",
             "source_timestamp": "2024-08-23T10:00:00+08:00",
@@ -34,7 +38,38 @@ class U13FundFlowTests(unittest.TestCase):
             })
 
     def tearDown(self):
+        self.calendar_patch.stop()
         self.unit.store.conn.close()
+
+    def test_expected_trading_days_uses_existing_2026_exchange_calendar(self):
+        days = _expected_fund_flow_trading_days("2026-12-26")
+        self.assertIsNotNone(days)
+        self.assertGreaterEqual(len(days), 20)
+        self.assertEqual(days[-1], "2026-12-25")
+
+    def test_expected_trading_days_excludes_incomplete_as_of_trading_day(self):
+        days = _expected_fund_flow_trading_days("2026-12-25T10:00:00+08:00")
+        self.assertIsNotNone(days)
+        self.assertNotIn("2026-12-25", days)
+        self.assertEqual(days[-1], "2026-12-24")
+
+    def test_expected_trading_days_honors_exchange_calendar_overrides(self):
+        from datetime import date
+        def status(day):
+            if day == date(2024, 8, 24):  # explicit force_open on Saturday
+                return True
+            if day == date(2024, 8, 26):  # explicit force_closed on Monday
+                return False
+            return day.weekday() < 5
+        with patch("units.u13_fund_flow.calendar.load_calendar", return_value={"trading_days": []}), patch("units.u13_fund_flow.calendar.is_trading_day", side_effect=status):
+            days = _expected_fund_flow_trading_days("2024-08-27", lookback_calendar_days=7)
+        self.assertIn("2024-08-24", days)
+        self.assertNotIn("2024-08-26", days)
+
+    def test_expected_trading_days_returns_unknown_when_year_calendar_missing(self):
+        with patch("units.u13_fund_flow.calendar.load_calendar", return_value=None):
+            self.assertIsNone(_expected_fund_flow_trading_days("2026-12-26"))
+
 
     def test_collection_date_fallback_is_not_treated_as_current_market_data(self):
         market = {
@@ -78,6 +113,8 @@ class U13FundFlowTests(unittest.TestCase):
 
         item = result["boxes"]["watch"][0]
         windows = item["evidence"]["fund_flow_windows"]["windows"]
+        self.assertEqual(result["coverage"]["fund_flow_calendar_status"], "available")
+        self.assertEqual(result["coverage"]["fund_flow_calendar_expected_trading_days"], 3)
         self.assertEqual(windows["3"]["status"], "complete")
         self.assertEqual(windows["3"]["net_amount"], 130.0)
         self.assertEqual(windows["5"]["status"], "insufficient_data")
@@ -248,6 +285,104 @@ class U13FundFlowTests(unittest.TestCase):
         self.assertFalse(result["coverage"]["fund_flow_fact_available"])
         self.assertEqual(windows["3"]["status"], "insufficient_data")
         self.assertIsNone(windows["3"]["net_amount"])
+
+
+    def test_failed_live_refresh_preserves_duplicate_persisted_history(self):
+        from datetime import datetime, timezone, timedelta
+        from core.sources import FetchError
+
+        duplicate_rows = self.flow_records + [dict(self.flow_records[0])]
+        self.unit.params["flow_fetch_limit"] = 1
+
+        def read_fact(kind, mode="normal"):
+            if kind == "market_all":
+                return self.market
+            if kind == "fund_flow_daily":
+                return {"data_date": "2024-08-23", "payload": duplicate_rows}
+            return None
+
+        writes = []
+        with patch("units.u13_fund_flow.facts.read_fact", side_effect=read_fact), \
+             patch("units.u13_fund_flow.facts.write_fact",
+                   side_effect=lambda *a, **k: writes.append((a, k)) or {"kind": a[0]}), \
+             patch("units.u13_fund_flow.trading_phase", return_value="intraday"), \
+             patch("units.u13_fund_flow.today_str", return_value="2024-08-23"), \
+             patch("units.u13_fund_flow.now_sh",
+                   return_value=datetime(2024, 8, 23, 10, 0,
+                                         tzinfo=timezone(timedelta(hours=8)))), \
+             patch("units.u13_fund_flow.sources.eastmoney_stock_moneyflow",
+                   side_effect=FetchError("offline")), \
+             patch("units.u13_fund_flow.sources.sina_stock_moneyflow_history",
+                   side_effect=FetchError("offline")), \
+             patch("units.u13_fund_flow.sources.sina_moneyflow_rank", return_value=[]), \
+             patch("units.u13_fund_flow.sources.tencent_minute", return_value={"ticks": []}):
+            result = self.unit.analyze({"params": self.unit.params, "replay": None})
+
+        daily_write = next(args for args, kwargs in writes if args[0] == "fund_flow_daily")
+        self.assertEqual(len(daily_write[1]), len(duplicate_rows))
+        self.assertIn("sh600000", result["coverage"]["fund_flow_fetch_failed_symbols"])
+        item = result["boxes"]["watch"][0]
+        windows = item["evidence"]["fund_flow_windows"]
+        self.assertEqual(windows["windows"]["3"]["status"], "invalid_data")
+        self.assertEqual(windows["error"], "ValueError")
+        self.assertEqual(result["status"], "partial")
+
+    def test_duplicate_persisted_history_is_not_hidden_on_normal_live_path(self):
+        duplicate_rows = self.flow_records + [dict(self.flow_records[0])]
+        self.unit.params["flow_fetch_limit"] = 0  # retain this symbol's persisted history unchanged
+
+        def read_fact(kind, mode="normal"):
+            if kind == "market_all":
+                return self.market
+            if kind == "fund_flow_daily":
+                return {"data_date": "2024-08-23", "payload": duplicate_rows}
+            return None
+
+        from datetime import datetime, timezone, timedelta
+        writes = []
+        with patch("units.u13_fund_flow.facts.read_fact", side_effect=read_fact), \
+             patch("units.u13_fund_flow.facts.write_fact",
+                   side_effect=lambda *a, **k: writes.append((a, k)) or {"kind": a[0]}), \
+             patch("units.u13_fund_flow.trading_phase", return_value="intraday"), \
+             patch("units.u13_fund_flow.today_str", return_value="2024-08-23"), \
+             patch("units.u13_fund_flow.now_sh",
+                   return_value=datetime(2024, 8, 23, 10, 0,
+                                         tzinfo=timezone(timedelta(hours=8)))), \
+             patch("units.u13_fund_flow.sources.sina_moneyflow_rank", return_value=[]), \
+             patch("units.u13_fund_flow.sources.tencent_minute", return_value={"ticks": []}):
+            result = self.unit.analyze({"params": self.unit.params, "replay": None})
+
+        daily_write = next(args for args, kwargs in writes if args[0] == "fund_flow_daily")
+        self.assertEqual(len(daily_write[1]), len(duplicate_rows))
+        item = result["boxes"]["watch"][0]
+        windows = item["evidence"]["fund_flow_windows"]
+        self.assertEqual(windows["windows"]["3"]["status"], "invalid_data")
+        self.assertEqual(windows["error"], "ValueError")
+        self.assertEqual(result["status"], "partial")
+
+    def test_duplicate_flow_history_marks_symbol_invalid_without_failing_unit(self):
+        duplicate_rows = self.flow_records + [dict(self.flow_records[0])]
+
+        def read_fact(kind, mode="normal"):
+            if kind == "market_all":
+                return self.market
+            if kind == "fund_flow_daily":
+                return {"data_date": "2024-08-23", "payload": duplicate_rows}
+            return None
+
+        with patch("units.u13_fund_flow.facts.read_fact", side_effect=read_fact), \
+             patch("units.u13_fund_flow.trading_phase", return_value="intraday"), \
+             patch("units.u13_fund_flow.now_sh") as now_sh:
+            from datetime import datetime, timezone, timedelta
+            now_sh.return_value = datetime(2024, 8, 23, 10, 0,
+                                           tzinfo=timezone(timedelta(hours=8)))
+            result = self.unit.analyze({"params": self.unit.params, "replay": ReplayStub()})
+
+        item = result["boxes"]["watch"][0]
+        windows = item["evidence"]["fund_flow_windows"]
+        self.assertEqual(windows["windows"]["3"]["status"], "invalid_data")
+        self.assertEqual(windows["error"], "ValueError")
+        self.assertEqual(result["status"], "partial")
 
 
 if __name__ == "__main__":
