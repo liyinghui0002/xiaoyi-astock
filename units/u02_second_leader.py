@@ -53,7 +53,7 @@ class U02SecondLeader(UnitBase):
         p = ctx["params"]
         fact = facts.read_fact("market_all", mode=self.mode)
         if not fact or not fact.get("payload"):
-            return {"status": "insufficient_data", "boxes": {}, "coverage": {"fact": "missing"},
+            return {"status": "insufficient_data", "boxes": {"pending": []}, "coverage": {"fact": "missing"},
                     "notes": {"reason": "共享池无 market_all，请先运行 u14_market_feed"}}
         fact_ref = {"kind": fact["kind"], "data_date": fact["data_date"], "collected_at": fact["collected_at"]}
         rows_by_symbol = {row["symbol"]: row for row in fact["payload"] if row.get("symbol")}
@@ -87,9 +87,7 @@ class U02SecondLeader(UnitBase):
                     "risks": ["没有可验证的主线/龙头关系，不能认定为补涨龙"],
                     "invalid_conditions": ["补齐同日主线成员和龙头关联证据后重新评估"],
                 })
-            boxes = {"raw": [{**item, "box": "raw"} for item in fallback]}
-            if fallback:
-                boxes["pending"] = fallback
+            boxes = {"raw": [{**item, "box": "raw"} for item in fallback], "pending": fallback}
             return {"status": "partial", "boxes": boxes,
                     "coverage": {"main_lines": 0, "fallback_watch_symbols": len(fallback),
                                  "fact_date": fact["data_date"]},
@@ -193,9 +191,8 @@ class U02SecondLeader(UnitBase):
             watch.append(e)
         cand = cand[: p["candidate_max"]]
 
-        boxes = {"raw": raw, "watch": watch, "candidate": cand, "recommend": rec}
-        if pending or fallback_items:
-            boxes["pending"] = pending + fallback_items
+        boxes = {"raw": raw, "watch": watch, "candidate": cand, "recommend": rec,
+                 "pending": pending + fallback_items}
         coverage = {"pool_symbols": len(pool), "pre_top": p["pre_top"],
                     "member_fetch_fail": member_fetch_fail, "member_empty": member_empty,
                     "fallback_watch_symbols": len(fallback_items),

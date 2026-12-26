@@ -24,6 +24,14 @@ class U02SecondLeaderFallbackTests(unittest.TestCase):
     def tearDown(self):
         self.unit.store.conn.close()
 
+    def test_missing_market_snapshot_returns_explicit_empty_pending_box(self):
+        unit = U02SecondLeader()
+        with patch("units.u02_second_leader.facts.read_fact", return_value=None):
+            result = unit.analyze({"params": unit.default_params})
+        self.assertEqual(result["status"], "insufficient_data")
+        self.assertIn("pending", result["boxes"])
+        self.assertEqual(result["boxes"]["pending"], [])
+
     def test_missing_same_day_board_facts_keep_watchlist_unverified(self):
         def read_fact(kind, mode="normal"):
             return self.fact if kind == "market_all" else None
