@@ -96,6 +96,22 @@ class U13FundFlowWindowTests(unittest.TestCase):
         self.assertEqual(result["eligible_trading_days"], 2)
         self.assertEqual(result["windows"]["3"]["status"], "insufficient_data")
 
+    def test_future_data_date_uses_shanghai_calendar_date_for_non_shanghai_as_of(self):
+        data = rows(1)
+        data[0].update({
+            "data_date": "2024-08-22",
+            "source_available_at": "2024-08-21T22:00:00+08:00",
+            "collected_at": "2024-08-21T22:15:00+08:00",
+        })
+        result = _aggregate_fund_flow_windows(
+            data, "2024-08-22T00:30:00+10:00",
+            expected_trading_days=["2024-08-21", "2024-08-22"],
+            windows=(1,),
+        )
+        self.assertEqual(result["rejected"]["future_data_date"], 1)
+        self.assertEqual(result["eligible_trading_days"], 0)
+        self.assertEqual(result["windows"]["1"]["status"], "insufficient_data")
+
     def test_window_calendar_cutoff_uses_shanghai_date_for_utc_as_of(self):
         data = rows(1)
         data[0].update({
