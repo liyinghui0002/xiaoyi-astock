@@ -320,6 +320,13 @@ def _classify_case(case: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _minimum_int(value: Any, default: int, minimum: int = 2) -> int:
+    try:
+        return max(minimum, int(value))
+    except (TypeError, ValueError):
+        return default
+
+
 def _build_learning_candidates(
     cases, min_samples: int = 5, min_recurrence: int = 2,
 ) -> tuple[list[dict[str, Any]], int]:
@@ -540,10 +547,11 @@ class U26Learning(UnitBase):
             selected_pending += pending_existing[len(selected_pending):max_cases]
         selected = selected_pending + selected_new
         if not selected:
+            learning_min_samples = _minimum_int(p.get("learning_min_samples", 5), 5)
+            learning_min_recurrence = _minimum_int(p.get("learning_min_recurrence", 2), 2)
             learning_candidates, below_threshold = _build_learning_candidates(
-                latest.values(),
-                min_samples=max(2, int(p.get("learning_min_samples", 5))),
-                min_recurrence=max(2, int(p.get("learning_min_recurrence", 2))),
+                latest.values(), min_samples=learning_min_samples,
+                min_recurrence=learning_min_recurrence,
             )
             coverage = {
                 "new_cases": 0, "pending_revisited": 0, "library_total": len(latest),
@@ -553,8 +561,8 @@ class U26Learning(UnitBase):
                 "insufficient_cases": sum(1 for case in latest.values() if case.get("case_status") == "insufficient"),
                 "learning_candidate_count": len(learning_candidates),
                 "learning_candidate_groups_below_threshold": below_threshold,
-                "learning_min_samples": max(2, int(p.get("learning_min_samples", 5))),
-                "learning_min_recurrence": max(2, int(p.get("learning_min_recurrence", 2))),
+                "learning_min_samples": learning_min_samples,
+                "learning_min_recurrence": learning_min_recurrence,
             }
             return {
                 "status": "skipped", "boxes": {}, "coverage": coverage,
@@ -704,14 +712,8 @@ class U26Learning(UnitBase):
         latest_by_key = dict(latest)
         for case in appended:
             latest_by_key[case["key"]] = case
-        try:
-            learning_min_samples = max(2, int(p.get("learning_min_samples", 5)))
-        except (TypeError, ValueError):
-            learning_min_samples = 5
-        try:
-            learning_min_recurrence = max(2, int(p.get("learning_min_recurrence", 2)))
-        except (TypeError, ValueError):
-            learning_min_recurrence = 2
+        learning_min_samples = _minimum_int(p.get("learning_min_samples", 5), 5)
+        learning_min_recurrence = _minimum_int(p.get("learning_min_recurrence", 2), 2)
         learning_candidates, learning_below_threshold = _build_learning_candidates(
             latest_by_key.values(), min_samples=learning_min_samples,
             min_recurrence=learning_min_recurrence,
