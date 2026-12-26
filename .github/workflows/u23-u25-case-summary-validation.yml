@@ -7,7 +7,7 @@ on:
   pull_request:
     branches:
       - main
-      - gpt/doubao-u26-multi-horizon-learning-20261226
+      - gpt/doubao-u26-lifecycle-main-20261226
     paths:
       - "core/pool.py"
       - "units/u23_daily_review.py"

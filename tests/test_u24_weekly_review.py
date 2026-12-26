@@ -36,10 +36,14 @@ class U24WeeklyReviewTests(unittest.TestCase):
             },
         }
         history = {
-            "u26_learning": [record("2026-03-02", {"case_summaries": [{
-                "symbol": "sh600000", "name": "fixture", "score": 80,
-                "reason": "U26 case", "evidence": summary,
-            }]}, "u26-v9")],
+            "u26_learning": [{
+                "data_date": "2026-03-02", "rule_version": "u26-v9",
+                "run_id": "u26-run", "published_at": "2026-03-02T16:00:00+08:00",
+                "payload": {"case_summaries": [{
+                    "symbol": "sh600000", "name": "fixture", "score": 80,
+                    "reason": "U26 case", "evidence": summary,
+                }]},
+            }],
         }
         with patch("units.u24_weekly_review.pool.read_output_history",
                    side_effect=lambda uid, mode="normal": history.get(uid, [])), \
