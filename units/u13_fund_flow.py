@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import math
+import re
 from datetime import date, datetime, timedelta
 from typing import Any
 
@@ -13,8 +14,16 @@ from units.u13_fund_flow_windows import aggregate_fund_flow_windows, invalid_fun
 def _expected_fund_flow_trading_days(as_of: str, lookback_calendar_days: int = 90) -> list[str] | None:
     """Return completed exchange trading days strictly before the as-of date."""
     raw_as_of = str(as_of or "")
+    date_only = re.fullmatch(r"\d{4}-\d{2}-\d{2}", raw_as_of)
+    datetime_full = re.fullmatch(
+        r"\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d+)?"
+        r"(?:Z|[+-]\d{2}:\d{2})?",
+        raw_as_of,
+    )
+    if not date_only and not datetime_full:
+        return None
     try:
-        if len(raw_as_of) == 10:
+        if date_only:
             cutoff = date.fromisoformat(raw_as_of)
             if cutoff.isoformat() != raw_as_of:
                 return None
