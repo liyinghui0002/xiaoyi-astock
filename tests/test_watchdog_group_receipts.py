@@ -1,6 +1,7 @@
 import unittest
 from datetime import datetime
 from pathlib import Path
+import tempfile
 from unittest.mock import patch
 
 from ci import run_group
@@ -188,6 +189,42 @@ class WatchdogGroupReceiptTests(unittest.TestCase):
         uids = run_group.watchdog_unit_order(
             ["daily", "prelayout"], prior_summaries=[summary], today="2026-12-25")
         self.assertEqual(uids[0], "u14_market_feed")
+
+    def test_malformed_market_coverage_shapes_fail_closed_without_blocking_plan(self):
+        for coverage in ([], "bad"):
+            summary = self.market_summary()
+            summary["receipts"][0]["coverage"] = coverage
+            self.assertFalse(run_group._market_feed_observation_complete(
+                summary, "2026-12-25"))
+            uids = run_group.watchdog_unit_order(
+                ["daily", "prelayout"], prior_summaries=[summary], today="2026-12-25")
+            self.assertEqual(uids[0], "u14_market_feed")
+            self.assertIn("u01_leader", uids)
+
+        for market in ([], "bad"):
+            summary = self.market_summary()
+            summary["receipts"][0]["coverage"]["market_all"] = market
+            self.assertFalse(run_group._market_feed_observation_complete(
+                summary, "2026-12-25"))
+            uids = run_group.watchdog_unit_order(
+                ["daily", "prelayout"], prior_summaries=[summary], today="2026-12-25")
+            self.assertEqual(uids[0], "u14_market_feed")
+            self.assertIn("u01_leader", uids)
+
+    def test_today_group_receipts_skips_non_object_json_roots_and_keeps_scanning(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            log_dir = Path(tmp) / "data" / "logs"
+            log_dir.mkdir(parents=True)
+            (log_dir / "ci_01_list.json").write_text("[]", encoding="utf-8")
+            (log_dir / "ci_02_null.json").write_text("null", encoding="utf-8")
+            (log_dir / "ci_03_scalar.json").write_text('"bad"', encoding="utf-8")
+            (log_dir / "ci_04_valid.json").write_text(
+                '{"started_at":"2026-12-25T10:00:00+08:00","mode":"normal","group":"daily"}',
+                encoding="utf-8")
+            with patch.object(run_group, "ROOT", Path(tmp)):
+                receipts = run_group._today_group_receipts("2026-12-25")
+        self.assertEqual(len(receipts), 1)
+        self.assertEqual(receipts[0]["group"], "daily")
 
     def test_watchdog_orders_u14_first_and_u28_last_without_u08(self):
         uids = run_group.watchdog_unit_order(
