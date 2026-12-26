@@ -152,6 +152,7 @@ class U14OptInBreadthCollectionTests(unittest.TestCase):
                 )
             self.assertEqual(result["status"], "partial")
             self.assertEqual(write.call_args.args[0], "market_breadth")
+            self.assertEqual(write.call_args.kwargs["source_timestamp"], "missing")
             self.assertIn("exploded", result["pool_sources_unavailable"])
         finally:
             unit.store.conn.close()

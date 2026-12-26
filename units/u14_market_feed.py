@@ -178,7 +178,7 @@ class U14MarketFeed(UnitBase):
         quality["fetch_failures"] = fetch_failures
         ref = facts.write_fact(
             "market_breadth", payload, quality=quality,
-            source_timestamp=market_source_timestamp or "missing",
+            source_timestamp="missing",
             data_date=data_date, mode=self.mode,
         )
         return {**quality, "fact_ref": ref}
