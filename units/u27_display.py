@@ -6,11 +6,13 @@
 """
 from __future__ import annotations
 
+import os
 from typing import Any
 from urllib.parse import quote, urlsplit
 
 from core import pool
 from core.clock import today_str
+from core.notifications import enqueue_fresh_events
 from core.unit import UnitBase
 
 ORDER = ["u15_global_review", "u16_prewarm", "u11_theme_sentiment", "u05_ecosystem", "u13_fund_flow",
@@ -211,8 +213,12 @@ class U27Display(UnitBase):
             "risks": ["简报为公开结论汇总，不含私有持仓数据"],
             "invalid_conditions": [],
         }
+        notification_outbox = enqueue_fresh_events(
+            outs, day, ROOT, env=os.environ, mode=self.mode
+        )
         coverage = {"day": day, "units_in_brief": counted, "fresh_units": fresh_units,
                     "stale_units": stale_units, "unknown_units": unknown_units,
+                    "notification_outbox_status": notification_outbox.get("status"),
                     "file": f"reports/daily_brief_{day}.md"}
         return {"status": "success",
                 "boxes": {"raw": raw + [{**item, "box": "raw"}], "watch": [{**item}]},
@@ -221,4 +227,5 @@ class U27Display(UnitBase):
                             "brief_file": f"reports/daily_brief_{day}.md",
                             "source_sections": source_sections},
                 "notes": {"file": str(path), "units": counted,
-                          "note": "通知动作由用户/调度触发，本单元不主动外发"}}
+                          "notification_outbox": notification_outbox,
+                          "note": "U27只在双重显式opt-in后写入公开事件outbox；不在单元内发送"}}
