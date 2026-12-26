@@ -9,6 +9,7 @@ import argparse
 import gzip
 import json
 import subprocess
+import zlib
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -28,7 +29,11 @@ def git_bytes(*args: str) -> bytes:
 
 
 def is_complete_market_fact(fact: dict[str, Any]) -> bool:
+    if not isinstance(fact, dict):
+        return False
     quality = fact.get("quality") or {}
+    if not isinstance(quality, dict):
+        return False
     rows = fact.get("payload") or []
     if quality.get("status") != "ok" or not isinstance(rows, list) or not rows:
         return False
@@ -96,8 +101,12 @@ def restore_market_universe(target_pool: Path | None = None) -> dict[str, Any]:
         try:
             compressed = git_bytes("show", f"FETCH_HEAD:{candidate}")
             candidate_fact = json.loads(gzip.decompress(compressed))
-        except (subprocess.CalledProcessError, OSError, gzip.BadGzipFile, json.JSONDecodeError) as exc:
+        except (subprocess.CalledProcessError, OSError, EOFError, zlib.error,
+                gzip.BadGzipFile, json.JSONDecodeError, UnicodeDecodeError) as exc:
             rejected.append({"path": candidate, "reason": "decode_failed", "detail": str(exc)[:120]})
+            continue
+        if not isinstance(candidate_fact, dict):
+            rejected.append({"path": candidate, "reason": "malformed_candidate_root"})
             continue
         if is_complete_market_fact(candidate_fact):
             fact = candidate_fact
