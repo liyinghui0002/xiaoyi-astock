@@ -47,6 +47,25 @@ class U16GlobalContextTests(unittest.TestCase):
         self.assertEqual(result["coverage"]["global_news_items"], 0)
         self.assertEqual(result["publish"]["global_news"], [])
 
+    def test_internal_shanghai_published_at_format_is_accepted(self):
+        news = [{"title": "ECB operation", "link": "https://example.test/ecb"}]
+        unit = U16Prewarm.__new__(U16Prewarm)
+        unit.mode = "test"
+
+        def read_output(uid, mode="normal"):
+            if uid == "u15_global_review":
+                return {"data_date": "2026-12-28", "published_at": "2026-12-28 08:30:00",
+                        "payload": {"global_news": news, "offhours_context": []}}
+            return {"payload": {}}
+
+        with patch("units.u16_prewarm.today_str", return_value="2026-12-28"), \
+             patch("units.u16_prewarm.facts.read_fact", return_value=None), \
+             patch("units.u16_prewarm.pool.read_output", side_effect=read_output):
+            result = unit.analyze({"params": {"strategy_units": []}})
+        self.assertTrue(result["coverage"]["global_review_fresh"])
+        self.assertEqual(result["coverage"]["global_news_items"], 1)
+        self.assertEqual(result["publish"]["global_news"], news)
+
     def test_invalid_u15_published_at_does_not_make_global_news_fresh(self):
         news = [{"title": "Potentially stale Fed release", "link": "https://example.test/fed"}]
         invalid_timestamps = [
