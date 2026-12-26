@@ -73,6 +73,8 @@ class PublicPoolBoxesTests(unittest.TestCase):
                     "market_stage": "bull", "rule_version": "v1",
                 },
                 "boundary_conditions": ["跌破关键平台"],
+                "data_quality_flags": ["stock_quality_metadata_missing",
+                                       "public_history_reconstruction_not_point_in_time"],
                 "secret": "must-not-publish",
                 "private_position": {"shares": 1000},
             }],
@@ -81,6 +83,10 @@ class PublicPoolBoxesTests(unittest.TestCase):
         candidate = safe["learning_candidates"][0]
         self.assertEqual(candidate["sample_count"], 5)
         self.assertEqual(candidate["counterexample_count"], 3)
+        self.assertEqual(candidate["data_quality_flags"], [
+            "stock_quality_metadata_missing",
+            "public_history_reconstruction_not_point_in_time",
+        ])
         self.assertEqual(candidate["evidence_refs"][0]["outcome_label"], "fail")
         self.assertEqual(candidate["applicability_conditions"]["market_stage"], "bull")
         self.assertNotIn("secret", candidate)

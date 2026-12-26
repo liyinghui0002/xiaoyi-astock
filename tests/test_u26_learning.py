@@ -5,7 +5,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from unittest.mock import patch
 
-from units.u26_learning import (HORIZONS, U26Learning, _valid_bars, _classify_case, _build_learning_candidates)
+from units.u26_learning import (HORIZONS, U26Learning, _valid_bars, _classify_case, _build_learning_candidates, _data_quality_flags)
 from core.pool import safe_public_payload
 
 
@@ -265,6 +265,17 @@ class U26LearningTests(unittest.TestCase):
         self.assertEqual(classified["judgement_error"], "none")
         self.assertEqual(classified["boundary_conditions"], ["龙头断板"])
 
+    def test_c4_data_quality_flags_keep_unknown_source_quality_explicit(self):
+        flags = _data_quality_flags(
+            {"source_timestamp": "2026-03-02", "collected_at": "2026-03-02T16:00:00+08:00"},
+            None, None, True, "public_history_reconstruction",
+        )
+        self.assertIn("stock_quality_metadata_missing", flags)
+        self.assertIn("index_benchmark_missing", flags)
+        self.assertIn("sector_benchmark_missing", flags)
+        self.assertIn("public_history_reconstruction_not_point_in_time", flags)
+        self.assertNotIn("stock_source_timestamp_unknown", flags)
+
     def test_c4_distinguishes_false_positive_and_evidence_backed_missed_opportunity(self):
         false_positive = _classify_case({
             "unit": "u01_leader", "strategy_id": "u01_leader",
@@ -399,6 +410,8 @@ class U26LearningTests(unittest.TestCase):
         self.assertEqual(candidate["counterexample_count"], 3)
         self.assertEqual(candidate["applicability_conditions"]["case_category"], "leader")
         self.assertEqual(candidate["approval_status"], "not_approved")
+        self.assertIn("public_history_reconstruction_not_point_in_time",
+                      candidate["data_quality_flags"])
 
 
 if __name__ == "__main__":

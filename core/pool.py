@@ -234,7 +234,7 @@ _PUBLIC_NESTED_FIELDS = {
     "volatility20", "smoothness", "up_days_20", "net_inflow_yi", "inflow_yi",
     "outflow_yi", "source_timestamp", "published_at", "fact_ref", "kline", "boards",
     "revision", "label", "strategy_id", "current_status", "first_entry_time",
-    "classification_source", "classification_confidence", "classification_scope",
+    "classification_source", "classification_confidence", "classification_scope", "data_quality_flags",
     "judgement_error", "error_type", "judgement_basis", "missed_opportunity_evidence",
     "boundary_conditions", "counterexample_status", "candidate_id", "candidate_type", "outcome_label",
     "sample_count", "success_count", "fail_count", "counterexample_count", "error_rate",
