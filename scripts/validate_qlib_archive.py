@@ -9,7 +9,7 @@ import math
 import struct
 import urllib.request
 import zipfile
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import date
 from pathlib import Path
 
@@ -315,6 +315,7 @@ def audit_full_universe(z: zipfile.ZipFile, file_map: dict, manifest: dict) -> d
 
     all_not_basic = sorted(set(all_rows) - basic_set)
     basic_not_all = sorted(basic_set - set(all_rows))
+    basic_not_all_set = set(basic_not_all)
     basic_not_all_details = [
         {
             "ts_code": row.get("ts_code"), "name": row.get("name"),
@@ -322,7 +323,7 @@ def audit_full_universe(z: zipfile.ZipFile, file_map: dict, manifest: dict) -> d
             "list_status": row.get("list_status"), "market": row.get("market"),
         }
         for row in basic_list
-        if _normalize_instrument(row.get("ts_code", "")) in set(basic_not_all)
+        if _normalize_instrument(row.get("ts_code", "")) in basic_not_all_set
     ]
     all_without_daily = sorted(set(all_rows) - close_codes)
     daily_without_all = sorted(close_codes - set(all_rows))
@@ -355,7 +356,7 @@ def audit_full_universe(z: zipfile.ZipFile, file_map: dict, manifest: dict) -> d
             "stock_basic_not_in_all_sample": basic_not_all[:20],
             "stock_basic_not_in_all_details": basic_not_all_details,
             "stock_basic_not_in_all_delist_year_counts": dict(sorted(
-                __import__("collections").Counter(
+                Counter(
                     str(row.get("delist_date") or "unknown")[:4]
                     for row in basic_not_all_details
                 ).items()
