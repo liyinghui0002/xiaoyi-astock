@@ -1160,3 +1160,13 @@
 - 数据口径：板块主力净额为供应商订单规模分类估算；行业/概念分开保存，不与个股流水混加；接口只有交易日期、没有可信source_available_at，故PIT可用性UNKNOWN，不允许伪装成系统当时已知事实。
 - 本轮分支`feat/u13-sector-fund-flow-adapter-20261226`，父线main；新增自学习记录`docs/self_learning/2026-12-26-u13-sector-fund-flow-adapter.md`。PR #131 Open/未合并；代码/测试HEAD `744bd3801d63babf2b39a756f21abee164d7640b` 对应Run `51881503921` / Job `160401665974` SUCCESS，249 tests / OK；新增6项板块资金适配器测试均通过，manifest 28 units / 0 errors / 19 warnings。后续仅文档同步，代码/测试文件未变化。沙箱通过，真实API连通/全板块覆盖/U13生产接入/生产与真实股市验证仍待。
 - 未接入U13轮转采集，未更改评分/阈值/权重/调度/cron/通知/Secrets，不触碰U08；生产和真实股市验证未执行。
+
+
+## 2026-12-26｜PR #131历史实现与字段契约五态对账
+- **已验证可复用**：v3.7已有申万行业日线相对强弱（近5日行业指数收益），但不是板块资金净流入；v4.4.2已有申万一级/二级行业实时指数与成交额快照，成交额仅为活跃度代理；v4.4.3已有新浪与同花顺行业/概念即时资金排行，可用于17:30报告及09:45/10:23精选涨停板块承接观察。上述即时函数/字段可复用，不能把成交额代理当净流入。
+- **已实现待接线**：PR #131的`core/sector_fund_flow.py`提供Eastmoney行业/概念代码分页与日级历史资金流解析，和旧即时排行不是同一数据粒度；当前只在独立候选分支，未接U13生产轮转。
+- **已实现待验证**：PR #131精确代码/测试HEAD `744bd3801d63babf2b39a756f21abee164d7640b` Run `51881503921` / Job `160401665974` SUCCESS，249 tests / OK；新增6项测试通过。真实API连通、全板块覆盖、字段金额单位/供应商稳定性仍未通过真实源验证。
+- **当前缺失**：main当前U13仅有个股`fund_flow_daily`与盘中`fund_flow_rank_intraday`；`core.sources.boards()`只提供Sina板块名单/成分，不提供板块日级资金历史。main未发现独立sector_fund_flow模块/历史板块资金fact。
+- **已废弃/被替代**：v3.7行业相对收益、v4.4.2申万成交额快照不是板块资金流；不得将其包装成历史资金流。旧版即时排行也不能替代历史日序列。
+- **字段契约边界**：#131返回`kind/board_code/data_date/net_amount/vendor/source/amount_unit/flow_definition/collected_at`，并显式`source_available_at=null`、`source_time_quality=trade_date_only`、`availability_status=unknown`。现有个股PIT聚合器要求可信`source_available_at`，会将此类行归为缺时间戳；不得直接把板块历史塞进个股`fund_flow_daily`或冒充PIT。后续若接入，应独立保存`boards_fund_flow_daily`事实，板块与个股分开聚合，历史回放只按明确的public_history_reconstruction/UNKNOWN语义处理。
+- **决策状态**：完成历史对账后，PR #131确认不是旧即时板块资金功能的重复实现，但保持Open/未合并/暂停生产接线，等待Owner决定是否以独立板块历史事实接入；不重复做API源调查、不扩展代码、不改变策略。
