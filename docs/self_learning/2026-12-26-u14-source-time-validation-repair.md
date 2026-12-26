@@ -39,3 +39,12 @@ PR #129 的原始诊断实现使用 `_source_date()` 检查日期分隔符位置
 - 真实供应商返回样本分布、生产行情自然运行、U13真实市场基线消费均未由本次沙箱测试证明。
 - 生产环境未验证，真实股市接入待验证。
 - 未改策略评分/阈值、Cron、Secret、Runner权限、真实通知、U08私有数据或交易行为。
+
+## U13 下游基线联动复核
+
+只读回读当前main的 `units/u13_fund_flow.py` 与 `tests/test_u13_fund_flow.py`（main HEAD `d810583ee42e29bfe7bc24710670941704ff9e7a`）：
+- U13 的 `market_current` 同时要求 fact_date 与 target_date 相同、source_timestamp 日期与 target_date 相同、source_timestamp 非空且非missing/unknown，并且 `date_basis != collection_date_unverified`。
+- 不满足时U13将 `rows=[]`，不会把该market_all payload当作当前行情输入。
+- 现有回归 `test_collection_date_fallback_is_not_treated_as_current_market_data` 已断言 `market_fact_current=False` 且 amount 为None。
+
+因此，本次U14修复继续保持缺失来源时间时的 `collection_date_unverified + partial` 契约即可；当前main的U13已有下游拒绝保护，本次不重复修改U13代码或测试，也不触碰PR #128/#130的U13共享写入scope。
