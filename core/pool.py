@@ -236,7 +236,7 @@ _PUBLIC_NESTED_FIELDS = {
     "revision", "label", "strategy_id", "current_status", "first_entry_time",
     "classification_source", "classification_confidence", "classification_scope",
     "judgement_error", "error_type", "judgement_basis", "missed_opportunity_evidence",
-    "boundary_conditions", "counterexample_status", "candidate_id", "candidate_type",
+    "boundary_conditions", "counterexample_status", "candidate_id", "candidate_type", "outcome_label",
     "sample_count", "success_count", "fail_count", "counterexample_count", "error_rate",
     "min_sample_size", "recurrence_min_count", "evidence_refs", "counterexample_refs",
     "applicability_conditions", "scope_completeness", "validation_status", "approval_status",
