@@ -14,6 +14,7 @@
 - global_news父结构专属字段：title/link/summary/published_at/source_id/source_name/category。
 - feed_statuses父结构专属字段：source_id/source_name/category/status/item_count/feed_error_type/future_item_count/unknown_time_item_count。
 - feed_url、raw error、guid、任意note中的link/url/error/summary和未知字段不通过allowlist。
+- feed_statuses父结构明确保留future_item_count/unknown_time_item_count两个安全诊断计数；不能只在内部计算却被共享池allowlist静默丢弃。
 - future/unknown计数是安全诊断字段，必须能从公共feed_statuses读取；不因此放宽全局嵌套字段。
 
 ## 回归与整合
