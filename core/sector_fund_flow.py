@@ -1,0 +1,214 @@
+"""Eastmoney industry/concept board money-flow source adapter.
+
+This module only retrieves and normalizes provider data. It does not rank stocks,
+merge sector and stock flows, or make trading decisions. Eastmoney's order-size
+classification is a vendor estimate, not identified institutional/primary-account
+capital flow. The provider exposes trade dates but no trustworthy publication
+timestamp; source_available_at therefore remains UNKNOWN for point-in-time use.
+"""
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Any
+from urllib.parse import urlencode
+from zoneinfo import ZoneInfo
+
+from .httputil import FetchError, fetch_json
+
+BOARD_LIST_URL = "https://push2.eastmoney.com/api/qt/clist/get"
+BOARD_HISTORY_URL = "https://push2his.eastmoney.com/api/qt/stock/fflow/daykline/get"
+BOARD_FS = {"industry": "m:90+t:2", "concept": "m:90+t:3"}
+BOARD_HEADERS = {"Referer": "https://data.eastmoney.com/", "User-Agent": "Mozilla/5.0"}
+BOARD_UT = "b2884a393a59ad64002292a3e90d46a5"
+HISTORY_FIELDS = "f51,f52,f53,f54,f55,f56,f57,f58,f59,f60,f61,f62,f63,f64,f65"
+
+
+def _validate_kind(kind: str) -> str:
+    value = str(kind or "").strip().lower()
+    if value not in BOARD_FS:
+        raise ValueError("unsupported_sector_kind")
+    return value
+
+
+def _validate_date(value: str) -> str:
+    text = str(value or "").strip()
+    try:
+        datetime.strptime(text, "%Y-%m-%d")
+    except ValueError as exc:
+        raise ValueError("invalid_as_of_date") from exc
+    return text
+
+
+def _optional_float(value: Any, field: str) -> float | None:
+    if value in (None, "", "-"):
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError) as exc:
+        raise FetchError(f"eastmoney_sector_invalid_numeric:{field}") from exc
+    if number != number or number in (float("inf"), float("-inf")):
+        raise FetchError(f"eastmoney_sector_non_finite_numeric:{field}")
+    return number
+
+
+def eastmoney_sector_fund_flow_boards(
+    kind: str, *, page_size: int = 100, max_pages: int = 20
+) -> list[dict[str, Any]]:
+    """Return a paginated, de-duplicated board-code dictionary.
+
+    kind is 'industry' (m:90+t:2) or 'concept' (m:90+t:3). A truncated
+    pagination walk raises FetchError instead of returning a silently partial
+    code map.
+    """
+    board_kind = _validate_kind(kind)
+    if not 1 <= int(page_size) <= 100 or not 1 <= int(max_pages) <= 50:
+        raise ValueError("invalid_sector_board_pagination")
+    out: dict[str, dict[str, Any]] = {}
+    total: int | None = None
+
+    for page in range(1, int(max_pages) + 1):
+        params = {
+            "pn": str(page), "pz": str(int(page_size)), "po": "1", "np": "1",
+            "fltt": "2", "invt": "2", "fid": "f62",
+            "fs": BOARD_FS[board_kind], "fields": "f12,f14,f62,f184",
+            "ut": BOARD_UT,
+        }
+        payload = fetch_json(
+            BOARD_LIST_URL + "?" + urlencode(params),
+            headers=BOARD_HEADERS, timeout=8, retries=1,
+        )
+        if not isinstance(payload, dict) or payload.get("rc") not in (0, None):
+            raise FetchError("eastmoney_sector_board_list_response_error")
+        data = payload.get("data")
+        if not isinstance(data, dict) or not isinstance(data.get("diff"), list):
+            raise FetchError("eastmoney_sector_board_list_missing_diff")
+        try:
+            total = int(data.get("total") or 0)
+        except (TypeError, ValueError) as exc:
+            raise FetchError("eastmoney_sector_board_list_invalid_total") from exc
+
+        rows = data["diff"]
+        for row in rows:
+            if not isinstance(row, dict):
+                raise FetchError("eastmoney_sector_board_row_not_object")
+            code = str(row.get("f12") or "").strip().upper()
+            name = str(row.get("f14") or "").strip()
+            if not code.startswith("BK") or not code[2:].isdigit() or not name:
+                continue
+            out[code] = {
+                "board_code": code,
+                "board_name": name,
+                "kind": board_kind,
+                "vendor": "eastmoney",
+                "source": "eastmoney_sector_fund_flow_board_list",
+                "source_timestamp": "missing",
+                "source_available_at": None,
+                "source_time_quality": "unknown",
+            }
+
+        if len(out) >= total or not rows:
+            break
+    else:
+        if total is not None and len(out) < total:
+            raise FetchError("eastmoney_sector_board_list_pagination_incomplete")
+
+    if total and len(out) < total:
+        raise FetchError("eastmoney_sector_board_list_coverage_incomplete")
+    return list(out.values())
+
+
+def eastmoney_sector_fund_flow_history(
+    kind: str,
+    board_code: str,
+    *,
+    limit: int = 120,
+    as_of: str | None = None,
+    board_name: str | None = None,
+) -> list[dict[str, Any]]:
+    """Fetch daily sector money-flow history for one verified BK board code.
+
+    Rows are filtered by their provider trade date. The endpoint does not expose
+    a reliable publication timestamp, so source_available_at is deliberately
+    None and source_time_quality is trade_date_only. Such rows must not be used
+    as if the system had observed them at that historical date.
+    """
+    board_kind = _validate_kind(kind)
+    code = str(board_code or "").strip().upper()
+    if not code.startswith("BK") or not code[2:].isdigit():
+        raise ValueError("invalid_eastmoney_board_code")
+    if not 1 <= int(limit) <= 500:
+        raise ValueError("invalid_sector_history_limit")
+    cutoff = _validate_date(as_of) if as_of is not None else datetime.now(
+        ZoneInfo("Asia/Shanghai")
+    ).strftime("%Y-%m-%d")
+
+    params = {
+        "lmt": str(int(limit)),
+        "klt": "101",
+        "fields1": "f1,f2,f3,f7",
+        "fields2": HISTORY_FIELDS,
+        "secid": f"90.{code}",
+        "ut": BOARD_UT,
+    }
+    payload = fetch_json(
+        BOARD_HISTORY_URL + "?" + urlencode(params),
+        headers=BOARD_HEADERS, timeout=8, retries=1,
+    )
+    if not isinstance(payload, dict) or payload.get("rc") not in (0, None):
+        raise FetchError("eastmoney_sector_history_response_error")
+    data = payload.get("data")
+    if not isinstance(data, dict) or not isinstance(data.get("klines"), list):
+        raise FetchError("eastmoney_sector_history_missing_klines")
+
+    out: list[dict[str, Any]] = []
+    seen_dates: set[str] = set()
+    for line in data["klines"]:
+        parts = str(line).split(",")
+        if len(parts) < 15:
+            raise FetchError("eastmoney_sector_history_line_too_short")
+        trade_date = parts[0].strip()
+        try:
+            datetime.strptime(trade_date, "%Y-%m-%d")
+        except ValueError as exc:
+            raise FetchError("eastmoney_sector_history_invalid_trade_date") from exc
+        if trade_date > cutoff:
+            continue
+        if trade_date in seen_dates:
+            raise FetchError("eastmoney_sector_history_duplicate_trade_date")
+        seen_dates.add(trade_date)
+
+        values = [_optional_float(value, f"f{index}") for index, value in
+                  enumerate(parts[1:15], start=52)]
+        main_net, small_net, mid_net, large_net, super_net = values[:5]
+        main_ratio, small_ratio, mid_ratio, large_ratio, super_ratio = values[5:10]
+        if main_net is None:
+            raise FetchError("eastmoney_sector_history_missing_main_net")
+        out.append({
+            "board_code": code,
+            "board_name": board_name,
+            "kind": board_kind,
+            "data_date": trade_date,
+            "trade_date": trade_date,
+            "net_amount": main_net,
+            "main_net": main_net,
+            "small_net": small_net,
+            "mid_net": mid_net,
+            "large_net": large_net,
+            "super_net": super_net,
+            "main_net_ratio": main_ratio,
+            "small_net_ratio": small_ratio,
+            "mid_net_ratio": mid_ratio,
+            "large_net_ratio": large_ratio,
+            "super_net_ratio": super_ratio,
+            "turnover_amount": None,
+            "amount_unit": "CNY",
+            "vendor": "eastmoney",
+            "source": "eastmoney_sector_fund_flow_history",
+            "flow_definition": "eastmoney_sector_order_size_classification_estimate",
+            "source_timestamp": "missing",
+            "source_available_at": None,
+            "source_time_quality": "trade_date_only",
+            "availability_status": "unknown",
+            "collected_at": datetime.now(ZoneInfo("Asia/Shanghai")).isoformat(),
+        })
+    return sorted(out, key=lambda row: row["data_date"])
