@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import math
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from core import calendar, facts, sources
@@ -12,8 +12,14 @@ from units.u13_fund_flow_windows import aggregate_fund_flow_windows, invalid_fun
 
 def _expected_fund_flow_trading_days(as_of: str, lookback_calendar_days: int = 90) -> list[str] | None:
     """Return completed exchange trading days strictly before the as-of date."""
+    raw_as_of = str(as_of or "")
     try:
-        cutoff = date.fromisoformat(str(as_of)[:10])
+        if len(raw_as_of) == 10:
+            cutoff = date.fromisoformat(raw_as_of)
+            if cutoff.isoformat() != raw_as_of:
+                return None
+        else:
+            cutoff = datetime.fromisoformat(raw_as_of.replace("Z", "+00:00")).date()
     except (TypeError, ValueError):
         return None
     start = cutoff - timedelta(days=max(lookback_calendar_days, 60))
