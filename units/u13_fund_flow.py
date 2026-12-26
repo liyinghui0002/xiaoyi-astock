@@ -317,6 +317,7 @@ class U13FundFlow(UnitBase):
                 seen_provider_dates = set()
                 duplicate_provider_date = False
                 invalid_provider_date = False
+                future_provider_date = False
                 for provider_row in daily_rows:
                     if not isinstance(provider_row, dict):
                         invalid_provider_date = True
@@ -332,6 +333,8 @@ class U13FundFlow(UnitBase):
                     if parsed_day.isoformat() != provider_day:
                         invalid_provider_date = True
                         continue
+                    if provider_day > target_date:
+                        future_provider_date = True
                     if provider_day in seen_provider_dates:
                         duplicate_provider_date = True
                     seen_provider_dates.add(provider_day)
@@ -340,6 +343,9 @@ class U13FundFlow(UnitBase):
                     continue
                 if invalid_provider_date:
                     flow_fetch_failed[symbol] = "invalid_provider_dates"
+                    continue
+                if future_provider_date:
+                    flow_fetch_failed[symbol] = "future_provider_dates"
                     continue
 
                 # Keep one declared provider per symbol/date to avoid duplicate-day aggregation.
