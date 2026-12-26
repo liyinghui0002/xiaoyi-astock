@@ -68,6 +68,15 @@ class U13FundFlowTests(unittest.TestCase):
         self.assertNotIn("2026-12-25", days)
         self.assertEqual(days[-1], "2026-12-24")
 
+    def test_expected_trading_days_normalizes_offset_to_shanghai_calendar_date(self):
+        def status(day):
+            return day.weekday() < 5
+        with patch("units.u13_fund_flow.calendar.load_calendar", return_value={"trading_days": []}), patch("units.u13_fund_flow.calendar.is_trading_day", side_effect=status):
+            utc_days = _expected_fund_flow_trading_days("2026-12-24T16:30:00Z", lookback_calendar_days=7)
+            shanghai_days = _expected_fund_flow_trading_days("2026-12-25T00:30:00+08:00", lookback_calendar_days=7)
+        self.assertEqual(utc_days, shanghai_days)
+        self.assertNotIn("2026-12-25", utc_days)
+        self.assertEqual(utc_days[-1], "2026-12-24")
     def test_expected_trading_days_honors_exchange_calendar_overrides(self):
         from datetime import date
         def status(day):
