@@ -44,6 +44,8 @@ def _validate_date(value: str) -> str:
 def _optional_float(value: Any, field: str) -> float | None:
     if value in (None, "", "-"):
         return None
+    if isinstance(value, bool):
+        raise FetchError(f"eastmoney_sector_invalid_numeric:{field}")
     try:
         number = float(value)
     except (TypeError, ValueError) as exc:
@@ -233,3 +235,77 @@ def eastmoney_sector_fund_flow_history(
             "collected_at": datetime.now(ZoneInfo("Asia/Shanghai")).isoformat(),
         })
     return sorted(out, key=lambda row: row["data_date"])
+
+
+def ths_sector_fund_flow_snapshot(
+    kind: str,
+    *,
+    collected_at: str | None = None,
+    client: Any = None,
+) -> list[dict[str, Any]]:
+    """Return a THS current sector-flow snapshot without inventing a trade date.
+
+    AKShare exposes THS industry/concept current rankings. Its "净额(亿)"
+    field is 100-million CNY; it is normalized to CNY while retaining the
+    native value. The provider does not return a trustworthy source timestamp
+    or historical daily date, so these rows are collection-date-only diagnostics
+    and cannot enter historical/PIT windows.
+    """
+    board_kind = _validate_kind(kind)
+    if client is None:
+        try:
+            import akshare as client
+        except ImportError as exc:
+            raise FetchError("ths_akshare_dependency_missing") from exc
+    function_name = (
+        "stock_fund_flow_industry_ths" if board_kind == "industry"
+        else "stock_fund_flow_concept_ths"
+    )
+    fetcher = getattr(client, function_name, None)
+    if not callable(fetcher):
+        raise FetchError("ths_sector_flow_function_missing")
+    frame = fetcher(symbol="即时")
+    if frame is None or bool(getattr(frame, "empty", False)):
+        raise FetchError("ths_sector_flow_empty_snapshot")
+    try:
+        raw_rows = frame.to_dict(orient="records")
+    except (AttributeError, TypeError, ValueError) as exc:
+        raise FetchError("ths_sector_flow_invalid_frame") from exc
+    observed_at = collected_at or datetime.now(ZoneInfo("Asia/Shanghai")).isoformat()
+    out: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for row in raw_rows:
+        if not isinstance(row, dict):
+            raise FetchError("ths_sector_flow_row_not_object")
+        name = str(row.get("行业") or row.get("概念") or "").strip()
+        if not name:
+            raise FetchError("ths_sector_flow_missing_board_name")
+        if name in seen:
+            raise FetchError("ths_sector_flow_duplicate_board_name")
+        seen.add(name)
+        native_net = _optional_float(row.get("净额"), "ths_net_amount")
+        if native_net is None:
+            raise FetchError("ths_sector_flow_missing_net_amount")
+        out.append({
+            "board_name": name,
+            "kind": board_kind,
+            "data_date": None,
+            "collection_date": observed_at[:10],
+            "date_basis": "collection_date_unverified",
+            "net_amount": round(native_net * 100_000_000, 2),
+            "net_amount_native": native_net,
+            "amount_unit": "CNY",
+            "provider_native_unit": "CNY_100M",
+            "turnover_amount": None,
+            "vendor": "ths",
+            "source": f"ths_sector_fund_flow_{board_kind}_current",
+            "flow_definition": "ths_sector_fund_flow_net_estimate",
+            "source_timestamp": "missing",
+            "source_available_at": None,
+            "source_time_quality": "unknown",
+            "availability_status": "unknown",
+            "collected_at": observed_at,
+            "quality": "partial",
+            "pit_eligible": False,
+        })
+    return out
