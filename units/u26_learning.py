@@ -398,6 +398,7 @@ def _build_learning_candidates(
                 "success_count": sum(1 for c in group if (c.get("outcomes") or {}).get("60", {}).get("label") == "success"),
                 "fail_count": sum(1 for c in group if (c.get("outcomes") or {}).get("60", {}).get("label") == "fail"),
                 "error_count": len(errors),
+                "counterexample_count": len(counterexamples),
                 "error_rate": round(len(errors) / len(group), 4),
                 "min_sample_size": min_samples,
                 "recurrence_min_count": min_recurrence,
