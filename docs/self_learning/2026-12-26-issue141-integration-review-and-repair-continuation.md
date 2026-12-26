@@ -140,3 +140,9 @@ Issue #141指出的关键缺口仍按其依赖图处理：U13盘后独立资金�
 - 代码/测试HEAD `f1d5e802dd1af277dab488466c21fed0c4285b9c`；Run `51914310385` / Job `160506531741` SUCCESS，246 tests / OK。
 - 最终PR HEAD `5b8badb5ad07bd6bc5ea0e2fd303786e86059a3f`；与代码/测试HEAD比较仅ERRORS.md、PROGRESS.md、U13自学习文档3份文档变化。E-146已写入PR候选ERRORS.md。PR未合并；#128→#130依赖不变。
 - 失败/隔离口径：异常供应商响应不得覆盖旧有效历史；本股票partial，不阻断其他股票；生产自然回执仍待上游整合后验证。
+
+## 2026-12-26｜PR #139独立Review完成
+- 当前PR HEAD `757d9d65915dabce74f7d8e858c1cdf405af4032`；GPT独立COMMENT Review `6513081150`已回读，本次范围未发现新阻断项。
+- facts_written仅安全fact refs，不含payload；events_written按单元SQLite events真实行数差统计（含runlog）；outputs_published与旧published_to_pool兼容；run_group透传字段正确。
+- 精确HEAD push/PR专项Run `51909800513` / Job `160492213066`与`51909803603` / Job `160492223195`均SUCCESS，248 tests / OK。
+- #139仍Open/未合并；与#125共享`ci/run_group.py`，先#125后#139；#123再消费字段。
