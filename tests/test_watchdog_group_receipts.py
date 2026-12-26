@@ -410,10 +410,10 @@ class WatchdogGroupReceiptTests(unittest.TestCase):
 
     def test_later_failed_u14_attempt_supersedes_earlier_green_for_watchdog_order(self):
         today = "2026-12-25"
-        earlier = {"mode": "normal", "started_at": f"{today}T10:00:00+08:00",
-                   "finished_at": f"{today}T10:01:00+08:00",
-                   "receipts": [{"unit_id": "u14_market_feed", "status": "success",
-                                 "run_id": "u14-good"}]}
+        earlier = self.market_summary()
+        earlier["started_at"] = f"{today}T10:00:00+08:00"
+        earlier["finished_at"] = f"{today}T10:01:00+08:00"
+        earlier["receipts"][0]["run_id"] = "u14-good"
         later = {"mode": "normal", "started_at": f"{today}T10:10:00+08:00",
                  "finished_at": f"{today}T10:11:00+08:00",
                  "receipts": [{"unit_id": "u14_market_feed", "status": "failed",
