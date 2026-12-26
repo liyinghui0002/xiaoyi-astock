@@ -106,9 +106,9 @@
 | #140 U23-U25消费者 | `da63bcdfdac79d4ff1637ba18ba09ecfbc420c2a`；Run `51927717417`，281 tests / OK | stacked #137；随#137刷新后重测 | Draft/Open，未合并 |
 | #133 U27 default-off outbox | `6c0a8d741eaaab445202708f0e88862ea8279cd1`；PR Run `51936869117` / Push Run `51936865014`，325 tests / OK | base #124 HEAD `aeac1d4...`；ahead6/behind0；workflow已纳入真实目标base分支 | Draft/Open，未合并；真实发送关闭 |
 | #143 U27并发硬化 | `9f4434456c6b4916a07bad6200f3abdb25deb0af`；精确HEAD PR Run `51936938862`，328 tests / OK | base #133 HEAD `6c0a8d7...`；ahead3/behind0；多进程Worker锁测试通过 | Draft/Open，未合并；当前HEAD无Push事件回执，真实发送关闭 |
-| #132 PROGRESS实时快照 | `300a4e47dce86668a3fcf8105c8cdd0cd91bdb0d`；PR Run `51935343110` SUCCESS，243 tests / OK（文档PR回归套件） | base main；PROGRESS唯一写入owner；Open未合并 | Open，未合并 |
-| #126 启动自检/AGENTS | `58d0d8d8c0742bbfa876bbe33133532d1b6f1c15`；文档静态复核，无PR事件CI | base #132 HEAD `300a4e4...`；ahead2/behind0；只改AGENTS与启动自检文档 | Draft/Open，未合并 |
-| #136 ERRORS/blueprint/D1-D9 | 当前HEAD `6988b03d41fc3178d8f4814f675d0982320de0da`；文档静态回读，无PR事件CI | base #132 HEAD `300a4e4...`；ahead9/behind0；仅负责ERRORS/blueprint/D1-D9，不修改PROGRESS | Open，未合并 |
+| #132 PROGRESS实时快照 | `b1f76202dd2adb77e5996cd4c3d4220b14966b57`；当前HEAD未检出PR事件Run；上一已验HEAD `300a4e47...` PR Run `51935343110`：243 tests / OK | base main；PROGRESS唯一写入owner；Open未合并 | Open，未合并 |
+| #126 启动自检/AGENTS | `e979c1f5f556ba0a675e6f687cc5d6fc28859fb3`；文档静态复核，无PR事件CI | base #132 HEAD `b1f7620...`；ahead2/behind0；只改AGENTS与启动自检文档 | Draft/Open，未合并 |
+| #136 ERRORS/blueprint/D1-D9 | `86e95814261bb82bec4582257e0647494698ea32`；文档静态回读，无PR事件CI | base #132 HEAD `b1f7620...`；ahead9/behind0；仅负责ERRORS/blueprint/D1-D9，不修改PROGRESS | Open，未合并 |
 
 ### 当前依赖与回执边界
 - 主线顺序：#125 → #139 →（#142、#123）→ #124 → #133 → #143；#128 → #130；#137 → #140；#132 → #126/#136。
