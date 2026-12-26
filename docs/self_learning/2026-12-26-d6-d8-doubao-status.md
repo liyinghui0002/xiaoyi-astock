@@ -178,3 +178,10 @@
 - A4：新增Tushare `moneyflow_ind_ths`日级历史候选（每日盘后、2024-09-10起、6000积分、最多5000行），但非已确认免费源且无精确provider publication timestamp；THS多周期排行仍是当前快照，不当作逐日历史。A4仍未通过免费、授权、来源可用时间和跨源同义对账验收。
 - PR #145/#146、#131、父Issue #61与Issue #74均已同步本轮回执；未更改PROGRESS.md（由#132独占）。本PR #136仅负责ERRORS/blueprint/D1-D9学习文档。
 - 安全边界不变：研究/沙箱状态不提升为生产；不改策略、Cron、Secret、Runner权限、真实通知或U08私有数据。
+
+
+## 2026-12-27官方数据契约与授权补充
+
+- BaoStock官方K线说明其停牌日OHLC=前收盘、成交量/额为0、换手率为空，并采用涨跌幅复权法，和同花顺/通达信可能不同。实际查询接口有空字符串样本，必须按接口原始返回保留UNKNOWN，不能将空值统一补0。官方说明：https://www.baostock.com/mainContent?file=stockKData.md 。
+- BaoStock免责声明没有明确授予底层行情数据再分发/生产使用权；权利仍UNKNOWN。https://www.baostock.com/disclaimer 。
+- A4第二日级候选`moneyflow_ind_dc`（东方财富板块资金流）与`moneyflow_ind_ths`（同花顺行业资金流）均每日盘后、6000积分门槛，前者最多5000条且含trade_date/content_type/ts_code/net_amount；两套供应商口径需独立映射/对账，不能直接混合。官方说明：https://tushare.pro/document/2?doc_id=344 与 https://tushare.pro/document/2?doc_id=343 。两者均未证明精确来源发布时间或永久免费可用。
