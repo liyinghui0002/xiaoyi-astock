@@ -222,3 +222,11 @@
 - #144 U14严格ticktime HEAD `21ae23b7e40c5d66dfb1cf4a144ffa0cbfd19c69`，267 tests/OK。
 - #131 THS支持即时/3/5/10/20日行业90行、概念387行快照，但data_date/source_available_at缺失，不是历史PIT。
 - #145 Qlib full manifest通过；#146 BaoStock四日全市场样本通过，但停牌volume/amount为空需保留UNKNOWN，底层数据授权与系统PIT未知。
+
+## B4/A4断点续验增量｜2026-12-27
+
+- **B4 Qlib缺失日线定向补查**：PR #146最新定向查询Run `51962173445` / Job `160657686339` SUCCESS。BaoStock 0.9.4对Qlib all.txt三只缺daily-close证券返回历史日线：000787.SZ 3,785条（1997-06-26至2013-02-08，7个复权因子事件）；000805.SZ 3,590条（1998-05-29至2013-03-27，2个事件）；600003.SH 2,547条（1999-08-10至2010-02-26，7个事件）。三只均在最后历史交易日证券池中。该证据只说明独立供应商样本存在，不代表Qlib归档文件已修复或完整退市覆盖已认证。
+- **B4限制**：BaoStock无可核验source_available_at；当前API回查不能证明小艺在历史as-of当时已知；底层数据再分发/生产使用权利UNKNOWN；复权basis不可与Qlib/Tushare混用；停牌日空成交量额保持UNKNOWN，不补0。B4整体仍非ASOF_READY。
+- **A4源候选**：Tushare `moneyflow_ind_ths`官方文档称每日盘后更新、始于2024-09-10、单次最多5000条、需6000积分，含trade_date及行业字段。它是需授权/积分的日级历史候选，不是已确认永久免费源，且未提供精确provider publication timestamp；不能直接填source_available_at或宣称PIT合格。AKShare THS即时及3/5/10/20日接口是当前时刻排行快照，不等于逐日历史。
+- 证据入口：BaoStock回执见PR #146；Tushare接口说明 https://tushare.pro/document/2?doc_id=343；AKShare接口说明 https://github.com/akfamily/akshare/blob/main/docs/data/stock/stock_board.md。
+- 已将本轮回执同步至父Issue #61、PR #145/#146、PR #131及Issue #74。生产接线、策略/阈值、Cron、Secret、真实通知和U08均未改动。
