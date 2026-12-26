@@ -52,6 +52,19 @@ class MarketBreadthAggregationTests(unittest.TestCase):
         self.assertEqual(result["quality"]["status"], "partial")
         self.assertEqual(result["quality"]["eastmoney_pool_source_timestamp_status"], "unknown")
 
+    def test_unknown_or_invalid_market_source_time_stays_unknown(self):
+        for raw in ("unknown", "missing", "", "2026-12-25",
+                    "2026-12-25 99:99:99", "2026-99-25T15:00:00"):
+            with self.subTest(source_timestamp=raw):
+                result = build_market_breadth(
+                    self.market, self.boards, self.pools,
+                    data_date="2026-12-25", collected_at="2026-12-26T10:00:00+08:00",
+                    market_source_timestamp=raw,
+                )
+                self.assertEqual(
+                    result["quality"]["market_source_timestamp_status"], "unknown"
+                )
+
     def test_unavailable_pool_is_none_not_zero(self):
         pools = dict(self.pools)
         pools["limit_down"] = {"available": False, "rows": [], "reason": "data_object_missing"}
