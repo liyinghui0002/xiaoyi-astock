@@ -72,6 +72,20 @@ class MarketBreadthAggregationTests(unittest.TestCase):
         self.assertIsNone(result["limit_pools"]["limit_up"]["count"])
         self.assertIn("limit_up", result["quality"]["pool_count_mismatches"])
 
+    def test_missing_reported_count_remains_unknown_not_observed_total(self):
+        pools = dict(self.pools)
+        pools["limit_up"] = dict(self.pools["limit_up"], reported_count=None)
+        result = build_market_breadth(
+            self.market, self.boards, pools, data_date="2026-12-25",
+            collected_at="2026-12-26T10:00:00+08:00",
+        )
+        item = result["limit_pools"]["limit_up"]
+        self.assertEqual(item["observed_rows"], 2)
+        self.assertIsNone(item["reported_count"])
+        self.assertIsNone(item["count"])
+        self.assertIsNone(item["count_consistent"])
+        self.assertIn("limit_up", result["quality"]["pool_counts_unverified"])
+
     def test_boolean_and_non_finite_quotes_are_not_counted(self):
         rows = [
             {"symbol": "sh600000", "change_pct": True},
@@ -117,6 +131,15 @@ class EastmoneyLimitPoolSourceTests(unittest.TestCase):
         self.assertFalse(result["available"])
         self.assertIsNone(result["reported_count"])
 
+    def test_missing_source_count_is_not_replaced_with_observed_row_count(self):
+        payload = {"data": {"diff": [{"f12": "600000", "f14": "浦发银行"}]}}
+        with patch("core.sources.fetch_json", return_value=payload):
+            result = sources.eastmoney_limit_pool("limit_up", "20261225")
+        self.assertTrue(result["available"])
+        self.assertEqual(len(result["rows"]), 1)
+        self.assertIsNone(result["reported_count"])
+        self.assertIsNone(result["count_consistent"])
+
     def test_empty_pool_requires_explicit_zero_count(self):
         with patch("core.sources.fetch_json", return_value={"data": {"tc": 0, "diff": None}}):
             result = sources.eastmoney_limit_pool("exploded", "20261225")
@@ -134,6 +157,35 @@ class EastmoneyLimitPoolSourceTests(unittest.TestCase):
 
 
 class U14OptInBreadthCollectionTests(unittest.TestCase):
+    def test_string_false_does_not_enable_network_adapters(self):
+        unit = U14MarketFeed(mode="test")
+        unit.params["enable_breadth_adapter"] = "false"
+        unit.params["enable_minute_history_adapter"] = "false"
+        row = {"symbol": "sh600000", "change_pct": 1.0, "amount": 100,
+               "source_timestamp": "2026-12-25 15:00:00"}
+        try:
+            with patch("units.u14_market_feed.today_str", return_value="2026-12-25"), \
+                 patch("units.u14_market_feed.sources.market_page",
+                       side_effect=lambda page, **kwargs: [row] if page == 1 else []), \
+                 patch("units.u14_market_feed.sources.market_count", return_value=1), \
+                 patch("units.u14_market_feed.sources.sina_quotes",
+                       return_value={"sh000001": {"price": 10, "prev_close": 9,
+                                                  "source_timestamp": "2026-12-25 15:00:00"}}), \
+                 patch("units.u14_market_feed.sources.boards",
+                       return_value=[{"board_code": "BK001", "chg_pct": 1.0}]), \
+                 patch("units.u14_market_feed.facts.write_fact", return_value={"kind": "test"}), \
+                 patch.object(unit, "_collect_history",
+                              return_value={"status": "ok", "fact_ref": None, "gap_fact_ref": None}), \
+                 patch.object(unit, "_collect_market_breadth") as breadth, \
+                 patch.object(unit, "_collect_minute_history") as minute:
+                result = unit.analyze({"params": unit.params})
+            breadth.assert_not_called()
+            minute.assert_not_called()
+            self.assertEqual(result["coverage"]["market_breadth"]["status"], "not_enabled")
+            self.assertEqual(result["coverage"]["historical_minute"]["status"], "not_enabled")
+        finally:
+            unit.store.conn.close()
+
     def test_opt_in_collector_persists_partial_breadth_fact(self):
         unit = U14MarketFeed(mode="test")
         pools = {
