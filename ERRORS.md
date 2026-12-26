@@ -616,3 +616,11 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - **根因**：摘要消费端未使用runtime-data滚动回执保留窗口。
 - **修复**：读取ci.snapshot._receipt_retention_cutoff确定窗口，聚合14交易日及其间日历日回执，输出window_start/end、daily_status_counts、group_status_counts、unit_status_counts和recurrence_counts；历史run_id未知时明确UNKNOWN，不借用当前workflow id冒充。
 - **验证**：同一精确HEAD `eba10d975498c54f98a4a8c686f904005e0db26e`的两次Actions Run `51826455677`、`51826484457`均243 tests / OK；新增跨日/周末/过期/test模式/历史run_id不误归属测试。main commit `14e2a9e3857bafe05b1dcbced018058e3ee70edf`已纳入；PR #110旧候选关闭未合并。manifest audit与scheduled summary均continue-on-error，不是新门禁。
+
+
+## E-139｜U14原始ticktime非字符串导致诊断样例截断异常
+- **现象**：U14新增ticktime格式诊断后，分类函数先将原始值转为字符串，但样例留存分支仍对原始对象调用len()；供应商若返回整数、datetime/time对象等非字符串值，可能触发TypeError并中断整轮U14。
+- **根因**：分类与样例记录各自转换类型，诊断元数据路径未统一使用规范化文本。
+- **修复**：分类函数对None单独处理后再转字符串；样例路径先生成raw_text，再对raw_text判空、截断和留存。原始非字符串值归类为other或按字符串形态归类，但不参与source_timestamp推断。
+- **回归测试**：新增整数ticktime=150000，验证U14不中断、source_timestamp仍missing、格式计数other=1且样例为字符串150000。当前记录为代码已修改、CI待验证。
+- **防复发**：供应商原始字段一律视为Any；分类、长度判断、样例截断必须基于同一规范化文本，不能对未知类型直接调用字符串方法。
