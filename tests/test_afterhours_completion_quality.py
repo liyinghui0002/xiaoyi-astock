@@ -19,7 +19,10 @@ class AfterhoursCompletionQualityTests(unittest.TestCase):
         path.write_text(json.dumps(record), encoding="utf-8")
 
     def _fixture(self, root, stale_label="true", partial_consumer=False):
-        receipts = [{"unit_id": "u14_market_feed", "status": "partial", "run_id": "u14-run"}]
+        receipts = [
+            {"unit_id": "u14_market_feed", "status": "partial", "run_id": "u14-run"},
+            {"unit_id": "u13_fund_flow", "status": "partial", "run_id": "u13-run"},
+        ]
         producer = {
             "run_id": "u14-run", "published_at": TODAY + " 22:45:30", "data_date": TODAY,
             "payload": {
@@ -29,6 +32,15 @@ class AfterhoursCompletionQualityTests(unittest.TestCase):
             },
         }
         self._write(root, "u14_market_feed", producer)
+        flow_output = {
+            "run_id": "u13-run", "published_at": TODAY + " 22:45:31", "data_date": TODAY,
+            "payload": {"coverage": {
+                "target_date": TODAY, "fund_flow_fact_available": True,
+                "fund_flow_history_status": "partial", "fund_flow_records": 12,
+                "fund_flow_history_covered_symbols": 3,
+            }},
+        }
+        self._write(root, "u13_fund_flow", flow_output)
         for uid in REQUIRED:
             run_id = uid + "-run"
             status = "partial" if partial_consumer and uid == "u23_daily_review" else "success"
@@ -45,7 +57,12 @@ class AfterhoursCompletionQualityTests(unittest.TestCase):
                     "run_id": "u12-old-run",
                     "stale_input": stale_label,
                 }
-                payload["source_sections"] = [section]
+                flow_section = {
+                    "unit_id": "u13_fund_flow", "published_at": TODAY + " 22:45:31",
+                    "data_date": TODAY, "fact_date": "UNKNOWN",
+                    "run_id": "u13-run", "stale_input": "unknown",
+                }
+                payload["source_sections"] = [section, flow_section]
                 source = {
                     "published_at": section["published_at"], "data_date": section["data_date"],
                     "run_id": section["run_id"], "payload": {"fact_ref": {"data_date": "2026-12-21"}},
@@ -56,7 +73,9 @@ class AfterhoursCompletionQualityTests(unittest.TestCase):
                 report.write_text(
                     "- 来源单元：u12_risk_profile｜published_at=2026-12-21 23:37:26｜"
                     "data_date=2026-12-21｜fact_date=2026-12-21｜run_id=u12-old-run｜"
-                    f"stale_input={stale_label}\n",
+                    f"stale_input={stale_label}\n"
+                    f"- 来源单元：u13_fund_flow｜published_at={TODAY} 22:45:31｜"
+                    f"data_date={TODAY}｜fact_date=UNKNOWN｜run_id=u13-run｜stale_input=unknown\n",
                     encoding="utf-8",
                 )
             output = {
@@ -86,7 +105,9 @@ class AfterhoursCompletionQualityTests(unittest.TestCase):
             report = root / "reports" / "daily_brief_2026-12-25.md"
             report.write_text(
                 "- 来源单元：u12_risk_profile｜published_at=2026-12-25 16:00:00｜"
-                f"data_date={TODAY}｜fact_date=UNKNOWN｜run_id=u12-old-run｜stale_input=unknown\n",
+                f"data_date={TODAY}｜fact_date=UNKNOWN｜run_id=u12-old-run｜stale_input=unknown\n"
+                f"- 来源单元：u13_fund_flow｜published_at={TODAY} 22:45:31｜"
+                f"data_date={TODAY}｜fact_date=UNKNOWN｜run_id=u13-run｜stale_input=unknown\n",
                 encoding="utf-8",
             )
             # Align the section with the actual output metadata.
@@ -116,7 +137,9 @@ class AfterhoursCompletionQualityTests(unittest.TestCase):
             report = root / "reports" / "daily_brief_2026-12-25.md"
             report.write_text(
                 "- 来源单元：u12_risk_profile｜published_at=2026-12-21 23:37:26｜"
-                "data_date=2026-12-21｜fact_date=UNKNOWN｜run_id=u12-old-run｜stale_input=true\n",
+                "data_date=2026-12-21｜fact_date=UNKNOWN｜run_id=u12-old-run｜stale_input=true\n"
+                f"- 来源单元：u13_fund_flow｜published_at={TODAY} 22:45:31｜"
+                f"data_date={TODAY}｜fact_date=UNKNOWN｜run_id=u13-run｜stale_input=unknown\n",
                 encoding="utf-8",
             )
             with patch("ci.run_group.ROOT", root):

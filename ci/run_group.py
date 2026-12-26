@@ -22,49 +22,9 @@ from core.clock import market_context, now_iso, now_sh  # noqa: E402
 from core.config import ensure_dirs  # noqa: E402
 from registry import UNITS  # noqa: E402
 
-# 分组 = 蓝图时段 → 单元清单。单元之间无依赖强制，仅按数据供给习惯排序。
-GROUPS: dict[str, list[str]] = {
-    "premarket": ["u15_global_review", "u16_prewarm"],
-    "auction": ["u14_market_feed", "u17_auction"],
-    "intraday": ["u14_market_feed", "u01_leader", "u02_second_leader", "u06_demon_radar",
-                 "u09_candidate_t", "u11_theme_sentiment", "u13_fund_flow",
-                 "u18_intraday_scan", "u19_double_check", "u20_afternoon_watch"],
-    "daily": ["u03_old_leader", "u04_ambush", "u05_ecosystem", "u07_omission_scan",
-              "u10_announcement"],
-    "close": ["u14_market_feed", "u21_tail_watch"],
-    "afterhours": ["u14_market_feed", "u22_close_archive", "u23_daily_review",
-                   "u26_learning", "u27_display"],
-    "weekly": ["u12_risk_profile", "u24_weekly_review"],
-    "monthly": ["u25_monthly_review"],
-    # U28独立日内入口：不与其他策略组绑定，失败不阻断任何组。
-    "prelayout": ["u28_pre_layout"],
-    # 周末/闭市外部市场信息采集：仅U15，不依赖A股开市或market_all。
-    "global_collect": ["u15_global_review"],
-}
-GROUPS["all"] = [uid for g in ("premarket", "auction", "intraday", "daily", "close",
-                               "afterhours", "weekly", "monthly", "prelayout") for uid in GROUPS[g]]
-# 去重保序
-GROUPS["all"] = list(dict.fromkeys(GROUPS["all"]))
+from ci.schedule_registry import GROUPS, SCHEDULE_MAP, WATCHDOG_INTRADAY_THROTTLE_MIN
 
 PRIVATE_NEVER_CI = {"u08_position_t"}
-
-# schedule(cron 字符串) → 分组；同一 cron 覆盖多个小时时用当前上海时间细分
-SCHEDULE_MAP = {
-    "40 0 * * 1-5": "premarket",
-    "20 1 * * 1-5": "auction",
-    "15 2 * * 1-5": "daily",
-    "10 7 * * 1-5": "afterhours",
-    "40 7 * * 5": "weekly",
-    "50 7 1 * *": "monthly",
-    "25 2 * * 1-5": "prelayout",  # 10:25 独立低位预布局观察
-    "5 2,3,5,6 * * 1-5": "intraday",
-    "35 1,2,3,5,6 * * 1-5": "intraday",  # 14:35 那次细分为 close
-    "7,27,47 * * * 1-5": "watchdog",    # E-54：每小时三次兑底心跳（12-23 全天 schedule 大面积丢失实证，见 ERRORS.md E-54）
-    "7 * * * 1-5": "watchdog",           # E-24：旧每小时入口保留登记，兼容历史 workflow 文件与旧回执解析
-    "0 0 * * 0,6": "global_collect",  # 北京时间周六/周日 08:00，独立采集U15外部市场快照
-}
-
-WATCHDOG_INTRADAY_THROTTLE_MIN = 75  # 盘中组为刷新型：距上次运行不足此分钟数则不补跑
 
 
 def _today_group_receipts(today: str) -> list[dict]:
@@ -78,8 +38,8 @@ def _today_group_receipts(today: str) -> list[dict]:
             d = json.loads(f.read_text(encoding="utf-8"))
         except (OSError, UnicodeDecodeError, json.JSONDecodeError):
             continue
-        # Ignore malformed JSON roots individually; one damaged receipt must not
-        # prevent later independent group receipts from being considered.
+        # A persisted receipt may be truncated or written by an older runtime.
+        # Ignore malformed root shapes and keep scanning later independent receipts.
         if not isinstance(d, dict):
             continue
         if str(d.get("started_at", "")).startswith(today) and d.get("mode") != "test":
@@ -131,25 +91,69 @@ def _unique_required_receipts(raw_receipts, required_units: set[str]) -> dict[st
     return receipts
 
 
-def _afterhours_observation_complete(summary: dict, today: str) -> bool:
-    """Require the afterhours producer receipt and all close-cycle consumer outputs.
+def _fund_flow_feed_receipt_complete(receipt: dict | None, today: str) -> bool:
+    """Check that the latest U13 output contains usable same-day flow history."""
+    if not isinstance(receipt, dict) or receipt.get("status") not in ("success", "partial"):
+        return False
+    run_id = receipt.get("run_id")
+    if not isinstance(run_id, str) or not run_id.strip():
+        return False
+    latest = ROOT / "data" / "shared_pool" / "outputs" / "u13_fund_flow" / "latest.json"
+    try:
+        output = json.loads(latest.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return False
+    if not isinstance(output, dict) or output.get("run_id") != run_id:
+        return False
+    if not isinstance(output.get("published_at"), str) or not output.get("published_at").strip():
+        return False
+    payload = output.get("payload")
+    if not isinstance(payload, dict):
+        return False
+    coverage = payload.get("coverage")
+    if not isinstance(coverage, dict):
+        return False
+    data_date = output.get("data_date") or coverage.get("target_date")
+    if data_date != today or coverage.get("fund_flow_fact_available") is not True:
+        return False
+    if coverage.get("fund_flow_history_status") not in ("ok", "partial"):
+        return False
+    records = coverage.get("fund_flow_records")
+    covered = coverage.get("fund_flow_history_covered_symbols")
+    if type(records) is not int or records <= 0 or type(covered) is not int or covered <= 0:
+        return False
+    freshness = coverage.get("fund_flow_freshness_counts")
+    if isinstance(freshness, dict) and type(freshness.get("fresh")) is int and freshness["fresh"] <= 0:
+        return False
+    return True
 
-    U14 is the group's market-data producer, not one of the four close-cycle
-    output consumers. It must publish a same-day usable market_all fact; an
-    explicitly partial fact is accepted as a completed collection with a
-    quality warning, not retried forever. U22/U23/U26/U27 must each publish a
-    same-day receipt-bound output. Stale/unknown source sections remain visible
+
+def _fund_flow_feed_observation_complete(summary: dict, today: str) -> bool:
+    if not isinstance(summary, dict) or summary.get("mode") != "normal":
+        return False
+    receipts = _unique_required_receipts(summary.get("receipts"), {"u13_fund_flow"})
+    return bool(receipts and _fund_flow_feed_receipt_complete(receipts.get("u13_fund_flow"), today))
+
+
+def _afterhours_observation_complete(summary: dict, today: str) -> bool:
+    """Require same-day U14/U13 producer facts and all close-cycle outputs.
+
+    U14 must publish a same-day usable market_all fact. U13 must publish a
+    same-day fund-flow fact with at least one covered symbol; partial quality
+    remains visible. U22/U23/U26/U27 must each publish a same-day
+    receipt-bound output. Stale/unknown source sections remain visible
     and accurately labeled, but do not block unrelated close-cycle outputs.
     This observational check never gates independent unit execution.
     """
     if not isinstance(summary, dict) or summary.get("mode") != "normal":
         return False
     producer = "u14_market_feed"
+    flow_producer = "u13_fund_flow"
     required = ("u22_close_archive", "u23_daily_review", "u26_learning", "u27_display")
     raw_receipts = summary.get("receipts")
     if not isinstance(raw_receipts, list):
         return False
-    required_units = {producer, *required}
+    required_units = {producer, flow_producer, *required}
     receipts = _unique_required_receipts(raw_receipts, required_units)
     if receipts is None:
         return False
@@ -193,6 +197,9 @@ def _afterhours_observation_complete(summary: dict, today: str) -> bool:
             return False
         if symbols <= 0 or pages_fail > 0 or quality.get("market_count_status") not in ("ok", None):
             return False
+
+    if not _fund_flow_feed_receipt_complete(receipts.get(flow_producer), today):
+        return False
 
     for uid in required:
         receipt = receipts.get(uid)
@@ -380,6 +387,38 @@ def _market_feed_observation_complete(summary: dict, today: str, now: datetime |
     )
 
 
+def _latest_unit_attempt_summary(summaries: list[dict], unit_id: str) -> dict | None:
+    """Return only the latest group attempt containing this unit; preserve duplicates."""
+    latest_timestamp = ""
+    latest_summary = None
+    latest_receipts: list[dict] = []
+    for summary in summaries:
+        if not isinstance(summary, dict):
+            continue
+        receipts = summary.get("receipts")
+        if not isinstance(receipts, list):
+            continue
+        matching = [
+            receipt for receipt in receipts
+            if isinstance(receipt, dict) and receipt.get("unit_id") == unit_id
+        ]
+        if not matching:
+            continue
+        timestamp = str(summary.get("finished_at") or summary.get("started_at") or "")
+        if latest_summary is None or timestamp >= latest_timestamp:
+            latest_timestamp = timestamp
+            latest_summary = summary
+            latest_receipts = matching
+    if latest_summary is None:
+        return None
+    return {
+        "mode": latest_summary.get("mode"),
+        "started_at": latest_summary.get("started_at"),
+        "finished_at": latest_summary.get("finished_at"),
+        "receipts": latest_receipts,
+    }
+
+
 def watchdog_unit_order(
     plans: list[str],
     prior_summaries: list[dict] | None = None,
@@ -392,14 +431,26 @@ def watchdog_unit_order(
     today = today or now_sh().strftime("%Y-%m-%d")
     uids = list(dict.fromkeys(uid for group in plans for uid in GROUPS.get(group, [])))
     uids = [uid for uid in uids if uid not in PRIVATE_NEVER_CI]
-    needs_market_facts = bool({"daily", "prelayout"} & set(plans))
-    has_fresh_market_feed = any(
-        _market_feed_observation_complete(summary, today)
-        for summary in (prior_summaries or [])
+    needs_market_facts = bool({"intraday", "daily", "close", "afterhours", "prelayout"} & set(plans))
+    needs_flow_facts = bool({"intraday", "daily", "close", "afterhours"} & set(plans))
+    summaries = prior_summaries or []
+    latest_market_attempt = _latest_unit_attempt_summary(summaries, "u14_market_feed")
+    latest_flow_attempt = _latest_unit_attempt_summary(summaries, "u13_fund_flow")
+    has_fresh_market_feed = bool(
+        latest_market_attempt and _market_feed_observation_complete(latest_market_attempt, today)
     )
-    if needs_market_facts and "u14_market_feed" not in uids and not has_fresh_market_feed:
+    has_fresh_flow_feed = bool(
+        latest_flow_attempt and _fund_flow_feed_observation_complete(latest_flow_attempt, today)
+    )
+    if has_fresh_market_feed:
+        uids = [uid for uid in uids if uid != "u14_market_feed"]
+    elif needs_market_facts and "u14_market_feed" not in uids:
         uids.insert(0, "u14_market_feed")
-    first = ["u14_market_feed"] if "u14_market_feed" in uids else []
+    if has_fresh_flow_feed:
+        uids = [uid for uid in uids if uid != "u13_fund_flow"]
+    elif needs_flow_facts and "u13_fund_flow" not in uids:
+        uids.insert(1 if "u14_market_feed" in uids else 0, "u13_fund_flow")
+    first = [uid for uid in ("u14_market_feed", "u13_fund_flow") if uid in uids]
     last = [uid for uid in ("u28_pre_layout", "u16_prewarm") if uid in uids]
     deferred = set(first + last)
     middle = [uid for uid in uids if uid not in deferred]
