@@ -98,7 +98,7 @@ def _evaluate_case(case: dict[str, Any], stock_fact: dict | None,
             "stock_fact_ref": None,
             "case_status": "insufficient",
         }
-    as_of = str(stock_fact.get("data_date") or "")[:10]
+    as_of = _valid_day(stock_fact.get("data_date")) or ""
     bars = _valid_bars(stock_fact.get("payload"), as_of)
     by_day = {row["day"]: i for i, row in enumerate(bars)}
     pick_index = by_day.get(pick_date)
@@ -260,6 +260,7 @@ class U26Learning(UnitBase):
                                 "reason": item.get("reason", ""),
                                 "rule_version": record.get("rule_version") or "UNKNOWN",
                                 "source_run_id": record.get("run_id"),
+                                "source_run_ids": [record.get("run_id")] if record.get("run_id") else [],
                                 "published_at": record.get("published_at"),
                                 "case_category": evidence.get("case_category") or "UNKNOWN",
                                 "leader_supplement_pair": evidence.get("leader_supplement_pair") or "UNKNOWN",
@@ -278,7 +279,10 @@ class U26Learning(UnitBase):
                             }
                         if box not in picks[key]["source_boxes"]:
                             picks[key]["source_boxes"].append(box)
-                        picks[key]["current_status"] = box
+                        run_id = record.get("run_id")
+                        if run_id and run_id not in picks[key]["source_run_ids"]:
+                            picks[key]["source_run_ids"].append(run_id)
+                        picks[key]["current_status"] = sorted(picks[key]["source_boxes"])
 
         for key, candidate in picks.items():
             if key in latest:
@@ -337,6 +341,10 @@ class U26Learning(UnitBase):
                         list(old_case.get("source_boxes") or []) + list(candidate.get("source_boxes") or [])
                     ))
                     base_case["current_status"] = candidate.get("current_status") or old_case.get("current_status")
+                    base_case["source_run_ids"] = sorted(set(
+                        list(old_case.get("source_run_ids") or ([old_case.get("source_run_id")] if old_case.get("source_run_id") else []))
+                        + list(candidate.get("source_run_ids") or [])
+                    ))
 
                 else:
                     counts["new"] += 1
@@ -349,6 +357,20 @@ class U26Learning(UnitBase):
                     base_case, stock_fact, index_bars, sector_fact,
                     float(p.get("win_threshold", 3.0)), float(p.get("lose_threshold", -3.0)),
                 )
+                same_snapshot = bool(old_case) and (
+                    old_case.get("outcomes") == evaluation.get("outcomes")
+                    and old_case.get("case_status") == evaluation.get("case_status")
+                    and old_case.get("stock_fact_ref") == evaluation.get("stock_fact_ref")
+                    and old_case.get("index_fact_ref") == evaluation.get("index_fact_ref")
+                    and old_case.get("sector_fact_ref") == evaluation.get("sector_fact_ref")
+                    and old_case.get("source_boxes") == base_case.get("source_boxes")
+                    and old_case.get("source_run_ids") == base_case.get("source_run_ids")
+                )
+                if same_snapshot:
+                    counts["unchanged"] += 1
+                    continue
+                if old_case:
+                    counts["revisited"] += 1
                 previous_revision = int((old_case or {}).get("revision") or 0)
                 case = {
                     **base_case, **evaluation,
@@ -377,6 +399,7 @@ class U26Learning(UnitBase):
                 summary = {
                     "case_key": case["key"], "unit": case["unit"], "strategy_id": case.get("strategy_id") or case["unit"],
                     "unit_role": case["unit_role"], "source_boxes": case["source_boxes"],
+                    "current_status": case.get("current_status"),
                     "pick_date": case["pick_date"], "rule_version": case["rule_version"],
                     "market_stage": case["market_stage"], "case_status": case["case_status"],
                     "revision": case["revision"], "outcomes": case["outcomes"],
@@ -398,7 +421,7 @@ class U26Learning(UnitBase):
             "source_units": len(SOURCE_UNITS), "new_cases": counts["new"],
             "pending_revisited": counts["revisited"], "matured_cases": counts["matured"],
             "pending_cases": counts["pending"], "insufficient_cases": counts["insufficient"], "unavailable_cases": counts["unavailable"],
-            "missing_stock_fact": counts["missing_stock_fact"], "insufficient_cases": counts["insufficient"],
+            "missing_stock_fact": counts["missing_stock_fact"], "unchanged_cases": counts["unchanged"],
             "horizon_complete_cases": horizon_counts, "library_total": len(latest) + counts["new"],
         }
         status = "partial" if counts["pending"] or counts["insufficient"] or counts["unavailable"] else "success"
