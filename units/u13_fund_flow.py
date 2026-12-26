@@ -74,42 +74,47 @@ def _fund_flow_freshness_by_symbol(
     expected_trading_days: list[str] | None,
     as_of: str,
 ) -> dict[str, dict[str, Any]]:
-    """Expose per-symbol latest completed trading day and collection age."""
+    """Expose per-symbol latest completed trading day, source time and collection age."""
     expected_latest = expected_trading_days[-1] if expected_trading_days else None
-    try:
-        cutoff = datetime.fromisoformat(str(as_of).replace("Z", "+00:00"))
-        if cutoff.tzinfo is None:
-            cutoff = cutoff.replace(tzinfo=SHANGHAI)
-        else:
-            cutoff = cutoff.astimezone(SHANGHAI)
-    except (TypeError, ValueError):
-        cutoff = None
 
+    def parse_instant(raw: Any) -> datetime | None:
+        if raw in (None, "", "missing", "unknown"):
+            return None
+        try:
+            parsed = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+        except (TypeError, ValueError):
+            return None
+        if parsed.tzinfo is None:
+            return parsed.replace(tzinfo=SHANGHAI)
+        return parsed.astimezone(SHANGHAI)
+
+    cutoff = parse_instant(as_of)
     result: dict[str, dict[str, Any]] = {}
     for symbol in symbols:
-        symbol_rows = [
-            row for row in records
-            if str(row.get("symbol") or "") == symbol
-            and isinstance(row.get("data_date"), str)
-        ]
+        symbol_rows = []
+        for row in records:
+            if str(row.get("symbol") or "") != symbol:
+                continue
+            raw_day = row.get("data_date")
+            if not isinstance(raw_day, str):
+                continue
+            try:
+                parsed_day = date.fromisoformat(raw_day)
+            except ValueError:
+                continue
+            if parsed_day.isoformat() == raw_day:
+                symbol_rows.append(row)
         symbol_rows.sort(key=lambda row: row["data_date"])
         latest = symbol_rows[-1] if symbol_rows else None
         latest_day = latest.get("data_date") if latest else None
         collected_raw = latest.get("collected_at") if latest else None
         source_raw = latest.get("source_available_at") if latest else None
-        age_seconds = None
-        collected = None
-        if collected_raw:
-            try:
-                collected = datetime.fromisoformat(str(collected_raw).replace("Z", "+00:00"))
-                if collected.tzinfo is None:
-                    collected = collected.replace(tzinfo=SHANGHAI)
-                else:
-                    collected = collected.astimezone(SHANGHAI)
-                if cutoff is not None:
-                    age_seconds = round((cutoff - collected).total_seconds(), 3)
-            except (TypeError, ValueError):
-                collected = None
+        collected = parse_instant(collected_raw)
+        source_available = parse_instant(source_raw)
+        age_seconds = (
+            round((cutoff - collected).total_seconds(), 3)
+            if cutoff is not None and collected is not None else None
+        )
 
         if expected_latest is None:
             status = "calendar_unknown"
@@ -119,9 +124,13 @@ def _fund_flow_freshness_by_symbol(
             status = "future_data_date"
         elif latest_day < expected_latest:
             status = "stale"
-        elif collected is None:
-            status = "missing_collection_time"
-        elif age_seconds is not None and age_seconds < 0:
+        elif source_available is None or collected is None:
+            status = "missing_source_or_collection_time"
+        elif collected < source_available:
+            status = "invalid_timestamp_order"
+        elif cutoff is not None and source_available > cutoff:
+            status = "source_not_yet_public"
+        elif cutoff is not None and collected > cutoff:
             status = "future_collection_time"
         else:
             status = "fresh"
