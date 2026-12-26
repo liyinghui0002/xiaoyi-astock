@@ -7,7 +7,7 @@ from typing import Any
 from core import facts, sources
 from core.clock import now_sh, today_str, trading_phase
 from core.unit import UnitBase
-from units.u13_fund_flow_windows import aggregate_fund_flow_windows
+from units.u13_fund_flow_windows import aggregate_fund_flow_windows, invalid_fund_flow_windows
 
 def _validated_price_vs_vwap(price: Any, cum_amount: Any, cum_volume: Any,
                              *, max_abs_pct: float = 50.0) -> tuple[float | None, str]:
@@ -286,7 +286,12 @@ class U13FundFlow(UnitBase):
                     minute_status = "source_failed"
 
             symbol_flow = [record for record in flow_records if record.get("symbol") == symbol]
-            flow_windows = aggregate_fund_flow_windows(symbol_flow, as_of)
+            try:
+                flow_windows = aggregate_fund_flow_windows(symbol_flow, as_of)
+            except ValueError as exc:
+                # Duplicate/malformed historical rows are a per-symbol data-quality
+                # issue; keep U13 running and expose UNKNOWN rather than failing the unit.
+                flow_windows = invalid_fund_flow_windows(as_of, type(exc).__name__)
             for horizon in complete_windows:
                 if flow_windows["windows"][horizon]["status"] == "complete":
                     complete_windows[horizon] += 1
