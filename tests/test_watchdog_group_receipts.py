@@ -1,7 +1,8 @@
+import json
+import tempfile
 import unittest
 from datetime import datetime
 from pathlib import Path
-import tempfile
 from unittest.mock import patch
 
 from ci import run_group
@@ -219,7 +220,10 @@ class WatchdogGroupReceiptTests(unittest.TestCase):
             (log_dir / "ci_02_null.json").write_text("null", encoding="utf-8")
             (log_dir / "ci_03_scalar.json").write_text('"bad"', encoding="utf-8")
             (log_dir / "ci_04_valid.json").write_text(
-                '{"started_at":"2026-12-25T10:00:00+08:00","mode":"normal","group":"daily"}',
+                json.dumps({
+                    "started_at": "2026-12-25T10:00:00+08:00",
+                    "mode": "normal", "group": "daily",
+                }),
                 encoding="utf-8")
             with patch.object(run_group, "ROOT", Path(tmp)):
                 receipts = run_group._today_group_receipts("2026-12-25")
