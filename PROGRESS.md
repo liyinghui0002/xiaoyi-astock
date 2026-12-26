@@ -12,7 +12,7 @@
   - #152 G3/G4只读治理观测器：`6ccf517b5cd7c51df482fc230f64e232b0375091`；359 tests / OK，manifest 28 units、0 errors、19 warnings。
 - 已关闭为superseded（未合并，功能已由当前mainline替代）：#121、#125、#129、#139、#142、#123。原分支保留供依赖迁移/历史追溯，不再作为mainline合并入口。
 - 当前仍开放的主要候选及边界：
-  - #132：本PR为PROGRESS与全框架回执文档唯一责任分支；当前HEAD以GitHub实时PR元数据为准。更新前HEAD `22d4abf17799a98417f3f9141a28045e50a0767c` 的PR Run `52015498048` SUCCESS；本次再次同步后必须对新HEAD重跑CI。与当前main的净差异仅PROGRESS和本学习记录，旧下方表格是历史记录，不代表实时状态。
+  - #132：本PR为PROGRESS与全框架回执文档唯一责任分支；当前HEAD以GitHub实时PR元数据为准。此前HEAD `22d4abf17799a98417f3f9141a28045e50a0767c` 的PR Run `52015498048` SUCCESS，更新后HEAD `1620a75ee5670f959cb6ca4bf169b7786ecc1565` 的PR Run `52016104697` SUCCESS（359 tests / OK）；随后将当前main `6ccf517b5cd7c51df482fc230f64e232b0375091` 合入分支，最终合并前仍须核验最新PR HEAD的PR CI。净差异仅PROGRESS和本学习记录，旧下方表格是历史记录，不代表实时状态。
   - #136：ERRORS/blueprint/D1-D9文档责任，不改PROGRESS；当前HEAD `030ef56a8a3b91061b7a79ae580cdf0f17d2487e`，base仍指向#132旧HEAD `a5cab7cfe6512d2be2db23cc0403a79f66eb93e5`。待#132合并后刷新base并对新HEAD复核/测试。
   - #131：U13行业/概念资金源适配器，保持隔离研究/手动探测；来源可用时间UNKNOWN、金额分类估算，不接生产评分。需基于当前main干净整合并重测。
   - #144：U14市场广度/分钟线适配器；分钟源日期、source_available_at和量额单位UNKNOWN，不能进入ASOF_READY或生产评分，保持Draft。
