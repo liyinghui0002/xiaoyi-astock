@@ -78,8 +78,8 @@ def _today_group_receipts(today: str) -> list[dict]:
             d = json.loads(f.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
             continue
-        # A persisted receipt may be truncated or written by an older runtime.
-        # Ignore malformed root shapes and keep scanning later independent receipts.
+        # Ignore malformed JSON roots individually; one damaged receipt must not
+        # prevent later independent group receipts from being considered.
         if not isinstance(d, dict):
             continue
         if str(d.get("started_at", "")).startswith(today) and d.get("mode") != "test":
@@ -556,7 +556,8 @@ def run_units(uids: list[str], mode: str, force: bool) -> list[dict]:
             r = {"unit_id": uid, "status": "failed", **_exception_fields(exc)}
         receipts.append({k: r.get(k) for k in
                          ("unit_id", "run_id", "status", "written", "coverage",
-                          "published_to_pool", "consumed_facts", "reason", "error",
+                          "published_to_pool", "outputs_published", "facts_written",
+                          "facts_written_count", "events_written", "consumed_facts", "reason", "error",
                           "error_type", "error_frame", "cleanup_error", "cleanup_error_type", "cleanup_error_frame")})
         print(f"[{now_iso()}] {uid}: {r.get('status')}", flush=True)
     return receipts
