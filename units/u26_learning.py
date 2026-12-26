@@ -752,7 +752,7 @@ class U26Learning(UnitBase):
         latest_by_key = dict(latest)
         for case in appended:
             latest_by_key[case["key"]] = case
-        learning_min_samples = _minimum_int(p.get("learning_min_samples", 5), 5)
+        learning_min_samples = _minimum_int(p.get("learning_min_samples", 5), 5, minimum=5)
         learning_min_recurrence = _minimum_int(p.get("learning_min_recurrence", 2), 2)
         learning_candidates, learning_below_threshold = _build_learning_candidates(
             latest_by_key.values(), min_samples=learning_min_samples,
