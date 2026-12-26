@@ -249,3 +249,11 @@
 - 依赖关系继续锁定：#128先于#130（共享`units/u13_fund_flow.py`）；#125先于#139（共享`ci/run_group.py`）；#139先于#123（G3/G4消费新增写入血缘字段）；#137先于#140（stacked PR）。#121可独立推进。共享文件不并行写入，不以旧HEAD CI替代最新HEAD CI。
 - 状态口径：历史评论中记录的CI通过只适用于所列精确HEAD；不等于main已合并、自然schedule成功或真实市场生产验收。U24/U25/U28的pending/insufficient/warming仍是保护性状态，不误记为失败。
 - 本轮未改生产代码、未合并PR、未触发Actions/生产运行、未修改cron/Secret/Runner权限/策略参数/通知，未访问U08私有数据。新的路径逃逸审查项先留在PR审查记录，修复回读后再决定是否登记E编号。
+
+## 2026-12-26｜PR #125 POOL_TEST路径逃逸缺口修复（候选分支回执）
+
+- 独立审查发现runtime-data事实中的`data_date`未校验即用于目标路径拼接，可能通过绝对路径或`../`逃逸POOL_TEST。
+- PR #125候选分支已修复：日期必须是规范有效YYYY-MM-DD；写入前及建目录后均解析最终destination并验证位于resolved POOL_TEST根目录内；symlink逃逸拒绝。
+- 新增回归覆盖绝对路径、`../../../`、非法日期和POOL_TEST内部symlink指向外部目录；断言测试池外与生产池不被写入。
+- 最终候选HEAD `eb6d68bd2726b00ad4703119cead32eab36164f7`；PR Run `51912261426` / Job `160500036528` SUCCESS，270 tests / OK；push Run `51912256089`亦SUCCESS。
+- **状态分层**：候选分支沙箱CI通过；PR仍Open、未合并；生产/真实行情未验证。该修复不改变生产cron、权限、Secret、策略、通知或U08边界。待PR合并进入main后，再将该工程缺陷按规则登记E编号并做自然环境回读。
