@@ -198,3 +198,9 @@
 - B2分钟事实索引保留每只股票最近20个data_date引用，物理fact不删除；Tencent返回日期不可验证，source_timestamp missing。
 - B3涨跌/板块广度及Eastmoney近期涨停/跌停/炸板池；池与快照只做代码重叠诊断，源时间缺失，ST/停牌/上市退市unknown。
 - 两适配器默认关闭，质量partial；不进入ASOF_READY或生产评分。
+
+## D1-D9并行依赖与候选审计增量｜2026-12-26
+
+- 父子分支链 `#125→#139→#123→#124→#133→#143`、`#139→#142`、`#137→#140`已刷新，所有compare ahead且behind=0；每个更新后HEAD均有SUCCESS CI。
+- #136最新HEAD仍为 `6127f3f7714f0b4634ced80de77ba66ba5c7901a`，base #132 HEAD `7d462f3396c690585cd04d3884e3791584fc9e2f`，ahead16/behind0；本次只更新blueprint与D4/D5自学习文档，`PROGRESS.md`仍由#132独占。
+- B4 Qlib/BaoStock与A4 THS仅为研究候选；授权、来源可用时间与系统历史PIT未通过，不得标记生产验收。

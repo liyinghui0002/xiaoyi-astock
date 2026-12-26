@@ -33,3 +33,9 @@ PR #144最新HEAD `480049d66ecb4b6a25844ffb369b232ced4a4eda`，Native PR Run `51
 ## B2/B3最终状态补充｜2026-12-26
 
 PR #144 HEAD `aca1e924d436373c65f998a43a687cdf2330f68f`，Native PR Run `51948232747`及公共Runner Run `51948248257` / Job `160614030305` SUCCESS。B2新增20-date rolling reference index（只裁剪索引，不物理删除旧fact），分钟源日期仍unverified、source_timestamp missing、成交量/额单位provider_native_unverified。B3广度与Eastmoney近期池可产出诊断事实，但source_available_at缺失、ST/停牌/上市退市unknown、缺第二独立同语义源。两个开关默认false，整体partial，不接生产评分。
+
+## U13可用时间与THS多周期快照增量｜2026-12-26
+
+- PR #130 HEAD `711ef0dcbfb22a65615fa6d08c5976ce65e16403`，公共Runner Run `51957123632` / Job `160641864568` SUCCESS，44项专项/264项全仓测试。供应商只有date-only时保留原始provider字段，将source_available_at设置为首次成功采集时间上界；不声称供应商实际发布时间；历史回放仍按collected_at截止。
+- PR #131 THS适配器支持即时/3/5/10/20日行业与概念榜单；实时探针已返回行业90行、概念387行，各周期均有数据。净额单位保留CNY_100M并换算CNY；data_date/source_available_at缺失、pit_eligible=false，只能作为当前快照诊断，不能进入历史窗口。
+- Eastmoney板块字典连续3次HTTP 502，未形成同日跨源一致率；THS与Eastmoney资金口径不等价，不合并、不相加。

@@ -1443,3 +1443,10 @@ PR #144当前HEAD `480049d66ecb4b6a25844ffb369b232ced4a4eda`，Native PR Run `51
 ## B2/B3 U14最新补充覆盖｜2026-12-26
 
 PR #144最新HEAD `aca1e924d436373c65f998a43a687cdf2330f68f`；Native PR Run `51948232747` SUCCESS；公共Runner精确HEAD Run `51948248257` / Job `160614030305` SUCCESS。B2分钟事实索引现保留每只股票最近20个data_date引用；只滚动裁剪索引，不删除旧不可变事实行。Tencent源日期/盘中时间不可验证，source_timestamp仍missing，单位provider_native_unverified。B3 Eastmoney近期池仍无盘中source_available_at，ST/停牌/上市退市与第二独立同语义源仍缺。两适配器默认关闭，质量partial，不进入ASOF_READY或生产评分。
+
+## U14来源时间与B4数据源审计增量｜2026-12-26
+
+- PR #144 HEAD `21ae23b7e40c5d66dfb1cf4a144ffa0cbfd19c69`，U28 Run `51957791580` / Job `160643983267` SUCCESS，267 tests/OK。新增严格calendar date/ISO datetime校验及ticktime形态计数；date-only/time-only/invalid ticktime不构造source_timestamp；分钟适配器默认关闭、最多10只、20-date引用索引只裁剪索引不删原始fact。
+- PR #145 Qlib候选HEAD `8e66f292702bfc304476c7bdeff05773e74c67fa`，Run `51958869261` / Job `160647312461` SUCCESS；71,487/71,487文件SHA/size全量核验；stock_basic 5,557、all.txt 5,493、ST区间938、日线close/factor 5,490。64只basic不在all均为2010年前退市；另有3只all.txt代码缺daily close。
+- PR #146 BaoStock候选：4只目标OHLC/量/额逐项匹配QTrade；退市样本600003在退市前仍处于历史池，365日窗245条中245日isST=1、233日tradestatus=0。底层行情授权、source_available_at和系统历史PIT未知，不能标ASOF_READY。
+- 以上均为隔离候选；不接生产评分、不改变策略阈值/调度/Secret/真实通知。
