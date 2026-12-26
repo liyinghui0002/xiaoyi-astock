@@ -109,3 +109,19 @@ Issue #141指出的关键缺口仍按其依赖图处理：U13盘后独立资金�
 - 精确HEAD PR Run `51913290390` / Job `160503301530` SUCCESS，244 tests / OK；`test_direct_script_entrypoint_bootstraps_project_root`通过。
 - 最终HEAD已补独立COMMENT Review，PR仍Open/未合并；自然schedule仍待Owner决策后观察。
 - main此后如有文档提交，候选分支的behind仅代表文档同步差异；最终合并前仍需重新核对精确base/mergeability。
+
+## 2026-12-26｜#124与#137独立边界修复及失败复盘
+
+### PR #124 RSS item时间PIT
+- 修复HEAD `d7ae724ee51f38a61f85840ed261d64ddf3b2732`；`core.sources.global_news(as_of=...)`解析RSS RFC2822 / Atom ISO时间，date-only按北京时间当日结束时点；未来/缺失/非法发布时间不进入有效新闻列表，feed_statuses保留future/unknown计数。
+- U15回放传入ReplayContext.as_of；普通采集按每个feed完成抓取后的当前北京时间判断；公共池白名单同步保留隔离计数。
+- Run `51913806130` / Job `160504940225` SUCCESS，258 tests / OK；普通future/unknown和feed已可访问但item pubDate未来的ReplayContext负例通过。
+- 失败复盘：Run `51913726884`、`51913774480`、`51913778636`因测试文件行续接反斜线多写导致SyntaxError；修复后最终HEAD完整CI通过。防复发：写入Python多行with/续行后先回读源文件并检查尾部反斜线数量，再跑精确HEAD CI。
+
+### PR #137 U26逐股交易日成熟度
+- 修复HEAD `6b927e69d541e1ff1655aab798c284079d848209`；每个horizon按calendar缓存与is_trading_day生成预期交易日，缺任一日则该窗口insufficient_data；日历unknown保持insufficient；重复有效日K不再被字典静默覆盖。
+- index/sector基准重复序列只降级基准，不阻断U26；合并case时显式保留完整data_quality_flags。
+- Run `51913914667` / Job `160505282874` SUCCESS，268 tests / OK；缺日、重复日、日历unknown及两个原质量标记回归通过。
+- 失败复盘：Run `51913625273`的两个失败由`{**base_case, **evaluation}`中evaluation空`data_quality_flags`覆盖先前合并质量标记；现于case构建时显式写回最终合并标记。
+
+以上均为候选分支沙箱验证通过；PR仍未合并，生产/真实行情未验证。未改策略、生产调度、Secret、Runner权限、通知或U08。
