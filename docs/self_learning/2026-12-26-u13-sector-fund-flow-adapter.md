@@ -112,5 +112,14 @@ PROGRESS.md由PR #132独占维护；本PR不再携带PROGRESS快照改动，状�
 - THS行业/概念接口支持`即时`、`3日排行`、`5日排行`、`10日排行`、`20日排行`五种当前周期榜单。
 - `ths_sector_fund_flow_snapshot(kind, period)`已扩展period白名单和`window_days`字段；仍保留`data_date=null`、`source_available_at=null`、`source_timestamp=missing`、`pit_eligible=false`，不得当作可回放的历史日线。
 - 代码HEAD `643987765f13dc15f7dd44f1707a9fc937d92ca9`；U28 Run `51958770670` / Job `160647003836` SUCCESS，261 tests/OK；只读manifest审计通过，artifact `17914884937`。
-- 全周期THS live probe Run `51958764465`正在执行；在返回前不宣称各周期均已实测成功。
+- 全周期THS live adapter probe Run `51959397811` / Job `160648962293` SUCCESS；行业即时/3/5/10/20日均90行，概念即时/3/5/10/20日均387行；每个周期均验证`data_date=null`、`source_available_at=null`、`pit_eligible=false`、`pit_guard_verified=true`、`provider_snapshot_only=true`。
 - 即使3/5/10/20日榜单可访问，它们也只是当前滚动窗口快照，没有历史逐日数据和源发布时间；只可作实时独立方向诊断，不可替代历史资金事实或系统PIT。
+
+
+## 多周期live adapter最终回执更正｜2026-12-26
+
+- 最新THS live adapter Run `51959397811` / Job `160648962293` SUCCESS；AKShare `1.20.88`。
+- industry：即时/3日/5日/10日/20日各90行；concept：五个周期各387行。
+- 实际通过`ths_sector_fund_flow_snapshot`归一化适配器请求，原生`CNY_100M`值保留并换算CNY；每组都回读到`data_date=null`、`source_available_at=null`、`pit_eligible=false`、`pit_guard_verified=true`、`provider_snapshot_only=true`。
+- Eastmoney行业/概念字典在本次live probe均三次失败（HTTP/provider FetchError）；因此`direction_agreement_rate=null`，不得声称跨源方向一致。
+- 上一版探针把“所有行pit_eligible均为False”写成了`pit_eligible=true`，已修正字段为`pit_guard_verified=true`且`pit_eligible=false`，本次精确HEAD复测通过。
