@@ -1,0 +1,89 @@
+import unittest
+from unittest.mock import patch
+
+from core.httputil import FetchError
+from core.sector_fund_flow import (
+    eastmoney_sector_fund_flow_boards,
+    eastmoney_sector_fund_flow_history,
+)
+
+LINE = "2026-12-25,1000,-100,-200,300,500,1.0,-0.1,-0.2,0.3,0.5,0,0,0,0"
+
+
+class EastmoneySectorFundFlowTests(unittest.TestCase):
+    def test_industry_board_mapping_paginates_and_deduplicates(self):
+        pages = [
+            {"rc": 0, "data": {"total": 2, "diff": [
+                {"f12": "BK001", "f14": "行业甲"},
+            ]}},
+            {"rc": 0, "data": {"total": 2, "diff": [
+                {"f12": "BK001", "f14": "行业甲"},
+                {"f12": "BK002", "f14": "行业乙"},
+            ]}},
+        ]
+        with patch("core.sector_fund_flow.fetch_json", side_effect=pages) as fetcher:
+            rows = eastmoney_sector_fund_flow_boards("industry", page_size=1)
+        self.assertEqual([row["board_code"] for row in rows], ["BK001", "BK002"])
+        self.assertEqual(rows[0]["kind"], "industry")
+        self.assertIn("fs=m%3A90%2Bt%3A2", fetcher.call_args_list[0].args[0])
+
+    def test_concept_mapping_uses_concept_filter(self):
+        with patch("core.sector_fund_flow.fetch_json", return_value={
+            "rc": 0, "data": {"total": 1, "diff": [{"f12": "BK0900", "f14": "概念甲"}]}
+        }) as fetcher:
+            rows = eastmoney_sector_fund_flow_boards("concept")
+        self.assertEqual(rows[0]["kind"], "concept")
+        self.assertIn("m%3A90%2Bt%3A3", fetcher.call_args.args[0])
+
+    def test_history_normalizes_estimates_and_filters_future_rows(self):
+        with patch("core.sector_fund_flow.fetch_json", return_value={
+            "rc": 0, "data": {"klines": [
+                LINE, LINE.replace("2026-12-25", "2026-12-28")
+            ]}
+        }) as fetcher:
+            rows = eastmoney_sector_fund_flow_history(
+                "industry", "BK001", limit=20, as_of="2026-12-26", board_name="行业甲"
+            )
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["data_date"], "2026-12-25")
+        self.assertEqual(rows[0]["net_amount"], 1000.0)
+        self.assertEqual(rows[0]["main_net_ratio"], 1.0)
+        self.assertIsNone(rows[0]["turnover_amount"])
+        self.assertIsNone(rows[0]["source_available_at"])
+        self.assertEqual(rows[0]["source_time_quality"], "trade_date_only")
+        self.assertEqual(rows[0]["flow_definition"],
+                         "eastmoney_sector_order_size_classification_estimate")
+        self.assertIn("secid=90.BK001", fetcher.call_args.args[0])
+
+    def test_invalid_inputs_rejected_before_http(self):
+        with patch("core.sector_fund_flow.fetch_json") as fetcher:
+            with self.assertRaisesRegex(ValueError, "unsupported_sector_kind"):
+                eastmoney_sector_fund_flow_boards("region")
+            with self.assertRaisesRegex(ValueError, "invalid_eastmoney_board_code"):
+                eastmoney_sector_fund_flow_history("industry", "600000")
+            with self.assertRaisesRegex(ValueError, "invalid_as_of_date"):
+                eastmoney_sector_fund_flow_history("concept", "BK0900", as_of="2026-99-99")
+            with self.assertRaisesRegex(ValueError, "invalid_sector_history_limit"):
+                eastmoney_sector_fund_flow_history("concept", "BK0900", limit=0)
+            fetcher.assert_not_called()
+
+    def test_bad_history_payload_is_source_failure(self):
+        with patch("core.sector_fund_flow.fetch_json", return_value={"rc": 0, "data": {}}):
+            with self.assertRaisesRegex(FetchError, "missing_klines"):
+                eastmoney_sector_fund_flow_history("industry", "BK001")
+
+    def test_duplicate_or_malformed_history_rows_fail_closed(self):
+        with patch("core.sector_fund_flow.fetch_json", return_value={
+            "rc": 0, "data": {"klines": [LINE, LINE]}
+        }):
+            with self.assertRaisesRegex(FetchError, "duplicate_trade_date"):
+                eastmoney_sector_fund_flow_history("industry", "BK001")
+        with patch("core.sector_fund_flow.fetch_json", return_value={
+            "rc": 0, "data": {"klines": ["2026-12-25,1"]}
+        }):
+            with self.assertRaisesRegex(FetchError, "line_too_short"):
+                eastmoney_sector_fund_flow_history("industry", "BK001")
+
+
+if __name__ == "__main__":
+    unittest.main()
