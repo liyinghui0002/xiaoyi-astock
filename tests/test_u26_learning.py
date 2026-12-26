@@ -179,10 +179,10 @@ class U26LearningTests(unittest.TestCase):
             "unit": "u01_leader", "symbol": "sh600000", "name": "fixture",
             "pick_date": "2026-01-01", "outcome": "pending", "ret_pct": None,
         }
-        self.path.write_text(json.dumps(legacy) + "\\n", encoding="utf-8")
-        with patch("units.u26_learning.pool.read_output_history", return_value=[]), \\
-             patch("units.u26_learning.facts.read_fact", return_value=None):
-            result = self.unit.analyze({"params": self.unit.params})
+        self.path.write_text(json.dumps(legacy) + "\n", encoding="utf-8")
+        with patch("units.u26_learning.pool.read_output_history", return_value=[]):
+            with patch("units.u26_learning.facts.read_fact", return_value=None):
+                result = self.unit.analyze({"params": self.unit.params})
         rows = [json.loads(x) for x in self.path.read_text(encoding="utf-8").splitlines()]
         self.assertEqual(len(rows), 2)
         upgraded = rows[-1]
