@@ -1183,25 +1183,27 @@
 
 | 责任线 | 当前候选 | 精确验证 | 当前状态/依赖 |
 |---|---|---|---|
-| 日历公告入口 | #121 `836c0eeb616305ec12a74990197265446e15709a` | 公共runner `51928576410`：专项3、全仓244 tests / OK | main ahead1/behind0；Open未合并；自然公告源观察待交易日 |
+| 日历公告入口 | #121 `836c0eeb616305ec12a74990197265446e15709a` | PR Run `51928546538`：244 tests / OK | base main；Open未合并；自然公告源观察待交易日 |
 | U14 ticktime诊断 | #129 `0853a6e1d194cb5a128ea681335c0375cc9b8911` | Run `51929236326`：245 tests / OK | main ahead12/behind0；只诊断原始ticktime，不推断源日期；Open未合并 |
-| Watchdog | #125 `3460fd9078b5e08fdc2e52f4f51e521640e0d03a` | Run `51927937735`：270 tests / OK | main ahead55/behind0；#139前置；Open未合并 |
-| D7写入血缘 | #139 `7f7119b12f5bf1f376e250f819eb02b239ddf106` | Run `51928223989`：专项7+6、全仓275 tests / OK | base #125；#142下游；Open未合并 |
-| 同秒事实快照 | #142 `139ec216fce15e1bc33eeee29210bebec3e16f25` | 公共runner `51929560515`：专项8+6、全仓276 tests / OK | base #139；#125→#139→#142；Draft/Open |
-| G3/G4 | #123 `289330f88230634c9fe3340a91d2b6579f6b4859` | Run `51928605256` SUCCESS | base #139；#124下游；Open未合并 |
-| U15/U16全球情报 | #124 `a1475a5e1ca9c1363a48b1cd956bec533c76627b` | Push/PR `51928791428`/`51928791531`：306 tests / OK | base #123；Open未合并 |
-| U26生命周期 | #137 `7810e58d17d3587de634c31a1ea5efe211473f5f` | Run `51926849754`：269 tests / OK | #140前置；Draft/Open |
-| U23-U25消费 | #140 `da63bcdfdac79d4ff1637ba18ba09ecfbc420c2a` | Run `51927717417`：281 tests / OK | base #137；Draft/Open |
+| Watchdog | #125 `9136e5abcd287c78916ace9d776ecb72e27c1635` | PR Run `51930714238`：271 tests / OK | base main；main...HEAD ahead59/behind0；#139前置；Open未合并 |
+| D7写入血缘 | #139 `7f7119b12f5bf1f376e250f819eb02b239ddf106` | PR Run `51928223989`：专项7+6、全仓275 tests / OK（旧父线） | 相对#125当前HEAD ahead7/behind4；共享`ci/run_group.py`；先吸收#125再精确重测；Open未合并 |
+| 同秒事实快照 | #142 `139ec216fce15e1bc33eeee29210bebec3e16f25` | PR Run `51929552280`：专项8+6、全仓276 tests / OK | stacked #139；当前#139...#142 ahead7/behind0；待#139吸收#125后刷新；Draft/Open |
+| G3/G4 | #123 `289330f88230634c9fe3340a91d2b6579f6b4859` | PR Run `51928605256`：291 tests / OK | base #139当前HEAD；#139刷新后同步重基线；#124下游；Open未合并 |
+| U15/U16全球情报 | #124 `a1475a5e1ca9c1363a48b1cd956bec533c76627b` | PR Run `51928791531`：306 tests / OK | base #123当前HEAD；#123刷新后同步重基线；与#133共享`units/u27_display.py`；Open未合并 |
+| U26生命周期 | #137 `7810e58d17d3587de634c31a1ea5efe211473f5f` | PR Run `51926849754`：269 tests / OK | base main旧SHA；main...HEAD ahead46/behind27；需刷新基线后再推进#140；Draft/Open |
+| U23-U25消费 | #140 `da63bcdfdac79d4ff1637ba18ba09ecfbc420c2a` | PR Run `51927717417`：281 tests / OK | stacked #137；随#137刷新后重基线/重测；Draft/Open |
 | U13重复历史/交易日历 | #128 `2309944c18dc9083f1132ce6ef166bec686aef8b` | 公共runner `51928883072`：主测试14、窗口18、全仓252 / OK | main ahead1/behind0；#130前置；Open未合并 |
 | U13盘后独立资金历史 | #130 `c1b4347cc596b9b1ecc9ac73d0f63f2f4097629e` | Run `51929041098`：257 tests / OK | base #128，ahead1/behind0；Open未合并 |
 | U15板块历史适配器候选 | #131 `a26a076d80620a953198fa06ecd497d6b5b06927` | Run `51929980149` / Job `160556552456`：253 tests / OK | main ahead11/behind0；严格日期/板块total fail-closed；source_available_at UNKNOWN，真实API/覆盖/生产接线未验证；Open未合并 |
-| U27通知基础 | #133 `a94405bb52651cbdf61fd34265ee0169b6bb2501` | 原mock-only候选测试通过 | Draft/Open；真实通知关闭 |
-| U27并发硬化 | #143 `7b09e77f18c984e49979b55de63487ab875b94d1` | Run `51929397204`：261 tests / OK | base #133；Draft/Open；真实通知关闭 |
+| U27通知基础 | #133 `a94405bb52651cbdf61fd34265ee0169b6bb2501` | PR Runs `51896023962`/`51896023985`：259 tests / OK | main...HEAD ahead6/behind27；与#124共享`units/u27_display.py`，与#136共享blueprint；Draft/Open，真实通知关闭 |
+| U27并发硬化 | #143 `7b09e77f18c984e49979b55de63487ab875b94d1` | **仅Push Run** `51929397204`：261 tests / OK；无同SHA PR事件Run | stacked #133；main...HEAD ahead12/behind27；重基线后必须验证PR事件CI；Draft/Open，真实通知关闭 |
 | 全模式启动自检文档 | #126（实时HEAD以PR元数据为准） | 文档仅含AGENTS.md与启动自检学习文件，未引入代码门禁 | Draft/Open，已堆叠在#132分支，ahead1/behind0；PROGRESS由#132独占 |
 | 全框架/错误/蓝图文档 | #132 / #136 | #132 PROGRESS由本PR维护；#136当前已堆叠在本PR分支上（实时HEAD以PR #136元数据为准），ERRORS/blueprint/D1-D9已回读 | #132独占PROGRESS；#136独占ERRORS/blueprint/D1-D9；均Open未合并 |
 
 ### 当前串行依赖与写入owner
-- #125 → #139 → #142；#123 → #124；#137 → #140；#128 → #130；#133 → #143。
+- #125 → #139 →（#142、#123）→ #124；#139当前相对#125最新HEAD落后4个提交，需先整合共享`ci/run_group.py`并重测；随后刷新#142与#123，再刷新#124。
+- #128 → #130；#137（main落后27）→ #140；#132 → #126/#136；#124/#136上游整合后再刷新#133 → #143。
+- #143当前261 tests仅为Push事件回执，不得记作PR CI；#133/#137/#140/#143需追平当前main后重测。
 - #121、#129、#131是相对独立候选；#131真实来源时间和全板块覆盖尚未验证，不能写成生产接线完成。
 - #132独占`PROGRESS.md`；#136负责`ERRORS.md`、`docs/blueprint.md`与D1-D9学习记录；#133与#136共享文档，必须等#132/#136按序整合后刷新。
 - #126启动自检规则文档已堆叠在#132之后；#132独占PROGRESS，#126负责AGENTS.md与启动自检学习文件，#136负责ERRORS/blueprint/D1-D9。
