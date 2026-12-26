@@ -16,6 +16,25 @@ class U25MonthlyReviewTests(unittest.TestCase):
     def tearDown(self):
         self.unit.store.conn.close()
 
+    def test_monthly_review_ignores_malformed_shared_pool_history_shapes(self):
+        history = {
+            "u01_leader": [None, record("2026-03-01", {})],
+            "u19_double_check": [None, {"payload": []}],
+            "u24_weekly_review": [
+                None, {"payload": []},
+                {"payload": {"case_summaries": [None, "bad", {"case_key": ["not-a-key"]}]}},
+            ],
+            "u26_learning": [
+                None, {"payload": []},
+                {"payload": {"learning_candidates": [None, "bad", {"candidate_id": None}]}},
+            ],
+        }
+        with patch("units.u25_monthly_review.pool.read_output_history",
+                   side_effect=lambda uid, mode="normal": history.get(uid, [])):
+            result = self.unit.analyze({"params": self.unit.params})
+        self.assertEqual(result["coverage"]["u24_cases"], 0)
+        self.assertEqual(result["coverage"]["learning_candidate_count"], 0)
+
     def test_monthly_u19_verdict_uses_latest_published_at_not_file_order(self):
         history = {
             "u01_leader": [record("2026-01-15", {"recommend": [{"symbol": "sh600000"}]})],
