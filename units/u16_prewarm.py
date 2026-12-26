@@ -5,9 +5,11 @@
 """
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any
 
 from core import facts, pool
+from core.clock import today_str
 from core.unit import UnitBase
 
 
@@ -16,8 +18,8 @@ class U16Prewarm(UnitBase):
     name = "交易日预热单元"
     cycle = "premarket"
     expected_phases = None
-    rule_version = "v2.0.0"
-    description = "盘前汇总：昨日候选、关键价位（昨收/压力/支撑）、公告要点，生成当日观察清单"
+    rule_version = "v2.1.0"
+    description = "盘前汇总昨日候选、关键价位、公告与U15全球宏观/能源快讯，生成观察清单"
     default_params = {"strategy_units": ["u01_leader", "u02_second_leader", "u03_old_leader",
                                          "u04_ambush", "u06_demon_radar", "u07_omission_scan",
                                          "u09_candidate_t"]}
@@ -25,12 +27,27 @@ class U16Prewarm(UnitBase):
 
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
         p = ctx["params"]
-        fact = facts.read_fact("market_all", mode=self.mode)
-        if not fact or not fact.get("payload"):
-            return {"status": "insufficient_data", "boxes": {}, "coverage": {"fact": "missing"},
-                    "notes": {"reason": "共享池无 market_all（最近快照），请先运行 u14_market_feed"}}
-        rows = {s["symbol"]: s for s in fact["payload"]}
+        fact = facts.read_fact("market_all", mode=self.mode) or {}
+        fact_rows = fact.get("payload") or []
+        rows = {s["symbol"]: s for s in fact_rows}
+        fact_date = str(fact.get("data_date") or "UNKNOWN")
         ann = (pool.read_output("u10_announcement", mode=self.mode) or {}).get("payload") or {}
+        global_record = pool.read_output("u15_global_review", mode=self.mode) or {}
+        global_record_date = str(global_record.get("data_date") or "UNKNOWN")
+        global_record_published = global_record.get("published_at")
+        today = today_str()
+        try:
+            published_day = datetime.fromisoformat(
+                str(global_record_published or "").replace("Z", "+00:00")
+            ).date().isoformat()
+        except (TypeError, ValueError):
+            published_day = "UNKNOWN"
+        global_review_fresh = global_record_date == today and published_day == today
+        # read_output() returns latest.json even when today's U15 run failed or
+        # was skipped. Never relabel an older latest payload as today's news.
+        global_review = (global_record.get("payload") or {}) if global_review_fresh else {}
+        global_news = global_review.get("global_news") or []
+        offhours_context = global_review.get("offhours_context") or []
 
         watch, raw = [], []
         for uid in p["strategy_units"]:
@@ -53,7 +70,7 @@ class U16Prewarm(UnitBase):
                                      "prev_close": s["prev_close"], "day_high": s["high"], "day_low": s["low"],
                                      "amount_yi": round(s["amount"] / 1e8, 2),
                                      "announcement_categories": ann_cats,
-                                     "fact_ref": {"kind": "market_all", "data_date": fact["data_date"]}},
+                                     "fact_ref": {"kind": "market_all", "data_date": fact_date}},
                         "source_ids": [f"pool:{uid}", "fact:market_all"],
                         "source_timestamp": str(s.get("ticktime") or "missing"),
                         "risks": ["预热清单基于最近快照，开盘前集合竞价可能改变价位"],
@@ -63,12 +80,25 @@ class U16Prewarm(UnitBase):
                     watch.append({**item})
 
         coverage = {"watchlist": len(watch), "strategy_units": p["strategy_units"],
-                    "ann_units": bool(ann), "fact_date": fact["data_date"]}
-        return {"status": "success" if watch else "skipped",
+                    "ann_units": bool(ann), "fact_date": fact_date,
+                    "market_fact_available": bool(fact_rows),
+                    "global_news_items": len(global_news),
+                    "offhours_context_snapshots": len(offhours_context),
+                    "global_review_date": global_record_date,
+                    "global_review_fresh": global_review_fresh}
+        has_global_context = bool(global_news or offhours_context)
+        result_status = "success" if watch else ("partial" if has_global_context else
+                                                  ("insufficient_data" if not fact_rows else "skipped"))
+        publish = {"kind": "prewarm",
+                   "watchlist": [{"symbol": i["symbol"], "name": i["name"],
+                                  "from": i["evidence"]["from_unit"]} for i in watch[:20]],
+                   "global_news": global_news,
+                   "offhours_context": offhours_context}
+        if fact_date != "UNKNOWN":
+            publish["fact_ref"] = {"kind": "market_all", "data_date": fact_date}
+        return {"status": result_status,
                 "boxes": {"raw": raw, "watch": watch},
                 "coverage": coverage,
-                "publish": {"kind": "prewarm",
-                            "watchlist": [{"symbol": i["symbol"], "name": i["name"],
-                                           "from": i["evidence"]["from_unit"]} for i in watch[:20]],
-                            "fact_ref": {"kind": "market_all", "data_date": fact["data_date"]}},
-                "notes": {"watchlist": len(watch), "note": "只做准备清单，不产生新推荐"}}
+                "publish": publish,
+                "notes": {"watchlist": len(watch), "global_news_items": len(global_news),
+                          "note": "盘前汇总A股候选与官方全球宏观/能源快讯；market_all缺失时仍传递全球情报，不产生新推荐"}}

@@ -7,16 +7,17 @@
 from __future__ import annotations
 
 from typing import Any
+from urllib.parse import quote, urlsplit
 
 from core import pool
 from core.clock import today_str
 from core.unit import UnitBase
 
-ORDER = ["u15_global_review", "u11_theme_sentiment", "u05_ecosystem", "u13_fund_flow",
+ORDER = ["u15_global_review", "u16_prewarm", "u11_theme_sentiment", "u05_ecosystem", "u13_fund_flow",
          "u01_leader", "u02_second_leader", "u03_old_leader", "u04_ambush",
          "u06_demon_radar", "u07_omission_scan", "u09_candidate_t", "u19_double_check",
          "u12_risk_profile", "u10_announcement", "u23_daily_review"]
-LABEL = {"u15_global_review": "外部市场", "u11_theme_sentiment": "题材热度", "u05_ecosystem": "市场生态",
+LABEL = {"u15_global_review": "外部市场与全球情报", "u16_prewarm": "盘前观察清单", "u11_theme_sentiment": "题材热度", "u05_ecosystem": "市场生态",
          "u13_fund_flow": "资金动向", "u01_leader": "主线龙头", "u02_second_leader": "补涨替补",
          "u03_old_leader": "老龙头复活", "u04_ambush": "潜伏机会", "u06_demon_radar": "妖股雷达",
          "u07_omission_scan": "遗漏扫描", "u09_candidate_t": "非持仓做T", "u19_double_check": "二次复核",
@@ -38,13 +39,42 @@ def _fact_date(payload: dict[str, Any]) -> str:
     return "UNKNOWN"
 
 
+def _markdown_text(value: Any, limit: int | None = None) -> str:
+    """Render untrusted source text as inert Markdown inline text."""
+    text = " ".join(str(value or "").split())
+    if limit is not None:
+        text = text[:limit]
+    special = set("*_{}[]()#+-.!|<>~") | {chr(92), chr(96)}
+    return "".join((chr(92) + char) if char in special else char for char in text)
+
+
+def _news_markdown_line(item: dict[str, Any], limit: int = 120, indent: str = "  - ") -> str:
+    """Safely render untrusted RSS metadata without allowing Markdown/link injection."""
+    title = _markdown_text(item.get("title"), limit)
+    source = _markdown_text(item.get("source_name") or item.get("source_id") or "")
+    published = _markdown_text(item.get("published_at") or "missing", 100)
+    raw_link = str(item.get("link") or "").strip()
+    link_text = title
+    if raw_link and not any(ord(char) < 32 or ord(char) == 127 for char in raw_link):
+        try:
+            parsed = urlsplit(raw_link)
+        except ValueError:
+            parsed = None
+        if (parsed and parsed.scheme.lower() == "https" and parsed.hostname
+                and not parsed.username and not parsed.password):
+            # Angle-bracket destinations and percent-encoding keep URL punctuation inert.
+            safe_url = quote(raw_link, safe=":/?&=#%+;,@!$'()*")
+            link_text = f"[{title}](<{safe_url}>)"
+    return f"{indent}{link_text}｜{source}｜源发布时间：{published}"
+
+
 class U27Display(UnitBase):
     unit_id = "u27_display"
     name = "推荐展示与用户通知单元"
     cycle = "afterhours"
     expected_phases = None
-    rule_version = "v2.0.0"
-    description = "汇总池内公开结论生成当日简报（markdown）；不含任何私有持仓数据"
+    rule_version = "v2.1.0"
+    description = "汇总公开结论、外部市场和全球情报生成简报；不含任何私有持仓数据，不主动外发"
     default_params = {}
     uses_facts = ()
 
@@ -104,13 +134,27 @@ class U27Display(UnitBase):
             if uid == "u15_global_review":
                 sec.append(f"- 情绪基调：**{pl.get('tone', '-')}**（外盘平均 {pl.get('avg_chg_pct', '-')}%）")
                 for x in pl.get("indices") or []:
-                    sec.append(f"  - {x['name']}：{x['chg_pct']:+.2f}%")
+                    change = x.get("chg_pct")
+                    change_text = f"{change:+.2f}%" if isinstance(change, (int, float)) else "涨跌幅未知"
+                    sec.append(f"  - {x.get('name', '未知指数')}：{change_text}")
+                news = pl.get("global_news") or []
+                sec.append(f"- 官方全球宏观/能源快讯：{len(news)} 条（仅标题/摘要/源发布时间，不抓取全文）")
+                for item in news[:8]:
+                    sec.append(_news_markdown_line(item, limit=120))
                 offhours = pl.get("offhours_context") or []
                 if offhours:
                     sec.append(f"- 周末/闭市采集历史：{len(offhours)} 份（保留采集时间与源时间；不视为A股盘中行情）")
                     for snap in offhours[-3:]:
-                        labels = "、".join(f"{it['name']} {it.get('chg_pct')}%" for it in snap.get("indices", [])[:5])
+                        labels = "、".join(f"{_markdown_text(it.get('name', '未知指数'))} {_markdown_text(it.get('chg_pct'))}%" for it in snap.get("indices", [])[:5])
                         sec.append(f"  - {snap.get('collected_at', 'UNKNOWN')}：{labels}")
+                        for item in (snap.get("global_news") or [])[:3]:
+                            sec.append(_news_markdown_line(item, limit=100, indent="    - "))
+            elif uid == "u16_prewarm":
+                watchlist = pl.get("watchlist") or []
+                global_news = pl.get("global_news") or []
+                sec.append(f"- 盘前观察候选：{len(watchlist)} 条；继承全球快讯 {len(global_news)} 条")
+                for item in global_news[:5]:
+                    sec.append(_news_markdown_line(item, limit=110))
             elif uid == "u11_theme_sentiment":
                 hot = pl.get("hot") or []
                 sec.append("- 热点题材：" + ("、".join(f"{h['name']}({h['score']})" for h in hot[:5]) or "无"))
