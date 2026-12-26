@@ -387,6 +387,33 @@ def _market_feed_observation_complete(summary: dict, today: str, now: datetime |
     )
 
 
+def _latest_unit_attempt_summary(summaries: list[dict], unit_id: str) -> dict | None:
+    """Return only the latest group attempt containing this unit; preserve duplicates."""
+    latest_timestamp = ""
+    latest_summary = None
+    latest_receipts: list[dict] = []
+    for summary in summaries:
+        if not isinstance(summary, dict):
+            continue
+        receipts = summary.get("receipts")
+        if not isinstance(receipts, list):
+            continue
+        matching = [
+            receipt for receipt in receipts
+            if isinstance(receipt, dict) and receipt.get("unit_id") == unit_id
+        ]
+        if not matching:
+            continue
+        timestamp = str(summary.get("finished_at") or summary.get("started_at") or "")
+        if latest_summary is None or timestamp >= latest_timestamp:
+            latest_timestamp = timestamp
+            latest_summary = summary
+            latest_receipts = matching
+    if latest_summary is None:
+        return None
+    return {"mode": latest_summary.get("mode"), "receipts": latest_receipts}
+
+
 def watchdog_unit_order(
     plans: list[str],
     prior_summaries: list[dict] | None = None,
@@ -402,11 +429,13 @@ def watchdog_unit_order(
     needs_market_facts = bool({"intraday", "daily", "close", "afterhours", "prelayout"} & set(plans))
     needs_flow_facts = bool({"intraday", "daily", "close", "afterhours"} & set(plans))
     summaries = prior_summaries or []
-    has_fresh_market_feed = any(
-        _market_feed_observation_complete(summary, today) for summary in summaries
+    latest_market_attempt = _latest_unit_attempt_summary(summaries, "u14_market_feed")
+    latest_flow_attempt = _latest_unit_attempt_summary(summaries, "u13_fund_flow")
+    has_fresh_market_feed = bool(
+        latest_market_attempt and _market_feed_observation_complete(latest_market_attempt, today)
     )
-    has_fresh_flow_feed = any(
-        _fund_flow_feed_observation_complete(summary, today) for summary in summaries
+    has_fresh_flow_feed = bool(
+        latest_flow_attempt and _fund_flow_feed_observation_complete(latest_flow_attempt, today)
     )
     if has_fresh_market_feed:
         uids = [uid for uid in uids if uid != "u14_market_feed"]

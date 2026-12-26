@@ -408,6 +408,48 @@ class WatchdogGroupReceiptTests(unittest.TestCase):
             self.assertIn("u13_fund_flow", uids)
 
 
+    def test_later_failed_u14_attempt_supersedes_earlier_green_for_watchdog_order(self):
+        today = "2026-12-25"
+        earlier = {"mode": "normal", "started_at": f"{today}T10:00:00+08:00",
+                   "finished_at": f"{today}T10:01:00+08:00",
+                   "receipts": [{"unit_id": "u14_market_feed", "status": "success",
+                                 "run_id": "u14-good"}]}
+        later = {"mode": "normal", "started_at": f"{today}T10:10:00+08:00",
+                 "finished_at": f"{today}T10:11:00+08:00",
+                 "receipts": [{"unit_id": "u14_market_feed", "status": "failed",
+                               "run_id": "u14-bad"}]}
+        uids = run_group.watchdog_unit_order(["daily"], prior_summaries=[earlier, later], today=today)
+        self.assertIn("u14_market_feed", uids)
+
+    def test_later_failed_u13_attempt_supersedes_earlier_green_for_watchdog_order(self):
+        today = "2026-12-25"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            latest = root / "data" / "shared_pool" / "outputs" / "u13_fund_flow" / "latest.json"
+            latest.parent.mkdir(parents=True)
+            latest.write_text(__import__("json").dumps({
+                "run_id": "u13-good", "published_at": f"{today}T16:00:00+08:00",
+                "data_date": today, "payload": {"coverage": {
+                    "target_date": today, "fund_flow_fact_available": True,
+                    "fund_flow_history_status": "partial", "fund_flow_records": 10,
+                    "fund_flow_history_covered_symbols": 2,
+                }},
+            }), encoding="utf-8")
+            earlier = {"mode": "normal", "started_at": f"{today}T10:00:00+08:00",
+                       "finished_at": f"{today}T10:01:00+08:00",
+                       "receipts": [{"unit_id": "u13_fund_flow", "status": "partial",
+                                     "run_id": "u13-good"}]}
+            later = {"mode": "normal", "started_at": f"{today}T10:10:00+08:00",
+                     "finished_at": f"{today}T10:11:00+08:00",
+                     "receipts": [{"unit_id": "u13_fund_flow", "status": "failed",
+                                   "run_id": "u13-bad"}]}
+            with patch.object(run_group, "ROOT", root):
+                uids = run_group.watchdog_unit_order(
+                    ["daily"], prior_summaries=[earlier, later], today=today
+                )
+            self.assertIn("u13_fund_flow", uids)
+
+
 
 if __name__ == "__main__":
     unittest.main()
