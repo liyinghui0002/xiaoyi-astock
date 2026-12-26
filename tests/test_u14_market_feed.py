@@ -267,6 +267,140 @@ class TencentQuoteVolumeUnitTests(unittest.TestCase):
         self.assertEqual(rows["sz000001"]["volume"], 2345600)
         self.assertEqual(rows["sh600519"]["volume_source_unit"], "lot_100_shares")
         self.assertEqual(rows["sz000001"]["volume_source_unit"], "lot_100_shares")
+    def _run_minimal_analyze(self):
+        row = {
+            "symbol": "sh600000",
+            "ticktime": "2026-12-23T15:00:00+08:00",
+            "source_timestamp": "2026-12-23T15:00:00+08:00",
+        }
+        self.unit._collect_history = lambda *args: {
+            "status": "ok",
+            "fact_ref": "ref:market_kline_daily",
+            "gap_fact_ref": "ref:market_history_gaps",
+        }
+        with patch("units.u14_market_feed.today_str", return_value="2026-12-23"), \
+             patch("units.u14_market_feed.facts.read_fact", return_value=None), \
+             patch("units.u14_market_feed.sources.market_page", side_effect=[[row], []]), \
+             patch("units.u14_market_feed.sources.market_count", return_value=1), \
+             patch("units.u14_market_feed.sources.sina_quotes", return_value={
+                 "sh000001": {
+                     "price": 10.0, "prev_close": 9.0, "amount": 1000,
+                     "source_timestamp": "2026-12-23T15:00:00+08:00",
+                 }
+             }), \
+             patch("units.u14_market_feed.sources.boards", return_value=[{"symbol": "BK1"}]), \
+             patch("units.u14_market_feed.facts.write_fact",
+                   side_effect=lambda kind, payload, **kwargs: f"ref:{kind}"):
+            return self.unit.analyze({"params": self.unit.params})
+
+    def test_optional_adapters_default_off_and_do_not_call(self):
+        self.assertIs(self.unit.params.get("enable_breadth_adapter"), False)
+        self.assertIs(self.unit.params.get("enable_minute_history_adapter"), False)
+        with patch.object(self.unit, "_collect_market_breadth",
+                          side_effect=AssertionError("breadth adapter must stay off")) as breadth, \
+             patch.object(self.unit, "_collect_minute_history",
+                          side_effect=AssertionError("minute adapter must stay off")) as minute:
+            result = self._run_minimal_analyze()
+        breadth.assert_not_called()
+        minute.assert_not_called()
+        self.assertEqual(result["coverage"]["market_breadth"]["status"], "not_enabled")
+        self.assertEqual(result["coverage"]["historical_minute"]["status"], "not_enabled")
+        self.assertEqual(result["publish"]["facts"]["market_history_gaps"], "ref:market_history_gaps")
+
+    def test_optional_adapters_require_json_boolean_true(self):
+        self.unit.params.update({
+            "enable_breadth_adapter": "true",
+            "enable_minute_history_adapter": 1,
+        })
+        with patch.object(self.unit, "_collect_market_breadth",
+                          side_effect=AssertionError("string true must not enable network")) as breadth, \
+             patch.object(self.unit, "_collect_minute_history",
+                          side_effect=AssertionError("numeric one must not enable network")) as minute:
+            result = self._run_minimal_analyze()
+        breadth.assert_not_called()
+        minute.assert_not_called()
+        self.assertEqual(result["coverage"]["market_breadth"]["status"], "not_enabled")
+        self.assertEqual(result["coverage"]["historical_minute"]["status"], "not_enabled")
+
+    def test_optional_adapters_run_only_when_boolean_true(self):
+        self.unit.params.update({
+            "enable_breadth_adapter": True,
+            "enable_minute_history_adapter": True,
+        })
+        with patch.object(self.unit, "_collect_market_breadth",
+                          return_value={"status": "ok", "fact_ref": "ref:market_breadth"}) as breadth, \
+             patch.object(self.unit, "_collect_minute_history",
+                          return_value={"status": "ok", "fact_refs": {"sh600000": "ref:minute"}}) as minute:
+            result = self._run_minimal_analyze()
+        breadth.assert_called_once()
+        minute.assert_called_once()
+        self.assertEqual(result["coverage"]["market_breadth"]["fact_ref"], "ref:market_breadth")
+        self.assertEqual(result["publish"]["facts"]["market_breadth"], "ref:market_breadth")
+        self.assertEqual(result["publish"]["facts"]["market_kline_minute"], {"sh600000": "ref:minute"})
+
+    def test_eastmoney_limit_pool_rejects_invalid_input_before_request(self):
+        with patch("core.sources.fetch_json") as fetch_json:
+            with self.assertRaises(ValueError):
+                sources.eastmoney_limit_pool("limit_up", "2026121")
+            with self.assertRaises(ValueError):
+                sources.eastmoney_limit_pool("limit_up", "20260230")
+            with self.assertRaises(ValueError):
+                sources.eastmoney_limit_pool("unknown", "20261227")
+        fetch_json.assert_not_called()
+
+    def test_eastmoney_limit_pool_missing_data_keeps_count_and_time_unknown(self):
+        with patch("core.sources.fetch_json", return_value={
+            "data": None, "qdate": "20261227",
+        }) as fetch_json:
+            result = sources.eastmoney_limit_pool("limit_up", "20261227")
+        fetch_json.assert_called_once()
+        self.assertEqual(fetch_json.call_args.kwargs["retries"], 1)
+        self.assertFalse(result["available"])
+        self.assertIsNone(result["reported_count"])
+        self.assertEqual(result["source_timestamp"], "missing")
+        self.assertIsNone(result["source_available_at"])
+
+    def test_eastmoney_limit_pool_does_not_infer_missing_reported_count(self):
+        payload = {
+            "data": {
+                "diff": [{
+                    "f12": "600000", "f14": "样例股票", "f3": "1.2",
+                    "f2": "10.2", "f6": "1000", "f8": "3.4",
+                    "f222": "5", "f223": "093000", "f224": "145700",
+                    "f225": "1", "f226": "2", "f104": "银行",
+                }]
+            }
+        }
+        with patch("core.sources.fetch_json", return_value=payload):
+            result = sources.eastmoney_limit_pool("limit_up", "20261227")
+        self.assertTrue(result["available"])
+        self.assertEqual(len(result["rows"]), 1)
+        self.assertEqual(result["rows"][0]["code"], "600000")
+        self.assertIsNone(result["reported_count"])
+        self.assertIsNone(result["count_consistent"])
+        self.assertEqual(result["source_timestamp"], "missing")
+        self.assertIsNone(result["source_available_at"])
+
+    def test_eastmoney_limit_pool_preserves_reported_count_mismatch(self):
+        payload = {
+            "data": {
+                "tc": "2",
+                "diff": [{"f12": "600000", "f14": "样例股票", "f3": "1.2"}],
+            }
+        }
+        with patch("core.sources.fetch_json", return_value=payload):
+            result = sources.eastmoney_limit_pool("limit_up", "20261227")
+        self.assertEqual(result["reported_count"], 2)
+        self.assertFalse(result["count_consistent"])
+
+    def test_eastmoney_limit_pool_accepts_explicit_empty_pool_only(self):
+        payload = {"data": {"tc": 0, "diff": None}}
+        with patch("core.sources.fetch_json", return_value=payload):
+            result = sources.eastmoney_limit_pool("limit_down", "20261227")
+        self.assertTrue(result["available"])
+        self.assertEqual(result["rows"], [])
+        self.assertEqual(result["reported_count"], 0)
+        self.assertTrue(result["count_consistent"])
 
 
 if __name__ == "__main__":
