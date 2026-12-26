@@ -232,3 +232,8 @@
 ## E-143｜PR分支与workflow push allowlist必须一致
 - PR #125真实head为gpt/watchdog-live-smoke-code-only-refresh-20261226，但test-pre-layout.yml仍列旧分支gpt/watchdog-live-smoke-refresh-20261226；pull_request CI可运行，push事件过滤器却不会命中。
 - 已修正push.branches并新增测试锁定真实分支名、排除旧名称。以后刷新/改名分支后同时检查workflow push filter，不以PR触发成功推断push入口正确。
+
+
+## E-144｜U14回执复用必须解析完整时间且拒绝未来时间
+- 发现watchdog仅用source_timestamp前10字符与today比较；损坏字符串或同日未来时间可能抑制U14刷新。
+- 已改为完整ISO解析；供应商无偏移的完整本地市场时间按Asia/Shanghai解释，有偏移则转换；要求日期为today且不晚于当前时间。新增合法本地时间/损坏格式/同日未来时间测试。
