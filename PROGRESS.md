@@ -1186,7 +1186,7 @@
 | 日历公告入口 | #121 `836c0eeb616305ec12a74990197265446e15709a` | PR Run `51928546538`：244 tests / OK | base main；Open未合并；自然公告源观察待交易日 |
 | U14 ticktime诊断 | #129 `0853a6e1d194cb5a128ea681335c0375cc9b8911` | Run `51929236326`：245 tests / OK | main ahead12/behind0；只诊断原始ticktime，不推断源日期；Open未合并 |
 | Watchdog | #125 `01cd1e9a5cccad3ed118c28897d021e0a2713b03` | 精确HEAD PR Run `51935082778` / Push Run `51935077339`：273 tests / OK | base main；main...HEAD ahead62/behind0；U14损坏coverage及JSON根节点隔离已修复；Open未合并，生产未验证 |
-| D7写入血缘 | #139 `13494d6afd2e308b994a097f7a7e5daae203faab` | 历史精确HEAD PR Run `51931551112`：276 tests / OK | base仍为旧#125 `9136e5...`；相对新#125 `01cd1e9...` diverged（ahead1/behind3）；待Owner刷新后重测；#142/#123下游 |
+| D7写入血缘 | #139 `a31b579dbdae6981e2549ef757d8a976ad5ede02` | PR Run `51936043986` / Push Run `51936038086`：专项7+6、全仓278 tests / OK | base #125 `01cd1e9...`；ahead8/behind0；Watchdog坏回执隔离与facts写入血缘共存 |
 | 同秒事实快照 | #142 `68c5493146dbb5b763742c7681202cae59d1894e` | PR Run `51936170995`：专项8+6、全仓279 tests / OK | base #139 `a31b579...`；ahead3/behind0；Draft/Open |
 | G3/G4 | #123 `47e666c15e9a8f603838e10ea7a9aad6c297d44d` | PR Run `51936232265` / Push Run `51936226321`：294 tests / OK | base #139 `a31b579...`；ahead4/behind0；只读治理摘要 |
 | U15/U16全球情报 | #124 `aeac1d455abdecfc7f3c1c06b6f33a5b2c87bb23` | PR Run `51936752872` / Push Run `51936747807`：309 tests / OK | base #123 `47e666c...`；ahead9/behind0；U15/U16与U27展示安全渲染已整合 |
@@ -1198,7 +1198,7 @@
 | U27通知基础 | #133 `6c0a8d741eaaab445202708f0e88862ea8279cd1` | PR Run `51936869117` / Push Run `51936865014`：325 tests / OK | base #124 `aeac1d4...`；ahead6/behind0；真实PR目标base过滤已补齐；Draft/Open，真实发送关闭 |
 | U27并发硬化 | #143 `9f4434456c6b4916a07bad6200f3abdb25deb0af` | 精确HEAD PR Run `51936938862`：328 tests / OK | base #133 `6c0a8d7...`；ahead3/behind0；含多进程Worker锁回归；Draft/Open，真实通知关闭；当前HEAD无Push事件回执 |
 | 全模式启动自检文档 | #126 `58d0d8d8c0742bbfa876bbe33133532d1b6f1c15` | 文档静态回读；无精确HEAD PR事件Run | Draft/Open；base #132 `300a4e4...`；ahead2/behind0；仅AGENTS/启动自检；PROGRESS由#132独占 |
-| 全框架/错误/蓝图文档 | #132（HEAD以当前PR元数据为准） / #136 `a26119cacdbe2df9ca939782912db86fdea15925` | #132最新文档提交后待精确HEAD PR事件Run（上一已验HEAD Run `51933097590`：243 tests / OK）；#136当前HEAD无PR事件Run，D5/D6主表及blueprint实时摘要仍待Owner校正 | #132独占PROGRESS；#136仍基于旧#132 `8368c698...`，需刷新至#132当前HEAD后再重测；均Open未合并 |
+| 全框架/错误/蓝图文档 | #132当前HEAD以PR元数据为准 / #136当前HEAD以PR元数据为准 | #132上一已验HEAD `300a4e47...` PR Run `51935343110`：243 tests / OK；#136文档静态复核，无PR事件CI | #132独占PROGRESS；#136需追平#132最新HEAD后再回读；均Open未合并 |
 
 ### 当前串行依赖与写入owner
 - #125→#139已完成重基线，#139精确HEAD双事件278 tests / OK；#142/#123分别刷新并通过279/294 tests；#124→#133→#143已依次刷新，分别取得309、325双事件及328 PR事件测试回执。
