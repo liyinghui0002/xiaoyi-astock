@@ -1158,5 +1158,5 @@
 - 行业板块代码分页过滤`m:90+t:2`；概念板块分页过滤`m:90+t:3`；历史资金通过Eastmoney `push2his.eastmoney.com/api/qt/stock/fflow/daykline/get`读取，字段映射按AKShare当前源码交叉核对。
 - 新增`tests/test_sector_fund_flow.py`覆盖分页去重、行业/概念过滤、历史字段映射、未来日期过滤、source_available_at未知、非法输入、异常响应和重复日期保护。
 - 数据口径：板块主力净额为供应商订单规模分类估算；行业/概念分开保存，不与个股流水混加；接口只有交易日期、没有可信source_available_at，故PIT可用性UNKNOWN，不允许伪装成系统当时已知事实。
-- 本轮分支`feat/u13-sector-fund-flow-adapter-20261226`，父线main；新增自学习记录`docs/self_learning/2026-12-26-u13-sector-fund-flow-adapter.md`。PR与精确HEAD CI待回执。
+- 本轮分支`feat/u13-sector-fund-flow-adapter-20261226`，父线main；新增自学习记录`docs/self_learning/2026-12-26-u13-sector-fund-flow-adapter.md`。PR #131 Open/未合并；代码/测试HEAD `744bd3801d63babf2b39a756f21abee164d7640b` 对应Run `51881503921` / Job `160401665974` SUCCESS，249 tests / OK；新增6项板块资金适配器测试均通过，manifest 28 units / 0 errors / 19 warnings。后续仅文档同步，代码/测试文件未变化。沙箱通过，真实API连通/全板块覆盖/U13生产接入/生产与真实股市验证仍待。
 - 未接入U13轮转采集，未更改评分/阈值/权重/调度/cron/通知/Secrets，不触碰U08；生产和真实股市验证未执行。
