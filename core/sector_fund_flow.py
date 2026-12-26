@@ -33,9 +33,11 @@ def _validate_kind(kind: str) -> str:
 def _validate_date(value: str) -> str:
     text = str(value or "").strip()
     try:
-        datetime.strptime(text, "%Y-%m-%d")
+        parsed = datetime.strptime(text, "%Y-%m-%d")
     except ValueError as exc:
         raise ValueError("invalid_as_of_date") from exc
+    if parsed.strftime("%Y-%m-%d") != text:
+        raise ValueError("invalid_as_of_date")
     return text
 
 
@@ -82,10 +84,19 @@ def eastmoney_sector_fund_flow_boards(
         data = payload.get("data")
         if not isinstance(data, dict) or not isinstance(data.get("diff"), list):
             raise FetchError("eastmoney_sector_board_list_missing_diff")
-        try:
-            total = int(data.get("total") or 0)
-        except (TypeError, ValueError) as exc:
-            raise FetchError("eastmoney_sector_board_list_invalid_total") from exc
+        raw_total = data.get("total")
+        if raw_total is None or raw_total == "":
+            raise FetchError("eastmoney_sector_board_list_missing_total")
+        if isinstance(raw_total, bool):
+            raise FetchError("eastmoney_sector_board_list_invalid_total")
+        if isinstance(raw_total, int):
+            total = raw_total
+        elif isinstance(raw_total, str) and raw_total.strip().isdigit():
+            total = int(raw_total.strip())
+        else:
+            raise FetchError("eastmoney_sector_board_list_invalid_total")
+        if total < 0:
+            raise FetchError("eastmoney_sector_board_list_invalid_total")
 
         rows = data["diff"]
         for row in rows:
@@ -168,9 +179,11 @@ def eastmoney_sector_fund_flow_history(
             raise FetchError("eastmoney_sector_history_line_too_short")
         trade_date = parts[0].strip()
         try:
-            datetime.strptime(trade_date, "%Y-%m-%d")
+            parsed_trade_date = datetime.strptime(trade_date, "%Y-%m-%d")
         except ValueError as exc:
             raise FetchError("eastmoney_sector_history_invalid_trade_date") from exc
+        if parsed_trade_date.strftime("%Y-%m-%d") != trade_date:
+            raise FetchError("eastmoney_sector_history_invalid_trade_date")
         if trade_date > cutoff:
             continue
         if trade_date in seen_dates:

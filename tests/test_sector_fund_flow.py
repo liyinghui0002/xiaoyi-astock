@@ -67,6 +67,38 @@ class EastmoneySectorFundFlowTests(unittest.TestCase):
                 eastmoney_sector_fund_flow_history("concept", "BK0900", limit=0)
             fetcher.assert_not_called()
 
+    def test_board_list_requires_total_and_fails_closed(self):
+        for data in ({ "diff": [] }, { "total": None, "diff": [] }, { "total": "", "diff": [] }):
+            with self.subTest(data=data):
+                with patch("core.sector_fund_flow.fetch_json", return_value={"rc": 0, "data": data}):
+                    with self.assertRaisesRegex(FetchError, "missing_total"):
+                        eastmoney_sector_fund_flow_boards("industry")
+
+    def test_board_list_rejects_invalid_total(self):
+        for total in (True, -1, 1.5, "1.5", "invalid"):
+            with self.subTest(total=total):
+                with patch("core.sector_fund_flow.fetch_json", return_value={
+                    "rc": 0, "data": {"total": total, "diff": []}
+                }):
+                    with self.assertRaisesRegex(FetchError, "invalid_total"):
+                        eastmoney_sector_fund_flow_boards("industry")
+
+    def test_noncanonical_as_of_date_rejected_before_http(self):
+        with patch("core.sector_fund_flow.fetch_json") as fetcher:
+            for value in ("2026-1-2", "2026-01-2", "2026-1-02"):
+                with self.subTest(value=value):
+                    with self.assertRaisesRegex(ValueError, "invalid_as_of_date"):
+                        eastmoney_sector_fund_flow_history("industry", "BK001", as_of=value)
+            fetcher.assert_not_called()
+
+    def test_noncanonical_provider_date_fails_closed(self):
+        malformed = LINE.replace("2026-12-25", "2026-1-2")
+        with patch("core.sector_fund_flow.fetch_json", return_value={
+            "rc": 0, "data": {"klines": [malformed]}
+        }):
+            with self.assertRaisesRegex(FetchError, "invalid_trade_date"):
+                eastmoney_sector_fund_flow_history("industry", "BK001", as_of="2026-12-26")
+
     def test_bad_history_payload_is_source_failure(self):
         with patch("core.sector_fund_flow.fetch_json", return_value={"rc": 0, "data": {}}):
             with self.assertRaisesRegex(FetchError, "missing_klines"):
