@@ -67,7 +67,7 @@ def main():
             "suspended_sample": samples,
             "all_suspended_turnover_zero_or_missing": turnover_nonzero == 0,
         })
-        if invalid:
+        if samples:
             code = str(samples[0]["code"])
             individual = collect(
                 bs.query_history_k_data_plus(
