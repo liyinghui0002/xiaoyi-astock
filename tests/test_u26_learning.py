@@ -328,6 +328,25 @@ class U26LearningTests(unittest.TestCase):
         self.assertEqual(gated, [])
         self.assertEqual(below, 1)
 
+    def test_c6_invalid_candidate_threshold_config_falls_back_safely(self):
+        existing = {
+            "key": "u01_leader:sh600000:2026-01-01",
+            "schema_version": 2, "unit": "u01_leader", "strategy_id": "u01_leader",
+            "symbol": "sh600000", "pick_date": "2026-01-01",
+            "case_status": "matured", "case_category": "leader",
+            "market_stage": "bull", "rule_version": "v1",
+            "judgement_error": "false_positive", "revision": 1,
+            "outcomes": {"60": {"status": "complete", "label": "fail"}},
+        }
+        self.path.write_text(json.dumps(existing) + "\\n", encoding="utf-8")
+        with patch("units.u26_learning.pool.read_output_history", return_value=[]):
+            result = self.unit.analyze({"params": {
+                **self.unit.params, "learning_min_samples": "bad",
+                "learning_min_recurrence": None,
+            }})
+        self.assertEqual(result["coverage"]["learning_min_samples"], 5)
+        self.assertEqual(result["coverage"]["learning_min_recurrence"], 2)
+
     def test_c6_candidates_keep_u28_research_scope_separate(self):
         cases = []
         for index in range(5):
