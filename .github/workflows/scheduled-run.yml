@@ -6,6 +6,7 @@ name: xiaoyi-scheduled-run
 
 on:
   schedule:
+    - cron: "0 0 * * 0,6"         # 周末08:00：U15独立外部市场快照采集，不依赖A股开市
     - cron: "40 0 * * 1-5"        # 08:40 盘前：外盘回顾+预热
     - cron: "20 1 * * 1-5"        # 09:20 集合竞价观察
     - cron: "35 1,2,3,5,6 * * 1-5" # 09:35/10:35/11:35/13:35 盘中；14:35 自动转尾盘组
@@ -15,7 +16,7 @@ on:
     - cron: "10 7 * * 1-5"        # 15:10 收盘后：归档/复盘/学习/简报
     - cron: "40 7 * * 5"          # 周五 15:40 周评估+风险档案
     - cron: "50 7 1 * *"          # 每月1日 15:50 月度复盘
-    - cron: "7,27,47 * * * 1-5"     # E-24/E-54 每小时三次 watchdog 兑底（07/27/47分）：补跑计划内未跑的组（对 GitHub schedule 延迟/丢失/新仓库注册延迟免疫）
+    - cron: "7,27,47 * * * 1-5"     # E-24/E-54 每小时三次 watchdog 兑底（07/27/47分）：降低单个触发事件丢失风险；不能免疫GitHub schedule整体延迟/丢失
   workflow_dispatch:
     inputs:
       group:
@@ -23,7 +24,7 @@ on:
         type: choice
         required: true
         default: afterhours
-        options: [premarket, auction, intraday, daily, prelayout, close, afterhours, weekly, monthly, all, watchdog]
+        options: [global_collect, premarket, auction, intraday, daily, prelayout, close, afterhours, weekly, monthly, all, watchdog]
       mode:
         description: "normal=生产库；test=测试库（不中转）"
         type: choice
@@ -59,6 +60,7 @@ jobs:
           git config user.email "actions@github.com"
 
       - name: 取回运行状态（runtime-data 分支中转）
+        if: github.event_name != 'workflow_dispatch' || inputs.mode != 'test'
         run: python3 ci/snapshot.py restore
 
       - name: 分组运行单元
@@ -73,12 +75,57 @@ jobs:
           if [ "$IN_FORCE" = "true" ]; then FORCE="--force"; fi
           python3 ci/run_group.py --schedule "$EVENT_SCHEDULE" --group "$IN_GROUP" --mode "$MODE" $FORCE
 
+      - name: 生成只读治理观测回执
+        if: always() && inputs.mode != 'test'
+        continue-on-error: true
+        env:
+          XIAOYI_GOVERNANCE_WEEKLY_PR_IMPACT: ${{ ((github.event_name == 'schedule' && github.event.schedule == '40 7 * * 5') || (github.event_name == 'workflow_dispatch' && inputs.group == 'weekly' && inputs.mode == 'normal')) && '1' || '0' }}
+        run: python3 ci/governance_summary.py --output "$RUNNER_TEMP/governance-observation.json"
+
+      - name: 发布只读治理观测摘要
+        if: always() && inputs.mode != 'test'
+        continue-on-error: true
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          from ci.governance_summary import _markdown_fence
+          p = Path(os.environ["RUNNER_TEMP"]) / "governance-observation.json"
+          if not p.exists():
+              print("治理摘要未生成；不影响单元执行或runtime-data回传。")
+              raise SystemExit(0)
+          data = json.loads(p.read_text(encoding="utf-8"))
+          impact_json = json.dumps(data.get("weekly_change_impact", {}), ensure_ascii=False)
+          fence = _markdown_fence(impact_json)
+          ledger = data.get("receipt_ledger", {})
+          lines = [
+              "## 小艺只读治理观测",
+              f"- 工作流Run：{ledger.get('workflow_run_id', 'UNKNOWN')}",
+              f"- 回执窗口：{ledger.get('window_start', 'UNKNOWN')} 至 {ledger.get('window_end', 'UNKNOWN')}（{ledger.get('retention_trading_days', 14)}交易日）",
+              f"- 滚动窗口分组回执：{len(ledger.get('runs', []))}",
+              f"- 单元状态：{json.dumps(ledger.get('unit_status_counts', {}), ensure_ascii=False)}",
+              f"- 分组状态：{json.dumps(ledger.get('group_status_counts', {}), ensure_ascii=False)}",
+              f"- 重复故障键：{len(ledger.get('recurrence_counts', {}))}",
+              f"- 公共事实元数据：{len(data.get('fact_inventory', []))}",
+              f"- U26案例成熟度：{json.dumps(data.get('learning_case_maturity', {}), ensure_ascii=False)}",
+              f"- U27通知outbox：{json.dumps(data.get('notification_outbox', {}), ensure_ascii=False)}",
+              "- 本周合入PR视图：",
+              f"{fence}json",
+              impact_json,
+              fence,
+              "- 说明：只读观测；GitHub API仅匿名GET公开PR元数据，失败时标UNKNOWN；不读取U08私有状态，不导出异常正文/案例正文/消息正文，不拦截单元。",
+              "",
+          ]
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              f.write("\n".join(lines))
+          PY
+
       - name: 回传运行状态到 runtime-data 分支
-        if: always()
+        if: always() && (github.event_name != 'workflow_dispatch' || inputs.mode != 'test')
         run: python3 ci/snapshot.py save
 
       - name: 新报告提交回 main（中转给用户阅读）
-        if: always()
+        if: always() && (github.event_name != 'workflow_dispatch' || inputs.mode != 'test')
         run: |
           git add reports/ 2>/dev/null || true
           if git diff --cached --quiet; then
@@ -91,11 +138,12 @@ jobs:
             done
           fi
 
-      - name: 上传运行回执
+      - name: 上传只读治理观测回执
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
-          name: ci-receipts-${{ github.run_id }}
-          path: data/logs/ci_*.json
+          name: governance-observation-${{ github.run_id }}
+          path: ${{ runner.temp }}/governance-observation.json
           retention-days: 14
           if-no-files-found: ignore

@@ -11,56 +11,20 @@ import argparse
 import json
 import os
 import sys
+import traceback
+from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from core.calendar import is_trade_day  # S-03：真实交易日（周末+交易所休市日）
-from core.clock import now_iso, now_sh, trading_phase  # noqa: E402
+from core.clock import market_context, now_iso, now_sh  # noqa: E402
 from core.config import ensure_dirs  # noqa: E402
 from registry import UNITS  # noqa: E402
 
-# 分组 = 蓝图时段 → 单元清单。单元之间无依赖强制，仅按数据供给习惯排序。
-GROUPS: dict[str, list[str]] = {
-    "premarket": ["u15_global_review", "u16_prewarm"],
-    "auction": ["u14_market_feed", "u17_auction"],
-    "intraday": ["u14_market_feed", "u01_leader", "u02_second_leader", "u06_demon_radar",
-                 "u09_candidate_t", "u11_theme_sentiment", "u13_fund_flow",
-                 "u18_intraday_scan", "u19_double_check", "u20_afternoon_watch"],
-    "daily": ["u03_old_leader", "u04_ambush", "u05_ecosystem", "u07_omission_scan",
-              "u10_announcement"],
-    "close": ["u14_market_feed", "u21_tail_watch"],
-    "afterhours": ["u14_market_feed", "u22_close_archive", "u23_daily_review",
-                   "u26_learning", "u27_display"],
-    "weekly": ["u12_risk_profile", "u24_weekly_review"],
-    "monthly": ["u25_monthly_review"],
-    # U28独立日内入口：不与其他策略组绑定，失败不阻断任何组。
-    "prelayout": ["u28_pre_layout"],
-}
-GROUPS["all"] = [uid for g in ("premarket", "auction", "intraday", "daily", "close",
-                               "afterhours", "weekly", "monthly", "prelayout") for uid in GROUPS[g]]
-# 去重保序
-GROUPS["all"] = list(dict.fromkeys(GROUPS["all"]))
+from ci.schedule_registry import GROUPS, SCHEDULE_MAP, WATCHDOG_INTRADAY_THROTTLE_MIN
 
 PRIVATE_NEVER_CI = {"u08_position_t"}
-
-# schedule(cron 字符串) → 分组；同一 cron 覆盖多个小时时用当前上海时间细分
-SCHEDULE_MAP = {
-    "40 0 * * 1-5": "premarket",
-    "20 1 * * 1-5": "auction",
-    "15 2 * * 1-5": "daily",
-    "10 7 * * 1-5": "afterhours",
-    "40 7 * * 5": "weekly",
-    "50 7 1 * *": "monthly",
-    "25 2 * * 1-5": "prelayout",  # 10:25 独立低位预布局观察
-    "5 2,3,5,6 * * 1-5": "intraday",
-    "35 1,2,3,5,6 * * 1-5": "intraday",  # 14:35 那次细分为 close
-    "7,27,47 * * * 1-5": "watchdog",    # E-54：每小时三次兑底心跳（12-23 全天 schedule 大面积丢失实证，见 ERRORS.md E-54）
-    "7 * * * 1-5": "watchdog",           # E-24：旧每小时入口保留登记，兼容历史 workflow 文件与旧回执解析
-}
-
-WATCHDOG_INTRADAY_THROTTLE_MIN = 75  # 盘中组为刷新型：距上次运行不足此分钟数则不补跑
 
 
 def _today_group_receipts(today: str) -> list[dict]:
@@ -72,7 +36,11 @@ def _today_group_receipts(today: str) -> list[dict]:
     for f in sorted(log_dir.glob("ci_*.json")):
         try:
             d = json.loads(f.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+            continue
+        # A persisted receipt may be truncated or written by an older runtime.
+        # Ignore malformed root shapes and keep scanning later independent receipts.
+        if not isinstance(d, dict):
             continue
         if str(d.get("started_at", "")).startswith(today) and d.get("mode") != "test":
             out.append(d)
@@ -104,6 +72,390 @@ def _prelayout_observation_complete(summary: dict, today: str) -> bool:
     )
 
 
+def _unique_required_receipts(raw_receipts, required_units: set[str]) -> dict[str, dict] | None:
+    """Return exactly one receipt per required unit; duplicates stay ambiguous."""
+    if not isinstance(raw_receipts, list):
+        return None
+    receipts: dict[str, dict] = {}
+    for receipt in raw_receipts:
+        if not isinstance(receipt, dict):
+            continue
+        unit_id = receipt.get("unit_id")
+        if not isinstance(unit_id, str) or unit_id not in required_units:
+            continue
+        if unit_id in receipts:
+            return None
+        receipts[unit_id] = receipt
+    if set(receipts) != required_units:
+        return None
+    return receipts
+
+
+def _fund_flow_feed_receipt_complete(receipt: dict | None, today: str) -> bool:
+    """Check that the latest U13 output contains usable same-day flow history."""
+    if not isinstance(receipt, dict) or receipt.get("status") not in ("success", "partial"):
+        return False
+    run_id = receipt.get("run_id")
+    if not isinstance(run_id, str) or not run_id.strip():
+        return False
+    latest = ROOT / "data" / "shared_pool" / "outputs" / "u13_fund_flow" / "latest.json"
+    try:
+        output = json.loads(latest.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return False
+    if not isinstance(output, dict) or output.get("run_id") != run_id:
+        return False
+    if not isinstance(output.get("published_at"), str) or not output.get("published_at").strip():
+        return False
+    payload = output.get("payload")
+    if not isinstance(payload, dict):
+        return False
+    coverage = payload.get("coverage")
+    if not isinstance(coverage, dict):
+        return False
+    data_date = output.get("data_date") or coverage.get("target_date")
+    if data_date != today or coverage.get("fund_flow_fact_available") is not True:
+        return False
+    if coverage.get("fund_flow_history_status") not in ("ok", "partial"):
+        return False
+    records = coverage.get("fund_flow_records")
+    covered = coverage.get("fund_flow_history_covered_symbols")
+    if type(records) is not int or records <= 0 or type(covered) is not int or covered <= 0:
+        return False
+    freshness = coverage.get("fund_flow_freshness_counts")
+    if isinstance(freshness, dict) and type(freshness.get("fresh")) is int and freshness["fresh"] <= 0:
+        return False
+    return True
+
+
+def _fund_flow_feed_observation_complete(summary: dict, today: str) -> bool:
+    if not isinstance(summary, dict) or summary.get("mode") != "normal":
+        return False
+    receipts = _unique_required_receipts(summary.get("receipts"), {"u13_fund_flow"})
+    return bool(receipts and _fund_flow_feed_receipt_complete(receipts.get("u13_fund_flow"), today))
+
+
+def _afterhours_observation_complete(summary: dict, today: str) -> bool:
+    """Require same-day U14/U13 producer facts and all close-cycle outputs.
+
+    U14 must publish a same-day usable market_all fact. U13 must publish a
+    same-day fund-flow fact with at least one covered symbol; partial quality
+    remains visible. U22/U23/U26/U27 must each publish a same-day
+    receipt-bound output. Stale/unknown source sections remain visible
+    and accurately labeled, but do not block unrelated close-cycle outputs.
+    This observational check never gates independent unit execution.
+    """
+    if not isinstance(summary, dict) or summary.get("mode") != "normal":
+        return False
+    producer = "u14_market_feed"
+    flow_producer = "u13_fund_flow"
+    required = ("u22_close_archive", "u23_daily_review", "u26_learning", "u27_display")
+    raw_receipts = summary.get("receipts")
+    if not isinstance(raw_receipts, list):
+        return False
+    required_units = {producer, *required}
+    receipts = _unique_required_receipts(raw_receipts, required_units)
+    if receipts is None:
+        return False
+    producer_receipt = receipts.get(producer)
+    if not producer_receipt or producer_receipt.get("status") not in ("success", "partial"):
+        return False
+    producer_run_id = producer_receipt.get("run_id")
+    if not isinstance(producer_run_id, str) or not producer_run_id.strip():
+        return False
+    producer_latest = ROOT / "data" / "shared_pool" / "outputs" / producer / "latest.json"
+    try:
+        producer_output = json.loads(producer_latest.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return False
+    if not isinstance(producer_output, dict) or producer_output.get("run_id") != producer_run_id:
+        return False
+    producer_payload = producer_output.get("payload")
+    if not isinstance(producer_payload, dict):
+        return False
+    producer_date = producer_output.get("data_date") or producer_payload.get("data_date")
+    fact_refs = producer_payload.get("facts")
+    if not isinstance(fact_refs, dict):
+        return False
+    market_ref = fact_refs.get("market_all")
+    if producer_date != today or not isinstance(market_ref, dict):
+        return False
+    quality_status = market_ref.get("quality_status")
+    if market_ref.get("data_date") != today or quality_status not in ("ok", "partial"):
+        return False
+    # Partial means usable output with an explicit quality limitation. Require
+    # a non-empty universe and no page failures; a fully-ok producer keeps its
+    # existing contract and does not need the optional summary fields.
+    if producer_receipt.get("status") == "partial" or quality_status == "partial":
+        quality = producer_payload.get("quality_summary") or {}
+        if not isinstance(quality, dict):
+            return False
+        try:
+            symbols = int(quality.get("unique_symbols") or 0)
+            pages_fail = int(quality.get("pages_fail") or 0)
+        except (TypeError, ValueError):
+            return False
+        if symbols <= 0 or pages_fail > 0 or quality.get("market_count_status") not in ("ok", None):
+            return False
+
+
+    for uid in required:
+        receipt = receipts.get(uid)
+        if not receipt or receipt.get("status") not in ("success", "partial"):
+            return False
+        receipt_run_id = receipt.get("run_id")
+        if not isinstance(receipt_run_id, str) or not receipt_run_id.strip():
+            return False
+        latest = ROOT / "data" / "shared_pool" / "outputs" / uid / "latest.json"
+        try:
+            output = json.loads(latest.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            return False
+        if not isinstance(output, dict):
+            return False
+        if output.get("run_id") != receipt_run_id:
+            return False
+        if not isinstance(output.get("published_at"), str) or not output.get("published_at").strip():
+            return False
+        payload = output.get("payload")
+        if not isinstance(payload, dict):
+            return False
+        data_date = output.get("data_date") or payload.get("day")
+        if data_date != today:
+            return False
+        if uid == "u27_display":
+            brief_file = payload.get("brief_file")
+            if not isinstance(brief_file, str) or not brief_file.strip():
+                return False
+            brief_rel = Path(brief_file)
+            if brief_rel.is_absolute() or ".." in brief_rel.parts:
+                return False
+            try:
+                root_resolved = ROOT.resolve()
+                brief_resolved = (ROOT / brief_rel).resolve(strict=True)
+                brief_resolved.relative_to(root_resolved)
+                if not brief_resolved.is_file() or brief_resolved.stat().st_size <= 0:
+                    return False
+                brief_text = brief_resolved.read_text(encoding="utf-8")
+            except (OSError, RuntimeError, ValueError):
+                return False
+            source_sections = payload.get("source_sections")
+            if not isinstance(source_sections, list) or not source_sections:
+                return False
+            for section in source_sections:
+                if not isinstance(section, dict):
+                    return False
+                fields = ("unit_id", "published_at", "data_date", "fact_date", "run_id", "stale_input")
+                if any(not isinstance(section.get(key), str) or not section.get(key).strip()
+                       for key in fields):
+                    return False
+                if section.get("stale_input") not in ("true", "false", "unknown"):
+                    return False
+                source_unit = section["unit_id"]
+                if Path(source_unit).name != source_unit or source_unit in ("", ".", ".."):
+                    return False
+                source_root = ROOT / "data" / "shared_pool" / "outputs"
+                try:
+                    source_root_resolved = source_root.resolve()
+                    source_latest = (source_root / source_unit / "latest.json").resolve(strict=True)
+                    source_latest.relative_to(source_root_resolved)
+                    source_output = json.loads(source_latest.read_text(encoding="utf-8"))
+                except (OSError, RuntimeError, ValueError, json.JSONDecodeError):
+                    return False
+                if not isinstance(source_output, dict):
+                    return False
+                source_payload = source_output.get("payload")
+                if not isinstance(source_payload, dict):
+                    return False
+                actual_source = {
+                    "published_at": str(source_output.get("published_at") or "UNKNOWN"),
+                    "data_date": str(source_output.get("data_date") or "UNKNOWN"),
+                    "fact_date": str(source_payload.get("fact_date")
+                                     or ((source_payload.get("fact_ref") or {}).get("data_date")
+                                         if isinstance(source_payload.get("fact_ref"), dict) else None)
+                                     or "UNKNOWN"),
+                    "run_id": str(source_output.get("run_id") or "UNKNOWN"),
+                }
+                expected_source = {key: section[key] for key in actual_source}
+                if actual_source != expected_source:
+                    return False
+                if actual_source["data_date"] != "UNKNOWN" and actual_source["data_date"] != today:
+                    expected_stale = "true"
+                elif actual_source["fact_date"] != "UNKNOWN" and actual_source["fact_date"] != today:
+                    expected_stale = "true"
+                elif "UNKNOWN" in tuple(actual_source.values()):
+                    expected_stale = "unknown"
+                else:
+                    expected_stale = "false"
+                if section["stale_input"] != expected_stale:
+                    return False
+                # Stale/unknown sections are allowed when explicitly labeled; freshness remains visible.
+                source_line = (
+                    f"- 来源单元：{section['unit_id']}｜published_at={section['published_at']}｜"
+                    f"data_date={section['data_date']}｜fact_date={section['fact_date']}｜"
+                    f"run_id={section['run_id']}｜stale_input={section['stale_input']}"
+                )
+                if source_line not in brief_text:
+                    return False
+    return True
+
+def _group_observation_complete(summary: dict, group: str) -> bool:
+    """A group receipt is complete only when every expected public unit is terminal.
+
+    This is watchdog observation only. A missing/failed unit makes this group eligible for best-effort retry; partial is a terminal receipt with a quality warning, not a group gate.
+    """
+    if not isinstance(summary, dict) or summary.get("mode") != "normal":
+        return False
+    expected = [uid for uid in GROUPS.get(group, []) if uid not in PRIVATE_NEVER_CI]
+    if not expected:
+        return False
+    raw_receipts = summary.get("receipts")
+    if not isinstance(raw_receipts, list):
+        return False
+    receipts = {}
+    for receipt in raw_receipts:
+        if not isinstance(receipt, dict) or not isinstance(receipt.get("unit_id"), str):
+            continue
+        unit_id = receipt["unit_id"]
+        # Duplicate receipts are ambiguous: never let a later green row hide
+        # an earlier failed row for the same expected unit.
+        if unit_id in receipts:
+            return False
+        receipts[unit_id] = receipt
+    terminal = {"success", "partial", "skipped"}
+    for uid in expected:
+        receipt = receipts.get(uid)
+        if not receipt or receipt.get("status") not in terminal or receipt.get("error"):
+            return False
+    return True
+
+
+def _market_feed_observation_complete(summary: dict, today: str, now: datetime | None = None) -> bool:
+    """Only reuse a same-day U14 receipt with a valid, non-future source timestamp."""
+    if not isinstance(summary, dict) or summary.get("mode") != "normal":
+        return False
+    if not str(summary.get("started_at", "")).startswith(today):
+        return False
+    raw_receipts = summary.get("receipts")
+    if not isinstance(raw_receipts, list):
+        return False
+    matching = [r for r in raw_receipts
+                if isinstance(r, dict) and r.get("unit_id") == "u14_market_feed"]
+    # Duplicate producer receipts are ambiguous; never let the first green row
+    # hide a later failed or conflicting U14 attempt.
+    if len(matching) != 1:
+        return False
+    unit = matching[0]
+    if unit.get("status") != "success":
+        return False
+    coverage = unit.get("coverage")
+    if not isinstance(coverage, dict):
+        return False
+    market = coverage.get("market_all")
+    if not isinstance(market, dict):
+        return False
+    try:
+        symbols = int(market.get("symbols") or 0)
+    except (TypeError, ValueError):
+        return False
+    source_timestamp = str(market.get("source_timestamp") or "").strip()
+    if source_timestamp in ("", "missing", "unknown") or len(source_timestamp) < 19:
+        return False
+    current = now or now_sh()
+    if not isinstance(current, datetime) or current.tzinfo is None:
+        return False
+    try:
+        source_dt = datetime.fromisoformat(source_timestamp.replace("Z", "+00:00"))
+        # U14 providers may emit a full local market datetime without an offset;
+        # interpret that documented exchange-local value in Asia/Shanghai.
+        if source_dt.tzinfo is None:
+            source_dt = source_dt.replace(tzinfo=current.tzinfo)
+        else:
+            source_dt = source_dt.astimezone(current.tzinfo)
+    except (TypeError, ValueError):
+        return False
+    source_date = source_dt.date().isoformat()
+    return (
+        coverage.get("data_date") == today
+        and market.get("status") == "ok"
+        and market.get("date_basis") == "source_timestamp"
+        and source_date == today
+        and source_dt <= current
+        and symbols > 0
+    )
+
+
+def _latest_unit_attempt_summary(summaries: list[dict], unit_id: str) -> dict | None:
+    """Return only the latest group attempt containing this unit; preserve duplicates."""
+    latest_timestamp = ""
+    latest_summary = None
+    latest_receipts: list[dict] = []
+    for summary in summaries:
+        if not isinstance(summary, dict):
+            continue
+        receipts = summary.get("receipts")
+        if not isinstance(receipts, list):
+            continue
+        matching = [
+            receipt for receipt in receipts
+            if isinstance(receipt, dict) and receipt.get("unit_id") == unit_id
+        ]
+        if not matching:
+            continue
+        timestamp = str(summary.get("finished_at") or summary.get("started_at") or "")
+        if latest_summary is None or timestamp >= latest_timestamp:
+            latest_timestamp = timestamp
+            latest_summary = summary
+            latest_receipts = matching
+    if latest_summary is None:
+        return None
+    return {
+        "mode": latest_summary.get("mode"),
+        "started_at": latest_summary.get("started_at"),
+        "finished_at": latest_summary.get("finished_at"),
+        "receipts": latest_receipts,
+    }
+
+
+def watchdog_unit_order(
+    plans: list[str],
+    prior_summaries: list[dict] | None = None,
+    today: str | None = None,
+) -> list[str]:
+    """Run the public market-fact producer first, then independent consumers.
+
+    Producer failure is only a receipt; run_units continues with every later unit.
+    """
+    today = today or now_sh().strftime("%Y-%m-%d")
+    uids = list(dict.fromkeys(uid for group in plans for uid in GROUPS.get(group, [])))
+    uids = [uid for uid in uids if uid not in PRIVATE_NEVER_CI]
+    needs_market_facts = bool({"intraday", "daily", "close", "afterhours", "prelayout"} & set(plans))
+    # U13 may be attempted for brief enrichment; afterhours delivery does not depend on its success.
+    needs_flow_facts = bool({"intraday", "daily", "close", "afterhours"} & set(plans))
+    summaries = prior_summaries or []
+    latest_market_attempt = _latest_unit_attempt_summary(summaries, "u14_market_feed")
+    latest_flow_attempt = _latest_unit_attempt_summary(summaries, "u13_fund_flow")
+    has_fresh_market_feed = bool(
+        latest_market_attempt and _market_feed_observation_complete(latest_market_attempt, today)
+    )
+    has_fresh_flow_feed = bool(
+        latest_flow_attempt and _fund_flow_feed_observation_complete(latest_flow_attempt, today)
+    )
+    if has_fresh_market_feed:
+        uids = [uid for uid in uids if uid != "u14_market_feed"]
+    elif needs_market_facts and "u14_market_feed" not in uids:
+        uids.insert(0, "u14_market_feed")
+    if has_fresh_flow_feed:
+        uids = [uid for uid in uids if uid != "u13_fund_flow"]
+    elif needs_flow_facts and "u13_fund_flow" not in uids:
+        uids.insert(1 if "u14_market_feed" in uids else 0, "u13_fund_flow")
+    first = [uid for uid in ("u14_market_feed", "u13_fund_flow") if uid in uids]
+    last = [uid for uid in ("u28_pre_layout", "u16_prewarm") if uid in uids]
+    deferred = set(first + last)
+    middle = [uid for uid in uids if uid not in deferred]
+    return first + middle + last
+
+
 def catchup_plan(now=None) -> list[str]:
     """watchdog 兑底：按调度表返回“截至现在今天应跑但未跑/需要刷新”的组。
 
@@ -117,23 +469,48 @@ def catchup_plan(now=None) -> list[str]:
         return []
     today = now.strftime("%Y-%m-%d")
     t = now.strftime("%H:%M")
-    ran: dict[str, str] = {}  # group -> 最后一次满足完成条件的 HH:MM
+    latest_group_attempts: dict[str, tuple[str, bool]] = {}
+    last_attempt: dict[str, str] = {}  # 刷新型盘中组按最近尝试节流，失败也不高频重跑
+
+    def _record_group_attempt(group: str, timestamp: str, complete: bool) -> None:
+        previous = latest_group_attempts.get(group)
+        if previous is None or timestamp >= previous[0]:
+            latest_group_attempts[group] = (timestamp, complete)
+
     for d in _today_group_receipts(today):
         g = d.get("group")
         ts = str(d.get("finished_at") or d.get("started_at") or "")
         if not ts[11:16]:
             continue
-        if g == "prelayout" and _prelayout_observation_complete(d, today):
-            if g not in ran or ts[11:16] > ran[g]:
-                ran[g] = ts[11:16]
-        elif g == "watchdog" and "prelayout" in (d.get("catchup_plan") or []):
-            # watchdog补跑的结果也必须计入prelayout完成记录，避免每小时重复跑。
-            if _prelayout_observation_complete(d, today):
-                if "prelayout" not in ran or ts[11:16] > ran["prelayout"]:
-                    ran["prelayout"] = ts[11:16]
-        elif g and g != "prelayout" and g != "watchdog":
-            if g not in ran or ts[11:16] > ran[g]:
-                ran[g] = ts[11:16]
+        attempt_time = ts[11:16]
+        if g == "watchdog":
+            planned_groups = d.get("catchup_plan") or []
+            if "intraday" in planned_groups:
+                last_attempt["intraday"] = max(last_attempt.get("intraday", ""), attempt_time)
+            for planned_group in planned_groups:
+                if planned_group == "prelayout":
+                    complete = _prelayout_observation_complete(d, today)
+                elif planned_group == "afterhours":
+                    complete = _afterhours_observation_complete(d, today)
+                else:
+                    complete = _group_observation_complete(d, planned_group)
+                _record_group_attempt(planned_group, attempt_time, complete)
+        elif g == "prelayout":
+            _record_group_attempt(g, attempt_time, _prelayout_observation_complete(d, today))
+        elif g == "afterhours":
+            _record_group_attempt(g, attempt_time, _afterhours_observation_complete(d, today))
+        elif g:
+            if g == "intraday":
+                last_attempt["intraday"] = max(last_attempt.get("intraday", ""), attempt_time)
+            _record_group_attempt(g, attempt_time, _group_observation_complete(d, g))
+
+    # A later incomplete attempt supersedes an earlier complete receipt: its units
+    # may have partially overwritten outputs, so the earlier green cannot mask it.
+    ran: dict[str, str] = {
+        group: timestamp
+        for group, (timestamp, complete) in latest_group_attempts.items()
+        if complete
+    }
 
     def _last(g: str) -> str:
         return ran.get(g, "")
@@ -152,7 +529,8 @@ def catchup_plan(now=None) -> list[str]:
         plan.append("daily")
     if "10:25" <= t <= "11:30" and not _last("prelayout"):
         plan.append("prelayout")
-    if "09:35" <= t <= "14:30" and _minutes_ago(_last("intraday")) >= WATCHDOG_INTRADAY_THROTTLE_MIN:
+    intraday_last_attempt = last_attempt.get("intraday", "")
+    if "09:35" <= t <= "14:30" and _minutes_ago(intraday_last_attempt) >= WATCHDOG_INTRADAY_THROTTLE_MIN:
         plan.append("intraday")
     if "14:35" <= t <= "15:20" and not _last("close"):
         plan.append("close")
@@ -178,6 +556,21 @@ def resolve_group(schedule: str | None, group: str | None) -> str:
     return g
 
 
+def _exception_fields(exc: Exception) -> dict:
+    """Normalize outer runner exceptions into a stable, repository-relative receipt."""
+    error_frame = None
+    for frame in reversed(traceback.extract_tb(exc.__traceback__)):
+        try:
+            frame_path = Path(frame.filename).resolve()
+            relative = frame_path.relative_to(ROOT.resolve())
+        except (OSError, RuntimeError, ValueError):
+            continue
+        error_frame = {"path": relative.as_posix(), "function": frame.name, "line": frame.lineno}
+        break
+    return {"error": f"{type(exc).__name__}: {exc}",
+            "error_type": type(exc).__name__, "error_frame": error_frame}
+
+
 def run_units(uids: list[str], mode: str, force: bool) -> list[dict]:
     """逐个独立启动单元；构造/运行/关闭外围异常同样局部隔离，不中断同组后续单元（同 E-19 方向）。"""
     receipts = []
@@ -194,22 +587,35 @@ def run_units(uids: list[str], mode: str, force: bool) -> list[dict]:
                 u.params["ignore_phase"] = True
             r = u.run()
         except Exception as exc:  # noqa: BLE001 —— 外围异常不得中断同组后续单元
-            r = {"unit_id": uid, "status": "failed", "error": f"{type(exc).__name__}: {exc}"}
+            r = {"unit_id": uid, "status": "failed", **_exception_fields(exc)}
         finally:
             if u is not None:
                 try:
                     u.close()
                 except Exception as exc:  # noqa: BLE001 —— 关闭失败不能中断后续单元
-                    r = r or {"unit_id": uid, "status": "failed"}
-                    r.setdefault("unit_id", uid)
-                    if r.get("status") != "failed":
-                        r.update({"status": "failed",
-                                  "error": f"close failed: {type(exc).__name__}: {exc}"})
+                    cleanup = _exception_fields(exc)
+                    if not isinstance(r, dict) or r.get("status") != "failed":
+                        r = {"unit_id": uid, "status": "failed", **cleanup}
+                    else:
+                        # Preserve the primary execution failure; cleanup is secondary evidence.
+                        r["cleanup_error"] = cleanup["error"]
+                        r["cleanup_error_type"] = cleanup["error_type"]
+                        r["cleanup_error_frame"] = cleanup["error_frame"]
+        if not isinstance(r, dict):
+            exc = TypeError("unit.run() must return a dict receipt")
+            r = {"unit_id": uid, "status": "failed", **_exception_fields(exc)}
         receipts.append({k: r.get(k) for k in
-                         ("unit_id", "status", "written", "coverage",
-                          "published_to_pool", "reason", "error")})
+                         ("unit_id", "run_id", "status", "written", "coverage",
+                          "published_to_pool", "outputs_published", "facts_written",
+                          "facts_written_count", "events_written", "consumed_facts", "reason", "error",
+                          "error_type", "error_frame", "cleanup_error", "cleanup_error_type", "cleanup_error_frame")})
         print(f"[{now_iso()}] {uid}: {r.get('status')}", flush=True)
     return receipts
+
+
+def closed_market_protected(group: str, mode: str, time_context: dict, force: bool = False) -> bool:
+    """保留交易组闭市生产保护；非A股市场依赖的U15采集组可独立运行。"""
+    return mode == "normal" and time_context.get("trade_day_status") is False and group != "global_collect" and not force
 
 
 def main() -> int:
@@ -220,14 +626,24 @@ def main() -> int:
     ap.add_argument("--force", action="store_true", help="忽略交易日/时段限制（仅调试用）")
     args = ap.parse_args()
 
+    # The all-group is reserved for isolated public-unit smoke tests; never allow normal mode.
+    if args.group == "all" and args.mode != "test":
+        print("group=all is test-only; refusing normal mode before creating state directories", file=sys.stderr)
+        return 2
+
+    if args.force and args.mode != "test":
+        ap.error("--force is restricted to mode=test; normal production protections cannot be bypassed")
+
     ensure_dirs()
     group = resolve_group(args.schedule, args.group)
 
-    if not is_trade_day() and not args.force:
+    time_context = market_context()
+    if closed_market_protected(group, args.mode, time_context, args.force):
         summary = {"group": group, "mode": args.mode, "started_at": now_iso(),
-                   "phase": trading_phase(), "trade_day": is_trade_day(),
+                   "phase": time_context["phase"], "trade_day": time_context["trade_day"],
+                   "trade_day_status": time_context["trade_day_status"],
                    "private_excluded": [], "receipts": [], "status": "skipped",
-                   "reason": "非交易日（周末；法定节假日由单元数据日期校验兜底，见 S-03）"}
+                   "reason": "非交易日：交易组保持生产保护；global_collect 为独立外部市场采集组"}
         _finish(summary)
         return 0
 
@@ -235,16 +651,19 @@ def main() -> int:
         plans = catchup_plan()
         if not plans:
             summary = {"group": "watchdog", "mode": args.mode, "started_at": now_iso(),
-                       "phase": trading_phase(), "trade_day": is_trade_day(),
+                       "phase": time_context["phase"], "trade_day": time_context["trade_day"],
+                   "trade_day_status": time_context["trade_day_status"],
                        "status": "skipped", "catchup_plan": [],
                        "reason": "今天计划内的组均已运行或不在补跑窗口，无需兜底",
                        "private_excluded": [], "receipts": []}
             _finish(summary)
             return 0
-        uids = list(dict.fromkeys(uid for g in plans for uid in GROUPS.get(g, [])))
-        uids = [u for u in uids if u not in PRIVATE_NEVER_CI]
+        today = now_sh().strftime("%Y-%m-%d")
+        prior_summaries = _today_group_receipts(today)
+        uids = watchdog_unit_order(plans, prior_summaries=prior_summaries, today=today)
         summary = {"group": "watchdog", "mode": args.mode, "started_at": now_iso(),
-                   "phase": trading_phase(), "trade_day": is_trade_day(),
+                   "phase": time_context["phase"], "trade_day": time_context["trade_day"],
+                   "trade_day_status": time_context["trade_day_status"],
                    "catchup_plan": plans, "private_excluded": [], "receipts": []}
         summary["receipts"] = run_units(uids, args.mode, args.force)
         statuses = [r.get("status") for r in summary["receipts"]]
@@ -258,7 +677,8 @@ def main() -> int:
     skipped_private = [u for u in GROUPS[group] if u in PRIVATE_NEVER_CI]
 
     summary = {"group": group, "mode": args.mode, "started_at": now_iso(),
-               "phase": trading_phase(), "trade_day": is_trade_day(),
+               "phase": time_context["phase"], "trade_day": time_context["trade_day"],
+                   "trade_day_status": time_context["trade_day_status"],
                "private_excluded": skipped_private, "receipts": []}
 
     summary["receipts"] = run_units(uids, args.mode, args.force)

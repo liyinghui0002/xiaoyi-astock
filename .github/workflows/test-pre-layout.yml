@@ -1,16 +1,43 @@
 name: U28 pre-layout research tests
+# Covers isolated U26 snapshot persistence and OPS-RECEIPT-001 dispatcher regressions.
 
 on:
   push:
     branches:
       - gpt/pre-layout-radar-u28-20261223
       - gpt/u28-watchdog-data-ready-20261223
+      - gpt/u27-stale-source-mainline-refresh-20261226
+      - gpt/governance-g1-g2-crossday-ledger-mainline-refresh3-20261226
+      - gpt/u23-u25-learning-loop-mainline-refresh2-20261226
+      - gpt/watchdog-live-smoke-code-only-refresh-20261226
+      - gpt/u15-weekend-global-intel-20261226
+      - gpt/governance-g3-freshness-observer-20261226
   pull_request:
     branches:
       - main
+      - gpt/doubao-receipt-write-lineage-20261226
     paths:
       - "units/u28_pre_layout.py"
       - "ci/run_group.py"
+      - "units/u23_daily_review.py"
+      - "units/u24_weekly_review.py"
+      - "units/u25_monthly_review.py"
+      - "tests/test_u23_daily_review.py"
+      - "tests/test_u24_weekly_review.py"
+      - "tests/test_u25_monthly_review.py"
+      - "core/notifications.py"
+      - "ci/process_notifications.py"
+      - "units/u27_display.py"
+      - "tests/test_u27_notification_pipeline.py"
+      - ".github/workflows/u27-notification-tests.yml"
+      - "core/pool.py"
+      - "tests/test_public_pool_lifecycle_boxes.py"
+      - "PROGRESS.md"
+      - "ERRORS.md"
+      - ".github/workflows/scheduled-run.yml"
+      - "tests/test_workflow_test_mode_isolation.py"
+      - "tests/test_u17_auction_phase_boundary.py"
+      - "tests/test_nontrading_day_mode_gate.py"
       - "tests/test_u28_independent_schedule.py"
       - "units/u10_announcement.py"
       - "units/u13_fund_flow_windows.py"
@@ -23,7 +50,56 @@ on:
       - "tests/test_replay_evidence_temporal_integrity.py"
       - "tests/test_u13_fund_flow_windows.py"
       - "tests/test_synchronized_unit_replay.py"
+      - "units/u26_learning.py"
+      - "tests/test_u26_case_file_isolation.py"
+      - "tests/test_u26_learning.py"
+      - "tests/test_run_group_unit_isolation.py"
+      - "tests/test_snapshot_stage.py"
+      - "tests/test_snapshot_receipt_retention.py"
+      - "tests/test_watchdog_group_windows.py"
+      - "tests/test_watchdog_group_receipts.py"
+      - "ci/run_all_market_live_test.py"
+      - "ci/restore_market_universe.py"
+      - "tests/test_live_market_test_isolation.py"
+      - ".github/workflows/temporary-intraday-live-observation.yml"
+      - ".github/workflows/temporary-intraday-live-observation-secondary.yml"
+      - "PROGRESS.md"
+      - "ERRORS.md"
+      - "docs/deployment.md"
+      - "docs/blueprint.md"
+      - "ci/snapshot.py"
+      - "ci/governance_manifest.py"
+      - "ci/governance_summary.py"
+      - "tests/test_governance_manifest.py"
+      - "tests/test_governance_summary.py"
+      - "registry.py"
+      - "AGENTS.md"
+      - "ci/receipt_progress.py"
+      - "tests/test_receipt_progress.py"
+      - "units/u13_fund_flow.py"
+      - "units/u14_market_feed.py"
+      - "units/u15_global_review.py"
+      - "tests/test_global_news_feed.py"
+      - "tests/test_u16_prewarm_global_context.py"
+      - "units/u16_prewarm.py"
+      - "ci/watch_market_calendar.py"
+      - "data/calendar/**"
+      - "tests/test_weekend_global_collection.py"
+      - "tests/test_calendar_watch.py"
+      - "tests/test_calendar_clock.py"
+      - "tests/test_u13_fund_flow.py"
+      - "tests/test_u14_market_feed.py"
+      - "tests/test_eastmoney_stock_moneyflow.py"
+      - "tests/test_fetch_json_isolation.py"
       - "tests/test_unit_evidence_staging.py"
+      - "tests/test_calendar_clock.py"
+      - "tests/test_calendar_watch.py"
+      - "tests/test_weekend_global_collection.py"
+      - "units/u15_global_review.py"
+      - "units/u27_display.py"
+      - "tests/test_u27_stale_source_separation.py"
+      - "data/calendar/**"
+      - ".github/workflows/market-calendar-watch.yml"
       - ".github/workflows/test-pre-layout.yml"
 
 permissions:
@@ -41,4 +117,31 @@ jobs:
         run: python scripts/stage_unit_replay_evidence.py
       - name: Run isolated unit and replay tests
         run: python -m unittest discover -s tests -v
+      - name: Audit read-only unit and schedule manifest
+        continue-on-error: true
+        run: python ci/governance_manifest.py --check --output "$RUNNER_TEMP/xiaoyi-unit-manifest.json"
+      - name: Summarize manifest observation
+        if: always()
+        continue-on-error: true
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          p = Path(os.environ["RUNNER_TEMP"]) / "xiaoyi-unit-manifest.json"
+          if not p.exists():
+              print("Manifest unavailable; observation is non-blocking.")
+              raise SystemExit(0)
+          data = json.loads(p.read_text(encoding="utf-8"))
+          consistency = data.get("consistency", {})
+          print(f"units={data.get('unit_count')} errors={consistency.get('error_count')} warnings={consistency.get('warning_count')}")
+          PY
+      - name: Upload read-only unit manifest
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: xiaoyi-unit-manifest-${{ github.run_id }}
+          path: ${{ runner.temp }}/xiaoyi-unit-manifest.json
+          if-no-files-found: ignore
+          retention-days: 14
 

@@ -1,0 +1,109 @@
+import unittest
+
+from ci.governance_manifest import _resolved_schedule_targets, audit_consistency, build_manifest
+from ci import run_group
+
+
+class GovernanceManifestTests(unittest.TestCase):
+    def valid_inputs(self):
+        return dict(
+            registry_ids={"u01_leader", "u08_position_t", "u26_learning", "u28_pre_layout"},
+            groups={
+                "daily": ["u01_leader"],
+                "prelayout": ["u28_pre_layout"],
+                "afterhours": ["u26_learning"],
+                "all": ["u01_leader", "u26_learning", "u28_pre_layout"],
+            },
+            schedule_map={
+                "15 2 * * 1-5": "daily",
+                "25 2 * * 1-5": "prelayout",
+                "10 7 * * 1-5": "afterhours",
+                "7,27,47 * * * 1-5": "watchdog",
+            },
+            workflow_crons=[
+                "15 2 * * 1-5", "25 2 * * 1-5", "10 7 * * 1-5", "7,27,47 * * * 1-5",
+            ],
+            dispatch_groups=["daily", "prelayout", "watchdog", "all"],
+            snapshot_excluded={"u08_position_t"},
+            extra_unit_files={"u26_learning": ["cases.jsonl"]},
+            progress_text="| U01 | u01_leader |\n| U08 | u08_position_t |\n| U26 | u26_learning |\n| U28 | u28_pre_layout |",
+            planned_ids={"u01_leader", "u08_position_t", "u26_learning", "u28_pre_layout"},
+            blueprint_text="U01 U08 U26 U28",
+            watchdog_available=True,
+        )
+
+    def test_time_dependent_close_schedule_is_attributed_to_intraday_and_close(self):
+        targets = _resolved_schedule_targets(run_group, run_group.SCHEDULE_MAP)
+        cron = "35 1,2,3,5,6 * * 1-5"
+        self.assertEqual(targets[cron], ["close", "intraday"])
+
+    def test_manifest_includes_conditional_close_cron_for_u21(self):
+        manifest = build_manifest()
+        u21 = next(unit for unit in manifest["units"] if unit["unit_id"] == "u21_tail_watch")
+        self.assertIn("35 1,2,3,5,6 * * 1-5", u21["scheduled_crons"])
+
+    def test_valid_registration_and_schedule_has_no_errors(self):
+        issues = audit_consistency(**self.valid_inputs())
+        self.assertFalse([item for item in issues if item["severity"] == "error"])
+
+    def test_progress_id_alias_is_reported_without_false_missing_coverage(self):
+        args = self.valid_inputs()
+        args["progress_text"] = args["progress_text"].replace("u26_learning", "u26_legacy_name")
+        issues = audit_consistency(**args)
+        codes = {item["code"] for item in issues}
+        self.assertIn("PROGRESS_UNIT_ID_ALIAS", codes)
+        self.assertNotIn("PROGRESS_UNIT_COVERAGE_GAP", codes)
+
+    def test_planned_registry_id_alias_is_reported(self):
+        args = self.valid_inputs()
+        args["planned_ids"] = {"u01_leader", "u08_position_t", "u26_old_name", "u28_pre_layout"}
+        issues = audit_consistency(**args)
+        self.assertIn("PLANNED_UNIT_ID_ALIAS", {item["code"] for item in issues})
+
+    def test_unregistered_group_unit_is_reported(self):
+        args = self.valid_inputs()
+        args["groups"]["daily"].append("u99_missing")
+        issues = audit_consistency(**args)
+        self.assertIn("GROUP_REFERENCES_UNREGISTERED_UNIT", {item["code"] for item in issues})
+
+    def test_private_u08_cannot_be_registered_in_public_group(self):
+        args = self.valid_inputs()
+        args["groups"]["daily"].append("u08_position_t")
+        issues = audit_consistency(**args)
+        self.assertIn("PRIVATE_UNIT_REGISTERED_IN_PUBLIC_GROUP", {item["code"] for item in issues})
+
+    def test_registered_unit_without_group_is_reported(self):
+        args = self.valid_inputs()
+        args["registry_ids"].add("u02_orphan")
+        issues = audit_consistency(**args)
+        self.assertIn("REGISTERED_UNIT_WITHOUT_GROUP", {item["code"] for item in issues})
+
+    def test_workflow_and_schedule_map_drift_is_reported(self):
+        args = self.valid_inputs()
+        args["workflow_crons"].append("0 9 * * 1-5")
+        issues = audit_consistency(**args)
+        self.assertIn("WORKFLOW_CRON_WITHOUT_SCHEDULE_MAP", {item["code"] for item in issues})
+
+    def test_private_u08_cannot_be_added_to_snapshot_allowlist(self):
+        args = self.valid_inputs()
+        args["snapshot_excluded"] = set()
+        issues = audit_consistency(**args)
+        self.assertIn("SNAPSHOT_PRIVATE_EXCLUSION_MISMATCH", {item["code"] for item in issues})
+
+    def test_missing_watchdog_implementation_is_reported(self):
+        args = self.valid_inputs()
+        args["watchdog_available"] = False
+        issues = audit_consistency(**args)
+        self.assertIn("WATCHDOG_CATCHUP_IMPLEMENTATION_MISSING", {item["code"] for item in issues})
+
+    def test_legacy_watchdog_cron_alias_is_warning_not_error(self):
+        args = self.valid_inputs()
+        args["schedule_map"]["7 * * * 1-5"] = "watchdog"
+        issues = audit_consistency(**args)
+        legacy = [item for item in issues if item["detail"] == "7 * * * 1-5"]
+        self.assertEqual(len(legacy), 1)
+        self.assertEqual(legacy[0]["severity"], "warning")
+
+
+if __name__ == "__main__":
+    unittest.main()

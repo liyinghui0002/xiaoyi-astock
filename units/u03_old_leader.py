@@ -116,8 +116,8 @@ class U03OldLeader(UnitBase):
         return {
             "status": "success", "boxes": boxes, "coverage": coverage,
             "publish": {"kind": "old_leader",
-                        "recommend": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]} for i in rec],
-                        "candidate": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]} for i in cand],
+                        "recommend": rec, "candidate": cand, "watch": watch,
+                        "pending": pending,
                         "fact_ref": fact_ref},
             "notes": {"scanned": len(pre)},
         }

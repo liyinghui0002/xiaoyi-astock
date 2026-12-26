@@ -133,8 +133,8 @@ class U02SecondLeader(UnitBase):
         return {
             "status": "success", "boxes": boxes, "coverage": coverage,
             "publish": {"kind": "second_leader", "main_lines": [b["name"] for b in lines],
-                        "recommend": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]} for i in rec],
-                        "candidate": [{"symbol": i["symbol"], "name": i["name"], "score": i["score"]} for i in cand],
+                        "recommend": rec, "candidate": cand, "watch": watch,
+                        "pending": pending,
                         "fact_ref": fact_ref},
             "notes": {"pool": len(pool)},
         }

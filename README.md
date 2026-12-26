@@ -1,8 +1,11 @@
 # xiaoyi-astock ｜ 小艺 A股选股＋做T 联合系统
 
 > 全新重建版（v2.0 起步）。依据《A股选股＋做T联合系统｜纯业务构思大蓝图》建设。
-> 仓库性质：**公共仓库**（私有运行额度受限，用公共仓库协作与中转）。
+> 仓库性质：**公共仓库**（当前阶段私仓运行额度受限；协作与执行路径按实际额度、权限和任务需要选择）。
 > **红线：本仓库不含任何密钥、Token、用户持仓等私有数据。运行数据全部在本地 `data/`（已被 .gitignore 排除）。**
+
+> **AI 接手警醒（先读）**：本仓库是**小艺选股业务主仓**，但“公开仓库”不等于“整个系统的公共控制仓”。开始改代码、workflow、Runner 或调度前，必须分别核实业务源码仓、workflow/控制仓、实际执行环境、状态/结果写回位置及当前额度；不得凭仓库名称或公开/私有属性猜测。私仓额度限制是阶段性安排，额度恢复后重新评估，不写成永久禁令。**不得为了跨仓库架构调整而改变小艺现有正常运行机制。**详见 [跨仓库架构提醒](docs/cross-repository-architecture.md)。
+
 
 ## 核心原则（来自总蓝图）
 
@@ -52,6 +55,14 @@ python3 -m cli recover u05_ecosystem
 ## 状态
 
 建设进度见 `PROGRESS.md`（实时更新）。已知问题与治理规则见 `ERRORS.md`。
+- 闭市/缺数据逐单元静态复核矩阵：`docs/self_learning/2026-12-25-closed-market-28-unit-matrix.md`（28 registry条目、U08仅审查公共排除规则；27公开单元缺数据局部降级；动态全量闭市测试仍待执行）。
+
+### 2026-12-25 当前整合状态（按GitHub回读）
+- PR #76（数据源异常隔离与afterhours验收）已合并main，merge commit：`54c78a154a135ad7b135168c9a7794a649bb9eff`；合并前精确HEAD `8ed7fbd08d8e2adbb924606fb374383a910bdef6` 的CI为70 tests SUCCESS。
+- PR #77（U26案例持久化/回执驱动）已合并main，merge commit：`9daf4b56eee4495f8809d3a8d62ad3cdfa94f493`；追平后精确HEAD `b0fada58141de0e8885860d07902ee103535a41c` 的Run `51784604780` / Job `160091723886` SUCCESS，96 tests。#78（U13/U14）已合并main，merge commit：`57c056cda7832fe6fb3a9f54957cc0026d727194`；追平后精确HEAD `3e75ccf90d8db7a9033fd8e1e96fe61716fa6824` 的Run `51784810160` / Job `160092388989` SUCCESS，128 tests。#79（G3事实身份与消费血缘）已合并main，merge commit：`460ad3807472bce374ba8ac04a8ac066a0bf00fd`；追平后代码/测试HEAD `6ef522c4f8955ca4ffb453e62a564d5205cff4d4` 的Run `51784988500` / Job `160092969288` SUCCESS，139 tests；最终HEAD仅追加进度与审计文档。
+- PR #75已合并，merge commit：`9b5f76cfd6bc4e86d75e793510f10f6df7148934`；保留Issue #74只读审计与运行复核两份历史报告，未将其中旧状态覆盖当前总览。
+- 最新独立盘后市场测试：Run `51784398273` SUCCESS，运行日期2026-12-25；但实际checkout为旧隔离分支 `gpt/p0-fact-lineage-20261222` / SHA `3da7ff0232f31030d0d81514fb4f26e900fe0235`，不是main。26个单元回执中无failed，U27简报纳入15个输出；U13 vendor_flow仍disabled_by_default（0条供应商资金记录），U26新增11个test案例均pending；`production_state_dbs=[]`、`production_shared_outputs=[]`。此为真实行情的test隔离演练，不是生产运行或持久化验收。
+
 
 
 ## U28 低位反复异动与资金预布局观察（研究版）
@@ -215,3 +226,83 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - PR #33已合入main：`86d47df146ef81477223b9bf4895bd4fd168828a`。工作日10:25（北京时间）独立`prelayout` schedule、watchdog补跑和workflow_dispatch入口已进入默认分支。
 - 合并前修复main与PR同时新增`tests/test_pre_layout_signal.py`造成的冲突；合并保留双方测试，最终CI Run 51186030183与51186040815均SUCCESS，45/45。
 - 当前状态为“默认分支已启用定时配置，等待首次schedule运行回执”，不能提前宣称连续自动观察已验收。
+
+### 2026-12-25 20:40 +08 隔离运行最终回读
+
+- 20:32–20:36期间仍运行的三个隔离schedule现均已完成：Run `51785618099` / Job `160094941172`、Run `51786011089` / Job `160096178477`、Run `51786104717` / Job `160096480237`全部SUCCESS。
+- 三个Job均实际checkout `gpt/p0-fact-lineage-20261222` / SHA `3da7ff0232f31030d0d81514fb4f26e900fe0235`，均为`mode=test`，恢复2026-12-25 market_all快照5584 symbols；U14/U22/U23/U26/U27均success。
+- U26每轮处理11个案例且全部pending。`written.total=0`统计的是UnitStore新增事件，不是cases.jsonl行数。根因是首次raw输入先插入raw，随后又尝试插入相同唯一键，导致首次插入成功但返回None；最小修复及回归测试见PR #85。
+- 这三轮是隔离测试成功证据，不是afterhours生产workflow自然触发或U26生产案例跨workflow持久化证据。生产持久化仍待自然生产回执；不得用该缺口阻塞其他独立开发任务。
+
+
+## 2026-12-25 原始发现箱回执计数修正（PR #85）
+
+- 首次业务发现本身处于`raw`箱时，旧逻辑会先插入raw，再重复插入同一唯一键；数据库实际保留首次事件，但函数返回第二次插入的None，导致`written.total`少计。
+- 最小修复为首次raw写入后直接返回事件ID；重复raw仍不重复写入。新增两项回归测试，覆盖首次写入计数和重复抑制。
+- 不改评分、策略、生产调度、runtime-data或U08私有数据。验证状态以PR #85精确HEAD的Actions回执为准。
+
+
+- 2026-12-26：PR #102已将UnitBase运行模式限制为normal/test，未知模式在创建单元目录/状态库前拒绝；闭市test放行规则不变。精确CI Run 51813088913 / Job 160182402395，150 tests OK。
+
+
+### 2026-12-26 闭市测试/afterhours门禁更新
+- 闭市mode=test放行、normal生产保护及test副作用隔离已由PR #97合入。
+- UnitBase仅接受normal/test，未知mode在创建状态目录前拒绝（PR #102）。
+- Afterhours要求当日可用market_all与同日receipt-bound输出；partial/stale/unknown来源允许带警告完成交付，缺事实/错日/缺输出/错run_id仍不完成（PR #103）。160项精确HEAD CI通过。
+
+
+### 2026-12-26 统一时间与闭市独立运行改造（PR #104 已合并）
+- 统一时间事实入口：`core.clock.market_context()`；通知、运行/测试、日历监测独立决策。
+- U15周末外部市场指数快照入口：周六/周日08:00（北京时间）；仅在日历明确休市时保存于U15自身状态库，只在其后第一个A股交易日盘前展示一次，后续保留历史但不重复推送；日历未知不伪装成休市。
+- 交易所公告监测：独立workflow每30分钟尽力轮询公开公告入口，仅记录待复核事项，不自动改日历、不发通知、不设全局门禁。
+- PR #104已合并到main（merge `918bfff35f4e942ac54b4b72c2cd5100e1326909`）；周末U15调度和公告监测workflow已激活，首次实际调度回执仍需单独核验。
+
+
+### 2026-12-26 U27陈旧/未知来源分区已合入main
+- PR #105已合并，merge `0faaca7319400d21ffa2e3a41d4fdad78d21396d`；事实日期按fact_date→fact_ref.data_date→payload.data_date回退，已知过期优先标stale，fresh与stale/unknown分区展示。
+- PR #105精确HEAD `34f2a6531a233c729dba6a4ab16ebe46433b8963` Run `51818493691` / Job `160199707120`：190 tests / OK。
+- 旧PR #90已duplicate关闭；PR #67通知外发仍default-off，未启用渠道或Secret。
+
+
+### 2026-12-26 U26同轮重复案例key修复已合入main（PR #108）
+- 从旧PR #98移植最小差异到最新main；历史done集合与本轮seen集合分离，新增案例后立即更新seen。
+- 精确代码/测试HEAD `eb90fa32b2fa42f4576d85295a03544e7d5a7518`，Run `51819071530` / Job `160201518054`：191 tests / OK。
+- PR #108已合并，merge `3c5bcab681ed92ad4164d2e86a2c66d5ee2b689f`；旧PR #98已duplicate关闭。既有生产重复行不清理，等待下一次normal运行验证后续新增不再重复。
+
+
+### 2026-12-26 Runner单元失败隔离回归已合入main（PR #112）
+- 只为main已有的逐单元失败隔离契约增加四项专项测试，不改Runner业务实现或生产调度；精确HEAD CI待回执。
+
+- PR #112 merge `9f75404fd7400184a22222dd63ce7e0123ca9467`；精确HEAD `ae8e8abbcb1c82e98fefd5843a72fe5efbddb6db` Run `51819382704` / Job `160202504350`：195 tests / OK；仅补Runner逐单元隔离测试，不改生产实现。
+
+
+### 2026-12-26 全小艺模式多线并行状态
+- 本轮复核发现U27/U26/Runner/Governance存在重复PR，已保留唯一刷新分支：#105/#108/#112合并，#90/#98/#99/#109关闭duplicate。
+- 当前未完成线：#110 G1/G2需非阻塞观察和刷新；#89/#96共享Runner入口；公共池递归净化已由PR #115合入；U23-U25已由PR #114合入；#67通知worker候选已关闭且未合并；main仅生成简报、不主动外发。未来worker必须在worker与每个provider入口复核统一市场通知窗口，且保持default-off。
+- 15:45生产cron候选#89/#111未经用户明确批准，不合并/不启用。详见`docs/self_learning/2026-12-26-current-main-parallel-workstream-ledger.md`。
+
+
+### 2026-12-26 U23-U25日周月复盘层已合入main
+- PR #114 merge `1777fd78a565d1d2b9c95dfa98ebc8154b29cfef`；精确HEAD `ef3372f856fb7e7d563d046ea40f8dc835e2b517` Run `51820808272` / Job `160207079493`：201 tests / OK。
+- 只读公开共享池和U14公共日K，不读U08、不自动调权；生产真实历史覆盖率仍待验收。
+
+
+### 2026-12-26 公共共享池lifecycle box递归净化已合入main（PR #115）
+- canonical `pool.publish()`现在作为净化接入点；生命周期箱与非box摘要递归白名单，U08禁止写共享池，NaN/Infinity过滤。
+- 端到端latest.json/events.jsonl、U23-U25字段保留、U28元数据、U08隔离和非有限数值测试已加入；功能/测试HEAD `e38a19159d4138c65b90dd73078a412327963791` Run `51822756648` / Job `160213292244`：208 tests / OK；PR已合并，merge `cdb30804e736980d880ec0965a7b033d80d5a39b`。
+
+
+- CI回执跨日留存：最近14个A股交易日及其间周末/节假日；逐日calendar.status()并尊重临时override。日历未知或工作日休市未解释时回退30自然日。
+
+### 2026-12-26 N3跨日CI回执保留已合入main
+- PR #118 merge `9fe93d02fa8c2c34e2ad773f29f2f5aa7766befd`；功能/测试HEAD `e378aa0c1ad3d2030c4919a9ce6b5b3d82c16b0a` Run `51823848233` / Job `160216779112`：217 tests / OK。
+- 最近14个A股交易日及其间周末/节假日的normal回执保留；逐日使用calendar.status()并尊重临时override；unknown/不完整时回退30自然日。
+
+
+- G1/G2治理观测：从现有注册/调度派生只读manifest，聚合runtime-data最近14个交易日的净化回执；审计与摘要步骤非阻塞，不修改单元业务结论或发送通知。
+- 公开runtime-data只保存字段白名单净化后的CI回执；Actions artifact只上传净化治理摘要，不上传原始异常日志。
+
+
+### 2026-12-26 G1/G2只读治理观察已合入main
+- main commit `14e2a9e3857bafe05b1dcbced018058e3ee70edf`；功能/测试HEAD `eba10d975498c54f98a4a8c686f904005e0db26e`，Run `51826455677` / Job `160225050842`：243 tests / OK。
+- 单元/调度manifest和跨14交易日治理摘要均为只读观察；CI与scheduled-run步骤continue-on-error，不改cron、不增业务门禁、不改变Runner权限；只上传净化后的观察artifact。

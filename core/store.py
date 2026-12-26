@@ -97,8 +97,14 @@ class UnitStore:
 
         # 首次发现：登记 raw
         if first is None:
-            self._insert(symbol, item.get("name", ""), "raw", "first_entry", item.get("reason", ""),
-                         item, run_id, rule_version, ts, first=ts, supersedes=None)
+            first_event_id = self._insert(
+                symbol, item.get("name", ""), "raw", "first_entry", item.get("reason", ""),
+                item, run_id, rule_version, ts, first=ts, supersedes=None,
+            )
+            # 首次输入本身就是 raw 时，上面的插入已完成本次写入。
+            # 直接返回该事件ID，避免同一 run 再次插入相同唯一键导致回执误报 written=0。
+            if box == "raw":
+                return first_event_id
 
         # 计算状态转移（旁挂箱只追加，不参与升降级）
         if box in SIDECAR_BOXES:

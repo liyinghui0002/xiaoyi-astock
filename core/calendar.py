@@ -1,89 +1,284 @@
-"""A股交易日历（S-03）。
+"""A股交易日历与交易时段统一服务（公共基础设施，不含业务判断）。
 
-数据来源：沪深北交易所《关于2026年部分节假日放假和休市安排的通知》
-（证监会证监办发〔2025〕130号，2025-12-22 发布；财联社/澎湃/中证网多源交叉核对）。
+口径约定
+--------
+- 时区统一 Asia/Shanghai；传入 naive datetime 一律按北京时间解释。
+- 交易日判定优先本地缓存日历（data/calendar/trade_calendar_<year>.json），
+  缓存缺失返回 ``None``（未知，不猜测）；人工 override 优先于缓存。
+- 时段配置读 ``session_window.json``，精确到分，区间左闭右开。
+- 本模块只负责“读数据 + 判定”，不改动调度、参数与推送链路。
+- 年度日历使用本地版本化文件；临时全市场停市/交易时间调整通过 override.json 记录。
+- 独立公告监测只收集交易所公告候选，不自动修改交易日历或阻断任何单元。
+- 2027 年度安排已按上交所、北交所 2026-12-23 官方公告录入；深交所对应公告需持续交叉核对。
 
-判定优先级：
-1. 周末 → 非交易日；
-2. 本模块登记了该年度的休市日 → 按日历判定（交易所官方公告，可信度最高）；
-3. 该年度日历未登记（如次年公告未发布）→ 动态探测（上证指数实时快照归属日 + 日K线）；
-4. 探测失败 → 降级为"周末规则"（旧行为），单元层 data_date 校验继续兜底。
-
-原则：宁可多判一个交易日（单元数据日期校验会兜底拒绝过期事实），不可漏判交易日。
+被 clock 与各时段单元共同调用：
+    from core import calendar
+    if calendar.is_trading_day(dt) and calendar.continuous_market_open(dt):
+        ...
 """
 from __future__ import annotations
 
-from datetime import datetime
+import json
+from datetime import date, datetime, timedelta, timezone
+from typing import Any
 
-from .clock import SH, now_sh
+from .config import ROOT
 
-# 年份 → 工作日休市日集合（周末已由周末规则覆盖，只登记落在周一~周五的休市日）
-_MARKET_HOLIDAYS: dict[int, set[str]] = {
-    2026: {
-        # 元旦：1月1日（四）–1月3日（六）
-        "2026-01-01", "2026-01-02",
-        # 春节：2月15日（日）–2月23日（一）；其中工作日部分
-        "2026-02-16", "2026-02-17", "2026-02-18", "2026-02-19", "2026-02-20", "2026-02-23",
-        # 清明节：4月4日（六）–4月6日（一）
-        "2026-04-06",
-        # 劳动节：5月1日（五）–5月5日（二）
-        "2026-05-01", "2026-05-04", "2026-05-05",
-        # 端午节：6月19日（五）–6月21日（日）
-        "2026-06-19",
-        # 中秋节：9月25日（五）–9月27日（日）
-        "2026-09-25",
-        # 国庆节：10月1日（四）–10月7日（三）
-        "2026-10-01", "2026-10-02", "2026-10-05", "2026-10-06", "2026-10-07",
-    },
-}
+BEIJING = timezone(timedelta(hours=8))
+_CAL_DIR = ROOT / "data" / "calendar"
+_SESSION_FILE = _CAL_DIR / "session_window.json"
+_OVERRIDE_FILE = _CAL_DIR / "override.json"
 
-_probe_cache: dict[str, bool] = {}
+_TRUE = ("是", "1", "true", "yes", "open", "y")
+_FALSE = ("否", "0", "false", "no", "closed", "n")
 
 
-def holiday_list(year: int) -> set[str]:
-    """返回某年度工作日休市日集合（未登记年份返回空集）。"""
-    return _MARKET_HOLIDAYS.get(year, set())
+# --------------------------------------------------------------------------- #
+# 基础工具
+# --------------------------------------------------------------------------- #
+def _as_date(value: Any) -> date | None:
+    """把 date / datetime / 'YYYY-MM-DD' 统一转成 date。"""
+    if value is None:
+        return None
+    if isinstance(value, datetime):
+        if value.tzinfo is None:
+            return value.date()
+        return value.astimezone(BEIJING).date()
+    if isinstance(value, date):
+        return value
+    return date.fromisoformat(str(value)[:10])
 
 
-def _d(now: datetime) -> str:
-    return now.strftime("%Y-%m-%d")
-
-
-def is_trade_day(now: datetime | None = None) -> bool:
-    """A股交易日判定（S-03）：周末 + 交易所官方休市日 → 非交易日。"""
-    now = now or now_sh()
-    if now.weekday() >= 5:
-        return False
-    year = now.year
-    if year in _MARKET_HOLIDAYS:
-        return _d(now) not in _MARKET_HOLIDAYS[year]
-    # 年度日历未登记（次年公告尚未发布）→ 动态探测
-    return _probe(now)
-
-
-def _probe(now: datetime) -> bool:
-    """动态探测：上证指数实时快照归属日 / 日K线是否覆盖今天。结果当日缓存。"""
-    key = _d(now)
-    if key in _probe_cache:
-        return _probe_cache[key]
-    result = now.weekday() < 5  # 探测失败的降级值
-    try:
-        from . import sources
-        snap = sources.sina_quotes(["sh000001"]).get("sh000001") or {}
-        if snap.get("date") == key:  # 快照已翻转到今天 → 今天是交易日
-            result = True
-        else:
+def _as_dt(value: Any = None) -> datetime:
+    """把 datetime / date / 'YYYY-MM-DD[ HH:MM[:SS]]' 转成北京时间 datetime。"""
+    if value is None:
+        return datetime.now(BEIJING)
+    if isinstance(value, datetime):
+        dt = value
+    elif isinstance(value, date):
+        dt = datetime(value.year, value.month, value.day)
+    else:
+        s = str(value).strip()
+        dt = None
+        for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%d"):
             try:
-                k = sources.sina_kline("sh000001", datalen=10)
-                result = bool(k) and k[-1].get("day") == key
-            except Exception:  # noqa: BLE001
-                pass
-    except Exception:  # noqa: BLE001 —— 探测失败降级周末规则，单元 data_date 校验兜底
-        pass
-    _probe_cache[key] = result
-    return result
+                dt = datetime.strptime(s, fmt)
+                break
+            except ValueError:
+                continue
+        if dt is None:
+            raise ValueError("无法解析时间: %r" % value)
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=BEIJING)
+    return dt.astimezone(BEIJING)
+
+
+def _load_json(path) -> Any:
+    if not path.exists():
+        return None
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError):
+        return None
+
+
+# --------------------------------------------------------------------------- #
+# 交易日历（本地缓存 + 人工覆盖）
+# --------------------------------------------------------------------------- #
+def _cal_file(year: int):
+    return _CAL_DIR / f"trade_calendar_{year}.json"
+
+
+def load_calendar(year: int) -> dict[str, Any] | None:
+    """读取指定年份本地缓存日历；缺失返回 None。"""
+    return _load_json(_cal_file(year))
+
+
+def _trading_day_set(year: int) -> set[str] | None:
+    cal = load_calendar(year)
+    if not cal or "trading_days" not in cal:
+        return None
+    return set(cal["trading_days"])
+
+
+def _overrides() -> list[dict[str, Any]]:
+    data = _load_json(_OVERRIDE_FILE) or {}
+    return data.get("overrides", []) or []
+
+
+def _override_for(day: date, exchange: str = "SSE") -> dict[str, Any] | None:
+    """返回当天生效的人工覆盖；过期或不匹配交易所则忽略。"""
+    today = _as_date(day)
+    now = datetime.now(BEIJING).date()
+    for ov in _overrides():
+        if str(ov.get("date", ""))[:10] != today.isoformat():
+            continue
+        ex = ov.get("exchange", "SSE")
+        if ex != "ALL" and ex != exchange:
+            continue
+        expire = ov.get("expire_at")
+        if expire and date.fromisoformat(str(expire)[:10]) < now:
+            continue
+        return ov
+    return None
+
+
+def is_trading_day(value: Any, exchange: str = "SSE") -> bool | None:
+    """
+    判定是否 A 股交易日。
+
+    返回：
+        True  交易日
+        False 休市（周末 / 法定节假日 / 人工强制休市）
+        None  本地缓存无该年数据，状态未知；不能等同已确认休市或触发全局停机。
+    """
+    day = _as_date(value)
+    ov = _override_for(day, exchange)
+    if ov is not None:
+        if ov.get("force_closed"):
+            return False
+        if ov.get("force_open"):
+            return True
+
+    days = _trading_day_set(day.year)
+    if days is None:
+        return None
+    return day.isoformat() in days
+
+
+def pretrade_date(value: Any) -> date | None:
+    """返回给定日期之前最近一个交易日；无缓存或无前序交易日返回 None。"""
+    day = _as_date(value)
+    days = _trading_day_set(day.year)
+    if days is None:
+        return None
+    prior = sorted(d for d in days if d < day.isoformat())
+    return date.fromisoformat(prior[-1]) if prior else None
+
+
+def next_trading_day(value: Any) -> date | None:
+    """返回给定日期之后最近一个交易日；无缓存或无后续交易日返回 None。"""
+    day = _as_date(value)
+    days = _trading_day_set(day.year)
+    if days is None:
+        return None
+    later = sorted(d for d in days if d > day.isoformat())
+    return date.fromisoformat(later[0]) if later else None
+
+
+def list_trading_days(start: Any, end: Any) -> list[date]:
+    """返回 [start, end] 区间内全部交易日（date 列表）；跨多年逐年合并。"""
+    s, e = _as_date(start), _as_date(end)
+    out: set[str] = set()
+    for year in range(s.year, e.year + 1):
+        days = _trading_day_set(year)
+        if days is None:
+            continue
+        out.update(d for d in days if s.isoformat() <= d <= e.isoformat())
+    return [date.fromisoformat(d) for d in sorted(out)]
+
+
+# --------------------------------------------------------------------------- #
+# 交易时段
+# --------------------------------------------------------------------------- #
+def _minute(hhmm: str) -> int:
+    h, m = str(hhmm).split(":")
+    return int(h) * 60 + int(m)
+
+
+def load_sessions() -> list[dict[str, Any]]:
+    """读取时段配置；缺文件返回内置默认（与交易所现行规则一致）。"""
+    data = _load_json(_SESSION_FILE)
+    if data and "sessions" in data:
+        return data["sessions"]
+    return [
+        {"id": "pre_auction", "name": "盘前集合竞价", "start": "09:15", "end": "09:25", "continuous": False},
+        {"id": "morning", "name": "上午连续竞价", "start": "09:30", "end": "11:30", "continuous": True},
+        {"id": "midday_break", "name": "午间休市", "start": "11:30", "end": "13:00", "continuous": False},
+        {"id": "afternoon", "name": "下午连续竞价", "start": "13:00", "end": "14:57", "continuous": True},
+        {"id": "close_auction", "name": "收盘集合竞价", "start": "14:57", "end": "15:00", "continuous": False},
+        {"id": "after_hours", "name": "盘后固定价格交易", "start": "15:00", "end": "15:30", "continuous": False},
+    ]
+
+
+def get_session(value: Any = None, exchange: str = "SSE") -> dict[str, Any]:
+    """
+    返回当前时段描述 dict。
+
+    字段：id, name, start, end, continuous(是否连续竞价), trading_day, in_session。
+    非交易日返回 ``id=non_trading_day``；交易日但不在任何时段返回 ``id=off_hours``；
+    日历未知返回 ``id=unknown``。
+    """
+    dt = _as_dt(value)
+    open_flag = is_trading_day(dt, exchange)
+    if open_flag is False:
+        return {"id": "non_trading_day", "name": "非交易日休市", "start": None, "end": None,
+                "continuous": False, "trading_day": False, "in_session": False}
+    if open_flag is None:
+        return {"id": "unknown", "name": "日历状态未知（缺本地缓存）", "start": None, "end": None,
+                "continuous": False, "trading_day": None, "in_session": False}
+
+    now_min = dt.hour * 60 + dt.minute
+    for seg in load_sessions():
+        lo, hi = _minute(seg["start"]), _minute(seg["end"])
+        if lo <= now_min < hi:
+            return {"id": seg["id"], "name": seg["name"], "start": seg["start"], "end": seg["end"],
+                    "continuous": bool(seg.get("continuous", False)), "trading_day": True,
+                    "in_session": True, "note": seg.get("note")}
+    return {"id": "off_hours", "name": "交易时段外", "start": None, "end": None,
+            "continuous": False, "trading_day": True, "in_session": False}
+
+
+def continuous_market_open(value: Any = None, exchange: str = "SSE") -> bool:
+    """是否处于连续竞价时段（可生成盘中信号）：09:30-11:30、13:00-14:57。"""
+    seg = get_session(value, exchange)
+    return bool(seg.get("continuous"))
+
+
+# 兼容别名：沿用既有习惯调用
+market_open = continuous_market_open
+
+
+def status(value: Any = None, exchange: str = "SSE") -> dict[str, Any]:
+    """综合状态：交易日、时段、是否可连续竞价、数据来源。"""
+    dt = _as_dt(value)
+    open_flag = is_trading_day(dt, exchange)
+    seg = get_session(dt, exchange)
+    if open_flag is None:
+        source = "cache-missing"
+    elif _override_for(dt, exchange) is not None:
+        source = "override"
+    else:
+        source = "cache"
+    return {
+        "now": dt.isoformat(timespec="seconds"),
+        "timezone": "Asia/Shanghai",
+        "weekday": ["周一", "周二", "周三", "周四", "周五", "周六", "周日"][dt.weekday()],
+        "trading_day": open_flag,
+        "session": seg,
+        "continuous_open": bool(seg.get("continuous")),
+        "source": source,
+    }
+
+
+# 兼容主线旧调用名；底层只保留 is_trading_day 一个判断实现。
+def is_trade_day(value: Any = None, exchange: str = "SSE") -> bool:
+    return is_trading_day(value or datetime.now(BEIJING), exchange) is True
 
 
 def calendar_coverage() -> list[int]:
-    """当前已登记休市日历的年份（供自检/诊断）。"""
-    return sorted(_MARKET_HOLIDAYS)
+    """兼容S-03旧诊断接口：返回仓库内已有年度日历年份。"""
+    years = []
+    if _CAL_DIR.exists():
+        for path in _CAL_DIR.glob("trade_calendar_*.json"):
+            try:
+                years.append(int(path.stem.rsplit("_", 1)[1]))
+            except (ValueError, IndexError):
+                continue
+    return sorted(set(years))
+
+
+def holiday_list(year: int) -> set[str]:
+    """兼容旧调用：返回指定年度落在工作日的休市日期集合。"""
+    cal = load_calendar(int(year)) or {}
+    return set((cal.get("workday_closed") or {}).keys())
