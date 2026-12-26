@@ -55,6 +55,33 @@ class GovernanceSummaryTests(unittest.TestCase):
         self.assertIsNone(request.get_header("Authorization"))
         self.assertEqual(fetch.call_args.kwargs["timeout"], 5)
 
+    def test_weekly_pr_api_page_cap_marks_partial_and_stops_after_three_pages(self):
+        now = datetime(2026, 12, 26, 6, 0, tzinfo=ZoneInfo("Asia/Shanghai"))
+        page = [{
+            "number": index + 1, "title": f"page row {index}",
+            "merged_at": None, "updated_at": "2026-12-25T10:00:00Z",
+            "base": {"ref": "main"},
+        } for index in range(100)]
+        responses = [BytesIO(json.dumps(page).encode("utf-8")) for _ in range(3)]
+        with patch("ci.governance_summary.urllib.request.urlopen", side_effect=responses) as fetch:
+            result = _weekly_change_impact("2026-12-26", now, "liyinghui0002/xiaoyi-astock")
+        self.assertEqual(result["status"], "partial")
+        self.assertTrue(result["truncated"])
+        self.assertEqual(fetch.call_count, 3)
+
+    def test_weekly_pr_api_stops_when_page_oldest_update_precedes_window(self):
+        now = datetime(2026, 12, 26, 6, 0, tzinfo=ZoneInfo("Asia/Shanghai"))
+        page = [{
+            "number": index + 1, "title": f"old page row {index}",
+            "merged_at": None, "updated_at": "2026-12-19T15:00:00Z",
+            "base": {"ref": "main"},
+        } for index in range(100)]
+        with patch("ci.governance_summary.urllib.request.urlopen",
+                   return_value=BytesIO(json.dumps(page).encode("utf-8"))) as fetch:
+            result = _weekly_change_impact("2026-12-26", now, "liyinghui0002/xiaoyi-astock")
+        self.assertEqual(result["status"], "ok")
+        self.assertFalse(result["truncated"])
+        self.assertEqual(fetch.call_count, 1)
     def test_weekly_change_impact_api_failure_is_unknown_and_non_blocking(self):
         now = datetime(2026, 12, 26, 6, 0, tzinfo=ZoneInfo("Asia/Shanghai"))
         with patch("ci.governance_summary.urllib.request.urlopen", side_effect=TimeoutError()):
@@ -288,6 +315,32 @@ class GovernanceSummaryTests(unittest.TestCase):
             self.assertEqual(ledger["outputs_published_total"], 1)
             self.assertNotIn("token=secret", json.dumps(ledger))
 
+    def test_receipt_write_counts_reject_negative_values(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            logs = root / "data/logs"
+            logs.mkdir(parents=True)
+            (logs / "ci_20261225_120000.json").write_text(json.dumps({
+                "run_id": "run-negative-counts", "started_at": "2026-12-25T12:00:00+08:00",
+                "mode": "normal", "status": "success",
+                "receipts": [{
+                    "unit_id": "u01_leader", "status": "success",
+                    "facts_written": [{"fact_id": "market_all:negative", "data_date": "2026-12-25"}],
+                    "facts_written_count": -1, "events_written": -2, "outputs_published": -3,
+                }],
+            }), encoding="utf-8")
+            ledger = build_snapshot(root, datetime(2026, 12, 25, 12, 1, tzinfo=ZoneInfo("Asia/Shanghai")))["receipt_ledger"]
+            row = ledger["runs"][0]["unit_receipts"][0]
+            self.assertEqual(row["facts_written_count"], "UNKNOWN")
+            self.assertEqual(row["events_written"], "UNKNOWN")
+            self.assertEqual(row["outputs_published"], "UNKNOWN")
+            self.assertEqual(ledger["facts_written_total"], 0)
+            self.assertEqual(ledger["events_written_total"], 0)
+            self.assertEqual(ledger["outputs_published_total"], 0)
+        from ci.governance_summary import _safe_written
+        self.assertEqual(_safe_written({"total": -1}), "UNKNOWN")
+        self.assertEqual(_safe_written(-1), "UNKNOWN")
+        self.assertEqual(_safe_written(True), "UNKNOWN")
     def test_u26_case_maturity_supports_new_lifecycle_and_legacy_rows(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
@@ -318,7 +371,8 @@ class GovernanceSummaryTests(unittest.TestCase):
         self.assertEqual(_safe_timestamp("2026-12-25Tnot-a-time"), "UNKNOWN")
         self.assertEqual(_safe_timestamp("2026-12-25T29:61:99+08:00"), "UNKNOWN")
         self.assertEqual(_safe_timestamp("2026-12-25T09:30:00+08:00garbage"), "UNKNOWN")
-        self.assertEqual(_safe_timestamp("09:30:00"), "09:30:00")
+        self.assertEqual(_safe_timestamp("09:30:00"), "time_only")
+        self.assertEqual(_safe_timestamp("09:30"), "time_only")
         self.assertEqual(_safe_timestamp("https://provider.example/?token=secret"), "UNKNOWN")
         _, refs = _safe_fact_refs({"consumed_facts": [{
             "fact_id": "market_all:2026-12-25:v1", "data_date": "2026-12-25garbage",
