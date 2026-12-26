@@ -35,3 +35,9 @@
 - Eastmoney `tc` 缺失或格式无效时，`reported_count`保持UNKNOWN；不得用已返回的行数伪装供应商报告总数。
 - 只有供应商报告总数为严格整数且与实际返回行数一致时，才填充已核对的pool count；报告缺失时保留observed_rows，但count/count_consistent为UNKNOWN。
 - 回归覆盖字符串false不触发网络、缺失供应商总数不合成、观察行数与报告总数分离。
+
+## 2026-12-27｜市场广度来源时间状态fail-closed
+
+- 市场广度质量中的 `market_source_timestamp_status` 只有在输入为完整且可解析的日期时间时才标记available。
+- `unknown`、`missing`、date-only及非法年月日/时分秒均保持unknown；不再仅凭非空字符串抬升来源时间状态。
+- 新增6类负例，覆盖显式unknown/missing/空值、date-only、非法时分秒和非法日历日期。
