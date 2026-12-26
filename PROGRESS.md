@@ -12,7 +12,7 @@
 |---|---|---|
 | #121 | `c92254597bcfa5419ca1d5ec0a670071baffd647`；Run `51913290390` / Job `160503301530` SUCCESS，244 tests / OK | 已同步最终文档检查点；在当时main `3bce76be4fb62cf41184600a1fe077b16ac7cbd2`上ahead 4 / behind 0、mergeable clean；差异仍仅日历脚本与测试。最终HEAD独立COMMENT复核完成。main后续仅有文档更新，合并前仍须核对最新base。待Owner决策；合并后自然schedule验收。 |
 | #125 | `b5a18a000c6e772e949d414a4fd8222f0715d98c`；Push/PR双事件Run `51912420065`、`51912423858`均SUCCESS，270 tests / OK | POOL_TEST日期路径与symlink逃逸已修复；相对其原base曾为mergeable clean；main后续文档已更新，整合前需刷新/解决文档差异。待Owner独立Review/决策，不自动合并；生产未验证。 |
-| #128 | `e14fc65801978b442c6c03e671993ade6e46d147`；Run `51889146455` / Job `160426223001` SUCCESS，250 tests / OK | U13交易日窗口缺日隔离、as_of当日排除、calendar override已补；待独立Review/Owner决策，先于#130。 |
+| #128 | `e14fc65801978b442c6c03e671993ade6e46d147`；Run `51889146455` / Job `160426223001` SUCCESS，250 tests / OK | U13交易日窗口缺日隔离、as_of当日排除、calendar override已补；GPT独立COMMENT复核无新阻断项（Review 6513042955）；待Owner决策，先于#130。 |
 | #130 | PR HEAD `5d55f885d4b3406508ebb0dc6050149bac806be2`；代码/测试HEAD `5c213827a6c15a6f8092fcbd1c49b4da8df15d37`，Run `51912528257` / Job `160500912831` SUCCESS，244 tests / OK | afterhours知识时点改为历史拉取完成后的fetched_at；仅后续文档变化。等待#128整合后刷新/重测。 |
 | #139 | `757d9d65915dabce74f7d8e858c1cdf405af4032`；Run `51909800513` / Job `160492213066`、Run `51909803603` / Job `160492223195`均SUCCESS，248 tests / OK | facts/events/outputs写入血缘字段已实现；共享`ci/run_group.py`，必须等#125整合后刷新；#123再消费。 |
 | #123 | `d3d36621df2dd67f6270981da15f6464d290ec00`；历史精确HEAD双Run均259 tests / OK | G3/G4只读视图；依赖#139字段，且共享test-pre-layout workflow，待上游整合后刷新重测。 |
