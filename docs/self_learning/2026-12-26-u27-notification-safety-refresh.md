@@ -30,3 +30,10 @@
 - 新增回归实际执行通过：双重opt-in、默认关闭、test模式禁止入队、非交易窗口静默、跨批次event_key去重、worker互斥、窗口在provider调用前关闭时保留原通道位置。
 - 首轮失败Run `51890365039`对应早期HEAD `52eecac7`，根因为移植时遗留U08函数签名残行；已修复并在最终HEAD重新全量通过。保留失败记录，不把它计为通过。
 - PR #133保持Draft/Open/未合并；独立Review未完成。没有worker schedule、cron、contents:write、Secret配置或真实发送；U08代码未迁入。
+
+
+
+### Latest parent refresh and exact-head receipt｜2026-12-27
+- Parent #124 is refreshed onto main `08dcdddff86c7378efb06348d6df24063eb1ccba`, current parent PR HEAD `1edb7bd9490dbebfcb623f79c8a5a525a24f6096`; this PR is stacked directly on that exact head.
+- Current code/test HEAD `7afd1113fdfb79ce6a650f19a612557426d4b12c`; Pull-request Run `52016804373` / Job `160831643989` SUCCESS, **390 tests / OK**.
+- All providers are mocked; `U27_NOTIFICATIONS_ENABLED=false` and `U27_NOTIFICATIONS_APPROVED=false` in CI. Outbox stays default-off; no real send, Secret, schedule/cron or U08 access.
