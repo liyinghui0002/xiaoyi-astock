@@ -215,3 +215,14 @@ a-stock-quark声称提供申万行业2014/2021分类成员表，但申万行业�
 - 当前HEAD相对该受测HEAD增加了22行覆盖诊断：逐证券列出stock_basic不在all.txt的delist/list状态、退市年份分布、all_without_daily_close与daily_close_without_all计数/样例。当前脚本Blob与受测脚本Blob `531a4f196e08e365ea0d133400d57fde86f5c3cf`不同；当前HEAD没有Push/PR Run。
 - 因此，既有全量归档校验结论保留为旧HEAD已验证证据；新增22行覆盖诊断尚未在当前HEAD执行，不能把旧Run标成当前HEAD精确通过。后续需对当前脚本HEAD重新运行全量探针，或单独用可重复小样本测试覆盖新增诊断逻辑。
 - 既有结论不变：Qlib数据归档完整性已验证；退市证券连续历史覆盖为PARTIAL，Tushare上游数据授权与系统历史PIT为UNKNOWN；不得标记ASOF_READY或接入生产事实/策略回放。
+
+
+## 2026-12-27｜当前Qlib脚本精确HEAD全量复测完成
+
+- 当前代码HEAD：`9b6f9603690ba8ce2a48450ba8d84f7dd4ff0179`；脚本Blob：`3000c4217f31245f9d3b74d96a0b9ecde30d38d1`。本次仅做覆盖诊断集合预计算优化（避免在逐行筛选中重复构建set），并直接导入Counter；不改变数据口径。
+- 精确Push Run `52011819502` / Job `160815734655` SUCCESS。归档883,089,271 bytes，SHA256 `50d6fbb35634eb858f0e665e4811cbcbdcaccfba1d1e0084e8b7227deae17757`；全manifest **71,487/71,487** 文件、2,957,288,869未压缩字节逐项核验通过。
+- 覆盖诊断新增字段已实际输出：stock_basic 5,557行/唯一代码5,557/重复0；其中333条有退市日期或退市状态。all.txt 5,493只证券、5,493个有效区间；st.txt 938只证券、1,241个有效区间；无无效行、无相邻区间重叠。
+- stock_basic有64只不在all.txt，退市年份均为1999—2009，早于归档日线起始2010-01-04；all.txt没有stock_basic之外代码。all.txt中3只缺daily close文件（000787.SZ、000805.SZ、600003.SH）；daily close中无all.txt之外代码。不能将stock_basic总数当作完整可交易历史覆盖。
+- 日线close/factor均5,490只；缺失/孤立factor均0；14,080,289个有限正因子值、401,986个非有限值（保留缺失）、非正值0。PIT data/index配对5,527只；data记录44,572,513、index条目44,551,812，全部内部校验通过。
+- 四只目标股票日线与QTrade OHLC/成交量/成交额样本均匹配；对应PIT财务公告日期过滤均按as_of执行。
+- **状态边界**：本轮已验证归档二进制、manifest、schema/索引和四个目标截面；退市历史覆盖仍PARTIAL，Tushare上游再分发/生产使用权利UNKNOWN，Qlib快照不证明小艺历史时点已采集/消费，系统PIT仍UNKNOWN。不得标记ASOF_READY或接入生产事实/策略回放。
