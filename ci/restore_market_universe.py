@@ -28,6 +28,18 @@ def git_bytes(*args: str) -> bytes:
     ).stdout
 
 
+def _strict_int(value: Any) -> int | None:
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    if isinstance(value, str):
+        raw = value.strip()
+        if raw and raw.lstrip("+-").isdigit():
+            return int(raw)
+    return None
+
+
 def is_complete_market_fact(fact: dict[str, Any]) -> bool:
     if not isinstance(fact, dict):
         return False
@@ -37,12 +49,9 @@ def is_complete_market_fact(fact: dict[str, Any]) -> bool:
     rows = fact.get("payload") or []
     if quality.get("status") != "ok" or not isinstance(rows, list) or not rows:
         return False
-    total = quality.get("market_count_reported")
-    gap = quality.get("reconciliation_gap")
-    try:
-        total = int(total)
-        gap = int(gap)
-    except (TypeError, ValueError):
+    total = _strict_int(quality.get("market_count_reported"))
+    gap = _strict_int(quality.get("reconciliation_gap"))
+    if total is None or gap is None:
         return False
     symbols = []
     for row in rows:
