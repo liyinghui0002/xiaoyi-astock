@@ -2,7 +2,7 @@ import unittest
 from datetime import date, timedelta
 from unittest.mock import patch
 
-from units.u24_weekly_review import U24WeeklyReview
+from units.u24_weekly_review import U24WeeklyReview, _valid_bars, _latest_u26_case_picks
 
 
 def make_bars(count=61, step=1.0, base=100.0):
@@ -21,6 +21,32 @@ class U24WeeklyReviewTests(unittest.TestCase):
 
     def tearDown(self):
         self.unit.store.conn.close()
+
+    def test_u14_fallback_bars_reject_malformed_dates_and_ohlc(self):
+        fact = {
+            "data_date": "2026-01-04",
+            "payload": [
+                {"day": "2026-01-01", "open": 100, "close": 100, "low": 99, "high": 101},
+                {"day": "2026-01-02suffix", "open": 100, "close": 100, "low": 99, "high": 101},
+                {"day": "2026-01-02", "open": 100, "close": 100, "low": 102, "high": 101},
+                {"day": "2026-01-03", "open": 100, "close": 103, "low": 99, "high": 102},
+                {"day": "2026-01-04", "open": float("nan"), "close": 100, "low": 99, "high": 101},
+            ],
+        }
+        rows = _valid_bars(fact)
+        self.assertEqual([row["day"] for row in rows], ["2026-01-01"])
+        self.assertEqual(_valid_bars({**fact, "data_date": "2026-01-04suffix"}), [])
+
+    def test_u26_summary_pick_date_rejects_malformed_suffix(self):
+        history = [{
+            "data_date": "2026-03-02", "published_at": "2026-03-02T16:00:00+08:00",
+            "payload": {"case_summaries": [{
+                "symbol": "sh600000",
+                "evidence": {"case_key": "case-a", "pick_date": "2026-01-01suffix",
+                             "outcomes": {"60": {"status": "complete", "label": "success"}}},
+            }]},
+        }]
+        self.assertEqual(_latest_u26_case_picks(history), [])
 
     def test_consumes_u26_case_ledger_without_recomputing_outcomes(self):
         summary = {
