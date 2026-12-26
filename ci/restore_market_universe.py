@@ -53,7 +53,8 @@ def is_complete_market_fact(fact: dict[str, Any]) -> bool:
             return False
         symbols.append(symbol.strip())
     return (
-        len(set(symbols)) == len(symbols)
+        total > 0
+        and len(set(symbols)) == len(symbols)
         and abs(gap) <= 5
         and abs(len(rows) - total) <= 5
     )
