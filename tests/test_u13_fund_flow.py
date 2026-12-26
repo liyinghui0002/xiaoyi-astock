@@ -68,6 +68,25 @@ class U13FundFlowTests(unittest.TestCase):
         self.assertNotIn("2026-12-25", days)
         self.assertEqual(days[-1], "2026-12-24")
 
+    def test_expected_trading_days_includes_as_of_day_only_after_exchange_close(self):
+        def status(day):
+            return day.weekday() < 5
+        with patch("units.u13_fund_flow.calendar.load_calendar", return_value={"trading_days": []}), \
+             patch("units.u13_fund_flow.calendar.is_trading_day", side_effect=status):
+            before_close = _expected_fund_flow_trading_days(
+                "2024-08-23T14:59:59+08:00", lookback_calendar_days=7)
+            at_close = _expected_fund_flow_trading_days(
+                "2024-08-23T15:00:00+08:00", lookback_calendar_days=7)
+            date_only = _expected_fund_flow_trading_days(
+                "2024-08-23", lookback_calendar_days=7)
+            utc_after_close = _expected_fund_flow_trading_days(
+                "2024-08-23T08:00:00Z", lookback_calendar_days=7)
+        self.assertNotIn("2024-08-23", before_close)
+        self.assertIn("2024-08-23", at_close)
+        self.assertNotIn("2024-08-23", date_only)
+        self.assertEqual(utc_after_close, at_close)
+        self.assertEqual(at_close[-1], "2024-08-23")
+
     def test_expected_trading_days_normalizes_offset_to_shanghai_calendar_date(self):
         def status(day):
             return day.weekday() < 5
@@ -611,6 +630,60 @@ class U13FundFlowTests(unittest.TestCase):
                          ["fund_flow_daily", "fund_flow_rank_intraday"])
         # Missing market_all time must keep the overall unit partial, not block
         # independently timestamped money-flow collection or claim full success.
+        self.assertEqual(result["status"], "partial")
+
+    def test_afterhours_current_completed_day_enters_flow_windows(self):
+        from datetime import datetime, timezone, timedelta
+        market = {
+            "data_date": "2024-08-23",
+            "source_timestamp": "missing",
+            "quality": {"status": "partial", "date_basis": "collection_date_unverified"},
+            "payload": [{
+                "symbol": "sh600000", "name": "样例股票", "amount": 500000000,
+                "turnover": 5.0, "change_pct": 2.0, "price": 10.2,
+            }],
+        }
+        self.unit._own_active_symbols = lambda limit: ["sh600000"]
+        self.unit.params.update({"top_n": 1, "minute_sample": 0, "flow_fetch_limit": 1})
+        provider_rows = []
+        for day, net in (("2024-08-21", 10.0), ("2024-08-22", 20.0), ("2024-08-23", 30.0)):
+            provider_rows.append({
+                "symbol": "sh600000", "data_date": day,
+                "source_available_at": day,
+                "net_amount": net, "turnover_amount": 1000.0,
+                "source": "eastmoney_stock_moneyflow", "vendor": "eastmoney",
+                "amount_unit": "CNY",
+                "flow_definition": "vendor_order_size_classification_estimate",
+            })
+        writes = []
+        def read_fact(kind, mode="normal"):
+            return market if kind == "market_all" else None
+        observed_at = datetime(2024, 8, 23, 18, 0, 4,
+                               tzinfo=timezone(timedelta(hours=8)))
+        with patch("units.u13_fund_flow.facts.read_fact", side_effect=read_fact), \
+             patch("units.u13_fund_flow.facts.write_fact",
+                   side_effect=lambda *a, **k: writes.append((a, k)) or {"kind": a[0]}), \
+             patch("units.u13_fund_flow.trading_phase", return_value="afterhours"), \
+             patch("units.u13_fund_flow.today_str", return_value="2024-08-23"), \
+             patch("units.u13_fund_flow.now_sh", return_value=observed_at), \
+             patch("units.u13_fund_flow._expected_fund_flow_trading_days",
+                   return_value=["2024-08-21", "2024-08-22", "2024-08-23"]), \
+             patch("units.u13_fund_flow.sources.eastmoney_stock_moneyflow",
+                   return_value=provider_rows) as eastmoney, \
+             patch("units.u13_fund_flow.sources.sina_stock_moneyflow_history") as sina_history, \
+             patch("units.u13_fund_flow.sources.sina_moneyflow_rank", return_value=[]), \
+             patch("units.u13_fund_flow.sources.tencent_minute") as minute:
+            result = self.unit.analyze({"params": self.unit.params, "replay": None})
+        eastmoney.assert_called_once_with("sh600000", limit=120, as_of="2024-08-23")
+        sina_history.assert_not_called()
+        minute.assert_not_called()
+        self.assertEqual(result["coverage"]["run_mode"], "same_day_afterhours_no_baseline")
+        self.assertFalse(result["coverage"]["market_fact_current"])
+        item = result["boxes"]["watch"][0]
+        windows = item["evidence"]["fund_flow_windows"]
+        self.assertEqual(windows["windows"]["3"]["status"], "complete")
+        self.assertEqual(windows["windows"]["3"]["net_amount"], 60.0)
+        self.assertEqual(windows["eligible_trading_days"], 3)
         self.assertEqual(result["status"], "partial")
 
     def test_provider_full_timestamp_is_preserved_and_date_only_uses_observed_at(self):

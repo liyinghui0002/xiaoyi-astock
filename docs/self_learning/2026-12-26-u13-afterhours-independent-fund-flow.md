@@ -234,3 +234,23 @@ Eastmoney/Sina个股资金历史端点仅返回交易日期，不能把date-only
 - Run触发HEAD为临时触发提交 `1abf8bbc9e059b531d2591b9c73f6200a4651648`；清理临时触发文件后的最终PR HEAD为 `2d66b80f6c3a6a71e214e060836413ed010a2c21`。回读确认最终HEAD与受测HEAD的 `units/u13_fund_flow_windows.py`、`tests/test_u13_fund_flow_windows.py` 两个Blob完全一致；临时触发文件已删除。
 - PR base已恢复到#128精确HEAD `ea825b690578a8c53806909e95573f68a19086a4`；compare ahead39/behind0，mergeable=true。
 - 状态：沙箱已通过；PR仍Open/未合并；生产环境和真实市场验证未完成。
+
+
+## E-152｜盘后已完成交易日纳入U13资金窗口（2026-12-27）
+
+### 根因
+交易日窗口辅助函数无条件排除 as_of 当日。该规则对盘中截面正确，但PR #130已把缺少供应商发布时间的历史数据标记为系统首次观察时间上界；盘后采集到的当日记录因此已知可用，却仍被expected_trading_days排除，导致3/5/10/20日窗口落后一交易日。
+
+### 最小修复
+- 完整时间戳先统一转换到Asia/Shanghai；仅当本地时间达到15:00收盘，且交易日历明确返回该日为交易日时，才把as_of当日纳入窗口。
+- 盘中、date-only as_of、非交易日及日历UNKNOWN仍不纳入/不猜测；保留人工force_open/force_closed日历语义。
+- 不改变资金来源、单位、评分、排名或生产启用范围。
+
+### 回归覆盖
+- 14:59:59排除、15:00纳入、date-only仍排除、UTC与上海等价盘后时刻结果一致。
+- afterhours无market_all基线场景使用三日资金记录（含当日），验证3日窗口complete且净额为三日之和；整体U13仍partial，不把缺失行情基线升级为success。
+
+### 验证边界
+- 本次代码/测试修改已写入候选分支；精确HEAD CI待执行。
+- 沙箱验证通过前不标记测试完成；PR保持Open/未合并。
+- 生产自然盘后回执、真实供应商可用性和真实股市行为仍待后续验证；不阻塞其他独立沙箱工作。
