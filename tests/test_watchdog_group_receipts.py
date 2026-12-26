@@ -122,7 +122,6 @@ class WatchdogGroupReceiptTests(unittest.TestCase):
                     "u26_learning", "u27_display"}
         base = self.group_receipts("afterhours")
         duplicate_uid = "u27_display"
-        original = next(row for row in base if row["unit_id"] == duplicate_uid)
         failed = {"unit_id": duplicate_uid, "status": "failed", "error": "fixture failure"}
         success = {"unit_id": duplicate_uid, "status": "success", "error": None}
         for pair in ([failed, success], [success, failed]):
