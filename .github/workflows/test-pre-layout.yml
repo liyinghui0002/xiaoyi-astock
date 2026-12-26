@@ -11,9 +11,11 @@ on:
       - gpt/u23-u25-learning-loop-mainline-refresh2-20261226
       - gpt/watchdog-live-smoke-code-only-refresh-20261226
       - gpt/governance-g3-freshness-observer-20261226
+      - gpt/u15-weekend-global-intel-20261226
   pull_request:
     branches:
       - main
+      - gpt/governance-g3-freshness-observer-20261226
       - gpt/doubao-receipt-write-lineage-20261226
     paths:
       - "units/u28_pre_layout.py"
@@ -72,6 +74,10 @@ on:
       - "units/u13_fund_flow.py"
       - "units/u14_market_feed.py"
       - "units/u15_global_review.py"
+      - "tests/test_global_news_feed.py"
+      - "tests/test_u16_prewarm_global_context.py"
+      - "units/u16_prewarm.py"
+      - "units/u27_display.py"
       - "ci/watch_market_calendar.py"
       - "data/calendar/**"
       - "tests/test_weekend_global_collection.py"
