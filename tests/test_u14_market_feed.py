@@ -267,12 +267,6 @@ class TencentQuoteVolumeUnitTests(unittest.TestCase):
         self.assertEqual(rows["sz000001"]["volume"], 2345600)
         self.assertEqual(rows["sh600519"]["volume_source_unit"], "lot_100_shares")
         self.assertEqual(rows["sz000001"]["volume_source_unit"], "lot_100_shares")
-
-
-if __name__ == "__main__":
-    unittest.main()
-
-
     def _run_minimal_analyze(self):
         row = {
             "symbol": "sh600000",
@@ -407,3 +401,7 @@ if __name__ == "__main__":
         self.assertEqual(result["rows"], [])
         self.assertEqual(result["reported_count"], 0)
         self.assertTrue(result["count_consistent"])
+
+
+if __name__ == "__main__":
+    unittest.main()
