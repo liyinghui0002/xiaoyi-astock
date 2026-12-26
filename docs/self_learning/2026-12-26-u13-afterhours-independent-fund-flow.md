@@ -155,3 +155,16 @@ U13个股资金历史由东财日级历史优先、 新浪历史作为回退；�
 PR #128新增的交易日历截止日严格校验属于本PR共享的U13入口。本分支在保留afterhours无基线独立资金历史采集逻辑的同时，同步`_expected_fund_flow_trading_days`：完整ISO日期往返校验；完整ISO日期时间解析；非法后缀/非法日历日期返回UNKNOWN，不再通过前10位切片进入交易日窗口。对应负例已同步至本PR测试。交易日窗口的data_date/expected_trading_days严格校验由父线#128提供，本PR不重复复制窗口聚合模块。
 
 当前仍需保持串行关系：#128先于#130合入；父线更新后以精确HEAD重新compare并跑本PR测试。沙箱通过不代表生产自然盘后行为验证；缺少可信market_all时仍保持partial，不把资金历史当作当前市场排名/价格证据。
+
+
+## 来源可用时间上界修复｜2026-12-26
+
+Eastmoney/Sina个股资金历史端点仅返回交易日期，不能把date-only字段解释为可验证的盘中发布时间。原U13把该日期交给窗口聚合器按当日23:59:59.999999解释，同时`collected_at`记录为盘中/盘后实际抓取时刻；这会导致`collected_at < source_available_at`，同一条已成功抓取的事实永久因时间顺序冲突而被拒绝。
+
+修复后：
+- 若供应商提供可严格解析的完整时间戳，保留其`source_available_at`，并标记provider_full_timestamp。
+- 若只有交易日期/缺失时间，则保留原始值到`provider_reported_available_at`，把`source_available_at`设置为系统首次成功观测时间；`availability_basis=first_observed_by_system_at`，`source_time_quality=observed_at_collection_upper_bound`。
+- 最终`collected_at`与该观测上界使用同一时间，证明数据最迟在成功抓取时已可用；不声称供应商实际发布时间。
+- 历史回放仍按`collected_at <= as_of`过滤，不能把今天补抓的历史数据冒充过去已知。
+
+新增测试验证date-only字段保留、观测时间上界、完整时间戳严格保留与非法日期时间拒绝。此改动不改变供应商估算资金口径，不提升Sina单位为CNY，不改变评分或生产参数。

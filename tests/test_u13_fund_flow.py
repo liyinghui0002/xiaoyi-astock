@@ -183,6 +183,11 @@ class U13FundFlowTests(unittest.TestCase):
         provider.assert_called_once()
         sina_history.assert_not_called()
         self.assertEqual(writes[0][0][0], "fund_flow_daily")
+        persisted = writes[0][0][1]
+        self.assertEqual(persisted[0]["provider_reported_available_at"], "2024-08-22")
+        self.assertEqual(persisted[0]["source_time_quality"], "observed_at_collection_upper_bound")
+        self.assertEqual(persisted[0]["availability_basis"], "first_observed_by_system_at")
+        self.assertEqual(persisted[0]["source_available_at"], persisted[0]["collected_at"])
         self.assertEqual(writes[1][0][0], "fund_flow_rank_intraday")
         self.assertEqual(result["coverage"]["intraday_rank_status"], "ok")
         self.assertEqual(result["boxes"]["watch"][0]["evidence"]["intraday_flow_rank"]["net_amount"], 50)
@@ -579,6 +584,14 @@ class U13FundFlowTests(unittest.TestCase):
         # Missing market_all time must keep the overall unit partial, not block
         # independently timestamped money-flow collection or claim full success.
         self.assertEqual(result["status"], "partial")
+
+    def test_provider_full_timestamp_is_preserved_and_date_only_uses_observed_at(self):
+        from datetime import datetime, timezone, timedelta
+        from units.u13_fund_flow import _has_full_source_datetime
+        self.assertTrue(_has_full_source_datetime("2026-12-25T15:00:00+08:00"))
+        self.assertTrue(_has_full_source_datetime("2026-12-25 15:00:00"))
+        self.assertFalse(_has_full_source_datetime("2026-12-25"))
+        self.assertFalse(_has_full_source_datetime("2026-02-30T15:00:00+08:00"))
 
 
 if __name__ == "__main__":

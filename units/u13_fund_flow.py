@@ -14,6 +14,18 @@ from units.u13_fund_flow_windows import aggregate_fund_flow_windows, invalid_fun
 
 SHANGHAI = ZoneInfo("Asia/Shanghai")
 
+
+def _has_full_source_datetime(value: Any) -> bool:
+    raw = str(value or "").strip()
+    if len(raw) < 19 or raw[10:11] not in ("T", " "):
+        return False
+    try:
+        datetime.fromisoformat(raw.replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    return True
+
+
 def _expected_fund_flow_trading_days(as_of: str, lookback_calendar_days: int = 90) -> list[str] | None:
     """Return completed exchange trading days strictly before the as-of date."""
     raw_as_of = str(as_of or "")
@@ -258,10 +270,23 @@ class U13FundFlow(UnitBase):
                 merged = [record for record in merged
                           if str(record.get("symbol")) != symbol]
                 for record in daily_rows:
+                    observed_at = now_sh().isoformat()
+                    provider_available_at = str(record.get("source_available_at") or "").strip()
+                    has_provider_timestamp = _has_full_source_datetime(provider_available_at)
                     normalized = {
                         **record, "symbol": symbol,
                         "data_date": str(record.get("data_date") or record.get("trade_date") or ""),
-                        "collected_at": now_sh().isoformat(),
+                        "collected_at": observed_at,
+                        "provider_reported_available_at": provider_available_at or None,
+                        "source_available_at": provider_available_at if has_provider_timestamp else observed_at,
+                        "source_time_quality": (
+                            record.get("source_time_quality") or "provider_full_timestamp"
+                            if has_provider_timestamp else "observed_at_collection_upper_bound"
+                        ),
+                        "availability_basis": (
+                            "provider_full_timestamp" if has_provider_timestamp
+                            else "first_observed_by_system_at"
+                        ),
                         "vendor": record.get("vendor") or ("eastmoney" if provider == "eastmoney_stock_moneyflow" else "sina"),
                     }
                     merged.append(normalized)
@@ -273,6 +298,8 @@ class U13FundFlow(UnitBase):
             for record in merged:
                 if record.get("symbol") in flow_fetch_ok:
                     record["collected_at"] = fetched_at
+                    if record.get("availability_basis") == "first_observed_by_system_at":
+                        record["source_available_at"] = fetched_at
             if run_mode in (
                 "live_intraday", "live_intraday_no_baseline",
                 "same_day_afterhours_replay", "same_day_afterhours_no_baseline",
@@ -292,6 +319,7 @@ class U13FundFlow(UnitBase):
                 "source": "eastmoney_with_sina_fallback",
                 "provider_by_symbol": flow_provider_by_symbol,
                 "flow_definition": "provider_specific_main_order_net_estimate",
+                "source_availability_policy": "provider_full_timestamp_else_first_observed_at_collection_upper_bound",
                 "symbols_in_selected_universe": len(all_flow_targets),
                 "symbols_with_history": len(covered_selected),
                 "symbols_uncovered_count": len(uncovered_selected),
