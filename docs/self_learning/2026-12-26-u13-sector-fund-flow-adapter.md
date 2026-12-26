@@ -35,3 +35,19 @@
 4. 个股资金窗口与板块资金窗口分开计算；板块数据时间可用性UNKNOWN时，不纳入历史as-of策略证据，只作为当前/事后观察，直至取得可信source_available_at。
 5. U13每股与板块资金方向、相对强度、持续性分别输出，不合成万能总分；先跑沙箱，再等自然盘后回执。
 
+
+
+## 历史功能对账与接入边界（2026-12-26）
+
+### 五态清单
+- **已验证可复用**：v3.7的申万行业日线只用于5日行业相对收益；v4.4.2的申万一级/二级行业快照提供指数涨跌幅和成交额（活跃度代理）；v4.4.3已有Sina行业/概念即时资金排行及THS行业/概念即时资金排行，并在17:30报告和09:45/10:23精选涨停板块核验中消费。即时功能可迁移复用，但不可当作历史序列。
+- **已实现待接线**：PR #131新增Eastmoney行业/概念日级资金历史适配器，区别于上述即时排行；当前独立分支，不进入main U13生产路径。
+- **已实现待验证**：代码/测试HEAD `744bd3801d63babf2b39a756f21abee164d7640b` Run `51881503921` / Job `160401665974` SUCCESS，249 tests / OK；六项适配器回归通过。真实API连通、全板块覆盖、单位和响应稳定性未验证。
+- **当前缺失**：main U13有个股`fund_flow_daily`和盘中个股资金榜；`core.sources.boards()`仅为Sina板块名单/成分入口；main无板块日级资金事实/轮转采集。
+- **已废弃/被替代**：行业相对收益、申万成交额快照不是资金净流入；即时Sina/THS排行不能替代板块历史日序列。
+
+### 与现有PIT契约的隔离
+PR #131行记录包含`data_date/net_amount/vendor/source/amount_unit/flow_definition/collected_at`，但明确`source_available_at=null`、`source_time_quality=trade_date_only`、`availability_status=unknown`。现有`aggregate_fund_flow_windows`要求可信`source_available_at`，因此这些历史行不能直接用于系统当时已知的PIT窗口，也不能混入个股`fund_flow_daily`。未来接入应使用独立`boards_fund_flow_daily`事实，行业/概念分别标识，和个股窗口独立计算；如做历史重建，必须标注public_history_reconstruction/UNKNOWN，不伪装成当时实时可见。
+
+### 当前决定
+PR #131不是旧版即时板块资金功能的重复实现，但保持Open/未合并、暂停生产接线，等待Owner决定是否以独立板块历史事实接入。当前不继续扩展API调查，不修改评分/权重/阈值/Cron/通知/U08。
