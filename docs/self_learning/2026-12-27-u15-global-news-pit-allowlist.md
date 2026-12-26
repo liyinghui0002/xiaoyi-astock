@@ -6,7 +6,7 @@
 - 每个feed独立失败隔离；保留source_id/status/item_count/future_item_count/unknown_time_item_count/feed_error_type，不输出feed URL或原始错误正文。
 - 新闻条目的pubDate/published/updated必须单独解析并与ReplayContext.as_of或采集时点比较；feed可访问时间不能替代条目发布时间。未来/缺失/非法发布时间隔离，不进入当日global_news。
 - 周末/闭市快照只在交易日状态明确为False时保存；calendar UNKNOWN不能伪装成闭市。下一A股交易日U15重新发布跨日offhours_context。
-- U16只把当日U15记录中、且published_at为带时区完整ISO秒级时间的新闻视为当日新鲜快讯；date-only、无时区、缺秒、compact offset、超精度和非法时间一律不刷新。旧latest不得冒充当日新闻。合法跨日offhours_context保留原始collected_at和历史日期。
+- U16只把当日U15记录中、且published_at为完整秒级时间的新闻（内部pool.write_output的YYYY-MM-DD HH:MM:SS按上海本地时区解释；外部T格式必须带Z/offset）视为当日新鲜快讯；date-only、T格式无时区、缺秒、compact offset、超精度和非法时间一律不刷新。旧latest不得冒充当日新闻。合法跨日offhours_context保留原始collected_at和历史日期。
 - U27对标题、来源、时间和HTTPS链接进行Markdown安全渲染；不自动推断个股买卖影响。
 
 ## 公共池allowlist
