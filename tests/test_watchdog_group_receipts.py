@@ -117,6 +117,19 @@ class WatchdogGroupReceiptTests(unittest.TestCase):
             plan = run_group.catchup_plan(now=now)
         self.assertNotIn("daily", plan)
 
+    def test_afterhours_required_receipts_reject_duplicates_in_both_orders(self):
+        expected = {"u14_market_feed", "u22_close_archive", "u23_daily_review",
+                    "u26_learning", "u27_display"}
+        base = self.group_receipts("afterhours")
+        duplicate_uid = "u27_display"
+        original = next(row for row in base if row["unit_id"] == duplicate_uid)
+        failed = {"unit_id": duplicate_uid, "status": "failed", "error": "fixture failure"}
+        success = {"unit_id": duplicate_uid, "status": "success", "error": None}
+        for pair in ([failed, success], [success, failed]):
+            rows = [row for row in base if row["unit_id"] != duplicate_uid] + list(pair)
+            self.assertIsNone(run_group._unique_required_receipts(rows, expected))
+        self.assertIsNotNone(run_group._unique_required_receipts(base, expected))
+
     def test_afterhours_watchdog_uses_strict_fresh_output_check(self):
         summary = {
             "mode": "normal",
