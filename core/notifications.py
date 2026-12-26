@@ -5,6 +5,7 @@ records every attempt, and never runs Position-T private holdings on a public ru
 """
 from __future__ import annotations
 
+import fcntl
 import hashlib
 import json
 import os
@@ -58,41 +59,33 @@ def _delivery_guard(env: dict[str, str], window_check: Callable[[], bool] | None
 
 
 @contextmanager
-def _worker_lock(directory: Path):
-    """Serialize workers; a lock older than 15 minutes is treated as abandoned."""
-    lock_path = directory / ".worker.lock"
-    fd = None
+def _file_lock(lock_path: Path, *, blocking: bool):
+    """Use a kernel advisory lock; process death releases it without stale-file unlink races."""
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(lock_path, os.O_CREAT | os.O_RDWR, 0o600)
+    acquired = False
     try:
+        flags = fcntl.LOCK_EX | (0 if blocking else fcntl.LOCK_NB)
         try:
-            fd = os.open(lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
-        except FileExistsError:
-            try:
-                stale = time.time() - lock_path.stat().st_mtime > 900
-            except FileNotFoundError:
-                stale = True
-            if stale:
-                try:
-                    lock_path.unlink()
-                except FileNotFoundError:
-                    pass
-                try:
-                    fd = os.open(lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
-                except FileExistsError:
-                    yield False
-                    return
-            else:
-                yield False
-                return
-        os.write(fd, str(time.time()).encode("ascii"))
-        yield True
+            fcntl.flock(fd, flags)
+            acquired = True
+        except BlockingIOError:
+            pass
+        if acquired:
+            os.ftruncate(fd, 0)
+            os.write(fd, f"{os.getpid()} {time.time()} {uuid.uuid4().hex}".encode("ascii"))
+        yield acquired
     finally:
-        if fd is not None:
-            os.close(fd)
-            try:
-                lock_path.unlink()
-            except FileNotFoundError:
-                pass
+        if acquired:
+            fcntl.flock(fd, fcntl.LOCK_UN)
+        os.close(fd)
 
+
+@contextmanager
+def _worker_lock(directory: Path):
+    """Serialize workers with an OS lock; kernel releases it if a worker dies."""
+    with _file_lock(directory / ".worker.lock", blocking=False) as acquired:
+        yield acquired
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
@@ -175,55 +168,58 @@ def enqueue_fresh_events(outputs: dict[str, dict[str, Any]], day: str, root: str
     if not events:
         return {"status": "no_new_events", "event_count": 0}
     outbox = Path(root) / OUTBOX_RELATIVE
-    seen_keys: set[str] = set()
-    if outbox.exists():
-        for existing_path in outbox.glob("*.json"):
-            try:
-                existing = json.loads(existing_path.read_text(encoding="utf-8"))
-                seen_keys.update(str(key) for key in (existing.get("event_keys") or []))
-            except (OSError, json.JSONDecodeError, AttributeError):
-                continue
-    events = [event for event in events if event["key"] not in seen_keys]
-    if not events:
-        return {"status": "already_queued", "event_count": 0}
-    keys = sorted(event["key"] for event in events)
-    message_id = hashlib.sha256("|".join(keys).encode("utf-8")).hexdigest()
-    path = outbox / f"{message_id}.json"
-    if path.exists():
-        return {"status": "already_queued", "message_id": message_id, "event_count": len(events)}
-    priority = "P1" if any(e["priority"] == "P1" for e in events) else "P2"
-    title = f"[{priority}] A股新增候选观察｜{day} {now_label}".strip()
-    lines = [
-        "以下为小艺各独立单元新增的公开研究观察，仅供复核，不构成买卖指令。",
-        "普通业务消息通道：QQ邮箱 → PushPlus → 微信公众号。",
-        "服务商 accepted 只代表接受请求，不等于手机/收件箱实际 delivered。",
-        "",
-    ]
-    for event in events[:30]:
-        label = {"recommend": "推荐箱", "candidate": "候选箱",
-                 "intraday_alert": "盘中异动"}.get(event["box"], event["box"])
-        score = f"｜{event['score']}分" if event.get("score") is not None else ""
-        lines.append(f"- {event['unit_id']}｜{label}｜{event.get('name','')}({event['symbol']}){score}")
-        if event.get("reason"):
-            lines.append(f"  依据：{event['reason']}")
-        lines.append(f"  事实日期：{event.get('source_date') or 'UNKNOWN'}；采集时间：{event.get('source_collected_at') or 'UNKNOWN'}")
-    if len(events) > 30:
-        lines.append(f"- 另有 {len(events) - 30} 条新增事件，详见当日盘中简报。")
-    message = {
-        "schema_version": 1, "message_id": message_id, "day": day, "priority": priority,
-        "title": title, "content": "\n".join(lines), "event_keys": keys,
-        "event_count": len(events), "created_at": _now(), "status": "queued",
-        "next_channel_index": 0, "attempts": [], "final_status": None,
-    }
     outbox.mkdir(parents=True, exist_ok=True)
-    try:
-        fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
-    except FileExistsError:
-        return {"status": "already_queued", "message_id": message_id, "event_count": len(events)}
-    with os.fdopen(fd, "w", encoding="utf-8") as handle:
-        json.dump(message, handle, ensure_ascii=False, indent=2)
-    return {"status": "queued", "message_id": message_id, "event_count": len(events),
-            "outbox_file": str(path.relative_to(Path(root)))}
+    with _file_lock(outbox / ".enqueue.lock", blocking=True) as lock_acquired:
+        if not lock_acquired:
+            return {"status": "busy", "event_count": 0}
+        seen_keys: set[str] = set()
+        if outbox.exists():
+            for existing_path in outbox.glob("*.json"):
+                try:
+                    existing = json.loads(existing_path.read_text(encoding="utf-8"))
+                    seen_keys.update(str(key) for key in (existing.get("event_keys") or []))
+                except (OSError, json.JSONDecodeError, AttributeError):
+                    continue
+        events = [event for event in events if event["key"] not in seen_keys]
+        if not events:
+            return {"status": "already_queued", "event_count": 0}
+        keys = sorted(event["key"] for event in events)
+        message_id = hashlib.sha256("|".join(keys).encode("utf-8")).hexdigest()
+        path = outbox / f"{message_id}.json"
+        if path.exists():
+            return {"status": "already_queued", "message_id": message_id, "event_count": len(events)}
+        priority = "P1" if any(e["priority"] == "P1" for e in events) else "P2"
+        title = f"[{priority}] A股新增候选观察｜{day} {now_label}".strip()
+        lines = [
+            "以下为小艺各独立单元新增的公开研究观察，仅供复核，不构成买卖指令。",
+            "普通业务消息通道：QQ邮箱 → PushPlus → 微信公众号。",
+            "服务商 accepted 只代表接受请求，不等于手机/收件箱实际 delivered。",
+            "",
+        ]
+        for event in events[:30]:
+            label = {"recommend": "推荐箱", "candidate": "候选箱",
+                     "intraday_alert": "盘中异动"}.get(event["box"], event["box"])
+            score = f"｜{event['score']}分" if event.get("score") is not None else ""
+            lines.append(f"- {event['unit_id']}｜{label}｜{event.get('name','')}({event['symbol']}){score}")
+            if event.get("reason"):
+                lines.append(f"  依据：{event['reason']}")
+            lines.append(f"  事实日期：{event.get('source_date') or 'UNKNOWN'}；采集时间：{event.get('source_collected_at') or 'UNKNOWN'}")
+        if len(events) > 30:
+            lines.append(f"- 另有 {len(events) - 30} 条新增事件，详见当日盘中简报。")
+        message = {
+            "schema_version": 1, "message_id": message_id, "day": day, "priority": priority,
+            "title": title, "content": "\n".join(lines), "event_keys": keys,
+            "event_count": len(events), "created_at": _now(), "status": "queued",
+            "next_channel_index": 0, "attempts": [], "final_status": None,
+        }
+        try:
+            fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        except FileExistsError:
+            return {"status": "already_queued", "message_id": message_id, "event_count": len(events)}
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            json.dump(message, handle, ensure_ascii=False, indent=2)
+        return {"status": "queued", "message_id": message_id, "event_count": len(events),
+                "outbox_file": str(path.relative_to(Path(root)))}
 
 
 def _read_json_response(response: Any) -> dict[str, Any]:
