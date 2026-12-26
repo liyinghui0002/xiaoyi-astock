@@ -67,3 +67,10 @@
 - 精确HEAD Push Run `51932727570` / Job `160565203779` SUCCESS。
 - 同一精确HEAD Pull Request Run `51932732846` / Job `160565219933` SUCCESS；回读日志实测 `Ran 326 tests` / `OK`，`test_worker_lock_is_exclusive_across_processes`实际通过。
 - 本次HEAD代码/测试仍为同一并发硬化实现；文档追加是为使最新精确HEAD与CI回执有可追溯落账。当前PR仍Draft/Open/未合并；provider mock，真实通知default-off；真实渠道送达/生产行为未验证。未改Secret、Cron/生产调度、收件范围、策略阈值或U08私有数据。
+
+
+
+### Final parent-sync receipt｜2026-12-27
+- Parent #133 current HEAD `c06a7aac1a0757445763fa2ef43cfd22eccc3592`; this PR is based on that exact head.
+- Code/test HEAD `c32bcef4d7fa65aa7ba80ec18f857f06d44e0733`; Pull-request Run `52017211604` / Job `160832950780` SUCCESS, **393 tests / OK**.
+- Regression tests confirm lock file is not unlinked after release, lock is exclusive across processes, and two workers cannot process the same outbox. Both opt-in flags remain false; providers are mocked. No real notification was sent.
