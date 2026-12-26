@@ -1,24 +1,26 @@
-## 2026-12-27 06:39 Asia/Shanghai｜最新main续接与#157–#159整合回执（本节优先）
+## 2026-12-27｜最新main实时续接与多窗口去重（本节为当前状态入口）
 
-- 当前main HEAD：`1f482d25354b3f2f4ec63398e8535b74f9992d5c`；本节基于本轮实时远端回读，不覆盖下方历史快照。
-- 本轮新确认已合入main：
-  - PR #157 U26案例生命周期/成熟度账本：merge commit `1720417e7ac1bb0082fe2011426783d835971b8d`；功能HEAD `008b9c3d1c4db58dc620cea70f47a48442528a7a`；Run `52018297327` / Job `160836456083` SUCCESS，日志确认424 tests / OK。
-  - PR #158 U23–U25复盘消费者接入U26案例生命周期：merge commit `df1aedc7fee4a4dafd7b6f5714d865b9614ea861`；功能HEAD `1857bc9edf92ebe2bd090085d3afe2b129b1edb3`；Run `52018726609` / Job `160837788140` SUCCESS，日志确认439 tests / OK。
-  - PR #159 U27默认关闭通知outbox与并发安全worker：merge commit即当前main `1f482d25354b3f2f4ec63398e8535b74f9992d5c`；功能HEAD `609d408dec5f605f5caf40987f6c72da8950689c`；Run `52019280837` / Job `160839582124` SUCCESS，日志确认460 tests / OK。所有provider均mock；默认关闭、双opt-in、CLI二次确认、市场窗口检查均保留；未发送真实通知。
-- 替代关系已核验：
-  - #133/#143已关闭且未合并，功能由#159当前main实现替代；不再继续旧分支堆叠。
-  - #137/#140已关闭且未合并，生命周期及复盘消费能力由#157/#158合入；#138已关闭未合并，按superseded历史保留。
-  - #131已关闭未合并，U13板块资金适配器由#155合入；供应商PIT/来源可用时间仍不完整，不接生产评分。
-- 当前开放主候选（均不阻塞其他READY任务）：
-  - #144 U14市场广度/分钟历史：已从旧base刷新到当前main；当前HEAD `d65b74bdb8f8cda42257e0b825ef780e8039ad53`，base=`1f482d25354b3f2f4ec63398e8535b74f9992d5c`，GitHub mergeable=true。刷新后首轮Run `52019877497`暴露3项测试夹具错误（测试方法落在未初始化`self.unit`的类中）；另一独立增量仅补测试fixture初始化，当前HEAD精确PR Run `52020028680` / Job `160841997622` SUCCESS，492 tests / OK，manifest 28 units、0 errors、19 warnings。适配器default-off；分钟交易日期、source_available_at、量额单位及第二同语义源仍UNKNOWN/PARTIAL，不进入ASOF_READY或生产评分。
-  - #145 Qlib全量档案资格研究：已刷新到当前main；HEAD `952b38f77f5f092abfa27638de5e7d9cb0fbafe2`，base=`1f482d25354b3f2f4ec63398e8535b74f9992d5c`。当前HEAD未见新PR/Push Run；脚本Blob `3000c4217f31245f9d3b74d96a0b9ecde30d38d1`与先前全量归档验证Run `52011819502`所测脚本一致，但不把旧Run说成当前PR HEAD全量CI。Tushare授权、系统PIT和退市覆盖仍UNKNOWN/PARTIAL。
-  - #146 BaoStock资格研究：Open/Draft，base为当前main；定向缺口查询Run `51962173445`及停牌形态探针Run `52011613378`有成功回执，但仅证明有限历史样本；数据授权、source_available_at、系统PIT及复权口径仍未闭合，不接生产。
-  - #126小艺全模式启动自检文档：Open、非Draft，HEAD `98835587943ccfb377331634271fe69cde1760c3`，base当前main、ahead4/behind0；Run `52019522231` / Job `160840373580` SUCCESS，460 tests / OK，manifest 28/0/19。仅改AGENTS与自检学习文档，已Ready for review、未合并；文档不是平台自动hook。
-  - #111 15:45 fallback的独有增量是生产Cron触发，已在PR评论中标记需Owner专项批准；不改Cron、不让它阻塞其他READY任务。#60 U28只读SQLite审计器已补精确run_id/mode、watchdog状态/catchup_plan、baseline-ready硬门槛及回归测试；HEAD `864e8b3dd4cf4e1f49e3bd05cad1c2f337832f35`的Audit Run `52021399980` / Job `160846382134` SUCCESS（16谓词测试），Unit-tests Job `160846396321` SUCCESS（502 tests / OK，manifest 28/0/19）。但2026-12-25 runtime artifact的`ready_for_t1=false`：U28成功写入5584行，但baseline_ready_count=0、receipt run_id=UNKNOWN、实际17:17超出10:25–10:45、三个watchdog目标窗口缺失；保持Draft/只读，不接生产。
-- 旧分支与新主线状态分开记录；#144/#145父线刷新仅为分支整合，不代表PR合并。#144新HEAD CI已通过（492/492）；#145当前HEAD未获新PR/Push Run，只有脚本Blob与先前受测Blob一致的范围证据。
-- 生产/真实环境未验证项：自然周末RSS采集、真实供应商资金/分钟数据PIT、完整上市退市/ST/停牌覆盖、自然盘后及盘中回执、真实通知送达。U27真实发送仍未启用。
-- 安全边界：本轮未修改生产Cron、Secret、Runner权限、真实通知开关、策略阈值、U08私有数据或交易行为；未自动合并任何PR。
-- 继续策略：#60代码与审计谓词已通过沙箱CI，但T1运行时未就绪，等待下一个交易日自然采集回执；#111保持生产Cron专项批准阻塞；#126文档待Review。继续并行推进其他READY任务，不等待单一运行时证据。
+- 当前main HEAD：`24ed8d55eb4daf684818823914f8f654d7fe1cf0`；本节按最新远端回读更新，下面旧快照均保留为历史。
+- 已合入main并有精确CI回执：
+  - #157 U26案例生命周期/成熟度账本：merge `1720417e7ac1bb0082fe2011426783d835971b8d`；Run `52018297327` / Job `160836456083` SUCCESS，424 tests / OK。
+  - #158 U23–U25复盘消费者接入U26：merge `df1aedc7fee4a4dafd7b6f5714d865b9614ea861`；Run `52018726609` / Job `160837788140` SUCCESS，439 tests / OK。
+  - #159 U27 default-off通知outbox/race-safe worker：merge `1f482d25354b3f2f4ec63398e8535b74f9992d5c`；Run `52019280837` / Job `160839582124` SUCCESS，460 tests / OK。provider全mock、双opt-in、CLI二次确认和市场窗口限制保留，真实发送关闭。
+  - #160 U14隔离市场广度/分钟历史适配器：merge即当前main `24ed8d55eb4daf684818823914f8f654d7fe1cf0`；功能HEAD `b53a2cdad24deee1cea15bacbb6b07d10ee56fdc`；Run `52020127092` / Job `160842300384` SUCCESS，495 tests / OK，manifest 28 units、0 errors、19 warnings。适配器仍default-off；source_available_at、分钟交易日期/时区、量额单位、第二同语义源及完整证券状态仍UNKNOWN/PARTIAL，不进入ASOF_READY或生产评分。
+- 已替代/关闭的旧候选：
+  - #133/#143 closed且未合并，由#159替代；#137/#140 closed且未合并，由#157/#158替代。
+  - #144 closed且未合并；其U14实现由#160整合合入。旧PR的492-test修复回执保留为历史，当前main验收以#160的495 tests为准。
+  - #131由#155替代；#138 closed未合并。旧分支保留历史，不再重复开发。
+- 当前开放候选（不互相阻塞）：
+  - #126小艺全模式启动自检文档：HEAD `e063586645c11101628014432a86d3478c9ecbbc`，base当前main；差异仅AGENTS.md与启动自检文档，Open/非Draft/Ready for review。Run `52019522231` / Job `160840373580`的460 tests / OK绑定此前HEAD `98835587943ccfb377331634271fe69cde1760c3`；当前HEAD是文档刷新，无新PR Run。仓库入口文档不是平台自动hook。
+  - #145 Qlib全量档案资格研究：已刷新到当前main；HEAD `8b8b86f6bf16f1d3743f5ae8b025789b3dfb03d8`，仍Draft/Open。脚本Blob `3000c4217f31245f9d3b74d96a0b9ecde30d38d1`与先前Run `52011819502`受测脚本一致，但当前HEAD无新PR/Push Run；不宣称当前HEAD完整CI通过。Tushare授权、系统PIT和退市覆盖仍UNKNOWN/PARTIAL。
+  - #146 BaoStock资格研究：已刷新到当前main；HEAD `52d0a7f05d4c0621671b8c7497786e78de439888`，仍Draft/Open。Run `51962173445`与`52011613378`是有限历史样本/停牌形态探针，不等于完整证券状态、数据授权、PIT或复权认证。
+  - #60 U28只读SQLite审计：HEAD `864e8b3dd4cf4e1f49e3bd05cad1c2f337832f35`，base当前main；Audit Run `52021399980` / Job `160846382134` SUCCESS，16谓词测试；Unit-tests Job `160846396321` SUCCESS，502 tests / OK，manifest 28/0/19。真实runtime artifact明确`ready_for_t1=false`：SQLite integrity=ok、U28 normal/success、fact_date=2026-12-25、broad_snapshot_rows_written=5584；但baseline_ready_count=0、broad_path_status=warming_up、receipt run_id=UNKNOWN、实际17:17超出10:25–10:45、10:07/10:27/10:47 watchdog窗口缺失且无prelayout catchup。绿色workflow不等于T1就绪；只读等待下一交易日自然回执。
+  - #111 15:45 afterhours fallback的独有增量是生产Cron触发，已评论需Owner专项批准；本轮不改Cron、不合并，且不阻塞其他READY任务。
+- 跨窗口去重：小艺仓库重复PROGRESS PR #162已closed/unmerged并指向#161；当前#161仅同步PROGRESS/ERRORS。中央云仓另有独立PR #162，涉及两个中央治理看板和claim ledger，不与小艺仓库PR #162混淆。
+- 认领与库存：中央claim ledger主线当前仍无未过期lease；PR #60的短期claim仅写在中央云仓PR #162分支，未合入主线，不能宣称已进入正式ledger。active-task-index仍为`2026-12-25T23:46:40.299Z`旧快照、`inventory_complete=false`，不得把旧计数当作当前完整任务总数。
+- 外部AI：本轮未取得Doubao宿主新鲜heartbeat/accepted/started/terminal receipt，未调用第二模型；外部AI状态UNKNOWN，不阻塞小艺独立READY任务。
+- 生产/真实环境未验证：自然周末RSS、真实市场数据PIT、完整上市退市/ST/停牌覆盖、自然盘后/盘中回执、真实通知送达。未自动合并PR，未改生产Cron、Secret、Runner权限、真实通知开关、策略阈值、U08私有数据或交易行为。
+- 下一步：等待#60下一交易日自然运行补证据；并行推进#126独立Review、#145/#146资格研究及#111审批隔离；任何一个等待项不得冻结其他READY任务。
 
 ## 2026-12-27｜U15全球情报与U13板块资金适配器整合后检查点（本节优先；下方旧快照均为历史）
 

@@ -704,11 +704,11 @@
 
 ## E-150｜U14可选适配器测试夹具未初始化导致精确HEAD CI失败（2026-12-27）
 
-- **现象**：PR #144刷新到当前main后，精确PR Run `52019877497` / Job `160841503982`有3项测试报错，均为`TencentQuoteVolumeUnitTests`中的新增可选适配器测试访问`self.unit`时触发AttributeError。
+- **现象**：PR #144刷新到当前main前，精确PR Run `52019877497` / Job `160841503982`有3项测试报错，均为`TencentQuoteVolumeUnitTests`中的新增可选适配器测试访问`self.unit`时触发AttributeError。
 - **根因**：新增测试方法放在未初始化U14实例的测试类中，测试夹具与方法归属不一致；不是U14生产采集逻辑或数据源接口失败。
-- **恢复**：只补测试fixture初始化，未改生产适配器行为。修复HEAD `d65b74bdb8f8cda42257e0b825ef780e8039ad53`；精确PR Run `52020028680` / Job `160841997622` SUCCESS，日志确认492 tests / OK，manifest 28 units、0 errors、19 warnings。
-- **防复发**：新增/移动测试方法时必须同时检查所属TestCase、setUp/tearDown和共享fixture；每次以实际PR HEAD运行完整测试，并检查具体错误栈，不把测试夹具错误误判为生产代码故障。
-- **状态边界**：测试夹具问题已修复并通过沙箱CI；PR #144仍Draft/Open/未合并。市场广度/分钟适配器继续default-off；source_available_at、分钟交易日期、量额单位及第二同语义源仍UNKNOWN/PARTIAL，不进入ASOF_READY或生产评分。未改生产Cron、Secret、Runner权限、真实通知、策略阈值、U08或交易行为。
+- **恢复**：只补测试fixture初始化，未改生产适配器行为。修复HEAD `d65b74bdb8f8cda42257e0b825ef780e8039ad53`；精确PR Run `52020028680` / Job `160841997622` SUCCESS，492 tests / OK；随后由PR #160以495 tests / OK整合进main。
+- **防复发**：新增/移动测试方法时必须同时检查所属TestCase、setUp/tearDown和共享fixture；每次以实际PR HEAD运行完整测试，并检查具体错误栈。
+- **状态边界**：测试夹具问题已修复并通过沙箱CI；原PR #144 closed/unmerged，功能由#160合入。U14适配器仍default-off；source_available_at、分钟交易日期、量额单位及第二同语义源仍UNKNOWN/PARTIAL，不进入ASOF_READY或生产评分。
 
 
 ## E-151｜U28 T1只读审计成功但运行时证据未达标（2026-12-27）
