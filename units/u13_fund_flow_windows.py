@@ -4,11 +4,24 @@ This is a research helper. It does not alter U13's production ranking or scoring
 """
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Any, Iterable
 
 SHANGHAI = timezone(timedelta(hours=8))
 WINDOWS = (3, 5, 10, 20)
+
+
+def _strict_day(value: Any) -> str | None:
+    """Accept only a real, complete YYYY-MM-DD trading date."""
+    if not isinstance(value, str) or len(value) != 10:
+        return None
+    if value[4] != "-" or value[7] != "-":
+        return None
+    try:
+        parsed = date.fromisoformat(value)
+    except ValueError:
+        return None
+    return parsed.isoformat() if parsed.isoformat() == value else None
 
 
 def _instant(value: Any) -> datetime | None:
@@ -49,12 +62,15 @@ def aggregate_fund_flow_windows(
     rejected = {"future_data_date": 0, "source_not_yet_public": 0,
                 "collected_after_as_of": 0, "missing_timestamps": 0,
                 "invalid_timestamp_order": 0, "invalid_amounts": 0,
-                "missing_provider_contract": 0}
+                "missing_provider_contract": 0, "invalid_data_date": 0}
     for row in records:
-        day = str(row.get("data_date") or "")[:10]
+        day = _strict_day(row.get("data_date"))
         published = _instant(row.get("source_available_at"))
         collected = _instant(row.get("collected_at"))
-        if not day or not published or not collected:
+        if not day:
+            rejected["invalid_data_date"] += 1
+            continue
+        if not published or not collected:
             rejected["missing_timestamps"] += 1
             continue
         if collected < published:
@@ -109,10 +125,13 @@ def aggregate_fund_flow_windows(
     }
     expected_days = None
     if expected_trading_days is not None:
-        expected_days = sorted({
-            str(day)[:10] for day in expected_trading_days
-            if len(str(day)[:10]) == 10 and str(day)[:10] <= cutoff.date().isoformat()
-        })
+        raw_expected_days = list(expected_trading_days)
+        parsed_expected_days = [_strict_day(day) for day in raw_expected_days]
+        if all(parsed_expected_days) and len(set(parsed_expected_days)) == len(parsed_expected_days):
+            expected_days = sorted(
+                day for day in parsed_expected_days
+                if day <= cutoff.date().isoformat()
+            )
     eligible_by_day = {row["data_date"]: row for row in ordered}
     for n in windows:
         if expected_days is None:
