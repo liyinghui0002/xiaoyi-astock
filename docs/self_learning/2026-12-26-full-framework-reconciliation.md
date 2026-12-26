@@ -212,3 +212,11 @@ U01–U07、U09–U12、U15–U22、U28保持独立；优先做真实输入覆�
 刷新策略：以最新父线树为基础，仅叠加子PR独有文件；对于共享文件按语义合并（#139 run_group与Watchdog测试；#124 test-pre-layout路径；#133 U27展示集成；#143 notification锁/测试），不复制父线代码、不另建重复PR。#142保留自己的facts快照不可变变化，#123保留G3/G4观察层变化。
 
 验收边界：所有PR仍Open/未合并；U27通知providers全mock、双重opt-in默认关闭；生产schedule、真实通知送达、生产事实写入与真实行情消费均未验证。没有修改策略、评分阈值、Cron、Secret、Runner权限或U08私有数据。
+
+
+## 2026-12-27｜U13 E-152盘后交易日窗口验收
+
+- #130 E-152将as_of当天纳入窗口限定为：完整时间戳、Asia/Shanghai本地时间>=15:00、交易日历明确is_trading_day=True。盘中/date-only/非交易日/日历UNKNOWN仍不纳入或猜测；分钟行情cutoff保持15:00，缺market_all时overall仍partial。
+- 精确代码/测试HEAD `aa8399a46067e8ce57e1d07759c10cc77b57adb1`，Run `52013283228` / Job `160820400499` SUCCESS，278 tests/OK，manifest 28/0/19；覆盖14:59:59、15:00、date-only和UTC/上海等价时间边界。
+- 临时main-base触发公共Runner后，PR #130已恢复base到#128；当前#128→#130 ahead42/behind0、mergeable=true。当前文档HEAD `63d4887b8fda0df36aa8663ecdb11cf95ccd5e85`只追加学习回执，源码/测试Blob与精确受测HEAD一致。
+- 沙箱通过可继续迭代；生产自然盘后和真实市场数据未验证，不设为当前开发门禁。

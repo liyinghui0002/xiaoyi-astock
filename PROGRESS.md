@@ -1269,3 +1269,11 @@
 - #124的test-pre-layout workflow已合并G3与U15/U16路径；#139的run_group receipt字段在最新#125 schedule/watchdog代码上重新整合；#142/#123保留各自facts与G3独有变化；#133/#143保留通知outbox与flock锁的分层实现。
 - U27真实通知仍双重opt-in默认关闭，全部CI provider mock；无Secret/生产schedule/收件范围变更。事实写入与治理观测均只完成沙箱验证，生产自然运行待验。
 - 其他依赖：#137→#140 ahead8/0；#132→#136由本PR最新提交继续保持双父刷新。#125自身当前HEAD Run PR/Push双事件各290 tests / OK。
+
+
+## 2026-12-27｜U13 E-152盘后交易日窗口验收与PR父线恢复
+
+- PR #130新增E-152：当as_of为完整时间戳、上海本地时间达到15:00收盘且交易日历明确该日为交易日时，才把as_of当日纳入资金窗口；盘中、date-only、非交易日及日历UNKNOWN仍不纳入/不猜测。分钟行情cutoff仍严格15:00，缺market_all时整体状态仍partial。
+- 精确代码/测试HEAD `aa8399a46067e8ce57e1d07759c10cc77b57adb1`：Run `52013283228` / Job `160820400499` SUCCESS，278 tests / OK；manifest 28 units、0 errors、19 warnings。覆盖14:59:59排除、15:00纳入、date-only排除及UTC/上海等价盘后时刻。
+- 为触发公共Runner曾临时将#130 base改为main；验收完成后已恢复base到#128分支`fix/u13-duplicate-flow-history-isolation-final-20261226`。当前#128→#130 ahead42/behind0、mergeable=true，PR只包含U13独有5个文件。
+- 当前PR #130文档同步HEAD `63d4887b8fda0df36aa8663ecdb11cf95ccd5e85`，仅文档变化；业务源码/测试Blob分别为`82b6ab7caa5b6fe57af02efd6dab1f7c84e5f75b`与`16bb606c1bd6706f202bd1cf9a898bbe57021e33`，均由上述精确Run覆盖。生产自然盘后与真实市场数据未验证，不阻塞后续开发。
