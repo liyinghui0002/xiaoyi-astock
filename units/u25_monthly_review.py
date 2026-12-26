@@ -19,7 +19,10 @@ HORIZONS = (3, 5, 10, 20, 60)
 
 
 def _published_boxes(payload: dict[str, Any]) -> dict[str, list]:
-    return payload.get("public_boxes") or payload
+    if not isinstance(payload, dict):
+        return {}
+    boxes = payload.get("public_boxes") or payload
+    return boxes if isinstance(boxes, dict) else {}
 
 
 class U25MonthlyReview(UnitBase):
@@ -41,6 +44,8 @@ class U25MonthlyReview(UnitBase):
 
         for uid in SOURCE_UNITS:
             for record in pool.read_output_history(uid, mode=self.mode):
+                if not isinstance(record, dict):
+                    continue
                 day = str(record.get("data_date") or "")[:10]
                 month = day[:7]
                 if not month:
@@ -56,12 +61,21 @@ class U25MonthlyReview(UnitBase):
                         box_counter[f"{month}:{uid}:{box}"] += len(boxes.get(box) or [])
 
         for record in pool.read_output_history("u19_double_check", mode=self.mode):
+            if not isinstance(record, dict):
+                continue
             day = str(record.get("data_date") or "")[:10]
             month = day[:7]
-            payload = record.get("payload") or {}
+            payload = record.get("payload")
+            if not month or not isinstance(payload, dict):
+                continue
             timestamp = str(record.get("published_at") or "")
             for box, verdict in (("confirmed", "confirmed"), ("doubted", "doubted")):
-                for item in payload.get(box) or []:
+                items = payload.get(box)
+                if not isinstance(items, list):
+                    continue
+                for item in items:
+                    if not isinstance(item, dict):
+                        continue
                     symbol = item.get("symbol")
                     if not symbol:
                         continue
@@ -72,11 +86,20 @@ class U25MonthlyReview(UnitBase):
         # U24按case_key去重，保留最后一次发布的成熟/待成熟结果摘要。
         latest_cases: dict[str, tuple[str, dict[str, Any]]] = {}
         for record in pool.read_output_history("u24_weekly_review", mode=self.mode):
+            if not isinstance(record, dict):
+                continue
             published_at = str(record.get("published_at") or "")
-            payload = record.get("payload") or {}
-            for case in payload.get("case_summaries") or []:
+            payload = record.get("payload")
+            if not isinstance(payload, dict):
+                continue
+            summaries = payload.get("case_summaries")
+            if not isinstance(summaries, list):
+                continue
+            for case in summaries:
+                if not isinstance(case, dict):
+                    continue
                 key = case.get("key") or case.get("case_key")
-                if not key:
+                if not isinstance(key, str) or not key.strip():
                     continue
                 old = latest_cases.get(key)
                 try:
@@ -94,11 +117,16 @@ class U25MonthlyReview(UnitBase):
         # review-only candidates; it does not rebuild or approve strategy changes.
         latest_learning_candidates: dict[str, tuple[str, dict[str, Any]]] = {}
         for record in pool.read_output_history("u26_learning", mode=self.mode):
+            if not isinstance(record, dict):
+                continue
             published_at = str(record.get("published_at") or "")
-            payload = record.get("payload") or {}
+            payload = record.get("payload")
             if not isinstance(payload, dict):
                 continue
-            for candidate in payload.get("learning_candidates") or []:
+            candidates = payload.get("learning_candidates")
+            if not isinstance(candidates, list):
+                continue
+            for candidate in candidates:
                 if not isinstance(candidate, dict):
                     continue
                 candidate_id = candidate.get("candidate_id")
@@ -146,8 +174,11 @@ class U25MonthlyReview(UnitBase):
             elif case.get("case_status") == "insufficient":
                 insufficient_case_count += 1
             for horizon in HORIZONS:
-                outcome = (case.get("outcomes") or {}).get(str(horizon)) or {}
-                if outcome.get("status") != "complete":
+                outcomes = case.get("outcomes")
+                if not isinstance(outcomes, dict):
+                    continue
+                outcome = outcomes.get(str(horizon))
+                if not isinstance(outcome, dict) or outcome.get("status") != "complete":
                     continue
                 key = (month, unit, version)
                 bucket = performance.setdefault(key, {})
