@@ -1,3 +1,25 @@
+## 2026-12-27 06:39 Asia/Shanghai｜最新main续接与#157–#159整合回执（本节优先）
+
+- 当前main HEAD：`1f482d25354b3f2f4ec63398e8535b74f9992d5c`；本节基于本轮实时远端回读，不覆盖下方历史快照。
+- 本轮新确认已合入main：
+  - PR #157 U26案例生命周期/成熟度账本：merge commit `1720417e7ac1bb0082fe2011426783d835971b8d`；功能HEAD `008b9c3d1c4db58dc620cea70f47a48442528a7a`；Run `52018297327` / Job `160836456083` SUCCESS，日志确认424 tests / OK。
+  - PR #158 U23–U25复盘消费者接入U26案例生命周期：merge commit `df1aedc7fee4a4dafd7b6f5714d865b9614ea861`；功能HEAD `1857bc9edf92ebe2bd090085d3afe2b129b1edb3`；Run `52018726609` / Job `160837788140` SUCCESS，日志确认439 tests / OK。
+  - PR #159 U27默认关闭通知outbox与并发安全worker：merge commit即当前main `1f482d25354b3f2f4ec63398e8535b74f9992d5c`；功能HEAD `609d408dec5f605f5caf40987f6c72da8950689c`；Run `52019280837` / Job `160839582124` SUCCESS，日志确认460 tests / OK。所有provider均mock；默认关闭、双opt-in、CLI二次确认、市场窗口检查均保留；未发送真实通知。
+- 替代关系已核验：
+  - #133/#143已关闭且未合并，功能由#159当前main实现替代；不再继续旧分支堆叠。
+  - #137/#140已关闭且未合并，生命周期及复盘消费能力由#157/#158合入；#138已关闭未合并，按superseded历史保留。
+  - #131已关闭未合并，U13板块资金适配器由#155合入；供应商PIT/来源可用时间仍不完整，不接生产评分。
+- 当前开放主候选（均不阻塞其他READY任务）：
+  - #144 U14市场广度/分钟历史：已从旧base刷新到当前main；HEAD `2ea20efb48fe068c2cc3cd5d3e4238ee548dcac9`，base=`1f482d25354b3f2f4ec63398e8535b74f9992d5c`，GitHub mergeable=true；精确PR Run `52019877497`仍在运行，尚未宣称测试通过。适配器default-off；分钟交易日期、source_available_at、量额单位及第二同语义源仍UNKNOWN/PARTIAL，不进入ASOF_READY或生产评分。
+  - #145 Qlib全量档案资格研究：已刷新到当前main；HEAD `952b38f77f5f092abfa27638de5e7d9cb0fbafe2`，base=`1f482d25354b3f2f4ec63398e8535b74f9992d5c`。当前HEAD未见新PR/Push Run；脚本Blob `3000c4217f31245f9d3b74d96a0b9ecde30d38d1`与先前全量归档验证Run `52011819502`所测脚本一致，但不把旧Run说成当前PR HEAD全量CI。Tushare授权、系统PIT和退市覆盖仍UNKNOWN/PARTIAL。
+  - #146 BaoStock资格研究：Open/Draft，base为当前main；定向缺口查询Run `51962173445`及停牌形态探针Run `52011613378`有成功回执，但仅证明有限历史样本；数据授权、source_available_at、系统PIT及复权口径仍未闭合，不接生产。
+  - #126小艺全模式启动自检文档：Open/Draft，责任文件仅AGENTS与自检学习文档；无代码测试要求，不等于平台自动hook。
+  - #111 15:45 fallback与#149 Watchdog契约需去重；#60 U28只读SQLite审计工具需审查只读边界和等价实现。两者保持非阻塞，不重复增加生产调度。
+- 旧分支与新主线状态分开记录；#144/#145父线刷新仅为分支整合，不代表PR合并。#144新HEAD CI待回执，#145当前HEAD未获新Run。
+- 生产/真实环境未验证项：自然周末RSS采集、真实供应商资金/分钟数据PIT、完整上市退市/ST/停牌覆盖、自然盘后及盘中回执、真实通知送达。U27真实发送仍未启用。
+- 安全边界：本轮未修改生产Cron、Secret、Runner权限、真实通知开关、策略阈值、U08私有数据或交易行为；未自动合并任何PR。
+- 继续策略：等待仅隔离对应PR验收；并行推进#126文档审查、#111/#60去重审计及#61 P0任务拆分；不因单个CI或来源资格UNKNOWN冻结其余READY工作。
+
 ## 2026-12-27｜U15全球情报与U13板块资金适配器整合后检查点（本节优先；下方旧快照均为历史）
 
 - 当前main：`b11a4c7188ea8bb98c7c8cc6d720822bffa6e1a2`。
