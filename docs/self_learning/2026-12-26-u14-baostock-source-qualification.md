@@ -1,0 +1,64 @@
+# U14 B4 BaoStock来源资格审查｜2026-12-26
+
+## 范围
+
+只验证BaoStock公开API是否具备证券主数据、历史证券池、ST/停牌日状态、日线OHLCV和复权因子能力。此研究探针不写入小艺生产事实、不接评分、不保存/分发完整行情档案。
+
+## API能力与官方说明
+
+- `query_stock_basic()`：证券代码/名称、IPO日期、退市日期、证券类型、上市状态。
+- `query_all_stock(day)`：指定历史交易日证券池与tradeStatus；包含A股和指数。
+- `query_daily_history_k_AStock(date)`：指定日全A股日线，字段含OHLC、前收、成交量/额、adjustflag、tradestatus、isST等。
+- `query_adjust_factor(code,start_date,end_date)`：证券历史复权因子；另有按日复权因子接口。
+- 官方说明停牌日的日线OHLC等于前收、成交量和成交额为0、换手率为空；复权使用BaoStock涨跌幅复权法，与同花顺/通达信口径可能不同。
+
+参考：
+- API文档：`https://www.baostock.com/mainContent?file=pythonAPI.md`
+- A股K线字段与复权说明：`https://www.baostock.com/mainContent?file=stockKData.md`
+- 本地数据与每日增量/复权因子示例：`https://www.baostock.com/mainContent?file=localdatafactorInfo.md`
+- PyPI BaoStock 0.9.4：`https://pypi.org/project/baostock/`
+- BaoStock免责声明：`https://www.baostock.com/disclaimer`
+
+## 实测回执
+
+- BaoStock客户端版本：0.9.4；PyPI包标注BSD License，但该许可只针对客户端包，不自动授予底层行情数据的再分发/商业使用权。
+- Run `51956471753`：基础证券主数据和四只目标股票历史行情/复权因子探针SUCCESS。
+- Run `51957212873` / Job `160642146724`：退市、ST与停牌样本探针SUCCESS。
+- 样本规范化payload SHA256：`5fbfda3e5ad52880b0ed5449623c658edcf6a103b699860512812b0b44c8c550`。这是本次API样本报告摘要的hash，不是全量行情数据集hash。
+
+### 证券主数据/退市
+
+- `query_stock_basic`返回9,088条证券记录，其中股票类型5,570条；具有退市日期或退市状态345条。
+- 退市样本：`sh.600003`（ST东北高），IPO `1999-08-10`，outDate `2010-02-26`；退市前最近交易日 `2010-02-25`仍出现在历史证券池。
+
+### ST/停牌历史样本
+
+- 对退市样本向前365个自然日查询到245条日线记录。
+- 245/245条记录 `isST=1`。
+- 233/245条记录 `tradestatus=0`；样本行同时显示成交量/额为0，价格等于前收。
+- 退市样本复权因子事件7条，均通过正数/有限值校验。
+
+### 与QTrade四只目标样本对账
+
+| BaoStock code | 日期 | OHLC/成交量/成交额 |
+|---|---|---|
+| sh.600611 | 2024-07-16 | 与QTrade逐项精确一致 |
+| sz.002261 | 2024-08-23 | 与QTrade逐项精确一致 |
+| sh.600839 | 2024-08-19 | 与QTrade逐项精确一致 |
+| sz.000158 | 2026-09-16 | 与QTrade逐项精确一致 |
+
+四只目标均在对应历史证券池中；单股adjust_factor事件数分别14、9、12、5，抽样因子均为有限正值。
+
+## 最新全市场探针
+
+代码HEAD `4c28abeeb95cf1470e9c4405e235dad454326aac`已增加`query_daily_history_k_AStock(date)`与`query_daily_adjust_factor(date)`全市场样本：统计每日A股总量、ST数量、停牌数量、状态异常行、停牌OHLC/量额形态与当日复权事件。Run `51958421020`排队中，结果尚未验收。
+
+## 接受边界
+
+- 当前已验证：客户端API可访问；四只目标样本双源一致；一个退市ST样本有历史ST/停牌日记录；复权因子可返回且样本数值有效。
+- 尚未验证：全历史全市场覆盖率、全部退市证券连续历史、所有交易日状态完整性、全市场复权因子历史完整性、与Qlib/QTrade因子口径全量一致。
+- source_available_at/供应商发布时间未提供；历史API回查不能证明小艺在历史as-of当时已采集/消费，不能认证系统PIT。
+- PyPI包BSD许可不等于行情数据许可。BaoStock免责声明未明确授予底层行情数据的再分发/商业使用权；在获得明确数据授权前，仅限隔离研究/内部验证，不接生产、不公开分发原始数据。
+- BaoStock复权采用涨跌幅复权法，与同花顺/通达信可能不同；需单独定义复权基准与转换验证，不可混用因子。
+
+当前候选状态：`API_SAMPLE_VERIFIED`、`TARGET_SAMPLE_RECONCILED`、`DELISTED_ST_SAMPLE_VERIFIED`；全市场状态/复权快照待运行；数据授权与系统PIT为`UNKNOWN`。不标记`ASOF_READY`。
