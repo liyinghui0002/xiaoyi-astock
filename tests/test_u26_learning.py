@@ -99,7 +99,7 @@ class U26LearningTests(unittest.TestCase):
                     "market_kline_daily_sh000001": index_fact}.get(kind)
         with patch("units.u26_learning.pool.read_output_history", side_effect=read_history):
             with patch("units.u26_learning.facts.read_fact", side_effect=read_fact):
-                self.unit.analyze({"params": self.unit.params})
+                result = self.unit.analyze({"params": self.unit.params})
         case = json.loads(self.path.read_text(encoding="utf-8").splitlines()[-1])
         self.assertEqual(list(case["outcomes"]), [str(h) for h in HORIZONS])
         self.assertEqual(case["outcomes"]["3"]["ret_pct"], 3.0)
@@ -152,7 +152,7 @@ class U26LearningTests(unittest.TestCase):
 
     def test_load_latest_cases_skips_valid_non_object_jsonl_records(self):
         self.path.write_text(
-            '[1]\\n"scalar"\\nnull\\n{"key":"valid","schema_version":2}\\n',
+            '[1]\n"scalar"\nnull\n{"key":"valid","schema_version":2}\n',
             encoding="utf-8",
         )
         latest = _load_latest_cases(self.path)
@@ -257,7 +257,7 @@ class U26LearningTests(unittest.TestCase):
             "evidence_snapshot": "corrupt-legacy-value", "revision": 1,
             "created_at": "2026-01-01T16:00:00+08:00", "outcomes": {},
         }
-        self.path.write_text(json.dumps(existing) + "\\n", encoding="utf-8")
+        self.path.write_text(json.dumps(existing) + "\n", encoding="utf-8")
         stock_bars = bars(count=61)
         stock_fact = {
             "kind": "market_kline_daily_sh600000", "data_date": stock_bars[-1]["day"],
