@@ -69,6 +69,37 @@ class U14MarketFeedTests(unittest.TestCase):
         self.assertEqual([row["day"] for row in per_symbol[1]], ["2024-08-22"])
         self.assertEqual(per_symbol[1][0]["knowledge_mode"], "public_history_reconstruction")
 
+    def test_time_only_ticktime_is_diagnosed_without_fabricating_source_date(self):
+        row = {
+            "symbol": "sh600000", "code": "600000", "name": "样例股票",
+            "price": 10.2, "prev_close": 10.0, "change_pct": 2.0,
+            "open": 10.0, "high": 10.3, "low": 9.9, "volume": 1000,
+            "amount": 100000000, "turnover": 5.0, "mktcap": 1000000,
+            "nmc": 500000, "pe": 20, "pb": 2,
+            "ticktime": "15:00:00", "source": "sina_rank",
+        }
+        writes = []
+        def write_fact(kind, payload, **kwargs):
+            writes.append((kind, payload, kwargs))
+            return f"ref:{kind}"
+
+        self.unit._collect_history = lambda *args: {"status": "ok"}
+        with patch("units.u14_market_feed.today_str", return_value="2026-12-23"), \
+             patch("units.u14_market_feed.facts.read_fact", return_value=None), \
+             patch("units.u14_market_feed.sources.market_page", side_effect=[[row], [], []]), \
+             patch("units.u14_market_feed.sources.market_count", return_value=1), \
+             patch("units.u14_market_feed.sources.sina_quotes", return_value={}), \
+             patch("units.u14_market_feed.sources.boards", return_value=[]), \
+             patch("units.u14_market_feed.facts.write_fact", side_effect=write_fact):
+            self.unit.analyze({"params": self.unit.params})
+
+        market_write = next(x for x in writes if x[0] == "market_all")
+        quality = market_write[2]["quality"]
+        self.assertEqual(market_write[2]["source_timestamp"], "missing")
+        self.assertEqual(quality["date_basis"], "collection_date_unverified")
+        self.assertEqual(quality["ticktime_format_counts"]["time_only"], 1)
+        self.assertEqual(quality["ticktime_examples"]["time_only"], ["15:00:00"])
+
     def test_source_date_is_used_and_failed_board_is_written_as_failed_fact(self):
         row = {
             "symbol": "sh600000", "code": "600000", "name": "样例股票",
@@ -108,6 +139,9 @@ class U14MarketFeedTests(unittest.TestCase):
         market_write = next(x for x in writes if x[0] == "market_all")
         self.assertEqual(market_write[2]["data_date"], "2024-08-23")
         self.assertEqual(market_write[2]["source_timestamp"], "2024-08-23 15:00:00")
+        self.assertEqual(market_write[2]["quality"]["ticktime_format_counts"]["full_datetime"], 1)
+        self.assertEqual(market_write[2]["quality"]["ticktime_examples"]["full_datetime"],
+                         ["2024-08-23 15:00:00"])
         concept_write = next(x for x in writes if x[0] == "boards_concept")
         self.assertEqual(concept_write[1], [])
         self.assertEqual(concept_write[2]["quality"]["status"], "failed")
