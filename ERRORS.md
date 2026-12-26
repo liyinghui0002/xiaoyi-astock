@@ -624,3 +624,9 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - **修复**：分类函数对None单独处理后再转字符串；样例路径先生成raw_text，再对raw_text判空、截断和留存。原始非字符串值归类为other或按字符串形态归类，但不参与source_timestamp推断。
 - **回归测试**：新增整数ticktime=150000，验证U14不中断、source_timestamp仍missing、格式计数other=1且样例为字符串150000。当前记录为代码已修改、CI待验证。
 - **防复发**：供应商原始字段一律视为Any；分类、长度判断、样例截断必须基于同一规范化文本，不能对未知类型直接调用字符串方法。
+
+
+### E-139精确HEAD验证补充（2026-12-26）
+- 精确PR HEAD `67741d4d71b03681f5f74372b6808f5f2e476c03` Run `51884967626` / Job `160412892730` SUCCESS。
+- 日志确认`test_non_string_ticktime_is_diagnosed_without_crashing`与`test_time_only_ticktime_is_diagnosed_without_fabricating_source_date`实际通过；全套245 tests / OK；manifest 28 units、0 errors、19 warnings；artifact已上传。
+- GPT独立COMMENT Review `6513409078`已提交；本次审查未发现阻断项。PR仍Open / 未合并，生产/真实行情源尚未验证。
