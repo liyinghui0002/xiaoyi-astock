@@ -12,6 +12,7 @@ import json
 import os
 import sys
 import traceback
+from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -298,8 +299,8 @@ def _group_observation_complete(summary: dict, group: str) -> bool:
     return True
 
 
-def _market_feed_observation_complete(summary: dict, today: str) -> bool:
-    """Only reuse a same-day U14 receipt with a verified source timestamp."""
+def _market_feed_observation_complete(summary: dict, today: str, now: datetime | None = None) -> bool:
+    """Only reuse a same-day U14 receipt with a valid, non-future source timestamp."""
     if not isinstance(summary, dict) or summary.get("mode") != "normal":
         return False
     if not str(summary.get("started_at", "")).startswith(today):
@@ -322,14 +323,29 @@ def _market_feed_observation_complete(summary: dict, today: str) -> bool:
         symbols = int(market.get("symbols") or 0)
     except (TypeError, ValueError):
         return False
-    source_timestamp = str(market.get("source_timestamp") or "")
-    source_date = source_timestamp[:10] if len(source_timestamp) >= 10 else ""
+    source_timestamp = str(market.get("source_timestamp") or "").strip()
+    if source_timestamp in ("", "missing", "unknown") or len(source_timestamp) < 19:
+        return False
+    current = now or now_sh()
+    if not isinstance(current, datetime) or current.tzinfo is None:
+        return False
+    try:
+        source_dt = datetime.fromisoformat(source_timestamp.replace("Z", "+00:00"))
+        # U14 providers may emit a full local market datetime without an offset;
+        # interpret that documented exchange-local value in Asia/Shanghai.
+        if source_dt.tzinfo is None:
+            source_dt = source_dt.replace(tzinfo=current.tzinfo)
+        else:
+            source_dt = source_dt.astimezone(current.tzinfo)
+    except (TypeError, ValueError):
+        return False
+    source_date = source_dt.date().isoformat()
     return (
         coverage.get("data_date") == today
         and market.get("status") == "ok"
         and market.get("date_basis") == "source_timestamp"
         and source_date == today
-        and source_timestamp not in ("", "missing", "unknown")
+        and source_dt <= current
         and symbols > 0
     )
 
