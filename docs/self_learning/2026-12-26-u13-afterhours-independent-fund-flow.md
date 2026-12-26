@@ -168,3 +168,11 @@ Eastmoney/Sina个股资金历史端点仅返回交易日期，不能把date-only
 - 历史回放仍按`collected_at <= as_of`过滤，不能把今天补抓的历史数据冒充过去已知。
 
 新增测试验证date-only字段保留、观测时间上界、完整时间戳严格保留与非法日期时间拒绝。此改动不改变供应商估算资金口径，不提升Sina单位为CNY，不改变评分或生产参数。
+
+
+## A3连续性指标与数值门禁｜2026-12-26
+
+- 3/5/10/20日窗口必须由本地交易日历提供expected_trading_days；缺日返回`insufficient_data`，日历未知返回`calendar_unavailable`，不再仅取最后N条记录凑窗口。
+- 新增positive/negative/flat日比例、最长连续净流入/净流出天数、尾部连续天数、按交易日排序的每日方向序列，以及与窗口净方向一致的尾部连续天数。
+- net_amount拒绝bool、NaN和±Inf；turnover_amount对bool/非有限/非正数保留UNKNOWN并计数，不污染净流入窗口。
+- 最新源HEAD `ea23ffc2cd94742b900ebe38dee053288427d483`；公共Runner精确HEAD Run `51961035055`排队中，完成后补全测试回执。
