@@ -153,7 +153,7 @@ def _afterhours_observation_complete(summary: dict, today: str) -> bool:
     raw_receipts = summary.get("receipts")
     if not isinstance(raw_receipts, list):
         return False
-    required_units = {producer, flow_producer, *required}
+    required_units = {producer, *required}
     receipts = _unique_required_receipts(raw_receipts, required_units)
     if receipts is None:
         return False
@@ -198,8 +198,6 @@ def _afterhours_observation_complete(summary: dict, today: str) -> bool:
         if symbols <= 0 or pages_fail > 0 or quality.get("market_count_status") not in ("ok", None):
             return False
 
-    if not _fund_flow_feed_receipt_complete(receipts.get(flow_producer), today):
-        return False
 
     for uid in required:
         receipt = receipts.get(uid)
@@ -432,6 +430,7 @@ def watchdog_unit_order(
     uids = list(dict.fromkeys(uid for group in plans for uid in GROUPS.get(group, [])))
     uids = [uid for uid in uids if uid not in PRIVATE_NEVER_CI]
     needs_market_facts = bool({"intraday", "daily", "close", "afterhours", "prelayout"} & set(plans))
+    # U13 may be attempted for brief enrichment; afterhours delivery does not depend on its success.
     needs_flow_facts = bool({"intraday", "daily", "close", "afterhours"} & set(plans))
     summaries = prior_summaries or []
     latest_market_attempt = _latest_unit_attempt_summary(summaries, "u14_market_feed")

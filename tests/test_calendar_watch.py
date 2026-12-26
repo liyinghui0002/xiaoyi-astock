@@ -1,4 +1,10 @@
+import contextlib
+import io
+import runpy
 import unittest
+from pathlib import Path
+from unittest.mock import patch
+from urllib.error import URLError
 
 from ci.watch_market_calendar import parse_relevant_links
 
@@ -14,6 +20,17 @@ class TestCalendarAnnouncementWatch(unittest.TestCase):
         self.assertEqual(len(rows), 2)
         self.assertEqual(rows[0]["url"], "https://www.szse.cn/notice/holiday.html")
         self.assertIn("临时停市", rows[1]["title"])
+
+
+    def test_direct_script_entrypoint_bootstraps_project_root(self):
+        repo_root = Path(__file__).resolve().parents[1]
+        script = repo_root / "ci" / "watch_market_calendar.py"
+        # Simulate unavailable official sites: network failures are isolated per source,
+        # while direct script startup must still import core successfully.
+        with patch("urllib.request.urlopen", side_effect=URLError("offline")), \
+             contextlib.redirect_stdout(io.StringIO()):
+            namespace = runpy.run_path(str(script), run_name="__main__")
+        self.assertTrue(callable(namespace["run_watch"]))
 
     def test_deduplicates_urls(self):
         html = """

@@ -175,6 +175,17 @@ class AfterhoursCompletionQualityTests(unittest.TestCase):
             with patch("ci.run_group.ROOT", root):
                 self.assertFalse(_afterhours_observation_complete(summary, TODAY))
 
+    def test_missing_u13_receipt_does_not_block_delivered_outputs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            summary = self._fixture(root, stale_label="true")
+            summary["receipts"] = [
+                receipt for receipt in summary["receipts"]
+                if receipt["unit_id"] != "u13_fund_flow"
+            ]
+            with patch("ci.run_group.ROOT", root):
+                self.assertTrue(_afterhours_observation_complete(summary, TODAY))
+
 
 if __name__ == "__main__":
     unittest.main()

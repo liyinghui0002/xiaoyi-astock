@@ -192,16 +192,21 @@ def _safe_timestamp(value: Any) -> str:
         return "UNKNOWN"
     # A date-only value is valid data_date, but never a precise timestamp.
     # Validate the complete datetime; a valid YYYY-MM-DD prefix is insufficient.
-    if len(raw) > 10 and raw[10] in ("T", " "):
-        try:
-            datetime.fromisoformat(raw.replace("Z", "+00:00"))
-            if _iso_day(raw) is not None:
-                return raw
-        except ValueError:
-            pass
     if re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,6})?)?", raw):
         return "time_only"
-    return "UNKNOWN"
+    # Match the producer contract in core.facts: full extended ISO date+clock,
+    # with seconds required; reject reduced precision and compact offsets.
+    if not re.fullmatch(
+        r"\d{4}-\d{2}-\d{2}[T ](?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d"
+        r"(?:\.\d{1,6})?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)?",
+        raw,
+    ):
+        return "UNKNOWN"
+    try:
+        datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        return raw
+    except ValueError:
+        return "UNKNOWN"
 
 
 def _freshness_status(data_date: Any, reference_date: str) -> str:
