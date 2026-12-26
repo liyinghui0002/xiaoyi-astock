@@ -205,3 +205,14 @@ Eastmoney/Sina个股资金历史端点仅返回交易日期，不能把date-only
 - 公共PR Run `52009532692` / Job `160808400295` SUCCESS，**275 tests / OK**；日志明确确认两条未来供应商时间负例通过；manifest 28 units、0 errors、19 warnings；artifact `17935997676`。
 - Run对应PR HEAD `95f9ec414ff8669c168da9c23901bdcfbb21022c`；最终PR HEAD `8b4ae6c790645fc1b3f68ed83e9e8a1a218ea802`只删除临时触发文档，U13源文件/测试未变化。base已恢复为#128精确HEAD `ea825b690578a8c53806909e95573f68a19086a4`；临时文件不在最终PR diff。
 - 仅使用公开仓库自身公共GitHub-hosted runner，无私仓Actions消耗；未改main workflow、生产Cron、Secret、Runner权限、策略、真实通知或U08。PR仍Open/未合并。
+
+
+## 2026-12-27｜E-150最终PR HEAD与受测Blob一致性更正
+
+- 当前PR #130 HEAD：`185569de45e2ef3941d62131ddbe193429bd18da`。本次审计发现它在E-150精确测试之后新增了自学习文档回执；当前HEAD与受测代码/测试HEAD `0e17728ceef698bf087dd0da569cac6f4f4e85e3` 的四个业务源码/测试Blob逐一相同：
+  - `units/u13_fund_flow.py`：`12d769c72dc98cce9b4e59e5e899ace8de9207aa`
+  - `tests/test_u13_fund_flow.py`：`87ab1504367d5bbb75f00d03bd307de85cdd7f6d`
+  - `tests/test_u13_fund_flow_windows.py`：`d9858512e2e520d2322cf37523b4230abd79336a`
+  - `units/u13_fund_flow_windows.py`：`4515da8588c48858b89abb0fe9289769002bc4fa`
+- 公共Runner Run `52009532692` / Job `160808400295` SUCCESS，275 tests / OK；两项E-150未来完整source_available_at回归已执行通过；manifest 28 units、0 errors、19 warnings。
+- 因此：E-150业务代码与测试精确覆盖已成立；当前HEAD比受测HEAD只增加文档，不把文档同步误写成新代码测试。PR仍Open、未合并；生产运行/真实行情验证仍未完成。
