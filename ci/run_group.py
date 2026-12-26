@@ -92,24 +92,24 @@ def _unique_required_receipts(raw_receipts, required_units: set[str]) -> dict[st
 
 
 def _afterhours_observation_complete(summary: dict, today: str) -> bool:
-    """Require the afterhours producer receipt and all close-cycle consumer outputs.
+    """Require same-day U14/U13 producer facts and all close-cycle outputs.
 
-    U14 is the group's market-data producer, not one of the four close-cycle
-    output consumers. It must publish a same-day usable market_all fact; an
-    explicitly partial fact is accepted as a completed collection with a
-    quality warning, not retried forever. U22/U23/U26/U27 must each publish a
-    same-day receipt-bound output. Stale/unknown source sections remain visible
+    U14 must publish a same-day usable market_all fact. U13 must publish a
+    same-day fund-flow fact with at least one covered symbol; partial quality
+    remains visible. U22/U23/U26/U27 must each publish a same-day
+    receipt-bound output. Stale/unknown source sections remain visible
     and accurately labeled, but do not block unrelated close-cycle outputs.
     This observational check never gates independent unit execution.
     """
     if not isinstance(summary, dict) or summary.get("mode") != "normal":
         return False
     producer = "u14_market_feed"
+    flow_producer = "u13_fund_flow"
     required = ("u22_close_archive", "u23_daily_review", "u26_learning", "u27_display")
     raw_receipts = summary.get("receipts")
     if not isinstance(raw_receipts, list):
         return False
-    required_units = {producer, *required}
+    required_units = {producer, flow_producer, *required}
     receipts = _unique_required_receipts(raw_receipts, required_units)
     if receipts is None:
         return False
@@ -153,6 +153,40 @@ def _afterhours_observation_complete(summary: dict, today: str) -> bool:
             return False
         if symbols <= 0 or pages_fail > 0 or quality.get("market_count_status") not in ("ok", None):
             return False
+
+    # U13 must publish a same-day flow fact before close-cycle consumers are
+    # treated as complete. Partial quality is visible and accepted only when
+    # at least one symbol has a usable history record.
+    flow_receipt = receipts.get(flow_producer)
+    if not flow_receipt or flow_receipt.get("status") not in ("success", "partial"):
+        return False
+    flow_run_id = flow_receipt.get("run_id")
+    if not isinstance(flow_run_id, str) or not flow_run_id.strip():
+        return False
+    flow_latest = ROOT / "data" / "shared_pool" / "outputs" / flow_producer / "latest.json"
+    try:
+        flow_output = json.loads(flow_latest.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return False
+    if not isinstance(flow_output, dict) or flow_output.get("run_id") != flow_run_id:
+        return False
+    flow_payload = flow_output.get("payload")
+    if not isinstance(flow_payload, dict):
+        return False
+    flow_coverage = flow_payload.get("coverage")
+    if not isinstance(flow_coverage, dict):
+        return False
+    flow_date = flow_output.get("data_date") or flow_coverage.get("target_date")
+    if flow_date != today or flow_coverage.get("fund_flow_fact_available") is not True:
+        return False
+    if flow_coverage.get("fund_flow_history_status") not in ("ok", "partial"):
+        return False
+    flow_records = flow_coverage.get("fund_flow_records")
+    covered_symbols = flow_coverage.get("fund_flow_history_covered_symbols")
+    if type(flow_records) is not int or flow_records <= 0:
+        return False
+    if type(covered_symbols) is not int or covered_symbols <= 0:
+        return False
 
     for uid in required:
         receipt = receipts.get(uid)
