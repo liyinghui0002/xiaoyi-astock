@@ -411,7 +411,12 @@ def _latest_unit_attempt_summary(summaries: list[dict], unit_id: str) -> dict | 
             latest_receipts = matching
     if latest_summary is None:
         return None
-    return {"mode": latest_summary.get("mode"), "receipts": latest_receipts}
+    return {
+        "mode": latest_summary.get("mode"),
+        "started_at": latest_summary.get("started_at"),
+        "finished_at": latest_summary.get("finished_at"),
+        "receipts": latest_receipts,
+    }
 
 
 def watchdog_unit_order(
