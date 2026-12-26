@@ -118,6 +118,7 @@ class GlobalNewsFeedTests(unittest.TestCase):
         <item><title>Already published</title><link>https://example.test/past</link><pubDate>Sat, 26 Dec 2026 08:00:00 +0800</pubDate></item>
         <item><title>Future release</title><link>https://example.test/future</link><pubDate>Sat, 26 Dec 2026 10:00:00 +0800</pubDate></item>
         <item><title>Unknown release</title><link>https://example.test/unknown</link><pubDate>not-a-date</pubDate></item>
+        <item><title>Timezone-less release</title><link>https://example.test/no-timezone</link><pubDate>2026-12-26T08:30:00</pubDate></item>
         <item><title>Missing release</title><link>https://example.test/missing</link></item>
         </channel></rss>"""
         with patch.object(sources, "GLOBAL_NEWS_FEEDS", feeds), \
@@ -127,7 +128,7 @@ class GlobalNewsFeedTests(unittest.TestCase):
         self.assertEqual(statuses[0]["status"], "ok")
         self.assertEqual(statuses[0]["item_count"], 1)
         self.assertEqual(statuses[0]["future_item_count"], 1)
-        self.assertEqual(statuses[0]["unknown_time_item_count"], 2)
+        self.assertEqual(statuses[0]["unknown_time_item_count"], 3)
 
     def test_future_rss_item_is_filtered_even_when_replay_feed_was_available(self):
         from core.replay import ReplayContext
