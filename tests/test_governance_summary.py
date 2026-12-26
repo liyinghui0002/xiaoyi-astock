@@ -619,7 +619,7 @@ class GovernanceSummaryTests(unittest.TestCase):
             rendered = json.dumps(summary, ensure_ascii=False).lower()
             self.assertNotIn("secret message body", rendered)
             self.assertNotIn("private@example.invalid", rendered)
-            self.assertNotIn("event_keys", rendered)
+            self.assertNotIn("event_keys", summary)
             self.assertFalse(summary["message_contents_exported"])
             self.assertFalse(summary["recipients_exported"])
             self.assertFalse(summary["event_keys_exported"])
