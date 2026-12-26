@@ -610,13 +610,13 @@ def eastmoney_limit_pool(kind: str, date: str) -> dict[str, Any]:
     return {
         "available": True,
         "rows": rows,
-        "reported_count": len(rows) if reported_count is None else reported_count,
+        "reported_count": reported_count,
         "requested_date": date,
         "qdate": payload.get("qdate") or data.get("qdate"),
         "source": "eastmoney_push2ex",
         "source_timestamp": "missing",
         "source_available_at": None,
         "availability_precision": "trade_date_only",
-        "count_consistent": reported_count is None or reported_count == len(rows),
+        "count_consistent": None if reported_count is None else reported_count == len(rows),
         "reason": None,
     }
