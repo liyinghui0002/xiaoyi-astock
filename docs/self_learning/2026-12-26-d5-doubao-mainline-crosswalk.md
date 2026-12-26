@@ -184,3 +184,10 @@
 - PR #144：`0d5709ec0474dd00e33b6d5bb3d2b9c981dca097`；Native PR Run `51947284266` SUCCESS，公共Runner精确HEAD Run `51947294160` / Job `160611022781` SUCCESS。
 - 当前仅为U14 opt-in隔离候选，默认关闭；东方财富池仅近期数据且没有可验证盘中source_available_at，故事实保持partial，不可用于ASOF_READY或生产评分。
 - ST、停牌、新增/退市状态仍unknown；同语义第二源与完整历史仍待补齐。
+
+## B2/B3 U14市场历史与广度候选交叉引用｜2026-12-26
+
+- PR #144最新HEAD `480049d66ecb4b6a25844ffb369b232ced4a4eda`；Native PR Run `51947689464` SUCCESS；公共Runner精确HEAD Run `51947722112` / Job `160612352955` SUCCESS。
+- B2：新增最多10只股票的Tencent分钟观察事实；累计量额delta只按观测值计算，counter reset不插值；HH:MM无可验证日期，source_timestamp保持missing；当前仅append-only per-run，不宣称rolling retention完成。
+- B3：Sina涨跌/板块广度与Eastmoney近期涨停/跌停/炸板池；qdate仅诊断，池/快照只做代码重叠；ST/停牌/上市退市与第二独立同语义源仍缺。
+- 两个适配器默认关闭，质量partial，不进入ASOF_READY，不接生产评分。

@@ -25,3 +25,7 @@
 ## B3市场广度隔离候选补充｜2026-12-26
 
 PR #144 HEAD `0d5709ec0474dd00e33b6d5bb3d2b9c981dca097`已通过Native PR Run `51947284266`及公共Runner Run `51947294160` / Job `160611022781`。适配器使用Sina快照/板块统计与Eastmoney近期涨停、跌停、炸板池；只输出代码重叠诊断，不把池计数与快照阈值代理当成同义指标。data缺失不记0，qdate仅诊断，source_available_at未知，顶层source_timestamp固定missing。参数默认false，不增加生产调用。B3仍partial：缺少第二独立同语义源、ST/停牌/上市退市、完整历史与盘中源时间。
+
+## B2分钟历史候选补充｜2026-12-26
+
+PR #144最新HEAD `480049d66ecb4b6a25844ffb369b232ced4a4eda`，Native PR Run `51947689464`与公共Runner Run `51947722112` / Job `160612352955`均SUCCESS。U14新增可选Tencent分钟采集器，最多10只配置监控/按成交额排序股票；累计量额只计算观察到的delta，首条baseline缺失与counter reset均显式标记。源未提供可验证交易日期，故source_available_at/source_timestamp均missing，date_basis=context_date_unverified，单位provider_native_unverified；事实保持partial。默认关闭；rolling retention/index、真实源时间与生产接线仍未完成。

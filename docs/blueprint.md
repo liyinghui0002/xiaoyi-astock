@@ -1435,3 +1435,7 @@ U26在已有推荐案例和后续表现追踪基础上，逐步扩展：
 - 已隔离实现Sina全市场涨/跌/平与行业/概念板块广度、Eastmoney近期涨停/跌停/炸板池、连板观察及池-快照代码重叠诊断。
 - `enable_breadth_adapter=false`默认关闭；Eastmoney源时间未知，事实顶层source_timestamp=missing，整体partial，不进入ASOF_READY。
 - 第二独立同语义源、ST/停牌/上市退市、完整历史与盘中source_available_at仍未完成；不接生产评分。
+
+## B2分钟历史候选最新状态｜2026-12-26
+
+PR #144当前HEAD `480049d66ecb4b6a25844ffb369b232ced4a4eda`，Native PR Run `51947689464` SUCCESS，公共Runner Run `51947722112` / Job `160612352955` SUCCESS。新增Tencent分钟历史opt-in采集，最多10只监控股票；累计量额只计算可观察增量，首条缺基线、计数回退标记reset。由于源仅返回HH:MM且不提供可验证交易日期，`source_available_at=null`、`source_timestamp=missing`、整体partial；分钟事实目前为append-only per-run observations，rolling retention/index尚未接入。默认关闭，不进入ASOF_READY或生产评分。
