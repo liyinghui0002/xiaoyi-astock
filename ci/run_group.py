@@ -91,6 +91,50 @@ def _unique_required_receipts(raw_receipts, required_units: set[str]) -> dict[st
     return receipts
 
 
+def _fund_flow_feed_receipt_complete(receipt: dict | None, today: str) -> bool:
+    """Check that the latest U13 output contains usable same-day flow history."""
+    if not isinstance(receipt, dict) or receipt.get("status") not in ("success", "partial"):
+        return False
+    run_id = receipt.get("run_id")
+    if not isinstance(run_id, str) or not run_id.strip():
+        return False
+    latest = ROOT / "data" / "shared_pool" / "outputs" / "u13_fund_flow" / "latest.json"
+    try:
+        output = json.loads(latest.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return False
+    if not isinstance(output, dict) or output.get("run_id") != run_id:
+        return False
+    if not isinstance(output.get("published_at"), str) or not output.get("published_at").strip():
+        return False
+    payload = output.get("payload")
+    if not isinstance(payload, dict):
+        return False
+    coverage = payload.get("coverage")
+    if not isinstance(coverage, dict):
+        return False
+    data_date = output.get("data_date") or coverage.get("target_date")
+    if data_date != today or coverage.get("fund_flow_fact_available") is not True:
+        return False
+    if coverage.get("fund_flow_history_status") not in ("ok", "partial"):
+        return False
+    records = coverage.get("fund_flow_records")
+    covered = coverage.get("fund_flow_history_covered_symbols")
+    if type(records) is not int or records <= 0 or type(covered) is not int or covered <= 0:
+        return False
+    freshness = coverage.get("fund_flow_freshness_counts")
+    if isinstance(freshness, dict) and type(freshness.get("fresh")) is int and freshness["fresh"] <= 0:
+        return False
+    return True
+
+
+def _fund_flow_feed_observation_complete(summary: dict, today: str) -> bool:
+    if not isinstance(summary, dict) or summary.get("mode") != "normal":
+        return False
+    receipts = _unique_required_receipts(summary.get("receipts"), {"u13_fund_flow"})
+    return bool(receipts and _fund_flow_feed_receipt_complete(receipts.get("u13_fund_flow"), today))
+
+
 def _afterhours_observation_complete(summary: dict, today: str) -> bool:
     """Require same-day U14/U13 producer facts and all close-cycle outputs.
 
@@ -154,38 +198,7 @@ def _afterhours_observation_complete(summary: dict, today: str) -> bool:
         if symbols <= 0 or pages_fail > 0 or quality.get("market_count_status") not in ("ok", None):
             return False
 
-    # U13 must publish a same-day flow fact before close-cycle consumers are
-    # treated as complete. Partial quality is visible and accepted only when
-    # at least one symbol has a usable history record.
-    flow_receipt = receipts.get(flow_producer)
-    if not flow_receipt or flow_receipt.get("status") not in ("success", "partial"):
-        return False
-    flow_run_id = flow_receipt.get("run_id")
-    if not isinstance(flow_run_id, str) or not flow_run_id.strip():
-        return False
-    flow_latest = ROOT / "data" / "shared_pool" / "outputs" / flow_producer / "latest.json"
-    try:
-        flow_output = json.loads(flow_latest.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return False
-    if not isinstance(flow_output, dict) or flow_output.get("run_id") != flow_run_id:
-        return False
-    flow_payload = flow_output.get("payload")
-    if not isinstance(flow_payload, dict):
-        return False
-    flow_coverage = flow_payload.get("coverage")
-    if not isinstance(flow_coverage, dict):
-        return False
-    flow_date = flow_output.get("data_date") or flow_coverage.get("target_date")
-    if flow_date != today or flow_coverage.get("fund_flow_fact_available") is not True:
-        return False
-    if flow_coverage.get("fund_flow_history_status") not in ("ok", "partial"):
-        return False
-    flow_records = flow_coverage.get("fund_flow_records")
-    covered_symbols = flow_coverage.get("fund_flow_history_covered_symbols")
-    if type(flow_records) is not int or flow_records <= 0:
-        return False
-    if type(covered_symbols) is not int or covered_symbols <= 0:
+    if not _fund_flow_feed_receipt_complete(receipts.get(flow_producer), today):
         return False
 
     for uid in required:
@@ -386,13 +399,23 @@ def watchdog_unit_order(
     today = today or now_sh().strftime("%Y-%m-%d")
     uids = list(dict.fromkeys(uid for group in plans for uid in GROUPS.get(group, [])))
     uids = [uid for uid in uids if uid not in PRIVATE_NEVER_CI]
-    needs_market_facts = bool({"daily", "prelayout"} & set(plans))
+    needs_market_facts = bool({"intraday", "daily", "close", "afterhours", "prelayout"} & set(plans))
+    needs_flow_facts = bool({"intraday", "daily", "close", "afterhours"} & set(plans))
+    summaries = prior_summaries or []
     has_fresh_market_feed = any(
-        _market_feed_observation_complete(summary, today)
-        for summary in (prior_summaries or [])
+        _market_feed_observation_complete(summary, today) for summary in summaries
     )
-    if needs_market_facts and "u14_market_feed" not in uids and not has_fresh_market_feed:
+    has_fresh_flow_feed = any(
+        _fund_flow_feed_observation_complete(summary, today) for summary in summaries
+    )
+    if has_fresh_market_feed:
+        uids = [uid for uid in uids if uid != "u14_market_feed"]
+    elif needs_market_facts and "u14_market_feed" not in uids:
         uids.insert(0, "u14_market_feed")
+    if has_fresh_flow_feed:
+        uids = [uid for uid in uids if uid != "u13_fund_flow"]
+    elif needs_flow_facts and "u13_fund_flow" not in uids:
+        uids.insert(1 if "u14_market_feed" in uids else 0, "u13_fund_flow")
     first = [uid for uid in ("u14_market_feed", "u13_fund_flow") if uid in uids]
     last = [uid for uid in ("u28_pre_layout", "u16_prewarm") if uid in uids]
     deferred = set(first + last)

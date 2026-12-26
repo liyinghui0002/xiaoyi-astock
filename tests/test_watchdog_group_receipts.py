@@ -317,13 +317,26 @@ class WatchdogGroupReceiptTests(unittest.TestCase):
                         "data_date": today, "quality_status": "ok",
                     }}}
                 elif uid == "u13_fund_flow":
+                    output["published_at"] = "UNKNOWN"
                     output["payload"] = {"coverage": {
                         "target_date": today, "fund_flow_fact_available": True,
                         "fund_flow_history_status": "partial",
                         "fund_flow_records": 12, "fund_flow_history_covered_symbols": 3,
                     }}
                 elif uid == "u27_display":
-                    output["payload"] = {"day": today, "brief_file": "data/reports/brief.md"}
+                    source_line = (
+                        f"- 来源单元：u13_fund_flow｜published_at=UNKNOWN｜data_date={today}｜"
+                        "fact_date=UNKNOWN｜run_id=run-u13_fund_flow｜stale_input=unknown"
+                    )
+                    brief.write_text(source_line, encoding="utf-8")
+                    output["payload"] = {
+                        "day": today, "brief_file": "data/reports/brief.md",
+                        "source_sections": [{
+                            "unit_id": "u13_fund_flow", "published_at": "UNKNOWN",
+                            "data_date": today, "fact_date": "UNKNOWN",
+                            "run_id": "run-u13_fund_flow", "stale_input": "unknown",
+                        }],
+                    }
                 (root / "data" / "shared_pool" / "outputs" / uid / "latest.json").write_text(
                     __import__("json").dumps(output), encoding="utf-8"
                 )
@@ -342,6 +355,58 @@ class WatchdogGroupReceiptTests(unittest.TestCase):
                 output["payload"]["coverage"]["fund_flow_history_covered_symbols"] = 0
                 flow_output_path.write_text(__import__("json").dumps(output), encoding="utf-8")
                 self.assertFalse(run_group._afterhours_observation_complete(summary, today))
+
+    def test_watchdog_skips_u13_when_same_day_flow_receipt_is_complete(self):
+        today = "2026-12-25"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            latest = root / "data" / "shared_pool" / "outputs" / "u13_fund_flow" / "latest.json"
+            latest.parent.mkdir(parents=True)
+            latest.write_text(__import__("json").dumps({
+                "run_id": "u13-run", "published_at": f"{today}T16:00:00+08:00",
+                "data_date": today,
+                "payload": {"coverage": {
+                    "target_date": today, "fund_flow_fact_available": True,
+                    "fund_flow_history_status": "partial", "fund_flow_records": 10,
+                    "fund_flow_history_covered_symbols": 2,
+                }},
+            }), encoding="utf-8")
+            summary = {"mode": "normal", "receipts": [{
+                "unit_id": "u13_fund_flow", "status": "partial", "run_id": "u13-run",
+            }]}
+            with patch.object(run_group, "ROOT", root):
+                self.assertTrue(run_group._fund_flow_feed_observation_complete(summary, today))
+                uids = run_group.watchdog_unit_order(
+                    ["daily"], prior_summaries=[summary], today=today
+                )
+            self.assertNotIn("u13_fund_flow", uids)
+            self.assertIn("u03_old_leader", uids)
+
+    def test_watchdog_retries_u13_when_flow_receipt_is_stale_or_unusable(self):
+        today = "2026-12-25"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            latest = root / "data" / "shared_pool" / "outputs" / "u13_fund_flow" / "latest.json"
+            latest.parent.mkdir(parents=True)
+            latest.write_text(__import__("json").dumps({
+                "run_id": "u13-run", "published_at": f"{today}T16:00:00+08:00",
+                "data_date": "2026-12-24",
+                "payload": {"coverage": {
+                    "target_date": "2026-12-24", "fund_flow_fact_available": True,
+                    "fund_flow_history_status": "partial", "fund_flow_records": 10,
+                    "fund_flow_history_covered_symbols": 2,
+                }},
+            }), encoding="utf-8")
+            summary = {"mode": "normal", "receipts": [{
+                "unit_id": "u13_fund_flow", "status": "partial", "run_id": "u13-run",
+            }]}
+            with patch.object(run_group, "ROOT", root):
+                self.assertFalse(run_group._fund_flow_feed_observation_complete(summary, today))
+                uids = run_group.watchdog_unit_order(
+                    ["daily"], prior_summaries=[summary], today=today
+                )
+            self.assertIn("u13_fund_flow", uids)
+
 
 
 if __name__ == "__main__":
