@@ -2,11 +2,11 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import date
+from datetime import date, timedelta
 import math
 from typing import Any
 
-from core import facts, pool
+from core import calendar, facts, pool
 from core.unit import UnitBase
 
 STRATEGY_UNITS = [
@@ -66,8 +66,63 @@ def _valid_bars(fact: dict | None) -> list[dict[str, Any]]:
             if not math.isfinite(open_price) or open_price <= 0 or not low <= open_price <= high:
                 continue
             clean["open"] = open_price
+        # A repeated trading date is ambiguous; reject the whole fallback fact
+        # rather than silently letting the last row overwrite the first.
+        if day in by_day:
+            return []
         by_day[day] = clean
     return [by_day[key] for key in sorted(by_day)]
+
+
+def _has_duplicate_bar_dates(fact: dict | None) -> bool:
+    if not isinstance(fact, dict) or not isinstance(fact.get("payload"), list):
+        return False
+    as_of = _valid_day(fact.get("data_date"))
+    if not as_of:
+        return False
+    seen = set()
+    for row in fact["payload"]:
+        if not isinstance(row, dict):
+            continue
+        day = _valid_day(row.get("day"))
+        if not day or day > as_of:
+            continue
+        try:
+            close, low, high = float(row.get("close")), float(row.get("low")), float(row.get("high"))
+        except (TypeError, ValueError):
+            continue
+        if not all(math.isfinite(value) and value > 0 for value in (close, low, high)):
+            continue
+        if high < low or not low <= close <= high:
+            continue
+        if day in seen:
+            return True
+        seen.add(day)
+    return False
+
+
+def _calendar_expected_dates(pick_date: str, as_of: str):
+    """Return expected trading dates after pick_date, or a fail-closed reason."""
+    try:
+        start = date.fromisoformat(pick_date)
+        end = date.fromisoformat(as_of)
+    except (TypeError, ValueError):
+        return None, "invalid_calendar_date"
+    pick_status = calendar.is_trading_day(start)
+    if pick_status is None:
+        return None, "trading_calendar_unknown"
+    if pick_status is False:
+        return None, "pick_date_not_trading_day"
+    expected = []
+    current = start + timedelta(days=1)
+    while current <= end:
+        status = calendar.is_trading_day(current)
+        if status is None:
+            return None, "trading_calendar_unknown"
+        if status is True:
+            expected.append(current.isoformat())
+        current += timedelta(days=1)
+    return expected, None
 
 def _ret(bars: list[dict[str, Any]], pick_date: str, target_date: str):
     by_day = {row["day"]: row for row in bars}
@@ -83,10 +138,32 @@ def _evaluate(pick: dict[str, Any], stock_fact: dict | None,
     if not stock_fact:
         return {"outcomes": {str(h): {"status": "pending", "reason": "missing_u14_history_fact"}
                              for h in HORIZONS}, "case_status": "pending"}
-    bars = _valid_bars(stock_fact)
-    by_day = {row["day"]: i for i, row in enumerate(bars)}
     pick_date = pick["pick_date"]
-    pick_index = by_day.get(pick_date)
+    if _has_duplicate_bar_dates(stock_fact):
+        return {"outcomes": {str(h): {"status": "pending", "reason": "duplicate_daily_bar_dates"}
+                             for h in HORIZONS}, "case_status": "pending"}
+    bars = _valid_bars(stock_fact)
+    by_day = {row["day"]: row for row in bars}
+    pick_bar = by_day.get(pick_date)
+    if not pick_bar:
+        expired = bool(bars and pick_date and pick_date < bars[0]["day"])
+        outcome_status = "unavailable" if expired else "pending"
+        reason = "pick_date_outside_retained_history_window" if expired else "pick_date_not_in_fact_window"
+        return {"outcomes": {str(h): {"status": outcome_status, "reason": reason}
+                             for h in HORIZONS},
+                "case_status": "unavailable" if expired else "pending"}
+    expected_dates, calendar_error = _calendar_expected_dates(pick_date, str(stock_fact.get("data_date") or ""))
+    if calendar_error:
+        return {"outcomes": {str(h): {"status": "pending", "reason": calendar_error}
+                             for h in HORIZONS}, "case_status": "pending"}
+    # A fallback fact containing bars on dates the authoritative calendar marks
+    # closed is also ambiguous and must not be used for maturity decisions.
+    nontrading_bar_dates = [row["day"] for row in bars if row["day"] != pick_date
+                            and row["day"] not in expected_dates]
+    if nontrading_bar_dates:
+        return {"outcomes": {str(h): {"status": "pending", "reason": "bar_on_nontrading_calendar_date"}
+                             for h in HORIZONS}, "case_status": "pending"}
+    pick_index = next(i for i, row in enumerate(bars) if row["day"] == pick_date)
     if pick_index is None:
         expired = bool(bars and pick_date and pick_date < bars[0]["day"])
         outcome_status = "unavailable" if expired else "pending"
@@ -94,20 +171,27 @@ def _evaluate(pick: dict[str, Any], stock_fact: dict | None,
         return {"outcomes": {str(h): {"status": outcome_status, "reason": reason}
                              for h in HORIZONS},
                 "case_status": "unavailable" if expired else "pending"}
-    pick_bar = bars[pick_index]
     base = pick_bar["close"]
     sector_bars = _valid_bars(sector_fact)
     outcomes = {}
     for horizon in HORIZONS:
-        target_index = pick_index + horizon
-        if target_index >= len(bars):
+        horizon_dates = expected_dates[:horizon]
+        if len(horizon_dates) < horizon:
             outcomes[str(horizon)] = {
-                "status": "pending", "reason": "insufficient_future_trading_bars",
-                "available_future_bars": max(0, len(bars) - pick_index - 1),
+                "status": "pending", "reason": "insufficient_future_trading_days",
+                "available_future_trading_days": len(horizon_dates),
             }
             continue
-        target = bars[target_index]
-        segment = bars[pick_index + 1:target_index + 1]
+        missing_dates = [day for day in horizon_dates if day not in by_day]
+        if missing_dates:
+            outcomes[str(horizon)] = {
+                "status": "pending", "reason": "missing_expected_trading_day_bar",
+                "missing_trading_days": missing_dates,
+            }
+            continue
+        target_date = horizon_dates[-1]
+        target = by_day[target_date]
+        segment = [by_day[day] for day in horizon_dates]
         ret = (target["close"] / base - 1.0) * 100.0
         min_low = min(row["low"] for row in segment) if segment else base
         max_high = max(row["high"] for row in segment) if segment else base
