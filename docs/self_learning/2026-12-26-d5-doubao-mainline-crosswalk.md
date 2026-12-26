@@ -237,3 +237,11 @@
 - BaoStock官方K线文档说明：停牌日OHLC通常等于前收盘，成交量/成交额为0、换手率为空；并明确其复权采用“涨跌幅复权法”，与同花顺/通达信等可能不同。参见 https://www.baostock.com/mainContent?file=stockKData.md 。本次实际批量/定向查询中部分停牌成交量额返回空字符串，因此仍按接口原始值保留UNKNOWN，不擅自把空字符串转换为0；不同接口的空值/零值行为须分接口记录。
 - BaoStock官方免责声明只描述网站内容知识产权及第三方权利责任，没有明确授予底层行情数据的再分发/生产使用权；故底层数据授权继续UNKNOWN，不因Python客户端BSD许可或免费API推断可商用/再分发。参见 https://www.baostock.com/disclaimer 。
 - A4新增独立口径候选：Tushare `moneyflow_ind_dc`（东方财富板块资金流）每日盘后更新、6000积分、最多5000条；字段含trade_date、content_type、ts_code、name、net_amount等。可与`moneyflow_ind_ths`形成供应商来源不同的候选对账，但必须保留不同口径、单位与分类，先做映射覆盖测试，不能直接相加。官方说明 https://tushare.pro/document/2?doc_id=344 。两接口均非已确认永久免费，且无精确provider publication timestamp；仍不满足已验证免费PIT源。
+
+
+## D1 Watchdog回执时间元数据修复｜2026-12-27
+
+- PR #125精确HEAD `2317003472f9877dfdb0d9095f1d5d142510c65c`：修复`_latest_unit_attempt_summary()`筛选单元最新回执时丢弃组级`started_at/finished_at`的问题，现保留原summary元数据，仅替换过滤后的receipts。
+- 根因证据：前一HEAD PR Run `51964112985` / Job `160663815460`，290 tests中1项失败；日志显示完整当日U14 market feed被误判为不可复用，watchdog重复纳入U14。失败点`test_complete_market_feed_receipt_prevents_duplicate_u14_fetch`。
+- 修复后精确HEAD PR Run `52007842889` / Job `160802947411` SUCCESS；日志回读 **290 tests / OK**，只读manifest **28 units / 0 errors / 19 warnings**，manifest artifact已上传。
+- PR #125相对main compare ahead82/behind0，Open/未合并。子线#139、#142仍需在父线更新后重新对齐；不将当前PR125通过等同于子线全部同步。
