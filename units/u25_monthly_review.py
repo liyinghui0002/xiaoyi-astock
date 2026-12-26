@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 from collections import Counter, defaultdict
+from datetime import date
+import math
 from typing import Any
 
 from core import pool
@@ -16,6 +18,30 @@ RESEARCH_UNITS = ["u28_pre_layout"]
 SOURCE_UNITS = STRATEGY_UNITS + T_UNITS + RESEARCH_UNITS
 BOXES = ("recommend", "candidate", "watch", "pending")
 HORIZONS = (3, 5, 10, 20, 60)
+
+
+def _valid_iso_day(value: Any) -> str | None:
+    """Accept only a real, complete YYYY-MM-DD date; never slice suffix garbage."""
+    if not isinstance(value, str) or len(value) != 10:
+        return None
+    if value[4] != "-" or value[7] != "-":
+        return None
+    try:
+        parsed = date.fromisoformat(value)
+    except ValueError:
+        return None
+    return parsed.isoformat() if parsed.isoformat() == value else None
+
+
+def _finite_number(value: Any) -> float | None:
+    """Parse finite numeric evidence; empty, boolean, NaN and infinity are invalid."""
+    if isinstance(value, bool) or value in (None, ""):
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return number if math.isfinite(number) else None
 
 
 def _published_boxes(payload: dict[str, Any]) -> dict[str, list]:
@@ -46,7 +72,7 @@ class U25MonthlyReview(UnitBase):
             for record in pool.read_output_history(uid, mode=self.mode):
                 if not isinstance(record, dict):
                     continue
-                day = str(record.get("data_date") or "")[:10]
+                day = _valid_iso_day(record.get("data_date")) or ""
                 month = day[:7]
                 if not month:
                     continue
@@ -63,7 +89,7 @@ class U25MonthlyReview(UnitBase):
         for record in pool.read_output_history("u19_double_check", mode=self.mode):
             if not isinstance(record, dict):
                 continue
-            day = str(record.get("data_date") or "")[:10]
+            day = _valid_iso_day(record.get("data_date")) or ""
             month = day[:7]
             payload = record.get("payload")
             if not month or not isinstance(payload, dict):
@@ -161,7 +187,9 @@ class U25MonthlyReview(UnitBase):
         unavailable_case_count = 0
         insufficient_case_count = 0
         for _, case in latest_cases.values():
-            pick_date = str(case.get("pick_date") or "")[:10]
+            pick_date = _valid_iso_day(case.get("pick_date")) or ""
+            if not pick_date:
+                continue
             month = pick_date[:7]
             unit = case.get("unit") or "UNKNOWN"
             version = case.get("rule_version") or "UNKNOWN"
@@ -181,12 +209,20 @@ class U25MonthlyReview(UnitBase):
                 if not isinstance(outcome, dict) or outcome.get("status") != "complete":
                     continue
                 key = (month, unit, version)
+                ret_pct = _finite_number(outcome.get("ret_pct"))
+                drawdown_pct = _finite_number(outcome.get("max_drawdown_pct"))
+                # A record marked complete is not usable unless its core metrics are
+                # finite numbers. Do not silently turn empty strings into zero or let
+                # malformed values/NaN/Infinity poison the monthly aggregates.
+                if ret_pct is None or drawdown_pct is None:
+                    continue
+                relative_index_pct = _finite_number(outcome.get("relative_index_ret_pct"))
                 bucket = performance.setdefault(key, {})
                 h = str(horizon)
-                bucket.setdefault(h + "_ret", []).append(float(outcome.get("ret_pct") or 0))
-                bucket.setdefault(h + "_drawdown", []).append(float(outcome.get("max_drawdown_pct") or 0))
-                if outcome.get("relative_index_ret_pct") is not None:
-                    bucket.setdefault(h + "_relative_index", []).append(float(outcome["relative_index_ret_pct"]))
+                bucket.setdefault(h + "_ret", []).append(ret_pct)
+                bucket.setdefault(h + "_drawdown", []).append(drawdown_pct)
+                if relative_index_pct is not None:
+                    bucket.setdefault(h + "_relative_index", []).append(relative_index_pct)
                 bucket.setdefault(h + "_success", []).append(1.0 if outcome.get("label") == "success" else 0.0)
 
         if not month_counter and not latest_cases and not learning_candidates:
