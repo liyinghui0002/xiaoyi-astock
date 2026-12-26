@@ -401,7 +401,8 @@ class U13FundFlow(UnitBase):
                 status: sum(1 for item in freshness_by_symbol.values() if item["status"] == status)
                 for status in ("fresh", "stale", "missing", "calendar_unknown",
                                "future_data_date", "future_collection_time",
-                               "missing_collection_time")
+                               "missing_source_or_collection_time", "invalid_timestamp_order",
+                               "source_not_yet_public")
             }
             flow_quality = {
                 "status": "ok" if not uncovered_selected and not flow_fetch_failed else "partial",
