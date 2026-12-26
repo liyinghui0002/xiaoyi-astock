@@ -30,3 +30,9 @@
 - 不发送外部通知、不改变通知静默规则、不修改评分/策略/交易决策。
 - 常规测试mock RSS，不要求真实网络/真实行情；真实RSS自然抓取、跨周末持久化和下一A股交易日自然回执仍待生产观察。
 - 未改Secret、Runner权限、真实通知、策略阈值或U08私有数据。
+
+
+## Final code-contract readback
+
+- `core.pool.write_output()` sets `published_at` via `core.clock.now_iso()`, whose exact internal representation is `YYYY-MM-DD HH:MM:SS` in Asia/Shanghai. U16 accepts that one timezone-naive internal form as Shanghai local; external T-form timestamps require Z/explicit offset. Date-only, T-naive, missing seconds, compact offsets and invalid values remain UNKNOWN.
+- RSS item publication timestamps are different: timezone-less item timestamps are quarantined as unknown; only date-only receives the conservative Shanghai end-of-day interpretation. A naive `as_of` may be interpreted as Shanghai because it is an internal replay cutoff.
