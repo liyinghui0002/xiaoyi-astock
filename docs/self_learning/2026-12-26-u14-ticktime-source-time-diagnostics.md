@@ -29,3 +29,9 @@
 ## 后续验收
 
 下一个A股交易日U14自然运行后，读取market_all.quality中的ticktime格式计数与样例，确认真实原始格式；随后再决定是否增加可靠源时间来源或保留UNKNOWN。不得用mock测试替代自然生产回执。
+
+
+## 2026-12-26｜E-139诊断类型健壮性补充
+- 复核PR #129 patch时发现原始ticktime样例留存对raw_ticktime直接调用len()，分类虽已转str仍不能保护非字符串输入。
+- 已改为None安全的raw_text规范化，分类和样例截断使用同一文本；新增整数150000回归，要求U14不中断、source_timestamp仍missing、other计数和样例正确。
+- 该修复不改变source_timestamp推断、不拼接采集日期、不改变数据源和新鲜度语义。CI待新HEAD回执。
