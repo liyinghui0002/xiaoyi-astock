@@ -683,3 +683,11 @@ PR #62代码/测试HEAD `ec365ded9997de22b24c9d7c86d5456f6f26612b`完整仓库53
 - **修复**：将push分支过滤器改为精确实际head分支名，并新增workflow契约测试，要求实际分支存在、旧错误分支名不存在。
 - **验证**：修复后精确HEAD CI待回执；此前PR #125 HEAD 4b13a620e38a6d9bc510db50e9bd429fdef34e22的Run 51865010642 SUCCESS只适用于修复前版本，不覆盖本次改动。
 - **防复发**：PR分支改名/刷新后同步检查workflow push.branches过滤器；不能只依赖pull_request触发掩盖push入口缺失。
+
+
+## E-144｜Watchdog将仅有日期前缀的U14来源时间误认为可信同日快照（2026-12-26）
+- **现象**：_market_feed_observation_complete()只检查source_timestamp前10字符等于today且长度足够；格式损坏但以日期开头、或同日未来时间，可能被当作可信快照并抑制U14刷新。
+- **根因**：把日期前缀判断等同于完整时间戳校验，未解析时间格式，也未与当前北京时间比较。
+- **修复**：使用datetime.fromisoformat完整解析；无时区偏移的供应商完整本地市场时间按Asia/Shanghai解释；有偏移则转换到当前市场时区；必须日期等于today且source_dt不晚于now。解析失败/naive now/未来时间均不复用旧U14回执。
+- **回归测试**：新增合法本地时间、格式损坏时间、同日未来时间三种测试。最终HEAD CI待回执。
+- **防复发**：watchdog只能复用完整、可解析、非未来的source_timestamp；不能只检查字符串日期前缀。
