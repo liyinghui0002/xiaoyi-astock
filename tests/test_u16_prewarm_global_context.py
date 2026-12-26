@@ -68,8 +68,8 @@ class U16GlobalContextTests(unittest.TestCase):
                                 "payload": {"global_news": news, "offhours_context": []}}
                     return {"payload": {}}
 
-                with patch("units.u16_prewarm.today_str", return_value="2026-12-28"), \\
-                     patch("units.u16_prewarm.facts.read_fact", return_value=None), \\
+                with patch("units.u16_prewarm.today_str", return_value="2026-12-28"), \
+                     patch("units.u16_prewarm.facts.read_fact", return_value=None), \
                      patch("units.u16_prewarm.pool.read_output", side_effect=read_output):
                     result = unit.analyze({"params": {"strategy_units": []}})
                 self.assertFalse(result["coverage"]["global_review_fresh"])
