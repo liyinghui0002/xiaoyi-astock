@@ -22,7 +22,7 @@
 | 日历公告入口 | PR #121 | 分支已同步main；HEAD `c92254597bcfa5419ca1d5ec0a670071baffd647`；Run `51913290390` / Job `160503301530`；244 tests / OK；最终HEAD独立COMMENT完成 | Owner决策；当前main后续仅文档更新，合并前核对最新base；合并后自然schedule |
 | Watchdog/live smoke安全 | PR #125 | HEAD `b5a18a000c6e772e949d414a4fd8222f0715d98c`；双事件270 tests / OK；POOL_TEST路径与symlink防护补齐 | Owner Review/决策；先于#139 |
 | U13窗口完整性 | PR #128 | HEAD `e14fc65801978b442c6c03e671993ade6e46d147`；250 tests / OK；E-140 override已补 | 独立COMMENT复核无新阻断项（Review 6513042955）；待Owner决策；先于#130 |
-| U13盘后独立资金历史 | PR #130 | HEAD `5d55f885d4b3406508ebb0dc6050149bac806be2`；代码/测试HEAD `5c213827a6c15a6f8092fcbd1c49b4da8df15d37`；244 tests / OK | 等#128进入main后刷新重测 |
+| U13盘后独立资金历史 | PR #130 | 最终PR HEAD `5b8badb5ad07bd6bc5ea0e2fd303786e86059a3f`；代码/测试HEAD `f1d5e802dd1af277dab488466c21fed0c4285b9c`；Run `51914310385` / Job `160506531741`；246 tests / OK；E-146已写候选ERRORS | 等#128进入main后刷新重测 |
 | 写入血缘 | PR #139 | HEAD `757d9d65915dabce74f7d8e858c1cdf405af4032`；精确HEAD两事件248 tests / OK | 共享run_group；等#125后刷新 |
 | G3/G4只读观测 | PR #123 | HEAD `d3d36621df2dd67f6270981da15f6464d290ec00`；259 tests / OK | 等#139；共享test workflow串行 |
 | 周末全球情报 | PR #124 | HEAD `d7ae724ee51f38a61f85840ed261d64ddf3b2732`；Run `51913806130` / Job `160504940225`；258 tests / OK；future/unknown item time隔离 | 最终HEAD独立Review完成；Owner决策/合并前刷新 |
