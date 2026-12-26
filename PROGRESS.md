@@ -1250,3 +1250,22 @@
 - PR #146当前源码/工作流已验证：停牌探针Run `52011613378` / Job `160815250564` SUCCESS；5,111行、17条停牌样本，价格形态异常0、量额缺失17、非零量额0。workflow push.paths误指向B4文件的问题已修正；当前文档HEAD `92a86a05d6ae1aefcd6159a6fd71801c942a9980`仅文档同步，源码/工作流Blob仍与受测版本一致。BaoStock底层行情授权与系统PIT UNKNOWN。
 - PR #130 E-150最终文档HEAD `fb02d7445f672fac7a1240aaa074d6f6a6319c4f`已回读，四个U13业务源码/测试Blob与受测HEAD完全一致；275 tests / OK。PR #131最终文档HEAD `5673417ff37a13b9e0a0a501b648f03305e87590`已回读，源码/测试Blob与精确264 tests / OK回执一致；THS仍仅非PIT快照、Eastmoney来源可用时间UNKNOWN。
 - 上述研究均为隔离候选；未接生产事实、评分或策略。数据授权、来源可用时刻与系统历史消费receipt未满足时，不得声称ASOF_READY。
+
+
+## 2026-12-27｜豆包父线分叉解除：#125→#139→#142/#123→#124→#133→#143
+
+本节更正本文件前文“#125→#139 diverged、#123→#124 diverged”的暂存状态。已在原PR分支上按父线重建/双父刷新，逐一回读compare与精确PR事件CI：
+
+| 父子线 | 当前父/子关系 | 精确PR回执 |
+|---|---|---|
+| #125 → #139 | ahead1 / behind0；#139仅8个receipt-lineage文件 | Run 52012324092 / Job 160817353015：295 tests / OK；专项7+6 tests |
+| #139 → #142 | ahead17 / behind0；#142仅facts不可变写入、回归及学习档案 | Run 52012530638 / Job 160818027355：296 tests / OK；专项8+6 tests |
+| #139 → #123 | ahead24 / behind0；#123仅G3/G4 workflow、summary和测试 | Run 52012582139 / Job 160818190606：316 tests / OK；manifest 28/0/19 |
+| #123 → #124 | ahead12 / behind0；#124仅全球RSS、U15/U16/U27消费与测试 | Run 52012732226 / Job 160818653936：331 tests / OK；manifest 28/0/19 |
+| #124 → #133 | ahead9 / behind0；#133仅U27通知outbox/worker/展示及mock测试 | Run 52012827242 / Job 160818953748：347 tests / OK |
+| #133 → #143 | ahead6 / behind0；#143仅通知并发锁、并发回归与学习档案 | Run 52012880489 / Job 160819121525：350 tests / OK；线程扩展批次和跨进程锁测试均通过 |
+
+- 上述刷新保留各PR唯一功能差异，不重复复制父线实现；每个分支当前HEAD与base compare均为ahead/behind=正数/0，mergeable=true。未自动合并任何PR。
+- #124的test-pre-layout workflow已合并G3与U15/U16路径；#139的run_group receipt字段在最新#125 schedule/watchdog代码上重新整合；#142/#123保留各自facts与G3独有变化；#133/#143保留通知outbox与flock锁的分层实现。
+- U27真实通知仍双重opt-in默认关闭，全部CI provider mock；无Secret/生产schedule/收件范围变更。事实写入与治理观测均只完成沙箱验证，生产自然运行待验。
+- 其他依赖：#137→#140 ahead8/0；#132→#136由本PR最新提交继续保持双父刷新。#125自身当前HEAD Run PR/Push双事件各290 tests / OK。
