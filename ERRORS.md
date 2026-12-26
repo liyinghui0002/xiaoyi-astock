@@ -728,3 +728,12 @@
 - **恢复**：不合并整个PR42堆栈；保留历史分支并逐文件对照。发现U01/U02/U04仍缺少watchlist在同日证据缺失时的安全保留能力，已单独移植到PR #164（仅pending/unverified、不晋升、不发布，U08排除）。
 - **预防**：每个旧PR先比对当前main的文件Blob、功能和测试，再决定关闭、保留或选择性移植；不得按ahead commit数判断可合并性。共享工作流单一写入者，其他旧PR必须基于当前main重新评估。
 - **状态**：PR #164测试仍queued；未合并、未改生产调度/权限/阈值、未读U08私有数据。旧PR堆栈不阻塞独立READY任务。
+
+
+## E-153｜U01/U02缺证据回退移植后未显式提供空pending生命周期箱（2026-12-27）
+
+- **现象**：PR #164首次CI Run `52023320899` 501 tests中，U01缺少显式`pending`键导致`test_source_units_explicitly_publish_lifecycle_boxes`失败；补齐U01后，Run `52023640868` 502 tests中同一契约测试转而发现U02缺少显式`pending`键。
+- **根因**：旧实现仅在pending列表非空时动态添加键；源单元生命周期契约要求每次返回都显式包含`pending`，即使为空也必须给出`[]`，以便下游稳定消费。
+- **恢复**：U01与U02所有返回路径现在都显式提供pending箱；U01/U02缺market_all时新增空pending行为测试；U01/U02/U04的缺证据fallback行为测试在两轮CI中均通过。U04原本已满足显式pending契约。
+- **状态**：当前PR #164 HEAD `d6d299f8919f30b37d13d1d5d9a5bb29281c907d`已修复，精确HEAD新CI尚未取得回执；不得把前两轮失败或局部测试通过说成整套通过。
+- **防复发**：新增/调整unit的生命周期box时，所有成功、partial、insufficient_data和无候选返回路径均显式提供raw/watch/candidate/recommend/pending等约定键；以source contract测试和完整unit suite验收。
