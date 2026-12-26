@@ -1450,3 +1450,7 @@ PR #144最新HEAD `aca1e924d436373c65f998a43a687cdf2330f68f`；Native PR Run `51
 - PR #145 Qlib候选HEAD `8e66f292702bfc304476c7bdeff05773e74c67fa`，Run `51958869261` / Job `160647312461` SUCCESS；71,487/71,487文件SHA/size全量核验；stock_basic 5,557、all.txt 5,493、ST区间938、日线close/factor 5,490。64只basic不在all均为2010年前退市；另有3只all.txt代码缺daily close。
 - PR #146 BaoStock候选：4只目标OHLC/量/额逐项匹配QTrade；退市样本600003在退市前仍处于历史池，365日窗245条中245日isST=1、233日tradestatus=0。底层行情授权、source_available_at和系统历史PIT未知，不能标ASOF_READY。
 - 以上均为隔离候选；不接生产评分、不改变策略阈值/调度/Secret/真实通知。
+
+## U13 A3连续性指标最新验收｜2026-12-26
+
+PR #130最终文档HEAD `32386efaa82ef5869b7431587a4f66f26d6ef896`，代码HEAD `ea23ffc2cd94742b900ebe38dee053288427d483`；公共Runner Run `51961035055` / Job `160654120299` SUCCESS，48项专项/268项全仓测试。3/5/10/20日窗口严格核对本地交易日历缺口；新增正负流连续性、最长连续天数、尾部连续天数、每日方向序列；bool/NaN/Inf金额拒绝或保留UNKNOWN。供应商真实发布时间仍UNKNOWN，真实主力账户身份未证明。

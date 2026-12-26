@@ -39,3 +39,10 @@ PR #144 HEAD `aca1e924d436373c65f998a43a687cdf2330f68f`，Native PR Run `5194823
 - PR #130 HEAD `711ef0dcbfb22a65615fa6d08c5976ce65e16403`，公共Runner Run `51957123632` / Job `160641864568` SUCCESS，44项专项/264项全仓测试。供应商只有date-only时保留原始provider字段，将source_available_at设置为首次成功采集时间上界；不声称供应商实际发布时间；历史回放仍按collected_at截止。
 - PR #131 THS适配器支持即时/3/5/10/20日行业与概念榜单；实时探针已返回行业90行、概念387行，各周期均有数据。净额单位保留CNY_100M并换算CNY；data_date/source_available_at缺失、pit_eligible=false，只能作为当前快照诊断，不能进入历史窗口。
 - Eastmoney板块字典连续3次HTTP 502，未形成同日跨源一致率；THS与Eastmoney资金口径不等价，不合并、不相加。
+
+## A3连续性与A1时间可用性回执｜2026-12-26
+
+- PR #130代码HEAD `ea23ffc2cd94742b900ebe38dee053288427d483`，公共Runner `51961035055` / Job `160654120299` SUCCESS：48专项、268全仓测试。
+- 3/5/10/20日窗口现在要求expected_trading_days；中间缺日即insufficient_data，日历未知即calendar_unavailable，不用最后N条记录凑窗口。
+- 输出正/负/平日比例、最长正/负连续天数、尾部连续天数、净方向尾部连续天数和每日方向序列。
+- date-only provider availability以系统首次成功采集时间作为可用时间上界；provider实际发布时间仍unknown。

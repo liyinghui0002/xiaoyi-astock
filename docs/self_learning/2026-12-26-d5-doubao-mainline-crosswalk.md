@@ -213,3 +213,12 @@
 - PR #52的逐组逐单元回执终态校验、PR #56的U14先行/U28-U16后置已由当前main-based PR #125承接；#125 HEAD `c00655e0cb510139420c5a6a243ce9b4465bd8e1`，PR/Push Runs `51958087491`/`51958082711` SUCCESS。
 - PR #55 research-mode fail-closed guard已存在于main `core/unit.py`与`tests/test_unsupported_unit_mode_guard.py`；真实research sandbox仍未实现。
 - 旧PR均未自动关闭或合并；剩余A2只等待Owner决定旧PR归档/关闭，以及是否从#42提取其它未覆盖的独立文件。该等待不阻塞当前独立修复任务。
+
+## A2旧PR对账及A3连续性最新回执｜2026-12-26
+
+- #42仍为268 ahead/561 behind、mergeable=false/dirty；不整支合并。
+- #52/#56有价值的watchdog receipt/order功能已由#125承接；#55 research guard已在main；#51 U13/U14旧实现由#128/#130/#131/#144新候选替代。旧PR未自动关闭。
+- #130最新HEAD `32386efaa82ef5869b7431587a4f66f26d6ef896`；代码HEAD `ea23ffc2cd94742b900ebe38dee053288427d483`，Run `51961035055` / Job `160654120299` SUCCESS，48专项/268全仓测试。
+- #144 U14严格ticktime HEAD `21ae23b7e40c5d66dfb1cf4a144ffa0cbfd19c69`，267 tests/OK。
+- #131 THS支持即时/3/5/10/20日行业90行、概念387行快照，但data_date/source_available_at缺失，不是历史PIT。
+- #145 Qlib full manifest通过；#146 BaoStock四日全市场样本通过，但停牌volume/amount为空需保留UNKNOWN，底层数据授权与系统PIT未知。
