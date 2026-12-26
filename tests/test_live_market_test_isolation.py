@@ -228,11 +228,13 @@ class LiveMarketTestIsolationTests(unittest.TestCase):
                     path = args[1].removeprefix("FETCH_HEAD:")
                     return compressed_by_path[path]
 
-                with patch.object(restore_module, "ROOT", root), \\
-                     patch.object(restore_module, "POOL_TEST", test_pool), \\
-                     patch.object(restore_module, "POOL", production_pool), \\
-                     patch.object(restore_module.subprocess, "run", side_effect=fake_git_run), \\
-                     patch.object(restore_module, "git_bytes", side_effect=fake_git_bytes):
+                with (
+                    patch.object(restore_module, "ROOT", root),
+                    patch.object(restore_module, "POOL_TEST", test_pool),
+                    patch.object(restore_module, "POOL", production_pool),
+                    patch.object(restore_module.subprocess, "run", side_effect=fake_git_run),
+                    patch.object(restore_module, "git_bytes", side_effect=fake_git_bytes),
+                ):
                     result = restore_market_universe()
 
                 restored = test_pool / "facts" / "market_all" / "2026-12-25" / "latest.json"
