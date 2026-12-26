@@ -315,6 +315,17 @@ def audit_full_universe(z: zipfile.ZipFile, file_map: dict, manifest: dict) -> d
 
     all_not_basic = sorted(set(all_rows) - basic_set)
     basic_not_all = sorted(basic_set - set(all_rows))
+    basic_not_all_details = [
+        {
+            "ts_code": row.get("ts_code"), "name": row.get("name"),
+            "list_date": row.get("list_date"), "delist_date": row.get("delist_date"),
+            "list_status": row.get("list_status"), "market": row.get("market"),
+        }
+        for row in basic_list
+        if _normalize_instrument(row.get("ts_code", "")) in set(basic_not_all)
+    ]
+    all_without_daily = sorted(set(all_rows) - close_codes)
+    daily_without_all = sorted(close_codes - set(all_rows))
     summary = {
         "manifest_declared": {
             "stock_basic_count": manifest.get("stock_basic_count"),
@@ -342,6 +353,17 @@ def audit_full_universe(z: zipfile.ZipFile, file_map: dict, manifest: dict) -> d
             "stock_basic_not_in_all": len(basic_not_all),
             "all_not_in_stock_basic_sample": all_not_basic[:20],
             "stock_basic_not_in_all_sample": basic_not_all[:20],
+            "stock_basic_not_in_all_details": basic_not_all_details,
+            "stock_basic_not_in_all_delist_year_counts": dict(sorted(
+                __import__("collections").Counter(
+                    str(row.get("delist_date") or "unknown")[:4]
+                    for row in basic_not_all_details
+                ).items()
+            )),
+            "all_without_daily_close_count": len(all_without_daily),
+            "all_without_daily_close_sample": all_without_daily[:20],
+            "daily_close_without_all_count": len(daily_without_all),
+            "daily_close_without_all_sample": daily_without_all[:20],
         },
         "daily_features": {
             "close_instrument_count": len(close_codes),
