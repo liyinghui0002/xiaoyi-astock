@@ -33,3 +33,10 @@
 - Push Run `52014052611` / Job `160822859819` SUCCESS; full workflow test suite **317 tests / OK**; manifest 28 units, 0 errors, 19 warnings. Logs explicitly show the weekly merge-window, 3-page cap, and stop-on-old-page tests passing.
 - Parent fact timestamp strictness is included in this combined tree; the parent’s separate 296-test result is not used as a substitute for this branch’s own 317-test run.
 - PR remains Open/unmerged; G3/G4 is read-only and continue-on-error. Production weekly schedule, live GitHub API observation, and post-merge artifact receipt remain unverified. No schedule expression, Secret, notification, U08 or strategy change.
+
+
+
+### Latest parent refresh｜2026-12-27
+- Parent chain has advanced: #125 current mainline refresh HEAD `b42d89b77e97c4d1d6863131764d4c7686ecd014` → #139 refreshed HEAD `beb8b76fbf678ea2a021d064ad8ce10200009c28`.
+- This branch is being refreshed onto #139 `beb8b76fbf678ea2a021d064ad8ce10200009c28`; the previous 317-test run belongs to parent `55f82ca10a7bba61d24ce060568e97fe4904d511` and is historical only.
+- Governance summary remains read-only; weekly PR API remains bounded and continue-on-error. No schedule expression, Secret, notification or U08 change.
