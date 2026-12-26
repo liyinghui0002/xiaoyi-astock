@@ -178,7 +178,7 @@ class AfterhoursCompletionQualityTests(unittest.TestCase):
     def test_missing_u13_receipt_does_not_block_delivered_outputs(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            summary = self._fixture(root, stale_label="unknown")
+            summary = self._fixture(root, stale_label="true")
             summary["receipts"] = [
                 receipt for receipt in summary["receipts"]
                 if receipt["unit_id"] != "u13_fund_flow"
