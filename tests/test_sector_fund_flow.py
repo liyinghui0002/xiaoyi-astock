@@ -233,6 +233,33 @@ class ThsSectorFundFlowSnapshotTests(unittest.TestCase):
         self.assertEqual(rows[0]["source"], "ths_sector_fund_flow_industry_current_snapshot")
         self.assertEqual(rows[0]["window_days"], 0)
 
+    def test_snapshot_rejects_invalid_and_non_finite_numbers(self):
+        for raw, reason in ((float("nan"), "non_finite_numeric"),
+                            (float("inf"), "non_finite_numeric"),
+                            (-float("inf"), "non_finite_numeric"),
+                            ("not-a-number", "invalid_numeric")):
+            with self.subTest(raw=raw):
+                with self.assertRaisesRegex(FetchError, reason):
+                    ths_sector_fund_flow_snapshot(
+                        "industry", client=self.Client([{"行业": "银行", "净额": raw}])
+                    )
+
 
 if __name__ == "__main__":
     unittest.main()
+    def test_history_rejects_invalid_and_non_finite_flow_numbers(self):
+        for raw, reason in (("nan", "non_finite_numeric"),
+                            ("inf", "non_finite_numeric"),
+                            ("-inf", "non_finite_numeric"),
+                            ("not-a-number", "invalid_numeric")):
+            with self.subTest(raw=raw):
+                line = LINE.replace("2026-12-25,1000", f"2026-12-25,{raw}")
+                with patch("core.sector_fund_flow.fetch_json", return_value={
+                    "rc": 0, "data": {"klines": [line]}
+                }):
+                    with self.assertRaisesRegex(FetchError, reason):
+                        eastmoney_sector_fund_flow_history(
+                            "industry", "BK001", as_of="2026-12-26"
+                        )
+
+
