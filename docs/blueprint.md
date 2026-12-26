@@ -1327,5 +1327,5 @@ U26在已有推荐案例和后续表现追踪基础上，逐步扩展：
 
 ## D9｜2026-12-26时区文档统一
 - 统一时间标识为Asia/Shanghai；代码入口仍唯一使用`core.clock.market_context()`和`core.clock.today_str()`。
-- PROGRESS历史记录中的4处Asia/Taipei标签已在候选分支归一为Asia/Shanghai，时间值和历史事件未改变；UTC+8仅作为偏移量说明保留。
+- PROGRESS历史记录中的4处旧时区标签标签已在候选分支归一为Asia/Shanghai，时间值和历史事件未改变；UTC+8仅作为偏移量说明保留。
 - 不新增第二套时钟/日历，不修改cron或生产调度。

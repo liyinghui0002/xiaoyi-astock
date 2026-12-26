@@ -1155,7 +1155,7 @@
 
 
 ## 2026-12-26｜豆包MainAgent #74 D9时区文档统一候选
-- 全盘复核确认：`core/clock.py`、README、AGENTS、docs/architecture、docs/deployment、docs/blueprint、ERRORS均以Asia/Shanghai为统一时区口径；仅PROGRESS历史记录残留4处Asia/Taipei标签。
+- 全盘复核确认：`core/clock.py`、README、AGENTS、docs/architecture、docs/deployment、docs/blueprint、ERRORS均以Asia/Shanghai为统一时区口径；仅PROGRESS历史记录残留4处旧时区标签标签。
 - 已将PROGRESS中的4个历史标签统一为Asia/Shanghai；只调整时区名称，不改变任何日期、时刻、UTC时间、事件顺序或历史结论。2026年两地均为UTC+8，故该文档标签归一不改变记录的时间值。
 - 未改`core/clock.py`、calendar、cron、workflow、调度、策略、Secret或通知；不重写历史事实。
 - 本项为文档候选PR；合并前不宣称main已完成。后续所有新进度、预约、回执统一使用Asia/Shanghai。
