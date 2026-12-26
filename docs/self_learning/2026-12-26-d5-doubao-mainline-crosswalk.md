@@ -178,3 +178,9 @@
 - **#132/#136文档顺序**：#132最新HEAD `7d462f3396c690585cd04d3884e3791584fc9e2f`，PR Run `51946010574` SUCCESS；#136已将#132最新HEAD纳入base刷新，本PR只维护ERRORS/blueprint/D1-D9学习记录，不修改PROGRESS。
 
 所有PR保持Open/未合并；CI成功不等于生产自然运行。
+
+## B3市场广度候选交叉引用｜2026-12-26
+
+- PR #144：`0d5709ec0474dd00e33b6d5bb3d2b9c981dca097`；Native PR Run `51947284266` SUCCESS，公共Runner精确HEAD Run `51947294160` / Job `160611022781` SUCCESS。
+- 当前仅为U14 opt-in隔离候选，默认关闭；东方财富池仅近期数据且没有可验证盘中source_available_at，故事实保持partial，不可用于ASOF_READY或生产评分。
+- ST、停牌、新增/退市状态仍unknown；同语义第二源与完整历史仍待补齐。

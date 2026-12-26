@@ -21,3 +21,7 @@
 - U13 afterhours #130已刷新到最新#128父线：HEAD `bea6ed6821042a0003db9f1fac0a33732966d393`，#128→#130 compare ahead9/behind0；公共Runner Run `51945911142` / Job `160606721349` SUCCESS，精确SHA校验与完整单测通过。仍Open/未合并。
 - U13板块适配器 #131 HEAD `a1bf52a5af5fe1e019be752b39858330460d25b3`，PR Run `51943740399` SUCCESS，255 tests / OK；分页total漂移、BK名称冲突、参数类型fail-closed已覆盖。真实source_available_at仍UNKNOWN，真实API连通/全板块覆盖/生产接线未验证，故保持隔离候选。
 - 供应商订单分类仍是估算，不可描述为交易所真实主力资金；未接线前不得改变U13生产评分。
+
+## B3市场广度隔离候选补充｜2026-12-26
+
+PR #144 HEAD `0d5709ec0474dd00e33b6d5bb3d2b9c981dca097`已通过Native PR Run `51947284266`及公共Runner Run `51947294160` / Job `160611022781`。适配器使用Sina快照/板块统计与Eastmoney近期涨停、跌停、炸板池；只输出代码重叠诊断，不把池计数与快照阈值代理当成同义指标。data缺失不记0，qdate仅诊断，source_available_at未知，顶层source_timestamp固定missing。参数默认false，不增加生产调用。B3仍partial：缺少第二独立同语义源、ST/停牌/上市退市、完整历史与盘中源时间。

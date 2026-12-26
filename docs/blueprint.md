@@ -1427,3 +1427,11 @@ U26在已有推荐案例和后续表现追踪基础上，逐步扩展：
 | D9通知 #133/#143 | `7d71e1d3a4d5371b59536c35f664dea7c7e0aa80` / `fba6fc9e33837c7dd5f575a34c32bf90f9aab315` | PR `51946128883` / `51946148377` SUCCESS | #124→#133→#143均已刷新；真实外发保持关闭 |
 
 #132当前HEAD `7d462f3396c690585cd04d3884e3791584fc9e2f`，PR Run `51946010574` SUCCESS；#136以#132最新HEAD为base刷新。以上PR均未自动合并；CI/公共Runner通过不等于生产验收。
+
+## B3市场广度候选最新状态｜2026-12-26
+
+- PR #144 Draft/Open，HEAD `0d5709ec0474dd00e33b6d5bb3d2b9c981dca097`。
+- Native PR Run `51947284266` SUCCESS；公共Runner精确HEAD Run `51947294160` / Job `160611022781` SUCCESS。
+- 已隔离实现Sina全市场涨/跌/平与行业/概念板块广度、Eastmoney近期涨停/跌停/炸板池、连板观察及池-快照代码重叠诊断。
+- `enable_breadth_adapter=false`默认关闭；Eastmoney源时间未知，事实顶层source_timestamp=missing，整体partial，不进入ASOF_READY。
+- 第二独立同语义源、ST/停牌/上市退市、完整历史与盘中source_available_at仍未完成；不接生产评分。
