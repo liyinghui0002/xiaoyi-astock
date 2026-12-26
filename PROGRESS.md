@@ -13,7 +13,7 @@
   - #144 U14市场广度/分钟历史：已从旧base刷新到当前main；当前HEAD `d65b74bdb8f8cda42257e0b825ef780e8039ad53`，base=`1f482d25354b3f2f4ec63398e8535b74f9992d5c`，GitHub mergeable=true。刷新后首轮Run `52019877497`暴露3项测试夹具错误（测试方法落在未初始化`self.unit`的类中）；另一独立增量仅补测试fixture初始化，当前HEAD精确PR Run `52020028680` / Job `160841997622` SUCCESS，492 tests / OK，manifest 28 units、0 errors、19 warnings。适配器default-off；分钟交易日期、source_available_at、量额单位及第二同语义源仍UNKNOWN/PARTIAL，不进入ASOF_READY或生产评分。
   - #145 Qlib全量档案资格研究：已刷新到当前main；HEAD `952b38f77f5f092abfa27638de5e7d9cb0fbafe2`，base=`1f482d25354b3f2f4ec63398e8535b74f9992d5c`。当前HEAD未见新PR/Push Run；脚本Blob `3000c4217f31245f9d3b74d96a0b9ecde30d38d1`与先前全量归档验证Run `52011819502`所测脚本一致，但不把旧Run说成当前PR HEAD全量CI。Tushare授权、系统PIT和退市覆盖仍UNKNOWN/PARTIAL。
   - #146 BaoStock资格研究：Open/Draft，base为当前main；定向缺口查询Run `51962173445`及停牌形态探针Run `52011613378`有成功回执，但仅证明有限历史样本；数据授权、source_available_at、系统PIT及复权口径仍未闭合，不接生产。
-  - #126小艺全模式启动自检文档：Open/Draft，责任文件仅AGENTS与自检学习文档；无代码测试要求，不等于平台自动hook。
+  - #126小艺全模式启动自检文档：Open、非Draft，HEAD `98835587943ccfb377331634271fe69cde1760c3`，base当前main、ahead4/behind0；Run `52019522231` / Job `160840373580` SUCCESS，460 tests / OK，manifest 28/0/19。仅改AGENTS与自检学习文档，已Ready for review、未合并；文档不是平台自动hook。
   - #111 15:45 fallback与#149 Watchdog契约需去重；#60 U28只读SQLite审计工具需审查只读边界和等价实现。两者保持非阻塞，不重复增加生产调度。
 - 旧分支与新主线状态分开记录；#144/#145父线刷新仅为分支整合，不代表PR合并。#144新HEAD CI已通过（492/492）；#145当前HEAD未获新PR/Push Run，只有脚本Blob与先前受测Blob一致的范围证据。
 - 生产/真实环境未验证项：自然周末RSS采集、真实供应商资金/分钟数据PIT、完整上市退市/ST/停牌覆盖、自然盘后及盘中回执、真实通知送达。U27真实发送仍未启用。
