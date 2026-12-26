@@ -37,6 +37,20 @@ class MinuteHistoryNormalizationTests(unittest.TestCase):
         self.assertEqual(result["ticks"][1]["delta_status"], "counter_reset")
         self.assertIsNone(result["ticks"][1]["volume_delta"])
 
+    def test_same_minute_with_different_time_formats_is_a_duplicate(self):
+        result = build_minute_history(
+            "sh600000", "2026-12-25",
+            {"ticks": [
+                {"time": "09:30", "price": 10, "cum_volume": 100, "cum_amount": 1000},
+                {"time": "09:31:00", "price": 10.1, "cum_volume": 110, "cum_amount": 1100},
+                {"time": "09:31", "price": 10.2, "cum_volume": 120, "cum_amount": 1200},
+            ]},
+            collected_at="now",
+        )
+        self.assertEqual([tick["time"] for tick in result["ticks"]], ["09:30", "09:31"])
+        self.assertEqual(result["quality"]["valid_ticks"], 2)
+        self.assertEqual(result["quality"]["invalid_ticks"], 1)
+
     def test_invalid_values_and_non_monotonic_ticks_are_skipped(self):
         result = build_minute_history(
             "sh600000", "2026-12-25",
