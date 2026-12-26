@@ -171,7 +171,12 @@ def main():
                 ],
                 "source_available_at": None if all(row["source_available_at"] is None for row in rows) else "unexpected",
                 "data_date": None if all(row["data_date"] is None for row in rows) else "unexpected",
-                "pit_eligible": all(row["pit_eligible"] is False for row in rows),
+                "pit_guard_verified": all(row["pit_eligible"] is False for row in rows),
+                "pit_eligible": any(row["pit_eligible"] for row in rows),
+                "provider_snapshot_only": all(
+                    row["data_date"] is None and row["source_available_at"] is None
+                    for row in rows
+                ),
                 "window_days": rows[0]["window_days"] if rows else None,
             }
     result = {
