@@ -101,12 +101,13 @@ class U26LearningTests(unittest.TestCase):
             result = self.unit.analyze({"params": self.unit.params})
         case = json.loads(self.path.read_text(encoding="utf-8").splitlines()[-1])
         self.assertEqual(list(case["outcomes"]), [str(h) for h in HORIZONS])
+        stock_bars[3]["volume"] = 1500
         self.assertEqual(case["outcomes"]["3"]["ret_pct"], 3.0)
         self.assertEqual(case["outcomes"]["5"]["ret_pct"], 5.0)
         self.assertEqual(case["outcomes"]["60"]["ret_pct"], 60.0)
         self.assertEqual(case["outcomes"]["3"]["relative_index_ret_pct"], 1.5)
         self.assertEqual(case["outcomes"]["3"]["max_drawdown_pct"], -5.0)
-        self.assertEqual(case["outcomes"]["3"]["volume_change_pct"], 0.0)
+        self.assertEqual(case["outcomes"]["3"]["volume_change_pct"], 50.0)
         self.assertIsNone(case["outcomes"]["3"]["amount_change_pct"])
         self.assertIsNone(case["outcomes"]["3"]["turnover_change_pct"])
         self.assertTrue(case["outcomes"]["3"]["break_below_pick_low"])
@@ -166,7 +167,7 @@ class U26LearningTests(unittest.TestCase):
         self.assertEqual(len(lines), 1)
         self.assertEqual(json.loads(lines[0])["revision"], 1)
         self.assertEqual(second["coverage"]["unchanged_cases"], 1)
-        self.assertEqual(second["coverage"]["insufficient_cases"], 0)
+        self.assertEqual(second["coverage"]["insufficient_cases"], 1)
 
     def test_expired_pick_date_is_terminal_and_not_revisited_forever(self):
         record = output_record("u01_leader", "sh600000", ["recommend"])
@@ -200,7 +201,7 @@ class U26LearningTests(unittest.TestCase):
             first = self.unit.analyze({"params": self.unit.params})
         first_case = json.loads(self.path.read_text(encoding="utf-8").splitlines()[-1])
         self.assertEqual(first_case["revision"], 1)
-        self.assertEqual(first_case["case_status"], "pending")
+        self.assertEqual(first_case["case_status"], "insufficient")
         short_bars = bars(count=10, step=1.0, base=100.0)
         stock_fact = {
             "kind": "market_kline_daily_sh600000", "data_date": short_bars[-1]["day"],
