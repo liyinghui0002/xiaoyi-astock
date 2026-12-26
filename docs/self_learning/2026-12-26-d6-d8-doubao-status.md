@@ -185,3 +185,19 @@
 - BaoStock官方K线说明其停牌日OHLC=前收盘、成交量/额为0、换手率为空，并采用涨跌幅复权法，和同花顺/通达信可能不同。实际查询接口有空字符串样本，必须按接口原始返回保留UNKNOWN，不能将空值统一补0。官方说明：https://www.baostock.com/mainContent?file=stockKData.md 。
 - BaoStock免责声明没有明确授予底层行情数据再分发/生产使用权；权利仍UNKNOWN。https://www.baostock.com/disclaimer 。
 - A4第二日级候选`moneyflow_ind_dc`（东方财富板块资金流）与`moneyflow_ind_ths`（同花顺行业资金流）均每日盘后、6000积分门槛，前者最多5000条且含trade_date/content_type/ts_code/net_amount；两套供应商口径需独立映射/对账，不能直接混合。官方说明：https://tushare.pro/document/2?doc_id=344 与 https://tushare.pro/document/2?doc_id=343 。两者均未证明精确来源发布时间或永久免费可用。
+
+
+## 网络重复对话/多窗口并发防重复实现协议｜2026-12-27
+
+网络抖动、客户端重连或重复对话可能让同一任务同时出现在多个聊天窗口。窗口之间不共享实时执行上下文，不能假设“我已经做过”或“另一个窗口没有在做”。所有窗口一律视为潜在并发执行者，按以下协议防止重复造轮子和互相覆盖：
+
+1. **先查唯一任务入口，再碰代码。** 对豆包线以父Issue #61为唯一业务主线入口；先读取最新评论/任务认领回执，再搜索目标仓全部Open PR、对应分支、changed files、HEAD/base、compare及精确SHA的PR/Push/公共Runner回执。#68/#72/#74是治理/复查关联，不另算独立业务任务。旧PR #42/#51/#52/#55/#56等已存在替代关系，不因聊天窗口重复而新建替代分支。
+2. **任务身份按语义而非标题去重。** 每项工作以“目标/验收条件 + Issue + canonical PR/branch + 文件范围”识别；同一目标已有代码/测试/分支时，其他窗口默认只读复核并把发现写到同一PR/Issue，不另开PR、不复制实现。
+3. **认领回执是协作锁，不是平台原子锁。** 开始写入前在#61追加短claim：工作包、执行者/窗口标识、目标PR/branch、允许修改的文件、起始HEAD、开始时间、下次检查/过期时间。结束或转入等待时追加release/预约回执。当前xiaoyi-astock未发现独立canonical active-task-index，Issue评论锁只是人工可见的advisory lock，不能声称有原子租约或自动防重；若发现两个窗口的claim重叠，停止写入，先只读协调。
+4. **同文件单写者 + HEAD/Blob CAS。** 同一文件/共享workflow同一时刻只允许一个写者。每次写入前重新读取PR HEAD和目标文件Blob SHA；若任一值与上次检查不同，说明其他窗口已推进，立即放弃基于旧快照的写入，重新审阅最新diff/测试，不得覆盖或force-push。写后回读分支HEAD、文件Blob SHA和PR diff。
+5. **CI绑定实际受测对象。** 优先要求当前PR HEAD精确Run；若使用临时base/PR merge ref/公共Runner，必须记录实际checkout/merge SHA，并比较源代码与测试文件Blob SHA。只有代码和测试Blob完全一致时，才可说明“同一代码/测试已由该沙箱验证”；不能把它写成当前PR HEAD原生CI，也不能把文档-only后续提交伪装成代码重测。
+6. **状态冲突时以最新远端事实为准。** 评论、聊天摘要、旧Run、旧HEAD都可能滞后；报告前再次读取PR元数据和Run。若新HEAD已推进，旧回执只保留为历史，不能继续标记当前HEAD已通过。
+7. **等待不扩散。** 一个窗口/一个CI等待只阻塞直接依赖；为等待项写next_check_at和备用路线，其他无依赖工作继续。不得为抢进度重复触发有副作用的采集、通知或生产任务。
+8. **替代PR只标记superseded，不擅自关闭。** 保留历史diff/证据；关闭旧PR或合并任何候选仍按Owner授权执行。
+
+**本轮碰撞案例（事实回读）：** PR #130在本次只读核对期间HEAD连续推进（曾观察到f6b08f...、4b1ad0...，随后为65ca777...）；较新的PR评论仍记录较早HEAD，证明仅凭评论/聊天快照会产生过期结论。当前65ca777...对应代码/测试Blob与公共沙箱Run 52008962608所测试merge tree的三个核心文件Blob一致，273 tests / OK；这只证明相同代码/测试内容的沙箱证据，不等于当前PR HEAD原生PR CI。后续所有窗口必须先回读HEAD再行动。
