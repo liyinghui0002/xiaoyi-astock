@@ -167,7 +167,13 @@ def _evaluate_case(case: dict[str, Any], stock_fact: dict | None,
         ret = (end_close / base - 1.0) * 100.0
         min_low = min(row["low"] for row in segment) if segment else base
         max_high = max(row["high"] for row in segment) if segment else base
-        drawdown = (min_low / base - 1.0) * 100.0
+        running_peak = base
+        drawdown = 0.0
+        for row in segment:
+            running_peak = max(running_peak, row["high"])
+            # Daily OHLC cannot reveal intraday ordering; high-before-low is a conservative
+            # peak-to-trough estimate, not tick-level drawdown.
+            drawdown = min(drawdown, (row["low"] / running_peak - 1.0) * 100.0)
         favorable = (max_high / base - 1.0) * 100.0
         pick_volume, target_volume = pick.get("volume"), target.get("volume")
         volume_change = ((target_volume / pick_volume - 1.0) * 100.0
@@ -186,6 +192,7 @@ def _evaluate_case(case: dict[str, Any], stock_fact: dict | None,
             "target_date": target["day"], "base_close": round(base, 4),
             "target_close": round(end_close, 4), "ret_pct": round(ret, 2),
             "max_drawdown_pct": round(drawdown, 2),
+            "drawdown_method": "daily_high_low_conservative_peak_to_trough",
             "max_favorable_pct": round(favorable, 2),
             "volume_change_pct": round(volume_change, 2) if volume_change is not None else None,
             "amount_change_pct": None, "turnover_change_pct": None,
