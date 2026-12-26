@@ -206,3 +206,12 @@ a-stock-quark声称提供申万行业2014/2021分类成员表，但申万行业�
 6. 公共历史重建、财务公告日期过滤均不证明小艺在历史截面当时已经采集/消费数据；`historical_available_at`和系统历史receipt仍缺失，不具备完整历史PIT认证。
 
 因此，Qlib当前状态：`BINARY_DOWNLOADED`、`HASH_VERIFIED_FULL`、`SCHEMA_VALIDATED_FULL`、`SAMPLE_RECONCILED`；证券退市覆盖为`PARTIAL`，上游数据授权与系统PIT为`UNKNOWN`。不得标记`ASOF_READY`，不得接生产事实或策略回放作为历史已知证据。
+
+
+## 2026-12-27｜当前脚本HEAD与全量归档回执边界
+
+- 当前PR #145 HEAD：`8e66f292702bfc304476c7bdeff05773e74c67fa`；当前脚本Blob：`8e5c084052fec9da3b1066d9935ffe7520d7aa72`。
+- 既有全量归档Run `51956324135` / Job `160639376459` SUCCESS，执行HEAD `b8f8a26c4472ea00c0e208153e54af47d4669e9e`；该回执已验证883,089,271字节归档SHA、71,487/71,487 manifest文件、证券池/ST/factor/PIT索引及目标样本。
+- 当前HEAD相对该受测HEAD增加了22行覆盖诊断：逐证券列出stock_basic不在all.txt的delist/list状态、退市年份分布、all_without_daily_close与daily_close_without_all计数/样例。当前脚本Blob与受测脚本Blob `531a4f196e08e365ea0d133400d57fde86f5c3cf`不同；当前HEAD没有Push/PR Run。
+- 因此，既有全量归档校验结论保留为旧HEAD已验证证据；新增22行覆盖诊断尚未在当前HEAD执行，不能把旧Run标成当前HEAD精确通过。后续需对当前脚本HEAD重新运行全量探针，或单独用可重复小样本测试覆盖新增诊断逻辑。
+- 既有结论不变：Qlib数据归档完整性已验证；退市证券连续历史覆盖为PARTIAL，Tushare上游数据授权与系统历史PIT为UNKNOWN；不得标记ASOF_READY或接入生产事实/策略回放。
