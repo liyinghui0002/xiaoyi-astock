@@ -27,3 +27,4 @@
 - 保存分钟价、累计量额与可观察增量；首条增量缺少基线，累计计数回退标记counter_reset，不插值。
 - Tencent返回HH:MM而无可验证交易日期，故\`source_available_at=null\`、\`source_timestamp=missing\`，日期仅借用市场快照上下文且标记unverified；事实整体partial，不进入ASOF_READY。
 - 成交量/成交额单位未核验，标记provider_native_unverified；不接生产评分。
+- 每只股票的分钟事实索引保留最近20个data_date引用；只滚动裁剪索引，不删除/压缩旧的不可变事实记录。
