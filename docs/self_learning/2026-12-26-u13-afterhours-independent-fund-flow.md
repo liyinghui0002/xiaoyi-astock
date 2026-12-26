@@ -198,3 +198,10 @@ Eastmoney/Sina个股资金历史端点仅返回交易日期，不能把date-only
 - **修复**：在替换前将完整供应商时间戳解析并统一转换到Asia/Shanghai；无时区值按上海本地时间解释。若source_available_at晚于本轮观察时刻，标记`future_provider_source_time`并保留旧历史，不进入本轮成功列表。date-only/缺失时间仍按first_observed_by_system_at保守上界处理。
 - **回归**：Eastmoney与Sina fallback分别返回晚于固定观察时刻1秒的完整时间戳；断言旧有效历史保留、该股票本轮失败、U13保持partial。
 - **边界**：仅在采集替换入口拦截未来完整时间；聚合器仍保留独立PIT拒绝。未改评分、权重、阈值、cron、Secret、通知、Runner权限或U08。
+
+## E-150精确沙箱回执｜2026-12-27
+
+- 代码/测试HEAD `0e17728ceef698bf087dd0da569cac6f4f4e85e3`新增未来完整source_available_at门禁：将供应商时间解析并归一到Asia/Shanghai，晚于本轮观察时刻则标记`future_provider_source_time`，保留旧有效历史；Eastmoney/Sina fallback分别回归。
+- 公共PR Run `52009532692` / Job `160808400295` SUCCESS，**275 tests / OK**；日志明确确认两条未来供应商时间负例通过；manifest 28 units、0 errors、19 warnings；artifact `17935997676`。
+- Run对应PR HEAD `95f9ec414ff8669c168da9c23901bdcfbb21022c`；最终PR HEAD `8b4ae6c790645fc1b3f68ed83e9e8a1a218ea802`只删除临时触发文档，U13源文件/测试未变化。base已恢复为#128精确HEAD `ea825b690578a8c53806909e95573f68a19086a4`；临时文件不在最终PR diff。
+- 仅使用公开仓库自身公共GitHub-hosted runner，无私仓Actions消耗；未改main workflow、生产Cron、Secret、Runner权限、策略、真实通知或U08。PR仍Open/未合并。
