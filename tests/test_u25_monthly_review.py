@@ -154,7 +154,10 @@ class U25MonthlyReviewTests(unittest.TestCase):
 
     def test_monthly_rejects_non_iso_data_and_pick_dates(self):
         history = {
-            "u01_leader": [record("2026-03-01suffix", {"recommend": [{"symbol": "sh600000"}]})],
+            "u01_leader": [
+                record("2026-03-01suffix", {"recommend": [{"symbol": "sh600000"}]}),
+                record("2026-03-01", {}),
+            ],
             "u19_double_check": [
                 record("2026-03-02suffix", {"confirmed": [{"symbol": "sh600000"}]})
             ],
