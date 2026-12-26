@@ -53,7 +53,7 @@ class U04Ambush(UnitBase):
         p = ctx["params"]
         fact = facts.read_fact("market_all", mode=self.mode)
         if not fact or not fact.get("payload"):
-            return {"status": "insufficient_data", "boxes": {}, "coverage": {"fact": "missing"},
+            return {"status": "insufficient_data", "boxes": {"pending": []}, "coverage": {"fact": "missing"},
                     "notes": {"reason": "共享池无 market_all，请先运行 u14_market_feed"}}
         rows: list[dict[str, Any]] = fact["payload"]
         fact_ref = {"kind": fact["kind"], "data_date": fact["data_date"], "collected_at": fact["collected_at"]}
@@ -160,9 +160,8 @@ class U04Ambush(UnitBase):
             watch.append(e)
         cand = cand[: p["candidate_max"]]
 
-        boxes = {"raw": raw, "watch": watch, "candidate": cand, "recommend": rec}
-        if pending:
-            boxes["pending"] = pending
+        boxes = {"raw": raw, "watch": watch, "candidate": cand, "recommend": rec,
+                 "pending": pending}
         coverage = {"pre_filtered": len(pre), "tracked_symbols": len(tracked),
                     "tracked_added": sum(1 for symbol in tracked if symbol in rows_by_symbol and symbol not in {x["symbol"] for x in automatic[:p["pre_top"]]}),
                     "kline_ok": kline_ok, "kline_fail": kline_fail,

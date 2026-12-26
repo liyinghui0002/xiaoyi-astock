@@ -24,6 +24,14 @@ class U04AmbushTests(unittest.TestCase):
     def tearDown(self):
         self.unit.store.conn.close()
 
+    def test_missing_market_snapshot_returns_explicit_empty_pending_box(self):
+        unit = U04Ambush()
+        with patch("units.u04_ambush.facts.read_fact", return_value=None):
+            result = unit.analyze({"params": unit.default_params})
+        self.assertEqual(result["status"], "insufficient_data")
+        self.assertIn("pending", result["boxes"])
+        self.assertEqual(result["boxes"]["pending"], [])
+
     def test_tracked_candidate_bypasses_daily_pre_filters_and_survives_kline_failure(self):
         with patch("units.u04_ambush.facts.read_fact", return_value=self.fact), \
              patch("units.u04_ambush.sources.sina_kline", side_effect=sources.FetchError("offline")):
