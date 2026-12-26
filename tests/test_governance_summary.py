@@ -370,6 +370,17 @@ class GovernanceSummaryTests(unittest.TestCase):
         self.assertEqual(_safe_timestamp("2026-12-25 "), "UNKNOWN")
         self.assertEqual(_safe_timestamp("2026-12-25Tnot-a-time"), "UNKNOWN")
         self.assertEqual(_safe_timestamp("2026-12-25T29:61:99+08:00"), "UNKNOWN")
+        self.assertEqual(_safe_timestamp("2026-12-25T09:30"), "UNKNOWN")
+        self.assertEqual(_safe_timestamp("2026-12-25T09:30:00+0800"), "UNKNOWN")
+        self.assertEqual(_safe_timestamp("2026-12-25T09:30:00.1234567+08:00"), "UNKNOWN")
+        self.assertEqual(_safe_timestamp("2026-12-25T09:30:00.123456+08:00"), "2026-12-25T09:30:00.123456+08:00")
+        _, reduced_refs = _safe_fact_refs({"consumed_facts": [{
+            "fact_id": "market_all:2026-12-25:fixture", "kind": "market_all",
+            "data_date": "2026-12-25", "collected_at": "2026-12-25T09:30",
+            "source_timestamp": "2026-12-25T09:30",
+        }]})
+        self.assertEqual(reduced_refs[0]["collected_at"], "UNKNOWN")
+        self.assertEqual(reduced_refs[0]["source_timestamp"], "UNKNOWN")
         self.assertEqual(_safe_timestamp("2026-12-25T09:30:00+08:00garbage"), "UNKNOWN")
         self.assertEqual(_safe_timestamp("09:30:00"), "time_only")
         self.assertEqual(_safe_timestamp("09:30"), "time_only")

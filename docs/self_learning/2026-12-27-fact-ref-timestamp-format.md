@@ -15,6 +15,10 @@
 ## Scope and evidence
 This is a metadata precision correction in PR #139 only. It does not change fact payloads, source availability, strategy, ranking, production scheduling, notifications or U08. Exact-HEAD CI is required before marking the change tested. PR #142 is a stacked child that also modifies `core/facts.py`; refresh it only after this parent change is verified, preserving its immutable snapshot filename fix.
 
+## Current-main integration receipt｜2026-12-27
+- Reapplied the #139 delta onto current main `f47bc732c1a2f9c1741e487d8ae4fcb4265c6cf7` as PR #150; the watchdog parent tree was not copied.
+- The current-main PR exact-head CI is pending; historical #139 runs do not substitute for this branch's verification.
+
 ## Exact HEAD sandbox receipt｜2026-12-27
 - Code/test HEAD: `b4e28342afa836dd37feb19b656d0802ff180055`; source blob `6a1d1a7bad649d67f72ae499f7f828c2ccb27f46`, test blob `7c7599dce2081b9810789fc5dcc42881620bdb49`.
 - Push Run `52013597295` / Job `160821416466` SUCCESS. The new `test_safe_ref_timestamp_requires_canonical_full_iso_datetime` regression passed in the targeted suite and full suite; receipt-lineage targeted 8 tests, run_group targeted 6 tests, full repository **296 tests / OK**.

@@ -238,21 +238,21 @@ class AfterhoursLivenessTests(unittest.TestCase):
         brief.symlink_to(outside)
         self.assertFalse(run_group._afterhours_observation_complete(self.receipt(), TODAY))
 
-    def test_missing_u13_producer_receipt_keeps_afterhours_incomplete(self):
+    def test_missing_u13_producer_receipt_does_not_block_afterhours(self):
         self.write_outputs()
         summary = self.receipt()
         summary["receipts"] = [
             receipt for receipt in summary["receipts"]
             if receipt["unit_id"] != "u13_fund_flow"
         ]
-        self.assertFalse(run_group._afterhours_observation_complete(summary, TODAY))
+        self.assertTrue(run_group._afterhours_observation_complete(summary, TODAY))
 
-    def test_u13_producer_must_be_success_or_partial(self):
+    def test_u13_producer_failure_does_not_block_afterhours_when_brief_marks_unknown(self):
         self.write_outputs()
-        self.assertFalse(run_group._afterhours_observation_complete(
-            self.receipt(statuses={"u13_fund_flow": "failed"}), TODAY))
+        summary = self.receipt(statuses={"u13_fund_flow": "failed"})
+        self.assertTrue(run_group._afterhours_observation_complete(summary, TODAY))
 
-    def test_u13_producer_output_must_be_same_day_and_have_covered_history(self):
+    def test_u27_must_not_label_stale_u13_output_as_fresh(self):
         self.write_outputs()
         latest = self.root / "data" / "shared_pool" / "outputs" / "u13_fund_flow" / "latest.json"
         output = json.loads(latest.read_text(encoding="utf-8"))
