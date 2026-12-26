@@ -10,9 +10,11 @@ on:
       - gpt/governance-g1-g2-crossday-ledger-mainline-refresh3-20261226
       - gpt/u23-u25-learning-loop-mainline-refresh2-20261226
       - gpt/watchdog-live-smoke-code-only-refresh-20261226
+      - gpt/governance-g3-freshness-observer-20261226
   pull_request:
     branches:
       - main
+      - gpt/doubao-receipt-write-lineage-20261226
     paths:
       - "units/u28_pre_layout.py"
       - "ci/run_group.py"
