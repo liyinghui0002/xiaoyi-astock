@@ -227,3 +227,8 @@
 - #62由#77/#85替代并合入；#63由#78替代并合入；#65由#77/#115替代并合入；#66由#114替代并合入；#67关闭未合并、通知default-off；#69/#70由#79/#120替代并合入；#71由#77替代并合入；#73由#76替代并合入；#80的unsupported mode guard已在当前main实现（旧#87/#93候选关闭）；#82由#77/#85替代并合入。
 - #64/#81原#89旧候选已关闭；其watchdog最新attempt/组回执/POOL_TEST callee隔离现由PR #125承接，264/264通过但尚未合并main。旧PR关闭不等于功能已合入，#125仍需独立Review与合并后生产回读。
 - #122因定时workflow checkout ref风险关闭superseded；PR #125为安全代码候选。#111 15:45 cron仍需Owner批准。
+
+
+## E-143｜PR分支与workflow push allowlist必须一致
+- PR #125真实head为gpt/watchdog-live-smoke-code-only-refresh-20261226，但test-pre-layout.yml仍列旧分支gpt/watchdog-live-smoke-refresh-20261226；pull_request CI可运行，push事件过滤器却不会命中。
+- 已修正push.branches并新增测试锁定真实分支名、排除旧名称。以后刷新/改名分支后同时检查workflow push filter，不以PR触发成功推断push入口正确。
