@@ -1197,8 +1197,8 @@
 | U15板块历史适配器候选 | #131 `a26a076d80620a953198fa06ecd497d6b5b06927` | Run `51929980149` / Job `160556552456`：253 tests / OK | main ahead11/behind0；严格日期/板块total fail-closed；source_available_at UNKNOWN，真实API/覆盖/生产接线未验证；Open未合并 |
 | U27通知基础 | #133 `b7fd914aa25c42fe7be3553e9a8fc2bae879fab3` | 当前HEAD Push Run `51932071800`：323 tests / OK；上一HEAD PR Run `51931890859`：323 tests / OK | base #124当前HEAD；ahead2/behind0；U15/U16展示与default-off outbox组合；Draft/Open，真实发送关闭 |
 | U27并发硬化 | #143 `e79ad87474ba48e46b6f61e99aed8bfff65c8a67` | 精确HEAD PR Run `51932839919` / Push Run `51932834414`：326 tests / OK | base #133当前HEAD；ahead5/behind0；含多进程Worker锁回归；Draft/Open，真实通知关闭 |
-| 全模式启动自检文档 | #126 `9f561d040cfac24ee8c4224f31acba45b12e3d4b` | 文档仅含AGENTS.md与启动自检学习文件；当前HEAD无精确PR事件Run | Draft/Open；base仍为旧#132 `8368c698...`；相对新#132 `646f167...` diverged（ahead1/behind1），待Owner刷新；PROGRESS由#132独占 |
-| 全框架/错误/蓝图文档 | #132 HEAD `646f1677eeeaf1cfbb9c85912fc736cb9fbf42d5` / #136 HEAD `a26119cacdbe2df9ca939782912db86fdea15925` | #132新HEAD尚无精确PR事件Run（上一HEAD Run `51933097590`：243 tests / OK）；#136当前HEAD无PR事件Run，D5/D6主表及blueprint实时摘要仍待Owner校正 | #132独占PROGRESS；#136仍基于旧#132 `8368c698...`，相对新HEAD ahead4/behind1，待Owner刷新；均Open未合并 |
+| 全模式启动自检文档 | #126 `9f561d040cfac24ee8c4224f31acba45b12e3d4b` | 文档仅含AGENTS.md与启动自检学习文件；当前HEAD无精确PR事件Run | Draft/Open；base仍为旧#132 `8368c698...`，需刷新至#132当前HEAD后重测；PROGRESS由#132独占 |
+| 全框架/错误/蓝图文档 | #132（HEAD以当前PR元数据为准） / #136 `a26119cacdbe2df9ca939782912db86fdea15925` | #132最新文档提交后待精确HEAD PR事件Run（上一已验HEAD Run `51933097590`：243 tests / OK）；#136当前HEAD无PR事件Run，D5/D6主表及blueprint实时摘要仍待Owner校正 | #132独占PROGRESS；#136仍基于旧#132 `8368c698...`，需刷新至#132当前HEAD后再重测；均Open未合并 |
 
 ### 当前串行依赖与写入owner
 - #125最新HEAD `01cd1e9...`已双事件273 tests / OK；#139仍基于旧#125 HEAD，需先刷新并重测；其后依次刷新#142/#123，再检查下游#124。
