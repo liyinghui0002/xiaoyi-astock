@@ -7,11 +7,17 @@ from __future__ import annotations
 
 import hashlib
 import json
-from datetime import datetime
+import sys
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urljoin
 from urllib.request import Request, urlopen
+
+# Direct script execution sets sys.path[0] to ci/, not the repository root.
+# Bootstrap the project root so `python3 ci/watch_market_calendar.py` can import core.
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
 
 from core.clock import now_sh
 from core.config import ROOT

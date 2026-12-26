@@ -1,0 +1,39 @@
+name: Receipt write lineage validation
+
+on:
+  push:
+    branches:
+      - gpt/doubao-receipt-write-lineage-20261226
+  pull_request:
+    branches:
+      - main
+      - gpt/watchdog-live-smoke-code-only-refresh-20261226
+      - gpt/doubao-receipt-write-lineage-20261226
+    paths:
+      - "core/facts.py"
+      - "core/unit.py"
+      - "ci/run_group.py"
+      - "tests/test_fact_lineage.py"
+      - "tests/test_run_group_lineage_receipt.py"
+      - "tests/test_unit_receipt_write_lineage.py"
+      - ".github/workflows/receipt-lineage-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  receipt-lineage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run receipt lineage regressions
+        run: |
+          python3 -m unittest discover -s tests -p 'test_fact_lineage.py' -v
+          python3 -m unittest discover -s tests -p 'test_run_group_lineage_receipt.py' -v
+          python3 -m unittest discover -s tests -p 'test_unit_receipt_write_lineage.py' -v
+      - name: Run full repository test suite
+        run: python3 -m unittest discover -s tests -v
