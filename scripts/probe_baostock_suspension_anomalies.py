@@ -36,29 +36,39 @@ def main():
     try:
         rows = collect(bs.query_daily_history_k_AStock(date=DATE), "daily_history_all")
         suspended = [r for r in rows if str(r.get("tradestatus")) == "0"]
-        invalid = []
+        samples = []
+        price_shape_invalid = 0
+        turnover_missing = 0
+        turnover_nonzero = 0
         for row in suspended:
             prices = [number(row, key) for key in ("open", "high", "low", "close", "preclose")]
             shape_ok = all(v is not None for v in prices) and len(set(prices)) == 1
-            zero_turnover = number(row, "volume") == 0 and number(row, "amount") == 0
-            if not (shape_ok and zero_turnover):
-                invalid.append({
+            volume = number(row, "volume")
+            amount = number(row, "amount")
+            missing = volume is None or amount is None
+            nonzero = (volume is not None and volume != 0) or (amount is not None and amount != 0)
+            price_shape_invalid += int(not shape_ok)
+            turnover_missing += int(missing)
+            turnover_nonzero += int(nonzero)
+            if len(samples) < 30:
+                samples.append({
                     key: row.get(key) for key in
                     ("date", "code", "open", "high", "low", "close", "preclose",
                      "volume", "amount", "tradestatus", "isST")
-                } | {"shape_ok": shape_ok, "zero_turnover": zero_turnover}
+                } | {"price_shape_ok": shape_ok, "turnover_missing": missing,
+                     "turnover_nonzero": nonzero}
             )
         report.update({
             "daily_a_stock_count": len(rows),
             "suspended_count": len(suspended),
-            "invalid_suspension_shape_count": len(invalid),
-            "invalid_suspension_sample": invalid[:30],
-            "all_suspended_zero_turnover": all(
-                number(r, "volume") == 0 and number(r, "amount") == 0 for r in suspended
-            ),
+            "suspended_price_shape_invalid_count": price_shape_invalid,
+            "suspended_turnover_missing_count": turnover_missing,
+            "suspended_turnover_nonzero_count": turnover_nonzero,
+            "suspended_sample": samples,
+            "all_suspended_turnover_zero_or_missing": turnover_nonzero == 0,
         })
         if invalid:
-            code = str(invalid[0]["code"])
+            code = str(samples[0]["code"])
             individual = collect(
                 bs.query_history_k_data_plus(
                     code, FIELDS, start_date=DATE, end_date=DATE,

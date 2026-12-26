@@ -127,11 +127,19 @@ def main():
                 if str(r.get("isST")) not in {"0", "1"}
                 or str(r.get("tradestatus")) not in {"0", "1"}
             ]
-            invalid_suspension_rows = [
+            suspension_price_shape_invalid = [
                 r for r in suspended_rows
-                if numeric(r, "volume") != 0
-                or numeric(r, "amount") != 0
+                if any(numeric(r, field) is None for field in ("open", "high", "low", "close", "preclose"))
                 or len({numeric(r, field) for field in ("open", "high", "low", "close", "preclose")}) != 1
+            ]
+            suspension_turnover_missing = [
+                r for r in suspended_rows
+                if numeric(r, "volume") is None or numeric(r, "amount") is None
+            ]
+            suspension_turnover_nonzero = [
+                r for r in suspended_rows
+                if (numeric(r, "volume") is not None and numeric(r, "volume") != 0)
+                or (numeric(r, "amount") is not None and numeric(r, "amount") != 0)
             ]
             daily_factor_rows = collect(
                 bs.query_daily_adjust_factor(date=as_of),
@@ -177,7 +185,9 @@ def main():
                 "daily_all_a_stock_st_count": len(st_rows),
                 "daily_all_a_stock_suspended_count": len(suspended_rows),
                 "daily_all_a_stock_invalid_status_count": len(invalid_status_rows),
-                "daily_all_a_stock_invalid_suspension_shape_count": len(invalid_suspension_rows),
+                "daily_all_a_stock_suspension_price_shape_invalid_count": len(suspension_price_shape_invalid),
+                "daily_all_a_stock_suspension_turnover_missing_count": len(suspension_turnover_missing),
+                "daily_all_a_stock_suspension_turnover_nonzero_count": len(suspension_turnover_nonzero),
                 "daily_all_a_stock_adjust_factor_event_count": len(daily_factor_rows),
                 "daily_all_a_stock_adjust_factor_invalid_count": len(daily_factor_invalid),
                 "daily_all_a_stock_target_row": daily_all_map.get(code),
