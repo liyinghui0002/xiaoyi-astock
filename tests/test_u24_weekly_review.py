@@ -136,10 +136,12 @@ class U24WeeklyReviewTests(unittest.TestCase):
         record = {"data_date": "2026-01-01", "rule_version": "v3", "run_id": "run-1",
                   "published_at": "2026-01-01T15:00:00+08:00",
                   "payload": {"public_boxes": {"recommend": [item], "candidate": [item]}}}
-        stock = {"kind": "market_kline_daily_sh600000", "data_date": "2026-03-02",
-                 "collected_at": "2026-03-02T16:00:00+08:00", "payload": make_bars()}
-        index = {"kind": "market_kline_daily_sh000001", "data_date": "2026-03-02",
-                 "collected_at": "2026-03-02T16:00:00+08:00", "payload": make_bars(step=0.5)}
+        stock_bars = make_bars()
+        index_bars = make_bars(step=0.5)
+        stock = {"kind": "market_kline_daily_sh600000", "data_date": stock_bars[-1]["day"],
+                 "collected_at": "2026-03-26T16:00:00+08:00", "payload": stock_bars}
+        index = {"kind": "market_kline_daily_sh000001", "data_date": index_bars[-1]["day"],
+                 "collected_at": "2026-03-26T16:00:00+08:00", "payload": index_bars}
         def read_history(uid, mode="normal"):
             return [record] if uid == "u01_leader" else []
         def read_fact(kind, mode="normal"):
