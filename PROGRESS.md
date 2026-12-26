@@ -1240,3 +1240,13 @@
 - Issue #61为主账；#68仅轻量治理交叉引用；#74为D1-D9复核追踪，三者不重复计数。PR评论已分别记录#124/#139父线差异，Issue #61已同步本轮总账。
 - 云仓 `ai-cloud-workstation` PR #161 HEAD `ceb70d28aafd244b24eb3c624e0370a13ac6eb09`仍Open未合并；只完成文档去重与审计回执，Worker/后台Hook未部署。
 - 本轮未合并PR，未改生产策略/评分阈值/Cron/Secret/Runner权限，未启用真实通知，未触碰U08。CI成功仅为候选代码/测试回执；生产自然运行、跨workflow恢复、真实行情与通知送达分别待验。
+
+
+## 2026-12-27｜U14研究线精确回执增量（覆盖本节较早研究快照）
+
+- PR #121当前HEAD `03c2940bdbbd7c7c0a071f3b566a86ad880d1094`：Run `51947302358` / Job `160611047743` SUCCESS，244 tests / OK；只修复日历公告脚本直接入口导入，不改schedule，合并后仍需自然公告源观察。
+- PR #125当前HEAD `2317003472f9877dfdb0d9095f1d5d142510c65c`：PR Run `52007842889` / Job `160802947411`与Push Run `52007837930` / Job `160802930059`均SUCCESS，分别290 tests / OK；包含Watchdog receipt专项测试文件恢复候选。main当前缺少该测试文件，不另建重复测试PR。
+- PR #145当前代码HEAD `9b6f9603690ba8ce2a48450ba8d84f7dd4ff0179`：Run `52011819502` / Job `160815734655` SUCCESS。883,089,271-byte Qlib归档SHA正确，71,487/71,487 manifest文件逐项通过；stock_basic 5,557唯一代码、333条退市标记，64只basic不在all.txt均为2010年前退市；all.txt 3只缺日线（000787.SZ、000805.SZ、600003.SH），daily close无all.txt外代码。四只目标股票与QTrade样本匹配。退市历史覆盖PARTIAL，Tushare上游授权与系统PIT UNKNOWN，不标ASOF_READY。
+- PR #146当前源码/工作流已验证：停牌探针Run `52011613378` / Job `160815250564` SUCCESS；5,111行、17条停牌样本，价格形态异常0、量额缺失17、非零量额0。workflow push.paths误指向B4文件的问题已修正；当前文档HEAD `92a86a05d6ae1aefcd6159a6fd71801c942a9980`仅文档同步，源码/工作流Blob仍与受测版本一致。BaoStock底层行情授权与系统PIT UNKNOWN。
+- PR #130 E-150最终文档HEAD `fb02d7445f672fac7a1240aaa074d6f6a6319c4f`已回读，四个U13业务源码/测试Blob与受测HEAD完全一致；275 tests / OK。PR #131最终文档HEAD `5673417ff37a13b9e0a0a501b648f03305e87590`已回读，源码/测试Blob与精确264 tests / OK回执一致；THS仍仅非PIT快照、Eastmoney来源可用时间UNKNOWN。
+- 上述研究均为隔离候选；未接生产事实、评分或策略。数据授权、来源可用时刻与系统历史消费receipt未满足时，不得声称ASOF_READY。
