@@ -88,7 +88,7 @@ def _benchmark_return(bars: list[dict[str, Any]], pick_date: str, target_date: s
 
 
 def _evaluate_case(case: dict[str, Any], stock_fact: dict | None,
-                   index_bars: list[dict[str, Any]], sector_fact: dict | None,
+                   index_fact: dict | None, index_bars: list[dict[str, Any]], sector_fact: dict | None,
                    win_threshold: float, lose_threshold: float) -> dict[str, Any]:
     pick_date = _valid_day(case.get("pick_date"))
     if not stock_fact:
@@ -183,7 +183,7 @@ def _evaluate_case(case: dict[str, Any], stock_fact: dict | None,
             "fact_id": index_fact.get("fact_id") if index_fact else None,
             "fact_version": index_fact.get("fact_version") if index_fact else None,
             "data_date": index_fact.get("data_date") if index_fact else None,
-        } if index_bars else None,
+        } if index_fact else None,
         "sector_fact_ref": {
             "kind": sector_fact.get("kind"), "fact_id": sector_fact.get("fact_id"),
             "fact_version": sector_fact.get("fact_version"), "data_date": sector_fact.get("data_date"),
@@ -354,7 +354,7 @@ class U26Learning(UnitBase):
                 sector_symbol = evidence.get("sector_index_symbol") or evidence.get("sector_benchmark_symbol")
                 sector_fact = self._read_market_fact(str(sector_symbol), fact_cache) if sector_symbol else None
                 evaluation = _evaluate_case(
-                    base_case, stock_fact, index_bars, sector_fact,
+                    base_case, stock_fact, index_fact, index_bars, sector_fact,
                     float(p.get("win_threshold", 3.0)), float(p.get("lose_threshold", -3.0)),
                 )
                 same_snapshot = bool(old_case) and (
