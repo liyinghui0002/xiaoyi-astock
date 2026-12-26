@@ -1,0 +1,90 @@
+import unittest
+from unittest.mock import patch
+
+from core import sources
+from core.minute_history import build_minute_history
+from units.u14_market_feed import U14MarketFeed
+
+
+class MinuteHistoryNormalizationTests(unittest.TestCase):
+    def test_cumulative_counters_produce_only_observed_deltas(self):
+        result = build_minute_history(
+            "sh600000", "2026-12-25",
+            {"ticks": [
+                {"time": "09:30", "price": 10.0, "cum_volume": 100, "cum_amount": 1000},
+                {"time": "09:31", "price": 10.1, "cum_volume": 115, "cum_amount": 1150},
+            ]},
+            collected_at="2026-12-26T10:00:00+08:00",
+        )
+        self.assertIsNone(result["ticks"][0]["volume_delta"])
+        self.assertEqual(result["ticks"][1]["volume_delta"], 15)
+        self.assertEqual(result["ticks"][1]["amount_delta"], 150)
+        self.assertIsNone(result["source_available_at"])
+        self.assertEqual(result["quality"]["status"], "partial")
+
+    def test_counter_reset_and_duplicate_time_are_not_interpolated(self):
+        result = build_minute_history(
+            "sh600000", "2026-12-25",
+            {"ticks": [
+                {"time": "09:30", "price": 10, "cum_volume": 100, "cum_amount": 1000},
+                {"time": "09:31", "price": 9.9, "cum_volume": 20, "cum_amount": 200},
+                {"time": "09:31", "price": 10, "cum_volume": 25, "cum_amount": 250},
+            ]},
+            collected_at="now",
+        )
+        self.assertEqual(result["quality"]["counter_resets"], 1)
+        self.assertEqual(result["quality"]["invalid_ticks"], 1)
+        self.assertEqual(result["ticks"][1]["delta_status"], "counter_reset")
+        self.assertIsNone(result["ticks"][1]["volume_delta"])
+
+    def test_invalid_values_and_non_monotonic_ticks_are_skipped(self):
+        result = build_minute_history(
+            "sh600000", "2026-12-25",
+            {"ticks": [
+                {"time": "09:30", "price": True, "cum_volume": 1},
+                {"time": "09:31", "price": 10, "cum_volume": 1},
+                {"time": "09:29", "price": 10, "cum_volume": 2},
+            ]},
+            collected_at="now",
+        )
+        self.assertEqual(len(result["ticks"]), 1)
+        self.assertEqual(result["quality"]["invalid_ticks"], 2)
+
+    def test_invalid_date_is_rejected(self):
+        with self.assertRaises(ValueError):
+            build_minute_history("sh600000", "2026-02-30", {"ticks": []}, collected_at="now")
+
+
+class TencentMinuteSourceTests(unittest.TestCase):
+    def test_retries_are_bounded_and_fields_are_parsed(self):
+        payload = {"data": {"sh600000": {"data": {
+            "qt": {"sh600000": ["", "", "", "", "10.0"]},
+            "data": ["09:30 10.0 100 1000"],
+        }}}}
+        with patch("core.sources.fetch_json", return_value=payload) as fetch_json:
+            result = sources.tencent_minute("sh600000", retries=1)
+        self.assertEqual(result["ticks"][0]["time"], "09:30")
+        self.assertEqual(fetch_json.call_args.kwargs["retries"], 1)
+
+
+class U14OptInMinuteCollectionTests(unittest.TestCase):
+    def test_collector_caps_to_ten_and_keeps_source_time_missing(self):
+        unit = U14MarketFeed(mode="test")
+        unit.params["minute_history_limit"] = True
+        rows = [{"symbol": f"sh600{i:03d}", "amount": 1000 - i} for i in range(12)]
+        minute = {"ticks": [{"time": "09:30", "price": 10, "cum_volume": 10, "cum_amount": 100}]}
+        try:
+            with patch("units.u14_market_feed.sources.tencent_minute", return_value=minute) as fetch_minute, \
+                 patch("units.u14_market_feed.facts.write_fact", return_value={"kind": "minute"}) as write:
+                result = unit._collect_minute_history(rows, "2026-12-25")
+            self.assertEqual(result["symbols_requested"], 10)
+            self.assertEqual(result["symbols_succeeded"], 10)
+            self.assertEqual(result["limit"], 10)
+            self.assertEqual(fetch_minute.call_count, 10)
+            self.assertEqual(write.call_args.kwargs["source_timestamp"], "missing")
+        finally:
+            unit.store.conn.close()
+
+
+if __name__ == "__main__":
+    unittest.main()

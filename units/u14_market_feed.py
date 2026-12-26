@@ -5,6 +5,7 @@ from typing import Any
 
 from core import facts, sources
 from core.market_breadth import build_market_breadth
+from core.minute_history import build_minute_history
 from core.clock import now_sh, today_str
 from core.unit import UnitBase
 
@@ -27,7 +28,7 @@ class U14MarketFeed(UnitBase):
     expected_phases = None
     rule_version = "v2.1.0"
     description = "采集全市场/指数/板块公共事实；每类来源独立写入质量状态，失败不保留伪装成新鲜的旧快照"
-    default_params = {"max_pages": 60, "history_batch_size": 10, "history_priority_count": 5, "history_limit": 120, "history_watch_symbols": [], "enable_breadth_adapter": False}
+    default_params = {"max_pages": 60, "history_batch_size": 10, "history_priority_count": 5, "history_limit": 120, "history_watch_symbols": [], "enable_breadth_adapter": False, "enable_minute_history_adapter": False, "minute_history_limit": 10}
     uses_facts = ()
 
     def _collect_history(self, market_rows: list[dict[str, Any]], collection_date: str) -> dict[str, Any]:
@@ -183,6 +184,58 @@ class U14MarketFeed(UnitBase):
         )
         return {**quality, "fact_ref": ref}
 
+
+    def _collect_minute_history(
+        self, market_rows: list[dict[str, Any]], data_date: str,
+    ) -> dict[str, Any]:
+        """Opt-in current-session minute facts for at most ten monitored symbols."""
+        raw_limit = self.params.get("minute_history_limit", 10)
+        limit = max(1, min(10, raw_limit)) if type(raw_limit) is int else 10
+        configured = self.params.get("history_watch_symbols") or []
+        configured_set = {str(item) for item in configured if str(item).strip()} if isinstance(configured, list) else set()
+        candidates = [row for row in market_rows if isinstance(row, dict) and row.get("symbol")]
+        if configured_set:
+            candidates = [row for row in candidates if str(row.get("symbol")) in configured_set]
+
+        def amount_rank(row: dict[str, Any]) -> float:
+            value = row.get("amount")
+            if value is None or isinstance(value, bool):
+                return 0.0
+            try:
+                number = float(value)
+            except (TypeError, ValueError):
+                return 0.0
+            return number if number == number and abs(number) != float("inf") else 0.0
+
+        selected = sorted(candidates, key=amount_rank, reverse=True)[:limit]
+        refs: dict[str, Any] = {}
+        failures: dict[str, str] = {}
+        for row in selected:
+            symbol = str(row.get("symbol"))
+            try:
+                minute_payload = sources.tencent_minute(symbol, retries=1)
+                payload = build_minute_history(
+                    symbol, data_date, minute_payload, collected_at=now_sh().isoformat(),
+                )
+                ref = facts.write_fact(
+                    "market_kline_minute", payload, quality=payload["quality"],
+                    source_timestamp="missing", data_date=data_date, mode=self.mode,
+                )
+                refs[symbol] = ref
+            except (sources.FetchError, ValueError, TypeError) as exc:
+                failures[symbol] = type(exc).__name__
+        return {
+            "status": "partial" if refs else "insufficient_data",
+            "symbols_requested": len(selected),
+            "symbols_succeeded": len(refs),
+            "symbols_failed": len(failures),
+            "fact_refs": refs,
+            "failures": failures,
+            "source_timestamp": "missing",
+            "source_time_status": "unknown",
+            "limit": limit,
+        }
+
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
         p = ctx["params"]
         collection_date = today_str()
@@ -322,11 +375,15 @@ class U14MarketFeed(UnitBase):
             self._collect_market_breadth(rows, board_rows_by_kind, data_date, source_timestamp)
             if breadth_enabled else {"status": "not_enabled", "fact_ref": None}
         )
+        minute_enabled = bool(p.get("enable_minute_history_adapter", False))
+        minute_quality = self._collect_minute_history(rows, data_date) if minute_enabled else {"status": "not_enabled", "fact_refs": {}}
 
         market_partial = (not rows or pages_fail > 0 or market_count_status == "failed"
                           or (gap is not None and abs(gap) > 5) or date_basis != "source_timestamp")
         board_partial = bool(board_failures) or any(count == 0 for count in board_counts.values())
-        any_partial = market_partial or index_fail or board_partial or (breadth_enabled and breadth_quality.get("status") != "ok")
+        any_partial = (market_partial or index_fail or board_partial
+                       or (breadth_enabled and breadth_quality.get("status") != "ok")
+                       or (minute_enabled and minute_quality.get("status") != "ok"))
         status = "partial" if any_partial else "success"
         if not rows:
             status = "insufficient_data"
@@ -338,6 +395,7 @@ class U14MarketFeed(UnitBase):
             "data_date": data_date, "collection_date": collection_date,
             "historical_kline": history_quality,
             "market_breadth": breadth_quality,
+            "historical_minute": minute_quality,
         }
         return {
             "status": status, "boxes": {}, "coverage": coverage,
@@ -346,7 +404,8 @@ class U14MarketFeed(UnitBase):
                 "facts": {"market_all": ref_market, "indexes": ref_indexes, **board_refs,
                          "market_kline_daily": history_quality.get("fact_ref"),
                          "market_history_gaps": history_quality.get("gap_fact_ref"),
-                         **({"market_breadth": breadth_quality.get("fact_ref")} if breadth_enabled else {})},
+                         **({"market_breadth": breadth_quality.get("fact_ref")} if breadth_enabled else {}),
+                         **({"market_kline_minute": minute_quality.get("fact_refs", {})} if minute_enabled else {})},
                 "quality_summary": market_quality,
             },
             "notes": {"data_date": data_date, "collection_date": collection_date,

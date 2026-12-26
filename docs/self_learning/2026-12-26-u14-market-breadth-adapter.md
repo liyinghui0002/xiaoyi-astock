@@ -20,3 +20,10 @@
 ## 未完成边界
 
 当前是隔离候选，不是生产广度指标。仍缺独立第二源的同语义对账、ST/停牌/上市退市状态覆盖、历史完整性及source_available_at盘中时间；不接入生产评分，不改变策略权重，不触发真实通知。
+
+## B2分钟历史隔离候选补充
+
+- U14新增可选Tencent分钟采集器，\`enable_minute_history_adapter=false\`默认关闭；仅在显式开启后采集最多10只配置监控/按成交额排序的股票。
+- 保存分钟价、累计量额与可观察增量；首条增量缺少基线，累计计数回退标记counter_reset，不插值。
+- Tencent返回HH:MM而无可验证交易日期，故\`source_available_at=null\`、\`source_timestamp=missing\`，日期仅借用市场快照上下文且标记unverified；事实整体partial，不进入ASOF_READY。
+- 成交量/成交额单位未核验，标记provider_native_unverified；不接生产评分。

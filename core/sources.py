@@ -217,9 +217,9 @@ def board_members(node: str, pages: int = 1, num: int = 100) -> list[dict[str, A
 # --------------------------------------------------------------- 腾讯分时
 
 
-def tencent_minute(symbol: str) -> dict[str, Any]:
+def tencent_minute(symbol: str, *, retries: int = 1) -> dict[str, Any]:
     sym = to_sina_symbol(symbol)
-    data = fetch_json(f"https://web.ifzq.gtimg.cn/appstock/app/minute/query?code={sym}")
+    data = fetch_json(f"https://web.ifzq.gtimg.cn/appstock/app/minute/query?code={sym}", retries=retries)
     if not isinstance(data, dict):
         raise FetchError(f"bad minute payload: {sym}: expected object")
     try:
