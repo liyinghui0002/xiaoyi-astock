@@ -16,16 +16,16 @@
 | #130 | PR HEAD `5d55f885d4b3406508ebb0dc6050149bac806be2`；代码/测试HEAD `5c213827a6c15a6f8092fcbd1c49b4da8df15d37`，Run `51912528257` / Job `160500912831` SUCCESS，244 tests / OK | afterhours知识时点改为历史拉取完成后的fetched_at；仅后续文档变化。等待#128整合后刷新/重测。 |
 | #139 | `757d9d65915dabce74f7d8e858c1cdf405af4032`；Run `51909800513` / Job `160492213066`、Run `51909803603` / Job `160492223195`均SUCCESS，248 tests / OK | facts/events/outputs写入血缘字段已实现；共享`ci/run_group.py`，必须等#125整合后刷新；#123再消费。 |
 | #123 | `d3d36621df2dd67f6270981da15f6464d290ec00`；历史精确HEAD双Run均259 tests / OK | G3/G4只读视图；依赖#139字段，且共享test-pre-layout workflow，待上游整合后刷新重测。 |
-| #124 | `089c38bda6654af25ef416fdcac27f366309101d`；Run `51888699136` / Job `160424797823` SUCCESS，256 tests / OK | E-133/E-142、U16 stale latest、Markdown转义已有修复；新Review指出RSS条目发布时间未与as_of比较，需补future pubDate/updated隔离测试。 |
-| #137 | `50b5919f5c2e3f7a78af2c045760e349df66d3be`；Run `51912090797` / Job `160499492997` SUCCESS，265 tests / OK | U26多阶段案例与60日学习候选已实现；新Review指出按返回K线行数计成熟度、缺交易日/重复日期可能污染60日结果，需修复后复测。 |
+| #124 | `d7ae724ee51f38a61f85840ed261d64ddf3b2732`；Run `51913806130` / Job `160504940225` SUCCESS，258 tests / OK | RSS RFC2822/Atom ISO发布时间已受as_of约束；future/unknown条目隔离计数保留；新负例通过。最终HEAD独立COMMENT复核完成；PR Open/未合并。 |
+| #137 | `6b927e69d541e1ff1655aab798c284079d848209`；Run `51913914667` / Job `160505282874` SUCCESS，268 tests / OK | U26按交易所预期交易日核验3/5/10/20/60日；缺日/重复日/日历unknown不再误成熟；data_quality_flags合并覆盖问题已修复。最终HEAD独立COMMENT复核完成；PR Draft/Open。 |
 | #140 | `12894277e528a03fb2364c306a8cee1a237223e2`；Push/PR双Run `51912281274`、`51912287038` SUCCESS，274 tests / OK | U23/U24/U25消费者与U26摘要接口；stacked在#137，等待#137审查修复与基线更新后再刷新。 |
 
 - **依赖顺序**：#121独立；#125 → #139 → #123；#128 → #130；#137 → #140；#123/#124/#125共享test-pre-layout workflow，集成时按序刷新和精确HEAD重测。共享文件不并行覆盖。
-- **新发现待办**：#124未来发布时间PIT；#137逐股日K交易日完整性与重复日期。两项均已提交PR独立COMMENT review及Issue #141回执，尚未修复，不写成完成。
+- **本轮新发现已修复候选**：#124未来发布时间PIT、#137逐股日K交易日完整性/重复日期均已修复并在最终HEAD CI通过；仍未合并，不能写成main/生产已完成。
 - **本轮已执行**：#121分支已同步最终文档检查点并在精确HEAD `c92254597bcfa5419ca1d5ec0a670071baffd647`重新跑244 tests / OK；已对#121、#124、#137提交独立COMMENT复核；Issue #141同步#121/#124/#137/#130/#139状态。
 - **本轮未执行**：未合并任何PR，未运行生产单元/自然schedule，未改cron、Secret、Runner权限、策略阈值、通知或U08私有数据。候选沙箱通过不等于生产验收。
 
-> 最后更新：2026-12-26（Asia/Shanghai；代码基准 `1b108351339ef4b52a1b93522eb598a95d9d11cc`；Issue #141全框架续接；#121最终HEAD `c92254597bcfa5419ca1d5ec0a670071baffd647` 244 tests / OK；#125 270 tests / OK；#139 248 tests / OK；新增#124/#137边界Review待修复）｜版本：v2.1.2及后续架构补强
+> 最后更新：2026-12-26（Asia/Shanghai；代码基准 `1b108351339ef4b52a1b93522eb598a95d9d11cc`；Issue #141全框架续接；#121最终HEAD `c92254597bcfa5419ca1d5ec0a670071baffd647` 244 tests / OK；#124 `d7ae724ee51f38a61f85840ed261d64ddf3b2732` 258 tests / OK；#137 `6b927e69d541e1ff1655aab798c284079d848209` 268 tests / OK；#125 270 tests / OK；#139 248 tests / OK）｜版本：v2.1.2及后续架构补强
 ---
 
 ## 接手前最高优先级提醒（跨仓库架构）
