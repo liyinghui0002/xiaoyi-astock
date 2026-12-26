@@ -709,3 +709,12 @@
 - **恢复**：只补测试fixture初始化，未改生产适配器行为。修复HEAD `d65b74bdb8f8cda42257e0b825ef780e8039ad53`；精确PR Run `52020028680` / Job `160841997622` SUCCESS，日志确认492 tests / OK，manifest 28 units、0 errors、19 warnings。
 - **防复发**：新增/移动测试方法时必须同时检查所属TestCase、setUp/tearDown和共享fixture；每次以实际PR HEAD运行完整测试，并检查具体错误栈，不把测试夹具错误误判为生产代码故障。
 - **状态边界**：测试夹具问题已修复并通过沙箱CI；PR #144仍Draft/Open/未合并。市场广度/分钟适配器继续default-off；source_available_at、分钟交易日期、量额单位及第二同语义源仍UNKNOWN/PARTIAL，不进入ASOF_READY或生产评分。未改生产Cron、Secret、Runner权限、真实通知、策略阈值、U08或交易行为。
+
+
+## E-151｜U28 T1只读审计成功但运行时证据未达标（2026-12-27）
+
+- **现象**：PR #60当前HEAD `864e8b3dd4cf4e1f49e3bd05cad1c2f337832f35`的Audit Run `52021399980` / Job `160846382134` SUCCESS，16项谓词测试通过；Unit-tests Job `160846396321` SUCCESS，502 tests / OK，manifest 28 units、0 errors、19 warnings。但审计artifact明确`ready_for_t1=false`。
+- **事实**：只读runtime-data commit `4cd9959a5e4c1a4c6d66809bec077967a97122bd`；U28 SQLite integrity=ok，normal/success，fact_date=2026-12-25，broad_snapshot_rows_written=5584；但broad_path_status=warming_up、broad_baseline_ready_count=0、universe_scan_complete=false。SQLite run_id为`u28_pre_layout-20261225171700-dcf616`，prelayout group receipt的run_id为UNKNOWN，无法精确绑定；实际运行17:17–17:18，不在10:25–10:45目标窗口。目标watchdog 10:07/10:27/10:47均无匹配；当日仅见04:19、08:32、15:04、22:44记录，未见成功prelayout catchup。
+- **根因/边界**：这是运行时证据缺口，不是审计脚本或CI失败。当前main已配置10:25 prelayout和07/27/47 watchdog；本轮不改生产cron，不手动触发生产组，不把workflow绿色误报为T1就绪。
+- **恢复与预防**：审计器已要求run_id/normal mode/coverage精确匹配，skipped watchdog不计成功，缺失prelayout必须有成功catchup_plan和U28成功回执，并要求broad_baseline_ready_count至少1。保留只读审计artifact与runtime-data commit SHA；下一交易日复查自然运行。
+- **状态**：审计代码与回归测试已通过沙箱CI；T1未就绪、生产/真实环境未验证。未写runtime-data、未读U08私有状态、未改Secret/Runner权限/策略阈值/真实通知。

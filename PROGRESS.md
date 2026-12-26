@@ -14,11 +14,11 @@
   - #145 Qlib全量档案资格研究：已刷新到当前main；HEAD `952b38f77f5f092abfa27638de5e7d9cb0fbafe2`，base=`1f482d25354b3f2f4ec63398e8535b74f9992d5c`。当前HEAD未见新PR/Push Run；脚本Blob `3000c4217f31245f9d3b74d96a0b9ecde30d38d1`与先前全量归档验证Run `52011819502`所测脚本一致，但不把旧Run说成当前PR HEAD全量CI。Tushare授权、系统PIT和退市覆盖仍UNKNOWN/PARTIAL。
   - #146 BaoStock资格研究：Open/Draft，base为当前main；定向缺口查询Run `51962173445`及停牌形态探针Run `52011613378`有成功回执，但仅证明有限历史样本；数据授权、source_available_at、系统PIT及复权口径仍未闭合，不接生产。
   - #126小艺全模式启动自检文档：Open、非Draft，HEAD `98835587943ccfb377331634271fe69cde1760c3`，base当前main、ahead4/behind0；Run `52019522231` / Job `160840373580` SUCCESS，460 tests / OK，manifest 28/0/19。仅改AGENTS与自检学习文档，已Ready for review、未合并；文档不是平台自动hook。
-  - #111 15:45 fallback与#149 Watchdog契约需去重；#60 U28只读SQLite审计工具需审查只读边界和等价实现。两者保持非阻塞，不重复增加生产调度。
+  - #111 15:45 fallback的独有增量是生产Cron触发，已在PR评论中标记需Owner专项批准；不改Cron、不让它阻塞其他READY任务。#60 U28只读SQLite审计器已补精确run_id/mode、watchdog状态/catchup_plan、baseline-ready硬门槛及回归测试；HEAD `864e8b3dd4cf4e1f49e3bd05cad1c2f337832f35`的Audit Run `52021399980` / Job `160846382134` SUCCESS（16谓词测试），Unit-tests Job `160846396321` SUCCESS（502 tests / OK，manifest 28/0/19）。但2026-12-25 runtime artifact的`ready_for_t1=false`：U28成功写入5584行，但baseline_ready_count=0、receipt run_id=UNKNOWN、实际17:17超出10:25–10:45、三个watchdog目标窗口缺失；保持Draft/只读，不接生产。
 - 旧分支与新主线状态分开记录；#144/#145父线刷新仅为分支整合，不代表PR合并。#144新HEAD CI已通过（492/492）；#145当前HEAD未获新PR/Push Run，只有脚本Blob与先前受测Blob一致的范围证据。
 - 生产/真实环境未验证项：自然周末RSS采集、真实供应商资金/分钟数据PIT、完整上市退市/ST/停牌覆盖、自然盘后及盘中回执、真实通知送达。U27真实发送仍未启用。
 - 安全边界：本轮未修改生产Cron、Secret、Runner权限、真实通知开关、策略阈值、U08私有数据或交易行为；未自动合并任何PR。
-- 继续策略：等待仅隔离对应PR验收；并行推进#126文档审查、#111/#60去重审计及#61 P0任务拆分；不因单个CI或来源资格UNKNOWN冻结其余READY工作。
+- 继续策略：#60代码与审计谓词已通过沙箱CI，但T1运行时未就绪，等待下一个交易日自然采集回执；#111保持生产Cron专项批准阻塞；#126文档待Review。继续并行推进其他READY任务，不等待单一运行时证据。
 
 ## 2026-12-27｜U15全球情报与U13板块资金适配器整合后检查点（本节优先；下方旧快照均为历史）
 
