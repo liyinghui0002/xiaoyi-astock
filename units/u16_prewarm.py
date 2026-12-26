@@ -10,7 +10,7 @@ import re
 from typing import Any
 
 from core import facts, pool
-from core.clock import today_str
+from core.clock import SH, today_str
 from core.unit import UnitBase
 
 
@@ -39,16 +39,20 @@ class U16Prewarm(UnitBase):
         today = today_str()
         raw_published = str(global_record_published or "").strip()
         published_pattern = (
-            r"\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d"
-            r"(?:\.\d{1,6})?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)"
+            r"\d{4}-\d{2}-\d{2}[T ](?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d"
+            r"(?:\.\d{1,6})?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)?"
         )
         try:
             if not re.fullmatch(published_pattern, raw_published):
-                raise ValueError("published_at must be timezone-aware full ISO datetime")
+                raise ValueError("published_at must be full ISO datetime with seconds")
             parsed_published = datetime.fromisoformat(raw_published.replace("Z", "+00:00"))
             if parsed_published.tzinfo is None:
-                raise ValueError("published_at timezone is required")
-            published_day = parsed_published.date().isoformat()
+                # core.pool.write_output uses core.clock.now_iso(): naive Shanghai local
+                # text in exactly YYYY-MM-DD HH:MM:SS form.
+                if len(raw_published) < 11 or raw_published[10] != " ":
+                    raise ValueError("naive published_at must use the internal Shanghai format")
+                parsed_published = parsed_published.replace(tzinfo=SH)
+            published_day = parsed_published.astimezone(SH).date().isoformat()
         except (TypeError, ValueError):
             published_day = "UNKNOWN"
         global_review_fresh = global_record_date == today and published_day == today
