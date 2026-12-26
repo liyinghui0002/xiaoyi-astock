@@ -1175,3 +1175,41 @@
 - U08私有持仓不进入manifest、receipt ledger或runtime-data；U26仅输出案例成熟度计数，不导出案例正文；U27 outbox保持default-off。
 - scheduled-run治理观察与test workflow manifest audit均为continue-on-error；不增加cron、不改变生产schedule、不发送通知。
 - 功能/测试HEAD `eba10d975498c54f98a4a8c686f904005e0db26e`：Run `51826455677` / Job `160225050842` SUCCESS，243 tests / OK；重复Run `51826484457` / Job `160225142573`同样SUCCESS，243 tests / OK。manifest回执：28 units、0 errors、19 warnings（兼容/别名提示，不是阻断项）。自然生产runtime-data save/restore回读待下个周期验证；既有runtime-data分支历史未做破坏性改写，未来自然save将写入净化快照。
+
+
+## 2026-12-26｜最新全框架实时状态快照（PR #132 PROGRESS唯一写入owner）
+
+本次回读main精确基线：`f483972cfb245479c52f57bbfd94934cf91f61f8`。以下是候选状态，不将CI成功等同main已合入或生产已运行。
+
+| 责任线 | 当前候选 | 精确验证 | 当前状态/依赖 |
+|---|---|---|---|
+| 日历公告入口 | #121 `836c0eeb616305ec12a74990197265446e15709a` | PR Run `51928546538`：244 tests / OK | base main；Open未合并；自然公告源观察待交易日 |
+| U14 ticktime诊断 | #129 `0853a6e1d194cb5a128ea681335c0375cc9b8911` | Run `51929236326`：245 tests / OK | main ahead12/behind0；只诊断原始ticktime，不推断源日期；Open未合并 |
+| Watchdog | #125 `01cd1e9a5cccad3ed118c28897d021e0a2713b03` | 精确HEAD PR Run `51935082778` / Push Run `51935077339`：273 tests / OK | base main；main...HEAD ahead62/behind0；U14损坏coverage及JSON根节点隔离已修复；Open未合并，生产未验证 |
+| D7写入血缘 | #139 `a31b579dbdae6981e2549ef757d8a976ad5ede02` | PR Run `51936043986` / Push Run `51936038086`：专项7+6、全仓278 tests / OK | base #125 `01cd1e9...`；ahead8/behind0；Watchdog坏回执隔离与facts写入血缘共存 |
+| 同秒事实快照 | #142 `68c5493146dbb5b763742c7681202cae59d1894e` | PR Run `51936170995`：专项8+6、全仓279 tests / OK | base #139 `a31b579...`；ahead3/behind0；Draft/Open |
+| G3/G4 | #123 `47e666c15e9a8f603838e10ea7a9aad6c297d44d` | PR Run `51936232265` / Push Run `51936226321`：294 tests / OK | base #139 `a31b579...`；ahead4/behind0；只读治理摘要 |
+| U15/U16全球情报 | #124 `aeac1d455abdecfc7f3c1c06b6f33a5b2c87bb23` | PR Run `51936752872` / Push Run `51936747807`：309 tests / OK | base #123 `47e666c...`；ahead9/behind0；U15/U16与U27展示安全渲染已整合 |
+| U26生命周期 | #137 `609214893e21d982400fc816a57f975cd6cea936` | PR Run `51931766066`：269 tests / OK | base main当前HEAD；ahead1/behind0；#140前置；Draft/Open |
+| U23-U25消费 | #140 `bd648ba366050eabfe10aff5f8519ad49774373e` | PR Run `51931797121`：281 tests / OK | base #137当前HEAD；ahead1/behind0；Draft/Open |
+| U13重复历史/交易日历 | #128 `2309944c18dc9083f1132ce6ef166bec686aef8b` | 公共runner `51928883072`：主测试14、窗口18、全仓252 / OK | main ahead1/behind0；#130前置；Open未合并 |
+| U13盘后独立资金历史 | #130 `c1b4347cc596b9b1ecc9ac73d0f63f2f4097629e` | Run `51929041098`：257 tests / OK | base #128，ahead1/behind0；Open未合并 |
+| U15板块历史适配器候选 | #131 `a26a076d80620a953198fa06ecd497d6b5b06927` | Run `51929980149` / Job `160556552456`：253 tests / OK | main ahead11/behind0；严格日期/板块total fail-closed；source_available_at UNKNOWN，真实API/覆盖/生产接线未验证；Open未合并 |
+| U27通知基础 | #133 `6c0a8d741eaaab445202708f0e88862ea8279cd1` | PR Run `51936869117` / Push Run `51936865014`：325 tests / OK | base #124 `aeac1d4...`；ahead6/behind0；真实PR目标base过滤已补齐；Draft/Open，真实发送关闭 |
+| U27并发硬化 | #143 `9f4434456c6b4916a07bad6200f3abdb25deb0af` | 精确HEAD PR Run `51936938862`：328 tests / OK | base #133 `6c0a8d7...`；ahead3/behind0；含多进程Worker锁回归；Draft/Open，真实通知关闭；当前HEAD无Push事件回执 |
+| 全模式启动自检文档 | #126当前HEAD以PR元数据为准 | 文档静态回读；无精确HEAD PR事件Run | Draft/Open；base=#132当前HEAD；ahead2/behind0；仅AGENTS/启动自检；PROGRESS由#132独占 |
+| 全框架/错误/蓝图文档 | #132当前HEAD以PR元数据为准 / #136当前HEAD以PR元数据为准 | #132上一已验HEAD `300a4e47...` PR Run `51935343110`：243 tests / OK；#136文档静态复核，无PR事件CI | #132独占PROGRESS；#136 base=#132当前HEAD、ahead9/behind0；均Open未合并 |
+
+### 当前串行依赖与写入owner
+- #125→#139已完成重基线，#139精确HEAD双事件278 tests / OK；#142/#123分别刷新并通过279/294 tests；#124→#133→#143已依次刷新，分别取得309、325双事件及328 PR事件测试回执。
+- #128 → #130；#137 → #140；#132 → #126/#136已追平。#133 HEAD `6c0a8d7...`的PR/Push双事件均325 tests / OK，workflow目标base过滤已修复；#143 HEAD `9f44344...`精确PR事件328 tests / OK，当前HEAD无Push事件回执。
+- 历史说明：#143旧261 tests Push-only及旧326 tests双事件均已由新HEAD `9f44344...`的328 tests PR事件回执取代；#133旧Push-only缺口已由新HEAD双事件325 tests关闭。#137/#140仍按各自当前HEAD与base单独验收。
+- #121、#129、#131是相对独立候选；#131真实来源时间和全板块覆盖尚未验证，不能写成生产接线完成。
+- #132独占`PROGRESS.md`；#136负责`ERRORS.md`、`docs/blueprint.md`与D1-D9学习记录；#133与#136共享文档，必须等#132/#136按序整合后刷新。
+- #126启动自检规则文档已堆叠在#132之后；#132独占PROGRESS，#126负责AGENTS.md与启动自检学习文件，#136负责ERRORS/blueprint/D1-D9。
+
+### 统一验收与安全边界
+- 闭市期间，精确HEAD沙箱测试通过即满足本轮开发/迭代验收，可继续下一项；生产运行未验证、真实股市数据待自然观察，不作为当前迭代门禁。
+- CI通过不等于PR合并；所有PR均由Owner决定，不自动合并。
+- 不改生产Cron/Secret/Runner权限/策略阈值/真实通知，不触碰U08私有数据。
+- 公共runner只读检出公开小艺源代码，未使用私仓Actions；临时验证工作流仅在公共runner分支，未改公共runner main。
