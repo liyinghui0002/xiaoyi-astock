@@ -180,11 +180,36 @@ def main():
                 prior_day = prior_days[-1]
                 prior_universe = collect(bs.query_all_stock(day=prior_day), "delisted_prior_universe")
                 code = str(delisted_sample.get("code") or "")
+                delisted_history = collect(
+                    bs.query_history_k_data_plus(
+                        code,
+                        "date,code,tradestatus,isST,close,volume,amount",
+                        start_date=(out_date - timedelta(days=365)).isoformat(),
+                        end_date=prior_day, frequency="d", adjustflag="3",
+                    ),
+                    "delisted_stock_history",
+                )
+                st_days = [row for row in delisted_history if str(row.get("isST")) == "1"]
+                suspended_days = [row for row in delisted_history if str(row.get("tradestatus")) == "0"]
+                delisted_factors = collect(
+                    bs.query_adjust_factor(
+                        code=code,
+                        start_date=str(delisted_sample.get("ipoDate") or "1990-01-01"),
+                        end_date=prior_day,
+                    ),
+                    "delisted_stock_adjust_factors",
+                )
                 report["delisted_sample_probe"] = {
                     "security": delisted_sample,
                     "last_trading_day_before_out_date": prior_day,
                     "present_before_delist": any(str(r.get("code")) == code for r in prior_universe),
                     "historical_universe_count": len(prior_universe),
+                    "daily_history_rows_last_365_calendar_days": len(delisted_history),
+                    "historical_st_days": len(st_days),
+                    "historical_st_sample": st_days[:5],
+                    "historical_suspended_days": len(suspended_days),
+                    "historical_suspended_sample": suspended_days[:5],
+                    "adjust_factor_events": len(delisted_factors),
                 }
             else:
                 report["delisted_sample_probe"] = {"status": "no_prior_trading_day_returned"}
