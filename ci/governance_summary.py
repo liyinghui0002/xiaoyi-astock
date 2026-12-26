@@ -113,14 +113,14 @@ def _safe_written(value: Any):
         for key in ("total", "rows", "count", "records"):
             item = value.get(key)
             if isinstance(item, int) and not isinstance(item, bool):
-                return item
+                return item if item >= 0 else "UNKNOWN"
             if isinstance(item, float) and math.isfinite(item):
-                return item
+                return item if item >= 0 else "UNKNOWN"
         return "UNKNOWN"
     if isinstance(value, int) and not isinstance(value, bool):
-        return value
+        return value if value >= 0 else "UNKNOWN"
     if isinstance(value, float) and math.isfinite(value):
-        return value
+        return value if value >= 0 else "UNKNOWN"
     return "UNKNOWN"
 
 
@@ -200,7 +200,7 @@ def _safe_timestamp(value: Any) -> str:
         except ValueError:
             pass
     if re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,6})?)?", raw):
-        return raw
+        return "time_only"
     return "UNKNOWN"
 
 
@@ -319,16 +319,18 @@ def _receipts(log_dir: Path, today: str, workflow_run_id: str, workflow_attempt:
                         {"consumed_facts": receipt.get("facts_written")}
                     )
                     raw_written_count = receipt.get("facts_written_count")
-                    facts_written_count = (
-                        raw_written_count if isinstance(raw_written_count, int) and not isinstance(raw_written_count, bool)
-                        else len(written_fact_refs) if isinstance(written_fact_refs, list) else "UNKNOWN"
-                    )
+                    if isinstance(raw_written_count, int) and not isinstance(raw_written_count, bool):
+                        facts_written_count = raw_written_count if raw_written_count >= 0 else "UNKNOWN"
+                    else:
+                        facts_written_count = len(written_fact_refs) if isinstance(written_fact_refs, list) else "UNKNOWN"
                 else:
                     written_fact_ids, written_fact_refs, facts_written_count = "UNKNOWN", "UNKNOWN", "UNKNOWN"
                 events_written = _safe_written(receipt.get("events_written")) if "events_written" in receipt else "UNKNOWN"
                 outputs_published = (
                     receipt.get("outputs_published")
-                    if isinstance(receipt.get("outputs_published"), int) and not isinstance(receipt.get("outputs_published"), bool)
+                    if isinstance(receipt.get("outputs_published"), int)
+                    and not isinstance(receipt.get("outputs_published"), bool)
+                    and receipt.get("outputs_published") >= 0
                     else "UNKNOWN"
                 )
                 freshness_status, fact_refs, stale_fact_ids = _annotate_fact_freshness(
