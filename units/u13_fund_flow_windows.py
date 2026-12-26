@@ -49,6 +49,9 @@ def aggregate_fund_flow_windows(
 ) -> dict[str, Any]:
     """Aggregate only complete, timestamp-valid trading-day windows.
 
+    Calendar-date cutoffs use Asia/Shanghai even when an input timestamp carries
+    another timezone offset, matching the A-share exchange calendar.
+
     Required row fields: data_date, source_available_at, collected_at, net_amount.
     A window is complete only when every expected exchange trading day is present.
     If the calendar is unavailable, the window stays UNKNOWN rather than using the last N rows.
@@ -130,7 +133,7 @@ def aggregate_fund_flow_windows(
         if all(parsed_expected_days) and len(set(parsed_expected_days)) == len(parsed_expected_days):
             expected_days = sorted(
                 day for day in parsed_expected_days
-                if day <= cutoff.date().isoformat()
+                if day <= cutoff.astimezone(SHANGHAI).date().isoformat()
             )
     eligible_by_day = {row["data_date"]: row for row in ordered}
     for n in windows:

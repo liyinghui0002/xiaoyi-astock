@@ -5,11 +5,14 @@ import math
 import re
 from datetime import date, datetime, timedelta
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from core import calendar, facts, sources
 from core.clock import now_sh, today_str, trading_phase
 from core.unit import UnitBase
 from units.u13_fund_flow_windows import aggregate_fund_flow_windows, invalid_fund_flow_windows
+
+SHANGHAI = ZoneInfo("Asia/Shanghai")
 
 def _expected_fund_flow_trading_days(as_of: str, lookback_calendar_days: int = 90) -> list[str] | None:
     """Return completed exchange trading days strictly before the as-of date."""
@@ -28,7 +31,9 @@ def _expected_fund_flow_trading_days(as_of: str, lookback_calendar_days: int = 9
             if cutoff.isoformat() != raw_as_of:
                 return None
         else:
-            cutoff = datetime.fromisoformat(raw_as_of.replace("Z", "+00:00")).date()
+            parsed_as_of = datetime.fromisoformat(raw_as_of.replace("Z", "+00:00"))
+            cutoff = (parsed_as_of.astimezone(SHANGHAI).date()
+                      if parsed_as_of.tzinfo is not None else parsed_as_of.date())
     except (TypeError, ValueError):
         return None
     start = cutoff - timedelta(days=max(lookback_calendar_days, 60))
