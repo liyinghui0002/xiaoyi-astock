@@ -5,6 +5,7 @@ This is a research helper. It does not alter U13's production ranking or scoring
 from __future__ import annotations
 
 from datetime import date, datetime, timedelta, timezone
+import math
 from typing import Any, Iterable
 
 SHANGHAI = timezone(timedelta(hours=8))
@@ -65,6 +66,7 @@ def aggregate_fund_flow_windows(
     rejected = {"future_data_date": 0, "source_not_yet_public": 0,
                 "collected_after_as_of": 0, "missing_timestamps": 0,
                 "invalid_timestamp_order": 0, "invalid_amounts": 0,
+                "invalid_turnover_amounts": 0,
                 "missing_provider_contract": 0, "invalid_data_date": 0}
     for row in records:
         day = _strict_day(row.get("data_date"))
@@ -88,9 +90,16 @@ def aggregate_fund_flow_windows(
         if require_collected_by_asof and collected > cutoff:
             rejected["collected_after_as_of"] += 1
             continue
+        raw_net = row.get("net_amount")
+        if isinstance(raw_net, bool):
+            rejected["invalid_amounts"] += 1
+            continue
         try:
-            net = float(row["net_amount"])
+            net = float(raw_net)
         except (KeyError, TypeError, ValueError):
+            rejected["invalid_amounts"] += 1
+            continue
+        if not math.isfinite(net):
             rejected["invalid_amounts"] += 1
             continue
         vendor = str(row.get("vendor") or "").strip()
@@ -103,12 +112,17 @@ def aggregate_fund_flow_windows(
         turnover = None
         raw_turnover = row.get("turnover_amount")
         if raw_turnover not in (None, ""):
-            try:
-                parsed_turnover = float(raw_turnover)
-                if parsed_turnover > 0:
-                    turnover = parsed_turnover
-            except (TypeError, ValueError):
-                turnover = None
+            if isinstance(raw_turnover, bool):
+                rejected["invalid_turnover_amounts"] += 1
+            else:
+                try:
+                    parsed_turnover = float(raw_turnover)
+                    if math.isfinite(parsed_turnover) and parsed_turnover > 0:
+                        turnover = parsed_turnover
+                    else:
+                        rejected["invalid_turnover_amounts"] += 1
+                except (TypeError, ValueError):
+                    rejected["invalid_turnover_amounts"] += 1
         if day in eligible:
             raise ValueError(f"duplicate fund-flow record for {day}")
         eligible[day] = {"data_date": day, "net_amount": net,
@@ -186,8 +200,43 @@ def aggregate_fund_flow_windows(
         turnover_values = [r["turnover_amount"] for r in sample
                            if r["turnover_amount"] is not None]
         turnover_sum = sum(turnover_values) if len(turnover_values) == n else None
-        positive = sum(1 for r in sample if r["net_amount"] > 0)
-        negative = sum(1 for r in sample if r["net_amount"] < 0)
+        signs = [1 if r["net_amount"] > 0 else -1 if r["net_amount"] < 0 else 0
+                 for r in sample]
+        positive = sum(1 for sign in signs if sign > 0)
+        negative = sum(1 for sign in signs if sign < 0)
+        flat = n - positive - negative
+
+        def longest_streak(target: int) -> int:
+            best = current = 0
+            for sign in signs:
+                current = current + 1 if sign == target else 0
+                best = max(best, current)
+            return best
+
+        def trailing_streak(target: int) -> int:
+            count = 0
+            for sign in reversed(signs):
+                if sign != target:
+                    break
+                count += 1
+            return count
+
+        net_direction = 1 if net_sum > 0 else -1 if net_sum < 0 else 0
+        sign_names = {1: "positive", -1: "negative", 0: "flat"}
+        continuity = {
+            "positive_day_ratio": round(positive / n, 4),
+            "negative_day_ratio": round(negative / n, 4),
+            "flat_day_ratio": round(flat / n, 4),
+            "longest_positive_streak": longest_streak(1),
+            "longest_negative_streak": longest_streak(-1),
+            "trailing_positive_streak": trailing_streak(1),
+            "trailing_negative_streak": trailing_streak(-1),
+            "net_direction_trailing_streak": trailing_streak(net_direction) if net_direction else 0,
+            "daily_direction_sequence": [
+                {"data_date": r["data_date"], "sign": sign, "direction": sign_names[sign]}
+                for r, sign in zip(sample, signs)
+            ],
+        }
         result["windows"][str(n)] = {
             "status": "complete", "required_trading_days": n,
             "available_trading_days": n, "net_amount": round(net_sum, 2),
@@ -200,7 +249,8 @@ def aggregate_fund_flow_windows(
                                   "amount_unit": amount_unit,
                                   "flow_definition": flow_definition},
             "positive_days": positive, "negative_days": negative,
-            "flat_days": n - positive - negative,
+            "flat_days": flat,
+            "continuity": continuity,
             "direction": ("net_inflow" if net_sum > 0 else
                           "net_outflow" if net_sum < 0 else "balanced"),
         }

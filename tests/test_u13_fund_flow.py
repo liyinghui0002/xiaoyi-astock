@@ -183,6 +183,11 @@ class U13FundFlowTests(unittest.TestCase):
         provider.assert_called_once()
         sina_history.assert_not_called()
         self.assertEqual(writes[0][0][0], "fund_flow_daily")
+        persisted = writes[0][0][1]
+        self.assertEqual(persisted[0]["provider_reported_available_at"], "2024-08-22")
+        self.assertEqual(persisted[0]["source_time_quality"], "observed_at_collection_upper_bound")
+        self.assertEqual(persisted[0]["availability_basis"], "first_observed_by_system_at")
+        self.assertEqual(persisted[0]["source_available_at"], persisted[0]["collected_at"])
         self.assertEqual(writes[1][0][0], "fund_flow_rank_intraday")
         self.assertEqual(result["coverage"]["intraday_rank_status"], "ok")
         self.assertEqual(result["boxes"]["watch"][0]["evidence"]["intraday_flow_rank"]["net_amount"], 50)
@@ -407,6 +412,250 @@ class U13FundFlowTests(unittest.TestCase):
         self.assertEqual(windows["windows"]["3"]["status"], "invalid_data")
         self.assertEqual(windows["error"], "ValueError")
         self.assertEqual(result["status"], "partial")
+
+
+    def _assert_provider_history_rejected(self, provider_name, expected_failure="duplicate_provider_dates", invalid_date=False):
+        from datetime import datetime, timezone, timedelta
+        from core.httputil import FetchError
+
+        self.unit.params.update({"top_n": 1, "minute_sample": 0, "flow_fetch_limit": 1})
+        self.unit._own_active_symbols = lambda limit: ["sh600000"]
+        old_row = dict(self.flow_records[-1])
+        old_fact = {
+            "data_date": "2024-08-22", "payload": [old_row],
+            "quality": {"provider_by_symbol": {"sh600000": "eastmoney_stock_moneyflow"}},
+        }
+        provider_source = (
+            "eastmoney_stock_moneyflow" if provider_name == "eastmoney"
+            else "sina_stock_moneyflow_history"
+        )
+        provider_rows = (
+            [{**old_row, "data_date": "20240822", "source": provider_source}]
+            if invalid_date else [
+                {**old_row, "data_date": "2024-08-22", "source": provider_source},
+                {**old_row, "data_date": "2024-08-22", "net_amount": 999.0, "source": provider_source},
+            ]
+        )
+        writes = []
+
+        def read_fact(kind, mode="normal"):
+            if kind == "market_all":
+                return self.market
+            if kind == "fund_flow_daily":
+                return old_fact
+            return None
+
+        eastmoney_patch = patch(
+            "units.u13_fund_flow.sources.eastmoney_stock_moneyflow",
+            return_value=provider_rows if provider_name == "eastmoney" else None,
+            side_effect=None if provider_name == "eastmoney" else FetchError("offline"),
+        )
+        sina_patch = patch(
+            "units.u13_fund_flow.sources.sina_stock_moneyflow_history",
+            return_value=provider_rows if provider_name == "sina" else [],
+        )
+        with patch("units.u13_fund_flow.facts.read_fact", side_effect=read_fact), \
+             patch("units.u13_fund_flow.facts.write_fact",
+                   side_effect=lambda *a, **k: writes.append((a, k)) or {"kind": a[0]}), \
+             patch("units.u13_fund_flow.trading_phase", return_value="intraday"), \
+             patch("units.u13_fund_flow.today_str", return_value="2024-08-23"), \
+             patch("units.u13_fund_flow.now_sh",
+                   return_value=datetime(2024, 8, 23, 10, 0, tzinfo=timezone(timedelta(hours=8)))), \
+             eastmoney_patch as eastmoney, sina_patch as sina, \
+             patch("units.u13_fund_flow.sources.sina_moneyflow_rank", return_value=[]), \
+             patch("units.u13_fund_flow.sources.tencent_minute", return_value={"ticks": []}):
+            result = self.unit.analyze({"params": self.unit.params, "replay": None})
+
+        if provider_name == "eastmoney":
+            eastmoney.assert_called_once()
+            sina.assert_not_called()
+        else:
+            eastmoney.assert_called_once()
+            sina.assert_called_once()
+        self.assertEqual(result["coverage"]["fund_flow_fetch_failed_symbols"],
+                         {"sh600000": expected_failure})
+        self.assertEqual(result["coverage"]["fund_flow_fetch_succeeded_symbols"], [])
+        self.assertTrue(result["coverage"]["fund_flow_fact_available"])
+        self.assertEqual(result["coverage"]["fund_flow_records"], 1)
+        daily_write = next(args for args, kwargs in writes if args[0] == "fund_flow_daily")
+        self.assertEqual(len(daily_write[1]), 1)
+        self.assertEqual(daily_write[1][0]["net_amount"], old_row["net_amount"])
+        self.assertEqual(result["status"], "partial")
+
+    def test_eastmoney_duplicate_provider_dates_do_not_replace_existing_history(self):
+        self._assert_provider_history_rejected("eastmoney")
+
+    def test_sina_duplicate_provider_dates_do_not_replace_existing_history(self):
+        self._assert_provider_history_rejected("sina")
+
+    def test_eastmoney_noncanonical_provider_date_does_not_replace_existing_history(self):
+        self._assert_provider_history_rejected(
+            "eastmoney", expected_failure="invalid_provider_dates", invalid_date=True
+        )
+
+    def test_sina_noncanonical_provider_date_does_not_replace_existing_history(self):
+        self._assert_provider_history_rejected(
+            "sina", expected_failure="invalid_provider_dates", invalid_date=True
+        )
+
+    def test_afterhours_collects_fund_history_without_current_market_snapshot(self):
+        from datetime import datetime, timezone, timedelta
+        market = {
+            "data_date": "2024-08-23",
+            "source_timestamp": "missing",
+            "quality": {"status": "partial", "date_basis": "collection_date_unverified"},
+            "payload": [{
+                "symbol": "sh600000", "name": "样例股票", "amount": 500000000,
+                "turnover": 5.0, "change_pct": 2.0, "price": 10.2,
+            }, {
+                # An untracked stale row with an attractive amount must not
+                # enter automatic selection without a verified market baseline.
+                "symbol": "sh600001", "name": "过期高成交额样例", "amount": 9999999999,
+                "turnover": 20.0, "change_pct": 9.9, "price": 20.2,
+            }],
+        }
+        self.unit._own_active_symbols = lambda limit: ["sh600000"]
+        self.unit.params.update({"top_n": 1, "minute_sample": 0, "flow_fetch_limit": 1})
+        provider_rows = [{
+            "symbol": "sh600000", "data_date": "2024-08-22",
+            "source_available_at": "2024-08-22",
+            "collected_at": "2024-08-22T15:01:00+08:00",
+            "net_amount": 120.0, "turnover_amount": 1000.0,
+            "source": "eastmoney_stock_moneyflow", "vendor": "eastmoney",
+            "amount_unit": "CNY",
+            "flow_definition": "vendor_order_size_classification_estimate",
+        }]
+        writes = []
+
+        def read_fact(kind, mode="normal"):
+            return market if kind == "market_all" else None
+
+        with patch("units.u13_fund_flow.facts.read_fact", side_effect=read_fact), \
+             patch("units.u13_fund_flow.facts.write_fact",
+                   side_effect=lambda *a, **k: writes.append((a, k)) or {"kind": a[0]}), \
+             patch("units.u13_fund_flow.trading_phase", return_value="afterhours"), \
+             patch("units.u13_fund_flow.today_str", return_value="2024-08-23"), \
+             patch("units.u13_fund_flow.now_sh", side_effect=[
+                    datetime(2024, 8, 23, 18, 0, tzinfo=timezone(timedelta(hours=8))),
+                    datetime(2024, 8, 23, 18, 0, 2, tzinfo=timezone(timedelta(hours=8))),
+                    datetime(2024, 8, 23, 18, 0, 3, tzinfo=timezone(timedelta(hours=8))),
+                    datetime(2024, 8, 23, 18, 0, 4, tzinfo=timezone(timedelta(hours=8))),
+              ]), \
+             patch("units.u13_fund_flow.sources.eastmoney_stock_moneyflow",
+                   return_value=provider_rows) as eastmoney, \
+             patch("units.u13_fund_flow.sources.sina_stock_moneyflow_history") as sina_history, \
+             patch("units.u13_fund_flow.sources.sina_moneyflow_rank", return_value=[{
+                  "symbol": "sh600001", "net_amount": 900000000,
+                  "source": "sina_moneyflow_rank",
+              }]) as rank, \
+             patch("units.u13_fund_flow.sources.tencent_minute") as minute:
+            result = self.unit.analyze({"params": self.unit.params, "replay": None})
+
+        eastmoney.assert_called_once_with("sh600000", limit=120, as_of="2024-08-23")
+        sina_history.assert_not_called()
+        minute.assert_not_called()
+        self.assertEqual(result["coverage"]["run_mode"], "same_day_afterhours_no_baseline")
+        self.assertEqual(result["coverage"]["as_of"], "2024-08-23T18:00:03+08:00")
+        self.assertFalse(result["coverage"]["market_fact_current"])
+        item = result["boxes"]["watch"][0]
+        # Stale market_all rows and collection-date-only rank rows must not
+        # seed automatic selection without a verified market baseline.
+        self.assertEqual([entry["symbol"] for entry in result["boxes"]["watch"]], ["sh600000"])
+        self.assertEqual([entry["symbol"] for entry in result["publish"]["active"]], ["sh600000"])
+        self.assertIsNone(item["score"])
+        rank.assert_called_once_with(num=30)
+        self.assertEqual(result["coverage"]["intraday_rank_symbols"], 1)
+        self.assertEqual(writes[-1][1]["quality"]["date_basis"], "collection_date_unverified")
+        # Stale market_all values must never leak into current evidence.
+        self.assertIsNone(item["evidence"]["amount"])
+        self.assertIsNone(item["evidence"]["turnover"])
+        self.assertIsNone(item["evidence"]["change_pct"])
+        self.assertIsNone(item["evidence"]["volume"])
+        self.assertIsNone(item["evidence"]["price_vs_vwap_pct"])
+        self.assertEqual(item["evidence"]["run_mode"], "same_day_afterhours_no_baseline")
+        windows = item["evidence"]["fund_flow_windows"]
+        self.assertEqual(windows["eligible_trading_days"], 1)
+        self.assertEqual(windows["rejected"]["collected_after_as_of"], 0)
+        self.assertEqual(windows["windows"]["3"]["status"], "insufficient_data")
+        self.assertEqual(result["coverage"]["fund_flow_fetch_succeeded_symbols"], ["sh600000"])
+        self.assertTrue(result["coverage"]["fund_flow_fact_available"])
+        self.assertEqual([entry[0][0] for entry in writes],
+                         ["fund_flow_daily", "fund_flow_rank_intraday"])
+        # Missing market_all time must keep the overall unit partial, not block
+        # independently timestamped money-flow collection or claim full success.
+        self.assertEqual(result["status"], "partial")
+
+    def test_provider_full_timestamp_is_preserved_and_date_only_uses_observed_at(self):
+        from datetime import datetime, timezone, timedelta
+        from units.u13_fund_flow import _has_full_source_datetime
+        self.assertTrue(_has_full_source_datetime("2026-12-25T15:00:00+08:00"))
+        self.assertTrue(_has_full_source_datetime("2026-12-25 15:00:00"))
+        self.assertFalse(_has_full_source_datetime("2026-12-25"))
+        self.assertFalse(_has_full_source_datetime("2026-02-30T15:00:00+08:00"))
+
+    def test_fund_flow_freshness_reports_fresh_stale_missing_and_calendar_unknown(self):
+        from units.u13_fund_flow import _fund_flow_freshness_by_symbol
+        records = [
+            {"symbol": "fresh", "data_date": "2024-08-22",
+             "source_available_at": "2024-08-22T15:00:00+08:00",
+             "collected_at": "2024-08-22T15:01:00+08:00"},
+            {"symbol": "stale", "data_date": "2024-08-21",
+             "source_available_at": "2024-08-21T15:00:00+08:00",
+             "collected_at": "2024-08-21T15:01:00+08:00"},
+        ]
+        expected = ["2024-08-20", "2024-08-21", "2024-08-22"]
+        result = _fund_flow_freshness_by_symbol(
+            records, ["fresh", "stale", "missing"],
+            expected, "2024-08-23T10:00:00+08:00",
+        )
+        self.assertEqual(result["fresh"]["status"], "fresh")
+        self.assertEqual(result["stale"]["status"], "stale")
+        self.assertEqual(result["missing"]["status"], "missing")
+        self.assertGreater(result["fresh"]["collection_age_seconds"], 0)
+
+        unknown = _fund_flow_freshness_by_symbol(
+            records, ["fresh"], None, "2024-08-23T10:00:00+08:00"
+        )
+        self.assertEqual(unknown["fresh"]["status"], "calendar_unknown")
+
+    def test_fund_flow_freshness_rejects_future_data_or_collection_time(self):
+        from units.u13_fund_flow import _fund_flow_freshness_by_symbol
+        records = [
+            {"symbol": "future_day", "data_date": "2024-08-24",
+             "source_available_at": "2024-08-23T09:00:00+08:00",
+             "collected_at": "2024-08-23T09:01:00+08:00"},
+            {"symbol": "future_collection", "data_date": "2024-08-22",
+             "source_available_at": "2024-08-22T15:00:00+08:00",
+             "collected_at": "2024-08-23T11:00:00+08:00"},
+        ]
+        result = _fund_flow_freshness_by_symbol(
+            records, ["future_day", "future_collection"],
+            ["2024-08-20", "2024-08-21", "2024-08-22"],
+            "2024-08-23T10:00:00+08:00",
+        )
+        self.assertEqual(result["future_day"]["status"], "future_data_date")
+        self.assertEqual(result["future_collection"]["status"], "future_collection_time")
+
+    def test_fund_flow_freshness_requires_valid_source_and_collection_order(self):
+        from units.u13_fund_flow import _fund_flow_freshness_by_symbol
+        records = [
+            {"symbol": "missing_source", "data_date": "2024-08-22",
+             "source_available_at": None, "collected_at": "2024-08-22T15:01:00+08:00"},
+            {"symbol": "source_future", "data_date": "2024-08-22",
+             "source_available_at": "2024-08-23T10:01:00+08:00",
+             "collected_at": "2024-08-23T10:02:00+08:00"},
+            {"symbol": "bad_order", "data_date": "2024-08-22",
+             "source_available_at": "2024-08-22T15:02:00+08:00",
+             "collected_at": "2024-08-22T15:01:00+08:00"},
+        ]
+        result = _fund_flow_freshness_by_symbol(
+            records, ["missing_source", "source_future", "bad_order"],
+            ["2024-08-20", "2024-08-21", "2024-08-22"],
+            "2024-08-23T10:00:00+08:00",
+        )
+        self.assertEqual(result["missing_source"]["status"], "missing_source_or_collection_time")
+        self.assertEqual(result["source_future"]["status"], "source_not_yet_public")
+        self.assertEqual(result["bad_order"]["status"], "invalid_timestamp_order")
 
 
 if __name__ == "__main__":
