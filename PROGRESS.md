@@ -1198,7 +1198,7 @@
 | U27通知基础 | #133 `b7fd914aa25c42fe7be3553e9a8fc2bae879fab3` | 当前HEAD Push Run `51932071800`：323 tests / OK；上一HEAD PR Run `51931890859`：323 tests / OK | base #124当前HEAD；ahead2/behind0；U15/U16展示与default-off outbox组合；Draft/Open，真实发送关闭 |
 | U27并发硬化 | #143 `e79ad87474ba48e46b6f61e99aed8bfff65c8a67` | 精确HEAD PR Run `51932839919` / Push Run `51932834414`：326 tests / OK | base #133当前HEAD；ahead5/behind0；含多进程Worker锁回归；Draft/Open，真实通知关闭 |
 | 全模式启动自检文档 | #126（实时HEAD以PR元数据为准） | 文档仅含AGENTS.md与启动自检学习文件；无精确HEAD PR事件Run | Draft/Open，base #132当前HEAD，ahead1/behind0；PROGRESS由#132独占 |
-| 全框架/错误/蓝图文档 | #132 `06d2319f7b4b2e23c6d5cc6fc7a12381ade1fd98` / #136（实时HEAD以PR元数据为准） | #132精确PR Run `51932753677`：243 tests / OK；#136文档无PR事件Run，E-147/D5/D6已同步#143最终HEAD | #132独占PROGRESS；#136独占ERRORS/blueprint/D1-D9；均Open未合并 |
+| 全框架/错误/蓝图文档 | #132（当前HEAD以PR元数据为准） / #136（当前HEAD以PR元数据为准） | #132最新精确PR Run `51932985271`：243 tests / OK；#136文档PR无PR事件Run，E-147/D5/D6已同步#143最终HEAD | #132独占PROGRESS；#136独占ERRORS/blueprint/D1-D9；均Open未合并 |
 
 ### 当前串行依赖与写入owner
 - #125 → #139 →（#142、#123）→ #124；已将#139刷新到#125当前HEAD，并分别刷新#142/#123/#124；各候选均ahead1/behind0且精确HEAD PR CI通过。
