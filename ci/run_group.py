@@ -22,49 +22,9 @@ from core.clock import market_context, now_iso, now_sh  # noqa: E402
 from core.config import ensure_dirs  # noqa: E402
 from registry import UNITS  # noqa: E402
 
-# 分组 = 蓝图时段 → 单元清单。单元之间无依赖强制，仅按数据供给习惯排序。
-GROUPS: dict[str, list[str]] = {
-    "premarket": ["u15_global_review", "u16_prewarm"],
-    "auction": ["u14_market_feed", "u17_auction"],
-    "intraday": ["u14_market_feed", "u01_leader", "u02_second_leader", "u06_demon_radar",
-                 "u09_candidate_t", "u11_theme_sentiment", "u13_fund_flow",
-                 "u18_intraday_scan", "u19_double_check", "u20_afternoon_watch"],
-    "daily": ["u03_old_leader", "u04_ambush", "u05_ecosystem", "u07_omission_scan",
-              "u10_announcement"],
-    "close": ["u14_market_feed", "u21_tail_watch"],
-    "afterhours": ["u14_market_feed", "u22_close_archive", "u23_daily_review",
-                   "u26_learning", "u27_display"],
-    "weekly": ["u12_risk_profile", "u24_weekly_review"],
-    "monthly": ["u25_monthly_review"],
-    # U28独立日内入口：不与其他策略组绑定，失败不阻断任何组。
-    "prelayout": ["u28_pre_layout"],
-    # 周末/闭市外部市场信息采集：仅U15，不依赖A股开市或market_all。
-    "global_collect": ["u15_global_review"],
-}
-GROUPS["all"] = [uid for g in ("premarket", "auction", "intraday", "daily", "close",
-                               "afterhours", "weekly", "monthly", "prelayout") for uid in GROUPS[g]]
-# 去重保序
-GROUPS["all"] = list(dict.fromkeys(GROUPS["all"]))
+from ci.schedule_registry import GROUPS, SCHEDULE_MAP, WATCHDOG_INTRADAY_THROTTLE_MIN
 
 PRIVATE_NEVER_CI = {"u08_position_t"}
-
-# schedule(cron 字符串) → 分组；同一 cron 覆盖多个小时时用当前上海时间细分
-SCHEDULE_MAP = {
-    "40 0 * * 1-5": "premarket",
-    "20 1 * * 1-5": "auction",
-    "15 2 * * 1-5": "daily",
-    "10 7 * * 1-5": "afterhours",
-    "40 7 * * 5": "weekly",
-    "50 7 1 * *": "monthly",
-    "25 2 * * 1-5": "prelayout",  # 10:25 独立低位预布局观察
-    "5 2,3,5,6 * * 1-5": "intraday",
-    "35 1,2,3,5,6 * * 1-5": "intraday",  # 14:35 那次细分为 close
-    "7,27,47 * * * 1-5": "watchdog",    # E-54：每小时三次兑底心跳（12-23 全天 schedule 大面积丢失实证，见 ERRORS.md E-54）
-    "7 * * * 1-5": "watchdog",           # E-24：旧每小时入口保留登记，兼容历史 workflow 文件与旧回执解析
-    "0 0 * * 0,6": "global_collect",  # 北京时间周六/周日 08:00，独立采集U15外部市场快照
-}
-
-WATCHDOG_INTRADAY_THROTTLE_MIN = 75  # 盘中组为刷新型：距上次运行不足此分钟数则不补跑
 
 
 def _today_group_receipts(today: str) -> list[dict]:
@@ -399,7 +359,7 @@ def watchdog_unit_order(
     )
     if needs_market_facts and "u14_market_feed" not in uids and not has_fresh_market_feed:
         uids.insert(0, "u14_market_feed")
-    first = ["u14_market_feed"] if "u14_market_feed" in uids else []
+    first = [uid for uid in ("u14_market_feed", "u13_fund_flow") if uid in uids]
     last = [uid for uid in ("u28_pre_layout", "u16_prewarm") if uid in uids]
     deferred = set(first + last)
     middle = [uid for uid in uids if uid not in deferred]
