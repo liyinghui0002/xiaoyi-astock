@@ -172,6 +172,28 @@ class U26LearningTests(unittest.TestCase):
         self.assertEqual(second["coverage"]["unchanged_cases"], 1)
         self.assertEqual(second["coverage"]["insufficient_cases"], 1)
 
+
+    def test_legacy_v1_case_is_upgraded_on_new_evidence_revision(self):
+        legacy = {
+            "key": "u01_leader:sh600000:2026-01-01",
+            "unit": "u01_leader", "symbol": "sh600000", "name": "fixture",
+            "pick_date": "2026-01-01", "outcome": "pending", "ret_pct": None,
+        }
+        self.path.write_text(json.dumps(legacy) + "\\n", encoding="utf-8")
+        with patch("units.u26_learning.pool.read_output_history", return_value=[]), \\
+             patch("units.u26_learning.facts.read_fact", return_value=None):
+            result = self.unit.analyze({"params": self.unit.params})
+        rows = [json.loads(x) for x in self.path.read_text(encoding="utf-8").splitlines()]
+        self.assertEqual(len(rows), 2)
+        upgraded = rows[-1]
+        self.assertEqual(upgraded["schema_version"], 2)
+        self.assertEqual(upgraded["migration_from_schema_version"], 1)
+        self.assertEqual(upgraded["unit_role"], "strategy")
+        self.assertEqual(upgraded["first_entry_time"], "UNKNOWN")
+        self.assertEqual(upgraded["case_status"], "insufficient")
+        self.assertEqual(upgraded["evidence_snapshot"]["legacy_case"]["outcome"], "pending")
+        self.assertEqual(result["coverage"]["pending_revisited"], 1)
+
     def test_expired_pick_date_is_terminal_and_not_revisited_forever(self):
         record = output_record("u01_leader", "sh600000", ["recommend"])
         def read_history(uid, mode="normal"):
