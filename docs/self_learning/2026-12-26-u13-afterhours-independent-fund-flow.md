@@ -176,3 +176,10 @@ Eastmoney/Sina个股资金历史端点仅返回交易日期，不能把date-only
 - 新增positive/negative/flat日比例、最长连续净流入/净流出天数、尾部连续天数、按交易日排序的每日方向序列，以及与窗口净方向一致的尾部连续天数。
 - net_amount拒绝bool、NaN和±Inf；turnover_amount对bool/非有限/非正数保留UNKNOWN并计数，不污染净流入窗口。
 - 最新源HEAD `ea23ffc2cd94742b900ebe38dee053288427d483`；公共Runner精确HEAD Run `51961035055`排队中，完成后补全测试回执。
+
+## E-148｜供应商返回未来交易日时不得覆盖既有有效历史（2026-12-27）
+
+- **发现**：E-146已校验日期格式和重复日期，但尚未拒绝`data_date > target_date`。如果供应商错误返回未来日期，旧逻辑会先删除该股票历史并写入未来行；窗口聚合器随后虽会拒绝未来事实，却无法恢复已被覆盖的旧有效历史。
+- **修复**：供应商响应校验阶段新增未来日期门禁；只要本轮该股票响应含未来日期，就标记`future_provider_dates`并保留旧历史，不进入替换/成功列表。Eastmoney和Sina fallback分别覆盖回归。
+- **验收**：测试断言两种供应商的未来日期响应均不覆盖既有有效历史、失败股票不计为本轮成功、U13保持partial。
+- **边界**：仅验证供应商日期不晚于本轮target_date；交易日成员完整性仍由expected_trading_days聚合器负责。未改评分、权重、阈值、cron、Secret、通知、Runner权限或U08。
