@@ -79,6 +79,7 @@ class U26LearningTests(unittest.TestCase):
     def test_aligns_3_5_10_20_60_day_outcomes_to_pick_date(self):
         stock_bars = bars(count=61, step=1.0, base=100.0)
         stock_bars[2]["low"] = 95.0
+        stock_bars[3]["volume"] = 1500
         index_bars = bars(count=61, step=0.5, base=100.0)
         stock_fact = {
             "kind": "market_kline_daily_sh600000", "data_date": stock_bars[-1]["day"],
@@ -101,7 +102,6 @@ class U26LearningTests(unittest.TestCase):
             result = self.unit.analyze({"params": self.unit.params})
         case = json.loads(self.path.read_text(encoding="utf-8").splitlines()[-1])
         self.assertEqual(list(case["outcomes"]), [str(h) for h in HORIZONS])
-        stock_bars[3]["volume"] = 1500
         self.assertEqual(case["outcomes"]["3"]["ret_pct"], 3.0)
         self.assertEqual(case["outcomes"]["5"]["ret_pct"], 5.0)
         self.assertEqual(case["outcomes"]["60"]["ret_pct"], 60.0)
