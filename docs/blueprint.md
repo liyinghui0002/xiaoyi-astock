@@ -1395,7 +1395,7 @@ U26在已有推荐案例和后续表现追踪基础上，逐步扩展：
 - **U27父线 #133**：HEAD `6c0a8d741eaaab445202708f0e88862ea8279cd1`；PR Run `51936869117`与Push Run `51936865014`双事件均325 tests / OK；base #124，ahead6/behind0。workflow的pull_request目标base已补入`gpt/u15-weekend-global-intel-20261226`。
 - **U27并发硬化 #143**：HEAD `9f4434456c6b4916a07bad6200f3abdb25deb0af`；精确HEAD PR Run `51936938862`，328 tests / OK；base #133，ahead3/behind0。线程/多进程Worker锁回归通过；当前HEAD没有Push事件回执，provider仍为mock、真实通知default-off。
 - **U13板块适配器 #131**：HEAD `a26a076d80620a953198fa06ecd497d6b5b06927`，253 tests / OK；source_available_at仍UNKNOWN，真实API连通、全板块覆盖及U13生产接线未验证。
-- **文档治理**：#132 PROGRESS HEAD `300a4e47dce86668a3fcf8105c8cdd0cd91bdb0d`，Run `51935343110` 243 tests / OK；#126 HEAD `58d0d8d8c0742bbfa876bbe33133532d1b6f1c15`、#136文档分支均已追平#132。#136仅维护ERRORS/blueprint/D1-D9，不修改PROGRESS。
+- **文档治理**：#132 PROGRESS HEAD `b1f76202dd2adb77e5996cd4c3d4220b14966b57`；当前HEAD未检出PR事件Run，上一已验HEAD `300a4e47...` Run `51935343110`为243 tests / OK。#126 HEAD `e979c1f5f556ba0a675e6f687cc5d6fc28859fb3`、#136 HEAD `86e95814261bb82bec4582257e0647494698ea32`均以#132最终HEAD为base；#136仅维护ERRORS/blueprint/D1-D9，不修改PROGRESS。
 - **未改变的边界**：沙箱通过、生产环境未验证、真实股市接入待验证；未自动合并，未修改生产Cron/Secret/Runner权限/策略阈值/真实通知/U08私有数据。
 
 ## 2026-12-26 14:45 +08｜跨PR共享文档写入责任
