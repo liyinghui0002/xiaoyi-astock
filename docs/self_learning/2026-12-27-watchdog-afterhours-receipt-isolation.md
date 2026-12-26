@@ -13,6 +13,7 @@
 - afterhours交付完成继续要求：当日可用market_all，以及U22/U23/U26/U27同日、receipt-bound输出。
 - U13资金流可在watchdog顺序中作为brief enrichment的best-effort生产者优先尝试，但不成为afterhours完成硬门槛。
 - U13缺失、失败、部分或来源时间UNKNOWN时，U27必须如实标注source section的stale_input=true/unknown；只要其他交付契约满足，不能因此无限重跑afterhours。
+- Watchdog仍可将U13排在U14之后作为best-effort尝试；U13失败不得阻断U14刷新或U22/U23/U26/U27等独立消费者。
 - 这与业务单元独立、失败局部隔离、来源质量与交付完成分离的现行AGENTS规则一致。
 
 ## 回归覆盖与来源
