@@ -1152,3 +1152,9 @@
 - U08私有持仓不进入manifest、receipt ledger或runtime-data；U26仅输出案例成熟度计数，不导出案例正文；U27 outbox保持default-off。
 - scheduled-run治理观察与test workflow manifest audit均为continue-on-error；不增加cron、不改变生产schedule、不发送通知。
 - 功能/测试HEAD `eba10d975498c54f98a4a8c686f904005e0db26e`：Run `51826455677` / Job `160225050842` SUCCESS，243 tests / OK；重复Run `51826484457` / Job `160225142573`同样SUCCESS，243 tests / OK。manifest回执：28 units、0 errors、19 warnings（兼容/别名提示，不是阻断项）。自然生产runtime-data save/restore回读待下个周期验证；既有runtime-data分支历史未做破坏性改写，未来自然save将写入净化快照。
+
+
+## 2026-12-26｜U14 PR #129非字符串ticktime诊断修复（E-139）
+- 独立静态审查发现ticktime分类函数虽转为str，样例留存仍对原始raw_ticktime调用len()，非字符串供应商值可能导致TypeError并中断U14。
+- 已在PR #129分支修复为统一raw_text规范化，并新增整数ticktime=150000回归测试；source_timestamp缺完整可信日期时间仍保持missing/UNKNOWN，不拼接日期。
+- ERRORS.md新增E-139，自学习文档已记录根因和永久规则。当前状态：代码/测试已提交，最终HEAD CI待回执；未合并、未生产验证。
