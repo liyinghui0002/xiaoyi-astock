@@ -22,6 +22,39 @@ class U24WeeklyReviewTests(unittest.TestCase):
     def tearDown(self):
         self.unit.store.conn.close()
 
+    def test_consumes_u26_case_ledger_without_recomputing_outcomes(self):
+        summary = {
+            "case_key": "u01_leader:sh600000:2026-01-01", "unit": "u01_leader",
+            "unit_role": "strategy", "strategy_id": "leader_v1", "source_boxes": ["recommend"],
+            "pick_date": "2026-01-01", "rule_version": "v1", "market_stage": "UNKNOWN",
+            "case_status": "matured", "revision": 2, "knowledge_mode": "u26_case_ledger",
+            "outcomes": {
+                "3": {"status": "complete", "label": "success", "ret_pct": 3.0,
+                      "max_drawdown_pct": -1.0, "relative_index_ret_pct": 1.0},
+                "60": {"status": "complete", "label": "success", "ret_pct": 15.0,
+                       "max_drawdown_pct": -6.0, "relative_index_ret_pct": 5.0},
+            },
+        }
+        history = {
+            "u26_learning": [record("2026-03-02", {"case_summaries": [{
+                "symbol": "sh600000", "name": "fixture", "score": 80,
+                "reason": "U26 case", "evidence": summary,
+            }]}, "u26-v9")],
+        }
+        with patch("units.u24_weekly_review.pool.read_output_history",
+                   side_effect=lambda uid, mode="normal": history.get(uid, [])), \
+             patch("units.u24_weekly_review.facts.read_fact", side_effect=AssertionError("must consume U26 outcomes")):
+            result = self.unit.analyze({"params": self.unit.params})
+        self.assertEqual(result["coverage"]["case_source"], "u26_case_ledger")
+        self.assertEqual(result["coverage"]["picks"], 1)
+        self.assertEqual(result["coverage"]["insufficient_cases"], 0)
+        case = result["publish"]["case_summaries"][0]
+        self.assertEqual(case["revision"], 2)
+        self.assertEqual(case["outcomes"]["60"]["ret_pct"], 15.0)
+        self.assertEqual(case["knowledge_mode"], "u26_case_ledger")
+        metric = result["publish"]["metrics_by_rule_version"][0]["horizons"]["60"]
+        self.assertEqual(metric["win_rate"], 1.0)
+
     def test_pick_date_aligned_multi_horizon_uses_u14_facts_only(self):
         item = {"symbol": "sh600000", "name": "fixture", "score": 70,
                 "evidence": {"pick_date": "2026-01-01", "market_stage": "UNKNOWN"},

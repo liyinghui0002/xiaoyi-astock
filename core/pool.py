@@ -194,6 +194,8 @@ _PUBLIC_PAYLOAD_FIELDS = {
     "unavailable_cases", "horizon_complete_cases", "source_units", "uses_shared_u14_facts_only",
     "best_unit", "months", "accumulating", "upgrade_ideas", "new_cases", "verified",
     "library_total", "units", "brief_file", "source_sections", "early_watch",
+    "matured_cases", "insufficient_cases", "missing_stock_fact", "unchanged_cases", "pending_revisited",
+    "learning_case_summary", "case_source",
     "broad_queue_pending", "note", "units_published", "performance_by_month", "u19_monthly",
 }
 _PUBLIC_NESTED_FIELDS = {
@@ -231,6 +233,13 @@ _PUBLIC_NESTED_FIELDS = {
     "zt_count_10", "above_ma20", "above_ma60", "breakout20", "range20_pct",
     "volatility20", "smoothness", "up_days_20", "net_inflow_yi", "inflow_yi",
     "outflow_yi", "source_timestamp", "published_at", "fact_ref", "kline", "boards",
+    "revision", "label", "strategy_id", "current_status", "first_entry_time",
+    "case_category", "rumor_status", "leader_supplement_pair", "drawdown_method",
+    "volume_change_pct", "amount_change_pct", "turnover_change_pct",
+    "additional_metrics_status", "break_below_pick_low", "base_close", "target_close",
+    "index_ret_pct", "relative_index_ret_pct", "sector_ret_pct", "relative_sector_ret_pct",
+    "matured_cases", "insufficient_cases", "missing_stock_fact", "unchanged_cases",
+    "pending_revisited", "case_summaries_count", "available", "case_source",
 }
 _PUBLIC_NESTED_FIELDS.update(_PUBLIC_ITEM_FIELDS | _PUBLIC_EVIDENCE_FIELDS |
                              _PUBLIC_FACT_REF_FIELDS | _PUBLIC_KLINE_FIELDS)

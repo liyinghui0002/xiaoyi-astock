@@ -114,6 +114,56 @@ def _evaluate(pick: dict[str, Any], stock_fact: dict | None,
     }
 
 
+def _latest_u26_case_picks(history: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    latest: dict[str, tuple[int, str, dict[str, Any]]] = {}
+    for record in history:
+        if not isinstance(record, dict):
+            continue
+        payload = record.get("payload")
+        if not isinstance(payload, dict):
+            continue
+        summaries = payload.get("case_summaries")
+        if not isinstance(summaries, list):
+            continue
+        published_at = str(record.get("published_at") or "")
+        for item in summaries:
+            if not isinstance(item, dict):
+                continue
+            evidence = item.get("evidence") if isinstance(item.get("evidence"), dict) else item
+            key = str(evidence.get("case_key") or evidence.get("key") or "").strip()
+            outcomes = evidence.get("outcomes") or item.get("outcomes")
+            if not key or not isinstance(outcomes, dict):
+                continue
+            try:
+                revision = int(evidence.get("revision") or 0)
+            except (TypeError, ValueError):
+                revision = 0
+            symbol = str(item.get("symbol") or evidence.get("symbol") or "").strip()
+            if not symbol:
+                continue
+            pick = {
+                "key": key, "symbol": symbol, "name": item.get("name") or evidence.get("name") or "",
+                "unit": evidence.get("unit") or evidence.get("unit_id") or "UNKNOWN",
+                "unit_role": evidence.get("unit_role") or "UNKNOWN",
+                "strategy_id": evidence.get("strategy_id") or "UNKNOWN",
+                "pick_date": str(evidence.get("pick_date") or record.get("data_date") or "")[:10],
+                "rule_version": evidence.get("rule_version") or record.get("rule_version") or "UNKNOWN",
+                "source_boxes": sorted({str(x) for x in evidence.get("source_boxes") or [] if x}),
+                "case_status": evidence.get("case_status") or "UNKNOWN",
+                "market_stage": evidence.get("market_stage") or "UNKNOWN",
+                "current_status": evidence.get("current_status") or "UNKNOWN",
+                "knowledge_mode": evidence.get("knowledge_mode") or "u26_case_ledger",
+                "score": item.get("score"), "reason": item.get("reason") or "",
+                "revision": revision, "outcomes": outcomes,
+                "published_at": published_at, "run_id": record.get("run_id") or "UNKNOWN",
+                "evidence_snapshot": {"item_evidence": {}},
+            }
+            old = latest.get(key)
+            if old is None or revision > old[0] or (revision == old[0] and published_at >= old[1]):
+                latest[key] = (revision, published_at, pick)
+    return [entry[2] for entry in latest.values()]
+
+
 class U24WeeklyReview(UnitBase):
     unit_id = "u24_weekly_review"
     name = "每周策略效果评估单元"
@@ -127,46 +177,50 @@ class U24WeeklyReview(UnitBase):
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
         p = ctx["params"]
         picks: dict[str, dict[str, Any]] = {}
-        for uid in SOURCE_UNITS:
-            role = "strategy" if uid in STRATEGY_UNITS else "t_candidate" if uid in T_UNITS else "research"
-            for record in pool.read_output_history(uid, mode=self.mode):
-                payload = record.get("payload") or {}
-                if not isinstance(payload, dict):
-                    continue
-                boxes = _published_boxes(payload)
-                for box in BOXES:
-                    for item in boxes.get(box) or []:
-                        symbol = str(item.get("symbol") or "").strip()
-                        if not symbol:
-                            continue
-                        evidence = item.get("evidence") or {}
-                        if not isinstance(evidence, dict):
-                            evidence = {}
-                        pick_date = str(item.get("pick_date") or evidence.get("pick_date")
-                                        or record.get("data_date") or "")[:10]
-                        if not pick_date:
-                            continue
-                        key = f"{uid}:{symbol}:{pick_date}"
-                        if key not in picks:
-                            picks[key] = {
-                                "key": key, "unit": uid, "unit_role": role,
-                                "symbol": symbol, "name": item.get("name", ""),
-                                "pick_date": pick_date, "rule_version": record.get("rule_version") or "UNKNOWN",
-                                "run_id": record.get("run_id"), "published_at": record.get("published_at"),
-                                "score": item.get("score"), "reason": item.get("reason", ""),
-                                "evidence_snapshot": {
-                                    "item_evidence": evidence,
-                                    "source_ids": item.get("source_ids") or [],
-                                    "source_timestamp": item.get("source_timestamp") or "missing",
-                                    "risks": item.get("risks") or [],
-                                    "invalid_conditions": item.get("invalid_conditions") or [],
-                                },
-                                "market_stage": evidence.get("market_stage")
-                                    or evidence.get("market_regime") or "UNKNOWN",
-                                "source_boxes": [],
-                            }
-                        if box not in picks[key]["source_boxes"]:
-                            picks[key]["source_boxes"].append(box)
+        u26_picks = _latest_u26_case_picks(pool.read_output_history("u26_learning", mode=self.mode))
+        use_u26_case_ledger = bool(u26_picks)
+        picks: dict[str, dict[str, Any]] = {pick["key"]: pick for pick in u26_picks} if use_u26_case_ledger else {}
+        if not use_u26_case_ledger:
+            for uid in SOURCE_UNITS:
+                role = "strategy" if uid in STRATEGY_UNITS else "t_candidate" if uid in T_UNITS else "research"
+                for record in pool.read_output_history(uid, mode=self.mode):
+                    payload = record.get("payload") or {}
+                    if not isinstance(payload, dict):
+                        continue
+                    boxes = _published_boxes(payload)
+                    for box in BOXES:
+                        for item in boxes.get(box) or []:
+                            symbol = str(item.get("symbol") or "").strip()
+                            if not symbol:
+                                continue
+                            evidence = item.get("evidence") or {}
+                            if not isinstance(evidence, dict):
+                                evidence = {}
+                            pick_date = str(item.get("pick_date") or evidence.get("pick_date")
+                                            or record.get("data_date") or "")[:10]
+                            if not pick_date:
+                                continue
+                            key = f"{uid}:{symbol}:{pick_date}"
+                            if key not in picks:
+                                picks[key] = {
+                                    "key": key, "unit": uid, "unit_role": role,
+                                    "symbol": symbol, "name": item.get("name", ""),
+                                    "pick_date": pick_date, "rule_version": record.get("rule_version") or "UNKNOWN",
+                                    "run_id": record.get("run_id"), "published_at": record.get("published_at"),
+                                    "score": item.get("score"), "reason": item.get("reason", ""),
+                                    "evidence_snapshot": {
+                                        "item_evidence": evidence,
+                                        "source_ids": item.get("source_ids") or [],
+                                        "source_timestamp": item.get("source_timestamp") or "missing",
+                                        "risks": item.get("risks") or [],
+                                        "invalid_conditions": item.get("invalid_conditions") or [],
+                                    },
+                                    "market_stage": evidence.get("market_stage")
+                                        or evidence.get("market_regime") or "UNKNOWN",
+                                    "source_boxes": [],
+                                }
+                            if box not in picks[key]["source_boxes"]:
+                                picks[key]["source_boxes"].append(box)
         if not picks:
             return {"status": "skipped", "boxes": {}, "coverage": {"picks": 0},
                     "notes": {"reason": "共享池暂无可评估的公开生命周期样本"}}
@@ -183,30 +237,38 @@ class U24WeeklyReview(UnitBase):
             if kind not in fact_cache:
                 fact_cache[kind] = facts.read_fact(kind, mode=self.mode)
             return fact_cache[kind]
-        index_fact = read_fact("sh000001")
-        index_bars = _valid_bars(index_fact)
+        index_fact = read_fact("sh000001") if not use_u26_case_ledger else None
+        index_bars = _valid_bars(index_fact) if index_fact else []
         metric_rows: dict[tuple[str, str], dict[str, list[float]]] = {}
         case_summaries, raw, watch = [], [], []
-        missing_history = pending_cases = unavailable_cases = evaluated = 0
+        missing_history = pending_cases = unavailable_cases = insufficient_cases = evaluated = 0
         horizon_complete = {str(h): 0 for h in HORIZONS}
 
         for pick in selected:
-            stock_fact = read_fact(pick["symbol"])
-            evidence = pick["evidence_snapshot"]["item_evidence"]
-            sector_symbol = evidence.get("sector_index_symbol") or evidence.get("sector_benchmark_symbol")
-            sector_fact = read_fact(str(sector_symbol)) if sector_symbol else None
-            evaluation = _evaluate(
-                pick, stock_fact, index_bars, sector_fact,
-                float(p.get("win_threshold", 3.0)), float(p.get("lose_threshold", -3.0)),
-            )
-            if stock_fact:
-                evaluated += 1
+            if use_u26_case_ledger:
+                stock_fact = None
+                evaluation = {"outcomes": pick["outcomes"], "case_status": pick["case_status"]}
+                if any((outcome or {}).get("status") == "complete" for outcome in evaluation["outcomes"].values()):
+                    evaluated += 1
             else:
-                missing_history += 1
+                stock_fact = read_fact(pick["symbol"])
+                evidence = pick["evidence_snapshot"]["item_evidence"]
+                sector_symbol = evidence.get("sector_index_symbol") or evidence.get("sector_benchmark_symbol")
+                sector_fact = read_fact(str(sector_symbol)) if sector_symbol else None
+                evaluation = _evaluate(
+                    pick, stock_fact, index_bars, sector_fact,
+                    float(p.get("win_threshold", 3.0)), float(p.get("lose_threshold", -3.0)),
+                )
+                if stock_fact:
+                    evaluated += 1
+                else:
+                    missing_history += 1
             if evaluation["case_status"] == "pending":
                 pending_cases += 1
             elif evaluation["case_status"] == "unavailable":
                 unavailable_cases += 1
+            elif evaluation["case_status"] == "insufficient":
+                insufficient_cases += 1
             outcomes = evaluation["outcomes"]
             for horizon in HORIZONS:
                 outcome = outcomes[str(horizon)]
@@ -221,11 +283,12 @@ class U24WeeklyReview(UnitBase):
                         bucket.setdefault(str(horizon) + "_relative_index", []).append(outcome["relative_index_ret_pct"])
                     bucket.setdefault(str(horizon) + "_success", []).append(1.0 if outcome["label"] == "success" else 0.0)
             summary = {
-                "case_key": pick["key"], "unit": pick["unit"], "unit_role": pick["unit_role"],
+                "case_key": pick["key"], "revision": pick.get("revision", 0),
+                "unit": pick["unit"], "unit_role": pick["unit_role"],
                 "rule_version": pick["rule_version"], "pick_date": pick["pick_date"],
                 "source_boxes": sorted(pick["source_boxes"]), "case_status": evaluation["case_status"],
                 "market_stage": pick["market_stage"], "outcomes": outcomes,
-                "knowledge_mode": "public_history_reconstruction",
+                "knowledge_mode": pick.get("knowledge_mode") or ("u26_case_ledger" if use_u26_case_ledger else "public_history_reconstruction"),
             }
             case_summaries.append(summary)
             item = {
@@ -268,15 +331,18 @@ class U24WeeklyReview(UnitBase):
         coverage = {
             "picks": len(picks), "evaluated": evaluated, "selected": len(selected),
             "missing_history": missing_history, "pending_cases": pending_cases,
-            "unavailable_cases": unavailable_cases,
+            "unavailable_cases": unavailable_cases, "insufficient_cases": insufficient_cases,
+            "case_source": "u26_case_ledger" if use_u26_case_ledger else "legacy_source_reconstruction",
+            "u26_case_ledger_available": use_u26_case_ledger,
             "horizon_complete_cases": horizon_complete,
             "source_units": len(SOURCE_UNITS), "uses_shared_u14_facts_only": True,
         }
-        status = "partial" if pending_cases or missing_history or unavailable_cases else "success"
+        status = "partial" if pending_cases or missing_history or unavailable_cases or insufficient_cases else "success"
         weekly_item = {
             "symbol": "WEEKLY:U24", "name": "策略效果周评", "score": None,
-            "reason": f"样本{len(selected)}；已评估{evaluated}；待成熟{pending_cases}",
-            "evidence": {"metrics_by_rule_version": metrics, "ranking_by_horizon": ranking_by_horizon},
+            "reason": f"样本{len(selected)}；已评估{evaluated}；待成熟{pending_cases}；资料不足{insufficient_cases}",
+            "evidence": {"metrics_by_rule_version": metrics, "ranking_by_horizon": ranking_by_horizon,
+                         "case_source": coverage["case_source"]},
             "source_ids": ["pool:outputs_history", "fact:market_kline_daily"],
             "source_timestamp": "weekly",
             "risks": ["样本量不足20前，排名仅供观察，不用于自动调权"],
@@ -287,7 +353,8 @@ class U24WeeklyReview(UnitBase):
                                         "watch": watch + [weekly_item]},
             "coverage": coverage,
             "publish": {
-                "kind": "weekly_review", "metrics_by_rule_version": metrics,
+                "kind": "weekly_review", "case_source": coverage["case_source"],
+                "metrics_by_rule_version": metrics,
                 "ranking_by_horizon": ranking_by_horizon, "case_summaries": case_summaries,
                 **coverage,
             },

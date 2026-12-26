@@ -79,13 +79,22 @@ class U25MonthlyReview(UnitBase):
                 if not key:
                     continue
                 old = latest_cases.get(key)
-                if old is None or published_at >= old[0]:
+                try:
+                    revision = int(case.get("revision") or 0)
+                except (TypeError, ValueError):
+                    revision = 0
+                try:
+                    old_revision = int(old[1].get("revision") or 0) if old else -1
+                except (TypeError, ValueError):
+                    old_revision = 0
+                if old is None or revision > old_revision or (revision == old_revision and published_at >= old[0]):
                     latest_cases[key] = (published_at, case)
 
         performance: dict[tuple[str, str, str], dict[str, list[float]]] = {}
         mature_case_count = 0
         pending_case_count = 0
         unavailable_case_count = 0
+        insufficient_case_count = 0
         for _, case in latest_cases.values():
             pick_date = str(case.get("pick_date") or "")[:10]
             month = pick_date[:7]
@@ -97,6 +106,8 @@ class U25MonthlyReview(UnitBase):
                 pending_case_count += 1
             elif case.get("case_status") == "unavailable":
                 unavailable_case_count += 1
+            elif case.get("case_status") == "insufficient":
+                insufficient_case_count += 1
             for horizon in HORIZONS:
                 outcome = (case.get("outcomes") or {}).get(str(horizon)) or {}
                 if outcome.get("status") != "complete":
@@ -176,6 +187,7 @@ class U25MonthlyReview(UnitBase):
             "units_active": len(unit_days), "records": sum(month_counter.values()),
             "u24_cases": len(latest_cases), "mature_cases": mature_case_count,
             "pending_cases": pending_case_count, "unavailable_cases": unavailable_case_count,
+            "insufficient_cases": insufficient_case_count,
             "performance_groups": len(performance_by_month),
             "u19_months": len(u19_monthly), "accumulating": accumulating,
             "version_sample_counts": dict(version_samples),
@@ -185,7 +197,7 @@ class U25MonthlyReview(UnitBase):
             "symbol": "MONTH:" + (months[-1] if months else "UNKNOWN"),
             "name": "月度策略复盘", "score": None,
             "reason": (
-                f"覆盖{len(months)}个月；U24案例{len(latest_cases)}个（成熟{mature_case_count}、待成熟{pending_case_count}）；"
+                f"覆盖{len(months)}个月；U24案例{len(latest_cases)}个（成熟{mature_case_count}、待成熟{pending_case_count}、资料不足{insufficient_case_count}）；"
                 + ("样本积累中，不作策略级结论" if accumulating else "可开展版本效果复核")
             ),
             "evidence": {

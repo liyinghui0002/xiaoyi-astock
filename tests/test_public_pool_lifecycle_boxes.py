@@ -151,6 +151,35 @@ class PublicPoolBoxesTests(unittest.TestCase):
         self.assertEqual(events, [latest])
 
 
+    def test_u26_case_summary_and_coverage_contract_fields_survive(self):
+        payload = pool.safe_public_payload({
+            "case_summaries": [{
+                "symbol": "sh600000", "name": "fixture",
+                "evidence": {
+                    "case_key": "u01_leader:sh600000:2026-01-01", "revision": 3,
+                    "strategy_id": "leader_v1", "current_status": "watch",
+                    "case_status": "matured", "first_entry_time": "09:35:00",
+                    "outcomes": {"60": {
+                        "status": "complete", "label": "success", "ret_pct": 12.0,
+                        "volume_change_pct": 22.0, "drawdown_method": "peak_to_trough",
+                        "additional_metrics_status": "ok", "private_payload": "must-drop",
+                    }},
+                },
+            }],
+            "matured_cases": 4, "insufficient_cases": 2, "missing_stock_fact": 1,
+            "unchanged_cases": 3, "pending_revisited": 5,
+        })
+        case = payload["case_summaries"][0]["evidence"]
+        self.assertEqual(case["revision"], 3)
+        self.assertEqual(case["outcomes"]["60"]["label"], "success")
+        self.assertEqual(case["outcomes"]["60"]["volume_change_pct"], 22.0)
+        self.assertEqual(payload["matured_cases"], 4)
+        self.assertEqual(payload["insufficient_cases"], 2)
+        self.assertEqual(payload["missing_stock_fact"], 1)
+        self.assertEqual(payload["unchanged_cases"], 3)
+        self.assertEqual(payload["pending_revisited"], 5)
+        self.assertNotIn("private_payload", json.dumps(payload))
+
     def test_recursive_summary_allowlist_drops_private_nested_objects(self):
         safe = pool.safe_public_payload({
             "kind": "weekly_review",

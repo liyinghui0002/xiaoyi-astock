@@ -33,6 +33,34 @@ class U25MonthlyReviewTests(unittest.TestCase):
         self.assertEqual(monthly["confirmed"], 0)
         self.assertEqual(monthly["doubted"], 1)
 
+    def test_monthly_prefers_case_revision_and_counts_insufficient(self):
+        history = {
+            "u01_leader": [record("2026-02-15", {"recommend": [{"symbol": "sh600000"}]})],
+            "u24_weekly_review": [
+                record("2026-02-28", {"case_summaries": [
+                    {"case_key": "case-a", "revision": 2, "unit": "u01_leader",
+                     "rule_version": "v1", "pick_date": "2026-02-15", "case_status": "matured",
+                     "outcomes": {"60": {"status": "complete", "label": "success", "ret_pct": 12.0,
+                                         "max_drawdown_pct": -4.0}}},
+                    {"case_key": "case-b", "revision": 1, "unit": "u02_second_leader",
+                     "rule_version": "v2", "pick_date": "2026-02-16", "case_status": "insufficient",
+                     "outcomes": {}},
+                ]}, published_at="2026-02-28T15:00:00+08:00"),
+                record("2026-02-28", {"case_summaries": [
+                    {"case_key": "case-a", "revision": 1, "unit": "u01_leader",
+                     "rule_version": "v1", "pick_date": "2026-02-15", "case_status": "pending",
+                     "outcomes": {}},
+                ]}, published_at="2026-02-28T16:00:00+08:00"),
+            ],
+        }
+        with patch("units.u25_monthly_review.pool.read_output_history",
+                   side_effect=lambda uid, mode="normal": history.get(uid, [])):
+            result = self.unit.analyze({"params": self.unit.params})
+        self.assertEqual(result["coverage"]["u24_cases"], 2)
+        self.assertEqual(result["coverage"]["mature_cases"], 1)
+        self.assertEqual(result["coverage"]["insufficient_cases"], 1)
+        self.assertEqual(result["coverage"]["pending_cases"], 0)
+
     def test_monthly_versions_u19_and_u24_mature_outcomes_are_aggregated(self):
         history = {
             "u01_leader": [
