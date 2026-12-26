@@ -1247,3 +1247,8 @@
 - #62由#77/#85替代并合入；#63由#78替代并合入；#65由#77/#115替代并合入；#66由#114替代并合入；#67关闭未合并、通知default-off；#69/#70由#79/#120替代并合入；#71由#77替代并合入；#73由#76替代并合入；#80的unsupported mode guard已在当前main实现（旧#87/#93候选关闭）；#82由#77/#85替代并合入。
 - #64/#81原#89旧候选已关闭；其watchdog最新attempt/组回执/POOL_TEST callee隔离现由PR #125承接，264/264通过但尚未合并main。旧PR关闭不等于功能已合入，#125仍需独立Review与合并后生产回读。
 - #122因定时workflow checkout ref风险关闭superseded；PR #125为安全代码候选。#111 15:45 cron仍需Owner批准。
+
+
+## 2026-12-26｜PR #125 push触发分支过滤修复（E-143）
+- 发现PR真实head分支与test-pre-layout.yml的push.branches名称不一致；pull_request CI能跑，但push事件过滤器不命中。
+- 已改为实际head.ref并新增workflow契约测试。ERRORS E-143、AGENTS、自学习和PROGRESS同步；修复后精确HEAD CI待回执。之前Run 51865010642仅适用于修复前HEAD，不继承。
