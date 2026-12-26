@@ -9,6 +9,7 @@ on:
       - gpt/u27-stale-source-mainline-refresh-20261226
       - gpt/governance-g1-g2-crossday-ledger-mainline-refresh3-20261226
       - gpt/u23-u25-learning-loop-mainline-refresh2-20261226
+      - gpt/watchdog-live-smoke-code-only-refresh-20261226
   pull_request:
     branches:
       - main
@@ -47,6 +48,12 @@ on:
       - "tests/test_snapshot_stage.py"
       - "tests/test_snapshot_receipt_retention.py"
       - "tests/test_watchdog_group_windows.py"
+      - "tests/test_watchdog_group_receipts.py"
+      - "ci/run_all_market_live_test.py"
+      - "ci/restore_market_universe.py"
+      - "tests/test_live_market_test_isolation.py"
+      - ".github/workflows/temporary-intraday-live-observation.yml"
+      - ".github/workflows/temporary-intraday-live-observation-secondary.yml"
       - "PROGRESS.md"
       - "ERRORS.md"
       - "docs/deployment.md"
