@@ -12,6 +12,7 @@ on:
   pull_request:
     branches:
       - main
+      - gpt/u15-weekend-global-intel-20261226
       - gpt/doubao-u27-outbox-window-guard-20261226
     paths:
       - "core/notifications.py"
