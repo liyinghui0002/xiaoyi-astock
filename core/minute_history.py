@@ -1,0 +1,112 @@
+"""Fail-closed Tencent current-session minute-history normalization."""
+from __future__ import annotations
+
+import math
+import re
+from datetime import datetime
+from typing import Any
+
+
+def _number(value: Any) -> float | None:
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        result = float(value)
+    except (TypeError, ValueError):
+        return None
+    return result if math.isfinite(result) else None
+
+
+def build_minute_history(
+    symbol: str,
+    data_date: str,
+    minute_payload: dict[str, Any],
+    *,
+    collected_at: str,
+) -> dict[str, Any]:
+    if not isinstance(symbol, str) or not symbol.strip():
+        raise ValueError("symbol must be a non-empty string")
+    if not isinstance(data_date, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", data_date):
+        raise ValueError("data_date must be strict YYYY-MM-DD")
+    try:
+        datetime.strptime(data_date, "%Y-%m-%d")
+    except ValueError as exc:
+        raise ValueError("data_date must be a real calendar date") from exc
+    if not isinstance(minute_payload, dict):
+        raise ValueError("minute_payload must be an object")
+
+    raw_ticks = minute_payload.get("ticks")
+    if not isinstance(raw_ticks, list):
+        raw_ticks = []
+    rows = []
+    invalid_ticks = 0
+    counter_resets = 0
+    previous_time = ""
+    previous_volume = None
+    previous_amount = None
+
+    for tick in raw_ticks:
+        if not isinstance(tick, dict):
+            invalid_ticks += 1
+            continue
+        time_text = str(tick.get("time") or "").strip()
+        if not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?", time_text):
+            invalid_ticks += 1
+            continue
+        if previous_time and time_text <= previous_time:
+            invalid_ticks += 1
+            continue
+        price = _number(tick.get("price"))
+        volume = _number(tick.get("cum_volume"))
+        amount = _number(tick.get("cum_amount"))
+        if price is None or price <= 0 or volume is None or volume < 0:
+            invalid_ticks += 1
+            continue
+
+        volume_delta = None
+        amount_delta = None
+        delta_status = "baseline_missing"
+        if previous_volume is not None:
+            if volume >= previous_volume:
+                volume_delta = volume - previous_volume
+                if amount is not None and previous_amount is not None and amount >= previous_amount:
+                    amount_delta = amount - previous_amount
+                delta_status = "ok"
+            else:
+                counter_resets += 1
+                delta_status = "counter_reset"
+        rows.append({
+            "time": time_text,
+            "price": price,
+            "cum_volume": volume,
+            "cum_amount": amount,
+            "volume_delta": volume_delta,
+            "amount_delta": amount_delta,
+            "delta_status": delta_status,
+        })
+        previous_time = time_text
+        previous_volume = volume
+        previous_amount = amount
+
+    return {
+        "symbol": symbol.strip(),
+        "data_date": data_date,
+        "source": "tencent_minute",
+        "source_timestamp": "missing",
+        "source_available_at": None,
+        "date_basis": "caller_market_snapshot_date_unverified_by_minute_source",
+        "time_precision": "minute",
+        "volume_unit": "provider_native_unverified",
+        "amount_unit": "provider_native_unverified",
+        "ticks": rows,
+        "quality": {
+            "status": "partial" if rows else "insufficient_data",
+            "valid_ticks": len(rows),
+            "invalid_ticks": invalid_ticks,
+            "counter_resets": counter_resets,
+            "source_time_status": "unknown",
+            "date_basis_status": "context_date_unverified",
+            "limitation": "Tencent minute response supplies HH:MM points without a verifiable trade date/source_available_at; first deltas lack a baseline and counter resets are not interpolated.",
+        },
+        "collected_at": str(collected_at),
+    }
