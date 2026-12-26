@@ -105,3 +105,12 @@ PROGRESS.md由PR #132独占维护；本PR不再携带PROGRESS快照改动，状�
 - THS“净额(亿)”按100,000,000 CNY转换，保留原始`net_amount_native`和`provider_native_unit=CNY_100M`。
 - THS未返回可验证交易日期和source_available_at，故`data_date=null`、`date_basis=collection_date_unverified`、`source_timestamp=missing`、`source_available_at=null`、`pit_eligible=false`；不进入3/5/10/20日历史窗口，不与Eastmoney订单规模分类估算合并。
 - 最新代码HEAD `9c9e7147205adb6cda451a52a4295244640fec98`；U28全仓Run `51957588062` SUCCESS，259 tests/OK；只读manifest审计通过并上传artifact `17915946839`。
+
+
+## THS多周期板块资金快照候选｜2026-12-26
+
+- THS行业/概念接口支持`即时`、`3日排行`、`5日排行`、`10日排行`、`20日排行`五种当前周期榜单。
+- `ths_sector_fund_flow_snapshot(kind, period)`已扩展period白名单和`window_days`字段；仍保留`data_date=null`、`source_available_at=null`、`source_timestamp=missing`、`pit_eligible=false`，不得当作可回放的历史日线。
+- 代码HEAD `643987765f13dc15f7dd44f1707a9fc937d92ca9`；U28 Run `51958770670` / Job `160647003836` SUCCESS，261 tests/OK；只读manifest审计通过，artifact `17914884937`。
+- 全周期THS live probe Run `51958764465`正在执行；在返回前不宣称各周期均已实测成功。
+- 即使3/5/10/20日榜单可访问，它们也只是当前滚动窗口快照，没有历史逐日数据和源发布时间；只可作实时独立方向诊断，不可替代历史资金事实或系统PIT。
