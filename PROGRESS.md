@@ -1,15 +1,16 @@
-## 2026-12-27｜U27 outbox合并后与当前并行任务检查点（本节优先）
+## 2026-12-27｜U27/U14主线合并后与当前并行任务检查点（本节优先）
 
-- 当前main：`1f482d25354b3f2f4ec63398e8535b74f9992d5c`；PR #159已合并，提供U27 default-off通知outbox与race-safe worker。该合并只代表代码进入main及沙箱验收，不代表真实通知已启用或送达；provider仍mock/default-off，不改Secret、Cron、收件范围或外部触发器。
-- 本次同步前本文件上一节仍将main记为`b11a4c7188ea8bb98c7c8cc6d720822bffa6e1a2`，并把#133/#143列为开放候选；这两项已由#159整合，旧PR已closed/merged=false，不再作为当前待合并任务。此处纠正旧快照，不覆盖历史记录。
-- PR #126启动自检规则：HEAD `98835587943ccfb377331634271fe69cde1760c3`，base为当前main，compare ahead4/behind0，仅改AGENTS.md与启动自检文档；Run `52019522231` / Job `160840373580` SUCCESS，460 tests/OK，manifest 28/0/19。已转Ready for review，尚未合并；仓库AGENTS.md为接手入口，文档本身不构成跨会话自动钩子。
-- PR #144 U14市场广度/分钟线：HEAD `d65b74bdb8f8cda42257e0b825ef780e8039ad53`，base当前main；修复新增测试类漏设U14MarketFeed fixture的问题。精确Run `52020028680` / Job `160841997622` SUCCESS，492 tests/OK，manifest 28/0/19。仍Draft/Open；适配器保持default-off，分钟交易日期/source_available_at/量额单位、第二同语义源及证券状态完整性仍UNKNOWN/PARTIAL，不进入ASOF_READY或生产评分。
-- #145/#146 Qlib/BaoStock资格研究继续隔离；PIT、证券状态、复权、数据授权未全部验证，不接生产。#60 U28只读SQLite审计候选仍缺针对run_id/模式/receipt/watchdog状态与catchup_plan的完整负例回归及当前日期真实runtime-data审计产物。
+- 当前main：`24ed8d55eb4daf684818823914f8f654d7fe1cf0`。
+- PR #159已合并U27 default-off通知outbox/race-safe worker；仍不代表真实通知启用或送达，provider保持mock/default-off，不改Secret、Cron、收件范围或外部触发器。
+- PR #160已合并U14市场广度/分钟历史隔离适配器，merge commit即当前main；精确PR Run `52020127092` / Job `160842300384` SUCCESS，**495 tests / OK**，manifest 28 units、0 errors、19 warnings。适配器仍default-off，来源交易日期、source_available_at、量额单位、第二同语义源及证券状态完整性仍需真实资格验证，不进入ASOF_READY或生产评分。
+- PR #144旧候选HEAD `d65b74bdb8f8cda42257e0b825ef780e8039ad53` 的修复后CI Run `52020028680` / Job `160841997622` SUCCESS（492 tests/OK），但其模块现已由PR #160另一条整合分支进入main，源码/测试Blob不同。#144不再作为待合并入口，保持历史候选供后续功能差异核对；不得重复合并旧分支。此处不阻塞其他任务。
+- PR #126启动自检规则：HEAD `98835587943ccfb377331634271fe69cde1760c3`，仅AGENTS.md与启动自检文档；Run `52019522231` / Job `160840373580` SUCCESS，460 tests/OK，manifest 28/0/19；已转Ready for review。main已由#160推进，最新merge-tree回归仍待CI回执；等待Owner review，不阻塞其他工作。
+- PR #162为本次PROGRESS唯一同步分支，已按当前main父线刷新；只改PROGRESS.md，记录主线合并与预约回执。
+- #145/#146 Qlib/BaoStock资格研究继续隔离；PIT、证券状态、复权、数据授权未全部验证，不接生产。#60 U28只读SQLite审计候选仍缺针对run_id/模式/receipt/watchdog状态与catchup_plan的完整负例回归及当前日期runtime-data审计产物。
 - #111 15:45 watchdog候选与既有调度/其他PR重复且涉及生产Cron，未获单独批准；保持阻塞，不合入其他分支，不新增生产触发。
-- 等待回执不阻塞其他READY任务：#126等待Owner review；#144等待后续数据源资格；#145/#146等待研究资格证据；#60等待审计测试和当前日期runtime-data条件。生产自然RSS、真实市场数据、自然盘后与真实通知送达仍未验证。
+- 等待回执不阻塞READY任务：#126等待Owner review/最新base merge-tree回执；#145/#146等待研究资格证据；#60等待审计测试和当前日期runtime-data条件；#111等待生产触发专项授权。生产自然RSS、真实市场数据、自然盘后与真实通知送达仍未验证。
 - 安全边界：未改生产策略/评分阈值/Cron/Secret/Runner权限/真实通知/U08私有数据或交易行为。所有测试均为公共Runner沙箱证据。
 
----
 
 ## 2026-12-27｜U15全球情报与U13板块资金适配器整合后检查点（本节优先；下方旧快照均为历史）
 
