@@ -73,14 +73,27 @@ def build_minute_history(
         amount_delta = None
         delta_status = "baseline_missing"
         if previous_volume is not None:
-            if volume >= previous_volume:
+            volume_is_monotonic = volume >= previous_volume
+            amount_is_monotonic = (
+                amount is not None and previous_amount is not None
+                and amount >= previous_amount
+            )
+            amount_counter_reset = (
+                amount is not None and previous_amount is not None
+                and amount < previous_amount
+            )
+            if volume_is_monotonic:
                 volume_delta = volume - previous_volume
-                if amount is not None and previous_amount is not None and amount >= previous_amount:
-                    amount_delta = amount - previous_amount
-                delta_status = "ok"
-            else:
+            if amount_is_monotonic:
+                amount_delta = amount - previous_amount
+
+            if not volume_is_monotonic or amount_counter_reset:
                 counter_resets += 1
                 delta_status = "counter_reset"
+            elif amount_is_monotonic:
+                delta_status = "ok"
+            else:
+                delta_status = "partial_amount"
         rows.append({
             "time": minute_text,
             "price": price,
