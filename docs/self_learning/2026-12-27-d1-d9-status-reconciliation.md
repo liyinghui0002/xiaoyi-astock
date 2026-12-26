@@ -10,7 +10,7 @@
 - 将E-147明确为#131隔离候选：日期/分页fail-closed已实现，但来源时间UNKNOWN、金额分类估算、动态分页完整性未证明，不接生产。
 - 将E-148旧父子分支刷新记录明确为历史；#125/#139/#142/#123由#149/#150/#151/#152 clean-main整合替代并关闭为superseded。
 - 在ERRORS和blueprint末尾新增2026-12-27唯一当前状态入口；所有2026-12-26状态表/学习记录保留为历史，不删除旧失败和旧回执。
-- 保持单文件责任：#132独占PROGRESS；D1-D9责任PR只更新ERRORS/blueprint/学习记录。
+- 保持单文件责任：#132已合并，PROGRESS以main为准；clean-main PR #153只更新ERRORS/blueprint/D1-D9，不覆盖PROGRESS。
 
 ## 防复发
 
