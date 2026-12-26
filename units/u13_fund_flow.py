@@ -265,6 +265,7 @@ class U13FundFlow(UnitBase):
         flow_fetch_failed: dict[str, str] = {}
         flow_fetch_fallback: list[str] = []
         next_flow_cursor = int(previous_flow_quality.get("next_symbol_cursor") or 0)
+        expected_flow_days = _expected_fund_flow_trading_days(as_of)
         # Best-effort per-stock history: Eastmoney first, Sina daily history fallback.
         # Historical replay never calls live money-flow or minute providers.
         if replay is None and run_mode != "stale_or_nontrading":
@@ -364,7 +365,6 @@ class U13FundFlow(UnitBase):
                 if provider == "sina_stock_moneyflow_history":
                     flow_fetch_fallback.append(symbol)
             fetched_at = now_sh().isoformat()
-            expected_flow_days = _expected_fund_flow_trading_days(as_of)
             for record in merged:
                 if record.get("symbol") in flow_fetch_ok:
                     record["collected_at"] = fetched_at
@@ -376,6 +376,7 @@ class U13FundFlow(UnitBase):
             ):
                 # Keep the PIT knowledge cutoff at or after the final provider fetch.
                 as_of = fetched_at
+            expected_flow_days = _expected_fund_flow_trading_days(as_of)
             by_symbol: dict[str, list[dict[str, Any]]] = {}
             for record in merged:
                 by_symbol.setdefault(str(record.get("symbol") or ""), []).append(record)
