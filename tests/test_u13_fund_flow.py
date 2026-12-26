@@ -260,8 +260,8 @@ class U13FundFlowTests(unittest.TestCase):
                 return {"data_date": "2024-08-23", "payload": duplicate_rows}
             return None
 
-        with patch("units.u13_fund_flow.facts.read_fact", side_effect=read_fact), \\
-             patch("units.u13_fund_flow.trading_phase", return_value="intraday"), \\
+        with patch("units.u13_fund_flow.facts.read_fact", side_effect=read_fact), \
+             patch("units.u13_fund_flow.trading_phase", return_value="intraday"), \
              patch("units.u13_fund_flow.now_sh") as now_sh:
             from datetime import datetime, timezone, timedelta
             now_sh.return_value = datetime(2024, 8, 23, 10, 0,
