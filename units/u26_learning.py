@@ -219,6 +219,8 @@ class U26Learning(UnitBase):
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
         p = ctx["params"]
         path = self._cases_path(ctx.get("mode", self.mode))
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.touch(exist_ok=True)
         latest = _load_latest_cases(path)
         today = today_str()
         picks: dict[str, dict[str, Any]] = {}
