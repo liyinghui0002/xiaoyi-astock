@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import math
+import time
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -43,9 +44,23 @@ def _sign(value):
     return 1 if value > 0 else (-1 if value < 0 else 0)
 
 
+def _retry(label, operation, attempts=3):
+    last_error = None
+    for attempt in range(1, attempts + 1):
+        try:
+            return operation()
+        except Exception as exc:
+            last_error = exc
+            print(f"SECTOR_FLOW_RETRY label={label} attempt={attempt}/{attempts} error={type(exc).__name__}")
+            if attempt < attempts:
+                time.sleep(2 ** attempt)
+    raise RuntimeError(f"SECTOR_FLOW_RETRIES_EXHAUSTED:{label}:{type(last_error).__name__}") from last_error
+
+
 def probe_kind(kind: str, ths_frame, collected_at: str) -> dict:
     if ths_frame is None or ths_frame.empty:
         raise RuntimeError(f"THS_EMPTY:{kind}")
+    print(f"THS_SOURCE_OK kind={kind} rows={len(ths_frame)} columns={list(ths_frame.columns)}")
     ths_rows = ths_frame.to_dict(orient="records")
     ths_by_name = {}
     for row in ths_rows:
@@ -54,15 +69,21 @@ def probe_kind(kind: str, ths_frame, collected_at: str) -> dict:
         if name and net is not None:
             ths_by_name[name] = {"net_native": net, "sign": _sign(net)}
 
-    east_boards = eastmoney_sector_fund_flow_boards(kind, page_size=100, max_pages=20)
+    east_boards = _retry(
+        f"eastmoney_board_list_{kind}",
+        lambda: eastmoney_sector_fund_flow_boards(kind, page_size=100, max_pages=20),
+    )
     if not east_boards:
         raise RuntimeError(f"EASTMONEY_NO_BOARDS:{kind}")
     comparisons = []
     failures = []
     for board in east_boards[:10]:
         try:
-            history = eastmoney_sector_fund_flow_history(
-                kind, board["board_code"], limit=30, board_name=board["board_name"]
+            history = _retry(
+                f"eastmoney_history_{kind}_{board['board_code']}",
+                lambda: eastmoney_sector_fund_flow_history(
+                    kind, board["board_code"], limit=30, board_name=board["board_name"]
+                ),
             )
             if not history:
                 failures.append({"board": board["board_name"], "reason": "empty_history"})
