@@ -39,6 +39,16 @@ class LiveMarketTestIsolationTests(unittest.TestCase):
             with self.subTest(payload=payload):
                 self.assertFalse(is_complete_market_fact({**base, "payload": payload}))
 
+    def test_market_universe_rejects_non_positive_reported_market_count(self):
+        base = {
+            "quality": {"status": "ok", "market_count_reported": 2, "reconciliation_gap": 0},
+            "payload": [{"symbol": "sh600000"}, {"symbol": "sz000001"}],
+        }
+        for reported in (0, -1):
+            with self.subTest(reported=reported):
+                quality = {**base["quality"], "market_count_reported": reported}
+                self.assertFalse(is_complete_market_fact({**base, "quality": quality}))
+
     def test_all_group_covers_registry_but_private_u08_is_excluded_at_runner(self):
         self.assertEqual(set(GROUPS["all"]), set(UNITS) - PRIVATE)
         self.assertEqual(PRIVATE, {"u08_position_t"})
