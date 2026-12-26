@@ -53,7 +53,13 @@ def build_minute_history(
         if not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?", time_text):
             invalid_ticks += 1
             continue
-        if previous_time and time_text <= previous_time:
+        parsed_time = datetime.strptime(
+            time_text, "%H:%M:%S" if len(time_text) == 8 else "%H:%M"
+        )
+        minute_text = parsed_time.strftime("%H:%M")
+        # This adapter stores one observation per minute. Different string
+        # representations within the same minute are duplicates, not new ticks.
+        if previous_time and minute_text <= previous_time:
             invalid_ticks += 1
             continue
         price = _number(tick.get("price"))
@@ -76,7 +82,7 @@ def build_minute_history(
                 counter_resets += 1
                 delta_status = "counter_reset"
         rows.append({
-            "time": time_text,
+            "time": minute_text,
             "price": price,
             "cum_volume": volume,
             "cum_amount": amount,
@@ -84,7 +90,7 @@ def build_minute_history(
             "amount_delta": amount_delta,
             "delta_status": delta_status,
         })
-        previous_time = time_text
+        previous_time = minute_text
         previous_volume = volume
         previous_amount = amount
 
