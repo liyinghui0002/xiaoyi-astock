@@ -1,8 +1,31 @@
 # 小艺选股做T · 进度一览表（实时更新）
 
 > **更新约定**：每完成一个大框架 / 一个单元 / 一次架构级修复，本表立即更新并推送 GitHub。
-> 最后更新：2026-12-26（Asia/Shanghai；PR #104/#105/#108/#112/#114均已合并main）｜版本：v2.1.2 + 时间/日历/U27新鲜度/U26去重/Runner隔离/U23-U25复盘已入main
 
+## 2026-12-26｜Issue #141全框架修复续接检查点（优先于下方历史状态）
+
+- **本轮代码基准（文档同步前）**：`1b108351339ef4b52a1b93522eb598a95d9d11cc`。本轮已重新回顾 `AGENTS.md`、`docs/blueprint.md`、`ERRORS.md`、跨仓库架构、部署说明、Issue #141、关键PR patch/review/Actions。runtime-data分支本轮未重新读取，仍不得把旧快照写成最新生产回执。
+- **蓝图约束**：业务单元独立判断、失败隔离、共享事实池只读消费、U08私有隔离、只提示不下单；G1–G4只读观测，不做中央否决/统一评分/自动改策略。闭市test允许运行，calendar unknown不升级为全局休市门禁。
+- **PR当前回读（均Open/未合并；CI仅绑定所列精确HEAD）**：
+
+| PR | 当前HEAD / 代码测试证据 | 当前结论与依赖 |
+|---|---|---|
+| #121 | `c92254597bcfa5419ca1d5ec0a670071baffd647`；Run `51913290390` / Job `160503301530` SUCCESS，244 tests / OK | 已同步最终文档检查点；在当时main `3bce76be4fb62cf41184600a1fe077b16ac7cbd2`上ahead 4 / behind 0、mergeable clean；差异仍仅日历脚本与测试。最终HEAD独立COMMENT复核完成。main后续仅有文档更新，合并前仍须核对最新base。待Owner决策；合并后自然schedule验收。 |
+| #125 | `b5a18a000c6e772e949d414a4fd8222f0715d98c`；Push/PR双事件Run `51912420065`、`51912423858`均SUCCESS，270 tests / OK | POOL_TEST日期路径与symlink逃逸已修复；相对其原base曾为mergeable clean；main后续文档已更新，整合前需刷新/解决文档差异。待Owner独立Review/决策，不自动合并；生产未验证。 |
+| #128 | `e14fc65801978b442c6c03e671993ade6e46d147`；Run `51889146455` / Job `160426223001` SUCCESS，250 tests / OK | U13交易日窗口缺日隔离、as_of当日排除、calendar override已补；GPT独立COMMENT复核无新阻断项（Review 6513042955）；待Owner决策，先于#130。 |
+| #130 | 最终PR HEAD `5b8badb5ad07bd6bc5ea0e2fd303786e86059a3f`；代码/测试HEAD `f1d5e802dd1af277dab488466c21fed0c4285b9c`，Run `51914310385` / Job `160506531741` SUCCESS，246 tests / OK | afterhours fetched_at与E-146重复供应商日期入口已修复；最终HEAD之后仅3份文档变化。等#128整合后刷新/重测。 |
+| #139 | `757d9d65915dabce74f7d8e858c1cdf405af4032`；Run `51909800513` / Job `160492213066`、Run `51909803603` / Job `160492223195`均SUCCESS，248 tests / OK | facts/events/outputs写入血缘字段已实现；GPT独立COMMENT复核无新阻断项（Review 6513081150）；共享`ci/run_group.py`，必须等#125整合后刷新；#123再消费。 |
+| #123 | `d3d36621df2dd67f6270981da15f6464d290ec00`；历史精确HEAD双Run均259 tests / OK | G3/G4只读视图；依赖#139字段，且共享test-pre-layout workflow，待上游整合后刷新重测。 |
+| #124 | `d7ae724ee51f38a61f85840ed261d64ddf3b2732`；Run `51913806130` / Job `160504940225` SUCCESS，258 tests / OK | RSS RFC2822/Atom ISO发布时间已受as_of约束；future/unknown条目隔离计数保留；新负例通过。最终HEAD独立COMMENT复核完成；PR Open/未合并。 |
+| #137 | `6b927e69d541e1ff1655aab798c284079d848209`；Run `51913914667` / Job `160505282874` SUCCESS，268 tests / OK | U26按交易所预期交易日核验3/5/10/20/60日；缺日/重复日/日历unknown不再误成熟；data_quality_flags合并覆盖问题已修复。最终HEAD独立COMMENT复核完成；PR Draft/Open。 |
+| #140 | `12894277e528a03fb2364c306a8cee1a237223e2`；Push/PR双Run `51912281274`、`51912287038` SUCCESS，274 tests / OK | U23/U24/U25消费者与U26摘要接口；stacked在#137，等待#137审查修复与基线更新后再刷新。 |
+
+- **依赖顺序**：#121独立；#125 → #139 → #123；#128 → #130；#137 → #140；#123/#124/#125共享test-pre-layout workflow，集成时按序刷新和精确HEAD重测。共享文件不并行覆盖。
+- **本轮新发现已修复候选**：#124未来发布时间PIT、#137逐股日K交易日完整性/重复日期均已修复并在最终HEAD CI通过；仍未合并，不能写成main/生产已完成。
+- **本轮已执行**：#121分支已同步最终文档检查点并在精确HEAD `c92254597bcfa5419ca1d5ec0a670071baffd647`重新跑244 tests / OK；已对#121、#124、#137提交独立COMMENT复核；Issue #141同步#121/#124/#137/#130/#139状态。
+- **本轮未执行**：未合并任何PR，未运行生产单元/自然schedule，未改cron、Secret、Runner权限、策略阈值、通知或U08私有数据。候选沙箱通过不等于生产验收。
+
+> 最后更新：2026-12-26（Asia/Shanghai；代码基准 `1b108351339ef4b52a1b93522eb598a95d9d11cc`；Issue #141全框架续接；#121最终HEAD `c92254597bcfa5419ca1d5ec0a670071baffd647` 244 tests / OK；#124 `d7ae724ee51f38a61f85840ed261d64ddf3b2732` 258 tests / OK；#130 `f1d5e802dd1af277dab488466c21fed0c4285b9c` 246 tests / OK；#137 `6b927e69d541e1ff1655aab798c284079d848209` 268 tests / OK；#125 270 tests / OK；#139 248 tests / OK）｜版本：v2.1.2及后续架构补强
 ---
 
 ## 接手前最高优先级提醒（跨仓库架构）
@@ -1152,21 +1175,3 @@
 - U08私有持仓不进入manifest、receipt ledger或runtime-data；U26仅输出案例成熟度计数，不导出案例正文；U27 outbox保持default-off。
 - scheduled-run治理观察与test workflow manifest audit均为continue-on-error；不增加cron、不改变生产schedule、不发送通知。
 - 功能/测试HEAD `eba10d975498c54f98a4a8c686f904005e0db26e`：Run `51826455677` / Job `160225050842` SUCCESS，243 tests / OK；重复Run `51826484457` / Job `160225142573`同样SUCCESS，243 tests / OK。manifest回执：28 units、0 errors、19 warnings（兼容/别名提示，不是阻断项）。自然生产runtime-data save/restore回读待下个周期验证；既有runtime-data分支历史未做破坏性改写，未来自然save将写入净化快照。
-
-## 2026-12-26｜U13行业/概念板块资金流源适配器（独立候选，待CI）
-- 基于当前main蓝图与Issue #61的U13 A4方向，新增独立适配器`core/sector_fund_flow.py`，先不修改U13生产路径，避免与PR #128/#130同时改动`units/u13_fund_flow.py`造成合并冲突。
-- 行业板块代码分页过滤`m:90+t:2`；概念板块分页过滤`m:90+t:3`；历史资金通过Eastmoney `push2his.eastmoney.com/api/qt/stock/fflow/daykline/get`读取，字段映射按AKShare当前源码交叉核对。
-- 新增`tests/test_sector_fund_flow.py`覆盖分页去重、行业/概念过滤、历史字段映射、未来日期过滤、source_available_at未知、非法输入、异常响应和重复日期保护。
-- 数据口径：板块主力净额为供应商订单规模分类估算；行业/概念分开保存，不与个股流水混加；接口只有交易日期、没有可信source_available_at，故PIT可用性UNKNOWN，不允许伪装成系统当时已知事实。
-- 本轮分支`feat/u13-sector-fund-flow-adapter-20261226`，父线main；新增自学习记录`docs/self_learning/2026-12-26-u13-sector-fund-flow-adapter.md`。PR #131 Open/未合并；代码/测试HEAD `744bd3801d63babf2b39a756f21abee164d7640b` 对应Run `51881503921` / Job `160401665974` SUCCESS，249 tests / OK；新增6项板块资金适配器测试均通过，manifest 28 units / 0 errors / 19 warnings。后续仅文档同步，代码/测试文件未变化。沙箱通过，真实API连通/全板块覆盖/U13生产接入/生产与真实股市验证仍待。
-- 未接入U13轮转采集，未更改评分/阈值/权重/调度/cron/通知/Secrets，不触碰U08；生产和真实股市验证未执行。
-
-
-## 2026-12-26｜PR #131历史实现与字段契约五态对账
-- **已验证可复用**：v3.7已有申万行业日线相对强弱（近5日行业指数收益），但不是板块资金净流入；v4.4.2已有申万一级/二级行业实时指数与成交额快照，成交额仅为活跃度代理；v4.4.3已有新浪与同花顺行业/概念即时资金排行，可用于17:30报告及09:45/10:23精选涨停板块承接观察。上述即时函数/字段可复用，不能把成交额代理当净流入。
-- **已实现待接线**：PR #131的`core/sector_fund_flow.py`提供Eastmoney行业/概念代码分页与日级历史资金流解析，和旧即时排行不是同一数据粒度；当前只在独立候选分支，未接U13生产轮转。
-- **已实现待验证**：PR #131精确代码/测试HEAD `744bd3801d63babf2b39a756f21abee164d7640b` Run `51881503921` / Job `160401665974` SUCCESS，249 tests / OK；新增6项测试通过。真实API连通、全板块覆盖、字段金额单位/供应商稳定性仍未通过真实源验证。
-- **当前缺失**：main当前U13仅有个股`fund_flow_daily`与盘中`fund_flow_rank_intraday`；`core.sources.boards()`只提供Sina板块名单/成分，不提供板块日级资金历史。main未发现独立sector_fund_flow模块/历史板块资金fact。
-- **已废弃/被替代**：v3.7行业相对收益、v4.4.2申万成交额快照不是板块资金流；不得将其包装成历史资金流。旧版即时排行也不能替代历史日序列。
-- **字段契约边界**：#131返回`kind/board_code/data_date/net_amount/vendor/source/amount_unit/flow_definition/collected_at`，并显式`source_available_at=null`、`source_time_quality=trade_date_only`、`availability_status=unknown`。现有个股PIT聚合器要求可信`source_available_at`，会将此类行归为缺时间戳；不得直接把板块历史塞进个股`fund_flow_daily`或冒充PIT。后续若接入，应独立保存`boards_fund_flow_daily`事实，板块与个股分开聚合，历史回放只按明确的public_history_reconstruction/UNKNOWN语义处理。
-- **决策状态**：完成历史对账后，PR #131确认不是旧即时板块资金功能的重复实现，但保持Open/未合并/暂停生产接线，等待Owner决定是否以独立板块历史事实接入；不重复做API源调查、不扩展代码、不改变策略。

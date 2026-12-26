@@ -51,3 +51,24 @@ PR #131行记录包含`data_date/net_amount/vendor/source/amount_unit/flow_defin
 
 ### 当前决定
 PR #131不是旧版即时板块资金功能的重复实现，但保持Open/未合并、暂停生产接线，等待Owner决定是否以独立板块历史事实接入。当前不继续扩展API调查，不修改评分/权重/阈值/Cron/通知/U08。
+
+
+## 输入契约复核与防复发记录（2026-12-26）
+
+### 根因
+
+1. Python `datetime.strptime(value, "%Y-%m-%d")`会接受部分非规范日期（例如`2026-1-2`）。若随后直接按原始字符串比较/排序，会造成as_of过滤和日期顺序不可靠。
+2. 板块列表接口的`total`是分页完整性判断的必要字段。旧实现用`int(data.get("total") or 0)`，缺失/空值被误解释为0，第一页即可能提前结束并返回空列表，形成静默漏板块。
+
+### 修复与测试
+
+- `as_of`和provider `trade_date`都要求解析后往返格式严格等于`YYYY-MM-DD`；as_of非规范值在HTTP前拒绝，provider历史行非规范值按FetchError隔离。
+- 列表响应缺失/空total明确报missing_total；布尔、负数、小数和非数字total报invalid_total；不再用0兜底。
+- 新增4项回归：total缺失/空、total非法、非规范as_of预检、非规范provider日期fail-closed。
+- 精确代码/测试树对应HEAD `00633bd8226c0679d0d812c10a5838a968247206`，PR Run `51929772824` / Job `160555907998` SUCCESS，253 tests / OK；manifest审计和artifact上传通过。
+
+### 状态边界
+
+该修复只增强独立适配器输入契约；不接入U13生产轮转，不改变评分/权重/阈值。供应商金额分类仍为估算；板块历史`source_available_at`仍UNKNOWN，不得作为已知PIT事实。真实API连通、全板块覆盖、生产接线和真实市场运行仍未验证。
+
+PROGRESS.md由PR #132独占维护；本PR不再携带PROGRESS快照改动，状态数据已单独交接给#132。ERRORS.md与业务蓝图由PR #136按既定顺序同步。
