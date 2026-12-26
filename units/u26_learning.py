@@ -320,6 +320,30 @@ def _classify_case(case: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _data_quality_flags(
+    stock_fact: dict | None, index_fact: dict | None,
+    sector_fact: dict | None, sector_requested: bool,
+    knowledge_mode: str | None,
+) -> list[str]:
+    flags = []
+    if not stock_fact:
+        flags.append("missing_stock_fact")
+    else:
+        if not stock_fact.get("source_timestamp"):
+            flags.append("stock_source_timestamp_unknown")
+        if not stock_fact.get("collected_at"):
+            flags.append("stock_collected_at_unknown")
+        if not stock_fact.get("quality"):
+            flags.append("stock_quality_metadata_missing")
+    if not index_fact:
+        flags.append("index_benchmark_missing")
+    if sector_requested and not sector_fact:
+        flags.append("sector_benchmark_missing")
+    if knowledge_mode == "public_history_reconstruction":
+        flags.append("public_history_reconstruction_not_point_in_time")
+    return sorted(set(flags))
+
+
 def _minimum_int(value: Any, default: int, minimum: int = 2) -> int:
     try:
         return max(minimum, int(value))
@@ -384,6 +408,12 @@ def _build_learning_candidates(
                 for condition in (case.get("boundary_conditions") or [])
                 if isinstance(condition, str) and condition
             })[:12]
+            data_quality_flags = sorted({
+                flag
+                for case in errors
+                for flag in (case.get("data_quality_flags") or [])
+                if isinstance(flag, str) and flag
+            })
             candidate_type = (
                 "recommended_failure_pattern" if error_kind == "false_positive"
                 else "missed_opportunity_pattern"
@@ -413,6 +443,7 @@ def _build_learning_candidates(
                 "counterexample_refs": [case_ref(case) for case in counterexamples[:10]],
                 "counterexample_status": "observed_opposite_outcomes" if counterexamples else "none_in_current_sample",
                 "boundary_conditions": boundary_conditions,
+                "data_quality_flags": data_quality_flags,
                 "applicability_conditions": {
                     "strategy_id": strategy_id,
                     "case_category": category,
@@ -613,7 +644,12 @@ class U26Learning(UnitBase):
                     float(p.get("win_threshold", 3.0)), float(p.get("lose_threshold", -3.0)),
                 )
                 classification = _classify_case({**base_case, **evaluation})
+                data_quality_flags = _data_quality_flags(
+                    stock_fact, index_fact, sector_fact, bool(sector_symbol),
+                    (evaluation.get("stock_fact_ref") or {}).get("knowledge_mode"),
+                )
                 base_case.update(classification)
+                base_case["data_quality_flags"] = data_quality_flags
                 same_snapshot = bool(old_case) and (
                     old_case.get("outcomes") == evaluation.get("outcomes")
                     and old_case.get("case_status") == evaluation.get("case_status")
@@ -627,6 +663,7 @@ class U26Learning(UnitBase):
                         "case_category", "classification_source", "classification_confidence",
                         "classification_scope", "judgement_error", "error_type", "judgement_basis",
                         "missed_opportunity_evidence", "boundary_conditions", "counterexample_status",
+                        "data_quality_flags",
                     ))
                 )
                 if same_snapshot:
@@ -687,6 +724,7 @@ class U26Learning(UnitBase):
                     "error_type": case.get("error_type", "insufficient_outcome_evidence"),
                     "boundary_conditions": case.get("boundary_conditions", []),
                     "counterexample_status": case.get("counterexample_status", "not_assessable_before_60d_maturity"),
+                    "data_quality_flags": case.get("data_quality_flags", []),
                     "revision": case["revision"], "outcomes": case["outcomes"],
                     "knowledge_mode": "public_history_reconstruction",
                 }
