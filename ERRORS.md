@@ -738,3 +738,12 @@
 - **验证**：当前HEAD `e28441f200305ade6b0c71d183f3d8a2340bea47`，Run `52023990659` / Job `160854626754` SUCCESS，504 tests / OK；manifest 28 units、0 errors、19 warnings。
 - **防复发**：新增/调整unit生命周期box时，所有成功、partial、insufficient_data和无候选返回路径均显式提供raw/watch/candidate/recommend/pending等约定键；以source contract测试和完整unit suite验收。
 - **状态**：PR #164已Ready for review但未合并；仅沙箱CI验证通过，生产/真实环境未验证。U08排除，不改生产调度、Secret、Runner权限、策略阈值、真实通知或交易行为。
+
+
+## E-154｜BaoStock停牌量额空字符串被误判为非零异常（2026-12-27）
+
+- **现象**：早期全市场探针将停牌行volume/amount空字符串当作非零异常，误报14–17条“invalid suspension shape”。
+- **根因**：把供应商缺失值与数值0混为一类；停牌状态字段tradestatus=0、价格形态OHLC=preclose与成交量额是否有数值是三个独立维度。
+- **恢复**：将指标拆分为价格形态异常、停牌量额缺失、停牌量额非零。精确Run `51960625911` / Job `160652821445`显示四个历史日截面停牌价格形态异常0、量额缺失14–17、非零量额0；Run `52011613378` / Job `160815250564`复核2024-07-16停牌17行，OHLC均等于preclose、量额空字符串17、非零0。
+- **防复发**：保留原始值类型；显式数值0才可记0，空字符串/None必须记UNKNOWN；状态、价格、量额分别验收，不把一个字段推断成另一个字段。
+- **状态**：研究探针修正并通过沙箱CI；仅四个历史日截面和样本验证。BaoStock底层数据授权、source_available_at及系统PIT仍UNKNOWN；不接生产、不公开分发原始数据。
