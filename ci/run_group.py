@@ -108,6 +108,25 @@ def _prelayout_observation_complete(summary: dict, today: str) -> bool:
     )
 
 
+def _unique_required_receipts(raw_receipts: Any, required_units: set[str]) -> dict[str, dict] | None:
+    """Return exactly one receipt per required unit; duplicates stay ambiguous."""
+    if not isinstance(raw_receipts, list):
+        return None
+    receipts: dict[str, dict] = {}
+    for receipt in raw_receipts:
+        if not isinstance(receipt, dict):
+            continue
+        unit_id = receipt.get("unit_id")
+        if not isinstance(unit_id, str) or unit_id not in required_units:
+            continue
+        if unit_id in receipts:
+            return None
+        receipts[unit_id] = receipt
+    if set(receipts) != required_units:
+        return None
+    return receipts
+
+
 def _afterhours_observation_complete(summary: dict, today: str) -> bool:
     """Require the afterhours producer receipt and all close-cycle consumer outputs.
 
@@ -126,7 +145,10 @@ def _afterhours_observation_complete(summary: dict, today: str) -> bool:
     raw_receipts = summary.get("receipts")
     if not isinstance(raw_receipts, list):
         return False
-    receipts = {r.get("unit_id"): r for r in raw_receipts if isinstance(r, dict)}
+    required_units = {producer, *required}
+    receipts = _unique_required_receipts(raw_receipts, required_units)
+    if receipts is None:
+        return False
     producer_receipt = receipts.get(producer)
     if not producer_receipt or producer_receipt.get("status") not in ("success", "partial"):
         return False
