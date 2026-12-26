@@ -44,10 +44,16 @@ def is_complete_market_fact(fact: dict[str, Any]) -> bool:
         gap = int(gap)
     except (TypeError, ValueError):
         return False
-    symbols = [row.get("symbol") for row in rows if isinstance(row, dict) and row.get("symbol")]
+    symbols = []
+    for row in rows:
+        if not isinstance(row, dict):
+            return False
+        symbol = row.get("symbol")
+        if not isinstance(symbol, str) or not symbol.strip():
+            return False
+        symbols.append(symbol.strip())
     return (
-        len(symbols) == len(rows)
-        and len(set(symbols)) == len(symbols)
+        len(set(symbols)) == len(symbols)
         and abs(gap) <= 5
         and abs(len(rows) - total) <= 5
     )
