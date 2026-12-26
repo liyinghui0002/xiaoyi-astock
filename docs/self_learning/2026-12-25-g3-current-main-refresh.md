@@ -8,3 +8,12 @@
 - 旧#70历史HEAD `b742e4765e80972b07087ff1680cbc46c04ca4ab`，Run 51583339740 / Job 159430558816（60 tests）仅作来源证据；新分支等待精确HEAD CI。
 - `docs/blueprint.md` 与U13/U14分支#78存在同文件修改，暂不覆盖；G3契约已由学习说明记录，待两支稳定后做一次合并更新。
 - 不改策略、评分、GROUPS/SCHEDULE_MAP/cron、通知/Secret，不访问U08私有持仓；不声称生产血缘已闭环。
+
+
+## 2026-12-26｜G3/G4观测元数据规范化与计数/分页边界补强
+
+- time-only源时间统一规范化为time_only，与core.facts写入回执的事实引用格式保持一致，避免同一事实在生产者/治理观察层呈现不同标记。
+- facts_written_count、events_written、outputs_published及其聚合输入拒绝负计数；负数、布尔值或非法值降为UNKNOWN，不进入总计，防止损坏回执污染治理计数。
+- 周度PR API继续匿名只读、最多3页、每页100条、5秒超时；新增回归确认第3页仍满页时status=partial且停止翻页，并确认当一页最旧updated_at早于观察窗口时立即停止后续请求。
+- 这些是只读治理观测层数据质量增强，不改变单元执行、评分、策略、交易、通知或门禁；API失败仍UNKNOWN/partial且continue-on-error。
+- 新增回归需在公共Runner精确SHA全量测试后才标记沙箱通过；生产周度schedule/真实GitHub API自然回执仍待观察，不阻断闭市期间继续迭代。
