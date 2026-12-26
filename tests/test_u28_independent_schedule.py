@@ -95,5 +95,14 @@ class U28IndependentScheduleTests(unittest.TestCase):
             self.assertFalse((staging / "data/units/u08_position_t/state.sqlite").exists())
 
 
+    def test_u01_u02_u04_expose_independent_watchlist_parameters(self):
+        from units.u01_leader import U01Leader
+        from units.u02_second_leader import U02SecondLeader
+        from units.u04_ambush import U04Ambush
+        for unit_cls in (U01Leader, U02SecondLeader, U04Ambush):
+            with self.subTest(unit=unit_cls.unit_id):
+                self.assertIn("watch_symbols", unit_cls.default_params)
+
+
 if __name__ == "__main__":
     unittest.main()
