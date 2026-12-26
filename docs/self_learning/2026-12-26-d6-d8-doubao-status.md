@@ -133,8 +133,8 @@
 | #137/#140 | #137 `609214893e21d982400fc816a57f975cd6cea936` / #140 `bd648ba366050eabfe10aff5f8519ad49774373e` | #137 Run `51931766066`：269 tests；#140 Run `51931797121`：281 tests；均OK | #137 base main；#140 base #137；均ahead1/behind0；Draft/Open |
 | #133 | `6c0a8d741eaaab445202708f0e88862ea8279cd1` | PR Run `51936869117` / Push Run `51936865014`：325 tests / OK | base #124 HEAD `aeac1d4...`；ahead6/behind0；workflow目标base过滤已修复；Draft/Open，真实发送关闭 |
 | #143 | `9f4434456c6b4916a07bad6200f3abdb25deb0af` | 精确HEAD PR Run `51936938862`：328 tests / OK | base #133 HEAD `6c0a8d7...`；ahead3/behind0；含线程+多进程锁回归；Draft/Open，provider mock、真实通知关闭；当前HEAD无Push事件回执 |
-| #132 | `300a4e47dce86668a3fcf8105c8cdd0cd91bdb0d` | PR Run `51935343110` SUCCESS，243 tests / OK（文档PR回归套件） | base main；PROGRESS唯一owner，Open未合并 |
-| #126/#136 | #126 `58d0d8d8c0742bbfa876bbe33133532d1b6f1c15` / #136当前文档分支HEAD `6988b03d41fc3178d8f4814f675d0982320de0da` | 文档静态回读，均无精确HEAD PR事件Run | 两者base #132 HEAD `300a4e4...`；#126 ahead2/behind0；#136 ahead9/behind0；#126仅AGENTS/启动自检；#136负责ERRORS/blueprint/D1-D9，E-147已入档；Open未合并 |
+| #132 | `b1f76202dd2adb77e5996cd4c3d4220b14966b57` | 当前HEAD未检出PR事件Run；上一已验HEAD `300a4e47...` PR Run `51935343110`：243 tests / OK | base main；PROGRESS唯一owner，Open未合并 |
+| #126/#136 | #126 `e979c1f5f556ba0a675e6f687cc5d6fc28859fb3` / #136 `86e95814261bb82bec4582257e0647494698ea32` | 文档静态回读，均无精确HEAD PR事件Run | 两者base #132 HEAD `b1f7620...`；#126 ahead2/behind0；#136 ahead9/behind0；#126仅AGENTS/启动自检；#136负责ERRORS/blueprint/D1-D9，E-147已入档；Open未合并 |
 
 ### 本轮集成闭环与边界
 - 已完成并重测：#125→#139（双事件278 tests）；#142/#123刷新到新#139（279/294 tests）；#124刷新到新#123（双事件309 tests）；#133刷新到新#124（双事件325 tests）；#143刷新到新#133（PR事件328 tests）。#137→#140及#128→#130依赖线保持独立。
