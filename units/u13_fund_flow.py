@@ -66,7 +66,7 @@ class U13FundFlow(UnitBase):
     name = "资金行为与市场资金数据单元"
     cycle = "intraday"
     expected_phases = None
-    rule_version = "v2.1.0"
+    rule_version = "v2.2.0"
     description = "资金/量能代理与可选3/5/10/20交易日净流账本；不把代理指标冒充真实主力资金"
     default_params = {"top_n": 25, "minute_sample": 10, "watch_symbols": [], "flow_history_limit": 120, "flow_fetch_limit": 5}
     uses_facts = ("market_all",)
@@ -123,9 +123,16 @@ class U13FundFlow(UnitBase):
             run_mode = "live_intraday" if market_current else "live_intraday_no_baseline"
             as_of = now.isoformat()
             cutoff_time = now.strftime("%H:%M")
-        elif phase == "afterhours" and market_current:
-            run_mode = "same_day_afterhours_replay"
-            as_of = f"{target_date}T15:00:00+08:00"
+        elif phase == "afterhours":
+            # Historical money-flow providers are independent of market_all freshness.
+            # Keep current-market ranking guarded by market_current, but still collect
+            # date-stamped flow history after close when the market snapshot is UNKNOWN.
+            run_mode = ("same_day_afterhours_replay" if market_current
+                        else "same_day_afterhours_no_baseline")
+            # PIT knowledge time is when the historical provider response is
+            # actually collected after close. Minute-price sampling, if enabled,
+            # remains capped at the 15:00 market close.
+            as_of = now.isoformat()
             cutoff_time = "15:00"
         else:
             run_mode = "stale_or_nontrading"
@@ -193,6 +200,37 @@ class U13FundFlow(UnitBase):
                     if symbol not in flow_fetch_failed:
                         flow_fetch_failed[symbol] = f"eastmoney:{eastmoney_error or 'empty'};sina:empty"
                     continue
+                # Validate each provider response before replacing prior valid history.
+                # A symbol/date dictionary would silently overwrite duplicate rows and
+                # erase the evidence before the per-symbol aggregator can reject it.
+                seen_provider_dates = set()
+                duplicate_provider_date = False
+                invalid_provider_date = False
+                for provider_row in daily_rows:
+                    if not isinstance(provider_row, dict):
+                        invalid_provider_date = True
+                        continue
+                    provider_day = str(
+                        provider_row.get("data_date") or provider_row.get("trade_date") or ""
+                    ).strip()
+                    try:
+                        parsed_day = date.fromisoformat(provider_day)
+                    except ValueError:
+                        invalid_provider_date = True
+                        continue
+                    if parsed_day.isoformat() != provider_day:
+                        invalid_provider_date = True
+                        continue
+                    if provider_day in seen_provider_dates:
+                        duplicate_provider_date = True
+                    seen_provider_dates.add(provider_day)
+                if duplicate_provider_date:
+                    flow_fetch_failed[symbol] = "duplicate_provider_dates"
+                    continue
+                if invalid_provider_date:
+                    flow_fetch_failed[symbol] = "invalid_provider_dates"
+                    continue
+
                 # Keep one declared provider per symbol/date to avoid duplicate-day aggregation.
                 # Replace history only for symbols successfully refreshed this run.
                 # Unrefreshed symbols retain raw rows so duplicate-history checks
@@ -215,7 +253,11 @@ class U13FundFlow(UnitBase):
             for record in merged:
                 if record.get("symbol") in flow_fetch_ok:
                     record["collected_at"] = fetched_at
-            if run_mode in ("live_intraday", "live_intraday_no_baseline"):
+            if run_mode in (
+                "live_intraday", "live_intraday_no_baseline",
+                "same_day_afterhours_replay", "same_day_afterhours_no_baseline",
+            ):
+                # Keep the PIT knowledge cutoff at or after the final provider fetch.
                 as_of = fetched_at
             by_symbol: dict[str, list[dict[str, Any]]] = {}
             for record in merged:
