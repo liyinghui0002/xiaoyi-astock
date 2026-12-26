@@ -10,7 +10,7 @@
 
 | PR | 当前HEAD / 代码测试证据 | 当前结论与依赖 |
 |---|---|---|
-| #121 | `2ab14869fd8c25ded14c29965e6753b74d615177`；Run `51912762655` / Job `160501613067` SUCCESS，244 tests / OK | 已同步main文档，当前分支仍是代码/测试候选；main随后增加了文档同步提交，最终整合前需再同步一次main；代码差异仍仅日历脚本与测试；独立COMMENT复核完成。待Owner决策；合并后自然schedule验收。 |
+| #121 | `c92254597bcfa5419ca1d5ec0a670071baffd647`；Run `51913290390` / Job `160503301530` SUCCESS，244 tests / OK | 已同步最终文档检查点；在当时main `3bce76be4fb62cf41184600a1fe077b16ac7cbd2`上ahead 4 / behind 0、mergeable clean；差异仍仅日历脚本与测试。最终HEAD独立COMMENT复核完成。main后续仅有文档更新，合并前仍须核对最新base。待Owner决策；合并后自然schedule验收。 |
 | #125 | `b5a18a000c6e772e949d414a4fd8222f0715d98c`；Push/PR双事件Run `51912420065`、`51912423858`均SUCCESS，270 tests / OK | POOL_TEST日期路径与symlink逃逸已修复；相对其原base曾为mergeable clean；main后续文档已更新，整合前需刷新/解决文档差异。待Owner独立Review/决策，不自动合并；生产未验证。 |
 | #128 | `e14fc65801978b442c6c03e671993ade6e46d147`；Run `51889146455` / Job `160426223001` SUCCESS，250 tests / OK | U13交易日窗口缺日隔离、as_of当日排除、calendar override已补；待独立Review/Owner决策，先于#130。 |
 | #130 | PR HEAD `5d55f885d4b3406508ebb0dc6050149bac806be2`；代码/测试HEAD `5c213827a6c15a6f8092fcbd1c49b4da8df15d37`，Run `51912528257` / Job `160500912831` SUCCESS，244 tests / OK | afterhours知识时点改为历史拉取完成后的fetched_at；仅后续文档变化。等待#128整合后刷新/重测。 |
@@ -22,10 +22,10 @@
 
 - **依赖顺序**：#121独立；#125 → #139 → #123；#128 → #130；#137 → #140；#123/#124/#125共享test-pre-layout workflow，集成时按序刷新和精确HEAD重测。共享文件不并行覆盖。
 - **新发现待办**：#124未来发布时间PIT；#137逐股日K交易日完整性与重复日期。两项均已提交PR独立COMMENT review及Issue #141回执，尚未修复，不写成完成。
-- **本轮已执行**：#121分支已同步文档检查点并回读；main随后有三项文档同步提交（PROGRESS/台账/续接文档），故#121等候最终文档同步后再刷新一次；已对#121、#124、#137提交独立COMMENT复核；Issue #141同步#121/#124/#137/#130/#139状态。
+- **本轮已执行**：#121分支已同步最终文档检查点并在精确HEAD `c92254597bcfa5419ca1d5ec0a670071baffd647`重新跑244 tests / OK；已对#121、#124、#137提交独立COMMENT复核；Issue #141同步#121/#124/#137/#130/#139状态。
 - **本轮未执行**：未合并任何PR，未运行生产单元/自然schedule，未改cron、Secret、Runner权限、策略阈值、通知或U08私有数据。候选沙箱通过不等于生产验收。
 
-> 最后更新：2026-12-26（Asia/Shanghai；代码基准 `1b108351339ef4b52a1b93522eb598a95d9d11cc`；Issue #141全框架续接；#121精确HEAD 244 tests / OK；#125 270 tests / OK；#139 248 tests / OK；新增#124/#137边界Review待修复）｜版本：v2.1.2及后续架构补强
+> 最后更新：2026-12-26（Asia/Shanghai；代码基准 `1b108351339ef4b52a1b93522eb598a95d9d11cc`；Issue #141全框架续接；#121最终HEAD `c92254597bcfa5419ca1d5ec0a670071baffd647` 244 tests / OK；#125 270 tests / OK；#139 248 tests / OK；新增#124/#137边界Review待修复）｜版本：v2.1.2及后续架构补强
 ---
 
 ## 接手前最高优先级提醒（跨仓库架构）
