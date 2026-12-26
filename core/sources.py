@@ -7,9 +7,14 @@
 """
 from __future__ import annotations
 
+import html
+from datetime import date, datetime, time, timedelta, timezone
+from email.utils import parsedate_to_datetime
 import json
 import re
+import xml.etree.ElementTree as ET
 from typing import Any
+from urllib.parse import urlsplit
 
 from .httputil import FetchError, fetch, fetch_json
 
@@ -25,6 +30,157 @@ def to_sina_symbol(code: str) -> str:
     if c.startswith(("4", "8", "92")):
         return "bj" + c
     return "sz" + c
+
+
+
+# --------------------------------------------------------------- 官方免费全球宏观/能源新闻 RSS
+# 只读取标题、摘要、源发布时间与链接；不抓取/转载全文。
+GLOBAL_NEWS_FEEDS = [
+    ("fed_press", "monetary_policy", "Federal Reserve", "https://www.federalreserve.gov/feeds/press_all.xml"),
+    ("fed_monetary", "monetary_policy", "Federal Reserve", "https://www.federalreserve.gov/feeds/press_monetary.xml"),
+    ("ecb_press", "monetary_policy", "European Central Bank", "https://www.ecb.europa.eu/rss/press.html"),
+    ("ecb_operations", "liquidity", "European Central Bank", "https://www.ecb.europa.eu/rss/operations.html"),
+    ("eia_today_in_energy", "energy", "U.S. Energy Information Administration", "https://www.eia.gov/rss/todayinenergy.xml"),
+    ("eia_press", "energy", "U.S. Energy Information Administration", "https://www.eia.gov/rss/press_rss.xml"),
+]
+
+
+def _xml_local_name(tag: str) -> str:
+    return str(tag).rsplit("}", 1)[-1].split(":")[-1].lower()
+
+
+def _rss_text(node: ET.Element, names: set[str]) -> str:
+    for child in list(node):
+        if _xml_local_name(child.tag) in names:
+            value = " ".join("".join(child.itertext()).split())
+            if value:
+                decoded = html.unescape(value)
+                return " ".join(re.sub(r"<[^>]+>", " ", decoded).split())
+    return ""
+
+
+def _rss_link(node: ET.Element) -> str:
+    for child in list(node):
+        if _xml_local_name(child.tag) == "link":
+            href = str(child.attrib.get("href") or "").strip()
+            value = href or " ".join("".join(child.itertext()).split())
+            if value:
+                try:
+                    parsed = urlsplit(value)
+                except ValueError:
+                    return ""
+                # RSS links become clickable markdown in U27 reports. Accept only
+                # absolute HTTPS links so feed content cannot inject javascript/data links.
+                if parsed.scheme.lower() == "https" and parsed.hostname and not parsed.username and not parsed.password:
+                    return value
+                return ""
+    return ""
+
+
+_SHANGHAI = timezone(timedelta(hours=8))
+
+
+def _news_datetime(value: Any) -> datetime | None:
+    """Parse RSS RFC2822 / Atom ISO timestamps; date-only means end-of-day Shanghai."""
+    raw = str(value or "").strip()
+    if not raw:
+        return None
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", raw):
+        try:
+            return datetime.combine(date.fromisoformat(raw), time.max, tzinfo=_SHANGHAI)
+        except ValueError:
+            return None
+    try:
+        parsed = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+    except ValueError:
+        try:
+            parsed = parsedate_to_datetime(raw)
+        except (TypeError, ValueError, OverflowError):
+            return None
+    if parsed is None:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=_SHANGHAI)
+    return parsed.astimezone(_SHANGHAI)
+
+
+def global_news(
+    *, limit_per_feed: int = 8, as_of: str | None = None,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Collect official RSS headlines available by as_of; future/unknown item times are quarantined.
+
+    Returns (items, feed_statuses). RSS/Atom publication time is distinct from HTTP
+    feed availability: a reachable feed does not make a future-dated item knowable.
+    """
+    limit = max(1, min(int(limit_per_feed), 20))
+    cutoff = _news_datetime(as_of) if as_of is not None else None
+    if as_of is not None and cutoff is None:
+        raise ValueError("as_of must be a valid ISO date or timestamp")
+    items: list[dict[str, Any]] = []
+    statuses: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for source_id, category, source_name, url in GLOBAL_NEWS_FEEDS:
+        try:
+            body = fetch(
+                url,
+                headers={"Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml"},
+                timeout=8,
+                retries=1,
+            )
+        except Exception as exc:  # noqa: BLE001 — isolate any provider/replay transport failure
+            statuses.append({"source_id": source_id, "source_name": source_name,
+                             "category": category, "status": "failed",
+                             "feed_error_type": type(exc).__name__, "item_count": 0,
+                             "future_item_count": 0, "unknown_time_item_count": 0})
+            continue
+        try:
+            root = ET.fromstring(body)
+        except (ET.ParseError, TypeError) as exc:
+            statuses.append({"source_id": source_id, "source_name": source_name,
+                             "category": category, "status": "invalid_feed",
+                             "feed_error_type": type(exc).__name__, "item_count": 0,
+                             "future_item_count": 0, "unknown_time_item_count": 0})
+            continue
+        entries = [node for node in root.iter()
+                   if _xml_local_name(node.tag) in ("item", "entry")]
+        accepted = future_count = unknown_time_count = 0
+        for entry in entries:
+            title = _rss_text(entry, {"title"})
+            link = _rss_link(entry)
+            if not title or not link:
+                continue
+            guid = _rss_text(entry, {"guid", "id"})
+            key = link or guid
+            if key in seen:
+                continue
+            summary = _rss_text(entry, {"description", "summary", "encoded", "content"})
+            published = _rss_text(entry, {"pubdate", "published", "updated", "date"})
+            published_dt = _news_datetime(published)
+            item_cutoff = cutoff or datetime.now(_SHANGHAI)
+            if published_dt is None:
+                unknown_time_count += 1
+                continue
+            if published_dt > item_cutoff:
+                future_count += 1
+                continue
+            items.append({
+                "title": title[:240], "link": link[:1000], "summary": summary[:500],
+                "published_at": published[:100],
+                "source_id": source_id, "source_name": source_name,
+                "category": category, "guid": guid[:500],
+            })
+            seen.add(key)
+            accepted += 1
+            if accepted >= limit:
+                break
+        status = "ok" if accepted else (
+            "temporal_filtered" if future_count or unknown_time_count else "empty"
+        )
+        statuses.append({"source_id": source_id, "source_name": source_name,
+                         "category": category, "status": status, "item_count": accepted,
+                         "future_item_count": future_count,
+                         "unknown_time_item_count": unknown_time_count})
+    return items, statuses
 
 
 # --------------------------------------------------------------- 新浪实时快照（批量）
