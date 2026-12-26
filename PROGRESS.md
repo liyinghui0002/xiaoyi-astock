@@ -1197,8 +1197,8 @@
 | U15板块历史适配器候选 | #131 `a26a076d80620a953198fa06ecd497d6b5b06927` | Run `51929980149` / Job `160556552456`：253 tests / OK | main ahead11/behind0；严格日期/板块total fail-closed；source_available_at UNKNOWN，真实API/覆盖/生产接线未验证；Open未合并 |
 | U27通知基础 | #133 `6c0a8d741eaaab445202708f0e88862ea8279cd1` | PR Run `51936869117` / Push Run `51936865014`：325 tests / OK | base #124 `aeac1d4...`；ahead6/behind0；真实PR目标base过滤已补齐；Draft/Open，真实发送关闭 |
 | U27并发硬化 | #143 `9f4434456c6b4916a07bad6200f3abdb25deb0af` | 精确HEAD PR Run `51936938862`：328 tests / OK | base #133 `6c0a8d7...`；ahead3/behind0；含多进程Worker锁回归；Draft/Open，真实通知关闭；当前HEAD无Push事件回执 |
-| 全模式启动自检文档 | #126 `3e6450d3a82c7363bc8e4203aed66cadbbf787da` | 文档静态回读；无精确HEAD PR事件Run | Draft/Open；base #132 `86e501d...`；ahead2/behind0；仅AGENTS/启动自检；PROGRESS由#132独占 |
-| 全框架/错误/蓝图文档 | #132当前HEAD以PR元数据为准 / #136 `5a3fe774e071e1f8807ff0afb13322a4c21772d5` | #132上一已验HEAD `300a4e47...` PR Run `51935343110`：243 tests / OK；#136文档静态复核，无PR事件CI | #132独占PROGRESS；#136 base #132 `86e501d...`、ahead9/behind0；均Open未合并 |
+| 全模式启动自检文档 | #126当前HEAD以PR元数据为准 | 文档静态回读；无精确HEAD PR事件Run | Draft/Open；base=#132当前HEAD；ahead2/behind0；仅AGENTS/启动自检；PROGRESS由#132独占 |
+| 全框架/错误/蓝图文档 | #132当前HEAD以PR元数据为准 / #136当前HEAD以PR元数据为准 | #132上一已验HEAD `300a4e47...` PR Run `51935343110`：243 tests / OK；#136文档静态复核，无PR事件CI | #132独占PROGRESS；#136 base=#132当前HEAD、ahead9/behind0；均Open未合并 |
 
 ### 当前串行依赖与写入owner
 - #125→#139已完成重基线，#139精确HEAD双事件278 tests / OK；#142/#123分别刷新并通过279/294 tests；#124→#133→#143已依次刷新，分别取得309、325双事件及328 PR事件测试回执。
