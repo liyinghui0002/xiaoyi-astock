@@ -1158,3 +1158,11 @@
 - 独立静态审查发现ticktime分类函数虽转为str，样例留存仍对原始raw_ticktime调用len()，非字符串供应商值可能导致TypeError并中断U14。
 - 已在PR #129分支修复为统一raw_text规范化，并新增整数ticktime=150000回归测试；source_timestamp缺完整可信日期时间仍保持missing/UNKNOWN，不拼接日期。
 - ERRORS.md新增E-139，自学习文档已记录根因和永久规则。当前状态：代码/测试已提交，最终HEAD CI待回执；未合并、未生产验证。
+
+
+## 2026-12-26｜U14 PR #129独立Review与E-139精确CI回执
+- 本窗口完成PR #129精确HEAD `67741d4d71b03681f5f74372b6808f5f2e476c03`独立复核，COMMENT Review `6513409078`已提交；未发现本次范围内阻断问题。
+- Run `51884967626` / Job `160412892730` SUCCESS；日志确认time-only与non-string ticktime两条新增回归实际执行通过，245 tests / OK；manifest 28 units、0 errors、19 warnings；artifact已上传。
+- E-139由“CI待验证”更新为“精确HEAD沙箱验证通过”。诊断仅记录原始ticktime格式分布，不推断/拼接日期，不改变source_timestamp、新鲜度或排名规则。
+- PR #129仍Open / 未合并；本次是候选代码Review与CI验收，不代表真实行情源格式已采集。下一A股交易日自然U14回执作为后续观察，不阻断其他任务。
+- 状态：沙箱已通过；生产环境未验证；真实行情源样本待自然观察。
