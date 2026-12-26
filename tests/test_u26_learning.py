@@ -108,6 +108,7 @@ class U26LearningTests(unittest.TestCase):
         self.assertTrue(case["outcomes"]["3"]["break_below_pick_low"])
         self.assertIsNone(case["outcomes"]["3"]["relative_sector_ret_pct"])
         self.assertEqual(case["case_status"], "matured")
+        self.assertEqual(case["outcome"], "success")
         self.assertEqual(case["rule_version"], "v9-fixture")
         self.assertEqual(case["source_run_id"], "fixture-run-u01_leader")
         self.assertEqual(result["coverage"]["matured_cases"], 1)

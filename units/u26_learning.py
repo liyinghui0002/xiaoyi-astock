@@ -31,6 +31,8 @@ def _load_latest_cases(path) -> dict[str, dict[str, Any]]:
     for line in path.read_text(encoding="utf-8").splitlines():
         try:
             case = json.loads(line)
+            if not isinstance(case, dict):
+                continue
             key = case.get("key")
             if key:
                 latest[key] = case
@@ -307,7 +309,7 @@ class U26Learning(UnitBase):
         index_fact = self._read_market_fact("sh000001", fact_cache)
         index_bars = _valid_bars(
             index_fact.get("payload"), str(index_fact.get("data_date") or "")
-        ) if index_fact else []
+        ) if isinstance(index_fact, dict) else []
         appended = []
         raw, watch = [], []
         counts = {"new": 0, "revisited": 0, "unchanged": 0, "matured": 0, "pending": 0,
@@ -337,13 +339,23 @@ class U26Learning(UnitBase):
                     evidence = {}
                 sector_symbol = evidence.get("sector_index_symbol") or evidence.get("sector_benchmark_symbol")
                 sector_fact = self._read_market_fact(str(sector_symbol), fact_cache) if sector_symbol else None
+                if not isinstance(sector_fact, dict):
+                    sector_fact = None
                 evaluation = _evaluate_case(
                     base_case, stock_fact, index_bars, sector_fact,
                     float(p.get("win_threshold", 3.0)), float(p.get("lose_threshold", -3.0)),
                 )
                 previous_revision = int((old_case or {}).get("revision") or 0)
+                outcome_60 = (evaluation.get("outcomes") or {}).get("60") or {}
+                legacy_outcome = (
+                    outcome_60.get("label", "pending")
+                    if outcome_60.get("status") == "complete"
+                    else "unavailable" if evaluation.get("case_status") == "unavailable"
+                    else "pending"
+                )
                 case = {
                     **base_case, **evaluation,
+                    "outcome": legacy_outcome,
                     "revision": previous_revision + 1,
                     "previous_revision": previous_revision or None,
                     "created_at": (old_case or {}).get("created_at") or now,
