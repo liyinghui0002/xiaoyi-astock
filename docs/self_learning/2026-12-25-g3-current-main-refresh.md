@@ -24,3 +24,12 @@
 - 已将#139最新父HEAD `55f82ca10a7bba61d24ce060568e97fe4904d511`纳入本分支第二父；本PR独有差异仍限治理摘要代码、workflow契约与对应测试/学习文档。
 - `test-pre-layout.yml`的pull_request目标包含#139父分支，且paths覆盖`ci/governance_summary.py`与`tests/test_governance_summary.py`；通过本分支文档同步触发该PR沙箱检查，不切换base、不触发生产schedule。
 - #139父线严格ISO事实回执修复已在其自身精确HEAD通过296项测试；本PR仍需独立验证治理层对新字段的组合消费，不继承父线测试结论。
+
+
+
+## E-153 parent refresh exact-head receipt｜2026-12-27
+- Parent #139 HEAD `55f82ca10a7bba61d24ce060568e97fe4904d511` is included as the second parent; PR #123 base remains the #139 branch at that exact SHA. Compare #139→#123 ahead26/behind0.
+- Code/test HEAD `49176f4806c9d1562f13ef8afe731a7c2f23e30c`; governance summary blob `ba2a4e5e60b886f8b1fc239153ff11179caafccd`; test blob `9e5210c1c0546809b8efda8c8caea301f750c820`.
+- Push Run `52014052611` / Job `160822859819` SUCCESS; full workflow test suite **317 tests / OK**; manifest 28 units, 0 errors, 19 warnings. Logs explicitly show the weekly merge-window, 3-page cap, and stop-on-old-page tests passing.
+- Parent fact timestamp strictness is included in this combined tree; the parent’s separate 296-test result is not used as a substitute for this branch’s own 317-test run.
+- PR remains Open/unmerged; G3/G4 is read-only and continue-on-error. Production weekly schedule, live GitHub API observation, and post-merge artifact receipt remain unverified. No schedule expression, Secret, notification, U08 or strategy change.
