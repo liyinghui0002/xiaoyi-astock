@@ -58,7 +58,7 @@ class U01Leader(UnitBase):
         p = ctx["params"]
         fact = facts.read_fact("market_all", mode=self.mode)
         if not fact or not fact.get("payload"):
-            return {"status": "insufficient_data", "boxes": {},
+            return {"status": "insufficient_data", "boxes": {"pending": []},
                     "coverage": {"fact": "missing"},
                     "notes": {"reason": "共享池无 market_all，请先运行 u14_market_feed"}}
         rows: list[dict[str, Any]] = fact["payload"]
@@ -95,9 +95,7 @@ class U01Leader(UnitBase):
                     "risks": ["当前没有同日主线板块证据，不能确认龙头归属"],
                     "invalid_conditions": ["补齐同日板块证据后重新评估"],
                 })
-            boxes = {"raw": [{**item, "box": "raw"} for item in fallback]}
-            if fallback:
-                boxes["pending"] = fallback
+            boxes = {"raw": [{**item, "box": "raw"} for item in fallback], "pending": fallback}
             return {"status": "partial", "boxes": boxes,
                     "coverage": {"main_lines": 0, "fallback_watch_symbols": len(fallback),
                                  "fact_date": fact["data_date"]},
@@ -220,9 +218,8 @@ class U01Leader(UnitBase):
             watch.append(e)
         cand = cand[: p["candidate_max"]]
 
-        boxes: dict[str, list] = {"raw": raw, "watch": watch, "candidate": cand, "recommend": rec}
-        if failed or fallback_items:
-            boxes["pending"] = failed + fallback_items  # 低分或成员关系缺失均保留，不静默丢弃
+        boxes: dict[str, list] = {"raw": raw, "watch": watch, "candidate": cand, "recommend": rec,
+                                  "pending": failed + fallback_items}  # 始终显式提供pending生命周期箱
         coverage = {"pool_symbols": len(pool), "pre_top": p["pre_top"],
                     "member_fetch_fail": member_fetch_fail, "member_empty": member_empty,
                     "fallback_watch_symbols": len(fallback_items),
