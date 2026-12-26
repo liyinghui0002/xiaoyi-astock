@@ -1196,13 +1196,13 @@
 | U13盘后独立资金历史 | #130 `c1b4347cc596b9b1ecc9ac73d0f63f2f4097629e` | Run `51929041098`：257 tests / OK | base #128，ahead1/behind0；Open未合并 |
 | U15板块历史适配器候选 | #131 `a26a076d80620a953198fa06ecd497d6b5b06927` | Run `51929980149` / Job `160556552456`：253 tests / OK | main ahead11/behind0；严格日期/板块total fail-closed；source_available_at UNKNOWN，真实API/覆盖/生产接线未验证；Open未合并 |
 | U27通知基础 | #133 `b7fd914aa25c42fe7be3553e9a8fc2bae879fab3` | 当前HEAD Push Run `51932071800`：323 tests / OK；上一HEAD PR Run `51931890859`：323 tests / OK | base #124当前HEAD；ahead2/behind0；U15/U16展示与default-off outbox组合；Draft/Open，真实发送关闭 |
-| U27并发硬化 | #143 `f4d1d6dc907944fde91c38e890819ca8461bdbf6` | 精确HEAD PR Run `51932272730` / Push Run `51932266731`：326 tests / OK | base #133当前HEAD；ahead1/behind0；含多进程Worker锁回归；Draft/Open，真实通知关闭 |
-| 全模式启动自检文档 | #126 `90459cc45f911f551877e6d50ede07ecb099d08e` | 文档仅含AGENTS.md与启动自检学习文件；无精确HEAD PR事件Run | Draft/Open，base #132当前HEAD，ahead1/behind0；PROGRESS由#132独占 |
-| 全框架/错误/蓝图文档 | #132 `cb61e116bd2bc8af45889c46278ae2ce68a6e706` / #136 `7184c3682daabe91c989bd572831a873a74ba407` | #132最新PROGRESS提交后无同HEAD PR事件CI；#136文档无PR事件Run，E-147与D5/D6最新快照已回读 | #132独占PROGRESS；#136独占ERRORS/blueprint/D1-D9；均Open未合并 |
+| U27并发硬化 | #143 `015a5f2d019323dfcaeec8dbc811c7b2201383e6` | 精确HEAD PR Run `51932496680` / Push Run `51932491392`：326 tests / OK | base #133当前HEAD；ahead3/behind0；含多进程Worker锁回归；Draft/Open，真实通知关闭 |
+| 全模式启动自检文档 | #126 `15df870048220e3f7283427a77ed136680c30edf` | 文档仅含AGENTS.md与启动自检学习文件；无精确HEAD PR事件Run | Draft/Open，base #132当前HEAD，ahead1/behind0；PROGRESS由#132独占 |
+| 全框架/错误/蓝图文档 | #132 `192ceca6716e9f2ca71ea297b389e942b8f3d058` / #136 `f7d9ef9f406eeb14df184ffe5dde6afceaf85a68` | #132精确PR Run `51932507038`：243 tests / OK；#136文档无PR事件Run，E-147/D5/D6最新快照已回读 | #132独占PROGRESS；#136独占ERRORS/blueprint/D1-D9；#136相对#132 ahead3/behind0；均Open未合并 |
 
 ### 当前串行依赖与写入owner
 - #125 → #139 →（#142、#123）→ #124；已将#139刷新到#125当前HEAD，并分别刷新#142/#123/#124；各候选均ahead1/behind0且精确HEAD PR CI通过。
-- #128 → #130；#137已追平main并刷新#140；#132 → #126/#136；#124 → #133 → #143，均已串行重基线。
+- #128 → #130；#137已追平main并刷新#140；#132 → #126/#136；#124 → #133 → #143，均已串行重基线。#143最新HEAD `015a5f2d...`的Push/PR双事件均326 tests / OK，ahead3/behind0。
 - #143当前261 tests仅为Push事件回执，不得记作PR CI；#133/#137/#140/#143需追平当前main后重测。
 - #121、#129、#131是相对独立候选；#131真实来源时间和全板块覆盖尚未验证，不能写成生产接线完成。
 - #132独占`PROGRESS.md`；#136负责`ERRORS.md`、`docs/blueprint.md`与D1-D9学习记录；#133与#136共享文档，必须等#132/#136按序整合后刷新。
