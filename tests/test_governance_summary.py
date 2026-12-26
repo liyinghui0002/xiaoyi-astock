@@ -12,7 +12,7 @@ from pathlib import Path
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
-from ci.governance_summary import ROOT, _markdown_fence, _recurrence_key, _weekly_change_impact, build_manifest, build_snapshot
+from ci.governance_summary import ROOT, SHANGHAI, _markdown_fence, _recurrence_key, _weekly_change_impact, build_manifest, build_snapshot
 
 
 class GovernanceSummaryTests(unittest.TestCase):
