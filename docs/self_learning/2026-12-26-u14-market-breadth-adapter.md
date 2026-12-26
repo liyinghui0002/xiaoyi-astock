@@ -28,3 +28,10 @@
 - Tencent返回HH:MM而无可验证交易日期，故\`source_available_at=null\`、\`source_timestamp=missing\`，日期仅借用市场快照上下文且标记unverified；事实整体partial，不进入ASOF_READY。
 - 成交量/成交额单位未核验，标记provider_native_unverified；不接生产评分。
 - 每只股票的分钟事实索引保留最近20个data_date引用；只滚动裁剪索引，不删除/压缩旧的不可变事实记录。
+
+## 2026-12-26｜输入边界增量复核
+
+- 两个网络适配器的开关必须是JSON布尔值 `true` 才启用；字符串 `"false"`、数字或其他truthy值不得触发额外网络请求。
+- Eastmoney `tc` 缺失或格式无效时，`reported_count`保持UNKNOWN；不得用已返回的行数伪装供应商报告总数。
+- 只有供应商报告总数为严格整数且与实际返回行数一致时，才填充已核对的pool count；报告缺失时保留observed_rows，但count/count_consistent为UNKNOWN。
+- 回归覆盖字符串false不触发网络、缺失供应商总数不合成、观察行数与报告总数分离。
