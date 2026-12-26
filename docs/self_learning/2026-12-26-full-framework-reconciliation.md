@@ -220,3 +220,14 @@ U01–U07、U09–U12、U15–U22、U28保持独立；优先做真实输入覆�
 - 精确代码/测试HEAD `aa8399a46067e8ce57e1d07759c10cc77b57adb1`，Run `52013283228` / Job `160820400499` SUCCESS，278 tests/OK，manifest 28/0/19；覆盖14:59:59、15:00、date-only和UTC/上海等价时间边界。
 - 临时main-base触发公共Runner后，PR #130已恢复base到#128；当前#128→#130 ahead42/behind0、mergeable=true。当前文档HEAD `63d4887b8fda0df36aa8663ecdb11cf95ccd5e85`只追加学习回执，源码/测试Blob与精确受测HEAD一致。
 - 沙箱通过可继续迭代；生产自然盘后和真实市场数据未验证，不设为当前开发门禁。
+
+
+## 2026-12-27｜U13主线合并事实与当前PR状态校正
+
+- 当前main HEAD `e197ce9ed6703a9431d9f82a509090d68649aec8`。PR #128于21:49:05合并（`4e66349ac0c872be1ec022d684627e5ccd5ac2ff`），PR #130于21:49:22合并（`e197ce9ed6703a9431d9f82a509090d68649aec8`），第二个merge commit第一父为#128 merge commit。该合并由其他窗口/仓库操作完成，本轮只回读确认。
+- main当前U13代码/测试Blob与PR #130最终受测HEAD完全一致（278 tests/OK）：U13 fund flow、trading-day window和E-152盘后15:00交易日边界已进入main。生产自然盘后与真实市场数据质量仍待验。
+- PR #121已关闭但未合并；其244 tests/OK只属于候选分支，calendar-watch脚本修复未进入main，不得误报生产修复。
+- PR #139严格完整ISO来源时间验证当前HEAD 55f82，精确296 tests/OK；#142当前HEAD 4e875，compare对#139 ahead20/0，当前receipt-lineage 297 tests/OK；其核心/测试Blob与此前332 tests的完整单测回执一致。#123当前HEAD 551ba，ahead27/0、317 tests/OK；#124当前HEAD 6ed7fa，ahead13/0、332 tests/OK；#133当前HEAD d2fe，ahead10/0、348 tests/OK；#143当前HEAD 4514，ahead7/0、351 tests/OK。所有PR仍Open/未合并。
+- U14 #144当前HEAD 5b696，271 tests/OK的代码/测试Blob与此前受测版本一致；已将main e197作为第二父刷新到分支，但GitHub mergeable_state仍显示dirty，需进一步回读确认，不可宣称clean。Qlib #145 71,487/71,487文件精确复测成功；BaoStock #146停牌探针17条样本精确复测成功；数据授权和系统PIT仍UNKNOWN。
+- 当前PR #132 HEAD d7e749的精确Run 52014554698 / Job 160824471900 SUCCESS，283 tests/OK，manifest 28/0/19。PROGRESS由#132唯一维护；D1-D9仍由#136维护，需把#136父线刷新到#132最新提交。
+- 不自动合并；不改变生产策略/评分阈值/Cron/Secret/Runner权限/真实通知/U08。CI成功与公共数据探针不替代生产自然运行、真实市场时点可得性、通知送达或历史消费receipt。
