@@ -25,11 +25,11 @@
 | U13盘后独立资金历史 | PR #130 | HEAD `5d55f885d4b3406508ebb0dc6050149bac806be2`；代码/测试HEAD `5c213827a6c15a6f8092fcbd1c49b4da8df15d37`；244 tests / OK | 等#128进入main后刷新重测 |
 | 写入血缘 | PR #139 | HEAD `757d9d65915dabce74f7d8e858c1cdf405af4032`；精确HEAD两事件248 tests / OK | 共享run_group；等#125后刷新 |
 | G3/G4只读观测 | PR #123 | HEAD `d3d36621df2dd67f6270981da15f6464d290ec00`；259 tests / OK | 等#139；共享test workflow串行 |
-| 周末全球情报 | PR #124 | HEAD `089c38bda6654af25ef416fdcac27f366309101d`；256 tests / OK；新发现未来pubDate未校验 | 修复PIT后精确HEAD重测 |
-| U26生命周期学习 | PR #137 | HEAD `50b5919f5c2e3f7a78af2c045760e349df66d3be`；265 tests / OK；新发现缺交易日可能误成熟 | 修复日历完整性后重测 |
+| 周末全球情报 | PR #124 | HEAD `d7ae724ee51f38a61f85840ed261d64ddf3b2732`；Run `51913806130` / Job `160504940225`；258 tests / OK；future/unknown item time隔离 | 最终HEAD独立Review完成；Owner决策/合并前刷新 |
+| U26生命周期学习 | PR #137 | HEAD `6b927e69d541e1ff1655aab798c284079d848209`；Run `51913914667` / Job `160505282874`；268 tests / OK；缺日/重复日/unknown calendar均隔离 | 最终HEAD独立Review完成；#140 stacked等待#137决策 |
 | U23/U24/U25下游消费 | PR #140 | HEAD `12894277e528a03fb2364c306a8cee1a237223e2`；双事件274 tests / OK | stacked在#137，等待上游修复/决策后刷新 |
 
-- **新审查待办**：#124 RSS item发布时间必须受as_of约束；#137 3/5/10/20/60日结果必须验证预期交易日完整且拒绝重复日期。已分别提交PR COMMENT review与Issue #141记录。
+- **本轮新发现已修复候选**：#124 RSS item发布时间受as_of约束；#137 3/5/10/20/60日按预期交易日完整性核验并拒绝重复日期。两项最终HEAD均CI通过，已提交PR COMMENT review与Issue #141记录；尚未合并。
 - **唯一写入原则**：#128/#130共享U13文件；#125/#139共享run_group；#139/#123有字段依赖；#137/#140为stacked；#123/#124/#125共享test-pre-layout workflow。未到依赖前只做只读审查，不覆盖共享文件。
 - **已验证不等于生产**：以上均为候选分支精确HEAD CI；PR均未合并，尚无本轮生产自然schedule/真实行情验收。
 
