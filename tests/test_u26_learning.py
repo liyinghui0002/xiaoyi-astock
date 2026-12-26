@@ -338,7 +338,7 @@ class U26LearningTests(unittest.TestCase):
             "judgement_error": "false_positive", "revision": 1,
             "outcomes": {"60": {"status": "complete", "label": "fail"}},
         }
-        self.path.write_text(json.dumps(existing) + "\\n", encoding="utf-8")
+        self.path.write_text(json.dumps(existing) + "\n", encoding="utf-8")
         with patch("units.u26_learning.pool.read_output_history", return_value=[]):
             result = self.unit.analyze({"params": {
                 **self.unit.params, "learning_min_samples": "bad",
