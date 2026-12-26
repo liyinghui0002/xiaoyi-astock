@@ -250,5 +250,30 @@ class U13FundFlowTests(unittest.TestCase):
         self.assertIsNone(windows["3"]["net_amount"])
 
 
+    def test_duplicate_flow_history_marks_symbol_invalid_without_failing_unit(self):
+        duplicate_rows = self.flow_records + [dict(self.flow_records[0])]
+
+        def read_fact(kind, mode="normal"):
+            if kind == "market_all":
+                return self.market
+            if kind == "fund_flow_daily":
+                return {"data_date": "2024-08-23", "payload": duplicate_rows}
+            return None
+
+        with patch("units.u13_fund_flow.facts.read_fact", side_effect=read_fact), \\
+             patch("units.u13_fund_flow.trading_phase", return_value="intraday"), \\
+             patch("units.u13_fund_flow.now_sh") as now_sh:
+            from datetime import datetime, timezone, timedelta
+            now_sh.return_value = datetime(2024, 8, 23, 10, 0,
+                                           tzinfo=timezone(timedelta(hours=8)))
+            result = self.unit.analyze({"params": self.unit.params, "replay": ReplayStub()})
+
+        item = result["boxes"]["watch"][0]
+        windows = item["evidence"]["fund_flow_windows"]
+        self.assertEqual(windows["windows"]["3"]["status"], "invalid_data")
+        self.assertEqual(windows["error"], "ValueError")
+        self.assertEqual(result["status"], "partial")
+
+
 if __name__ == "__main__":
     unittest.main()
