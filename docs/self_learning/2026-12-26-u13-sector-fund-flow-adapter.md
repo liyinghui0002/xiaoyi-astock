@@ -25,7 +25,7 @@
 
 - 已新增`core/sector_fund_flow.py`：板块代码分页映射、行业/概念历史日资金解析、日期过滤、重复行/异常响应保护。
 - 已新增`tests/test_sector_fund_flow.py`：分页去重、行业/概念filter、历史字段映射、未来日期过滤、source availability UNKNOWN、非法输入、异常响应和重复日期回归。
-- 当前阶段仅是代码/测试候选；未运行外部真实API样本、未接入U13生产轮转、未进入生产或真实股市验证。等待精确HEAD CI回执。
+- 精确代码/测试HEAD `744bd3801d63babf2b39a756f21abee164d7640b` 对应 GitHub Actions Run `51881503921` / Job `160401665974` SUCCESS；`Ran 249 tests` / `OK`，新增6项 `test_sector_fund_flow` 回归均实际执行通过；manifest 28 units、0 errors、19 warnings。随后仅同步本学习记录与PROGRESS文档，代码/测试文件未变化。当前阶段是隔离沙箱测试通过，不等于真实API连通、全板块覆盖、U13生产接入、生产自然运行或真实股市验证。
 
 ## 后续最小接入顺序
 
