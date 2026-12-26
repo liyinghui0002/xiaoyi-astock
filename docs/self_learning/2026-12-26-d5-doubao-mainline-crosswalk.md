@@ -230,3 +230,10 @@
 - **A4源候选**：Tushare `moneyflow_ind_ths`官方文档称每日盘后更新、始于2024-09-10、单次最多5000条、需6000积分，含trade_date及行业字段。它是需授权/积分的日级历史候选，不是已确认永久免费源，且未提供精确provider publication timestamp；不能直接填source_available_at或宣称PIT合格。AKShare THS即时及3/5/10/20日接口是当前时刻排行快照，不等于逐日历史。
 - 证据入口：BaoStock回执见PR #146；Tushare接口说明 https://tushare.pro/document/2?doc_id=343；AKShare接口说明 https://github.com/akfamily/akshare/blob/main/docs/data/stock/stock_board.md。
 - 已将本轮回执同步至父Issue #61、PR #145/#146、PR #131及Issue #74。生产接线、策略/阈值、Cron、Secret、真实通知和U08均未改动。
+
+
+## B4/A4官方文档交叉核验补充｜2026-12-27
+
+- BaoStock官方K线文档说明：停牌日OHLC通常等于前收盘，成交量/成交额为0、换手率为空；并明确其复权采用“涨跌幅复权法”，与同花顺/通达信等可能不同。参见 https://www.baostock.com/mainContent?file=stockKData.md 。本次实际批量/定向查询中部分停牌成交量额返回空字符串，因此仍按接口原始值保留UNKNOWN，不擅自把空字符串转换为0；不同接口的空值/零值行为须分接口记录。
+- BaoStock官方免责声明只描述网站内容知识产权及第三方权利责任，没有明确授予底层行情数据的再分发/生产使用权；故底层数据授权继续UNKNOWN，不因Python客户端BSD许可或免费API推断可商用/再分发。参见 https://www.baostock.com/disclaimer 。
+- A4新增独立口径候选：Tushare `moneyflow_ind_dc`（东方财富板块资金流）每日盘后更新、6000积分、最多5000条；字段含trade_date、content_type、ts_code、name、net_amount等。可与`moneyflow_ind_ths`形成供应商来源不同的候选对账，但必须保留不同口径、单位与分类，先做映射覆盖测试，不能直接相加。官方说明 https://tushare.pro/document/2?doc_id=344 。两接口均非已确认永久免费，且无精确provider publication timestamp；仍不满足已验证免费PIT源。
