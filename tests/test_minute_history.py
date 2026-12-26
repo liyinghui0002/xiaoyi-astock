@@ -37,6 +37,36 @@ class MinuteHistoryNormalizationTests(unittest.TestCase):
         self.assertEqual(result["ticks"][1]["delta_status"], "counter_reset")
         self.assertIsNone(result["ticks"][1]["volume_delta"])
 
+
+    def test_amount_counter_reset_is_not_reported_as_ok(self):
+        result = build_minute_history(
+            "sh600000", "2026-12-25",
+            {"ticks": [
+                {"time": "09:30", "price": 10, "cum_volume": 100, "cum_amount": 1000},
+                {"time": "09:31", "price": 10.1, "cum_volume": 110, "cum_amount": 100},
+            ]},
+            collected_at="now",
+        )
+        tick = result["ticks"][1]
+        self.assertEqual(tick["volume_delta"], 10)
+        self.assertIsNone(tick["amount_delta"])
+        self.assertEqual(tick["delta_status"], "counter_reset")
+        self.assertEqual(result["quality"]["counter_resets"], 1)
+
+    def test_missing_amount_baseline_is_marked_partial(self):
+        result = build_minute_history(
+            "sh600000", "2026-12-25",
+            {"ticks": [
+                {"time": "09:30", "price": 10, "cum_volume": 100},
+                {"time": "09:31", "price": 10.1, "cum_volume": 110, "cum_amount": 100},
+            ]},
+            collected_at="now",
+        )
+        tick = result["ticks"][1]
+        self.assertEqual(tick["volume_delta"], 10)
+        self.assertIsNone(tick["amount_delta"])
+        self.assertEqual(tick["delta_status"], "partial_amount")
+
     def test_same_minute_with_different_time_formats_is_a_duplicate(self):
         result = build_minute_history(
             "sh600000", "2026-12-25",
