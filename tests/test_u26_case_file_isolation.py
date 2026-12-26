@@ -50,7 +50,7 @@ class U26CaseFileTests(unittest.TestCase):
             def history_for(uid, mode="normal", limit=200):
                 return history if uid == "u01_leader" else []
             with patch("units.u26_learning.pool.read_output_history", side_effect=history_for):
-                with patch("units.u26_learning.sources.sina_kline", return_value=[{"close": 10.0}, {"close": 11.0}]):
+                with patch("units.u26_learning.facts.read_fact", return_value=None):
                     result = unit.analyze({"params": {"horizon_days": 3, "max_cases": 15, "win_threshold": 3.0, "lose_threshold": -3.0}, "mode": "normal"})
             cases = (Path(td) / "cases.jsonl").read_text(encoding="utf-8").splitlines()
             self.assertEqual(len(cases), 1)

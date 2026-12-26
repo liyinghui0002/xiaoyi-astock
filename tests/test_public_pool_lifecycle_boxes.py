@@ -52,6 +52,23 @@ class PublicPoolBoxesTests(unittest.TestCase):
                     "cost_basis", "unknown_nested", "raw_ticks"):
             self.assertNotIn(key, safe["evidence"])
 
+
+    def test_public_fact_references_preserve_id_and_version_only(self):
+        published = pool.public_boxes({"recommend": [{
+            "symbol": "sh600000",
+            "evidence": {"fact_ref": {
+                "fact_id": "market_all:2026-12-25:abc123",
+                "fact_version": "def456",
+                "kind": "market_all", "data_date": "2026-12-25",
+                "private_position": {"shares": 999},
+            }},
+        }]})
+        self.assertEqual(published["recommend"][0]["evidence"]["fact_ref"], {
+            "fact_id": "market_all:2026-12-25:abc123",
+            "fact_version": "def456",
+            "kind": "market_all", "data_date": "2026-12-25",
+        })
+
     def test_skips_items_without_symbol_and_normalizes_optional_fields(self):
         published = pool.public_boxes({"watch": [{"name": "no symbol"}, {
             "symbol": "sz000001", "name": "fixture",

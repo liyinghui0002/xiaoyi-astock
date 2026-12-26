@@ -35,7 +35,7 @@ _PUBLIC_EVIDENCE_FIELDS = {
     "omitted_by_others", "why_missed", "pick_date", "market_stage", "market_regime",
     "sector_index_symbol", "sector_benchmark_symbol",
 }
-_PUBLIC_FACT_REF_FIELDS = {"kind", "data_date", "collected_at", "source_timestamp"}
+_PUBLIC_FACT_REF_FIELDS = {"fact_id", "fact_version", "kind", "data_date", "collected_at", "source_timestamp"}
 _PUBLIC_KLINE_FIELDS = {
     "ret5", "ret20", "ret60", "from_high60_pct", "vol_ratio5_20",
     "consec_limit_up", "zt_count_10", "above_ma20", "above_ma60",
