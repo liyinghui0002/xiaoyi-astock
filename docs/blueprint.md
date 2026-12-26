@@ -1470,5 +1470,5 @@ PR #130最终文档HEAD `32386efaa82ef5869b7431587a4f66f26d6ef896`，代码HEAD 
   - #145/#146：Qlib/BaoStock历史数据研究；PIT、证券状态、复权、数据使用权尚未全部验证。
   - #111：afterhours fallback需与#149完成契约去重；#126启动自检需接入权威入口；#60 U28只读审计需避免重复。
 - **已关闭旧候选**：#121/#125/#129/#139/#142/#123均由当前mainline新PR替代；不再等待Owner批准旧PR合并。
-- **文档责任**：#132独占PROGRESS；本D1-D9文档责任PR只改ERRORS/blueprint/学习记录；不覆盖PROGRESS。
+- **文档责任**：#132已合并，PROGRESS以main为准；clean-main PR #153负责ERRORS/blueprint/D1-D9，替代旧#136分支；不覆盖PROGRESS。
 - **验收边界**：以上合并测试为沙箱/公共Runner；生产自然schedule、runtime-data真实回执、真实市场数据和真实通知未验证。未改生产Cron、Secret、Runner权限、真实通知、策略阈值或U08私有数据。
