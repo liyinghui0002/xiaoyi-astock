@@ -159,8 +159,7 @@ class U26LearningTests(unittest.TestCase):
         record = output_record("u01_leader", "sh600000", ["recommend"])
         def read_history(uid, mode="normal"):
             return [record] if uid == "u01_leader" else []
-        with patch("units.u26_learning.pool.read_output_history", side_effect=read_history), \\
-             patch("units.u26_learning.facts.read_fact", return_value=None):
+        with patch("units.u26_learning.pool.read_output_history", side_effect=read_history), patch("units.u26_learning.facts.read_fact", return_value=None):
             first = self.unit.analyze({"params": self.unit.params})
             second = self.unit.analyze({"params": self.unit.params})
         lines = self.path.read_text(encoding="utf-8").splitlines()
