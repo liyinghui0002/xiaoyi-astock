@@ -551,34 +551,143 @@ def _u26_case_maturity(path: Path):
 
 
 def _u27_outbox_status(path: Path):
+    """Read aggregate outbox state only; never export recipients, event keys or message text."""
     if _path_has_symlink(path):
         return {"status": "blocked_symlink", "enabled": False, "counts": {}}
     if not path.exists():
         return {"status": "not_implemented_or_not_present", "enabled": False, "counts": {}}
-    counts = Counter()
-    invalid = 0
+    if path.is_file():
+        # Legacy JSONL observer format retained for old archives.
+        counts = Counter()
+        invalid = 0
+        try:
+            lines = path.read_text(encoding="utf-8").splitlines()
+        except (OSError, UnicodeError):
+            return {"status": "unreadable", "enabled": False, "counts": {}}
+        for line in lines:
+            if not line.strip():
+                continue
+            try:
+                item = json.loads(line)
+                if isinstance(item, dict):
+                    status = str(item.get("status") or "unknown").strip().lower()
+                    counts[status if status in {"pending", "sent", "failed", "skipped", "unknown"} else "unknown"] += 1
+                else:
+                    invalid += 1
+            except json.JSONDecodeError:
+                invalid += 1
+        return {
+            "status": "read_only_summary",
+            "enabled": False,
+            "counts": dict(sorted(counts.items())),
+            "invalid_lines": invalid,
+            "pending_count": counts.get("pending", 0),
+            "message_contents_exported": False,
+            "recipients_exported": False,
+            "event_keys_exported": False,
+            "secrets_exported": False,
+        }
+    if not path.is_dir():
+        return {"status": "invalid_shape", "enabled": False, "counts": {}}
+
     try:
-        lines = path.read_text(encoding="utf-8").splitlines()
-    except (OSError, UnicodeError):
+        all_files = sorted(path.glob("*.json"))
+    except OSError:
         return {"status": "unreadable", "enabled": False, "counts": {}}
-    for line in lines:
-        if not line.strip():
+    max_files = 1000
+    files = all_files[:max_files]
+    truncated = len(all_files) > max_files
+    status_counts = Counter()
+    final_counts = Counter()
+    channel_attempt_counts = Counter()
+    invalid_records = 0
+    unknown_status_count = 0
+    attempt_count = 0
+    created_values: list[str] = []
+    pending_created_values: list[str] = []
+
+    for item_path in files:
+        if _path_has_symlink(item_path):
+            invalid_records += 1
             continue
         try:
-            item = json.loads(line)
-            if isinstance(item, dict):
-                status = str(item.get("status") or "unknown").strip().lower()
-                counts[status if status in {"pending", "sent", "failed", "skipped", "unknown"} else "unknown"] += 1
-            else:
-                invalid += 1
-        except json.JSONDecodeError:
-            invalid += 1
+            if item_path.stat().st_size > 1_000_000:
+                invalid_records += 1
+                continue
+            item = json.loads(item_path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError, json.JSONDecodeError):
+            invalid_records += 1
+            continue
+        if not isinstance(item, dict):
+            invalid_records += 1
+            continue
+
+        status = str(item.get("status") or "unknown").strip().lower()
+        if status not in {"queued", "sending", "complete"}:
+            status = "unknown"
+            unknown_status_count += 1
+        status_counts[status] += 1
+
+        final_status = item.get("final_status")
+        if final_status not in (None, ""):
+            final_status = str(final_status).strip().lower()
+            if final_status not in {
+                "accepted", "failed", "unknown", "not_configured",
+                "deferred", "disabled", "stale",
+            }:
+                final_status = "unknown"
+                unknown_status_count += 1
+            final_counts[final_status] += 1
+
+        attempts = item.get("attempts")
+        if isinstance(attempts, list):
+            for attempt in attempts:
+                if not isinstance(attempt, dict):
+                    continue
+                attempt_count += 1
+                channel = str(attempt.get("provider") or attempt.get("channel") or "unknown").strip().lower()
+                if channel in {"qq_email", "pushplus", "wechat_official"}:
+                    channel_attempt_counts[channel] += 1
+
+        created_at = _safe_timestamp(item.get("created_at"))
+        if created_at != "UNKNOWN":
+            created_values.append(created_at)
+            if status in {"queued", "sending"}:
+                pending_created_values.append(created_at)
+
+    pending_count = status_counts.get("queued", 0) + status_counts.get("sending", 0)
+    invalid_count = invalid_records + unknown_status_count
     return {
-        "status": "read_only_summary",
+        "status": "partial" if invalid_count or truncated else "read_only_summary",
         "enabled": False,
-        "counts": dict(sorted(counts.items())),
-        "invalid_lines": invalid,
+        "outbox_present": True,
+        "file_count": len(all_files),
+        "scanned_file_count": len(files),
+        "truncated": truncated,
+        "counts": dict(sorted(status_counts.items())),
+        "status_counts": dict(sorted(status_counts.items())),
+        "final_status_counts": dict(sorted(final_counts.items())),
+        "pending_count": pending_count,
+        "queued_count": status_counts.get("queued", 0),
+        "sending_count": status_counts.get("sending", 0),
+        "complete_count": status_counts.get("complete", 0),
+        "accepted_count": final_counts.get("accepted", 0),
+        "failed_count": final_counts.get("failed", 0),
+        "unknown_count": final_counts.get("unknown", 0),
+        "stale_count": final_counts.get("stale", 0),
+        "not_configured_count": final_counts.get("not_configured", 0),
+        "deferred_count": final_counts.get("deferred", 0),
+        "disabled_count": final_counts.get("disabled", 0),
+        "attempt_count": attempt_count,
+        "channel_attempt_counts": dict(sorted(channel_attempt_counts.items())),
+        "oldest_pending_created_at": min(pending_created_values) if pending_created_values else None,
+        "latest_created_at": max(created_values) if created_values else None,
+        "invalid_records": invalid_records,
+        "unknown_status_count": unknown_status_count,
         "message_contents_exported": False,
+        "recipients_exported": False,
+        "event_keys_exported": False,
+        "secrets_exported": False,
     }
 
 
@@ -701,7 +810,12 @@ def build_snapshot(root: Path = ROOT, now: datetime | None = None,
         workflow_attempt or os.environ.get("GITHUB_RUN_ATTEMPT", "UNKNOWN"),
     )
     cases = _u26_case_maturity(data / "units" / "u26_learning" / "cases.jsonl")
-    outbox = _u27_outbox_status(data / "units" / "u27_display" / "outbox.jsonl")
+    notification_outbox = root / "reports" / "notifications" / "outbox"
+    legacy_outbox = data / "units" / "u27_display" / "outbox.jsonl"
+    outbox = _u27_outbox_status(
+        notification_outbox if notification_outbox.exists() or _path_has_symlink(notification_outbox)
+        else legacy_outbox
+    )
     facts = _facts(data / "shared_pool" / "facts", today)
     fact_freshness_counts = Counter(row.get("freshness_status", "unknown") for row in facts)
     weekly_change_impact = {"status": "not_requested", "reason": "observer_flag_not_set"}
