@@ -162,3 +162,29 @@ U01–U07、U09–U12、U15–U22、U28保持独立；优先做真实输入覆�
 - PR #123 G3/G4 HEADd3d36621df2dd67f6270981da15f6464d290ec00，Run51896530008，259 tests；consumed_fact_ids覆盖仍partial。#139先、#123后刷新。
 - 共享文档写入顺序：PR132负责PROGRESS；PR136负责ERRORS/blueprint/D1-D9 self-learning，不再改PROGRESS；PR133需在前两者集成后刷新共享文档。
 - 所有候选未合并main，CI不是生产验收；不自动合并、不改生产策略/阈值/Cron/Secrets/真实通知/U08。
+
+
+## 2026-12-27｜全模式续接与多窗口父线复核
+
+### 当前事实基线
+- 当前main HEAD：`d810583ee42e29bfe7bc24710670941704ff9e7a`。启动前回读了AGENTS、PROGRESS、ERRORS、蓝图、跨仓库架构、部署说明和Issue/PR/Actions。
+- main最新提交删除了`tests/test_watchdog_group_receipts.py`；PR #125当前差异含该测试文件及Watchdog修复，是现有唯一恢复/整合候选。禁止另建同功能PR或在#125整合前重复补写。
+- #121当前HEAD独立修复calendar-watch直接入口sys.path，当前HEAD check SUCCESS；不涉及test-pre-layout共享workflow，生产公告源仍需自然schedule验收。
+
+### 资金行情候选边界
+- #130 E-150供应商来源时间晚于观察时刻保护已由公共Runner Run 52009532692 / Job 160808400295精确验证275 tests / OK；PR仍Open、未合并。
+- #131最新HEAD f8d3cd0b7d11d0778c4e993994732440b4662ba6，Run 52010302531 / Job 160810863020精确执行264 tests / OK，Eastmoney/THS非有限数值回归均通过。THS即时与3/5/10/20日均为当前滚动快照；source_available_at未知，不具PIT资格；Eastmoney板块字典探针曾HTTP 502，方向一致率UNKNOWN。
+- #144最新HEAD a3c77b8fd1d66c961aab94c9b288da94572c0b98，Run 52009353468 / Job 160807815965为269 tests / OK。#144已包含#129日期/ticktime严格解析实现；#129保留历史候选，不重复合并。
+
+### 多窗口依赖图（按当前HEAD compare）
+- #125→#139：diverged（ahead11/behind10），共享ci/run_group.py与tests/test_watchdog_group_receipts.py；#139旧父线CI不得当作基于#125最新HEAD的最终验收。先刷新#139，再刷新下游。
+- #139→#142：ahead5/behind0；#139→#123：ahead12/behind0。两者当前代码均在#139 HEAD之后，但仍依赖#139最终刷新。
+- #123→#124：diverged（ahead11/behind3），共享test-pre-layout.yml；先刷新#124并对精确HEAD重测。
+- #124→#133：ahead8/behind0；#133→#143：ahead5/behind0。真实通知继续default-off、mock-only。
+- #137→#140：ahead8/behind0；#132→#136：ahead25/behind0。
+- #145 Qlib与#146 BaoStock是两条独立研究线，不视为生产接入；#121/#131/#144可独立审查，不因父线等待停工。
+
+### 防重复与验收分层
+- Issue #61主账、#68轻量治理交叉引用、#74 D1-D9复核追踪；三者不重复计数。
+- 代码提交、静态审查、精确HEAD CI、公共Runner回执、自然schedule、生产数据真实性、生产验收必须分层记录。CI绿灯不等于合并/生产运行。
+- 本轮未合并PR，未修改策略/评分阈值/Cron/Secret/Runner权限，未启用真实通知，未触碰U08私有数据。
