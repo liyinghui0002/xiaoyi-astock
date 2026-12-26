@@ -10,7 +10,9 @@ on:
       - "tests/test_u27_notification_pipeline.py"
       - ".github/workflows/u27-notification-tests.yml"
   pull_request:
-    branches: [main]
+    branches:
+      - main
+      - gpt/doubao-u27-outbox-window-guard-20261226
     paths:
       - "core/notifications.py"
       - "ci/process_notifications.py"
