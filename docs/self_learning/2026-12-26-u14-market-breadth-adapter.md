@@ -75,3 +75,12 @@
 - **回归**：新增 `test_amount_counter_reset_is_not_reported_as_ok` 与 `test_missing_amount_baseline_is_marked_partial`，分别覆盖成交量正常但成交额回退、成交额基线缺失。
 - **精确验证**：PR #144 HEAD `64cf1a75ddf074bee7da2ec6ceb086b7b42b00e2`；公共PR Run `52013353049` / Job `160820627707` SUCCESS，**271 tests / OK**；日志明确两项新增回归通过；manifest 28 units、0 errors、19 warnings；artifact `17936947701`。
 - **边界**：仅修复隔离分钟事实的增量质量状态；Tencent分钟日期、source_available_at及量额单位仍UNKNOWN，适配器默认关闭，不进入ASOF_READY或生产评分。PR仍Draft/Open/未合并；生产环境与真实市场验证未完成。
+
+
+## 2026-12-27｜current-main整合后精确HEAD回执
+
+- 当前代码/测试HEAD：483c7ca85e0d9385849e27fd9afc103daf238df1。
+- 精确PR Run 52016661189 / Job 160831189686 SUCCESS，383 tests / OK；manifest 28 units、0 errors、19 warnings。
+- 已在当前main基线上整合U14 B2/B3适配器与#148严格来源时间诊断；units/u14_market_feed.py包含完整日期/ISO时间解析、ticktime形态分类、market breadth和分钟历史开关。测试覆盖来源时间、非法日期、分钟重复/计数器回退、市场广度fail-closed。
+- 当前PR base为main HEAD 08dcdddff86c7378efb06348d6df24063eb1ccba；GitHub mergeable=true / mergeable_state=clean。compare暂显示ahead26/behind5（main之后新增的是D1-D9文档提交），但无冲突，可继续由Owner审阅。
+- 适配器仍default-off；Eastmoney池source_available_at、Tencent分钟日期/量额单位、第二同语义源、ST/停牌/上市退市完整性仍UNKNOWN/PARTIAL；不接生产评分、不标ASOF_READY。PR仍Draft/Open/未合并。
