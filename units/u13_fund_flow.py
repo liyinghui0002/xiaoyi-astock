@@ -2,12 +2,58 @@
 from __future__ import annotations
 
 import math
+import re
+from datetime import date, datetime, timedelta
 from typing import Any
+from zoneinfo import ZoneInfo
 
-from core import facts, sources
+from core import calendar, facts, sources
 from core.clock import now_sh, today_str, trading_phase
 from core.unit import UnitBase
-from units.u13_fund_flow_windows import aggregate_fund_flow_windows
+from units.u13_fund_flow_windows import aggregate_fund_flow_windows, invalid_fund_flow_windows
+
+SHANGHAI = ZoneInfo("Asia/Shanghai")
+
+def _expected_fund_flow_trading_days(as_of: str, lookback_calendar_days: int = 90) -> list[str] | None:
+    """Return completed exchange trading days strictly before the as-of date."""
+    raw_as_of = str(as_of or "")
+    date_only = re.fullmatch(r"\d{4}-\d{2}-\d{2}", raw_as_of)
+    datetime_full = re.fullmatch(
+        r"\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d+)?"
+        r"(?:Z|[+-]\d{2}:\d{2})?",
+        raw_as_of,
+    )
+    if not date_only and not datetime_full:
+        return None
+    try:
+        if date_only:
+            cutoff = date.fromisoformat(raw_as_of)
+            if cutoff.isoformat() != raw_as_of:
+                return None
+        else:
+            parsed_as_of = datetime.fromisoformat(raw_as_of.replace("Z", "+00:00"))
+            cutoff = (parsed_as_of.astimezone(SHANGHAI).date()
+                      if parsed_as_of.tzinfo is not None else parsed_as_of.date())
+    except (TypeError, ValueError):
+        return None
+    start = cutoff - timedelta(days=max(lookback_calendar_days, 60))
+    for year in range(start.year, cutoff.year + 1):
+        year_data = calendar.load_calendar(year)
+        if not isinstance(year_data, dict) or not isinstance(year_data.get("trading_days"), list):
+            return None
+    trading_days = []
+    current = start
+    # A date-only provider availability timestamp is end-of-day. The as-of
+    # trading date is therefore not a completed/available daily-flow session.
+    while current < cutoff:
+        is_trading = calendar.is_trading_day(current)
+        if is_trading is None:
+            return None
+        if is_trading:
+            trading_days.append(current.isoformat())
+        current += timedelta(days=1)
+    return trading_days
+
 
 def _validated_price_vs_vwap(price: Any, cum_amount: Any, cum_volume: Any,
                              *, max_abs_pct: float = 50.0) -> tuple[float | None, str]:
@@ -144,8 +190,9 @@ class U13FundFlow(UnitBase):
                 next_flow_cursor = (flow_cursor + flow_limit) % len(all_flow_targets)
             else:
                 fetch_targets, next_flow_cursor = [], 0
-            merged = {(str(r.get("symbol")), str(r.get("data_date")), str(r.get("source"))): r
-                      for r in flow_records if r.get("symbol") and r.get("data_date")}
+            # Keep persisted rows as a list: collapsing by key here would hide
+            # duplicate historical rows before per-symbol validation can see them.
+            merged = [dict(r) for r in flow_records if r.get("symbol") and r.get("data_date")]
             for symbol in fetch_targets:
                 daily_rows = []
                 eastmoney_error = None
@@ -167,8 +214,11 @@ class U13FundFlow(UnitBase):
                         flow_fetch_failed[symbol] = f"eastmoney:{eastmoney_error or 'empty'};sina:empty"
                     continue
                 # Keep one declared provider per symbol/date to avoid duplicate-day aggregation.
-                for key in [key for key in merged if key[0] == symbol]:
-                    del merged[key]
+                # Replace history only for symbols successfully refreshed this run.
+                # Unrefreshed symbols retain raw rows so duplicate-history checks
+                # can isolate their own windows as invalid/UNKNOWN.
+                merged = [record for record in merged
+                          if str(record.get("symbol")) != symbol]
                 for record in daily_rows:
                     normalized = {
                         **record, "symbol": symbol,
@@ -176,20 +226,19 @@ class U13FundFlow(UnitBase):
                         "collected_at": now_sh().isoformat(),
                         "vendor": record.get("vendor") or ("eastmoney" if provider == "eastmoney_stock_moneyflow" else "sina"),
                     }
-                    key = (str(symbol), str(normalized.get("data_date")), str(normalized.get("source")))
-                    merged[key] = normalized
+                    merged.append(normalized)
                 flow_fetch_ok.append(symbol)
                 flow_provider_by_symbol[symbol] = provider
                 if provider == "sina_stock_moneyflow_history":
                     flow_fetch_fallback.append(symbol)
             fetched_at = now_sh().isoformat()
-            for record in merged.values():
+            for record in merged:
                 if record.get("symbol") in flow_fetch_ok:
                     record["collected_at"] = fetched_at
             if run_mode in ("live_intraday", "live_intraday_no_baseline"):
                 as_of = fetched_at
             by_symbol: dict[str, list[dict[str, Any]]] = {}
-            for record in merged.values():
+            for record in merged:
                 by_symbol.setdefault(str(record.get("symbol") or ""), []).append(record)
             flow_records = []
             for records in by_symbol.values():
@@ -255,6 +304,7 @@ class U13FundFlow(UnitBase):
         raw, watch = [], []
         minute_ok = minute_fail = minute_missing = minute_proxy_outlier = 0
         complete_windows = {"3": 0, "5": 0, "10": 0, "20": 0}
+        expected_flow_days = _expected_fund_flow_trading_days(as_of)
         for index, (symbol, row) in enumerate(selected.items()):
             row = row or {}
             minute_status = "not_requested"
@@ -286,7 +336,13 @@ class U13FundFlow(UnitBase):
                     minute_status = "source_failed"
 
             symbol_flow = [record for record in flow_records if record.get("symbol") == symbol]
-            flow_windows = aggregate_fund_flow_windows(symbol_flow, as_of)
+            try:
+                flow_windows = aggregate_fund_flow_windows(
+                    symbol_flow, as_of, expected_trading_days=expected_flow_days)
+            except ValueError as exc:
+                # Duplicate/malformed historical rows are a per-symbol data-quality
+                # issue; keep U13 running and expose UNKNOWN rather than failing the unit.
+                flow_windows = invalid_fund_flow_windows(as_of, type(exc).__name__)
             for horizon in complete_windows:
                 if flow_windows["windows"][horizon]["status"] == "complete":
                     complete_windows[horizon] += 1
@@ -341,6 +397,9 @@ class U13FundFlow(UnitBase):
             "fund_flow_fetch_succeeded_symbols": flow_fetch_ok,
             "fund_flow_fetch_failed_symbols": flow_fetch_failed,
             "fund_flow_fetch_fallback_symbols": flow_fetch_fallback,
+            "fund_flow_calendar_status": "available" if expected_flow_days is not None else "unknown",
+            "fund_flow_calendar_expected_trading_days": len(expected_flow_days)
+                if expected_flow_days is not None else None,
             "fund_flow_history_status": (flow_fact or {}).get("quality", {}).get("status", "insufficient_data"),
             "fund_flow_history_selected_symbols": (flow_fact or {}).get("quality", {}).get("symbols_in_selected_universe", 0),
             "fund_flow_history_covered_symbols": (flow_fact or {}).get("quality", {}).get("symbols_with_history", 0),

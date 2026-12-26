@@ -1,9 +1,15 @@
 import unittest
 from datetime import datetime, timedelta, timezone
 
-from units.u13_fund_flow_windows import aggregate_fund_flow_windows
+from units.u13_fund_flow_windows import aggregate_fund_flow_windows as _aggregate_fund_flow_windows
 
 SH = timezone(timedelta(hours=8))
+
+
+def aggregate_fund_flow_windows(records, as_of, **kwargs):
+    kwargs.setdefault("expected_trading_days", [row["data_date"] for row in records])
+    return _aggregate_fund_flow_windows(records, as_of, **kwargs)
+
 
 
 def rows(n=20, *, collected_late=False):
@@ -78,6 +84,62 @@ class U13FundFlowWindowTests(unittest.TestCase):
         self.assertEqual(result["eligible_trading_days"], 0)
         self.assertEqual(result["rejected"]["missing_provider_contract"], 3)
         self.assertEqual(result["windows"]["3"]["status"], "insufficient_data")
+
+    def test_malformed_data_date_is_rejected_without_truncating_suffix(self):
+        data = rows(3)
+        expected_days = [row["data_date"] for row in data]
+        data[1]["data_date"] = data[1]["data_date"] + "suffix"
+        result = aggregate_fund_flow_windows(
+            data, "2024-08-20T23:59:59+08:00",
+            expected_trading_days=expected_days)
+        self.assertEqual(result["rejected"]["invalid_data_date"], 1)
+        self.assertEqual(result["eligible_trading_days"], 2)
+        self.assertEqual(result["windows"]["3"]["status"], "insufficient_data")
+
+    def test_window_calendar_cutoff_uses_shanghai_date_for_utc_as_of(self):
+        data = rows(1)
+        data[0].update({
+            "data_date": "2024-08-22",
+            "source_available_at": "2024-08-22T15:00:00+08:00",
+            "collected_at": "2024-08-22T15:01:00+08:00",
+        })
+        result = _aggregate_fund_flow_windows(
+            data, "2024-08-22T16:30:00Z",
+            expected_trading_days=["2024-08-22", "2024-08-23", "2024-08-26"],
+            windows=(2,),
+        )
+        window = result["windows"]["2"]
+        self.assertEqual(window["calendar_trading_days"], 2)
+        self.assertEqual(window["missing_trading_days"], ["2024-08-23"])
+        self.assertEqual(window["status"], "insufficient_data")
+    def test_malformed_expected_calendar_day_fails_closed(self):
+        data = rows(3)
+        expected_days = [row["data_date"] for row in data]
+        expected_days[1] += "suffix"
+        result = aggregate_fund_flow_windows(
+            data, "2024-08-20T23:59:59+08:00",
+            expected_trading_days=expected_days)
+        self.assertEqual(result["windows"]["3"]["status"], "calendar_unavailable")
+        self.assertIsNone(result["windows"]["3"]["net_amount"])
+
+    def test_missing_expected_trading_day_keeps_window_incomplete(self):
+        data = rows(20)
+        expected_days = [row["data_date"] for row in data]
+        missing_day = expected_days[10]
+        data = [row for row in data if row["data_date"] != missing_day]
+        result = aggregate_fund_flow_windows(
+            data, "2024-08-20T23:59:59+08:00",
+            expected_trading_days=expected_days)
+        self.assertEqual(result["windows"]["20"]["status"], "insufficient_data")
+        self.assertIn(missing_day, result["windows"]["20"]["missing_trading_days"])
+        self.assertIsNone(result["windows"]["20"]["net_amount"])
+
+    def test_unknown_calendar_never_falls_back_to_last_n_rows(self):
+        result = aggregate_fund_flow_windows(
+            rows(20), "2024-08-20T23:59:59+08:00",
+            expected_trading_days=None)
+        self.assertEqual(result["windows"]["20"]["status"], "calendar_unavailable")
+        self.assertIsNone(result["windows"]["20"]["net_amount"])
 
     def test_missing_history_is_unknown_not_zero(self):
         result = aggregate_fund_flow_windows(

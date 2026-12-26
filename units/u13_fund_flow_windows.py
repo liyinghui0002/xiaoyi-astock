@@ -4,11 +4,24 @@ This is a research helper. It does not alter U13's production ranking or scoring
 """
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Any, Iterable
 
 SHANGHAI = timezone(timedelta(hours=8))
 WINDOWS = (3, 5, 10, 20)
+
+
+def _strict_day(value: Any) -> str | None:
+    """Accept only a real, complete YYYY-MM-DD trading date."""
+    if not isinstance(value, str) or len(value) != 10:
+        return None
+    if value[4] != "-" or value[7] != "-":
+        return None
+    try:
+        parsed = date.fromisoformat(value)
+    except ValueError:
+        return None
+    return parsed.isoformat() if parsed.isoformat() == value else None
 
 
 def _instant(value: Any) -> datetime | None:
@@ -32,10 +45,16 @@ def aggregate_fund_flow_windows(
     *,
     require_collected_by_asof: bool = True,
     windows: tuple[int, ...] = WINDOWS,
+    expected_trading_days: Iterable[str] | None = None,
 ) -> dict[str, Any]:
     """Aggregate only complete, timestamp-valid trading-day windows.
 
+    Calendar-date cutoffs use Asia/Shanghai even when an input timestamp carries
+    another timezone offset, matching the A-share exchange calendar.
+
     Required row fields: data_date, source_available_at, collected_at, net_amount.
+    A window is complete only when every expected exchange trading day is present.
+    If the calendar is unavailable, the window stays UNKNOWN rather than using the last N rows.
     turnover_amount is optional; net windows can be complete while turnover ratios remain unknown.
     """
     cutoff = _instant(as_of)
@@ -46,12 +65,15 @@ def aggregate_fund_flow_windows(
     rejected = {"future_data_date": 0, "source_not_yet_public": 0,
                 "collected_after_as_of": 0, "missing_timestamps": 0,
                 "invalid_timestamp_order": 0, "invalid_amounts": 0,
-                "missing_provider_contract": 0}
+                "missing_provider_contract": 0, "invalid_data_date": 0}
     for row in records:
-        day = str(row.get("data_date") or "")[:10]
+        day = _strict_day(row.get("data_date"))
         published = _instant(row.get("source_available_at"))
         collected = _instant(row.get("collected_at"))
-        if not day or not published or not collected:
+        if not day:
+            rejected["invalid_data_date"] += 1
+            continue
+        if not published or not collected:
             rejected["missing_timestamps"] += 1
             continue
         if collected < published:
@@ -104,15 +126,42 @@ def aggregate_fund_flow_windows(
         "rejected": rejected,
         "windows": {},
     }
+    expected_days = None
+    if expected_trading_days is not None:
+        raw_expected_days = list(expected_trading_days)
+        parsed_expected_days = [_strict_day(day) for day in raw_expected_days]
+        if all(parsed_expected_days) and len(set(parsed_expected_days)) == len(parsed_expected_days):
+            expected_days = sorted(
+                day for day in parsed_expected_days
+                if day <= cutoff.astimezone(SHANGHAI).date().isoformat()
+            )
+    eligible_by_day = {row["data_date"]: row for row in ordered}
     for n in windows:
-        sample = ordered[-n:]
-        if len(sample) < n:
+        if expected_days is None:
             result["windows"][str(n)] = {
-                "status": "insufficient_data", "required_trading_days": n,
-                "available_trading_days": len(sample), "net_amount": None,
+                "status": "calendar_unavailable", "required_trading_days": n,
+                "available_trading_days": 0, "net_amount": None,
                 "turnover_amount": None, "net_pct_of_turnover": None,
             }
             continue
+        window_days = expected_days[-n:]
+        if len(window_days) < n:
+            result["windows"][str(n)] = {
+                "status": "insufficient_data", "required_trading_days": n,
+                "available_trading_days": len(window_days), "calendar_trading_days": len(window_days),
+                "net_amount": None, "turnover_amount": None, "net_pct_of_turnover": None,
+            }
+            continue
+        missing_days = [day for day in window_days if day not in eligible_by_day]
+        if missing_days:
+            result["windows"][str(n)] = {
+                "status": "insufficient_data", "required_trading_days": n,
+                "available_trading_days": n - len(missing_days),
+                "calendar_trading_days": n, "missing_trading_days": missing_days,
+                "net_amount": None, "turnover_amount": None, "net_pct_of_turnover": None,
+            }
+            continue
+        sample = [eligible_by_day[day] for day in window_days]
         contracts = {r["provider_contract"] for r in sample}
         if len(contracts) != 1:
             result["windows"][str(n)] = {
