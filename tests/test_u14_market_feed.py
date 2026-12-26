@@ -224,6 +224,9 @@ class U14MarketFeedTests(unittest.TestCase):
 
 
 class TencentQuoteVolumeUnitTests(unittest.TestCase):
+    def setUp(self):
+        self.unit = U14MarketFeed(mode="test")
+
     @staticmethod
     def _quote(symbol, code, raw_volume, price="122.70", turnover="14.98"):
         fields = [""] * 46
