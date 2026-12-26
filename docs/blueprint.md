@@ -1439,3 +1439,7 @@ U26在已有推荐案例和后续表现追踪基础上，逐步扩展：
 ## B2分钟历史候选最新状态｜2026-12-26
 
 PR #144当前HEAD `480049d66ecb4b6a25844ffb369b232ced4a4eda`，Native PR Run `51947689464` SUCCESS，公共Runner Run `51947722112` / Job `160612352955` SUCCESS。新增Tencent分钟历史opt-in采集，最多10只监控股票；累计量额只计算可观察增量，首条缺基线、计数回退标记reset。由于源仅返回HH:MM且不提供可验证交易日期，`source_available_at=null`、`source_timestamp=missing`、整体partial；分钟事实目前为append-only per-run observations，rolling retention/index尚未接入。默认关闭，不进入ASOF_READY或生产评分。
+
+## B2/B3 U14最新补充覆盖｜2026-12-26
+
+PR #144最新HEAD `aca1e924d436373c65f998a43a687cdf2330f68f`；Native PR Run `51948232747` SUCCESS；公共Runner精确HEAD Run `51948248257` / Job `160614030305` SUCCESS。B2分钟事实索引现保留每只股票最近20个data_date引用；只滚动裁剪索引，不删除旧不可变事实行。Tencent源日期/盘中时间不可验证，source_timestamp仍missing，单位provider_native_unverified。B3 Eastmoney近期池仍无盘中source_available_at，ST/停牌/上市退市与第二独立同语义源仍缺。两适配器默认关闭，质量partial，不进入ASOF_READY或生产评分。

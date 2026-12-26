@@ -191,3 +191,10 @@
 - B2：新增最多10只股票的Tencent分钟观察事实；累计量额delta只按观测值计算，counter reset不插值；HH:MM无可验证日期，source_timestamp保持missing；当前仅append-only per-run，不宣称rolling retention完成。
 - B3：Sina涨跌/板块广度与Eastmoney近期涨停/跌停/炸板池；qdate仅诊断，池/快照只做代码重叠；ST/停牌/上市退市与第二独立同语义源仍缺。
 - 两个适配器默认关闭，质量partial，不进入ASOF_READY，不接生产评分。
+
+## PR #144 B2/B3最终回执｜2026-12-26
+
+- 最新HEAD `aca1e924d436373c65f998a43a687cdf2330f68f`；Native PR Run `51948232747` SUCCESS；公共Runner Run `51948248257` / Job `160614030305` SUCCESS。
+- B2分钟事实索引保留每只股票最近20个data_date引用，物理fact不删除；Tencent返回日期不可验证，source_timestamp missing。
+- B3涨跌/板块广度及Eastmoney近期涨停/跌停/炸板池；池与快照只做代码重叠诊断，源时间缺失，ST/停牌/上市退市unknown。
+- 两适配器默认关闭，质量partial；不进入ASOF_READY或生产评分。
