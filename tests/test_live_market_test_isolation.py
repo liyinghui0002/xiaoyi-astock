@@ -25,6 +25,20 @@ class LiveMarketTestIsolationTests(unittest.TestCase):
         fact["quality"]["status"] = "partial"
         self.assertFalse(is_complete_market_fact(fact))
 
+    def test_market_universe_rejects_non_string_blank_and_duplicate_symbols(self):
+        base = {
+            "quality": {"status": "ok", "market_count_reported": 2, "reconciliation_gap": 0},
+            "payload": [{"symbol": "sh600000"}, {"symbol": "sz000001"}],
+        }
+        malformed_symbols = ([{"symbol": []}, {"symbol": "sz000001"}],
+                             [{"symbol": {"code": "sh600000"}}, {"symbol": "sz000001"}],
+                             [{"symbol": 600000}, {"symbol": "sz000001"}],
+                             [{"symbol": " "}, {"symbol": "sz000001"}],
+                             [{"symbol": "sh600000"}, {"symbol": "sh600000"}])
+        for payload in malformed_symbols:
+            with self.subTest(payload=payload):
+                self.assertFalse(is_complete_market_fact({**base, "payload": payload}))
+
     def test_all_group_covers_registry_but_private_u08_is_excluded_at_runner(self):
         self.assertEqual(set(GROUPS["all"]), set(UNITS) - PRIVATE)
         self.assertEqual(PRIVATE, {"u08_position_t"})
