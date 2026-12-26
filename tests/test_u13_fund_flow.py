@@ -45,6 +45,17 @@ class U13FundFlowTests(unittest.TestCase):
         self.assertIsNone(_expected_fund_flow_trading_days("2026-12-26suffix"))
         self.assertIsNone(_expected_fund_flow_trading_days("2026-02-30"))
 
+    def test_expected_trading_days_rejects_noncanonical_iso_as_of_forms(self):
+        for value in (
+            "20261226",
+            "2026-W52-5",
+            "2026-12-26T120000",
+            "2026-12-26T12:00",
+            "2026-12-26T12:00:00junk",
+        ):
+            with self.subTest(as_of=value):
+                self.assertIsNone(_expected_fund_flow_trading_days(value))
+
     def test_expected_trading_days_uses_existing_2026_exchange_calendar(self):
         days = _expected_fund_flow_trading_days("2026-12-26")
         self.assertIsNotNone(days)
