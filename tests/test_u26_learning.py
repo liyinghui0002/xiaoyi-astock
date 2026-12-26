@@ -335,7 +335,7 @@ class U26LearningTests(unittest.TestCase):
         self.assertFalse(candidate["strategy_change_applied"])
         self.assertEqual(candidate["boundary_conditions"], ["跌破关键平台"])
 
-        gated, below = _build_learning_candidates(cases[:4], min_samples=5, min_recurrence=2)
+        gated, below = _build_learning_candidates(cases[:4], min_samples=2, min_recurrence=1)
         self.assertEqual(gated, [])
         self.assertEqual(below, 1)
 

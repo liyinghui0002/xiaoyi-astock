@@ -355,6 +355,8 @@ def _build_learning_candidates(
     cases, min_samples: int = 5, min_recurrence: int = 2,
 ) -> tuple[list[dict[str, Any]], int]:
     """Create review-only candidates from mature 60-trading-day outcomes."""
+    min_samples = _minimum_int(min_samples, 5, minimum=5)
+    min_recurrence = _minimum_int(min_recurrence, 2, minimum=2)
     groups: dict[tuple[str, str, str, str, str], list[dict[str, Any]]] = {}
     for case in cases:
         if not isinstance(case, dict) or case.get("case_status") != "matured":
@@ -578,7 +580,7 @@ class U26Learning(UnitBase):
             selected_pending += pending_existing[len(selected_pending):max_cases]
         selected = selected_pending + selected_new
         if not selected:
-            learning_min_samples = _minimum_int(p.get("learning_min_samples", 5), 5)
+            learning_min_samples = _minimum_int(p.get("learning_min_samples", 5), 5, minimum=5)
             learning_min_recurrence = _minimum_int(p.get("learning_min_recurrence", 2), 2)
             learning_candidates, below_threshold = _build_learning_candidates(
                 latest.values(), min_samples=learning_min_samples,
@@ -750,7 +752,7 @@ class U26Learning(UnitBase):
         latest_by_key = dict(latest)
         for case in appended:
             latest_by_key[case["key"]] = case
-        learning_min_samples = _minimum_int(p.get("learning_min_samples", 5), 5)
+        learning_min_samples = _minimum_int(p.get("learning_min_samples", 5), 5, minimum=5)
         learning_min_recurrence = _minimum_int(p.get("learning_min_recurrence", 2), 2)
         learning_candidates, learning_below_threshold = _build_learning_candidates(
             latest_by_key.values(), min_samples=learning_min_samples,
