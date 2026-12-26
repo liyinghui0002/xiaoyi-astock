@@ -69,10 +69,29 @@ def probe_kind(kind: str, ths_frame, collected_at: str) -> dict:
         if name and net is not None:
             ths_by_name[name] = {"net_native": net, "sign": _sign(net)}
 
-    east_boards = _retry(
-        f"eastmoney_board_list_{kind}",
-        lambda: eastmoney_sector_fund_flow_boards(kind, page_size=100, max_pages=20),
-    )
+    try:
+        east_boards = _retry(
+            f"eastmoney_board_list_{kind}",
+            lambda: eastmoney_sector_fund_flow_boards(kind, page_size=100, max_pages=20),
+        )
+    except Exception as exc:
+        return {
+            "kind": kind,
+            "collected_at": collected_at,
+            "ths_rows": len(ths_rows),
+            "ths_sample": [
+                {"name": name, **values}
+                for name, values in list(ths_by_name.items())[:10]
+            ],
+            "eastmoney_status": "unavailable",
+            "eastmoney_error": type(exc).__name__,
+            "exact_name_matches": 0,
+            "sign_agreement_count": None,
+            "direction_agreement_rate": None,
+            "source_time": "unknown",
+            "pit_eligible": False,
+            "limitation": "THS current ranking was reachable; Eastmoney board dictionary returned transient/provider HTTP errors. No cross-source agreement is claimed.",
+        }
     if not east_boards:
         raise RuntimeError(f"EASTMONEY_NO_BOARDS:{kind}")
     comparisons = []
@@ -112,6 +131,7 @@ def probe_kind(kind: str, ths_frame, collected_at: str) -> dict:
         "kind": kind,
         "collected_at": collected_at,
         "ths_rows": len(ths_rows),
+        "eastmoney_status": "ok",
         "eastmoney_board_rows": len(east_boards),
         "exact_name_matches": len(comparisons),
         "sign_agreement_count": agree,
