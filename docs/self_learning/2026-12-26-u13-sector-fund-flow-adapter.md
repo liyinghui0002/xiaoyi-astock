@@ -97,3 +97,11 @@ PROGRESS.md由PR #132独占维护；本PR不再携带PROGRESS快照改动，状�
 - 源码依据：AKShare官方实现 `https://github.com/akfamily/akshare/blob/main/akshare/stock/flow/stock_fund_flow.py`，接口说明 `https://data.10jqka.com.cn/funds/hyzjl/` 与 `https://data.10jqka.com.cn/funds/gnzjl/`。
 
 因此A4当前状态：THS实时行业/概念快照已可访问；跨源同日对账、历史资金序列、源发布时间及供应商口径等价性仍未完成。
+
+
+## THS快照适配器实现与回归｜2026-12-26
+
+- 新增`ths_sector_fund_flow_snapshot(kind)`独立适配器，支持industry/concept两种当前快照；lazy import AKShare，不增加U13默认网络调用。
+- THS“净额(亿)”按100,000,000 CNY转换，保留原始`net_amount_native`和`provider_native_unit=CNY_100M`。
+- THS未返回可验证交易日期和source_available_at，故`data_date=null`、`date_basis=collection_date_unverified`、`source_timestamp=missing`、`source_available_at=null`、`pit_eligible=false`；不进入3/5/10/20日历史窗口，不与Eastmoney订单规模分类估算合并。
+- 最新代码HEAD `9c9e7147205adb6cda451a52a4295244640fec98`；U28全仓Run `51957588062` SUCCESS，259 tests/OK；只读manifest审计通过并上传artifact `17915946839`。
