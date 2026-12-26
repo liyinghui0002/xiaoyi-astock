@@ -17,3 +17,8 @@
 - Eastmoney来源仍只有交易日精度；Tencent分钟源无可验证source_available_at，单位/证券状态未核验，第二同语义池源UNKNOWN。
 - 两适配器默认关闭，不进入ASOF_READY、U13/U01评分或生产交易逻辑；不改Cron、Secret、Runner权限、真实通知或U08私有数据。
 - 当前clean-main PR新增provider date match/mismatch、pit_eligible=false和时区假设状态回归；精确HEAD CI待运行。
+
+
+## Validation repair note
+
+- Initial current-main CI ran 495 tests and exposed a test-fixture error: three optional-adapter tests were added to TencentQuoteVolumeUnitTests but the class lacked setUp/tearDown for self.unit. Added U14MarketFeed(mode="test") fixture and closes its test-store connection after each test. No production adapter behavior was changed by this repair. Exact final HEAD CI must re-run before merge.
