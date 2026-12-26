@@ -131,3 +131,12 @@ Issue #141指出的关键缺口仍按其依赖图处理：U13盘后独立资金�
 - #128仍Open/未合并，等待Owner决策；#130共享U13主文件，必须等待#128整合后刷新/重测。
 - #137已更新HEAD `6b927e69d541e1ff1655aab798c284079d848209`；#140当前base仍指向旧#137 HEAD `50b5919f5c2e3f7a78af2c045760e349df66d3be`，不得把新#137测试结论视为#140已同步；等#137整合后刷新#140。
 - 最新main文档基线（本次回读时）`1814717c7209def69d8da93b37d63074b4fe8869`；以上PR均未合并。
+
+## 2026-12-26｜PR #130 E-146采集入口重复日期修复（候选）
+
+- 新发现：U13在采集入口用`(symbol,data_date,source)`字典合并，Eastmoney/Sina响应中同股同日重复行会被静默覆盖，无法触发#128聚合层的duplicate-day隔离。
+- 修复：替换该股票旧历史前，先校验供应商响应严格YYYY-MM-DD与日期唯一；duplicate/invalid按单股fetch失败隔离，保留旧有效历史，不覆盖；其他股票继续运行。
+- 新增Eastmoney直接重复、Sina fallback重复两条回归。
+- 代码/测试HEAD `f1d5e802dd1af277dab488466c21fed0c4285b9c`；Run `51914310385` / Job `160506531741` SUCCESS，246 tests / OK。
+- 最终PR HEAD `5b8badb5ad07bd6bc5ea0e2fd303786e86059a3f`；与代码/测试HEAD比较仅ERRORS.md、PROGRESS.md、U13自学习文档3份文档变化。E-146已写入PR候选ERRORS.md。PR未合并；#128→#130依赖不变。
+- 失败/隔离口径：异常供应商响应不得覆盖旧有效历史；本股票partial，不阻断其他股票；生产自然回执仍待上游整合后验证。
