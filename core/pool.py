@@ -245,6 +245,7 @@ _PUBLIC_GLOBAL_NEWS_FIELDS = {
 }
 _PUBLIC_FEED_STATUS_FIELDS = {
     "source_id", "source_name", "category", "status", "item_count", "feed_error_type",
+    "future_item_count", "unknown_time_item_count",
 }
 _PUBLIC_DYNAMIC_MAP_FIELDS = {
     "facts", "version_sample_counts", "records_per_month", "box_counts", "flow_windows",
