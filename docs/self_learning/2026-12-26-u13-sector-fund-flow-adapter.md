@@ -123,3 +123,12 @@ PROGRESS.md由PR #132独占维护；本PR不再携带PROGRESS快照改动，状�
 - 实际通过`ths_sector_fund_flow_snapshot`归一化适配器请求，原生`CNY_100M`值保留并换算CNY；每组都回读到`data_date=null`、`source_available_at=null`、`pit_eligible=false`、`pit_guard_verified=true`、`provider_snapshot_only=true`。
 - Eastmoney行业/概念字典在本次live probe均三次失败（HTTP/provider FetchError）；因此`direction_agreement_rate=null`，不得声称跨源方向一致。
 - 上一版探针把“所有行pit_eligible均为False”写成了`pit_eligible=true`，已修正字段为`pit_guard_verified=true`且`pit_eligible=false`，本次精确HEAD复测通过。
+
+
+## 2026-12-27｜非有限资金金额回归与精确HEAD复核
+
+- 在Eastmoney历史净额解析和THS快照净额解析中新增fail-closed回归：NaN、正/负Infinity及非法数字文本均拒绝，不允许污染排序/方向计算。
+- 最新测试文件Blob：`3d654fb399601904cb782ef5cc58e6106281cd12`；PR HEAD `f8d3cd0b7d11d0778c4e993994732440b4662ba6`。
+- 精确PR Run `52010302531` / Job `160810863020` SUCCESS，264 tests / OK；日志确认Eastmoney与THS两项新增测试均执行通过，manifest审计步骤成功。
+- 独立live probe Run `51959397811` / Job `160648962293` SUCCESS，运行HEAD `1c50c05dd24dfeecb645e4658d1a2b3d78b6ff7e`，AKShare 1.20.88：THS行业90行、概念387行；即时/3/5/10/20日均可取样，但全部`data_date=null`、`source_available_at=null`、`pit_eligible=false`、`provider_snapshot_only=true`。Eastmoney行业/概念字典探针均不可用，direction_agreement_rate=null；没有跨源一致性结论。
+- 因此当前只验证THS当前快照可访问和PIT保护生效；不证明THS历史逐日序列、源发布时间、Eastmoney稳定可用或供应商口径等价。适配器仍不接入U13生产轮转/评分，不与个股资金流合并，不改变策略/权重/阈值/Cron/通知/U08。
