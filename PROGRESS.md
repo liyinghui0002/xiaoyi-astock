@@ -1198,7 +1198,7 @@
 | U27通知基础 | #133 `a94405bb52651cbdf61fd34265ee0169b6bb2501` | 原mock-only候选测试通过 | Draft/Open；真实通知关闭 |
 | U27并发硬化 | #143 `7b09e77f18c984e49979b55de63487ab875b94d1` | Run `51929397204`：261 tests / OK | base #133；Draft/Open；真实通知关闭 |
 | 全模式启动自检文档 | #126 `a72c1d3b2c3ea7713b2e0d906666b53773c61a61` | 历史隔离测试曾通过，当前未见新精确HEAD回执 | Draft/Open，base仍为旧main；需与#132/#136共享规则文档串行核对 |
-| 全框架/错误/蓝图文档 | #132 / #136 | #132 PROGRESS HEAD `8906f88dff68c5cf7907d6125831b30633aa18c5`；#136最新文档HEAD `8e5275fc041f1c687748f91d01ded024d5dc4d9c`，现base为#132分支、ahead1/behind0 | #132独占PROGRESS；#136独占ERRORS/blueprint/D1-D9；均Open未合并 |
+| 全框架/错误/蓝图文档 | #132 / #136 | #132 PROGRESS由本PR维护；#136当前已堆叠在本PR分支上（实时HEAD以PR #136元数据为准），ERRORS/blueprint/D1-D9已回读 | #132独占PROGRESS；#136独占ERRORS/blueprint/D1-D9；均Open未合并 |
 
 ### 当前串行依赖与写入owner
 - #125 → #139 → #142；#123 → #124；#137 → #140；#128 → #130；#133 → #143。
