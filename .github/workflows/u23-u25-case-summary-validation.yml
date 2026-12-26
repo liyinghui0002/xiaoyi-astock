@@ -1,0 +1,41 @@
+name: U23 U24 U25 U26 case summary integration
+
+on:
+  push:
+    branches:
+      - gpt/doubao-u23-u25-u26-summary-consumer-20261226
+  pull_request:
+    branches:
+      - main
+      - gpt/doubao-u26-lifecycle-main-20261226
+    paths:
+      - "core/pool.py"
+      - "units/u23_daily_review.py"
+      - "units/u24_weekly_review.py"
+      - "units/u25_monthly_review.py"
+      - "tests/test_public_pool_lifecycle_boxes.py"
+      - "tests/test_u23_daily_review.py"
+      - "tests/test_u24_weekly_review.py"
+      - "tests/test_u25_monthly_review.py"
+      - ".github/workflows/u23-u25-case-summary-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  case-summary-consumers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run U23 U24 U25 case summary regressions
+        run: |
+          python3 -m unittest discover -s tests -p 'test_public_pool_lifecycle_boxes.py' -v
+          python3 -m unittest discover -s tests -p 'test_u23_daily_review.py' -v
+          python3 -m unittest discover -s tests -p 'test_u24_weekly_review.py' -v
+          python3 -m unittest discover -s tests -p 'test_u25_monthly_review.py' -v
+      - name: Run full repository test suite
+        run: python3 -m unittest discover -s tests -v
