@@ -12,8 +12,9 @@ from ci import run_group
 SH = timezone(timedelta(hours=8))
 TODAY = "2026-12-24"
 PRODUCER = "u14_market_feed"
+FLOW_PRODUCER = "u13_fund_flow"
 UNITS = ("u22_close_archive", "u23_daily_review", "u26_learning", "u27_display")
-GROUP_UNITS = (PRODUCER, *UNITS)
+GROUP_UNITS = (PRODUCER, FLOW_PRODUCER, *UNITS)
 
 
 class AfterhoursLivenessTests(unittest.TestCase):
@@ -41,14 +42,36 @@ class AfterhoursLivenessTests(unittest.TestCase):
                     "data_date": data_date,
                     "facts": {"market_all": {"data_date": data_date, "quality_status": "ok"}},
                 }
+            if uid == FLOW_PRODUCER:
+                payload["payload"] = {"coverage": {
+                    "target_date": data_date, "fund_flow_fact_available": True,
+                    "fund_flow_history_status": "partial", "fund_flow_records": 12,
+                    "fund_flow_history_covered_symbols": 3,
+                }}
             if uid == "u27_display":
                 payload["payload"]["brief_file"] = "reports/daily_brief_test.md"
+                flow_section = {
+                    "unit_id": "u13_fund_flow", "published_at": f"{data_date}T16:00:00+08:00",
+                    "data_date": data_date, "fact_date": "UNKNOWN",
+                    "run_id": "run-u13_fund_flow", "stale_input": "unknown",
+                }
                 payload["payload"]["source_sections"] = [{
                     "unit_id": "u11_theme_sentiment", "published_at": source_published_at,
                     "data_date": source_data_date, "fact_date": source_fact_date,
                     "run_id": source_run_id, "stale_input": source_stale,
-                }]
+                }, flow_section]
             (folder / "latest.json").write_text(json.dumps(payload), encoding="utf-8")
+        flow_folder = self.root / "data" / "shared_pool" / "outputs" / "u13_fund_flow"
+        flow_folder.mkdir(parents=True, exist_ok=True)
+        (flow_folder / "latest.json").write_text(json.dumps({
+            "unit_id": "u13_fund_flow", "published_at": f"{data_date}T16:00:00+08:00",
+            "data_date": data_date, "run_id": "run-u13_fund_flow",
+            "payload": {"coverage": {
+                "target_date": data_date, "fund_flow_fact_available": True,
+                "fund_flow_history_status": "partial", "fund_flow_records": 12,
+                "fund_flow_history_covered_symbols": 3,
+            }},
+        }), encoding="utf-8")
         source_folder = self.root / "data" / "shared_pool" / "outputs" / "u11_theme_sentiment"
         source_folder.mkdir(parents=True, exist_ok=True)
         (source_folder / "latest.json").write_text(json.dumps({
