@@ -67,6 +67,75 @@ def _expected_fund_flow_trading_days(as_of: str, lookback_calendar_days: int = 9
     return trading_days
 
 
+
+def _fund_flow_freshness_by_symbol(
+    records: list[dict[str, Any]],
+    symbols: list[str],
+    expected_trading_days: list[str] | None,
+    as_of: str,
+) -> dict[str, dict[str, Any]]:
+    """Expose per-symbol latest completed trading day and collection age."""
+    expected_latest = expected_trading_days[-1] if expected_trading_days else None
+    try:
+        cutoff = datetime.fromisoformat(str(as_of).replace("Z", "+00:00"))
+        if cutoff.tzinfo is None:
+            cutoff = cutoff.replace(tzinfo=SHANGHAI)
+        else:
+            cutoff = cutoff.astimezone(SHANGHAI)
+    except (TypeError, ValueError):
+        cutoff = None
+
+    result: dict[str, dict[str, Any]] = {}
+    for symbol in symbols:
+        symbol_rows = [
+            row for row in records
+            if str(row.get("symbol") or "") == symbol
+            and isinstance(row.get("data_date"), str)
+        ]
+        symbol_rows.sort(key=lambda row: row["data_date"])
+        latest = symbol_rows[-1] if symbol_rows else None
+        latest_day = latest.get("data_date") if latest else None
+        collected_raw = latest.get("collected_at") if latest else None
+        source_raw = latest.get("source_available_at") if latest else None
+        age_seconds = None
+        collected = None
+        if collected_raw:
+            try:
+                collected = datetime.fromisoformat(str(collected_raw).replace("Z", "+00:00"))
+                if collected.tzinfo is None:
+                    collected = collected.replace(tzinfo=SHANGHAI)
+                else:
+                    collected = collected.astimezone(SHANGHAI)
+                if cutoff is not None:
+                    age_seconds = round((cutoff - collected).total_seconds(), 3)
+            except (TypeError, ValueError):
+                collected = None
+
+        if expected_latest is None:
+            status = "calendar_unknown"
+        elif latest is None:
+            status = "missing"
+        elif latest_day > expected_latest:
+            status = "future_data_date"
+        elif latest_day < expected_latest:
+            status = "stale"
+        elif collected is None:
+            status = "missing_collection_time"
+        elif age_seconds is not None and age_seconds < 0:
+            status = "future_collection_time"
+        else:
+            status = "fresh"
+
+        result[symbol] = {
+            "status": status,
+            "expected_latest_trading_day": expected_latest,
+            "latest_data_date": latest_day,
+            "latest_source_available_at": source_raw,
+            "latest_collected_at": collected_raw,
+            "collection_age_seconds": age_seconds,
+        }
+    return result
+
 def _validated_price_vs_vwap(price: Any, cum_amount: Any, cum_volume: Any,
                              *, max_abs_pct: float = 50.0) -> tuple[float | None, str]:
     """Return a conservative VWAP proxy only when inputs are self-consistent."""
@@ -295,6 +364,7 @@ class U13FundFlow(UnitBase):
                 if provider == "sina_stock_moneyflow_history":
                     flow_fetch_fallback.append(symbol)
             fetched_at = now_sh().isoformat()
+            expected_flow_days = _expected_fund_flow_trading_days(as_of)
             for record in merged:
                 if record.get("symbol") in flow_fetch_ok:
                     record["collected_at"] = fetched_at
@@ -314,12 +384,26 @@ class U13FundFlow(UnitBase):
                 flow_records.extend(sorted(records, key=lambda r: str(r.get("data_date") or ""))[-500:])
             covered_selected = sorted(set(flow_provider_by_symbol).intersection(all_flow_targets))
             uncovered_selected = sorted(set(all_flow_targets) - set(covered_selected))
+            freshness_by_symbol = _fund_flow_freshness_by_symbol(
+                flow_records, all_flow_targets, expected_flow_days, fetched_at,
+            )
+            freshness_counts = {
+                status: sum(1 for item in freshness_by_symbol.values() if item["status"] == status)
+                for status in ("fresh", "stale", "missing", "calendar_unknown",
+                               "future_data_date", "future_collection_time",
+                               "missing_collection_time")
+            }
             flow_quality = {
                 "status": "ok" if not uncovered_selected and not flow_fetch_failed else "partial",
                 "source": "eastmoney_with_sina_fallback",
                 "provider_by_symbol": flow_provider_by_symbol,
                 "flow_definition": "provider_specific_main_order_net_estimate",
                 "source_availability_policy": "provider_full_timestamp_else_first_observed_at_collection_upper_bound",
+                "freshness_expected_latest_trading_day": (
+                    expected_flow_days[-1] if expected_flow_days else None
+                ),
+                "freshness_by_symbol": freshness_by_symbol,
+                "freshness_counts": freshness_counts,
                 "symbols_in_selected_universe": len(all_flow_targets),
                 "symbols_with_history": len(covered_selected),
                 "symbols_uncovered_count": len(uncovered_selected),
@@ -374,7 +458,6 @@ class U13FundFlow(UnitBase):
         raw, watch = [], []
         minute_ok = minute_fail = minute_missing = minute_proxy_outlier = 0
         complete_windows = {"3": 0, "5": 0, "10": 0, "20": 0}
-        expected_flow_days = _expected_fund_flow_trading_days(as_of)
         for index, (symbol, row) in enumerate(selected.items()):
             row = row or {}
             minute_status = "not_requested"

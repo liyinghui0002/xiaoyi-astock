@@ -593,6 +593,49 @@ class U13FundFlowTests(unittest.TestCase):
         self.assertFalse(_has_full_source_datetime("2026-12-25"))
         self.assertFalse(_has_full_source_datetime("2026-02-30T15:00:00+08:00"))
 
+    def test_fund_flow_freshness_reports_fresh_stale_missing_and_calendar_unknown(self):
+        from units.u13_fund_flow import _fund_flow_freshness_by_symbol
+        records = [
+            {"symbol": "fresh", "data_date": "2024-08-22",
+             "source_available_at": "2024-08-22T15:00:00+08:00",
+             "collected_at": "2024-08-22T15:01:00+08:00"},
+            {"symbol": "stale", "data_date": "2024-08-21",
+             "source_available_at": "2024-08-21T15:00:00+08:00",
+             "collected_at": "2024-08-21T15:01:00+08:00"},
+        ]
+        expected = ["2024-08-20", "2024-08-21", "2024-08-22"]
+        result = _fund_flow_freshness_by_symbol(
+            records, ["fresh", "stale", "missing"],
+            expected, "2024-08-23T10:00:00+08:00",
+        )
+        self.assertEqual(result["fresh"]["status"], "fresh")
+        self.assertEqual(result["stale"]["status"], "stale")
+        self.assertEqual(result["missing"]["status"], "missing")
+        self.assertGreater(result["fresh"]["collection_age_seconds"], 0)
+
+        unknown = _fund_flow_freshness_by_symbol(
+            records, ["fresh"], None, "2024-08-23T10:00:00+08:00"
+        )
+        self.assertEqual(unknown["fresh"]["status"], "calendar_unknown")
+
+    def test_fund_flow_freshness_rejects_future_data_or_collection_time(self):
+        from units.u13_fund_flow import _fund_flow_freshness_by_symbol
+        records = [
+            {"symbol": "future_day", "data_date": "2024-08-24",
+             "source_available_at": "2024-08-23T09:00:00+08:00",
+             "collected_at": "2024-08-23T09:01:00+08:00"},
+            {"symbol": "future_collection", "data_date": "2024-08-22",
+             "source_available_at": "2024-08-22T15:00:00+08:00",
+             "collected_at": "2024-08-23T11:00:00+08:00"},
+        ]
+        result = _fund_flow_freshness_by_symbol(
+            records, ["future_day", "future_collection"],
+            ["2024-08-20", "2024-08-21", "2024-08-22"],
+            "2024-08-23T10:00:00+08:00",
+        )
+        self.assertEqual(result["future_day"]["status"], "future_data_date")
+        self.assertEqual(result["future_collection"]["status"], "future_collection_time")
+
 
 if __name__ == "__main__":
     unittest.main()
