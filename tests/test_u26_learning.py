@@ -268,9 +268,9 @@ class U26LearningTests(unittest.TestCase):
             return [record] if uid == "u01_leader" else []
         def read_fact(kind, mode="normal"):
             return stock_fact if kind == "market_kline_daily_sh600000" else None
-        with patch("units.u26_learning.pool.read_output_history", side_effect=read_history), \\
-             patch("units.u26_learning.facts.read_fact", side_effect=read_fact):
-            self.unit.analyze({"params": self.unit.params})
+        with patch("units.u26_learning.pool.read_output_history", side_effect=read_history):
+            with patch("units.u26_learning.facts.read_fact", side_effect=read_fact):
+                self.unit.analyze({"params": self.unit.params})
         rows = [json.loads(line) for line in self.path.read_text(encoding="utf-8").splitlines()]
         self.assertEqual(len(rows), 2)
         self.assertEqual(rows[-1]["revision"], 2)
