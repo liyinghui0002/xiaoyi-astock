@@ -278,17 +278,17 @@ class TencentQuoteVolumeUnitTests(unittest.TestCase):
             "fact_ref": "ref:market_kline_daily",
             "gap_fact_ref": "ref:market_history_gaps",
         }
-        with patch("units.u14_market_feed.today_str", return_value="2026-12-23"), \\
-             patch("units.u14_market_feed.facts.read_fact", return_value=None), \\
-             patch("units.u14_market_feed.sources.market_page", side_effect=[[row], []]), \\
-             patch("units.u14_market_feed.sources.market_count", return_value=1), \\
+        with patch("units.u14_market_feed.today_str", return_value="2026-12-23"), \
+             patch("units.u14_market_feed.facts.read_fact", return_value=None), \
+             patch("units.u14_market_feed.sources.market_page", side_effect=[[row], []]), \
+             patch("units.u14_market_feed.sources.market_count", return_value=1), \
              patch("units.u14_market_feed.sources.sina_quotes", return_value={
                  "sh000001": {
                      "price": 10.0, "prev_close": 9.0, "amount": 1000,
                      "source_timestamp": "2026-12-23T15:00:00+08:00",
                  }
-             }), \\
-             patch("units.u14_market_feed.sources.boards", return_value=[{"symbol": "BK1"}]), \\
+             }), \
+             patch("units.u14_market_feed.sources.boards", return_value=[{"symbol": "BK1"}]), \
              patch("units.u14_market_feed.facts.write_fact",
                    side_effect=lambda kind, payload, **kwargs: f"ref:{kind}"):
             return self.unit.analyze({"params": self.unit.params})
@@ -297,7 +297,7 @@ class TencentQuoteVolumeUnitTests(unittest.TestCase):
         self.assertIs(self.unit.params.get("enable_breadth_adapter"), False)
         self.assertIs(self.unit.params.get("enable_minute_history_adapter"), False)
         with patch.object(self.unit, "_collect_market_breadth",
-                          side_effect=AssertionError("breadth adapter must stay off")) as breadth, \\
+                          side_effect=AssertionError("breadth adapter must stay off")) as breadth, \
              patch.object(self.unit, "_collect_minute_history",
                           side_effect=AssertionError("minute adapter must stay off")) as minute:
             result = self._run_minimal_analyze()
@@ -313,7 +313,7 @@ class TencentQuoteVolumeUnitTests(unittest.TestCase):
             "enable_minute_history_adapter": 1,
         })
         with patch.object(self.unit, "_collect_market_breadth",
-                          side_effect=AssertionError("string true must not enable network")) as breadth, \\
+                          side_effect=AssertionError("string true must not enable network")) as breadth, \
              patch.object(self.unit, "_collect_minute_history",
                           side_effect=AssertionError("numeric one must not enable network")) as minute:
             result = self._run_minimal_analyze()
@@ -328,7 +328,7 @@ class TencentQuoteVolumeUnitTests(unittest.TestCase):
             "enable_minute_history_adapter": True,
         })
         with patch.object(self.unit, "_collect_market_breadth",
-                          return_value={"status": "ok", "fact_ref": "ref:market_breadth"}) as breadth, \\
+                          return_value={"status": "ok", "fact_ref": "ref:market_breadth"}) as breadth, \
              patch.object(self.unit, "_collect_minute_history",
                           return_value={"status": "ok", "fact_refs": {"sh600000": "ref:minute"}}) as minute:
             result = self._run_minimal_analyze()
