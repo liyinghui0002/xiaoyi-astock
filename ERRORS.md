@@ -332,7 +332,9 @@
 - **现象**：U01/U02盘中与U03日频出现JSONDecodeError并整单failed；同类空响应、HTML错误页或非JSON正文可能绕过单源/单股降级。
 - **根因**：core/httputil.py::fetch_json只直接执行json.loads，没有把JSON格式/解码异常归一为FetchError；业务单元按sources.FetchError处理单点失败，异常穿透到Unit外围。
 - **修复候选**：分支gpt/p0-json-fetch-isolation-20261224统一捕获JSON解析异常并转为FetchError，保留Content-Type、响应长度/短摘要诊断；数据源适配器对list/dict schema显式校验；新增回归测试覆盖空响应、HTML、非法JSON、var包装、schema不匹配及Content-Type诊断。
-- **验证状态**：代码写入候选分支后，须回读精确HEAD并以Actions Run/Job为准；本地未执行，PR CI尚未回执时标记PENDING，不得写成已修复上线。
+- **历史候选状态（2026-12-24记录）**：当时新分支尚未运行精确HEAD CI，故记录为PENDING；该状态已由后续合并回执取代。
+- **最终修复与验证（2026-12-25）**：PR #78已合并main，merge commit `57c056cda7832fe6fb3a9f54957cc0026d727194`；功能HEAD `3e75ccf90d8db7a9033fd8e1e96fe61716fa6824`，Run `51784810160` / Job `160092388989` SUCCESS，日志确认128 tests / OK。新增`tests/test_fetch_json_isolation.py`的8项解析/schema回归均实际执行通过。
+- **当前状态**：D1解析隔离代码缺陷已在main闭合；不再重复认领/实现。供应商长期可用性、实时网络稳定性和真实生产覆盖不由该CI证明。
 - **防复发**：所有数据源解析错误必须在适配层归一成FetchError；单元只处理业务级降级，不直接捕获JSON库异常。错误分类区分network/http/empty_response/json_parse/schema_mismatch/field_missing；坏数据不得触发无限重试。
 - **生产边界**：不通过测试分支触发真实生产选股/做T，不修改cron、Secret、阈值或通知外发。
 
