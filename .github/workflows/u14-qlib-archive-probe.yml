@@ -3,7 +3,7 @@ name: U14 Qlib full archive research probe
 on:
   push:
     branches:
-      - gpt/pre-layout-radar-u28-20261223
+      - gpt/u14-qlib-full-manifest-audit-20261226
     paths:
       - "scripts/validate_qlib_archive.py"
       - ".github/workflows/u14-qlib-archive-probe.yml"
@@ -14,7 +14,7 @@ permissions:
 jobs:
   qlib-archive-probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
