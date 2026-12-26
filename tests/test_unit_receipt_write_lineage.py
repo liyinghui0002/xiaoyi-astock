@@ -1,0 +1,64 @@
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from core import facts, pool
+from core.unit import UnitBase
+
+
+class _ReceiptProbe(UnitBase):
+    unit_id = "u_test_receipt_write_lineage"
+    name = "Receipt write lineage fixture"
+    expected_phases = None
+    uses_facts = ()
+
+    def analyze(self, ctx):
+        facts.write_fact(
+            "fixture_fact", {"payload": "private-test-only"},
+            quality={"status": "ok", "source": "fixture"},
+            source_timestamp="2026-12-26T09:00:00+08:00",
+            data_date="2026-12-26", mode=self.mode,
+        )
+        return {
+            "status": "success",
+            "boxes": {"recommend": [{
+                "symbol": "sh600000", "name": "fixture", "score": 80,
+                "reason": "test finding",
+            }]},
+            "coverage": {"rows": 1},
+            "publish": {"kind": "receipt-lineage-fixture"},
+        }
+
+
+class UnitReceiptWriteLineageTests(unittest.TestCase):
+    def test_unit_receipt_distinguishes_facts_events_and_public_outputs(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            unit_dir = root / "units" / _ReceiptProbe.unit_id
+            unit_dir.mkdir(parents=True)
+            pool_root = root / "shared_pool-test"
+            with patch("core.unit.unit_dir", return_value=unit_dir), \
+                 patch.object(facts, "POOL_TEST", pool_root), \
+                 patch.object(facts, "ensure_dirs", lambda: None), \
+                 patch.object(facts, "now_iso", return_value="2026-12-26T09:00:00+08:00"), \
+                 patch.object(facts, "today_str", return_value="2026-12-26"), \
+                 patch.object(pool, "POOL_TEST", pool_root), \
+                 patch.object(pool, "now_iso", return_value="2026-12-26T09:00:00+08:00"), \
+                 patch.object(pool, "today_str", return_value="2026-12-26"):
+                unit = _ReceiptProbe(mode="test")
+                try:
+                    receipt = unit.run()
+                finally:
+                    unit.close()
+            self.assertEqual(receipt["status"], "success")
+            self.assertEqual(receipt["facts_written_count"], 1)
+            self.assertEqual(len(receipt["facts_written"]), 1)
+            self.assertTrue(receipt["facts_written"][0]["fact_id"].startswith("fixture_fact:"))
+            self.assertEqual(receipt["events_written"], 4)
+            self.assertEqual(receipt["outputs_published"], 1)
+            self.assertTrue(receipt["published_to_pool"])
+
+
+if __name__ == "__main__":
+    unittest.main()

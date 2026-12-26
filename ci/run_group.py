@@ -548,7 +548,8 @@ def run_units(uids: list[str], mode: str, force: bool) -> list[dict]:
             r = {"unit_id": uid, "status": "failed", **_exception_fields(exc)}
         receipts.append({k: r.get(k) for k in
                          ("unit_id", "run_id", "status", "written", "coverage",
-                          "published_to_pool", "consumed_facts", "reason", "error",
+                          "published_to_pool", "outputs_published", "facts_written",
+                          "facts_written_count", "events_written", "consumed_facts", "reason", "error",
                           "error_type", "error_frame", "cleanup_error", "cleanup_error_type", "cleanup_error_frame")})
         print(f"[{now_iso()}] {uid}: {r.get('status')}", flush=True)
     return receipts
