@@ -75,6 +75,30 @@ class FactLineageTests(unittest.TestCase):
         self.assertEqual(time_only["source_timestamp"], "time_only")
         self.assertEqual(full["source_timestamp"], "2026-12-22T10:30:00+08:00")
 
+    def test_safe_ref_timestamp_requires_canonical_full_iso_datetime(self):
+        valid = (
+            "2026-12-26T12:00:00",
+            "2026-12-26 12:00:00.123456",
+            "2026-12-26T12:00:00Z",
+            "2026-12-26T12:00:00.123456+08:00",
+        )
+        invalid = (
+            "20261226",
+            "2026-W52-5",
+            "2026-12-26T12:00",
+            "20261226T120000",
+            "2026-12-26T12:00:00junk",
+            "2026-02-30T12:00:00",
+            "2026-12-26T25:00:00",
+            "2026-12-26T12:00:00.1234567+08:00",
+        )
+        for value in valid:
+            with self.subTest(valid=value):
+                self.assertEqual(facts._safe_ref_timestamp(value), value)
+        for value in invalid:
+            with self.subTest(invalid=value):
+                self.assertEqual(facts._safe_ref_timestamp(value), "UNKNOWN")
+
     def test_track_written_records_safe_fact_references_without_payload(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
