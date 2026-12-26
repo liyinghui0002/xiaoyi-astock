@@ -108,7 +108,7 @@ def _prelayout_observation_complete(summary: dict, today: str) -> bool:
     )
 
 
-def _unique_required_receipts(raw_receipts: Any, required_units: set[str]) -> dict[str, dict] | None:
+def _unique_required_receipts(raw_receipts, required_units: set[str]) -> dict[str, dict] | None:
     """Return exactly one receipt per required unit; duplicates stay ambiguous."""
     if not isinstance(raw_receipts, list):
         return None
