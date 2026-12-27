@@ -2,8 +2,8 @@
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
   "source_ref": "refs/heads/governance/branch-quarantine-and-document-authority-20261228",
-  "source_head_sha": "5361c6bd3bf2c4253da62594fa0eac6dcfd90522",
-  "errors_blob_sha": "a990ed6e3b705e0597a1f75b7d772c0ab5194cfd",
+  "source_head_sha": "90eaf0c1563df240b59b5c692696550ea3cd0343",
+  "errors_blob_sha": "1618cd2e8ca6d06efa04bcb10eb665ff171ed0a5",
   "inventory": {
     "heading_blocks": 73,
     "unique_error_ids": 55,
@@ -795,5 +795,5 @@
     "Some source/coverage/PIT entries have root_cause_status=unknown because missing evidence is the issue; do not upgrade by inference.",
     "This registry is a classification map, not an automatic cross-repository importer, runtime gate, or weekly report."
   ],
-  "source_note": "Candidate branch snapshot. source_head_sha identifies the commit that updated ERRORS.md; errors_blob_sha matches that exact file blob. After merge, refresh source_ref/source_head_sha to main with a follow-up commit."
+  "source_note": "Candidate branch snapshot. source_head_sha identifies the latest commit that updated ERRORS.md; errors_blob_sha matches that exact file blob. After merge, refresh source_ref/source_head_sha to main with a follow-up commit."
 }
