@@ -1,3 +1,5 @@
+import sqlite3
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -78,6 +80,24 @@ class UnitReceiptWriteLineageTests(unittest.TestCase):
             self.assertEqual(output_ref["rule_version"], "source-v1")
             self.assertEqual(len(output_ref["output_sha256"]), 64)
             self.assertNotIn("payload", output_ref)
+            # Verify the durable runs.detail receipt, not only the in-memory return value.
+            db = sqlite3.connect(unit_dir / "state.test.sqlite")
+            try:
+                detail_row = db.execute(
+                    "SELECT detail FROM runs WHERE run_id=?", (receipt["run_id"],)
+                ).fetchone()
+                self.assertIsNotNone(detail_row)
+                persisted_detail = json.loads(detail_row[0])
+                self.assertEqual(persisted_detail["consumed_output_refs"], receipt["consumed_output_refs"])
+                event_row = db.execute(
+                    "SELECT evidence_snapshot FROM events WHERE unit_id=? AND run_id=? AND box='runlog'",
+                    (_ReceiptProbe.unit_id, receipt["run_id"]),
+                ).fetchone()
+                self.assertIsNotNone(event_row)
+                persisted_event = json.loads(event_row[0])
+                self.assertEqual(persisted_event["consumed_output_refs"], receipt["consumed_output_refs"])
+            finally:
+                db.close()
 
 
     def test_u08_receipt_schema_is_not_extended_by_output_tracking(self):
@@ -104,6 +124,21 @@ class UnitReceiptWriteLineageTests(unittest.TestCase):
                     unit.close()
         self.assertEqual(receipt["status"], "success")
         self.assertNotIn("consumed_output_refs", receipt)
+        db = sqlite3.connect(unit_dir / "state.test.sqlite")
+        try:
+            detail_row = db.execute(
+                "SELECT detail FROM runs WHERE run_id=?", (receipt["run_id"],)
+            ).fetchone()
+            self.assertIsNotNone(detail_row)
+            self.assertNotIn("consumed_output_refs", json.loads(detail_row[0]))
+            event_row = db.execute(
+                "SELECT evidence_snapshot FROM events WHERE unit_id=? AND run_id=? AND box='runlog'",
+                ("u08_position_t", receipt["run_id"]),
+            ).fetchone()
+            self.assertIsNotNone(event_row)
+            self.assertNotIn("consumed_output_refs", json.loads(event_row[0]))
+        finally:
+            db.close()
 
 
 
