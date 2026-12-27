@@ -123,3 +123,51 @@
 
 ## 8. 安全边界
 不自动合并PR；不修改生产Cron/Secret/Runner权限/策略阈值；不启用真实通知；不访问U08私有持仓；不执行交易。只读审计、文档更新和隔离CI证据不能替代生产验收。
+
+
+## 9. 2026-12-27 10:10 +08｜后续原始Run复核与当前main状态校准
+
+本节追加，不覆盖前文08:10时点的历史状态。前文main 24ed8d55、PR #164 504 tests等均保留为当时证据，不再代表当前main。
+
+### 9.1 最新主线
+- PR #168历史fingerprint回填已合入；当前小艺main为 `5e7c518b9464ca661b50f5e9b52fa166c8d74299`，48/48历史E编号覆盖已进入main。
+- PR #171从0f9da旧main选择性移植#164的U01/U02/U04 fallback，HEAD `27c2a24f7ae4da4f872a08e1ee43e157edea2c30`，相对当前main ahead 1 / behind 1；旧HEAD Run `52040013133` / Job `160906291647` SUCCESS，504 tests / OK。刷新到5e7c后仍需重验。
+- PR #164旧分支相对当前main ahead 4 / behind 8，已有#171替代候选；未合并、未关闭，待#171刷新/Review后再决定superseded。
+- PR #166相对当前main ahead 5 / behind 2；旧HEAD 498 tests / OK，当前测试断言已精确。PR #167 ahead 9 / behind 2；旧HEAD双workflow 506 tests / OK。两者都需刷新基线并对新HEAD重验。
+- PR #169文档候选HEAD `0c6650ee1578717a561573581ec4be5822ad9865`，相对当前main ahead 8 / behind 1；包含分析、自我学习防复发和deployment文档cron修正，未合并。
+- `docs/deployment.md`中的watchdog cron说明已在PR #169分支改为 `7,27,47 * * * 1-5`；生产workflow与schedule_registry未改。
+
+### 9.2 指定失败Run逐项根因纠正
+- Run `52023601037` / Job `160853387740`：实际checkout `24ed8d55eb4daf684818823914f8f654d7fe1cf0`；扫描器added=16，SZSE连接重置被记录；随后 `git add data/calendar/announcement_watch.json`因忽略目录规则失败。
+- Run `51997485455` / Job `160769629702`：实际checkout `d810583ee42e29bfe7bc24710670941704ff9e7a`；扫描步骤出现 `ModuleNotFoundError: No module named 'core'`，持久化步骤skipped，没有执行git add。
+- 两次Run根因不同；原诊断若将它们统一描述为“S Z S E网络错误+git add失败”应予纠正。
+- PR #167的Run `52036904494` / Job `160896375675`与Run `52036904481` / Job `160896376010`均因同一个测试fixture缺少phase/trade_day而在`_finish()`触发KeyError；补齐fixture后的Run `52037200372`、`52037200376`在最终旧HEAD均506 tests / OK。该失败属于测试契约，不是已证实生产逻辑缺陷。
+
+### 9.3 本轮证据覆盖限制
+- 本轮直接读取指定Run的Job steps/原始日志、相关PR文件/patch、Issue #170和main...head compare；未重新分页全部195条Actions Run，未重新读取runtime-data新快照，未核实所有其他窗口/Agent heartbeat。
+- 因此本轮结论是重点Run/PR复核，不是全量Actions审计；runtime-data生产自然运行状态继续UNKNOWN。
+- 新增防复发规则必须在每轮任务由助手主动执行；本仓文档和记忆不是平台自动hook，未证明自动加载。
+
+
+## 10. PR #169当前精确HEAD CI回执（2026-12-27 10:11 +08）
+
+- 当前PR #169 HEAD：`8b4cfab95460061fa15e82e2cf85c3e4664fc245`；Run `52042623967` / Job `160914666525` SUCCESS。
+- 原始Job日志：`Ran 501 tests in 1.332s`，`OK`；manifest `units=28 errors=0 warnings=19`。这是该精确HEAD的完整仓库CI/沙箱证据，不是生产自然运行证明。
+- PR #169仍Open/未合并；相对当前main `5e7c518b9464ca661b50f5e9b52fa166c8d74299` ahead 12 / behind 1，mergeable=true。文档分支尚未同步main；合入前仍需Owner Review和基线刷新。
+- 本次CI通过不替代runtime-data新快照、自然schedule、周末global_collect业务回执或真实生产验证。
+
+
+## 10. PR #169最新精确HEAD回执（2026-12-27 10:12 +08）
+
+- 当前PR #169 HEAD `a2f1a573c16733ed46c36aeea41d3c9c6e49386b`；Run `52042854296` / Job `160915420538` SUCCESS，501 tests / OK，manifest 28 units / 0 errors / 19 warnings。
+- 该PR仍Open/未合并，当前main为 `5e7c518b9464ca661b50f5e9b52fa166c8d74299`，ahead 15 / behind 1。该回执不证明生产自然运行或runtime-data更新。
+
+
+
+## 2026-12-27 10:25 +08｜当前主线状态校准（PR169刷新候选）
+
+- 小艺main现为 `e4c4386d1572001129fe719a1cc78ca403334014`；PR #166公告监测隔离/精确持久化已合并，merge commit同为该SHA。旧HEAD Run `52036296067` / Job `160894417640`为498 tests / OK；仅证明合并前精确HEAD沙箱CI通过，生产自然schedule仍待观察。
+- PR #167组级幂等已合并，merge commit `af884cea6c672e47eb371fe3017109418b3f605e`。旧HEAD两条workflow均506 tests / OK；main回读三个变更文件Blob与审查HEAD一致。合并后push/natural schedule回执尚未返回。
+- PR #171旧父线已关闭并由当前主线替代PR #172承接。PR #172 HEAD `ff7c85ef486bef48d8d8534fd5499d8e17c4dfaa`，相对main 2 ahead / 0 behind；Run `52043777242` / Job `160918415331` SUCCESS，524 tests / OK，manifest 28 units / 0 errors / 19 warnings；PR事件Run `52043866430`当时queued，需以最终回执再决定合并。
+- PR #165/#168的fingerprint字典及48/48历史E编号映射已进入main；云仓侧ledger bridge schema已由云仓PR #171合入，但map自动导入/周报调度仍是独立任务。
+- runtime-data本轮未重新读取；生产自然运行、周末global_collect业务回执仍UNKNOWN。没有改生产Cron、Secret、Runner权限、策略阈值、真实通知或U08私有数据。

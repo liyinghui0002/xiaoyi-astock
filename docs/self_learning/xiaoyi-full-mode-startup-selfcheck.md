@@ -91,3 +91,8 @@
 4. 先功能级去重，再认领/并行；同一共享文件只有一个写入owner。
 5. 失败先区分Runner前置、SHA/checkout、fixture/契约、源码、外部数据源和生产运行层；最终修复在最终HEAD完整复测。
 6. 更新后回读权威规则、学习档案、AGENTS入口和PROGRESS状态；没有自动hook/后台执行器证据时不得宣称自动生效。
+7. 每个失败Run必须独立读取Job steps和原始日志，记录run_id/job_id/event/attempt、实际checkout SHA、失败步骤、后续步骤是否执行；不得只按workflow conclusion或同日失败合并根因。日志不可用或steps为空时标PRE_STEP/TESTS_NOT_RUN/UNKNOWN，不推断为代码错误。
+8. 每个PR以当前main重新compare；记录head/base SHA、ahead/behind、changed files、patch、Review threads和精确HEAD CI。behind>0或diverged时先刷新基线，再对新HEAD重跑完整相关CI；旧HEAD绿色只作历史证据。
+9. 执行Issue checkbox前回读当前PR文件/patch/测试；已实现项改为“已实现待新HEAD验证/待Review/待生产观察”，不得重复派发。PR body、Issue状态和当前文件不一致时以当前HEAD文件及实测证据为准，并更新任务卡。
+10. “全量”必须有来源列表、时间范围/时区、数量和分页耗尽证据；只读重点Run时称“重点Run复核”，不得复述为全量日志已查。
+11. 本轮补充案例见 `docs/self_learning/2026-12-27-assistant-execution-gap-and-prevention.md` 与 `docs/self_learning/2026-12-27-iteration-analysis-and-next-steps.md`（如仍在PR分支，必须标为候选，不能当作main已生效）。

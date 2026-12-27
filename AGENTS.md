@@ -132,3 +132,4 @@
 - 以上指纹字典是文档规则候选；只有后续接入ledger/周报生成器并完成精确HEAD测试后，才可称自动统计生效。
 
 - 修改`ERRORS.md`、`fingerprints.md`或`error-fingerprint-map.json`时，必须运行`python ci/validate_error_fingerprint_map.py`和`python -m unittest discover -s tests -p 'test_error_fingerprint_map.py'`；PR必须提供当前ERRORS Blob SHA、标题块/唯一E ID计数、map覆盖率和精确HEAD CI回执。CI失败或没有日志/steps时不得写成测试失败/通过，需标UNKNOWN并恢复。
+- 失败Run与PR复核必须按 `docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md` 第10节执行：逐Run读取Job steps/原始日志并绑定实际checkout SHA；每个PR相对当前main重新compare，基线落后时刷新后重验；Issue任务逐项回读当前PR文件，避免重复派发。
