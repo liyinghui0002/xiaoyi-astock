@@ -1475,3 +1475,11 @@
 - Artifact 实测：dates=3、dates_with_missing=0、missing_groups=0、duplicate_groups=4；2026-12-25 afterhours/close/daily/weekly 各 duplicate=2；2026-12-26、2026-12-27 global_collect ok（12-27 为 11:44 late 补跑）。
 - 经验回填：`client_channel_false_negative`（单通道 401/404 不代表无权限）已在 `docs/self_learning/fingerprints.md`；本轮改用 curl/授权通道读写成功，未把凭据写入仓库或日志。
 - **边界**：未改生产 Cron、Secret、Runner 权限、真实通知、策略阈值或 U08 私有数据。
+
+
+## 2026-12-27 12:12｜通道假阴性实证融合进手册与自我学习箱
+
+- 手册 `docs/ops-security.md`：3.5 状态码排查表新增“同一 Token 不同客户端结果矛盾 → 换授权通道复核（`client_channel_false_negative`）”；第五章新增 5.4，记录 12-27 实证（curl 200/201/200 vs 原通道 401/404、后缀回执文件名漏读、迟到补回执判读、小文件写入回读 SHA/Run/Job）。
+- 自我学习箱新增 `docs/self_learning/2026-12-27-client-channel-false-negative-and-receipt-lessons.md`：按“凭证层/数据层/时序层/上传层”归纳困难与解决办法，并给出 5 条防复发规则。
+- 验收回执：本轮写入均为 < 1 MB 文本，推送后回读远程 HEAD 与 CI Run/Job；凭证未写入任何仓库文件、日志或提交。
+- **边界**：单日单仓实证，不推广为平台保证；已暴露于聊天的完整凭证仍应撤销轮换。
