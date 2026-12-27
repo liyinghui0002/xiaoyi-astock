@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
-  "source_ref": "refs/heads/docs/post-pr232-mainline-receipt-20261228-r1",
-  "source_head_sha": "d07f25bf384ee6c3614f5e42dde884b6e714c284",
+  "source_ref": "refs/heads/main",
+  "source_head_sha": "0112aff185f58aff392a154d53f2d3d348922210",
   "errors_blob_sha": "ee6a63a7ff2102bf9f8a6960a0e116ca53d3e2a0",
   "inventory": {
     "heading_blocks": 72,
@@ -780,5 +780,5 @@
     "Some source/coverage/PIT entries have root_cause_status=unknown because missing evidence is the issue; do not upgrade by inference.",
     "This registry is a classification map, not an automatic cross-repository importer, runtime gate, or weekly report."
   ],
-  "source_note": "Post-PR232 current-main reconciliation candidate; source_head_sha identifies the commit that updated ERRORS.md and errors_blob_sha matches that exact file blob. After merge, refresh source_ref/source_head_sha to main with a follow-up commit."
+  "source_note": "Mainline binding after PR #233 merge: source_ref points to refs/heads/main; source_head_sha is the main commit that contains the exact ERRORS.md blob; errors_blob_sha matches that blob. The source commit remains in main history after subsequent metadata-only updates."
 }
