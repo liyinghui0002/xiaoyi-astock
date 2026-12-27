@@ -71,10 +71,15 @@ def _valid_date_or_unknown(value: Any) -> bool:
     return value == UNKNOWN or _valid_date(value)
 
 
-def _timestamp_day(value: str) -> date | None:
+def _timestamp_value(value: str) -> datetime | None:
     if value == UNKNOWN:
         return None
-    return datetime.fromisoformat(value.replace("Z", "+00:00")).date()
+    return datetime.fromisoformat(value.replace("Z", "+00:00"))
+
+
+def _timestamp_day(value: str) -> date | None:
+    timestamp = _timestamp_value(value)
+    return timestamp.date() if timestamp else None
 
 
 def _valid_timestamp(value: Any) -> bool:
@@ -136,8 +141,9 @@ def validate_lifecycle_event(raw: Any) -> dict[str, Any]:
         raise ValueError("effective_state_requires_effective_date")
 
     event_day = date.fromisoformat(event["event_date"]) if _valid_date(event["event_date"]) else None
-    public_day = _timestamp_day(event["first_public_at"])
-    collected_day = _timestamp_day(event["collected_at"])
+    public_time = _timestamp_value(event["first_public_at"])
+    collected_time = _timestamp_value(event["collected_at"])
+    public_day = public_time.date() if public_time else None
     effective_day = (
         date.fromisoformat(event["effective_date"])
         if _valid_date(event.get("effective_date")) else None
@@ -151,13 +157,13 @@ def validate_lifecycle_event(raw: Any) -> dict[str, Any]:
 
     discovered = event.get("system_discovered_at", UNKNOWN)
     consumed = event.get("system_consumed_at", UNKNOWN)
-    discovered_day = _timestamp_day(discovered) if _valid_timestamp(discovered) else None
-    consumed_day = _timestamp_day(consumed) if _valid_timestamp(consumed) else None
-    if public_day and discovered_day and discovered_day < public_day:
+    discovered_time = _timestamp_value(discovered) if _valid_timestamp(discovered) else None
+    consumed_time = _timestamp_value(consumed) if _valid_timestamp(consumed) else None
+    if public_time and discovered_time and discovered_time < public_time:
         raise ValueError("system_discovered_before_first_public")
-    if collected_day and discovered_day and discovered_day < collected_day:
+    if collected_time and discovered_time and discovered_time < collected_time:
         raise ValueError("system_discovered_before_collected_at")
-    if discovered_day and consumed_day and consumed_day < discovered_day:
+    if discovered_time and consumed_time and consumed_time < discovered_time:
         raise ValueError("system_consumed_before_system_discovered")
 
     if not _valid_source_url(event["source_url"]):
