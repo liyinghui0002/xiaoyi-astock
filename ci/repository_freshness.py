@@ -179,25 +179,25 @@ def _write_summary(result: dict[str, Any]) -> None:
     if not summary_path:
         return
     with open(summary_path, "a", encoding="utf-8") as summary:
-        summary.write("## Repository branch freshness\\n\\n")
-        summary.write(f"- Rule: `{result['rule_id']}`\\n")
-        summary.write(f"- Status: **{result['status']}**\\n")
+        summary.write("## Repository branch freshness\n\n")
+        summary.write(f"- Rule: `{result['rule_id']}`\n")
+        summary.write(f"- Status: **{result['status']}**\n")
         if result.get("scope") == "mainline_push_open_pr_inventory":
-            summary.write(f"- Open PRs checked: {result.get('checked_count', 0)}\\n")
-            summary.write(f"- Stale/unknown PRs: {result.get('stale_pr_count', 0)}\\n")
+            summary.write(f"- Open PRs checked: {result.get('checked_count', 0)}\n")
+            summary.write(f"- Stale/unknown PRs: {result.get('stale_pr_count', 0)}\n")
             for item in result.get("stale_prs", []):
                 summary.write(
                     f"- PR #{item.get('pr_number')}: base={item.get('base_ref')}, "
                     f"head={item.get('head_ref')}, base behind main={item.get('base_behind_main')}, "
-                    f"head behind base={item.get('head_behind_base')}, reasons={item.get('reasons')}\\n"
+                    f"head behind base={item.get('head_behind_base')}, reasons={item.get('reasons')}\n"
                 )
         else:
-            summary.write(f"- Main: `{result.get('main_sha', 'UNKNOWN')}`\\n")
-            summary.write(f"- Base: `{result.get('base_ref', 'UNKNOWN')}` / `{result.get('base_sha', 'UNKNOWN')}`\\n")
-            summary.write(f"- Head: `{result.get('head_ref', 'UNKNOWN')}` / `{result.get('head_sha', 'UNKNOWN')}`\\n")
-            summary.write(f"- Base behind main: `{result.get('base_behind_main', 'UNKNOWN')}`; head behind target: `{result.get('head_behind_base', 'UNKNOWN')}`\\n")
+            summary.write(f"- Main: `{result.get('main_sha', 'UNKNOWN')}`\n")
+            summary.write(f"- Base: `{result.get('base_ref', 'UNKNOWN')}` / `{result.get('base_sha', 'UNKNOWN')}`\n")
+            summary.write(f"- Head: `{result.get('head_ref', 'UNKNOWN')}` / `{result.get('head_sha', 'UNKNOWN')}`\n")
+            summary.write(f"- Base behind main: `{result.get('base_behind_main', 'UNKNOWN')}`; head behind target: `{result.get('head_behind_base', 'UNKNOWN')}`\n")
             for reason in result.get("reasons", []):
-                summary.write(f"- Finding: `{reason}`\\n")
+                summary.write(f"- Finding: `{reason}`\n")
 
 
 def main() -> int:
