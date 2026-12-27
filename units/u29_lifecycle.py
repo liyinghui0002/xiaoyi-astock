@@ -143,13 +143,13 @@ def validate_lifecycle_event(raw: Any) -> dict[str, Any]:
     event_day = date.fromisoformat(event["event_date"]) if _valid_date(event["event_date"]) else None
     public_time = _timestamp_value(event["first_public_at"])
     collected_time = _timestamp_value(event["collected_at"])
-    public_day = public_time.date() if public_time else None
     effective_day = (
         date.fromisoformat(event["effective_date"])
         if _valid_date(event.get("effective_date")) else None
     )
-    if event_day and public_day and event_day > public_day:
-        raise ValueError("event_date_after_first_public_at")
+    # event_date is the effective/action date, which can legitimately follow
+    # the announcement date (e.g. a delisting-risk removal announced one day
+    # before it becomes effective). Do not impose event_date <= first_public_at.
     if public_time and collected_time and public_time > collected_time:
         raise ValueError("first_public_at_after_collected_at")
     if event_day and effective_day and effective_day < event_day:
