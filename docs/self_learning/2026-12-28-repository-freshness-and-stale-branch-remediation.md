@@ -1,8 +1,19 @@
 # REPOSITORY_FRESHNESS_AND_STALE_BASE_001｜主干新鲜度与陈旧分支防复发
 
 日期：2026-12-28
-状态：PR #214、#217、#221均已合并；仓库事件触发＋每小时定时兜底已部署。对话on-message平台Hook不可用，转为助手同轮写入规范Issue/PR后触发GitHub事件。
+状态：PR #214、#217、#221、#224、#223、#228均已合并；仓库PR/main事件、每小时定时兜底及跨仓workflow_call入口已部署。公共仓跨仓调用已实测成功；中央私仓调用仍PRE_RUNNER失败、根因UNKNOWN。对话on-message平台Hook不可用，转为助手同轮写入规范Issue/PR后触发GitHub事件。
 
+## 最新状态回执（as_of 2026-12-27T22:48:29Z）
+
+- 当前main：`9ad73afef4bf9ee7986c77a8283b34188ada2205`。PR #220单元数量动态同步、PR #221主线新鲜度库存/小时兜底、PR #224跨仓workflow_call、PR #223错误档案/指纹/状态同步、PR #228 U29豆神教育摘帽后风险复发研究均已合入。
+- PR #228精确HEAD `40de2049c401826a19e52dc6e2c64c372ef5372e`：619 tests / OK、preflight14/14文件和49/49标记、manifest29/0/1、freshness0 behind；合并后main数据集8家公司/19事件，仍`research_only_not_pit_complete`，未知PIT时间不补造。
+- 公共跨仓烟测PR #91 Run `52182803200` / Job `161364005771` SUCCESS；调用小艺公开仓Reusable Workflow的7个步骤全部执行，PR事件freshness status=pass。该诊断PR已关闭未合并。
+- 中央私仓PR #181已合入，但其PR事件和main push调用在Runner步骤前失败（steps空、日志BlobNotFound）；同轮node-tests/active-task-index也无steps/log archive。公共调用成功说明通用Reusable Workflow跨仓机制可用，中央私仓执行环境/额度/仓库策略仍UNKNOWN；不能仅凭现象断言额度耗尽，未改权限或账单设置。
+- main push库存Run `52183545132` / Job `161366404535` SUCCESS，运行时检查25个开放PR、25个陈旧；随后旧PR #213/#222已被#228替代并关闭，分支未删除。PR #227当前旧HEAD落后5，PR #226旧文档候选落后18，均不得沿用旧CI。
+- 每小时UTC第17分钟schedule已进入main，但首个自然schedule tick尚未取得Run回执；PR/main push事件成功不能替代schedule自然触发证明。
+- 本次GitHub Contents API隔离分支写入和Blob回读已验证；这只证明文件Contents API写入，不证明仓库About/Description元数据可写。About仍27，metadata写动作当前未提供。
+
+历史起点基线`789eb36c76825ef16285969f04f6bb41a33e6122`仅用于解释最初根因，不是当前main；任何后续行动必须重新读取实时main和PR。
 ## 复发问题与根因
 
 历史流程已有 `RUN_PR_EVIDENCE_RECONCILIATION_001`，要求PR相对本轮main比较ahead/behind；但小艺启动preflight只检查本地文档标记，明确不联网、不检查远端PR/分支。PR workflow也没有对所有PR执行轻量分支新鲜度检查。于是“规则已写”被误当成“每次实际执行”，旧分支和旧base SHA仍可能被当作当前状态。
