@@ -160,5 +160,21 @@ class RepositoryFreshnessTests(unittest.TestCase):
         self.assertEqual(result["head_source_ref"], "refs/pull/7/head")
 
 
+    def test_freshness_workflow_has_hourly_fallback_and_manual_trigger(self):
+        workflow = (
+            Path(__file__).resolve().parents[1]
+            / ".github"
+            / "workflows"
+            / "pr-branch-freshness.yml"
+        ).read_text(encoding="utf-8")
+        self.assertIn("schedule:", workflow)
+        self.assertIn("cron: '17 * * * *'", workflow)
+        self.assertIn("workflow_dispatch:", workflow)
+        self.assertIn("pull_request:", workflow)
+        self.assertIn("push:", workflow)
+        self.assertIn("pull-requests: read", workflow)
+        self.assertNotIn("pull-requests: write", workflow)
+
+
 if __name__ == "__main__":
     unittest.main()
