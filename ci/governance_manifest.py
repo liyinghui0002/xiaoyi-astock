@@ -61,6 +61,45 @@ def _snapshot_constants(snapshot_text: str) -> dict[str, Any]:
     return found
 
 
+def _progress_unit_rows(progress_text: str) -> dict[int, str]:
+    """Read the unit_id column by header name; responsibility columns may be added."""
+    lines = progress_text.splitlines()
+    header_index = None
+    unit_id_index = None
+    for index, line in enumerate(lines):
+        if not line.lstrip().startswith("|"):
+            continue
+        cells = [cell.strip().strip(chr(96)) for cell in line.strip().strip("|").split("|")]
+        if "unit_id" in cells:
+            header_index = index
+            unit_id_index = cells.index("unit_id")
+            break
+
+    rows: dict[int, str] = {}
+    if header_index is not None and unit_id_index is not None:
+        for line in lines[header_index + 1:]:
+            if not line.lstrip().startswith("|"):
+                if rows:
+                    break
+                continue
+            cells = [cell.strip().strip(chr(96)) for cell in line.strip().strip("|").split("|")]
+            if not cells:
+                continue
+            match = re.fullmatch(r"U(\d{2})", cells[0])
+            if match and unit_id_index < len(cells):
+                rows[int(match.group(1))] = cells[unit_id_index]
+        return rows
+
+    # Legacy fragments without a header remain supported by the old two-column form.
+    return {
+        int(number): unit_id.strip()
+        for number, unit_id in re.findall(
+            r"^\|\s*U(\d{2})\s*\|\s*([^|]+)\|",
+            progress_text, re.MULTILINE,
+        )
+    }
+
+
 def audit_consistency(
     *,
     registry_ids: set[str],
@@ -137,13 +176,7 @@ def audit_consistency(
     if not watchdog_crons or not any(cron in workflow_set for cron in watchdog_crons):
         add("WATCHDOG_SCHEDULE_NOT_REGISTERED", "error", "No watchdog cron is shared by SCHEDULE_MAP and workflow.")
 
-    progress_rows = {
-        int(number): unit_id.strip()
-        for number, unit_id in re.findall(
-            r"^\|\s*U(\d{2})\s*\|\s*([^|]+)\|",
-            progress_text, re.MULTILINE,
-        )
-    }
+    progress_rows = _progress_unit_rows(progress_text)
     planned_by_number = {}
     for planned_id in planned_ids or set():
         match = re.match(r"u(\d+)_", planned_id)
