@@ -769,3 +769,11 @@
 - **修复**：main commit `13c509fc4667d3a8e82decdd403822749aaf328f`将过滤器改为精确文件名；专用审计Run已成功触发。该Run的业务结果`ready_for_t1=false`是运行时发现，不是workflow失败。
 - **防复发**：新增回归测试`tests/test_u28_independent_schedule.py::U28IndependentScheduleTests::test_runtime_audit_trigger_path_filter_matches_actual_filename`；每次修改paths过滤器时，必须校验真实路径存在、glob命中，并核验触发后的run_id/head_sha。
 - **验证状态**：workflow触发已验证；本次新增回归测试已在PR精确HEAD `1b8e677c26587bd3b86b0edfb39750e50b069764`通过Run `52046835399` / Job `160928331780`，536 tests / OK。不得把运行时T1未就绪误报为代码测试失败。
+
+## E-157｜跨轮上下文脱敏导致写回凭证不可重构（2026-12-27）
+- **指纹**：`context_redacted_credential_unavailable`（关联`client_channel_false_negative`）。
+- **事实**：12-27 13:0x 轮曾以用户分段 PAT（93字符）完成 PR #183 全部写回；13:2x 起同路径连续 `Authentication failed` / 401，shell 侧 `${GH_PAT}` 长度仅 11（占位串）。按 E1–E5 分层排查（变量长度检查；remote URL 残留、`.git-credentials`、SSH、env、workspace 日志、姊妹仓与仓库文档逐项核对）确认凭证本身不可用，非通道假阴性。
+- **根因**：会话上下文跨轮重渲染会把用户消息中的完整凭证替换为脱敏显示形式（如 `github…nkgk`，保留首尾）；模型生成时只能使用当前可见文本，而 GitHub PAT 字符集不含省略号，无法重构。首轮拼接的完整凭证仅当轮有效。
+- **修复**：用户 13:45 轮重发完整 PAT 后，同轮一次性完成 push → PR #184 → CI 回执 → squash 合并 → PROGRESS 同步（Run `52064659498` / main 首跑 `52064803126`，远端 main 回读一致）。降级路径已实证：`git format-patch` 导出 + 匿名只读监控。
+- **防复发**：写回任务在凭证完整可见的当轮一次性完成，不留跨轮 push 尾巴；断点续作发现凭证仅剩脱敏形式时，直接走 patch 导出或重新索取，不做拼接猜测、不从掩码猜值、不回显凭证。
+- **验证状态**：恢复后写回已验证（PR #184 squash `39ee4408`、PROGRESS 同步 `0c38b07e`、CI 双回执 SUCCESS）。流程性规则暂无代码回归测试（regression_test=pending，候选补测：凭证占位串检测 helper）。
