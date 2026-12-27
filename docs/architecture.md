@@ -23,7 +23,9 @@
 
 ## 2. 硬性契约
 
-1. **单元独立性**：单元可单独运行；失败不影响他人；无中央调度；registry 仅用于命令行定位。
+- **最短协作路径**：公共事实只走`core.facts`，单元公开摘要只走`core.pool`；消费者只读，禁止写回其他单元的业务决定。缺失/过期事实只影响本单元对应证据质量和局部降级，不阻塞其他单元。
+
+1. **单元独立性**：单元可单独运行、独立评分与发布；失败不影响他人。schedule registry只编排运行阶段/执行顺序，不拥有业务评分、否决或推荐权；不设置中央业务门禁。registry.py仅用于命令行定位。
 2. **池契约**（core/pool.py）：
    - `publish(unit_id, payload)` → `outputs/<uid>/latest.json` + `events.jsonl`（追加式）；
    - 任何单元/复盘/展示只允许 `read_output()/read_all_outputs()` 读取，禁止写别人的 outputs；
