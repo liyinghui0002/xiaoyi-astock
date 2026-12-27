@@ -174,8 +174,8 @@ def process_entry(entry: dict, api, now: datetime) -> str:
             return "hold_review"
 
         open_prs = api.list_open_prs()
-        if referenced_by_open_pr(branch, open_prs):
-            append_event(entry, "eligible", "An open PR still uses this branch as head or base.", now)
+        if referenced_by_open_pr(branch, open_prs) or referenced_by_open_pr(archive_ref, open_prs):
+            append_event(entry, "eligible", "An open PR still uses the source or quarantine ref as head or base.", now)
             return "waiting_for_dependency"
 
         branch_data = api.get_branch(branch)
@@ -202,7 +202,8 @@ def process_entry(entry: dict, api, now: datetime) -> str:
             append_event(entry, "hold_review", "Quarantine ref could not be verified at the exact reviewed SHA.", now)
             return "hold_review"
 
-        if referenced_by_open_pr(branch, api.list_open_prs()):
+        latest_open_prs = api.list_open_prs()
+        if referenced_by_open_pr(branch, latest_open_prs) or referenced_by_open_pr(archive_ref, latest_open_prs):
             append_event(entry, "eligible", "A new open PR dependency appeared during quarantine.", now)
             return "waiting_for_dependency"
         latest_branch = api.get_branch(branch)
@@ -255,7 +256,8 @@ def process_entry(entry: dict, api, now: datetime) -> str:
 
         cutoff = max(quarantined_at, parse_time(entry.get("last_used_at")) or quarantined_at)
         newer_runs = [
-            run for run in api.list_runs(archive_ref)
+            run for ref_name in (branch, archive_ref)
+            for run in api.list_runs(ref_name)
             if (parse_time(run.get("created_at")) or cutoff) > cutoff
         ]
         if newer_runs:
@@ -270,7 +272,8 @@ def process_entry(entry: dict, api, now: datetime) -> str:
             append_event(entry, "quarantined", "No use detected; 50-day retention period has not elapsed.", now)
             return "retained"
 
-        if api.get_branch(branch) is not None or referenced_by_open_pr(branch, api.list_open_prs()):
+        final_open_prs = api.list_open_prs()
+        if api.get_branch(branch) is not None or referenced_by_open_pr(branch, final_open_prs) or referenced_by_open_pr(archive_ref, final_open_prs):
             entry["status"] = "hold_used"
             entry["last_used_at"] = iso_time(now)
             append_event(entry, "hold_used", "A source ref or PR dependency reappeared at final check.", now)
