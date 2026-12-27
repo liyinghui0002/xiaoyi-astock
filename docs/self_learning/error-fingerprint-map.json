@@ -2,11 +2,11 @@
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
   "source_ref": "refs/heads/main",
-  "source_head_sha": "0f9da6ea39b252ec0fca95bf5d5c8eed6d86e893",
-  "errors_blob_sha": "baba091a8ee5724cdce4c4ae72deacd258b61e5a",
+  "source_head_sha": "6e5c0637320db646bcb344a44fa20e344c80a83f",
+  "errors_blob_sha": "bf4cc52f64366459bee3cebc4712d58e58103e2a",
   "inventory": {
-    "heading_blocks": 61,
-    "unique_error_ids": 48,
+    "heading_blocks": 62,
+    "unique_error_ids": 49,
     "duplicate_heading_ids": {
       "E-37": 2,
       "E-38": 2,
@@ -20,7 +20,7 @@
       "E-110": 2,
       "E-114": 2
     },
-    "as_of": "2026-12-27T01:38:23.694Z"
+    "as_of": "2026-12-27T02:49:57.438Z"
   },
   "entries": [
     {
@@ -588,7 +588,12 @@
       ],
       "root_cause_status": "confirmed",
       "regression_test": "U28 read-only runtime audit predicates",
-      "regression_test_status": "test_exists_runtime_readiness_false"
+      "regression_test_status": "test_exists_runtime_readiness_false",
+      "observation_count": 2,
+      "last_seen_at": "2026-12-27T02:46:04Z",
+      "last_observation_run_id": "52046288865",
+      "last_runtime_data_commit": "4cd9959a5e4c1a4c6d66809bec077967a97122bd",
+      "last_artifact_id": "17950541489"
     },
     {
       "error_id": "E-152",
@@ -638,10 +643,31 @@
       "head_sha": "953f373633729ea9b42d203c539a4c8f5b27c788",
       "fact_date": "2026-12-27",
       "resolved_at": "2026-12-27T01:20:11Z"
+    },
+    {
+      "error_id": "E-156",
+      "fingerprint": "workflow_path_filter_mismatch",
+      "related_fingerprints": [
+        "schedule_entrypoint_drift",
+        "receipt_semantics"
+      ],
+      "root_cause_status": "confirmed",
+      "regression_test": "tests/test_u28_independent_schedule.py::U28IndependentScheduleTests::test_runtime_audit_trigger_path_filter_matches_actual_filename",
+      "regression_test_status": "pending_exact_head_ci",
+      "first_seen_at": "2026-12-27T02:45:00Z",
+      "last_seen_at": "2026-12-27T02:46:04Z",
+      "recurrence_count": 1,
+      "observation_count": 1,
+      "failed_run_ids": [],
+      "run_id": "52046288865",
+      "job_id": "160926564828",
+      "head_sha": "13c509fc4667d3a8e82decdd403822749aaf328f",
+      "fact_date": "2026-12-25",
+      "resolved_at": "2026-12-27T02:46:04Z"
     }
   ],
   "limitations": [
-    "All 48 unique E identifiers in the current ERRORS.md snapshot are mapped to a primary fingerprint; duplicate heading blocks remain supplements, not extra events.",
+    "All 49 unique E identifiers in the current ERRORS.md snapshot are mapped to a primary fingerprint; duplicate heading blocks remain supplements, not extra events.",
     "For historical E-37 through E-147, recurrence_count is intentionally null unless an exact incident count is evidenced; observation_count counts distinct cited run IDs only and is not recurrence count.",
     "Historical dates are recorded as date-only from headings; no time-of-day or timezone is inferred.",
     "Historical test references/receipts are not equivalent to a fresh test on current main; regression_test_status explicitly retains that limitation.",
