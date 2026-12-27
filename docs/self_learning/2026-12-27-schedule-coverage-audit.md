@@ -50,3 +50,9 @@
 - 用本审计结果驱动“周度自学习报告”：新增 E、复发 top、未闭合清单、schedule_missed/duplicate 统计。
 - G2/G3 摘要与 STATUS 单一来源可复用本工具的 `expected_groups` 口径，避免两套“预期”定义。
 - 生产边界不变：未改 cron、Secret、Runner 权限、真实通知、策略阈值或 U08 私有数据。
+
+## 闭环回执（2026-12-27 12:05）
+
+- PR #180 合并：main `3cec4afb888aba4db443a3a64bb2819cb12e654f`；PR 精确 HEAD `63bec70474a5f6f91ae0d420e6da17bcf969a6cf`，CI `unit-tests` SUCCESS，549 tests。
+- 合并后自动运行：Run `52054251198` / Job `160952207098` SUCCESS；Artifact `17953093226` 实测 `dates_with_missing=0`、`duplicate_groups=4`，12-27 global_collect 判 ok（late 补跑）。
+- 通道教训：单一客户端通道 401/404 不等于无权限（fingerprint `client_channel_false_negative`）；改用授权通道后读写均成功。凭据不写入仓库/日志/文档。

@@ -1466,3 +1466,12 @@
 - 回执文件名允许后缀（`ci_<group>_<date>_<time>_<suffix>.json`）；否则 12-27 真实补跑回执会被正则漏读。
 - 自动运行：workflow 在 main push 精确路径触发，只读拉取 runtime-data 并上传 `schedule-coverage-audit.json/.md` artifact；路径过滤器使用精确文件名（遵循 E-156）。
 - **边界**：未改生产 Cron、Secret、Runner 权限、真实通知、策略阈值或 U08 私有数据；审计只证明持久化回执有无，不单独证明平台触发。
+
+
+## 2026-12-27 12:05｜调度覆盖审计已合入 main 并完成自动回执
+
+- PR #180 已合并，main HEAD `3cec4afb888aba4db443a3a64bb2819cb12e654f`（squash）；PR 精确 HEAD `63bec70474a5f6f91ae0d420e6da17bcf969a6cf`，CI `unit-tests` SUCCESS（549 tests）。
+- 合并后 main push 自动触发 `schedule-coverage-audit`：Run `52054251198` / Job `160952207098` SUCCESS，Artifact `17953093226`。
+- Artifact 实测：dates=3、dates_with_missing=0、missing_groups=0、duplicate_groups=4；2026-12-25 afterhours/close/daily/weekly 各 duplicate=2；2026-12-26、2026-12-27 global_collect ok（12-27 为 11:44 late 补跑）。
+- 经验回填：`client_channel_false_negative`（单通道 401/404 不代表无权限）已在 `docs/self_learning/fingerprints.md`；本轮改用 curl/授权通道读写成功，未把凭据写入仓库或日志。
+- **边界**：未改生产 Cron、Secret、Runner 权限、真实通知、策略阈值或 U08 私有数据。
