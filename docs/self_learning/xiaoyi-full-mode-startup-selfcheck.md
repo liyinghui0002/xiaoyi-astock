@@ -108,3 +108,11 @@
 - 测试：`python -m unittest tests.test_xiaoyi_full_mode_preflight -v`（或由仓库全量unittest发现）
 - CI：`.github/workflows/test-pre-layout.yml`先执行CLI，再执行全量单测。
 - 只有最终精确HEAD的CLI、单测和Job日志均回读成功，才标记“调用入口已验证”；这仍不等于生产自然运行。
+
+
+## 12. 当前调用入口的合并与验证记录（2026-12-27）
+
+- `XIAOYI_FULL_MODE_PREFLIGHT_001`已通过PR #176合入main `7bb81f5761437f34154cb35393774dd1c4b1423b`。
+- 精确PR HEAD `10739c097ad5df0af0919d9139b16d27dc31504e`的Run `52044400030` / Job `160920466749` SUCCESS；CLI status=pass，required files/markers全部满足，expected_pr_head_sha与PR HEAD一致；528 tests / OK；manifest 28/0/19。
+- 以后在有本地checkout/Python的环境中，助手必须实际运行CLI并保存输出；若环境无checkout，明确标记未本地运行，使用GitHub工具核验，不得将CI日志说成本地执行。
+- 该CLI不是平台自动Hook，不访问GitHub/runtime-data，也不验证生产自然运行；远端/生产证据仍须独立查询。
