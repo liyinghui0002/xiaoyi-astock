@@ -27,11 +27,9 @@ jobs:
       - name: Verify the triggering PR base and head
         if: github.event_name == 'pull_request'
         run: python ci/repository_freshness.py --root . --event-path "$GITHUB_EVENT_PATH"
-      - name: List every open PR after main advances
-        if: github.event_name == 'push'
+      - name: List every open PR for inventory audit
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" --jq '.[]' > "$RUNNER_TEMP/open-prs.jsonl"
-      - name: Audit open PRs against the new main
-        if: github.event_name == 'push'
+      - name: Audit open PRs against the current main
         run: python ci/repository_freshness.py --root . --open-prs-jsonl "$RUNNER_TEMP/open-prs.jsonl"
