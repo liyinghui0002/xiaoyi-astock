@@ -160,3 +160,11 @@
 - 原PR #169的文档候选相对新main diverged 18 ahead / 4 behind，故本PR分支从当前main重新创建并选择性转移分析/学习内容，避免旧父线整体合并。
 - 本PR另新增 `XIAOYI_FULL_MODE_PREFLIGHT_001` 本地CLI及自动化测试，并接入现有只读CI workflow。CLI只验证本地治理入口，不查询GitHub、不读取runtime-data、不证明生产自然运行。
 - 当前本PR仍是候选；最终HEAD需执行CLI、全量单测并回读Job日志，未合并前不宣称main已接入。
+
+
+## 13. 2026-12-27 10:30 +08｜调用入口已合并并完成精确HEAD验收
+
+- 当前main为`7bb81f5761437f34154cb35393774dd1c4b1423b`；PR #176已合并。旧PR #169关闭未合并，相关分析/学习内容已由#176基于最新main转移。
+- 规则ID：`RUN_PR_EVIDENCE_RECONCILIATION_001`、`XIAOYI_FULL_MODE_PREFLIGHT_001`。规则进入AGENTS和启动自检；CLI为`python ci/xiaoyi_full_mode_preflight.py --root .`；测试为`tests/test_xiaoyi_full_mode_preflight.py`；现有只读CI在全量单测前调用CLI。
+- PR #176精确HEAD`10739c097ad5df0af0919d9139b16d27dc31504e`，Run`52044400030`/Job`160920466749`SUCCESS：CLI status=pass、无缺失文件/规则标记、expected_pr_head_sha匹配；528 tests / OK；manifest 28/0/19。
+- 这证明仓库调用入口已合并且CI已验证，不代表ChatGPT平台自动Hook已部署，也不代表生产自然运行。无本地checkout时，助手必须说明CLI未本地运行，并用远端工具轨迹核验。
