@@ -1,0 +1,43 @@
+# 文档权威索引与防陈旧引用规则
+
+规则ID：DOCUMENT_AUTHORITY_AND_FRESHNESS_001
+
+本文件规定“哪个资料回答哪个问题”。历史文档可以保留，但不得因仍在仓库、旧分支或聊天摘要中可见，就被当作当前事实。
+
+## 当前事实的权威来源
+
+| 要回答的问题 | 权威来源 | 不得替代它的资料 |
+|---|---|---|
+| 当前main、开放PR、分支HEAD、ahead/behind、PR是否合并 | GitHub实时API：当前main commit、PR元数据、compare、branch refs | PROGRESS旧快照、聊天摘要、旧PR描述 |
+| 当前业务目标和单元职责 | main的docs/blueprint.md；单元实现清单以main的registry.py的UNITS为准 | README中的历史单元数量、旧蓝图分支 |
+| 当前进度和待办 | main的PROGRESS.md顶部最新快照，必须核对as_of与source_main_sha；再用GitHub实时状态复核 | PROGRESS中“历史快照”段、旧分支中的PROGRESS |
+| 当前工作流触发与执行语义 | main的.github/workflows/*.yml、ci/run_group.py及对应最新Run/Job/steps | 旧部署说明、旧workflow分支、仅有cron文本的截图 |
+| 当前缺陷状态 | main的ERRORS.md、error-fingerprint-map.json及精确HEAD测试/Run | 旧PR中的错误状态、未刷新的指纹快照 |
+| 历史案例与研究过程 | docs/self_learning/中的案例正文；必须区分历史事实、推断和待验证项 | 旧分支的PROGRESS片段或未核实的聊天转述 |
+| 哪些旧分支可隔离/删除 | docs/branch-quarantine-manifest.json + 本轮GitHub分支/PR依赖回读 | “behind很多”“PR很旧”或分支名看起来像临时分支 |
+
+## 文档状态标记
+
+- CURRENT_SNAPSHOT：必须带as_of和source_main_sha；每次续接仍须回读GitHub，不因标记存在而自动视为最新。
+- HISTORICAL_ONLY：只说明某个历史时点发生过什么，不代表当前main、当前PR、当前运行或当前权限。
+- SUPERSEDED：已被main上的明确路径/提交替代；需列出替代路径和证据。
+- QUARANTINED：原分支已移入archive/quarantine命名空间，50天观察期内保留。
+- HOLD_USED：隔离后发现新PR引用、分支重建、SHA变化或workflow使用；停止自动删除，转人工复核。
+
+任何文档若使用“当前/最新/实时/已完成”等状态性措辞，必须注明as_of、main SHA或具体Run/Job；否则应改为历史描述，不能作为当前状态依据。
+
+## 旧分支处置流程
+
+1. 逐项审计：读取PR body、changed files、完整patch、分支SHA、当前main对应文件Blob/语义、开放PR head/base依赖、分支保护状态及相关workflow调用。
+2. 证明完整替代：必须证明所有有价值的独有内容已进入main或明确不再需要；仅文件同名、PR落后或代码路径相似不构成证明。
+3. 先处理PR：仅在完整替代且无活动依赖后关闭重复/过时PR；未合并的研究价值必须先迁移并回读。
+4. 显式登记：在branch-quarantine-manifest.json写入精确expected_sha、source_pr、reviewed_main_sha、替代位置、内容迁移证明和依赖检查结果。未列入manifest的分支永远不会被自动删除。
+5. 隔离50天：自动化先创建并回读archive/quarantine/<unique-ref>，确认SHA一致后才删除原分支ref；manifest记录quarantined_at。
+6. 监测使用：隔离期内若出现原分支重建、archive SHA变化、开放PR引用或archive workflow运行，转HOLD_USED，不自动删除。
+7. 期满删除：50天内未检测到使用且最终再次检查无依赖、SHA不变，才删除archive ref并回读确认；任何未知/权限错误都保留，不推断已删除。
+
+自动清理只读取显式allowlist，不扫描“所有陈旧分支后批量删除”。branch quarantine workflow是GitHub仓库内的定时执行器，不是ChatGPT平台消息Hook；每次对话仍需由助手主动读取本索引和实时GitHub状态。
+
+## 本轮审计边界
+
+首批仅登记五条已逐项核实的分支：PR #32、#226、#229、#231、#232。其余开放/历史分支未因陈旧而自动加入名单。PR #24/#25、#39/#54/#57、#29、#38、#111、#145/#146等仍有未完全替代的独有实现或研究内容，当前保留。
