@@ -36,6 +36,7 @@ REQUIRED_MARKERS = {
         "ROUTE_NOT_AVAILABLE_IN_CURRENT_TOOLSET",
         "HISTORICAL_ROUTE_NOT_RECONSTRUCTED",
         "TARGET_CAPABILITY_UNAVAILABLE",
+        "NOTIFICATION_ROUTE_LAYER_DIAGNOSIS_001",
     ),
     "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md": (
         "XIAOYI_FULL_MODE_PREFLIGHT_001",
