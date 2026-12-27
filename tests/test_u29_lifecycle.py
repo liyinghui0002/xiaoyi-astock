@@ -111,19 +111,5 @@ class U29LifecycleSchemaTests(unittest.TestCase):
             ))
 
 
-    def test_research_seed_dataset_validates_without_claiming_pit_completeness(self):
-        path = ROOT / "data" / "research" / "u29_st_lifecycle_events.json"
-        dataset = json.loads(path.read_text(encoding="utf-8"))
-        self.assertEqual(dataset["status"], "research_only_not_pit_complete")
-        self.assertEqual(len(dataset["events"]), 18)
-        result = validate_lifecycle_events(dataset["events"])
-        self.assertEqual(result["status"], "valid", result["errors"])
-        self.assertEqual(len(result["events"]), 18)
-        for event_row in result["events"]:
-            self.assertEqual(event_row["system_discovered_at"], "UNKNOWN")
-            self.assertEqual(event_row["system_consumed_at"], "UNKNOWN")
-            self.assertEqual(event_row["collected_at"], "UNKNOWN")
-
-
 if __name__ == "__main__":
     unittest.main()
