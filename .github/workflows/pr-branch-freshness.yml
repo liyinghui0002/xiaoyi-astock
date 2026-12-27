@@ -6,6 +6,10 @@ on:
   push:
     branches:
       - main
+  # Periodic safety net: catches stale stacked bases even if an event-triggered run was missed.
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -27,7 +31,7 @@ jobs:
       - name: Verify the triggering PR base and head
         if: github.event_name == 'pull_request'
         run: python ci/repository_freshness.py --root . --event-path "$GITHUB_EVENT_PATH"
-      - name: List every open PR for inventory audit
+      - name: List every open PR for inventory audit (main push and scheduled sweep)
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" --jq '.[]' > "$RUNNER_TEMP/open-prs.jsonl"
