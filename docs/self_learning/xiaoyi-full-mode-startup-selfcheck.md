@@ -154,7 +154,7 @@
 **本规则调用入口：** 本启动自检 + `AGENTS.md` + `ci/xiaoyi_full_mode_preflight.py` 必需标记 + 对应负向回归测试。若本地仓库与Python可用，启动时运行 `python ci/xiaoyi_full_mode_preflight.py --root .`；否则明确标记CLI未执行并按可用远端读取路径核验，不得虚报。
 
 
-## SANDBOX_PASS_MERGE_WITHOUT_PROD_DATA_001｜沙箱通过即合并，真实数据不阻断
+## SANDBOX_PASS_MERGE_WITHOUT_PROD_DATA_001｜沙箱通过进入合并准备，真实数据不阻断
 
 - 最终精确HEAD沙箱CI通过、PR可合并且无阻断Review时，代码/文档/测试PR可标记为merge-ready并进入合并准备；不得等待真实行情、自然生产回执或手机送达才完成代码验收/审查准备。实际合并仍必须满足`EXPLICIT_MERGE_AUTHORIZATION_REQUIRED_001`，不得把merge-ready当成授权。
 - 合并不等于生产验收；合并后预约自然运行和下一交易日真实数据回执。生产Cron/Secret/权限/通知启用/策略阈值/U08仍单独授权。未经用户明确合并授权或预先批准的仓库自动合并策略，不执行合并。
