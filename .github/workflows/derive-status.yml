@@ -1,0 +1,69 @@
+name: G2G3 derived STATUS (read-only)
+
+# Central-regulation observation only: derives the single-source STATUS snapshot
+# from persisted runtime-data receipts (rule G2G3_STATUS_DERIVE_001). It never
+# gates unit execution, never writes runtime-data and never pushes anywhere;
+# progress documents must reference the generated artifact, not hand-written tables.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "ci/derive_status.py"
+      - "tests/test_derive_status.py"
+      - "ci/schedule_coverage_audit.py"
+      - "ci/schedule_registry.py"
+      - ".github/workflows/derive-status.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "ci/derive_status.py"
+      - "tests/test_derive_status.py"
+      - "ci/schedule_coverage_audit.py"
+      - "ci/schedule_registry.py"
+      - ".github/workflows/derive-status.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: derive-status
+  cancel-in-progress: false
+
+jobs:
+  derive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Test derive status
+        run: python -m unittest discover -s tests -p "test_derive_status.py"
+      - name: Fetch runtime-data read-only
+        run: git fetch --no-tags --depth=1 origin runtime-data:refs/remotes/origin/runtime-data
+      - name: Stage persisted receipts
+        run: |
+          mkdir -p "$RUNNER_TEMP/runtime-logs"
+          git archive refs/remotes/origin/runtime-data data/logs | tar -x -C "$RUNNER_TEMP/runtime-logs"
+      - name: Derive single-source STATUS
+        run: |
+          python ci/derive_status.py \
+            --logs-dir "$RUNNER_TEMP/runtime-logs/data/logs" \
+            --json > derived-status.json
+          python ci/derive_status.py \
+            --logs-dir "$RUNNER_TEMP/runtime-logs/data/logs" > derived-status.md
+      - name: Upload read-only derived STATUS artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: derived-status-${{ github.run_id }}
+          path: |
+            derived-status.json
+            derived-status.md
+          retention-days: 14
+          if-no-files-found: warn
