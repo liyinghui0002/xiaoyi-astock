@@ -1385,3 +1385,5 @@
 - 当前候选：小艺PR #161文档同步、PR #164选择性回退；云仓PR #161全局学习规则、PR #162任务板同步。
 - 仍未知：完整GPT聊天原文全量访问；云仓active-task-index自动刷新及自然D1/Worker运行；U08以外真实生产运行与真实市场数据质量。
 - 安全边界不变：不自动合并；不改生产Cron/Secret/Runner权限/策略阈值；不启用真实通知；不读取U08私有数据；不交易。
+
+- 本次详细学习档案：docs/self_learning/2026-12-27-cross-system-log-reconciliation-and-recurrence-audit.md（与本节同一审计范围；聊天全文访问限制、重复错误根因和可机械预防项见该档案）。
