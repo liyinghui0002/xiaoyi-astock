@@ -220,3 +220,14 @@
 - 调用入口：AGENTS.md接手规则、本文件启动自检、现有ci/xiaoyi_full_mode_preflight.py必需标记检查及缺失即失败回归测试。该preflight检查规则接线，不会自动替代助手的任务拆分/实际续进；平台没有自动Hook时，启动/续接由对话触发并按清单执行。
 
 核心执行契约：局部故障只阻塞直接依赖任务；报告生成、业务调度、通知外发分别验收；继续所有无依赖任务。
+
+
+## UNIT_REGISTRY_SINGLE_SOURCE_SYNC_001｜新增单元时统一登记与同步
+
+- **唯一数量来源**：`registry.py` 中的 `UNITS` 是当前已实现单元的唯一计数来源；不得在代码、README、进度表或仓库简介中另行维护一个独立的手工总数。当前计划描述 `PLANNED` 是元数据，不是第二份实现清单。
+- **新增/改名/退役单元时**，同一变更必须核对并同步：`registry.py`、`PLANNED`、`ci/run_group.GROUPS`、`SCHEDULE_MAP`及workflow（仅在该单元确有对应运行周期/触发需求时）、`ci/snapshot.py`相关隔离白名单、`PROGRESS.md`、`docs/blueprint.md`和单元细化蓝图。不得为了凑齐数量给新单元强行分配调度；调度仍按单元职责独立确定。
+- **双向完整性**：既检查已注册单元是否缺少计划/进度/蓝图/组归属，也检查文档是否残留已退役或改名的旧单元；编号重复、别名不一致均须修复。
+- **自动核验入口**：每次改动上述任一文件，运行 `python ci/governance_manifest.py --check`；PR必须由 `.github/workflows/test-pre-layout.yml`中的manifest审计步骤执行。该步骤不得设置`continue-on-error`。错误会阻止该代码/文档PR通过一致性检查，但不会阻止main中任何现有业务单元运行。
+- **数量展示**：报告和manifest中的总数必须从`len(UNITS)`动态派生。README/仓库About等长期展示文案优先不写易变的固定数量，改为指向动态manifest/目录；不得靠每次新增单元后人工记得改多个数字来维持一致。
+- **边界**：本规则是登记/文档一致性检查，不是中央业务门禁，不创建新调度器，不自动替新单元决定业务周期、评分、上下游依赖或生产开关。生产调度、Secret、通知、交易和U08私有数据保护仍按原规则。
+- **本轮调用口**：`registry.py` + `ci/governance_manifest.py --check` + `.github/workflows/test-pre-layout.yml` required PR audit + `tests/test_governance_manifest.py`正反测试；本规则另由全模式启动自检和preflight标记检查识别。
