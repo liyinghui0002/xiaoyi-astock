@@ -54,7 +54,7 @@ python3 -m cli recover u05_ecosystem
 
 ## 状态
 
-建设进度见 `PROGRESS.md`（实时更新）。已知问题与治理规则见 `ERRORS.md`。
+建设进度见 `PROGRESS.md`（每轮必须核对as_of与main SHA并回读GitHub实时状态）。已知问题与治理规则见 `ERRORS.md`。文档权威与旧分支处置见 `docs/DOCUMENT_AUTHORITY_INDEX.md`；隔离候选只以`docs/branch-quarantine-manifest.json`显式登记为准。
 - 历史闭市/缺数据逐单元静态复核矩阵：`docs/self_learning/2026-12-25-closed-market-28-unit-matrix.md`（2026-12-25当时的28条registry快照；仅作历史审计记录，不代表当前单元总数；U08仅审查公共排除规则，动态全量闭市测试当时仍待执行）。
 
 ### 2026-12-25 当前整合状态（按GitHub回读）
