@@ -11,6 +11,18 @@
 - **时效边界**：本节是带as_of的历史快照，不是动态状态。任何新一轮行动必须重新读取main、所有相关PR base/head、compare、CI和合并状态；本节SHA/behind数字不得跨轮直接当成当前值。
 
 ---
+## 2026-12-28｜实时主线与U29研究续接快照（as_of 2026-12-27T22:32:17Z）
+
+- **xiaoyi-astock main**：`cb918610578b0cf909b4a228990d8b40b10983f0`。该主线已包含PR #220与PR #221。
+- **PR #220**：单元数量单一来源同步修复已合入，merge `01c1a4b5a30bd4f4664efe060075f2f46ee90d1d`；registry为唯一数量源，活动文档不再写死数量，CI manifest动态输出。
+- **PR #221**：小时级新鲜度兜底已合入，merge/main `cb918610578b0cf909b4a228990d8b40b10983f0`；候选HEAD `172934dbed17bc0e8acd9d740bff1a08923e1898`的PR freshness与U28 research CI均SUCCESS；合并后只读库存Run `52181666511` / Job `161360359513` SUCCESS，23个开放PR中23个陈旧。小时schedule代码已合入，但首次自然schedule触发尚未取得回执。
+- **陈旧PR**：PR #213旧候选HEAD `c79d9962d2a1a4bb848fdee036cc92579d5da5c7`为6 ahead / 66 behind；PR #211旧候选HEAD `7f6656610c8172c766382312fd1e53166c629a1f`为6 ahead / 74 behind。两者不直接沿用旧绿灯，不批量rebase/merge/删除。
+- **U29续接**：PR #213的18条既有事件逐字段与当前main核对一致；main在旧base之后没有改动U29数据JSON、casebook和既有测试。其独有的豆神教育摘帽后再实施ST事件、8案2026前三季度未经审计财务横向表及测试，已选择性移植到基于当前main的新PR #222；18条旧事件未变，新增1条后共19条，仍为`research_only_not_pit_complete`。系统发现/消费/采集时间无证据仍保持UNKNOWN。
+- **PR #222**：https://github.com/liyinghui0002/xiaoyi-astock/pull/222；分支`research/u29-doushen-reimposed-st-20261228-r2`，基于main `cb918610...`。本次PROGRESS同步将更新其精确HEAD；最终CI待回执，不使用旧PR #213的599 tests作为新HEAD测试结果。
+- **仓库About/Description**：仍显示27；这是独立仓库元数据写入问题，不影响README/架构/进度文档已改为registry动态数量口径。当前连接器没有metadata PATCH动作，未宣称已更新。
+- **安全边界**：本轮只处理U29研究数据、casebook、测试和进度文档；不改生产状态机、评分/阈值、cron/Secret/通知、交易逻辑或U08私有数据。
+
+---
 ## 历史快照｜实时仓库状态快照（as_of e9fe3e4；已由顶部8984170快照替代）
 
 - 快照时间：2026-12-27T22:08:02Z；主仓：liyinghui0002/xiaoyi-astock。
@@ -353,7 +365,7 @@
 | U26 | 复盘与自我学习 | u26_learning | 自我学习与案例知识 | ✅ v2基座完成；U29已纳入研究来源；多AI候选待安全边界补齐 | U26沿用现有历史输出入口收集U29 watch/pending；3/5/10/20/60交易日评估保持不变；120/240日长周期尚未扩展；PR #39/#57的多AI比较能力尚未移植，公开runtime-data中的自由文本/DLP/身份认证未满足安全条件；正式cases.jsonl跨workflow生产恢复仍待验 |
 | U27 | 展示与交付 | u27_display | 推荐展示与用户通知 | ✅ 简报分区及default-off outbox/worker已合入 | PR #159；fresh/stale/unknown分区；真实外发继续default-off，未启用真实发送，不改通知权限/Secret |
 | U28 | 策略与机会发现 | u28_pre_layout | 低位反复异动与资金预布局观察 | 🧪 独立研究观察（自动入口已启用；U29只读上下文已合入） | PR #37已合并；U29→U28只读风险旁注由PR #192合入（568 tests / OK）；跨单元正常运行输出消费追溯由PR #201候选增加（584 tests / OK，未合并）；只附来源/日期/新鲜度/原因，不改变U28分数、watch/candidate/recommend晋级或扫描范围；daily U29 10:15→prelayout U28 10:25已有同日顺序、未新增cron；生产自然运行与跨workflow SQLite回读仍待验收 |
-| U29 | 公司/产业情报与风险证据 | u29_early_risk | 上市公司异常经营与重大风险早期观察 | ✅ 首期PR #187、接入PR #192、生命周期schema PR #196、案例PR #193、事件底稿PR #198已合入；PR #203研究数据Schema回归通过（584 tests / OK，未合并）；PR #204补充8案官方公告时间线交叉核验（文档候选，未合并） | 复用U10/U12/U13公开摘要与U14 market_all；U29→U26沿用既有案例账本；U29→U28只读上下文已接入；8案/18事件仍为research-only；PR #203验证18条均通过纯Schema且系统发现/消费/采集时间仍UNKNOWN；本轮补强豆神、汉马、天沃、新宁、中利、聆达、中装、银江官方公告时间线，仍非完整PIT案例；风险警示法律状态、企业整改履约、经营质量三轴尚未进入运行时；完整PIT案例、财务/债务/诉讼结构化历史指标及生产自然回执仍待验证 |
+| U29 | 公司/产业情报与风险证据 | u29_early_risk | 上市公司异常经营与重大风险早期观察 | ✅ 首期PR #187、接入PR #192、生命周期schema PR #196、案例PR #193、事件底稿PR #198、研究数据Schema PR #203、8案官方时间线PR #204、聆达来源日期PR #207均已合入；PR #222为当前main上的摘帽后风险复发与Q3质量快照候选 | 复用U10/U12/U13公开摘要与U14 market_all；U29→U26沿用既有案例账本；U29→U28只读上下文已接入；研究池当前8家公司/19事件，状态`research_only_not_pit_complete`；新增豆神教育2024完整摘帽后于2026-05-06重新实施其他风险警示事件，风险范围仅为other；8案2026前三季度未经审计营收、归母、扣非、经营现金流同截面横向跟踪，区分债务重组等非经常性收益；system_discovered_at/system_consumed_at/collected_at仍UNKNOWN；生命周期工具仍为纯Schema校验，运行时未调用、未消费研究事件JSON；法院/交易所完整原始审核链、整改履约、摘帽后3/5/10/20/60/120/240交易日行情资金跟踪、research-only消费入口及生产自然回执仍待验证 |
 
 ## 四、v2 相比 v1（repo/astock）的关键修复
 
