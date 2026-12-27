@@ -555,8 +555,8 @@ class WatchdogGroupReceiptTests(unittest.TestCase):
                     "key": "weekly|2026-12-25|normal", "decision": "first_attempt"
                 },
             }
-            with patch.object(run_group, "ROOT", root), \\
-                 patch.object(run_group, "now_sh", return_value=datetime(2026, 12, 25, 15, 40)), \\
+            with patch.object(run_group, "ROOT", root), \
+                 patch.object(run_group, "now_sh", return_value=datetime(2026, 12, 25, 15, 40)), \
                  patch.dict("os.environ", {"GITHUB_RUN_ID": "4004"}):
                 receipt_path = run_group._begin_group_run(summary)
                 started = json.loads(receipt_path.read_text(encoding="utf-8"))
