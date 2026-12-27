@@ -98,6 +98,15 @@ def evaluate(root: Path, event: dict[str, Any], main_ref: str = "main") -> dict[
         head_sha = _git(root, "rev-parse", "refs/remotes/freshness/head").stdout.strip()
         result.update({"main_sha": main_sha, "base_sha": base_sha, "head_sha": head_sha})
 
+        # A PR can advance while a workflow is queued. Never report a newer ref
+        # as proof that the older event checkout was verified.
+        event_base_sha = base.get("sha")
+        event_head_sha = head.get("sha")
+        if event_base_sha and event_base_sha != base_sha:
+            result["reasons"].append("target_base_advanced_since_workflow_event")
+        if event_head_sha and event_head_sha != head_sha:
+            result["reasons"].append("pull_request_head_advanced_since_workflow_event")
+
         if base_ref == main_ref:
             base_behind_main = 0
             base_is_current = True
