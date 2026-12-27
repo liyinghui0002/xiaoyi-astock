@@ -9,6 +9,141 @@
       "detected_at": "2026-12-27T10:42:11+08:00",
       "review_status": "pending_review",
       "effect": "not_applied_to_calendar"
+    },
+    {
+      "exchange": "SSE",
+      "title": "关于上海证券交易所2027年部分节假日休市安排的通知",
+      "url": "https://www.sse.com.cn/disclosure/announcement/general/c/c_20261223_10841920.shtml",
+      "notice_key": "https://www.sse.com.cn/disclosure/announcement/general/c/c_20261223_10841920.shtml",
+      "detected_at": "2026-12-27T17:43:04+08:00",
+      "review_status": "pending_review",
+      "effect": "not_applied_to_calendar"
+    },
+    {
+      "exchange": "SSE",
+      "title": "关于2026年中秋节、国庆节休市安排的公告",
+      "url": "https://www.sse.com.cn/disclosure/announcement/general/c/c_20260915_10832273.shtml",
+      "notice_key": "https://www.sse.com.cn/disclosure/announcement/general/c/c_20260915_10832273.shtml",
+      "detected_at": "2026-12-27T17:43:04+08:00",
+      "review_status": "pending_review",
+      "effect": "not_applied_to_calendar"
+    },
+    {
+      "exchange": "SSE",
+      "title": "关于2026年端午节休市安排的公告",
+      "url": "https://www.sse.com.cn/disclosure/announcement/general/c/c_20260611_10821419.shtml",
+      "notice_key": "https://www.sse.com.cn/disclosure/announcement/general/c/c_20260611_10821419.shtml",
+      "detected_at": "2026-12-27T17:43:04+08:00",
+      "review_status": "pending_review",
+      "effect": "not_applied_to_calendar"
+    },
+    {
+      "exchange": "SSE",
+      "title": "关于2026年劳动节休市安排的公告",
+      "url": "https://www.sse.com.cn/disclosure/announcement/general/c/c_20260423_10816345.shtml",
+      "notice_key": "https://www.sse.com.cn/disclosure/announcement/general/c/c_20260423_10816345.shtml",
+      "detected_at": "2026-12-27T17:43:04+08:00",
+      "review_status": "pending_review",
+      "effect": "not_applied_to_calendar"
+    },
+    {
+      "exchange": "SSE",
+      "title": "关于2026年清明节休市安排的公告",
+      "url": "https://www.sse.com.cn/disclosure/announcement/general/c/c_20260331_10813622.shtml",
+      "notice_key": "https://www.sse.com.cn/disclosure/announcement/general/c/c_20260331_10813622.shtml",
+      "detected_at": "2026-12-27T17:43:04+08:00",
+      "review_status": "pending_review",
+      "effect": "not_applied_to_calendar"
+    },
+    {
+      "exchange": "SSE",
+      "title": "关于2026年春节休市安排的公告",
+      "url": "https://www.sse.com.cn/disclosure/announcement/general/c/c_20260205_10808618.shtml",
+      "notice_key": "https://www.sse.com.cn/disclosure/announcement/general/c/c_20260205_10808618.shtml",
+      "detected_at": "2026-12-27T17:43:04+08:00",
+      "review_status": "pending_review",
+      "effect": "not_applied_to_calendar"
+    },
+    {
+      "exchange": "SSE",
+      "title": "关于上海证券交易所2026年部分节假日休市安排的通知",
+      "url": "https://www.sse.com.cn/disclosure/announcement/general/c/c_20251222_10802507.shtml",
+      "notice_key": "https://www.sse.com.cn/disclosure/announcement/general/c/c_20251222_10802507.shtml",
+      "detected_at": "2026-12-27T17:43:04+08:00",
+      "review_status": "pending_review",
+      "effect": "not_applied_to_calendar"
+    },
+    {
+      "exchange": "SSE",
+      "title": "关于2025年国庆节、中秋节休市安排的公告",
+      "url": "https://www.sse.com.cn/disclosure/announcement/general/c/c_20250925_10792976.shtml",
+      "notice_key": "https://www.sse.com.cn/disclosure/announcement/general/c/c_20250925_10792976.shtml",
+      "detected_at": "2026-12-27T17:43:04+08:00",
+      "review_status": "pending_review",
+      "effect": "not_applied_to_calendar"
+    },
+    {
+      "exchange": "SSE",
+      "title": "关于2025年端午节休市安排的公告",
+      "url": "https://www.sse.com.cn/disclosure/announcement/general/c/c_20250522_10779724.shtml",
+      "notice_key": "https://www.sse.com.cn/disclosure/announcement/general/c/c_20250522_10779724.shtml",
+      "detected_at": "2026-12-27T17:43:04+08:00",
+      "review_status": "pending_review",
+      "effect": "not_applied_to_calendar"
+    },
+    {
+      "exchange": "SSE",
+      "title": "关于2025年劳动节休市安排的公告",
+      "url": "https://www.sse.com.cn/disclosure/announcement/general/c/c_20250424_10777645.shtml",
+      "notice_key": "https://www.sse.com.cn/disclosure/announcement/general/c/c_20250424_10777645.shtml",
+      "detected_at": "2026-12-27T17:43:04+08:00",
+      "review_status": "pending_review",
+      "effect": "not_applied_to_calendar"
+    },
+    {
+      "exchange": "SSE",
+      "title": "关于2025年清明节休市安排的公告",
+      "url": "https://www.sse.com.cn/disclosure/announcement/general/c/c_20250327_10776462.shtml",
+      "notice_key": "https://www.sse.com.cn/disclosure/announcement/general/c/c_20250327_10776462.shtml",
+      "detected_at": "2026-12-27T17:43:04+08:00",
+      "review_status": "pending_review",
+      "effect": "not_applied_to_calendar"
+    },
+    {
+      "exchange": "SSE",
+      "title": "关于2025年春节休市安排的公告",
+      "url": "https://www.sse.com.cn/disclosure/announcement/general/c/c_20250123_10770570.shtml",
+      "notice_key": "https://www.sse.com.cn/disclosure/announcement/general/c/c_20250123_10770570.shtml",
+      "detected_at": "2026-12-27T17:43:04+08:00",
+      "review_status": "pending_review",
+      "effect": "not_applied_to_calendar"
+    },
+    {
+      "exchange": "SSE",
+      "title": "关于上海证券交易所2025年部分节假日休市安排的通知",
+      "url": "https://www.sse.com.cn/disclosure/announcement/general/c/c_20241223_10767108.shtml",
+      "notice_key": "https://www.sse.com.cn/disclosure/announcement/general/c/c_20241223_10767108.shtml",
+      "detected_at": "2026-12-27T17:43:04+08:00",
+      "review_status": "pending_review",
+      "effect": "not_applied_to_calendar"
+    },
+    {
+      "exchange": "SSE",
+      "title": "关于2024年国庆节休市安排的公告",
+      "url": "https://www.sse.com.cn/disclosure/announcement/general/c/c_20240919_10762012.shtml",
+      "notice_key": "https://www.sse.com.cn/disclosure/announcement/general/c/c_20240919_10762012.shtml",
+      "detected_at": "2026-12-27T17:43:04+08:00",
+      "review_status": "pending_review",
+      "effect": "not_applied_to_calendar"
+    },
+    {
+      "exchange": "SSE",
+      "title": "关于2024年中秋节休市安排的公告",
+      "url": "https://www.sse.com.cn/disclosure/announcement/general/c/c_20240905_10761311.shtml",
+      "notice_key": "https://www.sse.com.cn/disclosure/announcement/general/c/c_20240905_10761311.shtml",
+      "detected_at": "2026-12-27T17:43:04+08:00",
+      "review_status": "pending_review",
+      "effect": "not_applied_to_calendar"
     }
   ],
   "note": "Official exchange announcement candidates only. pending_review items are not applied to the trading calendar; no notification is sent."
