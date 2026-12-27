@@ -568,6 +568,7 @@ class WatchdogGroupReceiptTests(unittest.TestCase):
             summary = {
                 "group": "weekly", "mode": "normal",
                 "started_at": "2026-12-25T15:40:00+08:00",
+                "phase": "closed", "trade_day": "2026-12-25",
                 "receipts": [], "idempotency": {
                     "key": "weekly|2026-12-25|normal", "decision": "first_attempt"
                 },
