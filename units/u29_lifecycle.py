@@ -77,11 +77,6 @@ def _timestamp_value(value: str) -> datetime | None:
     return datetime.fromisoformat(value.replace("Z", "+00:00"))
 
 
-def _timestamp_day(value: str) -> date | None:
-    timestamp = _timestamp_value(value)
-    return timestamp.date() if timestamp else None
-
-
 def _valid_timestamp(value: Any) -> bool:
     if not isinstance(value, str) or not value.strip():
         return False
