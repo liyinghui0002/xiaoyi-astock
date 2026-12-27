@@ -1,7 +1,7 @@
 # REPOSITORY_FRESHNESS_AND_STALE_BASE_001｜主干新鲜度与陈旧分支防复发
 
 日期：2026-12-28
-状态：PR #214已合并；本次发现并补强“主干推进后旧PR未重检”的第二层，PR #216候选CI待验证。
+状态：PR #214已合并；本次发现并补强“主干推进后旧PR未重检”的第二层，PR #217候选CI通过，尚未合并。
 
 ## 复发问题与根因
 
@@ -58,3 +58,10 @@ PR #214合并后，main从789eb36c76825ef16285969f04f6bb41a33e6122推进到e9fe3
 因此在同一workflow增加push-main库存审计：main每次推进时通过只读GitHub API读取所有开放PR，逐个核验其目标base和head。审计发现陈旧PR时在Actions summary列出PR号、base/head和behind计数，但返回成功以保护main和其他业务继续运行；对应PR在下一次head更新/编辑/重开时由PR专属检查给出失败结果。该审计不自动修改任何分支。
 
 新增回归：mainline audit逐个报告fresh/stale PR，并验证陈旧发现不会改变主干push结果；preflight负向测试验证main push库存审计调用口缺失时失败。
+
+## PR #217实际开放PR库存回执
+
+- Run 52178619086 / Job 161350475075 SUCCESS；PR #217自身base/head新鲜度通过；同一Job执行开放PR库存审计，读取25个开放PR，发现23个陈旧、2个新鲜。新鲜PR为#216（unit-registry同步替代分支）与#217；陈旧清单包括#213（19 commits behind）、#211（30）、#146/#145（109）、#111（341）、#39/#57/#54（旧U26蓝图堆栈862）及多条2026-12-22堆叠父线（905）。完整PR编号和原因以该Run Actions summary/log为准。
+- Run 52178619030 / Job 161350474856 SUCCESS：609 tests / OK，preflight missing_rule_markers=[]，manifest 29 units / 0 errors / 1 warning，artifact 18003710707。
+- Run 52178619027 / Job 161350474898 SUCCESS：53 fingerprint entries / 53 unique E IDs / 68 heading blocks。
+- 本轮首次候选HEAD测试曾发现两个实际缺陷：preflight未将新inventory marker接入selfcheck required markers；E-160补充标题使heading_blocks从67变为68且duplicate E-160计数漏更新。两项均已修复并在当前HEAD重新验证。旧失败Run保留，不抹除。
