@@ -869,7 +869,7 @@
 - **修复**：PR #231已合并，main `75074e62b3e78451544595e0ec05c8abed4a1e5e`。仅修改`ci/repository_freshness.py`与`tests/test_repository_freshness.py`；当前远端refs/ancestry决定pass/fail，事件base SHA差异保留为`event_base_sha_stale`诊断字段，不再单独判fail；head事件SHA变化仍fail，当前head未包含当前base仍fail。
 - **正反回归**：旧event base SHA但当前head已包含当前base→PASS；旧event base SHA且当前head未包含当前base→FAIL；原head在workflow event后推进的负例继续保留。
 - **验证**：PR #231 HEAD `7df530d532b1f353ede93b302cd983e6a4d97008`；freshness Run `52184156039` / Job `161368383225` SUCCESS，base_behind_main=0、head_behind_base=0、reasons=[]、status=pass；全量测试Run `52184156066` / Job `161368383175` SUCCESS，621 tests / OK，manifest 29 units / 0 errors / 1 warning，artifact `18005089326`；已合并并回读main。
-- **剩余事项**：PR #227仍是独立的exact-checker-pinning候选，当前HEAD `5ba09bbd6dd05c8fc92c93334bd1b2bde0010d19`相对最新main `b9acf2e...`为6 ahead / 12 behind；旧HEAD freshness/621 tests绿灯已过期；需在最新main上重建/重验后再判断，不复用旧HEAD测试。E-161修复已进入main，不等于PR #227已验收。
+- **剩余事项**：PR #227仍是独立的exact-checker-pinning候选，当前HEAD `8af05390c452fd69a9a9b757be68ae3a6034e14c`相对最新main `b9acf2e...`为6 ahead / 12 behind；旧HEAD freshness/621 tests绿灯已过期；需非force刷新/重验，不复用旧HEAD测试。E-161修复已进入main，不等于PR #227已验收。
 
 
 ## E-162｜旧分支与旧文档缺少替代证明/隔离生命周期，可能被误当作当前事实（2026-12-28）
