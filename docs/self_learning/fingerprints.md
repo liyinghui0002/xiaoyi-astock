@@ -93,3 +93,4 @@
 当前main快照共62个E标题块、49个唯一E编号；machine-readable map已为48个唯一编号提供primary fingerprint。历史E-37至E-147的精确复发次数没有充分证据时保持null；observation_count只统计原文明确列出的不同Run ID，不等于复发次数。source日期只记录到日时不补造时区/时分秒。完整映射以`error-fingerprint-map.json`为准。
 
 新增类别：`tool_capability_mismatch`、`data_source_contract_unverified`、`scheduler_platform_delivery_loss`、`state_mode_isolation_violation`、`runtime_state_persistence_gap`、`event_ordering_assumption`。这些类别用于区分工具能力、数据契约、平台调度、状态隔离、运行持久化和事件排序问题，避免全部挤入外源故障或回执语义。
+| `context_redacted_credential_unavailable` | 会话上下文跨轮重渲染将完整凭证替换为脱敏显示形式，断点续作时凭证不可重构。 | 分段凭证只在完整可见当轮使用；跨轮重新获取或走 patch 导出降级；不从掩码猜值。 |
