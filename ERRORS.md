@@ -747,3 +747,14 @@
 - **恢复**：将指标拆分为价格形态异常、停牌量额缺失、停牌量额非零。精确Run `51960625911` / Job `160652821445`显示四个历史日截面停牌价格形态异常0、量额缺失14–17、非零量额0；Run `52011613378` / Job `160815250564`复核2024-07-16停牌17行，OHLC均等于preclose、量额空字符串17、非零0。
 - **防复发**：保留原始值类型；显式数值0才可记0，空字符串/None必须记UNKNOWN；状态、价格、量额分别验收，不把一个字段推断成另一个字段。
 - **状态**：研究探针修正并通过沙箱CI；仅四个历史日截面和样本验证。BaoStock底层数据授权、source_available_at及系统PIT仍UNKNOWN；不接生产、不公开分发原始数据。
+
+
+## E-155｜组级幂等回执测试夹具缺少必需时间上下文（2026-12-27）
+
+- **现象**：PR #167旧HEAD `83ee5d11dc21e9f1c737c45a9555390b30eec8c1`的两条PR Run `52036904494`与`52036904481`均在`test_running_receipt_is_updated_in_place_with_terminal_result`失败；`_finish()`写GitHub Step Summary时触发`KeyError: 'phase'`。
+- **根因**：测试fixture只构造了group/mode/started_at/receipts/idempotency，漏掉`phase`与`trade_day`；而`_finish()`按生产summary契约读取这两个必需字段。生产normal、closed-market skip、duplicate-skip及watchdog路径均从`market_context()`填充这两个字段，因此不是生产幂等逻辑缺陷，而是测试fixture不符合调用契约。
+- **恢复**：PR #167仅在该测试fixture补入`phase='closed'`与`trade_day='2026-12-25'`；未放宽`_finish()`、未改生产调度/业务逻辑。修复HEAD `953f373633729ea9b42d203c539a4c8f5b27c788`，测试Blob `f7d1c80d0a8ebdd78bd308cc3a4d7cfbe6b15c4f`。
+- **验证**：Run `52037200376` / Job `160897336532`与Run `52037200372` / Job `160897336271`均为PR事件且head_sha精确绑定`953f3736...`，均SUCCESS、506 tests / OK；前者manifest 28 units、0 errors、19 warnings，artifact `17946627641`。
+- **防复发**：测试共享finalizer/receipt writer时，fixture必须满足真实生产summary schema；新增字段前核对所有调用路径；不得为通过不完整fixture而给生产字段随意增加默认值。测试需同时验证running receipt原路径被原位更新、workflow_run_id保留和终态落盘。
+- **指纹**：`missing_import_or_fixture`（关联`assertion_contract_mismatch`）。两个失败Run是同一fixture缺陷的重复观察，按一个错误事件计数。
+- **状态边界**：当前精确HEAD公共Runner沙箱验收通过；PR仍Draft/Open、未合并；生产调度、跨workflow持久化及真实同键重复触发尚未验证。
