@@ -4,7 +4,7 @@
 - **新规则**：SYSTEM_LIVENESS_NONBLOCKING_001明确核查不是审批；局部故障只阻塞直接依赖；报告、业务运行/调度、通知外发、设备送达分层推进；有局部阻塞时必须实际推进无依赖工作。
 - **接线**：更新AGENTS、全模式启动自检、既有preflight必需标记与负向回归测试；新增学习档案。沿用现有test-pre-layout workflow，未新增workflow/cron/门禁。
 - **自动化边界**：preflight/CI验证规则接线，不是ChatGPT逐消息自动Hook；每次“测试/继续/推进”仍须由对话触发并实际执行启动检查和续进协议。不能宣称平台自动运行。
-- **当前状态**：写入治理候选分支governance/system-liveness-nonblocking-20261228，尚未合并main；精确HEAD CI与PR回执待本轮完成后补记。未改生产调度、Secret、Runner权限、通知开关、收件范围、交易策略或U08数据。
+- **首次精确HEAD验证**：候选HEAD bd8c5f7a4605a92fbc3ee356f9acfdc825e830c3；Run 52172703828 / Job 161331317625 SUCCESS，preflight步骤成功、599 tests / OK，manifest 29 units / 0 errors / 1 warning。该HEAD的测试通过；本次PROGRESS回执同步会产生新HEAD，必须在最终PR HEAD再次验证。
 
 ---
 ## 2026-12-28｜通知历史成功路线恢复与分层验收（PR #209 已合并）
