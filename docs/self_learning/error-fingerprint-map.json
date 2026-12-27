@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
-  "source_ref": "refs/heads/main",
+  "source_ref": "refs/heads/docs/freshness-hook-merged-sync-20261228",
   "source_head_sha": "07a40e835f47a71a5311c2b85c04e4b837aa138a",
   "errors_blob_sha": "4729df3885f9e00a1e51326e44209f30c12d9a7f",
   "inventory": {
@@ -753,5 +753,5 @@
     "Some source/coverage/PIT entries have root_cause_status=unknown because missing evidence is the issue; do not upgrade by inference.",
     "This registry is a classification map, not an automatic cross-repository importer, runtime gate, or weekly report."
   ],
-  "source_note": "Mainline snapshot; errors_blob_sha matches ERRORS.md at source_head_sha. E-160 includes PR #221 event/scheduled hook implementation and post-merge runtime proof."
+  "source_note": "Candidate branch snapshot; source_head_sha identifies the commit that updated ERRORS.md and errors_blob_sha matches that exact file blob. After merge, refresh source_ref/source_head_sha to main with a follow-up commit."
 }
