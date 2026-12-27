@@ -1,3 +1,9 @@
+## 2026-12-27｜PR 库存五态治理执行 + G2/G3 状态单一来源 PoC（当前状态入口）
+
+- **PR 库存治理已执行**：依据 #181 缺口报告 P1 任务，对 45 个 open PR 做五态对照后关闭 23 个（superseded 16 + duplicate_candidate 7，全部附 reason comment，可 reopen）：#2/#5/#6/#8/#16/#17/#19/#20/#21/#22/#23/#26/#27/#28/#30/#31/#42/#51/#52/#55/#56/#58/#59。依据与保留清单（22 个真实缺口）见 `docs/self_learning/2026-12-27-pr-inventory-governance-and-issue111-approval-card.md`；main 未实现的适配器族（#9–#15/#18）与跨 AI 协作族（#24/#25/#29/#39/#54/#57）均保留为真实缺口。#111 审批卡同文档落盘：待 12-28 #167 幂等生产首验后再评估合并。
+- **G2/G3 状态单一来源 PoC 已合并**：`ci/derive_status.py` + `tests/test_derive_status.py`（新增 5 tests，全套 554 tests OK）。从 runtime-data 回执只读派生 STATUS（rule `G2G3_STATUS_DERIVE_001`），latest-attempt-wins 契约（later failure 不被早前 success 遮蔽）；真实回执冒烟验证 12-25 全组/12-26/27 周末 global_collect 输出正确。仅 stdout/--out 输出，不 push、不写 runtime-data、不做门禁。
+- **边界**：未改生产 Cron、Secret、Runner 权限、策略阈值、真实通知或 U08 私有数据；未 force-push、未删除分支。
+
 ## 2026-12-27｜现状缺口核查与下步迭代建议报告（当前状态入口）
 
 - **核查基线**：main HEAD `21feab55`；runtime-data `68e1c2c2`（snapshot 52052363091）；远端 open PR 实时回读 45 条；schedule-coverage-audit Run `52054251198` SUCCESS（12-25~12-27 覆盖 0 missing）。
