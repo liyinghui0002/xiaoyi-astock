@@ -758,6 +758,21 @@ def main() -> int:
         _finish(summary)
         return 0
 
+    idempotency = None
+    if group != "watchdog":
+        today = now_sh().strftime("%Y-%m-%d")
+        idempotency = group_idempotency_decision(group, today, args.mode)
+        if idempotency["action"] == "skip":
+            summary = {"group": group, "mode": args.mode, "started_at": now_iso(),
+                       "phase": time_context["phase"], "trade_day": time_context["trade_day"],
+                       "trade_day_status": time_context["trade_day_status"],
+                       "private_excluded": [], "receipts": [], "status": "skipped",
+                       "reason": "同一(group, trade_date, mode)已有完整终态回执，重复触发已抑制",
+                       "idempotency": idempotency}
+            summary["finished_at"] = now_iso()
+            _finish(summary)
+            return 0
+
     if group == "watchdog":
         plans = catchup_plan()
         if not plans:
@@ -776,12 +791,13 @@ def main() -> int:
                    "phase": time_context["phase"], "trade_day": time_context["trade_day"],
                    "trade_day_status": time_context["trade_day_status"],
                    "catchup_plan": plans, "private_excluded": [], "receipts": []}
+        receipt_path = _begin_group_run(summary)
         summary["receipts"] = run_units(uids, args.mode, args.force)
         statuses = [r.get("status") for r in summary["receipts"]]
         summary["status"] = ("failed" if statuses and all(s == "failed" for s in statuses)
                              else "done")
         summary["finished_at"] = now_iso()
-        _finish(summary)
+        _finish(summary, receipt_path=receipt_path)
         return 0
 
     uids = [u for u in GROUPS[group] if u not in PRIVATE_NEVER_CI]
@@ -790,23 +806,43 @@ def main() -> int:
     summary = {"group": group, "mode": args.mode, "started_at": now_iso(),
                "phase": time_context["phase"], "trade_day": time_context["trade_day"],
                    "trade_day_status": time_context["trade_day_status"],
-               "private_excluded": skipped_private, "receipts": []}
-
+               "private_excluded": skipped_private, "receipts": [],
+               "idempotency": idempotency}
+    receipt_path = _begin_group_run(summary)
     summary["receipts"] = run_units(uids, args.mode, args.force)
 
     statuses = [r.get("status") for r in summary["receipts"]]
     summary["status"] = ("failed" if statuses and all(s == "failed" for s in statuses)
                          else "done")
     summary["finished_at"] = now_iso()
-    _finish(summary)
+    _finish(summary, receipt_path=receipt_path)
     return 0
 
 
-def _finish(summary: dict) -> None:
+def _begin_group_run(summary: dict) -> Path:
+    """Persist a running receipt before unit work so interrupted attempts remain visible."""
     log_dir = ROOT / "data" / "logs"
     log_dir.mkdir(parents=True, exist_ok=True)
-    ts = now_sh().strftime("%Y%m%d_%H%M%S")
-    out = log_dir / f"ci_{summary['group']}_{ts}.json"
+    run_id = os.environ.get("GITHUB_RUN_ID") or f"local-{os.getpid()}"
+    summary["workflow_run_id"] = run_id
+    summary["status"] = "running"
+    ts = now_sh().strftime("%Y%m%d_%H%M%S_%f")
+    out = log_dir / f"ci_{summary['group']}_{ts}_{run_id}.json"
+    out.write_text(json.dumps(summary, ensure_ascii=False, indent=2, default=str),
+                   encoding="utf-8")
+    return out
+
+
+def _finish(summary: dict, receipt_path: Path | None = None) -> None:
+    log_dir = ROOT / "data" / "logs"
+    log_dir.mkdir(parents=True, exist_ok=True)
+    run_id = os.environ.get("GITHUB_RUN_ID") or f"local-{os.getpid()}"
+    summary.setdefault("workflow_run_id", run_id)
+    if receipt_path is None:
+        ts = now_sh().strftime("%Y%m%d_%H%M%S_%f")
+        out = log_dir / f"ci_{summary['group']}_{ts}_{run_id}.json"
+    else:
+        out = receipt_path
     out.write_text(json.dumps(summary, ensure_ascii=False, indent=2, default=str),
                    encoding="utf-8")
     print(json.dumps(summary, ensure_ascii=False, indent=2, default=str))
