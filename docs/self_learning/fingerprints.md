@@ -1,0 +1,79 @@
+# 错误指纹字典与复发治理
+
+> 规则状态：PR候选，尚未合并到main。此文件定义错误分类与回归要求；它本身不是自动采集器或运行时门禁。
+> 适用范围：xiaoyi-astock 的 ERRORS.md、自学习复盘、云仓 outcomes ledger 和周报候选。
+> 当前复核基线：xiaoyi-astock main @ 08df851e4d7b22a6428e7273022905b137c45623；ERRORS.md Blob 4005eecb5ffee38fd03e67e53ba699c4a3fa701b。
+
+## 1. 计数口径纠偏
+
+本轮直接读取上述 main 的 ERRORS.md 后，解析得到：
+
+- 标题块：60 个。
+- 不同 E 编号：47 个。
+- 重复出现的编号：E-37(2)、E-38(2)、E-39(2)、E-40(2)、E-45(2)、E-52(2)、E-54(2)、E-55(2)、E-57(4)、E-110(2)、E-114(2)。
+- 因此，标题块数、唯一错误事件数和历史补充段落数不能混为一谈。此前“62条”的表述不符合本次回读快照；历史文档中的原始统计保留为历史记录，不覆盖改写。
+
+## 2. 字段规范
+
+每个新建的 E 事件至少记录：
+
+- `fingerprint`：稳定、机器可聚合的蛇形命名错误类别；未知时用 `unclassified`，不得猜测。
+- `first_seen_at` / `last_seen_at`：首次和最近发生时间（带时区）。
+- `recurrence_count`：有证据的发生次数；不确定时为 `null`，不能把日志行数直接当复发次数。
+- `root_cause_status`：`confirmed` / `probable` / `unknown`。
+- `regression_test`：实际存在且可定位的测试名；尚无测试时写 `pending` 并登记补测任务。
+- `run_id`、`job_id`、`head_sha`、`fact_date`：适用时填写；缺失写 `UNKNOWN`，不得用当前Run/日期代填历史值。
+- `next_check_at`：下次复核时间或触发条件；不能只写“持续观察”。
+
+同一个 E 编号可以有后续补充段落，但补充必须引用原始 E 编号，不得被计作新事件。不同根因不得仅因症状相似而合并。
+
+## 3. 初始指纹字典
+
+| fingerprint | 定义与典型症状 | 必须覆盖的回归场景 |
+|---|---|---|
+| `assertion_contract_mismatch` | 实现、接口契约、输出箱或测试断言不一致；如 partial/success、pending字段缺失。 | 正常、空、partial、insufficient_data、异常返回路径均验证契约。 |
+| `missing_import_or_fixture` | 测试缺少import、setUp/fixture或测试方法归属错误。 | 测试模块可导入；fixture初始化和tearDown覆盖。 |
+| `duplicate_execution` | schedule、watchdog或人工补跑对同一业务键重复执行。 | 同键成功只执行一次；运行中不重复；失败可安全补跑。 |
+| `external_source_unclassified` | 网络/超时/单源不可达被错误升级为整体代码失败。 | 单源失败隔离为partial/isolated；契约或代码错误仍失败。 |
+| `stale_status_doc` | 手写状态表、聊天摘要或旧快照覆盖当前事实。 | 状态生成绑定main/PR/runtime快照及as_of；过期时明确stale。 |
+| `superseded_pr_duplication` | 旧父线或已被新PR替代的实现再次开发/合并。 | 合并前检查目标行为、Blob、父线、测试和superseded关系。 |
+| `stale_input_unlabeled` | 旧日期/旧版本输入被当作当前数据消费。 | 过期事实必须标stale_input并从当前结论隔离。 |
+| `receipt_semantics` | 重复回执、later failure被旧success遮蔽、回执缺少来源绑定。 | success→failure、重复attempt、缺run_id/head_sha/fact_date场景。 |
+| `client_channel_false_negative` | 单一客户端/连接器通道401/404被误判为仓库不可用或无权限。 | 单通道失败后按授权替代通道复核；不输出凭据。 |
+| `stale_evidence_sha_mismatch` | 旧HEAD的CI/回执被用作新HEAD验收证据。 | 测试SHA与PR当前HEAD不一致时必须标stale_evidence。 |
+| `exact_head_assertion_drift` | checkout SHA、断言SHA、摘要SHA只更新部分位置。 | 全文件检索旧SHA归零，并验证所有目标SHA一致。 |
+| `runtime_readiness_mismatch` | 审计/单测通过被误当成真实运行就绪。 | ready_for_runtime必须由新鲜业务回执、窗口、基线和覆盖共同决定。 |
+| `unknown_value_coercion` | 空字符串、None、UNKNOWN被错误转换为0或有效值。 | 0、空字符串、None、非法值分别断言，保持原始值类型。 |
+| `unsafe_artifact_redaction` | 原始异常正文、URL query、路径或敏感嵌套字段进入公开artifact。 | 字段白名单、敏感值净化、公开快照不得含raw异常正文。 |
+| `schedule_entrypoint_drift` | 单元已注册/测试通过，但schedule、watchdog或dispatch入口缺失/不一致。 | registry、GROUPS、SCHEDULE_MAP、workflow和watchdog契约一致。 |
+| `shared_file_write_collision` | 多分支并发写PROGRESS/ERRORS/蓝图等共享文件。 | 单写者、写前Blob SHA、写后回读；冲突时重读而非覆盖。 |
+| `pit_temporal_boundary_error` | source_available_at、collected_at、as_of或事实日期混用。 | 日期型/时间型/缺失时间分别处理；未来事实不得进入历史截面。 |
+| `coverage_scope_mismatch` | 局部样本/有限分页/部分市场覆盖被描述为全量。 | 明确分母、扫描范围、分页终止和coverage；未证明时不得称全量。 |
+
+## 4. 已回填的近期事件（仅限本轮可直接核对的条目）
+
+| E编号 | 主指纹 | 关联指纹 | 依据 | 回归测试状态 |
+|---|---|---|---|---|
+| E-148 | `superseded_pr_duplication` | `stale_evidence_sha_mismatch` | 旧父线漂移、旧HEAD回执误用。 | 现有精确HEAD检查已记录；自动拒绝旧回执的测试名待核对。 |
+| E-149 | `exact_head_assertion_drift` | `stale_evidence_sha_mismatch` | checkout ref与期望SHA断言未全量同步。 | 全文件SHA一致性检查待转成可重复测试。 |
+| E-150 | `missing_import_or_fixture` | — | 测试方法所在TestCase未初始化U14实例。 | 修复后的精确HEAD测试已记录；长期防复发测试名待核对。 |
+| E-151 | `runtime_readiness_mismatch` | `receipt_semantics` | 审计与单测通过，但ready_for_t1=false且生产运行证据缺失。 | U28只读审计谓词测试已存在；真实T1就绪仍未通过。 |
+| E-152 | `superseded_pr_duplication` | `stale_evidence_sha_mismatch` | 旧堆叠PR落后主线约720 commits，必须选择性提取。 | PR父线/Blob差异自动检测待补。 |
+| E-153 | `assertion_contract_mismatch` | — | U01/U02/U04均遗漏空pending生命周期箱。 | PR #164当前HEAD 504 tests / OK；具体契约回归已存在。 |
+| E-154 | `unknown_value_coercion` | — | 停牌量额空字符串被误判为非零异常。 | 当前研究探针测试回执已记录；通用类型矩阵测试待补。 |
+
+上述“已回填”仅表示指纹映射写入本文件，不表示原始 ERRORS.md 已逐条加字段，也不表示自动ledger/周报已经接通。
+
+## 5. 历史回填策略
+
+1. 先处理最近仍可能复发、且有原始证据的E事件；不按编号连续性猜测缺失编号。
+2. 每次回填必须保留原始E编号、原始标题和历史回执；只增加fingerprint元数据，不重写历史事实。
+3. 复发次数只按可去重的事件/Run/Job/attempt计算；同一事件在多个文档重复出现不算多次复发。
+4. 对重复标题块先区分“同一E的补充”与“不同根因误占同一E编号”；未完成编号血缘审计前不合并或重编号。
+5. 后续由云仓 ledger 以 `recurrence_key = fingerprint` 聚合；自动统计只提供候选，根因仍需人工证据复核。
+
+## 6. 版本与生效边界
+
+- 本文件和映射表只有在PR合并main并由AGENTS入口引用后，才进入仓库权威执行路径。
+- 即使进入main，也只是助手工作规则和资料结构；没有代码、workflow、Runner或生产回执，不得声称自动拦截或自动周报已上线。
+- 不修改任何选股评分、权重、阈值、生产cron、Secret、Runner权限、真实通知或U08私有数据。
