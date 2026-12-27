@@ -25,9 +25,12 @@ from registry import UNITS  # noqa: E402
 from ci.schedule_registry import GROUPS, SCHEDULE_MAP, WATCHDOG_INTRADAY_THROTTLE_MIN
 
 PRIVATE_NEVER_CI = {"u08_position_t"}
+# One-shot groups are idempotent per (group, Beijing calendar date, mode).
+# Intraday is deliberately refreshable; watchdog is the reconciliation controller.
+IDEMPOTENT_GROUPS = frozenset(set(GROUPS) - {"intraday", "watchdog", "all"})
 
 
-def _today_group_receipts(today: str) -> list[dict]:
+def _today_group_receipts(today: str, include_test: bool = False) -> list[dict]:
     """读回当日 CI 回执（restore 会从 runtime-data 带回 data/logs/ci_*.json）。"""
     log_dir = ROOT / "data" / "logs"
     if not log_dir.exists():
@@ -42,9 +45,18 @@ def _today_group_receipts(today: str) -> list[dict]:
         # Ignore malformed root shapes and keep scanning later independent receipts.
         if not isinstance(d, dict):
             continue
-        if str(d.get("started_at", "")).startswith(today) and d.get("mode") != "test":
+        if str(d.get("started_at", "")).startswith(today) and (include_test or d.get("mode") != "test"):
             out.append(d)
     return out
+
+
+def _duplicate_skip_receipt_complete(summary: dict) -> bool:
+    idempotency = summary.get("idempotency") if isinstance(summary, dict) else None
+    return bool(
+        isinstance(idempotency, dict)
+        and idempotency.get("decision") == "duplicate_skipped"
+        and idempotency.get("previous_complete") is True
+    )
 
 
 def _prelayout_observation_complete(summary: dict, today: str) -> bool:
@@ -54,6 +66,8 @@ def _prelayout_observation_complete(summary: dict, today: str) -> bool:
     同时间槽观察快照。缺源、过期market_all、无有效ticktime或快照零写入时，
     watchdog在补跑窗口内继续重试。
     """
+    if _duplicate_skip_receipt_complete(summary):
+        return True
     if summary.get("mode") != "normal":
         return False
     receipts = summary.get("receipts") or []
@@ -145,6 +159,8 @@ def _afterhours_observation_complete(summary: dict, today: str) -> bool:
     and accurately labeled, but do not block unrelated close-cycle outputs.
     This observational check never gates independent unit execution.
     """
+    if _duplicate_skip_receipt_complete(summary):
+        return True
     if not isinstance(summary, dict) or summary.get("mode") != "normal":
         return False
     producer = "u14_market_feed"
@@ -304,6 +320,8 @@ def _group_observation_complete(summary: dict, group: str) -> bool:
 
     This is watchdog observation only. A missing/failed unit makes this group eligible for best-effort retry; partial is a terminal receipt with a quality warning, not a group gate.
     """
+    if _duplicate_skip_receipt_complete(summary):
+        return True
     if not isinstance(summary, dict) or summary.get("mode") != "normal":
         return False
     expected = [uid for uid in GROUPS.get(group, []) if uid not in PRIVATE_NEVER_CI]
@@ -328,6 +346,99 @@ def _group_observation_complete(summary: dict, group: str) -> bool:
         if not receipt or receipt.get("status") not in terminal or receipt.get("error"):
             return False
     return True
+
+
+def _group_attempt_complete(summary: dict, group: str, trade_date: str, mode: str) -> bool:
+    """Check a direct or watchdog-catchup attempt for one group and one mode."""
+    if not isinstance(summary, dict):
+        return False
+    if str(summary.get("mode") or "normal").strip().lower() != mode:
+        return False
+    if not str(summary.get("started_at") or "").startswith(trade_date):
+        return False
+    if _duplicate_skip_receipt_complete(summary):
+        return True
+    if mode == "test":
+        expected = {uid for uid in GROUPS.get(group, []) if uid not in PRIVATE_NEVER_CI}
+        receipts = _unique_required_receipts(summary.get("receipts"), expected)
+        if not expected or receipts is None:
+            return False
+        return all(
+            receipt.get("status") in {"success", "partial", "skipped"} and not receipt.get("error")
+            for receipt in receipts.values()
+        )
+    if group == "prelayout":
+        return _prelayout_observation_complete(summary, trade_date)
+    if group == "afterhours":
+        return _afterhours_observation_complete(summary, trade_date)
+    return _group_observation_complete(summary, group)
+
+
+def group_idempotency_decision(
+    group: str,
+    trade_date: str,
+    mode: str,
+    summaries: list[dict] | None = None,
+) -> dict:
+    """Return skip/run for the same (group, trade_date, mode) key.
+
+    scheduled-run.yml serializes production workflow runs with concurrency
+    group xiaoyi-runtime and cancel-in-progress=false. A queued same-key run
+    therefore waits for the previous workflow. A persisted 'running' receipt
+    seen after the queue advances is an orphan from an ended/failed workflow,
+    so it is retryable rather than treated as an active lock.
+    """
+    mode = str(mode or "normal").strip().lower()
+    key = f"{group}|{trade_date}|{mode}"
+    if group not in IDEMPOTENT_GROUPS:
+        return {"action": "run", "decision": "refreshable_group", "key": key}
+    source = summaries if summaries is not None else _today_group_receipts(trade_date, include_test=True)
+    candidates = []
+    for item in source:
+        if not isinstance(item, dict):
+            continue
+        if str(item.get("mode") or "normal").strip().lower() != mode:
+            continue
+        if not str(item.get("started_at") or "").startswith(trade_date):
+            continue
+        direct = item.get("group") == group
+        watchdog = item.get("group") == "watchdog" and group in (item.get("catchup_plan") or [])
+        if direct or watchdog:
+            candidates.append(item)
+    if not candidates:
+        return {"action": "run", "decision": "first_attempt", "key": key}
+    latest = max(
+        candidates,
+        key=lambda item: (
+            str(item.get("started_at") or ""),
+            str(item.get("finished_at") or ""),
+            str(item.get("workflow_run_id") or ""),
+        ),
+    )
+    previous = {
+        "started_at": str(latest.get("started_at") or "UNKNOWN"),
+        "workflow_run_id": str(latest.get("workflow_run_id") or "UNKNOWN"),
+        "status": str(latest.get("status") or "UNKNOWN"),
+    }
+    if _group_attempt_complete(latest, group, trade_date, mode):
+        return {
+            "action": "skip",
+            "decision": "duplicate_skipped",
+            "key": key,
+            "previous_complete": True,
+            "previous": previous,
+        }
+    reason = "previous_attempt_incomplete"
+    if previous["status"] == "running":
+        reason = "orphaned_running_retry_after_workflow_serialization"
+    return {
+        "action": "run",
+        "decision": "retry_incomplete",
+        "key": key,
+        "previous_complete": False,
+        "reason": reason,
+        "previous": previous,
+    }
 
 
 def _market_feed_observation_complete(summary: dict, today: str, now: datetime | None = None) -> bool:
