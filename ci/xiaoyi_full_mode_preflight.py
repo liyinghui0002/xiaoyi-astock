@@ -21,6 +21,7 @@ REQUIRED_FILES = (
     "docs/deployment.md",
     "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md",
     "docs/self_learning/2026-12-27-cross-system-log-reconciliation-and-recurrence-audit.md",
+    "docs/self_learning/2026-12-28-notification-route-recovery.md",
 )
 
 REQUIRED_MARKERS = {
