@@ -185,3 +185,12 @@
 - 必须区分 `ROUTE_NOT_AVAILABLE_IN_CURRENT_TOOLSET`、`HISTORICAL_ROUTE_NOT_RECONSTRUCTED`、`TARGET_CAPABILITY_UNAVAILABLE`。只有历史路径已追查、环境差异已核对、合理替代路线有证据地耗尽，才可判定目标能力不可用。
 - 不绕过访问控制、不索取或暴露凭据、不擅自改变生产权限/Secret/策略；恢复原任务优先，归档不能替代执行。
 - 本规则由全模式启动自检识别，并由 `ci/xiaoyi_full_mode_preflight.py` 强制检查规则标记；缺失标记必须使preflight失败。
+
+
+## SANDBOX_PASS_MERGE_WITHOUT_PROD_DATA_001｜沙箱通过即合并，真实数据不作启动门槛
+
+- 对代码/文档/测试类PR，最终精确HEAD的必需沙箱CI全部成功、PR可合并、无未解决阻断Review，且不触碰受保护的生产配置/凭据/权限/策略/U08数据时，按既定推进规则立即合并，不因等待真实生产数据、自然盘中回执或手机通知回执而搁置。
+- “沙箱通过即合并”只表示代码进入main，不代表生产运行或真实业务验收；合并后继续安排自然运行/下一交易日回执核验。
+- 生产Cron/外部触发器、Runner权限、Secrets、通知开关/收件人、交易策略阈值、U08私有数据仍须Owner单独授权；default-off的安全代码可合并，真实外发仍保持关闭，除非另获明确启用授权。
+- 周末/节假日无A股实时数据、来源暂时无新条目或部分来源FetchError，不得阻断系统启动、其他单元运行或独立开发。按实际情况记录`NO_NEW_SOURCE_DATA`、`PARTIAL`、`WAITING_FOR_NEXT_SESSION`；不伪造数据、不把局部来源失败扩大为全局失败。
+- U15周末`global_collect`独立采集并持久化闭市上下文；只在下一A股交易日盘前消费。周末成功/partial均是有效运行结果，下一交易日再核验消费回执。
