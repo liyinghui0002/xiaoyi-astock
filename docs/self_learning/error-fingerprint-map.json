@@ -2,8 +2,8 @@
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
   "source_ref": "refs/heads/docs/current-main-and-contents-write-receipts-20261228-r2",
-  "source_head_sha": "6af5bec92365aed1a742c9e63fc8df8b3fba6a93",
-  "errors_blob_sha": "863c7e81df11f6841da2afa75625cff78c624420",
+  "source_head_sha": "9cda21dfa9326fc8ab415833806fe2204fda5b9a",
+  "errors_blob_sha": "2baad9f7d9ba9bf36882025b8dcef47b499ae7db",
   "inventory": {
     "heading_blocks": 72,
     "unique_error_ids": 54,
@@ -754,7 +754,7 @@
       ],
       "root_cause_status": "confirmed",
       "regression_test": "tests/test_repository_freshness.py::RepositoryFreshnessTests.test_passes_when_event_base_sha_is_old_but_current_head_contains_current_base; tests/test_repository_freshness.py::RepositoryFreshnessTests.test_fails_when_event_base_sha_is_old_and_current_head_does_not_contain_current_base; tests/test_repository_freshness.py::RepositoryFreshnessTests.test_fails_when_refs_advance_after_the_workflow_event",
-      "regression_test_status": "passed_exact_head_7df530d532b1f353ede93b302cd983e6a4d97008_621_tests",
+      "regression_test_status": "merged_to_main_75074e62b3e78451544595e0ec05c8abed4a1e5e_passed_621_tests",
       "recorded_date": "2026-12-28",
       "recurrence_count": 1,
       "observation_count": 1,
@@ -769,7 +769,7 @@
       "test_job_id": "161368383175",
       "test_head_sha": "7df530d532b1f353ede93b302cd983e6a4d97008",
       "test_artifact_id": "18005089326",
-      "notes": "Live PR #227 had current base_behind_main=0 and head_behind_base=0 but failed only because event base SHA remained 4e3641b after main advanced to 9ad73a. PR #231 keeps the mismatch as event_base_sha_stale diagnostic metadata and trusts current fetched refs/ancestry. Freshness run 52184156039 passed; 621 tests passed. Candidate not merged yet."
+      "notes": "Live PR #227 had current base_behind_main=0 and head_behind_base=0 but failed only because event base SHA remained 4e3641b after main advanced to 9ad73a. PR #231 keeps the mismatch as event_base_sha_stale diagnostic metadata and trusts current fetched refs/ancestry. Freshness run 52184156039 passed; 621 tests passed. Candidate not merged yet. PR #231 merged to main as 75074e62b3e78451544595e0ec05c8abed4a1e5e at 2026-12-27T22:58:40Z; fixed checker is now in main. PR #227 was refreshed to 6 ahead / 0 behind and pins checker_ref to this exact main SHA; latest PR #227 CI pending."
     }
   ],
   "limitations": [
@@ -780,5 +780,5 @@
     "Some source/coverage/PIT entries have root_cause_status=unknown because missing evidence is the issue; do not upgrade by inference.",
     "This registry is a classification map, not an automatic cross-repository importer, runtime gate, or weekly report."
   ],
-  "source_note": "Candidate branch snapshot; source_head_sha is the commit that updated ERRORS.md and errors_blob_sha matches that exact file blob. E-161 records the confirmed stale PR event base SHA false rejection; PR #231 fix candidate has passed 621 tests but is not merged."
+  "source_note": "Candidate branch snapshot after PR #231 E-161 fix merged to main 75074e62b3e78451544595e0ec05c8abed4a1e5e. source_head_sha identifies the ERRORS.md update commit and errors_blob_sha matches that exact file blob."
 }
