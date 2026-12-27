@@ -112,5 +112,5 @@ PR #214合并后，main从789eb36c76825ef16285969f04f6bb41a33e6122推进到e9fe3
 - **失败Run**：`52183873023` / Job `161367468635`。日志的`base_sha_from_event`仍是旧`4e3641b...`，旧实现把`target_base_advanced_since_workflow_event`作为fatal reason，导致已刷新分支被误判陈旧。
 - **推理与修复**：PR事件base SHA可能是历史快照；必须用实时fetch的main/base/head refs及祖先关系判断当前状态。事件base SHA不一致保留为诊断元数据`event_base_sha_stale`，但不单独判fail；head事件SHA变化仍保留竞态保护；当前head不包含当前base仍fail。
 - **正反测试**：新增旧event base + current head已包含current base的PASS测试；新增旧event base + current head未包含current base的FAIL测试；保留head推进竞态负例。
-- **候选PR #231**：HEAD `7df530d532b1f353ede93b302cd983e6a4d97008`；freshness Run `52184156039` / Job `161368383225` SUCCESS；全量Run `52184156066` / Job `161368383175` SUCCESS，621 tests / OK，manifest29/0/1，artifact `18005089326`。该修复尚未合并，PR #227的旧freshness失败不能据此再判定其分支陈旧。
+- **候选PR #231**：HEAD `7df530d532b1f353ede93b302cd983e6a4d97008`；freshness Run `52184156039` / Job `161368383225` SUCCESS；全量Run `52184156066` / Job `161368383175` SUCCESS，621 tests / OK，manifest29/0/1，artifact `18005089326`。PR #231已于2026-12-27T22:58:40Z合并为main `75074e62b3e78451544595e0ec05c8abed4a1e5e`；修复现已进入main。PR #227随后重新合并当前main并将checker_ref pin到该提交，旧freshness失败不再作为其当前陈旧证据。
 - **中央私仓Runner替代诊断**：PR #183在隔离分支将`ubuntu-latest`改为`ubuntu-24.04`，Run `52183671927` / Job `161366822557`仍失败且steps/logs为空；PR #183关闭未合并。换runner image不是根因，中央私仓Actions分配/策略仍UNKNOWN。
