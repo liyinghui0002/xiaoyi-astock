@@ -440,7 +440,7 @@
       "case_id": "300020:2026-12-21:guarantee-unresolved",
       "symbol": "300020",
       "name": "银江技术",
-      "event_type": "guarantee_resolved",
+      "event_type": "guarantee_status_update",
       "event_date": "UNKNOWN",
       "source_publication_date": "2026-12-21",
       "collected_date": "2026-12-27",
@@ -459,7 +459,7 @@
       "evidence_grade": "official_company",
       "fact_ref": "UNKNOWN",
       "run_id": "UNKNOWN",
-      "notes": "这是未解除进展的反向记录；余额2.36亿元仍未解除，事件类型用guarantee_resolved会误导，后续需改为guarantee_status_update。"
+      "notes": "这是未解除进展的反向记录；余额2.36亿元仍未解除，不能标记为guarantee_resolved。"
     }
   ]
 }
