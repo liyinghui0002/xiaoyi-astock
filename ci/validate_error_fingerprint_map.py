@@ -12,14 +12,14 @@ import sys
 
 
 ROOT = Path(__file__).resolve().parents[1]
-ID_PATTERN = re.compile(r"^#{2,4}\\s+(E-\\d+)\\b", re.MULTILINE)
-FINGERPRINT_PATTERN = re.compile(r"^\\|\\s*`([a-z][a-z0-9_]{2,79})`\\s*\\|", re.MULTILINE)
+ID_PATTERN = re.compile(r"^#{2,4}\s+(E-\d+)\b", re.MULTILINE)
+FINGERPRINT_PATTERN = re.compile(r"^\|\s*`([a-z][a-z0-9_]{2,79})`\s*\|", re.MULTILINE)
 SHA_PATTERN = re.compile(r"^[0-9a-f]{40}$")
 ROOT_CAUSE_STATES = {"confirmed", "probable", "unknown"}
 
 
 def git_blob_sha(content: bytes) -> str:
-    header = b"blob " + str(len(content)).encode("ascii") + b"\\0"
+    header = b"blob " + str(len(content)).encode("ascii") + b"\0"
     return hashlib.sha1(header + content).hexdigest()
 
 
