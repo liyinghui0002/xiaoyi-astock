@@ -777,3 +777,15 @@
 - **修复**：用户 13:45 轮重发完整 PAT 后，同轮一次性完成 push → PR #184 → CI 回执 → squash 合并 → PROGRESS 同步（Run `52064659498` / main 首跑 `52064803126`，远端 main 回读一致）。降级路径已实证：`git format-patch` 导出 + 匿名只读监控。
 - **防复发**：写回任务在凭证完整可见的当轮一次性完成，不留跨轮 push 尾巴；断点续作发现凭证仅剩脱敏形式时，直接走 patch 导出或重新索取，不做拼接猜测、不从掩码猜值、不回显凭证。
 - **验证状态**：恢复后写回已验证（PR #184 squash `39ee4408`、PROGRESS 同步 `0c38b07e`、CI 双回执 SUCCESS）。流程性规则暂无代码回归测试（regression_test=pending，候选补测：凭证占位串检测 helper）。
+
+
+## ERR-2026-12-28-U15-EIA-FEED-PARTIAL-001｜U15周末global_collect迟到补跑且EIA两路feed失败
+
+- **类型**：全球资讯来源局部抓取失败/回执质量部分完成；不是整个U15单元停机。
+- **复发键**：`U15_EIA_FEED_FETCH_FAILURE`。
+- **精确证据**：scheduled-run `52052363091` / Job `160946183639`，workflow head `68e1c2c2ff9ea29479423102959e5150b0da447b`；runtime-data回执 `data/logs/ci_global_collect_20261227_114448_564866_52052363091.json`；U15 output `data/shared_pool/outputs/u15_global_review/latest.json`，published_at `2026-12-27 11:44:51`、data_date `2026-12-27`、run_id `u15_global_review-20261227114448-4a4781`。
+- **来源状态**：Federal Reserve press 8条OK；Federal Reserve monetary 8条OK；ECB press 8条OK；ECB operations 0条/empty；EIA Today in Energy failed/FetchError；EIA press failed/FetchError。最终global_news 24条，offhours_context为空。该回执为迟到补跑且partial，不是完整成功。
+- **根因状态**：UNKNOWN。当前U15 feed_status仅记录`feed_error_type=FetchError`，没有保存足以区分DNS/TLS/HTTP/timeout的安全分类；不得猜测是EIA永久不可用、网络封锁或API变更。
+- **当前保护**：来源级失败隔离有效，其他Fed/ECB来源仍产出；不得因EIA单源失败把整个U15标停机，也不得把24条部分数据标成全量完成。
+- **后续修复**：为feed adapter增加不含凭据/完整请求头/响应正文的安全错误分类（HTTP状态、timeout、DNS、TLS、connection、parse/empty），保留source_id/run_id/attempt/时间；对EIA端点执行只读连通性与响应格式检查；只有验证端点/网络根因后才选择修复或替代来源。不得删掉EIA源或以非官方来源冒充官方。
+- **状态**：PARTIAL / ROOT_CAUSE_UNKNOWN / NEXT_NATURAL_RUN_RECHECK；截至本轮检查，最新观察到的scheduled global_collect仍是Run 52052363091，未发现更新的自然global_collect回执。此项需在下一自然调度后只读复核。
