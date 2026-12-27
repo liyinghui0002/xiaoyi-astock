@@ -72,6 +72,25 @@ class U29LifecycleSchemaTests(unittest.TestCase):
         self.assertEqual(result["status"], "invalid")
         self.assertEqual(result["errors"][0]["reason"], "events_must_be_list")
 
+    def test_unknown_event_date_is_preserved_without_inventing_a_date(self):
+        normalized = validate_lifecycle_event(event(event_date="UNKNOWN"))
+        self.assertEqual(normalized["event_date"], "UNKNOWN")
+
+    def test_event_cannot_postdate_its_first_publication(self):
+        with self.assertRaisesRegex(ValueError, "event_date_after_first_public_at"):
+            validate_lifecycle_event(event(event_date="2026-08-08"))
+
+    def test_first_publication_cannot_postdate_collection(self):
+        with self.assertRaisesRegex(ValueError, "first_public_at_after_collected_at"):
+            validate_lifecycle_event(event(
+                first_public_at="2026-12-28T15:00:00+08:00",
+                collected_at="2026-12-27T15:00:00+08:00",
+            ))
+
+    def test_non_string_enum_is_rejected_without_type_error(self):
+        with self.assertRaisesRegex(ValueError, "invalid_event_type"):
+            validate_lifecycle_event(event(event_type=[]))
+
 
 if __name__ == "__main__":
     unittest.main()
