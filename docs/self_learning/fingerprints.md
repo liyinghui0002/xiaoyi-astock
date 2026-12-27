@@ -8,8 +8,8 @@
 
 本轮直接读取上述 main 的 ERRORS.md 后，解析得到：
 
-- 标题块：60 个。
-- 不同 E 编号：47 个。
+- 标题块：46 个。
+- 不同 E 编号：45 个。
 - 重复出现的编号：E-37(2)、E-38(2)、E-39(2)、E-40(2)、E-45(2)、E-52(2)、E-54(2)、E-55(2)、E-57(4)、E-110(2)、E-114(2)。
 - 因此，标题块数、唯一错误事件数和历史补充段落数不能混为一谈。此前“62条”的表述不符合本次回读快照；历史文档中的原始统计保留为历史记录，不覆盖改写。
 
@@ -61,6 +61,7 @@
 | E-152 | `superseded_pr_duplication` | `stale_evidence_sha_mismatch` | 旧堆叠PR落后主线约720 commits，必须选择性提取。 | PR父线/Blob差异自动检测待补。 |
 | E-153 | `assertion_contract_mismatch` | — | U01/U02/U04均遗漏空pending生命周期箱。 | PR #164当前HEAD 504 tests / OK；具体契约回归已存在。 |
 | E-154 | `unknown_value_coercion` | — | 停牌量额空字符串被误判为非零异常。 | 当前研究探针测试回执已记录；通用类型矩阵测试待补。 |
+| E-155 | `missing_import_or_fixture` | `assertion_contract_mismatch` | U组幂等回执测试fixture漏传phase/trade_day，导致`_finish()`KeyError。 | 精确HEAD 953f3736；两条PR Run均506 tests / OK。 |
 
 上述“已回填”仅表示指纹映射写入本文件，不表示原始 ERRORS.md 已逐条加字段，也不表示自动ledger/周报已经接通。
 
