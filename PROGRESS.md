@@ -1,4 +1,4 @@
-## 2026-12-28｜实时主线与研究系统状态（as_of 2026-12-27T23:15:28Z；后续行动必须重新读取远端）
+## 2026-12-28｜实时主线与研究系统状态（as_of 2026-12-27T23:20:15Z；后续行动必须重新读取远端）
 
 - **xiaoyi-astock main**：`b9acf2e0a81e4bff500f0f90ae56dc6bcc1d640d`。
 - **PR #220**：单元数量单一来源同步修复已合入，merge `01c1a4b5a30bd4f4664efe060075f2f46ee90d1d`；`registry.py:UNITS`唯一派生数量，活动文档不再写死总数。
@@ -13,9 +13,9 @@
 - **旧文档候选清理**：PR #229/#226均已关闭未合并，分支未删除。PR #232已保留其独有Contents API经验；PR #229中的Freshness代码/测试与main相同，旧PROGRESS/指纹快照不再作为当前事实。
 - **跨仓复用真实烟测**：公共Runner测试PR #91已关闭（未合并）；Run `52182803200` / Job `161364005771` SUCCESS，7个调用工作流步骤全部执行；公共调用仓PR #91精确结果`base_behind_main=0`、`head_behind_base=0`、`reasons=[]`、`status=pass`。这证明小艺公开仓Reusable Workflow可由其他公共仓调用并实际执行。
 - **中央私仓调用故障**：中央PR #181已合入`ai-cloud-workstation`；PR事件与main push的Reusable Workflow、governance-ledger、active-task-index jobs均PRE_RUNNER失败（steps空、日志BlobNotFound）。诊断PR #183将runner image改为`ubuntu-24.04`后仍在Runner步骤前失败并关闭未合并；中央私仓Actions分配/执行可用性或仓库/账户策略根因仍UNKNOWN，未改权限/账单。
-- **中央任务索引独立修复**：公共Runner通过现有只读Deploy Key成功检出中央main `6df661f...`，语法检查通过后发现任务索引静态断言过期（expected13/actual17）。已建立中央PR #185：从实时GitHub API核对三仓21 open/6 closed/27 issues/277 PRs excluded，新增5个缺失Issue卡片为parked，30卡/6 active/20 parked/4 terminal；测试改为动态一致性断言。PR #185精确HEAD待公共Runner复验；`TASK_SYSTEM_PROGRESS_BOARD.md`由PR #184占用，未并发修改。
+- **中央任务索引独立修复**：PR #185已合并为中央main `7b46d9664ee93fe9b5f2b44a95183ce6aebee7bd`。从实时GitHub API核对三仓21 open/6 closed/27 issues/277 PRs excluded，新增5个缺失Issue卡片为parked，30卡/6 active/20 parked/4 terminal；测试改为动态一致性断言。公共Runner exact-ref Run `52186232207` / Job `161375103086` SUCCESS：governance123/123、Cloud Vault95/95。中央PR #184当前9 ahead/6 behind并持有`TASK_SYSTEM_PROGRESS_BOARD.md`，已提醒刷新，未并发修改共享板。
 - **U27真实通知边界**：Gmail→PushPlus邮件触发→微信路线已于2026-12-28 04:50:55得到用户设备实收确认；该回执不等于U27 worker/直接API恢复。U27 worker仍default-off，QQ SMTP→PushPlus API→WeChat Official为fallback非广播，双重opt-in+市场窗口才外发；单元测试使用mock provider。没有读取Secret值、修改生产变量或重复发送测试消息。
-- **定时与自动化**：`pr-branch-freshness.yml`每小时UTC第17分钟schedule已合入；截至北京时间07:15:28，首个自然schedule tick尚未出现，等待07:17Z回执。ChatGPT Automations当前3/3活动任务槽（U15/U13/U26原预约保留），没有创建新的每日任务，也未找到已启用的08:00每日A股报告automation。GitHub `scheduled-run.yml`工作日08:40、周末08:00；08:40不在U27通知窗口，09:20集合竞价任务才可能触发通知。
+- **定时与自动化**：`pr-branch-freshness.yml`workflow状态active，cron每小时UTC第17分钟；截至北京时间07:20:15，首个自然schedule run仍未出现，push/PR事件不能替代schedule证明，根因UNKNOWN，下一tick为UTC00:17（北京时间08:17）。中央`task-index-refresh.yml`状态active、每15分钟cron，但尚无schedule event回执，私仓PR/main触发仍PRE_RUNNER失败。ChatGPT Automations当前3/3活动任务槽（U15/U13/U26原预约保留），没有创建新的每日任务，也未找到已启用的08:00每日A股报告automation。GitHub `scheduled-run.yml`工作日08:40、周末08:00；08:40不在U27通知窗口，09:20集合竞价任务才可能触发通知。
 - **仓库About/Description**：仍显示27；这是独立仓库元数据写入问题。当前连接器没有metadata PATCH动作，未宣称已更新。
 - **安全边界**：本轮未修改生产Cron/Secret/Runner权限/真实通知开关/交易策略/U08私有数据；库存审计只报告，不阻塞业务单元。
 
