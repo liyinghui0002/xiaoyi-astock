@@ -44,12 +44,12 @@ class RepositoryFreshnessTests(unittest.TestCase):
                 "number": 7,
                 "base": {
                     "ref": base_ref,
-                    "sha": "event-base-sha",
+                    "sha": None,
                     "repo": {"full_name": "owner/repo"},
                 },
                 "head": {
                     "ref": head_ref,
-                    "sha": "event-head-sha",
+                    "sha": None,
                     "repo": {"full_name": "owner/repo"},
                 },
             },
@@ -99,6 +99,19 @@ class RepositoryFreshnessTests(unittest.TestCase):
         self.assertEqual(result["status"], "fail")
         self.assertIn("target_base_branch_is_behind_or_diverged_from_main", result["reasons"])
         self.assertEqual(result["base_behind_main"], 1)
+
+    def test_fails_when_refs_advance_after_the_workflow_event(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _, work = self._repo(root)
+            self._git(work, "checkout", "-b", "feature")
+            self._commit(work, "feature work", "feature\\n")
+            self._git(work, "push", "-u", "origin", "feature")
+            event = self._event()
+            event["pull_request"]["head"]["sha"] = "old-event-head-sha"
+            result = evaluate(work, event)
+        self.assertEqual(result["status"], "fail")
+        self.assertIn("pull_request_head_advanced_since_workflow_event", result["reasons"])
 
     def test_fails_closed_when_pr_event_is_incomplete(self):
         with tempfile.TemporaryDirectory() as tmp:
