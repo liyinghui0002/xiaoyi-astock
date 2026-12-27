@@ -17,6 +17,8 @@ on:
       - main
       - gpt/doubao-receipt-write-lineage-20261226
     paths:
+      - "units/u08_position_t.py"
+      - "tests/test_u08_position_input.py"
       - "units/u28_pre_layout.py"
       - "ci/run_group.py"
       - "units/u23_daily_review.py"
