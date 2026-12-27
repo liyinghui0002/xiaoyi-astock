@@ -1,6 +1,8 @@
 import unittest
 
-from units.u29_early_risk import build_observations
+from unittest.mock import patch
+
+from units.u29_early_risk import U29EarlyRisk, build_observations
 from units.u26_learning import RESEARCH_UNITS
 
 
@@ -52,6 +54,20 @@ class U29EarlyRiskTests(unittest.TestCase):
         self.assertEqual(len(result["pending"]), 1)
         self.assertEqual(result["watch"], [])
         self.assertIn("过期来源1个", result["pending"][0]["reason"])
+
+    def test_missing_market_fact_keeps_unit_partial(self):
+        unit = U29EarlyRisk(mode="test")
+        try:
+            with patch("units.u29_early_risk.facts.read_fact", return_value=None), \
+                 patch("units.u29_early_risk.pool.read_output", side_effect=lambda uid, mode="normal": (
+                     {"payload": {"symbols": [{"symbol": "600005", "categories": ["公告线索"]}]}}
+                     if uid == "u10_announcement" else None
+                 )):
+                result = unit.analyze({"params": unit.params})
+            self.assertEqual(result["status"], "partial")
+            self.assertEqual(len(result["boxes"]["pending"]), 1)
+        finally:
+            unit.store.conn.close()
 
     def test_u29_is_registered_as_a_research_source_for_u26(self):
         self.assertIn("u29_early_risk", RESEARCH_UNITS)
