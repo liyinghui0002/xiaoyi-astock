@@ -138,7 +138,7 @@ ST摘帽正向生命周期属于U29内部研究子池，不新增U30，不新增
 
 - `ai-cloud-workstation` PR #136（`docs/28_UNIT_LIGHTWEIGHT_COORDINATION_ASSESSMENT_20261223.md`）已经提出三项轻量横切能力：只读运行状态对账、跨执行者工程任务claim防重复、按共享资源边界细粒度写入串行化。
 - 该PR明确禁止中央评分/推荐覆盖、否决、全局成功门禁和跨单元失败传播；其原则与本方案一致，应作为既有经验复用，不在A股业务仓再造第二套claim/中央协调系统。
-- 但PR #136仍为Draft/Open/未合并；本轮核验其HEAD `6060ab430d5cf5ffd6b0e5cf5158ccc74b42a0a1` 相对ai-cloud-workstation main `910e939e9b7193426aca9f9c306cb28e3676bc1a` 为28 ahead / 283 behind。文档只存在于PR分支，main读取不到；其“28单元”快照已经过时，必须以当前A股主仓registry的29个实际ID更新后再评审。
+- 但PR #136仍为Draft/Open/未合并；本轮核验其HEAD `6060ab430d5cf5ffd6b0e5cf5158ccc74b42a0a1` 相对ai-cloud-workstation main `d49752c68c08ec447274386342dfb298c152aff0` 为28 ahead / 284 behind。文档只存在于PR分支，main读取不到；其“28单元”快照已经过时，必须以当前A股主仓registry的29个实际ID更新后再评审。
 - A股业务域收敛与跨仓库治理协调分层：六个责任域解决“业务功能如何归属”；PR #136的三项能力解决“任务如何防重复、运行状态如何只读观察、共享资源冲突如何串行”。两者不是同一层，不互相替代。
 - PR #39含有当前A股main尚不存在的独有U26多AI反馈实现：`core/ai_feedback.py`、`tests/test_ai_feedback.py`及`units/u26_learning.py`增量；本轮main对`core/ai_feedback.py`读取返回404。故PR #39不能简单标为重复/废弃。其87 ahead / 809 behind的旧父线仍须按文件和功能选择性移植，保留U26既有案例学习逻辑；PR #54/#57等旧父线也不能被误认为已进入main。
 - 本轮未修改ai-cloud-workstation仓库，也未更新PR #39/#136/#54/#57；跨仓同步仍待对应仓库的当前main刷新、去重和Review。
