@@ -31,9 +31,12 @@ _consumed_output_refs: contextvars.ContextVar[list[dict[str, Any]] | None] = con
 
 
 @contextmanager
-def track_consumed_outputs() -> Iterator[list[dict[str, Any]]]:
+def track_consumed_outputs(*, enabled: bool = True) -> Iterator[list[dict[str, Any]]]:
     """Track public output references read during one unit analysis; never copy payloads."""
     refs: list[dict[str, Any]] = []
+    if not enabled:
+        yield refs
+        return
     token = _consumed_output_refs.set(refs)
     try:
         yield refs
