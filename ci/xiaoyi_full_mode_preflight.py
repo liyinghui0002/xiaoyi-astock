@@ -50,6 +50,8 @@ REQUIRED_MARKERS = {
         "REPOSITORY_FRESHNESS_AND_STALE_BASE_001",
         "behind>0",
         "stacked PR",
+        "每次main推进盘点所有开放PR",
+        "mainline_push_open_pr_inventory",
     ),
     "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md": (
         "XIAOYI_FULL_MODE_PREFLIGHT_001",
