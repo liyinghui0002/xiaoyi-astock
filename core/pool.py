@@ -400,7 +400,10 @@ def read_all_outputs(mode: str = "normal") -> dict[str, dict[str, Any]]:
     from .replay import active_replay
     replay = active_replay()
     if replay is not None:
-        return replay.read_all_outputs()
+        records = replay.read_all_outputs()
+        for unit_id, record in records.items():
+            _record_consumed_output(record, unit_id)
+        return records
     base = _pool(mode) / "outputs"
     out: dict[str, dict[str, Any]] = {}
     if not base.exists():
