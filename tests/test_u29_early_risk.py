@@ -3,6 +3,7 @@ import unittest
 from unittest.mock import patch
 
 from units.u29_early_risk import U29EarlyRisk, build_observations
+from units.u29_lifecycle import validate_lifecycle_event
 from units.u26_learning import RESEARCH_UNITS
 
 
@@ -71,6 +72,24 @@ class U29EarlyRiskTests(unittest.TestCase):
 
     def test_u29_is_registered_as_a_research_source_for_u26(self):
         self.assertIn("u29_early_risk", RESEARCH_UNITS)
+
+    def test_lifecycle_schema_helper_is_part_of_u29_research_surface(self):
+        value = {
+            "case_id": "002822:2026-01-22:partial",
+            "symbol": "002822",
+            "event_type": "risk_warning_partially_removed",
+            "event_date": "2026-01-22",
+            "first_public_at": "2026-01-21T16:00:00+08:00",
+            "collected_at": "2026-12-27T15:00:00+08:00",
+            "warning_scope": "delisting",
+            "decision_state": "partially_removed",
+            "source_url": "https://static.cninfo.com.cn/finalpage/2026-01-21/1224942620.PDF",
+            "source_type": "issuer_announcement",
+            "evidence_grade": "official_company",
+        }
+        normalized = validate_lifecycle_event(value)
+        self.assertEqual(normalized["symbol"], "002822")
+        self.assertEqual(normalized["decision_state"], "partially_removed")
 
     def test_malformed_items_are_ignored_without_fabricating_symbols(self):
         records = {
