@@ -821,3 +821,11 @@
 - **验证**：PR #214最终候选HEAD `4803e1d189ea3a0ad2c5464d7d3a9f125d632417`；freshness Run `52177349169` / Job `161346428451` SUCCESS，日志明确main/base SHA均为`789eb36c76825ef16285969f04f6bb41a33e6122`、head为候选HEAD、base_behind_main=0、head_behind_base=0、status=pass；全量测试Run `52177349122` / Job `161346428427` SUCCESS，607 tests / OK，manifest 29 units / 0 errors / 1 warning，artifact `18003590352`；Actions merge checkout tree与PR HEAD tree完全一致。
 - **限制**：该workflow自动执行并产出检查结果；GitHub分支保护/required-check设置本连接器无权读取（API 403）或修改，因此不能声称已验证GitHub合并按钮被硬性拦截。会话启动时仍须读取当前main/PR/compare；如果远端证据不可用标UNKNOWN，不能退回历史快照当现状。
 - **状态**：PR #214 Open、mergeable、未合并；代码/测试/自动检查已通过候选HEAD，main尚未生效。
+
+### E-160补充｜主干推进后已打开PR不会自动重检（2026-12-28）
+
+- **新发现**：PR #214合并后main从789eb36c推进到e9fe3e4；PR #213由6 ahead/0 behind变成6/19，PR #215由14/0（创建时）变成17/19。此前PR freshness workflow只响应PR事件，主干push没有触发全部现存PR重新检查。
+- **根因**：仅有PR opened/synchronize/reopened/edited触发器，不能覆盖base main更新导致的陈旧状态；旧PR可能保留历史成功检查结果。
+- **补强**：同一pr-branch-freshness workflow增加push main触发，通过只读GitHub API枚举全部开放PR并逐项检查；发现陈旧项写入Actions summary，但库存审计本身exit 0，不阻断main或业务运行。对应PR自身检查仍在PR事件时失败；不自动rebase/merge/push/删除。
+- **回归**：tests/test_repository_freshness.py::RepositoryFreshnessTests.test_mainline_audit_reports_stale_prs_without_blocking_main；preflight新增mainline inventory调用口缺失负向测试。
+- **状态**：第二层候选位于PR #216，精确HEAD CI待验证。
