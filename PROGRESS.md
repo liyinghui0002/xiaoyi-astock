@@ -13,9 +13,9 @@
 - **隔离机制候选PR**：分支governance/branch-quarantine-and-document-authority-20261228已创建；包含文档权威索引、5条精确SHA候选清单、每日隔离/50天保留workflow、正反回归测试。当前仅为候选分支，未合并、未触发自动隔离；原始五条分支仍存在。
 - **自动清理边界**：仅处理manifest显式allowlist；创建并回读archive ref后才移除原ref；隔离后若发现新PR依赖、分支重建、SHA变化或workflow使用，转HOLD_USED；满50天且未使用才删除archive ref。未列入manifest的264个分支不会被批量处理。
 
-- **主线库存审计**：PR #231合并触发main push Run `52184718610` / Job `161370231589` SUCCESS；只读枚举24个开放PR，24个陈旧。没有自动rebase/merge/push/删除分支。
-- **PR #227**：exact-checker-pinning独立候选HEAD `5ba09bbd6dd05c8fc92c93334bd1b2bde0010d19`、base `4e3641b...`，相对当前main `b9acf2e0...` 为6 ahead / 12 behind；E-161修复已进入main，但#227自身仍须在最新main上刷新并重验，旧检查不作为合并依据。
-- **文档同步候选**：PR #229旧候选HEAD `78819e1b51e84ec95be0c3a573e8b0c9c10ad0e8`在PR #231合并后落后1；PR #226旧Contents文档候选相对当前main落后19。两者独有文档已选择性移植到新分支`docs/current-main-and-contents-write-receipts-20261228-r3`（拟PR #232），包含E-159/E-160/E-161回执、指纹映射、U27/U29状态和Contents API经验；当前精确HEAD CI待验。
+- **主线库存审计（历史快照）**：PR #231合并触发main push Run `52184718610` / Job `161370231589` SUCCESS；该时点检查24个开放PR、24个陈旧。此后PR #32关闭；本轮23:30Z实时清单为21个开放PR、264个分支ref，不能沿用旧24/24数字。
+- **PR #227**：exact-checker-pinning独立候选当前HEAD `8af05390c452fd69a9a9b757be68ae3a6034e14c`、base `4e3641b...`，相对当前main `b9acf2e0...` 为6 ahead / 12 behind；分支保留其独有checker_ref固定能力，下一步非force刷新并按精确HEAD重验。旧HEAD绿灯不作为当前合并依据。
+- **PR #226/#229**：均已关闭未合并；PR #232已将其仍有效文档/Contents API经验合入main，PR #231已合入E-161代码/测试。旧分支均保留待50天隔离，不再作为当前候选。
 - **跨仓复用真实烟测**：公共Runner测试PR #91已关闭（未合并）；Run `52182803200` / Job `161364005771` SUCCESS，7个调用工作流步骤全部执行；公共调用仓PR #91精确结果`base_behind_main=0`、`head_behind_base=0`、`reasons=[]`、`status=pass`。这证明小艺公开仓Reusable Workflow可由其他公共仓调用并实际执行。
 - **中央私仓调用故障**：中央PR #181已合入`ai-cloud-workstation`；PR事件与main push的Reusable Workflow、governance-ledger、active-task-index jobs均PRE_RUNNER失败（steps空、日志BlobNotFound）。诊断PR #183将runner image改为`ubuntu-24.04`后仍在Runner步骤前失败，已关闭未合并；中央私仓Actions分配/执行可用性或仓库/账户策略根因仍UNKNOWN，未改权限/账单。公共仓已有只读Deploy Key exact-ref验证工作流，可作为后续私仓测试替代路线。
 - **U27真实通知边界**：Gmail→PushPlus邮件触发→微信路线已于2026-12-28 04:50:55得到用户设备实收确认；该回执不等于U27 worker/直接API恢复。U27 worker仍default-off，QQ SMTP→PushPlus API→WeChat Official为fallback非广播，双重opt-in+市场窗口才外发；单元测试使用mock provider。没有读取Secret值、修改生产变量或重复发送测试消息。
