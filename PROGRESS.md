@@ -9,7 +9,7 @@
   - 数据源健康度留痕重复候选：#18 `6dccce0da1`、#19 `0b9d052f43`、#20 `752ceeb9d1`、#21 `d7067959f6`、#22 `01a99dd9fd`、#23 `6f29e3bfad`。
   - 治理/生命周期隔离/跨 AI 交接草稿：#24 `1f0162f8ba`、#25 `08ccb03ecb`、#26 `5086345ac3`、#27 `a78cd875f0`、#28 `a955163409`、#30 `0a91d2ba35`、#31 `3da7ff0232`（Draft）。
   - 研究/规则候选：#32 `b982d418f7`（二六三消息催化与资金态度复盘案例）、#34 `aab092ad0b`（U06 妖股叙事与资金承接闭环规则）。
-- **未在本段处理**：注册表 UNITS 与 PLANNED 的 9 对单元 id 错位属代码/注册表改动，另行列项，不在本次台账文字同步内；跨仓接口对接（ai-cloud-workstation、cloudops-control）代码层尚未落地，仅文档约定。
+- **已修正**：注册表 UNITS 与 PLANNED 的 9 对单元 id 错位已对齐到代码 unit_id（u15_global_review / u16_prewarm / u19_double_check / u20_afternoon_watch / u21_tail_watch / u22_close_archive / u24_weekly_review / u26_learning / u27_display），PROGRESS 状态表同步；cli list 28/28 全部识别，治理自检 0 issue，536 tests OK。跨仓接口对接（ai-cloud-workstation、cloudops-control）代码层尚未落地，仅文档约定。
 - **边界**：本次仅回读远端状态并同步台账文字；未改代码、workflow、cron、Secret、Runner 权限、策略阈值、真实通知或 U08 私有数据。
 
 ## 2026-12-27｜U14全市场数据源探针实证补充（研究隔离，不接生产）
@@ -151,19 +151,19 @@
 | U12 | u12_risk_profile | 公司历史与风险档案 | ✅ v2 完成 | |
 | U13 | u13_fund_flow | 资金行为与市场资金数据 | ✅ PR #78已合并；追平后128项CI通过 | 东财优先、新浪回退的供应商分类估算；缺日UNKNOWN不补0；不得视为真实主力账户资金；长期可用性与生产覆盖未验收 |
 | U14 | u14_market_feed | 公共行情采集与快照 | ✅ PR #78已合并；追平后128项CI通过 | 增加逐股日K轮转历史与覆盖缺口；历史回补标记public_history_reconstruction；分钟线、复权因子、ST/停复牌及全市场历史覆盖仍未验收 |
-| U15 | u15_premarket | 盘前外部市场回顾 | ✅ v2 完成 | 外盘源（sina gb_*）已验证 |
-| U16 | u16_warmup | 交易日预热 | ✅ v2 完成 | |
+| U15 | u15_global_review | 盘前外部市场回顾 | ✅ v2 完成 | 外盘源（sina gb_*）已验证 |
+| U16 | u16_prewarm | 交易日预热 | ✅ v2 完成 | |
 | U17 | u17_auction | 集合竞价观察 | ✅ v2 完成 | |
 | U18 | u18_intraday_scan | 盘中动态扫描 | ✅ v2 完成 | |
-| U19 | u19_review | 二次扫描与复核 | ✅ v2 完成 | 只读池 outputs，意见不删候选 |
-| U20 | u20_afternoon | 午后动态观察 | ✅ v2 完成 | |
-| U21 | u21_close | 尾盘观察 | ✅ v2 完成 | |
-| U22 | u22_archive | 收盘归档与当日复盘 | ✅ v2 完成 | 归档+回放 |
+| U19 | u19_double_check | 二次扫描与复核 | ✅ v2 完成 | 只读池 outputs，意见不删候选 |
+| U20 | u20_afternoon_watch | 午后动态观察 | ✅ v2 完成 | |
+| U21 | u21_tail_watch | 尾盘观察 | ✅ v2 完成 | |
+| U22 | u22_close_archive | 收盘归档与当日复盘 | ✅ v2 完成 | 归档+回放 |
 | U23 | u23_daily_review | 每日策略复盘 | ✅ PR #114已合并；201 tests / OK | 生命周期箱统计、U19最新复核、U12风险重叠；不读U08、不覆盖策略结论 |
-| U24 | u24_weekly_eval | 每周策略效果评估 | ✅ PR #114已合并；201 tests / OK | 按pick_date对齐U14公共日K评估3/5/10/20/60交易日；历史重建明确标注，缺事实保持pending/unavailable |
+| U24 | u24_weekly_review | 每周策略效果评估 | ✅ PR #114已合并；201 tests / OK | 按pick_date对齐U14公共日K评估3/5/10/20/60交易日；历史重建明确标注，缺事实保持pending/unavailable |
 | U25 | u25_monthly_review | 每月复盘与升级研究 | ✅ PR #114已合并；201 tests / OK | 汇总月度规则版本、U19复核与U24成熟案例；样本不足只观察，不自动调权 |
-| U26 | u26_self_learning | 自我学习与案例知识 | ✅ v2基座完成；PR #77已合并（96项追平后CI通过）；正式cases.jsonl跨workflow生产回读待验 | cases.jsonl跨workflow持久化与多状态生命周期候选；正式生产案例恢复仍待验收 |
-| U27 | u27_notify | 推荐展示与用户通知 | ✅ v2简报与fresh/stale/unknown分区已合并（PR #105）；PR #67外发outbox仍默认关闭且待补时间窗保护 | 事实日期按fact_date→fact_ref.data_date→payload.data_date解析；已知过期优先标stale；非交易时间静默规则不得被通知worker绕过 |
+| U26 | u26_learning | 自我学习与案例知识 | ✅ v2基座完成；PR #77已合并（96项追平后CI通过）；正式cases.jsonl跨workflow生产回读待验 | cases.jsonl跨workflow持久化与多状态生命周期候选；正式生产案例恢复仍待验收 |
+| U27 | u27_display | 推荐展示与用户通知 | ✅ v2简报与fresh/stale/unknown分区已合并（PR #105）；PR #67外发outbox仍默认关闭且待补时间窗保护 | 事实日期按fact_date→fact_ref.data_date→payload.data_date解析；已知过期优先标stale；非交易时间静默规则不得被通知worker绕过 |
 | U28 | u28_pre_layout | 低位反复异动与资金预布局观察 | 🧪 独立研究观察（自动入口已启用） | Top80+全市场快照事件队列；独立watch观察箱、candidate中间层、recommend优先复核箱；推荐默认阈值62且非买入信号；本轮新增代码与测试已由PR #37 Actions Run 51193429043验证成功（unit-tests job success）；PR #37已于2026-12-23合并main（squash `bd8abb5f8f6e4a0f39440856b64022f243cc6ba9`）；CI通过，生产真实观察及跨workflow SQLite回读仍待验收；工作日10:25独立cron/watchdog/dispatch已合入main；等待首次生产schedule回执及跨workflow状态回读 |
 
 ## 四、v2 相比 v1（repo/astock）的关键修复
@@ -791,7 +791,7 @@
 > 最后更新：2026-12-25（Asia/Taipei；PR #76已合并，#77–#79及#75待追平冲突分支）｜版本：v2.1.2 + P0数据源隔离已入main + U26/U13/U14/G3整合待续
 | U13 | u13_fund_flow | 资金行为与市场资金数据 | ✅ PR #78已合并；追平后128项CI通过 | 东财优先、新浪回退的供应商分类估算；缺日UNKNOWN不补0；不得视为真实主力账户资金；长期可用性与生产覆盖未验收 |
 | U14 | u14_market_feed | 公共行情采集与快照 | ✅ PR #78已合并；追平后128项CI通过 | 增加逐股日K轮转历史与覆盖缺口；历史回补标记public_history_reconstruction；分钟线、复权因子、ST/停复牌及全市场历史覆盖仍未验收 |
-| U26 | u26_self_learning | 自我学习与案例知识 | ✅ v2基座完成；PR #77已合并（96项追平后CI通过）；正式cases.jsonl跨workflow生产回读待验 | cases.jsonl跨workflow持久化与多状态生命周期候选；正式生产案例恢复仍待验收 |
+| U26 | u26_learning | 自我学习与案例知识 | ✅ v2基座完成；PR #77已合并（96项追平后CI通过）；正式cases.jsonl跨workflow生产回读待验 | cases.jsonl跨workflow持久化与多状态生命周期候选；正式生产案例恢复仍待验收 |
 
 
 ---
