@@ -161,3 +161,12 @@
 - 周末无实时数据或来源局部失败记为`NO_NEW_SOURCE_DATA`/`PARTIAL`/`WAITING_FOR_NEXT_SESSION`，系统继续运行；不得伪造数据或全局锁死。U15闭市上下文应持久化并在下一A股交易日盘前消费。
 
 **调用入口：** `AGENTS.md` + 本启动自检 + `ci/xiaoyi_full_mode_preflight.py`必需标记 + 缺失即失败的负向测试。
+
+## NOTIFICATION_ROUTE_LAYER_DIAGNOSIS_001｜通知历史通道恢复与送达证据分层
+
+- 收到通知通道故障、用户反馈“以前成功现在失败”时，先读取对应学习档案docs/self_learning/2026-12-28-notification-route-recovery.md，恢复历史成功路径并核对本轮实际执行仓库/Runner/凭据作用域。
+- 区分SMTP邮件、邮件触发PushPlus、PushPlus HTTP API、微信公众号API；某一路线缺Secret/动作，不代表其他路线不可用。公开Runner无私有Secret是发送前置条件缺失，不是服务商拒绝。
+- 记录证据层级：调用尝试、邮件发送/回读、服务商accepted、设备实际收件。未经用户设备收件确认，不得称端到端送达。
+- 只复用历史确认成功的同一收件目标，单次固定无敏感信息测试；不输出触发地址/凭据，不重复发送测试轰炸。
+- 真实设备收到测试消息，只验证该路线本次端到端可达；不代表U27 worker、生产开关或定时推送已恢复。不得据此改双重opt-in、Secret、收件人、workflow/cron或Runner权限。
+- 调用链：AGENTS + 本启动自检 + ci/xiaoyi_full_mode_preflight.py必需标记 + 缺失即失败回归测试。运行时外发仍由U27既有worker和独立授权控制。
