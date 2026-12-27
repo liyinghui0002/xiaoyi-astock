@@ -23,6 +23,7 @@ REQUIRED_FILES = (
     "docs/self_learning/2026-12-27-cross-system-log-reconciliation-and-recurrence-audit.md",
     "docs/self_learning/2026-12-28-notification-route-recovery.md",
     "docs/self_learning/2026-12-28-system-liveness-nonblocking.md",
+    "docs/self_learning/2026-12-28-unit-registry-sync.md",
 )
 
 REQUIRED_MARKERS = {
@@ -40,6 +41,10 @@ REQUIRED_MARKERS = {
         "TARGET_CAPABILITY_UNAVAILABLE",
         "NOTIFICATION_ROUTE_LAYER_DIAGNOSIS_001",
         "SYSTEM_LIVENESS_NONBLOCKING_001",
+        "UNIT_REGISTRY_SINGLE_SOURCE_SYNC_001",
+        "registry.py",
+        "python ci/governance_manifest.py --check",
+        "manifest审计步骤不得continue-on-error",
         "局部故障只阻塞直接依赖任务",
         "报告生成、业务调度、通知外发分别验收",
         "继续所有无依赖任务",
@@ -58,6 +63,8 @@ REQUIRED_MARKERS = {
         "TARGET_CAPABILITY_UNAVAILABLE",
         "NOTIFICATION_ROUTE_LAYER_DIAGNOSIS_001",
         "SYSTEM_LIVENESS_NONBLOCKING_001",
+        "UNIT_REGISTRY_SINGLE_SOURCE_SYNC_001",
+        "新增单元的登记和文档覆盖错误必须在PR CI中失败",
         "局部故障只阻塞直接依赖任务",
         "报告生成、业务调度、通知外发分别验收",
         "继续所有无依赖任务",
