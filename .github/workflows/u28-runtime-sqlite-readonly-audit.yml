@@ -7,7 +7,7 @@ on:
       - main
     paths:
       - "audit-request.json"
-      - "audit-trigger-*"
+      - "audit-trigger.txt"
       - "scripts/audit_u28_runtime_db.py"
       - "tests/test_u28_independent_schedule.py"
       - ".github/workflows/u28-runtime-sqlite-readonly-audit.yml"
