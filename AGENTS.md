@@ -117,3 +117,11 @@
 - U27：通知outbox/worker已合并但default-off；真实外发需要双重opt-in、CLI显式确认、市场窗口及渠道凭据；本轮没有配置Secret或发送真实通知。
 - U14：市场广度/分钟历史适配器已合并但default-off且pit_eligible=false；分钟源时间/单位仍UNKNOWN，不解析五档盘口，也未自动绑定评分Top10。
 - 上述代码进入main及公共Runner测试通过不等于生产自然运行或真实行情验收；当前生产回执仍以PROGRESS和runtime-data的本轮回读为准。
+
+
+## 跨系统日志复盘与重复错误防复发调用
+- 当用户要求“全盘/全部/从昨天到现在”或任务涉及GPT、Library、云仓、业务仓、多窗口/多PR时，必须读取 docs/self_learning/2026-12-27-cross-system-log-reconciliation-and-recurrence-audit.md（若该记录尚未进入main，则从关联PR分支/交接记录核对；不得假定main已包含）。
+- 逐源登记时间范围/时区、检索条件、结果数量、分页耗尽、最后更新时间和不可访问范围；完整GPT聊天原文不可读取时明确标partial，不得声称全量。
+- 当前状态必须绑定仓库/ref/SHA/as_of；main推进后重新核对PR head/base/compare/changed files/CI与实际checkout SHA。
+- 新建任务/分支/PR前按目标行为、字段、来源、Blob、测试和运行证据去重；旧大父线优先选择性提取真实缺口；共享文件单写者。
+- 最终修复在最终精确HEAD完成完整相关测试并回读；文档候选/CI/沙箱/生产自然运行分别标记，不相互冒充。
