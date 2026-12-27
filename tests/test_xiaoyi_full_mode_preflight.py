@@ -108,6 +108,26 @@ class XiaoyiFullModePreflightTests(unittest.TestCase):
             )
         )
 
+    def test_fails_when_explicit_merge_authorization_rule_is_missing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write_fixture(root)
+            path = root / "AGENTS.md"
+            path.write_text(
+                path.read_text(encoding="utf-8").replace(
+                    "EXPLICIT_MERGE_AUTHORIZATION_REQUIRED_001", ""
+                ),
+                encoding="utf-8",
+            )
+            result = preflight.evaluate(root)
+        self.assertEqual(result["status"], "fail")
+        self.assertTrue(
+            any(
+                item["marker"] == "EXPLICIT_MERGE_AUTHORIZATION_REQUIRED_001"
+                for item in result["missing_rule_markers"]
+            )
+        )
+
     def test_fails_when_sandbox_pass_merge_policy_is_missing(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
