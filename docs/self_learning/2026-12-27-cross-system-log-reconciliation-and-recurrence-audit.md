@@ -138,3 +138,12 @@
 - 本轮将“逐Run读取Job steps/日志、PR以实时main compare、Issue checkbox动态去重、全量审计范围记录”写入AGENTS和启动自检。
 - 新增本地CLI `python ci/xiaoyi_full_mode_preflight.py --root .`，校验权威规则文件和关键标记，并输出branch/head/dirty信息；明确不联网、不读取runtime-data、不证明生产状态。
 - 新增单元测试 `tests/test_xiaoyi_full_mode_preflight.py`，并计划将CLI接入现有只读CI workflow。此规则只有在当前候选PR合并且最终HEAD CI回读通过后，才可称“仓库调用入口已接入”；没有平台自动Hook证据时仍需每次由执行助手调用。
+
+
+## 12. 2026-12-27 10:30 +08｜规则到实际调用入口验收回执
+
+- PR #176已合入main `7bb81f5761437f34154cb35393774dd1c4b1423b`。旧PR #169关闭未合并；分析/学习内容由#176基于最新main选择性转移并落库。
+- `XIAOYI_FULL_MODE_PREFLIGHT_001`已进入AGENTS、启动自检、CLI、单测和现有只读CI入口。调用命令：`python ci/xiaoyi_full_mode_preflight.py --root .`。
+- Run `52044400030` / Job `160920466749`在精确PR HEAD `10739c097ad5df0af0919d9139b16d27dc31504e`成功：CLI status=pass、缺失文件/标记均为空、expected_pr_head_sha与PR HEAD一致；528 tests / OK；manifest 28/0/19。
+- 此为本地治理preflight+CI/沙箱证据，不访问GitHub、不读取runtime-data、不证明生产自然运行。ChatGPT本轮没有本地checkout，因此是通过Job日志回读CLI实际输出，不宣称本地执行。平台自动Hook仍未证明。
+- 以后复盘遵循“总结→规则ID→权威规则/学习文档→CLI/CI或真实调用入口→最终HEAD测试→Job日志回读”。任何一个环节缺失都必须标出未完成状态。
