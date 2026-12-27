@@ -95,6 +95,42 @@
           "No open PR head/base dependency references this merged branch."
         ]
       }
+    },
+    {
+      "source_pr": 233,
+      "branch": "docs/post-pr232-mainline-receipt-20261228-r1",
+      "expected_sha": "635b509584529df089da43e3bd1b3f58a4eb8e92",
+      "reviewed_main_sha": "52ae5d00c6a8e6cfe5bd1a633954330ee98dc716",
+      "reviewed_at": "2026-12-27T23:38:01Z",
+      "status": "eligible",
+      "proof": {
+        "fully_superseded": true,
+        "unique_content_migrated": true,
+        "dependencies_checked": true,
+        "evidence": [
+          "PR #233 merged to main as 0112aff185f58aff392a154d53f2d3d348922210; current main 52ae5d00... contains its exact branch head.",
+          "All four PR #233 changed files (PROGRESS, remediation archive, fingerprint map, fingerprints.md) were updated by PR #234 or later mainline commits.",
+          "Current branch ref SHA matches PR head; protected=false; no open PR head/base dependency references it."
+        ]
+      }
+    },
+    {
+      "source_pr": 234,
+      "branch": "docs/map-mainline-binding-20261228-r1",
+      "expected_sha": "edc84765177ec6d500909134d3766318db3e74dd",
+      "reviewed_main_sha": "52ae5d00c6a8e6cfe5bd1a633954330ee98dc716",
+      "reviewed_at": "2026-12-27T23:38:01Z",
+      "status": "eligible",
+      "proof": {
+        "fully_superseded": true,
+        "unique_content_migrated": true,
+        "dependencies_checked": true,
+        "evidence": [
+          "PR #234 merged to main as 52ae5d00c6a8e6cfe5bd1a633954330ee98dc716; exact branch head is contained in main.",
+          "Main error-fingerprint-map.json now binds source_ref=refs/heads/main and errors_blob_sha exactly to main ERRORS.md Blob.",
+          "Current branch ref SHA matches PR head; protected=false; no open PR head/base dependency references it."
+        ]
+      }
     }
   ]
 }
