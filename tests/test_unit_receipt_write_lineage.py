@@ -86,13 +86,13 @@ class UnitReceiptWriteLineageTests(unittest.TestCase):
             unit_dir = root / "units" / "u08-isolated-fixture"
             unit_dir.mkdir(parents=True)
             pool_root = root / "shared_pool-test"
-            with patch("core.unit.unit_dir", return_value=unit_dir), \\
-                 patch.object(facts, "POOL_TEST", pool_root), \\
-                 patch.object(facts, "ensure_dirs", lambda: None), \\
-                 patch.object(facts, "now_iso", return_value="2026-12-26T09:00:00+08:00"), \\
-                 patch.object(facts, "today_str", return_value="2026-12-26"), \\
-                 patch.object(pool, "POOL_TEST", pool_root), \\
-                 patch.object(pool, "now_iso", return_value="2026-12-26T09:00:00+08:00"), \\
+            with patch("core.unit.unit_dir", return_value=unit_dir), \
+                 patch.object(facts, "POOL_TEST", pool_root), \
+                 patch.object(facts, "ensure_dirs", lambda: None), \
+                 patch.object(facts, "now_iso", return_value="2026-12-26T09:00:00+08:00"), \
+                 patch.object(facts, "today_str", return_value="2026-12-26"), \
+                 patch.object(pool, "POOL_TEST", pool_root), \
+                 patch.object(pool, "now_iso", return_value="2026-12-26T09:00:00+08:00"), \
                  patch.object(pool, "today_str", return_value="2026-12-26"):
                 self.assertTrue(pool.publish("u_test_source", {"kind": "source-fixture"},
                                              mode="test", rule_version="source-v1",
