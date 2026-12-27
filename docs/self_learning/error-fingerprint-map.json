@@ -2,11 +2,11 @@
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
   "source_ref": "refs/heads/docs/current-main-and-contents-write-receipts-20261228-r2",
-  "source_head_sha": "f76a0de4aeb51484cdb727e87f118df7b7d942b0",
-  "errors_blob_sha": "f601a1a0d890687490a1474666ec653d432f0544",
+  "source_head_sha": "6af5bec92365aed1a742c9e63fc8df8b3fba6a93",
+  "errors_blob_sha": "863c7e81df11f6841da2afa75625cff78c624420",
   "inventory": {
-    "heading_blocks": 71,
-    "unique_error_ids": 53,
+    "heading_blocks": 72,
+    "unique_error_ids": 54,
     "duplicate_heading_ids": {
       "E-37": 2,
       "E-38": 2,
@@ -743,6 +743,32 @@
       "test_head_sha": "40de2049c401826a19e52dc6e2c64c372ef5372e",
       "test_artifact_id": "18005181863",
       "notes": "Old branch/base and historical PROGRESS snapshots were mistaken for current state. PR freshness Run 52177349169 / Job 161346428451 passed on exact main/base/head ancestry. GitHub branch-protection settings could not be read with current integration permissions; required-check enforcement is unverified. Mainline inventory audit Run 52178619086 checked 25 open PRs: 23 stale, 2 fresh. Post-merge main-push inventory Run 52179022553 checked 24 open PRs and identified all 24 as stale. PR #221 merged as cb918610578b0cf909b4a228990d8b40b10983f0; event/scheduled/manual triggers installed. Merge push Run 52181666511 checked 23 open PRs and reported 23 stale. Hourly schedule first natural tick pending; ChatGPT on-message hook unavailable; daily automation blocked by 3/3 active task limit. PR #224 merged as 62b09296b9c37686d314006228c6b121d5d8842a; exact-head 619 tests / OK; main-push Run 52182208241 checked 26 open PRs, all stale. PR #223 was non-force refreshed by merge commit 32189b9ad129c003a3640e24fc6922e995ea5880, then exact-head CI passed (619 tests / OK, 71 heading blocks / 53 unique IDs) and it merged as 4e3641b4825796761e6513c4052878a7e1d4f1f8. PR #228 U29 incremental update merged as 9ad73afef4bf9ee7986c77a8283b34188ada2205; exact head 40de2049c401826a19e52dc6e2c64c372ef5372e passed 619 tests / OK and freshness base_behind_main=0/head_behind_base=0. Main-push inventory Run 52183545132 checked 25 open PRs and reported 25 stale before superseded PR #213/#222 were closed. Public-caller smoke PR #91 Run 52182803200 / Job 161364005771 succeeded from a different public repository; seven reusable-workflow steps completed and PR event status=pass. Central private caller PR #181 still failed before runner steps with empty steps and BlobNotFound logs; private execution environment/quota/repository policy remains UNKNOWN, not confirmed as quota exhaustion. Current open follow-up PR #227 pins checker_ref to an exact commit but its candidate is 2 ahead / 5 behind main; old checks are not current merge evidence. The stale docs-only PR #226 was selectively ported to a fresh docs candidate."
+    },
+    {
+      "error_id": "E-161",
+      "fingerprint": "stale_event_base_sha_false_rejection",
+      "related_fingerprints": [
+        "stale_evidence_sha_mismatch",
+        "event_payload_staleness"
+      ],
+      "root_cause_status": "confirmed",
+      "regression_test": "tests/test_repository_freshness.py::RepositoryFreshnessTests.test_passes_when_event_base_sha_is_old_but_current_head_contains_current_base; tests/test_repository_freshness.py::RepositoryFreshnessTests.test_fails_when_event_base_sha_is_old_and_current_head_does_not_contain_current_base; tests/test_repository_freshness.py::RepositoryFreshnessTests.test_fails_when_refs_advance_after_the_workflow_event",
+      "regression_test_status": "passed_exact_head_7df530d532b1f353ede93b302cd983e6a4d97008_621_tests",
+      "recorded_date": "2026-12-28",
+      "recurrence_count": 1,
+      "observation_count": 1,
+      "failed_run_ids": [
+        "52183873023"
+      ],
+      "run_id": "52183873023",
+      "job_id": "161367468635",
+      "head_sha": "5ba09bbd6dd05c8fc92c93334bd1b2bde0010d19",
+      "fact_date": "2026-12-28",
+      "test_run_id": "52184156066",
+      "test_job_id": "161368383175",
+      "test_head_sha": "7df530d532b1f353ede93b302cd983e6a4d97008",
+      "test_artifact_id": "18005089326",
+      "notes": "Live PR #227 had current base_behind_main=0 and head_behind_base=0 but failed only because event base SHA remained 4e3641b after main advanced to 9ad73a. PR #231 keeps the mismatch as event_base_sha_stale diagnostic metadata and trusts current fetched refs/ancestry. Freshness run 52184156039 passed; 621 tests passed. Candidate not merged yet."
     }
   ],
   "limitations": [
@@ -753,5 +779,5 @@
     "Some source/coverage/PIT entries have root_cause_status=unknown because missing evidence is the issue; do not upgrade by inference.",
     "This registry is a classification map, not an automatic cross-repository importer, runtime gate, or weekly report."
   ],
-  "source_note": "Candidate branch snapshot; source_head_sha identifies the commit that updated ERRORS.md and errors_blob_sha matches that exact file blob. After merge, refresh source_ref/source_head_sha to main with a follow-up commit."
+  "source_note": "Candidate branch snapshot; source_head_sha is the commit that updated ERRORS.md and errors_blob_sha matches that exact file blob. E-161 records the confirmed stale PR event base SHA false rejection; PR #231 fix candidate has passed 621 tests but is not merged."
 }
