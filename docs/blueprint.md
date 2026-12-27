@@ -1492,3 +1492,15 @@ PR #130最终文档HEAD `32386efaa82ef5869b7431587a4f66f26d6ef896`，代码HEAD 
 - **数据边界**：U13板块数据source_available_at UNKNOWN、PIT false、Eastmoney动态分页覆盖未证明；不得混入个股资金流或生产评分。U15全球新闻只保留安全标题/摘要/源发布时间/HTTPS链接，未来/缺失/非法/无时区条目隔离。
 - **生产边界**：未改Cron、Secret、Runner权限、真实通知、策略阈值、U08私有数据或交易行为。#155 live probe为手动触发；#154复用既有global_collect。真实RSS自然周末采集、Eastmoney稳定可用和真实行情接入仍待验证。
 - **共享文档责任**：PROGRESS/ERRORS/blueprint以main为唯一当前状态；修改前回读当前Blob，单写者原则继续有效。
+
+
+## 2026-12-27 08:16 +08｜当前mainline状态覆盖（优先于此前快照）
+
+- 当前main HEAD：24ed8d55eb4daf684818823914f8f654d7fe1cf0；PR #160已合并，U14市场广度/分钟历史隔离适配器进入main。
+- U14适配器默认关闭；分钟源时间、交易日期与量额单位仍有UNKNOWN/PARTIAL，不能作为PIT合格事实或生产评分输入。生产自然运行未验证。
+- PR #164当前HEAD：e28441f200305ade6b0c71d183f3d8a2340bea47；Run 52023990659 / Job 160854626754，504 tests / OK；Open未合并。U01/U02/U04缺证据时只保留pending/unverified，不晋升、不发布；U08排除。
+- PR #161是本轮PROGRESS/ERRORS/学习档案/当前状态文档候选，基于当前main；尚未合并。
+- PR #163是AGENTS与启动自检文档候选，基于当前main；尚未合并。启动自检文档是仓库入口说明，不代表平台底层自动hook。
+- 云仓PR #161承载GPT全局CROSS_SYSTEM_LOG_RECONCILIATION_001，PR #162同步任务板/认领账本；两者均Open未合并，且与本仓同号PR #161不可混淆。
+- 本次审计聊天侧仅取得可访问历史摘要/上下文，不具备完整GPT聊天原文导出证据；Library与GitHub数据分别核验。
+- 本节优先于本文件前面2026-12-27较早状态快照；历史内容保留为历史证据，不代表当前PR/HEAD状态。

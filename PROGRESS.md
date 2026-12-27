@@ -1,3 +1,42 @@
+## 2026-12-27｜U14全市场数据源探针实证补充（研究隔离，不接生产）
+
+- **Qlib归档**：Run `52011819502` / Job `160815734655` SUCCESS；883,089,271-byte归档SHA正确，71,487/71,487文件manifest逐项校验通过。证券主表5,557唯一代码、333条退市标记；64只不在all.txt（退市年份1999–2009）；all.txt中3只缺日线（000787.SZ、000805.SZ、600003.SH），daily close无all.txt外代码。四只目标股票与QTrade样本匹配。当前PR #145脚本Blob `3000c4217f31245f9d3b74d96a0b9ecde30d38d1`与该Run受测脚本一致；刷新到当前main后的HEAD无新Run。
+- **BaoStock API**：客户端0.9.4。证券主数据9,088条，其中股票5,570只、带退市日期/状态345只；退市样本600003.SH有2,547条历史日线、245条ST记录、296条停牌记录，复权因子7条。Run `51962173445`定向补查Qlib缺失三只：000787.SZ 3,785条、000805.SZ 3,590条、600003.SH 2,547条；均在末日历史证券池中。
+- **四日全市场样本**：Run `51960625911` / Job `160652821445` SUCCESS，2024-07-16/2024-08-19/2024-08-23/2026-09-16全A股分别5,111/5,103/5,102/5,220行；ST分别143/130/129/201；停牌分别17/14/14/14；状态字段异常0、复权因子异常0；四只目标股票批量与逐股接口逐字段一致。
+- **停牌空值更正**：Run `52011613378` / Job `160815250564` SUCCESS；2024-07-16全A股5,111行、停牌17行，OHLC价格形态异常0、停牌量额缺失17、非零成交量额0。供应商对停牌量额返回空字符串时必须记UNKNOWN，不能填0；显式数值0与空字符串必须区分。
+- **资格边界**：Qlib归档验证仅覆盖该归档和所抽截面；BaoStock四个历史日截面和样本API验证不证明全历史连续覆盖。BaoStock底层行情数据再分发/生产使用权未知；source_available_at/provider发布时间缺失；Qlib历史PIT未认证；复权口径差异需单独映射。#145/#146刷新到当前main后无新PR/Push Run，受测脚本/工作流Blob保持一致；不标ASOF_READY、不接生产、不公开分发原始数据。
+## 2026-12-27｜U01/U02/U04独立watchlist缺证据回退（最新增量）
+
+- 旧PR #42父分支相对当前main落后720 commits，不能整体合并。#51/#52/#55/#56中的U13/U14、Watchdog receipt/order、unsupported mode guard均已有当前main替代；PR42的time_context/performance/fund_flow_windows helper也分别被core.clock+core.facts、U24/U26、U13窗口实现替代。已向相关PR写入去重审查评论。
+- 仍未覆盖的真实缺口是U01/U02/U04：同日板块/成员/K线证据缺失时，用户配置watch_symbols与各unit自身active符号会被直接丢弃。已选择性移植到PR #164，当前HEAD `e28441f200305ade6b0c71d183f3d8a2340bea47`，base当前main `24ed8d5`，8 files，Open/Ready for review，未合并。Run `52023320899`、`52023640868`、`52023798020`依次发现U01/U02/U04缺少显式pending空箱；三者均已修复并新增缺市场快照测试。精确当前HEAD Run `52023990659` / Job `160854626754` SUCCESS，504 tests / OK，manifest 28 units、0 errors、19 warnings。
+- 回退只保留unscored/pending并标注unverified，不进入candidate/recommend、不发布为已验证事实；只读取各unit自己的store，不跨unit共享watchlist。U08代码和私有数据完全排除，不改策略阈值或生产调度。
+- 活动认领：`gpt-xiaoyi-u01-u02-u04-watchlist-fallback-20261227`，写入中央治理PR #162分支，租约至2026-12-27T00:14:54Z；尚未合入中央main。测试完成后释放。
+- PR #42及#51/#52/#55/#56保持历史分支，不整支合并；其余fallback测试需逐项对照当前main后再决定是否移植，不阻塞其他READY任务。
+
+## 2026-12-27｜最新main实时续接与多窗口去重（本节为当前状态入口）
+
+- 当前main HEAD：`24ed8d55eb4daf684818823914f8f654d7fe1cf0`；本节按最新远端回读更新，下面旧快照均保留为历史。
+- 已合入main并有精确CI回执：
+  - #157 U26案例生命周期/成熟度账本：merge `1720417e7ac1bb0082fe2011426783d835971b8d`；Run `52018297327` / Job `160836456083` SUCCESS，424 tests / OK。
+  - #158 U23–U25复盘消费者接入U26：merge `df1aedc7fee4a4dafd7b6f5714d865b9614ea861`；Run `52018726609` / Job `160837788140` SUCCESS，439 tests / OK。
+  - #159 U27 default-off通知outbox/race-safe worker：merge `1f482d25354b3f2f4ec63398e8535b74f9992d5c`；Run `52019280837` / Job `160839582124` SUCCESS，460 tests / OK。provider全mock、双opt-in、CLI二次确认和市场窗口限制保留，真实发送关闭。
+  - #160 U14隔离市场广度/分钟历史适配器：merge即当前main `24ed8d55eb4daf684818823914f8f654d7fe1cf0`；功能HEAD `b53a2cdad24deee1cea15bacbb6b07d10ee56fdc`；Run `52020127092` / Job `160842300384` SUCCESS，495 tests / OK，manifest 28 units、0 errors、19 warnings。适配器仍default-off；source_available_at、分钟交易日期/时区、量额单位、第二同语义源及完整证券状态仍UNKNOWN/PARTIAL，不进入ASOF_READY或生产评分。
+- 已替代/关闭的旧候选：
+  - #133/#143 closed且未合并，由#159替代；#137/#140 closed且未合并，由#157/#158替代。
+  - #144 closed且未合并；其U14实现由#160整合合入。旧PR的492-test修复回执保留为历史，当前main验收以#160的495 tests为准。
+  - #131由#155替代；#138 closed未合并。旧分支保留历史，不再重复开发。
+- 当前开放候选（不互相阻塞）：
+  - #126小艺全模式启动自检文档：HEAD `e063586645c11101628014432a86d3478c9ecbbc`，base当前main；差异仅AGENTS.md与启动自检文档，Open/非Draft/Ready for review。Run `52019522231` / Job `160840373580`的460 tests / OK绑定此前HEAD `98835587943ccfb377331634271fe69cde1760c3`；当前HEAD是文档刷新，无新PR Run。仓库入口文档不是平台自动hook。
+  - #145 Qlib全量档案资格研究：已刷新到当前main；HEAD `8b8b86f6bf16f1d3743f5ae8b025789b3dfb03d8`，仍Draft/Open。脚本Blob `3000c4217f31245f9d3b74d96a0b9ecde30d38d1`与先前Run `52011819502`受测脚本一致，但当前HEAD无新PR/Push Run；不宣称当前HEAD完整CI通过。Tushare授权、系统PIT和退市覆盖仍UNKNOWN/PARTIAL。
+  - #146 BaoStock资格研究：已刷新到当前main；HEAD `52d0a7f05d4c0621671b8c7497786e78de439888`，仍Draft/Open。Run `51962173445`与`52011613378`是有限历史样本/停牌形态探针，不等于完整证券状态、数据授权、PIT或复权认证。
+  - #60 U28只读SQLite审计：HEAD `864e8b3dd4cf4e1f49e3bd05cad1c2f337832f35`，base当前main；Audit Run `52021399980` / Job `160846382134` SUCCESS，16谓词测试；Unit-tests Job `160846396321` SUCCESS，502 tests / OK，manifest 28/0/19。真实runtime artifact明确`ready_for_t1=false`：SQLite integrity=ok、U28 normal/success、fact_date=2026-12-25、broad_snapshot_rows_written=5584；但baseline_ready_count=0、broad_path_status=warming_up、receipt run_id=UNKNOWN、实际17:17超出10:25–10:45、10:07/10:27/10:47 watchdog窗口缺失且无prelayout catchup。绿色workflow不等于T1就绪；只读等待下一交易日自然回执。
+  - #111 15:45 afterhours fallback的独有增量是生产Cron触发，已评论需Owner专项批准；本轮不改Cron、不合并，且不阻塞其他READY任务。
+- 跨窗口去重：小艺仓库重复PROGRESS PR #162已closed/unmerged并指向#161；当前#161仅同步PROGRESS/ERRORS。中央云仓另有独立PR #162，涉及两个中央治理看板和claim ledger，不与小艺仓库PR #162混淆。
+- 认领与库存：中央claim ledger主线当前仍无未过期lease；PR #60的短期claim仅写在中央云仓PR #162分支，未合入主线，不能宣称已进入正式ledger。active-task-index仍为`2026-12-25T23:46:40.299Z`旧快照、`inventory_complete=false`，不得把旧计数当作当前完整任务总数。
+- 外部AI：本轮未取得Doubao宿主新鲜heartbeat/accepted/started/terminal receipt，未调用第二模型；外部AI状态UNKNOWN，不阻塞小艺独立READY任务。
+- 生产/真实环境未验证：自然周末RSS、真实市场数据PIT、完整上市退市/ST/停牌覆盖、自然盘后/盘中回执、真实通知送达。未自动合并PR，未改生产Cron、Secret、Runner权限、真实通知开关、策略阈值、U08私有数据或交易行为。
+- 下一步：等待#60下一交易日自然运行补证据；并行推进#126独立Review、#145/#146资格研究及#111审批隔离；任何一个等待项不得冻结其他READY任务。
+
 ## 2026-12-27｜U15全球情报与U13板块资金适配器整合后检查点（本节优先；下方旧快照均为历史）
 
 - 当前main：`b11a4c7188ea8bb98c7c8cc6d720822bffa6e1a2`。
@@ -1311,3 +1350,40 @@
 - U13板块资金候选#131 HEAD `5673417ff37a13b9e0a0a501b648f03305e87590`，264 tests/OK；U14 #144当前HEAD `5b69645dffafd1b712a9ee20d6ab2549650404be`，源码/测试Blob与Run 52013434278的271 tests/OK相同，但GitHub当前mergeable_state仍为dirty；已刷新到main e197的双父merge commit，compare ahead25/behind0，需继续查清dirty状态并回读新PR事件CI，不得声称已clean。
 - U14研究#145 Qlib全量71,487/71,487文件精确复测通过；#146 BaoStock停牌探针17条样本精确复测通过。授权/PIT仍UNKNOWN，隔离研究，不接生产。
 - 本PR #132当前HEAD `a5cab7cfe6512d2be2db23cc0403a79f66eb93e5`，Run `52015208440` / Job `160826541883` SUCCESS，331 tests/OK，manifest 28/0/19。PROGRESS由本PR唯一维护；下游#136已刷新到HEAD `030ef56a8a3b91061b7a79ae580cdf0f17d2487e`，compare ahead31/behind0，changed-files仅ERRORS/blueprint/D1-D9/U26文档。
+
+
+## 2026-12-27 08:10 +08｜跨系统自学习复盘与当前状态校正（本节覆盖旧快照）
+
+### 审计范围与证据边界
+- 检索时间：2026-12-26 00:00至2026-12-27 08:10（Asia/Shanghai）。
+- 已核对可访问的Library规则/状态文件、相关历史上下文摘要、xiaoyi-astock与ai-cloud-workstation的GitHub实时main/PR/Issue/changed files/精确CI Job步骤，以及本轮相关日志回执。
+- 平台当前可用接口未提供昨天至今所有GPT聊天的完整原始逐条导出；因此聊天部分只能标为“可访问上下文/摘要”，不能宣称完整聊天原文全量读取。Library检索与GitHub仓库状态分开记录。
+- 历史VERSION_MAP v1.8.6及2026-12-26 14:49状态快照早于PR #160合并，相关旧HEAD/PR状态仅作历史，不再作为当前main状态。
+
+### 当前主线与在途工作
+- xiaoyi-astock当前main：24ed8d55eb4daf684818823914f8f654d7fe1cf0；该提交是PR #160合并提交，U14市场广度与分钟历史隔离适配器已进入main。
+- U14可选适配器仍default-off；来源可用时间、分钟数据交易日期及量额单位仍有UNKNOWN/PARTIAL，不能进入PIT_READY或生产评分；生产自然运行未验证。
+- PR #164：HEAD e28441f200305ade6b0c71d183f3d8a2340bea47；Run 52023990659 / Job 160854626754 SUCCESS，504 tests / OK，manifest 28 units / 0 errors / 19 warnings；Open、未合并。U01/U02/U04缺证据时仅保留pending/unverified，不晋升、不发布，U08排除。
+- 本PR #161维护PROGRESS/ERRORS/blueprint与本轮学习档案；当前基于main 24ed8d55...，尚未合并，不得将候选文档写成main已更新。
+- 云仓PR #161是GPT全局规则/自学习入口更新；云仓PR #162是任务板/认领账本同步；均Open未合并，分别与小艺PR #161同号但属于不同仓库，禁止混淆。
+
+### 本次重复错误与根因总结
+1. **旧状态覆盖新事实**：Library版本映射仍记录PR #160未合并，而实时main已合并。根因是快照未绑定明确as_of且未在main推进后强制刷新。防复发：每条状态必须绑定时间、仓库、ref、SHA；主线推进后重查所有依赖PR。
+2. **历史成果遗漏/重复开发**：PR #42旧父线约落后720 commits，但其中仍有少量未被新main覆盖的行为。根因是按PR/文件整体判断，而不是按功能、Blob、字段、测试拆分。防复发：先逐功能对照，只选择性提取真实缺口，不整体合并陈旧父线。
+3. **局部修复后未覆盖全部返回路径**：PR #164先后在U01、U02、U04发现pending契约缺口。根因是只测试了新增fallback分支，没有覆盖所有正常/partial/insufficient_data/空数据返回路径。防复发：生命周期box契约测试覆盖所有返回路径，最终HEAD跑完整套件。
+4. **测试状态容易被误读**：Runner启动失败、SHA校验失败、fixture失败、源码失败和生产自然运行不是同一层。防复发：先定位失败层，核对实际checkout SHA和Job steps；不得把多轮局部通过相加成最终验收。
+5. **跨系统同步容易被夸大**：GPT规则、Library、主仓、云仓、runtime-data各自有独立状态。防复发：每端独立回读；文档候选不等于合并，CI不等于生产，人工对账不等于自动索引刷新。
+
+### 双系统自学习升级
+- 云仓PR #161分支已新增CROSS_SYSTEM_LOG_RECONCILIATION_001，写入AI_SELF_GOVERNANCE、GPT_SELF_LEARNING_INDEX、ERROR_BOX、FAILURE_INDEX、SUCCESS_CASES、AI_WORK_METHOD、USER_GLOBAL_RULES和GPT_START_HERE S7.13。
+- 规则要求逐源登记检索范围/数量/分页耗尽/权限限制；状态绑定as_of+SHA；按功能/Blob/测试去重；最终修复在最终精确HEAD完整复测；不可访问的聊天全文明确标partial。
+- 该规则当前仅为云仓PR分支候选，尚未合并；文档回读后仍需后续实际任务轨迹验证是否被调用。没有平台自动hook或后台常驻执行器证据。
+
+### 当前状态分类
+- 已验证可复用：main 24ed8d55中的既有U14能力；PR #164最终HEAD的504项沙箱测试结果仅对该SHA有效。
+- 已实现待验证：U14 default-off适配器的真实数据源/生产自然运行；PR #164合并后的main行为。
+- 当前候选：小艺PR #161文档同步、PR #164选择性回退；云仓PR #161全局学习规则、PR #162任务板同步。
+- 仍未知：完整GPT聊天原文全量访问；云仓active-task-index自动刷新及自然D1/Worker运行；U08以外真实生产运行与真实市场数据质量。
+- 安全边界不变：不自动合并；不改生产Cron/Secret/Runner权限/策略阈值；不启用真实通知；不读取U08私有数据；不交易。
+
+- 本次详细学习档案：docs/self_learning/2026-12-27-cross-system-log-reconciliation-and-recurrence-audit.md（与本节同一审计范围；聊天全文访问限制、重复错误根因和可机械预防项见该档案）。

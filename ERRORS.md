@@ -700,3 +700,50 @@
 - #131/#124旧PR已关闭为superseded；不得继续把它们写成待Owner合并。
 - U13板块适配器仍是隔离研究数据，不进入PIT历史窗口或生产评分；U15 RSS条目时区缺失/future/invalid仍隔离。
 - 生产自然周末RSS、真实Eastmoney可用性、真实市场数据、真实通知及实盘未验证；本轮未读取runtime-data。
+
+
+## E-150｜U14可选适配器测试夹具未初始化导致精确HEAD CI失败（2026-12-27）
+
+- **现象**：PR #144刷新到当前main前，精确PR Run `52019877497` / Job `160841503982`有3项测试报错，均为`TencentQuoteVolumeUnitTests`中的新增可选适配器测试访问`self.unit`时触发AttributeError。
+- **根因**：新增测试方法放在未初始化U14实例的测试类中，测试夹具与方法归属不一致；不是U14生产采集逻辑或数据源接口失败。
+- **恢复**：只补测试fixture初始化，未改生产适配器行为。修复HEAD `d65b74bdb8f8cda42257e0b825ef780e8039ad53`；精确PR Run `52020028680` / Job `160841997622` SUCCESS，492 tests / OK；随后由PR #160以495 tests / OK整合进main。
+- **防复发**：新增/移动测试方法时必须同时检查所属TestCase、setUp/tearDown和共享fixture；每次以实际PR HEAD运行完整测试，并检查具体错误栈。
+- **状态边界**：测试夹具问题已修复并通过沙箱CI；原PR #144 closed/unmerged，功能由#160合入。U14适配器仍default-off；source_available_at、分钟交易日期、量额单位及第二同语义源仍UNKNOWN/PARTIAL，不进入ASOF_READY或生产评分。
+
+
+## E-151｜U28 T1只读审计成功但运行时证据未达标（2026-12-27）
+
+- **现象**：PR #60当前HEAD `864e8b3dd4cf4e1f49e3bd05cad1c2f337832f35`的Audit Run `52021399980` / Job `160846382134` SUCCESS，16项谓词测试通过；Unit-tests Job `160846396321` SUCCESS，502 tests / OK，manifest 28 units、0 errors、19 warnings。但审计artifact明确`ready_for_t1=false`。
+- **事实**：只读runtime-data commit `4cd9959a5e4c1a4c6d66809bec077967a97122bd`；U28 SQLite integrity=ok，normal/success，fact_date=2026-12-25，broad_snapshot_rows_written=5584；但broad_path_status=warming_up、broad_baseline_ready_count=0、universe_scan_complete=false。SQLite run_id为`u28_pre_layout-20261225171700-dcf616`，prelayout group receipt的run_id为UNKNOWN，无法精确绑定；实际运行17:17–17:18，不在10:25–10:45目标窗口。目标watchdog 10:07/10:27/10:47均无匹配；当日仅见04:19、08:32、15:04、22:44记录，未见成功prelayout catchup。
+- **根因/边界**：这是运行时证据缺口，不是审计脚本或CI失败。当前main已配置10:25 prelayout和07/27/47 watchdog；本轮不改生产cron，不手动触发生产组，不把workflow绿色误报为T1就绪。
+- **恢复与预防**：审计器已要求run_id/normal mode/coverage精确匹配，skipped watchdog不计成功，缺失prelayout必须有成功catchup_plan和U28成功回执，并要求broad_baseline_ready_count至少1。保留只读审计artifact与runtime-data commit SHA；下一交易日复查自然运行。
+- **状态**：审计代码与回归测试已通过沙箱CI；T1未就绪、生产/真实环境未验证。未写runtime-data、未读U08私有状态、未改Secret/Runner权限/策略阈值/真实通知。
+
+
+## E-152｜720-commit旧堆叠PR造成重复实现风险，需选择性提取（2026-12-27）
+
+- **现象**：PR #42及堆叠子PR #51/#52/#55/#56相对当前main约落后720 commits；直接合并会把旧版core/unit、ci/run_group、U13/U14和多份历史实现覆盖到新主线。
+- **根因**：长周期多窗口并行后，子PR继续以旧父分支为base，后续主线已通过#149/#155/#160实现同类能力，导致旧分支仍显示大量ahead提交但功能已被更新实现替代。
+- **核对证据**：当前main已具备unsupported mode fail-closed及对应测试；Watchdog receipt/order由#149及当前测试覆盖；U13/U14由#155/#160覆盖；core.time_context由core.clock/core.facts替代；core.performance由U24/U26交易日表现逻辑替代；core.fund_flow_windows由U13窗口实现替代。
+- **恢复**：不合并整个PR42堆栈；保留历史分支并逐文件对照。发现U01/U02/U04仍缺少watchlist在同日证据缺失时的安全保留能力，已单独移植到PR #164（仅pending/unverified、不晋升、不发布，U08排除）。
+- **预防**：每个旧PR先比对当前main的文件Blob、功能和测试，再决定关闭、保留或选择性移植；不得按ahead commit数判断可合并性。共享工作流单一写入者，其他旧PR必须基于当前main重新评估。
+- **状态**：PR #164测试仍queued；未合并、未改生产调度/权限/阈值、未读U08私有数据。旧PR堆栈不阻塞独立READY任务。
+
+
+## E-153｜U01/U02/U04缺证据回退未显式提供空pending生命周期箱（2026-12-27）
+
+- **现象**：PR #164连续三轮精确HEAD CI发现同一source contract缺口：Run `52023320899`（501 tests）先发现U01；修复后Run `52023640868`（502 tests）发现U02；修复后Run `52023798020`（503 tests）发现U04。各轮新增的watchlist fallback行为测试均通过。
+- **根因**：三个单元都只在pending列表非空时动态添加`pending`键；源单元生命周期契约要求所有返回路径显式包含`pending`，即使为空也必须给出`[]`，以便下游稳定消费。
+- **恢复**：U01/U02/U04的insufficient_data、partial和正常返回路径现均显式提供pending箱；新增market_all缺失时的空pending回归测试，并保留缺板块/成员/K线fallback测试。
+- **验证**：当前HEAD `e28441f200305ade6b0c71d183f3d8a2340bea47`，Run `52023990659` / Job `160854626754` SUCCESS，504 tests / OK；manifest 28 units、0 errors、19 warnings。
+- **防复发**：新增/调整unit生命周期box时，所有成功、partial、insufficient_data和无候选返回路径均显式提供raw/watch/candidate/recommend/pending等约定键；以source contract测试和完整unit suite验收。
+- **状态**：PR #164已Ready for review但未合并；仅沙箱CI验证通过，生产/真实环境未验证。U08排除，不改生产调度、Secret、Runner权限、策略阈值、真实通知或交易行为。
+
+
+## E-154｜BaoStock停牌量额空字符串被误判为非零异常（2026-12-27）
+
+- **现象**：早期全市场探针将停牌行volume/amount空字符串当作非零异常，误报14–17条“invalid suspension shape”。
+- **根因**：把供应商缺失值与数值0混为一类；停牌状态字段tradestatus=0、价格形态OHLC=preclose与成交量额是否有数值是三个独立维度。
+- **恢复**：将指标拆分为价格形态异常、停牌量额缺失、停牌量额非零。精确Run `51960625911` / Job `160652821445`显示四个历史日截面停牌价格形态异常0、量额缺失14–17、非零量额0；Run `52011613378` / Job `160815250564`复核2024-07-16停牌17行，OHLC均等于preclose、量额空字符串17、非零0。
+- **防复发**：保留原始值类型；显式数值0才可记0，空字符串/None必须记UNKNOWN；状态、价格、量额分别验收，不把一个字段推断成另一个字段。
+- **状态**：研究探针修正并通过沙箱CI；仅四个历史日截面和样本验证。BaoStock底层数据授权、source_available_at及系统PIT仍UNKNOWN；不接生产、不公开分发原始数据。
