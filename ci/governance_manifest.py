@@ -61,8 +61,8 @@ def _snapshot_constants(snapshot_text: str) -> dict[str, Any]:
     return found
 
 
-def _progress_unit_rows(progress_text: str) -> dict[int, str]:
-    """Read the unit_id column by header name; responsibility columns may be added."""
+def _progress_unit_entries(progress_text: str) -> list[tuple[int, str]]:
+    """Read unit rows from the current mapping table, preserving duplicates for audit."""
     lines = progress_text.splitlines()
     header_index = None
     unit_id_index = None
@@ -75,11 +75,11 @@ def _progress_unit_rows(progress_text: str) -> dict[int, str]:
             unit_id_index = cells.index("unit_id")
             break
 
-    rows: dict[int, str] = {}
+    entries: list[tuple[int, str]] = []
     if header_index is not None and unit_id_index is not None:
         for line in lines[header_index + 1:]:
             if not line.lstrip().startswith("|"):
-                if rows:
+                if entries:
                     break
                 continue
             cells = [cell.strip().strip(chr(96)) for cell in line.strip().strip("|").split("|")]
@@ -87,17 +87,21 @@ def _progress_unit_rows(progress_text: str) -> dict[int, str]:
                 continue
             match = re.fullmatch(r"U(\d{2})", cells[0])
             if match and unit_id_index < len(cells):
-                rows[int(match.group(1))] = cells[unit_id_index]
-        return rows
+                entries.append((int(match.group(1)), cells[unit_id_index]))
+        return entries
 
     # Legacy fragments without a header remain supported by the old two-column form.
-    return {
-        int(number): unit_id.strip()
+    return [
+        (int(number), unit_id.strip())
         for number, unit_id in re.findall(
             r"^\|\s*U(\d{2})\s*\|\s*([^|]+)\|",
             progress_text, re.MULTILINE,
         )
-    }
+    ]
+
+
+def _progress_unit_rows(progress_text: str) -> dict[int, str]:
+    return {number: unit_id for number, unit_id in _progress_unit_entries(progress_text)}
 
 
 def audit_consistency(
@@ -115,7 +119,7 @@ def audit_consistency(
     planned_ids: set[str] | None = None,
     schedule_targets: dict[str, list[str]] | None = None,
 ) -> list[dict[str, str]]:
-    """Return observable mismatches; warnings never block any unit."""
+    """Return registry/documentation drift; this read-only audit never controls unit execution."""
     issues: list[dict[str, str]] = []
 
     def add(code: str, severity: str, detail: str) -> None:
@@ -176,7 +180,30 @@ def audit_consistency(
     if not watchdog_crons or not any(cron in workflow_set for cron in watchdog_crons):
         add("WATCHDOG_SCHEDULE_NOT_REGISTERED", "error", "No watchdog cron is shared by SCHEDULE_MAP and workflow.")
 
-    progress_rows = _progress_unit_rows(progress_text)
+    progress_entries = _progress_unit_entries(progress_text)
+    progress_rows = {number: uid for number, uid in progress_entries}
+    progress_numbers = [number for number, _ in progress_entries]
+    duplicate_progress_numbers = sorted(
+        number for number in set(progress_numbers) if progress_numbers.count(number) > 1
+    )
+    if duplicate_progress_numbers:
+        add(
+            "DUPLICATE_PROGRESS_UNIT_NUMBER",
+            "error",
+            ", ".join(f"U{number:02d}" for number in duplicate_progress_numbers),
+        )
+
+    summary_headings = re.findall(
+        r"^##\s*三、实现单元状态与逻辑责任域映射表（数量以 `registry.py:UNITS` 为准）\s*$",
+        progress_text,
+        re.MULTILINE,
+    )
+    if len(summary_headings) != 1:
+        add(
+            "PROGRESS_UNIT_SUMMARY_MISSING_OR_DUPLICATE",
+            "error",
+            f"expected exactly one registry-derived unit summary heading; found {len(summary_headings)}",
+        )
     planned_by_number = {}
     for planned_id in planned_ids or set():
         match = re.match(r"u(\d+)_", planned_id)
@@ -192,20 +219,45 @@ def audit_consistency(
         if documented_id is None:
             missing_progress.append(uid)
         elif documented_id != uid:
-            add("PROGRESS_UNIT_ID_ALIAS", "warning",
+            add("PROGRESS_UNIT_ID_ALIAS", "error",
                 f"U{unit_no:02d}: progress={documented_id}; registry={uid}")
         planned_id = planned_by_number.get(unit_no) if unit_no is not None else None
         if planned_ids is not None and planned_id is not None and planned_id != uid:
-            add("PLANNED_UNIT_ID_ALIAS", "warning",
+            add("PLANNED_UNIT_ID_ALIAS", "error",
                 f"U{unit_no:02d}: PLANNED={planned_id}; registry={uid}")
         elif planned_ids is not None and planned_id is None:
-            add("PLANNED_UNIT_COVERAGE_GAP", "warning", uid)
+            add("PLANNED_UNIT_COVERAGE_GAP", "error", uid)
         if unit_no is not None and f"U{unit_no:02d}" not in blueprint_text:
             missing_blueprint.append(uid)
     if missing_progress:
-        add("PROGRESS_UNIT_COVERAGE_GAP", "warning", ", ".join(missing_progress))
+        add("PROGRESS_UNIT_COVERAGE_GAP", "error", ", ".join(missing_progress))
     if missing_blueprint:
-        add("BLUEPRINT_UNIT_COVERAGE_GAP", "warning", ", ".join(missing_blueprint))
+        add("BLUEPRINT_UNIT_COVERAGE_GAP", "error", ", ".join(missing_blueprint))
+
+    # Reverse coverage matters too: stale documentation must not keep retired or
+    # renamed units looking active after they disappear from the implementation registry.
+    registered_numbers = {
+        int(match.group(1))
+        for uid in registry_ids
+        if (match := re.match(r"u(\d+)_", uid))
+    }
+    stale_progress = sorted(number for number in progress_rows if number not in registered_numbers)
+    if stale_progress:
+        add("PROGRESS_REFERENCES_UNREGISTERED_UNIT", "error",
+            ", ".join(f"U{number:02d}" for number in stale_progress))
+
+    stale_planned = sorted(uid for uid in (planned_ids or set()) if uid not in registry_ids)
+    if stale_planned:
+        add("PLANNED_REFERENCES_UNREGISTERED_UNIT", "error", ", ".join(stale_planned))
+
+    number_to_ids: dict[int, list[str]] = {}
+    for uid in registry_ids:
+        match = re.match(r"u(\d+)_", uid)
+        if match:
+            number_to_ids.setdefault(int(match.group(1)), []).append(uid)
+    for number, ids in sorted(number_to_ids.items()):
+        if len(ids) > 1:
+            add("DUPLICATE_UNIT_NUMBER", "error", f"U{number:02d}: {', '.join(sorted(ids))}")
 
     return issues
 
