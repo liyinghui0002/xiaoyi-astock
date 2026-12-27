@@ -1,0 +1,40 @@
+name: Error fingerprint map CI
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "ERRORS.md"
+      - "docs/self_learning/fingerprints.md"
+      - "docs/self_learning/error-fingerprint-map.json"
+      - "ci/validate_error_fingerprint_map.py"
+      - "tests/test_error_fingerprint_map.py"
+      - ".github/workflows/error-fingerprint-map-ci.yml"
+  push:
+    branches: [main]
+    paths:
+      - "ERRORS.md"
+      - "docs/self_learning/fingerprints.md"
+      - "docs/self_learning/error-fingerprint-map.json"
+      - "ci/validate_error_fingerprint_map.py"
+      - "tests/test_error_fingerprint_map.py"
+      - ".github/workflows/error-fingerprint-map-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate-fingerprint-map:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Test validator
+        run: python -m unittest discover -s tests -p "test_error_fingerprint_map.py"
+      - name: Validate current error archive and fingerprint map
+        run: python ci/validate_error_fingerprint_map.py
