@@ -464,10 +464,10 @@ class WatchdogGroupReceiptTests(unittest.TestCase):
             "finished_at": f"{today}T22:43:00+08:00",
             "status": "done", "receipts": [],
         }
-        with patch.object(run_group, "_today_group_receipts", return_value=[attempt]), \\
+        with patch.object(run_group, "_today_group_receipts", return_value=[attempt]), \
              patch.object(run_group, "_afterhours_observation_complete", return_value=True):
             complete = run_group.group_idempotency_decision("afterhours", today, "normal")
-        with patch.object(run_group, "_today_group_receipts", return_value=[attempt]), \\
+        with patch.object(run_group, "_today_group_receipts", return_value=[attempt]), \
              patch.object(run_group, "_afterhours_observation_complete", return_value=False):
             incomplete = run_group.group_idempotency_decision("afterhours", today, "normal")
         self.assertEqual(complete["action"], "skip")
