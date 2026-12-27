@@ -214,6 +214,18 @@ class XiaoyiFullModePreflightTests(unittest.TestCase):
                     )
                 )
 
+    def test_fails_when_notification_route_learning_archive_is_missing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write_fixture(root)
+            (root / "docs/self_learning/2026-12-28-notification-route-recovery.md").unlink()
+            result = preflight.evaluate(root)
+        self.assertEqual(result["status"], "fail")
+        self.assertIn(
+            "docs/self_learning/2026-12-28-notification-route-recovery.md",
+            result["missing_files"],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
