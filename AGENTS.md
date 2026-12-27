@@ -127,3 +127,6 @@
 - 最终修复在最终精确HEAD完成完整相关测试并回读；文档候选/CI/沙箱/生产自然运行分别标记，不相互冒充。
 
 - 规则唯一标识：CROSS_SYSTEM_LOG_RECONCILIATION_001；详细规则正文与来源边界见 docs/self_learning/2026-12-27-cross-system-log-reconciliation-and-recurrence-audit.md。
+- 编辑 ERRORS.md 或新增/补充 E 事件前，必须读取 `docs/self_learning/fingerprints.md` 与 `docs/self_learning/error-fingerprint-map.json`；每个新 E 必须记录 fingerprint、首次/最近发生时间、可证实的复发次数、根因置信状态、实际回归测试名、run_id/head_sha/fact_date（缺失写UNKNOWN）和 next_check_at。未知分类用 `unclassified`，不得猜测；历史回填分批进行，并区分唯一E编号、标题块和补充段落。
+- 复发统计必须按去重事件/Run/Job/attempt聚合；同一错误在多个文档重复出现不等于多次复发。若回归测试尚未存在，明确标pending并登记独立任务，不得写成已覆盖。
+- 以上指纹字典是文档规则候选；只有后续接入ledger/周报生成器并完成精确HEAD测试后，才可称自动统计生效。
