@@ -858,3 +858,15 @@
 - **GitHub Contents写回文档**：旧PR #226基于main `62b092...`，现为2 ahead / 18 behind；其两份独有文档已选择性移植到当前main上的新文档候选PR #229（候选HEAD/CI以PR实时回读为准），旧PR #226待替代PR验收后关闭。
 - **定时Hook边界**：每小时UTC第17分钟schedule已合入；截至本条，首个自然schedule tick尚未取得回执。手动/PR/main push事件已分别验证，不能用这些回执替代schedule自然触发。
 - **结论**：公共调用已验证；私仓调用仍是环境级未定位故障。主线库存只读报告、不自动rebase/merge/push/删除分支；旧HEAD绿灯不跨主线推进沿用。
+
+
+## E-161｜PR事件携带历史base SHA导致新鲜分支被误判陈旧（2026-12-28）
+
+- **主指纹**：`stale_event_base_sha_false_rejection`；关联：`stale_evidence_sha_mismatch`、`event_payload_staleness`。
+- **现象**：PR #227分支已合并当前main，实时Git图为5 ahead / 0 behind；但freshness Run `52183873023` / Job `161367468635`仍失败。
+- **直接证据**：日志显示当前main/base为`9ad73afef4bf9ee7986c77a8283b34188ada2205`，当前head为`5ba09bbd6dd05c8fc92c93334bd1b2bde0010d19`，`base_behind_main=0`、`head_behind_base=0`；事件字段`base_sha_from_event`却为旧值`4e3641b4825796761e6513c4052878a7e1d4f1f8`，旧代码将其差异直接加入失败原因`target_base_advanced_since_workflow_event`。
+- **根因**：把PR webhook payload中的base SHA快照当作当前base ref。目标分支推进后，事件payload可保留历史base SHA；当前远端base/head和祖先关系才是判断PR当前新鲜度的权威证据。旧实现把“事件字段陈旧”误判成“PR分支陈旧”。
+- **修复候选**：PR #231仅修改`ci/repository_freshness.py`与`tests/test_repository_freshness.py`；当前远端refs/ancestry决定pass/fail，事件base SHA差异保留为`event_base_sha_stale`诊断字段，不再单独判fail；head事件SHA变化仍fail，当前head未包含当前base仍fail。
+- **正反回归**：旧event base SHA但当前head已包含当前base→PASS；旧event base SHA且当前head未包含当前base→FAIL；原head在workflow event后推进的负例继续保留。
+- **验证**：PR #231 HEAD `7df530d532b1f353ede93b302cd983e6a4d97008`；freshness Run `52184156039` / Job `161368383225` SUCCESS，日志确认base_behind_main=0、head_behind_base=0、reasons=[]、status=pass；全量测试Run `52184156066` / Job `161368383175` SUCCESS，621 tests / OK，manifest 29 units / 0 errors / 1 warning，artifact `18005089326`。
+- **状态**：根因已确认、修复候选CI通过，但PR #231尚未合并；在进入main并重新验收PR #227前，不标记生产修复完成。
