@@ -46,7 +46,7 @@ UNITS: dict[str, Type[UnitBase]] = {c.unit_id: c for c in [
 
 ORDERED_IDS = sorted(UNITS)
 
-# 总蓝图 28 单元规划（状态见 PROGRESS.md）
+# 总蓝图 29 单元规划（状态见 PROGRESS.md）
 PLANNED = {
     "u01_leader": "龙头选股策略", "u02_second_leader": "补涨龙/替补龙策略",
     "u03_old_leader": "老龙头复活策略", "u04_ambush": "潜伏机会策略",
