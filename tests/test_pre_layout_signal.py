@@ -306,5 +306,60 @@ class PreLayoutSignalTests(unittest.TestCase):
         self.assertEqual(event_count, 1)
 
 
+    def test_u29_context_is_readonly_annotation_not_a_gate(self):
+        unit = U28PreLayout(mode="test")
+        fact = {"kind": "market_all", "data_date": "2026-12-22",
+                "collected_at": "2026-12-22T15:00:00+08:00",
+                "payload": [{"symbol": "sh600000", "code": "600000", "name": "样例股",
+                             "amount": 100000000, "price": 5.0, "change_pct": 1.0,
+                             "turnover": 3.2, "ticktime": "15:00:00"}]}
+        scored = {"score": 70.0, "eligible": True, "reason": "pre_layout_watch",
+                  "events_60d": 3, "low_position": 0.2, "drawdown_pct": -50.0,
+                  "bars": 120, "limitations": []}
+        u29 = {"unit_id": "u29_early_risk", "data_date": "2026-12-22",
+               "payload": {"watch": [{"symbol": "sh600000", "reason": "同日风险线索待核验"}],
+                           "pending": []}}
+        with (
+            patch("units.u28_pre_layout.facts.read_fact", return_value=fact),
+            patch("units.u28_pre_layout.pool.read_output",
+                  side_effect=lambda uid, mode="normal": u29 if uid == "u29_early_risk" else None),
+            patch("units.u28_pre_layout.sources.sina_kline", return_value=make_bars()),
+            patch("units.u28_pre_layout.analyze_pre_layout", return_value=scored),
+        ):
+            result = unit.analyze({"params": unit.default_params})
+        self.assertEqual(len(result["boxes"]["candidate"]), 1)
+        self.assertEqual(len(result["boxes"]["recommend"]), 1)
+        item = result["boxes"]["candidate"][0]
+        self.assertEqual(item["score"], 70.0)
+        self.assertIn("U29_watch(data_date=2026-12-22,freshness=same_day)",
+                      item["evidence"]["catalyst"])
+        self.assertIn("u29_early_risk", item["source_ids"])
+        self.assertEqual(result["coverage"]["u29_context_matched_items"], 2)
+        self.assertEqual(result["coverage"]["candidate_box_count"], 1)
+        self.assertEqual(result["coverage"]["recommend_box_count"], 1)
+
+    def test_missing_u29_output_does_not_change_u28_scan(self):
+        unit = U28PreLayout(mode="test")
+        fact = {"kind": "market_all", "data_date": "2026-12-22",
+                "collected_at": "2026-12-22T15:00:00+08:00",
+                "payload": [{"symbol": "sh600000", "code": "600000", "name": "样例股",
+                             "amount": 100000000, "price": 5.0, "change_pct": 1.0,
+                             "turnover": 3.2, "ticktime": "15:00:00"}]}
+        scored = {"score": 70.0, "eligible": True, "reason": "pre_layout_watch",
+                  "events_60d": 3, "low_position": 0.2, "drawdown_pct": -50.0,
+                  "bars": 120, "limitations": []}
+        with (
+            patch("units.u28_pre_layout.facts.read_fact", return_value=fact),
+            patch("units.u28_pre_layout.pool.read_output", return_value=None),
+            patch("units.u28_pre_layout.sources.sina_kline", return_value=make_bars()),
+            patch("units.u28_pre_layout.analyze_pre_layout", return_value=scored),
+        ):
+            result = unit.analyze({"params": unit.default_params})
+        self.assertEqual(len(result["boxes"]["candidate"]), 1)
+        self.assertEqual(len(result["boxes"]["recommend"]), 1)
+        self.assertFalse(result["coverage"]["u29_context_available"])
+        self.assertEqual(result["coverage"]["u29_context_matched_items"], 0)
+
+
 if __name__ == "__main__":
     unittest.main()
