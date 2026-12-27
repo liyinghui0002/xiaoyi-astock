@@ -100,6 +100,61 @@ class RepositoryFreshnessTests(unittest.TestCase):
         self.assertIn("target_base_branch_is_behind_or_diverged_from_main", result["reasons"])
         self.assertEqual(result["base_behind_main"], 1)
 
+    def test_passes_when_event_base_sha_is_old_but_current_head_contains_current_base(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _, work = self._repo(root)
+            initial_main_sha = self._git(work, "rev-parse", "main")
+            self._git(work, "checkout", "-b", "feature")
+            (work / "feature.txt").write_text("feature\n", encoding="utf-8")
+            self._git(work, "add", "feature.txt")
+            self._git(work, "commit", "-m", "feature work")
+            self._git(work, "push", "-u", "origin", "feature")
+            event = self._event()
+            event["pull_request"]["base"]["sha"] = initial_main_sha
+            event["pull_request"]["head"]["sha"] = self._git(work, "rev-parse", "feature")
+
+            self._git(work, "checkout", "main")
+            (work / "main.txt").write_text("main advances\n", encoding="utf-8")
+            self._git(work, "add", "main.txt")
+            self._git(work, "commit", "-m", "main advances")
+            self._git(work, "push", "origin", "main")
+            self._git(work, "checkout", "feature")
+            self._git(work, "merge", "--no-edit", "main")
+            self._git(work, "push", "origin", "feature")
+            event["pull_request"]["head"]["sha"] = self._git(work, "rev-parse", "feature")
+            result = evaluate(work, event)
+
+        self.assertEqual(result["status"], "pass")
+        self.assertTrue(result["event_base_sha_stale"])
+        self.assertEqual(result["base_behind_main"], 0)
+        self.assertEqual(result["head_behind_base"], 0)
+        self.assertEqual(result["reasons"], [])
+
+    def test_fails_when_event_base_sha_is_old_and_current_head_does_not_contain_current_base(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _, work = self._repo(root)
+            initial_main_sha = self._git(work, "rev-parse", "main")
+            self._git(work, "checkout", "-b", "feature")
+            self._commit(work, "feature work", "feature\n")
+            self._git(work, "push", "-u", "origin", "feature")
+            event = self._event()
+            event["pull_request"]["base"]["sha"] = initial_main_sha
+            event["pull_request"]["head"]["sha"] = self._git(work, "rev-parse", "feature")
+
+            self._git(work, "checkout", "main")
+            (work / "main.txt").write_text("main advances\n", encoding="utf-8")
+            self._git(work, "add", "main.txt")
+            self._git(work, "commit", "-m", "main advances")
+            self._git(work, "push", "origin", "main")
+            result = evaluate(work, event)
+
+        self.assertEqual(result["status"], "fail")
+        self.assertTrue(result["event_base_sha_stale"])
+        self.assertIn("pull_request_head_is_behind_or_diverged_from_target_base", result["reasons"])
+        self.assertEqual(result["head_behind_base"], 1)
+
     def test_fails_when_refs_advance_after_the_workflow_event(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
