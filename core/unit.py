@@ -69,7 +69,7 @@ class UnitBase:
         receipt: dict[str, Any] = {
             "unit_id": self.unit_id, "name": self.name, "run_id": run_id, "mode": self.mode,
             "started_at": started, "rule_version": self.rule_version,
-            "consumed_facts": [],
+            "consumed_facts": [], "consumed_output_refs": [],
             "facts_written": [], "facts_written_count": 0,
             "events_written": 0, "outputs_published": 0,
         }
@@ -92,6 +92,7 @@ class UnitBase:
                     self.store.save_run(run_id, self.mode, started, "skipped", {"phase": ph}, receipt)
                     return receipt
             consumed_facts: list[dict[str, Any]] = []
+            consumed_output_refs: list[dict[str, Any]] = []
             facts_written: list[dict[str, Any]] = []
             events_before = self.store.conn.execute(
                 "SELECT COUNT(*) FROM events WHERE unit_id=?", (self.unit_id,)
@@ -104,10 +105,10 @@ class UnitBase:
                 with facts.track_written() as facts_written:
                     if replay_context is not None:
                         with replay_context.activate(self.unit_id):
-                            with facts.track_consumed() as consumed_facts:
+                            with facts.track_consumed() as consumed_facts, pool.track_consumed_outputs() as consumed_output_refs:
                                 result = self.analyze(ctx) or {}
                     else:
-                        with facts.track_consumed() as consumed_facts:
+                        with facts.track_consumed() as consumed_facts, pool.track_consumed_outputs() as consumed_output_refs:
                             result = self.analyze(ctx) or {}
                 boxes = result.get("boxes") or {}
                 written = self._write_findings(boxes, run_id)
@@ -127,6 +128,7 @@ class UnitBase:
                     "finished_at": now_iso(), "status": status, "written": written,
                     "coverage": coverage, "notes": result.get("notes", {}),
                     "published_to_pool": published, "consumed_facts": consumed_facts,
+                    "consumed_output_refs": consumed_output_refs,
                 })
             except Exception as e:  # noqa: BLE001 —— 异常隔离：本单元失败不传播
                 frames = traceback.extract_tb(e.__traceback__)
@@ -153,7 +155,8 @@ class UnitBase:
                                 "error": f"{type(e).__name__}: {e}",
                                 "error_type": type(e).__name__, "error_frame": error_frame,
                                 "traceback": traceback.format_exc(limit=6),
-                                "consumed_facts": consumed_facts})
+                                "consumed_facts": consumed_facts,
+                                "consumed_output_refs": consumed_output_refs})
             receipt["facts_written"] = facts_written
             receipt["facts_written_count"] = len(facts_written)
             receipt["outputs_published"] = 1 if receipt.get("published_to_pool") else 0
@@ -172,7 +175,7 @@ class UnitBase:
                 "reason,evidence_snapshot,collected_at,rule_version,run_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
                 (self.unit_id, self.unit_id, "", "", "runlog", now_iso(), receipt.get("status", "unknown"),
                  f"run mode={self.mode}", json.dumps(
-                     {k: v for k, v in receipt.items() if k in ("written", "coverage", "published_to_pool", "consumed_facts", "facts_written", "facts_written_count", "events_written", "outputs_published", "replay", "replay_publication_suppressed")},
+                     {k: v for k, v in receipt.items() if k in ("written", "coverage", "published_to_pool", "consumed_facts", "consumed_output_refs", "facts_written", "facts_written_count", "events_written", "outputs_published", "replay", "replay_publication_suppressed")},
                      ensure_ascii=False, default=str),
                  now_iso(), self.rule_version, run_id),
             )
