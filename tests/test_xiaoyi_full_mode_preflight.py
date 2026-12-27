@@ -188,6 +188,44 @@ class XiaoyiFullModePreflightTests(unittest.TestCase):
         self.assertIn("checkout_sha", result["git"])
         self.assertNotIn("head_sha", result["git"])
 
+    def test_fails_when_notification_route_diagnosis_rule_is_missing(self):
+        for relative in (
+            "AGENTS.md",
+            "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md",
+        ):
+            with self.subTest(relative=relative):
+                with tempfile.TemporaryDirectory() as tmp:
+                    root = Path(tmp)
+                    self._write_fixture(root)
+                    path = root / relative
+                    path.write_text(
+                        path.read_text(encoding="utf-8").replace(
+                            "NOTIFICATION_ROUTE_LAYER_DIAGNOSIS_001", ""
+                        ),
+                        encoding="utf-8",
+                    )
+                    result = preflight.evaluate(root)
+                self.assertEqual(result["status"], "fail")
+                self.assertTrue(
+                    any(
+                        item["marker"] == "NOTIFICATION_ROUTE_LAYER_DIAGNOSIS_001"
+                        and item["file"] == relative
+                        for item in result["missing_rule_markers"]
+                    )
+                )
+
+    def test_fails_when_notification_route_learning_archive_is_missing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write_fixture(root)
+            (root / "docs/self_learning/2026-12-28-notification-route-recovery.md").unlink()
+            result = preflight.evaluate(root)
+        self.assertEqual(result["status"], "fail")
+        self.assertIn(
+            "docs/self_learning/2026-12-28-notification-route-recovery.md",
+            result["missing_files"],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

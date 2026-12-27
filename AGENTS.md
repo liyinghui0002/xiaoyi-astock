@@ -195,3 +195,13 @@
 - 生产Cron/外部触发器、Runner权限、Secrets、通知开关/收件人、交易策略阈值、U08私有数据仍须Owner单独授权；default-off的安全代码可进入merge-ready；实际合并仍须满足`EXPLICIT_MERGE_AUTHORIZATION_REQUIRED_001`，真实外发仍保持关闭，除非另获明确启用授权。
 - 周末/节假日无A股实时数据、来源暂时无新条目或部分来源FetchError，不得阻断系统启动、其他单元运行或独立开发。按实际情况记录`NO_NEW_SOURCE_DATA`、`PARTIAL`、`WAITING_FOR_NEXT_SESSION`；不伪造数据、不把局部来源失败扩大为全局失败。
 - U15周末`global_collect`独立采集并持久化闭市上下文；只在下一A股交易日盘前消费。周末成功/partial均是有效运行结果，下一交易日再核验消费回执。
+
+## NOTIFICATION_ROUTE_LAYER_DIAGNOSIS_001｜通知通道分层诊断与历史成功路径恢复
+
+- 遇到“以前收到、现在收不到”或单次通知测试失败，先恢复历史真实成功路径，不得只盯当前首选API/Runner。
+- 将邮件SMTP投递、邮件触发器（如PushPlus邮件触发）、PushPlus HTTP API、微信公众号API视为不同路线；分别核对调用入口、执行仓库/Runner、凭据作用域、收件目标和回执，不得把一条路线的失败外推为其他路线不可用。
+- Secret/变量按仓库与执行环境隔离。公开Runner无私有Secret导致channels=none或NOT_CONFIGURED，属于发送前配置/作用域缺失，不是服务商拒绝；严禁把私有凭据复制到公开仓库或公共Runner。
+- 证据必须分层：本地/worker已尝试、邮件已发送且回读、服务商明确accepted、终端/微信设备实际收到。只有用户确认设备收件或可信设备回执，才标记端到端送达；邮件进入Sent或API accepted都不能替代设备送达。
+- 恢复时优先复用用户历史确认成功的同一路线与原收件目标；仅发送一条固定、无敏感业务数据的连通性测试，不在用户未要求时重复轰炸。不得在文档、日志或回复中暴露邮件触发地址、token或其他凭据。
+- 通道复测成功不等于U27 worker已接入该路线，也不等于生产定时推送已启用。不得因此修改U27双重opt-in、Secret、收件范围、workflow/cron、Runner权限或生产开关；这些仍按独立授权流程处理。
+- 实际调用入口：AGENTS接手规则、本文件启动自检、ci/xiaoyi_full_mode_preflight.py的必需标记检查；负向测试删除任一规则标记必须失败。运行时渠道发送仍由现有U27 worker控制，本规则不改变其默认关闭行为。
