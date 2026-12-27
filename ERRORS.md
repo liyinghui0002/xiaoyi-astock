@@ -845,3 +845,12 @@
 - **硬门禁边界**：branch protection读取403，rulesets API返回空数组；required-check硬性拦截未知/未验证。PR freshness检查能失败并报告，但不宣称它已强制阻止手工merge。
 - **对话Hook边界**：ChatGPT平台级on-message webhook不可用。云仓Issue #180记录同轮把新想法落到规范Issue/PR、再由GitHub事件Hook执行的替代方案。每日对话同步Automation创建被计划限制拒绝（3/3活动任务槽；hourly不支持），没有停用现有U15/U13/U26预约。
 - **结论**：仓库侧已经有真实事件触发＋定时兜底代码；对话消息本身仍需助手同轮创建/更新规范GitHub记录，不能把GitHub Hook说成ChatGPT消息Hook。
+
+### E-160补充｜PR #224跨仓复用与PR #223非强推刷新实测（2026-12-28）
+
+- **PR #224**已合并，main HEAD `62b09296b9c37686d314006228c6b121d5d8842a`，Freshness workflow开放workflow_call。精确HEAD Run `52182115620` / Job `161361793591` SUCCESS，619 tests / OK，manifest 29/0/1；freshness Run `52182115627` / Job `161361793673` SUCCESS，27个开放PR中23陈旧、4新鲜。
+- **合并后main push** Run `52182208241` / Job `161362091266` SUCCESS，26个开放PR全部被审计，26个陈旧；PR #223旧HEAD被识别为base推进、head落后4。
+- **PR #223刷新**：以main tree为基底、PR四个文档Blob为覆盖，创建双亲commit `32189b9ad129c003a3640e24fc6922e995ea5880`，父节点为旧PR HEAD与main `62b092...`，force=false、expected_sha校验成功；compare现6 ahead/0 behind。新HEAD测试待跑。
+- **多窗口去重**：PR #222与#213三个核心实现文件Blob SHA完全相同；#222基于当前main，#213为6 ahead/66 behind。未关闭/删除旧PR，已在#213和中央Issue #180留言，唯一PROGRESS差异保留待审。
+- **schedule状态**：每小时UTC第17分钟已配置；首个自然tick尚未到达。
+- **中央跨仓调用**：PR #181已合并；PR事件与main push创建Reusable Workflow job，但steps空/null、logs BlobNotFound，归类PRE_RUNNER/TESTS_NOT_RUN/ROOT_CAUSE_UNKNOWN；不标记跨仓运行成功。
