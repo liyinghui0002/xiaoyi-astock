@@ -30,7 +30,7 @@ GROUPS: dict[str, list[str]] = {
         "u14_market_feed", "u13_fund_flow",
         "u01_leader", "u02_second_leader", "u06_demon_radar",
         "u09_candidate_t", "u11_theme_sentiment", "u18_intraday_scan",
-        "u19_double_check", "u20_afternoon_watch",
+        "u19_double_check", "u20_afternoon_watch", "u27_display",
     ],
     "daily": [
         "u14_market_feed", "u13_fund_flow",
@@ -81,7 +81,7 @@ GROUP_INPUT_FACTS: dict[str, tuple[str, ...]] = {
 RECEIPT_RULES: dict[str, str] = {
     "default": "latest attempt; success/partial/skipped are terminal observations; failed/missing/not_implemented remain incomplete",
     "prelayout": "U28 same-day broad snapshot with rows_written > 0",
-    "afterhours": "same-day usable U14 market_all and U13 fund_flow_daily with covered symbols, plus receipt-bound U22/U23/U26/U27 outputs",
+    "afterhours": "same-day usable U14 market_all plus receipt-bound U22/U23/U26/U27 outputs; U13 fund_flow_daily is optional enrichment and does not determine completion",
     "watchdog": "reconcile latest attempt per group and unique per-unit receipts; stale earlier success cannot mask later failure",
 }
 WATCHDOG_INTRADAY_THROTTLE_MIN = 75

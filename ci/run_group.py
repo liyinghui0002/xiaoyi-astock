@@ -150,13 +150,13 @@ def _fund_flow_feed_observation_complete(summary: dict, today: str) -> bool:
 
 
 def _afterhours_observation_complete(summary: dict, today: str) -> bool:
-    """Require same-day U14/U13 producer facts and all close-cycle outputs.
+    """Observe U14 and close-cycle outputs; U13 is optional enrichment.
 
-    U14 must publish a same-day usable market_all fact. U13 must publish a
-    same-day fund-flow fact with at least one covered symbol; partial quality
-    remains visible. U22/U23/U26/U27 must each publish a same-day
-    receipt-bound output. Stale/unknown source sections remain visible
-    and accurately labeled, but do not block unrelated close-cycle outputs.
+    U14 must publish a same-day usable market_all fact. U22/U23/U26/U27 must
+    each publish a same-day receipt-bound output. U13 fund-flow may enrich
+    downstream reports, but its receipt/fact availability is not required for
+    afterhours completion. Stale/unknown source sections remain visible and
+    accurately labeled, but do not block unrelated close-cycle outputs.
     This observational check never gates independent unit execution.
     """
     if _duplicate_skip_receipt_complete(summary):

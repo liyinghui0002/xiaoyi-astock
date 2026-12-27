@@ -64,6 +64,10 @@ class ScheduleRegistryContractTests(unittest.TestCase):
             self.assertIn("market_all", GROUP_INPUT_FACTS[group])
             self.assertIn("fund_flow_daily", GROUP_INPUT_FACTS[group])
         self.assertTrue({"default", "prelayout", "afterhours", "watchdog"}.issubset(RECEIPT_RULES))
+        afterhours_rule = RECEIPT_RULES["afterhours"].lower()
+        self.assertIn("u13", afterhours_rule)
+        self.assertIn("optional enrichment", afterhours_rule)
+        self.assertIn("does not determine completion", afterhours_rule)
 
 
 if __name__ == "__main__":

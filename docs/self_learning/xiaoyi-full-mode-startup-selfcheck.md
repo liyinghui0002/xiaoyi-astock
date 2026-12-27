@@ -122,3 +122,42 @@
 
 8. 修改Actions路径过滤器前，逐项核对仓库实际文件名与glob；单一触发文件优先使用精确路径。必须有回归测试证明触发文件被paths命中。
 9. 合并后读取真实Run ID、event、head_sha、steps和artifact；workflow成功与业务ready状态分别记录，不能将ready_for_t1=false误报为workflow失败。
+
+
+## 13. RUNTIME_DATA_PUBLIC_TEXT_BOUNDARY_001｜外部AI文本不得裸写公开快照
+
+- xiaoyi-astock与runtime-data均按公开仓库/公开分支处理；不要把runtime-data称为私有数据库。
+- 外部AI的raw_opinion、自由文本及任意嵌套字段不得仅凭字段名黑名单或authenticated_ai_id参数就写入公开快照；该参数不是远程认证。
+- 开放外部写入前必须具备真实来源身份认证、严格字段级schema、文本DLP/拒绝策略、U08/凭证/私有数据递归拒绝、隔离测试和独立Review。
+- 公开快照仅保留经审查的结构化白名单字段；原始自由文本默认不持久化。没有经验证的私有持久化路径时，保持研究隔离/不接入生产。
+- 该检查已接入ci/xiaoyi_full_mode_preflight.py的必需标记和单测；这只证明规则入口存在，不代表外部AI接入已实现。
+
+
+## RULE_TO_CALLSITE_CLOSURE_001｜所有新规律的调用口闭环
+
+每次总结出新的长期规律、故障教训或成功经验，必须执行：稳定规则ID → 写入权威规则/学习档案 → 接入已有真实调用入口 → 增加对应负向/正向回归测试 → 精确HEAD验证 → 回读同步。优先增量接入已有入口，不另建重复系统。
+
+- 通用工作规律至少接入 `AGENTS.md` 和本启动自检；程序可检查的规则必须加入 `ci/xiaoyi_full_mode_preflight.py` 的 `REQUIRED_MARKERS`，并测试删除标记后preflight失败。
+- 运行时行为规律必须接入对应业务函数/worker/调度消费者及行为测试；仅有文档或preflight标记不代表运行时行为已实现。
+- 状态必须分别记录已归档、已接线、测试通过、已合并、生产验证；不得跨级宣称。
+
+## HISTORICAL_CAPABILITY_FALSE_NEGATIVE_001｜历史可用能力误判防复发
+
+当遇到“以前成功、现在不行”或当前工具/通道报错时：
+1. 先重建历史成功路径：检索历史聊天、Library、错误档案、成功案例、日志、旧配置、相关PR/提交；不可访问的来源明确标partial。
+2. 对比当前工具/连接器动作目录与版本、权限/授权范围、账号资源、执行环境、网络、配置和额度。
+3. 盘点并逐条验证已连接且获授权的替代路线；不因首选工具缺动作就宣告目标能力不存在，不要求用户重复授权或代做助手可执行工作。
+4. 结果严格区分：`ROUTE_NOT_AVAILABLE_IN_CURRENT_TOOLSET`（当前工具集无该动作）、`HISTORICAL_ROUTE_NOT_RECONSTRUCTED`（历史路径尚未找回）、`TARGET_CAPABILITY_UNAVAILABLE`（目标能力经完整核查确实不可用）。
+5. 只有历史路径追查、环境差异核对、合理替代路线均有证据地耗尽，才能使用最后一种状态；同时保留事实、推断、未验证项和根因。
+6. 不绕过访问控制、不索取/暴露凭据、不擅改生产权限/Secret/策略；原任务优先，写档不能替代执行。
+
+**本规则调用入口：** 本启动自检 + `AGENTS.md` + `ci/xiaoyi_full_mode_preflight.py` 必需标记 + 对应负向回归测试。若本地仓库与Python可用，启动时运行 `python ci/xiaoyi_full_mode_preflight.py --root .`；否则明确标记CLI未执行并按可用远端读取路径核验，不得虚报。
+
+
+## SANDBOX_PASS_MERGE_WITHOUT_PROD_DATA_001｜沙箱通过进入合并准备，真实数据不阻断
+
+- 最终精确HEAD沙箱CI通过、PR可合并且无阻断Review时，代码/文档/测试PR可标记为merge-ready并进入合并准备；不得等待真实行情、自然生产回执或手机送达才完成代码验收/审查准备。实际合并仍必须满足`EXPLICIT_MERGE_AUTHORIZATION_REQUIRED_001`，不得把merge-ready当成授权。
+- 合并不等于生产验收；合并后预约自然运行和下一交易日真实数据回执。生产Cron/Secret/权限/通知启用/策略阈值/U08仍单独授权。未经用户明确合并授权或预先批准的仓库自动合并策略，不执行合并。
+- 周末无实时数据或来源局部失败记为`NO_NEW_SOURCE_DATA`/`PARTIAL`/`WAITING_FOR_NEXT_SESSION`，系统继续运行；不得伪造数据或全局锁死。U15闭市上下文应持久化并在下一A股交易日盘前消费。
+
+**调用入口：** `AGENTS.md` + 本启动自检 + `ci/xiaoyi_full_mode_preflight.py`必需标记 + 缺失即失败的负向测试。
