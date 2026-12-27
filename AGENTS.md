@@ -4,6 +4,7 @@
 
 ## 每次接手先读
 
+0. `docs/XIAOYI_PROJECT_VISION_AND_HANDOVER.md`：先了解项目共同目标、业务理念、29个单元的整体分工和未来走向；这是一份项目说明，不是新的门禁或额外审批规则。
 1. 本文件 `AGENTS.md` 与 `docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md`：识别当前规则版本、启动自检触发和安全边界。
 2. `PROGRESS.md`：确认当前进度、未完成事项、最新main HEAD及运行回执。
 3. `ERRORS.md`：复用已知故障根因、避坑规则和成功处理办法。
