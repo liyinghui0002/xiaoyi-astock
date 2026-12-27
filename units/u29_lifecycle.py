@@ -150,7 +150,7 @@ def validate_lifecycle_event(raw: Any) -> dict[str, Any]:
     )
     if event_day and public_day and event_day > public_day:
         raise ValueError("event_date_after_first_public_at")
-    if public_day and collected_day and public_day > collected_day:
+    if public_time and collected_time and public_time > collected_time:
         raise ValueError("first_public_at_after_collected_at")
     if event_day and effective_day and effective_day < event_day:
         raise ValueError("effective_date_before_event_date")
