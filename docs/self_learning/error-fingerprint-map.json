@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
-  "source_ref": "refs/heads/gpt/issue163-error-fingerprint-foundation-20261227",
-  "source_head_sha": "c23a07ce8900d680f5723f07ca1548a0fb5c356b",
+  "source_ref": "refs/heads/main",
+  "source_head_sha": "0f9da6ea39b252ec0fca95bf5d5c8eed6d86e893",
   "errors_blob_sha": "baba091a8ee5724cdce4c4ae72deacd258b61e5a",
   "inventory": {
     "heading_blocks": 61,
@@ -20,9 +20,538 @@
       "E-110": 2,
       "E-114": 2
     },
-    "as_of": "2026-12-27T01:20:11Z"
+    "as_of": "2026-12-27T01:38:23.694Z"
   },
   "entries": [
+    {
+      "error_id": "E-37",
+      "fingerprint": "coverage_scope_mismatch",
+      "related_fingerprints": [
+        "pit_temporal_boundary_error"
+      ],
+      "root_cause_status": "confirmed",
+      "regression_test": null,
+      "regression_test_status": "test_name_mapping_pending",
+      "recorded_date": "2026-12-23",
+      "recurrence_count": null,
+      "observation_count": null,
+      "classification_note": "历史概念成员关系、历史横截面和单股日K被混用；缺失历史成员快照时不得声称全市场回放。"
+    },
+    {
+      "error_id": "E-38",
+      "fingerprint": "assertion_contract_mismatch",
+      "related_fingerprints": [],
+      "root_cause_status": "confirmed",
+      "regression_test": null,
+      "regression_test_status": "historical_test_receipt_recorded_test_name_mapping_pending",
+      "recorded_date": "2026-12-23",
+      "recurrence_count": null,
+      "observation_count": 2,
+      "classification_note": "新增U14证据包后，staging测试仍硬编码旧目录数量，测试契约未同步。"
+    },
+    {
+      "error_id": "E-39",
+      "fingerprint": "tool_capability_mismatch",
+      "related_fingerprints": [],
+      "root_cause_status": "confirmed",
+      "regression_test": null,
+      "regression_test_status": "test_name_mapping_pending",
+      "recorded_date": "2026-12-23",
+      "recurrence_count": null,
+      "observation_count": null,
+      "classification_note": "公开Release元数据可读，但当前工具链不能下载二进制资产；不能据此推断数据不存在。"
+    },
+    {
+      "error_id": "E-40",
+      "fingerprint": "pit_temporal_boundary_error",
+      "related_fingerprints": [],
+      "root_cause_status": "unknown",
+      "regression_test": null,
+      "regression_test_status": "test_name_mapping_pending",
+      "recorded_date": "2026-12-23",
+      "recurrence_count": null,
+      "observation_count": null,
+      "classification_note": "候选历史日线缺少历史source_available_at证明；数据内容正确性与PIT可得性需分开。"
+    },
+    {
+      "error_id": "E-41",
+      "fingerprint": "data_source_contract_unverified",
+      "related_fingerprints": [
+        "coverage_scope_mismatch"
+      ],
+      "root_cause_status": "unknown",
+      "regression_test": null,
+      "regression_test_status": "test_name_mapping_pending",
+      "recorded_date": null,
+      "recurrence_count": null,
+      "observation_count": null,
+      "classification_note": "数据集页面许可与底层行情文件授权、manifest、schema和SHA验收脱节。"
+    },
+    {
+      "error_id": "E-42",
+      "fingerprint": "tool_capability_mismatch",
+      "related_fingerprints": [],
+      "root_cause_status": "confirmed",
+      "regression_test": null,
+      "regression_test_status": "test_name_mapping_pending",
+      "recorded_date": null,
+      "recurrence_count": null,
+      "observation_count": null,
+      "classification_note": "公开分享入口不等于当前环境具有官方CLI/扫码授权和文件下载能力。"
+    },
+    {
+      "error_id": "E-43",
+      "fingerprint": "coverage_scope_mismatch",
+      "related_fingerprints": [
+        "pit_temporal_boundary_error"
+      ],
+      "root_cause_status": "confirmed",
+      "regression_test": null,
+      "regression_test_status": "test_name_mapping_pending",
+      "recorded_date": "2026-12-23",
+      "recurrence_count": null,
+      "observation_count": null,
+      "classification_note": "下载和样本核验已恢复，但全市场覆盖、历史PIT与系统消费回执未闭环。"
+    },
+    {
+      "error_id": "E-44",
+      "fingerprint": "missing_import_or_fixture",
+      "related_fingerprints": [],
+      "root_cause_status": "confirmed",
+      "regression_test": null,
+      "regression_test_status": "test_name_mapping_pending",
+      "recorded_date": null,
+      "recurrence_count": null,
+      "observation_count": 4,
+      "classification_note": "研究脚本缺仓库根目录导入路径，后续临时编辑又引入语法错误。"
+    },
+    {
+      "error_id": "E-45",
+      "fingerprint": "coverage_scope_mismatch",
+      "related_fingerprints": [],
+      "root_cause_status": "confirmed",
+      "regression_test": null,
+      "regression_test_status": "test_name_mapping_pending",
+      "recorded_date": null,
+      "recurrence_count": null,
+      "observation_count": null,
+      "classification_note": "当前top80成交额采样门漏掉rank更低的早期信号；函数结果不等于生产扫描覆盖。"
+    },
+    {
+      "error_id": "E-46",
+      "fingerprint": "assertion_contract_mismatch",
+      "related_fingerprints": [
+        "missing_import_or_fixture"
+      ],
+      "root_cause_status": "confirmed",
+      "regression_test": null,
+      "regression_test_status": "historical_test_receipt_recorded_test_name_mapping_pending",
+      "recorded_date": null,
+      "recurrence_count": null,
+      "observation_count": 4,
+      "classification_note": "source_timestamp实现语义已变化，但旧测试断言未同步；并行写入导致测试语法短暂失配。"
+    },
+    {
+      "error_id": "E-47",
+      "fingerprint": "schedule_entrypoint_drift",
+      "related_fingerprints": [],
+      "root_cause_status": "confirmed",
+      "regression_test": null,
+      "regression_test_status": "historical_test_receipt_recorded_test_name_mapping_pending",
+      "recorded_date": "2026-12-23",
+      "recurrence_count": null,
+      "observation_count": 1,
+      "classification_note": "单元已注册并有代码，但独立GROUPS/SCHEDULE_MAP/workflow cron/dispatch/watchdog入口缺失。"
+    },
+    {
+      "error_id": "E-48",
+      "fingerprint": "data_source_contract_unverified",
+      "related_fingerprints": [
+        "coverage_scope_mismatch"
+      ],
+      "root_cause_status": "unknown",
+      "regression_test": null,
+      "regression_test_status": "test_name_mapping_pending",
+      "recorded_date": "2026-12-23",
+      "recurrence_count": null,
+      "observation_count": null,
+      "classification_note": "第三方历史数据集元数据、字段单位/来源、行数与底层文件授权未核验。"
+    },
+    {
+      "error_id": "E-49",
+      "fingerprint": "data_source_contract_unverified",
+      "related_fingerprints": [
+        "coverage_scope_mismatch"
+      ],
+      "root_cause_status": "unknown",
+      "regression_test": null,
+      "regression_test_status": "test_name_mapping_pending",
+      "recorded_date": "2026-12-23",
+      "recurrence_count": null,
+      "observation_count": null,
+      "classification_note": "候选数据集证券范围、停牌/ST字段缺口未验证，不能视为完整全市场universe。"
+    },
+    {
+      "error_id": "E-50",
+      "fingerprint": "runtime_readiness_mismatch",
+      "related_fingerprints": [
+        "schedule_entrypoint_drift"
+      ],
+      "root_cause_status": "confirmed",
+      "regression_test": null,
+      "regression_test_status": "historical_test_receipt_recorded_test_name_mapping_pending",
+      "recorded_date": "2026-12-23",
+      "recurrence_count": null,
+      "observation_count": 4,
+      "classification_note": "研究分支实现独立调度与快照，不等于默认分支生产schedule和跨workflow状态已生效。"
+    },
+    {
+      "error_id": "E-51",
+      "fingerprint": "shared_file_write_collision",
+      "related_fingerprints": [],
+      "root_cause_status": "confirmed",
+      "regression_test": null,
+      "regression_test_status": "historical_test_receipt_recorded_test_name_mapping_pending",
+      "recorded_date": "2026-12-23",
+      "recurrence_count": null,
+      "observation_count": 3,
+      "classification_note": "PR与main并发新增同名测试文件造成add/add冲突，合并前未先刷新main并内容级整合。"
+    },
+    {
+      "error_id": "E-52",
+      "fingerprint": "receipt_semantics",
+      "related_fingerprints": [
+        "runtime_readiness_mismatch"
+      ],
+      "root_cause_status": "confirmed",
+      "regression_test": null,
+      "regression_test_status": "historical_test_receipt_recorded_test_name_mapping_pending",
+      "recorded_date": "2026-12-23",
+      "recurrence_count": null,
+      "observation_count": 2,
+      "classification_note": "watchdog把分组启动回执误当成U28业务观察完成，未校验fact_date/快照行数/真实补跑归属。"
+    },
+    {
+      "error_id": "E-53",
+      "fingerprint": "assertion_contract_mismatch",
+      "related_fingerprints": [],
+      "root_cause_status": "confirmed",
+      "regression_test": null,
+      "regression_test_status": "historical_test_receipt_recorded_test_name_mapping_pending",
+      "recorded_date": "2026-12-23",
+      "recurrence_count": null,
+      "observation_count": 1,
+      "classification_note": "U28快照先行watch/candidate/recommend输出箱契约不完整，观察与推荐层级未统一。"
+    },
+    {
+      "error_id": "E-54",
+      "fingerprint": "scheduler_platform_delivery_loss",
+      "related_fingerprints": [
+        "schedule_entrypoint_drift"
+      ],
+      "root_cause_status": "confirmed",
+      "regression_test": "test_watchdog_cron_densified_to_every_20_minutes",
+      "regression_test_status": "historical_test_reference_recorded_current_head_not_rechecked",
+      "recorded_date": "2026-12-23",
+      "recurrence_count": null,
+      "observation_count": 2,
+      "classification_note": "GitHub schedule在高负载下延迟/丢弃，单一watchdog schedule本身也可能被丢弃。"
+    },
+    {
+      "error_id": "E-55",
+      "fingerprint": "external_source_unclassified",
+      "related_fingerprints": [
+        "assertion_contract_mismatch"
+      ],
+      "root_cause_status": "confirmed",
+      "regression_test": "tests/test_fetch_json_isolation.py",
+      "regression_test_status": "historical_test_reference_recorded_current_head_not_rechecked",
+      "recorded_date": "2026-12-24",
+      "recurrence_count": null,
+      "observation_count": 1,
+      "classification_note": "空响应、HTML或非法JSON解析异常未归一为FetchError，穿透单源降级边界。"
+    },
+    {
+      "error_id": "E-56",
+      "fingerprint": "receipt_semantics",
+      "related_fingerprints": [],
+      "root_cause_status": "confirmed",
+      "regression_test": null,
+      "regression_test_status": "historical_test_receipt_recorded_test_name_mapping_pending",
+      "recorded_date": "2026-12-24",
+      "recurrence_count": null,
+      "observation_count": null,
+      "classification_note": "afterhours组回执只检查分组存在，未检查四个消费者success与输出数据日期。"
+    },
+    {
+      "error_id": "E-57",
+      "fingerprint": "stale_status_doc",
+      "related_fingerprints": [
+        "stale_evidence_sha_mismatch"
+      ],
+      "root_cause_status": "confirmed",
+      "regression_test": null,
+      "regression_test_status": "test_name_mapping_pending",
+      "recorded_date": "2026-12-25",
+      "recurrence_count": null,
+      "observation_count": null,
+      "classification_note": "旧父线PR、旧HEAD测试回执和手写状态文档未同步当前main，造成重复认领和状态误判。"
+    },
+    {
+      "error_id": "E-103",
+      "fingerprint": "state_mode_isolation_violation",
+      "related_fingerprints": [
+        "runtime_readiness_mismatch"
+      ],
+      "root_cause_status": "confirmed",
+      "regression_test": null,
+      "regression_test_status": "historical_test_receipt_recorded_test_name_mapping_pending",
+      "recorded_date": "2026-12-26",
+      "recurrence_count": null,
+      "observation_count": null,
+      "classification_note": "未支持的mode字符串可在生产state.sqlite/lock创建前未被拒绝，破坏test/normal隔离边界。"
+    },
+    {
+      "error_id": "E-106",
+      "fingerprint": "runtime_state_persistence_gap",
+      "related_fingerprints": [
+        "receipt_semantics"
+      ],
+      "root_cause_status": "confirmed",
+      "regression_test": "test_u26_production_cases_are_staged_but_private_and_test_data_are_not",
+      "regression_test_status": "historical_test_reference_recorded_current_head_not_rechecked",
+      "recorded_date": "2026-12-24",
+      "recurrence_count": null,
+      "observation_count": null,
+      "classification_note": "U26正式cases.jsonl未纳入runtime-data snapshot白名单，临时Runner结束后跨workflow案例可能丢失。"
+    },
+    {
+      "error_id": "E-110",
+      "fingerprint": "stale_evidence_sha_mismatch",
+      "related_fingerprints": [
+        "stale_status_doc"
+      ],
+      "root_cause_status": "confirmed",
+      "regression_test": null,
+      "regression_test_status": "historical_test_receipt_recorded_test_name_mapping_pending",
+      "recorded_date": "2026-12-24",
+      "recurrence_count": null,
+      "observation_count": 1,
+      "classification_note": "定时观察workflow固定checkout过期分支，Run success不能代表当前main/目标HEAD。"
+    },
+    {
+      "error_id": "E-111",
+      "fingerprint": "receipt_semantics",
+      "related_fingerprints": [],
+      "root_cause_status": "confirmed",
+      "regression_test": "tests/test_store_raw_finding_write_count.py",
+      "regression_test_status": "historical_test_reference_recorded_current_head_not_rechecked",
+      "recorded_date": "2026-12-25",
+      "recurrence_count": null,
+      "observation_count": 4,
+      "classification_note": "首次raw finding已写入，但第二次INSERT OR IGNORE返回None覆盖首次事件ID，导致written计数误报0。"
+    },
+    {
+      "error_id": "E-114",
+      "fingerprint": "assertion_contract_mismatch",
+      "related_fingerprints": [
+        "receipt_semantics"
+      ],
+      "root_cause_status": "confirmed",
+      "regression_test": null,
+      "regression_test_status": "historical_test_receipt_recorded_test_name_mapping_pending",
+      "recorded_date": "2026-12-26",
+      "recurrence_count": null,
+      "observation_count": null,
+      "classification_note": "quality_summary为truthy list/string时仍调用.get，畸形输入可中断watchdog。"
+    },
+    {
+      "error_id": "E-115",
+      "fingerprint": "unknown_value_coercion",
+      "related_fingerprints": [
+        "receipt_semantics"
+      ],
+      "root_cause_status": "confirmed",
+      "regression_test": null,
+      "regression_test_status": "historical_test_receipt_recorded_test_name_mapping_pending",
+      "recorded_date": "2026-12-26",
+      "recurrence_count": null,
+      "observation_count": null,
+      "classification_note": "trade_day=false被当成明确休市，掩盖trade_day_status=null的日历UNKNOWN；旧快照展示也重复。"
+    },
+    {
+      "error_id": "E-116",
+      "fingerprint": "pit_temporal_boundary_error",
+      "related_fingerprints": [
+        "stale_input_unlabeled"
+      ],
+      "root_cause_status": "confirmed",
+      "regression_test": null,
+      "regression_test_status": "historical_test_receipt_recorded_test_name_mapping_pending",
+      "recorded_date": "2026-12-26",
+      "recurrence_count": null,
+      "observation_count": null,
+      "classification_note": "事实日期回退字段不完整，UNKNOWN字段判断可能掩盖已知过期fact_date。"
+    },
+    {
+      "error_id": "E-117",
+      "fingerprint": "duplicate_execution",
+      "related_fingerprints": [
+        "receipt_semantics"
+      ],
+      "root_cause_status": "confirmed",
+      "regression_test": null,
+      "regression_test_status": "historical_test_receipt_recorded_test_name_mapping_pending",
+      "recorded_date": "2026-12-26",
+      "recurrence_count": null,
+      "observation_count": null,
+      "classification_note": "同一轮多个历史输出生成相同案例key，本轮seen集合未随append更新。"
+    },
+    {
+      "error_id": "E-118",
+      "fingerprint": "assertion_contract_mismatch",
+      "related_fingerprints": [],
+      "root_cause_status": "confirmed",
+      "regression_test": null,
+      "regression_test_status": "historical_test_receipt_recorded_test_name_mapping_pending",
+      "recorded_date": "2026-12-26",
+      "recurrence_count": null,
+      "observation_count": null,
+      "classification_note": "Runner单元失败隔离逻辑已有实现，但缺少一个单元异常不阻断后续单元的独立回归覆盖。"
+    },
+    {
+      "error_id": "E-119",
+      "fingerprint": "shared_file_write_collision",
+      "related_fingerprints": [
+        "superseded_pr_duplication"
+      ],
+      "root_cause_status": "confirmed",
+      "regression_test": null,
+      "regression_test_status": "test_name_mapping_pending",
+      "recorded_date": "2026-12-26",
+      "recurrence_count": null,
+      "observation_count": null,
+      "classification_note": "多个并行窗口重复认领同一任务、共享文件并发覆盖，旧父线PR未及时标记superseded。"
+    },
+    {
+      "error_id": "E-120",
+      "fingerprint": "unsafe_artifact_redaction",
+      "related_fingerprints": [],
+      "root_cause_status": "confirmed",
+      "regression_test": null,
+      "regression_test_status": "historical_test_receipt_recorded_test_name_mapping_pending",
+      "recorded_date": "2026-12-26",
+      "recurrence_count": null,
+      "observation_count": null,
+      "classification_note": "共享池白名单helper未接入真实publish写盘路径，嵌套字段和U08边界未净化。"
+    },
+    {
+      "error_id": "E-121",
+      "fingerprint": "event_ordering_assumption",
+      "related_fingerprints": [
+        "receipt_semantics"
+      ],
+      "root_cause_status": "confirmed",
+      "regression_test": null,
+      "regression_test_status": "historical_test_receipt_recorded_test_name_mapping_pending",
+      "recorded_date": "2026-12-26",
+      "recurrence_count": null,
+      "observation_count": null,
+      "classification_note": "U23/U25按JSONL物理行顺序聚合复核结论，未按published_at取最新业务事件。"
+    },
+    {
+      "error_id": "E-122",
+      "fingerprint": "runtime_state_persistence_gap",
+      "related_fingerprints": [
+        "receipt_semantics"
+      ],
+      "root_cause_status": "confirmed",
+      "regression_test": null,
+      "regression_test_status": "historical_test_receipt_recorded_test_name_mapping_pending",
+      "recorded_date": "2026-12-26",
+      "recurrence_count": null,
+      "observation_count": 2,
+      "classification_note": "runtime-data只保留当天CI回执，跨日审计历史丢失；摘要消费端也只读today。"
+    },
+    {
+      "error_id": "E-123",
+      "fingerprint": "unsafe_artifact_redaction",
+      "related_fingerprints": [],
+      "root_cause_status": "confirmed",
+      "regression_test": null,
+      "regression_test_status": "historical_test_receipt_recorded_test_name_mapping_pending",
+      "recorded_date": "2026-12-26",
+      "recurrence_count": null,
+      "observation_count": null,
+      "classification_note": "原始异常正文/URL query/临时路径进入公开runtime-data与Actions artifact。"
+    },
+    {
+      "error_id": "E-124",
+      "fingerprint": "receipt_semantics",
+      "related_fingerprints": [
+        "runtime_state_persistence_gap"
+      ],
+      "root_cause_status": "confirmed",
+      "regression_test": null,
+      "regression_test_status": "test_name_mapping_pending",
+      "recorded_date": "2026-12-26",
+      "recurrence_count": null,
+      "observation_count": null,
+      "classification_note": "G2治理摘要只读当天回执，未消费runtime-data滚动14交易日证据窗口。"
+    },
+    {
+      "error_id": "E-140",
+      "fingerprint": "pit_temporal_boundary_error",
+      "related_fingerprints": [
+        "unknown_value_coercion"
+      ],
+      "root_cause_status": "confirmed",
+      "regression_test": null,
+      "regression_test_status": "historical_test_receipt_recorded_test_name_mapping_pending",
+      "recorded_date": "2026-12-26",
+      "recurrence_count": null,
+      "observation_count": null,
+      "classification_note": "U13交易日窗口未应用calendar force_open/force_closed override，未知日历被错误推算。"
+    },
+    {
+      "error_id": "E-145",
+      "fingerprint": "pit_temporal_boundary_error",
+      "related_fingerprints": [],
+      "root_cause_status": "confirmed",
+      "regression_test": null,
+      "regression_test_status": "historical_test_receipt_recorded_test_name_mapping_pending",
+      "recorded_date": "2026-12-26",
+      "recurrence_count": null,
+      "observation_count": null,
+      "classification_note": "资金历史采集完成时间晚于请求前设置的as_of，导致本轮新记录被同次PIT聚合拒绝。"
+    },
+    {
+      "error_id": "E-146",
+      "fingerprint": "pit_temporal_boundary_error",
+      "related_fingerprints": [],
+      "root_cause_status": "confirmed",
+      "regression_test": null,
+      "regression_test_status": "historical_test_receipt_recorded_test_name_mapping_pending",
+      "recorded_date": "2026-12-26",
+      "recurrence_count": null,
+      "observation_count": null,
+      "classification_note": "date-only/clock-only/缺秒/非法/compact offset被误当完整source_timestamp知识时点。"
+    },
+    {
+      "error_id": "E-147",
+      "fingerprint": "coverage_scope_mismatch",
+      "related_fingerprints": [
+        "data_source_contract_unverified",
+        "pit_temporal_boundary_error"
+      ],
+      "root_cause_status": "unknown",
+      "regression_test": null,
+      "regression_test_status": "historical_test_receipt_recorded_test_name_mapping_pending",
+      "recorded_date": "2026-12-26",
+      "recurrence_count": null,
+      "observation_count": null,
+      "classification_note": "U13板块资金适配器的source_available_at仍UNKNOWN，动态排名分页coverage未证明，PIT不可用。"
+    },
     {
       "error_id": "E-148",
       "fingerprint": "superseded_pr_duplication",
@@ -112,9 +641,11 @@
     }
   ],
   "limitations": [
-    "This map backfills only E-148 through E-155; older unique error IDs remain pending batched classification.",
-    "Heading counts are not event counts; repeated headings may be supplements to one error ID.",
-    "A null regression_test means no test name was independently verified in this pass.",
-    "This file is a documentation-side registry candidate, not a runtime ledger or automatic weekly report."
+    "All 48 unique E identifiers in the current ERRORS.md snapshot are mapped to a primary fingerprint; duplicate heading blocks remain supplements, not extra events.",
+    "For historical E-37 through E-147, recurrence_count is intentionally null unless an exact incident count is evidenced; observation_count counts distinct cited run IDs only and is not recurrence count.",
+    "Historical dates are recorded as date-only from headings; no time-of-day or timezone is inferred.",
+    "Historical test references/receipts are not equivalent to a fresh test on current main; regression_test_status explicitly retains that limitation.",
+    "Some source/coverage/PIT entries have root_cause_status=unknown because missing evidence is the issue; do not upgrade by inference.",
+    "This registry is a classification map, not an automatic cross-repository importer, runtime gate, or weekly report."
   ]
 }

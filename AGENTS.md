@@ -130,3 +130,5 @@
 - 编辑 ERRORS.md 或新增/补充 E 事件前，必须读取 `docs/self_learning/fingerprints.md` 与 `docs/self_learning/error-fingerprint-map.json`；每个新 E 必须记录 fingerprint、首次/最近发生时间、可证实的复发次数、根因置信状态、实际回归测试名、run_id/head_sha/fact_date（缺失写UNKNOWN）和 next_check_at。未知分类用 `unclassified`，不得猜测；历史回填分批进行，并区分唯一E编号、标题块和补充段落。
 - 复发统计必须按去重事件/Run/Job/attempt聚合；同一错误在多个文档重复出现不等于多次复发。若回归测试尚未存在，明确标pending并登记独立任务，不得写成已覆盖。
 - 以上指纹字典是文档规则候选；只有后续接入ledger/周报生成器并完成精确HEAD测试后，才可称自动统计生效。
+
+- 修改`ERRORS.md`、`fingerprints.md`或`error-fingerprint-map.json`时，必须运行`python ci/validate_error_fingerprint_map.py`和`python -m unittest discover -s tests -p 'test_error_fingerprint_map.py'`；PR必须提供当前ERRORS Blob SHA、标题块/唯一E ID计数、map覆盖率和精确HEAD CI回执。CI失败或没有日志/steps时不得写成测试失败/通过，需标UNKNOWN并恢复。
