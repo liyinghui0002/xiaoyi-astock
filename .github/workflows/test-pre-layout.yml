@@ -23,7 +23,6 @@ on:
       - "units/u29_early_risk.py"
       - "tests/test_u29_early_risk.py"
       - "ci/run_group.py"
-      - "ci/schedule_registry.py"
       - "units/u23_daily_review.py"
       - "units/u24_weekly_review.py"
       - "units/u25_monthly_review.py"
