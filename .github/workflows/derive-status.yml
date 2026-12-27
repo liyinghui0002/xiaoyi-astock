@@ -7,6 +7,15 @@ name: G2G3 derived STATUS (read-only)
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "ci/derive_status.py"
+      - "tests/test_derive_status.py"
+      - "ci/schedule_coverage_audit.py"
+      - "ci/schedule_registry.py"
+      - ".github/workflows/derive-status.yml"
   push:
     branches:
       - main
