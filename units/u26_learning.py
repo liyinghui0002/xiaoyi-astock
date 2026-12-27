@@ -18,7 +18,7 @@ STRATEGY_UNITS = [
     "u01_leader", "u02_second_leader", "u03_old_leader", "u04_ambush",
     "u06_demon_radar", "u07_omission_scan",
 ]
-RESEARCH_UNITS = ["u28_pre_layout"]
+RESEARCH_UNITS = ["u28_pre_layout", "u29_early_risk"]
 SOURCE_UNITS = STRATEGY_UNITS + RESEARCH_UNITS
 SOURCE_BOXES = ("recommend", "candidate", "watch", "pending")
 HORIZONS = (3, 5, 10, 20, 60)
