@@ -198,3 +198,17 @@
 - behind>0/diverged/父分支陈旧时，从当前main建立刷新候选，按patch和Blob选择性移植未被替代的独有改动，更新后重新跑精确HEAD CI；不在旧分支直接叠加新工作。
 - 已接入轻量PR工作流：.github/workflows/pr-branch-freshness.yml；实现：ci/repository_freshness.py；回归：tests/test_repository_freshness.py。该检查只读且只影响对应PR集成资格，不阻塞其他独立工作，不自动rebase/merge/push/删除分支。
 - 手动续接仍需通过GitHub实时读取main/PR/compare/CI；本地preflight只验证规则文件，不代替远端核验。远端读取失败标UNKNOWN并继续无依赖任务。
+
+
+## UNIT_REGISTRY_SINGLE_SOURCE_SYNC_001｜新增单元同步检查
+
+当用户提出新增单元、拆分/合并/改名/退役单元，或发现总数/目录/进度/仓库简介不一致时：
+
+1. 先读取当前main的`registry.py`，以`UNITS`计算已实现数量；不得信任旧聊天、README数字或历史manifest。
+2. 同时核对`PLANNED`、`ci/run_group.GROUPS`、`SCHEDULE_MAP`、`scheduled-run.yml`、`ci/snapshot.py`、`PROGRESS.md`、`docs/blueprint.md`和单元细化蓝图。组/调度按该单元真实职责单独决定，不因新增单元而默认加入所有组。
+3. 执行`python ci/governance_manifest.py --check`。缺少任一实现/计划/进度/蓝图/调度登记，存在陈旧记录、别名或编号重复，都必须修复并通过；manifest CI不得continue-on-error。
+4. 当前总数、目录、报告必须由`registry.UNITS`动态派生。长期展示文案不再重复写固定数字；仓库About/Description属于GitHub仓库元数据，不是Contents文件，需单独核实元数据写入能力并GET回读。
+5. 最终按精确HEAD核对manifest结果、全量单测、workflow Run/Job/steps和回读文件Blob；PR未合并前只标候选分支已接线。
+6. 本检查不控制生产单元启动/调度，不改变业务逻辑、评分、通知、Secret、真实交易或U08私有数据。
+
+验收：新增单元的登记和文档覆盖错误必须在PR CI中失败；现有单元运行不受该文档审计失败影响。
