@@ -1,6 +1,6 @@
-## 2026-12-28｜实时主线与研究系统状态（as_of 2026-12-27T23:20:15Z；后续行动必须重新读取远端）
+## 2026-12-28｜实时主线与研究系统状态（as_of 2026-12-27T23:24:54Z；后续行动必须重新读取远端）
 
-- **xiaoyi-astock main**：`b9acf2e0a81e4bff500f0f90ae56dc6bcc1d640d`。
+- **xiaoyi-astock main**：`0112aff185f58aff392a154d53f2d3d348922210`。
 - **PR #220**：单元数量单一来源同步修复已合入，merge `01c1a4b5a30bd4f4664efe060075f2f46ee90d1d`；`registry.py:UNITS`唯一派生数量，活动文档不再写死总数。
 - **PR #221**：新鲜度检查PR事件/main push/每小时UTC第17分钟/workflow_dispatch已合入，merge `cb918610578b0cf909b4a228990d8b40b10983f0`；小时schedule代码已部署，首个自然schedule tick待验证。
 - **PR #224**：同一Freshness workflow开放`workflow_call`并合入，merge `62b09296b9c37686d314006228c6b121d5d8842a`。
@@ -8,6 +8,7 @@
 - **PR #228**：U29摘帽后风险复发增量已合入，merge `9ad73afef4bf9ee7986c77a8283b34188ada2205`；精确HEAD `40de2049c401826a19e52dc6e2c64c372ef5372e`，619 tests / OK，preflight14/14文件、49/49标记，manifest29/0/1，freshness 0 behind，merge-ref tree与HEAD tree相同。当前main研究池8家公司/19事件，状态仍为`research_only_not_pit_complete`，不是生产状态机/完整PIT。
 - **PR #231**：事件payload历史base SHA误判已修复并合入，merge `75074e62b3e78451544595e0ec05c8abed4a1e5e`；精确HEAD `7df530d532b1f353ede93b302cd983e6a4d97008`，freshness SUCCESS，621 tests / OK，manifest29/0/1。现在以远端refs/ancestry判定，旧事件base SHA仅作为诊断字段。
 - **PR #232**：Contents API恢复、客户端通知误判经验、E-159/E-160/E-161和U27/U29当前回执已合并，merge/main `b9acf2e0a81e4bff500f0f90ae56dc6bcc1d640d`；精确HEAD `a8c126937d5c9d6d832d77f7bbcb84e13725adbf`，11 ahead/0 behind，621 tests / OK，manifest29/0/1，fingerprint map54 entries/54 unique IDs/72 heading blocks，freshness `base_behind_main=0/head_behind_base=0/reasons=[]`；merge-ref tree与候选HEAD tree完全一致。
+- **PR #233**：PR #232合并后的主线状态、E160/E161历史绿灯转陈旧、PR229/#226关闭、中央PR185任务索引和未触发schedule回执已同步；PR #233已合并，merge/main `0112aff185f58aff392a154d53f2d3d348922210`。精确HEAD `635b509584529df089da43e3bd1b3f58a4eb8e92`，621 tests/OK，manifest29/0/1，fingerprint54/54/72，freshness `base_behind_main=0/head_behind_base=0/reasons=[]`，merge-ref tree一致。
 - **主线库存审计**：PR #232合并触发main push Run `52186344550` / Job `161375473764` SUCCESS；该时点检查24个开放PR、24个陈旧。随后PR #229/#226关闭（未合并、分支保留）；当前开放PR清单22项，关闭动作后尚无新库存Run。
 - **PR #227**：exact-checker-pinning仍Open，当前HEAD `8af05390c452fd69a9a9b757be68ae3a6034e14c`、base `4e3641b...`，相对当前main为6 ahead / 12 behind。历史上相对main `75074e...`时6 ahead / 0 behind，freshness Run `52185156280` / Job `161371634267` SUCCESS，621 tests Run `52185156359` / Job `161371634329` OK；PR #232合并后该绿灯已过期，须在最新main上刷新并重验。没有替它rebase或关闭。
 - **旧文档候选清理**：PR #229/#226均已关闭未合并，分支未删除。PR #232已保留其独有Contents API经验；PR #229中的Freshness代码/测试与main相同，旧PROGRESS/指纹快照不再作为当前事实。
@@ -15,7 +16,7 @@
 - **中央私仓调用故障**：中央PR #181已合入`ai-cloud-workstation`；PR事件与main push的Reusable Workflow、governance-ledger、active-task-index jobs均PRE_RUNNER失败（steps空、日志BlobNotFound）。诊断PR #183将runner image改为`ubuntu-24.04`后仍在Runner步骤前失败并关闭未合并；中央私仓Actions分配/执行可用性或仓库/账户策略根因仍UNKNOWN，未改权限/账单。
 - **中央任务索引独立修复**：PR #185已合并为中央main `7b46d9664ee93fe9b5f2b44a95183ce6aebee7bd`。从实时GitHub API核对三仓21 open/6 closed/27 issues/277 PRs excluded，新增5个缺失Issue卡片为parked，30卡/6 active/20 parked/4 terminal；测试改为动态一致性断言。公共Runner exact-ref Run `52186232207` / Job `161375103086` SUCCESS：governance123/123、Cloud Vault95/95。中央PR #184当前9 ahead/6 behind并持有`TASK_SYSTEM_PROGRESS_BOARD.md`，已提醒刷新，未并发修改共享板。
 - **U27真实通知边界**：Gmail→PushPlus邮件触发→微信路线已于2026-12-28 04:50:55得到用户设备实收确认；该回执不等于U27 worker/直接API恢复。U27 worker仍default-off，QQ SMTP→PushPlus API→WeChat Official为fallback非广播，双重opt-in+市场窗口才外发；单元测试使用mock provider。没有读取Secret值、修改生产变量或重复发送测试消息。
-- **定时与自动化**：`pr-branch-freshness.yml`workflow状态active，cron每小时UTC第17分钟；截至北京时间07:20:15，首个自然schedule run仍未出现，push/PR事件不能替代schedule证明，根因UNKNOWN，下一tick为UTC00:17（北京时间08:17）。中央`task-index-refresh.yml`状态active、每15分钟cron，但尚无schedule event回执，私仓PR/main触发仍PRE_RUNNER失败。ChatGPT Automations当前3/3活动任务槽（U15/U13/U26原预约保留），没有创建新的每日任务，也未找到已启用的08:00每日A股报告automation。GitHub `scheduled-run.yml`工作日08:40、周末08:00；08:40不在U27通知窗口，09:20集合竞价任务才可能触发通知。
+- **定时与自动化**：`pr-branch-freshness.yml`workflow状态active，cron每小时UTC第17分钟；截至北京时间07:24:54，首个自然schedule run仍未出现，push/PR事件不能替代schedule证明，根因UNKNOWN，下一tick为UTC00:17（北京时间08:17）。中央`task-index-refresh.yml`状态active、每15分钟cron，但尚无schedule event回执，私仓PR/main触发仍PRE_RUNNER失败。ChatGPT Automations当前3/3活动任务槽（U15/U13/U26原预约保留），没有创建新的每日任务，也未找到已启用的08:00每日A股报告automation。GitHub `scheduled-run.yml`工作日08:40、周末08:00；08:40不在U27通知窗口，09:20集合竞价任务才可能触发通知。
 - **仓库About/Description**：仍显示27；这是独立仓库元数据写入问题。当前连接器没有metadata PATCH动作，未宣称已更新。
 - **安全边界**：本轮未修改生产Cron/Secret/Runner权限/真实通知开关/交易策略/U08私有数据；库存审计只报告，不阻塞业务单元。
 

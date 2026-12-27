@@ -1,7 +1,7 @@
 # REPOSITORY_FRESHNESS_AND_STALE_BASE_001｜主干新鲜度与陈旧分支防复发
 
 日期：2026-12-28
-状态：PR #214、#217、#220、#221、#223、#224、#228、#231、#232均已合并；主线新鲜度库存/小时兜底、跨仓workflow_call、事件base SHA竞态修复和通知/错误档案回执已部署。公共仓跨仓调用已实测成功；中央私仓Runner仍PRE_RUNNER失败、根因UNKNOWN。中央PR #185任务索引实时刷新已合并并经公共Runner exact-ref测试通过；历史Gmail→PushPlus邮件触发→微信路线已用户设备实收确认；U27生产worker仍default-off。
+状态：PR #214、#217、#220、#221、#223、#224、#228、#231、#232、#233均已合并；主线新鲜度库存/小时兜底、跨仓workflow_call、事件base SHA竞态修复和通知/错误档案回执已部署。公共仓跨仓调用已实测成功；中央私仓Runner仍PRE_RUNNER失败、根因UNKNOWN。中央PR #185任务索引实时刷新已合并并经公共Runner exact-ref测试通过；历史Gmail→PushPlus邮件触发→微信路线已用户设备实收确认；U27生产worker仍default-off。
 
 ## 最新状态回执（as_of 2026-12-27T22:48:29Z）
 
@@ -43,6 +43,18 @@
 - U27真实通知：Gmail于`2026-12-27T20:50:50Z`发送单条邮件至既有PushPlus邮件触发目标，用户于北京时间`2026-12-28 04:50:55`确认微信设备实收。这验证Gmail→PushPlus邮件触发→微信路线，不验证U27 worker或直接PushPlus API。U27 worker仍default-off，QQ SMTP→PushPlus API→WeChat Official为fallback非广播，双重opt-in和市场通知窗口才外发；未读取Secret、未改变量/收件人/生产开关、未重复发送。
 - ChatGPT Automations当前3/3活动任务槽（U15/U13/U26原预约保留），没有创建新的每日任务，也未找到已启用的08:00每日A股报告automation。GitHub `scheduled-run.yml`工作日08:40、周末08:00；08:40不在U27通知窗口，09:20集合竞价任务才可能触发通知。
 - GitHub Contents API隔离分支写入/更新/Blob回读已验证；这只证明文件Contents API写入，不证明仓库About/Description元数据可写。仓库About仍27。
+## 最新状态回执（as_of 2026-12-27T23:24:54Z）
+
+- 当前main：`0112aff185f58aff392a154d53f2d3d348922210`。PR #232和PR #233均已合并。PR #233精确HEAD `635b509584529df089da43e3bd1b3f58a4eb8e92`：621 tests/OK、manifest29/0/1、fingerprint map54/54/72、freshness0/0/reasons=[]，merge-ref tree完全一致。
+- machine-readable fingerprint map现已通过PR #234候选将`source_ref`指向`refs/heads/main`，`source_head_sha=0112aff...`，`errors_blob_sha=ee6a63...`与当前main `ERRORS.md` Blob一致；待PR234验收。
+- PR #227当前HEAD `8af05390c452fd69a9a9b757be68ae3a6034e14c`、base `4e3641b...`，相对main `0112aff...`仍6 ahead / 12 behind。历史上相对main `75074e...`时6 ahead / 0 behind，freshness Run `52185156280`和621 tests Run `52185156359`均通过；PR232/233合入后旧绿灯已过期，须刷新重验。未替其rebase/关闭。
+- PR #229/#226均已关闭未合并、分支保留；PR #232已保留其有价值的Contents API/客户端通道经验。
+- 中央PR #185任务索引已合并为`7b46d9664ee93fe9b5f2b44a95183ce6aebee7bd`；三仓21 open/6 closed/27 issues/277 PR excluded，新增5个parked卡，30卡/6 active/20 parked/4 terminal。公共Runner exact-ref Run `52186232207` / Job `161375103086` SUCCESS，governance123/123、Cloud Vault95/95。
+- 中央PR #184仍Open，head `2a148dc6f84002a63b96a20315a3bf86aa207734`、base `6df661f...`，相对main9 ahead/6 behind；它持有`TASK_SYSTEM_PROGRESS_BOARD.md`，已提醒刷新，未并发修改。
+- `pr-branch-freshness.yml` workflow active，cron每小时UTC第17分钟；截至北京时间07:24:54仍未见自然schedule run，根因UNKNOWN，下一tick UTC00:17（北京时间08:17）。push/PR事件不是schedule证明。
+- 中央`task-index-refresh.yml` workflow active，cron每15分钟，但尚无schedule event回执；中央私仓PR/main触发仍PRE_RUNNER失败。PR #185是手工实时API reconciliation，不等于自动刷新恢复。
+- U27 Gmail→PushPlus邮件触发→微信真实设备实收已确认（北京时间04:50:55）；U27 worker仍default-off，不重复测试/不擅自打开生产通知。
+- ChatGPT Automations仍3/3活动任务槽，未找到已启用的08:00每日A股报告automation；GitHub About仍显示27。
 历史起点基线`789eb36c76825ef16285969f04f6bb41a33e6122`仅用于解释最初根因，不是当前main；任何后续行动必须重新读取实时main和PR。
 ## 复发问题与根因
 
