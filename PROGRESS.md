@@ -1637,6 +1637,6 @@
 - 从旧PR #39只提取与现行蓝图缺口有关的构思；未合并其87 ahead / 843 behind旧分支，也未复制其旧PROGRESS/ERRORS、U26实现或历史测试。
 - 在现有U12公司历史与风险档案中细化ST生命周期研究，不新增业务单元、不改变U01–U29边界：新增当前ST风险、摘帽预期、成功摘帽、部分改善/申请失败或撤回、延迟摘帽后恶化、摘帽后长期跟踪六类样本池。
 - 新增 `docs/unit_blueprints/U12-ST-lifecycle-research.md`；同步 `docs/blueprint.md` 的U12职责和跨单元接口。记录正式交易所决定与生效日期、公告披露/首次采集/采集时间分离、审计/财务/债务/重整整改证据及摘帽后长期结果。
-- 当前状态：文档候选已写入分支，待PR/CI；没有声称历史样本已采集或自动化已接通。未改评分、推荐、生产workflow/Cron、Secret、Runner权限、通知开关、收件范围或U08私有数据。
+- 当前状态：PR #212 已创建（3 files）；首次精确HEAD `3c53ff8c13cc50a7532fc32c9cbb683d76502871` CI Run `52175837673` / Job `161341525724` SUCCESS，599 tests / OK，manifest 29 units / 0 errors / 1 warning，artifact `18001339684`。本次仅更新进度记录，新的最终HEAD仍需再次CI回执；没有声称历史样本已采集或自动化已接通。未改评分、推荐、生产workflow/Cron、Secret、Runner权限、通知开关、收件范围或U08私有数据。
 - 自然运行待验证：截至本轮可回读的scheduled Actions库存，最新 `scheduled-run.yml` 自然Run仍为 2026-12-27 的 `52052363091`（global_collect）；未找到2026-12-28 U27业务组自然Run/receipt。workflow `462675744` 为active；这不等于当日调度已执行。后续继续查当天预期组Run、runtime-data receipt、U27 outbox/worker与设备送达，分层记账。
 - 旧PR处置：#24/#25为旧交接/运行契约父线（分别81/83 ahead、886 behind，整体不合并）；#39为旧蓝图父线（87 ahead、843 behind，选择性提取）；#111含新增15:45生产Cron（9 ahead、322 behind），不在本轮授权内，不合并/不移植Cron。保留各自独有成果逐项审查，不以旧分支整体合并。
