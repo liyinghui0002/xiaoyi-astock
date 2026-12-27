@@ -1,4 +1,6 @@
+import json
 import unittest
+from pathlib import Path
 
 from ci.validate_error_fingerprint_map import git_blob_sha, validate_map
 
@@ -47,6 +49,14 @@ class FingerprintMapValidatorTests(unittest.TestCase):
         data["entries"][0]["fingerprint"] = "not_in_dictionary"
         problems = validate_map(errors, data, fingerprints, errors.encode("utf-8"))
         self.assertTrue(any("unknown fingerprint" in x for x in problems))
+
+    def test_current_repository_map_is_complete_and_blob_bound(self):
+        root = Path(__file__).resolve().parents[1]
+        errors_bytes = (root / "ERRORS.md").read_bytes()
+        map_data = json.loads((root / "docs/self_learning/error-fingerprint-map.json").read_text(encoding="utf-8"))
+        fingerprints_text = (root / "docs/self_learning/fingerprints.md").read_text(encoding="utf-8")
+        problems = validate_map(errors_bytes.decode("utf-8"), map_data, fingerprints_text, errors_bytes)
+        self.assertEqual(problems, [])
 
 
 if __name__ == "__main__":
