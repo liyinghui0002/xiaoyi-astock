@@ -1,9 +1,10 @@
+import json
 import unittest
-
+from pathlib import Path
 from unittest.mock import patch
 
 from units.u29_early_risk import U29EarlyRisk, build_observations
-from units.u29_lifecycle import validate_lifecycle_event
+from units.u29_lifecycle import validate_lifecycle_event, validate_lifecycle_events
 from units.u26_learning import RESEARCH_UNITS
 
 
@@ -90,6 +91,17 @@ class U29EarlyRiskTests(unittest.TestCase):
         normalized = validate_lifecycle_event(value)
         self.assertEqual(normalized["symbol"], "002822")
         self.assertEqual(normalized["decision_state"], "partially_removed")
+
+    def test_official_casebook_event_dataset_passes_schema(self):
+        path = Path(__file__).resolve().parents[1] / "data" / "research" / "u29_st_lifecycle_events.json"
+        dataset = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(dataset["status"], "research_only_not_pit_complete")
+        self.assertEqual(dataset["collected_date"], "2026-12-27")
+        result = validate_lifecycle_events(dataset["events"])
+        self.assertEqual(result["status"], "valid", result["errors"])
+        self.assertEqual(len(result["events"]), 18)
+        self.assertTrue(all(item["system_discovered_at"] == "UNKNOWN" for item in result["events"]))
+        self.assertTrue(all(item["system_consumed_at"] == "UNKNOWN" for item in result["events"]))
 
     def test_malformed_items_are_ignored_without_fabricating_symbols(self):
         records = {

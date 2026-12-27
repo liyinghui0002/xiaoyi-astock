@@ -22,6 +22,7 @@ EVENT_TYPES = frozenset({
     "audit_opinion_changed",
     "fund_occupation_repaid",
     "guarantee_resolved",
+    "guarantee_status_update",
     "production_resumed",
     "removal_applied",
     "supplement_requested",
@@ -53,7 +54,8 @@ REQUIRED_FIELDS = (
 OPTIONAL_FIELDS = (
     "name", "company_received_at", "system_discovered_at",
     "system_consumed_at", "rule_exchange", "rule_version", "rule_article",
-    "effective_date", "fact_ref", "run_id", "notes",
+    "effective_date", "source_publication_date", "collected_date",
+    "fact_ref", "run_id", "notes",
 )
 
 
@@ -132,6 +134,9 @@ def validate_lifecycle_event(raw: Any) -> dict[str, Any]:
     if "effective_date" in event and event["effective_date"] != UNKNOWN:
         if not _valid_date(event["effective_date"]):
             raise ValueError("invalid_effective_date")
+    for field in ("source_publication_date", "collected_date"):
+        if field in event and not _valid_date_or_unknown(event[field]):
+            raise ValueError("invalid_" + field)
     if event["decision_state"] == "effective" and not _valid_date(event.get("effective_date")):
         raise ValueError("effective_state_requires_effective_date")
 
