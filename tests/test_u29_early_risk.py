@@ -22,14 +22,14 @@ class U29EarlyRiskTests(unittest.TestCase):
 
     def test_independent_public_sources_promote_only_to_watch(self):
         records = {
-            "u10_announcement": {"payload": {"symbols": [
+            "u10_announcement": {"data_date": "2026-12-27", "payload": {"symbols": [
                 {"symbol": "600002", "categories": ["监管"]}
             ]}},
-            "u12_risk_profile": {"payload": {"high_risk": [
+            "u12_risk_profile": {"data_date": "2026-12-27", "payload": {"high_risk": [
                 {"symbol": "600002", "flags": ["股东质押", "风险提示"]}
             ]}},
         }
-        result = build_observations(records)
+        result = build_observations(records, {"data_date": "2026-12-27", "payload": []})
         self.assertEqual(len(result["watch"]), 1)
         self.assertEqual(result["pending"], [])
         self.assertEqual(set(result["watch"][0]["source_ids"]),
@@ -38,6 +38,20 @@ class U29EarlyRiskTests(unittest.TestCase):
     def test_missing_sources_produce_empty_observation_boxes(self):
         result = build_observations({})
         self.assertEqual(result, {"watch": [], "pending": []})
+
+    def test_stale_source_does_not_count_as_current_cross_unit_confirmation(self):
+        records = {
+            "u10_announcement": {"data_date": "2026-12-27", "payload": {"symbols": [
+                {"symbol": "600004", "categories": ["监管"]}
+            ]}},
+            "u12_risk_profile": {"data_date": "2026-12-20", "payload": {"high_risk": [
+                {"symbol": "600004", "flags": ["历史风险提示"]}
+            ]}},
+        }
+        result = build_observations(records, {"data_date": "2026-12-27", "payload": []})
+        self.assertEqual(len(result["pending"]), 1)
+        self.assertEqual(result["watch"], [])
+        self.assertIn("过期来源1个", result["pending"][0]["reason"])
 
     def test_u29_is_registered_as_a_research_source_for_u26(self):
         self.assertIn("u29_early_risk", RESEARCH_UNITS)
