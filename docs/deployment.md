@@ -87,3 +87,10 @@ GitHub 网页 → Actions → xiaoyi-scheduled-run → Run workflow：
 - 摘要聚合runtime-data最近14个A股交易日的回执；当日watchdog仍只用当天回执判定，历史成功不冒充当日完成。
 - runtime-data只存净化回执；Actions artifact只上传governance-observation.json，不上传原始ci_*.json。
 - manifest一致性审计只报告差异，不自动改注册表、调度、单元参数或业务结论。
+
+## 十一、调度覆盖只读审计（SCHEDULE_COVERAGE_AUDIT_001）
+
+- 工作流：`.github/workflows/schedule-coverage-audit.yml`，main push 精确路径触发；只读拉取 runtime-data 的 `data/logs` 并上传 `schedule-coverage-audit.json/.md` artifact。
+- 入口：`python3 ci/schedule_coverage_audit.py --logs-dir <runtime-data/data/logs> [--date YYYY-MM-DD] [--json]`。
+- 预期分组来自 `ci/schedule_registry.py` + `core/calendar.py`；输出 `ok/incomplete/missing/duplicates/unexpected/schedule_missed`。
+- 该审计是只读观测，不调用 GitHub API、不写 runtime-data、不阻断单元、不改 Cron/Secret/Runner 权限/通知/策略阈值/U08。

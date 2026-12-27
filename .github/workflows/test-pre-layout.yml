@@ -121,6 +121,9 @@ on:
       - "ci/validate_error_fingerprint_map.py"
       - "tests/test_error_fingerprint_map.py"
       - ".github/workflows/error-fingerprint-map-ci.yml"
+      - "ci/schedule_coverage_audit.py"
+      - "tests/test_schedule_coverage_audit.py"
+      - ".github/workflows/schedule-coverage-audit.yml"
 
 permissions:
   contents: read
@@ -168,4 +171,3 @@ jobs:
           path: ${{ runner.temp }}/xiaoyi-unit-manifest.json
           if-no-files-found: ignore
           retention-days: 14
-

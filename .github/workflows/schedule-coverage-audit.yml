@@ -1,0 +1,57 @@
+name: Schedule coverage read-only audit
+
+# Central-regulation observation only: compares expected groups with persisted
+# runtime-data receipts. It never gates unit execution and never writes runtime-data.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "ci/schedule_coverage_audit.py"
+      - "tests/test_schedule_coverage_audit.py"
+      - "ci/schedule_registry.py"
+      - ".github/workflows/schedule-coverage-audit.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: schedule-coverage-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Test schedule coverage audit
+        run: python -m unittest discover -s tests -p "test_schedule_coverage_audit.py"
+      - name: Fetch runtime-data read-only
+        run: git fetch --no-tags --depth=1 origin runtime-data:refs/remotes/origin/runtime-data
+      - name: Stage persisted receipts
+        run: |
+          mkdir -p "$RUNNER_TEMP/runtime-logs"
+          git archive refs/remotes/origin/runtime-data data/logs | tar -x -C "$RUNNER_TEMP/runtime-logs"
+      - name: Audit schedule coverage (last 7 persisted dates)
+        run: |
+          python ci/schedule_coverage_audit.py \
+            --logs-dir "$RUNNER_TEMP/runtime-logs/data/logs" \
+            --json > schedule-coverage-audit.json
+          python ci/schedule_coverage_audit.py \
+            --logs-dir "$RUNNER_TEMP/runtime-logs/data/logs" > schedule-coverage-audit.md
+      - name: Upload read-only audit artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: schedule-coverage-audit-${{ github.run_id }}
+          path: |
+            schedule-coverage-audit.json
+            schedule-coverage-audit.md
+          retention-days: 14
+          if-no-files-found: warn
