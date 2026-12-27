@@ -182,3 +182,10 @@ main的 `.github/workflows/scheduled-run.yml` 与 `ci/schedule_registry.py` 当�
 - #166/#167与#171均不得使用旧HEAD绿色回执冒充当前main基线验收；需在新HEAD重新跑相关CI。
 - runtime-data本轮未重新读取；4cd9959a仍只是原诊断快照，生产自然运行仍UNKNOWN/待回执。
 - 本次状态更新没有合并PR、没有修改代码或生产配置。
+
+
+## 9. 部署说明漂移已做文档修正（2026-12-27 10:10 +08）
+
+- 已在本PR分支 `docs/deployment.md` 将旧的watchdog cron说明 `7 * * * 1-5` 更新为当前main workflow与schedule registry一致的 `7,27,47 * * * 1-5`，并注明schedule仍可能延迟/丢弃，不承诺绝对可靠。
+- 只修改部署说明文档；没有修改 `.github/workflows/scheduled-run.yml`、`ci/schedule_registry.py`、生产cron或任何运行配置。
+- 回读确认新文档Blob `c2e1b8089433f2608d8aadc048fdca77a4f62156`包含新cron。PR #169当前HEAD `1de87de43e67ab04333f4f0b363b196b6bc2470e`，相对最新main ahead 6 / behind 1；仍需Review前同步基线。
