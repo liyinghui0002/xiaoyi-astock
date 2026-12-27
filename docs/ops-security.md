@@ -188,6 +188,7 @@ Manifest 本身应小而可读；大文件内容不要塞进 Manifest 或聊天�
 | 403 Forbidden | 权限范围不足、组织策略限制、资源访问被拒 | 检查最小所需权限、组织 SSO/策略和资源范围 |
 | 404 Not Found | 仓库/资源路径错误，或服务隐藏无权访问资源 | 核对资源路径和授权范围，不要立即认定 Token 无效 |
 | 同一 Token 不同客户端结果矛盾 | 客户端通道误判（代理、SDK/HTTP 库差异、编码问题），fingerprint `client_channel_false_negative` | 换用已授权的另一通道（如 curl / 官方连接器）对同一接口复核；单通道失败不作为“无权限”结论 |
+| 读取成功但写入被误报无权限，或未发现写入动作 | 工具目录/调用路径不匹配，或误把只读动作当作完整连接器能力 | 先检查当前已连接GitHub动作目录；对已授权仓库用隔离分支做最小Contents API写入，再按Blob SHA回读；不要改main或索取/回显PAT |
 | 429 Too Many Requests | 速率限制 | 退避重试、冷却、减少并发 |
 | 5xx | 服务端或网络异常 | 保留请求 ID，稍后重试；不要反复轮换密钥 |
 
@@ -325,3 +326,17 @@ runtime-data 中存在 `ci_global_collect_20261227_114448_564866_52052363091.jso
 **密钥方面：** 不在聊天中传递明文，不从掩码猜值，不回显凭证；从受保护位置读取，通过真实接口验证；已暴露凭证立即撤销轮换。
 
 **协作方面：** 只传摘要和最小回执，大文件走文件通道；各任务独立输出，不并发覆盖共享台账；失败不等于整个系统停止。
+
+
+### 5.5 2026-12-28 实证：GitHub Contents API 直接写入能力复核
+
+- **现象**：此前对GitHub写入能力作出“当前无权限”的判断，但该判断没有先验证本轮连接器动作目录中的文件写入动作，也没有复用历史 `client_channel_false_negative` 经验。
+- **历史路径**：2026-12-27已有同一授权凭证经curl复核成功的记录：`GET /user`、仓库读取、创建PR和合并均得到成功响应；历史结论是客户端通道401/404假阴性，不是权限撤销。详见本节5.4及学习档案。
+- **本轮当前路径**：通过已连接GitHub集成的Contents API动作，在 `liyinghui0002/xiaoyi-astock` 的隔离分支 `diagnostics/github-contents-write-recovery-20261228` 创建临时文件；GitHub返回commit `bb60c1f2c6affa927e8507bd7437c50703a91cd9`，随后 `fetch_file` 回读成功，Blob SHA `64009b793a2c1b3cd552b3192a5741a6403c8932`，内容与写入内容一致。临时探针文件随后已从该分支删除；探针提交历史保留作为权限验证证据，main未改动。
+- **结论**：本轮连接器当前具备该仓库的Contents API分支写入权限。先前“没有权限”是未经替代动作验证的错误判断；本轮已用真实隔离分支写入和回读纠正。此结论只适用于本次仓库/连接器授权状态，不代表所有仓库或Actions/Secrets/Runner权限。
+- **安全流程**：读取目标文件和Blob SHA → 在隔离分支调用 `update_file`（新文件用 `create_file`）→ 回读文件内容/Blob SHA和commit SHA → 再检查分支差异/PR/CI。禁止用临时探针直接写main；不读取或回显PAT、Secret或Authorization Header。
+
+
+**范围限定（2026-12-28补充）**：上述实测只覆盖GitHub Contents API文件创建/更新，不覆盖仓库About/Description元数据。仓库元数据需`PATCH /repos/{owner}/{repo}`或等效网页设置动作；本轮当前连接器目录只有GET元数据读取，没有`update_repository`/PATCH写动作。即使账号权限为admin，也不能将文件Contents写入成功冒充About字段已可写。`xiaoyi-astock`当前Description仍为27单元；目标29单元文案的历史成功写入路径仍待重建。
+
+GitHub官方`Update a repository`文档规定，fine-grained token / GitHub App访问令牌需仓库级`Administration: write`权限；参见[官方API文档](https://docs.github.com/en/rest/repos/repos#update-a-repository)。本轮未验证当前GitHub App安装是否具备该权限，也没有PATCH动作可调用。
