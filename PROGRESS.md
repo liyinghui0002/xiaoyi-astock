@@ -1,3 +1,16 @@
+## 2026-12-28｜统一故障、陈旧状态与PR基线对账（候选，待本PR合并）
+
+- **权威main基线**：`59011f248ca448520c7a58e3f7afd634e516c2ef`；`registry.py`已注册U01–U29共29个实现单元。README与`docs/architecture.md`为29单元口径；GitHub Repository Description仍显示27，状态`HISTORICAL_ROUTE_NOT_RECONSTRUCTED`，不得宣告目标能力不可用。
+- **PR #204治理调用口**：已把main纳入分支，behind=0；新HEAD `97c05f6deddc2f0ebedde65d3ecf3bbc1843b2c2`。Run `52146726132` / Job `161247991201` SUCCESS；full-mode preflight pass、586 tests / OK、manifest 29 units / 0 errors / 1 warning。PR仍Draft/Open/未合并，main尚未生效。
+- **PR #208 U27通知桥**：已把main纳入分支，behind=0；新HEAD `3d348cd1e0ab35ebf0b72d42e6918e84accbdeb9`。Runs `52146779394`（notification-safety）、`52146779404`（full unit tests）、`52146779418`（derived STATUS）均SUCCESS；全量586 tests / OK，derived status 5 tests / OK。PR仍Open/未合并；U27继续default-off，真实通知未启用/未发送/未验证手机收件。
+- **PR库存**：本轮API返回30个Open PR、8个Open Issue；数字是库存，不等于有效待开发任务。#201/#202/#203/#205/#206/#207/#190等均须按当前main逐项compare；#202/#203/#204/#208均改动共享`.github/workflows/test-pre-layout.yml`，需合并路径过滤改动并落实单写者，不可并行覆盖。
+- **数据与生产状态**：U13板块资金、U14 BaoStock/Qlib候选的source_available_at/PIT/授权/覆盖率边界仍保留，不进入生产评分；U29 ST生命周期数据保持research-only，系统发现/消费时间UNKNOWN。U15最新runtime-data与自然schedule本轮未重新回读，生产新鲜度UNKNOWN；不得沿用旧回执冒充本轮完成。
+- **治理未闭环项**：line_claims历史重复claim_id/release需版本化迁移，原始JSONL append-only；ERRORS索引与正文历史缺项需按原始证据恢复；错误指纹map/ERRORS/周报自动回灌尚不能宣称自动运行。
+- **保护边界**：未合并PR；未修改生产Cron、Runner权限、Secrets、通知开关、交易策略/阈值或U08私有数据；未执行真实外发或交易。
+- **唯一协调入口**：GitHub Issue #170（2026-12-28统一故障/陈旧状态对账评论ID `8126466590`）。此检查点为候选分支状态，合并前不代表main的PROGRESS已更新。
+
+---
+
 ## 2026-12-28｜规则调用口闭环与历史能力误判防复发（PR #204候选）
 
 - 新增稳定规则 `RULE_TO_CALLSITE_CLOSURE_001`：所有新增长期规律必须有稳定ID、权威规则、现有调用入口、负向/正向测试、精确HEAD验证和回读；优先复用既有入口。
