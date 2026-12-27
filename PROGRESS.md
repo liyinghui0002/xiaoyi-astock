@@ -1,3 +1,12 @@
+## 2026-12-28｜SYSTEM_LIVENESS_NONBLOCKING_001（防止局部问题拖停全系统）
+
+- **旧规核查**：main原有AGENTS已规定“一个局部问题不得阻塞其他独立工作”、硬依赖等待、单任务失败隔离；并已有SANDBOX_PASS_MERGE_WITHOUT_PROD_DATA_001、RULE_TO_CALLSITE_CLOSURE_001、NOTIFICATION_ROUTE_LAYER_DIAGNOSIS_001等相关规则。不是没有规矩，而是本轮助手未按接手入口执行，且preflight只查文档标记存在，不能证明对话执行行为。
+- **新规则**：SYSTEM_LIVENESS_NONBLOCKING_001明确核查不是审批；局部故障只阻塞直接依赖；报告、业务运行/调度、通知外发、设备送达分层推进；有局部阻塞时必须实际推进无依赖工作。
+- **接线**：更新AGENTS、全模式启动自检、既有preflight必需标记与负向回归测试；新增学习档案。沿用现有test-pre-layout workflow，未新增workflow/cron/门禁。
+- **自动化边界**：preflight/CI验证规则接线，不是ChatGPT逐消息自动Hook；每次“测试/继续/推进”仍须由对话触发并实际执行启动检查和续进协议。不能宣称平台自动运行。
+- **首次精确HEAD验证**：候选HEAD bd8c5f7a4605a92fbc3ee356f9acfdc825e830c3；Run 52172703828 / Job 161331317625 SUCCESS，preflight步骤成功、599 tests / OK，manifest 29 units / 0 errors / 1 warning。该HEAD的测试通过；本次PROGRESS回执同步会产生新HEAD，必须在最终PR HEAD再次验证。
+
+---
 ## 2026-12-28｜通知历史成功路线恢复与分层验收（PR #209 已合并）
 
 - 用户设备回执：用户确认2026-12-28 04:50:55在微信收到“A股系统微信推送通道复测”；本次Gmail→PushPlus邮件触发→微信历史路线端到端送达。
