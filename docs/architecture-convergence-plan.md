@@ -161,3 +161,10 @@ ST摘帽正向生命周期属于U29内部研究子池，不新增U30，不新增
 | 资源级写入串行化 | 具体共享资源边界 | 仅对实际发生冲突的facts/feed/runtime-data等写资源做细粒度保护 | 全局大锁、所有单元排队、把资源冲突变成业务门禁 |
 
 当前A股仓已具备单元私有锁、workflow级编排、公共facts/pool和运行回执；PR #136指出的跨进程锁/共享写入假设仍需按当前main重新审查。没有第二个生产写入者或真实冲突证据时，不提前增加重型锁服务。
+
+
+### 任务认领入口现状（防止重复造轮）
+
+- ai-cloud-workstation当前`governance/task-index-sources.json`只配置ai-cloud-workstation、cloudops-control、a-share-cloud-runner-test；未配置`xiaoyi-astock`。`governance/ledger/line_claims.jsonl`本轮检索未发现`xiaoyi-astock#189`或本架构收敛scope的claim。
+- 云仓任务看板说明active-task-index当前`inventory_complete=false`，且外部Cloud Vault/host-local任务源未接入。因此不能声称已完成跨窗口/全平台任务认领核验，也不能把未检索到claim等同于全平台无人执行。
+- 本轮未绕过云仓task-index source配置直接向append-only claim ledger写入人工记录；Issue #189与PR #190作为本仓当前可见的工作身份和回执。后续若要把小艺业务Issue正式纳入云仓统一claim，应先单独评估`task-index-sources`的纳入范围和parked-only默认策略，再按现有claim CLI/原子流程执行，不新建第二套任务系统。
