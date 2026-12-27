@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "repository": "liyinghui0002/xiaoyi-astock",
+  "source_ref": "main",
+  "source_head_sha": "08df851e4d7b22a6428e7273022905b137c45623",
+  "errors_blob_sha": "4005eecb5ffee38fd03e67e53ba699c4a3fa701b",
+  "inventory": {
+    "heading_blocks": 60,
+    "unique_error_ids": 47,
+    "duplicate_heading_ids": {
+      "E-37": 2,
+      "E-38": 2,
+      "E-39": 2,
+      "E-40": 2,
+      "E-45": 2,
+      "E-52": 2,
+      "E-54": 2,
+      "E-55": 2,
+      "E-57": 4,
+      "E-110": 2,
+      "E-114": 2
+    },
+    "as_of": "2026-12-27T01:05:34Z"
+  },
+  "entries": [
+    {
+      "error_id": "E-148",
+      "fingerprint": "superseded_pr_duplication",
+      "related_fingerprints": ["stale_evidence_sha_mismatch"],
+      "root_cause_status": "confirmed",
+      "regression_test": null,
+      "regression_test_status": "test_name_mapping_pending"
+    },
+    {
+      "error_id": "E-149",
+      "fingerprint": "exact_head_assertion_drift",
+      "related_fingerprints": ["stale_evidence_sha_mismatch"],
+      "root_cause_status": "confirmed",
+      "regression_test": null,
+      "regression_test_status": "test_name_mapping_pending"
+    },
+    {
+      "error_id": "E-150",
+      "fingerprint": "missing_import_or_fixture",
+      "related_fingerprints": [],
+      "root_cause_status": "confirmed",
+      "regression_test": null,
+      "regression_test_status": "existing_exact_head_receipt_test_name_pending"
+    },
+    {
+      "error_id": "E-151",
+      "fingerprint": "runtime_readiness_mismatch",
+      "related_fingerprints": ["receipt_semantics"],
+      "root_cause_status": "confirmed",
+      "regression_test": "U28 read-only runtime audit predicates",
+      "regression_test_status": "test_exists_runtime_readiness_false"
+    },
+    {
+      "error_id": "E-152",
+      "fingerprint": "superseded_pr_duplication",
+      "related_fingerprints": ["stale_evidence_sha_mismatch"],
+      "root_cause_status": "confirmed",
+      "regression_test": null,
+      "regression_test_status": "automated_parent_line_and_blob_diff_test_pending"
+    },
+    {
+      "error_id": "E-153",
+      "fingerprint": "assertion_contract_mismatch",
+      "related_fingerprints": [],
+      "root_cause_status": "confirmed",
+      "regression_test": "tests/test_u01_leader_fallback.py; tests/test_u02_second_leader_fallback.py; tests/test_u04_ambush_fallback.py",
+      "regression_test_status": "exact_head_run_52023990659_success_504_tests"
+    },
+    {
+      "error_id": "E-154",
+      "fingerprint": "unknown_value_coercion",
+      "related_fingerprints": [],
+      "root_cause_status": "confirmed",
+      "regression_test": null,
+      "regression_test_status": "generic_missing_value_type_matrix_pending"
+    }
+  ],
+  "limitations": [
+    "This map backfills only E-148 through E-154; older unique error IDs remain pending batched classification.",
+    "Heading counts are not event counts; repeated headings may be supplements to one error ID.",
+    "A null regression_test means no test name was independently verified in this pass.",
+    "This file is a documentation-side registry candidate, not a runtime ledger or automatic weekly report."
+  ]
+}
