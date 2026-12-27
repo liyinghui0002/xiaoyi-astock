@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 import subprocess
 import tempfile
 import unittest
@@ -119,13 +118,19 @@ class RepositoryFreshnessTests(unittest.TestCase):
         self.assertEqual(result["status"], "fail")
         self.assertIn("pull_request_event_missing_ref_or_number", result["reasons"])
 
-    def test_reports_cross_repository_head_as_unknown_not_fresh(self):
-        event = self._event()
-        event["pull_request"]["head"]["repo"]["full_name"] = "fork/repo"
+    def test_supports_fork_head_through_github_pull_ref(self):
         with tempfile.TemporaryDirectory() as tmp:
-            result = evaluate(Path(tmp), event)
-        self.assertEqual(result["status"], "unknown")
-        self.assertIn("cross_repository_head_not_supported_by_this_check", result["reasons"])
+            root = Path(tmp)
+            _, work = self._repo(root)
+            self._git(work, "checkout", "-b", "feature")
+            self._commit(work, "fork feature work", "feature\\n")
+            self._git(work, "push", "-u", "origin", "feature")
+            self._git(work, "push", "origin", "feature:refs/pull/7/head")
+            event = self._event()
+            event["pull_request"]["head"]["repo"]["full_name"] = "fork/repo"
+            result = evaluate(work, event)
+        self.assertEqual(result["status"], "pass")
+        self.assertEqual(result["head_source_ref"], "refs/pull/7/head")
 
 
 if __name__ == "__main__":
