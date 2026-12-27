@@ -91,6 +91,13 @@ class U29LifecycleSchemaTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "invalid_event_type"):
             validate_lifecycle_event(event(event_type=[]))
 
+    def test_system_consumption_cannot_precede_discovery(self):
+        with self.assertRaisesRegex(ValueError, "system_consumed_before_system_discovered"):
+            validate_lifecycle_event(event(
+                system_discovered_at="2026-12-27T15:10:00+08:00",
+                system_consumed_at="2026-12-27T15:09:00+08:00",
+            ))
+
 
 if __name__ == "__main__":
     unittest.main()
