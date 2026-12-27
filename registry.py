@@ -32,6 +32,7 @@ from units.u25_monthly_review import U25MonthlyReview
 from units.u26_learning import U26Learning
 from units.u27_display import U27Display
 from units.u28_pre_layout import U28PreLayout
+from units.u29_early_risk import U29EarlyRisk
 
 UNITS: dict[str, Type[UnitBase]] = {c.unit_id: c for c in [
     U14MarketFeed, U05Ecosystem,
@@ -40,7 +41,7 @@ UNITS: dict[str, Type[UnitBase]] = {c.unit_id: c for c in [
     U10Announcement, U11ThemeSentiment, U12RiskProfile, U13FundFlow,
     U15GlobalReview, U16Prewarm, U17Auction, U18IntradayScan,
     U19DoubleCheck, U20AfternoonWatch, U21TailWatch, U22CloseArchive,
-    U23DailyReview, U24WeeklyReview, U25MonthlyReview, U26Learning, U27Display, U28PreLayout,
+    U23DailyReview, U24WeeklyReview, U25MonthlyReview, U26Learning, U27Display, U28PreLayout, U29EarlyRisk,
 ]}
 
 ORDERED_IDS = sorted(UNITS)
@@ -61,4 +62,5 @@ PLANNED = {
     "u23_daily_review": "每日策略复盘", "u24_weekly_review": "每周策略效果评估",
     "u25_monthly_review": "每月复盘与升级研究", "u26_learning": "A股系统自我学习与案例知识",
     "u27_display": "推荐展示与用户通知", "u28_pre_layout": "低位反复异动与资金预布局观察",
+    "u29_early_risk": "上市公司异常经营与重大风险早期观察",
 }
