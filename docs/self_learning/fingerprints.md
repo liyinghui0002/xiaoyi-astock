@@ -2,7 +2,7 @@
 
 > 规则状态：main已纳入指纹字典、machine-readable map与CI完整性校验；当前machine-readable map有52 entries / 52 unique IDs，覆盖当前ERRORS中52个唯一E编号。复发次数、观察数与测试名仍按证据留空或标pending。此文件定义错误分类与回归要求；它本身不是自动采集器或运行时业务门禁。
 > 适用范围：xiaoyi-astock 的 ERRORS.md、自学习复盘、云仓 outcomes ledger 和周报候选。
-> 当前主线快照：xiaoyi-astock/main `b17ba9aecc223259100ddc1b7442d48263454338`；ERRORS.md Blob `197728e761e90ee64683f406d04cca62328b8e15`；machine-readable map Blob `a568b4863caa53d1128fb4208cf9250f9834d771`。map元数据source_head_sha仍为旧值，errors_blob_sha与当前ERRORS Blob一致；map as_of沿用原记录，不伪装成本轮刷新。
+> 当前主线快照：xiaoyi-astock/main `419be6032bd71fc35ecc8fca183e67fac22248d4`；ERRORS.md Blob `197728e761e90ee64683f406d04cca62328b8e15`；machine-readable map Blob `a568b4863caa53d1128fb4208cf9250f9834d771`。map元数据source_head_sha仍为旧值，errors_blob_sha与当前ERRORS Blob一致；map as_of沿用原记录，不伪装成本轮刷新。
 
 ## 1. 计数口径纠偏
 
