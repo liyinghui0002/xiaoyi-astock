@@ -115,7 +115,7 @@ def audit_consistency(
     planned_ids: set[str] | None = None,
     schedule_targets: dict[str, list[str]] | None = None,
 ) -> list[dict[str, str]]:
-    """Return observable mismatches; warnings never block any unit."""
+    """Return registry/documentation drift; this read-only audit never controls unit execution."""
     issues: list[dict[str, str]] = []
 
     def add(code: str, severity: str, detail: str) -> None:
@@ -177,6 +177,26 @@ def audit_consistency(
         add("WATCHDOG_SCHEDULE_NOT_REGISTERED", "error", "No watchdog cron is shared by SCHEDULE_MAP and workflow.")
 
     progress_rows = _progress_unit_rows(progress_text)
+    summary = re.search(
+        r"##\s*三、(\d+)个实现单元（U01[–-]U(\d+)）状态与逻辑责任域映射表",
+        progress_text,
+    )
+    if summary:
+        documented_count = int(summary.group(1))
+        documented_last_number = int(summary.group(2))
+        registry_numbers = [
+            int(match.group(1))
+            for uid in registry_ids
+            if (match := re.match(r"u(\d+)_", uid))
+        ]
+        actual_last_number = max(registry_numbers, default=0)
+        if documented_count != len(registry_ids) or documented_last_number != actual_last_number:
+            add(
+                "PROGRESS_UNIT_SUMMARY_COUNT_MISMATCH",
+                "error",
+                f"progress={documented_count}/U{documented_last_number:02d}; "
+                f"registry={len(registry_ids)}/U{actual_last_number:02d}",
+            )
     planned_by_number = {}
     for planned_id in planned_ids or set():
         match = re.match(r"u(\d+)_", planned_id)
@@ -192,20 +212,45 @@ def audit_consistency(
         if documented_id is None:
             missing_progress.append(uid)
         elif documented_id != uid:
-            add("PROGRESS_UNIT_ID_ALIAS", "warning",
+            add("PROGRESS_UNIT_ID_ALIAS", "error",
                 f"U{unit_no:02d}: progress={documented_id}; registry={uid}")
         planned_id = planned_by_number.get(unit_no) if unit_no is not None else None
         if planned_ids is not None and planned_id is not None and planned_id != uid:
-            add("PLANNED_UNIT_ID_ALIAS", "warning",
+            add("PLANNED_UNIT_ID_ALIAS", "error",
                 f"U{unit_no:02d}: PLANNED={planned_id}; registry={uid}")
         elif planned_ids is not None and planned_id is None:
-            add("PLANNED_UNIT_COVERAGE_GAP", "warning", uid)
+            add("PLANNED_UNIT_COVERAGE_GAP", "error", uid)
         if unit_no is not None and f"U{unit_no:02d}" not in blueprint_text:
             missing_blueprint.append(uid)
     if missing_progress:
-        add("PROGRESS_UNIT_COVERAGE_GAP", "warning", ", ".join(missing_progress))
+        add("PROGRESS_UNIT_COVERAGE_GAP", "error", ", ".join(missing_progress))
     if missing_blueprint:
-        add("BLUEPRINT_UNIT_COVERAGE_GAP", "warning", ", ".join(missing_blueprint))
+        add("BLUEPRINT_UNIT_COVERAGE_GAP", "error", ", ".join(missing_blueprint))
+
+    # Reverse coverage matters too: stale documentation must not keep retired or
+    # renamed units looking active after they disappear from the implementation registry.
+    registered_numbers = {
+        int(match.group(1))
+        for uid in registry_ids
+        if (match := re.match(r"u(\d+)_", uid))
+    }
+    stale_progress = sorted(number for number in progress_rows if number not in registered_numbers)
+    if stale_progress:
+        add("PROGRESS_REFERENCES_UNREGISTERED_UNIT", "error",
+            ", ".join(f"U{number:02d}" for number in stale_progress))
+
+    stale_planned = sorted(uid for uid in (planned_ids or set()) if uid not in registry_ids)
+    if stale_planned:
+        add("PLANNED_REFERENCES_UNREGISTERED_UNIT", "error", ", ".join(stale_planned))
+
+    number_to_ids: dict[int, list[str]] = {}
+    for uid in registry_ids:
+        match = re.match(r"u(\d+)_", uid)
+        if match:
+            number_to_ids.setdefault(int(match.group(1)), []).append(uid)
+    for number, ids in sorted(number_to_ids.items()):
+        if len(ids) > 1:
+            add("DUPLICATE_UNIT_NUMBER", "error", f"U{number:02d}: {', '.join(sorted(ids))}")
 
     return issues
 
