@@ -1418,3 +1418,11 @@
 - **审计范围**：重点Run/PR复核，不是195条Actions全量重新分页；完整性限制明确保留。
 - **安全边界**：本轮未修改业务代码/测试代码/生产workflow，未合并PR，未改cron/Secret/Runner权限/策略阈值/真实通知/U08私有数据或交易行为。
 
+
+
+## 10. PR #169当前精确HEAD CI回执（2026-12-27 10:11 +08）
+
+- 当前PR #169 HEAD：`8b4cfab95460061fa15e82e2cf85c3e4664fc245`；Run `52042623967` / Job `160914666525` SUCCESS。
+- 原始Job日志：`Ran 501 tests in 1.332s`，`OK`；manifest `units=28 errors=0 warnings=19`。这是该精确HEAD的完整仓库CI/沙箱证据，不是生产自然运行证明。
+- PR #169仍Open/未合并；相对当前main `5e7c518b9464ca661b50f5e9b52fa166c8d74299` ahead 12 / behind 1，mergeable=true。文档分支尚未同步main；合入前仍需Owner Review和基线刷新。
+- 本次CI通过不替代runtime-data新快照、自然schedule、周末global_collect业务回执或真实生产验证。
