@@ -1,3 +1,10 @@
+## 2026-12-27｜#7 缺口落地：U08 持仓输入 fail-closed 校验（当前状态入口）
+
+- **PR #183 已合并**：main HEAD `5e2ed306`（squash merge）。PR #7 独有增量在当前 main 干净重放（原 base 为旧 integration 分支，落后 800+ commits 不可整体合并）：`_validate_positions` 显式校验——非数组顶层/缺 symbol/symbol 重复/cost-qty 缺失或非数字/非有限或负数/available 非数字或越出 0..qty → ValueError，不再静默伪装成空持仓；损坏 JSON 报错不吞；文件缺失仍为合法“未提供持仓”→skipped；空数组仍合法；数值规范化 float、symbol 小写、available 缺省为 qty。CI Run `52061059470`（pull_request 事件，精确 HEAD `9b49c55d`）SUCCESS；本地全套 559 tests OK（原 554 + 新 5，tests/test_u08_position_input.py）；治理自检 28 units 0 errors。
+- **CI 路径过滤器补全**：test-pre-layout.yml PR paths 新增 `units/u08_position_t.py` 与 `tests/test_u08_position_input.py`（E-156 同模式修复，#165 先例；纯测试 workflow，无生产 cron 改动）。否则 u08 改动不触发 CI 回执。
+- **PR #7 已关闭**：superseded（reason comment 已附，分支保留历史，可 reopen）；PR 库存治理文档 §4-1 完成，open PR 降至 21。
+- **边界**：positions.json 仍为本地私有数据（不入 Git/runtime-data/共享池/公共 Runner/简报）；U08 行情/计算/评分与做T逻辑、生产 Cron、Secret、Runner 权限、策略阈值、真实通知均未改。生产自然回执仍待 12-28 验证（见上段 P0）。
+
 ## 2026-12-27｜PR 库存五态治理执行 + G2/G3 状态单一来源 PoC（当前状态入口）
 
 - **PR 库存治理已执行**：依据 #181 缺口报告 P1 任务，对 45 个 open PR 做五态对照后关闭 23 个（superseded 16 + duplicate_candidate 7，全部附 reason comment，可 reopen）：#2/#5/#6/#8/#16/#17/#19/#20/#21/#22/#23/#26/#27/#28/#30/#31/#42/#51/#52/#55/#56/#58/#59。依据与保留清单（22 个真实缺口）见 `docs/self_learning/2026-12-27-pr-inventory-governance-and-issue111-approval-card.md`；main 未实现的适配器族（#9–#15/#18）与跨 AI 协作族（#24/#25/#29/#39/#54/#57）均保留为真实缺口。#111 审批卡同文档落盘：待 12-28 #167 幂等生产首验后再评估合并。
@@ -158,7 +165,7 @@
 | U05 | u05_ecosystem | 市场生态策略 | ✅ v2 完成 | 只读共享池 facts，结论已入池 |
 | U06 | u06_demon_radar | 妖股情报雷达 | ✅ v2 完成 | |
 | U07 | u07_omission_scan | 遗漏对照体/曲线美扫描 | ✅ v2 完成 | |
-| U08 | u08_position_t | Position-T 持仓做T | ✅ v2 完成 | 持仓为私有数据，不发布到池 |
+| U08 | u08_position_t | Position-T 持仓做T | ✅ v2 完成；12-27 输入校验补强（#183，`5e2ed306`，Run 52061059470 SUCCESS，559 tests OK） | 持仓为私有数据，不发布到池；损坏输入 fail-closed 报错，不再静默当空持仓 |
 | U09 | u09_candidate_t | Candidate-T 非持仓做T | ✅ v2 完成 | 候选来源=池中各单元公开输出 |
 | U10 | u10_announcement | 公告/公司事件/政策情报 | ✅ v2 完成 | 新浪公告源已验证可用 |
 | U11 | u11_theme_sentiment | 题材/产业链/社会舆情 | ✅ v2 完成 | 板块热度可用；社媒待补源 |
