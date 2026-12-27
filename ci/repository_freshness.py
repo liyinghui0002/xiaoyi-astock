@@ -144,12 +144,92 @@ def evaluate(root: Path, event: dict[str, Any], main_ref: str = "main") -> dict[
         return result
 
 
+def audit_open_prs(root: Path, pull_requests: list[dict[str, Any]], main_ref: str = "main") -> dict[str, Any]:
+    """Read-only inventory audit used after a mainline push; findings never block main."""
+    results = [
+        evaluate(root, {"number": item.get("number"), "pull_request": item}, main_ref)
+        for item in pull_requests
+    ]
+    stale = [item for item in results if item.get("status") != "pass"]
+    return {
+        "rule_id": "REPOSITORY_FRESHNESS_AND_STALE_BASE_001",
+        "status": "audit_complete_with_stale_prs" if stale else "audit_complete",
+        "scope": "mainline_push_open_pr_inventory",
+        "read_only": True,
+        "main_ref": main_ref,
+        "checked_count": len(results),
+        "stale_pr_count": len(stale),
+        "stale_prs": [
+            {
+                "pr_number": item.get("pr_number"),
+                "base_ref": item.get("base_ref"),
+                "head_ref": item.get("head_ref"),
+                "base_behind_main": item.get("base_behind_main"),
+                "head_behind_base": item.get("head_behind_base"),
+                "reasons": item.get("reasons", []),
+            }
+            for item in stale
+        ],
+        "results": results,
+    }
+
+
+def _write_summary(result: dict[str, Any]) -> None:
+    summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if not summary_path:
+        return
+    with open(summary_path, "a", encoding="utf-8") as summary:
+        summary.write("## Repository branch freshness\\n\\n")
+        summary.write(f"- Rule: `{result['rule_id']}`\\n")
+        summary.write(f"- Status: **{result['status']}**\\n")
+        if result.get("scope") == "mainline_push_open_pr_inventory":
+            summary.write(f"- Open PRs checked: {result.get('checked_count', 0)}\\n")
+            summary.write(f"- Stale/unknown PRs: {result.get('stale_pr_count', 0)}\\n")
+            for item in result.get("stale_prs", []):
+                summary.write(
+                    f"- PR #{item.get('pr_number')}: base={item.get('base_ref')}, "
+                    f"head={item.get('head_ref')}, base behind main={item.get('base_behind_main')}, "
+                    f"head behind base={item.get('head_behind_base')}, reasons={item.get('reasons')}\\n"
+                )
+        else:
+            summary.write(f"- Main: `{result.get('main_sha', 'UNKNOWN')}`\\n")
+            summary.write(f"- Base: `{result.get('base_ref', 'UNKNOWN')}` / `{result.get('base_sha', 'UNKNOWN')}`\\n")
+            summary.write(f"- Head: `{result.get('head_ref', 'UNKNOWN')}` / `{result.get('head_sha', 'UNKNOWN')}`\\n")
+            summary.write(f"- Base behind main: `{result.get('base_behind_main', 'UNKNOWN')}`; head behind target: `{result.get('head_behind_base', 'UNKNOWN')}`\\n")
+            for reason in result.get("reasons", []):
+                summary.write(f"- Finding: `{reason}`\\n")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument("--event-path", type=Path, default=Path(os.environ.get("GITHUB_EVENT_PATH", "")))
+    parser.add_argument("--open-prs-jsonl", type=Path, help="JSONL of open GitHub PR objects for a mainline-push audit")
     parser.add_argument("--main-ref", default="main")
     args = parser.parse_args()
+
+    if args.open_prs_jsonl:
+        if not args.open_prs_jsonl.is_file():
+            result = {
+                "rule_id": "REPOSITORY_FRESHNESS_AND_STALE_BASE_001",
+                "status": "fail",
+                "scope": "mainline_push_open_pr_inventory",
+                "reasons": ["open_pr_inventory_file_missing"],
+            }
+            print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
+            _write_summary(result)
+            return 1
+        pull_requests = [
+            json.loads(line)
+            for line in args.open_prs_jsonl.read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
+        result = audit_open_prs(args.root, pull_requests, args.main_ref)
+        print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
+        _write_summary(result)
+        # Mainline remains live: this inventory is diagnostic and never blocks the main push.
+        return 0
+
     if not str(args.event_path) or not args.event_path.is_file():
         result = {
             "rule_id": "REPOSITORY_FRESHNESS_AND_STALE_BASE_001",
@@ -161,18 +241,7 @@ def main() -> int:
         event = json.loads(args.event_path.read_text(encoding="utf-8"))
         result = evaluate(args.root, event, args.main_ref)
     print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
-    summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
-    if summary_path:
-        with open(summary_path, "a", encoding="utf-8") as summary:
-            summary.write("## Repository branch freshness\n\n")
-            summary.write(f"- Rule: `{result['rule_id']}`\n")
-            summary.write(f"- Status: **{result['status']}**\n")
-            summary.write(f"- Main: `{result.get('main_sha', 'UNKNOWN')}`\n")
-            summary.write(f"- Base: `{result.get('base_ref', 'UNKNOWN')}` / `{result.get('base_sha', 'UNKNOWN')}`\n")
-            summary.write(f"- Head: `{result.get('head_ref', 'UNKNOWN')}` / `{result.get('head_sha', 'UNKNOWN')}`\n")
-            summary.write(f"- Base behind main: `{result.get('base_behind_main', 'UNKNOWN')}`; head behind target: `{result.get('head_behind_base', 'UNKNOWN')}`\n")
-            for reason in result.get("reasons", []):
-                summary.write(f"- Finding: `{reason}`\n")
+    _write_summary(result)
     return 0 if result["status"] == "pass" else 1
 
 
