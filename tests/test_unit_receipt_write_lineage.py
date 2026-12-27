@@ -16,7 +16,8 @@ class _ReceiptProbe(UnitBase):
     def analyze(self, ctx):
         latest = pool.read_output("u_test_source", mode=self.mode)
         history = pool.read_output_history("u_test_source", mode=self.mode)
-        assert latest is not None and history
+        all_outputs = pool.read_all_outputs(mode=self.mode)
+        assert latest is not None and history and "u_test_source" in all_outputs
         facts.write_fact(
             "fixture_fact", {"payload": "private-test-only"},
             quality={"status": "ok", "source": "fixture"},
@@ -70,7 +71,7 @@ class UnitReceiptWriteLineageTests(unittest.TestCase):
             self.assertEqual(output_ref["run_id"], "source-run-001")
             self.assertEqual(output_ref["data_date"], "2026-12-26")
             self.assertEqual(output_ref["rule_version"], "source-v1")
-            self.assertEqual(len(output_ref["payload_sha256"]), 64)
+            self.assertEqual(len(output_ref["output_sha256"]), 64)
             self.assertNotIn("payload", output_ref)
 
 
