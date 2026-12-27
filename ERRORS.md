@@ -779,7 +779,7 @@
 - **验证状态**：恢复后写回已验证（PR #184 squash `39ee4408`、PROGRESS 同步 `0c38b07e`、CI 双回执 SUCCESS）。流程性规则暂无代码回归测试（regression_test=pending，候选补测：凭证占位串检测 helper）。
 
 
-## ERR-2026-12-28-U15-EIA-FEED-PARTIAL-001｜U15周末global_collect迟到补跑且EIA两路feed失败
+## E-158｜U15周末global_collect迟到补跑且EIA两路feed失败（ERR-2026-12-28-U15-EIA-FEED-PARTIAL-001）
 
 - **类型**：全球资讯来源局部抓取失败/回执质量部分完成；不是整个U15单元停机。
 - **复发键**：`U15_EIA_FEED_FETCH_FAILURE`。
@@ -791,7 +791,7 @@
 - **状态**：PARTIAL / ROOT_CAUSE_UNKNOWN / NEXT_NATURAL_RUN_RECHECK；截至本轮检查，最新观察到的scheduled global_collect仍是Run 52052363091，未发现更新的自然global_collect回执。此项需在下一自然调度后只读复核。
 
 
-## ERR-2026-12-28-NOTIFICATION-SMOKE-PUBLIC-RUNNER-SECRET-SCOPE-001｜公开Runner通知烟测因无通道Secret而未发送
+## E-159｜公开Runner通知烟测因无通道Secret而未发送（ERR-2026-12-28-NOTIFICATION-SMOKE-PUBLIC-RUNNER-SECRET-SCOPE-001）
 
 - **类型**：验证环境/凭据作用域不匹配；不是PushPlus/SMTP服务商拒绝。
 - **复发键**：`PUBLIC_RUNNER_NOTIFICATION_SECRET_SCOPE_MISMATCH`。
