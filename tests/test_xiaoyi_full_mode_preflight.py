@@ -48,6 +48,26 @@ class XiaoyiFullModePreflightTests(unittest.TestCase):
             )
         )
 
+    def test_fails_when_public_runtime_text_boundary_rule_is_missing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write_fixture(root)
+            path = root / "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md"
+            path.write_text(
+                path.read_text(encoding="utf-8").replace(
+                    "RUNTIME_DATA_PUBLIC_TEXT_BOUNDARY_001", ""
+                ),
+                encoding="utf-8",
+            )
+            result = preflight.evaluate(root)
+        self.assertEqual(result["status"], "fail")
+        self.assertTrue(
+            any(
+                item["marker"] == "RUNTIME_DATA_PUBLIC_TEXT_BOUNDARY_001"
+                for item in result["missing_rule_markers"]
+            )
+        )
+
     def test_fails_when_a_required_authority_file_is_missing(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
