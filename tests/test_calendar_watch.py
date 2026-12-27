@@ -54,8 +54,8 @@ class TestCalendarAnnouncementWatch(unittest.TestCase):
 
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
-            with patch.object(watch_market_calendar, "ROOT", root), \\
-                 patch.object(watch_market_calendar, "_fetch", side_effect=fetch), \\
+            with patch.object(watch_market_calendar, "ROOT", root), \
+                 patch.object(watch_market_calendar, "_fetch", side_effect=fetch), \
                  patch.object(watch_market_calendar, "now_sh",
                               return_value=datetime(2026, 12, 27, 7, 16,
                                                     tzinfo=timezone(timedelta(hours=8)))):
@@ -77,7 +77,7 @@ class TestCalendarAnnouncementWatch(unittest.TestCase):
             return html
 
         with TemporaryDirectory() as tmp:
-            with patch.object(watch_market_calendar, "ROOT", Path(tmp)), \\
+            with patch.object(watch_market_calendar, "ROOT", Path(tmp)), \
                  patch.object(watch_market_calendar, "_fetch", side_effect=fetch):
                 result = watch_market_calendar.run_watch()
 
