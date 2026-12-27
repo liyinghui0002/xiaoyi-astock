@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
-  "source_ref": "refs/heads/docs/current-main-and-contents-write-receipts-20261228-r3",
-  "source_head_sha": "ccee6dfa5ac321adf107ee36797a75abaae67b9e",
-  "errors_blob_sha": "0603f05aa79bb86d2acd2fe41939c08b560a36d2",
+  "source_ref": "refs/heads/governance/branch-quarantine-and-document-authority-20261228",
+  "source_head_sha": "5361c6bd3bf2c4253da62594fa0eac6dcfd90522",
+  "errors_blob_sha": "a990ed6e3b705e0597a1f75b7d772c0ab5194cfd",
   "inventory": {
-    "heading_blocks": 72,
-    "unique_error_ids": 54,
+    "heading_blocks": 73,
+    "unique_error_ids": 55,
     "duplicate_heading_ids": {
       "E-37": 2,
       "E-38": 2,
@@ -770,6 +770,21 @@
       "test_head_sha": "7df530d532b1f353ede93b302cd983e6a4d97008",
       "test_artifact_id": "18005089326",
       "notes": "Live PR #227 had current base_behind_main=0 and head_behind_base=0 but failed only because event base SHA remained 4e3641b after main advanced to 9ad73a. PR #231 merged as 75074e62b3e78451544595e0ec05c8abed4a1e5e; it keeps the mismatch as event_base_sha_stale diagnostic metadata and trusts current fetched refs/ancestry. Freshness Run 52184156039 passed; 621 tests passed. PR #227 remains a separate stale pinning candidate at 5 ahead/3 behind and needs a fresh-head recheck."
+    },
+    {
+      "error_id": "E-162",
+      "fingerprint": "stale_branch_or_document_used_as_current",
+      "related_fingerprints": [
+        "stale_status_doc",
+        "stale_evidence_sha_mismatch"
+      ],
+      "root_cause_status": "confirmed",
+      "regression_test": "tests/test_branch_quarantine.py::BranchQuarantineTests.test_incomplete_supersession_proof_is_held; tests/test_branch_quarantine.py::BranchQuarantineTests.test_open_pr_head_dependency_prevents_quarantine; tests/test_branch_quarantine.py::BranchQuarantineTests.test_no_permanent_delete_before_50_days; tests/test_branch_quarantine.py::BranchQuarantineTests.test_new_workflow_run_after_quarantine_blocks_deletion",
+      "regression_test_status": "candidate_pending_exact_head_ci",
+      "recorded_date": "2026-12-28",
+      "recurrence_count": 1,
+      "observation_count": 1,
+      "classification_note": "Old PR branches and document snapshots remained accessible after mainline replacement; without explicit authority mapping and a per-branch supersession proof, a future continuation could cite stale content as current. Candidate governance adds an authority index, explicit quarantine allowlist, 50-day retention, use/dependency checks, and positive/negative tests. No branch was deleted during this audit."
     }
   ],
   "limitations": [
@@ -780,5 +795,5 @@
     "Some source/coverage/PIT entries have root_cause_status=unknown because missing evidence is the issue; do not upgrade by inference.",
     "This registry is a classification map, not an automatic cross-repository importer, runtime gate, or weekly report."
   ],
-  "source_note": "Candidate branch snapshot; source_head_sha identifies the commit that updated ERRORS.md and errors_blob_sha matches that exact file blob. After merge, refresh source_ref/source_head_sha to main with a follow-up commit."
+  "source_note": "Candidate branch snapshot. source_head_sha identifies the commit that updated ERRORS.md; errors_blob_sha matches that exact file blob. After merge, refresh source_ref/source_head_sha to main with a follow-up commit."
 }
