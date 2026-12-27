@@ -194,7 +194,7 @@ def audit_consistency(
         )
 
     summary_headings = re.findall(
-        r"^##\\s*三、实现单元状态与逻辑责任域映射表（数量以 `registry.py:UNITS` 为准）\\s*$",
+        r"^##\s*三、实现单元状态与逻辑责任域映射表（数量以 `registry.py:UNITS` 为准）\s*$",
         progress_text,
         re.MULTILINE,
     )
