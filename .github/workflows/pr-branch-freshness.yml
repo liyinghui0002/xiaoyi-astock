@@ -2,6 +2,12 @@ name: Pull request branch freshness
 
 on:
   workflow_call:
+    inputs:
+      checker_ref:
+        description: Exact Xiaoyi commit containing the canonical freshness checker
+        required: false
+        type: string
+        default: main
   pull_request:
     types: [opened, synchronize, reopened, edited]
   push:
@@ -29,6 +35,8 @@ jobs:
         if: github.repository != 'liyinghui0002/xiaoyi-astock'
         run: |
           git clone --depth 1 --filter=blob:none --sparse https://github.com/liyinghui0002/xiaoyi-astock.git "$RUNNER_TEMP/xiaoyi-freshness-tool"
+          git -C "$RUNNER_TEMP/xiaoyi-freshness-tool" fetch --depth 1 origin "${{ inputs.checker_ref }}"
+          git -C "$RUNNER_TEMP/xiaoyi-freshness-tool" checkout --detach FETCH_HEAD
           git -C "$RUNNER_TEMP/xiaoyi-freshness-tool" sparse-checkout set ci
       - name: Set up Python
         uses: actions/setup-python@v5
