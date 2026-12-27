@@ -27,7 +27,7 @@ core/            公共基座（只提供公共事实能力与基础设施，不
   store.py         单元私有事件库（状态机 + 追加式事件 + 转移校验）
   unit.py          UnitBase：运行 / 回执 / 自检落库 / 恢复 / 单实例锁 / 测试隔离
   features.py      量价技术特征（纯计算，无策略语义）
-units/           27 个正式业务单元 + U28 独立研究观察单元（见 PROGRESS.md）
+units/           27 个正式业务单元 + U28 独立研究观察单元 + U29 早期风险观察单元（见 PROGRESS.md）
 registry.py      单元注册表（仅命令行定位用，不是调度器）
 cli.py           命令行入口
 docs/            蓝图、架构契约、错误治理文档
@@ -306,3 +306,12 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 ### 2026-12-26 G1/G2只读治理观察已合入main
 - main commit `14e2a9e3857bafe05b1dcbced018058e3ee70edf`；功能/测试HEAD `eba10d975498c54f98a4a8c686f904005e0db26e`，Run `51826455677` / Job `160225050842`：243 tests / OK。
 - 单元/调度manifest和跨14交易日治理摘要均为只读观察；CI与scheduled-run步骤continue-on-error，不改cron、不增业务门禁、不改变Runner权限；只上传净化后的观察artifact。
+
+
+## U29 上市公司异常经营与重大风险早期观察
+
+- 运行入口：`python3 -m cli run u29_early_risk --test`（隔离测试状态）；正常模式仍由操作者按现有单元入口独立调用。
+- 首期复用U10公告、U12风险档案、U13资金公开摘要与U14 market_all，不重复采集，不读取其他单元私有SQLite。
+- 输出自己的pending/watch观察箱，供U26沿既有历史输出入口进行案例成熟度评估。
+- 不新增中央门禁、强制依赖或生产调度；不自动否决其他单元，不作造假定性，不自动交易。
+- 详细职责与长期建设路线见 `docs/unit_blueprints/U29-early-risk-watch.md` 和 `docs/blueprint.md` 第24章。
