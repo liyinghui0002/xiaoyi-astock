@@ -1,3 +1,10 @@
+## 2026-12-27｜E-157 指纹登记 + P1-9 方向起步（#185，当前状态入口）
+
+- **PR #185 已合并**（squash，main `10cddb95`）：`ERRORS.md` 登记 **E-157｜跨轮上下文脱敏导致写回凭证不可重构**（fingerprint `context_redacted_credential_unavailable`，关联 `client_channel_false_negative`）；`fingerprints.md` 新字典行；`error-fingerprint-map.json` entries 49→50、heading_blocks 62→63、unique E IDs 49→50，ERRORS Blob SHA + inventory as_of 重算（绑定 main `0c38b07e` 基线）。
+- **双 CI 回执**：Run `52065094671`（test-pre-layout 全套）+ Run `52065094701`（error-fingerprint-map CI）均 SUCCESS，绑定精确 HEAD `f38a2897`；本地 validate OK（50 entries / 50 E IDs / 63 blocks）+ 指纹测试 6/6 OK。
+- **意义**：P1-9（错误指纹复发榜回灌 ERRORS）方向第一步——新错误即时登记入字典，而非事后回灌；E-157 同类事件下次可直接按 fingerprint 聚合。历史 E-37–E-147 条目的 recurrence 回灌仍待做。
+- **边界**：无业务代码/生产 Cron/Secret/阈值变更；不含任何真实凭证值；regression_test=pending（流程性规则，候选补测：凭证占位串检测 helper）。
+
 ## 2026-12-27｜G2G3 状态单一来源自动化落地（#184，当前状态入口）
 
 - **PR #184 已合并**（squash，main `39ee4408`）：新增只读 workflow `.github/workflows/derive-status.yml`，与 schedule-coverage-audit 同构（workflow_dispatch + pull_request + push paths 触发，**无 cron、不改生产调度**；contents:read；runtime-data 只读 fetch+archive；产出 `derived-status-{run_id}` artifact，rule `G2G3_STATUS_DERIVE_001`）。此后组级运行状态以派生 artifact 为单一来源，PROGRESS/ERRORS 手写状态表逐步改为引用派生结果（E-148/E-152 根治轨道，P1-7 完成）。
