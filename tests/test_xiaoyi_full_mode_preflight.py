@@ -1,6 +1,8 @@
 from pathlib import Path
+import os
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from ci import xiaoyi_full_mode_preflight as preflight
 
@@ -54,6 +56,16 @@ class XiaoyiFullModePreflightTests(unittest.TestCase):
             result = preflight.evaluate(root)
         self.assertEqual(result["status"], "fail")
         self.assertIn("ERRORS.md", result["missing_files"])
+
+    @patch.dict(os.environ, {"XIAOYI_EXPECTED_PR_HEAD_SHA": "expected-pr-head"})
+    def test_reports_checkout_sha_separately_from_expected_pr_head(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write_fixture(root)
+            result = preflight.evaluate(root)
+        self.assertEqual(result["git"]["expected_pr_head_sha"], "expected-pr-head")
+        self.assertIn("checkout_sha", result["git"])
+        self.assertNotIn("head_sha", result["git"])
 
 
 if __name__ == "__main__":
