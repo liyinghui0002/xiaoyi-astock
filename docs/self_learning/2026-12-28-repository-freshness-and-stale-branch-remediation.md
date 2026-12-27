@@ -1,7 +1,7 @@
 # REPOSITORY_FRESHNESS_AND_STALE_BASE_001｜主干新鲜度与陈旧分支防复发
 
 日期：2026-12-28
-状态：PR #214已合并；本次发现并补强“主干推进后旧PR未重检”的第二层，PR #217候选CI通过，尚未合并。
+状态：PR #214、#217、#221均已合并；仓库事件触发＋每小时定时兜底已部署。对话on-message平台Hook不可用，转为助手同轮写入规范Issue/PR后触发GitHub事件。
 
 ## 复发问题与根因
 
@@ -73,3 +73,23 @@ PR #214合并后，main从789eb36c76825ef16285969f04f6bb41a33e6122推进到e9fe3
 - Post-merge main push Run 52179022553 / Job 161351782809 SUCCESS; all 24 currently open PRs were audited and all 24 were stale at that snapshot. Representative behind counts: #216=44, #213=55, #211=134; old stacked parents #57=887 and several 2026-12-22 parent lines=930.
 - This confirms the second layer runs after the mainline advances. Inventory findings do not block main; each stale PR must be refreshed selectively before integration. No branches were automatically modified or deleted.
 - Current branch-protection/required-check setting remains UNKNOWN because read access returned 403.
+
+
+## PR #221：定时兜底Hook实际部署（2026-12-28）
+
+- PR #221 HEAD `172934dbed17bc0e8acd9d740bff1a08923e1898` merged as `cb918610578b0cf909b4a228990d8b40b10983f0`。
+- Trigger matrix: PR opened/synchronize/reopened/edited; push main; hourly schedule at minute 17 UTC; workflow_dispatch. Existing read-only inventory script is reused.
+- Exact-head Run `52181575439` / Job `161360072905`: SUCCESS, preflight markers empty, 619 tests / OK, manifest 29/0/1, artifact `18004657722`. Freshness Run `52181575412` / Job `161360072521`: SUCCESS.
+- Post-merge main-push Run `52181666511` / Job `161360359513`: SUCCESS, checked 23 open PRs, 23 stale. This is an actual event-hook execution proof.
+- The first scheduled tick is still pending at snapshot time; do not mark scheduled runtime verified until a schedule-event Run exists.
+- Branch protection GET returned 403; repository rulesets list returned `[]`. Required-check hard enforcement remains unverified.
+- A ChatGPT-wide on-message webhook is unavailable. The practical path is same-turn assistant write/update to canonical GitHub Issue/PR, which then triggers repository event checks. Cloud Issue #180 tracks this. Daily ChatGPT conversation-sync automation could not be created because the plan has 3/3 active task slots and does not support hourly schedules; existing U15/U13/U26 tasks were not disabled.
+
+
+## PR #224 merge、主干再推进与非强推刷新（2026-12-28）
+
+- PR #224 merged as `62b09296b9c37686d314006228c6b121d5d8842a`; workflow_call added to the canonical Xiaoyi freshness workflow. Exact-head tests: 619 / OK, manifest 29/0/1; freshness audit checked 27 PRs, 23 stale / 4 fresh.
+- Post-merge main-push Run `52182208241` / Job `161362091266` SUCCESS; 26 open PRs checked, 26 stale. PR #223 was detected as stale after base advanced; the workflow correctly did not trust its earlier CI.
+- PR #223 branch refreshed without force: merge commit `32189b9ad129c003a3640e24fc6922e995ea5880`, parents old PR HEAD and main `62b092...`, tree based on main plus the four PR doc blobs. `update_ref` with `expected_sha` succeeded; compare is now 6 ahead / 0 behind. New exact-head CI pending.
+- PR #222 is the fresh-base continuation of the U29 work; its three implementation blobs exactly match PR #213. PR #213 remains open/stale (6 ahead / 66 behind); its unique PROGRESS delta is not discarded and requires selective review.
+- Central PR #181 merged, but central PR/push reusable jobs failed before steps (empty/null steps, BlobNotFound); cross-repo runtime remains unverified.

@@ -1,4 +1,37 @@
-## 2026-12-28｜最新主干与陈旧PR库存快照（as_of 2026-12-27T22:09:59Z；后续续接必须重新读取）
+## 2026-12-28｜最新主干新鲜度Hook与跨仓状态（as_of 2026-12-27T22:36:50Z；后续行动必须重新读取远端）
+
+- **xiaoyi-astock main**：`62b09296b9c37686d314006228c6b121d5d8842a`（PR #224合并提交）。
+- **PR #221**：已合并 `cb918610578b0cf909b4a228990d8b40b10983f0`；部署PR事件、main push、每小时UTC第17分钟schedule、workflow_dispatch。
+- **PR #224**：已合并 `62b09296b9c37686d314006228c6b121d5d8842a`；同一Freshness workflow开放workflow_call，供中央仓复用，避免复制第二套检查器。
+- **PR #221精确HEAD CI**：Run `52181575439` / Job `161360072905` SUCCESS，619 tests / OK，manifest 29/0/1，artifact `18004657722`；freshness Run `52181575412` / Job `161360072521` SUCCESS。
+- **PR #224精确HEAD CI**：Run `52182115620` / Job `161361793591` SUCCESS，619 tests / OK，preflight missing markers empty，manifest 29/0/1，artifact `18004403600`；freshness Run `52182115627` / Job `161361793673` SUCCESS，检查27个开放PR、23个陈旧、4个新鲜。
+- **PR #224合并后真实main push**：Run `52182208241` / Job `161362091266` SUCCESS；检查26个开放PR，26个陈旧。PR #223被识别为目标base已推进、head落后4；说明主干更新后旧PR库存自动重检。
+- **PR #223状态**：原HEAD `d4ce983f6eed37915c8df08adb04aef1f54a58c0`落后4；已使用非force双亲merge commit `32189b9ad129c003a3640e24fc6922e995ea5880`刷新到当前main，现 compare 6 ahead / 0 behind。该新HEAD测试尚待CI。
+- **多窗口去重实测**：PR #222 U29新分支当前HEAD `d8722b75e93f85016e91691f6b19b40a73f0bb3e`，4 ahead / 0 behind；PR #213旧线6 ahead / 66 behind。两者三个核心文件Blob SHA完全一致；PR #213的独有PROGRESS差异需单独审查，不整支合并/删除。
+- **定时Hook**：每小时UTC第17分钟已在main配置；截至本快照，首个自然schedule tick尚未发生，待下一次Run回执。
+- **中央跨仓调用**：PR #181已合并中央main `f6fe69e59fc28d9b8b0fe7ddce13f3acd38ed2ca`。PR事件Run `52182352221` / Job `161362560966`、main push Run `52182449643` / Job `161362876780`创建了Reusable Workflow job，但steps空/null、logs BlobNotFound；分类PRE_RUNNER/TESTS_NOT_RUN/ROOT_CAUSE_UNKNOWN，跨仓实际运行未验证。
+- **ChatGPT对话Hook限制**：平台级on-message webhook不可用；采用助手同轮查重并写入规范Issue/PR→GitHub事件自动检查的绕行。每日对话Automation创建因计划3/3活动任务槽位已满失败，未停用U15/U13/U26现有预约。
+- **硬合并保护**：branch protection读取403、rulesets列表空；required-check硬拦截UNKNOWN。库存审计只报告，不阻断main/业务运行；PR自身检查只影响该PR。
+- **安全边界**：不自动rebase/merge/force-push/删除陈旧分支；先查主干替代实现、patch/Blob和测试，选择性迁移独有能力。
+---
+## 历史快照｜此前主干快照（as_of 2026-12-27T22:32:17Z；由顶部62b状态替代）
+
+## 历史快照｜PR #221合并后、PR #224合并前的状态
+
+- **xiaoyi-astock main**：`cb918610578b0cf909b4a228990d8b40b10983f0`（PR #221合并提交）。
+- **真实触发器**：`.github/workflows/pr-branch-freshness.yml` 已部署 `pull_request(opened/synchronize/reopened/edited)`、`push(main)`、`schedule(每小时UTC第17分钟)`、`workflow_dispatch`。PR事件检查目标base/head/当前main祖先关系；main push和定时事件复用同一只读开放PR库存审计。
+- **PR #221**：HEAD `172934dbed17bc0e8acd9d740bff1a08923e1898`，已合并，merge commit `cb918610578b0cf909b4a228990d8b40b10983f0`。
+- **PR #221精确HEAD CI**：Run `52181575439` / Job `161360072905` SUCCESS，preflight `missing_rule_markers=[]`，619 tests / OK，manifest 29 units / 0 errors / 1 warning，artifact `18004657722`；Run `52181575412` / Job `161360072521` SUCCESS。
+- **合并后真实push触发**：Run `52181666511` / Job `161360359513` SUCCESS；自动枚举23个开放PR，23个均被判陈旧，完整原因见该Run日志/Actions Summary。这证明main push事件已真实触发，而不只是workflow文件存在。
+- **定时Hook状态**：每小时UTC第17分钟已配置并进入main；本快照时刻首个schedule tick尚未发生，因此定时触发的实际运行回执待首轮自然tick核验。手动入口已配置。
+- **硬合并保护边界**：`GET /branches/main/protection` 返回403（当前连接无管理读取权限）；`GET /rulesets` 返回空数组。未配置/未验证required-check硬性拦截，不能声称PR失败检查必然阻止手工合并。
+- **旧PR处理**：自动库存只读报告，不自动rebase/merge/force-push/delete；陈旧分支须逐个比较main替代实现、patch/Blob和测试后选择性迁移。不得将旧CI绿灯当作当前有效证据。
+- **对话新想法同步缺口**：ChatGPT没有可用的全局on-message webhook。已创建云仓Issue #180，要求每个新想法在同一轮先核对主干并更新/创建规范Issue/PR，使后续仓库事件Hook自动运行。尝试创建每日对话同步任务失败：当前计划3/3自动化任务槽已占满，hourly不受支持；未停用U15/U13/U26现有预约。
+- **状态边界**：仓库事件Hook已真实触发并成功盘点；每小时schedule自然触发待验证；对话→GitHub同轮写入仍由助手执行；ChatGPT全局消息Hook未实现。
+
+## 历史快照｜此前主干库存快照（as_of 2026-12-27T22:09:59Z；由顶部cb918状态替代）
+
+## 历史快照｜PR #214/#217合并后的主干库存（旧快照）
 
 - **xiaoyi-astock main**：8984170aafb3e6df3feaed6dbb17f030ce01c6ed。
 - **PR #214**：已合并，merge commit e9fe3e4963df612eef19f992dcbd9d014ee5353e；第一层PR事件base/head freshness检查进入main。
@@ -10,7 +43,7 @@
 - **当前待处理**：24个陈旧PR按依赖树和业务价值逐项去重，未批量rebase/merge/删除；U01–U29、报告、调度、微信通道继续独立推进。
 - **时效边界**：本节是带as_of的历史快照，不是动态状态。任何新一轮行动必须重新读取main、所有相关PR base/head、compare、CI和合并状态；本节SHA/behind数字不得跨轮直接当成当前值。
 
----
+
 ## 历史快照｜实时仓库状态快照（as_of e9fe3e4；已由顶部8984170快照替代）
 
 - 快照时间：2026-12-27T22:08:02Z；主仓：liyinghui0002/xiaoyi-astock。
