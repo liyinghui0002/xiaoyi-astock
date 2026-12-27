@@ -91,3 +91,20 @@
 4. 先功能级去重，再认领/并行；同一共享文件只有一个写入owner。
 5. 失败先区分Runner前置、SHA/checkout、fixture/契约、源码、外部数据源和生产运行层；最终修复在最终HEAD完整复测。
 6. 更新后回读权威规则、学习档案、AGENTS入口和PROGRESS状态；没有自动hook/后台执行器证据时不得宣称自动生效。
+
+
+## 11. 实际可调用启动门（XIAOYI_FULL_MODE_PREFLIGHT_001）
+
+1. 有本仓checkout和Python时，在任何小艺项目操作前运行：`python ci/xiaoyi_full_mode_preflight.py --root .`。
+2. 保存JSON输出；核对required_files、required_rule_markers、branch、head_sha、dirty_paths及exit code。exit 0仅代表本地规则入口完整；exit 1表示文件/规则缺失，需要恢复，不可略过。
+3. 随后执行远端实时对账：读取GitHub main SHA、开放PR/Issue、compare、changed files、review、精确HEAD workflow runs、逐个Job steps和原始日志；每个失败Run必须独立读取Job steps，不得合并根因。
+4. 逐项回读任务卡与PR当前文件，识别已合并、已替代、已实现待验证、缺失、等待及阻塞；先做功能级去重，再认领和并行。
+5. 脚本的scope固定为`local_governance_preflight_only`，输出明确`live_github_state_checked=false`、`production_state_checked=false`。它不访问GitHub、不读取runtime-data、不证明自然schedule或生产运行。
+6. 没有本地checkout/Python时，标记CLI未执行；改用本轮可访问的GitHub文件回读和工具轨迹，不得声称CLI通过。
+7. 每次规则总结必须闭环：总结→稳定规则ID→写入AGENTS/自检/学习档案→接入CLI/CI或真实调用入口→测试→回读；若平台不支持自动Hook，明确标记人工触发环节，不把文档当自动触发器。
+
+### 本规则实际调用验收
+- CLI：`python ci/xiaoyi_full_mode_preflight.py --root .`
+- 测试：`python -m unittest tests.test_xiaoyi_full_mode_preflight -v`（或由仓库全量unittest发现）
+- CI：`.github/workflows/test-pre-layout.yml`先执行CLI，再执行全量单测。
+- 只有最终精确HEAD的CLI、单测和Job日志均回读成功，才标记“调用入口已验证”；这仍不等于生产自然运行。
