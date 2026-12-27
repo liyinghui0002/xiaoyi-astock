@@ -1,0 +1,45 @@
+name: Branch quarantine and 50-day retention
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: read
+  actions: read
+
+concurrency:
+  group: xiaoyi-branch-quarantine-retention
+  cancel-in-progress: false
+
+jobs:
+  quarantine-retention:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout current main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Apply explicit quarantine allowlist
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_API_URL: ${{ github.api_url }}
+        run: python ci/branch_quarantine.py --manifest docs/branch-quarantine-manifest.json --apply
+      - name: Persist quarantine ledger
+        run: |
+          if ! git diff --quiet -- docs/branch-quarantine-manifest.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add docs/branch-quarantine-manifest.json
+            git commit -m "chore(governance): update branch quarantine retention ledger"
+            git push origin HEAD:main
+          fi
