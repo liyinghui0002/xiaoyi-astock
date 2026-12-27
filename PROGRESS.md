@@ -1,12 +1,14 @@
-## 2026-12-28｜通知历史成功路线恢复与分层验收（PR #209候选）
+## 2026-12-28｜通知历史成功路线恢复与分层验收（PR #209 已合并）
 
 - 用户设备回执：用户确认2026-12-28 04:50:55在微信收到“A股系统微信推送通道复测”；本次Gmail→PushPlus邮件触发→微信历史路线端到端送达。
 - 根因纠偏：公开Runner Run 52118107353无私有通道Secret，属于发送前环境/凭据作用域缺失；主仓直连API Run 52153037394的PUSHPLUS_TOKEN_NOT_CONFIGURED_IN_XIAOYI_REPO也只说明该仓库Secret不可用，不是服务商拒绝。两者均不能否定独立的历史邮件触发路线。
-- 规则：新增NOTIFICATION_ROUTE_LAYER_DIAGNOSIS_001，区分邮件SMTP、邮件触发PushPlus、PushPlus HTTP API、微信公众号API；区分调用尝试、邮件Sent/回读、服务商accepted、设备送达；禁止将私有Secret复制到公开Runner。
-- 变更范围：PR #209，分支learn/notification-route-recovery-20261228；更新学习档案、AGENTS、启动自检、preflight required markers、负向回归测试、E-159补充回执及指纹map。U27默认关闭不变，未改Secret/变量/收件人/workflow/cron/Runner权限，未创建重复定时任务。
-- 精确验证：PR候选代码/测试HEAD 47be9d6f6ebac4359607acec9e1ff14dc81b27b4；Run 52170396787 / Job 161323944306 SUCCESS，preflight status=pass、missing_rule_markers=[]、597 tests / OK、manifest 29 units / 0 errors / 1 warning；Run 52170396802 fingerprint-map CI SUCCESS，52 entries / 52 unique E IDs / 66 heading blocks，E-159补充标题作为同一E事件的第二个heading block。
-- 初次CI纠偏：Run 52170337720在旧候选HEAD因E-159新增补充标题后map仍记录65个heading、旧ERRORS blob SHA而失败；已同步inventory与errors_blob_sha，并在新HEAD重新通过。保留该失败作为真实恢复记录，不把它伪装成源码失败。
-- 当前状态：PR #209 open / unmerged；本次PR合并前的生产验收未执行。当前CI通过的是PR测试合并提交6faf65c9b8ce1cda9216580058832a6e7ee9ac01；本条PROGRESS为后续状态同步，代码/测试文件未改变，最新HEAD需再由PR CI确认。U27 worker/自动定时推送仍NOT_VERIFIED。
+- 规则：NOTIFICATION_ROUTE_LAYER_DIAGNOSIS_001已进入AGENTS、全模式启动自检及preflight required markers；学习档案和缺失规则/档案负向回归测试已合并。
+- 合并：PR #209已合并，merge commit `ceb947df599ffdc1ce0b4a24b482e43948aea005`；main当前HEAD已回读为该SHA。8个文件，150 additions / 5 deletions。PR review threads为空。
+- 精确验证：PR候选HEAD `42a1553807df8313025c1fa6b6199e404277f921` 的Run `52170496095` / Job `161324271525` SUCCESS，PR merge checkout SHA `ac66701406217aa0d2cd1f03468750923bd242fd`，preflight pass、missing_rule_markers=[]、597 tests / OK、manifest 29 units / 0 errors / 1 warning；Run `52170496097` fingerprint-map CI SUCCESS（52 entries / 52 unique E IDs / 66 heading blocks）。
+- 合并后验证：main merge commit `ceb947df599ffdc1ce0b4a24b482e43948aea005` 的fingerprint-map check `161325540690`在本次回读时仍queued；PR合并前精确HEAD CI已通过，但merge commit post-merge check尚待完成。主仓AGENTS、新学习档案、preflight标记已从main回读确认存在。
+- 初次CI纠偏：旧候选HEAD因E-159新增补充标题后map仍记录65个heading、旧ERRORS blob SHA而失败；已同步inventory与errors_blob_sha，并在更新HEAD重新通过。保留真实失败记录。
+- 边界：U27仍default-off；未改Secret/变量/收件人/workflow/cron/Runner权限，未创建重复定时任务。本次只验证历史邮件触发路线一次端到端送达，不代表U27 worker接入或生产定时推送已恢复；这两项仍NOT_VERIFIED。
+
 
 ## 2026-12-28｜PR #205/#206/#207研究文档与数据口径纠偏
 
