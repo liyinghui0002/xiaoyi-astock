@@ -1,7 +1,7 @@
 # REPOSITORY_FRESHNESS_AND_STALE_BASE_001｜主干新鲜度与陈旧分支防复发
 
 日期：2026-12-28
-状态：候选实现；首轮CI通过，补入E-160/指纹映射后最终PR HEAD CI待重跑；尚未合并。
+状态：PR #214已合并；本次发现并补强“主干推进后旧PR未重检”的第二层，PR #216候选CI待验证。
 
 ## 复发问题与根因
 
@@ -49,3 +49,12 @@
 - 首轮代码/规则HEAD freshness Run 52177349169 / Job 161346428451 SUCCESS；main/base/head祖先关系通过。首轮全量测试Run 52177349122 / Job 161346428427 SUCCESS，607 tests / OK，manifest 29/0/1，artifact 18003590352。
 - 因首轮测试后追加E-160和map，首轮CI仅作为历史证据；最终HEAD必须重跑fingerprint-map CI与全量测试后才可标记候选验证完成。
 - GitHub branch-protection API读取403，required-check是否硬性保护merge按钮未知；不得宣称硬拦截已启用。
+
+
+## 第二层补强：主干推进后重新盘点开放PR
+
+PR #214合并后，main从789eb36c76825ef16285969f04f6bb41a33e6122推进到e9fe3e4963df612eef19f992dcbd9d014ee5353e。此前新鲜的PR #213由6 ahead/0 behind变为6 ahead/19 behind；并行PR #215由14 ahead/0 behind（创建时）变为17 ahead/19 behind。原因是pull_request的opened/synchronize/reopened/edited事件不保证在base分支每次推进时为所有现存PR重新触发。
+
+因此在同一workflow增加push-main库存审计：main每次推进时通过只读GitHub API读取所有开放PR，逐个核验其目标base和head。审计发现陈旧PR时在Actions summary列出PR号、base/head和behind计数，但返回成功以保护main和其他业务继续运行；对应PR在下一次head更新/编辑/重开时由PR专属检查给出失败结果。该审计不自动修改任何分支。
+
+新增回归：mainline audit逐个报告fresh/stale PR，并验证陈旧发现不会改变主干push结果；preflight负向测试验证main push库存审计调用口缺失时失败。
