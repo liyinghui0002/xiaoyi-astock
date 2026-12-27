@@ -68,6 +68,46 @@ class XiaoyiFullModePreflightTests(unittest.TestCase):
             )
         )
 
+    def test_fails_when_historical_capability_recovery_rule_is_missing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write_fixture(root)
+            path = root / "AGENTS.md"
+            path.write_text(
+                path.read_text(encoding="utf-8").replace(
+                    "HISTORICAL_CAPABILITY_FALSE_NEGATIVE_001", ""
+                ),
+                encoding="utf-8",
+            )
+            result = preflight.evaluate(root)
+        self.assertEqual(result["status"], "fail")
+        self.assertTrue(
+            any(
+                item["marker"] == "HISTORICAL_CAPABILITY_FALSE_NEGATIVE_001"
+                for item in result["missing_rule_markers"]
+            )
+        )
+
+    def test_fails_when_rule_to_callsite_closure_is_missing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write_fixture(root)
+            path = root / "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md"
+            path.write_text(
+                path.read_text(encoding="utf-8").replace(
+                    "RULE_TO_CALLSITE_CLOSURE_001", ""
+                ),
+                encoding="utf-8",
+            )
+            result = preflight.evaluate(root)
+        self.assertEqual(result["status"], "fail")
+        self.assertTrue(
+            any(
+                item["marker"] == "RULE_TO_CALLSITE_CLOSURE_001"
+                for item in result["missing_rule_markers"]
+            )
+        )
+
     def test_fails_when_a_required_authority_file_is_missing(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
