@@ -22,6 +22,7 @@ EVENT_TYPES = frozenset({
     "audit_opinion_changed",
     "fund_occupation_repaid",
     "guarantee_resolved",
+    "guarantee_status_update",
     "production_resumed",
     "removal_applied",
     "supplement_requested",
