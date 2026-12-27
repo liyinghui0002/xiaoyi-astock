@@ -1,3 +1,13 @@
+## 2026-12-27 16:35 +08｜小艺架构追溯、U29生命周期与全模式安全边界并行迭代
+
+- **main基线**：bbbc8e353745852009a72d6ac92b13ac1b58e26e；本节仅记录候选PR状态，不代表已合并。
+- **PR #201｜正常运行公共输出消费追溯**：HEAD 87da6c7ecdf70f72e466d952eead75522d933bc3；Run 52081419172 / Job 161038837965 SUCCESS，584 tests / OK，manifest 29/0/1；Run 52081419176 / Job 161038838323 SUCCESS，receipt-lineage回归及全量584 tests通过。U08隔离夹具证明U08回执结构不新增字段；仅临时测试目录。PR Open/Draft，未合并。
+- **PR #202｜afterhours描述合同修正**：HEAD 7e0f4c8effe41ee4fea1bcb5b9c105f429bf64d7；Run 52080924212 / Job 161037219171 SUCCESS，583 tests / OK，manifest 29/0/1；专用receipt-lineage Run 52080924182 / Job 161037219278 SUCCESS；只读状态派生Run 52080924231 / Job 161037219200 SUCCESS，5 tests / OK。仅把U13描述为optional enrichment，不改运行判断。Open/Draft，未合并。
+- **PR #203｜U29研究事件数据契约**：HEAD a8f307ab4f00704de539540dea1476eafdafbd9d；Run 52081547598 / Job 161039293363 SUCCESS，584 tests / OK，manifest 29/0/1；18条研究种子均通过纯Schema验证，仍保留research_only_not_pit_complete及UNKNOWN时间。Open/Draft，未合并。
+- **U29设计边界**：风险警示法律状态、企业整改履约、经营质量三轴分离；历史事件没有系统发现/消费时间证据时不得进入生产PIT状态机。
+- **U26多AI候选**：PR #39/#57不整支合并。main仓库与runtime-data均为公开；#57拟持久化raw_opinion和任意嵌套文本的快照白名单未满足身份认证/DLP/字段schema，故暂缓移植/外部写入。新增规则RUNTIME_DATA_PUBLIC_TEXT_BOUNDARY_001并接入全模式preflight。
+- **边界**：以上均为PR/CI/沙箱证据；无PR合并、无生产自然运行验收。未改评分、阈值、生产Cron/Runner/Secret/真实通知/U08私有数据。
+
 ## 2026-12-27｜U29首期已合入main（PR #187）
 
 - **合并回执**：PR #187 已 squash 合并，merge commit `53a3c7df5d13ccce97455060aa772c76742afed1`；Issue #186 已关闭。
@@ -216,10 +226,10 @@
 | U23 | 复盘与自我学习 | u23_daily_review | 每日策略复盘 | ✅ PR #158已合并 | 已接入U26案例生命周期/成熟度消费者；不读取U08、不覆盖策略结论 |
 | U24 | 复盘与自我学习 | u24_weekly_review | 每周策略效果评估 | ✅ PR #158已合并 | 按既有案例与公共行情事实评估；历史重建/非PIT证据继续显式标记 |
 | U25 | 复盘与自我学习 | u25_monthly_review | 每月复盘与升级研究 | ✅ PR #158已合并 | 汇总月度规则版本与成熟案例；样本不足只观察，不自动调权 |
-| U26 | 复盘与自我学习 | u26_learning | 自我学习与案例知识 | ✅ v2基座完成；U29已纳入研究来源 | U26已将U29纳入研究来源，沿用现有历史输出入口收集U29 watch/pending；现有3/5/10/20/60交易日评估保持不变；120/240日长周期尚未扩展；正式cases.jsonl跨workflow生产恢复仍待验 |
+| U26 | 复盘与自我学习 | u26_learning | 自我学习与案例知识 | ✅ v2基座完成；U29已纳入研究来源；多AI候选待安全边界补齐 | U26沿用现有历史输出入口收集U29 watch/pending；3/5/10/20/60交易日评估保持不变；120/240日长周期尚未扩展；PR #39/#57的多AI比较能力尚未移植，公开runtime-data中的自由文本/DLP/身份认证未满足安全条件；正式cases.jsonl跨workflow生产恢复仍待验 |
 | U27 | 展示与交付 | u27_display | 推荐展示与用户通知 | ✅ 简报分区及default-off outbox/worker已合入 | PR #159；fresh/stale/unknown分区；真实外发继续default-off，未启用真实发送，不改通知权限/Secret |
-| U28 | 策略与机会发现 | u28_pre_layout | 低位反复异动与资金预布局观察 | 🧪 独立研究观察（自动入口已启用；U29只读上下文已合入） | PR #37已合并；U29→U28只读风险旁注由PR #192合入（568 tests / OK）：仅附来源/日期/新鲜度/原因，不改变U28分数、watch/candidate/recommend晋级或扫描范围；daily U29 10:15→prelayout U28 10:25已有同日顺序、未新增cron；生产自然运行与跨workflow SQLite回读仍待验收 |
-| U29 | 公司/产业情报与风险证据 | u29_early_risk | 上市公司异常经营与重大风险早期观察 | ✅ 首期PR #187已合入（566 tests / OK）；U29→U28 PR #192已合入（568 tests / OK）；生命周期schema PR #196已合入（579 tests / OK）；18事件结构化底稿PR #198已合入（582 tests / OK） | 复用U10/U12/U13公开摘要与U14 market_all；U29→U26沿用既有案例账本；U29→U28只读上下文已接入；PR #193形成8个官方公告ST生命周期案例底稿，PR #198形成18条结构化事件记录；事件时间/公告日期/采集日期分列，系统发现/消费时间仍UNKNOWN；schema为纯校验入口，未接入生产状态机；完整PIT案例、财务/债务/诉讼结构化历史指标及生产自然回执仍待验证 |
+| U28 | 策略与机会发现 | u28_pre_layout | 低位反复异动与资金预布局观察 | 🧪 独立研究观察（自动入口已启用；U29只读上下文已合入） | PR #37已合并；U29→U28只读风险旁注由PR #192合入（568 tests / OK）；跨单元正常运行输出消费追溯由PR #201候选增加（584 tests / OK，未合并）；只附来源/日期/新鲜度/原因，不改变U28分数、watch/candidate/recommend晋级或扫描范围；daily U29 10:15→prelayout U28 10:25已有同日顺序、未新增cron；生产自然运行与跨workflow SQLite回读仍待验收 |
+| U29 | 公司/产业情报与风险证据 | u29_early_risk | 上市公司异常经营与重大风险早期观察 | ✅ 首期PR #187、接入PR #192、生命周期schema PR #196、案例PR #193、事件底稿PR #198已合入；PR #203研究数据Schema回归通过（584 tests / OK，未合并） | 复用U10/U12/U13公开摘要与U14 market_all；U29→U26沿用既有案例账本；U29→U28只读上下文已接入；8案/18事件仍为research-only；PR #203验证18条均通过纯Schema且系统发现/消费/采集时间仍UNKNOWN；风险警示法律状态、企业整改履约、经营质量三轴尚未进入运行时；完整PIT案例、财务/债务/诉讼结构化历史指标及生产自然回执仍待验证 |
 
 ## 四、v2 相比 v1（repo/astock）的关键修复
 
