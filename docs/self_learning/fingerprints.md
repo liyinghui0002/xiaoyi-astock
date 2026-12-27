@@ -2,14 +2,14 @@
 
 > 规则状态：PR候选，尚未合并到main。此文件定义错误分类与回归要求；它本身不是自动采集器或运行时门禁。
 > 适用范围：xiaoyi-astock 的 ERRORS.md、自学习复盘、云仓 outcomes ledger 和周报候选。
-> 当前复核基线：xiaoyi-astock main @ 08df851e4d7b22a6428e7273022905b137c45623；ERRORS.md Blob 4005eecb5ffee38fd03e67e53ba699c4a3fa701b。
+> 当前复核基线：PR #165候选分支 `gpt/issue163-error-fingerprint-foundation-20261227`；ERRORS.md source HEAD `c23a07ce8900d680f5723f07ca1548a0fb5c356b`，Blob `baba091a8ee5724cdce4c4ae72deacd258b61e5a`。
 
 ## 1. 计数口径纠偏
 
-本轮直接读取上述 main 的 ERRORS.md 后，解析得到：
+本轮直接读取上述候选分支的 ERRORS.md，并统计所有级别的E编号标题（`##`与`###`）后，解析得到：
 
-- 标题块：46 个。
-- 不同 E 编号：45 个。
+- 标题块：61 个。
+- 不同 E 编号：48 个。
 - 重复出现的编号：E-37(2)、E-38(2)、E-39(2)、E-40(2)、E-45(2)、E-52(2)、E-54(2)、E-55(2)、E-57(4)、E-110(2)、E-114(2)。
 - 因此，标题块数、唯一错误事件数和历史补充段落数不能混为一谈。此前“62条”的表述不符合本次回读快照；历史文档中的原始统计保留为历史记录，不覆盖改写。
 
