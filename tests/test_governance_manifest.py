@@ -133,7 +133,7 @@ class GovernanceManifestTests(unittest.TestCase):
     def test_progress_summary_heading_is_required_exactly_once(self):
         args = self.valid_inputs()
         args["progress_text"] = args["progress_text"].replace(
-            "## 三、4个实现单元（U01–U28）状态与逻辑责任域映射表\n", ""
+            "## 三、实现单元状态与逻辑责任域映射表（数量以 `registry.py:UNITS` 为准）\n", ""
         )
         issues = audit_consistency(**args)
         self.assertIn(
