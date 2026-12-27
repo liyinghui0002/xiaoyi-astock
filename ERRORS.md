@@ -869,4 +869,4 @@
 - **修复候选**：PR #231仅修改`ci/repository_freshness.py`与`tests/test_repository_freshness.py`；当前远端refs/ancestry决定pass/fail，事件base SHA差异保留为`event_base_sha_stale`诊断字段，不再单独判fail；head事件SHA变化仍fail，当前head未包含当前base仍fail。
 - **正反回归**：旧event base SHA但当前head已包含当前base→PASS；旧event base SHA且当前head未包含当前base→FAIL；原head在workflow event后推进的负例继续保留。
 - **验证**：PR #231 HEAD `7df530d532b1f353ede93b302cd983e6a4d97008`；freshness Run `52184156039` / Job `161368383225` SUCCESS，日志确认base_behind_main=0、head_behind_base=0、reasons=[]、status=pass；全量测试Run `52184156066` / Job `161368383175` SUCCESS，621 tests / OK，manifest 29 units / 0 errors / 1 warning，artifact `18005089326`。
-- **状态**：根因已确认、修复候选CI通过，但PR #231尚未合并；在进入main并重新验收PR #227前，不标记生产修复完成。
+- **状态更新**：PR #231已于2026-12-27T22:58:40Z合并为main commit `75074e62b3e78451544595e0ec05c8abed4a1e5e`。其最终HEAD `7df530d532b1f353ede93b302cd983e6a4d97008`已通过freshness与621 tests / OK；E-161代码修复现已进入main。依赖PR #227已重新刷新至新main并将checker_ref固定到该SHA，仍待其最新HEAD CI验收。
