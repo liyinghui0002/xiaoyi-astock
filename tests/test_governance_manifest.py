@@ -54,6 +54,21 @@ class GovernanceManifestTests(unittest.TestCase):
         self.assertIn("PROGRESS_UNIT_ID_ALIAS", codes)
         self.assertNotIn("PROGRESS_UNIT_COVERAGE_GAP", codes)
 
+    def test_progress_parser_supports_responsibility_domain_column(self):
+        args = self.valid_inputs()
+        args["progress_text"] = (
+            "| 编号 | 逻辑责任域 | unit_id | 名称 | 状态 | 备注 |\n"
+            "|---|---|---|---|---|---|\n"
+            "| U01 | 策略与机会发现 | u01_leader | 龙头 | 完成 | |\n"
+            "| U08 | 策略与机会发现 | u08_position_t | 持仓做T | 完成 | 私有 |\n"
+            "| U26 | 复盘与自我学习 | u26_learning | 学习 | 完成 | |\n"
+            "| U28 | 策略与机会发现 | u28_pre_layout | 预布局 | 研究 | |"
+        )
+        issues = audit_consistency(**args)
+        codes = {item["code"] for item in issues}
+        self.assertNotIn("PROGRESS_UNIT_ID_ALIAS", codes)
+        self.assertNotIn("PROGRESS_UNIT_COVERAGE_GAP", codes)
+
     def test_planned_registry_id_alias_is_reported(self):
         args = self.valid_inputs()
         args["planned_ids"] = {"u01_leader", "u08_position_t", "u26_old_name", "u28_pre_layout"}
