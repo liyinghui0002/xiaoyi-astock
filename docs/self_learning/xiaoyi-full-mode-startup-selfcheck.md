@@ -97,7 +97,7 @@
 
 1. 有本仓checkout和Python时，在任何小艺项目操作前运行：`python ci/xiaoyi_full_mode_preflight.py --root .`。
 2. 保存JSON输出；核对required_files、required_rule_markers、branch、head_sha、dirty_paths及exit code。exit 0仅代表本地规则入口完整；exit 1表示文件/规则缺失，需要恢复，不可略过。
-3. 随后执行远端实时对账：读取GitHub main SHA、开放PR/Issue、compare、changed files、review、精确HEAD workflow runs、逐个Job steps和原始日志；每个失败Run必须独立读取Job steps，不得合并根因。
+3. 随后执行远端实时对账：读取GitHub main SHA、开放PR/Issue、compare、changed files、review、精确HEAD workflow runs；逐个读取Job steps和原始日志，记录实际checkout SHA与失败步骤，不得合并根因。
 4. 逐项回读任务卡与PR当前文件，识别已合并、已替代、已实现待验证、缺失、等待及阻塞；先做功能级去重，再认领和并行。
 5. 脚本的scope固定为`local_governance_preflight_only`，输出明确`live_github_state_checked=false`、`production_state_checked=false`。它不访问GitHub、不读取runtime-data、不证明自然schedule或生产运行。
 6. 没有本地checkout/Python时，标记CLI未执行；改用本轮可访问的GitHub文件回读和工具轨迹，不得声称CLI通过。
