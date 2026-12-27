@@ -189,7 +189,7 @@
       "name": "聆达股份",
       "event_type": "reorganization_accepted",
       "event_date": "2025-11-18",
-      "source_publication_date": "2025-12-19",
+      "source_publication_date": "2025-11-19",
       "collected_date": "2026-12-27",
       "first_public_at": "UNKNOWN",
       "collected_at": "UNKNOWN",
@@ -201,12 +201,12 @@
       "rule_exchange": "SZSE",
       "rule_version": "2025",
       "rule_article": "UNKNOWN",
-      "source_url": "https://static.cninfo.com.cn/finalpage/2025-12-19/1224888710.PDF",
+      "source_url": "https://disc.static.szse.cn/download/disc/disk03/finalpage/2025-11-19/e83e4774-7514-4137-977c-be09624f7446.PDF",
       "source_type": "issuer_announcement",
       "evidence_grade": "official_company",
       "fact_ref": "UNKNOWN",
       "run_id": "UNKNOWN",
-      "notes": "公司公告回溯披露法院于2025-11-18裁定受理重整。"
+      "notes": "深交所2025-11-19披露的公告确认公司及子公司于2025-11-18收到法院裁定；首次公开日期与事件日期分列，具体公开时刻仍UNKNOWN。"
     },
     {
       "case_id": "300125:2025-12-19:reorganization-approved",
