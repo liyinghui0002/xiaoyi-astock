@@ -1,15 +1,17 @@
-## 2026-12-28｜实时主线与U29研究续接快照（as_of 2026-12-27T22:43:34Z；后续行动必须重新读取远端）
+## 2026-12-28｜实时主线与研究系统状态（as_of 2026-12-27T22:48:29Z；后续行动必须重新读取远端）
 
-- **xiaoyi-astock main**：`4e3641b4825796761e6513c4052878a7e1d4f1f8`。
+- **xiaoyi-astock main**：`9ad73afef4bf9ee7986c77a8283b34188ada2205`。
 - **PR #220**：单元数量单一来源同步修复已合入，merge `01c1a4b5a30bd4f4664efe060075f2f46ee90d1d`；`registry.py:UNITS`唯一派生数量，活动文档不再写死总数。
 - **PR #221**：新鲜度检查PR事件/main push/每小时UTC第17分钟/workflow_dispatch已合入，merge `cb918610578b0cf909b4a228990d8b40b10983f0`；小时schedule代码已部署，首个自然schedule tick尚未取得Run回执。
-- **PR #224**：同一Freshness workflow开放`workflow_call`并合入，merge `62b09296b9c37686d314006228c6b121d5d8842a`；避免跨仓复制第二套检查器。
-- **PR #223**：新鲜度/错误档案同步已合入，merge/main `4e3641b4825796761e6513c4052878a7e1d4f1f8`；精确HEAD `71910776019956b1681a7b24bbf29f0ae9a67fe4`的U28测试619/OK、fingerprint map validator SUCCESS（71 heading blocks/53 unique IDs/E-160×5）、freshness SUCCESS。合并后main push Run `52182971861` / Job `161364547303` SUCCESS，盘点24个开放PR，24个陈旧。
-- **跨仓复用真实烟测**：公共Runner测试PR #91已关闭（未合并）；Run `52182803200` / Job `161364005771` SUCCESS，7个调用工作流步骤全部执行；公共调用仓PR #91精确结果`base_behind_main=0`、`head_behind_base=0`、`reasons=[]`、`status=pass`。这证明小艺公开仓的Reusable Workflow可由其他公共仓调用并实际执行；该Run还只读盘点55个PR、53个陈旧。
-- **中央私仓调用故障**：中央PR #181已合入`ai-cloud-workstation` main `f6fe69e59fc28d9b8b0fe7ddce13f3acd38ed2ca`；中央PR事件Run `52182352221` / Job `161362560966`和main push Run `52182449643` / Job `161362876780`仍为PRE_RUNNER失败（steps空、日志BlobNotFound）；同轮`node-tests`/`active-task-index`亦无steps/log archive，Cloudflare Worker Builds另有失败。公共调用烟测已排除Reusable Workflow本身的通用跨仓调用故障；中央私仓执行环境/额度/仓库策略仍为ROOT_CAUSE_UNKNOWN，不能擅自认定为额度问题，也未改权限或账单设置。
-- **U29当前main**：8家公司/18事件。旧PR #213（HEAD `c79d9962d2a1a4bb848fdee036cc92579d5da5c7`）为6 ahead / 83 behind；旧PR #222（HEAD `d8722b75e93f85016e91691f6b19b40a73f0bb3e`）为4 ahead / 17 behind；两者三个核心文件Blob相同，不沿用旧CI。新PR #228从当前main `4e3641b...`重建，候选数据为8家公司/19事件，原18事件逐字段保持不变；新增豆神教育摘帽后于2026-05-06重新实施其他风险警示事件及8案2026前三季度未经审计财务横向表。PR #228精确HEAD CI待回执；研究数据仍为`research_only_not_pit_complete`，未知PIT时间继续UNKNOWN。
-- **其他候选**：PR #226 GitHub Contents API写回学习文档仍基于旧main `62b092...`，现已落后13；其旧freshness绿灯不作当前合并依据，后续单独刷新。旧PR #211/#225已关闭并保留历史。
-- **仓库About/Description**：仍显示27；这是独立仓库元数据写入问题。当前连接器没有metadata PATCH动作，未宣称已更新。
+- **PR #224**：同一Freshness workflow开放`workflow_call`并合入，merge `62b09296b9c37686d314006228c6b121d5d8842a`。
+- **PR #223**：新鲜度/错误档案同步已合入，merge `4e3641b4825796761e6513c4052878a7e1d4f1f8`；精确HEAD `71910776019956b1681a7b24bbf29f0ae9a67fe4`的U28测试619/OK、fingerprint map validator SUCCESS（71 heading blocks/53 unique IDs/E-160×5）、freshness SUCCESS。
+- **PR #228**：U29摘帽后风险复发增量已合入，merge/main `9ad73afef4bf9ee7986c77a8283b34188ada2205`；精确HEAD `40de2049c401826a19e52dc6e2c64c372ef5372e`，619 tests / OK，preflight14/14文件、49/49标记，manifest29/0/1，freshness 0 behind，merge-ref tree与HEAD tree相同。当前main研究池8家公司/19事件，状态仍为`research_only_not_pit_complete`，不是生产状态机/完整PIT。
+- **主线库存审计**：PR #228合并后main push Run `52183545132` / Job `161366404535` SUCCESS；该Run在旧PR #213/#222关闭前检查25个开放PR、25个陈旧。随后#213/#222已关闭未合并，分支未删除；关闭后当前开放PR清单23项，尚未为关闭动作触发新的库存Run。
+- **跨仓复用真实烟测**：公共Runner测试PR #91已关闭（未合并）；Run `52182803200` / Job `161364005771` SUCCESS，7个调用工作流步骤全部执行；公共调用仓PR #91精确结果`base_behind_main=0`、`head_behind_base=0`、`reasons=[]`、`status=pass`。这证明小艺公开仓Reusable Workflow可由其他公共仓调用并实际执行；该Run只读盘点55个PR、53个陈旧。
+- **中央私仓调用故障**：中央PR #181已合入`ai-cloud-workstation` main `f6fe69e59fc28d9b8b0fe7ddce13f3acd38ed2ca`；PR事件与main push的Reusable Workflow、governance-ledger、active-task-index jobs均PRE_RUNNER失败（steps空、日志BlobNotFound）。诊断PR #183将runner image改为`ubuntu-24.04`后，Run `52183671927` / Job `161366822557`仍在Runner步骤前失败，steps/logs仍空；PR #183已关闭未合并。由此排除“只换runner image即可修复”，中央私仓Actions分配/执行可用性或仓库/账户策略根因仍UNKNOWN，未改权限/账单。
+- **PR #227 pinned checker**：分支已用非force双亲merge commit `5ba09bbd6dd05c8fc92c93334bd1b2bde0010d19`刷新，当前比较5 ahead / 0 behind；单元测试Run `52183873140` / Job `161367469191` SUCCESS，619 tests / OK。其freshness Run `52183873023` / Job `161367468635`失败不是分支陈旧：实际`base_behind_main=0`、`head_behind_base=0`，但PR事件携带历史base SHA `4e3641b...`，旧检查器将其误判。修复候选PR #231已建立，HEAD `7df530d532b1f353ede93b302cd983e6a4d97008`，2 ahead / 0 behind；Run `52184156039` / Job `161368383225` freshness SUCCESS（当前refs一致、reasons=[]），Run `52184156066` / Job `161368383175` 621 tests / OK、manifest29/0/1、artifact `18005089326`。PR #231尚未合并，PR #227仍不得据旧检查结果合并。
+- **U27真实通知边界**：Gmail→PushPlus邮件触发→微信路线已于2026-12-28 04:50:55得到用户设备实收确认；该回执不等于U27 worker/直接API恢复。U27 worker仍default-off，QQ SMTP→PushPlus API→WeChat Official为fallback非广播，双重opt-in+市场窗口才外发；单元测试使用mock provider。没有读取Secret值、修改生产变量或重复发送测试消息。
+- **对话新想法同步**：中央GPT_START_HERE S7.22与USER_GLOBAL_RULES已要求同轮查重并写入规范Issue/PR，再由GitHub事件Hook执行新鲜度检查。ChatGPT平台级on-message webhook不可用；定时对话巡检创建失败，Automations当前3/3活动任务槽，保留U15/U13/U26原预约。当前绕行是助手收到新想法时同轮直接写入规范GitHub记录，不把GitHub Hook冒充平台消息Hook。GitHub Automation event source枚举本轮返回404，未证明可用。
 - **安全边界**：本轮未修改生产Cron/Secret/Runner权限/真实通知开关/交易策略/U08私有数据；库存审计只报告，不阻塞业务单元。
 
 ---
@@ -383,9 +385,9 @@
 | U24 | 复盘与自我学习 | u24_weekly_review | 每周策略效果评估 | ✅ PR #158已合并 | 按既有案例与公共行情事实评估；历史重建/非PIT证据继续显式标记 |
 | U25 | 复盘与自我学习 | u25_monthly_review | 每月复盘与升级研究 | ✅ PR #158已合并 | 汇总月度规则版本与成熟案例；样本不足只观察，不自动调权 |
 | U26 | 复盘与自我学习 | u26_learning | 自我学习与案例知识 | ✅ v2基座完成；U29已纳入研究来源；多AI候选待安全边界补齐 | U26沿用现有历史输出入口收集U29 watch/pending；3/5/10/20/60交易日评估保持不变；120/240日长周期尚未扩展；PR #39/#57的多AI比较能力尚未移植，公开runtime-data中的自由文本/DLP/身份认证未满足安全条件；正式cases.jsonl跨workflow生产恢复仍待验 |
-| U27 | 展示与交付 | u27_display | 推荐展示与用户通知 | ✅ 简报分区及default-off outbox/worker已合入 | PR #159；fresh/stale/unknown分区；真实外发继续default-off，未启用真实发送，不改通知权限/Secret |
+| U27 | 展示与交付 | u27_display | 推荐展示与用户通知 | ✅ PR #159简报分区及default-off outbox/worker已合入；历史Gmail→PushPlus邮件触发→微信路线已实收确认；U27生产worker仍default-off | `2026-12-28 04:50:55`用户确认收到“【小艺微信通知复测】”，对应Gmail `2026-12-27T20:50:50Z`发送到既有PushPlus邮件触发目标；这是DEVICE_DELIVERY_CONFIRMED，但不等于U27 worker/直接API已恢复。U27 worker渠道顺序QQ SMTP→PushPlus API→WeChat Official，任一accepted即停止，属fallback非全渠道广播；`tests/test_u27_notification_pipeline.py`与619项全量测试使用mock provider；worker需双重opt-in和市场通知窗口，WeChat Official还需`WECHAT_OFFICIAL_ENABLED=1`及账户/模板配置；未读取Secret值、未改变量/收件人/生产开关、未重复发送测试消息 |
 | U28 | 策略与机会发现 | u28_pre_layout | 低位反复异动与资金预布局观察 | 🧪 独立研究观察（自动入口已启用；U29只读上下文已合入） | PR #37已合并；U29→U28只读风险旁注由PR #192合入（568 tests / OK）；跨单元正常运行输出消费追溯由PR #201候选增加（584 tests / OK，未合并）；只附来源/日期/新鲜度/原因，不改变U28分数、watch/candidate/recommend晋级或扫描范围；daily U29 10:15→prelayout U28 10:25已有同日顺序、未新增cron；生产自然运行与跨workflow SQLite回读仍待验收 |
-| U29 | 公司/产业情报与风险证据 | u29_early_risk | 上市公司异常经营与重大风险早期观察 | ✅ 首期PR #187、接入PR #192、生命周期schema PR #196、案例PR #193、事件底稿PR #198、研究数据Schema PR #203、8案官方时间线PR #204、聆达来源日期PR #207均已合入；PR #228为当前main上的19事件研究候选，CI待验 | 复用U10/U12/U13公开摘要与U14 market_all；U29→U26沿用既有案例账本；U29→U28只读上下文已接入；当前main为8家公司/18事件，PR #228候选为8家公司/19事件；新增豆神教育2024完整摘帽后于2026-05-06重新实施其他风险警示事件，风险范围仅为other；8案2026前三季度未经审计营收、归母、扣非、经营现金流同截面横向跟踪，区分债务重组等非经常性收益；system_discovered_at/system_consumed_at/collected_at仍UNKNOWN；生命周期工具仍为纯Schema校验，运行时未调用、未消费研究事件JSON；法院/交易所完整原始审核链、整改履约、摘帽后3/5/10/20/60/120/240交易日行情资金跟踪、research-only消费入口及生产自然回执仍待验证 |
+| U29 | 公司/产业情报与风险证据 | u29_early_risk | 上市公司异常经营与重大风险早期观察 | ✅ 首期PR #187、接入PR #192、生命周期schema PR #196、案例PR #193、事件底稿PR #198、研究数据Schema PR #203、8案官方时间线PR #204、聆达来源日期PR #207均已合入；PR #228已合入main `9ad73af` | 复用U10/U12/U13公开摘要与U14 market_all；U29→U26沿用既有案例账本；U29→U28只读上下文已接入；当前main研究池8家公司/19事件；新增豆神教育2024完整摘帽后于2026-05-06重新实施其他风险警示事件，风险范围仅为other；8案2026前三季度未经审计营收、归母、扣非、经营现金流同截面横向跟踪，区分债务重组等非经常性收益；system_discovered_at/system_consumed_at/collected_at仍UNKNOWN；生命周期工具仍为纯Schema校验，运行时未调用、未消费研究事件JSON；法院/交易所完整原始审核链、整改履约、摘帽后3/5/10/20/60/120/240交易日行情资金跟踪、research-only消费入口及生产自然回执仍待验证；状态`research_only_not_pit_complete` |
 
 ## 四、v2 相比 v1（repo/astock）的关键修复
 
