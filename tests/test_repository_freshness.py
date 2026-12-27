@@ -3,9 +3,10 @@ from __future__ import annotations
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
-from ci.repository_freshness import evaluate
+from ci.repository_freshness import audit_open_prs, evaluate
 
 
 class RepositoryFreshnessTests(unittest.TestCase):
@@ -111,6 +112,32 @@ class RepositoryFreshnessTests(unittest.TestCase):
             result = evaluate(work, event)
         self.assertEqual(result["status"], "fail")
         self.assertIn("pull_request_head_advanced_since_workflow_event", result["reasons"])
+
+    @patch("ci.repository_freshness.evaluate")
+    def test_mainline_audit_reports_stale_prs_without_blocking_main(self, mocked_evaluate):
+        mocked_evaluate.side_effect = [
+            {"status": "pass", "pr_number": 1},
+            {
+                "status": "fail",
+                "pr_number": 2,
+                "base_ref": "main",
+                "head_ref": "old-branch",
+                "base_behind_main": 0,
+                "head_behind_base": 19,
+                "reasons": ["pull_request_head_is_behind_or_diverged_from_target_base"],
+            },
+        ]
+        result = audit_open_prs(
+            Path("."),
+            [
+                {"number": 1, "base": {"ref": "main"}, "head": {"ref": "fresh"}},
+                {"number": 2, "base": {"ref": "main"}, "head": {"ref": "old-branch"}},
+            ],
+        )
+        self.assertEqual(result["status"], "audit_complete_with_stale_prs")
+        self.assertEqual(result["checked_count"], 2)
+        self.assertEqual(result["stale_pr_count"], 1)
+        self.assertEqual(result["stale_prs"][0]["pr_number"], 2)
 
     def test_fails_closed_when_pr_event_is_incomplete(self):
         with tempfile.TemporaryDirectory() as tmp:
