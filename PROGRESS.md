@@ -1,6 +1,6 @@
 ## 2026-12-27｜U29首期已合入main（PR #187）
 
-- **合并回执**：PR #187 已 squash 合并，merge commit `53a3c7df5d13ccce97455060aa772c76742afed1`；Issue #186 已关闭；main 当前HEAD为该merge commit。
+- **合并回执**：PR #187 已 squash 合并，merge commit `53a3c7df5d13ccce97455060aa772c76742afed1`；Issue #186 已关闭。
 - **首期实现**：新增独立单元 `units/u29_early_risk.py`，注册表与总览同步；复用U10/U12/U13公开摘要和U14 market_all，形成U29自己的pending/watch观察池；加入现有daily group并排在U10之后，没有新增cron、中央门禁或全局调度控制。
 - **自我学习**：U26将U29登记为研究型来源，沿既有公开输出历史入口收集watch/pending案例，进入3/5/10/20/60交易日成熟度评估。
 - **精确验证**：代码/测试HEAD `43d294181b3bbe6f8912792aeb89069c02221cbe`，Run `52071938470` / Job `161008562652` SUCCESS，566 tests / OK；治理manifest artifact `17960584106`，29 units / 0 errors / 1 warning。合并后文件已从main回读确认。
