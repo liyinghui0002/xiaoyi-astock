@@ -63,12 +63,20 @@ def build_observations(source_records: dict[str, dict[str, Any]],
                 continue
             row = grouped.setdefault(symbol, {
                 "symbol": symbol, "name": str(item.get("name") or ""),
-                "sources": [], "signals": [], "categories": [],
+                "sources": [], "fresh_sources": [], "stale_sources": [], "unknown_sources": [], "signals": [], "categories": [],
             })
             if not row["name"]:
                 row["name"] = str(item.get("name") or "")
             if source_unit not in row["sources"]:
                 row["sources"].append(source_unit)
+            record_date = record.get("data_date")
+            reference_date = (market_fact or {}).get("data_date")
+            if isinstance(record_date, str) and isinstance(reference_date, str):
+                freshness_key = "fresh_sources" if record_date == reference_date else "stale_sources"
+            else:
+                freshness_key = "unknown_sources"
+            if source_unit not in row[freshness_key]:
+                row[freshness_key].append(source_unit)
             flags = item.get("flags") or item.get("categories") or item.get("signals") or []
             if isinstance(flags, str):
                 flags = [flags]
@@ -84,20 +92,22 @@ def build_observations(source_records: dict[str, dict[str, Any]],
     for symbol, row in sorted(grouped.items()):
         market_row = market_by_symbol.get(symbol, {})
         name = row["name"] or str(market_row.get("name") or "")
-        independent_sources = len(row["sources"])
-        # Two independent publishing units are a prioritization hint only, not a risk verdict.
+        independent_sources = len(row["fresh_sources"])
+        # Only same-data-date source outputs count as contemporaneous cross-unit evidence.
+        # Two fresh publishers are a review-priority hint, never a fraud verdict or strategy gate.
         target_box = "watch" if independent_sources >= 2 else "pending"
         signals = row["signals"][:12]
         item = {
             "symbol": symbol, "name": name, "score": None,
             "reason": (
-                f"汇总到{independent_sources}个既有单元的公开风险线索；"
+                f"同事实日期的独立公开来源{independent_sources}个；"
+                f"过期来源{len(row['stale_sources'])}个、时间未知来源{len(row['unknown_sources'])}个；"
                 f"线索：{'、'.join(signals[:5]) or '摘要字段不足，待回看原文'}。"
                 "仅作早期观察，不构成造假或违法认定。"
             ),
             "evidence": {
                 "fact_ref": fact_ref or {},
-                "catalyst": "；".join(row["sources"]),
+                "catalyst": "fresh:" + "；".join(row["fresh_sources"]) + "|stale:" + "；".join(row["stale_sources"]) + "|unknown:" + "；".join(row["unknown_sources"]),
                 "market_stage": "cross_unit_public_clue",
                 "price": market_row.get("price"),
             },
