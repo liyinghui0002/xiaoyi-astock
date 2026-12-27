@@ -1,0 +1,54 @@
+import unittest
+
+from units.u29_early_risk import build_observations
+
+
+class U29EarlyRiskTests(unittest.TestCase):
+    def test_single_source_clue_stays_pending(self):
+        records = {
+            "u10_announcement": {
+                "payload": {"symbols": [{"symbol": "600001", "name": "样本股份",
+                                         "categories": ["监管", "股权"]}]}
+            }
+        }
+        result = build_observations(records, {"kind": "market_all", "data_date": "2026-12-27",
+                                              "collected_at": "2026-12-27T15:10:00+08:00",
+                                              "payload": [{"symbol": "600001", "price": 8.8}]})
+        self.assertEqual(len(result["pending"]), 1)
+        self.assertEqual(result["pending"][0]["symbol"], "600001")
+        self.assertEqual(result["watch"], [])
+        self.assertIn("不构成造假", result["pending"][0]["reason"])
+
+    def test_independent_public_sources_promote_only_to_watch(self):
+        records = {
+            "u10_announcement": {"payload": {"symbols": [
+                {"symbol": "600002", "categories": ["监管"]}
+            ]}},
+            "u12_risk_profile": {"payload": {"high_risk": [
+                {"symbol": "600002", "flags": ["股东质押", "风险提示"]}
+            ]}},
+        }
+        result = build_observations(records)
+        self.assertEqual(len(result["watch"]), 1)
+        self.assertEqual(result["pending"], [])
+        self.assertEqual(set(result["watch"][0]["source_ids"]),
+                         {"u10_announcement", "u12_risk_profile"})
+
+    def test_missing_sources_produce_empty_observation_boxes(self):
+        result = build_observations({})
+        self.assertEqual(result, {"watch": [], "pending": []})
+
+    def test_malformed_items_are_ignored_without_fabricating_symbols(self):
+        records = {
+            "u13_fund_flow": {"payload": {"signals": [
+                None, {"name": "无代码公司", "signals": ["资金异常"]},
+                {"symbol": "600003", "signals": ["资金持续性异常"]}
+            ]}}
+        }
+        result = build_observations(records)
+        self.assertEqual(len(result["pending"]), 1)
+        self.assertEqual(result["pending"][0]["symbol"], "600003")
+
+
+if __name__ == "__main__":
+    unittest.main()
