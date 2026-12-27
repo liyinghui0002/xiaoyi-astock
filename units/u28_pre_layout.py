@@ -509,20 +509,17 @@ def _attach_u29_context(items: list[dict[str, Any]], contexts: dict[str, str]) -
         if not note:
             continue
         evidence = item.get("evidence")
-        if not isinstance(evidence, dict):
-            evidence = {}
+        evidence = dict(evidence) if isinstance(evidence, dict) else {}
         existing = str(evidence.get("catalyst") or "").strip()
         evidence["catalyst"] = (existing + "；" + note).strip("；")[:500]
         item["evidence"] = evidence
         source_ids = item.get("source_ids")
-        if not isinstance(source_ids, list):
-            source_ids = []
+        source_ids = list(source_ids) if isinstance(source_ids, list) else []
         if "u29_early_risk" not in source_ids:
             source_ids.append("u29_early_risk")
         item["source_ids"] = source_ids
         risks = item.get("risks")
-        if not isinstance(risks, list):
-            risks = []
+        risks = list(risks) if isinstance(risks, list) else []
         annotation = "U29风险线索仅作为只读背景；不改变U28分数、箱体晋级或扫描范围"
         if annotation not in risks:
             risks.append(annotation)
