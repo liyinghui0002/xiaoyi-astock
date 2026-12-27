@@ -83,3 +83,12 @@ U29公开发布watch/pending；U26沿用现有历史输出收集机制，按3/5/
 
 ### 依赖原则
 U29向其他单元提供只读公开观察摘要；其他单元是否采用由其自身判断。U29不否决、不覆盖其他单元评分/推荐，也不反向强制依赖U01–U28中的任何单元。
+
+
+## 2026-12-27｜生命周期研究数据验证与运行时边界
+
+- PR #203新增18条研究事件批量Schema回归，精确HEAD a8f307ab4f00704de539540dea1476eafdafbd9d，Run 52081547598 / Job 161039293363 SUCCESS，584 tests / OK，manifest 29 units / 0 errors / 1 warning。该回归只证明数据符合当前事件Schema，不证明PIT完整或可进入生产状态机。
+- 当前18条记录的system_discovered_at、system_consumed_at、collected_at均保持UNKNOWN；dataset状态仍为research_only_not_pit_complete。不得把collected_date或公告发布日期推断成系统当时已知时间。
+- 正向生命周期在U29内部拆成三条并行轴：①交易所风险警示法律状态（active/application/supplement/exchange_approved/effective/partial_removal/reimposed）；②企业整改履约（planned/in_progress/evidence_verified/sustained/failed）；③经营质量（归母/扣非利润、经营现金流、应收/合同资产、债务、审计意见、订单与回款）。三轴互不替代；摘帽不等于经营康复。
+- 历史事件只有在公开时间、采集时间和系统消费证据满足PIT截点时，才可用于当时可得信息的回测；未知字段保持UNKNOWN并留在研究池。
+- 任何风险修复信息不自动给U01–U28加分、减分、否决或晋级；U28仅消费只读旁注，U26负责案例成熟度；不新增U30、共享数据库或中央门禁。

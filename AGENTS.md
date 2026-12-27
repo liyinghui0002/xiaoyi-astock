@@ -143,6 +143,15 @@
 - “全量”审计必须记录来源列表、时间范围/时区、结果数量和分页耗尽证据；只读重点Run时称“重点Run复核”。
 - 共享文件写入前回读Blob SHA；同一共享文件单写者，冲突时重读并合并，不覆盖其他窗口提交。
 
+## RUNTIME_DATA_PUBLIC_TEXT_BOUNDARY_001｜公开runtime-data中的外部文本与AI研究数据
+
+- 小艺主仓与runtime-data分支均为公开仓库；任何进入runtime-data的文件都按公开发布处理，不得称为私有存储。
+- 外部AI/协作者提交的raw_opinion、自由文本、任意嵌套selection_output/market_context/result_linkage，不得仅凭字段名黑名单或调用方传入authenticated_ai_id就写入公开runtime-data。
+- authenticated_ai_id只是可信适配层提供的身份声明，不是远程认证。只有真实认证入口、来源授权、字段级schema、文本DLP/拒绝策略、大小限制、U08别名/凭证/私有数据拒绝和隔离测试全部验证后，才可开放外部写入。
+- 公开持久化只允许经过审查的结构化白名单字段；原始自由文本默认不持久化到公开分支。若无经验证的私有持久化路径，保留为本地隔离研究/不接入生产，不得为追求跨workflow持久化而放宽安全边界。
+- 不得将AI输出转成用户买卖建议、交易指令或对其他单元的投票/覆盖；U08持仓、私有SQLite和凭证字段始终排除。
+- 该规则必须由小艺全模式preflight检查标记，并由测试覆盖缺失规则时失败；规则文档存在不代表外部AI入口已实现或获准启用。
+
 ## XIAOYI_FULL_MODE_PREFLIGHT_001｜实际可调用启动门
 
 - 有仓库checkout和Python环境时，每次小艺项目启动/续接/行动前先运行：`python ci/xiaoyi_full_mode_preflight.py --root .`。
@@ -158,3 +167,30 @@
 - 对单一触发文件优先使用精确路径；使用glob时必须添加回归测试证明真实文件名匹配。
 - 合并后核验触发Run的run_id、event、head_sha、steps与artifact；没有Run不等于成功，steps为空必须标记PRE_RUNNER/TESTS_NOT_RUN。
 - 触发workflow成功与业务ready状态分开：例如审计workflow可SUCCESS，但ready_for_t1仍可为false。
+
+
+## RULE_TO_CALLSITE_CLOSURE_001｜规律必须接入真实调用入口
+
+- 任何新增长期规律、故障教训或成功经验，不能止于聊天、记忆或档案。必须分配稳定规则ID，并明确触发场景、执行动作、责任入口、验证方法和状态。
+- 必须接入已有真实调用链：优先复用AGENTS/启动自检、CLI preflight、对应业务函数/工作流和回归测试；不得只增加说明文档，也不得为接线重复新建平行入口。
+- 对全局工作规律，至少接入AGENTS与启动自检；对可由程序检查的规则，必须加入preflight必需标记及“缺失即失败”的负向测试；对运行时行为规则，必须接入对应实际函数/worker/调度消费者及行为测试。
+- 每条规则的状态分别标记为：已归档、已接入调用入口、精确HEAD测试通过、已合并、生产运行验证。前一状态不得冒充后一状态；未接入调用入口不得标记为已落地。
+- 每次新增或修改规则后，回读规则正文、调用入口、测试和最终HEAD；CI/PR未合并前只能称候选分支已接线，不得称main已生效。
+
+## HISTORICAL_CAPABILITY_FALSE_NEGATIVE_001｜历史可用能力误判防复发
+
+- 当前连接器没有某个动作、当前首选通道失败或单次调用报错，都不能推出目标能力不存在。
+- 遇到“以前成功、现在不行”时，先检索历史聊天、Library、错误档案、成功案例、日志、旧版本配置与相关PR/提交，重建历史成功路径；再逐项对比当前工具目录/版本、授权范围、账号/资源、执行环境、网络、配置和额度。
+- 盘点所有已连接且获授权的替代路线并逐条验证；不得因当前首选工具缺少动作就停止，也不得要求用户重复授权或手工完成助手可执行的步骤。
+- 必须区分 `ROUTE_NOT_AVAILABLE_IN_CURRENT_TOOLSET`、`HISTORICAL_ROUTE_NOT_RECONSTRUCTED`、`TARGET_CAPABILITY_UNAVAILABLE`。只有历史路径已追查、环境差异已核对、合理替代路线有证据地耗尽，才可判定目标能力不可用。
+- 不绕过访问控制、不索取或暴露凭据、不擅自改变生产权限/Secret/策略；恢复原任务优先，归档不能替代执行。
+- 本规则由全模式启动自检识别，并由 `ci/xiaoyi_full_mode_preflight.py` 强制检查规则标记；缺失标记必须使preflight失败。
+
+
+## SANDBOX_PASS_MERGE_WITHOUT_PROD_DATA_001｜沙箱通过进入合并准备，真实数据不作启动门槛
+
+- 对代码/文档/测试类PR，最终精确HEAD的必需沙箱CI全部成功、PR可合并且无未解决阻断Review时，候选可进入merge-ready/合并准备；不得因等待真实生产数据、自然盘中回执或手机通知回执而阻断代码验收、审查准备和其他独立工作。merge-ready不等于已获合并授权，实际合并仍遵守`EXPLICIT_MERGE_AUTHORIZATION_REQUIRED_001`。
+- “沙箱通过”只表示代码/测试候选达到合并准备状态，不代表已经合并、生产运行或真实业务验收；实际合并后继续安排自然运行/下一交易日回执核验。
+- 生产Cron/外部触发器、Runner权限、Secrets、通知开关/收件人、交易策略阈值、U08私有数据仍须Owner单独授权；default-off的安全代码可进入merge-ready；实际合并仍须满足`EXPLICIT_MERGE_AUTHORIZATION_REQUIRED_001`，真实外发仍保持关闭，除非另获明确启用授权。
+- 周末/节假日无A股实时数据、来源暂时无新条目或部分来源FetchError，不得阻断系统启动、其他单元运行或独立开发。按实际情况记录`NO_NEW_SOURCE_DATA`、`PARTIAL`、`WAITING_FOR_NEXT_SESSION`；不伪造数据、不把局部来源失败扩大为全局失败。
+- U15周末`global_collect`独立采集并持久化闭市上下文；只在下一A股交易日盘前消费。周末成功/partial均是有效运行结果，下一交易日再核验消费回执。

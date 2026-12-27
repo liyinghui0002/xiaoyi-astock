@@ -75,6 +75,24 @@ jobs:
           if [ "$IN_FORCE" = "true" ]; then FORCE="--force"; fi
           python3 ci/run_group.py --schedule "$EVENT_SCHEDULE" --group "$IN_GROUP" --mode "$MODE" $FORCE
 
+      - name: 处理U27通知outbox（双重opt-in，市场窗口内才发送）
+        if: success() && (github.event_name != 'workflow_dispatch' || inputs.mode != 'test')
+        env:
+          U27_NOTIFICATIONS_ENABLED: ${{ vars.U27_NOTIFICATIONS_ENABLED }}
+          U27_NOTIFICATIONS_APPROVED: ${{ vars.U27_NOTIFICATIONS_APPROVED }}
+          QQ_SMTP_HOST: ${{ secrets.SMTPHOST || secrets.QQ_SMTP_HOST }}
+          QQ_SMTP_PORT: ${{ secrets.SMTPPORT || secrets.QQ_SMTP_PORT }}
+          QQ_SMTP_USER: ${{ secrets.SMTPUSER || secrets.QQ_SMTP_USER }}
+          QQ_SMTP_PASSWORD: ${{ secrets.SMTPPASS || secrets.QQ_SMTP_PASSWORD }}
+          QQ_SMTP_TO: ${{ secrets.MAILTO || secrets.QQ_SMTP_TO }}
+          PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUSTOKEN || secrets.PUSHPLUS_TOKEN }}
+          WECHAT_OFFICIAL_ENABLED: ${{ vars.WECHAT_OFFICIAL_ENABLED }}
+          WECHAT_OFFICIAL_APPID: ${{ secrets.WECHAT_OFFICIAL_APPID }}
+          WECHAT_OFFICIAL_APPSECRET: ${{ secrets.WECHAT_OFFICIAL_APPSECRET }}
+          WECHAT_OFFICIAL_OPENID: ${{ secrets.WECHAT_OFFICIAL_OPENID }}
+          WECHAT_OFFICIAL_TEMPLATE_ID: ${{ secrets.WECHAT_OFFICIAL_TEMPLATE_ID }}
+        run: python3 ci/process_notifications.py --confirm-external-delivery
+
       - name: 生成只读治理观测回执
         if: always() && inputs.mode != 'test'
         continue-on-error: true
