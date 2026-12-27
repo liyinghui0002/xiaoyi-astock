@@ -61,6 +61,7 @@
 - 只有硬依赖任务等待；等待时登记下一检查时间/预约回执，并继续其他无依赖任务。不得因一个CI、平台、单元或Agent等待而让总进度停摆。
 - 单任务失败只隔离该任务；修复失败后分析根因、尝试备用路线，其他独立线继续。
 - 回执分层：静态审查、代码修改、精确HEAD CI、单元动态运行、自然schedule、生产数据真实性、生产验收不得混写。
+- 失败Run与PR复核必须按 `docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md` 第10节执行：逐Run读取Job steps/原始日志并绑定实际checkout SHA；每个PR相对当前main重新compare，基线落后时刷新后重验；Issue任务逐项回读当前PR文件，避免重复派发。
 - 同步文档时保留历史记录，不覆盖原始回执；每次更新后回读文件内容与SHA。未实际收到其他Agent accepted/started回执，不得宣称对方已接单；静态claim/Issue评论不等于Agent心跳。
 - 不因推进速度越权修改生产workflow/cron、Runner权限、Secret、外部触发器、通知或交易策略；U08私有数据保持排除。未获授权的生产调度变更先保留候选，不合并、不启用。
 
