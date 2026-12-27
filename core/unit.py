@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import fcntl
+from contextlib import nullcontext
 import json
 import traceback
 from pathlib import Path
@@ -69,10 +70,12 @@ class UnitBase:
         receipt: dict[str, Any] = {
             "unit_id": self.unit_id, "name": self.name, "run_id": run_id, "mode": self.mode,
             "started_at": started, "rule_version": self.rule_version,
-            "consumed_facts": [], "consumed_output_refs": [],
+            "consumed_facts": [],
             "facts_written": [], "facts_written_count": 0,
             "events_written": 0, "outputs_published": 0,
         }
+        if self.unit_id != "u08_position_t":
+            receipt["consumed_output_refs"] = []
         lock_file = self.dir / ".lock"
         lf = open(lock_file, "w")
         try:
@@ -93,6 +96,8 @@ class UnitBase:
                     return receipt
             consumed_facts: list[dict[str, Any]] = []
             consumed_output_refs: list[dict[str, Any]] = []
+            output_tracker = (pool.track_consumed_outputs() if self.unit_id != "u08_position_t"
+                              else nullcontext(consumed_output_refs))
             facts_written: list[dict[str, Any]] = []
             events_before = self.store.conn.execute(
                 "SELECT COUNT(*) FROM events WHERE unit_id=?", (self.unit_id,)
@@ -105,7 +110,7 @@ class UnitBase:
                 with facts.track_written() as facts_written:
                     if replay_context is not None:
                         with replay_context.activate(self.unit_id):
-                            with facts.track_consumed() as consumed_facts, pool.track_consumed_outputs() as consumed_output_refs:
+                            with facts.track_consumed() as consumed_facts, output_tracker as consumed_output_refs:
                                 result = self.analyze(ctx) or {}
                     else:
                         with facts.track_consumed() as consumed_facts, pool.track_consumed_outputs() as consumed_output_refs:
@@ -128,8 +133,9 @@ class UnitBase:
                     "finished_at": now_iso(), "status": status, "written": written,
                     "coverage": coverage, "notes": result.get("notes", {}),
                     "published_to_pool": published, "consumed_facts": consumed_facts,
-                    "consumed_output_refs": consumed_output_refs,
                 })
+                if self.unit_id != "u08_position_t":
+                    receipt["consumed_output_refs"] = consumed_output_refs
             except Exception as e:  # noqa: BLE001 —— 异常隔离：本单元失败不传播
                 frames = traceback.extract_tb(e.__traceback__)
                 error_frame = None
@@ -155,8 +161,9 @@ class UnitBase:
                                 "error": f"{type(e).__name__}: {e}",
                                 "error_type": type(e).__name__, "error_frame": error_frame,
                                 "traceback": traceback.format_exc(limit=6),
-                                "consumed_facts": consumed_facts,
-                                "consumed_output_refs": consumed_output_refs})
+                                "consumed_facts": consumed_facts})
+                if self.unit_id != "u08_position_t":
+                    receipt["consumed_output_refs"] = consumed_output_refs
             receipt["facts_written"] = facts_written
             receipt["facts_written_count"] = len(facts_written)
             receipt["outputs_published"] = 1 if receipt.get("published_to_pool") else 0
