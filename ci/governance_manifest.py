@@ -115,7 +115,7 @@ def audit_consistency(
     planned_ids: set[str] | None = None,
     schedule_targets: dict[str, list[str]] | None = None,
 ) -> list[dict[str, str]]:
-    """Return observable mismatches; warnings never block any unit."""
+    """Return registry/documentation drift; this read-only audit never controls unit execution."""
     issues: list[dict[str, str]] = []
 
     def add(code: str, severity: str, detail: str) -> None:
@@ -212,7 +212,7 @@ def audit_consistency(
     registered_numbers = {
         int(match.group(1))
         for uid in registry_ids
-        if (match := re.match(r"u(\\d+)_", uid))
+        if (match := re.match(r"u(\d+)_", uid))
     }
     stale_progress = sorted(number for number in progress_rows if number not in registered_numbers)
     if stale_progress:
@@ -225,7 +225,7 @@ def audit_consistency(
 
     number_to_ids: dict[int, list[str]] = {}
     for uid in registry_ids:
-        match = re.match(r"u(\\d+)_", uid)
+        match = re.match(r"u(\d+)_", uid)
         if match:
             number_to_ids.setdefault(int(match.group(1)), []).append(uid)
     for number, ids in sorted(number_to_ids.items()):
