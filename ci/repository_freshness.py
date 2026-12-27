@@ -107,8 +107,12 @@ def evaluate(root: Path, event: dict[str, Any], main_ref: str = "main") -> dict[
         # as proof that the older event checkout was verified.
         event_base_sha = base.get("sha")
         event_head_sha = head.get("sha")
-        if event_base_sha and event_base_sha != base_sha:
-            result["reasons"].append("target_base_advanced_since_workflow_event")
+        # GitHub PR webhook payloads can retain the base SHA from the PR's
+        # previous synchronization point even after the target branch advances.
+        # Record that mismatch for diagnostics, but judge freshness from the
+        # current remote base/head ancestry below; otherwise a refreshed PR can
+        # be falsely rejected solely because its event base SHA is historical.
+        result["event_base_sha_stale"] = bool(event_base_sha and event_base_sha != base_sha)
         if event_head_sha and event_head_sha != head_sha:
             result["reasons"].append("pull_request_head_advanced_since_workflow_event")
 
