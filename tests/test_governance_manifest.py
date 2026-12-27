@@ -63,6 +63,7 @@ class GovernanceManifestTests(unittest.TestCase):
     def test_progress_parser_supports_responsibility_domain_column(self):
         args = self.valid_inputs()
         args["progress_text"] = (
+            "## 三、4个实现单元（U01–U28）状态与逻辑责任域映射表\n"
             "| 编号 | 逻辑责任域 | unit_id | 名称 | 状态 | 备注 |\n"
             "|---|---|---|---|---|---|\n"
             "| U01 | 策略与机会发现 | u01_leader | 龙头 | 完成 | |\n"
@@ -128,6 +129,25 @@ class GovernanceManifestTests(unittest.TestCase):
         self.assertEqual(by_code["PROGRESS_UNIT_COVERAGE_GAP"]["severity"], "error")
         self.assertEqual(by_code["BLUEPRINT_UNIT_COVERAGE_GAP"]["severity"], "error")
         self.assertEqual(by_code["PLANNED_UNIT_COVERAGE_GAP"]["severity"], "error")
+
+    def test_progress_summary_heading_is_required_exactly_once(self):
+        args = self.valid_inputs()
+        args["progress_text"] = args["progress_text"].replace(
+            "## 三、4个实现单元（U01–U28）状态与逻辑责任域映射表\n", ""
+        )
+        issues = audit_consistency(**args)
+        self.assertIn(
+            "PROGRESS_UNIT_SUMMARY_MISSING_OR_DUPLICATE",
+            {item["code"] for item in issues},
+        )
+
+    def test_duplicate_progress_unit_number_is_an_error(self):
+        args = self.valid_inputs()
+        args["progress_text"] += "\n| U26 | u26_learning | 学习重复 | 完成 |"
+        issues = audit_consistency(**args)
+        issue = next(item for item in issues if item["code"] == "DUPLICATE_PROGRESS_UNIT_NUMBER")
+        self.assertEqual(issue["severity"], "error")
+        self.assertIn("U26", issue["detail"])
 
     def test_progress_summary_count_must_match_registry(self):
         args = self.valid_inputs()
