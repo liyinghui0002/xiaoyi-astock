@@ -854,8 +854,8 @@
 - **公共跨仓调用烟测**：公共Runner测试PR #91（`a-share-cloud-runner-test`）Run `52182803200` / Job `161364005771` SUCCESS；Reusable Workflow从xiaoyi公开main `62b09296...`被外部公共仓实际加载并执行，7个步骤全部完成；PR事件`base_behind_main=0`、`head_behind_base=0`、`reasons=[]`、`status=pass`。库存审计检查55个PR、53个陈旧。PR #91仅为诊断，已关闭未合并；未使用私有源码、Deploy Key或Secret。
 - **中央私仓调用故障**：中央PR #181已合入`ai-cloud-workstation` main `f6fe69e59fc28d9b8b0fe7ddce13f3acd38ed2ca`。中央PR事件Run `52182352221` / Job `161362560966`与main push Run `52182449643` / Job `161362876780`仍为PRE_RUNNER失败（steps空、日志BlobNotFound）；同轮`node-tests`/`active-task-index`亦无steps/log archive，Cloudflare Worker Builds另有失败。公共调用烟测已排除Reusable Workflow本身的通用跨仓调用故障；中央私仓执行环境/额度/仓库策略仍为ROOT_CAUSE_UNKNOWN，不能擅自认定为额度问题，也未改权限或账单设置。
 - **合并后主线库存**：PR #228合并触发main push Run `52183545132` / Job `161366404535` SUCCESS；该Run在旧PR #213/#222关闭前检查25个开放PR、25个陈旧。随后PR #213/#222因已被PR #228取代而关闭，分支未删除。当前开放PR清单需按下一次远端读取为准。
-- **后续陈旧候选**：PR #227（pin reusable freshness checker to exact commit）HEAD `a70c8729777ce5ba13ca6e6d4865d6af5db49462`，相对当前main `9ad73af...`为2 ahead / 5 behind；旧HEAD测试不作为当前合并依据，仍保持Open，避免重复开发，待其owner刷新。
-- **GitHub Contents写回文档**：旧PR #226基于main `62b092...`，现为2 ahead / 18 behind；其两份独有文档已选择性移植到当前main上的新文档候选PR #229（候选HEAD/CI以PR实时回读为准），旧PR #226待替代PR验收后关闭。
+- **后续陈旧候选**：PR #227（pin reusable freshness checker to exact commit）当前HEAD `5ba09bbd6dd05c8fc92c93334bd1b2bde0010d19`、base仍为`4e3641b...`，相对main `75074e62...`为5 ahead / 3 behind；PR #231已将事件base SHA误判修复合入main，但PR #227必须在最新main上重新验证，旧失败/旧绿灯均不能作为当前合并依据。
+- **GitHub Contents写回文档**：旧PR #226基于main `62b092...`，相对main `75074e...`已为2 ahead / 19 behind；其两份独有文档已选择性移植到当前main上的新候选分支`docs/current-main-and-contents-write-receipts-20261228-r3`（拟PR #232）。旧PR #229分支HEAD `78819e1...`在PR #231合入后落后1，旧检查不沿用；PR #226/#229待新候选验收后关闭。
 - **定时Hook边界**：每小时UTC第17分钟schedule已合入；截至本条，首个自然schedule tick尚未取得回执。手动/PR/main push事件已分别验证，不能用这些回执替代schedule自然触发。
 - **结论**：公共调用已验证；私仓调用仍是环境级未定位故障。主线库存只读报告、不自动rebase/merge/push/删除分支；旧HEAD绿灯不跨主线推进沿用。
 
@@ -863,10 +863,10 @@
 ## E-161｜PR事件携带历史base SHA导致新鲜分支被误判陈旧（2026-12-28）
 
 - **主指纹**：`stale_event_base_sha_false_rejection`；关联：`stale_evidence_sha_mismatch`、`event_payload_staleness`。
-- **现象**：PR #227分支已合并当前main，实时Git图为5 ahead / 0 behind；但freshness Run `52183873023` / Job `161367468635`仍失败。
-- **直接证据**：日志显示当前main/base为`9ad73afef4bf9ee7986c77a8283b34188ada2205`，当前head为`5ba09bbd6dd05c8fc92c93334bd1b2bde0010d19`，`base_behind_main=0`、`head_behind_base=0`；事件字段`base_sha_from_event`却为旧值`4e3641b4825796761e6513c4052878a7e1d4f1f8`，旧代码将其差异直接加入失败原因`target_base_advanced_since_workflow_event`。
+- **现象**：PR #227分支已包含当时当前main，实时Git图为5 ahead / 0 behind；但freshness Run `52183873023` / Job `161367468635`仍失败。
+- **直接证据**：日志显示当时当前main/base为`9ad73afef4bf9ee7986c77a8283b34188ada2205`，当前head为`5ba09bbd6dd05c8fc92c93334bd1b2bde0010d19`，`base_behind_main=0`、`head_behind_base=0`；事件字段`base_sha_from_event`却为旧值`4e3641b4825796761e6513c4052878a7e1d4f1f8`，旧代码将其差异直接加入失败原因`target_base_advanced_since_workflow_event`。
 - **根因**：把PR webhook payload中的base SHA快照当作当前base ref。目标分支推进后，事件payload可保留历史base SHA；当前远端base/head和祖先关系才是判断PR当前新鲜度的权威证据。旧实现把“事件字段陈旧”误判成“PR分支陈旧”。
-- **修复候选**：PR #231仅修改`ci/repository_freshness.py`与`tests/test_repository_freshness.py`；当前远端refs/ancestry决定pass/fail，事件base SHA差异保留为`event_base_sha_stale`诊断字段，不再单独判fail；head事件SHA变化仍fail，当前head未包含当前base仍fail。
+- **修复**：PR #231已合并，main `75074e62b3e78451544595e0ec05c8abed4a1e5e`。仅修改`ci/repository_freshness.py`与`tests/test_repository_freshness.py`；当前远端refs/ancestry决定pass/fail，事件base SHA差异保留为`event_base_sha_stale`诊断字段，不再单独判fail；head事件SHA变化仍fail，当前head未包含当前base仍fail。
 - **正反回归**：旧event base SHA但当前head已包含当前base→PASS；旧event base SHA且当前head未包含当前base→FAIL；原head在workflow event后推进的负例继续保留。
-- **验证**：PR #231 HEAD `7df530d532b1f353ede93b302cd983e6a4d97008`；freshness Run `52184156039` / Job `161368383225` SUCCESS，日志确认base_behind_main=0、head_behind_base=0、reasons=[]、status=pass；全量测试Run `52184156066` / Job `161368383175` SUCCESS，621 tests / OK，manifest 29 units / 0 errors / 1 warning，artifact `18005089326`。
-- **状态**：根因已确认、修复候选CI通过，但PR #231尚未合并；在进入main并重新验收PR #227前，不标记生产修复完成。
+- **验证**：PR #231 HEAD `7df530d532b1f353ede93b302cd983e6a4d97008`；freshness Run `52184156039` / Job `161368383225` SUCCESS，base_behind_main=0、head_behind_base=0、reasons=[]、status=pass；全量测试Run `52184156066` / Job `161368383175` SUCCESS，621 tests / OK，manifest 29 units / 0 errors / 1 warning，artifact `18005089326`；已合并并回读main。
+- **剩余事项**：PR #227仍是独立的exact-checker-pinning候选，当前HEAD `5ba09bbd6dd05c8fc92c93334bd1b2bde0010d19`相对最新main `75074e...`为5 ahead / 3 behind；需在最新main上重建/重验后再判断，不复用旧HEAD测试。E-161修复已进入main，不等于PR #227已验收。
