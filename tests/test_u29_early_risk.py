@@ -102,6 +102,7 @@ class U29EarlyRiskTests(unittest.TestCase):
         self.assertEqual(len(result["events"]), 18)
         self.assertTrue(all(item["system_discovered_at"] == "UNKNOWN" for item in result["events"]))
         self.assertTrue(all(item["system_consumed_at"] == "UNKNOWN" for item in result["events"]))
+        self.assertTrue(all(item["collected_at"] == "UNKNOWN" for item in result["events"]))
 
     def test_malformed_items_are_ignored_without_fabricating_symbols(self):
         records = {

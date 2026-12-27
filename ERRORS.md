@@ -777,3 +777,26 @@
 - **修复**：用户 13:45 轮重发完整 PAT 后，同轮一次性完成 push → PR #184 → CI 回执 → squash 合并 → PROGRESS 同步（Run `52064659498` / main 首跑 `52064803126`，远端 main 回读一致）。降级路径已实证：`git format-patch` 导出 + 匿名只读监控。
 - **防复发**：写回任务在凭证完整可见的当轮一次性完成，不留跨轮 push 尾巴；断点续作发现凭证仅剩脱敏形式时，直接走 patch 导出或重新索取，不做拼接猜测、不从掩码猜值、不回显凭证。
 - **验证状态**：恢复后写回已验证（PR #184 squash `39ee4408`、PROGRESS 同步 `0c38b07e`、CI 双回执 SUCCESS）。流程性规则暂无代码回归测试（regression_test=pending，候选补测：凭证占位串检测 helper）。
+
+
+## E-158｜U15周末global_collect迟到补跑且EIA两路feed失败（ERR-2026-12-28-U15-EIA-FEED-PARTIAL-001）
+
+- **类型**：全球资讯来源局部抓取失败/回执质量部分完成；不是整个U15单元停机。
+- **复发键**：`U15_EIA_FEED_FETCH_FAILURE`。
+- **精确证据**：scheduled-run `52052363091` / Job `160946183639`，workflow head `68e1c2c2ff9ea29479423102959e5150b0da447b`；runtime-data回执 `data/logs/ci_global_collect_20261227_114448_564866_52052363091.json`；U15 output `data/shared_pool/outputs/u15_global_review/latest.json`，published_at `2026-12-27 11:44:51`、data_date `2026-12-27`、run_id `u15_global_review-20261227114448-4a4781`。
+- **来源状态**：Federal Reserve press 8条OK；Federal Reserve monetary 8条OK；ECB press 8条OK；ECB operations 0条/empty；EIA Today in Energy failed/FetchError；EIA press failed/FetchError。最终global_news 24条，offhours_context为空。该回执为迟到补跑且partial，不是完整成功。
+- **根因状态**：UNKNOWN。当前U15 feed_status仅记录`feed_error_type=FetchError`，没有保存足以区分DNS/TLS/HTTP/timeout的安全分类；不得猜测是EIA永久不可用、网络封锁或API变更。
+- **当前保护**：来源级失败隔离有效，其他Fed/ECB来源仍产出；不得因EIA单源失败把整个U15标停机，也不得把24条部分数据标成全量完成。
+- **后续修复**：为feed adapter增加不含凭据/完整请求头/响应正文的安全错误分类（HTTP状态、timeout、DNS、TLS、connection、parse/empty），保留source_id/run_id/attempt/时间；对EIA端点执行只读连通性与响应格式检查；只有验证端点/网络根因后才选择修复或替代来源。不得删掉EIA源或以非官方来源冒充官方。
+- **状态**：PARTIAL / ROOT_CAUSE_UNKNOWN / NEXT_NATURAL_RUN_RECHECK；截至本轮检查，最新观察到的scheduled global_collect仍是Run 52052363091，未发现更新的自然global_collect回执。此项需在下一自然调度后只读复核。
+
+
+## E-159｜公开Runner通知烟测因无通道Secret而未发送（ERR-2026-12-28-NOTIFICATION-SMOKE-PUBLIC-RUNNER-SECRET-SCOPE-001）
+
+- **类型**：验证环境/凭据作用域不匹配；不是PushPlus/SMTP服务商拒绝。
+- **复发键**：`PUBLIC_RUNNER_NOTIFICATION_SECRET_SCOPE_MISMATCH`。
+- **精确证据**：`a-share-cloud-runner-test` Run `52118107353` / Job `161156358415`，workflow `notification-channel-smoke-test`，branch `notification-smoke-once-20261227`，source HEAD `7e6ce779ab347d62bd2b636748495b8446c1c434`。checkout和依赖安装成功；发送步骤环境中的PUSHPLUS_ACCESS_KEY/PUSHPLUS_TOKEN/PUSHPLUSTOKEN、SMTPHOST/SMTPPORT/SMTPUSER/SMTPPASS、MAILTO、SMTP_HOST/SMTP_PORT/SMTP_USER/SMTP_PASSWORD、REPORT_TO/REPORT_FROM均为空；输出`channels=none`、`accepted=False`、`detail=no_notification_channel_configured`。
+- **根因**：烟测在公开验证仓的Runner环境执行，而该环境没有配置私有通知通道凭据。失败发生在调用发送bundle后因没有可用通道返回；没有证据显示PushPlus或SMTP服务商拒绝，也没有真实消息发出。
+- **纠正**：禁止把私有通知Secret复制到公开Runner。真实通道烟测必须在原私有仓具备Secret的可信执行环境中进行；若该环境无Runner额度/不可分配，则状态为`BLOCKED_ENVIRONMENT`，不能用公开Runner的`channels=none`推断通道不可用，也不能标记真实送达。
+- **安全边界**：本Run没有外发通知；不读取/输出Secret值；不改生产Secret、权限、通知开关或调度。
+- **状态**：BLOCKED_ENVIRONMENT / NO_PROVIDER_REQUEST / NO_DEVICE_DELIVERY_VERIFICATION。历史PushPlus/SMTP accepted回执仍是历史服务端回执，不等于本轮真实送达。
