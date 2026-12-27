@@ -1,6 +1,7 @@
 name: Pull request branch freshness
 
 on:
+  workflow_call:
   pull_request:
     types: [opened, synchronize, reopened, edited]
   push:
@@ -24,16 +25,27 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - name: Fetch canonical checker for cross-repository callers
+        if: github.repository != 'liyinghui0002/xiaoyi-astock'
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/liyinghui0002/xiaoyi-astock.git "$RUNNER_TEMP/xiaoyi-freshness-tool"
+          git -C "$RUNNER_TEMP/xiaoyi-freshness-tool" sparse-checkout set ci/repository_freshness.py
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: Verify the triggering PR base and head
         if: github.event_name == 'pull_request'
-        run: python ci/repository_freshness.py --root . --event-path "$GITHUB_EVENT_PATH"
+        run: |
+          checker=ci/repository_freshness.py
+          if [ ! -f "$checker" ]; then checker="$RUNNER_TEMP/xiaoyi-freshness-tool/ci/repository_freshness.py"; fi
+          python "$checker" --root . --event-path "$GITHUB_EVENT_PATH"
       - name: List every open PR for inventory audit (main push and scheduled sweep)
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" --jq '.[]' > "$RUNNER_TEMP/open-prs.jsonl"
       - name: Audit open PRs against the current main
-        run: python ci/repository_freshness.py --root . --open-prs-jsonl "$RUNNER_TEMP/open-prs.jsonl"
+        run: |
+          checker=ci/repository_freshness.py
+          if [ ! -f "$checker" ]; then checker="$RUNNER_TEMP/xiaoyi-freshness-tool/ci/repository_freshness.py"; fi
+          python "$checker" --root . --open-prs-jsonl "$RUNNER_TEMP/open-prs.jsonl"
