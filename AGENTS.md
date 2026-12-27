@@ -143,6 +143,15 @@
 - “全量”审计必须记录来源列表、时间范围/时区、结果数量和分页耗尽证据；只读重点Run时称“重点Run复核”。
 - 共享文件写入前回读Blob SHA；同一共享文件单写者，冲突时重读并合并，不覆盖其他窗口提交。
 
+## RUNTIME_DATA_PUBLIC_TEXT_BOUNDARY_001｜公开runtime-data中的外部文本与AI研究数据
+
+- 小艺主仓与runtime-data分支均为公开仓库；任何进入runtime-data的文件都按公开发布处理，不得称为私有存储。
+- 外部AI/协作者提交的raw_opinion、自由文本、任意嵌套selection_output/market_context/result_linkage，不得仅凭字段名黑名单或调用方传入authenticated_ai_id就写入公开runtime-data。
+- authenticated_ai_id只是可信适配层提供的身份声明，不是远程认证。只有真实认证入口、来源授权、字段级schema、文本DLP/拒绝策略、大小限制、U08别名/凭证/私有数据拒绝和隔离测试全部验证后，才可开放外部写入。
+- 公开持久化只允许经过审查的结构化白名单字段；原始自由文本默认不持久化到公开分支。若无经验证的私有持久化路径，保留为本地隔离研究/不接入生产，不得为追求跨workflow持久化而放宽安全边界。
+- 不得将AI输出转成用户买卖建议、交易指令或对其他单元的投票/覆盖；U08持仓、私有SQLite和凭证字段始终排除。
+- 该规则必须由小艺全模式preflight检查标记，并由测试覆盖缺失规则时失败；规则文档存在不代表外部AI入口已实现或获准启用。
+
 ## XIAOYI_FULL_MODE_PREFLIGHT_001｜实际可调用启动门
 
 - 有仓库checkout和Python环境时，每次小艺项目启动/续接/行动前先运行：`python ci/xiaoyi_full_mode_preflight.py --root .`。
