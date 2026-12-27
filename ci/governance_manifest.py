@@ -187,7 +187,7 @@ def audit_consistency(
         registry_numbers = [
             int(match.group(1))
             for uid in registry_ids
-            if (match := re.match(r"u(\d+)_, uid))
+            if (match := re.match(r"u(\d+)_", uid))
         ]
         actual_last_number = max(registry_numbers, default=0)
         if documented_count != len(registry_ids) or documented_last_number != actual_last_number:
