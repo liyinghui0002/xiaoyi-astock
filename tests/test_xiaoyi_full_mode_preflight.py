@@ -278,6 +278,42 @@ class XiaoyiFullModePreflightTests(unittest.TestCase):
                         )
                     )
 
+
+    def test_fails_when_unit_registry_sync_rule_is_missing(self):
+        required_by_file = {
+            "AGENTS.md": ("UNIT_REGISTRY_SINGLE_SOURCE_SYNC_001",),
+            "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md": (
+                "UNIT_REGISTRY_SINGLE_SOURCE_SYNC_001",
+                "新增单元的登记和文档覆盖错误必须在PR CI中失败",
+            ),
+        }
+        for relative, required in required_by_file.items():
+            for marker in required:
+                with self.subTest(relative=relative, marker=marker):
+                    with tempfile.TemporaryDirectory() as tmp:
+                        root = Path(tmp)
+                        self._write_fixture(root)
+                        path = root / relative
+                        path.write_text(
+                            path.read_text(encoding="utf-8").replace(marker, ""),
+                            encoding="utf-8",
+                        )
+                        result = preflight.evaluate(root)
+                    self.assertEqual(result["status"], "fail")
+                    self.assertTrue(
+                        any(item["marker"] == marker and item["file"] == relative
+                            for item in result["missing_rule_markers"])
+                    )
+
+    def test_fails_when_unit_registry_sync_learning_archive_is_missing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write_fixture(root)
+            (root / "docs/self_learning/2026-12-28-unit-registry-sync.md").unlink()
+            result = preflight.evaluate(root)
+        self.assertEqual(result["status"], "fail")
+        self.assertIn("docs/self_learning/2026-12-28-unit-registry-sync.md", result["missing_files"])
+
     def test_fails_when_liveness_learning_archive_is_missing(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
