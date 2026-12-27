@@ -125,3 +125,22 @@
 - 未执行：未修改任何业务代码/测试代码/生产workflow；未合并PR；未修改cron、Secret、Runner权限、策略阈值、通知或U08；未全量遍历195条Actions Run；未读取新的runtime-data快照；未验证真实生产运行。
 - 下次检查点：PR #169 Review后回读main；#164/#166/#167各自刷新到当前main后，对新HEAD重跑完整相关CI；下一次自然schedule检查global_collect与业务组回执。
 
+
+
+## 8. 主线再次推进后的最新状态校准（2026-12-27 09:59 +08）
+
+本节覆盖并替代前文以 `0f9da6ea39b252ec0fca95bf5d5c8eed6d86e893` 为“当前main”的状态判断。再次读取GitHub后，确认PR #168已合入，当前main已推进至 `5e7c518b9464ca661b50f5e9b52fa166c8d74299`。前文0f9da6ea仅保留为历史复核基线。
+
+| PR | HEAD | 相对当前main ahead / behind | 最新处理判断 |
+|---|---|---:|---|
+| #164 | `e28441f200305ade6b0c71d183f3d8a2340bea47` | 4 / 8 | 已有选择性替代分支#171；旧PR不再直接推进/合并，待#171刷新验证后再标记superseded。 |
+| #166 | `5a1d4758f590151fb0625dc53dc3f45b78579432` | 5 / 2 | 当前断言精确、旧HEAD 498 tests通过；仍需刷新到5e7c并对新HEAD重验。 |
+| #167 | `953f373633729ea9b42d203c539a4c8f5b27c788` | 9 / 2 | 旧HEAD双workflow 506 tests通过；仍需刷新到5e7c并对新HEAD重验。 |
+| #171 | `27c2a24f7ae4da4f872a08e1ee43e157edea2c30` | 1 / 1 | 从0f9da选择性移植#164的U01/U02/U04功能；Run `52040013133` / Job `160906291647` SUCCESS，504 tests / OK；仍落后当前main 1个提交，需刷新重验。 |
+| #169 | `689ab7e538f74f819ab774711eba495255fd051a` | 3 / 1 | 纯文档PR；无PR workflow run。当前文档已补入最新状态，但分支仍落后main 1个提交，Review/合并前需同步基线。 |
+
+- PR #168已合入main，历史指纹map 48/48覆盖和validator进入main；该能力不再作为未合并候选。
+- #171是#164的选择性clean-main替代，不是#164已合并；#171当前只证明旧HEAD的504项测试通过，不证明5e7c基线下验证通过。
+- #166/#167与#171均不得使用旧HEAD绿色回执冒充当前main基线验收；需在新HEAD重新跑相关CI。
+- runtime-data本轮未重新读取；4cd9959a仍只是原诊断快照，生产自然运行仍UNKNOWN/待回执。
+- 本次状态更新没有合并PR、没有修改代码或生产配置。
