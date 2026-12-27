@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -65,10 +66,11 @@ def evaluate(root: Path) -> dict[str, Any]:
             if marker not in content:
                 missing_markers.append({"file": relative_path, "marker": marker})
 
-    head_sha = _git(root, "rev-parse", "HEAD")
-    branch = _git(root, "branch", "--show-current")
+    checkout_sha = _git(root, "rev-parse", "HEAD")
+    branch = _git(root, "branch", "--show-current") or None
+    expected_pr_head_sha = os.environ.get("XIAOYI_EXPECTED_PR_HEAD_SHA") or None
     dirty_text = _git(root, "status", "--porcelain")
-    git_available = head_sha is not None
+    git_available = checkout_sha is not None
     dirty_paths = dirty_text.splitlines() if dirty_text is not None else None
 
     passed = not missing_files and not missing_markers
@@ -82,7 +84,8 @@ def evaluate(root: Path) -> dict[str, Any]:
         "git": {
             "available": git_available,
             "branch": branch,
-            "head_sha": head_sha,
+            "checkout_sha": checkout_sha,
+            "expected_pr_head_sha": expected_pr_head_sha,
             "dirty_paths": dirty_paths,
         },
         "checks": {
