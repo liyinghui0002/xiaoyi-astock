@@ -1,3 +1,17 @@
+## 2026-12-27｜台账对称性回读核对（远端 API 实时状态为准；当前状态入口）
+
+- **核对基准**：main HEAD `22b6a63`；远端 PR 共 173：已合并 49、Open 45、关闭未合并 79。本段为远端回读的当前状态入口；下方历史流水保留当时记录，不再逐条回改。
+- **状态更正（远端已 closed 未合并，旧快照仍标 Open）**：
+  - #60 U28 只读 SQLite 审计：closed 未合并（分支末 HEAD `317ac0b28d`）。审计结论 ready_for_t1=false：baseline_ready_count=0、broad_path_status=warming_up、receipt run_id=UNKNOWN、实际 17:17 超出 10:25–10:45、watchdog 三窗口缺失；继续等待下一交易日自然回执，不凭绿色 workflow 判 T1 就绪。
+  - #126 全模式启动自检文档：closed 未合并（HEAD `e063586645`）；等价启动自检规则已由 #176 / #179 合入 main，`ci/xiaoyi_full_mode_preflight.py` 已接入可调用入口。
+  - #164 U01/U02/U04 证据缺失回退：closed 未合并（HEAD `e28441f200`）；该功能已由 #173 合入 main（merge `2084dea6`），旧 PR 不再作为状态依据。
+- **补登主账：15 个此前未纳入 PROGRESS 的 Open PR**（早期堆叠/重复候选为主，待逐条判定被 main 替代或保留为真实缺口；当前不影响 main 运行）：
+  - 数据源健康度留痕重复候选：#18 `6dccce0da1`、#19 `0b9d052f43`、#20 `752ceeb9d1`、#21 `d7067959f6`、#22 `01a99dd9fd`、#23 `6f29e3bfad`。
+  - 治理/生命周期隔离/跨 AI 交接草稿：#24 `1f0162f8ba`、#25 `08ccb03ecb`、#26 `5086345ac3`、#27 `a78cd875f0`、#28 `a955163409`、#30 `0a91d2ba35`、#31 `3da7ff0232`（Draft）。
+  - 研究/规则候选：#32 `b982d418f7`（二六三消息催化与资金态度复盘案例）、#34 `aab092ad0b`（U06 妖股叙事与资金承接闭环规则）。
+- **未在本段处理**：注册表 UNITS 与 PLANNED 的 9 对单元 id 错位属代码/注册表改动，另行列项，不在本次台账文字同步内；跨仓接口对接（ai-cloud-workstation、cloudops-control）代码层尚未落地，仅文档约定。
+- **边界**：本次仅回读远端状态并同步台账文字；未改代码、workflow、cron、Secret、Runner 权限、策略阈值、真实通知或 U08 私有数据。
+
 ## 2026-12-27｜U14全市场数据源探针实证补充（研究隔离，不接生产）
 
 - **Qlib归档**：Run `52011819502` / Job `160815734655` SUCCESS；883,089,271-byte归档SHA正确，71,487/71,487文件manifest逐项校验通过。证券主表5,557唯一代码、333条退市标记；64只不在all.txt（退市年份1999–2009）；all.txt中3只缺日线（000787.SZ、000805.SZ、600003.SH），daily close无all.txt外代码。四只目标股票与QTrade样本匹配。当前PR #145脚本Blob `3000c4217f31245f9d3b74d96a0b9ecde30d38d1`与该Run受测脚本一致；刷新到当前main后的HEAD无新Run。
