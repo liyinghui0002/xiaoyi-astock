@@ -1,8 +1,10 @@
+import json
 import unittest
-
+from pathlib import Path
 from unittest.mock import patch
 
 from units.u29_early_risk import U29EarlyRisk, build_observations
+from units.u29_lifecycle import validate_lifecycle_event, validate_lifecycle_events
 from units.u26_learning import RESEARCH_UNITS
 
 
@@ -71,6 +73,36 @@ class U29EarlyRiskTests(unittest.TestCase):
 
     def test_u29_is_registered_as_a_research_source_for_u26(self):
         self.assertIn("u29_early_risk", RESEARCH_UNITS)
+
+    def test_lifecycle_schema_helper_is_part_of_u29_research_surface(self):
+        value = {
+            "case_id": "002822:2026-01-22:partial",
+            "symbol": "002822",
+            "event_type": "risk_warning_partially_removed",
+            "event_date": "2026-01-22",
+            "first_public_at": "2026-01-21T16:00:00+08:00",
+            "collected_at": "2026-12-27T15:00:00+08:00",
+            "warning_scope": "delisting",
+            "decision_state": "partially_removed",
+            "source_url": "https://static.cninfo.com.cn/finalpage/2026-01-21/1224942620.PDF",
+            "source_type": "issuer_announcement",
+            "evidence_grade": "official_company",
+        }
+        normalized = validate_lifecycle_event(value)
+        self.assertEqual(normalized["symbol"], "002822")
+        self.assertEqual(normalized["decision_state"], "partially_removed")
+
+    def test_official_casebook_event_dataset_passes_schema(self):
+        path = Path(__file__).resolve().parents[1] / "data" / "research" / "u29_st_lifecycle_events.json"
+        dataset = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(dataset["status"], "research_only_not_pit_complete")
+        self.assertEqual(dataset["collected_date"], "2026-12-27")
+        result = validate_lifecycle_events(dataset["events"])
+        self.assertEqual(result["status"], "valid", result["errors"])
+        self.assertEqual(len(result["events"]), 18)
+        self.assertTrue(all(item["system_discovered_at"] == "UNKNOWN" for item in result["events"]))
+        self.assertTrue(all(item["system_consumed_at"] == "UNKNOWN" for item in result["events"]))
+        self.assertTrue(all(item["collected_at"] == "UNKNOWN" for item in result["events"]))
 
     def test_malformed_items_are_ignored_without_fabricating_symbols(self):
         records = {

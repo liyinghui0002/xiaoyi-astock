@@ -5,7 +5,7 @@
 from __future__ import annotations
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
-from core import facts, sources
+from core import facts, pool, sources
 from core.features import limit_pct
 from core.unit import UnitBase
 
@@ -471,6 +471,63 @@ def _dedupe_items(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return sorted(by_symbol.values(), key=lambda x: float(x.get("score") or 0), reverse=True)
 
 
+def _u29_context_by_symbol(record: dict[str, Any] | None, reference_date: str) -> dict[str, str]:
+    """Build read-only context from U29's public watch/pending output; never a U28 gate."""
+    if not isinstance(record, dict):
+        return {}
+    payload = record.get("payload") or {}
+    if not isinstance(payload, dict):
+        return {}
+    record_date = record.get("data_date")
+    freshness = (
+        "same_day" if isinstance(record_date, str) and record_date == reference_date
+        else "stale" if isinstance(record_date, str) and record_date
+        else "unknown"
+    )
+    contexts: dict[str, str] = {}
+    for box in ("watch", "pending"):
+        for item in payload.get(box) or []:
+            if not isinstance(item, dict):
+                continue
+            symbol = str(item.get("symbol") or "").strip()
+            if not symbol:
+                continue
+            reason = str(item.get("reason") or "U29公开风险线索，详情待核验").strip()
+            note = f"U29_{box}(data_date={record_date or 'UNKNOWN'},freshness={freshness}): {reason[:240]}"
+            previous = contexts.get(symbol)
+            contexts[symbol] = f"{previous}；{note}" if previous else note
+    return contexts
+
+
+def _attach_u29_context(items: list[dict[str, Any]], contexts: dict[str, str]) -> int:
+    """Annotate matching U28 items only; scores, boxes and eligibility stay untouched."""
+    matched = 0
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        note = contexts.get(str(item.get("symbol") or "").strip())
+        if not note:
+            continue
+        evidence = item.get("evidence")
+        evidence = dict(evidence) if isinstance(evidence, dict) else {}
+        existing = str(evidence.get("catalyst") or "").strip()
+        evidence["catalyst"] = (existing + "；" + note).strip("；")[:500]
+        item["evidence"] = evidence
+        source_ids = item.get("source_ids")
+        source_ids = list(source_ids) if isinstance(source_ids, list) else []
+        if "u29_early_risk" not in source_ids:
+            source_ids.append("u29_early_risk")
+        item["source_ids"] = source_ids
+        risks = item.get("risks")
+        risks = list(risks) if isinstance(risks, list) else []
+        annotation = "U29风险线索仅作为只读背景；不改变U28分数、箱体晋级或扫描范围"
+        if annotation not in risks:
+            risks.append(annotation)
+        item["risks"] = risks
+        matched += 1
+    return matched
+
+
 class U28PreLayout(UnitBase):
     unit_id = "u28_pre_layout"
     name = "低位反复异动与资金预布局观察"
@@ -701,6 +758,18 @@ class U28PreLayout(UnitBase):
                 },
             }
             recommend.append(recommended)
+
+        # U29 is an optional read-only evidence consumer for U28.
+        # Missing/stale U29 output never blocks or changes U28's own signal decisions.
+        try:
+            u29_record = pool.read_output("u29_early_risk", mode=self.mode)
+        except Exception:
+            u29_record = None
+        u29_contexts = _u29_context_by_symbol(u29_record, str(fact.get("data_date") or ""))
+        u29_context_matched = 0
+        for items in (watch, candidate, recommend, broad.get("active_watchlist", [])):
+            u29_context_matched += _attach_u29_context(items, u29_contexts)
+
         coverage = {
             "fact_date": fact["data_date"], "universe_eligible": len(rows),
             "sampled": len(sampled), "max_scan": int(p["max_scan"]),
@@ -723,6 +792,9 @@ class U28PreLayout(UnitBase):
             "broad_kline_fail": broad_kline_fail,
             "watch_box_count": len(watch), "candidate_box_count": len(candidate),
             "recommend_box_count": len(recommend), "recommend_min": recommend_min,
+            "u29_context_available": bool(u29_record),
+            "u29_context_data_date": (u29_record or {}).get("data_date", "UNKNOWN") if isinstance(u29_record, dict) else "UNKNOWN",
+            "u29_context_matched_items": u29_context_matched,
             "broad_error": broad.get("error"),
         }
         if broad_store is not None and getattr(broad_store, "conn", None):
