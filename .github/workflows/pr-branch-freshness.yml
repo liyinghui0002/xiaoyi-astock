@@ -29,7 +29,7 @@ jobs:
         if: github.repository != 'liyinghui0002/xiaoyi-astock'
         run: |
           git clone --depth 1 --filter=blob:none --sparse https://github.com/liyinghui0002/xiaoyi-astock.git "$RUNNER_TEMP/xiaoyi-freshness-tool"
-          git -C "$RUNNER_TEMP/xiaoyi-freshness-tool" sparse-checkout set ci/repository_freshness.py
+          git -C "$RUNNER_TEMP/xiaoyi-freshness-tool" sparse-checkout set ci
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
