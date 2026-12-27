@@ -125,3 +125,41 @@
 - 本轮使用的 GitHub PAT 曾在聊天中明文出现，**未写入任何仓库文件、日志或提交**。
 - 建议尽快在 GitHub 设置中**撤销并轮换**该令牌；后续仅通过受保护位置读取，不回显、不落盘。
 - 按 E1–E5 分级：已暴露凭证应视为已失效并轮换，不在仓库或聊天中再次引用。
+
+
+---
+
+## 7. 独立原始日志与当前PR基线复核补充（2026-12-27 09:59 +08）
+
+本节由后续独立复核追加，优先用于纠正本报告中与当前文件/原始Job日志不一致的表述。
+
+### 7.1 Run根因纠正
+
+- Run `52023601037` / Job `160853387740` 实际checkout `24ed8d55eb4daf684818823914f8f654d7fe1cf0`：扫描器返回added=16；SZSE连接重置；后续在 `git add data/calendar/announcement_watch.json` 因忽略目录失败。
+- Run `51997485455` / Job `160769629702` 实际checkout `d810583ee42e29bfe7bc24710670941704ff9e7a`：扫描步骤直接 `ModuleNotFoundError: No module named 'core'`；持久化步骤skipped。
+- 因此原§3.2将两次Run统一描述为相同的双重缺陷不准确。前者为外源部分失败+持久化错误，后者为脚本导入路径错误，必须分开分类与回归。
+
+### 7.2 #166断言状态纠正
+
+当前PR #166 HEAD `5a1d4758f590151fb0625dc53dc3f45b78579432` 的 `tests/test_calendar_watch.py` 已提取整行 `git add -f ` 命令并与唯一白名单命令列表精确比较，不再是原诊断提到的宽子串断言。精确HEAD Run `52036296067` SUCCESS，498 tests / OK。Issue #170中“修复过宽断言”的子项应标记为已实现/已验证；PR基线刷新、Review及自然schedule验证仍未完成。
+
+### 7.3 PR相对当前main的基线漂移
+
+以main `0f9da6ea39b252ec0fca95bf5d5c8eed6d86e893`重新compare：
+
+| PR | HEAD | ahead / behind | 后续要求 |
+|---|---|---:|---|
+| #164 | `e28441f200305ade6b0c71d183f3d8a2340bea47` | 4 / 7，diverged | 先刷新基线，再对新HEAD重跑完整相关CI。 |
+| #166 | `5a1d4758f590151fb0625dc53dc3f45b78579432` | 5 / 1，diverged | 当前测试已精确；刷新基线后仍需重验。 |
+| #167 | `953f373633729ea9b42d203c539a4c8f5b27c788` | 9 / 1，diverged | 两个旧HEAD CI成功不替代刷新后新HEAD CI。 |
+| #169 | `3050ee651c9e5e11f060d0e6dd9c0678280bcd1d` | 1 / 0 | 文档PR与当前main同基线。 |
+
+上述PR均未合并；本轮不合并任何PR。旧HEAD测试回执只保留为历史证据。
+
+### 7.4 部署文档cron字段过期
+
+main的 `.github/workflows/scheduled-run.yml` 与 `ci/schedule_registry.py` 当前使用 `7,27,47 * * * 1-5`，但 `docs/deployment.md` 仍写 `7 * * * 1-5`。这是文档漂移，后续应以独立文档任务修正；本轮未修改生产cron或部署配置。
+
+### 7.5 本轮审计边界
+
+本轮直接复核了上述两个Run的Job steps和原始日志、PR #164/#166/#167/#169的当前HEAD与compare、Issue #170及相关权威文件；没有本轮全量重新分页195条Actions Run，也没有读取新的runtime-data快照。195/27统计沿用原诊断，未冒充本轮独立全量验证。更完整的助手执行偏差与防复发规则见 `docs/self_learning/2026-12-27-assistant-execution-gap-and-prevention.md`。
