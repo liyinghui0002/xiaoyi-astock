@@ -2,7 +2,7 @@
 
 > 规则状态：main已纳入指纹字典、machine-readable map与CI完整性校验；当前main含54 entries / 54 unique IDs / 72个E标题块，PR #233候选新增E-162后将扩展为55/55/73。候选分支基于main `b9acf2e0a81e4bff500f0f90ae56dc6bcc1d640d`；合并后仍需刷新source_ref/source_head_sha与Blob绑定。此文件定义错误分类与回归要求；它本身不是自动采集器或运行时业务门禁。
 > 适用范围：xiaoyi-astock 的 ERRORS.md、自学习复盘、云仓 outcomes ledger 和周报候选。
-> 当前主线快照（PR #233候选更新前）：xiaoyi-astock/main `b9acf2e0a81e4bff500f0f90ae56dc6bcc1d640d`；ERRORS.md Blob `0603f05aa79bb86d2acd2fe41939c08b560a36d2`；machine-readable map Blob `39621f016af63e16214a6c6592b0f6eff81d22f7`。候选分支ERRORS.md Blob `a990ed6e3b705e0597a1f75b7d772c0ab5194cfd`；map Blob `4ba5d1d6a5b4fb472bd118bbd075dcfe01190dd0`，source_head_sha指向ERRORS更新提交，Blob绑定匹配。
+> 当前主线快照（PR #233候选更新前）：xiaoyi-astock/main `b9acf2e0a81e4bff500f0f90ae56dc6bcc1d640d`；ERRORS.md Blob `0603f05aa79bb86d2acd2fe41939c08b560a36d2`；machine-readable map Blob `39621f016af63e16214a6c6592b0f6eff81d22f7`。候选分支ERRORS.md Blob `1618cd2e8ca6d06efa04bcb10eb665ff171ed0a5`；map Blob `9b1691fabd97448b77335d69701c378760f8283f`，source_head_sha指向ERRORS更新提交，Blob绑定匹配。
 
 ## 1. 计数口径纠偏
 
