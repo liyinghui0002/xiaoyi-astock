@@ -1,7 +1,7 @@
 # REPOSITORY_FRESHNESS_AND_STALE_BASE_001｜主干新鲜度与陈旧分支防复发
 
 日期：2026-12-28
-状态：PR #214、#217、#220、#221、#223、#224、#228、#231均已合并；主线新鲜度库存/小时兜底、跨仓workflow_call和事件base SHA竞态修复已部署。公共仓跨仓调用已实测成功；中央私仓Runner仍PRE_RUNNER失败、根因UNKNOWN。历史Gmail→PushPlus邮件触发→微信路线已用户设备实收确认；U27生产worker仍default-off。
+状态：PR #214、#217、#220、#221、#223、#224、#228、#231、#232均已合并；主线新鲜度库存/小时兜底、跨仓workflow_call、事件base SHA竞态修复和通知/错误档案回执已部署。公共仓跨仓调用已实测成功；中央私仓Runner仍PRE_RUNNER失败、根因UNKNOWN。中央PR #185任务索引实时刷新已合并并经公共Runner exact-ref测试通过；历史Gmail→PushPlus邮件触发→微信路线已用户设备实收确认；U27生产worker仍default-off。
 
 ## 最新状态回执（as_of 2026-12-27T22:48:29Z）
 
@@ -26,6 +26,23 @@
 - U27真实通知：Gmail于`2026-12-27T20:50:50Z`发送单条邮件至既有PushPlus邮件触发目标，用户于北京时间`2026-12-28 04:50:55`确认微信设备实收。这验证Gmail→PushPlus邮件触发→微信路线，不验证U27 worker或直接PushPlus API。U27 worker仍default-off，QQ SMTP→PushPlus API→WeChat Official为fallback非广播，双重opt-in和市场通知窗口才外发；未读取Secret、未改变量/收件人/生产开关、未重复发送。
 - 定时边界：`pr-branch-freshness.yml`每小时UTC第17分钟schedule已合入；截至北京时间07:00，首个自然schedule tick尚未出现。ChatGPT Automations当前3/3活动任务槽（U15/U13/U26原预约保留），没有创建新的每日任务，也未找到已启用的08:00每日A股报告automation。GitHub `scheduled-run.yml`工作日08:40、周末08:00；08:40不在U27通知窗口，09:20集合竞价任务才可能触发通知。
 - GitHub Contents API隔离分支写入/更新/Blob回读已验证；这只证明Contents API文件写入，不证明About/Description元数据可写。仓库About仍27。
+## 最新状态回执（as_of 2026-12-27T23:20:15Z）
+
+- 当前main：`b9acf2e0a81e4bff500f0f90ae56dc6bcc1d640d`。PR #232合并为当前主线；候选HEAD `a8c126937d5c9d6d832d77f7bbcb84e13725adbf`，621 tests / OK、manifest29/0/1、fingerprint map54/54/72、freshness0 behind，merge-ref tree与候选HEAD tree完全相同。
+- PR #231 E-161事件base SHA竞态修复已在main `75074e...`；当前远端refs/ancestry是pass/fail权威，webhook历史base SHA只作诊断字段。
+- PR #227 exact-checker-pinning当前HEAD `8af05390c452fd69a9a9b757be68ae3a6034e14c`、base `4e3641b...`，相对main `b9acf2e...`为6 ahead / 12 behind。历史上相对main `75074e...`时6 ahead / 0 behind，freshness Run `52185156280` / Job `161371634267` SUCCESS，621 tests Run `52185156359` / Job `161371634329` OK；PR #232合并后旧绿灯已过期，须刷新重验。未替其rebase或关闭。
+- 旧PR #229/#226均已关闭未合并、分支保留；PR #232保留了两者有价值的Contents API/客户端通道文档。PR #229的Freshness代码/测试与main相同，旧PROGRESS/指纹快照不再作为实时依据。
+- 主线push库存Run `52186344550` / Job `161375473764` SUCCESS，检查24个开放PR、24个陈旧；随后#229/#226关闭，当前开放PR清单22项，关闭后尚无新库存Run。
+- 公共跨仓烟测PR #91 Run `52182803200` / Job `161364005771` SUCCESS；调用小艺公开仓Reusable Workflow的7个步骤全部执行，PR事件freshness status=pass。
+- 中央私仓PR #181已合入；PR事件与main push的Reusable Workflow、governance-ledger、active-task-index jobs仍PRE_RUNNER失败（steps空、日志BlobNotFound）。PR #183改runner image为ubuntu-24.04后仍失败并关闭未合并；根因仍UNKNOWN，未改权限/账单。
+- 中央PR #185任务索引修复已合并为`7b46d9664ee93fe9b5f2b44a95183ce6aebee7bd`。三仓实时GitHub API inventory：21 open / 6 closed / 27 issue records / 277 PRs excluded；五个缺失Issue #163/#164/#165/#166/#180新增为parked，30卡/6 active/20 parked/4 terminal，cap15未超。SHA-256 inventory hash已写入；inventory_complete=false保留，因为Cloud Vault D1、CloudOps host-local queue等外部源未观察。
+- PR #185公共Runner exact-ref Run `52186232207` / Job `161375103086` SUCCESS：检出精确中央私仓分支，node syntax checks通过，governance tests123/123，Cloud Vault Worker/bootstrap tests95/95。中央私仓Actions仍PRE_RUNNER失败，不能将其说成测试成功。
+- 中央PR #184仍Open，head `2a148dc6f84002a63b96a20315a3bf86aa207734`、base `6df661f...`，相对当前main9 ahead/6 behind；它持有`TASK_SYSTEM_PROGRESS_BOARD.md`。已评论提醒刷新；未并发修改共享板。任务索引auto summary block待PR184解决后同步。
+- `pr-branch-freshness.yml` workflow状态active，main上的cron为每小时UTC第17分钟；截至北京时间07:20:15，首个自然schedule run仍未出现（workflow_dispatch/PR/push事件已跑过）。根因UNKNOWN；下一自然tick预计UTC 00:17（北京时间08:17），继续观察，不把push事件当schedule证明。
+- 中央`task-index-refresh.yml` workflow状态active，cron每15分钟；当前尚无schedule event回执，PR/main触发的私仓Actions仍PRE_RUNNER失败。PR #185是一次手工实时API reconciliation，不等于自动刷新恢复。
+- U27真实通知：Gmail于`2026-12-27T20:50:50Z`发送单条邮件至既有PushPlus邮件触发目标，用户于北京时间`2026-12-28 04:50:55`确认微信设备实收。这验证Gmail→PushPlus邮件触发→微信路线，不验证U27 worker或直接PushPlus API。U27 worker仍default-off，QQ SMTP→PushPlus API→WeChat Official为fallback非广播，双重opt-in和市场通知窗口才外发；未读取Secret、未改变量/收件人/生产开关、未重复发送。
+- ChatGPT Automations当前3/3活动任务槽（U15/U13/U26原预约保留），没有创建新的每日任务，也未找到已启用的08:00每日A股报告automation。GitHub `scheduled-run.yml`工作日08:40、周末08:00；08:40不在U27通知窗口，09:20集合竞价任务才可能触发通知。
+- GitHub Contents API隔离分支写入/更新/Blob回读已验证；这只证明文件Contents API写入，不证明仓库About/Description元数据可写。仓库About仍27。
 历史起点基线`789eb36c76825ef16285969f04f6bb41a33e6122`仅用于解释最初根因，不是当前main；任何后续行动必须重新读取实时main和PR。
 ## 复发问题与根因
 
