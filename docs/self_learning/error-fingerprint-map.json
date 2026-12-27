@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
-  "source_ref": "refs/heads/docs/sync-architecture-lineage-u29-20261227",
-  "source_head_sha": "3bd0948c1d817123a8e7683b66e77cc5800ad9ad",
+  "source_ref": "refs/heads/main",
+  "source_head_sha": "17fecc5ee60e0a52cb78702ee9bb74a79ecd3c4d",
   "errors_blob_sha": "197728e761e90ee64683f406d04cca62328b8e15",
   "inventory": {
     "heading_blocks": 65,
@@ -20,7 +20,7 @@
       "E-55": 2,
       "E-57": 4
     },
-    "as_of": "2026-12-27T17:55:00.000Z"
+    "as_of": "2026-12-27T18:06:57.000Z"
   },
   "entries": [
     {
@@ -727,5 +727,5 @@
     "Some source/coverage/PIT entries have root_cause_status=unknown because missing evidence is the issue; do not upgrade by inference.",
     "This registry is a classification map, not an automatic cross-repository importer, runtime gate, or weekly report."
   ],
-  "source_note": "Candidate PR #204 branch snapshot; refresh source_ref/source_head_sha after merge to main."
+  "source_note": "Main branch snapshot; errors_blob_sha matches ERRORS.md on main at source_head_sha. Refresh when ERRORS.md changes."
 }
