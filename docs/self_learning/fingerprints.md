@@ -1,8 +1,8 @@
 # 错误指纹字典与复发治理
 
-> 规则状态：PR候选，尚未合并到main。此文件定义错误分类与回归要求；它本身不是自动采集器或运行时门禁。
+> 规则状态：main已纳入基础字典；本轮历史回填与CI完整性门禁仍为候选。此文件定义错误分类与回归要求；它本身不是自动采集器或运行时门禁。
 > 适用范围：xiaoyi-astock 的 ERRORS.md、自学习复盘、云仓 outcomes ledger 和周报候选。
-> 当前复核基线：PR #165候选分支 `gpt/issue163-error-fingerprint-foundation-20261227`；ERRORS.md source HEAD `c23a07ce8900d680f5723f07ca1548a0fb5c356b`，Blob `baba091a8ee5724cdce4c4ae72deacd258b61e5a`。
+> 当前复核基线：xiaoyi-astock main `0f9da6ea39b252ec0fca95bf5d5c8eed6d86e893`；ERRORS.md Blob `baba091a8ee5724cdce4c4ae72deacd258b61e5a`；61个标题块、48个唯一E编号。
 
 ## 1. 计数口径纠偏
 
@@ -27,7 +27,7 @@
 
 同一个 E 编号可以有后续补充段落，但补充必须引用原始 E 编号，不得被计作新事件。不同根因不得仅因症状相似而合并。
 
-## 3. 初始指纹字典
+## 3. 指纹字典
 
 | fingerprint | 定义与典型症状 | 必须覆盖的回归场景 |
 |---|---|---|
@@ -49,6 +49,12 @@
 | `shared_file_write_collision` | 多分支并发写PROGRESS/ERRORS/蓝图等共享文件。 | 单写者、写前Blob SHA、写后回读；冲突时重读而非覆盖。 |
 | `pit_temporal_boundary_error` | source_available_at、collected_at、as_of或事实日期混用。 | 日期型/时间型/缺失时间分别处理；未来事实不得进入历史截面。 |
 | `coverage_scope_mismatch` | 局部样本/有限分页/部分市场覆盖被描述为全量。 | 明确分母、扫描范围、分页终止和coverage；未证明时不得称全量。 |
+| `event_ordering_assumption` | 聚合逻辑依赖JSONL物理行顺序，而不是业务时间戳/版本选择最新事件。 | 对乱序、重复、同秒不同版本事件按业务时间和版本比较，不依赖文件顺序。 |
+| `runtime_state_persistence_gap` | 正式状态文件或历史回执未纳入runtime-data白名单/保留窗口，跨workflow/跨日证据丢失。 | 按文件白名单和交易日滚动窗口测试真实stage/save/readback；测试数据和U08私有目录排除。 |
+| `state_mode_isolation_violation` | 非法/未支持mode可触达生产状态库、锁或写路径，破坏test/normal隔离。 | mode必须在创建目录、SQLite或lock之前校验；非法mode fail-closed。 |
+| `scheduler_platform_delivery_loss` | workflow配置正确但平台schedule事件延迟/丢弃，且单一watchdog schedule也可能同时丢失。 | 记录计划时点与实际事件；设计多次兑底/可观察回执；外部触发器须单独授权。 |
+| `data_source_contract_unverified` | 数据集许可、schema、字段单位/语义、证券范围或覆盖未完成独立验收。 | 页面/卡片不等于文件验收；核对底层授权、manifest、SHA、schema、单位、universe和样本。 |
+| `tool_capability_mismatch` | 当前工具/连接器/执行环境无法完成所需文件或二进制操作；不能据单一通道失败推断仓库不存在或无权限。 | 区分来源存在、元数据可读、文件可下载、SHA可复算；需要扫码时仅请求用户主动授权。 |
 
 ## 4. 已回填的近期事件（仅限本轮可直接核对的条目）
 
@@ -63,7 +69,7 @@
 | E-154 | `unknown_value_coercion` | — | 停牌量额空字符串被误判为非零异常。 | 当前研究探针测试回执已记录；通用类型矩阵测试待补。 |
 | E-155 | `missing_import_or_fixture` | `assertion_contract_mismatch` | U组幂等回执测试fixture漏传phase/trade_day，导致`_finish()`KeyError。 | 精确HEAD 953f3736；两条PR Run均506 tests / OK。 |
 
-上述“已回填”仅表示指纹映射写入本文件，不表示原始 ERRORS.md 已逐条加字段，也不表示自动ledger/周报已经接通。
+上述近期事件映射与历史回填均只表示指纹分类写入machine-readable map，不表示原始ERRORS.md已逐条重写，也不表示自动ledger/周报已经接通。历史回填的日期、观察数、复发数与测试状态均保留各自证据边界。
 
 ## 5. 历史回填策略
 
@@ -78,3 +84,10 @@
 - 本文件和映射表只有在PR合并main并由AGENTS入口引用后，才进入仓库权威执行路径。
 - 即使进入main，也只是助手工作规则和资料结构；没有代码、workflow、Runner或生产回执，不得声称自动拦截或自动周报已上线。
 - 不修改任何选股评分、权重、阈值、生产cron、Secret、Runner权限、真实通知或U08私有数据。
+
+
+## 7. 历史回填覆盖
+
+当前main快照共61个E标题块、48个唯一E编号；machine-readable map已为48个唯一编号提供primary fingerprint。历史E-37至E-147的精确复发次数没有充分证据时保持null；observation_count只统计原文明确列出的不同Run ID，不等于复发次数。source日期只记录到日时不补造时区/时分秒。完整映射以`error-fingerprint-map.json`为准。
+
+新增类别：`tool_capability_mismatch`、`data_source_contract_unverified`、`scheduler_platform_delivery_loss`、`state_mode_isolation_violation`、`runtime_state_persistence_gap`、`event_ordering_assumption`。这些类别用于区分工具能力、数据契约、平台调度、状态隔离、运行持久化和事件排序问题，避免全部挤入外源故障或回执语义。
