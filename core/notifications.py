@@ -226,13 +226,24 @@ def _read_json_response(response: Any) -> dict[str, Any]:
     return json.loads(response.read(16384).decode("utf-8", "replace"))
 
 
+def _first_env(env: dict[str, str], *names: str, default: str = "") -> str:
+    """Read the first non-empty provider setting, preserving legacy repository secret names."""
+    for name in names:
+        value = env.get(name)
+        if value is not None and str(value).strip():
+            return str(value).strip()
+    return default
+
+
 def send_qq_email(title: str, content: str, env: dict[str, str] | None = None,
                   smtp_factory: Callable[..., Any] | None = None,
                   window_check: Callable[[], bool] | None = None) -> dict[str, Any]:
     env = os.environ if env is None else env
-    user = (env.get("QQ_SMTP_USER") or "").strip()
-    password = (env.get("QQ_SMTP_PASSWORD") or "").strip()
-    recipient = (env.get("QQ_SMTP_TO") or user).strip()
+    user = _first_env(env, "QQ_SMTP_USER", "SMTPUSER", "SMTP_USER")
+    password = _first_env(env, "QQ_SMTP_PASSWORD", "SMTPPASS", "SMTP_PASSWORD")
+    recipient = _first_env(env, "QQ_SMTP_TO", "MAILTO", "SMTP_TO", default=user)
+    host = _first_env(env, "QQ_SMTP_HOST", "SMTPHOST", "SMTP_HOST", default="smtp.qq.com")
+    port = _first_env(env, "QQ_SMTP_PORT", "SMTPPORT", "SMTP_PORT", default="465")
     if not user or not password or not recipient:
         return {"status": "not_configured", "provider": "qq_email"}
     blocked = _delivery_guard(env, window_check)
@@ -243,8 +254,7 @@ def send_qq_email(title: str, content: str, env: dict[str, str] | None = None,
     message.set_content(content)
     factory = smtp_factory or smtplib.SMTP_SSL
     try:
-        with factory(env.get("QQ_SMTP_HOST", "smtp.qq.com"),
-                     int(env.get("QQ_SMTP_PORT", "465")), timeout=15) as smtp:
+        with factory(host, int(port), timeout=15) as smtp:
             smtp.login(user, password)
             refused = smtp.send_message(message)
         if refused:
@@ -264,7 +274,7 @@ def send_pushplus(title: str, content: str, env: dict[str, str] | None = None,
                   opener: Callable[..., Any] | None = None,
                   window_check: Callable[[], bool] | None = None) -> dict[str, Any]:
     env = os.environ if env is None else env
-    token = (env.get("PUSHPLUS_TOKEN") or "").strip()
+    token = _first_env(env, "PUSHPLUS_TOKEN", "PUSHPLUSTOKEN", "PUSHPLUS_ACCESS_KEY")
     if not token:
         return {"status": "not_configured", "provider": "pushplus"}
     blocked = _delivery_guard(env, window_check)
