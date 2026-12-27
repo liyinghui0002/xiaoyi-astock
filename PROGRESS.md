@@ -1,3 +1,10 @@
+## 2026-12-28｜PR #205/#206/#207研究文档与数据口径纠偏
+
+- **PR #207 U29来源公开日期**：已合并main，merge `419be6032bd71fc35ecc8fca183e67fac22248d4`；最终HEAD `dd26e8f0083a18f34c925cedab19a8201ae1e491` Run `52151749259` / Job `161264041142` SUCCESS，595 tests / OK，manifest 29/0/1。聆达股份事件日期2025-11-18与首次公开日期2025-11-19分开；深交所PDF确认11-18收到裁定、11-19开市起叠加风险警示，系统发现/消费时间仍UNKNOWN。
+- **PR #206指纹字典**：已合并main，merge `f5665a639ab18e82665e23caf9cb39a79cbde202`；最终HEAD `827416ace1d54383c91ce1816f788f32ef50771a`，Run `52151905600` / Job `161264550048` SUCCESS（6 tests / OK，52 entries cover 52 unique E IDs / 65 heading blocks）；Run `52151905601` / Job `161264550255` SUCCESS（595 tests / OK，manifest 29/0/1）。指纹字典计数已与当前main校准，map source_head_sha旧值仍透明披露。
+- **PR #205二六三研究案例**：已合并main，merge `5539fe9b330cfb98e49062b554d98e9162f778f7`；最终HEAD `64e157c0ed56c8ef331109fece80d8cb2bf7f10b`，单文件Markdown；12-15当日涨幅更正为+6.22%，12-16为+10.08%。龙虎榜“次日涨跌”列与历史行情已交叉核对。该文档路径未触发PR workflow，明确记录DOC_ONLY_NO_CI，不冒充CI通过。
+- 以上均为研究/文档/测试变更；U29仍research-only，不表示PIT完整，不改变生产评分、交易策略或阈值。
+
 ## 2026-12-28｜PR #201/#202安全合同修复并按沙箱规则合并
 
 - **PR #202 afterhours U13 optional contract**：已合并main，merge `da58429a2feaf8b8c529c7478ed1f74e6eada6e5`；最终HEAD `5886547f56e2b7804094c24a0de37bcd4014d5de`三项CI全绿：594 tests / OK，receipt-lineage 9 tests + fingerprint 6 tests，derived STATUS 5 tests。Review所要求的“缺失U13 receipt仍不阻断”测试已在main的`tests/test_afterhours_completion_quality.py`与`tests/test_afterhours_liveness.py`存在；未重复造测试。
