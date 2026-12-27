@@ -134,6 +134,8 @@ jobs:
         with:
           python-version: "3.12"
       - name: Run Xiaoyi full-mode governance preflight
+        env:
+          XIAOYI_EXPECTED_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: python ci/xiaoyi_full_mode_preflight.py --root .
       - name: Stage historical evidence into owning unit test folders
         run: python scripts/stage_unit_replay_evidence.py
