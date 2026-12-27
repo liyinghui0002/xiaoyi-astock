@@ -67,6 +67,16 @@ def _valid_date(value: Any) -> bool:
     return parsed.isoformat() == value
 
 
+def _valid_date_or_unknown(value: Any) -> bool:
+    return value == UNKNOWN or _valid_date(value)
+
+
+def _timestamp_day(value: str) -> date | None:
+    if value == UNKNOWN:
+        return None
+    return datetime.fromisoformat(value.replace("Z", "+00:00")).date()
+
+
 def _valid_timestamp(value: Any) -> bool:
     if not isinstance(value, str) or not value.strip():
         return False
@@ -103,18 +113,15 @@ def validate_lifecycle_event(raw: Any) -> dict[str, Any]:
             raise ValueError("invalid_" + field)
         event[field] = value.strip()
 
-    if event["event_type"] not in EVENT_TYPES:
-        raise ValueError("invalid_event_type")
-    if event["warning_scope"] not in WARNING_SCOPES:
-        raise ValueError("invalid_warning_scope")
-    if event["decision_state"] not in DECISION_STATES:
-        raise ValueError("invalid_decision_state")
-    if event["source_type"] not in SOURCE_TYPES:
-        raise ValueError("invalid_source_type")
-    if event["evidence_grade"] not in EVIDENCE_GRADES:
-        raise ValueError("invalid_evidence_grade")
+    for field, allowed in (
+        ("event_type", EVENT_TYPES), ("warning_scope", WARNING_SCOPES),
+        ("decision_state", DECISION_STATES), ("source_type", SOURCE_TYPES),
+        ("evidence_grade", EVIDENCE_GRADES),
+    ):
+        if not isinstance(event[field], str) or event[field] not in allowed:
+            raise ValueError("invalid_" + field)
 
-    if not _valid_date(event["event_date"]):
+    if not _valid_date_or_unknown(event["event_date"]):
         raise ValueError("invalid_event_date")
     for field in ("first_public_at", "collected_at"):
         if not _valid_timestamp(event[field]):
@@ -127,6 +134,32 @@ def validate_lifecycle_event(raw: Any) -> dict[str, Any]:
             raise ValueError("invalid_effective_date")
     if event["decision_state"] == "effective" and not _valid_date(event.get("effective_date")):
         raise ValueError("effective_state_requires_effective_date")
+
+    event_day = date.fromisoformat(event["event_date"]) if _valid_date(event["event_date"]) else None
+    public_day = _timestamp_day(event["first_public_at"])
+    collected_day = _timestamp_day(event["collected_at"])
+    effective_day = (
+        date.fromisoformat(event["effective_date"])
+        if _valid_date(event.get("effective_date")) else None
+    )
+    if event_day and public_day and event_day > public_day:
+        raise ValueError("event_date_after_first_public_at")
+    if public_day and collected_day and public_day > collected_day:
+        raise ValueError("first_public_at_after_collected_at")
+    if event_day and effective_day and effective_day < event_day:
+        raise ValueError("effective_date_before_event_date")
+
+    discovered = event.get("system_discovered_at", UNKNOWN)
+    consumed = event.get("system_consumed_at", UNKNOWN)
+    discovered_day = _timestamp_day(discovered) if _valid_timestamp(discovered) else None
+    consumed_day = _timestamp_day(consumed) if _valid_timestamp(consumed) else None
+    if public_day and discovered_day and discovered_day < public_day:
+        raise ValueError("system_discovered_before_first_public")
+    if collected_day and discovered_day and discovered_day < collected_day:
+        raise ValueError("system_discovered_before_collected_at")
+    if discovered_day and consumed_day and consumed_day < discovered_day:
+        raise ValueError("system_consumed_before_system_discovered")
+
     if not _valid_source_url(event["source_url"]):
         raise ValueError("invalid_source_url")
 
