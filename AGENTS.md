@@ -150,3 +150,11 @@
 - 随后仍必须实时读取GitHub main、PR、Issue、Actions Job和runtime-data证据；该脚本不联网，不检查远端PR/CI，也不证明生产运行。
 - 若当前执行环境没有仓库checkout/Python，明确标注CLI未运行，改用GitHub文件回读和工具轨迹核验；不得虚报脚本通过。
 - 入口文件：`ci/xiaoyi_full_mode_preflight.py`；自动回归：`tests/test_xiaoyi_full_mode_preflight.py`；CI调用：`.github/workflows/test-pre-layout.yml`。
+
+
+## WORKFLOW_PATH_FILTER_MATCH_001｜工作流路径过滤器精确校验
+
+- 修改或新增Actions的`paths`/`paths-ignore`时，必须逐项对照仓库中的真实tracked文件名；不得凭文件前缀猜测glob是否命中。
+- 对单一触发文件优先使用精确路径；使用glob时必须添加回归测试证明真实文件名匹配。
+- 合并后核验触发Run的run_id、event、head_sha、steps与artifact；没有Run不等于成功，steps为空必须标记PRE_RUNNER/TESTS_NOT_RUN。
+- 触发workflow成功与业务ready状态分开：例如审计workflow可SUCCESS，但ready_for_t1仍可为false。

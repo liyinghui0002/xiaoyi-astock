@@ -2,14 +2,14 @@
 
 > 规则状态：main已纳入基础字典；本轮历史回填与CI完整性门禁仍为候选。此文件定义错误分类与回归要求；它本身不是自动采集器或运行时门禁。
 > 适用范围：xiaoyi-astock 的 ERRORS.md、自学习复盘、云仓 outcomes ledger 和周报候选。
-> 当前复核基线：xiaoyi-astock main `0f9da6ea39b252ec0fca95bf5d5c8eed6d86e893`；ERRORS.md Blob `baba091a8ee5724cdce4c4ae72deacd258b61e5a`；61个标题块、48个唯一E编号。
+> 当前候选复核基线：PR #179 candidate source snapshot `df82f51d35fa2dc12dfca8ce434484d9668eb5c4`；ERRORS.md Blob `78b450a4c70b43d3b398a6df28760a23d9542612`；62个标题块、49个唯一E编号。
 
 ## 1. 计数口径纠偏
 
 本轮直接读取上述候选分支的 ERRORS.md，并统计所有级别的E编号标题（`##`与`###`）后，解析得到：
 
-- 标题块：61 个。
-- 不同 E 编号：48 个。
+- 标题块：62 个。
+- 不同 E 编号：49 个。
 - 重复出现的编号：E-37(2)、E-38(2)、E-39(2)、E-40(2)、E-45(2)、E-52(2)、E-54(2)、E-55(2)、E-57(4)、E-110(2)、E-114(2)。
 - 因此，标题块数、唯一错误事件数和历史补充段落数不能混为一谈。此前“62条”的表述不符合本次回读快照；历史文档中的原始统计保留为历史记录，不覆盖改写。
 
@@ -55,6 +55,7 @@
 | `scheduler_platform_delivery_loss` | workflow配置正确但平台schedule事件延迟/丢弃，且单一watchdog schedule也可能同时丢失。 | 记录计划时点与实际事件；设计多次兑底/可观察回执；外部触发器须单独授权。 |
 | `data_source_contract_unverified` | 数据集许可、schema、字段单位/语义、证券范围或覆盖未完成独立验收。 | 页面/卡片不等于文件验收；核对底层授权、manifest、SHA、schema、单位、universe和样本。 |
 | `tool_capability_mismatch` | 当前工具/连接器/执行环境无法完成所需文件或二进制操作；不能据单一通道失败推断仓库不存在或无权限。 | 区分来源存在、元数据可读、文件可下载、SHA可复算；需要扫码时仅请求用户主动授权。 |
+| `workflow_path_filter_mismatch` | Actions `paths`/`paths-ignore` glob未命中真实tracked文件名，导致workflow未被触发。 | 对照真实路径；单文件用精确路径；添加过滤器回归测试并核验push Run。 |
 
 ## 4. 已回填的近期事件（仅限本轮可直接核对的条目）
 
@@ -68,6 +69,7 @@
 | E-153 | `assertion_contract_mismatch` | — | U01/U02/U04均遗漏空pending生命周期箱。 | PR #164当前HEAD 504 tests / OK；具体契约回归已存在。 |
 | E-154 | `unknown_value_coercion` | — | 停牌量额空字符串被误判为非零异常。 | 当前研究探针测试回执已记录；通用类型矩阵测试待补。 |
 | E-155 | `missing_import_or_fixture` | `assertion_contract_mismatch` | U组幂等回执测试fixture漏传phase/trade_day，导致`_finish()`KeyError。 | 精确HEAD 953f3736；两条PR Run均506 tests / OK。 |
+| E-156 | `workflow_path_filter_mismatch` | `schedule_entrypoint_drift`、`receipt_semantics` | U28审计触发文件`audit-trigger.txt`未命中`audit-trigger-*`。 | 已增加精确文件名回归测试；PR #179 Run 52046835399 / Job 160928331780，536 tests / OK。 |
 
 上述近期事件映射与历史回填均只表示指纹分类写入machine-readable map，不表示原始ERRORS.md已逐条重写，也不表示自动ledger/周报已经接通。历史回填的日期、观察数、复发数与测试状态均保留各自证据边界。
 
@@ -81,13 +83,13 @@
 
 ## 6. 版本与生效边界
 
-- 基础指纹字典与E-148至E-155映射已随PR #165进入xiaoyi-astock main `0f9da6ea39b252ec0fca95bf5d5c8eed6d86e893`，并由AGENTS.md的新E事件规则引用；本PR中的E-37至E-147历史回填和完整性CI仍是候选，未合并前不视为主线生效。
+- 基础指纹字典与E-148至E-156映射已随PR #165进入xiaoyi-astock main `0f9da6ea39b252ec0fca95bf5d5c8eed6d86e893`，并由AGENTS.md的新E事件规则引用；本PR中的E-37至E-147历史回填和完整性CI仍是候选，未合并前不视为主线生效。
 - 即使进入main，字典与映射也只是结构化治理资料；没有导入器、自动workflow和真实运行回执，不得声称双仓自动同步或周报已上线。
 - 不修改任何选股评分、权重、阈值、生产cron、Secret、Runner权限、真实通知或U08私有数据。
 
 
 ## 7. 历史回填覆盖
 
-当前main快照共61个E标题块、48个唯一E编号；machine-readable map已为48个唯一编号提供primary fingerprint。历史E-37至E-147的精确复发次数没有充分证据时保持null；observation_count只统计原文明确列出的不同Run ID，不等于复发次数。source日期只记录到日时不补造时区/时分秒。完整映射以`error-fingerprint-map.json`为准。
+当前main快照共62个E标题块、49个唯一E编号；machine-readable map已为48个唯一编号提供primary fingerprint。历史E-37至E-147的精确复发次数没有充分证据时保持null；observation_count只统计原文明确列出的不同Run ID，不等于复发次数。source日期只记录到日时不补造时区/时分秒。完整映射以`error-fingerprint-map.json`为准。
 
 新增类别：`tool_capability_mismatch`、`data_source_contract_unverified`、`scheduler_platform_delivery_loss`、`state_mode_isolation_violation`、`runtime_state_persistence_gap`、`event_ordering_assumption`。这些类别用于区分工具能力、数据契约、平台调度、状态隔离、运行持久化和事件排序问题，避免全部挤入外源故障或回执语义。

@@ -2,6 +2,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from ci import run_group, snapshot
@@ -204,6 +205,15 @@ class U28RuntimeSqliteAuditPredicateTests(unittest.TestCase):
         aware = audit.dt("2026-12-25T10:27:00+08:00")
         self.assertEqual(naive, aware)
         self.assertEqual(naive.utcoffset(), timedelta(hours=8))
+
+
+    def test_runtime_audit_trigger_path_filter_matches_actual_filename(self):
+        root = Path(__file__).resolve().parents[1]
+        workflow = (root / ".github" / "workflows" / "u28-runtime-sqlite-readonly-audit.yml").read_text(encoding="utf-8")
+        self.assertIn('      - "audit-trigger.txt"', workflow)
+        self.assertNotIn('audit-trigger-*', workflow)
+        self.assertIn('      - main', workflow)
+        self.assertIn('workflow_dispatch:', workflow)
 
 if __name__ == "__main__":
     unittest.main()
