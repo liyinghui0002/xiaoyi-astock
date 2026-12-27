@@ -1,3 +1,11 @@
+## 2026-12-28｜通知历史成功路线恢复与分层验收（PR候选）
+
+- 用户设备回执：用户确认2026-12-28 04:50:55在微信收到“A股系统微信推送通道复测”；本次Gmail→PushPlus邮件触发→微信历史路线端到端送达。
+- 根因纠偏：公开Runner Run 52118107353无私有通道Secret，属于发送前环境/凭据作用域缺失；主仓直连API Run 52153037394的PUSHPLUS_TOKEN_NOT_CONFIGURED_IN_XIAOYI_REPO也只说明该仓库Secret不可用，不是服务商拒绝。两者均不能否定独立的历史邮件触发路线。
+- 规则：新增候选NOTIFICATION_ROUTE_LAYER_DIAGNOSIS_001，区分邮件SMTP、邮件触发PushPlus、PushPlus HTTP API、微信公众号API；区分调用尝试、邮件Sent/回读、服务商accepted、设备送达；禁止将私有Secret复制到公开Runner。
+- 变更范围：候选分支learn/notification-route-recovery-20261228，更新学习档案、AGENTS、启动自检、preflight required markers、负向回归测试及E-159补充回执；U27默认关闭不变，未改Secret/变量/收件人/workflow/cron/Runner权限，未创建重复定时任务。
+- 验收状态：文档与调用入口候选已写；精确HEAD CI、PR合并与main生效待验证。生产U27 worker/自动定时推送仍未验证。
+
 ## 2026-12-28｜PR #205/#206/#207研究文档与数据口径纠偏
 
 - **PR #207 U29来源公开日期**：已合并main，merge `419be6032bd71fc35ecc8fca183e67fac22248d4`；最终HEAD `dd26e8f0083a18f34c925cedab19a8201ae1e491` Run `52151749259` / Job `161264041142` SUCCESS，595 tests / OK，manifest 29/0/1。聆达股份事件日期2025-11-18与首次公开日期2025-11-19分开；深交所PDF确认11-18收到裁定、11-19开市起叠加风险警示，系统发现/消费时间仍UNKNOWN。
