@@ -4,6 +4,13 @@
 > 依据：main `ef64b1a7` 之前的本轮操作链（PR #180 → main `3cec4afb` → `ef64b1a7`）；run/Run/Job 见下文。
 > 边界：本文不含任何真实凭证值；不构成对已暴露凭证继续使用的许可。
 
+## 2026-12-28｜PushPlus邮件触发→微信真实设备收件回执
+
+- **已验证的历史成功路线**：Gmail发出一封普通测试邮件 → 既有PushPlus邮件触发地址 → 微信服务号/公众号通知。12月20日已有一次成功案例；12月27日再次复测，Gmail发送记录时间`2026-12-27T20:50:50Z`，主题“【小艺微信通知复测】”，用户于北京时间`2026-12-28 04:50:55`确认微信设备实际收到。这是DEVICE_DELIVERY_CONFIRMED，不只是HTTP/API accepted。
+- **保留原路由**：复测沿用原有邮件触发目标和原收件范围；文档不记录触发邮箱地址、Token、密码或其他凭证。用户已授权的单次固定测试已完成，不重复发送第二条测试消息。
+- **不要混淆两个PushPlus接口**：Gmail→PushPlus邮件触发是已实际送达的路线；`core.notifications.send_pushplus`使用`PUSHPLUS_TOKEN`直接调用API，是另一条路线。公开Runner直接API烟测因该Runner没有渠道Token而`not_configured`，不能据此判定邮件触发路线失效。私仓Secret值未读取。
+- **U27生产worker边界**：当前`scheduled-run.yml`仅在`U27_NOTIFICATIONS_ENABLED=true`且`U27_NOTIFICATIONS_APPROVED=true`时调用worker，并要求`is_market_notification_window`放行；worker渠道顺序QQ SMTP→PushPlus API→WeChat Official，任一渠道`accepted`即停止，属于失败回退，不是全渠道广播。单元测试使用mock provider；这次Gmail邮件触发的实收不能冒充U27 worker/PushPlus API/WeChat Official各自已恢复。
+- **当前结论**：历史Gmail→PushPlus邮件触发→微信路线已恢复并有用户设备实收；U27定时worker仍default-off，真实生产外发未启用/未验收。未更改Secret、变量、收件人、生产Cron、通知开关或交易逻辑；没有再次外发。
 ## 任务介绍
 
 本轮在 `liyinghui0002/xiaoyi-astock` 落地“调度覆盖只读审计”（PR #180，`SCHEDULE_COVERAGE_AUDIT_001`），过程中遇到三个与本手册主题直接相关的困难，全部按手册办法解决，并把经验回填到 `docs/ops-security.md` 第三章/第五章与 `fingerprints.md`。
