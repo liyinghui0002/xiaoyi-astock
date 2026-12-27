@@ -13,9 +13,9 @@
 from __future__ import annotations
 
 import fcntl
-from contextlib import nullcontext
 import json
 import traceback
+from contextlib import nullcontext
 from pathlib import Path
 from typing import Any
 
@@ -113,7 +113,7 @@ class UnitBase:
                             with facts.track_consumed() as consumed_facts, output_tracker as consumed_output_refs:
                                 result = self.analyze(ctx) or {}
                     else:
-                        with facts.track_consumed() as consumed_facts, pool.track_consumed_outputs() as consumed_output_refs:
+                        with facts.track_consumed() as consumed_facts, output_tracker as consumed_output_refs:
                             result = self.analyze(ctx) or {}
                 boxes = result.get("boxes") or {}
                 written = self._write_findings(boxes, run_id)
