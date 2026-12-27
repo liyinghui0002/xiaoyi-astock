@@ -789,3 +789,14 @@
 - **当前保护**：来源级失败隔离有效，其他Fed/ECB来源仍产出；不得因EIA单源失败把整个U15标停机，也不得把24条部分数据标成全量完成。
 - **后续修复**：为feed adapter增加不含凭据/完整请求头/响应正文的安全错误分类（HTTP状态、timeout、DNS、TLS、connection、parse/empty），保留source_id/run_id/attempt/时间；对EIA端点执行只读连通性与响应格式检查；只有验证端点/网络根因后才选择修复或替代来源。不得删掉EIA源或以非官方来源冒充官方。
 - **状态**：PARTIAL / ROOT_CAUSE_UNKNOWN / NEXT_NATURAL_RUN_RECHECK；截至本轮检查，最新观察到的scheduled global_collect仍是Run 52052363091，未发现更新的自然global_collect回执。此项需在下一自然调度后只读复核。
+
+
+## ERR-2026-12-28-NOTIFICATION-SMOKE-PUBLIC-RUNNER-SECRET-SCOPE-001｜公开Runner通知烟测因无通道Secret而未发送
+
+- **类型**：验证环境/凭据作用域不匹配；不是PushPlus/SMTP服务商拒绝。
+- **复发键**：`PUBLIC_RUNNER_NOTIFICATION_SECRET_SCOPE_MISMATCH`。
+- **精确证据**：`a-share-cloud-runner-test` Run `52118107353` / Job `161156358415`，workflow `notification-channel-smoke-test`，branch `notification-smoke-once-20261227`，source HEAD `7e6ce779ab347d62bd2b636748495b8446c1c434`。checkout和依赖安装成功；发送步骤环境中的PUSHPLUS_ACCESS_KEY/PUSHPLUS_TOKEN/PUSHPLUSTOKEN、SMTPHOST/SMTPPORT/SMTPUSER/SMTPPASS、MAILTO、SMTP_HOST/SMTP_PORT/SMTP_USER/SMTP_PASSWORD、REPORT_TO/REPORT_FROM均为空；输出`channels=none`、`accepted=False`、`detail=no_notification_channel_configured`。
+- **根因**：烟测在公开验证仓的Runner环境执行，而该环境没有配置私有通知通道凭据。失败发生在调用发送bundle后因没有可用通道返回；没有证据显示PushPlus或SMTP服务商拒绝，也没有真实消息发出。
+- **纠正**：禁止把私有通知Secret复制到公开Runner。真实通道烟测必须在原私有仓具备Secret的可信执行环境中进行；若该环境无Runner额度/不可分配，则状态为`BLOCKED_ENVIRONMENT`，不能用公开Runner的`channels=none`推断通道不可用，也不能标记真实送达。
+- **安全边界**：本Run没有外发通知；不读取/输出Secret值；不改生产Secret、权限、通知开关或调度。
+- **状态**：BLOCKED_ENVIRONMENT / NO_PROVIDER_REQUEST / NO_DEVICE_DELIVERY_VERIFICATION。历史PushPlus/SMTP accepted回执仍是历史服务端回执，不等于本轮真实送达。
