@@ -171,6 +171,8 @@ class RepositoryFreshnessTests(unittest.TestCase):
         self.assertIn("cron: '17 * * * *'", workflow)
         self.assertIn("workflow_dispatch:", workflow)
         self.assertIn("workflow_call:", workflow)
+        self.assertIn("checker_ref:", workflow)
+        self.assertIn("fetch --depth 1 origin \"${{ inputs.checker_ref }}\"", workflow)
         self.assertIn("Fetch canonical checker for cross-repository callers", workflow)
         self.assertIn("pull_request:", workflow)
         self.assertIn("push:", workflow)
