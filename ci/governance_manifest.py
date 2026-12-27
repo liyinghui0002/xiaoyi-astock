@@ -177,6 +177,26 @@ def audit_consistency(
         add("WATCHDOG_SCHEDULE_NOT_REGISTERED", "error", "No watchdog cron is shared by SCHEDULE_MAP and workflow.")
 
     progress_rows = _progress_unit_rows(progress_text)
+    summary = re.search(
+        r"##\\s*三、(\\d+)个实现单元（U01[–-]U(\\d+)）状态与逻辑责任域映射表",
+        progress_text,
+    )
+    if summary:
+        documented_count = int(summary.group(1))
+        documented_last_number = int(summary.group(2))
+        registry_numbers = [
+            int(match.group(1))
+            for uid in registry_ids
+            if (match := re.match(r"u(\\d+)_", uid))
+        ]
+        actual_last_number = max(registry_numbers, default=0)
+        if documented_count != len(registry_ids) or documented_last_number != actual_last_number:
+            add(
+                "PROGRESS_UNIT_SUMMARY_COUNT_MISMATCH",
+                "error",
+                f"progress={documented_count}/U{documented_last_number:02d}; "
+                f"registry={len(registry_ids)}/U{actual_last_number:02d}",
+            )
     planned_by_number = {}
     for planned_id in planned_ids or set():
         match = re.match(r"u(\d+)_", planned_id)
