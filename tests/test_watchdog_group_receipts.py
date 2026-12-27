@@ -5,7 +5,7 @@ from pathlib import Path
 import tempfile
 from unittest.mock import patch
 
-from ci import run_group
+from ci import run_group, snapshot
 
 
 class WatchdogGroupReceiptTests(unittest.TestCase):
@@ -438,6 +438,160 @@ class WatchdogGroupReceiptTests(unittest.TestCase):
                     ["daily"], prior_summaries=[earlier, later], today=today
                 )
             self.assertIn("u13_fund_flow", uids)
+
+
+    def test_group_idempotency_skips_latest_complete_same_key(self):
+        today = "2026-12-25"
+        complete = {
+            "group": "weekly", "mode": "normal",
+            "started_at": f"{today}T15:40:00+08:00",
+            "finished_at": f"{today}T15:41:00+08:00",
+            "status": "done", "workflow_run_id": "1001",
+            "receipts": self.group_receipts("weekly"),
+        }
+        with patch.object(run_group, "_today_group_receipts", return_value=[complete]):
+            decision = run_group.group_idempotency_decision("weekly", today, "normal")
+        self.assertEqual(decision["action"], "skip")
+        self.assertEqual(decision["decision"], "duplicate_skipped")
+        self.assertTrue(decision["previous_complete"])
+        self.assertEqual(decision["previous"]["workflow_run_id"], "1001")
+
+    def test_group_idempotency_retries_when_latest_attempt_failed(self):
+        today = "2026-12-25"
+        complete = {
+            "group": "weekly", "mode": "normal",
+            "started_at": f"{today}T15:40:00+08:00",
+            "finished_at": f"{today}T15:41:00+08:00",
+            "status": "done", "receipts": self.group_receipts("weekly"),
+        }
+        failed = {
+            "group": "weekly", "mode": "normal",
+            "started_at": f"{today}T15:50:00+08:00",
+            "finished_at": f"{today}T15:51:00+08:00",
+            "status": "done",
+            "receipts": self.group_receipts("weekly", failed_unit=run_group.GROUPS["weekly"][0]),
+        }
+        with patch.object(run_group, "_today_group_receipts", return_value=[complete, failed]):
+            decision = run_group.group_idempotency_decision("weekly", today, "normal")
+        self.assertEqual(decision["action"], "run")
+        self.assertEqual(decision["decision"], "retry_incomplete")
+        self.assertFalse(decision["previous_complete"])
+
+    def test_watchdog_catchup_complete_group_suppresses_later_schedule_duplicate(self):
+        today = "2026-12-25"
+        watchdog = {
+            "group": "watchdog", "mode": "normal",
+            "started_at": f"{today}T22:45:00+08:00",
+            "finished_at": f"{today}T22:46:00+08:00",
+            "status": "done", "workflow_run_id": "2002",
+            "catchup_plan": ["weekly"],
+            "receipts": self.group_receipts("weekly"),
+        }
+        with patch.object(run_group, "_today_group_receipts", return_value=[watchdog]):
+            decision = run_group.group_idempotency_decision("weekly", today, "normal")
+        self.assertEqual(decision["action"], "skip")
+        self.assertEqual(decision["previous"]["workflow_run_id"], "2002")
+
+    def test_group_idempotency_separates_normal_and_test_modes(self):
+        today = "2026-12-25"
+        test_receipt = {
+            "group": "weekly", "mode": "test",
+            "started_at": f"{today}T15:40:00+08:00",
+            "finished_at": f"{today}T15:41:00+08:00",
+            "status": "done", "receipts": self.group_receipts("weekly"),
+        }
+        with patch.object(run_group, "_today_group_receipts", return_value=[test_receipt]):
+            normal = run_group.group_idempotency_decision("weekly", today, "normal")
+            test = run_group.group_idempotency_decision("weekly", today, "test")
+        self.assertEqual(normal["decision"], "first_attempt")
+        self.assertEqual(test["decision"], "duplicate_skipped")
+
+    def test_orphaned_running_receipt_is_retryable_after_serialized_workflow(self):
+        today = "2026-12-25"
+        running = {
+            "group": "weekly", "mode": "normal",
+            "started_at": f"{today}T15:40:00+08:00",
+            "status": "running", "workflow_run_id": "3003", "receipts": [],
+        }
+        with patch.object(run_group, "_today_group_receipts", return_value=[running]):
+            decision = run_group.group_idempotency_decision("weekly", today, "normal")
+        self.assertEqual(decision["action"], "run")
+        self.assertEqual(decision["reason"], "orphaned_running_retry_after_workflow_serialization")
+
+    def test_intraday_remains_refreshable_even_after_complete_receipt(self):
+        today = "2026-12-25"
+        complete = {
+            "group": "intraday", "mode": "normal",
+            "started_at": f"{today}T10:00:00+08:00",
+            "finished_at": f"{today}T10:01:00+08:00",
+            "status": "done", "receipts": self.group_receipts("intraday"),
+        }
+        with patch.object(run_group, "_today_group_receipts", return_value=[complete]):
+            decision = run_group.group_idempotency_decision("intraday", today, "normal")
+        self.assertEqual(decision["action"], "run")
+        self.assertEqual(decision["decision"], "refreshable_group")
+
+    def test_duplicate_skip_receipt_is_terminal_for_watchdog_observation(self):
+        summary = {
+            "group": "weekly", "mode": "normal",
+            "idempotency": {"decision": "duplicate_skipped", "previous_complete": True},
+        }
+        self.assertTrue(run_group._group_observation_complete(summary, "weekly"))
+        self.assertTrue(run_group._afterhours_observation_complete(summary, "2026-12-25"))
+        self.assertTrue(run_group._prelayout_observation_complete(summary, "2026-12-25"))
+
+    def test_scheduled_workflow_serializes_production_runs_without_canceling(self):
+        workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "scheduled-run.yml").read_text(encoding="utf-8")
+        self.assertIn("group: xiaoyi-runtime", workflow)
+        self.assertIn("cancel-in-progress: false", workflow)
+
+    def test_running_receipt_is_updated_in_place_with_terminal_result(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            summary = {
+                "group": "weekly", "mode": "normal",
+                "started_at": "2026-12-25T15:40:00+08:00",
+                "receipts": [], "idempotency": {
+                    "key": "weekly|2026-12-25|normal", "decision": "first_attempt"
+                },
+            }
+            with patch.object(run_group, "ROOT", root), \\
+                 patch.object(run_group, "now_sh", return_value=datetime(2026, 12, 25, 15, 40)), \\
+                 patch.dict("os.environ", {"GITHUB_RUN_ID": "4004"}):
+                receipt_path = run_group._begin_group_run(summary)
+                started = json.loads(receipt_path.read_text(encoding="utf-8"))
+                self.assertEqual(started["status"], "running")
+                summary["status"] = "done"
+                summary["finished_at"] = "2026-12-25T15:41:00+08:00"
+                run_group._finish(summary, receipt_path=receipt_path)
+                finished = json.loads(receipt_path.read_text(encoding="utf-8"))
+            self.assertEqual(finished["status"], "done")
+            self.assertEqual(finished["workflow_run_id"], "4004")
+
+    def test_snapshot_preserves_only_safe_idempotency_metadata(self):
+        safe = snapshot._sanitize_ci_receipt({
+            "group": "weekly", "mode": "normal",
+            "started_at": "2026-12-25T15:40:00+08:00",
+            "finished_at": "2026-12-25T15:41:00+08:00",
+            "status": "skipped", "workflow_run_id": "5005",
+            "idempotency": {
+                "key": "weekly|2026-12-25|normal",
+                "decision": "duplicate_skipped",
+                "previous_complete": True,
+                "reason": "already_complete",
+                "previous": {
+                    "started_at": "2026-12-25T15:30:00+08:00",
+                    "workflow_run_id": "4004",
+                    "status": "done",
+                },
+            },
+            "raw_error": "must not be persisted",
+            "receipts": [],
+        })
+        self.assertEqual(safe["idempotency"]["decision"], "duplicate_skipped")
+        self.assertEqual(safe["idempotency"]["previous"]["workflow_run_id"], "4004")
+        self.assertEqual(safe["workflow_run_id"], "5005")
+        self.assertNotIn("raw_error", safe)
 
 
 
