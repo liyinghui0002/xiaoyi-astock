@@ -2,10 +2,10 @@
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
   "source_ref": "refs/heads/docs/freshness-hook-merged-sync-20261228",
-  "source_head_sha": "7db7b7abb22df340cdd2732d794032c2f9e3fc82",
-  "errors_blob_sha": "c92b39e8b6c461c0eac3c2f078acde56ccad39dc",
+  "source_head_sha": "8c2914ea02eb5f60279d93ed30bac25adb6d2e48",
+  "errors_blob_sha": "11d4c3f7b4610c5d0ed1cade893a6cd3683f7de3",
   "inventory": {
-    "heading_blocks": 70,
+    "heading_blocks": 71,
     "unique_error_ids": 53,
     "duplicate_heading_ids": {
       "E-37": 2,
@@ -20,7 +20,7 @@
       "E-110": 2,
       "E-114": 2,
       "E-159": 2,
-      "E-160": 4
+      "E-160": 5
     },
     "as_of": "2026-12-28"
   },
