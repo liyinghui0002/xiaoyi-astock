@@ -207,5 +207,16 @@ class BranchQuarantineTests(unittest.TestCase):
         self.assertIn(item["archive_ref"], api.refs)
 
 
+
+    def test_open_pr_use_of_preexisting_archive_ref_prevents_quarantine(self):
+        api = FakeAPI()
+        archive = archive_ref_for(entry())
+        api.refs[archive] = SHA
+        api.open_prs = [{"head": {"ref": "feature"}, "base": {"ref": archive}}]
+        item = entry()
+        self.assertEqual(process_entry(item, api, NOW), "waiting_for_dependency")
+        self.assertIn(BRANCH, api.branches)
+        self.assertEqual(api.refs[archive], SHA)
+
 if __name__ == "__main__":
     unittest.main()
