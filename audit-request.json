@@ -1,0 +1,16 @@
+{
+  "expected_date": "2026-12-25",
+  "minimum_broad_snapshot_rows_written": 1,
+  "unit_id": "u28_pre_layout",
+  "prelayout_window_start": "2026-12-25 10:25:00",
+  "prelayout_window_end": "2026-12-25 10:45:00",
+  "watchdog_expected_times": [
+    "10:07",
+    "10:27",
+    "10:47"
+  ],
+  "watchdog_tolerance_minutes": 10,
+  "required_catchup_group_when_missing": "prelayout",
+  "purpose": "Read-only audit for the latest A-share session 2026-12-25. T1 requires an actual broad baseline-ready row; this workflow reads only U28 state and public group receipts and does not write runtime-data.",
+  "minimum_broad_baseline_ready_count": 1
+}
