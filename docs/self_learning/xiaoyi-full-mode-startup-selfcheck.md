@@ -116,3 +116,9 @@
 - 精确PR HEAD `10739c097ad5df0af0919d9139b16d27dc31504e`的Run `52044400030` / Job `160920466749` SUCCESS；CLI status=pass，required files/markers全部满足，expected_pr_head_sha与PR HEAD一致；528 tests / OK；manifest 28/0/19。
 - 以后在有本地checkout/Python的环境中，助手必须实际运行CLI并保存输出；若环境无checkout，明确标记未本地运行，使用GitHub工具核验，不得将CI日志说成本地执行。
 - 该CLI不是平台自动Hook，不访问GitHub/runtime-data，也不验证生产自然运行；远端/生产证据仍须独立查询。
+
+
+### WORKFLOW_PATH_FILTER_MATCH_001｜新增启动防错项
+
+8. 修改Actions路径过滤器前，逐项核对仓库实际文件名与glob；单一触发文件优先使用精确路径。必须有回归测试证明触发文件被paths命中。
+9. 合并后读取真实Run ID、event、head_sha、steps和artifact；workflow成功与业务ready状态分别记录，不能将ready_for_t1=false误报为workflow失败。

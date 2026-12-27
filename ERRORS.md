@@ -720,6 +720,8 @@
 - **状态**：审计代码与回归测试已通过沙箱CI；T1未就绪、生产/真实环境未验证。未写runtime-data、未读U08私有状态、未改Secret/Runner权限/策略阈值/真实通知。
 
 
+
+- **2026-12-27二次只读审计观察**：main触发Run `52046288865` / Job `160926564828` SUCCESS，Artifact `17950541489`；runtime-data commit仍为`4cd9959a5e4c1a4c6d66809bec077967a97122bd`，`ready_for_t1=false`。SQLite integrity=ok、run_success=true、same_day_fact_date=true、broad_snapshot_rows_written=5584；但broad_baseline_ready_count=0、prelayout实际17:17不在10:25窗口、group receipt run_id=UNKNOWN、三个目标watchdog窗口缺失。此为同一根因的第二次审计观察，不新增E编号，不计为新的源码失败；下个交易日继续观察自然回执。
 ## E-152｜720-commit旧堆叠PR造成重复实现风险，需选择性提取（2026-12-27）
 
 - **现象**：PR #42及堆叠子PR #51/#52/#55/#56相对当前main约落后720 commits；直接合并会把旧版core/unit、ci/run_group、U13/U14和多份历史实现覆盖到新主线。
@@ -758,3 +760,12 @@
 - **防复发**：测试共享finalizer/receipt writer时，fixture必须满足真实生产summary schema；新增字段前核对所有调用路径；不得为通过不完整fixture而给生产字段随意增加默认值。测试需同时验证running receipt原路径被原位更新、workflow_run_id保留和终态落盘。
 - **指纹**：`missing_import_or_fixture`（关联`assertion_contract_mismatch`）。两个失败Run是同一fixture缺陷的重复观察，按一个错误事件计数。
 - **状态边界**：当前精确HEAD公共Runner沙箱验收通过；PR仍Draft/Open、未合并；生产调度、跨workflow持久化及真实同键重复触发尚未验证。
+
+
+## E-156｜U28只读审计workflow路径过滤器未匹配真实触发文件
+- **指纹**：`workflow_path_filter_mismatch`（关联`schedule_entrypoint_drift`、`receipt_semantics`）。
+- **事实**：PR #178合并后，workflow配置的push路径为`audit-trigger-*`，实际仓库触发文件名为`audit-trigger.txt`；glob中的连字符与真实文件名的点号不匹配，导致首次main push没有产生专用审计Run。修正为精确路径`audit-trigger.txt`后，Run `52046288865` / Job `160926564828`成功启动并完成，上传Artifact `17950541489`。
+- **根因**：修改workflow path filter时只检查了glob意图，没有把过滤器与仓库中的实际文件名逐字比对，也没有自动化测试覆盖触发文件名。
+- **修复**：main commit `13c509fc4667d3a8e82decdd403822749aaf328f`将过滤器改为精确文件名；专用审计Run已成功触发。该Run的业务结果`ready_for_t1=false`是运行时发现，不是workflow失败。
+- **防复发**：新增回归测试`tests/test_u28_independent_schedule.py::U28IndependentScheduleTests::test_runtime_audit_trigger_path_filter_matches_actual_filename`；每次修改paths过滤器时，必须校验真实路径存在、glob命中，并核验触发后的run_id/head_sha。
+- **验证状态**：workflow触发已验证；本次新增回归测试的PR精确HEAD验证待执行。不得把运行时T1未就绪误报为代码测试失败。
