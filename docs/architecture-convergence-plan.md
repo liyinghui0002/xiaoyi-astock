@@ -1,7 +1,7 @@
 # 小艺选股架构收敛与最短接口方案（2026-12-27）
 
 > 状态：架构规划候选，待Review与并入大蓝图。  
-> 基线：main `59011f248ca448520c7a58e3f7afd634e516c2ef`（2026-12-28基线刷新）。  
+> 基线：main `17fecc5ee60e0a52cb78702ee9bb74a79ecd3c4d`（2026-12-28基线刷新）。  
 > 先阅读 [《小艺选股｜共同目标与未来走向（AI接手说明）》](XIAOYI_PROJECT_VISION_AND_HANDOVER.md)，理解Owner与协作者共同形成的项目方向；本文作为进一步的架构讨论资料。
 
 ## 一、重新审核后的结论
@@ -274,7 +274,7 @@ F0–F7是规划索引，不是串行总门禁；F3等独立研究线可与F0/F1
 - 已读取main的AGENTS.md、README.md、PROGRESS.md、docs/blueprint.md、docs/architecture.md、U29单元蓝图及Issue #188/#189、PR #190状态。
 - main业务蓝图Blob：f821270b975fb04c4fbd628442fefadeba7268bb；main PROGRESS Blob：d45361d6be57a58ce3067a7a343366ed81a7face；main README Blob：a4b5ce8f19219b7fc7097a0f5542895b3b64ec5e。这些是本轮读取时的文件Blob，不替代未来main HEAD复核。
 - 现有蓝图已包含独立策略、共享信息池、交易时段、复盘学习、U28及多项工程补充；当前任务是叠加映射和增量路线，不是重新设计业务本体。
-- PR #190仍为Draft/Open；分支docs/architecture-convergence-20261227已同步main `59011f248ca448520c7a58e3f7afd634e516c2ef`，behind=0。保留本PR独有的`docs/XIAOYI_PROJECT_VISION_AND_HANDOVER.md`与`docs/architecture-convergence-plan.md`，并在AGENTS.md增加接手入口；main已有29单元架构文档为准，不重复覆盖`docs/architecture.md`。本PR仅文档，不改`docs/blueprint.md`母版、业务代码或生产配置；文档路径未触发自动CI，无测试或生产验收声明。
+- PR #190仍为Draft/Open；分支docs/architecture-convergence-20261227已同步当前main `17fecc5ee60e0a52cb78702ee9bb74a79ecd3c4d`，behind=0。保留本PR独有的`docs/XIAOYI_PROJECT_VISION_AND_HANDOVER.md`与`docs/architecture-convergence-plan.md`，并在AGENTS.md增加接手入口；main已有29单元架构文档为准，不重复覆盖`docs/architecture.md`。本轮另同步PROGRESS与error-fingerprint-map元数据；仅文档/索引，无业务代码或生产配置变更。
 - 下一复核点：先把本文件新第十一节回读并确认无矛盾，再与PR #39独有U26增量及Issue #188案例工作去重；共享母版文件仍由单一写者协调。PR #190文档路径未触发自动CI，本轮无测试或生产验收声明。
 
 
