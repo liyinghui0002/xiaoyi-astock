@@ -1,4 +1,22 @@
-## 2026-12-28｜最新主干新鲜度Hook与自动盘点状态（as_of 2026-12-27T22:32:17Z；每次行动仍须重新读取远端）
+## 2026-12-28｜最新主干新鲜度Hook与跨仓状态（as_of 2026-12-27T22:36:50Z；后续行动必须重新读取远端）
+
+- **xiaoyi-astock main**：`62b09296b9c37686d314006228c6b121d5d8842a`（PR #224合并提交）。
+- **PR #221**：已合并 `cb918610578b0cf909b4a228990d8b40b10983f0`；部署PR事件、main push、每小时UTC第17分钟schedule、workflow_dispatch。
+- **PR #224**：已合并 `62b09296b9c37686d314006228c6b121d5d8842a`；同一Freshness workflow开放workflow_call，供中央仓复用，避免复制第二套检查器。
+- **PR #221精确HEAD CI**：Run `52181575439` / Job `161360072905` SUCCESS，619 tests / OK，manifest 29/0/1，artifact `18004657722`；freshness Run `52181575412` / Job `161360072521` SUCCESS。
+- **PR #224精确HEAD CI**：Run `52182115620` / Job `161361793591` SUCCESS，619 tests / OK，preflight missing markers empty，manifest 29/0/1，artifact `18004403600`；freshness Run `52182115627` / Job `161361793673` SUCCESS，检查27个开放PR、23个陈旧、4个新鲜。
+- **PR #224合并后真实main push**：Run `52182208241` / Job `161362091266` SUCCESS；检查26个开放PR，26个陈旧。PR #223被识别为目标base已推进、head落后4；说明主干更新后旧PR库存自动重检。
+- **PR #223状态**：原HEAD `d4ce983f6eed37915c8df08adb04aef1f54a58c0`落后4；已使用非force双亲merge commit `32189b9ad129c003a3640e24fc6922e995ea5880`刷新到当前main，现 compare 6 ahead / 0 behind。该新HEAD测试尚待CI。
+- **多窗口去重实测**：PR #222 U29新分支当前HEAD `d8722b75e93f85016e91691f6b19b40a73f0bb3e`，4 ahead / 0 behind；PR #213旧线6 ahead / 66 behind。两者三个核心文件Blob SHA完全一致；PR #213的独有PROGRESS差异需单独审查，不整支合并/删除。
+- **定时Hook**：每小时UTC第17分钟已在main配置；截至本快照，首个自然schedule tick尚未发生，待下一次Run回执。
+- **中央跨仓调用**：PR #181已合并中央main `f6fe69e59fc28d9b8b0fe7ddce13f3acd38ed2ca`。PR事件Run `52182352221` / Job `161362560966`、main push Run `52182449643` / Job `161362876780`创建了Reusable Workflow job，但steps空/null、logs BlobNotFound；分类PRE_RUNNER/TESTS_NOT_RUN/ROOT_CAUSE_UNKNOWN，跨仓实际运行未验证。
+- **ChatGPT对话Hook限制**：平台级on-message webhook不可用；采用助手同轮查重并写入规范Issue/PR→GitHub事件自动检查的绕行。每日对话Automation创建因计划3/3活动任务槽位已满失败，未停用U15/U13/U26现有预约。
+- **硬合并保护**：branch protection读取403、rulesets列表空；required-check硬拦截UNKNOWN。库存审计只报告，不阻断main/业务运行；PR自身检查只影响该PR。
+- **安全边界**：不自动rebase/merge/force-push/删除陈旧分支；先查主干替代实现、patch/Blob和测试，选择性迁移独有能力。
+---
+## 历史快照｜此前主干快照（as_of 2026-12-27T22:32:17Z；由顶部62b状态替代）
+
+## 历史快照｜PR #221合并后、PR #224合并前的状态
 
 - **xiaoyi-astock main**：`cb918610578b0cf909b4a228990d8b40b10983f0`（PR #221合并提交）。
 - **真实触发器**：`.github/workflows/pr-branch-freshness.yml` 已部署 `pull_request(opened/synchronize/reopened/edited)`、`push(main)`、`schedule(每小时UTC第17分钟)`、`workflow_dispatch`。PR事件检查目标base/head/当前main祖先关系；main push和定时事件复用同一只读开放PR库存审计。
@@ -10,7 +28,7 @@
 - **旧PR处理**：自动库存只读报告，不自动rebase/merge/force-push/delete；陈旧分支须逐个比较main替代实现、patch/Blob和测试后选择性迁移。不得将旧CI绿灯当作当前有效证据。
 - **对话新想法同步缺口**：ChatGPT没有可用的全局on-message webhook。已创建云仓Issue #180，要求每个新想法在同一轮先核对主干并更新/创建规范Issue/PR，使后续仓库事件Hook自动运行。尝试创建每日对话同步任务失败：当前计划3/3自动化任务槽已占满，hourly不受支持；未停用U15/U13/U26现有预约。
 - **状态边界**：仓库事件Hook已真实触发并成功盘点；每小时schedule自然触发待验证；对话→GitHub同轮写入仍由助手执行；ChatGPT全局消息Hook未实现。
----
+
 ## 历史快照｜此前主干库存快照（as_of 2026-12-27T22:09:59Z；由顶部cb918状态替代）
 
 ## 历史快照｜PR #214/#217合并后的主干库存（旧快照）
