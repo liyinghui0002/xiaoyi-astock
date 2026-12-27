@@ -1387,3 +1387,17 @@
 - 安全边界不变：不自动合并；不改生产Cron/Secret/Runner权限/策略阈值；不启用真实通知；不读取U08私有数据；不交易。
 
 - 本次详细学习档案：docs/self_learning/2026-12-27-cross-system-log-reconciliation-and-recurrence-audit.md（与本节同一审计范围；聊天全文访问限制、重复错误根因和可机械预防项见该档案）。
+
+---
+
+## 2026-12-27 08:50｜云仓日志全盘复核与双自学习系统迭代升级（小艺Work，只读分析）
+
+- **复核窗口**：2026-12-26 00:00 → 2026-12-27 08:13（Asia/Shanghai）；基线 `main 24ed8d55e`、`runtime-data 4cd9959a`。
+- **日志事实**：12-26 周六非交易日（scheduled-run 3 次 watchdog skipped，global_collect 成功）；12-25 晚间 afterhours 与 weekly 各被执行两次（afterhours 22:42 + watchdog 22:45；weekly 22:45 + 23:10），回执重复；CI 1000 runs / 184 failures（U28 tests 645/153、case summary 40/13、notification safety 53/6、market-calendar-watch 0/5）；12-26 22:00–22:45Z 连续合并 #150–#160，合并前多轮 push 修低级测试错误；D1–D9 状态表两天内反复纠偏。
+- **执行环节不到位**：高频 push 试错、多窗口抢共享文档、旧父线重复开发、组级幂等缺失、外源故障当整体失败、结论缺时效窗、单通道 401/404 误判、证据口径松、artifact 未脱敏。
+- **重复错误 fingerprint**：assertion_contract_mismatch / missing_import_or_fixture / duplicate_execution / external_source_unclassified / stale_status_doc / superseded_pr_duplication / stale_input_unlabeled / receipt_semantics / client_channel_false_negative。
+- **永久避免（机制）**：提交前 compileall+受影响单测、状态单一来源自动生成、单写者+blob SHA 回读、组级幂等键 (group, trade_date, mode)、source_unavailable 分类隔离、PR task_id + superseded 检测、ERRORS 必带 fingerprint、回执三件套 run_id+head_sha+fact_date、凭证与访问容错、结论带时效窗。
+- **迭代升级**：fingerprint 字典 + 自学习周报自动生成 + ledger 打通（recurrence_key=fingerprint）+ task-loop 预提交门 + 看板 stale 容错 + 自学习模板 6 必填字段 + permanent-guards.md。
+- **详细文档**：`docs/self_learning/2026-12-27-cloud-log-review-and-self-learning-iteration.md`。
+- **任务下发**：云仓看板（ai-cloud-workstation Issues）4 张卡，见该仓库 Issues。
+- 本轮只读分析：未改代码、workflow、cron、Secret、策略阈值、通知与交易行为。
