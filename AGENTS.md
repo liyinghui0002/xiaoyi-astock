@@ -147,7 +147,7 @@
 ## REPOSITORY_FRESHNESS_AND_STALE_BASE_001｜主干新鲜度与陈旧分支防复发
 
 - 每轮续接/行动以本轮实时读取的默认分支HEAD为唯一当前基线；记忆、聊天摘要、旧PROGRESS段落、PR创建时base SHA、旧CI均只作历史证据。
-- 每个PR必须实时检查目标base分支与PR head：head必须包含目标base的最新提交；若为stacked PR，其目标base也必须包含当前main。每次main push自动盘点所有开放PR，主干推进后重新标识旧PR。记录repo、main/base/head ref与SHA、as_of、ahead/behind、merge-base、changed files。
+- 每个PR必须实时检查目标base分支与PR head：head必须包含目标base的最新提交；若为stacked PR，其目标base也必须包含当前main。每次main推进盘点所有开放PR（mainline_push_open_pr_inventory），主干推进后重新标识旧PR。记录repo、main/base/head ref与SHA、as_of、ahead/behind、merge-base、changed files。
 - behind>0、diverged、父分支落后main或远端证据无法取得时，不得把旧分支/旧CI当作当前可合并状态；先从当前main刷新候选基线，按patch/Blob选择性移植仍缺的独有改动，再在新HEAD重跑相关测试。
 - PR新鲜度检查只影响该PR的集成资格，不暂停其他PR、单元、报告、调度或无依赖任务；检查为只读，不自动rebase/merge/push/删除分支。
 - 历史分支即使仍存在也不等于活跃实现；先查是否已被main/其他PR替代，避免重复开发。旧文档快照保留历史并标明时间及替代回执；当前状态只看最新回读。
