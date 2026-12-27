@@ -3,9 +3,9 @@
 - 用户设备回执：用户确认2026-12-28 04:50:55在微信收到“A股系统微信推送通道复测”；本次Gmail→PushPlus邮件触发→微信历史路线端到端送达。
 - 根因纠偏：公开Runner Run 52118107353无私有通道Secret，属于发送前环境/凭据作用域缺失；主仓直连API Run 52153037394的PUSHPLUS_TOKEN_NOT_CONFIGURED_IN_XIAOYI_REPO也只说明该仓库Secret不可用，不是服务商拒绝。两者均不能否定独立的历史邮件触发路线。
 - 规则：NOTIFICATION_ROUTE_LAYER_DIAGNOSIS_001已进入AGENTS、全模式启动自检及preflight required markers；学习档案和缺失规则/档案负向回归测试已合并。
-- 合并：PR #209已合并，merge commit `ceb947df599ffdc1ce0b4a24b482e43948aea005`；main当前HEAD已回读为该SHA。8个文件，150 additions / 5 deletions。PR review threads为空。
+- 合并：PR #209已合并，merge commit `ceb947df599ffdc1ce0b4a24b482e43948aea005`；随后本条进度同步提交为 `40aacec95e402cca7367ac7cc59d7bfef3210dd8`。8个文件，150 additions / 5 deletions。PR review threads为空。
 - 精确验证：PR候选HEAD `42a1553807df8313025c1fa6b6199e404277f921` 的Run `52170496095` / Job `161324271525` SUCCESS，PR merge checkout SHA `ac66701406217aa0d2cd1f03468750923bd242fd`，preflight pass、missing_rule_markers=[]、597 tests / OK、manifest 29 units / 0 errors / 1 warning；Run `52170496097` fingerprint-map CI SUCCESS（52 entries / 52 unique E IDs / 66 heading blocks）。
-- 合并后验证：main merge commit `ceb947df599ffdc1ce0b4a24b482e43948aea005` 的fingerprint-map check `161325540690`在本次回读时仍queued；PR合并前精确HEAD CI已通过，但merge commit post-merge check尚待完成。主仓AGENTS、新学习档案、preflight标记已从main回读确认存在。
+- 合并后验证：main merge commit `ceb947df599ffdc1ce0b4a24b482e43948aea005` 的fingerprint-map check `161325540690` / Run `52170903641` 已SUCCESS；错误档案Blob SHA与fingerprint map绑定一致，heading_blocks=66。主仓AGENTS、新学习档案、preflight标记已从main回读确认存在。597 tests / OK来自合并前精确PR HEAD验证，未将其误称为merge commit push CI。
 - 初次CI纠偏：旧候选HEAD因E-159新增补充标题后map仍记录65个heading、旧ERRORS blob SHA而失败；已同步inventory与errors_blob_sha，并在更新HEAD重新通过。保留真实失败记录。
 - 边界：U27仍default-off；未改Secret/变量/收件人/workflow/cron/Runner权限，未创建重复定时任务。本次只验证历史邮件触发路线一次端到端送达，不代表U27 worker接入或生产定时推送已恢复；这两项仍NOT_VERIFIED。
 
