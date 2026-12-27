@@ -136,6 +136,10 @@ on:
       - "ci/schedule_coverage_audit.py"
       - "tests/test_schedule_coverage_audit.py"
       - ".github/workflows/schedule-coverage-audit.yml"
+      - "registry.py"
+      - "units/**"
+      - "docs/unit_blueprints/**"
+      - "README.md"
 
 permissions:
   contents: read
