@@ -10,6 +10,7 @@
 4. `docs/blueprint.md`：遵守小艺原有业务方向与单元设计。
 5. `docs/cross-repository-architecture.md`：确认跨仓库职责、阶段性额度安排及执行边界。
 6. `docs/deployment.md`：确认本仓库现有Actions、Runner、调度和runtime-data中转方式。
+7. `docs/XIAOYI_PROJECT_VISION_AND_HANDOVER.md` 与 `docs/architecture-convergence-plan.md`：涉及全局方向/架构规划时读取，作为讨论与交接资料，不覆盖 `docs/blueprint.md` 权威母版。
 
 ## 动手前必须确认
 
