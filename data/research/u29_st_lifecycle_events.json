@@ -1,6 +1,6 @@
 {
   "dataset_id": "u29_st_lifecycle_events_v0_1",
-  "collected_date": "2026-12-27",
+  "collected_date": "2026-12-28",
   "status": "research_only_not_pit_complete",
   "events": [
     {
@@ -28,6 +28,32 @@
       "fact_ref": "UNKNOWN",
       "run_id": "UNKNOWN",
       "notes": "首轮成功撤销样本；扣非仍亏损，不能等同主营盈利恢复。"
+    },
+    {
+      "case_id": "300010:2026-05-06:other-warning-reimposed",
+      "symbol": "300010",
+      "name": "豆神教育",
+      "event_type": "risk_warning_reimposed",
+      "event_date": "2026-05-06",
+      "source_publication_date": "2026-04-30",
+      "collected_date": "2026-12-28",
+      "first_public_at": "UNKNOWN",
+      "collected_at": "UNKNOWN",
+      "company_received_at": "UNKNOWN",
+      "system_discovered_at": "UNKNOWN",
+      "system_consumed_at": "UNKNOWN",
+      "warning_scope": "other",
+      "decision_state": "reimposed",
+      "effective_date": "2026-05-06",
+      "rule_exchange": "SZSE",
+      "rule_version": "2026修订",
+      "rule_article": "创业板股票上市规则（2026年修订）第9.4条第（四）项",
+      "source_url": "https://static.cninfo.com.cn/finalpage/2026-04-30/1225269274.PDF",
+      "source_type": "issuer_announcement",
+      "evidence_grade": "official_company",
+      "fact_ref": "UNKNOWN",
+      "run_id": "UNKNOWN",
+      "notes": "2024-06-13完整撤销两类风险警示后，因2025年度财务报告内部控制审计被出具否定意见，自2026-05-06起重新实施其他风险警示；不得把整改完成或新型TOB专项核查有效直接等同交易所已撤销ST。"
     },
     {
       "case_id": "600375:2025-03-27:removal-applied",
