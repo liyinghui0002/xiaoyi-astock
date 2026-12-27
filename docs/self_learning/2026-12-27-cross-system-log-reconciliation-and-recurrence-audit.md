@@ -123,3 +123,27 @@
 
 ## 8. 安全边界
 不自动合并PR；不修改生产Cron/Secret/Runner权限/策略阈值；不启用真实通知；不访问U08私有持仓；不执行交易。只读审计、文档更新和隔离CI证据不能替代生产验收。
+
+
+## 9. 2026-12-27 10:10 +08｜后续原始Run复核与当前main状态校准
+
+本节追加，不覆盖前文08:10时点的历史状态。前文main 24ed8d55、PR #164 504 tests等均保留为当时证据，不再代表当前main。
+
+### 9.1 最新主线
+- PR #168历史fingerprint回填已合入；当前小艺main为 `5e7c518b9464ca661b50f5e9b52fa166c8d74299`，48/48历史E编号覆盖已进入main。
+- PR #171从0f9da旧main选择性移植#164的U01/U02/U04 fallback，HEAD `27c2a24f7ae4da4f872a08e1ee43e157edea2c30`，相对当前main ahead 1 / behind 1；旧HEAD Run `52040013133` / Job `160906291647` SUCCESS，504 tests / OK。刷新到5e7c后仍需重验。
+- PR #164旧分支相对当前main ahead 4 / behind 8，已有#171替代候选；未合并、未关闭，待#171刷新/Review后再决定superseded。
+- PR #166相对当前main ahead 5 / behind 2；旧HEAD 498 tests / OK，当前测试断言已精确。PR #167 ahead 9 / behind 2；旧HEAD双workflow 506 tests / OK。两者都需刷新基线并对新HEAD重验。
+- PR #169文档候选HEAD `0c6650ee1578717a561573581ec4be5822ad9865`，相对当前main ahead 8 / behind 1；包含分析、自我学习防复发和deployment文档cron修正，未合并。
+- `docs/deployment.md`中的watchdog cron说明已在PR #169分支改为 `7,27,47 * * * 1-5`；生产workflow与schedule_registry未改。
+
+### 9.2 指定失败Run逐项根因纠正
+- Run `52023601037` / Job `160853387740`：实际checkout `24ed8d55eb4daf684818823914f8f654d7fe1cf0`；扫描器added=16，SZSE连接重置被记录；随后 `git add data/calendar/announcement_watch.json`因忽略目录规则失败。
+- Run `51997485455` / Job `160769629702`：实际checkout `d810583ee42e29bfe7bc24710670941704ff9e7a`；扫描步骤出现 `ModuleNotFoundError: No module named 'core'`，持久化步骤skipped，没有执行git add。
+- 两次Run根因不同；原诊断若将它们统一描述为“S Z S E网络错误+git add失败”应予纠正。
+- PR #167的Run `52036904494` / Job `160896375675`与Run `52036904481` / Job `160896376010`均因同一个测试fixture缺少phase/trade_day而在`_finish()`触发KeyError；补齐fixture后的Run `52037200372`、`52037200376`在最终旧HEAD均506 tests / OK。该失败属于测试契约，不是已证实生产逻辑缺陷。
+
+### 9.3 本轮证据覆盖限制
+- 本轮直接读取指定Run的Job steps/原始日志、相关PR文件/patch、Issue #170和main...head compare；未重新分页全部195条Actions Run，未重新读取runtime-data新快照，未核实所有其他窗口/Agent heartbeat。
+- 因此本轮结论是重点Run/PR复核，不是全量Actions审计；runtime-data生产自然运行状态继续UNKNOWN。
+- 新增防复发规则必须在每轮任务由助手主动执行；本仓文档和记忆不是平台自动hook，未证明自动加载。
