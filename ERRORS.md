@@ -829,3 +829,10 @@
 - **补强**：同一pr-branch-freshness workflow增加push main触发，通过只读GitHub API枚举全部开放PR并逐项检查；发现陈旧项写入Actions summary，但库存审计本身exit 0，不阻断main或业务运行。对应PR自身检查仍在PR事件时失败；不自动rebase/merge/push/删除。
 - **回归**：tests/test_repository_freshness.py::RepositoryFreshnessTests.test_mainline_audit_reports_stale_prs_without_blocking_main；preflight新增mainline inventory调用口缺失负向测试。
 - **状态**：第二层候选位于PR #217，候选HEAD 281c8307001c4f3fe66d12c73c5a7471961b4c75；Run 52178619086 / Job 161350475075 SUCCESS，开放PR库存25个、23个陈旧、2个新鲜；Run 52178619030 / Job 161350474856 SUCCESS，609 tests / OK；Run 52178619027 / Job 161350474898 SUCCESS，53 E IDs / 68 heading blocks。PR #217尚未合并。
+
+### E-160补充｜PR #217合并后的主干库存实测（2026-12-28）
+
+- **合并回读**：PR #217已合并，main HEAD 8984170aafb3e6df3feaed6dbb17f030ce01c6ed；PR #214亦已合并。两层freshness实现均已进入main。
+- **自动验证**：main push触发Run 52179022553 / Job 161351782809 SUCCESS；只读枚举24个开放PR，24个全部陈旧。PR #216 head落后44、#213落后55、#211落后134；#57目标父线落后887；#29/#25/#24/#18/#15/#14/#13/#12/#11/#10/#9目标父线落后930。完整清单以Run summary为准。
+- **结论**：旧PR的历史绿灯不再能被当作当前新鲜度证明。主干push库存审计确实被触发并产出全量回执；它只报告，不阻断main和业务运行。
+- **剩余限制**：GitHub branch protection读取403，required-check硬性拦截状态UNKNOWN；24个陈旧PR尚未逐项清理，未批量改写或删除。
