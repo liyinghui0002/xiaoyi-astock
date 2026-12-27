@@ -29,6 +29,11 @@ REQUIRED_MARKERS = {
         "RUN_PR_EVIDENCE_RECONCILIATION_001",
         "python ci/xiaoyi_full_mode_preflight.py",
         "RUNTIME_DATA_PUBLIC_TEXT_BOUNDARY_001",
+        "RULE_TO_CALLSITE_CLOSURE_001",
+        "HISTORICAL_CAPABILITY_FALSE_NEGATIVE_001",
+        "ROUTE_NOT_AVAILABLE_IN_CURRENT_TOOLSET",
+        "HISTORICAL_ROUTE_NOT_RECONSTRUCTED",
+        "TARGET_CAPABILITY_UNAVAILABLE",
     ),
     "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md": (
         "XIAOYI_FULL_MODE_PREFLIGHT_001",
