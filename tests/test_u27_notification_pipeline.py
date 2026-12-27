@@ -6,11 +6,13 @@ from pathlib import Path
 from ci.process_notifications import main as notification_worker_main
 from unittest.mock import patch
 
+from ci.schedule_registry import GROUPS
 from core.notifications import (
     CHANNELS, build_fresh_events, _worker_lock,
     enqueue_fresh_events as _enqueue_fresh_events,
     process_outbox as _process_outbox,
     send_pushplus as _send_pushplus,
+    send_qq_email as _send_qq_email,
 )
 
 TEST_ENV = {"U27_NOTIFICATIONS_ENABLED": "true", "U27_NOTIFICATIONS_APPROVED": "true"}
@@ -167,6 +169,47 @@ class U27NotificationPipelineTests(unittest.TestCase):
             self.assertEqual(item["final_status"], "accepted")
             self.assertEqual([a["channel"] for a in item["attempts"]], ["qq_email"])
             self.assertEqual(item["attempts"][0]["status"], "accepted")
+
+    def test_legacy_smtp_secret_names_are_supported(self):
+        seen = {}
+
+        def factory(host, port, timeout=15):
+            seen.update({"host": host, "port": port, "timeout": timeout})
+            return FakeSMTP()
+
+        env = {
+            **TEST_ENV,
+            "SMTPHOST": "smtp.qq.com",
+            "SMTPPORT": "465",
+            "SMTPUSER": "sender@qq.com",
+            "SMTPPASS": "rotated-test-authorization-code",
+            "MAILTO": "receiver@qq.com",
+        }
+        result = _send_qq_email(
+            "test", "body", env=env, smtp_factory=factory,
+            window_check=lambda: True,
+        )
+        self.assertEqual(result["status"], "accepted")
+        self.assertEqual(seen, {"host": "smtp.qq.com", "port": 465, "timeout": 15})
+
+    def test_legacy_pushplus_secret_name_is_supported(self):
+        seen = []
+
+        def opener(request, timeout=15):
+            seen.append(json.loads(request.data.decode("utf-8")))
+            return FakeResponse({"code": 200, "data": {"shortCode": "mock-receipt"}})
+
+        result = _send_pushplus(
+            "test", "body", env={**TEST_ENV, "PUSHPLUSTOKEN": "mock-token"},
+            opener=opener, window_check=lambda: True,
+        )
+        self.assertEqual(result["status"], "accepted")
+        self.assertEqual(seen[0]["token"], "mock-token")
+        self.assertEqual(seen[0]["channel"], "wechat")
+
+    def test_u27_is_last_in_intraday_group_and_remains_afterhours(self):
+        self.assertEqual(GROUPS["intraday"][-1], "u27_display")
+        self.assertEqual(GROUPS["afterhours"][-1], "u27_display")
 
     def test_email_failure_falls_back_to_pushplus(self):
         with tempfile.TemporaryDirectory() as tmp:
