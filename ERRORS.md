@@ -836,3 +836,12 @@
 - **自动验证**：main push触发Run 52179022553 / Job 161351782809 SUCCESS；只读枚举24个开放PR，24个全部陈旧。PR #216 head落后44、#213落后55、#211落后134；#57目标父线落后887；#29/#25/#24/#18/#15/#14/#13/#12/#11/#10/#9目标父线落后930。完整清单以Run summary为准。
 - **结论**：旧PR的历史绿灯不再能被当作当前新鲜度证明。主干push库存审计确实被触发并产出全量回执；它只报告，不阻断main和业务运行。
 - **剩余限制**：GitHub branch protection读取403，required-check硬性拦截状态UNKNOWN；24个陈旧PR尚未逐项清理，未批量改写或删除。
+
+### E-160补充｜仓库事件Hook＋定时兜底已进入主干（2026-12-28）
+
+- **实现**：PR #221已合并，main HEAD `cb918610578b0cf909b4a228990d8b40b10983f0`。`pr-branch-freshness.yml`现有PR事件、main push事件之外，新增每小时UTC第17分钟schedule和workflow_dispatch，复用同一只读开放PR库存审计；未新建第二套脚本。
+- **精确HEAD测试**：PR HEAD `172934dbed17bc0e8acd9d740bff1a08923e1898`，Run `52181575439` / Job `161360072905` SUCCESS，619 tests / OK，manifest 29/0/1，artifact `18004657722`；freshness Run `52181575412` / Job `161360072521` SUCCESS。
+- **事件Hook真实回执**：合并后main push Run `52181666511` / Job `161360359513` SUCCESS，检查23个开放PR，23个陈旧。证明push触发链实际运行。首个每小时schedule自然tick尚未到达，保留待验证。
+- **硬门禁边界**：branch protection读取403，rulesets API返回空数组；required-check硬性拦截未知/未验证。PR freshness检查能失败并报告，但不宣称它已强制阻止手工merge。
+- **对话Hook边界**：ChatGPT平台级on-message webhook不可用。云仓Issue #180记录同轮把新想法落到规范Issue/PR、再由GitHub事件Hook执行的替代方案。每日对话同步Automation创建被计划限制拒绝（3/3活动任务槽；hourly不支持），没有停用现有U15/U13/U26预约。
+- **结论**：仓库侧已经有真实事件触发＋定时兜底代码；对话消息本身仍需助手同轮创建/更新规范GitHub记录，不能把GitHub Hook说成ChatGPT消息Hook。
