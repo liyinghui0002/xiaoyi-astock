@@ -65,3 +65,11 @@ PR #214合并后，main从789eb36c76825ef16285969f04f6bb41a33e6122推进到e9fe3
 - Run 52178619030 / Job 161350474856 SUCCESS：609 tests / OK，preflight missing_rule_markers=[]，manifest 29 units / 0 errors / 1 warning，artifact 18003710707。
 - Run 52178619027 / Job 161350474898 SUCCESS：53 fingerprint entries / 53 unique E IDs / 68 heading blocks。
 - 本轮首次候选HEAD测试曾发现两个实际缺陷：preflight未将新inventory marker接入selfcheck required markers；E-160补充标题使heading_blocks从67变为68且duplicate E-160计数漏更新。两项均已修复并在当前HEAD重新验证。旧失败Run保留，不抹除。
+
+
+## Final merge and main-push verification
+
+- PR #217 merged to main as commit 8984170aafb3e6df3feaed6dbb17f030ce01c6ed. PR #214 is also merged as e9fe3e4963df612eef19f992dcbd9d014ee5353e.
+- Post-merge main push Run 52179022553 / Job 161351782809 SUCCESS; all 24 currently open PRs were audited and all 24 were stale at that snapshot. Representative behind counts: #216=44, #213=55, #211=134; old stacked parents #57=887 and several 2026-12-22 parent lines=930.
+- This confirms the second layer runs after the mainline advances. Inventory findings do not block main; each stale PR must be refreshed selectively before integration. No branches were automatically modified or deleted.
+- Current branch-protection/required-check setting remains UNKNOWN because read access returned 403.
