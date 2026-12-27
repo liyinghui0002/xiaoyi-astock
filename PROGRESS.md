@@ -1,3 +1,15 @@
+## 2026-12-28｜实时仓库状态快照（历史快照；续接时必须重新读取GitHub）
+
+- 快照时间：2026-12-27T22:08:02Z；主仓：liyinghui0002/xiaoyi-astock。
+- main HEAD：e9fe3e4963df612eef19f992dcbd9d014ee5353e。
+- PR #214：已合并，merge commit=e9fe3e4963df612eef19f992dcbd9d014ee5353e。
+- PR #217：候选HEAD 1585e67eb7e3ea51f9994c727a49ee332a1519c2；对main 23 ahead / 0 behind；PR专属新鲜度通过。
+- PR #217验证：Run 52178781233 / Job 161350995765 freshness与库存审计SUCCESS；Run 52178781238 / Job 161350995741 609 tests / OK、preflight missing_rule_markers=[]、manifest 29/0/1、artifact 18003158482；Run 52178781220 / Job 161350995849 fingerprint map 53 unique IDs / 68 heading blocks SUCCESS。
+- 开放PR库存：25个检查、23个陈旧、2个新鲜（#216、#217）；陈旧项详见Run 52178781233 Actions summary。PR #213落后19、#211落后30；旧U26堆叠父线落后862，2026-12-22多条父线落后905。
+- **时效边界**：本节是带时间戳的历史快照，不是动态状态。任何新一轮行动必须重新读取main、所有相关PR base/head、compare、CI和合并状态；本节SHA/behind数字不得跨轮直接当成当前值。
+
+---
+
 ## 2026-12-28｜REPOSITORY_FRESHNESS_AND_STALE_BASE_001第二层：主干推进后盘点所有开放PR
 
 - **当前main基线**：e9fe3e4963df612eef19f992dcbd9d014ee5353e；PR #214已合并。
