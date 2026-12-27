@@ -156,8 +156,9 @@ jobs:
         run: python scripts/stage_unit_replay_evidence.py
       - name: Run isolated unit and replay tests
         run: python -m unittest discover -s tests -v
+      # Read-only CI consistency check: validates registry/documentation alignment only.
+      # It does not gate or alter production unit execution, scheduling, notifications, or trading.
       - name: Audit read-only unit and schedule manifest
-        continue-on-error: true
         run: python ci/governance_manifest.py --check --output "$RUNNER_TEMP/xiaoyi-unit-manifest.json"
       - name: Summarize manifest observation
         if: always()
