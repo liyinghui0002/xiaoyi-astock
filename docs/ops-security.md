@@ -338,3 +338,5 @@ runtime-data 中存在 `ci_global_collect_20261227_114448_564866_52052363091.jso
 
 
 **范围限定（2026-12-28补充）**：上述实测只覆盖GitHub Contents API文件创建/更新，不覆盖仓库About/Description元数据。仓库元数据需`PATCH /repos/{owner}/{repo}`或等效网页设置动作；本轮当前连接器目录只有GET元数据读取，没有`update_repository`/PATCH写动作。即使账号权限为admin，也不能将文件Contents写入成功冒充About字段已可写。`xiaoyi-astock`当前Description仍为27单元；目标29单元文案的历史成功写入路径仍待重建。
+
+GitHub官方`Update a repository`文档规定，fine-grained token / GitHub App访问令牌需仓库级`Administration: write`权限；参见[官方API文档](https://docs.github.com/en/rest/repos/repos#update-a-repository)。本轮未验证当前GitHub App安装是否具备该权限，也没有PATCH动作可调用。
