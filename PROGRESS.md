@@ -1,4 +1,17 @@
-## 2026-12-28｜实时仓库状态快照（历史快照；续接时必须重新读取GitHub）
+## 2026-12-28｜最新主干与陈旧PR库存快照（as_of 2026-12-27T22:09:59Z；后续续接必须重新读取）
+
+- **xiaoyi-astock main**：8984170aafb3e6df3feaed6dbb17f030ce01c6ed。
+- **PR #214**：已合并，merge commit e9fe3e4963df612eef19f992dcbd9d014ee5353e；第一层PR事件base/head freshness检查进入main。
+- **PR #217**：已合并，merge commit 8984170aafb3e6df3feaed6dbb17f030ce01c6ed；第二层main push开放PR库存审计进入main。
+- **PR #217最终HEAD验证**：a457083811b9adb464b96130972e8b79305338a9；609 tests / OK（Run 52178923440 / Job 161351456859）；manifest 29 units / 0 errors / 1 warning，artifact 18002488520；fingerprint 53 entries / 53 unique IDs / 68 headings（Run 52178923379 / Job 161351457343）。
+- **合并后自动回执**：main push Run 52179022553 / Job 161351782809 SUCCESS；读取24个开放PR，24个全部陈旧。代表：#216 head落后44、#213落后55、#211落后134；#57目标父线落后887；#29/#25/#24/#18/#15/#14/#13/#12/#11/#10/#9目标父线落后930。完整清单和原因见该Run Actions summary。
+- **状态判断**：旧PR/旧分支可能包含独有历史能力，但不能当当前主线能力或直接整体合并。先查main替代实现、patch/Blob和测试，再决定选择性移植/关闭/保留。24个陈旧PR不阻断其他READY任务。
+- **治理边界**：branch protection读取403，required-check是否硬性拦截merge按钮为UNKNOWN；不声称已设置。CI库存审计只报告，不阻断main；PR自身freshness检查严格。
+- **当前待处理**：24个陈旧PR按依赖树和业务价值逐项去重，未批量rebase/merge/删除；U01–U29、报告、调度、微信通道继续独立推进。
+- **时效边界**：本节是带as_of的历史快照，不是动态状态。任何新一轮行动必须重新读取main、所有相关PR base/head、compare、CI和合并状态；本节SHA/behind数字不得跨轮直接当成当前值。
+
+---
+## 历史快照｜实时仓库状态快照（as_of e9fe3e4；已由顶部8984170快照替代）
 
 - 快照时间：2026-12-27T22:08:02Z；主仓：liyinghui0002/xiaoyi-astock。
 - main HEAD：e9fe3e4963df612eef19f992dcbd9d014ee5353e。
@@ -10,7 +23,7 @@
 
 ---
 
-## 2026-12-28｜REPOSITORY_FRESHNESS_AND_STALE_BASE_001第二层：主干推进后盘点所有开放PR
+## 历史快照｜REPOSITORY_FRESHNESS_AND_STALE_BASE_001第二层候选阶段（PR #217合并前；现由顶部快照替代）
 
 - **当前main基线**：e9fe3e4963df612eef19f992dcbd9d014ee5353e；PR #214已合并。
 - **第一层已生效**：PR #214 merge commit e9fe3e4963df612eef19f992dcbd9d014ee5353e。最终PR HEAD 75f33d1b865e1b01508ca3329dd5b9d6120a8a54；freshness Run 52177636395 / Job 161347373967 SUCCESS；607 tests / OK（Run 52177636361 / Job 161347373725）；fingerprint map 53/53 E IDs、67 heading blocks（Run 52177636282 / Job 161347373358）。main回读确认规则、脚本、workflow、测试、E-160和map均存在。
