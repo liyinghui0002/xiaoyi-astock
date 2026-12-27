@@ -22,6 +22,7 @@ REQUIRED_FILES = (
     "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md",
     "docs/self_learning/2026-12-27-cross-system-log-reconciliation-and-recurrence-audit.md",
     "docs/self_learning/2026-12-28-notification-route-recovery.md",
+    "docs/self_learning/2026-12-28-system-liveness-nonblocking.md",
 )
 
 REQUIRED_MARKERS = {
@@ -38,6 +39,10 @@ REQUIRED_MARKERS = {
         "HISTORICAL_ROUTE_NOT_RECONSTRUCTED",
         "TARGET_CAPABILITY_UNAVAILABLE",
         "NOTIFICATION_ROUTE_LAYER_DIAGNOSIS_001",
+        "SYSTEM_LIVENESS_NONBLOCKING_001",
+        "局部故障只阻塞直接依赖任务",
+        "报告生成、业务调度、通知外发分别验收",
+        "继续所有无依赖任务",
     ),
     "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md": (
         "XIAOYI_FULL_MODE_PREFLIGHT_001",
