@@ -808,3 +808,16 @@
 - 终端回执：用户确认于2026-12-28 04:50:55在微信收到标题“A股系统微信推送通道复测”的消息。因此历史邮件触发路线本次达到DEVICE_DELIVERY_CONFIRMED。
 - 防复发：新增NOTIFICATION_ROUTE_LAYER_DIAGNOSIS_001，分别诊断邮件触发与HTTP API、区分仓库/Runner凭据作用域，并将调用尝试、邮件Sent、服务商accepted、设备实际收到分层记录。不得把单一路线缺Secret误判为全局通道不可用。
 - 边界：本次只验证历史邮件触发路线的一次端到端送达；没有验证U27 worker使用该路线，没有启用U27双重opt-in，没有改Secret、收件人、workflow/cron、Runner权限或生产调度。U27仍default-off，生产定时推送仍待独立接线和授权验收。
+
+
+## E-160｜旧分支/旧主干快照被误当成当前状态，造成重复开发与错误判断（2026-12-28）
+
+- **主指纹**：`stale_evidence_sha_mismatch`；关联：`superseded_pr_duplication`、`stale_input_unlabeled`。
+- **现象**：跨轮续接时仍可能沿用历史main SHA、旧PR base、旧stacked父分支和旧PROGRESS快照，误把已被main替代的旧实现当成当前缺失能力；旧分支ahead很多但behind巨大，容易诱发重复开发或错误合并。
+- **本轮实查基线**：xiaoyi-astock main `789eb36c76825ef16285969f04f6bb41a33e6122`。旧U26蓝图分支87/843、U26 AI比较123/843、U26共享采集115/843、U14 Baostock 17/90、U14 Qlib 9/90、旧Watchdog 9/322；PR #211为6/11 diverged，PR #213为6/0。
+- **根因**：已有RUN_PR_EVIDENCE_RECONCILIATION_001要求每个PR实时compare，但启动preflight只验证本地规则标记、明确不查询GitHub；既有PR workflow也没有对所有PR执行远端base/head祖先关系检查。人工纪律没有形成自动调用回执。
+- **修复**：新增只读ci/repository_freshness.py与全PR触发pr-branch-freshness.yml；检查目标base是否包含当前main、PR head是否包含目标base，并将Actions事件base/head SHA与远端ref比较，识别排队期间主干或分支推进。stacked PR父分支陈旧时同样报告，不只看子PR自己的ahead/behind。
+- **防复发**：规则REPOSITORY_FRESHNESS_AND_STALE_BASE_001进入AGENTS、全模式启动自检、preflight required files/markers及负向测试；新增正负Git图测试覆盖新鲜PR、head落后、stacked父分支落后、事件SHA竞态、缺失事件字段和fork PR ref。新鲜度workflow只影响对应PR集成资格，不阻塞其他独立工作；不自动rebase/merge/push/删除分支。
+- **验证**：PR #214最终候选HEAD `4803e1d189ea3a0ad2c5464d7d3a9f125d632417`；freshness Run `52177349169` / Job `161346428451` SUCCESS，日志明确main/base SHA均为`789eb36c76825ef16285969f04f6bb41a33e6122`、head为候选HEAD、base_behind_main=0、head_behind_base=0、status=pass；全量测试Run `52177349122` / Job `161346428427` SUCCESS，607 tests / OK，manifest 29 units / 0 errors / 1 warning，artifact `18003590352`；Actions merge checkout tree与PR HEAD tree完全一致。
+- **限制**：该workflow自动执行并产出检查结果；GitHub分支保护/required-check设置本连接器无权读取（API 403）或修改，因此不能声称已验证GitHub合并按钮被硬性拦截。会话启动时仍须读取当前main/PR/compare；如果远端证据不可用标UNKNOWN，不能退回历史快照当现状。
+- **状态**：PR #214 Open、mergeable、未合并；代码/测试/自动检查已通过候选HEAD，main尚未生效。
