@@ -1414,3 +1414,15 @@
 - 新增治理规则候选：`RUN_PR_EVIDENCE_RECONCILIATION_001`、`XIAOYI_FULL_MODE_PREFLIGHT_001`。候选分支增加`ci/xiaoyi_full_mode_preflight.py`、对应单测，并更新AGENTS/启动自检/跨系统学习档案；下一步接入只读CI调用。尚未合并，不得称main已生效。
 - runtime-data本轮未重新读取；生产自然运行、周末global_collect业务回执继续UNKNOWN。未修改生产cron、Secret、Runner权限、策略阈值、真实通知、U08私有数据或交易行为。
 
+
+
+## 2026-12-27 10:30 +08｜全模式规则已接入可调用入口并通过精确HEAD CI
+
+- 当前main：`7bb81f5761437f34154cb35393774dd1c4b1423b`，PR #176已合并。
+- 规则ID：`RUN_PR_EVIDENCE_RECONCILIATION_001`、`XIAOYI_FULL_MODE_PREFLIGHT_001`。AGENTS与启动自检已明确要求在本地checkout/Python可用时先运行`python ci/xiaoyi_full_mode_preflight.py --root .`，随后仍需实时核验GitHub PR/Issue/Actions与生产证据。
+- 实际入口：`ci/xiaoyi_full_mode_preflight.py`；自动测试：`tests/test_xiaoyi_full_mode_preflight.py`；CI调用：`.github/workflows/test-pre-layout.yml`先执行CLI再执行全量单测。
+- 精确验证：PR #176 HEAD `10739c097ad5df0af0919d9139b16d27dc31504e`，Run `52044400030` / Job `160920466749` SUCCESS；CLI输出status=pass、missing_files=[]、missing_rule_markers=[]；expected_pr_head_sha与PR HEAD一致；528 tests / OK；manifest 28 units / 0 errors / 19 warnings。
+- GitHub Actions为detached merge checkout，CLI如实报告branch=null、checkout_sha与expected_pr_head_sha分开；没有把合成merge SHA冒充PR HEAD。
+- 旧PR #169已关闭未合并，其分析/学习内容转入#176并合入main。#164/#171关闭未合并；#166/#167/#173均已合入。
+- **边界**：CLI只验证本地治理文件/标记和Git元数据，不访问GitHub、不读runtime-data、不证明生产自然运行。当前ChatGPT会话没有本地仓库checkout，故本轮通过Actions日志回读验证CLI，不声称本会话本地执行CLI；没有平台自动Hook证据，未来无checkout时仍由助手通过GitHub工具核验。
+- runtime-data本轮未重新读取；生产自然运行、周末global_collect业务回执保持UNKNOWN。未改生产cron、Secret、Runner权限、策略阈值、真实通知、U08私有数据或交易行为。
