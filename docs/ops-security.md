@@ -335,3 +335,6 @@ runtime-data 中存在 `ci_global_collect_20261227_114448_564866_52052363091.jso
 - **本轮当前路径**：通过已连接GitHub集成的Contents API动作，在 `liyinghui0002/xiaoyi-astock` 的隔离分支 `diagnostics/github-contents-write-recovery-20261228` 创建临时文件；GitHub返回commit `bb60c1f2c6affa927e8507bd7437c50703a91cd9`，随后 `fetch_file` 回读成功，Blob SHA `64009b793a2c1b3cd552b3192a5741a6403c8932`，内容与写入内容一致。临时探针文件随后已从该分支删除；探针提交历史保留作为权限验证证据，main未改动。
 - **结论**：本轮连接器当前具备该仓库的Contents API分支写入权限。先前“没有权限”是未经替代动作验证的错误判断；本轮已用真实隔离分支写入和回读纠正。此结论只适用于本次仓库/连接器授权状态，不代表所有仓库或Actions/Secrets/Runner权限。
 - **安全流程**：读取目标文件和Blob SHA → 在隔离分支调用 `update_file`（新文件用 `create_file`）→ 回读文件内容/Blob SHA和commit SHA → 再检查分支差异/PR/CI。禁止用临时探针直接写main；不读取或回显PAT、Secret或Authorization Header。
+
+
+**范围限定（2026-12-28补充）**：上述实测只覆盖GitHub Contents API文件创建/更新，不覆盖仓库About/Description元数据。仓库元数据需`PATCH /repos/{owner}/{repo}`或等效网页设置动作；本轮当前连接器目录只有GET元数据读取，没有`update_repository`/PATCH写动作。即使账号权限为admin，也不能将文件Contents写入成功冒充About字段已可写。`xiaoyi-astock`当前Description仍为27单元；目标29单元文案的历史成功写入路径仍待重建。
