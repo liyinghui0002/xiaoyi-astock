@@ -869,4 +869,16 @@
 - **修复**：PR #231已合并，main `75074e62b3e78451544595e0ec05c8abed4a1e5e`。仅修改`ci/repository_freshness.py`与`tests/test_repository_freshness.py`；当前远端refs/ancestry决定pass/fail，事件base SHA差异保留为`event_base_sha_stale`诊断字段，不再单独判fail；head事件SHA变化仍fail，当前head未包含当前base仍fail。
 - **正反回归**：旧event base SHA但当前head已包含当前base→PASS；旧event base SHA且当前head未包含当前base→FAIL；原head在workflow event后推进的负例继续保留。
 - **验证**：PR #231 HEAD `7df530d532b1f353ede93b302cd983e6a4d97008`；freshness Run `52184156039` / Job `161368383225` SUCCESS，base_behind_main=0、head_behind_base=0、reasons=[]、status=pass；全量测试Run `52184156066` / Job `161368383175` SUCCESS，621 tests / OK，manifest 29 units / 0 errors / 1 warning，artifact `18005089326`；已合并并回读main。
-- **剩余事项**：PR #227仍是独立的exact-checker-pinning候选，当前HEAD `5ba09bbd6dd05c8fc92c93334bd1b2bde0010d19`相对最新main `75074e...`为5 ahead / 3 behind；需在最新main上重建/重验后再判断，不复用旧HEAD测试。E-161修复已进入main，不等于PR #227已验收。
+- **剩余事项**：PR #227仍是独立的exact-checker-pinning候选，当前HEAD `5ba09bbd6dd05c8fc92c93334bd1b2bde0010d19`相对最新main `b9acf2e...`为6 ahead / 12 behind；旧HEAD freshness/621 tests绿灯已过期；需在最新main上重建/重验后再判断，不复用旧HEAD测试。E-161修复已进入main，不等于PR #227已验收。
+
+
+## E-162｜旧分支与旧文档缺少替代证明/隔离生命周期，可能被误当作当前事实（2026-12-28）
+
+- **主指纹**：stale_branch_or_document_used_as_current；关联：stale_status_doc、stale_evidence_sha_mismatch。
+- **现象**：main推进后，旧PR分支、旧PROGRESS/指纹快照和旧PR测试仍可读取；如果只看旧分支或文档中的“当前/最新”字样，会错误判断功能缺失、重复开发或引用过期HEAD。
+- **本轮直接证据**：main b9acf2e0a81e4bff500f0f90ae56dc6bcc1d640d的PROGRESS/指纹文档仍包含旧快照；当前分支清单264 refs、21个开放PR。PR #32内容已由main案例档案替代；PR #226/#229文档已由PR #232/#231替代；PR #231/#232已合并但分支refs仍存在。另有#24/#25、#39/#54/#57、#29、#38、#111、#145/#146含未替代独有内容，不能批量删除。
+- **根因**：缺少统一的文档权威索引；旧分支的内容替代关系、依赖和最后使用时间没有结构化登记；关闭PR/合并PR不自动处理分支；旧状态段落没有统一标注HISTORICAL_ONLY。
+- **修复候选**：新增DOCUMENT_AUTHORITY_AND_FRESHNESS_001与STALE_BRANCH_QUARANTINE_001；文档权威索引、显式manifest allowlist、GitHub Actions每日执行器和50天隔离/无使用自动删除逻辑已在候选分支建立。原分支先创建archive/quarantine精确SHA引用并回读，再移除原分支；50天后复核open PR、原分支重建、archive SHA和隔离后workflow使用，只有未使用才删除。
+- **正反回归候选**：覆盖完全替代、未迁移内容、PR依赖、受保护分支、SHA变化、主干非祖先、50天未满、50天已满、隔离后workflow使用、原分支重建、archive SHA变化和PR重新引用。
+- **状态**：规则/代码/文档/测试已写入候选分支；未合并、未真实运行、未隔离、未删除。自动workflow对GITHUB_TOKEN写/删ref的能力须在合并后的自然Actions运行中验证；失败则保留归档，不绕过保护。
+- **调用入口**：AGENTS.md、本启动自检、ci/xiaoyi_full_mode_preflight.py、tests/test_branch_quarantine.py、tests/test_xiaoyi_full_mode_preflight.py、.github/workflows/branch-quarantine-retention.yml。
