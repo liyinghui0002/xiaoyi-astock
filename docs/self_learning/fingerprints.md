@@ -2,7 +2,7 @@
 
 > 规则状态：PR #232/#233/#234已合并main；main已有54 entries / 54 unique IDs / 72个E标题块。本治理候选新增E-162后扩展为55/55/73；候选基于main `52ae5d00c6a8e6cfe5bd1a633954330ee98dc716`。map在候选期间绑定候选分支和ERRORS Blob；合并后须用后续提交将source_ref/source_head_sha绑定回main。此文件定义错误分类与回归要求；它本身不是自动采集器或运行时业务门禁。
 > 适用范围：xiaoyi-astock 的 ERRORS.md、自学习复盘、云仓 outcomes ledger 和周报候选。
-> 当前主线快照（PR #235候选更新前）：xiaoyi-astock/main 52ae5d00c6a8e6cfe5bd1a633954330ee98dc716；ERRORS.md Blob ee6a63a7ff2102bf9f8a6960a0e116ca53d3e2a0；machine-readable map Blob 5e49ba2ad8da3aa2a669e7092fb4c527e4a18d68。候选分支ERRORS.md Blob 7da742b7435059d5c2237c950883c63f48738a32；map Blob 1cc26a5df06e23af1f774d78c19740a0e1a875bd，source_head_sha将在合并后回绑到包含该ERRORS Blob的提交。
+> 当前主线快照（PR #235候选更新前）：xiaoyi-astock/main 52ae5d00c6a8e6cfe5bd1a633954330ee98dc716；ERRORS.md Blob ee6a63a7ff2102bf9f8a6960a0e116ca53d3e2a0；machine-readable map Blob 5e49ba2ad8da3aa2a669e7092fb4c527e4a18d68。候选分支ERRORS.md Blob 7da742b7435059d5c2237c950883c63f48738a32；map Blob 51df09fbdae81a2e6854af86c2f08ff724bb0972，source_head_sha将在合并后回绑到包含该ERRORS Blob的提交。
 
 ## 1. 计数口径纠偏
 
