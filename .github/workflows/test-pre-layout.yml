@@ -38,6 +38,10 @@ on:
       - "tests/test_workflow_test_mode_isolation.py"
       - "tests/test_u17_auction_phase_boundary.py"
       - "tests/test_nontrading_day_mode_gate.py"
+      - "docs/self_learning/2026-12-27-cross-system-log-reconciliation-and-recurrence-audit.md"
+      - "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md"
+      - "tests/test_xiaoyi_full_mode_preflight.py"
+      - "ci/xiaoyi_full_mode_preflight.py"
       - "tests/test_u04_ambush_fallback.py"
       - "tests/test_u02_second_leader_fallback.py"
       - "tests/test_u01_leader_fallback.py"
@@ -129,6 +133,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Run Xiaoyi full-mode governance preflight
+        run: python ci/xiaoyi_full_mode_preflight.py --root .
       - name: Stage historical evidence into owning unit test folders
         run: python scripts/stage_unit_replay_evidence.py
       - name: Run isolated unit and replay tests
