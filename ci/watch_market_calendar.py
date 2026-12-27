@@ -12,6 +12,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urljoin
 from urllib.request import Request, urlopen
+from urllib.error import URLError
 
 # Direct script execution sets sys.path[0] to ci/, not the repository root.
 # Bootstrap the project root so `python3 ci/watch_market_calendar.py` can import core.
@@ -110,15 +111,24 @@ def run_watch() -> dict:
                 state.setdefault("notices", []).append(notice)
                 known.add(notice_key)
                 added.append(notice)
-        except Exception as exc:  # noqa: BLE001 - one exchange outage must not stop others
-            failures.append({"exchange": exchange, "error": str(exc)[:240]})
+        except (URLError, TimeoutError, ConnectionError, OSError) as exc:
+            failures.append({"exchange": exchange, "category": "source_unavailable",
+                             "error_type": type(exc).__name__, "error": str(exc)[:240]})
+        except Exception as exc:  # noqa: BLE001 - isolate other exchanges, but do not mask code/contract failures
+            failures.append({"exchange": exchange, "category": "source_processing_error",
+                             "error_type": type(exc).__name__, "error": str(exc)[:240]})
     state["notices"] = state.get("notices", [])[-500:]
     if added:
         path.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps({"checked_at": checked_at, "added": len(added),
-                      "failures": failures, "state_file": str(path)}, ensure_ascii=False))
-    return {"added": added, "failures": failures}
+    has_processing_error = any(item.get("category") == "source_processing_error" for item in failures)
+    status = "failed" if has_processing_error else "partial" if failures else "success"
+    summary = {"checked_at": checked_at, "status": status, "added": len(added),
+               "failure_count": len(failures), "failures": failures, "state_file": str(path)}
+    print(json.dumps(summary, ensure_ascii=False))
+    return {"status": status, "added": added, "failures": failures}
 
 
 if __name__ == "__main__":
-    run_watch()
+    result = run_watch()
+    if result["status"] == "failed":
+        raise SystemExit(1)

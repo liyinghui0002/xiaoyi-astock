@@ -27,7 +27,8 @@ jobs:
         run: |
           git config user.name "xiaoyi-calendar-watch"
           git config user.email "actions@github.com"
-          git add data/calendar/announcement_watch.json
+          # data/ stays ignored to protect private runtime state; force-add only this public, allowlisted notice index.
+          git add -f data/calendar/announcement_watch.json
           if git diff --cached --quiet; then
             echo "No new official calendar announcement candidates."
           else
