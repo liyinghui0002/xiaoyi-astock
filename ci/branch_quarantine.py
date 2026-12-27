@@ -139,6 +139,8 @@ def proof_is_complete(entry: dict) -> bool:
 
 def append_event(entry: dict, status: str, detail: str, at: datetime) -> None:
     events = entry.setdefault("events", [])
+    if events and events[-1].get("status") == status and events[-1].get("detail") == detail:
+        return
     events.append({"at": iso_time(at), "status": status, "detail": detail})
     entry["events"] = events[-30:]
     entry["last_checked_at"] = iso_time(at)
@@ -306,8 +308,6 @@ def run_manifest(manifest: dict, api, now: datetime) -> list[dict]:
             entry["last_error"] = f"{type(exc).__name__}: {exc}"
             append_event(entry, "error", entry["last_error"], now)
         summary.append({"branch": entry.get("branch"), "result": result, "status": entry.get("status")})
-    manifest["last_run_at"] = iso_time(now)
-    manifest["last_run_summary"] = summary
     return summary
 
 
