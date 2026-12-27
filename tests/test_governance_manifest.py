@@ -27,9 +27,9 @@ class GovernanceManifestTests(unittest.TestCase):
             snapshot_excluded={"u08_position_t"},
             extra_unit_files={"u26_learning": ["cases.jsonl"]},
             progress_text=(
-                "## 三、4个实现单元（U01–U28）状态与逻辑责任域映射表\\n"
-                "| U01 | u01_leader |\\n| U08 | u08_position_t |\\n"
-                "| U26 | u26_learning |\\n| U28 | u28_pre_layout |"
+                "## 三、4个实现单元（U01–U28）状态与逻辑责任域映射表\n"
+                "| U01 | u01_leader |\n| U08 | u08_position_t |\\n"
+                "| U26 | u26_learning |\n| U28 | u28_pre_layout |"
             ),
             planned_ids={"u01_leader", "u08_position_t", "u26_learning", "u28_pre_layout"},
             blueprint_text="U01 U08 U26 U28",
