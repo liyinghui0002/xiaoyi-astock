@@ -189,3 +189,11 @@ main的 `.github/workflows/scheduled-run.yml` 与 `ci/schedule_registry.py` 当�
 - 已在本PR分支 `docs/deployment.md` 将旧的watchdog cron说明 `7 * * * 1-5` 更新为当前main workflow与schedule registry一致的 `7,27,47 * * * 1-5`，并注明schedule仍可能延迟/丢弃，不承诺绝对可靠。
 - 只修改部署说明文档；没有修改 `.github/workflows/scheduled-run.yml`、`ci/schedule_registry.py`、生产cron或任何运行配置。
 - 回读确认新文档Blob `c2e1b8089433f2608d8aadc048fdca77a4f62156`包含新cron。PR #169当前HEAD `1de87de43e67ab04333f4f0b363b196b6bc2470e`，相对最新main ahead 6 / behind 1；仍需Review前同步基线。
+
+
+## 10. PR #169当前精确HEAD CI回执（2026-12-27 10:11 +08）
+
+- 当前PR #169 HEAD：`8b4cfab95460061fa15e82e2cf85c3e4664fc245`；Run `52042623967` / Job `160914666525` SUCCESS。
+- 原始Job日志：`Ran 501 tests in 1.332s`，`OK`；manifest `units=28 errors=0 warnings=19`。这是该精确HEAD的完整仓库CI/沙箱证据，不是生产自然运行证明。
+- PR #169仍Open/未合并；相对当前main `5e7c518b9464ca661b50f5e9b52fa166c8d74299` ahead 12 / behind 1，mergeable=true。文档分支尚未同步main；合入前仍需Owner Review和基线刷新。
+- 本次CI通过不替代runtime-data新快照、自然schedule、周末global_collect业务回执或真实生产验证。
