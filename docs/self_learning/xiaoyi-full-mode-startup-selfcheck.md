@@ -81,3 +81,13 @@
 - #159 U27默认关闭通知outbox与并发安全worker已合并；双重opt-in、市场窗口、CLI `--confirm-external-delivery`和渠道凭据均为发送前置条件。本次未设置凭据/Secret，未执行worker或真实发送。
 - #160 U14市场广度/分钟历史适配器已合并但default-off；market_breadth和minute_history均pit_eligible=false；Tencent自报日期只作一致性校验，source_available_at与量额单位仍UNKNOWN；不解析五档盘口、不自动绑定评分Top10。
 - 以上各项均有公共Runner沙箱测试回执，但不代表生产自然调度、真实供应商稳定性、真实通知送达或实盘验收。精确SHA与测试数见PROGRESS.md。
+
+
+## 10. 跨系统日志全量性与状态新鲜度复核（CROSS_SYSTEM_LOG_RECONCILIATION_001）
+当任务涉及跨聊天、Library、云仓、业务仓或用户要求全盘复盘时：
+1. 读取对应学习档案：docs/self_learning/2026-12-27-cross-system-log-reconciliation-and-recurrence-audit.md。
+2. 明确起止时间、时区、每个数据源、查询结果数量和分页是否耗尽；不可访问的聊天全文或外部日志标partial。
+3. 实时读取main/PR/Issue/认领/compare/精确HEAD CI和Job日志；旧快照只作为历史，状态必须附as_of与SHA。
+4. 先功能级去重，再认领/并行；同一共享文件只有一个写入owner。
+5. 失败先区分Runner前置、SHA/checkout、fixture/契约、源码、外部数据源和生产运行层；最终修复在最终HEAD完整复测。
+6. 更新后回读权威规则、学习档案、AGENTS入口和PROGRESS状态；没有自动hook/后台执行器证据时不得宣称自动生效。
