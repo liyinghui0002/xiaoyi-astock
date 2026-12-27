@@ -96,6 +96,14 @@ REQUIRED_MARKERS = {
         "stacked PR",
         "每次main推进盘点所有开放PR",
         "mainline_push_open_pr_inventory",
+        "DOCUMENT_AUTHORITY_AND_FRESHNESS_001",
+        "STALE_BRANCH_QUARANTINE_001",
+        "DOCUMENT_AUTHORITY_INDEX.md",
+        "branch-quarantine-manifest.json",
+        "archive/quarantine",
+        "50天",
+        "未登记分支永远不会被自动删除",
+        "HOLD_USED",
     ),
 }
 
