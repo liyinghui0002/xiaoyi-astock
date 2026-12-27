@@ -54,7 +54,7 @@ def _output_ref(record: dict[str, Any], requested_unit_id: str | None = None) ->
         "published_at": record.get("published_at"),
         "data_date": record.get("data_date"),
         "rule_version": record.get("rule_version"),
-        "payload_sha256": payload_hash,
+        "output_sha256": payload_hash,
     }
 
 
@@ -65,8 +65,8 @@ def _record_consumed_output(record: dict[str, Any] | None, requested_unit_id: st
     ref = _output_ref(record, requested_unit_id)
     if ref is None:
         return
-    key = (ref["unit_id"], ref["run_id"], ref["payload_sha256"])
-    if not any((item["unit_id"], item.get("run_id"), item["payload_sha256"]) == key for item in refs):
+    key = (ref["unit_id"], ref["run_id"], ref["output_sha256"])
+    if not any((item["unit_id"], item.get("run_id"), item["output_sha256"]) == key for item in refs):
         refs.append(ref)
 
 _PUBLIC_BOX_NAMES = {"recommend", "candidate", "watch", "pending"}
