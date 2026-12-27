@@ -49,3 +49,41 @@
 - CI：PR HEAD `63bec704` `unit-tests` SUCCESS；合并后 Run `52054251198` / Job `160952207098` SUCCESS，Artifact `17953093226`
 - 回执更新闭环：main `ef64b1a7`
 - 手册融合：`docs/ops-security.md` 3.5 表新增“同一 Token 不同客户端结果矛盾”条目；5.4 新增本轮实证
+
+
+## 2026-12-28｜当前GitHub连接器Contents API写入复核
+
+### 本轮复核过程
+
+- 历史档案已证明：2026-12-27曾发生客户端通道401/404假阴性；同一授权凭证改用curl后，`GET /user`与目标仓库读取成功，并成功创建PR、合并。权限当时并未丢失。
+- 本轮重新检查当前GitHub工具目录，确认存在 `create_file`、`update_file`、`fetch_file` 等文件Contents API动作；此前对话没有先盘点这些动作，是“没有权限”误判的重要流程原因。
+- 为避免碰生产主线，从main HEAD `924b8634d6dfe6403c7b7997060424a25b457a8b`建立隔离分支 `diagnostics/github-contents-write-recovery-20261228`，通过 `create_file` 成功写入临时探针。GitHub返回commit `bb60c1f2c6affa927e8507bd7437c50703a91cd9`；随后通过 `fetch_file`回读，Blob SHA `64009b793a2c1b3cd552b3192a5741a6403c8932`，正文逐字一致。之后删除临时探针文件；隔离分支保留提交历史，main没有被修改。
+
+### 根因与纠偏
+
+1. 把“某次客户端/连接器调用失败”错误扩大成“GitHub账号没有仓库写权限”。
+2. 没有按历史规则先查成功案例、当前动作目录和替代写入接口；尤其遗漏Contents API文件写入动作。
+3. 把仓库可读、文件可写、Actions写权限、Secret可见性、Runner权限混为一谈。它们必须按目标动作分别实测。
+
+### 当前结论与边界
+
+- `liyinghui0002/xiaoyi-astock`：本轮GitHub连接器Contents API在隔离分支的写入与回读已验证成功。
+- 这不自动证明其他私有仓库、Actions权限、Secret读取、Runner权限或生产调度权限；每个目标动作按需单独验证。
+- 不要求用户重复授权、不索取PAT、不回显任何凭据；不在main做权限探针。
+
+### 防复发操作顺序
+
+1. 读取AGENTS/启动自检/进度和相关成功案例，确认正确仓库、分支与当前HEAD。
+2. 盘点已连接GitHub动作目录，明确本次需要Contents API、Git refs、PR还是Actions权限。
+3. 先查历史curl/官方连接器成功路线；401/404只作为当前通道的失败证据，不直接推断账号无权。
+4. 选择无生产影响的隔离分支做最小写入；更新既有文件前先读取Blob SHA。
+5. 写入后回读正文、Blob SHA、commit SHA；再核对compare、PR、Review和精确HEAD CI。
+6. 仅在证据覆盖的仓库/动作范围内标记权限已验证；其余权限继续保持UNKNOWN。
+
+### 证据
+
+- 基线main HEAD：`924b8634d6dfe6403c7b7997060424a25b457a8b`
+- 探针分支：`diagnostics/github-contents-write-recovery-20261228`
+- 探针commit：`bb60c1f2c6affa927e8507bd7437c50703a91cd9`
+- 探针Blob SHA：`64009b793a2c1b3cd552b3192a5741a6403c8932`
+- 临时文件已删除；隔离分支提交历史保留；main未修改。
