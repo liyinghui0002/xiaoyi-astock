@@ -61,8 +61,8 @@ def _snapshot_constants(snapshot_text: str) -> dict[str, Any]:
     return found
 
 
-def _progress_unit_rows(progress_text: str) -> dict[int, str]:
-    """Read the unit_id column by header name; responsibility columns may be added."""
+def _progress_unit_entries(progress_text: str) -> list[tuple[int, str]]:
+    """Read unit rows from the current mapping table, preserving duplicates for audit."""
     lines = progress_text.splitlines()
     header_index = None
     unit_id_index = None
@@ -75,11 +75,11 @@ def _progress_unit_rows(progress_text: str) -> dict[int, str]:
             unit_id_index = cells.index("unit_id")
             break
 
-    rows: dict[int, str] = {}
+    entries: list[tuple[int, str]] = []
     if header_index is not None and unit_id_index is not None:
         for line in lines[header_index + 1:]:
             if not line.lstrip().startswith("|"):
-                if rows:
+                if entries:
                     break
                 continue
             cells = [cell.strip().strip(chr(96)) for cell in line.strip().strip("|").split("|")]
@@ -87,17 +87,21 @@ def _progress_unit_rows(progress_text: str) -> dict[int, str]:
                 continue
             match = re.fullmatch(r"U(\d{2})", cells[0])
             if match and unit_id_index < len(cells):
-                rows[int(match.group(1))] = cells[unit_id_index]
-        return rows
+                entries.append((int(match.group(1)), cells[unit_id_index]))
+        return entries
 
     # Legacy fragments without a header remain supported by the old two-column form.
-    return {
-        int(number): unit_id.strip()
+    return [
+        (int(number), unit_id.strip())
         for number, unit_id in re.findall(
             r"^\|\s*U(\d{2})\s*\|\s*([^|]+)\|",
             progress_text, re.MULTILINE,
         )
-    }
+    ]
+
+
+def _progress_unit_rows(progress_text: str) -> dict[int, str]:
+    return {number: unit_id for number, unit_id in _progress_unit_entries(progress_text)}
 
 
 def audit_consistency(
@@ -176,25 +180,43 @@ def audit_consistency(
     if not watchdog_crons or not any(cron in workflow_set for cron in watchdog_crons):
         add("WATCHDOG_SCHEDULE_NOT_REGISTERED", "error", "No watchdog cron is shared by SCHEDULE_MAP and workflow.")
 
-    progress_rows = _progress_unit_rows(progress_text)
-    summary = re.search(
-        r"##\s*三、(\d+)个实现单元（U01[–-]U(\d+)）状态与逻辑责任域映射表",
-        progress_text,
+    progress_entries = _progress_unit_entries(progress_text)
+    progress_rows = {number: uid for number, uid in progress_entries}
+    progress_numbers = [number for number, _ in progress_entries]
+    duplicate_progress_numbers = sorted(
+        number for number in set(progress_numbers) if progress_numbers.count(number) > 1
     )
-    if summary:
-        documented_count = int(summary.group(1))
-        documented_last_number = int(summary.group(2))
+    if duplicate_progress_numbers:
+        add(
+            "DUPLICATE_PROGRESS_UNIT_NUMBER",
+            "error",
+            ", ".join(f"U{number:02d}" for number in duplicate_progress_numbers),
+        )
+
+    summaries = re.findall(
+        r"^##\s*三、(\d+)个实现单元（U01[–-]U(\d+)）状态与逻辑责任域映射表\s*$",
+        progress_text,
+        re.MULTILINE,
+    )
+    if len(summaries) != 1:
+        add(
+            "PROGRESS_UNIT_SUMMARY_MISSING_OR_DUPLICATE",
+            "error",
+            f"expected exactly one current unit summary heading; found {len(summaries)}",
+        )
+    else:
+        documented_count, documented_last = map(int, summaries[0])
         registry_numbers = [
             int(match.group(1))
             for uid in registry_ids
             if (match := re.match(r"u(\d+)_", uid))
         ]
         actual_last_number = max(registry_numbers, default=0)
-        if documented_count != len(registry_ids) or documented_last_number != actual_last_number:
+        if documented_count != len(registry_ids) or documented_last != actual_last_number:
             add(
                 "PROGRESS_UNIT_SUMMARY_COUNT_MISMATCH",
                 "error",
-                f"progress={documented_count}/U{documented_last_number:02d}; "
+                f"progress={documented_count}/U{documented_last:02d}; "
                 f"registry={len(registry_ids)}/U{actual_last_number:02d}",
             )
     planned_by_number = {}
