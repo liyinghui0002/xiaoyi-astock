@@ -2,8 +2,8 @@
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
   "source_ref": "refs/heads/docs/freshness-hook-merged-sync-20261228",
-  "source_head_sha": "07a40e835f47a71a5311c2b85c04e4b837aa138a",
-  "errors_blob_sha": "4729df3885f9e00a1e51326e44209f30c12d9a7f",
+  "source_head_sha": "7db7b7abb22df340cdd2732d794032c2f9e3fc82",
+  "errors_blob_sha": "c92b39e8b6c461c0eac3c2f078acde56ccad39dc",
   "inventory": {
     "heading_blocks": 70,
     "unique_error_ids": 53,
@@ -742,7 +742,7 @@
       "test_job_id": "161360072905",
       "test_head_sha": "172934dbed17bc0e8acd9d740bff1a08923e1898",
       "test_artifact_id": "18004657722",
-      "notes": "Old branch/base and historical PROGRESS snapshots were mistaken for current state. PR freshness Run 52177349169 / Job 161346428451 passed on exact main/base/head ancestry. GitHub branch-protection settings could not be read with current integration permissions; required-check enforcement is unverified. Follow-up: main push did not retrigger checks for existing PRs; PR #216 adds non-blocking open-PR inventory audit on every main push. Mainline inventory audit Run 52178619086 checked 25 open PRs: 23 stale, 2 fresh (#216 and #217). Post-merge main-push inventory Run 52179022553 checked 24 open PRs and identified all 24 as stale. PR #221 merged as cb918610578b0cf909b4a228990d8b40b10983f0; event/scheduled/manual triggers installed. Merge push Run 52181666511 checked 23 open PRs and reported 23 stale. Hourly schedule first tick pending; ChatGPT on-message hook unavailable; daily automation blocked by 3/3 active task limit."
+      "notes": "Old branch/base and historical PROGRESS snapshots were mistaken for current state. PR freshness Run 52177349169 / Job 161346428451 passed on exact main/base/head ancestry. GitHub branch-protection settings could not be read with current integration permissions; required-check enforcement is unverified. Follow-up: main push did not retrigger checks for existing PRs; PR #216 adds non-blocking open-PR inventory audit on every main push. Mainline inventory audit Run 52178619086 checked 25 open PRs: 23 stale, 2 fresh (#216 and #217). Post-merge main-push inventory Run 52179022553 checked 24 open PRs and identified all 24 as stale. PR #221 merged as cb918610578b0cf909b4a228990d8b40b10983f0; event/scheduled/manual triggers installed. Merge push Run 52181666511 checked 23 open PRs and reported 23 stale. Hourly schedule first tick pending; ChatGPT on-message hook unavailable; daily automation blocked by 3/3 active task limit. PR #224 merged as 62b09296b9c37686d314006228c6b121d5d8842a; exact-head 619 tests / OK; main-push Run 52182208241 checked 26 open PRs, all stale. PR #223 refreshed non-force by merge commit 32189b9ad129c003a3640e24fc6922e995ea5880; compare 6/0, exact-head CI pending."
     }
   ],
   "limitations": [
