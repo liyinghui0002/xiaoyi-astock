@@ -185,39 +185,41 @@
 | M9 复盘/学习/通知 U23–U27 | ✅ 完成 | 2026-12-21 | 复盘只读共享池 outputs，不直连私有库（见 22:05 验证记录） |
 | M10 部署调度层（外部闹钟+状态中转） | ✅ 完成 | 2026-12-21 | GitHub Actions 按时段分组触发；runtime-data 分支中转状态；U08 永不上公共 Runner；见 docs/deployment.md |
 
-## 三、27个正式单元 + U28研究单元状态表
+## 三、29个实现单元（U01–U29）状态与逻辑责任域映射表
 
-| 编号 | unit_id | 名称 | 状态 | 备注 |
-|---|---|---|---|---|
-| U01 | u01_leader | 龙头选股策略 | ✅ v2 完成 | |
-| U02 | u02_second_leader | 补涨龙/替补龙策略 | ✅ v2 完成 | |
-| U03 | u03_old_leader | 老龙头复活策略 | ✅ v2 完成 | |
-| U04 | u04_ambush | 潜伏机会策略 | ✅ v2 完成 | |
-| U05 | u05_ecosystem | 市场生态策略 | ✅ v2 完成 | 只读共享池 facts，结论已入池 |
-| U06 | u06_demon_radar | 妖股情报雷达 | ✅ v2 完成 | |
-| U07 | u07_omission_scan | 遗漏对照体/曲线美扫描 | ✅ v2 完成 | |
-| U08 | u08_position_t | Position-T 持仓做T | ✅ v2 完成；12-27 输入校验补强（#183，`5e2ed306`，Run 52061059470 SUCCESS，559 tests OK） | 持仓为私有数据，不发布到池；损坏输入 fail-closed 报错，不再静默当空持仓 |
-| U09 | u09_candidate_t | Candidate-T 非持仓做T | ✅ v2 完成 | 候选来源=池中各单元公开输出 |
-| U10 | u10_announcement | 公告/公司事件/政策情报 | ✅ v2 完成 | 新浪公告源已验证可用 |
-| U11 | u11_theme_sentiment | 题材/产业链/社会舆情 | ✅ v2 完成 | 板块热度可用；社媒待补源 |
-| U12 | u12_risk_profile | 公司历史与风险档案 | ✅ v2 完成 | |
-| U13 | u13_fund_flow | 资金行为与市场资金数据 | ✅ PR #78已合并；追平后128项CI通过 | 东财优先、新浪回退的供应商分类估算；缺日UNKNOWN不补0；不得视为真实主力账户资金；长期可用性与生产覆盖未验收 |
-| U14 | u14_market_feed | 公共行情采集与快照 | ✅ PR #78已合并；追平后128项CI通过 | 增加逐股日K轮转历史与覆盖缺口；历史回补标记public_history_reconstruction；分钟线、复权因子、ST/停复牌及全市场历史覆盖仍未验收 |
-| U15 | u15_global_review | 盘前外部市场回顾 | ✅ v2 完成 | 外盘源（sina gb_*）已验证 |
-| U16 | u16_prewarm | 交易日预热 | ✅ v2 完成 | |
-| U17 | u17_auction | 集合竞价观察 | ✅ v2 完成 | |
-| U18 | u18_intraday_scan | 盘中动态扫描 | ✅ v2 完成 | |
-| U19 | u19_double_check | 二次扫描与复核 | ✅ v2 完成 | 只读池 outputs，意见不删候选 |
-| U20 | u20_afternoon_watch | 午后动态观察 | ✅ v2 完成 | |
-| U21 | u21_tail_watch | 尾盘观察 | ✅ v2 完成 | |
-| U22 | u22_close_archive | 收盘归档与当日复盘 | ✅ v2 完成 | 归档+回放 |
-| U23 | u23_daily_review | 每日策略复盘 | ✅ PR #114已合并；201 tests / OK | 生命周期箱统计、U19最新复核、U12风险重叠；不读U08、不覆盖策略结论 |
-| U24 | u24_weekly_review | 每周策略效果评估 | ✅ PR #114已合并；201 tests / OK | 按pick_date对齐U14公共日K评估3/5/10/20/60交易日；历史重建明确标注，缺事实保持pending/unavailable |
-| U25 | u25_monthly_review | 每月复盘与升级研究 | ✅ PR #114已合并；201 tests / OK | 汇总月度规则版本、U19复核与U24成熟案例；样本不足只观察，不自动调权 |
-| U26 | u26_learning | 自我学习与案例知识 | ✅ v2基座完成；PR #77已合并（96项追平后CI通过）；正式cases.jsonl跨workflow生产回读待验 | cases.jsonl跨workflow持久化与多状态生命周期候选；正式生产案例恢复仍待验收 |
-| U27 | u27_display | 推荐展示与用户通知 | ✅ v2简报与fresh/stale/unknown分区已合并（PR #105）；PR #67外发outbox仍默认关闭且待补时间窗保护 | 事实日期按fact_date→fact_ref.data_date→payload.data_date解析；已知过期优先标stale；非交易时间静默规则不得被通知worker绕过 |
-| U28 | u28_pre_layout | 低位反复异动与资金预布局观察 | 🧪 独立研究观察（自动入口已启用） | Top80+全市场快照事件队列；独立watch观察箱、candidate中间层、recommend优先复核箱；推荐默认阈值62且非买入信号；本轮新增代码与测试已由PR #37 Actions Run 51193429043验证成功（unit-tests job success）；PR #37已于2026-12-23合并main（squash `bd8abb5f8f6e4a0f39440856b64022f243cc6ba9`）；CI通过，生产真实观察及跨workflow SQLite回读仍待验收；工作日10:25独立cron/watchdog/dispatch已合入main；等待首次生产schedule回执及跨workflow状态回读 |
-| U29 | u29_early_risk | 上市公司异常经营与重大风险早期观察 | ✅ PR #187已合并main；精确代码/测试HEAD 43d29418，566 tests / OK | 复用U10/U12/U13公开摘要与U14 market_all；独立pending/watch并接入U26案例账本；已加入现有daily group（无新cron/门禁）；财务/债务/诉讼结构化指标与PIT回测待后续迭代 |
+> 本表是U01–U29唯一主映射与进度表。六个责任域仅用于理解职责和减少协作转述，不代表物理合并运行器；现有unit_id、目录、状态库、入口、评分/推荐逻辑和调度保持不变。U08继续私有隔离。
+
+| 编号 | 逻辑责任域 | unit_id | 名称 | 状态 | 备注 |
+|---|---|---|---|---|---|
+| U01 | 策略与机会发现 | u01_leader | 龙头选股策略 | ✅ v2完成；缺证据回退已合入 | PR #173合入U01/U02/U04 pending fallback（524 tests / OK）；同日板块/成员/K线证据缺失时只保留pending/unverified，不评分、不晋升、不发布为已验证推荐 |
+| U02 | 策略与机会发现 | u02_second_leader | 补涨龙/替补龙策略 | ✅ v2完成；缺证据回退已合入 | PR #173；仅保留本单元可验证的pending/unverified，不继承其他单元评分或推荐 |
+| U03 | 策略与机会发现 | u03_old_leader | 老龙头复活策略 | ✅ v2完成 | 保留独立历史识别、评分与观察结论 |
+| U04 | 策略与机会发现 | u04_ambush | 潜伏机会策略 | ✅ v2完成；缺证据回退已合入 | PR #173；缺证据只降级本单元观察状态，不晋升为候选/推荐 |
+| U05 | 策略与机会发现 | u05_ecosystem | 市场生态策略 | ✅ v2完成 | 只读公共事实/公开输出，保留本单元独立判断 |
+| U06 | 策略与机会发现 | u06_demon_radar | 妖股情报雷达 | ✅ v2完成 | 叙事/传播/资金承接历史研究仍需完整逐日盲测；代理回放不等于历史真实系统输出 |
+| U07 | 策略与机会发现 | u07_omission_scan | 遗漏对照体/曲线美扫描 | ✅ v2完成 | 保留独立遗漏对照与扫描判断 |
+| U08 | 策略与机会发现 | u08_position_t | Position-T 持仓做T | ✅ v2完成；输入校验补强已合入 | PR #183；损坏持仓输入fail-closed，559 tests / OK；持仓、SQLite及回执继续私有，不进入公共池/公共Runner |
+| U09 | 策略与机会发现 | u09_candidate_t | Candidate-T 非持仓做T | ✅ v2完成 | 候选来源为各单元公开输出；不读取U08私有持仓 |
+| U10 | 公司/产业情报与风险证据 | u10_announcement | 公告/公司事件/政策情报 | ✅ v2完成 | 复用公告与事件索引；公开事实供各单元独立判断 |
+| U11 | 公司/产业情报与风险证据 | u11_theme_sentiment | 题材/产业链/社会舆情 | ✅ v2完成 | 板块热度可用；社媒/传播链来源仍待补齐，传闻与事实分层 |
+| U12 | 公司/产业情报与风险证据 | u12_risk_profile | 公司历史与风险档案 | ✅ v2完成 | 提供公司背景/风险事实，不覆盖其他单元评分或推荐 |
+| U13 | 市场与资金事实 | u13_fund_flow | 资金行为与市场资金数据 | ✅ 适配器已进入main；数据资格受限 | Eastmoney/THS供应商口径不等价；source_available_at UNKNOWN、PIT=false；不与个股资金流相加，不进入生产评分，不等同真实主力账户资金 |
+| U14 | 市场与资金事实 | u14_market_feed | 公共行情采集与快照 | ✅ 基础行情已运行；扩展适配器隔离 | 市场广度/分钟历史适配器default-off、pit_eligible=false；分钟源时间/单位仍UNKNOWN；未实现五档盘口解析或自动绑定评分Top10 |
+| U15 | 交易时段观察流程 | u15_global_review | 盘前外部市场回顾 | ✅ 基础能力已合入 | 官方RSS/Atom精选来源已接入；不代表全球全量覆盖，发布时间缺失/未来/非法条目隔离 |
+| U16 | 交易时段观察流程 | u16_prewarm | 交易日预热 | ✅ v2完成 | 保留盘前独立运行与输出 |
+| U17 | 交易时段观察流程 | u17_auction | 集合竞价观察 | ✅ v2完成 | 按自身竞价窗口判断；非窗口按设计skipped |
+| U18 | 交易时段观察流程 | u18_intraday_scan | 盘中动态扫描 | ✅ v2完成 | 盘中行情缺字段修复已进入main；仍按自身时段和数据质量运行 |
+| U19 | 交易时段观察流程 | u19_double_check | 二次扫描与复核 | ✅ v2完成 | 只追加独立复核意见，不删除或覆盖原候选 |
+| U20 | 交易时段观察流程 | u20_afternoon_watch | 午后动态观察 | ✅ v2完成 | 独立午后观察阶段 |
+| U21 | 交易时段观察流程 | u21_tail_watch | 尾盘观察 | ✅ v2完成 | 独立尾盘观察阶段 |
+| U22 | 交易时段观察流程 | u22_close_archive | 收盘归档与当日复盘 | ✅ v2完成 | 归档事实和当日公开输出索引 |
+| U23 | 复盘与自我学习 | u23_daily_review | 每日策略复盘 | ✅ PR #158已合并 | 已接入U26案例生命周期/成熟度消费者；不读取U08、不覆盖策略结论 |
+| U24 | 复盘与自我学习 | u24_weekly_review | 每周策略效果评估 | ✅ PR #158已合并 | 按既有案例与公共行情事实评估；历史重建/非PIT证据继续显式标记 |
+| U25 | 复盘与自我学习 | u25_monthly_review | 每月复盘与升级研究 | ✅ PR #158已合并 | 汇总月度规则版本与成熟案例；样本不足只观察，不自动调权 |
+| U26 | 复盘与自我学习 | u26_learning | 自我学习与案例知识 | ✅ v2基座完成；U29已纳入研究来源 | 现有U26历史输出入口已消费U29 watch/pending；现有3/5/10/20/60交易日评估保持不变；120/240日长周期尚未扩展；正式cases.jsonl跨workflow生产恢复仍待验 |
+| U27 | 展示与交付 | u27_display | 推荐展示与用户通知 | ✅ 简报分区及default-off outbox/worker已合入 | PR #159；fresh/stale/unknown分区；真实外发继续default-off，未启用真实发送，不改通知权限/Secret |
+| U28 | 策略与机会发现 | u28_pre_layout | 低位反复异动与资金预布局观察 | 🧪 独立研究观察（自动入口已启用；U29只读上下文已合入） | PR #37已合并；U29→U28只读风险旁注由PR #192合入（568 tests / OK）：仅附来源/日期/新鲜度/原因，不改变U28分数、watch/candidate/recommend晋级或扫描范围；U29缺失/过期不阻塞；生产自然运行与跨workflow SQLite回读仍待验收 |
+| U29 | 公司/产业情报与风险证据 | u29_early_risk | 上市公司异常经营与重大风险早期观察 | ✅ 首期PR #187及生命周期schema PR #196已合入；579 tests / OK | 复用U10/U12/U13公开摘要与U14 market_all；U29→U26沿用既有案例账本；U29→U28只读上下文已合入PR #192；PR #193建立8个官方公告ST生命周期首轮底稿；新增纯校验schema，不改生产pending/watch状态机；完整PIT案例、财务/债务/诉讼结构化历史指标及生产自然回执仍待验证 |
 
 ## 四、v2 相比 v1（repo/astock）的关键修复
 
