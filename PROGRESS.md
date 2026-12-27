@@ -1,3 +1,15 @@
+## 2026-12-28｜REPOSITORY_FRESHNESS_AND_STALE_BASE_001第二层：主干推进后盘点所有开放PR
+
+- **当前main基线**：e9fe3e4963df612eef19f992dcbd9d014ee5353e（PR #214已合并）。
+- **第一层已生效**：PR #214 merge commit e9fe3e4963df612eef19f992dcbd9d014ee5353e；最终候选HEAD 75f33d1b865e1b01508ca3329dd5b9d6120a8a54，freshness Run 52177636395 / Job 161347373967 SUCCESS；607 tests / OK（Run 52177636361 / Job 161347373725）；fingerprint map 53/53 E IDs、67 heading blocks（Run 52177636282 / Job 161347373358）。main已回读确认规则、脚本、workflow、测试、E-160和map均存在。
+- **发现第一层未覆盖的场景**：PR #214合并推进main后，已有PR不一定收到新的PR synchronize事件。实查PR #213由初始6 ahead/0 behind变为6 ahead/19 behind；PR #215由创建时14 ahead/0 behind变为17 ahead/19 behind。不能沿用它们此前的CI绿灯。
+- **第二层候选**：PR #216分支 governance/repository-freshness-mainline-audit-20261228；扩展同一workflow在main push时通过只读GitHub API读取全部开放PR，逐项检查base/head并写Actions summary。库存审计发现陈旧PR时exit 0，不阻断main；PR自身事件检查仍严格失败。也在PR事件运行库存审计，验证这条路径。
+- **接线**：更新AGENTS、启动自检、preflight markers/负向测试、同一freshness脚本与workflow、E-160补充、学习档案和PROGRESS。没有新增业务单元、业务调度或生产门禁。
+- **验证状态**：PR #216最终HEAD CI待回执；候选分支尚未合并，第二层尚未在main生效。GitHub branch-protection读取403，required-check硬性拦截状态UNKNOWN。
+- **不做的事**：不自动rebase/merge/push/删除旧分支；不因陈旧PR阻断其他工作。旧分支保留，后续按patch/Blob去重后选择性提取独有实现。
+
+---
+
 ## 2026-12-28｜REPOSITORY_FRESHNESS_AND_STALE_BASE_001（防止旧主干/旧分支污染当前判断）
 
 - **本轮实查基线**：xiaoyi-astock main HEAD 789eb36c76825ef16285969f04f6bb41a33e6122（2026-12-27T21:38:21Z）。
