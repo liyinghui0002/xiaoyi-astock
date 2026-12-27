@@ -1,7 +1,34 @@
-## 2026-12-28｜REPOSITORY_FRESHNESS_AND_STALE_BASE_001（防止旧主干/旧分支污染当前判断）
+## 2026-12-28｜实时仓库状态快照（历史快照；续接时必须重新读取GitHub）
+
+- 快照时间：2026-12-27T22:08:02Z；主仓：liyinghui0002/xiaoyi-astock。
+- main HEAD：e9fe3e4963df612eef19f992dcbd9d014ee5353e。
+- PR #214：已合并，merge commit=e9fe3e4963df612eef19f992dcbd9d014ee5353e。
+- PR #217：候选HEAD 1585e67eb7e3ea51f9994c727a49ee332a1519c2；对main 23 ahead / 0 behind；PR专属新鲜度通过。
+- PR #217验证：Run 52178781233 / Job 161350995765 freshness与库存审计SUCCESS；Run 52178781238 / Job 161350995741 609 tests / OK、preflight missing_rule_markers=[]、manifest 29/0/1、artifact 18003158482；Run 52178781220 / Job 161350995849 fingerprint map 53 unique IDs / 68 heading blocks SUCCESS。
+- 开放PR库存：25个检查、23个陈旧、2个新鲜（#216、#217）；陈旧项详见Run 52178781233 Actions summary。PR #213落后19、#211落后30；旧U26堆叠父线落后862，2026-12-22多条父线落后905。
+- **时效边界**：本节是带时间戳的历史快照，不是动态状态。任何新一轮行动必须重新读取main、所有相关PR base/head、compare、CI和合并状态；本节SHA/behind数字不得跨轮直接当成当前值。
+
+---
+
+## 2026-12-28｜REPOSITORY_FRESHNESS_AND_STALE_BASE_001第二层：主干推进后盘点所有开放PR
+
+- **当前main基线**：e9fe3e4963df612eef19f992dcbd9d014ee5353e；PR #214已合并。
+- **第一层已生效**：PR #214 merge commit e9fe3e4963df612eef19f992dcbd9d014ee5353e。最终PR HEAD 75f33d1b865e1b01508ca3329dd5b9d6120a8a54；freshness Run 52177636395 / Job 161347373967 SUCCESS；607 tests / OK（Run 52177636361 / Job 161347373725）；fingerprint map 53/53 E IDs、67 heading blocks（Run 52177636282 / Job 161347373358）。main回读确认规则、脚本、workflow、测试、E-160和map均存在。
+- **第二层实测证据**：PR #217候选HEAD 281c8307001c4f3fe66d12c73c5a7471961b4c75；PR专属base/head检查通过；开放PR库存Run 52178619086 / Job 161350475075成功完成。只读GitHub API读取25个开放PR，**23个陈旧、2个新鲜**；新鲜的是PR #216（unit-registry-sync替代分支）与PR #217（本整改分支）。陈旧PR包括#213（head落后19）、#211（落后30）、#146/#145（各落后109）、#111（落后341），以及U26旧堆叠PR #57/#54父分支落后862、#39落后862、#38落后862；多条2026-12-22堆叠父线落后905。清单完整见PR #217 Actions summary。
+- **主干推进后为何会复发**：PR opened/synchronize/reopened/edited不保证在base main推进时为所有现存PR重新触发。PR #214合并后，#213由初始6/0变成6/19，#215旧分支由14/0变成17/19；#215已关闭未合并，后续替代PR #216当前新鲜。不能沿用旧PR绿灯。
+- **第二层实现**：同一workflow在PR事件和main push时均读取开放PR库存并逐项检查base/head。PR自身检查失败会明确阻止把该PR误判新鲜；库存审计对25个PR逐项出报告，发现陈旧只写Actions summary并exit 0，不阻断main、单元、报告、调度或生产。
+- **回归与档案**：新增mainline inventory正向/负向测试、preflight调用口缺失测试；E-160已补充第二层根因，fingerprint map 53 unique IDs / 68 heading blocks（含E-160补充标题）。
+- **验证**：当前候选HEAD 281c830...的全量测试Run 52178619030 / Job 161350474856 SUCCESS，609 tests / OK，manifest 29 units / 0 errors / 1 warning，artifact 18003710707；fingerprint map Run 52178619027 / Job 161350474898 SUCCESS，53 entries / 53 IDs / 68 headings；PR freshness Run 52178619086 / Job 161350475075 SUCCESS，inventory 25/23/2。
+- **合并状态**：PR #217仍Open、未合并；本条第二层未进入main。GitHub branch-protection读取403，required-check硬性拦截状态UNKNOWN。
+- **安全边界**：不自动rebase/merge/push/删除旧分支；不因陈旧PR阻断其他工作。旧分支保留，后续按patch/Blob去重后选择性提取独有实现。
+
+---
+
+
+## 历史快照｜REPOSITORY_FRESHNESS_AND_STALE_BASE_001初始审计（基线789eb36；当前状态见顶部第二层补强）
 
 - **本轮实查基线**：xiaoyi-astock main HEAD 789eb36c76825ef16285969f04f6bb41a33e6122（2026-12-27T21:38:21Z）。
-- **已证实的陈旧状态**：旧U26蓝图分支87 ahead/843 behind；U26 AI比较分支123/843；U26共享采集分支115/843；U14 Baostock 17/90；U14 Qlib 9/90；旧Watchdog 9/322；PR #211 6/11 diverged。PR #213为6/0，当前新鲜。以上比较均相对本轮main，不能把旧分支直接视为当前实现。
+- **已证实的陈旧状态**：旧U26蓝图分支87 ahead/843 behind；U26 AI比较分支123/843；U26共享采集分支115/843；U14 Baostock 17/90；U14 Qlib 9/90；旧Watchdog 9/322；PR #211 6/11 diverged。PR #213初始为6/0；PR #214合并后main推进至e9fe3e4963df612eef19f992dcbd9d014ee5353e，PR #213变为6/19，PR #215变为17/19，证明主干推进后必须重新盘点开放PR。以上比较均相对本轮main，不能把旧分支直接视为当前实现。
 - **根因**：虽已有RUN_PR_EVIDENCE_RECONCILIATION_001要求实时compare，但本地preflight明确不联网；PR workflow无覆盖所有PR的轻量freshness check。规则存在未转成实际远端分支新鲜度回执。已按E-160登记，fingerprint=stale_evidence_sha_mismatch；ERRORS/map同步至53个唯一E ID、67个标题块。
 - **候选整改**：新增只读ci/repository_freshness.py、全PR触发.github/workflows/pr-branch-freshness.yml、正负回归tests/test_repository_freshness.py；检查目标base是否包含main、PR head是否包含目标base。陈旧只影响对应PR集成资格，不阻塞其他工作；不自动rebase/merge/push/删分支。
 - **接线**：本候选同步更新AGENTS、本启动自检、preflight required files/markers及负向测试、学习档案。preflight本身仍是本地文件/规则检查，不谎称联网。

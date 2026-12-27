@@ -196,5 +196,5 @@
 - 每次续接先读取当前main最新HEAD和PROGRESS顶部最新状态；所有旧SHA、旧分支、旧CI、历史任务快照只作为历史证据。
 - 对每个相关PR实时compare当前main、PR目标base和head。stacked PR还要验证目标父分支包含当前main；不能只看PR head自身ahead/behind。
 - behind>0/diverged/父分支陈旧时，从当前main建立刷新候选，按patch和Blob选择性移植未被替代的独有改动，更新后重新跑精确HEAD CI；不在旧分支直接叠加新工作。
-- 已接入轻量PR工作流：.github/workflows/pr-branch-freshness.yml；实现：ci/repository_freshness.py；回归：tests/test_repository_freshness.py。该检查只读且只影响对应PR集成资格，不阻塞其他独立工作，不自动rebase/merge/push/删除分支。
-- 手动续接仍需通过GitHub实时读取main/PR/compare/CI；本地preflight只验证规则文件，不代替远端核验。远端读取失败标UNKNOWN并继续无依赖任务。
+- 已接入轻量PR工作流：.github/workflows/pr-branch-freshness.yml；实现：ci/repository_freshness.py；回归：tests/test_repository_freshness.py。每个PR事件检查单个PR；每次main推进盘点所有开放PR（mainline_push_open_pr_inventory），识别主干推进后落后的旧PR。主干push审计只报告、不阻断main；PR检查只影响该PR集成资格，不阻塞其他独立工作，不自动rebase/merge/push/删除分支。
+- 手动续接仍需通过GitHub实时读取main/PR/compare/CI；本地preflight只验证规则文件，不代替远端核验。远端读取失败标UNKNOWN并继续无依赖任务。main push库存审计的历史Run也不能替代本轮当前main/PR读取。

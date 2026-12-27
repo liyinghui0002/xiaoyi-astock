@@ -147,13 +147,13 @@
 ## REPOSITORY_FRESHNESS_AND_STALE_BASE_001｜主干新鲜度与陈旧分支防复发
 
 - 每轮续接/行动以本轮实时读取的默认分支HEAD为唯一当前基线；记忆、聊天摘要、旧PROGRESS段落、PR创建时base SHA、旧CI均只作历史证据。
-- 每个PR必须实时检查目标base分支与PR head：head必须包含目标base的最新提交；若为stacked PR，其目标base也必须包含当前main。记录repo、main/base/head ref与SHA、as_of、ahead/behind、merge-base、changed files。
+- 每个PR必须实时检查目标base分支与PR head：head必须包含目标base的最新提交；若为stacked PR，其目标base也必须包含当前main。每次main推进盘点所有开放PR（mainline_push_open_pr_inventory），主干推进后重新标识旧PR。记录repo、main/base/head ref与SHA、as_of、ahead/behind、merge-base、changed files。
 - behind>0、diverged、父分支落后main或远端证据无法取得时，不得把旧分支/旧CI当作当前可合并状态；先从当前main刷新候选基线，按patch/Blob选择性移植仍缺的独有改动，再在新HEAD重跑相关测试。
 - PR新鲜度检查只影响该PR的集成资格，不暂停其他PR、单元、报告、调度或无依赖任务；检查为只读，不自动rebase/merge/push/删除分支。
 - 历史分支即使仍存在也不等于活跃实现；先查是否已被main/其他PR替代，避免重复开发。旧文档快照保留历史并标明时间及替代回执；当前状态只看最新回读。
-- 调用入口：.github/workflows/pr-branch-freshness.yml 对所有PR执行 ci/repository_freshness.py；本地可执行 python ci/repository_freshness.py --root . --event-path <GitHub PR event JSON>。全模式preflight检查规则/文件接线；该脚本不改变仓库或生产状态。
-- 正向/负向回归：当前main祖先包含在PR head时通过；PR head落后目标base、stacked父分支落后main、PR事件字段缺失时失败；外部fork无法核验时标UNKNOWN，不冒充通过。
-- CI通过只证明该PR的分支祖先关系，不代表代码正确、已合并或生产运行。
+- 调用入口：.github/workflows/pr-branch-freshness.yml 在每个PR opened/synchronize/reopened/edited事件检查该PR；每次main push还会用GitHub API读取全部开放PR并逐个复核，避免主干推进后旧PR保留旧绿灯。本地可执行 python ci/repository_freshness.py --root . --event-path <GitHub PR event JSON>。主干push库存审计只报告陈旧项、不阻断main；PR事件检查只影响该PR。全模式preflight检查规则/文件接线；脚本只读，不改仓库或生产状态。
+- 正向/负向回归：当前main祖先包含在PR head时通过；PR head落后目标base、stacked父分支落后main、PR事件字段缺失时失败；外部fork通过GitHub pull ref核验。main push库存审计逐项输出陈旧PR，但不阻断main。
+- CI通过只证明该PR的分支祖先关系，不代表代码正确、已合并或生产运行；main push审计只证明当次开放PR库存的快照检查。
 
 ## RUNTIME_DATA_PUBLIC_TEXT_BOUNDARY_001｜公开runtime-data中的外部文本与AI研究数据
 
