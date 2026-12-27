@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
-  "source_ref": "refs/heads/docs/freshness-hook-merged-sync-20261228",
-  "source_head_sha": "8c2914ea02eb5f60279d93ed30bac25adb6d2e48",
-  "errors_blob_sha": "11d4c3f7b4610c5d0ed1cade893a6cd3683f7de3",
+  "source_ref": "refs/heads/docs/current-main-and-contents-write-receipts-20261228-r2",
+  "source_head_sha": "f76a0de4aeb51484cdb727e87f118df7b7d942b0",
+  "errors_blob_sha": "f601a1a0d890687490a1474666ec653d432f0544",
   "inventory": {
     "heading_blocks": 71,
     "unique_error_ids": 53,
@@ -729,7 +729,7 @@
       ],
       "root_cause_status": "confirmed",
       "regression_test": "tests/test_repository_freshness.py::RepositoryFreshnessTests.test_fails_when_pr_head_is_behind_main; tests/test_repository_freshness.py::RepositoryFreshnessTests.test_fails_when_stacked_target_branch_is_behind_main; tests/test_repository_freshness.py::RepositoryFreshnessTests.test_fails_when_refs_advance_after_the_workflow_event; tests/test_repository_freshness.py::RepositoryFreshnessTests.test_mainline_audit_reports_stale_prs_without_blocking_main",
-      "regression_test_status": "passed_exact_head_172934dbed17bc0e8acd9d740bff1a08923e1898_619_tests",
+      "regression_test_status": "passed_exact_head_40de2049c401826a19e52dc6e2c64c372ef5372e_619_tests",
       "recorded_date": "2026-12-28",
       "recurrence_count": 1,
       "observation_count": 1,
@@ -738,11 +738,11 @@
       "job_id": "161346428427",
       "head_sha": "4803e1d189ea3a0ad2c5464d7d3a9f125d632417",
       "fact_date": "2026-12-28",
-      "test_run_id": "52181575439",
-      "test_job_id": "161360072905",
-      "test_head_sha": "172934dbed17bc0e8acd9d740bff1a08923e1898",
-      "test_artifact_id": "18004657722",
-      "notes": "Old branch/base and historical PROGRESS snapshots were mistaken for current state. PR freshness Run 52177349169 / Job 161346428451 passed on exact main/base/head ancestry. GitHub branch-protection settings could not be read with current integration permissions; required-check enforcement is unverified. Follow-up: main push did not retrigger checks for existing PRs; PR #216 adds non-blocking open-PR inventory audit on every main push. Mainline inventory audit Run 52178619086 checked 25 open PRs: 23 stale, 2 fresh (#216 and #217). Post-merge main-push inventory Run 52179022553 checked 24 open PRs and identified all 24 as stale. PR #221 merged as cb918610578b0cf909b4a228990d8b40b10983f0; event/scheduled/manual triggers installed. Merge push Run 52181666511 checked 23 open PRs and reported 23 stale. Hourly schedule first tick pending; ChatGPT on-message hook unavailable; daily automation blocked by 3/3 active task limit. PR #224 merged as 62b09296b9c37686d314006228c6b121d5d8842a; exact-head 619 tests / OK; main-push Run 52182208241 checked 26 open PRs, all stale. PR #223 refreshed non-force by merge commit 32189b9ad129c003a3640e24fc6922e995ea5880; compare 6/0, exact-head CI pending."
+      "test_run_id": "52183354301",
+      "test_job_id": "161365781421",
+      "test_head_sha": "40de2049c401826a19e52dc6e2c64c372ef5372e",
+      "test_artifact_id": "18005181863",
+      "notes": "Old branch/base and historical PROGRESS snapshots were mistaken for current state. PR freshness Run 52177349169 / Job 161346428451 passed on exact main/base/head ancestry. GitHub branch-protection settings could not be read with current integration permissions; required-check enforcement is unverified. Mainline inventory audit Run 52178619086 checked 25 open PRs: 23 stale, 2 fresh. Post-merge main-push inventory Run 52179022553 checked 24 open PRs and identified all 24 as stale. PR #221 merged as cb918610578b0cf909b4a228990d8b40b10983f0; event/scheduled/manual triggers installed. Merge push Run 52181666511 checked 23 open PRs and reported 23 stale. Hourly schedule first natural tick pending; ChatGPT on-message hook unavailable; daily automation blocked by 3/3 active task limit. PR #224 merged as 62b09296b9c37686d314006228c6b121d5d8842a; exact-head 619 tests / OK; main-push Run 52182208241 checked 26 open PRs, all stale. PR #223 was non-force refreshed by merge commit 32189b9ad129c003a3640e24fc6922e995ea5880, then exact-head CI passed (619 tests / OK, 71 heading blocks / 53 unique IDs) and it merged as 4e3641b4825796761e6513c4052878a7e1d4f1f8. PR #228 U29 incremental update merged as 9ad73afef4bf9ee7986c77a8283b34188ada2205; exact head 40de2049c401826a19e52dc6e2c64c372ef5372e passed 619 tests / OK and freshness base_behind_main=0/head_behind_base=0. Main-push inventory Run 52183545132 checked 25 open PRs and reported 25 stale before superseded PR #213/#222 were closed. Public-caller smoke PR #91 Run 52182803200 / Job 161364005771 succeeded from a different public repository; seven reusable-workflow steps completed and PR event status=pass. Central private caller PR #181 still failed before runner steps with empty steps and BlobNotFound logs; private execution environment/quota/repository policy remains UNKNOWN, not confirmed as quota exhaustion. Current open follow-up PR #227 pins checker_ref to an exact commit but its candidate is 2 ahead / 5 behind main; old checks are not current merge evidence. The stale docs-only PR #226 was selectively ported to a fresh docs candidate."
     }
   ],
   "limitations": [
