@@ -1,6 +1,4 @@
-import json
 import unittest
-from pathlib import Path
 
 from units.u29_lifecycle import validate_lifecycle_event, validate_lifecycle_events
 
@@ -32,9 +30,6 @@ def event(**overrides):
     }
     value.update(overrides)
     return value
-
-
-ROOT = Path(__file__).resolve().parents[1]
 
 
 class U29LifecycleSchemaTests(unittest.TestCase):
