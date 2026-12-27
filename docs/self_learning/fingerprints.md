@@ -1,16 +1,16 @@
 # 错误指纹字典与复发治理
 
-> 规则状态：main已纳入指纹字典、machine-readable map与CI完整性校验；当前映射覆盖50/50个唯一E编号。复发次数、观察数与测试名仍按证据留空或标pending。此文件定义错误分类与回归要求；它本身不是自动采集器或运行时业务门禁。
+> 规则状态：main已纳入指纹字典、machine-readable map与CI完整性校验；当前machine-readable map有52 entries / 52 unique IDs；当前ERRORS有57个唯一E编号，其中E-001、E-003、E-005、E-009、E-010五个早期编号尚未映射。复发次数、观察数与测试名仍按证据留空或标pending。此文件定义错误分类与回归要求；它本身不是自动采集器或运行时业务门禁。
 > 适用范围：xiaoyi-astock 的 ERRORS.md、自学习复盘、云仓 outcomes ledger 和周报候选。
-> 当前主线快照：xiaoyi-astock/main `2451767c677f73330c8dfa182c0da4b821e6bc16`；ERRORS.md Blob `eff69d761503f5c1914df7fcccfaef4a77a49dbe`；machine-readable map Blob `628c442f0ca47de457b9f05d30ff2b8f4f602995`。map元数据source_head_sha仍为 `0c38b07e2d8660bd0deb8d1762e9e05de95670e1`，errors_blob_sha与当前ERRORS Blob一致；map as_of为2026-12-27T05:50:15Z。
+> 当前主线快照：xiaoyi-astock/main `b17ba9aecc223259100ddc1b7442d48263454338`；ERRORS.md Blob `197728e761e90ee64683f406d04cca62328b8e15`；machine-readable map Blob `a568b4863caa53d1128fb4208cf9250f9834d771`。map元数据source_head_sha仍为旧值，errors_blob_sha与当前ERRORS Blob一致；map as_of沿用原记录，不伪装成本轮刷新。
 
 ## 1. 计数口径纠偏
 
 本轮直接读取当前main的 ERRORS.md，并统计所有级别的E编号标题（`##`与`###`）后，解析得到：
 
-- 标题块：63 个。
-- 不同 E 编号：50 个。
-- 重复出现的编号：E-37(2)、E-38(2)、E-39(2)、E-40(2)、E-45(2)、E-52(2)、E-54(2)、E-55(2)、E-57(4)、E-110(2)、E-114(2)。
+- 标题块：72 个。
+- 不同 E 编号：57 个。
+- 重复出现的编号：E-37(2)、E-38(2)、E-39(2)、E-40(2)、E-45(2)、E-52(2)、E-54(2)、E-55(2)、E-110(2)、E-57(4)、E-001(3)、E-114(2)。
 - 因此，标题块数、唯一错误事件数和历史补充段落数不能混为一谈。此前“62条”的表述不符合本次回读快照；历史文档中的原始统计保留为历史记录，不覆盖改写。
 
 ## 2. 字段规范
