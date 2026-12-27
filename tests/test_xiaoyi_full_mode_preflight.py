@@ -338,5 +338,34 @@ class XiaoyiFullModePreflightTests(unittest.TestCase):
             result["missing_files"],
         )
 
+
+    def test_fails_when_stale_branch_quarantine_rule_is_missing(self):
+        for relative in ("AGENTS.md", "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md"):
+            for marker in ("STALE_BRANCH_QUARANTINE_001", "DOCUMENT_AUTHORITY_AND_FRESHNESS_001"):
+                with self.subTest(relative=relative, marker=marker):
+                    with tempfile.TemporaryDirectory() as tmp:
+                        root = Path(tmp)
+                        self._write_fixture(root)
+                        path = root / relative
+                        path.write_text(
+                            path.read_text(encoding="utf-8").replace(marker, ""),
+                            encoding="utf-8",
+                        )
+                        result = preflight.evaluate(root)
+                    self.assertEqual(result["status"], "fail")
+                    self.assertTrue(any(
+                        item["marker"] == marker and item["file"] == relative
+                        for item in result["missing_rule_markers"]
+                    ))
+
+    def test_fails_when_branch_quarantine_automation_file_is_missing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write_fixture(root)
+            (root / ".github/workflows/branch-quarantine-retention.yml").unlink()
+            result = preflight.evaluate(root)
+        self.assertEqual(result["status"], "fail")
+        self.assertIn(".github/workflows/branch-quarantine-retention.yml", result["missing_files"])
+
 if __name__ == "__main__":
     unittest.main()
