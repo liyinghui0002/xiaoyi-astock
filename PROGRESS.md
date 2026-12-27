@@ -1,14 +1,18 @@
-## 2026-12-28｜沙箱通过即合并与非交易日不自锁（候选，PR #204待合并）
+## 2026-12-28｜沙箱通过即合并与非交易日不自锁（已合并生效）
 
-- 规则ID：`SANDBOX_PASS_MERGE_WITHOUT_PROD_DATA_001`。已写入业务仓`AGENTS.md`、启动自检、preflight两处required marker及缺失即失败测试；中央云仓已同步USER_GLOBAL_RULES、AI_SELF_GOVERNANCE、GPT_START_HERE S7.21、AI_WORK_METHOD第34节、学习索引。PR #204当前候选分支接线，精确HEAD需以本轮CI回执为准。
-- 合并规则：代码/文档/测试PR最终精确HEAD必需CI全绿、behind=0、可合并且无阻断Review即合并；不等待真实生产数据/自然回执。合并不等于生产验收。生产Cron、Runner权限、Secrets、通知启用/收件人、策略阈值和U08仍单独授权。
-- U27：PR #208已于2026-12-27合并main，merge commit `1c55cb2388e39c3a8f7029593c15396fd647e1db`。最终HEAD `ad4ed810fca8787f41199ab6c3109899e14dc2af`三项CI全绿（unit-tests、derive、notification-safety）；586 tests / OK，新增scheduled workflow contract test。main push后的Schedule coverage audit Run `52148318807`与G2G3 STATUS Run `52148318724`均SUCCESS。U27真实外发仍default-off，未配置Secret/变量，未发真实邮件/微信。
-- U15周末自然运行：Run `52052363091`（2026-12-27 schedule）/ Job `160946183639` SUCCESS；组`global_collect`完成并回传runtime-data，单元`u15_global_review`状态`partial`，不是失败。来源：Fed press 8、Fed monetary 8、ECB press 8；ECB operations empty；EIA两源FetchError。日志显示`offhours_context_saved=2`、`offhours_context_published=0`；周日休市时保存2份闭市上下文，符合“下一A股交易日盘前才消费”的设计。runtime-data latest输出Run ID `u15_global_review-20261227114448-4a4781`，事件日志9条。下一个A股交易日盘前组尚未自然触发/回读，状态`WAITING_FOR_NEXT_SESSION`，不阻断系统和其他单元。
-- 现状：业务main在PR #203合并后为`3b1bff9f2cfc1adc805a3ba0d62815a76df52753`。PR #204已刷新到该main（behind=0）；当前候选HEAD `e296250500a41fb1dc2d095d4a0b824c7c739190`，待新HEAD CI回执。
+- **规则ID**：`SANDBOX_PASS_MERGE_WITHOUT_PROD_DATA_001`。已进入业务仓main（PR #204 merge commit `bd86129c2dda44414317717eca94215cb9f3cb33`），并接入`AGENTS.md`、全模式启动自检、preflight两处required marker、缺失即失败测试、workflow路径过滤与路径契约测试。中央云仓同步USER_GLOBAL_RULES、AI_SELF_GOVERNANCE、GPT_START_HERE S7.21、AI_WORK_METHOD第34节和学习索引。
+- **精确验证**：PR #204最终HEAD `f1bfb7369345d717b7312ffef80d554a4cf413e1`；Run `52149397847` / Job `161256527692` SUCCESS，preflight `missing_rule_markers=[]`，全套`594 tests / OK`，manifest `units=29 errors=0 warnings=1`；Run `52149397891` / Job `161256527524` SUCCESS，fingerprint validator `6 tests / OK`。PR已合并，main已生效。
+- **合并规则**：代码/文档/测试PR最终精确HEAD必需CI全绿、behind=0、GitHub可合并且无未解决阻断Review时直接合并；不等待真实生产数据/自然回执。合并不等于生产验收。生产Cron、Runner权限、Secrets、通知启用/收件人、策略阈值和U08仍单独授权。
+- **U27**：PR #208已合并main，merge commit `1c55cb2388e39c3a8f7029593c15396fd647e1db`。最终HEAD `ad4ed810fca8787f41199ab6c3109899e14dc2af`三项CI全绿（unit-tests、derive、notification-safety）；586 tests / OK，新增scheduled workflow contract test。main push后的Schedule coverage audit Run `52148318807`与G2G3 STATUS Run `52148318724`均SUCCESS。U27真实外发仍default-off，未配置Secret/变量，未发真实邮件/微信。
+- **U29**：PR #203已合并main，merge commit `3b1bff9f2cfc1adc805a3ba0d62815a76df52753`；最终HEAD `6629c57dec14984b0597f32c5902412b8ed48642` Run `52149077428` / Job `161255504821` SUCCESS，587 tests / OK，manifest 29/0/1。移除重复的数据集契约测试，改为扩展既有主测试验证`collected_at=UNKNOWN`。
+- **U15周末自然运行**：Run `52052363091`（2026-12-27 schedule）/ Job `160946183639` SUCCESS；组`global_collect`完成并回传runtime-data，单元`u15_global_review`状态`partial`，不是失败。来源：Fed press 8、Fed monetary 8、ECB press 8；ECB operations empty；EIA两源FetchError。日志显示`offhours_context_saved=2`、`offhours_context_published=0`；周日休市时保存2份闭市上下文，下一A股交易日盘前才消费。runtime-data latest Run ID `u15_global_review-20261227114448-4a4781`，事件日志9条。下一个A股交易日盘前组尚未自然触发/回读，状态`WAITING_FOR_NEXT_SESSION`，不阻断系统和其他单元。
+- **仍未完成**：GitHub Repository Description仍显示27，历史写入路径仍为`HISTORICAL_ROUTE_NOT_RECONSTRUCTED`；PR #202需补足无U13 receipt的负向测试后按规则验收；认领账本重复ID、ERRORS历史缺项及U15下一交易日消费回执继续独立跟进。
+- **主线快照**：本次规则合并后main HEAD为`bd86129c2dda44414317717eca94215cb9f3cb33`；本段随后写回main作为状态同步提交。
 
----
 
-## 2026-12-28｜统一故障、陈旧状态与PR基线对账（候选，待本PR合并）
+## 历史检查点｜2026-12-28统一故障、陈旧状态与PR基线对账（已被上方最终回执取代）
+
+> 以下内容保留当时证据快照；PR #203/#208/#204的当前状态以本文件顶部最终回执为准，不得把本节旧的Open/Draft/候选状态当作现状。
 
 - **权威main基线**：`59011f248ca448520c7a58e3f7afd634e516c2ef`；`registry.py`已注册U01–U29共29个实现单元。README与`docs/architecture.md`为29单元口径；GitHub Repository Description仍显示27，状态`HISTORICAL_ROUTE_NOT_RECONSTRUCTED`，不得宣告目标能力不可用。
 - **PR #204治理调用口**：已把main纳入分支，behind=0；候选HEAD `eb6b6110292b7d4adc43b7e939d596a4f0dda2df`。Run `52148704724` / Job `161254342723` SUCCESS：preflight pass、593 tests / OK、manifest 29 units / 0 errors / 1 warning；Run `52148704731` / Job `161254342876` SUCCESS：fingerprint validator 6 tests / OK，52 entries / 52 unique E IDs / 65 heading blocks，errors_blob_sha一致。PR仍Draft/Open/未合并，main尚未生效。
@@ -18,7 +22,7 @@
 - **数据与生产状态**：U13板块资金、U14 BaoStock/Qlib候选的source_available_at/PIT/授权/覆盖率边界仍保留，不进入生产评分；U29 ST生命周期数据保持research-only，系统发现/消费时间UNKNOWN。U15最新可读自然scheduled global_collect为Run `52052363091` / Job `160946183639`，runtime-data HEAD `68e1c2c2ff9ea29479423102959e5150b0da447b`，回执published_at `2026-12-27 11:44:51`、data_date `2026-12-27`、24条global_news；Fed press/monetary与ECB press共24条OK，ECB operations empty，EIA Today in Energy与EIA press均FetchError。该次为迟到补跑且partial，根因UNKNOWN；新错误记录 `ERR-2026-12-28-U15-EIA-FEED-PARTIAL-001`，下一自然调度只读复核。
 - **通知验证状态**：公开Runner烟测Run `52118107353` / Job `161156358415`因Runner环境内PushPlus/SMTP变量全部为空，结果`channels=none`、`accepted=False`、`no_notification_channel_configured`；这是执行环境无Secret，不是服务商拒绝，且没有消息发出。记录 `ERR-2026-12-28-NOTIFICATION-SMOKE-PUBLIC-RUNNER-SECRET-SCOPE-001`。禁止把私有Secret迁入公开Runner；私有执行环境不可用时标记BLOCKED_ENVIRONMENT，不把该结果当真实通道测试。
 - **治理未闭环项**：中央云仓PR #177已复用既有实现解决legacy claim_id续租归一化候选，原始JSONL Blob未变；公共只读Runner精确HEAD测试待本轮最终文档同步后回执，PR未合并，main仍未修复。业务仓新增E-158/E-159并同步fingerprint map（52/52 IDs、65 headings），validator已通过；历史更早ERRORS正文缺项仍需按原始证据逐条恢复。错误指纹map/ERRORS/周报自动回灌尚不能宣称自动运行。
-- **合并纪律**：`SANDBOX_PASS_MERGE_WITHOUT_PROD_DATA_001`仅表示沙箱通过后可进入merge-ready，不因真实数据缺失阻断代码验收；实际合并必须满足`EXPLICIT_MERGE_AUTHORIZATION_REQUIRED_001`，没有明确授权则保持Open/Ready，不擅自合并。该规则已接入AGENTS、启动自检、preflight两处必需标记和双向负向测试。
+- **合并纪律（旧口径已废止）**：旧快照中的`EXPLICIT_MERGE_AUTHORIZATION_REQUIRED_001`不再用于阻止符合条件的普通代码/文档/测试PR合并；以`SANDBOX_PASS_MERGE_WITHOUT_PROD_DATA_001`为准。生产Cron/Secret/权限/通知启用/策略阈值/U08仍需单独Owner授权。
 - **保护边界**：未合并PR；未修改生产Cron、Runner权限、Secrets、通知开关、交易策略/阈值或U08私有数据；未执行真实外发或交易。
 - **唯一协调入口**：GitHub Issue #170（2026-12-28统一故障/陈旧状态对账评论ID `8126466590`）。此检查点为候选分支状态，合并前不代表main的PROGRESS已更新。
 
