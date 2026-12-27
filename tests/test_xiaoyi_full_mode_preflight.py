@@ -227,5 +227,47 @@ class XiaoyiFullModePreflightTests(unittest.TestCase):
         )
 
 
+    def test_fails_when_liveness_nonblocking_contract_marker_is_missing(self):
+        required = (
+            "SYSTEM_LIVENESS_NONBLOCKING_001",
+            "局部故障只阻塞直接依赖任务",
+            "报告生成、业务调度、通知外发分别验收",
+            "继续所有无依赖任务",
+        )
+        for relative in (
+            "AGENTS.md",
+            "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md",
+        ):
+            for marker in required:
+                with self.subTest(relative=relative, marker=marker):
+                    with tempfile.TemporaryDirectory() as tmp:
+                        root = Path(tmp)
+                        self._write_fixture(root)
+                        path = root / relative
+                        path.write_text(
+                            path.read_text(encoding="utf-8").replace(marker, ""),
+                            encoding="utf-8",
+                        )
+                        result = preflight.evaluate(root)
+                    self.assertEqual(result["status"], "fail")
+                    self.assertTrue(
+                        any(
+                            item["marker"] == marker and item["file"] == relative
+                            for item in result["missing_rule_markers"]
+                        )
+                    )
+
+    def test_fails_when_liveness_learning_archive_is_missing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write_fixture(root)
+            (root / "docs/self_learning/2026-12-28-system-liveness-nonblocking.md").unlink()
+            result = preflight.evaluate(root)
+        self.assertEqual(result["status"], "fail")
+        self.assertIn(
+            "docs/self_learning/2026-12-28-system-liveness-nonblocking.md",
+            result["missing_files"],
+        )
+
 if __name__ == "__main__":
     unittest.main()
