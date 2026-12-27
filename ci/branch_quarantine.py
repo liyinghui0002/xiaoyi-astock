@@ -153,6 +153,11 @@ def process_entry(entry: dict, api, now: datetime) -> str:
     expected = entry["expected_sha"]
     archive_ref = entry.get("archive_ref") or archive_ref_for(entry)
 
+    if branch == "main" or branch.startswith("archive/quarantine/"):
+        entry["status"] = "hold_review"
+        append_event(entry, "hold_review", "Protected governance namespace cannot be a source quarantine candidate.", now)
+        return "hold_review"
+
     if status == "eligible":
         if not proof_is_complete(entry):
             entry["status"] = "hold_review"
