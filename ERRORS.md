@@ -820,7 +820,7 @@
 - **防复发**：规则REPOSITORY_FRESHNESS_AND_STALE_BASE_001进入AGENTS、全模式启动自检、preflight required files/markers及负向测试；新增正负Git图测试覆盖新鲜PR、head落后、stacked父分支落后、事件SHA竞态、缺失事件字段和fork PR ref。新鲜度workflow只影响对应PR集成资格，不阻塞其他独立工作；不自动rebase/merge/push/删除分支。
 - **验证**：PR #214最终候选HEAD `4803e1d189ea3a0ad2c5464d7d3a9f125d632417`；freshness Run `52177349169` / Job `161346428451` SUCCESS，日志明确main/base SHA均为`789eb36c76825ef16285969f04f6bb41a33e6122`、head为候选HEAD、base_behind_main=0、head_behind_base=0、status=pass；全量测试Run `52177349122` / Job `161346428427` SUCCESS，607 tests / OK，manifest 29 units / 0 errors / 1 warning，artifact `18003590352`；Actions merge checkout tree与PR HEAD tree完全一致。
 - **限制**：该workflow自动执行并产出检查结果；GitHub分支保护/required-check设置本连接器无权读取（API 403）或修改，因此不能声称已验证GitHub合并按钮被硬性拦截。会话启动时仍须读取当前main/PR/compare；如果远端证据不可用标UNKNOWN，不能退回历史快照当现状。
-- **状态**：PR #214 Open、mergeable、未合并；代码/测试/自动检查已通过候选HEAD，main尚未生效。
+- **初始状态（本条最初记录时）**：PR #214 Open、mergeable、未合并；该状态只描述当时的候选HEAD，后续PR合并与主线状态见下方按时间追加的补充，不得跨轮沿用。
 
 ### E-160补充｜主干推进后已打开PR不会自动重检（2026-12-28）
 
@@ -846,14 +846,15 @@
 - **对话Hook边界**：ChatGPT平台级on-message webhook不可用。云仓Issue #180记录同轮把新想法落到规范Issue/PR、再由GitHub事件Hook执行的替代方案。每日对话同步Automation创建被计划限制拒绝（3/3活动任务槽；hourly不支持），没有停用现有U15/U13/U26预约。
 - **结论**：仓库侧已经有真实事件触发＋定时兜底代码；对话消息本身仍需助手同轮创建/更新规范GitHub记录，不能把GitHub Hook说成ChatGPT消息Hook。
 
-### E-160补充｜PR #224跨仓复用与PR #223非强推刷新实测（2026-12-28）
+### E-160补充｜PR #224跨仓复用、PR #223/#228合并与公共调用烟测（2026-12-28）
 
-- **PR #224**已合并，main HEAD `62b09296b9c37686d314006228c6b121d5d8842a`，Freshness workflow开放workflow_call。精确HEAD Run `52182115620` / Job `161361793591` SUCCESS，619 tests / OK，manifest 29/0/1；freshness Run `52182115627` / Job `161361793673` SUCCESS，27个开放PR中23陈旧、4新鲜。
-- **合并后main push** Run `52182208241` / Job `161362091266` SUCCESS，26个开放PR全部被审计，26个陈旧；PR #223旧HEAD被识别为base推进、head落后4。
-- **PR #223刷新**：以main tree为基底、PR四个文档Blob为覆盖，创建双亲commit `32189b9ad129c003a3640e24fc6922e995ea5880`，父节点为旧PR HEAD与main `62b092...`，force=false、expected_sha校验成功；compare现6 ahead/0 behind。新HEAD测试待跑。
-- **多窗口去重**：PR #222与#213三个核心实现文件Blob SHA完全相同；#222基于当前main，#213为6 ahead/66 behind。未关闭/删除旧PR，已在#213和中央Issue #180留言，唯一PROGRESS差异保留待审。
-- **schedule状态**：每小时UTC第17分钟已配置；首个自然tick尚未到达。
-- **中央跨仓调用**：PR #181已合并；PR事件与main push创建Reusable Workflow job，但steps空/null、logs BlobNotFound，归类PRE_RUNNER/TESTS_NOT_RUN/ROOT_CAUSE_UNKNOWN；不标记跨仓运行成功。
-
-
-- **指纹映射回归修正**：本轮PR #223第一次在精确HEAD `8a901afc93e4db9e48152f7548e669a54bccc405`触发的fingerprint CI发现新增E-160补充标题后映射仍为70 headings/E-160×4，实际为71 headings/E-160×5；已按ERRORS.md真实标题正则重新统计并修正map，保留失败回执，不修改测试绕过检查。新HEAD待重跑验证。
+- **PR #224**已合并，main `62b09296b9c37686d314006228c6b121d5d8842a`；Freshness workflow开放`workflow_call`。精确HEAD Run `52182115620` / Job `161361793591` SUCCESS，619 tests / OK，manifest 29/0/1；freshness Run `52182115627` / Job `161361793673` SUCCESS。
+- **PR #223刷新与合并**：旧HEAD `d4ce983f6eed37915c8df08adb04aef1f54a58c0`落后4后，使用非force双亲merge commit `32189b9ad129c003a3640e24fc6922e995ea5880`刷新到main；最终HEAD `71910776019956b1681a7b24bbf29f0ae9a67fe4`，12 ahead / 0 behind，U28全量测试619/OK、fingerprint map validator SUCCESS（71 heading blocks/53 unique IDs/E-160×5）、freshness SUCCESS，已合并为main `4e3641b4825796761e6513c4052878a7e1d4f1f8`。旧的“新HEAD测试待跑”记录已被本条取代。
+- **PR #228 U29增量合并**：从main `4e3641b...`重建，最终HEAD `40de2049c401826a19e52dc6e2c64c372ef5372e`，4 ahead / 0 behind；Run `52183354301` / Job `161365781421` SUCCESS，preflight 14/14 required files、49/49 markers、missing_files=[]/missing_rule_markers=[]，619 tests / OK，manifest 29/0/1；freshness Run `52183354413` / Job `161365781406` SUCCESS，base_behind_main=0、head_behind_base=0、reasons=[]；merge-ref tree与HEAD tree相同。已合并为main `9ad73afef4bf9ee7986c77a8283b34188ada2205`。旧PR #213/#222已关闭未合并，保留分支和历史回执。
+- **公共跨仓调用烟测**：公共Runner测试PR #91（`a-share-cloud-runner-test`）Run `52182803200` / Job `161364005771` SUCCESS；Reusable Workflow从xiaoyi公开main `62b09296...`被外部公共仓实际加载并执行，7个步骤全部完成；PR事件`base_behind_main=0`、`head_behind_base=0`、`reasons=[]`、`status=pass`。库存审计检查55个PR、53个陈旧。PR #91仅为诊断，已关闭未合并；未使用私有源码、Deploy Key或Secret。
+- **中央私仓调用故障**：中央PR #181已合入`ai-cloud-workstation` main `f6fe69e59fc28d9b8b0fe7ddce13f3acd38ed2ca`。中央PR事件Run `52182352221` / Job `161362560966`与main push Run `52182449643` / Job `161362876780`仍为PRE_RUNNER失败（steps空、日志BlobNotFound）；同轮`node-tests`/`active-task-index`亦无steps/log archive，Cloudflare Worker Builds另有失败。公共调用烟测已排除Reusable Workflow本身的通用跨仓调用故障；中央私仓执行环境/额度/仓库策略仍为ROOT_CAUSE_UNKNOWN，不能擅自认定为额度问题，也未改权限或账单设置。
+- **合并后主线库存**：PR #228合并触发main push Run `52183545132` / Job `161366404535` SUCCESS；该Run在旧PR #213/#222关闭前检查25个开放PR、25个陈旧。随后PR #213/#222因已被PR #228取代而关闭，分支未删除。当前开放PR清单需按下一次远端读取为准。
+- **后续陈旧候选**：PR #227（pin reusable freshness checker to exact commit）HEAD `a70c8729777ce5ba13ca6e6d4865d6af5db49462`，相对当前main `9ad73af...`为2 ahead / 5 behind；旧HEAD测试不作为当前合并依据，仍保持Open，避免重复开发，待其owner刷新。
+- **GitHub Contents写回文档**：旧PR #226基于main `62b092...`，现为2 ahead / 18 behind；其两份独有文档已选择性移植到当前main上的新文档候选PR #229（候选HEAD/CI以PR实时回读为准），旧PR #226待替代PR验收后关闭。
+- **定时Hook边界**：每小时UTC第17分钟schedule已合入；截至本条，首个自然schedule tick尚未取得回执。手动/PR/main push事件已分别验证，不能用这些回执替代schedule自然触发。
+- **结论**：公共调用已验证；私仓调用仍是环境级未定位故障。主线库存只读报告、不自动rebase/merge/push/删除分支；旧HEAD绿灯不跨主线推进沿用。
