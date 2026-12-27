@@ -2,7 +2,7 @@
 
 > 规则状态：main已纳入基础字典；本轮历史回填与CI完整性门禁仍为候选。此文件定义错误分类与回归要求；它本身不是自动采集器或运行时门禁。
 > 适用范围：xiaoyi-astock 的 ERRORS.md、自学习复盘、云仓 outcomes ledger 和周报候选。
-> 当前候选复核基线：PR #179 HEAD `3f9744f4b78edd873df048ec2576e4139a5d160a`；ERRORS.md Blob `bf4cc52f64366459bee3cebc4712d58e58103e2a`；62个标题块、49个唯一E编号。
+> 当前候选复核基线：PR #179 HEAD `1b8e677c26587bd3b86b0edfb39750e50b069764`；ERRORS.md Blob `bf4cc52f64366459bee3cebc4712d58e58103e2a`；62个标题块、49个唯一E编号。
 
 ## 1. 计数口径纠偏
 
@@ -69,7 +69,7 @@
 | E-153 | `assertion_contract_mismatch` | — | U01/U02/U04均遗漏空pending生命周期箱。 | PR #164当前HEAD 504 tests / OK；具体契约回归已存在。 |
 | E-154 | `unknown_value_coercion` | — | 停牌量额空字符串被误判为非零异常。 | 当前研究探针测试回执已记录；通用类型矩阵测试待补。 |
 | E-155 | `missing_import_or_fixture` | `assertion_contract_mismatch` | U组幂等回执测试fixture漏传phase/trade_day，导致`_finish()`KeyError。 | 精确HEAD 953f3736；两条PR Run均506 tests / OK。 |
-| E-156 | `workflow_path_filter_mismatch` | `schedule_entrypoint_drift`、`receipt_semantics` | U28审计触发文件`audit-trigger.txt`未命中`audit-trigger-*`。 | 已增加精确文件名回归测试；PR #179精确HEAD验证中。 |
+| E-156 | `workflow_path_filter_mismatch` | `schedule_entrypoint_drift`、`receipt_semantics` | U28审计触发文件`audit-trigger.txt`未命中`audit-trigger-*`。 | 已增加精确文件名回归测试；PR #179 Run 52046835399 / Job 160928331780，536 tests / OK。 |
 
 上述近期事件映射与历史回填均只表示指纹分类写入machine-readable map，不表示原始ERRORS.md已逐条重写，也不表示自动ledger/周报已经接通。历史回填的日期、观察数、复发数与测试状态均保留各自证据边界。
 

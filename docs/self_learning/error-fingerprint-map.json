@@ -20,7 +20,7 @@
       "E-110": 2,
       "E-114": 2
     },
-    "as_of": "2026-12-27T02:49:57.438Z"
+    "as_of": "2026-12-27T02:51:53.575Z"
   },
   "entries": [
     {
@@ -653,9 +653,9 @@
       ],
       "root_cause_status": "confirmed",
       "regression_test": "tests/test_u28_independent_schedule.py::U28IndependentScheduleTests::test_runtime_audit_trigger_path_filter_matches_actual_filename",
-      "regression_test_status": "pending_exact_head_ci",
+      "regression_test_status": "passed_exact_head_1b8e677c26587bd3b86b0edfb39750e50b069764_536_tests",
       "first_seen_at": "2026-12-27T02:45:00Z",
-      "last_seen_at": "2026-12-27T02:46:04Z",
+      "last_seen_at": "2026-12-27T02:51:27Z",
       "recurrence_count": 1,
       "observation_count": 1,
       "failed_run_ids": [],
@@ -663,7 +663,11 @@
       "job_id": "160926564828",
       "head_sha": "13c509fc4667d3a8e82decdd403822749aaf328f",
       "fact_date": "2026-12-25",
-      "resolved_at": "2026-12-27T02:46:04Z"
+      "resolved_at": "2026-12-27T02:51:27Z",
+      "test_run_id": "52046835399",
+      "test_job_id": "160928331780",
+      "test_head_sha": "1b8e677c26587bd3b86b0edfb39750e50b069764",
+      "test_artifact_id": "17949948798"
     }
   ],
   "limitations": [

@@ -768,4 +768,4 @@
 - **根因**：修改workflow path filter时只检查了glob意图，没有把过滤器与仓库中的实际文件名逐字比对，也没有自动化测试覆盖触发文件名。
 - **修复**：main commit `13c509fc4667d3a8e82decdd403822749aaf328f`将过滤器改为精确文件名；专用审计Run已成功触发。该Run的业务结果`ready_for_t1=false`是运行时发现，不是workflow失败。
 - **防复发**：新增回归测试`tests/test_u28_independent_schedule.py::U28IndependentScheduleTests::test_runtime_audit_trigger_path_filter_matches_actual_filename`；每次修改paths过滤器时，必须校验真实路径存在、glob命中，并核验触发后的run_id/head_sha。
-- **验证状态**：workflow触发已验证；本次新增回归测试的PR精确HEAD验证待执行。不得把运行时T1未就绪误报为代码测试失败。
+- **验证状态**：workflow触发已验证；本次新增回归测试已在PR精确HEAD `1b8e677c26587bd3b86b0edfb39750e50b069764`通过Run `52046835399` / Job `160928331780`，536 tests / OK。不得把运行时T1未就绪误报为代码测试失败。

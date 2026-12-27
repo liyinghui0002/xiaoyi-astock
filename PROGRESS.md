@@ -1434,3 +1434,10 @@
 - 审计结果：runtime-data commit `4cd9959a5e4c1a4c6d66809bec077967a97122bd`；SQLite integrity=ok、run_success=true、same_day_fact_date=true、broad_snapshot_rows_written=5584；但broad_baseline_ready_count=0、prelayout实际17:17不在10:25窗口、group receipt run_id=UNKNOWN、三个目标watchdog窗口缺失，故ready_for_t1=false。
 - 同一U28运行时根因的第二次审计观察回填E-151，不新建重复E；路径过滤器根因新增E-156 / fingerprint `workflow_path_filter_mismatch`，并新增实际文件名回归测试及AGENTS/启动自检规则。
 - 本PR只做错误档案、指纹映射、启动规则和测试；不改生产Cron、runtime-data、U08、Secret或Runner权限。
+
+
+## 2026-12-27 10:58｜E-156完整闭环回执
+
+- PR #179精确HEAD `1b8e677c26587bd3b86b0edfb39750e50b069764`：Run `52046835399` / Job `160928331780` SUCCESS，536 tests / OK；新增的workflow路径过滤器精确文件名回归测试通过，full-mode preflight expected HEAD匹配、missing_files=[]、missing_rule_markers=[]，manifest artifact `17949948798`已上传。
+- Error fingerprint map CI Run `52046835400` SUCCESS；E-156已登记到指纹字典，ERRORS.md Blob绑定正确，49个唯一E编号/62个标题块完整。
+- E-156根因、修复、调用入口、回归测试和精确HEAD验证已闭环；E-151第二次U28审计观察保持原编号，ready_for_t1仍为false。
