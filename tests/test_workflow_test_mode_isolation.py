@@ -15,6 +15,12 @@ class WorkflowTestModeIsolationTests(unittest.TestCase):
         next_step = self.text.find("\n      - name:", start + len(marker))
         return self.text[start:] if next_step < 0 else self.text[start:next_step]
 
+
+    def test_pre_layout_workflow_path_filter_tracks_actual_new_rule_doc(self):
+        path_workflow = (ROOT / ".github" / "workflows" / "test-pre-layout.yml").read_text(encoding="utf-8")
+        self.assertIn("docs/self_learning/2026-12-27-output-lineage-u29-pit-and-public-ai-text-boundary.md", path_workflow)
+        self.assertNotIn("docs/self_learning/2026-12-27-public-runtime-data-ai-feedback-boundary.md", path_workflow)
+
     def test_test_dispatch_skips_runtime_data_restore(self):
         self.assertIn("if: github.event_name != 'workflow_dispatch' || inputs.mode != 'test'",
                       self._step("取回运行状态（runtime-data 分支中转）"))
