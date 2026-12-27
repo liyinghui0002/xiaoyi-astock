@@ -1,17 +1,17 @@
 # 错误指纹字典与复发治理
 
-> 规则状态：main已纳入指纹字典、machine-readable map与CI完整性校验；本候选分支machine-readable map有54 entries / 54 unique IDs，覆盖当前ERRORS中54个唯一E编号、72个E标题块。该候选分支基于main `9ad73afef4bf9ee7986c77a8283b34188ada2205`；合并后仍需刷新source_head_sha与Blob绑定。复发次数、观察数与测试名仍按证据留空或标pending。此文件定义错误分类与回归要求；它本身不是自动采集器或运行时业务门禁。
+> 规则状态：main已纳入指纹字典、machine-readable map与CI完整性校验；PR #232合并后main包含54 entries / 54 unique IDs / 72 E标题块。当前PR #233候选补齐PR232合并、PR227历史绿灯转陈旧等最新回执，并刷新map的ERRORS Blob绑定；PR #233合并后仍需将source_ref/source_head_sha切换到main。复发次数、观察数与测试名仍按证据留空或标pending。此文件定义错误分类与回归要求；它本身不是自动采集器或运行时业务门禁。
 > 适用范围：xiaoyi-astock 的 ERRORS.md、自学习复盘、云仓 outcomes ledger 和周报候选。
-> 当前主线快照：xiaoyi-astock/main `f14d331c2bf283a0eb2f797c0a38065ec9cd85b9`；ERRORS.md Blob `197728e761e90ee64683f406d04cca62328b8e15`；machine-readable map Blob `a568b4863caa53d1128fb4208cf9250f9834d771`。map元数据source_head_sha仍为旧值，errors_blob_sha与当前ERRORS Blob一致；map as_of沿用原记录，不伪装成本轮刷新。
+> 当前主线快照（PR #233候选更新前）：xiaoyi-astock/main `b9acf2e0a81e4bff500f0f90ae56dc6bcc1d640d`；ERRORS.md Blob `0603f05aa79bb86d2acd2fe41939c08b560a36d2`；machine-readable map Blob `39621f016af63e16214a6c6592b0f6eff81d22f7`。本候选分支ERRORS.md Blob `ee6a63a7ff2102bf9f8a6960a0e116ca53d3e2a0`，map Blob `cfab7b3761a1aec8d8ed0ca427d9d4efdc0446a7`，source_ref暂指向候选分支，合并后再刷新为main。
 
 ## 1. 计数口径纠偏
 
 本轮直接读取当前main的 ERRORS.md，并统计所有级别的E编号标题（`##`与`###`）后，解析得到：
 
-- 标题块：65 个（仅统计校验器定义的二至四级E编号标题）。
-- 不同 E 编号：52 个。
-- 重复出现的编号：E-37(2)、E-38(2)、E-39(2)、E-40(2)、E-45(2)、E-52(2)、E-54(2)、E-55(2)、E-110(2)、E-57(4)、E-114(2)。
-- 因此，标题块数、唯一错误事件数和历史补充段落数不能混为一谈。此前“62条”的表述不符合本次回读快照；历史文档中的原始统计保留为历史记录，不覆盖改写。
+- 标题块：72 个（仅统计校验器定义的二至四级E编号标题）。
+- 不同 E 编号：54 个。
+- 重复出现的编号：E-37(2)、E-38(2)、E-39(2)、E-40(2)、E-45(2)、E-52(2)、E-54(2)、E-55(2)、E-57(4)、E-110(2)、E-114(2)、E-159(2)、E-160(5)。
+- 因此，标题块数、唯一错误事件数和历史补充段落数不能混为一谈。该计数来自PR #232合并后的main快照；PR #233只更新E160/E161状态说明和Blob绑定，不新增错误事件。
 
 ## 2. 字段规范
 
