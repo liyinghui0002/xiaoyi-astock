@@ -1,3 +1,5 @@
+> HISTORICAL_ONLY：本文件记录2026-12-27的历史复盘和当时状态快照。任何“最新/当前”段落均不得直接作为本轮状态依据；当前main/PR/分支/Run状态以PROGRESS顶部快照和GitHub实时API为准。最近一次原始快照时间仍保留在下文，不覆盖历史事实。
+
 # REPOSITORY_FRESHNESS_AND_STALE_BASE_001｜主干新鲜度与陈旧分支防复发
 
 日期：2026-12-28
