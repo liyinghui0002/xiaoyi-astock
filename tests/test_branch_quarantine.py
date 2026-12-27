@@ -218,5 +218,23 @@ class BranchQuarantineTests(unittest.TestCase):
         self.assertIn(BRANCH, api.branches)
         self.assertEqual(api.refs[archive], SHA)
 
+
+    def test_repeated_no_use_sweep_does_not_create_daily_manifest_churn(self):
+        import json
+        api = FakeAPI()
+        item = entry("quarantined")
+        item.update({
+            "archive_ref": "archive/quarantine/test",
+            "archived_sha": SHA,
+            "quarantined_at": (NOW - timedelta(days=10)).isoformat(),
+        })
+        api.branches.pop(BRANCH)
+        api.refs[item["archive_ref"]] = SHA
+        self.assertEqual(process_entry(item, api, NOW), "retained")
+        first = json.dumps(item, sort_keys=True)
+        self.assertEqual(process_entry(item, api, NOW + timedelta(days=1)), "retained")
+        second = json.dumps(item, sort_keys=True)
+        self.assertEqual(first, second)
+
 if __name__ == "__main__":
     unittest.main()
