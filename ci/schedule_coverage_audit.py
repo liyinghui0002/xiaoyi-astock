@@ -37,7 +37,9 @@ try:
 except Exception:  # pragma: no cover - calendar unavailable should not crash audit
     trade_calendar = None  # type: ignore
 
-LOG_RE = re.compile(r"^ci_(?P<group>[a-z_]+)_(?P<date>\d{8})_(?P<time>\d{6})\.json$")
+# Some persisted receipts add a suffix (e.g. ci_global_collect_20261227_114448_564866_52052363091.json).
+# Accept it; otherwise real catch-up receipts would be misread as "missing".
+LOG_RE = re.compile(r"^ci_(?P<group>[a-z_]+)_(?P<date>\d{8})_(?P<time>\d{6})(?:_.*)?\.json$")
 TERMINAL_OK = {"success", "partial", "done", "skipped"}
 TERMINAL_BAD = {"failed", "error", "not_implemented"}
 # `close` is produced by the 14:35 intraday cron rotating into the tail group (no own cron).

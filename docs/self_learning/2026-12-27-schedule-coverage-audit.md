@@ -24,6 +24,12 @@
 - 2026-12-27（休市）：`global_collect` **missing** → `schedule_missed=true`（与当日 Actions 无 scheduled-run 一致）。
 - 说明：审计只证明“持久化回执里有没有”，不证明平台调度是否触发；无回执可能来自未触发、未持久化或日志未快照，需结合 Actions Run 复核。
 
+## 回执更新（runtime-data `68e1c2c2`，12-27 11:44 +08）
+
+- 新增回执 `ci_global_collect_20261227_114448_564866_52052363091.json`：`group=global_collect`、`status=done`、`u15_global_review=partial`，开始时间 11:44:48（比 08:00 计划时点晚约 3h44m）。
+- 该文件名带额外后缀（`_564866_52052363091`）；审计正则已放宽为允许后缀，否则真实补跑回执会被误判为 missing。
+- 结论更新：12-27 不再是 `schedule_missed`，而是 **late**（计划 08:00、实际 11:44）；属于“平台 schedule 丢失后人工/延迟补跑”，需在时点偏差字段中单列 `late`，不能当作按时运行。
+
 ## 调用与 CI
 
 - CLI：`python3 ci/schedule_coverage_audit.py --logs-dir <runtime-data/data/logs> [--date YYYY-MM-DD] [--json]`

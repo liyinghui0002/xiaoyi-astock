@@ -113,6 +113,19 @@ class ScheduleCoverageAuditTests(unittest.TestCase):
         (self.logs / "ci_global_collect_20261227_120152.json").write_text("{bad", encoding="utf-8")
         self.assertEqual(audit.load_receipts(self.logs), [])
 
+    def test_suffixed_receipt_filename_is_recognized(self):
+        # Real runtime-data example: ci_global_collect_20261227_114448_564866_52052363091.json
+        (self.logs / "ci_global_collect_20261227_114448_564866_52052363091.json").write_text(
+            json.dumps({"group": "global_collect", "mode": "normal", "status": "done"}),
+            encoding="utf-8",
+        )
+        receipts = audit.load_receipts(self.logs)
+        self.assertEqual(len(receipts), 1)
+        result = audit.audit_day(date(2026, 12, 27), receipts)
+        self.assertEqual(result["missing"], [])
+        row = next(r for r in result["rows"] if r["group"] == "global_collect")
+        self.assertEqual(row["state"], "ok")
+
     def test_markdown_rendering_contains_boundary(self):
         result = audit.audit(self.logs, [date(2026, 12, 27)])
         text = audit.render_markdown(result)

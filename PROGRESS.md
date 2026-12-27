@@ -1459,9 +1459,10 @@
 
 ## 2026-12-27 11:10｜调度覆盖只读审计（中央调控观测层）
 
-- 新增 `ci/schedule_coverage_audit.py`（规则 `SCHEDULE_COVERAGE_AUDIT_001`）+ `tests/test_schedule_coverage_audit.py`（12 tests）+ `.github/workflows/schedule-coverage-audit.yml`；同步更新 `docs/blueprint.md`、`docs/deployment.md` 与本学习记录 `docs/self_learning/2026-12-27-schedule-coverage-audit.md`。
+- 新增 `ci/schedule_coverage_audit.py`（规则 `SCHEDULE_COVERAGE_AUDIT_001`）+ `tests/test_schedule_coverage_audit.py`（13 tests）+ `.github/workflows/schedule-coverage-audit.yml`；同步更新 `docs/blueprint.md`、`docs/deployment.md` 与本学习记录 `docs/self_learning/2026-12-27-schedule-coverage-audit.md`。
 - 口径：从 `ci/schedule_registry.py` + `core/calendar.py` 派生预期分组；交易日为 premarket/auction/intraday/daily/prelayout/close/afterhours（周五加 weekly、1日加 monthly），休市日仅 global_collect；日历未知标 `certainty=unknown`，不伪装休市。
 - 输出：每组 `ok/incomplete/missing`、`duplicates`（同组同日直接成功>1，或直接成功+watchdog catchup）、`unexpected`、`schedule_missed`；只读，不调用 GitHub API、不写 runtime-data、不作门禁。
-- 真实回执复核（runtime-data `4cd9959a`）：2026-12-25 交易日全部预期组有回执，但 afterhours/close/daily/weekly 被 watchdog catchup 重复执行；2026-12-26 global_collect ok；2026-12-27 global_collect missing（与当日无 scheduled-run 一致）。
+- 真实回执复核（runtime-data `4cd9959a` → `68e1c2c2`）：2026-12-25 交易日全部预期组有回执，但 afterhours/close/daily/weekly 被 watchdog catchup 重复执行（4 组 duplicate）；2026-12-26 global_collect ok；2026-12-27 在 `68e1c2c2` 新增 `ci_global_collect_20261227_114448_564866_52052363091.json`（done / u15_global_review=partial，11:44 开始），为计划 08:00 后的 late 补跑，不再是 missing。
+- 回执文件名允许后缀（`ci_<group>_<date>_<time>_<suffix>.json`）；否则 12-27 真实补跑回执会被正则漏读。
 - 自动运行：workflow 在 main push 精确路径触发，只读拉取 runtime-data 并上传 `schedule-coverage-audit.json/.md` artifact；路径过滤器使用精确文件名（遵循 E-156）。
 - **边界**：未改生产 Cron、Secret、Runner 权限、真实通知、策略阈值或 U08 私有数据；审计只证明持久化回执有无，不单独证明平台触发。
