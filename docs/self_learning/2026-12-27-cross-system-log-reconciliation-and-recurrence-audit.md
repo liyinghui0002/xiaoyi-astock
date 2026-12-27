@@ -155,3 +155,9 @@
 - 原始Job日志：`Ran 501 tests in 1.332s`，`OK`；manifest `units=28 errors=0 warnings=19`。这是该精确HEAD的完整仓库CI/沙箱证据，不是生产自然运行证明。
 - PR #169仍Open/未合并；相对当前main `5e7c518b9464ca661b50f5e9b52fa166c8d74299` ahead 12 / behind 1，mergeable=true。文档分支尚未同步main；合入前仍需Owner Review和基线刷新。
 - 本次CI通过不替代runtime-data新快照、自然schedule、周末global_collect业务回执或真实生产验证。
+
+
+## 10. PR #169最新精确HEAD回执（2026-12-27 10:12 +08）
+
+- 当前PR #169 HEAD `a2f1a573c16733ed46c36aeea41d3c9c6e49386b`；Run `52042854296` / Job `160915420538` SUCCESS，501 tests / OK，manifest 28 units / 0 errors / 19 warnings。
+- 该PR仍Open/未合并，当前main为 `5e7c518b9464ca661b50f5e9b52fa166c8d74299`，ahead 15 / behind 1。该回执不证明生产自然运行或runtime-data更新。
