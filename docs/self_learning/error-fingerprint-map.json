@@ -2,7 +2,7 @@
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
   "source_ref": "refs/heads/main",
-  "source_head_sha": "17fecc5ee60e0a52cb78702ee9bb74a79ecd3c4d",
+  "source_head_sha": "b17ba9aecc223259100ddc1b7442d48263454338",
   "errors_blob_sha": "197728e761e90ee64683f406d04cca62328b8e15",
   "inventory": {
     "heading_blocks": 65,
@@ -20,7 +20,7 @@
       "E-55": 2,
       "E-57": 4
     },
-    "as_of": "2026-12-27T18:06:57.000Z"
+    "as_of": "2026-12-27T18:15:19.000Z"
   },
   "entries": [
     {
