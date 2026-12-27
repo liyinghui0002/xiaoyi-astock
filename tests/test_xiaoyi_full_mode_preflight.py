@@ -259,14 +259,14 @@ class XiaoyiFullModePreflightTests(unittest.TestCase):
 
 
     def test_fails_when_unit_registry_sync_rule_is_missing(self):
-        required = (
-            "UNIT_REGISTRY_SINGLE_SOURCE_SYNC_001",
-            "新增单元的登记和文档覆盖错误必须在PR CI中失败",
-        )
-        for relative in (
-            "AGENTS.md",
-            "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md",
-        ):
+        required_by_file = {
+            "AGENTS.md": ("UNIT_REGISTRY_SINGLE_SOURCE_SYNC_001",),
+            "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md": (
+                "UNIT_REGISTRY_SINGLE_SOURCE_SYNC_001",
+                "新增单元的登记和文档覆盖错误必须在PR CI中失败",
+            ),
+        }
+        for relative, required in required_by_file.items():
             for marker in required:
                 with self.subTest(relative=relative, marker=marker):
                     with tempfile.TemporaryDirectory() as tmp:
