@@ -236,5 +236,13 @@ class BranchQuarantineTests(unittest.TestCase):
         second = json.dumps(item, sort_keys=True)
         self.assertEqual(first, second)
 
+
+    def test_main_branch_can_never_be_quarantined(self):
+        api = FakeAPI()
+        item = entry()
+        item["branch"] = "main"
+        self.assertEqual(process_entry(item, api, NOW), "hold_review")
+        self.assertFalse(api.refs)
+
 if __name__ == "__main__":
     unittest.main()
