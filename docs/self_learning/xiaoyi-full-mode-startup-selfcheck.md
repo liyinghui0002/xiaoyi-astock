@@ -122,3 +122,12 @@
 
 8. 修改Actions路径过滤器前，逐项核对仓库实际文件名与glob；单一触发文件优先使用精确路径。必须有回归测试证明触发文件被paths命中。
 9. 合并后读取真实Run ID、event、head_sha、steps和artifact；workflow成功与业务ready状态分别记录，不能将ready_for_t1=false误报为workflow失败。
+
+
+## 13. RUNTIME_DATA_PUBLIC_TEXT_BOUNDARY_001｜外部AI文本不得裸写公开快照
+
+- xiaoyi-astock与runtime-data均按公开仓库/公开分支处理；不要把runtime-data称为私有数据库。
+- 外部AI的raw_opinion、自由文本及任意嵌套字段不得仅凭字段名黑名单或authenticated_ai_id参数就写入公开快照；该参数不是远程认证。
+- 开放外部写入前必须具备真实来源身份认证、严格字段级schema、文本DLP/拒绝策略、U08/凭证/私有数据递归拒绝、隔离测试和独立Review。
+- 公开快照仅保留经审查的结构化白名单字段；原始自由文本默认不持久化。没有经验证的私有持久化路径时，保持研究隔离/不接入生产。
+- 该检查已接入ci/xiaoyi_full_mode_preflight.py的必需标记和单测；这只证明规则入口存在，不代表外部AI接入已实现。
