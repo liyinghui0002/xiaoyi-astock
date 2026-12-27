@@ -204,6 +204,26 @@ def _sanitize_ci_receipt(value: object) -> dict | None:
         "catchup_plan": [_safe_ci_id(item, 80) for item in (value.get("catchup_plan") or []) if isinstance(item, str)],
         "receipts": [],
     }
+    workflow_run_id = _safe_ci_id(value.get("workflow_run_id"), 120)
+    if workflow_run_id:
+        safe["workflow_run_id"] = workflow_run_id
+    raw_idempotency = value.get("idempotency")
+    if isinstance(raw_idempotency, dict):
+        previous = raw_idempotency.get("previous")
+        safe_previous = {}
+        if isinstance(previous, dict):
+            safe_previous = {
+                "started_at": _safe_ci_text(previous.get("started_at"), 40),
+                "workflow_run_id": _safe_ci_id(previous.get("workflow_run_id"), 120),
+                "status": _safe_ci_id(previous.get("status"), 40),
+            }
+        safe["idempotency"] = {
+            "key": _safe_ci_text(raw_idempotency.get("key"), 200),
+            "decision": _safe_ci_id(raw_idempotency.get("decision"), 60),
+            "previous_complete": raw_idempotency.get("previous_complete") is True,
+            "reason": _safe_ci_id(raw_idempotency.get("reason"), 120),
+            "previous": safe_previous,
+        }
     for receipt in value.get("receipts") or []:
         safe_receipt = _sanitize_ci_unit_receipt(receipt)
         if safe_receipt is not None:
