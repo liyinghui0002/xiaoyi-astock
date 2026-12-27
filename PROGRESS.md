@@ -1,3 +1,11 @@
+## 2026-12-27｜现状缺口核查与下步迭代建议报告（当前状态入口）
+
+- **核查基线**：main HEAD `21feab55`；runtime-data `68e1c2c2`（snapshot 52052363091）；远端 open PR 实时回读 45 条；schedule-coverage-audit Run `52054251198` SUCCESS（12-25~12-27 覆盖 0 missing）。
+- **12-27 上午迭代报告 P0 全部完成合并并实证**：#164 U01/U02/U04 watchlist 回退（merge `2084dea6`，504 tests）、#166 calendar-watch 持久化修复（`e4c4386d`，498 tests）、#167 组级幂等（`af884cea`，506 tests）、#165 指纹字典（`5e7c518b`）、schedule-coverage-audit（`3cec4afb`）；周末 global_collect 迟到补跑 ok(late)。
+- **当前真实缺口（P0）**：12-28 周一首个交易日全组自然调度回执、#167 幂等生产首验、U28 T1 就绪证据（仍 ready_for_t1=false）、#166 修复后首个自然 schedule。P1：45 open PR（44 Draft）五态对照清理、#111 afterhours fallback 待 Owner 审批、G2/G3 状态单一来源自动化、#145/#146 数据资格 UNKNOWN 项。P2：U27 真实通知启用（需授权）、已合并分支清理。
+- **完整报告**：`docs/self_learning/2026-12-27-gap-check-and-iteration-recommendations.md`（核查依据十项逐条对照、缺口清单、12-28~12-30 执行顺序建议）。
+- **边界**：本轮只读核查 + 文档落盘；未改代码、workflow、生产 Cron、Secret、Runner 权限、策略阈值、真实通知或 U08 私有数据。已暴露 PAT 建议尽快轮换。
+
 ## 2026-12-27｜台账对称性回读核对（远端 API 实时状态为准；当前状态入口）
 
 - **核对基准**：main HEAD `22b6a63`；远端 PR 共 173：已合并 49、Open 45、关闭未合并 79。本段为远端回读的当前状态入口；下方历史流水保留当时记录，不再逐条回改。
