@@ -1,9 +1,10 @@
 name: U28 runtime-data SQLite read-only audit
 
 on:
+  workflow_dispatch:
   push:
     branches:
-      - gpt/u28-readonly-sqlite-audit-current-main-20261227
+      - main
     paths:
       - "audit-request.json"
       - "audit-trigger-*"
