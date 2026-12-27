@@ -102,7 +102,6 @@ class U29EarlyRiskTests(unittest.TestCase):
         self.assertEqual(len(result["events"]), 18)
         self.assertTrue(all(item["system_discovered_at"] == "UNKNOWN" for item in result["events"]))
         self.assertTrue(all(item["system_consumed_at"] == "UNKNOWN" for item in result["events"]))
-
         accepted = next(
             item for item in dataset["events"]
             if item["case_id"] == "300125:2025-11-18:reorganization-accepted"
@@ -115,6 +114,7 @@ class U29EarlyRiskTests(unittest.TestCase):
         )
         self.assertEqual(accepted["company_received_at"], "UNKNOWN")
         self.assertEqual(accepted["first_public_at"], "UNKNOWN")
+        self.assertTrue(all(item["collected_at"] == "UNKNOWN" for item in result["events"]))
 
     def test_malformed_items_are_ignored_without_fabricating_symbols(self):
         records = {

@@ -11,17 +11,66 @@
 """
 from __future__ import annotations
 
+import contextvars
+import hashlib
 import json
 import math
 import re
 import threading
-from typing import Any
+from contextlib import contextmanager
+from typing import Any, Iterator
 
 from .clock import now_iso, today_str
 from .config import POOL, POOL_TEST
 
 _wlock = threading.Lock()
 _DROP = object()
+_consumed_output_refs: contextvars.ContextVar[list[dict[str, Any]] | None] = contextvars.ContextVar(
+    "xiaoyi_consumed_output_refs", default=None
+)
+
+
+@contextmanager
+def track_consumed_outputs(*, enabled: bool = True) -> Iterator[list[dict[str, Any]]]:
+    """Track public output references read during one unit analysis; never copy payloads."""
+    refs: list[dict[str, Any]] = []
+    if not enabled:
+        yield refs
+        return
+    token = _consumed_output_refs.set(refs)
+    try:
+        yield refs
+    finally:
+        _consumed_output_refs.reset(token)
+
+
+def _output_ref(record: dict[str, Any], requested_unit_id: str | None = None) -> dict[str, Any] | None:
+    """Build a payload-free, deterministic reference to one public output version."""
+    unit_id = record.get("unit_id") or requested_unit_id
+    if not isinstance(unit_id, str) or not unit_id or unit_id == "u08_position_t":
+        return None
+    raw = json.dumps(record, ensure_ascii=False, sort_keys=True, separators=(",", ":"), default=str)
+    output_digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()
+    return {
+        "unit_id": unit_id,
+        "run_id": record.get("run_id"),
+        "published_at": record.get("published_at"),
+        "data_date": record.get("data_date"),
+        "rule_version": record.get("rule_version"),
+        "output_sha256": output_digest,
+    }
+
+
+def _record_consumed_output(record: dict[str, Any] | None, requested_unit_id: str | None = None) -> None:
+    refs = _consumed_output_refs.get()
+    if refs is None or not isinstance(record, dict):
+        return
+    ref = _output_ref(record, requested_unit_id)
+    if ref is None:
+        return
+    key = (ref["unit_id"], ref["run_id"], ref["output_sha256"])
+    if not any((item["unit_id"], item.get("run_id"), item["output_sha256"]) == key for item in refs):
+        refs.append(ref)
 
 _PUBLIC_BOX_NAMES = {"recommend", "candidate", "watch", "pending"}
 _PUBLIC_ITEM_FIELDS = {
@@ -335,14 +384,18 @@ def read_output(unit_id: str, mode: str = "normal") -> dict[str, Any] | None:
     from .replay import active_replay
     replay = active_replay()
     if replay is not None:
-        return replay.read_output(unit_id)
+        record = replay.read_output(unit_id)
+        _record_consumed_output(record, unit_id)
+        return record
     p = _pool(mode) / "outputs" / unit_id / "latest.json"
     if not p.exists():
         return None
     try:
-        return json.loads(p.read_text(encoding="utf-8"))
+        record = json.loads(p.read_text(encoding="utf-8"))
     except json.JSONDecodeError:
         return None
+    _record_consumed_output(record, unit_id)
+    return record
 
 
 def read_all_outputs(mode: str = "normal") -> dict[str, dict[str, Any]]:
@@ -350,7 +403,10 @@ def read_all_outputs(mode: str = "normal") -> dict[str, dict[str, Any]]:
     from .replay import active_replay
     replay = active_replay()
     if replay is not None:
-        return replay.read_all_outputs()
+        records = replay.read_all_outputs()
+        for unit_id, record in records.items():
+            _record_consumed_output(record, unit_id)
+        return records
     base = _pool(mode) / "outputs"
     out: dict[str, dict[str, Any]] = {}
     if not base.exists():
@@ -368,7 +424,10 @@ def read_output_history(unit_id: str, mode: str = "normal", limit: int = 200) ->
     from .replay import active_replay
     replay = active_replay()
     if replay is not None:
-        return replay.read_output_history(unit_id, limit=limit)
+        records = replay.read_output_history(unit_id, limit=limit)
+        for record in records:
+            _record_consumed_output(record, unit_id)
+        return records
     p = _pool(mode) / "outputs" / unit_id / "events.jsonl"
     if not p.exists():
         return []
@@ -382,4 +441,6 @@ def read_output_history(unit_id: str, mode: str = "normal", limit: int = 200) ->
                 continue
     except OSError:
         return []
+    for record in out:
+        _record_consumed_output(record, unit_id)
     return out
