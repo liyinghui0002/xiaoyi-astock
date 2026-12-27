@@ -2,7 +2,7 @@
 
 > 规则状态：main已纳入基础字典；本轮历史回填与CI完整性门禁仍为候选。此文件定义错误分类与回归要求；它本身不是自动采集器或运行时门禁。
 > 适用范围：xiaoyi-astock 的 ERRORS.md、自学习复盘、云仓 outcomes ledger 和周报候选。
-> 当前候选复核基线：PR #179 HEAD `1b8e677c26587bd3b86b0edfb39750e50b069764`；ERRORS.md Blob `bf4cc52f64366459bee3cebc4712d58e58103e2a`；62个标题块、49个唯一E编号。
+> 当前候选复核基线：PR #179 candidate source snapshot `df82f51d35fa2dc12dfca8ce434484d9668eb5c4`；ERRORS.md Blob `78b450a4c70b43d3b398a6df28760a23d9542612`；62个标题块、49个唯一E编号。
 
 ## 1. 计数口径纠偏
 
