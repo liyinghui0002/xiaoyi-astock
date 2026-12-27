@@ -854,3 +854,6 @@
 - **多窗口去重**：PR #222与#213三个核心实现文件Blob SHA完全相同；#222基于当前main，#213为6 ahead/66 behind。未关闭/删除旧PR，已在#213和中央Issue #180留言，唯一PROGRESS差异保留待审。
 - **schedule状态**：每小时UTC第17分钟已配置；首个自然tick尚未到达。
 - **中央跨仓调用**：PR #181已合并；PR事件与main push创建Reusable Workflow job，但steps空/null、logs BlobNotFound，归类PRE_RUNNER/TESTS_NOT_RUN/ROOT_CAUSE_UNKNOWN；不标记跨仓运行成功。
+
+
+- **指纹映射回归修正**：本轮PR #223第一次在精确HEAD `8a901afc93e4db9e48152f7548e669a54bccc405`触发的fingerprint CI发现新增E-160补充标题后映射仍为70 headings/E-160×4，实际为71 headings/E-160×5；已按ERRORS.md真实标题正则重新统计并修正map，保留失败回执，不修改测试绕过检查。新HEAD待重跑验证。
