@@ -358,6 +358,8 @@ def _group_attempt_complete(summary: dict, group: str, trade_date: str, mode: st
         return False
     if _duplicate_skip_receipt_complete(summary):
         return True
+    if str(summary.get("status") or "").strip().lower() in {"failed", "running"}:
+        return False
     if mode == "test":
         expected = {uid for uid in GROUPS.get(group, []) if uid not in PRIVATE_NEVER_CI}
         receipts = _unique_required_receipts(summary.get("receipts"), expected)
