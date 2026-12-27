@@ -1,20 +1,20 @@
-## 2026-12-27｜U29首期实现已建立PR（#187，Draft，未合并）
+## 2026-12-27｜U29首期已合入main（PR #187）
 
-- PR #187：`https://github.com/liyinghui0002/xiaoyi-astock/pull/187`；Issue #186；分支 `gpt/u29-early-risk-watch-20261227`，基于main `a93f0fa35605a3ee268d30fe58940497a7997897`，无落后提交。
-- 当前PR包含U29实现、注册表、U26研究来源接入、U29专项测试、测试workflow路径覆盖、README、U29单元蓝图和大蓝图第24章。
-- 首期只消费U10/U12/U13公开摘要及U14 market_all，生成U29自己的pending/watch；不复制采集器、不直读私有库、不读取U08、不新增中央门禁或生产调度。
-- 精确代码/测试HEAD `43d294181b3bbe6f8912792aeb89069c02221cbe`：Run `52071938470` / Job `161008562652` SUCCESS，566 tests / OK；治理manifest artifact `17960584106`，29 units / 0 errors / 1 warning。此为CI/沙箱验证，不是生产自然运行。
-- 后续缺口：财务报表质量、应收/现金流背离、债务诉讼与股东行为历史结构化接入；卓朗科技等风险型案例PIT回放及正常经营困难/风险修复对照组；误报漏报和提前量验证。
+- **合并回执**：PR #187 已 squash 合并，merge commit `53a3c7df5d13ccce97455060aa772c76742afed1`；Issue #186 已关闭；main 当前HEAD为该merge commit。
+- **首期实现**：新增独立单元 `units/u29_early_risk.py`，注册表与总览同步；复用U10/U12/U13公开摘要和U14 market_all，形成U29自己的pending/watch观察池；加入现有daily group并排在U10之后，没有新增cron、中央门禁或全局调度控制。
+- **自我学习**：U26将U29登记为研究型来源，沿既有公开输出历史入口收集watch/pending案例，进入3/5/10/20/60交易日成熟度评估。
+- **精确验证**：代码/测试HEAD `43d294181b3bbe6f8912792aeb89069c02221cbe`，Run `52071938470` / Job `161008562652` SUCCESS，566 tests / OK；治理manifest artifact `17960584106`，29 units / 0 errors / 1 warning。合并后文件已从main回读确认。
+- **未验证**：CI/沙箱通过不等于生产自然运行。首个交易日U29自然运行回执、真实公开数据覆盖与观察池跨workflow恢复仍待验收。
+- **后续迭代**：财务报表质量、应收/现金流背离、债务诉讼与股东行为历史结构化接入；卓朗科技等风险型案例PIT回放及正常经营困难/风险修复对照组；误报漏报和提前量验证。
 
-## 2026-12-27｜U29早期风险观察单元首期候选（Issue #186）
+## 2026-12-27｜U29早期风险观察单元设计与首期任务（Issue #186）
 
-- **基线**：main `a93f0fa35605a3ee268d30fe58940497a7997897`；新分支 `gpt/u29-early-risk-watch-20261227`，从该精确HEAD创建。
+- **基线**：main `a93f0fa35605a3ee268d30fe58940497a7997897`；从该精确HEAD创建独立分支，去重检查未发现既有U29分支/任务。
 - **目标**：上市公司异常经营与重大风险早期发现，不局限退市公告；八维长期范围为财务质量、经营真实性、债务融资、诉讼担保、股东治理、估值背离、资金与经营背离、外部交叉验证。
-- **首期候选实现**：新增 `units/u29_early_risk.py`，复用U10/U12/U13公开摘要与U14 market_all，聚合为U29独立pending/watch；U26的RESEARCH_UNITS加入U29，使其沿既有历史输出账本收集案例。
+- **首期设计**：复用U10/U12/U13公开摘要与U14 market_all，聚合为U29独立pending/watch；U26沿既有历史输出账本收集案例。
 - **独立性**：不直读其他单元私有SQLite，不读取U08；不否决其他单元结论，不增加中央门禁、强制依赖、调度拦截、通知或交易行为。
-- **验证边界**：本条为分支候选开发记录；精确HEAD CI、全仓测试、PR回读及合并状态待后续更新。首期不代表已具备财报/债务/诉讼/股东全量结构化历史分析能力，不代表真实自然运行或生产预警已验证。
-- **任务卡**：Issue #186；单元蓝图：`docs/unit_blueprints/U29-early-risk-watch.md`；大蓝图第24章。
-  
+- **完整设计**：单元蓝图 `docs/unit_blueprints/U29-early-risk-watch.md`；大蓝图第24章。
+
 ## 2026-12-27｜E-157 指纹登记 + P1-9 方向起步（#185，当前状态入口）
 
 - **PR #185 已合并**（squash，main `10cddb95`）：`ERRORS.md` 登记 **E-157｜跨轮上下文脱敏导致写回凭证不可重构**（fingerprint `context_redacted_credential_unavailable`，关联 `client_channel_false_negative`）；`fingerprints.md` 新字典行；`error-fingerprint-map.json` entries 49→50、heading_blocks 62→63、unique E IDs 49→50，ERRORS Blob SHA + inventory as_of 重算（绑定 main `0c38b07e` 基线）。
