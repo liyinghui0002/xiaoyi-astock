@@ -125,3 +125,5 @@
 - 当前状态必须绑定仓库/ref/SHA/as_of；main推进后重新核对PR head/base/compare/changed files/CI与实际checkout SHA。
 - 新建任务/分支/PR前按目标行为、字段、来源、Blob、测试和运行证据去重；旧大父线优先选择性提取真实缺口；共享文件单写者。
 - 最终修复在最终精确HEAD完成完整相关测试并回读；文档候选/CI/沙箱/生产自然运行分别标记，不相互冒充。
+
+- 规则唯一标识：CROSS_SYSTEM_LOG_RECONCILIATION_001；详细规则正文与来源边界见 docs/self_learning/2026-12-27-cross-system-log-reconciliation-and-recurrence-audit.md。
