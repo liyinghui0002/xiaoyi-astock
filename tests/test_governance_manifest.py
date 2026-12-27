@@ -27,7 +27,7 @@ class GovernanceManifestTests(unittest.TestCase):
             snapshot_excluded={"u08_position_t"},
             extra_unit_files={"u26_learning": ["cases.jsonl"]},
             progress_text=(
-                "## 三、4个实现单元（U01–U28）状态与逻辑责任域映射表\n"
+                "## 三、实现单元状态与逻辑责任域映射表（数量以 `registry.py:UNITS` 为准）\n"
                 "| U01 | u01_leader |\n"
                 "| U08 | u08_position_t |\n"
                 "| U26 | u26_learning |\n"
@@ -149,13 +149,17 @@ class GovernanceManifestTests(unittest.TestCase):
         self.assertEqual(issue["severity"], "error")
         self.assertIn("U26", issue["detail"])
 
-    def test_progress_summary_count_must_match_registry(self):
+    def test_legacy_hardcoded_progress_count_heading_is_rejected(self):
         args = self.valid_inputs()
-        args["progress_text"] = args["progress_text"].replace("4个实现单元", "3个实现单元")
+        args["progress_text"] = args["progress_text"].replace(
+            "## 三、实现单元状态与逻辑责任域映射表（数量以 `registry.py:UNITS` 为准）",
+            "## 三、29个实现单元（U01–U29）状态与逻辑责任域映射表",
+        )
         issues = audit_consistency(**args)
-        issue = next(item for item in issues if item["code"] == "PROGRESS_UNIT_SUMMARY_COUNT_MISMATCH")
-        self.assertEqual(issue["severity"], "error")
-        self.assertIn("registry=4/U28", issue["detail"])
+        self.assertIn(
+            "PROGRESS_UNIT_SUMMARY_MISSING_OR_DUPLICATE",
+            {item["code"] for item in issues},
+        )
 
     def test_stale_progress_and_planned_rows_are_errors(self):
         args = self.valid_inputs()
