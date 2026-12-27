@@ -151,3 +151,12 @@
 - 已在本PR分支 `docs/deployment.md` 将旧的watchdog cron说明 `7 * * * 1-5` 更新为当前main workflow与schedule registry一致的 `7,27,47 * * * 1-5`，并注明schedule仍可能延迟/丢弃，不承诺绝对可靠。
 - 只修改部署说明文档；没有修改 `.github/workflows/scheduled-run.yml`、`ci/schedule_registry.py`、生产cron或任何运行配置。
 - 回读确认新文档Blob `c2e1b8089433f2608d8aadc048fdca77a4f62156`包含新cron。PR #169当前HEAD `1de87de43e67ab04333f4f0b363b196b6bc2470e`，相对最新main ahead 6 / behind 1；仍需Review前同步基线。
+
+
+## 12. 2026-12-27 10:28 +08｜当前main推进后的状态校准
+
+- 当前main已从旧审计基线推进至 `2084dea604903b8ec1bf09db2d1454802ff68d28`。
+- #166公告监测与#167组级幂等已合并；#173把U01/U02/U04 pending fallback刷新到当前main并合并，精确HEAD 524 tests / OK。#164/#171旧分支已关闭未合并，不再重复开发。
+- 原PR #169的文档候选相对新main diverged 18 ahead / 4 behind，故本PR分支从当前main重新创建并选择性转移分析/学习内容，避免旧父线整体合并。
+- 本PR另新增 `XIAOYI_FULL_MODE_PREFLIGHT_001` 本地CLI及自动化测试，并接入现有只读CI workflow。CLI只验证本地治理入口，不查询GitHub、不读取runtime-data、不证明生产自然运行。
+- 当前本PR仍是候选；最终HEAD需执行CLI、全量单测并回读Job日志，未合并前不宣称main已接入。
