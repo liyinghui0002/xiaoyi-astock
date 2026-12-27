@@ -1,4 +1,16 @@
-## 2026-12-28｜实时主线与U29研究续接快照（as_of 2026-12-27T22:43:34Z；后续行动必须重新读取远端）
+## 2026-12-28｜实时主线与陈旧PR纠偏快照（as_of 2026-12-27T22:51:06Z；续接必须重新读取GitHub）
+
+- **xiaoyi-astock main**：`9ad73afef4bf9ee7986c77a8283b34188ada2205`。
+- **PR #228 U29增量**：已由协作者/其他执行窗口合并，merge commit即当前main `9ad73afef4bf9ee7986c77a8283b34188ada2205`。U29由8家公司/18事件更新为8家公司/19事件；豆神教育摘帽后再实施其他风险警示事件已进入main，2026前三季度8案未经审计财务横向快照已进入casebook。数据仍为`research_only_not_pit_complete`，系统发现/消费时间仍UNKNOWN。不得再把PR #228描述为Open或待合并。
+- **PR #227 pinned checker**：当前仍Open；旧HEAD `1fd8a5de...`在main推进后被freshness检查识别为落后1个main提交，Run `52183788956`失败原因为分支陈旧，不是代码失败。已将当前main `9ad73afe...`以非force双亲merge commit `5ba09bbd6dd05c8fc92c93334bd1b2bde0010d19`并入该分支，compare现为5 ahead / 0 behind。最新精确HEAD freshness Run `52183873023` / Job `161367468635`与单元测试Run `52183873140` / Job `161367469191`当时仍在运行；未提前标记通过。该分支将跨仓checker默认ref固定为完整SHA `4e3641b4825796761e6513c4052878a7e1d4f1f8`，避免默认跟随可变main。
+- **主干推进后库存审计**：PR #228合并后main push Run `52183545132` / Job `161366404535` SUCCESS；检查25个开放PR，当时25个均陈旧。PR #227当时head落后5，随后已按上项刷新；PR #226 head落后22、PR #222落后88、PR #213落后178；旧stacked父线PR #57目标base落后931，PR #54目标base落后931。该Run数字是当时快照，不得跨轮当作实时值。
+- **定时Hook验收**：`.github/workflows/pr-branch-freshness.yml`已部署PR事件、main push、`workflow_dispatch`和每小时UTC第17分钟schedule，GitHub workflow state为active。但截至2026-12-28 06:51 Asia/Shanghai，Actions schedule事件列表尚无该workflow的自然schedule Run；只能标记“代码已配置、首个自然tick待证”，不能把main push成功当作hourly schedule成功。继续检查下一自然tick，不手动dispatch冒充自然触发。
+- **中央私仓Runner诊断**：`ai-cloud-workstation` PR #183仅把治理ledger CI的runner image改为`ubuntu-24.04`作诊断；Run `52183671927` / Job `161366822557`仍失败且`steps=null`、`logs_url=null`，与`ubuntu-latest`相同。PR #183已关闭、未合并；排除“只换runner image即可修复”，中央私仓Actions分配/执行可用性或仓库/账户策略根因仍UNKNOWN。未改权限、账单或生产配置。
+- **对话新想法同步**：中央GPT_START_HERE S7.22与USER_GLOBAL_RULES已规定同轮查重并写入规范Issue/PR，再由GitHub事件Hook执行新鲜度检查。ChatGPT平台级on-message webhook和GitHub Automation event source当前不可用；尝试创建定时对话巡检时活动任务槽3/3，创建失败，保留原U15/U13/U26预约。故对话消息本身不是平台自动触发；当前可靠绕行是助手收到新想法时同轮直接写入GitHub规范记录，不能声称已部署平台级消息Hook。
+- **安全边界**：本轮未修改生产Cron/Secret/通知开关/收件范围/Runner权限/交易策略/U08私有数据；未批量rebase、强推、合并或删除陈旧PR。
+
+---
+## 历史快照｜实时主线与U29研究续接快照（as_of 2026-12-27T22:43:34Z；已由顶部9ad73a状态替代）
 
 - **xiaoyi-astock main**：`4e3641b4825796761e6513c4052878a7e1d4f1f8`。
 - **PR #220**：单元数量单一来源同步修复已合入，merge `01c1a4b5a30bd4f4664efe060075f2f46ee90d1d`；`registry.py:UNITS`唯一派生数量，活动文档不再写死总数。
