@@ -130,7 +130,7 @@ class SynchronizedUnitReplayTests(unittest.TestCase):
         }
         # U08 reads private holdings; U14 is the live fact producer, not a replay consumer.
         consumer_ids = [uid for uid in UNITS if uid not in ("u08_position_t", "u14_market_feed")]
-        self.assertEqual(len(consumer_ids), 26)
+        self.assertEqual(len(consumer_ids), 27)
         opened = []
         try:
             for uid in consumer_ids:

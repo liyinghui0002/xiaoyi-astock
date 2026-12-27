@@ -35,7 +35,7 @@ GROUPS: dict[str, list[str]] = {
     "daily": [
         "u14_market_feed", "u13_fund_flow",
         "u03_old_leader", "u04_ambush", "u05_ecosystem",
-        "u07_omission_scan", "u10_announcement",
+        "u07_omission_scan", "u10_announcement", "u29_early_risk",
     ],
     "close": ["u14_market_feed", "u13_fund_flow", "u21_tail_watch"],
     "afterhours": [

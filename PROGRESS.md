@@ -1,3 +1,20 @@
+## 2026-12-27｜U29首期实现已建立PR（#187，Draft，未合并）
+
+- PR #187：`https://github.com/liyinghui0002/xiaoyi-astock/pull/187`；Issue #186；分支 `gpt/u29-early-risk-watch-20261227`，基于main `a93f0fa35605a3ee268d30fe58940497a7997897`，无落后提交。
+- 当前PR包含U29实现、注册表、U26研究来源接入、U29专项测试、测试workflow路径覆盖、README、U29单元蓝图和大蓝图第24章。
+- 首期只消费U10/U12/U13公开摘要及U14 market_all，生成U29自己的pending/watch；不复制采集器、不直读私有库、不读取U08、不新增中央门禁或生产调度。
+- 精确代码/测试HEAD `43d294181b3bbe6f8912792aeb89069c02221cbe`：Run `52071938470` / Job `161008562652` SUCCESS，566 tests / OK；治理manifest artifact `17960584106`，29 units / 0 errors / 1 warning。此为CI/沙箱验证，不是生产自然运行。
+- 后续缺口：财务报表质量、应收/现金流背离、债务诉讼与股东行为历史结构化接入；卓朗科技等风险型案例PIT回放及正常经营困难/风险修复对照组；误报漏报和提前量验证。
+
+## 2026-12-27｜U29早期风险观察单元首期候选（Issue #186）
+
+- **基线**：main `a93f0fa35605a3ee268d30fe58940497a7997897`；新分支 `gpt/u29-early-risk-watch-20261227`，从该精确HEAD创建。
+- **目标**：上市公司异常经营与重大风险早期发现，不局限退市公告；八维长期范围为财务质量、经营真实性、债务融资、诉讼担保、股东治理、估值背离、资金与经营背离、外部交叉验证。
+- **首期候选实现**：新增 `units/u29_early_risk.py`，复用U10/U12/U13公开摘要与U14 market_all，聚合为U29独立pending/watch；U26的RESEARCH_UNITS加入U29，使其沿既有历史输出账本收集案例。
+- **独立性**：不直读其他单元私有SQLite，不读取U08；不否决其他单元结论，不增加中央门禁、强制依赖、调度拦截、通知或交易行为。
+- **验证边界**：本条为分支候选开发记录；精确HEAD CI、全仓测试、PR回读及合并状态待后续更新。首期不代表已具备财报/债务/诉讼/股东全量结构化历史分析能力，不代表真实自然运行或生产预警已验证。
+- **任务卡**：Issue #186；单元蓝图：`docs/unit_blueprints/U29-early-risk-watch.md`；大蓝图第24章。
+  
 ## 2026-12-27｜E-157 指纹登记 + P1-9 方向起步（#185，当前状态入口）
 
 - **PR #185 已合并**（squash，main `10cddb95`）：`ERRORS.md` 登记 **E-157｜跨轮上下文脱敏导致写回凭证不可重构**（fingerprint `context_redacted_credential_unavailable`，关联 `client_channel_false_negative`）；`fingerprints.md` 新字典行；`error-fingerprint-map.json` entries 49→50、heading_blocks 62→63、unique E IDs 49→50，ERRORS Blob SHA + inventory as_of 重算（绑定 main `0c38b07e` 基线）。
@@ -200,6 +217,7 @@
 | U26 | u26_learning | 自我学习与案例知识 | ✅ v2基座完成；PR #77已合并（96项追平后CI通过）；正式cases.jsonl跨workflow生产回读待验 | cases.jsonl跨workflow持久化与多状态生命周期候选；正式生产案例恢复仍待验收 |
 | U27 | u27_display | 推荐展示与用户通知 | ✅ v2简报与fresh/stale/unknown分区已合并（PR #105）；PR #67外发outbox仍默认关闭且待补时间窗保护 | 事实日期按fact_date→fact_ref.data_date→payload.data_date解析；已知过期优先标stale；非交易时间静默规则不得被通知worker绕过 |
 | U28 | u28_pre_layout | 低位反复异动与资金预布局观察 | 🧪 独立研究观察（自动入口已启用） | Top80+全市场快照事件队列；独立watch观察箱、candidate中间层、recommend优先复核箱；推荐默认阈值62且非买入信号；本轮新增代码与测试已由PR #37 Actions Run 51193429043验证成功（unit-tests job success）；PR #37已于2026-12-23合并main（squash `bd8abb5f8f6e4a0f39440856b64022f243cc6ba9`）；CI通过，生产真实观察及跨workflow SQLite回读仍待验收；工作日10:25独立cron/watchdog/dispatch已合入main；等待首次生产schedule回执及跨workflow状态回读 |
+| U29 | u29_early_risk | 上市公司异常经营与重大风险早期观察 | 🧪 PR #187 Draft/Open未合并；精确HEAD Run 52071938470，566 tests / OK | 复用U10/U12/U13公开摘要与U14 market_all；输出独立pending/watch并接入U26案例账本；不加中央门禁、不读取U08；财务/债务/诉讼结构化指标与PIT回测待后续迭代 |
 
 ## 四、v2 相比 v1（repo/astock）的关键修复
 

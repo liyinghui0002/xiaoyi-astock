@@ -1,0 +1,88 @@
+import unittest
+
+from unittest.mock import patch
+
+from units.u29_early_risk import U29EarlyRisk, build_observations
+from units.u26_learning import RESEARCH_UNITS
+
+
+class U29EarlyRiskTests(unittest.TestCase):
+    def test_single_source_clue_stays_pending(self):
+        records = {
+            "u10_announcement": {
+                "payload": {"symbols": [{"symbol": "600001", "name": "样本股份",
+                                         "categories": ["监管", "股权"]}]}
+            }
+        }
+        result = build_observations(records, {"kind": "market_all", "data_date": "2026-12-27",
+                                              "collected_at": "2026-12-27T15:10:00+08:00",
+                                              "payload": [{"symbol": "600001", "price": 8.8}]})
+        self.assertEqual(len(result["pending"]), 1)
+        self.assertEqual(result["pending"][0]["symbol"], "600001")
+        self.assertEqual(result["watch"], [])
+        self.assertIn("不构成造假", result["pending"][0]["reason"])
+
+    def test_independent_public_sources_promote_only_to_watch(self):
+        records = {
+            "u10_announcement": {"data_date": "2026-12-27", "payload": {"symbols": [
+                {"symbol": "600002", "categories": ["监管"]}
+            ]}},
+            "u12_risk_profile": {"data_date": "2026-12-27", "payload": {"high_risk": [
+                {"symbol": "600002", "flags": ["股东质押", "风险提示"]}
+            ]}},
+        }
+        result = build_observations(records, {"data_date": "2026-12-27", "payload": []})
+        self.assertEqual(len(result["watch"]), 1)
+        self.assertEqual(result["pending"], [])
+        self.assertEqual(set(result["watch"][0]["source_ids"]),
+                         {"u10_announcement", "u12_risk_profile"})
+
+    def test_missing_sources_produce_empty_observation_boxes(self):
+        result = build_observations({})
+        self.assertEqual(result, {"watch": [], "pending": []})
+
+    def test_stale_source_does_not_count_as_current_cross_unit_confirmation(self):
+        records = {
+            "u10_announcement": {"data_date": "2026-12-27", "payload": {"symbols": [
+                {"symbol": "600004", "categories": ["监管"]}
+            ]}},
+            "u12_risk_profile": {"data_date": "2026-12-20", "payload": {"high_risk": [
+                {"symbol": "600004", "flags": ["历史风险提示"]}
+            ]}},
+        }
+        result = build_observations(records, {"data_date": "2026-12-27", "payload": []})
+        self.assertEqual(len(result["pending"]), 1)
+        self.assertEqual(result["watch"], [])
+        self.assertIn("过期来源1个", result["pending"][0]["reason"])
+
+    def test_missing_market_fact_keeps_unit_partial(self):
+        unit = U29EarlyRisk(mode="test")
+        try:
+            with patch("units.u29_early_risk.facts.read_fact", return_value=None), \
+                 patch("units.u29_early_risk.pool.read_output", side_effect=lambda uid, mode="normal": (
+                     {"payload": {"symbols": [{"symbol": "600005", "categories": ["公告线索"]}]}}
+                     if uid == "u10_announcement" else None
+                 )):
+                result = unit.analyze({"params": unit.params})
+            self.assertEqual(result["status"], "partial")
+            self.assertEqual(len(result["boxes"]["pending"]), 1)
+        finally:
+            unit.store.conn.close()
+
+    def test_u29_is_registered_as_a_research_source_for_u26(self):
+        self.assertIn("u29_early_risk", RESEARCH_UNITS)
+
+    def test_malformed_items_are_ignored_without_fabricating_symbols(self):
+        records = {
+            "u13_fund_flow": {"payload": {"signals": [
+                None, {"name": "无代码公司", "signals": ["资金异常"]},
+                {"symbol": "600003", "signals": ["资金持续性异常"]}
+            ]}}
+        }
+        result = build_observations(records)
+        self.assertEqual(len(result["pending"]), 1)
+        self.assertEqual(result["pending"][0]["symbol"], "600003")
+
+
+if __name__ == "__main__":
+    unittest.main()

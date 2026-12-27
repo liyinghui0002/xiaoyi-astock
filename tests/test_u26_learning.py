@@ -84,7 +84,7 @@ class U26LearningTests(unittest.TestCase):
         self.assertEqual(by_key["u28_pre_layout:sz000002:2026-01-01"]["market_stage"], "UNKNOWN")
         self.assertEqual({call.args[0] for call in reader.call_args_list}, {
             "u01_leader", "u02_second_leader", "u03_old_leader", "u04_ambush",
-            "u06_demon_radar", "u07_omission_scan", "u28_pre_layout",
+            "u06_demon_radar", "u07_omission_scan", "u28_pre_layout", "u29_early_risk",
         })
         self.assertEqual(result["status"], "partial")
 
