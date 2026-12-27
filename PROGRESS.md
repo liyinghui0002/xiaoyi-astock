@@ -1401,3 +1401,56 @@
 - **详细文档**：`docs/self_learning/2026-12-27-cloud-log-review-and-self-learning-iteration.md`。
 - **任务下发**：云仓看板（ai-cloud-workstation Issues）4 张卡，见该仓库 Issues。
 - 本轮只读分析：未改代码、workflow、cron、Secret、策略阈值、通知与交易行为。
+
+
+---
+
+## 2026-12-27 10:10｜最新主线状态与Run/PR证据复核（文档候选，未合并）
+
+- **当前main**：PR #168已合入，最新main为 `5e7c518b9464ca661b50f5e9b52fa166c8d74299`；旧的24ed8d55/0f9da6ea状态只作历史基线。历史fingerprint map 48/48覆盖已进入main。
+- **Run根因纠正**：Run 52023601037 / Job 160853387740为扫描added=16、SZSE连接重置后git add忽略目录失败；Run 51997485455 / Job 160769629702为core导入错误，持久化步骤skipped。不得合并成同一根因。
+- **U01/U02/U04**：旧PR #164 ahead4/behind8；选择性替代PR #171 HEAD 27c2a24f ahead1/behind1，旧HEAD Run 52040013133 / Job 160906291647 504 tests / OK；需刷新到5e7c并重验。#164暂不直接推进/合并。
+- **公告监测**：PR #166 HEAD 5a1d4758 ahead5/behind2；当前断言已精确，Run 52036296067 498 tests / OK；需刷新后重验。
+- **组级幂等**：PR #167 HEAD 953f3736 ahead9/behind2；旧HEAD双workflow 506 tests / OK；需刷新后重验。
+- **分析/自学习文档**：PR #169当前HEAD 0c6650ee1578717a561573581ec4be5822ad9865，相对main ahead8/behind1，3个文件（分析文档、自我学习防复发、deployment说明）；已将deployment watchdog cron说明改为7,27,47，仅文档变更。PR未合并、未改生产cron。
+- **执行纪律升级**：AGENTS与启动自检第10节新增逐Run日志/checkout SHA、PR当前main compare、Issue checkbox动态去重、全量审计分页边界。新规则先在PR #169分支，未合并前不可称main已生效。
+- **runtime-data**：本轮未读取新快照；4cd9959a仍为旧快照，生产自然运行与周末global_collect业务回执保持UNKNOWN。
+- **审计范围**：重点Run/PR复核，不是195条Actions全量重新分页；完整性限制明确保留。
+- **安全边界**：本轮未修改业务代码/测试代码/生产workflow，未合并PR，未改cron/Secret/Runner权限/策略阈值/真实通知/U08私有数据或交易行为。
+
+
+
+## 10. PR #169当前精确HEAD CI回执（2026-12-27 10:11 +08）
+
+- 当前PR #169 HEAD：`8b4cfab95460061fa15e82e2cf85c3e4664fc245`；Run `52042623967` / Job `160914666525` SUCCESS。
+- 原始Job日志：`Ran 501 tests in 1.332s`，`OK`；manifest `units=28 errors=0 warnings=19`。这是该精确HEAD的完整仓库CI/沙箱证据，不是生产自然运行证明。
+- PR #169仍Open/未合并；相对当前main `5e7c518b9464ca661b50f5e9b52fa166c8d74299` ahead 12 / behind 1，mergeable=true。文档分支尚未同步main；合入前仍需Owner Review和基线刷新。
+- 本次CI通过不替代runtime-data新快照、自然schedule、周末global_collect业务回执或真实生产验证。
+
+
+## 2026-12-27 10:12｜PR #169最新精确HEAD验证
+
+- 当前PR #169 HEAD `a2f1a573c16733ed46c36aeea41d3c9c6e49386b`；Run `52042854296` / Job `160915420538` SUCCESS。
+- 原始Job日志：501 tests / OK；manifest 28 units / 0 errors / 19 warnings。该回执绑定当前HEAD，属于CI/沙箱测试，不代表合并或生产自然运行。
+- 当前main仍为 `5e7c518b9464ca661b50f5e9b52fa166c8d74299`；PR #169 ahead 15 / behind 1，Open/未合并，mergeable=true。仍需Owner Review与基线同步。
+- runtime-data本轮未重新读取；生产自然运行和global_collect业务回执保持UNKNOWN。
+
+
+
+## 2026-12-27 10:25 +08｜当前主线状态校准（PR169刷新候选）
+
+- 小艺main现为 `e4c4386d1572001129fe719a1cc78ca403334014`；PR #166公告监测隔离/精确持久化已合并，merge commit同为该SHA。旧HEAD Run `52036296067` / Job `160894417640`为498 tests / OK；仅证明合并前精确HEAD沙箱CI通过，生产自然schedule仍待观察。
+- PR #167组级幂等已合并，merge commit `af884cea6c672e47eb371fe3017109418b3f605e`。旧HEAD两条workflow均506 tests / OK；main回读三个变更文件Blob与审查HEAD一致。合并后push/natural schedule回执尚未返回。
+- PR #171旧父线已关闭并由当前主线替代PR #172承接。PR #172 HEAD `ff7c85ef486bef48d8d8534fd5499d8e17c4dfaa`，相对main 2 ahead / 0 behind；Run `52043777242` / Job `160918415331` SUCCESS，524 tests / OK，manifest 28 units / 0 errors / 19 warnings；PR事件Run `52043866430`当时queued，需以最终回执再决定合并。
+- PR #165/#168的fingerprint字典及48/48历史E编号映射已进入main；云仓侧ledger bridge schema已由云仓PR #171合入，但map自动导入/周报调度仍是独立任务。
+- runtime-data本轮未重新读取；生产自然运行、周末global_collect业务回执仍UNKNOWN。没有改生产Cron、Secret、Runner权限、策略阈值、真实通知或U08私有数据。
+
+
+
+## 2026-12-27 10:27 +08｜主线重复合入与最终状态校准
+
+- 当前main已推进至 `2084dea604903b8ec1bf09db2d1454802ff68d28`。该单父提交将U01/U02/U04 pending/unverified fallback带入main；对比确认三个unit文件、三个新增测试和U28契约测试共7个Blob与旧PR #172精确HEAD完全相同，main workflow也含全部6条fallback路径。
+- 旧PR #171已关闭为superseded；current-main PR #172因main已含相同7个文件及6条workflow路径，也关闭为superseded，避免重复合并。PR #172精确HEAD Run `52043777242`通过524 tests / OK，manifest 28/0/19；但main commit `2084dea6`的post-merge CI尚无回执，必须保留待验证。
+- PR #166公告监测修复与PR #167组级幂等已合并到main；前者旧精确HEAD 498 tests / OK，后者旧精确HEAD双workflow各506 tests / OK。合并后自然schedule/真实市场环境仍未验证。
+- PR #169旧文档分支已被current-main文档候选替代；本分支为PR #174的再次刷新，当前main 2084已包含fallback能力。云仓侧PR #174周报生成器、PR #175显式map导入器仍为候选，均未自动调度或跨仓抓取。
+- runtime-data本轮未重新读取；周末global_collect真实业务回执和生产自然运行状态仍UNKNOWN。没有修改生产Cron、Secret、Runner权限、策略阈值、真实通知或U08私有数据。
