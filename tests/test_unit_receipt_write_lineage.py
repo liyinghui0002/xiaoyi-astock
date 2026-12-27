@@ -16,6 +16,7 @@ class _ReceiptProbe(UnitBase):
     def analyze(self, ctx):
         latest = pool.read_output("u_test_source", mode=self.mode)
         history = pool.read_output_history("u_test_source", mode=self.mode)
+        assert latest is not None and history
         facts.write_fact(
             "fixture_fact", {"payload": "private-test-only"},
             quality={"status": "ok", "source": "fixture"},
@@ -48,6 +49,9 @@ class UnitReceiptWriteLineageTests(unittest.TestCase):
                  patch.object(pool, "POOL_TEST", pool_root), \
                  patch.object(pool, "now_iso", return_value="2026-12-26T09:00:00+08:00"), \
                  patch.object(pool, "today_str", return_value="2026-12-26"):
+                self.assertTrue(pool.publish("u_test_source", {"kind": "source-fixture"},
+                                             mode="test", rule_version="source-v1",
+                                             run_id="source-run-001"))
                 unit = _ReceiptProbe(mode="test")
                 try:
                     receipt = unit.run()
