@@ -132,3 +132,21 @@
 - 以上指纹字典是文档规则候选；只有后续接入ledger/周报生成器并完成精确HEAD测试后，才可称自动统计生效。
 
 - 修改`ERRORS.md`、`fingerprints.md`或`error-fingerprint-map.json`时，必须运行`python ci/validate_error_fingerprint_map.py`和`python -m unittest discover -s tests -p 'test_error_fingerprint_map.py'`；PR必须提供当前ERRORS Blob SHA、标题块/唯一E ID计数、map覆盖率和精确HEAD CI回执。CI失败或没有日志/steps时不得写成测试失败/通过，需标UNKNOWN并恢复。
+
+
+## RUN_PR_EVIDENCE_RECONCILIATION_001｜逐Run、逐PR、逐Issue核验
+
+- 每个失败Run必须独立读取Job steps和原始日志，记录run_id/job_id/event/attempt、实际checkout SHA、失败步骤及后续步骤是否执行；不得只按workflow conclusion或同日失败合并根因。
+- 日志不可用或steps为空时标记PRE_STEP/TESTS_NOT_RUN/UNKNOWN；不得推断为源码测试失败或通过。
+- 每个PR必须以本轮实时main SHA重新compare，记录head/base SHA、ahead/behind、changed files、patch、Review threads和精确HEAD CI。behind>0或diverged时先刷新基线，再对新HEAD重跑完整相关CI；旧HEAD绿色只作历史证据。
+- 执行Issue checkbox前回读当前PR文件/patch/测试；已实现项改为“已实现待新HEAD验证/待Review/待生产观察”，不得重复派发。
+- “全量”审计必须记录来源列表、时间范围/时区、结果数量和分页耗尽证据；只读重点Run时称“重点Run复核”。
+- 共享文件写入前回读Blob SHA；同一共享文件单写者，冲突时重读并合并，不覆盖其他窗口提交。
+
+## XIAOYI_FULL_MODE_PREFLIGHT_001｜实际可调用启动门
+
+- 有仓库checkout和Python环境时，每次小艺项目启动/续接/行动前先运行：`python ci/xiaoyi_full_mode_preflight.py --root .`。
+- 保存并核对JSON输出与退出码；exit 0仅证明本地权威文件/规则标记存在，exit 1表示入口或规则缺失，必须恢复并记录；Git分支/HEAD/dirty状态若不可读取则显示UNKNOWN。
+- 随后仍必须实时读取GitHub main、PR、Issue、Actions Job和runtime-data证据；该脚本不联网，不检查远端PR/CI，也不证明生产运行。
+- 若当前执行环境没有仓库checkout/Python，明确标注CLI未运行，改用GitHub文件回读和工具轨迹核验；不得虚报脚本通过。
+- 入口文件：`ci/xiaoyi_full_mode_preflight.py`；自动回归：`tests/test_xiaoyi_full_mode_preflight.py`；CI调用：`.github/workflows/test-pre-layout.yml`。
