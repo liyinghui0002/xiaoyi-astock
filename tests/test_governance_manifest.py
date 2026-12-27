@@ -111,6 +111,45 @@ class GovernanceManifestTests(unittest.TestCase):
         issues = audit_consistency(**args)
         self.assertIn("WATCHDOG_CATCHUP_IMPLEMENTATION_MISSING", {item["code"] for item in issues})
 
+
+    def test_unit_documentation_coverage_gaps_are_errors(self):
+        args = self.valid_inputs()
+        args["progress_text"] = args["progress_text"].replace("| U28 | u28_pre_layout |", "")
+        args["blueprint_text"] = "U01 U08 U26"
+        args["planned_ids"].remove("u28_pre_layout")
+        issues = audit_consistency(**args)
+        by_code = {item["code"]: item for item in issues}
+        self.assertEqual(by_code["PROGRESS_UNIT_COVERAGE_GAP"]["severity"], "error")
+        self.assertEqual(by_code["BLUEPRINT_UNIT_COVERAGE_GAP"]["severity"], "error")
+        self.assertEqual(by_code["PLANNED_UNIT_COVERAGE_GAP"]["severity"], "error")
+
+    def test_stale_progress_and_planned_rows_are_errors(self):
+        args = self.valid_inputs()
+        args["progress_text"] += "\n| U29 | u29_retired |"
+        args["planned_ids"].add("u29_retired")
+        issues = audit_consistency(**args)
+        by_code = {item["code"]: item for item in issues}
+        self.assertEqual(by_code["PROGRESS_REFERENCES_UNREGISTERED_UNIT"]["severity"], "error")
+        self.assertEqual(by_code["PLANNED_REFERENCES_UNREGISTERED_UNIT"]["severity"], "error")
+
+    def test_registry_progress_and_planned_aliases_are_errors(self):
+        args = self.valid_inputs()
+        args["progress_text"] = args["progress_text"].replace("u26_learning", "u26_legacy_name")
+        args["planned_ids"] = {"u01_leader", "u08_position_t", "u26_old_name", "u28_pre_layout"}
+        issues = audit_consistency(**args)
+        by_code = {item["code"]: item for item in issues}
+        self.assertEqual(by_code["PROGRESS_UNIT_ID_ALIAS"]["severity"], "error")
+        self.assertEqual(by_code["PLANNED_UNIT_ID_ALIAS"]["severity"], "error")
+
+    def test_duplicate_unit_number_is_an_error(self):
+        args = self.valid_inputs()
+        args["registry_ids"].add("u26_duplicate")
+        issues = audit_consistency(**args)
+        issue = next(item for item in issues if item["code"] == "DUPLICATE_UNIT_NUMBER")
+        self.assertEqual(issue["severity"], "error")
+        self.assertIn("u26_learning", issue["detail"])
+        self.assertIn("u26_duplicate", issue["detail"])
+
     def test_legacy_watchdog_cron_alias_is_warning_not_error(self):
         args = self.valid_inputs()
         args["schedule_map"]["7 * * * 1-5"] = "watchdog"
