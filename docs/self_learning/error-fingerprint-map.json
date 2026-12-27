@@ -718,7 +718,8 @@
       "recorded_date": "2026-12-28",
       "recurrence_count": 1,
       "observation_count": 1,
-      "classification_note": "Public notification smoke runner had no PushPlus/SMTP channel variables; channels=none/no_notification_channel_configured. This is environment scope mismatch, not provider rejection; no notification was sent."
+      "classification_note": "Public notification smoke runner had no PushPlus/SMTP channel variables; channels=none/no_notification_channel_configured. This is environment scope mismatch, not provider rejection; no notification was sent.",
+      "notes": " Historical route clarification: Gmail sent one plain test email to the existing PushPlus email-trigger target at 2026-12-27T20:50:50Z; the user confirmed actual WeChat device receipt at 2026-12-28 04:50:55 Beijing time. This verifies Gmail→PushPlus email-trigger→WeChat only. It is separate from direct PUSHPLUS_TOKEN API and U27's QQ SMTP→PushPlus API→WeChat Official fallback worker. The public runner had no direct API credentials, so its not_configured result is not provider rejection and does not invalidate the email-trigger success. The one authorized test was completed; no repeat send, secret read, recipient change, or production switch change."
     },
     {
       "error_id": "E-160",
