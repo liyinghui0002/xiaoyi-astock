@@ -93,6 +93,16 @@ def sample_outputs():
 
 
 class U27NotificationPipelineTests(unittest.TestCase):
+    def test_scheduled_workflow_notification_step_preserves_delivery_guards(self):
+        workflow = (Path(__file__).resolve().parents[1] / ".github/workflows/scheduled-run.yml").read_text(encoding="utf-8")
+        step = workflow.split("处理U27通知outbox", 1)[1].split("生成只读治理观测回执", 1)[0]
+        self.assertIn("if: success() && (github.event_name != 'workflow_dispatch' || inputs.mode != 'test')", step)
+        self.assertIn("U27_NOTIFICATIONS_ENABLED: ${{ vars.U27_NOTIFICATIONS_ENABLED }}", step)
+        self.assertIn("U27_NOTIFICATIONS_APPROVED: ${{ vars.U27_NOTIFICATIONS_APPROVED }}", step)
+        self.assertIn("secrets.SMTPHOST || secrets.QQ_SMTP_HOST", step)
+        self.assertIn("secrets.PUSHPLUSTOKEN || secrets.PUSHPLUS_TOKEN", step)
+        self.assertIn("python3 ci/process_notifications.py --confirm-external-delivery", step)
+
     def setUp(self):
         self._day_patch = patch("core.notifications.today_str", return_value="2026-12-23")
         self._day_patch.start()
