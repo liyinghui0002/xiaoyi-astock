@@ -3,7 +3,7 @@
 - PR #187：`https://github.com/liyinghui0002/xiaoyi-astock/pull/187`；Issue #186；分支 `gpt/u29-early-risk-watch-20261227`，基于main `a93f0fa35605a3ee268d30fe58940497a7997897`，无落后提交。
 - 当前PR包含U29实现、注册表、U26研究来源接入、U29专项测试、测试workflow路径覆盖、README、U29单元蓝图和大蓝图第24章。
 - 首期只消费U10/U12/U13公开摘要及U14 market_all，生成U29自己的pending/watch；不复制采集器、不直读私有库、不读取U08、不新增中央门禁或生产调度。
-- 精确代码/测试HEAD `6cc5e675877d290656a863886b1b16878abf0e6e`：Run `52071818069` / Job `161008168219` SUCCESS，565 tests / OK；治理manifest artifact `17961051694`回读元数据，29 units / 0 errors / 1 warning。此为CI/沙箱验证，不是生产自然运行。
+- 精确代码/测试HEAD `43d294181b3bbe6f8912792aeb89069c02221cbe`：Run `52071938470` / Job `161008562652` SUCCESS，566 tests / OK；治理manifest artifact `17960584106`，29 units / 0 errors / 1 warning。此为CI/沙箱验证，不是生产自然运行。
 - 后续缺口：财务报表质量、应收/现金流背离、债务诉讼与股东行为历史结构化接入；卓朗科技等风险型案例PIT回放及正常经营困难/风险修复对照组；误报漏报和提前量验证。
 
 ## 2026-12-27｜U29早期风险观察单元首期候选（Issue #186）
@@ -217,7 +217,7 @@
 | U26 | u26_learning | 自我学习与案例知识 | ✅ v2基座完成；PR #77已合并（96项追平后CI通过）；正式cases.jsonl跨workflow生产回读待验 | cases.jsonl跨workflow持久化与多状态生命周期候选；正式生产案例恢复仍待验收 |
 | U27 | u27_display | 推荐展示与用户通知 | ✅ v2简报与fresh/stale/unknown分区已合并（PR #105）；PR #67外发outbox仍默认关闭且待补时间窗保护 | 事实日期按fact_date→fact_ref.data_date→payload.data_date解析；已知过期优先标stale；非交易时间静默规则不得被通知worker绕过 |
 | U28 | u28_pre_layout | 低位反复异动与资金预布局观察 | 🧪 独立研究观察（自动入口已启用） | Top80+全市场快照事件队列；独立watch观察箱、candidate中间层、recommend优先复核箱；推荐默认阈值62且非买入信号；本轮新增代码与测试已由PR #37 Actions Run 51193429043验证成功（unit-tests job success）；PR #37已于2026-12-23合并main（squash `bd8abb5f8f6e4a0f39440856b64022f243cc6ba9`）；CI通过，生产真实观察及跨workflow SQLite回读仍待验收；工作日10:25独立cron/watchdog/dispatch已合入main；等待首次生产schedule回执及跨workflow状态回读 |
-| U29 | u29_early_risk | 上市公司异常经营与重大风险早期观察 | 🧪 PR #187 Draft/Open未合并；精确HEAD Run 52071818069，565 tests / OK | 复用U10/U12/U13公开摘要与U14 market_all；输出独立pending/watch并接入U26案例账本；不加中央门禁、不读取U08；财务/债务/诉讼结构化指标与PIT回测待后续迭代 |
+| U29 | u29_early_risk | 上市公司异常经营与重大风险早期观察 | 🧪 PR #187 Draft/Open未合并；精确HEAD Run 52071938470，566 tests / OK | 复用U10/U12/U13公开摘要与U14 market_all；输出独立pending/watch并接入U26案例账本；不加中央门禁、不读取U08；财务/债务/诉讼结构化指标与PIT回测待后续迭代 |
 
 ## 四、v2 相比 v1（repo/astock）的关键修复
 
