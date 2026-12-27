@@ -153,7 +153,7 @@ class U29EarlyRisk(UnitBase):
             "market_fact_date": (market_fact or {}).get("data_date", "UNKNOWN"),
             "limitation": "首期只汇总既有公开摘要；财务报表质量、债务诉讼、股东行为与历史PIT指标尚待后续增量接入",
         }
-        status = "success" if source_count else "partial"
+        status = "success" if market_fact and source_count == len(SOURCE_UNITS) else "partial"
         return {
             "status": status, "boxes": boxes, "coverage": coverage,
             "publish": {
