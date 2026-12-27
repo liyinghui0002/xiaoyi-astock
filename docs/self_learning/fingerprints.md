@@ -1,6 +1,6 @@
 # 错误指纹字典与复发治理
 
-> 规则状态：main已纳入指纹字典、machine-readable map与CI完整性校验；当前machine-readable map有52 entries / 52 unique IDs，覆盖当前ERRORS中52个唯一E编号。复发次数、观察数与测试名仍按证据留空或标pending。此文件定义错误分类与回归要求；它本身不是自动采集器或运行时业务门禁。
+> 规则状态：main已纳入指纹字典、machine-readable map与CI完整性校验；本候选分支machine-readable map有54 entries / 54 unique IDs，覆盖当前ERRORS中54个唯一E编号、72个E标题块。该候选分支基于main `9ad73afef4bf9ee7986c77a8283b34188ada2205`；合并后仍需刷新source_head_sha与Blob绑定。复发次数、观察数与测试名仍按证据留空或标pending。此文件定义错误分类与回归要求；它本身不是自动采集器或运行时业务门禁。
 > 适用范围：xiaoyi-astock 的 ERRORS.md、自学习复盘、云仓 outcomes ledger 和周报候选。
 > 当前主线快照：xiaoyi-astock/main `f14d331c2bf283a0eb2f797c0a38065ec9cd85b9`；ERRORS.md Blob `197728e761e90ee64683f406d04cca62328b8e15`；machine-readable map Blob `a568b4863caa53d1128fb4208cf9250f9834d771`。map元数据source_head_sha仍为旧值，errors_blob_sha与当前ERRORS Blob一致；map as_of沿用原记录，不伪装成本轮刷新。
 
@@ -56,6 +56,8 @@
 | `data_source_contract_unverified` | 数据集许可、schema、字段单位/语义、证券范围或覆盖未完成独立验收。 | 页面/卡片不等于文件验收；核对底层授权、manifest、SHA、schema、单位、universe和样本。 |
 | `tool_capability_mismatch` | 当前工具/连接器/执行环境无法完成所需文件或二进制操作；不能据单一通道失败推断仓库不存在或无权限。 | 区分来源存在、元数据可读、文件可下载、SHA可复算；需要扫码时仅请求用户主动授权。 |
 | `workflow_path_filter_mismatch` | Actions `paths`/`paths-ignore` glob未命中真实tracked文件名，导致workflow未被触发。 | 对照真实路径；单文件用精确路径；添加过滤器回归测试并核验push Run。 |
+| `stale_event_base_sha_false_rejection` | PR事件payload中的base SHA仍是历史快照，旧检查器将其与当前base ref的差异误判为PR陈旧，即使当前base/head祖先关系已新鲜。 | 以实时fetch的main/base/head refs及祖先关系判定当前新鲜度；事件base SHA差异仅作诊断字段；当前head不含当前base仍必须失败。 |
+| `event_payload_staleness` | webhook/事件载荷中的版本或SHA滞后于当前远端对象，载荷字段不能直接替代当前状态。 | 分别校验事件head竞态与当前远端refs；保留head推进保护，不因历史base字段单独拒绝已刷新分支。 |
 
 ## 4. 已回填的近期事件（仅限本轮可直接核对的条目）
 
@@ -93,5 +95,5 @@
 
 当前main快照共63个E标题块、50个唯一E编号；machine-readable map已为50个唯一编号提供primary fingerprint。历史E-37至E-147的精确复发次数没有充分证据时保持null；observation_count只统计原文明确列出的不同Run ID，不等于复发次数。source日期只记录到日时不补造时区/时分秒。完整映射以`error-fingerprint-map.json`为准。
 
-新增类别：`tool_capability_mismatch`、`data_source_contract_unverified`、`scheduler_platform_delivery_loss`、`state_mode_isolation_violation`、`runtime_state_persistence_gap`、`event_ordering_assumption`。这些类别用于区分工具能力、数据契约、平台调度、状态隔离、运行持久化和事件排序问题，避免全部挤入外源故障或回执语义。
+新增类别：`tool_capability_mismatch`、`data_source_contract_unverified`、`scheduler_platform_delivery_loss`、`state_mode_isolation_violation`、`runtime_state_persistence_gap`、`event_ordering_assumption`、`stale_event_base_sha_false_rejection`、`event_payload_staleness`。这些类别用于区分工具能力、数据契约、平台调度、状态隔离、运行持久化和事件排序问题，避免全部挤入外源故障或回执语义。
 | `context_redacted_credential_unavailable` | 会话上下文跨轮重渲染将完整凭证替换为脱敏显示形式，断点续作时凭证不可重构。 | 分段凭证只在完整可见当轮使用；跨轮重新获取或走 patch 导出降级；不从掩码猜值。 |
