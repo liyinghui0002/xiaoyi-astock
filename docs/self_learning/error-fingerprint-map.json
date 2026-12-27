@@ -5,8 +5,8 @@
   "source_head_sha": "c23a07ce8900d680f5723f07ca1548a0fb5c356b",
   "errors_blob_sha": "baba091a8ee5724cdce4c4ae72deacd258b61e5a",
   "inventory": {
-    "heading_blocks": 46,
-    "unique_error_ids": 45,
+    "heading_blocks": 61,
+    "unique_error_ids": 48,
     "duplicate_heading_ids": {
       "E-37": 2,
       "E-38": 2,
