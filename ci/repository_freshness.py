@@ -72,11 +72,6 @@ def evaluate(root: Path, event: dict[str, Any], main_ref: str = "main") -> dict[
     if not base_ref or not head_ref or not number:
         result["reasons"].append("pull_request_event_missing_ref_or_number")
         return result
-    if head_repo and base_repo and head_repo != base_repo:
-        result["status"] = "unknown"
-        result["reasons"].append("cross_repository_head_not_supported_by_this_check")
-        return result
-
     for ref in (main_ref, base_ref, head_ref):
         checked = _git(root, "check-ref-format", f"refs/heads/{ref}", check=False)
         if checked.returncode != 0:
@@ -84,6 +79,16 @@ def evaluate(root: Path, event: dict[str, Any], main_ref: str = "main") -> dict[
             return result
 
     try:
+        head_refspec = (
+            f"+refs/pull/{number}/head:refs/remotes/freshness/head"
+            if head_repo and base_repo and head_repo != base_repo
+            else f"+refs/heads/{head_ref}:refs/remotes/freshness/head"
+        )
+        result["head_source_ref"] = (
+            f"refs/pull/{number}/head"
+            if head_repo and base_repo and head_repo != base_repo
+            else f"refs/heads/{head_ref}"
+        )
         _git(
             root,
             "fetch",
@@ -91,7 +96,7 @@ def evaluate(root: Path, event: dict[str, Any], main_ref: str = "main") -> dict[
             "origin",
             f"+refs/heads/{main_ref}:refs/remotes/freshness/main",
             f"+refs/heads/{base_ref}:refs/remotes/freshness/base",
-            f"+refs/heads/{head_ref}:refs/remotes/freshness/head",
+            head_refspec,
         )
         main_sha = _git(root, "rev-parse", "refs/remotes/freshness/main").stdout.strip()
         base_sha = _git(root, "rev-parse", "refs/remotes/freshness/base").stdout.strip()
