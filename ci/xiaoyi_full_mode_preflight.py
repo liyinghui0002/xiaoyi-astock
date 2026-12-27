@@ -40,6 +40,11 @@ REQUIRED_MARKERS = {
         "python ci/xiaoyi_full_mode_preflight.py",
         "逐个读取Job steps",
         "RUNTIME_DATA_PUBLIC_TEXT_BOUNDARY_001",
+        "RULE_TO_CALLSITE_CLOSURE_001",
+        "HISTORICAL_CAPABILITY_FALSE_NEGATIVE_001",
+        "ROUTE_NOT_AVAILABLE_IN_CURRENT_TOOLSET",
+        "HISTORICAL_ROUTE_NOT_RECONSTRUCTED",
+        "TARGET_CAPABILITY_UNAVAILABLE",
     ),
 }
 
