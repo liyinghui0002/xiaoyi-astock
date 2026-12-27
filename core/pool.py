@@ -50,14 +50,14 @@ def _output_ref(record: dict[str, Any], requested_unit_id: str | None = None) ->
     if not isinstance(unit_id, str) or not unit_id or unit_id == "u08_position_t":
         return None
     raw = json.dumps(record, ensure_ascii=False, sort_keys=True, separators=(",", ":"), default=str)
-    payload_hash = hashlib.sha256(raw.encode("utf-8")).hexdigest()
+    output_digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()
     return {
         "unit_id": unit_id,
         "run_id": record.get("run_id"),
         "published_at": record.get("published_at"),
         "data_date": record.get("data_date"),
         "rule_version": record.get("rule_version"),
-        "output_sha256": payload_hash,
+        "output_sha256": output_digest,
     }
 
 
