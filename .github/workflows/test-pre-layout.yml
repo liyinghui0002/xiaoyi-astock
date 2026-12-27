@@ -95,6 +95,10 @@ on:
       - "tests/test_governance_manifest.py"
       - "tests/test_governance_summary.py"
       - "registry.py"
+      - "units/**"
+      - "docs/unit_blueprints/**"
+      - "README.md"
+      - "docs/self_learning/2026-12-28-unit-registry-sync.md"
       - "AGENTS.md"
       - "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md"
       - "docs/self_learning/2026-12-27-output-lineage-u29-pit-and-public-ai-text-boundary.md"
@@ -159,8 +163,9 @@ jobs:
         run: python scripts/stage_unit_replay_evidence.py
       - name: Run isolated unit and replay tests
         run: python -m unittest discover -s tests -v
+      # Read-only CI consistency check: validates registry/documentation alignment only.
+      # It does not gate or alter production unit execution, scheduling, notifications, or trading.
       - name: Audit read-only unit and schedule manifest
-        continue-on-error: true
         run: python ci/governance_manifest.py --check --output "$RUNNER_TEMP/xiaoyi-unit-manifest.json"
       - name: Summarize manifest observation
         if: always()
