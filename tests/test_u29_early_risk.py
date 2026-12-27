@@ -103,6 +103,19 @@ class U29EarlyRiskTests(unittest.TestCase):
         self.assertTrue(all(item["system_discovered_at"] == "UNKNOWN" for item in result["events"]))
         self.assertTrue(all(item["system_consumed_at"] == "UNKNOWN" for item in result["events"]))
 
+        accepted = next(
+            item for item in dataset["events"]
+            if item["case_id"] == "300125:2025-11-18:reorganization-accepted"
+        )
+        self.assertEqual(accepted["event_date"], "2025-11-18")
+        self.assertEqual(accepted["source_publication_date"], "2025-11-19")
+        self.assertEqual(
+            accepted["source_url"],
+            "https://disc.static.szse.cn/download/disc/disk03/finalpage/2025-11-19/e83e4774-7514-4137-977c-be09624f7446.PDF",
+        )
+        self.assertEqual(accepted["company_received_at"], "UNKNOWN")
+        self.assertEqual(accepted["first_public_at"], "UNKNOWN")
+
     def test_malformed_items_are_ignored_without_fabricating_symbols(self):
         records = {
             "u13_fund_flow": {"payload": {"signals": [
