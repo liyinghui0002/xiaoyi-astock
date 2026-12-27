@@ -28,11 +28,13 @@ REQUIRED_MARKERS = {
         "CROSS_SYSTEM_LOG_RECONCILIATION_001",
         "RUN_PR_EVIDENCE_RECONCILIATION_001",
         "python ci/xiaoyi_full_mode_preflight.py",
+        "RUNTIME_DATA_PUBLIC_TEXT_BOUNDARY_001",
     ),
     "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md": (
         "XIAOYI_FULL_MODE_PREFLIGHT_001",
         "python ci/xiaoyi_full_mode_preflight.py",
         "逐个读取Job steps",
+        "RUNTIME_DATA_PUBLIC_TEXT_BOUNDARY_001",
     ),
 }
 
