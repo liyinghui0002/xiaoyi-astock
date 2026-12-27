@@ -193,32 +193,17 @@ def audit_consistency(
             ", ".join(f"U{number:02d}" for number in duplicate_progress_numbers),
         )
 
-    summaries = re.findall(
-        r"^##\s*三、(\d+)个实现单元（U01[–-]U(\d+)）状态与逻辑责任域映射表\s*$",
+    summary_headings = re.findall(
+        r"^##\\s*三、实现单元状态与逻辑责任域映射表（数量以 `registry.py:UNITS` 为准）\\s*$",
         progress_text,
         re.MULTILINE,
     )
-    if len(summaries) != 1:
+    if len(summary_headings) != 1:
         add(
             "PROGRESS_UNIT_SUMMARY_MISSING_OR_DUPLICATE",
             "error",
-            f"expected exactly one current unit summary heading; found {len(summaries)}",
+            f"expected exactly one registry-derived unit summary heading; found {len(summary_headings)}",
         )
-    else:
-        documented_count, documented_last = map(int, summaries[0])
-        registry_numbers = [
-            int(match.group(1))
-            for uid in registry_ids
-            if (match := re.match(r"u(\d+)_", uid))
-        ]
-        actual_last_number = max(registry_numbers, default=0)
-        if documented_count != len(registry_ids) or documented_last != actual_last_number:
-            add(
-                "PROGRESS_UNIT_SUMMARY_COUNT_MISMATCH",
-                "error",
-                f"progress={documented_count}/U{documented_last:02d}; "
-                f"registry={len(registry_ids)}/U{actual_last_number:02d}",
-            )
     planned_by_number = {}
     for planned_id in planned_ids or set():
         match = re.match(r"u(\d+)_", planned_id)
