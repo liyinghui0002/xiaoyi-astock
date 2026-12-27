@@ -204,3 +204,12 @@ main的 `.github/workflows/scheduled-run.yml` 与 `ci/schedule_registry.py` 当�
 - 最新PR #169 HEAD `a2f1a573c16733ed46c36aeea41d3c9c6e49386b`；Run `52042854296` / Job `160915420538` SUCCESS，501 tests / OK，manifest 28 units / 0 errors / 19 warnings。
 - PR相对当前main `5e7c518b9464ca661b50f5e9b52fa166c8d74299` ahead 15 / behind 1；Open/未合并，mergeable=true。
 - 这是精确HEAD CI/沙箱验证，不是PR合并、生产部署、runtime-data刷新或自然schedule验收。
+
+
+## 12. 2026-12-27 10:28 +08｜当前main推进后的状态校准
+
+- 当前main已从旧审计基线推进至 `2084dea604903b8ec1bf09db2d1454802ff68d28`。
+- #166公告监测与#167组级幂等已合并；#173把U01/U02/U04 pending fallback刷新到当前main并合并，精确HEAD 524 tests / OK。#164/#171旧分支已关闭未合并，不再重复开发。
+- 原PR #169的文档候选相对新main diverged 18 ahead / 4 behind，故本PR分支从当前main重新创建并选择性转移分析/学习内容，避免旧父线整体合并。
+- 本PR另新增 `XIAOYI_FULL_MODE_PREFLIGHT_001` 本地CLI及自动化测试，并接入现有只读CI workflow。CLI只验证本地治理入口，不查询GitHub、不读取runtime-data、不证明生产自然运行。
+- 当前本PR仍是候选；最终HEAD需执行CLI、全量单测并回读Job日志，未合并前不宣称main已接入。
