@@ -800,3 +800,11 @@
 - **纠正**：禁止把私有通知Secret复制到公开Runner。真实通道烟测必须在原私有仓具备Secret的可信执行环境中进行；若该环境无Runner额度/不可分配，则状态为`BLOCKED_ENVIRONMENT`，不能用公开Runner的`channels=none`推断通道不可用，也不能标记真实送达。
 - **安全边界**：本Run没有外发通知；不读取/输出Secret值；不改生产Secret、权限、通知开关或调度。
 - **状态**：BLOCKED_ENVIRONMENT / NO_PROVIDER_REQUEST / NO_DEVICE_DELIVERY_VERIFICATION。历史PushPlus/SMTP accepted回执仍是历史服务端回执，不等于本轮真实送达。
+
+### E-159 补充回执｜历史邮件触发路线复测成功（2026-12-28）
+
+- 纠偏：E-159记录的公开Runner无Secret仍然是已确认事实；它只解释该公开Runner为什么没有发出请求。后续排查发现当前主仓直连PushPlus API的失败（Run 52153037394，PUSHPLUS_TOKEN_NOT_CONFIGURED_IN_XIAOYI_REPO）同样属于主仓凭据作用域缺失，不是PushPlus服务商拒绝，也不能否定历史邮件触发路线。
+- 历史路径恢复：从Gmail历史已发送记录恢复此前成功的Gmail→PushPlus邮件触发→微信路线，复用原收件目标发送单条无敏感信息测试邮件；Gmail已发送记录回读成功，未发现退信。
+- 终端回执：用户确认于2026-12-28 04:50:55在微信收到标题“A股系统微信推送通道复测”的消息。因此历史邮件触发路线本次达到DEVICE_DELIVERY_CONFIRMED。
+- 防复发：新增NOTIFICATION_ROUTE_LAYER_DIAGNOSIS_001，分别诊断邮件触发与HTTP API、区分仓库/Runner凭据作用域，并将调用尝试、邮件Sent、服务商accepted、设备实际收到分层记录。不得把单一路线缺Secret误判为全局通道不可用。
+- 边界：本次只验证历史邮件触发路线的一次端到端送达；没有验证U27 worker使用该路线，没有启用U27双重opt-in，没有改Secret、收件人、workflow/cron、Runner权限或生产调度。U27仍default-off，生产定时推送仍待独立接线和授权验收。
