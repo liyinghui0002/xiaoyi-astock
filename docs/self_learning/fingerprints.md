@@ -1,8 +1,8 @@
 # 错误指纹字典与复发治理
 
-> 规则状态：main已纳入指纹字典、machine-readable map与CI完整性校验；本候选分支machine-readable map有54 entries / 54 unique IDs，覆盖当前ERRORS中54个唯一E编号、72个E标题块。该候选分支基于main `9ad73afef4bf9ee7986c77a8283b34188ada2205`；合并后仍需刷新source_head_sha与Blob绑定。复发次数、观察数与测试名仍按证据留空或标pending。此文件定义错误分类与回归要求；它本身不是自动采集器或运行时业务门禁。
+> 规则状态：main已纳入指纹字典、machine-readable map与CI完整性校验；当前main含54 entries / 54 unique IDs / 72个E标题块，PR #233候选新增E-162后将扩展为55/55/73。候选分支基于main `b9acf2e0a81e4bff500f0f90ae56dc6bcc1d640d`；合并后仍需刷新source_ref/source_head_sha与Blob绑定。此文件定义错误分类与回归要求；它本身不是自动采集器或运行时业务门禁。
 > 适用范围：xiaoyi-astock 的 ERRORS.md、自学习复盘、云仓 outcomes ledger 和周报候选。
-> 当前主线快照：xiaoyi-astock/main `f14d331c2bf283a0eb2f797c0a38065ec9cd85b9`；ERRORS.md Blob `197728e761e90ee64683f406d04cca62328b8e15`；machine-readable map Blob `a568b4863caa53d1128fb4208cf9250f9834d771`。map元数据source_head_sha仍为旧值，errors_blob_sha与当前ERRORS Blob一致；map as_of沿用原记录，不伪装成本轮刷新。
+> 当前主线快照（PR #233候选更新前）：xiaoyi-astock/main `b9acf2e0a81e4bff500f0f90ae56dc6bcc1d640d`；ERRORS.md Blob `0603f05aa79bb86d2acd2fe41939c08b560a36d2`；machine-readable map Blob `39621f016af63e16214a6c6592b0f6eff81d22f7`。候选分支将新增E-162并刷新ERRORS Blob/map绑定。
 
 ## 1. 计数口径纠偏
 
