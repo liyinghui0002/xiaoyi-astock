@@ -12,7 +12,7 @@ import sys
 
 
 ROOT = Path(__file__).resolve().parents[1]
-ID_PATTERN = re.compile(r"^#{2,4}\s+(E-\d+)\b", re.MULTILINE)
+ID_PATTERN = re.compile(r"^#{2,4}\s+(E-\d+)(?=\D|$)", re.MULTILINE)
 FINGERPRINT_PATTERN = re.compile(r"^\|\s*`([a-z][a-z0-9_]{2,79})`\s*\|", re.MULTILINE)
 SHA_PATTERN = re.compile(r"^[0-9a-f]{40}$")
 ROOT_CAUSE_STATES = {"confirmed", "probable", "unknown"}
