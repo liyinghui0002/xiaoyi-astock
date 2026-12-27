@@ -1401,3 +1401,16 @@
 - **详细文档**：`docs/self_learning/2026-12-27-cloud-log-review-and-self-learning-iteration.md`。
 - **任务下发**：云仓看板（ai-cloud-workstation Issues）4 张卡，见该仓库 Issues。
 - 本轮只读分析：未改代码、workflow、cron、Secret、策略阈值、通知与交易行为。
+
+
+---
+
+## 2026-12-27 10:25 +08｜最新main与全模式调用入口治理（候选PR分支）
+
+- 当前main：`2084dea604903b8ec1bf09db2d1454802ff68d28`。
+- PR #166已合入（`e4c4386d`），PR #167已合入（`af884cea`）；PR #173已合入（`2084dea6`），U01/U02/U04在同日证据缺失时保留独立watchlist为pending/unverified，不评分、不晋升、不发布为已验证推荐，U08排除。
+- PR #173精确HEAD `c82d2de2` Run `52043867541` / Job `160918715465` SUCCESS，524 tests / OK，manifest 28/0/19。此为CI/沙箱，不是生产自然运行。
+- 旧PR #171、#164已关闭未合并，标记被#173替代。PR #169文档候选旧线diverged 18 ahead / 4 behind，不再作为当前main状态依据。
+- 新增治理规则候选：`RUN_PR_EVIDENCE_RECONCILIATION_001`、`XIAOYI_FULL_MODE_PREFLIGHT_001`。候选分支增加`ci/xiaoyi_full_mode_preflight.py`、对应单测，并更新AGENTS/启动自检/跨系统学习档案；下一步接入只读CI调用。尚未合并，不得称main已生效。
+- runtime-data本轮未重新读取；生产自然运行、周末global_collect业务回执继续UNKNOWN。未修改生产cron、Secret、Runner权限、策略阈值、真实通知、U08私有数据或交易行为。
+
