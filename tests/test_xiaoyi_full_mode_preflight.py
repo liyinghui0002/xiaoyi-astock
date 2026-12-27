@@ -18,6 +18,27 @@ class XiaoyiFullModePreflightTests(unittest.TestCase):
             content = path.read_text(encoding="utf-8")
             path.write_text(content + "\n".join(markers), encoding="utf-8")
 
+    def test_fails_when_repository_freshness_rule_is_missing(self):
+        for relative in ("AGENTS.md", "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md"):
+            with self.subTest(relative=relative):
+                with tempfile.TemporaryDirectory() as tmp:
+                    root = Path(tmp)
+                    self._write_fixture(root)
+                    path = root / relative
+                    path.write_text(path.read_text(encoding="utf-8").replace("REPOSITORY_FRESHNESS_AND_STALE_BASE_001", ""), encoding="utf-8")
+                    result = preflight.evaluate(root)
+                self.assertEqual(result["status"], "fail")
+                self.assertTrue(any(item["marker"] == "REPOSITORY_FRESHNESS_AND_STALE_BASE_001" and item["file"] == relative for item in result["missing_rule_markers"]))
+
+    def test_fails_when_repository_freshness_implementation_file_is_missing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write_fixture(root)
+            (root / "ci/repository_freshness.py").unlink()
+            result = preflight.evaluate(root)
+        self.assertEqual(result["status"], "fail")
+        self.assertIn("ci/repository_freshness.py", result["missing_files"])
+
     def test_passes_when_required_rules_and_files_are_present(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

@@ -1,0 +1,24 @@
+name: Pull request branch freshness
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  branch-freshness:
+    name: Compare PR base and head with current main
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify target base and PR head ancestry
+        run: python ci/repository_freshness.py --root . --event-path "$GITHUB_EVENT_PATH"
