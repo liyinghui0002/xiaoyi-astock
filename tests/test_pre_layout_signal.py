@@ -334,7 +334,7 @@ class PreLayoutSignalTests(unittest.TestCase):
         self.assertIn("U29_watch(data_date=2026-12-22,freshness=same_day)",
                       item["evidence"]["catalyst"])
         self.assertIn("u29_early_risk", item["source_ids"])
-        self.assertEqual(result["coverage"]["u29_context_matched_items"], 3)
+        self.assertEqual(result["coverage"]["u29_context_matched_items"], 2)
         self.assertEqual(result["coverage"]["candidate_box_count"], 1)
         self.assertEqual(result["coverage"]["recommend_box_count"], 1)
 
