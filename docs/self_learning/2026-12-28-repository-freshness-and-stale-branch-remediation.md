@@ -1,7 +1,7 @@
 # REPOSITORY_FRESHNESS_AND_STALE_BASE_001｜主干新鲜度与陈旧分支防复发
 
 日期：2026-12-28
-状态：候选实现；待最终PR HEAD CI及合并后回读。
+状态：候选实现；首轮CI通过，补入E-160/指纹映射后最终PR HEAD CI待重跑；尚未合并。
 
 ## 复发问题与根因
 
@@ -41,3 +41,11 @@
 - 负向：stacked PR的父分支落后main时失败。
 - 负向：PR事件缺字段时失败关闭。
 - 最终PR HEAD须有专用workflow Run/Job成功、日志回读及文件SHA回读；合并后从main回读规则、脚本、workflow、测试和PROGRESS。
+
+
+## 错误档案与初始验证补充
+
+- ERRORS新增E-160，主指纹stale_evidence_sha_mismatch，关联superseded_pr_duplication/stale_input_unlabeled；fingerprint map已同步到53个唯一E ID、67个标题块，ERRORS Blob SHA已绑定。
+- 首轮代码/规则HEAD freshness Run 52177349169 / Job 161346428451 SUCCESS；main/base/head祖先关系通过。首轮全量测试Run 52177349122 / Job 161346428427 SUCCESS，607 tests / OK，manifest 29/0/1，artifact 18003590352。
+- 因首轮测试后追加E-160和map，首轮CI仅作为历史证据；最终HEAD必须重跑fingerprint-map CI与全量测试后才可标记候选验证完成。
+- GitHub branch-protection API读取403，required-check是否硬性保护merge按钮未知；不得宣称硬拦截已启用。
