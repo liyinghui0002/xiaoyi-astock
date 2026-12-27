@@ -76,8 +76,15 @@ class U29LifecycleSchemaTests(unittest.TestCase):
         normalized = validate_lifecycle_event(event(event_date="UNKNOWN"))
         self.assertEqual(normalized["event_date"], "UNKNOWN")
 
-    def test_event_cannot_postdate_its_first_publication(self):
-        with self.assertRaisesRegex(ValueError, "event_date_after_first_public_at"):
+    def test_effective_event_date_may_follow_publication_date(self):
+        normalized = validate_lifecycle_event(event(
+            event_date="2026-08-08", effective_date="2026-08-08"
+        ))
+        self.assertEqual(normalized["event_date"], "2026-08-08")
+        self.assertEqual(normalized["first_public_at"], "2026-08-06T16:00:00+08:00")
+
+    def test_effective_date_cannot_precede_event_date(self):
+        with self.assertRaisesRegex(ValueError, "effective_date_before_event_date"):
             validate_lifecycle_event(event(event_date="2026-08-08"))
 
     def test_first_publication_cannot_postdate_collection(self):
