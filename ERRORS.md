@@ -828,4 +828,4 @@
 - **根因**：仅有PR opened/synchronize/reopened/edited触发器，不能覆盖base main更新导致的陈旧状态；旧PR可能保留历史成功检查结果。
 - **补强**：同一pr-branch-freshness workflow增加push main触发，通过只读GitHub API枚举全部开放PR并逐项检查；发现陈旧项写入Actions summary，但库存审计本身exit 0，不阻断main或业务运行。对应PR自身检查仍在PR事件时失败；不自动rebase/merge/push/删除。
 - **回归**：tests/test_repository_freshness.py::RepositoryFreshnessTests.test_mainline_audit_reports_stale_prs_without_blocking_main；preflight新增mainline inventory调用口缺失负向测试。
-- **状态**：第二层候选位于PR #216，精确HEAD CI待验证。
+- **状态**：第二层候选位于PR #217，候选HEAD 281c8307001c4f3fe66d12c73c5a7471961b4c75；Run 52178619086 / Job 161350475075 SUCCESS，开放PR库存25个、23个陈旧、2个新鲜；Run 52178619030 / Job 161350474856 SUCCESS，609 tests / OK；Run 52178619027 / Job 161350474898 SUCCESS，53 E IDs / 68 heading blocks。PR #217尚未合并。
