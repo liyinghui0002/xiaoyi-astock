@@ -1504,3 +1504,13 @@ PR #130最终文档HEAD `32386efaa82ef5869b7431587a4f66f26d6ef896`，代码HEAD 
 - 云仓PR #161承载GPT全局CROSS_SYSTEM_LOG_RECONCILIATION_001，PR #162同步任务板/认领账本；两者均Open未合并，且与本仓同号PR #161不可混淆。
 - 本次审计聊天侧仅取得可访问历史摘要/上下文，不具备完整GPT聊天原文导出证据；Library与GitHub数据分别核验。
 - 本节优先于本文件前面2026-12-27较早状态快照；历史内容保留为历史证据，不代表当前PR/HEAD状态。
+
+
+## 二十三、调度覆盖只读审计（SCHEDULE_COVERAGE_AUDIT_001，2026-12-27）
+
+- **定位**：中央调控的只读观测层，回答“某日哪些组应跑、实际有没有持久化回执、是否重复或异常”；不是中央门禁，不阻断任何单元。
+- **预期口径**：从 `ci/schedule_registry.py` 与 `core/calendar.py` 派生。交易日预期 premarket/auction/intraday/daily/prelayout/close/afterhours（周五加 weekly，1 日加 monthly）；休市日仅 global_collect；日历未知标 `certainty=unknown`，不得当作休市。
+- **判定**：`ok`=直接终态成功/partial/skipped 或被 watchdog catchup 覆盖；`incomplete`=只有 failed/error/not_implemented；`missing`=无回执；`duplicates`=同组同日直接终态成功>1，或直接成功+watchdog catchup；`unexpected`=非预期分组出现；`schedule_missed` 仅为报告标签。
+- **输入输出**：只读 `runtime-data` 的 `data/logs/ci_*.json`，不调用 GitHub API、不写 runtime-data；CLI `python3 ci/schedule_coverage_audit.py --logs-dir ...`，输出 JSON/Markdown。
+- **运行**：`.github/workflows/schedule-coverage-audit.yml` 在 main push 精确路径触发，上传只读 artifact；回归 `tests/test_schedule_coverage_audit.py`。
+- **边界**：只证明持久化回执有无，不单独证明平台触发；无回执需结合 Actions Run 复核。未改 Cron、Secret、Runner 权限、真实通知、策略阈值或 U08 私有数据。
