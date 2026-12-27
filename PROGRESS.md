@@ -1,3 +1,9 @@
+## 2026-12-28｜PR #201/#202安全合同修复并按沙箱规则合并
+
+- **PR #202 afterhours U13 optional contract**：已合并main，merge `da58429a2feaf8b8c529c7478ed1f74e6eada6e5`；最终HEAD `5886547f56e2b7804094c24a0de37bcd4014d5de`三项CI全绿：594 tests / OK，receipt-lineage 9 tests + fingerprint 6 tests，derived STATUS 5 tests。Review所要求的“缺失U13 receipt仍不阻断”测试已在main的`tests/test_afterhours_completion_quality.py`与`tests/test_afterhours_liveness.py`存在；未重复造测试。
+- **PR #201 public output lineage persistence**：已合并main，merge `e9607d4deee4223c017f5a38eabe065748a99a7f`；最终HEAD `94ee08870f7b38642c80716c55caa0edd7040253`两条CI全绿：595 tests / OK，receipt-lineage专用9+6测试通过。新增SQLite持久化断言，验证公开单元`consumed_output_refs`写入`runs.detail`与`events.evidence_snapshot`；U08在返回receipt、runs.detail和runlog evidence_snapshot三处均不包含该字段。
+- **合并原则**：以上均在精确HEAD沙箱CI全绿、behind=0、可合并且无阻断Review后合并；没有等待真实生产数据，不涉及生产Cron/Secret/通知启用或策略变更。
+
 ## 2026-12-28｜沙箱通过即合并与非交易日不自锁（已合并生效）
 
 - **规则ID**：`SANDBOX_PASS_MERGE_WITHOUT_PROD_DATA_001`。已进入业务仓main（PR #204 merge commit `bd86129c2dda44414317717eca94215cb9f3cb33`），并接入`AGENTS.md`、全模式启动自检、preflight两处required marker、缺失即失败测试、workflow路径过滤与路径契约测试。中央云仓同步USER_GLOBAL_RULES、AI_SELF_GOVERNANCE、GPT_START_HERE S7.21、AI_WORK_METHOD第34节和学习索引。
@@ -5,10 +11,9 @@
 - **合并规则**：代码/文档/测试PR最终精确HEAD必需CI全绿、behind=0、GitHub可合并且无未解决阻断Review时直接合并；不等待真实生产数据/自然回执。合并不等于生产验收。生产Cron、Runner权限、Secrets、通知启用/收件人、策略阈值和U08仍单独授权。
 - **U27**：PR #208已合并main，merge commit `1c55cb2388e39c3a8f7029593c15396fd647e1db`。最终HEAD `ad4ed810fca8787f41199ab6c3109899e14dc2af`三项CI全绿（unit-tests、derive、notification-safety）；586 tests / OK，新增scheduled workflow contract test。main push后的Schedule coverage audit Run `52148318807`与G2G3 STATUS Run `52148318724`均SUCCESS。U27真实外发仍default-off，未配置Secret/变量，未发真实邮件/微信。
 - **U29**：PR #203已合并main，merge commit `3b1bff9f2cfc1adc805a3ba0d62815a76df52753`；最终HEAD `6629c57dec14984b0597f32c5902412b8ed48642` Run `52149077428` / Job `161255504821` SUCCESS，587 tests / OK，manifest 29/0/1。移除重复的数据集契约测试，改为扩展既有主测试验证`collected_at=UNKNOWN`。
-- **认领账本修复候选**：中央云仓PR #177 source HEAD `ae6fa4999be32089acbfc057b4e66b01a36f5017`，behind=0；公共只读Runner PR #90精确SHA Runs `52149186233` / `52149193516` SUCCESS，Governance 129/129、Cloud Vault 95/95、Node22 syntax PASS；原始append-only ledger Blob `390200bf9445976accfdc36c82d6d7d17c826066`未改。PR #177仍Draft/Open，main尚未修复。
 - **U15周末自然运行**：Run `52052363091`（2026-12-27 schedule）/ Job `160946183639` SUCCESS；组`global_collect`完成并回传runtime-data，单元`u15_global_review`状态`partial`，不是失败。来源：Fed press 8、Fed monetary 8、ECB press 8；ECB operations empty；EIA两源FetchError。日志显示`offhours_context_saved=2`、`offhours_context_published=0`；周日休市时保存2份闭市上下文，下一A股交易日盘前才消费。runtime-data latest Run ID `u15_global_review-20261227114448-4a4781`，事件日志9条。下一个A股交易日盘前组尚未自然触发/回读，状态`WAITING_FOR_NEXT_SESSION`，不阻断系统和其他单元。
-- **仍未完成**：GitHub Repository Description仍显示27，历史写入路径仍为`HISTORICAL_ROUTE_NOT_RECONSTRUCTED`；PR #202当前HEAD `174fd02735e563883b475721d4560c2e9f3042e7`相对main `17fecc5ee60e0a52cb78702ee9bb74a79ecd3c4d`落后5 commits，旧HEAD 583 tests通过但需刷新后重跑。无U13 receipt负向测试并不缺失：main已有`tests/test_afterhours_completion_quality.py::test_missing_u13_receipt_does_not_block_delivered_outputs`（178–187行），且afterhours将U13定义为optional enrichment，不得恢复为必需输入。认领账本PR #177、ERRORS历史缺项及U15下一交易日消费回执继续独立跟进。
-- **主线快照**：PR #204合并后main HEAD曾为`bd86129c2dda44414317717eca94215cb9f3cb33`；本次回读的当前main HEAD为`17fecc5ee60e0a52cb78702ee9bb74a79ecd3c4d`。
+- **仍未完成**：GitHub Repository Description仍显示27，历史写入路径仍为`HISTORICAL_ROUTE_NOT_RECONSTRUCTED`；PR #201/#202已按规则合并；认领账本重复ID、ERRORS历史缺项及U15下一交易日消费回执继续独立跟进。
+- **主线快照**：本次规则合并后main HEAD为`bd86129c2dda44414317717eca94215cb9f3cb33`；本段随后写回main作为状态同步提交。
 
 
 ## 历史检查点｜2026-12-28统一故障、陈旧状态与PR基线对账（已被上方最终回执取代）
