@@ -147,3 +147,11 @@
 - 本轮直接读取指定Run的Job steps/原始日志、相关PR文件/patch、Issue #170和main...head compare；未重新分页全部195条Actions Run，未重新读取runtime-data新快照，未核实所有其他窗口/Agent heartbeat。
 - 因此本轮结论是重点Run/PR复核，不是全量Actions审计；runtime-data生产自然运行状态继续UNKNOWN。
 - 新增防复发规则必须在每轮任务由助手主动执行；本仓文档和记忆不是平台自动hook，未证明自动加载。
+
+
+## 10. PR #169当前精确HEAD CI回执（2026-12-27 10:11 +08）
+
+- 当前PR #169 HEAD：`8b4cfab95460061fa15e82e2cf85c3e4664fc245`；Run `52042623967` / Job `160914666525` SUCCESS。
+- 原始Job日志：`Ran 501 tests in 1.332s`，`OK`；manifest `units=28 errors=0 warnings=19`。这是该精确HEAD的完整仓库CI/沙箱证据，不是生产自然运行证明。
+- PR #169仍Open/未合并；相对当前main `5e7c518b9464ca661b50f5e9b52fa166c8d74299` ahead 12 / behind 1，mergeable=true。文档分支尚未同步main；合入前仍需Owner Review和基线刷新。
+- 本次CI通过不替代runtime-data新快照、自然schedule、周末global_collect业务回执或真实生产验证。
