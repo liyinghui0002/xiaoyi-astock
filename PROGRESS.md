@@ -10,7 +10,7 @@
 
 ---
 
-## 2026-12-28｜REPOSITORY_FRESHNESS_AND_STALE_BASE_001（防止旧主干/旧分支污染当前判断）
+## 历史快照｜REPOSITORY_FRESHNESS_AND_STALE_BASE_001初始审计（基线789eb36；当前状态见顶部第二层补强）
 
 - **本轮实查基线**：xiaoyi-astock main HEAD 789eb36c76825ef16285969f04f6bb41a33e6122（2026-12-27T21:38:21Z）。
 - **已证实的陈旧状态**：旧U26蓝图分支87 ahead/843 behind；U26 AI比较分支123/843；U26共享采集分支115/843；U14 Baostock 17/90；U14 Qlib 9/90；旧Watchdog 9/322；PR #211 6/11 diverged。PR #213初始为6/0；PR #214合并后main推进至e9fe3e4963df612eef19f992dcbd9d014ee5353e，PR #213变为6/19，PR #215变为17/19，证明主干推进后必须重新盘点开放PR。以上比较均相对本轮main，不能把旧分支直接视为当前实现。
