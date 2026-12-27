@@ -1,6 +1,7 @@
 import unittest
 
 from units.u29_early_risk import build_observations
+from units.u26_learning import RESEARCH_UNITS
 
 
 class U29EarlyRiskTests(unittest.TestCase):
@@ -37,6 +38,9 @@ class U29EarlyRiskTests(unittest.TestCase):
     def test_missing_sources_produce_empty_observation_boxes(self):
         result = build_observations({})
         self.assertEqual(result, {"watch": [], "pending": []})
+
+    def test_u29_is_registered_as_a_research_source_for_u26(self):
+        self.assertIn("u29_early_risk", RESEARCH_UNITS)
 
     def test_malformed_items_are_ignored_without_fabricating_symbols(self):
         records = {
