@@ -5,7 +5,7 @@ from ci.validate_error_fingerprint_map import git_blob_sha, validate_map
 
 class FingerprintMapValidatorTests(unittest.TestCase):
     def fixture(self):
-        errors = "## E-1 sample one\n\n## E-1 validation supplement\n\n## E-2 sample two\n"
+        errors = "## E-1 sample one\n\n## E-1验证补充\n\n## E-2 sample two\n"
         fingerprints = "| `duplicate_execution` | duplicate run | test |\n| `receipt_semantics` | receipt contract | test |\n"
         entries = [
             {"error_id": "E-1", "fingerprint": "duplicate_execution", "related_fingerprints": [], "root_cause_status": "confirmed", "recurrence_count": None, "observation_count": 2, "regression_test_status": "pending"},
