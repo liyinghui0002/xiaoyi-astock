@@ -1,3 +1,15 @@
+## 2026-12-28｜REPOSITORY_FRESHNESS_AND_STALE_BASE_001（防止旧主干/旧分支污染当前判断）
+
+- **本轮实查基线**：xiaoyi-astock main HEAD 789eb36c76825ef16285969f04f6bb41a33e6122（2026-12-27T21:38:21Z）。
+- **已证实的陈旧状态**：旧U26蓝图分支87 ahead/843 behind；U26 AI比较分支123/843；U26共享采集分支115/843；U14 Baostock 17/90；U14 Qlib 9/90；旧Watchdog 9/322；PR #211 6/11 diverged。PR #213为6/0，当前新鲜。以上比较均相对本轮main，不能把旧分支直接视为当前实现。
+- **根因**：虽已有RUN_PR_EVIDENCE_RECONCILIATION_001要求实时compare，但本地preflight明确不联网；PR workflow无覆盖所有PR的轻量freshness check。规则存在未转成实际远端分支新鲜度回执。
+- **候选整改**：新增只读ci/repository_freshness.py、全PR触发.github/workflows/pr-branch-freshness.yml、正负回归tests/test_repository_freshness.py；检查目标base是否包含main、PR head是否包含目标base。陈旧只影响对应PR集成资格，不阻塞其他工作；不自动rebase/merge/push/删分支。
+- **接线**：本候选同步更新AGENTS、本启动自检、preflight required files/markers及负向测试、学习档案。preflight本身仍是本地文件/规则检查，不谎称联网。
+- **验证状态**：候选分支 governance/repository-state-freshness-20261228；最终HEAD CI待回执。该规则未合并前不宣称main已生效。
+- **历史分支处置**：仅做库存和freshness诊断；不批量删除、不自动合并、不直接刷新可能含独有工作的旧分支。后续按PR父子关系和patch/Blob选择性提取。
+
+---
+
 ## 2026-12-28｜SYSTEM_LIVENESS_NONBLOCKING_001（防止局部问题拖停全系统）
 
 - **旧规核查**：main原有AGENTS已规定“一个局部问题不得阻塞其他独立工作”、硬依赖等待、单任务失败隔离；并已有SANDBOX_PASS_MERGE_WITHOUT_PROD_DATA_001、RULE_TO_CALLSITE_CLOSURE_001、NOTIFICATION_ROUTE_LAYER_DIAGNOSIS_001等相关规则。不是没有规矩，而是本轮助手未按接手入口执行，且preflight只查文档标记存在，不能证明对话执行行为。
