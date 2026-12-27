@@ -217,7 +217,7 @@
 | U26 | u26_learning | 自我学习与案例知识 | ✅ v2基座完成；PR #77已合并（96项追平后CI通过）；正式cases.jsonl跨workflow生产回读待验 | cases.jsonl跨workflow持久化与多状态生命周期候选；正式生产案例恢复仍待验收 |
 | U27 | u27_display | 推荐展示与用户通知 | ✅ v2简报与fresh/stale/unknown分区已合并（PR #105）；PR #67外发outbox仍默认关闭且待补时间窗保护 | 事实日期按fact_date→fact_ref.data_date→payload.data_date解析；已知过期优先标stale；非交易时间静默规则不得被通知worker绕过 |
 | U28 | u28_pre_layout | 低位反复异动与资金预布局观察 | 🧪 独立研究观察（自动入口已启用） | Top80+全市场快照事件队列；独立watch观察箱、candidate中间层、recommend优先复核箱；推荐默认阈值62且非买入信号；本轮新增代码与测试已由PR #37 Actions Run 51193429043验证成功（unit-tests job success）；PR #37已于2026-12-23合并main（squash `bd8abb5f8f6e4a0f39440856b64022f243cc6ba9`）；CI通过，生产真实观察及跨workflow SQLite回读仍待验收；工作日10:25独立cron/watchdog/dispatch已合入main；等待首次生产schedule回执及跨workflow状态回读 |
-| U29 | u29_early_risk | 上市公司异常经营与重大风险早期观察 | 🧪 PR #187 Draft/Open未合并；精确HEAD Run 52071938470，566 tests / OK | 复用U10/U12/U13公开摘要与U14 market_all；输出独立pending/watch并接入U26案例账本；不加中央门禁、不读取U08；财务/债务/诉讼结构化指标与PIT回测待后续迭代 |
+| U29 | u29_early_risk | 上市公司异常经营与重大风险早期观察 | ✅ PR #187已合并main；精确代码/测试HEAD 43d29418，566 tests / OK | 复用U10/U12/U13公开摘要与U14 market_all；独立pending/watch并接入U26案例账本；已加入现有daily group（无新cron/门禁）；财务/债务/诉讼结构化指标与PIT回测待后续迭代 |
 
 ## 四、v2 相比 v1（repo/astock）的关键修复
 
