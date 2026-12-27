@@ -96,10 +96,10 @@ class U29EarlyRiskTests(unittest.TestCase):
         path = Path(__file__).resolve().parents[1] / "data" / "research" / "u29_st_lifecycle_events.json"
         dataset = json.loads(path.read_text(encoding="utf-8"))
         self.assertEqual(dataset["status"], "research_only_not_pit_complete")
-        self.assertEqual(dataset["collected_date"], "2026-12-27")
+        self.assertEqual(dataset["collected_date"], "2026-12-28")
         result = validate_lifecycle_events(dataset["events"])
         self.assertEqual(result["status"], "valid", result["errors"])
-        self.assertEqual(len(result["events"]), 18)
+        self.assertEqual(len(result["events"]), 19)
         self.assertTrue(all(item["system_discovered_at"] == "UNKNOWN" for item in result["events"]))
         self.assertTrue(all(item["system_consumed_at"] == "UNKNOWN" for item in result["events"]))
         accepted = next(
@@ -114,6 +114,22 @@ class U29EarlyRiskTests(unittest.TestCase):
         )
         self.assertEqual(accepted["company_received_at"], "UNKNOWN")
         self.assertEqual(accepted["first_public_at"], "UNKNOWN")
+        reimposed = next(
+            item for item in dataset["events"]
+            if item["case_id"] == "300010:2026-05-06:other-warning-reimposed"
+        )
+        self.assertEqual(reimposed["event_type"], "risk_warning_reimposed")
+        self.assertEqual(reimposed["event_date"], "2026-05-06")
+        self.assertEqual(reimposed["source_publication_date"], "2026-04-30")
+        self.assertEqual(reimposed["warning_scope"], "other")
+        self.assertEqual(reimposed["decision_state"], "reimposed")
+        self.assertEqual(reimposed["effective_date"], "2026-05-06")
+        self.assertEqual(reimposed["system_discovered_at"], "UNKNOWN")
+        self.assertEqual(reimposed["system_consumed_at"], "UNKNOWN")
+        self.assertEqual(
+            reimposed["source_url"],
+            "https://static.cninfo.com.cn/finalpage/2026-04-30/1225269274.PDF",
+        )
         self.assertTrue(all(item["collected_at"] == "UNKNOWN" for item in result["events"]))
 
     def test_malformed_items_are_ignored_without_fabricating_symbols(self):
