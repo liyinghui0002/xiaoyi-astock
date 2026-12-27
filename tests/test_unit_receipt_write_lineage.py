@@ -14,6 +14,8 @@ class _ReceiptProbe(UnitBase):
     uses_facts = ()
 
     def analyze(self, ctx):
+        latest = pool.read_output("u_test_source", mode=self.mode)
+        history = pool.read_output_history("u_test_source", mode=self.mode)
         facts.write_fact(
             "fixture_fact", {"payload": "private-test-only"},
             quality={"status": "ok", "source": "fixture"},
@@ -58,6 +60,14 @@ class UnitReceiptWriteLineageTests(unittest.TestCase):
             self.assertEqual(receipt["events_written"], 4)
             self.assertEqual(receipt["outputs_published"], 1)
             self.assertTrue(receipt["published_to_pool"])
+            self.assertEqual(len(receipt["consumed_output_refs"]), 1)
+            output_ref = receipt["consumed_output_refs"][0]
+            self.assertEqual(output_ref["unit_id"], "u_test_source")
+            self.assertEqual(output_ref["run_id"], "source-run-001")
+            self.assertEqual(output_ref["data_date"], "2026-12-26")
+            self.assertEqual(output_ref["rule_version"], "source-v1")
+            self.assertEqual(len(output_ref["payload_sha256"]), 64)
+            self.assertNotIn("payload", output_ref)
 
 
 if __name__ == "__main__":
