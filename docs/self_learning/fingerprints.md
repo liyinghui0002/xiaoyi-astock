@@ -2,7 +2,7 @@
 
 > 规则状态：main已纳入指纹字典、machine-readable map与CI完整性校验；当前machine-readable map有52 entries / 52 unique IDs，覆盖当前ERRORS中52个唯一E编号。复发次数、观察数与测试名仍按证据留空或标pending。此文件定义错误分类与回归要求；它本身不是自动采集器或运行时业务门禁。
 > 适用范围：xiaoyi-astock 的 ERRORS.md、自学习复盘、云仓 outcomes ledger 和周报候选。
-> 当前主线快照：xiaoyi-astock/main `419be6032bd71fc35ecc8fca183e67fac22248d4`；ERRORS.md Blob `197728e761e90ee64683f406d04cca62328b8e15`；machine-readable map Blob `a568b4863caa53d1128fb4208cf9250f9834d771`。map元数据source_head_sha仍为旧值，errors_blob_sha与当前ERRORS Blob一致；map as_of沿用原记录，不伪装成本轮刷新。
+> 当前主线快照：xiaoyi-astock/main `f14d331c2bf283a0eb2f797c0a38065ec9cd85b9`；ERRORS.md Blob `197728e761e90ee64683f406d04cca62328b8e15`；machine-readable map Blob `a568b4863caa53d1128fb4208cf9250f9834d771`。map元数据source_head_sha仍为旧值，errors_blob_sha与当前ERRORS Blob一致；map as_of沿用原记录，不伪装成本轮刷新。
 
 ## 1. 计数口径纠偏
 
@@ -84,7 +84,7 @@
 
 ## 6. 版本与生效边界
 
-- 基础指纹字典与machine-readable映射由PR #165/#168进入main，E-157由PR #185补入；PR #179的workflow路径过滤修复也已合并。当前main为`2451767c677f73330c8dfa182c0da4b821e6bc16`；map为50 entries / 50 unique E IDs / 63 heading blocks。ERRORS Blob为`eff69d761503f5c1914df7fcccfaef4a77a49dbe`，map Blob为`628c442f0ca47de457b9f05d30ff2b8f4f602995`。历史复发次数、观察数和测试名未能证实的字段仍保持null/pending。
+- 基础指纹字典与machine-readable映射由PR #165/#168进入main，E-157由PR #185补入；PR #179的workflow路径过滤修复也已合并。当时main为`2451767c677f73330c8dfa182c0da4b821e6bc16`；map为50 entries / 50 unique E IDs / 63 heading blocks。ERRORS Blob为`eff69d761503f5c1914df7fcccfaef4a77a49dbe`，map Blob为`628c442f0ca47de457b9f05d30ff2b8f4f602995`。历史复发次数、观察数和测试名未能证实的字段仍保持null/pending。
 - 字典与映射是结构化治理资料；云仓已有显式输入导入器和只读周报CLI（PR #176已合并），但当前尚无实际xiaoyi导入事件、自动跨仓拉取、weekly schedule或自然运行回执，不得声称双仓自动同步或周报自动上线。
 - 不修改任何选股评分、权重、阈值、生产cron、Secret、Runner权限、真实通知或U08私有数据。
 
