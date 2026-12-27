@@ -2,15 +2,15 @@
 
 > 规则状态：main已纳入指纹字典、machine-readable map与CI完整性校验；当前main含54 entries / 54 unique IDs / 72个E标题块，PR #233候选新增E-162后将扩展为55/55/73。候选分支基于main `b9acf2e0a81e4bff500f0f90ae56dc6bcc1d640d`；合并后仍需刷新source_ref/source_head_sha与Blob绑定。此文件定义错误分类与回归要求；它本身不是自动采集器或运行时业务门禁。
 > 适用范围：xiaoyi-astock 的 ERRORS.md、自学习复盘、云仓 outcomes ledger 和周报候选。
-> 当前主线快照（PR #233候选更新前）：xiaoyi-astock/main `b9acf2e0a81e4bff500f0f90ae56dc6bcc1d640d`；ERRORS.md Blob `0603f05aa79bb86d2acd2fe41939c08b560a36d2`；machine-readable map Blob `39621f016af63e16214a6c6592b0f6eff81d22f7`。候选分支将新增E-162并刷新ERRORS Blob/map绑定。
+> 当前主线快照（PR #233候选更新前）：xiaoyi-astock/main `b9acf2e0a81e4bff500f0f90ae56dc6bcc1d640d`；ERRORS.md Blob `0603f05aa79bb86d2acd2fe41939c08b560a36d2`；machine-readable map Blob `39621f016af63e16214a6c6592b0f6eff81d22f7`。候选分支ERRORS.md Blob `a990ed6e3b705e0597a1f75b7d772c0ab5194cfd`；map Blob `4ba5d1d6a5b4fb472bd118bbd075dcfe01190dd0`，source_head_sha指向ERRORS更新提交，Blob绑定匹配。
 
 ## 1. 计数口径纠偏
 
 本轮直接读取当前main的 ERRORS.md，并统计所有级别的E编号标题（`##`与`###`）后，解析得到：
 
-- 标题块：65 个（仅统计校验器定义的二至四级E编号标题）。
-- 不同 E 编号：52 个。
-- 重复出现的编号：E-37(2)、E-38(2)、E-39(2)、E-40(2)、E-45(2)、E-52(2)、E-54(2)、E-55(2)、E-110(2)、E-57(4)、E-114(2)。
+- 标题块：72 个（仅统计校验器定义的二至四级E编号标题）。
+- 不同 E 编号：54 个。
+- 重复出现的编号：E-37(2)、E-38(2)、E-39(2)、E-40(2)、E-45(2)、E-52(2)、E-54(2)、E-55(2)、E-57(4)、E-110(2)、E-114(2)、E-159(2)、E-160(5)。
 - 因此，标题块数、唯一错误事件数和历史补充段落数不能混为一谈。此前“62条”的表述不符合本次回读快照；历史文档中的原始统计保留为历史记录，不覆盖改写。
 
 ## 2. 字段规范
@@ -36,6 +36,7 @@
 | `duplicate_execution` | schedule、watchdog或人工补跑对同一业务键重复执行。 | 同键成功只执行一次；运行中不重复；失败可安全补跑。 |
 | `external_source_unclassified` | 网络/超时/单源不可达被错误升级为整体代码失败。 | 单源失败隔离为partial/isolated；契约或代码错误仍失败。 |
 | `stale_status_doc` | 手写状态表、聊天摘要或旧快照覆盖当前事实。 | 状态生成绑定main/PR/runtime快照及as_of；过期时明确stale。 |
+| `stale_branch_or_document_used_as_current` | 已被替代的旧分支/文档因仍可读取或状态措辞陈旧，被误当成当前实现/进度。 | 逐项核对main Blob/patch、开放PR依赖和调用关系；只有完整迁移且无依赖才隔离；50天无使用才删除。 |
 | `superseded_pr_duplication` | 旧父线或已被新PR替代的实现再次开发/合并。 | 合并前检查目标行为、Blob、父线、测试和superseded关系。 |
 | `stale_input_unlabeled` | 旧日期/旧版本输入被当作当前数据消费。 | 过期事实必须标stale_input并从当前结论隔离。 |
 | `receipt_semantics` | 重复回执、later failure被旧success遮蔽、回执缺少来源绑定。 | success→failure、重复attempt、缺run_id/head_sha/fact_date场景。 |
