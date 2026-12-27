@@ -84,3 +84,12 @@ PR #214合并后，main从789eb36c76825ef16285969f04f6bb41a33e6122推进到e9fe3
 - The first scheduled tick is still pending at snapshot time; do not mark scheduled runtime verified until a schedule-event Run exists.
 - Branch protection GET returned 403; repository rulesets list returned `[]`. Required-check hard enforcement remains unverified.
 - A ChatGPT-wide on-message webhook is unavailable. The practical path is same-turn assistant write/update to canonical GitHub Issue/PR, which then triggers repository event checks. Cloud Issue #180 tracks this. Daily ChatGPT conversation-sync automation could not be created because the plan has 3/3 active task slots and does not support hourly schedules; existing U15/U13/U26 tasks were not disabled.
+
+
+## PR #224 merge、主干再推进与非强推刷新（2026-12-28）
+
+- PR #224 merged as `62b09296b9c37686d314006228c6b121d5d8842a`; workflow_call added to the canonical Xiaoyi freshness workflow. Exact-head tests: 619 / OK, manifest 29/0/1; freshness audit checked 27 PRs, 23 stale / 4 fresh.
+- Post-merge main-push Run `52182208241` / Job `161362091266` SUCCESS; 26 open PRs checked, 26 stale. PR #223 was detected as stale after base advanced; the workflow correctly did not trust its earlier CI.
+- PR #223 branch refreshed without force: merge commit `32189b9ad129c003a3640e24fc6922e995ea5880`, parents old PR HEAD and main `62b092...`, tree based on main plus the four PR doc blobs. `update_ref` with `expected_sha` succeeded; compare is now 6 ahead / 0 behind. New exact-head CI pending.
+- PR #222 is the fresh-base continuation of the U29 work; its three implementation blobs exactly match PR #213. PR #213 remains open/stale (6 ahead / 66 behind); its unique PROGRESS delta is not discarded and requires selective review.
+- Central PR #181 merged, but central PR/push reusable jobs failed before steps (empty/null steps, BlobNotFound); cross-repo runtime remains unverified.
