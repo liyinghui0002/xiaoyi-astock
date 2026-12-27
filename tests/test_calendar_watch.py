@@ -90,8 +90,9 @@ class TestCalendarAnnouncementWatch(unittest.TestCase):
         repo_root = Path(__file__).resolve().parents[1]
         workflow = repo_root / ".github" / "workflows" / "market-calendar-watch.yml"
         text = workflow.read_text(encoding="utf-8")
-        self.assertIn("git add -f data/calendar/announcement_watch.json", text)
-        self.assertNotIn("git add -f data/", text)
+        add_commands = [line.strip() for line in text.splitlines()
+                        if line.strip().startswith("git add -f ")]
+        self.assertEqual(add_commands, ["git add -f data/calendar/announcement_watch.json"])
 
 
 if __name__ == "__main__":
