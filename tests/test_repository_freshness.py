@@ -172,6 +172,7 @@ class RepositoryFreshnessTests(unittest.TestCase):
         self.assertIn("workflow_dispatch:", workflow)
         self.assertIn("workflow_call:", workflow)
         self.assertIn("checker_ref:", workflow)
+        self.assertIn("default: 4e3641b4825796761e6513c4052878a7e1d4f1f8", workflow)
         self.assertIn("fetch --depth 1 origin \"${{ inputs.checker_ref }}\"", workflow)
         self.assertIn("Fetch canonical checker for cross-repository callers", workflow)
         self.assertIn("pull_request:", workflow)
