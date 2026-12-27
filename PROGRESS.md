@@ -1,3 +1,10 @@
+## 2026-12-27｜G2G3 状态单一来源自动化落地（#184，当前状态入口）
+
+- **PR #184 已合并**（squash，main `39ee4408`）：新增只读 workflow `.github/workflows/derive-status.yml`，与 schedule-coverage-audit 同构（workflow_dispatch + pull_request + push paths 触发，**无 cron、不改生产调度**；contents:read；runtime-data 只读 fetch+archive；产出 `derived-status-{run_id}` artifact，rule `G2G3_STATUS_DERIVE_001`）。此后组级运行状态以派生 artifact 为单一来源，PROGRESS/ERRORS 手写状态表逐步改为引用派生结果（E-148/E-152 根治轨道，P1-7 完成）。
+- **双重回执实证**：PR 首跑 Run `52064659498`（绑定精确 HEAD `5017ac3a`）SUCCESS；合并后 main 管道首跑 Run `52064803126`（main `39ee4408`）SUCCESS，`derived-status-52064803126` artifact 已产出（首次完整链路：push main → 自动派生 → artifact 留存）。本地全套 559 tests OK；真实回执冒烟（12-25 全组 8/8 ok、12-26/27 周末 global_collect ok(late)）。
+- **自我学习沉淀**：`docs/self_learning/2026-12-27-credential-context-redaction-blocker.md`（fingerprint 候选 `context_redacted_credential_unavailable`：分段凭证只在完整可见当轮有效，跨轮断点续作须重新获取；降级路径=patch 导出+匿名只读监控）。
+- **边界**：只读观测，不写 runtime-data、不 push、不触发补跑、不改生产 Cron/Secret/Runner 权限/策略阈值/真实通知/U08 私有数据。
+
 ## 2026-12-27｜#7 缺口落地：U08 持仓输入 fail-closed 校验（当前状态入口）
 
 - **PR #183 已合并**：main HEAD `5e2ed306`（squash merge）。PR #7 独有增量在当前 main 干净重放（原 base 为旧 integration 分支，落后 800+ commits 不可整体合并）：`_validate_positions` 显式校验——非数组顶层/缺 symbol/symbol 重复/cost-qty 缺失或非数字/非有限或负数/available 非数字或越出 0..qty → ValueError，不再静默伪装成空持仓；损坏 JSON 报错不吞；文件缺失仍为合法“未提供持仓”→skipped；空数组仍合法；数值规范化 float、symbol 小写、available 缺省为 qty。CI Run `52061059470`（pull_request 事件，精确 HEAD `9b49c55d`）SUCCESS；本地全套 559 tests OK（原 554 + 新 5，tests/test_u08_position_input.py）；治理自检 28 units 0 errors。
