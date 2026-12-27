@@ -1,0 +1,136 @@
+{
+  "schema_version": 1,
+  "repository": "liyinghui0002/xiaoyi-astock",
+  "policy_id": "STALE_BRANCH_QUARANTINE_001",
+  "retention_days": 50,
+  "last_run_at": null,
+  "entries": [
+    {
+      "source_pr": 32,
+      "branch": "gpt/002467-catalyst-fund-flow-case-20261223",
+      "expected_sha": "b982d418f70665e047ca9763255c7a389340ff52",
+      "reviewed_main_sha": "b9acf2e0a81e4bff500f0f90ae56dc6bcc1d640d",
+      "reviewed_at": "2026-12-27T23:22:34Z",
+      "status": "eligible",
+      "proof": {
+        "fully_superseded": true,
+        "unique_content_migrated": true,
+        "dependencies_checked": true,
+        "evidence": [
+          "PR #205 main casebook contains the unique U03/U13/U16/U19 unit-receipt findings, U10/U11 coverage gaps, read-only runtime audit, and AkShare/Eastmoney cross-check from this branch's PROGRESS addition.",
+          "Main casebook corrects the old branch's mixed three-day LHB amount/single-day denominator and 12-15/12-16 daily return labels.",
+          "PR #32 closed as superseded; no open PR head/base dependency references this branch."
+        ]
+      }
+    },
+    {
+      "source_pr": 226,
+      "branch": "docs/github-contents-write-recovery-20261228-r3",
+      "expected_sha": "94728c7a6a594b77274b78a475a7aaa51277107e",
+      "reviewed_main_sha": "b9acf2e0a81e4bff500f0f90ae56dc6bcc1d640d",
+      "reviewed_at": "2026-12-27T23:22:34Z",
+      "status": "eligible",
+      "proof": {
+        "fully_superseded": true,
+        "unique_content_migrated": true,
+        "dependencies_checked": true,
+        "evidence": [
+          "docs/ops-security.md blob is identical on main and this branch.",
+          "The branch's client-channel false-negative lesson is contained in main; main adds the later confirmed Gmail-to-PushPlus-to-WeChat device receipt and worker boundary.",
+          "PR #232 merged the maintained documentation; PR #226 is closed and no open PR head/base dependency references this branch."
+        ]
+      }
+    },
+    {
+      "source_pr": 229,
+      "branch": "docs/current-main-and-contents-write-receipts-20261228-r2",
+      "expected_sha": "1b4085c502d061781a3f4415cd7d46d13a60f923",
+      "reviewed_main_sha": "b9acf2e0a81e4bff500f0f90ae56dc6bcc1d640d",
+      "reviewed_at": "2026-12-27T23:22:34Z",
+      "status": "eligible",
+      "proof": {
+        "fully_superseded": true,
+        "unique_content_migrated": true,
+        "dependencies_checked": true,
+        "evidence": [
+          "ci/repository_freshness.py and tests/test_repository_freshness.py blobs are identical on main and this branch.",
+          "docs/ops-security.md and the client-channel false-negative lesson are identical on main; main contains the E-161 learning and updated progress/error records.",
+          "ERRORS.md/PROGRESS.md/remediation archive contain older snapshots only; main has later PR #231/#232 receipts. The E-161 map entry is present on main with 54 entries/54 unique IDs/72 headings and ERRORS Blob binding matches.",
+          "PR #232 merged the maintained docs; PR #229 is closed and no open PR head/base dependency references this branch."
+        ]
+      }
+    },
+    {
+      "source_pr": 231,
+      "branch": "fix/freshness-base-event-sha-stale-20261228",
+      "expected_sha": "7df530d532b1f353ede93b302cd983e6a4d97008",
+      "reviewed_main_sha": "b9acf2e0a81e4bff500f0f90ae56dc6bcc1d640d",
+      "reviewed_at": "2026-12-27T23:22:34Z",
+      "status": "eligible",
+      "proof": {
+        "fully_superseded": true,
+        "unique_content_migrated": true,
+        "dependencies_checked": true,
+        "evidence": [
+          "PR #231 merged to main as the E-161 fix; its ci/repository_freshness.py and tests/test_repository_freshness.py are ancestors of current main.",
+          "Current main freshness checker includes the live-ref/ancestry logic; this branch is 0 ahead and 13 behind current main.",
+          "No open PR head/base dependency references this merged branch."
+        ]
+      }
+    },
+    {
+      "source_pr": 232,
+      "branch": "docs/current-main-and-contents-write-receipts-20261228-r3",
+      "expected_sha": "a8c126937d5c9d6d832d77f7bbcb84e13725adbf",
+      "reviewed_main_sha": "b9acf2e0a81e4bff500f0f90ae56dc6bcc1d640d",
+      "reviewed_at": "2026-12-27T23:22:34Z",
+      "status": "eligible",
+      "proof": {
+        "fully_superseded": true,
+        "unique_content_migrated": true,
+        "dependencies_checked": true,
+        "evidence": [
+          "PR #232 merged to main as b9acf2e0a81e4bff500f0f90ae56dc6bcc1d640d; the branch head is contained in main.",
+          "All seven PR #232 changed documentation files are present on main and were read back after merge.",
+          "No open PR head/base dependency references this merged branch."
+        ]
+      }
+    },
+    {
+      "source_pr": 233,
+      "branch": "docs/post-pr232-mainline-receipt-20261228-r1",
+      "expected_sha": "635b509584529df089da43e3bd1b3f58a4eb8e92",
+      "reviewed_main_sha": "52ae5d00c6a8e6cfe5bd1a633954330ee98dc716",
+      "reviewed_at": "2026-12-27T23:38:01Z",
+      "status": "eligible",
+      "proof": {
+        "fully_superseded": true,
+        "unique_content_migrated": true,
+        "dependencies_checked": true,
+        "evidence": [
+          "PR #233 merged to main as 0112aff185f58aff392a154d53f2d3d348922210; current main 52ae5d00... contains its exact branch head.",
+          "All four PR #233 changed files (PROGRESS, remediation archive, fingerprint map, fingerprints.md) were updated by PR #234 or later mainline commits.",
+          "Current branch ref SHA matches PR head; protected=false; no open PR head/base dependency references it."
+        ]
+      }
+    },
+    {
+      "source_pr": 234,
+      "branch": "docs/map-mainline-binding-20261228-r1",
+      "expected_sha": "edc84765177ec6d500909134d3766318db3e74dd",
+      "reviewed_main_sha": "52ae5d00c6a8e6cfe5bd1a633954330ee98dc716",
+      "reviewed_at": "2026-12-27T23:38:01Z",
+      "status": "eligible",
+      "proof": {
+        "fully_superseded": true,
+        "unique_content_migrated": true,
+        "dependencies_checked": true,
+        "evidence": [
+          "PR #234 merged to main as 52ae5d00c6a8e6cfe5bd1a633954330ee98dc716; exact branch head is contained in main.",
+          "Main error-fingerprint-map.json now binds source_ref=refs/heads/main and errors_blob_sha exactly to main ERRORS.md Blob.",
+          "Current branch ref SHA matches PR head; protected=false; no open PR head/base dependency references it."
+        ]
+      }
+    }
+  ]
+}

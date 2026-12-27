@@ -1,17 +1,17 @@
 # 错误指纹字典与复发治理
 
-> 规则状态：PR #232/#233已合并main；main包含54 entries / 54 unique IDs / 72 E标题块。当前PR #234候选将machine-readable map的source_ref绑定到`refs/heads/main`，source_head_sha指向包含当前ERRORS Blob的main commit `0112aff185f58aff392a154d53f2d3d348922210`。复发次数、观察数与测试名仍按证据留空或标pending。此文件定义错误分类与回归要求；它本身不是自动采集器或运行时业务门禁。
+> 规则状态：PR #232/#233/#234已合并main；main已有54 entries / 54 unique IDs / 72个E标题块。本治理候选新增E-162后扩展为55/55/73；候选基于main `52ae5d00c6a8e6cfe5bd1a633954330ee98dc716`。map在候选期间绑定候选分支和ERRORS Blob；合并后须用后续提交将source_ref/source_head_sha绑定回main。此文件定义错误分类与回归要求；它本身不是自动采集器或运行时业务门禁。
 > 适用范围：xiaoyi-astock 的 ERRORS.md、自学习复盘、云仓 outcomes ledger 和周报候选。
-> 当前主线快照（PR #234候选）：xiaoyi-astock/main `0112aff185f58aff392a154d53f2d3d348922210`；ERRORS.md Blob `ee6a63a7ff2102bf9f8a6960a0e116ca53d3e2a0`；machine-readable map Blob `5e49ba2ad8da3aa2a669e7092fb4c527e4a18d68`。map元数据source_ref=`refs/heads/main`、source_head_sha=`0112aff185f58aff392a154d53f2d3d348922210`，errors_blob_sha与当前main ERRORS Blob完全一致。
+> 当前主线快照（PR #235候选更新前）：xiaoyi-astock/main 52ae5d00c6a8e6cfe5bd1a633954330ee98dc716；ERRORS.md Blob ee6a63a7ff2102bf9f8a6960a0e116ca53d3e2a0；machine-readable map Blob 5e49ba2ad8da3aa2a669e7092fb4c527e4a18d68。候选分支ERRORS.md Blob 7da742b7435059d5c2237c950883c63f48738a32；map Blob 1cc26a5df06e23af1f774d78c19740a0e1a875bd，source_head_sha将在合并后回绑到包含该ERRORS Blob的提交。
 
 ## 1. 计数口径纠偏
 
 本轮直接读取当前main的 ERRORS.md，并统计所有级别的E编号标题（`##`与`###`）后，解析得到：
 
-- 标题块：72 个（仅统计校验器定义的二至四级E编号标题）。
-- 不同 E 编号：54 个。
+- 标题块：73 个（仅统计校验器定义的二至四级E编号标题）。
+- 不同 E 编号：55 个。
 - 重复出现的编号：E-37(2)、E-38(2)、E-39(2)、E-40(2)、E-45(2)、E-52(2)、E-54(2)、E-55(2)、E-57(4)、E-110(2)、E-114(2)、E-159(2)、E-160(5)。
-- 因此，标题块数、唯一错误事件数和历史补充段落数不能混为一谈。该计数来自PR #232合并后的main快照；PR #233只更新E160/E161状态说明和Blob绑定，不新增错误事件。
+- 因此，标题块数、唯一错误事件数和历史补充段落数不能混为一谈。此前“62条”的表述不符合本次回读快照；历史文档中的原始统计保留为历史记录，不覆盖改写。
 
 ## 2. 字段规范
 
@@ -36,6 +36,7 @@
 | `duplicate_execution` | schedule、watchdog或人工补跑对同一业务键重复执行。 | 同键成功只执行一次；运行中不重复；失败可安全补跑。 |
 | `external_source_unclassified` | 网络/超时/单源不可达被错误升级为整体代码失败。 | 单源失败隔离为partial/isolated；契约或代码错误仍失败。 |
 | `stale_status_doc` | 手写状态表、聊天摘要或旧快照覆盖当前事实。 | 状态生成绑定main/PR/runtime快照及as_of；过期时明确stale。 |
+| `stale_branch_or_document_used_as_current` | 已被替代的旧分支/文档因仍可读取或状态措辞陈旧，被误当成当前实现/进度。 | 逐项核对main Blob/patch、开放PR依赖和调用关系；只有完整迁移且无依赖才隔离；50天无使用才删除。 |
 | `superseded_pr_duplication` | 旧父线或已被新PR替代的实现再次开发/合并。 | 合并前检查目标行为、Blob、父线、测试和superseded关系。 |
 | `stale_input_unlabeled` | 旧日期/旧版本输入被当作当前数据消费。 | 过期事实必须标stale_input并从当前结论隔离。 |
 | `receipt_semantics` | 重复回执、later failure被旧success遮蔽、回执缺少来源绑定。 | success→failure、重复attempt、缺run_id/head_sha/fact_date场景。 |
