@@ -156,8 +156,8 @@
 
 ## SANDBOX_PASS_MERGE_WITHOUT_PROD_DATA_001｜沙箱通过即合并，真实数据不阻断
 
-- 最终精确HEAD沙箱CI通过、PR可合并且无阻断Review时，代码/文档/测试PR直接合并；不得等待真实行情、自然生产回执或手机送达才合并。
-- 合并不等于生产验收；合并后预约自然运行和下一交易日真实数据回执。生产Cron/Secret/权限/通知启用/策略阈值/U08仍单独授权。
+- 最终精确HEAD沙箱CI通过、PR可合并且无阻断Review时，代码/文档/测试PR可标记为merge-ready并进入合并准备；不得等待真实行情、自然生产回执或手机送达才完成代码验收/审查准备。实际合并仍必须满足`EXPLICIT_MERGE_AUTHORIZATION_REQUIRED_001`，不得把merge-ready当成授权。
+- 合并不等于生产验收；合并后预约自然运行和下一交易日真实数据回执。生产Cron/Secret/权限/通知启用/策略阈值/U08仍单独授权。未经用户明确合并授权或预先批准的仓库自动合并策略，不执行合并。
 - 周末无实时数据或来源局部失败记为`NO_NEW_SOURCE_DATA`/`PARTIAL`/`WAITING_FOR_NEXT_SESSION`，系统继续运行；不得伪造数据或全局锁死。U15闭市上下文应持久化并在下一A股交易日盘前消费。
 
 **调用入口：** `AGENTS.md` + 本启动自检 + `ci/xiaoyi_full_mode_preflight.py`必需标记 + 缺失即失败的负向测试。
