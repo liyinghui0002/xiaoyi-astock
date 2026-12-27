@@ -80,12 +80,12 @@ jobs:
         env:
           U27_NOTIFICATIONS_ENABLED: ${{ vars.U27_NOTIFICATIONS_ENABLED }}
           U27_NOTIFICATIONS_APPROVED: ${{ vars.U27_NOTIFICATIONS_APPROVED }}
-          QQ_SMTP_HOST: ${{ secrets.SMTPHOST }}
-          QQ_SMTP_PORT: ${{ secrets.SMTPPORT }}
-          QQ_SMTP_USER: ${{ secrets.SMTPUSER }}
-          QQ_SMTP_PASSWORD: ${{ secrets.SMTPPASS }}
-          QQ_SMTP_TO: ${{ secrets.MAILTO }}
-          PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUSTOKEN }}
+          QQ_SMTP_HOST: ${{ secrets.SMTPHOST || secrets.QQ_SMTP_HOST }}
+          QQ_SMTP_PORT: ${{ secrets.SMTPPORT || secrets.QQ_SMTP_PORT }}
+          QQ_SMTP_USER: ${{ secrets.SMTPUSER || secrets.QQ_SMTP_USER }}
+          QQ_SMTP_PASSWORD: ${{ secrets.SMTPPASS || secrets.QQ_SMTP_PASSWORD }}
+          QQ_SMTP_TO: ${{ secrets.MAILTO || secrets.QQ_SMTP_TO }}
+          PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUSTOKEN || secrets.PUSHPLUS_TOKEN }}
           WECHAT_OFFICIAL_ENABLED: ${{ vars.WECHAT_OFFICIAL_ENABLED }}
           WECHAT_OFFICIAL_APPID: ${{ secrets.WECHAT_OFFICIAL_APPID }}
           WECHAT_OFFICIAL_APPSECRET: ${{ secrets.WECHAT_OFFICIAL_APPSECRET }}
