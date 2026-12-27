@@ -1364,7 +1364,7 @@
 - xiaoyi-astock当前main：24ed8d55eb4daf684818823914f8f654d7fe1cf0；该提交是PR #160合并提交，U14市场广度与分钟历史隔离适配器已进入main。
 - U14可选适配器仍default-off；来源可用时间、分钟数据交易日期及量额单位仍有UNKNOWN/PARTIAL，不能进入PIT_READY或生产评分；生产自然运行未验证。
 - PR #164：HEAD e28441f200305ade6b0c71d183f3d8a2340bea47；Run 52023990659 / Job 160854626754 SUCCESS，504 tests / OK，manifest 28 units / 0 errors / 19 warnings；Open、未合并。U01/U02/U04缺证据时仅保留pending/unverified，不晋升、不发布，U08排除。
-- 本PR #161只维护PROGRESS/ERRORS文档；当前基于main 24ed8d55...，不得将本PR未合并写成main已更新。
+- 本PR #161维护PROGRESS/ERRORS/blueprint与本轮学习档案；当前基于main 24ed8d55...，尚未合并，不得将候选文档写成main已更新。
 - 云仓PR #161是GPT全局规则/自学习入口更新；云仓PR #162是任务板/认领账本同步；均Open未合并，分别与小艺PR #161同号但属于不同仓库，禁止混淆。
 
 ### 本次重复错误与根因总结
