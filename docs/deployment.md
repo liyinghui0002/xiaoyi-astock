@@ -25,7 +25,7 @@ v2 仓库只有代码与文档，**没有任何部署调度层**（无 `.github/
 | 每月 1 日 15:50 | monthly | u25 月度复盘 |
 
 - 交易日/时段事实统一由 `core.clock.market_context()` 提供，底层读取 `core/calendar.py` 的年度日历与临时覆盖；未知日历不伪造开市。周末U15的global_collect只采集外部市场快照，不依赖A股开市。
-- **watchdog 兜底（E-24）**：每小时 cron `7 * * * 1-5`（北京时间 15:07 等）触发 watchdog 分组，`ci/run_group.catchup_plan` 按"当日已跑回执"补跑该跑未跑的组（盘中组 75 分钟节流；竞价组出窗不补）。当日回执随 runtime-data 中转（ci/snapshot.py）。手动补跑：Run workflow 选 group=watchdog。
+- **watchdog 兜底（E-24/E-54）**：工作日 cron `7,27,47 * * * 1-5`（每小时 07/27/47 分，北京时间）触发 watchdog 分组，`ci/run_group.catchup_plan` 按"当日已跑回执"补跑该跑未跑的组（盘中组 75 分钟节流；竞价组出窗不补）。当日回执随 runtime-data 中转（ci/snapshot.py）。手动补跑：Run workflow 选 group=watchdog。
 - GitHub 定时在高峰期可能延迟 5–30 分钟甚至丢弃个别触发：竞价组若延迟出窗，u17 会按设计 skipped，属预期行为。
 - **新增 cron 必须同步登记 `ci/run_group.py` 的 `SCHEDULE_MAP`**，否则该次触发会报错退出（防呆）。
 - 仓库 60 天无提交 GitHub 会自动停用 schedule；本系统每交易日自动提交报告/快照，正常不会触发。

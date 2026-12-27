@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""Read-only local preflight for Xiaoyi full-mode governance entrypoints.
+
+This command validates the presence and linkage of authoritative project rules.
+It does not call GitHub, inspect Actions, read runtime-data, or prove production state.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import subprocess
+from pathlib import Path
+from typing import Any
+
+REQUIRED_FILES = (
+    "AGENTS.md",
+    "PROGRESS.md",
+    "ERRORS.md",
+    "docs/blueprint.md",
+    "docs/deployment.md",
+    "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md",
+    "docs/self_learning/2026-12-27-cross-system-log-reconciliation-and-recurrence-audit.md",
+)
+
+REQUIRED_MARKERS = {
+    "AGENTS.md": (
+        "CROSS_SYSTEM_LOG_RECONCILIATION_001",
+        "RUN_PR_EVIDENCE_RECONCILIATION_001",
+        "python ci/xiaoyi_full_mode_preflight.py",
+    ),
+    "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md": (
+        "XIAOYI_FULL_MODE_PREFLIGHT_001",
+        "python ci/xiaoyi_full_mode_preflight.py",
+        "逐个读取Job steps",
+    ),
+}
+
+
+def _git(root: Path, *args: str) -> str | None:
+    try:
+        result = subprocess.run(
+            ["git", *args],
+            cwd=root,
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return result.stdout.strip()
+
+
+def evaluate(root: Path) -> dict[str, Any]:
+    root = root.resolve()
+    missing_files = [name for name in REQUIRED_FILES if not (root / name).is_file()]
+    missing_markers: list[dict[str, str]] = []
+
+    for relative_path, markers in REQUIRED_MARKERS.items():
+        path = root / relative_path
+        if not path.is_file():
+            continue
+        content = path.read_text(encoding="utf-8")
+        for marker in markers:
+            if marker not in content:
+                missing_markers.append({"file": relative_path, "marker": marker})
+
+    checkout_sha = _git(root, "rev-parse", "HEAD")
+    branch = _git(root, "branch", "--show-current") or None
+    expected_pr_head_sha = os.environ.get("XIAOYI_EXPECTED_PR_HEAD_SHA") or None
+    dirty_text = _git(root, "status", "--porcelain")
+    git_available = checkout_sha is not None
+    dirty_paths = dirty_text.splitlines() if dirty_text is not None else None
+
+    passed = not missing_files and not missing_markers
+    return {
+        "rule_id": "XIAOYI_FULL_MODE_PREFLIGHT_001",
+        "status": "pass" if passed else "fail",
+        "scope": "local_governance_preflight_only",
+        "live_github_state_checked": False,
+        "production_state_checked": False,
+        "repository_root": str(root),
+        "git": {
+            "available": git_available,
+            "branch": branch,
+            "checkout_sha": checkout_sha,
+            "expected_pr_head_sha": expected_pr_head_sha,
+            "dirty_paths": dirty_paths,
+        },
+        "checks": {
+            "required_files": len(REQUIRED_FILES) - len(missing_files),
+            "required_files_total": len(REQUIRED_FILES),
+            "required_rule_markers": sum(len(items) for items in REQUIRED_MARKERS.values()) - len(missing_markers),
+            "required_rule_markers_total": sum(len(items) for items in REQUIRED_MARKERS.values()),
+        },
+        "missing_files": missing_files,
+        "missing_rule_markers": missing_markers,
+        "limitations": [
+            "Does not query GitHub PRs, Issues, Actions runs, Job logs, or remote branch heads.",
+            "Does not read runtime-data or prove natural schedule/production execution.",
+            "A pass means only that local governance entrypoint files and markers are present.",
+        ],
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--root",
+        type=Path,
+        default=Path(__file__).resolve().parents[1],
+        help="repository root (defaults to the parent of ci/)",
+    )
+    args = parser.parse_args()
+    result = evaluate(args.root)
+    print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
+    return 0 if result["status"] == "pass" else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

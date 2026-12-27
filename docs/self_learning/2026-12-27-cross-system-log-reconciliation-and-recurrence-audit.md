@@ -123,3 +123,18 @@
 
 ## 8. 安全边界
 不自动合并PR；不修改生产Cron/Secret/Runner权限/策略阈值；不启用真实通知；不访问U08私有持仓；不执行交易。只读审计、文档更新和隔离CI证据不能替代生产验收。
+
+
+## 10. 2026-12-27 10:25 +08｜最新main与重复任务关闭复核
+
+- 当前main已推进至 `2084dea604903b8ec1bf09db2d1454802ff68d28`。PR #166于`e4c4386d1572001129fe719a1cc78ca403334014`合入；PR #167于`af884cea6c672e47eb371fe3017109418b3f605e`合入；PR #173把U01/U02/U04 fallback刷新到当前main并合入。
+- PR #173精确HEAD `c82d2de289bfd4a9f396bdacc5537a9bf7bb276e`，Run `52043867541` / Job `160918715465` SUCCESS，524 tests / OK，manifest 28 units / 0 errors / 19 warnings。该回执是CI/沙箱，不证明生产自然运行。
+- 旧PR #171、#164均已关闭且未合并；#171旧HEAD相对合入前main已behind4，#164旧线behind10，均不得继续从旧分支开发。Issue #170已更新为当前main基线。
+- 旧PR #169文档候选相对新main diverged 18 ahead / 4 behind，仍Open；其文档内容将由独立当前main治理分支选择性转移，不能把旧分支状态当main。
+- 本轮未读取新runtime-data快照；自然schedule、周末global_collect业务回执保持UNKNOWN。本轮只对指定PR/Run做核验，不宣称全量Actions分页完成。
+
+## 11. 总结必须接入真实调用入口（XIAOYI_FULL_MODE_PREFLIGHT_001）
+
+- 本轮将“逐Run读取Job steps/日志、PR以实时main compare、Issue checkbox动态去重、全量审计范围记录”写入AGENTS和启动自检。
+- 新增本地CLI `python ci/xiaoyi_full_mode_preflight.py --root .`，校验权威规则文件和关键标记，并输出branch/head/dirty信息；明确不联网、不读取runtime-data、不证明生产状态。
+- 新增单元测试 `tests/test_xiaoyi_full_mode_preflight.py`，并计划将CLI接入现有只读CI workflow。此规则只有在当前候选PR合并且最终HEAD CI回读通过后，才可称“仓库调用入口已接入”；没有平台自动Hook证据时仍需每次由执行助手调用。

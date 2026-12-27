@@ -1,0 +1,72 @@
+from pathlib import Path
+import os
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from ci import xiaoyi_full_mode_preflight as preflight
+
+
+class XiaoyiFullModePreflightTests(unittest.TestCase):
+    def _write_fixture(self, root: Path) -> None:
+        for relative in preflight.REQUIRED_FILES:
+            path = root / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("fixture\n", encoding="utf-8")
+        for relative, markers in preflight.REQUIRED_MARKERS.items():
+            path = root / relative
+            content = path.read_text(encoding="utf-8")
+            path.write_text(content + "\n".join(markers), encoding="utf-8")
+
+    def test_passes_when_required_rules_and_files_are_present(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write_fixture(root)
+            result = preflight.evaluate(root)
+        self.assertEqual(result["status"], "pass")
+        self.assertFalse(result["live_github_state_checked"])
+        self.assertFalse(result["production_state_checked"])
+        self.assertEqual(result["checks"]["required_files"], len(preflight.REQUIRED_FILES))
+
+    def test_fails_when_a_required_rule_marker_is_missing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write_fixture(root)
+            path = root / "AGENTS.md"
+            path.write_text(
+                path.read_text(encoding="utf-8").replace(
+                    "RUN_PR_EVIDENCE_RECONCILIATION_001", ""
+                ),
+                encoding="utf-8",
+            )
+            result = preflight.evaluate(root)
+        self.assertEqual(result["status"], "fail")
+        self.assertTrue(
+            any(
+                item["marker"] == "RUN_PR_EVIDENCE_RECONCILIATION_001"
+                for item in result["missing_rule_markers"]
+            )
+        )
+
+    def test_fails_when_a_required_authority_file_is_missing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write_fixture(root)
+            (root / "ERRORS.md").unlink()
+            result = preflight.evaluate(root)
+        self.assertEqual(result["status"], "fail")
+        self.assertIn("ERRORS.md", result["missing_files"])
+
+    @patch.dict(os.environ, {"XIAOYI_EXPECTED_PR_HEAD_SHA": "expected-pr-head"})
+    def test_reports_checkout_sha_separately_from_expected_pr_head(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write_fixture(root)
+            result = preflight.evaluate(root)
+        self.assertEqual(result["git"]["expected_pr_head_sha"], "expected-pr-head")
+        self.assertIn("checkout_sha", result["git"])
+        self.assertNotIn("head_sha", result["git"])
+
+
+if __name__ == "__main__":
+    unittest.main()
