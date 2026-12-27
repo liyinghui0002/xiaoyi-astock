@@ -456,6 +456,23 @@ class WatchdogGroupReceiptTests(unittest.TestCase):
         self.assertTrue(decision["previous_complete"])
         self.assertEqual(decision["previous"]["workflow_run_id"], "1001")
 
+    def test_afterhours_idempotency_uses_strict_output_completion(self):
+        today = "2026-12-25"
+        attempt = {
+            "group": "afterhours", "mode": "normal",
+            "started_at": f"{today}T22:42:00+08:00",
+            "finished_at": f"{today}T22:43:00+08:00",
+            "status": "done", "receipts": [],
+        }
+        with patch.object(run_group, "_today_group_receipts", return_value=[attempt]), \\
+             patch.object(run_group, "_afterhours_observation_complete", return_value=True):
+            complete = run_group.group_idempotency_decision("afterhours", today, "normal")
+        with patch.object(run_group, "_today_group_receipts", return_value=[attempt]), \\
+             patch.object(run_group, "_afterhours_observation_complete", return_value=False):
+            incomplete = run_group.group_idempotency_decision("afterhours", today, "normal")
+        self.assertEqual(complete["action"], "skip")
+        self.assertEqual(incomplete["action"], "run")
+
     def test_group_idempotency_retries_when_latest_attempt_failed(self):
         today = "2026-12-25"
         complete = {
