@@ -876,7 +876,7 @@
 
 - **主指纹**：stale_branch_or_document_used_as_current；关联：stale_status_doc、stale_evidence_sha_mismatch。
 - **现象**：main推进后，旧PR分支、旧PROGRESS/指纹快照和旧PR测试仍可读取；如果只看旧分支或文档中的“当前/最新”字样，会错误判断功能缺失、重复开发或引用过期HEAD。
-- **本轮直接证据**：PR #227已合并为main `37b1e37e3ce923c9e43a1cdb21beef26f8497c3f`，PR #235已合并为main `99167eb96140a00debf073be47c0bdcbddfbc9f0`；PR #32/#226/#227/#229/#231/#232/#233/#234/#235共9条分支已逐项核对替代证据并登记显式manifest。仍有#24/#25/#29/#38/#39/#54/#57/#111/#145/#146含独有内容，不能批量删除。
+- **本轮直接证据**：PR #227/#235/#236/#237/#238已分别合并main `37b1e37e3ce923c9e43a1cdb21beef26f8497c3f`、`99167eb96140a00debf073be47c0bdcbddfbc9f0`、`9f62c9e13e50a8e88d9867a907d044610861acb8`、`f8db788e62c2ee847ca680554801911a5deb6408`、`9633386a98e8c5121b78603ca9156b46e121cd95`。main当前manifest为10条（#32/#226/#227/#229/#231/#232/#233/#234/#235/#237）；PR #239候选将PR #238合并分支加入第11条。仍有#24/#25/#29/#38/#39/#54/#57/#111/#145/#146含独有内容，不能批量删除。
 - **根因**：缺少统一的文档权威索引；旧分支的内容替代关系、依赖和最后使用时间没有结构化登记；关闭PR/合并PR不自动处理分支；旧状态段落没有统一标注HISTORICAL_ONLY。
 - **修复**：PR #235合入`DOCUMENT_AUTHORITY_AND_FRESHNESS_001`、`STALE_BRANCH_QUARANTINE_001`、文档权威索引、显式manifest allowlist、只读审计workflow和正反测试。workflow复用Freshness成功main-push/小时schedule运行后的workflow_run事件，不新增cron，权限仅contents/pull-requests/actions read；没有apply job、contents:write或ref变更路径。实际隔离/50天保留/期满删除仍需未来单独授权与审查。
 - **触发链复核**：PR #235/#236/#237合并后，Freshness main-push分别触发audit Runs `52195145901`、`52195741780`、`52196473951` SUCCESS；前两次分别核验8/9条候选，第三次9条，均`would_create_archive` / `eligible`且无ref写入。PR #238合并后main-push Freshness Run `52197150718`成功触发audit Run `52197195574` / Job `161410319675` SUCCESS，10条manifest候选全部eligible，无archive/source ref变更。PR #238移除branches:[main]过滤，使未来成功PR事件也触发依赖审计；PR事件的首个真实审计回执待验证。
