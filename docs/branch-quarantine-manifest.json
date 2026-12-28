@@ -185,6 +185,24 @@
           "The source branch ref still matches the reviewed head, protected=false, and a live open-PR inventory contains no head/base dependency on this branch."
         ]
       }
+    },
+    {
+      "source_pr": 238,
+      "branch": "fix/audit-all-successful-freshness-events-20261228",
+      "expected_sha": "b01487e72211e055871d0945772f4fe471c642c9",
+      "reviewed_main_sha": "9633386a98e8c5121b78603ca9156b46e121cd95",
+      "reviewed_at": "2026-12-28T00:45:54Z",
+      "status": "eligible",
+      "proof": {
+        "fully_superseded": true,
+        "unique_content_migrated": true,
+        "dependencies_checked": true,
+        "evidence": [
+          "PR #238 merged to main as 9633386a98e8c5121b78603ca9156b46e121cd95; exact branch head b01487e72211e055871d0945772f4fe471c642c9 is the second parent of the merge commit and is contained in main.",
+          "All eight PR #238 changed files, including all-successful-Freshness-event audit trigger, tests, manifest and governance evidence, are present on main.",
+          "The source branch ref still matches the reviewed head, protected=false, and a live open-PR inventory contains no head/base dependency on this branch."
+        ]
+      }
     }
   ]
 }
