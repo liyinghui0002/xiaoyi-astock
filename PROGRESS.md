@@ -1,3 +1,13 @@
+## 2026-12-28｜18:50–19:10 第十三段：P5 第2项实施——S-08③ 回执白名单单一源 + S-08④ quality 字段契约登记（as_of 2026-12-28T11:10:00Z；source_main_sha: 95679ad4）
+
+- **第十二段回执**：PR #260 已合并（merge `95679ad4`）；源分支已删；远程分支 22 = main + runtime-data + 20 open PR。
+- **S-08③ 回执白名单单一源**：新建 `ci/receipt_fields.py`——`MARKET_ALL_SUMMARY_FIELDS`（治理摘要）/`MARKET_ALL_SNAPSHOT_FIELDS`（snapshot = summary + quality_status）唯一源；governance_summary.py 与 snapshot.py 改为 import 复用（均带直跑/测试双路径 import 兼容）。
+- **S-08④ quality 字段契约登记**：新建 `docs/quality_field_contract.md`（9 字段登记表：字段/类型/含义/引入/消费方）+ `tests/test_quality_field_contract.py`（4 tests：白名单 ⊆ 契约表、snapshot ⊇ summary 等）——防白名单静默丢弃（本轮 date_verification 嵌套 dict 踩坑的直接守卫）。
+- **验证**：全量 **702 tests OK**（698+4）；两脚本直跑路径验证（governance_summary --help exit 0；snapshot 打用法 exit 1 为原有行为）；preflight pass。
+- **边界**：纯重构+契约文档/静态测试；未改行为/阈值/cron/Secret/通知/U08。
+
+---
+
 ## 2026-12-28｜18:35–18:50 第十二段：P5 第1项实施——S-08② 共享市场证据判定函数 + 大蓝图构思优化（as_of 2026-12-28T10:50:00Z；source_main_sha: 5bbae1c6）
 
 - **第十一段回执**：PR #259 已合并（merge `5bbae1c6`）；源分支已删；远程分支统一 22 = main + runtime-data + 20 open PR。
