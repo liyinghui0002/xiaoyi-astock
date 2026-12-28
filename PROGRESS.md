@@ -1,3 +1,14 @@
+## 2026-12-28｜15:57–16:15 第四段：E-165 收盘归档崩溃发现与修复（PR #250）+ 真实回执验证（as_of 2026-12-28T08:15:00Z；source_main_sha: 82c3f1f1）
+
+- **收盘时段健康检查发现新故障**：15:50 afterhours 补跑 tick（Run `52251166042`）中 `u22_close_archive` failed（TypeError，analyze L48），而 15:20 同型 tick（Run `52246875259`）u22 success；外部兜底链路本身正常（14:20–15:50 连续 tick，14:51 catchup close done）。
+- **根因（E-165）**：u23_daily_review v2（12-26/27 复盘闭环分支合入，周末未跑）在 12-28 15:20:47 首次发布 `confirmed: 16, doubted: N`（int 计数，U19 复核统计）进池；u22 的 `n_obs = len(or 链首真值)` 遇 int 即 TypeError。时序：15:20 tick u22 先于 u23 运行读到 12-25 旧输出 success，15:20 的 u23 发布 int 键，15:50 的 u22 读到新输出即崩溃。池字段白名单只约束键名不约束类型（`confirmed` 在 u19=列表、u23=int 语义分裂）为深层原因；u26/u27 已有类型防御不受影响。
+- **PR #250 已合并**（CI 三绿：unit-tests + Compare + validate-fingerprint-map）：u22 新增 `_counted_items()` 仅对非空 list/tuple/dict/str 字段计数（保留首真值语义，int 计数字段跳过）；+6 回归测试（本地全量 654 OK）；ERRORS.md 登记 E-165；error-fingerprint-map 58/76；fingerprints.md 新增 `payload_count_field_type_mismatch` 指纹。
+- **真实回执验证（修复生效）**：合并后 dispatch watchdog（Run `52253197274`，16:04:37，main `82c3f1f1`）catchup afterhours：`u22_close_archive -> success`（run_id `u22_close_archive-20261228160540-4a2ae5`），u23 success、u27 success；u22 在读着 u23 int confirmed 池输出的真实环境下成功归档。
+- **残留 Owner 决策项**：u23 payload int 键（confirmed/doubted）与其他单元列表约定冲突，建议后续统一（改名 `confirmed_count` 或池白名单引入类型标注）；当前所有消费方已类型安全。
+- **学习档案**：`docs/self_learning/2026-12-28-u22-archive-int-count-payload-guard.md`（含四条可复用教训：无类型契约开放通道必须先 isinstance 再 len/迭代；同 tick 单元顺序会制造先成功后失败的假象；计数字段命名带 _count 后缀；健康检查要下钻单元级而非只看组级 done）。
+- **安全**：PAT 仍在聊天通道暴露未轮换（建议尽快撤销）；本轮仅改 u22 消费方代码+测试+文档，未改 u23/池 schema，未动生产 cron/Secret/阈值/U08，未删分支 ref。
+
+---
 ## 2026-12-28｜13:42–15:55 第三段：U28 审计证据通道修复（PR #248）+ 三项归因闭环（as_of 2026-12-28T07:55:00Z；source_main_sha: d19896c4）
 
 - **PR #248 已合并**（merge `d19896c4`，head `e01a63ac`）：`audit_u28_runtime_db.py` 接受 watchdog catchup 作为 prelayout 等价证据 + `_match_sqlite_run` 改为按回执存在的 COVERAGE_KEYS 交集比较；新增 `prelayout_evidence_source` 字段；+7 单测（本地全量 648 OK）；首次 push 因 main 自动产出推进触发 `REPOSITORY_FRESHNESS_AND_STALE_BASE_001`（head_behind_base=1），rebase 后 CI 全绿（unit-tests + Compare success）。
