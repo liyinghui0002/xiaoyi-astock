@@ -1,3 +1,14 @@
+## 2026-12-29｜05:10–05:30 第三十七段：阶段5 第6项——小艺1 共识推荐自动生成 + 共识审计字段兼容修复（as_of 2026-12-28T21:30:00Z；source_main_sha: 10fdc4ea）
+
+- **第三十六段回执**：PR #283 已合并（merge `10fdc4ea`）；源分支已删；CI 双绿；main 已同步；云仓 SUCCESS_CASES + self_learning 已同步（含 stale base 处理）。
+- **修复**：`ci/unit_consensus_audit.py` 只认 `unit_id` 而 U26 cases 用 `unit` → 生产 15 条 cases 恒 0 共识；改为两者都认，实测 groups 0 → 15。
+- **阶段5 第6项（实施）**：新增 `ci/multi_ai_xiaoyi1_emit.py`（默认 dry-run，`--apply` 才写）——复用 consensus + `core.multi_ai_pool.append_recommendation`（白名单/幂等/U08 拒绝）；`tests/test_multi_ai_xiaoyi1_emit.py` 5 tests；全量 **820 tests OK**；deployment 第十四节入口表、blueprint 第三十五节同步。
+- **实测**：12-28 生产 cases（u29×12 pending + u28×3 watch）→ planned=0（无重叠标的）；watch/pending 非强箱也不产出。
+- **运行观察**：12-29 01:40 CST afterhours 组已运行（u22 success / u23 partial / u26 partial new_cases=15 / u27 success），U26 cases 恢复增长。
+- **边界**：只追加结构化推荐，无自由文本；不改单元/阈值/调度/通知。
+
+---
+
 ## 2026-12-29｜04:59–05:15 第三十六段：阶段5 第5项实施——调度“应跑未跑”实时只读观察（ci/schedule_gap_now.py）（as_of 2026-12-28T21:15:00Z；source_main_sha: 72cb930c）
 
 - **第三十五段回执**：PR #282 已合并（merge `72cb930c`）；源分支已删；CI 双绿；main 已同步；云仓 SUCCESS_CASES + self_learning 已同步（首次 push 网络失败，重试成功并 ls-remote 校验）。

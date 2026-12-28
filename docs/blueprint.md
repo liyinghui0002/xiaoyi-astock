@@ -1790,3 +1790,22 @@ U27 通知已开启（`docs/deployment.md` 第十三节），但缺一个"回执
 ### 34.3 边界
 
 - 只读观察：不调用 GitHub、不改调度、不触发运行、不告警；不替代 schedule_coverage_audit 的按日审计。
+
+## 三十五、2026-12-29｜小艺1 共识推荐自动生成 + 共识审计字段兼容修复（阶段5 第6项）
+
+### 35.1 修复：`ci/unit_consensus_audit.py` 字段不兼容（真实数据恒为 0 共识）
+
+- U26 cases（schema_version 2）用 `"unit"`，审计只读 `"unit_id"` → 生产 15 条 cases 的 `groups` 恒为 0（跨单元共识视图形同失效，且测试用的是 `unit_id` 所以没暴露）。
+- 修复：`unit = case.get("unit_id") or case.get("unit")`；实测 15 条 cases → `groups=15`（原 0）。新增兼容测试。
+
+### 35.2 新增：小艺1 共识推荐生成 `ci/multi_ai_xiaoyi1_emit.py`
+
+- 复用 `unit_consensus_audit.build_consensus`（≥2 单元同标的同日）+ `core.multi_ai_pool.append_recommendation`（白名单/幂等/拒绝 U08）。
+- 对共识组里每个强箱（recommend/candidate）单元产出 1 条：`ai_id=xiaoyi1`、`unit_id=源单元`、`box=强箱`、`rule_version=xiaoyi1-consensus-v1`、`extra.consensus_units`。
+- **默认 dry-run**，`--apply` 才写；不改单元/阈值/调度，不推通知，不构成买卖建议。
+- 测试：`tests/test_multi_ai_xiaoyi1_emit.py`（5 tests）；全量 820 tests OK。
+- 实测（12-28 生产 15 条 cases：u29×12 pending + u28×3 watch）：planned=0（无重叠标的，无共识组，符合事实）。
+
+### 35.3 边界
+
+- 只追加结构化推荐，不含自由文本；U08 排除；与 snapshot 白名单中转 / compare 只读审计一致。
