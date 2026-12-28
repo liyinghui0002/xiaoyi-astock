@@ -1,3 +1,14 @@
+## 2026-12-28｜22:00–22:25 第二十三段：阶段4 第4项实施——单元-模型适配分配表（因材施教，基于私仓实测排名）（as_of 2026-12-28T14:25:00Z；source_main_sha: 0484e27e）
+
+- **第二十二段回执**：PR #270 已合并（merge `0484e27e`）；源分支已删；远程分支 22 = main + runtime-data + 20 open PR。
+- **模型台账核查（私仓）**：ai-cloud-workstation 历史实测（UTC 2026-12-13，commit `ab093e5b`）——sf-qwen3-8b 85/100（4/4 完整）、sf-glm-4-9b 71/100（4/4）、zhipu-glm-4-flash 33/100（4/4）；sf-glm-z1-9b 仅 partial（超时）；NVIDIA 5 条 developer 仅隔离开发测试；混元 hy4-flash/GLM-5.4 为一次性额度不可用；Cloudflare 用户已排除。baseline v1.0 明确旧分数仅历史初筛、不得正式排名。
+- **registry 现状**（free-ai-resource-hub v1.2.0，41 条）：enabled 6 = sf-glm-z1-9b（permanent）+ NVIDIA 5 条（developer）；实测最高的 sf-qwen3-8b / sf-glm-4-9b / zhipu-glm-4-flash 均 enabled=false。
+- **阶段4 第4项（实施）**：新建 `docs/model_assignment.md`（规则ID `UNIT_MODEL_ASSIGNMENT_001`）——实测依据+限定、准入过滤（permanent/periodic 且 mainland 已验证）、分配表（策略解释/情报证据→sf-qwen3-8b；复盘/案例归类/代码审查→sf-glm-4-9b；通知格式→zhipu-glm-4-flash；长文本待实测；算术/评分/回测不分配模型；交易决策禁止任何模型）、用错位置发现、启用前置条件；blueprint 新增第二十六节指向该表；+4 tests（文档条款/blueprint 引用/units 无模型调用路径/首选备选列无排除项），全量 **741 tests OK**。
+- **关键事实**：xiaoyi-astock 当前**无任何 LLM 调用**（31 单元均确定性计算）——本表为候选路由建议，未接入生产、默认关闭。
+- **边界**：纯文档+静态守卫；未改行为/阈值/cron/Secret/通知/U08；未调用任何模型 API。
+
+---
+
 ## 2026-12-28｜21:40–22:00 第二十二段：阶段4 第3项实施——跨单元共识度只读审计 ci/unit_consensus_audit.py（as_of 2026-12-28T14:00:00Z；source_main_sha: 62234e5b）
 
 - **第二十一段回执**：PR #269 已合并（merge `62234e5b`）；源分支已删；远程分支 22 = main + runtime-data + 20 open PR。
