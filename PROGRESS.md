@@ -1,3 +1,13 @@
+## 2026-12-29｜07:24–07:40 第四十二段：GPT 8 项说法第三轮复核（对照 main 4cbc41f7）（as_of 2026-12-28T23:40:00Z；source_main_sha: 4cbc41f7）
+
+- **云仓先行核对**：ai-cloud-workstation main 已含本轮 ERROR_BOX 冲突标记事故档案 + self_learning（local 待重推，网络抖动）。
+- **复核结论**：属实 6（U13 25 只 / U14 data_date=null+collection_date_unverified / afterhours 01:40 跨时段跨日 / runtime-data 5 份回执 / 开放 PR 17 / 描述 27 vs 注册表 29）；不属实 1（PROGRESS 停在 12-28 且 #283/#284/#285 未登记——当前首行已是 12-29 第41段，三 PR 各出现 3/5/6 次）；已修复 1（PR #285 新鲜度 + risks/reason，已在 #287 修复）。
+- **落盘**：`docs/audit/2026-12-29-gpt-gap-plan-verification.md` 追加「第三轮复核」表。
+- **待 Owner**：仓库描述 27→29；cron/跨日归属调整；17 个存量 Draft PR 清理策略。
+- **边界**：只读复核，不改 cron/阈值/Secret/通知。
+
+---
+
 ## 2026-12-29｜06:56–07:10 第四十一段：修复 main PROGRESS.md 冲突标记残留（PR #287 事故）+ 防复发测试（as_of 2026-12-28T23:10:00Z；source_main_sha: 6db6ecc3）
 
 - **事故**：PR #287 合并时 `PROGRESS.md` 顶部残留 git 冲突标记（7 个小于号 + HEAD / 等号分隔行 / 7 个大于号 + origin/main），main 第一行即冲突起始行；`docs/blueprint.md` 已手工解冲突，但 PROGRESS 冲突未解就被 `git add -A` 提交。
