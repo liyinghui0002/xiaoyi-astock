@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
-  "source_ref": "refs/heads/docs/sync-pr238-main-audit-receipt-20261228",
-  "source_head_sha": "755b55fac7513672f15e0f3d7d213b98495e9692",
-  "errors_blob_sha": "a70d35bd54efddb3e1f58cff5054989ceac60e0e",
+  "source_ref": "refs/heads/docs/external-fallback-u27-enable-20261228",
+  "source_head_sha": "06dfe3c7648bd2438d16004142bd9935a773fcff",
+  "errors_blob_sha": "59cb8c80f59ea91622624c721b06d4e307fe3a58",
   "inventory": {
-    "heading_blocks": 73,
-    "unique_error_ids": 55,
+    "heading_blocks": 75,
+    "unique_error_ids": 57,
     "duplicate_heading_ids": {
       "E-37": 2,
       "E-38": 2,
@@ -785,6 +785,36 @@
       "recurrence_count": 1,
       "observation_count": 1,
       "classification_note": "Old PR branches and document snapshots remained accessible after mainline replacement; without explicit authority mapping and a per-branch supersession proof, a future continuation could cite stale content as current. Candidate governance adds an authority index, explicit quarantine allowlist, 50-day retention, use/dependency checks, and positive/negative tests. No branch was deleted during this audit. Safety follow-up: scheduled audit is read-only with contents:read; source/archive ref deletion requires manual workflow_dispatch boolean confirm_ref_deletions=true plus CLI --confirm-ref-deletions. No branch ref has been changed."
+    },
+    {
+      "error_id": "E-163",
+      "fingerprint": "scheduler_platform_delivery_loss",
+      "related_fingerprints": [
+        "receipt_semantics",
+        "stale_input_unlabeled"
+      ],
+      "root_cause_status": "probable",
+      "regression_test": "tests/test_error_fingerprint_map.py::FingerprintMapValidatorTests.test_current_repository_map_is_complete_and_blob_bound",
+      "regression_test_status": "pending_external_fallback_natural_run_receipt; manual_dispatch_52206138139_success_13_units; vars_enabled_verified",
+      "recorded_date": "2026-12-28",
+      "recurrence_count": 1,
+      "observation_count": 1,
+      "classification_note": "GitHub Actions schedule 事件自 2026-12-26 起整仓断崖丢失，watchdog 兜底 cron 同走 schedule 通道无法免疫。经 Owner 授权已建立小艺Work侧交易时段外部兜底定时任务（dispatch watchdog, mode=normal）并手动验证 HTTP 204；U27 双重 opt-in vars 已设置（此前 total_count=0）。仓库 secrets 仍为空，渠道凭证待 Owner 在 GitHub 网页端添加。真实通知送达尚未验证。"
+    },
+    {
+      "error_id": "E-164",
+      "fingerprint": "assertion_contract_mismatch",
+      "related_fingerprints": [
+        "schedule_entrypoint_drift",
+        "receipt_semantics"
+      ],
+      "root_cause_status": "confirmed",
+      "regression_test": "tests/test_u27_notification_pipeline.py",
+      "regression_test_status": "pending_merge_then_dispatch_intraday_receipt",
+      "recorded_date": "2026-12-28",
+      "recurrence_count": 1,
+      "observation_count": 1,
+      "classification_note": "scheduled-run.yml 仅 worker step 传入 U27 vars，unit step 未传入；U27 enqueue_fresh_events(env=os.environ) 永远 default-off，outbox 永远为空。修复：unit step env 增加 U27_NOTIFICATIONS_ENABLED/APPROVED。Run 52212202760 processed=0 / notification_outbox_status=disabled 为直接证据。"
     }
   ],
   "limitations": [
@@ -795,5 +825,5 @@
     "Some source/coverage/PIT entries have root_cause_status=unknown because missing evidence is the issue; do not upgrade by inference.",
     "This registry is a classification map, not an automatic cross-repository importer, runtime gate, or weekly report."
   ],
-  "source_note": "Candidate snapshot after PR #239 final exact-head checks: Freshness 52198299058, 642 tests 52198299048, fingerprint 52198299079; successful PR-event read-only audit 52198367777 / Job 161414153538 checked ten main manifest entries, all eligible, no ref mutations. Candidate manifest adds PR #238 branch as entry 11."
+  "source_note": "Candidate snapshot after E-163/E-164: ERRORS.md blob 59cb8c80, inventory 75 heading blocks / 57 unique E IDs; source_head_sha bound to ERRORS update commit 06dfe3c7. External fallback cron created and manual dispatch verified; U27 vars+6 secrets configured; found+fixed unit-step vars wiring gap (E-164)."
 }

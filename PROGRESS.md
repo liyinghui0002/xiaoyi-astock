@@ -1,3 +1,15 @@
+## 2026-12-28｜外部兜底触发器 + U27 通知双重 opt-in 落地（as_of 2026-12-28T02:45:00Z；source_main_sha: 774b17c8；后续行动必须重新读取远端）
+
+- **用户授权**：用户指示“先处理启动项和微信渠道的通知，再继续 1-3 项的决定”，并授权本轮同步更新上传处理过程。
+- **启动项（外部兜底触发器）**：在小艺Work侧创建交易时段定时任务（OpenClaw cron，`20,50 8-15 * * 1-5` Asia/Shanghai），isolated 执行 `~/bin/xiaoyi_watchdog_dispatch.sh` → GitHub API workflow_dispatch（scheduled-run.yml，group=watchdog，mode=normal）。手动验证 dispatch_http=204。独立于 GitHub schedule 通道，watchdog 幂等。
+- **微信通知（U27 双重 opt-in）**：经授权通过 GitHub API 设置仓库 variables `U27_NOTIFICATIONS_ENABLED=true`、`U27_NOTIFICATIONS_APPROVED=true`（此前 total_count=0），回读 total_count=2。仓库 secrets 仍为空（total_count=0），渠道凭证（PushPlus/SMTP/公众号）须 Owner 在 GitHub 网页端添加；本轮未写入任何凭证值。
+- **渠道 Secret 已配齐**：经 Owner 提供，已配置仓库 Actions secrets 6 项（SMTPHOST/SMTPPORT/SMTPUSER/SMTPPASS/MAILTO/PUSHPLUSTOKEN），回读 total_count=6；凭证值未入仓/日志。
+- **E-164（已修复待合并验证）**：vars+secrets 配齐后 dispatch intraday（Run `52212202760`）仍 processed=0、notification_outbox_status=disabled；根因为 `scheduled-run.yml` 只在 worker step 传入 U27 vars、未在「分组运行单元」step 传入，U27 enqueue 永远 default-off。已在单元 step 补传 vars；default-off 语义不变。
+- **仍未完成**：修复合并后需重新 dispatch 验证 outbox 产生与真实送达；私仓额度 1-3 项决策待用户确认。
+- **文档同步**：ERRORS.md 新增 E-163/E-164；error-fingerprint-map.json 新增 E-163/E-164（57 unique E IDs / 75 heading blocks）；fingerprints.md 回填；docs/deployment.md 新增第十二节；新增学习档案 docs/self_learning/2026-12-28-external-fallback-and-u27-enable.md。
+- **安全边界**：未删除/移动分支；未改生产 cron、Runner 权限、策略阈值、U08；凭证未入仓；PAT 存于本地受保护文件。
+
+---
 ## 2026-12-28｜schedule投递断崖三重根因核查 + 人工watchdog补跑成功（as_of 2026-12-28T02:05:00Z；source_main_sha: fef152188e1a3493d9e217837ad9cad0aea1bc8a；后续行动必须重新读取远端）
 
 - **核查方法**：小艺Work只读核查（GitHub API runs/workflows/variables/secrets/trees + 本地clone HEAD `fef1521`）；未读取任何Secret值，未修改生产cron、Secrets、通知开关、Runner权限或U08私有数据。配套学习档案：`docs/self_learning/2026-12-28-schedule-collapse-root-cause-and-dispatch-recovery.md`。
