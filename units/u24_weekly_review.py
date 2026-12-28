@@ -6,6 +6,7 @@ from datetime import date, timedelta
 import math
 from typing import Any
 
+from core.horizons import HORIZONS, MATURITY_HORIZON
 from core import calendar, facts, pool
 from core.unit import UnitBase
 
@@ -17,7 +18,6 @@ T_UNITS = ["u09_candidate_t"]
 RESEARCH_UNITS = ["u28_pre_layout"]
 SOURCE_UNITS = STRATEGY_UNITS + T_UNITS + RESEARCH_UNITS
 BOXES = ("recommend", "candidate", "watch", "pending")
-HORIZONS = (3, 5, 10, 20, 60)
 
 
 def _published_boxes(payload: dict[str, Any]) -> dict[str, list]:
@@ -204,7 +204,7 @@ def _evaluate(pick: dict[str, Any], stock_fact: dict | None,
             "sector_status": "ok" if sector_ret is not None else "unknown_no_sector_benchmark",
         }
     case_status = ("insufficient" if missing_expected_bar else
-                   "matured" if outcomes["60"]["status"] == "complete" else "pending")
+                   "matured" if outcomes[str(MATURITY_HORIZON)]["status"] == "complete" else "pending")
     return {
         "outcomes": outcomes,
         "case_status": case_status,
@@ -241,7 +241,7 @@ def _latest_u26_case_picks(history: list[dict[str, Any]]) -> list[dict[str, Any]
                 continue
             outcomes = {
                 str(horizon): outcome for horizon, outcome in outcomes.items()
-                if str(horizon) in {"3", "5", "10", "20", "60"} and isinstance(outcome, dict)
+                if str(horizon) in {str(h) for h in HORIZONS} and isinstance(outcome, dict)
             }
             raw_pick_date = evidence.get("pick_date")
             if raw_pick_date in (None, ""):
