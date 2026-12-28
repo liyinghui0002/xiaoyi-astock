@@ -63,6 +63,25 @@ class U22ArchivePayloadGuardTests(unittest.TestCase):
         self.assertEqual(row["evidence"]["recommend"], 0)
         self.assertEqual(row["evidence"]["candidate"], 0)
 
+    def test_u23_renamed_count_fields_output_archives_cleanly(self):
+        # E-165 遗留统一：改名后的 confirmed_count/doubted_count（int）同样不崩溃、不计入条目数
+        outputs = {
+            "u23_daily_review": {
+                "run_id": "u23-run-2", "published_at": "2026-12-28 16:30:00",
+                "payload": {
+                    "kind": "daily_review", "day": "2026-12-28",
+                    "confirmed_count": 16, "doubted_count": 2,
+                    "confirmation_rate": 0.8889,
+                    "box_totals": {"recommend": 5}, "stats": [{"runs_today": 1}],
+                },
+            },
+        }
+        result = self._run_u22(outputs)
+        self.assertEqual(result["status"], "success")
+        row = next(r for r in result["boxes"]["raw"] if r.get("symbol") == "OUT:u23_daily_review")
+        self.assertEqual(row["evidence"]["recommend"], 0)
+        self.assertEqual(row["evidence"]["candidate"], 0)
+
     def test_list_payload_output_still_counts_items(self):
         outputs = {
             "u06_demon_radar": {

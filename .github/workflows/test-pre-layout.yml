@@ -33,6 +33,7 @@ on:
       - "ci/process_notifications.py"
       - "units/u27_display.py"
       - "tests/test_u27_notification_pipeline.py"
+      - "tests/test_scheduled_run_u27_vars.py"
       - "data/research/u29_st_lifecycle_events.json"
       - "tests/test_u29_lifecycle.py"
       - "units/u29_lifecycle.py"
