@@ -1,3 +1,11 @@
+## 2026-12-28｜23:35–23:50 第二十七段：分支-主干一致性审计接入 CI 自动运行（branch-parity-audit.yml）（as_of 2026-12-28T15:50:00Z；source_main_sha: 0cef2f9e）
+
+- **第二十六段回执**：PR #274 已合并（merge `0cef2f9e`）；源分支已删；远程分支 22；实测 branch_parity status=pass（own 0 漂移、工作区干净、legacy_diverged 21）；私仓 SUCCESS_CASES 已追加（`05344bb6`）。
+- **CI 接入**：新增 `.github/workflows/branch-parity-audit.yml`（main push + workflow_dispatch，fetch-depth 0，只读，上传 JSON artifact，不写 runtime-data、不改分支）。
+- **边界**：未改行为/阈值/cron/Secret/通知/U08。
+
+---
+
 ## 2026-12-28｜23:15–23:35 第二十六段：阶段4 第7项——分支-主干一致性只读审计 ci/branch_parity_audit.py（as_of 2026-12-28T15:35:00Z；source_main_sha: 84a71dc3）
 
 - **第二十五段回执**：PR #273 已合并（merge `84a71dc3`）；源分支已删；远程分支 22。push 网络失败重试成功（经验已入 self_learning）。
