@@ -1,3 +1,14 @@
+## 2026-12-28｜17:00–17:15 第七段：Owner 授权推进——通知渠道顺序确认已落地 + cross_source_sampled 下游接受全链（as_of 2026-12-28T09:15:00Z；source_main_sha: 95a20b1a）
+
+- **PR #254 已合并**：merge commit `95a20b1a`，PR HEAD `450703d7`。CI 两绿（unit-tests + Compare），mergeable clean。
+- **通知渠道顺序决策项闭环（核查确认无需新改动）**：`816c69e4`（12-28 14:11）已实现 `CHANNELS = ("pushplus", "qq_email", "wechat_official")` PushPlus 优先；凌晨三封通知（outbox 03:00/04:29/05:52 UTC）的 `attempts[0]=qq_email|primary_channel` 是旧顺序时代的发送事实，非新代码缺陷；`send_pushplus` 兼容读 `PUSHPLUSTOKEN`（与已配 secret 匹配）。首次新顺序真实通知待下交易日自然验证（观察 attempt channel 是否 pushplus）。
+- **cross_source_sampled 下游接受（Owner 授权后实施）**：① u13 `market_fact_current` 新增 `sampled_date_verified` 双条件分支（date_basis==cross_source_sampled 且 date_verification.status==verified → 接受为当日 live 基线，不伪造时间戳语义不变）；② run_group `_market_feed_observation_complete` 新增 cross_source_sampled 分支（data_date==today + market.status==ok + date_verification_status==verified + symbols>0），置于 source_timestamp 解析前；③ 回执传递链：u14 market_quality 新增扁平标量 `date_verification_status`，governance_summary/snapshot 两处 market_all 白名单加键（白名单只传标量，嵌套 dict 会被静默过滤——传递链必经扁平化）。
+- **测试与验证**：+4 测试（watchdog 回执 2 + u13 两个正反例）；全量 **671 tests OK**；preflight pass；**真实通道端到端**（test 库，max_pages=2）：真实 sina_rank 2 页 + 真实 hq 抽样 20 只 → sample_dates=['2026-12-28'] 全当日、date_basis=cross_source_sampled、verified、source_timestamp=missing ✓。
+- **效果预期（下交易日盘中自然验证）**：u14 market_all 有望 partial→ok → run_group 当日观察快照判定通过 → u13 market_fact_current 可用，三处 partial 连锁消除。观察项：盘中 u14 回执新字段、PushPlus-first 首条真实通知、东财批次性失败是否再现。
+- **边界**：未改评分/阈值/生产 cron/Secret/Runner 权限/真实通知；未改 pushplus 发送实现（已核对兼容）；判定分支保持原语义宽容度。
+
+---
+
 ## 2026-12-28｜16:35–16:55 第六段：阶段1 u14 日期抽样交叉核验（P4 阶段1第4条）+ u13 覆盖自愈归因（as_of 2026-12-28T08:55:00Z；source_main_sha: 474d2b72）
 
 - **u14 日期可核验（目标 partial→success 路径打通）**：sina_rank 榜单接口实测（只读探测）仅返回 `ticktime`（time_only，如 `15:35:45`），无任何日期字段，无带日期的接口变体；故采用**同供应商行情通道抽样交叉核验**：新增 `_cross_verify_date()`，当无供应商完整时间戳时，从 market_all 全量集合等距抽样（≤20只，确定性规则）调 `sources.sina_quotes`（hq.sinajs.cn，同供应商、每行带完整日期时间），仅当全部样本日期 == 采集日且样本无缺失时建立新 `date_basis=cross_source_sampled`（与原生 source_timestamp 区分，不伪造榜单时间戳，`source_timestamp` 保持 missing）；任何不一致/样本缺失/通道不可达均保持 `collection_date_unverified` 降级 partial。新增 quality 字段 `date_verification`（method/sample_size/expected_date/status/reason 供审计）。u14 自身 status 判定与 `market_partial` 均接受新 basis。+9 回归测试（单元函数 7 + 端到端 2）。本地全量 667 tests OK；preflight pass。

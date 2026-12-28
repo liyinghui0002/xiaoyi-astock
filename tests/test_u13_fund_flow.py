@@ -137,6 +137,56 @@ class U13FundFlowTests(unittest.TestCase):
         self.assertIsNone(item["evidence"]["amount"])
         self.assertEqual(item["evidence"]["run_mode"], "historical_replay")
 
+    def test_cross_source_sampled_verified_market_fact_is_current(self):
+        market = {
+            "data_date": "2024-08-23",
+            "source_timestamp": "missing",
+            "quality": {
+                "status": "ok", "date_basis": "cross_source_sampled",
+                "date_verification": {"method": "sina_hq_cross_check",
+                                       "status": "verified",
+                                       "sample_size": 20, "expected_date": "2024-08-23"},
+            },
+            "payload": [{
+                "symbol": "sh600000", "name": "样本股票", "amount": 500000000,
+                "turnover": 5.0, "change_pct": 2.0, "volume": 1000000,
+                "price": 10.2, "ticktime": "10:00:00",
+            }],
+        }
+        self.unit._own_active_symbols = lambda limit: ["sh600000"]
+
+        def read_fact(kind, mode="normal"):
+            return market if kind == "market_all" else None
+
+        with patch("units.u13_fund_flow.facts.read_fact", side_effect=read_fact):
+            result = self.unit.analyze({"params": self.unit.params, "replay": ReplayStub()})
+
+        item = result["boxes"]["watch"][0]
+        self.assertTrue(item["evidence"]["market_fact_current"])
+        self.assertEqual(item["evidence"]["amount"], 500000000)
+
+    def test_cross_source_sampled_without_verified_status_is_not_current(self):
+        market = {
+            "data_date": "2024-08-23",
+            "source_timestamp": "missing",
+            "quality": {"status": "ok", "date_basis": "cross_source_sampled"},
+            "payload": [{
+                "symbol": "sh600000", "name": "样本股票", "amount": 500000000,
+                "turnover": 5.0, "change_pct": 2.0, "volume": 1000000,
+                "price": 10.2, "ticktime": "10:00:00",
+            }],
+        }
+        self.unit._own_active_symbols = lambda limit: ["sh600000"]
+
+        def read_fact(kind, mode="normal"):
+            return market if kind == "market_all" else None
+
+        with patch("units.u13_fund_flow.facts.read_fact", side_effect=read_fact):
+            result = self.unit.analyze({"params": self.unit.params, "replay": ReplayStub()})
+
+        item = result["boxes"]["watch"][0]
+        self.assertFalse(item["evidence"]["market_fact_current"])
+
     def test_flow_windows_are_separate_from_vwap_proxy_and_cut_off_by_as_of(self):
         def read_fact(kind, mode="normal"):
             if kind == "market_all":

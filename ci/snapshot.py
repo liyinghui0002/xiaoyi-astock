@@ -90,7 +90,7 @@ def _safe_ci_coverage(value: object) -> dict:
             continue
         if key == "market_all" and isinstance(item, dict):
             nested = {}
-            for subkey in ("status", "symbols", "data_date", "date_basis", "source_timestamp", "source", "quality_status"):
+            for subkey in ("status", "symbols", "data_date", "date_basis", "source_timestamp", "source", "quality_status", "date_verification_status"):
                 subvalue = item.get(subkey)
                 if isinstance(subvalue, str):
                     nested[subkey] = _safe_ci_text(subvalue)

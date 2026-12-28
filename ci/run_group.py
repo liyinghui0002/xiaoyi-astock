@@ -472,6 +472,15 @@ def _market_feed_observation_complete(summary: dict, today: str, now: datetime |
     except (TypeError, ValueError):
         return False
     source_timestamp = str(market.get("source_timestamp") or "").strip()
+    # E: cross_source_sampled 路径：榜单接口无时间戳（不伪造），
+    # 当日性由同供应商抽样交叉核验证明；仅接受 verified 双条件。
+    if str(market.get("date_basis") or "") == "cross_source_sampled":
+        return (
+            coverage.get("data_date") == today
+            and market.get("status") == "ok"
+            and str(market.get("date_verification_status") or "") == "verified"
+            and symbols > 0
+        )
     if source_timestamp in ("", "missing", "unknown") or len(source_timestamp) < 19:
         return False
     current = now or now_sh()
