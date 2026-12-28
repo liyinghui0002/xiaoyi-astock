@@ -1,3 +1,15 @@
+## 2026-12-28｜schedule投递断崖三重根因核查 + 人工watchdog补跑成功（as_of 2026-12-28T02:05:00Z；source_main_sha: fef152188e1a3493d9e217837ad9cad0aea1bc8a；后续行动必须重新读取远端）
+
+- **核查方法**：小艺Work只读核查（GitHub API runs/workflows/variables/secrets/trees + 本地clone HEAD `fef1521`）；未读取任何Secret值，未修改生产cron、Secrets、通知开关、Runner权限或U08私有数据。配套学习档案：`docs/self_learning/2026-12-28-schedule-collapse-root-cause-and-dispatch-recovery.md`。
+- **结论一（单元为何没启动）**：平台schedule事件自12-26起整仓断崖式丢失，非单元代码问题。证据：`xiaoyi-scheduled-run`的schedule触发从12-25全天12次降至12-26两次、12-27一次（迟到3h44m补跑）、12-28截至10:00零次（预期00:40盘前/01:07/01:20/01:27 watchdog四个时点全部缺失）；`market-calendar-watch`（*/30）12-27仅4次；`temporary-intraday-live-observation`同日归零；`a-share-cloud-runner-test` schedule亦12-26后静默。全部workflow active、无queued/in_progress积压、文件有效；同workflow的`workflow_dispatch`验证成功（Run `52206138139`，01:59:44Z启动、02:02:57Z SUCCESS）。判定：`scheduler_platform_delivery_loss`残余风险全面复发（watchdog兜底cron同走schedule通道，无法免疫整仓级投递丢失）；平台侧归因无官方事件公告佐证，保持probable边界。
+- **结论二（私人仓额度）**：中央私仓`ai-cloud-workstation`最后成功Run为2026-12-15T08:08:47Z，此后全部Run失败（jobs steps=0、日志BlobNotFound，PRE_RUNNER特征）；`a-share-independent-system`近期Run全部失败（12-27 16:54 cloud-ci等）。符合Free额度耗尽+支出上限0的表现；billing API因凭证权限不足403未能读余量（不影响判定）。Free私仓额度按自然月重置，下次为2027-01-01。
+- **结论三（为何无微信通知）**：U27通知三重阻断：① 12-26起schedule丢失→单元未被叫醒→outbox无产出（本轮补跑后已恢复）；② 仓库variables为空（total_count=0），`U27_NOTIFICATIONS_ENABLED`/`U27_NOTIFICATIONS_APPROVED`未设置，双重opt-in默认关闭（worker default-off为设计红线）；③ 仓库secrets为空（total_count=0），SMTP/PushPlus/WeChat Official凭证未配置。2026-12-28 04:50:55用户实收的Gmail→PushPlus为仓库外独立链路，与U27无关。
+- **本轮动作**：经用户请求人工dispatch `watchdog`（mode=normal，Run `52206138139`）：交易日盘中phase，`catchup_plan=[premarket, intraday]`，13单元全部执行：u06/u09/u11/u18/u19/u20/u27/u16 success，u14/u13/u15/u01/u02 partial（公共数据源覆盖不全的终态观察）；回执`data/logs/ci_watchdog_20261228_095956_306967_52206138139.json`已中转runtime-data。证明dispatch路径完全可用，schedule丢失仅影响"到点叫醒"。
+- **待用户决策（未擅自执行）**：① 私仓额度方案：等2027-01-01自然重置 / 升级Pro / 迁移可公开负载至公共仓；② U27通知开通：需显式授权开启双vars，且SMTP/PushPlus/WeChat凭证须经安全途径配置到repo secrets（聊天通道不适合传明文）；③ 外部兜底触发器：按`scheduler_platform_delivery_loss`治理规则"外部触发器须单独授权"，可建非GitHub通道的dispatch兜底时钟（如小艺Work侧定时触发），待授权；④ 本轮所用GitHub PAT已在用户聊天通道暴露全文，按ops-security 3.6应撤销轮换。
+- **下步建议（按优先级）**：P1 U27三要素授权配置+外部兜底触发器；P2 正式登记E-163（schedule断崖复发）进ERRORS.md+指纹map（本轮为避免单边blob SHA链断裂未动ERRORS.md）；P3 u14/u13 partial覆盖归因（12-25 intraday u14曾failed一次）；P4 私仓额度决策执行。
+- **安全边界**：本轮只读核查+一次经用户请求的watchdog dispatch补跑；未删除/移动任何分支ref；未改生产cron、Secrets、通知开关、Runner权限、交易策略或U08私有数据；凭证未写入任何仓库文件、日志或提交。
+
+---
 ## 2026-12-28｜实时主线与研究系统状态（as_of 2026-12-28T00:55:28Z；source_main_sha: 9633386a98e8c5121b78603ca9156b46e121cd95；后续行动必须重新读取远端）
 
 - **xiaoyi-astock main**：`9633386a98e8c5121b78603ca9156b46e121cd95`；PR #235/#236/#237/#238均已合并。文档权威索引、E-162防陈旧引用规则、只读分支候选审计和成功Freshness事件联动均已进入main。
