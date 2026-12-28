@@ -94,3 +94,11 @@ GitHub 网页 → Actions → xiaoyi-scheduled-run → Run workflow：
 - 入口：`python3 ci/schedule_coverage_audit.py --logs-dir <runtime-data/data/logs> [--date YYYY-MM-DD] [--json]`。
 - 预期分组来自 `ci/schedule_registry.py` + `core/calendar.py`；输出 `ok/incomplete/missing/duplicates/unexpected/schedule_missed`。
 - 该审计是只读观测，不调用 GitHub API、不写 runtime-data、不阻断单元、不改 Cron/Secret/Runner 权限/通知/策略阈值/U08。
+
+## 十二、外部兜底触发器（E-163，2026-12-28 已授权建立）
+
+- **背景**：2026-12-26 起 GitHub Actions schedule 事件整仓断崖丢失（E-163），watchdog 兜底 cron 同走 schedule 通道无法免疫。
+- **实现**：经 Owner 单独授权，在小艺Work侧建立交易时段定时任务（`20,50 8-15 * * 1-5` Asia/Shanghai），调用 GitHub API `workflow_dispatch`（`scheduled-run.yml`，group=watchdog，mode=normal），独立于 GitHub schedule 通道兜底补跑。
+- **凭证**：GitHub PAT 仅存于小艺Work本地受保护文件，不写入仓库、日志或提交。
+- **边界**：watchdog 自身幂等（按当日回执补跑，无缺失则秒退）；外部触发器不改生产 cron、Secret、Runner 权限、策略阈值或 U08。真实通知发送另需渠道 Secret。
+- **验证**：手动执行 dispatch 返回 HTTP 204；自然时点回执待观察。

@@ -3,7 +3,7 @@
 > 规则状态：PR #235/#236/#237/#238已合并main；main有55 entries / 55 unique IDs / 73个E标题块。E-162已接入文档权威索引、显式manifest allowlist、只读分支审计workflow和正反测试。main-push审计Runs `52195741780`、`52196473951`、`52197195574`均SUCCESS；PR #239最终HEAD PR事件触发audit Run `52198367777` / Job `161414153538` SUCCESS，10条候选全部eligible且无ref写入。
 > 适用范围：xiaoyi-astock 的 ERRORS.md、自学习复盘、云仓 outcomes ledger 和周报候选。
 > 当前主线快照（PR #238合并后）：xiaoyi-astock/main 9633386a98e8c5121b78603ca9156b46e121cd95；ERRORS.md Blob 27649f0d94cb18d3d45bd9c32295a09961e2cf55；machine-readable map Blob 308385b2921a0125a137ecea4c829b03092b6688。
-> 本候选分支快照：ERRORS.md Blob a70d35bd54efddb3e1f58cff5054989ceac60e0e；machine-readable map Blob 2d9a99dd3300c13920dba38c5e97bcd66bf71e2d；source_head_sha绑定到本候选分支ERRORS更新提交 755b55fac7513672f15e0f3d7d213b98495e9692。
+> 本候选分支快照（E-163/E-164）：ERRORS.md Blob 59cb8c80f59ea91622624c721b06d4e307fe3a58；machine-readable map Blob 见提交回读；source_head_sha绑定到本候选分支ERRORS更新提交 06dfe3c7648bd2438d16004142bd9935a773fcff。inventory更新为 75 heading blocks / 57 unique E IDs。
 
 ## 1. 计数口径纠偏
 
@@ -75,6 +75,8 @@
 | E-155 | `missing_import_or_fixture` | `assertion_contract_mismatch` | U组幂等回执测试fixture漏传phase/trade_day，导致`_finish()`KeyError。 | 精确HEAD 953f3736；两条PR Run均506 tests / OK。 |
 | E-156 | `workflow_path_filter_mismatch` | `schedule_entrypoint_drift`、`receipt_semantics` | U28审计触发文件`audit-trigger.txt`未命中`audit-trigger-*`。 | 已增加精确文件名回归测试；PR #179 Run 52046835399 / Job 160928331780，536 tests / OK。 |
 | E-157 | `context_redacted_credential_unavailable` | `client_channel_false_negative` | 跨轮上下文重渲染将完整凭证替换为脱敏形式，断点续作无法重构；不得从掩码猜值。 | 流程性规则已记录；专门凭证占位符回归测试仍pending。 |
+| E-163 | `scheduler_platform_delivery_loss` | `receipt_semantics`、`stale_input_unlabeled` | 12-26起schedule投递整仓断崖；外部兜底触发器已授权建立 + U27双重opt-in vars已开启。 | 外部兜底手动dispatch 204已验证；自然回执待观察；secrets仍为空。 |
+| E-164 | `assertion_contract_mismatch` | `schedule_entrypoint_drift`、`receipt_semantics` | scheduled-run.yml 仅在worker step传U27 vars，unit step未传；enqueue永远disabled。 | Run 52212202760 processed=0/outbox_status=disabled；修复后待合并重验。 |
 
 上述近期事件映射与历史回填均只表示指纹分类写入machine-readable map，不表示原始ERRORS.md已逐条重写，也不表示自动ledger/周报已经接通。历史回填的日期、观察数、复发数与测试状态均保留各自证据边界。
 

@@ -883,3 +883,23 @@
 - **正反回归**：覆盖完整替代、未迁移内容、PR依赖、受保护分支、SHA变化、主干非祖先、50天未满/已满、隔离后workflow使用、原分支重建、archive SHA变化、PR重新引用，以及只读workflow不含写权限/不修改ref。
 - **状态**：PR #235/#236/#237/#238已分别合并main `99167eb96140a00debf073be47c0bdcbddfbc9f0`、`9f62c9e13e50a8e88d9867a907d044610861acb8`、`f8db788e62c2ee847ca680554801911a5deb6408`、`9633386a98e8c5121b78603ca9156b46e121cd95`。PR #239最终候选HEAD `37807d2f587944a26141ae99acf5183c0b15cae1`通过Freshness Run `52198299058`、全量642 tests / OK Run `52198299048`、fingerprint Run `52198299079`（55/55/73）。该PR事件触发audit Run `52198367777` / Job `161414153538` SUCCESS，10条main候选全部eligible。PR #239候选manifest增加PR #238分支为第11条，合并后由main-push审计。未实际隔离或删除任何分支。
 - **调用入口**：AGENTS.md、本启动自检、ci/xiaoyi_full_mode_preflight.py、tests/test_branch_quarantine.py、tests/test_xiaoyi_full_mode_preflight.py、.github/workflows/branch-quarantine-retention.yml。
+
+## E-163｜平台 schedule 投递断崖复发，单元未被叫醒；外部兜底触发器已授权建立（2026-12-28）
+
+- **主指纹**：`scheduler_platform_delivery_loss`；关联：`receipt_semantics`、`stale_input_unlabeled`。
+- **现象**：`xiaoyi-scheduled-run` 的 schedule 触发自 2026-12-26 起整仓断崖式丢失：12-25 全天 12 次 → 12-26 仅 2 次 → 12-27 仅 1 次（迟到 3h44m 补跑）→ 12-28 截至 10:00 零次（08:40 盘前、09:20 竞价、每小时 watchdog 全部错过）；`market-calendar-watch`（*/30）12-27 仅 4 次；`temporary-intraday-live-observation` 同日归零。全部 workflow active、无 queued/in_progress 积压。
+- **直接证据**：反证为同 workflow 的 `workflow_dispatch` 正常——人工 dispatch watchdog（Run `52206138139`）3 分钟 SUCCESS，补跑 premarket+intraday，13 单元全部执行（8 success、5 partial 数据源覆盖终态）。回执 `data/logs/ci_watchdog_20261228_095956_306967_52206138139.json` 已中转 runtime-data。
+- **根因**：GitHub Actions 平台 schedule 事件投递丢失（probable，无官方事件公告佐证）；watchdog 兜底 cron 与业务 cron 同走 schedule 通道，无法免疫整仓级投递丢失。E-24/E-54 已登记同一风险，本轮为全面复发。
+- **本轮治理（用户已授权）**：
+  1. 外部兜底触发器：经用户授权，在小艺Work侧建立交易时段定时任务，按 `20,50 8-15 * * 1-5`（Asia/Shanghai）调用 GitHub API `workflow_dispatch`（group=watchdog, mode=normal），兜底被丢弃的 schedule；token 存于受保护本地文件，不写入仓库/日志。
+  2. U27 通知双重 opt-in：经用户授权，仓库 variables 已设置 `U27_NOTIFICATIONS_ENABLED=true`、`U27_NOTIFICATIONS_APPROVED=true`（此前 total_count=0）。仓库 secrets 仍为空（total_count=0），渠道凭证（PushPlus/SMTP/公众号）需由 Owner 在 GitHub 网页端 Secrets 界面添加，本条目未写入任何凭证值。
+- **状态**：外部兜底定时任务已创建并手动验证 dispatch_http=204；vars 已写入并回读确认；secrets 仍待 Owner 配置。真实通知送达尚未验证（缺渠道凭证）。
+- **防复发**：schedule 投递丢失须由独立于 GitHub schedule 通道的外部触发器兜底；外部触发器须 Owner 单独授权；U27 通知三重阻断须逐项核实（被叫醒、vars、secrets）。
+
+## E-164｜U27 通知 vars 未传入单元运行步骤，enqueue 永远 disabled（2026-12-28）
+
+- **主指纹**：`assertion_contract_mismatch`；关联：`schedule_entrypoint_drift`、`receipt_semantics`。
+- **现象**：vars `U27_NOTIFICATIONS_ENABLED=true`、`U27_NOTIFICATIONS_APPROVED=true` 已设置，secrets 6 项已配置，dispatch intraday（Run `52212202760`）后 `U27_NOTIFICATION_RECEIPTS` processed=0，`notification_outbox_status=disabled`，outbox 无消息。
+- **根因**：`scheduled-run.yml` 只在「处理U27通知outbox」worker 步骤传入了 U27 vars，未在「分组运行单元」步骤传入。U27 单元的 `enqueue_fresh_events(env=os.environ)` 在单元步骤读不到 vars，始终走 default-off，outbox 永远为空，worker 无消息可发。
+- **修复**：在「分组运行单元」步骤 env 增加 `U27_NOTIFICATIONS_ENABLED`、`U27_NOTIFICATIONS_APPROVED`（来自 vars）。default-off 语义不变：vars 未开仍 disabled。
+- **验证**：修复合并后重新 dispatch intraday，确认 outbox 产生并 worker 送达（或返回 not_configured/accepted）。

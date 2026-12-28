@@ -69,6 +69,8 @@ jobs:
           IN_MODE: ${{ inputs.mode }}
           IN_FORCE: ${{ inputs.force }}
           EVENT_SCHEDULE: ${{ github.event.schedule }}
+          U27_NOTIFICATIONS_ENABLED: ${{ vars.U27_NOTIFICATIONS_ENABLED }}
+          U27_NOTIFICATIONS_APPROVED: ${{ vars.U27_NOTIFICATIONS_APPROVED }}
         run: |
           MODE="${IN_MODE:-normal}"
           FORCE=""
