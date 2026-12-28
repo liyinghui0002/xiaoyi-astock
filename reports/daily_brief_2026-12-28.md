@@ -15,9 +15,9 @@
   - [Federal Reserve Board issues enforcement actions with former employee of BancFirst, former employee of Bank of](<https://www.federalreserve.gov/newsevents/pressreleases/enforcement20261211a.htm>)｜Federal Reserve｜源发布时间：Fri, 11 Dec 2026 16:00:00 GMT
 
 ## 题材热度
-- 来源单元：u11_theme_sentiment｜published_at=2026-12-28 11:00:33｜data_date=2026-12-28｜fact_date=2026-12-28｜run_id=u11_theme_sentiment-20261228110033-db1133｜stale_input=false
+- 来源单元：u11_theme_sentiment｜published_at=2026-12-28 12:29:27｜data_date=2026-12-28｜fact_date=2026-12-28｜run_id=u11_theme_sentiment-20261228122927-f35c72｜stale_input=false
 - 规则版本：v2.0.0
-- 热点题材：无
+- 热点题材：宽带提速(52.4)
 
 ## 市场生态
 - 来源单元：u05_ecosystem｜published_at=2026-12-28 10:39:14｜data_date=2026-12-28｜fact_date=2026-12-28｜run_id=u05_ecosystem-20261228103914-7d7c3d｜stale_input=false
@@ -25,16 +25,16 @@
 - 摘要字段：market_stage、emotion_phase、breadth
 
 ## 主线龙头
-- 来源单元：u01_leader｜published_at=2026-12-28 11:00:13｜data_date=2026-12-28｜fact_date=2026-12-28｜run_id=u01_leader-20261228105957-75becf｜stale_input=false
-- 规则版本：v2.0.0
-- 推荐 0 只 / 候选 1 只
-- 主线：天津自贸、宽带提速、次新股、钙钛矿
-
-## 补涨替补
-- 来源单元：u02_second_leader｜published_at=2026-12-28 11:00:24｜data_date=2026-12-28｜fact_date=2026-12-28｜run_id=u02_second_leader-20261228110013-4707f3｜stale_input=false
+- 来源单元：u01_leader｜published_at=2026-12-28 12:29:10｜data_date=2026-12-28｜fact_date=2026-12-28｜run_id=u01_leader-20261228122857-e64a18｜stale_input=false
 - 规则版本：v2.0.0
 - 推荐 0 只 / 候选 4 只
-- 主线：天津自贸、宽带提速、次新股
+- 主线：宽带提速、天津自贸、次新股、钙钛矿
+
+## 补涨替补
+- 来源单元：u02_second_leader｜published_at=2026-12-28 12:29:19｜data_date=2026-12-28｜fact_date=2026-12-28｜run_id=u02_second_leader-20261228122910-051015｜stale_input=false
+- 规则版本：v2.0.0
+- 推荐 0 只 / 候选 4 只
+- 主线：宽带提速、天津自贸、次新股
 
 ## 老龙头复活
 - 来源单元：u03_old_leader｜published_at=2026-12-28 10:38:52｜data_date=2026-12-28｜fact_date=2026-12-28｜run_id=u03_old_leader-20261228103816-78b725｜stale_input=false
@@ -51,13 +51,14 @@
 - 推荐 0 只 / 候选 1 只
 
 ## 妖股雷达
-- 来源单元：u06_demon_radar｜published_at=2026-12-28 11:00:25｜data_date=2026-12-28｜fact_date=2026-12-28｜run_id=u06_demon_radar-20261228110025-31c343｜stale_input=false
+- 来源单元：u06_demon_radar｜published_at=2026-12-28 12:29:19｜data_date=2026-12-28｜fact_date=2026-12-28｜run_id=u06_demon_radar-20261228122919-f1cda1｜stale_input=false
 - 规则版本：v2.0.0
-- 推荐 4 只 / 候选 10 只
-  - C羲禾(sh688815)｜81.2分｜涨11.385%，换手35.04773%，振幅12.9%，流通市值75.1亿；高波动情绪特征
-  - 众捷股份(sz301560)｜73.9分｜涨19.984%，换手13.15497%，振幅16.6%，流通市值18.0亿；高波动情绪特征
-  - 长进光子(sh688635)｜73.2分｜涨19.411%，换手12.78871%，振幅21.0%，流通市值29.6亿；高波动情绪特征
-  - 国光电器(sz002045)｜71.7分｜涨10.034%，换手28.78805%，振幅5.2%，流通市值72.1亿；高波动情绪特征
+- 推荐 5 只 / 候选 10 只
+  - C羲禾(sh688815)｜85.0分｜涨13.522%，换手38.52383%，振幅13.5%，流通市值76.5亿；高波动情绪特征
+  - 长进光子(sh688635)｜75.5分｜涨19.998%，换手13.9862%，振幅21.0%，流通市值29.7亿；高波动情绪特征
+  - 新锐股份(sh688257)｜74.4分｜涨20.015%，换手11.08234%，振幅21.6%，流通市值117.4亿；高波动情绪特征
+  - 众捷股份(sz301560)｜74.0分｜涨19.984%，换手13.20854%，振幅16.6%，流通市值18.0亿；高波动情绪特征
+  - 尚水智能(sz301513)｜72.9分｜涨10.193%，换手31.37845%，振幅16.0%，流通市值15.3亿；高波动情绪特征；名称含热点联想词「智能」
 
 ## 遗漏扫描
 - 来源单元：u07_omission_scan｜published_at=2026-12-28 10:39:25｜data_date=2026-12-28｜fact_date=2026-12-28｜run_id=u07_omission_scan-20261228103914-4fb9ca｜stale_input=false
@@ -65,14 +66,14 @@
 - 摘要字段：recommend、candidate、watch
 
 ## 非持仓做T
-- 来源单元：u09_candidate_t｜published_at=2026-12-28 11:00:33｜data_date=2026-12-28｜fact_date=2026-12-28｜run_id=u09_candidate_t-20261228110025-135ec7｜stale_input=false
+- 来源单元：u09_candidate_t｜published_at=2026-12-28 12:29:27｜data_date=2026-12-28｜fact_date=2026-12-28｜run_id=u09_candidate_t-20261228122919-573fc8｜stale_input=false
 - 规则版本：v2.0.0
 - 摘要字段：recommend、candidate
 
 ## 二次复核
-- 来源单元：u19_double_check｜published_at=2026-12-28 11:00:50｜data_date=2026-12-28｜fact_date=2026-12-28｜run_id=u19_double_check-20261228110042-70f101｜stale_input=false
+- 来源单元：u19_double_check｜published_at=2026-12-28 12:29:44｜data_date=2026-12-28｜fact_date=2026-12-28｜run_id=u19_double_check-20261228122936-720a19｜stale_input=false
 - 规则版本：v2.0.0
-- 复核确认 10 条 / 存疑 0 条
+- 复核确认 9 条 / 存疑 0 条
 
 ## 公告情报
 - 来源单元：u10_announcement｜published_at=2026-12-28 10:39:38｜data_date=2026-12-28｜fact_date=2026-12-28｜run_id=u10_announcement-20261228103925-3aeb0a｜stale_input=false
@@ -106,7 +107,7 @@
     - [Federal Reserve Board issues enforcement action with former employee of Heritage State Bank](<https://www.federalreserve.gov/newsevents/pressreleases/enforcement20261217a.htm>)｜Federal Reserve｜源发布时间：Thu, 17 Dec 2026 16:00:00 GMT
 
 ## 资金动向
-- 来源单元：u13_fund_flow｜published_at=2026-12-28 10:59:57｜data_date=2026-12-28｜fact_date=UNKNOWN｜run_id=u13_fund_flow-20261228105939-6a1a53｜stale_input=unknown
+- 来源单元：u13_fund_flow｜published_at=2026-12-28 12:28:57｜data_date=2026-12-28｜fact_date=UNKNOWN｜run_id=u13_fund_flow-20261228122841-03195a｜stale_input=unknown
 - 规则版本：v2.2.0
 - 摘要字段：target_date、run_mode、active
 
