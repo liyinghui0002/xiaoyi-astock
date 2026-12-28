@@ -20,6 +20,7 @@ sys.path.insert(0, str(ROOT))
 
 from core.clock import market_context, now_iso, now_sh  # noqa: E402
 from core.config import ensure_dirs  # noqa: E402
+from core.market_evidence import has_current_date_evidence  # noqa: E402
 from registry import UNITS  # noqa: E402
 
 from ci.schedule_registry import GROUPS, SCHEDULE_MAP, WATCHDOG_INTRADAY_THROTTLE_MIN
@@ -472,15 +473,21 @@ def _market_feed_observation_complete(summary: dict, today: str, now: datetime |
     except (TypeError, ValueError):
         return False
     source_timestamp = str(market.get("source_timestamp") or "").strip()
-    # E: cross_source_sampled 路径：榜单接口无时间戳（不伪造），
-    # 当日性由同供应商抽样交叉核验证明；仅接受 verified 双条件。
-    if str(market.get("date_basis") or "") == "cross_source_sampled":
-        return (
-            coverage.get("data_date") == today
-            and market.get("status") == "ok"
-            and str(market.get("date_verification_status") or "") == "verified"
-            and symbols > 0
-        )
+    date_basis = str(market.get("date_basis") or "")
+    # Date-evidence judgement shared with u13 via core.market_evidence (S-08②).
+    # 回执链白名单只传标量：这里读扁平的 date_verification_status。
+    if date_basis not in ("source_timestamp", "cross_source_sampled"):
+        return False
+    if not has_current_date_evidence(
+            data_date=str(coverage.get("data_date") or ""), target_date=today,
+            source_timestamp=source_timestamp, date_basis=date_basis,
+            date_verification_status=str(market.get("date_verification_status") or "")):
+        return False
+    if market.get("status") != "ok" or symbols <= 0:
+        return False
+    if date_basis == "cross_source_sampled":
+        # 榜单接口无时间戳（不伪造），当日性由抽样交叉核验证明（verified 双条件已由共享判定校验）。
+        return True
     if source_timestamp in ("", "missing", "unknown") or len(source_timestamp) < 19:
         return False
     current = now or now_sh()
@@ -496,15 +503,7 @@ def _market_feed_observation_complete(summary: dict, today: str, now: datetime |
             source_dt = source_dt.astimezone(current.tzinfo)
     except (TypeError, ValueError):
         return False
-    source_date = source_dt.date().isoformat()
-    return (
-        coverage.get("data_date") == today
-        and market.get("status") == "ok"
-        and market.get("date_basis") == "source_timestamp"
-        and source_date == today
-        and source_dt <= current
-        and symbols > 0
-    )
+    return source_dt <= current
 
 
 def _latest_unit_attempt_summary(summaries: list[dict], unit_id: str) -> dict | None:

@@ -1,3 +1,17 @@
+## 2026-12-28｜18:35–18:50 第十二段：P5 第1项实施——S-08② 共享市场证据判定函数 + 大蓝图构思优化（as_of 2026-12-28T10:50:00Z；source_main_sha: 5bbae1c6）
+
+- **第十一段回执**：PR #259 已合并（merge `5bbae1c6`）；源分支已删；远程分支统一 22 = main + runtime-data + 20 open PR。
+- **S-08② 共享市场证据判定（实施）**：新增 `core/market_evidence.py`——`has_current_date_evidence()` 单一实现承载“当日市场快照日期证据”语义（两条合法路径：原生 source_timestamp / cross_source_sampled+verified）；u13 `market_fact_current` 与 run_group `_market_feed_observation_complete` 改为同源调用（各保留自己的额外门：u13 的 market 存在；run_group 的 basis 白名单、len≥19、未来时间防护、symbols/status）。+10 tests（`test_market_evidence.py`），全量 **698 tests OK**（原有 u13/run_group 回归全绿）。
+- **大蓝图构思优化（写入一览表）**：
+  - **双共享原则**：共享事实池（facts）之外，跨单元判定语义也应收敛到 core 共享模块（证据判定/质量门槛/日期口径）——「事实共享 + 判定共享」，同一语义只写一次（本轮 S-08② 起步）。
+  - **契约化演进**：quality 字段契约表 + 回执白名单单一源（S-08③④）——新增字段有登记、有静态守卫，防静默丢失。
+  - **依赖可见**：单元-事实依赖矩阵（S-08①）——上游 quality 变更自动定位消费方，替代人工 grep。
+  - **观察闭环**：只读审计工具（schedule_coverage_audit / external_watchdog_health / 后续依赖矩阵）→ 数据驱动降频/调参决策，而非拍脑袋。
+  - **阶段3 待推**：U15/U29 PIT 边界、U26 多 AI 安全边界、120/240 日长周期评估。
+- **边界**：纯重构+测试（行为等价，原有回归全绿）；未改阈值/cron/Secret/通知/U08。
+
+---
+
 ## 2026-12-28｜18:20–18:35 第十一段：下一步迭代构思（P5 候选清单）+ 分支统一标准确立（as_of 2026-12-28T10:35:00Z；source_main_sha: 9251f4fe）
 
 - **第十段回执**：PR #258 已合并（merge `af50f89d`，main 含自动产出 commit `9251f4fe`）；CI 两绿。合并后分支已删，远程分支最终 **21 个 = main + runtime-data + 20 个 open PR 分支**。**分支统一标准（新常规）**：PR 合并后即删源分支，不再保留（与分支治理一致）。
