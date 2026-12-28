@@ -1591,6 +1591,18 @@ U29不能获取或假定掌握监管部门的非公开调查材料。历史回�
 
 ---
 
+## 二十六、2026-12-28｜单元-模型适配分配表（因材施教，基于私仓实测排名）
+
+> 权威表：`docs/model_assignment.md`（规则ID `UNIT_MODEL_ASSIGNMENT_001`）；本节只做要点登记。
+
+- **当前状态**：xiaoyi-astock 无任何 LLM 调用（31 单元均为确定性计算）；模型只允许做解释/归纳/检索审查/异常辅助，不得参与评分/阈值/下单/投票。本表仅为候选路由建议，未接入生产、默认关闭。
+- **实测依据**（ai-cloud-workstation 历史初筛，UTC 2026-12-13）：sf-qwen3-8b 85/100（4/4 完整）、sf-glm-4-9b 71/100（4/4）、zhipu-glm-4-flash 33/100（4/4）；sf-glm-z1-9b 仅 partial（超时）；NVIDIA 5 条 developer 仅隔离开发测试。**旧评分器未验证 finish_reason/身份字段，分数只作历史初筛、不得作为正式排名**。
+- **准入过滤**：只列 permanent/periodic 且 mainland 已验证；排除一次性额度（混元 hy4-flash、GLM-5.4）、Cloudflare（用户排除）、mainland unverified（Groq/OpenRouter/ModelScope/讯飞/Gemini）。
+- **分配（谁擅长什么用什么）**：策略单元解释/情报证据边界 → sf-qwen3-8b；复盘归纳/案例归类/代码审查 → sf-glm-4-9b；通知格式整理 → zhipu-glm-4-flash（数学弱，不做计算）；长文本研报 → 待实测不分配；算术/评分/回测 → 不分配模型。
+- **发现（用错位置）**：registry 唯一 enabled 的常规候选 sf-glm-z1-9b 实测仅 partial，而实测最高的 sf-qwen3-8b/sf-glm-4-9b 仍 enabled=false；将来启用应按实测排名选路。
+- **启用前置**：Owner 批准 + 复测（finish_reason/响应身份）+ 只传公开摘要 + warning-only + 标注非交易建议。
+- **静态守卫**：`tests/test_model_assignment.py`。
+
 ## 二十五、2026-12-28｜U27 通知开启、外部兜底入口与 P4 决策（本节为当前状态入口）
 
 > 本节优先于前面所有“U27 仅生成简报、不主动外发 / default-off”的历史描述；历史记录保留为当时快照。
