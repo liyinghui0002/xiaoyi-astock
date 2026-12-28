@@ -1,3 +1,14 @@
+## 2026-12-28｜17:20–17:40 第八段：P4 阶段2 第8条——E-163 兑底健康度只读审计工具（as_of 2026-12-28T09:40:00Z；source_main_sha: 9eb0edc5）
+
+- **断点续传确认**：上轮为“完成大部分、收尾验证被中断”——PR #254（`95a20b1a`）与 PR #255（`9eb0edc5`）均已在 GitHub 合并有回执；本轮补齐 main 拉取验证（HEAD=`9eb0edc5`，全量 671 tests OK）后无重做。
+- **兜底健康度只读审计（阶段2 第8条）**：新增 `ci/external_watchdog_health.py`（+17 tests `test_external_watchdog_health.py`，全量 688 OK）。只读审计：对齐本地 `~/bin/dispatch.log`（cron 触发 HTTP 回执）与 GitHub `scheduled-run.yml` workflow_dispatch runs，按北京日报告预期槽位（工作日 16 次）/实际触发/2xx/失败/窗口外/GitHub run 结论，输出健康度标签（healthy/partial_observation/degraded/runs_missing/all_dispatches_failed/no_local_receipts/non_working_day_not_expected）。
+- **设计要点**：审计窗口中当天可能只过半（`partial_observation` 不误判为 degraded）；预期槽位按 cron 语义（工作日）计而非 A 股日历（非交易日 watchdog 幂等秒退无害）；GitHub API 匿名可读（公开仓）但支持 `--token`；`--no-github` 仅本地审计；退出码恒 0（只读观测非门禁）；损坏行计数不崩溃。
+- **真实验证**：对今日数据运行——本地 1 条手动验证回执（08:26Z，窗口外标记正确）+ GitHub 16 个 dispatch runs 全 success（今日验证期产生）→ health=partial_observation（符合预期，cron 明日 08:20 起才自然触发）。
+- **用途（阶段0 第2条）**：连续 2 个交易日（12-29、12-30）用 `python3 ci/external_watchdog_health.py --days 2` 观察自然触发覆盖率，作为 12-31 评估是否降频的依据。deployment.md 第十二节已同步审计命令与说明。
+- **边界**：只读新增工具+测试+文档；未改生产 cron/Secret/Runner 权限/阈值/通知/U08；GitHub PAT 本轮再次在用户聊天通道明文出现（第 6 次），继续强烈建议 Owner 撤销轮换。
+
+---
+
 ## 2026-12-28｜17:00–17:15 第七段：Owner 授权推进——通知渠道顺序确认已落地 + cross_source_sampled 下游接受全链（as_of 2026-12-28T09:15:00Z；source_main_sha: 95a20b1a）
 
 - **PR #254 已合并**：merge commit `95a20b1a`，PR HEAD `450703d7`。CI 两绿（unit-tests + Compare），mergeable clean。
