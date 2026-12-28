@@ -1,4 +1,17 @@
-## 2026-12-28｜实时主线与研究系统状态（as_of 2026-12-28T00:20:10Z；source_main_sha: 37b1e37e3ce923c9e43a1cdb21beef26f8497c3f；后续行动必须重新读取远端）
+## 2026-12-28｜实时主线与研究系统状态（as_of 2026-12-28T00:28:24Z；source_main_sha: 99167eb96140a00debf073be47c0bdcbddfbc9f0；后续行动必须重新读取远端）
+
+- **xiaoyi-astock main**：`99167eb96140a00debf073be47c0bdcbddfbc9f0`；PR #235已合并，文档权威索引、E-162防陈旧引用规则、只读分支候选审计已进入main。
+- **PR #235**：merge commit `99167eb96140a00debf073be47c0bdcbddfbc9f0`；候选HEAD `c4655ca50c74ff0622f834b1e822b64db45969c3`，57 ahead / 0 behind；Freshness Run `52194941436` / Job `161403096404` SUCCESS；全量测试Run `52194941394` / Job `161403096279` SUCCESS，642 tests / OK，manifest29/0/1，artifact `18008644007`；fingerprint Run `52194941426` / Job `161403096287` SUCCESS，55/55/73。
+- **PR #227**：已合并main `37b1e37e3ce923c9e43a1cdb21beef26f8497c3f`，7 ahead / 0 behind；Freshness Run `52193016367`成功，621 tests / OK Run `52189774647`。其branch ref protected=false、无开放PR依赖，已登记为eligible候选。
+- **旧分支候选**：PR #32/#226/#227/#229/#231/#232/#233/#234/#235共9条已逐项审查并登记manifest；eligible仅表示已证明完整替代，不表示已隔离。含独有研究/代码的#24/#25/#29/#38/#39/#54/#57/#111/#145/#146仍保留。
+- **只读审计触发修复**：PR #235合并后，Freshness main-push Run `52195105070` / Job成功，触发branch-quarantine-retention Run `52195117594`，但其Job `161403716981`被条件表达式跳过（steps=null）。观察到的是触发已到、审计步骤未运行；PR #236正在将过滤移至workflow_run的branches:[main]并简化成功条件。不得将该Skipped Run写成审计成功。
+- **Freshness小时自然触发**：截至`2026-12-28T00:28:24Z`，GitHub API尚未返回`.github/workflows/pr-branch-freshness.yml`的`event=schedule`运行；00:17Z预期tick仍无自然回执，状态`WAITING_FOR_SCHEDULE_RECEIPT`。PR和main-push事件路径均有真实成功Run，不能替代schedule验收。
+- **PR库存审计**：PR #235合并前最新main push Run `52194078065`检查21个开放PR、21个陈旧；PR #235合并后新main push库存Run待完成/回读。库存数字是时点快照，不代替逐项compare。
+- **中央治理PR #184**：仍Open，head `dc8716e0d319e19f4954b94acd076d1e69fd9a1f`；中央main `7b46d9664ee93fe9b5f2b44a95183ce6aebee7bd`。三项中央Actions最新尝试仍PRE_RUNNER失败（steps/logs为空），不归因源代码测试。中央任务索引PR #185已合并，index库存仍是手工快照、`inventory_complete=false`。
+- **安全边界**：本轮未删除、移动或强推任何分支ref；未改现有生产cron、Secrets、通知开关、Runner权限、交易策略或U08私有数据。自动化仅只读；实际隔离/删除另需明确授权。
+
+---
+## HISTORICAL_ONLY｜旧主线快照（as_of 2026-12-28T00:20:10Z；source_main_sha: 37b1e37e3ce923c9e43a1cdb21beef26f8497c3f）
 
 - **xiaoyi-astock main**：`37b1e37e3ce923c9e43a1cdb21beef26f8497c3f`；PR #227 exact-checker-pinning已合并。
 - **PR #227**：merge commit `37b1e37e3ce923c9e43a1cdb21beef26f8497c3f`；合并前head `a44d7e5d3b7bfaa25f3a24177eb3c4f63f2a7bd0`，7 ahead / 0 behind；Freshness Run `52193016367` / Job `161396937708` SUCCESS；全量测试Run `52189774647` / Job `161386494272` SUCCESS，621 tests / OK。合并后main push库存审计Run `52194078065` / Job `161400343742` SUCCESS，检查21个开放PR、21个陈旧。分支ref protected=false、无开放PR head/base依赖，已补入branch-quarantine manifest第8条，仅eligible、未隔离。
