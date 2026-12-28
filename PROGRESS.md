@@ -1,8 +1,8 @@
 ## 2026-12-29｜06:56–07:10 第四十一段：修复 main PROGRESS.md 冲突标记残留（PR #287 事故）+ 防复发测试（as_of 2026-12-28T23:10:00Z；source_main_sha: 6db6ecc3）
 
-- **事故**：PR #287 合并时 `PROGRESS.md` 顶部残留 git 冲突标记（`<<<<<<< HEAD` / `=======` / `>>>>>>> origin/main`），main 第一行即 `<<<<<<< HEAD`；`docs/blueprint.md` 已手工解冲突，但 PROGRESS 冲突未解就被 `git add -A` 提交。
+- **事故**：PR #287 合并时 `PROGRESS.md` 顶部残留 git 冲突标记（7 个小于号 + HEAD / 等号分隔行 / 7 个大于号 + origin/main），main 第一行即冲突起始行；`docs/blueprint.md` 已手工解冲突，但 PROGRESS 冲突未解就被 `git add -A` 提交。
 - **修复**：保留第40段 + 第39段两块，去标记；全仓 grep 无残留；新增 `tests/test_no_conflict_markers.py`（扫描根目录 md / docs / ci，防复发）；全量 825 tests OK。
-- **教训**：合并冲突后必须 `grep -rn '^<<<<<<<'` 全仓复核再提交；不要用 `git add -A` 在未确认冲突已解时提交。
+- **教训**：合并冲突后必须全仓 grep 冲突起始标记复核再提交；不要用 `git add -A` 在未确认冲突已解时提交。
 
 ---
 
