@@ -12,6 +12,26 @@ from core.clock import today_str
 from core.unit import UnitBase
 
 
+_COUNT_BOX_KEYS = ("observations", "symbols", "active", "confirmed", "signals",
+                  "watchlist", "hot", "alerts", "high_risk", "gaps", "indices")
+
+
+def _counted_items(payload: dict[str, Any]) -> int:
+    """仅对真正的序列型字段计数。
+
+    E-165：部分单元（如 u23_daily_review）会把 "confirmed"/"doubted" 等
+    键发布为 int 计数（语义是“确认了 N 只”而非条目列表）。旧实现
+    `len(payload.get(...) or ...)` 会把首个真值直接 len()，遇到 int 即
+    TypeError 崩溃。这里只接受 list/tuple/dict/str 且非空，与旧 `or` 链
+    的“首个真值”语义保持一致。计数型字段不计入条目数。
+    """
+    for key in _COUNT_BOX_KEYS:
+        value = payload.get(key)
+        if isinstance(value, (list, tuple, dict, str)) and value:
+            return len(value)
+    return 0
+
+
 class U22CloseArchive(UnitBase):
     unit_id = "u22_close_archive"
     name = "收盘归档与当日复盘单元"
@@ -45,10 +65,7 @@ class U22CloseArchive(UnitBase):
             payload = rec.get("payload") or {}
             n_rec = len(payload.get("recommend") or [])
             n_cand = len(payload.get("candidate") or [])
-            n_obs = len(payload.get("observations") or payload.get("symbols") or payload.get("active")
-                       or payload.get("confirmed") or payload.get("signals")
-                       or payload.get("watchlist") or payload.get("hot") or payload.get("alerts")
-                       or payload.get("high_risk") or payload.get("gaps") or payload.get("indices") or [])
+            n_obs = _counted_items(payload)
             kind = payload.get("kind", "-")
             archive.append({"unit": uid, "kind": kind, "recommend": n_rec, "candidate": n_cand,
                             "other_items": n_obs, "ts": rec.get("published_at")})

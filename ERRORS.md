@@ -903,3 +903,13 @@
 - **根因**：`scheduled-run.yml` 只在「处理U27通知outbox」worker 步骤传入了 U27 vars，未在「分组运行单元」步骤传入。U27 单元的 `enqueue_fresh_events(env=os.environ)` 在单元步骤读不到 vars，始终走 default-off，outbox 永远为空，worker 无消息可发。
 - **修复**：在「分组运行单元」步骤 env 增加 `U27_NOTIFICATIONS_ENABLED`、`U27_NOTIFICATIONS_APPROVED`（来自 vars）。default-off 语义不变：vars 未开仍 disabled。
 - **验证**：修复合并后重新 dispatch intraday，确认 outbox 产生并 worker 送达（或返回 not_configured/accepted）。
+
+## E-165｜u22 归档对 int 计数字段 len() 崩溃，afterhours 补跑收盘归档 failed（2026-12-28）
+
+- **主指纹**：`payload_count_field_type_mismatch`；关联：`assertion_contract_mismatch`、`receipt_semantics`。
+- **现象**：12-28 15:50 afterhours 补跑 tick（Run `52251166042`）中 `u22_close_archive` failed，TypeError at `units/u22_close_archive.py analyze L48`，coverage 为空；15:20 同 tick 类型（Run `52246875259`）u22 success。
+- **根因**：u23_daily_review（v2 复盘闭环，12-26/27 合入）在 publish payload 发布 `"confirmed": 16, "doubted": N`——**int 计数**（U19 确认只数）。u22 的 `n_obs = len(payload.get("observations") or ... or payload.get("confirmed") or ...)` 按 `or` 链取首个真值，confirmed=16 为真值 → `len(int)` TypeError。时序：15:20 tick 中 u22 先于 u23 运行（读到 12-25 旧输出，无该键）→ success；15:20 的 u23 首次发布 int confirmed → 15:50 tick 的 u22 读到新输出即崩溃。池字段白名单（`_PUBLIC_PAYLOAD_FIELDS`）只约束键名不约束类型，schema 无类型契约是深层原因。
+- **修复**：u22 改为 `_counted_items()`：仅对 list/tuple/dict/str 且非空的字段计数，int 计数字段跳过（语义上"确认 N 只"不是条目列表，不该计入 other_items）；保留"首个非空序列字段"旧语义。u27 已用 `confirmed_by_u19` 读 int 语义、u26 有 `isinstance(box_items, list)` 防御，均不受影响。
+- **验证**：+6 回归测试（int 字段不崩溃、列表字段照常计数、空值不炸）；本地全量 654 tests OK。
+- **残留 Owner 决策项**：u23 payload 的 `confirmed/doubted` int 键与其他单元把该键当列表的约定冲突（u19 发布列表、u23 发布 int）。当前消费方均已安全，但建议后续统一 schema：要么 u23 改名 `confirmed_count`，要么池白名单引入类型标注。未擅动。
+- **防复发**：池 payload 是无类型契约的开放通道，任何"对发布方字段 len()/迭代"的代码必须先做类型防御（isinstance 序列判断）；单元发布计数型字段时建议命名带 `_count` 后缀避免歧义。
