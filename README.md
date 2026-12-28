@@ -31,6 +31,7 @@ units/           已登记单元实现（数量以 registry.py:UNITS 为准；�
 registry.py      单元注册表（仅命令行定位用，不是调度器）
 cli.py           命令行入口
 docs/            蓝图、架构契约、错误治理文档
+                 （全系统接口入口唯一权威表见 docs/deployment.md 第十四节）
 PROGRESS.md      小艺选股做T 进度一览表（每完成一个大框架实时更新）
 ERRORS.md        错误识别与错误治理处理方案（供接手 AI 避坑）
 SUGGESTIONS.md   建议箱

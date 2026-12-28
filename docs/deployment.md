@@ -109,7 +109,21 @@ GitHub 网页 → Actions → xiaoyi-scheduled-run → Run workflow：
 ## 十三、U27 通知入口（2026-12-28 已开启）
 
 - **开关**：仓库 vars `U27_NOTIFICATIONS_ENABLED=true`、`U27_NOTIFICATIONS_APPROVED=true`；scheduled-run.yml 的“分组运行单元”与“处理U27通知outbox”两个步骤均传入（E-164 修复）。
-- **渠道**：QQ SMTP → PushPlus → WeChat Official，任一 accepted 即停止。secrets：`SMTPHOST/SMTPPORT/SMTPUSER/SMTPPASS/MAILTO/PUSHPLUSTOKEN`。
+- **渠道**：PushPlus → QQ SMTP → WeChat Official，任一 accepted 即停止（`816c69e4` 起 PushPlus 优先；2026-12-28 凌晨三封通知为旧顺序时代的发送事实）。secrets：`SMTPHOST/SMTPPORT/SMTPUSER/SMTPPASS/MAILTO/PUSHPLUSTOKEN`。
 - **入口**：`ci/process_notifications.py --confirm-external-delivery`（workflow 内自动执行，仅市场通知窗口内发送）。
 - **验证**：Run `52213343253` → outbox queued → processed=1 / accepted=1 / channel=qq_email；outbox 回执 `final_status=accepted`。
-- **边界**：凭证不入仓；未改阈值/U08；渠道优先级变更待 Owner 决定。
+- **边界**：凭证不入仓；未改阈值/U08。
+
+## 十四、接口入口清单（唯一权威源，P4 阶段2 第9条）
+
+> 本表是全系统接口入口的**唯一权威源**：README / blueprint / PROGRESS 均指向此处，不另行维护副本（避免多文档漂移）。变更入口时只改本表，并在 PR 中同步受影响的调用方。
+
+| 入口 | 路径 / 方式 | 说明 |
+|---|---|---|
+| 定时调度 | `.github/workflows/scheduled-run.yml`（schedule） | 各时段分组，见本文调度表（第二节） |
+| 手动触发 | workflow_dispatch（group / mode） | 网页 Actions 或 `gh workflow run scheduled-run.yml -f group=... -f mode=normal` |
+| 外部兑底 | 小艺Work cron `20,50 8-15 * * 1-5` → `~/bin/xiaoyi_watchdog_dispatch.sh` → dispatch watchdog | 独立于 GitHub schedule 通道（E-163；实例迁移核对清单见第十二节） |
+| 通知入口 | U27 outbox → `ci/process_notifications.py --confirm-external-delivery` | vars 双开关 + 6 项 secrets；市场窗口内发送（第十三节） |
+| 状态中转 | `runtime-data` 分支（`ci/snapshot.py restore/save`） | 每轮 restore→run→save（第三节） |
+| 审计入口（只读） | `ci/schedule_coverage_audit.py`、`ci/validate_error_fingerprint_map.py`、`ci/external_watchdog_health.py`、freshness workflow | 调度覆盖 / 错误指纹 / 兑底健康度；只读观测非门禁 |
+| 命令行 | `python3 -m cli list/run/report/selfcheck/recover/replay` | 单单元运行/自检/回放 |
