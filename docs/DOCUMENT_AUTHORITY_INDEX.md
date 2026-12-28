@@ -32,12 +32,12 @@
 2. 证明完整替代：必须证明所有有价值的独有内容已进入main或明确不再需要；仅文件同名、PR落后或代码路径相似不构成证明。
 3. 先处理PR：仅在完整替代且无活动依赖后关闭重复/过时PR；未合并的研究价值必须先迁移并回读。
 4. 显式登记：在branch-quarantine-manifest.json写入精确expected_sha、source_pr、reviewed_main_sha、替代位置、内容迁移证明和依赖检查结果。未列入manifest的分支永远不会被自动删除。
-5. 隔离50天：自动化先创建并回读archive/quarantine/<unique-ref>，确认SHA一致后才删除原分支ref；manifest记录quarantined_at。
-6. 监测使用：隔离期内若出现原分支重建、archive SHA变化、开放PR引用或archive workflow运行，转HOLD_USED，不自动删除。
-7. 期满删除：50天内未检测到使用且最终再次检查无依赖、SHA不变，才删除archive ref并回读确认；任何未知/权限错误都保留，不推断已删除。
+5. 当前自动化只做只读审计：只读取显式allowlist、分支/PR依赖和Actions使用记录，输出每条候选的可处理状态；不创建archive ref、不删除原分支、不写manifest。eligible仅代表内容替代证据已审查，不代表已隔离。
+6. 实际隔离尚未启用：创建archive ref、删除原分支或启动50天保留期，必须另行取得Owner明确授权，并单独审查/部署具备最小写权限的操作入口；当前workflow不含contents: write，也没有apply路径。
+7. 期满删除尚未启用：50天自然观察期只有在未来经授权实际隔离并回读archive SHA后才开始；期满仍需独立授权和最终依赖/SHA/使用检查。任何未知/权限错误都保留，不推断已删除。
 
-自动清理只读取显式allowlist，不扫描“所有陈旧分支后批量删除”。branch quarantine workflow是GitHub仓库内的定时执行器，不是ChatGPT平台消息Hook；每次对话仍需由助手主动读取本索引和实时GitHub状态。
+当前只读审计由既有Pull request branch freshness workflow的成功main-push/小时schedule运行完成后触发，另提供手动只读dispatch；不新增cron、不申请写权限。它是GitHub仓库事件联动，不是ChatGPT平台消息Hook；每次对话仍需由助手主动读取本索引和实时GitHub状态。
 
 ## 本轮审计边界
 
-首批登记七条已逐项核实的分支：PR #32、#226、#229、#231、#232、#233、#234。其余开放/历史分支未因陈旧而自动加入名单。PR #24/#25、#39/#54/#57、#29、#38、#111、#145/#146等仍有未完全替代的独有实现或研究内容，当前保留。
+首批登记八条已逐项核实的分支：PR #32、#226、#227、#229、#231、#232、#233、#234。PR #227于2026-12-28合并，分支head a44d7e5d3b7bfaa25f3a24177eb3c4f63f2a7bd0包含于main merge commit 37b1e37e3ce923c9e43a1cdb21beef26f8497c3f，protected=false且无开放PR head/base依赖；已补入manifest，尚未隔离。其余开放/历史分支未因陈旧而自动加入名单。PR #24/#25、#39/#54/#57、#29、#38、#111、#145/#146等仍有未完全替代的独有实现或研究内容，当前保留。
