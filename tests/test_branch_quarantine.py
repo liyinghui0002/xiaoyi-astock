@@ -246,6 +246,8 @@ class BranchQuarantineTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+ == "__main__":
+    unittest.main()
 
 
     def test_read_only_audit_does_not_create_or_remove_source_refs(self):
@@ -282,3 +284,7 @@ if __name__ == "__main__":
         self.assertIn("--apply --confirm-ref-deletions", workflow)
         audit_job = workflow.split("  audit:", 1)[1].split("  apply:", 1)[0]
         self.assertNotIn("--apply", audit_job)
+
+
+if __name__ == "__main__":
+    unittest.main()
