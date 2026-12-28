@@ -2,8 +2,8 @@
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
   "source_ref": "refs/heads/fix/quarantine-audit-workflow-run-filter-20261228",
-  "source_head_sha": "4ea13b9f7c2f7b47bd0b63f4bdeda91d1dc57bc7",
-  "errors_blob_sha": "e8f3de5c6b3e06de0780721e56d773be913102b2",
+  "source_head_sha": "3f3f940844f9f456b254067aa3a508a40f3444bd",
+  "errors_blob_sha": "bee6c55c4150e77b7e806d380e2875d129eddca7",
   "inventory": {
     "heading_blocks": 73,
     "unique_error_ids": 55,
@@ -780,7 +780,7 @@
       ],
       "root_cause_status": "confirmed",
       "regression_test": "tests/test_branch_quarantine.py::BranchQuarantineTests.test_audit_workflow_is_read_only_and_reuses_existing_freshness_schedule",
-      "regression_test_status": "passed_PR235_exact_head_c4655ca50c74ff0622f834b1e822b64db45969c3_642_tests; PR236_workflow_run_trigger_fix_pending",
+      "regression_test_status": "passed_PR235_exact_head_c4655ca50c74ff0622f834b1e822b64db45969c3_642_tests; workflow_run_main_push_audit_52195145901_success_8_eligible_no_ref_mutations; PR236_branch_filter_efficiency_optimization_pending",
       "recorded_date": "2026-12-28",
       "recurrence_count": 1,
       "observation_count": 1,
@@ -795,5 +795,5 @@
     "Some source/coverage/PIT entries have root_cause_status=unknown because missing evidence is the issue; do not upgrade by inference.",
     "This registry is a classification map, not an automatic cross-repository importer, runtime gate, or weekly report."
   ],
-  "source_note": "Candidate snapshot after PR #235 merge and workflow_run trigger skip diagnosis; source_head_sha identifies this ERRORS.md update commit and errors_blob_sha matches its exact Blob. PR #236 changes trigger-level branch filtering; no branch refs were mutated."
+  "source_note": "Candidate snapshot after verified workflow_run behavior: pull_request completion correctly yields a skipped audit job; successful main push triggers a successful read-only audit. Eight allowlisted candidates returned would_create_archive/eligible; no refs mutated. PR #236 adds a branch-level filter to avoid no-op PR workflow_run jobs."
 }
