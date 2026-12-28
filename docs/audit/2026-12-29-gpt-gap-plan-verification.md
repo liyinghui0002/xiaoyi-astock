@@ -21,3 +21,16 @@
 
 - "已修复"项：`unit_consensus_audit` 字段兼容（PR #284）、U29 coverage 两层白名单（PR #279）、多AI共享池持久化（PR #282）、调度应跑未跑观察（PR #283）、小艺1 推荐生成（PR #284/#285）。
 - 本轮未做：不改 cron/阈值/Secret/通知，不触发任何生产运行；调度补跑仍需 Owner 决策。
+
+## 补充核查（用户点名 8 项，第二轮）
+
+| # | GPT 说法 | 核查结论 | 证据 |
+|---|---|---|---|
+| 1 | U13 资金覆盖只有 25 只 | **属实（需精确表述）** | `fund_flow_daily/2026-12-28`：symbols_in_selected_universe=25、symbols_with_history=10、uncovered=15、records=1082（历史累计）、symbols_requested=5、next_symbol_cursor=10（分页每轮 5 只未跑完）——是"选定宇宙 25 只 + 分页未跑完"，不是"全市场只采 25 只" |
+| 2 | U14 data_date=null | **属实（回执层）** | 5 份回执的 `u14.coverage.market_all.data_date` 均为 `null`（即使 date_verification=verified 的 intraday/daily 也是 null）；fact 层 `market_all/2026-12-29` 的 data_date=采集日 2026-12-29，但 date_basis=collection_date_unverified、date_verification=unverified(sample_date_mismatch) |
+| 3 | afterhours 回执 01:40 跨时段 | **属实** | 回执 `ci_afterhours_20261229_014044`：group=afterhours、started_at=2026-12-29 01:40:44（CST）、phase=premarket、idempotency key=afterhours\|2026-12-29\|normal → 时段标为盘前、且记入 12-29 账（跨时段+跨日） |
+| 4 | runtime-data 仅 5 份回执 | **属实** | `runtime-data:data/logs` 仅 5 个 `ci_*.json`（12-28：intraday/daily/prelayout；12-29：watchdog/afterhours） |
+| 5 | PROGRESS.md 停在 12-28 | **不属实（已更新）** | 当前 main 的 PROGRESS.md 顶部为 2026-12-29 第36–40段，进度一览表已含 12-29 核查结论表；GPT 读到的是旧快照 |
+| 6 | 开放 PR 17 个 | **属实** | 本轮前 `pulls?state=open` = 17（多为 12-21~12-26 的 Draft/研究类），加本轮后 18+ |
+| 7 | 仓库描述 27 vs 注册表 29 | **属实（描述过时）** | repo description = "…27独立小单元…"；`registry.UNITS`=29（含 u08_position_t 私有、u16_prewarm）；`ci/schedule_registry.GROUPS["all"]`=28（不含 u08）→ 描述应改为 29（28 公共 + 1 私有），属仓库元数据，待 Owner 更新 |
+| 8 | PR #285 plan_from_outputs 新鲜度 + risks/reason 语义 | **属实，本轮已修复** | 原实现：未校验 data_date 新鲜度；`reason` 取 `risks or reason`（风险当理由）。修复：`fresh_days`（默认 3，未来/超龄跳过）+ `extra.risk_note` 存 risks、`extra.reason` 只取 item.reason；测试 9 个，全量 824 tests OK |

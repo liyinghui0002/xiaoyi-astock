@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -88,9 +89,32 @@ def _clean_reason(value: Any) -> str:
     return " ".join(text.split())[:REASON_MAX]
 
 
+def _is_fresh(day: str, today: str | None, fresh_days: int) -> bool:
+    """新鲜度校验：data_date 必须是合法日期、不晚于今天、且距今不超过 fresh_days 天。"""
+    if not day:
+        return False
+    try:
+        d = date.fromisoformat(day)
+    except ValueError:
+        return False
+    if today:
+        base = date.fromisoformat(today)
+    else:
+        from core.clock import today_str
+        base = date.fromisoformat(today_str())
+    delta = (base - d).days
+    return 0 <= delta <= fresh_days
+
+
 def plan_from_outputs(units: tuple[str, ...] = OUTPUT_UNITS, boxes: tuple[str, ...] = OUTPUT_BOXES,
-                      mode: str = "normal") -> list[dict[str, Any]]:
-    """从各单元最新公开输出抽 recommend/candidate 箱 → 小艺1 推荐（附公开理由 ≤200 字）。"""
+                      mode: str = "normal", fresh_days: int = 3,
+                      today: str | None = None) -> list[dict[str, Any]]:
+    """从各单元最新公开输出抽 recommend/candidate 箱 → 小艺1 推荐。
+
+    语义约定：
+    - 新鲜度：data_date 距今 > fresh_days 天的输出直接跳过（防旧日期输出被当作今日推荐）；
+    - risks 是单元"风险提示"，写入 extra.risk_note；只有 item.reason 才写入 extra.reason（理由≠风险）。
+    """
     rows: list[dict[str, Any]] = []
     for unit_id in units:
         record = _latest_output(unit_id, mode)
@@ -100,6 +124,8 @@ def plan_from_outputs(units: tuple[str, ...] = OUTPUT_UNITS, boxes: tuple[str, .
         if not isinstance(payload, dict):
             continue
         day = str(record.get("data_date") or payload.get("data_date") or "")
+        if not _is_fresh(day, today, fresh_days):
+            continue
         for box in boxes:
             items = payload.get(box)
             if not isinstance(items, list):
@@ -117,7 +143,8 @@ def plan_from_outputs(units: tuple[str, ...] = OUTPUT_UNITS, boxes: tuple[str, .
                     "box": box,
                     "name": str(item.get("name") or ""),
                     "score": item.get("score"),
-                    "reason": _clean_reason(item.get("risks") or item.get("reason")),
+                    "risk_note": _clean_reason(item.get("risks")),
+                    "reason": _clean_reason(item.get("reason")),
                     "rule_version": OUTPUTS_RULE_VERSION,
                 })
     return rows
@@ -127,6 +154,8 @@ def _row_extra(row: dict[str, Any]) -> dict[str, Any]:
     extra: dict[str, Any] = {}
     if row.get("consensus_units"):
         extra["consensus_units"] = int(row["consensus_units"])
+    if row.get("risk_note"):
+        extra["risk_note"] = str(row["risk_note"])[:REASON_MAX]
     if row.get("reason"):
         extra["reason"] = str(row["reason"])[:REASON_MAX]
     return extra
@@ -172,11 +201,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--cases", type=Path, default=DEFAULT_CASES)
     parser.add_argument("--min-units", type=int, default=CONSENSUS_MIN_UNITS)
     parser.add_argument("--source", choices=("consensus", "outputs"), default="consensus")
+    parser.add_argument("--fresh-days", type=int, default=3)
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--mode", default="normal")
     args = parser.parse_args(argv)
     if args.source == "outputs":
-        rows = plan_from_outputs(mode=args.mode)
+        rows = plan_from_outputs(mode=args.mode, fresh_days=args.fresh_days)
     else:
         rows = plan(load_cases(args.cases), min_units=args.min_units)
     result = emit(rows, apply=args.apply, mode=args.mode)

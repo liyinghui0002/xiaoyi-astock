@@ -1,3 +1,11 @@
+<<<<<<< HEAD
+## 2026-12-29｜06:44–07:05 第四十段：GPT 8 项点名说法补充核查 + 小艺1 输出推荐新鲜度/语义修复（as_of 2026-12-28T23:05:00Z；source_main_sha: 5d8140c2）
+
+- **第三十九段回执**：PR #286 已合并（merge `5d8140c2`）；源分支已删；CI 双绿。
+- **补充核查（8 项）**：属实 6（U13 25 只宇宙、U14 data_date=null、afterhours 01:40 跨时段跨日、runtime-data 仅 5 份回执、开放 PR 17、描述 27 vs 注册表 29）；不属实 1（PROGRESS.md 停在 12-28——实际已到 12-29 第39段）；属实且本轮修复 1（PR #285 新鲜度 + risks/reason 语义）。
+- **修复（PR #285 遗留）**：`ci/multi_ai_xiaoyi1_emit.py` 新增 `fresh_days`（默认 3 天，未来日期/超龄跳过）+ `extra.risk_note` 存 risks、`extra.reason` 只取 item.reason；测试 9 个；全量 **824 tests OK**；deployment/blueprint 同步。
+- **待 Owner**：仓库描述 27→29（28 公共 + 1 私有 U08）；调度延迟/跨日归属调整。
+=======
 ## 2026-12-29｜06:32–06:55 第三十九段：GPT《框架缺口与优化方案》逐条核查（属实/部分属实/不属实/已修复）（as_of 2026-12-28T22:55:00Z；source_main_sha: d48faad）
 
 - **第三十八段回执**：PR #285 已合并（merge `d48faad`）；源分支已删；CI 双绿；main 已同步。
@@ -7,6 +15,7 @@
 - **已修复项**：共识审计字段（#284）、U29 coverage 白名单（#279）、共享池持久化（#282）、应跑未跑观察（#283）、小艺1 推荐生成（#284/#285）。
 - **落盘**：`docs/audit/2026-12-29-gpt-gap-plan-verification.md`；PROGRESS 进度一览表新增核查结论表 + 阶段5 状态更新；blueprint 第三十七节。
 - **边界**：只读核查；不改 cron/阈值/Secret/通知，不触发生产运行。
+>>>>>>> origin/main
 
 ---
 
@@ -837,6 +846,19 @@
 | 7 | 选股结果偏差 | **部分属实（不可量化）** | 无成熟样本；6/13 单元空转、u09 全 recommend、风格集中 |
 | 8 | 稳定性专项检查 | **不属实（已存在）**；告警化属实 | 12 项只读审计已存在；但只读不告警 + 两个 workflow 高频失败 |
 | 9 | 整改优先级 | **可调** | P0 应为调度延迟/跨日归属；P1 数据可核验+告警化；P2 U29/空转单元/多AI多样性；P3 U26 样本 |
+
+### 补充核查（2026-12-29 第二轮，用户点名 8 项）
+
+| # | GPT 说法 | 结论 | 一句话证据 |
+|---|---|---|---|
+| 1 | U13 覆盖 25 只 | **属实** | 宇宙 25 / 有历史 10 / 未覆盖 15 / records 1082 / cursor=10（分页未跑完） |
+| 2 | U14 data_date=null | **属实（回执层）** | 5 份回执 u14.coverage.market_all.data_date 均 null；fact 层 data_date=采集日且 unverified |
+| 3 | afterhours 01:40 跨时段 | **属实** | group=afterhours / phase=premarket / 01:40 CST / 记 12-29 账 |
+| 4 | runtime-data 仅 5 份回执 | **属实** | data/logs 5 个 ci_*.json |
+| 5 | PROGRESS.md 停在 12-28 | **不属实（已更新）** | 顶部已是 12-29 第36–40段 + 一览表核查表 |
+| 6 | 开放 PR 17 个 | **属实** | 存量 17（Draft 为主），本轮后 18+ |
+| 7 | 描述 27 vs 注册表 29 | **属实（描述过时）** | repo description 27；registry.UNITS=29；GROUPS["all"]=28（不含 u08） |
+| 8 | PR #285 新鲜度/risks 语义 | **属实，已修复** | 加 fresh_days + risk_note/reason 分离；824 tests OK |
 
 ### 阶段 5 状态更新（截至 12-29）
 
