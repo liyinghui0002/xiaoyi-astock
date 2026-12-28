@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from core import facts, sources
+from core import facts, risk_annotation, sources
 from core.features import kline_features
 from core.unit import UnitBase
 
@@ -110,8 +110,13 @@ class U03OldLeader(UnitBase):
         boxes = {"raw": raw, "watch": watch, "candidate": cand, "recommend": rec}
         if pending:
             boxes["pending"] = pending
+        # U29 read-only risk flag annotation (never blocks or changes decisions)
+        u29_flags = risk_annotation.build_u29_flags(
+            risk_annotation.read_u29_record(self.mode), str(fact["data_date"]))
+        u29_flagged = risk_annotation.annotate_u29_risk(boxes, u29_flags)
         coverage = {"scanned": len(pre), "kline_ok": kline_ok, "kline_fail": kline_fail,
                     "kline_coverage": round(kline_ok / max(len(pre), 1), 2),
+                    "u29_risk_flag_matched_items": u29_flagged,
                     "fact_date": fact["data_date"]}
         return {
             "status": "success", "boxes": boxes, "coverage": coverage,

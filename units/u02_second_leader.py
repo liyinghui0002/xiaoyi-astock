@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from core import facts, sources
+from core import facts, risk_annotation, sources
 from core.features import kline_features
 from core.unit import UnitBase
 
@@ -88,8 +88,13 @@ class U02SecondLeader(UnitBase):
                     "invalid_conditions": ["补齐同日主线成员和龙头关联证据后重新评估"],
                 })
             boxes = {"raw": [{**item, "box": "raw"} for item in fallback], "pending": fallback}
+            # U29 read-only risk flag annotation (never blocks or changes decisions)
+            u29_flags = risk_annotation.build_u29_flags(
+                risk_annotation.read_u29_record(self.mode), str(fact["data_date"]))
+            u29_flagged = risk_annotation.annotate_u29_risk(boxes, u29_flags)
             return {"status": "partial", "boxes": boxes,
                     "coverage": {"main_lines": 0, "fallback_watch_symbols": len(fallback),
+                                 "u29_risk_flag_matched_items": u29_flagged,
                                  "fact_date": fact["data_date"]},
                     "notes": {"reason": "同日主线事实缺失/不匹配；独立观察对象已保留"}}
 
@@ -193,9 +198,14 @@ class U02SecondLeader(UnitBase):
 
         boxes = {"raw": raw, "watch": watch, "candidate": cand, "recommend": rec,
                  "pending": pending + fallback_items}
+        # U29 read-only risk flag annotation (never blocks or changes decisions)
+        u29_flags = risk_annotation.build_u29_flags(
+            risk_annotation.read_u29_record(self.mode), str(fact["data_date"]))
+        u29_flagged = risk_annotation.annotate_u29_risk(boxes, u29_flags)
         coverage = {"pool_symbols": len(pool), "pre_top": p["pre_top"],
                     "member_fetch_fail": member_fetch_fail, "member_empty": member_empty,
                     "fallback_watch_symbols": len(fallback_items),
+                    "u29_risk_flag_matched_items": u29_flagged,
                     "kline_ok": kline_ok, "kline_fail": kline_fail,
                     "kline_coverage": round(kline_ok / max(len(prelim), 1), 2),
                     "main_lines": [b["name"] for b in lines], "fact_date": fact["data_date"]}
