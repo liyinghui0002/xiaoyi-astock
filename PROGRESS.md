@@ -1,3 +1,13 @@
+## 2026-12-28｜U27 通知链路已打通验证 + 外部兜底定时任务自然回执（as_of 2026-12-28T03:05:00Z；source_main_sha: 078a0a31）
+
+- **E-164 修复已合并**：PR #241 合并（merge e0ceb37d）；scheduled-run.yml 单元运行步骤补传 U27 vars。
+- **验证 dispatch**：Run `52213343253`（intraday, mode=normal）SUCCESS；U27 `notification_outbox_status=queued`，`U27_NOTIFICATION_RECEIPTS={processed:1, accepted:1}`。
+- **outbox 回执**：`reports/notifications/outbox/d65d5705....json` status=complete / final_status=accepted；attempt channel=`qq_email` accepted（标题「[P1] A股新增候选观察｜2026-12-28」，76 events）。渠道顺序 QQ SMTP→PushPlus→WeChat Official，首个 accepted 即停止，本轮走 QQ 邮箱，未尝试 PushPlus/微信。
+- **外部兜底自然回执**：小艺Work侧 cron 于 10:50 自然触发，dispatch 成功（Run `52212376878` SUCCESS）。
+- **待用户决定**：如需 PushPlus/微信作为首选渠道，需调整渠道顺序或移除 SMTP Secret。
+- **安全边界**：凭证未入仓；未改策略阈值/U08。
+
+---
 ## 2026-12-28｜外部兜底触发器 + U27 通知双重 opt-in 落地（as_of 2026-12-28T02:45:00Z；source_main_sha: 774b17c8；后续行动必须重新读取远端）
 
 - **用户授权**：用户指示“先处理启动项和微信渠道的通知，再继续 1-3 项的决定”，并授权本轮同步更新上传处理过程。
