@@ -3,7 +3,8 @@ import unittest
 from unittest.mock import patch
 
 from core import sources
-from units.u14_market_feed import U14MarketFeed, _source_datetime, _ticktime_format
+from units.u14_market_feed import (U14MarketFeed, _cross_verify_date,
+                                   _source_datetime, _ticktime_format)
 
 
 class U14MarketFeedTests(unittest.TestCase):
@@ -407,6 +408,145 @@ class TencentQuoteVolumeUnitTests(unittest.TestCase):
         self.assertEqual(result["rows"], [])
         self.assertEqual(result["reported_count"], 0)
         self.assertTrue(result["count_consistent"])
+
+
+class CrossVerifyDateTests(unittest.TestCase):
+    """抽样交叉核验：time_only ticktime 的日期证据来自同供应商行情通道，不伪造时间。"""
+
+    def _row(self, symbol, ticktime="15:00:00"):
+        return {"symbol": symbol, "code": symbol[2:], "name": "样本",
+                "price": 10.0, "prev_close": 9.8, "change_pct": 2.0,
+                "open": 9.9, "high": 10.1, "low": 9.8, "volume": 100,
+                "amount": 1000, "turnover": 1.0, "mktcap": 100, "nmc": 80,
+                "pe": 10, "pb": 1.5, "ticktime": ticktime, "source": "sina_rank"}
+
+    def test_verified_sample_upgrades_basis(self):
+        with patch("units.u14_market_feed.sources.sina_quotes") as quotes:
+            quotes.return_value = {
+                "sh600000": {"date": "2026-12-23", "time": "15:00:00"},
+                "sz000001": {"date": "2026-12-23", "time": "15:00:00"},
+            }
+            basis, dv = _cross_verify_date(
+                [self._row("sh600000"), self._row("sz000001")], "2026-12-23")
+        self.assertEqual(basis, "cross_source_sampled")
+        self.assertEqual(dv["status"], "verified")
+        self.assertEqual(dv["sample_size"], 2)
+        self.assertEqual(dv["sample_dates_observed"], ["2026-12-23"])
+
+    def test_date_mismatch_keeps_unverified(self):
+        with patch("units.u14_market_feed.sources.sina_quotes") as quotes:
+            quotes.return_value = {
+                "sh600000": {"date": "2026-12-22", "time": "15:00:00"},
+                "sz000001": {"date": "2026-12-23", "time": "15:00:00"},
+            }
+            basis, dv = _cross_verify_date(
+                [self._row("sh600000"), self._row("sz000001")], "2026-12-23")
+        self.assertEqual(basis, "collection_date_unverified")
+        self.assertEqual(dv["status"], "unverified")
+        self.assertEqual(dv["reason"], "sample_date_mismatch")
+
+    def test_incomplete_sample_keeps_unverified(self):
+        with patch("units.u14_market_feed.sources.sina_quotes") as quotes:
+            quotes.return_value = {"sh600000": {"date": "2026-12-23"}}
+            basis, dv = _cross_verify_date(
+                [self._row("sh600000"), self._row("sz000001")], "2026-12-23")
+        self.assertEqual(basis, "collection_date_unverified")
+        self.assertEqual(dv["reason"], "sample_incomplete:1/2")
+
+    def test_fetch_error_keeps_unverified(self):
+        with patch("units.u14_market_feed.sources.sina_quotes",
+                   side_effect=sources.FetchError("unreachable")):
+            basis, dv = _cross_verify_date([self._row("sh600000")], "2026-12-23")
+        self.assertEqual(basis, "collection_date_unverified")
+        self.assertTrue(str(dv["reason"]).startswith("fetch_error:"))
+
+    def test_empty_quotes_keeps_unverified(self):
+        with patch("units.u14_market_feed.sources.sina_quotes", return_value={}):
+            basis, dv = _cross_verify_date([self._row("sh600000")], "2026-12-23")
+        self.assertEqual(basis, "collection_date_unverified")
+        self.assertEqual(dv["reason"], "no_sample_quotes")
+
+    def test_no_symbols_short_circuits(self):
+        basis, dv = _cross_verify_date([], "2026-12-23")
+        self.assertEqual(basis, "collection_date_unverified")
+        self.assertEqual(dv["reason"], "no_symbols")
+
+    def test_sample_is_capped_and_spread(self):
+        rows = [self._row(f"sh60{i:04d}") for i in range(100)]
+        seen = {}
+        def fake(symbols):
+            seen["symbols"] = symbols
+            return {s: {"date": "2026-12-23"} for s in symbols}
+        with patch("units.u14_market_feed.sources.sina_quotes", side_effect=fake):
+            basis, _ = _cross_verify_date(rows, "2026-12-23")
+        self.assertEqual(basis, "cross_source_sampled")
+        self.assertLessEqual(len(seen["symbols"]), 20)
+        self.assertGreaterEqual(len(seen["symbols"]), 10)
+
+
+class CrossVerifyAnalyzeTests(unittest.TestCase):
+    """端到端：time_only ticktime 在抽样核验通过后 market_all 转为 ok。"""
+
+    def setUp(self):
+        self.unit = U14MarketFeed(mode="test")
+        self.unit.params["max_pages"] = 3
+
+    def tearDown(self):
+        self.unit.store.conn.close()
+
+    def _run(self, quotes_by_symbol):
+        rows = [self._row("sh600000"), self._row("sz000001")]
+        writes = []
+        def write_fact(kind, payload, **kwargs):
+            writes.append((kind, payload, kwargs))
+            return f"ref:{kind}"
+        def fake_sina_quotes(symbols):
+            return {s: quotes_by_symbol[s] for s in symbols if s in quotes_by_symbol}
+        self.unit._collect_history = lambda *a: {"status": "ok"}
+        with patch("units.u14_market_feed.today_str", return_value="2026-12-23"), \
+             patch("units.u14_market_feed.facts.read_fact", return_value=None), \
+             patch("units.u14_market_feed.sources.market_page", side_effect=[[r] for r in rows] + [[], []]), \
+             patch("units.u14_market_feed.sources.market_count", return_value=2), \
+             patch("units.u14_market_feed.sources.sina_quotes", side_effect=fake_sina_quotes), \
+             patch("units.u14_market_feed.sources.boards", return_value=[]), \
+             patch("units.u14_market_feed.facts.write_fact", side_effect=write_fact):
+            self.unit.analyze({"params": self.unit.params})
+        return next(x for x in writes if x[0] == "market_all")
+
+    def _row(self, symbol, ticktime="15:00:00"):
+        return {"symbol": symbol, "code": symbol[2:], "name": "样本",
+                "price": 10.0, "prev_close": 9.8, "change_pct": 2.0,
+                "open": 9.9, "high": 10.1, "low": 9.8, "volume": 100,
+                "amount": 1000, "turnover": 1.0, "mktcap": 100, "nmc": 80,
+                "pe": 10, "pb": 1.5, "ticktime": ticktime, "source": "sina_rank"}
+
+    def test_verified_dates_upgrade_market_quality(self):
+        market_write = self._run({
+            "sh600000": {"symbol": "sh600000", "name": "样本", "open": 10.0, "prev_close": 9.8,
+                          "price": 10.0, "high": 10.1, "low": 9.8, "volume": 100,
+                          "amount": 1000, "date": "2026-12-23", "time": "15:00:00",
+                          "source": "sina_hq", "source_timestamp": "2026-12-23 15:00:00"},
+            "sz000001": {"symbol": "sz000001", "name": "样本2", "open": 10.0, "prev_close": 9.8,
+                          "price": 10.0, "high": 10.1, "low": 9.8, "volume": 100,
+                          "amount": 1000, "date": "2026-12-23", "time": "15:00:00",
+                          "source": "sina_hq", "source_timestamp": "2026-12-23 15:00:00"},
+        })
+        quality = market_write[2]["quality"]
+        self.assertEqual(quality["date_basis"], "cross_source_sampled")
+        self.assertEqual(quality["status"], "ok")
+        # 榜单接口自身仍无供应商时间戳：不伪造
+        self.assertEqual(quality["source_timestamp"], "missing")
+        self.assertEqual(quality["date_verification"]["status"], "verified")
+
+    def test_mismatched_dates_keep_market_partial(self):
+        market_write = self._run({
+            "sh600000": {"date": "2026-12-22", "time": "15:00:00"},
+            "sz000001": {"date": "2026-12-23", "time": "15:00:00"},
+        })
+        quality = market_write[2]["quality"]
+        self.assertEqual(quality["date_basis"], "collection_date_unverified")
+        self.assertEqual(quality["status"], "partial")
+        self.assertEqual(quality["date_verification"]["reason"], "sample_date_mismatch")
 
 
 if __name__ == "__main__":

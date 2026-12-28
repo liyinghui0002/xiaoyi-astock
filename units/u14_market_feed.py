@@ -55,6 +55,53 @@ def _ticktime_format(value: Any) -> str:
     return "other"
 
 
+_DATE_VERIFY_SAMPLE_SIZE = 20
+
+
+def _cross_verify_date(rows: list[dict[str, Any]], collection_date: str,
+                       *, source_timestamp: str = "missing") -> tuple[str, dict[str, Any]]:
+    """用同供应商行情通道抽样交叉核验 sina_rank 数据日期（不伪造供应商时间）。
+
+    sina_rank 的 ticktime 仅 time_only（无日期），严格守卫下 date_basis 保持
+    collection_date_unverified 并降级 partial。本函数用 hq.sinajs.cn 通道（同一
+    供应商、每行带完整日期时间）对等距抽样样本做日期一致性核验：
+    - 全部样本日期 == 采集日 → date_basis=cross_source_sampled（与原生
+      source_timestamp 区分：这是抽样证据，不是榜单接口自带时间戳）；
+    - 任何日期不一致、样本缺失或通道不可达 → 保持 collection_date_unverified。
+    """
+    symbols = [str(row.get("symbol")) for row in rows if row.get("symbol")]
+    if not symbols:
+        return "collection_date_unverified", {"method": "none", "reason": "no_symbols"}
+    step = max(1, len(symbols) // _DATE_VERIFY_SAMPLE_SIZE)
+    sample = symbols[::step][:_DATE_VERIFY_SAMPLE_SIZE]
+    verification: dict[str, Any] = {
+        "method": "sina_hq_cross_check", "sample_size": len(sample),
+        "expected_date": collection_date, "source_timestamp": source_timestamp,
+    }
+    try:
+        quotes = sources.sina_quotes(sample)
+    except sources.FetchError as error:
+        verification.update({"status": "unverified",
+                             "reason": f"fetch_error:{type(error).__name__}"})
+        return "collection_date_unverified", verification
+    dates = {str(value.get("date") or "") for value in quotes.values()
+             if value.get("date")}
+    verification["sample_dates_observed"] = sorted(dates)[:3]
+    if not quotes:
+        verification.update({"status": "unverified", "reason": "no_sample_quotes"})
+        return "collection_date_unverified", verification
+    if len(quotes) < len(sample):
+        verification.update({"status": "unverified",
+                             "reason": f"sample_incomplete:{len(quotes)}/{len(sample)}"})
+        return "collection_date_unverified", verification
+    if not dates or dates != {collection_date}:
+        verification.update({"status": "unverified", "reason": "sample_date_mismatch"})
+        return "collection_date_unverified", verification
+    verification["status"] = "verified"
+    return "cross_source_sampled", verification
+
+
+
 class U14MarketFeed(UnitBase):
     unit_id = "u14_market_feed"
     name = "公共行情采集与快照单元"
@@ -384,16 +431,25 @@ class U14MarketFeed(UnitBase):
         source_dates = [value for value in source_dates if value]
         data_date = max(source_dates) if source_dates else collection_date
         date_basis = "source_timestamp" if source_dates else "collection_date_unverified"
+        date_verification: dict[str, Any] = {"method": "none"}
+        if not source_dates and rows:
+            # sina_rank 仅 time_only 无日期；用同供应商行情通道（sina hq，带完整日期）
+            # 等距抽样交叉核验，不伪造供应商时间。任一不一致/不可达保持 unverified。
+            date_basis, date_verification = _cross_verify_date(
+                rows, collection_date, source_timestamp=source_timestamp)
 
         gap = (total - len(rows)) if total is not None else None
         market_quality = {
-            "status": "ok" if rows and (gap is None or abs(gap) <= 5) and source_dates else "partial",
+            "status": ("ok" if rows and (gap is None or abs(gap) <= 5)
+                       and (source_dates or date_basis == "cross_source_sampled")
+                       else "partial"),
             "pages_ok": pages_ok, "pages_fail": pages_fail,
             "unique_symbols": len(rows), "duplicates_removed": duplicates_removed,
             "market_count_reported": total, "market_count_status": market_count_status,
             "reconciliation_gap": gap,
             "source": "tencent_quotes_fallback" if fallback_note and rows else "sina_rank",
             "source_timestamp": source_timestamp, "date_basis": date_basis,
+            "date_verification": date_verification,
             "ticktime_format_counts": ticktime_format_counts,
             "ticktime_examples": ticktime_examples,
             "fallback_note": fallback_note,
@@ -470,7 +526,8 @@ class U14MarketFeed(UnitBase):
         minute_quality = self._collect_minute_history(rows, data_date) if minute_enabled else {"status": "not_enabled", "fact_refs": {}}
 
         market_partial = (not rows or pages_fail > 0 or market_count_status == "failed"
-                          or (gap is not None and abs(gap) > 5) or date_basis != "source_timestamp")
+                          or (gap is not None and abs(gap) > 5)
+                          or date_basis not in ("source_timestamp", "cross_source_sampled"))
         board_partial = bool(board_failures) or any(count == 0 for count in board_counts.values())
         any_partial = (market_partial or index_fail or board_partial
                        or (breadth_enabled and breadth_quality.get("status") != "ok")

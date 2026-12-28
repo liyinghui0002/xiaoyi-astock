@@ -1,3 +1,13 @@
+## 2026-12-28｜16:35–16:55 第六段：阶段1 u14 日期抽样交叉核验（P4 阶段1第4条）+ u13 覆盖自愈归因（as_of 2026-12-28T08:55:00Z；source_main_sha: 474d2b72）
+
+- **u14 日期可核验（目标 partial→success 路径打通）**：sina_rank 榜单接口实测（只读探测）仅返回 `ticktime`（time_only，如 `15:35:45`），无任何日期字段，无带日期的接口变体；故采用**同供应商行情通道抽样交叉核验**：新增 `_cross_verify_date()`，当无供应商完整时间戳时，从 market_all 全量集合等距抽样（≤20只，确定性规则）调 `sources.sina_quotes`（hq.sinajs.cn，同供应商、每行带完整日期时间），仅当全部样本日期 == 采集日且样本无缺失时建立新 `date_basis=cross_source_sampled`（与原生 source_timestamp 区分，不伪造榜单时间戳，`source_timestamp` 保持 missing）；任何不一致/样本缺失/通道不可达均保持 `collection_date_unverified` 降级 partial。新增 quality 字段 `date_verification`（method/sample_size/expected_date/status/reason 供审计）。u14 自身 status 判定与 `market_partial` 均接受新 basis。+9 回归测试（单元函数 7 + 端到端 2）。本地全量 667 tests OK；preflight pass。
+- **下游接受点为 Owner 决策项（未擅改，本轮未动）**：① `units/u13_fund_flow.py` L221–229 `market_fact_current` 仍要求供应商完整 source_timestamp（注释明确“采集日 fallback 不是当日快照证明”，属 live 基线语义红线）；② `ci/run_group.py` L488–496 当日快照新鲜判定同样写死 `source_timestamp`。两处是否接受 `cross_source_sampled` 需 Owner 对“抽样日期证据能否作为当日基线”决策后另行 PR。
+- **u13 资金流覆盖归因修正（阶段1第5条）**：16:27 catchup 回执实证：`symbols_with_history=25/25`、`uncovered_count=0`——覆盖已收盘后自愈（东财 5 只 cursor 批次失败由新浪 fallback 兜住，机制按设计工作）。档案口径修正：旧档“5 只仅 fallback”实为 `fallback_symbols_this_run`（本轮批次），而 `provider_by_symbol` 是累积标记（存量 16 只标 sina，含历史轮次），两者不可混读（同“没读到≠没发生”教训）。沙箱无法直连东财（HTTP 000）无法复现生产失败模式，东财批次性失败限流/超时假说待明日盘中观察。u13 本轮**无需代码修改**；分钟级 3 missing + 3 proxy outlier 为盘中观察项。
+- **边界**：未改评分/阈值/生产 cron/Secret/Runner 权限/真实通知/U08；未改 u13/run_group 判定语义；新增采样请求 1 次批量（≤20只）成本可忽略；非交易日/日历未知日样本日期不匹配自动保持 unverified（保守正确）。
+
+---
+
+
 ## 2026-12-28｜16:20–16:40 第五段补充回执：PR #252 合并 + 外部兑底触发器实例迁移重建完成（as_of 2026-12-28T08:40:00Z；source_main_sha: 41458625）
 
 - **PR #252 已合并**：merge commit `41458625`，PR HEAD `02c1e0b7`（分支保留未删）。CI 三绿：PR freshness Run `52256509444`、全量测试 Run `52256509282`（test-pre-layout，658 tests）、Compare check success。error-fingerprint-map workflow 未触发：本轮未改 ERRORS.md/fingerprints/error-fingerprint-map.json，符合 AGENTS.md 触发条件。合并后 main push Freshness Run `52257173643` success；Branch quarantine 只读审计已排队（Run `52257233554`）。
