@@ -2,8 +2,8 @@
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
   "source_ref": "refs/heads/governance/branch-quarantine-and-document-authority-20261228",
-  "source_head_sha": "1d5b9dcfc6476afd18375927d903e6833b2e49fd",
-  "errors_blob_sha": "7704f2a4805edd11df63da568c3ea921907a0904",
+  "source_head_sha": "35a4688e050a618a3f32448de74d85ca42472b91",
+  "errors_blob_sha": "203ba439fd008900ab520c8a1380318300c79da4",
   "inventory": {
     "heading_blocks": 73,
     "unique_error_ids": 55,
@@ -779,8 +779,8 @@
         "stale_evidence_sha_mismatch"
       ],
       "root_cause_status": "confirmed",
-      "regression_test": "tests/test_branch_quarantine.py::BranchQuarantineTests.test_read_only_audit_does_not_create_or_remove_source_refs; tests/test_branch_quarantine.py::BranchQuarantineTests.test_read_only_audit_does_not_delete_expired_archive_ref; tests/test_branch_quarantine.py::BranchQuarantineTests.test_apply_workflow_requires_explicit_manual_confirmation; tests/test_branch_quarantine.py::BranchQuarantineTests.test_incomplete_supersession_proof_is_held; tests/test_branch_quarantine.py::BranchQuarantineTests.test_open_pr_head_dependency_prevents_quarantine",
-      "regression_test_status": "candidate_exact_head_f1ebeb70ee5210975f0e63d89731c4ea0bc0b190_passed_642_tests",
+      "regression_test": "tests/test_branch_quarantine.py::BranchQuarantineTests.test_audit_workflow_is_read_only_and_reuses_existing_freshness_schedule; tests/test_branch_quarantine.py::BranchQuarantineTests.test_read_only_audit_does_not_create_or_remove_source_refs; tests/test_branch_quarantine.py::BranchQuarantineTests.test_read_only_audit_does_not_delete_expired_archive_ref",
+      "regression_test_status": "pending_exact_head_after_read_only_workflow_hardening",
       "recorded_date": "2026-12-28",
       "recurrence_count": 1,
       "observation_count": 1,
@@ -795,5 +795,5 @@
     "Some source/coverage/PIT entries have root_cause_status=unknown because missing evidence is the issue; do not upgrade by inference.",
     "This registry is a classification map, not an automatic cross-repository importer, runtime gate, or weekly report."
   ],
-  "source_note": "Candidate snapshot after PR #235 read-only audit and explicit manual ref-deletion confirmation; source_head_sha identifies the ERRORS.md update commit and errors_blob_sha matches that exact file blob."
+  "source_note": "Candidate snapshot after PR #235 read-only workflow hardening; source_head_sha identifies the ERRORS.md update commit and errors_blob_sha matches that exact ERRORS.md Blob. No branch refs have been mutated."
 }
