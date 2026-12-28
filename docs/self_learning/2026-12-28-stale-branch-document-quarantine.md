@@ -33,6 +33,6 @@
 
 ## 当前未验证
 
-- PR #235最终HEAD `c4655ca50c74ff0622f834b1e822b64db45969c3`已通过642 tests / OK并合入main。合并后main-push Freshness Run `52195105070`成功触发workflow_run `52195145901` / Job `161403763950` SUCCESS；8条候选均`would_create_archive` / `eligible`，未修改ref。PR事件对应的workflow_run `52195117594`被Skipped属预期。PR #236仅将branches:[main]上移到触发器以减少无效Skipped空Job。
+- PR #235最终HEAD `c4655ca50c74ff0622f834b1e822b64db45969c3`已通过642 tests / OK并合入main。合并后main-push Freshness Run `52195105070`成功触发workflow_run `52195145901` / Job `161403763950` SUCCESS；8条候选均`would_create_archive` / `eligible`，未修改ref。PR事件对应的workflow_run `52195117594`被Skipped属预期。PR #236已合并main `9f62c9e13e50a8e88d9867a907d044610861acb8`，Freshness main-push Run `52195694308`成功触发branch audit Run `52195741780` / Job `161405654848` SUCCESS；9条候选全部`would_create_archive` / `eligible`，未改动任何ref。
 - 当前没有任何自动或手动ref变更入口；未创建archive、未删除原分支。未来如需启用写操作，必须另行授权、单独审查和精确测试。
 - 50天自然观察期尚未开始。不得提前声称任何候选分支已隔离或删除。
