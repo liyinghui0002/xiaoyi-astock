@@ -166,18 +166,19 @@ class U27NotificationPipelineTests(unittest.TestCase):
             self.assertEqual(result["reason"], "invalid_day")
             self.assertFalse((Path(tmp) / "reports/notifications/outbox").exists())
 
-    def test_qq_email_success_stops_fallback(self):
+    def test_pushplus_success_stops_fallback(self):
         with tempfile.TemporaryDirectory() as tmp:
             queued = enqueue_fresh_events(sample_outputs(), "2026-12-23", tmp)
-            env = {"QQ_SMTP_USER": "a@qq.com", "QQ_SMTP_PASSWORD": "test",
-                   "QQ_SMTP_TO": "a@qq.com"}
-            result = process_outbox(tmp, env=env, smtp_factory=FakeSMTP,
-                                    opener=lambda *a, **k: (_ for _ in ()).throw(AssertionError("fallback sent")))
+            env = {"PUSHPLUS_TOKEN": "test-token"}
+            def opener(request, timeout=15):
+                return FakeResponse({"code": 200, "data": {"shortCode": "receipt-1"}})
+            result = process_outbox(tmp, env=env, opener=opener,
+                                    smtp_factory=lambda *a, **k: (_ for _ in ()).throw(AssertionError("fallback sent")))
             self.assertEqual(result["accepted"], 1)
             path = Path(tmp) / "reports/notifications/outbox" / f"{queued['message_id']}.json"
             item = json.loads(path.read_text(encoding="utf-8"))
             self.assertEqual(item["final_status"], "accepted")
-            self.assertEqual([a["channel"] for a in item["attempts"]], ["qq_email"])
+            self.assertEqual([a["channel"] for a in item["attempts"]], ["pushplus"])
             self.assertEqual(item["attempts"][0]["status"], "accepted")
 
     def test_legacy_smtp_secret_names_are_supported(self):
@@ -221,30 +222,26 @@ class U27NotificationPipelineTests(unittest.TestCase):
         self.assertEqual(GROUPS["intraday"][-1], "u27_display")
         self.assertEqual(GROUPS["afterhours"][-1], "u27_display")
 
-    def test_email_failure_falls_back_to_pushplus(self):
+    def test_pushplus_failure_falls_back_to_email(self):
         with tempfile.TemporaryDirectory() as tmp:
             queued = enqueue_fresh_events(sample_outputs(), "2026-12-23", tmp)
-            env = {"QQ_SMTP_USER": "a@qq.com", "QQ_SMTP_PASSWORD": "test",
-                   "QQ_SMTP_TO": "a@qq.com", "PUSHPLUS_TOKEN": "test-token"}
-            def reject_factory(*args, **kwargs):
-                class RejectSMTP(FakeSMTP):
-                    def send_message(self, message):
-                        return {"a@qq.com": (550, b"rejected")}
-                return RejectSMTP()
+            env = {"PUSHPLUS_TOKEN": "test-token",
+                   "QQ_SMTP_USER": "a@qq.com", "QQ_SMTP_PASSWORD": "test",
+                   "QQ_SMTP_TO": "a@qq.com"}
             def opener(request, timeout=15):
-                return FakeResponse({"code": 200, "data": {"shortCode": "receipt-1"}})
-            result = process_outbox(tmp, env=env, smtp_factory=reject_factory, opener=opener)
+                return FakeResponse({"code": 500, "msg": "boom"})
+            result = process_outbox(tmp, env=env, smtp_factory=FakeSMTP, opener=opener)
             path = Path(tmp) / "reports/notifications/outbox" / f"{queued['message_id']}.json"
             item = json.loads(path.read_text(encoding="utf-8"))
             self.assertEqual(result["accepted"], 1)
             self.assertEqual([a["channel"] for a in item["attempts"]],
-                             ["qq_email", "pushplus"])
+                             ["pushplus", "qq_email"])
             self.assertEqual(item["attempts"][0]["status"], "failed")
             self.assertEqual(item["attempts"][1]["status"], "accepted")
             self.assertEqual(item["attempts"][1]["fallback_reason"],
-                             "previous_qq_email_failed_no_success_receipt")
+                             "previous_pushplus_failed_no_success_receipt")
 
-    def test_missing_email_then_pushplus_failure_then_official_account(self):
+    def test_missing_pushplus_and_email_then_official_account(self):
         with tempfile.TemporaryDirectory() as tmp:
             queued = enqueue_fresh_events(sample_outputs(), "2026-12-23", tmp)
             env = {"WECHAT_OFFICIAL_ENABLED": "1",
@@ -256,14 +253,12 @@ class U27NotificationPipelineTests(unittest.TestCase):
                 if len(calls) == 1:
                     return FakeResponse({"access_token": "wx-token"})
                 return FakeResponse({"errcode": 0, "msgid": 12345})
-            with patch("core.notifications.send_pushplus",
-                       return_value={"status": "failed", "provider": "pushplus", "api_code": "500"}):
-                result = process_outbox(tmp, env=env, opener=opener)
+            result = process_outbox(tmp, env=env, opener=opener)
             path = Path(tmp) / "reports/notifications/outbox" / f"{queued['message_id']}.json"
             item = json.loads(path.read_text(encoding="utf-8"))
             self.assertEqual(result["accepted"], 1)
             self.assertEqual([a["channel"] for a in item["attempts"]],
-                             ["qq_email", "pushplus", "wechat_official"])
+                             ["pushplus", "qq_email", "wechat_official"])
             self.assertEqual(item["attempts"][2]["receipt_id"], 12345)
 
     def test_unknown_receipt_advances_to_next_channel_and_is_not_retried(self):
@@ -276,8 +271,8 @@ class U27NotificationPipelineTests(unittest.TestCase):
             path = Path(tmp) / "reports/notifications/outbox" / f"{queued['message_id']}.json"
             item = json.loads(path.read_text(encoding="utf-8"))
             self.assertEqual(item["final_status"], "unknown")
-            self.assertEqual(item["attempts"][0]["status"], "not_configured")
-            self.assertEqual(item["attempts"][1]["status"], "unknown")
+            self.assertEqual(item["attempts"][0]["status"], "unknown")
+            self.assertEqual(item["attempts"][1]["status"], "not_configured")
             self.assertEqual(item["next_channel_index"], len(CHANNELS))
             self.assertEqual(process_outbox(tmp, env=env)["processed"], 0)
 
@@ -287,7 +282,7 @@ class U27NotificationPipelineTests(unittest.TestCase):
             path = Path(tmp) / "reports/notifications/outbox" / f"{queued['message_id']}.json"
             item = json.loads(path.read_text(encoding="utf-8"))
             item["status"] = "sending"
-            item["attempts"] = [{"channel": "qq_email", "status": "sending"}]
+            item["attempts"] = [{"channel": "pushplus", "status": "sending"}]
             item["next_channel_index"] = 0
             path.write_text(json.dumps(item), encoding="utf-8")
             result = process_outbox(tmp, env={})
@@ -295,7 +290,7 @@ class U27NotificationPipelineTests(unittest.TestCase):
             self.assertEqual(result["unknown"], 1)
             self.assertEqual(saved["attempts"][0]["status"], "unknown")
             self.assertEqual(saved["attempts"][0]["error_type"], "worker_interrupted")
-            self.assertEqual(saved["attempts"][1]["channel"], "pushplus")
+            self.assertEqual(saved["attempts"][1]["channel"], "qq_email")
 
     def test_pushplus_api_acceptance_is_not_device_delivery(self):
         result = send_pushplus("t", "c", env={}, opener=lambda *a, **k: None)
@@ -408,10 +403,9 @@ class U27NotificationPipelineTests(unittest.TestCase):
     def test_window_closing_before_provider_keeps_same_channel_pending(self):
         with tempfile.TemporaryDirectory() as tmp:
             queued = enqueue_fresh_events(sample_outputs(), "2026-12-23", tmp)
-            env = dict(TEST_ENV, QQ_SMTP_USER="test@qq.com",
-                       QQ_SMTP_PASSWORD="mock", QQ_SMTP_TO="test@qq.com")
-            checks = iter([True, True, False])
-            result = _process_outbox(tmp, env=env, smtp_factory=FakeSMTP,
+            env = dict(TEST_ENV, PUSHPLUS_TOKEN="mock-token")
+            checks = iter([True, False])
+            result = _process_outbox(tmp, env=env,
                                      window_check=lambda: next(checks))
             self.assertEqual(result["deferred"], 1)
             self.assertEqual(result["processed"], 0)

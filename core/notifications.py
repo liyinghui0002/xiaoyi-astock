@@ -33,8 +33,36 @@ def _valid_day(value: Any) -> str | None:
     return parsed.isoformat() if raw == parsed.isoformat() else None
 
 
-CHANNELS = ("qq_email", "pushplus", "wechat_official")
+# 通道优先级：PushPlus（实名 200 次/天）优先，QQ 邮箱（普通约 50–100 封/天、另有 IP/频率限制）
+# 降为备用，微信公众号最后兜底。顺序即 fallback 链：主通道 accepted 即停止。
+CHANNELS = ("pushplus", "qq_email", "wechat_official")
 OUTBOX_RELATIVE = Path("reports") / "notifications" / "outbox"
+
+# 单元中文名（与 registry.PLANNED 保持同步）。通知/外发文案只展示中文名，不暴露内部 unit_id。
+UNIT_NAMES = {
+    "u01_leader": "龙头选股策略", "u02_second_leader": "补涨龙/替补龙策略",
+    "u03_old_leader": "老龙头复活策略", "u04_ambush": "潜伏机会策略",
+    "u05_ecosystem": "市场生态策略", "u06_demon_radar": "妖股情报雷达",
+    "u07_omission_scan": "遗漏对照体/曲线美扫描", "u08_position_t": "持仓做T（私有）",
+    "u09_candidate_t": "非持仓做T候选", "u10_announcement": "公告/公司事件/政策情报",
+    "u11_theme_sentiment": "题材/产业链/社会舆情情报", "u12_risk_profile": "公司历史与风险背景档案",
+    "u13_fund_flow": "资金行为与市场资金数据", "u14_market_feed": "公共行情采集与快照",
+    "u15_global_review": "盘前外部市场回顾", "u16_prewarm": "交易日预热",
+    "u17_auction": "集合竞价观察", "u18_intraday_scan": "盘中动态扫描",
+    "u19_double_check": "二次扫描与复核", "u20_afternoon_watch": "午后动态观察",
+    "u21_tail_watch": "尾盘观察", "u22_close_archive": "收盘归档与当日复盘",
+    "u23_daily_review": "每日策略复盘", "u24_weekly_review": "每周策略效果评估",
+    "u25_monthly_review": "每月复盘与升级研究", "u26_learning": "系统自我学习与案例知识",
+    "u27_display": "推荐展示与用户通知", "u28_pre_layout": "低位反复异动与资金预布局观察",
+}
+
+# 箱型展示符号与分组顺序
+_BOX_META = {
+    "recommend": {"title": "推荐箱", "icon": "⭐", "order": 0},
+    "intraday_alert": {"title": "盘中异动", "icon": "⚡", "order": 1},
+    "candidate": {"title": "候选箱", "icon": "📋", "order": 2},
+}
+_PRIORITY_MARK = {"P0": "🔴", "P1": "🔴", "P2": "🟡", "P3": "⚪"}
 
 
 def _opt_in_guard(env: dict[str, str]) -> str | None:
@@ -152,6 +180,41 @@ def build_fresh_events(outputs: dict[str, dict[str, Any]], day: str) -> list[dic
     return sorted(events, key=lambda x: (order.get(x["priority"], 9), x["unit_id"], x["symbol"]))
 
 
+def _render_message(events: list[dict[str, Any]], day: str, now_label: str) -> dict[str, str]:
+    """Render the outbound notification. Display only Chinese unit names, never the internal unit_id."""
+    has_p1 = any(e["priority"] == "P1" for e in events)
+    tag_mark = "🔴" if has_p1 else "🟡"
+    tag = "重点关注" if has_p1 else "候选观察"
+    title = f"【{tag_mark} {tag}】A股新增候选观察｜{day}"
+    if now_label:
+        title += f" {now_label}"
+
+    groups: dict[str, list[dict[str, Any]]] = {}
+    for ev in events:
+        groups.setdefault(ev["box"], []).append(ev)
+
+    lines = ["> 各独立单元新增的公开研究观察，仅供复核，不构成买卖指令。", ""]
+    for box in sorted(groups, key=lambda b: _BOX_META.get(b, {}).get("order", 9)):
+        meta = _BOX_META.get(box, {"title": box, "icon": "•"})
+        lines.append(f"{meta['icon']} **{meta['title']}**")
+        for ev in groups[box][:30]:
+            unit_name = UNIT_NAMES.get(ev["unit_id"], "研究单元")
+            score = f"｜{ev['score']}分" if ev.get("score") is not None else ""
+            pmark = _PRIORITY_MARK.get(ev["priority"], "⚪")
+            stock_name = ev.get("name", "")
+            lines.append(f"{pmark} **{unit_name}** {stock_name}（{ev['symbol']}）{score}")
+            if ev.get("reason"):
+                lines.append(f"　依据：{ev['reason']}")
+            lines.append(f"　事实日期：{ev.get('source_date') or 'UNKNOWN'}｜采集时间：{ev.get('source_collected_at') or 'UNKNOWN'}")
+        lines.append("")
+    if len(events) > 30:
+        lines.append(f"另有 {len(events) - 30} 条新增事件，详见当日盘中简报。")
+    lines.append("———")
+    lines.append("推送通道：PushPlus → QQ邮箱 → 微信公众号。")
+    lines.append("服务商 accepted 仅代表接受请求，不等于手机/收件箱实际送达。")
+    return {"title": title.strip(), "content": "\n".join(lines).strip()}
+
+
 def enqueue_fresh_events(outputs: dict[str, dict[str, Any]], day: str, root: str | Path,
                          now_label: str = "", env: dict[str, str] | None = None,
                          mode: str = "normal") -> dict[str, Any]:
@@ -189,26 +252,10 @@ def enqueue_fresh_events(outputs: dict[str, dict[str, Any]], day: str, root: str
         if path.exists():
             return {"status": "already_queued", "message_id": message_id, "event_count": len(events)}
         priority = "P1" if any(e["priority"] == "P1" for e in events) else "P2"
-        title = f"[{priority}] A股新增候选观察｜{day} {now_label}".strip()
-        lines = [
-            "以下为小艺各独立单元新增的公开研究观察，仅供复核，不构成买卖指令。",
-            "普通业务消息通道：QQ邮箱 → PushPlus → 微信公众号。",
-            "服务商 accepted 只代表接受请求，不等于手机/收件箱实际 delivered。",
-            "",
-        ]
-        for event in events[:30]:
-            label = {"recommend": "推荐箱", "candidate": "候选箱",
-                     "intraday_alert": "盘中异动"}.get(event["box"], event["box"])
-            score = f"｜{event['score']}分" if event.get("score") is not None else ""
-            lines.append(f"- {event['unit_id']}｜{label}｜{event.get('name','')}({event['symbol']}){score}")
-            if event.get("reason"):
-                lines.append(f"  依据：{event['reason']}")
-            lines.append(f"  事实日期：{event.get('source_date') or 'UNKNOWN'}；采集时间：{event.get('source_collected_at') or 'UNKNOWN'}")
-        if len(events) > 30:
-            lines.append(f"- 另有 {len(events) - 30} 条新增事件，详见当日盘中简报。")
+        rendered = _render_message(events, day, now_label)
         message = {
             "schema_version": 1, "message_id": message_id, "day": day, "priority": priority,
-            "title": title, "content": "\n".join(lines), "event_keys": keys,
+            "title": rendered["title"], "content": rendered["content"], "event_keys": keys,
             "event_count": len(events), "created_at": _now(), "status": "queued",
             "next_channel_index": 0, "attempts": [], "final_status": None,
         }
@@ -251,7 +298,8 @@ def send_qq_email(title: str, content: str, env: dict[str, str] | None = None,
         return {"status": "blocked", "provider": "qq_email", "reason": blocked}
     message = EmailMessage()
     message["From"], message["To"], message["Subject"] = user, recipient, title
-    message.set_content(content)
+    # 邮件按纯文本投递：去掉 Markdown 加粗标记，避免星号裸露；emoji 与分组符号保留。
+    message.set_content(content.replace("**", ""))
     factory = smtp_factory or smtplib.SMTP_SSL
     try:
         with factory(host, int(port), timeout=15) as smtp:
@@ -282,7 +330,7 @@ def send_pushplus(title: str, content: str, env: dict[str, str] | None = None,
         return {"status": "blocked", "provider": "pushplus", "reason": blocked}
     open_url = opener or urllib.request.urlopen
     payload = {"token": token, "title": title, "content": content,
-               "template": "txt", "channel": "wechat"}
+               "template": "markdown", "channel": "wechat"}
     request = urllib.request.Request(
         "https://www.pushplus.plus/send",
         data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),

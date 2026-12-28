@@ -1896,3 +1896,12 @@
 - PR #205/#206/#207已分别合并；PR #205为002467研究案例，12-15当日+6.22%与12-16当日+10.08%已分开；PR #206指纹字典已披露历史快照；PR #207首发日期已按深交所公告纠正。
 - 中央云仓PR #177候选HEAD `ae6fa4999be32089acbfc057b4e66b01a36f5017`，公共只读Runner精确SHA Governance 129/129、Cloud Vault 95/95；原始ledger Blob不变；PR仍Draft/Open，main未修复。
 - PR #190仅文档/索引/交接，不修改业务代码或生产配置；此记录关闭旧Review中的陈旧方向与ahead/behind数字问题。
+
+
+## 2026-12-28｜U27 通知通道优先级调整、文案分级美化与单元中文名展示
+
+- 通道优先级按可达额度排序：PushPlus 优先（实名 200 次/天），QQ 邮箱备用（普通约 50–100 封/天，另有 IP/频率限制），微信公众号最后兜底；`CHANNELS = ("pushplus", "qq_email", "wechat_official")`，主通道 accepted 即停止后续 fallback。
+- 推送模板由 txt 改为 markdown；文案按箱型分组（⭐推荐箱 / ⚡盘中异动 / 📋候选箱），优先级符号 🔴/🟡，标题按整体优先级标“重点关注/候选观察”；邮件备用通道做纯文本降级，去掉加粗标记、保留 emoji 与分组符号。
+- 外发通知只展示单元中文名（与 registry.PLANNED 对齐），不暴露内部 unit_id；简报存档与内部溯源仍保留 uid。
+- 验证：通知链路 25 tests、全量 642 tests OK；治理自检 0 error / 1 warning（既有 schedule map 提示）。
+- 边界：未改生产 Cron、Secret、Runner 权限、策略阈值、真实通知开关或 U08 私有数据；通道 opt-in、Owner 批准与交易时段静默门禁保持不变。
