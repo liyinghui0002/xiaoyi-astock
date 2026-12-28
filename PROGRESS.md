@@ -1,3 +1,13 @@
+## 2026-12-28｜20:10–20:35 第十八段：阶段3 第12条实施——120/240 日长周期评估扩展（共享单一源 core/horizons.py）（as_of 2026-12-28T12:35:00Z；source_main_sha: 302b9b05）
+
+- **第十七段回执**：PR #265 已合并（merge `302b9b05`）；源分支已删；远程分支 22 = main + runtime-data + 20 open PR。
+- **阶段3 第12条（实施）**：新建 `core/horizons.py`（单一源 `HORIZONS = (3,5,10,20,60,120,240)`、`MATURITY_HORIZON = 60`）；u24_weekly_review / u25_monthly_review / u26_learning 三单元改为 import（删除本地重复定义）；清除硬编码 `["60"]`/`.get("60")` 改 `MATURITY_HORIZON`；u24 白名单 `{"3","5","10","20","60"}` 改动态 `{str(h) for h in HORIZONS}`（否则 120/240 被静默过滤）。+4 tests（值/同对象/无硬编码60/长周期 pending），全量 **724 tests OK**。
+- **行为边界**：`matured`/`case_status` 仍按 60 日口径（不随扩展改变门控语义）；120/240 在交易日不足时保持 `pending`（`insufficient_future_trading_days`），不补造；缺失日/重复日/日历 unknown 处理不变。
+- **文档同步**：blueprint U24/U26 评估窗口、PROGRESS U26 行、deployment 第十四节新增“共享单一源（core/ci）”一行。
+- **边界**：未改阈值/cron/Secret/通知/U08；未改 matured 口径。
+
+---
+
 ## 2026-12-28｜19:55–20:10 第十七段：阶段3 第11条实施——U26 多 AI 比较安全边界权威文档 + 静态守卫（as_of 2026-12-28T12:10:00Z；source_main_sha: 4911afa4）
 
 - **第十六段回执**：PR #264 已合并（merge `4911afa4`）；源分支已删；远程分支 22 = main + runtime-data + 20 open PR。
@@ -736,7 +746,7 @@
 | U23 | 复盘与自我学习 | u23_daily_review | 每日策略复盘 | ✅ PR #158已合并 | 已接入U26案例生命周期/成熟度消费者；不读取U08、不覆盖策略结论 |
 | U24 | 复盘与自我学习 | u24_weekly_review | 每周策略效果评估 | ✅ PR #158已合并 | 按既有案例与公共行情事实评估；历史重建/非PIT证据继续显式标记 |
 | U25 | 复盘与自我学习 | u25_monthly_review | 每月复盘与升级研究 | ✅ PR #158已合并 | 汇总月度规则版本与成熟案例；样本不足只观察，不自动调权 |
-| U26 | 复盘与自我学习 | u26_learning | 自我学习与案例知识 | ✅ v2基座完成；U29已纳入研究来源；多AI候选待安全边界补齐 | U26沿用现有历史输出入口收集U29 watch/pending；3/5/10/20/60交易日评估保持不变；120/240日长周期尚未扩展；PR #39/#57的多AI比较能力尚未移植，公开runtime-data中的自由文本/DLP/身份认证未满足安全条件；正式cases.jsonl跨workflow生产恢复仍待验 |
+| U26 | 复盘与自我学习 | u26_learning | 自我学习与案例知识 | ✅ v2基座完成；U29已纳入研究来源；多AI候选待安全边界补齐 | U26沿用现有历史输出入口收集U29 watch/pending；评估窗口已扩展为3/5/10/20/60/120/240交易日（单一源 core/horizons.py；MATURITY_HORIZON=60 保持 matured 口径，120/240 不足交易日保持 pending）；PR #39/#57的多AI比较能力尚未移植，公开runtime-data中的自由文本/DLP/身份认证未满足安全条件；正式cases.jsonl跨workflow生产恢复仍待验 |
 | U27 | 展示与交付 | u27_display | 推荐展示与用户通知 | ✅ 2026-12-28 已开启：vars 双开关 + 6 项 secrets 已配齐，端到端验证 accepted（QQ 邮箱） | 2026-12-28：vars `U27_NOTIFICATIONS_ENABLED=true`、`U27_NOTIFICATIONS_APPROVED=true`，6 项 secrets（SMTPHOST/SMTPPORT/SMTPUSER/SMTPPASS/MAILTO/PUSHPLUSTOKEN）已配置；Run `52213343253` processed=1/accepted=1；outbox 回执 `final_status=accepted`、attempt channel=`qq_email`。渠道顺序 QQ SMTP→PushPlus→WeChat Official，首个 accepted 即停止（是否改 PushPlus 优先待 Owner 决定）。E-164 已修复（unit step 补传 vars）。`tests/test_u27_notification_pipeline.py` 使用 mock provider |
 | U28 | 策略与机会发现 | u28_pre_layout | 低位反复异动与资金预布局观察 | 🧪 独立研究观察（自动入口已启用；U29只读上下文已合入） | PR #37已合并；U29→U28只读风险旁注由PR #192合入（568 tests / OK）；跨单元正常运行输出消费追溯由PR #201候选增加（584 tests / OK，未合并）；只附来源/日期/新鲜度/原因，不改变U28分数、watch/candidate/recommend晋级或扫描范围；daily U29 10:15→prelayout U28 10:25已有同日顺序、未新增cron；生产自然运行与跨workflow SQLite回读仍待验收 |
 | U29 | 公司/产业情报与风险证据 | u29_early_risk | 上市公司异常经营与重大风险早期观察 | ✅ 首期PR #187、接入PR #192、生命周期schema PR #196、案例PR #193、事件底稿PR #198、研究数据Schema PR #203、8案官方时间线PR #204、聆达来源日期PR #207均已合入；PR #228已合入main `9ad73af` | 复用U10/U12/U13公开摘要与U14 market_all；U29→U26沿用既有案例账本；U29→U28只读上下文已接入；当前main研究池8家公司/19事件；新增豆神教育2024完整摘帽后于2026-05-06重新实施其他风险警示事件，风险范围仅为other；8案2026前三季度未经审计营收、归母、扣非、经营现金流同截面横向跟踪，区分债务重组等非经常性收益；system_discovered_at/system_consumed_at/collected_at仍UNKNOWN；生命周期工具仍为纯Schema校验，运行时未调用、未消费研究事件JSON；法院/交易所完整原始审核链、整改履约、摘帽后3/5/10/20/60/120/240交易日行情资金跟踪、research-only消费入口及生产自然回执仍待验证；状态`research_only_not_pit_complete` |

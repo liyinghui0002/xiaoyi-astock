@@ -10,6 +10,7 @@ import math
 from datetime import date, timedelta
 from typing import Any
 
+from core.horizons import HORIZONS, MATURITY_HORIZON
 from core import calendar, facts, pool
 from core.clock import now_iso, today_str
 from core.unit import UnitBase
@@ -21,7 +22,6 @@ STRATEGY_UNITS = [
 RESEARCH_UNITS = ["u28_pre_layout", "u29_early_risk"]
 SOURCE_UNITS = STRATEGY_UNITS + RESEARCH_UNITS
 SOURCE_BOXES = ("recommend", "candidate", "watch", "pending")
-HORIZONS = (3, 5, 10, 20, 60)
 
 
 def _load_latest_cases(path) -> dict[str, dict[str, Any]]:
@@ -316,7 +316,7 @@ def _evaluate_case(case: dict[str, Any], stock_fact: dict | None,
             "relative_sector_ret_pct": round(ret - sector_ret, 2) if sector_ret is not None else None,
             "sector_status": "ok" if sector_ret is not None else "unknown_no_sector_benchmark",
         }
-    matured = outcomes["60"]["status"] == "complete"
+    matured = outcomes[str(MATURITY_HORIZON)]["status"] == "complete"
     return {
         "outcomes": outcomes,
         "stock_fact_ref": {
@@ -387,7 +387,7 @@ def _classify_case(case: dict[str, Any]) -> dict[str, Any]:
         scope = "not_classified"
     outcomes = case.get("outcomes")
     outcomes = outcomes if isinstance(outcomes, dict) else {}
-    outcome = outcomes.get("60")
+    outcome = outcomes.get(str(MATURITY_HORIZON))
     outcome = outcome if isinstance(outcome, dict) else {}
     label = outcome.get("label") if outcome.get("status") == "complete" else None
     source_boxes = case.get("source_boxes")
@@ -469,7 +469,7 @@ def _outcome_60(case: dict[str, Any]) -> dict[str, Any]:
     outcomes = case.get("outcomes")
     if not isinstance(outcomes, dict):
         return {}
-    outcome = outcomes.get("60")
+    outcome = outcomes.get(str(MATURITY_HORIZON))
     return outcome if isinstance(outcome, dict) else {}
 
 
@@ -513,7 +513,7 @@ def _build_learning_candidates(
                 if _outcome_60(case).get("label") == counter_label
             ]
             def case_ref(case):
-                result = (case.get("outcomes") or {}).get("60") or {}
+                result = (case.get("outcomes") or {}).get(str(MATURITY_HORIZON)) or {}
                 return {
                     "case_key": case.get("key"),
                     "revision": case.get("revision"),

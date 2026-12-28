@@ -6,6 +6,7 @@ from datetime import date
 import math
 from typing import Any
 
+from core.horizons import HORIZONS, MATURITY_HORIZON
 from core import pool
 from core.unit import UnitBase
 
@@ -17,7 +18,6 @@ T_UNITS = ["u09_candidate_t"]
 RESEARCH_UNITS = ["u28_pre_layout"]
 SOURCE_UNITS = STRATEGY_UNITS + T_UNITS + RESEARCH_UNITS
 BOXES = ("recommend", "candidate", "watch", "pending")
-HORIZONS = (3, 5, 10, 20, 60)
 
 
 def _valid_iso_day(value: Any) -> str | None:
