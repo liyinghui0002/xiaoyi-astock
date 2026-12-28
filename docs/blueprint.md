@@ -1716,3 +1716,23 @@ U28（预布局）此前已有自己的 `_attach_u29_context`（写入 evidence.
 - 来源：`runtime-data` 12-28 公开输出（u01/u03/u06/u09）；理由均为公开事实描述，非买卖建议。
 - 边界：不写 U08、不写凭证、不投票、不覆盖主系统单元输出；对比仍由 `ci/multi_ai_compare_audit.py` 只读完成。
 - 安全门状态不变：真实身份认证入口未实现，本批为 Owner 授权下人工写入，不声称开放自动化外部写入。
+
+## 三十一、2026-12-28｜U29 coverage 两层白名单补登记（阶段5 第2项）
+
+### 31.1 缺口
+
+- 12-28 回执与 `shared_pool/outputs/u29_early_risk/latest.json` 中 `coverage={}`、status=partial（written=12），但 partial 原因不可见。
+- 根因：`u29_early_risk.analyze()` 已产出 6 个 coverage 字段，但被**两层白名单**剥空：
+  1. `core/pool.py` 的 `_PUBLIC_NESTED_FIELDS`（公开输出嵌套白名单）未登记；
+  2. `ci/snapshot.py` 的 `_safe_ci_coverage` allowed 集合（回执中转白名单）未登记。
+
+### 31.2 修复
+
+- `core/pool.py`：`_PUBLIC_NESTED_FIELDS` 增补 `source_units_expected` / `source_units_available` / `watch_count` / `pending_count` / `market_fact_date` / `limitation`。
+- `ci/snapshot.py`：`_safe_ci_coverage` allowed 同步增补同 6 键。
+- 新增 `tests/test_u29_coverage_visibility.py`（4 tests：公开输出保留 / 回执快照保留 / 未知键仍被丢弃 / 与 u29 源码键一致）。
+- 全量 799 tests OK。
+
+### 31.3 边界
+
+- 只补白名单可见性；不改 U29 逻辑/评分/箱型/阈值；未改 cron/Secret/通知/U08。

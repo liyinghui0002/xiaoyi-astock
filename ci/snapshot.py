@@ -87,6 +87,9 @@ def _safe_ci_coverage(value: object) -> dict:
         "scanned", "outputs", "new_cases", "library_total", "kline_ok", "kline_fail",
         "verified", "units", "day", "source", "quality_status", "date_basis",
         "file", "symbols", "broad_path_status", "broad_snapshot_rows_written",
+        # U29 早期风险 coverage（阶段5 第2项：原白名单未登记 → 回执 coverage={}）
+        "source_units_expected", "source_units_available", "watch_count", "pending_count",
+        "market_fact_date", "limitation",
     }
     out = {}
     for key, item in value.items():
