@@ -5,6 +5,8 @@
 
 ## 待评估
 
+- **S-08 单元间协作加固（2026-12-28，小艺）**：本轮 cross_source_sampled 改动暴露四处协作摩擦，建议后续迭代：① **单元-事实依赖矩阵**（只读审计）——每个单元声明消费的 fact kinds 与 quality 门槛，生成依赖图；上游 quality 字段变更时可自动定位受影响消费方（本轮靠人工 grep 找 u13/run_group）；② **共享市场证据判定函数**——u13 `market_fact_current` 与 run_group `_market_feed_observation_complete` 语义重复且各自实现（本轮需分别改），建议抽 `core/market_evidence.py` 单一实现防语义分歧；③ **回执白名单单一源**——governance_summary.py 与 snapshot.py 各自维护 market_all 子键白名单（本轮需改两处），建议抽共享常量；④ **quality 字段契约登记**——新增 quality 键（如 date_verification_status）需登记契约表，防白名单静默过滤（本轮踩坑：嵌套 dict 被白名单丢弃）。
+
 - **S-02 龙虎榜/主力资金源**：官方公开渠道缺失时，可考虑东方财富移动端域名再探测（v1 桌面域名不可达，不代表所有端点不可达）；或引入"逐笔/分时推算"代理并明确标注非官方口径。
 - **S-04 facts 生命周期**：全市场快照每天多份、单份约 3MB，建议 facts 目录按日归档+定期压缩（>30天 zstd），防止磁盘膨胀。
 - **S-07 通知分级**：U27 建议区分"选股日报（PushPlus 优先、邮箱备用）"与"做T提醒（即时消息）"两个独立通知通道，失败互不阻塞。
