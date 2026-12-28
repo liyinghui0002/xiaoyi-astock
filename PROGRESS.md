@@ -1,3 +1,12 @@
+## 2026-12-28｜19:55–20:10 第十七段：阶段3 第11条实施——U26 多 AI 比较安全边界权威文档 + 静态守卫（as_of 2026-12-28T12:10:00Z；source_main_sha: 4911afa4）
+
+- **第十六段回执**：PR #264 已合并（merge `4911afa4`）；源分支已删；远程分支 22 = main + runtime-data + 20 open PR。
+- **阶段3 第11条（实施）**：新建 `docs/multi_ai_comparison_safety_boundary.md`（规则ID `MULTI_AI_COMPARISON_SAFETY_BOUNDARY_001`）——五道安全门（真实身份认证/来源授权+字段级schema/文本DLP+大小限制/U08隔离/隔离测试）、允许与禁止清单、当前状态表（前置条件均未实现→不开放外部 AI 生产接入；多 AI 候选 PR #39/#54/#57/#29 保持 open draft 未移植不得整支合并）；配套 `tests/test_multi_ai_comparison_safety.py`（4 tests 静态守卫：文档条款、上位规则入口、生产单元无 raw_opinion 裸写路径、U26 不自动改写策略）。全量 **720 tests OK**。
+- **调研结论**：上位规则 `RUNTIME_DATA_PUBLIC_TEXT_BOUNDARY_001` 已在 AGENTS.md + preflight 标记 + 测试中；当前 main 生产单元无 raw_opinion 持久化路径；u26_learning 保持“No strategy rules are rewritten automatically”。无代码缺口——本条为边界文档化+静态固化。
+- **边界**：纯文档+静态守卫；未改行为/阈值/cron/Secret/通知/U08；未移植任何多 AI 候选代码。
+
+---
+
 ## 2026-12-28｜19:35–19:55 第十六段：阶段3 第10条实施——U15/U29 PIT 与数据资格边界权威文档 + 静态守卫（as_of 2026-12-28T11:55:00Z；source_main_sha: ced7a10a）
 
 - **第十五段回执**：PR #263 已合并（merge `ced7a10a`）；源分支已删；远程分支 22 = main + runtime-data + 20 open PR。
