@@ -2,8 +2,8 @@
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
   "source_ref": "refs/heads/docs/sync-pr238-main-audit-receipt-20261228",
-  "source_head_sha": "df3f5eb3f0ebe3453eee42e1e990ba411e3bc0e6",
-  "errors_blob_sha": "22fa408ab9bad93357c3e91489d6a60e8e093c04",
+  "source_head_sha": "848fcf0047d1de8c573f1076c321285b976c7031",
+  "errors_blob_sha": "1d7b6af3f28644835d2a125db8beefb036ecac8e",
   "inventory": {
     "heading_blocks": 73,
     "unique_error_ids": 55,
@@ -795,5 +795,5 @@
     "Some source/coverage/PIT entries have root_cause_status=unknown because missing evidence is the issue; do not upgrade by inference.",
     "This registry is a classification map, not an automatic cross-repository importer, runtime gate, or weekly report."
   ],
-  "source_note": "Candidate snapshot after PR #238 merge 9633386a98e8c5121b78603ca9156b46e121cd95; main-push audit Run 52197195574 / Job 161410319675 succeeded with ten eligible entries and no ref mutations. PR #238 removes main-only filter; PR-event audit proof pending next successful PR event."
+  "source_note": "Candidate snapshot after PR #238 merge and 10-entry main-push audit receipt; main currently has 10 entries, this candidate adds PR #238's branch as entry 11. errors_blob_sha matches the exact candidate ERRORS.md Blob."
 }
