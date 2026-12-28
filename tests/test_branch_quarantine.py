@@ -269,16 +269,24 @@ class BranchQuarantineTests(unittest.TestCase):
         self.assertIn(item["archive_ref"], api.refs)
         self.assertFalse(api.deleted)
 
-    def test_apply_workflow_requires_explicit_manual_confirmation(self):
+    def test_audit_workflow_is_read_only_and_reuses_existing_freshness_schedule(self):
         from pathlib import Path
         workflow = Path(".github/workflows/branch-quarantine-retention.yml").read_text(encoding="utf-8")
-        self.assertIn("confirm_ref_deletions:", workflow)
-        self.assertIn("default: false", workflow)
-        self.assertIn("if: github.event_name == 'workflow_dispatch' && inputs.confirm_ref_deletions == true", workflow)
+        self.assertIn("workflow_run:", workflow)
+        self.assertIn('workflows: ["Pull request branch freshness"]', workflow)
+        self.assertIn("types: [completed]", workflow)
+        self.assertIn("workflow_dispatch:", workflow)
+        self.assertIn("github.event.workflow_run.conclusion == 'success'", workflow)
+        self.assertIn("github.event.workflow_run.event == 'push'", workflow)
+        self.assertIn("github.event.workflow_run.event == 'schedule'", workflow)
+        self.assertIn("contents: read", workflow)
+        self.assertIn("pull-requests: read", workflow)
+        self.assertIn("actions: read", workflow)
         self.assertIn("--audit", workflow)
-        self.assertIn("--apply --confirm-ref-deletions", workflow)
-        audit_job = workflow.split("  audit:", 1)[1].split("  apply:", 1)[0]
-        self.assertNotIn("--apply", audit_job)
+        self.assertNotIn("schedule:", workflow)
+        self.assertNotIn("contents: write", workflow)
+        self.assertNotIn("--apply", workflow)
+        self.assertNotIn("confirm_ref_deletions", workflow)
 
 
 if __name__ == "__main__":
