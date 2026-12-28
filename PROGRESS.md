@@ -1,3 +1,12 @@
+## 2026-12-28｜22:55–23:15 第二十五段：阶段4 第6项实施——多 AI 推荐 vs 小艺单元输出对比只读审计（as_of 2026-12-28T15:15:00Z；source_main_sha: a738b5f7）
+
+- **第二十四段回执**：PR #272 已合并（merge `a738b5f7`）；源分支已删；远程分支 22 = main + runtime-data + 20 open PR。
+- **阶段4 第6项（实施）**：新增 `ci/multi_ai_compare_audit.py`——读 multi_ai_pool 推荐与 shared_pool 公开输出，按 (unit_id, data_date, symbol) 比较 box 集合，输出 agreements / ai_only / xiaoyi_only；只读、不裁决优劣、不改策略/阈值、不下单、不推通知；无数据时 `status: no_data`。+3 tests，全量 **752 tests OK**；deployment 第十四节审计入口同步。
+- **意义**：多模型推演结果对比 → 自我升级参考的只读入口已就位（不自动改策略）。
+- **边界**：只读审计；未接入外部 AI；未改行为/阈值/cron/Secret/通知/U08。
+
+---
+
 ## 2026-12-28｜22:25–22:55 第二十四段：阶段4 第5项实施——多 AI 共享池（core/multi_ai_pool.py，安全边界内最小实现）（as_of 2026-12-28T14:55:00Z；source_main_sha: 5734549d）
 
 - **第二十三段回执**：PR #271 已合并（merge `5734549d`）；源分支已删；远程分支 22 = main + runtime-data + 20 open PR。
