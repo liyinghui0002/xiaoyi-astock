@@ -1,0 +1,51 @@
+name: Branch parity read-only audit
+
+# 只读一致性审计：local main == origin/main、工作区干净、own 分支相对 main 的 ahead/behind。
+# 只报告，不 rebase、不 merge、不 force-push、不删分支，不写 runtime-data。
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "ci/branch_parity_audit.py"
+      - "tests/test_branch_parity_audit.py"
+      - ".github/workflows/branch-parity-audit.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: branch-parity-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Test branch parity audit
+        run: python -m unittest discover -s tests -p "test_branch_parity_audit.py"
+      - name: Fetch all remote refs
+        run: git fetch --no-tags origin "+refs/heads/*:refs/remotes/origin/*"
+      - name: Ensure local main ref points at origin/main
+        run: git checkout -B main origin/main
+      - name: Audit branch parity (read-only)
+        run: |
+          python ci/branch_parity_audit.py > branch-parity-audit.json
+          cat branch-parity-audit.json
+      - name: Upload read-only audit artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: branch-parity-audit-${{ github.run_id }}
+          path: branch-parity-audit.json
+          retention-days: 14
+          if-no-files-found: warn
