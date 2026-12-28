@@ -1,3 +1,18 @@
+## 2026-12-28｜20:35–20:55 第十九段：阶段3 全部完成回执 + 中断续传案例记录 + 阶段4 构思（小单元协同）（as_of 2026-12-28T12:55:00Z；source_main_sha: 26fcb8a8）
+
+- **第十八段回执**：PR #266 已合并（merge `26fcb8a8`）；源分支已删；远程分支 22 = main + runtime-data + 20 open PR。
+- **阶段3 三条全部完成**：第10条 U15/U29 PIT 边界（PR #264 `4911afa4`）、第11条 U26 多 AI 安全边界（PR #265 `302b9b05`）、第12条 120/240 长周期评估（PR #266 `26fcb8a8`）；全量 724 tests OK。
+- **特殊情况记录**：新增 `docs/self_learning/2026-12-28-interrupt-resume-and-push-retry.md`（规则 INTERRUPT_RESUME_CHECKLIST_001）——五步只读核对（本地 commit 不丢 / ls-remote 验分支 / PR+check-runs 结论 / ff-only 同步 / 分支数=22）；同步写入私仓 ai-cloud-workstation `ERROR_BOX.md` + `SUCCESS_CASES.md`（main `51aec89a`）。
+- **下一步构思（阶段4 候选：小单元协同优化）**：
+  1. **评估阈值单一源**：`win_threshold=3.0 / lose_threshold=-3.0` 在 u24/u25/u26 重复硬编码（8 处引用）——抽 `core/horizons.py` 同级常量或 `core/eval_thresholds.py`，与 HORIZONS 同一套单一源模式。
+  2. **uses_facts 漂移评估修正**：S-08① 发现 5 单元声明漂移（u05/u11/u13/u14/u17）——先评估 selfcheck 硬检查影响（可引入 `required_facts` 子集语义），评估后再改。
+  3. **跨单元共识度观察（只提示不下单）**：同一 symbol 同时进入多个策略单元的 recommend/candidate 时，在 U26 案例账本/公开摘要里标 `consensus_units` 计数；不新增投票/覆盖语义。
+  4. **U29 风险标注接入策略单元 evidence**：策略单元输出中若 symbol 命中 U29 watch/pending，只在 evidence 标注 `u29_risk_flag`（只标注不阻断、不改评分）。
+  5. **单元产出健康度看板（只读）**：每单元 success/partial/failed 率 + facts 新鲜度 + uses_facts 漂移，汇总为一份只读审计入口（复用 run receipts）。
+- **边界**：本段仅记录案例+构思；未改代码/生产。
+
+---
+
 ## 2026-12-28｜20:10–20:35 第十八段：阶段3 第12条实施——120/240 日长周期评估扩展（共享单一源 core/horizons.py）（as_of 2026-12-28T12:35:00Z；source_main_sha: 302b9b05）
 
 - **第十七段回执**：PR #265 已合并（merge `302b9b05`）；源分支已删；远程分支 22 = main + runtime-data + 20 open PR。
