@@ -870,4 +870,15 @@
 - **修复**：PR #231已合并，main `75074e62b3e78451544595e0ec05c8abed4a1e5e`。仅修改`ci/repository_freshness.py`与`tests/test_repository_freshness.py`；当前远端refs/ancestry决定pass/fail，事件base SHA差异保留为`event_base_sha_stale`诊断字段，不再单独判fail；head事件SHA变化仍fail，当前head未包含当前base仍fail。
 - **正反回归**：旧event base SHA但当前head已包含当前base→PASS；旧event base SHA且当前head未包含当前base→FAIL；原head在workflow event后推进的负例继续保留。
 - **验证**：PR #231 HEAD `7df530d532b1f353ede93b302cd983e6a4d97008`；freshness Run `52184156039` / Job `161368383225` SUCCESS，base_behind_main=0、head_behind_base=0、reasons=[]、status=pass；全量测试Run `52184156066` / Job `161368383175` SUCCESS，621 tests / OK，manifest 29 units / 0 errors / 1 warning，artifact `18005089326`；已合并并回读main。
-- **剩余事项**：PR #227仍是独立的exact-checker-pinning候选，当前HEAD `8af05390c452fd69a9a9b757be68ae3a6034e14c`相对最新main `b9acf2e...`为6 ahead / 12 behind；此前6 ahead / 0 behind时的621 tests / OK与freshness pass是历史有效回执，但PR #232合并后已陈旧，需刷新并重验。E-161修复已进入main，不等于PR #227已验收。
+- **剩余事项**：PR #227仍是独立的exact-checker-pinning候选，当前HEAD `8af05390c452fd69a9a9b757be68ae3a6034e14c`相对最新main `52ae5d0...`为6 ahead / 24 behind；此前6 ahead / 0 behind时的621 tests / OK与freshness pass是历史有效回执，但PR #232合并后已陈旧，需刷新并重验。E-161修复已进入main，不等于PR #227已验收。
+
+## E-162｜旧分支与旧文档缺少替代证明/隔离生命周期，可能被误当作当前事实（2026-12-28）
+
+- **主指纹**：stale_branch_or_document_used_as_current；关联：stale_status_doc、stale_evidence_sha_mismatch。
+- **现象**：main推进后，旧PR分支、旧PROGRESS/指纹快照和旧PR测试仍可读取；如果只看旧分支或文档中的“当前/最新”字样，会错误判断功能缺失、重复开发或引用过期HEAD。
+- **本轮直接证据**：main 52ae5d00c6a8e6cfe5bd1a633954330ee98dc716的PROGRESS/指纹文档仍包含旧快照；当前分支清单264 refs、21个开放PR；随后PR #227已合并为main 37b1e37e3ce923c9e43a1cdb21beef26f8497c3f，其branch ref a44d7e5d3b7bfaa25f3a24177eb3c4f63f2a7bd0已补入manifest第8条，protected=false、无开放PR依赖。PR #32内容已由main案例档案替代；PR #226/#229文档已由PR #232/#231替代；PR #231/#232已合并但分支refs仍存在。另有#24/#25、#39/#54/#57、#29、#38、#111、#145/#146含未替代独有内容，不能批量删除。
+- **根因**：缺少统一的文档权威索引；旧分支的内容替代关系、依赖和最后使用时间没有结构化登记；关闭PR/合并PR不自动处理分支；旧状态段落没有统一标注HISTORICAL_ONLY。
+- **修复候选**：新增DOCUMENT_AUTHORITY_AND_FRESHNESS_001与STALE_BRANCH_QUARANTINE_001；文档权威索引、显式manifest allowlist和只读审计已在PR #235候选建立。审计workflow复用现有Freshness成功main-push/小时schedule运行后的workflow_run事件，不新增cron，权限仅contents/pull-requests/actions read；没有apply job、contents: write或ref变更路径。实际隔离/50天保留/期满删除仍需未来单独授权与审查。
+- **正反回归候选**：覆盖完全替代、未迁移内容、PR依赖、受保护分支、SHA变化、主干非祖先、50天未满、50天已满、隔离后workflow使用、原分支重建、archive SHA变化和PR重新引用。
+- **状态**：候选PR #235最新HEAD `f1ebeb70ee5210975f0e63d89731c4ea0bc0b190`，Freshness Run `52192424882` SUCCESS，全量Run `52192424844` SUCCESS（642 tests / OK，manifest29/0/1，artifact `18008398142`），fingerprint Run `52192424887` SUCCESS。PR #235仍未合并；其审计workflow已收紧为只读workflow_run联动，复用现有Freshness成功push/schedule运行，不新增cron、不含contents:write/apply job。未实际隔离或删除任何分支。
+- **调用入口**：AGENTS.md、本启动自检、ci/xiaoyi_full_mode_preflight.py、tests/test_branch_quarantine.py（含只读审计/手动确认正反例）、tests/test_xiaoyi_full_mode_preflight.py、.github/workflows/branch-quarantine-retention.yml。

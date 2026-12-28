@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
-  "source_ref": "refs/heads/main",
-  "source_head_sha": "0112aff185f58aff392a154d53f2d3d348922210",
-  "errors_blob_sha": "ee6a63a7ff2102bf9f8a6960a0e116ca53d3e2a0",
+  "source_ref": "refs/heads/governance/branch-quarantine-and-document-authority-20261228",
+  "source_head_sha": "35a4688e050a618a3f32448de74d85ca42472b91",
+  "errors_blob_sha": "203ba439fd008900ab520c8a1380318300c79da4",
   "inventory": {
-    "heading_blocks": 72,
-    "unique_error_ids": 54,
+    "heading_blocks": 73,
+    "unique_error_ids": 55,
     "duplicate_heading_ids": {
       "E-37": 2,
       "E-38": 2,
@@ -770,6 +770,21 @@
       "test_head_sha": "7df530d532b1f353ede93b302cd983e6a4d97008",
       "test_artifact_id": "18005089326",
       "notes": "PR #227 had current base_behind_main=0 and head_behind_base=0 at main 9ad73a but failed only because event base SHA remained 4e3641b. PR #231 merged as 75074e62b3e78451544595e0ec05c8abed4a1e5e; it keeps mismatch as event_base_sha_stale diagnostic metadata and trusts current fetched refs/ancestry. Freshness Run 52184156039 passed; 621 tests passed. PR #227 later passed again at 6 ahead/0 relative to main 75074 (Run 52185156280 and 621 tests Run 52185156359), but after PR232 merge to b9acf2e it is 6 ahead/12 behind; old green is stale and requires a fresh-head recheck."
+    },
+    {
+      "error_id": "E-162",
+      "fingerprint": "stale_branch_or_document_used_as_current",
+      "related_fingerprints": [
+        "stale_status_doc",
+        "stale_evidence_sha_mismatch"
+      ],
+      "root_cause_status": "confirmed",
+      "regression_test": "tests/test_branch_quarantine.py::BranchQuarantineTests.test_audit_workflow_is_read_only_and_reuses_existing_freshness_schedule; tests/test_branch_quarantine.py::BranchQuarantineTests.test_read_only_audit_does_not_create_or_remove_source_refs; tests/test_branch_quarantine.py::BranchQuarantineTests.test_read_only_audit_does_not_delete_expired_archive_ref",
+      "regression_test_status": "pending_exact_head_after_read_only_workflow_hardening",
+      "recorded_date": "2026-12-28",
+      "recurrence_count": 1,
+      "observation_count": 1,
+      "classification_note": "Old PR branches and document snapshots remained accessible after mainline replacement; without explicit authority mapping and a per-branch supersession proof, a future continuation could cite stale content as current. Candidate governance adds an authority index, explicit quarantine allowlist, 50-day retention, use/dependency checks, and positive/negative tests. No branch was deleted during this audit. Safety follow-up: scheduled audit is read-only with contents:read; source/archive ref deletion requires manual workflow_dispatch boolean confirm_ref_deletions=true plus CLI --confirm-ref-deletions. No branch ref has been changed."
     }
   ],
   "limitations": [
@@ -780,5 +795,5 @@
     "Some source/coverage/PIT entries have root_cause_status=unknown because missing evidence is the issue; do not upgrade by inference.",
     "This registry is a classification map, not an automatic cross-repository importer, runtime gate, or weekly report."
   ],
-  "source_note": "Mainline binding after PR #233 merge: source_ref points to refs/heads/main; source_head_sha is the main commit that contains the exact ERRORS.md blob; errors_blob_sha matches that blob. The source commit remains in main history after subsequent metadata-only updates."
+  "source_note": "Candidate snapshot after PR #235 read-only workflow hardening; source_head_sha identifies the ERRORS.md update commit and errors_blob_sha matches that exact ERRORS.md Blob. No branch refs have been mutated."
 }
