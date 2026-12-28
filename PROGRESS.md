@@ -1,11 +1,20 @@
-<<<<<<< HEAD
+## 2026-12-29｜06:56–07:10 第四十一段：修复 main PROGRESS.md 冲突标记残留（PR #287 事故）+ 防复发测试（as_of 2026-12-28T23:10:00Z；source_main_sha: 6db6ecc3）
+
+- **事故**：PR #287 合并时 `PROGRESS.md` 顶部残留 git 冲突标记（7 个小于号 + HEAD / 等号分隔行 / 7 个大于号 + origin/main），main 第一行即冲突起始行；`docs/blueprint.md` 已手工解冲突，但 PROGRESS 冲突未解就被 `git add -A` 提交。
+- **修复**：保留第40段 + 第39段两块，去标记；全仓 grep 无残留；新增 `tests/test_no_conflict_markers.py`（扫描根目录 md / docs / ci，防复发）；全量 825 tests OK。
+- **教训**：合并冲突后必须全仓 grep 冲突起始标记复核再提交；不要用 `git add -A` 在未确认冲突已解时提交。
+
+---
+
 ## 2026-12-29｜06:44–07:05 第四十段：GPT 8 项点名说法补充核查 + 小艺1 输出推荐新鲜度/语义修复（as_of 2026-12-28T23:05:00Z；source_main_sha: 5d8140c2）
 
 - **第三十九段回执**：PR #286 已合并（merge `5d8140c2`）；源分支已删；CI 双绿。
 - **补充核查（8 项）**：属实 6（U13 25 只宇宙、U14 data_date=null、afterhours 01:40 跨时段跨日、runtime-data 仅 5 份回执、开放 PR 17、描述 27 vs 注册表 29）；不属实 1（PROGRESS.md 停在 12-28——实际已到 12-29 第39段）；属实且本轮修复 1（PR #285 新鲜度 + risks/reason 语义）。
 - **修复（PR #285 遗留）**：`ci/multi_ai_xiaoyi1_emit.py` 新增 `fresh_days`（默认 3 天，未来日期/超龄跳过）+ `extra.risk_note` 存 risks、`extra.reason` 只取 item.reason；测试 9 个；全量 **824 tests OK**；deployment/blueprint 同步。
 - **待 Owner**：仓库描述 27→29（28 公共 + 1 私有 U08）；调度延迟/跨日归属调整。
-=======
+
+---
+
 ## 2026-12-29｜06:32–06:55 第三十九段：GPT《框架缺口与优化方案》逐条核查（属实/部分属实/不属实/已修复）（as_of 2026-12-28T22:55:00Z；source_main_sha: d48faad）
 
 - **第三十八段回执**：PR #285 已合并（merge `d48faad`）；源分支已删；CI 双绿；main 已同步。
@@ -15,7 +24,6 @@
 - **已修复项**：共识审计字段（#284）、U29 coverage 白名单（#279）、共享池持久化（#282）、应跑未跑观察（#283）、小艺1 推荐生成（#284/#285）。
 - **落盘**：`docs/audit/2026-12-29-gpt-gap-plan-verification.md`；PROGRESS 进度一览表新增核查结论表 + 阶段5 状态更新；blueprint 第三十七节。
 - **边界**：只读核查；不改 cron/阈值/Secret/通知，不触发生产运行。
->>>>>>> origin/main
 
 ---
 
