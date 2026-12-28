@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "message_id": "f3ce7f1f141cc974d0115f9995538e468efdb27f23593d9890bba3ff4c00ca02",
+  "day": "2026-12-28",
+  "priority": "P1",
+  "title": "[P1] A股新增候选观察｜2026-12-28",
+  "content": "以下为小艺各独立单元新增的公开研究观察，仅供复核，不构成买卖指令。\n普通业务消息通道：QQ邮箱 → PushPlus → 微信公众号。\n服务商 accepted 只代表接受请求，不等于手机/收件箱实际 delivered。\n\n- u06_demon_radar｜推荐箱｜神州信息(sz000555)｜74.1分\n  依据：涨9.183%，换手22.18268%，振幅19.7%，流通市值136.8亿；高波动情绪特征；名称含热点联想词「神」\n  事实日期：2026-12-28；采集时间：2026-12-28 13:50:55\n- u06_demon_radar｜推荐箱｜善水科技(sz301190)｜73.7分\n  依据：涨18.224%，换手13.8196%，振幅21.8%，流通市值55.0亿；高波动情绪特征；名称含热点联想词「科技」\n  事实日期：2026-12-28；采集时间：2026-12-28 13:50:55\n- u09_candidate_t｜推荐箱｜永鼎股份(sh600105)｜94.5分\n  事实日期：2026-12-28；采集时间：2026-12-28 13:50:55\n- u09_candidate_t｜推荐箱｜启明星辰(sz002439)｜100分\n  事实日期：2026-12-28；采集时间：2026-12-28 13:50:55\n- u18_intraday_scan｜盘中异动｜中稀有色(sh600259)\n  依据：盘中异动 delta=0.13 vwap_bias=-1.22\n  事实日期：2026-12-28；采集时间：2026-12-28 13:51:52\n- u18_intraday_scan｜盘中异动｜九安医疗(sz002432)\n  依据：盘中异动 delta=0.1 vwap_bias=-1.01\n  事实日期：2026-12-28；采集时间：2026-12-28 13:51:52\n- u01_leader｜候选箱｜永鼎股份(sh600105)｜60.0分\n  事实日期：2026-12-28；采集时间：2026-12-28 13:50:55\n- u06_demon_radar｜候选箱｜安妮股份(sz002235)｜67.4分\n  依据：涨10.055%，换手21.21065%，振幅11.7%，流通市值44.2亿；高波动情绪特征\n  事实日期：2026-12-28；采集时间：2026-12-28 13:50:55\n- u06_demon_radar｜候选箱｜恒而达(sz300946)｜58.1分\n  依据：涨9.542%，换手15.61272%，振幅10.5%，流通市值39.9亿；高波动情绪特征\n  事实日期：2026-12-28；采集时间：2026-12-28 13:50:55",
+  "event_keys": [
+    "2026-12-28|u01_leader|candidate|sh600105",
+    "2026-12-28|u06_demon_radar|candidate|sz002235",
+    "2026-12-28|u06_demon_radar|candidate|sz300946",
+    "2026-12-28|u06_demon_radar|recommend|sz000555",
+    "2026-12-28|u06_demon_radar|recommend|sz301190",
+    "2026-12-28|u09_candidate_t|recommend|sh600105",
+    "2026-12-28|u09_candidate_t|recommend|sz002439",
+    "2026-12-28|u18_intraday_scan|intraday_alert|sh600259",
+    "2026-12-28|u18_intraday_scan|intraday_alert|sz002432"
+  ],
+  "event_count": 9,
+  "created_at": "2026-12-28T05:52:06.465704+00:00",
+  "status": "complete",
+  "next_channel_index": 1,
+  "attempts": [
+    {
+      "attempt_id": "8a590114-75c6-4381-aa5f-21af92c3ae08",
+      "message_id": "f3ce7f1f141cc974d0115f9995538e468efdb27f23593d9890bba3ff4c00ca02",
+      "channel": "qq_email",
+      "attempted_at": "2026-12-28T05:52:06.559409+00:00",
+      "status": "accepted",
+      "fallback_reason": "primary_channel",
+      "provider": "qq_email",
+      "receipt_type": "smtp_data_accepted",
+      "receipt_at": "2026-12-28T05:52:09.451286+00:00"
+    }
+  ],
+  "final_status": "accepted"
+}
