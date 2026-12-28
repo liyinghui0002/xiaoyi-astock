@@ -296,6 +296,71 @@ def restore() -> None:
     print(f"[restore] 已取回运行状态，facts 解压 {n} 份。")
 
 
+MULTI_AI_SNAPSHOT_FIELDS = (
+    "ai_id", "unit_id", "data_date", "symbol", "name", "box",
+    "score", "model", "rule_version", "created_at",
+)
+
+
+def _stage_multi_ai_pool(src_dir: Path, dst_dir: Path) -> int:
+    """阶段5 第4项：多AI共享池推荐结构化白名单中转（不含 reason/extra 自由文本）。
+
+    只保留 MULTI_AI_SNAPSHOT_FIELDS 并逐条校验（ai_id/unit_id/symbol/box/data_date）；
+    拒绝 u08_position_t。返回写入条数；源缺失或全部非法时返回 0。
+    """
+    src = src_dir / "recommendations.jsonl"
+    if src.is_symlink() or not src.is_file():
+        return 0
+    try:
+        from core import multi_ai_pool as _map
+    except Exception:  # pragma: no cover - 核心模块不可用时不中转
+        return 0
+    import json as _json
+    rows: list[str] = []
+    try:
+        raw_lines = src.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return 0
+    for line in raw_lines:
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            row = _json.loads(line)
+        except _json.JSONDecodeError:
+            continue
+        if not isinstance(row, dict):
+            continue
+        if not isinstance(row.get("ai_id"), str) or not _map.AI_ID_RE.match(row["ai_id"]):
+            continue
+        if not isinstance(row.get("unit_id"), str) or not _map.UNIT_ID_RE.match(row["unit_id"]):
+            continue
+        if row["unit_id"] == "u08_position_t":
+            continue
+        if not isinstance(row.get("symbol"), str) or not _map.SYMBOL_RE.match(row["symbol"]):
+            continue
+        if row.get("box") not in _map.BOXES:
+            continue
+        if not isinstance(row.get("data_date"), str) or not _map.DATE_RE.match(row["data_date"]):
+            continue
+        out = {}
+        for field in MULTI_AI_SNAPSHOT_FIELDS:
+            value = row.get(field)
+            if isinstance(value, (int, float)) and not isinstance(value, bool):
+                out[field] = value
+            elif isinstance(value, str):
+                out[field] = value[:120]
+            else:
+                out[field] = None if field == "score" else ""
+        rows.append(_json.dumps(out, ensure_ascii=False))
+    if not rows:
+        return 0
+    dst = dst_dir / "recommendations.jsonl"
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    dst.write_text("\n".join(rows) + "\n", encoding="utf-8")
+    return len(rows)
+
+
 def _stage(staging: Path) -> None:
     """把允许中转的生产数据复制到 staging/data。"""
     # 1) 各单元状态库与用户配置（排除私有单元/测试库）
@@ -331,6 +396,10 @@ def _stage(staging: Path) -> None:
     out_src = DATA / "shared_pool" / "outputs"
     if out_src.exists():
         shutil.copytree(out_src, staging / "data" / "shared_pool" / "outputs")
+    # 2b) 多AI共享池推荐（结构化白名单，不含 reason/extra 自由文本）
+    multi_ai_n = _stage_multi_ai_pool(DATA / "multi_ai_pool", staging / "data" / "multi_ai_pool")
+    if multi_ai_n:
+        print(f"[snapshot] 多AI共享池中转 {multi_ai_n} 条（白名单字段，无自由文本）")
     # 3) facts：限日期、限份数、gzip
     # 4) CI回执：保留最近14个A股交易日及其间周末/节假日，供跨日审计与watchdog回读
     import json as _json
