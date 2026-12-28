@@ -878,7 +878,7 @@
 - **现象**：main推进后，旧PR分支、旧PROGRESS/指纹快照和旧PR测试仍可读取；如果只看旧分支或文档中的“当前/最新”字样，会错误判断功能缺失、重复开发或引用过期HEAD。
 - **本轮直接证据**：main 52ae5d00c6a8e6cfe5bd1a633954330ee98dc716的PROGRESS/指纹文档仍包含旧快照；当前分支清单264 refs、21个开放PR。PR #32内容已由main案例档案替代；PR #226/#229文档已由PR #232/#231替代；PR #231/#232已合并但分支refs仍存在。另有#24/#25、#39/#54/#57、#29、#38、#111、#145/#146含未替代独有内容，不能批量删除。
 - **根因**：缺少统一的文档权威索引；旧分支的内容替代关系、依赖和最后使用时间没有结构化登记；关闭PR/合并PR不自动处理分支；旧状态段落没有统一标注HISTORICAL_ONLY。
-- **修复候选**：新增DOCUMENT_AUTHORITY_AND_FRESHNESS_001与STALE_BRANCH_QUARANTINE_001；文档权威索引、显式manifest allowlist、GitHub Actions每日执行器和50天隔离/无使用自动删除逻辑已在候选分支建立。原分支先创建archive/quarantine精确SHA引用并回读，再移除原分支；50天后复核open PR、原分支重建、archive SHA和隔离后workflow使用，只有未使用才删除。
+- **修复候选**：新增DOCUMENT_AUTHORITY_AND_FRESHNESS_001与STALE_BRANCH_QUARANTINE_001；文档权威索引、显式manifest allowlist、GitHub Actions每日只读审计与50天保留机制已在PR #235候选建立。schedule使用`--audit`且仅`contents: read`；所有source/archive ref删除均改为独立workflow_dispatch，要求`confirm_ref_deletions=true`并由CLI二次校验`--confirm-ref-deletions`。
 - **正反回归候选**：覆盖完全替代、未迁移内容、PR依赖、受保护分支、SHA变化、主干非祖先、50天未满、50天已满、隔离后workflow使用、原分支重建、archive SHA变化和PR重新引用。
-- **状态**：规则/代码/文档/测试已写入候选分支；未合并、未真实运行、未隔离、未删除。自动workflow对GITHUB_TOKEN写/删ref的能力须在合并后的自然Actions运行中验证；失败则保留归档，不绕过保护。
-- **调用入口**：AGENTS.md、本启动自检、ci/xiaoyi_full_mode_preflight.py、tests/test_branch_quarantine.py、tests/test_xiaoyi_full_mode_preflight.py、.github/workflows/branch-quarantine-retention.yml。
+- **状态**：候选PR #235最新HEAD `f1ebeb70ee5210975f0e63d89731c4ea0bc0b190`，Freshness Run `52192424882` SUCCESS，全量Run `52192424844` SUCCESS（642 tests / OK，manifest29/0/1，artifact `18008398142`），fingerprint Run `52192424887` SUCCESS。schedule/dispatch workflow尚未进入main；未实际隔离或删除任何分支。只读审计与人工确认变更已由正反测试覆盖。
+- **调用入口**：AGENTS.md、本启动自检、ci/xiaoyi_full_mode_preflight.py、tests/test_branch_quarantine.py（含只读审计/手动确认正反例）、tests/test_xiaoyi_full_mode_preflight.py、.github/workflows/branch-quarantine-retention.yml。
