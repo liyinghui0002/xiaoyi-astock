@@ -1,3 +1,12 @@
+## 2026-12-28｜21:15–21:40 第二十一段：阶段4 第2项实施——optional_facts 语义 + uses_facts 漂移收口（as_of 2026-12-28T13:40:00Z；source_main_sha: 373cf770）
+
+- **第二十段回执**：PR #268 已合并（merge `373cf770`）；源分支已删；远程分支 22 = main + runtime-data + 20 open PR。
+- **阶段4 第2项（实施）**：`core/unit.py` 新增 `optional_facts`（可选依赖：selfcheck 只记录 `fact_x_optional_available` 不置 ok=False；`uses_facts` 硬检查行为不变）；5 单元补声明（u05: indexes；u11: boards_concept/boards_industry；u13: fund_flow_daily；u14: market_all/market_kline_daily/market_kline_minute_index；u17: market_all）——依据：这 5 处 read 均为 `or {}` 容错读取；audit 改为声明集 = uses_facts ∪ optional_facts，漂移归零；governance_manifest 输出 optional_facts。+6 tests，全量 **733 tests OK**。
+- **验证**：`unit_fact_dependency_audit.py --drift-only` → drifted units: 0；selfcheck 语义测试（optional 缺不失败 / uses 缺仍失败 / optional 存在报 data_date）。
+- **边界**：未改任何单元运行行为/阈值/cron/Secret/通知/U08；仅声明语义与审计。
+
+---
+
 ## 2026-12-28｜20:55–21:15 第二十段：阶段4 第1项实施——评估阈值单一源 core/eval_thresholds.py（as_of 2026-12-28T13:15:00Z；source_main_sha: 89259993）
 
 - **第十九段回执**：PR #267 已合并（merge `89259993`）；源分支已删；远程分支 22 = main + runtime-data + 20 open PR。

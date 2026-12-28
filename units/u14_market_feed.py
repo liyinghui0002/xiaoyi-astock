@@ -111,6 +111,7 @@ class U14MarketFeed(UnitBase):
     description = "采集全市场/指数/板块公共事实；每类来源独立写入质量状态，失败不保留伪装成新鲜的旧快照"
     default_params = {"max_pages": 60, "history_batch_size": 10, "history_priority_count": 5, "history_limit": 120, "history_watch_symbols": [], "enable_breadth_adapter": False, "enable_minute_history_adapter": False, "minute_history_limit": 10}
     uses_facts = ()
+    optional_facts = ("market_all", "market_kline_daily", "market_kline_minute_index")
 
     def _collect_history(self, market_rows: list[dict[str, Any]], collection_date: str) -> dict[str, Any]:
         """Incrementally collect bounded daily K-lines into per-symbol immutable facts."""

@@ -21,6 +21,7 @@ class U17Auction(UnitBase):
     description = "竞价量价、高低开强弱与异常（只在竞价窗口有效）"
     default_params = {"watch_symbols": [], "gap_up": 3.0, "gap_down": -3.0}
     uses_facts = ()
+    optional_facts = ("market_all",)
 
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
         p = ctx["params"]

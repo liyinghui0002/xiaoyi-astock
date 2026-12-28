@@ -311,6 +311,7 @@ def build_manifest(root: Path = ROOT) -> dict[str, Any]:
             "planned_unit_id": planned_id,
             "cycle": getattr(cls, "cycle", "unknown"),
             "uses_facts": list(getattr(cls, "uses_facts", ()) or ()),
+            "optional_facts": list(getattr(cls, "optional_facts", ()) or ()),
             "rule_version": getattr(cls, "rule_version", "unknown"),
             "groups": memberships[uid],
             "scheduled_crons": schedules[uid],

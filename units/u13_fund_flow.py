@@ -189,6 +189,7 @@ class U13FundFlow(UnitBase):
     description = "资金/量能代理与可选3/5/10/20交易日净流账本；不把代理指标冒充真实主力资金"
     default_params = {"top_n": 25, "minute_sample": 10, "watch_symbols": [], "flow_history_limit": 120, "flow_fetch_limit": 5}
     uses_facts = ("market_all",)
+    optional_facts = ("fund_flow_daily",)
 
     def _own_active_symbols(self, limit: int) -> list[str]:
         try:

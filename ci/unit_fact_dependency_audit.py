@@ -28,6 +28,7 @@ if str(_REPO_ROOT) not in sys.path:
 _LITERAL_RE = re.compile(r'facts\.read_fact\(\s*"([a-z][a-z0-9_]*)"')
 _DYNAMIC_RE = re.compile(r'facts\.read_fact\(\s*f"([a-z][a-z0-9_]*)\{([a-z_]+)\}')
 _USES_FACTS_RE = re.compile(r'uses_facts\s*=\s*\(([^)]*)\)')
+_OPTIONAL_FACTS_RE = re.compile(r'optional_facts\s*=\s*\(([^)]*)\)')
 _QUOTED_RE = re.compile(r'"([^"]+)"')
 
 
@@ -39,11 +40,16 @@ def scan_unit_file(path: Path) -> dict[str, Any]:
     match = _USES_FACTS_RE.search(text)
     if match:
         declared = sorted(set(_QUOTED_RE.findall(match.group(1))))
+    optional: list[str] = []
+    omatch = _OPTIONAL_FACTS_RE.search(text)
+    if omatch:
+        optional = sorted(set(_QUOTED_RE.findall(omatch.group(1))))
     return {
         "unit": path.stem,
         "literal_kinds": literal,
         "dynamic_kinds": dynamic,
         "declared_uses_facts": declared,
+        "declared_optional_facts": optional,
     }
 
 
@@ -54,7 +60,7 @@ def compute_drift(entry: dict[str, Any]) -> dict[str, list[str]]:
     runtime; they are reported separately and never counted as drift.
     """
     literal = set(entry["literal_kinds"])
-    declared = set(entry["declared_uses_facts"])
+    declared = set(entry["declared_uses_facts"]) | set(entry.get("declared_optional_facts") or [])
     return {
         "declared_not_read": sorted(declared - literal),
         "read_not_declared": sorted(literal - declared),
