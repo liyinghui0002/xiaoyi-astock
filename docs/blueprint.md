@@ -1845,3 +1845,8 @@ U27 通知已开启（`docs/deployment.md` 第十三节），但缺一个"回执
 - **属实**：U13 宇宙 25 只（有历史 10、未覆盖 15、records 1082、cursor=10 分页未跑完）；U14 回执 `coverage.market_all.data_date` 恒 null（fact 层 data_date=采集日且 unverified）；afterhours 回执 01:40 CST / phase=premarket / 记 12-29 账（跨时段+跨日）；runtime-data 仅 5 份回执；开放 PR 17（+本轮 18）；仓库描述 27 vs registry 29（GROUPS["all"]=28，不含私有 u08）。
 - **不属实**：PROGRESS.md 停在 12-28（实际已更新到 12-29）。
 - **属实且已修复**：`ci/multi_ai_xiaoyi1_emit.py` 增加新鲜度校验（`fresh_days`，默认 3 天）与 risks/reason 语义分离（`extra.risk_note` / `extra.reason`）。
+
+## 三十八、2026-12-29｜小艺1 12-28 全量推荐入共享池 + P0 调度方案（待 Owner 决策）
+
+- 小艺1 用修复后的 `multi_ai_xiaoyi1_emit.py --source outputs` 生成 77 条（51 只标的，13 单元 recommend/candidate），共享池新增 66 条（同键去重 11），云仓共 77 条。
+- P0 方案见 `docs/audit/2026-12-29-p0-schedule-delay-and-day-attribution-plan.md`：A 显式 target_day（推荐）、B 加 cron/延兜底、C 组合；4 个决策点待 Owner。

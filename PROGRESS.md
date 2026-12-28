@@ -1,3 +1,11 @@
+## 2026-12-29｜07:39–08:00 第四十三段：小艺1 12-28 全量推荐写入共享池（66 条）+ P0 调度方案（待 Owner 决策）（as_of 2026-12-29T00:00:00Z；source_main_sha: d57ddaa2）
+
+- **第 4 项（多AI）**：用修复后的 `ci/multi_ai_xiaoyi1_emit.py --source outputs`（fresh_days=3、risk_note/reason 分离）读 12-28 的 13 个策略/研究单元公开输出 → 77 条（51 只标的）；写入共享池新增 66 条（11 条为首批同键去重），云仓 `shared_pool/recommendations.jsonl` 共 77 条；`xiaoyi1_2026-12-28.md` 追加第二批分布与明细。
+- **第 1 项（P0 方案）**：`docs/audit/2026-12-29-p0-schedule-delay-and-day-attribution-plan.md`——现象/根因/方案 A(target_day 显式归属)/B(加 cron+延兜底)/C(组合)/验收指标/4 个待 Owner 决策点；本轮不改 cron/workflow/dispatch/日期语义。
+- **边界**：共享池只追加结构化白名单（reason/risk_note ≤200 字）；不推通知、不改单元/阈值/调度。
+
+---
+
 ## 2026-12-29｜07:24–07:40 第四十二段：GPT 8 项说法第三轮复核（对照 main 4cbc41f7）（as_of 2026-12-28T23:40:00Z；source_main_sha: 4cbc41f7）
 
 - **云仓先行核对**：ai-cloud-workstation main 已含本轮 ERROR_BOX 冲突标记事故档案 + self_learning（local 待重推，网络抖动）。
