@@ -1736,3 +1736,19 @@ U28（预布局）此前已有自己的 `_attach_u29_context`（写入 evidence.
 ### 31.3 边界
 
 - 只补白名单可见性；不改 U29 逻辑/评分/箱型/阈值；未改 cron/Secret/通知/U08。
+
+## 三十二、2026-12-28｜U27 通知 outbox 只读审计（阶段5 第3项）
+
+### 32.1 目的
+
+U27 通知已开启（`docs/deployment.md` 第十三节），但缺一个"回执概览"只读入口：今日 4 条 outbox（3 accepted、1 queued 17:42 窗口外 defer）只能逐文件看。
+
+### 32.2 实现
+
+- 工具：`ci/notification_outbox_audit.py`（只读）——读 `reports/notifications/outbox/*.json`，按 day 汇总 messages / status / final_status / 通道 attempts 分布 / queued 列表与最老 queued 等待时长（相对 `--now`）；**不发送、不改回执、不联网、不输出正文内容**（只输出元数据）。
+- 测试：`tests/test_notification_outbox_audit.py`（6 tests，含"不泄露正文"与"无网络 import"静态断言）。
+- 真实数据实测：12-28 4 条 → 3 accepted（qq_email）+ 1 queued（17:42 生成，age 4.6h）。
+
+### 32.3 边界
+
+- 只读观测，非门禁；不改变通知开关、窗口、通道优先级或任何发送行为；不读 U08。
