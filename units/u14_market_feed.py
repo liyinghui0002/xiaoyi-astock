@@ -450,6 +450,7 @@ class U14MarketFeed(UnitBase):
             "source": "tencent_quotes_fallback" if fallback_note and rows else "sina_rank",
             "source_timestamp": source_timestamp, "date_basis": date_basis,
             "date_verification": date_verification,
+            "date_verification_status": str(date_verification.get("status") or "none"),
             "ticktime_format_counts": ticktime_format_counts,
             "ticktime_examples": ticktime_examples,
             "fallback_note": fallback_note,

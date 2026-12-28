@@ -223,10 +223,24 @@ class U13FundFlow(UnitBase):
         # A collection-date fallback is not proof of a current market snapshot.
         # Keep the unit runnable with tracked symbols, but never rank unverified
         # same-day rows as live/current evidence.
+        # Exception (Owner-approved): cross_source_sampled with a verified
+        # same-provider sampled cross-check carries date evidence without
+        # fabricating a vendor timestamp; accepted for the live baseline.
+        date_basis = str(market_quality.get("date_basis") or "")
+        date_verification = market_quality.get("date_verification")
+        sampled_date_verified = (
+            date_basis == "cross_source_sampled"
+            and isinstance(date_verification, dict)
+            and date_verification.get("status") == "verified"
+        )
         market_current = bool(
-            market and fact_date == target_date and source_date == target_date
-            and source_timestamp not in ("", "missing", "unknown")
-            and market_quality.get("date_basis") != "collection_date_unverified"
+            market and fact_date == target_date
+            and (
+                sampled_date_verified
+                or (source_date == target_date
+                    and source_timestamp not in ("", "missing", "unknown")
+                    and date_basis != "collection_date_unverified")
+            )
         )
         rows = (market.get("payload") or []) if market_current else []
         rows_by_symbol = {row["symbol"]: row for row in rows if row.get("symbol")}

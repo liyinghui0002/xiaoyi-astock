@@ -66,7 +66,7 @@ def _safe_coverage(value: Any) -> dict[str, Any]:
                           _safe_date_value(subvalue) if subkey == "data_date" else
                           _safe_timestamp(subvalue) if subkey == "source_timestamp" else subvalue)
                 for subkey, subvalue in item.items()
-                if subkey in {"status", "symbols", "data_date", "date_basis", "source_timestamp", "source"}
+                if subkey in {"status", "symbols", "data_date", "date_basis", "source_timestamp", "source", "date_verification_status"}
                 and isinstance(subvalue, (str, int, float, bool, type(None)))
                 and len(str(subvalue)) <= 256
             }

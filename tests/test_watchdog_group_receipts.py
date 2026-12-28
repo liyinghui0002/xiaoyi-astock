@@ -23,7 +23,8 @@ class WatchdogGroupReceiptTests(unittest.TestCase):
 
     def market_summary(self, *, date="2026-12-25", status="success",
                        market_status="ok", date_basis="source_timestamp",
-                       source_timestamp=None, symbols=5582):
+                       source_timestamp=None, symbols=5582,
+                       date_verification_status=None):
         return {
             "mode": "normal",
             "started_at": f"{date}T09:20:00+08:00",
@@ -37,6 +38,8 @@ class WatchdogGroupReceiptTests(unittest.TestCase):
                         "symbols": symbols,
                         "date_basis": date_basis,
                         "source_timestamp": source_timestamp or f"{date}T10:00:00+08:00",
+                        **({"date_verification_status": date_verification_status}
+                           if date_verification_status is not None else {}),
                     },
                 },
             }],
@@ -169,6 +172,35 @@ class WatchdogGroupReceiptTests(unittest.TestCase):
         self.assertFalse(run_group._market_feed_observation_complete(stale, "2026-12-25"))
         self.assertFalse(run_group._market_feed_observation_complete(
             self.market_summary(date="2026-12-24"), "2026-12-25"))
+
+    def test_market_feed_receipt_accepts_cross_source_sampled_with_verified_status(self):
+        verified = self.market_summary(
+            date_basis="cross_source_sampled", source_timestamp="missing",
+            date_verification_status="verified")
+        self.assertTrue(run_group._market_feed_observation_complete(
+            verified, "2026-12-25"))
+
+    def test_market_feed_receipt_rejects_cross_source_sampled_without_verified_status(self):
+        # 缺 date_verification_status 字段（字段漂移/旧回执）→ 拒绝
+        missing_status = self.market_summary(
+            date_basis="cross_source_sampled", source_timestamp="missing")
+        self.assertFalse(run_group._market_feed_observation_complete(
+            missing_status, "2026-12-25"))
+        unverified = self.market_summary(
+            date_basis="cross_source_sampled", source_timestamp="missing",
+            date_verification_status="unverified")
+        self.assertFalse(run_group._market_feed_observation_complete(
+            unverified, "2026-12-25"))
+        stale_date = self.market_summary(
+            date="2026-12-24", date_basis="cross_source_sampled",
+            source_timestamp="missing", date_verification_status="verified")
+        self.assertFalse(run_group._market_feed_observation_complete(
+            stale_date, "2026-12-25"))
+        bad_market = self.market_summary(
+            market_status="partial", date_basis="cross_source_sampled",
+            source_timestamp="missing", date_verification_status="verified")
+        self.assertFalse(run_group._market_feed_observation_complete(
+            bad_market, "2026-12-25"))
 
     def test_market_feed_receipt_rejects_malformed_and_future_source_time(self):
         now = datetime.fromisoformat("2026-12-25T11:00:00+08:00")
