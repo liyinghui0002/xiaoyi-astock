@@ -2,8 +2,8 @@
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
   "source_ref": "refs/heads/fix/quarantine-audit-workflow-run-filter-20261228",
-  "source_head_sha": "99167eb96140a00debf073be47c0bdcbddfbc9f0",
-  "errors_blob_sha": "203ba439fd008900ab520c8a1380318300c79da4",
+  "source_head_sha": "4ea13b9f7c2f7b47bd0b63f4bdeda91d1dc57bc7",
+  "errors_blob_sha": "e8f3de5c6b3e06de0780721e56d773be913102b2",
   "inventory": {
     "heading_blocks": 73,
     "unique_error_ids": 55,
@@ -780,7 +780,7 @@
       ],
       "root_cause_status": "confirmed",
       "regression_test": "tests/test_branch_quarantine.py::BranchQuarantineTests.test_audit_workflow_is_read_only_and_reuses_existing_freshness_schedule",
-      "regression_test_status": "passed_exact_head_c4655ca50c74ff0622f834b1e822b64db45969c3_642_tests; workflow_run_trigger_fix_pending",
+      "regression_test_status": "passed_PR235_exact_head_c4655ca50c74ff0622f834b1e822b64db45969c3_642_tests; PR236_workflow_run_trigger_fix_pending",
       "recorded_date": "2026-12-28",
       "recurrence_count": 1,
       "observation_count": 1,
@@ -795,5 +795,5 @@
     "Some source/coverage/PIT entries have root_cause_status=unknown because missing evidence is the issue; do not upgrade by inference.",
     "This registry is a classification map, not an automatic cross-repository importer, runtime gate, or weekly report."
   ],
-  "source_note": "Mainline snapshot after PR #235 merge 99167eb96140a00debf073be47c0bdcbddfbc9f0; errors_blob_sha is bound to the exact main ERRORS.md Blob. Follow-up PR #236 corrects the workflow_run branch filter after the first audit job was skipped."
+  "source_note": "Candidate snapshot after PR #235 merge and workflow_run trigger skip diagnosis; source_head_sha identifies this ERRORS.md update commit and errors_blob_sha matches its exact Blob. PR #236 changes trigger-level branch filtering; no branch refs were mutated."
 }
