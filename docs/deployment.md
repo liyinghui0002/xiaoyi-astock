@@ -104,6 +104,7 @@ GitHub 网页 → Actions → xiaoyi-scheduled-run → Run workflow：
 - **边界**：watchdog 自身幂等（按当日回执补跑，无缺失则秒退）；外部触发器不改生产 cron、Secret、Runner 权限、策略阈值或 U08。真实通知发送另需渠道 Secret。
 - **⚠ 实例迁移风险（2026-12-28 实证）**：本触发器寄居于小艺Work实例（cron job + 本地脚本 + 本地 PAT 文件），**实例重建/迁移后不会自动随迁**。任何实例重建后必须执行核对清单：① cron job 存在（名称 `xiaoyi-astock-external-watchdog-dispatch`，表达式 `20,50 8-15 * * 1-5` Asia/Shanghai）；② `~/bin/xiaoyi_watchdog_dispatch.sh` 存在且可执行；③ `~/bin/.gh_pat_dispatch` 存在（600）；④ 交易时段手动验证 dispatch_http=204；⑤ 观察下一自然 tick 双回执（本地 dispatch.log + GitHub Run）。当日实证：11:50/12:20 tick 因此丢失，12:27 重建后 12:50 tick 恢复（Run `52227031403`）。详见 `docs/self_learning/2026-12-28-instance-migration-fallback-recovery-and-gap-update.md`。
 - **验证**：手动执行 dispatch 返回 HTTP 204；自然时点 10:50 触发成功（Run `52212376878` SUCCESS）。
+- **健康度只读审计（P4 阶段2 第8条，2026-12-28 新增）**：`python3 ci/external_watchdog_health.py [--days N] [--no-github]`——对齐本地 `~/bin/dispatch.log`（cron 每次触发的 HTTP 回执）与 GitHub `scheduled-run.yml` 的 workflow_dispatch runs，按北京日报告：预期槽位（工作日 8:20–15:50 每 30 分钟共 16 次）、实际触发/成功/失败、窗口外触发、GitHub run 结论、健康度标签（`healthy`/`partial_observation`/`degraded`/`runs_missing`/…）。只读审计不写 runtime、不改 cron/Secret/阈值，为阶段0第2条“2 天后评估降频”提供数据。
 
 ## 十三、U27 通知入口（2026-12-28 已开启）
 
