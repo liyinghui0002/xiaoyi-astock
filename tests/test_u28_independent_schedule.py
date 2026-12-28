@@ -152,6 +152,21 @@ class U28RuntimeSqliteAuditPredicateTests(unittest.TestCase):
         self.assertIsNone(audit._match_sqlite_run([row], receipt, "test"))
         self.assertIsNone(audit._match_sqlite_run([row], self._unit_receipt(run_id=""), "normal"))
 
+    def test_sqlite_match_compares_only_keys_present_in_receipt(self):
+        from scripts import audit_u28_runtime_db as audit
+        row = self._row()
+        # 精简回执（如 watchdog catchup 的 u28 单元回执）只携带部分 coverage 键：
+        # 仅比较回执中存在的键；缺失键不参与比较，但不允许零键匹配。
+        trimmed_receipt = dict(self._unit_receipt())
+        trimmed_receipt["coverage"] = {"fact_date": "2026-12-25", "broad_snapshot_rows_written": 5583}
+        self.assertIsNotNone(audit._match_sqlite_run([row], trimmed_receipt, "normal"))
+        mismatched_receipt = dict(self._unit_receipt())
+        mismatched_receipt["coverage"] = {"fact_date": "1999-01-01"}
+        self.assertIsNone(audit._match_sqlite_run([row], mismatched_receipt, "normal"))
+        empty_coverage_receipt = dict(self._unit_receipt())
+        empty_coverage_receipt["coverage"] = {}
+        self.assertIsNone(audit._match_sqlite_run([row], empty_coverage_receipt, "normal"))
+
     def test_skipped_watchdog_is_not_counted_as_a_successful_window(self):
         from scripts import audit_u28_runtime_db as audit
         from datetime import timedelta
@@ -205,6 +220,92 @@ class U28RuntimeSqliteAuditPredicateTests(unittest.TestCase):
         aware = audit.dt("2026-12-25T10:27:00+08:00")
         self.assertEqual(naive, aware)
         self.assertEqual(naive.utcoffset(), timedelta(hours=8))
+
+
+    def test_u28_run_started_at_parses_unit_run_id_timestamp(self):
+        from scripts import audit_u28_runtime_db as audit
+        receipt = {"run_id": "u28_pre_layout-20261228103938-6d3665"}
+        self.assertEqual(
+            audit._u28_unit_started_at(receipt, "2026-12-28 10:36:45"),
+            "2026-12-28 10:39:38",
+        )
+
+    def test_u28_run_started_at_falls_back_to_watchdog_started_at(self):
+        from scripts import audit_u28_runtime_db as audit
+        self.assertEqual(
+            audit._u28_unit_started_at({"run_id": "u28_pre_layout-irregular"}, "2026-12-28 10:36:45"),
+            "2026-12-28 10:36:45",
+        )
+        self.assertEqual(
+            audit._u28_unit_started_at({}, "2026-12-28 10:36:45"),
+            "2026-12-28 10:36:45",
+        )
+
+    def test_watchdog_catchup_prelayout_evidence_accepted_when_direct_receipt_missing(self):
+        from scripts import audit_u28_runtime_db as audit
+        watchdog_receipts = [{
+            "path": "data/logs/ci_watchdog_20261228_103645.json",
+            "started_at": "2026-12-28 10:36:45", "status": "done", "mode": "normal",
+            "catchup_plan": ["daily", "prelayout"],
+            "u28_status": "success", "u28_run_id": "u28_pre_layout-20261228103938-6d3665",
+            "u28_receipt": {
+                "unit_id": "u28_pre_layout", "run_id": "u28_pre_layout-20261228103938-6d3665",
+                "status": "success",
+            },
+        }]
+        evidence = audit._watchdog_catchup_prelayout_evidence(watchdog_receipts, "2026-12-28")
+        self.assertIsNotNone(evidence)
+        self.assertEqual(evidence[0], "2026-12-28 10:39:38")
+        self.assertEqual(evidence[2].get("group"), "prelayout")
+        self.assertEqual(evidence[2].get("mode"), "normal")
+        self.assertEqual(evidence[3].get("status"), "success")
+
+    def test_watchdog_catchup_prelayout_evidence_requires_success_and_prelayout_plan(self):
+        from scripts import audit_u28_runtime_db as audit
+        base = {
+            "path": "data/logs/ci_watchdog_20261228_103645.json",
+            "started_at": "2026-12-28 10:36:45", "status": "done", "mode": "normal",
+            "catchup_plan": ["daily", "prelayout"],
+            "u28_status": "success", "u28_run_id": "u28_pre_layout-20261228103938-6d3665",
+            "u28_receipt": {
+                "unit_id": "u28_pre_layout", "run_id": "u28_pre_layout-20261228103938-6d3665",
+                "status": "success",
+            },
+        }
+        no_prelayout_plan = dict(base, catchup_plan=["daily"])
+        self.assertIsNone(audit._watchdog_catchup_prelayout_evidence([no_prelayout_plan], "2026-12-28"))
+        failed_unit = dict(base, u28_status="failed",
+                           u28_receipt={"unit_id": "u28_pre_layout", "status": "failed"})
+        self.assertIsNone(audit._watchdog_catchup_prelayout_evidence([failed_unit], "2026-12-28"))
+        test_mode = dict(base, mode="test")
+        self.assertIsNone(audit._watchdog_catchup_prelayout_evidence([test_mode], "2026-12-28"))
+        other_day = dict(base, started_at="2026-12-27 10:36:45",
+                         u28_receipt={"run_id": "u28_pre_layout-20261227103938-eeee", "status": "success"})
+        self.assertIsNone(audit._watchdog_catchup_prelayout_evidence([other_day], "2026-12-28"))
+        other_day_fallback = {
+            "path": base["path"], "started_at": "2026-12-27 10:36:45", "status": "done",
+            "mode": "normal", "catchup_plan": ["prelayout"],
+            "u28_receipt": {"run_id": "u28_pre_layout-no-timestamp", "status": "success"},
+        }
+        self.assertIsNone(audit._watchdog_catchup_prelayout_evidence([other_day_fallback], "2026-12-28"))
+
+    def test_watchdog_catchup_prelayout_evidence_prefers_latest_same_day_run(self):
+        from scripts import audit_u28_runtime_db as audit
+        earlier = {
+            "path": "data/logs/ci_watchdog_20261228_103645.json",
+            "started_at": "2026-12-28 10:36:45", "status": "done", "mode": "normal",
+            "catchup_plan": ["prelayout"],
+            "u28_receipt": {"run_id": "u28_pre_layout-20261228103100-aaaa", "status": "success"},
+        }
+        later = {
+            "path": "data/logs/ci_watchdog_20261228_112024.json",
+            "started_at": "2026-12-28 11:20:24", "status": "done", "mode": "normal",
+            "catchup_plan": ["prelayout"],
+            "u28_receipt": {"run_id": "u28_pre_layout-20261228112200-bbbb", "status": "success"},
+        }
+        evidence = audit._watchdog_catchup_prelayout_evidence([earlier, later], "2026-12-28")
+        self.assertIsNotNone(evidence)
+        self.assertEqual(evidence[0], "2026-12-28 11:22:00")
 
 
     def test_runtime_audit_trigger_path_filter_matches_actual_filename(self):
