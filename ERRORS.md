@@ -895,3 +895,11 @@
   2. U27 通知双重 opt-in：经用户授权，仓库 variables 已设置 `U27_NOTIFICATIONS_ENABLED=true`、`U27_NOTIFICATIONS_APPROVED=true`（此前 total_count=0）。仓库 secrets 仍为空（total_count=0），渠道凭证（PushPlus/SMTP/公众号）需由 Owner 在 GitHub 网页端 Secrets 界面添加，本条目未写入任何凭证值。
 - **状态**：外部兜底定时任务已创建并手动验证 dispatch_http=204；vars 已写入并回读确认；secrets 仍待 Owner 配置。真实通知送达尚未验证（缺渠道凭证）。
 - **防复发**：schedule 投递丢失须由独立于 GitHub schedule 通道的外部触发器兜底；外部触发器须 Owner 单独授权；U27 通知三重阻断须逐项核实（被叫醒、vars、secrets）。
+
+## E-164｜U27 通知 vars 未传入单元运行步骤，enqueue 永远 disabled（2026-12-28）
+
+- **主指纹**：`assertion_contract_mismatch`；关联：`schedule_entrypoint_drift`、`receipt_semantics`。
+- **现象**：vars `U27_NOTIFICATIONS_ENABLED=true`、`U27_NOTIFICATIONS_APPROVED=true` 已设置，secrets 6 项已配置，dispatch intraday（Run `52212202760`）后 `U27_NOTIFICATION_RECEIPTS` processed=0，`notification_outbox_status=disabled`，outbox 无消息。
+- **根因**：`scheduled-run.yml` 只在「处理U27通知outbox」worker 步骤传入了 U27 vars，未在「分组运行单元」步骤传入。U27 单元的 `enqueue_fresh_events(env=os.environ)` 在单元步骤读不到 vars，始终走 default-off，outbox 永远为空，worker 无消息可发。
+- **修复**：在「分组运行单元」步骤 env 增加 `U27_NOTIFICATIONS_ENABLED`、`U27_NOTIFICATIONS_APPROVED`（来自 vars）。default-off 语义不变：vars 未开仍 disabled。
+- **验证**：修复合并后重新 dispatch intraday，确认 outbox 产生并 worker 送达（或返回 not_configured/accepted）。
