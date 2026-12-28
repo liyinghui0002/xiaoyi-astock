@@ -35,7 +35,8 @@
 3. **workflow 静态契约可以零依赖测试**：不引入 PyYAML 也能用"step 头正则 + 缩进块扫描"对 workflow 关键 step 做 env 契约检查，适合 CI 无安装步骤的场景。
 4. **改名要兼容历史数据**：池内历史记录携带旧键名，任何"改名统一"必须保留消费方对旧类型的防御，并确认所有读路径（含 `read_output_history` 的按日读）都安全。
 
-## 六、外部部署附记（同段另行执行）
+## 六、外部部署附记（同段已执行完毕，回执见 PROGRESS 第五段补充）
 
-- 本轮实例重建后 `~/bin/xiaoyi_watchdog_dispatch.sh`、`~/bin/.gh_pat_dispatch` 再次丢失（E-163 类事件复现）；今日兜底窗口（8:20–15:20）已过、16:04 catchup afterhours 已成功，无需补跑；脚本+cron 按原授权规格恢复，明日 8:20 起自然生效。
-- GitHub PAT 本轮再次在用户聊天通道明文出现（第 5 次），继续强烈建议 Owner 撤销轮换；轮换时需同步更新本地 `~/.git-credentials`、`~/bin/.gh_pat_dispatch`。
+- 本轮实例重建后 `~/bin/xiaoyi_watchdog_dispatch.sh`、`~/bin/.gh_pat_dispatch` 再次丢失（E-163 类事件第 2 次复现）；已按 deployment.md 第十二节核对清单全部恢复：cron job `5decc6f0`（`20,50 8-15 * * 1-5` Asia/Shanghai，静默）、脚本可执行、PAT 文件 600；手动验证 dispatch_http=204 → watchdog Run `52256565707` SUCCESS（幂等秒退）。明日 08:20 观察自然 tick 双回执。
+- 实例迁移核对清单有效性的可复用结论：清单五项（cron/脚本/PAT/204 手验/自然 tick）在两次复现中均能在当日发现并恢复，建议保持清单作为实例重建后的固定检查项。
+- GitHub PAT 本轮再次在用户聊天通道明文出现，继续强烈建议 Owner 撤销轮换；轮换时需同步更新本地 `~/.git-credentials`、`~/bin/.gh_pat_dispatch`。
