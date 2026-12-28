@@ -224,4 +224,4 @@
 - 未登记分支永远不会被自动删除；archive/quarantine仅是未来经授权后才可用的归档ref命名空间，当前审计不创建它。
 - 当前只允许处理逐项证明完全替代的候选；权限错误、API未知、CI未启动均保留分支，不绕过保护。不得把候选登记、workflow配置或分支复制说成已隔离/已删除。
 - 文档状态性段落必须注明as_of和source_main_sha；旧快照改标HISTORICAL_ONLY，不能保留“实时/当前”标题误导后续接手。
-- 调用入口：AGENTS.md、本启动自检、ci/xiaoyi_full_mode_preflight.py必需文件/标记、tests/test_branch_quarantine.py正反回归、.github/workflows/branch-quarantine-retention.yml（复用现有Freshness成功push/schedule运行；无新增cron、无写权限）。此workflow只管理显式allowlist，不是ChatGPT平台on-message Hook。
+- 调用入口：AGENTS.md、本启动自检、ci/xiaoyi_full_mode_preflight.py必需文件/标记、tests/test_branch_quarantine.py正反回归、.github/workflows/branch-quarantine-retention.yml（复用现有Freshness所有成功PR/main-push/schedule运行；无新增cron、无写权限）。此workflow只管理显式allowlist，不是ChatGPT平台on-message Hook。

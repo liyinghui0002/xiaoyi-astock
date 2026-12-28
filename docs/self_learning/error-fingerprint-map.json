@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
-  "source_ref": "refs/heads/fix/audit-all-successful-freshness-events-20261228",
-  "source_head_sha": "c6fdcadcc09ffe895ed77896e29de5010e240a58",
-  "errors_blob_sha": "27649f0d94cb18d3d45bd9c32295a09961e2cf55",
+  "source_ref": "refs/heads/docs/sync-pr238-main-audit-receipt-20261228",
+  "source_head_sha": "755b55fac7513672f15e0f3d7d213b98495e9692",
+  "errors_blob_sha": "a70d35bd54efddb3e1f58cff5054989ceac60e0e",
   "inventory": {
     "heading_blocks": 73,
     "unique_error_ids": 55,
@@ -780,7 +780,7 @@
       ],
       "root_cause_status": "confirmed",
       "regression_test": "tests/test_branch_quarantine.py::BranchQuarantineTests.test_audit_workflow_is_read_only_and_reuses_existing_freshness_schedule",
-      "regression_test_status": "passed_PR235_642_tests; passed_PR236_642_tests; passed_PR237_642_tests; workflow_run_main_push_audit_52196473951_success_9_eligible_no_ref_mutations; all_successful_PR_event_audit_trigger_pending",
+      "regression_test_status": "passed_PR235_642_tests; passed_PR236_642_tests; passed_PR237_642_tests; passed_PR238_642_tests; PR239_final_head_37807d2_642_tests; workflow_run_main_push_audit_52197195574_success_10_eligible; workflow_run_PR_event_audit_52198367777_success_10_eligible_no_ref_mutations",
       "recorded_date": "2026-12-28",
       "recurrence_count": 1,
       "observation_count": 1,
@@ -795,5 +795,5 @@
     "Some source/coverage/PIT entries have root_cause_status=unknown because missing evidence is the issue; do not upgrade by inference.",
     "This registry is a classification map, not an automatic cross-repository importer, runtime gate, or weekly report."
   ],
-  "source_note": "Candidate snapshot after PR #237 merge f8db788e62c2ee847ca680554801911a5deb6408; main-push audits 52195741780 and 52196473951 succeeded with nine eligible entries and no ref mutations. PR #238 removes main-only workflow_run branch filtering to audit successful PR events as well."
+  "source_note": "Candidate snapshot after PR #239 final exact-head checks: Freshness 52198299058, 642 tests 52198299048, fingerprint 52198299079; successful PR-event read-only audit 52198367777 / Job 161414153538 checked ten main manifest entries, all eligible, no ref mutations. Candidate manifest adds PR #238 branch as entry 11."
 }

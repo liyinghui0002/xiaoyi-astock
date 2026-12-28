@@ -12,8 +12,8 @@
 - PR #32：关闭未合并。其独有的U03/U13/U16/U19回执、U10/U11覆盖缺口和量价交叉核验已迁入main案例档案；旧分支中龙虎榜期间口径和涨幅日期错误由main版本纠正。
 - PR #226：关闭未合并。其安全文档已进入main，客户端通道经验在main中被扩展，后续微信设备实收证据已补入。
 - PR #229：关闭未合并。其代码/测试与main相同，文档/进度/指纹状态由PR #232和PR #231的main内容替代。
-- PR #227、#231、#232、#233、#234、#235：已合并，分支内容已在main；PR #235候选head `c4655ca50c74ff0622f834b1e822b64db45969c3`由merge commit `99167eb96140a00debf073be47c0bdcbddfbc9f0`纳入main，protected=false、无开放PR依赖，已补入manifest第9条；PR #227分支head `a44d7e5d3b7bfaa25f3a24177eb3c4f63f2a7bd0`由merge commit `37b1e37e3ce923c9e43a1cdb21beef26f8497c3f`纳入main，protected=false、无开放PR依赖，已补入manifest第8条。#233/#234的主线状态与指纹Blob绑定记录也已被后续main提交替代。
-- 以上七条分支仅登记为隔离候选；原分支ref尚未删除，隔离流程须等治理PR合并并由自然schedule执行。
+- PR #227、#231、#232、#233、#234、#235、#236、#237、#238：已合并；各自精确候选HEAD均包含于对应main merge commit，分支protected=false且无开放PR head/base依赖，已逐项登记manifest。PR #238是第11条候选，已登记于本PR候选manifest，main当前仍为10条。
+- 当前main push自动审计Run `52197195574` / Job `161410319675` SUCCESS，执行`ci/branch_quarantine.py --audit`；10条main manifest候选全部`would_create_archive` / `eligible`，未创建archive或修改任何ref。
 
 ## 不得误删的保留样本
 
@@ -25,14 +25,16 @@
 
 ## 防复发机制
 
-1. docs/DOCUMENT_AUTHORITY_INDEX.md规定当前main、实时PR/compare、业务蓝图、注册表、工作流、错误档案和历史案例的权威来源。
-2. docs/branch-quarantine-manifest.json是唯一自动处置allowlist；每条记录必须含精确SHA、PR状态、内容迁移证明、依赖检查和被替代位置。
-3. .github/workflows/branch-quarantine-retention.yml只在既有Freshness workflow成功push/schedule后由`workflow_run`触发，也可手动dispatch；只对显式allowlist运行，权限为contents/pull-requests/actions read。
+1. `docs/DOCUMENT_AUTHORITY_INDEX.md`规定当前main、实时PR/compare、业务蓝图、注册表、工作流、错误档案和历史案例的权威来源。
+2. `docs/branch-quarantine-manifest.json`是唯一自动处置allowlist；每条记录必须含精确SHA、source PR、reviewed main SHA、内容迁移证明和依赖检查。
+3. `.github/workflows/branch-quarantine-retention.yml`在既有`Pull request branch freshness` workflow的所有成功PR/main-push/小时schedule运行完成后由`workflow_run`触发，也可手动只读dispatch；只对显式allowlist运行，权限为contents/pull-requests/actions read。
 4. 当前自动化没有ref写权限、apply job或新增cron。实际创建archive、移除原分支、启动50天保留期及期满删除均未启用；必须另行获得Owner明确授权并单独审查部署。
 5. 新增正反回归测试，并把规则接入AGENTS、启动自检和preflight。ChatGPT平台没有on-message自动Hook；每次对话仍须主动读取当前main和GitHub实时状态。
 
 ## 当前未验证
 
-- PR #235最终HEAD `c4655ca50c74ff0622f834b1e822b64db45969c3`已通过642 tests / OK并合入main。合并后main-push Freshness Run `52195105070`成功触发workflow_run `52195145901` / Job `161403763950` SUCCESS；8条候选均`would_create_archive` / `eligible`，未修改ref。PR事件对应的workflow_run `52195117594`被Skipped属预期。PR #236已合并main `9f62c9e13e50a8e88d9867a907d044610861acb8`，Freshness main-push Run `52195694308`成功触发branch audit Run `52195741780` / Job `161405654848` SUCCESS；9条候选全部`would_create_archive` / `eligible`，未改动任何ref。
+- PR #238合并后main-push Freshness Run `52197150718`成功触发audit Run `52197195574` / Job `161410319675` SUCCESS，10条候选全部`would_create_archive` / `eligible`，无ref变更。
+- PR #239前一HEAD Freshness PR事件Run `52197755689`触发workflow_run审计Run `52197797880` / Job `161412287454` SUCCESS；最终HEAD `37807d2f587944a26141ae99acf5183c0b15cae1` Freshness Run `52198299058`又触发审计Run `52198367777` / Job `161414153538` SUCCESS；两次均核验10条main manifest候选，全部eligible且无ref变更。PR事件触发路径已真实验证。
+- Freshness小时schedule自然回执仍缺失；最近可见schedule事件为market-calendar-watch Run `52172362598`（21:13:23Z），00:17Z Freshness预期tick未见。原因未知，不伪装成通过。
 - 当前没有任何自动或手动ref变更入口；未创建archive、未删除原分支。未来如需启用写操作，必须另行授权、单独审查和精确测试。
 - 50天自然观察期尚未开始。不得提前声称任何候选分支已隔离或删除。
