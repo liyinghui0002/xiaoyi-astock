@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sqlite3
 import subprocess
 from datetime import datetime, timedelta, timezone
@@ -33,6 +34,38 @@ def dt(value: Any) -> datetime | None:
         return None
 
 
+def _u28_unit_started_at(unit_receipt: dict[str, Any], fallback: str) -> str:
+    """从 u28 run_id（u28_pre_layout-YYYYMMDDHHMMSS-hash）解析真实单元运行时间。"""
+    match = re.match(r"^u28_pre_layout-(\d{14})-", str((unit_receipt or {}).get("run_id") or ""))
+    if match:
+        stamp = match.group(1)
+        return f"{stamp[0:4]}-{stamp[4:6]}-{stamp[6:8]} {stamp[8:10]}:{stamp[10:12]}:{stamp[12:14]}"
+    return fallback
+
+
+def _watchdog_catchup_prelayout_evidence(watchdog_receipts: list[dict[str, Any]],
+                                        expected_date: str) -> tuple[str, str, dict[str, Any], dict[str, Any]] | None:
+    """当日无独立 prelayout 组回执时，watchdog catchup 通道作为等价证据。
+
+    背景：E-163 平台 schedule 断崖期间 prelayout 组只能经 watchdog catchup 执行，
+    回执文件为 ci_watchdog_*.json（group=watchdog）。若 catchup_plan 含 prelayout 且
+    u28 单元回执 status=success，则该次运行等价于一次成功的 prelayout 组证据。
+    started_at 优先取 u28 run_id 中的真实单元运行时间，解析失败回退 watchdog 组时间。
+    """
+    eligible: list[tuple[str, str, dict[str, Any], dict[str, Any]]] = []
+    for item in watchdog_receipts:
+        unit_receipt = item.get("u28_receipt")
+        if (item.get("mode") == "normal"
+                and "prelayout" in (item.get("catchup_plan") or [])
+                and isinstance(unit_receipt, dict)
+                and unit_receipt.get("status") == "success"):
+            started = _u28_unit_started_at(unit_receipt, str(item.get("started_at") or ""))
+            summary = {"group": "prelayout", "mode": "normal", "status": item.get("status")}
+            eligible.append((started, item.get("path") or "", summary, unit_receipt))
+    same_day = [item for item in eligible if item[0].startswith(expected_date)]
+    return max(same_day, key=lambda item: item[0]) if same_day else None
+
+
 def _match_sqlite_run(rows: list[Any], unit_receipt: dict[str, Any],
                       group_mode: str | None) -> Any | None:
     """Match the exact U28 run, not merely another row with equal coverage."""
@@ -50,9 +83,11 @@ def _match_sqlite_run(rows: list[Any], unit_receipt: dict[str, Any],
             coverage = json.loads(row["coverage"] or "{}")
         except (TypeError, ValueError):
             continue
-        if isinstance(coverage, dict) and all(
-            coverage.get(key) == receipt_coverage.get(key) for key in COVERAGE_KEYS
-        ):
+        # 回执（含 watchdog catchup 的 u28 单元回执）通常只携带精简 coverage，
+        # 仅比较回执中实际存在的键；run_id + status + mode 已精确锚定同一行。
+        compared_keys = [key for key in COVERAGE_KEYS if key in receipt_coverage]
+        if (isinstance(coverage, dict) and compared_keys
+                and all(coverage.get(key) == receipt_coverage.get(key) for key in compared_keys)):
             return row
     return None
 
@@ -156,9 +191,11 @@ def main() -> int:
                                              if isinstance(item, dict) and item.get("unit_id") == UNIT), None)
                         watchdog_receipts.append({
                             "path": path, "started_at": started, "status": summary.get("status"),
+                            "mode": summary.get("mode"),
                             "catchup_plan": summary.get("catchup_plan") or [],
                             "u28_status": unit_receipt.get("status") if unit_receipt else None,
                             "u28_run_id": unit_receipt.get("run_id") if unit_receipt else None,
+                            "u28_receipt": unit_receipt,
                         })
             except (UnicodeDecodeError, json.JSONDecodeError, TypeError, AttributeError):
                 continue
@@ -166,6 +203,10 @@ def main() -> int:
         candidates = [item for item in prelayout_receipts
                       if item[0].startswith(expected_date) and item[2].get("mode") == "normal"]
         receipt = max(candidates, key=lambda item: item[0]) if candidates else None
+        evidence_source = "direct_prelayout" if receipt else None
+        if receipt is None:
+            receipt = _watchdog_catchup_prelayout_evidence(watchdog_receipts, expected_date)
+            evidence_source = "watchdog_catchup" if receipt else None
         matched = _match_sqlite_run(rows, receipt[3], receipt[2].get("mode")) if receipt else None
         latest = dict(matched) if matched else (dict(rows[0]) if rows else None)
         coverage = json.loads(latest["coverage"] or "{}") if latest else {}
@@ -179,6 +220,7 @@ def main() -> int:
             ).fetchall()}
 
         result.update({
+            "prelayout_evidence_source": evidence_source,
             "sqlite_integrity": integrity,
             "sqlite_run": {
                 "run_id": run_id, "unit_id": latest.get("unit_id") if latest else None,
