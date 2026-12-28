@@ -1,3 +1,17 @@
+## 2026-12-28｜18:20–18:35 第十一段：下一步迭代构思（P5 候选清单）+ 分支统一标准确立（as_of 2026-12-28T10:35:00Z；source_main_sha: 9251f4fe）
+
+- **第十段回执**：PR #258 已合并（merge `af50f89d`，main 含自动产出 commit `9251f4fe`）；CI 两绿。合并后分支已删，远程分支最终 **21 个 = main + runtime-data + 20 个 open PR 分支**。**分支统一标准（新常规）**：PR 合并后即删源分支，不再保留（与分支治理一致）。
+- **下一步迭代构思（P5 候选，待逐条实施）**：
+  1. **S-08② 共享市场证据判定函数**（低风险重构，首推）：`core/market_evidence.py` 纯函数承载“当日市场快照可用”语义，u13 `market_fact_current` 与 run_group `_market_feed_observation_complete` 同源调用（本轮 cross_source_sampled 两处分别改的摩擦从此消除）。
+  2. **S-08③ 回执白名单单一源**：governance_summary/snapshot 两处 market_all 子键白名单抽共享常量（本轮改两处）。
+  3. **S-08④ quality 字段契约登记**：新建质量字段契约表 + 静态测试（白名单键 ⊆ 契约表），防嵌套 dict 被白名单静默丢弃（本轮踩坑）。
+  4. **S-08① 单元-事实依赖矩阵**（只读审计）：静态扫描 units 的 `facts.read_fact` 调用，生成“单元→消费 fact kinds”矩阵，并与 `uses_facts` 声明核对；上游 quality 变更时自动定位受影响消费方。
+  5. **阶段3 第10条**：U15 全球新闻、U29 风险研究 PIT/数据资格边界；**第11条**：U26 多 AI 比较安全边界（历史遗留）；**第12条**：120/240 日长周期评估扩展。
+- **明日（12-29）阶段0 观察清单**：① u14 盘中 `date_basis=cross_source_sampled` 自然回执与 u13/run_group 下游生效；② PushPlus-first 首条真实通知 attempt channel；③ 外部兑底 cron 自然 tick 双回执 + `ci/external_watchdog_health.py --days 2` 首日数据；④ 12-31 前确认私仓额度。
+- **边界**：纯构思记录（已写入 SUGGESTIONS S-08 与 PROGRESS 本段）；未改代码/生产。
+
+---
+
 ## 2026-12-28｜18:00–18:20 第十段：远程分支治理统一（285→21）+ P4 阶段2 全部完成 + 下一步协作构思（as_of 2026-12-28T10:20:00Z；source_main_sha: 68c33358）
 
 - **第九段回执**：PR #257 已合并（merge `68c33358`，PR HEAD `210ba397`），CI 两绿。**至此 P4 阶段2（第7/8/9条）全部完成**，仅剩阶段0 观察项（明日）与阶段3（大工程）。
