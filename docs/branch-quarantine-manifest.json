@@ -167,6 +167,24 @@
           "The source branch ref still matches the reviewed head, protected=false, and a live open-PR inventory contains no head/base dependency on this branch."
         ]
       }
+    },
+    {
+      "source_pr": 237,
+      "branch": "fix/quarantine-audit-workflow-run-filter-20261228",
+      "expected_sha": "d21803e33d4638c9d2df990db19879a9eb0b0046",
+      "reviewed_main_sha": "f8db788e62c2ee847ca680554801911a5deb6408",
+      "reviewed_at": "2026-12-28T00:39:55Z",
+      "status": "eligible",
+      "proof": {
+        "fully_superseded": true,
+        "unique_content_migrated": true,
+        "dependencies_checked": true,
+        "evidence": [
+          "PR #237 merged to main as f8db788e62c2ee847ca680554801911a5deb6408; exact branch head d21803e33d4638c9d2df990db19879a9eb0b0046 is the second parent of the merge commit and is contained in main.",
+          "All five PR #237 changed documentation/evidence files, including ERRORS.md, PROGRESS.md, fingerprint map/dictionary, and stale-branch learning record, are present on main.",
+          "The source branch ref still matches the reviewed head, protected=false, and a live open-PR inventory contains no head/base dependency on this branch."
+        ]
+      }
     }
   ]
 }
