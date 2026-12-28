@@ -306,6 +306,11 @@ _PUBLIC_NESTED_FIELDS.update({
     "public_history_reconstruction", "source_kind", "window", "inflow", "outflow",
     "net_inflow", "volume", "turnover_rate", "market_cap_yi", "price_change_pct",
 })
+# U29 早期风险 coverage 字段（阶段5 第2项：原先被嵌套白名单剥空 → 公开输出 coverage={}）
+_PUBLIC_NESTED_FIELDS.update({
+    "source_units_expected", "source_units_available", "watch_count", "pending_count",
+    "market_fact_date", "limitation",
+})
 _PUBLIC_GLOBAL_NEWS_FIELDS = {
     "title", "link", "summary", "published_at", "source_id", "source_name", "category",
 }

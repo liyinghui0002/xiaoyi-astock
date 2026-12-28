@@ -1,3 +1,13 @@
+## 2026-12-28｜22:00–22:15 第三十二段：阶段5 第2项实施——U29 coverage 两层白名单补登记（partial 可归因）（as_of 2026-12-28T14:15:00Z；source_main_sha: a4349619）
+
+- **第三十一段回执**：PR #278 已合并（merge `a4349619`）；源分支已删；CI unit-tests + Compare PR base/head 双绿；main 已 ff 同步（shallow depth=1，`git reset --hard origin/main`）。
+- **阶段5 第2项（实施）**：`u29_early_risk` 的 coverage 被两层白名单剥空（回执 coverage={} / 公开输出 coverage={}）→ 补登记 6 键（source_units_expected / source_units_available / watch_count / pending_count / market_fact_date / limitation）到 `core/pool.py` `_PUBLIC_NESTED_FIELDS` 与 `ci/snapshot.py` `_safe_ci_coverage`；新增 `tests/test_u29_coverage_visibility.py` 4 tests；全量 **799 tests OK**；blueprint 第三十一节同步。
+- **真实依据**：12-28 daily 回执 u29_early_risk status=partial written=12 coverage={}；`shared_pool/outputs/u29_early_risk/latest.json` payload.coverage={}（watch 0 / pending 12）。
+- **文档**：`docs/self_learning/2026-12-28-u29-coverage-whitelist-fix.md`；deployment 第十四节共享单一源补注。
+- **边界**：只补可见性，不改 U29 逻辑/评分/阈值/cron/Secret/通知/U08。
+
+---
+
 ## 2026-12-28｜21:20–21:50 第三十一段：阶段5 第1项实施——多 AI 共享池云仓落地 + 小艺1 加入（MULTI_AI_SHARED_POOL_CLOUD_001）（as_of 2026-12-28T13:50:00Z；source_main_sha: 7dd55cc4）
 
 - **第三十段回执**：本轮为断点续作（上一轮在读取 notifications 代码时中断）；确认无未提交改动后继续，未重复已完成工作。
