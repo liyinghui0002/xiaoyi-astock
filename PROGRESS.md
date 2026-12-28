@@ -1,3 +1,12 @@
+## 2026-12-28｜22:20–22:35 第三十四段：12-28 调度覆盖只读审计实测（afterhours 缺失确认）+ 第三十三段回执（as_of 2026-12-28T14:35:00Z；source_main_sha: 273ad231）
+
+- **第三十三段回执**：PR #280 已合并（merge `273ad231`）；源分支已删；CI unit-tests + Compare 双绿；main 已同步。
+- **实测**：用 12-28 runtime-data 三份回执（intraday 17:40 / daily 17:50 / prelayout 18:03）跑 `ci/schedule_coverage_audit.py --logs-dir /tmp/rt_logs --date 2026-12-28`：trading_day=True；ok=daily/intraday/prelayout；**missing=afterhours/auction/close/premarket**（duplicate 0）。
+- **判定**：afterhours（15:10）确认无回执 → u22/u23/u26/u27(afterhours) 未运行、U26 cases 未增长；premarket/auction/close 无回执（由外部 watchdog dispatch 补跑或未落回执）。属 P0 观察项，是否手动 dispatch afterhours 需 Owner 决策（本轮未擅自触发）。
+- **下一步候选**：① 多AI共享池跨 workflow 持久化（白名单、不含 reason）；② 共享池对比闭环实测；③ 调度"应跑未跑"实时提醒；④ 明日观察 afterhours 是否补跑。
+
+---
+
 ## 2026-12-28｜22:15–22:30 第三十三段：阶段5 第3项实施——U27 通知 outbox 只读审计（ci/notification_outbox_audit.py）（as_of 2026-12-28T14:30:00Z；source_main_sha: 85ce299d）
 
 - **第三十二段回执**：PR #279 已合并（merge `85ce299d`）；源分支已删；CI unit-tests + Compare 双绿；main 已同步。
