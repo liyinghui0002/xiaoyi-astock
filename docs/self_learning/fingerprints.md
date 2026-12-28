@@ -48,6 +48,7 @@
 | `unknown_value_coercion` | 空字符串、None、UNKNOWN被错误转换为0或有效值。 | 0、空字符串、None、非法值分别断言，保持原始值类型。 |
 | `unsafe_artifact_redaction` | 原始异常正文、URL query、路径或敏感嵌套字段进入公开artifact。 | 字段白名单、敏感值净化、公开快照不得含raw异常正文。 |
 | `schedule_entrypoint_drift` | 单元已注册/测试通过，但schedule、watchdog或dispatch入口缺失/不一致。 | registry、GROUPS、SCHEDULE_MAP、workflow和watchdog契约一致。 |
+| `payload_count_field_type_mismatch` | 池payload把计数型字段（confirmed=16等int）发布为与列表语义冲突的键，消费方按序列len()/迭代即崩溃。 | 消费方对发布方字段先做isinstance序列防御；计数型字段命名带_count后缀。 |
 | `shared_file_write_collision` | 多分支并发写PROGRESS/ERRORS/蓝图等共享文件。 | 单写者、写前Blob SHA、写后回读；冲突时重读而非覆盖。 |
 | `pit_temporal_boundary_error` | source_available_at、collected_at、as_of或事实日期混用。 | 日期型/时间型/缺失时间分别处理；未来事实不得进入历史截面。 |
 | `coverage_scope_mismatch` | 局部样本/有限分页/部分市场覆盖被描述为全量。 | 明确分母、扫描范围、分页终止和coverage；未证明时不得称全量。 |
@@ -77,6 +78,7 @@
 | E-157 | `context_redacted_credential_unavailable` | `client_channel_false_negative` | 跨轮上下文重渲染将完整凭证替换为脱敏形式，断点续作无法重构；不得从掩码猜值。 | 流程性规则已记录；专门凭证占位符回归测试仍pending。 |
 | E-163 | `scheduler_platform_delivery_loss` | `receipt_semantics`、`stale_input_unlabeled` | 12-26起schedule投递整仓断崖；外部兜底触发器已授权建立 + U27双重opt-in vars已开启。 | 外部兜底手动dispatch 204已验证；自然回执待观察；secrets仍为空。 |
 | E-164 | `assertion_contract_mismatch` | `schedule_entrypoint_drift`、`receipt_semantics` | scheduled-run.yml 仅在worker step传U27 vars，unit step未传；enqueue永远disabled。 | Run 52212202760 processed=0/outbox_status=disabled；修复后待合并重验。 |
+| E-165 | `payload_count_field_type_mismatch` | `assertion_contract_mismatch`、`receipt_semantics` | u23发布int计数confirmed进池，u22按or链len(int) TypeError；15:20 u22先于u23跑读旧输出success，15:50读新输出failed。 | 修复_counted_items序列防御+6回归测试；u23 int键语义统一为Owner决策项。 |
 
 上述近期事件映射与历史回填均只表示指纹分类写入machine-readable map，不表示原始ERRORS.md已逐条重写，也不表示自动ledger/周报已经接通。历史回填的日期、观察数、复发数与测试状态均保留各自证据边界。
 

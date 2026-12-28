@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
-  "source_ref": "refs/heads/docs/external-fallback-u27-enable-20261228",
+  "source_ref": "refs/heads/fix/u22-archive-int-count-payload-guard-20261228",
   "source_head_sha": "06dfe3c7648bd2438d16004142bd9935a773fcff",
-  "errors_blob_sha": "59cb8c80f59ea91622624c721b06d4e307fe3a58",
+  "errors_blob_sha": "0225fada37d92ab07a10d8026edb3c4df5b41b59",
   "inventory": {
-    "heading_blocks": 75,
-    "unique_error_ids": 57,
+    "heading_blocks": 76,
+    "unique_error_ids": 58,
     "duplicate_heading_ids": {
       "E-37": 2,
       "E-38": 2,
@@ -815,6 +815,21 @@
       "recurrence_count": 1,
       "observation_count": 1,
       "classification_note": "scheduled-run.yml 仅 worker step 传入 U27 vars，unit step 未传入；U27 enqueue_fresh_events(env=os.environ) 永远 default-off，outbox 永远为空。修复：unit step env 增加 U27_NOTIFICATIONS_ENABLED/APPROVED。Run 52212202760 processed=0 / notification_outbox_status=disabled 为直接证据。"
+    },
+    {
+      "error_id": "E-165",
+      "fingerprint": "payload_count_field_type_mismatch",
+      "related_fingerprints": [
+        "assertion_contract_mismatch",
+        "receipt_semantics"
+      ],
+      "root_cause_status": "confirmed",
+      "regression_test": "tests/test_u22_close_archive_payload_guard.py",
+      "regression_test_status": "pending_merge_then_afterhours_receipt",
+      "recorded_date": "2026-12-28",
+      "recurrence_count": 1,
+      "observation_count": 1,
+      "classification_note": "u23_daily_review v2 发布 int 计数字段 confirmed=16/doubted=N 进池；u22_close_archive 按 or 链取首个真值 len() 即 TypeError 崩溃。15:20 tick u22 先于 u23 运行读到旧输出 success，15:50 tick 读到 15:20 新输出 failed（Run 52251166042）。修复：u22 _counted_items() 仅对 list/tuple/dict/str 非空字段计数，int 计数字段跳过。池字段白名单只约束键名不约束类型为深层原因。"
     }
   ],
   "limitations": [
@@ -825,5 +840,5 @@
     "Some source/coverage/PIT entries have root_cause_status=unknown because missing evidence is the issue; do not upgrade by inference.",
     "This registry is a classification map, not an automatic cross-repository importer, runtime gate, or weekly report."
   ],
-  "source_note": "Candidate snapshot after E-163/E-164: ERRORS.md blob 59cb8c80, inventory 75 heading blocks / 57 unique E IDs; source_head_sha bound to ERRORS update commit 06dfe3c7. External fallback cron created and manual dispatch verified; U27 vars+6 secrets configured; found+fixed unit-step vars wiring gap (E-164)."
+  "source_note": "Candidate snapshot after E-165: ERRORS.md blob 0225fada, inventory 76 heading blocks / 58 unique E IDs; u22 payload guard branch."
 }
