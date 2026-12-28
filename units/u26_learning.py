@@ -10,6 +10,7 @@ import math
 from datetime import date, timedelta
 from typing import Any
 
+from core.eval_thresholds import LOSE_THRESHOLD, WIN_THRESHOLD
 from core.horizons import HORIZONS, MATURITY_HORIZON
 from core import calendar, facts, pool
 from core.clock import now_iso, today_str
@@ -599,7 +600,7 @@ class U26Learning(UnitBase):
     rule_version = "v2.1.0"
     description = "多阶段观察案例与3/5/10/20/60交易日结果账本；只提供学习参考，不自动改策略"
     default_params = {
-        "max_cases": 15, "win_threshold": 3.0, "lose_threshold": -3.0,
+        "max_cases": 15, "win_threshold": WIN_THRESHOLD, "lose_threshold": LOSE_THRESHOLD,
         "horizon_days": 3, "horizons": list(HORIZONS),
         "learning_min_samples": 5, "learning_min_recurrence": 2,
     }
@@ -785,7 +786,7 @@ class U26Learning(UnitBase):
                 sector_fact = self._read_market_fact(str(sector_symbol), fact_cache) if sector_symbol else None
                 evaluation = _evaluate_case(
                     base_case, stock_fact, index_fact, index_bars, sector_fact,
-                    float(p.get("win_threshold", 3.0)), float(p.get("lose_threshold", -3.0)),
+                    float(p.get("win_threshold", WIN_THRESHOLD)), float(p.get("lose_threshold", LOSE_THRESHOLD)),
                 )
                 classification = _classify_case({**base_case, **evaluation})
                 data_quality_flags = _data_quality_flags(

@@ -6,6 +6,7 @@ from datetime import date, timedelta
 import math
 from typing import Any
 
+from core.eval_thresholds import LOSE_THRESHOLD, WIN_THRESHOLD
 from core.horizons import HORIZONS, MATURITY_HORIZON
 from core import calendar, facts, pool
 from core.unit import UnitBase
@@ -288,7 +289,7 @@ class U24WeeklyReview(UnitBase):
     expected_phases = None
     rule_version = "v2.1.0"
     description = "按推荐日精确对齐U14公共日K，评估3/5/10/20/60日收益与风险"
-    default_params = {"max_symbols": 40, "win_threshold": 3.0, "lose_threshold": -3.0}
+    default_params = {"max_symbols": 40, "win_threshold": WIN_THRESHOLD, "lose_threshold": LOSE_THRESHOLD}
     uses_facts = ()
 
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
@@ -377,7 +378,7 @@ class U24WeeklyReview(UnitBase):
                 sector_fact = read_fact(str(sector_symbol)) if sector_symbol else None
                 evaluation = _evaluate(
                     pick, stock_fact, index_bars, sector_fact,
-                    float(p.get("win_threshold", 3.0)), float(p.get("lose_threshold", -3.0)),
+                    float(p.get("win_threshold", WIN_THRESHOLD)), float(p.get("lose_threshold", LOSE_THRESHOLD)),
                 )
                 if stock_fact:
                     evaluated += 1
