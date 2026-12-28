@@ -1,11 +1,11 @@
-## 2026-12-28｜实时主线与研究系统状态（as_of 2026-12-28T00:45:54Z；source_main_sha: 9633386a98e8c5121b78603ca9156b46e121cd95；后续行动必须重新读取远端）
+## 2026-12-28｜实时主线与研究系统状态（as_of 2026-12-28T00:52:51Z；source_main_sha: 9633386a98e8c5121b78603ca9156b46e121cd95；后续行动必须重新读取远端）
 
 - **xiaoyi-astock main**：`9633386a98e8c5121b78603ca9156b46e121cd95`；PR #235/#236/#237/#238均已合并。文档权威索引、E-162防陈旧引用规则、只读分支候选审计和成功Freshness事件联动均已进入main。
-- **PR #238**：merge `9633386a98e8c5121b78603ca9156b46e121cd95`；候选HEAD `b01487e72211e055871d0945772f4fe471c642c9`，9 ahead / 0 behind；Freshness Run `52197002004` SUCCESS；642 tests / OK Run `52197001938`，manifest29/0/1，artifact `18010114267`；fingerprint Run `52197001948` SUCCESS，55/55/73。
-- **只读自动审计**：PR #238合并后的main-push Freshness Run `52197150718`成功触发audit Run `52197195574` / Job `161410319675` SUCCESS；10条manifest候选全部`would_create_archive` / `eligible`，未创建archive、未移动/删除source ref。
-- **旧分支候选**：PR #32/#226/#227/#229/#231/#232/#233/#234/#235/#237/#238共11条逐项核实并登记manifest。eligible只表示替代证据完整，不表示已隔离。含独有研究/代码的#24/#25/#29/#38/#39/#54/#57/#111/#145/#146仍保留。
-- **PR事件审计覆盖**：workflow_run现对所有成功的Pull request branch freshness事件执行只读审计，已取消branches:[main]过滤；PR事件触发回执仍待下一次新PR/更新事件验证。main-push触发路径已连续三次真实成功（Runs `52195741780`、`52196473951`、`52197195574`）。
-- **Freshness小时自然触发**：截至`2026-12-28T00:45:54Z`，GitHub API仍未返回`.github/workflows/pr-branch-freshness.yml`的`event=schedule`运行；本仓库最近可见schedule事件为market-calendar-watch Run `52172362598`（21:13:23Z），00:17Z Freshness预期tick仍无回执。main push和PR事件路径能运行，schedule交付仍待验证。
+- **PR #239**：文档/指纹/状态同步候选当前HEAD `e88cc5d01dced812ea560da94661e8d56fafecb1`，相对main 19 ahead / 0 behind，9个文件；Freshness Run `52198058865` SUCCESS；fingerprint Run `52198058845` SUCCESS；该HEAD全量642项测试仍在运行，不能引用前一HEAD的绿色回执。前一HEAD `6b20df487c188f966f5aac7d852af0dd5b4f62f6`已通过642 tests / OK（Run `52197755673`，artifact `18011031846`）。
+- **PR事件自动审计已验证**：PR #239前一HEAD的Freshness PR事件Run `52197755689`成功后，workflow_run审计Run `52197797880` / Job `161412287454` SUCCESS，实际检查main当时10条manifest候选，全部`would_create_archive` / `eligible`，未修改ref。最新HEAD `e88cc5d...`的PR事件回执待本轮最终CI结束后再核验。
+- **main-push自动审计**：PR #238合并后的main-push Freshness Run `52197150718`成功触发audit Run `52197195574` / Job `161410319675` SUCCESS；10条manifest候选全部eligible、无archive/source ref写入。
+- **旧分支候选**：PR #32/#226/#227/#229/#231/#232/#233/#234/#235/#237/#238共11条逐项核实并登记在PR #239候选manifest。main当前仍有10条；PR #238分支是候选新增第11条，PR #239合并后由main push审计。
+- **Freshness小时自然触发**：截至`2026-12-28T00:52:51Z`，GitHub API仍未返回`.github/workflows/pr-branch-freshness.yml`的`event=schedule`运行；本仓库最近可见schedule事件为market-calendar-watch Run `52172362598`（21:13:23Z），00:17Z Freshness预期tick仍无回执。PR和main-push事件路径均有真实成功Run，schedule交付仍待验证。
 - **中央治理PR #184**：仍Open，中央私仓三项Actions最新尝试仍PRE_RUNNER失败（steps/logs为空），不归因源代码测试。中央任务索引PR #185已合并，index库存仍为手工快照、`inventory_complete=false`。
 - **安全边界**：本轮未删除、移动或强推任何分支ref；未改现有生产cron、Secrets、通知开关、Runner权限、交易策略或U08私有数据。自动化仅只读；实际隔离/删除另需明确授权。
 
