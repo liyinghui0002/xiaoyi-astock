@@ -1,3 +1,12 @@
+## 2026-12-29｜04:59–05:15 第三十六段：阶段5 第5项实施——调度“应跑未跑”实时只读观察（ci/schedule_gap_now.py）（as_of 2026-12-28T21:15:00Z；source_main_sha: 72cb930c）
+
+- **第三十五段回执**：PR #282 已合并（merge `72cb930c`）；源分支已删；CI 双绿；main 已同步；云仓 SUCCESS_CASES + self_learning 已同步（首次 push 网络失败，重试成功并 ls-remote 校验）。
+- **阶段5 第5项（实施）**：新增 `ci/schedule_gap_now.py`（只读）——解析 ACTIVE_SCHEDULE_MAP cron，按给定北京日期算每组到期时刻；done（含 watchdog 补跑）/ pending / overdue（到期+grace 20 分钟）；复用 schedule_coverage_audit 的 load_receipts/_watchdog_covers/expected_groups；`tests/test_schedule_gap_now.py` 6 tests；全量 **815 tests OK**；deployment 第十四节审计入口、blueprint 第三十四节同步。
+- **实测**：12-28 三份回执 + now=2026-12-28T14:40Z → overdue=[premarket, auction, afterhours]；intraday/daily/prelayout=done（close 组无独立 cron，不在到期表）。
+- **边界**：只读观察，不调 GitHub/不改调度/不触发运行/不告警。
+
+---
+
 ## 2026-12-28｜22:35–22:55 第三十五段：阶段5 第4项实施——多AI共享池跨 workflow 持久化（snapshot 白名单中转）+ 对比闭环实测（as_of 2026-12-28T14:55:00Z；source_main_sha: eb6d1943）
 
 - **第三十四段回执**：PR #281 已合并（merge `eb6d1943`）；源分支已删；CI 双绿；main 已同步。

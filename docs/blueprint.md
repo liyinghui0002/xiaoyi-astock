@@ -1773,3 +1773,20 @@ U27 通知已开启（`docs/deployment.md` 第十三节），但缺一个"回执
 ### 33.4 边界
 
 - 公开中转仅结构化字段，无自由文本、无 U08/凭证；不改单元行为/评分/阈值/cron/Secret/通知。
+
+## 三十四、2026-12-29｜调度“应跑未跑”实时只读观察（阶段5 第5项）
+
+### 34.1 目的
+
+`ci/schedule_coverage_audit.py` 是"按日事后审计"；需要一个"当前时刻应跑未跑"的实时只读视图（今日 afterhours 缺失就是典型场景）。
+
+### 34.2 实现
+
+- 工具：`ci/schedule_gap_now.py`（只读）——解析 `ACTIVE_SCHEDULE_MAP` 的 cron（分/时/*/*/周），对给定北京日期计算每组首个到期时刻（UTC）；已有回执（含 watchdog 补跑）→ done；已到期+grace(默认20分钟)仍无 → overdue；未到 → pending。复用 `schedule_coverage_audit.load_receipts/_watchdog_covers/expected_groups`。
+- 测试：`tests/test_schedule_gap_now.py`（6 tests）；全量 815 tests OK。
+- 实测：12-28 三份回执 + now=14:40Z → overdue=[premarket, auction, afterhours]；intraday/daily/prelayout=done。
+- 说明：`close` 组无独立 cron（由 intraday 尾段轮转），不出现在到期表，与既有审计口径一致。
+
+### 34.3 边界
+
+- 只读观察：不调用 GitHub、不改调度、不触发运行、不告警；不替代 schedule_coverage_audit 的按日审计。
