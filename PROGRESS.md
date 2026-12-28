@@ -1,9 +1,21 @@
+<<<<<<< HEAD
 ## 2026-12-29｜06:44–07:05 第四十段：GPT 8 项点名说法补充核查 + 小艺1 输出推荐新鲜度/语义修复（as_of 2026-12-28T23:05:00Z；source_main_sha: 5d8140c2）
 
 - **第三十九段回执**：PR #286 已合并（merge `5d8140c2`）；源分支已删；CI 双绿。
 - **补充核查（8 项）**：属实 6（U13 25 只宇宙、U14 data_date=null、afterhours 01:40 跨时段跨日、runtime-data 仅 5 份回执、开放 PR 17、描述 27 vs 注册表 29）；不属实 1（PROGRESS.md 停在 12-28——实际已到 12-29 第39段）；属实且本轮修复 1（PR #285 新鲜度 + risks/reason 语义）。
 - **修复（PR #285 遗留）**：`ci/multi_ai_xiaoyi1_emit.py` 新增 `fresh_days`（默认 3 天，未来日期/超龄跳过）+ `extra.risk_note` 存 risks、`extra.reason` 只取 item.reason；测试 9 个；全量 **824 tests OK**；deployment/blueprint 同步。
 - **待 Owner**：仓库描述 27→29（28 公共 + 1 私有 U08）；调度延迟/跨日归属调整。
+=======
+## 2026-12-29｜06:32–06:55 第三十九段：GPT《框架缺口与优化方案》逐条核查（属实/部分属实/不属实/已修复）（as_of 2026-12-28T22:55:00Z；source_main_sha: d48faad）
+
+- **第三十八段回执**：PR #285 已合并（merge `d48faad`）；源分支已删；CI 双绿；main 已同步。
+- **核查方法**：只读——读 runtime-data 5 份回执、facts（fund_flow_daily / market_all）、21 个单元 outputs latest、u26 cases.jsonl；跑 schedule_coverage_audit / schedule_gap_now / unit_consensus_audit；查 Actions runs 与 issues。
+- **结论（9 项）**：属实 4（U13 覆盖、U14 时间质量、调度稳定性、U26 样本）；部分属实 3（U28/U29、多AI协作、选股偏差）；不属实 1（稳定性专项检查已存在，但只读不告警）；优先级可调 1。
+- **最重发现（P0）**：scheduled-run 实际触发比 cron 晚数小时（17:40Z vs 01:35Z）；afterhours 于 12-29 01:40 CST 才跑并记入 12-29 账 → 12-28 afterhours 永久 missing、12-29 afterhours 提前记账（跨日归属错位）。
+- **已修复项**：共识审计字段（#284）、U29 coverage 白名单（#279）、共享池持久化（#282）、应跑未跑观察（#283）、小艺1 推荐生成（#284/#285）。
+- **落盘**：`docs/audit/2026-12-29-gpt-gap-plan-verification.md`；PROGRESS 进度一览表新增核查结论表 + 阶段5 状态更新；blueprint 第三十七节。
+- **边界**：只读核查；不改 cron/阈值/Secret/通知，不触发生产运行。
+>>>>>>> origin/main
 
 ---
 
@@ -818,6 +830,47 @@
 # 小艺选股做T · 进度一览表（实时更新）
 
 > **更新约定**：每完成一个大框架 / 一个单元 / 一次架构级修复，本表立即更新并推送 GitHub。
+
+## 2026-12-29｜GPT《框架缺口与优化方案》逐条核查（当前状态入口，as_of 2026-12-28T22:40:00Z；source_main_sha: d48faad）
+
+> 证据与细节见 `docs/audit/2026-12-29-gpt-gap-plan-verification.md`；本表只记结论。
+
+| # | GPT 缺口项 | 核查结论 | 一句话依据 |
+|---|---|---|---|
+| 1 | U13 资金数据覆盖 | **属实** | fund_flow_daily partial：25 只宇宙/10 有历史/15 未覆盖、records=1082、cursor=10 未跑完 |
+| 2 | U14 行情时间质量 | **属实** | market_all partial：source_timestamp=missing、date_verification=unverified（sample_date_mismatch） |
+| 3 | 自动调度稳定性 | **属实（P0）** | 12-28 missing=premarket/auction/close/afterhours；scheduled-run 延迟数小时；afterhours 跨日记到 12-29 |
+| 4 | U26 学习样本 | **属实** | library_total=15、matured=0、horizon_complete 全 0、learning_candidates=0 |
+| 5 | U28/U29 研究能力 | **部分属实** | U28 有产出（8/19/32）；U29 watch=0、pending=12、coverage={} |
+| 6 | 多 AI 协作质量 | **部分属实** | 池内仅 xiaoyi1 1 个 AI；compare agreements=11/xiaoyi_only=92；共识字段 bug 已修复（#284） |
+| 7 | 选股结果偏差 | **部分属实（不可量化）** | 无成熟样本；6/13 单元空转、u09 全 recommend、风格集中 |
+| 8 | 稳定性专项检查 | **不属实（已存在）**；告警化属实 | 12 项只读审计已存在；但只读不告警 + 两个 workflow 高频失败 |
+| 9 | 整改优先级 | **可调** | P0 应为调度延迟/跨日归属；P1 数据可核验+告警化；P2 U29/空转单元/多AI多样性；P3 U26 样本 |
+
+### 补充核查（2026-12-29 第二轮，用户点名 8 项）
+
+| # | GPT 说法 | 结论 | 一句话证据 |
+|---|---|---|---|
+| 1 | U13 覆盖 25 只 | **属实** | 宇宙 25 / 有历史 10 / 未覆盖 15 / records 1082 / cursor=10（分页未跑完） |
+| 2 | U14 data_date=null | **属实（回执层）** | 5 份回执 u14.coverage.market_all.data_date 均 null；fact 层 data_date=采集日且 unverified |
+| 3 | afterhours 01:40 跨时段 | **属实** | group=afterhours / phase=premarket / 01:40 CST / 记 12-29 账 |
+| 4 | runtime-data 仅 5 份回执 | **属实** | data/logs 5 个 ci_*.json |
+| 5 | PROGRESS.md 停在 12-28 | **不属实（已更新）** | 顶部已是 12-29 第36–40段 + 一览表核查表 |
+| 6 | 开放 PR 17 个 | **属实** | 存量 17（Draft 为主），本轮后 18+ |
+| 7 | 描述 27 vs 注册表 29 | **属实（描述过时）** | repo description 27；registry.UNITS=29；GROUPS["all"]=28（不含 u08） |
+| 8 | PR #285 新鲜度/risks 语义 | **属实，已修复** | 加 fresh_days + risk_note/reason 分离；824 tests OK |
+
+### 阶段 5 状态更新（截至 12-29）
+
+1. ✅ 多 AI 共享池云仓落地 + 小艺1 加入（#278）
+2. ✅ 共享池 snapshot 白名单中转 + 对比闭环（#282）
+3. ✅ U27 outbox 只读审计（#280）
+4. ✅ 调度“应跑未跑”实时只读观察（#283）
+5. ✅ 小艺1 共识推荐生成 + 共识审计字段修复（#284）
+6. ✅ 小艺1 公开输出推荐生成（带公开理由）（#285）
+7. ⏳ 调度延迟根因（GitHub cron 队列延迟 + 跨日归属）——待 Owner 决策是否调整 cron/兜底
+8. ⏳ 多 AI 第二成员加入（需 Owner 决策）
+
 
 ## 2026-12-28｜P4 决策：公共仓与私仓并存、暂以公共仓为主 + 大框架下一步优化规划 + 接口入口同步（当前状态入口，as_of 2026-12-28T03:35:00Z；source_main_sha: 0fb2c71b）
 

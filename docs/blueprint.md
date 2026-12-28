@@ -1827,6 +1827,19 @@ U27 通知已开启（`docs/deployment.md` 第十三节），但缺一个"回执
 
 - 只追加结构化推荐（+ 单元公开理由短文本 ≤200 字）；不推通知、不覆盖单元输出、不构成买卖建议；runtime-data 中转仍只保留白名单字段（不含 reason），reason 仅走云仓导出。
 
+## 三十七、2026-12-29｜GPT《框架缺口与优化方案》逐条核查（只读核查记录）
+
+### 37.1 核查结论（详表见 `docs/audit/2026-12-29-gpt-gap-plan-verification.md`、PROGRESS 进度一览表）
+
+- **属实**：U13 资金覆盖（25 只宇宙、10 有历史、1082 records、cursor 未跑完）、U14 行情时间质量（source_timestamp missing、date_verification unverified/sample_date_mismatch）、自动调度稳定性（12-28 四组 missing；scheduled-run 延迟数小时；afterhours 跨日记账）、U26 学习样本（15 cases、matured=0、learning_candidates=0）。
+- **部分属实**：U28/U29 研究能力（U28 有产出 8/19/32；U29 watch=0、coverage={}）、多 AI 协作质量（仅 1 个 AI；compare 11/0/92；共识字段 bug 已修）、选股结果偏差（无成熟样本，但 6/13 单元空转、u09 全 recommend、风格集中）。
+- **不属实**：缺少稳定性专项检查——已有 12 项只读审计；但"无告警/自动修复"属实（只读不阻断）。
+- **可调**：整改优先级——P0 应为调度延迟 + 跨日归属错位；P1 数据可核验 + 告警化；P2 U29/空转单元/多 AI 多样性；P3 U26 样本成熟。
+
+### 37.2 边界
+
+- 只读核查，不改 cron/阈值/Secret/通知，不触发生产运行；调度补跑与 cron 调整需 Owner 决策。
+
 ### 37.3 补充核查（用户点名 8 项，2026-12-29 第二轮）
 
 - **属实**：U13 宇宙 25 只（有历史 10、未覆盖 15、records 1082、cursor=10 分页未跑完）；U14 回执 `coverage.market_all.data_date` 恒 null（fact 层 data_date=采集日且 unverified）；afterhours 回执 01:40 CST / phase=premarket / 记 12-29 账（跨时段+跨日）；runtime-data 仅 5 份回执；开放 PR 17（+本轮 18）；仓库描述 27 vs registry 29（GROUPS["all"]=28，不含私有 u08）。
