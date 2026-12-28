@@ -1,3 +1,12 @@
+## 2026-12-28｜22:25–22:55 第二十四段：阶段4 第5项实施——多 AI 共享池（core/multi_ai_pool.py，安全边界内最小实现）（as_of 2026-12-28T14:55:00Z；source_main_sha: 5734549d）
+
+- **第二十三段回执**：PR #271 已合并（merge `5734549d`）；源分支已删；远程分支 22 = main + runtime-data + 20 open PR。
+- **多 AI 共享池（实施）**：新增 `core/multi_ai_pool.py` + `docs/multi_ai_pool_contract.md`（MULTI_AI_POOL_CONTRACT_001）——存储 `data/multi_ai_pool/recommendations.jsonl`；只读 `read_public_digest()`（U10/U12/U13/U15 公开摘要白名单）+ `read_u29_observations()`；只写 `append_recommendation()`（扁平白名单、幂等、拒绝 U08/嵌套/自由文本/凭证）；**不 import notifications、不写 U27 outbox**；blueprint 新增第二十七节；+8 tests，全量 **749 tests OK**。
+- **边界**：未接入外部 AI 写入入口（无真实 AI 调用/无外部认证）；未改行为/阈值/cron/Secret/通知/U08；不产生买卖建议、不覆盖主单元输出。
+- **历史渊源**：PR #54/#29/#57 open draft（raw_opinion/自由文本/身份认证不满足安全边界）→ 本实现为无自由文本最小版。
+
+---
+
 ## 2026-12-28｜22:00–22:25 第二十三段：阶段4 第4项实施——单元-模型适配分配表（因材施教，基于私仓实测排名）（as_of 2026-12-28T14:25:00Z；source_main_sha: 0484e27e）
 
 - **第二十二段回执**：PR #270 已合并（merge `0484e27e`）；源分支已删；远程分支 22 = main + runtime-data + 20 open PR。
