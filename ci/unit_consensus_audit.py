@@ -48,7 +48,8 @@ def build_consensus(cases: list[dict[str, Any]],
     for case in cases:
         symbol = str(case.get("symbol") or "")
         pick_date = str(case.get("pick_date") or "")
-        unit = str(case.get("unit_id") or "")
+        # U26 cases 用 "unit"（schema_version 2），旧测试数据用 "unit_id"；两者都认。
+        unit = str(case.get("unit_id") or case.get("unit") or "")
         boxes = case.get("source_boxes")
         boxes = [str(b) for b in boxes] if isinstance(boxes, list) else []
         if not symbol or not pick_date or not unit:
