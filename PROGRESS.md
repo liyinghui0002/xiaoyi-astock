@@ -1,3 +1,12 @@
+## 2026-12-28｜20:55–21:15 第二十段：阶段4 第1项实施——评估阈值单一源 core/eval_thresholds.py（as_of 2026-12-28T13:15:00Z；source_main_sha: 89259993）
+
+- **第十九段回执**：PR #267 已合并（merge `89259993`）；源分支已删；远程分支 22 = main + runtime-data + 20 open PR。
+- **阶段4 第1项（实施）**：新建 `core/eval_thresholds.py`（`WIN_THRESHOLD=3.0`、`LOSE_THRESHOLD=-3.0`）；u24/u26 的 `default_params` 与 `p.get` 默认值改引用常量（u25 无阈值参数不加 import）；+3 tests（值/默认参数/无硬编码 3.0）；deployment 第十四节单一源行同步。全量 **727 tests OK**。
+- **行为**：数值不变（3.0/-3.0），仅单一源化；params 仍可覆盖。
+- **边界**：未改阈值数值/行为/cron/Secret/通知/U08。
+
+---
+
 ## 2026-12-28｜20:35–20:55 第十九段：阶段3 全部完成回执 + 中断续传案例记录 + 阶段4 构思（小单元协同）（as_of 2026-12-28T12:55:00Z；source_main_sha: 26fcb8a8）
 
 - **第十八段回执**：PR #266 已合并（merge `26fcb8a8`）；源分支已删；远程分支 22 = main + runtime-data + 20 open PR。

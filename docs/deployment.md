@@ -127,4 +127,4 @@ GitHub 网页 → Actions → xiaoyi-scheduled-run → Run workflow：
 | 状态中转 | `runtime-data` 分支（`ci/snapshot.py restore/save`） | 每轮 restore→run→save（第三节） |
 | 审计入口（只读） | `ci/schedule_coverage_audit.py`、`ci/validate_error_fingerprint_map.py`、`ci/external_watchdog_health.py`、`ci/unit_fact_dependency_audit.py`、freshness workflow | 调度覆盖 / 错误指纹 / 兑底健康度 / 单元-事实依赖矩阵；只读观测非门禁 |
 | 命令行 | `python3 -m cli list/run/report/selfcheck/recover/replay` | 单单元运行/自检/回放 |
-| 共享单一源（core/ci） | `core/horizons.py`（评估窗口 HORIZONS）、`core/market_evidence.py`（共享市场证据判定）、`ci/receipt_fields.py`（回执白名单） | 多处调用的口径/白名单只在此定义，调用方 import，不复制常量 |
+| 共享单一源（core/ci） | `core/horizons.py`（评估窗口 HORIZONS）、`core/eval_thresholds.py`（评估胜/负阈值）、`core/market_evidence.py`（共享市场证据判定）、`ci/receipt_fields.py`（回执白名单） | 多处调用的口径/白名单只在此定义，调用方 import，不复制常量 |
