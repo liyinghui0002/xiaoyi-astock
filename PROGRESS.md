@@ -1,3 +1,15 @@
+## 2026-12-28｜13:42–15:55 第三段：U28 审计证据通道修复（PR #248）+ 三项归因闭环（as_of 2026-12-28T07:55:00Z；source_main_sha: d19896c4）
+
+- **PR #248 已合并**（merge `d19896c4`，head `e01a63ac`）：`audit_u28_runtime_db.py` 接受 watchdog catchup 作为 prelayout 等价证据 + `_match_sqlite_run` 改为按回执存在的 COVERAGE_KEYS 交集比较；新增 `prelayout_evidence_source` 字段；+7 单测（本地全量 648 OK）；首次 push 因 main 自动产出推进触发 `REPOSITORY_FRESHNESS_AND_STALE_BASE_001`（head_behind_base=1），rebase 后 CI 全绿（unit-tests + Compare success）。
+- **根因（上段遗留的 prelayout 窗口判 false）**：审计只认独立组回执（`ci_prelayout_*` 且 group=prelayout），而 12-28 prelayout 实际经 watchdog catchup 执行（Run `52210732617`，`ci_watchdog_*`，group=watchdog）→ receipt=None → 五项依赖回执的 check 全 false，尽管 sqlite 有当日成功行（`u28_pre_layout-20261228103938-6d3665`，10:39:38，窗口 10:25–10:45 内）。非时间窗口数学错误，是证据通道不匹配。
+- **附带发现**：独立组回执（12-25 `ci_prelayout_20261225_171808`）的 u28 coverage 也是精简版，全键 COVERAGE_KEYS 比较在真实回执上从未匹配成功过（`sqlite_row_matches_receipt` 先在缺陷）。
+- **CI 验证（Run `52251764388`，dispatch main `d19896c4`，runtime-data `869aa001`）**：`prelayont_evidence_source=watchdog_catchup`，`prelayout_complete=true`，11 项 check 中 9 绿；转绿：normal_mode/run_success/receipt_is_same_day/prelayout_within_1025_window/sqlite_row_matches_receipt。
+- **剩余两项 false 均为真实缺口（非脚本缺陷）**：① `broad_baseline_ready_count_positive`：broad 路径 warming_up（broad_baseline_ready_count=0，broad_kline_fetched=0），需多日同时间槽积累；② `three_watchdog_windows_present`：10:47 窗口匹配到 10:51:49 外部兜底 tick（Run `52212376878`）但该次幂等 skipped，既有测试 `test_skipped_watchdog_is_not_counted_as_a_successful_window` 语义明确 skipped 不算成功——是否将「tick 到达但幂等 skipped」视为窗口存活证据属 Owner 决策项，未擅改。
+- **auction missing 归因闭环**：`run_group.py` `catchup_plan()` 竞价组只在 09:20–09:40 窗口内补（出窗不补，注释明确 u17 按设计 skip）；12-28 断崖期间该窗口无 tick（外部兜底 12:27 重建，首 tick 09:59:56 已出窗）→ 设计行为，非白名单遗漏，无需代码动作。
+- **学习档案**：`docs/self_learning/2026-12-28-u28-audit-watchdog-catchup-evidence.md`（含四条可复用教训：审计谓词须覆盖全部调度通道、等价比较取键交集但保留非空底线、证据锚点优先单元真实运行时间、「没读到≠没发生」同源案例）。
+- **安全**：GitHub PAT 第四次在聊天通道明文出现（用户本轮重发），继续强烈建议 Owner 撤销轮换；本轮仅改只读审计脚本+测试+文档，未写 runtime-data，未改生产 cron/Secret/阈值/U08，未删分支 ref，未动 watchdog skipped 语义。
+
+---
 ## 2026-12-28｜13:05–13:35 第二段：断点续作 + PR #246 合并 + 微信通知归因 + U28 重审计（as_of 2026-12-28T05:35:00Z；source_main_sha: 745a071c）
 
 - **PR #246 已合并**（merge `2995548e`）：实例迁移恢复档案 + PR 五态对照 + deployment.md 迁移清单 + audit-request 刷新至 12-28；CI 全绿后合并。
