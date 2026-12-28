@@ -1588,3 +1588,38 @@ U29不能获取或假定掌握监管部门的非公开调查材料。历史回�
 ### 24.8 首期实现状态
 
 首期U29只复用U10/U12/U13公开输出和U14 market_all公共事实，聚合风险线索形成pending/watch；至少两个独立来源只代表提高复核优先级，不等于风险认定。财务报表、债务诉讼、股东行为的完整结构化历史指标、全市场历史回放和真实自然运行尚未实现。U29不新增中央门禁、不新增cron或workflow；首期加入现有daily group并排在U10之后，不自动否决策略、不自动交易。
+
+---
+
+## 二十五、2026-12-28｜U27 通知开启、外部兜底入口与 P4 决策（本节为当前状态入口）
+
+> 本节优先于前面所有“U27 仅生成简报、不主动外发 / default-off”的历史描述；历史记录保留为当时快照。
+
+### 25.1 U27 通知已开启（2026-12-28，Owner 确认）
+
+- 仓库 vars：`U27_NOTIFICATIONS_ENABLED=true`、`U27_NOTIFICATIONS_APPROVED=true`。
+- 仓库 secrets：`SMTPHOST`、`SMTPPORT`、`SMTPUSER`、`SMTPPASS`、`MAILTO`、`PUSHPLUSTOKEN`（值不入仓、不入日志）。
+- 渠道顺序：QQ SMTP → PushPlus → WeChat Official，任一 accepted 即停止（fallback 非全渠道广播）。
+- 验证：Run `52213343253`（intraday, normal）→ `notification_outbox_status=queued`，`U27_NOTIFICATION_RECEIPTS={processed:1, accepted:1}`；outbox 回执 `final_status=accepted`，attempt channel=`qq_email`。
+- 修复：E-164（scheduled-run.yml 单元运行步骤未传 U27 vars，enqueue 永远 default-off）。
+- 待定：是否将 PushPlus 微信设为首选渠道。
+
+### 25.2 外部兜底触发器入口（E-163）
+
+- 背景：2026-12-26 起 GitHub Actions schedule 事件整仓断崖丢失。
+- 入口：小艺Work侧交易时段定时任务（`20,50 8-15 * * 1-5` Asia/Shanghai）→ 本地脚本 → GitHub API `workflow_dispatch`（`scheduled-run.yml`，group=watchdog，mode=normal）。
+- 验证：手动 dispatch HTTP 204；自然时点 10:50 触发成功（Run `52212376878`）。
+- 边界：独立于 GitHub schedule 通道；watchdog 幂等；不改生产 cron/Secret/权限/阈值/U08。
+
+### 25.3 P4 决策（公共仓 / 私仓）
+
+- 公共仓与私仓两边都保留；现阶段（12-28～12-31）以公共仓为主（私仓 Free 额度自然月 2027-01-01 重置）。
+- 2027-01-01 自动切回私仓为主；切回并验收后，再删除公共仓（需单独确认）。
+
+### 25.4 下一步优化规划（摘要）
+
+详见 PROGRESS.md 进度一览表“大框架下一步优化规划”段：阶段0 通知连续性与私仓切换预案；阶段1 u14/u13 数据质量跟进；阶段2 E-164 防复发与接口入口单一清单；阶段3 U15/U29 PIT 边界与 U26 多 AI 安全边界。
+
+### 25.5 边界
+
+- 未改策略评分/阈值、生产 cron、Runner 权限、U08 私有数据；凭证未入仓。

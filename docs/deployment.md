@@ -20,6 +20,7 @@ v2 仓库只有代码与文档，**没有任何部署调度层**（无 `.github/
 | 交易日 10:15 | daily | u03、u04、u05、u07、u10 |
 | 交易日 14:35 | close | u14、u21 尾盘 |
 | 交易日每小时 :07 | watchdog | 按当日回执补跑缺失组（E-24 兜底；无缺失则秒退） |
+| 交易日 8:20/8:50/9:20…15:20（每30分钟） | 外部兜底（小艺Work cron） | dispatch watchdog（独立于 GitHub schedule 通道，E-163） |
 | 交易日 15:10 | afterhours | u14、u22 归档、u23 日复盘、u26 学习、u27 简报 |
 | 周五 15:40 | weekly | u12 风险档案、u24 周评估 |
 | 每月 1 日 15:50 | monthly | u25 月度复盘 |
@@ -101,4 +102,12 @@ GitHub 网页 → Actions → xiaoyi-scheduled-run → Run workflow：
 - **实现**：经 Owner 单独授权，在小艺Work侧建立交易时段定时任务（`20,50 8-15 * * 1-5` Asia/Shanghai），调用 GitHub API `workflow_dispatch`（`scheduled-run.yml`，group=watchdog，mode=normal），独立于 GitHub schedule 通道兜底补跑。
 - **凭证**：GitHub PAT 仅存于小艺Work本地受保护文件，不写入仓库、日志或提交。
 - **边界**：watchdog 自身幂等（按当日回执补跑，无缺失则秒退）；外部触发器不改生产 cron、Secret、Runner 权限、策略阈值或 U08。真实通知发送另需渠道 Secret。
-- **验证**：手动执行 dispatch 返回 HTTP 204；自然时点回执待观察。
+- **验证**：手动执行 dispatch 返回 HTTP 204；自然时点 10:50 触发成功（Run `52212376878` SUCCESS）。
+
+## 十三、U27 通知入口（2026-12-28 已开启）
+
+- **开关**：仓库 vars `U27_NOTIFICATIONS_ENABLED=true`、`U27_NOTIFICATIONS_APPROVED=true`；scheduled-run.yml 的“分组运行单元”与“处理U27通知outbox”两个步骤均传入（E-164 修复）。
+- **渠道**：QQ SMTP → PushPlus → WeChat Official，任一 accepted 即停止。secrets：`SMTPHOST/SMTPPORT/SMTPUSER/SMTPPASS/MAILTO/PUSHPLUSTOKEN`。
+- **入口**：`ci/process_notifications.py --confirm-external-delivery`（workflow 内自动执行，仅市场通知窗口内发送）。
+- **验证**：Run `52213343253` → outbox queued → processed=1 / accepted=1 / channel=qq_email；outbox 回执 `final_status=accepted`。
+- **边界**：凭证不入仓；未改阈值/U08；渠道优先级变更待 Owner 决定。
