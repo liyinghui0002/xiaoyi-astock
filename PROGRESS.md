@@ -1,3 +1,11 @@
+## 2026-12-29｜小艺鸭子加入多AI参与系统 + P0 调度方案评估 + runtime-data 重置发现（as_of 2026-12-29T00:20:00Z；source_main_sha: 477f6cde）
+
+- **小艺鸭子（xiaoyi_duck）加入多 AI 参与系统**（Owner 指定）：云仓 `shared_pool/README.md` 成员表已登记（云仓 main `becdef8d`）；小艺仓 `docs/multi_ai_shared_pool_cloud.md` 成员表同步；首批推荐待下一步。
+- **P0 调度方案评估**：方向正确（方案 A target_day 治本、C 推荐路径）；修正三点——①target_day 需覆盖 schedule 延迟直接触发路径（无 target_day 时按 CST 时刻推断上一交易日）；②方案 B 的 14:50 提前触发有数据时效缺陷（15:00 才收盘）；③验收"12-28 无 missing"不可达（见下条）。
+- **runtime-data 被重置为单提交**（77dbb664）：12-28 上午 catchup 回执丢失 → P0 文档 12-28 missing=premarket 系审计假阴性（09:59 watchdog catchup 当日真实跑过）；auction/close/afterhours 为真实 missing。教训：回执历史勿依赖单分支、snapshot 写入禁 force。
+- **08:20 外部兜底 tick 待验**（cron job 存活，昨天 15:50 最后 tick 正常）。
+
+---
 ## 2026-12-29｜07:39–08:00 第四十三段：小艺1 12-28 全量推荐写入共享池（66 条）+ P0 调度方案（待 Owner 决策）（as_of 2026-12-29T00:00:00Z；source_main_sha: d57ddaa2）
 
 - **第 4 项（多AI）**：用修复后的 `ci/multi_ai_xiaoyi1_emit.py --source outputs`（fresh_days=3、risk_note/reason 分离）读 12-28 的 13 个策略/研究单元公开输出 → 77 条（51 只标的）；写入共享池新增 66 条（11 条为首批同键去重），云仓 `shared_pool/recommendations.jsonl` 共 77 条；`xiaoyi1_2026-12-28.md` 追加第二批分布与明细。

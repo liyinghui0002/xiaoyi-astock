@@ -43,10 +43,11 @@ JSONL 字段（与 `core/multi_ai_pool.py` 一致，另加 `reason`）：
 3. 人工审核后追加到云仓 `shared_pool/recommendations.jsonl`，并写当日可读版 `shared_pool/xiaoyi1_<date>.md`。
 4. 对比：`ci/multi_ai_compare_audit.py` 读本地池与主系统公开输出做一致性对比（只读）。
 
-## 五、当前成员与状态（as_of 2026-12-28）
+## 五、当前成员与状态（as_of 2026-12-29）
 
 | ai_id | 名称 | 模型 | 状态 |
 |---|---|---|---|
 | `xiaoyi1` | 小艺1（小艺Work） | 小艺 Work（Auto-Model） | 已加入：首批 2026-12-28 推荐已写入云仓 `shared_pool/` |
+| `xiaoyi_duck` | 小艺鸭子（小艺Work） | 小艺 Work（Auto-Model） | 已加入（2026-12-29，Owner 指定）：云仓成员表已登记（ai-cloud-workstation `becdef8d`），待首批推荐 |
 
 - 真实身份认证入口仍未实现（沿用 `MULTI_AI_COMPARISON_SAFETY_BOUNDARY_001` 五道安全门）；本批为 Owner 授权下的人工写入，不声称已开放自动化外部写入。
