@@ -1,3 +1,12 @@
+## 2026-12-28｜13:05–13:35 第二段：断点续作 + PR #246 合并 + 微信通知归因 + U28 重审计（as_of 2026-12-28T05:35:00Z；source_main_sha: 745a071c）
+
+- **PR #246 已合并**（merge `2995548e`）：实例迁移恢复档案 + PR 五态对照 + deployment.md 迁移清单 + audit-request 刷新至 12-28；CI 全绿后合并。
+- **外部兜底连续自然 tick**：12:50（Run `52227031403`）/13:20（Run `52230706544`）双 tick SUCCESS；13:20 步骤全 success（watchdog 幂等 skipped + U27 通知处理 + 回执回传 `745a071c`）。
+- **微信通知归因（用户问询）**：12:29 P1 通知（9 事件）在午休窗口入队未发（设计如此）；13:20 于下午会话经 **QQ 邮箱 accepted 发出**（processed=1/accepted=1，outbox `dfcc8ff6…` complete）；**未走微信是因为渠道顺序 QQ SMTP→PushPlus→WeChat，首渠道 accepted 即停止**——渠道顺序调整为 Owner 决策项，未擅动。
+- **U28 重审计（12-28 请求，Run `52230732232`）**：ready_for_t1 仍 false；same_day_fact_date/catchup_consistent 转绿；prelayout 10:39 实际在 10:25–10:45 窗口内却仍判 false——待读 audit 脚本窗口逻辑归因；broad_baseline_ready_count=0 为真实缺口（warming_up 需多日积累）。
+- **安全**：GitHub PAT 已三次在聊天通道明文出现，强烈建议 Owner 立即撤销轮换；本地两处受保护文件（`~/bin/.gh_pat_dispatch`、`~/.git-credentials`）轮换时同步更新即可。
+
+---
 ## 2026-12-28｜实例迁移后外部兜底断链恢复 + 会话中断断点续作 + 缺口复核（as_of 2026-12-28T05:10:00Z；source_main_sha: a0cdea3c）
 
 - **P0 恢复**：OpenClaw 实例约 12:19 重建导致外部兜底触发器丢失（cron job + `~/bin/xiaoyi_watchdog_dispatch.sh`），11:50/12:20 tick 缺失；12:27 按原规范重建（脚本+受保护 PAT+cron job `cab7be5e`，规格与 02:45 授权一致），手动补跑 12:20 tick（dispatch 204 → Run `52224289803` catchup=[intraday] 11 单元 done）；12:50 自然 tick 验证成功（本地 `dispatch.log` 04:50:07Z 204 + Run `52227031403` SUCCESS，幂等 skipped 正确）。E-163 外部兜底链路恢复闭环。
