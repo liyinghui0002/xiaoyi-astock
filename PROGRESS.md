@@ -1,3 +1,12 @@
+## 2026-12-28｜19:35–19:55 第十六段：阶段3 第10条实施——U15/U29 PIT 与数据资格边界权威文档 + 静态守卫（as_of 2026-12-28T11:55:00Z；source_main_sha: ced7a10a）
+
+- **第十五段回执**：PR #263 已合并（merge `ced7a10a`）；源分支已删；远程分支 22 = main + runtime-data + 20 open PR。
+- **阶段3 第10条（实施）**：新建 `docs/pit_data_qualification.md`（规则ID `PIT_DATA_QUALIFICATION_BOUNDARY_001`）——三时间概念（source_available_at/collected_at/消费回执）、通用红线、U15 边界（源白名单/字段最小化/as_of 截断/future与unknown时间条目隔离/naive 拒绝/逐源状态）、U29 边界（research_only_not_pit_complete/事件时间证据 UNKNOWN/三轴分离/只读共享池不读私有库）、数据资格词表、守卫清单；配套 `tests/test_pit_data_qualification.py`（8 tests 静态守卫，防未来回归悄悄放宽）。全量 **716 tests OK**。
+- **调研结论（先验代码再写文档）**：U15 PIT 守卫已完整（`core/sources.py::global_news`：as_of cutoff、future_item_count/unknown_time_item_count 隔离、`_news_datetime` 默认拒 naive、date-only=上海当日 EOD）；U29 数据集 `data/research/u29_st_lifecycle_events.json` 保持 `research_only_not_pit_complete`、事件 first_public_at/collected_at/system_discovered_at/system_consumed_at 均为 UNKNOWN。**未发现需改代码的缺口**——本条为边界文档化+静态固化，未改行为。
+- **边界**：纯文档+静态守卫测试；未改行为/阈值/cron/Secret/通知/U08。
+
+---
+
 ## 2026-12-28｜19:25–19:35 第十五段：P5 前三项完成回执 + 下一步构思（阶段3 候选拆解）（as_of 2026-12-28T11:35:00Z；source_main_sha: 4cdd1afd）
 
 - **第十四段回执**：PR #262 已合并（merge `4cdd1afd`）；源分支已删；远程分支 22 = main + runtime-data + 20 open PR。
