@@ -1809,3 +1809,20 @@ U27 通知已开启（`docs/deployment.md` 第十三节），但缺一个"回执
 ### 35.3 边界
 
 - 只追加结构化推荐，不含自由文本；U08 排除；与 snapshot 白名单中转 / compare 只读审计一致。
+
+## 三十六、2026-12-29｜小艺1 从公开输出自动生成推荐（带公开理由）（阶段5 第7项）
+
+### 36.1 目的
+
+共识源（U26 cases ≥2 单元）在真实数据上常为 0（如 12-28 仅 u29/u28 无重叠）；小艺1 需要稳定产出，才能让共享池对比持续有数据。
+
+### 36.2 实现
+
+- `ci/multi_ai_xiaoyi1_emit.py` 新增 `--source outputs`：读 13 个策略/研究单元最新公开输出（`pool.read_output_history(unit, limit=1)`），抽 `recommend`/`candidate` 强箱 → 追加小艺1 推荐（`rule_version=xiaoyi1-outputs-v1`），`extra.reason` = 单元公开风险文本拼接 ≤200 字。
+- 排除 u08（持仓）、u27（展示）、u29（风险观察）；watch/pending 不产出；仍默认 dry-run、`--apply` 才写；幂等去重、白名单字段、拒绝嵌套/自由文本超长。
+- 测试：`tests/test_multi_ai_xiaoyi1_emit.py` 扩到 7 tests；全量 822 tests OK。
+- 实测（12-28 的 u03/u06/u09 最新公开输出）：37 条（u03 12、u06 15、u09 10），理由取自单元公开 risks。
+
+### 36.3 边界
+
+- 只追加结构化推荐（+ 单元公开理由短文本 ≤200 字）；不推通知、不覆盖单元输出、不构成买卖建议；runtime-data 中转仍只保留白名单字段（不含 reason），reason 仅走云仓导出。

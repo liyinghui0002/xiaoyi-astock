@@ -127,7 +127,7 @@ GitHub 网页 → Actions → xiaoyi-scheduled-run → Run workflow：
 | 通知入口 | U27 outbox → `ci/process_notifications.py --confirm-external-delivery` | vars 双开关 + 6 项 secrets；市场窗口内发送（第十三节） |
 | 状态中转 | `runtime-data` 分支（`ci/snapshot.py restore/save`） | 每轮 restore→run→save（第三节） |
 | 审计入口（只读） | `ci/schedule_coverage_audit.py`、`ci/validate_error_fingerprint_map.py`、`ci/external_watchdog_health.py`、`ci/unit_fact_dependency_audit.py`、`ci/unit_consensus_audit.py`、`ci/multi_ai_compare_audit.py`、`ci/branch_parity_audit.py`、`ci/unit_health_dashboard.py`、`ci/multi_ai_pool_export.py`、`ci/notification_outbox_audit.py`、`ci/schedule_gap_now.py`、freshness workflow | 调度覆盖 / 错误指纹 / 兑底健康度 / 单元-事实依赖矩阵（含 optional_facts）/ 跨单元共识度 / 多 AI 推荐对比 / 分支-主干一致性 / 单元产出健康度看板（状态分布+事实新鲜度+声明漂移）/ 多 AI 共享池云仓只读导出 / U27 通知 outbox 回执概览 / 调度“应跑未跑”实时只读观察（只读观察）；只读观测非门禁 |
-| 多AI推荐生成（默认 dry-run） | `ci/multi_ai_xiaoyi1_emit.py [--apply]` | 小艺1 跨单元共识推荐 → 共享池（阶段5 第6项，默认不写盘） |
+| 多AI推荐生成（默认 dry-run） | `ci/multi_ai_xiaoyi1_emit.py [--source consensus|outputs] [--apply]` | 小艺1 共识/公开输出推荐 → 共享池（阶段5 第6-7项，默认不写盘） |
 | 命令行 | `python3 -m cli list/run/report/selfcheck/recover/replay` | 单单元运行/自检/回放 |
 | 共享单一源（core/ci） | `core/horizons.py`（评估窗口 HORIZONS）、`core/eval_thresholds.py`（评估胜/负阈值）、`core/market_evidence.py`（共享市场证据判定）、`core/risk_annotation.py`（U29 风险线索只读标注）、`ci/receipt_fields.py`（回执白名单） | 多处调用的口径/白名单只在此定义，调用方 import，不复制常量（U29 coverage 字段白名单在 `core/pool.py` `_PUBLIC_NESTED_FIELDS` 与 `ci/snapshot.py` `_safe_ci_coverage` 两处同步登记，守卫 `tests/test_u29_coverage_visibility.py`） |
 | 事实依赖语义 | `core/unit.py` 的 `uses_facts`（硬依赖，selfcheck 缺则失败）与 `optional_facts`（可选依赖，selfcheck 只记录不失败） | 单元读取共享事实时必须归入其一；`ci/unit_fact_dependency_audit.py` 校验声明与读取无漂移 |

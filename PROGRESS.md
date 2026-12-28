@@ -1,3 +1,13 @@
+## 2026-12-29｜05:18–05:40 第三十八段：阶段5 第7项——小艺1 公开输出自动生成推荐（带公开理由）（as_of 2026-12-28T21:40:00Z；source_main_sha: 93efc1f9）
+
+- **第三十七段回执**：PR #284 已合并（merge `93efc1f9`）；源分支已删；CI 双绿；main 已同步；云仓 SUCCESS_CASES + self_learning 已同步。
+- **阶段5 第7项（实施）**：`ci/multi_ai_xiaoyi1_emit.py` 新增 `--source outputs`——读 13 个策略/研究单元最新公开输出，抽 recommend/candidate 强箱生成小艺1 推荐（rule_version=xiaoyi1-outputs-v1，extra.reason 取单元公开 risks ≤200 字）；排除 u08/u27/u29；默认 dry-run。
+- **测试**：`tests/test_multi_ai_xiaoyi1_emit.py` 7 tests；全量 **822 tests OK**；deployment 第十四节入口表、blueprint 第三十六节同步。
+- **实测**：12-28 的 u03/u06/u09 公开输出 → 37 条（u03 12 / u06 15 / u09 10）。
+- **边界**：结构化推荐 + 公开理由短文本；runtime-data 中转仍不含 reason（reason 仅云仓导出）；不推通知、不改单元/阈值/调度。
+
+---
+
 ## 2026-12-29｜05:10–05:30 第三十七段：阶段5 第6项——小艺1 共识推荐自动生成 + 共识审计字段兼容修复（as_of 2026-12-28T21:30:00Z；source_main_sha: 10fdc4ea）
 
 - **第三十六段回执**：PR #283 已合并（merge `10fdc4ea`）；源分支已删；CI 双绿；main 已同步；云仓 SUCCESS_CASES + self_learning 已同步（含 stale base 处理）。
