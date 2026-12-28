@@ -1591,6 +1591,19 @@ U29不能获取或假定掌握监管部门的非公开调查材料。历史回�
 
 ---
 
+## 二十七、2026-12-28｜多 AI 共享池（安全边界内最小实现，本节为当前状态入口）
+
+> 契约：`docs/multi_ai_pool_contract.md`（规则ID `MULTI_AI_POOL_CONTRACT_001`）；代码：`core/multi_ai_pool.py`。
+
+- **目标**：多个 AI（各自模型）按同一框架跑单元推演，结果写回同一池子 → 多模型结果对比与自我升级参考。
+- **存储**：`data/multi_ai_pool/recommendations.jsonl`（append-only，幂等去重 ai_id+unit_id+data_date+symbol+box）。
+- **只读**：`read_public_digest()`（U10/U12/U13/U15 公开摘要白名单字段）、`read_u29_observations()`（U29 风险观察摘要）。
+- **只写**：`append_recommendation()`，扁平白名单字段；拒绝 U08/嵌套/自由文本/凭证字段；不写 shared_pool/facts、不写私有库。
+- **不推微信**：不 import notifications、不写 U27 outbox（测试断言）。
+- **不产生买卖建议、不下单、不投票、不覆盖主单元输出、不自动改策略**。
+- **现状**：模块+契约+测试已实现；尚未接入外部 AI 写入入口（无真实 AI 调用/无外部认证）；启用需五道安全门 + Owner 批准（见 `docs/multi_ai_comparison_safety_boundary.md`）。
+- **历史渊源**：PR #54/#29/#57 为 open draft（raw_opinion/自由文本/身份认证不满足安全边界）；本实现是无自由文本的最小版。
+
 ## 二十六、2026-12-28｜单元-模型适配分配表（因材施教，基于私仓实测排名）
 
 > 权威表：`docs/model_assignment.md`（规则ID `UNIT_MODEL_ASSIGNMENT_001`）；本节只做要点登记。
