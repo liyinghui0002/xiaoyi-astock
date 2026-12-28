@@ -1,4 +1,16 @@
-## 2026-12-28｜实时主线与研究系统状态（as_of 2026-12-28T00:07:00Z；source_main_sha: 52ae5d00c6a8e6cfe5bd1a633954330ee98dc716；后续行动必须重新读取远端）
+## 2026-12-28｜实时主线与研究系统状态（as_of 2026-12-28T00:20:10Z；source_main_sha: 37b1e37e3ce923c9e43a1cdb21beef26f8497c3f；后续行动必须重新读取远端）
+
+- **xiaoyi-astock main**：`37b1e37e3ce923c9e43a1cdb21beef26f8497c3f`；PR #227 exact-checker-pinning已合并。
+- **PR #227**：merge commit `37b1e37e3ce923c9e43a1cdb21beef26f8497c3f`；合并前head `a44d7e5d3b7bfaa25f3a24177eb3c4f63f2a7bd0`，7 ahead / 0 behind；Freshness Run `52193016367` / Job `161396937708` SUCCESS；全量测试Run `52189774647` / Job `161386494272` SUCCESS，621 tests / OK。合并后main push库存审计Run `52194078065` / Job `161400343742` SUCCESS，检查21个开放PR、21个陈旧。分支ref protected=false、无开放PR head/base依赖，已补入branch-quarantine manifest第8条，仅eligible、未隔离。
+- **PR #235**：文档权威/旧分支治理候选仍Open；旧head `4b50a2d9d4abc9a892103afdf9165788a2f2782e`相对旧main 42 ahead / 0 behind，PR #227合并后必须以最新head/base重新compare。历史候选CI Run `52192848948` / Job `161396415238` 642 tests / OK、fingerprint `52192848881`、freshness `52192848929`均为旧HEAD证据。当前正在收紧为只读审计：复用现有Freshness成功push/schedule运行后的workflow_run事件，不新增cron、不含contents:write/apply job；新HEAD CI待跑。
+- **旧分支审计**：原7条候选（#32/#226/#229/#231/#232/#233/#234）逐项证据保留；PR #227作为第8条补入manifest。其他含独有研究/代码的#24/#25/#29/#38/#39/#54/#57/#111/#145/#146保留，不因behind多而隔离。
+- **Freshness小时自然触发**：截至`2026-12-28T00:20:10Z`，GitHub API尚未返回`.github/workflows/pr-branch-freshness.yml`的`event=schedule`运行；00:17Z预期tick尚无自然回执，状态`WAITING_FOR_SCHEDULE_RECEIPT`。同一workflow在PR事件和main push均能实际运行；main push Run `52194078065`成功不替代schedule验收。
+- **PR库存审计**：Run `52194078065`成功检查21个开放PR，21个报告为陈旧；只读，不阻断main。具体PR必须重新compare，不能用该计数代替逐项审查。
+- **中央治理PR #184**：仍Open，head `dc8716e0d319e19f4954b94acd076d1e69fd9a1f`；中央main `7b46d9664ee93fe9b5f2b44a95183ce6aebee7bd`。三项中央Actions最新尝试仍PRE_RUNNER失败（steps/logs为空），不归因源代码测试。中央任务索引PR #185已合并，index库存仍是手工快照、`inventory_complete=false`，不宣称跨队列完整。
+- **安全边界**：本轮未删除、移动或强推任何分支ref；未改现有生产cron、Secrets、通知开关、Runner权限、交易策略或U08私有数据。PR #235审计候选不含写权限；实际隔离/删除另需明确授权。
+
+---
+## HISTORICAL_ONLY｜旧主线快照（as_of 2026-12-28T00:07:00Z；source_main_sha: 52ae5d00c6a8e6cfe5bd1a633954330ee98dc716）
 
 - **xiaoyi-astock main**：本轮审计基线 52ae5d00c6a8e6cfe5bd1a633954330ee98dc716（PR #234合并提交）；本治理候选已非force合并此main。
 - **旧分支逐项审计（as_of 2026-12-28T00:07:00Z）**：当前264个分支ref、21个开放PR。首批7条已逐项核对：#32、#226、#229已关闭未合并且独有内容已迁入main；#231、#232、#233、#234已合并且分支HEAD均在main历史中。七条分支当前ref SHA与PR head一致、protected=false、无开放PR head/base依赖；均只登记为隔离候选，原始分支尚未移除。
