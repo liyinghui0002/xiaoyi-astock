@@ -4,39 +4,79 @@
 
 ## 当日有效来源
 
+## 盘前观察清单
+- 来源单元：u16_prewarm｜published_at=2026-12-28 10:02:46｜data_date=2026-12-28｜fact_date=2026-12-28｜run_id=u16_prewarm-20261228100246-c3712d｜stale_input=false
+- 规则版本：v2.1.0
+- 盘前观察候选：20 条；继承全球快讯 24 条
+  - [Federal Reserve Board announces that its additional capital requirement for the largest and most complex banks](<https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261221a.htm>)｜Federal Reserve｜源发布时间：Mon, 21 Dec 2026 21:00:00 GMT
+  - [Federal Reserve Board invites comment on proposal to update more than 20 fixed\-dollar thresholds across its ba](<https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261217a.htm>)｜Federal Reserve｜源发布时间：Thu, 17 Dec 2026 20:30:00 GMT
+  - [Federal Reserve Board issues enforcement action with former employee of Heritage State Bank](<https://www.federalreserve.gov/newsevents/pressreleases/enforcement20261217a.htm>)｜Federal Reserve｜源发布时间：Thu, 17 Dec 2026 16:00:00 GMT
+  - [Federal Reserve Board announces termination of enforcement action with Peoples\-Marion Bancorp, Inc\. and The Pe](<https://www.federalreserve.gov/newsevents/pressreleases/enforcement20261217b.htm>)｜Federal Reserve｜源发布时间：Thu, 17 Dec 2026 16:00:00 GMT
+  - [Federal Reserve Board issues enforcement actions with former employee of BancFirst, former employee of Bank of](<https://www.federalreserve.gov/newsevents/pressreleases/enforcement20261211a.htm>)｜Federal Reserve｜源发布时间：Fri, 11 Dec 2026 16:00:00 GMT
+
 ## 题材热度
-- 来源单元：u11_theme_sentiment｜published_at=2026-12-28 10:02:19｜data_date=2026-12-28｜fact_date=2026-12-28｜run_id=u11_theme_sentiment-20261228100219-e3107c｜stale_input=false
+- 来源单元：u11_theme_sentiment｜published_at=2026-12-28 10:50:46｜data_date=2026-12-28｜fact_date=2026-12-28｜run_id=u11_theme_sentiment-20261228105046-4ed3cc｜stale_input=false
 - 规则版本：v2.0.0
-- 热点题材：天津自贸(38.8)
+- 热点题材：天津自贸(39.8)
+
+## 市场生态
+- 来源单元：u05_ecosystem｜published_at=2026-12-28 10:39:14｜data_date=2026-12-28｜fact_date=2026-12-28｜run_id=u05_ecosystem-20261228103914-7d7c3d｜stale_input=false
+- 规则版本：v2.0.0
+- 摘要字段：market_stage、emotion_phase、breadth
 
 ## 主线龙头
-- 来源单元：u01_leader｜published_at=2026-12-28 10:01:55｜data_date=2026-12-28｜fact_date=2026-12-28｜run_id=u01_leader-20261228100136-e704b1｜stale_input=false
+- 来源单元：u01_leader｜published_at=2026-12-28 10:50:27｜data_date=2026-12-28｜fact_date=2026-12-28｜run_id=u01_leader-20261228105013-4d03b8｜stale_input=false
 - 规则版本：v2.0.0
-- 推荐 0 只 / 候选 2 只
-- 主线：天津自贸、信息安全、生物燃料、物资外贸
+- 推荐 0 只 / 候选 1 只
+- 主线：天津自贸、宽带提速、次新股、飞机制造
 
 ## 补涨替补
-- 来源单元：u02_second_leader｜published_at=2026-12-28 10:02:09｜data_date=2026-12-28｜fact_date=2026-12-28｜run_id=u02_second_leader-20261228100155-4361e1｜stale_input=false
+- 来源单元：u02_second_leader｜published_at=2026-12-28 10:50:38｜data_date=2026-12-28｜fact_date=2026-12-28｜run_id=u02_second_leader-20261228105027-dbda9d｜stale_input=false
 - 规则版本：v2.0.0
-- 推荐 1 只 / 候选 1 只
-  - 启明星辰(sz002439)｜70.7分｜
-- 主线：天津自贸、信息安全、生物燃料
+- 推荐 0 只 / 候选 5 只
+- 主线：天津自贸、宽带提速、次新股
+
+## 老龙头复活
+- 来源单元：u03_old_leader｜published_at=2026-12-28 10:38:52｜data_date=2026-12-28｜fact_date=2026-12-28｜run_id=u03_old_leader-20261228103816-78b725｜stale_input=false
+- 规则版本：v2.0.0
+- 推荐 4 只 / 候选 8 只
+  - 龙蟠科技(sh603906)｜86.3分｜近120日最大涨幅158%，当前距高点-34.61%，站上20日线，量比5/20=1.55
+  - 国光电器(sz002045)｜79.8分｜近120日最大涨幅104%，当前距高点-22.78%，站上20日线，量比5/20=2.42
+  - 蔚蓝锂芯(sz002245)｜79.5分｜近120日最大涨幅143%，当前距高点-37.71%，站上20日线，量比5/20=1.53
+  - 盛和资源(sh600392)｜78.8分｜近120日最大涨幅128%，当前距高点-25.97%，站上20日线，量比5/20=1.11
+
+## 潜伏机会
+- 来源单元：u04_ambush｜published_at=2026-12-28 10:39:14｜data_date=2026-12-28｜fact_date=2026-12-28｜run_id=u04_ambush-20261228103852-d7f1c7｜stale_input=false
+- 规则版本：v2.0.0
+- 推荐 0 只 / 候选 1 只
 
 ## 妖股雷达
-- 来源单元：u06_demon_radar｜published_at=2026-12-28 10:02:09｜data_date=2026-12-28｜fact_date=2026-12-28｜run_id=u06_demon_radar-20261228100209-46fec0｜stale_input=false
+- 来源单元：u06_demon_radar｜published_at=2026-12-28 10:50:39｜data_date=2026-12-28｜fact_date=2026-12-28｜run_id=u06_demon_radar-20261228105038-4d63bf｜stale_input=false
 - 规则版本：v2.0.0
-- 推荐 1 只 / 候选 2 只
-  - 国光电器(sz002045)｜71.6分｜涨10.034%，换手28.09865%，振幅5.2%，流通市值72.1亿；高波动情绪特征
+- 推荐 3 只 / 候选 10 只
+  - C羲禾(sh688815)｜81.4分｜涨11.529%，换手34.08619%，振幅12.9%，流通市值75.1亿；高波动情绪特征
+  - 众捷股份(sz301560)｜73.9分｜涨19.984%，换手13.10774%，振幅16.6%，流通市值18.0亿；高波动情绪特征
+  - 国光电器(sz002045)｜71.7分｜涨10.034%，换手28.73715%，振幅5.2%，流通市值72.1亿；高波动情绪特征
+
+## 遗漏扫描
+- 来源单元：u07_omission_scan｜published_at=2026-12-28 10:39:25｜data_date=2026-12-28｜fact_date=2026-12-28｜run_id=u07_omission_scan-20261228103914-4fb9ca｜stale_input=false
+- 规则版本：v2.0.0
+- 摘要字段：recommend、candidate、watch
 
 ## 非持仓做T
-- 来源单元：u09_candidate_t｜published_at=2026-12-28 10:02:19｜data_date=2026-12-28｜fact_date=2026-12-28｜run_id=u09_candidate_t-20261228100209-69f2f9｜stale_input=false
+- 来源单元：u09_candidate_t｜published_at=2026-12-28 10:50:46｜data_date=2026-12-28｜fact_date=2026-12-28｜run_id=u09_candidate_t-20261228105039-6bcee3｜stale_input=false
 - 规则版本：v2.0.0
 - 摘要字段：recommend、candidate
 
 ## 二次复核
-- 来源单元：u19_double_check｜published_at=2026-12-28 10:02:40｜data_date=2026-12-28｜fact_date=2026-12-28｜run_id=u19_double_check-20261228100231-40d986｜stale_input=false
+- 来源单元：u19_double_check｜published_at=2026-12-28 10:51:03｜data_date=2026-12-28｜fact_date=2026-12-28｜run_id=u19_double_check-20261228105055-cfd4e5｜stale_input=false
 - 规则版本：v2.0.0
-- 复核确认 6 条 / 存疑 2 条
+- 复核确认 10 条 / 存疑 0 条
+
+## 公告情报
+- 来源单元：u10_announcement｜published_at=2026-12-28 10:39:38｜data_date=2026-12-28｜fact_date=2026-12-28｜run_id=u10_announcement-20261228103925-3aeb0a｜stale_input=false
+- 规则版本：v2.0.0
+- 摘要字段：symbols
 
 ## 陈旧/未知来源（仅供参考，不作为当日有效推荐）
 
@@ -64,39 +104,10 @@
     - [Federal Reserve Board invites comment on proposal to update more than 20 fixed\-dollar thresholds acr](<https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261217a.htm>)｜Federal Reserve｜源发布时间：Thu, 17 Dec 2026 20:30:00 GMT
     - [Federal Reserve Board issues enforcement action with former employee of Heritage State Bank](<https://www.federalreserve.gov/newsevents/pressreleases/enforcement20261217a.htm>)｜Federal Reserve｜源发布时间：Thu, 17 Dec 2026 16:00:00 GMT
 
-## 盘前观察清单
-- 来源单元：u16_prewarm｜published_at=2026-12-25 14:54:41｜data_date=2026-12-25｜fact_date=2026-12-24｜run_id=u16_prewarm-20261225145441-557610｜stale_input=true
-- 规则版本：v2.0.0
-- 盘前观察候选：20 条；继承全球快讯 0 条
-
-## 市场生态
-- 来源单元：u05_ecosystem｜published_at=2026-12-25 17:04:47｜data_date=2026-12-25｜fact_date=2026-12-25｜run_id=u05_ecosystem-20261225170447-e53c1c｜stale_input=true
-- 规则版本：v2.0.0
-- 摘要字段：market_stage、emotion_phase、breadth
-
 ## 资金动向
-- 来源单元：u13_fund_flow｜published_at=2026-12-28 10:01:34｜data_date=2026-12-28｜fact_date=UNKNOWN｜run_id=u13_fund_flow-20261228100115-653ec0｜stale_input=unknown
+- 来源单元：u13_fund_flow｜published_at=2026-12-28 10:50:13｜data_date=2026-12-28｜fact_date=UNKNOWN｜run_id=u13_fund_flow-20261228104957-dcdbe2｜stale_input=unknown
 - 规则版本：v2.2.0
 - 摘要字段：target_date、run_mode、active
-
-## 老龙头复活
-- 来源单元：u03_old_leader｜published_at=2026-12-25 17:04:37｜data_date=2026-12-25｜fact_date=2026-12-25｜run_id=u03_old_leader-20261225170059-ec1f5f｜stale_input=true
-- 规则版本：v2.0.0
-- 推荐 4 只 / 候选 8 只
-  - 联域股份(sz001326)｜89.0分｜
-  - 龙蟠科技(sh603906)｜86.3分｜
-  - 康强电子(sz002119)｜82.8分｜
-  - 华宏科技(sz002645)｜80.0分｜
-
-## 潜伏机会
-- 来源单元：u04_ambush｜published_at=2026-12-25 17:04:46｜data_date=2026-12-25｜fact_date=2026-12-25｜run_id=u04_ambush-20261225170437-70b5fb｜stale_input=true
-- 规则版本：v2.0.0
-- 推荐 0 只 / 候选 0 只
-
-## 遗漏扫描
-- 来源单元：u07_omission_scan｜published_at=2026-12-25 17:04:55｜data_date=2026-12-25｜fact_date=2026-12-25｜run_id=u07_omission_scan-20261225170447-ce38e9｜stale_input=true
-- 规则版本：v2.0.0
-- 摘要字段：recommend、candidate
 
 ## 风险提示
 - 来源单元：u12_risk_profile｜published_at=2026-12-25 23:10:34｜data_date=2026-12-25｜fact_date=2026-12-25｜run_id=u12_risk_profile-20261225231034-2fed6f｜stale_input=true
@@ -107,11 +118,6 @@
   - *ST实达：ST/风险警示、PE异常(-22.272)、PB偏高(16.266)
   - ST高发：ST/风险警示、流通市值<15亿（小市值/流动性风险）、PE异常(-7.708)
   - ST国晟：ST/风险警示、流通市值<15亿（小市值/流动性风险）、PE异常(-1.908)
-
-## 公告情报
-- 来源单元：u10_announcement｜published_at=2026-12-25 17:05:05｜data_date=2026-12-25｜fact_date=2026-12-25｜run_id=u10_announcement-20261225170455-e01ded｜stale_input=true
-- 规则版本：v2.0.0
-- 摘要字段：symbols
 
 ## 每日复盘
 - 来源单元：u23_daily_review｜published_at=2026-12-25 22:45:31｜data_date=2026-12-25｜fact_date=UNKNOWN｜run_id=u23_daily_review-20261225224531-1490f4｜stale_input=true
