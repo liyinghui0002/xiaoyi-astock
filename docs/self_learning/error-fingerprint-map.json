@@ -2,8 +2,8 @@
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
   "source_ref": "refs/heads/governance/branch-quarantine-and-document-authority-20261228",
-  "source_head_sha": "1dc4f39ccd4b8a02e6831c2c2af90c6d66df5592",
-  "errors_blob_sha": "7da742b7435059d5c2237c950883c63f48738a32",
+  "source_head_sha": "1d5b9dcfc6476afd18375927d903e6833b2e49fd",
+  "errors_blob_sha": "7704f2a4805edd11df63da568c3ea921907a0904",
   "inventory": {
     "heading_blocks": 73,
     "unique_error_ids": 55,
@@ -779,12 +779,12 @@
         "stale_evidence_sha_mismatch"
       ],
       "root_cause_status": "confirmed",
-      "regression_test": "tests/test_branch_quarantine.py::BranchQuarantineTests.test_incomplete_supersession_proof_is_held; tests/test_branch_quarantine.py::BranchQuarantineTests.test_open_pr_head_dependency_prevents_quarantine; tests/test_branch_quarantine.py::BranchQuarantineTests.test_no_permanent_delete_before_50_days; tests/test_branch_quarantine.py::BranchQuarantineTests.test_new_workflow_run_after_quarantine_blocks_deletion",
-      "regression_test_status": "candidate_pending_exact_head_ci",
+      "regression_test": "tests/test_branch_quarantine.py::BranchQuarantineTests.test_read_only_audit_does_not_create_or_remove_source_refs; tests/test_branch_quarantine.py::BranchQuarantineTests.test_read_only_audit_does_not_delete_expired_archive_ref; tests/test_branch_quarantine.py::BranchQuarantineTests.test_apply_workflow_requires_explicit_manual_confirmation; tests/test_branch_quarantine.py::BranchQuarantineTests.test_incomplete_supersession_proof_is_held; tests/test_branch_quarantine.py::BranchQuarantineTests.test_open_pr_head_dependency_prevents_quarantine",
+      "regression_test_status": "candidate_exact_head_f1ebeb70ee5210975f0e63d89731c4ea0bc0b190_passed_642_tests",
       "recorded_date": "2026-12-28",
       "recurrence_count": 1,
       "observation_count": 1,
-      "classification_note": "Old PR branches and document snapshots remained accessible after mainline replacement; without explicit authority mapping and a per-branch supersession proof, a future continuation could cite stale content as current. Candidate governance adds an authority index, explicit quarantine allowlist, 50-day retention, use/dependency checks, and positive/negative tests. No branch was deleted during this audit."
+      "classification_note": "Old PR branches and document snapshots remained accessible after mainline replacement; without explicit authority mapping and a per-branch supersession proof, a future continuation could cite stale content as current. Candidate governance adds an authority index, explicit quarantine allowlist, 50-day retention, use/dependency checks, and positive/negative tests. No branch was deleted during this audit. Safety follow-up: scheduled audit is read-only with contents:read; source/archive ref deletion requires manual workflow_dispatch boolean confirm_ref_deletions=true plus CLI --confirm-ref-deletions. No branch ref has been changed."
     }
   ],
   "limitations": [
@@ -795,5 +795,5 @@
     "Some source/coverage/PIT entries have root_cause_status=unknown because missing evidence is the issue; do not upgrade by inference.",
     "This registry is a classification map, not an automatic cross-repository importer, runtime gate, or weekly report."
   ],
-  "source_note": "Candidate branch after non-force merge of current main 52ae5d00... and branch governance changes. source_head_sha identifies the merge commit containing the exact ERRORS.md blob; after merge to main, rebind source_ref/source_head_sha to the main commit that contains this blob."
+  "source_note": "Candidate snapshot after PR #235 read-only audit and explicit manual ref-deletion confirmation; source_head_sha identifies the ERRORS.md update commit and errors_blob_sha matches that exact file blob."
 }
