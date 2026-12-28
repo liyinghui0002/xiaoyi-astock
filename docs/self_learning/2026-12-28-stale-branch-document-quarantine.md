@@ -34,7 +34,7 @@
 ## 当前未验证
 
 - PR #238合并后main-push Freshness Run `52197150718`成功触发audit Run `52197195574` / Job `161410319675` SUCCESS，10条候选全部`would_create_archive` / `eligible`，无ref变更。
-- 所有成功PR事件的审计回执待下一次新PR/更新事件验证；PR #239自身的Freshness事件将提供首个候选验证。
+- PR #239前一HEAD Freshness PR事件Run `52197755689`成功触发workflow_run审计Run `52197797880` / Job `161412287454` SUCCESS；10条main manifest候选全部eligible且无ref变更，PR事件触发路径已真实验证。
 - Freshness小时schedule自然回执仍缺失；最近可见schedule事件为market-calendar-watch Run `52172362598`（21:13:23Z），00:17Z Freshness预期tick未见。原因未知，不伪装成通过。
 - 当前没有任何自动或手动ref变更入口；未创建archive、未删除原分支。未来如需启用写操作，必须另行授权、单独审查和精确测试。
 - 50天自然观察期尚未开始。不得提前声称任何候选分支已隔离或删除。
