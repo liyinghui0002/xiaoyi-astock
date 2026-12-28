@@ -4,20 +4,25 @@ on:
   schedule:
     - cron: "17 3 * * *"
   workflow_dispatch:
-
-permissions:
-  contents: write
-  pull-requests: read
-  actions: read
+    inputs:
+      confirm_ref_deletions:
+        description: "Allow deletion of allowlisted source/archive refs after all checks"
+        required: true
+        type: boolean
+        default: false
 
 concurrency:
   group: xiaoyi-branch-quarantine-retention
   cancel-in-progress: false
 
 jobs:
-  quarantine-retention:
+  audit:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
     steps:
       - name: Checkout current main
         uses: actions/checkout@v4
@@ -28,12 +33,37 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Apply explicit quarantine allowlist
+      - name: Audit allowlist without changing refs
         env:
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_API_URL: ${{ github.api_url }}
-        run: python ci/branch_quarantine.py --manifest docs/branch-quarantine-manifest.json --apply
+        run: python ci/branch_quarantine.py --manifest docs/branch-quarantine-manifest.json --audit
+
+  apply:
+    if: github.event_name == 'workflow_dispatch' && inputs.confirm_ref_deletions == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: read
+      actions: read
+    steps:
+      - name: Checkout current main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Apply explicitly confirmed quarantine allowlist
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_API_URL: ${{ github.api_url }}
+        run: python ci/branch_quarantine.py --manifest docs/branch-quarantine-manifest.json --apply --confirm-ref-deletions
       - name: Persist quarantine ledger
         run: |
           if ! git diff --quiet -- docs/branch-quarantine-manifest.json; then

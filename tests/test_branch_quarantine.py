@@ -246,3 +246,39 @@ class BranchQuarantineTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    def test_read_only_audit_does_not_create_or_remove_source_refs(self):
+        api = FakeAPI()
+        item = entry()
+        result = process_entry(item, api, NOW, allow_mutations=False)
+        self.assertEqual(result, "would_create_archive")
+        self.assertIn(BRANCH, api.branches)
+        self.assertFalse(api.refs)
+        self.assertFalse(api.deleted)
+
+    def test_read_only_audit_does_not_delete_expired_archive_ref(self):
+        api = FakeAPI()
+        item = entry("quarantined")
+        item.update({
+            "archive_ref": "archive/quarantine/test",
+            "archived_sha": SHA,
+            "quarantined_at": (NOW - timedelta(days=60)).isoformat(),
+        })
+        api.branches.pop(BRANCH)
+        api.refs[item["archive_ref"]] = SHA
+        result = process_entry(item, api, NOW, allow_mutations=False)
+        self.assertEqual(result, "retention_elapsed_pending_confirmation")
+        self.assertIn(item["archive_ref"], api.refs)
+        self.assertFalse(api.deleted)
+
+    def test_apply_workflow_requires_explicit_manual_confirmation(self):
+        from pathlib import Path
+        workflow = Path(".github/workflows/branch-quarantine-retention.yml").read_text(encoding="utf-8")
+        self.assertIn("confirm_ref_deletions:", workflow)
+        self.assertIn("default: false", workflow)
+        self.assertIn("if: github.event_name == 'workflow_dispatch' && inputs.confirm_ref_deletions == true", workflow)
+        self.assertIn("--audit", workflow)
+        self.assertIn("--apply --confirm-ref-deletions", workflow)
+        audit_job = workflow.split("  audit:", 1)[1].split("  apply:", 1)[0]
+        self.assertNotIn("--apply", audit_job)

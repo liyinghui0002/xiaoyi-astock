@@ -147,7 +147,7 @@ def append_event(entry: dict, status: str, detail: str, at: datetime) -> None:
     entry["last_detail"] = detail
 
 
-def process_entry(entry: dict, api, now: datetime) -> str:
+def process_entry(entry: dict, api, now: datetime, allow_mutations: bool = True) -> str:
     status = entry.get("status")
     branch = entry["branch"]
     expected = entry["expected_sha"]
@@ -202,6 +202,9 @@ def process_entry(entry: dict, api, now: datetime) -> str:
                 return "hold_review"
 
         if archive_data is None:
+            if not allow_mutations:
+                append_event(entry, "eligible", "Read-only audit: quarantine archive would be created; no refs changed.", now)
+                return "would_create_archive"
             api.create_ref(archive_ref, expected)
             archive_data = api.get_ref(archive_ref)
         if ref_sha(archive_data) != expected:
@@ -219,11 +222,17 @@ def process_entry(entry: dict, api, now: datetime) -> str:
                 entry["status"] = "hold_review"
                 append_event(entry, "hold_review", "Branch changed or became protected during quarantine.", now)
                 return "hold_review"
+            if not allow_mutations:
+                append_event(entry, "eligible", "Read-only audit: source ref removal would require explicit confirmation.", now)
+                return "would_remove_source_ref"
             api.delete_ref(branch)
             if api.get_branch(branch) is not None:
                 append_event(entry, "eligible", "Original branch deletion was not confirmed; archive retained.", now)
                 return "delete_not_confirmed"
 
+        if not allow_mutations:
+            append_event(entry, "eligible", "Read-only audit: archive verified; quarantine transition awaits explicit confirmation.", now)
+            return "ready_for_confirmed_quarantine"
         entry["archive_ref"] = archive_ref
         entry["archived_sha"] = expected
         entry["quarantined_at"] = iso_time(now)
@@ -291,6 +300,9 @@ def process_entry(entry: dict, api, now: datetime) -> str:
             entry["last_used_at"] = iso_time(now)
             append_event(entry, "hold_used", "Quarantine SHA changed at final check; preserved.", now)
             return "hold_used"
+        if not allow_mutations:
+            append_event(entry, "quarantined", "Read-only audit: retention elapsed; archive deletion awaits explicit confirmation.", now)
+            return "retention_elapsed_pending_confirmation"
         api.delete_ref(archive_ref)
         if api.get_ref(archive_ref) is not None:
             append_event(entry, "quarantined", "Permanent ref deletion was not confirmed.", now)
@@ -303,11 +315,11 @@ def process_entry(entry: dict, api, now: datetime) -> str:
     return status or "unknown"
 
 
-def run_manifest(manifest: dict, api, now: datetime) -> list[dict]:
+def run_manifest(manifest: dict, api, now: datetime, allow_mutations: bool = True) -> list[dict]:
     summary = []
     for entry in manifest.get("entries", []):
         try:
-            result = process_entry(entry, api, now)
+            result = process_entry(entry, api, now, allow_mutations=allow_mutations)
         except Exception as exc:
             result = "error"
             entry["last_error"] = f"{type(exc).__name__}: {exc}"
@@ -319,20 +331,26 @@ def run_manifest(manifest: dict, api, now: datetime) -> list[dict]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", type=Path, default=MANIFEST)
+    parser.add_argument("--audit", action="store_true", help="Read-only audit of the explicit allowlist.")
     parser.add_argument("--apply", action="store_true", help="Apply allowlisted quarantine/deletion operations.")
+    parser.add_argument("--confirm-ref-deletions", action="store_true", help="Explicitly confirm source/archive Git ref deletion.")
     args = parser.parse_args()
     manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
-    if not args.apply:
+    if not args.apply and not args.audit:
         print(json.dumps({"mode": "dry_run", "entries": len(manifest.get("entries", []))}, ensure_ascii=False))
         return 0
+    if args.apply and not args.confirm_ref_deletions:
+        print("--apply requires --confirm-ref-deletions.", file=sys.stderr)
+        return 2
     repository = os.environ.get("GITHUB_REPOSITORY")
     token = os.environ.get("GITHUB_TOKEN")
     if not repository or not token:
         print("GITHUB_REPOSITORY/GITHUB_TOKEN is required for --apply.", file=sys.stderr)
         return 2
     api = GitHubAPI(repository, token, os.environ.get("GITHUB_API_URL"))
-    summary = run_manifest(manifest, api, datetime.now(timezone.utc))
-    args.manifest.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    summary = run_manifest(manifest, api, datetime.now(timezone.utc), allow_mutations=args.apply)
+    if args.apply:
+        args.manifest.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary_path:
