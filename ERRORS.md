@@ -876,9 +876,10 @@
 
 - **主指纹**：stale_branch_or_document_used_as_current；关联：stale_status_doc、stale_evidence_sha_mismatch。
 - **现象**：main推进后，旧PR分支、旧PROGRESS/指纹快照和旧PR测试仍可读取；如果只看旧分支或文档中的“当前/最新”字样，会错误判断功能缺失、重复开发或引用过期HEAD。
-- **本轮直接证据**：main 52ae5d00c6a8e6cfe5bd1a633954330ee98dc716的PROGRESS/指纹文档仍包含旧快照；当前分支清单264 refs、21个开放PR；随后PR #227已合并为main 37b1e37e3ce923c9e43a1cdb21beef26f8497c3f，其branch ref a44d7e5d3b7bfaa25f3a24177eb3c4f63f2a7bd0已补入manifest第8条，protected=false、无开放PR依赖。PR #32内容已由main案例档案替代；PR #226/#229文档已由PR #232/#231替代；PR #231/#232已合并但分支refs仍存在。另有#24/#25、#39/#54/#57、#29、#38、#111、#145/#146含未替代独有内容，不能批量删除。
+- **本轮直接证据**：PR #227已合并为main `37b1e37e3ce923c9e43a1cdb21beef26f8497c3f`，PR #235已合并为main `99167eb96140a00debf073be47c0bdcbddfbc9f0`；PR #32/#226/#227/#229/#231/#232/#233/#234/#235共9条分支已逐项核对替代证据并登记显式manifest。仍有#24/#25/#29/#38/#39/#54/#57/#111/#145/#146含独有内容，不能批量删除。
 - **根因**：缺少统一的文档权威索引；旧分支的内容替代关系、依赖和最后使用时间没有结构化登记；关闭PR/合并PR不自动处理分支；旧状态段落没有统一标注HISTORICAL_ONLY。
-- **修复候选**：新增DOCUMENT_AUTHORITY_AND_FRESHNESS_001与STALE_BRANCH_QUARANTINE_001；文档权威索引、显式manifest allowlist和只读审计已在PR #235候选建立。审计workflow复用现有Freshness成功main-push/小时schedule运行后的workflow_run事件，不新增cron，权限仅contents/pull-requests/actions read；没有apply job、contents: write或ref变更路径。实际隔离/50天保留/期满删除仍需未来单独授权与审查。
-- **正反回归候选**：覆盖完全替代、未迁移内容、PR依赖、受保护分支、SHA变化、主干非祖先、50天未满、50天已满、隔离后workflow使用、原分支重建、archive SHA变化和PR重新引用。
-- **状态**：候选PR #235最新HEAD `f1ebeb70ee5210975f0e63d89731c4ea0bc0b190`，Freshness Run `52192424882` SUCCESS，全量Run `52192424844` SUCCESS（642 tests / OK，manifest29/0/1，artifact `18008398142`），fingerprint Run `52192424887` SUCCESS。PR #235仍未合并；其审计workflow已收紧为只读workflow_run联动，复用现有Freshness成功push/schedule运行，不新增cron、不含contents:write/apply job。未实际隔离或删除任何分支。
-- **调用入口**：AGENTS.md、本启动自检、ci/xiaoyi_full_mode_preflight.py、tests/test_branch_quarantine.py（含只读审计/手动确认正反例）、tests/test_xiaoyi_full_mode_preflight.py、.github/workflows/branch-quarantine-retention.yml。
+- **修复**：PR #235合入`DOCUMENT_AUTHORITY_AND_FRESHNESS_001`、`STALE_BRANCH_QUARANTINE_001`、文档权威索引、显式manifest allowlist、只读审计workflow和正反测试。workflow复用Freshness成功main-push/小时schedule运行后的workflow_run事件，不新增cron，权限仅contents/pull-requests/actions read；没有apply job、contents:write或ref变更路径。实际隔离/50天保留/期满删除仍需未来单独授权与审查。
+- **触发链复核**：PR #235合并后Freshness main-push Run `52195105070`成功，触发branch audit Run `52195117594`，但Job `161403716981`为Skipped且steps=null。触发已到、审计代码未执行，不能计为成功。原因定位到workflow_run job级条件过滤；PR #236改用trigger-level `branches: [main]`并简化成功条件，等待精确HEAD和真实workflow_run回执。
+- **正反回归**：覆盖完整替代、未迁移内容、PR依赖、受保护分支、SHA变化、主干非祖先、50天未满/已满、隔离后workflow使用、原分支重建、archive SHA变化、PR重新引用，以及只读workflow不含写权限/不修改ref。
+- **状态**：PR #235最终HEAD `c4655ca50c74ff0622f834b1e822b64db45969c3`已合并main `99167eb96140a00debf073be47c0bdcbddfbc9f0`；Freshness Run `52194941436` / Job `161403096404` SUCCESS；全量Run `52194941394` / Job `161403096279` SUCCESS，642 tests / OK，manifest29/0/1，artifact `18008644007`；fingerprint Run `52194941426` / Job `161403096287` SUCCESS，55/55/73。PR #236的workflow_run过滤修复尚待验收。未实际隔离或删除任何分支。
+- **调用入口**：AGENTS.md、本启动自检、ci/xiaoyi_full_mode_preflight.py、tests/test_branch_quarantine.py、tests/test_xiaoyi_full_mode_preflight.py、.github/workflows/branch-quarantine-retention.yml。

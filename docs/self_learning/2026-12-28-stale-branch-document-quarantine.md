@@ -12,7 +12,7 @@
 - PR #32：关闭未合并。其独有的U03/U13/U16/U19回执、U10/U11覆盖缺口和量价交叉核验已迁入main案例档案；旧分支中龙虎榜期间口径和涨幅日期错误由main版本纠正。
 - PR #226：关闭未合并。其安全文档已进入main，客户端通道经验在main中被扩展，后续微信设备实收证据已补入。
 - PR #229：关闭未合并。其代码/测试与main相同，文档/进度/指纹状态由PR #232和PR #231的main内容替代。
-- PR #227、#231、#232、#233、#234：已合并，分支内容已在main；PR #227分支head `a44d7e5d3b7bfaa25f3a24177eb3c4f63f2a7bd0`由merge commit `37b1e37e3ce923c9e43a1cdb21beef26f8497c3f`纳入main，protected=false、无开放PR依赖，已补入manifest第8条。#233/#234的主线状态与指纹Blob绑定记录也已被后续main提交替代。
+- PR #227、#231、#232、#233、#234、#235：已合并，分支内容已在main；PR #235候选head `c4655ca50c74ff0622f834b1e822b64db45969c3`由merge commit `99167eb96140a00debf073be47c0bdcbddfbc9f0`纳入main，protected=false、无开放PR依赖，已补入manifest第9条；PR #227分支head `a44d7e5d3b7bfaa25f3a24177eb3c4f63f2a7bd0`由merge commit `37b1e37e3ce923c9e43a1cdb21beef26f8497c3f`纳入main，protected=false、无开放PR依赖，已补入manifest第8条。#233/#234的主线状态与指纹Blob绑定记录也已被后续main提交替代。
 - 以上七条分支仅登记为隔离候选；原分支ref尚未删除，隔离流程须等治理PR合并并由自然schedule执行。
 
 ## 不得误删的保留样本
@@ -33,6 +33,6 @@
 
 ## 当前未验证
 
-- PR #235原候选HEAD `4b50a2d9d4abc9a892103afdf9165788a2f2782e`曾通过642 tests / OK；本轮将workflow收紧为只读联动后，新的精确HEAD测试待跑。
+- PR #235最终HEAD `c4655ca50c74ff0622f834b1e822b64db45969c3`已通过642 tests / OK并合入main。合并后首次workflow_run审计触发Job被if条件Skipped；后续PR #236正在修正branches过滤与success条件，待回执。
 - 当前没有任何自动或手动ref变更入口；未创建archive、未删除原分支。未来如需启用写操作，必须另行授权、单独审查和精确测试。
 - 50天自然观察期尚未开始。不得提前声称任何候选分支已隔离或删除。
