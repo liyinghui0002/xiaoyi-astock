@@ -1,3 +1,13 @@
+## 2026-12-28｜16:18–16:30 第五段：E-165 遗留统一（u23 计数字段改 *_count 后缀）+ E-164 防复发静态检查（as_of 2026-12-28T08:30:00Z；source_main_sha: e96edb1e）
+
+- **E-165 遗留项落地（第四段残留 Owner 决策项）**：u23_daily_review publish payload 的 `confirmed`/`doubted`（int 计数）改名为 `confirmed_count`/`doubted_count`，消除与 u19 列表语义的同键异型（E-165 根因）；`core/pool.py` `_PUBLIC_PAYLOAD_FIELDS` 同步新增两个键。u22 `_counted_items()` 防御保留不撤（历史池数据中仍存在旧 int 键记录，read_all_outputs 会读到）；u19 的 `confirmed`=列表语义不动；u25 嵌套 `u19_monthly` 条目的 int 计数字段本轮不改（无 len 消费方，见边界）。
+- **E-164 防复发静态检查（阶段 2 第 7 条）**：新增 `tests/test_scheduled_run_u27_vars.py`（3 tests，纯文本解析不依赖 PyYAML）：「分组运行单元」与「处理U27通知outbox」两个 step 的 env 必须同时携带 `U27_NOTIFICATIONS_ENABLED`/`U27_NOTIFICATIONS_APPROVED`（且必须从 `vars.` 注入、禁止硬编码）；防止未来改 workflow 时只改一边（E-164 根因）。
+- **验证**：本地全量 658 tests OK（main 基线 654 + 本轮 4）；`ci/xiaoyi_full_mode_preflight.py` status=pass、missing_files=[]、missing_rule_markers=[]；`test-pre-layout.yml` paths 过滤已同步新增测试文件。
+- **测试要点**：test_u23_daily_review 新增契约断言（publish 必须用 *_count 后缀且不含裸 confirmed/doubted）；test_u22_close_archive_payload_guard 新增改名后键名的归档场景（int *_count 字段不崩溃、不计入条目数）。
+- **外部部署事项（另行执行）**：本轮实例重建后 `~/bin/xiaoyi_watchdog_dispatch.sh` 与 `~/bin/.gh_pat_dispatch` 再次丢失（E-163 外部兑底触发器）；今日窗口（8:20–15:20）已过且 16:04 catchup afterhours 已成功，本轮恢复脚本+cron（规格不变：`20,50 8-15 * * 1-5` Asia/Shanghai → dispatch watchdog）供明日生效，见段末记录。
+- **边界**：未改生产 cron、Secret、Runner 权限、策略阈值、真实通知开关或 U08 私有数据；未动 u19/u25 业务语义；未新增 ERRORS 条目（本轮为防复发收尾而非新故障）。
+
+---
 ## 2026-12-28｜15:57–16:15 第四段：E-165 收盘归档崩溃发现与修复（PR #250）+ 真实回执验证（as_of 2026-12-28T08:15:00Z；source_main_sha: 82c3f1f1）
 
 - **收盘时段健康检查发现新故障**：15:50 afterhours 补跑 tick（Run `52251166042`）中 `u22_close_archive` failed（TypeError，analyze L48），而 15:20 同型 tick（Run `52246875259`）u22 success；外部兜底链路本身正常（14:20–15:50 连续 tick，14:51 catchup close done）。

@@ -238,6 +238,7 @@ _PUBLIC_PAYLOAD_FIELDS = {
     "offhours_context", "watchlist", "gaps", "phase", "replay", "alerts", "confirmed",
     "doubted", "signals", "day", "stats", "t_candidate_stats", "research_stats",
     "box_totals", "confirmed_by_u19", "confirmation_rate", "risk_overlap",
+    "confirmed_count", "doubted_count",
     "metrics_by_rule_version", "ranking_by_horizon", "case_summaries", "learning_candidates", "coverage",
     "picks", "evaluated", "selected", "missing_history", "pending_cases",
     "unavailable_cases", "horizon_complete_cases", "source_units", "uses_shared_u14_facts_only",

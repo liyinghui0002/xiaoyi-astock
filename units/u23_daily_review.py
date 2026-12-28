@@ -208,7 +208,7 @@ class U23DailyReview(UnitBase):
             "publish": {
                 "kind": "daily_review", "day": day, "stats": stats,
                 "t_candidate_stats": t_stats, "research_stats": research_stats,
-                "box_totals": totals, "confirmed": confirmed, "doubted": doubted,
+                "box_totals": totals, "confirmed_count": confirmed, "doubted_count": doubted,
                 "confirmation_rate": confirmation_rate, "risk_overlap": overlaps,
                 "learning_case_summary": learning_case_summary,
             },

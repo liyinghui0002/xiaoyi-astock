@@ -92,6 +92,11 @@ class U23DailyReviewTests(unittest.TestCase):
         self.assertEqual(u01["risk_overlap"], ["sh600000"])
         self.assertEqual(result["coverage"]["confirmed_by_u19"], 2)
         self.assertEqual(result["coverage"]["doubted_by_u19"], 1)
+        # E-165 遗留统一：计数字段必须带 _count 后缀，不与 u19 列表语义键同名
+        self.assertEqual(result["publish"]["confirmed_count"], 2)
+        self.assertEqual(result["publish"]["doubted_count"], 1)
+        self.assertNotIn("confirmed", result["publish"])
+        self.assertNotIn("doubted", result["publish"])
         self.assertEqual(result["coverage"]["u19_confirmation_rate"], 0.6667)
         self.assertEqual(result["coverage"]["research_units"], 1)
         self.assertEqual(result["coverage"]["t_candidate_units"], 1)
