@@ -56,3 +56,10 @@ PR #240 已查明三重根因：
 - 根因：`scheduled-run.yml` 只在「处理U27通知outbox」worker 步骤传入 U27 vars，未在「分组运行单元」步骤传入；U27 单元 `enqueue_fresh_events(env=os.environ)` 读不到 vars，永远 default-off。
 - 修复：在「分组运行单元」步骤 env 增加 `U27_NOTIFICATIONS_ENABLED`、`U27_NOTIFICATIONS_APPROVED`（来自 vars）；default-off 语义不变。
 - 待验证：修复合并到 main 后重新 dispatch intraday，确认 outbox 产生且 worker 送达。
+
+### 6.3 端到端验证通过（E-164 修复合并后）
+- PR #241 合并（merge e0ceb37d）；重新 dispatch intraday（Run `52213343253`）SUCCESS。
+- `notification_outbox_status=queued`；`U27_NOTIFICATION_RECEIPTS={processed:1, accepted:1}`。
+- outbox 回执：`reports/notifications/outbox/d65d5705....json` status=complete / final_status=accepted；attempt channel=`qq_email` accepted（76 events）。
+- 渠道顺序 QQ SMTP→PushPlus→WeChat Official，首个 accepted 即停止，本轮走 QQ 邮箱，未尝试 PushPlus/微信。
+- 外部兜底 cron 于 10:50 自然触发，dispatch 成功（Run `52212376878` SUCCESS）。
