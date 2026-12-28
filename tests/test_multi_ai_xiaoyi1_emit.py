@@ -80,5 +80,42 @@ class EmitTests(unittest.TestCase):
         self.assertEqual({r["rule_version"] for r in stored}, {emitter.RULE_VERSION})
 
 
+class OutputsPlanTests(unittest.TestCase):
+    def test_outputs_plan_strong_boxes_with_reason(self):
+        record = {
+            "data_date": "2026-12-28",
+            "payload": {
+                "recommend": [{"symbol": "sh603906", "name": "龙蟠科技", "score": 86.4,
+                               "risks": ["老龙头复活失败率高，需资金确认"]}],
+                "candidate": [{"symbol": "sz000888", "name": "峨眉山Ａ", "score": 71.7,
+                               "risks": ["x" * 300]}],
+                "watch": [{"symbol": "sz300308", "name": "中际旭创", "score": 53.0}],
+            },
+        }
+        with patch.object(emitter, "_latest_output", return_value=record):
+            rows = emitter.plan_from_outputs(units=("u03_old_leader",))
+        self.assertEqual([r["box"] for r in rows], ["recommend", "candidate"])
+        self.assertEqual(rows[0]["data_date"], "2026-12-28")
+        self.assertEqual(rows[0]["rule_version"], emitter.OUTPUTS_RULE_VERSION)
+        self.assertEqual(rows[0]["reason"], "老龙头复活失败率高，需资金确认")
+        self.assertLessEqual(len(rows[1]["reason"]), emitter.REASON_MAX)
+
+    def test_outputs_emit_keeps_reason_in_extra(self):
+        record = {
+            "data_date": "2026-12-28",
+            "payload": {"recommend": [{"symbol": "sh603906", "name": "龙蟠科技",
+                                       "score": 86.4, "risks": ["风险一"]}]},
+        }
+        with tempfile.TemporaryDirectory() as tmp, \
+                patch.object(mpool, "DATA", Path(tmp)), \
+                patch.object(emitter, "_latest_output", return_value=record):
+            rows = emitter.plan_from_outputs(units=("u03_old_leader",))
+            res = emitter.emit(rows, apply=True, mode="test")
+            self.assertEqual(res["written"], 1)
+            stored = mpool.read_recommendations(ai_id="xiaoyi1", mode="test")
+            self.assertEqual(stored[0]["extra"]["reason"], "风险一")
+            self.assertEqual(stored[0]["rule_version"], emitter.OUTPUTS_RULE_VERSION)
+
+
 if __name__ == "__main__":
     unittest.main()

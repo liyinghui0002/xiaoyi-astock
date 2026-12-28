@@ -26,6 +26,17 @@ except ImportError:  # pragma: no cover
         CONSENSUS_MIN_UNITS, STRONG_BOXES, build_consensus, load_cases,
     )
 
+# 只读公开输出、带 recommend/candidate 箱的策略/研究单元（排除 u08 持仓、u27 展示、u29 风险观察）
+OUTPUT_UNITS = (
+    "u01_leader", "u02_second_leader", "u03_old_leader", "u04_ambush",
+    "u05_ecosystem", "u06_demon_radar", "u07_omission_scan", "u09_candidate_t",
+    "u11_theme_sentiment", "u18_intraday_scan", "u19_double_check",
+    "u20_afternoon_watch", "u28_pre_layout",
+)
+OUTPUT_BOXES = ("recommend", "candidate")
+REASON_MAX = 200
+OUTPUTS_RULE_VERSION = "xiaoyi1-outputs-v1"
+
 AI_ID = "xiaoyi1"
 MODEL = "xiaoyi-work"
 RULE_VERSION = "xiaoyi1-consensus-v1"
@@ -60,6 +71,67 @@ def plan(cases: list[dict[str, Any]], min_units: int = CONSENSUS_MIN_UNITS) -> l
     return rows
 
 
+def _latest_output(unit_id: str, mode: str) -> dict[str, Any] | None:
+    """单测可 patch 的只读入口：取单元最新公开输出。"""
+    from core import pool
+    history = pool.read_output_history(unit_id, mode=mode, limit=1)
+    return history[-1] if history else None
+
+
+def _clean_reason(value: Any) -> str:
+    if isinstance(value, list):
+        text = "；".join(str(v) for v in value[:3])
+    elif isinstance(value, str):
+        text = value
+    else:
+        text = ""
+    return " ".join(text.split())[:REASON_MAX]
+
+
+def plan_from_outputs(units: tuple[str, ...] = OUTPUT_UNITS, boxes: tuple[str, ...] = OUTPUT_BOXES,
+                      mode: str = "normal") -> list[dict[str, Any]]:
+    """从各单元最新公开输出抽 recommend/candidate 箱 → 小艺1 推荐（附公开理由 ≤200 字）。"""
+    rows: list[dict[str, Any]] = []
+    for unit_id in units:
+        record = _latest_output(unit_id, mode)
+        if not isinstance(record, dict):
+            continue
+        payload = record.get("payload")
+        if not isinstance(payload, dict):
+            continue
+        day = str(record.get("data_date") or payload.get("data_date") or "")
+        for box in boxes:
+            items = payload.get(box)
+            if not isinstance(items, list):
+                continue
+            for item in items:
+                if not isinstance(item, dict):
+                    continue
+                symbol = str(item.get("symbol") or "")
+                if not symbol:
+                    continue
+                rows.append({
+                    "unit_id": unit_id,
+                    "symbol": symbol,
+                    "data_date": day,
+                    "box": box,
+                    "name": str(item.get("name") or ""),
+                    "score": item.get("score"),
+                    "reason": _clean_reason(item.get("risks") or item.get("reason")),
+                    "rule_version": OUTPUTS_RULE_VERSION,
+                })
+    return rows
+
+
+def _row_extra(row: dict[str, Any]) -> dict[str, Any]:
+    extra: dict[str, Any] = {}
+    if row.get("consensus_units"):
+        extra["consensus_units"] = int(row["consensus_units"])
+    if row.get("reason"):
+        extra["reason"] = str(row["reason"])[:REASON_MAX]
+    return extra
+
+
 def emit(rows: list[dict[str, Any]], *, apply: bool = False, mode: str = "normal") -> dict[str, Any]:
     from core import multi_ai_pool
     written = 0
@@ -71,8 +143,10 @@ def emit(rows: list[dict[str, Any]], *, apply: bool = False, mode: str = "normal
         result = multi_ai_pool.append_recommendation(
             AI_ID, row["unit_id"], row["symbol"], row["box"],
             name=row.get("name") or "", score=row.get("score"),
-            model=MODEL, rule_version=RULE_VERSION, data_date=row["data_date"],
-            mode=mode, extra={"consensus_units": int(row.get("consensus_units") or 0)},
+            model=MODEL,
+            rule_version=row.get("rule_version") or RULE_VERSION,
+            data_date=row["data_date"], mode=mode,
+            extra=_row_extra(row),
         )
         if not result.get("ok"):
             rejected.append({"symbol": row["symbol"], "reason": result.get("reason")})
@@ -97,10 +171,14 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Emit xiaoyi1 consensus recommendations.")
     parser.add_argument("--cases", type=Path, default=DEFAULT_CASES)
     parser.add_argument("--min-units", type=int, default=CONSENSUS_MIN_UNITS)
+    parser.add_argument("--source", choices=("consensus", "outputs"), default="consensus")
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--mode", default="normal")
     args = parser.parse_args(argv)
-    rows = plan(load_cases(args.cases), min_units=args.min_units)
+    if args.source == "outputs":
+        rows = plan_from_outputs(mode=args.mode)
+    else:
+        rows = plan(load_cases(args.cases), min_units=args.min_units)
     result = emit(rows, apply=args.apply, mode=args.mode)
     result["rows"] = rows
     print(json.dumps(result, ensure_ascii=False, indent=2))
