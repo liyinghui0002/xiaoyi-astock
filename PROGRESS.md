@@ -1,3 +1,12 @@
+## 2026-12-29｜06:44–07:05 第四十段：GPT 8 项点名说法补充核查 + 小艺1 输出推荐新鲜度/语义修复（as_of 2026-12-28T23:05:00Z；source_main_sha: 5d8140c2）
+
+- **第三十九段回执**：PR #286 已合并（merge `5d8140c2`）；源分支已删；CI 双绿。
+- **补充核查（8 项）**：属实 6（U13 25 只宇宙、U14 data_date=null、afterhours 01:40 跨时段跨日、runtime-data 仅 5 份回执、开放 PR 17、描述 27 vs 注册表 29）；不属实 1（PROGRESS.md 停在 12-28——实际已到 12-29 第39段）；属实且本轮修复 1（PR #285 新鲜度 + risks/reason 语义）。
+- **修复（PR #285 遗留）**：`ci/multi_ai_xiaoyi1_emit.py` 新增 `fresh_days`（默认 3 天，未来日期/超龄跳过）+ `extra.risk_note` 存 risks、`extra.reason` 只取 item.reason；测试 9 个；全量 **824 tests OK**；deployment/blueprint 同步。
+- **待 Owner**：仓库描述 27→29（28 公共 + 1 私有 U08）；调度延迟/跨日归属调整。
+
+---
+
 ## 2026-12-29｜05:18–05:40 第三十八段：阶段5 第7项——小艺1 公开输出自动生成推荐（带公开理由）（as_of 2026-12-28T21:40:00Z；source_main_sha: 93efc1f9）
 
 - **第三十七段回执**：PR #284 已合并（merge `93efc1f9`）；源分支已删；CI 双绿；main 已同步；云仓 SUCCESS_CASES + self_learning 已同步。

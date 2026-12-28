@@ -80,6 +80,24 @@ class EmitTests(unittest.TestCase):
         self.assertEqual({r["rule_version"] for r in stored}, {emitter.RULE_VERSION})
 
 
+class FreshnessAndReasonSemanticsTests(unittest.TestCase):
+    def test_stale_output_is_skipped(self):
+        record = {"data_date": "2026-12-20",
+                  "payload": {"recommend": [{"symbol": "sh603906", "score": 80}]}}
+        with patch.object(emitter, "_latest_output", return_value=record):
+            rows = emitter.plan_from_outputs(units=("u03_old_leader",), fresh_days=3, today="2026-12-29")
+        self.assertEqual(rows, [])
+
+    def test_reason_and_risk_note_are_separate(self):
+        record = {"data_date": "2026-12-28",
+                  "payload": {"recommend": [{"symbol": "sh603906", "score": 80,
+                                             "risks": ["风险提示"], "reason": "量价齐升"}]}}
+        with patch.object(emitter, "_latest_output", return_value=record):
+            rows = emitter.plan_from_outputs(units=("u03_old_leader",), today="2026-12-29")
+        self.assertEqual(rows[0]["reason"], "量价齐升")
+        self.assertEqual(rows[0]["risk_note"], "风险提示")
+
+
 class OutputsPlanTests(unittest.TestCase):
     def test_outputs_plan_strong_boxes_with_reason(self):
         record = {
@@ -97,8 +115,9 @@ class OutputsPlanTests(unittest.TestCase):
         self.assertEqual([r["box"] for r in rows], ["recommend", "candidate"])
         self.assertEqual(rows[0]["data_date"], "2026-12-28")
         self.assertEqual(rows[0]["rule_version"], emitter.OUTPUTS_RULE_VERSION)
-        self.assertEqual(rows[0]["reason"], "老龙头复活失败率高，需资金确认")
-        self.assertLessEqual(len(rows[1]["reason"]), emitter.REASON_MAX)
+        self.assertEqual(rows[0]["risk_note"], "老龙头复活失败率高，需资金确认")
+        self.assertEqual(rows[0]["reason"], "")
+        self.assertLessEqual(len(rows[1]["risk_note"]), emitter.REASON_MAX)
 
     def test_outputs_emit_keeps_reason_in_extra(self):
         record = {
@@ -113,7 +132,8 @@ class OutputsPlanTests(unittest.TestCase):
             res = emitter.emit(rows, apply=True, mode="test")
             self.assertEqual(res["written"], 1)
             stored = mpool.read_recommendations(ai_id="xiaoyi1", mode="test")
-            self.assertEqual(stored[0]["extra"]["reason"], "风险一")
+            self.assertEqual(stored[0]["extra"]["risk_note"], "风险一")
+            self.assertNotIn("reason", stored[0]["extra"])
             self.assertEqual(stored[0]["rule_version"], emitter.OUTPUTS_RULE_VERSION)
 
 

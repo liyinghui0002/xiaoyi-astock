@@ -1826,3 +1826,9 @@ U27 通知已开启（`docs/deployment.md` 第十三节），但缺一个"回执
 ### 36.3 边界
 
 - 只追加结构化推荐（+ 单元公开理由短文本 ≤200 字）；不推通知、不覆盖单元输出、不构成买卖建议；runtime-data 中转仍只保留白名单字段（不含 reason），reason 仅走云仓导出。
+
+### 37.3 补充核查（用户点名 8 项，2026-12-29 第二轮）
+
+- **属实**：U13 宇宙 25 只（有历史 10、未覆盖 15、records 1082、cursor=10 分页未跑完）；U14 回执 `coverage.market_all.data_date` 恒 null（fact 层 data_date=采集日且 unverified）；afterhours 回执 01:40 CST / phase=premarket / 记 12-29 账（跨时段+跨日）；runtime-data 仅 5 份回执；开放 PR 17（+本轮 18）；仓库描述 27 vs registry 29（GROUPS["all"]=28，不含私有 u08）。
+- **不属实**：PROGRESS.md 停在 12-28（实际已更新到 12-29）。
+- **属实且已修复**：`ci/multi_ai_xiaoyi1_emit.py` 增加新鲜度校验（`fresh_days`，默认 3 天）与 risks/reason 语义分离（`extra.risk_note` / `extra.reason`）。
