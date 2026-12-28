@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 
 from core import calendar, facts, sources
 from core.clock import now_sh, today_str, trading_phase
+from core.market_evidence import has_current_date_evidence
 from core.unit import UnitBase
 from units.u13_fund_flow_windows import aggregate_fund_flow_windows, invalid_fund_flow_windows
 
@@ -219,27 +220,22 @@ class U13FundFlow(UnitBase):
         source_timestamp = str(
             market.get("source_timestamp") or market_quality.get("source_timestamp") or ""
         )
-        source_date = source_timestamp[:10] if len(source_timestamp) >= 10 else ""
         # A collection-date fallback is not proof of a current market snapshot.
         # Keep the unit runnable with tracked symbols, but never rank unverified
         # same-day rows as live/current evidence.
-        # Exception (Owner-approved): cross_source_sampled with a verified
-        # same-provider sampled cross-check carries date evidence without
-        # fabricating a vendor timestamp; accepted for the live baseline.
-        date_basis = str(market_quality.get("date_basis") or "")
+        # Date-evidence judgement is shared with run_group via core.market_evidence
+        # (S-08② single implementation; cross_source_sampled accepted per Owner).
         date_verification = market_quality.get("date_verification")
-        sampled_date_verified = (
-            date_basis == "cross_source_sampled"
-            and isinstance(date_verification, dict)
-            and date_verification.get("status") == "verified"
+        date_verification_status = (
+            date_verification.get("status") if isinstance(date_verification, dict)
+            else market_quality.get("date_verification_status") or ""
         )
         market_current = bool(
-            market and fact_date == target_date
-            and (
-                sampled_date_verified
-                or (source_date == target_date
-                    and source_timestamp not in ("", "missing", "unknown")
-                    and date_basis != "collection_date_unverified")
+            market and has_current_date_evidence(
+                data_date=fact_date, target_date=target_date,
+                source_timestamp=source_timestamp,
+                date_basis=str(market_quality.get("date_basis") or ""),
+                date_verification_status=str(date_verification_status or ""),
             )
         )
         rows = (market.get("payload") or []) if market_current else []
