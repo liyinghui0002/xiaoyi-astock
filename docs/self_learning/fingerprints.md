@@ -1,8 +1,8 @@
 # 错误指纹字典与复发治理
 
-> 规则状态：PR #232/#233/#234/#235/#236/#237已合并main；main有55 entries / 55 unique IDs / 73个E标题块。E-162已接入文档权威索引、显式manifest allowlist、只读分支审计workflow和正反测试。main-push审计Run `52195741780`与`52196473951`成功，各自核验9条候选并未修改ref；PR #238扩展成功PR事件覆盖。
+> 规则状态：PR #235/#236/#237/#238已合并main；main有55 entries / 55 unique IDs / 73个E标题块。E-162已接入文档权威索引、显式manifest allowlist、只读分支审计workflow和正反测试。main-push审计Runs `52195741780`、`52196473951`、`52197195574`均SUCCESS，分别核验9、9、10条候选且未修改ref；PR #238扩展所有成功PR事件覆盖，等待下一次PR事件回执。
 > 适用范围：xiaoyi-astock 的 ERRORS.md、自学习复盘、云仓 outcomes ledger 和周报候选。
-> 当前主线快照（PR #237合并后）：xiaoyi-astock/main f8db788e62c2ee847ca680554801911a5deb6408；ERRORS.md Blob 27649f0d94cb18d3d45bd9c32295a09961e2cf55；machine-readable map Blob 308385b2921a0125a137ecea4c829b03092b6688。候选分支ERRORS.md Blob 27649f0d94cb18d3d45bd9c32295a09961e2cf55；map Blob 308385b2921a0125a137ecea4c829b03092b6688；source_head_sha绑定到本候选分支ERRORS更新提交 c6fdcadcc09ffe895ed77896e29de5010e240a58。
+> 当前主线快照（PR #238合并后）：xiaoyi-astock/main 9633386a98e8c5121b78603ca9156b46e121cd95；ERRORS.md Blob 22fa408ab9bad93357c3e91489d6a60e8e093c04；machine-readable map Blob ef499f84f1f5f043a97b21326c3037da2ebf2126。候选分支ERRORS.md Blob 22fa408ab9bad93357c3e91489d6a60e8e093c04；map Blob ef499f84f1f5f043a97b21326c3037da2ebf2126；source_head_sha绑定到本候选分支ERRORS更新提交 df3f5eb3f0ebe3453eee42e1e990ba411e3bc0e6。
 
 ## 1. 计数口径纠偏
 
