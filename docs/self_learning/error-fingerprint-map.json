@@ -2,8 +2,8 @@
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
   "source_ref": "refs/heads/docs/sync-pr238-main-audit-receipt-20261228",
-  "source_head_sha": "0ce0dd573d6a7b22bb7944af912b23691d908076",
-  "errors_blob_sha": "c0482e0fee690a07a69267983bac5994d4d5a665",
+  "source_head_sha": "abbd5fae3bf839bb59774aa2e197dfc2b1edef9d",
+  "errors_blob_sha": "16702775aa25e1bfeea138748a6374cad5338d25",
   "inventory": {
     "heading_blocks": 73,
     "unique_error_ids": 55,
@@ -780,7 +780,7 @@
       ],
       "root_cause_status": "confirmed",
       "regression_test": "tests/test_branch_quarantine.py::BranchQuarantineTests.test_audit_workflow_is_read_only_and_reuses_existing_freshness_schedule",
-      "regression_test_status": "passed_PR235_642_tests; passed_PR236_642_tests; passed_PR237_642_tests; passed_PR238_642_tests; workflow_run_main_push_audit_52197195574_success_10_eligible; workflow_run_PR_event_audit_52197797880_success_10_eligible_no_ref_mutations",
+      "regression_test_status": "passed_PR235_642_tests; passed_PR236_642_tests; passed_PR237_642_tests; passed_PR238_642_tests; workflow_run_main_push_audit_52197195574_success_10_eligible; workflow_run_PR_event_audit_52197797880_success_10_eligible_no_ref_mutations; latest_PR239_head_e88cc5d_full_tests_pending",
       "recorded_date": "2026-12-28",
       "recurrence_count": 1,
       "observation_count": 1,
@@ -795,5 +795,5 @@
     "Some source/coverage/PIT entries have root_cause_status=unknown because missing evidence is the issue; do not upgrade by inference.",
     "This registry is a classification map, not an automatic cross-repository importer, runtime gate, or weekly report."
   ],
-  "source_note": "Candidate snapshot after PR #239 PR-event workflow_run audit succeeded; Run 52197797880 / Job 161412287454 checked all ten then-current main manifest entries as eligible without ref mutations. Candidate manifest adds PR #238 branch as entry 11 for post-merge audit."
+  "source_note": "Candidate snapshot after PR #239 PR-event audit proof; prior exact head 6b20df... passed full tests and its PR event triggered a successful 10-entry read-only audit. Current head e88cc5... freshness and fingerprint checks passed; full tests pending."
 }
