@@ -1,28 +1,28 @@
-name: Branch quarantine and 50-day retention
+name: Branch quarantine eligibility audit
 
 on:
-  schedule:
-    - cron: "17 3 * * *"
+  workflow_run:
+    workflows: ["Pull request branch freshness"]
+    types: [completed]
   workflow_dispatch:
-    inputs:
-      confirm_ref_deletions:
-        description: "Allow deletion of allowlisted source/archive refs after all checks"
-        required: true
-        type: boolean
-        default: false
+
+permissions:
+  contents: read
+  pull-requests: read
+  actions: read
 
 concurrency:
-  group: xiaoyi-branch-quarantine-retention
+  group: xiaoyi-branch-quarantine-audit
   cancel-in-progress: false
 
 jobs:
   audit:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'schedule'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    permissions:
-      contents: read
-      pull-requests: read
-      actions: read
     steps:
       - name: Checkout current main
         uses: actions/checkout@v4
@@ -33,43 +33,9 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Audit allowlist without changing refs
+      - name: Audit explicit quarantine allowlist (read-only)
         env:
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_API_URL: ${{ github.api_url }}
         run: python ci/branch_quarantine.py --manifest docs/branch-quarantine-manifest.json --audit
-
-  apply:
-    if: github.event_name == 'workflow_dispatch' && inputs.confirm_ref_deletions == true
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write
-      pull-requests: read
-      actions: read
-    steps:
-      - name: Checkout current main
-        uses: actions/checkout@v4
-        with:
-          ref: main
-          fetch-depth: 1
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Apply explicitly confirmed quarantine allowlist
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
-          GITHUB_API_URL: ${{ github.api_url }}
-        run: python ci/branch_quarantine.py --manifest docs/branch-quarantine-manifest.json --apply --confirm-ref-deletions
-      - name: Persist quarantine ledger
-        run: |
-          if ! git diff --quiet -- docs/branch-quarantine-manifest.json; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add docs/branch-quarantine-manifest.json
-            git commit -m "chore(governance): update branch quarantine retention ledger"
-            git push origin HEAD:main
-          fi
