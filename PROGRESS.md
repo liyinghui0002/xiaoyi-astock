@@ -1,3 +1,13 @@
+## 2026-12-28｜实例迁移后外部兜底断链恢复 + 会话中断断点续作 + 缺口复核（as_of 2026-12-28T05:10:00Z；source_main_sha: a0cdea3c）
+
+- **P0 恢复**：OpenClaw 实例约 12:19 重建导致外部兜底触发器丢失（cron job + `~/bin/xiaoyi_watchdog_dispatch.sh`），11:50/12:20 tick 缺失；12:27 按原规范重建（脚本+受保护 PAT+cron job `cab7be5e`，规格与 02:45 授权一致），手动补跑 12:20 tick（dispatch 204 → Run `52224289803` catchup=[intraday] 11 单元 done）；12:50 自然 tick 验证成功（本地 `dispatch.log` 04:50:07Z 204 + Run `52227031403` SUCCESS，幂等 skipped 正确）。E-163 外部兜底链路恢复闭环。
+- **会话中断归因**：12:36 工具返回结果在会话通道丢失致回合中断（非业务/权限错误）；13:05 用户唤醒断点续作，已完成段落零重做；预防=每段落盘+PROGRESS 顶部入口即断点清单。详见 `docs/self_learning/2026-12-28-instance-migration-fallback-recovery-and-gap-update.md`。
+- **12-28 盘中覆盖审计（本地只读）**：premarket/daily/prelayout/intraday ok（watchdog catchup+direct）；auction missing（09:20 短窗口组未入 catchup，初判时效豁免设计，待读 run_group.py 白名单归因）；close/afterhours 未到时点。
+- **PR 五态复核**：剩余 20 open PR 中 10 条独有增量确认保留；10 条旧 Draft 中仅 #11 近似被替代（需最后核对指数资金流覆盖）、#3/#34 部分被替代、其余 7 条未实现蓝图增量，**不构成批量关闭条件**。详见 `docs/self_learning/2026-12-28-open-pr-five-state-review.md`。
+- **gap-check 报告复核更新**：P1-7（derive-status.yml）已落地；P0-1 盘中段达成；P0-2 幂等生产验证达成；P0-3 U28 审计已 dispatch（204）待回读；P0-4 平台 schedule 断崖仍未恢复。
+- **安全**：PAT 两次在聊天通道明文出现，建议 Owner 尽快撤销轮换；未改生产 cron/Secret/阈值/U08；未关闭/合并 PR；未动分支 ref。
+
+---
 ## 2026-12-28｜自学系统补全：困难与解决报告 + P3 u14/u13 partial 归因；U27 确认开启（as_of 2026-12-28T03:20:00Z；source_main_sha: 97c1b705）
 
 - **U27 确认开启**：用户明确确认开启 U27 通知；vars 双重 opt-in 与 6 项 secrets 已就位，链路已验证（Run `52213343253`，processed=1/accepted=1）。

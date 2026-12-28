@@ -1,2 +1,1 @@
-Read-only U28 runtime SQLite audit refresh for 2026-12-25; 2026-12-27 mainline reconciliation.\n
-Post-merge read-only audit trigger after PR #178 merge 6f19f3ed51e48811aa578a94f0b6a5835ee25935; requested_at=2026-12-27T10:52+08:00; no runtime-data writes; U08 excluded.
+Read-only U28 runtime SQLite audit refresh for 2026-12-28; requested via PR #246 (instance migration recovery round) at 2026-12-28T13:2x+08:00; previous request was 2026-12-25 and made every date-scoped predicate evaluate against a stale window; expected_date now 2026-12-28 with prelayout window 10:25-10:45 (actual prelayout ran 10:39:38 via watchdog catchup after E-163 platform schedule loss); no runtime-data writes; U08 excluded.

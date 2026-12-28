@@ -102,6 +102,7 @@ GitHub 网页 → Actions → xiaoyi-scheduled-run → Run workflow：
 - **实现**：经 Owner 单独授权，在小艺Work侧建立交易时段定时任务（`20,50 8-15 * * 1-5` Asia/Shanghai），调用 GitHub API `workflow_dispatch`（`scheduled-run.yml`，group=watchdog，mode=normal），独立于 GitHub schedule 通道兜底补跑。
 - **凭证**：GitHub PAT 仅存于小艺Work本地受保护文件，不写入仓库、日志或提交。
 - **边界**：watchdog 自身幂等（按当日回执补跑，无缺失则秒退）；外部触发器不改生产 cron、Secret、Runner 权限、策略阈值或 U08。真实通知发送另需渠道 Secret。
+- **⚠ 实例迁移风险（2026-12-28 实证）**：本触发器寄居于小艺Work实例（cron job + 本地脚本 + 本地 PAT 文件），**实例重建/迁移后不会自动随迁**。任何实例重建后必须执行核对清单：① cron job 存在（名称 `xiaoyi-astock-external-watchdog-dispatch`，表达式 `20,50 8-15 * * 1-5` Asia/Shanghai）；② `~/bin/xiaoyi_watchdog_dispatch.sh` 存在且可执行；③ `~/bin/.gh_pat_dispatch` 存在（600）；④ 交易时段手动验证 dispatch_http=204；⑤ 观察下一自然 tick 双回执（本地 dispatch.log + GitHub Run）。当日实证：11:50/12:20 tick 因此丢失，12:27 重建后 12:50 tick 恢复（Run `52227031403`）。详见 `docs/self_learning/2026-12-28-instance-migration-fallback-recovery-and-gap-update.md`。
 - **验证**：手动执行 dispatch 返回 HTTP 204；自然时点 10:50 触发成功（Run `52212376878` SUCCESS）。
 
 ## 十三、U27 通知入口（2026-12-28 已开启）
