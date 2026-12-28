@@ -1,3 +1,13 @@
+## 2026-12-28｜21:00–21:25 第二十八段：阶段4 第8项实施——U29 风险线索只读标注接入个股策略单元（U29_RISK_FLAG_ANNOTATION_001）（as_of 2026-12-28T13:25:00Z；source_main_sha: 5d8c8ee）
+
+- **第二十七段回执**：PR #275 已合并（merge `5d8c8ee`）；远程分支 22 = main + runtime-data + 20 open PR。
+- **阶段4 第8项（实施，蓝图第十九段候选第4项）**：新建 `core/risk_annotation.py` 共享单一源——`read_u29_record()`（只读 U29 公开输出、异常静默）、`build_u29_flags()`（symbol→box/data_date/freshness，watch 优先 pending，三态新鲜度与 U28 语义一致）、`annotate_u29_risk()`（就地修改已存在 evidence dict 写 `u29_risk_flag` + source_ids 追加来源；score/box/risks/invalid_conditions 一概不动）；`core/pool.py` `_PUBLIC_EVIDENCE_FIELDS` 白名单新增 `u29_risk_flag`。
+- **接入单元**：u01/u02/u03/u04/u06（含各 fallback 路径），coverage 新增 `u29_risk_flag_matched_items`；u05 市场级观察（symbol=ENV:MARKET）无个股命中可能，不接入。U28 既有 `_attach_u29_context` 不回改（行为已有测试固化，差异有意保留，见 blueprint 28.3）。
+- **测试**：新增 `tests/test_u29_risk_annotation.py` 18 tests（纯函数 12 / 白名单 2 / 静态守卫 3 / u03 行为级 2），全量 **775 tests OK**；deployment 第十四节共享单一源行、blueprint 第二十八节同步。
+- **边界**：只读标注不阻断；未改评分/阈值/cron/Secret/通知/U08；不构成风险认定或买卖建议。
+
+---
+
 ## 2026-12-28｜23:35–23:50 第二十七段：分支-主干一致性审计接入 CI 自动运行（branch-parity-audit.yml）（as_of 2026-12-28T15:50:00Z；source_main_sha: 0cef2f9e）
 
 - **第二十六段回执**：PR #274 已合并（merge `0cef2f9e`）；源分支已删；远程分支 22；实测 branch_parity status=pass（own 0 漂移、工作区干净、legacy_diverged 21）；私仓 SUCCESS_CASES 已追加（`05344bb6`）。

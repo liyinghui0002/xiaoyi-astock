@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from core import facts
+from core import facts, risk_annotation
 from core.unit import UnitBase
 
 
@@ -95,7 +95,12 @@ class U06DemonRadar(UnitBase):
         boxes = {"raw": raw, "watch": watch, "candidate": cand, "recommend": rec}
         if pending:
             boxes["pending"] = pending
+        # U29 read-only risk flag annotation (never blocks or changes decisions)
+        u29_flags = risk_annotation.build_u29_flags(
+            risk_annotation.read_u29_record(self.mode), str(fact["data_date"]))
+        u29_flagged = risk_annotation.annotate_u29_risk(boxes, u29_flags)
         coverage = {"pre_filtered": len(pre), "fact_date": fact["data_date"],
+                    "u29_risk_flag_matched_items": u29_flagged,
                     "data_limitation": "题材映射/谐音梗/社媒热度需 U11 情报支撑，当前仅基于行情异动"}
         return {
             "status": "success", "boxes": boxes, "coverage": coverage,

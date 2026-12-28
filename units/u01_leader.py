@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from core import facts, sources
+from core import facts, risk_annotation, sources
 from core.features import kline_features
 from core.unit import UnitBase
 
@@ -96,8 +96,13 @@ class U01Leader(UnitBase):
                     "invalid_conditions": ["补齐同日板块证据后重新评估"],
                 })
             boxes = {"raw": [{**item, "box": "raw"} for item in fallback], "pending": fallback}
+            # U29 read-only risk flag annotation (never blocks or changes decisions)
+            u29_flags = risk_annotation.build_u29_flags(
+                risk_annotation.read_u29_record(self.mode), str(fact["data_date"]))
+            u29_flagged = risk_annotation.annotate_u29_risk(boxes, u29_flags)
             return {"status": "partial", "boxes": boxes,
                     "coverage": {"main_lines": 0, "fallback_watch_symbols": len(fallback),
+                                 "u29_risk_flag_matched_items": u29_flagged,
                                  "fact_date": fact["data_date"]},
                     "notes": {"reason": "同日主线板块事实缺失或不匹配；单元继续维护自己的观察对象"}}
 
@@ -220,6 +225,10 @@ class U01Leader(UnitBase):
 
         boxes: dict[str, list] = {"raw": raw, "watch": watch, "candidate": cand, "recommend": rec,
                                   "pending": failed + fallback_items}  # 始终显式提供pending生命周期箱
+        # U29 read-only risk flag annotation (never blocks or changes decisions)
+        u29_flags = risk_annotation.build_u29_flags(
+            risk_annotation.read_u29_record(self.mode), str(fact["data_date"]))
+        u29_flagged = risk_annotation.annotate_u29_risk(boxes, u29_flags)
         coverage = {"pool_symbols": len(pool), "pre_top": p["pre_top"],
                     "member_fetch_fail": member_fetch_fail, "member_empty": member_empty,
                     "fallback_watch_symbols": len(fallback_items),

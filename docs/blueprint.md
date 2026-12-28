@@ -1648,3 +1648,30 @@ U29不能获取或假定掌握监管部门的非公开调查材料。历史回�
 ### 25.5 边界
 
 - 未改策略评分/阈值、生产 cron、Runner 权限、U08 私有数据；凭证未入仓。
+
+## 二十八、2026-12-28｜U29 风险线索只读标注接入个股策略单元（U29_RISK_FLAG_ANNOTATION_001）
+
+### 28.1 目的与定位
+
+落实本蓝图第十九段候选第 4 项：个股策略单元输出中若 symbol 命中 U29 watch/pending，只在 evidence 标注 `u29_risk_flag`。**只标注、不阻断、不改评分**——观察线索进入下游视野，但任何业务判断（评分、箱体晋级、风险提示、失效条件）一概不变。
+
+### 28.2 实现方式
+
+- 共享单一源 `core/risk_annotation.py`（唯一实现，策略单元 import，不复制逻辑）：
+  - `read_u29_record(mode)`：只读 U29 最新公开输出（latest.json），任何异常返回 None，绝不阻断调用方；
+  - `build_u29_flags(record, reference_date)`：构建 symbol → {box, data_date, freshness} 映射，freshness 三态（same_day / stale / unknown，与 U28 语义一致），watch 优先于 pending；
+  - `annotate_u29_risk(boxes, flags)`：对命中条目**就地修改已存在的 evidence dict**（不替换对象、不为无 evidence 条目创建），写入 `evidence["u29_risk_flag"]` 紧凑文本（含观察箱体、事实日期、新鲜度与"不构成风险认定"边界声明），并在 source_ids 追加 `u29_early_risk`（仅来源可追溯）。
+- 接入单元：**u01 龙头 / u02 补涨龙 / u03 老龙头 / u04 潜伏 / u06 妖股雷达**（含各自 fallback 输出路径），coverage 新增 `u29_risk_flag_matched_items`。
+- 未接入：u05 市场生态单元——其输出为市场级观察（symbol=ENV:MARKET），无个股命中可能，不做无意义接入。
+- 发布净化：`core/pool.py` 的 `_PUBLIC_EVIDENCE_FIELDS` 白名单新增 `u29_risk_flag`（标量字符串路径，截断 500 字符）。
+
+### 28.3 与 U28 既有实现的关系
+
+U28（预布局）此前已有自己的 `_attach_u29_context`（写入 evidence.catalyst 文本）。本节不回改 U28（其行为已有测试固化）；两处差异属有意保留：策略单元用独立键 `u29_risk_flag`（蓝图候选原文要求），U28 沿用 catalyst 追加。后续若统一，应以本节共享单一源为准单独评估。
+
+### 28.4 边界
+
+- 只读：不改变 score、box、risks、invalid_conditions、晋级规则或任何阈值；
+- U29 输出缺失/过期/为空时静默不标注，绝不影响本单元自身结论；
+- 不读取 U29 私有数据，不构成风险认定，不产生买卖建议；
+- 未改 cron / Secret / 通知 / U08。

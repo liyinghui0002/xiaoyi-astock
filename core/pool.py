@@ -82,6 +82,7 @@ _PUBLIC_EVIDENCE_FIELDS = {
     "turnover", "nmc_yi", "price", "fact_ref", "kline", "hist_gain_pct",
     "hist_high", "catalyst", "amplitude_pct", "name_hint", "rumor_note",
     "omitted_by_others", "why_missed", "pick_date", "market_stage", "market_regime",
+    "u29_risk_flag",
     "sector_index_symbol", "sector_benchmark_symbol",
 }
 _PUBLIC_FACT_REF_FIELDS = {"fact_id", "fact_version", "kind", "data_date", "collected_at", "source_timestamp"}
