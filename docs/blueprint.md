@@ -1697,3 +1697,22 @@ U28（预布局）此前已有自己的 `_attach_u29_context`（写入 evidence.
 - 只读观察：不产生信号、不投票、不告警、不改任何单元行为/阈值/cron/Secret/U08；
 - 状态分布只报告不裁决（partial 不等于失败，见三态交易日历语义）；
 - 不解析文件名判断日期（只用内容字段），避免 12-27 类假阴性。
+
+## 三十、2026-12-28｜多 AI 共享池云仓落地与小艺1 加入（MULTI_AI_SHARED_POOL_CLOUD_001，阶段5 第1项）
+
+### 30.1 目的
+
+阶段4 已建成 `core/multi_ai_pool.py`（本地共享池）与 `ci/multi_ai_compare_audit.py`（对比审计），但本地池在 `data/` 下、不跨 workflow 持久化，其它 AI 读不到。本节把共享池落到云仓 `ai-cloud-workstation/shared_pool/`，并让 **小艺1（ai_id `xiaoyi1`，小艺Work）** 作为首个成员写入首批推荐。
+
+### 30.2 实现
+
+- 契约：`docs/multi_ai_shared_pool_cloud.md`（规则ID `MULTI_AI_SHARED_POOL_CLOUD_001`）。
+- 导出工具：`ci/multi_ai_pool_export.py`（只读）——读本地 `data/multi_ai_pool/recommendations.jsonl`，白名单归一化（拒绝 U08/非法 ai_id/非法 symbol/非法 box/未知字段），`reason` ≤200 字，输出 JSONL 与 Markdown；不联网、不写云仓。
+- 测试：`tests/test_multi_ai_pool_export.py`（9 tests）。
+- 云仓文件：`shared_pool/README.md`（契约）、`shared_pool/recommendations.jsonl`（结构化）、`shared_pool/xiaoyi1_2026-12-28.md`（可读版）。
+
+### 30.3 小艺1 首批推荐（2026-12-28，只读引用主系统公开输出）
+
+- 来源：`runtime-data` 12-28 公开输出（u01/u03/u06/u09）；理由均为公开事实描述，非买卖建议。
+- 边界：不写 U08、不写凭证、不投票、不覆盖主系统单元输出；对比仍由 `ci/multi_ai_compare_audit.py` 只读完成。
+- 安全门状态不变：真实身份认证入口未实现，本批为 Owner 授权下人工写入，不声称开放自动化外部写入。

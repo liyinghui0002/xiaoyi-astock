@@ -1,3 +1,24 @@
+## 2026-12-28｜21:20–21:50 第三十一段：阶段5 第1项实施——多 AI 共享池云仓落地 + 小艺1 加入（MULTI_AI_SHARED_POOL_CLOUD_001）（as_of 2026-12-28T13:50:00Z；source_main_sha: 7dd55cc4）
+
+- **第三十段回执**：本轮为断点续作（上一轮在读取 notifications 代码时中断）；确认无未提交改动后继续，未重复已完成工作。
+- **阶段5 第1项（实施）**：新建 `docs/multi_ai_shared_pool_cloud.md`（规则ID `MULTI_AI_SHARED_POOL_CLOUD_001`）——云仓 `ai-cloud-workstation/shared_pool/` 共享池位置/字段/边界；新建 `ci/multi_ai_pool_export.py`（只读导出：读本地 `data/multi_ai_pool/recommendations.jsonl`，白名单归一化，拒绝 U08/非法 ai_id/symbol/box/未知字段，`reason`≤200字，输出 JSONL + Markdown；**不联网、不写云仓、不 mkdir**）；`tests/test_multi_ai_pool_export.py` 9 tests；全量 **795 tests OK**。
+- **小艺1 加入**：ai_id `xiaoyi1`（小艺1，小艺Work），首批 2026-12-28 推荐写入云仓 `shared_pool/recommendations.jsonl` + 可读版 `shared_pool/xiaoyi1_2026-12-28.md`（来源 runtime-data 12-28 公开输出 u01/u03/u06/u09；理由为公开事实描述，不构成买卖建议）。
+- **文档同步**：blueprint 新增第三十节；deployment 第十四节审计入口加 `ci/multi_ai_pool_export.py`；self_learning 新增 `2026-12-28-gap-check-v2-and-multi-ai-cloud-pool.md`。
+- **边界**：未改单元行为/阈值/cron/Secret/通知/U08；安全五道门状态不变（真实身份认证未实现，本批为 Owner 授权下人工写入，不声称开放自动化外部写入）。
+
+---
+
+## 2026-12-28｜21:20–21:40 第三十段：现状缺口核查（v2）与下步迭代建议报告（as_of 2026-12-28T13:40:00Z；source_main_sha: 7dd55cc4）
+
+- **基线**：main `7dd55cc4`（PR #277 后）；runtime-data `b0dffbb7`；open PR 17（16 Draft + #111）；远程分支 22；`registry.UNITS=29/PLANNED=29`；全量 786→795 tests OK。
+- **核查结论**：阶段4 第1–9项全部完成；12-28 回执仅 3 份（intraday 17:40 / daily 17:50 / prelayout 18:03）。
+- **P0 缺口**：① afterhours 组（15:10）今日未运行（无 `ci_afterhours_*.json`、runtime-data 无 `u26_learning` 目录 → U26 cases 未增长）；② schedule 事件仍延迟/缺失（今日 7 次 schedule 事件，早盘靠外部 watchdog dispatch 16 次补跑；prelayout 实际 18:03 窗口外）；③ U28 T1 仍待复核（`broad_path_status=warming_up`）。
+- **P1 缺口**：u13/u04/u29 partial 归因；u14 `market_all` `date_basis=cross_source_sampled`/`source_timestamp=missing`；U27 outbox 今日 4 条（3 accepted qq_email，1 queued 17:42 待明日窗口）；多AI共享池无持久层（本轮已部分解决）；指纹回灌/周报自动化未验证。
+- **下步候选（阶段5）**：① 多AI共享池云仓落地（本轮已做）；② 共享池跨 workflow 持久化评估；③ U27 outbox 只读审计；④ 调度覆盖"应跑未跑"实时观测；⑤ U29 partial 归因；⑥ E-163 根因继续观察。
+- **详细报告**：`docs/self_learning/2026-12-28-gap-check-v2-and-multi-ai-cloud-pool.md`。
+
+---
+
 ## 2026-12-28｜21:05–21:20 第二十九段：阶段4 第9项实施——单元产出健康度只读看板 ci/unit_health_dashboard.py（as_of 2026-12-28T13:20:00Z；source_main_sha: 55c6141）
 
 - **第二十八段回执**：PR #276 已合并（merge `55c6141`）；源分支已删；远程分支 22 = main + runtime-data + 20 open PR；CI unit-tests + branch freshness 双绿；远程 main HEAD 已回读校验（`55c614155a99`）。
@@ -764,6 +785,25 @@
 10. U15 全球新闻、U29 风险研究的 PIT/数据资格边界。
 11. U26 多 AI 比较能力的安全边界补齐（历史遗留）。
 12. 120/240 日长周期评估扩展。
+
+**阶段 4：小单元协同优化（2026-12-28 全部完成，第20–29段，PR #268–#277）**
+1. 评估阈值单一源 core/eval_thresholds.py。
+2. optional_facts 语义 + uses_facts 漂移收口。
+3. 跨单元共识度只读审计 ci/unit_consensus_audit.py。
+4. 单元-模型适配分配表 docs/model_assignment.md。
+5. 多 AI 共享池 core/multi_ai_pool.py。
+6. 多 AI 推荐对比只读审计 ci/multi_ai_compare_audit.py。
+7. 分支-主干一致性只读审计 ci/branch_parity_audit.py + CI 接入。
+8. U29 风险线索只读标注 core/risk_annotation.py。
+9. 单元产出健康度只读看板 ci/unit_health_dashboard.py。
+
+**阶段 5：多 AI 系统完善（2026-12-28 起）**
+1. ✅ 多 AI 共享池云仓落地 + 小艺1 加入（MULTI_AI_SHARED_POOL_CLOUD_001，第31段）。
+2. 多 AI 共享池跨 workflow 持久化评估（snapshot 白名单同步）。
+3. U27 outbox 只读审计（queued/accepted/stale/通道分布）。
+4. 调度覆盖“应跑未跑”实时只读观测。
+5. U29 partial 归因（coverage 为空）。
+6. E-163 调度延迟根因继续观察（不重复建触发器）。
 
 ---
 ## 2026-12-26｜Issue #141全框架修复续接检查点（优先于下方历史状态）
