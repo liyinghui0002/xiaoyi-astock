@@ -1675,3 +1675,25 @@ U28（预布局）此前已有自己的 `_attach_u29_context`（写入 evidence.
 - U29 输出缺失/过期/为空时静默不标注，绝不影响本单元自身结论；
 - 不读取 U29 私有数据，不构成风险认定，不产生买卖建议；
 - 未改 cron / Secret / 通知 / U08。
+
+## 二十九、2026-12-28｜单元产出健康度只读看板（UNIT_HEALTH_DASHBOARD_001，阶段4 第9项）
+
+### 29.1 目的与定位
+
+落实本蓝图第十九段候选第 5 项：每单元产出健康度一处可见——success/partial/failed 等状态分布、消费事实的新鲜度、uses_facts/optional_facts 声明漂移，汇总为一份只读审计入口（复用 run receipts，不新增采集）。
+
+### 29.2 实现
+
+- 工具：`ci/unit_health_dashboard.py`（只读，`--logs-dir` / `--days` / `--units-dir` 可调）。
+- 数据源：`data/logs/ci_*.json` 单元运行回执（窗口过滤按回执内 `started_at` 字段而非文件名，**文件名后缀容忍**，吸收 2026-12-27 `client_channel_false_negative` 段落中"回执文件名带后缀被漏读"的教训）。
+- 输出：
+  - 每单元 `runs` / `status_counts` / `last_seen` / `last_status` / `fact_freshness`（kind → data_date + 三态新鲜度 same_day/stale/unknown，参照最近交易日，日历未知时整体 unknown）；
+  - `uses_facts_drift_units`（复用 `ci/unit_fact_dependency_audit.py` 静态扫描单一源，非零即列出）；
+  - 无回执时 `status: no_data`。
+- 真实数据实测：runtime-data 分支 12-28 三份回执 → 20 单元回执聚合，u01-u03 success、u04 partial、facts 全部 same_day、漂移 0。
+
+### 29.3 边界
+
+- 只读观察：不产生信号、不投票、不告警、不改任何单元行为/阈值/cron/Secret/U08；
+- 状态分布只报告不裁决（partial 不等于失败，见三态交易日历语义）；
+- 不解析文件名判断日期（只用内容字段），避免 12-27 类假阴性。
