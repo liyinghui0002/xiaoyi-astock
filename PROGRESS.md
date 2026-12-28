@@ -1,3 +1,12 @@
+## 2026-12-28｜21:40–22:00 第二十二段：阶段4 第3项实施——跨单元共识度只读审计 ci/unit_consensus_audit.py（as_of 2026-12-28T14:00:00Z；source_main_sha: 62234e5b）
+
+- **第二十一段回执**：PR #269 已合并（merge `62234e5b`）；源分支已删；远程分支 22 = main + runtime-data + 20 open PR。
+- **阶段4 第3项（实施）**：新增 `ci/unit_consensus_audit.py`——读 U26 cases.jsonl，按 (symbol, pick_date) 聚合单元数与 boxes，输出 `consensus`（>=2 单元同标的同日）、`strong_units`（recommend/candidate）；缺失文件优雅输出 `status: no_data`；**只读观察：不产生信号、不投票、不覆盖任何单元**；`--min-units` 可调。+4 tests，全量 **737 tests OK**；deployment 第十四节审计入口同步。
+- **设计说明**：本地无生产 cases.jsonl（仅 test），工具支持 `--cases` + 合成数据测试；未改 U26 行为/账本格式。
+- **边界**：只读审计；未改行为/阈值/cron/Secret/通知/U08。
+
+---
+
 ## 2026-12-28｜21:15–21:40 第二十一段：阶段4 第2项实施——optional_facts 语义 + uses_facts 漂移收口（as_of 2026-12-28T13:40:00Z；source_main_sha: 373cf770）
 
 - **第二十段回执**：PR #268 已合并（merge `373cf770`）；源分支已删；远程分支 22 = main + runtime-data + 20 open PR。
