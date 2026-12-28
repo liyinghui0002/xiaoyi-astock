@@ -1,3 +1,11 @@
+## 2026-12-28｜16:20–16:40 第五段补充回执：PR #252 合并 + 外部兑底触发器实例迁移重建完成（as_of 2026-12-28T08:40:00Z；source_main_sha: 41458625）
+
+- **PR #252 已合并**：merge commit `41458625`，PR HEAD `02c1e0b7`（分支保留未删）。CI 三绿：PR freshness Run `52256509444`、全量测试 Run `52256509282`（test-pre-layout，658 tests）、Compare check success。error-fingerprint-map workflow 未触发：本轮未改 ERRORS.md/fingerprints/error-fingerprint-map.json，符合 AGENTS.md 触发条件。合并后 main push Freshness Run `52257173643` success；Branch quarantine 只读审计已排队（Run `52257233554`）。
+- **外部兑底触发器重建（E-163 实例迁移核对清单全项，deployment.md 第十二节）**：本轮实例重建后 `~/bin` 三件套再次丢失，已按原授权规格全部恢复：① cron job `xiaoyi-astock-external-watchdog-dispatch`（id `5decc6f0`，`20,50 8-15 * * 1-5` Asia/Shanghai，静默模式，下次 2026-12-29 08:20）；② `~/bin/xiaoyi_watchdog_dispatch.sh` 存在且可执行；③ `~/bin/.gh_pat_dispatch`（600）；④ 交易时段手动验证 dispatch_http=204 → watchdog Run `52256565707` SUCCESS（当日回执已齐，幂等秒退）；⑤ 明日 08:20 观察自然 tick 双回执（dispatch.log + GitHub Run）。
+- **E-163 复现登记建议**：这是外部兑底触发器因实例迁移丢失的第 2 次复现（首次 12:19 实例重建）；核对清单验证有效（发现及时、恢复未超时窗口）。暂不新建 E 条目（根因同 E-163，无新故障模式），由本条回执留痕。
+- **边界**：重建动作未改 GitHub 侧生产 cron/Secret/Runner 权限/阈值/U08；watchdog 幂等语义未动；凭证仅存本地受保护文件，未入仓/日志/提交。GitHub PAT 本轮第 6 次在用户聊天通道明文出现，继续强烈建议 Owner 撤销轮换（轮换时同步更新 `~/.git-credentials`、`~/bin/.gh_pat_dispatch`）。
+
+---
 ## 2026-12-28｜16:18–16:30 第五段：E-165 遗留统一（u23 计数字段改 *_count 后缀）+ E-164 防复发静态检查（as_of 2026-12-28T08:30:00Z；source_main_sha: e96edb1e）
 
 - **E-165 遗留项落地（第四段残留 Owner 决策项）**：u23_daily_review publish payload 的 `confirmed`/`doubted`（int 计数）改名为 `confirmed_count`/`doubted_count`，消除与 u19 列表语义的同键异型（E-165 根因）；`core/pool.py` `_PUBLIC_PAYLOAD_FIELDS` 同步新增两个键。u22 `_counted_items()` 防御保留不撤（历史池数据中仍存在旧 int 键记录，read_all_outputs 会读到）；u19 的 `confirmed`=列表语义不动；u25 嵌套 `u19_monthly` 条目的 int 计数字段本轮不改（无 len 消费方，见边界）。
