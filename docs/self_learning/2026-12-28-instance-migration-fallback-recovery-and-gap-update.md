@@ -120,3 +120,51 @@
 - 本轮两个 GitHub PAT 已两次在用户聊天通道出现完整明文（12:20 与 13:05），**按 ops-security 3.6 应视为已暴露，强烈建议任务收尾后由 Owner 撤销轮换**；轮换后经受保护途径更新本地文件即可，触发器不受影响。
 - 未读取/修改 U08 私有数据；未改生产 cron（GitHub 侧）、Secret、策略阈值、通知开关、Runner 权限；未删除/移动任何分支 ref；未关闭/合并任何 PR。
 - 重建的外部兜底 cron 为 2026-12-28 02:45 已授权功能的恢复，规格与原授权一致（`20,50 8-15 * * 1-5` Asia/Shanghai，watchdog/normal，幂等）。
+
+---
+
+# 补录一：13:05–13:35 第二段（断点续作 + 通知渠道归因）
+
+## 8. 第二段时间线
+
+| 时间(+08) | 动作 | 结果 |
+|---|---|---|
+| 13:19 | 用户第三次发任务（含 token 明文）+ 新增两问：13 点档自动运行是否正常？为何没收到微信通知？ | — |
+| 13:19 | PR #246 CI 回读（head `05149534`） | unit-tests success + freshness success（freshness 修复生效：main 前移 `84e5ace4` 已合入 PR 分支） |
+| 13:20 | 合并 PR #246 → merge `2995548e`；随后 main 上自动运行产出 `745a071c` | 文档四件套 + audit-request 12-28 刷新全部入 main |
+| 13:20 | 13:20 外部兜底 tick 自然触发 | 本地 dispatch.log 05:20:03Z 204 + Run `52230706544` SUCCESS（30 秒完成：watchdog skipped 幂等 + 通知处理成功 + 回执回传） |
+| 13:21 | 合并触发的 U28 重审计（Run `52230732232`）完成 | ready_for_t1 仍 false（见 §10） |
+| 13:26–13:33 | 通知渠道归因链回读 | 见 §9 |
+
+## 9. 微信通知归因（用户问题二）
+
+**问：为什么没收到微信端通知？**
+
+归因链（全部有回执证据）：
+1. **12:29 入队的 P1 通知为什么没立即发**：12:29 处于午休（noon 会话），`is_market_notification_window`（core/clock.py）仅 pre_auction/morning/afternoon/close_auction 为 True → 午休不发送，消息停在 queued（outbox 回执 attempts=[]）。
+2. **13:20 为什么发出了**：13:20 watchdog run（Run `52230706544`）的"处理U27通知outbox"步骤在下午会话窗口内执行 → `U27_NOTIFICATION_RECEIPTS={'processed':1,'accepted':1,'failed':0,...}`，outbox `dfcc8ff6…` 最终 status=complete / final_status=accepted。
+3. **为什么发的不是微信**：渠道顺序为 **QQ SMTP → PushPlus → 微信公众号**，任一 accepted 即停止。本次第一渠道 `qq_email` accepted → **不会继续走微信**。这是 12-28 03:20 记录中"渠道优先级变更待 Owner 决定"的既定设计，非故障。
+4. **提示边界**：accepted 仅代表 SMTP 服务器接受投递请求，不等于手机/邮箱实际送达；微信渠道本身从未被触发（非配置缺失——secrets 已就位，U27 vars 双重 opt-in 已开）。
+
+**Owner 决策项（不擅动）**：若希望微信端收到，需要二选一：
+- A. 调整渠道顺序（PushPlus/WeChat 提前、QQ SMTP 兜底）——改 core/notifications.py 渠道表，需用户确认后走 PR；
+- B. 移除 SMTP secrets 使 qq_email not_configured 自动跳过（不推荐，丢失邮件通道）。
+- 另注意：微信模板消息（WeChat Official）依赖 WECHAT_OFFICIAL_* secrets 与 vars，若未配置则即使顺序调整也轮不到微信。
+
+## 10. U28 重审计结果（按 2026-12-28 请求）
+
+Run `52230732232`（merge 后自动触发，artifact 18024665758）：
+- 转好项：same_day_fact_date ✓、watchdog_catchup_plan_consistent ✓、sqlite_integrity ✓、broad_snapshot_rows_written ✓
+- 仍 false：ready_for_t1=false；未达标项 normal_mode / run_success / sqlite_row_matches_receipt / receipt_is_same_day / prelayout_within_1025_window / broad_baseline_ready_count(=0, warming_up)
+- 与 12-25 版对比的差异疑点：prelayout 实际 10:39:38 运行且窗口 10:25–10:45，理论上应 in-window 但仍判 false——**待读 scripts/audit_u28_runtime_db.py 的窗口判定逻辑归因**（怀疑它读的不是 run started_at 而是回执/事件的时间字段），列入下一步；broad_baseline_ready_count=0 为真实缺口（需多日 broad path 积累）。
+
+## 11. 13 点档运行结论（用户问题一）
+
+- 12:50 tick：Run `52227031403` SUCCESS（watchdog 幂等 skipped，无缺失秒退——正确行为）
+- 13:20 tick：Run `52230706544` SUCCESS（全步骤 success；watchdog skipped + 通知处理成功 + 回执回传 main/runtime-data：`745a071c`、runtime snapshot 52230706544）
+- 结论：**13 点档自动运行全部正常**，外部兜底触发器（本日 12:27 重建后）连续三个自然 tick（12:50/13:20/13:50 待验）无丢失。
+
+## 12. 安全提醒（重要）
+
+- 该 GitHub PAT 至本段已三次在聊天通道明文出现（12:20 / 13:05 / 13:19）。按 ops-security 3.6：**视为已暴露，强烈建议立即在 GitHub 官方设置撤销该 PAT 并重签最小权限新凭证**；新凭证仅需经由受保护途径（GitHub Secrets 界面或本地受保护文件更新）。当前本地 `~/bin/.gh_pat_dispatch` 与 `~/.git-credentials` 使用同一凭证，轮换时同步更新这两处即可，外部兜底不受影响。
+- 本段未改任何生产 cron（GitHub 侧）、Secret、阈值、U08；未关闭/合并除本文档 PR 外的 PR；渠道顺序调整未执行（待 Owner 决策）。
