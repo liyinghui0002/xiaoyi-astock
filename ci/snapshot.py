@@ -26,6 +26,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 sys.path.insert(0, str(ROOT))  # 直接运行（python3 ci/snapshot.py）时保证 core 可导入（E-26）
+try:  # script 直跑与测试导入两种路径兼容
+    from ci.receipt_fields import MARKET_ALL_SNAPSHOT_FIELDS
+except ImportError:  # pragma: no cover
+    from receipt_fields import MARKET_ALL_SNAPSHOT_FIELDS  # type: ignore
 BRANCH = "runtime-data"
 FACT_KEEP_PER_DAY = 4
 FACT_KEEP_DAYS = 7
@@ -90,7 +94,7 @@ def _safe_ci_coverage(value: object) -> dict:
             continue
         if key == "market_all" and isinstance(item, dict):
             nested = {}
-            for subkey in ("status", "symbols", "data_date", "date_basis", "source_timestamp", "source", "quality_status", "date_verification_status"):
+            for subkey in MARKET_ALL_SNAPSHOT_FIELDS:
                 subvalue = item.get(subkey)
                 if isinstance(subvalue, str):
                     nested[subkey] = _safe_ci_text(subvalue)

@@ -18,6 +18,10 @@ from zoneinfo import ZoneInfo
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+try:  # script 直跑与测试导入两种路径兼容
+    from ci.receipt_fields import MARKET_ALL_SUMMARY_FIELDS
+except ImportError:  # pragma: no cover
+    from receipt_fields import MARKET_ALL_SUMMARY_FIELDS  # type: ignore
 SHANGHAI = ZoneInfo("Asia/Shanghai")
 PRIVATE_UNITS = {"u08_position_t"}
 STATUSES = {"success", "partial", "failed", "skipped", "insufficient_data", "not_implemented", "unknown"}
@@ -66,7 +70,7 @@ def _safe_coverage(value: Any) -> dict[str, Any]:
                           _safe_date_value(subvalue) if subkey == "data_date" else
                           _safe_timestamp(subvalue) if subkey == "source_timestamp" else subvalue)
                 for subkey, subvalue in item.items()
-                if subkey in {"status", "symbols", "data_date", "date_basis", "source_timestamp", "source", "date_verification_status"}
+                if subkey in MARKET_ALL_SUMMARY_FIELDS
                 and isinstance(subvalue, (str, int, float, bool, type(None)))
                 and len(str(subvalue)) <= 256
             }
