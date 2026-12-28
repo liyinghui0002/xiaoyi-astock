@@ -34,6 +34,7 @@ class UnitBase:
     description: str = ""
     default_params: dict[str, Any] = {}
     uses_facts: tuple[str, ...] = ()  # 本单元依赖的公共事实类别（自检时检查新鲜度）
+    optional_facts: tuple[str, ...] = ()  # 可选依赖：缺失时单元可降级运行，selfcheck 只记录不判失败
 
     def __init__(self, mode: str = "normal"):
         assert self.unit_id, "unit_id required"
@@ -229,6 +230,14 @@ class UnitBase:
             else:
                 base["checks"].append({"name": f"fact_{kind}_available", "ok": True,
                                        "data_date": f.get("data_date")})
+        # 可选依赖：只记录可用性，不置 ok=False（单元自身已容错降级）
+        for kind in self.optional_facts:
+            f = facts.read_fact(kind, mode=self.mode)
+            check = {"name": f"fact_{kind}_optional_available", "ok": bool(f),
+                     "required": False}
+            if f:
+                check["data_date"] = f.get("data_date")
+            base["checks"].append(check)
         return base
 
     # ------------------------------------------------------------ 报告

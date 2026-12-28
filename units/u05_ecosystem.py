@@ -35,6 +35,7 @@ class U05Ecosystem(UnitBase):
     description = "牛熊阶段、情绪周期、涨跌停生态、板块轮动与市场风格（只提供环境信息，不否决任何策略）"
     default_params = {"up_ratio_strong": 0.6, "up_ratio_weak": 0.4}
     uses_facts = ("market_all",)
+    optional_facts = ("indexes",)
 
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
         p = ctx["params"]
