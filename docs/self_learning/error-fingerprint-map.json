@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
-  "source_ref": "refs/heads/governance/branch-quarantine-and-document-authority-20261228",
-  "source_head_sha": "35a4688e050a618a3f32448de74d85ca42472b91",
+  "source_ref": "refs/heads/fix/quarantine-audit-workflow-run-filter-20261228",
+  "source_head_sha": "99167eb96140a00debf073be47c0bdcbddfbc9f0",
   "errors_blob_sha": "203ba439fd008900ab520c8a1380318300c79da4",
   "inventory": {
     "heading_blocks": 73,
@@ -779,8 +779,8 @@
         "stale_evidence_sha_mismatch"
       ],
       "root_cause_status": "confirmed",
-      "regression_test": "tests/test_branch_quarantine.py::BranchQuarantineTests.test_audit_workflow_is_read_only_and_reuses_existing_freshness_schedule; tests/test_branch_quarantine.py::BranchQuarantineTests.test_read_only_audit_does_not_create_or_remove_source_refs; tests/test_branch_quarantine.py::BranchQuarantineTests.test_read_only_audit_does_not_delete_expired_archive_ref",
-      "regression_test_status": "pending_exact_head_after_read_only_workflow_hardening",
+      "regression_test": "tests/test_branch_quarantine.py::BranchQuarantineTests.test_audit_workflow_is_read_only_and_reuses_existing_freshness_schedule",
+      "regression_test_status": "passed_exact_head_c4655ca50c74ff0622f834b1e822b64db45969c3_642_tests; workflow_run_trigger_fix_pending",
       "recorded_date": "2026-12-28",
       "recurrence_count": 1,
       "observation_count": 1,
@@ -795,5 +795,5 @@
     "Some source/coverage/PIT entries have root_cause_status=unknown because missing evidence is the issue; do not upgrade by inference.",
     "This registry is a classification map, not an automatic cross-repository importer, runtime gate, or weekly report."
   ],
-  "source_note": "Candidate snapshot after PR #235 read-only workflow hardening; source_head_sha identifies the ERRORS.md update commit and errors_blob_sha matches that exact ERRORS.md Blob. No branch refs have been mutated."
+  "source_note": "Mainline snapshot after PR #235 merge 99167eb96140a00debf073be47c0bdcbddfbc9f0; errors_blob_sha is bound to the exact main ERRORS.md Blob. Follow-up PR #236 corrects the workflow_run branch filter after the first audit job was skipped."
 }
