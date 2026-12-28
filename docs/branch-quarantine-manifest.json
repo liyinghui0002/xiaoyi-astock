@@ -149,6 +149,24 @@
           "The source branch ref still matches the reviewed head, protected=false, and a live open-PR inventory contains no head/base dependency on this branch."
         ]
       }
+    },
+    {
+      "source_pr": 235,
+      "branch": "governance/branch-quarantine-and-document-authority-20261228",
+      "expected_sha": "c4655ca50c74ff0622f834b1e822b64db45969c3",
+      "reviewed_main_sha": "99167eb96140a00debf073be47c0bdcbddfbc9f0",
+      "reviewed_at": "2026-12-28T00:28:24Z",
+      "status": "eligible",
+      "proof": {
+        "fully_superseded": true,
+        "unique_content_migrated": true,
+        "dependencies_checked": true,
+        "evidence": [
+          "PR #235 merged to main as 99167eb96140a00debf073be47c0bdcbddfbc9f0; exact branch head c4655ca50c74ff0622f834b1e822b64db45969c3 is the second parent of the merge commit and is contained in main.",
+          "All 17 PR #235 changed files are now present on main, including DOCUMENT_AUTHORITY_INDEX, branch quarantine manifest, read-only audit workflow, preflight integration, tests, E-162 and progress/learning records.",
+          "The source branch ref still matches the reviewed head, protected=false, and a live open-PR inventory contains no head/base dependency on this branch."
+        ]
+      }
     }
   ]
 }
