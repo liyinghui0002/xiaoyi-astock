@@ -5,14 +5,14 @@
 
 ## 根因
 
-旧PR、分支和文档在内容被替代后仍长期保留；部分PROGRESS/指纹/学习文档继续使用“当前/最新”措辞，且缺少统一的文档权威索引和自动隔离生命周期。接手时如果只看旧分支说明、旧HEAD测试或旧快照，容易把历史事实误判为当前状态，并重复实现已完成工作。
+旧PR、分支和文档在内容被替代后仍长期保留；部分PROGRESS/指纹/学习文档继续使用“当前/最新”措辞，且缺少统一的文档权威索引和明确的候选生命周期。接手时如果只看旧分支说明、旧HEAD测试或旧快照，容易把历史事实误判为当前状态，并重复实现已完成工作。
 
 ## 本轮逐项核实
 
 - PR #32：关闭未合并。其独有的U03/U13/U16/U19回执、U10/U11覆盖缺口和量价交叉核验已迁入main案例档案；旧分支中龙虎榜期间口径和涨幅日期错误由main版本纠正。
 - PR #226：关闭未合并。其安全文档已进入main，客户端通道经验在main中被扩展，后续微信设备实收证据已补入。
 - PR #229：关闭未合并。其代码/测试与main相同，文档/进度/指纹状态由PR #232和PR #231的main内容替代。
-- PR #231、#232、#233、#234：已合并，分支内容已在main；#233/#234的主线状态与指纹Blob绑定记录也已被后续main提交替代。
+- PR #227、#231、#232、#233、#234：已合并，分支内容已在main；PR #227分支head `a44d7e5d3b7bfaa25f3a24177eb3c4f63f2a7bd0`由merge commit `37b1e37e3ce923c9e43a1cdb21beef26f8497c3f`纳入main，protected=false、无开放PR依赖，已补入manifest第8条。#233/#234的主线状态与指纹Blob绑定记录也已被后续main提交替代。
 - 以上七条分支仅登记为隔离候选；原分支ref尚未删除，隔离流程须等治理PR合并并由自然schedule执行。
 
 ## 不得误删的保留样本
@@ -27,12 +27,12 @@
 
 1. docs/DOCUMENT_AUTHORITY_INDEX.md规定当前main、实时PR/compare、业务蓝图、注册表、工作流、错误档案和历史案例的权威来源。
 2. docs/branch-quarantine-manifest.json是唯一自动处置allowlist；每条记录必须含精确SHA、PR状态、内容迁移证明、依赖检查和被替代位置。
-3. .github/workflows/branch-quarantine-retention.yml每天执行一次只读`--audit`；只对显式allowlist运行，audit job只有`contents: read`。
-4. ref变更仅在workflow_dispatch且用户显式设置`confirm_ref_deletions=true`时执行；CLI还要求`--confirm-ref-deletions`。先创建并回读archive ref，再移除原分支；50天后还需另一次显式确认，才可删除archive ref。
+3. .github/workflows/branch-quarantine-retention.yml只在既有Freshness workflow成功push/schedule后由`workflow_run`触发，也可手动dispatch；只对显式allowlist运行，权限为contents/pull-requests/actions read。
+4. 当前自动化没有ref写权限、apply job或新增cron。实际创建archive、移除原分支、启动50天保留期及期满删除均未启用；必须另行获得Owner明确授权并单独审查部署。
 5. 新增正反回归测试，并把规则接入AGENTS、启动自检和preflight。ChatGPT平台没有on-message自动Hook；每次对话仍须主动读取当前main和GitHub实时状态。
 
 ## 当前未验证
 
-- PR #235候选最新HEAD `f1ebeb70ee5210975f0e63d89731c4ea0bc0b190`已通过642 tests / OK；workflow尚未进入main，尚无真实schedule自然运行回执。
-- GitHub Actions token能否在该仓库当前策略下创建/删除非保护分支，只有用户明确dispatch确认后才会尝试；若失败则保留archive并标记权限阻塞，不绕过保护。
+- PR #235原候选HEAD `4b50a2d9d4abc9a892103afdf9165788a2f2782e`曾通过642 tests / OK；本轮将workflow收紧为只读联动后，新的精确HEAD测试待跑。
+- 当前没有任何自动或手动ref变更入口；未创建archive、未删除原分支。未来如需启用写操作，必须另行授权、单独审查和精确测试。
 - 50天自然观察期尚未开始。不得提前声称任何候选分支已隔离或删除。
