@@ -33,6 +33,6 @@
 
 ## 当前未验证
 
-- PR #235最终HEAD `c4655ca50c74ff0622f834b1e822b64db45969c3`已通过642 tests / OK并合入main。合并后首次workflow_run审计触发Job被if条件Skipped；后续PR #236正在修正branches过滤与success条件，待回执。
+- PR #235最终HEAD `c4655ca50c74ff0622f834b1e822b64db45969c3`已通过642 tests / OK并合入main。合并后main-push Freshness Run `52195105070`成功触发workflow_run `52195145901` / Job `161403763950` SUCCESS；8条候选均`would_create_archive` / `eligible`，未修改ref。PR事件对应的workflow_run `52195117594`被Skipped属预期。PR #236仅将branches:[main]上移到触发器以减少无效Skipped空Job。
 - 当前没有任何自动或手动ref变更入口；未创建archive、未删除原分支。未来如需启用写操作，必须另行授权、单独审查和精确测试。
 - 50天自然观察期尚未开始。不得提前声称任何候选分支已隔离或删除。
