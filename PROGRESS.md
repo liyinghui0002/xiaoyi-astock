@@ -414,6 +414,50 @@
 
 > **更新约定**：每完成一个大框架 / 一个单元 / 一次架构级修复，本表立即更新并推送 GitHub。
 
+## 2026-12-28｜P4 决策：公共仓与私仓并存、暂以公共仓为主 + 大框架下一步优化规划 + 接口入口同步（当前状态入口，as_of 2026-12-28T03:35:00Z；source_main_sha: 0fb2c71b）
+
+### P4 决策（用户确认）
+
+- **不是迁移**：公共仓与私仓（`ai-cloud-workstation`）**两边都保留**。
+- **现阶段（12-28～12-31）以公共仓为主**：私仓 Free 额度耗尽（自然月 2027-01-01 重置），这几天用公共仓保证调度与通知可见。
+- **2027-01-01 自动切回私仓**：额度恢复后自动切回私仓为主；切回并验收通过后，再删除公共仓。
+- **待办**：12-31 前确认私仓额度恢复与 runner 可用；1/1 切换后跑一轮验收；验收后再决定公共仓删除时机（需单独确认）。
+
+### 接口入口清单（本轮同步）
+
+| 入口 | 路径 / 方式 | 说明 |
+|---|---|---|
+| 定时调度 | `.github/workflows/scheduled-run.yml`（schedule） | 各时段分组，见 `docs/deployment.md` 调度表 |
+| 手动触发 | workflow_dispatch（group / mode） | 网页 Actions 或 `gh workflow run scheduled-run.yml -f group=... -f mode=normal` |
+| 外部兜底 | 小艺Work cron `20,50 8-15 * * 1-5` → `~/bin/xiaoyi_watchdog_dispatch.sh` → dispatch watchdog | 独立于 GitHub schedule 通道（E-163） |
+| 通知入口 | U27 outbox → `ci/process_notifications.py --confirm-external-delivery` | vars 双开关 + 6 项 secrets；市场窗口内发送 |
+| 状态中转 | `runtime-data` 分支（`ci/snapshot.py restore/save`） | 每轮 restore→run→save |
+| 审计入口 | `ci/schedule_coverage_audit.py`、`ci/validate_error_fingerprint_map.py`、freshness workflow | 只读观测 |
+| 命令行 | `python3 -m cli list/run/report/selfcheck/recover/replay` | 单单元运行/自检/回放 |
+
+### 大框架下一步优化规划
+
+**阶段 0：本周（12-28～12-31，公共仓运行期）**
+1. 通知连续性：连续 2-3 个交易日观察 U27 自然送达回执；确认 PushPlus 是否需设为优先渠道（待 Owner 决定）。
+2. 外部兜底回执：观察每交易日 8:20～15:20 每 30 分钟的 dispatch 回执，2 天后评估是否降频。
+3. 私仓切换预案：12-31 前确认私仓额度与 runner；1/1 切回私仓并验收，再决定公共仓删除时机。
+
+**阶段 1：数据质量（P3 归因后的跟进）**
+4. u14 日期可核验：评估为 sina_rank 补日期或改用带完整时间戳的备用源，目标 partial→success（不改阈值）。
+5. u13 资金流覆盖：核查 25 只中 5 只仅 fallback 的覆盖缺口。
+6. 盘中分钟数据：观察 3 只缺失 + 3 只 proxy outlier。
+
+**阶段 2：防复发与治理**
+7. E-164 防复发：给 `scheduled-run.yml` 加静态检查，确保 unit step 与 worker step 都传 U27 vars。
+8. E-163 外部兜底：入口/频率/幂等边界已写入 deployment；后续可加“兜底健康度”只读审计。
+9. 接口入口单一清单：README / deployment / blueprint / PROGRESS 同源维护。
+
+**阶段 3：能力推进**
+10. U15 全球新闻、U29 风险研究的 PIT/数据资格边界。
+11. U26 多 AI 比较能力的安全边界补齐（历史遗留）。
+12. 120/240 日长周期评估扩展。
+
+---
 ## 2026-12-26｜Issue #141全框架修复续接检查点（优先于下方历史状态）
 
 - **本轮代码基准（文档同步前）**：`1b108351339ef4b52a1b93522eb598a95d9d11cc`。本轮已重新回顾 `AGENTS.md`、`docs/blueprint.md`、`ERRORS.md`、跨仓库架构、部署说明、Issue #141、关键PR patch/review/Actions。runtime-data分支本轮未重新读取，仍不得把旧快照写成最新生产回执。
@@ -502,7 +546,7 @@
 | U24 | 复盘与自我学习 | u24_weekly_review | 每周策略效果评估 | ✅ PR #158已合并 | 按既有案例与公共行情事实评估；历史重建/非PIT证据继续显式标记 |
 | U25 | 复盘与自我学习 | u25_monthly_review | 每月复盘与升级研究 | ✅ PR #158已合并 | 汇总月度规则版本与成熟案例；样本不足只观察，不自动调权 |
 | U26 | 复盘与自我学习 | u26_learning | 自我学习与案例知识 | ✅ v2基座完成；U29已纳入研究来源；多AI候选待安全边界补齐 | U26沿用现有历史输出入口收集U29 watch/pending；3/5/10/20/60交易日评估保持不变；120/240日长周期尚未扩展；PR #39/#57的多AI比较能力尚未移植，公开runtime-data中的自由文本/DLP/身份认证未满足安全条件；正式cases.jsonl跨workflow生产恢复仍待验 |
-| U27 | 展示与交付 | u27_display | 推荐展示与用户通知 | ✅ PR #159简报分区及default-off outbox/worker已合入；历史Gmail→PushPlus邮件触发→微信路线已实收确认；U27生产worker仍default-off | `2026-12-28 04:50:55`用户确认收到“【小艺微信通知复测】”，对应Gmail `2026-12-27T20:50:50Z`发送到既有PushPlus邮件触发目标；这是DEVICE_DELIVERY_CONFIRMED，但不等于U27 worker/直接API已恢复。U27 worker渠道顺序QQ SMTP→PushPlus API→WeChat Official，任一accepted即停止，属fallback非全渠道广播；`tests/test_u27_notification_pipeline.py`与619项全量测试使用mock provider；worker需双重opt-in和市场通知窗口，WeChat Official还需`WECHAT_OFFICIAL_ENABLED=1`及账户/模板配置；未读取Secret值、未改变量/收件人/生产开关、未重复发送测试消息 |
+| U27 | 展示与交付 | u27_display | 推荐展示与用户通知 | ✅ 2026-12-28 已开启：vars 双开关 + 6 项 secrets 已配齐，端到端验证 accepted（QQ 邮箱） | 2026-12-28：vars `U27_NOTIFICATIONS_ENABLED=true`、`U27_NOTIFICATIONS_APPROVED=true`，6 项 secrets（SMTPHOST/SMTPPORT/SMTPUSER/SMTPPASS/MAILTO/PUSHPLUSTOKEN）已配置；Run `52213343253` processed=1/accepted=1；outbox 回执 `final_status=accepted`、attempt channel=`qq_email`。渠道顺序 QQ SMTP→PushPlus→WeChat Official，首个 accepted 即停止（是否改 PushPlus 优先待 Owner 决定）。E-164 已修复（unit step 补传 vars）。`tests/test_u27_notification_pipeline.py` 使用 mock provider |
 | U28 | 策略与机会发现 | u28_pre_layout | 低位反复异动与资金预布局观察 | 🧪 独立研究观察（自动入口已启用；U29只读上下文已合入） | PR #37已合并；U29→U28只读风险旁注由PR #192合入（568 tests / OK）；跨单元正常运行输出消费追溯由PR #201候选增加（584 tests / OK，未合并）；只附来源/日期/新鲜度/原因，不改变U28分数、watch/candidate/recommend晋级或扫描范围；daily U29 10:15→prelayout U28 10:25已有同日顺序、未新增cron；生产自然运行与跨workflow SQLite回读仍待验收 |
 | U29 | 公司/产业情报与风险证据 | u29_early_risk | 上市公司异常经营与重大风险早期观察 | ✅ 首期PR #187、接入PR #192、生命周期schema PR #196、案例PR #193、事件底稿PR #198、研究数据Schema PR #203、8案官方时间线PR #204、聆达来源日期PR #207均已合入；PR #228已合入main `9ad73af` | 复用U10/U12/U13公开摘要与U14 market_all；U29→U26沿用既有案例账本；U29→U28只读上下文已接入；当前main研究池8家公司/19事件；新增豆神教育2024完整摘帽后于2026-05-06重新实施其他风险警示事件，风险范围仅为other；8案2026前三季度未经审计营收、归母、扣非、经营现金流同截面横向跟踪，区分债务重组等非经常性收益；system_discovered_at/system_consumed_at/collected_at仍UNKNOWN；生命周期工具仍为纯Schema校验，运行时未调用、未消费研究事件JSON；法院/交易所完整原始审核链、整改履约、摘帽后3/5/10/20/60/120/240交易日行情资金跟踪、research-only消费入口及生产自然回执仍待验证；状态`research_only_not_pit_complete` |
 
