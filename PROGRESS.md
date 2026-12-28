@@ -1,3 +1,12 @@
+## 2026-12-28｜21:05–21:20 第二十九段：阶段4 第9项实施——单元产出健康度只读看板 ci/unit_health_dashboard.py（as_of 2026-12-28T13:20:00Z；source_main_sha: 55c6141）
+
+- **第二十八段回执**：PR #276 已合并（merge `55c6141`）；源分支已删；远程分支 22 = main + runtime-data + 20 open PR；CI unit-tests + branch freshness 双绿；远程 main HEAD 已回读校验（`55c614155a99`）。
+- **阶段4 第9项（实施，蓝图第十九段候选第5项）**：新增 `ci/unit_health_dashboard.py`（只读）——聚合 `data/logs/ci_*.json` 单元运行回执：每单元 status 分布 / last_seen / last_status / fact_freshness（kind→data_date+三态 same_day/stale/unknown，参照最近交易日，日历未知整体 unknown）；`uses_facts_drift_units` 复用 `ci/unit_fact_dependency_audit.py` 静态扫描单一源；窗口过滤按回执内 `started_at` 字段而非文件名（**文件名后缀容忍**，吸收 12-27"回执文件名带后缀被漏读"教训）；无回执 `status: no_data`。+11 tests（fact_id 解析 / 状态聚合 / 三态新鲜度 / 窗口+后缀+损坏文件 / 漂移视图 / 看板形态），全量 **786 tests OK**；deployment 第十四节审计入口、blueprint 第二十九节同步。
+- **真实数据实测**：runtime-data 分支 12-28 三份回执 → 20 单元回执聚合：u01-u03 success、u04 partial、facts 全 same_day、漂移 0。
+- **边界**：只读观察不裁决；未改单元行为/阈值/cron/Secret/通知/U08。
+
+---
+
 ## 2026-12-28｜21:00–21:25 第二十八段：阶段4 第8项实施——U29 风险线索只读标注接入个股策略单元（U29_RISK_FLAG_ANNOTATION_001）（as_of 2026-12-28T13:25:00Z；source_main_sha: 5d8c8ee）
 
 - **第二十七段回执**：PR #275 已合并（merge `5d8c8ee`）；远程分支 22 = main + runtime-data + 20 open PR。
