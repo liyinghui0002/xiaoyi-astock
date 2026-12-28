@@ -144,6 +144,12 @@ on:
       - "ci/schedule_coverage_audit.py"
       - "tests/test_schedule_coverage_audit.py"
       - ".github/workflows/schedule-coverage-audit.yml"
+      - "docs/DOCUMENT_AUTHORITY_INDEX.md"
+      - "docs/branch-quarantine-manifest.json"
+      - "docs/self_learning/2026-12-28-stale-branch-document-quarantine.md"
+      - "ci/branch_quarantine.py"
+      - "tests/test_branch_quarantine.py"
+      - ".github/workflows/branch-quarantine-retention.yml"
 
 permissions:
   contents: read

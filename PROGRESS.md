@@ -1,16 +1,34 @@
-## 2026-12-28｜实时主线与研究系统状态（as_of 2026-12-27T23:24:54Z；后续行动必须重新读取远端）
+## 2026-12-28｜实时主线与研究系统状态（as_of 2026-12-28T00:20:10Z；source_main_sha: 37b1e37e3ce923c9e43a1cdb21beef26f8497c3f；后续行动必须重新读取远端）
 
-- **xiaoyi-astock main**：`0112aff185f58aff392a154d53f2d3d348922210`。
+- **xiaoyi-astock main**：`37b1e37e3ce923c9e43a1cdb21beef26f8497c3f`；PR #227 exact-checker-pinning已合并。
+- **PR #227**：merge commit `37b1e37e3ce923c9e43a1cdb21beef26f8497c3f`；合并前head `a44d7e5d3b7bfaa25f3a24177eb3c4f63f2a7bd0`，7 ahead / 0 behind；Freshness Run `52193016367` / Job `161396937708` SUCCESS；全量测试Run `52189774647` / Job `161386494272` SUCCESS，621 tests / OK。合并后main push库存审计Run `52194078065` / Job `161400343742` SUCCESS，检查21个开放PR、21个陈旧。分支ref protected=false、无开放PR head/base依赖，已补入branch-quarantine manifest第8条，仅eligible、未隔离。
+- **PR #235**：文档权威/旧分支治理候选仍Open；旧head `4b50a2d9d4abc9a892103afdf9165788a2f2782e`相对旧main 42 ahead / 0 behind，PR #227合并后必须以最新head/base重新compare。历史候选CI Run `52192848948` / Job `161396415238` 642 tests / OK、fingerprint `52192848881`、freshness `52192848929`均为旧HEAD证据。当前正在收紧为只读审计：复用现有Freshness成功push/schedule运行后的workflow_run事件，不新增cron、不含contents:write/apply job；新HEAD CI待跑。
+- **旧分支审计**：原7条候选（#32/#226/#229/#231/#232/#233/#234）逐项证据保留；PR #227作为第8条补入manifest。其他含独有研究/代码的#24/#25/#29/#38/#39/#54/#57/#111/#145/#146保留，不因behind多而隔离。
+- **Freshness小时自然触发**：截至`2026-12-28T00:20:10Z`，GitHub API尚未返回`.github/workflows/pr-branch-freshness.yml`的`event=schedule`运行；00:17Z预期tick尚无自然回执，状态`WAITING_FOR_SCHEDULE_RECEIPT`。同一workflow在PR事件和main push均能实际运行；main push Run `52194078065`成功不替代schedule验收。
+- **PR库存审计**：Run `52194078065`成功检查21个开放PR，21个报告为陈旧；只读，不阻断main。具体PR必须重新compare，不能用该计数代替逐项审查。
+- **中央治理PR #184**：仍Open，head `dc8716e0d319e19f4954b94acd076d1e69fd9a1f`；中央main `7b46d9664ee93fe9b5f2b44a95183ce6aebee7bd`。三项中央Actions最新尝试仍PRE_RUNNER失败（steps/logs为空），不归因源代码测试。中央任务索引PR #185已合并，index库存仍是手工快照、`inventory_complete=false`，不宣称跨队列完整。
+- **安全边界**：本轮未删除、移动或强推任何分支ref；未改现有生产cron、Secrets、通知开关、Runner权限、交易策略或U08私有数据。PR #235审计候选不含写权限；实际隔离/删除另需明确授权。
+
+---
+## HISTORICAL_ONLY｜旧主线快照（as_of 2026-12-28T00:07:00Z；source_main_sha: 52ae5d00c6a8e6cfe5bd1a633954330ee98dc716）
+
+- **xiaoyi-astock main**：本轮审计基线 52ae5d00c6a8e6cfe5bd1a633954330ee98dc716（PR #234合并提交）；本治理候选已非force合并此main。
+- **旧分支逐项审计（as_of 2026-12-28T00:07:00Z）**：当前264个分支ref、21个开放PR。首批7条已逐项核对：#32、#226、#229已关闭未合并且独有内容已迁入main；#231、#232、#233、#234已合并且分支HEAD均在main历史中。七条分支当前ref SHA与PR head一致、protected=false、无开放PR head/base依赖；均只登记为隔离候选，原始分支尚未移除。
+- **保留未替代分支**：PR #24/#25仍含main未完整具备的日历/官方资讯/数据源目录和运行语义；#39/#54/#57/#29含U26多AI反馈/比较/共享摄取独有实现；#38含PIT回测和多单元回放；#111的15:45 afterhours watchdog fallback在main workflow/SCHEDULE_MAP尚未出现；#145/#146含Qlib/BaoStock资格验证。上述分支不列入隔离清单。
+- **隔离机制候选**：PR #235 分支 `governance/branch-quarantine-and-document-authority-20261228` 最新HEAD `f1ebeb70ee5210975f0e63d89731c4ea0bc0b190`，37 ahead / 0 behind；包含文档权威索引、7条精确SHA候选清单、每日只读审计、人工确认的隔离/50天保留workflow和正反测试。Freshness Run `52192424882` / Job `161395047102` SUCCESS；全量 Run `52192424844` / Job `161395046858` SUCCESS，642 tests / OK，manifest29/0/1，artifact `18008398142`；fingerprint Run `52192424887` / Job `161395047093` SUCCESS。PR仍Open，未合并，未触发实际隔离。
+- **自动清理边界**：每日schedule只运行`--audit`，`contents: read`，不改ref/不写manifest；创建archive、移除原分支或50天后删除archive，必须workflow_dispatch显式勾选`confirm_ref_deletions=true`，且CLI同时要求`--confirm-ref-deletions`。未列入manifest的264个分支永远不处理；本轮没有修改/删除任何分支ref。
+- **main push库存审计**：Run 52188033164 / Job 161380922596 SUCCESS；检查21个开放PR，21个陈旧。该报告只读，不自动rebase/merge/删除。
+- **PR #227**：exact-checker-pinning仍Open，最新HEAD `a44d7e5d3b7bfaa25f3a24177eb3c4f63f2a7bd0`，相对main `52ae5d00...`为7 ahead / 0 behind；Freshness Run `52190132071` SUCCESS，已刷新到当前main后通过。PR仍未合并。
 - **PR #220**：单元数量单一来源同步修复已合入，merge `01c1a4b5a30bd4f4664efe060075f2f46ee90d1d`；`registry.py:UNITS`唯一派生数量，活动文档不再写死总数。
-- **PR #221**：新鲜度检查PR事件/main push/每小时UTC第17分钟/workflow_dispatch已合入，merge `cb918610578b0cf909b4a228990d8b40b10983f0`；小时schedule代码已部署，首个自然schedule tick待验证。
+- **PR #221**：新鲜度检查PR事件/main push/每小时UTC第17分钟/workflow_dispatch已合入，merge `cb918610578b0cf909b4a228990d8b40b10983f0`；workflow active；截至`2026-12-28T00:07Z`未发现该workflow的自然schedule Run，下一tick为`00:17Z`（北京时间08:17），仍待自然回执。
 - **PR #224**：同一Freshness workflow开放`workflow_call`并合入，merge `62b09296b9c37686d314006228c6b121d5d8842a`。
 - **PR #223**：新鲜度/错误档案同步已合入，merge `4e3641b4825796761e6513c4052878a7e1d4f1f8`；精确HEAD `71910776019956b1681a7b24bbf29f0ae9a67fe4`的U28测试619/OK、fingerprint map validator SUCCESS（71 heading blocks/53 unique IDs/E-160×5）、freshness SUCCESS。
 - **PR #228**：U29摘帽后风险复发增量已合入，merge `9ad73afef4bf9ee7986c77a8283b34188ada2205`；精确HEAD `40de2049c401826a19e52dc6e2c64c372ef5372e`，619 tests / OK，preflight14/14文件、49/49标记，manifest29/0/1，freshness 0 behind，merge-ref tree与HEAD tree相同。当前main研究池8家公司/19事件，状态仍为`research_only_not_pit_complete`，不是生产状态机/完整PIT。
 - **PR #231**：事件payload历史base SHA误判已修复并合入，merge `75074e62b3e78451544595e0ec05c8abed4a1e5e`；精确HEAD `7df530d532b1f353ede93b302cd983e6a4d97008`，freshness SUCCESS，621 tests / OK，manifest29/0/1。现在以远端refs/ancestry判定，旧事件base SHA仅作为诊断字段。
 - **PR #232**：Contents API恢复、客户端通知误判经验、E-159/E-160/E-161和U27/U29当前回执已合并，merge/main `b9acf2e0a81e4bff500f0f90ae56dc6bcc1d640d`；精确HEAD `a8c126937d5c9d6d832d77f7bbcb84e13725adbf`，11 ahead/0 behind，621 tests / OK，manifest29/0/1，fingerprint map54 entries/54 unique IDs/72 heading blocks，freshness `base_behind_main=0/head_behind_base=0/reasons=[]`；merge-ref tree与候选HEAD tree完全一致。
 - **PR #233**：PR #232合并后的主线状态、E160/E161历史绿灯转陈旧、PR229/#226关闭、中央PR185任务索引和未触发schedule回执已同步；PR #233已合并，merge/main `0112aff185f58aff392a154d53f2d3d348922210`。精确HEAD `635b509584529df089da43e3bd1b3f58a4eb8e92`，621 tests/OK，manifest29/0/1，fingerprint54/54/72，freshness `base_behind_main=0/head_behind_base=0/reasons=[]`，merge-ref tree一致。
-- **主线库存审计**：PR #232合并触发main push Run `52186344550` / Job `161375473764` SUCCESS；该时点检查24个开放PR、24个陈旧。随后PR #229/#226关闭（未合并、分支保留）；当前开放PR清单22项，关闭动作后尚无新库存Run。
-- **PR #227**：exact-checker-pinning仍Open，当前HEAD `8af05390c452fd69a9a9b757be68ae3a6034e14c`、base `4e3641b...`，相对当前main为6 ahead / 12 behind。历史上相对main `75074e...`时6 ahead / 0 behind，freshness Run `52185156280` / Job `161371634267` SUCCESS，621 tests Run `52185156359` / Job `161371634329` OK；PR #232合并后该绿灯已过期，须在最新main上刷新并重验。没有替它rebase或关闭。
+- **主线库存审计**：PR #232合并触发main push Run `52186344550` / Job `161375473764` SUCCESS；该时点检查24个开放PR、24个陈旧。随后PR #229/#226关闭（未合并、分支保留）；该时点开放PR清单22项；PR #32关闭后当前实时清单21项，最新库存Run为52188033164。
+- **中央PR #184**：分支已非force合并中央main `7b46d9664ee93fe9b5f2b44a95183ce6aebee7bd`，候选HEAD `dc8716e0d319e19f4954b94acd076d1e69fd9a1f`，10 ahead / 0 behind；六份中央规则文件已回读。最新三个中央Actions Run `52192563372`、`52192563377`、`52192563666`均PRE_RUNNER失败（steps/logs为空），不是测试失败；PR仍Open。没有替它rebase或关闭。
 - **旧文档候选清理**：PR #229/#226均已关闭未合并，分支未删除。PR #232已保留其独有Contents API经验；PR #229中的Freshness代码/测试与main相同，旧PROGRESS/指纹快照不再作为当前事实。
 - **跨仓复用真实烟测**：公共Runner测试PR #91已关闭（未合并）；Run `52182803200` / Job `161364005771` SUCCESS，7个调用工作流步骤全部执行；公共调用仓PR #91精确结果`base_behind_main=0`、`head_behind_base=0`、`reasons=[]`、`status=pass`。这证明小艺公开仓Reusable Workflow可由其他公共仓调用并实际执行。
 - **中央私仓调用故障**：中央PR #181已合入`ai-cloud-workstation`；PR事件与main push的Reusable Workflow、governance-ledger、active-task-index jobs均PRE_RUNNER失败（steps空、日志BlobNotFound）。诊断PR #183将runner image改为`ubuntu-24.04`后仍在Runner步骤前失败并关闭未合并；中央私仓Actions分配/执行可用性或仓库/账户策略根因仍UNKNOWN，未改权限/账单。

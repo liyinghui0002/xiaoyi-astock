@@ -242,3 +242,15 @@
 - **数量展示**：报告和manifest中的总数必须从`len(UNITS)`动态派生。README/仓库About等长期展示文案优先不写易变的固定数量，改为指向动态manifest/目录；不得靠每次新增单元后人工记得改多个数字来维持一致。
 - **边界**：本规则是登记/文档一致性检查，不是中央业务门禁，不创建新调度器，不自动替新单元决定业务周期、评分、上下游依赖或生产开关。生产调度、Secret、通知、交易和U08私有数据保护仍按原规则。
 - **本轮调用口**：`registry.py` + `ci/governance_manifest.py --check` + `.github/workflows/test-pre-layout.yml` required PR audit + `tests/test_governance_manifest.py`正反测试；本规则另由全模式启动自检和preflight标记检查识别。
+
+
+## DOCUMENT_AUTHORITY_AND_FRESHNESS_001 / STALE_BRANCH_QUARANTINE_001｜旧资料防误引用与逐项隔离
+
+- 每次续接必须读取 docs/DOCUMENT_AUTHORITY_INDEX.md 和 docs/branch-quarantine-manifest.json；当前main/PR/分支/Run状态必须重新从GitHub实时读取，不能把PROGRESS旧快照、旧分支内容、旧HEAD绿灯或聊天摘要当作当前事实。
+- 对每条旧分支逐项读取PR body、changed files、完整patch、精确head SHA、main对应文件Blob/语义、开放PR head/base依赖、分支保护状态及workflow引用。behind很多、时间久或文件同名均不能证明已被替代。
+- 只有全部独有内容已进入main或明确无保留价值、PR已关闭/合并、无开放PR依赖且精确SHA未变化，才可登记为eligible。仍有独有代码/研究/证据的分支必须保留。
+- 当前自动化仅对 docs/branch-quarantine-manifest.json 显式allowlist做只读审计；未登记分支不会被处理，eligible不等于已隔离。当前workflow无contents: write、无apply路径，不创建/删除任何ref。
+- 实际archive/删除原分支及50天期满删除均未启用；必须另行取得Owner明确授权并单独审查部署写操作入口。未来隔离后如发现原分支重建、archive SHA变化、开放PR引用或隔离后workflow运行，标记HOLD_USED并停止后续删除。
+- 当前只允许处理逐项证明完全替代的候选；权限错误、API未知、CI未启动均保留分支，不绕过保护。不得把候选登记、workflow配置或分支复制说成已隔离/已删除。
+- 文档状态性段落必须注明as_of和source_main_sha；旧快照改标HISTORICAL_ONLY，不能保留“实时/当前”标题误导后续接手。
+- 调用入口：AGENTS.md、本启动自检、ci/xiaoyi_full_mode_preflight.py必需文件/标记、tests/test_branch_quarantine.py正反回归、.github/workflows/branch-quarantine-retention.yml（由现有Freshness成功push/schedule运行联动触发，只读；另有手动只读dispatch）。此workflow只管理显式allowlist，不是ChatGPT平台on-message Hook。

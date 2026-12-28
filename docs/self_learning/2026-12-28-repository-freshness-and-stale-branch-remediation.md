@@ -1,3 +1,5 @@
+> HISTORICAL_ONLY：本文件记录截至2026-12-27T23:24:54Z的主线复盘快照（source_main_sha=0112aff185f58aff392a154d53f2d3d348922210）。PR #234随后已合并为main 52ae5d00c6a8e6cfe5bd1a633954330ee98dc716；本文历史回执不可替代当前PROGRESS与GitHub实时状态。
+
 # REPOSITORY_FRESHNESS_AND_STALE_BASE_001｜主干新鲜度与陈旧分支防复发
 
 日期：2026-12-28
