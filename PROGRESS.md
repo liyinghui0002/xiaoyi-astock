@@ -1,3 +1,12 @@
+## 2026-12-28｜22:35–22:55 第三十五段：阶段5 第4项实施——多AI共享池跨 workflow 持久化（snapshot 白名单中转）+ 对比闭环实测（as_of 2026-12-28T14:55:00Z；source_main_sha: eb6d1943）
+
+- **第三十四段回执**：PR #281 已合并（merge `eb6d1943`）；源分支已删；CI 双绿；main 已同步。
+- **阶段5 第4项（实施）**：`ci/snapshot.py` 新增 `_stage_multi_ai_pool()`——save 时把 `data/multi_ai_pool/recommendations.jsonl` 按结构化白名单中转（仅 ai_id/unit_id/data_date/symbol/name/box/score/model/rule_version/created_at，**丢弃 reason/extra 自由文本**，拒绝 U08）；restore 沿用 `git checkout FETCH_HEAD -- data` 自动带回；`tests/test_snapshot_multi_ai_pool.py` 4 tests；全量 **809 tests OK**；deployment 第三节、blueprint 第三十三节同步。
+- **对比闭环实测（只读）**：云仓小艺1 11 条 + runtime-data 12-28 u01/u03/u06/u09 公开输出 → `ci/multi_ai_compare_audit.py`：agreements=11、ai_only=0、xiaoyi_only=92（只读对比不裁决）。
+- **边界**：公开中转仅结构化字段，无自由文本/无 U08/凭证；不改单元行为/评分/阈值/cron/Secret/通知。
+
+---
+
 ## 2026-12-28｜22:20–22:35 第三十四段：12-28 调度覆盖只读审计实测（afterhours 缺失确认）+ 第三十三段回执（as_of 2026-12-28T14:35:00Z；source_main_sha: 273ad231）
 
 - **第三十三段回执**：PR #280 已合并（merge `273ad231`）；源分支已删；CI unit-tests + Compare 双绿；main 已同步。

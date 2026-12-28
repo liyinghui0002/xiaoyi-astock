@@ -1752,3 +1752,24 @@ U27 通知已开启（`docs/deployment.md` 第十三节），但缺一个"回执
 ### 32.3 边界
 
 - 只读观测，非门禁；不改变通知开关、窗口、通道优先级或任何发送行为；不读 U08。
+
+## 三十三、2026-12-28｜多 AI 共享池跨 workflow 持久化 + 对比闭环实测（阶段5 第4项）
+
+### 33.1 背景
+
+- 阶段5 第1项已把共享池落云仓，但 `data/multi_ai_pool/recommendations.jsonl` 仍不在 `ci/snapshot.py` 中转范围 → CI 每次 run restore 后丢失，`ci/multi_ai_compare_audit.py` 无数据可比。
+
+### 33.2 实现
+
+- `ci/snapshot.py` 新增 `_stage_multi_ai_pool()`：save 时把共享池推荐按**结构化白名单**写入 staging（`ai_id/unit_id/data_date/symbol/name/box/score/model/rule_version/created_at`），**丢弃 reason/extra 自由文本**；逐条校验 ai_id/unit_id/symbol/box/data_date，拒绝 `u08_position_t`。restore 沿用 `git checkout FETCH_HEAD -- data` 自动带回。
+- 测试：`tests/test_snapshot_multi_ai_pool.py`（4 tests：白名单+无自由文本 / 非法行拒绝 / 缺失文件 0 / _stage 接入断言）。
+- 全量 809 tests OK。
+
+### 33.3 对比闭环实测（只读）
+
+- 用云仓 `shared_pool/recommendations.jsonl`（小艺1，11 条）+ runtime-data 12-28 `u01/u03/u06/u09` 公开输出跑 `ci/multi_ai_compare_audit.py`：**agreements=11、ai_only=0、xiaoyi_only=92**。
+- 说明：小艺1 首批沿用主系统同单元同箱型（对比基线一致）；xiaoyi_only 92 条为主系统其余推荐，属预期（只读对比不裁决）。
+
+### 33.4 边界
+
+- 公开中转仅结构化字段，无自由文本、无 U08/凭证；不改单元行为/评分/阈值/cron/Secret/通知。

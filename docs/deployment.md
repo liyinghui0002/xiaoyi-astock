@@ -37,7 +37,8 @@ v2 仓库只有代码与文档，**没有任何部署调度层**（无 `.github/
 - 分支永远是**单个根提交**（force 更新），历史不膨胀；追加式历史保存在文件内部
   （各单元 state.sqlite 事件表、outputs/events.jsonl）。
 - 中转内容：各单元 `state.sqlite`/`config.json`、共享池 `outputs/` 全量、
-  `facts/` 每 kind/date 最新 4 份快照（gzip，保留 7 天）。
+  `facts/` 每 kind/date 最新 4 份快照（gzip，保留 7 天）、
+  多 AI 共享池推荐 `data/multi_ai_pool/recommendations.jsonl`（仅结构化白名单字段，**不含 reason/extra 自由文本**；拒绝 U08，阶段5 第4项）。
 - **永不中转**：`u08_position_t`（用户持仓私有，且该单元永不在公共 Runner 运行）、
   测试库/测试池、日志、锁文件。
 - 新报告（reports/*.md）自动提交回 main，供用户直接阅读。
