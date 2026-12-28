@@ -125,5 +125,5 @@ GitHub 网页 → Actions → xiaoyi-scheduled-run → Run workflow：
 | 外部兑底 | 小艺Work cron `20,50 8-15 * * 1-5` → `~/bin/xiaoyi_watchdog_dispatch.sh` → dispatch watchdog | 独立于 GitHub schedule 通道（E-163；实例迁移核对清单见第十二节） |
 | 通知入口 | U27 outbox → `ci/process_notifications.py --confirm-external-delivery` | vars 双开关 + 6 项 secrets；市场窗口内发送（第十三节） |
 | 状态中转 | `runtime-data` 分支（`ci/snapshot.py restore/save`） | 每轮 restore→run→save（第三节） |
-| 审计入口（只读） | `ci/schedule_coverage_audit.py`、`ci/validate_error_fingerprint_map.py`、`ci/external_watchdog_health.py`、freshness workflow | 调度覆盖 / 错误指纹 / 兑底健康度；只读观测非门禁 |
+| 审计入口（只读） | `ci/schedule_coverage_audit.py`、`ci/validate_error_fingerprint_map.py`、`ci/external_watchdog_health.py`、`ci/unit_fact_dependency_audit.py`、freshness workflow | 调度覆盖 / 错误指纹 / 兑底健康度 / 单元-事实依赖矩阵；只读观测非门禁 |
 | 命令行 | `python3 -m cli list/run/report/selfcheck/recover/replay` | 单单元运行/自检/回放 |

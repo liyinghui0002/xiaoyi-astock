@@ -1,3 +1,13 @@
+## 2026-12-28｜19:10–19:25 第十四段：P5 第3项实施——S-08① 单元-事实依赖矩阵只读审计（as_of 2026-12-28T11:25:00Z；source_main_sha: 2a99c57d）
+
+- **第十三段回执**：PR #261 已合并（merge `2a99c57d`）；源分支已删；远程分支 22 = main + runtime-data + 20 open PR。
+- **S-08① 依赖矩阵审计（实施）**：新增 `ci/unit_fact_dependency_audit.py`——静态扫描 units/*.py 的 `facts.read_fact` 调用（字面量 + f-string 动态模板），输出“单元→事实种类”矩阵与 `uses_facts` 声明漂移（声明未读/读了未声明）；`--drift-only` 仅输出漂移；只读、退出码恒 0。+6 tests，全量 **708 tests OK**。
+- **审计首次运行发现（只报告未擅改）**：31 个单元中 **5 个存在声明漂移**（read_not_declared）：u05_ecosystem（indexes）、u11_theme_sentiment（boards_concept/boards_industry）、u13_fund_flow（fund_flow_daily）、u14_market_feed（market_all/market_kline_daily/market_kline_minute_index）、u17_auction（market_all）。**未改声明的原因**：`uses_facts` 被 `core/unit.py::selfcheck()` 用作新鲜度硬检查（声明了就要求 fact 存在），补全声明会改变自检行为，属行为调整需单独评估（记入待评估）。
+- **用途**：上游 fact quality 字段变更时一条命令定位受影响消费方（替代本轮人工 grep）；deployment.md 第十四节审计入口已同步。
+- **边界**：只读审计工具+测试+文档；未改 units 声明/行为/阈值/cron/Secret/通知/U08。
+
+---
+
 ## 2026-12-28｜18:50–19:10 第十三段：P5 第2项实施——S-08③ 回执白名单单一源 + S-08④ quality 字段契约登记（as_of 2026-12-28T11:10:00Z；source_main_sha: 95679ad4）
 
 - **第十二段回执**：PR #260 已合并（merge `95679ad4`）；源分支已删；远程分支 22 = main + runtime-data + 20 open PR。
