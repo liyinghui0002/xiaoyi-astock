@@ -107,7 +107,7 @@
     - [Federal Reserve Board issues enforcement action with former employee of Heritage State Bank](<https://www.federalreserve.gov/newsevents/pressreleases/enforcement20261217a.htm>)｜Federal Reserve｜源发布时间：Thu, 17 Dec 2026 16:00:00 GMT
 
 ## 资金动向
-- 来源单元：u13_fund_flow｜published_at=2026-12-28 15:50:49｜data_date=2026-12-28｜fact_date=UNKNOWN｜run_id=u13_fund_flow-20261228155035-155279｜stale_input=unknown
+- 来源单元：u13_fund_flow｜published_at=2026-12-28 16:05:40｜data_date=2026-12-28｜fact_date=UNKNOWN｜run_id=u13_fund_flow-20261228160525-4ac4a0｜stale_input=unknown
 - 规则版本：v2.2.0
 - 摘要字段：target_date、run_mode、active
 
@@ -122,6 +122,6 @@
   - ST国晟：ST/风险警示、流通市值<15亿（小市值/流动性风险）、PE异常(-1.908)
 
 ## 每日复盘
-- 来源单元：u23_daily_review｜published_at=2026-12-28 15:50:49｜data_date=2026-12-28｜fact_date=UNKNOWN｜run_id=u23_daily_review-20261228155049-456f79｜stale_input=unknown
+- 来源单元：u23_daily_review｜published_at=2026-12-28 16:05:40｜data_date=2026-12-28｜fact_date=UNKNOWN｜run_id=u23_daily_review-20261228160540-44a06a｜stale_input=unknown
 - 规则版本：v2.1.0
 - 当日推荐合计 11；U19 确认 0
