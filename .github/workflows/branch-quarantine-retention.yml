@@ -4,7 +4,6 @@ on:
   workflow_run:
     workflows: ["Pull request branch freshness"]
     types: [completed]
-    branches: [main]
   workflow_dispatch:
 
 permissions:

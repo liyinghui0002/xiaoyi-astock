@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
-  "source_ref": "refs/heads/fix/quarantine-audit-workflow-run-filter-20261228",
-  "source_head_sha": "1325d01d27375f3cee4ac5b688ac23929adeaf73",
-  "errors_blob_sha": "510e6e7ffb93408c4f51ae6408fcecbf08d32832",
+  "source_ref": "refs/heads/fix/audit-all-successful-freshness-events-20261228",
+  "source_head_sha": "c6fdcadcc09ffe895ed77896e29de5010e240a58",
+  "errors_blob_sha": "27649f0d94cb18d3d45bd9c32295a09961e2cf55",
   "inventory": {
     "heading_blocks": 73,
     "unique_error_ids": 55,
@@ -780,7 +780,7 @@
       ],
       "root_cause_status": "confirmed",
       "regression_test": "tests/test_branch_quarantine.py::BranchQuarantineTests.test_audit_workflow_is_read_only_and_reuses_existing_freshness_schedule",
-      "regression_test_status": "passed_PR235_exact_head_642_tests; passed_PR236_exact_head_642_tests; workflow_run_main_push_audit_52195741780_success_9_eligible_no_ref_mutations",
+      "regression_test_status": "passed_PR235_642_tests; passed_PR236_642_tests; passed_PR237_642_tests; workflow_run_main_push_audit_52196473951_success_9_eligible_no_ref_mutations; all_successful_PR_event_audit_trigger_pending",
       "recorded_date": "2026-12-28",
       "recurrence_count": 1,
       "observation_count": 1,
@@ -795,5 +795,5 @@
     "Some source/coverage/PIT entries have root_cause_status=unknown because missing evidence is the issue; do not upgrade by inference.",
     "This registry is a classification map, not an automatic cross-repository importer, runtime gate, or weekly report."
   ],
-  "source_note": "Candidate snapshot after PR #236 merge 9f62c9e13e50a8e88d9867a907d044610861acb8; exact main-push workflow_run audit Run 52195741780 / Job 161405654848 succeeded and audited nine explicit candidates as eligible without ref mutations."
+  "source_note": "Candidate snapshot after PR #237 merge f8db788e62c2ee847ca680554801911a5deb6408; main-push audits 52195741780 and 52196473951 succeeded with nine eligible entries and no ref mutations. PR #238 removes main-only workflow_run branch filtering to audit successful PR events as well."
 }
