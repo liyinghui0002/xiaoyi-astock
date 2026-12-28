@@ -1,3 +1,12 @@
+## 2026-12-28｜自学系统补全：困难与解决报告 + P3 u14/u13 partial 归因；U27 确认开启（as_of 2026-12-28T03:20:00Z；source_main_sha: 97c1b705）
+
+- **U27 确认开启**：用户明确确认开启 U27 通知；vars 双重 opt-in 与 6 项 secrets 已就位，链路已验证（Run `52213343253`，processed=1/accepted=1）。
+- **自学系统补全**：新增 `docs/self_learning/2026-12-28-difficulties-and-resolutions.md`（本轮 11 条困难/解决/原因 + 可复用教训）。
+- **P3 归因**：新增 `docs/self_learning/2026-12-28-u14-u13-partial-attribution.md`；u14 partial 因 sina_rank ticktime 仅时分秒→日期不可核验；u13 partial 因 market_fact_current=false + 资金流覆盖 20/25 + 分钟级缺失。
+- **下步建议状态**：P1 完成（U27 三要素+外部兜底）；P2 完成（E-163/E-164 登记）；P3 完成（归因）；P4 私仓额度待用户决策（A/B/C）。
+- **安全边界**：未改阈值/Secret/权限/U08；未删分支。
+
+---
 ## 2026-12-28｜U27 通知链路已打通验证 + 外部兜底定时任务自然回执（as_of 2026-12-28T03:05:00Z；source_main_sha: 078a0a31）
 
 - **E-164 修复已合并**：PR #241 合并（merge e0ceb37d）；scheduled-run.yml 单元运行步骤补传 U27 vars。
