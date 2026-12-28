@@ -244,11 +244,6 @@ class BranchQuarantineTests(unittest.TestCase):
         self.assertEqual(process_entry(item, api, NOW), "hold_review")
         self.assertFalse(api.refs)
 
-if __name__ == "__main__":
-    unittest.main()
- == "__main__":
-    unittest.main()
-
 
     def test_read_only_audit_does_not_create_or_remove_source_refs(self):
         api = FakeAPI()
