@@ -59,7 +59,7 @@
 
 ## 五、精确HEAD验证回执（2026-12-30）
 
-- PR #341 当前HEAD：`d56ce770cc13109f367b89ba33abecd1e30635b9`；base `main`；behind=0。
+- CI验证所针对的源码HEAD：`d56ce770cc13109f367b89ba33abecd1e30635b9`；base `main`；behind=0。 此后仅追加本节验证回执，未再改动源码/工作流。
 - `U27 notification safety tests` Run `52629141158`：success；日志 `Ran 1289 tests ... OK`。其中新增报告窗口、报告outbox幂等、报告worker类型窗口、过窗/unknown、14:50 close与15:27 afterhours补跑测试全部通过。
 - `U28 pre-layout research tests` Run `52629141026`：success；完整隔离单测1289项通过，governance preflight、schedule manifest audit均通过。
 - `Receipt write lineage validation` Run `52629141076`：success。
