@@ -60,14 +60,15 @@ JSONL 字段（与 `core/multi_ai_pool.py` 一致，另加 `reason`）：
 
 | 层级 | 建议字段 | 语义与约束 |
 |---|---|---|
-| 账号席位 | `ai_id`（现有）、`account_alias`（可选） | `ai_id` 是共享池稳定席位ID；别名仅用非敏感称呼，不记录邮箱、登录名、用户ID或凭据。 |
+| 账号席位 | `ai_id`（现有）、`account_label`（建议统一字段名） | `ai_id` 是共享池稳定席位ID；`account_label` 仅用非敏感称呼，不记录邮箱、登录名、用户ID或凭据。旧 `account_alias` 可作为历史兼容别名，不要求立即迁移。 |
 | 平台 | `platform` | 例如 `xiaoyi_work`；平台相同不代表底层模型相同或不同。 |
 | 模型 | `model_provider`、`model_name`、`model_version`、`model_call_mode`、`model_identity_status` | 仅填平台明确披露或可核验的信息；Auto-Model 未披露实际模型时，身份状态写 `auto_unresolved` / `unknown`，不得从文风、评分或推荐差异反推。 |
-| 上下文配置 | `context_profile_id`、`context_profile_version`、`context_isolation` | 只记录非敏感配置版本和隔离状态；不得写入完整记忆、原始自定义指令、私聊或个人资料。 |
-| 任务配置 | `task_profile_id`、`task_profile_version`、`prompt_template_version` | 区分基准同题对照、反向挑战、风险审查等任务角色；角色不同不代表模型不同。 |
+| 上下文配置 | `session_scope`、`context_profile_id/version`、`context_isolation` | 记录非敏感会话/上下文范围及版本；不得写入完整记忆、原始自定义指令、私聊或个人资料。 |
+| 任务配置 | `task_profile_id/version`、`prompt_version`、`policy_version` | 区分基准同题对照、反向挑战、风险审查等任务角色及指令/策略版本；角色不同不代表模型不同。 |
 | 运行与数据 | `run_id`、`snapshot_id`、`data_mode`、`as_of`、`collected_at`、`source_refs` | 保留分析运行、数据快照、数据模式、信息截止时间、采集时间和可复核来源引用。 |
 
 建议枚举：
+- `inference_mode`: `local_verified` / `hosted_api` / `platform_managed` / `auto_unresolved` / `unknown`；本地部署不是参与资格的必要条件，云端/平台托管模型只要真实调用和运行证据可核验，也可参与。
 - `model_call_mode`: `fixed` / `auto` / `unknown`。
 - `model_identity_status`: `verified` / `platform_declared` / `auto_unresolved` / `unknown`。
 - `context_isolation`: `isolated` / `shared` / `unknown`。
@@ -149,3 +150,32 @@ JSONL 字段（与 `core/multi_ai_pool.py` 一致，另加 `reason`）：
 7. **复用跨AI bootstrap而非重复造轮子**：中央云仓的 `cloud-vault/AI_AGENT_BOOTSTRAP.md` 可作为未来版本化文档清单/Blob核验模式的参考；其当前状态是生产部署和真实AI连接尚未验收，不是本项目已经可调用的服务，也不能唤醒休眠AI。
 
 **当前接线状态**：业务仓已有 `AGENTS.md`、全模式启动自检和本地preflight，但本条 `MULTI_AI_PARTICIPANT_BOOTSTRAP_001` 尚未接入这些真实调用入口；也未接入任务领取、席位身份认证或自动写入。文档存在不等于自动生效。后续按 `MAI-ACCOUNT-003` 逐层接线并在最终HEAD验证。
+
+
+## 九、多 AI 意见记录与可追溯扩展（设计提案，未启用）
+
+本节把“所有AI都能发表意见”落实为安全的贡献类型与来源字段设计。它不代表当前JSONL、写入器、导出器、身份认证或自动写回已支持这些字段。
+
+### 9.1 贡献类型与独立性状态
+
+- `contribution_type`：`candidate` / `recommendation` / `risk_challenge` / `evidence_addendum` / `alternative_hypothesis` / `validation_report` / `review_response`。
+- `generation_provenance`：`independent_inference` / `main_system_output_extraction` / `manual_import` / `peer_derived` / `unknown`。
+- `independence_status`：`INDEPENDENT` / `NON_BLIND` / `COPIED_REFERENCE` / `UNVERIFIED`。
+- `peer_output_visibility`：`blind` / `visible_before_run` / `unknown`。
+- 运行来源字段：`contribution_id`、`account_label`、`session_scope`、`provider`、`model_id/version`、`prompt_version`、`policy_version`、`run_id`、`snapshot_id`、事实版本/SHA、规则版本、来源引用、锁定时间、写入授权和消费引用。
+
+`INDEPENDENT` 必须由真实运行、盲输入、事实/规则版本、来源引用和输出锁定证据共同支持；AI自述、改写措辞或仅有账号差异都不够。原样搬运其他席位名单/评分/理由必须标记 `COPIED_REFERENCE`，不能冒充独立推演。模型调用可以是本地、hosted API或平台托管；必须按真实运行环境记录，不强制本地模型。
+
+### 9.2 意见并存与后续评价
+
+- 同一标的/单元允许不同席位的意见并存；append-only，不静默覆盖，不自动投票或形成系统定论。
+- 对比层展示共识、分歧、独有证据、反向质疑和未知项；协同意见不替代U01–U29单元正式结论。
+- 对候选和风险提示按事先声明的基准、观察窗口和来源跟踪T+1/T+3/T+5/T+10或适用期限；未成熟/缺失/不可比样本保持pending/unknown。模型、账号和任务配置分层评价，不因单次结果自动改策略。
+
+### 9.3 权限与启动阶段
+
+代码读取、公共事实读取、隔离区意见生成、共享池追加、单元正式输出、生产通知/交易分别授权。未登记席位可在自己的隔离区形成意见，但保持 `UNREGISTERED / READ_ONLY`；通过真实身份认证且获准范围后，才可按字段白名单追加结构化记录。启动链需分别回执：宿主启动、规则加载、身份验证、任务领取、快照注入、独立推演、结果锁定、授权写回。仓库文档、静态注册、PR/Issue均不能唤醒AI或证明AI已运行。
+
+### 9.4 业务边界
+
+协同层可以补充证据、提出不同意见、反向质疑和跟踪后续表现；不能覆盖单元正式结论、修改业务评分/阈值/策略、写U08私有持仓、触发U27通知或自动交易。现有公开文本边界和五道安全门继续有效；本节不放宽写入权限。
