@@ -913,3 +913,16 @@
 - **验证**：+6 回归测试（int 字段不崩溃、列表字段照常计数、空值不炸）；本地全量 654 tests OK。
 - **残留 Owner 决策项**：u23 payload 的 `confirmed/doubted` int 键与其他单元把该键当列表的约定冲突（u19 发布列表、u23 发布 int）。当前消费方均已安全，但建议后续统一 schema：要么 u23 改名 `confirmed_count`，要么池白名单引入类型标注。未擅动。
 - **防复发**：池 payload 是无类型契约的开放通道，任何"对发布方字段 len()/迭代"的代码必须先做类型防御（isinstance 序列判断）；单元发布计数型字段时建议命名带 `_count` 后缀避免歧义。
+
+
+## E-166｜U27定时报告未入队且14:35尾盘组缺少通知单元（2026-12-29）
+
+- **主指纹**：`assertion_contract_mismatch`；关联：`schedule_entrypoint_drift`、`scheduler_platform_delivery_loss`、`receipt_semantics`。
+- **现象与证据**：
+  1. 08:40 premarket Run `52474443329` 实际于15:38:21才运行并因此前Run `52432217940` 已完成而幂等跳过；原premarket组没有U27。
+  2. 14:35对应schedule事件未见运行回执；14:50外部watchdog Run `52467606276` 的 `catchup_plan=["close"]`，U21 success、U13 partial，但原close组没有U27。
+  3. afterhours Run `52555489926` 于23:44:02才运行，U27 success并生成 `reports/daily_brief_2026-12-29.md`；原入队器只处理推荐/候选/盘中异动，不会把完整报告入队，且普通市场窗口门禁排除15:00后的afterhours。
+- **根因**：调度触发、U27报告生成、报告入队和发送窗口没有形成同一类型化契约。14:35直接schedule漏投属于E-163平台投递风险；watchdog补跑了close，但组内没有U27，因此没有尾盘报告事件。盘后U27虽生成文件，却没有报告类型outbox事件，且普通消息门禁不允许盘后发送。
+- **候选修复**：14:35拆成独立close cron并保留watchdog补跑；U27加入premarket/close/afterhours并按组显式赋型；新增morning_report、close_watch_report、closing_report各自窗口和独立文件/outbox；普通事件门禁不放宽；报告过窗标记expired_window、不跨日补发。
+- **回归测试**：`tests.test_u27_notification_pipeline.U27NotificationPipelineTests.test_report_windows_are_type_specific_and_trade_day_bound`、`test_report_enqueue_is_durable_typed_and_idempotent`、`test_report_worker_uses_typed_window_without_widening_market_events`、`test_report_worker_expires_after_window_without_provider_call`；调度映射见`tests.test_schedule_registry_contract.ScheduleRegistryContractTests.test_1435_close_has_explicit_cron_and_old_expression_is_legacy_only`。
+- **状态**：代码与规则已写入候选分支；精确HEAD CI、PR Review、合并和下一交易日自然运行待验证。未执行真实渠道发送，未读取或修改Secret/仓库变量/收件人；provider accepted与设备实际收到仍分开验收。
