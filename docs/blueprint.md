@@ -2569,3 +2569,59 @@ HTTP 502）；段 61、62 与 #305 章号重编依次单独同步。
 
 **后续**：仅当该工具对上线后自然回执给出 `eligible_for_owner_review`，
 59-B（呼应升格加减分）才提交 Owner 决策；段 61 概念板块另需 G2 快照源恢复。
+
+### 45.8 §42.5 呼应升格影响上界只读观测（FUND_ATTITUDE_PROMOTION_IMPACT_001，第六十段·段 59-C）
+
+续节登记，不新增章号（§46 仍留给 #305 转正时重编）。
+
+**为什么**：59-A 把"能否提交 Owner 审阅"变成可机器判定的门槛，但 Owner
+在批准 §42.5 呼应加减分升格前还需要一个量化问题：**如果现在批准，最多
+有多少条 U19 复核会被新的加减分影响？** 当前唯一含 003 覆盖字段的真实
+回执是 `sector_alignment_annotated=0`、`sector_flow_available=false`、
+`fund_attitude_insufficient=10`，答案应为"0 条"。把这个答案做成可复现的
+只读观测，比"等运行效果看起来好了再决定"更可靠，也避免 59-B 在证据
+覆盖为 0 时被主观放行。核查确认现有测试与审计层（五态/加减分/呼应标注
+守卫、`unit_fact_dependency_audit`、`governance_manifest`、59-A 就绪度）
+均无"影响面上界"层，故补段 59-C，不改评分公式、不定义分值表。
+
+**Owner 决策**（用户「继续」，19:57 +08）：① 批准 #319 Draft→Ready→merge
+（精确 HEAD `2a38de719` 双 check + Freshness SUCCESS + clean，main →
+`6e056d9c`）；② 为 59-B 增补只读量化前置段 59-C（新规则 ID），段 60/61/62
+不整体顺延、不重编号；③ 首要检查点仍为 E-54 同类调度通道风险（自
+09:48:06Z 起 2 小时 9 分无 schedule 事件），不 dispatch/rerun/cancel；
+④ 不引入备用板块源、不合并 #305、不部署。
+
+**实现契约**：
+
+1. 新增 `ci/fund_attitude_promotion_impact.py`：复用 `load_receipts`、
+   `summarize_u19` / `gap_status`，并**直接调用 59-A 的 `readiness_status`**
+   产出 `readiness_cross_check`（不重复实现状态机）。
+2. 以 U19 `sector_alignment_annotated`（§42 契约：非 `SECTOR_FLOW_UNKNOWN`
+   的条目数）为**升格后可能受影响的复核条数上界**；公开回执不区分
+   resonant/counter/mixed，故只给上界，不推断各态条数或分值。读键
+   `sector_flow_available` / `sector_alignment_annotated` 均在
+   `governance_summary.SAFE_COVERAGE_FIELDS` 与 `snapshot._safe_ci_coverage`
+   双白名单登记，由静态守卫确认。
+3. 有序 `blocking_reasons`（snapshot_unavailable / all_insufficient /
+   no_alignment_annotation）与 bounded `impact.status`（no_data /
+   snapshot_unavailable / all_insufficient / no_alignment_annotation /
+   impact_estimable）；`--assume-aligned N` 为纯内存 `SIMULATION_ONLY`
+   情景推演，恒不改变观测状态、不写回执、不计算分数变动。
+4. `score_delta_table_defined` 恒 False、`score_formula_unchanged` 恒 True、
+   `promotion_approved` 恒 False、`owner_decision_required` 恒 True、
+   `non_gate` 恒 True；**分值表未经 Owner 决策，本工具不臆造**。
+5. 默认 stdout 不写盘，仅显式 `--output` 写本地报告；不改任何单元代码、
+   评分/阈值/推荐逻辑、调度/workflow/cron/Secret/Runner 权限。
+
+**验证与层级**：全量 **1013 tests OK**（995 + 18）、preflight pass、
+依赖审计零漂移（31 units）、manifest 0/1、paths 153；**真实 runtime-data
+历史回执静态实证**：`receipts_scanned=11`、`snapshot_unavailable`、
+`readiness_cross_check=blocked_pre_merge_receipts`、影响上界 **0 条**、
+三项阻塞原因齐、分值表未定义 → "即使现在批准升格也无任何复核条目拿到新
+加减分，属空跑"；`--assume-aligned 8` 情景推演上界 8 条且观测状态不变。
+沙箱测试 / 静态只读观测 / 内存情景 / 精确 HEAD CI / 自然 schedule /
+真实行情质量 / 生产验收分层不互相冒充；本工具**不产生**自然回执。
+
+**后续**：59-A（门槛）→ 59-C（影响上界）→ 59-B（决策与实施）构成完整
+证据链；仅当就绪度 `eligible_for_owner_review` 且影响上界 > 0 时，59-B
+才提交 Owner 决策（含分值表设计）。段 61 概念板块另需 G2 快照源恢复。
