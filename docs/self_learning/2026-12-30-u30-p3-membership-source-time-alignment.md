@@ -63,3 +63,6 @@ provider_data_date为空字符串时才回退到显式data_date；来源质量�
 - 纠偏：r15直接从`d548f5c`最新main创建，只选择性复用r14九个U30文件，不复制共享PROGRESS/规则/蓝图/部署，也不修改U13/U14/core/pool。r15当前9 ahead / 0 behind。
 - 预防：每次打开/刷新PR后，必须读PR事件Freshness日志中的`base_sha_from_event`、`head_sha_from_event`、behind与reasons；若main在分支创建后推进，即使无文件重叠也应重新基于最新main选择性承接。不能用创建分支时的compare冒充最终Freshness。
 - r14测试成功仍保留为历史有效事实，但不验证r15；r15必须重新跑最终HEAD全量测试、preflight/manifest和Freshness。
+
+
+- PR #350为r15最新main候选，创建时HEAD `74427d0758d21661196b8d9e7b6a153ab5c1e934`，base `d548f5cf8bd9b5e6c4ae2bcae594d25b4733e90c`，9路径、11 ahead / 0 behind。所有验证均等待PR事件绑定最终HEAD后再记录。
