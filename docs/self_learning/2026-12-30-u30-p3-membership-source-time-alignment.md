@@ -76,3 +76,10 @@ provider_data_date为空字符串时才回退到显式data_date；来源质量�
 - Test checkout merge-ref `a0451b5873cc18bfdac67838eaf57a8f98cb2f2a`，expected PR head为`9f24b20a1c8bb61316121c7f1f7f82a4f6be3546`；明确区分merge-ref与head SHA。
 - r15验证后，PR #347/r13、#349/r14均作为已替代候选关闭not_planned，不合并；分支保留审计引用（工具无删除动作）。PR #350仍Open/未合并。
 - 本次仅更新U30自有审计/学习文件；任何这次更新产生的新HEAD仍需重新测试，不沿用上面的旧HEAD回执。
+
+
+## r15最终审计更新前的回执与前序PR关闭（2026-12-30）
+
+- PR #347/r13 comment `8203712829`后关闭为not_planned；PR #349/r14 comment `8203714952`后关闭为not_planned；均未合并。分支保留审计引用，工具无删除动作。
+- r15 HEAD `2ff46810b9077cd3ec2b3397f529a37792272320`：full suite Run `52639135268` / Job `162896261696` SUCCESS，1451 tests / OK；preflight 21/21 files、101/101 markers；manifest 29 units / 0 errors / 2 warnings。Freshness Run `52639135262` / Job `162896261810` SUCCESS，base `d548f5cf8bd9b5e6c4ae2bcae594d25b4733e90c`、head `2ff46810b9077cd3ec2b3397f529a37792272320`、15 ahead / 0 behind、reasons=[]。
+- Test checkout merge-ref `2103aca67a203b1f40dcd8dd822eb3bd5b633f42`，expected PR head `2ff46810b9077cd3ec2b3397f529a37792272320`。本次档案提交会改变HEAD，因此需要再跑一次最终head验收。
