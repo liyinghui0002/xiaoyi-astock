@@ -230,4 +230,4 @@
 - 新增 membership_alignment_status；当股票或基准K线来源守卫失败时，source_time_quality=unknown_or_unverified，只有两组K线事实均通过代理契约时才标记 conservative_eod_proxy_not_verified_publication_time。
 - 新增两项回归测试方法：非规范日终时间戳拒绝；成员日期缺失/过期/未来三种错配全部拒绝。P3 K线诊断回归测试总数由7项增至9项。
 - 该修正只影响未接线的纯函数，不读取/写入U14/U13私有状态，不增加采集请求，不修改U14/U13/core/pool、registry、workflow、cron、runtime-data或生产参数。
-- 本次变更已写入U30技术蓝图和本审计；精确最终HEAD CI/Freshness待本次变更提交后重新触发并回读。此前1272项测试回执不适用于本次新HEAD。
+- 本次变更已写入U30技术蓝图、本审计和自我学习案例；调用点为U30纯函数及其单元测试。每次新增提交均须重新执行精确HEAD全仓CI/Freshness，当前有效Run/Job/HEAD以PR #338最新validation receipt为准，不沿用任何旧HEAD回执。此前1272项测试回执不适用于本次新HEAD。
