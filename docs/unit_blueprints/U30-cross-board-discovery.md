@@ -242,3 +242,14 @@ source_timestamp、source_available_at和collected_at含义不同，不得互相
 ## 15. P2 schema边界补充
 
 provider_data_date为空时只允许回退到明确的data_date字段；来源质量标记含unverified、proxy或estimated时，即使布尔字段被误设为true，也保持UNKNOWN。该规则只提高fail-closed一致性，不改变当前Sina数据缺少可信时间证据的事实。
+
+
+## 16. U13已聚合资金窗口的公共输出消费（不重复聚合）
+
+U30通过UnitBase提供的`ctx["pool"].read_output("u13_fund_flow", mode=self.mode)`读取U13最新公开输出，并由`read_u13_flow_window_summary`纯函数校验目标日期、3/5/10/20交易日窗口、供应商合同、CNY单位、完整交易日数量及连续性日序列。U30不调用`aggregate_fund_flow_windows`、不读取U13私有SQLite、不另写资金聚合。
+
+当前main的公共池净化状态需精确区分：`flow_windows`容器本身已在`_PUBLIC_NESTED_FIELDS`中放行；但`_dynamic_public_key(parent_key="flow_windows")`未放行数字键`"3"/"5"/"10"/"20"`，故U13实际发布的交易日窗口在递归净化时被剥除。现状返回`horizons_not_publicly_visible`，U30不回退到自行聚合。
+
+即使未来共享池契约放行这些键，窗口摘要仍未公开U13聚合结果的`knowledge_mode`和逐窗来源/采集时间边界，因此U30只标记`source_time_quality=not_exposed_by_u13_public_summary`、`pit_eligible=false`；不能由`published_at`或`target_date`推断PIT。U13的active仅发布前10条，未进入该列表的跨板块股票标记`not_in_u13_published_active_top10`，不从私有库补数。
+
+新增回归覆盖完整合成窗口、当前净化后空容器、目标日期不匹配、嵌套合同缺失、非前10标的及U30通过公共pool API实际读取U13输出。共享池白名单修改仍由Issue #61责任方负责；U30只实现只读消费端。
