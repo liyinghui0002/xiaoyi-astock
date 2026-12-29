@@ -198,3 +198,15 @@
 - **其他并行工作**：PR #335已合并main；PR #305仍是单独Draft/Open共享业务蓝图候选，包含docs/blueprint.md与PROGRESS.md，不整支合并、不由U30分支覆盖。PR #38/#34仍是陈旧开放研究分支并触及core/pool或U13文件，本轮未改动共享资金/池接口。Issue #61中已向U13/共享池责任人报告数字窗口白名单缺口，目前尚未见后续回执。
 - **进度快照偏差**：本轮实时main为77e090139a20202888844e87bc27db8c459385d1；main的PROGRESS顶部快照仍引用source_main_sha=41e18f770c15eb1e0e5b29fa7fb7fd694b051001，明显落后。PROGRESS为共享文件且PR #305也在修改，本轮不直接覆盖；后续由其唯一责任人刷新。
 - **状态边界**：PR沙箱/CI通过；未合并main、未注册U30、未调度、未生产运行、未做真实市场验证。P2仍暂停，P3完整3/5/10/20响应矩阵仍等待成员有效时间/许可与U13公共窗口可见性。
+
+
+## 二十、P3当前成员K线响应诊断增量（2026-12-30）
+
+- 在U30独立分支新增纯函数 build_current_member_kline_response_matrix，复用U14逐股 market_kline_daily_<symbol> 的数据结构，不改U14采集、轮转、请求预算或事实写入。
+- 输入为调用方显式提供的当前成员交集、逐股K线事实、基准K线事实及as_of；输出3/5/10/20个基准已观察交易日间隔的个股收益、基准收益和超额收益百分点。
+- 窗口使用N+1个收盘价；要求个股覆盖基准窗口全部相同观察日期。缺日、重复日期、无效/非正收盘价、来源可用时间缺失/未来、未标注公开历史重建或时间精度不符合契约时，窗口保持UNKNOWN/不足，不补造数据。
+- U14 source_available_at 是按交易日15:00生成的保守日终代理，availability_precision=trade_date_only_conservative_eod；不是经验证的供应商真实发布时间。函数将 source_time_quality 标为 conservative_eod_proxy_not_verified_publication_time。
+- 输出强制 membership_basis=current_snapshot_only、historical_membership_verified=false、pit_eligible=false。当前成员不能反推其在3/5/10/20日窗口起点或期间也属于该板块；因此这是当前成员回顾性价格诊断，不是历史板块成员响应回测。
+- 窗口交易日计数仅基于基准事实实际观察到的日期，未独立验证交易日历完整性；超额收益不等于资金承接、板块因果关系、龙头确认或交易信号。
+- 本函数尚未接入U30自动分析/事实读取，也没有新增U14抓取、成员源调用、持久化、调度、注册或生产状态写入。没有显式提供的当前成员快照时，不产生个股窗口结论。
+- 新增5项测试覆盖窗口收益计算、个股缺失基准日期、重复日线、source_available_at缺失和未来K线过滤。待最终HEAD PR CI完成后补录精确Run/Job与测试结果。
