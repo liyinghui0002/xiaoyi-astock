@@ -238,6 +238,8 @@ class U30CrossBoardTests(unittest.TestCase):
             ]),
         ]
         market = {"data_date": "2026-12-29", "payload": []}
+        self.assertEqual(U30CrossBoard.module_id, "U30_CROSS_BOARD_RESEARCH")
+        self.assertEqual(U30CrossBoard.capability_id, "CAP_U30_CROSS_BOARD_RESEARCH")
         unit = object.__new__(U30CrossBoard)
         unit.mode = "test"
         from unittest.mock import patch
