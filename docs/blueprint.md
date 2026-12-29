@@ -2622,6 +2622,53 @@ HTTP 502）；段 61、62 与 #305 章号重编依次单独同步。
 沙箱测试 / 静态只读观测 / 内存情景 / 精确 HEAD CI / 自然 schedule /
 真实行情质量 / 生产验收分层不互相冒充；本工具**不产生**自然回执。
 
-**后续**：59-A（门槛）→ 59-C（影响上界）→ 59-B（决策与实施）构成完整
-证据链；仅当就绪度 `eligible_for_owner_review` 且影响上界 > 0 时，59-B
-才提交 Owner 决策（含分值表设计）。段 61 概念板块另需 G2 快照源恢复。
+**后续**：59-A（门槛）→ 59-C（影响上界）→ 59-D（一致性收口）→ 59-B
+（决策与实施）构成完整证据链；见 §45.9。段 61 概念板块另需 G2 快照源恢复。
+
+### 45.9 §42.5 升格证据链一致性收口（FUND_ATTITUDE_PROMOTION_EVIDENCE_001，第六十一段·段 59-D）
+
+**动因**：59-A 与 59-C 只读、非门禁，但只靠约定串成链——59-C 的
+`impact.status` 不依赖 59-A 的就绪度结果，`readiness_cross_check` 仅是注解。
+用合成回执做端到端演练（SIMULATION_ONLY）发现真实缺口：**"历史回执但数字
+好看"形态**（三个上线标记缺失，但快照可用、五态 partial、呼应标注 8 条）
+下，59-A 判 `blocked_pre_merge_receipts`，59-C 却仍 `impact_estimable` 且
+上界 8 条；单独看影响报告易误读为"8 条复核可拿新加减分"，而该上界来自
+合入前历史回执，根本不能证明上线后运行效果。另有 59-A 允许 float 标注、
+59-C 只收整数的降级差异会造出反向矛盾。
+
+**落地**（`ci/fund_attitude_promotion_evidence.py`，只读收口层，非第三个
+观测器）：
+
+1. 复用 `build_readiness_report` / `build_impact_report` 为**唯一语义源**，
+   不重实现状态机、不新增 coverage 键；一次调用内嵌两份**完整**报告，
+   Owner 无需分别运行两个工具再人工比对。
+2. `consistency` 块：bounded `chain_status`（no_data / consistent_ready /
+   consistent_blocked / inconsistent）与 `inconsistencies` 码集
+   （source_mismatch、cross_check_mismatch、
+   `impact_estimable_but_review_blocked`、
+   `review_eligible_but_impact_blocked`），把矛盾态变成机器可见。
+3. `decision_ready` 仅在「无矛盾 + `eligible_for_owner_review` +
+   `impact_estimable` + 上界 > 0」时为真，并显式列出四项条件；
+   `owner_decision_card` 恒 `owner_decision_required=True`、
+   `promotion_approved=False`、`score_delta_table_defined=False`、
+   `non_gate=True`；建议显式写入 E-54 治理"不 dispatch、不 rerun、不 cancel"。
+4. 不修改已上线 59-A / 59-C 的**输出契约**（避免回归与文档漂移），一致性
+   判定独立成层；默认 stdout 不写盘，仅显式 `--output` 写本地报告。
+5. 测试 `tests/test_fund_attitude_promotion_evidence.py` 16 tests：真实 003
+   回执形态 `consistent_blocked`、上线后演练 `consistent_ready`、历史数字
+   好看暴露矛盾、float 标注反向矛盾、决策卡恒不批准、状态集 bounded、
+   单一语义源 patch 计数、完整报告内嵌、source/cross_check 篡改检测、
+   双白名单静态守卫、E-54 治理、演练只写临时目录、CLI 默认不写盘。
+
+**验证与层级**：全量 **1029 tests OK**（1013 + 16）、preflight pass、依赖
+审计零漂移、manifest 0/1、paths 155。**真实 runtime-data 历史回执静态
+实证**：`receipts_scanned=11`、`chain_status=consistent_blocked`、
+`inconsistencies=[]`、上界 **0 条**、`decision_ready=False`。合成演练对照：
+A 上线后形态 `consistent_ready`/上界 8/ready True；B 历史数字好看
+`inconsistent`/码 `impact_estimable_but_review_blocked`/上界 8/ready
+**False**。沙箱测试 / 静态只读观测 / 内存合成演练 / 精确 HEAD CI /
+自然 schedule / 生产验收分层不互相冒充；本工具**不产生**自然回执。
+
+**后续**：仅当 `consistency.decision_ready=True`（链 `consistent_ready`）时，
+59-B 才提交 Owner 决策（含分值表设计）；段 60/61/62 不重编号，#305 转正前
+不占用预留的 §46。
