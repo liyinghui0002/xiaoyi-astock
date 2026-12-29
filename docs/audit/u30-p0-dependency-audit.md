@@ -136,3 +136,12 @@
 - PR #328的B类溯源字段schema属于多AI共享池独立能力，不将其代码、模型身份结论或推荐结果混入U30。U30只依赖公共板块/成员事实，不读取多AI共享池。
 - r4分支基于72c608c，因PR #328合并已落后main 3个提交；r4上的1134测试和此前探测记录仍保留为历史证据，但不替代最新main验收。新建r5分支从最新main 13757c9起步（a711be之后仅追加PR #328合并回执到PROGRESS.md，与U30无文件重叠），只移植U30八个文件，保留与多AI共享池的路径和职责隔离。
 - 真实接口证据扩展为三个节点：new_blhy行业19/19（Run 52525614553）、new_mtc行业6/6（Run 52526552192）、gn_sqrl概念7/7（Run 52526669080）；三个节点均1页、数量核对一致、complete。均data_date=null、非原子、非PIT。
+
+## 十四、跨页成员分页真实验证（2026-12-29）
+
+- 通过PR分支临时只读workflow执行，后已删除临时workflow文件。Run 52527427660 / Job 162511944028，SUCCESS。
+- 行业目录49个、概念目录172个均可读；选择概念节点 gn_hssl，目录报告21只。
+- 成员接口使用 page_size=20、max_pages=2，实际抓取21只、2页；reported_total=21、fetched_count=21、coverage_status=complete、consistency_status=count_reconciled_non_atomic。
+- 这是首次真实验证跨页分页路径成功，不只是单页返回。仍然 data_date=null、snapshot_atomic=false、pit_eligible=false、source_time_quality=unknown。
+- 该次探测最多4次逻辑请求/18次底层传输尝试，只输出汇总、不输出成员详情、不写runtime-data。临时workflow .github/workflows/u30-sina-pagination-probe-once.yml 已删除。
+- 至此已验证4个当前成员节点：new_blhy行业19/19（1页）、new_mtc行业6/6（1页）、gn_sqrl概念7/7（1页）、gn_hssl概念21/21（2页）。这仍不是全部板块覆盖，也不提供历史有效区间/PIT。
