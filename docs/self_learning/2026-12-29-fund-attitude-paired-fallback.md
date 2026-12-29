@@ -1,6 +1,6 @@
 # 自我学习箱｜段 59-H：有序成对降级链接线（2026-12-29）
 
-规则 ID：`FUND_ATTITUDE_SECTOR_PAIRED_FALLBACK_001`｜第六十五段｜蓝图 §45.13
+规则 ID：`FUND_ATTITUDE_SECTOR_PAIRED_FALLBACK_001`｜第六十六段｜蓝图 §45.13
 
 ## 一、本段困难
 
@@ -32,7 +32,7 @@
 
 ## 四、验证与断点续传
 
-- 全量 **1121 tests OK**（1095 + 26，`tests/test_sector_flow_paired_fallback.py`）；preflight pass、依赖审计 31 units / drift=[]、manifest 0 errors / 1 warning、YAML **163 paths**（精确登记 1 个新测试文件）。
+- 全量 **1121 tests OK**（1095 + 26，`tests/test_sector_flow_paired_fallback.py`）；preflight pass、依赖审计 31 units / drift=[]、manifest 0 errors / 1 warning、YAML **166 paths**（精确登记 1 个新测试文件）。
 - 工具实测（零网络）：演练无证据 `fallback_blocked_unverified_mapping`/`sector_flow_unknown`、显式映射 `fallback_applied`/`sector_flow_resonant`、精确同名交集同效；`paired_fallback_wired=True`、`fallback_status_set` bounded、决策卡恒不批准升格。
 - 主线演进：先按 Owner 授权合并 #327（段 59-G），main `9226eee3` → `72c608ce`；本段从新 main 起分支并建 Draft PR。
 - 首要检查点仍未满足：runtime-data `638283b`（09:48:20Z）、三上线标记回执 0 条、`xiaoyi-scheduled-run` 自 09:48:06Z 起约 3 小时 10 分无 schedule 事件，按 E-54 处理，未 dispatch/rerun/cancel、未部署。

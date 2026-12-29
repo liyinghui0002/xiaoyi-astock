@@ -2056,6 +2056,31 @@ U27 通知已开启（`docs/deployment.md` 第十三节），但缺一个"回执
 
 **当前决策边界：** 不整支合并PR #57，不把原始意见账本加入公开runtime-data，不把“U26目录”直接称为私有存储。后续若复用，先确定真正受控的私有存储/访问控制与保留策略；对自由文本做DLP/脱敏或改为结构化字段；接通真实身份认证，而非仅传入自报ID；再对schema、幂等、U08排除、快照对齐和U26消费链做当前main上的选择性移植与测试。未完成前，席位可在各自隔离区形成完整意见；对外只提交经审核、最小化的结构化证据，不泄露原始私有文本。
 
+### 39.13 多AI共享池 B 类溯源字段 schema 落地（新增，2026-12-29 段 65）
+
+**规则ID：** `MULTI_AI_B_FIELDS_SCHEMA_001`  
+**依据：** `docs/multi_ai_schema_mapping.md`（`MULTI_AI_SCHEMA_MAPPING_001`）B 类字段验收流程；阶段 2「schema 落地」第一步。
+
+**背景：** 段 51 的映射表把契约第六节设计字段分为 A/B/C 三类，B 类 10 字段「需 schema PR 新增」但未实现；共享池记录无法携带平台/模型身份状态/数据模式/快照锚点等溯源元数据，后续同快照盲测与分层统计缺字段基础。
+
+**落地范围（仅字段 schema，不改任何评分/调度/通知）：**
+
+1. **池写入层 `core/multi_ai_pool.py`**（唯一校验语义源 `validate_b_field`）：
+   - B 类 10 字段：`account_label`/`platform`/`model_call_mode`/`model_identity_status`/`inference_mode`/`data_mode`/`as_of`/`collected_at`/`run_id`/`snapshot_id`，经 `extra` 白名单写入；
+   - 校验：枚举字段只收映射表登记的有限枚举（`PLATFORMS`/`MODEL_CALL_MODES`/`MODEL_IDENTITY_STATUSES`/`INFERENCE_MODES`/`DATA_MODES`）；`account_label` ≤32、禁 `@`（邮箱）与敏感子串；`as_of`/`collected_at` 为 ISO 时间且经 `datetime.fromisoformat` 真实解析；`run_id`/`snapshot_id` 短 ID ≤64（仅字母数字 `. _ : -`，禁路径/URL）；
+   - **`extra` key 白名单收窄**：仅 `reason`/`risk_note`/`consensus_units` + B 类 10 字段，未知 key 拒绝 `unsafe_extra_key`（防任意自由字段入池）；
+   - `account_label` 等 B 类 key 在 `_reject_nested` 中豁免「account」子串检查（key 本身含 `account`），其值仍受 `validate_b_field` 校验；
+   - 幂等键 `ai_id+unit_id+data_date+symbol+box` 不变；U08 仍直接拒绝；嵌套/非标量仍拒绝。
+2. **导出层 `ci/multi_ai_pool_export.py`**：`B_EXPORT_FIELDS` 引用 core 单一源；`normalize_record` 从 `extra` 校验通过才导出 B 字段（非法值丢弃不阻断整条记录）；`EXPORT_FIELDS` 10 顶层字段与 `reason` 行为不变。
+3. **snapshot 中转层 `ci/snapshot.py`**：`MULTI_AI_SNAPSHOT_FIELDS` 增 `platform`/`data_mode`（仅映射表约定的两个进公开中转）；不论顶层或 extra 来源都经 `validate_b_field` 校验，非法值置 None；其余 8 个 B 字段不进中转。
+4. **映射表同步**：已落地 10 字段从 B 类改标 A 类（现有落点列注明段 65），`account_alias` 仍为 B 类（不单独实现）；顶部注记段 65 落地记录。
+
+**测试：** `tests/test_multi_ai_b_fields_schema.py` 17 tests（写入层 9：合法接受/旧 key 兼容/枚举拒绝/account_label 隐私/run_id 禁 URL 路径/as_of 真实时间/未知 extra key 拒绝/幂等键不变/U08+嵌套仍拒；导出层 3；中转层 3；单一语义源静态守卫 2）。全量 **1046 tests OK**（1029 + 17）；preflight pass。
+
+**边界：** 未改任何单元代码、评分/阈值/加减分、调度/cron/Secret/Runner、通知、交易、U08、runtime-data、幂等键、U08 排除、历史 154 条记录；C 类字段仍不落池；未开放自动外部写入；未部署。
+
+**后续（不本段）：** ① 新记录启用 B 字段回填（emit 脚本传 provenance）；② 成员表状态列（P0-3，待与 #305 转正顺序协同）；③ 揭盲/后续表现流程（P1-2）；④ 同快照盲测字段基础已就位，但独立性验证仍待阶段 B。
+
 ## 四十、2026-12-29｜资金态度统一判定与 U19 复核接入（FUND_ATTITUDE_001）
 
 ### 40.1 背景：推荐理由之外的"市场资金认可态度"缺口
@@ -2854,7 +2879,7 @@ taxonomy 映射 + 同口径个股行业归属"专项段。按"成对更换两处
 均仍须单独 Owner 决策。59-B 仍以 `decision_ready=True` 且 caveats 为空为前提；
 E-54 不 dispatch/rerun/cancel 不变，段 60/61/62 不重编号，#305 转正前不占用 §46。
 
-### 45.13 有序成对降级链接线（FUND_ATTITUDE_SECTOR_PAIRED_FALLBACK_001，第六十五段·段 59-H）
+### 45.13 有序成对降级链接线（FUND_ATTITUDE_SECTOR_PAIRED_FALLBACK_001，第六十六段·段 59-H）
 
 续节登记，不新增章号（§46 仍留给 #305 转正时重编）。
 
@@ -2867,8 +2892,8 @@ E-54 不 dispatch/rerun/cancel 不变，段 60/61/62 不重编号，#305 转正�
 3. 由 `resolve_paired_sector_context(snapshot_provider="ths", mapping_verified=...)` 做**成对门禁**：`mapping_verified` 仅由 `validate_mapping(...).valid` 或精确同名交集全覆盖推出；门禁阻断即返回空 net_map 与 `fallback_blocked_unverified_mapping`，局部降级而非静默全 miss。每行保留 `vendor` / `flow_definition` / `pit_eligible=False` / `quality=partial` / `source_timestamp=missing`，`equivalence_to_eastmoney` 恒 False，恒 `score_formula_unchanged=True` / `flow_definition_layer_unchanged=True` / `promotion_approved=False` / `non_gate=True`。
 4. **U19 生产接线**：`default_params` 增 `sector_flow_fallback_provider="ths"` 与 `sector_flow_taxonomy_mapping={}`（缺省空、不臆造）；新增 `_read_paired_fallback_net_map` 调用 `ths_sector_fund_flow_snapshot("industry")` 并委托上述单一语义层。触发条件同时要求 `replay is None`、东财快照不可用、fallback provider 为 ths、**Owner 提供非空显式映射**、默认配对未阻断。生效时 `sector_net_map` 由降级结果提供，`sector_flow_failure_category` 回到既有 `none`；证据不足或备用源失败保留东财失败类别（既有 bounded 类别），不改 coverage 键集合、不改评分、不阻断复核主流程。
 5. `ci/sector_flow_taxonomy_validation.py` 扩展 `fallback_demo`（SIMULATION_ONLY）：以合成 THS 行/东财行业名/显式映射调用真实 `build_paired_net_map` 与 `classify_sector_flow_alignment`，实证三态——无证据 `fallback_blocked_unverified_mapping` → `sector_flow_unknown`；显式映射 `fallback_applied` → `sector_flow_resonant`；精确同名交集同效但不声称语义等价。`assessment` 增 `paired_fallback_wired=True` 与 `fallback_status_set`，决策卡仍恒不批准升格；零网络、无 `--probe`、默认不写盘。
-6. `tests/test_sector_flow_paired_fallback.py` 26 tests（含 U19 真实 `analyze()` 行为用例：东财失败+映射 → THS 调用一次、`sector_flow_resonant`；无映射 → 不发 THS 请求、`empty_net_map`；东财成功 → 不触发降级；评分不变）；workflow paths 163。
+6. `tests/test_sector_flow_paired_fallback.py` 26 tests（含 U19 真实 `analyze()` 行为用例：东财失败+映射 → THS 调用一次、`sector_flow_resonant`；无映射 → 不发 THS 请求、`empty_net_map`；东财成功 → 不触发降级；评分不变）；workflow paths 166。
 
-**验证与层级**：全量 **1121 tests OK**（1095 + 26）；preflight pass、依赖审计零漂移、manifest 0 errors / 1 warning、YAML 163 paths。工具实测（零网络）：演练三态如上；`paired_fallback_wired=True`、`fallback_status_set` bounded。层级：沙箱测试 / 静态映射验证 / 内存契约演练（SIMULATION_ONLY）/ 精确 HEAD CI / 自然 schedule / 生产验收互不冒充；**本段不宣称真实端点已验收**，不产生自然回执。
+**验证与层级**：全量 **1138 tests OK**（1112 + 26）；preflight pass、依赖审计零漂移、manifest 0 errors / 1 warning、YAML 166 paths。工具实测（零网络）：演练三态如上；`paired_fallback_wired=True`、`fallback_status_set` bounded。层级：沙箱测试 / 静态映射验证 / 内存契约演练（SIMULATION_ONLY）/ 精确 HEAD CI / 自然 schedule / 生产验收互不冒充；**本段不宣称真实端点已验收**，不产生自然回执。
 
 **边界与后续**：未改评分公式/阈值/推荐逻辑、`build_sector_net_map` / `classify_sector_flow_alignment`、59-A/59-C/59-D/59-G 已上线输出契约、coverage 键集合与双白名单、调度组与 UNIT_DEPENDENCIES、cron/Secret/Runner、通知、交易、U08 私有数据或 runtime-data；U19 默认快照源仍为东财、映射缺省时生产路径逐字不变；未部署、未启用新触发器、未 dispatch/rerun/cancel。Owner 若要实际启用 THS 备用数据，需提供可审计的两侧真实板块名映射（或经覆盖率验证的精确同名证据）；59-B 仍以 `decision_ready=True` 且 caveats 为空为前提。段 60/61/62 不重编号，#305 转正前不占用 §46。
