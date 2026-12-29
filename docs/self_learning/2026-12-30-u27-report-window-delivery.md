@@ -56,3 +56,12 @@
 - 本轮回读所有15个开放PR的changed files。PR #38（behind 1388）也修改`core/clock.py`、`ERRORS.md`、`docs/blueprint.md`；PR #34（behind 1409）修改`.github/workflows/test-pre-layout.yml`、`ERRORS.md`、`docs/blueprint.md`；PR #305（behind 97）修改`PROGRESS.md`、`docs/blueprint.md`。这些PR仍Open/Draft，不能仅因落后就抹除其独有内容。
 - 为遵守共享文件单写者，候选分支已恢复`core/clock.py`、`docs/blueprint.md`、`.github/workflows/test-pre-layout.yml`、`ERRORS.md`及其fingerprint map到本轮main基线；报告窗口逻辑放在未被这些开放PR触碰的`core/notifications.py`，统一调用`core.clock.market_context()`。
 - 因`ERRORS.md`和`PROGRESS.md`仍有其他开放PR写入，本轮E-166式故障事实保存在本档案，暂不写入共享错误索引/进度顶部；待相关共享文件写入责任明确后再同步，不覆盖其他分支成果。
+
+## 五、精确HEAD验证回执（2026-12-30）
+
+- PR #341 当前HEAD：`d56ce770cc13109f367b89ba33abecd1e30635b9`；base `main`；behind=0。
+- `U27 notification safety tests` Run `52629141158`：success；日志 `Ran 1289 tests ... OK`。其中新增报告窗口、报告outbox幂等、报告worker类型窗口、过窗/unknown、14:50 close与15:27 afterhours补跑测试全部通过。
+- `U28 pre-layout research tests` Run `52629141026`：success；完整隔离单测1289项通过，governance preflight、schedule manifest audit均通过。
+- `Receipt write lineage validation` Run `52629141076`：success。
+- `Pull request branch freshness` Run `52629141054`：success；`G2G3 derived STATUS` Run `52629141043`：success。
+- 以上是GitHub Actions测试环境验证，不是生产运行，也不是渠道发送或手机收件验证。PR仍为Draft/Open，未合并；需Owner明确批准后才可合并。合并后仍需观察下一交易日08:40、14:35/14:50、15:10/15:20/15:27自然回执。
