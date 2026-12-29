@@ -48,4 +48,8 @@
 - `docs/unit_blueprints/U13-U08-U09-fund-price-chip-research.md`：资金、价格/筹码、Position-T/Candidate-T边界。
 - `docs/unit_blueprints/multiunit-company-case-and-lifecycle.md`：同标的独立调查、生命周期、反向漏斗和点时回测。
 - `docs/unit_blueprints/U26-multi-ai-feedback-learning.md`：严格结构化AI回执与逐单元对照；原始自由文本不得进入公开runtime-data。
-- 状态：PR #306候选分支已通过精确HEAD CI后仍需合并；未合并前上述内容仍是候选，main权威状态不变。
+- 状态：PR #306已合并至main（merge 40f84ac39cdc9a8f73d173bf470a19fbdedcc204）；以上文档已成为当前main权威内容。
+
+## 2026-12-29｜PR #39/#57旧分支隔离状态
+- `docs/branch-quarantine-manifest.json`：PR #39/#57精确SHA及完整迁移证据已登记为eligible；需只读审计确认保护状态、无依赖后再apply。
+- 原分支ref的删除只能经 `ci/branch_quarantine.py --apply --confirm-ref-deletions` 的受限写入口；隔离后archive/quarantine保留50天。关闭PR不等于删除分支。
