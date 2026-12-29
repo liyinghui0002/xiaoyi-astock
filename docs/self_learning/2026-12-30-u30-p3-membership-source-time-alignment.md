@@ -1,0 +1,46 @@
+# 自我学习箱｜U30 P3成员日期与来源时间双重对齐
+
+- 规则 ID：U30_P3_MEMBERSHIP_AND_SOURCE_TIME_ALIGNMENT_001
+- 日期：2026-12-30
+- 范围：U30尚未接线的当前成员K线响应诊断纯函数；不改变生产行为。
+
+## 一、发现的问题
+
+1. 纯函数接收显式成员交集和研究as_of，但旧实现未校验membership_snapshot_date，可能把早于或晚于研究日期的成员快照用于“当前成员”响应。
+2. K线来源时间只校验source_available_at的日期，任意同日时间均可通过；这与U14真实写入的保守代理格式不一致，可能把错误时间标注成合格代理。
+3. 即使来源守卫失败，旧输出仍无条件写入conservative_eod_proxy_not_verified_publication_time，质量字段可能与实际拒绝原因不一致。
+
+## 二、可复用规则
+
+- 当前成员回顾性诊断必须要求成员快照日期与研究as_of完全一致。缺失/无效、过期、未来快照一律UNKNOWN；不得自动向前沿用或使用未来快照。
+- U14当前写入的保守代理是精确字符串YYYY-MM-DDT15:00:00+08:00，并配套trade_date_only_conservative_eod。U30校验完整字符串及字段标记，不得只截取日期。
+- 代理通过只表示字段符合U14内部契约，不代表供应商真实发布时间，也不使历史数据成为PIT。
+- 任一股票或基准K线来源守卫失败，source_time_quality必须是unknown_or_unverified；只有两者均通过才可声明conservative_eod_proxy_not_verified_publication_time。
+- 保留当前成员关系不回填历史、historical_membership_verified=false、pit_eligible=false的强制边界。
+
+## 三、接入与验证
+
+- 实际调用入口：units/u30_cross_board.py::build_current_member_kline_response_matrix → _u30_kline_close_map。
+- 回归入口：tests/test_u30_cross_board.py，新增非规范日终时间戳拒绝测试，以及成员日期缺失/过期/未来拒绝测试。
+- 该函数目前未接入U30自动分析、事实读取或生产调度；本规则只保护被显式调用的纯函数。
+- 变更同步到docs/unit_blueprints/U30-cross-board-discovery.md和docs/audit/u30-p0-dependency-audit.md。最终精确HEAD全仓CI与Freshness的当前回执维护在PR #340 Conversation；PR #338为已被r10取代的历史候选；后续新提交必须重新核验，不沿用旧HEAD结果。
+
+## 四、测试口径纠偏
+
+- 第一次回归执行中，新增断言把“股票缺少一个基准观察日”错误地要求为source_time_quality=unknown_or_unverified；CI失败1项（1274 tests，1 failure）。
+- 根因：混淆了来源时间契约与窗口覆盖完整性。股票/基准所有已存在bar的来源时间戳都符合U14保守代理格式时，source_time_quality仍可为conservative_eod_proxy_not_verified_publication_time；但缺失日期对应窗口状态仍必须UNKNOWN、收益为空。
+- 修正：缺日测试验证窗口coverage unknown，但保留合格的来源时间质量；非规范15:01时间戳测试单独验证source_time_quality=unknown_or_unverified。没有放宽数据校验。
+
+
+## P2 schema-only增量（2026-12-30）
+
+为避免把采集时间误当供应商数据时间，新增`evaluate_membership_temporal_provenance`纯校验函数，并在当前成员适配器返回中附带`temporal_provenance`诊断。完整时间证据必须满足：provider_data_date有效；source_timestamp、source_available_at、collected_at、as_of均为完整带时区时间且顺序不倒置；snapshot_atomic=true；source_time_verified=true；valid_from明确，valid_to明确或显式valid_to_open_ended=true。first_seen_at/last_seen_at只记录系统观察边界，不能推导valid_from/valid_to。
+
+12项回归覆盖：完整合成元数据、开放区间显式声明、first/last不替代valid_from、date-only/naive时间拒绝、source_available_at晚于as_of、source_timestamp晚于available_at、非原子/未验证来源、有效区间倒置、观察顺序倒置、采集晚于as_of、provider_data_date晚于as_of、date-only as_of拒绝。
+
+当前Sina真实返回仍缺provider_data_date、source_timestamp、source_available_at和provider有效区间，且分页非原子；因此实际适配器输出仍是UNKNOWN/NON_PIT。该纯函数不执行网络请求、不持久化、不验证许可；即使合成fixture通过，也不能据此启用真实P2采集。
+
+
+### P2 schema边界补充（2026-12-30）
+
+provider_data_date为空字符串时才回退到显式data_date；来源质量标签为unverified或包含proxy/estimated时，即使source_time_verified误为true也不得通过。回归测试覆盖unverified、collection_date_proxy和空provider_data_date别名回退。
