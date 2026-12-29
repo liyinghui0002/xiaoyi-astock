@@ -21,7 +21,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from core import calendar, facts, fund_attitude, pool, sector_fund_flow, sources
+from core import (calendar, facts, fund_attitude, pool, sector_flow_taxonomy,
+                  sector_fund_flow, sources)
 from core.clock import now_sh
 from core.unit import UnitBase
 from units.u13_fund_flow_windows import (
@@ -79,7 +80,14 @@ class U19DoubleCheck(UnitBase):
         sector_failure_category = "none"
         sector_snapshot_rows = 0
         industry_lookup_failed = 0
-        if replay is None:
+        # FUND_ATTITUDE_SECTOR_TAXONOMY_MAPPING_001 (段 59-G, 只读门禁):
+        # 板块快照与个股行业归属是**成对耦合依赖**，两者 taxonomy 必须一致或
+        # 有经 Owner 批准的显式映射。只换快照源会让 sector_net_map.get(...)
+        # 静默全 miss、呼应全部降级 unknown。默认 eastmoney/eastmoney 原生
+        # 一致（native_aligned），既有生产路径逐字不变；不新增 coverage 键、
+        # 不改评分、不启用备用源。
+        sector_pairing = sector_flow_taxonomy.resolve_paired_sector_context()
+        if replay is None and not sector_pairing["blocked"]:
             try:
                 sector_rows = sector_fund_flow.eastmoney_sector_fund_flow_snapshot("industry")
                 sector_snapshot_rows = len(sector_rows) if isinstance(sector_rows, (list, tuple)) else 0
@@ -90,6 +98,10 @@ class U19DoubleCheck(UnitBase):
             except (sources.FetchError, ValueError, TypeError) as exc:
                 sector_flow_available = False
                 sector_failure_category = sector_fund_flow.classify_sector_flow_failure(exc)
+        elif replay is None:
+            # 既有 bounded 类别之一（SECTOR_FLOW_FAILURE_CATEGORIES），不扩集合、
+            # 不新增键：配对被显式阻断时只做标注降级。
+            sector_failure_category = "unknown"
 
         targets: list[tuple[str, str, dict]] = []  # (uid, box, item)
         for uid in p["from_units"]:
@@ -147,7 +159,7 @@ class U19DoubleCheck(UnitBase):
 
             # ---- 板块资金呼应标注（FUND_ATTITUDE_003）：只标注，不参与加减分 ----
             sector_board = None
-            if replay is None:
+            if replay is None and not sector_pairing["blocked"]:
                 try:
                     sector_board = (sector_fund_flow.eastmoney_stock_industry_board(sym)
                                     or {}).get("industry_board")

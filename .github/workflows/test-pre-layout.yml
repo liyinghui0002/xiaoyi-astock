@@ -176,6 +176,9 @@ on:
       - "core/sector_flow_providers.py"
       - "ci/sector_flow_provider_matrix.py"
       - "tests/test_sector_flow_provider_matrix.py"
+      - "core/sector_flow_taxonomy.py"
+      - "ci/sector_flow_taxonomy_validation.py"
+      - "tests/test_sector_flow_taxonomy_mapping.py"
 
 permissions:
   contents: read
