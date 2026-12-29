@@ -168,6 +168,8 @@ on:
       - "tests/test_u19_replay_pit.py"
       - "ci/fund_attitude_promotion_readiness.py"
       - "tests/test_fund_attitude_promotion_readiness.py"
+      - "ci/fund_attitude_promotion_impact.py"
+      - "tests/test_fund_attitude_promotion_impact.py"
 
 permissions:
   contents: read

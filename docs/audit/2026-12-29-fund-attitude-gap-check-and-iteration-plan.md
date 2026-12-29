@@ -57,6 +57,7 @@
 | 57（已落地，见第六节续二） | SECTOR_FLOW_DIAG_001 | **Owner 按"先决条件优先"插入**：G2 板块快照失败分类只读诊断——分离"快照源失败"与"个股行业匹配失败"、U19 三键可观测、只读诊断入口 + `--probe` | 已授权执行（决策卡第 3 项）；只读观测，不改评分/调度/请求密度 |
 | 58（已落地，见第六节续三） | U19_REPLAY_PIT_001 | **Owner 按"可确定性验证优先"插入**：修复既有 U19 `tencent_minute` 回放无条件实时调用的 PIT 时序违规，回放零实时请求、source_ids 真实血缘、`minute_live_requests` 可观测 | 已授权执行（决策记录第 7 项）；独立小修升格为正规段 |
 | 59-A（本段落地，见第六节续四） | FUND_ATTITUDE_PROMOTION_READINESS_001 | **Owner 拆分段 59 的前置部分**：把 59-B 的升格门槛变成可机器判定的只读就绪度观测——三上线标记法 + 有序先决条件 + bounded `readiness.status`；最高仅"可供 Owner 审阅" | 已授权执行（决策记录第 8 项）；只读观测，非门禁、非批准 |
+| 59-C（本段落地，见第六节续五） | FUND_ATTITUDE_PROMOTION_IMPACT_001 | **59-B 的量化前置**：升格影响上界只读观测——以 `sector_alignment_annotated` 为可能受影响条数上界，有序阻塞原因 + bounded `impact.status` + 直接复用 59-A 的 `readiness_cross_check`，可选 SIMULATION_ONLY 情景推演；**不定义分值表、不改评分公式** | 已授权执行（决策记录第 9 项）；只读观测，非门禁、非批准 |
 | 59-B（原 59/原 58 顺延，挂起） | FUND_ATTITUDE_006 | 板块呼应从"只标注"升格为 U19 复核加减分 | **是**（§42.5 明文待 Owner 审阅运行效果；须先看 005 / 诊断字段 / `minute_live_requests` 上线后的自然 schedule 回执，且 59-A 工具判为 `eligible_for_owner_review`） |
 | 60（原 59 顺延） | FUND_ATTITUDE_007 | U18/U20/U21 盘中单元资金态度只读标注 | **是**（§41.5 明文待 Owner 决策） |
 | 61（原 60 顺延） | FUND_ATTITUDE_008 | 概念板块（m:90+t:3）快照接入 | 是（先决条件：G2 快照可用性；57 的真实探测已证 `provider_transport`/HTTP 502） |
@@ -68,6 +69,8 @@
 > **第二次顺延**（2026-12-29 19:30 +08，Owner）：诊断段 #316 合入 main `6f741bb` 后，`runtime-data` 与 schedule 事件核查显示"合并后首个 watchdog 触发点尚未到达 + GitHub schedule 事件历史性延迟/丢失风险（E-54 同类）"，故不能凭回执决定呼应升格或概念板块；把已留档的 U19 回放 PIT 独立小修升格为段 58（新规则 ID `U19_REPLAY_PIT_001`，不占用 `FUND_ATTITUDE_00x` 序列），原 58–61 顺延为 59–62，规则 ID 随段走。
 >
 > **段 59 拆分（不再整体顺延）**（2026-12-29 19:50 +08，Owner）：#318 合入后复核发现 `xiaoyi-scheduled-run` 自 09:48:06Z 起近 2 小时无任何 schedule 事件、三个上线标记字段回执 0 条，已超出"触发点尚未到达"的解释范围，更接近 E-54 已登记的调度事件延迟/丢失；继续靠插入新段顺延只会让段 59 长期空挂。故把段 59 拆为 **59-A（本段：`FUND_ATTITUDE_PROMOTION_READINESS_001`，把升格先决条件变成可机器判定的只读观测）** 与 **59-B（`FUND_ATTITUDE_006` 呼应升格加减分，原位挂起）**，段 60/61/62 与规则 ID 一律不动；59-B 仅在 59-A 工具对上线后自然回执给出 `eligible_for_owner_review` 时才提交 Owner 决策。
+>
+> **59 链条补齐（段 59-C）**（2026-12-29 19:57 +08，Owner）：59-A 只判"能否提交审阅"，未量化"批准了能影响多少条复核"。核查现有守卫/审计层无"影响面上界"层，故为 59-B 增补只读量化前置段 59-C（`FUND_ATTITUDE_PROMOTION_IMPACT_001`），直接复用 59-A 的 `readiness_status` 作交叉核对；不改评分公式、不定义分值表、不启用升格，段 60/61/62 不整体顺延、不重编号。59-A（门槛）→ 59-C（影响上界）→ 59-B（决策与实施）构成完整证据链。
 
 **分段原则**（沿用 §42.5 与 AGENTS）：标注先于评分、实时先于事实化、单单元先于多单元、只读观测先于生产写入；每段给出精确 HEAD 测试/回执，静态审查/代码修改/精确 HEAD CI/动态运行/自然 schedule/生产验收分层标注，不互相冒充。
 
@@ -83,6 +86,7 @@
 | 6（段 57 新增决策） | 005 上线后的推进次序 | **批准 #314 合入 main**（精确 HEAD 944 tests SUCCESS + clean），使 005 能产生自然 schedule 回执；因尚无新回执且快照源不可用，**把 G2 诊断插为段 57**，原 57–60 顺延 | #314 已合并，main → `58050c0057d214746545be3791c7c1f8eb4cddf6`；段 57 落地；不部署、不新启用触发器 |
 | 7（段 58 新增决策） | 诊断字段上线与下一段排序 | **批准 #316 合入 main**（精确 HEAD `c00728c0` 双 check SUCCESS + clean），让诊断字段进入自然调度产物；回执缺失判为"合并后 watchdog 触发点未到 + E-54 同类调度事件延迟/丢失风险"，**非代码故障**，不 dispatch/rerun/cancel 绕过；呼应升格与概念板块继续挂起，改把**独立小修 U19 回放 PIT 时序修复升格为段 58**（可确定性验证且不依赖自然回执），原 58–61 顺延 59–62 | #316 已合并，main → `6f741bb22e4e7b4d17cf7226c2e03e996b0ecdbc`；段 58 落地（见第六节续三）；不部署、不新启用触发器 |
 | 8（段 59-A 新增决策） | #318 上线与段 59 推进方式 | **批准 #318 合入 main**（精确 HEAD `882c2462` 双 check SUCCESS + clean），使 `minute_live_requests` 进入自然调度产物；首要检查点复核发现 `xiaoyi-scheduled-run` 自 09:48:06Z 起近 2 小时无 schedule 事件、三上线标记回执 0 条，判为 **E-54 / `SCHEDULE_EVENT_NOT_OBSERVED` 同类调度通道风险而非代码故障**，不 dispatch/rerun/cancel；**不再整体顺延**，把段 59 拆为 59-A（本段只读就绪度观测）/ 59-B（呼应升格加减分，规则 ID 不变仍挂起），段 60/61/62 不重编号 | #318 已合并，main → `e727345f7276072b729428fb18372ec1b4d991a3`；段 59-A 落地（见第六节续四）；不部署、不新启用触发器 |
+| 9（段 59-C 新增决策） | #319 上线与 59-B 决策依据 | **批准 #319 合入 main**（精确 HEAD `2a38de719` 双 check + Freshness SUCCESS + clean），使就绪度工具上线；核查确认现有守卫/审计层缺"升格影响面上界"层，故为 59-B 增补**只读量化前置段 59-C**（新规则 ID），不改评分公式、不定义分值表、不启用升格；段 60/61/62 不整体顺延、不重编号；调度事件仍按 E-54 治理不绕过 | #319 已合并，main → `6e056d9cc2af5bf9db1a9d76f6fac7e4fa60b683`；段 59-C 落地（见第六节续五）；真实回执实证影响上界 0 条，59-B 继续挂起；不部署、不新启用触发器 |
 
 **授权与规则对齐**：`EXPLICIT_MERGE_AUTHORIZATION_REQUIRED_001` 的显式合并授权来源为用户消息「我授权你Owner」；决策与执行结果在 `PROGRESS.md` 第五十六段、蓝图 §45、PR 与自我学习档案多处留痕。生产 Cron/外部触发器、Runner 权限、Secrets、通知开关/收件人、交易策略阈值、U08 私有数据仍未被本授权自动放宽。
 
@@ -126,6 +130,14 @@
 - 验证：新测试 19 tests OK；**真实 runtime-data 历史回执静态实证**：`receipts_scanned=11`、`readiness.status=blocked_pre_merge_receipts`、三标记全缺、`attitude_gap_status=all_insufficient`、`insufficient_ratio=1.0`、`snapshot_available=false`、`annotated=0`，建议按 E-54 等待自然 schedule。全量单测、preflight、依赖审计、manifest、精确 HEAD CI 回执见 PROGRESS 第五十九段补记。
 - 剩余缺口：59-A 工具本身不产生回执，段 59-B 呼应升格仍须等上线后自然 schedule 回执并达 `eligible_for_owner_review`；G2 快照源 `provider_transport` 未解决，段 61 概念板块仍缺先决条件；G5 #305 章号重编待其转正；备用板块源仍未授权。
 
+### 六·续五：段 59-C 结果补记（FUND_ATTITUDE_PROMOTION_IMPACT_001，升格影响上界只读观测）
+
+- 基线更新：main `6e056d9c`（#319 已合并）；候选分支 `feat/fund-attitude-promotion-impact-20261229`。
+- 核查：runtime-data 仍 `638283b`（09:48:20Z），三上线标记字段回执 0 条；`xiaoyi-scheduled-run` 自 09:48:06Z 起 2 小时 9 分无 schedule 事件 → E-54 同类调度通道风险持续，非代码故障，不绕过调度限制。核查现有守卫/审计层确认无"升格影响面上界"层，故补 59-C 而不改评分公式。
+- 落地：`ci/fund_attitude_promotion_impact.py`（复用 `load_receipts`/`summarize_u19`/`gap_status`，直接调用 59-A `readiness_status` 做交叉核对；以 `sector_alignment_annotated` 为受影响复核条数上界；有序 `blocking_reasons` + bounded `impact.status`；`--assume-aligned` 为 SIMULATION_ONLY 情景；恒不定义分值表、不改评分公式、不批准）；`tests/test_fund_attitude_promotion_impact.py` 18 tests；`test-pre-layout.yml` paths 精确登记 2 个新文件；PROGRESS 第六十段、蓝图 §45.8、`docs/deployment.md` 第十四节、双仓自我学习档案。
+- 验证：全量 **1013 tests OK**（995 + 18）、preflight pass、依赖审计零漂移（31 units）、manifest 0/1、paths 153；**真实 runtime-data 历史回执静态实证**：`receipts_scanned=11`、`impact.status=snapshot_unavailable`、`readiness_cross_check=blocked_pre_merge_receipts`、影响上界 **0 条**、三项阻塞原因齐、`score_delta_table_defined=False` → "即使现在批准升格也无任何复核条目拿到新加减分，属空跑"；`--assume-aligned 8` 情景推演上界 8 条且观测状态不变。
+- 剩余缺口：59-A（门槛）/ 59-C（影响上界）/ 59-B（决策与实施）证据链已齐，但工具本身不产生回执；59-B 仍须待上线后自然 schedule 回执使就绪度达 `eligible_for_owner_review` 且影响上界 > 0 才提交 Owner 决策；G2 快照源 `provider_transport` 未解决，段 61 概念板块仍缺先决条件；G5 #305 章号重编待其转正；备用板块源仍未授权。
+
 ## 七、边界声明
 
-本轮未修改任何单元评分/阈值/推荐逻辑、`fund_flow_daily` 生产、调度组与 UNIT_DEPENDENCIES、workflow/cron/Secret/Runner 权限、真实通知、交易行为、U08 私有数据或 runtime-data；未合并任何 PR、未部署、未启用外部触发器。所有新代码为只读审计，默认不写盘（仅显式 `--output` 时写本地报告文件）。GitHub 凭据只用于本次 API/推送，未写入任何仓库文件、日志或提交。**本声明仅描述段 55；后续段的边界见各自进度段与蓝图章节：段 56（已合并 #314，变更 U13 只读对齐参数/轮转与 3 个 coverage 键，`PROGRESS.md` 第五十六段 / 蓝图 §45）与段 57（#314 合入后的新基线上，变更 U19 失败分类可观测性与诊断入口，第五十七段 / §45.5）、段 58（#316 合入后的新基线上，变更 U19 回放分时调用门禁、source_ids 血缘与 1 个 coverage 键，第五十八段 / §45.6）、段 59-A（#318 合入后的新基线上，仅在 `ci/` 与 `tests/` 新增纯只读就绪度观测，未改任何单元代码、评分/加减分、coverage 键或调度配置，第五十九段 / §45.7）。**
+本轮未修改任何单元评分/阈值/推荐逻辑、`fund_flow_daily` 生产、调度组与 UNIT_DEPENDENCIES、workflow/cron/Secret/Runner 权限、真实通知、交易行为、U08 私有数据或 runtime-data；未合并任何 PR、未部署、未启用外部触发器。所有新代码为只读审计，默认不写盘（仅显式 `--output` 时写本地报告文件）。GitHub 凭据只用于本次 API/推送，未写入任何仓库文件、日志或提交。**本声明仅描述段 55；后续段的边界见各自进度段与蓝图章节：段 56（已合并 #314，变更 U13 只读对齐参数/轮转与 3 个 coverage 键，`PROGRESS.md` 第五十六段 / 蓝图 §45）与段 57（#314 合入后的新基线上，变更 U19 失败分类可观测性与诊断入口，第五十七段 / §45.5）、段 58（#316 合入后的新基线上，变更 U19 回放分时调用门禁、source_ids 血缘与 1 个 coverage 键，第五十八段 / §45.6）、段 59-A（#318 合入后的新基线上，仅在 `ci/` 与 `tests/` 新增纯只读就绪度观测，未改任何单元代码、评分/加减分、coverage 键或调度配置，第五十九段 / §45.7）、段 59-C（#319 合入后的新基线上，同样仅在 `ci/` 与 `tests/` 新增纯只读影响上界观测，不改评分公式、不定义分值表、不新增 coverage 键，第六十段 / §45.8）。**
