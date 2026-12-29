@@ -159,6 +159,7 @@ on:
       - ".github/workflows/branch-quarantine-retention.yml"
       - "ci/fund_attitude_coverage_audit.py"
       - "tests/test_fund_attitude_coverage_audit.py"
+      - "tests/test_fund_attitude_coverage_alignment.py"
 
 permissions:
   contents: read

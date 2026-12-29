@@ -2357,3 +2357,64 @@ evidence 只读标注、行业板块资金呼应四态只读标注，测试从 8
 - 分段次序：只读观测 → 证据覆盖接通 → 运行效果复核 → 才考虑加减分升格
   与标注面扩张。每段单独同步 PROGRESS、蓝图、接口清单与自我学习档案，
   并在精确 HEAD 上完成完整相关测试与回读。
+
+---
+
+## 四十五、2026-12-29｜资金事实覆盖与复核目标对齐（FUND_ATTITUDE_005，Owner 授权段 56）
+
+### 45.1 问题与 Owner 决策
+
+§44 的只读审计把 G1/G3 变成可观测：U19 的 10 个复核目标在真实回执中
+全部 `insufficient_data`，根因线索是 U13 `flow_fetch_limit=5` 的轮转与
+`watch_symbols=[]` 使 `fund_flow_daily` 的 per-symbol 覆盖与 U19 targets 不对齐。
+§40.4/§42.5 曾给出两条候选路径（回灌 watch_symbols / 提高 fetch 密度），
+但两者都改变生产采集面或外部请求密度。
+
+Owner 授权（用户「我授权你Owner」，2026-12-29 18:54 +08）后选择**第三条保守路径**：
+只读池对齐 + 优先级轮转。既不提高 `flow_fetch_limit`（保持默认 5，外部请求密度零增加），
+也不硬写 `watch_symbols`（避免跨单元静态耦合）；只让 U13 在既有轮转槽内
+**优先**采集 U19 已发布公开输出中的复核目标。决策同时批准 PR #313 合入 main
+（main → `7bee0bbb`），并确定 #305 保持 Draft、转正前重编章号。
+
+### 45.2 实现契约
+
+1. `units/u13_fund_flow.py::_priority_symbols_from_pool(units, limit, mode)`：
+   按 U19 `from_units` 顺序、每单元 recommend→candidate 顺序，用
+   `core.pool.read_output` 只读消费**已发布**公开输出，去重取前 `limit` 个 symbol；
+   池故障/脏数据一律降级空列表，U13 独立采集路径不中断。与 U19 完全同序，
+   使"对齐"可核对而不是近似猜测。
+2. `default_params` 新增 `flow_priority_units`（= U19 `from_units`）、
+   `flow_priority_max_symbols`（= U19 `max_symbols`=10）；
+   **`flow_fetch_limit` 恒为 5**，`uses_facts` / `optional_facts` 声明不变。
+3. 优先级 symbol 并入 `selected` → 进入 `all_flow_targets`（即便不在
+   当日 `market_all` 快照内也保留，值 None，与 tracked 同语义）。
+   轮转：先取"未覆盖优先目标"（`provider_by_symbol` 中不存在者），剩余槽位
+   按原 `flow_cursor` 顺序补足并去重；`next_symbol_cursor` 在优先级为空时
+   与旧公式 `(flow_cursor + flow_limit) % len` 一致 → 旧行为零回归。
+4. coverage 新增 3 个标量键：`fund_flow_priority_targets`（优先目标数）、
+   `fund_flow_priority_covered`（本次运行后已覆盖数）、
+   `fund_flow_priority_fetched_this_run`（本轮实际请求数）；
+   `ci/governance_summary.py` SAFE_COVERAGE_FIELDS 与 `ci/snapshot.py`
+   `_safe_ci_coverage` 双白名单同段登记，并有静态守卫测试。
+
+### 45.3 验证与层级
+
+- 全量 **944 tests OK**（931 + 13）；preflight pass；依赖审计 `--drift-only`
+  units=[]；governance manifest 29 units / 0 errors / 1 warning。
+- **模拟链路实证**（内存 facts/provider，SIMULATION_ONLY）：35 个 selected、
+  `flow_fetch_limit=5`，三轮每轮 provider 调用恒为 5 次；优先目标覆盖
+  5/10 → 10/10 → 10/10，第 3 轮起优先目标不再占槽，轮转回归常规目标。
+  证明相同请求密度下覆盖提前接通，而非靠提高请求密度。
+- 真实 runtime-data 历史回执复跑 §44 审计脚本仍为 `all_insufficient`：
+  历史回执不因新代码改变，属静态只读观测；005 的真实效果须待合入后
+  自然 schedule 回执核验（届时看 U19 五态分布与上述 3 个 coverage 键）。
+- 分层：沙箱测试 / 静态审计 / 模拟链路 / 精确 HEAD CI / 自然 schedule /
+  真实行情质量 / 生产验收互不冒充。
+
+### 45.4 边界与后续
+
+本段不改评分/阈值/推荐逻辑、U19 加减分、`fund_flow_daily` 事实语义、调度组与
+UNIT_DEPENDENCIES、workflow/cron/Secret/Runner 权限、通知、交易、U08 私有数据或
+runtime-data；未提高外部请求密度、未写死 `watch_symbols`、未引入备用板块源、
+未合并 #305、未部署。下游分段仍按 §44.4 与报告第四节：57 呼应加减分升格须先
+复核 005 上线后的运行效果；58–60 与 #305 章号重编依次单独同步。
