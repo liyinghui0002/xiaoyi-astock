@@ -344,3 +344,13 @@
 - 当前真实main净化形状下，flow_windows容器存在但为空，状态为`horizons_not_publicly_visible`。即使合成窗口通过，U13公开摘要未暴露knowledge_mode及逐窗source_available_at/collected_at，故U30强制`pit_eligible=false`、`source_time_quality=not_exposed_by_u13_public_summary`。
 - 新增7项测试（完整窗口、净化后空容器、日期错配、嵌套字段缺失、response附加、非前10、Unit实际经pool API读取）。不修改共享`core/pool.py`或U13，Issue #61原父路径限定白名单交接仍由共享责任方处理。
 - 该增量只改U30自身代码/测试/蓝图/审计，不注册、不调度、不启用P2采集或生产行为；r15最终HEAD必须重跑完整CI/preflight/manifest/Freshness。
+
+
+## 三十五、U30 U13公共输出消费端精确验证（2026-12-30）
+
+- 当前r15候选HEAD `aea07063749d53794c9a7139c5a1e187e3506976`：PR #350 base `d548f5cf8bd9b5e6c4ae2bcae594d25b4733e90c`，24 ahead / 0 behind，仍仅9个U30专属路径。
+- Full-mode Run `52640782381` / Job `162901754538` SUCCESS：1458 tests / OK；新增7项U13窗口消费测试全部通过（完整合成窗口、过滤后空容器、日期错配、嵌套合同缺失、非前10股票、response附加、Unit经pool API读取）。
+- Preflight：21/21 required files、101/101 rule markers、missing_files=[]、missing_rule_markers=[]、status=pass。Manifest：29 units / 0 errors / 2 warnings，artifact `18194357896`。
+- Freshness Run `52640782394` / Job `162901754772` SUCCESS：base/main `d548f5cf8bd9b5e6c4ae2bcae594d25b4733e90c`、head `aea07063749d53794c9a7139c5a1e187e3506976`、24 ahead / 0 behind、event_base_stale=false、reasons=[]。
+- 单测checkout merge-ref `3ef1993e7093148af86eb816f0e2217aeb0b53c4`，expected_pr_head_sha为`aea07063749d53794c9a7139c5a1e187e3506976`。测试workflow staged 6份历史fixture，但日志明确`shared_pool_written=false`、`production_state_written=false`；不是生产运行。
+- 本节提交会改变r15 HEAD；上述回执只绑定`aea07063`，新HEAD仍需重跑全量测试、preflight/manifest与Freshness。
