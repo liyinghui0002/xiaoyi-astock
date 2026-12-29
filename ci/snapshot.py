@@ -99,6 +99,9 @@ def _safe_ci_coverage(value: object) -> dict:
     "fund_attitude_annotated",
     # U19 板块资金呼应（FUND_ATTITUDE_003，2026-12-29）
     "sector_flow_available", "sector_alignment_annotated",
+    # U13/U19 覆盖对齐（FUND_ATTITUDE_005，2026-12-29）
+    "fund_flow_priority_targets", "fund_flow_priority_covered",
+    "fund_flow_priority_fetched_this_run",
     }
     out = {}
     for key, item in value.items():

@@ -7,7 +7,7 @@ from datetime import date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from core import calendar, facts, sources
+from core import calendar, facts, pool, sources
 from core.clock import now_sh, today_str, trading_phase
 from core.market_evidence import has_current_date_evidence
 from core.unit import UnitBase
@@ -37,6 +37,35 @@ def _expected_fund_flow_trading_days(as_of: str, lookback_calendar_days: int = 9
     """
     return calendar.expected_completed_trading_days(as_of, lookback_calendar_days=lookback_calendar_days)
 
+
+
+def _priority_symbols_from_pool(units: list[str], limit: int, mode: str) -> list[str]:
+    """Read-only alignment with U19 double-check targets (FUND_ATTITUDE_005).
+
+    Consumes *already published* pool outputs in exactly the same unit/box order
+    as ``u19_double_check`` (recommend then candidate), so U13's rotating
+    ``fund_flow_daily`` collection can prioritise the symbols U19 will actually
+    re-check. Pure read: never writes pool state, never touches another unit's
+    facts/schedule, and any pool failure degrades to an empty list so U13 keeps
+    its own independent collection path. The caller still caps the number of
+    live provider requests with ``flow_fetch_limit`` (unchanged default 5).
+    """
+    out: list[str] = []
+    if not units or limit <= 0:
+        return out
+    for unit_id in units:
+        try:
+            payload = (pool.read_output(unit_id, mode=mode) or {}).get("payload") or {}
+        except Exception:  # noqa: BLE001 - independent collection must survive pool faults
+            continue
+        for box in ("recommend", "candidate"):
+            for item in payload.get(box) or []:
+                symbol = str((item or {}).get("symbol") or "").strip()
+                if symbol and symbol not in out:
+                    out.append(symbol)
+                if len(out) >= limit:
+                    return out
+    return out
 
 
 def _fund_flow_freshness_by_symbol(
@@ -149,7 +178,12 @@ class U13FundFlow(UnitBase):
     expected_phases = None
     rule_version = "v2.2.0"
     description = "资金/量能代理与可选3/5/10/20交易日净流账本；不把代理指标冒充真实主力资金"
-    default_params = {"top_n": 25, "minute_sample": 10, "watch_symbols": [], "flow_history_limit": 120, "flow_fetch_limit": 5}
+    default_params = {"top_n": 25, "minute_sample": 10, "watch_symbols": [], "flow_history_limit": 120, "flow_fetch_limit": 5,
+                      # FUND_ATTITUDE_005: read-only alignment with U19 targets; does NOT
+                      # raise flow_fetch_limit or the number of live provider requests.
+                      "flow_priority_units": ["u01_leader", "u02_second_leader", "u03_old_leader",
+                                              "u04_ambush", "u06_demon_radar", "u07_omission_scan"],
+                      "flow_priority_max_symbols": 10}
     uses_facts = ("market_all",)
     optional_facts = ("fund_flow_daily",)
 
@@ -241,6 +275,20 @@ class U13FundFlow(UnitBase):
                 selected.setdefault(symbol, rows_by_symbol[symbol])
             elif symbol not in selected:
                 selected[symbol] = None
+        # FUND_ATTITUDE_005: align the rotating fund-flow fact with U19's
+        # re-check targets. Read-only pool consumption; no new facts, no new
+        # schedule dependency, and the live request cap stays flow_fetch_limit.
+        # Replay / non-trading runs never collect live fund-flow history, so they
+        # must not consume pool outputs either (PIT boundary stays clean).
+        priority_symbols = (_priority_symbols_from_pool(
+            list(p.get("flow_priority_units") or []),
+            int(p.get("flow_priority_max_symbols", 10)), self.mode)
+            if replay is None and run_mode != "stale_or_nontrading" else [])
+        for symbol in priority_symbols:
+            if symbol in rows_by_symbol:
+                selected.setdefault(symbol, rows_by_symbol[symbol])
+            elif symbol not in selected:
+                selected[symbol] = None
         if not selected:
             return {"status": "insufficient_data" if not market_current else "skipped",
                     "boxes": {}, "coverage": {"market_fact_date": fact_date,
@@ -255,6 +303,7 @@ class U13FundFlow(UnitBase):
         flow_fetch_failed: dict[str, str] = {}
         flow_fetch_fallback: list[str] = []
         next_flow_cursor = int(previous_flow_quality.get("next_symbol_cursor") or 0)
+        fetch_targets: list[str] = []
         expected_flow_days = _expected_fund_flow_trading_days(as_of)
         # Best-effort per-stock history: Eastmoney first, Sina daily history fallback.
         # Historical replay never calls live money-flow or minute providers.
@@ -264,11 +313,22 @@ class U13FundFlow(UnitBase):
             flow_limit = min(max(0, int(p.get("flow_fetch_limit", 5))), len(all_flow_targets))
             if all_flow_targets:
                 flow_cursor %= len(all_flow_targets)
-                fetch_targets = [all_flow_targets[(flow_cursor + i) % len(all_flow_targets)]
-                                 for i in range(flow_limit)]
-                next_flow_cursor = (flow_cursor + flow_limit) % len(all_flow_targets)
+                # FUND_ATTITUDE_005: fill the SAME capped rotation slots with U19
+                # re-check targets that have no provider history yet. Only the
+                # order changes; the number of live provider calls is unchanged.
+                priority_pending = [symbol for symbol in priority_symbols
+                                    if symbol in all_flow_targets
+                                    and symbol not in flow_provider_by_symbol]
+                fetch_targets = priority_pending[:flow_limit]
+                scanned = 0
+                while len(fetch_targets) < flow_limit and scanned < len(all_flow_targets):
+                    candidate = all_flow_targets[(flow_cursor + scanned) % len(all_flow_targets)]
+                    scanned += 1
+                    if candidate not in fetch_targets:
+                        fetch_targets.append(candidate)
+                next_flow_cursor = (flow_cursor + scanned) % len(all_flow_targets)
             else:
-                fetch_targets, next_flow_cursor = [], 0
+                next_flow_cursor = 0
             # Keep persisted rows as a list: collapsing by key here would hide
             # duplicate historical rows before per-symbol validation can see them.
             merged = [dict(r) for r in flow_records if r.get("symbol") and r.get("data_date")]
@@ -573,6 +633,13 @@ class U13FundFlow(UnitBase):
             "fund_flow_history_covered_symbols": (flow_fact or {}).get("quality", {}).get("symbols_with_history", 0),
             "fund_flow_history_uncovered_symbols_count": (flow_fact or {}).get("quality", {}).get("symbols_uncovered_count", 0),
             "fund_flow_provider_by_symbol": flow_provider_by_symbol,
+            # FUND_ATTITUDE_005 对齐可观测性（标量；governance_summary + snapshot
+            # 双白名单已登记，防 U29 阶段5第2项同型静默丢弃）。
+            "fund_flow_priority_targets": len(priority_symbols),
+            "fund_flow_priority_covered": sum(1 for symbol in priority_symbols
+                                              if symbol in flow_provider_by_symbol),
+            "fund_flow_priority_fetched_this_run": sum(1 for symbol in fetch_targets
+                                                        if symbol in priority_symbols),
             "fund_flow_fetch_attempted": len(flow_fetch_ok) + len(flow_fetch_failed),
             "intraday_rank_status": rank_status, "intraday_rank_symbols": len(rank_records),
             "intraday_rank_failure_type": rank_failure,
