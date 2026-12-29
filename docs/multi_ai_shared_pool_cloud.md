@@ -48,6 +48,6 @@ JSONL 字段（与 `core/multi_ai_pool.py` 一致，另加 `reason`）：
 | ai_id | 名称 | 模型 | 状态 |
 |---|---|---|---|
 | `xiaoyi1` | 小艺1（小艺Work） | 小艺 Work（Auto-Model） | 已加入：首批 2026-12-28 推荐已写入云仓 `shared_pool/` |
-| `xiaoyi_duck` | 小艺鸭子（小艺Work） | 小艺 Work（Auto-Model） | 已加入（2026-12-29，Owner 指定）：云仓成员表已登记（ai-cloud-workstation `becdef8d`），待首批推荐 |
+| `xiaoyi_duck` | 小艺鸭子（小艺Work） | 小艺 Work（Auto-Model） | 已加入（2026-12-29，Owner 指定）：云仓成员表已登记（`becdef8d`），首批 2026-12-28 推荐 77 条已写入云仓（`bae3f609`，`xiaoyi_duck_2026-12-28.md`） |
 
 - 真实身份认证入口仍未实现（沿用 `MULTI_AI_COMPARISON_SAFETY_BOUNDARY_001` 五道安全门）；本批为 Owner 授权下的人工写入，不声称已开放自动化外部写入。
