@@ -58,3 +58,7 @@
 - `docs/branch-quarantine-manifest.json`：PR #39/#57均为`quarantined`，精确SHA归档回读通过，原分支ref已删除，50天保留期从2026-12-29T10:26:42Z开始。
 - Apply Run `52500804546`成功；不代表其他manifest条目已处理。
 - 一次性apply workflow只用于本次明确授权的两条分支，执行完成后应移除写权限入口。
+
+## 2026-12-29｜一次性写入口撤除
+- PR #39/#57隔离执行后，专用apply workflow已在PR #310删除。
+- 常驻 `.github/workflows/branch-quarantine-retention.yml`继续只读；未来删除操作需重新授权和单独部署写入口。
