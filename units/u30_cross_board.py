@@ -473,6 +473,8 @@ def _u30_kline_close_map(
             return {}, "source_available_at_missing_or_invalid"
         if available_day > as_of:
             return {}, "future_source_available_at"
+        if available_at != f"{day}T15:00:00+08:00":
+            return {}, "source_available_at_not_matching_conservative_eod_proxy"
         if bar.get("availability_precision") != "trade_date_only_conservative_eod":
             return {}, "availability_precision_unverified"
         if bar.get("knowledge_mode") != "public_history_reconstruction":
@@ -519,6 +521,17 @@ def build_current_member_kline_response_matrix(
         stock_by_day, stock_error = _u30_kline_close_map(
             stock_fact, as_of=target_date
         ) if target_date else ({}, "invalid_as_of")
+        membership_date = _valid_date(overlap.get("membership_snapshot_date"))
+        if not target_date:
+            membership_error = "invalid_as_of"
+        elif not membership_date:
+            membership_error = "membership_snapshot_date_missing_or_invalid"
+        elif membership_date > target_date:
+            membership_error = "future_membership_snapshot_date"
+        elif membership_date < target_date:
+            membership_error = "stale_membership_snapshot_date"
+        else:
+            membership_error = None
         window_results: dict[str, dict[str, Any]] = {}
         for window in valid_windows:
             result: dict[str, Any] = {
@@ -533,7 +546,7 @@ def build_current_member_kline_response_matrix(
                 "excess_return_pp": None,
                 "session_basis": "benchmark_observed_dates_only",
             }
-            reason = benchmark_error or stock_error
+            reason = membership_error or benchmark_error or stock_error
             if reason:
                 result["reason"] = reason
                 window_results[str(window)] = result
@@ -568,7 +581,10 @@ def build_current_member_kline_response_matrix(
             "symbol": symbol,
             "name": str(overlap.get("name") or symbol),
             "boards": list(overlap.get("boards") or []),
-            "membership_snapshot_date": overlap.get("membership_snapshot_date"),
+            "membership_snapshot_date": membership_date or "UNKNOWN",
+            "membership_alignment_status": (
+                "same_as_of_date" if membership_error is None else "unknown_or_misaligned"
+            ),
             "membership_basis": "current_snapshot_only",
             "historical_membership_verified": False,
             "knowledge_mode": "public_history_reconstruction",
