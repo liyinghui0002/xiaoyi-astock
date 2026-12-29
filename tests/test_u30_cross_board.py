@@ -102,6 +102,27 @@ class U30CrossBoardTests(unittest.TestCase):
                          "vendor_order_size_classification_estimate")
         self.assertEqual(result[0]["fund_flow_evidence"]["amount_unit"], "CNY")
 
+
+    def test_cross_board_relative_response_is_descriptive_not_score(self):
+        overlaps = [{
+            "symbol": "sh600000", "name": "甲",
+            "boards": [
+                {"board_code": "BK001", "board_name": "行业甲", "kind": "industry"},
+                {"board_code": "BK002", "board_name": "概念乙", "kind": "concept"},
+            ],
+        }]
+        market = [{"symbol": "sh600000", "price": 10, "change_pct": 4.0, "amount": 1000}]
+        board_timeline = [
+            {"board_code": "BK001", "kind": "industry", "latest_change_pct": 2.0},
+            {"board_code": "BK002", "kind": "concept", "latest_change_pct": 1.0},
+        ]
+        result = build_cross_board_responses(
+            overlaps, market, [], board_timeline, as_of="2026-12-29"
+        )
+        self.assertEqual(result[0]["relative_to_board_mean_change_pct"], 2.5)
+        self.assertEqual(len(result[0]["board_context"]), 2)
+        self.assertNotIn("score", result[0])
+
     def test_response_does_not_use_future_fund_flow_rows(self):
         overlaps = [{"symbol": "sh600000", "name": "甲", "boards": []}]
         flow = [{"symbol": "sh600000", "data_date": "2026-12-30", "net_amount": 999}]
