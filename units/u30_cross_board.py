@@ -57,6 +57,256 @@ def _fact_reference(fact: dict[str, Any] | None) -> dict[str, Any] | None:
     return result or None
 
 
+_U13_FLOW_WINDOW_HORIZONS = (3, 5, 10, 20)
+_U13_FLOW_CONTINUITY_FIELDS = (
+    "positive_day_ratio", "negative_day_ratio", "flat_day_ratio",
+    "longest_positive_streak", "longest_negative_streak",
+    "trailing_positive_streak", "trailing_negative_streak",
+    "net_direction_trailing_streak", "daily_direction_sequence",
+)
+
+
+def _read_u13_flow_window(window: Any, horizon: int, *, as_of: str) -> dict[str, Any]:
+    """Validate one already-aggregated U13 public window; never recompute it."""
+    if not isinstance(window, dict):
+        return {"status": "window_not_object", "pit_eligible": False}
+    status = str(window.get("status") or "unknown")
+    if status != "complete":
+        return {
+            "status": status, "required_trading_days": horizon,
+            "available_trading_days": window.get("available_trading_days"),
+            "net_amount": None, "pit_eligible": False,
+        }
+
+    required = window.get("required_trading_days")
+    available = window.get("available_trading_days")
+    if (
+        isinstance(required, bool) or not isinstance(required, int) or required != horizon
+        or isinstance(available, bool) or not isinstance(available, int) or available != horizon
+    ):
+        return {"status": "window_contract_incomplete", "reason": "trading_day_count_mismatch",
+                "pit_eligible": False}
+
+    net_amount = _number(window.get("net_amount"))
+    contract = window.get("provider_contract")
+    if (
+        net_amount is None or not isinstance(contract, dict)
+        or not all(str(contract.get(key) or "").strip()
+                   for key in ("vendor", "source", "amount_unit", "flow_definition"))
+        or contract.get("amount_unit") != "CNY"
+    ):
+        return {"status": "window_contract_incomplete", "reason": "provider_contract_missing_or_invalid",
+                "pit_eligible": False}
+
+    continuity = window.get("continuity")
+    if not isinstance(continuity, dict) or any(
+        key not in continuity for key in _U13_FLOW_CONTINUITY_FIELDS
+    ):
+        return {"status": "window_contract_incomplete", "reason": "continuity_contract_missing",
+                "pit_eligible": False}
+    sequence = continuity.get("daily_direction_sequence")
+    if not isinstance(sequence, list) or len(sequence) != horizon:
+        return {"status": "window_contract_incomplete", "reason": "daily_sequence_length_mismatch",
+                "pit_eligible": False}
+
+    parsed_sequence = []
+    previous_day = None
+    sign_counts = {1: 0, 0: 0, -1: 0}
+    sign_names = {1: "positive", 0: "flat", -1: "negative"}
+    for item in sequence:
+        if not isinstance(item, dict):
+            return {"status": "window_contract_incomplete", "reason": "invalid_daily_sequence_item",
+                    "pit_eligible": False}
+        day = _valid_date(item.get("data_date"))
+        sign = item.get("sign")
+        if (
+            not day or day > as_of or (previous_day is not None and day <= previous_day)
+            or isinstance(sign, bool) or not isinstance(sign, int) or sign not in sign_counts
+            or item.get("direction") != sign_names[sign]
+        ):
+            return {"status": "window_contract_incomplete", "reason": "invalid_daily_sequence_provenance",
+                    "pit_eligible": False}
+        previous_day = day
+        sign_counts[sign] += 1
+        parsed_sequence.append({"data_date": day, "sign": sign, "direction": sign_names[sign]})
+
+    positive = window.get("positive_days")
+    negative = window.get("negative_days")
+    flat = window.get("flat_days")
+    if (
+        any(isinstance(v, bool) or not isinstance(v, int) for v in (positive, negative, flat))
+        or positive != sign_counts[1] or negative != sign_counts[-1] or flat != sign_counts[0]
+        or positive + negative + flat != horizon
+    ):
+        return {"status": "window_contract_incomplete", "reason": "daily_direction_counts_mismatch",
+                "pit_eligible": False}
+
+    ratios = [_number(continuity.get(key)) for key in (
+        "positive_day_ratio", "negative_day_ratio", "flat_day_ratio"
+    )]
+    if any(value is None or value < 0 or value > 1 for value in ratios) or abs(sum(ratios) - 1.0) > 0.001:
+        return {"status": "window_contract_incomplete", "reason": "continuity_ratios_invalid",
+                "pit_eligible": False}
+
+    streak_fields = (
+        "longest_positive_streak", "longest_negative_streak",
+        "trailing_positive_streak", "trailing_negative_streak",
+        "net_direction_trailing_streak",
+    )
+    streaks = {key: continuity.get(key) for key in streak_fields}
+    if any(
+        isinstance(value, bool) or not isinstance(value, int) or value < 0 or value > horizon
+        for value in streaks.values()
+    ):
+        return {"status": "window_contract_incomplete", "reason": "continuity_streaks_invalid",
+                "pit_eligible": False}
+
+    turnover_available = window.get("turnover_available_days")
+    turnover_missing = window.get("turnover_missing_days")
+    if (
+        isinstance(turnover_available, bool) or not isinstance(turnover_available, int)
+        or isinstance(turnover_missing, bool) or not isinstance(turnover_missing, int)
+        or turnover_available < 0 or turnover_missing < 0
+        or turnover_available + turnover_missing != horizon
+    ):
+        return {"status": "window_contract_incomplete", "reason": "turnover_coverage_invalid",
+                "pit_eligible": False}
+
+    turnover_amount = _number(window.get("turnover_amount"))
+    net_pct = _number(window.get("net_pct_of_turnover"))
+    if window.get("turnover_amount") is not None and turnover_amount is None:
+        return {"status": "window_contract_incomplete", "reason": "turnover_amount_invalid",
+                "pit_eligible": False}
+    if window.get("net_pct_of_turnover") is not None and net_pct is None:
+        return {"status": "window_contract_incomplete", "reason": "net_pct_invalid",
+                "pit_eligible": False}
+
+    direction = window.get("direction")
+    expected_direction = "net_inflow" if net_amount > 0 else "net_outflow" if net_amount < 0 else "balanced"
+    if direction != expected_direction:
+        return {"status": "window_contract_incomplete", "reason": "net_direction_mismatch",
+                "pit_eligible": False}
+
+    return {
+        "status": "complete_descriptive", "required_trading_days": horizon,
+        "available_trading_days": horizon, "net_amount": net_amount,
+        "turnover_amount": turnover_amount, "turnover_available_days": turnover_available,
+        "turnover_missing_days": turnover_missing, "net_pct_of_turnover": net_pct,
+        "provider_contract": {
+            "vendor": str(contract["vendor"]), "source": str(contract["source"]),
+            "amount_unit": "CNY", "flow_definition": str(contract["flow_definition"]),
+        },
+        "positive_days": positive, "negative_days": negative, "flat_days": flat,
+        "continuity": {
+            **{key: ratios[i] for i, key in enumerate((
+                "positive_day_ratio", "negative_day_ratio", "flat_day_ratio"
+            ))},
+            **streaks, "daily_direction_sequence": parsed_sequence,
+        },
+        "direction": direction,
+        "pit_eligible": False,
+        "source_time_quality": "not_exposed_by_u13_public_summary",
+    }
+
+
+def read_u13_flow_window_summary(
+    output_record: dict[str, Any] | None, *, as_of: str
+) -> dict[str, Any]:
+    """Read U13's existing public output. Missing/filtered windows stay UNKNOWN."""
+    target_date = _valid_date(as_of)
+    if not target_date:
+        return {"status": "invalid_as_of", "by_symbol": {}, "active_count": 0}
+    if not isinstance(output_record, dict):
+        return {"status": "output_missing", "by_symbol": {}, "active_count": 0}
+    if output_record.get("unit_id") != "u13_fund_flow":
+        return {"status": "wrong_output_unit", "by_symbol": {}, "active_count": 0}
+
+    payload = output_record.get("payload")
+    if not isinstance(payload, dict) or payload.get("kind") != "fund_flow":
+        return {"status": "invalid_public_payload", "by_symbol": {}, "active_count": 0}
+    published_date = _valid_date(payload.get("target_date"))
+    if published_date != target_date:
+        return {
+            "status": "target_date_mismatch", "target_date": published_date or "UNKNOWN",
+            "by_symbol": {}, "active_count": 0,
+        }
+    active = payload.get("active")
+    if not isinstance(active, list):
+        return {"status": "active_missing", "target_date": target_date,
+                "by_symbol": {}, "active_count": 0}
+    if not active:
+        return {"status": "active_empty", "target_date": target_date,
+                "by_symbol": {}, "active_count": 0}
+
+    by_symbol: dict[str, dict[str, Any]] = {}
+    for item in active[:10]:
+        if not isinstance(item, dict) or not isinstance(item.get("symbol"), str):
+            continue
+        symbol = item["symbol"].strip().lower()
+        if not symbol or symbol in by_symbol:
+            continue
+        raw_windows = item.get("flow_windows")
+        if not isinstance(raw_windows, dict):
+            by_symbol[symbol] = {
+                "status": "flow_window_container_missing", "data_date": target_date,
+                "windows": {}, "pit_eligible": False,
+            }
+            continue
+        visible = {str(h): raw_windows[str(h)] for h in _U13_FLOW_WINDOW_HORIZONS
+                   if str(h) in raw_windows}
+        if not visible:
+            by_symbol[symbol] = {
+                "status": "horizons_not_publicly_visible", "data_date": target_date,
+                "windows": {str(h): {"status": "horizon_not_publicly_visible",
+                                     "pit_eligible": False}
+                            for h in _U13_FLOW_WINDOW_HORIZONS},
+                "pit_eligible": False,
+            }
+            continue
+        parsed = {}
+        for horizon in _U13_FLOW_WINDOW_HORIZONS:
+            key = str(horizon)
+            parsed[key] = (
+                _read_u13_flow_window(visible[key], horizon, as_of=target_date)
+                if key in visible else
+                {"status": "horizon_not_publicly_visible", "pit_eligible": False}
+            )
+        complete_count = sum(
+            1 for window in parsed.values() if window.get("status") == "complete_descriptive"
+        )
+        by_symbol[symbol] = {
+            "status": "available" if complete_count == len(_U13_FLOW_WINDOW_HORIZONS)
+                      else "partial" if complete_count else "window_contract_incomplete",
+            "data_date": target_date, "windows": parsed,
+            "published_at": output_record.get("published_at") or "UNKNOWN",
+            "run_id": output_record.get("run_id"),
+            "rule_version": output_record.get("rule_version"),
+            "knowledge_mode": "summary_only_not_exposed",
+            "source_time_quality": "not_exposed_by_u13_public_summary",
+            "pit_eligible": False,
+        }
+
+    statuses = [item.get("status") for item in by_symbol.values()]
+    if not statuses:
+        overall = "active_has_no_valid_symbols"
+    elif "available" in statuses:
+        overall = "available"
+    elif "partial" in statuses:
+        overall = "partial"
+    elif all(status == "horizons_not_publicly_visible" for status in statuses):
+        overall = "horizons_not_publicly_visible"
+    elif all(status == "flow_window_container_missing" for status in statuses):
+        overall = "flow_window_container_missing"
+    else:
+        overall = "window_contract_incomplete"
+    return {
+        "status": overall, "target_date": target_date,
+        "active_count": len(active), "by_symbol": by_symbol,
+        "visible_symbol_count": len(by_symbol),
+        "pit_eligible": False,
+    }
+
+
 def read_recent_board_facts(
     kind: str,
     as_of: str,
@@ -315,6 +565,7 @@ def build_cross_board_responses(
     as_of: str,
     market_fact_ref: dict[str, Any] | None = None,
     fund_flow_fact_ref: dict[str, Any] | None = None,
+    u13_public_output: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     """Join public market/fund facts without mixing vendor definitions or inventing scores."""
     market_by_symbol = {
@@ -322,6 +573,7 @@ def build_cross_board_responses(
         for row in market_rows if isinstance(row, dict) and row.get("symbol")
     }
     flow_by_symbol: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    u13_windows = read_u13_flow_window_summary(u13_public_output, as_of=as_of)
     board_change_by_key = {
         (str(row.get("kind") or ""), str(row.get("board_code") or "")): _number(row.get("latest_change_pct"))
         for row in (board_event_timeline or [])
@@ -434,6 +686,21 @@ def build_cross_board_responses(
                 "market_all": market_fact_ref,
                 "fund_flow_daily": fund_flow_fact_ref,
             },
+            "u13_flow_windows": (
+                u13_windows["by_symbol"].get(symbol)
+                if symbol in u13_windows["by_symbol"] else {
+                    "status": (
+                        "not_in_u13_published_active_top10"
+                        if u13_windows.get("status") in {
+                            "available", "partial", "horizons_not_publicly_visible",
+                            "window_contract_incomplete",
+                        } else u13_windows.get("status", "unknown")
+                    ),
+                    "data_date": as_of or "UNKNOWN",
+                    "windows": {},
+                    "pit_eligible": False,
+                }
+            ),
         })
     return output
 
@@ -612,6 +879,7 @@ def analyze_u30_inputs(
     fund_flow_fact: dict[str, Any] | None,
     *,
     observation_date: str | None = None,
+    u13_public_output: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Pure research assembly for U30; never creates a cross-unit ranking."""
     board_rows = flatten_board_facts(board_facts)
@@ -632,6 +900,7 @@ def analyze_u30_inputs(
         overlaps, market_rows, flow_rows, board_timeline, as_of=as_of or "",
         market_fact_ref=_fact_reference(market_fact),
         fund_flow_fact_ref=_fact_reference(flow_fact),
+        u13_public_output=u13_public_output,
     )
 
     complete_memberships = sum(
@@ -665,6 +934,12 @@ def analyze_u30_inputs(
         "cross_board_watch_emitted": min(100, len(responses)),
         "market_rows": len(market_rows),
         "fund_flow_rows": len(flow_rows),
+        "u13_public_flow_windows_status": read_u13_flow_window_summary(
+            u13_public_output, as_of=as_of or ""
+        ).get("status", "unknown"),
+        "u13_public_flow_windows_active_count": read_u13_flow_window_summary(
+            u13_public_output, as_of=as_of or ""
+        ).get("active_count", 0),
         "historical_membership_available": False,
         "point_in_time_membership_verified": False,
         "central_score_or_vote": False,
@@ -823,9 +1098,16 @@ class U30CrossBoard(UnitBase):
         market_collection_date = _valid_date(
             str(market_fact.get("collected_at") or "")[:10]
         )
+        pool_api = ctx.get("pool")
+        read_output = getattr(pool_api, "read_output", None)
+        u13_public_output = (
+            read_output("u13_fund_flow", mode=self.mode)
+            if callable(read_output) else None
+        )
         result = analyze_u30_inputs(
             board_facts, member_snapshots, market_fact, flow_fact,
             observation_date=market_collection_date,
+            u13_public_output=u13_public_output,
         )
         result["coverage"]["board_history_lookback_calendar_days"] = (
             0 if replay is not None else lookback_days
