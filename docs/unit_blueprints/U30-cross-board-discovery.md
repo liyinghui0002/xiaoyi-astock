@@ -127,7 +127,8 @@ source_timestamp、source_available_at和collected_at含义不同，不得互相
 - core.sector_membership复用core.sources.market_count(node)与market_page(node=...)，按股票代码排序分页，校验采集前后总数、分页覆盖、唯一代码和名称；异常fail-closed。纯分析层也拒绝重复/非法成员快照，避免外部传入不合格快照绕过采集层校验。
 - 当前适配器coverage_status=complete仅表示页数/总数/去重校验通过；snapshot_atomic=false，分页期间成员仍可能变化。
 - source_timestamp/source_available_at缺失，pit_eligible=false；没有历史有效区间，不能用今天成员回填过去。
-- 真实Sina成员接口稳定性、限流、字段和使用条款尚未在真实环境验证；当前只有隔离mock测试。
+- 真实Sina成员接口已在2026-12-29对四个节点完成当前时点探测，并验证21只成员的两页分页与41只板块超限拒绝；这不代表长期稳定性、全部节点覆盖或历史PIT已验证。
+- 数据使用许可仍未核实：新浪公开用户协议对内容读取/复制、站外整理展示及商业使用设有限制；新浪智研平台提供API Key正式接入，官方说明其MCP/API不支持商用。网页接口可访问不等于取得长期抓取、存档或再分发授权。当前不启用定时抓取/长期快照，先确认具体非商业自用范围和书面许可要求。
 
 ### 历史事实与回放
 
@@ -153,7 +154,7 @@ source_timestamp、source_available_at和collected_at含义不同，不得互相
 | 阶段 | 内容 | 验收重点 | 当前状态 |
 |---|---|---|---|
 | P0 | 对照U01–U29、registry、core.facts、core.pool、数据源、开放PR和历史回执去重 | 明确复用/待接线/待验证/真实缺口 | 静态审查完成；并行PR仍需持续核对 |
-| P1 | 板块事件时间线与成员适配器边界 | 日期、分页、总数、重复、来源质量、case-sensitive node | 隔离mock测试通过；真实接口待验证 |
+| P1 | 板块事件时间线与成员适配器边界 | 日期、分页、总数、重复、来源质量、case-sensitive node | mock测试通过；4个真实节点及2页/超限保护已验证；许可与长期稳定性未验证 |
 | P2 | 持续留存成员快照与有效时间 | first_seen/last_seen/valid_from/valid_to；禁止历史回填 | 未实现 |
 | P3 | 个股跨板块响应矩阵 | 事件窗口对齐、相对强度、资金/量价质量、响应可重复性 | 仅有同日成员交集和描述性差值原型 |
 | P4 | 新老龙头并列竞争与动态状态历史 | 提前发现、状态变更、保留分歧、无唯一裁判 | 未实现 |
@@ -202,3 +203,13 @@ source_timestamp、source_available_at和collected_at含义不同，不得互相
 ## 13. 大板块超限保护真实验证
 
 概念节点 gn_hnzm 的目录报告41只。在 page_size=20、max_pages=2 的限制下，适配器只调用1次成员总数接口，返回 sina_sector_members_page_limit_insufficient，成员分页调用为0（Actions Run 52527819787 / Job 162513277643 SUCCESS）。证明超出页数上限时 fail closed，不返回部分成员。临时workflow已删除。不得为追求覆盖率直接扩大请求上限；先审查供应商许可和频控。
+
+
+## 15. 数据源许可审查与采集暂停边界（2026-12-30）
+
+- 公开条款来源：新浪财经《用户协议》数据使用规范第6.1、6.2节（https://finance.sina.com.cn/roll/2021-05-12/doc-ikmxzfmm2033220.shtml；移动版：https://finance.sina.cn/2021-05-12/detail-ikmxzfmm2033220.d.html）。可见条款对未经书面许可的内容读取/采用、商业用途、站外整理展示及其他非法获取行为设有限制；获得许可后仍受许可范围、展示和转发条件约束。此处仅记录条款风险，不替代法律意见或对具体个人自用行为作最终法律判断。
+- 新浪智研平台帮助页（https://zyhub.finance.sina.cn/help）说明其以API Key开放REST/JSON数据服务；官方新浪财经MCP Server说明（https://github.com/sinafinance/mcpserver）明确MCP/API不支持商用。官方正式接入渠道与公开网页端点不是同一授权路径。
+- 因此，四节点真实探测只证明接口在探测时可响应，不证明已获长期抓取、批量存档、站外展示、再分发或商业使用许可。不得因GitHub Actions runner成功而推定许可。
+- 当前决策：保持U30研究原型与一次性只读探测证据；不增加自动定时采集、不扩大分页/请求预算、不把成员响应写入runtime-data或生产状态。长期快照P2暂停在许可核验门外。
+- 可继续的无数据写入工作：设计纯schema/测试，明确 collected_at、provider_data_date、snapshot_date、source_timestamp、source_available_at、first_seen_at、last_seen_at、valid_from、valid_to；provider日期/可用时间缺失时保持UNKNOWN，不能由采集时间推断成员生效时间，也不能将当前快照倒填历史PIT。
+- P2恢复条件：明确适用的数据产品/API、许可主体、允许的个人/非商业用途、保存期限、展示/导出/再分发限制、调用频率及服务条款；如无法确认，改用明确授权的数据源或只保留用户手动导入且授权清楚的数据。
