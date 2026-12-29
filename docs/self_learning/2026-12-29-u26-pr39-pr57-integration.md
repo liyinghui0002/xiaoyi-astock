@@ -27,3 +27,9 @@
 - 已新增细化蓝图：U10/U11/U12公司情报；U13/U08/U09资金价格筹码与做T；多单元同标的生命周期；U26多AI独立研究结果。
 - 旧PR #39的U26反馈账本完整性错误E-102作为历史来源保留在本档案，不复用其编号；本分支增加读取时schema重验，避免仅重算hash就能把raw_opinion等未知字段注入。
 - PR #39的历史PIT协调文档与PR #38 PIT引擎高度重叠，本轮不复制旧状态快照；PR #38保持独立待适配主线，不因U26融合而关闭。
+
+## 旧PR与分支ref处理回执（2026-12-29）
+- PR #306 merge: `40f84ac39cdc9a8f73d173bf470a19fbdedcc204`.
+- PR #57 closed first; PR #39 closed second. Both explicitly superseded by #306.
+- Current open PR inventory: 13; no head/base dependency on either old branch. PR #38 remains a separate PIT stream.
+- Old refs still exist at exact SHA and are now allowlisted for quarantine; actual ref removal has not yet occurred. The policy archives the exact SHA first, deletes the original ref only after all checks, then retains the archive for 50 days.

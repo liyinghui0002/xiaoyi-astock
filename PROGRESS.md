@@ -1,3 +1,13 @@
+## 2026-12-29｜PR #39/#57 旧分支隔离候选登记（main基线 40f84ac39cdc9a8f73d173bf470a19fbdedcc204）
+
+- PR #306已合并，main HEAD为 `40f84ac39cdc9a8f73d173bf470a19fbdedcc204`；最终PR HEAD `3a9d102b4b5e7e3a8d1338c960b1bdf0ad32a846`，916/916测试与freshness检查通过。
+- PR #57先关闭、PR #39后关闭，均标记为superseded；当前13个open PR的head/base清单无这两个旧分支依赖。PR #38仍独立开放，不属于本次删除范围。
+- 两条源分支ref仍存在且SHA已回读匹配；已在branch-quarantine-manifest中按精确SHA登记为eligible，proof记录了能力迁移、PR关闭、依赖审查和CI证据。
+- **此时尚未删除原ref**：待主线合入allowlist后，现有只读quarantine audit先核实分支protected状态与所有条件；只有audit确认可隔离后，才使用单独授权的apply入口。原ref将先归档到archive/quarantine，再删除原ref，归档保留50天。
+- apply只允许处理PR #39/#57两条manifest entry，不触碰其他eligible条目或PR #38。
+
+---
+
 ## 2026-12-29｜PR #39/#57 U26选择性融合候选（source_main_sha: 515dff2f153179302e43a0d0fc789938a40a4e56）
 
 - **目标**：把PR #39/#57仍有价值的U26独立AI结果记录与逐单元对照能力适配当前main；不整支合并旧分支。
