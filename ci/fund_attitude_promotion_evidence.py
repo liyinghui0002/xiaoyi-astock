@@ -167,6 +167,26 @@ _VERDICT_PRIORITY = {
     "post_merge_unit_group_receipt_absent": 2,
 }
 
+# 59-K / 段 71（并行线 A）：自然回执窗口增量归因。
+# 59-J 回答「为什么缺 / 下一次何时可能」，本层回答「自上次已核实基线以来
+# 到底新增了什么、目标单元是否因此推进」。基线必须由调用方提供已核实 run_id
+# 集合；缺省即 baseline_unspecified，绝不臆造基线、绝不访问 GitHub。
+RECEIPT_DELTA_RULE = "FUND_ATTITUDE_RECEIPT_DELTA_ATTRIBUTION_001"
+DELTA_VERDICTS = frozenset({
+    "baseline_unspecified",
+    "window_unchanged",
+    "window_advanced_unrelated_only",
+    "window_advanced_target_still_absent",
+    "window_advanced_target_markers_observed",
+})
+DELTA_NOTES = {
+    "baseline_unspecified": "未提供已核实基线 run_id 集合，不臆造窗口增量",
+    "window_unchanged": "自基线以来无新增自然回执 run，窗口未推进",
+    "window_advanced_unrelated_only": "新增自然回执均不属于最缺证据单元的调度组",
+    "window_advanced_target_still_absent": "目标单元所属组仍无带标记的自然回执，证据前提未满足",
+    "window_advanced_target_markers_observed": "目标单元所属组出现带上线标记的自然回执，需另行复核证据链",
+}
+
 
 def _positive_count(value: Any) -> bool:
     return (isinstance(value, (int, float)) and not isinstance(value, bool)
@@ -536,11 +556,121 @@ def schedule_window_attribution(receipt_files: list[dict[str, Any]],
     }
 
 
+def receipt_delta_attribution(receipt_files: list[dict[str, Any]],
+                              markers: dict[str, Any], *,
+                              baseline_run_ids: set[str] | None = None,
+                              schedule_window: dict[str, Any] | None = None,
+                              groups: dict[str, list[str]] | None = None
+                              ) -> dict[str, Any]:
+    """59-K: attribute what NEW natural receipts arrived since a verified baseline.
+
+    ``baseline_run_ids`` must be supplied by the caller from independently
+    verified run facts; ``None`` yields ``baseline_unspecified`` rather than a
+    guessed baseline. This layer never calls GitHub, never asserts a code
+    version, never changes decision_ready and never writes receipts.
+    """
+    unit_keys: dict[str, list[str]] = {}
+    for item in markers.get("fields") or []:
+        uid, field = str(item.get("unit_id") or ""), item.get("field")
+        if uid and field:
+            unit_keys.setdefault(uid, []).append(str(field))
+    uids = sorted(unit_keys)
+    unit_groups = _marker_unit_groups(uids, groups)
+    win = schedule_window if isinstance(schedule_window, dict) else {}
+    next_expected = win.get("next_expected_groups") or {}
+    target_units = sorted(str(uid) for uid in next_expected if uid in unit_keys)
+    target_groups = sorted({g for uid in target_units
+                            for g in (next_expected.get(uid) or [])})
+
+    per_unit: dict[str, dict[str, Any]] = {
+        uid: {"marker_keys": unit_keys[uid], "schedule_groups": unit_groups.get(uid, []),
+              "new_receipts": 0, "new_group_receipts": 0, "new_marker_runs": 0,
+              "new_run_ids": []}
+        for uid in uids
+    }
+    new_runs: list[dict[str, Any]] = []
+    baseline = baseline_run_ids if isinstance(baseline_run_ids, set) else None
+    if baseline is None:
+        verdict = "baseline_unspecified"
+    else:
+        for payload in receipt_files:
+            if not isinstance(payload, dict):
+                continue
+            raw_run_id = payload.get("workflow_run_id")
+            run_id = str(raw_run_id or "")
+            if not run_id or run_id in baseline:
+                continue
+            group = str(payload.get("group") or "")
+            receipts = [r for r in payload.get("receipts") or []
+                        if isinstance(r, dict)]
+            new_runs.append({
+                "workflow_run_id": raw_run_id,
+                "group": group,
+                "started_at": payload.get("started_at"),
+                "receipt_count": len(receipts),
+            })
+            for receipt in receipts:
+                uid = str(receipt.get("unit_id") or "")
+                if uid not in per_unit:
+                    continue
+                item = per_unit[uid]
+                item["new_receipts"] += 1
+                if run_id not in item["new_run_ids"]:
+                    item["new_run_ids"].append(run_id)
+                if group in unit_groups.get(uid, []):
+                    item["new_group_receipts"] += 1
+                cov = receipt.get("coverage")
+                cov = cov if isinstance(cov, dict) else {}
+                if any(key in cov for key in unit_keys[uid]):
+                    item["new_marker_runs"] += 1
+        if not new_runs:
+            verdict = "window_unchanged"
+        elif target_units and any(per_unit[uid]["new_marker_runs"] > 0
+                                  for uid in target_units):
+            verdict = "window_advanced_target_markers_observed"
+        elif any(g in target_groups for r in new_runs for g in [r["group"]]):
+            verdict = "window_advanced_target_still_absent"
+        else:
+            verdict = "window_advanced_unrelated_only"
+
+    reasons = [DELTA_NOTES[verdict]]
+    if new_runs:
+        reasons.append(
+            f"新增自然回执 run {len(new_runs)} 个（"
+            + ", ".join(f"{r['workflow_run_id']}/{r['group']}" for r in new_runs)
+            + f"），新增单元回执 {sum(r['receipt_count'] for r in new_runs)} 条")
+    if target_units:
+        reasons.append("最缺证据单元 " + ", ".join(target_units)
+                       + " 预期组 " + (", ".join(target_groups) or "[]"))
+    return {
+        "rule": RECEIPT_DELTA_RULE,
+        "verdict": verdict,
+        "verdict_reasons": reasons,
+        "verdict_bounded": verdict in DELTA_VERDICTS,
+        "baseline_supplied": baseline is not None,
+        "baseline_run_count": len(baseline) if baseline is not None else 0,
+        "new_runs": new_runs,
+        "new_run_count": len(new_runs),
+        "new_receipt_count": sum(r["receipt_count"] for r in new_runs),
+        "per_unit": per_unit,
+        "target_units": target_units,
+        "target_groups": target_groups,
+        "next_expected_groups": next_expected,
+        "layer": "static_read_only_observation",
+        "non_gate": True,
+        "asserts_code_version": False,
+        "changes_decision_ready": False,
+        "writes_receipts": False,
+        "calls_github": False,
+    }
+
+
 def consistency_check(readiness: dict[str, Any],
                       impact: dict[str, Any],
                       marker_absence: dict[str, Any] | None = None,
                       marker_coverage: dict[str, Any] | None = None,
-                      schedule_window: dict[str, Any] | None = None) -> dict[str, Any]:
+                      schedule_window: dict[str, Any] | None = None,
+                      receipt_delta: dict[str, Any] | None = None) -> dict[str, Any]:
     """Make the 59-A gate, 59-C impact bound and 59-E shape attribution accountable."""
     r_status = readiness["readiness"]["status"]
     i_impact = impact["impact"]
@@ -609,6 +739,16 @@ def consistency_check(readiness: dict[str, Any],
             "per_unit_verdicts": {uid: item["verdict"]
                                   for uid, item in schedule_window["per_unit"].items()},
             "next_expected_groups": schedule_window["next_expected_groups"],
+        }
+    if receipt_delta is not None:
+        # 59-K: annotation only. decision_ready is deliberately unchanged.
+        result["receipt_delta_summary"] = {
+            "verdict": receipt_delta["verdict"],
+            "baseline_supplied": receipt_delta["baseline_supplied"],
+            "new_run_count": receipt_delta["new_run_count"],
+            "new_receipt_count": receipt_delta["new_receipt_count"],
+            "target_units": receipt_delta["target_units"],
+            "target_groups": receipt_delta["target_groups"],
         }
     return result
 
@@ -701,6 +841,22 @@ def recommendations(report: dict[str, Any]) -> list[str]:
             f"上线后代码版本 × 调度组窗口归因（{SCHEDULE_WINDOW_RULE}）：合入边界后已有"
             "所属组自然回执但仍无上线标记，须核对 run 代码版本与早退形态，"
             "不得归因调度通道，也不得据此提交 59-B 或推断分值表。")
+    delta = report.get("receipt_delta") or {}
+    if delta.get("verdict") == "window_advanced_unrelated_only":
+        out.append(
+            f"自然回执窗口增量归因（{RECEIPT_DELTA_RULE}）：{delta.get('verdict_reasons') or []}。"
+            "已到达的自然回执须如实登记为窗口推进，不得说成「调度未触发」；"
+            "但新增回执不属最缺证据单元所属组，三标记仍未齐备，"
+            "不据此提交 59-B、不臆造分值表、不人工触发调度。")
+    elif delta.get("verdict") == "window_advanced_target_markers_observed":
+        out.append(
+            f"自然回执窗口增量归因（{RECEIPT_DELTA_RULE}）：目标单元所属组出现带标记回执，"
+            "须以 59-A/59-C/59-E/59-I 复核一致性、caveats 与上界后再谈 59-B，"
+            "本工具只读注解、不代替批准。")
+    elif delta.get("verdict") == "window_unchanged":
+        out.append(
+            f"自然回执窗口增量归因（{RECEIPT_DELTA_RULE}）：自已核实基线以来窗口未推进，"
+            "保持 E-54 三不纪律，等待自然 schedule。")
     out.append("按 E-54 / SCHEDULE_EVENT_NOT_OBSERVED 治理纪律：不 dispatch、不 rerun、"
                "不 cancel；自然回执已到时不得以调度通道缺失作解释，"
                "也不得用人工触发掩盖真实调度事件。")
@@ -738,7 +894,8 @@ def _load_receipt_files(logs_dir: Path, days: int) -> list[dict[str, Any]]:
 
 def build_evidence_report(logs_dir: Path, days: int, *,
                           post_merge_since: str | None = None,
-                          run_manifest: dict[str, Any] | None = None
+                          run_manifest: dict[str, Any] | None = None,
+                          baseline_run_ids: set[str] | None = None
                           ) -> dict[str, Any]:
     """Single read-only entry: full 59-A + 59-C reports plus consistency."""
     window = max(1, int(days))
@@ -752,8 +909,12 @@ def build_evidence_report(logs_dir: Path, days: int, *,
     schedule_window = schedule_window_attribution(
         _load_receipt_files(logs_dir, window), readiness["checks"]["markers"],
         boundary=post_merge_since, run_manifest=run_manifest)
+    receipt_delta = receipt_delta_attribution(
+        _load_receipt_files(logs_dir, window), readiness["checks"]["markers"],
+        baseline_run_ids=baseline_run_ids, schedule_window=schedule_window)
     consistency = consistency_check(readiness, impact, marker_absence,
-                                    marker_coverage, schedule_window)
+                                    marker_coverage, schedule_window,
+                                    receipt_delta)
     report: dict[str, Any] = {
         "tool": "fund_attitude_promotion_evidence",
         "rule": "FUND_ATTITUDE_PROMOTION_EVIDENCE_001",
@@ -766,6 +927,7 @@ def build_evidence_report(logs_dir: Path, days: int, *,
         "marker_absence": marker_absence,
         "marker_coverage": marker_coverage,
         "schedule_window": schedule_window,
+        "receipt_delta": receipt_delta,
         "consistency": consistency,
         "owner_decision_card": owner_decision_card(consistency),
     }
@@ -778,6 +940,7 @@ def markdown_report(report: dict[str, Any]) -> str:
     mark = report.get("marker_absence") or {}
     cov = (report.get("marker_coverage") or {}).get("cross_unit") or {}
     win = report.get("schedule_window") or {}
+    delta = report.get("receipt_delta") or {}
     lines = [
         "# §42.5 呼应升格证据链收口（FUND_ATTITUDE_PROMOTION_EVIDENCE_001，只读）", "",
         f"- 窗口 {report['window_days']} 天；回执条目 {report['receipts_scanned']} 条；"
@@ -794,6 +957,10 @@ def markdown_report(report: dict[str, Any]) -> str:
         f"调度窗口判定 {win.get('verdict', 'unavailable')} / "
         f"边界来源 {win.get('boundary_source', 'unavailable')} / "
         f"预期组 {win.get('next_expected_groups', '{}')}；"
+        f"窗口增量 {delta.get('verdict', 'unavailable')} / "
+        f"新增 run {delta.get('new_run_count', 'unavailable')} 个 / "
+        f"新增单元回执 {delta.get('new_receipt_count', 'unavailable')} 条 / "
+        f"目标单元 {delta.get('target_units', '[]')}；"
         f"Owner 决策仍需 {card['owner_decision_required']}；非门禁 {card['non_gate']}", "",
         "## 建议（只读，不执行）", "",
     ]
@@ -816,6 +983,9 @@ def main(argv: list[str] | None = None) -> int:
                              "omitting it yields boundary_unspecified, never a guess.")
     parser.add_argument("--run-manifest", type=Path, default=None,
                         help="Optional JSON of already-verified run facts for display only.")
+    parser.add_argument("--baseline-runs", default=None,
+                        help="Comma-separated already-verified baseline workflow run ids; "
+                             "omitting it yields baseline_unspecified, never a guess.")
     args = parser.parse_args(argv)
     manifest = None
     if args.run_manifest is not None:
@@ -824,9 +994,14 @@ def main(argv: list[str] | None = None) -> int:
         except (json.JSONDecodeError, OSError):
             loaded = {}
         manifest = loaded if isinstance(loaded, dict) else {}
+    baseline = None
+    if args.baseline_runs is not None:
+        baseline = {part.strip() for part in args.baseline_runs.split(",")
+                    if part.strip()}
     report = build_evidence_report(args.logs_dir, args.days,
                                    post_merge_since=args.post_merge_since,
-                                   run_manifest=manifest)
+                                   run_manifest=manifest,
+                                   baseline_run_ids=baseline)
     text = (json.dumps(report, ensure_ascii=False, indent=2)
             if args.format == "json" else markdown_report(report))
     if args.output is not None:
