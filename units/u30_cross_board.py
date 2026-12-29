@@ -219,11 +219,15 @@ def build_cross_board_membership(
                 "membership_data_date": target_date,
                 "membership_pit_eligible": bool(snapshot.get("pit_eligible") is True),
             })
-            if not any(board.get("board_code") == board_code for board in entry["boards"]):
+            board_kind = str(snapshot.get("kind") or "unknown")
+            if not any(
+                board.get("board_code") == board_code and board.get("kind") == board_kind
+                for board in entry["boards"]
+            ):
                 entry["boards"].append({
                     "board_code": board_code,
                     "board_name": str(snapshot.get("board_name") or ""),
-                    "kind": str(snapshot.get("kind") or "unknown"),
+                    "kind": board_kind,
                     "source": str(snapshot.get("source") or "unknown"),
                 })
     overlaps = [item for item in by_symbol.values() if len(item["boards"]) >= 2]
@@ -236,6 +240,7 @@ def build_cross_board_responses(
     overlaps: list[dict[str, Any]],
     market_rows: list[dict[str, Any]],
     fund_flow_rows: list[dict[str, Any]],
+    board_event_timeline: list[dict[str, Any]] | None = None,
     *,
     as_of: str,
     market_fact_ref: dict[str, Any] | None = None,
@@ -247,6 +252,10 @@ def build_cross_board_responses(
         for row in market_rows if isinstance(row, dict) and row.get("symbol")
     }
     flow_by_symbol: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    board_change_by_key = {
+        (str(row.get("kind") or ""), str(row.get("board_code") or "")): _number(row.get("latest_change_pct"))
+        for row in (board_event_timeline or []) if isinstance(row, dict)
+    }
     for row in fund_flow_rows:
         if isinstance(row, dict) and row.get("symbol"):
             flow_by_symbol[str(row["symbol"]).lower()].append(row)
@@ -265,8 +274,33 @@ def build_cross_board_responses(
             key=lambda row: str(row.get("data_date") or row.get("trade_date") or ""),
             default=None,
         )
+        board_context = [
+            {
+                "board_code": board.get("board_code"),
+                "board_name": board.get("board_name"),
+                "kind": board.get("kind"),
+                "change_pct": board_change_by_key.get((
+                    str(board.get("kind") or ""), str(board.get("board_code") or "")
+                )),
+            }
+            for board in overlap.get("boards", [])
+        ]
+        board_changes = [
+            item["change_pct"] for item in board_context
+            if item.get("change_pct") is not None
+        ]
+        stock_change = _number(market.get("change_pct")) if market else None
+        board_mean = (
+            sum(board_changes) / len(board_changes) if board_changes else None
+        )
+        relative_change = (
+            round(stock_change - board_mean, 4)
+            if stock_change is not None and board_mean is not None else None
+        )
         output.append({
             **overlap,
+            "board_context": board_context,
+            "relative_to_board_mean_change_pct": relative_change,
             "market_response": ({
                 "data_date": as_of,
                 "price": _number(market.get("price")),
@@ -319,7 +353,7 @@ def analyze_u30_inputs(
     flow_rows = flow_fact.get("payload") if isinstance(flow_fact.get("payload"), list) else []
     overlaps = build_cross_board_membership(member_snapshots, as_of=as_of or "")
     responses = build_cross_board_responses(
-        overlaps, market_rows, flow_rows, as_of=as_of or "",
+        overlaps, market_rows, flow_rows, board_timeline, as_of=as_of or "",
         market_fact_ref=_fact_reference(market_fact),
         fund_flow_fact_ref=_fact_reference(flow_fact),
     )
