@@ -330,15 +330,26 @@ def analyze_u30_inputs(
         and item.get("data_date") == as_of
     )
     dates = sorted({row["data_date"] for row in board_rows})
+    board_event_watch = [
+        row for row in board_timeline
+        if row.get("state") in {"strengthening", "weakening"}
+        and row.get("change_delta_pct") is not None
+    ]
+    board_event_watch.sort(
+        key=lambda row: abs(row.get("change_delta_pct") or 0), reverse=True
+    )
     coverage = {
         "as_of": as_of or "UNKNOWN",
         "board_snapshots": len(board_rows),
         "board_count": len({(row["kind"], row["board_code"]) for row in board_rows}),
         "board_dates": dates,
         "board_date_count": len(dates),
+        "board_event_timeline_count": len(board_timeline),
+        "board_event_watch_emitted": min(30, len(board_event_watch)),
         "membership_snapshots_received": len(member_snapshots),
         "membership_snapshots_complete": complete_memberships,
         "cross_board_symbol_count": len(overlaps),
+        "cross_board_watch_emitted": min(100, len(responses)),
         "market_rows": len(market_rows),
         "fund_flow_rows": len(flow_rows),
         "historical_membership_available": False,
@@ -367,7 +378,7 @@ def analyze_u30_inputs(
         "source_timestamp": row.get("source_timestamp") or "missing",
         "risks": ["板块汇总快照不包含完整成分股，也不证明板块间因果轮动"],
         "invalid_conditions": ["后续板块快照无法复现该观察"],
-    } for row in board_timeline]
+    } for row in board_event_watch[:30]]
     cross_watch = [{
         "symbol": row["symbol"],
         "name": row.get("name") or row["symbol"],
@@ -386,7 +397,7 @@ def analyze_u30_inputs(
             "资金字段仅保留原供应商定义，不等于真实主力账户",
         ],
         "invalid_conditions": ["后续完整成员快照不再支持该交叉关系"],
-    } for row in responses]
+    } for row in responses[:100]]
     return {
         "status": status,
         "boxes": {"watch": board_watch + cross_watch},
@@ -447,12 +458,13 @@ class U30CrossBoard(UnitBase):
                 ),
                 reverse=True,
             )[:_bounded_int(params.get("max_member_boards"), 6, 0, 10)]
-            seen_codes: set[str] = set()
+            seen_codes: set[tuple[str, str]] = set()
             for row in selected:
                 code = row["board_code"]
-                if code in seen_codes:
+                board_key = (row["kind"], code)
+                if board_key in seen_codes:
                     continue
-                seen_codes.add(code)
+                seen_codes.add(board_key)
                 try:
                     snapshot = sina_sector_board_members(
                         code,
