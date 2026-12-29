@@ -2461,3 +2461,12 @@
 - 外发通知只展示单元中文名（与 registry.PLANNED 对齐），不暴露内部 unit_id；简报存档与内部溯源仍保留 uid。
 - 验证：通知链路 25 tests、全量 642 tests OK；治理自检 0 error / 1 warning（既有 schedule map 提示）。
 - 边界：未改生产 Cron、Secret、Runner 权限、策略阈值、真实通知开关或 U08 私有数据；通道 opt-in、Owner 批准与交易时段静默门禁保持不变。
+
+## 2026-12-29｜MAI-ACCOUNT-001–004 候选分支同步主线与集成测试回执（10:05 Asia/Shanghai）
+
+- **当前主线基线**：xiaoyi-astock/main `b5fdb2ea8ac4ade9927e63ebdee01286958618fb`（PR #294合并后）。PR #293分支 `gpt/multi-ai-account-pool-blueprint-20261229` 已同步该main；当前HEAD `802ad2c8a0b93c6e3bac9bdcf5e141da1347f91e`，merge-base=main，compare 24 ahead / 0 behind。
+- **并发协作保护**：同步过程中发现该分支已由另一条提交 `52ef07d58e7a2a6ce446a1c7473359f5619936f5` 更新PROGRESS；保留该提交，再把main的10个变更文件并入，没有覆盖协作者提交。当前PR文件清单仍为7份设计/启动/测试文件。
+- **集成测试**：Run `52430297530` / Job `162187782232` SUCCESS；PR merge-ref checkout SHA `8a76de911433e86149de39f24fe4da2e1f49b8eb`（包含PR HEAD `802ad2c8` 与main `b5fdb2e`），preflight status=pass，`Ran 829 tests` / `OK`，manifest `units=29 errors=0 warnings=1`，Artifact ID `18105924948`。该回执属于当前PR merge-context集成测试，不伪称checkout SHA等于PR head SHA。
+- **新鲜度**：Run `52430297571` / Job `162187783009` SUCCESS；base_behind_main=0、head_ahead_base=24、head_behind_base=0，事件head SHA与PR HEAD一致。
+- **当前状态**：设计与启动入口候选已通过当前main合并上下文的829项测试和freshness检查；PR #293仍Draft/Open，尚未合并。未实现真实身份认证、物理输入隔离、盲测执行流水线、schema迁移、自动写回或后续表现统计；这些仍是后续分阶段工程任务。
+- **边界**：未修改main、现有共享池JSONL/schema、业务策略/评分/阈值、生产调度、Secret、通知、交易、U08私有持仓；未向其他AI账号派发任务。
