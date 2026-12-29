@@ -29,6 +29,8 @@ on:
       - "tests/test_u23_daily_review.py"
       - "tests/test_u24_weekly_review.py"
       - "tests/test_u25_monthly_review.py"
+      - "core/clock.py"
+      - "docs/self_learning/2026-12-30-u27-report-window-delivery.md"
       - "core/notifications.py"
       - "ci/process_notifications.py"
       - "units/u27_display.py"
