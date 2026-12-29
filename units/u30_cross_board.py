@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import math
 from collections import defaultdict
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 
 from core import facts
@@ -55,6 +55,32 @@ def _fact_reference(fact: dict[str, Any] | None) -> dict[str, Any] | None:
     )
     result = {key: fact.get(key) for key in fields if fact.get(key) is not None}
     return result or None
+
+
+def read_recent_board_facts(
+    kind: str,
+    as_of: str,
+    *,
+    mode: str = "normal",
+    lookback_calendar_days: int = 60,
+) -> list[dict[str, Any]]:
+    """Read archived board facts by exact data_date; replay remains single-as-of."""
+    anchor = _valid_date(as_of)
+    if not anchor:
+        return []
+    if isinstance(lookback_calendar_days, bool) or not isinstance(lookback_calendar_days, int):
+        raise ValueError("invalid_board_lookback_calendar_days")
+    if not 1 <= lookback_calendar_days <= 120:
+        raise ValueError("invalid_board_lookback_calendar_days")
+    end_day = date.fromisoformat(anchor)
+    found: list[dict[str, Any]] = []
+    for offset in range(lookback_calendar_days + 1):
+        day = (end_day - timedelta(days=offset)).isoformat()
+        fact = facts.read_fact(kind, date=day, mode=mode)
+        if isinstance(fact, dict) and _valid_date(fact.get("data_date")) == day:
+            found.append(fact)
+    found.sort(key=lambda item: str(item.get("data_date") or ""))
+    return found
 
 
 def flatten_board_facts(board_facts: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -306,7 +332,10 @@ def build_cross_board_responses(
                 "price": _number(market.get("price")),
                 "change_pct": _number(market.get("change_pct")),
                 "amount": _number(market.get("amount")),
-                "turnover_rate": _number(market.get("turnover_rate")),
+                "turnover_rate": _number(
+                    market.get("turnover_rate")
+                    if market.get("turnover_rate") is not None else market.get("turnover")
+                ),
                 "market_fact_present": True,
                 "source_timestamp": (
                     market_fact_ref.get("source_timestamp")
@@ -465,6 +494,7 @@ class U30CrossBoard(UnitBase):
     default_params = {
         "enable_member_lookup": False,
         "max_member_boards": 6,
+        "board_lookback_calendar_days": 60,
         "member_page_size": 100,
         "member_max_pages": 20,
     }
@@ -473,14 +503,30 @@ class U30CrossBoard(UnitBase):
 
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
         market_fact = facts.read_fact("market_all", mode=self.mode) or {}
-        industry_fact = facts.read_fact("boards_industry", mode=self.mode) or {}
-        concept_fact = facts.read_fact("boards_concept", mode=self.mode) or {}
         flow_fact = facts.read_fact("fund_flow_daily", mode=self.mode) or {}
-        board_facts = [industry_fact, concept_fact]
-        member_snapshots: list[dict[str, Any]] = []
-        lookup_failures = 0
         replay = ctx.get("replay")
         params = ctx.get("params") or {}
+        as_of = _valid_date(market_fact.get("data_date"))
+        lookback_days = _bounded_int(
+            params.get("board_lookback_calendar_days"), 60, 1, 120
+        )
+        if replay is not None or not as_of:
+            industry_fact = facts.read_fact("boards_industry", mode=self.mode) or {}
+            concept_fact = facts.read_fact("boards_concept", mode=self.mode) or {}
+            board_facts = [industry_fact, concept_fact]
+        else:
+            board_facts = (
+                read_recent_board_facts(
+                    "boards_industry", as_of, mode=self.mode,
+                    lookback_calendar_days=lookback_days,
+                )
+                + read_recent_board_facts(
+                    "boards_concept", as_of, mode=self.mode,
+                    lookback_calendar_days=lookback_days,
+                )
+            )
+        member_snapshots: list[dict[str, Any]] = []
+        lookup_failures = 0
 
         if params.get("enable_member_lookup") is True and replay is None:
             board_rows = flatten_board_facts(board_facts)
@@ -518,6 +564,12 @@ class U30CrossBoard(UnitBase):
 
         result = analyze_u30_inputs(
             board_facts, member_snapshots, market_fact, flow_fact
+        )
+        result["coverage"]["board_history_lookback_calendar_days"] = (
+            0 if replay is not None else lookback_days
+        )
+        result["coverage"]["board_history_mode"] = (
+            "single_as_of_replay" if replay is not None else "archived_exact_dates"
         )
         result["coverage"]["member_lookup_failures"] = lookup_failures
         result["coverage"]["member_lookup_enabled"] = params.get("enable_member_lookup") is True
