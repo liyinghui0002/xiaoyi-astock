@@ -6,7 +6,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from core import facts, sources
+from core import facts, fund_attitude, sources
+from core.clock import now_sh
 from core.features import kline_features
 from core.unit import UnitBase
 
@@ -29,6 +30,7 @@ class U07OmissionScan(UnitBase):
         "recommend_min": 68.0, "candidate_min": 56.0, "watch_min": 42.0,
     }
     uses_facts = ("market_all",)
+    optional_facts = ("fund_flow_daily",)  # 资金态度只读标注（FUND_ATTITUDE_001）
 
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
         p = ctx["params"]
@@ -121,7 +123,13 @@ class U07OmissionScan(UnitBase):
         boxes = {"raw": raw, "watch": watch, "candidate": cand, "recommend": rec}
         if pending:
             boxes["pending"] = pending
+        # 资金态度只读标注（FUND_ATTITUDE_001）：附加证据，不改评分/分箱/风险条款
+        fa_as_of = ctx.get("replay").as_of if ctx.get("replay") is not None else now_sh().isoformat()
+        fa_annotated = fund_attitude.annotate_fund_attitude(
+            boxes, fund_attitude.build_symbol_attitudes(
+                        facts.read_fact("fund_flow_daily", mode=self.mode), fa_as_of))
         coverage = {"pre_filtered": len(pre), "kline_ok": kline_ok, "kline_fail": kline_fail,
+                    "fund_attitude_annotated": fa_annotated,
                     "kline_coverage": round(kline_ok / max(len(pre), 1), 2),
                     "omitted_count": sum(1 for i in raw if i["evidence"]["omitted_by_others"]),
                     "fact_date": fact["data_date"]}

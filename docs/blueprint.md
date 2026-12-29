@@ -2112,3 +2112,56 @@ U01–U07 等选股单元只用 `market_all` 量价代理，各单元推荐理�
   后续可评估提高 fetch 密度或将 U19 targets 回灌 U13 watch_symbols。
 - 待办：U01–U05 各自 evidence 的资金态度标注（下一阶段，经 Owner 审阅本段效果后）；
   板块资金（sector_fund_flow）与个股态度的呼应判定（蓝图 2.1"个股资金与板块资金相互呼应"）。
+
+## 四十一、2026-12-29｜策略单元资金态度只读标注（FUND_ATTITUDE_002，§40 待办①落地）
+
+### 41.1 范围修正
+
+第四十节 40.4 待办①原文为"U01–U05 evidence 资金态度标注"。落地时核查确认
+**U05 为市场生态单元（symbol=ENV:MARKET，无个股标的）**，资金态度不适用；实际
+有个股生命周期箱的策略单元为 U01/U02/U03/U04/U06/U07（U19 已在 §40 接入复核）。
+本段按修正后的范围执行，U05 不做改动。
+
+### 41.2 设计：只读标注（非评分）
+
+与 U19 的加减分复核（§40）不同，策略单元本体的接入是**纯证据标注**：
+
+- 每单元 `optional_facts += fund_flow_daily`（缺失时静默不标注，单元照常运行）；
+- 产箱后调用 `fund_attitude.build_symbol_attitudes(facts.read_fact("fund_flow_daily"), as_of)`
+  + `annotate_fund_attitude(boxes, ...)`（core.risk_annotation 同款模式）：
+  就地写 `evidence["fund_attitude"]`、`source_ids` 追加 `fact:fund_flow_daily`；
+- **score、box 归属、risks、invalid_conditions 一概不动**——单元推荐逻辑保持
+  独立（§9），资金认可是复核层（U19）的证据维度，单元层只提供可见性；
+- coverage 新增 `fund_attitude_annotated`（独立 evidence 对象计数，已登记
+  governance_summary 与 snapshot 两处白名单）。
+
+### 41.3 实现要点
+
+- `core/fund_attitude.py` 新增三个共享函数：`build_symbol_attitudes`（容错构建
+  symbol→态度映射，任何异常返回空）、`annotate_fund_attitude`（就地标注+去重计数）、
+  `annotate_boxes_with_fund_attitude`（one-shot 便捷封装，供非单元调用方）。
+- 单元文件内**显式** `facts.read_fact("fund_flow_daily", mode=self.mode)` 字面调用
+  传入 builder——依赖审计（`unit_fact_dependency_audit`）的 literal-read 契约
+  要求读取发生在单元文件内，否则报 declared_not_read 漂移（本段实证踩坑，见
+  自我学习档案 2026-12-29-fund-attitude-strategy-units）。
+- as_of 统一 replay-aware：`ctx.get("replay").as_of`（回放时序正确），缺省
+  `now_sh().isoformat()`。
+- 顺手修复：U01 主路径 coverage 此前调用 `annotate_u29_risk` 后未登记
+  `u29_risk_flag_matched_items`（上游遗留疏漏），本段补记。
+
+### 41.4 测试与验证
+
+- `tests/test_fund_attitude.py` 新增 8 tests：builder（缺事实/符号过滤/日历不可用
+  降级/重复记录容错）、annotate（就地共享 evidence 只计一次/无 evidence 跳过/
+  source_ids 不重复）、U07 端到端集成（真实分箱路径上每条 boxed 条目携带
+  fund_attitude 且 score 不变）。
+- `tests/test_optional_facts.py` 登记 6 个单元；依赖审计零漂移测试保持通过。
+- 全量 **874 tests OK**（866+8）。
+
+### 41.5 边界与后续
+
+- 策略单元层只标注不评分；U19 复核层（§40）仍是资金态度参与加减分的唯一位置。
+- 标注覆盖率受 fund_flow_daily per-symbol 覆盖约束（U13 fetch 轮转），缺证据时
+  不标注（不伪造 insufficient 占位，减少噪声）；U19 层则显式标 insufficient_data。
+- 后续（待 Owner 决策）：U18 盘中扫描、U20/U21 等盘中单元是否同样标注；
+  板块资金呼应（§40 待办②）仍待做。

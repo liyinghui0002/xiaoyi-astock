@@ -8,7 +8,13 @@ from unittest.mock import patch
 
 from core.unit import UnitBase
 from registry import UNITS
+from units.u01_leader import U01Leader
+from units.u02_second_leader import U02SecondLeader
+from units.u03_old_leader import U03OldLeader
+from units.u04_ambush import U04Ambush
 from units.u05_ecosystem import U05Ecosystem
+from units.u06_demon_radar import U06DemonRadar
+from units.u07_omission_scan import U07OmissionScan
 from units.u11_theme_sentiment import U11ThemeSentiment
 from units.u13_fund_flow import U13FundFlow
 from units.u14_market_feed import U14MarketFeed
@@ -17,7 +23,7 @@ from units.u19_double_check import U19DoubleCheck
 
 
 class OptionalFactsDeclarationTests(unittest.TestCase):
-    def test_five_units_declare_optional_facts(self):
+    def test_units_declare_optional_facts(self):
         expected = {
             U05Ecosystem: ("indexes",),
             U11ThemeSentiment: ("boards_concept", "boards_industry"),
@@ -25,6 +31,13 @@ class OptionalFactsDeclarationTests(unittest.TestCase):
             U14MarketFeed: ("market_all", "market_kline_daily", "market_kline_minute_index"),
             U17Auction: ("market_all",),
             U19DoubleCheck: ("fund_flow_daily",),
+            # 资金态度只读标注（FUND_ATTITUDE_001，第五十三段）
+            U01Leader: ("fund_flow_daily",),
+            U02SecondLeader: ("fund_flow_daily",),
+            U03OldLeader: ("fund_flow_daily",),
+            U04Ambush: ("fund_flow_daily",),
+            U06DemonRadar: ("fund_flow_daily",),
+            U07OmissionScan: ("fund_flow_daily",),
         }
         for cls, kinds in expected.items():
             self.assertEqual(tuple(cls.optional_facts), kinds, cls.__name__)
