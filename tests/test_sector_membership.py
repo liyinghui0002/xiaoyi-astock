@@ -24,6 +24,9 @@ class SinaSectorMembershipTests(unittest.TestCase):
         now.return_value.isoformat.return_value = "2026-12-29T18:00:00+08:00"
         result = sina_sector_board_members("new_blhy", board_name="银行", kind="industry")
         self.assertEqual(result["coverage_status"], "complete")
+        self.assertIsNone(result["data_date"])
+        self.assertEqual(result["snapshot_date"], "2026-12-29")
+        self.assertEqual(result["observation_date_basis"], "collection_date")
         self.assertEqual(result["fetched_count"], 2)
         self.assertEqual([x["symbol"] for x in result["symbols"]], ["sh600000", "sz000001"])
         self.assertFalse(result["pit_eligible"])
