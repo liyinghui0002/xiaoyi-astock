@@ -315,9 +315,12 @@ class U30CrossBoardTests(unittest.TestCase):
         self.assertEqual(result["by_symbol"]["sh600000"]["source_time_quality"],
                          "not_exposed_by_u13_public_summary")
 
-    def test_u13_sanitized_container_with_stripped_numeric_horizons_stays_unknown(self):
+    def test_current_shared_pool_filter_strips_numeric_u13_horizons_and_reader_stays_unknown(self):
+        from core import pool
         output = self._u13_public_output()
-        output["payload"]["active"][0]["flow_windows"] = {}
+        output["payload"] = pool.safe_public_payload(output["payload"])
+        self.assertIn("flow_windows", output["payload"]["active"][0])
+        self.assertEqual(output["payload"]["active"][0]["flow_windows"], {})
         result = read_u13_flow_window_summary(output, as_of="2026-12-29")
         self.assertEqual(result["status"], "horizons_not_publicly_visible")
         self.assertEqual(
