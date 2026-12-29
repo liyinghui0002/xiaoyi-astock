@@ -35,7 +35,7 @@
 ## 四、历史覆盖与PIT边界
 
 - 本轮读取runtime-data分支公开事实目录；boards_industry与boards_concept当前可见日期为2026-12-28、2026-12-29。
-- 只有两个交易日的板块汇总快照，不支持3/5/10/20交易日完整事件窗口，也不支持统计稳定的轮动先后。
+- 只有两个交易日的板块汇总快照，不支持3/5/10/20交易日完整事件窗口，也不支持统计稳定的轮动先后。U30正常模式按market_all的as_of日期回读历史事实，并排除collected_at晚于as_of的回执；严格Replay仍受缺失source_available_at/source_timestamp约束，当前U14板块事实不能据此完成严格PIT回放。
 - 当前Sina成员查询不提供历史有效区间和可信source_available_at；分页也不是原子快照，其输出只能表示当前成员快照，pit_eligible=false。
 - 现有U14历史日K是个股行情事实，不等于历史板块成分股；不得用今天成员回填历史。
 - U13资金事实仅作可选补充，必须逐条保留vendor、flow_definition、amount_unit、data_date和source_available_at，不把不同来源净额相加或表述为真实主力账户。
