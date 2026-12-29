@@ -30,6 +30,7 @@
 | 并行推进 | 可并行工作、硬依赖、等待回执、避免重复写入 |
 | 测试验收 | 静态检查、单元/集成/回归、隔离沙箱、真实生产验证分别标记 |
 | 风险边界 | 生产策略/阈值、cron、Secret、Runner权限、通知、U08隐私及用户授权 |
+| 外部兜底 | E-163 外部触发器三件套存活：cron job `xiaoyi-astock-external-watchdog-dispatch`（表达式以 `ci/external_watchdog_health.py` EXPECTED_SLOTS 为准）+ `~/bin/xiaoyi_watchdog_dispatch.sh` 可执行 + `~/bin/.gh_pat_dispatch`（600）；实例迁移后必查（不会自动随迁） |
 | 同步闭环 | 规则、进度、问题档案、任务回执是否一致，变更后是否回读 |
 
 ## 4. 状态用语必须准确

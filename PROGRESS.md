@@ -1,3 +1,13 @@
+## 2026-12-29｜第五十段 14:35–15:00：E-163 第三次实例迁移复现恢复（8 tick 丢失→五步闭环）+ 兜底规格文档单一源同步（as_of 2026-12-29T07:00:00Z；source_main_sha: fd608a2）
+
+- **复现**：旧实例 11:50 最后回执后停摆；本实例全新迁移（repo 空/~/bin 空/cron 无 job）→ 12:20–14:30 共 **8 tick 丢失**（含新规格 :30 槽位 2 个），其中 14:20 属 close 组正常时点→今日 close 组缺失。GitHub runs 断崖（04:39Z 后 dispatch 事件归零）+ 本地 cron 空 + ~/bin 缺，三信号确认 E-163。
+- **五步核对清单恢复（全部通过）**：① cron job `xiaoyi-astock-external-watchdog-dispatch`（`20,30,50 8-16 * * 1-5` Asia/Shanghai，isolated 静默，id `5bead22e`）；② `~/bin/xiaoyi_watchdog_dispatch.sh`（可执行；日志行格式与 `external_watchdog_health.py` LOG_LINE_RE 兼容；curl 失败落 dispatch_http=000）；③ `~/bin/.gh_pat_dispatch`（600）；④ 手动验证 14:40 dispatch_http=204 → Run `52466252148` success，catchup_plan=["close"] 同时补回丢失的 close 组；⑤ 14:50 自然 tick 双回执（dispatch.log 204 + Run `52467606276` success）。
+- **发现并修复文档缺口（本 PR）**：PR #299 改了 cron 表达式与 EXPECTED_SLOTS（18→27）但 deployment.md 四处仍写旧规格 `20,50 8-15`（入口表 L23、实现段 L103、核对清单① L106、十四节 L126）——若迁移时照旧清单核对会重建错误规格。修复：四处同步为 `20,30,50 8-16`，核对清单①改为引用单一源（`ci/external_watchdog_health.py` EXPECTED_SLOTS/SLOT_HOURS），防未来调频再漂移。
+- **防复发接线（RULE_TO_CALLSITE_CLOSURE_001）**：启动自检清单（xiaoyi-full-mode-startup-selfcheck.md 第 3 节）新增"外部兜底"行（三件套存活核对，实例迁移后必查），不新建平行入口。
+- **学习档案**：`docs/self_learning/2026-12-29-e163-third-migration-recovery.md`（含五条可复用教训：清单不写死会变的参数/先读单一源再重建/幂等 catchup 一次补齐/三信号确认法/agentTurn cron 需显式静默）。
+- **待办**：15:45 watchdog fallback 与 15:50/16:20/16:50 tick 自然观察（今日 GitHub schedule 通道仍断崖，全部依赖外部兜底）；明日验证 :30 槽位补 auction；PAT 建议撤销轮换（轮换时同步更新 ~/bin/.gh_pat_dispatch）。
+
+---
 ## 2026-12-29｜第四十八段 11:35–11:55：兜底 tick 加密 20,30,50（覆盖 auction 单 tick 窗口）+ dispatch 失败落 log（as_of 2026-12-29T03:55:00Z；source_main_sha: 601c9099）
 
 - **今日缺口观察（12-29）**：dispatch.log 缺 08:50（DNS exit 6）与 09:20（tick 未发出）→ 12-29 `auction` 组 missing（窗口 09:20–09:40 仅 1 个 tick）。premarket 09:04/09:52/10:20 反复补跑（10:20 后 complete）；daily 10:20、prelayout 10:50、intraday 11:20 均补上。

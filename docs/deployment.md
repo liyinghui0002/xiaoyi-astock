@@ -20,7 +20,7 @@ v2 仓库只有代码与文档，**没有任何部署调度层**（无 `.github/
 | 交易日 10:15 | daily | u03、u04、u05、u07、u10 |
 | 交易日 14:35 | close | u14、u21 尾盘 |
 | 交易日每小时 :07 | watchdog | 按当日回执补跑缺失组（E-24 兜底；无缺失则秒退） |
-| 交易日 8:20/8:50/9:20…15:20（每30分钟） | 外部兜底（小艺Work cron） | dispatch watchdog（独立于 GitHub schedule 通道，E-163） |
+| 交易日 8:20/8:30/8:50…16:50（每小时 3 次，共 27 slots/日） | 外部兜底（小艺Work cron） | dispatch watchdog（独立于 GitHub schedule 通道，E-163） |
 | 交易日 15:10 | afterhours | u14、u22 归档、u23 日复盘、u26 学习、u27 简报 |
 | 周五 15:40 | weekly | u12 风险档案、u24 周评估 |
 | 每月 1 日 15:50 | monthly | u25 月度复盘 |
@@ -100,10 +100,10 @@ GitHub 网页 → Actions → xiaoyi-scheduled-run → Run workflow：
 ## 十二、外部兜底触发器（E-163，2026-12-28 已授权建立）
 
 - **背景**：2026-12-26 起 GitHub Actions schedule 事件整仓断崖丢失（E-163），watchdog 兜底 cron 同走 schedule 通道无法免疫。
-- **实现**：经 Owner 单独授权，在小艺Work侧建立交易时段定时任务（`20,50 8-15 * * 1-5` Asia/Shanghai），调用 GitHub API `workflow_dispatch`（`scheduled-run.yml`，group=watchdog，mode=normal），独立于 GitHub schedule 通道兜底补跑。
+- **实现**：经 Owner 单独授权，在小艺Work侧建立交易时段定时任务（`20,30,50 8-16 * * 1-5` Asia/Shanghai，PR #299 起 27 slots/日；spec 见 `ci/external_watchdog_health.py` EXPECTED_SLOTS_PER_WORKING_DAY），调用 GitHub API `workflow_dispatch`（`scheduled-run.yml`，group=watchdog，mode=normal），独立于 GitHub schedule 通道兜底补跑。
 - **凭证**：GitHub PAT 仅存于小艺Work本地受保护文件，不写入仓库、日志或提交。
 - **边界**：watchdog 自身幂等（按当日回执补跑，无缺失则秒退）；外部触发器不改生产 cron、Secret、Runner 权限、策略阈值或 U08。真实通知发送另需渠道 Secret。
-- **⚠ 实例迁移风险（2026-12-28 实证）**：本触发器寄居于小艺Work实例（cron job + 本地脚本 + 本地 PAT 文件），**实例重建/迁移后不会自动随迁**。任何实例重建后必须执行核对清单：① cron job 存在（名称 `xiaoyi-astock-external-watchdog-dispatch`，表达式 `20,50 8-15 * * 1-5` Asia/Shanghai）；② `~/bin/xiaoyi_watchdog_dispatch.sh` 存在且可执行；③ `~/bin/.gh_pat_dispatch` 存在（600）；④ 交易时段手动验证 dispatch_http=204；⑤ 观察下一自然 tick 双回执（本地 dispatch.log + GitHub Run）。当日实证：11:50/12:20 tick 因此丢失，12:27 重建后 12:50 tick 恢复（Run `52227031403`）。详见 `docs/self_learning/2026-12-28-instance-migration-fallback-recovery-and-gap-update.md`。
+- **⚠ 实例迁移风险（2026-12-28 实证）**：本触发器寄居于小艺Work实例（cron job + 本地脚本 + 本地 PAT 文件），**实例重建/迁移后不会自动随迁**。任何实例重建后必须执行核对清单：① cron job 存在（名称 `xiaoyi-astock-external-watchdog-dispatch`，表达式以 `ci/external_watchdog_health.py` 的 EXPECTED_SLOTS/SLOT_HOURS 为准，当前 `20,30,50 8-16 * * 1-5` Asia/Shanghai）；② `~/bin/xiaoyi_watchdog_dispatch.sh` 存在且可执行；③ `~/bin/.gh_pat_dispatch` 存在（600）；④ 交易时段手动验证 dispatch_http=204；⑤ 观察下一自然 tick 双回执（本地 dispatch.log + GitHub Run）。当日实证：11:50/12:20 tick 因此丢失，12:27 重建后 12:50 tick 恢复（Run `52227031403`）。2026-12-29 三次复现：12:20–14:30 共 8 tick 丢失，14:40 重建后 14:50 自然 tick 恢复（Run `52467606276`）。详见 `docs/self_learning/2026-12-28-instance-migration-fallback-recovery-and-gap-update.md` 与 `docs/self_learning/2026-12-29-e163-third-migration-recovery.md`。
 - **验证**：手动执行 dispatch 返回 HTTP 204；自然时点 10:50 触发成功（Run `52212376878` SUCCESS）。
 - **健康度只读审计（P4 阶段2 第8条，2026-12-28 新增）**：`python3 ci/external_watchdog_health.py [--days N] [--no-github]`——对齐本地 `~/bin/dispatch.log`（cron 每次触发的 HTTP 回执）与 GitHub `scheduled-run.yml` 的 workflow_dispatch runs，按北京日报告：预期槽位（工作日 8:20–15:50 每 30 分钟共 16 次）、实际触发/成功/失败、窗口外触发、GitHub run 结论、健康度标签（`healthy`/`partial_observation`/`degraded`/`runs_missing`/…）。只读审计不写 runtime、不改 cron/Secret/阈值，为阶段0第2条“2 天后评估降频”提供数据。
 
@@ -123,7 +123,7 @@ GitHub 网页 → Actions → xiaoyi-scheduled-run → Run workflow：
 |---|---|---|
 | 定时调度 | `.github/workflows/scheduled-run.yml`（schedule） | 各时段分组，见本文调度表（第二节） |
 | 手动触发 | workflow_dispatch（group / mode） | 网页 Actions 或 `gh workflow run scheduled-run.yml -f group=... -f mode=normal` |
-| 外部兑底 | 小艺Work cron `20,50 8-15 * * 1-5` → `~/bin/xiaoyi_watchdog_dispatch.sh` → dispatch watchdog | 独立于 GitHub schedule 通道（E-163；实例迁移核对清单见第十二节） |
+| 外部兑底 | 小艺Work cron `20,30,50 8-16 * * 1-5`（Asia/Shanghai）→ `~/bin/xiaoyi_watchdog_dispatch.sh` → dispatch watchdog | 独立于 GitHub schedule 通道（E-163；实例迁移核对清单见第十二节） |
 | 通知入口 | U27 outbox → `ci/process_notifications.py --confirm-external-delivery` | vars 双开关 + 6 项 secrets；市场窗口内发送（第十三节） |
 | 状态中转 | `runtime-data` 分支（`ci/snapshot.py restore/save`） | 每轮 restore→run→save（第三节） |
 | 审计入口（只读） | `ci/schedule_coverage_audit.py`、`ci/validate_error_fingerprint_map.py`、`ci/external_watchdog_health.py`、`ci/unit_fact_dependency_audit.py`、`ci/unit_consensus_audit.py`、`ci/multi_ai_compare_audit.py`、`ci/branch_parity_audit.py`、`ci/unit_health_dashboard.py`、`ci/multi_ai_pool_export.py`、`ci/notification_outbox_audit.py`、`ci/schedule_gap_now.py`、freshness workflow | 调度覆盖 / 错误指纹 / 兑底健康度 / 单元-事实依赖矩阵（含 optional_facts）/ 跨单元共识度 / 多 AI 推荐对比 / 分支-主干一致性 / 单元产出健康度看板（状态分布+事实新鲜度+声明漂移）/ 多 AI 共享池云仓只读导出 / U27 通知 outbox 回执概览 / 调度“应跑未跑”实时只读观察（只读观察）；只读观测非门禁 |
