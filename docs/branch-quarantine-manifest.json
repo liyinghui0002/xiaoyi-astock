@@ -203,6 +203,44 @@
           "The source branch ref still matches the reviewed head, protected=false, and a live open-PR inventory contains no head/base dependency on this branch."
         ]
       }
+    },
+    {
+      "source_pr": 39,
+      "branch": "gpt/company-multiunit-blueprint-20261223",
+      "expected_sha": "bc306ca446707fa356c6c34b7980ee334f3682da",
+      "reviewed_main_sha": "40f84ac39cdc9a8f73d173bf470a19fbdedcc204",
+      "reviewed_at": "2026-12-29T10:18:17Z",
+      "status": "eligible",
+      "proof": {
+        "fully_superseded": true,
+        "unique_content_migrated": true,
+        "dependencies_checked": true,
+        "evidence": [
+          "PR #306 merged to main as 40f84ac39cdc9a8f73d173bf470a19fbdedcc204; all selected code, tests, blueprint chapter §43, U10/U11/U12, U13/U08/U09 and multi-unit lifecycle docs are now on main.",
+          "PR #39 was closed as superseded; its stacked child PR #57 was also closed first. A live open-PR inventory of 13 entries shows no head/base dependency on either source branch.",
+          "The live source ref was read back at the exact reviewed SHA bc306ca446707fa356c6c34b7980ee334f3682da. PR #38 remains on a different PIT branch and is not a dependency.",
+          "PR #306 final head 3a9d102b4b5e7e3a8d1338c960b1bdf0ad32a846 passed 916/916 tests and the branch-freshness workflow before merge."
+        ]
+      }
+    },
+    {
+      "source_pr": 57,
+      "branch": "gpt/u26-ai-unit-comparison-20261223",
+      "expected_sha": "2f08d9b2c8b5e7e6bdadbb75d8d85affdb0066cb",
+      "reviewed_main_sha": "40f84ac39cdc9a8f73d173bf470a19fbdedcc204",
+      "reviewed_at": "2026-12-29T10:18:17Z",
+      "status": "eligible",
+      "proof": {
+        "fully_superseded": true,
+        "unique_content_migrated": true,
+        "dependencies_checked": true,
+        "evidence": [
+          "PR #306 merged to main as 40f84ac39cdc9a8f73d173bf470a19fbdedcc204; the unique per-unit comparison ledger and safe snapshot persistence were selectively migrated and retested.",
+          "The old U26 file was not copied over current main; raw_opinion and the unauthenticated authenticated_ai_id parameter were deliberately replaced by a strict schema with identity_status=self_asserted_unverified.",
+          "PR #57 was closed as superseded before its parent PR #39; the live open-PR inventory shows no head/base dependency on this child branch.",
+          "The live source ref was read back at the exact reviewed SHA 2f08d9b2c8b5e7e6bdadbb75d8d85affdb0066cb. Its branch-only test workflow was superseded by main's test-pre-layout workflow, which passed 916/916 tests on the exact PR #306 HEAD."
+        ]
+      }
     }
   ]
 }
