@@ -265,3 +265,18 @@
 - 一次性apply workflow已移除；当前branch-quarantine-retention workflow仍只读。
 - 不得复用本次旧授权去删除其他分支；未来每次删除都必须重新获得Owner明确授权并进行精确SHA/PR依赖/保护状态审计。
 
+
+## U27_REPORT_WINDOW_DELIVERY_001｜U27定时报告类型与独立窗口（长期规则）
+
+- U27报告生成与通知外发必须分层：报告文件生成成功不等于报告已入队、渠道已接受或设备已送达。
+- 调度组职责固定：`premarket`末尾运行U27并生成`morning_report`；`close`末尾运行U27并生成`close_watch_report`；`afterhours`末尾运行U27并生成`closing_report`。watchdog合并补跑时，U27仍只运行一次，并按补跑组优先级`afterhours > premarket > close`选择报告类型。
+- 北京时间窗口（仅`core.clock.market_context()`确认交易日时有效）：`morning_report` 08:30–08:55；`close_watch_report` 14:30–14:59；`closing_report` 15:05–15:30。
+- 只有上述显式类型的报告可以使用对应非连续竞价窗口；普通盘中事件、推荐和异动仍必须使用`is_market_notification_window()`。不得用`force`、全局放开或伪造消息类型绕过。
+- 报告必须同日生成、文件存在、当前处于本类型窗口才可入队；worker和每个provider发送入口都复核同一类型窗口。过窗报告标记`expired_window`，不得跨日补发；日历unknown保持静默。
+- 14:35必须是独立close cron（UTC `35 6 * * 1-5`），盘中09:35/10:35/11:35/13:35使用独立intraday cron；旧合并cron仅保留兼容解析。若14:35 schedule漏投，外部watchdog在14:50按既有catchup窗口补跑close。
+- 双重opt-in、worker CLI `--confirm-external-delivery`、渠道凭据和收件目标边界保持不变。此规则不授权改Secret、仓库变量、收件人或真实设备测试。
+- 回归必须覆盖：三个窗口正反边界、普通事件仍被交易时段门禁阻断、报告幂等入队、报告过窗不发送、premarket/close/afterhours组包含U27且U27最后执行、14:35 cron与schedule registry一致。
+### U27_REPORT_WINDOW_DELIVERY_001 启动核验
+- 对照 `.github/workflows/scheduled-run.yml` 与 `ci/schedule_registry.py`：14:35独立close cron，08:40 premarket、14:35 close、15:10 afterhours均将U27排在本组最后。
+- 对照 `core/clock.py`、`core/notifications.py`、`units/u27_display.py`：报告类型、文件、入队键、发送窗口一致；普通事件仍使用原交易时段门禁。
+- 对照通知回执：生成、入队、provider accepted、设备实际收到分别记录；无回执不推断成功。
