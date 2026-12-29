@@ -9,6 +9,7 @@ from units.u30_cross_board import (
     build_cross_board_membership,
     build_cross_board_responses,
     flatten_board_facts,
+    U30CrossBoard,
 )
 
 
@@ -219,6 +220,74 @@ class U30CrossBoardTests(unittest.TestCase):
         self.assertTrue(all(item["entity_type"] == "stock"
                             for item in result["boxes"]["watch"]))
         self.assertFalse(result["coverage"]["point_in_time_membership_verified"])
+
+
+    def test_unit_member_lookup_uses_latest_board_snapshot_not_old_peak(self):
+        industry = [
+            board_fact("industry", "2026-12-28", "2026-12-28T15:00:00+08:00", [
+                {"board_code": "new_blhy", "name": "行业甲", "chg_pct": 8.0, "amount": 100, "count": 20},
+            ]),
+            board_fact("industry", "2026-12-29", "2026-12-29T15:00:00+08:00", [
+                {"board_code": "new_blhy", "name": "行业甲", "chg_pct": 1.0, "amount": 90, "count": 20},
+            ]),
+        ]
+        concept = [
+            board_fact("concept", "2026-12-29", "2026-12-29T15:00:00+08:00", [
+                {"board_code": "new_concept", "name": "概念乙", "chg_pct": 2.0, "amount": 110, "count": 30},
+            ]),
+        ]
+        market = {"data_date": "2026-12-29", "payload": []}
+        unit = object.__new__(U30CrossBoard)
+        unit.mode = "test"
+        from unittest.mock import patch
+        with patch("units.u30_cross_board.facts.read_fact",
+                   side_effect=lambda kind, mode: market if kind == "market_all" else None), \\
+             patch("units.u30_cross_board.read_recent_board_facts",
+                   side_effect=[industry, concept]), \\
+             patch("units.u30_cross_board.sina_sector_board_members",
+                   return_value={
+                       "board_code": "new_concept", "board_name": "概念乙", "kind": "concept",
+                       "data_date": "2026-12-29", "coverage_status": "complete",
+                       "reported_total": 1, "fetched_count": 1,
+                       "symbols": [{"symbol": "sh600000", "name": "甲"}],
+                       "pit_eligible": False, "source": "sina_sector_board_members",
+                   }) as lookup:
+            result = unit.analyze({
+                "params": {"enable_member_lookup": True, "max_member_boards": 1},
+                "replay": None,
+            })
+        lookup.assert_called_once_with(
+            "new_concept", board_name="概念乙", kind="concept",
+            page_size=100, max_pages=10,
+        )
+        self.assertEqual(result["coverage"]["member_lookup_failures"], 0)
+
+    def test_replay_skips_live_member_lookup_and_uses_single_asof_facts(self):
+        industry = board_fact("industry", "2026-12-29", "2026-12-29T15:00:00+08:00", [
+            {"board_code": "new_blhy", "name": "行业甲", "chg_pct": 1.0, "amount": 90, "count": 20},
+        ])
+        market = {"data_date": "2026-12-29", "payload": []}
+        unit = object.__new__(U30CrossBoard)
+        unit.mode = "test"
+        from unittest.mock import patch
+        facts_by_kind = {
+            "market_all": market,
+            "fund_flow_daily": None,
+            "boards_industry": industry,
+            "boards_concept": None,
+        }
+        with patch("units.u30_cross_board.facts.read_fact",
+                   side_effect=lambda kind, mode: facts_by_kind.get(kind)), \\
+             patch("units.u30_cross_board.read_recent_board_facts") as history, \\
+             patch("units.u30_cross_board.sina_sector_board_members") as lookup:
+            result = unit.analyze({
+                "params": {"enable_member_lookup": True},
+                "replay": object(),
+            })
+        history.assert_not_called()
+        lookup.assert_not_called()
+        self.assertTrue(result["coverage"]["member_lookup_skipped_replay"])
+        self.assertEqual(result["coverage"]["board_history_mode"], "single_as_of_replay")
 
     def test_no_board_facts_returns_insufficient(self):
         result = analyze_u30_inputs([], [], None, None)
