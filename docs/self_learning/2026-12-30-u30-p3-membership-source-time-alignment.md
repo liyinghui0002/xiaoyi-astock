@@ -24,3 +24,9 @@
 - 回归入口：tests/test_u30_cross_board.py，新增非规范日终时间戳拒绝测试，以及成员日期缺失/过期/未来拒绝测试。
 - 该函数目前未接入U30自动分析、事实读取或生产调度；本规则只保护被显式调用的纯函数。
 - 变更同步到docs/unit_blueprints/U30-cross-board-discovery.md和docs/audit/u30-p0-dependency-audit.md。最终精确HEAD全仓CI与Freshness的当前回执维护在PR #338 Conversation；后续新提交必须重新核验，不沿用旧HEAD结果。
+
+## 四、测试口径纠偏
+
+- 第一次回归执行中，新增断言把“股票缺少一个基准观察日”错误地要求为source_time_quality=unknown_or_unverified；CI失败1项（1274 tests，1 failure）。
+- 根因：混淆了来源时间契约与窗口覆盖完整性。股票/基准所有已存在bar的来源时间戳都符合U14保守代理格式时，source_time_quality仍可为conservative_eod_proxy_not_verified_publication_time；但缺失日期对应窗口状态仍必须UNKNOWN、收益为空。
+- 修正：缺日测试验证窗口coverage unknown，但保留合格的来源时间质量；非规范15:01时间戳测试单独验证source_time_quality=unknown_or_unverified。没有放宽数据校验。
