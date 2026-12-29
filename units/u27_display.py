@@ -220,7 +220,7 @@ class U27Display(UnitBase):
 
         item = {
             "symbol": "BRIEF:" + day, "name": f"{day} 当日简报", "score": None,
-            "reason": f"简报已生成：reports/daily_brief_{day}.md（覆盖 {counted} 个单元公开结论）",
+            "reason": f"简报已生成：reports/{path.name}（覆盖 {counted} 个单元公开结论）",
             "evidence": {"file": str(path), "units": counted, "day": day},
             "source_ids": ["pool:outputs"], "source_timestamp": day,
             "risks": ["简报为公开结论汇总，不含私有持仓数据"],
@@ -244,9 +244,9 @@ class U27Display(UnitBase):
                 "boxes": {"raw": raw + [{**item, "box": "raw"}], "watch": [{**item}]},
                 "coverage": coverage,
                 "publish": {"kind": "display", "day": day, "units": counted,
-                            "brief_file": f"reports/daily_brief_{day}.md",
+                            "brief_file": f"reports/{path.name}",
                             "source_sections": source_sections},
                 "notes": {"file": str(path), "units": counted,
                           "notification_outbox": notification_outbox,
                           "notification_report_outbox": report_outbox,
-                          "note": "U27只在双重显式opt-in后写入公开事件outbox；不在单元内发送"}}
+                          "note": "U27仅在双重显式opt-in后写入公开事件/报告outbox；独立worker负责外发"}}
