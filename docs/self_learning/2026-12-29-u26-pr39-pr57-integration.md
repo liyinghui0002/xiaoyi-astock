@@ -44,3 +44,20 @@
 - PR #39/#57的apply workflow Run `52500804546`成功后，专用workflow已通过PR #310从main删除。
 - 当前仓库保留的quarantine-retention workflow仍是只读审计，不会自动删除其他分支。
 - 未来任何分支删除必须重新获得Owner授权，按精确manifest和只读审计逐项执行。
+
+## 本轮故障恢复与预防（2026-12-29）
+
+### 1. 精确HEAD测试断言不匹配
+- 首轮PR #306全量测试916项中915项通过，1项失败是新增测试把严格拒绝未知字段的错误文本断言为`feedback schema mismatch`；实际代码先识别并拒绝`raw_opinion`未知字段，属于更早且正确的拒绝路径。
+- 修正测试断言为`unsupported fields`后，对更新后的精确HEAD重跑，916/916通过；未更改业务逻辑以迁就错误断言。
+
+### 2. 一次性分支隔离工作流触发器恢复
+- 初版push/条件触发在临时分支产生无有效Job的失败Run；没有执行apply，也没有删除任何源ref。
+- 改为监听`Pull request branch freshness`的workflow_run，并在脚本入口检查：事件必须是main分支push、freshness成功、提交标题精确匹配PR #308授权提交。普通分支推送和其他workflow_run事件均安全no-op。
+- 只构造包含source_pr 39/57的临时manifest，不读取执行其他eligible条目；先只读audit确认两分支未保护、PR已关闭、无开放PR依赖、SHA一致，再执行archive→回读→删除原ref。
+- 最终Apply Run `52500804546` / Job `162421934657`成功；两个原ref回读404，两个archive ref回读到精确原SHA。没有把早期失败Run当作成功证据。
+- 完成后通过PR #310移除一次性`contents:write` workflow；常驻quarantine workflow仍只读。未来分支删除必须重新授权并重新审查写入口。
+
+### 3. 防止复发
+- 任何一次性删除入口都必须有精确事件门控、精确manifest子集、精确SHA、PR依赖检查、保护状态检查、归档回读、删除回读和执行后移除写权限入口。
+- 测试必须断言稳定语义/错误类别，不依赖易变化的内部校验顺序；出现失败先读日志定位，再修正测试或代码，禁止把旧HEAD绿灯当作新HEAD验收。
