@@ -23,7 +23,7 @@
 - 实际调用入口：units/u30_cross_board.py::build_current_member_kline_response_matrix → _u30_kline_close_map。
 - 回归入口：tests/test_u30_cross_board.py，新增非规范日终时间戳拒绝测试，以及成员日期缺失/过期/未来拒绝测试。
 - 该函数目前未接入U30自动分析、事实读取或生产调度；本规则只保护被显式调用的纯函数。
-- 变更同步到docs/unit_blueprints/U30-cross-board-discovery.md和docs/audit/u30-p0-dependency-audit.md。最终精确HEAD全仓CI与Freshness的当前回执维护在PR #340 Conversation；PR #338为已被r10取代的历史候选；后续新提交必须重新核验，不沿用旧HEAD结果。
+- 变更同步到docs/unit_blueprints/U30-cross-board-discovery.md和docs/audit/u30-p0-dependency-audit.md。历史回执：r10/r11/r12分别由PR #340/#344/#345承接后关闭为superseded；当前候选为PR #347/r13，最终HEAD全仓CI与Freshness以PR #347 Conversation为准。r1–r9旧分支尚未逐一完成依赖/Blob审计，不声明已清理；任何新提交均须重新核验，不沿用旧HEAD结果。
 
 ## 四、测试口径纠偏
 
@@ -36,7 +36,7 @@
 
 为避免把采集时间误当供应商数据时间，新增`evaluate_membership_temporal_provenance`纯校验函数，并在当前成员适配器返回中附带`temporal_provenance`诊断。完整时间证据必须满足：provider_data_date有效；source_timestamp、source_available_at、collected_at、as_of均为完整带时区时间且顺序不倒置；snapshot_atomic=true；source_time_verified=true；valid_from明确，valid_to明确或显式valid_to_open_ended=true。first_seen_at/last_seen_at只记录系统观察边界，不能推导valid_from/valid_to。
 
-12项回归覆盖：完整合成元数据、开放区间显式声明、first/last不替代valid_from、date-only/naive时间拒绝、source_available_at晚于as_of、source_timestamp晚于available_at、非原子/未验证来源、有效区间倒置、观察顺序倒置、采集晚于as_of、provider_data_date晚于as_of、date-only as_of拒绝。
+初版12项回归覆盖：完整合成元数据、开放区间显式声明、first/last不替代valid_from、date-only/naive时间拒绝、source_available_at晚于as_of、source_timestamp晚于available_at、非原子/未验证来源、有效区间倒置、观察顺序倒置、采集晚于as_of、provider_data_date晚于as_of、date-only as_of拒绝；另补3项覆盖unverified/proxy来源质量与provider_data_date别名回退，合计15项。
 
 当前Sina真实返回仍缺provider_data_date、source_timestamp、source_available_at和provider有效区间，且分页非原子；因此实际适配器输出仍是UNKNOWN/NON_PIT。该纯函数不执行网络请求、不持久化、不验证许可；即使合成fixture通过，也不能据此启用真实P2采集。
 
