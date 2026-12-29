@@ -14,17 +14,18 @@ v2 仓库只有代码与文档，**没有任何部署调度层**（无 `.github/
 | 北京时间 | 分组 | 单元 |
 |---|---|---|
 | 周六/周日 08:00 | global_collect | U15 外部市场快照（独立于A股交易日） |
-| 交易日 08:40 | premarket | u15 外盘回顾、u16 预热 |
+| 交易日 08:40 | premarket | u15 外盘回顾、u16 预热、U27 盘前早报 |
 | 交易日 09:20 | auction | u14 行情、u17 竞价（内置 9:15–9:30 窗口） |
 | 交易日 09:35/10:05/10:35/11:05/11:35/13:05/13:35/14:05 | intraday | u14、u01、u02、u06、u09、u11、u13、u18、u19、u20 |
 | 交易日 10:15 | daily | u03、u04、u05、u07、u10 |
-| 交易日 14:35 | close | u14、u21 尾盘 |
+| 交易日 14:35 | close | u14、u13、u21 尾盘观察、U27 尾盘观察推送 |
 | 交易日每小时 :07 | watchdog | 按当日回执补跑缺失组（E-24 兜底；无缺失则秒退） |
 | 交易日 8:20/8:30/8:50…16:50（每小时 3 次，共 27 slots/日） | 外部兜底（小艺Work cron） | dispatch watchdog（独立于 GitHub schedule 通道，E-163） |
-| 交易日 15:10 | afterhours | u14、u22 归档、u23 日复盘、u26 学习、u27 简报 |
+| 交易日 15:10 | afterhours | u14、u13、u22 归档、u23 日复盘、u26 学习、U27 收盘复盘推送 |
 | 周五 15:40 | weekly | u12 风险档案、u24 周评估 |
 | 每月 1 日 15:50 | monthly | u25 月度复盘 |
 
+- **14:35独立cron**：UTC `35 6 * * 1-5` 单独映射 `close`；盘中 `09:35/10:35/11:35/13:35` 使用 `35 1,2,3,5 * * 1-5` 映射 `intraday`。旧合并表达式仅保留兼容别名，不再作为活动cron。若GitHub漏投14:35，外部watchdog 14:50在close补跑窗口内补齐；close组包含U27尾盘观察。
 - 交易日/时段事实统一由 `core.clock.market_context()` 提供，底层读取 `core/calendar.py` 的年度日历与临时覆盖；未知日历不伪造开市。周末U15的global_collect只采集外部市场快照，不依赖A股开市。
 - **watchdog 兜底（E-24/E-54）**：工作日 cron `7,27,47 * * * 1-5`（每小时 07/27/47 分，北京时间）触发 watchdog 分组，`ci/run_group.catchup_plan` 按"当日已跑回执"补跑该跑未跑的组（盘中组 75 分钟节流；竞价组出窗不补）。当日回执随 runtime-data 中转（ci/snapshot.py）。手动补跑：Run workflow 选 group=watchdog。
 - GitHub 定时在高峰期可能延迟 5–30 分钟甚至丢弃个别触发：竞价组若延迟出窗，u17 会按设计 skipped，属预期行为。
@@ -131,3 +132,20 @@ GitHub 网页 → Actions → xiaoyi-scheduled-run → Run workflow：
 | 命令行 | `python3 -m cli list/run/report/selfcheck/recover/replay` | 单单元运行/自检/回放 |
 | 共享单一源（core/ci） | `core/horizons.py`（评估窗口 HORIZONS）、`core/eval_thresholds.py`（评估胜/负阈值）、`core/market_evidence.py`（共享市场证据判定）、`core/risk_annotation.py`（U29 风险线索只读标注）、`core/sector_flow_providers.py`（板块资金流备用源能力矩阵/替代性门禁，段 59-F，纯静态无网络）、`core/sector_flow_taxonomy.py`（taxonomy 显式映射验证与 U19 成对依赖绑定门禁，段 59-G，纯静态无网络、复用 `sector_flow_providers.capability` 与 `fund_attitude.build_sector_net_map` 为唯一语义源，不臆造板块名对照表；段 59-H 扩展 `exact_name_overlap` 字面交集证据与 `build_paired_net_map` 有序成对降级投影，复用同一能力事实源）、`ci/receipt_fields.py`（回执白名单） | 多处调用的口径/白名单只在此定义，调用方 import，不复制常量（U29 coverage 字段白名单在 `core/pool.py` `_PUBLIC_NESTED_FIELDS` 与 `ci/snapshot.py` `_safe_ci_coverage` 两处同步登记，守卫 `tests/test_u29_coverage_visibility.py`；回执 coverage 标量键在 `ci/governance_summary.py` SAFE_COVERAGE_FIELDS 与 `ci/snapshot.py` `_safe_ci_coverage` 双登记，FUND_ATTITUDE_005 三键由 `tests/test_fund_attitude_coverage_alignment.py` 静态守卫；SECTOR_FLOW_DIAG_001 三键由 `tests/test_sector_flow_diagnostics.py` 静态+行为双守卫；U19_REPLAY_PIT_001 的 `minute_live_requests` 由 `tests/test_u19_replay_pit.py` 静态+净化行为双守卫，回放恒 0、实时为实际请求数） |
 | 事实依赖语义 | `core/unit.py` 的 `uses_facts`（硬依赖，selfcheck 缺则失败）与 `optional_facts`（可选依赖，selfcheck 只记录不失败） | 单元读取共享事实时必须归入其一；`ci/unit_fact_dependency_audit.py` 校验声明与读取无漂移 |
+
+
+## 十五、U27报告通知窗口（U27_REPORT_WINDOW_DELIVERY_001）
+
+U27仍遵循双重opt-in、worker CLI `--confirm-external-delivery`、渠道凭据和provider二次校验；本节只定义消息类型与发送时段，不开启或修改仓库变量、Secret、收件人和外部触发器。
+
+| 消息类型 | 生成分组 | 北京时间发送窗口 | 输出文件 |
+|---|---|---|---|
+| `morning_report` 盘前早报 | 08:40 premarket | 08:30–08:55 | `reports/morning_brief_YYYY-MM-DD.md` |
+| `close_watch_report` 尾盘观察 | 14:35 close；14:50 watchdog可补跑 | 14:30–14:59 | `reports/close_watch_brief_YYYY-MM-DD.md` |
+| `closing_report` 收盘复盘 | 15:10 afterhours | 15:05–15:30 | `reports/closing_brief_YYYY-MM-DD.md` |
+
+- 三种报告均要求交易日状态明确为开市；日历unknown按静默处理。
+- 只有显式类型的报告事件可以使用对应窗口；普通盘中事件仍只使用 `is_market_notification_window()`。
+- U27先生成报告文件，再按类型写入同日outbox；报告不在窗口内时不入队，已入队报告过窗后标记 `expired_window`，绝不跨日补发。
+- 14:35 close与15:10 afterhours是不同任务：前者尾盘观察，后者收盘复盘；一个任务成功不代表另一任务已运行或已送达。
+- provider返回 `accepted` 只证明服务商接受请求，不证明微信设备/邮箱实际收到；渠道仍按PushPlus→QQ邮箱→微信公众号顺序fallback，首个accepted后停止。
