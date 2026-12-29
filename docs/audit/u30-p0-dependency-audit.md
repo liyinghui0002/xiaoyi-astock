@@ -64,7 +64,7 @@
 ## 六、分阶段验收清单
 
 1. P0静态审查：已核对U01–U29、registry、core.facts/core.pool、U14数据结构、开放PR和runtime-data。
-2. P1隔离mock测试：覆盖Sina node分页、前后总数、重复/缺页/非法代码、时间边界、跨板块成员、相对板块响应、最新板块快照选择和replay禁止实时请求；current-main精确HEAD 02381968389f7084b0e1d77281b09c4a2487bc62对应Run 52511992617，993 tests OK；分支新鲜度Run 52511992483 SUCCESS。
+2. P1隔离mock测试：覆盖Sina node分页、前后总数、重复/缺页/非法代码、时间边界、跨板块成员、相对板块响应、最新板块快照选择和replay禁止实时请求；current-main精确HEAD 1d2a4e46104962fc05356407491af83d535a81f6对应Run 52512262760，993 tests OK；分支新鲜度Run 52512262850 SUCCESS。
 3. P2：持续留存成员快照并记录first_seen/last_seen/valid_from/valid_to；没有历史快照前不做历史成员回填。
 4. P3：取得足够多交易日的板块事实后，再实现3/5/10/20交易日事件顺序和同股多窗口响应。
 5. P4：复用U10/U11/U12/U29公开公司关系证据，避免把概念成员关系误写成主营/订单关系。
@@ -72,4 +72,4 @@
 7. P6：独立mode=test试运行，验证独立状态目录、来源质量、运行连续性和回执完整。
 8. P7：Owner另行批准是否接入生产运行组；生产调度、阈值、通知和交易均不在本次授权内。
 
-状态：PR #317 Draft/Open，head 02381968389f7084b0e1d77281b09c4a2487bc62，base 6f741bb22e4e7b4d17cf7226c2e03e996b0ecdbc；CI 993 tests OK，manifest 29 registered units / 0 errors / 1 existing warning（SCHEDULE_MAP_CRON_NOT_IN_WORKFLOW: 7 * * * 1-5）。U30代码与研究原型仍未注册、未调度、未生产运行；真实Sina成员接口、历史成员PIT和策略增量价值均未验证。
+状态：PR #317 Draft/Open，head 1d2a4e46104962fc05356407491af83d535a81f6，base 6f741bb22e4e7b4d17cf7226c2e03e996b0ecdbc；CI 993 tests OK，manifest 29 registered units / 0 errors / 1 existing warning（SCHEDULE_MAP_CRON_NOT_IN_WORKFLOW: 7 * * * 1-5）。U30代码与研究原型仍未注册、未调度、未生产运行；真实Sina成员接口、历史成员PIT和策略增量价值均未验证。
