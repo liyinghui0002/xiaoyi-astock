@@ -587,7 +587,7 @@ class U30CrossBoardTests(unittest.TestCase):
         self.assertEqual(result["windows"]["3"]["status"], "unknown")
         self.assertEqual(result["windows"]["3"]["reason"], "stock_missing_benchmark_observed_date")
         self.assertIsNone(result["windows"]["3"]["excess_return_pp"])
-        self.assertEqual(result["source_time_quality"], "unknown_or_unverified")
+        self.assertEqual(result["source_time_quality"], "conservative_eod_proxy_not_verified_publication_time")
 
     def test_current_member_kline_matrix_rejects_duplicate_dates(self):
         fact = self._reconstructed_kline_fact([100, 101, 102, 103])
@@ -656,6 +656,7 @@ class U30CrossBoardTests(unittest.TestCase):
             "source_available_at_not_matching_conservative_eod_proxy",
         )
         self.assertFalse(result["pit_eligible"])
+        self.assertEqual(result["source_time_quality"], "unknown_or_unverified")
 
     def test_current_member_kline_matrix_requires_membership_snapshot_on_as_of_date(self):
         benchmark = self._reconstructed_kline_fact([100, 101, 102, 103])
