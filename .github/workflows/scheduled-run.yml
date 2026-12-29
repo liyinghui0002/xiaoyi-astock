@@ -86,7 +86,7 @@ jobs:
           if [ -n "${IN_TARGET_DAY:-}" ]; then TARGET="--target-day $IN_TARGET_DAY"; fi
           python3 ci/run_group.py --schedule "$EVENT_SCHEDULE" --group "$IN_GROUP" --mode "$MODE" $FORCE $TARGET
 
-      - name: 处理U27通知outbox（双重opt-in，市场窗口内才发送）
+      - name: 处理U27通知outbox（双重opt-in；普通消息市场窗口/报告类型窗口）
         if: success() && (github.event_name != 'workflow_dispatch' || inputs.mode != 'test')
         env:
           U27_NOTIFICATIONS_ENABLED: ${{ vars.U27_NOTIFICATIONS_ENABLED }}
