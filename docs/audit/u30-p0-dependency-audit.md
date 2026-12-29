@@ -313,3 +313,6 @@
 - 根因是r14分支从main `9a1a10cd4c57b0f21aae83e5f9cbab562770b7e9`创建后，另一条Owner进度同步提交`d548f5c`先进入main（仅PROGRESS.md），发生在PR #349 Freshness事件核验前。不是U30文件冲突或测试失败；不能把Freshness失败隐藏或继续引用旧比较结果。
 - r15直接从最新main `d548f5cf8bd9b5e6c4ae2bcae594d25b4733e90c`起步，选择性复用r14的九个U30文件Blob（未重写算法/测试），当前compare 9 ahead / 0 behind，文件范围仍精确九个U30路径。main的PROGRESS变更完整保留。
 - r15必须在PR创建后再回读实时main/base/head；全量单测、preflight/manifest和Freshness均须绑定最终HEAD。r14的1451 tests仅是旧head历史证据，不转移到r15。r14 PR #349待r15最终验证通过后关闭为superseded，不合并；r14分支保留审计引用。
+
+
+- **PR #350回执补记**：PR #350已创建并Ready/Open，分支`feat/u30-cross-board-p0-fresh-main-r15-20261230`，base main `d548f5cf8bd9b5e6c4ae2bcae594d25b4733e90c`；创建时head `74427d0758d21661196b8d9e7b6a153ab5c1e934`，11 ahead / 0 behind、9个U30路径。PR创建后仍须以实时Actions回读最终Head/base，不沿用创建时比较。
