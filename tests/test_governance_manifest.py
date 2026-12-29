@@ -51,6 +51,7 @@ class GovernanceManifestTests(unittest.TestCase):
     def test_legacy_combined_close_cron_is_warning_not_error(self):
         args = self.valid_inputs()
         legacy = "35 1,2,3,5,6 * * 1-5"
+        args["groups"]["intraday"] = ["u01_leader"]
         args["schedule_map"][legacy] = "intraday"
         issues = audit_consistency(**args)
         legacy_issue = next(
