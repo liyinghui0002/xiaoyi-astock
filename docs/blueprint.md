@@ -2792,3 +2792,64 @@ runtime-data；未新增 coverage 键（故无需双白名单登记）、**未�
 同口径个股行业归属"专项段属 **Owner 决策项**；59-B 仍以
 `decision_ready=True` 且 caveats 为空为前提，段 60/61/62 不重编号，
 #305 转正前不占用 §46。
+
+### 45.12 THS 归一化 + taxonomy 映射 + 同口径个股行业归属（FUND_ATTITUDE_SECTOR_TAXONOMY_MAPPING_001，第六十四段·段 59-G）
+
+续节登记，不新增章号（§46 仍留给 #305 转正时重编）。
+
+**Owner 决策**：用户以「可以」批准段 59-F 提出的新增决策项——"THS 归一化 +
+taxonomy 映射 + 同口径个股行业归属"专项段。按"成对更换两处依赖或做显式映射
+验证"落地：不臆造板块名对照表，不启用备用源，不改评分与口径分层。
+
+**契约（段 59-G）**：
+
+1. 新增 `core/sector_flow_taxonomy.py` 单一语义层（纯函数、无网络/时钟/状态、
+   不写盘）：复用 `core/sector_flow_providers.capability` 与
+   `core.fund_attitude.build_sector_net_map` 为唯一语义源，不重复能力表或状态机。
+2. `normalize_sector_label` **只做文本归一**（全角空格→空格、折叠空白、trim），
+   绝不做语义/同义词改写；`validate_mapping` 接受显式提供的 dict / 键值对序列，
+   去重、查一对多冲突、丢弃坏项并返回可审计条目——**不内置任何板块名对照表**。
+3. `verify_taxonomy_mapping` 用两侧真实板块名验证：输出 coverage、
+   `mapped_boards` / `unmapped_ths_boards` / `unknown_lookup_targets`，
+   bounded `MAPPING_VERDICTS`（`mapping_verified` / `partial_mapping` /
+   `no_mapping` / `unverifiable`）；仅全覆盖、无冲突、无未知目标且两侧非空时
+   `mapping_verified=True`。
+4. `resolve_paired_sector_context` 把 U19 两处依赖的 taxonomy 绑定为**成对门禁**：
+   bounded `PAIRING_STATUSES`（`native_aligned` / `mapping_verified_pairing` /
+   `taxonomy_mismatch` / `unknown`）；仅换快照源一律 `taxonomy_mismatch` +
+   `blocked=True`，明写禁止回落到另一套个股行业名造成静默全 miss。即使映射验证
+   通过也恒 `backup_provider_enabled=False`（接线属单独 Owner 决策）。
+5. `project_mapped_net_map` 用真实 `build_sector_net_map` 建原生映射后，仅经显式
+   映射投影到 U19 查找 taxonomy 键；未映射板块只报告不猜测，两个板块投到同一键
+   不合并。每行保留 `vendor` / `flow_definition` / `pit_eligible=False` /
+   `quality=partial`，`equivalence_to_eastmoney` 恒 False（§16.4 / §1256）。
+6. **U19 生产语义接入**：`units/u19_double_check.py` 以同一 `sector_pairing` 守卫
+   `eastmoney_sector_fund_flow_snapshot` 与 `eastmoney_stock_industry_board` 两处
+   调用；默认 eastmoney/eastmoney 为 `native_aligned`，既有生产路径逐字不变；
+   阻断时仅用既有 bounded `unknown` 类别标注，不新增 coverage 键、不扩类别集合、
+   不改评分。
+7. `ci/sector_flow_taxonomy_validation.py` 只读入口：`--mapping-file` 只接受显式
+   映射，`--assume-mapping` 仅提供 SIMULATION_ONLY 合成情景；`contract_demo` 直接
+   调用真实 `classify_sector_flow_alignment`，实证归一后 THS taxonomy 仍全 miss
+   （`sector_flow_unknown`）、显式映射后才命中（`sector_flow_resonant`）；
+   bounded `assessment.status`（`mapping_not_defined` / `mapping_unverified` /
+   `paired_binding_blocked` / `verified_not_enabled` / `unknown`）；零网络、无
+   `--probe`、默认 stdout 不写盘、显式 `--output` 才写；决策卡恒
+   `owner_decision_required=True` / `promotion_approved=False` /
+   `backup_provider_enabled=False` / `score_formula_unchanged=True` /
+   `flow_definition_layer_unchanged=True` / `non_gate=True`。
+8. `tests/test_sector_flow_taxonomy_mapping.py` 26 tests；workflow paths 162。
+
+**验证与层级**：全量 **1095 tests OK**（1069 + 26）；preflight pass、依赖审计零
+漂移、manifest 0 errors / 1 warning、YAML 162 paths。工具实测（零网络）：
+`mapping_not_defined` / `no_mapping` / coverage 0.0；当前配对 `native_aligned`
+（blocked False）、仅换 THS 快照 `taxonomy_mismatch`（blocked True）；演练映射前
+`sector_flow_unknown`、映射后 `sector_flow_resonant`（仅 `--assume-mapping` 情景，
+`verified_not_enabled`、`backup_provider_enabled=False`）。层级：沙箱测试 /
+静态映射验证 / 内存契约演练（SIMULATION_ONLY）/ 精确 HEAD CI / 自然 schedule /
+生产验收互不冒充；本工具**不产生**自然回执、不接通备用源。
+
+**边界与后续**：本仓无可验证的两侧真实板块名证据，故默认 `mapping_verified=False`；
+启用 THS 快照、接入同 taxonomy 个股行业归属适配器、以及 59-B（含分值表设计）
+均仍须单独 Owner 决策。59-B 仍以 `decision_ready=True` 且 caveats 为空为前提；
+E-54 不 dispatch/rerun/cancel 不变，段 60/61/62 不重编号，#305 转正前不占用 §46。
