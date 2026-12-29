@@ -53,3 +53,8 @@
 ## 2026-12-29｜PR #39/#57旧分支隔离状态
 - `docs/branch-quarantine-manifest.json`：PR #39/#57精确SHA及完整迁移证据已登记为eligible；需只读审计确认保护状态、无依赖后再apply。
 - 原分支ref的删除只能经 `ci/branch_quarantine.py --apply --confirm-ref-deletions` 的受限写入口；隔离后archive/quarantine保留50天。关闭PR不等于删除分支。
+
+## 2026-12-29｜PR #39/#57分支隔离最终状态
+- `docs/branch-quarantine-manifest.json`：PR #39/#57均为`quarantined`，精确SHA归档回读通过，原分支ref已删除，50天保留期从2026-12-29T10:26:42Z开始。
+- Apply Run `52500804546`成功；不代表其他manifest条目已处理。
+- 一次性apply workflow只用于本次明确授权的两条分支，执行完成后应移除写权限入口。
