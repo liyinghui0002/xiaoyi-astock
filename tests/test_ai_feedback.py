@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from core.ai_feedback import FeedbackConflictError, append_feedback, read_feedback
+from core.ai_feedback import FeedbackConflictError, _content_digest, append_feedback, read_feedback
 from units.u26_learning import U26Learning
 
 
@@ -120,6 +120,17 @@ class AIFeedbackTests(unittest.TestCase):
                 read_feedback(path)
             with self.assertRaisesRegex(ValueError, "content hash mismatch"):
                 append_feedback(path, sample())
+
+    def test_rehashed_unknown_schema_fields_are_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "pool.jsonl"
+            append_feedback(path, sample())
+            row = json.loads(path.read_text(encoding="utf-8").splitlines()[0])
+            row["raw_opinion"] = "free text"
+            row["content_sha256"] = _content_digest(row)
+            path.write_text(json.dumps(row) + "\\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "feedback schema mismatch"):
+                read_feedback(path)
 
     def test_u26_test_and_normal_ledgers_are_separate(self):
         with tempfile.TemporaryDirectory() as tmp:
