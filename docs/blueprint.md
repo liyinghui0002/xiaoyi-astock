@@ -2511,3 +2511,61 @@ U19 的 `sources.tencent_minute` 是无条件实时调用，回放（replay）�
 `minute_live_requests` 上线后的自然 schedule 回执；段 60 概念板块仍以
 G2 快照可用性为先决条件（段 57 `--probe` 已证 `provider_transport` /
 HTTP 502）；段 61、62 与 #305 章号重编依次单独同步。
+
+### 45.7 §42.5 呼应升格就绪度只读观测（FUND_ATTITUDE_PROMOTION_READINESS_001，第五十九段·段 59-A）
+
+续节登记，不新增章号（§46 仍留给 #305 转正时重编）。
+
+**为什么**：§42.5 与核查报告分段表把"板块呼应从只标注升格为 U19 复核加减分"
+明文绑定在"先看上线后真实运行效果"上。段 58 合入后首要检查点复核：
+`runtime-data` 仍 `638283b`（09:48:20Z），三个上线标记字段回执 0 条；
+`xiaoyi-scheduled-run` 最后一次 schedule 仍为 09:48:06Z，其后近 2 小时
+无任何 schedule 事件（`xiaoyi-market-calendar-watch` 最后 10:18:59Z），
+符合 E-54 / `SCHEDULE_EVENT_NOT_OBSERVED` 已登记的"GitHub schedule 事件
+延迟/丢失"风险。此时若凭"没有新回执"判断代码故障，或用 dispatch/rerun
+绕过调度限制，都会破坏自然 schedule 证据链；若凭主观印象直接升格加减分，
+则重演 §44"代码在、证据不在"的空跑。故把**先决条件本身**做成可机器判定、
+可复现的只读观测，而不是再插入一段顺延。
+
+**Owner 决策**（用户「继续」，19:44 +08）：① 批准 #318 Draft→Ready→merge
+（精确 HEAD `882c2462` 双 check SUCCESS + clean，main → `e727345`）；
+② 段 59 拆为 **59-A（本段，只读就绪度）/ 59-B（呼应升格加减分，规则 ID
+`FUND_ATTITUDE_006` 不变）**，59-B 与段 60/61/62 不整体顺延、不重编号；
+③ 不部署、不新启用触发器、不 dispatch/rerun/cancel、不引入备用板块源。
+
+**实现契约**：
+
+1. 新增 `ci/fund_attitude_promotion_readiness.py`：复用
+   `unit_health_dashboard.load_receipts` 与 `fund_attitude_coverage_audit` 的
+   `summarize_u19` / `summarize_u13` / `gap_status`，不复制覆盖口径。
+2. **上线标记法**：`fund_flow_priority_targets`（005/#314）、
+   `sector_flow_failure_category`（诊断/#316）、`minute_live_requests`
+   （PIT/#318）三个仅在对应段合入后才可能出现的 coverage 标量键作为版本
+   标记；只有最新 U19/U13 回执同时具备，才判为"上线后自然 schedule 产物"。
+   三键均已在 `governance_summary.SAFE_COVERAGE_FIELDS` 与
+   `snapshot._safe_ci_coverage` **双白名单**登记，由静态守卫 + 两 sanitizer
+   行为测试保证公开回执可观测；不依赖外部时钟、合入时间戳或 GitHub API，
+   历史回执不回溯、不被改写。
+3. 有序先决条件与 bounded 状态：上线后回执 → 五态脱离全 insufficient →
+   快照可用（`sector_flow_available=true`）+ 失败分类 `none` + 呼应标注 > 0 →
+   **`eligible_for_owner_review`**。状态集
+   `no_data / blocked_pre_merge_receipts / blocked_all_insufficient /
+   blocked_no_sector_evidence / eligible_for_owner_review / unknown`，
+   `owner_decision_required` 恒 True、`promotion_approved` 恒 False、
+   `non_gate` 恒 True；**只读观测，不是生产门禁、不是批准**。
+4. 建议显式执行 E-54 治理：等待自然 schedule，不 dispatch / 不 rerun /
+   不 cancel，不用人工触发掩盖调度事件延迟或丢失。
+5. 默认 stdout 不写盘，仅显式 `--output` 写本地报告；`--format json|markdown`。
+   不改任何单元代码、评分/阈值/推荐逻辑、调度/workflow/cron/Secret/Runner 权限。
+
+**验证与层级**：`tests/test_fund_attitude_promotion_readiness.py` 19 tests OK；
+**真实 runtime-data 历史回执静态实证**：`receipts_scanned=11`、
+`readiness.status=blocked_pre_merge_receipts`、三标记全缺、
+`attitude_gap_status=all_insufficient`、`insufficient_ratio=1.0`、
+`sector_flow_available=false`、`sector_alignment_annotated=0`。
+`test-pre-layout.yml` paths 精确登记 2 个新文件。沙箱测试 / 静态只读回执
+观测 / 精确 HEAD CI / 自然 schedule / 真实行情质量 / 生产验收分层不互相冒充；
+本工具**不产生**自然回执，也不构成 59-B 的批准。
+
+**后续**：仅当该工具对上线后自然回执给出 `eligible_for_owner_review`，
+59-B（呼应升格加减分）才提交 Owner 决策；段 61 概念板块另需 G2 快照源恢复。

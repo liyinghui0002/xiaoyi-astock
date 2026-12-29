@@ -166,6 +166,8 @@ on:
       - "units/u19_double_check.py"
       - "tests/test_fund_attitude.py"
       - "tests/test_u19_replay_pit.py"
+      - "ci/fund_attitude_promotion_readiness.py"
+      - "tests/test_fund_attitude_promotion_readiness.py"
 
 permissions:
   contents: read
