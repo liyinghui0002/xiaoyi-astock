@@ -431,11 +431,13 @@ def analyze_u30_inputs(
         status = "partial"  # current membership is not historical PIT membership
     board_watch = [{
         "symbol": f"BOARD:{row['board_code']}",
+        "entity_type": "board",
         "name": row["board_name"],
         "box": "watch",
         "reason": (
-            f"板块观察：{row.get('state')}；最新涨跌幅="
-            f"{row.get('latest_change_pct') if row.get('latest_change_pct') is not None else 'UNKNOWN'}%"
+            f"板块观察：{row.get('state')}；涨跌幅变化="
+            f"{row.get('change_delta_pct') if row.get('change_delta_pct') is not None else 'UNKNOWN'}个百分点；"
+            f"最新涨跌幅={row.get('latest_change_pct') if row.get('latest_change_pct') is not None else 'UNKNOWN'}%"
         ),
         "evidence": row,
         "fact_ref": row.get("fact_refs", [])[-1] if row.get("fact_refs") else None,
@@ -450,6 +452,7 @@ def analyze_u30_inputs(
     } for row in board_event_watch[:30]]
     cross_watch = [{
         "symbol": row["symbol"],
+        "entity_type": "stock",
         "name": row.get("name") or row["symbol"],
         "box": "watch",
         "reason": f"当前完整成分股快照显示关联板块数={len(row['boards'])}；不是历史轮动或龙头确认",
