@@ -29,6 +29,8 @@ class SinaSectorMembershipTests(unittest.TestCase):
         self.assertFalse(result["pit_eligible"])
         self.assertIsNone(result["source_available_at"])
         self.assertEqual(result["source_timestamp"], "missing")
+        self.assertFalse(result["snapshot_atomic"])
+        self.assertEqual(result["consistency_status"], "count_reconciled_non_atomic")
         page.assert_called_once_with(page=1, num=100, node="new_blhy", sort="symbol", asc=1)
         self.assertEqual(count.call_count, 2)
 
