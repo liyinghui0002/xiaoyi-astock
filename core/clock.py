@@ -91,3 +91,45 @@ def is_market_notification_window(now: datetime | None = None, exchange: str = "
         return False
     session_id = (ctx.get("market", {}).get("session") or {}).get("id")
     return session_id in {"pre_auction", "morning", "afternoon", "close_auction"}
+
+
+# U27 report messages are a narrow, typed exception to the ordinary market-session
+# notification window. Bounds are Beijing local time and apply only on confirmed
+# SSE trading days; ordinary intraday events keep is_market_notification_window().
+REPORT_NOTIFICATION_WINDOWS = {
+    "morning_report": ("08:30", "08:55"),
+    "close_watch_report": ("14:30", "14:59"),
+    "closing_report": ("15:05", "15:30"),
+}
+
+
+def report_notification_window_state(
+    report_type: str, now: datetime | None = None, exchange: str = "SSE"
+) -> str:
+    """Return before/open/expired/closed/unknown for one explicitly typed U27 report."""
+    bounds = REPORT_NOTIFICATION_WINDOWS.get(report_type)
+    if bounds is None:
+        return "unknown"
+    ctx = market_context(now, exchange)
+    trading_day = ctx.get("trade_day_status")
+    if trading_day is None:
+        return "unknown"
+    if trading_day is not True:
+        return "closed"
+    try:
+        local_time = _as_sh(now).strftime("%H:%M")
+    except Exception:
+        return "unknown"
+    start, end = bounds
+    if local_time < start:
+        return "before"
+    if local_time <= end:
+        return "open"
+    return "expired"
+
+
+def is_market_report_notification_window(
+    report_type: str, now: datetime | None = None, exchange: str = "SSE"
+) -> bool:
+    """Typed report-only delivery window; never widens ordinary event notifications."""
+    return report_notification_window_state(report_type, now, exchange) == "open"
