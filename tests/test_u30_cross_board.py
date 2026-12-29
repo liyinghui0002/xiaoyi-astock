@@ -176,6 +176,9 @@ class U30CrossBoardTests(unittest.TestCase):
 
     def test_board_only_result_is_partial_and_not_a_stock_recommendation(self):
         facts = [
+            board_fact("industry", "2026-12-28", "2026-12-28T15:00:00+08:00", [
+                {"board_code": "BK001", "name": "行业甲", "chg_pct": 1.0, "amount": 90, "count": 20},
+            ]),
             board_fact("industry", "2026-12-29", "2026-12-29T15:00:00+08:00", [
                 {"board_code": "BK001", "name": "行业甲", "chg_pct": 2.5, "amount": 100, "count": 20},
             ]),
@@ -210,7 +213,7 @@ class U30CrossBoardTests(unittest.TestCase):
         ]}
         result = analyze_u30_inputs(facts, members, market, None)
         self.assertEqual(result["status"], "partial")
-        self.assertEqual(len(result["boxes"]["watch"]), 2)
+        self.assertEqual(len(result["boxes"]["watch"]), 1)
         self.assertIn("sh600000", [item["symbol"] for item in result["boxes"]["watch"]])
         self.assertFalse(result["coverage"]["point_in_time_membership_verified"])
 
