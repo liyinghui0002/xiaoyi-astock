@@ -354,3 +354,6 @@
 - Freshness Run `52640782394` / Job `162901754772` SUCCESS：base/main `d548f5cf8bd9b5e6c4ae2bcae594d25b4733e90c`、head `aea07063749d53794c9a7139c5a1e187e3506976`、24 ahead / 0 behind、event_base_stale=false、reasons=[]。
 - 单测checkout merge-ref `3ef1993e7093148af86eb816f0e2217aeb0b53c4`，expected_pr_head_sha为`aea07063749d53794c9a7139c5a1e187e3506976`。测试workflow staged 6份历史fixture，但日志明确`shared_pool_written=false`、`production_state_written=false`；不是生产运行。
 - 本节提交会改变r15 HEAD；上述回执只绑定`aea07063`，新HEAD仍需重跑全量测试、preflight/manifest与Freshness。
+
+
+- 补强回归：`test_current_shared_pool_filter_strips_numeric_u13_horizons_and_reader_stays_unknown`不再手工构造空容器，而是直接调用当前main的`core.pool.safe_public_payload`处理U13真实形状fixture；断言`flow_windows`容器仍在、数字3/5/10/20子键被剥除，U30读端返回`horizons_not_publicly_visible`。
