@@ -540,7 +540,7 @@ def process_outbox(root: str | Path, env: dict[str, str] | None = None,
                    smtp_factory: Callable[..., Any] | None = None,
                    opener: Callable[..., Any] | None = None,
                    window_check: Callable[[], bool] | None = None) -> dict[str, int]:
-    """Worker only: default-off, owner-approved, market-window-only, receipt-aware fallback."""
+    """Worker only: default-off, owner-approved, typed-window, receipt-aware fallback."""
     env = os.environ if env is None else env
     directory = Path(root) / OUTBOX_RELATIVE
     counts = {"processed": 0, "accepted": 0, "failed": 0, "unknown": 0,
@@ -592,12 +592,22 @@ def process_outbox(root: str | Path, env: dict[str, str] | None = None,
             if message_type in REPORT_MESSAGE_TYPES:
                 report_state = report_notification_window_state(message_type)
                 if report_state in {"expired", "closed"}:
+                    attempts = message.setdefault("attempts", [])
+                    if attempts and attempts[-1].get("status") == "sending":
+                        attempts[-1].update({
+                            "status": "unknown", "receipt_at": _now(),
+                            "error_type": "worker_interrupted",
+                        })
+                    has_unknown_attempt = any(a.get("status") == "unknown" for a in attempts)
                     message["status"] = "complete"
-                    message["final_status"] = "expired_window"
+                    message["final_status"] = "unknown" if has_unknown_attempt else "expired_window"
                     message["completed_at"] = _now()
-                    message["last_error_type"] = f"report_window_{report_state}"
+                    message["last_error_type"] = (
+                        "report_window_closed_after_unknown_attempt"
+                        if has_unknown_attempt else f"report_window_{report_state}"
+                    )
                     _atomic_json(path, message)
-                    counts["expired_window"] += 1
+                    counts["unknown" if has_unknown_attempt else "expired_window"] += 1
                     counts["processed"] += 1
                     continue
                 message_window_check = window_check or (
