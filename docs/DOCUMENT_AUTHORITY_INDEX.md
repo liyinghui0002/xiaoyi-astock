@@ -40,19 +40,19 @@
 
 ## 本轮审计边界
 
-首批登记十一条已逐项核实的分支：PR #32、#226、#227、#229、#231、#232、#233、#234、#235、#237、#238。PR #238于2026-12-28合并，分支head b01487e72211e055871d0945772f4fe471c642c9包含于main merge commit 9633386a98e8c5121b78603ca9156b46e121cd95，protected=false且无开放PR head/base依赖；已补入manifest，等待下一次自动审计回执。PR #237于2026-12-28合并，分支head d21803e33d4638c9d2df990db19879a9eb0b0046包含于main merge commit f8db788e62c2ee847ca680554801911a5deb6408，protected=false且无开放PR head/base依赖；已补入manifest，等待下一次自动审计回执。PR #235于2026-12-28合并，分支head c4655ca50c74ff0622f834b1e822b64db45969c3包含于main merge commit 99167eb96140a00debf073be47c0bdcbddfbc9f0，protected=false且无开放PR head/base依赖；已补入manifest，尚未隔离。PR #227于2026-12-28合并，分支head a44d7e5d3b7bfaa25f3a24177eb3c4f63f2a7bd0包含于main merge commit 37b1e37e3ce923c9e43a1cdb21beef26f8497c3f，protected=false且无开放PR head/base依赖；已补入manifest，尚未隔离。其余开放/历史分支未因陈旧而自动加入名单。PR #24/#25、#39/#54/#57、#29、#38、#111、#145/#146等仍有未完全替代的独有实现或研究内容，当前保留。
+首批登记十一条已逐项核实的分支：PR #32、#226、#227、#229、#231、#232、#233、#234、#235、#237、#238。PR #238于2026-12-28合并，分支head b01487e72211e055871d0945772f4fe471c642c9包含于main merge commit 9633386a98e8c5121b78603ca9156b46e121cd95，protected=false且无开放PR head/base依赖；已补入manifest，等待下一次自动审计回执。PR #237于2026-12-28合并，分支head d21803e33d4638c9d2df990db19879a9eb0b0046包含于main merge commit f8db788e62c2ee847ca680554801911a5deb6408，protected=false且无开放PR head/base依赖；已补入manifest，等待下一次自动审计回执。PR #235于2026-12-28合并，分支head c4655ca50c74ff0622f834b1e822b64db45969c3包含于main merge commit 99167eb96140a00debf073be47c0bdcbddfbc9f0，protected=false且无开放PR head/base依赖；已补入manifest，尚未隔离。PR #227于2026-12-28合并，分支head a44d7e5d3b7bfaa25f3a24177eb3c4f63f2a7bd0包含于main merge commit 37b1e37e3ce923c9e43a1cdb21beef26f8497c3f，protected=false且无开放PR head/base依赖；已补入manifest，尚未隔离。其余开放/历史分支未因陈旧而自动加入名单。PR #24/#25、#54、#29、#38、#111、#145/#146等仍有未完全替代的独有实现或研究内容，当前保留；PR #39/#57已由PR #306选择性融合并关闭，原分支ref已隔离删除，原SHA保存在50天归档中。
 
-## 2026-12-29｜PR #39/#57选择性融合候选（候选分支PR #306）
+## 2026-12-29｜PR #39/#57选择性融合结果（已合并main）
 - `docs/blueprint.md` §43：公司全景研究与跨单元生命周期协同的当前业务蓝图。
 - `docs/unit_blueprints/U10-U11-U12-company-intelligence.md`：U10/U11/U12职责与证据契约。
 - `docs/unit_blueprints/U13-U08-U09-fund-price-chip-research.md`：资金、价格/筹码、Position-T/Candidate-T边界。
 - `docs/unit_blueprints/multiunit-company-case-and-lifecycle.md`：同标的独立调查、生命周期、反向漏斗和点时回测。
 - `docs/unit_blueprints/U26-multi-ai-feedback-learning.md`：严格结构化AI回执与逐单元对照；原始自由文本不得进入公开runtime-data。
-- 状态：PR #306已合并至main（merge 40f84ac39cdc9a8f73d173bf470a19fbdedcc204）；以上文档已成为当前main权威内容。
+- 状态：PR #306已合并至main（merge 40f84ac39cdc9a8f73d173bf470a19fbdedcc204）；以上文档和U26安全结构化账本已成为当前main权威内容。
 
 ## 2026-12-29｜PR #39/#57旧分支隔离状态
-- `docs/branch-quarantine-manifest.json`：PR #39/#57精确SHA及完整迁移证据已登记为eligible；需只读审计确认保护状态、无依赖后再apply。
-- 原分支ref的删除只能经 `ci/branch_quarantine.py --apply --confirm-ref-deletions` 的受限写入口；隔离后archive/quarantine保留50天。关闭PR不等于删除分支。
+- `docs/branch-quarantine-manifest.json`：PR #39/#57均为`quarantined`；原分支ref已删除，原SHA已归档并回读，保留期从2026-12-29T10:26:42Z起算50天。
+- PR #39/#57原ref回读404，archive refs精确匹配源SHA；PR #57先关闭、PR #39后关闭。PR #38仍是独立PIT分支，不在本次隔离范围。
 
 ## 2026-12-29｜PR #39/#57分支隔离最终状态
 - `docs/branch-quarantine-manifest.json`：PR #39/#57均为`quarantined`，精确SHA归档回读通过，原分支ref已删除，50天保留期从2026-12-29T10:26:42Z开始。
