@@ -854,8 +854,6 @@ Candidate-T的非持仓观察记录也由Candidate-T自己维护。公开候选�
 
 通知方面：推送通道按可达额度排序——PushPlus 优先（实名 200 次/天），QQ 邮箱备用（普通约 50–100 封/天，另有 IP/频率限制），微信公众号最后兜底；主通道 accepted 即停止后续 fallback。外发通知只展示单元中文名，不暴露内部 unit_id。做T提醒保留自己的通知安排，与选股报告分别呈现。非交易时间不发送盘中行情通知；通知单元读取统一市场时间事实后独立决定，非交易时间保持静默。
 
-U27报告使用显式消息类型与独立发送窗口：盘前早报08:30–08:55、尾盘观察14:30–14:59、收盘复盘15:05–15:30（均为北京时间且要求明确交易日）。只有这三类报告可在各自窗口外于普通盘中时段发送；普通盘中事件仍受原交易时段门禁约束。报告生成与通知外发分离，双重opt-in、worker CLI确认和渠道凭据仍不可绕过。
-
 展示和通知是结果出口，不代替来源单元作出业务判断。
 
 ---
@@ -1313,12 +1311,11 @@ U26在已有推荐案例和后续表现追踪基础上，逐步扩展：
 - 任一日期trading_day为unknown、年度日历缺失，或工作日休市未由workday_closed/override解释时，保守回退30个自然日，不得提前剪枝。
 - test/replay、符号链接、越界路径和U08私有目录不进入runtime-data；历史回执不冒充当日完成。
 
-## 二十一、U27通知worker静默保护与报告类型窗口
-- U27报告生成与外发分离；outbox/worker仍default-off，必须同时满足双重opt-in、CLI `--confirm-external-delivery`、渠道凭据和发送前复核。
-- 普通盘中事件及每个provider入口继续使用`core.clock.is_market_notification_window()`；非交易日、盘前、午休、盘后、日历unknown/接口异常均静默。
-- `morning_report`（08:30–08:55）、`close_watch_report`（14:30–14:59）、`closing_report`（15:05–15:30）由调度分组显式赋型；仅类型匹配的报告可用对应窗口。
-- 报告入队必须同日、报告文件存在且当前处于对应窗口；worker和provider发送入口重复检查。报告过窗标记`expired_window`，不得跨日补发；普通消息不能伪装成报告类型。
-- schedule、Secret、仓库变量、收件范围、外部触发器须Owner单独批准；不得把候选分支或default-off配置描述为真实外发已启用。
+## 二十一、通知worker未来接入的静默保护要求
+- 当前main的U27仅生成简报、不主动外发；任何未来worker仍须default-off。
+- 入队、worker、每个provider发送入口均使用统一`core.clock.is_market_notification_window()`；日历unknown/接口异常按静默处理。
+- worker运行中窗口关闭时，消息退回queued，不记录失败attempt、不触发fallback；报告生成不受影响。
+- schedule、Secret、仓库变量、收件范围、外部触发器须Owner单独批准；不得把候选分支或default-off配置描述为已上线。
 
 
 ## 二十二、G1/G2只读治理观测与公开回执边界
@@ -2933,3 +2930,15 @@ E-54 不 dispatch/rerun/cancel 不变，段 60/61/62 不重编号，#305 转正�
 **验证与层级**：全量 **1184 tests OK**（1160 + 24）；preflight pass、依赖审计 31 units / drift=[]、manifest 0 errors / 1 warning、YAML 168 paths。真实 26 份回执 / 116 条单元回执静态只读实测（边界 `2026-12-29T11:11:44Z`、7 个已核实 run 事实 manifest，仅展示）：`verdict=post_merge_unit_group_receipt_absent`；U13 `post_merge_markers_observed`（16 条 / 合入后 3 条 / 所属组 1 条 / 标记 1 条），U19 `post_merge_unit_group_receipt_absent`（4 条 / 合入后 0 条 / 所属组 0 条）；`next_expected_groups={'u19_double_check': ['intraday']}`、`requires_trading_day=True`；`chain_status=consistent_blocked`、`decision_ready=False`、`may_submit_59b=False`、`evidence_caveats=['marker_absence_degraded_or_skipped']`、上界 0 均保持。层级：沙箱测试 / 真实自然 schedule 回执只读观测 / 精确 HEAD CI / 生产验收互不冒充；本工具不产生回执、不接通备用源、不定义分值表。
 
 **边界与后续**：未改任何单元代码、评分/阈值/推荐逻辑、59-A/59-C/59-D/59-E/59-I 已上线输出契约、coverage 键集合与双白名单、调度组与 UNIT_DEPENDENCIES、cron/Secret/Runner、通知、交易、U08 私有数据或 runtime-data；真实回执仅在临时目录只读分析，默认 stdout 不写盘（仅显式 `--output` 写本地报告）；未部署、未启用新触发器、未 dispatch/rerun/cancel、未合并 #305。**下一次自然回执预期**：U19 的 `intraday` 组在下一交易日走完整路径后，才可能使三标记齐备与 caveats 清空；59-B 分值表设计以 `decision_ready=True` 且 caveats 为空为证据前提（证据纪律，非二次授权）。段 60/61/62 不重编号，#305 转正前不占用 §46。
+
+### 45.16 多 AI 参与选股系统每日反馈云仓共享池（MULTI_AI_DAILY_FEEDBACK_001，第六十九段）
+
+续节登记，不新增章号（§46 仍留给 #305 转正时重编）；本章不新建中央调度器、平行共享池或外部 AI 认证入口。
+
+**问题**：用户要求「加入多 AI 参与选股系统，按规矩每天反馈信息给云仓共享池」。按 `HISTORICAL_CAPABILITY_FALSE_NEGATIVE_001` 与 V2 防重复开发对账：多 AI 参与链路**已存在**——U26、`core/multi_ai_pool.py`（`MULTI_AI_POOL_CONTRACT_001`）、`ci/multi_ai_xiaoyi1_emit.py`、`ci/multi_ai_pool_export.py`、`ci/multi_ai_compare_audit.py`、B 类溯源字段 schema（PR #328）、`AGENTS.md` 的 `MULTI_AI_PARTICIPANT_BOOTSTRAP_001` / `MULTI_AI_STRUCTURED_LEDGER_001`，云仓 `shared_pool/README.md`（`MULTI_AI_SHARED_POOL_CLOUD_001`）已登记两名成员与 154 条历史推荐。真实缺口是**「每天」这一节奏没有可复用、可回读、可幂等的反馈契约与生成入口**：现有写入流程第 2 步是只读导出，第 3 步「人工审核后追加」从未形成日频回执；`ci/multi_ai_pool_export.py` 明确"不联网、不自动写云仓"，五道安全门下真实身份认证入口仍未实现。因此本段不重造多 AI 系统，只补**每日反馈这一环**，并按 `RULE_TO_CALLSITE_CLOSURE_001` 接入真实调用入口。
+
+**契约（段 69）**：① 新增只读生成器 `ci/multi_ai_daily_feedback.py`，复用 `ci/multi_ai_pool_export.py` 的 `EXPORT_FIELDS` / `B_EXPORT_FIELDS` / `normalize_record` 与 `core/multi_ai_pool.py` 正则/BOXES 作**单一语义源**；输出 bounded `FEEDBACK_STATUSES`（`feedback_with_records` / `feedback_no_new_records` / `no_pool_data` / `date_unspecified` / `invalid_date`）、`COMPLIANCE_STATES`、`WRITEBACK_STATES`（恒 `owner_authorized_review_only`）与 `STATUS_NOTES`。② 幂等键沿用 `ai_id + unit_id + data_date + symbol + box`；`u08_position_t` 拒绝、reason ≤200 字、字段白名单 21 项、重复键与丢弃数显式记录；`--cloud-pool-path` / `--receipts-dir` 仅零网络只读事实透传，`--as-of` / `--source-main-sha` 仅已核实事实、缺省不猜；输出 `digest_sha256` 供云仓索引幂等核验。③ 反馈包固定五节：反馈状态 / 当日结构化推荐（无记录即明确"不臆造选股、不复制历史记录冒充当日推演"）/ 共享池现状（不宣称独立推演或盲测）/ 证据分层与运行事实 / 边界声明。④ **接线**：`AGENTS.md` 新规则段、`docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md` 自检段、`ci/xiaoyi_full_mode_preflight.py` 两个 REQUIRED_MARKERS 列表、`tests/test_multi_ai_daily_feedback.py` 38 tests（含常量/状态/合规/CLI/规则接线静态守卫）、`test-pre-layout.yml` 精确 paths 170、`docs/deployment.md` 第十四节接口入口唯一权威表。⑤ **云仓回写**：`shared_pool/README.md` 新增每日反馈小节（位置 `daily_feedback/<YYYY-MM-DD>.md` + `daily_feedback/index.jsonl` append-only、周期为每天、无记录也要反馈、Owner 授权审核、写后回读 SHA、状态分层、私仓无 Actions 额度仅资料权威回写），并完成 2026-12-30 首次反馈。
+
+**验证与层级**：全量 **1222 tests OK**（1184 + 38）；preflight pass（规则标记 83/83）、依赖审计 31 units / drift=[]、manifest 0 errors / 1 warning、YAML 170 paths。真实只读实测（零网络）：本地池未检出（`data/` 被 .gitignore 排除）→ `status=no_pool_data` / `compliance=no_records`；云仓 154 条（`xiaoyi1` 77 + `xiaoyi_duck` 77）、最新数据日期 2026-12-28、幂等键重复 0、U08 记录 0；runtime-data 26 份 `ci_*.json` / 116 条单元回执、最新 `started_at=2026-12-30 00:42:50`（文件级事实，不等于生产验收）；`digest_sha256=b97c3e0d…`。`auto_write_to_cloud=False`、`produces_receipts=False`、`triggers_schedule=False`、`non_gate=True`。层级：沙箱测试 / 静态只读观测 / 精确 HEAD CI / 真实自然 schedule 回执 / 授权审核回写 / 每日自动执行生效互不冒充。
+
+**边界与后续**：未改任何单元代码、评分/阈值/推荐逻辑、coverage 键集合与双白名单、调度组与 UNIT_DEPENDENCIES、cron/Secret/Runner、通知、交易、U08 私有数据或 runtime-data；未合并 #305、未启用新触发器、未 dispatch/rerun/cancel、未开放外部 AI 写入或身份认证、未宣称独立推演或模型身份已核验。**文档或工具存在、以及完成一次授权回写，都不等于「每天自动反馈」已生效**：私仓无运行额度，日频执行需平台级定时任务或每轮续接按契约触发（本轮仅登记规矩与首次回执，平台定时任务的创建须按其工具要求单独展示预览并确认）。资金态度线结论不变：`chain_status=consistent_blocked`、`decision_ready=False`、59-B 以 `decision_ready=True` 且 caveats 为空为证据前提。段 60/61/62 不重编号，#305 转正前不占用 §46。
