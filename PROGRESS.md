@@ -6,6 +6,7 @@
 - **边界**：未改任何单元代码、评分/阈值/加减分、调度/cron/Secret/Runner、通知、交易、U08、runtime-data、幂等键、历史 154 条记录；C 类字段仍不落池；未部署；PAT 仅本次 API/推送使用，未入仓库/日志。
 - **待办（不本段）**：①emit 脚本传 provenance 启用新字段回填；②成员表状态列（P0-3）；③揭盲/后续表现流程（P1-2）；④同快照盲测字段基础已就位，独立性验证待后续段。
 - **断点续传**：下轮「继续」先读本段与蓝图 §39.13；资金态度线 59-B 仍 blocked（chain_status=consistent_blocked，自然回执仍无，E-54 持续），不擅自升格。
+- **合并回执（补记）**：PR #328（分支 feat/multi-ai-b-fields-schema-20261229，Draft→Ready→merge，merged_by liyinghui0002）。首推 HEAD `228669a` 时 mergeable_state=dirty：main 前进到 `72c608c`（PR #327 段 59-G 也占了“第六十四段”）→ 按“不重编号已落地段”顺延为**第六十五段**，7 个自改文件段号统一改；merge origin/main 仅 PROGRESS.md 冲突（取 main 版后前置本段）。合并后 HEAD `1367b30`；CI：unit-tests Run `162508475848` SUCCESS + Compare Run `162508474492` SUCCESS；mergeable_state clean；merge 方式 merge，合并后 main HEAD `a711be309389`，merged_at 2026-12-29T13:04:26Z。合并后全量 **1112 tests OK**（1095+17）、preflight pass。
 
 
 ## 2026-12-29｜第六十四段 20:46–21:00：THS 归一化 + taxonomy 映射 + 同口径个股行业归属（FUND_ATTITUDE_SECTOR_TAXONOMY_MAPPING_001，段 59-G，蓝图§45.12）+ Owner 批准专项段（as_of 2026-12-29T12:46:00Z；source_main_sha: 7285f74e）
