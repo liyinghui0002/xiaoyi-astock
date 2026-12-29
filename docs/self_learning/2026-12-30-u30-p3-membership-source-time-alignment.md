@@ -92,3 +92,12 @@ provider_data_date为空字符串时才回退到显式data_date；来源质量�
 - 新纯函数校验payload.target_date与as_of、3/5/10/20完整度、provider_contract/CNY、连续性统计和每日方向序列。当前main净化后容器为空，返回horizons_not_publicly_visible；未来如果窗口出现但嵌套字段缺失则window_contract_incomplete；目标日期错配或不在U13 active前10也显式UNKNOWN。
 - 公开摘要未包含knowledge_mode及逐窗source_available_at/collected_at，故即使完整合成fixture通过，也强制pit_eligible=false；不能用published_at推断来源可用时间。U30没有做重新聚合fallback。
 - 新增7项U30回归测试；共享pool/U13修改仍由Issue #61责任方完成，U30不修改共享文件。最终HEAD全量CI、preflight/manifest和Freshness待重新验证。
+
+
+## U30复用U13窗口发布摘要的精确HEAD测试回执（2026-12-30）
+
+- PR #350/r15 head `aea07063749d53794c9a7139c5a1e187e3506976`，base `d548f5cf8bd9b5e6c4ae2bcae594d25b4733e90c`，24 ahead / 0 behind，9个U30路径。
+- Run `52640782381` / Job `162901754538` SUCCESS，1458 tests / OK；新增7项U13窗口消费测试通过。Preflight 21/21文件、101/101标记；manifest 29/0/2。
+- Freshness Run `52640782394` / Job `162901754772` SUCCESS，base/head精确匹配、behind=0、reasons=[]。
+- 测试merge-ref `3ef1993e7093148af86eb816f0e2217aeb0b53c4`，expected PR head为`aea07063749d53794c9a7139c5a1e187e3506976`；测试隔离回执shared_pool_written=false、production_state_written=false。
+- 本次审计写入将形成新HEAD，必须再次运行最终HEAD CI/Freshness，不能沿用本节旧SHA结果。
