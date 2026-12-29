@@ -37,8 +37,8 @@ DEFAULT_LOG_PATH = Path("~/bin/dispatch.log").expanduser()
 WORKFLOW_FILE = "scheduled-run.yml"
 LOG_LINE_RE = re.compile(
     r"^\[(?P<utc>[0-9T:.\-]+Z)\]\s+dispatch_http=(?P<code>\d{3})\s*$")
-# cron `20,50 8-16 * * 1-5` (Asia/Shanghai): two fires per hour, hours 08..16.
-EXPECTED_SLOTS_PER_WORKING_DAY = 18
+# cron `20,30,50 8-16 * * 1-5` (Asia/Shanghai): three fires per hour, hours 08..16.
+EXPECTED_SLOTS_PER_WORKING_DAY = 27
 SLOT_HOURS = range(8, 17)
 
 
