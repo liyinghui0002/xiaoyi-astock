@@ -79,6 +79,8 @@
 | E-163 | `scheduler_platform_delivery_loss` | `receipt_semantics`、`stale_input_unlabeled` | 12-26起schedule投递整仓断崖；外部兜底触发器已授权建立 + U27双重opt-in vars已开启。 | 外部兜底手动dispatch 204已验证；自然回执待观察；secrets仍为空。 |
 | E-164 | `assertion_contract_mismatch` | `schedule_entrypoint_drift`、`receipt_semantics` | scheduled-run.yml 仅在worker step传U27 vars，unit step未传；enqueue永远disabled。 | Run 52212202760 processed=0/outbox_status=disabled；修复后待合并重验。 |
 | E-165 | `payload_count_field_type_mismatch` | `assertion_contract_mismatch`、`receipt_semantics` | u23发布int计数confirmed进池，u22按or链len(int) TypeError；15:20 u22先于u23跑读旧输出success，15:50读新输出failed。 | 修复_counted_items序列防御+6回归测试；u23 int键语义统一为Owner决策项。 |
+| E-166 | `assertion_contract_mismatch` | `schedule_entrypoint_drift`、`scheduler_platform_delivery_loss`、`receipt_semantics` | 2026-12-29 U27早报未生成、14:35尾盘补跑无U27、15:10收盘简报未作为报告事件入队。 | 新增类型化窗口、幂等入队、过窗不发送和14:35映射测试；精确HEAD CI待验证。 |
+
 
 上述近期事件映射与历史回填均只表示指纹分类写入machine-readable map，不表示原始ERRORS.md已逐条重写，也不表示自动ledger/周报已经接通。历史回填的日期、观察数、复发数与测试状态均保留各自证据边界。
 
