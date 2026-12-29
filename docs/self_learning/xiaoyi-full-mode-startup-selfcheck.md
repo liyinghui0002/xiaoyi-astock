@@ -257,3 +257,11 @@
 - 逐条验证同快照严格对照、date_only_unverified不计胜负、追加账本完整性、幂等和冲突拒绝。
 - 外部AI自动运行、只读权限、真实认证、后续OutcomeLabel效果评估未接通时必须保留未实现状态。
 
+
+
+## ONE_TIME_BRANCH_QUARANTINE_001｜接手验证
+
+- PR #39/#57原分支ref已删除，精确SHA保存在archive/quarantine，manifest状态quarantined。
+- 一次性apply workflow已移除；当前branch-quarantine-retention workflow仍只读。
+- 不得复用本次旧授权去删除其他分支；未来每次删除都必须重新获得Owner明确授权并进行精确SHA/PR依赖/保护状态审计。
+
