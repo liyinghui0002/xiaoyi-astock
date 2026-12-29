@@ -119,3 +119,13 @@
 - 原PR #326基于9226eee，之后main推进2个提交而落后；其1108测试和freshness证据仍是当时有效，不替代最新main验收。为避免把过期基线作为当前验收，新建r4分支从main 72c608c起步，选择性移植U30八个文件，不合并资金态度代码、不改共享PROGRESS/blueprint/deployment/registry/workflow。
 - 新浪真实接口探测证据仍为Run 52525614553 / Job 162505847548：new_blhy总数19、抓取19、1页、数量前后核对一致；data_date=null、snapshot_atomic=false、pit_eligible=false。临时workflow已删除。
 - r4仍是研究PR，不注册、不调度、不生产运行；PR #326待r4验证后关闭为superseded，保留分支审计痕迹。
+
+## 十二、行业与概念目录扩展探测（2026-12-29）
+
+- 为验证不止一个板块节点，使用两个独立临时、只读、限量 runner 任务扩展测试；任务完成后均删除临时workflow，保留Actions运行记录，不保留任何自动运行入口。
+- 行业目录探测：Run 52526552192 / Job 162508994526，SUCCESS。行业目录49个板块可读；选择第二个小型行业节点 new_mtc，目录报告6只，成员接口抓取6只、1页、coverage complete、count_reconciled_non_atomic。
+- 概念目录探测：Run 52526669080 / Job 162509381457，SUCCESS。概念目录172个板块可读；选择小型概念节点 gn_sqrl，目录报告7只，成员接口抓取7只、1页、coverage complete、count_reconciled_non_atomic。
+- 三个真实板块节点合计：new_blhy（行业19/19）、new_mtc（行业6/6）、gn_sqrl（概念7/7），均完成供应商前后数量核对。所有探测都只输出汇总，不输出成员代码/名称，不写文件或runtime-data。
+- 三个快照共同限制：data_date=null、snapshot_atomic=false、pit_eligible=false、source_time_quality=unknown；均是2026-12-29当前成员观测，不能当作历史有效成员区间或PIT回放数据。
+- 行业目录49个、概念目录172个均可读，且至少一个行业节点和一个概念节点的成员分页接口已真实成功。未验证所有节点、超大板块分页（>20）、跨页一致性、长期频控稳定性和历史PIT。
+- 两个临时workflow .github/workflows/u30-sina-secondary-board-probe-once.yml 与 .github/workflows/u30-sina-concept-probe-once.yml 均在执行后删除；无生产workflow/cron变更。
