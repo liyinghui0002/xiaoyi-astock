@@ -261,3 +261,13 @@
 - 新建r12分支直接从最新main `9edc260b8e30b65387f0f117a7624862b9b536da`起步，仅选择性迁移r11的九个U30路径。保留PR #342/#343所有主线成果，不整支合并旧分支，不改任何共享文件、U13/U14、core/pool、registry、workflow、cron、runtime-data、U08或生产参数。
 - U30 P3阻塞边界没有因上述并行合并而变化：U13公开`flow_windows`数字窗口与嵌套字段仍待U13/共享池责任人按Issue #61交接实现；P2成员许可/历史有效时间仍暂停。r12仅完成最新main迁移，不代表完整资金—价格矩阵已接通。
 - 本节为分支迁移记录。r12必须对最终精确HEAD重新执行全量测试、治理preflight/manifest与Freshness；r10/r11的CI结果均不适用于r12。
+
+
+## 二十六、r10/r11旧PR关闭与分支保留回执（2026-12-30）
+
+- U30最新候选为PR #345/r12，分支`feat/u30-cross-board-p0-fresh-main-r12-20261230`，基于main `9edc260b8e30b65387f0f117a7624862b9b536da`；九个U30路径、9 ahead / 0 behind。PR #345全量单测与Freshness回执见PR正文。
+- 旧PR #340/r10（原HEAD `9e409ef4901890d94d0c43a1f0875bbded208dea`）和PR #344/r11（原HEAD `3437e8da1b0bfcf7def3c8a91078dd823e9001fd`）的全部九个U30路径已由r12承接；八个代码/测试/蓝图/学习文件Blob保持一致，审计文档只增加主线迁移和状态回执。两旧PR已关闭为superseded/not planned，未合并。
+- r10/r11分支引用目前仍存在，已在各自PR正文和评论标记替代关系、承接范围和关闭状态。当前连接器工具目录未提供GitHub branch/ref删除动作，因此本轮**未删除**这两个分支；保留用于审计，不作为后续开发基线。没有声称旧分支已清理。
+- 更早r1–r9/prototype分支仅在只读分支列表中发现；本轮未逐一核对其PR依赖、Blob承接范围和测试，因此未关闭或删除，也不声称它们已被全部替代。后续如需清理，必须逐分支核对PR/依赖/文件SHA/测试后再处理。
+- r12验证事实：Run `52632243940` / Job `162873281907` SUCCESS，1398 tests / OK、preflight 21/21文件和99/99规则标记、manifest 29 units / 0 errors / 2 warnings；Run `52632243913` / Job `162873281451` SUCCESS，base `9edc260` / head `d6da18d` / ahead9 / behind0。单测执行的是GitHub PR merge-ref `251909b8b6bd0889dfe7f2e3bcd722991ad54ad0`，不是独立branch-only checkout；该区别已在PR #345正文说明。
+- 本节更新仅为U30审计记录；不触及PROGRESS共享写入Owner，不改变U13/U14、core/pool、registry、workflow、cron、runtime-data、U08或生产配置。PR #345保持Draft/Open、未合并，U30仍未注册/调度/生产运行。
