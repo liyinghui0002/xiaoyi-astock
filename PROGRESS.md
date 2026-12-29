@@ -1,22 +1,24 @@
-## 2026-12-29｜PR #39/#57 旧分支隔离候选登记（main基线 40f84ac39cdc9a8f73d173bf470a19fbdedcc204）
+## 2026-12-29｜PR #39/#57旧分支隔离已执行（main merge 4895a7287ae0368b31543c7953705990e2364fd8）
 
-- PR #306已合并，main HEAD为 `40f84ac39cdc9a8f73d173bf470a19fbdedcc204`；最终PR HEAD `3a9d102b4b5e7e3a8d1338c960b1bdf0ad32a846`，916/916测试与freshness检查通过。
-- PR #57先关闭、PR #39后关闭，均标记为superseded；当前13个open PR的head/base清单无这两个旧分支依赖。PR #38仍独立开放，不属于本次删除范围。
-- 两条源分支ref仍存在且SHA已回读匹配；已在branch-quarantine-manifest中按精确SHA登记为eligible，proof记录了能力迁移、PR关闭、依赖审查和CI证据。
-- **此时尚未删除原ref**：待主线合入allowlist后，现有只读quarantine audit先核实分支protected状态与所有条件；只有audit确认可隔离后，才使用单独授权的apply入口。原ref将先归档到archive/quarantine，再删除原ref，归档保留50天。
-- apply只允许处理PR #39/#57两条manifest entry，不触碰其他eligible条目或PR #38。
+- PR #306已合并main：`40f84ac39cdc9a8f73d173bf470a19fbdedcc204`；PR #306最终HEAD `3a9d102b4b5e7e3a8d1338c960b1bdf0ad32a846`，916/916测试和freshness检查通过。
+- PR #57先关闭、PR #39后关闭，均标记superseded；PR #38仍独立开放。
+- 原分支 `gpt/company-multiunit-blueprint-20261223` 与 `gpt/u26-ai-unit-comparison-20261223` 已通过仓库quarantine apply入口删除；两条原ref回读均为404。
+- 原始SHA已精确归档：`archive/quarantine/pr-39-gpt-company-multiunit-blueprint-20261223-bc306ca4` → `bc306ca446707fa356c6c34b7980ee334f3682da`；`archive/quarantine/pr-57-gpt-u26-ai-unit-comparison-20261223-2f08d9b2` → `2f08d9b2c8b5e7e6bdadbb75d8d85affdb0066cb`。
+- 隔离时间：2026-12-29T10:26:42Z；归档保留50天，预计2027-02-17T10:26:42Z后才可按策略清除。
+- apply工作流只处理PR #39/#57两个精确manifest条目；其他manifest条目、PR #38及其他分支均未触碰。执行workflow Run `52500804546`成功，两个条目result/status均为quarantined。
+- 待收尾：将已更新的quarantine manifest和本回执合入main；随后移除一次性apply workflow的contents:write权限入口。外部AI真实认证、远程接入和生产运行仍未实现。
 
 ---
 
-## 2026-12-29｜PR #39/#57 U26选择性融合候选（source_main_sha: 515dff2f153179302e43a0d0fc789938a40a4e56）
+## 2026-12-29｜PR #39/#57 U26选择性融合记录（已合并main，源基线515dff2f…）
 
 - **目标**：把PR #39/#57仍有价值的U26独立AI结果记录与逐单元对照能力适配当前main；不整支合并旧分支。
 - **基线核验**：main SHA `515dff2f153179302e43a0d0fc789938a40a4e56`；PR #39 head `bc306ca446707fa356c6c34b7980ee334f3682da`；PR #57 head `2f08d9b2c8b5e7e6bdadbb75d8d85affdb0066cb`，#57以#39为base。当前main U26 v2.1.0约47.9k字符，旧分支U26 v2.0.0约8.1k字符，禁止整文件覆盖。
 - **本分支变更**：新增严格结构化AI回执/对照模块；增量接入main U26，不替换案例成熟度和点时评估；生产snapshot只持久化白名单JSONL；新增隐私、完整性、对齐、幂等、快照隔离测试；workflow路径已纳入新测试。
 - **安全修正**：不接收raw_opinion/自由文本/任意嵌套字段；ai_id固定标记`self_asserted_unverified`，不是认证；U08/凭据/持仓/买卖指令拒绝。runtime-data公开可读，不能称私有意见库。
 - **文档融合补充**：选择性迁移PR #39的公司全景/资产关系/多单元生命周期研究章节为蓝图§43；新增U10/U11/U12、U13/U08/U09、多单元生命周期和U26四份细化蓝图。旧PR的2026-12-23状态快照已移除，改为当前main核对边界。PR #39本地E-102历史教训（读取/去重须验证hash）已扩展为每次读取还要重新验证schema，防止重新计算hash后注入未批准字段。
-- **状态**：分支已写入候选代码与测试，等待GitHub Actions精确HEAD验收；未合并main、未生产运行、未接通外部AI认证/自动执行。旧PR历史CI不替代本分支CI。
-- **待完成**：回读当前branch HEAD/Blob/diff；运行精确HEAD CI并读取Job日志；修复失败后重跑；通过后创建合并PR并按用户授权合并。关闭旧PR #39/#57只能在新能力已合并后；删除旧分支还需按隔离规则及当前可用写动作处理。
+- **状态**：PR #306已合并main（merge 40f84ac39cdc9a8f73d173bf470a19fbdedcc204）；最终PR HEAD 3a9d102b… 的916/916测试与freshness检查通过。生产运行、外部AI认证和自动接入仍未验证/未实现。
+- **载体收敛**：PR #57/#39已关闭；原分支ref已删除，精确SHA归档50天；执行证据见本文件顶部的隔离回执及manifest。
 
 ---
 
