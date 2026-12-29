@@ -119,7 +119,7 @@ U30唯一核心是研究板块之间的时间关系，以及个股对不同板�
 - pit_eligible、fact_ref、规则版本、run_id和消费回执（存在时）；
 - 分页覆盖、缺失字段、供应商限制和失效条件。
 
-source_timestamp、source_available_at和collected_at含义不同，不得互相推断或伪造。缺失值显式UNKNOWN。供应商估算资金、公开龙虎榜、量价代理和模型推断不能混算。
+source_timestamp、source_available_at和collected_at含义不同，不得互相推断或伪造。market_all.data_date缺失时as_of保持UNKNOWN，不借用板块事实日期；缺失值显式UNKNOWN。供应商估算资金、公开龙虎榜、量价代理和模型推断不能混算。
 
 ### 当前板块成员来源
 
