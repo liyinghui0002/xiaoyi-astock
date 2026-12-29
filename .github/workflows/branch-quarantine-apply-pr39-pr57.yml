@@ -115,3 +115,13 @@ jobs:
           if failed:
               raise SystemExit("One or more branches were not quarantined; inspect the committed partial result.")
           PY
+
+      - name: Upload quarantine result manifest for recovery
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: branch-quarantine-pr39-pr57-result
+          path: |
+            docs/branch-quarantine-manifest.json
+            PROGRESS.md
+          if-no-files-found: warn
