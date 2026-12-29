@@ -305,3 +305,11 @@
 - r14仅承接既有实现：P1受限Sina成员探针、P2 schema-only时间证据校验（15项回归）、P3显式当前成员K线描述性诊断（非PIT、未自动接线）。未复制U13窗口聚合；仍应复用U13的`aggregate_fund_flow_windows`既有实现和其发布摘要，当前公共池父路径白名单尚未放行3/5/10/20及嵌套provider/continuity字段。
 - Issue #61仍由Owner分配，已存在评论`8200514070`给出父路径限定的窄白名单字段契约；截至本次检查，未找到U13/共享池责任方的接受或实现回执。不得在U30中另建聚合，也不得从U13私有SQLite绕过。U13公开接口阻塞仍保留。
 - r14精确HEAD的全量测试、预检/manifest与Freshness必须重新运行；r13旧回执不转移。r13 PR #347保持开放，待r14精确HEAD验证成功后再关闭为superseded；不自动合并。
+
+
+## 三十一、r14 freshness失败根因与r15纠偏（2026-12-30）
+
+- PR #349/r14 HEAD `9affc86ef43dbfbb47ea1b958493daa858859c5d`全量测试Run `52638363065` / Job `162893636645` SUCCESS：1451 tests / OK，manifest 29 units / 0 errors / 2 warnings。Freshness Run `52638362969` / Job `162893637252`失败，日志明确base/main已推进到`d548f5cf8bd9b5e6c4ae2bcae594d25b4733e90c`，r14 head相对base behind=1，reason=`pull_request_head_is_behind_or_diverged_from_target_base`。
+- 根因是r14分支从main `9a1a10cd4c57b0f21aae83e5f9cbab562770b7e9`创建后，另一条Owner进度同步提交`d548f5c`先进入main（仅PROGRESS.md），发生在PR #349 Freshness事件核验前。不是U30文件冲突或测试失败；不能把Freshness失败隐藏或继续引用旧比较结果。
+- r15直接从最新main `d548f5cf8bd9b5e6c4ae2bcae594d25b4733e90c`起步，选择性复用r14的九个U30文件Blob（未重写算法/测试），当前compare 9 ahead / 0 behind，文件范围仍精确九个U30路径。main的PROGRESS变更完整保留。
+- r15必须在PR创建后再回读实时main/base/head；全量单测、preflight/manifest和Freshness均须绑定最终HEAD。r14的1451 tests仅是旧head历史证据，不转移到r15。r14 PR #349待r15最终验证通过后关闭为superseded，不合并；r14分支保留审计引用。
