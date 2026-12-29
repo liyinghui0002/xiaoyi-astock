@@ -1,3 +1,12 @@
+## 2026-12-29｜第六十四段 20:45–21:15：多AI参与系统更新迭代——B 类溯源字段 schema 落地（MULTI_AI_B_FIELDS_SCHEMA_001，蓝图§39.13）（as_of 2026-12-29T13:15:00Z；source_main_sha: 9bb4cd6）
+
+- **触发与方向**：用户「继续」（Owner 授权延续），本轮明确改做**多AI参与系统更新迭代**（暂不做资金态度）。现状核查：main `9bb4cd6`；段 51 映射表（MULTI_AI_SCHEMA_MAPPING_001）把契约设计字段分 A/B/C 三类，B 类 10 字段「需 schema PR 新增」但未实现；开放 PR #324（Draft，段 59-F 板块 provider 矩阵）/ #322 / #305（U30）均为其他方向无冲突；私仓 `multi_ai_collab_selection_optimization_plan_20261229.md` 阶段 2「schema 落地」正对应本段。
+- **实施（仅字段 schema，不改评分/调度/通知）**：① `core/multi_ai_pool.py` 新增 B 类 10 字段常量与唯一校验源 `validate_b_field`（枚举有限集；account_label ≤32 禁 @/敏感子串；as_of/collected_at 经 `datetime.fromisoformat` 真实解析；run_id/snapshot_id 短 ID ≤64 禁路径/URL）；extra key 白名单收窄为 reason/risk_note/consensus_units + B 类（未知 key 拒 `unsafe_extra_key`）；B 类 key 豁免 _reject_nested 的 account 子串检查（值仍校验）；幂等键不变、U08 仍拒。② `ci/multi_ai_pool_export.py` B_EXPORT_FIELDS 引用单一源，normalize_record 校验通过才导出。③ `ci/snapshot.py` MULTI_AI_SNAPSHOT_FIELDS 增 platform/data_mode（仅映射表约定两个进中转），非法值置 None。④ 映射表 docs/multi_ai_schema_mapping.md：已落地 10 字段 B→A（守卫测试要求白名单字段必须 A 类），account_alias 仍 B。⑤ `.github/workflows/test-pre-layout.yml` paths 精确登记新测试+改动文件。
+- **测试**：`tests/test_multi_ai_b_fields_schema.py` 17 tests；全量 **1046 tests OK**（1029+17）；preflight pass；现有 6 个多AI相关测试文件全绿（零回归）。
+- **边界**：未改任何单元代码、评分/阈值/加减分、调度/cron/Secret/Runner、通知、交易、U08、runtime-data、幂等键、历史 154 条记录；C 类字段仍不落池；未部署；PAT 仅本次 API/推送使用，未入仓库/日志。
+- **待办（不本段）**：①emit 脚本传 provenance 启用新字段回填；②成员表状态列（P0-3）；③揭盲/后续表现流程（P1-2）；④同快照盲测字段基础已就位，独立性验证待后续段。
+- **断点续传**：下轮「继续」先读本段与蓝图 §39.13；资金态度线 59-B 仍 blocked（chain_status=consistent_blocked，自然回执仍无，E-54 持续），不擅自升格。
+
 ## 2026-12-29｜第六十一段 20:10–20:20：§42.5 升格证据链一致性收口（FUND_ATTITUDE_PROMOTION_EVIDENCE_001，段 59-D，蓝图§45.9）+ Owner 决策（as_of 2026-12-29T12:13:00Z；source_main_sha: 2f91af26）
 
 - **触发与决策**：用户「继续」（Owner 授权延续）。按断点续传回读 PROGRESS 第六十段、核查报告决策记录/分段表与远端：main `6e056d9c`、PR #320 仍 Draft/Open/clean、精确 HEAD `10f052a65` 双 check SUCCESS（Run `52516715764` unit-tests、Compare `162475652845`）+ Freshness Run `52516715471` SUCCESS → **Owner 批准 #320 Draft→Ready→merge**（main → `2f91af26952be38f61dd7116bdec16f1c5d9b83e`），使影响上界观测工具上线；不部署、不新启用触发器。

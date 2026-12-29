@@ -27,6 +27,9 @@ EXPORT_FIELDS = (
     "ai_id", "unit_id", "data_date", "symbol", "name", "box",
     "score", "model", "rule_version", "created_at",
 )
+# B 类溯源字段（MULTI_AI_B_FIELDS_SCHEMA_001，段 64）：从 extra 校验后导出
+# （字段清单与校验均复用 core.multi_ai_pool 单一语义源，不重实现枚举）
+B_EXPORT_FIELDS = multi_ai_pool.B_EXTRA_FIELDS
 REASON_MAX = 200
 
 
@@ -70,6 +73,13 @@ def normalize_record(row: dict[str, Any]) -> dict[str, Any] | None:
     reason = _clean_reason((row.get("extra") or {}).get("reason") if isinstance(row.get("extra"), dict) else row.get("reason"))
     if reason:
         out["reason"] = reason
+    # B 类溯源字段：仅导出校验通过的字段（非法值丢弃不阻断整条记录）
+    extra = row.get("extra") if isinstance(row.get("extra"), dict) else {}
+    for field in B_EXPORT_FIELDS:
+        if field not in extra:
+            continue
+        if multi_ai_pool.validate_b_field(field, extra[field]) is None:
+            out[field] = extra[field]
     return out
 
 
