@@ -247,3 +247,13 @@
 3. 已确认authenticated_ai_id参数不是远端认证；结构化字段检查不是自由文本DLP。没有真实认证、DLP与受控私有存储时，完整意见只留在各席位隔离区。
 4. 已审阅PR #57的独有实现、旧父线、快照白名单与测试SHA；仅作选择性移植参考，不整支合并、不原样移植公开快照写入。
 5. 原始raw_opinion不得写入公开runtime-data；authenticated_ai_id不是远端身份认证。
+
+
+## MULTI_AI_STRUCTURED_LEDGER_001｜U26账本接手检查（2026-12-29）
+
+- 读取 `core/ai_feedback.py` 与U26集成方法，确认只接收枚举化结构字段，不存在raw_opinion/自由文本字段。
+- 所有AI身份必须显示为 `self_asserted_unverified`，除非未来真实认证服务有独立证据；不得把参数比对或ai_id标签称为认证。
+- 核对 `ci/snapshot.py` 只允许生产结构化JSONL进入runtime-data；test文件、自由文本和U08仍被排除。
+- 逐条验证同快照严格对照、date_only_unverified不计胜负、追加账本完整性、幂等和冲突拒绝。
+- 外部AI自动运行、只读权限、真实认证、后续OutcomeLabel效果评估未接通时必须保留未实现状态。
+
