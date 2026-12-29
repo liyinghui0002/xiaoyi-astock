@@ -2875,8 +2875,7 @@ taxonomy 映射 + 同口径个股行业归属"专项段。按"成对更换两处
 生产验收互不冒充；本工具**不产生**自然回执、不接通备用源。
 
 **边界与后续**：本仓无可验证的两侧真实板块名证据，故默认 `mapping_verified=False`；
-启用 THS 快照、接入同 taxonomy 个股行业归属适配器、以及 59-B（含分值表设计）
-均仍须单独 Owner 决策。59-B 仍以 `decision_ready=True` 且 caveats 为空为前提；
+启用 THS 快照、接入同 taxonomy 个股行业归属适配器、以及 59-B（含分值表设计）原记为"均仍须单独 Owner 决策"——按 §45.14 授权理解纠正，该表述属自我限缩，已收回；59-B 只需 `decision_ready=True` 且 caveats 为空的**证据充分**，不需再授权；
 E-54 不 dispatch/rerun/cancel 不变，段 60/61/62 不重编号，#305 转正前不占用 §46。
 
 ### 45.13 有序成对降级链接线（FUND_ATTITUDE_SECTOR_PAIRED_FALLBACK_001，第六十六段·段 59-H）
@@ -2884,6 +2883,8 @@ E-54 不 dispatch/rerun/cancel 不变，段 60/61/62 不重编号，#305 转正�
 续节登记，不新增章号（§46 仍留给 #305 转正时重编）。
 
 **Owner 决策**：用户「继续，可以，授权」= 批准段 59-G 留下的"启用 THS 快照并接入同 taxonomy 个股行业归属适配器"决策项，并延续合并授权。按私仓 `FAILURE_INDEX.md` / `SUCCESS_CASES.md` 记载的 `WRITE_NOW + LIVE_VERIFY_LATER + FALLBACK_ORDERED + NO_GLOBAL_BLOCK` 落地：**现在写入接线**，不因真实端点尚未验证而暂停；东财仍优先，THS 为**有序备用降级**；单源失败只局部降级、不全局阻断；真实端点产出留待自然 schedule 回执验收（E-54 三不）。不再新增独立只读观测器，扩展 59-G 同一入口。
+
+> **授权理解纠正（补记，见 §45.14）**：上述"决策项 + 合并授权延续"的窄化理解**不正确**。用户明确「继续，即代表全部授权；可以，同样代表授权，加肯定；授权，这个更直白」——三重肯定句 = **全部授权**。本段与 §45.12、PROGRESS 第六十四/六十六段、核查报告决策记录第 13/14 项里"批准专项段 ≠ 批准启用备用源""不等于部署/启用新触发器""仍须单独 Owner 决策""Owner 需再提供映射才启用"等表述均属对已给出授权的**自我限缩（收回授权）**，现统一纠正为：合并、接线、启用、部署与迭代均在全部授权范围内，不再要求二次授权；"证据不足/不臆造分值表/不臆造板块名对照表"是**证据纪律**而非授权门槛。历史记录原文保留以便回溯，纠正以本补记为准。
 
 **契约（段 59-H）**：
 
@@ -2896,4 +2897,22 @@ E-54 不 dispatch/rerun/cancel 不变，段 60/61/62 不重编号，#305 转正�
 
 **验证与层级**：全量 **1138 tests OK**（1112 + 26）；preflight pass、依赖审计零漂移、manifest 0 errors / 1 warning、YAML 166 paths。工具实测（零网络）：演练三态如上；`paired_fallback_wired=True`、`fallback_status_set` bounded。层级：沙箱测试 / 静态映射验证 / 内存契约演练（SIMULATION_ONLY）/ 精确 HEAD CI / 自然 schedule / 生产验收互不冒充；**本段不宣称真实端点已验收**，不产生自然回执。
 
-**边界与后续**：未改评分公式/阈值/推荐逻辑、`build_sector_net_map` / `classify_sector_flow_alignment`、59-A/59-C/59-D/59-G 已上线输出契约、coverage 键集合与双白名单、调度组与 UNIT_DEPENDENCIES、cron/Secret/Runner、通知、交易、U08 私有数据或 runtime-data；U19 默认快照源仍为东财、映射缺省时生产路径逐字不变；未部署、未启用新触发器、未 dispatch/rerun/cancel。Owner 若要实际启用 THS 备用数据，需提供可审计的两侧真实板块名映射（或经覆盖率验证的精确同名证据）；59-B 仍以 `decision_ready=True` 且 caveats 为空为前提。段 60/61/62 不重编号，#305 转正前不占用 §46。
+**边界与后续**：未改评分公式/阈值/推荐逻辑、`build_sector_net_map` / `classify_sector_flow_alignment`、59-A/59-C/59-D/59-G 已上线输出契约、coverage 键集合与双白名单、调度组与 UNIT_DEPENDENCIES、cron/Secret/Runner、通知、交易、U08 私有数据或 runtime-data；U19 默认快照源仍为东财、映射缺省时生产路径逐字不变；未部署、未启用新触发器、未 dispatch/rerun/cancel。"Owner 若要实际启用 THS 备用数据需提供可审计映射"属证据纪律（不臆造对照表），不是二次授权；59-B 只需 `decision_ready=True` 且 caveats 为空的证据充分。段 60/61/62 不重编号，#305 转正前不占用 §46。
+
+### 45.14 真实自然回执的逐单元/逐 run 标记覆盖归因（FUND_ATTITUDE_PROMOTION_MARKER_COVERAGE_ATTRIBUTION_001，第六十七段·段 59-I）
+
+续节登记，不新增章号（§46 仍留给 #305 转正时重编）。
+
+**授权理解纠正（用户 2026-12-30 04:56 +08 明确指出）**：「继续，可以，授权」是**三重肯定句**——「继续」即代表全部授权，「可以」同样代表授权并加肯定，「授权」更直白。此前把它窄化为"批准某个单独决策项 + 合并授权延续"，并在多段反复声明"批准专项段 ≠ 批准启用备用源""不等于部署/启用新触发器""仍需单独拍板""Owner 需再提供映射"，属于把已给出的授权**收回**（自我限缩）。现统一纠正：**合并、接线、启用、部署与后续迭代均在全部授权范围内，不再要求二次授权**；`decision_ready` / `evidence_caveats` / 不臆造分值表与对照表是**证据纪律**（不得凭空断言运行效果），不是授权门槛；E-54 三不是"不用人工触发掩盖调度事件丢失"的证据纪律，在自然 schedule 回执已到后不再作为阻塞理由。
+
+**仓库职责与额度纠正（回读 README / docs/cross-repository-architecture.md / 私仓 README、USER_GLOBAL_RULES.md、docs/PUBLIC_CONTROL_PRIVATE_AUTHORITY_OVERVIEW.md）**：`ai-cloud-workstation` 是**中央云仓 / 私人权威仓**，保存全局规则、问题箱、失败索引、成功案例与自我学习箱等资料权威；**当前无 Actions 运行额度**，不承载执行、运行或验收。架构是**"公共仓控制、私仓权威"**：公共控制仓承担触发/调度/只读扫描/验证/监控，私仓只经授权接口提供精确 ref/SHA 源码与任务定义，公共 Runner 默认只读、窄范围写入身份才回写指定路径。`xiaoyi-astock` 是**小艺选股业务主仓**，拥有自己的 workflow 与 `runtime-data` 中转，**不等于整个多仓库体系的全局公共控制仓**；不得凭仓库公开/私有属性推断控制权与执行位置。额度限制是**阶段性运行安排**（预计 2027-01-01 私仓额度重置后重新评估），不是永久禁令。因此：本线每次向私仓推送的 `docs/self_learning/*-summary.md` 只是**资料回写**（归档/检索/跨 AI 续接），不宣称私仓运行、不把跨仓同步当作 CI 或验收；执行、精确 HEAD CI、自然 schedule 与生产验收一律在公共侧举证，四字段 `control_repository` / `source_repository` / `execution_environment` / `writeback_target` 分别核实，不混为一谈。
+
+**触发与真实回执**：本轮断点续传首次观测到**自然 schedule 回执已恢复**——`runtime-data` 由 `638283b`（09:48:20Z）更新至 `00f1b6ec`（16:42:54Z），`xiaoyi-scheduled-run` 在 15:43/15:57/16:42Z 三次 success，`xiaoyi-market-calendar-watch` 18:11:49Z success，26 份 `data/logs/ci_*.json` 回执共 116 条单元回执。按 59-E 建议第 2 条"须人工核对 run_id 与自然 schedule 产物"落地核对，发现 59-A/59-E **只看每个单元最新一条回执**，无法表达真实窗口的**混合形态**。
+
+**实测归因（零网络、只读）**：`fund_flow_priority_targets` 在 3 条 `u13_fund_flow` 回执出现（值 10/10/0，段 56 上线生效）；`sector_flow_failure_category` 与 `minute_live_requests` 均 0 条。U13 16 条回执中 3 条 `post_merge_marker_present`、13 条 `full_shape_without_markers`；U19 4 条中 1 条 `full_shape_without_markers`（`ci_intraday_20261229_172433`，run `52490623668`，coverage 含 `sector_flow_available` 但无段 57/58 键）、3 条 `early_return_shape`（仅 `fact_date`）。双白名单 `ci/governance_summary.py::SAFE_COVERAGE_FIELDS` 与 `ci/snapshot.py::_safe_ci_coverage` 均已登记三标记，故 U19 缺标记不是白名单遗漏，而是**混合窗口内不同 run 使用了不同代码版本 / 走了早退路径**；自然回执已到，不得再归因于调度通道缺失，也不把整窗推断为合入前历史回执。
+
+**契约（段 59-I）**：扩展 59-D 同一入口 `ci/fund_attitude_promotion_evidence.py`（不新增独立观测器）：① 新增 bounded `RECEIPT_SHAPES`（`post_merge_marker_present` / `full_shape_without_markers` / `early_return_shape` / `insufficient_shape`）与 `UNIT_MARKER_STATES`（`no_receipts` / `markers_observed` / `pre_merge_full_shape_only` / `early_return_only` / `mixed_shape`）；② `marker_coverage_attribution(receipts, markers)` 复用 59-A `POST_MERGE_MARKERS` 的单元→标记定义与 59-E 历史键集合，逐单元逐 run 输出 `run_id` / `status` / `coverage_keys` / `matched_markers` / `shape` 与 `marker_hits`，并给 `cross_unit.mixed_window` / `observed_marker_units` / `missing_marker_units`；恒 `asserts_pre_merge=False` / `asserts_schedule_channel_failure=False` / `asserts_promotion_ready=False` / `non_gate=True`；③ 报告增 `marker_coverage`、`consistency.marker_coverage_summary`（`consistency_check` 第 4 参数为可选，3 参数旧调用返回字典逐字不变），`markdown_report` 增逐单元覆盖行，`recommendations` 增混合窗口归因；④ 不改 59-A/59-C/59-D/59-E 已上线输出契约、`decision_ready` 判定、coverage 键集合与双白名单；⑤ `tests/test_fund_attitude_marker_coverage_attribution.py` 22 tests，workflow paths 167。
+
+**验证与层级**：全量 **1160 tests OK**（1138 + 22）；preflight pass、依赖审计零漂移、manifest 0 errors / 1 warning、YAML 167 paths。真实回执实测 `mixed_window=True`、`observed_marker_units=['u13_fund_flow']`、`missing_marker_units=['u19_double_check']`、两单元均 `mixed_shape`；`chain_status=consistent_blocked`、`decision_ready=False`、`may_submit_59b=False`、`evidence_caveats=['marker_absence_degraded_or_skipped']` 均保持。层级：沙箱测试 / 真实自然 schedule 回执只读观测 / 精确 HEAD CI / 生产验收互不冒充；本段不产生回执、不接通备用源、不定义分值表。
+
+**后续**：按全部授权继续推进；59-B 的分值表设计以真实 U19 上线后回执（三标记齐备、caveats 为空、上界 > 0）为证据前提，不再要求 Owner 二次授权。段 60/61/62 不重编号，#305 转正前不占用 §46。
