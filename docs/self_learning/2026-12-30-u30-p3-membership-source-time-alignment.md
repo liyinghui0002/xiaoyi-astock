@@ -53,3 +53,13 @@ provider_data_date为空字符串时才回退到显式data_date；来源质量�
 - U30已有功能复用清单：U13的`aggregate_fund_flow_windows`负责3/5/10/20日窗口聚合；U14负责公开K线/板块facts；U30只负责跨板块成员关系与响应诊断。资金窗口不可见是`core/pool.py`的父路径限定白名单问题，Issue #61 comment `8200514070`已提出契约；截至本次回读无接单/实现回执。不得在U30复制聚合算法或读私有库。
 - r14迁移本身不增加数据源请求、持久化、调度或生产接线。P2许可与可信成员有效时间未解决，持续采集/归档继续暂停；P3 K线结果保持描述性、非PIT，不产出龙头排名或交易信号。
 - r13旧HEAD测试不能作为r14验收；必须对r14最终HEAD重跑全量CI、治理预检/manifest及Freshness。PR #347在r14验证完成前保持未关闭。
+
+
+## r14 Freshness失败复盘与r15纠偏（2026-12-30）
+
+- 现象：PR #349/r14全量单测Run `52638363065`成功（1451 tests / OK；manifest 29/0/2），但Freshness Run `52638362969`失败。
+- 日志证据：PR base/main为`d548f5cf8bd9b5e6c4ae2bcae594d25b4733e90c`，PR head为`9affc86ef43dbfbb47ea1b958493daa858859c5d`，ahead=9 / behind=1；原因`pull_request_head_is_behind_or_diverged_from_target_base`。
+- 根因：r14分支从`9a1a10c`起步后，另一条线提交仅更新PROGRESS.md的`d548f5c`进入main。分支创建时比较是0 behind，但PR事件执行时已落后1；因此“分支创建时fresh”不能替代“PR事件时fresh”。
+- 纠偏：r15直接从`d548f5c`最新main创建，只选择性复用r14九个U30文件，不复制共享PROGRESS/规则/蓝图/部署，也不修改U13/U14/core/pool。r15当前9 ahead / 0 behind。
+- 预防：每次打开/刷新PR后，必须读PR事件Freshness日志中的`base_sha_from_event`、`head_sha_from_event`、behind与reasons；若main在分支创建后推进，即使无文件重叠也应重新基于最新main选择性承接。不能用创建分支时的compare冒充最终Freshness。
+- r14测试成功仍保留为历史有效事实，但不验证r15；r15必须重新跑最终HEAD全量测试、preflight/manifest和Freshness。
