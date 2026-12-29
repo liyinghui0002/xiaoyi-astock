@@ -28,13 +28,20 @@ KeyError: 'categories'
 
 同一自然运行的通知Worker回执为 deferred=1, accepted=0, failed=0, processed=0。Worker先执行统一市场通知窗口保护；当时处于盘前窗口之外，因而没有调用任何渠道provider。
 
-这是静默保护生效，不是PushPlus/SMTP返回拒绝。Worker代码会将已入队消息保留为queued，等待后续市场窗口内的Worker运行；如果后续schedule/watchdog没有自然运行，则消息不会自动重试。应分别核对：
+这是静默保护生效，不是PushPlus/SMTP返回拒绝。原Worker在检查outbox目录/队列之前先执行市场窗口保护，因此即使没有任何待发消息也会返回deferred=1；该计数不能单独证明存在待发消息。修复后先检查队列并在非交易窗口清理过期消息，仅对真实的同日queued消息计deferred；同日消息仍等待后续市场窗口内的Worker运行。应分别核对：
 1. 是否存在当日queued outbox；
 2. 后续市场窗口内是否出现自然worker运行；
 3. 是否有provider accepted回执；
 4. 是否有用户设备实际收件确认。
 
 当前不修改通知策略、双重opt-in、Secret、收件人、Cron或外部触发器。历史已验证的Gmail邮件触发PushPlus路线与U27 worker直连路线是不同通道，不得混为一谈。
+
+### U27 worker 计数修正（同一候选PR）
+
+- 原因：市场窗口保护早于outbox扫描，空目录也会得到 deferred=1；过期消息也会被静默窗口挡住，无法及时记为stale。
+- 修复：先在锁内扫描消息并校验日期；过期/无日期消息可在任何时段标记stale（不调用provider）；仅同日queued消息在窗口外计入deferred。
+- 回归：空outbox窗口外deferred=0；过期消息窗口外stale=1且provider调用数为0；同日queued消息原有deferred测试继续保留。
+- 该修复不改变双重opt-in、通道优先级、市场窗口外禁止发送或任何Secret/收件人。
 
 ## 4. 防复发与状态边界
 
