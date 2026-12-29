@@ -108,7 +108,7 @@ def flatten_board_facts(board_facts: list[dict[str, Any]]) -> list[dict[str, Any
         for item in payload:
             if not isinstance(item, dict):
                 continue
-            board_code = str(item.get("board_code") or "").strip().upper()
+            board_code = str(item.get("board_code") or "").strip()
             board_name = str(item.get("name") or item.get("board_name") or "").strip()
             if not board_code or not board_name:
                 continue
