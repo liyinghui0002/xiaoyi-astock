@@ -1,9 +1,6 @@
 name: One-time quarantine apply for PR39 and PR57
 
 on:
-  push:
-    branches:
-      - "**"
   workflow_run:
     workflows: ["Pull request branch freshness"]
     types: [completed]
@@ -16,15 +13,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  ignore-push-event:
-    if: ${{ github.event_name == 'push' }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: No-op for ordinary branch pushes
-        run: echo "Quarantine apply only runs after the matching mainline freshness workflow succeeds."
-
   apply-exact-allowlist:
-    if: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.event == 'push' && contains(github.event.workflow_run.head_commit.message, 'Merge PR #308: one-time quarantine apply for PR39 PR57') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -57,6 +46,20 @@ jobs:
           import tempfile
           from datetime import datetime, timezone
           from pathlib import Path
+
+          event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
+          run_event = event.get("workflow_run") or {}
+          commit_message = str((run_event.get("head_commit") or {}).get("message") or "")
+          approved_trigger = (
+              os.environ.get("GITHUB_EVENT_NAME") == "workflow_run"
+              and run_event.get("conclusion") == "success"
+              and run_event.get("head_branch") == "main"
+              and run_event.get("event") == "push"
+              and commit_message.startswith("Merge PR #308: one-time quarantine apply for PR39 PR57")
+          )
+          if not approved_trigger:
+              print("No-op: this is not the approved mainline merge/freshness event.")
+              raise SystemExit(0)
 
           expected = {
               39: ("gpt/company-multiunit-blueprint-20261223", "bc306ca446707fa356c6c34b7980ee334f3682da"),
