@@ -24,6 +24,6 @@
 
 ## 四、验证与边界
 
-本线全量 **1303 tests OK**（1276 + 27）；preflight 87/87、drift=[]、manifest 0 errors / 1 warning、YAML 173 paths。真实实测 `seat_card_included` / `registered_read_only`、五节结构不变、digest 稳定、云仓 `recommendations.jsonl` 仍 154 条。
+本线全量 **1316 tests OK**（1289 + 27）；preflight 97/97、drift=[]、manifest 0 errors / 1 warning、YAML 173 paths。真实实测 `seat_card_included` / `registered_read_only`、五节结构不变、digest 稳定、云仓 `recommendations.jsonl` 仍 154 条。
 
 未改单元代码/评分/阈值/coverage 键/调度组/cron/Secret/Runner/通知/交易/U08/runtime-data/`recommendations.jsonl`；未启用新触发器、未 dispatch/rerun/cancel、未开放外部 AI 写入或身份认证、未改写 `index.jsonl` 历史快照。
