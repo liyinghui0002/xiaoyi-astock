@@ -9,7 +9,8 @@ from ci.schedule_registry import (
     ACTIVE_SCHEDULE_MAP, GROUPS, GROUP_INPUT_FACTS, LEGACY_SCHEDULE_ALIASES,
     PRODUCER_UNITS, RECEIPT_RULES, SCHEDULE_MAP, UNIT_DEPENDENCIES,
 )
-from registry import UNITS\nfrom ci.run_group import resolve_group
+from registry import UNITS
+from ci.run_group import resolve_group
 
 ROOT = Path(__file__).resolve().parents[1]
 
