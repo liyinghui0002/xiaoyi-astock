@@ -1,9 +1,9 @@
 name: One-time quarantine apply for PR39 and PR57
 
 on:
-  push:
-    branches:
-      - main
+  workflow_run:
+    workflows: ["Pull request branch freshness"]
+    types: [completed]
 
 permissions:
   contents: read
@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   apply-exact-allowlist:
-    if: startsWith(github.event.head_commit.message, 'Merge PR #308: one-time quarantine apply for PR39 PR57')
+    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.event == 'push' && contains(github.event.workflow_run.head_commit.message, 'Merge PR #308: one-time quarantine apply for PR39 PR57') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
