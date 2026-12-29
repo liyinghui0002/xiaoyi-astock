@@ -45,7 +45,7 @@
 ## 三、验证与状态边界
 
 - 已读取并核对：权威启动规则、蓝图、部署表、通知代码、调度注册表、工作流、U27实现、通知测试、调度契约测试、preflight调用入口。
-- 候选分支已创建并完成源码/测试/规则文档增量修改；**精确HEAD CI尚待运行与回读**。
+- 候选分支已创建并完成源码/测试/规则文档增量修改；PR #341的精确HEAD CI已通过（详见第五节）；**PR仍未合并，生产自然运行待验证**。
 - 未合并main；未触发真实渠道发送；未验证PushPlus/邮箱/公众号的真实接收；未声称手机送达。
 - U27真实外发仍依赖仓库双重opt-in、worker CLI确认和可用渠道凭据。GitHub Secrets值不可读取，本次不检查、不修改。
 - 下一验收点：PR精确HEAD的全量unittest、preflight、schedule registry/workflow一致性、fingerprint map校验全部通过；合并需遵守显式授权规则。合并后再观察下一个A股交易日08:40、14:35/14:50、15:10的自然运行回执。
@@ -64,4 +64,5 @@
 - `U28 pre-layout research tests` Run `52629141026`：success；完整隔离单测1289项通过，governance preflight、schedule manifest audit均通过。
 - `Receipt write lineage validation` Run `52629141076`：success。
 - `Pull request branch freshness` Run `52629141054`：success；`G2G3 derived STATUS` Run `52629141043`：success。
+- 最新PR源码HEAD `528d3a9d7886e5fcc132b154fb867a02114941b2` 的U27 Run `52629492962`、U28 Run `52629492985`、Receipt lineage Run `52629492971`、branch freshness Run `52629492947`、G2G3 Run `52629492920`均success；两个全量测试工作流均为1289 tests OK。
 - 以上是GitHub Actions测试环境验证，不是生产运行，也不是渠道发送或手机收件验证。PR仍为Draft/Open，未合并；需Owner明确批准后才可合并。合并后仍需观察下一交易日08:40、14:35/14:50、15:10/15:20/15:27自然回执。
