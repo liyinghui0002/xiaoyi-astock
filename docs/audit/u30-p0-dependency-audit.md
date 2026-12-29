@@ -145,3 +145,11 @@
 - 这是首次真实验证跨页分页路径成功，不只是单页返回。仍然 data_date=null、snapshot_atomic=false、pit_eligible=false、source_time_quality=unknown。
 - 该次探测最多4次逻辑请求/18次底层传输尝试，只输出汇总、不输出成员详情、不写runtime-data。临时workflow .github/workflows/u30-sina-pagination-probe-once.yml 已删除。
 - 至此已验证4个当前成员节点：new_blhy行业19/19（1页）、new_mtc行业6/6（1页）、gn_sqrl概念7/7（1页）、gn_hssl概念21/21（2页）。这仍不是全部板块覆盖，也不提供历史有效区间/PIT。
+
+## 十五、大板块超限保护真实验证（2026-12-29）
+
+- 通过临时只读runner执行超限保护验证，后删除临时workflow。Run 52527819787 / Job 162513277643，SUCCESS。
+- 行业目录49个、概念目录172个可读；选择概念节点 gn_hnzm，目录报告41只。
+- 在 page_size=20、max_pages=2 条件下，适配器只发出1次成员总数查询，返回 error_code=sina_sector_members_page_limit_insufficient；成员分页调用数=0。即在发现所需页数超过上限时立即拒绝，不返回部分成员、不伪装coverage complete。
+- 本次未请求任何成员分页，未输出成员详情，未写文件或runtime-data；临时workflow .github/workflows/u30-sina-large-board-guard-once.yml 已删除。
+- 至此真实源验证覆盖：单页完整（3个小板块）、两页完整（21只 gn_hssl）、超出两页安全拒绝（41只 gn_hnzm）。更大板块如需完整抓取，须另行审查更高页数上限、请求频率与供应商许可，不能直接放宽当前上限。
