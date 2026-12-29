@@ -2979,3 +2979,17 @@ E-54 不 dispatch/rerun/cancel 不变，段 60/61/62 不重编号，#305 转正�
 **验证与层级**：本线全量 **1319 tests OK**（1289 + 30）；preflight pass（97/97）、依赖审计 31 units / drift=[]、manifest 0 errors / 1 warning、YAML 173 paths。真实 27 份回执静态只读实测（基线为上一轮已核实的完整 26 个 run_id 集合；若只取 7 个 run 事实作基线会得到 20 个 run / 59 条，属口径错配，不采用）：`verdict=window_advanced_unrelated_only`、新增 run 1 个（`52627450092` / `watchdog`）、新增单元回执 5 条、U13 `new_marker_runs=1`、U19 `new_marker_runs=0`、`target_units=['u19_double_check']`。层级：沙箱测试 / 真实自然 schedule 回执只读观测 / 精确 HEAD CI / 生产验收互不冒充；不产生回执、不接通备用源、不定义分值表。
 
 **边界与后续**：未改任何单元代码、评分/阈值/推荐逻辑、59-A/59-C/59-D/59-E/59-I/59-J 已上线输出契约、`decision_ready` 判定、coverage 键集合与双白名单、调度组与 UNIT_DEPENDENCIES、cron/Secret/Runner、通知、交易、U08 或 runtime-data；未合并 #305、未启用新触发器、未 dispatch/rerun/cancel。59-B 仍以 `decision_ready=True` 且 caveats 为空为**证据前提**（证据纪律，非二次授权）；U19 的 `intraday` 组在下一交易日走完整路径前，三标记齐备与 caveats 清空都不成立。段 60/61/62 不重编号，#305 转正前不占用 §46。
+
+### 45.20 「每天自动」授权确认与首次运行前置自检（MULTI_AI_DAILY_FEEDBACK_001，第七十三段）
+
+续节登记，不新增章号（§46 仍留给 #305 转正时重编）。本节不新增规则、不新增接口、不新增代码入口，只把用户明确要求「每天自动」后的**授权确认、如实状态分层与首次运行前置自检**固化为可断点续传的事实。
+
+**问题**：用户问「所以现在你是自动每天反馈股票到共享池？如果不是我要求你每天自动」。此处有两个易错点：① 把「定时任务已创建且 ACTIVE」说成「已经每天自动反馈成功」或「已通过生产验收」；② 把「每日自动反馈**合规信息包**」擅自扩大成「每日自动产出**股票推荐**」，或反过来把用户已给出的全部授权窄化为「还需二次授权」。两者都违反状态分层纪律与授权纪律。
+
+**如实回答（三段式）**：① 不是「已在自动每天反馈股票」——定时任务 `22163013`（`frequencyType=daily`、每天北京时间 08:30、ACTIVE）**首次运行回执尚未到达**，`nextRunAt=2026-12-30T08:30:00+08:00`；② 「每天自动」这一环已按 Owner 全部授权落地，**不新建、不收回、不要求二次授权**，本段确认保持任务 ACTIVE 与原 prompt 逐字不变，只补前置自检与登记；③ 每天自动写进 `shared_pool/daily_feedback/` 的是固定五节合规反馈包（可附席位状态子节），**不是选股或买卖建议**；当日无新增结构化推荐即 `no_pool_data` / `feedback_no_new_records`，不臆造选股、不复制 154 条历史记录冒充当日推演。自动产出推荐须先实现真实身份认证入口并通过五道安全门、字段 schema/DLP/U08 隔离与 Owner 批准；当前恒 `auto_write_to_cloud=False`、`recommendations_written=0`。
+
+**前置自检（零网络只读，不等于自动运行）**：`TZ=Asia/Shanghai date` 得 `2026-12-30T07:00:45+0800`；两仓 HEAD 回读（主仓 main `9edc260b8e` / 云仓 main `c0b6b95` 均与 `origin/main` 一致、runtime-data `b9547da`）；从 `origin/runtime-data` 导出 `data/logs/ci_*.json` 临时目录 27 份；按定时任务 prompt 同款参数实跑一次 `ci/multi_ai_daily_feedback.py --format json`（`as_of` / `source_main_sha` 只填本轮已核实值），得 `status=no_pool_data`、`compliance.state=no_records`、`records_today=0`、`cloud_records_total=154`（77/77、最新数据日期 `2026-12-28`）、`receipts=27 份 / 121 条`、`digest_sha256=b97c3e0d3393bb19…`（与 `index.jsonl` 首条一致）、`writeback_state=owner_authorized_review_only`、`auto_write_to_cloud=false`、`produces_receipts=false`、`triggers_schedule=false`、`non_gate=true`；席位桥接 `--seat-ai-id hunyuan13` 得 `seat_card_included` / `registered_read_only` / `unverified_no_auth_gateway` / `read_only` / `recommendations_written=0`，五节结构与 digest 不变；临时目录已清理。
+
+**状态分层与后续**：只读生成 / 授权审核回写 / 精确 HEAD CI / 定时任务已启用 / **首次运行回执 / 生产验收互不冒充**；工具或文档存在、完成一次回写、前置自检通过都不等于日频自动执行已生效。私仓（中央云仓）无 Actions 运行额度，任务不在私仓运行，私仓只作资料权威回写，业务执行由公共仓控制。首次运行到达后须回读 `daily_feedback/<日期>.md`、`index.jsonl` 追加行与云仓提交 SHA，才登记运行证据；`index.jsonl` 首条 `daily_automation_effective=false` 保持为生成时历史快照，不追溯改写。
+
+**边界**：未改定时任务配置、cron/Secret/Runner 权限、任何单元代码、评分/阈值/推荐逻辑、coverage 键集合与双白名单、调度组、通知、交易、U08、runtime-data、`recommendations.jsonl` 或 `index.jsonl` 历史快照；未 `run_now` / dispatch / rerun / cancel、未启用新触发器、未开放外部 AI 自动写入或身份认证、未新增推荐、未宣称独立推演/盲测/模型身份已核验。资金态度线结论不变：`chain_status=consistent_blocked`、`decision_ready=False`、59-B 以 `decision_ready=True` 且 caveats 为空为证据前提。段 60/61/62 不重编号，#305 转正前不占用 §46。
