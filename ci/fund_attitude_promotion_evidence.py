@@ -110,6 +110,22 @@ MARKER_ABSENCE_CLASSES = frozenset({
 EVIDENCE_CAVEATS = frozenset({
     "marker_absence_degraded_or_skipped", "marker_absence_ambiguous",
 })
+# 59-I: per-unit / per-run attribution of the 59-A version-marker method over
+# a real natural-schedule receipt window (read-only, never a gate).
+ATTRIBUTION_RULE = "FUND_ATTITUDE_PROMOTION_MARKER_COVERAGE_ATTRIBUTION_001"
+RECEIPT_SHAPES = frozenset({
+    "post_merge_marker_present",  # at least one of this unit's markers present
+    "full_shape_without_markers",  # 003-era full keys, no marker (pre-merge shape)
+    "early_return_shape",          # minimal coverage, unit took the early return
+    "insufficient_shape",          # degraded status / unusable coverage shape
+})
+UNIT_MARKER_STATES = frozenset({
+    "no_receipts",
+    "markers_observed",
+    "pre_merge_full_shape_only",
+    "early_return_only",
+    "mixed_shape",
+})
 # FUND_ATTITUDE_003-era keys: present in every pre-merge 003 receipt we have,
 # absent from U19's early-return ("no screening results") coverage shape.
 U19_HISTORICAL_KEYS = frozenset({
@@ -195,9 +211,98 @@ def marker_absence_analysis(receipts: list[dict[str, Any]],
                         "归因证据不足，不武断下结论"]}
 
 
+def marker_coverage_attribution(receipts: list[dict[str, Any]],
+                                markers: dict[str, Any]) -> dict[str, Any]:
+    """59-I: attribute the 59-A version-marker method unit by unit, run by run.
+
+    59-A/59-E look only at the *latest* receipt of each unit. A real natural
+    schedule window can be mixed: U13 already emits its post-merge marker while
+    U19 has both a full 003-era shape and early-return shapes. This read-only
+    attribution makes that mixture auditable without asserting a pre-merge
+    cause, a schedule-channel failure, or promotion readiness.
+    """
+    unit_keys: dict[str, list[str]] = {}
+    for item in markers.get("fields") or []:
+        uid, field = str(item.get("unit_id") or ""), item.get("field")
+        if uid and field:
+            unit_keys.setdefault(uid, []).append(str(field))
+
+    per_unit: dict[str, Any] = {}
+    observed_units: list[str] = []
+    missing_units: list[str] = []
+    for uid in sorted(unit_keys):
+        keys = unit_keys[uid]
+        historical = (U19_HISTORICAL_KEYS if uid == "u19_double_check"
+                      else U13_HISTORICAL_KEYS)
+        shapes: list[dict[str, Any]] = []
+        hits = {key: 0 for key in keys}
+        for receipt in receipts:
+            if str(receipt.get("unit_id") or "") != uid:
+                continue
+            cov = receipt.get("coverage")
+            cov = cov if isinstance(cov, dict) else {}
+            matched = [key for key in keys if key in cov]
+            for key in matched:
+                hits[key] += 1
+            status = str(receipt.get("status") or "").lower()
+            if matched:
+                shape = "post_merge_marker_present"
+            elif set(cov) & historical:
+                shape = "full_shape_without_markers"
+            elif status in DEGRADED_STATUSES:
+                shape = "insufficient_shape"
+            else:
+                shape = "early_return_shape"
+            shapes.append({
+                "run_id": receipt.get("run_id"),
+                "status": receipt.get("status"),
+                "coverage_keys": sorted(cov),
+                "matched_markers": matched,
+                "shape": shape,
+            })
+        shape_set = {item["shape"] for item in shapes}
+        if not shapes:
+            state = "no_receipts"
+        elif any(hits.values()):
+            state = ("markers_observed"
+                     if shape_set == {"post_merge_marker_present"} else "mixed_shape")
+        elif shape_set == {"full_shape_without_markers"}:
+            state = "pre_merge_full_shape_only"
+        elif shape_set <= {"early_return_shape", "insufficient_shape"}:
+            state = "early_return_only"
+        else:
+            state = "mixed_shape"
+        (observed_units if any(hits.values()) else missing_units).append(uid)
+        per_unit[uid] = {
+            "marker_keys": keys,
+            "receipt_count": len(shapes),
+            "marker_hits": hits,
+            "shapes": shapes,
+            "classification": state,
+        }
+    mixed_window = (bool(observed_units) and bool(missing_units)) or any(
+        unit["classification"] == "mixed_shape" for unit in per_unit.values())
+    return {
+        "rule": ATTRIBUTION_RULE,
+        "scope": "read_only_per_unit_per_run_marker_coverage_attribution",
+        "per_unit": per_unit,
+        "cross_unit": {
+            "observed_marker_units": observed_units,
+            "missing_marker_units": missing_units,
+            "mixed_window": mixed_window,
+        },
+        "asserts_pre_merge": False,
+        "asserts_schedule_channel_failure": False,
+        "asserts_promotion_ready": False,
+        "non_gate": True,
+        "layer": "static_read_only_observation",
+    }
+
+
 def consistency_check(readiness: dict[str, Any],
                       impact: dict[str, Any],
-                      marker_absence: dict[str, Any] | None = None) -> dict[str, Any]:
+                      marker_absence: dict[str, Any] | None = None,
+                      marker_coverage: dict[str, Any] | None = None) -> dict[str, Any]:
     """Make the 59-A gate, 59-C impact bound and 59-E shape attribution accountable."""
     r_status = readiness["readiness"]["status"]
     i_impact = impact["impact"]
@@ -231,7 +336,7 @@ def consistency_check(readiness: dict[str, Any],
         chain = "consistent_ready"
     else:
         chain = "consistent_blocked"
-    return {
+    result: dict[str, Any] = {
         "chain_status": chain,
         "readiness_status": r_status,
         "impact_status": i_status,
@@ -250,6 +355,15 @@ def consistency_check(readiness: dict[str, Any],
             "aligned_items_upper_bound > 0",
         ],
     }
+    if marker_coverage is not None:
+        result["marker_coverage_summary"] = {
+            "mixed_window": marker_coverage["cross_unit"]["mixed_window"],
+            "observed_marker_units": marker_coverage["cross_unit"]["observed_marker_units"],
+            "missing_marker_units": marker_coverage["cross_unit"]["missing_marker_units"],
+            "unit_states": {uid: unit["classification"]
+                            for uid, unit in marker_coverage["per_unit"].items()},
+        }
+    return result
 
 
 def owner_decision_card(consistency: dict[str, Any]) -> dict[str, Any]:
@@ -310,6 +424,16 @@ def recommendations(report: dict[str, Any]) -> list[str]:
         out.append("存在证据不足项（evidence_caveats 非空）：decision_ready 恒为 False，"
                    "不得提交 59-B 或推断分值表；本轮已有回执形态提示，"
                    "不适用「等待自然 schedule 触发」的推断，仍按 E-54 不 dispatch、不 rerun、不 cancel。")
+    cov = report.get("marker_coverage") or {}
+    cross = cov.get("cross_unit") or {}
+    if cross.get("mixed_window"):
+        out.append(
+            f"上线标记法逐单元/逐 run 归因（{ATTRIBUTION_RULE}）：窗口内 "
+            f"{cross['observed_marker_units']} 已观测上线标记、"
+            f"{cross['missing_marker_units']} 未观测，属混合形态；"
+            "自然 schedule 回执已到，标记覆盖不全不归因于调度通道，"
+            "也不把整窗推断为合入前历史回执；59-A/59-E 的 blocked 与 caveat 只是证据状态，"
+            "按全部授权继续核对真实回执，不臆造分值表。")
     if not caveats:
         out.append("按 E-54 / SCHEDULE_EVENT_NOT_OBSERVED 治理：等待自然 schedule 触发；"
                    "不 dispatch、不 rerun、不 cancel，不用人工触发掩盖调度事件延迟/丢失。")
@@ -326,7 +450,10 @@ def build_evidence_report(logs_dir: Path, days: int) -> dict[str, Any]:
     receipts = load_receipts(logs_dir, window)
     marker_absence = marker_absence_analysis(
         receipts, readiness["checks"]["markers"])
-    consistency = consistency_check(readiness, impact, marker_absence)
+    marker_coverage = marker_coverage_attribution(
+        receipts, readiness["checks"]["markers"])
+    consistency = consistency_check(readiness, impact, marker_absence,
+                                    marker_coverage)
     report: dict[str, Any] = {
         "tool": "fund_attitude_promotion_evidence",
         "rule": "FUND_ATTITUDE_PROMOTION_EVIDENCE_001",
@@ -337,6 +464,7 @@ def build_evidence_report(logs_dir: Path, days: int) -> dict[str, Any]:
         "readiness_report": readiness,
         "impact_report": impact,
         "marker_absence": marker_absence,
+        "marker_coverage": marker_coverage,
         "consistency": consistency,
         "owner_decision_card": owner_decision_card(consistency),
     }
@@ -347,6 +475,7 @@ def build_evidence_report(logs_dir: Path, days: int) -> dict[str, Any]:
 def markdown_report(report: dict[str, Any]) -> str:
     con, card = report["consistency"], report["owner_decision_card"]
     mark = report.get("marker_absence") or {}
+    cov = (report.get("marker_coverage") or {}).get("cross_unit") or {}
     lines = [
         "# §42.5 呼应升格证据链收口（FUND_ATTITUDE_PROMOTION_EVIDENCE_001，只读）", "",
         f"- 窗口 {report['window_days']} 天；回执条目 {report['receipts_scanned']} 条；"
@@ -357,6 +486,9 @@ def markdown_report(report: dict[str, Any]) -> str:
         f"- 矛盾码 {con['inconsistencies'] or '[]'}；"
         f"证据不足项 {con.get('evidence_caveats') or '[]'}；"
         f"标记缺失形态 {mark.get('classification', 'unavailable')}；"
+        f"逐单元标记覆盖 已观测 {cov.get('observed_marker_units', '[]')} / "
+        f"未观测 {cov.get('missing_marker_units', '[]')} / "
+        f"混合窗口 {cov.get('mixed_window', 'unavailable')}；"
         f"Owner 决策仍需 {card['owner_decision_required']}；非门禁 {card['non_gate']}", "",
         "## 建议（只读，不执行）", "",
     ]
