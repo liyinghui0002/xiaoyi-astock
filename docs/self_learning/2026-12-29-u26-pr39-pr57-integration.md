@@ -39,3 +39,8 @@
 - PR #39原ref删除后回读404；归档ref `archive/quarantine/pr-39-gpt-company-multiunit-blueprint-20261223-bc306ca4` 回读SHA `bc306ca446707fa356c6c34b7980ee334f3682da`。
 - PR #57原ref删除后回读404；归档ref `archive/quarantine/pr-57-gpt-u26-ai-unit-comparison-20261223-2f08d9b2` 回读SHA `2f08d9b2c8b5e7e6bdadbb75d8d85affdb0066cb`。
 - 两条manifest记录均已写为quarantined，时间 `2026-12-29T10:26:42Z`，50天保留期至 `2027-02-17T10:26:42Z`。未处理其他条目。
+
+## 一次性apply入口撤除（2026-12-29）
+- PR #39/#57的apply workflow Run `52500804546`成功后，专用workflow已通过PR #310从main删除。
+- 当前仓库保留的quarantine-retention workflow仍是只读审计，不会自动删除其他分支。
+- 未来任何分支删除必须重新获得Owner授权，按精确manifest和只读审计逐项执行。

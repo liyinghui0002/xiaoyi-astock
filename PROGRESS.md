@@ -6,7 +6,7 @@
 - 原始SHA已精确归档：`archive/quarantine/pr-39-gpt-company-multiunit-blueprint-20261223-bc306ca4` → `bc306ca446707fa356c6c34b7980ee334f3682da`；`archive/quarantine/pr-57-gpt-u26-ai-unit-comparison-20261223-2f08d9b2` → `2f08d9b2c8b5e7e6bdadbb75d8d85affdb0066cb`。
 - 隔离时间：2026-12-29T10:26:42Z；归档保留50天，预计2027-02-17T10:26:42Z后才可按策略清除。
 - apply工作流只处理PR #39/#57两个精确manifest条目；其他manifest条目、PR #38及其他分支均未触碰。执行workflow Run `52500804546`成功，两个条目result/status均为quarantined。
-- 待收尾：将已更新的quarantine manifest和本回执合入main；随后移除一次性apply workflow的contents:write权限入口。外部AI真实认证、远程接入和生产运行仍未实现。
+- **已收尾**：quarantine manifest和回执已合入main（PR #309，merge 5c4511d51c37bf4c31d4553e0852afe073c9b708）；一次性apply workflow已在PR #310移除。当前仅保留只读quarantine audit。外部AI真实认证、远程接入和生产运行仍未实现。
 
 ---
 
@@ -2630,3 +2630,8 @@
 - gpt/u26-ai-unit-comparison-20261223: result=quarantined, status=quarantined, archive_ref=archive/quarantine/pr-57-gpt-u26-ai-unit-comparison-20261223-2f08d9b2, archived_sha=2f08d9b2c8b5e7e6bdadbb75d8d85affdb0066cb, quarantined_at=2026-12-29T10:26:42Z
 - 只处理PR #39/#57两个精确allowlist条目；其他manifest条目未触碰。
 - 原分支ref在精确SHA归档并回读确认后删除；archive/quarantine副本保留50天。
+
+## 2026-12-29｜一次性分支删除写入口已撤除
+- PR #39/#57 quarantine执行成功，原ref 404，归档SHA一致，50天保留。
+- 一次性workflow `.github/workflows/branch-quarantine-apply-pr39-pr57.yml`在PR #310删除；常驻quarantine workflow仍只读。
+- 不保留通用contents:write删除入口；未来删除需重新授权、重新审计和临时单独部署。
