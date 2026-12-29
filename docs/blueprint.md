@@ -3016,6 +3016,9 @@ E-54 不 dispatch/rerun/cancel 不变，段 60/61/62 不重编号，#305 转正�
 | 接口唯一权威表 | `docs/deployment.md` 第十四节追加段 74 只读入口说明（无新增独立脚本） |
 | CI 精确路径 | `.github/workflows/test-pre-layout.yml` 精确登记新测试文件，paths 174 → 175 |
 | 自我学习箱 | `docs/self_learning/2026-12-30-fund-attitude-evidence-checkpoint.md` + 私仓 `*-summary.md` 资料权威回写 |
-| 缺口核查/决策 | `docs/audit/2026-12-30-fund-attitude-gap-check-and-iteration-plan.md`；合并/部署列入 Owner 决策卡 |
+| 缺口核查/决策 | `docs/audit/2026-12-30-fund-attitude-gap-check-and-iteration-plan.md`；决策卡 #1 已由 Owner 授权代行完成，#2～#4 仍为独立决策项 |
+| 合并回执 | PR #348 转 Ready 后合并，merge commit / main `9a1a10cd4c57b0f21aae83e5f9cbab562770b7e9`（`merged_at=2026-12-29T23:29:54Z`），PROGRESS 第七十四段即合并回执补记；合并后 main 复验 1383 tests / preflight 101/101 / YAML 175 paths |
+
+**合并补记（Owner 授权代行决策，2026-12-30 07:28 +08）**：用户明确「授权你Owner」后，按 `SANDBOX_PASS_MERGE_WITHOUT_PROD_DATA_001` 与段 73 既有范式，先回读 PR #348 精确 HEAD `a713b012a`（`Compare` / `unit-tests` 均 SUCCESS、ahead 4 / behind 0、reviews 0、`mergeable_state=clean`、branch protection 404 即 required-check 硬拦截 UNKNOWN），确认符合「普通代码/文档/测试 PR、精确 HEAD 沙箱 CI 全绿、behind=0、可合并且无阻断 Review」后才转 Ready 并合并，main `9a1a10cd4c57b0f21aae83e5f9cbab562770b7e9`。合并后 main 复验：1383 tests OK、preflight 101/101、manifest 0 errors / 2 warnings（与基线一致）、YAML 175 paths、真实 27 份回执只读实测 `awaiting_expected_group_receipt` / `consistent_blocked` / `decision_ready=False` / 上界 0 不变。**授权范围只覆盖合并决策本身**：未部署、未启用新触发器、未改 cron/Secret/Runner/通知/交易/生产调度；Owner 授权不自动扩张生产副作用。状态分层：候选分支 → 精确 HEAD CI → 转 Ready → 合并 main → 合并后 main 复验 → 生产验收逐项独立记账，互不冒充。本节原「部署/合并由 Owner 决策，本段只落地只读检查点」为生成时历史事实，不追溯改写，以本补记登记其后状态变化。
 
 **边界与后续**：未改单元代码、评分/阈值/推荐逻辑、59-A/59-C/59-D/59-E/59-I/59-J/段 71 已上线输出契约、`decision_ready` 判定、coverage 键集合与双白名单、调度组与 UNIT_DEPENDENCIES、cron/Secret/Runner、通知、交易、U08 或 runtime-data；未合并 #305、未启用新触发器、未 dispatch/rerun/cancel；检查点到达不等于升格批准，59-B 仍以 `decision_ready=True` 且 caveats 为空为证据前提。U19 的 `intraday` 组须在下一交易日走完整路径产生自然回执，三标记才可能齐备、caveats 才可能清空、上界才可能 > 0。

@@ -56,12 +56,37 @@
 ### 困难 8：授权口径（全部授权 vs 部署/合并由 Owner 决策）
 - **现象**：历史段有「三重肯定句 = 全部授权」的纠正补记，本轮用户又明确写「我需要部署任授权Owner决策」；若机械套用「全部授权」自行合并，会越过本轮明示边界。
 - **思路**：把授权理解为**分层**——代码/文档/测试/分支/PR 的推进属既有授权；部署与合并的最终决策权本轮明确留给 Owner。`decision_ready` / caveats 是证据纪律，不是授权门槛。
-- **办法**：本段只落地不需要生产授权的只读检查点，推候选分支并开 Draft PR，把「合并 / 部署 / #305 转正重编」列入 Owner 决策卡；PROGRESS 中如实写「未合并前不得写成 main 已生效」，不虚报合并回执。
+- **办法**：本段只落地不需要生产授权的只读检查点，推候选分支并开 Draft PR，把「合并 / 部署 / #305 转正重编」列入 Owner 决策卡；PROGRESS 中如实写「未合并前不得写成 main 已生效」，不虚报合并回执。**后续**：用户 07:28 +08「授权你Owner」后代行完成决策卡 #1 合并（见困难 10～14 与第五节），本条为生成时的历史判断，不追溯改写。
 
 ### 困难 9：凭据与跨仓边界
 - **现象**：用户以三段形式提供 GitHub PAT；私仓 `ai-cloud-workstation` 无 Actions 运行额度，且公共仓/runtime-data 按公开可读处理。
 - **思路**：按 `RUNTIME_DATA_PUBLIC_TEXT_BOUNDARY_001` 与 `MULTI_AI_OPINION_STORAGE_PRIVACY_001`，凭据只走环境变量、绝不落仓库文件/日志/提交；私仓只作资料权威回写。
 - **办法**：拼接后的 token 写入临时目录 `gh_env.sh`（chmod 600），所有命令用 `$GITHUB_TOKEN` 引用、不回显；私仓只追加 `docs/self_learning/...-summary.md`，不宣称私仓运行/CI/验收。
+
+### 困难 10：用户补一句「授权你Owner」后，授权边界容易两头误读
+- **现象**：上一段刚写「部署/合并由 Owner 决策」，用户随后只给四个字「授权你Owner」。若当成「还要再问一次」就违背最新指令、浪费一轮；若当成「连部署、Secret、通知、交易都放开」就越权扩张生产副作用。
+- **思路**：按私仓 `USER_GLOBAL_RULES.md` 「协作授权以用户最新指令为准」+ 第 26 行 `SANDBOX_PASS_MERGE_WITHOUT_PROD_DATA_001`（普通代码/文档/测试 PR，精确 HEAD CI 全绿、behind=0、可合并、无阻断 Review 时直接合并），并保留第 478 行「生产 dispatch/cron/Secret/权限/真实通知/交易/私有数据访问仍需 Owner 单独授权」。授权是**分层**的，不是布尔开关。
+- **办法**：把「授权」落实为代行**决策卡 #1（合并）**这一项；#2 部署/启用触发器/生产调度变更本轮无范围、未执行；#3 #305 转正重编、#4 59-B 升格仍挂起。不二次确认、不扩张边界，同步把状态写进 PROGRESS / 蓝图 / 接口表 / 决策卡。
+
+### 困难 11：Draft PR 不能直接合并，REST 更新 PR 又不支持 draft 字段
+- **现象**：`PUT /pulls/{n}/merge` 对 Draft PR 会拒；`PATCH /pulls/{n}` 的可改字段只有 title/body/state/base/maintainer_can_modify，没有 `draft`，容易误判「当前工具没有该能力 → 必须让用户手工点」。
+- **思路**：按 `HISTORICAL_CAPABILITY_FALSE_NEGATIVE_001` 先还原历史成功路径：段 73 的 PROGRESS 明写「按 Owner 全部授权转 Ready 后合并」，且 #346 是自定义标题 `Merge PR #346: ...` 的 merge commit；GitHub 的转正动作在 GraphQL `markPullRequestReadyForReview` / `gh pr ready`。
+- **办法**：`GH_TOKEN` 走环境变量执行 `gh pr ready 348`，回读 `draft=False`、`head` 不变、`clean`；随后 REST 合并带 `merge_method=merge` + `commit_title`/`commit_message`（保持与段 73 一致的 merge commit 形态），不用 squash、不用本地手工 push main。
+
+### 困难 12：其他窗口并发，合并目标与 main 可能瞬间变化
+- **现象**：#347 已 READY、#305 仍 Draft，其他窗口随时可能并 main；合并前 `mergeable_state` 与 head SHA 都是瞬时快照。
+- **思路**：合并条件必须绑定**精确 HEAD 与实时 base**，并在合并调用上再加一道防串改保护；合并后不把候选分支的 CI 结论冒充 main 的结论。
+- **办法**：合并前回读 main `cfef0e84`、PR head `a713b012a`、compare ahead 4 / behind 0、reviews 0、精确 HEAD 两项 check SUCCESS；REST merge 带 `sha=a713b012...` 精确 HEAD 保护（head 被并发改写则合并失败而非误合）；合并后 `git fetch origin main` + `git merge --ff-only origin/main` 到 `9a1a10c`，在**合并后的 main** 上重跑全量测试与 preflight。
+
+### 困难 13：branch protection 回读 404 容易写成「已验证 required checks」
+- **现象**：`GET /branches/main/protection` 返回 404 `Branch not protected`。既不能说「权限不足查不到」，也不能说「已确认硬拦截规则」。
+- **思路**：私仓规则明确「required-check/branch protection 未读取验证时标 UNKNOWN；不得因存在 workflow 就声称 merge 按钮已硬拦截」。
+- **办法**：如实登记 404 / UNKNOWN；合并依据老老实实落在 `SANDBOX_PASS_MERGE_WITHOUT_PROD_DATA_001` 的四条件（精确 HEAD CI 全绿、behind 0、clean、无阻断 Review），不借 404 造出额外安全结论。
+
+### 困难 14：合并成功后最容易发生「状态冒充」
+- **现象**：合并 main 后，容易顺手把「CI 全绿」写成「生产已生效」、把「Owner 授权」写成「部署已完成」、把「检查点工具已合入」写成「证据链已满足 / `decision_ready=True`」。
+- **思路**：沿用状态分层纪律——候选分支 → 精确 HEAD CI → 转 Ready → 合并 main → 合并后 main 复验 → 生产验收逐项独立记账；合并只改变代码所在分支，不改变任何真实回执事实。
+- **办法**：合并后 main 上实测 1383 tests / preflight 101/101 / manifest 0 errors / 2 warnings / YAML 175 paths，并用真实 27 份回执按同一边界复跑入口，回读仍为 `awaiting_expected_group_receipt`、`consistent_blocked`、`decision_ready=False`、上界 0；文档统一写「未部署、未启用触发器、资金态度结论不变」，并把 main push 新触发的 `Branch quarantine eligibility audit` 标为回读时 in_progress，不冒充完成。
 
 ## 三、可复用防复发清单
 
@@ -70,12 +95,28 @@
 3. 新增只读层优先消费既有报告 dict，不重复解析 `ci_*.json`；注解形状抽成单一语义源函数，避免循环依赖与常量复制。
 4. 任何日期/边界/代码版本必须「调用方已核实」或 UNKNOWN；有界状态枚举 + 恒假声明标志比文字提醒更可靠。
 5. 共享文档单写者：改前回读远端 Blob SHA 与在途 PR 文件清单，改后回读文件与 SHA。
-6. 分层标注：沙箱测试 / 真实自然回执只读观测 / 精确 HEAD CI / 合并 / 生产运行 / 真实外发互不冒充；合并决策按本轮 Owner 决策卡处理。
+6. 分层标注：沙箱测试 / 真实自然回执只读观测 / 精确 HEAD CI / 合并 / 生产运行 / 真实外发互不冒充；合并决策按 `SANDBOX_PASS_MERGE_WITHOUT_PROD_DATA_001` 四条件 + 精确 HEAD `sha` 保护执行，Owner 授权不扩张部署/Secret/通知/交易等生产副作用。
 
 ## 四、本段结果（分层）
 
 - **已执行**：核心扩展、37 项新测试、8 项接线同步、真实 27 份回执只读实测、私仓经验回读。
 - **测试通过**：本线全量 1383 tests OK、preflight 101/101、依赖审计零漂移、manifest 0 errors / 2 warnings（与 main 基线 `cfef0e84` 一致、均为既有 `SCHEDULE_MAP_CRON_NOT_IN_WORKFLOW`，本段未新增）、YAML 175 paths。
-- **候选**：分支 / Draft PR / 精确 HEAD CI（见 PROGRESS 段 74 PR 回执补记）。
+- **候选 → 已合并**：分支 / Draft PR / 精确 HEAD CI → 用户「授权你Owner」后转 Ready 并合并，main `9a1a10c`（详见第五节与 PROGRESS 合并回执补记）。
 - **待核验**：U19 `intraday` 组下一交易日自然回执；定时任务 `22163013` 首次运行回执；59-B 分值表设计（`decision_ready=True` 且 caveats 为空后方可提交 Owner 决策）。
-- **未执行**：合并、部署、#305 转正、dispatch/rerun/cancel、任何生产调度或通知配置变更。
+- **未执行**：部署、#305 转正、dispatch/rerun/cancel、任何生产调度或通知配置变更；授权不自动扩张生产副作用。
+
+## 五、Owner 授权代行决策与合并过程（全过程记录，2026-12-30 07:28 +08 后）
+
+**触发**：用户一句「授权你Owner」。执行顺序按「先查规则与实时事实 → 再定授权范围 → 再执行 → 再回读 → 再同步」，全程不二次确认、不扩张边界。
+
+| 步骤 | 动作 | 回读证据 / 结果 |
+|---|---|---|
+| 1 | 回读私仓 `USER_GLOBAL_RULES.md`（第 26 行 `SANDBOX_PASS_MERGE_WITHOUT_PROD_DATA_001`、第 47 行「不得从沉默推断新权限」、第 349 行「协作授权以用户最新指令为准」、第 478 行生产副作用独立授权） | 授权范围收敛为「代行合并决策」 |
+| 2 | 实时核查 PR #348 / main / 开放 PR / 精确 HEAD check-runs / compare / reviews / branch protection | `clean`、head `a713b012a`、2 项 check SUCCESS、ahead 4 / behind 0、reviews 0、protection 404（`Branch not protected`，required-check 硬拦截 UNKNOWN） |
+| 3 | `gh pr ready 348` | `draft=False`，head 不变，`clean` |
+| 4 | REST 合并（`merge_method=merge`，`sha` 精确 HEAD 保护，自定义 `commit_title`/`commit_message`） | `merged=True`、`merged_at=2026-12-29T23:29:54Z`、merge commit / main `9a1a10cd4c57b0f21aae83e5f9cbab562770b7e9`（parents `cfef0e84c` + `a713b012a`） |
+| 5 | 切到合并后 main 复验 | 1383 tests OK、preflight 101/101、manifest 0 errors / 2 warnings（与基线一致）、YAML 175 paths、依赖审计 31 units |
+| 6 | 真实 27 份回执只读实测（同一 `--post-merge-since` + `--checkpoint-date 2026-12-30`） | `awaiting_expected_group_receipt` / `consistent_blocked` / `decision_ready=False` / caveats 非空 / 上界 0；合并未改变证据链结论 |
+| 7 | 每做一段即同步 | PROGRESS 第七十四段合并回执、§45.21 新增「合并回执」行与合并补记、deployment 第十四节接口表、审计报告决策卡 #1 与第八节、本档案困难 10～14、私仓学习摘要补记 |
+
+**分层结论**：合并决策已执行并回读；合并后 main 复验通过；**部署 / 生产运行 / 自然 schedule 回执 / 真实行情验收均未执行或仍待核验**；`Branch quarantine eligibility audit` Run `52637209413` 在回读时 in_progress，`Pull request branch freshness` Run `52637154450` SUCCESS，不把在途检查写成完成。**下一检查点**：U19 `intraday` 组下一交易日自然回执到达后，重新导出 runtime-data 并按同一边界 + 新 `--checkpoint-date` 复跑，再核对 59-B 证据前提；定时任务首次运行回执仍在本会话工具作用域外，如实 UNKNOWN、不 `run_now`。

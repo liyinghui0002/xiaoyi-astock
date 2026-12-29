@@ -79,12 +79,12 @@ next_expected_groups={'u19_double_check': ['intraday']}
 
 | # | 决策项 | 现状证据 | 建议 |
 |---|---|---|---|
-| 1 | **合并段 74 Draft PR** | 候选分支精确 HEAD CI、`mergeable_state`、ahead/behind 见 PROGRESS「段 74 PR 回执补记」 | 精确 HEAD 四项检查 SUCCESS 且 clean / behind 0 后可批准合并；未批准前保持 Draft |
+| 1 | **合并段 74 Draft PR —— 已由 Owner 授权代行完成** | PR #348 精确 HEAD `a713b012a` 两项 check SUCCESS、compare ahead 4 / behind 0、reviews 0、`clean`；转 Ready 后合并于 `2026-12-29T23:29:54Z`，main `9a1a10c`；合并后 main 复验 1383 tests / preflight 101/101 | 决策已执行完毕，无需再批准；详见第八节与 PROGRESS 合并回执补记 |
 | 2 | **部署 / 启用新触发器 / 生产调度变更** | 本段为只读检查点，未改任何生产行为 | 本轮无部署需求；如需部署请 Owner 单独明确范围 |
 | 3 | #305 转正与章号重编 §46 | #305 仍 Draft；§46 为其预留 | 转正时单独决策，不与段 74 合并捆绑 |
 | 4 | 59-B 呼应升格（含分值表） | `decision_ready=False`、caveats 非空、上界 0 | 保持挂起，待下一交易日 `intraday` 回执复核后再提交 |
 
-> 历史「全部授权」口径仍适用于代码/文档/测试/分支/PR 的推进；本轮用户明确把**部署与合并决策**留给 Owner，故本段只产出候选，不自行合并。
+> 历史「全部授权」口径仍适用于代码/文档/测试/分支/PR 的推进；本段生成时用户把**部署与合并决策**留给 Owner，故当时只产出候选（生成时历史事实，不追溯改写）。其后用户于 2026-12-30 07:28 +08 明确「授权你Owner」，按 `SANDBOX_PASS_MERGE_WITHOUT_PROD_DATA_001` 代行完成决策卡 #1 合并；**决策卡 #2～#4 仍为独立决策项**，授权不自动扩张部署或生产副作用。
 
 ## 六、本轮落地与同步回执（每做一段即同步）
 
@@ -100,3 +100,16 @@ next_expected_groups={'u19_double_check': ['intraday']}
 ## 七、边界声明
 
 本轮未修改任何单元评分/阈值/推荐逻辑、`fund_flow_daily` 生产、调度组与 UNIT_DEPENDENCIES、workflow/cron/Secret/Runner 权限、真实通知、交易行为、U08 私有数据、runtime-data、共享池 JSONL 或定时任务配置；未合并 #305、未部署、未启用外部触发器、未 dispatch/rerun/cancel；检查点工具默认 stdout 不写盘（仅显式 `--output` 写本地报告）。GitHub 凭据只用于本次 API/推送，未写入任何仓库文件、日志或提交。CI 与沙箱测试通过不等于生产自然运行或真实行情验收。
+
+## 八、Owner 授权代行决策与合并回执（2026-12-30 07:28 +08 后补记）
+
+| 时间（UTC） | 动作 | 回读证据 |
+|---|---|---|
+| 23:28 | 用户「授权你Owner」；回读私仓 `USER_GLOBAL_RULES.md` 第 26 行 `SANDBOX_PASS_MERGE_WITHOUT_PROD_DATA_001`、第 349 行「协作授权以用户最新指令为准」、历史段 73 合并回执范式 | 授权范围界定为合并决策；生产副作用仍需单独授权 |
+| 23:28 | 实时核查 | PR #348 `clean` / Draft / head `a713b012a`、main `cfef0e84`、其他在途 #347 READY / #305 Draft；精确 HEAD 2 项 check SUCCESS；compare ahead 4 / behind 0；reviews 0；branch protection 404 `Branch not protected`（required-check 硬拦截 UNKNOWN） |
+| 23:29 | `gh pr ready 348` 转 Ready | 回读 `draft=False` / `clean` / head 不变 |
+| 23:29:54 | REST 合并（`merge_method=merge` + `sha` 精确 HEAD 保护 + 自定义 `commit_title`/`commit_message`） | `merged=True`；`merged_at=2026-12-29T23:29:54Z`；merge commit / main `9a1a10cd4c57b0f21aae83e5f9cbab562770b7e9`，parents `cfef0e84c` + `a713b012a` |
+| 23:30 | 合并后 main 复验 | 1383 tests OK、preflight 101/101、manifest 0 errors / 2 warnings（与基线一致）、YAML 175 paths、真实 27 份回执只读实测 `awaiting_expected_group_receipt` / `consistent_blocked` / `decision_ready=False` / 上界 0；main push 触发 `Pull request branch freshness` Run `52637154450` SUCCESS、`Branch quarantine eligibility audit` Run `52637209413` 回读时 in_progress |
+| 23:30– | 文档同步（本补记） | PROGRESS 第七十四段合并回执、§45.21 一览表新增「合并回执」行与合并补记、deployment 第十四节接口表登记合并状态、本报告决策卡 #1、自我学习箱困难 10～13 与第五节、私仓学习摘要补记 |
+
+**决策结论**：#1 合并已完成；#2 部署 / 启用触发器 / 生产调度变更本轮无范围、未执行；#3 #305 转正重编 §46、#4 59-B 升格（含分值表）保持挂起，仍待各自证据前提与 Owner 单独决策。合并到 main 不等于生产运行、不等于自然 schedule 回执、不等于部署或验收；资金态度线 `chain_status=consistent_blocked`、`decision_ready=False` 的结论不因合并而改变。
