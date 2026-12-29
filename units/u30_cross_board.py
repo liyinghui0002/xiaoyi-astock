@@ -344,7 +344,7 @@ def build_cross_board_responses(
             "board_context": board_context,
             "relative_to_board_mean_change_pct": relative_change,
             "market_response": ({
-                "data_date": as_of,
+                "data_date": as_of or "UNKNOWN",
                 "price": _number(market.get("price")),
                 "change_pct": _number(market.get("change_pct")),
                 "amount": _number(market.get("amount")),
@@ -359,7 +359,7 @@ def build_cross_board_responses(
                 ),
                 "fact_ref": market_fact_ref,
             } if market else {
-                "data_date": as_of, "market_fact_present": False,
+                "data_date": as_of or "UNKNOWN", "market_fact_present": False,
             }),
             "fund_flow_evidence": ({
                 "data_date": str(flow.get("data_date") or flow.get("trade_date")),
@@ -392,10 +392,7 @@ def analyze_u30_inputs(
     board_timeline = build_board_event_timeline(board_rows)
     market_fact = market_fact if isinstance(market_fact, dict) else {}
     flow_fact = fund_flow_fact if isinstance(fund_flow_fact, dict) else {}
-    as_of = _valid_date(market_fact.get("data_date")) or max(
-        (_valid_date(row.get("data_date")) for row in board_rows if _valid_date(row.get("data_date"))),
-        default=None,
-    )
+    as_of = _valid_date(market_fact.get("data_date"))
     market_rows = market_fact.get("payload") if isinstance(market_fact.get("payload"), list) else []
     flow_rows = flow_fact.get("payload") if isinstance(flow_fact.get("payload"), list) else []
     member_observation_date = (
@@ -427,6 +424,7 @@ def analyze_u30_inputs(
     )
     coverage = {
         "as_of": as_of or "UNKNOWN",
+        "market_data_date_available": as_of is not None,
         "membership_observation_date": member_observation_date or "UNKNOWN",
         "membership_alignment_basis": "collection_date" if member_observation_date else "unavailable",
         "board_snapshots": len(board_rows),
