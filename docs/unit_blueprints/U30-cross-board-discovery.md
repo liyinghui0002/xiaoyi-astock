@@ -42,7 +42,7 @@ U30不是U01的第二套龙头评分器，不是U02的第二套补涨算法，�
 - U01/U02/U03/U28：只读公开输出，作为并列比较证据，不复制其score、box或recommend。
 
 每条证据必须保留：
-data_date、source_timestamp、source_available_at、collected_at、source、vendor、flow_definition、amount_unit、coverage_status、pit_eligible和原始fact/output引用。缺失值显式UNKNOWN；供应商估算、公开龙虎榜、量价代理和模型推断不能混算。
+data_date、source_timestamp、source_available_at、collected_at、source、vendor、flow_definition、amount_unit、coverage_status、pit_eligible和原始fact/output引用。普通观察可使用有collected_at留痕的历史快照；严格回放仍必须通过source_available_at/source_timestamp的as_of校验，缺失时不纳入回放。缺失值显式UNKNOWN；供应商估算、公开龙虎榜、量价代理和模型推断不能混算。
 
 ## 4. 板块成员与历史时序
 
@@ -62,7 +62,7 @@ data_date、source_timestamp、source_available_at、collected_at、source、ven
 原型只提供两类观察：
 
 - board_event_watch：板块汇总事实的观察时间线和相邻截面变化；
-- cross_board_watch：同一as_of下、来自完整当前成员快照的交叉成员及其market_all响应。
+- cross_board_watch：同一as_of下、来自完整当前成员快照的交叉成员及其market_all响应，并展示个股涨跌幅相对其所属板块平均涨跌幅的描述性差值（不是评分或因果判断）。
 
 原型不输出recommend、不生成统一分数、不投票、不替其他单元改变结论。当前成员关系非PIT，所有交叉成员均须带此限制。资金证据保留供应商定义，不与价格或其他供应商字段相加。
 
