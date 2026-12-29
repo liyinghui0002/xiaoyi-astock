@@ -2609,5 +2609,5 @@
 - **龙头协作**：U01继续独立判断当前领涨；U02主责替补/接力预警；U03核验历史老龙头身份及复活；U30自主发现跨板块早期候选并提供竞争证据。原龙头仍强时即开始寻找新候选；不等其崩塌。所有龙头身份注明类型、范围、阶段和有效时间。
 - **分支/PR**：沿用PR #305及其分支 `docs/u30-early-leader-discovery-blueprint-20261229`，已将该分支更新到最新main父提交并选择性保留此前U30提案内容；当前文档提交 `90887f86615d712e6894c23a1da4e7af9d5c03e6`，蓝图Blob `183eaf025a7e808f5fd61f2b89bcf72ab791ced5`。PR #305仍Draft/Open，等待CI与Review。
 - **旧PR处理**：PR #39仍Draft/Open，87 ahead / 1291 behind且与main diverged；只作独有内容审查来源，不整支合并。其U26等独有实现不因本次蓝图去重而判为废弃；本轮未改PR #39。
-- **验证边界**：已回读蓝图新Blob并核对章节、内容长度及PR diff；PR #305 freshness compare为1 ahead / 0 behind。相关Actions Run `52495824875`（U28 pre-layout research tests）与 `52495824852`（branch freshness）提交时为queued；尚无完成日志/测试通过证据。未运行本地preflight（本会话无仓库checkout/Python环境），未改registry、业务代码、评分阈值、生产workflow/cron、Secret、通知、交易或U08私有数据。
+- **验证边界**：已回读蓝图新Blob并核对章节、内容长度及PR diff；PR #305 freshness compare为1 ahead / 0 behind。精确PR HEAD `143e0f94e040bde769c769e5b34e75393ee51036` 的 Actions Run `52495927366`（U28 pre-layout research tests）SUCCESS；preflight、isolated unit/replay tests、manifest审计步骤均SUCCESS。Run `52495927375`（branch freshness）SUCCESS，验证PR base/head及全部开放PR清单。以上为PR HEAD的CI/分支新鲜度证据，不代表生产运行或U30业务有效性。未运行本地preflight（本会话无仓库checkout/Python环境），未改registry、业务代码、评分阈值、生产workflow/cron、Secret、通知、交易或U08私有数据。
 - **当前状态**：大蓝图设计已写入PR候选并回读；U30仍未注册、未编码、未测试、未调度、未生产运行。P0代码级依赖/数据消费审计及后续P1–P7均待独立任务验收。
