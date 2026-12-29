@@ -252,6 +252,9 @@ def build_cross_board_membership(
                 "membership_pit_eligible": bool(snapshot.get("pit_eligible") is True),
             })
             board_kind = str(snapshot.get("kind") or "unknown")
+            entry["membership_pit_eligible"] = (
+                entry["membership_pit_eligible"] and snapshot.get("pit_eligible") is True
+            )
             if not any(
                 board.get("board_code") == board_code and board.get("kind") == board_kind
                 for board in entry["boards"]
@@ -261,6 +264,8 @@ def build_cross_board_membership(
                     "board_name": str(snapshot.get("board_name") or ""),
                     "kind": board_kind,
                     "source": str(snapshot.get("source") or "unknown"),
+                    "consistency_status": str(snapshot.get("consistency_status") or "unknown"),
+                    "snapshot_atomic": snapshot.get("snapshot_atomic") is True,
                 })
     overlaps = [item for item in by_symbol.values() if len(item["boards"]) >= 2]
     for item in overlaps:
@@ -465,7 +470,7 @@ def analyze_u30_inputs(
         ),
         "source_timestamp": "missing",
         "risks": [
-            "当前成分股关系非历史PIT；概念标签不等于真实主营业务关联",
+            "当前成分股关系非历史PIT且分页非原子快照；概念标签不等于真实主营业务关联",
             "资金字段仅保留原供应商定义，不等于真实主力账户",
         ],
         "invalid_conditions": ["后续完整成员快照不再支持该交叉关系"],
