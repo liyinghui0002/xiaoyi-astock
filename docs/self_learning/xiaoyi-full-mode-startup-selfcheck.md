@@ -277,6 +277,6 @@
 - 双重opt-in、worker CLI `--confirm-external-delivery`、渠道凭据和收件目标边界保持不变。此规则不授权改Secret、仓库变量、收件人或真实设备测试。
 - 回归必须覆盖：三个窗口正反边界、普通事件仍被交易时段门禁阻断、报告幂等入队、报告过窗不发送、premarket/close/afterhours组包含U27且U27最后执行、14:35 cron与schedule registry一致。
 ### U27_REPORT_WINDOW_DELIVERY_001 启动核验
-- 对照 `.github/workflows/scheduled-run.yml` 与 `ci/schedule_registry.py`：14:35独立close cron，08:40 premarket、14:35 close、15:10 afterhours均将U27排在本组最后。
+- 对照 `.github/workflows/scheduled-run.yml` 与 `ci/schedule_registry.py`：14:35独立close cron；08:47、14:47、15:27 watchdog分别可在早报、尾盘观察、收盘复盘窗口内补跑对应组；08:40 premarket、14:35 close、15:10 afterhours均将U27排在本组最后。
 - 对照 `core/clock.py`、`core/notifications.py`、`units/u27_display.py`：报告类型、文件、入队键、发送窗口一致；普通事件仍使用原交易时段门禁。
 - 对照通知回执：生成、入队、provider accepted、设备实际收到分别记录；无回执不推断成功。
