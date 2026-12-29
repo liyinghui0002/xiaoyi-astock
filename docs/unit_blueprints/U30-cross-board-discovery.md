@@ -168,7 +168,7 @@ source_timestamp、source_available_at和collected_at含义不同，不得互相
 |---|---|---|---|
 | P0 | 对照U01–U29、registry、core.facts、core.pool、数据源、开放PR和历史回执去重 | 明确复用/待接线/待验证/真实缺口 | 静态审查完成；并行PR仍需持续核对 |
 | P1 | 板块事件时间线与成员适配器边界 | 日期、分页、总数、重复、来源质量、case-sensitive node | mock测试通过；4个真实节点及2页/超限保护已验证；许可与长期稳定性未验证 |
-| P2 | 持续留存成员快照与有效时间 | first_seen/last_seen/valid_from/valid_to；禁止历史回填 | 暂停：当前新浪成员源缺可信发布时间/历史有效区间、分页非原子，且持续采集/归档许可范围未核实；不启用定时抓取或持久化 |
+| P2 | 成员时间来源与有效区间schema（不含采集/持久化） | provider_data_date、source_timestamp、source_available_at、collected_at、first_seen_at/last_seen_at、valid_from/valid_to；禁止由采集时间推断成员生效时间 | 新增纯函数 evaluate_membership_temporal_provenance 与12项回归测试；当前Sina快照仍UNKNOWN/NON_PIT；许可未核实，持续采集/归档/持久化仍暂停 |
 | P3 | 个股跨板块响应矩阵 | 事件窗口对齐、相对强度、资金/量价质量、响应可重复性 | 新增独立非PIT K线窗口诊断纯函数与9项回归测试；仅对显式当前成员计算描述性价格响应，未自动接线；历史成员有效期、严格PIT、U13公共资金窗口仍阻塞完整矩阵 |
 | P4 | 新老龙头并列竞争与动态状态历史 | 提前发现、状态变更、保留分歧、无唯一裁判 | 未实现 |
 | P5 | 严格PIT历史回放与原U01/U02/U03/U04/U28对照 | 提前量、误报/漏报、关系准确率、最大不利波动、样本外表现 | 未开始 |
@@ -226,3 +226,14 @@ source_timestamp、source_available_at和collected_at含义不同，不得互相
 - 当前决策：保持U30研究原型与一次性只读探测证据；不增加自动定时采集、不扩大分页/请求预算、不把成员响应写入runtime-data或生产状态。长期快照P2暂停在许可核验门外。
 - 可继续的无数据写入工作：设计纯schema/测试，明确 collected_at、provider_data_date、snapshot_date、source_timestamp、source_available_at、first_seen_at、last_seen_at、valid_from、valid_to；provider日期/可用时间缺失时保持UNKNOWN，不能由采集时间推断成员生效时间，也不能将当前快照倒填历史PIT。
 - P2恢复条件：明确适用的数据产品/API、许可主体、允许的个人/非商业用途、保存期限、展示/导出/再分发限制、调用频率及服务条款；如无法确认，改用明确授权的数据源或只保留用户手动导入且授权清楚的数据。
+
+
+## 14. P2时间来源schema-only校验（不启用采集或持久化）
+
+新增`core.sector_membership.evaluate_membership_temporal_provenance`纯函数，并由`sina_sector_board_members`在返回当前快照时调用。它只验证显式元数据，不写文件、不落库、不发网络请求，也不验证使用许可。
+
+- 时间戳必须是完整、带时区的ISO时间；日期-only、无时区、clock-only和未知值不能冒充精确来源时间。
+- 仅在provider_data_date有效且不晚于as_of、source_timestamp ≤ source_available_at ≤ collected_at ≤ as_of、快照原子性为真、source_time_verified为真且来源质量非unknown时，才继续判断PIT。
+- 必须有provider valid_from；valid_to必须明确，或由`valid_to_open_ended=true`明确声明开放区间。first_seen_at/last_seen_at只表示系统观察边界，绝不替代provider有效区间。
+- 当前Sina成员端点仍返回provider_data_date/source_timestamp/source_available_at/valid_from缺失、snapshot_atomic=false、source_time_verified=false，因此temporal_provenance.status保持unknown且pit_eligible=false。
+- 即使未来时间字段通过，仍不等于获得数据许可；持续采集、归档、站外展示或再分发必须单独完成许可核验与Owner审批。该schema通过不自动启用P2。
