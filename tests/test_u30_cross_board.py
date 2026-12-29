@@ -127,6 +127,22 @@ class U30CrossBoardTests(unittest.TestCase):
         self.assertEqual(overlaps[0]["membership_snapshot_date"], "2026-12-29")
         self.assertEqual(overlaps[0]["membership_observation_basis"], "collection_date")
 
+
+    def test_duplicate_symbol_invalidates_entire_membership_snapshot(self):
+        snapshots = [
+            {"board_code": "new_blhy", "board_name": "行业甲", "kind": "industry",
+             "snapshot_date": "2026-12-29", "coverage_status": "complete",
+             "reported_total": 2, "fetched_count": 2,
+             "symbols": [{"symbol": "sh600000", "name": "甲"}, {"symbol": "sh600000", "name": "甲"}]},
+            {"board_code": "new_concept", "board_name": "概念乙", "kind": "concept",
+             "snapshot_date": "2026-12-29", "coverage_status": "complete",
+             "reported_total": 1, "fetched_count": 1,
+             "symbols": [{"symbol": "sh600000", "name": "甲"}]},
+        ]
+        self.assertEqual(
+            build_cross_board_membership(snapshots, observation_date="2026-12-29"), []
+        )
+
     def test_partial_or_wrong_date_membership_never_counts(self):
         snapshots = [
             {"board_code": "new_blhy", "snapshot_date": "2026-12-29", "coverage_status": "partial",
@@ -199,8 +215,8 @@ class U30CrossBoardTests(unittest.TestCase):
         }]
         market = [{"symbol": "sh600000", "price": 10, "change_pct": 4.0, "amount": 1000}]
         board_timeline = [
-            {"board_code": "new_blhy", "kind": "industry", "latest_change_pct": 2.0},
-            {"board_code": "new_concept", "kind": "concept", "latest_change_pct": 1.0},
+            {"board_code": "new_blhy", "kind": "industry", "last_observed_date": "2026-12-29", "latest_change_pct": 2.0},
+            {"board_code": "new_concept", "kind": "concept", "last_observed_date": "2026-12-29", "latest_change_pct": 1.0},
         ]
         result = build_cross_board_responses(
             overlaps, market, [], board_timeline, as_of="2026-12-29"
@@ -208,6 +224,29 @@ class U30CrossBoardTests(unittest.TestCase):
         self.assertEqual(result[0]["relative_to_board_mean_change_pct"], 2.5)
         self.assertEqual(len(result[0]["board_context"]), 2)
         self.assertNotIn("score", result[0])
+
+
+    def test_board_context_does_not_borrow_a_stale_board_date(self):
+        overlaps = [{
+            "symbol": "sh600000", "name": "甲",
+            "boards": [
+                {"board_code": "new_blhy", "board_name": "行业甲", "kind": "industry"},
+                {"board_code": "new_concept", "board_name": "概念乙", "kind": "concept"},
+            ],
+        }]
+        market = [{"symbol": "sh600000", "price": 10, "change_pct": 4.0, "amount": 1000}]
+        stale_timeline = [
+            {"board_code": "new_blhy", "kind": "industry",
+             "last_observed_date": "2026-12-28", "latest_change_pct": 2.0},
+            {"board_code": "new_concept", "kind": "concept",
+             "last_observed_date": "2026-12-28", "latest_change_pct": 1.0},
+        ]
+        result = build_cross_board_responses(
+            overlaps, market, [], stale_timeline, as_of="2026-12-29"
+        )
+        self.assertIsNone(result[0]["relative_to_board_mean_change_pct"])
+        self.assertTrue(all(item["change_pct"] is None for item in result[0]["board_context"]))
+        self.assertTrue(all(item["data_date"] is None for item in result[0]["board_context"]))
 
     def test_response_does_not_use_future_fund_flow_rows(self):
         overlaps = [{"symbol": "sh600000", "name": "甲", "boards": []}]
