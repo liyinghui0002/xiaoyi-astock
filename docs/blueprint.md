@@ -854,6 +854,8 @@ Candidate-T的非持仓观察记录也由Candidate-T自己维护。公开候选�
 
 通知方面：推送通道按可达额度排序——PushPlus 优先（实名 200 次/天），QQ 邮箱备用（普通约 50–100 封/天，另有 IP/频率限制），微信公众号最后兜底；主通道 accepted 即停止后续 fallback。外发通知只展示单元中文名，不暴露内部 unit_id。做T提醒保留自己的通知安排，与选股报告分别呈现。非交易时间不发送盘中行情通知；通知单元读取统一市场时间事实后独立决定，非交易时间保持静默。
 
+U27报告使用显式消息类型与独立发送窗口：盘前早报08:30–08:55、尾盘观察14:30–14:59、收盘复盘15:05–15:30（均为北京时间且要求明确交易日）。只有这三类报告可在各自窗口外于普通盘中时段发送；普通盘中事件仍受原交易时段门禁约束。报告生成与通知外发分离，双重opt-in、worker CLI确认和渠道凭据仍不可绕过。
+
 展示和通知是结果出口，不代替来源单元作出业务判断。
 
 ---
@@ -1311,11 +1313,12 @@ U26在已有推荐案例和后续表现追踪基础上，逐步扩展：
 - 任一日期trading_day为unknown、年度日历缺失，或工作日休市未由workday_closed/override解释时，保守回退30个自然日，不得提前剪枝。
 - test/replay、符号链接、越界路径和U08私有目录不进入runtime-data；历史回执不冒充当日完成。
 
-## 二十一、通知worker未来接入的静默保护要求
-- 当前main的U27仅生成简报、不主动外发；任何未来worker仍须default-off。
-- 入队、worker、每个provider发送入口均使用统一`core.clock.is_market_notification_window()`；日历unknown/接口异常按静默处理。
-- worker运行中窗口关闭时，消息退回queued，不记录失败attempt、不触发fallback；报告生成不受影响。
-- schedule、Secret、仓库变量、收件范围、外部触发器须Owner单独批准；不得把候选分支或default-off配置描述为已上线。
+## 二十一、U27通知worker静默保护与报告类型窗口
+- U27报告生成与外发分离；outbox/worker仍default-off，必须同时满足双重opt-in、CLI `--confirm-external-delivery`、渠道凭据和发送前复核。
+- 普通盘中事件及每个provider入口继续使用`core.clock.is_market_notification_window()`；非交易日、盘前、午休、盘后、日历unknown/接口异常均静默。
+- `morning_report`（08:30–08:55）、`close_watch_report`（14:30–14:59）、`closing_report`（15:05–15:30）由调度分组显式赋型；仅类型匹配的报告可用对应窗口。
+- 报告入队必须同日、报告文件存在且当前处于对应窗口；worker和provider发送入口重复检查。报告过窗标记`expired_window`，不得跨日补发；普通消息不能伪装成报告类型。
+- schedule、Secret、仓库变量、收件范围、外部触发器须Owner单独批准；不得把候选分支或default-off配置描述为真实外发已启用。
 
 
 ## 二十二、G1/G2只读治理观测与公开回执边界
