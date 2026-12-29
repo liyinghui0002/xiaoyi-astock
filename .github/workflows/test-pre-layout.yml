@@ -175,6 +175,13 @@ on:
       - "tests/test_fund_attitude_promotion_impact.py"
       - "ci/fund_attitude_promotion_evidence.py"
       - "tests/test_fund_attitude_promotion_evidence.py"
+      - "tests/test_fund_attitude_marker_robustness.py"
+      - "core/sector_flow_providers.py"
+      - "ci/sector_flow_provider_matrix.py"
+      - "tests/test_sector_flow_provider_matrix.py"
+      - "core/sector_flow_taxonomy.py"
+      - "ci/sector_flow_taxonomy_validation.py"
+      - "tests/test_sector_flow_taxonomy_mapping.py"
 
 permissions:
   contents: read

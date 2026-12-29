@@ -344,7 +344,7 @@ def restore() -> None:
 MULTI_AI_SNAPSHOT_FIELDS = (
     "ai_id", "unit_id", "data_date", "symbol", "name", "box",
     "score", "model", "rule_version", "created_at",
-    # B 类字段（MULTI_AI_B_FIELDS_SCHEMA_001，段 64）：仅 platform/data_mode 进中转（映射表约定）
+    # B 类字段（MULTI_AI_B_FIELDS_SCHEMA_001，段 65）：仅 platform/data_mode 进中转（映射表约定）
     "platform", "data_mode",
 )
 

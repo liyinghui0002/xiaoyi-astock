@@ -2056,7 +2056,7 @@ U27 通知已开启（`docs/deployment.md` 第十三节），但缺一个"回执
 
 **当前决策边界：** 不整支合并PR #57，不把原始意见账本加入公开runtime-data，不把“U26目录”直接称为私有存储。后续若复用，先确定真正受控的私有存储/访问控制与保留策略；对自由文本做DLP/脱敏或改为结构化字段；接通真实身份认证，而非仅传入自报ID；再对schema、幂等、U08排除、快照对齐和U26消费链做当前main上的选择性移植与测试。未完成前，席位可在各自隔离区形成完整意见；对外只提交经审核、最小化的结构化证据，不泄露原始私有文本。
 
-### 39.13 多AI共享池 B 类溯源字段 schema 落地（新增，2026-12-29 段 64）
+### 39.13 多AI共享池 B 类溯源字段 schema 落地（新增，2026-12-29 段 65）
 
 **规则ID：** `MULTI_AI_B_FIELDS_SCHEMA_001`  
 **依据：** `docs/multi_ai_schema_mapping.md`（`MULTI_AI_SCHEMA_MAPPING_001`）B 类字段验收流程；阶段 2「schema 落地」第一步。
@@ -2073,7 +2073,7 @@ U27 通知已开启（`docs/deployment.md` 第十三节），但缺一个"回执
    - 幂等键 `ai_id+unit_id+data_date+symbol+box` 不变；U08 仍直接拒绝；嵌套/非标量仍拒绝。
 2. **导出层 `ci/multi_ai_pool_export.py`**：`B_EXPORT_FIELDS` 引用 core 单一源；`normalize_record` 从 `extra` 校验通过才导出 B 字段（非法值丢弃不阻断整条记录）；`EXPORT_FIELDS` 10 顶层字段与 `reason` 行为不变。
 3. **snapshot 中转层 `ci/snapshot.py`**：`MULTI_AI_SNAPSHOT_FIELDS` 增 `platform`/`data_mode`（仅映射表约定的两个进公开中转）；不论顶层或 extra 来源都经 `validate_b_field` 校验，非法值置 None；其余 8 个 B 字段不进中转。
-4. **映射表同步**：已落地 10 字段从 B 类改标 A 类（现有落点列注明段 64），`account_alias` 仍为 B 类（不单独实现）；顶部注记段 64 落地记录。
+4. **映射表同步**：已落地 10 字段从 B 类改标 A 类（现有落点列注明段 65），`account_alias` 仍为 B 类（不单独实现）；顶部注记段 65 落地记录。
 
 **测试：** `tests/test_multi_ai_b_fields_schema.py` 17 tests（写入层 9：合法接受/旧 key 兼容/枚举拒绝/account_label 隐私/run_id 禁 URL 路径/as_of 真实时间/未知 extra key 拒绝/幂等键不变/U08+嵌套仍拒；导出层 3；中转层 3；单一语义源静态守卫 2）。全量 **1046 tests OK**（1029 + 17）；preflight pass。
 
@@ -2697,3 +2697,184 @@ A 上线后形态 `consistent_ready`/上界 8/ready True；B 历史数字好看
 **后续**：仅当 `consistency.decision_ready=True`（链 `consistent_ready`）时，
 59-B 才提交 Owner 决策（含分值表设计）；段 60/61/62 不重编号，#305 转正前
 不占用预留的 §46。
+
+### 45.10 上线标记法假阴性收口（FUND_ATTITUDE_PROMOTION_MARKER_ROBUSTNESS_001，第六十二段·段 59-E）
+
+**问题**：59-A（§45.7）用 `fund_flow_priority_targets` /
+`sector_flow_failure_category` / `minute_live_requests` 三个仅合入后才出现的
+coverage 标量键判定"上线后自然 schedule 回执"，标记缺失即返回
+`blocked_pre_merge_receipts` 并断言"属合入前的历史回执"。该推断有**假阴性
+路径**：U19 在"池中无初筛结果可复核"时早退返回 `status="skipped"`、
+`coverage={"targets": 0}`；U13 亦有降级路径。此类**上线后真实回执同样不含
+任何标记键**，会被误归因为合入前历史回执、进而被误读为调度通道仍无产物。
+59-D（§45.9）只看两份报告是否互相矛盾，形态歧义不进入 `inconsistencies`。
+
+**契约（段 59-E，只读收口层增量，不改 59-A/59-C 输出契约）**：
+
+1. `ci/fund_attitude_promotion_evidence.py` 新增 `marker_absence_analysis`：
+   复用 `unit_health_dashboard.load_receipts` 唯一回执源与 59-A 报告的
+   `checks.markers`，按回执自身 `status` 与 coverage 键集合做纯内容归因；
+   不依赖外部时钟 / GitHub API，不新增 coverage 键，不是第四个独立观测器。
+2. bounded `MARKER_ABSENCE_CLASSES`：`markers_present`（标记齐全）、
+   `pre_merge_shape`（含 003 时代键且缺 005/诊断/PIT 标记，可安全断言合入前）、
+   `degraded_or_skipped_shape`（早退/降级/极简 coverage，**不得断言合入前**）、
+   `ambiguous`（归因证据不足）。`asserts_pre_merge` 仅 `pre_merge_shape` 为真。
+3. `consistency.evidence_caveats` 为 bounded `EVIDENCE_CAVEATS`
+   （`marker_absence_degraded_or_skipped` / `marker_absence_ambiguous`）；
+   `decision_ready` 增列"evidence_caveats 为空"，故形态歧义恒阻断 59-B 提交。
+   建议明确写出"59-A 在此属上线标记法假阴性，不能据此断言为合入前历史回执，
+   也不能继续归因于调度通道缺失"，并在 caveats 非空时停用"等待自然 schedule
+   触发"的推断；E-54 不 dispatch/rerun/cancel 不变。
+4. 决策卡恒 `owner_decision_required=True` / `promotion_approved=False` /
+   `score_delta_table_defined=False` / `non_gate=True`；默认 stdout 不写盘。
+
+**验证与层级**：全量 **1044 tests OK**（1029 + 15，`tests/test_fund_attitude_marker_robustness.py`）、
+preflight pass、依赖审计零漂移、manifest 0/1、paths 156。形态矩阵实证：真实
+003 回执 `pre_merge_shape`/caveats []/`consistent_blocked`/上界 0；skipped
+形态 `degraded_or_skipped_shape`/caveat/上界 0；上线后完整形态
+`markers_present`/`consistent_ready`/上界 8/ready True；歧义形态
+`ambiguous`/caveat/ready False。沙箱测试 / 静态只读观测 / 内存合成演练
+（SIMULATION_ONLY）/ 精确 HEAD CI / 自然 schedule / 生产验收分层不互相冒充。
+
+**后续**：59-A（门槛）→ 59-C（影响上界）→ 59-D（一致性收口）→ 59-E
+（形态归因）→ 59-B（决策与实施）；仅 `decision_ready=True` 且 caveats 为空
+时 59-B 才提交 Owner 决策。出现 `degraded_or_skipped_shape` 须先核对 run_id
+与自然 schedule 产物。段 60/61/62 不重编号，#305 转正前不占用 §46。
+
+### 45.11 板块资金流备用源替代性只读评估（FUND_ATTITUDE_SECTOR_PROVIDER_MATRIX_001，第六十三段·段 59-F）
+
+续节登记，不新增章号（§46 仍留给 #305 转正时重编）。
+
+**问题与 Owner 输入**：段 57 的 `--probe` 得 `provider_transport` / HTTP 502，
+G2 快照源长期不可用；Owner 提出「东财可以被腾讯替代啊，咱们还有很多接口，
+同花顺大智慧新浪等」。核查本仓与私有问题箱后确认：这些源**确有多条适配器**，
+但"有适配器"≠"可 drop-in 替换"。U19 有**两处同口径耦合的东财依赖**：
+`eastmoney_sector_fund_flow_snapshot("industry")` 产板块净额行，由
+`core.fund_attitude.build_sector_net_map` 按字面契约 `board_name` +
+`main_net_cny` 读；`eastmoney_stock_industry_board(sym)` 产个股行业名，用于
+`sector_net_map.get(sector_board)`。两者都属东财 taxonomy 与 `f62` 订单规模估算。
+只换前者会让板块名全 miss，表面"换源成功"、实际呼应全部降级
+`sector_flow_unknown`，重演 §44「代码在、证据不在」的空跑。
+
+**能力事实（静态，来源为本仓适配器与私有问题箱记录）**：腾讯
+`tencent_quotes`（S-01 行情备用源，U14 全市场快照降级链已落地）与
+`tencent_minute` 可用，但腾讯旧 ff_ 资金端点已退役、本仓无板块净额适配器，
+**不能替代板块资金流**；同花顺 `ths_sector_fund_flow_snapshot`（AKShare
+行业/概念、即时/3/5/10/20 日）是本仓唯一已有板块当日净额快照的备用源，
+但依赖 akshare 可选包、口径 `ths_sector_fund_flow_net_estimate`、
+`pit_eligible=False`、`quality=partial`，且无个股行业归属适配器；新浪有
+`boards` 板块名单、`sina_moneyflow_rank` 个股榜单、
+`sina_stock_moneyflow_history`（U13 已作东财优先新浪回退），无板块当日净额快照、
+榜单单位/方法未验证；大智慧仅在私有问题箱记录另一仓官方 MCP 只读适配器，
+需 key 授权、本仓未接入。§16.4 / §1256 口径分层铁律：不同供应商口径不得合并成
+"真实主力资金"，也不得互为同一事实的等价替换。
+
+**契约（段 59-F，只读评估，不接线、不改 U19）**：
+
+1. 新增 `core/sector_flow_providers.py` 作单一语义层：纯函数、无网络、无时钟、
+   无状态、不写盘；`PROVIDERS`（5 源）× `CAPABILITIES`（板块当日净额 / 个股行业
+   taxonomy / 批量行情 / 分钟线 / 个股资金流历史）静态能力事实矩阵，
+   `SECTOR_SNAPSHOT_CONTRACT_KEYS` 由 `tests` 对 `build_sector_net_map` 源码字面守卫。
+2. `normalize_ths_snapshot_rows` 把 THS `net_amount` 投影为 `main_net_cny` 并保留
+   `provider_taxonomy` / `flow_definition` / `pit_eligible` / `quality` 标注，
+   **仅供评估**（`normalized_for=assessment_only`），不两次换算单位、不改输入、
+   坏行/重复行丢弃而不补零。
+3. `assess_substitution` 输出 bounded `SUBSTITUTION_REASONS`（`incumbent` /
+   `contract_incompatible` / `taxonomy_mismatch` / `optional_dependency` /
+   `no_endpoint` / `retired_endpoint` / `requires_authorization` /
+   `eligible_with_mapping`）；taxonomy 对齐只在原生一致或 `mapping_verified=True`
+   （须 Owner 批准的显式映射，本段不实现、不臆造）时成立；恒
+   `owner_decision_required=True` / `promotion_approved=False` / `non_gate=True`。
+4. 新增 `ci/sector_flow_provider_matrix.py`：复用上述唯一语义源，不重实现状态机；
+   `contract_demo` 直接调用真实 `build_sector_net_map` 做 SIMULATION_ONLY 内存演练，
+   实证原生 THS 行 **0 条** → 归一后 **1 条**，并显式说明"归一仅修键契约、
+   不修 taxonomy"。bounded `assessment.status`（`no_drop_in_replacement` /
+   `eligible_with_mapping` / `unknown`）；`--assume-mapping-verified` 为纯内存情景
+   假设（`simulation_only=True`），**零网络请求、无 `--probe`**，默认 stdout 不写盘、
+   显式 `--output` 才写。决策卡恒 `backup_provider_enabled=False` /
+   `taxonomy_mapping_defined=False` / `score_formula_unchanged=True` /
+   `flow_definition_layer_unchanged=True`。
+5. `tests/test_sector_flow_provider_matrix.py` 25 tests：契约字面守卫、矩阵完整性、
+   五源能力事实、THS 归一/去重/不改输入/坏行、契约演练、taxonomy 门禁、
+   原因码 bounded、默认与情景状态、决策卡恒不批准、E-54 与口径分层文案、
+   CLI 默认不写盘/显式输出唯一写入/无网络助手；workflow paths 159。
+
+**验证与层级**：全量 **1069 tests OK**（1044 + 25）；preflight pass、
+依赖审计零漂移、manifest 0 errors / 1 warning、YAML 159 paths。
+工具实测（零网络）：`assessment.status=no_drop_in_replacement`、
+`drop_in_replacement=False`、`network_calls=0`；五源原因码依次为
+`incumbent` / `no_endpoint` / `taxonomy_mismatch` / `no_endpoint` /
+`requires_authorization`；`--assume-mapping-verified` 得
+`eligible_with_mapping` 且 `simulation_only=True`、决策卡仍不批准。
+层级：沙箱测试 / 静态能力评估 / 内存契约演练（SIMULATION_ONLY）/ 精确 HEAD CI /
+自然 schedule / 生产验收互不冒充；本工具**不产生**自然回执、不接通备用源。
+
+**边界与后续**：不改任何单元代码、U19 双东财调用、`build_sector_net_map`、
+评分公式/阈值/推荐逻辑、板块呼应加减分状态、59-A/59-C/59-D 已上线输出契约、
+调度组与 UNIT_DEPENDENCIES、cron/Secret/Runner、通知、交易、U08 私有数据或
+runtime-data；未新增 coverage 键（故无需双白名单登记）、**未引入备用板块源**、
+未 dispatch/rerun/cancel、未部署。是否批准"THS 归一化 + taxonomy 映射 +
+同口径个股行业归属"专项段属 **Owner 决策项**；59-B 仍以
+`decision_ready=True` 且 caveats 为空为前提，段 60/61/62 不重编号，
+#305 转正前不占用 §46。
+
+### 45.12 THS 归一化 + taxonomy 映射 + 同口径个股行业归属（FUND_ATTITUDE_SECTOR_TAXONOMY_MAPPING_001，第六十四段·段 59-G）
+
+续节登记，不新增章号（§46 仍留给 #305 转正时重编）。
+
+**Owner 决策**：用户以「可以」批准段 59-F 提出的新增决策项——"THS 归一化 +
+taxonomy 映射 + 同口径个股行业归属"专项段。按"成对更换两处依赖或做显式映射
+验证"落地：不臆造板块名对照表，不启用备用源，不改评分与口径分层。
+
+**契约（段 59-G）**：
+
+1. 新增 `core/sector_flow_taxonomy.py` 单一语义层（纯函数、无网络/时钟/状态、
+   不写盘）：复用 `core/sector_flow_providers.capability` 与
+   `core.fund_attitude.build_sector_net_map` 为唯一语义源，不重复能力表或状态机。
+2. `normalize_sector_label` **只做文本归一**（全角空格→空格、折叠空白、trim），
+   绝不做语义/同义词改写；`validate_mapping` 接受显式提供的 dict / 键值对序列，
+   去重、查一对多冲突、丢弃坏项并返回可审计条目——**不内置任何板块名对照表**。
+3. `verify_taxonomy_mapping` 用两侧真实板块名验证：输出 coverage、
+   `mapped_boards` / `unmapped_ths_boards` / `unknown_lookup_targets`，
+   bounded `MAPPING_VERDICTS`（`mapping_verified` / `partial_mapping` /
+   `no_mapping` / `unverifiable`）；仅全覆盖、无冲突、无未知目标且两侧非空时
+   `mapping_verified=True`。
+4. `resolve_paired_sector_context` 把 U19 两处依赖的 taxonomy 绑定为**成对门禁**：
+   bounded `PAIRING_STATUSES`（`native_aligned` / `mapping_verified_pairing` /
+   `taxonomy_mismatch` / `unknown`）；仅换快照源一律 `taxonomy_mismatch` +
+   `blocked=True`，明写禁止回落到另一套个股行业名造成静默全 miss。即使映射验证
+   通过也恒 `backup_provider_enabled=False`（接线属单独 Owner 决策）。
+5. `project_mapped_net_map` 用真实 `build_sector_net_map` 建原生映射后，仅经显式
+   映射投影到 U19 查找 taxonomy 键；未映射板块只报告不猜测，两个板块投到同一键
+   不合并。每行保留 `vendor` / `flow_definition` / `pit_eligible=False` /
+   `quality=partial`，`equivalence_to_eastmoney` 恒 False（§16.4 / §1256）。
+6. **U19 生产语义接入**：`units/u19_double_check.py` 以同一 `sector_pairing` 守卫
+   `eastmoney_sector_fund_flow_snapshot` 与 `eastmoney_stock_industry_board` 两处
+   调用；默认 eastmoney/eastmoney 为 `native_aligned`，既有生产路径逐字不变；
+   阻断时仅用既有 bounded `unknown` 类别标注，不新增 coverage 键、不扩类别集合、
+   不改评分。
+7. `ci/sector_flow_taxonomy_validation.py` 只读入口：`--mapping-file` 只接受显式
+   映射，`--assume-mapping` 仅提供 SIMULATION_ONLY 合成情景；`contract_demo` 直接
+   调用真实 `classify_sector_flow_alignment`，实证归一后 THS taxonomy 仍全 miss
+   （`sector_flow_unknown`）、显式映射后才命中（`sector_flow_resonant`）；
+   bounded `assessment.status`（`mapping_not_defined` / `mapping_unverified` /
+   `paired_binding_blocked` / `verified_not_enabled` / `unknown`）；零网络、无
+   `--probe`、默认 stdout 不写盘、显式 `--output` 才写；决策卡恒
+   `owner_decision_required=True` / `promotion_approved=False` /
+   `backup_provider_enabled=False` / `score_formula_unchanged=True` /
+   `flow_definition_layer_unchanged=True` / `non_gate=True`。
+8. `tests/test_sector_flow_taxonomy_mapping.py` 26 tests；workflow paths 162。
+
+**验证与层级**：全量 **1095 tests OK**（1069 + 26）；preflight pass、依赖审计零
+漂移、manifest 0 errors / 1 warning、YAML 162 paths。工具实测（零网络）：
+`mapping_not_defined` / `no_mapping` / coverage 0.0；当前配对 `native_aligned`
+（blocked False）、仅换 THS 快照 `taxonomy_mismatch`（blocked True）；演练映射前
+`sector_flow_unknown`、映射后 `sector_flow_resonant`（仅 `--assume-mapping` 情景，
+`verified_not_enabled`、`backup_provider_enabled=False`）。层级：沙箱测试 /
+静态映射验证 / 内存契约演练（SIMULATION_ONLY）/ 精确 HEAD CI / 自然 schedule /
+生产验收互不冒充；本工具**不产生**自然回执、不接通备用源。
+
+**边界与后续**：本仓无可验证的两侧真实板块名证据，故默认 `mapping_verified=False`；
+启用 THS 快照、接入同 taxonomy 个股行业归属适配器、以及 59-B（含分值表设计）
+均仍须单独 Owner 决策。59-B 仍以 `decision_ready=True` 且 caveats 为空为前提；
+E-54 不 dispatch/rerun/cancel 不变，段 60/61/62 不重编号，#305 转正前不占用 §46。

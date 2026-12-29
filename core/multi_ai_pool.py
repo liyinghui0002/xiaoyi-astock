@@ -35,7 +35,7 @@ FORBIDDEN_SUBSTRINGS = (
     "position", "shares", "cost", "token", "secret", "password", "credential",
     "api_key", "apikey", "account", "balance", "holding",
 )
-# ---- B 类字段（MULTI_AI_SCHEMA_MAPPING_001 → MULTI_AI_B_FIELDS_SCHEMA_001 落地，段 64）----
+# ---- B 类字段（MULTI_AI_SCHEMA_MAPPING_001 → MULTI_AI_B_FIELDS_SCHEMA_001 落地，段 65）----
 # 字段级白名单：池 extra 白名单 + 导出；仅 platform/data_mode 另进 snapshot 中转（映射表约定）。
 # 本层是 B 类字段校验的唯一语义源（导出/中转复用 validate_b_field，不重实现枚举）。
 B_EXTRA_FIELDS = (

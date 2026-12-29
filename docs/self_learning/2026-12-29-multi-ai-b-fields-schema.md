@@ -1,4 +1,4 @@
-# 自我学习档案：2026-12-29｜多AI共享池 B 类溯源字段 schema 落地（MULTI_AI_B_FIELDS_SCHEMA_001，段 64）
+# 自我学习档案：2026-12-29｜多AI共享池 B 类溯源字段 schema 落地（MULTI_AI_B_FIELDS_SCHEMA_001，段 65）
 
 - **对应规则**：MULTI_AI_B_FIELDS_SCHEMA_001（blueprint §39.13；依据 `docs/multi_ai_schema_mapping.md` B 类验收流程）
 - **交付范围**：core/multi_ai_pool.py B 类 10 字段白名单+校验、ci/multi_ai_pool_export.py 导出、ci/snapshot.py 中转（platform/data_mode）、映射表 B→A 同步、17 个新测试；全量 1046 tests OK。
@@ -22,7 +22,7 @@
 ### 困难二：段 51 的守卫测试会因落地而变红
 
 - **现象**：`test_all_production_whitelist_fields_are_class_a` 断言 `EXPORT_FIELDS` 与 `MULTI_AI_SNAPSHOT_FIELDS` 里每个字段在映射表都是 A 类。把 platform/data_mode 加进中转白名单后，映射表里它们还是 B 类 → 测试红。
-- **解决**：落地后同步把已落地 10 字段从 B 类改标 A 类（"现有落点"列注明段 64），`account_alias` 仍 B（不单独实现）。守卫测试语义仍是"白名单字段必须映射表有登记且分类一致"，不需要放宽测试。
+- **解决**：落地后同步把已落地 10 字段从 B 类改标 A 类（"现有落点"列注明段 65），`account_alias` 仍 B（不单独实现）。守卫测试语义仍是"白名单字段必须映射表有登记且分类一致"，不需要放宽测试。
 - **教训**：**文档分类表 + 静态守卫测试是一套契约**——落地字段时两者必须同 PR 同步，不能只改代码不改表；测试不用改，改表就行。
 
 ### 困难三：`as_of` 正则通过但不是合法时间

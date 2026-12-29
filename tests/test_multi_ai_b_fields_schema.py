@@ -1,4 +1,4 @@
-"""多 AI 共享池 B 类溯源字段 schema 测试（MULTI_AI_B_FIELDS_SCHEMA_001，段 64）。
+"""多 AI 共享池 B 类溯源字段 schema 测试（MULTI_AI_B_FIELDS_SCHEMA_001，段 65）。
 
 覆盖三层：
 1. 池写入层 core.multi_ai_pool：B 类字段合法接受入 extra；枚举/格式/隐私校验拒绝；
