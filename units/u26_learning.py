@@ -13,6 +13,7 @@ from typing import Any
 from core.eval_thresholds import LOSE_THRESHOLD, WIN_THRESHOLD
 from core.horizons import HORIZONS, MATURITY_HORIZON
 from core import calendar, facts, pool
+from core.ai_feedback import append_feedback, read_feedback, build_unit_comparison, append_comparison, read_comparisons
 from core.clock import now_iso, today_str
 from core.unit import UnitBase
 
@@ -602,7 +603,7 @@ class U26Learning(UnitBase):
     default_params = {
         "max_cases": 15, "win_threshold": WIN_THRESHOLD, "lose_threshold": LOSE_THRESHOLD,
         "horizon_days": 3, "horizons": list(HORIZONS),
-        "learning_min_samples": 5, "learning_min_recurrence": 2,
+        "learning_min_samples": 5, "learning_min_recurrence": 2, "max_feedback_rows": 0,
     }
     uses_facts = ()
 
@@ -610,6 +611,57 @@ class U26Learning(UnitBase):
         # Test/replay never reads or writes the production case ledger.
         selected_mode = mode or self.mode
         return self.dir / ("cases.test.jsonl" if selected_mode == "test" else "cases.jsonl")
+
+    def _feedback_path(self, mode: str | None = None):
+        selected_mode = mode or self.mode
+        name = "multi_ai_selection_pool.test.jsonl" if selected_mode == "test" else "multi_ai_selection_pool.jsonl"
+        return self.dir / name
+
+    def submit_ai_feedback(self, record: dict[str, Any], *, mode: str | None = None) -> dict[str, Any]:
+        """Append a strict structured research receipt; identity remains unverified."""
+        return append_feedback(self._feedback_path(mode), record)
+
+    def read_ai_feedback(self, unit_id: str | None = None, *, mode: str | None = None) -> list[dict[str, Any]]:
+        return read_feedback(self._feedback_path(mode), unit_id=unit_id)
+
+    def _comparison_path(self, mode: str | None = None):
+        selected_mode = mode or self.mode
+        name = "multi_ai_comparisons.test.jsonl" if selected_mode == "test" else "multi_ai_comparisons.jsonl"
+        return self.dir / name
+
+    def _process_ai_feedback(self, limit: int = 0, *, mode: str | None = None) -> dict[str, Any]:
+        """Compare AI×unit receipts with public unit history; weak alignment never scores wins."""
+        selected_mode = mode or self.mode
+        try:
+            rows = self.read_ai_feedback(mode=selected_mode)
+        except (OSError, ValueError):
+            return {"status": "failed_closed", "feedback_rows_seen": 0,
+                    "comparisons_written": 0, "comparisons_duplicate": 0,
+                    "date_only_unverified": 0, "not_comparable_or_pending": 0,
+                    "comparison_library_total": 0, "error_type": "feedback_integrity_or_read_error"}
+        selected_rows = rows[-limit:] if limit > 0 else rows
+        written = duplicate = weak = pending = 0
+        for feedback in selected_rows:
+            unit_id = str(feedback.get("unit_id") or "")
+            try:
+                history = pool.read_output_history(unit_id, mode=selected_mode)
+                comparison = build_unit_comparison(feedback, history)
+                result = append_comparison(self._comparison_path(selected_mode), comparison)
+            except (OSError, ValueError):
+                pending += 1
+                continue
+            if result["status"] == "appended":
+                written += 1
+            else:
+                duplicate += 1
+            if comparison["alignment"] == "date_only_unverified":
+                weak += 1
+            elif comparison["alignment"] != "strict":
+                pending += 1
+        return {"status": "success", "feedback_rows_seen": len(selected_rows),
+                "comparisons_written": written, "comparisons_duplicate": duplicate,
+                "date_only_unverified": weak, "not_comparable_or_pending": pending,
+                "comparison_library_total": len(read_comparisons(self._comparison_path(selected_mode)))}
 
     def _read_market_fact(self, symbol: str, cache: dict[str, dict | None]):
         kind = f"market_kline_daily_{symbol}"
@@ -619,6 +671,11 @@ class U26Learning(UnitBase):
 
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
         p = ctx["params"]
+        try:
+            feedback_limit = max(0, int(p.get("max_feedback_rows", 0)))
+        except (TypeError, ValueError):
+            feedback_limit = 0
+        ai_comparison = self._process_ai_feedback(limit=feedback_limit, mode=ctx.get("mode", self.mode))
         path = self._cases_path(ctx.get("mode", self.mode))
         path.parent.mkdir(parents=True, exist_ok=True)
         path.touch(exist_ok=True)
@@ -729,8 +786,10 @@ class U26Learning(UnitBase):
                 "learning_min_samples": learning_min_samples,
                 "learning_min_recurrence": learning_min_recurrence,
             }
+            coverage["ai_comparison"] = ai_comparison
             return {
-                "status": "skipped", "boxes": {}, "coverage": coverage,
+                "status": "success" if ai_comparison.get("comparisons_written") else "skipped",
+                "boxes": {}, "coverage": coverage,
                 "publish": {"kind": "learning", **coverage, "case_summaries": [],
                             "learning_candidates": learning_candidates},
                 "notes": {
@@ -915,6 +974,7 @@ class U26Learning(UnitBase):
             "missing_stock_fact": counts["missing_stock_fact"], "unchanged_cases": counts["unchanged"],
             "horizon_complete_cases": horizon_counts, "library_total": len(library_cases),
         }
+        coverage["ai_comparison"] = ai_comparison
         learning_min_samples = _minimum_int(p.get("learning_min_samples", 5), 5, minimum=5)
         learning_min_recurrence = _minimum_int(p.get("learning_min_recurrence", 2), 2)
         learning_candidates, learning_below_threshold = _build_learning_candidates(

@@ -285,3 +285,14 @@
 - `authenticated_ai_id`若只是调用参数，不构成远端身份认证；结构化字段黑名单也不等于自由文本DLP。未有真实身份认证、文本DLP和受控私有存储时，完整意见只保留在各席位自己的隔离区；对外仅提交经过审核的最小化结构化证据。
 - 原始raw_opinion不得写入公开runtime-data；authenticated_ai_id不是远端身份认证。
 - PR #57是旧父线上的U26意见账本候选，须选择性审查；不得整支合并或原样移植其runtime-data白名单。详见蓝图39.12、共享池契约第十节及对应自学习档案。
+
+
+## MULTI_AI_STRUCTURED_LEDGER_001｜U26独立AI研究结果账本（2026-12-29）
+
+- U26只接收严格结构化研究回执：自报ai_id、provider/model/version、unit_id、unit_run_id、strategy_version、as_of、snapshot_id/fact_ids、候选代码、内部研究stance与枚举reason_codes。
+- 每条记录必须标记 `identity_status=self_asserted_unverified`。自报ai_id只用于来源标签和分区，不能当作账号认证、模型真实性或授权证明；没有真实认证入口时不得开放远程写入。
+- 拒绝raw_opinion、自由文本、任意嵌套字段、凭据、持仓/成本、U08及用户买卖指令。完整观点仍留在各AI自己的隔离区；共享记录只保留最小化结构化结果。
+- 记录和对照均append-only、SHA-256完整性校验、幂等重试、冲突拒绝；同日但无相同snapshot_id或fact_id集合时只能标记date_only_unverified，不计胜负/能力评分。
+- 生产runtime-data为公开可读，只允许上述schema白名单结构化文件进入snapshot；test文件、raw text和U08数据永不进入快照。
+- 该能力不构成外部AI自动接入、认证、shared_pool只读授权、沙箱执行、自动编排或真实市场表现评估；这些仍分别验收。
+
