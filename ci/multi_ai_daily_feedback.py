@@ -1,0 +1,379 @@
+#!/usr/bin/env python3
+"""Read-only daily feedback builder for the multi-AI shared pool (cloud writeback contract).
+
+规则ID：MULTI_AI_DAILY_FEEDBACK_001（第六十九段，蓝图 §45.16）。
+上位规则：MULTI_AI_SHARED_POOL_CLOUD_001 / MULTI_AI_POOL_CONTRACT_001 /
+MULTI_AI_COMPARISON_SAFETY_BOUNDARY_001 / MULTI_AI_PARTICIPANT_BOOTSTRAP_001。
+
+每天按既有契约生成一份「多 AI 参与状态 + 当日结构化推荐 + 合规与证据分层」反馈包，
+供 Owner 授权审核后回写云仓 `ai-cloud-workstation/shared_pool/daily_feedback/`。
+
+复用单一语义源：`ci/multi_ai_pool_export.py`（字段白名单与归一化）、
+`core/multi_ai_pool.py`（正则 / BOXES / B 类溯源字段校验）。
+
+零网络、不写云仓、不产生回执、不触发调度、不改单元/评分/阈值/通知/U08；
+默认 stdout，仅显式 --output 写本地报告。文档或工具存在不等于每日自动执行已生效。
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import sys
+from collections import defaultdict
+from pathlib import Path
+from typing import Any
+
+_REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+try:
+    from ci import multi_ai_pool_export as exporter
+except ImportError:  # pragma: no cover - direct ci/ import
+    import multi_ai_pool_export as exporter  # type: ignore
+
+from core import multi_ai_pool  # noqa: E402
+
+RULE_ID = "MULTI_AI_DAILY_FEEDBACK_001"
+CLOUD_RULE_ID = "MULTI_AI_SHARED_POOL_CLOUD_001"
+POOL_RULE_ID = "MULTI_AI_POOL_CONTRACT_001"
+
+FEEDBACK_STATUSES = frozenset({
+    "feedback_with_records", "feedback_no_new_records",
+    "date_unspecified", "invalid_date", "no_pool_data",
+})
+COMPLIANCE_STATES = frozenset({"compliant", "records_dropped", "no_records"})
+WRITEBACK_STATES = frozenset({"owner_authorized_review_only"})
+LAYER = "static_read_only_observation"
+STATUS_NOTES = {
+    "feedback_with_records": "当日存在经白名单归一化的结构化推荐记录",
+    "feedback_no_new_records": "本地池有数据但无当日记录；不复制历史记录冒充当日推演",
+    "no_pool_data": "本地池未检出/未持久化（data/ 被 .gitignore 排除）；不臆造推荐或运行回执",
+    "date_unspecified": "未提供 --feedback-date，不猜测反馈日期",
+    "invalid_date": "反馈日期不符合 YYYY-MM-DD，不生成有日期的反馈",
+}
+
+# 唯一字段语义源：导出白名单 + reason + B 类溯源字段
+FEEDBACK_FIELDS = tuple(exporter.EXPORT_FIELDS) + ("reason",) + tuple(exporter.B_EXPORT_FIELDS)
+IDEMPOTENCY_KEY = ("ai_id", "unit_id", "data_date", "symbol", "box")
+FORBIDDEN_UNITS = frozenset({"u08_position_t"})
+
+
+def _valid_date(value: Any) -> bool:
+    return isinstance(value, str) and bool(multi_ai_pool.DATE_RE.match(value))
+
+
+def load_jsonl(path: Path | None) -> list[dict[str, Any]]:
+    """只读载入 JSONL；缺失/不可解析行跳过，不抛异常。"""
+    if path is None or not path.exists():
+        return []
+    rows: list[dict[str, Any]] = []
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            item = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(item, dict):
+            rows.append(item)
+    return rows
+
+
+def _key(row: dict[str, Any]) -> tuple[str, ...]:
+    return tuple(str(row.get(field) or "") for field in IDEMPOTENCY_KEY)
+
+
+def normalize_daily_rows(rows: list[dict[str, Any]], feedback_date: str) -> dict[str, Any]:
+    """按契约白名单归一化当日记录，输出幂等/合规事实（复用 exporter 单一语义源）。"""
+    records: list[dict[str, Any]] = []
+    seen: set[tuple[str, ...]] = set()
+    dropped = 0
+    duplicates: list[list[str]] = []
+    u08_rejected = 0
+    reason_truncated = 0
+    other_date = 0
+    for row in rows:
+        if str(row.get("unit_id") or "") in FORBIDDEN_UNITS:
+            u08_rejected += 1
+        if str(row.get("data_date") or "") != feedback_date:
+            other_date += 1
+            continue
+        normalized = exporter.normalize_record(row)
+        if normalized is None:
+            dropped += 1
+            continue
+        key = _key(normalized)
+        if key in seen:
+            duplicates.append(list(key))
+            continue
+        seen.add(key)
+        reason = normalized.get("reason")
+        source = row.get("reason")
+        if isinstance(reason, str) and isinstance(source, str) and len(" ".join(source.split())) > len(reason):
+            reason_truncated += 1
+        records.append({field: normalized[field] for field in FEEDBACK_FIELDS if field in normalized})
+    anomalies = bool(dropped or duplicates)
+    state = ("compliant" if not anomalies else "records_dropped") if records else \
+            ("records_dropped" if anomalies else "no_records")
+    return {
+        "state": state,
+        "records": records,
+        "records_today": len(records),
+        "dropped": dropped,
+        "duplicates": duplicates,
+        "u08_rejected": u08_rejected,
+        "reason_truncated": reason_truncated,
+        "other_date_skipped": other_date,
+        "idempotency_key": list(IDEMPOTENCY_KEY),
+        "fields_whitelist": list(FEEDBACK_FIELDS),
+    }
+
+
+def cloud_pool_summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """云仓共享池历史记录只读观测（不推断成员身份、模型独立性或预测表现）。"""
+    per_ai: dict[str, int] = defaultdict(int)
+    dates: set[str] = set()
+    keys: set[tuple[str, ...]] = set()
+    duplicate_keys = 0
+    u08_present = 0
+    for row in rows:
+        ai_id = str(row.get("ai_id") or "")
+        if ai_id:
+            per_ai[ai_id] += 1
+        date = str(row.get("data_date") or "")
+        if date:
+            dates.add(date)
+        key = _key(row)
+        if key in keys:
+            duplicate_keys += 1
+        else:
+            keys.add(key)
+        if str(row.get("unit_id") or "") in FORBIDDEN_UNITS:
+            u08_present += 1
+    ordered_dates = sorted(dates)
+    return {
+        "records_total": len(rows),
+        "per_ai": dict(sorted(per_ai.items())),
+        "data_dates": ordered_dates,
+        "latest_data_date": ordered_dates[-1] if ordered_dates else None,
+        "duplicate_idempotency_keys": duplicate_keys,
+        "u08_records_present": u08_present,
+        "member_independence_claimed": False,
+        "note": "历史记录为 main_system_output_extraction 基准/导入来源；不宣称独立推演或盲测",
+    }
+
+
+def per_ai_summary(records: list[dict[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for row in records:
+        ai_id = str(row.get("ai_id") or "")
+        entry = result.setdefault(ai_id, {"records": 0, "units": set(), "boxes": defaultdict(int), "symbols": set()})
+        entry["records"] += 1
+        if row.get("unit_id"):
+            entry["units"].add(str(row["unit_id"]))
+        if row.get("box"):
+            entry["boxes"][str(row["box"])] += 1
+        if row.get("symbol"):
+            entry["symbols"].add(str(row["symbol"]))
+    return {
+        ai_id: {
+            "records": e["records"],
+            "units": sorted(e["units"]),
+            "unit_count": len(e["units"]),
+            "boxes": dict(sorted(e["boxes"].items())),
+            "symbol_count": len(e["symbols"]),
+        }
+        for ai_id, e in sorted(result.items())
+    }
+
+
+def receipts_observation(receipts_dir: Path | None) -> dict[str, Any]:
+    """可选：真实 ci_*.json 回执只读事实透传（不产生回执、不推断调度通道）。"""
+    if receipts_dir is None or not receipts_dir.exists():
+        return {"supplied": receipts_dir is not None, "files": 0, "entries": 0, "latest_started_at": None,
+                "note": "not_supplied_or_missing; 不臆造运行回执"}
+    files = sorted(receipts_dir.glob("ci_*.json"))
+    entries = 0
+    started: list[str] = []
+    for f in files:
+        try:
+            data = json.loads(f.read_text(encoding="utf-8", errors="replace"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if isinstance(data, dict):
+            entries += len(data.get("receipts") or []) if isinstance(data.get("receipts"), list) else 0
+            value = data.get("started_at")
+            if isinstance(value, str) and value:
+                started.append(value)
+    return {
+        "supplied": True,
+        "files": len(files),
+        "entries": entries,
+        "latest_started_at": max(started) if started else None,
+        "note": "静态只读观测，仅文件级事实，不等于生产运行验收",
+    }
+
+
+def build_feedback(pool_rows: list[dict[str, Any]], cloud_rows: list[dict[str, Any]], *,
+                   feedback_date: str | None = None,
+                   receipts_dir: Path | None = None,
+                   as_of: str | None = None,
+                   source_main_sha: str | None = None) -> dict[str, Any]:
+    """纯只读构造每日反馈包；不访问网络、不写云仓、不读取凭据。"""
+    if not feedback_date:
+        status = "date_unspecified"
+    elif not _valid_date(feedback_date):
+        status = "invalid_date"
+    else:
+        status = "feedback_no_new_records"
+    compliance = normalize_daily_rows(pool_rows, feedback_date) if status not in ("date_unspecified", "invalid_date") \
+        else normalize_daily_rows([], "")
+    if status == "feedback_no_new_records" and compliance["records_today"] > 0:
+        status = "feedback_with_records"
+    elif status == "feedback_no_new_records" and not pool_rows:
+        status = "no_pool_data"
+
+    cloud = cloud_pool_summary(cloud_rows)
+    per_ai = per_ai_summary(compliance["records"])
+    digest_source = json.dumps({
+        "feedback_date": feedback_date, "records": compliance["records"],
+        "cloud": cloud, "compliance": {k: compliance[k] for k in
+                                     ("state", "records_today", "dropped", "duplicates", "u08_rejected")},
+    }, ensure_ascii=False, sort_keys=True)
+    digest = hashlib.sha256(digest_source.encode("utf-8")).hexdigest()
+    report: dict[str, Any] = {
+        "tool": "multi_ai_daily_feedback",
+        "rule_id": RULE_ID,
+        "upper_rules": [CLOUD_RULE_ID, POOL_RULE_ID],
+        "feedback_date": feedback_date,
+        "feedback_key": f"daily_feedback:{feedback_date}" if feedback_date else None,
+        "status": status,
+        "status_bounded": status in FEEDBACK_STATUSES,
+        "compliance_state_bounded": compliance["state"] in COMPLIANCE_STATES,
+        "layer": LAYER,
+        "non_gate": True,
+        "as_of": as_of or "",
+        "source_main_sha": source_main_sha or "",
+        "writeback_state": "owner_authorized_review_only",
+        "writeback_state_bounded": "owner_authorized_review_only" in WRITEBACK_STATES,
+        "auto_write_to_cloud": False,
+        "produces_receipts": False,
+        "triggers_schedule": False,
+        "digest_sha256": digest,
+        "compliance": compliance,
+        "per_ai": per_ai,
+        "cloud_pool": cloud,
+        "receipts": receipts_observation(receipts_dir),
+        "boundary": {
+            "no_buy_sell_advice": True,
+            "no_voting_or_override": True,
+            "no_u08_private_data": True,
+            "no_notification_outbox": True,
+            "no_raw_chat_text": True,
+            "no_free_text_opinion": True,
+            "no_claim_of_authenticated_external_write": True,
+            "no_claim_of_independent_inference": True,
+            "no_claim_of_private_repo_actions": True,
+        },
+        "note": "每日反馈包由 Owner 授权审核后回写云仓共享池；工具只读生成，文档/工具存在不等于每日自动执行已生效",
+    }
+    report["markdown"] = to_markdown(report)
+    return report
+
+
+def to_markdown(report: dict[str, Any]) -> str:
+    comp = report["compliance"]
+    cloud = report["cloud_pool"]
+    per_ai = report["per_ai"]
+    lines = [
+        f"# 多 AI 共享池 · 每日反馈（{report['feedback_date'] or 'date_unspecified'}）",
+        "",
+        f"> 规则ID：`{RULE_ID}`；上位规则 `{CLOUD_RULE_ID}` / `{POOL_RULE_ID}`。"
+        "只读生成、Owner 授权审核后回写云仓共享池；**不构成买卖建议**。",
+        "",
+        "## 一、反馈状态",
+        "",
+        f"- 反馈日期 `{report['feedback_date']}`；状态 **{report['status']}**；合规状态 **{comp['state']}**",
+        f"- 状态说明：{STATUS_NOTES[report['status']]}",
+        f"- 层级 {report['layer']}；非门禁 {report['non_gate']}；自动写云仓 {report['auto_write_to_cloud']}；"
+        f"写回策略 `{report['writeback_state']}`",
+        f"- as_of `{report['as_of'] or 'UNKNOWN'}`；source_main_sha `{report['source_main_sha'] or 'UNKNOWN'}`；"
+        f"digest_sha256 `{report['digest_sha256'][:16]}…`",
+        "",
+        "## 二、当日新增结构化推荐",
+        "",
+        f"- 当日记录 **{comp['records_today']}** 条；非当日跳过 {comp['other_date_skipped']} 条；"
+        f"白名单归一化丢弃 {comp['dropped']} 条；幂等重复 {len(comp['duplicates'])} 条；"
+        f"U08 拒绝 {comp['u08_rejected']} 条；reason 截断 {comp['reason_truncated']} 条",
+        f"- 幂等键 `{' + '.join(IDEMPOTENCY_KEY)}`；字段白名单 {len(comp['fields_whitelist'])} 项"
+        "（复用 `ci/multi_ai_pool_export.py` 单一语义源）",
+        "",
+    ]
+    if per_ai:
+        lines += ["| ai_id | 记录数 | 单元数 | 箱型分布 | 标的数 |", "|---|---|---|---|---|"]
+        for ai_id, item in per_ai.items():
+            boxes = ", ".join(f"{k}:{v}" for k, v in item["boxes"].items()) or "-"
+            lines.append(f"| {ai_id} | {item['records']} | {item['unit_count']} | {boxes} | {item['symbol_count']} |")
+        lines.append("")
+    else:
+        lines += ["当日**无新增结构化推荐记录**：不臆造选股、不复制历史记录冒充当日推演；"
+                  "本次反馈内容为参与状态、契约合规与证据分层事实。", ""]
+    lines += [
+        "## 三、共享池现状（只读观测）",
+        "",
+        f"- 云仓历史记录 {cloud['records_total']} 条；最新数据日期 `{cloud['latest_data_date'] or 'UNKNOWN'}`；"
+        f"数据日期集合 {cloud['data_dates'] or '[]'}",
+        f"- 席位分布 {cloud['per_ai'] or '{}'}；幂等键重复 {cloud['duplicate_idempotency_keys']} 条；"
+        f"U08 记录 {cloud['u08_records_present']} 条",
+        "- 历史记录定位为主系统公开输出抽取的基准/导入来源；不宣称独立推演、盲测或模型身份已核验。",
+        "",
+        "## 四、证据分层与运行事实",
+        "",
+        f"- 回执只读观测：提供={report['receipts']['supplied']}、文件 {report['receipts']['files']} 份、"
+        f"单元条目 {report['receipts']['entries']} 条、最新 started_at `{report['receipts']['latest_started_at'] or 'UNKNOWN'}`",
+        "- 沙箱测试 / 静态只读观测 / 精确 HEAD CI / 真实自然 schedule 回执 / 生产验收互不冒充；"
+        "未产生回执、未触发调度、未宣称私仓 Actions 运行。",
+        "",
+        "## 五、边界声明",
+        "",
+        "- 不构成买卖建议，不下单、不投票、不覆盖主系统单元输出或评分/阈值；不写 U27 通知 outbox。",
+        "- 不写 U08 私有数据、持仓/成本/凭证/token/secret；不写原始聊天文本或自由观点长文。",
+        "- 真实外部 AI 身份认证入口未实现，沿用五道安全门；不声称已开放自动化外部写入或独立推演。",
+        "- 回写由 Owner 授权审核完成（资料权威回写）；私仓无运行额度，不宣称私仓执行或验收。",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Build daily multi-AI shared-pool feedback (read-only).")
+    parser.add_argument("--feedback-date", default=None, help="YYYY-MM-DD; required to produce a dated feedback")
+    parser.add_argument("--pool-path", default=None, help="local pool recommendations.jsonl (default: exporter default)")
+    parser.add_argument("--cloud-pool-path", default=None, help="cloud shared_pool/recommendations.jsonl (read-only)")
+    parser.add_argument("--receipts-dir", default=None, help="optional real ci_*.json dir (read-only observation)")
+    parser.add_argument("--as-of", default=None, help="verified as_of timestamp (fact passthrough, not guessed)")
+    parser.add_argument("--source-main-sha", default=None, help="verified main sha (fact passthrough, not guessed)")
+    parser.add_argument("--format", default="md", choices=("json", "md"))
+    parser.add_argument("--output", type=Path, default=None, help="optional local report path; default stdout only")
+    args = parser.parse_args(argv)
+    pool_path = Path(args.pool_path) if args.pool_path else exporter.default_path()
+    pool_rows = load_jsonl(pool_path)
+    cloud_rows = load_jsonl(Path(args.cloud_pool_path)) if args.cloud_pool_path else []
+    report = build_feedback(
+        pool_rows, cloud_rows, feedback_date=args.feedback_date,
+        receipts_dir=Path(args.receipts_dir) if args.receipts_dir else None,
+        as_of=args.as_of, source_main_sha=args.source_main_sha)
+    text = json.dumps({k: v for k, v in report.items() if k != "markdown"},
+                      ensure_ascii=False, indent=2) if args.format == "json" else report["markdown"]
+    if args.output:
+        args.output.write_text(text, encoding="utf-8")
+    else:
+        print(text)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

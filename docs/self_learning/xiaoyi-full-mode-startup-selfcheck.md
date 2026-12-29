@@ -265,3 +265,11 @@
 - 一次性apply workflow已移除；当前branch-quarantine-retention workflow仍只读。
 - 不得复用本次旧授权去删除其他分支；未来每次删除都必须重新获得Owner明确授权并进行精确SHA/PR依赖/保护状态审计。
 
+
+## MULTI_AI_DAILY_FEEDBACK_001｜多 AI 每日反馈接手检查（2026-12-30）
+
+- 接手时先确认多 AI 参与选股系统已存在（U26 / core.multi_ai_pool.py / ci/multi_ai_xiaoyi1_emit.py / ci/multi_ai_pool_export.py / ci/multi_ai_compare_audit.py），不得重复造轮子或另建平行共享池、中央调度器。
+- 每日续接按 `python ci/multi_ai_daily_feedback.py --feedback-date <日期>` 生成只读反馈包；检查 `FEEDBACK_STATUSES`、幂等键 `ai_id+unit_id+data_date+symbol+box`、`u08_position_t` 拒绝、字段白名单与 reason ≤200 字。
+- 无当日推荐记录时保持 `feedback_no_new_records`，明确"不臆造选股、不复制历史记录冒充当日推演"；`--as-of` / `--source-main-sha` 只透传已核实事实，缺省不猜。
+- 回写云仓 `shared_pool/daily_feedback/` 须 Owner 授权审核并回读 SHA；工具只读生成、文档或工具存在不等于每日自动执行已生效；私仓无 Actions 额度，回写仅为资料权威回写，不宣称私仓运行或验收。
+- 状态分层：只读生成 / 授权审核回写 / 精确 HEAD CI / 真实自然 schedule 回执 / 每日自动执行生效互不冒充；不产生回执、不触发调度、不启用新触发器。
