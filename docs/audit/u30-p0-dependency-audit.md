@@ -153,3 +153,13 @@
 - 在 page_size=20、max_pages=2 条件下，适配器只发出1次成员总数查询，返回 error_code=sina_sector_members_page_limit_insufficient；成员分页调用数=0。即在发现所需页数超过上限时立即拒绝，不返回部分成员、不伪装coverage complete。
 - 本次未请求任何成员分页，未输出成员详情，未写文件或runtime-data；临时workflow .github/workflows/u30-sina-large-board-guard-once.yml 已删除。
 - 至此真实源验证覆盖：单页完整（3个小板块）、两页完整（21只 gn_hssl）、超出两页安全拒绝（41只 gn_hnzm）。更大板块如需完整抓取，须另行审查更高页数上限、请求频率与供应商许可，不能直接放宽当前上限。
+
+
+## 十六、数据源许可与P2暂停边界（2026-12-30）
+
+- 新浪财经公开《用户协议》数据使用规范第6.1、6.2节（https://finance.sina.com.cn/roll/2021-05-12/doc-ikmxzfmm2033220.shtml；https://finance.sina.cn/2021-05-12/detail-ikmxzfmm2033220.d.html）对未经书面许可的内容读取/采用、商业用途、站外整理展示及其他非法获取行为设有限制；许可后仍需遵守许可范围、展示与转发限制。记录该条款风险不等于作出法律意见，也不据此判断个人自用的最终法律结论。
+- 新浪智研平台帮助页（https://zyhub.finance.sina.cn/help）介绍通过API Key接入REST/JSON数据服务；新浪财经官方MCP Server说明（https://github.com/sinafinance/mcpserver）明确其MCP/API不支持商用。正式API产品的接入与授权条件不能由网页端点可访问性替代。
+- 2026-12-29的四节点探测（new_blhy 19/19、new_mtc 6/6、gn_sqrl 7/7、gn_hssl 21/21两页）及gn_hnzm 41只超限拒绝，仅证明当时端点响应和适配器边界行为；不证明长期稳定、许可、历史成员、PIT或再分发权。
+- 决策：P2长期快照/定时抓取暂停，不增加调度、不扩大请求预算、不写runtime-data或生产状态。保留只读探测日志和非原子、非PIT限制。
+- 可继续纯schema设计，但必须分离 collected_at、provider_data_date、snapshot_date、source_timestamp、source_available_at、first_seen_at、last_seen_at、valid_from、valid_to；任何缺失保持UNKNOWN，不从采集时间推断成员有效时间，不将当前成员回填历史。
+- 恢复P2前需明确具体数据产品、授权主体、个人/非商业使用范围、保存期限、展示/导出/再分发限制、调用频率和服务条款；若无法确认，采用明确授权的其他数据源或不进行自动采集。
