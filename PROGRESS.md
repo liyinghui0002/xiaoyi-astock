@@ -1,3 +1,16 @@
+## 2026-12-29｜MAI-ACCOUNT-001 多AI多账号参与架构初稿（文档设计，待审阅）
+
+- **能力映射**：`CAP-MAI-ACCOUNT-DIVERSITY`；权威设计见 `docs/blueprint.md` 第三十九节；沿用 `MULTI_AI_POOL_CONTRACT_001`、`MULTI_AI_SHARED_POOL_CLOUD_001` 与 `MULTI_AI_COMPARISON_SAFETY_BOUNDARY_001`，不新建第二套共享池/反馈入口。
+- **本轮基线**：xiaoyi-astock/main = `3cbc7588911b6718181c21afdf8c54bb408413a5`；文档候选分支 `gpt/multi-ai-account-pool-blueprint-20261229`。本条记录设计初稿，不代表已合并或已实现。
+- **设计结论**：未来每个小艺 Work 账号作为独立账号席位登记；账号身份、平台身份、实际底层模型身份、上下文/个性化配置、任务配置和运行身份分别记录。不同账号不自动等于不同模型；Auto-Model 未披露实际模型时标记 UNKNOWN，不凭回答风格推断模型。
+- **当前数据边界**：xiaoyi1 与 xiaoyi_duck 当前均登记为小艺 Work（Auto-Model）；首批两组均为 2026-12-28 盘后历史公开输出整理，不是盘中监控或实时资金/盘口验证。当前可确认多账号席位，模型独立性未验证。
+- **设计新增**：同快照/同任务盲测、账号上下文隔离标记、基准分析/反向证据/风险审查等可轮换任务角色；分别评估共识、分歧、独有证据与T+1/T+3/T+5/T+10后续表现。禁止按账号数量投票或自动改变主系统评分、策略和阈值。
+- **阶段状态**：`DESIGN_DRAFT`（文档候选）；未实现账号注册自动化、模型身份探测、独立编排、盲测流水线或预测质量统计。真实外部AI自动接入仍受既有五道安全门和Owner授权约束。
+- **下一步验收**：先审阅本节设计；再按需更新 `docs/multi_ai_shared_pool_cloud.md` 的账号元数据契约；之后才安排同一盘后快照的双账号盲测，并对账号差异、模型差异、上下文差异分别出具证据。
+- **去重与边界**：历史PR #39/#54/#57已有多AI研究设计/代码候选，均未在本轮修改或合并；后续须以当前main逐项比较后选择性复用。未改业务代码、生产调度、阈值、Secret、外部调用、runtime-data或U08私有数据。
+
+---
+
 ## 2026-12-29｜小艺鸭子加入多AI参与系统 + P0 调度方案评估 + runtime-data 重置发现（as_of 2026-12-29T00:20:00Z；source_main_sha: 477f6cde）
 
 - **小艺鸭子（xiaoyi_duck）加入多 AI 参与系统**（Owner 指定）：云仓 `shared_pool/README.md` 成员表已登记（云仓 main `becdef8d`）；小艺仓 `docs/multi_ai_shared_pool_cloud.md` 成员表同步；**首批 2026-12-28 推荐 77 条已写入云仓**（`bae3f609`，`xiaoyi_duck_2026-12-28.md`，rule_version `xiaoyi_duck-outputs-v1`，同规格公开输出抽取）。
