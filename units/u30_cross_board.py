@@ -46,6 +46,17 @@ def _bounded_int(value: Any, default: int, low: int, high: int) -> int:
     return max(low, min(high, number))
 
 
+def _fact_reference(fact: dict[str, Any] | None) -> dict[str, Any] | None:
+    if not isinstance(fact, dict):
+        return None
+    fields = (
+        "fact_id", "fact_version", "kind", "data_date",
+        "collected_at", "source_timestamp",
+    )
+    result = {key: fact.get(key) for key in fields if fact.get(key) is not None}
+    return result or None
+
+
 def flatten_board_facts(board_facts: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Normalize U14 board aggregate facts without converting them into stock facts."""
     rows: list[dict[str, Any]] = []
@@ -83,6 +94,7 @@ def flatten_board_facts(board_facts: list[dict[str, Any]]) -> list[dict[str, Any
                 "source": str(quality.get("source") or "unknown"),
                 "source_timestamp": str(fact.get("source_timestamp") or "missing"),
                 "quality_status": str(quality.get("status") or "unknown"),
+                "fact_ref": _fact_reference(fact),
             })
     return rows
 
@@ -150,6 +162,9 @@ def build_board_event_timeline(board_snapshots: list[dict[str, Any]]) -> list[di
             "source": latest.get("source") or "unknown",
             "source_timestamp": latest.get("source_timestamp") or "missing",
             "quality_status": latest.get("quality_status") or "unknown",
+            "fact_refs": [
+                row.get("fact_ref") for row in observations if row.get("fact_ref")
+            ],
             "temporal_order_only": True,
         })
     result.sort(
@@ -223,6 +238,8 @@ def build_cross_board_responses(
     fund_flow_rows: list[dict[str, Any]],
     *,
     as_of: str,
+    market_fact_ref: dict[str, Any] | None = None,
+    fund_flow_fact_ref: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     """Join public market/fund facts without mixing vendor definitions or inventing scores."""
     market_by_symbol = {
@@ -257,6 +274,11 @@ def build_cross_board_responses(
                 "amount": _number(market.get("amount")),
                 "turnover_rate": _number(market.get("turnover_rate")),
                 "market_fact_present": True,
+                "source_timestamp": (
+                    market_fact_ref.get("source_timestamp")
+                    if market_fact_ref else "missing"
+                ),
+                "fact_ref": market_fact_ref,
             } if market else {
                 "data_date": as_of, "market_fact_present": False,
             }),
@@ -268,7 +290,12 @@ def build_cross_board_responses(
                 "amount_unit": flow.get("amount_unit") or "unknown",
                 "net_amount": _number(flow.get("net_amount")),
                 "source_available_at": flow.get("source_available_at"),
+                "fact_ref": fund_flow_fact_ref,
             } if flow else None),
+            "fact_refs": {
+                "market_all": market_fact_ref,
+                "fund_flow_daily": fund_flow_fact_ref,
+            },
         })
     return output
 
@@ -291,7 +318,11 @@ def analyze_u30_inputs(
     market_rows = market_fact.get("payload") if isinstance(market_fact.get("payload"), list) else []
     flow_rows = flow_fact.get("payload") if isinstance(flow_fact.get("payload"), list) else []
     overlaps = build_cross_board_membership(member_snapshots, as_of=as_of or "")
-    responses = build_cross_board_responses(overlaps, market_rows, flow_rows, as_of=as_of or "")
+    responses = build_cross_board_responses(
+        overlaps, market_rows, flow_rows, as_of=as_of or "",
+        market_fact_ref=_fact_reference(market_fact),
+        fund_flow_fact_ref=_fact_reference(flow_fact),
+    )
 
     complete_memberships = sum(
         1 for item in member_snapshots
@@ -327,7 +358,12 @@ def analyze_u30_inputs(
             f"{row.get('latest_change_pct') if row.get('latest_change_pct') is not None else 'UNKNOWN'}%"
         ),
         "evidence": row,
-        "source_ids": [f"fact:boards_{row['kind']}"],
+        "fact_ref": row.get("fact_refs", [])[-1] if row.get("fact_refs") else None,
+        "source_ids": (
+            [f"fact:boards_{row['kind']}"] +
+            [ref.get("fact_id") for ref in row.get("fact_refs", [])
+             if isinstance(ref, dict) and ref.get("fact_id")]
+        ),
         "source_timestamp": row.get("source_timestamp") or "missing",
         "risks": ["板块汇总快照不包含完整成分股，也不证明板块间因果轮动"],
         "invalid_conditions": ["后续板块快照无法复现该观察"],
@@ -338,7 +374,12 @@ def analyze_u30_inputs(
         "box": "watch",
         "reason": f"当前完整成分股快照显示关联板块数={len(row['boards'])}；不是历史轮动或龙头确认",
         "evidence": row,
-        "source_ids": ["fact:market_all", "eastmoney_sector_board_members"],
+        "fact_ref": row.get("fact_refs"),
+        "source_ids": (
+            ["fact:market_all", "eastmoney_sector_board_members"] +
+            [ref.get("fact_id") for ref in row.get("fact_refs", {}).values()
+             if isinstance(ref, dict) and ref.get("fact_id")]
+        ),
         "source_timestamp": "missing",
         "risks": [
             "当前成分股关系非历史PIT；概念标签不等于真实主营业务关联",
@@ -348,7 +389,7 @@ def analyze_u30_inputs(
     } for row in responses]
     return {
         "status": status,
-        "boxes": {"raw": board_watch, "watch": cross_watch},
+        "boxes": {"watch": board_watch + cross_watch},
         "coverage": coverage,
         "publish": {
             "kind": "u30_cross_board_research",
