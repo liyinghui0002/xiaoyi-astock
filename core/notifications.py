@@ -256,7 +256,7 @@ def enqueue_fresh_events(outputs: dict[str, dict[str, Any]], day: str, root: str
         priority = "P1" if any(e["priority"] == "P1" for e in events) else "P2"
         rendered = _render_message(events, day, now_label)
         message = {
-            "schema_version": 1, "message_id": message_id, "day": day, "priority": priority,
+            "schema_version": 1, "message_id": message_id, "day": day, "message_type": "event", "priority": priority,
             "title": rendered["title"], "content": rendered["content"], "event_keys": keys,
             "event_count": len(events), "created_at": _now(), "status": "queued",
             "next_channel_index": 0, "attempts": [], "final_status": None,
