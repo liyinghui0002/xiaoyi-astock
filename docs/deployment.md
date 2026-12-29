@@ -136,6 +136,8 @@ GitHub 网页 → Actions → xiaoyi-scheduled-run → Run workflow：
 | 事实依赖语义 | `core/unit.py` 的 `uses_facts`（硬依赖，selfcheck 缺则失败）与 `optional_facts`（可选依赖，selfcheck 只记录不失败） | 单元读取共享事实时必须归入其一；`ci/unit_fact_dependency_audit.py` 校验声明与读取无漂移 |
 
 
+**每日自动执行状态分层（第七十三段，2026-12-30）**：`MULTI_AI_DAILY_FEEDBACK_001` 的每日反馈由**平台级定时任务** `22163013`「多 AI 共享池每日反馈云仓共享池」承担（`frequencyType=daily`、每天北京时间 08:30、ACTIVE），执行入口仍为本节上表已登记的 `ci/multi_ai_daily_feedback.py`（**本段无新增接口、无新增代码入口、未改 path 清单**）。定时任务回读两仓、只读取回执与云仓历史、按 `--feedback-date` 只读生成反馈包，经 Owner 授权的资料权威回写落到中央云仓 `shared_pool/daily_feedback/<日期>.md` 与 `index.jsonl`（append-only，幂等键 `feedback_date`），写后回读文件 SHA。**状态分层**：只读生成 / 授权审核回写 / 精确 HEAD CI / 定时任务已启用 / **首次运行回执** / 生产验收互不冒充；任务已创建且 ACTIVE（`nextRunAt=2026-12-30T08:30:00+08:00`）不等于首次运行回执到达，不宣称日频自动执行已生效。中央云仓无 Actions 运行额度，任务不在私仓运行，私仓仅保管权威资料；业务执行由公共仓控制。每日反馈包**不构成买卖建议**，当日无新增结构化推荐即 `no_pool_data` / `feedback_no_new_records`，不臆造选股、不复制历史记录冒充当日推演。
+
 ## 十五、U27报告通知窗口（U27_REPORT_WINDOW_DELIVERY_001）
 
 U27继续使用第十三节既有双重opt-in、worker CLI `--confirm-external-delivery`、渠道凭据和provider二次门禁；本节只增加报告消息类型与独立发送窗口，不修改仓库变量、Secret、收件人或外部Work cron。
