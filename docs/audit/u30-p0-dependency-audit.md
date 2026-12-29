@@ -163,3 +163,16 @@
 - 决策：P2长期快照/定时抓取暂停，不增加调度、不扩大请求预算、不写runtime-data或生产状态。保留只读探测日志和非原子、非PIT限制。
 - 可继续纯schema设计，但必须分离 collected_at、provider_data_date、snapshot_date、source_timestamp、source_available_at、first_seen_at、last_seen_at、valid_from、valid_to；任何缺失保持UNKNOWN，不从采集时间推断成员有效时间，不将当前成员回填历史。
 - 恢复P2前需明确具体数据产品、授权主体、个人/非商业使用范围、保存期限、展示/导出/再分发限制、调用频率和服务条款；若无法确认，采用明确授权的其他数据源或不进行自动采集。
+
+
+## 十七、最新main并行整合与U13/U14复用接口复核（2026-12-30）
+
+- **当前整合基线**：main 1e06006c72f884278a961c7e97ca862334605bc3；r7初始HEAD c29915498bf4d84f42cabb28e2c2a5fe82f3edff，从该main直接创建。PR #334仅新增本审计文件、U30蓝图/实现/测试及Sina探针共8个U30文件；与main上的资金态度证据、共享蓝图、PROGRESS、部署文档和治理规则没有路径重叠。r6基于旧main 07b4ae4，主线已推进4个提交；没有把r6整体合入或强推覆盖其他AI工作。
+- **r7精确验证**：PR #334 Run 52617082333 / Job 162821774394 SUCCESS，merge-ref checkout 282475c包含r7 head与main base，XIAOYI_EXPECTED_PR_HEAD_SHA精确匹配r7；全仓 1199 tests / OK，manifest 29 units / 0 errors / 1 warning，artifact 18184966865。Freshness Run 52617082415 / Job 162821774459 SUCCESS：PR #334 base/head与事件SHA匹配，head ahead=1 / behind=0，status=pass。此为PR沙箱验收，不是main合并或生产运行。
+- **U13资金窗口复用**：main units/u13_fund_flow.py 已调用 units/u13_fund_flow_windows.py::aggregate_fund_flow_windows，按完整交易日历计算3/5/10/20日窗口并严格检查来源/采集时间、供应商定义、金额单位和缺日。U30不得复制该聚合逻辑、不得读取U13私有SQLite。
+- **发现共享池公开字段缺口**：main core/pool.py::_dynamic_public_key() 在 parent_key == flow_windows 时只允许 1m/5m/15m/30m/60m/1d/5d/intraday/daily，未允许数字键3/5/10/20；U13发布的3/5/10/20窗口因此无法经共享池合法公开复用。已在Issue #61新增接口协作评论（comment 8200514070），交由U13/共享池责任人评估白名单和回归测试。U30当前PR不修改core/pool.py或U13文件，避免与并行AI共享文件责任冲突。
+- **U14价格历史复用**：main units/u14_market_feed.py::_collect_history维护market_kline_daily索引和逐票market_kline_daily_<symbol>公共facts，单票最多120根；默认每轮优先5只并轮转10只，覆盖是有界/不完整的。数据标注public_history_reconstruction，不能证明历史时点系统已知。U30只读消费已存在的公共facts，未扩大U14请求预算或重复采集。
+- **U14板块事实边界**：行业/概念板块按日写公共facts，可供U30读取；source_timestamp缺失，不能单凭归档快照宣称严格PIT。
+- **P2/P3状态**：P2历史成员快照仍因新浪成员源缺可信发布时间、分页非原子、历史有效区间缺失及数据使用许可范围未核实而暂停；不定时抓取、不长期归档、不站外展示。P3当前仅有同日成员交集和描述性差值原型；完整3/5/10/20跨板块响应矩阵需等待成员关系来源/许可与有效时间契约，以及U13资金窗口经公共池可见。缺少的成员/行情/资金窗口保持UNKNOWN，不做排名或交易信号。
+- **旧分支链**：r5 PR #331 → r6 PR #332 → 当前r7 PR #334。#331/#332均closed/unmerged，PR历史保留；r5 ref仍为1cdf65e4...，r6 ref仍为7481b5d...，两者unprotected且当前开放PR head/base清单无依赖。状态均为SUPERSEDED_PENDING_CLEANUP，不是已删除/QUARANTINED。当前连接器无受支持删除branch/ref操作，待最小权限删除入口可用后再按expected SHA、保护、PR/workflow依赖复核执行。
+- **持续纪律**：后续任何main推进都视为正常并行差异；U30继续从最新main做精确增量整合，不回滚其他单元、不把旧HEAD测试套用到新HEAD、不把PR测试写成生产验收。
