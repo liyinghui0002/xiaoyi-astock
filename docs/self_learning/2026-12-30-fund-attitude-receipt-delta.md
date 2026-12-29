@@ -26,6 +26,6 @@
 
 ## 四、验证与边界
 
-本线全量 **1306 tests OK**（1276 + 30）；preflight 87/87、drift=[]、manifest 0 errors / 1 warning、YAML 173 paths。真实实测 `verdict=window_advanced_unrelated_only`、新增 run 1 个、新增单元回执 5 条、U13 `new_marker_runs=1`、U19 0。
+本线全量 **1319 tests OK**（1289 + 30）；preflight 97/97、drift=[]、manifest 0 errors / 1 warning、YAML 173 paths。真实实测 `verdict=window_advanced_unrelated_only`、新增 run 1 个、新增单元回执 5 条、U13 `new_marker_runs=1`、U19 0。
 
 未改单元代码/评分/阈值/coverage 键/调度组/cron/Secret/Runner/通知/交易/U08/runtime-data；未 dispatch/rerun/cancel、不臆造分值表；59-B 仍以 `decision_ready=True` 且 caveats 为空为证据前提。
