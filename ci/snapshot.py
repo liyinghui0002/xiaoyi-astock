@@ -344,6 +344,8 @@ def restore() -> None:
 MULTI_AI_SNAPSHOT_FIELDS = (
     "ai_id", "unit_id", "data_date", "symbol", "name", "box",
     "score", "model", "rule_version", "created_at",
+    # B 类字段（MULTI_AI_B_FIELDS_SCHEMA_001，段 65）：仅 platform/data_mode 进中转（映射表约定）
+    "platform", "data_mode",
 )
 
 
@@ -391,12 +393,19 @@ def _stage_multi_ai_pool(src_dir: Path, dst_dir: Path) -> int:
         out = {}
         for field in MULTI_AI_SNAPSHOT_FIELDS:
             value = row.get(field)
+            if field in ("platform", "data_mode"):
+                # B 类字段存在 record.extra 中；仅中转映射表约定的两个字段，且不论来源都校验
+                extra = row.get("extra") if isinstance(row.get("extra"), dict) else {}
+                if value in (None, ""):
+                    value = extra.get(field)
+                if value is not None and _map.validate_b_field(field, value) is not None:
+                    value = None
             if isinstance(value, (int, float)) and not isinstance(value, bool):
                 out[field] = value
             elif isinstance(value, str):
                 out[field] = value[:120]
             else:
-                out[field] = None if field == "score" else ""
+                out[field] = None if field in ("score", "platform", "data_mode") else ""
         rows.append(_json.dumps(out, ensure_ascii=False))
     if not rows:
         return 0

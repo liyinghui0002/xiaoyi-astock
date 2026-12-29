@@ -3,6 +3,7 @@
 边界（与 RUNTIME_DATA_PUBLIC_TEXT_BOUNDARY_001 / MULTI_AI_COMPARISON_SAFETY_BOUNDARY_001 一致）：
 - 只读：共享池已公开的资讯类摘要（U10/U12/U15/U13 等）与 U29 风险观察摘要；
 - 只写：扁平白名单字段（ai_id/unit_id/data_date/symbol/name/box/score/model/rule_version/created_at），
+  extra 白名单（reason/risk_note/consensus_units + B 类溯源字段，见 MULTI_AI_B_FIELDS_SCHEMA_001），
   拒绝自由文本、嵌套对象、U08 别名/持仓/凭证字段、超长字符串；
 - 不调用 U27、不写通知 outbox、不产生买卖建议、不覆盖主系统单元输出；
 - 本池只用于"多模型推演结果对比与自我升级参考"，不自动改策略/阈值。
@@ -14,6 +15,7 @@ from __future__ import annotations
 import json
 import re
 import threading
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -33,6 +35,34 @@ FORBIDDEN_SUBSTRINGS = (
     "position", "shares", "cost", "token", "secret", "password", "credential",
     "api_key", "apikey", "account", "balance", "holding",
 )
+# ---- B 类字段（MULTI_AI_SCHEMA_MAPPING_001 → MULTI_AI_B_FIELDS_SCHEMA_001 落地，段 65）----
+# 字段级白名单：池 extra 白名单 + 导出；仅 platform/data_mode 另进 snapshot 中转（映射表约定）。
+# 本层是 B 类字段校验的唯一语义源（导出/中转复用 validate_b_field，不重实现枚举）。
+B_EXTRA_FIELDS = (
+    "account_label", "platform", "model_call_mode", "model_identity_status",
+    "inference_mode", "data_mode", "as_of", "collected_at", "run_id", "snapshot_id",
+)
+PLATFORMS = ("xiaoyi_work", "other", "unknown")
+MODEL_CALL_MODES = ("fixed", "auto", "unknown")
+MODEL_IDENTITY_STATUSES = ("verified", "platform_declared", "auto_unresolved", "unknown")
+INFERENCE_MODES = (
+    "local_verified", "hosted_api", "platform_managed", "auto_unresolved", "unknown",
+)
+DATA_MODES = ("post_close_historical", "live_intraday", "replay", "unknown")
+ACCOUNT_LABEL_MAX = 32
+ISO_TIME_MAX = 32
+SHORT_ID_MAX = 64
+ISO_TIME_RE = re.compile(r"^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?(Z|[+-]\d{2}:?\d{2})?)?$")
+SHORT_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$")
+# extra 白名单 = 既有三个合法 key + B 类字段（未知 key 拒绝，防自由文本/任意字段入池）
+EXTRA_KEYS = ("reason", "risk_note", "consensus_units") + B_EXTRA_FIELDS
+_B_ENUM_FIELDS = {
+    "platform": PLATFORMS,
+    "model_call_mode": MODEL_CALL_MODES,
+    "model_identity_status": MODEL_IDENTITY_STATUSES,
+    "inference_mode": INFERENCE_MODES,
+    "data_mode": DATA_MODES,
+}
 # 只读资讯类单元（公开摘要）
 DIGEST_UNITS = ("u10_announcement", "u12_risk_profile", "u13_fund_flow", "u15_global_review")
 U29_UNIT = "u29_early_risk"
@@ -77,9 +107,49 @@ def _reject_nested(payload: dict[str, Any]) -> bool:
     for key, value in payload.items():
         if isinstance(value, (dict, list)):
             return True
+        # B 类白名单 key 自身豁免子串检查（account_label 含 "account"），其值由 validate_b_field 校验
+        if key in B_EXTRA_FIELDS:
+            continue
         if any(tok in str(key).lower() for tok in FORBIDDEN_SUBSTRINGS):
             return True
     return False
+
+
+def validate_b_field(key: str, value: Any) -> str | None:
+    """B 类字段单一校验源：合法返回 None，否则返回拒绝原因码。
+
+    枚举字段只收映射表登记的有限枚举；account_label 禁邮箱（@）与敏感子串；
+    as_of/collected_at 为 ISO 时间（日期或带时区时间）；run_id/snapshot_id 为短 ID
+    （仅字母数字 . _ : -，禁路径/URL）。未知字段直接拒绝。
+    """
+    if key == "account_label":
+        if not isinstance(value, str):
+            return "account_label_not_string"
+        text = value.strip()
+        if not text or len(text) > ACCOUNT_LABEL_MAX:
+            return "account_label_invalid_length"
+        if "@" in text:
+            return "account_label_contains_email"
+        if any(tok in text.lower() for tok in FORBIDDEN_SUBSTRINGS):
+            return "account_label_unsafe"
+        return None
+    if key in _B_ENUM_FIELDS:
+        return None if value in _B_ENUM_FIELDS[key] else f"{key}_not_allowed"
+    if key in ("as_of", "collected_at"):
+        if (not isinstance(value, str) or len(value) > ISO_TIME_MAX
+                or not ISO_TIME_RE.match(value)):
+            return f"{key}_invalid_format"
+        try:
+            datetime.fromisoformat(value.replace("Z", "+00:00"))
+        except ValueError:
+            return f"{key}_invalid_format"
+        return None
+    if key in ("run_id", "snapshot_id"):
+        if (not isinstance(value, str) or len(value) > SHORT_ID_MAX
+                or not SHORT_ID_RE.match(value) or "://" in value):
+            return f"{key}_invalid_format"
+        return None
+    return "unknown_b_field"
 
 
 def append_recommendation(ai_id: str, unit_id: str, symbol: str, box: str, *,
@@ -115,6 +185,13 @@ def append_recommendation(ai_id: str, unit_id: str, symbol: str, box: str, *,
             return {"ok": False, "reason": "unsafe_extra"}
         if any(not isinstance(v, (str, int, float, bool)) for v in extra.values()):
             return {"ok": False, "reason": "unsafe_extra"}
+        for key, value in extra.items():
+            if key not in EXTRA_KEYS:
+                return {"ok": False, "reason": "unsafe_extra_key"}
+            if key in B_EXTRA_FIELDS:
+                b_error = validate_b_field(key, value)
+                if b_error:
+                    return {"ok": False, "reason": b_error}
     record = {
         "ai_id": ai_id,
         "unit_id": unit_id,

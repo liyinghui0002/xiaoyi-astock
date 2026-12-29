@@ -3,7 +3,8 @@
 **规则 ID**：`MULTI_AI_SCHEMA_MAPPING_001`
 **as_of**：2026-12-29（P0-2，源自云仓 `docs/multi_ai_collab_selection_optimization_plan_20261229.md`）
 **目的**：将 `docs/multi_ai_shared_pool_cloud.md` 第六节（契约提案，尚未启用）的 30+ 设计字段与现有生产 schema 对齐，消除"设计字段 vs 生产 schema 无映射"缺口（P0-2）。
-**重要边界**：本表是映射与分类登记，**不代表任何 B 类字段已获准进入生产**；新增字段须按各自"验收"列走 Owner 批准 + 字段级 schema PR + 隐私/DLP 审查后才实现。
+**重要边界**：本表是映射与分类登记；B 类字段须按各自"验收"列走 Owner 批准 + 字段级 schema PR + 隐私/DLP 审查后才实现。
+**段 65 落地更新（2026-12-29，`MULTI_AI_B_FIELDS_SCHEMA_001`）**：10 个 B 类溯源字段（account_label/platform/model_call_mode/model_identity_status/inference_mode/data_mode/as_of/collected_at/run_id/snapshot_id）已按本表流程落地——池 extra 白名单 + 导出（全部 10 项）+ snapshot 中转（仅 platform/data_mode），校验单一语义源 `core/multi_ai_pool.validate_b_field`；已落地字段在本表改标 A 类（现有落点列注明），`account_alias` 仍为 B 类（契约 6.1 已注，不单独实现）。
 
 ## 一、现有生产 schema（三个白名单单一源）
 
@@ -34,16 +35,16 @@
 | rule_version | A | 三层均有 | - | ≤原清洗上限 | - | 已验收 |
 | created_at | A | 三层均有 | - | 系统时间戳 | - | 已验收 |
 | reason | A | 池 extra + 导出 reason | - | ≤200 字清洗；risk_note 同 extra 白名单；snapshot 中转层丢弃（公开边界） | - | 已验收 |
-| account_label | B | 无 | 池 extra 白名单 + 导出 | 非敏感称呼；禁止邮箱/登录名/用户ID | 小艺仓 | extra 白名单 PR + 测试 + 云仓导出同步 |
-| platform | B | 无 | 池 extra + 导出 + 中转 | 平台枚举（如 xiaoyi_work）；非身份证明 | 小艺仓 | 同上 |
-| model_call_mode | B | 无 | 池 extra + 导出 | 枚举 fixed/auto/unknown | 小艺仓 | 同上 |
-| model_identity_status | B | 无 | 池 extra + 导出 | 枚举 verified/platform_declared/auto_unresolved/unknown；不从文风反推 | 小艺仓 | 同上 |
-| inference_mode | B | 无 | 池 extra + 导出 | 枚举 local_verified/hosted_api/platform_managed/auto_unresolved/unknown | 小艺仓 | 同上 |
-| data_mode | B | 无 | 池 extra + 导出 + 中转 | 枚举 post_close_historical/live_intraday/replay/unknown；分层统计前提 | 小艺仓 | 同上 |
-| as_of | B | 无 | 池 extra + 导出 | 信息截止时间；非采集时间 | 小艺仓 | 同上 |
-| collected_at | B | 无 | 池 extra + 导出 | 采集时间；与 as_of 分列不混用 | 小艺仓 | 同上 |
-| run_id | B | 无 | 池 extra（短字符串白名单） | 仅系统生成 run_id；禁止路径/URL | 小艺仓 | 同上 |
-| snapshot_id | B | 无 | 池 extra（短字符串白名单） | 数据快照可比性锚点；同快照盲测前提 | 小艺仓 | 同上 |
+| account_label | A（段 65 落地） | 池 extra 白名单 + 导出（校验：非敏感称呼，≤32，禁邮箱@/敏感子串） | - | 非敏感称呼；禁止邮箱/登录名/用户ID | 小艺仓 | 已验收（段 65，MULTI_AI_B_FIELDS_SCHEMA_001） |
+| platform | A（段 65 落地） | 池 extra 白名单 + 导出 + 中转（枚举 xiaoyi_work/other/unknown） | - | 平台枚举（如 xiaoyi_work）；非身份证明 | 小艺仓 | 已验收（段 65） |
+| model_call_mode | A（段 65 落地） | 池 extra 白名单 + 导出（枚举 fixed/auto/unknown） | - | 枚举 fixed/auto/unknown | 小艺仓 | 已验收（段 65） |
+| model_identity_status | A（段 65 落地） | 池 extra 白名单 + 导出（枚举 verified/platform_declared/auto_unresolved/unknown） | - | 枚举；不从文风反推 | 小艺仓 | 已验收（段 65） |
+| inference_mode | A（段 65 落地） | 池 extra 白名单 + 导出（枚举 local_verified/hosted_api/platform_managed/auto_unresolved/unknown） | - | 枚举，如实记录推理环境 | 小艺仓 | 已验收（段 65） |
+| data_mode | A（段 65 落地） | 池 extra 白名单 + 导出 + 中转（枚举 post_close_historical/live_intraday/replay/unknown） | - | 分层统计前提 | 小艺仓 | 已验收（段 65） |
+| as_of | A（段 65 落地） | 池 extra 白名单 + 导出（ISO 时间，≤32） | - | 信息截止时间；非采集时间 | 小艺仓 | 已验收（段 65） |
+| collected_at | A（段 65 落地） | 池 extra 白名单 + 导出（ISO 时间，≤32） | - | 采集时间；与 as_of 分列不混用 | 小艺仓 | 已验收（段 65） |
+| run_id | A（段 65 落地） | 池 extra 白名单 + 导出（短 ID ≤64，禁路径/URL） | - | 仅系统生成 run_id；禁止路径/URL | 小艺仓 | 已验收（段 65） |
+| snapshot_id | A（段 65 落地） | 池 extra 白名单 + 导出（短 ID ≤64，禁路径/URL） | - | 数据快照可比性锚点；同快照盲测前提 | 小艺仓 | 已验收（段 65） |
 | account_alias | B | 无 | 历史兼容名；仅作为 account_label 别名在契约层说明，不迁移不实现 | - | - | 契约 6.1 已注，不单独实现 |
 | model_provider | C | 无 | -（不落池） | 模型商/名称/版本组合可构成用户画像与 DLP 风险；Auto-Model 场景大多 unknown | 各席位隔离区 | 五道门（身份认证/来源授权/字段 schema/DLP+大小限制/U08 隔离）全过前不进公开层 |
 | model_name | C | 无 | -（不落池） | 同上 | 各席位隔离区 | 同上 |
@@ -71,4 +72,5 @@
 - 本表不改变任何现有 JSONL 记录、幂等键、写入器、导出器或中转白名单行为。
 - 154 条历史记录（xiaoyi1 77 + xiaoyi_duck 77）不追溯改写；provenance 标注按 P1-1 在 md/README 层先行。
 - 本表登记不等于 B 类字段已实现；C 类字段在五道门全过并获 Owner 单独批准前，永不进入公开 runtime-data。
+- 段 65（MULTI_AI_B_FIELDS_SCHEMA_001）：B 类 10 字段已落地（池 extra 白名单 + 导出 + 仅 platform/data_mode 中转）；**未知 extra key 改为拒绝**（`unsafe_extra_key`），幂等键 `ai_id+unit_id+data_date+symbol+box` 不变，U08 仍直接拒绝。
 - 关联：`MULTI_AI_POOL_CONTRACT_001`（docs/multi_ai_pool_contract.md）、`MULTI_AI_SHARED_POOL_CLOUD_001`（第六节）、`RUNTIME_DATA_PUBLIC_TEXT_BOUNDARY_001`、`MULTI_AI_COMPARISON_SAFETY_BOUNDARY_001`（五道门）。
