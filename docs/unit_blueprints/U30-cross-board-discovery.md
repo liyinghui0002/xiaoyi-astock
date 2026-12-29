@@ -79,7 +79,7 @@ U30唯一核心是研究板块之间的时间关系，以及个股对不同板�
 
 - 对同一股票按每个板块自己的事件窗口分别记录价格变化、成交额/占比、换手、相对强度、量价质量、回撤承接和板块退潮时的抗跌/转弱。
 - 对照个股、所属板块和大盘的表现；观察股票是否先于板块启动、是否在第二个板块启动时再次响应、是否只是单一窗口脉冲。
-- 当前原型计算“个股涨跌幅 - 已观测所属板块涨跌幅均值”的描述性差值；它不是评分、因果归因或交易信号。
+- 当前原型仅在板块汇总事实日期与market_all.data_date完全相同的情况下，计算“个股涨跌幅 - 已观测所属板块涨跌幅均值”的描述性差值；日期不一致或缺失时板块涨跌幅与差值均为UNKNOWN，不得借用最近日期。它不是评分、因果归因或交易信号。
 - 资金证据优先使用来源清楚且时间/单位/定义一致的事实。供应商分类估算、龙虎榜公开数据、成交额/换手代理和模型推断必须分层，不得直接相加或统称真实主力资金。
 - 同时观察价格阶段、历史涨幅、成交密集区、潜在抛压、流动性、解禁减持和其他风险，避免把“低位”本身当作利好。
 
@@ -124,7 +124,7 @@ source_timestamp、source_available_at和collected_at含义不同，不得互相
 ### 当前板块成员来源
 
 - U14的boards_industry/boards_concept使用Sina provider node；该node可能区分大小写，必须原样保留，不可误当Eastmoney BK代码。
-- core.sector_membership复用core.sources.market_count(node)与market_page(node=...)，按股票代码排序分页，校验采集前后总数、分页覆盖、唯一代码和名称；异常fail-closed。
+- core.sector_membership复用core.sources.market_count(node)与market_page(node=...)，按股票代码排序分页，校验采集前后总数、分页覆盖、唯一代码和名称；异常fail-closed。纯分析层也拒绝重复/非法成员快照，避免外部传入不合格快照绕过采集层校验。
 - 当前适配器coverage_status=complete仅表示页数/总数/去重校验通过；snapshot_atomic=false，分页期间成员仍可能变化。
 - source_timestamp/source_available_at缺失，pit_eligible=false；没有历史有效区间，不能用今天成员回填过去。
 - 真实Sina成员接口稳定性、限流、字段和使用条款尚未在真实环境验证；当前只有隔离mock测试。
