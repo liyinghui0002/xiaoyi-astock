@@ -2672,3 +2672,46 @@ A 上线后形态 `consistent_ready`/上界 8/ready True；B 历史数字好看
 **后续**：仅当 `consistency.decision_ready=True`（链 `consistent_ready`）时，
 59-B 才提交 Owner 决策（含分值表设计）；段 60/61/62 不重编号，#305 转正前
 不占用预留的 §46。
+
+### 45.10 上线标记法假阴性收口（FUND_ATTITUDE_PROMOTION_MARKER_ROBUSTNESS_001，第六十二段·段 59-E）
+
+**问题**：59-A（§45.7）用 `fund_flow_priority_targets` /
+`sector_flow_failure_category` / `minute_live_requests` 三个仅合入后才出现的
+coverage 标量键判定"上线后自然 schedule 回执"，标记缺失即返回
+`blocked_pre_merge_receipts` 并断言"属合入前的历史回执"。该推断有**假阴性
+路径**：U19 在"池中无初筛结果可复核"时早退返回 `status="skipped"`、
+`coverage={"targets": 0}`；U13 亦有降级路径。此类**上线后真实回执同样不含
+任何标记键**，会被误归因为合入前历史回执、进而被误读为调度通道仍无产物。
+59-D（§45.9）只看两份报告是否互相矛盾，形态歧义不进入 `inconsistencies`。
+
+**契约（段 59-E，只读收口层增量，不改 59-A/59-C 输出契约）**：
+
+1. `ci/fund_attitude_promotion_evidence.py` 新增 `marker_absence_analysis`：
+   复用 `unit_health_dashboard.load_receipts` 唯一回执源与 59-A 报告的
+   `checks.markers`，按回执自身 `status` 与 coverage 键集合做纯内容归因；
+   不依赖外部时钟 / GitHub API，不新增 coverage 键，不是第四个独立观测器。
+2. bounded `MARKER_ABSENCE_CLASSES`：`markers_present`（标记齐全）、
+   `pre_merge_shape`（含 003 时代键且缺 005/诊断/PIT 标记，可安全断言合入前）、
+   `degraded_or_skipped_shape`（早退/降级/极简 coverage，**不得断言合入前**）、
+   `ambiguous`（归因证据不足）。`asserts_pre_merge` 仅 `pre_merge_shape` 为真。
+3. `consistency.evidence_caveats` 为 bounded `EVIDENCE_CAVEATS`
+   （`marker_absence_degraded_or_skipped` / `marker_absence_ambiguous`）；
+   `decision_ready` 增列"evidence_caveats 为空"，故形态歧义恒阻断 59-B 提交。
+   建议明确写出"59-A 在此属上线标记法假阴性，不能据此断言为合入前历史回执，
+   也不能继续归因于调度通道缺失"，并在 caveats 非空时停用"等待自然 schedule
+   触发"的推断；E-54 不 dispatch/rerun/cancel 不变。
+4. 决策卡恒 `owner_decision_required=True` / `promotion_approved=False` /
+   `score_delta_table_defined=False` / `non_gate=True`；默认 stdout 不写盘。
+
+**验证与层级**：全量 **1044 tests OK**（1029 + 15，`tests/test_fund_attitude_marker_robustness.py`）、
+preflight pass、依赖审计零漂移、manifest 0/1、paths 156。形态矩阵实证：真实
+003 回执 `pre_merge_shape`/caveats []/`consistent_blocked`/上界 0；skipped
+形态 `degraded_or_skipped_shape`/caveat/上界 0；上线后完整形态
+`markers_present`/`consistent_ready`/上界 8/ready True；歧义形态
+`ambiguous`/caveat/ready False。沙箱测试 / 静态只读观测 / 内存合成演练
+（SIMULATION_ONLY）/ 精确 HEAD CI / 自然 schedule / 生产验收分层不互相冒充。
+
+**后续**：59-A（门槛）→ 59-C（影响上界）→ 59-D（一致性收口）→ 59-E
+（形态归因）→ 59-B（决策与实施）；仅 `decision_ready=True` 且 caveats 为空
+时 59-B 才提交 Owner 决策。出现 `degraded_or_skipped_shape` 须先核对 run_id
+与自然 schedule 产物。段 60/61/62 不重编号，#305 转正前不占用 §46。
