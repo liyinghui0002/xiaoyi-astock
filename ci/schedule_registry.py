@@ -5,7 +5,8 @@ ACTIVE_SCHEDULE_MAP: dict[str, str] = {
     "0 0 * * 0,6": "global_collect",
     "40 0 * * 1-5": "premarket",
     "20 1 * * 1-5": "auction",
-    "35 1,2,3,5,6 * * 1-5": "intraday",
+    "35 1,2,3,5 * * 1-5": "intraday",
+    "35 6 * * 1-5": "close",
     "5 2,3,5,6 * * 1-5": "intraday",
     "15 2 * * 1-5": "daily",
     "25 2 * * 1-5": "prelayout",
@@ -15,7 +16,10 @@ ACTIVE_SCHEDULE_MAP: dict[str, str] = {
     "50 7 1 * *": "monthly",
     "7,27,47 * * * 1-5": "watchdog",
 }
-LEGACY_SCHEDULE_ALIASES: dict[str, str] = {"7 * * * 1-5": "watchdog"}
+LEGACY_SCHEDULE_ALIASES: dict[str, str] = {
+    "7 * * * 1-5": "watchdog",
+    "35 1,2,3,5,6 * * 1-5": "intraday",
+}
 SCHEDULE_MAP: dict[str, str] = {**ACTIVE_SCHEDULE_MAP, **LEGACY_SCHEDULE_ALIASES}
 
 GROUP_ORDER = (
@@ -25,7 +29,7 @@ GROUP_ORDER = (
 PRODUCER_UNITS = ("u14_market_feed", "u13_fund_flow")
 
 GROUPS: dict[str, list[str]] = {
-    "premarket": ["u15_global_review", "u16_prewarm"],
+    "premarket": ["u15_global_review", "u16_prewarm", "u27_display"],
     "auction": ["u14_market_feed", "u17_auction"],
     "intraday": [
         "u14_market_feed", "u13_fund_flow",
@@ -38,7 +42,7 @@ GROUPS: dict[str, list[str]] = {
         "u03_old_leader", "u04_ambush", "u05_ecosystem",
         "u07_omission_scan", "u10_announcement", "u29_early_risk",
     ],
-    "close": ["u14_market_feed", "u13_fund_flow", "u21_tail_watch"],
+    "close": ["u14_market_feed", "u13_fund_flow", "u21_tail_watch", "u27_display"],
     "afterhours": [
         "u14_market_feed", "u13_fund_flow",
         "u22_close_archive", "u23_daily_review", "u26_learning", "u27_display",
