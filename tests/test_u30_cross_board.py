@@ -76,6 +76,7 @@ class U30CrossBoardTests(unittest.TestCase):
         rows = flatten_board_facts(facts)
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["kind"], "industry")
+        self.assertEqual(rows[0]["board_code"], "new_blhy")
         self.assertEqual(rows[0]["source"], "sina_industry")
         self.assertEqual(rows[0]["source_timestamp"], "missing")
 
