@@ -338,6 +338,16 @@
 - **状态分层**：在第三节「共享池现状」下增三级标题 `### 参与者席位状态`，不改固定五节 `##` 结构、不改 digest、不改写 `index.jsonl` 历史快照；席位登记 / 只读桥接 / 精确 HEAD CI / 每日自动执行生效 / 生产验收互不冒充。
 - **调用入口与验证**：本文件规则标记 + `ci/xiaoyi_full_mode_preflight.py` 两个必需标记列表 + `tests/test_multi_ai_seat_bridge.py` 27 tests + `.github/workflows/test-pre-layout.yml` 精确 paths + `docs/deployment.md` 第十四节接口入口唯一权威表 + `docs/blueprint.md` §45.19 + 云仓 `shared_pool/README.md` 每日反馈小节。
 - **边界**：不改单元代码/评分/阈值/coverage 键集合与双白名单/调度组/cron/Secret/Runner/通知/交易/U08/runtime-data；不启用新触发器、不 dispatch/rerun/cancel、不开放外部 AI 写入或身份认证；私仓无 Actions 额度，回写仅为资料权威回写。
+## FUND_ATTITUDE_RECEIPT_DELTA_ATTRIBUTION_001｜自然回执窗口增量归因（第七十一段·并行线 A）
+
+- **触发条件**：断点续传回读发现新增自然 schedule 回执、需要回答「自已核实基线以来到底新增了什么、最缺证据单元是否推进」时；不因窗口未推进而停摆，也不因新增回执而跳过复核。
+- **先对账再动手**：59-A/59-C/59-D/59-E/59-I/59-J 已落地且共用同一入口 `ci/fund_attitude_promotion_evidence.py`，不得新建平行观测器或第二个证据链。上位规则：`FUND_ATTITUDE_PROMOTION_EVIDENCE_001`、`FUND_ATTITUDE_PROMOTION_SCHEDULE_WINDOW_ATTRIBUTION_001`、E-54 / `SCHEDULE_EVENT_NOT_OBSERVED`。
+- **执行动作**：运行 `python ci/fund_attitude_promotion_evidence.py --logs-dir <真实回执只读目录> --days 3 --post-merge-since <已核实边界> --run-manifest <已核实 run 事实> --baseline-runs <已核实基线 run_id 逗号分隔> --format json`，生成 `receipt_delta` 只读增量归因。
+- **字段纪律**：bounded `DELTA_VERDICTS`（`baseline_unspecified` / `window_unchanged` / `window_advanced_unrelated_only` / `window_advanced_target_still_absent` / `window_advanced_target_markers_observed`）与 `DELTA_NOTES`；`target_units` 从 59-J `next_expected_groups` 派生；`new_runs` 只做文件级事实透传（`workflow_run_id` / `group` / `started_at` / `receipt_count`）；`per_unit` 记录新增回执/所属组回执/标记命中。
+- **不臆造**：基线必须由调用方提供**已核实** run_id 集合，缺省即 `baseline_unspecified`；零网络、不以 head_sha 断言代码版本、不归因调度通道、不改 `decision_ready` 判定、不产生回执、不触发调度；不把已到达的自然回执说成「调度未触发」，也不把非目标组回执说成证据已齐备。
+- **状态分层**：`consistency_check` 第 6 参数可选（3/4/5 参数旧契约逐字不变），只增 `consistency.receipt_delta_summary` 注解；59-B 仍以 `decision_ready=True` 且 caveats 为空为**证据前提**（证据纪律，非二次授权）。
+- **调用入口与验证**：本文件规则标记 + `ci/xiaoyi_full_mode_preflight.py` 两个必需标记列表 + `tests/test_fund_attitude_receipt_delta.py` 30 tests + `.github/workflows/test-pre-layout.yml` 精确 paths + `docs/deployment.md` 第十四节接口入口唯一权威表 + `docs/blueprint.md` §45.18。
+- **边界**：不改单元代码/评分/阈值/coverage 键集合与双白名单/调度组与 UNIT_DEPENDENCIES/cron/Secret/Runner/通知/交易/U08/runtime-data；不合并 #305、不 dispatch/rerun/cancel、不臆造分值表；真实回执仅临时目录只读分析，默认 stdout 不写盘。
 ## U27_REPORT_WINDOW_DELIVERY_001｜U27定时报告类型与独立窗口（长期规则）
 
 - U27报告生成与通知外发必须分层：报告文件生成成功不等于报告已入队、渠道已接受或设备已送达。
