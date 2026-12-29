@@ -9,6 +9,7 @@ from units.u30_cross_board import (
     build_cross_board_membership,
     build_cross_board_responses,
     build_current_member_kline_response_matrix,
+    read_u13_flow_window_summary,
     flatten_board_facts,
     U30CrossBoard,
 )
@@ -256,6 +257,108 @@ class U30CrossBoardTests(unittest.TestCase):
                          "vendor_order_size_classification_estimate")
         self.assertEqual(result[0]["fund_flow_evidence"]["amount_unit"], "CNY")
 
+
+    def _u13_public_output(self, *, target_date="2026-12-29", symbol="sh600000"):
+        from datetime import date, timedelta
+        active = {"symbol": symbol, "flow_windows": {}}
+        for horizon in (3, 5, 10, 20):
+            start = date.fromisoformat(target_date) - timedelta(days=horizon - 1)
+            sequence = [
+                {"data_date": (start + timedelta(days=i)).isoformat(),
+                 "sign": 1, "direction": "positive"}
+                for i in range(horizon)
+            ]
+            active["flow_windows"][str(horizon)] = {
+                "status": "complete",
+                "required_trading_days": horizon,
+                "available_trading_days": horizon,
+                "net_amount": float(horizon * 100),
+                "turnover_amount": float(horizon * 1000),
+                "turnover_available_days": horizon,
+                "turnover_missing_days": 0,
+                "net_pct_of_turnover": 10.0,
+                "provider_contract": {
+                    "vendor": "eastmoney", "source": "eastmoney_stock_moneyflow",
+                    "amount_unit": "CNY",
+                    "flow_definition": "vendor_order_size_classification_estimate",
+                },
+                "positive_days": horizon, "negative_days": 0, "flat_days": 0,
+                "continuity": {
+                    "positive_day_ratio": 1.0, "negative_day_ratio": 0.0,
+                    "flat_day_ratio": 0.0,
+                    "longest_positive_streak": horizon,
+                    "longest_negative_streak": 0,
+                    "trailing_positive_streak": horizon,
+                    "trailing_negative_streak": 0,
+                    "net_direction_trailing_streak": horizon,
+                    "daily_direction_sequence": sequence,
+                },
+                "direction": "net_inflow",
+            }
+        return {
+            "unit_id": "u13_fund_flow", "data_date": target_date,
+            "published_at": f"{target_date}T16:00:00+08:00",
+            "run_id": "u13-test-run", "rule_version": "test",
+            "payload": {"kind": "fund_flow", "target_date": target_date,
+                        "active": [active]},
+        }
+
+    def test_u13_public_flow_windows_are_consumed_without_reaggregation(self):
+        output = self._u13_public_output()
+        result = read_u13_flow_window_summary(output, as_of="2026-12-29")
+        self.assertEqual(result["status"], "available")
+        windows = result["by_symbol"]["sh600000"]["windows"]
+        self.assertEqual(windows["3"]["net_amount"], 300.0)
+        self.assertEqual(windows["20"]["provider_contract"]["flow_definition"],
+                         "vendor_order_size_classification_estimate")
+        self.assertFalse(result["pit_eligible"])
+        self.assertEqual(result["by_symbol"]["sh600000"]["source_time_quality"],
+                         "not_exposed_by_u13_public_summary")
+
+    def test_u13_sanitized_container_with_stripped_numeric_horizons_stays_unknown(self):
+        output = self._u13_public_output()
+        output["payload"]["active"][0]["flow_windows"] = {}
+        result = read_u13_flow_window_summary(output, as_of="2026-12-29")
+        self.assertEqual(result["status"], "horizons_not_publicly_visible")
+        self.assertEqual(
+            result["by_symbol"]["sh600000"]["windows"]["5"]["status"],
+            "horizon_not_publicly_visible",
+        )
+
+    def test_u13_public_flow_windows_reject_target_date_mismatch(self):
+        output = self._u13_public_output(target_date="2026-12-28")
+        result = read_u13_flow_window_summary(output, as_of="2026-12-29")
+        self.assertEqual(result["status"], "target_date_mismatch")
+        self.assertEqual(result["by_symbol"], {})
+
+    def test_u13_public_flow_windows_reject_incomplete_nested_contract(self):
+        output = self._u13_public_output()
+        del output["payload"]["active"][0]["flow_windows"]["5"]["continuity"]
+        result = read_u13_flow_window_summary(output, as_of="2026-12-29")
+        self.assertEqual(result["by_symbol"]["sh600000"]["status"], "partial")
+        self.assertEqual(
+            result["by_symbol"]["sh600000"]["windows"]["5"]["reason"],
+            "continuity_contract_missing",
+        )
+
+    def test_cross_board_response_attaches_u13_window_summary_separately(self):
+        overlaps = [{"symbol": "sh600000", "name": "甲", "boards": [{"board_code": "new_blhy"}]}]
+        result = build_cross_board_responses(
+            overlaps, [], [], as_of="2026-12-29",
+            u13_public_output=self._u13_public_output(),
+        )
+        self.assertEqual(result[0]["u13_flow_windows"]["status"], "available")
+        self.assertEqual(result[0]["u13_flow_windows"]["windows"]["10"]["net_amount"], 1000.0)
+        self.assertFalse(result[0]["u13_flow_windows"]["pit_eligible"])
+
+    def test_cross_board_response_marks_symbol_outside_u13_top_ten(self):
+        overlaps = [{"symbol": "sh600001", "name": "乙", "boards": [{"board_code": "new_blhy"}]}]
+        result = build_cross_board_responses(
+            overlaps, [], [], as_of="2026-12-29",
+            u13_public_output=self._u13_public_output(),
+        )
+        self.assertEqual(result[0]["u13_flow_windows"]["status"],
+                         "not_in_u13_published_active_top10")
 
     def test_cross_board_relative_response_is_descriptive_not_score(self):
         overlaps = [{
