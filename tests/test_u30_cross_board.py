@@ -1,0 +1,458 @@
+from __future__ import annotations
+
+import unittest
+
+from units.u30_cross_board import (
+    analyze_u30_inputs,
+    read_recent_board_facts,
+    build_board_event_timeline,
+    build_cross_board_membership,
+    build_cross_board_responses,
+    flatten_board_facts,
+    U30CrossBoard,
+)
+
+
+def board_fact(kind, day, collected_at, rows):
+    return {
+        "kind": f"boards_{kind}",
+        "data_date": day,
+        "collected_at": collected_at,
+        "source_timestamp": "missing",
+        "quality": {"status": "ok", "source": f"sina_{kind}"},
+        "payload": rows,
+    }
+
+
+class U30CrossBoardTests(unittest.TestCase):
+
+    def test_recent_fact_loader_reads_exact_dates_and_sorts_ascending(self):
+        available = {
+            "2026-12-28": {"kind": "boards_industry", "data_date": "2026-12-28",
+                           "collected_at": "2026-12-28T16:00:00+08:00"},
+            "2026-12-29": {"kind": "boards_industry", "data_date": "2026-12-29",
+                           "collected_at": "2026-12-29T16:00:00+08:00"},
+        }
+        from unittest.mock import patch
+        with patch("units.u30_cross_board.facts.read_fact",
+                   side_effect=lambda kind, date, mode: available.get(date)) as reader:
+            result = read_recent_board_facts(
+                "boards_industry", "2026-12-29", mode="normal",
+                lookback_calendar_days=2,
+            )
+        self.assertEqual([item["data_date"] for item in result],
+                         ["2026-12-28", "2026-12-29"])
+        self.assertEqual(reader.call_count, 3)
+
+    def test_recent_fact_loader_rejects_future_or_mismatched_dates(self):
+        from unittest.mock import patch
+        with patch("units.u30_cross_board.facts.read_fact",
+                   return_value={"data_date": "2026-12-30", "collected_at": "2026-12-30T16:00:00+08:00"}) as reader:
+            result = read_recent_board_facts(
+                "boards_industry", "2026-12-29", mode="normal",
+                lookback_calendar_days=1,
+            )
+        self.assertEqual(result, [])
+        self.assertEqual(reader.call_count, 2)
+
+
+    def test_recent_fact_loader_excludes_late_archived_backfill(self):
+        from unittest.mock import patch
+        with patch("units.u30_cross_board.facts.read_fact",
+                   return_value={
+                       "data_date": "2026-12-28",
+                       "collected_at": "2026-12-30T16:00:00+08:00",
+                   }):
+            result = read_recent_board_facts(
+                "boards_industry", "2026-12-29", mode="normal",
+                lookback_calendar_days=1,
+            )
+        self.assertEqual(result, [])
+
+    def test_flatten_board_facts_preserves_source_quality(self):
+        facts = [board_fact("industry", "2026-12-28", "2026-12-28T17:00:00+08:00", [
+            {"board_code": "new_blhy", "name": "行业甲", "chg_pct": 2.5, "amount": 100, "count": 20},
+        ])]
+        rows = flatten_board_facts(facts)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["kind"], "industry")
+        self.assertEqual(rows[0]["board_code"], "new_blhy")
+        self.assertEqual(rows[0]["source"], "sina_industry")
+        self.assertEqual(rows[0]["source_timestamp"], "missing")
+
+    def test_same_day_snapshots_keep_latest_observation(self):
+        rows = [
+            {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
+             "data_date": "2026-12-29", "collected_at": "2026-12-29T10:00:00+08:00",
+             "change_pct": 1.0},
+            {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
+             "data_date": "2026-12-29", "collected_at": "2026-12-29T15:00:00+08:00",
+             "change_pct": 2.0},
+        ]
+        timeline = build_board_event_timeline(rows)
+        self.assertEqual(len(timeline), 1)
+        self.assertEqual(timeline[0]["latest_change_pct"], 2.0)
+        self.assertEqual(timeline[0]["state"], "observed_single_snapshot")
+
+    def test_timeline_computes_delta_without_claiming_causality(self):
+        rows = [
+            {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
+             "data_date": "2026-12-28", "collected_at": "2026-12-28T15:00:00+08:00",
+             "change_pct": 1.0},
+            {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
+             "data_date": "2026-12-29", "collected_at": "2026-12-29T15:00:00+08:00",
+             "change_pct": 3.0},
+        ]
+        timeline = build_board_event_timeline(rows)
+        self.assertEqual(timeline[0]["state"], "strengthening")
+        self.assertEqual(timeline[0]["change_delta_pct"], 2.0)
+        self.assertTrue(timeline[0]["temporal_order_only"])
+
+    def test_membership_overlap_requires_complete_same_date_snapshots(self):
+        snapshots = [
+            {"board_code": "new_blhy", "board_name": "行业甲", "kind": "industry",
+             "data_date": "2026-12-28", "snapshot_date": "2026-12-29", "observation_date_basis": "collection_date",
+             "coverage_status": "complete", "reported_total": 2, "fetched_count": 2, "pit_eligible": False,
+             "symbols": [{"symbol": "sh600000", "name": "甲"}, {"symbol": "sz000001", "name": "乙"}]},
+            {"board_code": "new_concept", "board_name": "概念乙", "kind": "concept",
+             "data_date": None, "snapshot_date": "2026-12-29", "observation_date_basis": "collection_date",
+             "coverage_status": "complete", "reported_total": 1, "fetched_count": 1, "pit_eligible": False,
+             "symbols": [{"symbol": "sh600000", "name": "甲"}]},
+        ]
+        overlaps = build_cross_board_membership(snapshots, observation_date="2026-12-29")
+        self.assertEqual(len(overlaps), 1)
+        self.assertEqual(overlaps[0]["symbol"], "sh600000")
+        self.assertEqual(len(overlaps[0]["boards"]), 2)
+        self.assertFalse(overlaps[0]["membership_pit_eligible"])
+        self.assertEqual(overlaps[0]["membership_snapshot_date"], "2026-12-29")
+        self.assertEqual(overlaps[0]["membership_observation_basis"], "collection_date")
+
+
+    def test_duplicate_symbol_invalidates_entire_membership_snapshot(self):
+        snapshots = [
+            {"board_code": "new_blhy", "board_name": "行业甲", "kind": "industry",
+             "snapshot_date": "2026-12-29", "coverage_status": "complete",
+             "reported_total": 2, "fetched_count": 2,
+             "symbols": [{"symbol": "sh600000", "name": "甲"}, {"symbol": "sh600000", "name": "甲"}]},
+            {"board_code": "new_concept", "board_name": "概念乙", "kind": "concept",
+             "snapshot_date": "2026-12-29", "coverage_status": "complete",
+             "reported_total": 1, "fetched_count": 1,
+             "symbols": [{"symbol": "sh600000", "name": "甲"}]},
+        ]
+        self.assertEqual(
+            build_cross_board_membership(snapshots, observation_date="2026-12-29"), []
+        )
+
+
+    def test_non_object_member_row_invalidates_entire_snapshot(self):
+        snapshots = [
+            {"board_code": "new_blhy", "board_name": "行业甲", "kind": "industry",
+             "snapshot_date": "2026-12-29", "coverage_status": "complete",
+             "reported_total": 1, "fetched_count": 1, "symbols": [None]},
+            {"board_code": "new_concept", "board_name": "概念乙", "kind": "concept",
+             "snapshot_date": "2026-12-29", "coverage_status": "complete",
+             "reported_total": 1, "fetched_count": 1,
+             "symbols": [{"symbol": "sh600000", "name": "甲"}]},
+        ]
+        self.assertEqual(
+            build_cross_board_membership(snapshots, observation_date="2026-12-29"), []
+        )
+
+    def test_partial_or_wrong_date_membership_never_counts(self):
+        snapshots = [
+            {"board_code": "new_blhy", "snapshot_date": "2026-12-29", "coverage_status": "partial",
+             "reported_total": 2, "fetched_count": 1,
+             "symbols": [{"symbol": "sh600000"}]},
+            {"board_code": "new_concept", "snapshot_date": "2026-12-28", "coverage_status": "complete",
+             "reported_total": 1, "fetched_count": 1,
+             "symbols": [{"symbol": "sh600000"}]},
+        ]
+        self.assertEqual(build_cross_board_membership(snapshots, observation_date="2026-12-29"), [])
+
+
+
+    def test_member_join_does_not_treat_provider_data_date_as_collection_date(self):
+        members = [
+            {"board_code": "new_blhy", "board_name": "行业甲", "kind": "industry",
+             "data_date": "2026-12-29", "coverage_status": "complete",
+             "reported_total": 1, "fetched_count": 1,
+             "symbols": [{"symbol": "sh600000", "name": "甲"}]},
+            {"board_code": "new_concept", "board_name": "概念乙", "kind": "concept",
+             "data_date": "2026-12-29", "coverage_status": "complete",
+             "reported_total": 1, "fetched_count": 1,
+             "symbols": [{"symbol": "sh600000", "name": "甲"}]},
+        ]
+        result = analyze_u30_inputs([], members, {
+            "data_date": "2026-12-29", "collected_at": "2026-12-29T16:00:00+08:00",
+            "payload": [],
+        }, None)
+        self.assertEqual(result["coverage"]["cross_board_symbol_count"], 0)
+
+    def test_member_join_fails_closed_without_market_collection_date(self):
+        members = [
+            {"board_code": "new_blhy", "board_name": "行业甲", "kind": "industry",
+             "data_date": None, "snapshot_date": "2026-12-29", "observation_date_basis": "collection_date",
+             "coverage_status": "complete", "reported_total": 1, "fetched_count": 1,
+             "symbols": [{"symbol": "sh600000", "name": "甲"}]},
+            {"board_code": "new_concept", "board_name": "概念乙", "kind": "concept",
+             "data_date": None, "snapshot_date": "2026-12-29", "observation_date_basis": "collection_date",
+             "coverage_status": "complete", "reported_total": 1, "fetched_count": 1,
+             "symbols": [{"symbol": "sh600000", "name": "甲"}]},
+        ]
+        result = analyze_u30_inputs([], members, {
+            "data_date": "2026-12-29", "payload": [],
+        }, None)
+        self.assertEqual(result["coverage"]["membership_observation_date"], "UNKNOWN")
+        self.assertEqual(result["coverage"]["membership_alignment_basis"], "unavailable")
+        self.assertEqual(result["coverage"]["cross_board_symbol_count"], 0)
+
+    def test_responses_keep_flow_vendor_definition_and_unit(self):
+        overlaps = [{"symbol": "sh600000", "name": "甲", "boards": [{"board_code": "new_blhy"}]}]
+        market = [{"symbol": "sh600000", "price": 10, "change_pct": 2.0, "amount": 1000}]
+        flow = [{"symbol": "sh600000", "data_date": "2026-12-29",
+                 "vendor": "eastmoney", "source": "eastmoney_stock_moneyflow",
+                 "flow_definition": "vendor_order_size_classification_estimate",
+                 "amount_unit": "CNY", "net_amount": 100, "source_available_at": None}]
+        result = build_cross_board_responses(overlaps, market, flow, as_of="2026-12-29")
+        self.assertEqual(result[0]["market_response"]["change_pct"], 2.0)
+        self.assertEqual(result[0]["fund_flow_evidence"]["flow_definition"],
+                         "vendor_order_size_classification_estimate")
+        self.assertEqual(result[0]["fund_flow_evidence"]["amount_unit"], "CNY")
+
+
+    def test_cross_board_relative_response_is_descriptive_not_score(self):
+        overlaps = [{
+            "symbol": "sh600000", "name": "甲",
+            "boards": [
+                {"board_code": "new_blhy", "board_name": "行业甲", "kind": "industry"},
+                {"board_code": "new_concept", "board_name": "概念乙", "kind": "concept"},
+            ],
+        }]
+        market = [{"symbol": "sh600000", "price": 10, "change_pct": 4.0, "amount": 1000}]
+        board_timeline = [
+            {"board_code": "new_blhy", "kind": "industry", "last_observed_date": "2026-12-29", "latest_change_pct": 2.0},
+            {"board_code": "new_concept", "kind": "concept", "last_observed_date": "2026-12-29", "latest_change_pct": 1.0},
+        ]
+        result = build_cross_board_responses(
+            overlaps, market, [], board_timeline, as_of="2026-12-29"
+        )
+        self.assertEqual(result[0]["relative_to_board_mean_change_pct"], 2.5)
+        self.assertEqual(len(result[0]["board_context"]), 2)
+        self.assertNotIn("score", result[0])
+
+
+    def test_board_context_does_not_borrow_a_stale_board_date(self):
+        overlaps = [{
+            "symbol": "sh600000", "name": "甲",
+            "boards": [
+                {"board_code": "new_blhy", "board_name": "行业甲", "kind": "industry"},
+                {"board_code": "new_concept", "board_name": "概念乙", "kind": "concept"},
+            ],
+        }]
+        market = [{"symbol": "sh600000", "price": 10, "change_pct": 4.0, "amount": 1000}]
+        stale_timeline = [
+            {"board_code": "new_blhy", "kind": "industry",
+             "last_observed_date": "2026-12-28", "latest_change_pct": 2.0},
+            {"board_code": "new_concept", "kind": "concept",
+             "last_observed_date": "2026-12-28", "latest_change_pct": 1.0},
+        ]
+        result = build_cross_board_responses(
+            overlaps, market, [], stale_timeline, as_of="2026-12-29"
+        )
+        self.assertIsNone(result[0]["relative_to_board_mean_change_pct"])
+        self.assertTrue(all(item["change_pct"] is None for item in result[0]["board_context"]))
+        self.assertTrue(all(item["data_date"] is None for item in result[0]["board_context"]))
+
+    def test_relative_change_is_unknown_when_only_some_member_boards_are_same_day(self):
+        overlaps = [{
+            "symbol": "sh600000", "name": "甲",
+            "boards": [
+                {"board_code": "new_blhy", "board_name": "行业甲", "kind": "industry"},
+                {"board_code": "new_concept", "board_name": "概念乙", "kind": "concept"},
+            ],
+        }]
+        market = [{"symbol": "sh600000", "price": 10, "change_pct": 4.0, "amount": 1000}]
+        mixed_timeline = [
+            {"board_code": "new_blhy", "kind": "industry",
+             "last_observed_date": "2026-12-29", "latest_change_pct": 2.0},
+            {"board_code": "new_concept", "kind": "concept",
+             "last_observed_date": "2026-12-28", "latest_change_pct": 1.0},
+        ]
+        result = build_cross_board_responses(
+            overlaps, market, [], mixed_timeline, as_of="2026-12-29"
+        )
+        self.assertIsNone(result[0]["relative_to_board_mean_change_pct"])
+        self.assertEqual(result[0]["board_context"][0]["data_date"], "2026-12-29")
+        self.assertIsNone(result[0]["board_context"][1]["data_date"])
+
+    def test_relative_change_is_unknown_when_any_aligned_board_change_is_missing(self):
+        overlaps = [{
+            "symbol": "sh600000", "name": "甲",
+            "boards": [
+                {"board_code": "new_blhy", "board_name": "行业甲", "kind": "industry"},
+                {"board_code": "new_concept", "board_name": "概念乙", "kind": "concept"},
+            ],
+        }]
+        market = [{"symbol": "sh600000", "price": 10, "change_pct": 4.0, "amount": 1000}]
+        timeline = [
+            {"board_code": "new_blhy", "kind": "industry",
+             "last_observed_date": "2026-12-29", "latest_change_pct": 2.0},
+            {"board_code": "new_concept", "kind": "concept",
+             "last_observed_date": "2026-12-29", "latest_change_pct": None},
+        ]
+        result = build_cross_board_responses(
+            overlaps, market, [], timeline, as_of="2026-12-29"
+        )
+        self.assertIsNone(result[0]["relative_to_board_mean_change_pct"])
+
+    def test_response_does_not_use_future_fund_flow_rows(self):
+        overlaps = [{"symbol": "sh600000", "name": "甲", "boards": []}]
+        flow = [{"symbol": "sh600000", "data_date": "2026-12-30", "net_amount": 999}]
+        result = build_cross_board_responses(overlaps, [], flow, as_of="2026-12-29")
+        self.assertIsNone(result[0]["fund_flow_evidence"])
+
+    def test_board_only_result_is_partial_and_not_a_stock_recommendation(self):
+        facts = [
+            board_fact("industry", "2026-12-28", "2026-12-28T15:00:00+08:00", [
+                {"board_code": "new_blhy", "name": "行业甲", "chg_pct": 1.0, "amount": 90, "count": 20},
+            ]),
+            board_fact("industry", "2026-12-29", "2026-12-29T15:00:00+08:00", [
+                {"board_code": "new_blhy", "name": "行业甲", "chg_pct": 2.5, "amount": 100, "count": 20},
+            ]),
+        ]
+        result = analyze_u30_inputs(facts, [], {"data_date": "2026-12-29", "payload": []}, None)
+        self.assertEqual(result["status"], "partial")
+        self.assertEqual(len(result["boxes"]["watch"]), 1)
+        self.assertTrue(all(item["symbol"].startswith("BOARD:") and item["entity_type"] == "board"
+                            for item in result["boxes"]["watch"]))
+        self.assertFalse(result["coverage"]["point_in_time_membership_verified"])
+        self.assertNotIn("recommend", result["boxes"])
+
+
+    def test_market_data_date_missing_does_not_borrow_board_snapshot_date(self):
+        facts = [
+            board_fact("industry", "2026-12-28", "2026-12-28T15:00:00+08:00", [
+                {"board_code": "new_blhy", "name": "行业甲", "chg_pct": 1.0, "amount": 90, "count": 20},
+            ]),
+        ]
+        result = analyze_u30_inputs(facts, [], {
+            "data_date": None, "collected_at": "2026-12-29T16:00:00+08:00", "payload": [],
+        }, None)
+        self.assertEqual(result["coverage"]["as_of"], "UNKNOWN")
+        self.assertFalse(result["coverage"]["market_data_date_available"])
+        self.assertEqual(result["publish"]["data_date"], "UNKNOWN")
+
+    def test_complete_current_membership_still_remains_non_pit(self):
+        facts = [
+            board_fact("industry", "2026-12-28", "2026-12-28T15:00:00+08:00", [
+                {"board_code": "new_blhy", "name": "行业甲", "chg_pct": 2.5, "amount": 100, "count": 20},
+            ]),
+        ]
+        members = [
+            {"board_code": "new_blhy", "board_name": "行业甲", "kind": "industry",
+             "data_date": None, "snapshot_date": "2026-12-29", "observation_date_basis": "collection_date",
+             "coverage_status": "complete", "reported_total": 1, "fetched_count": 1, "pit_eligible": False,
+             "source": "sina_sector_board_members",
+             "symbols": [{"symbol": "sh600000", "name": "甲"}]},
+            {"board_code": "new_concept", "board_name": "概念乙", "kind": "concept",
+             "data_date": None, "snapshot_date": "2026-12-29", "observation_date_basis": "collection_date",
+             "coverage_status": "complete",
+             "reported_total": 1, "fetched_count": 1, "pit_eligible": False,
+             "source": "sina_sector_board_members",
+             "symbols": [{"symbol": "sh600000", "name": "甲"}]},
+        ]
+        market = {"data_date": "2026-12-28", "collected_at": "2026-12-29T16:00:00+08:00", "payload": [
+            {"symbol": "sh600000", "name": "甲", "price": 10, "change_pct": 3.0, "amount": 1000},
+        ]}
+        result = analyze_u30_inputs(facts, members, market, None)
+        self.assertEqual(result["status"], "partial")
+        self.assertEqual(len(result["boxes"]["watch"]), 1)
+        self.assertIn("sh600000", [item["symbol"] for item in result["boxes"]["watch"]])
+        self.assertTrue(all(item["entity_type"] == "stock"
+                            for item in result["boxes"]["watch"]))
+        self.assertFalse(result["coverage"]["point_in_time_membership_verified"])
+        self.assertEqual(result["coverage"]["as_of"], "2026-12-28")
+        self.assertEqual(result["coverage"]["membership_observation_date"], "2026-12-29")
+        cross_item = result["boxes"]["watch"][0]
+        self.assertEqual(cross_item["evidence"]["market_response"]["data_date"], "2026-12-28")
+        self.assertEqual(cross_item["evidence"]["membership_snapshot_date"], "2026-12-29")
+
+
+    def test_unit_member_lookup_uses_latest_board_snapshot_not_old_peak(self):
+        industry = [
+            board_fact("industry", "2026-12-28", "2026-12-28T15:00:00+08:00", [
+                {"board_code": "new_blhy", "name": "行业甲", "chg_pct": 8.0, "amount": 100, "count": 20},
+            ]),
+            board_fact("industry", "2026-12-29", "2026-12-29T15:00:00+08:00", [
+                {"board_code": "new_blhy", "name": "行业甲", "chg_pct": 1.0, "amount": 90, "count": 20},
+            ]),
+        ]
+        concept = [
+            board_fact("concept", "2026-12-29", "2026-12-29T15:00:00+08:00", [
+                {"board_code": "new_concept", "name": "概念乙", "chg_pct": 2.0, "amount": 110, "count": 30},
+            ]),
+        ]
+        market = {"data_date": "2026-12-29", "collected_at": "2026-12-29T16:00:00+08:00", "payload": []}
+        self.assertEqual(U30CrossBoard.module_id, "U30_CROSS_BOARD_RESEARCH")
+        self.assertEqual(U30CrossBoard.capability_id, "CAP_U30_CROSS_BOARD_RESEARCH")
+        unit = object.__new__(U30CrossBoard)
+        unit.mode = "test"
+        from unittest.mock import patch
+        with patch("units.u30_cross_board.facts.read_fact",
+                   side_effect=lambda kind, mode: market if kind == "market_all" else None):
+            with patch("units.u30_cross_board.read_recent_board_facts",
+                       side_effect=[industry, concept]):
+                with patch("units.u30_cross_board.sina_sector_board_members",
+                           return_value={
+                               "board_code": "new_concept", "board_name": "概念乙", "kind": "concept",
+                               "data_date": None, "snapshot_date": "2026-12-29",
+                               "observation_date_basis": "collection_date",
+                               "coverage_status": "complete", "reported_total": 1, "fetched_count": 1,
+                               "symbols": [{"symbol": "sh600000", "name": "甲"}],
+                               "pit_eligible": False, "source": "sina_sector_board_members",
+                           }) as lookup:
+                    result = unit.analyze({
+                        "params": {"enable_member_lookup": True, "max_member_boards": 1},
+                        "replay": None,
+                    })
+        lookup.assert_called_once_with(
+            "new_concept", board_name="概念乙", kind="concept",
+            page_size=100, max_pages=10,
+        )
+        self.assertEqual(result["coverage"]["member_lookup_failures"], 0)
+
+    def test_replay_skips_live_member_lookup_and_uses_single_asof_facts(self):
+        industry = board_fact("industry", "2026-12-29", "2026-12-29T15:00:00+08:00", [
+            {"board_code": "new_blhy", "name": "行业甲", "chg_pct": 1.0, "amount": 90, "count": 20},
+        ])
+        market = {"data_date": "2026-12-29", "payload": []}
+        unit = object.__new__(U30CrossBoard)
+        unit.mode = "test"
+        from unittest.mock import patch
+        facts_by_kind = {
+            "market_all": market,
+            "fund_flow_daily": None,
+            "boards_industry": industry,
+            "boards_concept": None,
+        }
+        with patch("units.u30_cross_board.facts.read_fact",
+                   side_effect=lambda kind, mode: facts_by_kind.get(kind)):
+            with patch("units.u30_cross_board.read_recent_board_facts") as history:
+                with patch("units.u30_cross_board.sina_sector_board_members") as lookup:
+                    result = unit.analyze({
+                        "params": {"enable_member_lookup": True},
+                        "replay": object(),
+                    })
+        history.assert_not_called()
+        lookup.assert_not_called()
+        self.assertTrue(result["coverage"]["member_lookup_skipped_replay"])
+        self.assertEqual(result["coverage"]["board_history_mode"], "single_as_of_replay")
+
+    def test_no_board_facts_returns_insufficient(self):
+        result = analyze_u30_inputs([], [], None, None)
+        self.assertEqual(result["status"], "insufficient_data")
+        self.assertEqual(result["coverage"]["board_snapshots"], 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
