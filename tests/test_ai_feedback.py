@@ -128,7 +128,7 @@ class AIFeedbackTests(unittest.TestCase):
             row = json.loads(path.read_text(encoding="utf-8").splitlines()[0])
             row["raw_opinion"] = "free text"
             row["content_sha256"] = _content_digest(row)
-            path.write_text(json.dumps(row) + "\\n", encoding="utf-8")
+            path.write_text(json.dumps(row) + "\n", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "feedback schema mismatch"):
                 read_feedback(path)
 
