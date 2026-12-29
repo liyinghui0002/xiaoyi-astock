@@ -19,8 +19,7 @@ from datetime import date, datetime, timezone
 from email.message import EmailMessage
 from pathlib import Path
 
-from core.clock import (is_market_notification_window, is_market_report_notification_window,
-                        report_notification_window_state, today_str)
+from core.clock import is_market_notification_window, market_context, today_str
 from typing import Any, Callable
 
 def _valid_day(value: Any) -> str | None:
@@ -39,6 +38,41 @@ def _valid_day(value: Any) -> str | None:
 CHANNELS = ("pushplus", "qq_email", "wechat_official")
 OUTBOX_RELATIVE = Path("reports") / "notifications" / "outbox"
 REPORT_MESSAGE_TYPES = frozenset({"morning_report", "close_watch_report", "closing_report"})
+
+REPORT_NOTIFICATION_WINDOWS = {
+    "morning_report": ("08:30", "08:55"),
+    "close_watch_report": ("14:30", "14:59"),
+    "closing_report": ("15:05", "15:30"),
+}
+
+
+def report_notification_window_state(report_type: str, now: datetime | None = None) -> str:
+    """Return before/open/expired/closed/unknown using the shared Shanghai market clock."""
+    bounds = REPORT_NOTIFICATION_WINDOWS.get(report_type)
+    if bounds is None:
+        return "unknown"
+    ctx = market_context(now)
+    trading_day = ctx.get("trade_day_status")
+    if trading_day is None:
+        return "unknown"
+    if trading_day is not True:
+        return "closed"
+    try:
+        local_time = datetime.fromisoformat(str(ctx["now"])).strftime("%H:%M")
+    except (KeyError, TypeError, ValueError):
+        return "unknown"
+    start, end = bounds
+    if local_time < start:
+        return "before"
+    if local_time <= end:
+        return "open"
+    return "expired"
+
+
+def is_market_report_notification_window(report_type: str, now: datetime | None = None) -> bool:
+    """Typed report-only delivery window; never widens ordinary event notifications."""
+    return report_notification_window_state(report_type, now) == "open"
+
 
 # 单元中文名（与 registry.PLANNED 保持同步）。通知/外发文案只展示中文名，不暴露内部 unit_id。
 UNIT_NAMES = {
