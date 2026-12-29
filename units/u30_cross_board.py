@@ -566,6 +566,7 @@ def build_cross_board_responses(
     market_fact_ref: dict[str, Any] | None = None,
     fund_flow_fact_ref: dict[str, Any] | None = None,
     u13_public_output: dict[str, Any] | None = None,
+    u13_flow_window_summary: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     """Join public market/fund facts without mixing vendor definitions or inventing scores."""
     market_by_symbol = {
@@ -573,7 +574,10 @@ def build_cross_board_responses(
         for row in market_rows if isinstance(row, dict) and row.get("symbol")
     }
     flow_by_symbol: dict[str, list[dict[str, Any]]] = defaultdict(list)
-    u13_windows = read_u13_flow_window_summary(u13_public_output, as_of=as_of)
+    u13_windows = (
+        u13_flow_window_summary if isinstance(u13_flow_window_summary, dict)
+        else read_u13_flow_window_summary(u13_public_output, as_of=as_of)
+    )
     board_change_by_key = {
         (str(row.get("kind") or ""), str(row.get("board_code") or "")): _number(row.get("latest_change_pct"))
         for row in (board_event_timeline or [])
@@ -887,6 +891,9 @@ def analyze_u30_inputs(
     market_fact = market_fact if isinstance(market_fact, dict) else {}
     flow_fact = fund_flow_fact if isinstance(fund_flow_fact, dict) else {}
     as_of = _valid_date(market_fact.get("data_date"))
+    u13_window_summary = read_u13_flow_window_summary(
+        u13_public_output, as_of=as_of or ""
+    )
     market_rows = market_fact.get("payload") if isinstance(market_fact.get("payload"), list) else []
     flow_rows = flow_fact.get("payload") if isinstance(flow_fact.get("payload"), list) else []
     member_observation_date = (
@@ -901,6 +908,7 @@ def analyze_u30_inputs(
         market_fact_ref=_fact_reference(market_fact),
         fund_flow_fact_ref=_fact_reference(flow_fact),
         u13_public_output=u13_public_output,
+        u13_flow_window_summary=u13_window_summary,
     )
 
     complete_memberships = sum(
@@ -934,12 +942,11 @@ def analyze_u30_inputs(
         "cross_board_watch_emitted": min(100, len(responses)),
         "market_rows": len(market_rows),
         "fund_flow_rows": len(flow_rows),
-        "u13_public_flow_windows_status": read_u13_flow_window_summary(
-            u13_public_output, as_of=as_of or ""
-        ).get("status", "unknown"),
-        "u13_public_flow_windows_active_count": read_u13_flow_window_summary(
-            u13_public_output, as_of=as_of or ""
-        ).get("active_count", 0),
+        "u13_public_flow_windows_status": u13_window_summary.get("status", "unknown"),
+        "u13_public_flow_windows_active_count": u13_window_summary.get("active_count", 0),
+        "u13_public_flow_windows_visible_symbol_count": u13_window_summary.get(
+            "visible_symbol_count", 0
+        ),
         "historical_membership_available": False,
         "point_in_time_membership_verified": False,
         "central_score_or_vote": False,
