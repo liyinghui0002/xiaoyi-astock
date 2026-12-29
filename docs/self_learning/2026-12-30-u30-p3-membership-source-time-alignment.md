@@ -23,4 +23,4 @@
 - 实际调用入口：units/u30_cross_board.py::build_current_member_kline_response_matrix → _u30_kline_close_map。
 - 回归入口：tests/test_u30_cross_board.py，新增非规范日终时间戳拒绝测试，以及成员日期缺失/过期/未来拒绝测试。
 - 该函数目前未接入U30自动分析、事实读取或生产调度；本规则只保护被显式调用的纯函数。
-- 变更同步到docs/unit_blueprints/U30-cross-board-discovery.md和docs/audit/u30-p0-dependency-audit.md。精确HEAD全仓CI与Freshness完成后，补录对应Run/Job与最终SHA。
+- 变更同步到docs/unit_blueprints/U30-cross-board-discovery.md和docs/audit/u30-p0-dependency-audit.md。最终精确HEAD全仓CI与Freshness的当前回执维护在PR #338 Conversation；后续新提交必须重新核验，不沿用旧HEAD结果。
