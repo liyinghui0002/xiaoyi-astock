@@ -19,7 +19,8 @@ from datetime import date, datetime, timezone
 from email.message import EmailMessage
 from pathlib import Path
 
-from core.clock import is_market_notification_window, today_str
+from core.clock import (is_market_notification_window, is_market_report_notification_window,
+                        report_notification_window_state, today_str)
 from typing import Any, Callable
 
 def _valid_day(value: Any) -> str | None:
@@ -37,6 +38,7 @@ def _valid_day(value: Any) -> str | None:
 # 降为备用，微信公众号最后兜底。顺序即 fallback 链：主通道 accepted 即停止。
 CHANNELS = ("pushplus", "qq_email", "wechat_official")
 OUTBOX_RELATIVE = Path("reports") / "notifications" / "outbox"
+REPORT_MESSAGE_TYPES = frozenset({"morning_report", "close_watch_report", "closing_report"})
 
 # 单元中文名（与 registry.PLANNED 保持同步）。通知/外发文案只展示中文名，不暴露内部 unit_id。
 UNIT_NAMES = {
@@ -269,6 +271,79 @@ def enqueue_fresh_events(outputs: dict[str, dict[str, Any]], day: str, root: str
                 "outbox_file": str(path.relative_to(Path(root)))}
 
 
+def enqueue_report_event(report_type: str, day: str, report_path: str | Path,
+                         root: str | Path, env: dict[str, str] | None = None,
+                         mode: str = "normal",
+                         window_state_check: Callable[[str], str] | None = None) -> dict[str, Any]:
+    """Queue one same-day public U27 report; only its own named window can deliver it."""
+    env = os.environ if env is None else env
+    if mode != "normal":
+        return {"status": "disabled", "reason": "non_normal_mode"}
+    if not _valid_day(day):
+        return {"status": "rejected", "reason": "invalid_day"}
+    if report_type not in REPORT_MESSAGE_TYPES:
+        return {"status": "rejected", "reason": "invalid_report_type"}
+    opt_in = _opt_in_guard(env)
+    if opt_in:
+        return {"status": "disabled", "reason": opt_in}
+    state = (window_state_check or report_notification_window_state)(report_type)
+    if state != "open":
+        return {"status": "not_queued", "reason": f"report_window_{state}"}
+
+    root_path = Path(root).resolve()
+    source_path = Path(report_path)
+    if not source_path.is_absolute():
+        source_path = root_path / source_path
+    try:
+        source_path = source_path.resolve()
+        source_path.relative_to(root_path)
+    except (OSError, ValueError):
+        return {"status": "rejected", "reason": "report_path_outside_root"}
+    try:
+        content = source_path.read_text(encoding="utf-8").strip()
+    except OSError:
+        return {"status": "rejected", "reason": "report_file_missing"}
+    if not content:
+        return {"status": "rejected", "reason": "report_file_empty"}
+
+    titles = {
+        "morning_report": f"A股盘前早报｜{day}",
+        "close_watch_report": f"A股尾盘观察｜{day}",
+        "closing_report": f"A股收盘复盘｜{day}",
+    }
+    event_key = f"{day}|{report_type}|u27_display|report"
+    message_id = hashlib.sha256(event_key.encode("utf-8")).hexdigest()
+    outbox = root_path / OUTBOX_RELATIVE
+    outbox.mkdir(parents=True, exist_ok=True)
+    with _file_lock(outbox / ".enqueue.lock", blocking=True) as lock_acquired:
+        if not lock_acquired:
+            return {"status": "busy", "event_count": 0}
+        for existing_path in outbox.glob("*.json"):
+            try:
+                existing = json.loads(existing_path.read_text(encoding="utf-8"))
+                if event_key in (existing.get("event_keys") or []):
+                    return {"status": "already_queued", "message_id": message_id, "event_count": 1}
+            except (OSError, json.JSONDecodeError, AttributeError):
+                continue
+        path = outbox / f"{message_id}.json"
+        message = {
+            "schema_version": 1, "message_id": message_id, "day": day,
+            "message_type": report_type, "priority": "P2",
+            "title": titles[report_type], "content": content[:12000],
+            "event_keys": [event_key], "event_count": 1, "created_at": _now(),
+            "status": "queued", "next_channel_index": 0, "attempts": [],
+            "final_status": None,
+        }
+        try:
+            fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        except FileExistsError:
+            return {"status": "already_queued", "message_id": message_id, "event_count": 1}
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            json.dump(message, handle, ensure_ascii=False, indent=2)
+        return {"status": "queued", "message_id": message_id, "event_count": 1,
+                "message_type": report_type, "outbox_file": str(path.relative_to(root_path))}
+
+
 def _read_json_response(response: Any) -> dict[str, Any]:
     return json.loads(response.read(16384).decode("utf-8", "replace"))
 
@@ -435,7 +510,8 @@ def process_outbox(root: str | Path, env: dict[str, str] | None = None,
     env = os.environ if env is None else env
     directory = Path(root) / OUTBOX_RELATIVE
     counts = {"processed": 0, "accepted": 0, "failed": 0, "unknown": 0,
-              "not_configured": 0, "deferred": 0, "disabled": 0, "busy": 0, "stale": 0}
+              "not_configured": 0, "deferred": 0, "disabled": 0, "busy": 0,
+              "stale": 0, "expired_window": 0}
     opt_in = _opt_in_guard(env)
     if opt_in:
         counts["disabled"] = 1
@@ -470,9 +546,34 @@ def process_outbox(root: str | Path, env: dict[str, str] | None = None,
                 counts["stale"] += 1
                 counts["processed"] += 1
                 continue
+            message_type = str(message.get("message_type") or "event")
+            if message_type != "event" and message_type not in REPORT_MESSAGE_TYPES:
+                message["status"] = "complete"
+                message["final_status"] = "invalid_message_type"
+                message["completed_at"] = _now()
+                _atomic_json(path, message)
+                counts["failed"] += 1
+                counts["processed"] += 1
+                continue
+            if message_type in REPORT_MESSAGE_TYPES:
+                report_state = report_notification_window_state(message_type)
+                if report_state in {"expired", "closed"}:
+                    message["status"] = "complete"
+                    message["final_status"] = "expired_window"
+                    message["completed_at"] = _now()
+                    message["last_error_type"] = f"report_window_{report_state}"
+                    _atomic_json(path, message)
+                    counts["expired_window"] += 1
+                    counts["processed"] += 1
+                    continue
+                message_window_check = window_check or (
+                    lambda report_type=message_type: is_market_report_notification_window(report_type)
+                )
+            else:
+                message_window_check = window_check
             # Count only real same-day queued messages as deferred. Expire stale
             # messages above even outside market hours; never send them.
-            blocked = _delivery_guard(env, window_check)
+            blocked = _delivery_guard(env, message_window_check)
             if blocked:
                 counts["deferred"] += 1
                 continue
@@ -501,7 +602,7 @@ def process_outbox(root: str | Path, env: dict[str, str] | None = None,
             while int(message.get("next_channel_index", 0)) < len(CHANNELS):
                 index = int(message.get("next_channel_index", 0))
                 channel = CHANNELS[index]
-                blocked = _delivery_guard(env, window_check)
+                blocked = _delivery_guard(env, message_window_check)
                 if blocked:
                     message["status"] = "queued"
                     _atomic_json(path, message)
@@ -518,7 +619,7 @@ def process_outbox(root: str | Path, env: dict[str, str] | None = None,
                 }
                 message.setdefault("attempts", []).append(attempt)
                 _atomic_json(path, message)
-                result = _send(channel, message, env, smtp_factory, opener, window_check)
+                result = _send(channel, message, env, smtp_factory, opener, message_window_check)
                 attempt.update(result)
                 attempt["receipt_at"] = _now()
                 if result.get("status") == "blocked":
