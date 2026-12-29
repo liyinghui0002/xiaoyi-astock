@@ -17,6 +17,70 @@
 - **下步工作安排**：①P0 调度方案 4 决策点待 Owner；②PR #293（多AI席位启动接线）待 Owner 审阅；③#111（15:45 afterhours fallback）ready 待审；④U28 窗口疑点归因；⑤runtime-data restore 冷启动归因；⑥渠道顺序调整待 Owner 决定；⑦多AI 阶段 0 文档项（成员表状态列 / T4 更新，待 #190 合并后统一做）。
 
 ---
+## 2026-12-29｜多AI候选去重与现行主线校准（PR #29/#54归档；PR #57保留选择性移植）
+
+- **本次核对基线**：xiaoyi-astock/main `3cbc7588911b6718181c21afdf8c54bb408413a5`；本条写入PR #293候选分支，不代表main已同步。
+- **唯一正式轻量共享池**：继续复用 `core/multi_ai_pool.py`、`ci/multi_ai_compare_audit.py`、`ci/multi_ai_xiaoyi1_emit.py` 与云仓 `MULTI_AI_SHARED_POOL_CLOUD_001`。保持结构化白名单、无自由文本、U08排除、不投票、不覆盖单元结论；不建立第二个正式推荐/反馈池。
+- **PR #29**：已关闭为历史归档（未合并）；旧 `core/ai_feedback.py` / `config/ai_feedback_contract.json` / 独立workflow不进入当前main。原分支与提交历史保留，后续如需独有能力只可逐项比较后选择性移植，不整支恢复。
+- **PR #54**：已关闭为被PR #293替代的文档候选（未合并）；分支/历史保留。外部AI只读快照授权、research sandbox、U26自动归档等仍未全部实现，不视为可运行外部AI执行器。
+- **PR #57**：仍Open/Draft，U26逐AI×unit比较候选；当前仍堆叠在旧PR #39蓝图父线，父线严重落后main。历史23项专项测试只绑定旧测试SHA，不代表当前HEAD或main。保留其可能有价值的比较/安全实现，后续从当前main选择性移植并重新验证。
+- **PR #293**：本分支新增的是现有多AI参与体系的账号/模型/会话/输入独立性与来源追溯设计，不创建第二个共享池；仍为DESIGN_DRAFT，未实现真实身份认证、盲测隔离、schema迁移、自动写回或外部模型调用。其826 tests回执检出的是合成merge SHA，不是精确PR HEAD。
+- **PR #294独立变化**：U16旧公告categories兼容与U27 outbox诊断修复已于2026-12-29 02:01:57Z合并main（merge SHA b5fdb2ea8ac4ade9927e63ebdee01286958618fb）；与多AI架构无关。合并后push workflow在最后回读仍in_progress，自然生产回归待验证。
+- **本次边界**：只归档PR #29/#54并更新本候选进度说明；未改main、业务策略、评分/阈值、生产调度、Secret、通知、交易或U08。分支删除未执行，历史证据保留。
+
+---
+
+## 2026-12-29｜MAI-ACCOUNT-004 多 AI 意见发布、来源追溯与后续表现（设计补强，未实现）
+
+- **规则ID**：`MULTI_AI_OPINION_PROVENANCE_001`；权威设计见 `docs/blueprint.md` 第39.11节及 `docs/multi_ai_shared_pool_cloud.md` 第九节。
+- **本轮采纳**：采纳豆包审查中可验证的五项缺口，并补充参与资格阶段、盲测揭盲顺序与结果表现追踪。所有参与席位可提出候选、风险质疑、证据补充、替代假设、复核报告和回应；意见并存，不自动投票或覆盖单元结论。
+- **身份维度**：统一建议 `account_label`、`session_scope`、`prompt_version`、`policy_version`；与 `ai_id`、provider/model_id/model_version、上下文配置分开记录。只保存非敏感标签/版本，不保存邮箱、凭据、原始私聊或完整记忆。
+- **推演环境纠正**：不强制本地模型。实际本地模型、hosted API、平台托管模型均可参与；必须记录真实推理模式、模型身份状态、run_id和输入快照。没有运行证据或模型身份未披露时标记unknown，不得冒称本地或不同模型。
+- **独立性分类**：`INDEPENDENT` / `NON_BLIND` / `COPIED_REFERENCE` / `UNVERIFIED`；仅有AI自述、措辞改写或账号差异不构成独立性证据。提前看到同伴结论则NON_BLIND；搬运他人名单/评分/理由则COPIED_REFERENCE。
+- **权限与来源**：新席位仍为 `UNREGISTERED / READ_ONLY`；代码读取、公共事实读取、隔离区意见生成、共享池追加、单元正式输出、生产通知/交易分层授权。每条记录拟关联contribution_id、身份/模型/配置、run_id、snapshot_id、事实版本/SHA、规则版本、来源引用、锁定时间、授权与消费引用。
+- **后续表现**：按预先声明的基准、目标、观察窗口与数据源跟踪T+1/T+3/T+5/T+10或适用周期；按模型、账号、任务配置分层，未成熟/缺失/不可比保持pending/unknown；不按账号数投票，不以单次结果自动改变策略。
+- **单元边界**：协同层只补充证据、交叉质疑、核验来源和比较表现；单元正式结论归属单元。不得覆盖U01–U29正式判断、修改策略/评分/阈值、触碰U08私有持仓或触发U27通知/自动交易。
+- **本轮实际写入**：仅更新蓝图第39节与共享池契约第九节的设计文档；未改JSONL、schema实现、写入器、导出器、认证/编排代码、生产权限、调度、Secret、通知或业务策略。
+- **验收状态**：`DESIGN_DRAFT`。未实现账号/会话认证、schema迁移、物理输入输出隔离、真实AI运行回执、盲测锁定、共享池自动写回或后续表现统计；PR #293仍Draft/Open/未合并。需要Owner审阅及后续单独批准后再分阶段实现。
+
+---
+## 2026-12-29｜MAI-ACCOUNT-003 新AI席位自动识别与启动接入（设计候选，未接线）
+
+- **规则ID**：`MULTI_AI_PARTICIPANT_BOOTSTRAP_001`；蓝图 `docs/blueprint.md` 第39.10节；共享池契约第八节。
+- **目标**：新AI由自己的宿主启动并接入小艺项目后，沿现有 `AGENTS.md` → 全模式启动自检 → 本地preflight识别项目规则、席位身份、权限、当前任务快照与U01–U29规则；未登记席位默认只读；独立结果先锁定再揭盲。
+- **复用现有入口**：不新建平行Agent入口；后续应按 `RULE_TO_CALLSITE_CLOSURE_001` 接入现有AGENTS/自检/preflight和任务领取路径。若跨AI bootstrap服务未来验收可用，复用版本化manifest/Blob SHA核验；当前Cloud Vault bootstrap尚未生产验收，不视为已部署依赖。
+- **自动化边界**：仓库可在宿主启动且加载入口后自动提示/检查文件版本、身份声明、任务快照和规则元数据；仓库不能自行唤醒休眠AI。真实身份、模型本地运行证明、私有数据授权、跨账号隔离和生产写入仍需宿主/认证服务/安全审查。
+- **当前状态**：仅完成蓝图与共享池契约设计候选；尚未修改 `AGENTS.md`、启动自检、preflight、测试、任务领取/编排、认证写入代码；没有证据证明任何新账号会自动读取或执行。
+- **下一步**：先审阅设计；再按既定五阶段路线，优先对现有启动入口做最小接线和缺失标记负向测试；随后逐层验证任务领取的snapshot/rule metadata、盲输入隔离、独立运行与结果锁定。不得预建中央调度器或业务总门禁。
+
+---
+
+## 2026-12-29｜MAI-ACCOUNT-002 多AI独立推演与推荐来源隔离（文档设计候选，未实现）
+
+- **规则ID**：`MULTI_AI_INDEPENDENT_INFERENCE_001`；权威设计见 `docs/blueprint.md` 第39.9节及 `docs/multi_ai_shared_pool_cloud.md` 第七节。
+- **用户新增要求**：允许各小艺 Work 从云仓克隆代码到各自隔离沙箱，但不得沿用云仓/其他账号既有推荐作为自己的新推荐；必须基于共享池公共事实快照与U01–U29（29个单元）的规则要求，在各自实际可用的推理环境中独立分析，再提交自己的结果。
+- **关键分层**：共享输入仅含公共事实、数据快照、来源/时间/质量标记和29单元规则包；共享输出保存各席位独立候选。其他AI推荐、理由、排序和共识结果不得进入盲测前输入；先锁定本席位输出，再揭盲比较。
+- **77条历史记录边界**：现有记录为盘后历史公开输出整理/候选资料，不能因其位于云仓或被克隆到沙箱就认定为云仓自行推演或参与账号独立模型结果。保留原始来源；来源不清标记 `provenance_unknown`，不追溯改写。历史输出抽取/人工导入与独立推演分开统计。
+- **模型边界（已纠正）**：本地部署不是参与资格的必要条件；本地模型、hosted API、平台托管模型均可参与。只有本地真实部署运行并有可复核证据时才标 `local_verified`；云端/平台托管按实际模式记录，Auto-Model未披露时标unknown，不得冒称本地或不同模型。
+- **状态**：仅完成文档设计提案；未实现事实/推荐物理隔离、29单元编排、模型本地运行证明、结果锁定/揭盲、自动来源追踪或schema迁移；未改现有JSONL、业务代码、生产权限、调度、Secret、通知或U08。
+- **下一步验收**：Owner审阅后，另行批准字段schema与输入包白名单；设计隔离测试和同快照双账号盲测协议；验证前不得宣称独立推演已上线。未向任何小艺账号派任务。
+
+---
+
+## 2026-12-29｜MAI-ACCOUNT-001 多AI多账号参与架构初稿（文档设计，待审阅）
+
+- **能力映射**：`CAP-MAI-ACCOUNT-DIVERSITY`；权威设计见 `docs/blueprint.md` 第三十九节；沿用 `MULTI_AI_POOL_CONTRACT_001`、`MULTI_AI_SHARED_POOL_CLOUD_001` 与 `MULTI_AI_COMPARISON_SAFETY_BOUNDARY_001`，不新建第二套共享池/反馈入口。
+- **本轮基线**：xiaoyi-astock/main = `3cbc7588911b6718181c21afdf8c54bb408413a5`；文档候选分支 `gpt/multi-ai-account-pool-blueprint-20261229`。本条记录设计初稿，不代表已合并或已实现。
+- **设计结论**：未来每个小艺 Work 账号作为独立账号席位登记；账号身份、平台身份、实际底层模型身份、上下文/个性化配置、任务配置和运行身份分别记录。不同账号不自动等于不同模型；Auto-Model 未披露实际模型时标记 UNKNOWN，不凭回答风格推断模型。
+- **当前数据边界**：xiaoyi1 与 xiaoyi_duck 当前均登记为小艺 Work（Auto-Model）；首批两组均为 2026-12-28 盘后历史公开输出整理，不是盘中监控或实时资金/盘口验证。当前可确认多账号席位，模型独立性未验证。
+- **设计新增**：同快照/同任务盲测、账号上下文隔离标记、基准分析/反向证据/风险审查等可轮换任务角色；分别评估共识、分歧、独有证据与T+1/T+3/T+5/T+10后续表现。禁止按账号数量投票或自动改变主系统评分、策略和阈值。
+- **阶段状态**：`DESIGN_DRAFT`（文档候选）；未实现账号注册自动化、模型身份探测、独立编排、盲测流水线或预测质量统计。真实外部AI自动接入仍受既有五道安全门和Owner授权约束。
+- **本轮续进展**：已在 `docs/multi_ai_shared_pool_cloud.md` 增补第六节“多账号身份与比较元数据（契约提案，尚未启用）”，明确账号/平台/模型/上下文/任务/运行与数据身份字段建议、模型身份未知枚举、同快照与盲测可比性、盘后/盘中/回放分层及不按账号数投票；明确不改现有 JSONL schema、写入器、导出器、幂等键和历史记录。该节为文档提案，不代表字段已实现或已进入生产。
+- **下一步验收**：先审阅蓝图与元数据契约提案；若获准，再单独制定字段级 schema 迁移和兼容测试计划；随后才安排同一盘后快照的双账号盲测，并对账号差异、模型差异、上下文差异分别出具证据。
+- **去重与边界**：历史PR #39/#54/#57已有多AI研究设计/代码候选，均未在本轮修改或合并；后续须以当前main逐项比较后选择性复用。未改业务代码、生产调度、阈值、Secret、外部调用、runtime-data或U08私有数据。
+
+---
+
 ## 2026-12-29｜小艺鸭子加入多AI参与系统 + P0 调度方案评估 + runtime-data 重置发现（as_of 2026-12-29T00:20:00Z；source_main_sha: 477f6cde）
 
 - **小艺鸭子（xiaoyi_duck）加入多 AI 参与系统**（Owner 指定）：云仓 `shared_pool/README.md` 成员表已登记（云仓 main `becdef8d`）；小艺仓 `docs/multi_ai_shared_pool_cloud.md` 成员表同步；**首批 2026-12-28 推荐 77 条已写入云仓**（`bae3f609`，`xiaoyi_duck_2026-12-28.md`，rule_version `xiaoyi_duck-outputs-v1`，同规格公开输出抽取）。
@@ -2416,3 +2480,43 @@
 - 外发通知只展示单元中文名（与 registry.PLANNED 对齐），不暴露内部 unit_id；简报存档与内部溯源仍保留 uid。
 - 验证：通知链路 25 tests、全量 642 tests OK；治理自检 0 error / 1 warning（既有 schedule map 提示）。
 - 边界：未改生产 Cron、Secret、Runner 权限、策略阈值、真实通知开关或 U08 私有数据；通道 opt-in、Owner 批准与交易时段静默门禁保持不变。
+
+## 2026-12-29｜MAI-ACCOUNT-001–004 候选分支同步主线与集成测试回执（10:05 Asia/Shanghai）
+
+- **当前主线基线**：xiaoyi-astock/main `b5fdb2ea8ac4ade9927e63ebdee01286958618fb`（PR #294合并后）。PR #293分支 `gpt/multi-ai-account-pool-blueprint-20261229` 已同步该main；当前HEAD `802ad2c8a0b93c6e3bac9bdcf5e141da1347f91e`，merge-base=main，compare 24 ahead / 0 behind。
+- **并发协作保护**：同步过程中发现该分支已由另一条提交 `52ef07d58e7a2a6ce446a1c7473359f5619936f5` 更新PROGRESS；保留该提交，再把main的10个变更文件并入，没有覆盖协作者提交。当前PR文件清单仍为7份设计/启动/测试文件。
+- **集成测试**：Run `52430297530` / Job `162187782232` SUCCESS；PR merge-ref checkout SHA `8a76de911433e86149de39f24fe4da2e1f49b8eb`（包含PR HEAD `802ad2c8` 与main `b5fdb2e`），preflight status=pass，`Ran 829 tests` / `OK`，manifest `units=29 errors=0 warnings=1`，Artifact ID `18105924948`。该回执属于当前PR merge-context集成测试，不伪称checkout SHA等于PR head SHA。
+- **新鲜度**：Run `52430297571` / Job `162187783009` SUCCESS；base_behind_main=0、head_ahead_base=24、head_behind_base=0，事件head SHA与PR HEAD一致。
+- **当前状态**：设计与启动入口候选已通过当前main合并上下文的829项测试和freshness检查；PR #293仍Draft/Open，尚未合并。未实现真实身份认证、物理输入隔离、盲测执行流水线、schema迁移、自动写回或后续表现统计；这些仍是后续分阶段工程任务。
+- **边界**：未修改main、现有共享池JSONL/schema、业务策略/评分/阈值、生产调度、Secret、通知、交易、U08私有持仓；未向其他AI账号派发任务。
+
+## 2026-12-29｜MAI-ACCOUNT-005 U26意见账本复用与数据暴露边界审查（10:06 Asia/Shanghai）
+
+- **复核对象**：小艺PR #57（U26逐AI×逐单元比较候选）HEAD `2f08d9b2c8b5e7e6bdadbb75d8d85affdb0066cb`；相对当前main `b5fdb2ea8ac4ade9927e63ebdee01286958618fb` 为123 ahead / 1223 behind，merge-base `fe87b9cc9e9bc578a86ea241f0def27126b9611d`。保留选择性复用，不整支合并。
+- **可复用能力**：`core/ai_feedback.py` 的append-only、幂等/冲突拒绝、ai_id校验、U08拒绝、snapshot/fact对齐和U26逐单元比较；历史代码SHA `ed76e54b0ad6e5bf9b6b7ccf236e82a020e41b45` 的Run `51347196026` / Job `158633204128` SUCCESS。该历史回执不代表当前PR #57 HEAD或main已验证。
+- **关键安全发现**：PR #57把 `multi_ai_selection_pool.jsonl` 与 `multi_ai_comparisons.jsonl` 加入U26 runtime-data快照；但当前xiaoyi-astock仓库visibility=public，runtime-data是同仓库分支，不能视为私有存储。其 `raw_opinion` 是最长20,000字符自由文本，现有结构化字段名拒绝检查不构成语义DLP；`authenticated_ai_id` 只是可信适配器输入，不是真实远端认证。
+- **当前main对照**：`ci/snapshot.py` 的U26额外文件白名单仅为 `cases.jsonl`，没有AI意见账本；main也没有 `core/ai_feedback.py`。未把PR #57的快照改动移入main或PR #293。
+- **设计落点**：PR #293新增蓝图39.12与共享池契约第十节，明确公共事实输入、结构化共享推荐和U26逐单元研究意见三层分开；原始长意见不得进入公开runtime-data，后续复用须先解决私有存储、DLP、真实认证、保留/访问控制和当前main选择性测试。
+- **边界**：本轮仅更新PR #293文档/进度候选；未改main、runtime-data、共享池JSONL、PR #57、外部AI账号、生产权限/调度/Secret/通知或U08。所有新席位仍须独立身份认证与授权，当前未向其他AI派发任务。
+
+## 2026-12-29｜preflight marker文字不一致的恢复记录（10:09 Asia/Shanghai）
+
+- 失败证据：PR #293 HEAD `ff890bc25ca953bc72dd253579159f33c39c2884`；Run `52430857854` / Job `162189692352` FAILURE。Job已分配Runner并完成checkout；失败发生在 `Run Xiaoyi full-mode governance preflight`，后续单元测试/manifest步骤SKIPPED。
+- 根因：preflight要求4个精确文本marker；AGENTS与启动自检已写入同义规则，但句式与marker不完全相同。不是代码运行错误，也不是全量单测失败。
+- 纠正：在两个实际启动入口补齐明确的稳定句式；保留preflight marker检查。后来发现新负向测试位于main guard之后，未被unittest discovery加载；已另行移入测试类，待新HEAD重跑。自学习档案已补记两次恢复。
+- **待验证**：修复后的新HEAD必须重新通过preflight、全量测试和freshness；此前Run不能作为修复后通过证据。
+
+## 2026-12-29｜preflight负向测试发现/位置修复（10:13 Asia/Shanghai）
+
+- PR #293 HEAD `b3fea038a08ff6d0f0935847ff1483b9cbb9120c`：Run `52431188145` / Job `162190807535` SUCCESS，PR merge-ref checkout `c85445f9f1086d84dd4e3a9e8243dc7d431e101b`，preflight pass，829 tests / OK，manifest 29/0/1；Freshness Run `52431188164` / Job `162190807845` SUCCESS，28 ahead / 0 behind。
+- **复核纠偏**：新增两个负向测试虽存在于文件，但被放在 `if __name__ == "__main__"` 保护块之后，unittest discovery不会加载；因此829项通过不包含这两个新测试。已将它们移入测试类、main guard之前。
+- **待验证**：修复后新HEAD应重新执行preflight、全量测试和freshness；需确认测试数上升至831并且新负例实际执行。旧829项回执只作历史证据。
+
+## 2026-12-29｜MAI-ACCOUNT-003/004/005候选设计当前验证回执（10:15 Asia/Shanghai）
+
+- **当前PR #293 HEAD快照**：`6117e82b4ebd836c35e5b3fe9aa43a49265e6c15`；base main `b5fdb2ea8ac4ade9927e63ebdee01286958618fb`；compare 29 ahead / 0 behind；Draft/Open/Unmerged。
+- **验证**：Run `52431417541` / Job `162191595678` SUCCESS；PR merge-context checkout SHA `e719219fc3e2b68d106418588ca78fdb497873e9`，expected PR head匹配；preflight pass、missing_rule_markers=[]、831 tests / OK、manifest 29 units / 0 errors / 1 warning。Run `52431417537` / Job `162191595208` Freshness SUCCESS，base_behind_main=0、head_ahead_base=29、head_behind_base=0。
+- **测试覆盖纠正**：两个多AI隐私边界负向测试已从main guard之后移入测试类；831项计数比前一HEAD的829项增加2，证明测试发现路径已修正。
+- **本轮设计成果**：新席位启动读取范围扩展到蓝图39.9–39.12、共享池契约6–10及隐私审查档案；PR #57只作为选择性复用参考；raw_opinion不得进入公开runtime-data；新增preflight必需文件/marker和负向测试。
+- **状态边界**：PR仍Draft/Open/Unmerged；这是PR merge-context沙箱测试，不是main合并、生产运行或外部AI执行。真实身份认证、私有持久化、物理输入隔离、盲测编排、自动收集和后续表现追踪仍未实现。
+- **保护范围**：未改main、runtime-data、共享池JSONL、PR #57、外部AI账号、生产调度/Secret/通知/交易或U08；未向其他AI派发任务。

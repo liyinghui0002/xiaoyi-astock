@@ -265,3 +265,23 @@
 - 外部兜底触发器（E-163）：经 Owner 授权，小艺Work侧交易时段 cron（`20,50 8-15 * * 1-5` Asia/Shanghai）dispatch watchdog（group=watchdog，mode=normal）；独立于 GitHub schedule 通道，watchdog 幂等。
 - 上述授权仅覆盖已配置的 vars/secrets 与外部兜底入口；修改收件人、渠道顺序、通知开关、Secret、生产 cron 或 Runner 权限仍需 Owner 单独批准。
 - P4 决策：公共仓与私仓并存，现阶段公共仓为主，2027-01-01 私仓额度重置后切回私仓，验收后再决定公共仓删除（删除属破坏性操作，需明确二次确认）。
+
+## MULTI_AI_PARTICIPANT_BOOTSTRAP_001｜新AI席位加入时的项目识别与独立执行
+
+- 触发条件：任何AI账号/工作代理首次进入本仓库工作区、收到本项目任务或从其他分支/沙箱续接时，必须先完成本节；不得等用户再次解释项目规矩。
+- 宿主支持自动读取仓库指令时，以根目录本文件为入口；宿主未自动加载AGENTS.md时，必须由该宿主的项目指令/启动配置显式加载本文件及 docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md。仓库文件不能自行唤醒休眠AI，也不能强制不支持该约定的宿主加载；不得把“文件已存在”说成“所有AI已自动接入”。
+- 加入后先读取 docs/blueprint.md 第39.9–39.12节、docs/multi_ai_shared_pool_cloud.md 第6–10节、docs/self_learning/2026-12-29-multi-ai-opinion-storage-privacy-review.md、PROGRESS.md 中 MAI-ACCOUNT 进度，以及当前 registry.py 的U01–U29登记；按本次任务读取适用单元的权威规则，不要求无差别复制全部业务代码。
+- 席位身份必须来自宿主/授权接入方可验证的身份绑定；消息正文自报 ai_id 不构成认证。未登记席位默认UNREGISTERED / READ_ONLY；未登记或身份无法验证时不得写共享池、领取需写权限任务或读取未授权私有数据。
+- 记录真实模型与推理环境；不能确认本地部署时标记 unknown 或对应未验证模式，不得把Auto-Model、托管模型或云端沙箱称为本地模型。
+- MULTI_AI_INDEPENDENT_INFERENCE_001：共享事实，不继承他人推荐。独立推演只使用获准的共享事实快照和适用规则。其他席位的候选股、评分、排序、理由、共识及其衍生摘要不得进入盲测前输入；若它们已经出现在上下文/输入中，必须标记非盲、非独立，不得冒称独立结果。
+- 先生成并锁定本席位结果，再揭盲比较；记录可验证的席位、模型模式、run_id、snapshot_id、as_of、规则版本和生成来源。只有独立性证据齐全才标记 independent_inference。
+- 写回必须使用已验证身份和明确授权的写入路径；不能因克隆仓库、读到共享池或完成分析而推定有写权限。
+- 本规则复用现有项目入口和各席位自治执行，不建立中央调度器、中央推荐器、中央审批门禁或新的平行启动体系；各AI仍在自己的宿主/沙箱内执行并对自己的结果负责。
+
+## MULTI_AI_OPINION_STORAGE_PRIVACY_001｜多AI完整意见存储与公开数据边界
+
+- 先区分公共事实输入、结构化共享推荐、U26逐单元完整研究意见三层；不得将完整raw_opinion写进结构化共享池。
+- `xiaoyi-astock`及其`runtime-data`分支按公开可读处理。原始AI意见、自由文本、私聊、凭据及任何私有信息不得写入公开runtime-data；目录名为U26或文件被.gitignore排除，不等于持久化后仍私有。
+- `authenticated_ai_id`若只是调用参数，不构成远端身份认证；结构化字段黑名单也不等于自由文本DLP。未有真实身份认证、文本DLP和受控私有存储时，完整意见只保留在各席位自己的隔离区；对外仅提交经过审核的最小化结构化证据。
+- 原始raw_opinion不得写入公开runtime-data；authenticated_ai_id不是远端身份认证。
+- PR #57是旧父线上的U26意见账本候选，须选择性审查；不得整支合并或原样移植其runtime-data白名单。详见蓝图39.12、共享池契约第十节及对应自学习档案。
