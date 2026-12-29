@@ -4,6 +4,7 @@ import unittest
 
 from units.u30_cross_board import (
     analyze_u30_inputs,
+    read_recent_board_facts,
     build_board_event_timeline,
     build_cross_board_membership,
     build_cross_board_responses,
@@ -23,6 +24,34 @@ def board_fact(kind, day, collected_at, rows):
 
 
 class U30CrossBoardTests(unittest.TestCase):
+
+    def test_recent_fact_loader_reads_exact_dates_and_sorts_ascending(self):
+        available = {
+            "2026-12-28": {"kind": "boards_industry", "data_date": "2026-12-28"},
+            "2026-12-29": {"kind": "boards_industry", "data_date": "2026-12-29"},
+        }
+        from unittest.mock import patch
+        with patch("units.u30_cross_board.facts.read_fact",
+                   side_effect=lambda kind, date, mode: available.get(date)) as reader:
+            result = read_recent_board_facts(
+                "boards_industry", "2026-12-29", mode="normal",
+                lookback_calendar_days=2,
+            )
+        self.assertEqual([item["data_date"] for item in result],
+                         ["2026-12-28", "2026-12-29"])
+        self.assertEqual(reader.call_count, 3)
+
+    def test_recent_fact_loader_rejects_future_or_mismatched_dates(self):
+        from unittest.mock import patch
+        with patch("units.u30_cross_board.facts.read_fact",
+                   return_value={"data_date": "2026-12-30"}) as reader:
+            result = read_recent_board_facts(
+                "boards_industry", "2026-12-29", mode="normal",
+                lookback_calendar_days=1,
+            )
+        self.assertEqual(result, [])
+        self.assertEqual(reader.call_count, 2)
+
     def test_flatten_board_facts_preserves_source_quality(self):
         facts = [board_fact("industry", "2026-12-28", "2026-12-28T17:00:00+08:00", [
             {"board_code": "BK001", "name": "行业甲", "chg_pct": 2.5, "amount": 100, "count": 20},
