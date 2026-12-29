@@ -887,10 +887,13 @@ def main() -> int:
                    "trade_day_status": time_context["trade_day_status"],
                    "catchup_plan": plans, "private_excluded": [], "receipts": []}
         receipt_path = _begin_group_run(summary)
-        summary["receipts"] = run_units(
-            uids, args.mode, args.force,
-            notification_report_type=_notification_report_type_for_groups(plans),
-        )
+        notification_report_type = _notification_report_type_for_groups(plans)
+        if notification_report_type:
+            summary["receipts"] = run_units(
+                uids, args.mode, args.force, notification_report_type=notification_report_type
+            )
+        else:
+            summary["receipts"] = run_units(uids, args.mode, args.force)
         statuses = [r.get("status") for r in summary["receipts"]]
         summary["status"] = ("failed" if statuses and all(s == "failed" for s in statuses)
                              else "done")
@@ -907,10 +910,13 @@ def main() -> int:
                "private_excluded": skipped_private, "receipts": [],
                "idempotency": idempotency}
     receipt_path = _begin_group_run(summary)
-    summary["receipts"] = run_units(
-        uids, args.mode, args.force,
-        notification_report_type=_notification_report_type_for_groups([group]),
-    )
+    notification_report_type = _notification_report_type_for_groups([group])
+    if notification_report_type:
+        summary["receipts"] = run_units(
+            uids, args.mode, args.force, notification_report_type=notification_report_type
+        )
+    else:
+        summary["receipts"] = run_units(uids, args.mode, args.force)
 
     statuses = [r.get("status") for r in summary["receipts"]]
     summary["status"] = ("failed" if statuses and all(s == "failed" for s in statuses)
