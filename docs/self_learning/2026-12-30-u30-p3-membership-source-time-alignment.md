@@ -66,3 +66,13 @@ provider_data_date为空字符串时才回退到显式data_date；来源质量�
 
 
 - PR #350为r15最新main候选，创建时HEAD `74427d0758d21661196b8d9e7b6a153ab5c1e934`，base `d548f5cf8bd9b5e6c4ae2bcae594d25b4733e90c`，9路径、11 ahead / 0 behind。所有验证均等待PR事件绑定最终HEAD后再记录。
+
+
+## r15精确HEAD验证及旧PR收敛（2026-12-30）
+
+- PR #350/r15 head `9f24b20a1c8bb61316121c7f1f7f82a4f6be3546` / base `d548f5cf8bd9b5e6c4ae2bcae594d25b4733e90c`：13 ahead / 0 behind，9个U30路径。
+- Run `52638901839` / Job `162895476198`：1451 tests / OK；preflight 21/21 files、101/101 markers；manifest 29 units / 0 errors / 2 warnings。
+- Freshness Run `52638901894` / Job `162895476226`：base/head精确匹配，behind=0、reasons=[]。
+- Test checkout merge-ref `a0451b5873cc18bfdac67838eaf57a8f98cb2f2a`，expected PR head为`9f24b20a1c8bb61316121c7f1f7f82a4f6be3546`；明确区分merge-ref与head SHA。
+- r15验证后，PR #347/r13、#349/r14均作为已替代候选关闭not_planned，不合并；分支保留审计引用（工具无删除动作）。PR #350仍Open/未合并。
+- 本次仅更新U30自有审计/学习文件；任何这次更新产生的新HEAD仍需重新测试，不沿用上面的旧HEAD回执。
