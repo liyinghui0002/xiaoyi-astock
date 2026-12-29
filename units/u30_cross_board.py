@@ -500,6 +500,8 @@ def analyze_u30_inputs(
 
 class U30CrossBoard(UnitBase):
     unit_id = "u30_cross_board"
+    module_id = "U30_CROSS_BOARD_RESEARCH"
+    capability_id = "CAP_U30_CROSS_BOARD_RESEARCH"
     name = "跨板块轮动与多板块响应研究"
     cycle = "daily"
     expected_phases = None
