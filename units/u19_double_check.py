@@ -69,13 +69,23 @@ class U19DoubleCheck(UnitBase):
         # 只在非回放模式下发起实时采集；任何失败降级为空映射，不影响复核主流程。
         sector_net_map: dict[str, float] = {}
         sector_flow_available = False
+        # SECTOR_FLOW_DIAG_001 (G2): separate "snapshot source failed" from
+        # "per-stock industry lookup failed" in receipts. Read-only observability
+        # only; score, verdict and annotation logic are untouched.
+        sector_failure_category = "none"
+        sector_snapshot_rows = 0
+        industry_lookup_failed = 0
         if replay is None:
             try:
                 sector_rows = sector_fund_flow.eastmoney_sector_fund_flow_snapshot("industry")
+                sector_snapshot_rows = len(sector_rows) if isinstance(sector_rows, (list, tuple)) else 0
                 sector_net_map = fund_attitude.build_sector_net_map(sector_rows)
                 sector_flow_available = bool(sector_net_map)
-            except (sources.FetchError, ValueError, TypeError):
+                if not sector_flow_available:
+                    sector_failure_category = "empty_net_map"
+            except (sources.FetchError, ValueError, TypeError) as exc:
                 sector_flow_available = False
+                sector_failure_category = sector_fund_flow.classify_sector_flow_failure(exc)
 
         targets: list[tuple[str, str, dict]] = []  # (uid, box, item)
         for uid in p["from_units"]:
@@ -133,6 +143,7 @@ class U19DoubleCheck(UnitBase):
                                     or {}).get("industry_board")
                 except (sources.FetchError, ValueError, TypeError):
                     sector_board = None
+                    industry_lookup_failed += 1
             sa = fund_attitude.classify_sector_flow_alignment(
                 fa, sector_board,
                 sector_net_map.get(sector_board) if sector_board else None)
@@ -200,6 +211,11 @@ class U19DoubleCheck(UnitBase):
                         if i["evidence"]["fund_attitude"]["attitude"] == fund_attitude.ATTITUDE_INSUFFICIENT),
                     # 板块资金呼应（FUND_ATTITUDE_003）——标量键，已登记回执 coverage 白名单
                     "sector_flow_available": sector_flow_available,
+                    # SECTOR_FLOW_DIAG_001 (G2) 失败分类可观测性（3 个标量键，
+                    # governance_summary + snapshot 双白名单同段登记）
+                    "sector_flow_failure_category": sector_failure_category,
+                    "sector_flow_snapshot_rows": sector_snapshot_rows,
+                    "sector_industry_lookup_failed": industry_lookup_failed,
                     "sector_alignment_annotated": sum(
                         1 for i in pending
                         if i["evidence"]["fund_attitude"]["sector_flow_alignment"]["alignment"]

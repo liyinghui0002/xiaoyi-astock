@@ -2418,3 +2418,50 @@ UNIT_DEPENDENCIES、workflow/cron/Secret/Runner 权限、通知、交易、U08 �
 runtime-data；未提高外部请求密度、未写死 `watch_symbols`、未引入备用板块源、
 未合并 #305、未部署。下游分段仍按 §44.4 与报告第四节：57 呼应加减分升格须先
 复核 005 上线后的运行效果；58–60 与 #305 章号重编依次单独同步。
+
+### 45.5 G2 板块快照失败分类只读诊断（SECTOR_FLOW_DIAG_001，第五十七段）
+
+不新增章号，作为 §45 的续节登记，避免占用 #305 转正重编所需的 §46。
+
+**为什么**：§42 板块呼应在真实回执中 `sector_flow_available=false`、
+`sector_alignment_annotated=0`，而 U19 把 provider 异常直接吞掉，导致
+"板块快照源失败"与"个股行业匹配失败"不可区分。在不分离这两类失败前，
+概念板块接入（原段 59）与呼应加减分升格（原段 57）都缺运行依据，
+重演 §44 的"代码在、证据不在"模式。005 合入后 runtime-data 尚无新回执
+（含 `fund_flow_priority_targets` 的回执 0 条），故本段先做只读诊断。
+
+**契约**：
+
+1. `core/sector_fund_flow.py::classify_sector_flow_failure` 为单一分类语义层
+   （S-08②），纯函数、无网络、无状态、不抛异常；按 provider 稳定消息常量
+   映射到有限枚举 `SECTOR_FLOW_FAILURE_CATEGORIES`：
+   `provider_transport` / `snapshot_response` / `snapshot_pagination` /
+   `snapshot_field` / `industry_lookup` / `invalid_argument` / `unknown` /
+   `none` / `empty_net_map`。`sources.FetchError` 与 `httputil.FetchError` 同源，
+   分类结果与 U19 的 except 所见消息一致。
+2. U19 只增加可观测性、不改评分/标注/推荐：快照失败写分类，快照成功但
+   `build_sector_net_map` 为空写 `empty_net_map`，记录快照行数；逐目标
+   `eastmoney_stock_industry_board` 失败时累加 `sector_industry_lookup_failed`，
+   不再静默丢弃。coverage 三键 `sector_flow_failure_category` /
+   `sector_flow_snapshot_rows` / `sector_industry_lookup_failed` 为标量，
+   `ci/governance_summary.py` 与 `ci/snapshot.py` 双白名单同段登记。
+3. `ci/sector_flow_diagnostics.py` 只读诊断入口：复用
+   `unit_health_dashboard.load_receipts`（单一回执源），输出分类分布、
+   两类失败轮次、最新回执明细与 bounded `diagnosis.status`；`--probe`
+   才做一次真实只读探测（默认关闭，CI 不发外部请求）；默认 stdout 不写盘，
+   仅显式 `--output` 写本地报告；登记于 `docs/deployment.md` 第十四节。
+
+**验证与层级**：全量 966 tests OK（944 + 19 + 3）、preflight pass、
+依赖审计零漂移、manifest 29/0/1、paths 148 且 5 个新条目已登记；
+真实历史回执实证 `pre_diagnostics` / `not_yet_observable`（历史回执不回溯）；
+本沙箱一次 `--probe` 得 `provider_transport`（HTTP 502 Bad Gateway），
+为快照源失败提供直接证据，但不等于 Runner 环境或生产可用。
+沙箱测试 / 静态回执观测 / 手动只读探测 / 自然 schedule / 生产验收分层不互相冒充。
+
+**分段表顺延**（Owner 决策，按先决条件优先）：原 57 呼应升格 → 58、
+58 盘中单元标注 → 59、59 概念板块 → 60、60 板块资金事实化 → 61；
+本段插为 57。呼应升格仍须先看 005 与诊断字段上线后的自然 schedule 回执。
+
+**边界**：不改评分/阈值/推荐、呼应加减分、`fund_flow_daily` 事实语义、
+调度组与 UNIT_DEPENDENCIES、cron/Secret/Runner 权限、通知、交易、
+U08 私有数据或 runtime-data；未引入备用板块源、未合并 #305、未部署。

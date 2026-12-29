@@ -306,6 +306,40 @@ class U19FundAttitudeIntegrationTests(unittest.TestCase):
         # 回放下资金态度加减分仍按回放事实正常计算
         self.assertEqual(item["evidence"]["fund_score_delta"], 12.0)
 
+    # ---- G2 失败分类可观测性（SECTOR_FLOW_DIAG_001）----
+
+    def test_snapshot_source_failure_is_classified(self):
+        from core.httputil import FetchError
+        payload = [flow_record("sh600000", day, 2e8) for day in DAYS]
+        result = self._run(payload,
+                           sector_rows=FetchError("eastmoney_sector_snapshot_response_error"))
+        cov = result["coverage"]
+        self.assertEqual(cov["sector_flow_failure_category"], "snapshot_response")
+        self.assertEqual(cov["sector_flow_snapshot_rows"], 0)
+        self.assertEqual(cov["sector_industry_lookup_failed"], 0)
+        self.assertFalse(cov["sector_flow_available"])
+
+    def test_industry_lookup_failure_is_separate_from_snapshot_failure(self):
+        from core.httputil import FetchError
+        payload = [flow_record("sh600000", day, 2e8) for day in DAYS]
+        result = self._run(payload,
+                           industry_board_fn=FetchError("eastmoney_stock_industry_missing_data"))
+        cov = result["coverage"]
+        self.assertTrue(cov["sector_flow_available"])
+        self.assertEqual(cov["sector_flow_failure_category"], "none")
+        self.assertEqual(cov["sector_flow_snapshot_rows"], 2)
+        self.assertEqual(cov["sector_industry_lookup_failed"], 2)
+        self.assertEqual(cov["sector_alignment_annotated"], 0)
+
+    def test_empty_snapshot_rows_are_classified_as_empty_net_map(self):
+        payload = [flow_record("sh600000", day, 2e8) for day in DAYS]
+        result = self._run(payload, sector_rows=[])
+        cov = result["coverage"]
+        self.assertEqual(cov["sector_flow_failure_category"], "empty_net_map")
+        self.assertEqual(cov["sector_flow_snapshot_rows"], 0)
+        self.assertEqual(cov["sector_industry_lookup_failed"], 0)
+        self.assertFalse(cov["sector_flow_available"])
+
 
 if __name__ == "__main__":
     unittest.main()

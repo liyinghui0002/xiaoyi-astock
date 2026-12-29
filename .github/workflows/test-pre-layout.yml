@@ -160,6 +160,11 @@ on:
       - "ci/fund_attitude_coverage_audit.py"
       - "tests/test_fund_attitude_coverage_audit.py"
       - "tests/test_fund_attitude_coverage_alignment.py"
+      - "ci/sector_flow_diagnostics.py"
+      - "tests/test_sector_flow_diagnostics.py"
+      - "core/sector_fund_flow.py"
+      - "units/u19_double_check.py"
+      - "tests/test_fund_attitude.py"
 
 permissions:
   contents: read
