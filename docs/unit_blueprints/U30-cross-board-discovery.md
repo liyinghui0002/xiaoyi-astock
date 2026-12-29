@@ -61,7 +61,7 @@ U30唯一核心是研究板块之间的时间关系，以及个股对不同板�
 - 对事件板块获取可核验的成分股列表，保留provider total、页数、已取数量、缺失页、重复、代码映射、data_date和as_of。
 - 只取前N只、涨幅榜或接口默认页必须标记partial，不得称为全量扫描。
 - 同一股票跨多个板块的关系必须保留时间边界；当前成员不得回填历史成员。
-- 当前成员快照即使页数和总数对齐，也不等于原子快照或历史PIT成员关系。
+- 当前成员快照只记录snapshot_date=collected_at日期；provider data_date未知时保持data_date=null，不得把采集日期伪装成行情数据日。即使页数和总数对齐，也不等于原子快照或历史PIT成员关系。
 
 ### C. 公司真实业务关系核验
 
@@ -141,7 +141,7 @@ source_timestamp、source_available_at和collected_at含义不同，不得互相
 当前代码只提供：
 
 - board_event_watch：同一板块多个已归档日期的观察时间线；只有出现相邻观察变化时才进入watch。
-- cross_board_watch：同一as_of下，来自完整且总数对齐的当前成员快照的交叉成员，以及market_all响应和相对板块均值差值。
+- cross_board_watch：同一采集日，来自总数对齐的当前成员快照的交叉成员，以及market_all响应和相对板块均值差值。
 - coverage：历史观察日期、成员分页覆盖、缺失情况和PIT限制。
 
 当前不输出recommend、不生成统一分数、不投票、不覆盖其他单元结论。board_event_watch使用entity_type=board，cross_board_watch使用entity_type=stock。输出数量有上限，避免将全部板块或成员写入单元观察箱。
