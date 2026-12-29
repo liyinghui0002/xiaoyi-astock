@@ -50,6 +50,16 @@ assertion is safe), ``degraded_or_skipped_shape`` and ``ambiguous`` (the
 assertion is NOT safe, surfaced as ``evidence_caveats``). Only
 ``markers_present`` allows the chain to become decision-ready.
 
+Segment 59-J (``FUND_ATTITUDE_PROMOTION_SCHEDULE_WINDOW_ATTRIBUTION_001``)
+adds the missing "why / when" layer to that per-run picture: it derives each
+marker unit's schedule groups from ``ci/schedule_registry.py`` (U19 belongs
+only to ``intraday``), compares them with a caller-supplied, independently
+verified merge boundary, and emits a bounded ``verdict`` plus
+``next_expected_groups``. It does NOT invent the boundary (``--post-merge-since``
+omitted => ``boundary_unspecified``), does NOT call GitHub, does NOT assert a
+code version (``--run-manifest`` facts are display-only), does NOT blame the
+schedule channel, and does NOT change ``decision_ready``.
+
 Layer discipline: static read-only receipt observation plus a pure
 in-memory drill in the accompanying tests (SIMULATION_ONLY). Not a unit run,
 not a natural-schedule receipt, not a schedule trigger, not a score change,
@@ -135,6 +145,28 @@ U19_HISTORICAL_KEYS = frozenset({
 U13_HISTORICAL_KEYS = frozenset({"symbols", "fund_flow_fact_available"})
 DEGRADED_STATUSES = frozenset({"skipped", "failed", "error", "degraded"})
 
+# 59-J: post-merge code-version x schedule-group window attribution. 59-I proved
+# the real natural-schedule window is mixed, but a "mixed window" alone cannot
+# say WHY a unit's markers are absent or WHEN the next useful receipt is due.
+# This layer derives each marker unit's schedule groups from the single registry
+# and compares them with a caller-supplied, independently verified merge
+# boundary. It never invents that boundary, never calls GitHub, never asserts a
+# code version, and never changes decision_ready.
+SCHEDULE_WINDOW_RULE = "FUND_ATTITUDE_PROMOTION_SCHEDULE_WINDOW_ATTRIBUTION_001"
+WINDOW_VERDICTS = frozenset({
+    "boundary_unspecified",
+    "post_merge_markers_observed",
+    "post_merge_unit_group_receipt_without_markers",
+    "post_merge_unit_group_receipt_absent",
+})
+# The least-evidenced unit determines the overall verdict.
+_VERDICT_PRIORITY = {
+    "boundary_unspecified": -1,
+    "post_merge_markers_observed": 0,
+    "post_merge_unit_group_receipt_without_markers": 1,
+    "post_merge_unit_group_receipt_absent": 2,
+}
+
 
 def _positive_count(value: Any) -> bool:
     return (isinstance(value, (int, float)) and not isinstance(value, bool)
@@ -155,6 +187,65 @@ def _shape(receipt: dict[str, Any]) -> dict[str, Any]:
         "run_id": receipt.get("run_id"),
         "coverage_keys": keys,
     }
+
+
+def _receipt_shape(uid: str, receipt: dict[str, Any],
+                   marker_keys: list[str]) -> tuple[list[str], str]:
+    """Single shape semantics source shared by 59-I and 59-J (read-only).
+
+    Returns (matched_marker_keys, bounded_shape). 59-J reuses it so the
+    schedule-window layer cannot drift from the per-run attribution layer.
+    """
+    cov = receipt.get("coverage")
+    cov = cov if isinstance(cov, dict) else {}
+    matched = [key for key in marker_keys if key in cov]
+    historical = (U19_HISTORICAL_KEYS if uid == "u19_double_check"
+                  else U13_HISTORICAL_KEYS)
+    status = str(receipt.get("status") or "").lower()
+    if matched:
+        shape = "post_merge_marker_present"
+    elif set(cov) & historical:
+        shape = "full_shape_without_markers"
+    elif status in DEGRADED_STATUSES:
+        shape = "insufficient_shape"
+    else:
+        shape = "early_return_shape"
+    return matched, shape
+
+
+def _parse_utc(value: Any):
+    """Parse a caller-supplied ISO boundary; never guess a missing one."""
+    from datetime import datetime, timezone
+
+    if not isinstance(value, str) or not value.strip():
+        return None
+    text = value.strip()
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    try:
+        parsed = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
+
+
+def _parse_started_at_utc(value: Any):
+    """Same receipt-file timestamp convention as unit_health_dashboard."""
+    from datetime import datetime, timedelta, timezone
+
+    if not isinstance(value, str) or not value.strip():
+        return None
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%S%z", "%Y-%m-%dT%H:%M:%S"):
+        try:
+            parsed = datetime.strptime(value.strip(), fmt)
+        except ValueError:
+            continue
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone(timedelta(hours=8)))
+        return parsed.astimezone(timezone.utc)
+    return None
 
 
 def marker_absence_analysis(receipts: list[dict[str, Any]],
@@ -232,27 +323,16 @@ def marker_coverage_attribution(receipts: list[dict[str, Any]],
     missing_units: list[str] = []
     for uid in sorted(unit_keys):
         keys = unit_keys[uid]
-        historical = (U19_HISTORICAL_KEYS if uid == "u19_double_check"
-                      else U13_HISTORICAL_KEYS)
         shapes: list[dict[str, Any]] = []
         hits = {key: 0 for key in keys}
         for receipt in receipts:
             if str(receipt.get("unit_id") or "") != uid:
                 continue
-            cov = receipt.get("coverage")
-            cov = cov if isinstance(cov, dict) else {}
-            matched = [key for key in keys if key in cov]
+            matched, shape = _receipt_shape(uid, receipt, keys)
             for key in matched:
                 hits[key] += 1
-            status = str(receipt.get("status") or "").lower()
-            if matched:
-                shape = "post_merge_marker_present"
-            elif set(cov) & historical:
-                shape = "full_shape_without_markers"
-            elif status in DEGRADED_STATUSES:
-                shape = "insufficient_shape"
-            else:
-                shape = "early_return_shape"
+            cov = receipt.get("coverage")
+            cov = cov if isinstance(cov, dict) else {}
             shapes.append({
                 "run_id": receipt.get("run_id"),
                 "status": receipt.get("status"),
@@ -299,10 +379,168 @@ def marker_coverage_attribution(receipts: list[dict[str, Any]],
     }
 
 
+def _marker_unit_groups(unit_ids: list[str],
+                        groups: dict[str, list[str]] | None) -> dict[str, list[str]]:
+    """Derive each marker unit's schedule groups from the single registry."""
+    if groups is None:
+        try:
+            from ci.schedule_registry import GROUPS as registry_groups
+        except ImportError:  # pragma: no cover - script-style import
+            from schedule_registry import GROUPS as registry_groups  # type: ignore
+        source: dict[str, list[str]] = registry_groups
+    else:
+        source = groups
+    return {
+        uid: sorted({str(group) for group, units in source.items()
+                     if str(group) != "all" and uid in (units or [])})
+        for uid in unit_ids
+    }
+
+
+def schedule_window_attribution(receipt_files: list[dict[str, Any]],
+                                markers: dict[str, Any], *,
+                                groups: dict[str, list[str]] | None = None,
+                                boundary: str | None = None,
+                                run_manifest: dict[str, Any] | None = None
+                                ) -> dict[str, Any]:
+    """59-J: attribute a mixed marker window to schedule groups + merge boundary.
+
+    ``receipt_files`` are the ORIGINAL ``ci_*.json`` payloads (with ``group``,
+    ``started_at`` and ``workflow_run_id``), not the flattened receipts used by
+    59-I. ``boundary`` must be supplied by the caller from independently
+    verified merge facts; when absent or unparsable this layer reports
+    ``boundary_unspecified`` instead of inventing a post-merge window.
+    ``run_manifest`` only carries already-verified run facts for display; it
+    never drives a code-version assertion.
+    """
+    unit_keys: dict[str, list[str]] = {}
+    for item in markers.get("fields") or []:
+        uid, field = str(item.get("unit_id") or ""), item.get("field")
+        if uid and field:
+            unit_keys.setdefault(uid, []).append(str(field))
+    uids = sorted(unit_keys)
+    unit_groups = _marker_unit_groups(uids, groups)
+    boundary_dt = _parse_utc(boundary)
+    if boundary_dt is None:
+        boundary_source = "unspecified" if boundary is None else "unparsable"
+    else:
+        boundary_source = "caller_supplied"
+    manifest = run_manifest if isinstance(run_manifest, dict) else {}
+
+    runs: dict[str, list[dict[str, Any]]] = {uid: [] for uid in uids}
+    for payload in receipt_files:
+        if not isinstance(payload, dict):
+            continue
+        group = str(payload.get("group") or "")
+        run_id = payload.get("workflow_run_id")
+        started = payload.get("started_at")
+        started_dt = _parse_started_at_utc(started)
+        after = (boundary_dt is not None and started_dt is not None
+                 and started_dt >= boundary_dt)
+        fact = manifest.get(str(run_id)) if run_id is not None else None
+        fact = fact if isinstance(fact, dict) else {}
+        for receipt in payload.get("receipts") or []:
+            if not isinstance(receipt, dict):
+                continue
+            uid = str(receipt.get("unit_id") or "")
+            if uid not in runs:
+                continue
+            matched, shape = _receipt_shape(uid, receipt, unit_keys[uid])
+            cov = receipt.get("coverage")
+            cov = cov if isinstance(cov, dict) else {}
+            runs[uid].append({
+                "workflow_run_id": run_id,
+                "group": group,
+                "started_at": started,
+                "after_boundary": after,
+                "event": fact.get("event"),
+                "head_sha": fact.get("head_sha"),
+                "run_created_at": fact.get("created_at"),
+                "unit_run_id": receipt.get("run_id"),
+                "status": receipt.get("status"),
+                "coverage_keys": sorted(cov),
+                "matched_markers": matched,
+                "shape": shape,
+            })
+
+    per_unit: dict[str, Any] = {}
+    for uid in uids:
+        post = [item for item in runs[uid] if item["after_boundary"]]
+        group_runs = [item for item in post if item["group"] in unit_groups[uid]]
+        marker_runs = [item for item in group_runs if item["matched_markers"]]
+        if boundary_dt is None:
+            verdict = "boundary_unspecified"
+        elif not group_runs:
+            verdict = "post_merge_unit_group_receipt_absent"
+        elif marker_runs:
+            verdict = "post_merge_markers_observed"
+        else:
+            verdict = "post_merge_unit_group_receipt_without_markers"
+        per_unit[uid] = {
+            "verdict": verdict,
+            "marker_keys": unit_keys[uid],
+            "schedule_groups": unit_groups[uid],
+            "total_runs": len(runs[uid]),
+            "post_boundary_runs": len(post),
+            "post_boundary_group_runs": len(group_runs),
+            "post_boundary_marker_runs": len(marker_runs),
+        }
+    overall = max((item["verdict"] for item in per_unit.values()),
+                  key=lambda value: _VERDICT_PRIORITY[value],
+                  default="boundary_unspecified")
+    next_expected = {uid: unit_groups[uid] for uid in uids
+                     if per_unit[uid]["verdict"] != "post_merge_markers_observed"}
+    trading_day_groups: set[str] = set()
+    try:
+        from ci.schedule_registry import GROUP_ORDER
+    except ImportError:  # pragma: no cover - script-style import
+        from schedule_registry import GROUP_ORDER  # type: ignore
+    for uid in uids:
+        trading_day_groups.update(set(unit_groups[uid]) & set(GROUP_ORDER))
+    reasons: list[str] = []
+    if boundary_dt is None:
+        reasons.append("未提供已核实的合入边界（--post-merge-since），不臆造上线后窗口")
+    else:
+        for uid in uids:
+            item = per_unit[uid]
+            if item["verdict"] == "post_merge_unit_group_receipt_absent":
+                reasons.append(
+                    f"{uid} 合入边界后无所属调度组 {item['schedule_groups']} 的自然回执"
+                    f"（post_boundary_runs={item['post_boundary_runs']}、"
+                    f"post_boundary_group_runs=0），标记缺失有确定的窗口解释")
+            elif item["verdict"] == "post_merge_unit_group_receipt_without_markers":
+                reasons.append(
+                    f"{uid} 合入边界后有所属组回执 {item['post_boundary_group_runs']} 条但无标记，"
+                    "须核对 run 代码版本与早退形态，不归因调度通道")
+    return {
+        "rule": SCHEDULE_WINDOW_RULE,
+        "scope": "read_only_schedule_group_and_merge_boundary_attribution",
+        "boundary": boundary,
+        "boundary_source": boundary_source,
+        "manifest_supplied": bool(manifest),
+        "unit_groups": unit_groups,
+        "unit_runs": runs,
+        "per_unit": per_unit,
+        "verdict": overall,
+        "verdict_reasons": reasons,
+        "next_expected_groups": next_expected,
+        "trading_day_groups": sorted(trading_day_groups),
+        "requires_trading_day": bool(trading_day_groups),
+        "requires_full_shape_receipt": bool(next_expected),
+        "asserts_pre_merge": False,
+        "asserts_code_version": False,
+        "asserts_schedule_channel_failure": False,
+        "asserts_promotion_ready": False,
+        "non_gate": True,
+        "layer": "static_read_only_observation",
+    }
+
+
 def consistency_check(readiness: dict[str, Any],
                       impact: dict[str, Any],
                       marker_absence: dict[str, Any] | None = None,
-                      marker_coverage: dict[str, Any] | None = None) -> dict[str, Any]:
+                      marker_coverage: dict[str, Any] | None = None,
+                      schedule_window: dict[str, Any] | None = None) -> dict[str, Any]:
     """Make the 59-A gate, 59-C impact bound and 59-E shape attribution accountable."""
     r_status = readiness["readiness"]["status"]
     i_impact = impact["impact"]
@@ -362,6 +600,15 @@ def consistency_check(readiness: dict[str, Any],
             "missing_marker_units": marker_coverage["cross_unit"]["missing_marker_units"],
             "unit_states": {uid: unit["classification"]
                             for uid, unit in marker_coverage["per_unit"].items()},
+        }
+    if schedule_window is not None:
+        # 59-J: annotation only. decision_ready is deliberately unchanged.
+        result["schedule_window_summary"] = {
+            "verdict": schedule_window["verdict"],
+            "boundary_source": schedule_window["boundary_source"],
+            "per_unit_verdicts": {uid: item["verdict"]
+                                  for uid, item in schedule_window["per_unit"].items()},
+            "next_expected_groups": schedule_window["next_expected_groups"],
         }
     return result
 
@@ -434,15 +681,65 @@ def recommendations(report: dict[str, Any]) -> list[str]:
             "自然 schedule 回执已到，标记覆盖不全不归因于调度通道，"
             "也不把整窗推断为合入前历史回执；59-A/59-E 的 blocked 与 caveat 只是证据状态，"
             "按全部授权继续核对真实回执，不臆造分值表。")
-    if not caveats:
-        out.append("按 E-54 / SCHEDULE_EVENT_NOT_OBSERVED 治理：等待自然 schedule 触发；"
-                   "不 dispatch、不 rerun、不 cancel，不用人工触发掩盖调度事件延迟/丢失。")
+    if not caveats and not (report.get("schedule_window") or {}).get("unit_runs"):
+        out.append("按 E-54 / SCHEDULE_EVENT_NOT_OBSERVED 治理：窗口内尚无单元回执，"
+                   "等待自然 schedule 触发；不 dispatch、不 rerun、不 cancel，"
+                   "不用人工触发掩盖调度事件延迟/丢失。")
+    win = report.get("schedule_window") or {}
+    if win.get("verdict") == "post_merge_unit_group_receipt_absent":
+        expected = ", ".join(f"{uid}→{groups}"
+                             for uid, groups in (win.get("next_expected_groups") or {}).items())
+        out.append(
+            f"上线后代码版本 × 调度组窗口归因（{SCHEDULE_WINDOW_RULE}）："
+            f"{win.get('verdict_reasons') or []}。预期组 {expected or '[]'}；"
+            "这类标记缺失有确定的调度组窗口解释，不归因于调度通道缺失、"
+            "不把已到达的自然回执说成未触发，也不把整窗推断为合入前历史回执；"
+            "下一次自然回执须由该单元所属组在交易日走完整路径产生，"
+            "仍按 E-54 不 dispatch、不 rerun、不 cancel，不臆造分值表。")
+    elif win.get("verdict") == "post_merge_unit_group_receipt_without_markers":
+        out.append(
+            f"上线后代码版本 × 调度组窗口归因（{SCHEDULE_WINDOW_RULE}）：合入边界后已有"
+            "所属组自然回执但仍无上线标记，须核对 run 代码版本与早退形态，"
+            "不得归因调度通道，也不得据此提交 59-B 或推断分值表。")
+    out.append("按 E-54 / SCHEDULE_EVENT_NOT_OBSERVED 治理纪律：不 dispatch、不 rerun、"
+               "不 cancel；自然回执已到时不得以调度通道缺失作解释，"
+               "也不得用人工触发掩盖真实调度事件。")
     out.append("本工具为静态只读证据收口，不是生产门禁、不是批准、不触发调度、"
                "不定义加减分表、不修改评分/阈值/推荐逻辑或 runtime-data。")
     return out
 
 
-def build_evidence_report(logs_dir: Path, days: int) -> dict[str, Any]:
+def _load_receipt_files(logs_dir: Path, days: int) -> list[dict[str, Any]]:
+    """Original ci_*.json payloads under the same window as load_receipts.
+
+    59-J needs the file-level ``group`` / ``started_at`` / ``workflow_run_id``
+    context that ``load_receipts`` deliberately flattens away. No writes, no
+    clock-dependent content, no GitHub API.
+    """
+    from datetime import datetime, timedelta, timezone
+
+    if not logs_dir.is_dir():
+        return []
+    cutoff = datetime.now(timezone.utc) - timedelta(days=max(1, int(days)))
+    payloads: list[dict[str, Any]] = []
+    for path in sorted(logs_dir.glob("ci_*.json")):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            continue
+        if not isinstance(data, dict):
+            continue
+        started = _parse_started_at_utc(data.get("started_at"))
+        if started is not None and started < cutoff:
+            continue
+        payloads.append(data)
+    return payloads
+
+
+def build_evidence_report(logs_dir: Path, days: int, *,
+                          post_merge_since: str | None = None,
+                          run_manifest: dict[str, Any] | None = None
+                          ) -> dict[str, Any]:
     """Single read-only entry: full 59-A + 59-C reports plus consistency."""
     window = max(1, int(days))
     readiness = build_readiness_report(logs_dir, window)
@@ -452,8 +749,11 @@ def build_evidence_report(logs_dir: Path, days: int) -> dict[str, Any]:
         receipts, readiness["checks"]["markers"])
     marker_coverage = marker_coverage_attribution(
         receipts, readiness["checks"]["markers"])
+    schedule_window = schedule_window_attribution(
+        _load_receipt_files(logs_dir, window), readiness["checks"]["markers"],
+        boundary=post_merge_since, run_manifest=run_manifest)
     consistency = consistency_check(readiness, impact, marker_absence,
-                                    marker_coverage)
+                                    marker_coverage, schedule_window)
     report: dict[str, Any] = {
         "tool": "fund_attitude_promotion_evidence",
         "rule": "FUND_ATTITUDE_PROMOTION_EVIDENCE_001",
@@ -465,6 +765,7 @@ def build_evidence_report(logs_dir: Path, days: int) -> dict[str, Any]:
         "impact_report": impact,
         "marker_absence": marker_absence,
         "marker_coverage": marker_coverage,
+        "schedule_window": schedule_window,
         "consistency": consistency,
         "owner_decision_card": owner_decision_card(consistency),
     }
@@ -476,6 +777,7 @@ def markdown_report(report: dict[str, Any]) -> str:
     con, card = report["consistency"], report["owner_decision_card"]
     mark = report.get("marker_absence") or {}
     cov = (report.get("marker_coverage") or {}).get("cross_unit") or {}
+    win = report.get("schedule_window") or {}
     lines = [
         "# §42.5 呼应升格证据链收口（FUND_ATTITUDE_PROMOTION_EVIDENCE_001，只读）", "",
         f"- 窗口 {report['window_days']} 天；回执条目 {report['receipts_scanned']} 条；"
@@ -489,6 +791,9 @@ def markdown_report(report: dict[str, Any]) -> str:
         f"逐单元标记覆盖 已观测 {cov.get('observed_marker_units', '[]')} / "
         f"未观测 {cov.get('missing_marker_units', '[]')} / "
         f"混合窗口 {cov.get('mixed_window', 'unavailable')}；"
+        f"调度窗口判定 {win.get('verdict', 'unavailable')} / "
+        f"边界来源 {win.get('boundary_source', 'unavailable')} / "
+        f"预期组 {win.get('next_expected_groups', '{}')}；"
         f"Owner 决策仍需 {card['owner_decision_required']}；非门禁 {card['non_gate']}", "",
         "## 建议（只读，不执行）", "",
     ]
@@ -506,8 +811,22 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--format", choices=("json", "markdown"), default="json")
     parser.add_argument("--output", type=Path, default=None,
                         help="Optional local report path; default is stdout only (no writes).")
+    parser.add_argument("--post-merge-since", default=None,
+                        help="Independently verified ISO-8601 merge boundary (UTC); "
+                             "omitting it yields boundary_unspecified, never a guess.")
+    parser.add_argument("--run-manifest", type=Path, default=None,
+                        help="Optional JSON of already-verified run facts for display only.")
     args = parser.parse_args(argv)
-    report = build_evidence_report(args.logs_dir, args.days)
+    manifest = None
+    if args.run_manifest is not None:
+        try:
+            loaded = json.loads(args.run_manifest.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            loaded = {}
+        manifest = loaded if isinstance(loaded, dict) else {}
+    report = build_evidence_report(args.logs_dir, args.days,
+                                   post_merge_since=args.post_merge_since,
+                                   run_manifest=manifest)
     text = (json.dumps(report, ensure_ascii=False, indent=2)
             if args.format == "json" else markdown_report(report))
     if args.output is not None:
