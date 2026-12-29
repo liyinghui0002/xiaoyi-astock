@@ -71,6 +71,11 @@ REQUIRED_MARKERS = {
         "50天",
         "未登记分支永远不会被自动删除",
         "HOLD_USED",
+        "MULTI_AI_PARTICIPANT_BOOTSTRAP_001",
+        "MULTI_AI_INDEPENDENT_INFERENCE_001",
+        "未登记席位默认UNREGISTERED / READ_ONLY",
+        "共享事实，不继承他人推荐",
+        "宿主未自动加载AGENTS.md时，必须由该宿主的项目指令/启动配置显式加载",
     ),
     "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md": (
         "XIAOYI_FULL_MODE_PREFLIGHT_001",
@@ -104,6 +109,11 @@ REQUIRED_MARKERS = {
         "50天",
         "未登记分支永远不会被自动删除",
         "HOLD_USED",
+        "MULTI_AI_PARTICIPANT_BOOTSTRAP_001",
+        "MULTI_AI_INDEPENDENT_INFERENCE_001",
+        "未登记席位默认UNREGISTERED / READ_ONLY",
+        "共享事实，不继承他人推荐",
+        "宿主未自动加载AGENTS.md时，必须由该宿主的项目指令/启动配置显式加载",
     ),
 }
 
