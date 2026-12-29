@@ -73,3 +73,13 @@
 8. P7：Owner另行批准是否接入生产运行组；生产调度、阈值、通知和交易均不在本次授权内。
 
 状态：PR #322 Draft/Open，可执行代码/测试HEAD 757778e2222ec1bc82b0c70cbddcb0afcf9771ad，base/main 9bb4cd61e27d14754d953a397377770d55b5fe8e；Actions Run 52521044174为1062 tests OK，Freshness Run 52521044224 SUCCESS；manifest 29 registered units / 0 errors / 1 existing warning（SCHEDULE_MAP_CRON_NOT_IN_WORKFLOW: 7 * * * 1-5）。旧PR #317已关闭为superseded。U30代码与研究原型仍未注册、未调度、未生产运行；真实Sina成员接口、历史成员PIT和策略增量价值均未验证。
+
+
+## 七、增量代码审查：多板块相对响应的完整性约束（2026-12-29）
+
+- 复核 build_cross_board_responses 时发现：当同一股票属于多个板块、但仅部分板块汇总事实日期与market as_of一致时，旧逻辑会用已对齐的子集计算均值，可能让部分上下文被误读为完整的“所属板块均值”。
+- 已在U30独立分支增量修正：只有该股票成员快照中的**所有所属板块**均有与market as_of同日且有效的涨跌幅，才计算相对均值差；任一板块日期错位或涨跌幅缺失，差值保持UNKNOWN，不借其他板块补算。
+- 新增两项回归测试：test_relative_change_is_unknown_when_only_some_member_boards_are_same_day 与 test_relative_change_is_unknown_when_any_aligned_board_change_is_missing；并同步细化蓝图中的同日完整性契约。
+- 最新分支HEAD：085bb38f43ba9270f42fc84bb49d0ecb35d23242；base/main：9bb4cd61e27d14754d953a397377770d55b5fe8e；compare 17 ahead / 0 behind。
+- 旧HEAD 9255ae736aee996ce1761eb4415f1d0607cc6c4b 的1062 tests与freshness SUCCESS只适用于旧HEAD。当前新HEAD未获得Actions Run；pull_request与push事件查询均未返回该HEAD的workflow run。当前GitHub连接器提供Actions回读和失败Job重跑，但没有workflow-dispatch动作；没有修改default-branch workflow或触发生产入口。故新HEAD测试状态为**待验证**，不得沿用旧绿色回执。
+- PR #322保持Draft/Open/Unmerged。真实Sina成员count/data端点仍未验证；本增量不改变来源探测、请求上限、注册、调度或生产边界。
