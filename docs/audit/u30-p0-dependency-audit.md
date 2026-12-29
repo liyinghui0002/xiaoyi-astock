@@ -288,3 +288,11 @@
 - PR #345/r12在r13迁移前相对最新main落后3个提交。新建r13直接从最新main`cfef0e84cd6f109ec04d5fcd3e534717b8cff2fa`起步，仅迁移九个U30路径，保留PR #346的所有文档/进度成果；不修改共享PROGRESS/blueprint/deployment或其他单元。
 - r13承接P2 schema-only validator及12项测试，并增加3项边界回归：空provider_data_date时回退显式data_date；unverified与proxy/estimated来源质量保持UNKNOWN，即使source_time_verified被误设为true。无真实采集、无持久化、无许可推断。
 - r12已有测试回执不适用于r13；必须对r13最终HEAD重新触发全量测试、治理preflight/manifest与Freshness。PR #345/r12在r13验收前保持未合并，验收后再关闭为superseded；不擅自合并。
+
+
+## 二十九、r12候选关闭与r13验收状态（2026-12-30）
+
+- PR #345/r12已在PR #347/r13取得全量测试与Freshness成功后关闭为superseded/not planned，未合并。其九个U30路径已由r13承接；r12分支因当前连接器无branch/ref删除动作而保留为审计引用，不作为开发基线。
+- PR #347/r13基于main `cfef0e84cd6f109ec04d5fcd3e534717b8cff2fa`，九个U30路径，11 ahead / 0 behind。关闭r12后，本节审计更新本身会形成新的r13 HEAD；此前Run `52634098766` / `52634098713`仅绑定审计更新前HEAD `655e3c68626af450044fd9bd4be9795f03b80c30`，不转移为新HEAD通过。
+- 上述旧HEAD的验证事实：full suite 1414 tests / OK；preflight 21/21文件、99/99规则标记；manifest 29 units / 0 errors / 2 warnings（现有cron映射警告）；Freshness exact base/head pass。单测使用PR merge-ref `e3ef698a172ed17734c949ca8206371aed8a1f51`，非独立branch-only checkout。
+- 最终状态以PR #347实时HEAD为准；审计更新后必须重新触发并回读全量单测、preflight/manifest与Freshness。PR #347仍为Draft/Open，不合并；U30仍未注册、未调度、未生产运行。
