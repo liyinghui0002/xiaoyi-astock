@@ -185,3 +185,12 @@ source_timestamp、source_available_at和collected_at含义不同，不得互相
 为解除P1真实接口验证阻塞，独立分支新增 ci/probe_sina_sector_membership.py。它只针对已从Sina目录确认存在的固定node new_blhy（玻璃行业），page_size=20、max_pages=2；逻辑请求上限4次（count-before、最多两页、count-after），底层最多12次传输尝试（沿用core HTTP客户端每请求最多3次尝试）。必须显式传入 --confirm-read-only-sina-probe 才发起网络请求；无确认时仅输出confirmation_required且network_requested=false。成功或失败均只输出脱敏JSON摘要，不输出成员代码/名称、不写本地文件、不写runtime-data、不触发调度。mock测试覆盖确认门、固定node/参数、错误脱敏和请求预算。
 
 真实执行回执：2026-12-29，GitHub Actions Run 52525614553 / Job 162505847548，SUCCESS，执行固定node new_blhy。供应商总数19、抓取19、1页、coverage complete、前后数量核对一致；采集时间为2026-12-29T20:58:41.164060+08:00。data_date=null、snapshot_atomic=false、pit_eligible=false、source_time_quality=unknown。该证据只说明当前时点该单一板块成员端点成功返回并通过数量核对，不证明历史PIT、其他板块覆盖或长期稳定性。临时workflow已在成功运行后删除，未接入生产workflow或schedule。
+
+## 11. 行业与概念板块真实源扩展验证
+
+在首次 new_blhy（玻璃行业）19/19 成功后，又对独立节点执行限量只读验证：
+- 行业目录：49个板块可读；new_mtc 节点目录报告6只，成员接口6/6、1页、数量核对一致（Actions Run 52526552192）。
+- 概念目录：172个板块可读；gn_sqrl 节点目录报告7只，成员接口7/7、1页、数量核对一致（Actions Run 52526669080）。
+- 三节点（new_blhy 19、new_mtc 6、gn_sqrl 7）均为coverage complete / count_reconciled_non_atomic；不输出成员详情、不持久化。
+- 所有快照 data_date=null、snapshot_atomic=false、pit_eligible=false、source_time_quality=unknown。仅证明当前时点两个目录类型下三个节点可取数，不证明所有节点、跨页板块、长期稳定性或历史PIT。
+- 临时workflow已在运行后删除，未接入生产调度。
