@@ -588,7 +588,10 @@ def build_current_member_kline_response_matrix(
             "membership_basis": "current_snapshot_only",
             "historical_membership_verified": False,
             "knowledge_mode": "public_history_reconstruction",
-            "source_time_quality": "conservative_eod_proxy_not_verified_publication_time",
+            "source_time_quality": (
+                "conservative_eod_proxy_not_verified_publication_time"
+                if benchmark_error is None and stock_error is None else "unknown_or_unverified"
+            ),
             "as_of": target_date or "UNKNOWN",
             "windows": window_results,
             "pit_eligible": False,
