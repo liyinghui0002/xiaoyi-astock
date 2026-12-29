@@ -28,8 +28,9 @@
 - main的core/sector_fund_flow.py提供Eastmoney行业/概念板块榜单、板块资金历史和个股所属行业名称查询；没有返回完整板块成员列表的现成函数。
 - U14的boards_industry/boards_concept来自Sina板块汇总接口，字段为板块代码/名称、涨跌幅、成交额、成分数量和领涨股等，不是成分股明细。
 - 因此“成分数量”不能被误当作“已取得完整成分股名单”；只按板块概念名匹配个股也不构成成员交集。
-- 本原型新增core/sector_membership.py候选适配器，使用Eastmoney BK板块过滤条件和股票代码稳定排序分页；只有总量、分页数量、去重数一致才标complete，异常fail-closed。
-- 该适配器目前只有隔离mock测试设计；真实供应商接口稳定性、限流、返回字段和使用条款仍待独立实测，不能标为已验证数据源。
+- U14的Sina board_code本身是Sina market node，不是Eastmoney BK代码。初稿误将两者混用，代码审查时通过回读core/sources.py与U14调用链发现并撤回该实现，没有进入main。
+- 当前core/sources.py已有market_count(node)与market_page(node=...)，以及简单board_members封装；本原型复用同一Sina node，新建core/sector_membership.py增强分页、前后总数、去重和字段完整性校验。
+- 该适配器目前只有隔离mock测试设计；真实Sina成员接口稳定性、限流、返回字段和使用条款仍待独立实测，不能标为已验证数据源。
 
 ## 四、历史覆盖与PIT边界
 
@@ -41,7 +42,7 @@
 
 ## 五、本原型变更边界
 
-- 新增独立成员查询适配器、U30研究函数/单元类、专项测试和细化蓝图。
+- 新增独立Sina成员查询适配器、U30研究函数/单元类、专项测试和细化蓝图。
 - 不修改registry.py、PLANNED、ci/schedule_registry.py、ci/run_group.py、scheduled-run.yml、snapshot.py、PROGRESS.md或docs/blueprint.md。
 - U30未注册、未进入任何运行组、未新增cron/workflow、未启用外部采集；类代码仅作为独立候选实现，尚不能通过CLI按unit_id调用。
 - 不修改任何现有单元评分、阈值、推荐、资金态度、共享池schema、真实通知、交易或U08私有数据。
