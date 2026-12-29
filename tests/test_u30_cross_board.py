@@ -27,8 +27,10 @@ class U30CrossBoardTests(unittest.TestCase):
 
     def test_recent_fact_loader_reads_exact_dates_and_sorts_ascending(self):
         available = {
-            "2026-12-28": {"kind": "boards_industry", "data_date": "2026-12-28"},
-            "2026-12-29": {"kind": "boards_industry", "data_date": "2026-12-29"},
+            "2026-12-28": {"kind": "boards_industry", "data_date": "2026-12-28",
+                           "collected_at": "2026-12-28T16:00:00+08:00"},
+            "2026-12-29": {"kind": "boards_industry", "data_date": "2026-12-29",
+                           "collected_at": "2026-12-29T16:00:00+08:00"},
         }
         from unittest.mock import patch
         with patch("units.u30_cross_board.facts.read_fact",
@@ -44,7 +46,7 @@ class U30CrossBoardTests(unittest.TestCase):
     def test_recent_fact_loader_rejects_future_or_mismatched_dates(self):
         from unittest.mock import patch
         with patch("units.u30_cross_board.facts.read_fact",
-                   return_value={"data_date": "2026-12-30"}) as reader:
+                   return_value={"data_date": "2026-12-30", "collected_at": "2026-12-30T16:00:00+08:00"}) as reader:
             result = read_recent_board_facts(
                 "boards_industry", "2026-12-29", mode="normal",
                 lookback_calendar_days=1,
