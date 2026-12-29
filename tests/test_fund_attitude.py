@@ -129,6 +129,18 @@ class AttitudeScoreDeltaTests(unittest.TestCase):
         self.assertIn("证据不足", insufficient)
 
 
+SECTOR_SNAPSHOT_ROWS = [
+    {"board_name": "银行", "main_net_cny": 5.2e8},
+    {"board_name": "酿酒行业", "main_net_cny": -3.1e8},
+]
+
+
+def _industry_board(symbol, mode="normal"):
+    return {"symbol": symbol, "industry_board": "银行",
+            "vendor": "eastmoney", "source": "eastmoney_stock_industry_board",
+            "pit_eligible": False}
+
+
 class U19FundAttitudeIntegrationTests(unittest.TestCase):
     def setUp(self):
         self.unit = U19DoubleCheck(mode="test")
@@ -169,21 +181,31 @@ class U19FundAttitudeIntegrationTests(unittest.TestCase):
             }
         }
 
-    def _run(self, flow_payload):
+    def _run(self, flow_payload, sector_rows=SECTOR_SNAPSHOT_ROWS,
+             industry_board_fn=_industry_board, replay=None):
         facts_map = self._facts(flow_payload or []) if flow_payload is not None else {k: v for k, v in self._facts([]).items() if k != "fund_flow_daily"}
+        ctx = {"params": self.unit.params}
+        if replay is not None:
+            ctx["replay"] = replay
         with patch("units.u19_double_check.facts.read_fact",
                    side_effect=lambda kind, mode="normal": facts_map.get(kind)), \
              patch("units.u19_double_check.pool.read_output",
                    side_effect=lambda uid, mode="normal": self._pool_output() if uid == "u01_leader" else None), \
              patch("units.u19_double_check.sources.tencent_minute",
                    side_effect=__import__("core.sources", fromlist=["FetchError"]).FetchError("network unavailable in test")), \
+             patch("core.sector_fund_flow.eastmoney_sector_fund_flow_snapshot",
+                   **({"return_value": sector_rows} if isinstance(sector_rows, list)
+                      else {"side_effect": sector_rows})), \
+             patch("core.sector_fund_flow.eastmoney_stock_industry_board",
+                   **({"side_effect": industry_board_fn} if callable(industry_board_fn)
+                      else {"side_effect": industry_board_fn})), \
              patch("units.u19_double_check.now_sh",
                    return_value=__import__("datetime").datetime(
                        2026, 12, 29, 16, 40, 0,
                        tzinfo=__import__("datetime").timezone(
                            __import__("datetime").timedelta(hours=8)))), \
              patch("core.calendar.expected_completed_trading_days", return_value=DAYS):
-            return self.unit.analyze({"params": self.unit.params})
+            return self.unit.analyze(ctx)
 
     def test_fund_backed_annotation_and_score_delta(self):
         payload = [flow_record("sh600000", day, 2e8) for day in DAYS]
@@ -229,6 +251,60 @@ class U19FundAttitudeIntegrationTests(unittest.TestCase):
         self.assertEqual(item["evidence"]["fund_score_delta"], -12.0)
         # 50 + 15(量价) + 20(板块共振) - 12(资金撤退) = 73
         self.assertEqual(item["score"], 73.0)
+
+    # ---- 板块资金呼应（FUND_ATTITUDE_003）：只标注不加减分 ----
+
+    def test_sector_alignment_resonant_annotated_and_score_unchanged(self):
+        # backed 个股 + 银行板块净流入 → 呼应；分数与 FUND_ATTITUDE_001 基线一致（97.0）
+        payload = [flow_record("sh600000", day, 2e8) for day in DAYS]
+        result = self._run(payload)
+        item = next(i for i in result["boxes"]["raw"] if i["symbol"] == "sh600000")
+        sa = item["evidence"]["fund_attitude"]["sector_flow_alignment"]
+        self.assertEqual(sa["alignment"], fund_attitude.SECTOR_FLOW_RESONANT)
+        self.assertEqual(sa["sector_board"], "银行")
+        self.assertEqual(sa["rule"], "FUND_ATTITUDE_003")
+        self.assertTrue(result["coverage"]["sector_flow_available"])
+        self.assertGreaterEqual(result["coverage"]["sector_alignment_annotated"], 1)
+        self.assertEqual(item["score"], 97.0)
+        self.assertIn("eastmoney_sector_flow", item["source_ids"])
+
+    def test_sector_alignment_counter_when_sector_outflow(self):
+        # backed 个股 + 酿酒行业板块净流出 → 相逆
+        rows = [{"board_name": "酿酒行业", "main_net_cny": -3.1e8}]
+        payload = [flow_record("sh600000", day, 2e8) for day in DAYS]
+        result = self._run(payload, sector_rows=rows,
+                           industry_board_fn=lambda sym: {"symbol": sym, "industry_board": "酿酒行业"})
+        item = next(i for i in result["boxes"]["raw"] if i["symbol"] == "sh600000")
+        sa = item["evidence"]["fund_attitude"]["sector_flow_alignment"]
+        self.assertEqual(sa["alignment"], fund_attitude.SECTOR_FLOW_COUNTER)
+        # 只标注不动分：counter 不减分（是否进入复核分待 Owner 决策）
+        self.assertEqual(item["score"], 97.0)
+
+    def test_sector_snapshot_failure_degrades_to_unknown(self):
+        from core.httputil import FetchError
+        payload = [flow_record("sh600000", day, 2e8) for day in DAYS]
+        result = self._run(payload, sector_rows=FetchError("sector source down"))
+        item = next(i for i in result["boxes"]["raw"] if i["symbol"] == "sh600000")
+        sa = item["evidence"]["fund_attitude"]["sector_flow_alignment"]
+        self.assertEqual(sa["alignment"], fund_attitude.SECTOR_FLOW_UNKNOWN)
+        self.assertFalse(result["coverage"]["sector_flow_available"])
+        self.assertEqual(result["coverage"]["sector_alignment_annotated"], 0)
+        # 板块采集失败不阻断复核主流程：复核分数与基线一致
+        self.assertEqual(item["score"], 97.0)
+
+    def test_replay_mode_does_not_fetch_sector_flow(self):
+        # 回放模式下不发起实时网络调用：快照与个股行业都不采集 → unknown
+        import types
+        payload = [flow_record("sh600000", day, 2e8) for day in DAYS]
+        replay = types.SimpleNamespace(as_of="2026-12-29T16:40:00+08:00")
+        result = self._run(payload, replay=replay)
+        item = next(i for i in result["boxes"]["raw"] if i["symbol"] == "sh600000")
+        sa = item["evidence"]["fund_attitude"]["sector_flow_alignment"]
+        self.assertEqual(sa["alignment"], fund_attitude.SECTOR_FLOW_UNKNOWN)
+        self.assertFalse(result["coverage"]["sector_flow_available"])
+        self.assertNotIn("eastmoney_sector_flow", item["source_ids"])
+        # 回放下资金态度加减分仍按回放事实正常计算
+        self.assertEqual(item["evidence"]["fund_score_delta"], 12.0)
 
 
 if __name__ == "__main__":
@@ -359,3 +435,85 @@ class U07FundAttitudeAnnotationTests(unittest.TestCase):
         # 只读标注不改评分与分箱：每条 item 均有原始 score 字段
         for item in all_items:
             self.assertIn("score", item)
+
+
+class SectorFlowAlignmentTests(unittest.TestCase):
+    """板块资金呼应判定（FUND_ATTITUDE_003）：纯函数四态 + 证据分层不变。"""
+
+    def _attitude(self, attitude):
+        return {"attitude": attitude, "sustained": True}
+
+    def test_resonant_when_backed_and_sector_inflow(self):
+        result = fund_attitude.classify_sector_flow_alignment(
+            self._attitude(fund_attitude.ATTITUDE_FUNDED), "银行", 5.2e8)
+        self.assertEqual(result["alignment"], fund_attitude.SECTOR_FLOW_RESONANT)
+        self.assertEqual(result["reason_code"], "same_direction")
+        self.assertEqual(result["rule"], "FUND_ATTITUDE_003")
+        self.assertEqual(result["evidence_tier"], "provider_estimate_net_flow")
+        self.assertIn("供应商", result["limitation"])
+
+    def test_resonant_when_withdrawing_and_sector_outflow(self):
+        result = fund_attitude.classify_sector_flow_alignment(
+            self._attitude(fund_attitude.ATTITUDE_WITHDRAWING), "酿酒行业", -3.1e8)
+        self.assertEqual(result["alignment"], fund_attitude.SECTOR_FLOW_RESONANT)
+
+    def test_counter_when_backed_and_sector_outflow(self):
+        result = fund_attitude.classify_sector_flow_alignment(
+            self._attitude(fund_attitude.ATTITUDE_FUNDED), "酿酒行业", -3.1e8)
+        self.assertEqual(result["alignment"], fund_attitude.SECTOR_FLOW_COUNTER)
+        self.assertEqual(result["reason_code"], "opposite_direction")
+
+    def test_counter_when_withdrawing_and_sector_inflow(self):
+        result = fund_attitude.classify_sector_flow_alignment(
+            self._attitude(fund_attitude.ATTITUDE_WITHDRAWING), "银行", 5.2e8)
+        self.assertEqual(result["alignment"], fund_attitude.SECTOR_FLOW_COUNTER)
+
+    def test_mixed_when_divergent_balanced_or_zero_net(self):
+        for attitude in (fund_attitude.ATTITUDE_DIVERGENT, fund_attitude.ATTITUDE_BALANCED):
+            result = fund_attitude.classify_sector_flow_alignment(
+                self._attitude(attitude), "银行", 5.2e8)
+            self.assertEqual(result["alignment"], fund_attitude.SECTOR_FLOW_MIXED)
+        zero = fund_attitude.classify_sector_flow_alignment(
+            self._attitude(fund_attitude.ATTITUDE_FUNDED), "银行", 0)
+        self.assertEqual(zero["alignment"], fund_attitude.SECTOR_FLOW_MIXED)
+        self.assertEqual(zero["reason_code"], "sector_net_zero")
+
+    def test_unknown_when_either_side_missing(self):
+        # 个股态度不足
+        result = fund_attitude.classify_sector_flow_alignment(
+            {"attitude": fund_attitude.ATTITUDE_INSUFFICIENT}, "银行", 5.2e8)
+        self.assertEqual(result["alignment"], fund_attitude.SECTOR_FLOW_UNKNOWN)
+        self.assertEqual(result["reason_code"], "stock_attitude_insufficient")
+        # 板块名缺失 / 净额非数值
+        for board, net in ((None, 5.2e8), ("银行", None), ("银行", "5.2e8"), ("", 5.2e8)):
+            result = fund_attitude.classify_sector_flow_alignment(
+                self._attitude(fund_attitude.ATTITUDE_FUNDED), board, net)
+            self.assertEqual(result["alignment"], fund_attitude.SECTOR_FLOW_UNKNOWN)
+            self.assertEqual(result["reason_code"], "sector_flow_unavailable")
+
+    def test_reason_phrase_per_alignment(self):
+        resonant = fund_attitude.classify_sector_flow_alignment(
+            self._attitude(fund_attitude.ATTITUDE_FUNDED), "银行", 5.2e8)
+        self.assertIn("板块资金同向呼应", fund_attitude.sector_flow_alignment_reason_phrase(resonant))
+        counter = fund_attitude.classify_sector_flow_alignment(
+            self._attitude(fund_attitude.ATTITUDE_FUNDED), "银行", -5.2e8)
+        self.assertIn("个股与板块资金相逆", fund_attitude.sector_flow_alignment_reason_phrase(counter))
+        unknown = fund_attitude.classify_sector_flow_alignment({}, None, None)
+        self.assertIn("证据不足", fund_attitude.sector_flow_alignment_reason_phrase(unknown))
+
+
+class BuildSectorNetMapTests(unittest.TestCase):
+    def test_tolerant_build_skips_malformed_rows(self):
+        rows = [
+            {"board_name": "银行", "main_net_cny": 5.2e8},
+            {"board_name": "", "main_net_cny": 1e8},          # 缺名
+            {"board_name": "酿酒行业", "main_net_cny": None},   # 缺净额
+            {"board_name": "煤炭行业", "main_net_cny": "abc"},  # 非数值
+            "not-a-dict",                                       # 非对象
+        ]
+        net_map = fund_attitude.build_sector_net_map(rows)
+        self.assertEqual(net_map, {"银行": 5.2e8})
+
+    def test_non_list_input_returns_empty(self):
+        for bad in (None, "rows", {"board_name": "银行"}, 123):
+            self.assertEqual(fund_attitude.build_sector_net_map(bad), {})

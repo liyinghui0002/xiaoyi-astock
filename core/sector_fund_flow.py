@@ -243,6 +243,148 @@ def eastmoney_sector_fund_flow_history(
     return sorted(out, key=lambda row: row["data_date"])
 
 
+STOCK_GET_URL = "https://push2.eastmoney.com/api/qt/stock/get"
+
+
+def eastmoney_stock_industry_board(code: str) -> dict[str, Any]:
+    """Return one stock's Eastmoney industry board name (provider taxonomy).
+
+    Uses the push2 per-stock ``stock/get`` endpoint (field f100). The board
+    name follows Eastmoney's own industry taxonomy and is meant to be matched
+    against ``board_name`` values from ``eastmoney_sector_fund_flow_snapshot``
+    (same vendor taxonomy). The provider exposes no publication timestamp:
+    ``source_available_at`` stays ``None`` and the row is not PIT eligible.
+    A missing/empty board name is a source failure (fail closed), never a
+    guessed board.
+    """
+    from .sources import to_eastmoney_secid, to_sina_symbol
+
+    canonical = to_sina_symbol(code)
+    secid = to_eastmoney_secid(canonical)
+    params = {"secid": secid, "fields": "f12,f14,f100", "ut": BOARD_UT}
+    payload = fetch_json(
+        STOCK_GET_URL + "?" + urlencode(params),
+        headers=BOARD_HEADERS, timeout=6, retries=1,
+    )
+    if not isinstance(payload, dict) or payload.get("rc") not in (0, None):
+        raise FetchError("eastmoney_stock_industry_response_error")
+    data = payload.get("data")
+    if not isinstance(data, dict):
+        raise FetchError("eastmoney_stock_industry_missing_data")
+    board = str(data.get("f100") or "").strip()
+    if not board or board == "-":
+        raise FetchError("eastmoney_stock_industry_missing_board_name")
+    return {
+        "symbol": canonical,
+        "stock_name": str(data.get("f14") or "").strip() or None,
+        "industry_board": board,
+        "vendor": "eastmoney",
+        "source": "eastmoney_stock_industry_board",
+        "source_timestamp": "missing",
+        "source_available_at": None,
+        "source_time_quality": "unknown",
+        "pit_eligible": False,
+    }
+
+
+def eastmoney_sector_fund_flow_snapshot(
+    kind: str,
+    *,
+    page_size: int = 100,
+    max_pages: int = 3,
+) -> list[dict[str, Any]]:
+    """Same-day board main-net-flow snapshot from the dynamic f62 ranking.
+
+    ``kind`` is 'industry' or 'concept'. Each row carries the board's
+    same-day main net flow (f62, CNY) and main net ratio (f184, percent).
+    Same limitations as ``eastmoney_sector_fund_flow_boards`` apply: the
+    provider ranks boards by live f62 while pages are fetched, so the list is
+    an unverified dynamic-rank snapshot (coverage_status retained); there is
+    no trustworthy publication timestamp (source_available_at is None) and
+    rows are not PIT eligible. A board row without a numeric f62 value fails
+    closed instead of being filled with zero.
+    """
+    board_kind = _validate_kind(kind)
+    if (isinstance(page_size, bool) or not isinstance(page_size, int)
+            or isinstance(max_pages, bool) or not isinstance(max_pages, int)
+            or not 1 <= page_size <= 100 or not 1 <= max_pages <= 50):
+        raise ValueError("invalid_sector_snapshot_pagination")
+    out: dict[str, dict[str, Any]] = {}
+    total: int | None = None
+    for page in range(1, max_pages + 1):
+        params = {
+            "pn": str(page), "pz": str(page_size), "po": "1", "np": "1",
+            "fltt": "2", "invt": "2", "fid": "f62",
+            "fs": BOARD_FS[board_kind], "fields": "f12,f14,f62,f184",
+            "ut": BOARD_UT,
+        }
+        payload = fetch_json(
+            BOARD_LIST_URL + "?" + urlencode(params),
+            headers=BOARD_HEADERS, timeout=8, retries=1,
+        )
+        if not isinstance(payload, dict) or payload.get("rc") not in (0, None):
+            raise FetchError("eastmoney_sector_snapshot_response_error")
+        data = payload.get("data")
+        if not isinstance(data, dict) or not isinstance(data.get("diff"), list):
+            raise FetchError("eastmoney_sector_snapshot_missing_diff")
+        raw_total = data.get("total")
+        if raw_total is None or raw_total == "" or isinstance(raw_total, bool):
+            raise FetchError("eastmoney_sector_snapshot_invalid_total")
+        if isinstance(raw_total, int):
+            page_total = raw_total
+        elif isinstance(raw_total, str) and raw_total.strip().isdigit():
+            page_total = int(raw_total.strip())
+        else:
+            raise FetchError("eastmoney_sector_snapshot_invalid_total")
+        if page_total < 0:
+            raise FetchError("eastmoney_sector_snapshot_invalid_total")
+        if total is not None and page_total != total:
+            raise FetchError("eastmoney_sector_snapshot_total_changed_during_pagination")
+        total = page_total
+        rows = data["diff"]
+        if page_total == 0 and rows:
+            raise FetchError("eastmoney_sector_snapshot_zero_total_with_rows")
+        for row in rows:
+            if not isinstance(row, dict):
+                raise FetchError("eastmoney_sector_snapshot_row_not_object")
+            code = str(row.get("f12") or "").strip().upper()
+            name = str(row.get("f14") or "").strip()
+            if not code.startswith("BK") or not code[2:].isdigit() or not name:
+                continue
+            existing = out.get(code)
+            if existing is not None and existing["board_name"] != name:
+                raise FetchError("eastmoney_sector_snapshot_board_code_name_conflict")
+            main_net = _optional_float(row.get("f62"), "f62")
+            if main_net is None:
+                raise FetchError("eastmoney_sector_snapshot_missing_main_net")
+            ratio = _optional_float(row.get("f184"), "f184")
+            out[code] = {
+                "board_code": code,
+                "board_name": name,
+                "kind": board_kind,
+                "main_net_cny": round(main_net, 2),
+                "main_net_ratio_pct": ratio,
+                "vendor": "eastmoney",
+                "source": "eastmoney_sector_fund_flow_snapshot",
+                "source_timestamp": "missing",
+                "source_available_at": None,
+                "source_time_quality": "unknown",
+                "date_basis": "collection_date_unverified",
+                "pagination_order": "dynamic_f62_main_net_flow",
+                "coverage_status": "unverified_dynamic_rank_pagination",
+                "flow_definition": "eastmoney_sector_order_size_classification_estimate",
+                "pit_eligible": False,
+            }
+        if len(out) >= total or not rows:
+            break
+    else:
+        if total is not None and len(out) < total:
+            raise FetchError("eastmoney_sector_snapshot_pagination_incomplete")
+    if total and len(out) < total:
+        raise FetchError("eastmoney_sector_snapshot_coverage_incomplete")
+    return list(out.values())
+
+
 THS_FLOW_PERIODS = {"即时": 0, "3日排行": 3, "5日排行": 5, "10日排行": 10, "20日排行": 20}
 
 

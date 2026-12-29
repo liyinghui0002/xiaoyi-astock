@@ -40,6 +40,8 @@ SAFE_COVERAGE_FIELDS = {
     "fund_attitude_divergent", "fund_attitude_balanced",
     "fund_attitude_insufficient",
     "fund_attitude_annotated",
+    # U19 板块资金呼应（FUND_ATTITUDE_003，2026-12-29）
+    "sector_flow_available", "sector_alignment_annotated",
 }
 
 

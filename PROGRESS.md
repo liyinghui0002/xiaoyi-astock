@@ -1,3 +1,12 @@
+## 2026-12-29｜第五十四段 16:25–16:55：板块资金呼应只读标注（FUND_ATTITUDE_003，蓝图§42，§40待办②第一段落地）（as_of 2026-12-29T08:55:00Z；source_main_sha: 5625168）
+
+- **背景**：资金态度单元第三段。§40/§41（PR #302/#303）已让 U19 复核带个股五态资金态度加减分、六个策略单元 evidence 只读标注；本段落地蓝图 2.1/§40待办②“个股资金与板块资金相互呼应”：每条 U19 复核条目追加“个股资金态度 × 当日行业板块主力净额”四态呼应标注（resonant 同向 / counter 相逆 / mixed 中性 / unknown 缺证据）。
+- **数据边界**：沿用 PR #155 板块适配器既有限制——东财行业板块 f62 主力净额为供应商分类估算（provider_estimate），source_available_at=None、PIT 不合格、动态 f62 排名分页覆盖未证明；因此本段**只标注不加减分**（是否进入复核分待 Owner 审阅运行效果后决策），回放（replay）模式下不发起任何实时板块网络调用，全部降级 unknown。
+- **实施**：① `core/sector_fund_flow.py` 新增两个 fail-closed 适配器：`eastmoney_sector_fund_flow_snapshot(kind)`（当日板块主力净额+净占比快照，f62 缺失/非数值/分页总分漂移一律拒绝，不补零）、`eastmoney_stock_industry_board(code)`（push2 f100 个股所属东财行业板块）；**不改既有 boards/history/ths_* 函数**（现有测试 mock 不含 f62，新函数零回归，见自我学习档案困难一）。② `core/fund_attitude.py` 新增 `classify_sector_flow_alignment`（四态+reason_code，恒带 evidence_tier/limitation）、`sector_flow_alignment_reason_phrase`、`build_sector_net_map`（容错映射）。③ U19 接入：非 replay 时一次快照 + 逐目标行业查询（全 try/except 降级），`evidence["fund_attitude"]["sector_flow_alignment"]` 就地标注，reason 追加短语；**score/加减分公式不变**；source_ids 追加 `eastmoney_sector_flow`（replay 不追加）。④ coverage 新增 `sector_flow_available`/`sector_alignment_annotated`，governance_summary + snapshot 双白名单同段登记（U29 阶段5同型坑第三次预防）。
+- **测试**：`tests/test_sector_fund_flow.py` +9（快照归一化/f62 fail-closed×2/总分漂移/分页参数前置/概念板块 fs/个股行业返回/缺失失败×2）；`tests/test_fund_attitude.py` +13（四态判定/reason 短语/build_net_map 容错×2/U19 集成×4：resonant 标注且 score 与 001 基线一致97.0、counter 不动分、快照源失败整体降级且复核照常、replay 零实时调用）；全量 **896 tests OK**（874+22）；本地 preflight status=pass。
+- **边界**：未改任何单元评分/阈值/推荐逻辑、U13 生产、调度、Secret、通知、交易、U08 私有数据；板块资金不进入生产评分；U19 既有 tencent_minute 回放时序问题本段不动（已留档，见自我学习档案第5节）。
+- **待办**（均待 Owner 审阅本段真实运行效果）：①呼应是否进入 U19 复核加减分；②概念板块快照接入；③板块资金事实化（U13 生产 sector_fund_flow_industry_daily 公共事实，当前快照仅实时标注不落事实）；④U18/U20/U21 盘中单元是否同样标注；⑤U19 targets 回灌 U13 watch_symbols。详见蓝图 §42.5。
+
 ## 2026-12-29｜第五十三段 16:00–16:25：策略单元资金态度只读标注（FUND_ATTITUDE_002，蓝图§41，§40待办①落地）+ U01 U29标注数补记（as_of 2026-12-29T08:25:00Z；source_main_sha: 0311d0b）
 
 - **背景**：上一段（PR #302，main `0311d0b`）让 U19 复核层带资金态度加减分；本段把资金态度可见性下沉到策略单元本体——各单元推荐条目直接携带"市场资金认可态度"证据标注。
