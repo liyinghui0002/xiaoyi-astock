@@ -194,3 +194,7 @@ source_timestamp、source_available_at和collected_at含义不同，不得互相
 - 三节点（new_blhy 19、new_mtc 6、gn_sqrl 7）均为coverage complete / count_reconciled_non_atomic；不输出成员详情、不持久化。
 - 所有快照 data_date=null、snapshot_atomic=false、pit_eligible=false、source_time_quality=unknown。仅证明当前时点两个目录类型下三个节点可取数，不证明所有节点、跨页板块、长期稳定性或历史PIT。
 - 临时workflow已在运行后删除，未接入生产调度。
+
+## 12. 跨页成员分页真实验证
+
+另选概念节点 gn_hssl（目录报告21只），通过真实新浪成员分页接口验证 page_size=20 / max_pages=2：实际返回21只、2页，reported_total=21、fetched_count=21、coverage complete、count-reconciled。Actions Run 52527427660 / Job 162511944028 SUCCESS。该结果证明当前接口的两页分页路径至少对一个21只板块可用；data_date仍null、快照非原子、PIT不合格。临时workflow已执行后删除。
