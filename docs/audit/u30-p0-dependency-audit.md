@@ -100,3 +100,15 @@
 - PR #324已独立合并到main，当前基线为9226eee；它的资金态度供应商矩阵仍是独立能力，不与U30共享实现。
 - PR #322与PR #325因主线先后推进而关闭为superseded，均未合并；两个原分支保留为审计痕迹，不删除。
 - 当前U30候选只保留PR #326（Draft/Open/Unmerged），基于合并#324后的main；其最终精确HEAD与CI证据以PR #326 Validation节为准。
+
+## 十、真实Sina成员接口探测回执（2026-12-29）
+
+- 通过PR分支专用、只读、单次push触发的临时GitHub Actions runner执行，随后已从PR分支删除临时workflow文件；运行记录仍保留。没有修改main工作流、cron、生产注册或runtime-data。
+- 成功运行：Actions Run 52525614553，Job 162505847548，SUCCESS；执行HEAD a9be4e0bb69538125e458e791a3428acb5d3bc38。
+- 真实请求结果：固定node new_blhy；供应商报告总数19；成功抓取19；1页；coverage_status=complete；consistency_status=count_reconciled_non_atomic（适配器前后数量核对一致）；status=complete。
+- 源数据日期仍为null；采集时间 2026-12-29T20:58:41.164060+08:00；采集日期 2026-12-29。snapshot_atomic=false、pit_eligible=false、source_time_quality=unknown。这是当前成员快照，不是历史有效成员关系，不具备PIT回放资格。
+- 请求边界：page_size=20、max_pages=2、最多4次逻辑请求/12次底层传输尝试；本次只需1页。只输出脱敏摘要，不输出成员代码/名称，不写文件、不写runtime-data。
+- 恢复记录：首次workflow版本因YAML条件标量未正确整体引用，GitHub未生成可用job；修正引用后，首次实际job因Python从ci目录启动未设置PYTHONPATH，在导入core前退出，未发出新浪请求。补充 PYTHONPATH=. 后第三次运行成功。前两次失败均未执行成员接口请求。
+- 运行后已删除临时workflow文件 .github/workflows/u30-sina-membership-probe-once.yml；PR中不保留一次性执行入口，Actions历史保留为审计证据。
+- 真实成员接口当前探测已通过，但只验证一个板块、一个时点、当前成员覆盖；尚未验证接口长期稳定性、其他行业/概念板块覆盖、历史成员PIT、服务条款/长期生产可用性，也未建立持久化快照。
+- 下一阶段只可先做来源稳定性与多板块覆盖评估、快照模型设计；在明确数据许可、历史时间语义和独立测试后，再考虑P2历史成员快照。U30仍未注册、未调度、未生产运行。
