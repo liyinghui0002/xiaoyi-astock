@@ -9,6 +9,7 @@ ACTIVE_SCHEDULE_MAP: dict[str, str] = {
     "5 2,3,5,6 * * 1-5": "intraday",
     "15 2 * * 1-5": "daily",
     "25 2 * * 1-5": "prelayout",
+    "45 7 * * 1-5": "watchdog",  # 15:45 独立 watchdog：复核并补跑 15:10 未完成的 afterhours（#111 等价）
     "10 7 * * 1-5": "afterhours",
     "40 7 * * 5": "weekly",
     "50 7 1 * *": "monthly",
