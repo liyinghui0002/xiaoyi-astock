@@ -102,6 +102,8 @@ def sina_sector_board_members(
         "fetched_count": len(members),
         "pages_fetched": pages_fetched,
         "coverage_status": "complete",
+        "consistency_status": "count_reconciled_non_atomic",
+        "snapshot_atomic": False,
         "membership_basis": "current_provider_snapshot",
         "source": "sina_sector_board_members",
         "vendor": "sina",
@@ -111,7 +113,7 @@ def sina_sector_board_members(
         "source_time_quality": "unknown",
         "pit_eligible": False,
         "limitation": (
-            "Current membership snapshot only; historical effective intervals "
-            "and trustworthy publication time are unavailable."
+            "Current membership snapshot only; pages are not an atomic snapshot, "
+            "historical effective intervals and trustworthy publication time are unavailable."
         ),
     }
