@@ -129,3 +129,10 @@
 - 三个快照共同限制：data_date=null、snapshot_atomic=false、pit_eligible=false、source_time_quality=unknown；均是2026-12-29当前成员观测，不能当作历史有效成员区间或PIT回放数据。
 - 行业目录49个、概念目录172个均可读，且至少一个行业节点和一个概念节点的成员分页接口已真实成功。未验证所有节点、超大板块分页（>20）、跨页一致性、长期频控稳定性和历史PIT。
 - 两个临时workflow .github/workflows/u30-sina-secondary-board-probe-once.yml 与 .github/workflows/u30-sina-concept-probe-once.yml 均在执行后删除；无生产workflow/cron变更。
+
+## 十三、最新主线迁移：多AI B类字段已独立合并（2026-12-29）
+
+- PR #328（MULTI_AI_B_FIELDS_SCHEMA_001）已独立合并，main推进至 a711be3093895b37a6b1fef4377fea86ff1f4fa1。改动覆盖 core/multi_ai_pool.py、ci/multi_ai_pool_export.py、ci/snapshot.py、共享池映射表/蓝图/进度/测试路径；不与U30八个实现/测试/蓝图/审计文件重叠。
+- PR #328的B类溯源字段schema属于多AI共享池独立能力，不将其代码、模型身份结论或推荐结果混入U30。U30只依赖公共板块/成员事实，不读取多AI共享池。
+- r4分支基于72c608c，因PR #328合并已落后main 3个提交；r4上的1134测试和此前探测记录仍保留为历史证据，但不替代最新main验收。新建r5分支从a711be起步，只移植U30八个文件，保留与多AI共享池的路径和职责隔离。
+- 真实接口证据扩展为三个节点：new_blhy行业19/19（Run 52525614553）、new_mtc行业6/6（Run 52526552192）、gn_sqrl概念7/7（Run 52526669080）；三个节点均1页、数量核对一致、complete。均data_date=null、非原子、非PIT。
