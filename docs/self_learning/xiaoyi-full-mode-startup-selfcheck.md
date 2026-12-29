@@ -308,3 +308,11 @@
 - 对照 `.github/workflows/scheduled-run.yml` 与 `ci/schedule_registry.py`：14:35独立close cron；GitHub watchdog的08:47、14:47、15:27 tick与独立Work cron的08:50、14:50、15:20 dispatch是不同触发源，分别可在早报、尾盘观察、收盘复盘窗口内补跑对应组；08:40 premarket、14:35 close、15:10 afterhours均将U27排在本组最后。
 - 对照 `core/clock.py`、`core/notifications.py`、`units/u27_display.py`：报告类型、文件、入队键、发送窗口一致；普通事件仍使用原交易时段门禁。
 - 对照通知回执：生成、入队、provider accepted、设备实际收到分别记录；无回执不推断成功。
+
+## FUND_ATTITUDE_EVIDENCE_CHECKPOINT_001｜断点续传证据检查点接手检查（2026-12-30）
+
+- 接手时先回读 PROGRESS 顶部最新段、§45.21、runtime-data 与开放 PR；确认 `ci/fund_attitude_promotion_evidence.py` 已是 59-A/59-C/59-D/59-E/59-I/59-J/段 71 的唯一入口，不另建平行观测器。
+- 按需运行 `python ci/fund_attitude_promotion_evidence.py --logs-dir <真实回执只读目录> --days 3 --post-merge-since <已核实边界> --checkpoint-date <已核实日期> --format json`；核对 `CHECKPOINT_STATES` bounded 六态、`CHECKPOINT_NOTES` / `CHECKPOINT_NEXT_HINTS` 全覆盖、`checkpoint_annotation` 单一语义源、`consistency_check` 第 7 参数可选且旧契约不变。
+- 缺 `--checkpoint-date` 或边界未核实时只能是 `checkpoint_unconfigured`，不臆造「今天」、不以 head_sha 断言代码版本；`awaiting_expected_group_receipt` 是可判定的等待状态，不是调度通道缺失，仍按 E-54 不 dispatch、不 rerun、不 cancel。
+- `checkpoint_ready` 不等于升格批准；59-B 仍以 `decision_ready=True` 且 caveats 为空为证据前提。检查点判定 / 精确 HEAD CI / 真实自然 schedule 回执 / 生产验收互不冒充。
+- 状态分层：只读检查点 / 规则已接线 / 精确 HEAD 测试通过 / 已合并 / 生产运行验证逐级标记，不跨级宣称。
