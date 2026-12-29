@@ -1,3 +1,15 @@
+## 2026-12-29｜多AI候选去重与现行主线校准（PR #29归档；PR #54/#57保留待选择性移植）
+
+- **本次核对基线**：xiaoyi-astock/main `3cbc7588911b6718181c21afdf8c54bb408413a5`；本条写入PR #293候选分支，不代表main已同步。
+- **唯一正式轻量共享池**：继续复用 `core/multi_ai_pool.py`、`ci/multi_ai_compare_audit.py`、`ci/multi_ai_xiaoyi1_emit.py` 与云仓 `MULTI_AI_SHARED_POOL_CLOUD_001`。保持结构化白名单、无自由文本、U08排除、不投票、不覆盖单元结论；不建立第二个正式推荐/反馈池。
+- **PR #29**：已关闭为历史归档（未合并）；旧 `core/ai_feedback.py` / `config/ai_feedback_contract.json` / 独立workflow不进入当前main。原分支与提交历史保留，后续如需独有能力只可逐项比较后选择性移植，不整支恢复。
+- **PR #54**：仍Open/Draft，主要为共享采集与隔离研究协议文档；其中外部AI只读快照授权、research sandbox、U26自动归档并未全部实现。保留为设计参考，不视为可运行外部AI执行器。
+- **PR #57**：仍Open/Draft，U26逐AI×unit比较候选；当前仍堆叠在旧PR #39蓝图父线，父线严重落后main。历史23项专项测试只绑定旧测试SHA，不代表当前HEAD或main。保留其可能有价值的比较/安全实现，后续从当前main选择性移植并重新验证。
+- **PR #293**：本分支新增的是现有多AI参与体系的账号/模型/会话/输入独立性与来源追溯设计，不创建第二个共享池；仍为DESIGN_DRAFT，未实现真实身份认证、盲测隔离、schema迁移、自动写回或外部模型调用。其826 tests回执检出的是合成merge SHA，不是精确PR HEAD。
+- **本次边界**：只关闭PR #29并更新本候选进度说明；未改main、业务策略、评分/阈值、生产调度、Secret、通知、交易或U08。分支删除未执行，历史证据保留。
+
+---
+
 ## 2026-12-29｜MAI-ACCOUNT-004 多 AI 意见发布、来源追溯与后续表现（设计补强，未实现）
 
 - **规则ID**：`MULTI_AI_OPINION_PROVENANCE_001`；权威设计见 `docs/blueprint.md` 第39.11节及 `docs/multi_ai_shared_pool_cloud.md` 第九节。
