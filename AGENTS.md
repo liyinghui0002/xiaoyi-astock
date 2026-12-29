@@ -296,3 +296,12 @@
 - 生产runtime-data为公开可读，只允许上述schema白名单结构化文件进入snapshot；test文件、raw text和U08数据永不进入快照。
 - 该能力不构成外部AI自动接入、认证、shared_pool只读授权、沙箱执行、自动编排或真实市场表现评估；这些仍分别验收。
 
+
+
+## ONE_TIME_BRANCH_QUARANTINE_001｜一次性删除工作流收尾
+
+- `.github/workflows/branch-quarantine-apply-pr39-pr57.yml`仅用于Owner明确授权的PR #39/#57两条精确allowlist分支隔离，执行成功后已在后续PR中移除。
+- `.github/workflows/branch-quarantine-retention.yml`仍是只读资格审计，不具备写权限。
+- 不得将本次一次性apply入口视为长期通用删除工具；未来任何分支ref删除都必须重新取得Owner明确授权、建立精确manifest条目、先运行只读审计，再单独审查临时写入口和目标范围。
+- PR #39/#57已归档并删除原ref；归档保留50天，不得提前清理。
+
