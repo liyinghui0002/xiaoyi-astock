@@ -25,7 +25,7 @@ v2 仓库只有代码与文档，**没有任何部署调度层**（无 `.github/
 | 周五 15:40 | weekly | u12 风险档案、u24 周评估 |
 | 每月 1 日 15:50 | monthly | u25 月度复盘 |
 
-- **14:35独立cron**：UTC `35 6 * * 1-5` 单独映射 `close`；盘中 `09:35/10:35/11:35/13:35` 使用 `35 1,2,3,5 * * 1-5` 映射 `intraday`。旧合并表达式仅保留兼容别名，不再作为活动cron。若GitHub漏投08:40/14:35/15:10，watchdog约08:47/14:47/15:27在各自报告窗口内补跑（14:35案例本次实际14:50启动）；close组包含U27尾盘观察，afterhours补跑可生成closing_report。
+- **14:35独立cron**：UTC `35 6 * * 1-5` 单独映射 `close`；盘中 `09:35/10:35/11:35/13:35` 使用 `35 1,2,3,5 * * 1-5` 映射 `intraday`。旧合并表达式仅保留兼容别名，不再作为活动cron。若GitHub漏投08:40/14:35/15:10，GitHub watchdog的08:47/14:47/15:27 tick，以及独立Work cron的08:50/14:50/15:20 dispatch，是两条不同的窗口内补跑路径。14:35案例本次实际由14:50 workflow_dispatch补跑；不能把该回执标成GitHub schedule。close组包含U27尾盘观察，afterhours补跑可生成closing_report。
 - 交易日/时段事实统一由 `core.clock.market_context()` 提供，底层读取 `core/calendar.py` 的年度日历与临时覆盖；未知日历不伪造开市。周末U15的global_collect只采集外部市场快照，不依赖A股开市。
 - **watchdog 兜底（E-24/E-54）**：工作日 cron `7,27,47 * * * 1-5`（每小时 07/27/47 分，北京时间）触发 watchdog 分组，`ci/run_group.catchup_plan` 按"当日已跑回执"补跑该跑未跑的组（盘中组 75 分钟节流；竞价组出窗不补）。当日回执随 runtime-data 中转（ci/snapshot.py）。手动补跑：Run workflow 选 group=watchdog。
 - GitHub 定时在高峰期可能延迟 5–30 分钟甚至丢弃个别触发：竞价组若延迟出窗，u17 会按设计 skipped，属预期行为。
@@ -147,5 +147,5 @@ U27仍遵循双重opt-in、worker CLI `--confirm-external-delivery`、渠道凭�
 - 三种报告均要求交易日状态明确为开市；日历unknown按静默处理。
 - 只有显式类型的报告事件可以使用对应窗口；普通盘中事件仍只使用 `is_market_notification_window()`。
 - U27先生成报告文件，再按类型写入同日outbox；报告不在窗口内时不入队，已入队报告过窗后标记 `expired_window`，绝不跨日补发。
-- 08:47/14:47/15:27 watchdog分别是08:40/14:35/15:10任务的窗口内补跑机会；15:45 watchdog只负责更晚的afterhours完整性，超出15:30后不再发送过窗收盘报告。\n- 14:35 close与15:10 afterhours是不同任务：前者尾盘观察，后者收盘复盘；一个任务成功不代表另一任务已运行或已送达。
+- GitHub watchdog 08:47/14:47/15:27与Work cron 08:50/14:50/15:20分别提供窗口内补跑机会；15:45 watchdog只负责更晚的afterhours完整性，超出15:30后不再发送过窗收盘报告。\n- 14:35 close与15:10 afterhours是不同任务：前者尾盘观察，后者收盘复盘；一个任务成功不代表另一任务已运行或已送达。
 - provider返回 `accepted` 只证明服务商接受请求，不证明微信设备/邮箱实际收到；渠道仍按PushPlus→QQ邮箱→微信公众号顺序fallback，首个accepted后停止。
