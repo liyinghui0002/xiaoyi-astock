@@ -85,6 +85,8 @@ GROUP_INPUT_FACTS: dict[str, tuple[str, ...]] = {
 }
 RECEIPT_RULES: dict[str, str] = {
     "default": "latest attempt; success/partial/skipped are terminal observations; failed/missing/not_implemented remain incomplete",
+    "premarket": "same-day U15/U16 facts plus U27 morning_report output; U27 must be terminal",
+    "close": "same-day U14/U13/U21 facts plus U27 close_watch_report output; U27 must be terminal",
     "prelayout": "U28 same-day broad snapshot with rows_written > 0",
     "afterhours": "same-day usable U14 market_all plus receipt-bound U22/U23/U26/U27 outputs; U13 fund_flow_daily is optional enrichment and does not determine completion",
     "watchdog": "reconcile latest attempt per group and unique per-unit receipts; stale earlier success cannot mask later failure",
