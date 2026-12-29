@@ -2,14 +2,18 @@ import json
 import os
 import tempfile
 import unittest
+from datetime import datetime
+from zoneinfo import ZoneInfo
 from pathlib import Path
 from ci.process_notifications import main as notification_worker_main
 from unittest.mock import patch
 
 from ci.schedule_registry import GROUPS
+from ci.run_group import _notification_report_type_for_groups, watchdog_unit_order
+from core.clock import report_notification_window_state
 from core.notifications import (
     CHANNELS, build_fresh_events, _worker_lock,
-    enqueue_fresh_events as _enqueue_fresh_events,
+    enqueue_fresh_events as _enqueue_fresh_events,\n    enqueue_report_event as _enqueue_report_event,
     process_outbox as _process_outbox,
     send_pushplus as _send_pushplus,
     send_qq_email as _send_qq_email,
@@ -484,6 +488,105 @@ with _worker_lock(Path(sys.argv[1])) as acquired:
             with _worker_lock(outbox) as reacquired:
                 self.assertTrue(reacquired)
 
+
+
+    def test_report_windows_are_type_specific_and_trade_day_bound(self):
+        sh = ZoneInfo("Asia/Shanghai")
+        with patch("core.clock.market_context", return_value={"trade_day_status": True}):
+            self.assertEqual(report_notification_window_state(
+                "morning_report", datetime(2026, 12, 29, 8, 40, tzinfo=sh)), "open")
+            self.assertEqual(report_notification_window_state(
+                "morning_report", datetime(2026, 12, 29, 8, 56, tzinfo=sh)), "expired")
+            self.assertEqual(report_notification_window_state(
+                "close_watch_report", datetime(2026, 12, 29, 14, 50, tzinfo=sh)), "open")
+            self.assertEqual(report_notification_window_state(
+                "close_watch_report", datetime(2026, 12, 29, 15, 1, tzinfo=sh)), "expired")
+            self.assertEqual(report_notification_window_state(
+                "closing_report", datetime(2026, 12, 29, 15, 10, tzinfo=sh)), "open")
+            self.assertEqual(report_notification_window_state(
+                "closing_report", datetime(2026, 12, 29, 15, 31, tzinfo=sh)), "expired")
+        with patch("core.clock.market_context", return_value={"trade_day_status": None}):
+            self.assertEqual(report_notification_window_state(
+                "closing_report", datetime(2026, 12, 29, 15, 10, tzinfo=sh)), "unknown")
+
+    def test_premarket_close_and_afterhours_groups_run_u27_last_with_typed_report(self):
+        self.assertEqual(GROUPS["premarket"][-1], "u27_display")
+        self.assertEqual(GROUPS["close"][-1], "u27_display")
+        self.assertEqual(GROUPS["afterhours"][-1], "u27_display")
+        self.assertEqual(_notification_report_type_for_groups(["premarket"]), "morning_report")
+        self.assertEqual(_notification_report_type_for_groups(["close"]), "close_watch_report")
+        self.assertEqual(_notification_report_type_for_groups(["close", "afterhours"]), "closing_report")
+        self.assertEqual(watchdog_unit_order(["close"])[-1], "u27_display")
+
+    def test_report_enqueue_is_durable_typed_and_idempotent(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            report = Path(tmp) / "reports" / "morning_brief_2026-12-23.md"
+            report.parent.mkdir(parents=True)
+            report.write_text("# 盘前早报\n公开内容", encoding="utf-8")
+            kwargs = {"env": TEST_ENV, "mode": "normal",
+                      "window_state_check": lambda report_type: "open"}
+            first = _enqueue_report_event("morning_report", "2026-12-23", report, tmp, **kwargs)
+            second = _enqueue_report_event("morning_report", "2026-12-23", report, tmp, **kwargs)
+            self.assertEqual(first["status"], "queued")
+            self.assertEqual(second["status"], "already_queued")
+            path = Path(tmp) / "reports/notifications/outbox" / f"{first['message_id']}.json"
+            item = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual(item["message_type"], "morning_report")
+            self.assertEqual(item["title"], "A股盘前早报｜2026-12-23")
+            self.assertIn("公开内容", item["content"])
+            self.assertEqual(item["attempts"], [])
+
+    def test_report_enqueue_fails_closed_without_opt_in_or_inside_window(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            report = Path(tmp) / "morning.md"
+            report.write_text("report", encoding="utf-8")
+            disabled = _enqueue_report_event(
+                "morning_report", "2026-12-23", report, tmp, env={},
+                window_state_check=lambda report_type: "open")
+            outside = _enqueue_report_event(
+                "morning_report", "2026-12-23", report, tmp, env=TEST_ENV,
+                window_state_check=lambda report_type: "expired")
+            self.assertEqual(disabled["status"], "disabled")
+            self.assertEqual(outside["status"], "not_queued")
+            self.assertFalse((Path(tmp) / "reports/notifications/outbox").exists())
+
+    def test_report_worker_uses_typed_window_without_widening_market_events(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            report = Path(tmp) / "reports" / "closing_brief_2026-12-23.md"
+            report.parent.mkdir(parents=True)
+            report.write_text("# 收盘复盘", encoding="utf-8")
+            queued = _enqueue_report_event(
+                "closing_report", "2026-12-23", report, tmp, env=TEST_ENV,
+                window_state_check=lambda report_type: "open")
+            env = dict(TEST_ENV, PUSHPLUS_TOKEN="mock-token")
+            with patch("core.notifications.report_notification_window_state", return_value="open"), \
+                 patch("core.notifications.is_market_report_notification_window", return_value=True), \
+                 patch("core.notifications.is_market_notification_window", return_value=False):
+                result = _process_outbox(
+                    tmp, env=env,
+                    opener=lambda *a, **k: FakeResponse({"code": 200, "data": {"shortCode": "typed-report"}}))
+            self.assertEqual(queued["status"], "queued")
+            self.assertEqual(result["accepted"], 1)
+            self.assertEqual(result["deferred"], 0)
+
+    def test_report_worker_expires_after_window_without_provider_call(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            report = Path(tmp) / "reports" / "closing_brief_2026-12-23.md"
+            report.parent.mkdir(parents=True)
+            report.write_text("# 收盘复盘", encoding="utf-8")
+            queued = _enqueue_report_event(
+                "closing_report", "2026-12-23", report, tmp, env=TEST_ENV,
+                window_state_check=lambda report_type: "open")
+            calls = []
+            with patch("core.notifications.report_notification_window_state", return_value="expired"):
+                result = _process_outbox(
+                    tmp, env=TEST_ENV,
+                    opener=lambda *a, **k: calls.append("provider"))
+            path = Path(tmp) / "reports/notifications/outbox" / f"{queued['message_id']}.json"
+            item = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual(result["expired_window"], 1)
+            self.assertEqual(item["final_status"], "expired_window")
+            self.assertEqual(calls, [])
 
 
 class NotificationWorkerCliGuardTests(unittest.TestCase):
