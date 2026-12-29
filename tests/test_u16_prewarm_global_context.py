@@ -115,5 +115,34 @@ class U16GlobalContextTests(unittest.TestCase):
         self.assertEqual(result["publish"]["global_news"], news)
         self.assertNotIn("fact_ref", result["publish"])
 
+    def test_legacy_announcement_symbol_without_categories_does_not_fail(self):
+        unit = U16Prewarm.__new__(U16Prewarm)
+        unit.mode = "test"
+        market_row = {
+            "symbol": "sh600000", "name": "浦发银行", "prev_close": 10.0,
+            "high": 10.5, "low": 9.8, "amount": 1000000,
+            "ticktime": "2026-12-29 09:00:00",
+        }
+
+        def read_output(uid, mode="normal"):
+            if uid == "u10_announcement":
+                return {"payload": {"symbols": [{"symbol": "sh600000"}]}}
+            if uid == "u01_leader":
+                return {"payload": {"candidate": [{"symbol": "sh600000", "score": 75}]}}
+            if uid == "u15_global_review":
+                return {"data_date": "2026-12-29", "published_at": "2026-12-29T08:30:00+08:00",
+                        "payload": {"global_news": [], "offhours_context": []}}
+            return {"payload": {}}
+
+        with patch("units.u16_prewarm.today_str", return_value="2026-12-29"):
+            with patch("units.u16_prewarm.facts.read_fact",
+                       return_value={"payload": [market_row], "data_date": "2026-12-29"}):
+                with patch("units.u16_prewarm.pool.read_output", side_effect=read_output):
+                    result = unit.analyze({"params": {"strategy_units": ["u01_leader"]}})
+
+        self.assertEqual(result["status"], "success")
+        self.assertEqual(result["coverage"]["watchlist"], 1)
+        self.assertEqual(result["boxes"]["watch"][0]["evidence"]["announcement_categories"], [])
+
 if __name__ == "__main__":
     unittest.main()

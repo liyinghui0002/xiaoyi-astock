@@ -440,10 +440,6 @@ def process_outbox(root: str | Path, env: dict[str, str] | None = None,
     if opt_in:
         counts["disabled"] = 1
         return counts
-    blocked = _delivery_guard(env, window_check)
-    if blocked:
-        counts["deferred"] = 1
-        return counts
     if not directory.exists():
         return counts
     with _worker_lock(directory) as lock_acquired:
@@ -473,6 +469,12 @@ def process_outbox(root: str | Path, env: dict[str, str] | None = None,
                 _atomic_json(path, message)
                 counts["stale"] += 1
                 counts["processed"] += 1
+                continue
+            # Count only real same-day queued messages as deferred. Expire stale
+            # messages above even outside market hours; never send them.
+            blocked = _delivery_guard(env, window_check)
+            if blocked:
+                counts["deferred"] += 1
                 continue
             if message.get("status") == "sending":
                 # A previous worker may have stopped after the request began but before its receipt was saved.
