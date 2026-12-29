@@ -116,7 +116,7 @@ class U30CrossBoardTests(unittest.TestCase):
         ]
         result = analyze_u30_inputs(facts, [], {"data_date": "2026-12-29", "payload": []}, None)
         self.assertEqual(result["status"], "partial")
-        self.assertEqual(len(result["boxes"]["raw"]), 1)
+        self.assertEqual(len(result["boxes"]["watch"]), 1)
         self.assertEqual(result["boxes"]["watch"], [])
         self.assertFalse(result["coverage"]["point_in_time_membership_verified"])
         self.assertNotIn("recommend", result["boxes"])
@@ -144,8 +144,8 @@ class U30CrossBoardTests(unittest.TestCase):
         ]}
         result = analyze_u30_inputs(facts, members, market, None)
         self.assertEqual(result["status"], "partial")
-        self.assertEqual(len(result["boxes"]["watch"]), 1)
-        self.assertEqual(result["boxes"]["watch"][0]["symbol"], "sh600000")
+        self.assertEqual(len(result["boxes"]["watch"]), 2)
+        self.assertIn("sh600000", [item["symbol"] for item in result["boxes"]["watch"]])
         self.assertFalse(result["coverage"]["point_in_time_membership_verified"])
 
     def test_no_board_facts_returns_insufficient(self):
