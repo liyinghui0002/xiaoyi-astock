@@ -579,7 +579,7 @@ class U30CrossBoardTests(unittest.TestCase):
         benchmark = self._reconstructed_kline_fact([100, 101, 102, 103])
         stock = self._reconstructed_kline_fact([100, 101, 103])
         result = build_current_member_kline_response_matrix(
-            [{"symbol": "sh600000", "boards": []}],
+            [{"symbol": "sh600000", "membership_snapshot_date": "2026-12-04", "boards": []}],
             {"sh600000": stock}, benchmark, as_of="2026-12-04", windows=(3,),
         )[0]
         self.assertEqual(result["windows"]["3"]["status"], "unknown")
@@ -590,7 +590,7 @@ class U30CrossBoardTests(unittest.TestCase):
         fact = self._reconstructed_kline_fact([100, 101, 102, 103])
         fact["payload"].append(dict(fact["payload"][-1]))
         result = build_current_member_kline_response_matrix(
-            [{"symbol": "sh600000", "boards": []}],
+            [{"symbol": "sh600000", "membership_snapshot_date": "2026-12-04", "boards": []}],
             {"sh600000": fact}, self._reconstructed_kline_fact([100, 101, 102, 103]),
             as_of="2026-12-04", windows=(3,),
         )[0]
@@ -600,7 +600,7 @@ class U30CrossBoardTests(unittest.TestCase):
         fact = self._reconstructed_kline_fact([100, 101, 102, 103])
         fact["payload"][0]["source_available_at"] = None
         result = build_current_member_kline_response_matrix(
-            [{"symbol": "sh600000", "boards": []}],
+            [{"symbol": "sh600000", "membership_snapshot_date": "2026-12-04", "boards": []}],
             {"sh600000": fact}, self._reconstructed_kline_fact([100, 101, 102, 103]),
             as_of="2026-12-04", windows=(3,),
         )[0]
@@ -610,7 +610,7 @@ class U30CrossBoardTests(unittest.TestCase):
         fact = self._reconstructed_kline_fact([100, 101, 102, 103, 999])
         benchmark = self._reconstructed_kline_fact([100, 101, 102, 103, 999])
         result = build_current_member_kline_response_matrix(
-            [{"symbol": "sh600000", "boards": []}],
+            [{"symbol": "sh600000", "membership_snapshot_date": "2026-12-04", "boards": []}],
             {"sh600000": fact}, benchmark, as_of="2026-12-04", windows=(3,),
         )[0]
         self.assertEqual(result["windows"]["3"]["status"], "complete_observed_window")
@@ -622,7 +622,7 @@ class U30CrossBoardTests(unittest.TestCase):
         fact = self._reconstructed_kline_fact([100, 101, 102, 103])
         fact["payload"][-1]["source_available_at"] = "2026-12-05T15:00:00+08:00"
         result = build_current_member_kline_response_matrix(
-            [{"symbol": "sh600000", "boards": []}],
+            [{"symbol": "sh600000", "membership_snapshot_date": "2026-12-04", "boards": []}],
             {"sh600000": fact}, self._reconstructed_kline_fact([100, 101, 102, 103]),
             as_of="2026-12-04", windows=(3,),
         )[0]
@@ -632,12 +632,49 @@ class U30CrossBoardTests(unittest.TestCase):
         fact = self._reconstructed_kline_fact([100, 101, 102, 103])
         fact["quality"]["knowledge_mode"] = "strict_archived"
         result = build_current_member_kline_response_matrix(
-            [{"symbol": "sh600000", "boards": []}],
+            [{"symbol": "sh600000", "membership_snapshot_date": "2026-12-04", "boards": []}],
             {"sh600000": fact}, self._reconstructed_kline_fact([100, 101, 102, 103]),
             as_of="2026-12-04", windows=(3,),
         )[0]
         self.assertEqual(result["windows"]["3"]["reason"],
                          "knowledge_mode_not_public_history_reconstruction")
+
+
+    def test_current_member_kline_matrix_rejects_noncanonical_eod_proxy_timestamp(self):
+        fact = self._reconstructed_kline_fact([100, 101, 102, 103])
+        fact["payload"][-1]["source_available_at"] = "2026-12-04T15:01:00+08:00"
+        result = build_current_member_kline_response_matrix(
+            [{"symbol": "sh600000", "membership_snapshot_date": "2026-12-04", "boards": []}],
+            {"sh600000": fact}, self._reconstructed_kline_fact([100, 101, 102, 103]),
+            as_of="2026-12-04", windows=(3,),
+        )[0]
+        self.assertEqual(
+            result["windows"]["3"]["reason"],
+            "source_available_at_not_matching_conservative_eod_proxy",
+        )
+        self.assertFalse(result["pit_eligible"])
+
+    def test_current_member_kline_matrix_requires_membership_snapshot_on_as_of_date(self):
+        benchmark = self._reconstructed_kline_fact([100, 101, 102, 103])
+        stock = self._reconstructed_kline_fact([100, 101, 102, 103])
+        cases = [
+            (None, "membership_snapshot_date_missing_or_invalid"),
+            ("2026-12-03", "stale_membership_snapshot_date"),
+            ("2026-12-05", "future_membership_snapshot_date"),
+        ]
+        for snapshot_date, expected_reason in cases:
+            with self.subTest(snapshot_date=snapshot_date):
+                overlap = {"symbol": "sh600000", "boards": []}
+                if snapshot_date is not None:
+                    overlap["membership_snapshot_date"] = snapshot_date
+                result = build_current_member_kline_response_matrix(
+                    [overlap], {"sh600000": stock}, benchmark,
+                    as_of="2026-12-04", windows=(3,),
+                )[0]
+                self.assertEqual(result["membership_alignment_status"], "unknown_or_misaligned")
+                self.assertEqual(result["windows"]["3"]["status"], "unknown")
+                self.assertEqual(result["windows"]["3"]["reason"], expected_reason)
+                self.assertIsNone(result["windows"]["3"]["excess_return_pp"])
 
 
 if __name__ == "__main__":
