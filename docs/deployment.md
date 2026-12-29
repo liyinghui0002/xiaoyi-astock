@@ -21,7 +21,8 @@ v2 仓库只有代码与文档，**没有任何部署调度层**（无 `.github/
 | 交易日 14:35 | close | u14、u13、u21 尾盘观察、U27 尾盘观察推送 |
 | 交易日每小时 :07/:27/:47 | watchdog | GitHub schedule按当日回执补跑缺失组（E-24/E-54兜底；无缺失则秒退） |
 | 交易日 8:20/8:30/8:50…16:50（每小时 3 次，共 27 slots/日） | 外部兜底（小艺Work cron） | dispatch watchdog（独立于 GitHub schedule 通道，E-163） |
-| 交易日 15:10 | afterhours | u14、u13、u22 归档、u23 日复盘、u26 学习、U27 收盘复盘推送 |\n| 交易日 15:45 | watchdog | 独立复核并补跑未完成afterhours（过报告窗口后只补归档，不补发过期报告） |
+| 交易日 15:10 | afterhours | u14、u13、u22 归档、u23 日复盘、u26 学习、U27 收盘复盘推送 |
+| 交易日 15:45 | watchdog | 独立复核并补跑未完成afterhours（过报告窗口后只补归档，不补发过期报告） |
 | 周五 15:40 | weekly | u12 风险档案、u24 周评估 |
 | 每月 1 日 15:50 | monthly | u25 月度复盘 |
 
@@ -147,5 +148,6 @@ U27仍遵循双重opt-in、worker CLI `--confirm-external-delivery`、渠道凭�
 - 三种报告均要求交易日状态明确为开市；日历unknown按静默处理。
 - 只有显式类型的报告事件可以使用对应窗口；普通盘中事件仍只使用 `is_market_notification_window()`。
 - U27先生成报告文件，再按类型写入同日outbox；报告不在窗口内时不入队，已入队报告过窗后标记 `expired_window`，绝不跨日补发。
-- GitHub watchdog 08:47/14:47/15:27与Work cron 08:50/14:50/15:20分别提供窗口内补跑机会；15:45 watchdog只负责更晚的afterhours完整性，超出15:30后不再发送过窗收盘报告。\n- 14:35 close与15:10 afterhours是不同任务：前者尾盘观察，后者收盘复盘；一个任务成功不代表另一任务已运行或已送达。
+- GitHub watchdog 08:47/14:47/15:27与Work cron 08:50/14:50/15:20分别提供窗口内补跑机会；15:45 watchdog只负责更晚的afterhours完整性，超出15:30后不再发送过窗收盘报告。
+- 14:35 close与15:10 afterhours是不同任务：前者尾盘观察，后者收盘复盘；一个任务成功不代表另一任务已运行或已送达。
 - provider返回 `accepted` 只证明服务商接受请求，不证明微信设备/邮箱实际收到；渠道仍按PushPlus→QQ邮箱→微信公众号顺序fallback，首个accepted后停止。
