@@ -2283,3 +2283,77 @@ U28重点进行反向发现和补漏；U01–U27及未来合规研究单元可�
 - 当前main已有共享事实/公开输出池、ReplayContext、U26案例成熟度；不代表完整历史全市场逐日facts、所有单元历史消费receipt或真实历史多单元盲测已经完成。
 - U26多AI结构化账本和逐单元对照已在PR #306候选实现；外部AI真实身份认证、远程写入端点、shared_pool ACL、自动逐单元runner和OutcomeLabel后的样本外能力画像仍未接通。
 - 不建立中央评分、中央否决、统一投票或新的重复调度器；共享事实、研究证据和结果索引不替代各单元独立判断。
+
+## 四十四、2026-12-29｜资金态度证据覆盖缺口与只读观测（FUND_ATTITUDE_004）
+
+> 章号按当前 main 序列编排。PR #305（Draft）在 `docs/blueprint.md` 另有"第四十二章"，
+> 与本章之前的「四十二、板块资金呼应只读标注」重复；两线合并前须统一重编，
+> 见 `docs/audit/2026-12-29-fund-attitude-gap-check-and-iteration-plan.md` 缺口 G5。
+
+### 44.1 背景：三段代码、零条真实证据
+
+§40/§41/§42 已分别落地五态资金态度判定与 U19 复核加减分、六个策略单元
+evidence 只读标注、行业板块资金呼应四态只读标注，测试从 866 增至 896。
+但首个携带 003 coverage 字段的真实回执
+（`runtime-data:data/logs/ci_intraday_20261229_172433_756552_52490623668.json`，
+2026-12-29 17:24:33 +08，group=intraday、phase=afterhours、status=done）显示：
+
+- U19：written=25，`fund_attitude_insufficient=10`，其余四态均为 0；
+  `sector_flow_available=false`、`sector_alignment_annotated=0`；
+- U13：status=partial，symbols=44、`fund_flow_fact_available=true`；
+- U14：partial，market_all symbols=5100、data_date=null、
+  date_basis=cross_source_sampled。
+
+这符合 §40.4 已知约束：`flow_fetch_limit=5` 的轮转采集与
+`watch_symbols=[]` 使 U13 的 `fund_flow_daily` per-symbol 覆盖与 U19
+`max_symbols=10`（各单元 recommend/candidate 前 10）不对齐，缺窗口时
+诚实标 `insufficient_data`，不补零、不用量价代理替代（16.4 铁律）。
+**在此状态下继续扩标注面，只会让更多单元输出空标注；先把缺口变成可观测，
+再决定接通方式。**
+
+### 44.2 设计原则
+
+1. **只读观测先于生产写入**：新增审计只聚合既有回执，不改任何单元、
+   coverage 键、调度、阈值或存储；不产生信号、不投票、不作门禁。
+2. **复用单一回执读取源**：`ci/fund_attitude_coverage_audit.py` 复用
+   `unit_health_dashboard.load_receipts`（窗口按 `started_at`、容忍文件名后缀），
+   不另写第二套加载逻辑（S-08② 单一语义层同型原则）。
+3. **净化回执不冒充完整数据**：公开 runtime-data 回执经
+   `ci/snapshot.py _safe_ci_coverage` 白名单净化，U13 明细字段
+   （fetch 成功/失败/历史覆盖等 7 项）不可观测时如实登记
+   `unobservable_optional_fields`，不得据此推断采集质量。
+4. **缺口状态可分级**：`no_data` / `no_attitude_fields` / `no_attitude_evidence` /
+   `all_insufficient` / `partial` / `ok` / `unknown`，配合
+   insufficient 比率、板块快照状态与呼应标注率，让"有没有效果"一眼可见。
+5. **层级不混写**：静态只读回执观测 ≠ 单元动态运行 ≠ 自然 schedule ≠
+   真实行情质量 ≠ 生产验收（AGENTS 回执分层规则）。
+
+### 44.3 实现（本段落地范围）
+
+- `ci/fund_attitude_coverage_audit.py`（新）：`summarize_u19` /
+  `summarize_u13` / `gap_status` / `build_gap_report` / `markdown_report`；
+  默认 stdout JSON、不写盘，仅显式 `--output` 写本地报告；
+  `--format json|markdown`。
+- `tests/test_fund_attitude_coverage_audit.py`（15 tests）：真实 003 回执
+  形态复现、比率与布尔守卫、U13 明细可观测性、最新回执与运行数、
+  坏 JSON 跳过、默认不写盘、CLI 输出。
+- 验证：全量 **931 tests OK**（main 916 + 15）；preflight status=pass；
+  真实回执实证 gap.status=`all_insufficient`、insufficient_ratio=1.0、
+  sector_flow_status=`unavailable`、U13 不可观测字段 7 项。
+- 文档同步：`PROGRESS.md` 顶部第五十五段、`docs/deployment.md` 第十四节
+  接口入口唯一权威表、`docs/self_learning/2026-12-29-fund-attitude-coverage-gap.md`、
+  核查与迭代建议报告 `docs/audit/2026-12-29-fund-attitude-gap-check-and-iteration-plan.md`。
+
+### 44.4 边界与后续分段
+
+- 本段不改任何评分/阈值/推荐逻辑，不新增回执 coverage 键（故无需
+  governance_summary + snapshot 双白名单登记），不改 U13 生产、调度、
+  Secret、通知、交易、U08 私有数据或 runtime-data。
+- 后续分段（**均需 Owner 决策**）：U19 targets 回灌 U13 watch_symbols 或
+  提高 `flow_fetch_limit`（生产采集面/外部请求密度）；板块快照不可用
+  的只读失败分类诊断与备用源；板块呼应升格为 U19 复核加减分；
+  U18/U20/U21 盘中单元标注；概念板块快照接入；板块资金事实化
+  （U13 生产 `sector_fund_flow_industry_daily` 公共事实）。
+- 分段次序：只读观测 → 证据覆盖接通 → 运行效果复核 → 才考虑加减分升格
+  与标注面扩张。每段单独同步 PROGRESS、蓝图、接口清单与自我学习档案，
+  并在精确 HEAD 上完成完整相关测试与回读。

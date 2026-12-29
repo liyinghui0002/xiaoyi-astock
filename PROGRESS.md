@@ -1,3 +1,17 @@
+## 2026-12-29｜第五十五段 18:27–18:50：资金态度证据覆盖缺口只读审计（FUND_ATTITUDE_004，蓝图§44）+ 现状缺口核查与迭代建议报告（as_of 2026-12-29T10:45:00Z；source_main_sha: c3f49c23）
+
+- **触发与方向**：用户关键词「继续」（断点续传），指定"先做资金态度这个单元"；用 GitHub 仓库做中转，部署/合并等由 Owner 决策。核查依据：PROGRESS/blueprint/ERRORS/registry.py/单元细化蓝图/self_learning/调度链（schedule_registry+run_group）/data 与 reports 快照/runtime-data 回执/分支与开放 PR/过往 AI 交付/私仓 ERROR_BOX 与 SUCCESS_CASES。
+- **关键发现（决定本段方向）**：资金态度三段（PR #302/#303/#304，§40/§41/§42）代码与 CI 均已落地（896 tests OK），但首个含 003 字段的真实回执 `runtime-data:data/logs/ci_intraday_20261229_172433_756552_52490623668.json` 显示 U19 `fund_attitude_insufficient=10`、其余五态全 0、`sector_flow_available=false`、`sector_alignment_annotated=0`；U13 symbols=44、`fund_flow_fact_available=true`、U14 market_all partial（date_basis=cross_source_sampled）。**代码在、证据不在**：继续加概念板块/盘中标注面只会放大零产出，应先接通 U19 targets 与 U13 per-symbol 资金事实覆盖，并把缺口变成可观测。
+- **实施**：① 新增 `ci/fund_attitude_coverage_audit.py`（规则 FUND_ATTITUDE_004）——复用 `unit_health_dashboard.load_receipts`（单一回执读取源），聚合窗口内 U19 五态分布/insufficient 比率/板块呼应率与 U13 事实覆盖，输出 `gap.status`（no_data / no_attitude_fields / no_attitude_evidence / all_insufficient / partial / ok / unknown）+ 只读建议；默认不写盘，仅显式 `--output` 时写本地报告；② 新增 `tests/test_fund_attitude_coverage_audit.py`（15 tests：真实 003 回执形态复现、比率/布尔守卫、U13 明细可观测性、最新回执与运行数、坏 JSON 跳过、默认不写盘、CLI markdown/output）。
+- **验证回执**：本地 `python3 -m unittest discover -s tests -p 'test_*.py'` → **931 tests OK**（main 916 + 15）；`python3 ci/xiaoyi_full_mode_preflight.py --root .` → status=pass、missing_files=[]、missing_rule_markers=[]；**真实回执实证**：以 runtime-data 该回执为输入运行 CLI → receipts_scanned=11、gap.status=all_insufficient、insufficient_ratio=1.0、sector_flow_status=unavailable、U13 公开回执不可观测字段 7 项。层级为静态只读回执观测，不是单元运行/自然 schedule/生产验收。
+- **报告与文档同步**：`docs/audit/2026-12-29-fund-attitude-gap-check-and-iteration-plan.md`（8 项缺口 G1–G8、分段路线 55–60、Owner 决策卡 5 项、断点续传信息）；`docs/blueprint.md` 新增第四十四章；`docs/deployment.md` 第十四节接口入口唯一权威表登记本审计入口；`.github/workflows/test-pre-layout.yml` pull_request paths 精确登记新脚本与新测试（候选接线，合入才生效，未新增自动 workflow）；`docs/self_learning/2026-12-29-fund-attitude-coverage-gap.md`（困难与解决思路汇总）。
+- **缺口/风险登记**：PR #305（Draft）在 blueprint 新增"第四十二章"，与 main §42（板块资金呼应）章号冲突（G5）；#305 同时改 PROGRESS 末尾与 blueprint 中部/末尾，本段的 PROGRESS 顶部插入与 blueprint §43 前插入为降低共享文件冲突的位置选择，合并顺序仍待 Owner 确认（G6）。私仓问题箱/成功案例无资金态度直接条目（G8）。
+- **Owner 决策项（本段不执行）**：①候选分支/Draft PR 是否合入 main 及部署；②U19 targets 回灌 U13 watch_symbols 或提高 flow_fetch_limit；③板块快照不可用是否允许只读诊断段/备用源；④§42.5 五项待办优先级与呼应加减分升格；⑤#305 与资金态度线合并次序及章号重编。
+- **边界**：未改任何单元评分/阈值/推荐逻辑、U13 生产与调度组/UNIT_DEPENDENCIES、workflow/cron/Secret/Runner 权限、真实通知、交易、U08 私有数据或 runtime-data；未新增回执 coverage 键（故无需双白名单登记）；未合并 PR、未部署、未启用外部触发器；PAT 仅用于本次 API/推送，未写入仓库文件、日志或提交。
+- **断点续传**：下轮「继续」先读本段与上述报告的 Owner 决策卡，按报告第四节分段表认领下一段（建议 56 需 Owner 授权）；共享文件写入前回读远端 Blob SHA 与开放 PR 清单。
+
+---
+
 ## 2026-12-29｜PR #39/#57旧分支隔离已执行（main merge 4895a7287ae0368b31543c7953705990e2364fd8）
 
 - PR #306已合并main：`40f84ac39cdc9a8f73d173bf470a19fbdedcc204`；PR #306最终HEAD `3a9d102b4b5e7e3a8d1338c960b1bdf0ad32a846`，916/916测试和freshness检查通过。

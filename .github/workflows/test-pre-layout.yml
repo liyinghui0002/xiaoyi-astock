@@ -157,6 +157,8 @@ on:
       - "ci/branch_quarantine.py"
       - "tests/test_branch_quarantine.py"
       - ".github/workflows/branch-quarantine-retention.yml"
+      - "ci/fund_attitude_coverage_audit.py"
+      - "tests/test_fund_attitude_coverage_audit.py"
 
 permissions:
   contents: read
