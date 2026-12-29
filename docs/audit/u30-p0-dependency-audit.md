@@ -40,7 +40,7 @@
 - main的core/sector_fund_flow.py提供Eastmoney行业/概念板块资金榜单、资金历史和个股行业板块名查询，但没有与U14 provider node直接等价的完整成员列表接口。
 - 初稿曾误把U14的Sina board_code当成Eastmoney BK代码；回读core/sources.py、U14调用链和board_members后发现不兼容。该初稿在PR分支内修正，没有进入main，也没有触发生产请求。
 - 最终core/sector_membership.py复用core.sources.market_count(node)与market_page(node=...)，保留Sina node原始大小写，按股票代码排序分页；采集前后总数一致、页数覆盖完整、唯一代码与名称校验通过才标记count-reconciled complete；异常fail-closed。
-- coverage_status=complete仅表示页数/总数/去重校验通过，不代表原子快照；snapshot_atomic=false。source_timestamp/source_available_at缺失，pit_eligible=false。
+- coverage_status=complete仅表示页数/总数/去重校验通过，不代表原子快照；snapshot_atomic=false。provider data_date未知时data_date=null，仅写snapshot_date=collected_at日期，避免把采集日期伪装成行情数据日。source_timestamp/source_available_at缺失，pit_eligible=false。
 - 真实Sina成员接口稳定性、限流、返回字段、使用条款和连续多轮成员集合稳定性尚未实测；当前只有隔离mock测试，不能标为真实数据源已验证。
 
 ## 四、历史覆盖与PIT边界
