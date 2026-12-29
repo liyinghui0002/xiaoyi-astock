@@ -322,6 +322,31 @@ class U27NotificationPipelineTests(unittest.TestCase):
             self.assertEqual(item["attempts"], [])
             self.assertEqual(item["status"], "queued")
 
+    def test_empty_outbox_does_not_report_deferred_outside_market_window(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            outbox = Path(tmp) / "reports/notifications/outbox"
+            outbox.mkdir(parents=True)
+            result = _process_outbox(tmp, env=TEST_ENV, window_check=lambda: False)
+            self.assertEqual(result["deferred"], 0)
+            self.assertEqual(result["processed"], 0)
+
+    def test_stale_message_expires_outside_market_window_without_provider_call(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            queued = enqueue_fresh_events(sample_outputs(), "2026-12-23", tmp)
+            path = Path(tmp) / "reports/notifications/outbox" / f"{queued['message_id']}.json"
+            calls = []
+            with patch("core.notifications.today_str", return_value="2026-12-24"):
+                result = _process_outbox(
+                    tmp, env=TEST_ENV, window_check=lambda: False,
+                    opener=lambda *a, **k: calls.append("provider"),
+                    smtp_factory=lambda *a, **k: calls.append("smtp"),
+                )
+            item = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual(result["stale"], 1)
+            self.assertEqual(result["processed"], 1)
+            self.assertEqual(result["deferred"], 0)
+            self.assertEqual(item["final_status"], "stale")
+            self.assertEqual(calls, [])
     def test_event_keys_are_deduplicated_across_expanding_batches(self):
         with tempfile.TemporaryDirectory() as tmp:
             first = enqueue_fresh_events(sample_outputs(), "2026-12-23", tmp)
