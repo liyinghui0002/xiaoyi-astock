@@ -1,30 +1,25 @@
-"""Current Eastmoney board-membership adapter for U30 research.
+"""Sina sector membership adapter for U30 research.
 
-This is a provider adapter only. It does not rank boards or stocks and does not
-claim historical membership or point-in-time availability.
+The board node is the same provider-native node emitted by U14's sources.boards.
+This adapter adds strict count/pagination reconciliation to the existing
+market_count/market_page functions. It does not claim historical PIT membership.
 """
 from __future__ import annotations
 
+import math
 import re
 from typing import Any
-from urllib.parse import urlencode
 
 from .clock import now_sh
-from .httputil import FetchError, fetch_json
-
-BOARD_MEMBERS_URL = "https://push2.eastmoney.com/api/qt/clist/get"
-BOARD_MEMBERS_HEADERS = {
-    "Referer": "https://data.eastmoney.com/",
-    "User-Agent": "Mozilla/5.0",
-}
-BOARD_MEMBERS_UT = "b2884a393a59ad64002292a3e90d46a5"
+from .httputil import FetchError
+from .sources import market_count, market_page, to_sina_symbol
 
 
-def _board_code(value: str) -> str:
-    code = str(value or "").strip().upper()
-    if not re.fullmatch(r"BK\d{4,8}", code):
-        raise ValueError("invalid_eastmoney_board_code")
-    return code
+def _validate_node(value: str) -> str:
+    node = str(value or "").strip()
+    if not re.fullmatch(r"[A-Za-z0-9_]{1,64}", node):
+        raise ValueError("invalid_sina_sector_node")
+    return node
 
 
 def _positive_int(value: Any, name: str, low: int, high: int) -> int:
@@ -33,126 +28,84 @@ def _positive_int(value: Any, name: str, low: int, high: int) -> int:
     return value
 
 
-def _reported_total(value: Any) -> int:
-    if isinstance(value, bool):
-        raise FetchError("eastmoney_members_invalid_total")
-    if isinstance(value, int):
-        total = value
-    elif isinstance(value, str) and value.strip().isdigit():
-        total = int(value.strip())
-    else:
-        raise FetchError("eastmoney_members_invalid_total")
-    if total < 0:
-        raise FetchError("eastmoney_members_invalid_total")
-    return total
+def _total(value: Any) -> int:
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise FetchError("sina_sector_members_invalid_total")
+    return value
 
 
-def _canonical_symbol(value: Any) -> str:
-    code = str(value or "").strip()
-    if not re.fullmatch(r"\d{6}", code):
-        raise FetchError("eastmoney_members_invalid_security_code")
-    if code.startswith(("60", "68", "5")):
-        return "sh" + code
-    if code.startswith(("4", "8", "92")):
-        return "bj" + code
-    return "sz" + code
-
-
-def eastmoney_sector_board_members(
-    board_code: str,
+def sina_sector_board_members(
+    node: str,
     *,
+    board_name: str = "",
+    kind: str = "unknown",
     page_size: int = 100,
     max_pages: int = 20,
 ) -> dict[str, Any]:
-    """Fetch a complete current constituent snapshot for one Eastmoney BK board.
+    """Fetch a complete current member snapshot for one U14 Sina board node.
 
-    The endpoint uses a symbol-ascending order to reduce pagination drift.
-    Completeness is accepted only when the provider total, unique rows and
-    fetched count agree. The result is a current snapshot, not historical PIT
-    membership: source_timestamp/source_available_at remain explicitly missing.
+    The provider count is checked before and after pagination. Every returned
+    security must have a canonical symbol and name; duplicates or count drift
+    fail closed. Current membership has no reliable historical effective time.
     """
-    code = _board_code(board_code)
+    board_node = _validate_node(node)
     size = _positive_int(page_size, "page_size", 1, 100)
     pages_limit = _positive_int(max_pages, "max_pages", 1, 50)
+    count_before = _total(market_count(board_node))
+    required_pages = math.ceil(count_before / size) if count_before else 0
+    if required_pages > pages_limit:
+        raise FetchError("sina_sector_members_page_limit_insufficient")
+
     members: dict[str, str] = {}
-    reported: int | None = None
     pages_fetched = 0
-
-    for page_number in range(1, pages_limit + 1):
-        params = {
-            "pn": str(page_number),
-            "pz": str(size),
-            "po": "0",
-            "np": "1",
-            "fid": "f12",
-            "fltt": "2",
-            "invt": "2",
-            "fs": f"b:{code}",
-            "fields": "f12,f14",
-            "ut": BOARD_MEMBERS_UT,
-        }
-        payload = fetch_json(
-            BOARD_MEMBERS_URL + "?" + urlencode(params),
-            headers=BOARD_MEMBERS_HEADERS,
-            timeout=8,
-            retries=1,
+    for page_number in range(1, required_pages + 1):
+        rows = market_page(
+            page=page_number, num=size, node=board_node, sort="symbol", asc=1,
         )
-        if not isinstance(payload, dict) or payload.get("rc") not in (0, None):
-            raise FetchError("eastmoney_members_response_error")
-        data = payload.get("data")
-        if not isinstance(data, dict):
-            raise FetchError("eastmoney_members_missing_data")
-        rows = data.get("diff")
-        if rows is None and data.get("total") in (0, "0"):
-            rows = []
-        if not isinstance(rows, list):
-            raise FetchError("eastmoney_members_missing_diff")
-        page_total = _reported_total(data.get("total"))
-        if reported is not None and page_total != reported:
-            raise FetchError("eastmoney_members_total_changed_during_pagination")
-        reported = page_total
+        if not isinstance(rows, list) or not rows:
+            raise FetchError("sina_sector_members_page_empty_or_invalid")
         pages_fetched += 1
-
         for row in rows:
             if not isinstance(row, dict):
-                raise FetchError("eastmoney_members_row_not_object")
-            symbol = _canonical_symbol(row.get("f12"))
-            name = str(row.get("f14") or "").strip()
+                raise FetchError("sina_sector_members_row_not_object")
+            raw_symbol = row.get("symbol") or row.get("code")
+            symbol = to_sina_symbol(str(raw_symbol or "")).lower()
+            if not re.fullmatch(r"(sh|sz|bj)\d{6}", symbol):
+                raise FetchError("sina_sector_members_invalid_symbol")
+            name = str(row.get("name") or "").strip()
             if not name:
-                raise FetchError("eastmoney_members_missing_security_name")
+                raise FetchError("sina_sector_members_missing_name")
             if symbol in members:
-                raise FetchError("eastmoney_members_duplicate_symbol")
+                raise FetchError("sina_sector_members_duplicate_symbol")
             members[symbol] = name
+            if len(members) > count_before:
+                raise FetchError("sina_sector_members_count_exceeds_total")
 
-        if len(members) == page_total:
-            break
-        if len(members) > page_total:
-            raise FetchError("eastmoney_members_count_exceeds_total")
-        if not rows:
-            raise FetchError("eastmoney_members_pagination_incomplete")
-    else:
-        if reported is not None and len(members) < reported:
-            raise FetchError("eastmoney_members_page_limit_incomplete")
-
-    if reported is None or len(members) != reported:
-        raise FetchError("eastmoney_members_coverage_mismatch")
+    count_after = _total(market_count(board_node))
+    if count_after != count_before:
+        raise FetchError("sina_sector_members_count_changed_during_pagination")
+    if len(members) != count_before:
+        raise FetchError("sina_sector_members_coverage_mismatch")
 
     collected_at = now_sh().isoformat()
     return {
-        "board_code": code,
+        "board_code": board_node,
+        "board_name": str(board_name or "").strip(),
+        "kind": str(kind or "unknown"),
         "data_date": collected_at[:10],
         "collected_at": collected_at,
         "symbols": [
             {"symbol": symbol, "name": name}
             for symbol, name in sorted(members.items())
         ],
-        "reported_total": reported,
+        "reported_total": count_before,
         "fetched_count": len(members),
         "pages_fetched": pages_fetched,
         "coverage_status": "complete",
         "membership_basis": "current_provider_snapshot",
-        "source": "eastmoney_sector_board_members",
-        "vendor": "eastmoney",
+        "source": "sina_sector_board_members",
+        "vendor": "sina",
+        "pagination_order": "symbol_ascending",
         "source_timestamp": "missing",
         "source_available_at": None,
         "source_time_quality": "unknown",
