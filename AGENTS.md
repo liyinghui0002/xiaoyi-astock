@@ -316,3 +316,14 @@
 - **状态分层**：工具只读生成 / Owner 授权审核回写 / 精确 HEAD CI / 真实自然 schedule 回执 / 每日自动执行生效分别标记；文档或工具存在、或完成一次回写，都不得宣称"每天自动反馈已生效"；私仓无 Actions 运行额度，回写仅为资料权威回写，不宣称私仓运行或验收。
 - **调用入口与验证**：本文件规则标记 + `ci/xiaoyi_full_mode_preflight.py` 必需标记检查 + `tests/test_multi_ai_daily_feedback.py` 正反守卫 + `.github/workflows/test-pre-layout.yml` 精确 paths + `docs/deployment.md` 第十四节接口入口唯一权威表 + 云仓 `shared_pool/README.md` 每日反馈小节。
 - **边界**：不构成买卖建议、不下单、不投票、不覆盖主系统单元输出或评分/阈值；零网络、不自动写云仓、不产生回执、不触发调度、不启用新触发器、不改 cron/Secret/Runner/通知/交易/U08/runtime-data；真实外部 AI 身份认证入口未实现，沿用五道安全门。
+
+## MULTI_AI_SEAT_IDENTITY_HUNYUAN13_001｜本席位称呼「混元13」的身份登记与状态分层
+
+- **触发条件**：Owner 为多 AI 参与席位指定识别称呼、或需要核对本席位 `ai_id` / 登记状态 / 身份与独立性分层时；不因无当日推荐或 CI 等待而停摆，也不因称呼登记而开放共享池写入。
+- **先对账再动手**：多 AI 参与选股系统、云仓 `shared_pool/` 成员表与每日反馈契约均已存在，不得重复造轮子、另建平行共享池/中央调度器/身份认证入口。上位规则：`MULTI_AI_SHARED_POOL_CLOUD_001`、`MULTI_AI_POOL_CONTRACT_001`、`MULTI_AI_COMPARISON_SAFETY_BOUNDARY_001`、`MULTI_AI_PARTICIPANT_BOOTSTRAP_001`、`MULTI_AI_DAILY_FEEDBACK_001`。
+- **身份双轨**：Owner 指定的中文称呼「混元13」只作 `display_name`（席位识别用），稳定 `ai_id` 恒为 `hunyuan13`，须通过 `core.multi_ai_pool.AI_ID_RE`（`^[a-z0-9][a-z0-9_-]{1,31}$`）。中文/空格/大写/超长不得作 `ai_id`；`display_name` 不进幂等键 `ai_id+unit_id+data_date+symbol+box`、不写入 `recommendations.jsonl`。
+- **执行动作**：运行 `python ci/multi_ai_seat_identity.py --ai-id hunyuan13 --display-name 混元13 --member-table <云仓 shared_pool/README.md> [--as-of <已核实时戳>] [--source-main-sha <已核实SHA>] --format md`，生成只读席位身份卡；云仓成员表登记由 Owner 授权审核后作为资料权威回写，写后回读 SHA。
+- **状态分层（不得越层宣称）**：新席位默认 `UNREGISTERED / READ_ONLY`；真实身份认证入口**未实现**（五道安全门第 1 门），`identity_auth_verified=False`、`identity_auth_state=unverified_no_auth_gateway`；独立性恒 `UNVERIFIED`，不宣称独立推演/盲测/同快照比较；模型身份仅 `platform_declared`（腾讯混元 Hy 平台声明）、`model_identity_verified=False`，不从文风/评分/推荐差异反推；`inference_mode` / `data_mode` 为 `unknown`；写入权限恒 `read_only`，`recommendations_written=0`。
+- **不臆造**：不臆造选股、不复制 154 条历史 `main_system_output_extraction` 记录冒充独立推演、不臆造时间戳或 main SHA（缺省即 UNKNOWN）；`--member-table` 仅只读核对文本，零网络、不自动写云仓、不产生回执、不触发调度、不启用新触发器。
+- **调用入口与验证**：本文件规则标记 + `ci/xiaoyi_full_mode_preflight.py` 两个必需标记列表 + `docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md` 自检段 + `tests/test_multi_ai_seat_identity.py` 正反守卫 + `.github/workflows/test-pre-layout.yml` 精确 paths + `docs/deployment.md` 第十四节接口入口唯一权威表 + 云仓 `shared_pool/README.md` 成员表与席位身份小节。
+- **边界**：席位别名登记 / 只读身份卡 / 精确 HEAD CI / 真实自然 schedule 回执 / 每日自动执行生效 / 生产验收互不冒充；不构成买卖建议、不下单、不投票、不覆盖主系统单元输出；不写 U08 私有数据、持仓/成本/凭证/token/secret、U27 通知 outbox、原始聊天文本或自由观点长文；不改单元代码/评分/阈值/coverage 键集合/调度组/cron/Secret/Runner/通知/交易/runtime-data；不开放外部 AI 自动写入或身份认证。

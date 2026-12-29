@@ -273,3 +273,11 @@
 - 无当日推荐记录时保持 `feedback_no_new_records`，明确"不臆造选股、不复制历史记录冒充当日推演"；`--as-of` / `--source-main-sha` 只透传已核实事实，缺省不猜。
 - 回写云仓 `shared_pool/daily_feedback/` 须 Owner 授权审核并回读 SHA；工具只读生成、文档或工具存在不等于每日自动执行已生效；私仓无 Actions 额度，回写仅为资料权威回写，不宣称私仓运行或验收。
 - 状态分层：只读生成 / 授权审核回写 / 精确 HEAD CI / 真实自然 schedule 回执 / 每日自动执行生效互不冒充；不产生回执、不触发调度、不启用新触发器。
+
+## MULTI_AI_SEAT_IDENTITY_HUNYUAN13_001｜本席位称呼接手检查（2026-12-30）
+
+- 接手时先确认多 AI 参与链路与云仓 `shared_pool/README.md` 成员表、每日反馈契约已存在，不得另建平行共享池、中央调度器或身份认证入口。
+- 中文称呼「混元13」只作 `display_name`；稳定 `ai_id=hunyuan13` 须通过 `core.multi_ai_pool.AI_ID_RE`，不进幂等键、不写 `recommendations.jsonl`。
+- 每日续接按需运行 `python ci/multi_ai_seat_identity.py --ai-id hunyuan13 --display-name 混元13 --member-table <云仓 README> --format md` 生成只读席位身份卡；核对 `SEAT_STATUSES` / `IDENTITY_AUTH_STATES` / `INDEPENDENCE_STATES` / `WRITE_ACCESS_STATES` bounded 常量。
+- 真实身份认证入口未实现（五道安全门第 1 门），`identity_auth_verified=False`、独立性 `UNVERIFIED`、`write_access=read_only`、`recommendations_written=0`；不宣称独立推演/盲测/模型身份已核验。
+- 状态分层：席位别名登记 / 只读身份卡 / 精确 HEAD CI / 真实自然 schedule 回执 / 每日自动执行生效 / 生产验收互不冒充；零网络、不自动写云仓、不产生回执、不触发调度、不启用新触发器。
