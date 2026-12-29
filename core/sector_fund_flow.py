@@ -469,3 +469,54 @@ def ths_sector_fund_flow_snapshot(
             "pit_eligible": False,
         })
     return out
+
+
+# ---- G2 失败分类只读诊断（SECTOR_FLOW_DIAG_001，2026-12-29） ----
+# 单一语义层（S-08②）：U19 回执 coverage 与 ci/sector_flow_diagnostics 共用，
+# 避免"快照源失败"和"个股行业匹配失败"在两处被描述成同一个 unknown。
+SECTOR_FLOW_FAILURE_CATEGORIES = frozenset({
+    "none", "empty_net_map", "provider_transport", "snapshot_response",
+    "snapshot_pagination", "snapshot_field", "industry_lookup",
+    "invalid_argument", "unknown",
+})
+
+_TRANSPORT_MARKERS = (
+    "fetch failed:", "empty json response:", "empty json payload:",
+    "malformed jsonp", "unexpected status", "timeout", "connection",
+)
+_PAGINATION_MARKERS = (
+    "total_changed_during_pagination", "pagination_incomplete",
+    "coverage_incomplete",
+)
+_FIELD_MARKERS = (
+    "missing_main_net", "invalid_numeric", "non_finite_numeric",
+    "missing_board_name",
+)
+
+
+def classify_sector_flow_failure(error: BaseException | None) -> str:
+    """Map a sector-flow provider failure to a finite, stable category.
+
+    Pure and read-only: no network, no state, never raises. ``sources.FetchError``
+    and ``httputil.FetchError`` are the same class, so U19's except clause and
+    this helper see identical messages. Unknown text degrades to ``unknown``
+    instead of being guessed as a specific provider failure.
+    """
+    if error is None:
+        return "none"
+    if not isinstance(error, FetchError):
+        if isinstance(error, (ValueError, TypeError)):
+            return "invalid_argument"
+        return "unknown"
+    message = str(error or "").strip().lower()
+    if "eastmoney_stock_industry" in message:
+        return "industry_lookup"
+    if any(marker in message for marker in _TRANSPORT_MARKERS):
+        return "provider_transport"
+    if any(marker in message for marker in _PAGINATION_MARKERS):
+        return "snapshot_pagination"
+    if any(marker in message for marker in _FIELD_MARKERS):
+        return "snapshot_field"
+    if "eastmoney_sector" in message or "ths_sector_flow" in message:
+        return "snapshot_response"
+    return "unknown"
