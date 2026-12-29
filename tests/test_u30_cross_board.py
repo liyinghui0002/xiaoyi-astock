@@ -186,7 +186,7 @@ class U30CrossBoardTests(unittest.TestCase):
         result = analyze_u30_inputs(facts, [], {"data_date": "2026-12-29", "payload": []}, None)
         self.assertEqual(result["status"], "partial")
         self.assertEqual(len(result["boxes"]["watch"]), 1)
-        self.assertEqual(result["boxes"]["watch"], [])
+        self.assertTrue(all(item["symbol"].startswith("BOARD:") for item in result["boxes"]["watch"]))
         self.assertFalse(result["coverage"]["point_in_time_membership_verified"])
         self.assertNotIn("recommend", result["boxes"])
 
