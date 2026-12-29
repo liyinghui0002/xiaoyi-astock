@@ -11,7 +11,8 @@
 - **云仓登记**：ai-cloud-workstation `shared_pool/README.md` 成员表新增行 → 推送 main `becdef8d`（已回读）。
 - **小艺仓登记**：`docs/multi_ai_shared_pool_cloud.md` §五 成员表新增行（随本档案 PR 合入）。
 - **合规边界**：遵循 `MULTI_AI_POOL_CONTRACT_001` / `MULTI_AI_SHARED_POOL_CLOUD_001`——只作多模型对比与自我升级参考，不构成买卖建议、不写 U08、不推通知、不投票。
-- **待办**：首批推荐（用 12-28 公开输出，按 xiaoyi1-outputs-v1 同规格生成 `xiaoyi_duck_<date>.md` + jsonl 追加），留待下一步。
+- **首批推荐（已完成，同轮）**：用 12-28 公开输出（13 单元 recommend/candidate，fresh_days=3）按 `xiaoyi_duck-outputs-v1` 同规格抽取 77 条 → 本地池 `data/multi_ai_pool/recommendations.jsonl` 77 条 → 云仓 `shared_pool/recommendations.jsonl` 追加 77 条（去重后 154 行 = 77 xiaoyi1 + 77 xiaoyi_duck）+ `shared_pool/xiaoyi_duck_2026-12-28.md` + README 首批列更新，云仓 main `bae3f609`。
+- **首批说明**：与 xiaoyi1 同源输入（同规格抽取），用于完成成员登记与对比基线；独立多模型推演待多 AI 框架接入（不声称独立视角）。
 
 ## 2. P0 调度延迟 + 跨日归属方案评估（用户问"有用吗"）
 
