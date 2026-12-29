@@ -98,6 +98,7 @@ def main(argv: list[str] | None = None) -> int:
                 "page_size": PAGE_SIZE,
                 "max_pages": MAX_PAGES,
                 "max_logical_requests": MAX_LOGICAL_REQUESTS,
+                "max_transport_attempts": MAX_LOGICAL_REQUESTS * 3,
                 "no_persistence": True,
                 "member_details_emitted": False,
             },
