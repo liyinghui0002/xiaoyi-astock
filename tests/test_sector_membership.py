@@ -4,7 +4,10 @@ import unittest
 from unittest.mock import patch
 
 from core.httputil import FetchError
-from core.sector_membership import sina_sector_board_members
+from core.sector_membership import (
+    evaluate_membership_temporal_provenance,
+    sina_sector_board_members,
+)
 
 
 def rows(*items):
@@ -34,6 +37,11 @@ class SinaSectorMembershipTests(unittest.TestCase):
         self.assertEqual(result["source_timestamp"], "missing")
         self.assertFalse(result["snapshot_atomic"])
         self.assertEqual(result["consistency_status"], "count_reconciled_non_atomic")
+        self.assertIsNone(result["provider_data_date"])
+        self.assertEqual(result["temporal_provenance"]["status"], "unknown")
+        self.assertFalse(result["temporal_provenance"]["pit_eligible"])
+        self.assertIn("provider_data_date_missing", result["temporal_provenance"]["reasons"])
+        self.assertIn("snapshot_not_atomic", result["temporal_provenance"]["reasons"])
         page.assert_called_once_with(page=1, num=100, node="new_blhy", sort="symbol", asc=1)
         self.assertEqual(count.call_count, 2)
 
@@ -135,6 +143,149 @@ class SinaSectorMembershipTests(unittest.TestCase):
         with self.assertRaisesRegex(FetchError, "invalid_total"):
             sina_sector_board_members("new_blhy")
         self.assertFalse(page.called)
+
+
+    @staticmethod
+    def _verified_temporal_record():
+        return {
+            "provider_data_date": "2026-12-29",
+            "collected_at": "2026-12-29T08:10:00+08:00",
+            "source_timestamp": "2026-12-29T08:00:00+08:00",
+            "source_available_at": "2026-12-29T08:01:00+08:00",
+            "source_time_quality": "provider_timestamp_verified",
+            "source_time_verified": True,
+            "snapshot_atomic": True,
+            "first_seen_at": "2026-12-29T08:10:00+08:00",
+            "last_seen_at": "2026-12-29T08:10:00+08:00",
+            "valid_from": "2026-12-29T00:00:00+08:00",
+            "valid_to": "2026-12-30T00:00:00+08:00",
+            "valid_to_open_ended": False,
+        }
+
+    def test_temporal_provenance_accepts_complete_verified_interval(self):
+        result = evaluate_membership_temporal_provenance(
+            self._verified_temporal_record(),
+            as_of="2026-12-29T15:00:00+08:00",
+        )
+        self.assertEqual(result["status"], "verified")
+        self.assertTrue(result["pit_eligible"])
+        self.assertEqual(result["reasons"], [])
+
+    def test_temporal_provenance_requires_explicit_open_ended_valid_to(self):
+        record = self._verified_temporal_record()
+        record.pop("valid_to")
+        result = evaluate_membership_temporal_provenance(
+            record, as_of="2026-12-29T15:00:00+08:00"
+        )
+        self.assertEqual(result["status"], "unknown")
+        self.assertIn("valid_to_open_ended_not_confirmed", result["reasons"])
+        record["valid_to_open_ended"] = True
+        result = evaluate_membership_temporal_provenance(
+            record, as_of="2026-12-29T15:00:00+08:00"
+        )
+        self.assertEqual(result["status"], "verified")
+        self.assertTrue(result["pit_eligible"])
+
+    def test_first_last_seen_never_substitute_for_valid_from(self):
+        record = self._verified_temporal_record()
+        record.pop("valid_from")
+        result = evaluate_membership_temporal_provenance(
+            record, as_of="2026-12-29T15:00:00+08:00"
+        )
+        self.assertEqual(result["status"], "unknown")
+        self.assertIn("valid_from_missing", result["reasons"])
+
+    def test_temporal_provenance_rejects_date_only_source_timestamp(self):
+        record = self._verified_temporal_record()
+        record["source_timestamp"] = "2026-12-29"
+        result = evaluate_membership_temporal_provenance(
+            record, as_of="2026-12-29T15:00:00+08:00"
+        )
+        self.assertEqual(result["status"], "invalid")
+        self.assertIn("source_timestamp_invalid", result["reasons"])
+
+    def test_temporal_provenance_rejects_naive_source_available_at(self):
+        record = self._verified_temporal_record()
+        record["source_available_at"] = "2026-12-29T08:01:00"
+        result = evaluate_membership_temporal_provenance(
+            record, as_of="2026-12-29T15:00:00+08:00"
+        )
+        self.assertEqual(result["status"], "invalid")
+        self.assertIn("source_available_at_invalid", result["reasons"])
+
+    def test_temporal_provenance_rejects_source_available_after_as_of(self):
+        result = evaluate_membership_temporal_provenance(
+            self._verified_temporal_record(),
+            as_of="2026-12-29T08:00:00+08:00",
+        )
+        self.assertEqual(result["status"], "invalid")
+        self.assertIn("source_available_at_after_as_of", result["reasons"])
+
+    def test_temporal_provenance_rejects_source_timestamp_after_availability(self):
+        record = self._verified_temporal_record()
+        record["source_timestamp"] = "2026-12-29T08:02:00+08:00"
+        result = evaluate_membership_temporal_provenance(
+            record, as_of="2026-12-29T15:00:00+08:00"
+        )
+        self.assertEqual(result["status"], "invalid")
+        self.assertIn("source_timestamp_after_source_available_at", result["reasons"])
+
+    def test_temporal_provenance_requires_atomic_and_verified_source_time(self):
+        record = self._verified_temporal_record()
+        record["snapshot_atomic"] = False
+        record["source_time_verified"] = False
+        result = evaluate_membership_temporal_provenance(
+            record, as_of="2026-12-29T15:00:00+08:00"
+        )
+        self.assertEqual(result["status"], "unknown")
+        self.assertIn("snapshot_not_atomic", result["reasons"])
+        self.assertIn("source_time_not_verified", result["reasons"])
+
+    def test_temporal_provenance_rejects_inverted_effective_interval(self):
+        record = self._verified_temporal_record()
+        record["valid_to"] = "2026-12-28T23:59:59+08:00"
+        result = evaluate_membership_temporal_provenance(
+            record, as_of="2026-12-29T15:00:00+08:00"
+        )
+        self.assertEqual(result["status"], "invalid")
+        self.assertIn("valid_to_before_valid_from", result["reasons"])
+        self.assertIn("membership_interval_ended_before_as_of", result["reasons"])
+
+    def test_temporal_provenance_rejects_inverted_observation_order(self):
+        record = self._verified_temporal_record()
+        record["first_seen_at"] = "2026-12-29T08:12:00+08:00"
+        record["last_seen_at"] = "2026-12-29T08:11:00+08:00"
+        result = evaluate_membership_temporal_provenance(
+            record, as_of="2026-12-29T15:00:00+08:00"
+        )
+        self.assertEqual(result["status"], "invalid")
+        self.assertIn("first_seen_after_last_seen", result["reasons"])
+
+    def test_temporal_provenance_rejects_collection_after_as_of(self):
+        record = self._verified_temporal_record()
+        record["collected_at"] = "2026-12-29T16:00:00+08:00"
+        result = evaluate_membership_temporal_provenance(
+            record, as_of="2026-12-29T15:00:00+08:00"
+        )
+        self.assertEqual(result["status"], "invalid")
+        self.assertIn("collected_at_after_as_of", result["reasons"])
+
+    def test_temporal_provenance_rejects_future_provider_data_date(self):
+        record = self._verified_temporal_record()
+        record["provider_data_date"] = "2026-12-30"
+        result = evaluate_membership_temporal_provenance(
+            record, as_of="2026-12-29T15:00:00+08:00"
+        )
+        self.assertEqual(result["status"], "invalid")
+        self.assertIn("provider_data_date_after_as_of", result["reasons"])
+
+    def test_temporal_provenance_rejects_date_only_as_of(self):
+        result = evaluate_membership_temporal_provenance(
+            self._verified_temporal_record(),
+            as_of="2026-12-29",
+        )
+        self.assertEqual(result["status"], "invalid")
+        self.assertIn("as_of_timestamp_invalid", result["reasons"])
 
 
 if __name__ == "__main__":
