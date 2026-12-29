@@ -16,8 +16,10 @@
   ],
   "event_count": 7,
   "created_at": "2026-12-28T09:42:24.283563+00:00",
-  "status": "queued",
+  "status": "complete",
   "next_channel_index": 0,
   "attempts": [],
-  "final_status": null
+  "final_status": "stale",
+  "completed_at": "2026-12-29T01:53:38.044463+00:00",
+  "last_error_type": "stale_message_day"
 }
