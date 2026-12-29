@@ -367,5 +367,31 @@ class XiaoyiFullModePreflightTests(unittest.TestCase):
         self.assertEqual(result["status"], "fail")
         self.assertIn(".github/workflows/branch-quarantine-retention.yml", result["missing_files"])
 
+    def test_fails_when_multi_ai_bootstrap_rule_or_host_loading_boundary_is_missing(self):
+        required = (
+            "MULTI_AI_PARTICIPANT_BOOTSTRAP_001",
+            "MULTI_AI_INDEPENDENT_INFERENCE_001",
+            "未登记席位默认UNREGISTERED / READ_ONLY",
+            "共享事实，不继承他人推荐",
+            "宿主未自动加载AGENTS.md时，必须由该宿主的项目指令/启动配置显式加载",
+        )
+        for relative in (
+            "AGENTS.md",
+            "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md",
+        ):
+            for marker in required:
+                with self.subTest(relative=relative, marker=marker):
+                    with tempfile.TemporaryDirectory() as tmp:
+                        root = Path(tmp)
+                        self._write_fixture(root)
+                        path = root / relative
+                        path.write_text(path.read_text(encoding="utf-8").replace(marker, ""), encoding="utf-8")
+                        result = preflight.evaluate(root)
+                    self.assertEqual(result["status"], "fail")
+                    self.assertTrue(any(
+                        item["marker"] == marker and item["file"] == relative
+                        for item in result["missing_rule_markers"]
+                    ))
+
 if __name__ == "__main__":
     unittest.main()
