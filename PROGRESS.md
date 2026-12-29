@@ -2470,3 +2470,12 @@
 - **新鲜度**：Run `52430297571` / Job `162187783009` SUCCESS；base_behind_main=0、head_ahead_base=24、head_behind_base=0，事件head SHA与PR HEAD一致。
 - **当前状态**：设计与启动入口候选已通过当前main合并上下文的829项测试和freshness检查；PR #293仍Draft/Open，尚未合并。未实现真实身份认证、物理输入隔离、盲测执行流水线、schema迁移、自动写回或后续表现统计；这些仍是后续分阶段工程任务。
 - **边界**：未修改main、现有共享池JSONL/schema、业务策略/评分/阈值、生产调度、Secret、通知、交易、U08私有持仓；未向其他AI账号派发任务。
+
+## 2026-12-29｜MAI-ACCOUNT-005 U26意见账本复用与数据暴露边界审查（10:06 Asia/Shanghai）
+
+- **复核对象**：小艺PR #57（U26逐AI×逐单元比较候选）HEAD `2f08d9b2c8b5e7e6bdadbb75d8d85affdb0066cb`；相对当前main `b5fdb2ea8ac4ade9927e63ebdee01286958618fb` 为123 ahead / 1223 behind，merge-base `fe87b9cc9e9bc578a86ea241f0def27126b9611d`。保留选择性复用，不整支合并。
+- **可复用能力**：`core/ai_feedback.py` 的append-only、幂等/冲突拒绝、ai_id校验、U08拒绝、snapshot/fact对齐和U26逐单元比较；历史代码SHA `ed76e54b0ad6e5bf9b6b7ccf236e82a020e41b45` 的Run `51347196026` / Job `158633204128` SUCCESS。该历史回执不代表当前PR #57 HEAD或main已验证。
+- **关键安全发现**：PR #57把 `multi_ai_selection_pool.jsonl` 与 `multi_ai_comparisons.jsonl` 加入U26 runtime-data快照；但当前xiaoyi-astock仓库visibility=public，runtime-data是同仓库分支，不能视为私有存储。其 `raw_opinion` 是最长20,000字符自由文本，现有结构化字段名拒绝检查不构成语义DLP；`authenticated_ai_id` 只是可信适配器输入，不是真实远端认证。
+- **当前main对照**：`ci/snapshot.py` 的U26额外文件白名单仅为 `cases.jsonl`，没有AI意见账本；main也没有 `core/ai_feedback.py`。未把PR #57的快照改动移入main或PR #293。
+- **设计落点**：PR #293新增蓝图39.12与共享池契约第十节，明确公共事实输入、结构化共享推荐和U26逐单元研究意见三层分开；原始长意见不得进入公开runtime-data，后续复用须先解决私有存储、DLP、真实认证、保留/访问控制和当前main选择性测试。
+- **边界**：本轮仅更新PR #293文档/进度候选；未改main、runtime-data、共享池JSONL、PR #57、外部AI账号、生产权限/调度/Secret/通知或U08。所有新席位仍须独立身份认证与授权，当前未向其他AI派发任务。
