@@ -186,3 +186,15 @@
 - **观察间隔**：只对最近两次可用观测比较，明确列出自然日间隔，不假设是连续交易日；缺失观察日不补造。
 - **回归测试**：新增“正涨幅减速但仍为正”与“观测间隔跨5自然日”两项测试；更新原加速度测试，确认不把日收益变化命名成板块强弱。
 - **边界**：未改U13/U14共享实现、资金计算、数据采集、P2成员历史持久化、生产调度、registry、评分/阈值、交易/通知/U08；不把描述性时间线升级为PIT或交易信号。
+
+
+## 十九、PR #336/r8当前交接与最终验证回执（2026-12-30）
+
+- **活动线**：PR #336 / r8，分支feat/u30-cross-board-p0-fresh-main-r8-20261230，精确HEAD d013b6cdda2758b11c165d7350396df89df1f914，base main 77e090139a20202888844e87bc27db8c459385d1。当前比较ahead=2 / behind=0。
+- **最终精确HEAD测试**：Run 52620343222 / Job 162832971916 SUCCESS；实际merge-ref checkout a9897c0（r8 head + main base），XIAOYI_EXPECTED_PR_HEAD_SHA精确匹配；全仓1227 tests / OK；manifest 29 units / 0 errors / 1 warning；artifact 18184959055。
+- **最终Freshness**：Run 52620343283 / Job 162832972374 SUCCESS；PR #336 base/head事件SHA一致，head ahead=2 / behind=0，event_base_sha_stale=false。
+- **后续P3消费守卫**：U30只选取不晚于market_all.data_date的最新资金事实，并输出same_market_date、alignment_status、age_calendar_days、source_time_quality和pit_eligible；旧日期资金事实标为stale_prior_market_date，不冒充当日资金态度；同日source_available_at缺失时保持unknown/PIT=false。U13窗口聚合仍完全复用，不复制。
+- **PR交接链**：#331/r5 → #332/r6 → #334/r7 → #336/r8。#331/#332/#334均closed/unmerged，PR历史保留；#336 Draft/Open/Unmerged，是唯一活动U30代码PR。r5/r6/r7三个源分支仍存在、unprotected、开放PR依赖清单未见引用；状态SUPERSEDED_PENDING_CLEANUP，并非已删除或QUARANTINED。当前连接器无受支持删除branch/ref操作，故保留分支并在各PR评论标记承接链；待有最小权限删除入口时再按expected SHA复核。
+- **其他并行工作**：PR #335已合并main；PR #305仍是单独Draft/Open共享业务蓝图候选，包含docs/blueprint.md与PROGRESS.md，不整支合并、不由U30分支覆盖。PR #38/#34仍是陈旧开放研究分支并触及core/pool或U13文件，本轮未改动共享资金/池接口。Issue #61中已向U13/共享池责任人报告数字窗口白名单缺口，目前尚未见后续回执。
+- **进度快照偏差**：本轮实时main为77e090139a20202888844e87bc27db8c459385d1；main的PROGRESS顶部快照仍引用source_main_sha=41e18f770c15eb1e0e5b29fa7fb7fd694b051001，明显落后。PROGRESS为共享文件且PR #305也在修改，本轮不直接覆盖；后续由其唯一责任人刷新。
+- **状态边界**：PR沙箱/CI通过；未合并main、未注册U30、未调度、未生产运行、未做真实市场验证。P2仍暂停，P3完整3/5/10/20响应矩阵仍等待成员有效时间/许可与U13公共窗口可见性。
