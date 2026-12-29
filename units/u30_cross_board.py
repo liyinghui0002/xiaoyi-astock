@@ -77,7 +77,13 @@ def read_recent_board_facts(
     for offset in range(lookback_calendar_days + 1):
         day = (end_day - timedelta(days=offset)).isoformat()
         fact = facts.read_fact(kind, date=day, mode=mode)
-        if isinstance(fact, dict) and _valid_date(fact.get("data_date")) == day:
+        collected_date = _valid_date(str(fact.get("collected_at") or "")[:10]) if isinstance(fact, dict) else None
+        if (
+            isinstance(fact, dict)
+            and _valid_date(fact.get("data_date")) == day
+            and collected_date is not None
+            and collected_date <= anchor
+        ):
             found.append(fact)
     found.sort(key=lambda item: str(item.get("data_date") or ""))
     return found
