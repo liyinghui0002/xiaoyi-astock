@@ -30,8 +30,10 @@ if str(_REPO_ROOT) not in sys.path:
 
 try:
     from ci import multi_ai_pool_export as exporter
+    from ci import multi_ai_seat_identity as seat
 except ImportError:  # pragma: no cover - direct ci/ import
     import multi_ai_pool_export as exporter  # type: ignore
+    import multi_ai_seat_identity as seat  # type: ignore
 
 from core import multi_ai_pool  # noqa: E402
 
@@ -58,6 +60,19 @@ STATUS_NOTES = {
 FEEDBACK_FIELDS = tuple(exporter.EXPORT_FIELDS) + ("reason",) + tuple(exporter.B_EXPORT_FIELDS)
 IDEMPOTENCY_KEY = ("ai_id", "unit_id", "data_date", "symbol", "box")
 FORBIDDEN_UNITS = frozenset({"u08_position_t"})
+
+# 段 72（并行线 B）：把只读席位身份卡桥接进每日反馈包。
+SEAT_BRIDGE_RULE = "MULTI_AI_DAILY_FEEDBACK_SEAT_BRIDGE_001"
+SEAT_BRIDGE_STATES = frozenset({
+    "seat_card_included", "seat_card_omitted", "seat_card_invalid_ai_id",
+})
+# 只允许最小必要的只读身份字段进入反馈包；绝不携带推荐、意见或凭据。
+SEAT_BRIDGE_FIELDS = (
+    "ai_id", "display_name", "seat_status", "identity_auth_state",
+    "identity_auth_verified", "independence_state", "model_identity_status",
+    "model_identity_verified", "write_access", "recommendations_written",
+    "digest_sha256",
+)
 
 
 def _valid_date(value: Any) -> bool:
@@ -217,11 +232,45 @@ def receipts_observation(receipts_dir: Path | None) -> dict[str, Any]:
     }
 
 
+def seat_bridge_section(ai_id: str | None,
+                        member_table: Path | None = None) -> dict[str, Any]:
+    """只读桥接席位身份卡；不写推荐、不访问网络、不臆造身份核验。
+
+    缺省（None）返回 seat_card_omitted，保持段 69 旧契约逐字不变。
+    """
+    if ai_id is None:
+        return {"rule_id": SEAT_BRIDGE_RULE, "state": "seat_card_omitted",
+                "note": "未提供 --seat-ai-id，不生成席位状态（旧契约不变）"}
+    card = seat.build_seat_card(ai_id=ai_id, member_table=member_table)
+    if not card["ai_id_valid"]:
+        return {"rule_id": SEAT_BRIDGE_RULE, "state": "seat_card_invalid_ai_id",
+                "ai_id": ai_id,
+                "note": "ai_id 不符合 AI_ID_RE；不写入席位状态、不写推荐"}
+    out: dict[str, Any] = {
+        "rule_id": SEAT_BRIDGE_RULE,
+        "state": "seat_card_included",
+        "layer": "static_read_only_observation",
+        "non_gate": True,
+        "writes_recommendations": False,
+        "auto_write_to_cloud": False,
+        "produces_receipts": False,
+        "triggers_schedule": False,
+        "identity_auth_claimed": False,
+        "independent_inference_claimed": False,
+        "note": "席位状态仅为只读识别信息，不构成推荐、不构成身份认证、不改变每日反馈五节结构",
+    }
+    for field in SEAT_BRIDGE_FIELDS:
+        out[field] = card[field]
+    return out
+
+
 def build_feedback(pool_rows: list[dict[str, Any]], cloud_rows: list[dict[str, Any]], *,
                    feedback_date: str | None = None,
                    receipts_dir: Path | None = None,
                    as_of: str | None = None,
-                   source_main_sha: str | None = None) -> dict[str, Any]:
+                   source_main_sha: str | None = None,
+                   seat_ai_id: str | None = None,
+                   seat_member_table: Path | None = None) -> dict[str, Any]:
     """纯只读构造每日反馈包；不访问网络、不写云仓、不读取凭据。"""
     if not feedback_date:
         status = "date_unspecified"
@@ -266,6 +315,7 @@ def build_feedback(pool_rows: list[dict[str, Any]], cloud_rows: list[dict[str, A
         "compliance": compliance,
         "per_ai": per_ai,
         "cloud_pool": cloud,
+        "seat_bridge": seat_bridge_section(seat_ai_id, seat_member_table),
         "receipts": receipts_observation(receipts_dir),
         "boundary": {
             "no_buy_sell_advice": True,
@@ -330,6 +380,21 @@ def to_markdown(report: dict[str, Any]) -> str:
         f"U08 记录 {cloud['u08_records_present']} 条",
         "- 历史记录定位为主系统公开输出抽取的基准/导入来源；不宣称独立推演、盲测或模型身份已核验。",
         "",
+    ]
+    s = report.get("seat_bridge") or {}
+    if s.get("state") == "seat_card_included":
+        lines += [
+            f"### 参与者席位状态（只读，`{SEAT_BRIDGE_RULE}`）", "",
+            f"- 席位 `{s['ai_id']}`（{s['display_name']}）：登记状态 `{s['seat_status']}`；"
+            f"身份核验 `{s['identity_auth_state']}` / verified={s['identity_auth_verified']}；"
+            f"独立性 `{s['independence_state']}`；写入权限 `{s['write_access']}`；"
+            f"已写推荐 {s['recommendations_written']} 条",
+            f"- 模型身份 `{s['model_identity_status']}` / verified={s['model_identity_verified']}；"
+            f"席位卡 digest `{s['digest_sha256'][:16]}…`；{s['note']}", "",
+        ]
+    elif s.get("state") == "seat_card_invalid_ai_id":
+        lines += [f"- 席位状态未纳入：ai_id `{s.get('ai_id')}` 不合规（`{SEAT_BRIDGE_RULE}`），不写推荐。", ""]
+    lines += [
         "## 四、证据分层与运行事实",
         "",
         f"- 回执只读观测：提供={report['receipts']['supplied']}、文件 {report['receipts']['files']} 份、"
@@ -356,6 +421,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--receipts-dir", default=None, help="optional real ci_*.json dir (read-only observation)")
     parser.add_argument("--as-of", default=None, help="verified as_of timestamp (fact passthrough, not guessed)")
     parser.add_argument("--source-main-sha", default=None, help="verified main sha (fact passthrough, not guessed)")
+    parser.add_argument("--seat-ai-id", default=None,
+                        help="optional seat ai_id to include read-only seat status (omitted keeps old contract)")
+    parser.add_argument("--seat-member-table", type=Path, default=None,
+                        help="optional cloud shared_pool/README.md (read-only seat registration check)")
     parser.add_argument("--format", default="md", choices=("json", "md"))
     parser.add_argument("--output", type=Path, default=None, help="optional local report path; default stdout only")
     args = parser.parse_args(argv)
@@ -365,7 +434,8 @@ def main(argv: list[str] | None = None) -> int:
     report = build_feedback(
         pool_rows, cloud_rows, feedback_date=args.feedback_date,
         receipts_dir=Path(args.receipts_dir) if args.receipts_dir else None,
-        as_of=args.as_of, source_main_sha=args.source_main_sha)
+        as_of=args.as_of, source_main_sha=args.source_main_sha,
+        seat_ai_id=args.seat_ai_id, seat_member_table=args.seat_member_table)
     text = json.dumps({k: v for k, v in report.items() if k != "markdown"},
                       ensure_ascii=False, indent=2) if args.format == "json" else report["markdown"]
     if args.output:

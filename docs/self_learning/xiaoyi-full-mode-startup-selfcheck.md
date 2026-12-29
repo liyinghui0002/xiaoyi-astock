@@ -281,3 +281,10 @@
 - 每日续接按需运行 `python ci/multi_ai_seat_identity.py --ai-id hunyuan13 --display-name 混元13 --member-table <云仓 README> --format md` 生成只读席位身份卡；核对 `SEAT_STATUSES` / `IDENTITY_AUTH_STATES` / `INDEPENDENCE_STATES` / `WRITE_ACCESS_STATES` bounded 常量。
 - 真实身份认证入口未实现（五道安全门第 1 门），`identity_auth_verified=False`、独立性 `UNVERIFIED`、`write_access=read_only`、`recommendations_written=0`；不宣称独立推演/盲测/模型身份已核验。
 - 状态分层：席位别名登记 / 只读身份卡 / 精确 HEAD CI / 真实自然 schedule 回执 / 每日自动执行生效 / 生产验收互不冒充；零网络、不自动写云仓、不产生回执、不触发调度、不启用新触发器。
+
+## MULTI_AI_DAILY_FEEDBACK_SEAT_BRIDGE_001｜席位桥接接手检查（2026-12-30）
+
+- 接手时先确认每日反馈生成器、席位身份卡与云仓成员表已存在，不得另建第二套反馈包或平行共享池。
+- 每日续接按需加 `--seat-ai-id hunyuan13 --seat-member-table <云仓 README>`；核对 `SEAT_BRIDGE_STATES` / 11 项字段白名单、五节 `##` 结构不变、digest 不受席位桥接影响。
+- 不合规 ai_id 判 `seat_card_invalid_ai_id`；不传参数时 `seat_card_omitted`，旧契约逐字不变。
+- 席位状态不构成推荐、不构成身份认证；`writes_recommendations=False`、`recommendations_written=0`；不宣称独立推演/盲测/模型身份已核验或私仓运行。

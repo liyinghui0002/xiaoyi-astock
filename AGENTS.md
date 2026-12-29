@@ -327,3 +327,14 @@
 - **不臆造**：不臆造选股、不复制 154 条历史 `main_system_output_extraction` 记录冒充独立推演、不臆造时间戳或 main SHA（缺省即 UNKNOWN）；`--member-table` 仅只读核对文本，零网络、不自动写云仓、不产生回执、不触发调度、不启用新触发器。
 - **调用入口与验证**：本文件规则标记 + `ci/xiaoyi_full_mode_preflight.py` 两个必需标记列表 + `docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md` 自检段 + `tests/test_multi_ai_seat_identity.py` 正反守卫 + `.github/workflows/test-pre-layout.yml` 精确 paths + `docs/deployment.md` 第十四节接口入口唯一权威表 + 云仓 `shared_pool/README.md` 成员表与席位身份小节。
 - **边界**：席位别名登记 / 只读身份卡 / 精确 HEAD CI / 真实自然 schedule 回执 / 每日自动执行生效 / 生产验收互不冒充；不构成买卖建议、不下单、不投票、不覆盖主系统单元输出；不写 U08 私有数据、持仓/成本/凭证/token/secret、U27 通知 outbox、原始聊天文本或自由观点长文；不改单元代码/评分/阈值/coverage 键集合/调度组/cron/Secret/Runner/通知/交易/runtime-data；不开放外部 AI 自动写入或身份认证。
+
+## MULTI_AI_DAILY_FEEDBACK_SEAT_BRIDGE_001｜每日反馈包桥接席位身份卡（第七十二段·并行线 B）
+
+- **触发条件**：每日（以及每轮断点续接）按 `MULTI_AI_DAILY_FEEDBACK_001` 生成反馈包时，需要同时携带本席位只读身份状态；不因无当日推荐、CI 等待或定时任务未到达而跳过。
+- **先对账再动手**：每日反馈生成器 `ci/multi_ai_daily_feedback.py`、席位身份卡 `ci/multi_ai_seat_identity.py`、云仓 `shared_pool/README.md` 与定时任务 `22163013` 均已存在，不得另建第二套反馈包、平行共享池或中央调度器。上位规则：`MULTI_AI_DAILY_FEEDBACK_001`、`MULTI_AI_SEAT_IDENTITY_HUNYUAN13_001`、`MULTI_AI_SHARED_POOL_CLOUD_001`、`MULTI_AI_COMPARISON_SAFETY_BOUNDARY_001`。
+- **执行动作**：运行 `python ci/multi_ai_daily_feedback.py --feedback-date <日期> --cloud-pool-path <云仓 recommendations.jsonl> --seat-ai-id hunyuan13 --seat-member-table <云仓 shared_pool/README.md> --format md`；`seat_bridge_section` 只读调用 `seat.build_seat_card`，抽取最小必要字段。
+- **字段纪律**：bounded `SEAT_BRIDGE_STATES`（`seat_card_included` / `seat_card_omitted` / `seat_card_invalid_ai_id`）与 `SEAT_BRIDGE_FIELDS` 11 项白名单；不携带 reason/model/account_label/raw_opinion/token/secret/U08；中文或其他不合规 ai_id 判 `seat_card_invalid_ai_id`；未传 `--seat-ai-id` 时 `seat_card_omitted`，**旧契约、五节结构、digest 逐字不变**。
+- **不臆造**：席位状态只为只读识别信息，不构成推荐、不构成身份认证、不宣称独立推演/盲测/模型身份已核验；`writes_recommendations=False`、`recommendations_written=0`，绝不向 `recommendations.jsonl` 追加记录；`--seat-member-table` 仅零网络只读核对文本。
+- **状态分层**：在第三节「共享池现状」下增三级标题 `### 参与者席位状态`，不改固定五节 `##` 结构、不改 digest、不改写 `index.jsonl` 历史快照；席位登记 / 只读桥接 / 精确 HEAD CI / 每日自动执行生效 / 生产验收互不冒充。
+- **调用入口与验证**：本文件规则标记 + `ci/xiaoyi_full_mode_preflight.py` 两个必需标记列表 + `tests/test_multi_ai_seat_bridge.py` 27 tests + `.github/workflows/test-pre-layout.yml` 精确 paths + `docs/deployment.md` 第十四节接口入口唯一权威表 + `docs/blueprint.md` §45.19 + 云仓 `shared_pool/README.md` 每日反馈小节。
+- **边界**：不改单元代码/评分/阈值/coverage 键集合与双白名单/调度组/cron/Secret/Runner/通知/交易/U08/runtime-data；不启用新触发器、不 dispatch/rerun/cancel、不开放外部 AI 写入或身份认证；私仓无 Actions 额度，回写仅为资料权威回写。
