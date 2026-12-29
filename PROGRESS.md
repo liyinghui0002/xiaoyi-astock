@@ -2611,3 +2611,14 @@
 - **旧PR处理**：PR #39仍Draft/Open，87 ahead / 1291 behind且与main diverged；只作独有内容审查来源，不整支合并。其U26等独有实现不因本次蓝图去重而判为废弃；本轮未改PR #39。
 - **验证边界**：已回读蓝图新Blob并核对章节、内容长度及PR diff；PR #305 freshness compare为1 ahead / 0 behind。精确PR HEAD `143e0f94e040bde769c769e5b34e75393ee51036` 的 Actions Run `52495927366`（U28 pre-layout research tests）SUCCESS；preflight、isolated unit/replay tests、manifest审计步骤均SUCCESS。Run `52495927375`（branch freshness）SUCCESS，验证PR base/head及全部开放PR清单。以上为PR HEAD的CI/分支新鲜度证据，不代表生产运行或U30业务有效性。未运行本地preflight（本会话无仓库checkout/Python环境），未改registry、业务代码、评分阈值、生产workflow/cron、Secret、通知、交易或U08私有数据。
 - **当前状态**：大蓝图设计已写入PR候选并回读；U30仍未注册、未编码、未测试、未调度、未生产运行。P0代码级依赖/数据消费审计及后续P1–P7均待独立任务验收。
+
+## 2026-12-29｜旧分支内容级融合与收敛审计启动（未执行分支删除）
+
+- 用户确认长期方向：保留能力与独立观点，不长期保留已经落后的开发载体；先提取、融合、验证，再关闭旧PR并清理分支。
+- 已将“能力留下，过期载体退出”的规则写入大蓝图§42.11：盘点父子PR依赖、选择性迁移、保存来源与历史、精确HEAD测试、先收敛PR再清理分支；不得整支合并严重落后分支。
+- 实时审查PR #39：Open/Draft，13个文件，+1052/-24；相对main为87 ahead/1291 behind、diverged。含core/ai_feedback.py、tests/test_ai_feedback.py及U26反馈入口等实际代码，不是纯文档分支。
+- 实时审查PR #57：Open/Draft，17个文件，123 ahead/1291 behind、diverged；依赖同一历史父线，继续扩展U26身份校验、独立AI逐单元对照、snapshot持久化和专属workflow。PR #39/#57必须作为父子能力链一起迁移审查。
+- 当前main回读：core/ai_feedback.py、tests/test_ai_feedback.py均404；main的units/u26_learning.py未发现submit_ai_feedback入口。说明这些能力不能仅靠关闭旧PR而保留。
+- 其他关联：PR #38仍Open/Draft，提供PIT回测机制；PR #42、#54已Closed但未Merged；PR #190已Merged。需逐项确认各自成果在当前main的实际落点，不能按PR状态推断代码存在。
+- 本轮未迁移代码、未改U26生产实现、未关闭PR #39/#57、未删除任何分支。原因：必须先对照当前main U26实现、PR #57最新代码、PR #38 PIT依赖和精确HEAD CI，完成选择性整合后才能安全清理。
+- 当前待办：建立单一整合父线；将PR #39/#57的有效U26 AI反馈能力与当前main U26逐项合并；检查PR #38 OutcomeLabel/PIT依赖及PR #42/#54历史成果；运行新整合HEAD的全部相关测试；确认没有子PR/外部引用后再关闭旧PR并删除旧分支。当前仍未验证生产接入。
