@@ -225,3 +225,16 @@
 - 当前只允许处理逐项证明完全替代的候选；权限错误、API未知、CI未启动均保留分支，不绕过保护。不得把候选登记、workflow配置或分支复制说成已隔离/已删除。
 - 文档状态性段落必须注明as_of和source_main_sha；旧快照改标HISTORICAL_ONLY，不能保留“实时/当前”标题误导后续接手。
 - 调用入口：AGENTS.md、本启动自检、ci/xiaoyi_full_mode_preflight.py必需文件/标记、tests/test_branch_quarantine.py正反回归、.github/workflows/branch-quarantine-retention.yml（复用现有Freshness所有成功PR/main-push/schedule运行；无新增cron、无写权限）。此workflow只管理显式allowlist，不是ChatGPT平台on-message Hook。
+
+## MULTI_AI_PARTICIPANT_BOOTSTRAP_001｜新AI席位加入自检
+
+新AI首次进入仓库、收到项目任务或从其他沙箱续接时，逐项确认：
+
+1. 已读取根目录 AGENTS.md。若宿主不会自动加载AGENTS.md，已在该宿主的项目指令/启动配置中显式接入本入口；不能把仓库文件存在等同于宿主已加载或AI已被唤醒。
+2. 已读取蓝图第39.9–39.10节、共享池契约第6–8节、PROGRESS中的MAI-ACCOUNT状态和当前 registry.py 的U01–U29登记，并识别本任务适用的单元规则。
+3. 已区分宿主账号身份、席位身份、模型身份和运行环境。身份未经验证或未登记时标记 UNREGISTERED / READ_ONLY；模型/运行环境无法验证时标记unknown。
+4. 输入只包含获准的共享事实快照和规则；没有把其他席位的候选、评分、理由、排序或共识带入盲测前输入。若已接触同伴推荐，明确标记非盲/非独立。
+5. 已先锁定本席位输出，再揭盲比较；记录run_id、snapshot_id、as_of、规则版本、模型模式和生成来源。
+6. 写回前确认身份认证与写入授权；只读席位不得写共享池。
+
+以上是席位本地启动自检，不是中央控制器。宿主不支持仓库指令自动加载时，仍需由该宿主显式配置项目入口；本仓库不能远程唤醒或强制控制第三方AI。
