@@ -111,15 +111,15 @@ class U30CrossBoardTests(unittest.TestCase):
     def test_membership_overlap_requires_complete_same_date_snapshots(self):
         snapshots = [
             {"board_code": "new_blhy", "board_name": "行业甲", "kind": "industry",
-             "data_date": "2026-12-29", "coverage_status": "complete",
-             "reported_total": 2, "fetched_count": 2, "pit_eligible": False,
+             "data_date": None, "snapshot_date": "2026-12-29", "observation_date_basis": "collection_date",
+             "coverage_status": "complete", "reported_total": 2, "fetched_count": 2, "pit_eligible": False,
              "symbols": [{"symbol": "sh600000", "name": "甲"}, {"symbol": "sz000001", "name": "乙"}]},
             {"board_code": "new_concept", "board_name": "概念乙", "kind": "concept",
-             "data_date": "2026-12-29", "coverage_status": "complete",
-             "reported_total": 1, "fetched_count": 1, "pit_eligible": False,
+             "data_date": None, "snapshot_date": "2026-12-29", "observation_date_basis": "collection_date",
+             "coverage_status": "complete", "reported_total": 1, "fetched_count": 1, "pit_eligible": False,
              "symbols": [{"symbol": "sh600000", "name": "甲"}]},
         ]
-        overlaps = build_cross_board_membership(snapshots, as_of="2026-12-29")
+        overlaps = build_cross_board_membership(snapshots, observation_date="2026-12-29")
         self.assertEqual(len(overlaps), 1)
         self.assertEqual(overlaps[0]["symbol"], "sh600000")
         self.assertEqual(len(overlaps[0]["boards"]), 2)
@@ -127,14 +127,14 @@ class U30CrossBoardTests(unittest.TestCase):
 
     def test_partial_or_wrong_date_membership_never_counts(self):
         snapshots = [
-            {"board_code": "new_blhy", "data_date": "2026-12-29", "coverage_status": "partial",
+            {"board_code": "new_blhy", "snapshot_date": "2026-12-29", "coverage_status": "partial",
              "reported_total": 2, "fetched_count": 1,
              "symbols": [{"symbol": "sh600000"}]},
-            {"board_code": "new_concept", "data_date": "2026-12-28", "coverage_status": "complete",
+            {"board_code": "new_concept", "snapshot_date": "2026-12-28", "coverage_status": "complete",
              "reported_total": 1, "fetched_count": 1,
              "symbols": [{"symbol": "sh600000"}]},
         ]
-        self.assertEqual(build_cross_board_membership(snapshots, as_of="2026-12-29"), [])
+        self.assertEqual(build_cross_board_membership(snapshots, observation_date="2026-12-29"), [])
 
     def test_responses_keep_flow_vendor_definition_and_unit(self):
         overlaps = [{"symbol": "sh600000", "name": "甲", "boards": [{"board_code": "new_blhy"}]}]
@@ -201,8 +201,8 @@ class U30CrossBoardTests(unittest.TestCase):
         ]
         members = [
             {"board_code": "new_blhy", "board_name": "行业甲", "kind": "industry",
-             "data_date": "2026-12-29", "coverage_status": "complete",
-             "reported_total": 1, "fetched_count": 1, "pit_eligible": False,
+             "data_date": None, "snapshot_date": "2026-12-29", "observation_date_basis": "collection_date",
+             "coverage_status": "complete", "reported_total": 1, "fetched_count": 1, "pit_eligible": False,
              "source": "sina_sector_board_members",
              "symbols": [{"symbol": "sh600000", "name": "甲"}]},
             {"board_code": "new_concept", "board_name": "概念乙", "kind": "concept",
@@ -211,7 +211,7 @@ class U30CrossBoardTests(unittest.TestCase):
              "source": "sina_sector_board_members",
              "symbols": [{"symbol": "sh600000", "name": "甲"}]},
         ]
-        market = {"data_date": "2026-12-29", "payload": [
+        market = {"data_date": "2026-12-29", "collected_at": "2026-12-29T16:00:00+08:00", "payload": [
             {"symbol": "sh600000", "name": "甲", "price": 10, "change_pct": 3.0, "amount": 1000},
         ]}
         result = analyze_u30_inputs(facts, members, market, None)
@@ -237,7 +237,7 @@ class U30CrossBoardTests(unittest.TestCase):
                 {"board_code": "new_concept", "name": "概念乙", "chg_pct": 2.0, "amount": 110, "count": 30},
             ]),
         ]
-        market = {"data_date": "2026-12-29", "payload": []}
+        market = {"data_date": "2026-12-29", "collected_at": "2026-12-29T16:00:00+08:00", "payload": []}
         self.assertEqual(U30CrossBoard.module_id, "U30_CROSS_BOARD_RESEARCH")
         self.assertEqual(U30CrossBoard.capability_id, "CAP_U30_CROSS_BOARD_RESEARCH")
         unit = object.__new__(U30CrossBoard)
@@ -250,8 +250,9 @@ class U30CrossBoardTests(unittest.TestCase):
                 with patch("units.u30_cross_board.sina_sector_board_members",
                            return_value={
                                "board_code": "new_concept", "board_name": "概念乙", "kind": "concept",
-                               "data_date": "2026-12-29", "coverage_status": "complete",
-                               "reported_total": 1, "fetched_count": 1,
+                               "data_date": None, "snapshot_date": "2026-12-29",
+                               "observation_date_basis": "collection_date",
+                               "coverage_status": "complete", "reported_total": 1, "fetched_count": 1,
                                "symbols": [{"symbol": "sh600000", "name": "甲"}],
                                "pit_eligible": False, "source": "sina_sector_board_members",
                            }) as lookup:
