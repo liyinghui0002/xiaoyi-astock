@@ -26,6 +26,7 @@ REQUIRED_FILES = (
     "docs/self_learning/2026-12-28-repository-freshness-and-stale-branch-remediation.md",
     "docs/self_learning/2026-12-28-unit-registry-sync.md",
     "docs/self_learning/2026-12-29-multi-ai-opinion-storage-privacy-review.md",
+    "docs/self_learning/2026-12-30-u27-report-window-delivery.md",
     "docs/DOCUMENT_AUTHORITY_INDEX.md",
     "docs/branch-quarantine-manifest.json",
     "ci/branch_quarantine.py",
@@ -83,6 +84,11 @@ REQUIRED_MARKERS = {
         "FUND_ATTITUDE_RECEIPT_DELTA_ATTRIBUTION_001",
         "原始raw_opinion不得写入公开runtime-data",
         "authenticated_ai_id不是远端身份认证",
+        "U27_REPORT_WINDOW_DELIVERY_001",
+        "morning_report",
+        "close_watch_report",
+        "closing_report",
+        "普通盘中事件、推荐和异动仍必须使用",
     ),
     "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md": (
         "XIAOYI_FULL_MODE_PREFLIGHT_001",
@@ -127,6 +133,11 @@ REQUIRED_MARKERS = {
         "FUND_ATTITUDE_RECEIPT_DELTA_ATTRIBUTION_001",
         "原始raw_opinion不得写入公开runtime-data",
         "authenticated_ai_id不是远端身份认证",
+        "U27_REPORT_WINDOW_DELIVERY_001",
+        "morning_report",
+        "close_watch_report",
+        "closing_report",
+        "普通盘中事件、推荐和异动仍必须使用",
     ),
 }
 
