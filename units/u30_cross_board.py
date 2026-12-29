@@ -13,7 +13,7 @@ from typing import Any
 
 from core import facts
 from core.httputil import FetchError
-from core.sector_membership import eastmoney_sector_board_members
+from core.sector_membership import sina_sector_board_members
 from core.unit import UnitBase
 
 
@@ -376,7 +376,7 @@ def analyze_u30_inputs(
         "evidence": row,
         "fact_ref": row.get("fact_refs"),
         "source_ids": (
-            ["fact:market_all", "eastmoney_sector_board_members"] +
+            ["fact:market_all", "sina_sector_board_members"] +
             [ref.get("fact_id") for ref in row.get("fact_refs", {}).values()
              if isinstance(ref, dict) and ref.get("fact_id")]
         ),
@@ -454,8 +454,10 @@ class U30CrossBoard(UnitBase):
                     continue
                 seen_codes.add(code)
                 try:
-                    snapshot = eastmoney_sector_board_members(
+                    snapshot = sina_sector_board_members(
                         code,
+                        board_name=row["board_name"],
+                        kind=row["kind"],
                         page_size=_bounded_int(params.get("member_page_size"), 100, 1, 100),
                         max_pages=_bounded_int(params.get("member_max_pages"), 20, 1, 50),
                     )
