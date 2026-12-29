@@ -154,8 +154,8 @@ source_timestamp、source_available_at和collected_at含义不同，不得互相
 
 - 新增纯函数 build_current_member_kline_response_matrix，输入显式提供的当前成员交集、U14逐股日K事实和基准日K事实，计算3/5/10/20个**基准已观察交易日间隔**的个股收益、基准收益及超额收益百分点。
 - 每个窗口要求基准有N+1个有效收盘价，个股必须覆盖完全相同的基准观察日期；重复日期、缺日、无效收盘价、来源可用时间缺失或可用时间超出as_of均保持UNKNOWN。
-- 只接受U14明确标注的 public_history_reconstruction 日K，并要求 trade_date_only_conservative_eod 时间精度标记。该标记是保守日终代理，不是经验证的供应商实际发布时间。
-- 输出显式标注 membership_basis=current_snapshot_only、historical_membership_verified=false、pit_eligible=false；绝不把当前板块成员关系回填到历史窗口。
+- 只接受U14明确标注的 public_history_reconstruction 日K，并要求 trade_date_only_conservative_eod 时间精度标记。该标记是保守日终代理，不是经验证的供应商实际发布时间。 此外，source_available_at 必须逐字匹配该bar交易日 `YYYY-MM-DDT15:00:00+08:00`，只检查日期不足以证明时间代理契约。
+- 输出显式标注 membership_basis=current_snapshot_only、historical_membership_verified=false、pit_eligible=false；绝不把当前板块成员关系回填到历史窗口。 成员快照日期必须与研究 as_of 完全一致；缺失、过期或未来快照均返回 UNKNOWN，禁止将错日成员集混入响应计算。
 - 窗口按基准事实中实际观察到的日期计数，不宣称独立交易日历完整；超额收益只是描述性价格差，不是资金承接、因果轮动、龙头确认或交易信号。
 - 该函数目前是可独立测试的研究诊断工具，尚未接入U30自动分析/生产事实读取；没有可授权、可验证的当前成员快照时不得调用或生成成员结论。
 
@@ -169,7 +169,7 @@ source_timestamp、source_available_at和collected_at含义不同，不得互相
 | P0 | 对照U01–U29、registry、core.facts、core.pool、数据源、开放PR和历史回执去重 | 明确复用/待接线/待验证/真实缺口 | 静态审查完成；并行PR仍需持续核对 |
 | P1 | 板块事件时间线与成员适配器边界 | 日期、分页、总数、重复、来源质量、case-sensitive node | mock测试通过；4个真实节点及2页/超限保护已验证；许可与长期稳定性未验证 |
 | P2 | 持续留存成员快照与有效时间 | first_seen/last_seen/valid_from/valid_to；禁止历史回填 | 暂停：当前新浪成员源缺可信发布时间/历史有效区间、分页非原子，且持续采集/归档许可范围未核实；不启用定时抓取或持久化 |
-| P3 | 个股跨板块响应矩阵 | 事件窗口对齐、相对强度、资金/量价质量、响应可重复性 | 新增独立非PIT K线窗口诊断纯函数与7项回归测试；仅对显式当前成员计算描述性价格响应，未自动接线；历史成员有效期、严格PIT、U13公共资金窗口仍阻塞完整矩阵 |
+| P3 | 个股跨板块响应矩阵 | 事件窗口对齐、相对强度、资金/量价质量、响应可重复性 | 新增独立非PIT K线窗口诊断纯函数与9项回归测试；仅对显式当前成员计算描述性价格响应，未自动接线；历史成员有效期、严格PIT、U13公共资金窗口仍阻塞完整矩阵 |
 | P4 | 新老龙头并列竞争与动态状态历史 | 提前发现、状态变更、保留分歧、无唯一裁判 | 未实现 |
 | P5 | 严格PIT历史回放与原U01/U02/U03/U04/U28对照 | 提前量、误报/漏报、关系准确率、最大不利波动、样本外表现 | 未开始 |
 | P6 | 独立mode=test试运行 | 独立状态目录、来源质量、连续运行和回执完整 | 未开始；U30尚未注册 |
