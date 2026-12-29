@@ -393,9 +393,6 @@ class XiaoyiFullModePreflightTests(unittest.TestCase):
                         for item in result["missing_rule_markers"]
                     ))
 
-if __name__ == "__main__":
-    unittest.main()
-
 
     def test_fails_when_multi_ai_opinion_storage_archive_is_missing(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -432,3 +429,6 @@ if __name__ == "__main__":
                         item["marker"] == marker and item["file"] == relative
                         for item in result["missing_rule_markers"]
                     ))
+
+if __name__ == "__main__":
+    unittest.main()

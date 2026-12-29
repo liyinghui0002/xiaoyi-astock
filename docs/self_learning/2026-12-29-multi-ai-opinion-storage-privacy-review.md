@@ -37,4 +37,10 @@
 
 - Run `52430857854` / Job `162189692352` 在preflight步骤失败，checkout为PR merge-ref `1b418c2d298c3e07786c4fadedde8c8dc1e0f447`，expected PR head `ff890bc25ca953bc72dd253579159f33c39c2884`。
 - 失败不是业务源码测试失败：preflight的81个marker中77个匹配，4个缺失均为新增规则文字与要求的精确marker字符串不一致；单元测试步骤随后被skip，不能写成829/831 tests失败。
-- 已在AGENTS与启动自检中补齐明确的稳定句式，并保留preflight必需marker与删除marker负向测试。下一精确HEAD需重新跑preflight、全量单测和freshness；本条只记录根因与修复候选，不预报测试通过。
+- 已在AGENTS与启动自检中补齐明确的稳定句式，并保留preflight必需marker。负向测试虽已编写，但首次放在 `if __name__ == "__main__" ` 保护块之后，未被unittest discovery加载；后续检查已发现，需移入测试类并重跑。
+
+## 7. 负向测试未被发现的第二个问题（2026-12-29）
+
+- Run `52431188145` / Job `162190807535` 对PR HEAD `b3fea038a08ff6d0f0935847ff1483b9cbb9120c`的PR merge-ref checkout `c85445f9f1086d84dd4e3a9e8243dc7d431e101b`执行成功：preflight pass、829 tests / OK、manifest 29/0/1；Freshness Run `52431188164` / Job `162190807845` SUCCESS，28 ahead / 0 behind。
+- 回读测试文件后发现：新增两个负向测试被放在 `if __name__ == "__main__": unittest.main()` 之后的保护块内，`unittest discover`导入模块时不会定义它们；因此829测试成功不包含这两个新负例。
+- 已将两个测试移动到 `XiaoyiFullModePreflightTests` 类内、main guard之前。修复后应看到测试数增加并通过；在新Run回执前不称负向覆盖已验收。

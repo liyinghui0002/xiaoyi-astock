@@ -2484,5 +2484,11 @@
 
 - 失败证据：PR #293 HEAD `ff890bc25ca953bc72dd253579159f33c39c2884`；Run `52430857854` / Job `162189692352` FAILURE。Job已分配Runner并完成checkout；失败发生在 `Run Xiaoyi full-mode governance preflight`，后续单元测试/manifest步骤SKIPPED。
 - 根因：preflight要求4个精确文本marker；AGENTS与启动自检已写入同义规则，但句式与marker不完全相同。不是代码运行错误，也不是全量单测失败。
-- 纠正：在两个实际启动入口补齐明确的稳定句式；保留preflight marker检查，并有负向测试验证删除任一marker会失败。自学习档案已补记本次恢复。
+- 纠正：在两个实际启动入口补齐明确的稳定句式；保留preflight marker检查。后来发现新负向测试位于main guard之后，未被unittest discovery加载；已另行移入测试类，待新HEAD重跑。自学习档案已补记两次恢复。
 - **待验证**：修复后的新HEAD必须重新通过preflight、全量测试和freshness；此前Run不能作为修复后通过证据。
+
+## 2026-12-29｜preflight负向测试发现/位置修复（10:13 Asia/Shanghai）
+
+- PR #293 HEAD `b3fea038a08ff6d0f0935847ff1483b9cbb9120c`：Run `52431188145` / Job `162190807535` SUCCESS，PR merge-ref checkout `c85445f9f1086d84dd4e3a9e8243dc7d431e101b`，preflight pass，829 tests / OK，manifest 29/0/1；Freshness Run `52431188164` / Job `162190807845` SUCCESS，28 ahead / 0 behind。
+- **复核纠偏**：新增两个负向测试虽存在于文件，但被放在 `if __name__ == "__main__"` 保护块之后，unittest discovery不会加载；因此829项通过不包含这两个新测试。已将它们移入测试类、main guard之前。
+- **待验证**：修复后新HEAD应重新执行preflight、全量测试和freshness；需确认测试数上升至831并且新负例实际执行。旧829项回执只作历史证据。
