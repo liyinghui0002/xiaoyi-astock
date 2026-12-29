@@ -46,7 +46,7 @@ data_date、source_timestamp、source_available_at、collected_at、source、ven
 
 ## 4. 板块成员与历史时序
 
-当前U14的boards_industry/boards_concept是板块汇总快照，不包含完整成分股。U30原型新增的Eastmoney成员适配器只返回当前供应商成员快照：
+当前U14的boards_industry/boards_concept是板块汇总快照，不包含完整成分股。U30原型新增的Sina成员适配器只返回当前Sina供应商成员快照：
 
 - 使用BK板块代码查询成员，按股票代码稳定排序分页；
 - 只有provider total、分页数量、去重数量一致才标记complete；
@@ -70,7 +70,7 @@ data_date、source_timestamp、source_available_at、collected_at、source、ven
 - main当前注册U01-U29；U30尚未注册。
 - U11已经消费U14的boards_industry/boards_concept并产生板块热度观察，U30不得重复热度评分。
 - U14提供板块汇总快照；主线没有完整行业/概念成分股交叉映射入口。
-- 当前Eastmoney sector flow适配器支持板块榜单、板块资金历史和个股行业名称查询，但不提供完整成员映射。
+- 当前Sina sector flow适配器支持板块榜单、板块资金历史和个股行业名称查询，但不提供完整成员映射。
 - runtime-data当前可见板块事实仅覆盖2026-12-28和2026-12-29两个日期；不能宣称已有3/5/10/20交易日板块轮动历史。
 - U13个股资金事实可作为可选输入，但采集覆盖受轮转限制；资金字段必须保留原供应商定义。
 
