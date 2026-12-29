@@ -12,6 +12,10 @@
 追加 sector_flow 四态呼应标注；**只标注不加减分**（是否进入复核分待 Owner 审阅
 本段运行效果后决策）。回放（replay）模式下不发起实时网络调用，降级标注
 sector_flow_unknown（不引入新的时序违规）。
+
+回放时序（U19_REPLAY_PIT_001，2026-12-29）：修复既有 `tencent_minute` 在 replay
+下仍无条件实时调用的 PIT 违规——回放时不再发起实时分时请求、source_ids 不含
+未消费源，coverage 以 `minute_live_requests` 记录本次实时请求数（回放恒 0）。
 """
 from __future__ import annotations
 
@@ -100,16 +104,22 @@ class U19DoubleCheck(UnitBase):
 
         raw, pending, watch = [], [], []
         minute_fail = 0
+        minute_live_requests = 0
         for uid, box, it in targets:
             sym = it.get("symbol")
             s = rows.get(sym)
             if not s:
                 continue
-            try:
-                m = sources.tencent_minute(sym)
-            except sources.FetchError:
-                m = {}
-                minute_fail += 1
+            # PIT 边界（U19_REPLAY_PIT_001）：replay 是以 as_of 时点重演，
+            # 不得读取"现在"的实时分时；既有无条件调用会引入未来数据。
+            m: dict[str, Any] = {}
+            if replay is None:
+                minute_live_requests += 1
+                try:
+                    m = sources.tencent_minute(sym)
+                except sources.FetchError:
+                    m = {}
+                    minute_fail += 1
             ticks = m.get("ticks") or []
             # 分时结构特征
             half = len(ticks) // 2
@@ -177,8 +187,9 @@ class U19DoubleCheck(UnitBase):
                              "fund_score_delta": fund_delta,
                              "fund_flow_fact_ref": flow_fact_ref,
                              "fact_ref": fact_ref},
-                "source_ids": [f"pool:{uid}", "fact:market_all", "fact:fund_flow_daily",
-                               "tencent_minute"] + ([] if replay is not None else ["eastmoney_sector_flow"]),
+                "source_ids": [f"pool:{uid}", "fact:market_all", "fact:fund_flow_daily"]
+                               + ([] if replay is not None
+                                  else ["tencent_minute", "eastmoney_sector_flow"]),
                 "source_timestamp": str(s.get("ticktime") or "missing"),
                 "risks": ["复核为独立第二意见，不否决原结论；两者冲突时保留分歧记录"],
                 "invalid_conditions": ["原单元失效条件触发时，复核结论同步作废"],
@@ -191,6 +202,8 @@ class U19DoubleCheck(UnitBase):
         coverage = {"targets": len(targets), "confirmed": len(watch),
                     "doubted": sum(1 for i in pending if i["evidence"]["verdict"] == "存疑"),
                     "minute_fail": minute_fail, "fact_date": fact["data_date"],
+                    # U19_REPLAY_PIT_001：本次实时分时请求数（回放恒 0），标量键双白名单登记
+                    "minute_live_requests": minute_live_requests,
                     # 资金态度复核计数（FUND_ATTITUDE_001）——标量键，兼容回执 coverage 白名单
                     "fund_flow_fact_available": bool(flow_fact),
                     "fund_flow_fact_date": (flow_fact or {}).get("data_date") or "UNKNOWN",

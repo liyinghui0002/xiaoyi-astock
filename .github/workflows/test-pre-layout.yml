@@ -165,6 +165,7 @@ on:
       - "core/sector_fund_flow.py"
       - "units/u19_double_check.py"
       - "tests/test_fund_attitude.py"
+      - "tests/test_u19_replay_pit.py"
 
 permissions:
   contents: read

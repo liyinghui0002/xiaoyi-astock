@@ -55,13 +55,16 @@
 | 55（本轮落地） | FUND_ATTITUDE_004 | 资金态度证据覆盖缺口**只读审计**：五态分布/insufficient 比率/板块呼应率/U13 事实覆盖 + 缺口状态与建议；配套测试与文档同步 | 否（只读观测，不改任何生产行为） |
 | 56（已落地，见第六节续） | FUND_ATTITUDE_005 | U19 targets 回灌 U13 `watch_symbols` 或提高 `flow_fetch_limit`，让资金事实覆盖复核目标；**Owner 实际选择第三方案：只读池对齐 + 优先级轮转**，请求密度不变 | 已授权执行（2026-12-29 18:54 +08，用户「我授权你Owner」） |
 | 57（已落地，见第六节续二） | SECTOR_FLOW_DIAG_001 | **Owner 按"先决条件优先"插入**：G2 板块快照失败分类只读诊断——分离"快照源失败"与"个股行业匹配失败"、U19 三键可观测、只读诊断入口 + `--probe` | 已授权执行（决策卡第 3 项）；只读观测，不改评分/调度/请求密度 |
-| 58（原 57 顺延） | FUND_ATTITUDE_006 | 板块呼应从"只标注"升格为 U19 复核加减分 | **是**（§42.5 明文待 Owner 审阅运行效果；须先看诊断字段上线后自然 schedule 回执） |
-| 59（原 58 顺延） | FUND_ATTITUDE_007 | U18/U20/U21 盘中单元资金态度只读标注 | **是**（§41.5 明文待 Owner 决策） |
-| 60（原 59 顺延） | FUND_ATTITUDE_008 | 概念板块（m:90+t:3）快照接入 | 是（先决条件：G2 快照可用性；57 的真实探测已证 `provider_transport`/HTTP 502） |
-| 61（原 60 顺延） | FUND_ATTITUDE_009 | 板块资金事实化：U13 生产 `sector_fund_flow_industry_daily` 公共事实，回放/审计可复现 | **是**（涉及生产事实与 PIT 边界） |
-| 独立小修 | — | 既有 U19 `tencent_minute` 回放时序违规修复；PR #305 章号重编；`docs/deployment.md` 接口清单同步 | 章号/合并顺序需 Owner 确认 |
+| 58（已落地，见第六节续三） | U19_REPLAY_PIT_001 | **Owner 按"可确定性验证优先"插入**：修复既有 U19 `tencent_minute` 回放无条件实时调用的 PIT 时序违规，回放零实时请求、source_ids 真实血缘、`minute_live_requests` 可观测 | 已授权执行（决策记录第 7 项）；独立小修升格为正规段 |
+| 59（原 58 顺延） | FUND_ATTITUDE_006 | 板块呼应从"只标注"升格为 U19 复核加减分 | **是**（§42.5 明文待 Owner 审阅运行效果；须先看 005 / 诊断字段 / `minute_live_requests` 上线后的自然 schedule 回执） |
+| 60（原 59 顺延） | FUND_ATTITUDE_007 | U18/U20/U21 盘中单元资金态度只读标注 | **是**（§41.5 明文待 Owner 决策） |
+| 61（原 60 顺延） | FUND_ATTITUDE_008 | 概念板块（m:90+t:3）快照接入 | 是（先决条件：G2 快照可用性；57 的真实探测已证 `provider_transport`/HTTP 502） |
+| 62（原 61 顺延） | FUND_ATTITUDE_009 | 板块资金事实化：U13 生产 `sector_fund_flow_industry_daily` 公共事实，回放/审计可复现 | **是**（涉及生产事实与 PIT 边界） |
+| 独立小修 | — | PR #305 章号重编（转正时）；`docs/deployment.md` 接口清单随各段持续同步 | 章号/合并顺序需 Owner 确认 |
 
 > **分段表顺延记录**（2026-12-29 19:12 +08，Owner）：005 合入后 runtime-data 尚无新回执（含 `fund_flow_priority_targets` 的回执 0 条），且板块快照源在真实探测中不可用，故把 G2 只读诊断插为段 57，原 57–60 顺延为 58–61；规则 ID 与段号一并顺延，不复用、不重编号已有已落地段。
+>
+> **第二次顺延**（2026-12-29 19:30 +08，Owner）：诊断段 #316 合入 main `6f741bb` 后，`runtime-data` 与 schedule 事件核查显示"合并后首个 watchdog 触发点尚未到达 + GitHub schedule 事件历史性延迟/丢失风险（E-54 同类）"，故不能凭回执决定呼应升格或概念板块；把已留档的 U19 回放 PIT 独立小修升格为段 58（新规则 ID `U19_REPLAY_PIT_001`，不占用 `FUND_ATTITUDE_00x` 序列），原 58–61 顺延为 59–62，规则 ID 随段走。
 
 **分段原则**（沿用 §42.5 与 AGENTS）：标注先于评分、实时先于事实化、单单元先于多单元、只读观测先于生产写入；每段给出精确 HEAD 测试/回执，静态审查/代码修改/精确 HEAD CI/动态运行/自然 schedule/生产验收分层标注，不互相冒充。
 
@@ -74,7 +77,8 @@
 | 3 | G2 快照源 | 批准**只读失败分类诊断段**；**不引入备用板块源**（真实行情质量未验证） | 段 57 已落地（SECTOR_FLOW_DIAG_001，见第六节续二）；真实只读探测得 `provider_transport` / HTTP 502；备用源仍未引入 |
 | 4 | §42.5 五项待办 | 优先级按"先决条件优先"重排：56→**57（诊断）**→58→59→60→61；呼应加减分升格（段 58）须先看 005 与诊断字段上线后的自然 schedule 回执 | 段 56、57 已落地；58–61 挂起 |
 | 5 | #305 合并次序与章号 | **#313 先合**；#305 保持 Draft 不动其分支，转正前把其"第四十二章"重编为 §46（段 56 已占用 §45），PROGRESS/blueprint 由 #305 转正时 rebase | #313、#314 均已合并；#305 仍 Open/Draft，未改动；段 57 用 §45.5 续节登记，**不占用 §46** |
-| 6（本轮新增决策） | 005 上线后的推进次序 | **批准 #314 合入 main**（精确 HEAD 944 tests SUCCESS + clean），使 005 能产生自然 schedule 回执；因尚无新回执且快照源不可用，**把 G2 诊断插为段 57**，原 57–60 顺延 | #314 已合并，main → `58050c0057d214746545be3791c7c1f8eb4cddf6`；段 57 落地；不部署、不新启用触发器 |
+| 6（段 57 新增决策） | 005 上线后的推进次序 | **批准 #314 合入 main**（精确 HEAD 944 tests SUCCESS + clean），使 005 能产生自然 schedule 回执；因尚无新回执且快照源不可用，**把 G2 诊断插为段 57**，原 57–60 顺延 | #314 已合并，main → `58050c0057d214746545be3791c7c1f8eb4cddf6`；段 57 落地；不部署、不新启用触发器 |
+| 7（段 58 新增决策） | 诊断字段上线与下一段排序 | **批准 #316 合入 main**（精确 HEAD `c00728c0` 双 check SUCCESS + clean），让诊断字段进入自然调度产物；回执缺失判为"合并后 watchdog 触发点未到 + E-54 同类调度事件延迟/丢失风险"，**非代码故障**，不 dispatch/rerun/cancel 绕过；呼应升格与概念板块继续挂起，改把**独立小修 U19 回放 PIT 时序修复升格为段 58**（可确定性验证且不依赖自然回执），原 58–61 顺延 59–62 | #316 已合并，main → `6f741bb22e4e7b4d17cf7226c2e03e996b0ecdbc`；段 58 落地（见第六节续三）；不部署、不新启用触发器 |
 
 **授权与规则对齐**：`EXPLICIT_MERGE_AUTHORIZATION_REQUIRED_001` 的显式合并授权来源为用户消息「我授权你Owner」；决策与执行结果在 `PROGRESS.md` 第五十六段、蓝图 §45、PR 与自我学习档案多处留痕。生产 Cron/外部触发器、Runner 权限、Secrets、通知开关/收件人、交易策略阈值、U08 私有数据仍未被本授权自动放宽。
 
@@ -102,6 +106,14 @@
 - 验证：全量 966 tests OK、preflight pass、依赖审计零漂移、manifest 29/0/1、paths 148；真实历史回执静态实证 `pre_diagnostics` / `not_yet_observable`；本沙箱一次 `--probe` 得 `provider_transport`（`HTTP Error 502: Bad Gateway`），为"快照源失败"直接证据，不等于 Runner 环境或生产可用。
 - 剩余缺口：005 与诊断字段上线后的自然 schedule 回执（决定段 58 是否升格、段 60 概念板块是否具备条件）；G5 #305 章号重编待其转正；备用板块源仍未授权。
 
+### 六·续三：段 58 结果补记（U19_REPLAY_PIT_001，回放 PIT 时序修复）
+
+- 基线更新：main `6f741bb`（#316 已合并）；候选分支 `feat/u19-replay-pit-20261229`。
+- 核查：runtime-data 仍 `638283b`（09:48:20Z），含 `fund_flow_priority_targets` / `sector_flow_failure_category` 回执 0 条；最近 `xiaoyi-scheduled-run` 为 09:48:06Z，之后仅 `market-calendar-watch`（10:18:59Z）→ 合并后调度窗口未到，叠加 E-54 同类调度事件风险，不能据此判断代码失败或绕过调度限制。
+- 落地：`units/u19_double_check.py` 分时请求置于 `if replay is None`、`source_ids` 真实血缘、coverage 新增 `minute_live_requests`（双白名单）；`tests/test_u19_replay_pit.py` 7 个静态/净化守卫（含 AST 门禁守卫）+ `tests/test_fund_attitude.py` 3 个行为用例；`test-pre-layout.yml` paths 精确登记；PROGRESS 第五十八段、蓝图 §45.6、`docs/deployment.md` 第十四节、双仓自我学习档案。
+- 验证：全量 976 tests OK、preflight pass、依赖审计零漂移（31 units）、manifest 29/0/1、paths 149；**新旧版本对照实证**（SIMULATION_ONLY）：旧版回放 2 次实时请求且谎报血缘 → 候选版 0 次、血缘真实，实时模式两版均 2 次（零回归）；真实历史回执静态观测仍 `all_insufficient` / `pre_diagnostics`。
+- 剩余缺口：005 / 诊断字段 / `minute_live_requests` 上线后的自然 schedule 回执（决定段 59 呼应升格）；G2 快照源 `provider_transport` 未解决，段 61 概念板块仍缺先决条件；G5 #305 章号重编待其转正；备用板块源仍未授权。
+
 ## 七、边界声明
 
-本轮未修改任何单元评分/阈值/推荐逻辑、`fund_flow_daily` 生产、调度组与 UNIT_DEPENDENCIES、workflow/cron/Secret/Runner 权限、真实通知、交易行为、U08 私有数据或 runtime-data；未合并任何 PR、未部署、未启用外部触发器。所有新代码为只读审计，默认不写盘（仅显式 `--output` 时写本地报告文件）。GitHub 凭据只用于本次 API/推送，未写入任何仓库文件、日志或提交。**本声明仅描述段 55；后续段的边界见各自进度段与蓝图章节：段 56（已合并 #314，变更 U13 只读对齐参数/轮转与 3 个 coverage 键，`PROGRESS.md` 第五十六段 / 蓝图 §45）与段 57（#314 合入后的新基线上，变更 U19 失败分类可观测性与诊断入口，第五十七段 / §45.5）。**
+本轮未修改任何单元评分/阈值/推荐逻辑、`fund_flow_daily` 生产、调度组与 UNIT_DEPENDENCIES、workflow/cron/Secret/Runner 权限、真实通知、交易行为、U08 私有数据或 runtime-data；未合并任何 PR、未部署、未启用外部触发器。所有新代码为只读审计，默认不写盘（仅显式 `--output` 时写本地报告文件）。GitHub 凭据只用于本次 API/推送，未写入任何仓库文件、日志或提交。**本声明仅描述段 55；后续段的边界见各自进度段与蓝图章节：段 56（已合并 #314，变更 U13 只读对齐参数/轮转与 3 个 coverage 键，`PROGRESS.md` 第五十六段 / 蓝图 §45）与段 57（#314 合入后的新基线上，变更 U19 失败分类可观测性与诊断入口，第五十七段 / §45.5）、段 58（#316 合入后的新基线上，变更 U19 回放分时调用门禁、source_ids 血缘与 1 个 coverage 键，第五十八段 / §45.6）。**

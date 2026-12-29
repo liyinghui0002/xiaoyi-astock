@@ -2465,3 +2465,49 @@ runtime-data；未提高外部请求密度、未写死 `watch_symbols`、未引�
 **边界**：不改评分/阈值/推荐、呼应加减分、`fund_flow_daily` 事实语义、
 调度组与 UNIT_DEPENDENCIES、cron/Secret/Runner 权限、通知、交易、
 U08 私有数据或 runtime-data；未引入备用板块源、未合并 #305、未部署。
+
+### 45.6 U19 回放时序 PIT 修复（U19_REPLAY_PIT_001，第五十八段）
+
+续节登记，不新增章号（§46 仍留给 #305 转正时重编）。
+
+**为什么**：`docs/self_learning/2026-12-29-sector-flow-alignment.md` 困难三已留档：
+U19 的 `sources.tencent_minute` 是无条件实时调用，回放（replay）时会拿到
+"现在"的分时，构成 PIT 时序违规隐患；当时新板块代码用 `if replay is None`
+避免了新增违规，但既有行为未动。本轮首要检查点显示 005 与诊断字段上线后的
+自然 schedule 回执尚未产生（`runtime-data` 仍 `638283b`；最近
+`xiaoyi-scheduled-run` 为 09:48:06Z，合并后的 watchdog 触发点未到，且 E-54
+同类"GitHub schedule 事件可能延迟/丢失"已留档），故呼应升格（原段 58）与
+概念板块（原段 60）都不能凭回执决策。回放可复现性正是后续用回放验证
+呼应升格的前提，故把独立小修升格为正规段 58，原 58–61 顺延为 59–62。
+
+**Owner 决策**（用户「继续」，19:26 +08）：批准 #316 Draft→Ready→merge
+（main → `6f741bb`），使诊断字段进入自然调度产物；不部署、不新启用触发器；
+不 dispatch/rerun/cancel 绕过调度限制；不引入备用板块源。
+
+**实现契约**：
+
+1. `units/u19_double_check.py` 的 `tencent_minute` 调用置于
+   `if replay is None` 门禁内；回放时 `ticks=[]`、`half_day_rising=None`、
+   `minute_fail=0`，不再发起任何实时分时请求。
+2. `source_ids` 为真实血缘：`tencent_minute` 与 `eastmoney_sector_flow`
+   仅实时模式追加，回放只保留 `pool:*` 与 `fact:*` 引用。
+3. coverage 新增标量键 `minute_live_requests`（本次实时分时请求数，回放恒 0），
+   `ci/governance_summary.py` 与 `ci/snapshot.py` 双白名单同段登记；
+   AST 静态守卫确保该键引用真实计数器而非硬编码 0、
+   且分时调用唯一并位于 replay 门禁内（`tests/test_u19_replay_pit.py`）。
+4. 不改评分公式、五态资金态度与加减分、板块呼应加减分状态、`fund_flow_daily`
+   事实语义、U13 采集/轮转与任何调度/workflow/cron/Secret/Runner 权限。
+
+**验证与层级**：全量 976 tests OK（966 + 7 + 3）、preflight pass、
+依赖审计零漂移（31 units）、manifest 29/0/1、paths 149 且新测试已登记；
+**新旧版本对照实证**（内存模拟，SIMULATION_ONLY）：main `6f741bb` 回放
+2 次实时请求且谎报 `tencent_minute` 血缘 → 候选版 0 次、血缘仅三条
+事实/池引用，实时模式两版均 2 次（零回归）。真实历史回执静态观测仍
+`all_insufficient` / `pre_diagnostics`（历史回执不回溯）。
+沙箱测试 / 静态只读观测 / 模拟链路 / 精确 HEAD CI / 自然 schedule /
+真实行情质量 / 生产验收分层不互相冒充。
+
+**后续**：段 59（呼应升格加减分）须先核验 005、诊断字段与
+`minute_live_requests` 上线后的自然 schedule 回执；段 60 概念板块仍以
+G2 快照可用性为先决条件（段 57 `--probe` 已证 `provider_transport` /
+HTTP 502）；段 61、62 与 #305 章号重编依次单独同步。

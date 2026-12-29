@@ -105,6 +105,8 @@ def _safe_ci_coverage(value: object) -> dict:
     # G2 板块快照失败分类（SECTOR_FLOW_DIAG_001，2026-12-29）
     "sector_flow_failure_category", "sector_flow_snapshot_rows",
     "sector_industry_lookup_failed",
+    # U19 回放 PIT 时序修复（U19_REPLAY_PIT_001，2026-12-29）
+    "minute_live_requests",
     }
     out = {}
     for key, item in value.items():
