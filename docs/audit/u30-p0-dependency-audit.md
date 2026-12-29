@@ -326,3 +326,11 @@
 - 测试checkout为PR merge-ref `a0451b5873cc18bfdac67838eaf57a8f98cb2f2a`，日志同时记录expected_pr_head_sha=`9f24b20a1c8bb61316121c7f1f7f82a4f6be3546`；不是branch-only checkout。
 - PR #347/r13与PR #349/r14在r15成功后均由PR #350替代，关闭为superseded/not planned、未合并；r13/r14分支仍保留为审计引用，因为当前GitHub工具集无branch-delete动作。r14 Freshness失败仍保留原始事实，不抹除。
 - PR #350仍Open、未合并；本记录只证明当前r15精确HEAD的CI/Freshness，不代表U30注册、调度、生产运行、PIT或真实市场验收。
+
+
+## 三十三、PR #347/#349关闭回执与r15再次验证（2026-12-30）
+
+- PR #347/r13已关闭为not_planned，comment `8203712829`说明由PR #350替代；PR #349/r14已关闭为not_planned，comment `8203714952`说明由PR #350替代。两者均未合并。r13/r14分支仍保留审计引用，当前工具集没有删除分支动作。
+- r15文档交接更新前HEAD `2ff46810b9077cd3ec2b3397f529a37792272320`的再次验证：Run `52639135268` / Job `162896261696` SUCCESS，1451 tests / OK；preflight 21/21文件、101/101标记、missing_files=[]、missing_rule_markers=[]；manifest 29 units / 0 errors / 2 warnings。Freshness Run `52639135262` / Job `162896261810` SUCCESS，base `d548f5cf8bd9b5e6c4ae2bcae594d25b4733e90c`、head `2ff46810b9077cd3ec2b3397f529a37792272320`、15 ahead / 0 behind、event_base_stale=false、reasons=[]。
+- 单测checkout merge-ref `2103aca67a203b1f40dcd8dd822eb3bd5b633f42`，expected PR head为`2ff46810b9077cd3ec2b3397f529a37792272320`；明确区分merge-ref与PR head。
+- 本节提交会产生新的r15 HEAD；上述Run只验证`2ff46810`，不自动转移到新HEAD。最终HEAD必须重新回读CI/Freshness。PR #350仍Open、未合并，U30仍未注册、未调度、未生产运行。
