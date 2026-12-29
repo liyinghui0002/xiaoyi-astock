@@ -239,12 +239,27 @@ def build_cross_board_membership(
         board_code = str(snapshot.get("board_code") or "")
         if not board_code:
             continue
+        normalized_symbols: list[tuple[str, dict[str, Any]]] = []
+        seen_symbols: set[str] = set()
+        invalid_snapshot = False
         for item in symbols:
             if not isinstance(item, dict):
-                continue
+                invalid_snapshot = True
+                break
             symbol = str(item.get("symbol") or "").strip().lower()
-            if len(symbol) != 8 or symbol[:2] not in {"sh", "sz", "bj"} or not symbol[2:].isdigit():
-                continue
+            if (
+                len(symbol) != 8
+                or symbol[:2] not in {"sh", "sz", "bj"}
+                or not symbol[2:].isdigit()
+                or symbol in seen_symbols
+            ):
+                invalid_snapshot = True
+                break
+            seen_symbols.add(symbol)
+            normalized_symbols.append((symbol, item))
+        if invalid_snapshot or len(normalized_symbols) != fetched:
+            continue
+        for symbol, item in normalized_symbols:
             entry = by_symbol.setdefault(symbol, {
                 "symbol": symbol,
                 "name": str(item.get("name") or ""),
@@ -296,7 +311,8 @@ def build_cross_board_responses(
     flow_by_symbol: dict[str, list[dict[str, Any]]] = defaultdict(list)
     board_change_by_key = {
         (str(row.get("kind") or ""), str(row.get("board_code") or "")): _number(row.get("latest_change_pct"))
-        for row in (board_event_timeline or []) if isinstance(row, dict)
+        for row in (board_event_timeline or [])
+        if isinstance(row, dict) and _valid_date(row.get("last_observed_date")) == as_of
     }
     for row in fund_flow_rows:
         if isinstance(row, dict) and row.get("symbol"):
@@ -321,6 +337,10 @@ def build_cross_board_responses(
                 "board_code": board.get("board_code"),
                 "board_name": board.get("board_name"),
                 "kind": board.get("kind"),
+                "data_date": as_of if (
+                    (str(board.get("kind") or ""), str(board.get("board_code") or ""))
+                    in board_change_by_key
+                ) else None,
                 "change_pct": board_change_by_key.get((
                     str(board.get("kind") or ""), str(board.get("board_code") or "")
                 )),
