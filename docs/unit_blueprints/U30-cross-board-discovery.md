@@ -198,3 +198,7 @@ source_timestamp、source_available_at和collected_at含义不同，不得互相
 ## 12. 跨页成员分页真实验证
 
 另选概念节点 gn_hssl（目录报告21只），通过真实新浪成员分页接口验证 page_size=20 / max_pages=2：实际返回21只、2页，reported_total=21、fetched_count=21、coverage complete、count-reconciled。Actions Run 52527427660 / Job 162511944028 SUCCESS。该结果证明当前接口的两页分页路径至少对一个21只板块可用；data_date仍null、快照非原子、PIT不合格。临时workflow已执行后删除。
+
+## 13. 大板块超限保护真实验证
+
+概念节点 gn_hnzm 的目录报告41只。在 page_size=20、max_pages=2 的限制下，适配器只调用1次成员总数接口，返回 sina_sector_members_page_limit_insufficient，成员分页调用为0（Actions Run 52527819787 / Job 162513277643 SUCCESS）。证明超出页数上限时 fail closed，不返回部分成员。临时workflow已删除。不得为追求覆盖率直接扩大请求上限；先审查供应商许可和频控。
