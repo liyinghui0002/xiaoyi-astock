@@ -6,12 +6,18 @@
 资金态度复核（FUND_ATTITUDE_001，2026-12-29）：消费 U13 `fund_flow_daily` 公共事实，
 基于 3/5 交易日净流入窗口给出五态资金态度标注与复核加减分；窗口不完整时
 标注 insufficient_data 不打分，不否决原单元结论（蓝图 16.4 证据分层）。
+
+板块资金呼应（FUND_ATTITUDE_003，2026-12-29）：蓝图 2.1“个股资金与板块资金
+相互呼应”。当日东财行业板块主力净额快照 + 个股所属行业板块，对每条复核条目
+追加 sector_flow 四态呼应标注；**只标注不加减分**（是否进入复核分待 Owner 审阅
+本段运行效果后决策）。回放（replay）模式下不发起实时网络调用，降级标注
+sector_flow_unknown（不引入新的时序违规）。
 """
 from __future__ import annotations
 
 from typing import Any
 
-from core import calendar, facts, fund_attitude, pool, sources
+from core import calendar, facts, fund_attitude, pool, sector_fund_flow, sources
 from core.clock import now_sh
 from core.unit import UnitBase
 from units.u13_fund_flow_windows import (
@@ -26,7 +32,7 @@ class U19DoubleCheck(UnitBase):
     cycle = "intraday"
     expected_phases = None
     rule_version = "v2.1.0"
-    description = "对初筛结果独立复核（分时结构、量价一致性、与板块共振、资金态度），只复核不否决"
+    description = "对初筛结果独立复核（分时结构、量价一致性、与板块共振、资金态度与板块资金呼应），只复核不否决"
     default_params = {"from_units": ["u01_leader", "u02_second_leader", "u03_old_leader",
                                      "u04_ambush", "u06_demon_radar", "u07_omission_scan"],
                       "max_symbols": 10, "confirm_min": 60.0, "doubt_threshold": 45.0}
@@ -58,6 +64,18 @@ class U19DoubleCheck(UnitBase):
             if symbol:
                 flow_by_symbol.setdefault(symbol, []).append(record)
         expected_trading_days = calendar.expected_completed_trading_days(as_of)
+
+        # ---- 板块资金呼应（FUND_ATTITUDE_003）：当日行业板块主力净额快照 ----
+        # 只在非回放模式下发起实时采集；任何失败降级为空映射，不影响复核主流程。
+        sector_net_map: dict[str, float] = {}
+        sector_flow_available = False
+        if replay is None:
+            try:
+                sector_rows = sector_fund_flow.eastmoney_sector_fund_flow_snapshot("industry")
+                sector_net_map = fund_attitude.build_sector_net_map(sector_rows)
+                sector_flow_available = bool(sector_net_map)
+            except (sources.FetchError, ValueError, TypeError):
+                sector_flow_available = False
 
         targets: list[tuple[str, str, dict]] = []  # (uid, box, item)
         for uid in p["from_units"]:
@@ -107,6 +125,19 @@ class U19DoubleCheck(UnitBase):
             fa = fund_attitude.classify_fund_attitude(flow_windows)
             fund_delta = fund_attitude.attitude_score_delta(fa)
 
+            # ---- 板块资金呼应标注（FUND_ATTITUDE_003）：只标注，不参与加减分 ----
+            sector_board = None
+            if replay is None:
+                try:
+                    sector_board = (sector_fund_flow.eastmoney_stock_industry_board(sym)
+                                    or {}).get("industry_board")
+                except (sources.FetchError, ValueError, TypeError):
+                    sector_board = None
+            sa = fund_attitude.classify_sector_flow_alignment(
+                fa, sector_board,
+                sector_net_map.get(sector_board) if sector_board else None)
+            fa["sector_flow_alignment"] = sa
+
             score = 50.0
             if up_first is True:
                 score += 15
@@ -125,7 +156,8 @@ class U19DoubleCheck(UnitBase):
                 "reason": (f"复核{uid}({box})标的：{'分时重心上移' if up_first is True else ('分时重心下移' if up_first is False else '分时数据缺失')}；"
                            f"量价{'一致' if vp_ok else '不匹配'}；"
                            f"板块共振{'有(+' + str(round(board_resonance, 1)) + '%)' if board_resonance and board_resonance >= 2 else '弱/无'}；"
-                           f"{fund_attitude.attitude_reason_phrase(fa)}"
+                           f"{fund_attitude.attitude_reason_phrase(fa)}；"
+                           f"{fund_attitude.sector_flow_alignment_reason_phrase(sa)}"
                            f"→ 复核结论：{verdict}"),
                 "evidence": {"from_unit": uid, "from_box": box, "original_score": it.get("score"),
                              "verdict": verdict, "half_day_rising": up_first, "vol_price_ok": vp_ok,
@@ -135,7 +167,7 @@ class U19DoubleCheck(UnitBase):
                              "fund_flow_fact_ref": flow_fact_ref,
                              "fact_ref": fact_ref},
                 "source_ids": [f"pool:{uid}", "fact:market_all", "fact:fund_flow_daily",
-                               "tencent_minute"],
+                               "tencent_minute"] + ([] if replay is not None else ["eastmoney_sector_flow"]),
                 "source_timestamp": str(s.get("ticktime") or "missing"),
                 "risks": ["复核为独立第二意见，不否决原结论；两者冲突时保留分歧记录"],
                 "invalid_conditions": ["原单元失效条件触发时，复核结论同步作废"],
@@ -166,6 +198,12 @@ class U19DoubleCheck(UnitBase):
                     "fund_attitude_insufficient": sum(
                         1 for i in pending
                         if i["evidence"]["fund_attitude"]["attitude"] == fund_attitude.ATTITUDE_INSUFFICIENT),
+                    # 板块资金呼应（FUND_ATTITUDE_003）——标量键，已登记回执 coverage 白名单
+                    "sector_flow_available": sector_flow_available,
+                    "sector_alignment_annotated": sum(
+                        1 for i in pending
+                        if i["evidence"]["fund_attitude"]["sector_flow_alignment"]["alignment"]
+                        != fund_attitude.SECTOR_FLOW_UNKNOWN),
                     }
         return {"status": "success", "boxes": {"raw": raw, "pending": pending, "watch": watch},
                 "coverage": coverage,
@@ -183,4 +221,4 @@ class U19DoubleCheck(UnitBase):
                                 "insufficient": coverage["fund_attitude_insufficient"],
                             },
                             "fact_ref": fact_ref},
-                "notes": {"note": "复核意见已发布；原单元结论未被修改；资金态度为供应商估算层证据，不否决原结论"}}
+                "notes": {"note": "复核意见已发布；原单元结论未被修改；资金态度与板块资金呼应均为供应商估算层证据，不否决原结论"}}

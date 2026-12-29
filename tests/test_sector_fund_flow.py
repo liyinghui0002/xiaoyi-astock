@@ -5,6 +5,8 @@ from core.httputil import FetchError
 from core.sector_fund_flow import (
     eastmoney_sector_fund_flow_boards,
     eastmoney_sector_fund_flow_history,
+    eastmoney_sector_fund_flow_snapshot,
+    eastmoney_stock_industry_board,
     ths_sector_fund_flow_snapshot,
 )
 
@@ -270,3 +272,103 @@ class ThsSectorFundFlowSnapshotTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class EastmoneySectorFundFlowSnapshotTests(unittest.TestCase):
+    """当日板块主力净额快照（FUND_ATTITUDE_003）：fail-closed 校验。"""
+
+    def test_snapshot_normalizes_main_net_and_ratio(self):
+        with patch("core.sector_fund_flow.fetch_json", return_value={
+            "rc": 0, "data": {"total": 1, "diff": [
+                {"f12": "BK001", "f14": "行业甲", "f62": "123456.78", "f184": "1.5"}
+            ]}
+        }) as fetcher:
+            rows = eastmoney_sector_fund_flow_snapshot("industry")
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["board_code"], "BK001")
+        self.assertEqual(rows[0]["board_name"], "行业甲")
+        self.assertEqual(rows[0]["main_net_cny"], 123456.78)
+        self.assertEqual(rows[0]["main_net_ratio_pct"], 1.5)
+        self.assertEqual(rows[0]["source"], "eastmoney_sector_fund_flow_snapshot")
+        self.assertFalse(rows[0]["pit_eligible"])
+        self.assertIsNone(rows[0]["source_available_at"])
+        self.assertEqual(rows[0]["coverage_status"], "unverified_dynamic_rank_pagination")
+        self.assertIn("fid=f62", fetcher.call_args.args[0])
+
+    def test_snapshot_missing_main_net_fails_closed(self):
+        with patch("core.sector_fund_flow.fetch_json", return_value={
+            "rc": 0, "data": {"total": 1, "diff": [
+                {"f12": "BK001", "f14": "行业甲", "f184": "1.5"}
+            ]}
+        }):
+            with self.assertRaises(FetchError):
+                eastmoney_sector_fund_flow_snapshot("industry")
+
+    def test_snapshot_non_finite_net_rejected(self):
+        with patch("core.sector_fund_flow.fetch_json", return_value={
+            "rc": 0, "data": {"total": 1, "diff": [
+                {"f12": "BK001", "f14": "行业甲", "f62": "abc", "f184": "1.5"}
+            ]}
+        }):
+            with self.assertRaises(FetchError):
+                eastmoney_sector_fund_flow_snapshot("industry")
+
+    def test_snapshot_total_drift_between_pages_rejected(self):
+        pages = [
+            {"rc": 0, "data": {"total": 2, "diff": [
+                {"f12": "BK001", "f14": "行业甲", "f62": "1.0", "f184": "0.1"}
+            ]}},
+            {"rc": 0, "data": {"total": 3, "diff": [
+                {"f12": "BK002", "f14": "行业乙", "f62": "2.0", "f184": "0.2"}
+            ]}},
+        ]
+        with patch("core.sector_fund_flow.fetch_json", side_effect=pages):
+            with self.assertRaises(FetchError):
+                eastmoney_sector_fund_flow_snapshot("industry", page_size=1, max_pages=3)
+
+    def test_snapshot_invalid_pagination_rejected_before_http(self):
+        for kwargs in ({"page_size": 0}, {"page_size": 101}, {"max_pages": 0}, {"max_pages": 51}):
+            with self.assertRaises(ValueError):
+                eastmoney_sector_fund_flow_snapshot("industry", **kwargs)
+
+    def test_snapshot_concept_uses_concept_filter(self):
+        with patch("core.sector_fund_flow.fetch_json", return_value={
+            "rc": 0, "data": {"total": 1, "diff": [
+                {"f12": "BK0900", "f14": "概念甲", "f62": "-5.0", "f184": "-0.5"}
+            ]}
+        }) as fetcher:
+            rows = eastmoney_sector_fund_flow_snapshot("concept")
+        self.assertEqual(rows[0]["kind"], "concept")
+        self.assertEqual(rows[0]["main_net_cny"], -5.0)
+        self.assertIn("m%3A90%2Bt%3A3", fetcher.call_args.args[0])
+
+
+class EastmoneyStockIndustryBoardTests(unittest.TestCase):
+    """个股所属东财行业板块（FUND_ATTITUDE_003）：fail-closed 校验。"""
+
+    def test_returns_industry_board_without_pit(self):
+        with patch("core.sector_fund_flow.fetch_json", return_value={
+            "rc": 0, "data": {"f12": "000001", "f14": "平安银行", "f100": "银行"}
+        }) as fetcher:
+            row = eastmoney_stock_industry_board("sz000001")
+        self.assertEqual(row["industry_board"], "银行")
+        self.assertEqual(row["symbol"], "sz000001")
+        self.assertEqual(row["source"], "eastmoney_stock_industry_board")
+        self.assertFalse(row["pit_eligible"])
+        self.assertIsNone(row["source_available_at"])
+        self.assertIn("f100", fetcher.call_args.args[0])
+
+    def test_missing_board_name_fails_closed(self):
+        for f100 in ("", None, "-"):
+            with patch("core.sector_fund_flow.fetch_json", return_value={
+                "rc": 0, "data": {"f12": "000001", "f14": "平安银行", "f100": f100}
+            }):
+                with self.assertRaises(FetchError):
+                    eastmoney_stock_industry_board("sz000001")
+
+    def test_bad_payload_fails_closed(self):
+        for payload in ({"rc": 1}, {"rc": 0, "data": None},
+                        {"rc": 0, "data": "bad"}, "not-a-dict"):
+            with patch("core.sector_fund_flow.fetch_json", return_value=payload):
+                with self.assertRaises(FetchError):
+                    eastmoney_stock_industry_board("sz000001")

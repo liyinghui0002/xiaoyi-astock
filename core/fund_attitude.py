@@ -261,3 +261,111 @@ def annotate_boxes_with_fund_attitude(boxes: dict[str, Any],
         boxes,
         build_symbol_attitudes(facts.read_fact("fund_flow_daily", mode=mode),
                                as_of, symbols))
+
+
+# ---------------------------------------------------------------------------
+# 板块资金呼应判定（FUND_ATTITUDE_003；蓝图 2.1“个股资金与板块资金相互呼应”）
+# 只判定与标注，不参与任何加减分；两侧证据均为供应商估算层。
+# ---------------------------------------------------------------------------
+SECTOR_FLOW_RESONANT = "sector_flow_resonant"  # 个股与板块资金同向（呼应）
+SECTOR_FLOW_COUNTER = "sector_flow_counter"    # 个股与板块资金相逆（逆板块流入/逆板块撤退）
+SECTOR_FLOW_MIXED = "sector_flow_mixed"      # 个股态度分歧/均衡，或板块净额近零（呼应中性）
+SECTOR_FLOW_UNKNOWN = "sector_flow_unknown"  # 任一侧证据缺失，无法判定呼应
+
+_SECTOR_LIMITATION = (
+    "板块资金为东财行业板块主力净额快照（供应商分类估算口径，无可靠公开时间戳、"
+    "动态排名分页覆盖未证明），与个股净额同为 provider_estimate 证据层；"
+    "呼应判定仅作标注证据，不参与评分、不否决任何单元结论"
+)
+
+
+def classify_sector_flow_alignment(attitude_result: dict[str, Any],
+                                   sector_board_name: Any,
+                                   sector_main_net_cny: Any,
+                                   ) -> dict[str, Any]:
+    """Classify stock-vs-sector fund-flow alignment (annotation only, no score).
+
+    - ``sector_flow_resonant``: stock backed + sector net inflow, or stock
+      withdrawing + sector net outflow (same direction);
+    - ``sector_flow_counter``: stock backed + sector outflow, or stock
+      withdrawing + sector inflow (opposite directions);
+    - ``sector_flow_mixed``: stock attitude divergent/balanced, or sector net
+      is exactly zero;
+    - ``sector_flow_unknown``: stock attitude insufficient_data, or the sector
+      side (board name / net value) is missing.
+    """
+    attitude = str((attitude_result or {}).get("attitude") or ATTITUDE_INSUFFICIENT)
+    board = str(sector_board_name or "").strip() or None
+    net = sector_main_net_cny
+    net_valid = (isinstance(net, (int, float)) and not isinstance(net, bool))
+    base: dict[str, Any] = {
+        "rule": "FUND_ATTITUDE_003",
+        "evidence_tier": "provider_estimate_net_flow",
+        "limitation": _SECTOR_LIMITATION,
+        "attitude": attitude,
+        "sector_board": board,
+        "sector_main_net_cny": net if net_valid else None,
+    }
+    if attitude == ATTITUDE_INSUFFICIENT:
+        return {**base, "alignment": SECTOR_FLOW_UNKNOWN,
+                "reason_code": "stock_attitude_insufficient"}
+    if board is None or not net_valid:
+        return {**base, "alignment": SECTOR_FLOW_UNKNOWN,
+                "reason_code": "sector_flow_unavailable"}
+    if net == 0:
+        return {**base, "alignment": SECTOR_FLOW_MIXED,
+                "reason_code": "sector_net_zero"}
+    if attitude in (ATTITUDE_DIVERGENT, ATTITUDE_BALANCED):
+        return {**base, "alignment": SECTOR_FLOW_MIXED,
+                "reason_code": "stock_attitude_undirectional"}
+    stock_positive = attitude == ATTITUDE_FUNDED
+    sector_positive = net > 0
+    if stock_positive == sector_positive:
+        return {**base, "alignment": SECTOR_FLOW_RESONANT,
+                "reason_code": "same_direction"}
+    return {**base, "alignment": SECTOR_FLOW_COUNTER,
+            "reason_code": "opposite_direction"}
+
+
+def sector_flow_alignment_reason_phrase(alignment_result: dict[str, Any]) -> str:
+    """Human-readable short phrase for the sector-flow alignment annotation."""
+    alignment = str((alignment_result or {}).get("alignment") or SECTOR_FLOW_UNKNOWN)
+    board = (alignment_result or {}).get("sector_board")
+    net = (alignment_result or {}).get("sector_main_net_cny")
+
+    def yi(value: Any) -> str:
+        return f"{value / 1e8:.2f}亿" if isinstance(value, (int, float)) else "UNKNOWN"
+
+    if alignment == SECTOR_FLOW_RESONANT:
+        return f"板块资金同向呼应({board}净流入{yi(net)})" if net > 0 else \
+            f"板块资金同向呼应({board}净流出{yi(abs(net))})"
+    if alignment == SECTOR_FLOW_COUNTER:
+        return f"个股与板块资金相逆({board}净额{yi(net)})"
+    if alignment == SECTOR_FLOW_MIXED:
+        return f"板块资金呼应中性({board or 'UNKNOWN'})"
+    return "板块资金呼应证据不足(个股态度或板块净额缺失)"
+
+
+def build_sector_net_map(sector_rows: Any) -> dict[str, float]:
+    """Build board_name -> main_net_cny from snapshot rows (read-only, tolerant).
+
+    Any malformed row is skipped; any structural failure degrades to ``{}``
+    so the calling unit can annotate ``sector_flow_unknown`` instead of
+    being blocked. Rows come from ``sector_fund_flow
+    .eastmoney_sector_fund_flow_snapshot``.
+    """
+    try:
+        if not isinstance(sector_rows, (list, tuple)):
+            return {}
+        out: dict[str, float] = {}
+        for row in sector_rows:
+            if not isinstance(row, dict):
+                continue
+            name = str(row.get("board_name") or "").strip()
+            net = row.get("main_net_cny")
+            if not name or not isinstance(net, (int, float)) or isinstance(net, bool):
+                continue
+            out[name] = float(net)
+        return out
+    except Exception:
+        return {}

@@ -2165,3 +2165,70 @@ U01–U07 等选股单元只用 `market_all` 量价代理，各单元推荐理�
   不标注（不伪造 insufficient 占位，减少噪声）；U19 层则显式标 insufficient_data。
 - 后续（待 Owner 决策）：U18 盘中扫描、U20/U21 等盘中单元是否同样标注；
   板块资金呼应（§40 待办②）仍待做。
+
+## 四十二、2026-12-29｜板块资金呼应只读标注（FUND_ATTITUDE_003，§40 待办②第一段）
+
+### 42.1 背景
+
+蓝图 2.1 要求"个股资金与板块资金相互呼应"；§40.4 待办②为"板块资金
+（sector_fund_flow）与个股态度的呼应判定"。§40/§41 已落地个股资金态度的
+U19 复核加减分与策略单元只读标注，本段补上板块侧证据的第一段接入。
+
+### 42.2 数据与边界（先声明限制）
+
+- 板块资金沿用 PR #155 隔离适配器的既有边界：东财行业板块 f62 主力净额为
+  **供应商分类估算**（provider_estimate 证据层），无可靠公开时间戳
+  （source_available_at=None、PIT 不合格），动态 f62 排名分页覆盖未证明
+  （coverage_status=unverified_dynamic_rank_pagination）。因此：
+  1. 本段**只标注、不加减分**——呼应是否进入 U19 复核分数留待 Owner 审阅
+     本段运行效果后决策（§41.5 同款边界）；
+  2. 个股→行业板块映射（push2 f100）与快照同为东财分类体系，同名字面匹配；
+     匹配不上或任一侧缺失时如实标 `sector_flow_unknown`，不猜测、不代理。
+- 回放（replay）模式下 U19 **不发起**任何实时板块网络调用（优于既有
+  tencent_minute 行为，不引入新的时序违规），全部降级 unknown。
+
+### 42.3 实现（本段落地范围）
+
+- `core/sector_fund_flow.py` 新增两个 fail-closed 适配器：
+  `eastmoney_sector_fund_flow_snapshot(kind)`（当日板块主力净额+净占比快照，
+  f62 缺失/非数值/总分页漂移一律抛 FetchError，不补零）与
+  `eastmoney_stock_industry_board(code)`（个股所属东财行业板块名，缺失即失败）。
+  不修改既有 `eastmoney_sector_fund_flow_boards`/`history`/`ths_*` 函数
+  （现有测试 mock 不含 f62 字段，新增函数避免回归）。
+- `core/fund_attitude.py` 新增：`classify_sector_flow_alignment`（四态：
+  resonant 个股与板块资金同向 / counter 相逆 / mixed 个股态度分歧均衡或板块
+  净额为零 / unknown 任一侧缺失；恒带 evidence_tier 与 limitation）、
+  `sector_flow_alignment_reason_phrase`、`build_sector_net_map`（容错构建
+  board_name→净额映射，任何异常返回空）。
+- `units/u19_double_check.py`：非 replay 时采集当日行业板块快照（一次调用）
+  与逐目标个股行业板块（≤max_symbols 次调用，全部 try/except 降级）；
+  每条复核条目 `evidence["fund_attitude"]["sector_flow_alignment"]` 追加
+  呼应标注与 reason 短语；**score 与加减分公式不变**；source_ids 追加
+  `eastmoney_sector_flow`（replay 不追加）。
+- coverage 新增 `sector_flow_available`、`sector_alignment_annotated`，
+  已按 U29 阶段5第2项同型坑预防在 `ci/governance_summary.py`
+  SAFE_COVERAGE_FIELDS 与 `ci/snapshot.py` _safe_ci_coverage 双登记。
+
+### 42.4 测试与验证
+
+- `tests/test_sector_fund_flow.py` +9 tests：快照归一化/f62 缺失 fail-closed/
+  非数值拒绝/分页总分漂移拒绝/非法分页参数前置拒绝/概念板块 fs 过滤；个股
+  行业板块返回与 PIT 边界/缺失板块名失败/坏载荷失败。
+- `tests/test_fund_attitude.py` +13 tests：四态判定（含双 counter 方向、
+  零净额 mixed、双侧缺失 unknown 与 reason_code）、reason 短语、
+  build_sector_net_map 容错（缺名/缺净额/非数值/非对象/非列表）；U19 集成
+  4 例：resonant 标注且 score 与 FUND_ATTITUDE_001 基线一致（97.0）、
+  counter 标注不动分、快照源失败整体降级 unknown 且复核照常运行、
+  replay 模式零实时调用。
+- 全量 **896 tests OK**（874+22）；本地 preflight status=pass。
+
+### 42.5 边界与后续
+
+- 本段不改任何评分/阈值/推荐逻辑；U19 资金态度加减分（§40）不变；
+  板块呼应是否进入复核分待 Owner 决策。
+- 未做（后续分段，均需先看本段真实运行效果）：概念板块（m:90+t:3）快照
+  接入；板块资金事实化（U13 生产 `sector_fund_flow_industry_daily` 公共事实，
+  使回放/审计可复现，本段快照仅实时标注不落事实）；U18/U20/U21 盘中单元
+  是否同样标注；U19 targets 回灌 U13 watch_symbols。
+- 板块快照为采集时点当日累计值，跨日语义以 data_date/collected_at 留痕；
+  快照源不可用时如实 unknown，不以旧快照冒充。
