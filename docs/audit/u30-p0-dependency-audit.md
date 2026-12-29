@@ -1,0 +1,188 @@
+# U30 P0依赖与证据缺口审计
+
+- task_id: U30-P0-CROSS-BOARD-RESEARCH-20261229
+- module_id: U30_CROSS_BOARD_RESEARCH
+- capability_id: CAP_U30_CROSS_BOARD_RESEARCH
+- executor_ai_id: chatgpt-u30-implementation（临时执行标签，尚未写入项目AI身份注册表）
+- model_id: GPT-6
+- 审计日期：2026-12-29
+- 业务仓：liyinghui0002/xiaoyi-astock
+- 当前main基线：9bb4cd61e27d14754d953a397377770d55b5fe8e
+- 范围：只读代码/文档/PR/runtime-data核验及独立分支实现；不代表U30生产实现或真实数据源验收。
+
+## 一、权威入口、任务和并行分支核验
+
+- 已回读私有工作站仓库GPT_START_HERE、全局规则、自我学习索引、恢复规则、非阻塞修复标准、任务进度板、蓝图进度契约、错误档案和成功案例。
+- 私有active-task-index最近生成时间为2026-12-27，inventory_complete=false；它是过期/不完整快照，未发现可作为本次U30当前认领依据的任务条目。用户在当前对话明确指派ChatGPT独立承担U30；本PR以task_id/module_id/capability_id记录，不擅自建立中央调度或中央治理。
+- 当前main注册U01–U29，U30未注册、未进入运行组、未配置调度。
+- 旧PR #305（U30跨板块轮动蓝图）仍Draft/Open，实际head为0276e9864dd072f5b6a6df72bc77f36ec401e285；相对2026-12-29 20:24读取的main基线，旧分支明显陈旧；需以本轮实时compare重新核验。它只修改PROGRESS.md和docs/blueprint.md，没有U30业务代码。PR分支内PROGRESS曾记载的143e0f94不是当前远端branch ref，必须以实际ref为准。不能整支合并，也不能用旧蓝图覆盖当前main。
+- 本实现选择性吸收PR #305仍有价值的职责设计（板块事件时序、完整成员交集、真实业务关系、跨板块响应、新老龙头竞争、独立协作和分阶段验收），并修正数据源假设；专用细化蓝图作为本实现契约，不整体合并PR #305。
+- PR #38（fail-closed PIT backtest research）仍Draft/Open，head 52fb8cfe135a8949e25241e0c6f25e1f050b6aa5；相对当前main为270 ahead / 1351 behind，45个文件，改动core/replay.py、core/facts.py、core/unit.py等多个共享接口。它不是U30依赖，不复制其陈旧分支代码。U30严格PIT回放仍未验证；未来若主线形成稳定PIT接口，再按接口复用。
+- 当前main的§45.5/sector-flow diagnostics已增加资金源失败诊断与观测能力；U30复用公共行情/板块事实，不重复建设资金采集或诊断器。
+
+## 二、现有能力与U30真实缺口
+
+| 范围 | 当前可复用能力 | U30缺口 |
+|---|---|---|
+| U11 | 读取U14 boards_concept/boards_industry，计算板块热度代理 | 不重复热度评分；缺板块事件跨日时序 |
+| U14 | 写入market_all、boards_concept、boards_industry | 板块事实是汇总快照，不含完整成分股 |
+| U13 | 个股资金日历史/窗口聚合，保留供应商、日期、单位、定义 | 每轮采集对象受限，不等于全市场个股资金覆盖 |
+| U01/U02/U03/U04 | 当前领涨、补涨替补、历史老龙头复活、低位潜伏 | 缺少跨板块成员交集及同股多事件窗口响应 |
+| U05/U06/U07/U18/U28 | 市场生态、妖股叙事/遗漏、盘中异动和低位预布局 | U30不重复这些扫描，只交换公开线索 |
+| U10/U12/U29 | 公告、订单、政策、公司背景与风险 | 复用原始业务关系和风险证据，不建第二套公司档案 |
+| core.facts/core.pool | 公共事实和单元公开摘要引用 | 可复用，不新建总线或共享业务数据库 |
+| U08 | 私有持仓状态 | U30完全禁止读取或导出 |
+| U19/U23-U27 | 独立复核、复盘、结果评估和展示 | U30只提交自己的证据和结论，不建立中央审批/投票 |
+
+## 三、板块成员数据源核验与实现纠错
+
+- U14的boards_industry/boards_concept来自Sina板块汇总接口，字段包含provider node、板块名、涨跌幅、成交额、成分数量和领涨股；成分数量不等于已取得完整成员。
+- main的core/sector_fund_flow.py提供Eastmoney行业/概念板块资金榜单、资金历史和个股行业板块名查询，但没有与U14 provider node直接等价的完整成员列表接口。
+- 初稿曾误把U14的Sina board_code当成Eastmoney BK代码；回读core/sources.py、U14调用链和board_members后发现不兼容。该初稿在PR分支内修正，没有进入main，也没有触发生产请求。
+- 最终core/sector_membership.py复用core.sources.market_count(node)与market_page(node=...)，保留Sina node原始大小写，按股票代码排序分页；采集前后总数一致、页数覆盖完整、唯一代码与名称校验通过才标记count-reconciled complete；异常fail-closed。
+- coverage_status=complete仅表示页数/总数/去重校验通过，不代表原子快照；snapshot_atomic=false。provider data_date未知时data_date=null，仅写snapshot_date=collected_at日期，避免把采集日期伪装成行情数据日。source_timestamp/source_available_at缺失，pit_eligible=false。
+- 真实Sina成员接口稳定性、限流、返回字段、使用条款和连续多轮成员集合稳定性尚未实测；本轮可读取Sina板块目录并确认new_blhy（玻璃行业）显示19只成分，但通过当前只读浏览器尝试member count/data端点失败，容器网络DNS也不可用。故这只是目录级可达证据，不是成员接口探测成功；适配器仍只有隔离mock测试，不能标为真实数据源已验证。
+
+## 四、历史覆盖与PIT边界
+
+- runtime-data分支当前可见boards_industry与boards_concept日期为2026-12-28、2026-12-29。
+- 两个交易日的板块汇总快照不足以支持稳定的3/5/10/20交易日事件窗口或统计性轮动结论。
+- U30普通观察模式按market_all的as_of日期回读归档板块事实，并排除collected_at晚于as_of的回执；这只是系统历史观察序列，不等于严格PIT回测。
+- replay模式只消费ReplayContext允许的as_of事实；来源可用时间缺失时应被拒绝，不绕过时间校验。当前U14板块事实缺可信source_available_at/source_timestamp，严格PIT回放不能证明当时可用。
+- 当前Sina成员查询没有历史有效区间和可信source_available_at，且分页非原子；当前成员不能回填历史成员。
+- U13资金事实仅作可选补充，必须逐条保留vendor、flow_definition、amount_unit、data_date、source_available_at；不同来源净额不得相加或表述为真实主力账户。
+
+## 五、本实现变更与保护边界
+
+- 新增core/sector_membership.py、units/u30_cross_board.py、专项测试、专用U30细化蓝图和本审计文件。
+- U30类有稳定unit_id/module_id/capability_id，但尚未加入registry.py或PLANNED。
+- 不修改registry.py、PLANNED、GROUPS、ci/schedule_registry.py、ci/run_group.py、scheduled-run.yml、snapshot.py、PROGRESS.md或docs/blueprint.md。
+- 不修改现有单元评分、阈值、推荐、资金态度、共享池schema、真实通知、交易、runtime-data或U08私有数据。
+- 默认enable_member_lookup=false；只有显式打开才进行有上限的成员请求；replay模式强制跳过实时成员请求。
+- 不加入cron、生产运行组、workflow_dispatch或新的中央调度器。
+
+## 六、分阶段验收清单
+
+1. P0静态审查：已核对U01–U29、registry、core.facts/core.pool、U14数据结构、开放PR和runtime-data。
+2. P1隔离mock测试：旧基线代码HEAD 2489f6865d4ae8c4cd21f0806be5f9c4baa1beda对应Run 52513421986，996 tests OK；该回执只证明旧基线。新鲜main基线9bb4cd61e27d14754d953a397377770d55b5fe8e上新增两项fail-closed守卫：纯函数拒绝重复symbol的成员快照；跨板块相对响应只接受与行情as_of同日的板块涨跌幅。新鲜main分支可执行代码/测试HEAD 757778e2222ec1bc82b0c70cbddcb0afcf9771ad对应Run 52521044174，1062 tests OK；分支新鲜度Run 52521044224 SUCCESS（base/head均已核验）。随后仅本审计文件作文档状态同步，未改变源代码或测试内容。
+3. P2：持续留存成员快照并记录first_seen/last_seen/valid_from/valid_to；没有历史快照前不做历史成员回填。
+4. P3：取得足够多交易日的板块事实后，再实现3/5/10/20交易日事件顺序和同股多窗口响应。
+5. P4：复用U10/U11/U12/U29公开公司关系证据，避免把概念成员关系误写成主营/订单关系。
+6. P5：与U01/U02/U03/U04/U28原版本做严格as_of对照，评估提前量、误报/漏报、关系准确率、最大不利波动和样本外表现。
+7. P6：独立mode=test试运行，验证独立状态目录、来源质量、运行连续性和回执完整。
+8. P7：Owner另行批准是否接入生产运行组；生产调度、阈值、通知和交易均不在本次授权内。
+
+状态：PR #322 Draft/Open，可执行代码/测试HEAD 757778e2222ec1bc82b0c70cbddcb0afcf9771ad，base/main 9bb4cd61e27d14754d953a397377770d55b5fe8e；Actions Run 52521044174为1062 tests OK，Freshness Run 52521044224 SUCCESS；manifest 29 registered units / 0 errors / 1 existing warning（SCHEDULE_MAP_CRON_NOT_IN_WORKFLOW: 7 * * * 1-5）。旧PR #317已关闭为superseded。U30代码与研究原型仍未注册、未调度、未生产运行；真实Sina成员接口、历史成员PIT和策略增量价值均未验证。
+
+
+## 七、增量代码审查：多板块相对响应的完整性约束（2026-12-29）
+
+- 复核 build_cross_board_responses 时发现：当同一股票属于多个板块、但仅部分板块汇总事实日期与market as_of一致时，旧逻辑会用已对齐的子集计算均值，可能让部分上下文被误读为完整的“所属板块均值”。
+- 已在U30独立分支增量修正：只有该股票成员快照中的**所有所属板块**均有与market as_of同日且有效的涨跌幅，才计算相对均值差；任一板块日期错位或涨跌幅缺失，差值保持UNKNOWN，不借其他板块补算。
+- 新增两项回归测试：test_relative_change_is_unknown_when_only_some_member_boards_are_same_day 与 test_relative_change_is_unknown_when_any_aligned_board_change_is_missing；并同步细化蓝图中的同日完整性契约。
+- 原始PR #322分支历史快照HEAD：bf531bd497cc286fae7095325e964d3fde7b3fcd；该分支随后因PR #323合并导致主线推进而被替代，当前最新main与U30验收状态以PR #325的Validation节为准。
+- 旧HEAD 9255ae736aee996ce1761eb4415f1d0607cc6c4b 的1062 tests与freshness SUCCESS只适用于旧HEAD。后续PR merge-ref Run 52522691238 / Job 162495852850 对当前PR head bf531bd497cc286fae7095325e964d3fde7b3fcd执行完整验证：checkout merge-ref f041dfd（PR head bf531bd + base 9bb4cd6），日志明确记录 XIAOYI_EXPECTED_PR_HEAD_SHA=bf531bd；全量 1064 tests OK，manifest 29 units / 0 errors / 1 warning。Freshness Run 52522691145 / Job 162495850411 SUCCESS：base/main 9bb4cd61e27d14754d953a397377770d55b5fe8e，head bf531bd497cc286fae7095325e964d3fde7b3fcd，head_ahead_base=19、head_behind_base=0、base_behind_main=0、reasons=[]。前一轮 bbbc6be 的Run 52522472252/52522487350仍保留为历史验证。
+- PR #322保持Draft/Open/Unmerged。真实Sina成员count/data端点仍未验证；本增量不改变来源探测、请求上限、注册、调度或生产边界。
+
+
+## 八、最新主线迁移与一次性Sina探针准备（2026-12-29）
+
+- PR #323合并后main前进至7285f74；原PR #322分支相对main落后2个提交。检查main增量文件清单，确认与U30的8个文件没有路径重叠；未使用force update。
+- 新分支 feat/u30-cross-board-p0-fresh-main-r2-20261229 从main 7285f74建立，8个U30文件逐一移植，回读Blob SHA与原分支一致；PR #325 Draft/Open，初始compare 8 ahead / 0 behind。原PR #322保留为历史审计分支，待PR #325最终验证后再标记superseded。
+- 新增 ci/probe_sina_sector_membership.py：只允许固定Sina node new_blhy（玻璃行业），page_size=20、max_pages=2、最多4次逻辑请求/12次底层传输尝试；必须显式提供 --confirm-read-only-sina-probe 才会调用现有适配器。默认不请求网络；只向stdout输出脱敏JSON摘要，不输出成员代码/名称，不写文件或runtime-data。新增4项mock测试覆盖确认门、固定范围、脱敏错误和请求预算。
+- 当前最新主线分支初次CI（HEAD 46a9c291458ef646e4a108602891a369fba33e0d）：Run 52523838544 / Job 162499750319 SUCCESS，merge-ref ef22db7（候选head 46a9c29 + base 7285f74），日志明确expected_pr_head_sha=46a9；全量1083 tests OK，manifest 29 units / 0 errors / 1 warning。Freshness Run 52523838539 / Job 162499749961 SUCCESS：base_behind_main=0、head_ahead_base=8、head_behind_base=0、reasons=[]。
+- 上述CI回执适用于HEAD 46a9；本审计文件本次追加属于文档同步，随后必须对最终HEAD重新跑精确PR CI。该一次性Sina探针脚本尚未执行，不能把mock测试或目录级19只成员信息表述为真实成员接口已验证。
+- PR #324资金态度板块供应商矩阵随后独立合并进main（merge commit 9226eee）；其职责和文件仍与U30分离，没有把供应商矩阵代码并入U30。U30仍未注册、未调度、未生产运行。
+
+
+## 九、PR生命周期回读（2026-12-29）
+
+- PR #324已独立合并到main，当前基线为9226eee；它的资金态度供应商矩阵仍是独立能力，不与U30共享实现。
+- PR #322与PR #325因主线先后推进而关闭为superseded，均未合并；两个原分支保留为审计痕迹，不删除。
+- 当前U30候选只保留PR #326（Draft/Open/Unmerged），基于合并#324后的main；其最终精确HEAD与CI证据以PR #326 Validation节为准。
+
+## 十、真实Sina成员接口探测回执（2026-12-29）
+
+- 通过PR分支专用、只读、单次push触发的临时GitHub Actions runner执行，随后已从PR分支删除临时workflow文件；运行记录仍保留。没有修改main工作流、cron、生产注册或runtime-data。
+- 成功运行：Actions Run 52525614553，Job 162505847548，SUCCESS；执行HEAD a9be4e0bb69538125e458e791a3428acb5d3bc38。
+- 真实请求结果：固定node new_blhy；供应商报告总数19；成功抓取19；1页；coverage_status=complete；consistency_status=count_reconciled_non_atomic（适配器前后数量核对一致）；status=complete。
+- 源数据日期仍为null；采集时间 2026-12-29T20:58:41.164060+08:00；采集日期 2026-12-29。snapshot_atomic=false、pit_eligible=false、source_time_quality=unknown。这是当前成员快照，不是历史有效成员关系，不具备PIT回放资格。
+- 请求边界：page_size=20、max_pages=2、最多4次逻辑请求/12次底层传输尝试；本次只需1页。只输出脱敏摘要，不输出成员代码/名称，不写文件、不写runtime-data。
+- 恢复记录：首次workflow版本因YAML条件标量未正确整体引用，GitHub未生成可用job；修正引用后，首次实际job因Python从ci目录启动未设置PYTHONPATH，在导入core前退出，未发出新浪请求。补充 PYTHONPATH=. 后第三次运行成功。前两次失败均未执行成员接口请求。
+- 运行后已删除临时workflow文件 .github/workflows/u30-sina-membership-probe-once.yml；PR中不保留一次性执行入口，Actions历史保留为审计证据。
+- 真实成员接口当前探测已通过，但只验证一个板块、一个时点、当前成员覆盖；尚未验证接口长期稳定性、其他行业/概念板块覆盖、历史成员PIT、服务条款/长期生产可用性，也未建立持久化快照。
+- 下一阶段只可先做来源稳定性与多板块覆盖评估、快照模型设计；在明确数据许可、历史时间语义和独立测试后，再考虑P2历史成员快照。U30仍未注册、未调度、未生产运行。
+
+## 十一、最新主线迁移记录（2026-12-29）
+
+- PR #327（U19资金态度 taxonomy 显式映射与成对依赖门禁）已独立合并，main 从 9226eee 推进至 72c608c。其改动涉及 U19、sector_flow_taxonomy、资金态度蓝图/进度/工作流测试路径；与U30八个文件无路径重叠。PR #328 多AI共享池 B 类 provenance schema 仍为独立 Draft，未混入U30。
+- 原PR #326基于9226eee，之后main推进2个提交而落后；其1108测试和freshness证据仍是当时有效，不替代最新main验收。为避免把过期基线作为当前验收，新建r4分支从main 72c608c起步，选择性移植U30八个文件，不合并资金态度代码、不改共享PROGRESS/blueprint/deployment/registry/workflow。
+- 新浪真实接口探测证据仍为Run 52525614553 / Job 162505847548：new_blhy总数19、抓取19、1页、数量前后核对一致；data_date=null、snapshot_atomic=false、pit_eligible=false。临时workflow已删除。
+- r4仍是研究PR，不注册、不调度、不生产运行；PR #326待r4验证后关闭为superseded，保留分支审计痕迹。
+
+## 十二、行业与概念目录扩展探测（2026-12-29）
+
+- 为验证不止一个板块节点，使用两个独立临时、只读、限量 runner 任务扩展测试；任务完成后均删除临时workflow，保留Actions运行记录，不保留任何自动运行入口。
+- 行业目录探测：Run 52526552192 / Job 162508994526，SUCCESS。行业目录49个板块可读；选择第二个小型行业节点 new_mtc，目录报告6只，成员接口抓取6只、1页、coverage complete、count_reconciled_non_atomic。
+- 概念目录探测：Run 52526669080 / Job 162509381457，SUCCESS。概念目录172个板块可读；选择小型概念节点 gn_sqrl，目录报告7只，成员接口抓取7只、1页、coverage complete、count_reconciled_non_atomic。
+- 三个真实板块节点合计：new_blhy（行业19/19）、new_mtc（行业6/6）、gn_sqrl（概念7/7），均完成供应商前后数量核对。所有探测都只输出汇总，不输出成员代码/名称，不写文件或runtime-data。
+- 三个快照共同限制：data_date=null、snapshot_atomic=false、pit_eligible=false、source_time_quality=unknown；均是2026-12-29当前成员观测，不能当作历史有效成员区间或PIT回放数据。
+- 行业目录49个、概念目录172个均可读，且至少一个行业节点和一个概念节点的成员分页接口已真实成功。未验证所有节点、超大板块分页（>20）、跨页一致性、长期频控稳定性和历史PIT。
+- 两个临时workflow .github/workflows/u30-sina-secondary-board-probe-once.yml 与 .github/workflows/u30-sina-concept-probe-once.yml 均在执行后删除；无生产workflow/cron变更。
+
+## 十三、最新主线迁移：多AI B类字段已独立合并（2026-12-29）
+
+- PR #328（MULTI_AI_B_FIELDS_SCHEMA_001）已独立合并，main推进至 a711be3093895b37a6b1fef4377fea86ff1f4fa1。改动覆盖 core/multi_ai_pool.py、ci/multi_ai_pool_export.py、ci/snapshot.py、共享池映射表/蓝图/进度/测试路径；不与U30八个实现/测试/蓝图/审计文件重叠。
+- PR #328的B类溯源字段schema属于多AI共享池独立能力，不将其代码、模型身份结论或推荐结果混入U30。U30只依赖公共板块/成员事实，不读取多AI共享池。
+- r4分支基于72c608c，因PR #328合并已落后main 3个提交；r4上的1134测试和此前探测记录仍保留为历史证据，但不替代最新main验收。新建r5分支从最新main 13757c9起步（a711be之后仅追加PR #328合并回执到PROGRESS.md，与U30无文件重叠），只移植U30八个文件，保留与多AI共享池的路径和职责隔离。
+- 真实接口证据扩展为三个节点：new_blhy行业19/19（Run 52525614553）、new_mtc行业6/6（Run 52526552192）、gn_sqrl概念7/7（Run 52526669080）；三个节点均1页、数量核对一致、complete。均data_date=null、非原子、非PIT。
+
+## 十四、跨页成员分页真实验证（2026-12-29）
+
+- 通过PR分支临时只读workflow执行，后已删除临时workflow文件。Run 52527427660 / Job 162511944028，SUCCESS。
+- 行业目录49个、概念目录172个均可读；选择概念节点 gn_hssl，目录报告21只。
+- 成员接口使用 page_size=20、max_pages=2，实际抓取21只、2页；reported_total=21、fetched_count=21、coverage_status=complete、consistency_status=count_reconciled_non_atomic。
+- 这是首次真实验证跨页分页路径成功，不只是单页返回。仍然 data_date=null、snapshot_atomic=false、pit_eligible=false、source_time_quality=unknown。
+- 该次探测最多4次逻辑请求/18次底层传输尝试，只输出汇总、不输出成员详情、不写runtime-data。临时workflow .github/workflows/u30-sina-pagination-probe-once.yml 已删除。
+- 至此已验证4个当前成员节点：new_blhy行业19/19（1页）、new_mtc行业6/6（1页）、gn_sqrl概念7/7（1页）、gn_hssl概念21/21（2页）。这仍不是全部板块覆盖，也不提供历史有效区间/PIT。
+
+## 十五、大板块超限保护真实验证（2026-12-29）
+
+- 通过临时只读runner执行超限保护验证，后删除临时workflow。Run 52527819787 / Job 162513277643，SUCCESS。
+- 行业目录49个、概念目录172个可读；选择概念节点 gn_hnzm，目录报告41只。
+- 在 page_size=20、max_pages=2 条件下，适配器只发出1次成员总数查询，返回 error_code=sina_sector_members_page_limit_insufficient；成员分页调用数=0。即在发现所需页数超过上限时立即拒绝，不返回部分成员、不伪装coverage complete。
+- 本次未请求任何成员分页，未输出成员详情，未写文件或runtime-data；临时workflow .github/workflows/u30-sina-large-board-guard-once.yml 已删除。
+- 至此真实源验证覆盖：单页完整（3个小板块）、两页完整（21只 gn_hssl）、超出两页安全拒绝（41只 gn_hnzm）。更大板块如需完整抓取，须另行审查更高页数上限、请求频率与供应商许可，不能直接放宽当前上限。
+
+
+## 十六、数据源许可与P2暂停边界（2026-12-30）
+
+- 新浪财经公开《用户协议》数据使用规范第6.1、6.2节（https://finance.sina.com.cn/roll/2021-05-12/doc-ikmxzfmm2033220.shtml；https://finance.sina.cn/2021-05-12/detail-ikmxzfmm2033220.d.html）对未经书面许可的内容读取/采用、商业用途、站外整理展示及其他非法获取行为设有限制；许可后仍需遵守许可范围、展示与转发限制。记录该条款风险不等于作出法律意见，也不据此判断个人自用的最终法律结论。
+- 新浪智研平台帮助页（https://zyhub.finance.sina.cn/help）介绍通过API Key接入REST/JSON数据服务；新浪财经官方MCP Server说明（https://github.com/sinafinance/mcpserver）明确其MCP/API不支持商用。正式API产品的接入与授权条件不能由网页端点可访问性替代。
+- 2026-12-29的四节点探测（new_blhy 19/19、new_mtc 6/6、gn_sqrl 7/7、gn_hssl 21/21两页）及gn_hnzm 41只超限拒绝，仅证明当时端点响应和适配器边界行为；不证明长期稳定、许可、历史成员、PIT或再分发权。
+- 决策：P2长期快照/定时抓取暂停，不增加调度、不扩大请求预算、不写runtime-data或生产状态。保留只读探测日志和非原子、非PIT限制。
+- 可继续纯schema设计，但必须分离 collected_at、provider_data_date、snapshot_date、source_timestamp、source_available_at、first_seen_at、last_seen_at、valid_from、valid_to；任何缺失保持UNKNOWN，不从采集时间推断成员有效时间，不将当前成员回填历史。
+- 恢复P2前需明确具体数据产品、授权主体、个人/非商业使用范围、保存期限、展示/导出/再分发限制、调用频率和服务条款；若无法确认，采用明确授权的其他数据源或不进行自动采集。
+
+
+## 十七、最新main并行整合与U13/U14复用接口复核（2026-12-30）
+
+- **当前整合基线**：main 1e06006c72f884278a961c7e97ca862334605bc3；r7初始HEAD c29915498bf4d84f42cabb28e2c2a5fe82f3edff，从该main直接创建。PR #334仅新增本审计文件、U30蓝图/实现/测试及Sina探针共8个U30文件；与main上的资金态度证据、共享蓝图、PROGRESS、部署文档和治理规则没有路径重叠。r6基于旧main 07b4ae4，主线已推进4个提交；没有把r6整体合入或强推覆盖其他AI工作。
+- **r7精确验证**：PR #334 Run 52617082333 / Job 162821774394 SUCCESS，merge-ref checkout 282475c包含r7 head与main base，XIAOYI_EXPECTED_PR_HEAD_SHA精确匹配r7；全仓 1199 tests / OK，manifest 29 units / 0 errors / 1 warning，artifact 18184966865。Freshness Run 52617082415 / Job 162821774459 SUCCESS：PR #334 base/head与事件SHA匹配，head ahead=1 / behind=0，status=pass。此为PR沙箱验收，不是main合并或生产运行。
+- **U13资金窗口复用**：main units/u13_fund_flow.py 已调用 units/u13_fund_flow_windows.py::aggregate_fund_flow_windows，按完整交易日历计算3/5/10/20日窗口并严格检查来源/采集时间、供应商定义、金额单位和缺日。U30不得复制该聚合逻辑、不得读取U13私有SQLite。
+- **发现共享池公开字段缺口**：main core/pool.py::_dynamic_public_key() 在 parent_key == flow_windows 时只允许 1m/5m/15m/30m/60m/1d/5d/intraday/daily，未允许数字键3/5/10/20；U13发布的3/5/10/20窗口因此无法经共享池合法公开复用。已在Issue #61新增接口协作评论（comment 8200514070），交由U13/共享池责任人评估白名单和回归测试。U30当前PR不修改core/pool.py或U13文件，避免与并行AI共享文件责任冲突。
+- **U14价格历史复用**：main units/u14_market_feed.py::_collect_history维护market_kline_daily索引和逐票market_kline_daily_<symbol>公共facts，单票最多120根；默认每轮优先5只并轮转10只，覆盖是有界/不完整的。数据标注public_history_reconstruction，不能证明历史时点系统已知。U30只读消费已存在的公共facts，未扩大U14请求预算或重复采集。
+- **U14板块事实边界**：行业/概念板块按日写公共facts，可供U30读取；source_timestamp缺失，不能单凭归档快照宣称严格PIT。
+- **P2/P3状态**：P2历史成员快照仍因新浪成员源缺可信发布时间、分页非原子、历史有效区间缺失及数据使用许可范围未核实而暂停；不定时抓取、不长期归档、不站外展示。P3当前仅有同日成员交集和描述性差值原型；完整3/5/10/20跨板块响应矩阵需等待成员关系来源/许可与有效时间契约，以及U13资金窗口经公共池可见。缺少的成员/行情/资金窗口保持UNKNOWN，不做排名或交易信号。
+- **旧分支链**：r5 PR #331 → r6 PR #332 → 当前r7 PR #334。#331/#332均closed/unmerged，PR历史保留；r5 ref仍为1cdf65e4...，r6 ref仍为7481b5d...，两者unprotected且当前开放PR head/base清单无依赖。状态均为SUPERSEDED_PENDING_CLEANUP，不是已删除/QUARANTINED。当前连接器无受支持删除branch/ref操作，待最小权限删除入口可用后再按expected SHA、保护、PR/workflow依赖复核执行。
+- **持续纪律**：后续任何main推进都视为正常并行差异；U30继续从最新main做精确增量整合，不回滚其他单元、不把旧HEAD测试套用到新HEAD、不把PR测试写成生产验收。
+
+
+## 十八、r8追平并行主线与板块事件状态语义修正（2026-12-30）
+
+- **主线追平原因**：r7基于main 1e06006c72f884278a961c7e97ca862334605bc3。随后PR #335（FUND_ATTITUDE_PROMOTION_SCHEDULE_WINDOW_ATTRIBUTION_001）已合并；main继续出现进度回执提交。r7对最新main 77e090139a20202888844e87bc27db8c459385d1为ahead 3 / behind 4、diverged。r8从精确main 77e090139a20202888844e87bc27db8c459385d1创建，不回滚PR #335或其他AI改动。
+- **并行PR复核**：PR #335已closed/merged，8个变更文件属于资金态度证据、共享蓝图/部署/进度和测试；与U30 8个文件路径不重叠。PR #305仍Draft/Open，包含共享docs/blueprint.md与PROGRESS.md两处文档改动，是U30业务蓝图候选；r8不整体合并、不覆盖这两个共享文件。U30技术细化蓝图继续保留在独立文件，等待PR #305及Owner按共享文档责任合并。
+- **P1语义审查发现**：原build_board_event_timeline将最近两次已观察日涨跌幅的差值命名为strengthening/weakening。该值实际是“日涨跌幅加速度”（单位百分点），不是板块累计收益、持续趋势或资金强弱。例如前日+5%、当日+1%时，差值为-4个百分点，但板块当日仍上涨1%；称作weakening容易误导。修正为daily_return_accelerating、daily_return_decelerating、daily_return_unchanged，并保留observed_single_snapshot；新增daily_return_delta_pp、delta_basis、previous_observed_date、observation_interval_calendar_days及明确state_semantics。原change_delta_pct与first_positive_date保留为兼容字段。
+- **观察间隔**：只对最近两次可用观测比较，明确列出自然日间隔，不假设是连续交易日；缺失观察日不补造。
+- **回归测试**：新增“正涨幅减速但仍为正”与“观测间隔跨5自然日”两项测试；更新原加速度测试，确认不把日收益变化命名成板块强弱。
+- **边界**：未改U13/U14共享实现、资金计算、数据采集、P2成员历史持久化、生产调度、registry、评分/阈值、交易/通知/U08；不把描述性时间线升级为PIT或交易信号。

@@ -1,0 +1,657 @@
+"""U30 cross-board rotation and multi-board response research prototype.
+
+The module is intentionally not registered or scheduled yet. It consumes
+existing public facts, optionally performs bounded current-membership lookups,
+and never produces a central score or recommendation.
+"""
+from __future__ import annotations
+
+import math
+from collections import defaultdict
+from datetime import date, timedelta
+from typing import Any
+
+from core import facts
+from core.httputil import FetchError
+from core.sector_membership import sina_sector_board_members
+from core.unit import UnitBase
+
+
+def _valid_date(value: Any) -> str | None:
+    raw = str(value or "").strip()
+    try:
+        parsed = date.fromisoformat(raw)
+    except (TypeError, ValueError):
+        return None
+    return raw if parsed.isoformat() == raw else None
+
+
+def _number(value: Any) -> float | None:
+    if isinstance(value, bool) or value in (None, ""):
+        return None
+    try:
+        result = float(value)
+    except (TypeError, ValueError):
+        return None
+    return result if math.isfinite(result) else None
+
+
+def _bounded_int(value: Any, default: int, low: int, high: int) -> int:
+    if isinstance(value, bool):
+        return default
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        return default
+    return max(low, min(high, number))
+
+
+def _fact_reference(fact: dict[str, Any] | None) -> dict[str, Any] | None:
+    if not isinstance(fact, dict):
+        return None
+    fields = (
+        "fact_id", "fact_version", "kind", "data_date",
+        "collected_at", "source_timestamp",
+    )
+    result = {key: fact.get(key) for key in fields if fact.get(key) is not None}
+    return result or None
+
+
+def read_recent_board_facts(
+    kind: str,
+    as_of: str,
+    *,
+    mode: str = "normal",
+    lookback_calendar_days: int = 60,
+) -> list[dict[str, Any]]:
+    """Read archived board facts by exact data_date; replay remains single-as-of."""
+    anchor = _valid_date(as_of)
+    if not anchor:
+        return []
+    if isinstance(lookback_calendar_days, bool) or not isinstance(lookback_calendar_days, int):
+        raise ValueError("invalid_board_lookback_calendar_days")
+    if not 1 <= lookback_calendar_days <= 120:
+        raise ValueError("invalid_board_lookback_calendar_days")
+    end_day = date.fromisoformat(anchor)
+    found: list[dict[str, Any]] = []
+    for offset in range(lookback_calendar_days + 1):
+        day = (end_day - timedelta(days=offset)).isoformat()
+        fact = facts.read_fact(kind, date=day, mode=mode)
+        collected_date = _valid_date(str(fact.get("collected_at") or "")[:10]) if isinstance(fact, dict) else None
+        if (
+            isinstance(fact, dict)
+            and _valid_date(fact.get("data_date")) == day
+            and collected_date is not None
+            and collected_date <= anchor
+        ):
+            found.append(fact)
+    found.sort(key=lambda item: str(item.get("data_date") or ""))
+    return found
+
+
+def flatten_board_facts(board_facts: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Normalize U14 board aggregate facts without converting them into stock facts."""
+    rows: list[dict[str, Any]] = []
+    for fact in board_facts:
+        if not isinstance(fact, dict):
+            continue
+        data_date = _valid_date(fact.get("data_date"))
+        if not data_date:
+            continue
+        quality = fact.get("quality") if isinstance(fact.get("quality"), dict) else {}
+        collected_at = str(fact.get("collected_at") or "")
+        payload = fact.get("payload")
+        if not isinstance(payload, list):
+            continue
+        fact_kind = str(fact.get("kind") or "")
+        kind = fact_kind.removeprefix("boards_")
+        for item in payload:
+            if not isinstance(item, dict):
+                continue
+            board_code = str(item.get("board_code") or "").strip()
+            board_name = str(item.get("name") or item.get("board_name") or "").strip()
+            if not board_code or not board_name:
+                continue
+            rows.append({
+                "kind": kind,
+                "board_code": board_code,
+                "board_name": board_name,
+                "data_date": data_date,
+                "collected_at": collected_at,
+                "change_pct": _number(item.get("chg_pct")),
+                "amount": _number(item.get("amount")),
+                "constituent_count": _number(item.get("count")),
+                "lead_name": str(item.get("lead_name") or ""),
+                "lead_change_pct": _number(item.get("lead_chg_pct")),
+                "source": str(quality.get("source") or "unknown"),
+                "source_timestamp": str(fact.get("source_timestamp") or "missing"),
+                "quality_status": str(quality.get("status") or "unknown"),
+                "fact_ref": _fact_reference(fact),
+            })
+    return rows
+
+
+def build_board_event_timeline(board_snapshots: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Build an observed board timeline; same-day snapshots collapse to the latest receipt."""
+    latest_by_day: dict[tuple[str, str, str], dict[str, Any]] = {}
+    for row in board_snapshots:
+        if not isinstance(row, dict):
+            continue
+        data_date = _valid_date(row.get("data_date"))
+        kind = str(row.get("kind") or "")
+        code = str(row.get("board_code") or "")
+        if not data_date or not kind or not code:
+            continue
+        key = (kind, code, data_date)
+        prior = latest_by_day.get(key)
+        if prior is None or str(row.get("collected_at") or "") >= str(prior.get("collected_at") or ""):
+            latest_by_day[key] = dict(row)
+
+    grouped: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
+    for row in latest_by_day.values():
+        grouped[(str(row["kind"]), str(row["board_code"]))].append(row)
+
+    result: list[dict[str, Any]] = []
+    for (kind, code), observations in grouped.items():
+        observations.sort(key=lambda row: (row["data_date"], row.get("collected_at") or ""))
+        first = observations[0]
+        latest = observations[-1]
+        previous = observations[-2] if len(observations) > 1 else None
+        current_change = latest.get("change_pct")
+        prior_change = previous.get("change_pct") if previous else None
+        delta = (
+            round(current_change - prior_change, 4)
+            if current_change is not None and prior_change is not None else None
+        )
+        if delta is None:
+            state = "observed_single_snapshot"
+        elif delta > 0:
+            state = "daily_return_accelerating"
+        elif delta < 0:
+            state = "daily_return_decelerating"
+        else:
+            state = "daily_return_unchanged"
+        positive_dates = [
+            row["data_date"] for row in observations
+            if row.get("change_pct") is not None and row["change_pct"] > 0
+        ]
+        previous_date = previous.get("data_date") if previous else None
+        interval_days = (
+            (date.fromisoformat(latest["data_date"]) - date.fromisoformat(previous_date)).days
+            if previous_date else None
+        )
+        result.append({
+            "kind": kind,
+            "board_code": code,
+            "board_name": latest.get("board_name") or first.get("board_name"),
+            "first_observed_date": first["data_date"],
+            "last_observed_date": latest["data_date"],
+            "previous_observed_date": previous_date,
+            "observation_interval_calendar_days": interval_days,
+            "observed_dates": [row["data_date"] for row in observations],
+            "first_positive_date": positive_dates[0] if positive_dates else None,
+            "first_positive_daily_return_date": positive_dates[0] if positive_dates else None,
+            "positive_daily_return_dates": positive_dates,
+            "latest_change_pct": current_change,
+            "previous_change_pct": prior_change,
+            "change_delta_pct": delta,
+            "daily_return_delta_pp": delta,
+            "delta_basis": "difference_between_two_latest_observed_daily_return_percentages",
+            "state": state,
+            "state_semantics": "daily_return_acceleration_only_not_cumulative_board_strength",
+            "latest_amount": latest.get("amount"),
+            "constituent_count": latest.get("constituent_count"),
+            "lead_name": latest.get("lead_name"),
+            "lead_change_pct": latest.get("lead_change_pct"),
+            "state": state,
+            "source": latest.get("source") or "unknown",
+            "source_timestamp": latest.get("source_timestamp") or "missing",
+            "quality_status": latest.get("quality_status") or "unknown",
+            "fact_refs": [
+                row.get("fact_ref") for row in observations if row.get("fact_ref")
+            ],
+            "temporal_order_only": True,
+        })
+    result.sort(
+        key=lambda row: (
+            row.get("last_observed_date") or "",
+            row.get("latest_change_pct") if row.get("latest_change_pct") is not None else -999,
+        ),
+        reverse=True,
+    )
+    return result
+
+
+def build_cross_board_membership(
+    member_snapshots: list[dict[str, Any]],
+    *,
+    observation_date: str,
+) -> list[dict[str, Any]]:
+    """Return only same-collection-date, count-reconciled overlaps; partial pages never count."""
+    target_date = _valid_date(observation_date)
+    if not target_date:
+        return []
+    by_symbol: dict[str, dict[str, Any]] = {}
+    for snapshot in member_snapshots:
+        if not isinstance(snapshot, dict):
+            continue
+        if snapshot.get("coverage_status") != "complete":
+            continue
+        snapshot_date = _valid_date(snapshot.get("snapshot_date"))
+        if snapshot_date != target_date:
+            continue
+        symbols = snapshot.get("symbols")
+        if not isinstance(symbols, list):
+            continue
+        reported = snapshot.get("reported_total")
+        fetched = snapshot.get("fetched_count")
+        if (isinstance(reported, bool) or not isinstance(reported, int)
+                or isinstance(fetched, bool) or not isinstance(fetched, int)
+                or reported != fetched or fetched != len(symbols)):
+            continue
+        board_code = str(snapshot.get("board_code") or "")
+        if not board_code:
+            continue
+        normalized_symbols: list[tuple[str, dict[str, Any]]] = []
+        seen_symbols: set[str] = set()
+        invalid_snapshot = False
+        for item in symbols:
+            if not isinstance(item, dict):
+                invalid_snapshot = True
+                break
+            symbol = str(item.get("symbol") or "").strip().lower()
+            if (
+                len(symbol) != 8
+                or symbol[:2] not in {"sh", "sz", "bj"}
+                or not symbol[2:].isdigit()
+                or symbol in seen_symbols
+            ):
+                invalid_snapshot = True
+                break
+            seen_symbols.add(symbol)
+            normalized_symbols.append((symbol, item))
+        if invalid_snapshot or len(normalized_symbols) != fetched:
+            continue
+        for symbol, item in normalized_symbols:
+            entry = by_symbol.setdefault(symbol, {
+                "symbol": symbol,
+                "name": str(item.get("name") or ""),
+                "boards": [],
+                "membership_snapshot_date": target_date,
+                "membership_observation_basis": str(
+                    snapshot.get("observation_date_basis")
+                    or "unknown"
+                ),
+                "membership_pit_eligible": bool(snapshot.get("pit_eligible") is True),
+            })
+            board_kind = str(snapshot.get("kind") or "unknown")
+            entry["membership_pit_eligible"] = (
+                entry["membership_pit_eligible"] and snapshot.get("pit_eligible") is True
+            )
+            if not any(
+                board.get("board_code") == board_code and board.get("kind") == board_kind
+                for board in entry["boards"]
+            ):
+                entry["boards"].append({
+                    "board_code": board_code,
+                    "board_name": str(snapshot.get("board_name") or ""),
+                    "kind": board_kind,
+                    "source": str(snapshot.get("source") or "unknown"),
+                    "consistency_status": str(snapshot.get("consistency_status") or "unknown"),
+                    "snapshot_atomic": snapshot.get("snapshot_atomic") is True,
+                })
+    overlaps = [item for item in by_symbol.values() if len(item["boards"]) >= 2]
+    for item in overlaps:
+        item["boards"].sort(key=lambda board: (board["kind"], board["board_code"]))
+    return sorted(overlaps, key=lambda item: (-len(item["boards"]), item["symbol"]))
+
+
+def build_cross_board_responses(
+    overlaps: list[dict[str, Any]],
+    market_rows: list[dict[str, Any]],
+    fund_flow_rows: list[dict[str, Any]],
+    board_event_timeline: list[dict[str, Any]] | None = None,
+    *,
+    as_of: str,
+    market_fact_ref: dict[str, Any] | None = None,
+    fund_flow_fact_ref: dict[str, Any] | None = None,
+) -> list[dict[str, Any]]:
+    """Join public market/fund facts without mixing vendor definitions or inventing scores."""
+    market_by_symbol = {
+        str(row.get("symbol") or "").lower(): row
+        for row in market_rows if isinstance(row, dict) and row.get("symbol")
+    }
+    flow_by_symbol: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    board_change_by_key = {
+        (str(row.get("kind") or ""), str(row.get("board_code") or "")): _number(row.get("latest_change_pct"))
+        for row in (board_event_timeline or [])
+        if isinstance(row, dict) and _valid_date(row.get("last_observed_date")) == as_of
+    }
+    for row in fund_flow_rows:
+        if isinstance(row, dict) and row.get("symbol"):
+            flow_by_symbol[str(row["symbol"]).lower()].append(row)
+
+    output: list[dict[str, Any]] = []
+    for overlap in overlaps:
+        symbol = str(overlap.get("symbol") or "").lower()
+        market = market_by_symbol.get(symbol)
+        flows = [
+            row for row in flow_by_symbol.get(symbol, [])
+            if _valid_date(row.get("data_date") or row.get("trade_date"))
+            and str(row.get("data_date") or row.get("trade_date")) <= as_of
+        ]
+        flow = max(
+            flows,
+            key=lambda row: str(row.get("data_date") or row.get("trade_date") or ""),
+            default=None,
+        )
+        board_context = [
+            {
+                "board_code": board.get("board_code"),
+                "board_name": board.get("board_name"),
+                "kind": board.get("kind"),
+                "data_date": as_of if (
+                    (str(board.get("kind") or ""), str(board.get("board_code") or ""))
+                    in board_change_by_key
+                ) else None,
+                "change_pct": board_change_by_key.get((
+                    str(board.get("kind") or ""), str(board.get("board_code") or "")
+                )),
+            }
+            for board in overlap.get("boards", [])
+        ]
+        # A relative comparison is valid only when every board in this stock's
+        # membership snapshot has a same-as_of aggregate change. A partial mean
+        # would silently compare the stock against a subset of its own boards.
+        board_changes = [
+            item["change_pct"] for item in board_context
+            if item.get("change_pct") is not None
+        ]
+        all_board_facts_aligned = bool(board_context) and all(
+            item.get("data_date") == as_of and item.get("change_pct") is not None
+            for item in board_context
+        )
+        stock_change = _number(market.get("change_pct")) if market else None
+        board_mean = (
+            sum(board_changes) / len(board_changes)
+            if all_board_facts_aligned and len(board_changes) == len(board_context)
+            else None
+        )
+        relative_change = (
+            round(stock_change - board_mean, 4)
+            if stock_change is not None and board_mean is not None else None
+        )
+        output.append({
+            **overlap,
+            "board_context": board_context,
+            "relative_to_board_mean_change_pct": relative_change,
+            "market_response": ({
+                "data_date": as_of or "UNKNOWN",
+                "price": _number(market.get("price")),
+                "change_pct": _number(market.get("change_pct")),
+                "amount": _number(market.get("amount")),
+                "turnover_rate": _number(
+                    market.get("turnover_rate")
+                    if market.get("turnover_rate") is not None else market.get("turnover")
+                ),
+                "market_fact_present": True,
+                "source_timestamp": (
+                    market_fact_ref.get("source_timestamp")
+                    if market_fact_ref else "missing"
+                ),
+                "fact_ref": market_fact_ref,
+            } if market else {
+                "data_date": as_of or "UNKNOWN", "market_fact_present": False,
+            }),
+            "fund_flow_evidence": ({
+                "data_date": str(flow.get("data_date") or flow.get("trade_date")),
+                "vendor": flow.get("vendor") or "unknown",
+                "source": flow.get("source") or "unknown",
+                "flow_definition": flow.get("flow_definition") or "unknown",
+                "amount_unit": flow.get("amount_unit") or "unknown",
+                "net_amount": _number(flow.get("net_amount")),
+                "source_available_at": flow.get("source_available_at"),
+                "fact_ref": fund_flow_fact_ref,
+            } if flow else None),
+            "fact_refs": {
+                "market_all": market_fact_ref,
+                "fund_flow_daily": fund_flow_fact_ref,
+            },
+        })
+    return output
+
+
+def analyze_u30_inputs(
+    board_facts: list[dict[str, Any]],
+    member_snapshots: list[dict[str, Any]],
+    market_fact: dict[str, Any] | None,
+    fund_flow_fact: dict[str, Any] | None,
+    *,
+    observation_date: str | None = None,
+) -> dict[str, Any]:
+    """Pure research assembly for U30; never creates a cross-unit ranking."""
+    board_rows = flatten_board_facts(board_facts)
+    board_timeline = build_board_event_timeline(board_rows)
+    market_fact = market_fact if isinstance(market_fact, dict) else {}
+    flow_fact = fund_flow_fact if isinstance(fund_flow_fact, dict) else {}
+    as_of = _valid_date(market_fact.get("data_date"))
+    market_rows = market_fact.get("payload") if isinstance(market_fact.get("payload"), list) else []
+    flow_rows = flow_fact.get("payload") if isinstance(flow_fact.get("payload"), list) else []
+    member_observation_date = (
+        _valid_date(observation_date)
+        or _valid_date(str(market_fact.get("collected_at") or "")[:10])
+    )
+    overlaps = build_cross_board_membership(
+        member_snapshots, observation_date=member_observation_date or ""
+    )
+    responses = build_cross_board_responses(
+        overlaps, market_rows, flow_rows, board_timeline, as_of=as_of or "",
+        market_fact_ref=_fact_reference(market_fact),
+        fund_flow_fact_ref=_fact_reference(flow_fact),
+    )
+
+    complete_memberships = sum(
+        1 for item in member_snapshots
+        if isinstance(item, dict) and item.get("coverage_status") == "complete"
+        and _valid_date(item.get("snapshot_date")) == member_observation_date
+    )
+    dates = sorted({row["data_date"] for row in board_rows})
+    board_event_watch = [
+        row for row in board_timeline
+        if row.get("state") in {"daily_return_accelerating", "daily_return_decelerating"}
+        and row.get("change_delta_pct") is not None
+    ]
+    board_event_watch.sort(
+        key=lambda row: abs(row.get("change_delta_pct") or 0), reverse=True
+    )
+    coverage = {
+        "as_of": as_of or "UNKNOWN",
+        "market_data_date_available": as_of is not None,
+        "membership_observation_date": member_observation_date or "UNKNOWN",
+        "membership_alignment_basis": "collection_date" if member_observation_date else "unavailable",
+        "board_snapshots": len(board_rows),
+        "board_count": len({(row["kind"], row["board_code"]) for row in board_rows}),
+        "board_dates": dates,
+        "board_date_count": len(dates),
+        "board_event_timeline_count": len(board_timeline),
+        "board_event_watch_emitted": min(30, len(board_event_watch)),
+        "membership_snapshots_received": len(member_snapshots),
+        "membership_snapshots_complete": complete_memberships,
+        "cross_board_symbol_count": len(overlaps),
+        "cross_board_watch_emitted": min(100, len(responses)),
+        "market_rows": len(market_rows),
+        "fund_flow_rows": len(flow_rows),
+        "historical_membership_available": False,
+        "point_in_time_membership_verified": False,
+        "central_score_or_vote": False,
+    }
+    if not board_rows:
+        status = "insufficient_data"
+    else:
+        status = "partial"  # current membership is not historical PIT membership
+    board_watch = [{
+        "symbol": f"BOARD:{row['board_code']}",
+        "entity_type": "board",
+        "name": row["board_name"],
+        "box": "watch",
+        "reason": (
+            f"板块观察：{row.get('state')}；涨跌幅变化="
+            f"{row.get('change_delta_pct') if row.get('change_delta_pct') is not None else 'UNKNOWN'}个百分点；"
+            f"最新涨跌幅={row.get('latest_change_pct') if row.get('latest_change_pct') is not None else 'UNKNOWN'}%"
+        ),
+        "evidence": row,
+        "fact_ref": row.get("fact_refs", [])[-1] if row.get("fact_refs") else None,
+        "source_ids": (
+            [f"fact:boards_{row['kind']}"] +
+            [ref.get("fact_id") for ref in row.get("fact_refs", [])
+             if isinstance(ref, dict) and ref.get("fact_id")]
+        ),
+        "source_timestamp": row.get("source_timestamp") or "missing",
+        "risks": ["板块汇总快照不包含完整成分股，也不证明板块间因果轮动"],
+        "invalid_conditions": ["后续板块快照无法复现该观察"],
+    } for row in board_event_watch[:30]]
+    cross_watch = [{
+        "symbol": row["symbol"],
+        "entity_type": "stock",
+        "name": row.get("name") or row["symbol"],
+        "box": "watch",
+        "reason": f"同一采集日成分股快照显示关联板块数={len(row['boards'])}；不是同源行情as_of、历史轮动或龙头确认",
+        "evidence": row,
+        "fact_ref": row.get("fact_refs"),
+        "source_ids": (
+            ["fact:market_all", "sina_sector_board_members"] +
+            [ref.get("fact_id") for ref in row.get("fact_refs", {}).values()
+             if isinstance(ref, dict) and ref.get("fact_id")]
+        ),
+        "source_timestamp": "missing",
+        "risks": [
+            "成员按采集日对齐，不等于供应商行情数据日或严格PIT；分页非原子快照",
+            "当前成员关系无历史有效区间，不能回填历史成员",
+            "概念标签不等于真实主营业务关联",
+            "资金字段仅保留原供应商定义，不等于真实主力账户",
+        ],
+        "invalid_conditions": ["后续完整成员快照不再支持该交叉关系"],
+    } for row in responses[:100]]
+    return {
+        "status": status,
+        "boxes": {"watch": board_watch + cross_watch},
+        "coverage": coverage,
+        "publish": {
+            "kind": "u30_cross_board_research",
+            "data_date": as_of or "UNKNOWN",
+            "board_event_count": len(board_timeline),
+            "cross_board_symbol_count": len(responses),
+        },
+        "notes": {
+            "scope": "independent_cross_board_research",
+            "not_a_recommendation": True,
+            "not_a_central_ranker": True,
+            "limitation": (
+                "Current U14 board facts are aggregate snapshots. Full historical "
+                "membership, 3/5/10/20-session event replay and PIT company-business "
+                "relationships are not yet established."
+            ),
+        },
+    }
+
+
+class U30CrossBoard(UnitBase):
+    unit_id = "u30_cross_board"
+    module_id = "U30_CROSS_BOARD_RESEARCH"
+    capability_id = "CAP_U30_CROSS_BOARD_RESEARCH"
+    name = "跨板块轮动与多板块响应研究"
+    cycle = "daily"
+    expected_phases = None
+    rule_version = "p0.1.0"
+    description = "独立研究板块事件时序、成分股交集与多板块响应；不做中央评分或交易决策"
+    default_params = {
+        "enable_member_lookup": False,
+        "max_member_boards": 6,
+        "board_lookback_calendar_days": 60,
+        "member_page_size": 100,
+        "member_max_pages": 10,
+    }
+    uses_facts = ("market_all",)
+    optional_facts = ("boards_industry", "boards_concept", "fund_flow_daily")
+
+    def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
+        market_fact = facts.read_fact("market_all", mode=self.mode) or {}
+        flow_fact = facts.read_fact("fund_flow_daily", mode=self.mode) or {}
+        replay = ctx.get("replay")
+        params = ctx.get("params") or {}
+        as_of = _valid_date(market_fact.get("data_date"))
+        lookback_days = _bounded_int(
+            params.get("board_lookback_calendar_days"), 60, 1, 120
+        )
+        if replay is not None or not as_of:
+            industry_fact = facts.read_fact("boards_industry", mode=self.mode) or {}
+            concept_fact = facts.read_fact("boards_concept", mode=self.mode) or {}
+            board_facts = [industry_fact, concept_fact]
+        else:
+            board_facts = (
+                read_recent_board_facts(
+                    "boards_industry", as_of, mode=self.mode,
+                    lookback_calendar_days=lookback_days,
+                )
+                + read_recent_board_facts(
+                    "boards_concept", as_of, mode=self.mode,
+                    lookback_calendar_days=lookback_days,
+                )
+            )
+        member_snapshots: list[dict[str, Any]] = []
+        lookup_failures = 0
+
+        if params.get("enable_member_lookup") is True and replay is None:
+            board_rows = flatten_board_facts(board_facts)
+            latest_boards = build_board_event_timeline(board_rows)
+            selected = sorted(
+                latest_boards,
+                key=lambda row: (
+                    row.get("latest_change_pct") if row.get("latest_change_pct") is not None else -999,
+                    row.get("latest_amount") if row.get("latest_amount") is not None else -1,
+                ),
+                reverse=True,
+            )[:_bounded_int(params.get("max_member_boards"), 6, 0, 10)]
+            seen_codes: set[tuple[str, str]] = set()
+            for row in selected:
+                code = row["board_code"]
+                board_key = (row["kind"], code)
+                if board_key in seen_codes:
+                    continue
+                seen_codes.add(board_key)
+                try:
+                    snapshot = sina_sector_board_members(
+                        code,
+                        board_name=row["board_name"],
+                        kind=row["kind"],
+                        page_size=_bounded_int(params.get("member_page_size"), 100, 1, 100),
+                        max_pages=_bounded_int(params.get("member_max_pages"), 10, 1, 10),
+                    )
+                    snapshot.update({
+                        "board_name": row["board_name"],
+                        "kind": row["kind"],
+                        "board_fact_date": row["last_observed_date"],
+                    })
+                    member_snapshots.append(snapshot)
+                except (FetchError, ValueError, TypeError):
+                    lookup_failures += 1
+
+        market_collection_date = _valid_date(
+            str(market_fact.get("collected_at") or "")[:10]
+        )
+        result = analyze_u30_inputs(
+            board_facts, member_snapshots, market_fact, flow_fact,
+            observation_date=market_collection_date,
+        )
+        result["coverage"]["board_history_lookback_calendar_days"] = (
+            0 if replay is not None else lookback_days
+        )
+        result["coverage"]["board_history_mode"] = (
+            "single_as_of_replay" if replay is not None else "archived_exact_dates"
+        )
+        result["coverage"]["member_lookup_failures"] = lookup_failures
+        result["coverage"]["member_lookup_enabled"] = params.get("enable_member_lookup") is True
+        result["coverage"]["member_lookup_skipped_replay"] = bool(
+            params.get("enable_member_lookup") is True and replay is not None
+        )
+        return result
