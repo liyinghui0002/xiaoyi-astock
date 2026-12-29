@@ -28,52 +28,14 @@ def _has_full_source_datetime(value: Any) -> bool:
 
 
 def _expected_fund_flow_trading_days(as_of: str, lookback_calendar_days: int = 90) -> list[str] | None:
-    """Return completed exchange trading days available at the Shanghai as-of instant."""
-    raw_as_of = str(as_of or "")
-    date_only = re.fullmatch(r"\d{4}-\d{2}-\d{2}", raw_as_of)
-    datetime_full = re.fullmatch(
-        r"\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d+)?"
-        r"(?:Z|[+-]\d{2}:\d{2})?",
-        raw_as_of,
-    )
-    if not date_only and not datetime_full:
-        return None
-    include_as_of_day = False
-    try:
-        if date_only:
-            cutoff = date.fromisoformat(raw_as_of)
-            if cutoff.isoformat() != raw_as_of:
-                return None
-        else:
-            parsed_as_of = datetime.fromisoformat(raw_as_of.replace("Z", "+00:00"))
-            local_as_of = (parsed_as_of.astimezone(SHANGHAI)
-                           if parsed_as_of.tzinfo is not None
-                           else parsed_as_of.replace(tzinfo=SHANGHAI))
-            cutoff = local_as_of.date()
-            # Intraday cutoffs exclude the still-incomplete session. Once the
-            # Shanghai-local instant reaches the 15:00 close, include that day
-            # only if the exchange calendar explicitly marks it as a trading day.
-            include_as_of_day = (
-                local_as_of.hour, local_as_of.minute, local_as_of.second,
-                local_as_of.microsecond
-            ) >= (15, 0, 0, 0)
-    except (TypeError, ValueError):
-        return None
-    start = cutoff - timedelta(days=max(lookback_calendar_days, 60))
-    for year in range(start.year, cutoff.year + 1):
-        year_data = calendar.load_calendar(year)
-        if not isinstance(year_data, dict) or not isinstance(year_data.get("trading_days"), list):
-            return None
-    trading_days = []
-    current = start
-    while current < cutoff or (include_as_of_day and current == cutoff):
-        is_trading = calendar.is_trading_day(current)
-        if is_trading is None:
-            return None
-        if is_trading:
-            trading_days.append(current.isoformat())
-        current += timedelta(days=1)
-    return trading_days
+    """Return completed exchange trading days available at the Shanghai as-of instant.
+
+    Thin forwarder to :func:`core.calendar.expected_completed_trading_days` so
+    U13 keeps its historical call sites/test patches while the calendar
+    semantic lives in a single shared implementation (used by U19 fund-attitude
+    checks as well).
+    """
+    return calendar.expected_completed_trading_days(as_of, lookback_calendar_days=lookback_calendar_days)
 
 
 

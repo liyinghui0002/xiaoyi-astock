@@ -91,6 +91,11 @@ def _safe_ci_coverage(value: object) -> dict:
         # U29 早期风险 coverage（阶段5 第2项：原白名单未登记 → 回执 coverage={}）
         "source_units_expected", "source_units_available", "watch_count", "pending_count",
         "market_fact_date", "limitation",
+        # U19 资金态度复核（FUND_ATTITUDE_001，2026-12-29）
+        "fund_flow_fact_available", "fund_flow_fact_date",
+        "fund_attitude_backed", "fund_attitude_withdrawing",
+        "fund_attitude_divergent", "fund_attitude_balanced",
+        "fund_attitude_insufficient",
     }
     out = {}
     for key, item in value.items():

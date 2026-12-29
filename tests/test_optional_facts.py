@@ -13,6 +13,7 @@ from units.u11_theme_sentiment import U11ThemeSentiment
 from units.u13_fund_flow import U13FundFlow
 from units.u14_market_feed import U14MarketFeed
 from units.u17_auction import U17Auction
+from units.u19_double_check import U19DoubleCheck
 
 
 class OptionalFactsDeclarationTests(unittest.TestCase):
@@ -23,6 +24,7 @@ class OptionalFactsDeclarationTests(unittest.TestCase):
             U13FundFlow: ("fund_flow_daily",),
             U14MarketFeed: ("market_all", "market_kline_daily", "market_kline_minute_index"),
             U17Auction: ("market_all",),
+            U19DoubleCheck: ("fund_flow_daily",),
         }
         for cls, kinds in expected.items():
             self.assertEqual(tuple(cls.optional_facts), kinds, cls.__name__)

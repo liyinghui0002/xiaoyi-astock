@@ -2055,3 +2055,60 @@ U27 通知已开启（`docs/deployment.md` 第十三节），但缺一个"回执
 - PR #57曾把 `multi_ai_selection_pool.jsonl` 与 `multi_ai_comparisons.jsonl` 加入 `ci/snapshot.py` 的U26中转白名单。当前 `xiaoyi-astock` 仓库可见性为public，`runtime-data` 是同一仓库分支，因此该方案会把意见账本带入公开可读分支；当前main的U26额外文件白名单仅含 `cases.jsonl`，没有接入这两份AI账本。
 
 **当前决策边界：** 不整支合并PR #57，不把原始意见账本加入公开runtime-data，不把“U26目录”直接称为私有存储。后续若复用，先确定真正受控的私有存储/访问控制与保留策略；对自由文本做DLP/脱敏或改为结构化字段；接通真实身份认证，而非仅传入自报ID；再对schema、幂等、U08排除、快照对齐和U26消费链做当前main上的选择性移植与测试。未完成前，席位可在各自隔离区形成完整意见；对外只提交经审核、最小化的结构化证据，不泄露原始私有文本。
+
+## 四十、2026-12-29｜资金态度统一判定与 U19 复核接入（FUND_ATTITUDE_001）
+
+### 40.1 背景：推荐理由之外的"市场资金认可态度"缺口
+
+总蓝图 2.1 确立"资金认可第一，资金行为优先"，U13 已持续生产
+`fund_flow_daily`（3/5/10/20 交易日净流入窗口，供应商估算层）与
+`fund_flow_rank_intraday` 公共事实；但经核查（单元-事实依赖矩阵
+`ci/unit_fact_dependency_audit.py`），**此前没有任何下游单元消费这些资金事实**：
+U01–U07 等选股单元只用 `market_all` 量价代理，各单元推荐理由自成体系，
+最终缺少"市场资金是否真的认可"这一独立证据维度。
+
+### 40.2 设计原则
+
+1. **单一语义层**：新增 `core/fund_attitude.py` 作为唯一判定实现
+   （参照 market_evidence 的 S-08② 教训：同一判断绝不两处实现）。
+   输入为 U13 窗口聚合结果（`units/u13_fund_flow_windows.py` 复用，不改），
+   输出五态资金态度：
+   - `fund_backed`：3日与5日净流入同向为正（资金认可方向；5日过60%天数净流入记 `sustained=true`，否则视为单日脉冲）；
+   - `fund_withdrawing`：3日与5日净流入同向为负（资金撤退方向）；
+   - `fund_divergent`：3日与5日方向相反（短线与中线分歧）；
+   - `fund_balanced`：净额近零（5日窗口平衡）；
+   - `insufficient_data`：净额窗口不完整——**缺交易日不补零、不用成交额/换手/量价代理替代**（16.4 分层铁律）。
+2. **交易日历单一源**：U13 私有的"as_of 时刻已完成交易日"计算上移为
+   `core.calendar.expected_completed_trading_days`；U13 保留同名薄转发
+   （调用点与测试 patch 兼容），U19 与 U13 共用同一日历语义。
+3. **接入点选 U19（二次扫描与复核单元）**：U19 本就是所有初筛推荐的
+   独立第二意见汇总口（from_units 覆盖 U01/U02/U03/U04/U06/U07 的
+   recommend/candidate），在 U19 接入即让全部推荐在最终复核时带上资金态度，
+   符合"只复核不否决"边界——资金态度是复核加减分证据维度，不覆盖、不否决原单元结论。
+4. **证据分级永远可见**：每条态度输出携带
+   `evidence_tier=provider_estimate_net_flow` 与 limitation 声明
+   （供应商主力净流入是分类估算，不是交易所逐笔真实资金）。
+
+### 40.3 实现（本节落地范围）
+
+- `core/fund_attitude.py`（新）：`classify_fund_attitude` / `attitude_score_delta` /
+  `attitude_reason_phrase`；纯判定，不写存储、不做推荐。
+- `core/calendar.py`：`expected_completed_trading_days()`（从 U13 上移，行为不变）。
+- `units/u13_fund_flow.py`：`_expected_fund_flow_trading_days` 改为转发共享实现。
+- `units/u19_double_check.py`：`optional_facts += fund_flow_daily`；
+  复核分数纳入资金态度（持续认可+12 / 脉冲流入+6 / 撤退-12 / 分歧-5 / 均衡与证据不足 0）；
+  reason 短语、evidence.fund_attitude、coverage 标量计数、publish.fund_attitude_summary。
+- 回执 coverage 白名单双登记：`ci/governance_summary.py` SAFE_COVERAGE_FIELDS 与
+  `ci/snapshot.py` _safe_ci_coverage（防嵌套/未登记键被静默丢弃——U29 阶段5第2项同型坑）。
+- 测试：`tests/test_fund_attitude.py`（14 tests：五态分类、缺日不补零、
+  日历不可用保持 UNKNOWN、U19 集成含加分路径/事实缺失降级）；全量 866 tests OK。
+
+### 40.4 边界与后续
+
+- 本节不改任何选股单元的评分/阈值/推荐逻辑；U13 窗口聚合与生产 ranking 不变；
+  调度组与 UNIT_DEPENDENCIES 不变（U19 依赖 U13/U14 生产者本已登记）。
+- fund_flow_daily 的 per-symbol 覆盖受 U13 每轮 fetch 上限（默认5只/轮转）约束，
+  U19 目标标的资金证据不足时如实标 insufficient_data，随日内 tick 轮转逐步补齐；
+  后续可评估提高 fetch 密度或将 U19 targets 回灌 U13 watch_symbols。
+- 待办：U01–U05 各自 evidence 的资金态度标注（下一阶段，经 Owner 审阅本段效果后）；
+  板块资金（sector_fund_flow）与个股态度的呼应判定（蓝图 2.1"个股资金与板块资金相互呼应"）。
