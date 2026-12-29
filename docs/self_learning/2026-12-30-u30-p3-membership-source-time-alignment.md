@@ -30,3 +30,12 @@
 - 第一次回归执行中，新增断言把“股票缺少一个基准观察日”错误地要求为source_time_quality=unknown_or_unverified；CI失败1项（1274 tests，1 failure）。
 - 根因：混淆了来源时间契约与窗口覆盖完整性。股票/基准所有已存在bar的来源时间戳都符合U14保守代理格式时，source_time_quality仍可为conservative_eod_proxy_not_verified_publication_time；但缺失日期对应窗口状态仍必须UNKNOWN、收益为空。
 - 修正：缺日测试验证窗口coverage unknown，但保留合格的来源时间质量；非规范15:01时间戳测试单独验证source_time_quality=unknown_or_unverified。没有放宽数据校验。
+
+
+## P2 schema-only增量（2026-12-30）
+
+为避免把采集时间误当供应商数据时间，新增`evaluate_membership_temporal_provenance`纯校验函数，并在当前成员适配器返回中附带`temporal_provenance`诊断。完整时间证据必须满足：provider_data_date有效；source_timestamp、source_available_at、collected_at、as_of均为完整带时区时间且顺序不倒置；snapshot_atomic=true；source_time_verified=true；valid_from明确，valid_to明确或显式valid_to_open_ended=true。first_seen_at/last_seen_at只记录系统观察边界，不能推导valid_from/valid_to。
+
+12项回归覆盖：完整合成元数据、开放区间显式声明、first/last不替代valid_from、date-only/naive时间拒绝、source_available_at晚于as_of、source_timestamp晚于available_at、非原子/未验证来源、有效区间倒置、观察顺序倒置、采集晚于as_of、provider_data_date晚于as_of、date-only as_of拒绝。
+
+当前Sina真实返回仍缺provider_data_date、source_timestamp、source_available_at和provider有效区间，且分页非原子；因此实际适配器输出仍是UNKNOWN/NON_PIT。该纯函数不执行网络请求、不持久化、不验证许可；即使合成fixture通过，也不能据此启用真实P2采集。
