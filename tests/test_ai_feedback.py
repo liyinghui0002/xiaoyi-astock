@@ -129,7 +129,7 @@ class AIFeedbackTests(unittest.TestCase):
             row["raw_opinion"] = "free text"
             row["content_sha256"] = _content_digest(row)
             path.write_text(json.dumps(row) + "\n", encoding="utf-8")
-            with self.assertRaisesRegex(ValueError, "feedback schema mismatch"):
+            with self.assertRaisesRegex(ValueError, "unsupported fields"):
                 read_feedback(path)
 
     def test_u26_test_and_normal_ledgers_are_separate(self):
