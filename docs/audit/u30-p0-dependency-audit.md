@@ -220,3 +220,14 @@
 - PR #338 Draft/Open，base main a26eba9；初始HEAD a5dc521d10580663da965d0df3566f751ab1c42b。该HEAD全仓1270 tests通过，manifest 29 units / 0 errors / 1 warning；Freshness通过，ahead=8 / behind=0，reasons=[]。最终HEAD需以追加回归测试后的新CI回执为准。
 - PR #336已于2026-12-29T22:06Z关闭为closed/unmerged，PR历史保留；已在#336和#338评论写明承接链及验证。r8分支仍存在且未受保护，状态SUPERSEDED_PENDING_CLEANUP；当前连接器没有受支持的分支删除操作，因此未删除、未隔离，待可用的最小权限删除入口后按精确expected SHA复核。
 - PR #338只包含U30八个文件；未改共享AGENTS/PROGRESS/blueprint/deployment、U13/U14、core/pool、registry、workflow、cron、runtime-data或U08。
+
+
+## 二十二、P3成员日期与K线来源时间双重对齐守卫（2026-12-30）
+
+- 复核r9原型发现两处可导致“数据看似齐全但时间错配”的边界：成员快照日期没有强制等于研究as_of；K线source_available_at只比较日期，未验证U14保守日终代理的完整字符串。
+- U14 main units/u14_market_feed.py 对每根重建日K明确写入 source_available_at=f"{day}T15:00:00+08:00" 与 availability_precision=trade_date_only_conservative_eod。U30现在要求source_available_at逐字等于该交易日的15:00 +08:00代理值；晚于as_of仍先标记future，其他不匹配值标记 source_available_at_not_matching_conservative_eod_proxy。这只是验证U14字段契约，不证明供应商真实发布时间。
+- 当前成员响应窗口要求 membership_snapshot_date == as_of。缺失/无效、早于as_of、晚于as_of分别标记 membership_snapshot_date_missing_or_invalid、stale_membership_snapshot_date、future_membership_snapshot_date，所有窗口保持UNKNOWN且不计算超额收益。
+- 新增 membership_alignment_status；当股票或基准K线来源守卫失败时，source_time_quality=unknown_or_unverified，只有两组K线事实均通过代理契约时才标记 conservative_eod_proxy_not_verified_publication_time。
+- 新增两项回归测试方法：非规范日终时间戳拒绝；成员日期缺失/过期/未来三种错配全部拒绝。P3 K线诊断回归测试总数由7项增至9项。
+- 该修正只影响未接线的纯函数，不读取/写入U14/U13私有状态，不增加采集请求，不修改U14/U13/core/pool、registry、workflow、cron、runtime-data或生产参数。
+- 本次变更已写入U30技术蓝图和本审计；精确最终HEAD CI/Freshness待本次变更提交后重新触发并回读。此前1272项测试回执不适用于本次新HEAD。
