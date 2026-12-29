@@ -64,7 +64,7 @@
 ## 六、分阶段验收清单
 
 1. P0静态审查：已核对U01–U29、registry、core.facts/core.pool、U14数据结构、开放PR和runtime-data。
-2. P1隔离mock测试：旧基线代码HEAD 2489f6865d4ae8c4cd21f0806be5f9c4baa1beda对应Run 52513421986，996 tests OK；该回执只证明旧基线。新鲜main基线9bb4cd61e27d14754d953a397377770d55b5fe8e已建立新分支，最新精确HEAD CI待验证。
+2. P1隔离mock测试：旧基线代码HEAD 2489f6865d4ae8c4cd21f0806be5f9c4baa1beda对应Run 52513421986，996 tests OK；该回执只证明旧基线。新鲜main基线9bb4cd61e27d14754d953a397377770d55b5fe8e上新增两项fail-closed守卫：纯函数拒绝重复symbol的成员快照；跨板块相对响应只接受与行情as_of同日的板块涨跌幅。新分支精确HEAD CI待验证。
 3. P2：持续留存成员快照并记录first_seen/last_seen/valid_from/valid_to；没有历史快照前不做历史成员回填。
 4. P3：取得足够多交易日的板块事实后，再实现3/5/10/20交易日事件顺序和同股多窗口响应。
 5. P4：复用U10/U11/U12/U29公开公司关系证据，避免把概念成员关系误写成主营/订单关系。
