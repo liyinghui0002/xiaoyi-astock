@@ -73,15 +73,15 @@ class U16Prewarm(UnitBase):
                     if not s:
                         continue
                     # Older U10 payloads may omit categories for a symbol. Treat the
-            # field as optional so one legacy/malformed record cannot fail U16.
-            ann_symbols = ann.get("symbols") or []
-            ann_cats = next(
-                ((a.get("categories") or []) for a in ann_symbols
-                 if isinstance(a, dict) and a.get("symbol") == sym),
-                [],
-            )
-            if isinstance(ann_cats, str):
-                ann_cats = [ann_cats]
+                    # field as optional so one legacy/malformed record cannot fail U16.
+                    ann_symbols = ann.get("symbols") or []
+                    ann_cats = next(
+                        ((a.get("categories") or []) for a in ann_symbols
+                         if isinstance(a, dict) and a.get("symbol") == sym),
+                        [],
+                    )
+                    if isinstance(ann_cats, str):
+                        ann_cats = [ann_cats]
                     item = {
                         "symbol": sym, "name": s["name"], "score": it.get("score"),
                         "reason": (f"来自{uid}({box})；昨收{s['prev_close']}，"
