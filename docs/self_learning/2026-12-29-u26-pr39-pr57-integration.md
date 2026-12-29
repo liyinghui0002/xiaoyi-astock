@@ -1,0 +1,23 @@
+# 2026-12-29 PR #39/#57 U26能力选择性融合记录
+
+## 源头与基线
+- 仓库：`liyinghui0002/xiaoyi-astock`
+- main基线：`515dff2f153179302e43a0d0fc789938a40a4e56`
+- PR #39：`gpt/company-multiunit-blueprint-20261223`，审计head `bc306ca446707fa356c6c34b7980ee334f3682da`
+- PR #57：`gpt/u26-ai-unit-comparison-20261223`，审计head `2f08d9b2c8b5e7e6bdadbb75d8d85affdb0066cb`，是#39的stacked child。
+- PR #39包含AI研究回执账本、完整性校验和测试；PR #57增加AI×unit对照、snapshot/fact-set严格对齐、幂等比较账本、snapshot白名单与CI。
+- PR #38也修改core/ai_feedback.py、U26和PIT路径，属于邻接依赖；本次不移植PR #38的PIT引擎和回放实现。
+
+## 主线冲突与移植决定
+- 当前main的U26 v2.1.0约47.9k字符，具有3/5/10/20/60交易日案例成熟度、点时日K事实、数据质量和学习候选；PR #39/#57旧U26约8.1k字符。整文件覆盖会丢失当前main能力。
+- main原先没有core/ai_feedback.py和对应比较器，故账本/比较功能属于主线缺失的独有能力。
+- 旧PR契约要求raw_opinion并允许自由文本；PR #57的authenticated_ai_id只是调用参数，不是真实认证。不能原样移植。
+- 本次改为严格结构字段：候选代码、内部stance、枚举reason_codes、模型/策略元数据、as_of、snapshot_id/fact_ids；身份明确标记self_asserted_unverified。自由文本原始观点仍留在各AI自己的隔离区。
+- 当前U26案例成熟度和点时评估主体保留，只增加独立回执读取、同快照/同fact-set对照及coverage。弱对齐不计胜负。
+
+## 验收条件与未实现边界
+- CI覆盖schema拒绝、U08/凭据/自由文本拒绝、哈希篡改、幂等/冲突、快照优先、弱对齐不计胜负、U26无新案例仍处理AI对照、test/normal隔离及公开snapshot白名单。
+- 旧PR历史Run只作历史证据，不能替代新分支精确HEAD CI。
+- CI通过仅代表沙箱代码验收，不代表外部AI接入、真实身份认证、shared_pool授权、自动调度、生产运行或市场表现验证。
+- 新实现合入后应关闭旧PR #39/#57并明确标记superseded；分支ref删除须遵守仓库STALE_BRANCH_QUARANTINE_001，不能把关闭PR等同删除分支。
+
