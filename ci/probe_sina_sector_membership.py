@@ -17,7 +17,7 @@ from core.sector_membership import sina_sector_board_members
 PROBE_NODE = "new_blhy"
 PAGE_SIZE = 20
 MAX_PAGES = 2
-MAX_LOGICAL_REQUESTS = 3  # count-before + at most two pages + count-after is capped by the adapter.
+MAX_LOGICAL_REQUESTS = 4  # count-before + at most two pages + count-after.
 
 
 def _safe_error_code(exc: Exception) -> str:
@@ -50,6 +50,7 @@ def _summary(snapshot: dict[str, Any]) -> dict[str, Any]:
             "page_size": PAGE_SIZE,
             "max_pages": MAX_PAGES,
             "max_logical_requests": MAX_LOGICAL_REQUESTS,
+            "max_transport_attempts": MAX_LOGICAL_REQUESTS * 3,
             "no_persistence": True,
             "member_details_emitted": False,
         },
