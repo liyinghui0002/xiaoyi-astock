@@ -1,0 +1,84 @@
+# 小艺选股｜现状缺口核查 + 下步迭代建议报告（2026-12-29 18:40 +08）
+
+**触发**：用户关键词「继续」（断点续传）；指定方向「先做资金态度这个单元」；用 GitHub 仓库做中转，部署/合并等动作由 Owner 决策。
+**报告性质**：只读核查 + 分段实施建议；本轮只落地不需要 Owner 授权的一段（FUND_ATTITUDE_004），其余以候选/决策卡形式挂起。
+
+## 一、核查基线与依据（当前事实以实时回读为准）
+
+| 项 | 值 |
+|---|---|
+| 主仓 | `liyinghui0002/xiaoyi-astock`（public，default_branch=main） |
+| 当前 main | `c3f49c23d627079cfd6e30d5acabca43c27b2c9f`（Merge PR #312，2026-12-29T10:34:50Z） |
+| runtime-data | `638283b`（runtime snapshot 52494496985，2026-12-29T09:48:20Z） |
+| 单元注册表 | `registry.py` UNITS/PLANNED 均 29 单元（U01–U29），README 描述里"27单元"为历史文字 |
+| 开放 PR | 13 个，全部 Draft；最新 #305（U30 跨板块蓝图）、#38（PIT 回测机制）等 |
+| 开放 Issues | 8 个（#189/#188/#170/#141/#74/#72/#68/#61） |
+| 分支 | 40 个（含 2 条 `archive/quarantine/*` 50 天归档、3 条 `gpt/fund-attitude-*` 已合并分支） |
+| workflows | 22 个；接口入口唯一权威源 `docs/deployment.md` 第十四节 |
+| 私仓 | `liyinghui0002/ai-cloud-workstation`（private）：`ERROR_BOX.md`（问题箱）、`SUCCESS_CASES.md`（成功案例）、`FAILURE_INDEX.md`、`GPT_SELF_LEARNING_INDEX.md`、`docs/self_learning/` |
+
+**核查依据逐项**：`PROGRESS.md`（倒序，最新段在顶部）、`docs/blueprint.md`（§40/§41/§42/§43）、`ERRORS.md`（E-161…E-165）、`registry.py`、单元细化蓝图 `docs/unit_blueprints/`、`docs/self_learning/2026-12-29-*`、`ci/schedule_registry.py` + `ci/run_group.py` 调度链、`data/` 与 `reports/` 快照、`runtime-data` 分支回执、现有分支/PR/Draft PR、PR #302/#303/#304/#306/#312 等过往 AI 交付成果。
+
+## 二、资金态度单元现状：代码已落地三段，真实产出为零
+
+| 段 | PR | 内容 | 测试 |
+|---|---|---|---|
+| FUND_ATTITUDE_001（§40） | #302 | `core/fund_attitude.py` 五态判定 + U19 复核加减分 + 日历语义上移 | 866 tests OK |
+| FUND_ATTITUDE_002（§41） | #303 | U01/U02/U03/U04/U06/U07 策略单元 evidence 只读标注 | 874 tests OK |
+| FUND_ATTITUDE_003（§42） | #304 | 行业板块资金呼应四态只读标注（东财 f62 快照 + 个股行业板块） | 896 tests OK |
+
+**真实运行效果（唯一含 003 覆盖字段的回执）**：`runtime-data:data/logs/ci_intraday_20261229_172433_756552_52490623668.json`，group=intraday、phase=afterhours、started_at 17:24:33、status=done。
+
+- U19：status=success、written=25；`fund_attitude_backed/withdrawing/divergent/balanced` **全为 0**，`fund_attitude_insufficient=10`；`sector_flow_available=false`、`sector_alignment_annotated=0`。
+- U13：status=partial、written=44、symbols=44、`fund_flow_fact_available=true`。
+- U14：partial，market_all symbols=5100、data_date=null、date_basis=cross_source_sampled。
+
+> 结论：**资金态度这个单元"代码在、证据不在"**——三段能力在 CI/沙箱均已验证，但生产回执中 U19 复核的 10 个目标全部 `insufficient_data`，板块呼应一条标注都没产生，加减分公式实际未被触发。继续加新标注面（概念板块、盘中单元）只会放大"零产出"的面，正确下一步是先接通证据覆盖。
+
+## 三、缺口清单（按优先级）
+
+| 编号 | 缺口 | 证据 | 影响 | 处置 |
+|---|---|---|---|---|
+| G1 | 资金态度真实标注率 0 | 上述回执 10/10 insufficient、其余五态全 0 | §40 加减分、§41 标注形同空跑 | 段 55 先做可观测；回灌/提密度待 Owner 决策 |
+| G2 | 板块资金快照生产不可用 | `sector_flow_available=false`、`sector_alignment_annotated=0` | §42 呼应在真实运行无输出；概念板块接入意义待定 | 先分离"快照源失败"与"个股行业匹配失败"的可观测证据 |
+| G3 | U13 采集与 U19 目标不对齐 | U13 `flow_fetch_limit=5` 轮转、`watch_symbols=[]`；U19 `max_symbols=10` 取各单元 recommend/candidate 前 10 | 目标股票不在 `fund_flow_daily` per-symbol 覆盖内 → insufficient | 蓝图 §40.4/§42.5 已提出"回灌 watch_symbols 或提高 fetch 密度"，属生产采集行为变更 |
+| G4 | §42.5 五项待办无决策记录 | 待办散落在 PROGRESS/blueprint，无统一 Owner 决策卡 | 后续分段可能抢共享文件、重复开发 | 本报告第五节决策卡 |
+| G5 | 蓝图中章号冲突 | PR #305 在 `docs/blueprint.md` 新增"第四十二章"，而 main 已有「四十二、板块资金呼应只读标注」 | 合并 #305 后同章号并存，索引/一览表歧义 | 合并前重编号，登记到蓝图一览表 |
+| G6 | 共享文件并发写入 | #305 改 `PROGRESS.md`（末尾追加）与 `docs/blueprint.md`（194 行后插入 + 末尾追加）；本段同样改两份 | 合并顺序不当会产生冲突标记（E-156/PROGRESS 冲突标记残留同类坑） | 本段 PROGRESS 插顶部、blueprint 插 §43 前，报告登记合并顺序 |
+| G7 | 回执层级不等于生产验收 | CI/沙箱、PR merge-context、自然 schedule、真实行情质量分层规则（AGENTS） | 不能把 896 tests OK 说成"资金态度已上线有效" | 所有结论按层级标注 |
+| G8 | 跨仓经验未回流 | 私仓 `ERROR_BOX.md`/`SUCCESS_CASES.md` 检索无 `fund_attitude`/`资金态度`/`sector_flow` 条目 | 三段踩坑经验只留在公开仓自学习档案 | 本段汇总写入自我学习箱并双仓留痕 |
+
+## 四、下步迭代建议（分段，每段单独同步进度）
+
+| 段 | 规则 ID | 内容 | 是否需 Owner 决策 |
+|---|---|---|---|
+| 55（本轮落地） | FUND_ATTITUDE_004 | 资金态度证据覆盖缺口**只读审计**：五态分布/insufficient 比率/板块呼应率/U13 事实覆盖 + 缺口状态与建议；配套测试与文档同步 | 否（只读观测，不改任何生产行为） |
+| 56 | FUND_ATTITUDE_005 | U19 targets 回灌 U13 `watch_symbols` 或提高 `flow_fetch_limit`，让资金事实覆盖复核目标 | **是**（改生产采集面、外部请求密度） |
+| 57 | FUND_ATTITUDE_006 | 板块呼应从"只标注"升格为 U19 复核加减分 | **是**（§42.5 明文待 Owner 审阅运行效果） |
+| 58 | FUND_ATTITUDE_007 | U18/U20/U21 盘中单元资金态度只读标注 | **是**（§41.5 明文待 Owner 决策） |
+| 59 | FUND_ATTITUDE_008 | 概念板块（m:90+t:3）快照接入 | 是（先决条件：G2 快照可用性） |
+| 60 | FUND_ATTITUDE_009 | 板块资金事实化：U13 生产 `sector_fund_flow_industry_daily` 公共事实，回放/审计可复现 | **是**（涉及生产事实与 PIT 边界） |
+| 独立小修 | — | 既有 U19 `tencent_minute` 回放时序违规修复；PR #305 章号重编；`docs/deployment.md` 接口清单同步 | 章号/合并顺序需 Owner 确认 |
+
+**分段原则**（沿用 §42.5 与 AGENTS）：标注先于评分、实时先于事实化、单单元先于多单元、只读观测先于生产写入；每段给出精确 HEAD 测试/回执，静态审查/代码修改/精确 HEAD CI/动态运行/自然 schedule/生产验收分层标注，不互相冒充。
+
+## 五、Owner 决策卡（本轮不执行）
+
+1. **部署/合并授权**：本轮候选分支 + Draft PR 是否转正合入 main；合入前需按 G5/G6 处理章号与共享文件顺序。
+2. **G1/G3 覆盖接通**：回灌 watch_symbols vs 提高 `flow_fetch_limit` vs 两者组合，及外部请求密度上限。
+3. **G2 快照源**：东财 f62 快照在 Runner 环境不可用，是否允许独立诊断段（只读探测 + 失败分类），以及是否引入备用板块源。
+4. **§42.5 五项待办**优先级与是否升格加减分。
+5. **U30 蓝图（PR #305）**与资金态度线的合并次序、章号重编方案。
+
+## 六、本轮落地与断点续传信息
+
+- 分支：`feat/fund-attitude-004-coverage-gap-20261229`（基于 main `c3f49c23`）。
+- 新增：`ci/fund_attitude_coverage_audit.py`、`tests/test_fund_attitude_coverage_audit.py`、本报告、`docs/self_learning/2026-12-29-fund-attitude-coverage-gap.md`。
+- 同步：`PROGRESS.md` 顶部第五十五段、`docs/blueprint.md` 第四十四章、`docs/deployment.md` 第十四节接口入口登记。
+- **CI 接线（候选，合入 main 才生效）**：`.github/workflows/test-pre-layout.yml` 的 pull_request paths 精确登记 `ci/fund_attitude_coverage_audit.py` 与 `tests/test_fund_attitude_coverage_audit.py`（遵循 E-156 精确文件名与 WORKFLOW_PATH_FILTER_MATCH_001）；未新增自动 workflow、未改任何生产触发条件。
+- **验证回执**：本地全量 `931 tests OK`（main 916 + 新增 15）；`ci/xiaoyi_full_mode_preflight.py` status=pass；以真实 runtime-data 回执为输入的 CLI 实证 `gap.status=all_insufficient`、insufficient_ratio=1.0、sector_flow_status=unavailable、U13 公开回执不可观测字段 7 项（层级：静态只读回执观测）。
+- 断点续传：下轮发送「继续」，先读 `PROGRESS.md` 顶部段与本报告的"Owner 决策卡"，再按 §四表格认领下一段；共享文件写入前回读远端 Blob SHA 与开放 PR 清单。
+
+## 七、边界声明
+
+本轮未修改任何单元评分/阈值/推荐逻辑、`fund_flow_daily` 生产、调度组与 UNIT_DEPENDENCIES、workflow/cron/Secret/Runner 权限、真实通知、交易行为、U08 私有数据或 runtime-data；未合并任何 PR、未部署、未启用外部触发器。所有新代码为只读审计，默认不写盘（仅显式 `--output` 时写本地报告文件）。GitHub 凭据只用于本次 API/推送，未写入任何仓库文件、日志或提交。
