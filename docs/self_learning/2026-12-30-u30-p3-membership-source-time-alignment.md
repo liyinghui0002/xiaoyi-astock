@@ -83,3 +83,12 @@ provider_data_date为空字符串时才回退到显式data_date；来源质量�
 - PR #347/r13 comment `8203712829`后关闭为not_planned；PR #349/r14 comment `8203714952`后关闭为not_planned；均未合并。分支保留审计引用，工具无删除动作。
 - r15 HEAD `2ff46810b9077cd3ec2b3397f529a37792272320`：full suite Run `52639135268` / Job `162896261696` SUCCESS，1451 tests / OK；preflight 21/21 files、101/101 markers；manifest 29 units / 0 errors / 2 warnings。Freshness Run `52639135262` / Job `162896261810` SUCCESS，base `d548f5cf8bd9b5e6c4ae2bcae594d25b4733e90c`、head `2ff46810b9077cd3ec2b3397f529a37792272320`、15 ahead / 0 behind、reasons=[]。
 - Test checkout merge-ref `2103aca67a203b1f40dcd8dd822eb3bd5b633f42`，expected PR head `2ff46810b9077cd3ec2b3397f529a37792272320`。本次档案提交会改变HEAD，因此需要再跑一次最终head验收。
+
+
+## P3复用U13发布摘要的只读消费端（2026-12-30）
+
+- main实际净化函数已回读：flow_windows容器被允许，数字交易日键3/5/10/20不在parent_key=flow_windows动态白名单内，故窗口值被剥除。Issue #61 comment 8200514070对这一缺口和更深层嵌套合同已有父路径限定方案。
+- U30不再只等待共享池改动：先完成自身消费端。U30通过ctx pool API的read_output读取u13_fund_flow最新公开输出；调用既有U13窗口结果，不导入/复制aggregate_fund_flow_windows，不读私有SQLite。自动consumed_output_refs由UnitBase既有机制记录。
+- 新纯函数校验payload.target_date与as_of、3/5/10/20完整度、provider_contract/CNY、连续性统计和每日方向序列。当前main净化后容器为空，返回horizons_not_publicly_visible；未来如果窗口出现但嵌套字段缺失则window_contract_incomplete；目标日期错配或不在U13 active前10也显式UNKNOWN。
+- 公开摘要未包含knowledge_mode及逐窗source_available_at/collected_at，故即使完整合成fixture通过，也强制pit_eligible=false；不能用published_at推断来源可用时间。U30没有做重新聚合fallback。
+- 新增7项U30回归测试；共享pool/U13修改仍由Issue #61责任方完成，U30不修改共享文件。最终HEAD全量CI、preflight/manifest和Freshness待重新验证。
