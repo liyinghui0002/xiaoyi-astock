@@ -192,7 +192,7 @@ class U19FundAttitudeIntegrationTests(unittest.TestCase):
              patch("units.u19_double_check.pool.read_output",
                    side_effect=lambda uid, mode="normal": self._pool_output() if uid == "u01_leader" else None), \
              patch("units.u19_double_check.sources.tencent_minute",
-                   side_effect=__import__("core.sources", fromlist=["FetchError"]).FetchError("network unavailable in test")), \
+                   side_effect=__import__("core.sources", fromlist=["FetchError"]).FetchError("network unavailable in test")) as minute_mock, \
              patch("core.sector_fund_flow.eastmoney_sector_fund_flow_snapshot",
                    **({"return_value": sector_rows} if isinstance(sector_rows, list)
                       else {"side_effect": sector_rows})), \
@@ -205,6 +205,7 @@ class U19FundAttitudeIntegrationTests(unittest.TestCase):
                        tzinfo=__import__("datetime").timezone(
                            __import__("datetime").timedelta(hours=8)))), \
              patch("core.calendar.expected_completed_trading_days", return_value=DAYS):
+            self.last_minute_mock = minute_mock
             return self.unit.analyze(ctx)
 
     def test_fund_backed_annotation_and_score_delta(self):
@@ -339,6 +340,53 @@ class U19FundAttitudeIntegrationTests(unittest.TestCase):
         self.assertEqual(cov["sector_flow_snapshot_rows"], 0)
         self.assertEqual(cov["sector_industry_lookup_failed"], 0)
         self.assertFalse(cov["sector_flow_available"])
+
+    # ---- 回放 PIT 时序修复（U19_REPLAY_PIT_001）----
+
+    def test_replay_makes_no_live_minute_request(self):
+        import types
+        payload = [flow_record("sh600000", day, 2e8) for day in DAYS]
+        replay = types.SimpleNamespace(as_of="2026-12-29T16:40:00+08:00")
+        result = self._run(payload, replay=replay)
+        self.last_minute_mock.assert_not_called()
+        self.assertEqual(result["coverage"]["minute_live_requests"], 0)
+        self.assertEqual(result["coverage"]["minute_fail"], 0)
+        item = next(i for i in result["boxes"]["raw"] if i["symbol"] == "sh600000")
+        self.assertIsNone(item["evidence"]["half_day_rising"])
+        self.assertEqual(item["evidence"]["tick_count"], 0)
+        self.assertNotIn("tencent_minute", item["source_ids"])
+        self.assertNotIn("eastmoney_sector_flow", item["source_ids"])
+        # 资金态度仍按回放事实计算，不因 PIT 修复改变
+        self.assertEqual(item["evidence"]["fund_score_delta"], 12.0)
+
+    def test_live_mode_still_requests_minute_and_declares_blood_line(self):
+        payload = [flow_record("sh600000", day, 2e8) for day in DAYS]
+        result = self._run(payload)
+        cov = result["coverage"]
+        self.assertGreater(cov["minute_live_requests"], 0)
+        self.assertEqual(self.last_minute_mock.call_count, cov["minute_live_requests"])
+        self.assertEqual(cov["minute_fail"], cov["minute_live_requests"])
+        item = next(i for i in result["boxes"]["raw"] if i["symbol"] == "sh600000")
+        self.assertIn("tencent_minute", item["source_ids"])
+        self.assertIn("eastmoney_sector_flow", item["source_ids"])
+
+    def test_replay_pit_boundary_preserves_fund_attitude_conclusion(self):
+        import types
+        payload = [flow_record("sh600000", day, 2e8) for day in DAYS]
+        live = self._run(payload)
+        replay = types.SimpleNamespace(as_of="2026-12-29T16:40:00+08:00")
+        past = self._run(payload, replay=replay)
+        live_item = next(i for i in live["boxes"]["raw"] if i["symbol"] == "sh600000")
+        past_item = next(i for i in past["boxes"]["raw"] if i["symbol"] == "sh600000")
+        self.assertEqual(live_item["score"], past_item["score"])
+        # 只比较资金态度五态与加减分：sector_flow_alignment 在回放下按 §45.5
+        # 降级 unknown 是既有设计，不属于本段 PIT 边界的断言范围。
+        self.assertEqual(live_item["evidence"]["fund_attitude"]["attitude"],
+                         past_item["evidence"]["fund_attitude"]["attitude"])
+        self.assertEqual(live_item["evidence"]["fund_score_delta"],
+                         past_item["evidence"]["fund_score_delta"])
+        self.assertEqual(past_item["evidence"]["fund_attitude"]["sector_flow_alignment"]["alignment"],
+                         fund_attitude.SECTOR_FLOW_UNKNOWN)
 
 
 if __name__ == "__main__":
