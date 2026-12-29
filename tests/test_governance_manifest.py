@@ -52,6 +52,7 @@ class GovernanceManifestTests(unittest.TestCase):
         args = self.valid_inputs()
         legacy = "35 1,2,3,5,6 * * 1-5"
         args["groups"]["intraday"] = ["u01_leader"]
+        args["dispatch_groups"].append("intraday")
         args["schedule_map"][legacy] = "intraday"
         issues = audit_consistency(**args)
         legacy_issue = next(
