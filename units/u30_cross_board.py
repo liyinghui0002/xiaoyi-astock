@@ -401,7 +401,6 @@ def analyze_u30_inputs(
     member_observation_date = (
         _valid_date(observation_date)
         or _valid_date(str(market_fact.get("collected_at") or "")[:10])
-        or as_of
     )
     overlaps = build_cross_board_membership(
         member_snapshots, observation_date=member_observation_date or ""
@@ -429,7 +428,7 @@ def analyze_u30_inputs(
     coverage = {
         "as_of": as_of or "UNKNOWN",
         "membership_observation_date": member_observation_date or "UNKNOWN",
-        "membership_alignment_basis": "collection_date" if observation_date or market_fact.get("collected_at") else "data_date_fallback",
+        "membership_alignment_basis": "collection_date" if member_observation_date else "unavailable",
         "board_snapshots": len(board_rows),
         "board_count": len({(row["kind"], row["board_code"]) for row in board_rows}),
         "board_dates": dates,
