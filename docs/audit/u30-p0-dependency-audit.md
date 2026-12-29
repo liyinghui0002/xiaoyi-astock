@@ -334,3 +334,13 @@
 - r15文档交接更新前HEAD `2ff46810b9077cd3ec2b3397f529a37792272320`的再次验证：Run `52639135268` / Job `162896261696` SUCCESS，1451 tests / OK；preflight 21/21文件、101/101标记、missing_files=[]、missing_rule_markers=[]；manifest 29 units / 0 errors / 2 warnings。Freshness Run `52639135262` / Job `162896261810` SUCCESS，base `d548f5cf8bd9b5e6c4ae2bcae594d25b4733e90c`、head `2ff46810b9077cd3ec2b3397f529a37792272320`、15 ahead / 0 behind、event_base_stale=false、reasons=[]。
 - 单测checkout merge-ref `2103aca67a203b1f40dcd8dd822eb3bd5b633f42`，expected PR head为`2ff46810b9077cd3ec2b3397f529a37792272320`；明确区分merge-ref与PR head。
 - 本节提交会产生新的r15 HEAD；上述Run只验证`2ff46810`，不自动转移到新HEAD。最终HEAD必须重新回读CI/Freshness。PR #350仍Open、未合并，U30仍未注册、未调度、未生产运行。
+
+
+## 三十四、U30 P3复用U13公开窗口消费端（2026-12-30）
+
+- 复核main `core/pool.py`：`flow_windows`容器已在`_PUBLIC_NESTED_FIELDS`放行；真正被`_dynamic_public_key(parent_key="flow_windows")`丢弃的是U13输出数字期限键`3/5/10/20`。该函数当前只放行`1m/5m/15m/30m/60m/1d/5d/intraday/daily`。因此此前“flow_windows整个容器不公开”的表述不准确，已在本节纠正。
+- U13的`publish.active[:10]`确实将已有`aggregate_fund_flow_windows`的`windows`摘要发布为`flow_windows`；U30不重写聚合。新增只读消费端`read_u13_flow_window_summary`，由`U30CrossBoard.analyze`通过`ctx["pool"].read_output("u13_fund_flow")`读取并自动记录consumed_output_refs。
+- 消费端对齐payload.target_date与U30 as_of；校验3/5/10/20、required/available trading days、provider_contract及CNY单位、positive/negative/flat计数、continuity ratios/streaks/daily_direction_sequence和方向一致性。缺失、被净化、日期错配、嵌套字段不完整、非前10股票均保留明确UNKNOWN状态；绝不回退重算或读私有SQLite。
+- 当前真实main净化形状下，flow_windows容器存在但为空，状态为`horizons_not_publicly_visible`。即使合成窗口通过，U13公开摘要未暴露knowledge_mode及逐窗source_available_at/collected_at，故U30强制`pit_eligible=false`、`source_time_quality=not_exposed_by_u13_public_summary`。
+- 新增7项测试（完整窗口、净化后空容器、日期错配、嵌套字段缺失、response附加、非前10、Unit实际经pool API读取）。不修改共享`core/pool.py`或U13，Issue #61原父路径限定白名单交接仍由共享责任方处理。
+- 该增量只改U30自身代码/测试/蓝图/审计，不注册、不调度、不启用P2采集或生产行为；r15最终HEAD必须重跑完整CI/preflight/manifest/Freshness。
