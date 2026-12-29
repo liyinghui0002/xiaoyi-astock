@@ -170,6 +170,8 @@ on:
       - "tests/test_fund_attitude_promotion_readiness.py"
       - "ci/fund_attitude_promotion_impact.py"
       - "tests/test_fund_attitude_promotion_impact.py"
+      - "ci/fund_attitude_promotion_evidence.py"
+      - "tests/test_fund_attitude_promotion_evidence.py"
 
 permissions:
   contents: read
