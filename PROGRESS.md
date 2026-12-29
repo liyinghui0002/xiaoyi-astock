@@ -1,3 +1,14 @@
+## 2026-12-29｜MAI-ACCOUNT-003 新AI席位自动识别与启动接入（设计候选，未接线）
+
+- **规则ID**：`MULTI_AI_PARTICIPANT_BOOTSTRAP_001`；蓝图 `docs/blueprint.md` 第39.10节；共享池契约第八节。
+- **目标**：新AI由自己的宿主启动并接入小艺项目后，沿现有 `AGENTS.md` → 全模式启动自检 → 本地preflight识别项目规则、席位身份、权限、当前任务快照与U01–U29规则；未登记席位默认只读；独立结果先锁定再揭盲。
+- **复用现有入口**：不新建平行Agent入口；后续应按 `RULE_TO_CALLSITE_CLOSURE_001` 接入现有AGENTS/自检/preflight和任务领取路径。若跨AI bootstrap服务未来验收可用，复用版本化manifest/Blob SHA核验；当前Cloud Vault bootstrap尚未生产验收，不视为已部署依赖。
+- **自动化边界**：仓库可在宿主启动且加载入口后自动提示/检查文件版本、身份声明、任务快照和规则元数据；仓库不能自行唤醒休眠AI。真实身份、模型本地运行证明、私有数据授权、跨账号隔离和生产写入仍需宿主/认证服务/安全审查。
+- **当前状态**：仅完成蓝图与共享池契约设计候选；尚未修改 `AGENTS.md`、启动自检、preflight、测试、任务领取/编排、认证写入代码；没有证据证明任何新账号会自动读取或执行。
+- **下一步**：先审阅设计；再按既定五阶段路线，优先对现有启动入口做最小接线和缺失标记负向测试；随后逐层验证任务领取的snapshot/rule metadata、盲输入隔离、独立运行与结果锁定。不得预建中央调度器或业务总门禁。
+
+---
+
 ## 2026-12-29｜MAI-ACCOUNT-002 多AI独立推演与推荐来源隔离（文档设计候选，未实现）
 
 - **规则ID**：`MULTI_AI_INDEPENDENT_INFERENCE_001`；权威设计见 `docs/blueprint.md` 第39.9节及 `docs/multi_ai_shared_pool_cloud.md` 第七节。
