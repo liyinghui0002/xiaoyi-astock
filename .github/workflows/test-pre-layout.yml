@@ -38,6 +38,8 @@ on:
       - "tests/test_u29_lifecycle.py"
       - "units/u29_lifecycle.py"
       - "tests/test_schedule_registry_contract.py"
+      - "tests/test_multi_ai_schema_mapping.py"
+      - "docs/multi_ai_schema_mapping.md"
       - "ci/schedule_registry.py"
       - ".github/workflows/u27-notification-tests.yml"
       - "core/pool.py"

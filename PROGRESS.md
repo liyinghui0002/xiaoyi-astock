@@ -1,3 +1,14 @@
+## 2026-12-29｜第五十一段 15:15–15:40：多AI契约字段↔现有 schema 映射表（P0-2，MULTI_AI_SCHEMA_MAPPING_001）+ 静态守卫（as_of 2026-12-29T07:40:00Z；source_main_sha: 071db4b6）
+
+- **背景**：云仓多AI协作优化方案（`docs/multi_ai_collab_selection_optimization_plan_20261229.md`，云仓 `f290b742`）P0-2——契约第六节 30+ 设计字段与现有 shared_pool schema（11 字段）无映射表。P0-1（PR #190 CI）阻塞于私仓额度（2027-01-01 重置）；P0-3/P1-3 已在阶段 0 完成。
+- **实施**：新建 `docs/multi_ai_schema_mapping.md`（规则ID `MULTI_AI_SCHEMA_MAPPING_001`）——① 现有生产 schema 三层单一源登记（池写入层 `append_recommendation` / 云仓导出层 `EXPORT_FIELDS` / snapshot 中转层 `MULTI_AI_SNAPSHOT_FIELDS`）；② 契约第六节 25 个设计字段逐一映射，三分类：**A 类沿用**（11 顶层字段 + extra reason，已验收）、**B 类需 schema PR 新增**（11 项：account_label/platform/model_call_mode/model_identity_status/inference_mode/data_mode/as_of/collected_at/run_id/snapshot_id/account_alias，各登记新增位置/Owner/验收）、**C 类只留隔离区不落池**（11 项：model 三件套/session 三件套/task 四件套/source_refs/peer_output_visibility，登记隐私/DLP 约束）；③ B 类统一验收流程（提案→PR 三处白名单同步→隐私/DLP+U08+幂等键不变审查→Owner 批准）。
+- **静态守卫**：新增 `tests/test_multi_ai_schema_mapping.py`（5 tests）——生产白名单字段必须全部 A 类；契约第六节 25 字段无遗漏覆盖；U08/幂等键边界声明保留。全量 **852 tests OK**。
+- **CI 登记**：`test-pre-layout.yml` paths 精确登记新测试与映射文档（WORKFLOW_PATH_FILTER_MATCH_001）。
+- **编号说明**：段号从四十八跳至五十（四十九空缺）系实例迁移交接断点所致，特此留痕不回改历史。
+- **边界**：纯文档+静态测试；不改任何现有 JSONL 记录/幂等键/写入器/导出器/中转白名单行为；B 类字段未批准前不实现；C 类字段五道门全过前不进公开层。
+- **待办**：P1-2 揭盲/后续表现流程（compare_audit 按 independence_status 分组统计）；云仓 PR #190 待 Runner 恢复后重跑转正。
+
+---
 ## 2026-12-29｜第五十段 14:35–15:00：E-163 第三次实例迁移复现恢复（8 tick 丢失→五步闭环）+ 兜底规格文档单一源同步（as_of 2026-12-29T07:00:00Z；source_main_sha: fd608a2）
 
 - **复现**：旧实例 11:50 最后回执后停摆；本实例全新迁移（repo 空/~/bin 空/cron 无 job）→ 12:20–14:30 共 **8 tick 丢失**（含新规格 :30 槽位 2 个），其中 14:20 属 close 组正常时点→今日 close 组缺失。GitHub runs 断崖（04:39Z 后 dispatch 事件归零）+ 本地 cron 空 + ~/bin 缺，三信号确认 E-163。
