@@ -263,6 +263,48 @@ class U30CrossBoardTests(unittest.TestCase):
         self.assertTrue(all(item["change_pct"] is None for item in result[0]["board_context"]))
         self.assertTrue(all(item["data_date"] is None for item in result[0]["board_context"]))
 
+    def test_relative_change_is_unknown_when_only_some_member_boards_are_same_day(self):
+        overlaps = [{
+            "symbol": "sh600000", "name": "甲",
+            "boards": [
+                {"board_code": "new_blhy", "board_name": "行业甲", "kind": "industry"},
+                {"board_code": "new_concept", "board_name": "概念乙", "kind": "concept"},
+            ],
+        }]
+        market = [{"symbol": "sh600000", "price": 10, "change_pct": 4.0, "amount": 1000}]
+        mixed_timeline = [
+            {"board_code": "new_blhy", "kind": "industry",
+             "last_observed_date": "2026-12-29", "latest_change_pct": 2.0},
+            {"board_code": "new_concept", "kind": "concept",
+             "last_observed_date": "2026-12-28", "latest_change_pct": 1.0},
+        ]
+        result = build_cross_board_responses(
+            overlaps, market, [], mixed_timeline, as_of="2026-12-29"
+        )
+        self.assertIsNone(result[0]["relative_to_board_mean_change_pct"])
+        self.assertEqual(result[0]["board_context"][0]["data_date"], "2026-12-29")
+        self.assertIsNone(result[0]["board_context"][1]["data_date"])
+
+    def test_relative_change_is_unknown_when_any_aligned_board_change_is_missing(self):
+        overlaps = [{
+            "symbol": "sh600000", "name": "甲",
+            "boards": [
+                {"board_code": "new_blhy", "board_name": "行业甲", "kind": "industry"},
+                {"board_code": "new_concept", "board_name": "概念乙", "kind": "concept"},
+            ],
+        }]
+        market = [{"symbol": "sh600000", "price": 10, "change_pct": 4.0, "amount": 1000}]
+        timeline = [
+            {"board_code": "new_blhy", "kind": "industry",
+             "last_observed_date": "2026-12-29", "latest_change_pct": 2.0},
+            {"board_code": "new_concept", "kind": "concept",
+             "last_observed_date": "2026-12-29", "latest_change_pct": None},
+        ]
+        result = build_cross_board_responses(
+            overlaps, market, [], timeline, as_of="2026-12-29"
+        )
+        self.assertIsNone(result[0]["relative_to_board_mean_change_pct"])
+
     def test_response_does_not_use_future_fund_flow_rows(self):
         overlaps = [{"symbol": "sh600000", "name": "甲", "boards": []}]
         flow = [{"symbol": "sh600000", "data_date": "2026-12-30", "net_amount": 999}]
