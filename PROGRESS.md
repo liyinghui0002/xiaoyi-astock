@@ -1,3 +1,15 @@
+## 2026-12-29｜第五十三段 16:00–16:25：策略单元资金态度只读标注（FUND_ATTITUDE_002，蓝图§41，§40待办①落地）+ U01 U29标注数补记（as_of 2026-12-29T08:25:00Z；source_main_sha: 0311d0b）
+
+- **背景**：上一段（PR #302，main `0311d0b`）让 U19 复核层带资金态度加减分；本段把资金态度可见性下沉到策略单元本体——各单元推荐条目直接携带"市场资金认可态度"证据标注。
+- **范围修正**：§40 待办①原文"U01–U05"——核查发现 U05 是市场生态单元（ENV:MARKET，无个股标的），不适用；实际落地 U01/U02/U03/U04/U06/U07（全部有个股生命周期箱的策略单元）。
+- **实施**：① `core/fund_attitude.py` 新增共享函数 `build_symbol_attitudes`（容错构建 symbol→态度，缺日历/缺事实/重复记录均降级不阻断）、`annotate_fund_attitude`（就地标注+id去重计数）、`annotate_boxes_with_fund_attitude`（one-shot 封装）；② 六个策略单元产箱后调用标注：`optional_facts += fund_flow_daily`，`evidence["fund_attitude"]`（五态+持续性+净额+evidence_tier+limitation）、`source_ids` 追加 `fact:fund_flow_daily`；**score/分箱/risks/invalid_conditions 一概不动**（单元独立性 §9）；as_of 统一 replay-aware；③ **依赖审计契约**：单元文件内显式字面 `facts.read_fact("fund_flow_daily")`（helper 内读取会被审计判 declared_not_read 漂移——实测踩坑，见自我学习档案）；④ coverage 新增 `fund_attitude_annotated` 标量键（governance_summary + snapshot 双白名单登记）；⑤ 顺手修复：U01 主 return coverage 漏记 `u29_risk_flag_matched_items`（上游遗留，partial 分支有、主分支无）。
+- **测试**：`tests/test_fund_attitude.py` 新增 8 tests（builder 容错×4/annotate 就地标注×3/U07 端到端集成×1——真实分箱路径每条条目携带态度且 score 不变），全文件 22 tests；test_optional_facts 登记 6 单元；依赖审计零漂移；全量 **874 tests OK**（866+8）。
+- **文档**：蓝图§41（范围修正/只读标注设计/实现要点/边界）；`docs/self_learning/2026-12-29-fund-attitude-strategy-units.md`（四条困难：U05 职责核查/审计字面读取契约/批量插桩缩进陷阱/U29 计数对称性）。
+- **边界**：策略单元层只标注不评分，U19 仍是资金态度加减分唯一位置；未改任何单元的评分逻辑/阈值/分箱规则、U13 生产、调度、Secret、通知、交易。
+- **待办**：①板块资金呼应判定（§40待办②）；②U18 盘中扫描等单元是否接入（待 Owner 决策）；③U01–U07 标注效果实盘观察后评估是否升格为证据项。
+
+---
+
 ## 2026-12-29｜第五十二段 15:45–16:15：资金态度统一判定层 + U19 复核接入（FUND_ATTITUDE_001，蓝图第40节）+ 交易日历语义上移（as_of 2026-12-29T08:15:00Z；source_main_sha: 959ed4f）
 
 - **背景**：Owner 优先级——各单元有推荐理由，但最终要看市场资金认可态度（蓝图 2.1）。依赖矩阵核查（`ci/unit_fact_dependency_audit.py`）证实：U13 持续生产 `fund_flow_daily` 公共事实，但**此前无任何下游单元消费**——U01–U07 只用 market_all 量价代理，资金认可维度整体缺失。

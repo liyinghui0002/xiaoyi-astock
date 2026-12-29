@@ -3,7 +3,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from core import facts, risk_annotation, sources
+from core import facts, fund_attitude, risk_annotation, sources
+from core.clock import now_sh
 from core.features import kline_features
 from core.unit import UnitBase
 
@@ -26,6 +27,7 @@ class U03OldLeader(UnitBase):
         "recommend_min": 68.0, "candidate_min": 55.0, "watch_min": 40.0,
     }
     uses_facts = ("market_all",)
+    optional_facts = ("fund_flow_daily",)  # 资金态度只读标注（FUND_ATTITUDE_001）
 
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
         p = ctx["params"]
@@ -114,9 +116,15 @@ class U03OldLeader(UnitBase):
         u29_flags = risk_annotation.build_u29_flags(
             risk_annotation.read_u29_record(self.mode), str(fact["data_date"]))
         u29_flagged = risk_annotation.annotate_u29_risk(boxes, u29_flags)
+        # 资金态度只读标注（FUND_ATTITUDE_001）：附加证据，不改评分/分箱/风险条款
+        fa_as_of = ctx.get("replay").as_of if ctx.get("replay") is not None else now_sh().isoformat()
+        fa_annotated = fund_attitude.annotate_fund_attitude(
+            boxes, fund_attitude.build_symbol_attitudes(
+                        facts.read_fact("fund_flow_daily", mode=self.mode), fa_as_of))
         coverage = {"scanned": len(pre), "kline_ok": kline_ok, "kline_fail": kline_fail,
                     "kline_coverage": round(kline_ok / max(len(pre), 1), 2),
                     "u29_risk_flag_matched_items": u29_flagged,
+                    "fund_attitude_annotated": fa_annotated,  # 资金态度证据标注数（只读）
                     "fact_date": fact["data_date"]}
         return {
             "status": "success", "boxes": boxes, "coverage": coverage,

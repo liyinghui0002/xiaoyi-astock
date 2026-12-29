@@ -7,7 +7,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from core import facts, risk_annotation, sources
+from core import facts, fund_attitude, risk_annotation, sources
+from core.clock import now_sh
 from core.features import kline_features
 from core.unit import UnitBase
 
@@ -32,6 +33,7 @@ class U01Leader(UnitBase):
         "recommend_min": 72.0, "candidate_min": 58.0, "watch_min": 42.0,
     }
     uses_facts = ("market_all",)
+    optional_facts = ("fund_flow_daily",)  # 资金态度只读标注（FUND_ATTITUDE_001）
 
     def _own_active_symbols(self, limit: int) -> list[str]:
         try:
@@ -100,9 +102,15 @@ class U01Leader(UnitBase):
             u29_flags = risk_annotation.build_u29_flags(
                 risk_annotation.read_u29_record(self.mode), str(fact["data_date"]))
             u29_flagged = risk_annotation.annotate_u29_risk(boxes, u29_flags)
+            # 资金态度只读标注（FUND_ATTITUDE_001）：附加证据，不改评分/分箱/风险条款
+            fa_as_of = ctx.get("replay").as_of if ctx.get("replay") is not None else now_sh().isoformat()
+            fa_annotated = fund_attitude.annotate_fund_attitude(
+                boxes, fund_attitude.build_symbol_attitudes(
+                            facts.read_fact("fund_flow_daily", mode=self.mode), fa_as_of))
             return {"status": "partial", "boxes": boxes,
                     "coverage": {"main_lines": 0, "fallback_watch_symbols": len(fallback),
                                  "u29_risk_flag_matched_items": u29_flagged,
+                                 "fund_attitude_annotated": fa_annotated,  # 资金态度证据标注数（只读）
                                  "fact_date": fact["data_date"]},
                     "notes": {"reason": "同日主线板块事实缺失或不匹配；单元继续维护自己的观察对象"}}
 
@@ -229,12 +237,20 @@ class U01Leader(UnitBase):
         u29_flags = risk_annotation.build_u29_flags(
             risk_annotation.read_u29_record(self.mode), str(fact["data_date"]))
         u29_flagged = risk_annotation.annotate_u29_risk(boxes, u29_flags)
+        # 资金态度只读标注（FUND_ATTITUDE_001）：附加证据，不改评分/分箱/风险条款
+        fa_as_of = ctx.get("replay").as_of if ctx.get("replay") is not None else now_sh().isoformat()
+        fa_annotated = fund_attitude.annotate_fund_attitude(
+            boxes, fund_attitude.build_symbol_attitudes(
+                        facts.read_fact("fund_flow_daily", mode=self.mode), fa_as_of))
         coverage = {"pool_symbols": len(pool), "pre_top": p["pre_top"],
                     "member_fetch_fail": member_fetch_fail, "member_empty": member_empty,
                     "fallback_watch_symbols": len(fallback_items),
                     "kline_ok": kline_ok, "kline_fail": kline_fail,
                     "kline_coverage": round(kline_ok / max(len(prelim), 1), 2),
                     "main_lines": [b["name"] for b in lines],
+                    # 补记 U29 标注数（上游遗留疏漏：annotate 调用后未入 coverage）+ 资金态度标注数
+                    "u29_risk_flag_matched_items": u29_flagged,
+                    "fund_attitude_annotated": fa_annotated,
                     "fact_date": fact["data_date"]}
         return {
             "status": "partial" if (member_fetch_fail or member_empty or fallback_items or kline_fail) else "success",

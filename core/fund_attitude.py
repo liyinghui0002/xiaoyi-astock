@@ -142,3 +142,122 @@ def attitude_reason_phrase(attitude_result: dict[str, Any]) -> str:
     if attitude == ATTITUDE_BALANCED:
         return "资金态度：均衡(净额近零)"
     return "资金态度：证据不足(净额窗口未覆盖)"
+
+
+# ---------------------------------------------------------------------------
+# 只读标注（供 U01–U05 策略单元复用；参照 core.risk_annotation 模式）
+# ---------------------------------------------------------------------------
+FUND_ATTITUDE_FIELD = "fund_attitude"
+FUND_FLOW_FACT_SOURCE = "fact:fund_flow_daily"
+
+
+def build_symbol_attitudes(flow_fact: Any,
+                           as_of: str,
+                           symbols: list[str] | tuple[str, ...] | None = None,
+                           ) -> dict[str, dict[str, Any]]:
+    """Build symbol -> attitude map from the fund_flow_daily shared fact.
+
+    Read-only helper for strategy units that annotate their own outputs with
+    the fund attitude. Mirrors ``risk_annotation.build_u29_flags`` semantics:
+
+    - any failure (missing/invalid fact, invalid records, calendar issues)
+      degrades to ``{}`` and never blocks the calling unit;
+    - when ``symbols`` is given, only those symbols are classified (payload
+      symbols outside the list are ignored);
+    - trading-calendar semantics are the single shared source
+      (``core.calendar.expected_completed_trading_days``); when the calendar
+      is unavailable every symbol degrades to insufficient_data, which is
+      the honest annotation rather than a guess.
+    """
+    try:
+        if not isinstance(flow_fact, dict):
+            return {}
+        payload = flow_fact.get("payload")
+        if not isinstance(payload, list):
+            return {}
+        wanted = {str(s) for s in symbols} if symbols else None
+        flow_by_symbol: dict[str, list[dict[str, Any]]] = {}
+        for record in payload:
+            symbol = str((record or {}).get("symbol") or "").strip()
+            if not symbol or (wanted is not None and symbol not in wanted):
+                continue
+            flow_by_symbol.setdefault(symbol, []).append(record)
+        if not flow_by_symbol:
+            return {}
+        from core import calendar
+        expected_trading_days = calendar.expected_completed_trading_days(as_of)
+        if not expected_trading_days:
+            return {symbol: classify_fund_attitude({}) for symbol in flow_by_symbol}
+        from units.u13_fund_flow_windows import (
+            aggregate_fund_flow_windows,
+            invalid_fund_flow_windows,
+        )
+        result: dict[str, dict[str, Any]] = {}
+        for symbol, records in flow_by_symbol.items():
+            try:
+                windows = aggregate_fund_flow_windows(records, as_of,
+                                                      expected_trading_days=expected_trading_days)
+            except ValueError:
+                windows = invalid_fund_flow_windows(as_of, "ValueError")
+            result[symbol] = classify_fund_attitude(windows)
+        return result
+    except Exception:
+        return {}
+
+
+def annotate_fund_attitude(boxes: dict[str, Any],
+                           attitudes: dict[str, dict[str, Any]],
+                           ) -> int:
+    """Attach evidence['fund_attitude'] in place across boxes (read-only).
+
+    Same in-place contract as ``risk_annotation.annotate_u29_risk``: only
+    touches existing evidence dicts and source_ids; never changes score,
+    box assignment, risks or invalid_conditions. Returns the number of
+    distinct evidence objects annotated.
+    """
+    if not attitudes or not isinstance(boxes, dict):
+        return 0
+    seen_evidence: set[int] = set()
+    matched = 0
+    for items in boxes.values():
+        if not isinstance(items, list):
+            continue
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            symbol = str(item.get("symbol") or "").strip()
+            attitude = attitudes.get(symbol)
+            if attitude is None:
+                continue
+            evidence = item.get("evidence")
+            if not isinstance(evidence, dict):
+                continue
+            evidence[FUND_ATTITUDE_FIELD] = attitude
+            source_ids = item.get("source_ids")
+            source_ids = list(source_ids) if isinstance(source_ids, list) else []
+            if FUND_FLOW_FACT_SOURCE not in source_ids:
+                source_ids.append(FUND_FLOW_FACT_SOURCE)
+                item["source_ids"] = source_ids
+            if id(evidence) not in seen_evidence:
+                seen_evidence.add(id(evidence))
+                matched += 1
+    return matched
+
+
+def annotate_boxes_with_fund_attitude(boxes: dict[str, Any],
+                                      mode: str,
+                                      as_of: str,
+                                      symbols: list[str] | tuple[str, ...] | None = None,
+                                      ) -> int:
+    """One-shot helper: read the shared fund_flow_daily fact and annotate boxes.
+
+    For strategy units that only need the annotation (no scoring impact):
+    ``fa_annotated = fund_attitude.annotate_boxes_with_fund_attitude(
+        boxes, self.mode, as_of)``. Missing fact / any failure → 0 annotations,
+    never blocks the calling unit.
+    """
+    from core import facts
+    return annotate_fund_attitude(
+        boxes,
+        build_symbol_attitudes(facts.read_fact("fund_flow_daily", mode=mode),
+                               as_of, symbols))

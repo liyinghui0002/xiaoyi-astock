@@ -233,3 +233,129 @@ class U19FundAttitudeIntegrationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BuildSymbolAttitudesTests(unittest.TestCase):
+    def test_missing_fact_returns_empty(self):
+        self.assertEqual(fund_attitude.build_symbol_attitudes(None, "2026-12-29T16:40:00+08:00"), {})
+        self.assertEqual(
+            fund_attitude.build_symbol_attitudes({"payload": "not-a-list"}, "2026-12-29T16:40:00+08:00"), {})
+
+    def test_attitudes_per_symbol_with_filter(self):
+        payload = [flow_record("sh600000", day, 2e8) for day in DAYS]
+        payload += [flow_record("sz000001", day, -2e8) for day in DAYS]
+        with patch("core.calendar.expected_completed_trading_days", return_value=DAYS):
+            attitudes = fund_attitude.build_symbol_attitudes(
+                {"payload": payload}, "2026-12-29T16:40:00+08:00", symbols=["sh600000"])
+        self.assertEqual(set(attitudes), {"sh600000"})
+        self.assertEqual(attitudes["sh600000"]["attitude"], fund_attitude.ATTITUDE_FUNDED)
+
+    def test_calendar_unavailable_degrades_to_insufficient(self):
+        payload = [flow_record("sh600000", day, 2e8) for day in DAYS]
+        with patch("core.calendar.expected_completed_trading_days", return_value=None):
+            attitudes = fund_attitude.build_symbol_attitudes(
+                {"payload": payload}, "2026-12-29T16:40:00+08:00")
+        self.assertEqual(attitudes["sh600000"]["attitude"], fund_attitude.ATTITUDE_INSUFFICIENT)
+
+    def test_duplicate_records_degrade_not_raise(self):
+        payload = [flow_record("sh600000", day, 2e8) for day in DAYS]
+        payload.append(flow_record("sh600000", "2026-12-29", 1e8, vendor="sina"))
+        with patch("core.calendar.expected_completed_trading_days", return_value=DAYS):
+            attitudes = fund_attitude.build_symbol_attitudes(
+                {"payload": payload}, "2026-12-29T16:40:00+08:00")
+        self.assertEqual(attitudes["sh600000"]["attitude"], fund_attitude.ATTITUDE_INSUFFICIENT)
+
+
+class AnnotateFundAttitudeTests(unittest.TestCase):
+    def _boxes(self):
+        item = {"symbol": "sh600000", "score": 80.0, "evidence": {"x": 1},
+                "source_ids": ["fact:market_all"]}
+        shared = dict(item)  # raw 与 recommend 共享同一 evidence 对象（U01 模式）
+        shared["evidence"] = item["evidence"]
+        return {"raw": [shared], "recommend": [item]}, item
+
+    def test_annotates_in_place_and_counts_distinct_evidence_once(self):
+        boxes, item = self._boxes()
+        fa = fund_attitude.classify_fund_attitude(
+            windows_for([2e8, 1e8, 3e8, 2e8, 2.5e8]))
+        matched = fund_attitude.annotate_fund_attitude(boxes, {"sh600000": fa})
+        self.assertEqual(matched, 1)  # 共享 evidence 只计一次
+        self.assertEqual(item["evidence"]["fund_attitude"]["attitude"], fund_attitude.ATTITUDE_FUNDED)
+        self.assertIn("fact:fund_flow_daily", item["source_ids"])
+        self.assertEqual(item["score"], 80.0)  # 只读标注：score 不变
+
+    def test_items_without_evidence_are_skipped(self):
+        boxes = {"recommend": [{"symbol": "sh600000", "score": 80.0}]}
+        matched = fund_attitude.annotate_fund_attitude(boxes, {"sh600000": {"attitude": "fund_backed"}})
+        self.assertEqual(matched, 0)
+
+    def test_source_ids_not_duplicated_on_reannotation(self):
+        boxes, item = self._boxes()
+        fa = {"attitude": fund_attitude.ATTITUDE_FUNDED}
+        fund_attitude.annotate_fund_attitude(boxes, {"sh600000": fa})
+        fund_attitude.annotate_fund_attitude(boxes, {"sh600000": fa})
+        self.assertEqual(item["source_ids"].count("fact:fund_flow_daily"), 1)
+
+
+class U07FundAttitudeAnnotationTests(unittest.TestCase):
+    """策略单元资金态度标注集成：U07（遗漏扫描，daily 组）端到端。"""
+
+    def setUp(self):
+        from units.u07_omission_scan import U07OmissionScan
+        self.unit = U07OmissionScan(mode="test")
+
+    def tearDown(self):
+        self.unit.store.conn.close()
+
+    def test_u07_annotates_recommendations_with_fund_attitude(self):
+        import datetime as dt
+        market = {
+            "kind": "market_all", "data_date": "2026-12-29",
+            "collected_at": "2026-12-29T15:00:00+08:00",
+            "payload": [{"symbol": "sh600000", "code": "600000", "name": "样例股",
+                         "amount": 2e8, "price": 10.0, "change_pct": 5.0,
+                         "turnover": 5.0, "nmc": 4e5,
+                         "ticktime": "2026-12-29 15:00:00"}],
+        }
+        flow = {"kind": "fund_flow_daily", "data_date": "2026-12-29",
+                "collected_at": "2026-12-29T16:30:00+08:00",
+                "payload": [flow_record("sh600000", day, 2e8) for day in DAYS]}
+        facts_map = {"market_all": market, "fund_flow_daily": flow}
+
+        def make_bars(n=120):
+            rows, close = [], 20.0
+            for i in range(n):
+                if i < 80:
+                    close *= 0.999
+                elif i <= 92:
+                    close *= 1.0015
+                else:
+                    close *= 0.99
+                rows.append({"day": f"2026-{(i // 28) + 1:02d}-{(i % 28) + 1:02d}",
+                             "open": close * 0.995, "high": close * 1.01,
+                             "low": close * 0.99, "close": close,
+                             "volume": 2600.0 if i % 40 == 0 else 1000.0})
+            return rows
+
+        with patch("units.u07_omission_scan.facts.read_fact",
+                   side_effect=lambda kind, mode="normal": facts_map.get(kind)), \
+             patch("core.pool.read_all_outputs", return_value={}), \
+             patch("units.u07_omission_scan.sources.sina_kline", return_value=make_bars()), \
+             patch("units.u07_omission_scan.now_sh",
+                   return_value=dt.datetime(2026, 12, 29, 16, 40, 0,
+                                            tzinfo=dt.timezone(dt.timedelta(hours=8)))), \
+             patch("core.calendar.expected_completed_trading_days", return_value=DAYS):
+            result = self.unit.analyze({"params": self.unit.params})
+        self.assertEqual(result["status"], "success")
+        all_items = [i for items in result["boxes"].values() for i in items]
+        self.assertTrue(all_items)
+        for item in all_items:
+            fa = item["evidence"].get("fund_attitude")
+            self.assertIsNotNone(fa, "every boxed item must carry the fund attitude annotation")
+            self.assertEqual(fa["attitude"], fund_attitude.ATTITUDE_FUNDED)
+            self.assertTrue(fa["sustained"])
+            self.assertIn("fact:fund_flow_daily", item["source_ids"])
+        self.assertGreaterEqual(result["coverage"]["fund_attitude_annotated"], 1)
+        # 只读标注不改评分与分箱：每条 item 均有原始 score 字段
+        for item in all_items:
+            self.assertIn("score", item)

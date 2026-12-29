@@ -96,6 +96,7 @@ def _safe_ci_coverage(value: object) -> dict:
         "fund_attitude_backed", "fund_attitude_withdrawing",
         "fund_attitude_divergent", "fund_attitude_balanced",
         "fund_attitude_insufficient",
+    "fund_attitude_annotated",
     }
     out = {}
     for key, item in value.items():
