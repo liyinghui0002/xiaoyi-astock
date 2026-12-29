@@ -42,7 +42,7 @@ except Exception:  # pragma: no cover - calendar unavailable should not crash au
 LOG_RE = re.compile(r"^ci_(?P<group>[a-z_]+)_(?P<date>\d{8})_(?P<time>\d{6})(?:_.*)?\.json$")
 TERMINAL_OK = {"success", "partial", "done", "skipped"}
 TERMINAL_BAD = {"failed", "error", "not_implemented"}
-# `close` is produced by the 14:35 intraday cron rotating into the tail group (no own cron).
+# `close` now has its own 14:35 UTC cron; watchdog receipts remain an independent catch-up path.
 WEEKDAY_GROUPS = ("premarket", "auction", "intraday", "daily", "prelayout", "close", "afterhours")
 
 
