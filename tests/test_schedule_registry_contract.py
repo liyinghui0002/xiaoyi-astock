@@ -60,6 +60,10 @@ class ScheduleRegistryContractTests(unittest.TestCase):
         self.assertEqual(GROUPS["auction"][0], "u14_market_feed")
         self.assertEqual(GROUPS["prelayout"], ["u28_pre_layout"])
         self.assertEqual(GROUPS["global_collect"], ["u15_global_review"])
+        self.assertEqual(GROUPS["premarket"][-1], "u27_display")
+        self.assertEqual(GROUPS["close"][-1], "u27_display")
+        self.assertIn("morning_report", RECEIPT_RULES["premarket"])
+        self.assertIn("close_watch_report", RECEIPT_RULES["close"])
 
     def test_all_group_keeps_producers_before_consumers_and_excludes_global_collect(self):
         all_units = GROUPS["all"]
