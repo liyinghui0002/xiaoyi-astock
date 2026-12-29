@@ -505,7 +505,7 @@ class U30CrossBoard(UnitBase):
         "max_member_boards": 6,
         "board_lookback_calendar_days": 60,
         "member_page_size": 100,
-        "member_max_pages": 20,
+        "member_max_pages": 10,
     }
     uses_facts = ("market_all",)
     optional_facts = ("boards_industry", "boards_concept", "fund_flow_daily")
@@ -539,11 +539,12 @@ class U30CrossBoard(UnitBase):
 
         if params.get("enable_member_lookup") is True and replay is None:
             board_rows = flatten_board_facts(board_facts)
+            latest_boards = build_board_event_timeline(board_rows)
             selected = sorted(
-                board_rows,
+                latest_boards,
                 key=lambda row: (
-                    row.get("change_pct") if row.get("change_pct") is not None else -999,
-                    row.get("amount") if row.get("amount") is not None else -1,
+                    row.get("latest_change_pct") if row.get("latest_change_pct") is not None else -999,
+                    row.get("latest_amount") if row.get("latest_amount") is not None else -1,
                 ),
                 reverse=True,
             )[:_bounded_int(params.get("max_member_boards"), 6, 0, 10)]
@@ -560,12 +561,12 @@ class U30CrossBoard(UnitBase):
                         board_name=row["board_name"],
                         kind=row["kind"],
                         page_size=_bounded_int(params.get("member_page_size"), 100, 1, 100),
-                        max_pages=_bounded_int(params.get("member_max_pages"), 20, 1, 50),
+                        max_pages=_bounded_int(params.get("member_max_pages"), 10, 1, 10),
                     )
                     snapshot.update({
                         "board_name": row["board_name"],
                         "kind": row["kind"],
-                        "board_fact_date": row["data_date"],
+                        "board_fact_date": row["last_observed_date"],
                     })
                     member_snapshots.append(snapshot)
                 except (FetchError, ValueError, TypeError):
