@@ -316,3 +316,13 @@
 
 
 - **PR #350回执补记**：PR #350已创建并Ready/Open，分支`feat/u30-cross-board-p0-fresh-main-r15-20261230`，base main `d548f5cf8bd9b5e6c4ae2bcae594d25b4733e90c`；创建时head `74427d0758d21661196b8d9e7b6a153ab5c1e934`，11 ahead / 0 behind、9个U30路径。PR创建后仍须以实时Actions回读最终Head/base，不沿用创建时比较。
+
+
+## 三十二、r15精确HEAD验证与r13/r14交接（2026-12-30）
+
+- PR #350/r15当前测试HEAD `9f24b20a1c8bb61316121c7f1f7f82a4f6be3546`，base/main `d548f5cf8bd9b5e6c4ae2bcae594d25b4733e90c`，13 ahead / 0 behind，changed paths严格9个U30文件。
+- Full-mode tests Run `52638901839` / Job `162895476198` SUCCESS：1451 tests / OK；preflight 21/21 required files、101/101 required rule markers，missing_files=[]、missing_rule_markers=[]、status=pass；manifest 29 units / 0 errors / 2 warnings。
+- Freshness Run `52638901894` / Job `162895476226` SUCCESS：PR #350、base/head与事件SHA精确匹配；base_behind_main=0、head_ahead_base=13、head_behind_base=0、event_base_stale=false、reasons=[]。
+- 测试checkout为PR merge-ref `a0451b5873cc18bfdac67838eaf57a8f98cb2f2a`，日志同时记录expected_pr_head_sha=`9f24b20a1c8bb61316121c7f1f7f82a4f6be3546`；不是branch-only checkout。
+- PR #347/r13与PR #349/r14在r15成功后均由PR #350替代，关闭为superseded/not planned、未合并；r13/r14分支仍保留为审计引用，因为当前GitHub工具集无branch-delete动作。r14 Freshness失败仍保留原始事实，不抹除。
+- PR #350仍Open、未合并；本记录只证明当前r15精确HEAD的CI/Freshness，不代表U30注册、调度、生产运行、PIT或真实市场验收。
