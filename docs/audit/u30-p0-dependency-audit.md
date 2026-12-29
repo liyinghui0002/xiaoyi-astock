@@ -80,6 +80,16 @@
 - 复核 build_cross_board_responses 时发现：当同一股票属于多个板块、但仅部分板块汇总事实日期与market as_of一致时，旧逻辑会用已对齐的子集计算均值，可能让部分上下文被误读为完整的“所属板块均值”。
 - 已在U30独立分支增量修正：只有该股票成员快照中的**所有所属板块**均有与market as_of同日且有效的涨跌幅，才计算相对均值差；任一板块日期错位或涨跌幅缺失，差值保持UNKNOWN，不借其他板块补算。
 - 新增两项回归测试：test_relative_change_is_unknown_when_only_some_member_boards_are_same_day 与 test_relative_change_is_unknown_when_any_aligned_board_change_is_missing；并同步细化蓝图中的同日完整性契约。
-- 最新分支HEAD：bf531bd497cc286fae7095325e964d3fde7b3fcd；base/main：9bb4cd61e27d14754d953a397377770d55b5fe8e；compare 19 ahead / 0 behind。
+- 原始PR #322分支历史快照HEAD：bf531bd497cc286fae7095325e964d3fde7b3fcd；该分支随后因PR #323合并导致主线推进而被替代，当前最新main与U30验收状态以PR #325的Validation节为准。
 - 旧HEAD 9255ae736aee996ce1761eb4415f1d0607cc6c4b 的1062 tests与freshness SUCCESS只适用于旧HEAD。后续PR merge-ref Run 52522691238 / Job 162495852850 对当前PR head bf531bd497cc286fae7095325e964d3fde7b3fcd执行完整验证：checkout merge-ref f041dfd（PR head bf531bd + base 9bb4cd6），日志明确记录 XIAOYI_EXPECTED_PR_HEAD_SHA=bf531bd；全量 1064 tests OK，manifest 29 units / 0 errors / 1 warning。Freshness Run 52522691145 / Job 162495850411 SUCCESS：base/main 9bb4cd61e27d14754d953a397377770d55b5fe8e，head bf531bd497cc286fae7095325e964d3fde7b3fcd，head_ahead_base=19、head_behind_base=0、base_behind_main=0、reasons=[]。前一轮 bbbc6be 的Run 52522472252/52522487350仍保留为历史验证。
 - PR #322保持Draft/Open/Unmerged。真实Sina成员count/data端点仍未验证；本增量不改变来源探测、请求上限、注册、调度或生产边界。
+
+
+## 八、最新主线迁移与一次性Sina探针准备（2026-12-29）
+
+- PR #323合并后main前进至7285f74；原PR #322分支相对main落后2个提交。检查main增量文件清单，确认与U30的8个文件没有路径重叠；未使用force update。
+- 新分支 feat/u30-cross-board-p0-fresh-main-r2-20261229 从main 7285f74建立，8个U30文件逐一移植，回读Blob SHA与原分支一致；PR #325 Draft/Open，初始compare 8 ahead / 0 behind。原PR #322保留为历史审计分支，待PR #325最终验证后再标记superseded。
+- 新增 ci/probe_sina_sector_membership.py：只允许固定Sina node new_blhy（玻璃行业），page_size=20、max_pages=2、最多4次逻辑请求/12次底层传输尝试；必须显式提供 --confirm-read-only-sina-probe 才会调用现有适配器。默认不请求网络；只向stdout输出脱敏JSON摘要，不输出成员代码/名称，不写文件或runtime-data。新增4项mock测试覆盖确认门、固定范围、脱敏错误和请求预算。
+- 当前最新主线分支初次CI（HEAD 46a9c291458ef646e4a108602891a369fba33e0d）：Run 52523838544 / Job 162499750319 SUCCESS，merge-ref ef22db7（候选head 46a9c29 + base 7285f74），日志明确expected_pr_head_sha=46a9；全量1083 tests OK，manifest 29 units / 0 errors / 1 warning。Freshness Run 52523838539 / Job 162499749961 SUCCESS：base_behind_main=0、head_ahead_base=8、head_behind_base=0、reasons=[]。
+- 上述CI回执适用于HEAD 46a9；本审计文件本次追加属于文档同步，随后必须对最终HEAD重新跑精确PR CI。该一次性Sina探针脚本尚未执行，不能把mock测试或目录级19只成员信息表述为真实成员接口已验证。
+- PR #324资金态度板块供应商矩阵保持独立Draft；不合并到U30。U30仍未注册、未调度、未生产运行。
