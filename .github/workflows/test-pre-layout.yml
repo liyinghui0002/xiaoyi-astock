@@ -45,6 +45,8 @@ on:
       - "ci/multi_ai_pool_export.py"
       - "ci/multi_ai_daily_feedback.py"
       - "tests/test_multi_ai_daily_feedback.py"
+      - "ci/multi_ai_seat_identity.py"
+      - "tests/test_multi_ai_seat_identity.py"
       - "ci/schedule_registry.py"
       - ".github/workflows/u27-notification-tests.yml"
       - "core/pool.py"
