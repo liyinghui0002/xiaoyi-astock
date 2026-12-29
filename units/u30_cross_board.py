@@ -347,13 +347,22 @@ def build_cross_board_responses(
             }
             for board in overlap.get("boards", [])
         ]
+        # A relative comparison is valid only when every board in this stock's
+        # membership snapshot has a same-as_of aggregate change. A partial mean
+        # would silently compare the stock against a subset of its own boards.
         board_changes = [
             item["change_pct"] for item in board_context
             if item.get("change_pct") is not None
         ]
+        all_board_facts_aligned = bool(board_context) and all(
+            item.get("data_date") == as_of and item.get("change_pct") is not None
+            for item in board_context
+        )
         stock_change = _number(market.get("change_pct")) if market else None
         board_mean = (
-            sum(board_changes) / len(board_changes) if board_changes else None
+            sum(board_changes) / len(board_changes)
+            if all_board_facts_aligned and len(board_changes) == len(board_context)
+            else None
         )
         relative_change = (
             round(stock_change - board_mean, 4)
