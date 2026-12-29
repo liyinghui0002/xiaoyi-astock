@@ -33,3 +33,9 @@
 - PR #57 closed first; PR #39 closed second. Both explicitly superseded by #306.
 - Current open PR inventory: 13; no head/base dependency on either old branch. PR #38 remains a separate PIT stream.
 - Old refs still exist at exact SHA and are now allowlisted for quarantine; actual ref removal has not yet occurred. The policy archives the exact SHA first, deletes the original ref only after all checks, then retains the archive for 50 days.
+
+## 最终回执：原分支隔离与归档（2026-12-29）
+- Apply workflow Run：`52500804546`，Job `162421934657`，conclusion=success。
+- PR #39原ref删除后回读404；归档ref `archive/quarantine/pr-39-gpt-company-multiunit-blueprint-20261223-bc306ca4` 回读SHA `bc306ca446707fa356c6c34b7980ee334f3682da`。
+- PR #57原ref删除后回读404；归档ref `archive/quarantine/pr-57-gpt-u26-ai-unit-comparison-20261223-2f08d9b2` 回读SHA `2f08d9b2c8b5e7e6bdadbb75d8d85affdb0066cb`。
+- 两条manifest记录均已写为quarantined，时间 `2026-12-29T10:26:42Z`，50天保留期至 `2027-02-17T10:26:42Z`。未处理其他条目。
