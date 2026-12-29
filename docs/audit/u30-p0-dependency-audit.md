@@ -64,7 +64,7 @@
 ## 六、分阶段验收清单
 
 1. P0静态审查：已核对U01–U29、registry、core.facts/core.pool、U14数据结构、开放PR和runtime-data。
-2. P1隔离mock测试：旧基线代码HEAD 2489f6865d4ae8c4cd21f0806be5f9c4baa1beda对应Run 52513421986，996 tests OK；该回执只证明旧基线。新鲜main基线9bb4cd61e27d14754d953a397377770d55b5fe8e上新增两项fail-closed守卫：纯函数拒绝重复symbol的成员快照；跨板块相对响应只接受与行情as_of同日的板块涨跌幅。新鲜main分支最终HEAD 14d500c9eb1e3fe4725c6b3906cf156c8218c52c对应Run 52520676089，1061 tests OK；分支新鲜度Run 52520676151 SUCCESS（base/head均已核验）。
+2. P1隔离mock测试：旧基线代码HEAD 2489f6865d4ae8c4cd21f0806be5f9c4baa1beda对应Run 52513421986，996 tests OK；该回执只证明旧基线。新鲜main基线9bb4cd61e27d14754d953a397377770d55b5fe8e上新增两项fail-closed守卫：纯函数拒绝重复symbol的成员快照；跨板块相对响应只接受与行情as_of同日的板块涨跌幅。新鲜main分支可执行代码/测试HEAD 757778e2222ec1bc82b0c70cbddcb0afcf9771ad对应Run 52521044174，1062 tests OK；分支新鲜度Run 52521044224 SUCCESS（base/head均已核验）。随后仅本审计文件作文档状态同步，未改变源代码或测试内容。
 3. P2：持续留存成员快照并记录first_seen/last_seen/valid_from/valid_to；没有历史快照前不做历史成员回填。
 4. P3：取得足够多交易日的板块事实后，再实现3/5/10/20交易日事件顺序和同股多窗口响应。
 5. P4：复用U10/U11/U12/U29公开公司关系证据，避免把概念成员关系误写成主营/订单关系。
@@ -72,4 +72,4 @@
 7. P6：独立mode=test试运行，验证独立状态目录、来源质量、运行连续性和回执完整。
 8. P7：Owner另行批准是否接入生产运行组；生产调度、阈值、通知和交易均不在本次授权内。
 
-状态：PR #322 Draft/Open，最终代码HEAD 14d500c9eb1e3fe4725c6b3906cf156c8218c52c，base/main 9bb4cd61e27d14754d953a397377770d55b5fe8e；Actions Run 52520676089为1061 tests OK，Freshness Run 52520676151 SUCCESS；manifest 29 registered units / 0 errors / 1 existing warning（SCHEDULE_MAP_CRON_NOT_IN_WORKFLOW: 7 * * * 1-5）。旧PR #317已关闭为superseded。U30代码与研究原型仍未注册、未调度、未生产运行；真实Sina成员接口、历史成员PIT和策略增量价值均未验证。
+状态：PR #322 Draft/Open，可执行代码/测试HEAD 757778e2222ec1bc82b0c70cbddcb0afcf9771ad，base/main 9bb4cd61e27d14754d953a397377770d55b5fe8e；Actions Run 52521044174为1062 tests OK，Freshness Run 52521044224 SUCCESS；manifest 29 registered units / 0 errors / 1 existing warning（SCHEDULE_MAP_CRON_NOT_IN_WORKFLOW: 7 * * * 1-5）。旧PR #317已关闭为superseded。U30代码与研究原型仍未注册、未调度、未生产运行；真实Sina成员接口、历史成员PIT和策略增量价值均未验证。
