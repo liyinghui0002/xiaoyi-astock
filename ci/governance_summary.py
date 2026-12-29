@@ -34,6 +34,11 @@ SAFE_COVERAGE_FIELDS = {
     "count", "rows", "scanned", "outputs", "new_cases", "library_total",
     "kline_ok", "kline_fail", "verified", "units", "day", "market_all",
     "source", "quality", "coverage", "file",
+    # U19 资金态度复核（FUND_ATTITUDE_001，2026-12-29）：不登记会静默丢进回执 coverage
+    "fund_flow_fact_available", "fund_flow_fact_date",
+    "fund_attitude_backed", "fund_attitude_withdrawing",
+    "fund_attitude_divergent", "fund_attitude_balanced",
+    "fund_attitude_insufficient",
 }
 
 

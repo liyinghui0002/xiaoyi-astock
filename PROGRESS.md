@@ -1,3 +1,15 @@
+## 2026-12-29｜第五十二段 15:45–16:15：资金态度统一判定层 + U19 复核接入（FUND_ATTITUDE_001，蓝图第40节）+ 交易日历语义上移（as_of 2026-12-29T08:15:00Z；source_main_sha: 959ed4f）
+
+- **背景**：Owner 优先级——各单元有推荐理由，但最终要看市场资金认可态度（蓝图 2.1）。依赖矩阵核查（`ci/unit_fact_dependency_audit.py`）证实：U13 持续生产 `fund_flow_daily` 公共事实，但**此前无任何下游单元消费**——U01–U07 只用 market_all 量价代理，资金认可维度整体缺失。
+- **实施**：① 新建 `core/fund_attitude.py`（单一语义层，S-08② 模式）——`classify_fund_attitude` 五态判定（fund_backed/fund_withdrawing/fund_divergent/fund_balanced/insufficient_data；5日过60%天数净流入记 sustained），输入复用 U13 `aggregate_fund_flow_windows` 窗口聚合（不改），输出恒带 `evidence_tier=provider_estimate_net_flow` + limitation（供应商估算是分类估算非真实主力资金，16.4 铁律；缺日窗口不补零）；② U13 私有的 as_of 已完成交易日计算上移 `core.calendar.expected_completed_trading_days`，U13 留薄转发（调用点/测试 patch 零改动）；③ U19 二次复核接入：`optional_facts+=fund_flow_daily`，复核分纳入资金态度（持续认可+12/脉冲+6/撤退-12/分歧-5/均衡与证据不足0），reason 短语 + evidence.fund_attitude + coverage 五个标量计数 + publish.fund_attitude_summary；**只复核不否决原单元结论**；④ 回执 coverage 白名单双登记（governance_summary SAFE_COVERAGE_FIELDS + snapshot _safe_ci_coverage，防嵌套键静默丢弃——U29 阶段5第2项同型坑预防）。
+- **测试**：新增 `tests/test_fund_attitude.py` 14 tests（五态分类/缺日不补零/日历不可用保持 UNKNOWN/加减分映射/reason 短语/U19 集成：加分路径、无记录降级、事实缺失单元照常运行、撤退减分）；`tests/test_optional_facts.py` 登记 U19；全量 **866 tests OK**（852+14）。
+- **文档**：蓝图新增第四十节（设计原则/实现/边界）；`docs/self_learning/2026-12-29-fund-attitude-u19.md`（含五条困难与解决思路：缺口先查矩阵/共享语义放 core/嵌套 coverage 键白名单/测试期望分逐维度核算/PAT 分段受控拼接）。
+- **边界**：未改 U01–U05 评分阈值与推荐逻辑、U13 生产 ranking、调度组/UNIT_DEPENDENCIES（U19 依赖 U13/U14 本已登记）、Secret、通知、交易；资金态度为 U19 复核证据维度，不覆盖任何单元正式结论。
+- **已知约束**：U13 每轮 fetch 5 只轮转 → U19 部分标的资金证据不足如实标 insufficient_data，随 intraday tick 逐步补齐。
+- **待办**：①U01–U05 各自 evidence 的资金态度标注（下一段，先看本段运行效果）；②个股态度与板块资金（sector_fund_flow）呼应判定；③评估 U19 targets 回灌 U13 watch_symbols 或提高 fetch 密度。
+
+---
+
 ## 2026-12-29｜第五十一段 15:15–15:40：多AI契约字段↔现有 schema 映射表（P0-2，MULTI_AI_SCHEMA_MAPPING_001）+ 静态守卫（as_of 2026-12-29T07:40:00Z；source_main_sha: 071db4b6）
 
 - **背景**：云仓多AI协作优化方案（`docs/multi_ai_collab_selection_optimization_plan_20261229.md`，云仓 `f290b742`）P0-2——契约第六节 30+ 设计字段与现有 shared_pool schema（11 字段）无映射表。P0-1（PR #190 CI）阻塞于私仓额度（2027-01-01 重置）；P0-3/P1-3 已在阶段 0 完成。

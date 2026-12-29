@@ -1,14 +1,23 @@
 """U19 二次扫描与复核单元（v2 重建版）。
 
-独立复核各选股单元的初筛结果：用与原单元不同的证据（分时结构+量价一致性）
+独立复核各选股单元的初筛结果：用与原单元不同的证据（分时结构+量价一致性+资金态度）
 做交叉验证，输出 确认/存疑 标记；不改写原单元结论，只发布复核意见。
+
+资金态度复核（FUND_ATTITUDE_001，2026-12-29）：消费 U13 `fund_flow_daily` 公共事实，
+基于 3/5 交易日净流入窗口给出五态资金态度标注与复核加减分；窗口不完整时
+标注 insufficient_data 不打分，不否决原单元结论（蓝图 16.4 证据分层）。
 """
 from __future__ import annotations
 
 from typing import Any
 
-from core import facts, pool, sources
+from core import calendar, facts, fund_attitude, pool, sources
+from core.clock import now_sh
 from core.unit import UnitBase
+from units.u13_fund_flow_windows import (
+    aggregate_fund_flow_windows,
+    invalid_fund_flow_windows,
+)
 
 
 class U19DoubleCheck(UnitBase):
@@ -16,12 +25,13 @@ class U19DoubleCheck(UnitBase):
     name = "二次扫描与复核单元"
     cycle = "intraday"
     expected_phases = None
-    rule_version = "v2.0.0"
-    description = "对初筛结果独立复核（分时结构、量价一致性、与板块共振），只复核不否决"
+    rule_version = "v2.1.0"
+    description = "对初筛结果独立复核（分时结构、量价一致性、与板块共振、资金态度），只复核不否决"
     default_params = {"from_units": ["u01_leader", "u02_second_leader", "u03_old_leader",
                                      "u04_ambush", "u06_demon_radar", "u07_omission_scan"],
                       "max_symbols": 10, "confirm_min": 60.0, "doubt_threshold": 45.0}
     uses_facts = ("market_all", "boards_concept")
+    optional_facts = ("fund_flow_daily",)
 
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
         p = ctx["params"]
@@ -33,6 +43,21 @@ class U19DoubleCheck(UnitBase):
         fact_ref = {"kind": fact["kind"], "data_date": fact["data_date"], "collected_at": fact["collected_at"]}
         boards = (facts.read_fact("boards_concept", mode=self.mode) or {}).get("payload") or []
         board_hot = {b["name"]: b["chg_pct"] for b in boards}
+
+        # ---- 资金态度公共事实（可选依赖；缺失时全部标的标 insufficient_data） ----
+        replay = ctx.get("replay")
+        as_of = replay.as_of if replay is not None else now_sh().isoformat()
+        flow_fact = facts.read_fact("fund_flow_daily", mode=self.mode)
+        flow_records = list((flow_fact or {}).get("payload") or [])
+        flow_fact_ref = ({"kind": flow_fact["kind"], "data_date": flow_fact["data_date"],
+                          "collected_at": flow_fact["collected_at"]}
+                         if flow_fact else None)
+        flow_by_symbol: dict[str, list[dict[str, Any]]] = {}
+        for record in flow_records:
+            symbol = str(record.get("symbol") or "")
+            if symbol:
+                flow_by_symbol.setdefault(symbol, []).append(record)
+        expected_trading_days = calendar.expected_completed_trading_days(as_of)
 
         targets: list[tuple[str, str, dict]] = []  # (uid, box, item)
         for uid in p["from_units"]:
@@ -72,6 +97,16 @@ class U19DoubleCheck(UnitBase):
             # 量价一致性
             vp_ok = s["change_pct"] > 0 and s["amount"] > 5e8
 
+            # ---- 资金态度复核（FUND_ATTITUDE_001） ----
+            try:
+                flow_windows = aggregate_fund_flow_windows(
+                    flow_by_symbol.get(sym) or [], as_of,
+                    expected_trading_days=expected_trading_days)
+            except ValueError as exc:
+                flow_windows = invalid_fund_flow_windows(as_of, type(exc).__name__)
+            fa = fund_attitude.classify_fund_attitude(flow_windows)
+            fund_delta = fund_attitude.attitude_score_delta(fa)
+
             score = 50.0
             if up_first is True:
                 score += 15
@@ -81,6 +116,7 @@ class U19DoubleCheck(UnitBase):
                 score += 15
             if board_resonance is not None:
                 score += 20 if board_resonance >= 2 else (5 if board_resonance >= 0 else -10)
+            score += fund_delta
             score = round(min(100, max(0, score)), 1)
             verdict = "确认" if score >= p["confirm_min"] else ("存疑" if score >= p["doubt_threshold"] else "不看好")
 
@@ -88,13 +124,18 @@ class U19DoubleCheck(UnitBase):
                 "symbol": sym, "name": s["name"], "score": score,
                 "reason": (f"复核{uid}({box})标的：{'分时重心上移' if up_first is True else ('分时重心下移' if up_first is False else '分时数据缺失')}；"
                            f"量价{'一致' if vp_ok else '不匹配'}；"
-                           f"板块共振{'有(+' + str(round(board_resonance, 1)) + '%)' if board_resonance and board_resonance >= 2 else '弱/无'}"
+                           f"板块共振{'有(+' + str(round(board_resonance, 1)) + '%)' if board_resonance and board_resonance >= 2 else '弱/无'}；"
+                           f"{fund_attitude.attitude_reason_phrase(fa)}"
                            f"→ 复核结论：{verdict}"),
                 "evidence": {"from_unit": uid, "from_box": box, "original_score": it.get("score"),
                              "verdict": verdict, "half_day_rising": up_first, "vol_price_ok": vp_ok,
                              "board_resonance": board_resonance, "tick_count": len(ticks),
+                             "fund_attitude": fa,
+                             "fund_score_delta": fund_delta,
+                             "fund_flow_fact_ref": flow_fact_ref,
                              "fact_ref": fact_ref},
-                "source_ids": [f"pool:{uid}", "fact:market_all", "tencent_minute"],
+                "source_ids": [f"pool:{uid}", "fact:market_all", "fact:fund_flow_daily",
+                               "tencent_minute"],
                 "source_timestamp": str(s.get("ticktime") or "missing"),
                 "risks": ["复核为独立第二意见，不否决原结论；两者冲突时保留分歧记录"],
                 "invalid_conditions": ["原单元失效条件触发时，复核结论同步作废"],
@@ -106,12 +147,40 @@ class U19DoubleCheck(UnitBase):
 
         coverage = {"targets": len(targets), "confirmed": len(watch),
                     "doubted": sum(1 for i in pending if i["evidence"]["verdict"] == "存疑"),
-                    "minute_fail": minute_fail, "fact_date": fact["data_date"]}
+                    "minute_fail": minute_fail, "fact_date": fact["data_date"],
+                    # 资金态度复核计数（FUND_ATTITUDE_001）——标量键，兼容回执 coverage 白名单
+                    "fund_flow_fact_available": bool(flow_fact),
+                    "fund_flow_fact_date": (flow_fact or {}).get("data_date") or "UNKNOWN",
+                    "fund_attitude_backed": sum(
+                        1 for i in pending
+                        if i["evidence"]["fund_attitude"]["attitude"] == fund_attitude.ATTITUDE_FUNDED),
+                    "fund_attitude_withdrawing": sum(
+                        1 for i in pending
+                        if i["evidence"]["fund_attitude"]["attitude"] == fund_attitude.ATTITUDE_WITHDRAWING),
+                    "fund_attitude_divergent": sum(
+                        1 for i in pending
+                        if i["evidence"]["fund_attitude"]["attitude"] == fund_attitude.ATTITUDE_DIVERGENT),
+                    "fund_attitude_balanced": sum(
+                        1 for i in pending
+                        if i["evidence"]["fund_attitude"]["attitude"] == fund_attitude.ATTITUDE_BALANCED),
+                    "fund_attitude_insufficient": sum(
+                        1 for i in pending
+                        if i["evidence"]["fund_attitude"]["attitude"] == fund_attitude.ATTITUDE_INSUFFICIENT),
+                    }
         return {"status": "success", "boxes": {"raw": raw, "pending": pending, "watch": watch},
                 "coverage": coverage,
                 "publish": {"kind": "double_check",
-                            "confirmed": [{"symbol": i["symbol"], "name": i["name"]} for i in watch],
+                            "confirmed": [{"symbol": i["symbol"], "name": i["name"],
+                                           "fund_attitude": i["evidence"]["fund_attitude"]["attitude"]}
+                                          for i in watch],
                             "doubted": [{"symbol": i["symbol"], "name": i["name"]} for i in pending
                                         if i["evidence"]["verdict"] == "存疑"],
+                            "fund_attitude_summary": {
+                                "backed": coverage["fund_attitude_backed"],
+                                "withdrawing": coverage["fund_attitude_withdrawing"],
+                                "divergent": coverage["fund_attitude_divergent"],
+                                "balanced": coverage["fund_attitude_balanced"],
+                                "insufficient": coverage["fund_attitude_insufficient"],
+                            },
                             "fact_ref": fact_ref},
-                "notes": {"note": "复核意见已发布；原单元结论未被修改"}}
+                "notes": {"note": "复核意见已发布；原单元结论未被修改；资金态度为供应商估算层证据，不否决原结论"}}

@@ -19,6 +19,7 @@
 from __future__ import annotations
 
 import json
+import re
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
@@ -282,3 +283,65 @@ def holiday_list(year: int) -> set[str]:
     """兼容旧调用：返回指定年度落在工作日的休市日期集合。"""
     cal = load_calendar(int(year)) or {}
     return set((cal.get("workday_closed") or {}).keys())
+
+
+def expected_completed_trading_days(
+    as_of: Any,
+    *,
+    lookback_calendar_days: int = 90,
+) -> list[str] | None:
+    """Return the exchange trading days already completed at ``as_of`` (Shanghai).
+
+    Shared, single-source implementation for point-in-time fund-flow windows:
+    * a date-only ``as_of`` excludes that day (no evidence it closed);
+    * a timestamped ``as_of`` includes its Shanghai-local calendar date only
+      once the local clock has reached the 15:00 close;
+    * any unavailable/invalid calendar year yields ``None`` so callers can
+      keep windows UNKNOWN instead of guessing from row counts.
+
+    Previously implemented privately inside U13; lifted here so U19
+    fund-attitude checks share one calendar semantic (S-08 lesson: never let
+    two units drift on the same judgement).
+    """
+    raw_as_of = str(as_of or "")
+    date_only = re.fullmatch(r"\d{4}-\d{2}-\d{2}", raw_as_of)
+    datetime_full = re.fullmatch(
+        r"\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d+)?"
+        r"(?:Z|[+-]\d{2}:\d{2})?",
+        raw_as_of,
+    )
+    if not date_only and not datetime_full:
+        return None
+    include_as_of_day = False
+    try:
+        if date_only:
+            cutoff = date.fromisoformat(raw_as_of)
+            if cutoff.isoformat() != raw_as_of:
+                return None
+        else:
+            parsed_as_of = datetime.fromisoformat(raw_as_of.replace("Z", "+00:00"))
+            local_as_of = (parsed_as_of.astimezone(BEIJING)
+                           if parsed_as_of.tzinfo is not None
+                           else parsed_as_of.replace(tzinfo=BEIJING))
+            cutoff = local_as_of.date()
+            include_as_of_day = (
+                (local_as_of.hour, local_as_of.minute, local_as_of.second,
+                 local_as_of.microsecond) >= (15, 0, 0, 0)
+            )
+    except (TypeError, ValueError):
+        return None
+    start = cutoff - timedelta(days=max(lookback_calendar_days, 60))
+    for year in range(start.year, cutoff.year + 1):
+        year_data = load_calendar(year)
+        if not isinstance(year_data, dict) or not isinstance(year_data.get("trading_days"), list):
+            return None
+    trading_days: list[str] = []
+    current = start
+    while current < cutoff or (include_as_of_day and current == cutoff):
+        is_trading = is_trading_day(current)
+        if is_trading is None:
+            return None
+        if is_trading:
+            trading_days.append(current.isoformat())
+        current += timedelta(days=1)
+    return trading_days
