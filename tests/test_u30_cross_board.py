@@ -241,21 +241,21 @@ class U30CrossBoardTests(unittest.TestCase):
         unit.mode = "test"
         from unittest.mock import patch
         with patch("units.u30_cross_board.facts.read_fact",
-                   side_effect=lambda kind, mode: market if kind == "market_all" else None), \\
-             patch("units.u30_cross_board.read_recent_board_facts",
-                   side_effect=[industry, concept]), \\
-             patch("units.u30_cross_board.sina_sector_board_members",
-                   return_value={
-                       "board_code": "new_concept", "board_name": "概念乙", "kind": "concept",
-                       "data_date": "2026-12-29", "coverage_status": "complete",
-                       "reported_total": 1, "fetched_count": 1,
-                       "symbols": [{"symbol": "sh600000", "name": "甲"}],
-                       "pit_eligible": False, "source": "sina_sector_board_members",
-                   }) as lookup:
-            result = unit.analyze({
-                "params": {"enable_member_lookup": True, "max_member_boards": 1},
-                "replay": None,
-            })
+                   side_effect=lambda kind, mode: market if kind == "market_all" else None):
+            with patch("units.u30_cross_board.read_recent_board_facts",
+                       side_effect=[industry, concept]):
+                with patch("units.u30_cross_board.sina_sector_board_members",
+                           return_value={
+                               "board_code": "new_concept", "board_name": "概念乙", "kind": "concept",
+                               "data_date": "2026-12-29", "coverage_status": "complete",
+                               "reported_total": 1, "fetched_count": 1,
+                               "symbols": [{"symbol": "sh600000", "name": "甲"}],
+                               "pit_eligible": False, "source": "sina_sector_board_members",
+                           }) as lookup:
+                    result = unit.analyze({
+                        "params": {"enable_member_lookup": True, "max_member_boards": 1},
+                        "replay": None,
+                    })
         lookup.assert_called_once_with(
             "new_concept", board_name="概念乙", kind="concept",
             page_size=100, max_pages=10,
@@ -277,13 +277,13 @@ class U30CrossBoardTests(unittest.TestCase):
             "boards_concept": None,
         }
         with patch("units.u30_cross_board.facts.read_fact",
-                   side_effect=lambda kind, mode: facts_by_kind.get(kind)), \\
-             patch("units.u30_cross_board.read_recent_board_facts") as history, \\
-             patch("units.u30_cross_board.sina_sector_board_members") as lookup:
-            result = unit.analyze({
-                "params": {"enable_member_lookup": True},
-                "replay": object(),
-            })
+                   side_effect=lambda kind, mode: facts_by_kind.get(kind)):
+            with patch("units.u30_cross_board.read_recent_board_facts") as history:
+                with patch("units.u30_cross_board.sina_sector_board_members") as lookup:
+                    result = unit.analyze({
+                        "params": {"enable_member_lookup": True},
+                        "replay": object(),
+                    })
         history.assert_not_called()
         lookup.assert_not_called()
         self.assertTrue(result["coverage"]["member_lookup_skipped_replay"])
