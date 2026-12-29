@@ -36,7 +36,7 @@ FACT_KEEP_PER_DAY = 4
 FACT_KEEP_DAYS = 7
 EXCLUDE_UNITS = {"u08_position_t"}
 # U26 正式案例库属于生产学习状态；test/ 下案例不进入 runtime-data。
-EXTRA_UNIT_FILES = {"u26_learning": ("cases.jsonl",)}
+EXTRA_UNIT_FILES = {"u26_learning": ("cases.jsonl", "multi_ai_selection_pool.jsonl", "multi_ai_comparisons.jsonl")}
 
 
 def _safe_ci_text(value: object, limit: int = 240) -> str:
