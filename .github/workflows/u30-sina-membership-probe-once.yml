@@ -1,0 +1,33 @@
+name: U30 one-shot Sina membership probe
+
+on:
+  push:
+    branches:
+      - feat/u30-cross-board-p0-fresh-main-r3-20261229
+    paths:
+      - ".github/workflows/u30-sina-membership-probe-once.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: u30-sina-membership-probe-once
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    if: github.event.head_commit.message == 'U30: run bounded live Sina membership probe once'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout exact U30 branch commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - name: Run fixed-scope read-only Sina probe
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: |
+          python --version
+          python -B ci/probe_sina_sector_membership.py --confirm-read-only-sina-probe
