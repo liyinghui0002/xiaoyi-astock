@@ -110,11 +110,11 @@
   - [Federal Reserve Board and Federal Open Market Committee release economic projections from the December 8\-9 FOMC meeting](<https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209b.htm>)｜Federal Reserve｜源发布时间：Wed, 9 Dec 2026 19:00:00 GMT
 
 ## 资金动向
-- 来源单元：u13_fund_flow｜published_at=2026-12-29 23:44:37｜data_date=2026-12-29｜fact_date=UNKNOWN｜run_id=u13_fund_flow-20261229234417-131b8d｜stale_input=unknown
+- 来源单元：u13_fund_flow｜published_at=2026-12-29 23:58:49｜data_date=2026-12-29｜fact_date=UNKNOWN｜run_id=u13_fund_flow-20261229235826-be4508｜stale_input=unknown
 - 规则版本：v2.2.0
 - 摘要字段：target_date、run_mode、active
 
 ## 每日复盘
-- 来源单元：u23_daily_review｜published_at=2026-12-29 23:44:37｜data_date=2026-12-29｜fact_date=UNKNOWN｜run_id=u23_daily_review-20261229234437-8d98ff｜stale_input=unknown
+- 来源单元：u23_daily_review｜published_at=2026-12-29 23:58:50｜data_date=2026-12-29｜fact_date=UNKNOWN｜run_id=u23_daily_review-20261229235850-be1e55｜stale_input=unknown
 - 规则版本：v2.1.0
 - 当日推荐合计 20；U19 确认 0
