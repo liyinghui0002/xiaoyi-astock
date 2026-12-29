@@ -351,6 +351,31 @@ class U30CrossBoardTests(unittest.TestCase):
         self.assertEqual(result[0]["u13_flow_windows"]["windows"]["10"]["net_amount"], 1000.0)
         self.assertFalse(result[0]["u13_flow_windows"]["pit_eligible"])
 
+    def test_u30_unit_reads_u13_output_through_public_pool_api(self):
+        from unittest.mock import MagicMock, patch
+        market = {
+            "data_date": "2026-12-29",
+            "collected_at": "2026-12-29T16:00:00+08:00",
+            "payload": [],
+        }
+        pool_api = MagicMock()
+        pool_api.read_output.return_value = self._u13_public_output()
+        unit = U30CrossBoard.__new__(U30CrossBoard)
+        unit.mode = "test"
+
+        def read_fact(kind, mode):
+            return market if kind == "market_all" else None
+
+        with patch("units.u30_cross_board.facts.read_fact", side_effect=read_fact), \
+             patch("units.u30_cross_board.read_recent_board_facts", return_value=[]):
+            result = unit.analyze({
+                "pool": pool_api, "replay": None, "params": {},
+            })
+
+        pool_api.read_output.assert_called_once_with("u13_fund_flow", mode="test")
+        self.assertEqual(result["coverage"]["u13_public_flow_windows_status"], "available")
+        self.assertEqual(result["coverage"]["u13_public_flow_windows_visible_symbol_count"], 1)
+
     def test_cross_board_response_marks_symbol_outside_u13_top_ten(self):
         overlaps = [{"symbol": "sh600001", "name": "乙", "boards": [{"board_code": "new_blhy"}]}]
         result = build_cross_board_responses(
