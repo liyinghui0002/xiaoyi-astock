@@ -1862,6 +1862,11 @@ U27 通知已开启（`docs/deployment.md` 第十三节），但缺一个"回执
 
 ### 38.5 U28 窗口疑点归因 + runtime-data restore 防误覆盖（2026-12-29）
 
+### 38.6 兜底 tick 加密（2026-12-29）
+
+- 12-29 缺口：08:50/09:20 两次 tick 丢失 → auction 组 missing（窗口 09:20–09:40 仅 1 个 tick）。
+- 已改：OpenClaw cron `cab7be5e` `20,50 8-16` → `20,30,50 8-16`（27 slots/日）；`ci/external_watchdog_health.py` 期望 slot 18→27；dispatch 脚本 curl 失败也落 log。
+
 - U28 ready_for_t1=false 归因：真实阻塞=`broad_baseline_ready_count=0`（warming_up）；其余为证据链缺口（prelayout 18:03 出窗 + 三 watchdog 窗口回执缺失）。
 - restore 冷启动根因：12-28 17:40 fetch 瞬时失败被误判"分支不存在"→ 冷启动覆盖，36 份回执丢失。已修：fetch 重试 + ls-remote 区分 + 无法确认时禁止 save 覆盖。见 `docs/audit/2026-12-29-u28-window-and-runtime-restore-root-cause.md`。
 

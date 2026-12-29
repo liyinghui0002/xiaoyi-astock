@@ -1,3 +1,11 @@
+## 2026-12-29｜第四十八段 11:35–11:55：兜底 tick 加密 20,30,50（覆盖 auction 单 tick 窗口）+ dispatch 失败落 log（as_of 2026-12-29T03:55:00Z；source_main_sha: 601c9099）
+
+- **今日缺口观察（12-29）**：dispatch.log 缺 08:50（DNS exit 6）与 09:20（tick 未发出）→ 12-29 `auction` 组 missing（窗口 09:20–09:40 仅 1 个 tick）。premarket 09:04/09:52/10:20 反复补跑（10:20 后 complete）；daily 10:20、prelayout 10:50、intraday 11:20 均补上。
+- **tick 加密**：OpenClaw cron `cab7be5e` expr `20,50 8-16` → `20,30,50 8-16`（27 slots/日）；`ci/external_watchdog_health.py` EXPECTED_SLOTS_PER_WORKING_DAY 18→27；测试同步。
+- **dispatch 脚本**：curl 失败也落 log 行（`dispatch_http=000`），此前 set -e 直接退出无记录。
+- **待办**：观察 09:30 tick 是否补上 auction；2 交易日 normal 观察。
+
+---
 ## 2026-12-29｜第四十七段 11:40–12:05：PR #293 合并 + #111 取代关闭 + 云仓阶段 0 文档项 + test mode 演练验证（as_of 2026-12-29T04:05:00Z；source_main_sha: d12b6d94）
 
 - **PR #293 已合并**（`7856952d`）：解决 PROGRESS 冲突（保留双方段）后转 ready 合并；内容=AGENTS 多AI席位规则 + blueprint 39 节 + 共享池 6-9 节 + preflight 标记 + 2 负向测试；合并后 844 tests OK。
