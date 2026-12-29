@@ -139,6 +139,24 @@ class U30CrossBoardTests(unittest.TestCase):
         self.assertEqual(build_cross_board_membership(snapshots, observation_date="2026-12-29"), [])
 
 
+
+    def test_member_join_does_not_treat_provider_data_date_as_collection_date(self):
+        members = [
+            {"board_code": "new_blhy", "board_name": "行业甲", "kind": "industry",
+             "data_date": "2026-12-29", "coverage_status": "complete",
+             "reported_total": 1, "fetched_count": 1,
+             "symbols": [{"symbol": "sh600000", "name": "甲"}]},
+            {"board_code": "new_concept", "board_name": "概念乙", "kind": "concept",
+             "data_date": "2026-12-29", "coverage_status": "complete",
+             "reported_total": 1, "fetched_count": 1,
+             "symbols": [{"symbol": "sh600000", "name": "甲"}]},
+        ]
+        result = analyze_u30_inputs([], members, {
+            "data_date": "2026-12-29", "collected_at": "2026-12-29T16:00:00+08:00",
+            "payload": [],
+        }, None)
+        self.assertEqual(result["coverage"]["cross_board_symbol_count"], 0)
+
     def test_member_join_fails_closed_without_market_collection_date(self):
         members = [
             {"board_code": "new_blhy", "board_name": "行业甲", "kind": "industry",
