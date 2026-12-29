@@ -212,10 +212,10 @@ def build_board_event_timeline(board_snapshots: list[dict[str, Any]]) -> list[di
 def build_cross_board_membership(
     member_snapshots: list[dict[str, Any]],
     *,
-    as_of: str,
+    observation_date: str,
 ) -> list[dict[str, Any]]:
-    """Return only same-date, complete membership overlaps; partial pages never count."""
-    target_date = _valid_date(as_of)
+    """Return only same-collection-date, count-reconciled overlaps; partial pages never count."""
+    target_date = _valid_date(observation_date)
     if not target_date:
         return []
     by_symbol: dict[str, dict[str, Any]] = {}
@@ -224,7 +224,8 @@ def build_cross_board_membership(
             continue
         if snapshot.get("coverage_status") != "complete":
             continue
-        if snapshot.get("data_date") != target_date:
+        snapshot_date = _valid_date(snapshot.get("snapshot_date") or snapshot.get("data_date"))
+        if snapshot_date != target_date:
             continue
         symbols = snapshot.get("symbols")
         if not isinstance(symbols, list):
@@ -248,7 +249,11 @@ def build_cross_board_membership(
                 "symbol": symbol,
                 "name": str(item.get("name") or ""),
                 "boards": [],
-                "membership_data_date": target_date,
+                "membership_snapshot_date": target_date,
+                "membership_observation_basis": str(
+                    snapshot.get("observation_date_basis")
+                    or ("data_date_fallback" if snapshot.get("data_date") else "unknown")
+                ),
                 "membership_pit_eligible": bool(snapshot.get("pit_eligible") is True),
             })
             board_kind = str(snapshot.get("kind") or "unknown")
@@ -379,6 +384,8 @@ def analyze_u30_inputs(
     member_snapshots: list[dict[str, Any]],
     market_fact: dict[str, Any] | None,
     fund_flow_fact: dict[str, Any] | None,
+    *,
+    observation_date: str | None = None,
 ) -> dict[str, Any]:
     """Pure research assembly for U30; never creates a cross-unit ranking."""
     board_rows = flatten_board_facts(board_facts)
@@ -391,7 +398,14 @@ def analyze_u30_inputs(
     )
     market_rows = market_fact.get("payload") if isinstance(market_fact.get("payload"), list) else []
     flow_rows = flow_fact.get("payload") if isinstance(flow_fact.get("payload"), list) else []
-    overlaps = build_cross_board_membership(member_snapshots, as_of=as_of or "")
+    member_observation_date = (
+        _valid_date(observation_date)
+        or _valid_date(str(market_fact.get("collected_at") or "")[:10])
+        or as_of
+    )
+    overlaps = build_cross_board_membership(
+        member_snapshots, observation_date=member_observation_date or ""
+    )
     responses = build_cross_board_responses(
         overlaps, market_rows, flow_rows, board_timeline, as_of=as_of or "",
         market_fact_ref=_fact_reference(market_fact),
@@ -401,7 +415,7 @@ def analyze_u30_inputs(
     complete_memberships = sum(
         1 for item in member_snapshots
         if isinstance(item, dict) and item.get("coverage_status") == "complete"
-        and item.get("data_date") == as_of
+        and _valid_date(item.get("snapshot_date") or item.get("data_date")) == member_observation_date
     )
     dates = sorted({row["data_date"] for row in board_rows})
     board_event_watch = [
@@ -414,6 +428,8 @@ def analyze_u30_inputs(
     )
     coverage = {
         "as_of": as_of or "UNKNOWN",
+        "membership_observation_date": member_observation_date or "UNKNOWN",
+        "membership_alignment_basis": "collection_date" if observation_date or market_fact.get("collected_at") else "data_date_fallback",
         "board_snapshots": len(board_rows),
         "board_count": len({(row["kind"], row["board_code"]) for row in board_rows}),
         "board_dates": dates,
@@ -460,7 +476,7 @@ def analyze_u30_inputs(
         "entity_type": "stock",
         "name": row.get("name") or row["symbol"],
         "box": "watch",
-        "reason": f"当前完整成分股快照显示关联板块数={len(row['boards'])}；不是历史轮动或龙头确认",
+        "reason": f"同一采集日成分股快照显示关联板块数={len(row['boards'])}；不是同源行情as_of、历史轮动或龙头确认",
         "evidence": row,
         "fact_ref": row.get("fact_refs"),
         "source_ids": (
@@ -470,7 +486,9 @@ def analyze_u30_inputs(
         ),
         "source_timestamp": "missing",
         "risks": [
-            "当前成分股关系非历史PIT且分页非原子快照；概念标签不等于真实主营业务关联",
+            "成员按采集日对齐，不等于供应商行情数据日或严格PIT；分页非原子快照",
+            "当前成员关系无历史有效区间，不能回填历史成员",
+            "概念标签不等于真实主营业务关联",
             "资金字段仅保留原供应商定义，不等于真实主力账户",
         ],
         "invalid_conditions": ["后续完整成员快照不再支持该交叉关系"],
@@ -579,8 +597,12 @@ class U30CrossBoard(UnitBase):
                 except (FetchError, ValueError, TypeError):
                     lookup_failures += 1
 
+        market_collection_date = _valid_date(
+            str(market_fact.get("collected_at") or "")[:10]
+        )
         result = analyze_u30_inputs(
-            board_facts, member_snapshots, market_fact, flow_fact
+            board_facts, member_snapshots, market_fact, flow_fact,
+            observation_date=market_collection_date,
         )
         result["coverage"]["board_history_lookback_calendar_days"] = (
             0 if replay is not None else lookback_days
