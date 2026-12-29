@@ -180,8 +180,8 @@ source_timestamp、source_available_at和collected_at含义不同，不得互相
 最终原则：底层事实尽量复用，研究职责明确分工，分析结论彼此独立，发现结果充分共享，最终由市场表现验证，而不是由中央投票决定。
 
 
-## 10. 一次性Sina成员探针（已准备，未执行）
+## 10. 一次性Sina成员探针（真实执行成功）
 
 为解除P1真实接口验证阻塞，独立分支新增 ci/probe_sina_sector_membership.py。它只针对已从Sina目录确认存在的固定node new_blhy（玻璃行业），page_size=20、max_pages=2；逻辑请求上限4次（count-before、最多两页、count-after），底层最多12次传输尝试（沿用core HTTP客户端每请求最多3次尝试）。必须显式传入 --confirm-read-only-sina-probe 才发起网络请求；无确认时仅输出confirmation_required且network_requested=false。成功或失败均只输出脱敏JSON摘要，不输出成员代码/名称、不写本地文件、不写runtime-data、不触发调度。mock测试覆盖确认门、固定node/参数、错误脱敏和请求预算。
 
-此脚本只是一次性只读诊断工具，尚未实际执行；不代表新浪成员接口可达、稳定、合规或PIT合格。未来只有在获准的出网runner上明确触发后，才能把结果记为真实源探测证据。不得接入生产workflow或schedule。
+真实执行回执：2026-12-29，GitHub Actions Run 52525614553 / Job 162505847548，SUCCESS，执行固定node new_blhy。供应商总数19、抓取19、1页、coverage complete、前后数量核对一致；采集时间为2026-12-29T20:58:41.164060+08:00。data_date=null、snapshot_atomic=false、pit_eligible=false、source_time_quality=unknown。该证据只说明当前时点该单一板块成员端点成功返回并通过数量核对，不证明历史PIT、其他板块覆盖或长期稳定性。临时workflow已在成功运行后删除，未接入生产workflow或schedule。
