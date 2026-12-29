@@ -25,6 +25,7 @@ REQUIRED_FILES = (
     "docs/self_learning/2026-12-28-system-liveness-nonblocking.md",
     "docs/self_learning/2026-12-28-repository-freshness-and-stale-branch-remediation.md",
     "docs/self_learning/2026-12-28-unit-registry-sync.md",
+    "docs/self_learning/2026-12-29-multi-ai-opinion-storage-privacy-review.md",
     "docs/DOCUMENT_AUTHORITY_INDEX.md",
     "docs/branch-quarantine-manifest.json",
     "ci/branch_quarantine.py",
@@ -76,6 +77,9 @@ REQUIRED_MARKERS = {
         "未登记席位默认UNREGISTERED / READ_ONLY",
         "共享事实，不继承他人推荐",
         "宿主未自动加载AGENTS.md时，必须由该宿主的项目指令/启动配置显式加载",
+        "MULTI_AI_OPINION_STORAGE_PRIVACY_001",
+        "原始raw_opinion不得写入公开runtime-data",
+        "authenticated_ai_id不是远端身份认证",
     ),
     "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md": (
         "XIAOYI_FULL_MODE_PREFLIGHT_001",
@@ -114,6 +118,9 @@ REQUIRED_MARKERS = {
         "未登记席位默认UNREGISTERED / READ_ONLY",
         "共享事实，不继承他人推荐",
         "宿主未自动加载AGENTS.md时，必须由该宿主的项目指令/启动配置显式加载",
+        "MULTI_AI_OPINION_STORAGE_PRIVACY_001",
+        "原始raw_opinion不得写入公开runtime-data",
+        "authenticated_ai_id不是远端身份认证",
     ),
 }
 
