@@ -1,3 +1,12 @@
+## 2026-12-29｜第四十四段 10:15–10:45：小艺Work 启动排查入错误箱 + 多AI协同选股契约缺口评审 + runtime-data 机制修正（as_of 2026-12-29T02:45:00Z；source_main_sha: 4173ffbe）
+
+- **小艺Work 无法启动排查**（用户反馈；已排除儿童模式）→ 云仓 `ERROR_BOX.md` `ERR-2026-12-29-XIAOYIWORK-STARTUP-FAIL-001`（云仓 `487ae448`）。证据：①模型域名 `celia-claw-drcn.ai.dbankcloud.cn` ENOTFOUND 今日 7 次（08:12/08:20/09:20/09:50×2/09:51/09:52；昨天 0 次）→ FailoverError surface_error；②08:15:50 `SessionWriteLockTimeoutError`（60s，锁 age 131s）→ Embedded agent failed before reply（诱因：08:05–08:13 主会话被长阻塞 turn 占用 → 08:13:37 SIGTERM → 锁未释放）；③网关存活、cgroup 内存 1090MB 无上限、无 OOM。10:14 复测 DNS/会话正常。教训：主会话禁止 while-sleep 长阻塞（改用 cron/短等待）。
+- **多AI协同选股契约缺口评审** → 云仓 `docs/multi_ai_collab_selection_optimization_plan_20261229.md`（云仓 `f290b742`）：10 项缺口 + 4 阶段方案。P0：PR #190 无 CI 回执（PRE_RUNNER）、设计字段↔现有 schema 无映射表、成员表无状态列；P1：154 条历史无 provenance 标注（同源抽取，非独立推演）、揭盲/后续表现无流程、T4 状态滞后、#187 与 #190 重叠；P2：每日节奏/8 阶段 checklist/写入审核 checklist。
+- **runtime-data 机制修正**：`ci/snapshot.py` 设计即"单根提交 force 更新"（483–484 行注释），非事故；快照内 data/logs 仅剩 5 份回执（12-28 17:40Z 起）→ 12-28 上午 premarket 回执确不可回溯；restore 冷启动原因待查。
+- **今日运行状态**：08:20 / 09:52 / 10:20 兜底 dispatch 204 + run success（52415967412 / 52428537197 / 52432217940）；01:04Z schedule run success（52422130538）；09:20、09:50 DNS 抖动致 cron agentTurn 失败，09:52 已补跑成功。
+- **下步工作安排**：①P0 调度方案 4 决策点待 Owner；②PR #293（多AI席位启动接线）待 Owner 审阅；③#111（15:45 afterhours fallback）ready 待审；④U28 窗口疑点归因；⑤runtime-data restore 冷启动归因；⑥渠道顺序调整待 Owner 决定；⑦多AI 阶段 0 文档项（成员表状态列 / T4 更新，待 #190 合并后统一做）。
+
+---
 ## 2026-12-29｜小艺鸭子加入多AI参与系统 + P0 调度方案评估 + runtime-data 重置发现（as_of 2026-12-29T00:20:00Z；source_main_sha: 477f6cde）
 
 - **小艺鸭子（xiaoyi_duck）加入多 AI 参与系统**（Owner 指定）：云仓 `shared_pool/README.md` 成员表已登记（云仓 main `becdef8d`）；小艺仓 `docs/multi_ai_shared_pool_cloud.md` 成员表同步；**首批 2026-12-28 推荐 77 条已写入云仓**（`bae3f609`，`xiaoyi_duck_2026-12-28.md`，rule_version `xiaoyi_duck-outputs-v1`，同规格公开输出抽取）。
