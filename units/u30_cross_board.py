@@ -381,6 +381,15 @@ def build_cross_board_responses(
             round(stock_change - board_mean, 4)
             if stock_change is not None and board_mean is not None else None
         )
+        flow_date = _valid_date(
+            flow.get("data_date") or flow.get("trade_date")
+        ) if flow else None
+        flow_age_days = (
+            (date.fromisoformat(as_of) - date.fromisoformat(flow_date)).days
+            if flow_date and _valid_date(as_of) else None
+        )
+        flow_same_market_date = bool(flow_date and _valid_date(as_of) == flow_date)
+        flow_source_available_at = flow.get("source_available_at") if flow else None
         output.append({
             **overlap,
             "board_context": board_context,
@@ -404,13 +413,21 @@ def build_cross_board_responses(
                 "data_date": as_of or "UNKNOWN", "market_fact_present": False,
             }),
             "fund_flow_evidence": ({
-                "data_date": str(flow.get("data_date") or flow.get("trade_date")),
+                "data_date": flow_date,
                 "vendor": flow.get("vendor") or "unknown",
                 "source": flow.get("source") or "unknown",
                 "flow_definition": flow.get("flow_definition") or "unknown",
                 "amount_unit": flow.get("amount_unit") or "unknown",
                 "net_amount": _number(flow.get("net_amount")),
-                "source_available_at": flow.get("source_available_at"),
+                "source_available_at": flow_source_available_at,
+                "source_time_quality": "present" if flow_source_available_at else "unknown",
+                "same_market_date": flow_same_market_date,
+                "alignment_status": (
+                    "same_market_date" if flow_same_market_date
+                    else "stale_prior_market_date" if flow_date else "unknown"
+                ),
+                "age_calendar_days": flow_age_days,
+                "pit_eligible": flow.get("pit_eligible") is True,
                 "fact_ref": fund_flow_fact_ref,
             } if flow else None),
             "fact_refs": {

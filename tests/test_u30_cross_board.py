@@ -341,6 +341,36 @@ class U30CrossBoardTests(unittest.TestCase):
         )
         self.assertIsNone(result[0]["relative_to_board_mean_change_pct"])
 
+    def test_response_marks_prior_date_fund_flow_as_stale_not_current(self):
+        overlaps = [{"symbol": "sh600000", "name": "甲", "boards": []}]
+        flow = [{
+            "symbol": "sh600000", "data_date": "2026-12-28",
+            "vendor": "u13", "source": "fund_flow_daily",
+            "flow_definition": "vendor_defined", "amount_unit": "CNY",
+            "net_amount": 100, "source_available_at": "2026-12-28T16:00:00+08:00",
+        }]
+        result = build_cross_board_responses(overlaps, [], flow, as_of="2026-12-29")
+        evidence = result[0]["fund_flow_evidence"]
+        self.assertFalse(evidence["same_market_date"])
+        self.assertEqual(evidence["alignment_status"], "stale_prior_market_date")
+        self.assertEqual(evidence["age_calendar_days"], 1)
+        self.assertFalse(evidence["pit_eligible"])
+
+    def test_same_day_fund_flow_without_source_time_is_not_pit(self):
+        overlaps = [{"symbol": "sh600000", "name": "甲", "boards": []}]
+        flow = [{
+            "symbol": "sh600000", "data_date": "2026-12-29",
+            "vendor": "u13", "source": "fund_flow_daily",
+            "flow_definition": "vendor_defined", "amount_unit": "CNY",
+            "net_amount": 100, "source_available_at": None,
+        }]
+        result = build_cross_board_responses(overlaps, [], flow, as_of="2026-12-29")
+        evidence = result[0]["fund_flow_evidence"]
+        self.assertTrue(evidence["same_market_date"])
+        self.assertEqual(evidence["alignment_status"], "same_market_date")
+        self.assertEqual(evidence["source_time_quality"], "unknown")
+        self.assertFalse(evidence["pit_eligible"])
+
     def test_response_does_not_use_future_fund_flow_rows(self):
         overlaps = [{"symbol": "sh600000", "name": "甲", "boards": []}]
         flow = [{"symbol": "sh600000", "data_date": "2026-12-30", "net_amount": 999}]

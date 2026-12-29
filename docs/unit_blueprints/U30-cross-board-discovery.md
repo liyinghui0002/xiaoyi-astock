@@ -82,6 +82,7 @@ U30唯一核心是研究板块之间的时间关系，以及个股对不同板�
 - 当前原型仅在**该股票成员快照中的所有所属板块**均有与market_all.data_date完全相同且有效的板块涨跌幅时，才计算“个股涨跌幅 - 所属板块涨跌幅均值”的描述性差值；任一板块日期错位或涨跌幅缺失时，不以其余板块凑部分均值，差值保持UNKNOWN。它不是评分、因果归因或交易信号。
 - 板块时间线的 `daily_return_delta_pp` 是最近两次已观察日涨跌幅之间的百分点差，不是板块累计收益变化，也不是资金强弱。状态只标记 `daily_return_accelerating` / `daily_return_decelerating` / `daily_return_unchanged`；如果中间缺失交易日，另列自然日间隔，不宣称两次观察相邻。正涨幅从5%降到1%属于日涨幅减速，不得描述成板块下跌或趋势转弱。
 - 资金证据优先使用来源清楚且时间/单位/定义一致的事实。供应商分类估算、龙虎榜公开数据、成交额/换手代理和模型推断必须分层，不得直接相加或统称真实主力资金。
+- U30消费逐日资金事实时，只取不晚于market_all.data_date的最新记录，并显式标记`same_market_date`、`alignment_status`、`age_calendar_days`、`source_time_quality`与`pit_eligible`。旧日期资金事实可以作为历史背景展示，但不得伪装为当日资金态度；同日数据若缺source_available_at仍保持source_time_quality=unknown、pit_eligible=false。
 - 同时观察价格阶段、历史涨幅、成交密集区、潜在抛压、流动性、解禁减持和其他风险，避免把“低位”本身当作利好。
 
 ### E. 新老龙头动态竞争
