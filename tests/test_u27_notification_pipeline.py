@@ -14,7 +14,8 @@ from ci.run_group import _notification_report_type_for_groups, watchdog_unit_ord
 from core.notifications import (
     CHANNELS, build_fresh_events, _worker_lock,
     enqueue_fresh_events as _enqueue_fresh_events,
-    enqueue_report_event as _enqueue_report_event,\n    report_notification_window_state,
+    enqueue_report_event as _enqueue_report_event,
+    report_notification_window_state,
     process_outbox as _process_outbox,
     send_pushplus as _send_pushplus,
     send_qq_email as _send_qq_email,
