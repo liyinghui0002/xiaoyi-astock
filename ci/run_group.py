@@ -12,7 +12,7 @@ import json
 import os
 import sys
 import traceback
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -31,6 +31,58 @@ PRIVATE_NEVER_CI = {"u08_position_t"}
 IDEMPOTENT_GROUPS = frozenset(set(GROUPS) - {"intraday", "watchdog", "all"})
 
 
+TARGET_DAY_BOUNDARY = "08:30"  # 早于最早计划组（premarket 08:40）的归属分界
+
+
+def _prev_trading_day(day) -> str | None:
+    """返回 day 之前最近一个已确认交易日（ISO）；日历 unknown 不猜，返回 None。"""
+    from datetime import timedelta
+    from core import calendar
+
+    prev = day - timedelta(days=1)
+    for _ in range(15):
+        state = calendar.status(prev)
+        if state.get("trading_day") is True:
+            return prev.isoformat()
+        if state.get("trading_day") is None:
+            return None
+        prev -= timedelta(days=1)
+    return None
+
+
+def resolve_target_day(now=None) -> str:
+    """目标交易日归属：CST 08:30 前归上一交易日，否则当日。
+
+    用于把"记账日"与"运行时刻"解耦：跨零点/凌晨的延迟补跑（如 01:40 的
+    afterhours）应记到上一交易日，不再污染新一天。日历 unknown 不猜，保持当日。
+    """
+    from core.clock import now_sh as _now
+
+    now = now or _now()
+    today = now.strftime("%Y-%m-%d")
+    if now.strftime("%H:%M") >= TARGET_DAY_BOUNDARY:
+        return today
+    return _prev_trading_day(now.date()) or today
+
+
+def _receipt_day(d: dict) -> str:
+    """回执归属日：优先 target_day 字段；旧回执按 started_at 时刻回推。"""
+    td = d.get("target_day")
+    if isinstance(td, str) and len(td) == 10:
+        return td
+    started = str(d.get("started_at") or "")
+    if len(started) >= 16 and started[11:16] < TARGET_DAY_BOUNDARY:
+        try:
+            from datetime import date
+
+            prev = _prev_trading_day(date.fromisoformat(started[:10]))
+            if prev:
+                return prev
+        except (ValueError, TypeError):
+            pass
+    return started[:10]
+
+
 def _today_group_receipts(today: str, include_test: bool = False) -> list[dict]:
     """读回当日 CI 回执（restore 会从 runtime-data 带回 data/logs/ci_*.json）。"""
     log_dir = ROOT / "data" / "logs"
@@ -46,7 +98,7 @@ def _today_group_receipts(today: str, include_test: bool = False) -> list[dict]:
         # Ignore malformed root shapes and keep scanning later independent receipts.
         if not isinstance(d, dict):
             continue
-        if str(d.get("started_at", "")).startswith(today) and (include_test or d.get("mode") != "test"):
+        if _receipt_day(d) == today and (include_test or d.get("mode") != "test"):
             out.append(d)
     return out
 
@@ -402,7 +454,7 @@ def group_idempotency_decision(
             continue
         if str(item.get("mode") or "normal").strip().lower() != mode:
             continue
-        if not str(item.get("started_at") or "").startswith(trade_date):
+        if _receipt_day(item) != trade_date:
             continue
         direct = item.get("group") == group
         watchdog = item.get("group") == "watchdog" and group in (item.get("catchup_plan") or [])
@@ -448,7 +500,7 @@ def _market_feed_observation_complete(summary: dict, today: str, now: datetime |
     """Only reuse a same-day U14 receipt with a valid, non-future source timestamp."""
     if not isinstance(summary, dict) or summary.get("mode") != "normal":
         return False
-    if not str(summary.get("started_at", "")).startswith(today):
+    if _receipt_day(summary) != today:
         return False
     raw_receipts = summary.get("receipts")
     if not isinstance(raw_receipts, list):
@@ -577,18 +629,22 @@ def watchdog_unit_order(
     return first + middle + last
 
 
-def catchup_plan(now=None) -> list[str]:
+def catchup_plan(now=None, target_day: str | None = None) -> list[str]:
     """watchdog 兑底：按调度表返回“截至现在今天应跑但未跑/需要刷新”的组。
 
     原则：一次性组（premarket/daily/close/afterhours/weekly/monthly）当日没跑过就补；
     竞价组只在窗口内补（出窗不补，u17 按设计 skip）；
     盘中组是刷新型，窗口内且距上次运行超过节流间隔才补。
+
+    target_day 早于当日（跨日补跑）时：只补 afterhours（盘后归档可次日补），
+    其余一次性组出窗不补（时效已失），auction 永不跨日补。
     """
     from core.clock import now_sh as _now
     now = now or _now()
     if now.weekday() >= 5:  # 防御：函数级也拒绝周末（法定节假日仍由 main 守卫+单元数据日期校验兑底）
         return []
-    today = now.strftime("%Y-%m-%d")
+    today = target_day or now.strftime("%Y-%m-%d")
+    cross_day = today != now.strftime("%Y-%m-%d")
     t = now.strftime("%H:%M")
     latest_group_attempts: dict[str, tuple[str, bool]] = {}
     last_attempt: dict[str, str] = {}  # 刷新型盘中组按最近尝试节流，失败也不高频重跑
@@ -642,6 +698,11 @@ def catchup_plan(now=None) -> list[str]:
         return max(now.hour * 60 + now.minute - (int(hhmm[:2]) * 60 + int(hhmm[3:5])), 0)
 
     plan: list[str] = []
+    if cross_day:
+        # 跨日补跑：仅盘后归档（afterhours）可次日补，其余一次性组时效已失不补
+        if not _last("afterhours"):
+            plan.append("afterhours")
+        return plan
     if "08:40" <= t <= "12:00" and not _last("premarket"):
         plan.append("premarket")
     if "09:20" <= t <= "09:40" and not _last("auction"):
@@ -745,6 +806,8 @@ def main() -> int:
     ap.add_argument("--schedule")
     ap.add_argument("--mode", choices=["normal", "test"], default="normal")
     ap.add_argument("--force", action="store_true", help="忽略交易日/时段限制（仅调试用）")
+    ap.add_argument("--target-day", default=None,
+                    help="目标交易日 YYYY-MM-DD（跨日补跑归属；默认按 CST 时刻推断）")
     args = ap.parse_args()
 
     # The all-group is reserved for isolated public-unit smoke tests; never allow normal mode.
@@ -758,9 +821,17 @@ def main() -> int:
     ensure_dirs()
     group = resolve_group(args.schedule, args.group)
 
+    if args.target_day:
+        try:
+            target_day = date.fromisoformat(args.target_day).isoformat()
+        except ValueError:
+            ap.error("--target-day 必须为 YYYY-MM-DD")
+    else:
+        target_day = resolve_target_day()
+
     time_context = market_context()
     if closed_market_protected(group, args.mode, time_context, args.force):
-        summary = {"group": group, "mode": args.mode, "started_at": now_iso(),
+        summary = {"group": group, "mode": args.mode, "started_at": now_iso(), "target_day": target_day,
                    "phase": time_context["phase"], "trade_day": time_context["trade_day"],
                    "trade_day_status": time_context["trade_day_status"],
                    "private_excluded": [], "receipts": [], "status": "skipped",
@@ -770,10 +841,9 @@ def main() -> int:
 
     idempotency = None
     if group != "watchdog":
-        today = now_sh().strftime("%Y-%m-%d")
-        idempotency = group_idempotency_decision(group, today, args.mode)
+        idempotency = group_idempotency_decision(group, target_day, args.mode)
         if idempotency["action"] == "skip":
-            summary = {"group": group, "mode": args.mode, "started_at": now_iso(),
+            summary = {"group": group, "mode": args.mode, "started_at": now_iso(), "target_day": target_day,
                        "phase": time_context["phase"], "trade_day": time_context["trade_day"],
                        "trade_day_status": time_context["trade_day_status"],
                        "private_excluded": [], "receipts": [], "status": "skipped",
@@ -784,9 +854,9 @@ def main() -> int:
             return 0
 
     if group == "watchdog":
-        plans = catchup_plan()
+        plans = catchup_plan(target_day=target_day)
         if not plans:
-            summary = {"group": "watchdog", "mode": args.mode, "started_at": now_iso(),
+            summary = {"group": "watchdog", "mode": args.mode, "started_at": now_iso(), "target_day": target_day,
                        "phase": time_context["phase"], "trade_day": time_context["trade_day"],
                    "trade_day_status": time_context["trade_day_status"],
                        "status": "skipped", "catchup_plan": [],
@@ -794,10 +864,10 @@ def main() -> int:
                        "private_excluded": [], "receipts": []}
             _finish(summary)
             return 0
-        today = now_sh().strftime("%Y-%m-%d")
+        today = target_day
         prior_summaries = _today_group_receipts(today)
         uids = watchdog_unit_order(plans, prior_summaries=prior_summaries, today=today)
-        summary = {"group": "watchdog", "mode": args.mode, "started_at": now_iso(),
+        summary = {"group": "watchdog", "mode": args.mode, "started_at": now_iso(), "target_day": target_day,
                    "phase": time_context["phase"], "trade_day": time_context["trade_day"],
                    "trade_day_status": time_context["trade_day_status"],
                    "catchup_plan": plans, "private_excluded": [], "receipts": []}
@@ -813,7 +883,7 @@ def main() -> int:
     uids = [u for u in GROUPS[group] if u not in PRIVATE_NEVER_CI]
     skipped_private = [u for u in GROUPS[group] if u in PRIVATE_NEVER_CI]
 
-    summary = {"group": group, "mode": args.mode, "started_at": now_iso(),
+    summary = {"group": group, "mode": args.mode, "started_at": now_iso(), "target_day": target_day,
                "phase": time_context["phase"], "trade_day": time_context["trade_day"],
                    "trade_day_status": time_context["trade_day_status"],
                "private_excluded": skipped_private, "receipts": [],

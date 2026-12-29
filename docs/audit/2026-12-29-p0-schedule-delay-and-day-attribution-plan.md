@@ -57,3 +57,34 @@
 ## 6. 本轮未做
 
 - 未改 cron / workflow / dispatch / 单元日期语义；未触发任何生产运行。
+
+## 7. Owner 决策与实施（2026-12-29 10:40，Owner 授权"按最优方案定下来并推进"）
+
+### 7.1 四个决策点的裁定
+
+1. **选 C'（= A + 修正版 B）**：A（显式 target_day + 时刻推断）治本；B 的 14:50 提前触发**不采纳**（15:00 才收盘，数据时效不足），改为 **15:45 afterhours fallback**（#111 等价实现）+ 外部兜底窗口延至 16:20。
+2. **授权改 workflow 与外部脚本**：已改（workflow 加 target_day input + 15:45 cron；外部 cron 窗口 8-15 → 8-16）。
+3. **允许改日期语义**：已改，但带安全兜底——`--target-day` 显式优先；缺省按 CST 08:30 分界推断（08:30 前归上一交易日）；日历 unknown 不猜、保持当日；旧回执（无 target_day）按 started_at 时刻回推归属。
+4. **test mode 演练 2 个交易日**：同意；先用 workflow_dispatch mode=test + target_day 演练，再依赖正常调度。
+
+### 7.2 实施清单（本轮已落地）
+
+| 项 | 变更 |
+|---|---|
+| `ci/run_group.py` | 新增 `resolve_target_day()`（08:30 分界）、`_prev_trading_day()`、`_receipt_day()`（target_day 优先，旧回执回推）；`--target-day` 参数；idempotency 与 watchdog catchup 用 target_day；回执 summary 新增 `target_day` 字段；跨日补跑仅补 afterhours（其余一次性组出窗不补，auction 永不跨日补） |
+| `.github/workflows/scheduled-run.yml` | workflow_dispatch 新增 `target_day` input；`IN_TARGET_DAY` 传参；新增 cron `45 7 * * 1-5`（15:45 watchdog fallback） |
+| `ci/schedule_registry.py` | `ACTIVE_SCHEDULE_MAP` 登记 `45 7 * * 1-5` → watchdog |
+| `ci/external_watchdog_health.py` | 期望 slot 16 → 18（窗口 08..16），SLOT_HOURS range(8,17) |
+| 外部 cron（OpenClaw job `cab7be5e`） | expr `20,50 8-15 * * 1-5` → `20,50 8-16 * * 1-5`（窗口延至 16:20） |
+| 测试 | 新增 `tests/test_target_day.py`（11）、`tests/test_afterhours_watchdog_fallback.py`（2）；更新 `test_external_watchdog_health.py`；全量 841 tests OK |
+
+### 7.3 效果（预期）
+
+- 12-29 01:40 类延迟补跑（afterhours）→ 归属 12-28，不再污染 12-29，也不阻塞 12-29 15:10 正常 afterhours。
+- 08:20 兜底 tick → 认领上一交易日未完成的 afterhours（跨日补跑）。
+- 15:45 watchdog 复核 15:10 afterhours；16:20 兜底 tick 覆盖延迟到 15:10 之后的场景。
+
+### 7.4 未做 / 后续
+
+- 未触发生产运行；test mode 演练待今日 11:00 后手动 dispatch（mode=test + target_day=2026-12-28）。
+- 回滚：`--target-day` 缺省 + 回退 cron 两行即可（均可独立回滚）。
