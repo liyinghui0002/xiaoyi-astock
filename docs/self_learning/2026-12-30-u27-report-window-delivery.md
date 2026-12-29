@@ -53,6 +53,6 @@
 
 ## 四、共享文件与协作边界
 
-- 本轮回读所有14个开放PR的changed files。PR #38（behind 1388）也修改`core/clock.py`、`ERRORS.md`、`docs/blueprint.md`；PR #34（behind 1409）修改`.github/workflows/test-pre-layout.yml`、`ERRORS.md`、`docs/blueprint.md`；PR #305（behind 97）修改`PROGRESS.md`、`docs/blueprint.md`。这些PR仍Open/Draft，不能仅因落后就抹除其独有内容。
+- 本轮回读所有15个开放PR的changed files。PR #38（behind 1388）也修改`core/clock.py`、`ERRORS.md`、`docs/blueprint.md`；PR #34（behind 1409）修改`.github/workflows/test-pre-layout.yml`、`ERRORS.md`、`docs/blueprint.md`；PR #305（behind 97）修改`PROGRESS.md`、`docs/blueprint.md`。这些PR仍Open/Draft，不能仅因落后就抹除其独有内容。
 - 为遵守共享文件单写者，候选分支已恢复`core/clock.py`、`docs/blueprint.md`、`.github/workflows/test-pre-layout.yml`、`ERRORS.md`及其fingerprint map到本轮main基线；报告窗口逻辑放在未被这些开放PR触碰的`core/notifications.py`，统一调用`core.clock.market_context()`。
 - 因`ERRORS.md`和`PROGRESS.md`仍有其他开放PR写入，本轮E-166式故障事实保存在本档案，暂不写入共享错误索引/进度顶部；待相关共享文件写入责任明确后再同步，不覆盖其他分支成果。
