@@ -438,6 +438,154 @@ def build_cross_board_responses(
     return output
 
 
+
+def _u30_kline_close_map(
+    fact: dict[str, Any] | None,
+    *,
+    as_of: str,
+) -> tuple[dict[str, float], str | None]:
+    """Read only explicitly labelled U14 public-history-reconstruction bars."""
+    if not isinstance(fact, dict):
+        return {}, "kline_fact_missing"
+    quality = fact.get("quality") if isinstance(fact.get("quality"), dict) else {}
+    if quality.get("knowledge_mode") != "public_history_reconstruction":
+        return {}, "knowledge_mode_not_public_history_reconstruction"
+    payload = fact.get("payload")
+    if not isinstance(payload, list):
+        return {}, "kline_payload_missing"
+    by_day: dict[str, float] = {}
+    for bar in payload:
+        if not isinstance(bar, dict):
+            return {}, "invalid_bar_record"
+        day = _valid_date(bar.get("day"))
+        if not day:
+            return {}, "invalid_bar_date"
+        if day > as_of:
+            continue
+        if day in by_day:
+            return {}, "duplicate_bar_date"
+        close = _number(bar.get("close"))
+        if close is None or close <= 0:
+            return {}, "invalid_bar_close"
+        available_at = str(bar.get("source_available_at") or "")
+        available_day = _valid_date(available_at[:10])
+        if not available_day:
+            return {}, "source_available_at_missing_or_invalid"
+        if available_day > as_of:
+            return {}, "future_source_available_at"
+        if bar.get("availability_precision") != "trade_date_only_conservative_eod":
+            return {}, "availability_precision_unverified"
+        if bar.get("knowledge_mode") != "public_history_reconstruction":
+            return {}, "bar_knowledge_mode_unverified"
+        by_day[day] = close
+    if not by_day:
+        return {}, "no_completed_bars_as_of"
+    return by_day, None
+
+
+def build_current_member_kline_response_matrix(
+    overlaps: list[dict[str, Any]],
+    kline_facts_by_symbol: dict[str, dict[str, Any]],
+    benchmark_fact: dict[str, Any] | None,
+    *,
+    as_of: str,
+    windows: tuple[int, ...] = (3, 5, 10, 20),
+) -> list[dict[str, Any]]:
+    """Describe price response for current members without backdating membership.
+
+    Windows count benchmark-observed sessions (N+1 closes), not a verified
+    exchange calendar. U14 bars are public-history reconstruction, so every
+    result remains non-PIT and cannot establish historical board membership.
+    """
+    target_date = _valid_date(as_of)
+    valid_windows = tuple(
+        window for window in windows
+        if isinstance(window, int) and not isinstance(window, bool)
+        and 1 <= window <= 60
+    )
+    benchmark_by_day, benchmark_error = _u30_kline_close_map(
+        benchmark_fact, as_of=target_date
+    ) if target_date else ({}, "invalid_as_of")
+    benchmark_dates = sorted(benchmark_by_day)
+    if target_date and benchmark_dates and benchmark_dates[-1] != target_date:
+        benchmark_error = "benchmark_not_aligned_to_as_of"
+
+    output: list[dict[str, Any]] = []
+    for overlap in overlaps:
+        if not isinstance(overlap, dict) or not overlap.get("symbol"):
+            continue
+        symbol = str(overlap["symbol"]).strip().lower()
+        stock_fact = kline_facts_by_symbol.get(symbol) if isinstance(kline_facts_by_symbol, dict) else None
+        stock_by_day, stock_error = _u30_kline_close_map(
+            stock_fact, as_of=target_date
+        ) if target_date else ({}, "invalid_as_of")
+        window_results: dict[str, dict[str, Any]] = {}
+        for window in valid_windows:
+            result: dict[str, Any] = {
+                "window_sessions": window,
+                "status": "unknown",
+                "reason": None,
+                "first_date": None,
+                "last_date": target_date or "UNKNOWN",
+                "observed_dates": [],
+                "stock_return_pct": None,
+                "benchmark_return_pct": None,
+                "excess_return_pp": None,
+                "session_basis": "benchmark_observed_dates_only",
+            }
+            reason = benchmark_error or stock_error
+            if reason:
+                result["reason"] = reason
+                window_results[str(window)] = result
+                continue
+            if len(benchmark_dates) < window + 1:
+                result["status"] = "insufficient_observed_sessions"
+                result["reason"] = "benchmark_observed_history_too_short"
+                window_results[str(window)] = result
+                continue
+            selected_dates = benchmark_dates[-(window + 1):]
+            result["first_date"] = selected_dates[0]
+            result["observed_dates"] = selected_dates
+            missing = [day for day in selected_dates if day not in stock_by_day]
+            if missing:
+                result["reason"] = "stock_missing_benchmark_observed_date"
+                result["missing_dates"] = missing
+                window_results[str(window)] = result
+                continue
+            stock_start, stock_end = stock_by_day[selected_dates[0]], stock_by_day[selected_dates[-1]]
+            benchmark_start = benchmark_by_day[selected_dates[0]]
+            benchmark_end = benchmark_by_day[selected_dates[-1]]
+            stock_return = (stock_end / stock_start - 1.0) * 100.0
+            benchmark_return = (benchmark_end / benchmark_start - 1.0) * 100.0
+            result.update({
+                "status": "complete_observed_window",
+                "stock_return_pct": round(stock_return, 4),
+                "benchmark_return_pct": round(benchmark_return, 4),
+                "excess_return_pp": round(stock_return - benchmark_return, 4),
+            })
+            window_results[str(window)] = result
+        output.append({
+            "symbol": symbol,
+            "name": str(overlap.get("name") or symbol),
+            "boards": list(overlap.get("boards") or []),
+            "membership_snapshot_date": overlap.get("membership_snapshot_date"),
+            "membership_basis": "current_snapshot_only",
+            "historical_membership_verified": False,
+            "knowledge_mode": "public_history_reconstruction",
+            "source_time_quality": "conservative_eod_proxy_not_verified_publication_time",
+            "as_of": target_date or "UNKNOWN",
+            "windows": window_results,
+            "pit_eligible": False,
+            "limitations": [
+                "当前成员关系不回填到历史窗口",
+                "U14日K为公开历史重建，不证明历史时点系统已知",
+                "窗口按基准事实中的已观察日期计数，未独立验证完整交易日历",
+                "超额收益仅为价格差值，不代表资金承接、因果轮动或交易信号",
+            ],
+        })
+    return output
+
+
 def analyze_u30_inputs(
     board_facts: list[dict[str, Any]],
     member_snapshots: list[dict[str, Any]],
