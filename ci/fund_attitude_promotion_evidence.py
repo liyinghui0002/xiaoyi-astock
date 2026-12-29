@@ -187,6 +187,47 @@ DELTA_NOTES = {
     "window_advanced_target_markers_observed": "目标单元所属组出现带上线标记的自然回执，需另行复核证据链",
 }
 
+# 段 74：断点续传证据检查点（FUND_ATTITUDE_EVIDENCE_CHECKPOINT_001）。
+# 59-J 给出「下一次预期组」、段 71 给出「自基线以来新增了什么」，但两者都只是
+# 注解/文字建议；每轮「继续」仍要靠人工读 PROGRESS 推断「现在该核验哪个回执、
+# 看到什么算满足」。本层把该推断变成可机器判定的 bounded 检查点状态：
+# 只消费已生成的 59-J/71/59-D 报告（纯内容判定，零 IO、零网络、无时钟），
+# 已核实日期必须由调用方提供，缺省即 checkpoint_unconfigured，绝不臆造。
+EVIDENCE_CHECKPOINT_RULE = "FUND_ATTITUDE_EVIDENCE_CHECKPOINT_001"
+CHECKPOINT_STATES = frozenset({
+    "checkpoint_unconfigured",
+    "awaiting_expected_group_receipt",
+    "expected_group_receipt_without_markers",
+    "expected_group_markers_observed",
+    "evidence_chain_still_blocked",
+    "checkpoint_ready",
+})
+CHECKPOINT_NOTES = {
+    "checkpoint_unconfigured": "未提供已核实检查点日期或合入边界，不臆造检查点状态",
+    "awaiting_expected_group_receipt": "最缺证据单元所属预期组在合入边界后仍无自然回执，下一检查点为该交易日走完整路径后的回执",
+    "expected_group_receipt_without_markers": "预期组已有回执但仍无上线标记，须核对 run 代码版本与早退形态，不归因调度通道",
+    "expected_group_markers_observed": "预期组已出现带上线标记的回执，须以 59-A/59-C/59-E/59-I 复核证据链",
+    "evidence_chain_still_blocked": "标记已观测但证据链仍未就绪或证据不足项未清空，不构成升格依据",
+    "checkpoint_ready": "检查点证据齐备且证据链就绪，仍须 Owner 决策卡，本工具不批准升格",
+}
+# 最缺证据单元决定总体判定；数值越小越接近证据齐备。
+_CHECKPOINT_PRIORITY = {
+    "checkpoint_unconfigured": -1,
+    "checkpoint_ready": 0,
+    "expected_group_markers_observed": 1,
+    "evidence_chain_still_blocked": 2,
+    "expected_group_receipt_without_markers": 3,
+    "awaiting_expected_group_receipt": 4,
+}
+CHECKPOINT_NEXT_HINTS = {
+    "checkpoint_unconfigured": "先回读实时主线与已核实合入边界，再以 --checkpoint-date <已核实日期> 复跑本入口",
+    "awaiting_expected_group_receipt": "下一交易日预期组自然回执到达后，重新导出 runtime-data 回执并以同一边界复跑本入口",
+    "expected_group_receipt_without_markers": "核对 run_id/head_sha 与早退形态，不 dispatch、不 rerun、不 cancel",
+    "expected_group_markers_observed": "复核 consistency.inconsistencies / evidence_caveats / 影响上界后再谈 59-B",
+    "evidence_chain_still_blocked": "保持 59-B 挂起，不臆造分值表，继续按证据纪律补齐自然回执",
+    "checkpoint_ready": "把 59-B（含分值表设计）提交 Owner 决策，本工具不批准、不启用",
+}
+
 
 def _positive_count(value: Any) -> bool:
     return (isinstance(value, (int, float)) and not isinstance(value, bool)
@@ -665,12 +706,152 @@ def receipt_delta_attribution(receipt_files: list[dict[str, Any]],
     }
 
 
+def evidence_checkpoint_attribution(schedule_window: dict[str, Any] | None,
+                                    receipt_delta: dict[str, Any] | None,
+                                    consistency: dict[str, Any] | None, *,
+                                    checkpoint_date: str | None = None
+                                    ) -> dict[str, Any]:
+    """段 74: turn the resume-time "what to check next" into a bounded verdict.
+
+    Pure content judgement over already-built 59-J / 71 / 59-D reports: no IO,
+    no clock, no GitHub API, no calendar lookup. ``checkpoint_date`` must be an
+    independently verified YYYY-MM-DD supplied by the caller; when missing or
+    malformed the layer reports ``checkpoint_unconfigured`` instead of guessing
+    "today". It never changes ``decision_ready`` and never approves 59-B.
+    """
+    win = schedule_window if isinstance(schedule_window, dict) else {}
+    delta = receipt_delta if isinstance(receipt_delta, dict) else {}
+    con = consistency if isinstance(consistency, dict) else {}
+
+    configured_date: str | None = None
+    date_source = "unspecified"
+    if isinstance(checkpoint_date, str) and checkpoint_date:
+        try:
+            from datetime import datetime
+            datetime.strptime(checkpoint_date, "%Y-%m-%d")
+            configured_date = checkpoint_date
+            date_source = "caller_supplied"
+        except ValueError:
+            date_source = "unparsable"
+    boundary = win.get("boundary")
+    boundary_source = str(win.get("boundary_source") or "unspecified")
+    boundary_usable = (date_source == "caller_supplied"
+                       and boundary_source == "caller_supplied"
+                       and _parse_utc(boundary) is not None)
+
+    next_expected = win.get("next_expected_groups") or {}
+    per_unit_win = win.get("per_unit") or {}
+    marker_keys = sorted(str(uid) for uid in next_expected
+                         if uid in per_unit_win)
+    target_units = sorted(str(uid) for uid in (delta.get("target_units") or []))
+    if not target_units and isinstance(next_expected, dict):
+        target_units = sorted(str(uid) for uid in next_expected)
+
+    chain = str(con.get("chain_status") or "unavailable")
+    caveats = list(con.get("evidence_caveats") or [])
+    decision_ready = bool(con.get("decision_ready"))
+    caveats_cleared = not caveats
+
+    per_unit: dict[str, dict[str, Any]] = {}
+    states: list[str] = []
+    for uid in (target_units or marker_keys):
+        item = per_unit_win.get(uid) or {}
+        group_runs = int(item.get("post_boundary_group_runs") or 0)
+        marker_runs = int(item.get("post_boundary_marker_runs") or 0)
+        if not boundary_usable:
+            state = "checkpoint_unconfigured"
+        elif group_runs == 0:
+            state = "awaiting_expected_group_receipt"
+        elif marker_runs == 0:
+            state = "expected_group_receipt_without_markers"
+        elif decision_ready and caveats_cleared and chain == "consistent_ready":
+            state = "checkpoint_ready"
+        elif chain == "consistent_ready":
+            state = "evidence_chain_still_blocked"
+        else:
+            state = "expected_group_markers_observed"
+        states.append(state)
+        per_unit[uid] = {
+            "state": state,
+            "expected_groups": list(next_expected.get(uid) or []),
+            "schedule_groups": list(item.get("schedule_groups") or []),
+            "marker_keys": list(item.get("marker_keys") or []),
+            "post_boundary_group_runs": group_runs,
+            "post_boundary_marker_runs": marker_runs,
+            "window_verdict": item.get("verdict"),
+            "next_check_hint": CHECKPOINT_NEXT_HINTS[state],
+        }
+
+    if not boundary_usable:
+        state = "checkpoint_unconfigured"
+    elif states:
+        # The least-evidenced unit determines the overall checkpoint verdict.
+        state = max(states, key=lambda value: _CHECKPOINT_PRIORITY[value])
+    elif decision_ready and caveats_cleared and chain == "consistent_ready":
+        state = "checkpoint_ready"
+    else:
+        state = "evidence_chain_still_blocked"
+
+    reasons = [CHECKPOINT_NOTES[state]]
+    if boundary_usable:
+        reasons.append(f"检查点日期 {configured_date}（caller_supplied）与已核实边界 {boundary}"
+                       " 均为调用方提供，不臆造时间或代码版本")
+    if target_units:
+        reasons.append("最缺证据单元 " + ", ".join(target_units)
+                       + "；预期组 " + (", ".join(
+                           f"{uid}→{next_expected.get(uid) or []}"
+                           for uid in target_units) or "[]"))
+    return {
+        "rule": EVIDENCE_CHECKPOINT_RULE,
+        "state": state,
+        "state_bounded": state in CHECKPOINT_STATES,
+        "state_reasons": reasons,
+        "checkpoint_date": configured_date,
+        "date_source": date_source,
+        "boundary": boundary,
+        "boundary_source": boundary_source,
+        "boundary_usable": boundary_usable,
+        "target_units": target_units,
+        "expected_groups": {str(uid): list(groups or [])
+                            for uid, groups in next_expected.items()},
+        "per_unit": per_unit,
+        "chain_status": chain,
+        "decision_ready": decision_ready,
+        "caveats_cleared": caveats_cleared,
+        "evidence_caveats": caveats,
+        "next_check_hint": CHECKPOINT_NEXT_HINTS[state],
+        "layer": "static_read_only_observation",
+        "non_gate": True,
+        "asserts_future": False,
+        "asserts_code_version": False,
+        "asserts_schedule_channel_failure": False,
+        "changes_decision_ready": False,
+        "promotion_approved": False,
+        "writes_receipts": False,
+        "calls_github": False,
+        "triggers_schedule": False,
+    }
+
+
+def checkpoint_annotation(checkpoint: dict[str, Any]) -> dict[str, Any]:
+    """段 74: the single source for the consistency annotation shape."""
+    return {
+        "state": checkpoint["state"],
+        "checkpoint_date": checkpoint["checkpoint_date"],
+        "date_source": checkpoint["date_source"],
+        "target_units": checkpoint["target_units"],
+        "caveats_cleared": checkpoint["caveats_cleared"],
+        "next_check_hint": checkpoint["next_check_hint"],
+    }
+
+
 def consistency_check(readiness: dict[str, Any],
                       impact: dict[str, Any],
                       marker_absence: dict[str, Any] | None = None,
                       marker_coverage: dict[str, Any] | None = None,
                       schedule_window: dict[str, Any] | None = None,
-                      receipt_delta: dict[str, Any] | None = None) -> dict[str, Any]:
+                      receipt_delta: dict[str, Any] | None = None,
+                      evidence_checkpoint: dict[str, Any] | None = None) -> dict[str, Any]:
     """Make the 59-A gate, 59-C impact bound and 59-E shape attribution accountable."""
     r_status = readiness["readiness"]["status"]
     i_impact = impact["impact"]
@@ -750,6 +931,10 @@ def consistency_check(readiness: dict[str, Any],
             "target_units": receipt_delta["target_units"],
             "target_groups": receipt_delta["target_groups"],
         }
+    if evidence_checkpoint is not None:
+        # 段 74: annotation only. decision_ready is deliberately unchanged.
+        result["evidence_checkpoint_summary"] = checkpoint_annotation(
+            evidence_checkpoint)
     return result
 
 
@@ -857,6 +1042,25 @@ def recommendations(report: dict[str, Any]) -> list[str]:
         out.append(
             f"自然回执窗口增量归因（{RECEIPT_DELTA_RULE}）：自已核实基线以来窗口未推进，"
             "保持 E-54 三不纪律，等待自然 schedule。")
+    cp = report.get("evidence_checkpoint") or {}
+    if cp.get("state") == "checkpoint_unconfigured":
+        out.append(
+            f"断点续传证据检查点（{EVIDENCE_CHECKPOINT_RULE}）：未提供已核实检查点日期或"
+            "合入边界，状态 checkpoint_unconfigured；不臆造「今天」、不以 head_sha 断言"
+            "代码版本，先回读实时主线再以 --checkpoint-date 复跑。")
+    elif cp.get("state") == "awaiting_expected_group_receipt":
+        out.append(
+            f"断点续传证据检查点（{EVIDENCE_CHECKPOINT_RULE}）：{cp.get('state_reasons') or []}。"
+            "这是可判定的等待状态而非调度通道缺失；下一检查点为预期组在交易日走完整路径"
+            "产生的自然回执，到达后重新导出 runtime-data 回执并以同一边界复跑本入口，"
+            "不 dispatch、不 rerun、不 cancel、不臆造分值表。")
+    elif cp.get("state") in ("expected_group_markers_observed",
+                             "evidence_chain_still_blocked", "checkpoint_ready",
+                             "expected_group_receipt_without_markers"):
+        out.append(
+            f"断点续传证据检查点（{EVIDENCE_CHECKPOINT_RULE}）：状态 {cp['state']}；"
+            f"下一动作 {cp.get('next_check_hint')}；"
+            "检查点到达不等于升格批准，本工具不批准、不启用、不改任何评分逻辑。")
     out.append("按 E-54 / SCHEDULE_EVENT_NOT_OBSERVED 治理纪律：不 dispatch、不 rerun、"
                "不 cancel；自然回执已到时不得以调度通道缺失作解释，"
                "也不得用人工触发掩盖真实调度事件。")
@@ -895,7 +1099,8 @@ def _load_receipt_files(logs_dir: Path, days: int) -> list[dict[str, Any]]:
 def build_evidence_report(logs_dir: Path, days: int, *,
                           post_merge_since: str | None = None,
                           run_manifest: dict[str, Any] | None = None,
-                          baseline_run_ids: set[str] | None = None
+                          baseline_run_ids: set[str] | None = None,
+                          checkpoint_date: str | None = None
                           ) -> dict[str, Any]:
     """Single read-only entry: full 59-A + 59-C reports plus consistency."""
     window = max(1, int(days))
@@ -915,6 +1120,13 @@ def build_evidence_report(logs_dir: Path, days: int, *,
     consistency = consistency_check(readiness, impact, marker_absence,
                                     marker_coverage, schedule_window,
                                     receipt_delta)
+    evidence_checkpoint = evidence_checkpoint_attribution(
+        schedule_window, receipt_delta, consistency,
+        checkpoint_date=checkpoint_date)
+    # 段 74: annotation only; the 6-argument consistency contract above is
+    # byte-for-byte unchanged, and decision_ready is never recomputed here.
+    consistency["evidence_checkpoint_summary"] = checkpoint_annotation(
+        evidence_checkpoint)
     report: dict[str, Any] = {
         "tool": "fund_attitude_promotion_evidence",
         "rule": "FUND_ATTITUDE_PROMOTION_EVIDENCE_001",
@@ -928,6 +1140,7 @@ def build_evidence_report(logs_dir: Path, days: int, *,
         "marker_coverage": marker_coverage,
         "schedule_window": schedule_window,
         "receipt_delta": receipt_delta,
+        "evidence_checkpoint": evidence_checkpoint,
         "consistency": consistency,
         "owner_decision_card": owner_decision_card(consistency),
     }
@@ -941,6 +1154,7 @@ def markdown_report(report: dict[str, Any]) -> str:
     cov = (report.get("marker_coverage") or {}).get("cross_unit") or {}
     win = report.get("schedule_window") or {}
     delta = report.get("receipt_delta") or {}
+    cp = report.get("evidence_checkpoint") or {}
     lines = [
         "# §42.5 呼应升格证据链收口（FUND_ATTITUDE_PROMOTION_EVIDENCE_001，只读）", "",
         f"- 窗口 {report['window_days']} 天；回执条目 {report['receipts_scanned']} 条；"
@@ -961,6 +1175,11 @@ def markdown_report(report: dict[str, Any]) -> str:
         f"新增 run {delta.get('new_run_count', 'unavailable')} 个 / "
         f"新增单元回执 {delta.get('new_receipt_count', 'unavailable')} 条 / "
         f"目标单元 {delta.get('target_units', '[]')}；"
+        f"证据检查点 {cp.get('state', 'unavailable')} / "
+        f"已核实日期 {cp.get('checkpoint_date') or 'UNKNOWN'} / "
+        f"日期来源 {cp.get('date_source', 'unavailable')} / "
+        f"证据不足项已清空 {cp.get('caveats_cleared', 'unavailable')} / "
+        f"下一动作 {cp.get('next_check_hint', 'unavailable')}；"
         f"Owner 决策仍需 {card['owner_decision_required']}；非门禁 {card['non_gate']}", "",
         "## 建议（只读，不执行）", "",
     ]
@@ -986,6 +1205,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--baseline-runs", default=None,
                         help="Comma-separated already-verified baseline workflow run ids; "
                              "omitting it yields baseline_unspecified, never a guess.")
+    parser.add_argument("--checkpoint-date", default=None,
+                        help="Independently verified YYYY-MM-DD resume checkpoint date; "
+                             "omitting it yields checkpoint_unconfigured, never 'today'.")
     args = parser.parse_args(argv)
     manifest = None
     if args.run_manifest is not None:
@@ -1001,7 +1223,8 @@ def main(argv: list[str] | None = None) -> int:
     report = build_evidence_report(args.logs_dir, args.days,
                                    post_merge_since=args.post_merge_since,
                                    run_manifest=manifest,
-                                   baseline_run_ids=baseline)
+                                   baseline_run_ids=baseline,
+                                   checkpoint_date=args.checkpoint_date)
     text = (json.dumps(report, ensure_ascii=False, indent=2)
             if args.format == "json" else markdown_report(report))
     if args.output is not None:

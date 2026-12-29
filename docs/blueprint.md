@@ -2993,3 +2993,29 @@ E-54 不 dispatch/rerun/cancel 不变，段 60/61/62 不重编号，#305 转正�
 **状态分层与后续**：只读生成 / 授权审核回写 / 精确 HEAD CI / 定时任务已启用 / **首次运行回执 / 生产验收互不冒充**；工具或文档存在、完成一次回写、前置自检通过都不等于日频自动执行已生效。私仓（中央云仓）无 Actions 运行额度，任务不在私仓运行，私仓只作资料权威回写，业务执行由公共仓控制。首次运行到达后须回读 `daily_feedback/<日期>.md`、`index.jsonl` 追加行与云仓提交 SHA，才登记运行证据；`index.jsonl` 首条 `daily_automation_effective=false` 保持为生成时历史快照，不追溯改写。
 
 **边界**：未改定时任务配置、cron/Secret/Runner 权限、任何单元代码、评分/阈值/推荐逻辑、coverage 键集合与双白名单、调度组、通知、交易、U08、runtime-data、`recommendations.jsonl` 或 `index.jsonl` 历史快照；未 `run_now` / dispatch / rerun / cancel、未启用新触发器、未开放外部 AI 自动写入或身份认证、未新增推荐、未宣称独立推演/盲测/模型身份已核验。资金态度线结论不变：`chain_status=consistent_blocked`、`decision_ready=False`、59-B 以 `decision_ready=True` 且 caveats 为空为证据前提。段 60/61/62 不重编号，#305 转正前不占用 §46。
+
+### 45.21 断点续传证据检查点（FUND_ATTITUDE_EVIDENCE_CHECKPOINT_001，第七十四段·资金态度线）
+
+续节登记，不新增章号（§46 仍留给 #305 转正时重编）。本段由用户「继续」（断点续传）叠加「先做资金态度这个单元」触发，用 GitHub 仓库做中转；**部署/合并由 Owner 决策**，本段只落地不需要生产授权的一段只读检查点。
+
+**问题与依据**：核查基线为主仓 main `cfef0e84cd6f109ec04d5fcd3e534717b8cff2fa`（第七十三段 PR #346 合并回执）、runtime-data `b9547daf9439f0389362ec3d42d9317d7ea7d1d7`（22:27:58Z）、云仓 main `dc8f590a0293360469516cb99b1d5904c938f9c0`；真实回执 **27 份 / 121 条**，现有证据链工具实测 `chain_status=consistent_blocked`、`decision_ready=False`、`evidence_caveats=['marker_absence_degraded_or_skipped']`、影响上界 0 条，59-J `verdict=post_merge_unit_group_receipt_absent`、`next_expected_groups={'u19_double_check': ['intraday']}`。59-J 回答了「下一次预期组」，段 71 回答了「自基线以来新增了什么」，但两者都是注解/文字建议；每轮「继续」仍要靠人工读 PROGRESS 推断「本轮该核验哪个回执、看到什么算满足」，这个推断没有可机器判定的状态，是断点续传反复出现的真实缺口。按 `RULE_TO_CALLSITE_CLOSURE_001` 与 V2 防重复开发，不新建平行观测器，扩展唯一入口 `ci/fund_attitude_promotion_evidence.py`。
+
+**实现契约**：`evidence_checkpoint_attribution(schedule_window, receipt_delta, consistency, *, checkpoint_date)` 只消费已生成的 59-J / 段 71 / 59-D 报告做纯内容判定（零 IO、零网络、无时钟、无日历查询），复用 `_marker_unit_groups` 之外不重复解析 `ci_*.json`。bounded `CHECKPOINT_STATES` 六态（`checkpoint_unconfigured` / `awaiting_expected_group_receipt` / `expected_group_receipt_without_markers` / `expected_group_markers_observed` / `evidence_chain_still_blocked` / `checkpoint_ready`），`CHECKPOINT_NOTES` 与 `CHECKPOINT_NEXT_HINTS` 全覆盖；「最缺证据单元决定总体判定」用 `_CHECKPOINT_PRIORITY`；`target_units` 从段 71 `target_units` / 59-J `next_expected_groups` 派生，`per_unit` 只透传 59-J 的 `post_boundary_group_runs` / `post_boundary_marker_runs` / `schedule_groups` / `marker_keys`。`checkpoint_annotation` 是 `consistency.evidence_checkpoint_summary` 唯一语义源；`consistency_check` 第 7 参数可选，3/4/5/6 参数旧契约逐字不变、`decision_ready` 不重算；`markdown_report` 增检查点行，`recommendations` 增断点续传检查点建议，CLI 增 `--checkpoint-date`。
+
+**证据纪律**：`--checkpoint-date` 与 `--post-merge-since` 必须是调用方**已核实**事实，缺省/非法即 `checkpoint_unconfigured`，绝不臆造「今天」、不以 head_sha 断言代码版本、不归因调度通道、不臆造分值表或板块名映射。恒 `asserts_future=False` / `asserts_code_version=False` / `asserts_schedule_channel_failure=False` / `changes_decision_ready=False` / `promotion_approved=False` / `writes_receipts=False` / `calls_github=False` / `triggers_schedule=False` / `non_gate=True`。
+
+**验证与层级**：本线全量 **1383 tests OK**（1346 + 37）；preflight pass（101/101）、依赖审计 31 units / drift=[]、manifest 0 errors / 2 warnings（与 main `cfef0e84` 基线一致，均为既有 `SCHEDULE_MAP_CRON_NOT_IN_WORKFLOW`，本段未新增）、YAML 175 paths。**真实 27 份回执静态只读实测**（边界 `2026-12-29T11:11:44Z`，`--checkpoint-date 2026-12-30` 为调用方已核实日期）：未传日期得 `checkpoint_unconfigured` / `date_source=unspecified`；传日期得 `awaiting_expected_group_receipt`、`target_units=['u19_double_check']`、`expected_groups={'u19_double_check': ['intraday']}`、U19 `post_boundary_group_runs=0`、`chain=consistent_blocked`、`caveats_cleared=False`、`next_check_hint` 指向下一交易日预期组回执到达后复跑。`consistency` 的 `chain_status` / `decision_ready` 与上界 0 均不变。层级：沙箱测试 / 真实自然 schedule 回执只读观测 / 精确 HEAD CI / 生产验收互不冒充。
+
+**一览表与接口同步（本段逐项回执）**：
+
+| 同步对象 | 本段登记 |
+|---|---|
+| 蓝图一览表 | 本节 §45.21 续节；§46 仍留给 #305 转正时重编；段 60/61/62 不重编号 |
+| 进度记录 | `PROGRESS.md` 顶部第七十四段（含断点续传指向下一交易日 `intraday` 回执） |
+| 规则/启动入口 | `AGENTS.md` 规则段、启动自检接手段、preflight 两个必需标记列表 101/101 |
+| 接口唯一权威表 | `docs/deployment.md` 第十四节追加段 74 只读入口说明（无新增独立脚本） |
+| CI 精确路径 | `.github/workflows/test-pre-layout.yml` 精确登记新测试文件，paths 174 → 175 |
+| 自我学习箱 | `docs/self_learning/2026-12-30-fund-attitude-evidence-checkpoint.md` + 私仓 `*-summary.md` 资料权威回写 |
+| 缺口核查/决策 | `docs/audit/2026-12-30-fund-attitude-gap-check-and-iteration-plan.md`；合并/部署列入 Owner 决策卡 |
+
+**边界与后续**：未改单元代码、评分/阈值/推荐逻辑、59-A/59-C/59-D/59-E/59-I/59-J/段 71 已上线输出契约、`decision_ready` 判定、coverage 键集合与双白名单、调度组与 UNIT_DEPENDENCIES、cron/Secret/Runner、通知、交易、U08 或 runtime-data；未合并 #305、未启用新触发器、未 dispatch/rerun/cancel；检查点到达不等于升格批准，59-B 仍以 `decision_ready=True` 且 caveats 为空为证据前提。U19 的 `intraday` 组须在下一交易日走完整路径产生自然回执，三标记才可能齐备、caveats 才可能清空、上界才可能 > 0。
