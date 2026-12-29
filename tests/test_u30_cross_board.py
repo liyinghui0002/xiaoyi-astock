@@ -618,5 +618,27 @@ class U30CrossBoardTests(unittest.TestCase):
         self.assertEqual(result["windows"]["3"]["stock_return_pct"], 3.0)
 
 
+    def test_current_member_kline_matrix_rejects_future_source_available_date(self):
+        fact = self._reconstructed_kline_fact([100, 101, 102, 103])
+        fact["payload"][-1]["source_available_at"] = "2026-12-05T15:00:00+08:00"
+        result = build_current_member_kline_response_matrix(
+            [{"symbol": "sh600000", "boards": []}],
+            {"sh600000": fact}, self._reconstructed_kline_fact([100, 101, 102, 103]),
+            as_of="2026-12-04", windows=(3,),
+        )[0]
+        self.assertEqual(result["windows"]["3"]["reason"], "future_source_available_at")
+
+    def test_current_member_kline_matrix_rejects_unverified_fact_knowledge_mode(self):
+        fact = self._reconstructed_kline_fact([100, 101, 102, 103])
+        fact["quality"]["knowledge_mode"] = "strict_archived"
+        result = build_current_member_kline_response_matrix(
+            [{"symbol": "sh600000", "boards": []}],
+            {"sh600000": fact}, self._reconstructed_kline_fact([100, 101, 102, 103]),
+            as_of="2026-12-04", windows=(3,),
+        )[0]
+        self.assertEqual(result["windows"]["3"]["reason"],
+                         "knowledge_mode_not_public_history_reconstruction")
+
+
 if __name__ == "__main__":
     unittest.main()
