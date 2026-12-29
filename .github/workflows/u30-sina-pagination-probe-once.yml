@@ -1,0 +1,81 @@
+name: U30 bounded Sina pagination probe
+
+on:
+  push:
+    branches:
+      - feat/u30-cross-board-p0-fresh-main-r5-20261229
+    paths:
+      - ".github/workflows/u30-sina-pagination-probe-once.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: u30-sina-pagination-probe-once
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    if: "${{ github.event.head_commit.message == 'U30: run bounded Sina pagination probe once' }}"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout exact U30 branch commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - name: Probe one board requiring two pages
+        env:
+          PYTHONUNBUFFERED: "1"
+          PYTHONPATH: "."
+        run: |
+          python - <<'PY'
+          import json
+          from core.sources import boards
+          from core.sector_membership import sina_sector_board_members
+
+          catalogues = []
+          candidates = []
+          for kind in ("industry", "concept"):
+              rows = boards(kind)
+              catalogues.append({"kind": kind, "board_count": len(rows), "status": "ok"})
+              for row in rows:
+                  node = str(row.get("board_code") or "")
+                  count = row.get("count")
+                  name = str(row.get("name") or "")
+                  if isinstance(count, int) and 21 <= count <= 40:
+                      candidates.append((count, kind, node, name))
+          if not candidates:
+              print(json.dumps({
+                  "status": "no_21_to_40_member_board",
+                  "catalogues": catalogues,
+                  "probe_limits": {"catalogue_calls": 2, "max_member_logical_requests": 0,
+                                   "max_transport_attempts": 6, "no_persistence": True}
+              }, ensure_ascii=False, sort_keys=True))
+              raise SystemExit(0)
+          candidates.sort(key=lambda item: (item[0], item[1], item[2]))
+          count, kind, node, name = candidates[0]
+          snapshot = sina_sector_board_members(
+              node, board_name=name, kind=kind, page_size=20, max_pages=2
+          )
+          print(json.dumps({
+              "status": "complete" if snapshot.get("coverage_status") == "complete" else "incomplete",
+              "catalogues": catalogues,
+              "selected_board": {"kind": kind, "node": node, "catalogue_count": count},
+              "reported_total": snapshot.get("reported_total"),
+              "fetched_count": snapshot.get("fetched_count"),
+              "pages_fetched": snapshot.get("pages_fetched"),
+              "coverage_status": snapshot.get("coverage_status"),
+              "consistency_status": snapshot.get("consistency_status"),
+              "snapshot_atomic": snapshot.get("snapshot_atomic"),
+              "pit_eligible": snapshot.get("pit_eligible"),
+              "data_date": snapshot.get("data_date"),
+              "snapshot_date": snapshot.get("snapshot_date"),
+              "source_time_quality": snapshot.get("source_time_quality"),
+              "probe_limits": {"catalogue_calls": 2, "max_member_logical_requests": 4,
+                               "max_transport_attempts": 18, "page_size": 20,
+                               "max_pages": 2, "no_persistence": True,
+                               "member_details_emitted": False}
+          }, ensure_ascii=False, sort_keys=True))
+          PY
