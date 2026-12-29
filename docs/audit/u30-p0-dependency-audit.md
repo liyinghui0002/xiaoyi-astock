@@ -209,4 +209,14 @@
 - 输出强制 membership_basis=current_snapshot_only、historical_membership_verified=false、pit_eligible=false。当前成员不能反推其在3/5/10/20日窗口起点或期间也属于该板块；因此这是当前成员回顾性价格诊断，不是历史板块成员响应回测。
 - 窗口交易日计数仅基于基准事实实际观察到的日期，未独立验证交易日历完整性；超额收益不等于资金承接、板块因果关系、龙头确认或交易信号。
 - 本函数尚未接入U30自动分析/事实读取，也没有新增U14抓取、成员源调用、持久化、调度、注册或生产状态写入。没有显式提供的当前成员快照时，不产生个股窗口结论。
-- 新增5项测试覆盖窗口收益计算、个股缺失基准日期、重复日线、source_available_at缺失和未来K线过滤。待最终HEAD PR CI完成后补录精确Run/Job与测试结果。
+- 初始r9精确HEAD的PR CI已通过：Run 52623877110 / Job 162844960703，1270 tests / OK；manifest 29 units / 0 errors / 1 warning。五项新增窗口测试均在日志中逐项显示ok。Freshness Run 52623877053 / Job 162844960630 SUCCESS，base a26eba9d631fdfe1c451681051b0820428ba9d89，head a5dc521d10580663da965d0df3566f751ab1c42b，ahead=8 / behind=0，reasons=[]。该回执适用于当时HEAD；随后补充负向测试后需对最终HEAD复测。
+
+
+## 二十一、PR #337主线推进后的U30选择性迁移与r8退役（2026-12-30）
+
+- PR #337（MULTI_AI_DAILY_FEEDBACK_001）已于2026-12-29T22:02:34Z合并，merge commit 28833719fa44467ec343c91d1d44ea41bfed4ade；main推进至 a26eba9d631fdfe1c451681051b0820428ba9d89。变更涉及AGENTS、preflight、共享蓝图/进度/部署和多AI每日反馈，不与U30八个文件路径重叠。
+- r8 PR #336在新main上出现Freshness失败：Run 52623548125 / Job 162843870908，event base 77e090139a20202888844e87bc27db8c459385d1已过期，实际main为a26eba9d631fdfe1c451681051b0820428ba9d89，r8 head behind=3。其同一merge-context测试Run 52623548052 / Job 162843870696 SUCCESS，1270 tests / OK，checkout merge ref 371a9a4（r8 head b663b56 + latest main a26eba9）；测试通过不能替代Freshness。
+- 新建r9分支 feat/u30-cross-board-p0-fresh-main-r9-20261230，直接从main a26eba9起步；选择性承接r8的8个U30文件。8个文件逐一回读，Blob SHA全部与r8源文件完全一致；main新增的PR #337文件未覆盖或混入U30。
+- PR #338 Draft/Open，base main a26eba9；初始HEAD a5dc521d10580663da965d0df3566f751ab1c42b。该HEAD全仓1270 tests通过，manifest 29 units / 0 errors / 1 warning；Freshness通过，ahead=8 / behind=0，reasons=[]。最终HEAD需以追加回归测试后的新CI回执为准。
+- PR #336已于2026-12-29T22:06Z关闭为closed/unmerged，PR历史保留；已在#336和#338评论写明承接链及验证。r8分支仍存在且未受保护，状态SUPERSEDED_PENDING_CLEANUP；当前连接器没有受支持的分支删除操作，因此未删除、未隔离，待可用的最小权限删除入口后按精确expected SHA复核。
+- PR #338只包含U30八个文件；未改共享AGENTS/PROGRESS/blueprint/deployment、U13/U14、core/pool、registry、workflow、cron、runtime-data或U08。
