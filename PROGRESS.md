@@ -1,3 +1,12 @@
+## 2026-12-29｜第四十七段 11:40–12:05：PR #293 合并 + #111 取代关闭 + 云仓阶段 0 文档项 + test mode 演练验证（as_of 2026-12-29T04:05:00Z；source_main_sha: d12b6d94）
+
+- **PR #293 已合并**（`7856952d`）：解决 PROGRESS 冲突（保留双方段）后转 ready 合并；内容=AGENTS 多AI席位规则 + blueprint 39 节 + 共享池 6-9 节 + preflight 标记 + 2 负向测试；合并后 844 tests OK。
+- **PR #111 已关闭（superseded）**：15:45 watchdog cron 已在 PR #296 等价实现（SCHEDULE_MAP 已迁至 `ci/schedule_registry.py`，原 PR dirty 无法 rebase）；已在 #111 留言说明。
+- **云仓阶段 0 文档项**（云仓 `fdeee666`）：`shared_pool/README.md` 成员表加 状态 列（REGISTERED / READ_ONLY）+ provenance 列（`main_system_output_extraction`，非独立推演）+ 「状态与来源」说明；`TASK_SYSTEM_PROGRESS_BOARD.md` T4 行更新（评审已出/PR #29#54 归档/#57 不得整支合并/#190 待转正）。
+- **test mode 演练（Owner 授权）**：dispatch `group=watchdog mode=test target_day=2026-12-28` → run 52440562225 success；回执 `target_day: "2026-12-28"`、`catchup_plan: ["afterhours"]`（跨日补跑仅 afterhours ✓）。
+- **待办**：2 个交易日 normal 观察（跨日归属 + 15:45 fallback + 16:20 窗口）；U28 broad_baseline warming_up 观察；云仓 PR #190 待转正。
+
+---
 ## 2026-12-29｜第四十六段 11:15–11:40：U28 窗口疑点归因 + runtime-data restore 冷启动根因与修复（as_of 2026-12-29T03:40:00Z；source_main_sha: 7856952d）
 
 - **U28 重审计（12-28）复跑**：ready_for_t1=false。唯一真实业务阻塞=`broad_baseline_ready_count=0`（broad_path_status=warming_up，快照已写 5584 行）；其余 3 项为证据链缺口——prelayout 回执 18:03（原定 10:25，schedule 延迟）出窗、10:07/10:27/10:47 三 watchdog 窗口回执缺失（回执丢失所致）。`sqlite_row_matches_receipt` 已 true（PR #248 生效）。
