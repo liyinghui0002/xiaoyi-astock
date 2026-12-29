@@ -20,6 +20,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -278,10 +279,38 @@ def git(*args: str, check: bool = True, env=None) -> subprocess.CompletedProcess
                           capture_output=True, text=True, env=env)
 
 
+def _remote_branch_exists() -> bool | None:
+    """True=分支存在；False=确认不存在；None=无法确认（网络/API 错误）。"""
+    ls = git("ls-remote", "--heads", "origin", BRANCH, check=False)
+    if ls.returncode != 0:
+        return None
+    return BRANCH in ls.stdout
+
+
 def restore() -> None:
-    r = git("fetch", "--depth=1", "origin", BRANCH, check=False)
+    """取回 runtime-data 状态。
+
+    安全约束（2026-12-29 教训：12-28 17:40 fetch 瞬时失败被误判为"分支不存在"，
+    冷启动后 save 覆盖，36 份回执丢失）：fetch 失败先重试；仍失败则用 ls-remote
+    区分"分支确实不存在"与"瞬时错误"。无法确认时**不冷启动**并设置
+    XIAOYI_SNAPSHOT_RESTORE_FAILED=1，save() 会跳过覆盖以保护既有快照。
+    """
+    r = None
+    for attempt in range(3):
+        r = git("fetch", "--depth=1", "origin", BRANCH, check=False)
+        if r.returncode == 0:
+            break
+        if attempt < 2:
+            time.sleep(5)
     if r.returncode != 0:
-        print(f"[restore] 分支 {BRANCH} 不存在或不可达，冷启动。stderr={r.stderr.strip()[:200]}")
+        exists = _remote_branch_exists()
+        if exists is False:
+            print(f"[restore] 分支 {BRANCH} 确认不存在，冷启动。stderr={r.stderr.strip()[:200]}")
+            return
+        os.environ["XIAOYI_SNAPSHOT_RESTORE_FAILED"] = "1"
+        print("[restore] fetch 失败且无法确认分支不存在（可能是瞬时网络错误）；"
+              "跳过冷启动并禁止本次 save 覆盖。"
+              f"stderr={r.stderr.strip()[:200]}")
         return
     # 只取 data/，不碰工作区代码
     git("checkout", "FETCH_HEAD", "--", "data")
@@ -461,6 +490,9 @@ def _stage(staging: Path) -> None:
 
 
 def save() -> None:
+    if os.environ.get("XIAOYI_SNAPSHOT_RESTORE_FAILED") == "1":
+        print("[save] 上次 restore 未能确认远端状态（见 restore 输出），跳过覆盖以保护既有快照。")
+        return
     with tempfile.TemporaryDirectory() as td:
         staging = Path(td)
         _stage(staging)
