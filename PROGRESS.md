@@ -7,6 +7,15 @@
 - **文档同步**：`docs/blueprint.md` §45.15（续节，不占用 #305 预留的 §46）、`docs/deployment.md` 第十四节接口入口唯一权威表（59-J 扩展同一入口 + 守卫 + paths 168）、核查报告决策记录第 16 项 / 分段表 59-J / 第六节续十二 / 边界声明、`docs/self_learning/2026-12-30-fund-attitude-schedule-window-attribution.md`；私仓 `ai-cloud-workstation` 同步跨仓资料汇总（**仅资料权威回写**，不宣称私仓运行或验收）。
 - **边界**：未改任何单元代码、评分/阈值/推荐逻辑、59-A/59-C/59-D/59-E/59-I 已上线输出契约、`decision_ready` 判定、coverage 键集合与双白名单、调度组与 UNIT_DEPENDENCIES、cron/Secret/Runner 权限、通知、交易、U08 私有数据或 runtime-data；真实回执仅临时目录只读分析，默认 stdout 不写盘（仅显式 `--output` 写本地报告）；未部署、未启用新触发器、未 dispatch/rerun/cancel、未合并 #305。凭据未写入任何仓库文件、日志或提交。
 - **断点续传**：下轮「继续」先读本段与报告更新后的决策记录/分段表；按**全部授权**继续推进，不再要求二次授权。**下一次自然回执预期**：U19 的 `intraday` 组在下一交易日走完整路径后，才可能使三标记齐备、caveats 清空、上界 > 0；59-B（含分值表设计）以 `decision_ready=True` 且 caveats 为空为**证据前提**（证据纪律，非授权门槛），当前仍不臆造分值表。段 60/61/62 不重编号，#305 转正前章号重编 §46。
+## 2026-12-30｜永久纪律落地：完整承接后的旧 PR / 分支清理与交接标记（SUPERSEDED_BRANCH_HANDOFF_001）
+
+- **本轮核验基线**：as_of=2026-12-30（本轮 GitHub 实时回读）；source_main_sha=`7d504b9de7ba5478eba83316b89567ea1d08e97a`。本段为当前交接快照；续接时仍须重新读取 main / PR / refs，不得将此快照当作永远实时。
+- **用户永久规则**：旧 PR/分支若已被新 PR/分支完整承接，先核验逐文件内容、精确 SHA、依赖与测试；确认无独有价值、无活动依赖后优先清理旧分支。PR 审计历史通常保留，不把关闭 PR 等同于删除历史。若不能删除，必须在权威文档、进度和相关 PR 记录中明确标记状态、承接范围、证据、保留原因、可删除条件与下一步，让后续 AI/协作者无需猜测。
+- **规则已写入**：`docs/DOCUMENT_AUTHORITY_INDEX.md` 新增 `SUPERSEDED_BRANCH_HANDOFF_001`，列明核验、清理、标记和删除工具限制的执行要求。
+- **U30 #331 → #332 交接事实**：#331 为 Closed / Unmerged，r5 分支 head `1cdf65e4ab9730c1252976f85da161d116325fba`；#332 为 Draft / Open，r6 head `7481b5d2894f3d2e714c7c917a4acada0a9f6d19`。此前逐文件 Blob 核验结果为 8/8 完全一致，故 r5 的 8 个文件内容由 r6 完整承接。#331 的 PR 历史保留；r5 分支当前未删除。
+- **为何暂未删除**：当前可用 GitHub 连接器仅暴露删除文件能力，没有删除 branch/ref 的受支持操作；不得用 `update_ref` 等非等价操作冒充删除。故 r5 当前状态应理解为 `SUPERSEDED_PENDING_CLEANUP`，不是 `QUARANTINED`，也不是已删除。待具备受支持的最小权限删除入口时，先复核分支仍等于 expected SHA、无依赖/保护/工作流引用，再执行并回读验证。
+- **当前主线关系**：本轮读取时 main 为 `7d504b9de7ba5478eba83316b89567ea1d08e97a`；#332 仍以旧 base `07b4ae408c519031e34c2f65b61e27be747dd8b0` 为基础，不能把其 1177 项旧精确 HEAD 测试说成当前 main 基线测试。后续须先将 U30 迁移/追平至当前 main，再对最终精确 HEAD 重跑测试。U30 目前仍未进入 main，未注册、未调度、未生产运行。
+- **证据分层**：#332 旧精确 HEAD 的 1177 tests SUCCESS 是已存在的历史 CI 证据；当前 main 追平后的 U30 测试、PR 合并、生产运行和真实业务验证均未完成/未验证。
 
 ---
 
