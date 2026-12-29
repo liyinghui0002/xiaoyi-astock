@@ -2621,3 +2621,10 @@
 - **本轮设计成果**：新席位启动读取范围扩展到蓝图39.9–39.12、共享池契约6–10及隐私审查档案；PR #57只作为选择性复用参考；raw_opinion不得进入公开runtime-data；新增preflight必需文件/marker和负向测试。
 - **状态边界**：PR仍Draft/Open/Unmerged；这是PR merge-context沙箱测试，不是main合并、生产运行或外部AI执行。真实身份认证、私有持久化、物理输入隔离、盲测编排、自动收集和后续表现追踪仍未实现。
 - **保护范围**：未改main、runtime-data、共享池JSONL、PR #57、外部AI账号、生产调度/Secret/通知/交易或U08；未向其他AI派发任务。
+
+## 2026-12-29｜PR #39/#57原分支隔离执行回执
+- 执行时间：2026-12-29T10:26:54Z
+- gpt/company-multiunit-blueprint-20261223: result=quarantined, status=quarantined, archive_ref=archive/quarantine/pr-39-gpt-company-multiunit-blueprint-20261223-bc306ca4, archived_sha=bc306ca446707fa356c6c34b7980ee334f3682da, quarantined_at=2026-12-29T10:26:42Z
+- gpt/u26-ai-unit-comparison-20261223: result=quarantined, status=quarantined, archive_ref=archive/quarantine/pr-57-gpt-u26-ai-unit-comparison-20261223-2f08d9b2, archived_sha=2f08d9b2c8b5e7e6bdadbb75d8d85affdb0066cb, quarantined_at=2026-12-29T10:26:42Z
+- 只处理PR #39/#57两个精确allowlist条目；其他manifest条目未触碰。
+- 原分支ref在精确SHA归档并回读确认后删除；archive/quarantine副本保留50天。

@@ -3,7 +3,7 @@
   "repository": "liyinghui0002/xiaoyi-astock",
   "policy_id": "STALE_BRANCH_QUARANTINE_001",
   "retention_days": 50,
-  "last_run_at": null,
+  "last_run_at": "2026-12-29T10:26:54Z",
   "entries": [
     {
       "source_pr": 32,
@@ -210,7 +210,7 @@
       "expected_sha": "bc306ca446707fa356c6c34b7980ee334f3682da",
       "reviewed_main_sha": "40f84ac39cdc9a8f73d173bf470a19fbdedcc204",
       "reviewed_at": "2026-12-29T10:18:17Z",
-      "status": "eligible",
+      "status": "quarantined",
       "proof": {
         "fully_superseded": true,
         "unique_content_migrated": true,
@@ -221,7 +221,20 @@
           "The live source ref was read back at the exact reviewed SHA bc306ca446707fa356c6c34b7980ee334f3682da. PR #38 remains on a different PIT branch and is not a dependency.",
           "PR #306 final head 3a9d102b4b5e7e3a8d1338c960b1bdf0ad32a846 passed 916/916 tests and the branch-freshness workflow before merge."
         ]
-      }
+      },
+      "archive_ref": "archive/quarantine/pr-39-gpt-company-multiunit-blueprint-20261223-bc306ca4",
+      "archived_sha": "bc306ca446707fa356c6c34b7980ee334f3682da",
+      "quarantined_at": "2026-12-29T10:26:42Z",
+      "last_used_at": null,
+      "events": [
+        {
+          "at": "2026-12-29T10:26:42Z",
+          "status": "quarantined",
+          "detail": "Exact SHA archived and original branch ref removed; 50-day retention starts now."
+        }
+      ],
+      "last_checked_at": "2026-12-29T10:26:42Z",
+      "last_detail": "Exact SHA archived and original branch ref removed; 50-day retention starts now."
     },
     {
       "source_pr": 57,
@@ -229,7 +242,7 @@
       "expected_sha": "2f08d9b2c8b5e7e6bdadbb75d8d85affdb0066cb",
       "reviewed_main_sha": "40f84ac39cdc9a8f73d173bf470a19fbdedcc204",
       "reviewed_at": "2026-12-29T10:18:17Z",
-      "status": "eligible",
+      "status": "quarantined",
       "proof": {
         "fully_superseded": true,
         "unique_content_migrated": true,
@@ -240,7 +253,20 @@
           "PR #57 was closed as superseded before its parent PR #39; the live open-PR inventory shows no head/base dependency on this child branch.",
           "The live source ref was read back at the exact reviewed SHA 2f08d9b2c8b5e7e6bdadbb75d8d85affdb0066cb. Its branch-only test workflow was superseded by main's test-pre-layout workflow, which passed 916/916 tests on the exact PR #306 HEAD."
         ]
-      }
+      },
+      "archive_ref": "archive/quarantine/pr-57-gpt-u26-ai-unit-comparison-20261223-2f08d9b2",
+      "archived_sha": "2f08d9b2c8b5e7e6bdadbb75d8d85affdb0066cb",
+      "quarantined_at": "2026-12-29T10:26:42Z",
+      "last_used_at": null,
+      "events": [
+        {
+          "at": "2026-12-29T10:26:42Z",
+          "status": "quarantined",
+          "detail": "Exact SHA archived and original branch ref removed; 50-day retention starts now."
+        }
+      ],
+      "last_checked_at": "2026-12-29T10:26:42Z",
+      "last_detail": "Exact SHA archived and original branch ref removed; 50-day retention starts now."
     }
   ]
 }
