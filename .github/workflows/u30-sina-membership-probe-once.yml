@@ -28,6 +28,7 @@ jobs:
       - name: Run fixed-scope read-only Sina probe
         env:
           PYTHONUNBUFFERED: "1"
+          PYTHONPATH: "."
         run: |
           python --version
           python -B ci/probe_sina_sector_membership.py --confirm-read-only-sina-probe
