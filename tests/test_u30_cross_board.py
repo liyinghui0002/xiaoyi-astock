@@ -234,7 +234,7 @@ class U30CrossBoardTests(unittest.TestCase):
 
     def test_complete_current_membership_still_remains_non_pit(self):
         facts = [
-            board_fact("industry", "2026-12-29", "2026-12-29T15:00:00+08:00", [
+            board_fact("industry", "2026-12-28", "2026-12-28T15:00:00+08:00", [
                 {"board_code": "new_blhy", "name": "行业甲", "chg_pct": 2.5, "amount": 100, "count": 20},
             ]),
         ]
@@ -251,7 +251,7 @@ class U30CrossBoardTests(unittest.TestCase):
              "source": "sina_sector_board_members",
              "symbols": [{"symbol": "sh600000", "name": "甲"}]},
         ]
-        market = {"data_date": "2026-12-29", "collected_at": "2026-12-29T16:00:00+08:00", "payload": [
+        market = {"data_date": "2026-12-28", "collected_at": "2026-12-29T16:00:00+08:00", "payload": [
             {"symbol": "sh600000", "name": "甲", "price": 10, "change_pct": 3.0, "amount": 1000},
         ]}
         result = analyze_u30_inputs(facts, members, market, None)
@@ -261,6 +261,11 @@ class U30CrossBoardTests(unittest.TestCase):
         self.assertTrue(all(item["entity_type"] == "stock"
                             for item in result["boxes"]["watch"]))
         self.assertFalse(result["coverage"]["point_in_time_membership_verified"])
+        self.assertEqual(result["coverage"]["as_of"], "2026-12-28")
+        self.assertEqual(result["coverage"]["membership_observation_date"], "2026-12-29")
+        cross_item = result["boxes"]["watch"][0]
+        self.assertEqual(cross_item["evidence"]["market_response"]["data_date"], "2026-12-28")
+        self.assertEqual(cross_item["evidence"]["membership_snapshot_date"], "2026-12-29")
 
 
     def test_unit_member_lookup_uses_latest_board_snapshot_not_old_peak(self):
