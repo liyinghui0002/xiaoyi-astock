@@ -321,3 +321,11 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - 输出自己的pending/watch观察箱，供U26沿既有历史输出入口进行案例成熟度评估。
 - 不新增中央门禁、强制依赖或生产调度；不自动否决其他单元，不作造假定性，不自动交易。
 - 详细职责与长期建设路线见 `docs/unit_blueprints/U29-early-risk-watch.md` 和 `docs/blueprint.md` 第24章。
+
+
+## 细化业务蓝图与协作契约
+- `docs/blueprint.md`：系统总体业务蓝图（含公司全景与跨单元生命周期研究）。
+- `docs/unit_blueprints/U10-U11-U12-company-intelligence.md`：公司档案、公告事件、板块产业链和社会叙事。
+- `docs/unit_blueprints/U13-U08-U09-fund-price-chip-research.md`：多周期资金、价格/筹码及持仓/非持仓做T边界。
+- `docs/unit_blueprints/multiunit-company-case-and-lifecycle.md`：同标的独立调查、生命周期、反向漏斗和历史盲测。
+- `docs/unit_blueprints/U26-multi-ai-feedback-learning.md`：多AI独立研究回执、逐单元对照与隐私边界。
