@@ -1,0 +1,86 @@
+name: U30 bounded secondary Sina board probe
+
+on:
+  push:
+    branches:
+      - feat/u30-cross-board-p0-fresh-main-r4-20261229
+    paths:
+      - ".github/workflows/u30-sina-secondary-board-probe-once.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: u30-sina-secondary-board-probe-once
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    if: "${{ github.event.head_commit.message == 'U30: run bounded secondary Sina board probe once' }}"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout exact U30 branch commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - name: Probe one additional small Sina board
+        env:
+          PYTHONUNBUFFERED: "1"
+          PYTHONPATH: "."
+        run: |
+          python - <<'PY'
+          import json
+          from core.sources import boards
+          from core.sector_membership import sina_sector_board_members
+
+          statuses = []
+          candidates = []
+          for kind in ("industry", "concept"):
+              try:
+                  rows = boards(kind)
+                  statuses.append({"kind": kind, "status": "ok", "board_count": len(rows)})
+                  for row in rows:
+                      node = str(row.get("board_code") or "")
+                      count = row.get("count")
+                      name = str(row.get("name") or "")
+                      if node != "new_blhy" and isinstance(count, int) and 5 <= count <= 20:
+                          candidates.append((count, kind, node, name))
+              except Exception as exc:
+                  statuses.append({"kind": kind, "status": "failed", "error_type": type(exc).__name__})
+
+          if not candidates:
+              print(json.dumps({
+                  "status": "no_small_secondary_candidate",
+                  "catalogues": statuses,
+                  "probe_limits": {"catalogue_calls": 2, "max_member_logical_requests": 0,
+                                   "max_transport_attempts": 6, "no_persistence": True}
+              }, ensure_ascii=False, sort_keys=True))
+              raise SystemExit(0)
+
+          candidates.sort(key=lambda item: (item[0], item[1], item[2]))
+          count, kind, node, name = candidates[0]
+          snapshot = sina_sector_board_members(
+              node, board_name=name, kind=kind, page_size=20, max_pages=1
+          )
+          print(json.dumps({
+              "status": "complete" if snapshot.get("coverage_status") == "complete" else "incomplete",
+              "catalogues": statuses,
+              "selected_board": {"kind": kind, "node": node, "reported_catalogue_count": count},
+              "reported_total": snapshot.get("reported_total"),
+              "fetched_count": snapshot.get("fetched_count"),
+              "pages_fetched": snapshot.get("pages_fetched"),
+              "coverage_status": snapshot.get("coverage_status"),
+              "consistency_status": snapshot.get("consistency_status"),
+              "snapshot_atomic": snapshot.get("snapshot_atomic"),
+              "pit_eligible": snapshot.get("pit_eligible"),
+              "data_date": snapshot.get("data_date"),
+              "snapshot_date": snapshot.get("snapshot_date"),
+              "source_time_quality": snapshot.get("source_time_quality"),
+              "probe_limits": {"catalogue_calls": 2, "max_member_logical_requests": 3,
+                               "max_transport_attempts": 15, "page_size": 20,
+                               "max_pages": 1, "no_persistence": True,
+                               "member_details_emitted": False}
+          }, ensure_ascii=False, sort_keys=True))
+          PY
