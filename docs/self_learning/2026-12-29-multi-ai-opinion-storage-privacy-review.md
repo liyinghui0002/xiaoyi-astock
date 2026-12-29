@@ -44,3 +44,10 @@
 - Run `52431188145` / Job `162190807535` 对PR HEAD `b3fea038a08ff6d0f0935847ff1483b9cbb9120c`的PR merge-ref checkout `c85445f9f1086d84dd4e3a9e8243dc7d431e101b`执行成功：preflight pass、829 tests / OK、manifest 29/0/1；Freshness Run `52431188164` / Job `162190807845` SUCCESS，28 ahead / 0 behind。
 - 回读测试文件后发现：新增两个负向测试被放在 `if __name__ == "__main__": unittest.main()` 之后的保护块内，`unittest discover`导入模块时不会定义它们；因此829测试成功不包含这两个新负例。
 - 已将两个测试移动到 `XiaoyiFullModePreflightTests` 类内、main guard之前。修复后应看到测试数增加并通过；在新Run回执前不称负向覆盖已验收。
+
+## 8. 修复后最终回归证据（2026-12-29）
+
+- PR #293 HEAD `6117e82b4ebd836c35e5b3fe9aa43a49265e6c15`；Run `52431417541` / Job `162191595678` SUCCESS。checkout为PR merge-ref `e719219fc3e2b68d106418588ca78fdb497873e9`，expected_pr_head_sha与PR HEAD一致。
+- preflight：`status=pass`、`missing_rule_markers=[]`；完整测试 `Ran 831 tests` / `OK`；治理manifest `units=29 errors=0 warnings=1`。
+- Freshness Run `52431417537` / Job `162191595208` SUCCESS：base_behind_main=0、head_ahead_base=29、head_behind_base=0。
+- 831项计数较此前829项增加2，确认两个新增负向测试已被unittest discovery加载。该回执属于PR merge-context沙箱验证，不是生产或外部AI运行验收。

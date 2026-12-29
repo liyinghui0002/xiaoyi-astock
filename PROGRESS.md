@@ -2492,3 +2492,12 @@
 - PR #293 HEAD `b3fea038a08ff6d0f0935847ff1483b9cbb9120c`：Run `52431188145` / Job `162190807535` SUCCESS，PR merge-ref checkout `c85445f9f1086d84dd4e3a9e8243dc7d431e101b`，preflight pass，829 tests / OK，manifest 29/0/1；Freshness Run `52431188164` / Job `162190807845` SUCCESS，28 ahead / 0 behind。
 - **复核纠偏**：新增两个负向测试虽存在于文件，但被放在 `if __name__ == "__main__"` 保护块之后，unittest discovery不会加载；因此829项通过不包含这两个新测试。已将它们移入测试类、main guard之前。
 - **待验证**：修复后新HEAD应重新执行preflight、全量测试和freshness；需确认测试数上升至831并且新负例实际执行。旧829项回执只作历史证据。
+
+## 2026-12-29｜MAI-ACCOUNT-003/004/005候选设计当前验证回执（10:15 Asia/Shanghai）
+
+- **当前PR #293 HEAD快照**：`6117e82b4ebd836c35e5b3fe9aa43a49265e6c15`；base main `b5fdb2ea8ac4ade9927e63ebdee01286958618fb`；compare 29 ahead / 0 behind；Draft/Open/Unmerged。
+- **验证**：Run `52431417541` / Job `162191595678` SUCCESS；PR merge-context checkout SHA `e719219fc3e2b68d106418588ca78fdb497873e9`，expected PR head匹配；preflight pass、missing_rule_markers=[]、831 tests / OK、manifest 29 units / 0 errors / 1 warning。Run `52431417537` / Job `162191595208` Freshness SUCCESS，base_behind_main=0、head_ahead_base=29、head_behind_base=0。
+- **测试覆盖纠正**：两个多AI隐私边界负向测试已从main guard之后移入测试类；831项计数比前一HEAD的829项增加2，证明测试发现路径已修正。
+- **本轮设计成果**：新席位启动读取范围扩展到蓝图39.9–39.12、共享池契约6–10及隐私审查档案；PR #57只作为选择性复用参考；raw_opinion不得进入公开runtime-data；新增preflight必需文件/marker和负向测试。
+- **状态边界**：PR仍Draft/Open/Unmerged；这是PR merge-context沙箱测试，不是main合并、生产运行或外部AI执行。真实身份认证、私有持久化、物理输入隔离、盲测编排、自动收集和后续表现追踪仍未实现。
+- **保护范围**：未改main、runtime-data、共享池JSONL、PR #57、外部AI账号、生产调度/Secret/通知/交易或U08；未向其他AI派发任务。
