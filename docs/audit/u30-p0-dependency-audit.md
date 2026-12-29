@@ -92,4 +92,11 @@
 - 新增 ci/probe_sina_sector_membership.py：只允许固定Sina node new_blhy（玻璃行业），page_size=20、max_pages=2、最多4次逻辑请求/12次底层传输尝试；必须显式提供 --confirm-read-only-sina-probe 才会调用现有适配器。默认不请求网络；只向stdout输出脱敏JSON摘要，不输出成员代码/名称，不写文件或runtime-data。新增4项mock测试覆盖确认门、固定范围、脱敏错误和请求预算。
 - 当前最新主线分支初次CI（HEAD 46a9c291458ef646e4a108602891a369fba33e0d）：Run 52523838544 / Job 162499750319 SUCCESS，merge-ref ef22db7（候选head 46a9c29 + base 7285f74），日志明确expected_pr_head_sha=46a9；全量1083 tests OK，manifest 29 units / 0 errors / 1 warning。Freshness Run 52523838539 / Job 162499749961 SUCCESS：base_behind_main=0、head_ahead_base=8、head_behind_base=0、reasons=[]。
 - 上述CI回执适用于HEAD 46a9；本审计文件本次追加属于文档同步，随后必须对最终HEAD重新跑精确PR CI。该一次性Sina探针脚本尚未执行，不能把mock测试或目录级19只成员信息表述为真实成员接口已验证。
-- PR #324资金态度板块供应商矩阵保持独立Draft；不合并到U30。U30仍未注册、未调度、未生产运行。
+- PR #324资金态度板块供应商矩阵随后独立合并进main（merge commit 9226eee）；其职责和文件仍与U30分离，没有把供应商矩阵代码并入U30。U30仍未注册、未调度、未生产运行。
+
+
+## 九、PR生命周期回读（2026-12-29）
+
+- PR #324已独立合并到main，当前基线为9226eee；它的资金态度供应商矩阵仍是独立能力，不与U30共享实现。
+- PR #322与PR #325因主线先后推进而关闭为superseded，均未合并；两个原分支保留为审计痕迹，不删除。
+- 当前U30候选只保留PR #326（Draft/Open/Unmerged），基于合并#324后的main；其最终精确HEAD与CI证据以PR #326 Validation节为准。
