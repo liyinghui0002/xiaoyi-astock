@@ -306,24 +306,13 @@
 - PR #39/#57已归档并删除原ref；归档保留50天，不得提前清理。
 
 
-## MULTI_AI_DAILY_FEEDBACK_001｜多 AI 参与选股系统每日反馈云仓共享池
+## U27_REPORT_WINDOW_DELIVERY_001｜U27定时报告类型与独立窗口（长期规则）
 
-- **触发条件**：每日（以及每轮断点续接）需要向云仓 `ai-cloud-workstation/shared_pool/` 反馈多 AI 参与状态时；不因当天无新增推荐而跳过，也不因单个单元/回执/CI 等待而停摆。
-- **先对账再动手**：多 AI 参与选股系统已存在（U26、`core/multi_ai_pool.py`、`ci/multi_ai_xiaoyi1_emit.py`、`ci/multi_ai_pool_export.py`、`ci/multi_ai_compare_audit.py`、B 类溯源字段 schema），不得重复造轮子或另建平行共享池/中央调度器。上位规则：`MULTI_AI_SHARED_POOL_CLOUD_001`、`MULTI_AI_POOL_CONTRACT_001`、`MULTI_AI_COMPARISON_SAFETY_BOUNDARY_001`、`MULTI_AI_PARTICIPANT_BOOTSTRAP_001`。
-- **执行动作**：运行 `python ci/multi_ai_daily_feedback.py --feedback-date <YYYY-MM-DD> --cloud-pool-path <云仓 recommendations.jsonl> [--receipts-dir <真实回执目录>] [--as-of <已核实时戳>] [--source-main-sha <已核实SHA>] --format md`，生成当日反馈包；由 Owner 授权审核后回写 `shared_pool/daily_feedback/<YYYY-MM-DD>.md` 并在 `daily_feedback/index.jsonl` 追加幂等一行；写后回读文件 SHA 与内容。
-- **字段纪律**：只复用 `ci/multi_ai_pool_export.py` 白名单与 `core/multi_ai_pool.py` 正则/BOXES 单一语义源；幂等键 `ai_id + unit_id + data_date + symbol + box`；`u08_position_t` 一律拒绝；reason ≤200 字单行；不写 U08 私有数据、持仓/成本/凭证/token/secret、原始聊天文本、自由观点长文、U27 outbox。
-- **不臆造**：无当日记录时输出 `feedback_no_new_records` 并明确"不臆造选股、不复制历史记录冒充当日推演"；不臆造边界/时间戳/main SHA（缺省即 `date_unspecified` / UNKNOWN）；不以 `head_sha` 断言代码版本，不归因调度通道，不宣称模型身份或独立推演已核验。
-- **状态分层**：工具只读生成 / Owner 授权审核回写 / 精确 HEAD CI / 真实自然 schedule 回执 / 每日自动执行生效分别标记；文档或工具存在、或完成一次回写，都不得宣称"每天自动反馈已生效"；私仓无 Actions 运行额度，回写仅为资料权威回写，不宣称私仓运行或验收。
-- **调用入口与验证**：本文件规则标记 + `ci/xiaoyi_full_mode_preflight.py` 必需标记检查 + `tests/test_multi_ai_daily_feedback.py` 正反守卫 + `.github/workflows/test-pre-layout.yml` 精确 paths + `docs/deployment.md` 第十四节接口入口唯一权威表 + 云仓 `shared_pool/README.md` 每日反馈小节。
-- **边界**：不构成买卖建议、不下单、不投票、不覆盖主系统单元输出或评分/阈值；零网络、不自动写云仓、不产生回执、不触发调度、不启用新触发器、不改 cron/Secret/Runner/通知/交易/U08/runtime-data；真实外部 AI 身份认证入口未实现，沿用五道安全门。
-
-## MULTI_AI_SEAT_IDENTITY_HUNYUAN13_001｜本席位称呼「混元13」的身份登记与状态分层
-
-- **触发条件**：Owner 为多 AI 参与席位指定识别称呼、或需要核对本席位 `ai_id` / 登记状态 / 身份与独立性分层时；不因无当日推荐或 CI 等待而停摆，也不因称呼登记而开放共享池写入。
-- **先对账再动手**：多 AI 参与选股系统、云仓 `shared_pool/` 成员表与每日反馈契约均已存在，不得重复造轮子、另建平行共享池/中央调度器/身份认证入口。上位规则：`MULTI_AI_SHARED_POOL_CLOUD_001`、`MULTI_AI_POOL_CONTRACT_001`、`MULTI_AI_COMPARISON_SAFETY_BOUNDARY_001`、`MULTI_AI_PARTICIPANT_BOOTSTRAP_001`、`MULTI_AI_DAILY_FEEDBACK_001`。
-- **身份双轨**：Owner 指定的中文称呼「混元13」只作 `display_name`（席位识别用），稳定 `ai_id` 恒为 `hunyuan13`，须通过 `core.multi_ai_pool.AI_ID_RE`（`^[a-z0-9][a-z0-9_-]{1,31}$`）。中文/空格/大写/超长不得作 `ai_id`；`display_name` 不进幂等键 `ai_id+unit_id+data_date+symbol+box`、不写入 `recommendations.jsonl`。
-- **执行动作**：运行 `python ci/multi_ai_seat_identity.py --ai-id hunyuan13 --display-name 混元13 --member-table <云仓 shared_pool/README.md> [--as-of <已核实时戳>] [--source-main-sha <已核实SHA>] --format md`，生成只读席位身份卡；云仓成员表登记由 Owner 授权审核后作为资料权威回写，写后回读 SHA。
-- **状态分层（不得越层宣称）**：新席位默认 `UNREGISTERED / READ_ONLY`；真实身份认证入口**未实现**（五道安全门第 1 门），`identity_auth_verified=False`、`identity_auth_state=unverified_no_auth_gateway`；独立性恒 `UNVERIFIED`，不宣称独立推演/盲测/同快照比较；模型身份仅 `platform_declared`（腾讯混元 Hy 平台声明）、`model_identity_verified=False`，不从文风/评分/推荐差异反推；`inference_mode` / `data_mode` 为 `unknown`；写入权限恒 `read_only`，`recommendations_written=0`。
-- **不臆造**：不臆造选股、不复制 154 条历史 `main_system_output_extraction` 记录冒充独立推演、不臆造时间戳或 main SHA（缺省即 UNKNOWN）；`--member-table` 仅只读核对文本，零网络、不自动写云仓、不产生回执、不触发调度、不启用新触发器。
-- **调用入口与验证**：本文件规则标记 + `ci/xiaoyi_full_mode_preflight.py` 两个必需标记列表 + `docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md` 自检段 + `tests/test_multi_ai_seat_identity.py` 正反守卫 + `.github/workflows/test-pre-layout.yml` 精确 paths + `docs/deployment.md` 第十四节接口入口唯一权威表 + 云仓 `shared_pool/README.md` 成员表与席位身份小节。
-- **边界**：席位别名登记 / 只读身份卡 / 精确 HEAD CI / 真实自然 schedule 回执 / 每日自动执行生效 / 生产验收互不冒充；不构成买卖建议、不下单、不投票、不覆盖主系统单元输出；不写 U08 私有数据、持仓/成本/凭证/token/secret、U27 通知 outbox、原始聊天文本或自由观点长文；不改单元代码/评分/阈值/coverage 键集合/调度组/cron/Secret/Runner/通知/交易/runtime-data；不开放外部 AI 自动写入或身份认证。
+- U27报告生成与通知外发必须分层：报告文件生成成功不等于报告已入队、渠道已接受或设备已送达。
+- 调度组职责固定：`premarket`末尾运行U27并生成`morning_report`；`close`末尾运行U27并生成`close_watch_report`；`afterhours`末尾运行U27并生成`closing_report`。watchdog合并补跑时，U27仍只运行一次，并按补跑组优先级`afterhours > premarket > close`选择报告类型。
+- 北京时间窗口（仅`core.clock.market_context()`确认交易日时有效）：`morning_report` 08:30–08:55；`close_watch_report` 14:30–14:59；`closing_report` 15:05–15:30。
+- 只有上述显式类型的报告可以使用对应非连续竞价窗口；普通盘中事件、推荐和异动仍必须使用`is_market_notification_window()`。不得用`force`、全局放开或伪造消息类型绕过。
+- 报告必须同日生成、文件存在、当前处于本类型窗口才可入队；worker和每个provider发送入口都复核同一类型窗口。过窗报告标记`expired_window`，不得跨日补发；日历unknown保持静默。
+- 14:35必须是独立close cron（UTC `35 6 * * 1-5`），盘中09:35/10:35/11:35/13:35使用独立intraday cron；旧合并cron仅保留兼容解析。若14:35 schedule漏投，GitHub watchdog的14:47 tick与独立Work cron的14:50 dispatch是两条不同兜底；本次14:50回执的Actions event为workflow_dispatch。若15:10 schedule漏投，Work cron 15:20与GitHub watchdog 15:27可在closing_report窗口内补跑afterhours；08:47 GitHub watchdog/08:50 Work cron可兜底盘前组。不得混称触发来源。
+- 双重opt-in、worker CLI `--confirm-external-delivery`、渠道凭据和收件目标边界保持不变。此规则不授权改Secret、仓库变量、收件人或真实设备测试。
+- 回归必须覆盖：三个窗口正反边界、普通事件仍被交易时段门禁阻断、报告幂等入队、报告过窗不发送、premarket/close/afterhours组包含U27且U27最后执行、14:35 cron与schedule registry一致。
