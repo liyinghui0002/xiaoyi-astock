@@ -1,8 +1,7 @@
-"""Append-only research outputs from external AIs running Xiaoyi unit logic.
+"""Strict structured U26 research receipts and per-unit comparison helpers.
 
-The U26 ledger is a comparison pool partitioned by unit_id, not a recommendation
-pool and never shared_pool. Each AI reads shared_pool facts read-only and submits
-its own per-unit selection output without voting, merging, or overriding units.
+This module is not a remote authentication service or external write endpoint.
+The U26 ledger is neither shared_pool nor a user recommendation pool.
 """
 from __future__ import annotations
 
@@ -140,7 +139,7 @@ def _validate(record: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("fact_ids must be a list of at most 500 identifiers")
     clean["fact_ids"] = sorted({_safe_id(x, field="fact_id") for x in fact_ids})
     reason_codes = clean.get("reason_codes", [])
-    if not isinstance(reason_codes, list) or any(x not in ALLOWED_REASON_CODES for x in reason_codes):
+    if not isinstance(reason_codes, list) or any(not isinstance(x, str) or x not in ALLOWED_REASON_CODES for x in reason_codes):
         raise ValueError("reason_codes contains an unsupported code")
     clean["reason_codes"] = sorted(set(reason_codes))
     confidence = clean.get("confidence_band")
@@ -167,7 +166,7 @@ def _validate(record: dict[str, Any]) -> dict[str, Any]:
         if stance not in ("candidate", "watch", "recommend", "track"):
             raise ValueError("invalid internal research stance")
         codes = item.get("reason_codes", [])
-        if not isinstance(codes, list) or any(code not in ALLOWED_REASON_CODES for code in codes):
+        if not isinstance(codes, list) or any(not isinstance(code, str) or code not in ALLOWED_REASON_CODES for code in codes):
             raise ValueError("candidate reason_codes contains an unsupported code")
         row = {"symbol": symbol, "stance": stance, "reason_codes": sorted(set(codes))}
         if rank is not None:
@@ -176,7 +175,7 @@ def _validate(record: dict[str, Any]) -> dict[str, Any]:
     clean["selection_output"] = {"candidates": normalized}
     return clean
 
-def _load_verified(line: str, line_no: int) -> dict[str, Any]:
+def _load_verified(line: str, line_no: int, *, feedback: bool = False) -> dict[str, Any]:
     try:
         row = json.loads(line)
     except json.JSONDecodeError as exc:
@@ -185,6 +184,12 @@ def _load_verified(line: str, line_no: int) -> dict[str, Any]:
         raise ValueError(f"missing content hash at line {line_no}")
     if _content_digest(row) != row["content_sha256"]:
         raise ValueError(f"content hash mismatch at line {line_no}")
+    if feedback:
+        validated = _validate(row)
+        original = dict(row)
+        original.pop("content_sha256", None)
+        if validated != original:
+            raise ValueError(f"feedback schema mismatch at line {line_no}")
     return row
 
 
@@ -203,7 +208,7 @@ def append_feedback(path: str | Path, record: dict[str, Any]) -> dict[str, Any]:
             for line_no, existing_line in enumerate(stream, 1):
                 if not existing_line.strip():
                     continue
-                existing = _load_verified(existing_line, line_no)
+                existing = _load_verified(existing_line, line_no, feedback=True)
                 if existing.get("feedback_id") != clean["feedback_id"]:
                     continue
                 if existing.get("content_sha256") == digest:
@@ -233,7 +238,7 @@ def read_feedback(path: str | Path, *, unit_id: str | None = None,
         for line_no, line in enumerate(stream, 1):
             if not line.strip():
                 continue
-            row = _load_verified(line, line_no)
+            row = _load_verified(line, line_no, feedback=True)
             if ((unit_id is None or row.get("unit_id") == unit_id)
                     and (ai_id is None or row.get("ai_id") == ai_id)):
                 rows.append(row)
