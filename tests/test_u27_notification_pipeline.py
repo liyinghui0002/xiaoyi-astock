@@ -10,10 +10,10 @@ from unittest.mock import patch
 
 from ci.schedule_registry import GROUPS
 from ci.run_group import _notification_report_type_for_groups, watchdog_unit_order
-from core.clock import report_notification_window_state
+
 from core.notifications import (
     CHANNELS, build_fresh_events, _worker_lock,
-    enqueue_fresh_events as _enqueue_fresh_events,\n    enqueue_report_event as _enqueue_report_event,
+    enqueue_fresh_events as _enqueue_fresh_events,\n    enqueue_report_event as _enqueue_report_event,\n    report_notification_window_state,
     process_outbox as _process_outbox,
     send_pushplus as _send_pushplus,
     send_qq_email as _send_qq_email,
@@ -492,7 +492,7 @@ with _worker_lock(Path(sys.argv[1])) as acquired:
 
     def test_report_windows_are_type_specific_and_trade_day_bound(self):
         sh = ZoneInfo("Asia/Shanghai")
-        with patch("core.clock.market_context", return_value={"trade_day_status": True}):
+        with patch("core.notifications.market_context", side_effect=lambda now=None: {"trade_day_status": True, "now": now.isoformat()}):
             self.assertEqual(report_notification_window_state(
                 "morning_report", datetime(2026, 12, 29, 8, 40, tzinfo=sh)), "open")
             self.assertEqual(report_notification_window_state(
@@ -505,7 +505,7 @@ with _worker_lock(Path(sys.argv[1])) as acquired:
                 "closing_report", datetime(2026, 12, 29, 15, 10, tzinfo=sh)), "open")
             self.assertEqual(report_notification_window_state(
                 "closing_report", datetime(2026, 12, 29, 15, 31, tzinfo=sh)), "expired")
-        with patch("core.clock.market_context", return_value={"trade_day_status": None}):
+        with patch("core.notifications.market_context", return_value={"trade_day_status": None}):
             self.assertEqual(report_notification_window_state(
                 "closing_report", datetime(2026, 12, 29, 15, 10, tzinfo=sh)), "unknown")
 
