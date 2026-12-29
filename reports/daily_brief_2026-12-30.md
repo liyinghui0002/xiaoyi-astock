@@ -43,7 +43,7 @@
 - 摘要字段：market_stage、emotion_phase、breadth
 
 ## 资金动向
-- 来源单元：u13_fund_flow｜published_at=2026-12-30 00:42:51｜data_date=2026-12-30｜fact_date=UNKNOWN｜run_id=u13_fund_flow-20261230004250-46f60c｜stale_input=unknown
+- 来源单元：u13_fund_flow｜published_at=2026-12-30 06:27:53｜data_date=2026-12-30｜fact_date=UNKNOWN｜run_id=u13_fund_flow-20261230062752-47b48d｜stale_input=unknown
 - 规则版本：v2.2.0
 - 摘要字段：target_date、run_mode、active
 
@@ -113,6 +113,6 @@
 - 摘要字段：symbols
 
 ## 每日复盘
-- 来源单元：u23_daily_review｜published_at=2026-12-30 00:42:51｜data_date=2026-12-30｜fact_date=UNKNOWN｜run_id=u23_daily_review-20261230004251-2335b9｜stale_input=unknown
+- 来源单元：u23_daily_review｜published_at=2026-12-30 06:27:55｜data_date=2026-12-30｜fact_date=UNKNOWN｜run_id=u23_daily_review-20261230062754-96296a｜stale_input=unknown
 - 规则版本：v2.1.0
 - 当日推荐合计 0；U19 确认 0
