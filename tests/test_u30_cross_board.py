@@ -8,6 +8,7 @@ from units.u30_cross_board import (
     build_board_event_timeline,
     build_cross_board_membership,
     build_cross_board_responses,
+    build_current_member_kline_response_matrix,
     flatten_board_facts,
     U30CrossBoard,
 )
@@ -518,6 +519,103 @@ class U30CrossBoardTests(unittest.TestCase):
         result = analyze_u30_inputs([], [], None, None)
         self.assertEqual(result["status"], "insufficient_data")
         self.assertEqual(result["coverage"]["board_snapshots"], 0)
+
+
+    @staticmethod
+    def _reconstructed_kline_fact(closes, start_day="2026-12-01"):
+        from datetime import date, timedelta
+        start = date.fromisoformat(start_day)
+        bars = []
+        for index, close in enumerate(closes):
+            day = (start + timedelta(days=index)).isoformat()
+            bars.append({
+                "day": day, "close": close,
+                "source_available_at": f"{day}T15:00:00+08:00",
+                "availability_precision": "trade_date_only_conservative_eod",
+                "knowledge_mode": "public_history_reconstruction",
+            })
+        return {
+            "quality": {"knowledge_mode": "public_history_reconstruction"},
+            "payload": bars,
+        }
+
+    def test_current_member_kline_matrix_calculates_observed_session_excess(self):
+        dates = ["2026-12-01", "2026-12-02", "2026-12-03",
+                 "2026-12-04", "2026-12-05", "2026-12-06"]
+        def fact(closes):
+            return {
+                "quality": {"knowledge_mode": "public_history_reconstruction"},
+                "payload": [{
+                    "day": day, "close": close,
+                    "source_available_at": f"{day}T15:00:00+08:00",
+                    "availability_precision": "trade_date_only_conservative_eod",
+                    "knowledge_mode": "public_history_reconstruction",
+                } for day, close in zip(dates, closes)],
+            }
+        overlaps = [{
+            "symbol": "sh600000", "name": "甲",
+            "membership_snapshot_date": "2026-12-06",
+            "membership_pit_eligible": True,
+            "boards": [{"kind": "industry", "board_code": "new_blhy"},
+                       {"kind": "concept", "board_code": "gn_demo"}],
+        }]
+        result = build_current_member_kline_response_matrix(
+            overlaps, {"sh600000": fact([100, 101, 102, 103, 104, 106])},
+            fact([100, 100.5, 101, 101, 102, 103]),
+            as_of="2026-12-06", windows=(3, 5, 10, 20),
+        )[0]
+        self.assertEqual(result["windows"]["3"]["status"], "complete_observed_window")
+        self.assertAlmostEqual(result["windows"]["3"]["stock_return_pct"], 3.9216, places=4)
+        self.assertAlmostEqual(result["windows"]["3"]["benchmark_return_pct"], 1.9802, places=4)
+        self.assertAlmostEqual(result["windows"]["3"]["excess_return_pp"], 1.9414, places=4)
+        self.assertEqual(result["windows"]["5"]["status"], "complete_observed_window")
+        self.assertEqual(result["windows"]["10"]["status"], "insufficient_observed_sessions")
+        self.assertFalse(result["historical_membership_verified"])
+        self.assertFalse(result["pit_eligible"])
+        self.assertEqual(result["membership_basis"], "current_snapshot_only")
+        self.assertEqual(result["windows"]["3"]["session_basis"], "benchmark_observed_dates_only")
+
+    def test_current_member_kline_matrix_keeps_missing_stock_session_unknown(self):
+        benchmark = self._reconstructed_kline_fact([100, 101, 102, 103])
+        stock = self._reconstructed_kline_fact([100, 101, 103])
+        result = build_current_member_kline_response_matrix(
+            [{"symbol": "sh600000", "boards": []}],
+            {"sh600000": stock}, benchmark, as_of="2026-12-04", windows=(3,),
+        )[0]
+        self.assertEqual(result["windows"]["3"]["status"], "unknown")
+        self.assertEqual(result["windows"]["3"]["reason"], "stock_missing_benchmark_observed_date")
+        self.assertIsNone(result["windows"]["3"]["excess_return_pp"])
+
+    def test_current_member_kline_matrix_rejects_duplicate_dates(self):
+        fact = self._reconstructed_kline_fact([100, 101, 102, 103])
+        fact["payload"].append(dict(fact["payload"][-1]))
+        result = build_current_member_kline_response_matrix(
+            [{"symbol": "sh600000", "boards": []}],
+            {"sh600000": fact}, self._reconstructed_kline_fact([100, 101, 102, 103]),
+            as_of="2026-12-04", windows=(3,),
+        )[0]
+        self.assertEqual(result["windows"]["3"]["reason"], "duplicate_bar_date")
+
+    def test_current_member_kline_matrix_rejects_unverified_source_time(self):
+        fact = self._reconstructed_kline_fact([100, 101, 102, 103])
+        fact["payload"][0]["source_available_at"] = None
+        result = build_current_member_kline_response_matrix(
+            [{"symbol": "sh600000", "boards": []}],
+            {"sh600000": fact}, self._reconstructed_kline_fact([100, 101, 102, 103]),
+            as_of="2026-12-04", windows=(3,),
+        )[0]
+        self.assertEqual(result["windows"]["3"]["reason"], "source_available_at_missing_or_invalid")
+
+    def test_current_member_kline_matrix_does_not_use_future_bars(self):
+        fact = self._reconstructed_kline_fact([100, 101, 102, 103, 999])
+        benchmark = self._reconstructed_kline_fact([100, 101, 102, 103, 999])
+        result = build_current_member_kline_response_matrix(
+            [{"symbol": "sh600000", "boards": []}],
+            {"sh600000": fact}, benchmark, as_of="2026-12-04", windows=(3,),
+        )[0]
+        self.assertEqual(result["windows"]["3"]["status"], "complete_observed_window")
+        self.assertEqual(result["windows"]["3"]["last_date"], "2026-12-04")
+        self.assertEqual(result["windows"]["3"]["stock_return_pct"], 3.0)
 
 
 if __name__ == "__main__":
