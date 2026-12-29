@@ -48,6 +48,20 @@ class GovernanceManifestTests(unittest.TestCase):
         u21 = next(unit for unit in manifest["units"] if unit["unit_id"] == "u21_tail_watch")
         self.assertIn("35 1,2,3,5,6 * * 1-5", u21["scheduled_crons"])
 
+    def test_legacy_combined_close_cron_is_warning_not_error(self):
+        args = self.valid_inputs()
+        legacy = "35 1,2,3,5,6 * * 1-5"
+        args["schedule_map"][legacy] = "intraday"
+        issues = audit_consistency(**args)
+        legacy_issue = next(
+            item for item in issues
+            if item["code"] == "SCHEDULE_MAP_CRON_NOT_IN_WORKFLOW" and legacy in item["detail"]
+        )
+        self.assertEqual(legacy_issue["severity"], "warning")
+        self.assertFalse(any(
+            item["severity"] == "error" and legacy in item["detail"] for item in issues
+        ))
+
     def test_valid_registration_and_schedule_has_no_errors(self):
         issues = audit_consistency(**self.valid_inputs())
         self.assertFalse([item for item in issues if item["severity"] == "error"])
