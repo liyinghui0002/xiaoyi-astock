@@ -33,9 +33,9 @@ class ParseDispatchLogTests(unittest.TestCase):
 
 
 class ExpectedSlotsTests(unittest.TestCase):
-    def test_working_day_has_16_slots(self):
+    def test_working_day_has_18_slots(self):
         # 2026-12-29 is a Tuesday.
-        self.assertEqual(expected_slots("2026-12-29"), 16)
+        self.assertEqual(expected_slots("2026-12-29"), 18)
 
     def test_weekend_has_no_slots(self):
         # 2026-12-26 is a Saturday.
@@ -50,12 +50,12 @@ class GroupingTests(unittest.TestCase):
         self.assertEqual(day["log_lines"], 3)
         self.assertEqual(day["log_ok"], 2)
         self.assertEqual(day["log_fail"], 1)
-        # 08:20/08:50/09:20 Beijing all inside slot hours 08..15.
+        # 08:20/08:50/09:20 Beijing all inside slot hours 08..16.
         self.assertEqual(day["in_window_hours"], 3)
 
     def test_outside_window_hours_are_flagged(self):
-        # 16:20 Beijing (08:20 UTC) is outside slot hours 08..15.
-        receipts = parse_dispatch_log("[2026-12-29T08:20:00Z] dispatch_http=204")
+        # 17:20 Beijing (09:20 UTC) is outside slot hours 08..16.
+        receipts = parse_dispatch_log("[2026-12-29T09:20:00Z] dispatch_http=204")
         days = group_log_by_day(receipts)
         self.assertEqual(days["2026-12-29"]["outside_window_hours"], 1)
 
@@ -74,8 +74,8 @@ class GroupingTests(unittest.TestCase):
 
 class AssessHealthTests(unittest.TestCase):
     def test_full_day_with_matching_runs_is_healthy(self):
-        full_log = {k: 16 for k in ("log_lines", "log_ok")}
-        full_runs = {"gh_dispatch_runs": 16, "gh_success": 16}
+        full_log = {k: 18 for k in ("log_lines", "log_ok")}
+        full_runs = {"gh_dispatch_runs": 18, "gh_success": 18}
         self.assertEqual(assess_health("2026-12-29", full_log, full_runs), "healthy")
 
     def test_missing_local_receipts_with_failures_is_degraded(self):
@@ -118,7 +118,7 @@ class BuildReportTests(unittest.TestCase):
         report = build_report(2, LOG_TEXT, runs)
         self.assertEqual(report["malformed_log_lines"], 1)
         day = report["per_day"]["2026-12-29"]
-        self.assertEqual(day["expected_slots"], 16)
+        self.assertEqual(day["expected_slots"], 18)
         self.assertEqual(day["log_ok"], 2)
         self.assertEqual(day["gh_success"], 1)
         # log_fail=1 (09:20 slot got HTTP 500): with any failed dispatch the day

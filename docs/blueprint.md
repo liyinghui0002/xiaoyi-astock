@@ -1858,6 +1858,10 @@ U27 通知已开启（`docs/deployment.md` 第十三节），但缺一个"回执
 
 ### 38.3 runtime-data 快照机制说明（修正）
 
+### 38.4 P0 调度归属落地（Owner 2026-12-29 授权，C' 方案）
+
+- `ci/run_group.py` 增 `target_day` 归属（CST 08:30 分界；08:30 前归上一交易日；回执新增 target_day；跨日补跑仅 afterhours）；workflow 加 `target_day` input + 15:45 watchdog cron；外部兜底窗口延至 16:20（`20,50 8-16`）；slot 期望 16→18。全量 841 tests OK。详见 `docs/audit/2026-12-29-p0-schedule-delay-and-day-attribution-plan.md` 第 7 节。
+
 - `ci/snapshot.py` 设计为"单根提交 force 更新"（非事故）；快照内 data/logs 仅剩 5 份回执（12-28 17:40Z 起），12-28 上午 premarket 回执不可回溯；restore 冷启动原因待查。
 
 - 小艺1 用修复后的 `multi_ai_xiaoyi1_emit.py --source outputs` 生成 77 条（51 只标的，13 单元 recommend/candidate），共享池新增 66 条（同键去重 11），云仓共 77 条。
