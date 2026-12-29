@@ -189,6 +189,7 @@ on:
       - "tests/test_sector_flow_paired_fallback.py"
       - "tests/test_fund_attitude_marker_coverage_attribution.py"
       - "tests/test_fund_attitude_schedule_window_attribution.py"
+      - "tests/test_fund_attitude_receipt_delta.py"
 
 permissions:
   contents: read

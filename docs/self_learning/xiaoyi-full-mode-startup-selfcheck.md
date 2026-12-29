@@ -281,3 +281,10 @@
 - 每日续接按需运行 `python ci/multi_ai_seat_identity.py --ai-id hunyuan13 --display-name 混元13 --member-table <云仓 README> --format md` 生成只读席位身份卡；核对 `SEAT_STATUSES` / `IDENTITY_AUTH_STATES` / `INDEPENDENCE_STATES` / `WRITE_ACCESS_STATES` bounded 常量。
 - 真实身份认证入口未实现（五道安全门第 1 门），`identity_auth_verified=False`、独立性 `UNVERIFIED`、`write_access=read_only`、`recommendations_written=0`；不宣称独立推演/盲测/模型身份已核验。
 - 状态分层：席位别名登记 / 只读身份卡 / 精确 HEAD CI / 真实自然 schedule 回执 / 每日自动执行生效 / 生产验收互不冒充；零网络、不自动写云仓、不产生回执、不触发调度、不启用新触发器。
+
+## FUND_ATTITUDE_RECEIPT_DELTA_ATTRIBUTION_001｜自然回执增量接手检查（2026-12-30）
+
+- 接手时先回读 runtime-data 与开放 PR；用已核实基线 run_id 集合运行 `ci/fund_attitude_promotion_evidence.py --baseline-runs`，不臆造基线、不访问 GitHub。
+- 核对 `DELTA_VERDICTS` bounded 常量、`target_units` 是否从 59-J `next_expected_groups` 派生、`new_runs` 是否仅文件级事实透传。
+- 新增自然回执须如实登记为窗口推进，但非目标组回执不得说成三标记齐备；`decision_ready` 与 59-B 证据前提不受本层影响。
+- 状态分层：只读增量归因 / 精确 HEAD CI / 真实自然 schedule 回执 / 生产验收互不冒充；不 dispatch、不 rerun、不 cancel。
