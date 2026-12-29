@@ -260,3 +260,129 @@ def project_mapped_net_map(normalized_ths_rows: Any,
         "backup_provider_enabled": False,
         "non_gate": True,
     }
+
+
+# ---- 段 59-H：有序成对降级链（FUND_ATTITUDE_SECTOR_PAIRED_FALLBACK_001） ----
+# Owner 批准"启用 THS 快照并接入同 taxonomy 个股行业归属适配器"。落地为
+# FALLBACK_ORDERED：东财仍优先，仅在其快照不可用时启用 THS 备用快照；
+# 两处依赖必须在同一 taxonomy 相遇（显式映射或精确同名交集），否则局部降级，
+# 绝不静默全 miss、绝不把空数据解释为 0 资金。NO_GLOBAL_BLOCK：单源失败只
+# 影响板块呼应标注，不阻断 U19 复核主流程。
+FALLBACK_STATUSES = frozenset({
+    "fallback_applied",                    # paired THS snapshot projected and used
+    "fallback_blocked_unverified_mapping", # no auditable taxonomy evidence -> degrade
+    "fallback_empty_snapshot",             # THS snapshot unusable
+    "fallback_disabled",                   # caller did not enable the fallback chain
+    "unknown",
+})
+
+
+def exact_name_overlap(ths_boards: Any, lookup_boards: Any) -> dict[str, Any]:
+    """Auditable, literal evidence: board names equal after text normalization.
+
+    This is NOT a semantic equivalence claim and NOT a fabricated dictionary.
+    Two vendor taxonomies may share a label yet still differ in methodology;
+    callers must keep vendor / flow_definition annotations.
+    """
+    a = sorted({normalize_sector_label(x) for x in
+                (ths_boards if isinstance(ths_boards, (list, tuple, set, frozenset)) else [])}
+               - {""})
+    b = set(normalize_sector_label(x) for x in
+            (lookup_boards if isinstance(lookup_boards, (list, tuple, set, frozenset)) else []))
+    b.discard("")
+    matched = sorted(set(a) & b)
+    return {
+        "matched": matched,
+        "ths_boards": a,
+        "lookup_boards": sorted(b),
+        "coverage": round(len(matched) / len(a), 6) if a else 0.0,
+        "evidence_kind": "normalized_label_equality_only",
+        "semantic_equivalence_claimed": False,
+    }
+
+
+def build_paired_net_map(ths_rows: Any, *, mapping: Any = None,
+                         lookup_industry_names: Any = None,
+                         fallback_enabled: bool = True) -> dict[str, Any]:
+    """Build a U19-lookup-taxonomy net map from a THS fallback snapshot.
+
+    Pure and side-effect free. Uses ``providers.normalize_ths_snapshot_rows``
+    and ``fund_attitude.build_sector_net_map`` as the single semantic sources.
+    A THS board enters the map ONLY through (a) an explicit mapping entry or
+    (b) an auditable exact-name overlap with the U19 lookup taxonomy. Anything
+    else is reported as ``unmapped_boards`` and never guessed. The paired
+    dependency gate (``resolve_paired_sector_context``) must pass before any
+    map is returned, so mismatched taxonomies degrade locally instead of
+    silently turning every alignment into ``sector_flow_unknown``.
+    """
+    base: dict[str, Any] = {
+        "rule": "FUND_ATTITUDE_SECTOR_PAIRED_FALLBACK_001",
+        "layer": "paired_fallback_projection",
+        "paired_fallback_enabled": bool(fallback_enabled),
+        "owner_decision_required": True,
+        "promotion_approved": False,
+        "equivalence_to_eastmoney": False,
+        "flow_definition_layer_unchanged": True,
+        "score_formula_unchanged": True,
+        "non_gate": True,
+        "single_semantic_source": "core.fund_attitude.build_sector_net_map",
+    }
+    if not fallback_enabled:
+        return {**base, "status": "fallback_disabled", "net_map": {},
+                "annotations": [], "unmapped_boards": [], "coverage": 0.0,
+                "mapping_verified": False, "pairing": None}
+    normalized = providers.normalize_ths_snapshot_rows(ths_rows)
+    native = fund_attitude.build_sector_net_map(normalized)
+    checked = validate_mapping(mapping)
+    by_ths = {e["ths_board"]: e["eastmoney_board"] for e in checked["entries"]}
+    overlap = exact_name_overlap(list(native), lookup_industry_names)
+    explicit_targets = set(by_ths.values())
+    overlap_names = set(overlap["matched"])
+    verified = bool(checked["valid"] or (overlap["matched"] and overlap["coverage"] == 1.0))
+    pairing = resolve_paired_sector_context(
+        snapshot_provider="ths", mapping_verified=verified)
+    if pairing["blocked"]:
+        return {**base, "status": "fallback_blocked_unverified_mapping",
+                "net_map": {}, "annotations": [],
+                "unmapped_boards": sorted(native), "coverage": 0.0,
+                "mapping_verified": False, "pairing": pairing,
+                "exact_name_overlap": overlap, "mapping": checked,
+                "normalized_rows": len(normalized)}
+    if not native:
+        return {**base, "status": "fallback_empty_snapshot", "net_map": {},
+                "annotations": [], "unmapped_boards": [], "coverage": 0.0,
+                "mapping_verified": verified, "pairing": pairing,
+                "exact_name_overlap": overlap, "mapping": checked,
+                "normalized_rows": 0}
+    net_map: dict[str, float] = {}
+    annotations: list[dict[str, Any]] = []
+    unmapped: list[str] = []
+    for board, net in sorted(native.items()):
+        key = normalize_sector_label(board)
+        target = by_ths.get(key)
+        evidence = "explicit_mapping"
+        if target is None and key in overlap_names:
+            target = key
+            evidence = "exact_name_overlap"
+        if target is None or target in net_map:
+            unmapped.append(board)
+            continue
+        net_map[target] = net
+        annotations.append({
+            "lookup_board": target, "ths_board": board,
+            "taxonomy_evidence": evidence,
+            "vendor": "ths", "provider_taxonomy": "ths",
+            "flow_definition": "ths_sector_fund_flow_net_estimate",
+            "pit_eligible": False, "quality": "partial",
+            "source_timestamp": "missing",
+            "equivalence_to_eastmoney": False,
+        })
+    return {**base, "status": "fallback_applied" if net_map else "unknown",
+            "net_map": net_map, "annotations": annotations,
+            "unmapped_boards": sorted(unmapped),
+            "coverage": round(len(net_map) / len(native), 6),
+            "mapping_verified": verified, "pairing": pairing,
+            "exact_name_overlap": overlap, "mapping": checked,
+            "normalized_rows": len(normalized),
+            "explicit_target_count": len(explicit_targets),
+            "exact_name_target_count": len(overlap_names)}

@@ -125,6 +125,68 @@ def contract_demo(*, assume_mapping: bool = False,
     }
 
 
+def fallback_demo() -> dict[str, Any]:
+    """SIMULATION_ONLY: exercise the wired ordered paired-fallback chain.
+
+    Segment 59-H enabled the THS fallback in U19 (Eastmoney first, THS only
+    when the Eastmoney snapshot is unavailable). This demo calls the real
+    ``build_paired_net_map`` and ``classify_sector_flow_alignment`` on synthetic
+    rows/names to show the three bounded outcomes: blocked without auditable
+    taxonomy evidence, applied through an explicit mapping, and applied through
+    an exact-name overlap. No network, no writes, no approval.
+    """
+    names = list(_SCENARIO_LOOKUP_NAMES)
+    board = names[0]
+    funded = {"attitude": fund_attitude.ATTITUDE_FUNDED}
+    blocked = taxonomy.build_paired_net_map(
+        _SCENARIO_THS_ROWS, mapping=None, lookup_industry_names=names)
+    applied = taxonomy.build_paired_net_map(
+        _SCENARIO_THS_ROWS, mapping=_SCENARIO_MAPPING,
+        lookup_industry_names=names)
+    overlap_rows = ({"board_name": board, "net_amount": 1_250_000_000.0,
+                     "vendor": "ths", "pit_eligible": False},)
+    overlap = taxonomy.build_paired_net_map(
+        overlap_rows, mapping=None, lookup_industry_names=names)
+
+    def align(result: dict[str, Any]) -> dict[str, Any]:
+        return fund_attitude.classify_sector_flow_alignment(
+            funded, board, result["net_map"].get(board))
+
+    return {
+        "mode": "SIMULATION_ONLY",
+        "layer": "in_memory_paired_fallback_demo",
+        "synthetic_data": True,
+        "single_semantic_source": "core.sector_flow_taxonomy.build_paired_net_map",
+        "status_set": sorted(taxonomy.FALLBACK_STATUSES),
+        "chain": "eastmoney_first_then_ths_paired_fallback",
+        "blocked_without_evidence": {
+            "status": blocked["status"], "net_map_entries": len(blocked["net_map"]),
+            "pairing": blocked["pairing"]["status"] if blocked["pairing"] else None,
+            "unmapped_boards": blocked["unmapped_boards"],
+            "alignment": align(blocked)["alignment"],
+        },
+        "applied_with_explicit_mapping": {
+            "status": applied["status"], "net_map": applied["net_map"],
+            "annotations": applied["annotations"],
+            "pairing": applied["pairing"]["status"],
+            "alignment": align(applied)["alignment"],
+        },
+        "applied_with_exact_name_overlap": {
+            "status": overlap["status"], "net_map": overlap["net_map"],
+            "evidence_kind": overlap["exact_name_overlap"]["evidence_kind"],
+            "semantic_equivalence_claimed": overlap["exact_name_overlap"]["semantic_equivalence_claimed"],
+            "alignment": align(overlap)["alignment"],
+        },
+        "note": "Eastmoney remains the primary snapshot source; THS is only "
+                "used when the Eastmoney snapshot is unavailable and only "
+                "through explicit mapping or auditable exact-name overlap. "
+                "Vendor / flow_definition / PIT / quality annotations are kept; "
+                "equivalence_to_eastmoney is always False. Live endpoint "
+                "verification is deferred to natural-schedule receipts "
+                "(E-54: no dispatch / rerun / cancel).",
+    }
+
+
 def assessment_status(mapping: Any, verification: dict[str, Any]) -> str:
     checked = taxonomy.validate_mapping(mapping)
     if not checked["entries"]:
@@ -176,6 +238,16 @@ def recommendations(report: dict[str, Any]) -> list[str]:
     else:
         out.append("结论：映射未通过完整验证或配对门禁阻断，保持只读观测，"
                    "不据此改评分、改调用或启用备用源。")
+    out.append("**段 59-H 已接线有序成对降级链**（FUND_ATTITUDE_SECTOR_PAIRED_FALLBACK_001）："
+               "U19 默认参数 `sector_flow_fallback_provider='ths'`，东财仍优先，"
+               "仅东财快照不可用时调用 `ths_sector_fund_flow_snapshot('industry')`，"
+               "由 `build_paired_net_map` 归一 + 显式映射/精确同名交集 + 成对 taxonomy "
+               "门禁把键投影到 U19 查找 taxonomy（东财个股行业名），使两处依赖同口径相遇；"
+               "证据不足或备用源失败只局部降级（保留既有 bounded 类别），不静默全 miss、"
+               "不把空数据解释为 0 资金、不阻断复核主流程。演练（SIMULATION_ONLY）实证："
+               "无证据 `fallback_blocked_unverified_mapping`/`sector_flow_unknown`；"
+               "显式映射与精确同名交集分别 `fallback_applied`/`sector_flow_resonant`。"
+               "LIVE_VERIFY_LATER：真实端点产出由自然 schedule 回执验收，不在本段宣称已验收。")
     out.append("E-54 治理不变：不 dispatch、不 rerun、不 cancel、不启用新触发器；"
                "本工具零网络、无 `--probe`、不产生自然回执、非门禁、非批准、"
                "不修改生产状态；runtime-data 与调度组未改。")
@@ -202,11 +274,14 @@ def build_report(*, mapping: Any = None, assume_mapping: bool = False) -> dict[s
             mapping_verified=bool(verification.get("mapping_verified"))),
         "mapping_verification": verification,
         "contract_demo": contract_demo(assume_mapping=assume_mapping, mapping=effective),
+        "fallback_demo": fallback_demo(),
         "assessment": {
             "status": status,
             "mapping_defined": bool(taxonomy.validate_mapping(effective)["entries"]),
             "mapping_verified": bool(verification.get("mapping_verified")),
             "paired_binding_enabled_in_u19": True,
+            "paired_fallback_wired": True,
+            "fallback_status_set": sorted(taxonomy.FALLBACK_STATUSES),
             "u19_default_snapshot_provider": taxonomy.U19_DEFAULT_SNAPSHOT_PROVIDER,
             "u19_default_lookup_provider": taxonomy.U19_DEFAULT_LOOKUP_PROVIDER,
             "assume_mapping": bool(assume_mapping),
@@ -257,7 +332,18 @@ def markdown_report(report: dict[str, Any]) -> str:
         f"- 映射后命中 `{d['after_mapping']['net_map_hit']}` → "
         f"`{d['after_mapping']['alignment']}`（{d['after_mapping']['reason_code']}）；"
         f"投影条数 {d['projection']['projected_entries']}", "",
-        "## 建议（只读，不执行）", "",
+        "## 有序成对降级演练（SIMULATION_ONLY，段 59-H）", "",
+    ]
+    fd = report["fallback_demo"]
+    lines += [f"- 链路 `{fd['chain']}`；状态集 `{fd['status_set']}`",
+              f"- 无证据：`{fd['blocked_without_evidence']['status']}` → "
+              f"`{fd['blocked_without_evidence']['alignment']}`（net_map 0 条，局部降级）",
+              f"- 显式映射：`{fd['applied_with_explicit_mapping']['status']}` → "
+              f"`{fd['applied_with_explicit_mapping']['alignment']}`",
+              f"- 精确同名交集：`{fd['applied_with_exact_name_overlap']['status']}` → "
+              f"`{fd['applied_with_exact_name_overlap']['alignment']}`"
+              "（仅字面证据，不声称语义等价）", "",
+              "## 建议（只读，不执行）", "",
     ]
     lines += [f"{i}. {text}" for i, text in enumerate(report["recommendations"], 1)]
     lines += ["", "> 层级：静态映射验证 + 内存契约演练；不是单元运行、真实探测、"

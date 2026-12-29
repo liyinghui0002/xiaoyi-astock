@@ -66,7 +66,8 @@ class ContractGroundingTests(unittest.TestCase):
                       "sector_flow_taxonomy,", source)
         self.assertIn("sector_pairing = "
                       "sector_flow_taxonomy.resolve_paired_sector_context()", source)
-        self.assertEqual(source.count("not sector_pairing[\"blocked\"]"), 2)
+        # 2 处为 59-G 的成对耦合调用门禁，第 3 处为 59-H 有序降级前置门禁。
+        self.assertEqual(source.count("not sector_pairing[\"blocked\"]"), 3)
         body = source.split("def analyze", 1)[1]
         snap_pos = body.index("eastmoney_sector_fund_flow_snapshot")
         lookup_pos = body.index("eastmoney_stock_industry_board")

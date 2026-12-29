@@ -2878,3 +2878,22 @@ taxonomy 映射 + 同口径个股行业归属"专项段。按"成对更换两处
 启用 THS 快照、接入同 taxonomy 个股行业归属适配器、以及 59-B（含分值表设计）
 均仍须单独 Owner 决策。59-B 仍以 `decision_ready=True` 且 caveats 为空为前提；
 E-54 不 dispatch/rerun/cancel 不变，段 60/61/62 不重编号，#305 转正前不占用 §46。
+
+### 45.13 有序成对降级链接线（FUND_ATTITUDE_SECTOR_PAIRED_FALLBACK_001，第六十六段·段 59-H）
+
+续节登记，不新增章号（§46 仍留给 #305 转正时重编）。
+
+**Owner 决策**：用户「继续，可以，授权」= 批准段 59-G 留下的"启用 THS 快照并接入同 taxonomy 个股行业归属适配器"决策项，并延续合并授权。按私仓 `FAILURE_INDEX.md` / `SUCCESS_CASES.md` 记载的 `WRITE_NOW + LIVE_VERIFY_LATER + FALLBACK_ORDERED + NO_GLOBAL_BLOCK` 落地：**现在写入接线**，不因真实端点尚未验证而暂停；东财仍优先，THS 为**有序备用降级**；单源失败只局部降级、不全局阻断；真实端点产出留待自然 schedule 回执验收（E-54 三不）。不再新增独立只读观测器，扩展 59-G 同一入口。
+
+**契约（段 59-H）**：
+
+1. `core/sector_flow_taxonomy.py` 新增 bounded `FALLBACK_STATUSES`（`fallback_applied` / `fallback_blocked_unverified_mapping` / `fallback_empty_snapshot` / `fallback_disabled` / `unknown`）；`exact_name_overlap` 只给"文本归一后字面相等"的可审计证据（`semantic_equivalence_claimed=False`），**不臆造板块名对照表**。
+2. `build_paired_net_map` 为单一语义层：复用 `providers.normalize_ths_snapshot_rows` 与 `fund_attitude.build_sector_net_map`；THS 板块只经**显式映射条目**或**精确同名交集**进入 net_map，键统一为 U19 查找 taxonomy（东财个股行业名），使两处依赖同口径相遇；未映射板块只报告 `unmapped_boards`，不猜、不合并重复目标、不改输入。
+3. 由 `resolve_paired_sector_context(snapshot_provider="ths", mapping_verified=...)` 做**成对门禁**：`mapping_verified` 仅由 `validate_mapping(...).valid` 或精确同名交集全覆盖推出；门禁阻断即返回空 net_map 与 `fallback_blocked_unverified_mapping`，局部降级而非静默全 miss。每行保留 `vendor` / `flow_definition` / `pit_eligible=False` / `quality=partial` / `source_timestamp=missing`，`equivalence_to_eastmoney` 恒 False，恒 `score_formula_unchanged=True` / `flow_definition_layer_unchanged=True` / `promotion_approved=False` / `non_gate=True`。
+4. **U19 生产接线**：`default_params` 增 `sector_flow_fallback_provider="ths"` 与 `sector_flow_taxonomy_mapping={}`（缺省空、不臆造）；新增 `_read_paired_fallback_net_map` 调用 `ths_sector_fund_flow_snapshot("industry")` 并委托上述单一语义层。触发条件同时要求 `replay is None`、东财快照不可用、fallback provider 为 ths、**Owner 提供非空显式映射**、默认配对未阻断。生效时 `sector_net_map` 由降级结果提供，`sector_flow_failure_category` 回到既有 `none`；证据不足或备用源失败保留东财失败类别（既有 bounded 类别），不改 coverage 键集合、不改评分、不阻断复核主流程。
+5. `ci/sector_flow_taxonomy_validation.py` 扩展 `fallback_demo`（SIMULATION_ONLY）：以合成 THS 行/东财行业名/显式映射调用真实 `build_paired_net_map` 与 `classify_sector_flow_alignment`，实证三态——无证据 `fallback_blocked_unverified_mapping` → `sector_flow_unknown`；显式映射 `fallback_applied` → `sector_flow_resonant`；精确同名交集同效但不声称语义等价。`assessment` 增 `paired_fallback_wired=True` 与 `fallback_status_set`，决策卡仍恒不批准升格；零网络、无 `--probe`、默认不写盘。
+6. `tests/test_sector_flow_paired_fallback.py` 26 tests（含 U19 真实 `analyze()` 行为用例：东财失败+映射 → THS 调用一次、`sector_flow_resonant`；无映射 → 不发 THS 请求、`empty_net_map`；东财成功 → 不触发降级；评分不变）；workflow paths 166。
+
+**验证与层级**：全量 **1138 tests OK**（1112 + 26）；preflight pass、依赖审计零漂移、manifest 0 errors / 1 warning、YAML 166 paths。工具实测（零网络）：演练三态如上；`paired_fallback_wired=True`、`fallback_status_set` bounded。层级：沙箱测试 / 静态映射验证 / 内存契约演练（SIMULATION_ONLY）/ 精确 HEAD CI / 自然 schedule / 生产验收互不冒充；**本段不宣称真实端点已验收**，不产生自然回执。
+
+**边界与后续**：未改评分公式/阈值/推荐逻辑、`build_sector_net_map` / `classify_sector_flow_alignment`、59-A/59-C/59-D/59-G 已上线输出契约、coverage 键集合与双白名单、调度组与 UNIT_DEPENDENCIES、cron/Secret/Runner、通知、交易、U08 私有数据或 runtime-data；U19 默认快照源仍为东财、映射缺省时生产路径逐字不变；未部署、未启用新触发器、未 dispatch/rerun/cancel。Owner 若要实际启用 THS 备用数据，需提供可审计的两侧真实板块名映射（或经覆盖率验证的精确同名证据）；59-B 仍以 `decision_ready=True` 且 caveats 为空为前提。段 60/61/62 不重编号，#305 转正前不占用 §46。

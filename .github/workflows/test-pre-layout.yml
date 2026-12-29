@@ -182,6 +182,7 @@ on:
       - "core/sector_flow_taxonomy.py"
       - "ci/sector_flow_taxonomy_validation.py"
       - "tests/test_sector_flow_taxonomy_mapping.py"
+      - "tests/test_sector_flow_paired_fallback.py"
 
 permissions:
   contents: read

@@ -31,6 +31,18 @@ from units.u13_fund_flow_windows import (
 )
 
 
+def _read_paired_fallback_net_map(mapping: dict) -> dict:
+    """FUND_ATTITUDE_SECTOR_PAIRED_FALLBACK_001：THS 有序备用快照（仅降级时调用）。
+
+    真实调用 THS 适配器，归一/显式映射/精确同名交集/成对门禁全部交给
+    `core.sector_flow_taxonomy.build_paired_net_map` 单一语义层；本函数不
+    做口径换算、不写盘、不改评分、不产生回执。
+    """
+    rows = sector_fund_flow.ths_sector_fund_flow_snapshot("industry")
+    return sector_flow_taxonomy.build_paired_net_map(
+        rows, mapping=mapping, fallback_enabled=True)
+
+
 class U19DoubleCheck(UnitBase):
     unit_id = "u19_double_check"
     name = "二次扫描与复核单元"
@@ -40,7 +52,12 @@ class U19DoubleCheck(UnitBase):
     description = "对初筛结果独立复核（分时结构、量价一致性、与板块共振、资金态度与板块资金呼应），只复核不否决"
     default_params = {"from_units": ["u01_leader", "u02_second_leader", "u03_old_leader",
                                      "u04_ambush", "u06_demon_radar", "u07_omission_scan"],
-                      "max_symbols": 10, "confirm_min": 60.0, "doubt_threshold": 45.0}
+                      "max_symbols": 10, "confirm_min": 60.0, "doubt_threshold": 45.0,
+                      # FUND_ATTITUDE_SECTOR_PAIRED_FALLBACK_001 (段 59-H):
+                      # 东财仍优先，仅其快照不可用时启用 THS 有序备用降级；
+                      # 显式映射由 Owner 配置提供，缺省为空（不臆造对照表）。
+                      "sector_flow_fallback_provider": "ths",
+                      "sector_flow_taxonomy_mapping": {}}
     uses_facts = ("market_all", "boards_concept")
     optional_facts = ("fund_flow_daily",)
 
@@ -102,6 +119,30 @@ class U19DoubleCheck(UnitBase):
             # 既有 bounded 类别之一（SECTOR_FLOW_FAILURE_CATEGORIES），不扩集合、
             # 不新增键：配对被显式阻断时只做标注降级。
             sector_failure_category = "unknown"
+
+        # FUND_ATTITUDE_SECTOR_PAIRED_FALLBACK_001 (段 59-H, 有序成对降级):
+        # 东财仍优先；仅当东财快照不可用、显式降级链启用、Owner 提供非空
+        # 显式映射（可审计证据）且默认配对未阻断时，才启用 THS 备用快照。
+        # 映射缺省不发备用源请求、生产路径逐字不变。归一 + 显式映射/精确同名交集 + 成对 taxonomy
+        # 门禁由 `build_paired_net_map` 单一语义层完成，键统一为 U19 查找
+        # taxonomy（东财个股行业名），故两处依赖同口径相遇。任何失败/证据
+        # 不足只局部降级（保留既有 bounded 类别），不静默全 miss、不把空
+        # 数据解释为 0 资金、不阻断复核主流程；不新增 coverage 键、不改评分。
+        if (replay is None and not sector_flow_available
+                and p.get("sector_flow_fallback_provider") == "ths"
+                and p.get("sector_flow_taxonomy_mapping")
+                and not sector_pairing["blocked"]):
+            try:
+                fallback = _read_paired_fallback_net_map(
+                    p.get("sector_flow_taxonomy_mapping") or {})
+                if fallback["status"] == "fallback_applied" and fallback["net_map"]:
+                    sector_net_map = fallback["net_map"]
+                    sector_snapshot_rows = fallback["normalized_rows"]
+                    sector_flow_available = True
+                    sector_failure_category = "none"
+                # 未生效时保留东财失败类别，不做静默全 miss
+            except (sources.FetchError, ValueError, TypeError) as exc:
+                sector_failure_category = sector_fund_flow.classify_sector_flow_failure(exc)
 
         targets: list[tuple[str, str, dict]] = []  # (uid, box, item)
         for uid in p["from_units"]:
