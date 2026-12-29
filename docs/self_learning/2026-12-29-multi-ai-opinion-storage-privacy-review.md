@@ -32,3 +32,9 @@
 ## 5. 验收边界
 
 本审查未读取或输出凭据、未写runtime-data、未改main/PR #57、未启用外部AI账号、未写共享池、未改生产调度/Secret/通知/交易或U08。真实身份认证、隔离存储、外部AI运行及后续表现追踪仍未实现。
+
+## 6. 本轮preflight负例与纠正（2026-12-29）
+
+- Run `52430857854` / Job `162189692352` 在preflight步骤失败，checkout为PR merge-ref `1b418c2d298c3e07786c4fadedde8c8dc1e0f447`，expected PR head `ff890bc25ca953bc72dd253579159f33c39c2884`。
+- 失败不是业务源码测试失败：preflight的81个marker中77个匹配，4个缺失均为新增规则文字与要求的精确marker字符串不一致；单元测试步骤随后被skip，不能写成829/831 tests失败。
+- 已在AGENTS与启动自检中补齐明确的稳定句式，并保留preflight必需marker与删除marker负向测试。下一精确HEAD需重新跑preflight、全量单测和freshness；本条只记录根因与修复候选，不预报测试通过。

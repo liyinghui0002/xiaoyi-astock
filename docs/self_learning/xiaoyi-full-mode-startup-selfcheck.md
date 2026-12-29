@@ -245,3 +245,4 @@
 2. 已确认xiaoyi-astock及runtime-data分支公开可读；原始raw_opinion和自由文本不得写入公开runtime-data。
 3. 已确认authenticated_ai_id参数不是远端认证；结构化字段检查不是自由文本DLP。没有真实认证、DLP与受控私有存储时，完整意见只留在各席位隔离区。
 4. 已审阅PR #57的独有实现、旧父线、快照白名单与测试SHA；仅作选择性移植参考，不整支合并、不原样移植公开快照写入。
+5. 原始raw_opinion不得写入公开runtime-data；authenticated_ai_id不是远端身份认证。

@@ -2479,3 +2479,10 @@
 - **当前main对照**：`ci/snapshot.py` 的U26额外文件白名单仅为 `cases.jsonl`，没有AI意见账本；main也没有 `core/ai_feedback.py`。未把PR #57的快照改动移入main或PR #293。
 - **设计落点**：PR #293新增蓝图39.12与共享池契约第十节，明确公共事实输入、结构化共享推荐和U26逐单元研究意见三层分开；原始长意见不得进入公开runtime-data，后续复用须先解决私有存储、DLP、真实认证、保留/访问控制和当前main选择性测试。
 - **边界**：本轮仅更新PR #293文档/进度候选；未改main、runtime-data、共享池JSONL、PR #57、外部AI账号、生产权限/调度/Secret/通知或U08。所有新席位仍须独立身份认证与授权，当前未向其他AI派发任务。
+
+## 2026-12-29｜preflight marker文字不一致的恢复记录（10:09 Asia/Shanghai）
+
+- 失败证据：PR #293 HEAD `ff890bc25ca953bc72dd253579159f33c39c2884`；Run `52430857854` / Job `162189692352` FAILURE。Job已分配Runner并完成checkout；失败发生在 `Run Xiaoyi full-mode governance preflight`，后续单元测试/manifest步骤SKIPPED。
+- 根因：preflight要求4个精确文本marker；AGENTS与启动自检已写入同义规则，但句式与marker不完全相同。不是代码运行错误，也不是全量单测失败。
+- 纠正：在两个实际启动入口补齐明确的稳定句式；保留preflight marker检查，并有负向测试验证删除任一marker会失败。自学习档案已补记本次恢复。
+- **待验证**：修复后的新HEAD必须重新通过preflight、全量测试和freshness；此前Run不能作为修复后通过证据。
