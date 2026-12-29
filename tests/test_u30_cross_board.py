@@ -54,6 +54,20 @@ class U30CrossBoardTests(unittest.TestCase):
         self.assertEqual(result, [])
         self.assertEqual(reader.call_count, 2)
 
+
+    def test_recent_fact_loader_excludes_late_archived_backfill(self):
+        from unittest.mock import patch
+        with patch("units.u30_cross_board.facts.read_fact",
+                   return_value={
+                       "data_date": "2026-12-28",
+                       "collected_at": "2026-12-30T16:00:00+08:00",
+                   }):
+            result = read_recent_board_facts(
+                "boards_industry", "2026-12-29", mode="normal",
+                lookback_calendar_days=1,
+            )
+        self.assertEqual(result, [])
+
     def test_flatten_board_facts_preserves_source_quality(self):
         facts = [board_fact("industry", "2026-12-28", "2026-12-28T17:00:00+08:00", [
             {"board_code": "BK001", "name": "行业甲", "chg_pct": 2.5, "amount": 100, "count": 20},
