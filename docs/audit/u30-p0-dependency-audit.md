@@ -36,7 +36,7 @@
 
 - 本轮读取runtime-data分支公开事实目录；boards_industry与boards_concept当前可见日期为2026-12-28、2026-12-29。
 - 只有两个交易日的板块汇总快照，不支持3/5/10/20交易日完整事件窗口，也不支持统计稳定的轮动先后。
-- 当前Eastmoney成员查询不提供历史有效区间和可信source_available_at；其输出只能表示当前成员快照，pit_eligible=false。
+- 当前Sina成员查询不提供历史有效区间和可信source_available_at；分页也不是原子快照，其输出只能表示当前成员快照，pit_eligible=false。
 - 现有U14历史日K是个股行情事实，不等于历史板块成分股；不得用今天成员回填历史。
 - U13资金事实仅作可选补充，必须逐条保留vendor、flow_definition、amount_unit、data_date和source_available_at，不把不同来源净额相加或表述为真实主力账户。
 
@@ -49,7 +49,7 @@
 
 ## 六、后续验收清单
 
-1. 对BK行业/概念板块成员接口做真实只读探测，验证完整页数、total稳定性、代码映射、请求密度和连续多轮一致性。
+1. 对U14相同的Sina行业/概念board node做真实只读探测，验证market_count与market_page一致性、完整页数、请求密度和连续多轮成员集合稳定性。
 2. 证明供应商当前成员快照可以安全留存；若进入runtime-data，先审查公开持久化字段、权限与保留策略。
 3. 持续采集成员快照并记录first_seen/last_seen/valid_from/valid_to；没有历史快照前不做历史成分回填。
 4. 取得足够多交易日的板块事实后，再实现3/5/10/20交易日事件顺序和同股多窗口响应。
