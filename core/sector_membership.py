@@ -92,7 +92,9 @@ def sina_sector_board_members(
         "board_code": board_node,
         "board_name": str(board_name or "").strip(),
         "kind": str(kind or "unknown"),
-        "data_date": collected_at[:10],
+        "data_date": None,
+        "snapshot_date": collected_at[:10],
+        "observation_date_basis": "collection_date",
         "collected_at": collected_at,
         "symbols": [
             {"symbol": symbol, "name": name}
