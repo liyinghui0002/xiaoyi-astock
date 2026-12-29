@@ -237,7 +237,7 @@
 
 - 本轮启动审计发现PR #339（MULTI_AI_SEAT_IDENTITY_HUNYUAN13_001）已合入main，merge commit 771c0b8a0565a407e3adf8be51097448ae7839e1，父提交为dc1980baba7bca4868945f2e473d1796207236a1与69842b6a953f7e7f3c79f0789aeaea6a838ff8f8。
 - PR #338/r9的原base为dc1980b，晚于其最后一次CI后main又前进2个提交。由于Pull request base SHA是创建时的事件基线，继续沿用#338会产生stale-base Freshness风险；不以旧HEAD测试代替新main验证。
-- 新建分支 feat/u30-cross-board-p0-fresh-main-r10-20261230，直接从最新main 771c0b8起步；选择性承接r9的9个U30文件。逐文件对照Git tree Blob SHA，9/9完全一致。
+- 新建分支 feat/u30-cross-board-p0-fresh-main-r10-20261230，直接从main 771c0b8起步；选择性承接r9的9个U30文件。逐文件对照Git tree Blob SHA，9/9完全一致。随后main产生报告提交ca44740（仅PROGRESS.md、reports/daily_brief_2026-12-30.md与reports/notifications/outbox/.worker.lock），已以正常双父merge commit 248111a85fd7147428bb13ea729223e6bbd8d653同步到r10，未强推、未改main。
 - 新main中PR #339改动10个路径（AGENTS、PROGRESS、蓝图、部署、preflight、workflow和席位身份实现/测试等）；与U30的9个文件路径无交集。r10保留main所有PR #339成果，不覆盖共享文件。main中的第七十段身份登记与本段U30无冲突。
 - r10相对基线main ahead=9 / behind=0，PR diff仅含9个U30文件；没有改AGENTS、PROGRESS、docs/blueprint.md、docs/deployment.md、core/pool.py、U13/U14、registry、workflow、cron、runtime-data、U08或生产参数。
 - r10 PR及精确HEAD全仓测试/Freshness待创建后执行；PR #338在r10验证通过后关闭为unmerged superseded，保留其审查与CI历史。r9分支保留为superseded pending cleanup；没有可用的受支持branch delete动作，不伪称已删除。
