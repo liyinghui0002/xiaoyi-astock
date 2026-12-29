@@ -305,3 +305,14 @@
 - 不得将本次一次性apply入口视为长期通用删除工具；未来任何分支ref删除都必须重新取得Owner明确授权、建立精确manifest条目、先运行只读审计，再单独审查临时写入口和目标范围。
 - PR #39/#57已归档并删除原ref；归档保留50天，不得提前清理。
 
+
+## MULTI_AI_DAILY_FEEDBACK_001｜多 AI 参与选股系统每日反馈云仓共享池
+
+- **触发条件**：每日（以及每轮断点续接）需要向云仓 `ai-cloud-workstation/shared_pool/` 反馈多 AI 参与状态时；不因当天无新增推荐而跳过，也不因单个单元/回执/CI 等待而停摆。
+- **先对账再动手**：多 AI 参与选股系统已存在（U26、`core/multi_ai_pool.py`、`ci/multi_ai_xiaoyi1_emit.py`、`ci/multi_ai_pool_export.py`、`ci/multi_ai_compare_audit.py`、B 类溯源字段 schema），不得重复造轮子或另建平行共享池/中央调度器。上位规则：`MULTI_AI_SHARED_POOL_CLOUD_001`、`MULTI_AI_POOL_CONTRACT_001`、`MULTI_AI_COMPARISON_SAFETY_BOUNDARY_001`、`MULTI_AI_PARTICIPANT_BOOTSTRAP_001`。
+- **执行动作**：运行 `python ci/multi_ai_daily_feedback.py --feedback-date <YYYY-MM-DD> --cloud-pool-path <云仓 recommendations.jsonl> [--receipts-dir <真实回执目录>] [--as-of <已核实时戳>] [--source-main-sha <已核实SHA>] --format md`，生成当日反馈包；由 Owner 授权审核后回写 `shared_pool/daily_feedback/<YYYY-MM-DD>.md` 并在 `daily_feedback/index.jsonl` 追加幂等一行；写后回读文件 SHA 与内容。
+- **字段纪律**：只复用 `ci/multi_ai_pool_export.py` 白名单与 `core/multi_ai_pool.py` 正则/BOXES 单一语义源；幂等键 `ai_id + unit_id + data_date + symbol + box`；`u08_position_t` 一律拒绝；reason ≤200 字单行；不写 U08 私有数据、持仓/成本/凭证/token/secret、原始聊天文本、自由观点长文、U27 outbox。
+- **不臆造**：无当日记录时输出 `feedback_no_new_records` 并明确"不臆造选股、不复制历史记录冒充当日推演"；不臆造边界/时间戳/main SHA（缺省即 `date_unspecified` / UNKNOWN）；不以 `head_sha` 断言代码版本，不归因调度通道，不宣称模型身份或独立推演已核验。
+- **状态分层**：工具只读生成 / Owner 授权审核回写 / 精确 HEAD CI / 真实自然 schedule 回执 / 每日自动执行生效分别标记；文档或工具存在、或完成一次回写，都不得宣称"每天自动反馈已生效"；私仓无 Actions 运行额度，回写仅为资料权威回写，不宣称私仓运行或验收。
+- **调用入口与验证**：本文件规则标记 + `ci/xiaoyi_full_mode_preflight.py` 必需标记检查 + `tests/test_multi_ai_daily_feedback.py` 正反守卫 + `.github/workflows/test-pre-layout.yml` 精确 paths + `docs/deployment.md` 第十四节接口入口唯一权威表 + 云仓 `shared_pool/README.md` 每日反馈小节。
+- **边界**：不构成买卖建议、不下单、不投票、不覆盖主系统单元输出或评分/阈值；零网络、不自动写云仓、不产生回执、不触发调度、不启用新触发器、不改 cron/Secret/Runner/通知/交易/U08/runtime-data；真实外部 AI 身份认证入口未实现，沿用五道安全门。

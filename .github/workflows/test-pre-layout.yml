@@ -43,6 +43,8 @@ on:
       - "tests/test_multi_ai_b_fields_schema.py"
       - "core/multi_ai_pool.py"
       - "ci/multi_ai_pool_export.py"
+      - "ci/multi_ai_daily_feedback.py"
+      - "tests/test_multi_ai_daily_feedback.py"
       - "ci/schedule_registry.py"
       - ".github/workflows/u27-notification-tests.yml"
       - "core/pool.py"
