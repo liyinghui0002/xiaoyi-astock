@@ -232,6 +232,20 @@ class U30CrossBoardTests(unittest.TestCase):
         self.assertFalse(result["coverage"]["point_in_time_membership_verified"])
         self.assertNotIn("recommend", result["boxes"])
 
+
+    def test_market_data_date_missing_does_not_borrow_board_snapshot_date(self):
+        facts = [
+            board_fact("industry", "2026-12-28", "2026-12-28T15:00:00+08:00", [
+                {"board_code": "new_blhy", "name": "行业甲", "chg_pct": 1.0, "amount": 90, "count": 20},
+            ]),
+        ]
+        result = analyze_u30_inputs(facts, [], {
+            "data_date": None, "collected_at": "2026-12-29T16:00:00+08:00", "payload": [],
+        }, None)
+        self.assertEqual(result["coverage"]["as_of"], "UNKNOWN")
+        self.assertFalse(result["coverage"]["market_data_date_available"])
+        self.assertEqual(result["publish"]["data_date"], "UNKNOWN")
+
     def test_complete_current_membership_still_remains_non_pit(self):
         facts = [
             board_fact("industry", "2026-12-28", "2026-12-28T15:00:00+08:00", [
