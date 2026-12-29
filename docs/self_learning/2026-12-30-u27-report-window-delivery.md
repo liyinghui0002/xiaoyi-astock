@@ -19,6 +19,7 @@
 
 ### 15:10收盘复盘
 - afterhours Run `52555489926` 实际于北京时间23:44:02执行，group状态 `done`，U27状态 `success`，生成 `reports/daily_brief_2026-12-29.md`。
+- 同一Run的worker Job `162608683983`日志显示U27覆盖字段 `notification_outbox_status="already_queued"`；`U27_NOTIFICATION_RECEIPTS`为`processed=0, accepted=0, deferred=1`。这证明worker运行了但普通消息在盘后被门禁延后；没有证据表明完整收盘报告曾作为独立报告事件入队。
 - 原 `enqueue_fresh_events()` 只挑选新增推荐/候选/盘中异动，不会把完整简报作为独立消息入队。
 - 原 `is_market_notification_window()` 刻意排除15:00后的afterhours；worker按普通盘中消息门禁运行，故盘后无法发送。
 - 结论：报告生成成功不等于报告已入队；workflow完成不等于渠道接受，更不等于手机实际收到。
