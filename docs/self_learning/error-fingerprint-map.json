@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
-  "source_ref": "refs/heads/fix/u22-archive-int-count-payload-guard-20261228",
-  "source_head_sha": "06dfe3c7648bd2438d16004142bd9935a773fcff",
-  "errors_blob_sha": "0225fada37d92ab07a10d8026edb3c4df5b41b59",
+  "source_ref": "refs/heads/fix/u27-report-windows-and-close-watch-20261230",
+  "source_head_sha": "acb6c912dfaf1c35147bb1708fda97ff956aa4e0",
+  "errors_blob_sha": "fdf2c4633a4cce0321c03ddece2f7b675642b04a",
   "inventory": {
-    "heading_blocks": 76,
-    "unique_error_ids": 58,
+    "heading_blocks": 77,
+    "unique_error_ids": 59,
     "duplicate_heading_ids": {
       "E-37": 2,
       "E-38": 2,
@@ -22,7 +22,7 @@
       "E-159": 2,
       "E-160": 5
     },
-    "as_of": "2026-12-28"
+    "as_of": "2026-12-30"
   },
   "entries": [
     {
@@ -830,6 +830,22 @@
       "recurrence_count": 1,
       "observation_count": 1,
       "classification_note": "u23_daily_review v2 发布 int 计数字段 confirmed=16/doubted=N 进池；u22_close_archive 按 or 链取首个真值 len() 即 TypeError 崩溃。15:20 tick u22 先于 u23 运行读到旧输出 success，15:50 tick 读到 15:20 新输出 failed（Run 52251166042）。修复：u22 _counted_items() 仅对 list/tuple/dict/str 非空字段计数，int 计数字段跳过。池字段白名单只约束键名不约束类型为深层原因。"
+    },
+    {
+      "error_id": "E-166",
+      "fingerprint": "assertion_contract_mismatch",
+      "related_fingerprints": [
+        "schedule_entrypoint_drift",
+        "scheduler_platform_delivery_loss",
+        "receipt_semantics"
+      ],
+      "root_cause_status": "confirmed",
+      "regression_test": "tests.test_u27_notification_pipeline.U27NotificationPipelineTests.test_report_windows_are_type_specific_and_trade_day_bound",
+      "regression_test_status": "added_pending_exact_head_ci",
+      "recorded_date": "2026-12-30",
+      "recurrence_count": null,
+      "observation_count": 1,
+      "classification_note": "U27报告生成、类型化入队、发送窗口与14:35 close调度入口脱节；候选修复保留普通盘中门禁和双重opt-in。"
     }
   ],
   "limitations": [
