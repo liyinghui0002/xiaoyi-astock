@@ -41,7 +41,7 @@
 - 初稿曾误把U14的Sina board_code当成Eastmoney BK代码；回读core/sources.py、U14调用链和board_members后发现不兼容。该初稿在PR分支内修正，没有进入main，也没有触发生产请求。
 - 最终core/sector_membership.py复用core.sources.market_count(node)与market_page(node=...)，保留Sina node原始大小写，按股票代码排序分页；采集前后总数一致、页数覆盖完整、唯一代码与名称校验通过才标记count-reconciled complete；异常fail-closed。
 - coverage_status=complete仅表示页数/总数/去重校验通过，不代表原子快照；snapshot_atomic=false。provider data_date未知时data_date=null，仅写snapshot_date=collected_at日期，避免把采集日期伪装成行情数据日。source_timestamp/source_available_at缺失，pit_eligible=false。
-- 真实Sina成员接口稳定性、限流、返回字段、使用条款和连续多轮成员集合稳定性尚未实测；当前只有隔离mock测试，不能标为真实数据源已验证。
+- 真实Sina成员接口稳定性、限流、返回字段、使用条款和连续多轮成员集合稳定性尚未实测；本轮可读取Sina板块目录并确认new_blhy（玻璃行业）显示19只成分，但通过当前只读浏览器尝试member count/data端点失败，容器网络DNS也不可用。故这只是目录级可达证据，不是成员接口探测成功；适配器仍只有隔离mock测试，不能标为真实数据源已验证。
 
 ## 四、历史覆盖与PIT边界
 
