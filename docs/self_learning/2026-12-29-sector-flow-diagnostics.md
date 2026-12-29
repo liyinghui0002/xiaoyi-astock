@@ -35,3 +35,15 @@
 - [ ] 005 与诊断字段上线后的自然 schedule 回执核验：`fund_flow_priority_*`、`sector_flow_failure_category`、U19 五态是否脱离全 insufficient
 - [ ] 依诊断结果决定段 58（呼应升格）或先处置快照源 / 备用源授权
 - [ ] #305 转正前章号重编 §46（已决策，未执行）
+
+## 四、推送期事件补记：Freshness 失败与基线竞争（2026-12-29 19:22 +08）
+
+按 AGENTS 规则独立读取 Job steps 与原始日志，不按 workflow conclusion 合并根因：
+
+- **失败 Run**：`52509480361`（pull_request，head `2ef8a17b`，run_attempt=1）/ Job `162451331475`（Compare PR base and head with current main）；失败步骤 5 "Verify the triggering PR base and head"，步骤 6/7/13 跳过、步骤 14/15 成功。
+- **checker 原始 JSON**：`base_sha=main_sha=c8df04cb`、`head_ahead_base=1`、`head_behind_base=1`、`reasons=["pull_request_head_is_behind_or_diverged_from_target_base"]`、`event_base_sha_stale=false`、规则 `REPOSITORY_FRESHNESS_AND_STALE_BASE_001`。
+- **根因**：创建 PR 期间 main 前进了一笔 `c8df04cb`（另一席位/流程合入 `docs(progress): add PR #304 merge receipt to segment 54`，仅改 `PROGRESS.md`），候选分支仍基于 `58050c00` → 落后 base 一笔。**不是本段代码或测试失败**（同一 HEAD 的 unit-tests Run `52509480356` SUCCESS）。
+- **历史同型**：对方合入回执里已记载"首推因 main 新增自动 reports 提交触发 freshness 失败，rebase 同步后重推；rebase 中途 git identity 缺失失败一次"——本轮为同类复发，说明这是流程级坑而非新问题。
+- **解决**：① `git fetch main` + `git rebase origin/main`，PROGRESS.md 两处不同位置改动自动合并，回读确认对方"合并回执（补记）"行仍在（第 71 行）；② rebase 因 git identity 未配置失败一次 → 用 `git -c user.name=... -c user.email=...` 完成 commit 与 `rebase --continue`；③ `--force-with-lease` 首次报 `stale info`（本地无对应 remote-tracking ref）→ 改为显式 lease `=refs/heads/<branch>:<远端精确 HEAD>` 强推，既成功又不会覆盖他人提交；④ 新 HEAD `52e595e`，ahead=1 / behind=0，CI 自动重跑。
+- **最终回执**：unit-tests Run `52509839960` / Job `162452553841` SUCCESS（`Ran 966 tests / OK`、preflight `missing_rule_markers=[]`、manifest 29/0/1）；Freshness Run `52509841017` SUCCESS；PR #316 `mergeable_state=clean`、base `c8df04cb`。
+- **防复发清单**：创建 PR 前后各回读一次 main / base / head 与 freshness 结论；候选分支操作预设仓库级 git identity；强推一律用显式 lease；把"freshness failure 只代表基线竞争，不代表代码失败"写入分层判断；共享文件 rebase 后必须回读对方内容仍在。
