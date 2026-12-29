@@ -56,6 +56,7 @@
 - **测试**：`tests/test_sector_fund_flow.py` +9（快照归一化/f62 fail-closed×2/总分漂移/分页参数前置/概念板块 fs/个股行业返回/缺失失败×2）；`tests/test_fund_attitude.py` +13（四态判定/reason 短语/build_net_map 容错×2/U19 集成×4：resonant 标注且 score 与 001 基线一致97.0、counter 不动分、快照源失败整体降级且复核照常、replay 零实时调用）；全量 **896 tests OK**（874+22）；本地 preflight status=pass。
 - **边界**：未改任何单元评分/阈值/推荐逻辑、U13 生产、调度、Secret、通知、交易、U08 私有数据；板块资金不进入生产评分；U19 既有 tencent_minute 回放时序问题本段不动（已留档，见自我学习档案第5节）。
 - **待办**（均待 Owner 审阅本段真实运行效果）：①呼应是否进入 U19 复核加减分；②概念板块快照接入；③板块资金事实化（U13 生产 sector_fund_flow_industry_daily 公共事实，当前快照仅实时标注不落事实）；④U18/U20/U21 盘中单元是否同样标注；⑤U19 targets 回灌 U13 watch_symbols。详见蓝图 §42.5。
+- **合并回执（补记）**：PR #304 分支 gpt/fund-attitude-sector-flow-20261229，PR HEAD `6cdb069`（首推 `1822a3d` 因 main 新增自动 reports 提交 `b22cd86` 触发 freshness 失败，rebase 同步后重推；rebase 中途 git identity 缺失失败一次，补配仓库级 user.name/email 后重做——见自我学习档案）。CI：Run `52484698687`（U28 pre-layout tests，含全量单测）SUCCESS + Run `52484698698`（freshness）SUCCESS。合并方式 merge，合并后 main HEAD `98887eba88e61dd525baf44906b15daf59a8a8c1`，merged_at 2026-12-29T08:48:17Z。
 
 ## 2026-12-29｜第五十三段 16:00–16:25：策略单元资金态度只读标注（FUND_ATTITUDE_002，蓝图§41，§40待办①落地）+ U01 U29标注数补记（as_of 2026-12-29T08:25:00Z；source_main_sha: 0311d0b）
 
