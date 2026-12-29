@@ -86,6 +86,7 @@ class ProbeSinaSectorMembershipTests(unittest.TestCase):
         self.assertEqual(code, 1)
         result = json.loads(output.getvalue())
         self.assertEqual(result["error_code"], "sina_sector_members_page_limit_insufficient")
+        self.assertEqual(result["probe_limits"]["max_transport_attempts"], 12)
 
 
 if __name__ == "__main__":
