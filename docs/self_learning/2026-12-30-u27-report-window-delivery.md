@@ -35,6 +35,12 @@
 5. 普通盘中事件继续使用原`is_market_notification_window()`；报告只允许匹配自身窗口，过窗标记`expired_window`，不跨日补发。
 6. 保留双重opt-in、worker CLI `--confirm-external-delivery`、provider二次门禁与既有渠道fallback；不改Secret、仓库变量、收件人或真实发送配置。
 
+### watchdog窗口内补跑安排
+
+- `7,27,47 * * * 1-5`为UTC每小时07/27/47分watchdog；对应北京时间08:47、14:47、15:27等时点。
+- 08:47可在08:30–08:55窗口内补跑premarket；14:47可在14:30–14:59窗口内补跑close；15:27可在15:05–15:30窗口内补跑afterhours。
+- 独立15:45 watchdog仍可补跑afterhours归档，但已经超出closing_report窗口时不得外发旧报告。
+
 ## 三、验证与状态边界
 
 - 已读取并核对：权威启动规则、蓝图、部署表、通知代码、调度注册表、工作流、U27实现、通知测试、调度契约测试、preflight调用入口。
