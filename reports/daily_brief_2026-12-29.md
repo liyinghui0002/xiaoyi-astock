@@ -15,9 +15,9 @@
   - [Federal Reserve Board issues enforcement actions with former employee of BancFirst, former employee of Bank of](<https://www.federalreserve.gov/newsevents/pressreleases/enforcement20261211a.htm>)｜Federal Reserve｜源发布时间：Fri, 11 Dec 2026 16:00:00 GMT
 
 ## 题材热度
-- 来源单元：u11_theme_sentiment｜published_at=2026-12-29 11:22:56｜data_date=2026-12-29｜fact_date=2026-12-29｜run_id=u11_theme_sentiment-20261229112255-f56c51｜stale_input=false
+- 来源单元：u11_theme_sentiment｜published_at=2026-12-29 17:30:12｜data_date=2026-12-29｜fact_date=2026-12-29｜run_id=u11_theme_sentiment-20261229173012-f53c2d｜stale_input=false
 - 规则版本：v2.0.0
-- 热点题材：信息安全(74.4)
+- 热点题材：信息安全(100)、电子支付(79.8)、水域改革(48.2)、宽带提速(63.5)、华为鸿蒙(76.2)
 
 ## 市场生态
 - 来源单元：u05_ecosystem｜published_at=2026-12-29 10:23:01｜data_date=2026-12-29｜fact_date=2026-12-29｜run_id=u05_ecosystem-20261229102300-71bbec｜stale_input=false
@@ -25,25 +25,25 @@
 - 摘要字段：market_stage、emotion_phase、breadth
 
 ## 主线龙头
-- 来源单元：u01_leader｜published_at=2026-12-29 11:22:02｜data_date=2026-12-29｜fact_date=2026-12-29｜run_id=u01_leader-20261229112033-6a8a6f｜stale_input=false
+- 来源单元：u01_leader｜published_at=2026-12-29 17:29:30｜data_date=2026-12-29｜fact_date=2026-12-29｜run_id=u01_leader-20261229172800-cd7d68｜stale_input=false
 - 规则版本：v2.0.0
-- 推荐 5 只 / 候选 8 只
-  - 电科网安(sz002268)｜84.6分｜主线信息安全(板块涨4.7%)；涨6.061%，成交额38.04亿，换手14.80027%
-  - 绿盟科技(sz300369)｜83.2分｜主线信息安全(板块涨4.7%)；涨16.592%，成交额19.46亿，换手14.19433%
-  - 启明星辰(sz002439)｜81.2分｜主线信息安全(板块涨4.7%)；涨10.0%，成交额15.28亿，换手11.2037%
-  - 天融信(sz002212)｜75.9分｜主线华为鸿蒙(板块涨2.0%)；涨9.979%，成交额22.13亿，换手19.3027%
-  - 网宿科技(sz300017)｜75.4分｜主线信息安全(板块涨4.7%)；涨5.296%，成交额23.83亿，换手4.80864%
-- 主线：信息安全、国产软件、宽带提速、华为鸿蒙
+- 推荐 5 只 / 候选 10 只
+  - 绿盟科技(sz300369)｜93.2分｜主线信息安全(板块涨6.2%)；涨13.965%，成交额27.63亿，换手19.79691%
+  - 电科网安(sz002268)｜88.6分｜主线信息安全/电子支付(板块涨6.2%)；涨6.229%，成交额54.15亿，换手20.86446%
+  - 启明星辰(sz002439)｜88.4分｜主线信息安全(板块涨6.2%)；涨10.0%，成交额16.21亿，换手11.86536%
+  - 星网锐捷(sz002396)｜78.8分｜主线电子支付/宽带提速(板块涨3.4%)；涨10.0%，成交额19.77亿，换手10.08281%
+  - 通鼎互联(sz002491)｜76.9分｜主线宽带提速(板块涨3.1%)；涨9.992%，成交额18.2亿，换手11.87723%
+- 主线：信息安全、电子支付、水域改革、宽带提速
 
 ## 补涨替补
-- 来源单元：u02_second_leader｜published_at=2026-12-29 11:22:48｜data_date=2026-12-29｜fact_date=2026-12-29｜run_id=u02_second_leader-20261229112202-f4415a｜stale_input=false
+- 来源单元：u02_second_leader｜published_at=2026-12-29 17:30:04｜data_date=2026-12-29｜fact_date=2026-12-29｜run_id=u02_second_leader-20261229172930-67cd66｜stale_input=false
 - 规则版本：v2.0.0
-- 推荐 4 只 / 候选 4 只
-  - 电科网安(sz002268)｜77.4分｜
-  - 拓尔思(sz300229)｜69.1分｜
-  - 太极股份(sz002368)｜68.4分｜
-  - 网宿科技(sz300017)｜68.1分｜
-- 主线：信息安全、国产软件、宽带提速
+- 推荐 4 只 / 候选 8 只
+  - 东信和平(sz002017)｜72.2分｜
+  - 拓尔思(sz300229)｜70.4分｜
+  - 电科网安(sz002268)｜69.9分｜
+  - 百洋股份(sz002696)｜69.7分｜
+- 主线：信息安全、电子支付、水域改革
 
 ## 老龙头复活
 - 来源单元：u03_old_leader｜published_at=2026-12-29 10:22:47｜data_date=2026-12-29｜fact_date=2026-12-29｜run_id=u03_old_leader-20261229102216-f0cf4d｜stale_input=false
@@ -60,11 +60,14 @@
 - 推荐 0 只 / 候选 1 只
 
 ## 妖股雷达
-- 来源单元：u06_demon_radar｜published_at=2026-12-29 11:22:48｜data_date=2026-12-29｜fact_date=2026-12-29｜run_id=u06_demon_radar-20261229112248-b2d379｜stale_input=false
+- 来源单元：u06_demon_radar｜published_at=2026-12-29 17:30:05｜data_date=2026-12-29｜fact_date=2026-12-29｜run_id=u06_demon_radar-20261229173004-5b273d｜stale_input=false
 - 规则版本：v2.0.0
-- 推荐 2 只 / 候选 10 只
-  - 证通电子(sz002197)｜73.8分｜涨10.0%，换手23.75281%，振幅14.5%，流通市值45.8亿；高波动情绪特征
-  - 天融信(sz002212)｜71.4分｜涨9.979%，换手19.12041%，振幅13.3%，流通市值119.6亿；高波动情绪特征
+- 推荐 5 只 / 候选 10 只
+  - 盛邦安全(sh688651)｜89.0分｜涨20.0%，换手40.91579%，振幅23.9%，流通市值17.3亿；高波动情绪特征
+  - 飞天诚信(sz300386)｜85.9分｜涨14.775%，换手35.4348%，振幅23.6%，流通市值41.4亿；高波动情绪特征
+  - 绿盟科技(sz300369)｜78.5分｜涨13.965%，换手19.79691%，振幅21.2%，流通市值145.7亿；高波动情绪特征；名称含热点联想词「科技」
+  - ST科蓝(sz300663)｜78.2分｜涨19.661%，换手17.48657%，振幅20.0%，流通市值16.5亿；高波动情绪特征
+  - 秦川机床(sz000837)｜76.9分｜涨9.986%，换手25.24604%，振幅15.6%，流通市值162.0亿；高波动情绪特征
 
 ## 遗漏扫描
 - 来源单元：u07_omission_scan｜published_at=2026-12-29 10:23:12｜data_date=2026-12-29｜fact_date=2026-12-29｜run_id=u07_omission_scan-20261229102301-2be9d4｜stale_input=false
@@ -72,13 +75,13 @@
 - 摘要字段：recommend、candidate、watch
 
 ## 非持仓做T
-- 来源单元：u09_candidate_t｜published_at=2026-12-29 11:22:55｜data_date=2026-12-29｜fact_date=2026-12-29｜run_id=u09_candidate_t-20261229112248-0b224a｜stale_input=false
+- 来源单元：u09_candidate_t｜published_at=2026-12-29 17:30:12｜data_date=2026-12-29｜fact_date=2026-12-29｜run_id=u09_candidate_t-20261229173005-10c193｜stale_input=false
 - 规则版本：v2.0.0
 - 摘要字段：recommend、candidate
 
 ## 二次复核
-- 来源单元：u19_double_check｜published_at=2026-12-29 11:23:12｜data_date=2026-12-29｜fact_date=2026-12-29｜run_id=u19_double_check-20261229112305-1c352d｜stale_input=false
-- 规则版本：v2.0.0
+- 来源单元：u19_double_check｜published_at=2026-12-29 17:30:50｜data_date=2026-12-29｜fact_date=2026-12-29｜run_id=u19_double_check-20261229173020-1b4eb2｜stale_input=false
+- 规则版本：v2.1.0
 - 复核确认 10 条 / 存疑 0 条
 
 ## 公告情报
@@ -107,7 +110,7 @@
   - [Federal Reserve Board and Federal Open Market Committee release economic projections from the December 8\-9 FOMC meeting](<https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209b.htm>)｜Federal Reserve｜源发布时间：Wed, 9 Dec 2026 19:00:00 GMT
 
 ## 资金动向
-- 来源单元：u13_fund_flow｜published_at=2026-12-29 16:18:30｜data_date=2026-12-29｜fact_date=UNKNOWN｜run_id=u13_fund_flow-20261229161808-f1466d｜stale_input=unknown
+- 来源单元：u13_fund_flow｜published_at=2026-12-29 17:27:59｜data_date=2026-12-29｜fact_date=UNKNOWN｜run_id=u13_fund_flow-20261229172748-afddcf｜stale_input=unknown
 - 规则版本：v2.2.0
 - 摘要字段：target_date、run_mode、active
 
