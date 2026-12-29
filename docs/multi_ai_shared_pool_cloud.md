@@ -51,3 +51,53 @@ JSONL 字段（与 `core/multi_ai_pool.py` 一致，另加 `reason`）：
 | `xiaoyi_duck` | 小艺鸭子（小艺Work） | 小艺 Work（Auto-Model） | 已加入（2026-12-29，Owner 指定）：云仓成员表已登记（`becdef8d`），首批 2026-12-28 推荐 77 条已写入云仓（`bae3f609`，`xiaoyi_duck_2026-12-28.md`） |
 
 - 真实身份认证入口仍未实现（沿用 `MULTI_AI_COMPARISON_SAFETY_BOUNDARY_001` 五道安全门）；本批为 Owner 授权下的人工写入，不声称已开放自动化外部写入。
+
+## 六、多账号身份与比较元数据（契约提案，尚未启用）
+
+本节承接 `CAP-MAI-ACCOUNT-DIVERSITY` / `MAI-ACCOUNT-001`。目标是支持未来增加多个小艺 Work 账号及其他平台参与席位；**本节只定义后续可选元数据，不代表当前 JSONL 写入器、导出器、校验器或云仓记录已经支持这些字段。** 现有字段与幂等键保持兼容，不追溯改写首批历史记录。
+
+### 6.1 身份分层
+
+| 层级 | 建议字段 | 语义与约束 |
+|---|---|---|
+| 账号席位 | `ai_id`（现有）、`account_alias`（可选） | `ai_id` 是共享池稳定席位ID；别名仅用非敏感称呼，不记录邮箱、登录名、用户ID或凭据。 |
+| 平台 | `platform` | 例如 `xiaoyi_work`；平台相同不代表底层模型相同或不同。 |
+| 模型 | `model_provider`、`model_name`、`model_version`、`model_call_mode`、`model_identity_status` | 仅填平台明确披露或可核验的信息；Auto-Model 未披露实际模型时，身份状态写 `auto_unresolved` / `unknown`，不得从文风、评分或推荐差异反推。 |
+| 上下文配置 | `context_profile_id`、`context_profile_version`、`context_isolation` | 只记录非敏感配置版本和隔离状态；不得写入完整记忆、原始自定义指令、私聊或个人资料。 |
+| 任务配置 | `task_profile_id`、`task_profile_version`、`prompt_template_version` | 区分基准同题对照、反向挑战、风险审查等任务角色；角色不同不代表模型不同。 |
+| 运行与数据 | `run_id`、`snapshot_id`、`data_mode`、`as_of`、`collected_at`、`source_refs` | 保留分析运行、数据快照、数据模式、信息截止时间、采集时间和可复核来源引用。 |
+
+建议枚举：
+- `model_call_mode`: `fixed` / `auto` / `unknown`。
+- `model_identity_status`: `verified` / `platform_declared` / `auto_unresolved` / `unknown`。
+- `context_isolation`: `isolated` / `shared` / `unknown`。
+- `data_mode`: `post_close_historical` / `live_intraday` / `replay` / `unknown`。
+- `peer_output_visibility`: `blind` / `visible_before_run` / `unknown`（如未来加入该字段，用于确认是否提前看过其他席位结论）。
+
+### 6.2 可比性与独立性判定
+
+每批比较至少区分：
+1. **账号席位不同**：由不同 `ai_id` 证明，只说明提交账号不同。
+2. **模型身份不同**：仅在模型提供方/名称/版本有可靠证据时成立；否则为 `unknown`。
+3. **上下文独立**：需记录上下文是否隔离、是否提前可见其他席位输出；未知时不宣称盲测。
+4. **任务可比**：基准对照应尽量使用相同任务模板版本；角色挑战任务另组统计。
+5. **数据可比**：优先同一 `snapshot_id`；否则需证明股票池、字段、数据截止时间和来源口径已对齐。
+6. **时间模式**：盘后历史、盘中实时和历史回放必须分层统计，不得混为同一种能力证据。
+
+仅当证据满足对应条件时，报告才可使用“同模型不同账号”“不同模型独立推演”“同快照盲测”等表述。否则应写“多账号结果比较；模型/上下文/盲测条件未验证”。
+
+### 6.3 质量评估，不按账号数投票
+
+- 对每个席位分别统计共识、分歧、独有候选、反向证据、风险发现、来源质量和后续表现。
+- 对候选按可用交易日跟踪 T+1/T+3/T+5/T+10；样本未成熟、行情缺失或数据口径不一致时标记 pending/unknown。
+- 按市场环境、数据模式、任务配置和模型身份状态分层，避免盘后历史样本与盘中实时样本混算。
+- 不以多数票裁决，不因账号数量增加席位权重；评估结果不自动修改主系统单元评分、策略、阈值、调度或通知。
+
+### 6.4 兼容迁移与当前状态
+
+- 当前基础 JSONL 字段、导出工具和幂等键维持不变；旧记录的 `model` 仅保留原始声明标签，不视为已核验的底层模型身份。
+- 上述字段须先经字段级 schema、白名单、隐私/DLP、U08隔离、只读/写入权限和隔离测试审查，再另行批准实现；未完成前不向生产或公开 runtime-data 接入。
+- `xiaoyi1` 与 `xiaoyi_duck` 当前均登记为小艺 Work（Auto-Model）；可确认是两个账号席位，实际底层模型身份未知。首批记录为盘后历史公开输出整理，不能证明盘中实时监控或实时资金/盘口能力。
+- 本节是未来元数据契约提案，不代表当前历史记录已补齐模型身份、上下文隔离、盲测或后续预测表现字段。
+
+
