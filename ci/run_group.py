@@ -623,7 +623,7 @@ def watchdog_unit_order(
     elif needs_flow_facts and "u13_fund_flow" not in uids:
         uids.insert(1 if "u14_market_feed" in uids else 0, "u13_fund_flow")
     first = [uid for uid in ("u14_market_feed", "u13_fund_flow") if uid in uids]
-    last = [uid for uid in ("u28_pre_layout", "u16_prewarm") if uid in uids]
+    last = [uid for uid in ("u28_pre_layout", "u16_prewarm", "u27_display") if uid in uids]
     deferred = set(first + last)
     middle = [uid for uid in uids if uid not in deferred]
     return first + middle + last
@@ -753,7 +753,20 @@ def _exception_fields(exc: Exception) -> dict:
             "error_type": type(exc).__name__, "error_frame": error_frame}
 
 
-def run_units(uids: list[str], mode: str, force: bool) -> list[dict]:
+def _notification_report_type_for_groups(groups: list[str]) -> str | None:
+    """Choose only the report explicitly owned by the scheduled group(s)."""
+    if "afterhours" in groups:
+        return "closing_report"
+    if "premarket" in groups:
+        return "morning_report"
+    if "close" in groups:
+        return "close_watch_report"
+    return None
+
+
+def run_units(
+    uids: list[str], mode: str, force: bool, notification_report_type: str | None = None
+) -> list[dict]:
     """逐个独立启动单元；构造/运行/关闭外围异常同样局部隔离，不中断同组后续单元（同 E-19 方向）。"""
     receipts = []
     for uid in uids:
@@ -765,6 +778,8 @@ def run_units(uids: list[str], mode: str, force: bool) -> list[dict]:
         r: dict | None = None
         try:
             u = cls(mode=mode)
+            if uid == "u27_display" and notification_report_type:
+                u.notification_report_type = notification_report_type
             if force:
                 u.params["ignore_phase"] = True
             r = u.run()
@@ -872,7 +887,10 @@ def main() -> int:
                    "trade_day_status": time_context["trade_day_status"],
                    "catchup_plan": plans, "private_excluded": [], "receipts": []}
         receipt_path = _begin_group_run(summary)
-        summary["receipts"] = run_units(uids, args.mode, args.force)
+        summary["receipts"] = run_units(
+            uids, args.mode, args.force,
+            notification_report_type=_notification_report_type_for_groups(plans),
+        )
         statuses = [r.get("status") for r in summary["receipts"]]
         summary["status"] = ("failed" if statuses and all(s == "failed" for s in statuses)
                              else "done")
@@ -889,7 +907,10 @@ def main() -> int:
                "private_excluded": skipped_private, "receipts": [],
                "idempotency": idempotency}
     receipt_path = _begin_group_run(summary)
-    summary["receipts"] = run_units(uids, args.mode, args.force)
+    summary["receipts"] = run_units(
+        uids, args.mode, args.force,
+        notification_report_type=_notification_report_type_for_groups([group]),
+    )
 
     statuses = [r.get("status") for r in summary["receipts"]]
     summary["status"] = ("failed" if statuses and all(s == "failed" for s in statuses)
