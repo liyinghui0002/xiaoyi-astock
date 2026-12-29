@@ -224,7 +224,7 @@ def build_cross_board_membership(
             continue
         if snapshot.get("coverage_status") != "complete":
             continue
-        snapshot_date = _valid_date(snapshot.get("snapshot_date") or snapshot.get("data_date"))
+        snapshot_date = _valid_date(snapshot.get("snapshot_date"))
         if snapshot_date != target_date:
             continue
         symbols = snapshot.get("symbols")
@@ -252,7 +252,7 @@ def build_cross_board_membership(
                 "membership_snapshot_date": target_date,
                 "membership_observation_basis": str(
                     snapshot.get("observation_date_basis")
-                    or ("data_date_fallback" if snapshot.get("data_date") else "unknown")
+                    or "unknown"
                 ),
                 "membership_pit_eligible": bool(snapshot.get("pit_eligible") is True),
             })
@@ -414,7 +414,7 @@ def analyze_u30_inputs(
     complete_memberships = sum(
         1 for item in member_snapshots
         if isinstance(item, dict) and item.get("coverage_status") == "complete"
-        and _valid_date(item.get("snapshot_date") or item.get("data_date")) == member_observation_date
+        and _valid_date(item.get("snapshot_date")) == member_observation_date
     )
     dates = sorted({row["data_date"] for row in board_rows})
     board_event_watch = [
