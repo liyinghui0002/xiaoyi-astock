@@ -143,6 +143,21 @@ class U30CrossBoardTests(unittest.TestCase):
             build_cross_board_membership(snapshots, observation_date="2026-12-29"), []
         )
 
+
+    def test_non_object_member_row_invalidates_entire_snapshot(self):
+        snapshots = [
+            {"board_code": "new_blhy", "board_name": "行业甲", "kind": "industry",
+             "snapshot_date": "2026-12-29", "coverage_status": "complete",
+             "reported_total": 1, "fetched_count": 1, "symbols": [None]},
+            {"board_code": "new_concept", "board_name": "概念乙", "kind": "concept",
+             "snapshot_date": "2026-12-29", "coverage_status": "complete",
+             "reported_total": 1, "fetched_count": 1,
+             "symbols": [{"symbol": "sh600000", "name": "甲"}]},
+        ]
+        self.assertEqual(
+            build_cross_board_membership(snapshots, observation_date="2026-12-29"), []
+        )
+
     def test_partial_or_wrong_date_membership_never_counts(self):
         snapshots = [
             {"board_code": "new_blhy", "snapshot_date": "2026-12-29", "coverage_status": "partial",
