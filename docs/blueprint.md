@@ -1860,6 +1860,11 @@ U27 通知已开启（`docs/deployment.md` 第十三节），但缺一个"回执
 
 ### 38.4 P0 调度归属落地（Owner 2026-12-29 授权，C' 方案）
 
+### 38.5 U28 窗口疑点归因 + runtime-data restore 防误覆盖（2026-12-29）
+
+- U28 ready_for_t1=false 归因：真实阻塞=`broad_baseline_ready_count=0`（warming_up）；其余为证据链缺口（prelayout 18:03 出窗 + 三 watchdog 窗口回执缺失）。
+- restore 冷启动根因：12-28 17:40 fetch 瞬时失败被误判"分支不存在"→ 冷启动覆盖，36 份回执丢失。已修：fetch 重试 + ls-remote 区分 + 无法确认时禁止 save 覆盖。见 `docs/audit/2026-12-29-u28-window-and-runtime-restore-root-cause.md`。
+
 - `ci/run_group.py` 增 `target_day` 归属（CST 08:30 分界；08:30 前归上一交易日；回执新增 target_day；跨日补跑仅 afterhours）；workflow 加 `target_day` input + 15:45 watchdog cron；外部兜底窗口延至 16:20（`20,50 8-16`）；slot 期望 16→18。全量 841 tests OK。详见 `docs/audit/2026-12-29-p0-schedule-delay-and-day-attribution-plan.md` 第 7 节。
 
 - `ci/snapshot.py` 设计为"单根提交 force 更新"（非事故）；快照内 data/logs 仅剩 5 份回执（12-28 17:40Z 起），12-28 上午 premarket 回执不可回溯；restore 冷启动原因待查。

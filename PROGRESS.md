@@ -1,3 +1,11 @@
+## 2026-12-29｜第四十六段 11:15–11:40：U28 窗口疑点归因 + runtime-data restore 冷启动根因与修复（as_of 2026-12-29T03:40:00Z；source_main_sha: 7856952d）
+
+- **U28 重审计（12-28）复跑**：ready_for_t1=false。唯一真实业务阻塞=`broad_baseline_ready_count=0`（broad_path_status=warming_up，快照已写 5584 行）；其余 3 项为证据链缺口——prelayout 回执 18:03（原定 10:25，schedule 延迟）出窗、10:07/10:27/10:47 三 watchdog 窗口回执缺失（回执丢失所致）。`sqlite_row_matches_receipt` 已 true（PR #248 生效）。
+- **restore 冷启动根因（已定位）**：12-28 16:48 run save 保留 **36 份**回执（runtime-data@d9779e26）；17:40 run restore 报 `fatal: couldn't find remote ref runtime-data`（瞬时失败被误判为分支不存在）→ 冷启动 → save 只带 1 份 force 覆盖 → 36 份丢失；此后 17:50=2、18:03=3、12-29 01:40=5 份。
+- **修复**：`ci/snapshot.py` restore 重试 3 次（5s）+ `ls-remote` 区分"确认不存在/无法确认"；无法确认时不冷启动并设 `XIAOYI_SNAPSHOT_RESTORE_FAILED=1`，save() 见标记跳过覆盖；新增 `tests/test_snapshot_restore_safety.py`（3 tests）；全量 **847 tests OK**。
+- **文档**：`docs/audit/2026-12-29-u28-window-and-runtime-restore-root-cause.md`。
+
+---
 ## 2026-12-29｜第四十五段 10:40–10:55：Owner 授权 P0 落地——target_day 归属 + 15:45 afterhours fallback + 兜底窗口 16:20（as_of 2026-12-29T02:55:00Z；source_main_sha: d5779d0b）
 
 - **Owner 决策（10:40）**：4 个决策点按最优方案裁定 → **C'**（A target_day 治本 + 15:45 afterhours fallback + 兜底窗口延 16:20；不采纳 14:50 提前触发）；授权改 workflow/外部脚本/日期语义；同意 test mode 演练；**渠道顺序维持原样（Owner 明确不变）**。
