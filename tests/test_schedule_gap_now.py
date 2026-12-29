@@ -25,6 +25,14 @@ class CronParsingTests(unittest.TestCase):
         self.assertEqual([t.hour for t in times], [1, 2, 3, 5, 6])
         self.assertTrue(all(t.minute == 35 for t in times))
 
+    def test_intraday_and_close_have_separate_active_cron_slots(self):
+        monday = date(2026, 12, 28)
+        intraday = gap.cron_times_utc("35 1,2,3,5 * * 1-5", monday)
+        close = gap.cron_times_utc("35 6 * * 1-5", monday)
+        self.assertEqual([t.hour for t in intraday], [1, 2, 3, 5])
+        self.assertEqual([t.hour for t in close], [6])
+        self.assertEqual([t.minute for t in close], [35])
+
     def test_watchdog_times(self):
         times = gap.cron_times_utc("7,27,47 * * * 1-5", date(2026, 12, 28))
         self.assertEqual(len(times), 72)
@@ -49,6 +57,15 @@ class AuditNowTests(unittest.TestCase):
         res3 = gap.audit_now(day, datetime(2026, 12, 28, 2, 0, tzinfo=timezone.utc), receipts)
         states3 = {r["group"]: r["state"] for r in res3["groups"]}
         self.assertEqual(states3["intraday"], "done")
+
+    def test_close_group_is_due_at_1435_beijing(self):
+        day = date(2026, 12, 28)
+        pending = gap.audit_now(day, datetime(2026, 12, 28, 6, 50, tzinfo=timezone.utc), [])
+        states = {row["group"]: row["state"] for row in pending["groups"]}
+        self.assertEqual(states["close"], "pending")
+        overdue = gap.audit_now(day, datetime(2026, 12, 28, 7, 0, tzinfo=timezone.utc), [])
+        states_after = {row["group"]: row["state"] for row in overdue["groups"]}
+        self.assertEqual(states_after["close"], "overdue")
 
     def test_no_receipts_all_overdue_after_window(self):
         day = date(2026, 12, 28)
