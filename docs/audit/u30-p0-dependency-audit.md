@@ -271,3 +271,12 @@
 - 更早r1–r9/prototype分支仅在只读分支列表中发现；本轮未逐一核对其PR依赖、Blob承接范围和测试，因此未关闭或删除，也不声称它们已被全部替代。后续如需清理，必须逐分支核对PR/依赖/文件SHA/测试后再处理。
 - 前一r12 HEAD `d6da18dedd03c73dc7ecb3c48d8ac998c54da7d1`曾取得Run `52632243940` / Job `162873281907` SUCCESS（1398 tests / OK、preflight 21/21文件和99/99规则标记、manifest 29 units / 0 errors / 2 warnings）及Run `52632243913` / Job `162873281451` SUCCESS（base `9edc260` / head `d6da18d` / ahead9 / behind0）；单测执行的是GitHub PR merge-ref `251909b8b6bd0889dfe7f2e3bcd722991ad54ad0`，不是独立branch-only checkout。随后审计回执又作了修正；前述Run只绑定当时的旧HEAD，不转移为后续HEAD通过。最终状态必须以PR #345实时head SHA为准，并对该最终HEAD重新触发、核验测试与Freshness。
 - 本节更新仅为U30审计记录；不触及PROGRESS共享写入Owner，不改变U13/U14、core/pool、registry、workflow、cron、runtime-data、U08或生产配置。PR #345保持Draft/Open、未合并，U30仍未注册/调度/生产运行。
+
+
+## 二十七、P2时间来源schema-only校验增量（2026-12-30）
+
+- 新增`core.sector_membership.evaluate_membership_temporal_provenance`纯函数；当前Sina适配器在输出中调用并附带`temporal_provenance`，显式列出缺失/无效/倒置原因。没有新增网络调用、持久化、runtime-data写入或定时任务。
+- 严格要求完整带时区ISO时间；校验provider_data_date、source_timestamp、source_available_at、collected_at、as_of顺序；要求snapshot_atomic=true、source_time_verified=true、provider valid_from，以及valid_to或显式valid_to_open_ended=true。first_seen_at/last_seen_at仅是系统观察时间，不可代替provider有效区间。
+- tests/test_sector_membership.py新增12项schema回归，覆盖完整合成记录、未知/缺失、date-only/naive、未来时间、时间倒置、非原子快照、有效区间和观察边界。
+- 当前Sina适配器仍返回provider_data_date/source_timestamp/source_available_at/valid_from缺失、snapshot_atomic=false、source_time_verified=false，实际状态继续UNKNOWN/NON_PIT；合成fixture通过不代表真实来源具备PIT，也不代表获得使用许可。
+- P2持续采集、历史快照持久化、站外展示和再分发仍暂停；许可核验与Owner批准仍是独立前置条件。本增量仅完成schema与测试，不改变U30注册/调度/生产状态。
