@@ -9,7 +9,7 @@ from ci.process_notifications import main as notification_worker_main
 from unittest.mock import patch
 
 from ci.schedule_registry import GROUPS
-from ci.run_group import _notification_report_type_for_groups, watchdog_unit_order
+from ci.run_group import _notification_report_type_for_groups, catchup_plan, watchdog_unit_order
 
 from core.notifications import (
     CHANNELS, build_fresh_events, _worker_lock,
@@ -520,6 +520,18 @@ with _worker_lock(Path(sys.argv[1])) as acquired:
         self.assertEqual(_notification_report_type_for_groups(["close", "afterhours"]), "closing_report")
         self.assertEqual(watchdog_unit_order(["close"])[-1], "u27_display")
 
+    def test_watchdog_catches_close_and_afterhours_inside_their_report_windows(self):
+        sh = ZoneInfo("Asia/Shanghai")
+        with patch("ci.run_group._today_group_receipts", return_value=[]):
+            close_plan = catchup_plan(now=datetime(2026, 12, 29, 14, 50, tzinfo=sh))
+            afterhours_plan = catchup_plan(now=datetime(2026, 12, 29, 15, 27, tzinfo=sh))
+        self.assertIn("close", close_plan)
+        self.assertEqual(_notification_report_type_for_groups(close_plan), "close_watch_report")
+        self.assertIn("afterhours", afterhours_plan)
+        self.assertEqual(_notification_report_type_for_groups(afterhours_plan), "closing_report")
+        self.assertEqual(watchdog_unit_order(close_plan)[-1], "u27_display")
+        self.assertEqual(watchdog_unit_order(afterhours_plan)[-1], "u27_display")
+
     def test_report_enqueue_is_durable_typed_and_idempotent(self):
         with tempfile.TemporaryDirectory() as tmp:
             report = Path(tmp) / "reports" / "morning_brief_2026-12-23.md"
@@ -570,6 +582,26 @@ with _worker_lock(Path(sys.argv[1])) as acquired:
             self.assertEqual(queued["status"], "queued")
             self.assertEqual(result["accepted"], 1)
             self.assertEqual(result["deferred"], 0)
+
+    def test_expired_report_with_interrupted_provider_attempt_remains_unknown(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            report = Path(tmp) / "reports" / "closing_brief_2026-12-23.md"
+            report.parent.mkdir(parents=True)
+            report.write_text("# 收盘复盘", encoding="utf-8")
+            queued = _enqueue_report_event(
+                "closing_report", "2026-12-23", report, tmp, env=TEST_ENV,
+                window_state_check=lambda report_type: "open")
+            path = Path(tmp) / "reports/notifications/outbox" / f"{queued['message_id']}.json"
+            item = json.loads(path.read_text(encoding="utf-8"))
+            item["attempts"] = [{"status": "sending", "channel": "pushplus"}]
+            item["next_channel_index"] = 0
+            path.write_text(json.dumps(item), encoding="utf-8")
+            with patch("core.notifications.report_notification_window_state", return_value="expired"):
+                result = _process_outbox(tmp, env=TEST_ENV, opener=lambda *a, **k: self.fail("must not resend"))
+            saved = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual(result["unknown"], 1)
+            self.assertEqual(saved["final_status"], "unknown")
+            self.assertEqual(saved["attempts"][-1]["status"], "unknown")
 
     def test_report_worker_expires_after_window_without_provider_call(self):
         with tempfile.TemporaryDirectory() as tmp:
