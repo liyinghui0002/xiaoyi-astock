@@ -14,7 +14,7 @@
 
 ### 14:35尾盘观察
 - 当日Actions记录未见14:35对应的GitHub schedule运行；这符合E-163平台schedule事件投递丢失的既有模式。
-- 外部watchdog于北京时间14:50:19运行，Run `52467606276`，回执 `catchup_plan=["close"]`、group状态 `done`；U21尾盘观察 `success`，U13资金流为 `partial`。
+- 独立Work cron于北京时间14:50:06 dispatch，Run `52467606276`（Actions event=`workflow_dispatch`，actor为仓库所有者），回执 `catchup_plan=["close"]`、group状态 `done`；U21尾盘观察 `success`，U13资金流为 `partial`。
 - 当时 `GROUPS["close"]` 不包含U27，因此尾盘扫描确实被补跑，但没有U27生成报告或入队通知。
 
 ### 15:10收盘复盘
@@ -37,8 +37,8 @@
 
 ### watchdog窗口内补跑安排
 
-- `7,27,47 * * * 1-5`为UTC每小时07/27/47分watchdog；对应北京时间08:47、14:47、15:27等时点。
-- 08:47可在08:30–08:55窗口内补跑premarket；14:47可在14:30–14:59窗口内补跑close；15:27可在15:05–15:30窗口内补跑afterhours。
+- GitHub schedule `7,27,47 * * * 1-5`为UTC每小时07/27/47分watchdog；对应北京时间08:47、14:47、15:27等时点。独立Work cron另有08:20/08:30/08:50…16:50等dispatch时点。
+- 08:47/14:47/15:27是GitHub schedule watchdog的窗口内补跑机会；08:50/14:50/15:20是独立Work cron的窗口内补跑机会。已核实的14:50 Run `52467606276`属于后者（workflow_dispatch），不能作为GitHub schedule触发证据。
 - 独立15:45 watchdog仍可补跑afterhours归档，但已经超出closing_report窗口时不得外发旧报告。
 
 ## 三、验证与状态边界
