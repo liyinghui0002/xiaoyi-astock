@@ -12,7 +12,7 @@ from urllib.parse import quote, urlsplit
 
 from core import pool
 from core.clock import today_str
-from core.notifications import enqueue_fresh_events
+from core.notifications import enqueue_fresh_events, enqueue_report_event
 from core.unit import UnitBase
 
 ORDER = ["u15_global_review", "u16_prewarm", "u11_theme_sentiment", "u05_ecosystem", "u13_fund_flow",
@@ -87,7 +87,20 @@ class U27Display(UnitBase):
             return {"status": "skipped", "boxes": {}, "coverage": {"outputs": 0},
                     "notes": {"reason": "池内无公开结论可汇总"}}
 
-        lines = [f"# A股选股＋做T 系统当日简报｜{day}", "",
+        report_type = getattr(self, "notification_report_type", None)
+        report_titles = {
+            "morning_report": "A股盘前早报",
+            "close_watch_report": "A股尾盘观察",
+            "closing_report": "A股收盘复盘",
+        }
+        report_prefixes = {
+            "morning_report": "morning_brief",
+            "close_watch_report": "close_watch_brief",
+            "closing_report": "closing_brief",
+        }
+        report_title = report_titles.get(report_type, "A股选股＋做T 系统当日简报")
+        report_prefix = report_prefixes.get(report_type, "daily_brief")
+        lines = [f"# {report_title}｜{day}", "",
                  "> 数据与结论均来自共享信息数据池（公共事实 + 各单元公开结论）；不含任何私有持仓数据。", ""]
         counted = 0
         raw = []
@@ -202,12 +215,12 @@ class U27Display(UnitBase):
         from core.config import ROOT
         rpt = ROOT / "reports"
         rpt.mkdir(exist_ok=True)
-        path = rpt / f"daily_brief_{day}.md"
+        path = rpt / f"{report_prefix}_{day}.md"
         path.write_text("\n".join(lines), encoding="utf-8")
 
         item = {
             "symbol": "BRIEF:" + day, "name": f"{day} 当日简报", "score": None,
-            "reason": f"简报已生成：reports/daily_brief_{day}.md（覆盖 {counted} 个单元公开结论）",
+            "reason": f"简报已生成：reports/{path.name}（覆盖 {counted} 个单元公开结论）",
             "evidence": {"file": str(path), "units": counted, "day": day},
             "source_ids": ["pool:outputs"], "source_timestamp": day,
             "risks": ["简报为公开结论汇总，不含私有持仓数据"],
@@ -216,16 +229,24 @@ class U27Display(UnitBase):
         notification_outbox = enqueue_fresh_events(
             outs, day, ROOT, env=os.environ, mode=self.mode
         )
+        report_outbox = None
+        if report_type:
+            report_outbox = enqueue_report_event(
+                report_type, day, path, ROOT, env=os.environ, mode=self.mode
+            )
         coverage = {"day": day, "units_in_brief": counted, "fresh_units": fresh_units,
                     "stale_units": stale_units, "unknown_units": unknown_units,
                     "notification_outbox_status": notification_outbox.get("status"),
-                    "file": f"reports/daily_brief_{day}.md"}
+                    "notification_report_type": report_type,
+                    "notification_report_outbox_status": (report_outbox or {}).get("status"),
+                    "file": f"reports/{path.name}"}
         return {"status": "success",
                 "boxes": {"raw": raw + [{**item, "box": "raw"}], "watch": [{**item}]},
                 "coverage": coverage,
                 "publish": {"kind": "display", "day": day, "units": counted,
-                            "brief_file": f"reports/daily_brief_{day}.md",
+                            "brief_file": f"reports/{path.name}",
                             "source_sections": source_sections},
                 "notes": {"file": str(path), "units": counted,
                           "notification_outbox": notification_outbox,
-                          "note": "U27只在双重显式opt-in后写入公开事件outbox；不在单元内发送"}}
+                          "notification_report_outbox": report_outbox,
+                          "note": "U27仅在双重显式opt-in后写入公开事件/报告outbox；独立worker负责外发"}}

@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-LEGACY_CRON_ALIASES = {"7 * * * 1-5"}
+LEGACY_CRON_ALIASES = {"7 * * * 1-5", "35 1,2,3,5,6 * * 1-5"}
 
 
 def _cron_entries(workflow_text: str) -> list[str]:

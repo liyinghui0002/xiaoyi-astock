@@ -86,7 +86,7 @@ def audit_now(day: date, now: datetime, receipts: list[Any], grace_minutes: int 
     for group in expected["groups"]:
         times = due_map.get(group, [])
         if not times:
-            continue  # e.g. close/weekly/monthly without own cron
+            continue  # e.g. weekly/monthly without own cron
         due = times[0]
         direct = [r for r in day_receipts if r.group == group]
         covered = any(r.status in ("success", "partial", "done", "skipped") for r in direct)

@@ -1,12 +1,16 @@
 import re
 import unittest
+from datetime import datetime
+from zoneinfo import ZoneInfo
 from pathlib import Path
+from unittest.mock import patch
 
 from ci.schedule_registry import (
     ACTIVE_SCHEDULE_MAP, GROUPS, GROUP_INPUT_FACTS, LEGACY_SCHEDULE_ALIASES,
     PRODUCER_UNITS, RECEIPT_RULES, SCHEDULE_MAP, UNIT_DEPENDENCIES,
 )
 from registry import UNITS
+from ci.run_group import resolve_group
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -19,7 +23,19 @@ class ScheduleRegistryContractTests(unittest.TestCase):
         self.assertTrue(set(ACTIVE_SCHEDULE_MAP.values()).issubset(GROUPS))
         self.assertEqual(SCHEDULE_MAP["7 * * * 1-5"], "watchdog")
         self.assertNotIn("7 * * * 1-5", ACTIVE_SCHEDULE_MAP)
-        self.assertEqual(set(LEGACY_SCHEDULE_ALIASES), {"7 * * * 1-5"})
+        self.assertEqual(set(LEGACY_SCHEDULE_ALIASES), {"7 * * * 1-5", "35 1,2,3,5,6 * * 1-5"})
+
+    def test_1435_close_has_explicit_cron_and_old_expression_is_legacy_only(self):
+        self.assertEqual(ACTIVE_SCHEDULE_MAP["35 1,2,3,5 * * 1-5"], "intraday")
+        self.assertEqual(ACTIVE_SCHEDULE_MAP["35 6 * * 1-5"], "close")
+        self.assertEqual(resolve_group("35 6 * * 1-5", None), "close")
+        old = "35 1,2,3,5,6 * * 1-5"
+        with patch("ci.run_group.now_sh", return_value=datetime(
+                2026, 12, 29, 13, 35, tzinfo=ZoneInfo("Asia/Shanghai"))):
+            self.assertEqual(resolve_group(old, None), "intraday")
+        with patch("ci.run_group.now_sh", return_value=datetime(
+                2026, 12, 29, 14, 35, tzinfo=ZoneInfo("Asia/Shanghai"))):
+            self.assertEqual(resolve_group(old, None), "close")
 
     def test_dispatch_groups_are_registered(self):
         workflow = (ROOT / ".github" / "workflows" / "scheduled-run.yml").read_text(encoding="utf-8")
@@ -44,6 +60,10 @@ class ScheduleRegistryContractTests(unittest.TestCase):
         self.assertEqual(GROUPS["auction"][0], "u14_market_feed")
         self.assertEqual(GROUPS["prelayout"], ["u28_pre_layout"])
         self.assertEqual(GROUPS["global_collect"], ["u15_global_review"])
+        self.assertEqual(GROUPS["premarket"][-1], "u27_display")
+        self.assertEqual(GROUPS["close"][-1], "u27_display")
+        self.assertIn("morning_report", RECEIPT_RULES["premarket"])
+        self.assertIn("close_watch_report", RECEIPT_RULES["close"])
 
     def test_all_group_keeps_producers_before_consumers_and_excludes_global_collect(self):
         all_units = GROUPS["all"]

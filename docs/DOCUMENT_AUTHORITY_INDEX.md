@@ -77,3 +77,10 @@
 7. **删除能力不可臆造**：若当前连接器/权限没有删除分支的受支持操作，不得用移动 ref、删除文件或其他非等价动作伪装删除；记录工具限制并保留分支，待可用的最小权限操作入口出现后再执行并回读 404/归档 SHA 等证据。
 
 **本次 U30 示例（2026-12-30）**：PR #331（r5，head `1cdf65e4ab9730c1252976f85da161d116325fba`）已关闭未合并；PR #332（r6，head `7481b5d2894f3d2e714c7c917a4acada0a9f6d19`）仍为 Draft/Open，8 个 U30 文件 Blob SHA 逐项一致，故 r5 内容由 r6 完整承接。PR #331 的 PR 历史保留；r5 分支因当前 GitHub 连接器无删除分支操作而尚未删除，不能标记为 quarantined 或已删除。#332 当前 base 为旧 main `07b4ae4...`，main 已前进到 `41e18f770c15eb1e0e5b29fa7fb7fd694b051001`；#332 仍需追平并在精确新 HEAD 上复测。U30 尚未进入 main，不得称已合并或生产启用。
+
+
+## 2026-12-30｜U27定时报告与尾盘观察
+- `AGENTS.md` / `docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md`：`U27_REPORT_WINDOW_DELIVERY_001`长期规则与启动核验入口。
+- `docs/self_learning/2026-12-30-u27-report-window-delivery.md`：08:40、14:35/14:50、15:10运行回执归因及候选修复证据。
+- `docs/deployment.md`：14:35独立cron与U27三类报告窗口的运行说明。
+- 状态：候选分支已接线；精确HEAD CI、PR Review、合并和生产自然运行待验证。
