@@ -114,6 +114,8 @@ REQUIRED_MARKERS = {
         "计数席位只对账不裁决",
         "MULTI_AI_DAILY_FEEDBACK_INDEPENDENCE_NARRATIVE_PARITY_001",
         "规范形态只对账不裁决",
+        "MULTI_AI_DAILY_FEEDBACK_SEAT_ADMISSION_PARITY_001",
+        "席位准入只对账不裁决",
     ),
     "README.md": (
         "EVIDENCE_DRIVEN_PROGRESS_001",
@@ -189,6 +191,8 @@ REQUIRED_MARKERS = {
         "计数席位只对账不裁决",
         "MULTI_AI_DAILY_FEEDBACK_INDEPENDENCE_NARRATIVE_PARITY_001",
         "规范形态只对账不裁决",
+        "MULTI_AI_DAILY_FEEDBACK_SEAT_ADMISSION_PARITY_001",
+        "席位准入只对账不裁决",
     ),
 }
 
