@@ -46,6 +46,7 @@ REQUIRED_FILES = (
     "docs/self_learning/2026-12-29-multi-ai-opinion-storage-privacy-review.md",
     "docs/self_learning/2026-12-30-u27-report-window-delivery.md",
     "docs/self_learning/2026-12-30-migration-interface-continuity.md",
+    "docs/self_learning/2026-12-30-xiaoyi-evidence-chain-troubleshooting.md",
     "ci/migration_interface_contract.json",
     "ci/migration_interface_preflight.py",
     "tests/test_migration_interface_preflight.py",
@@ -147,6 +148,9 @@ REQUIRED_MARKERS = {
         "WORKFLOW_PATH_FILTER_MATCH_001",
         "XIAOYI_FULL_MODE_PREFLIGHT_001",
 
+        "XIAOYI_EVIDENCE_CHAIN_TROUBLESHOOTING_001",
+        "从用户可见结果向内追踪第一个断点",
+        "provider accepted 不等于用户设备实收",
         "MIGRATION_INTERFACE_CONTINUITY_001",
         "迁移前必须完成12类接口基线",
         "迁移后逐接口核验",
@@ -298,6 +302,9 @@ REQUIRED_MARKERS = {
         "U13 资金事实诊断余量覆盖对齐",
         "MULTI_AI_INDEPENDENCE_LEAK_HARDENING_001",
         "多 AI 独立性泄露通道收口自检",
+        "XIAOYI_EVIDENCE_CHAIN_TROUBLESHOOTING_001",
+        "从用户可见结果向内追踪第一个断点",
+        "provider accepted 不等于用户设备实收",
     ),
 }
 
