@@ -175,6 +175,42 @@ GROUP_PARITY_HINTS = {
     "group_parity_verified": "仅按 by_independence_counts 分层观察；同源抽取不得混算为独立共识",
 }
 
+# 段 80：段 77 白名单透传的分层状态字段之间从未做内部语义自洽对账。
+# 段 78 查覆盖集合、段 79 查分组归属，均无法发现「状态字段与分组类别 /
+# 结果窗口互相矛盾」的跨快照拼接或手工改写标注。本段仍只扩展同一反馈入口：
+# 按段 76 唯一语义源机械重算期望状态，纯内容、fail closed、不裁决不抬升。
+INDEPENDENCE_FIELD_COHERENCE_RULE = "MULTI_AI_DAILY_FEEDBACK_INDEPENDENCE_FIELD_COHERENCE_001"
+COHERENCE_CLASSES = compare.INDEPENDENCE_CLASSES
+COHERENCE_HORIZONS = compare.OUTCOME_HORIZONS
+COHERENCE_FIELDS = (
+    "coherence_rule_id", "coherence_state", "coherence_note", "coherence_hint",
+    "expected_layering_state", "observed_layering_state",
+    "nonempty_independence_classes", "outcome_state_observed",
+    "outcome_horizons_observed", "coherence_aligned",
+    "coherence_is_consensus_evidence", "coherence_non_gate", "coherence_is_gate",
+)
+COHERENCE_STATES = frozenset({
+    "coherence_not_checked", "coherence_shape_invalid",
+    "layering_state_class_mismatch", "reveal_state_unreachable",
+    "outcome_horizon_state_mismatch", "coherence_verified",
+})
+COHERENCE_NOTES = {
+    "coherence_not_checked": "未提供段 76 分层结果，不作字段自洽对账；不推断状态一致",
+    "coherence_shape_invalid": "标注形状非法或字段/分组容器异常，fail closed 只记状态不采信",
+    "layering_state_class_mismatch": "透传分层状态与四态分组类别重算期望不符，fail closed 不把该状态当有效分层结论",
+    "reveal_state_unreachable": "揭盲状态在四态分组齐全时不可达，fail closed 不采信形状非法态",
+    "outcome_horizon_state_mismatch": "后续表现状态与已声明窗口矛盾或形状态不可达，fail closed 不臆造收益",
+    "coherence_verified": "分层状态、揭盲可达性与结果窗口三条机械规则自洽；仅为字段对账，不代表独立性已核验",
+}
+COHERENCE_HINTS = {
+    "coherence_not_checked": "由调用方显式提供已核实的段 76 分层结果并开启 --independence-coherence",
+    "coherence_shape_invalid": "按段 76 唯一入口重新生成分层结果，不手工改写字段或分组容器",
+    "layering_state_class_mismatch": "重新生成段 76 结果，使 layering_state 与 by_independence 非空类别一致",
+    "reveal_state_unreachable": "按段 76 契约重新生成揭盲状态，不混入 manifest_shape_invalid 分支态",
+    "outcome_horizon_state_mismatch": "重新生成段 76 结果，outcome_data_not_supplied 时不得声明任何窗口",
+    "coherence_verified": "仅按 by_independence_counts 分层观察；同源抽取不得混算为独立共识",
+}
+
 
 def _valid_date(value: Any) -> bool:
     return isinstance(value, str) and bool(multi_ai_pool.DATE_RE.match(value))
@@ -558,15 +594,105 @@ def _independence_group_parity(normalized: dict[str, Any] | None) -> dict[str, A
     }
 
 
+def _expected_layering_state(counts: Any) -> str | None:
+    """段 80：按段 76 唯一判定式从四态分组类别机械重算期望 layering_state。
+
+    只重算、不重新生成分层结果、不重复解析共享池；形状非法返回 None（fail closed）。
+    """
+    if not isinstance(counts, dict) or set(counts) != set(COHERENCE_CLASSES):
+        return None
+    nonempty: set[str] = set()
+    for cls in COHERENCE_CLASSES:
+        entry = counts[cls]
+        if not isinstance(entry, dict):
+            return None
+        ids = entry.get("ai_ids")
+        if not isinstance(ids, list) or any(
+                not isinstance(x, str) or not multi_ai_pool.AI_ID_RE.fullmatch(x) for x in ids):
+            return None
+        if ids:
+            nonempty.add(cls)
+    if not nonempty or nonempty <= {"UNVERIFIED", "COPIED_REFERENCE"}:
+        return "unverified_or_copied_only"
+    if nonempty <= {"INDEPENDENT", "NON_BLIND"}:
+        return "independent_subset_declared"
+    return "mixed_independence_classes"
+
+
+def _independence_field_coherence(annotation: Any,
+                                  normalized: dict[str, Any] | None) -> dict[str, Any]:
+    """段 80：纯内容字段自洽对账；零 IO/零网络/无时钟、不裁决不抬升证据等级。
+
+    normalized 由 `_validate_independence_annotation` 产出；独立复验形状，
+    绝不因上游已校验而省略 fail closed。状态优先级：形状 → 分层类别重算 →
+    揭盲可达性 → 结果窗口 → 自洽通过。
+    """
+    fields = normalized.get("fields") if isinstance(normalized, dict) else None
+    counts = normalized.get("counts") if isinstance(normalized, dict) else None
+    shape_ok = isinstance(fields, dict) and isinstance(counts, dict)
+    layering = reveal = outcome = ""
+    horizons: list[str] = []
+    if shape_ok:
+        layering = fields.get("layering_state")
+        reveal = fields.get("reveal_state")
+        outcome = fields.get("outcome_state")
+        horizons = fields.get("outcome_horizons_declared")
+        shape_ok = (layering in compare.LAYERING_STATES
+                    and reveal in compare.REVEAL_STATES
+                    and outcome in compare.OUTCOME_STATES
+                    and isinstance(horizons, list)
+                    and all(isinstance(h, str) and h in COHERENCE_HORIZONS for h in horizons))
+    expected = _expected_layering_state(counts) if shape_ok else None
+    if annotation is None:
+        state = "coherence_not_checked"
+    elif not isinstance(normalized, dict) or not shape_ok or expected is None:
+        state = "coherence_shape_invalid"
+    elif layering != expected:
+        state = "layering_state_class_mismatch"
+    elif reveal == "reveal_shape_invalid":
+        state = "reveal_state_unreachable"
+    elif (outcome == "outcome_shape_invalid"
+          or (outcome == "outcome_data_not_supplied" and bool(horizons))
+          or (bool(horizons) and outcome != "outcome_data_declared_unverified")):
+        state = "outcome_horizon_state_mismatch"
+    else:
+        state = "coherence_verified"
+    if state not in COHERENCE_STATES:  # pragma: no cover - fail closed guard
+        state = "coherence_shape_invalid"
+    nonempty_out: list[str] = []
+    if isinstance(counts, dict):
+        for cls in COHERENCE_CLASSES:
+            entry = counts.get(cls)
+            if isinstance(entry, dict) and isinstance(entry.get("ai_ids"), list) and entry["ai_ids"]:
+                nonempty_out.append(cls)
+    return {
+        "coherence_rule_id": INDEPENDENCE_FIELD_COHERENCE_RULE,
+        "coherence_state": state,
+        "coherence_note": COHERENCE_NOTES[state],
+        "coherence_hint": COHERENCE_HINTS[state],
+        "expected_layering_state": expected or "",
+        "observed_layering_state": layering if shape_ok else "",
+        "nonempty_independence_classes": sorted(nonempty_out),
+        "outcome_state_observed": outcome if shape_ok else "",
+        "outcome_horizons_observed": sorted(set(horizons)) if shape_ok else [],
+        "coherence_aligned": state == "coherence_verified",
+        "coherence_is_consensus_evidence": False,
+        "coherence_non_gate": True,
+        "coherence_is_gate": False,
+    }
+
+
 def independence_bridge_section(annotation: Any,
                                 observed_ai_ids: Any = None,
-                                group_parity: bool = False) -> dict[str, Any]:
+                                group_parity: bool = False,
+                                coherence: bool = False) -> dict[str, Any]:
     """段 77：纯内容桥接，不读文件、不联网、无时钟、不重复解析共享池或对比报告。
 
     annotation 只能由调用方显式提供已核实的段 76 `independence_layering` 结果；
     缺省 `annotation_not_supplied`（build_feedback 不新增键，旧契约逐字不变），
     非法形状 `annotation_shape_invalid`，绝不从反馈包自身反推独立性。
-    group_parity 为段 79 可选开关，缺省 False 时段 77/78 输出逐字不变。
+    group_parity 为段 79 可选开关，缺省 False 时段 77/78 输出逐字不变；
+    coherence 为段 80 可选开关，缺省 False 时段 77/78/79 输出逐字不变。
     """
     state = "annotation_not_supplied"
     out: dict[str, Any] = {
@@ -606,6 +732,9 @@ def independence_bridge_section(annotation: Any,
     if group_parity:
         # 段 79：仅调用方显式开启时追加分组归属对账；不传时段 77/78 输出逐字不变。
         out.update(_independence_group_parity(normalized))
+    if coherence:
+        # 段 80：仅调用方显式开启时追加字段自洽对账；不传时段 77/78/79 输出逐字不变。
+        out.update(_independence_field_coherence(annotation, normalized))
     return out
 
 
@@ -618,7 +747,8 @@ def build_feedback(pool_rows: list[dict[str, Any]], cloud_rows: list[dict[str, A
                    seat_member_table: Path | None = None,
                    independence_annotation: dict[str, Any] | None = None,
                    independence_observed_ai_ids: Any = None,
-                   independence_group_parity: bool = False) -> dict[str, Any]:
+                   independence_group_parity: bool = False,
+                   independence_coherence: bool = False) -> dict[str, Any]:
     """纯只读构造每日反馈包；不访问网络、不写云仓、不读取凭据。"""
     if not feedback_date:
         status = "date_unspecified"
@@ -668,7 +798,7 @@ def build_feedback(pool_rows: list[dict[str, Any]], cloud_rows: list[dict[str, A
         # 段 77：缺省不新增键，旧输出契约逐字不变（digest 源亦不变）
         **({"independence_bridge": independence_bridge_section(
                independence_annotation, independence_observed_ai_ids,
-               independence_group_parity)}
+               independence_group_parity, independence_coherence)}
            if independence_annotation is not None else {}),
         "boundary": {
             "no_buy_sell_advice": True,
@@ -784,6 +914,12 @@ def to_markdown(report: dict[str, Any]) -> str:
                          f"缺于分组 {b['missing_in_groups']}；分组多出 {b['extra_in_groups']}；"
                          f"重复 {b['duplicate_group_ai_ids']}；aligned={b['group_ai_ids_aligned']}；"
                          f"{b['group_parity_note']}")
+        if "coherence_state" in b:
+            lines.append(f"- 分层字段自洽对账（`{INDEPENDENCE_FIELD_COHERENCE_RULE}`，只读）："
+                         f"状态 `{b['coherence_state']}`；期望分层状态 `{b['expected_layering_state']}` / "
+                         f"透传 `{b['observed_layering_state']}`；非空类别 {b['nonempty_independence_classes']}；"
+                         f"结果窗口 {b['outcome_horizons_observed']}；aligned={b['coherence_aligned']}；"
+                         f"{b['coherence_note']}")
         lines.append("")
     lines += [
         "## 五、边界声明",
@@ -821,6 +957,10 @@ def main(argv: list[str] | None = None) -> int:
                         help="optional segment-79 read-only group attribution parity check on "
                              "the caller-supplied segment-76 annotation; omitting it keeps "
                              "segment 77/78 output byte-for-byte, never a guess or remote fetch")
+    parser.add_argument("--independence-coherence", action="store_true",
+                        help="optional segment-80 read-only field coherence reconciliation on "
+                             "the caller-supplied segment-76 annotation; omitting it keeps "
+                             "segment 77/78/79 output byte-for-byte, never a guess or remote fetch")
     parser.add_argument("--format", default="md", choices=("json", "md"))
     parser.add_argument("--output", type=Path, default=None, help="optional local report path; default stdout only")
     args = parser.parse_args(argv)
@@ -850,7 +990,8 @@ def main(argv: list[str] | None = None) -> int:
         seat_ai_id=args.seat_ai_id, seat_member_table=args.seat_member_table,
         independence_annotation=annotation,
         independence_observed_ai_ids=observed,
-        independence_group_parity=args.independence_group_parity)
+        independence_group_parity=args.independence_group_parity,
+        independence_coherence=args.independence_coherence)
     text = json.dumps({k: v for k, v in report.items() if k != "markdown"},
                       ensure_ascii=False, indent=2) if args.format == "json" else report["markdown"]
     if args.output:

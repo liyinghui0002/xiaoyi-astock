@@ -197,6 +197,7 @@ on:
       - "tests/test_multi_ai_daily_feedback_independence_bridge.py"
       - "tests/test_multi_ai_daily_feedback_independence_coverage.py"
       - "tests/test_multi_ai_daily_feedback_group_parity.py"
+      - "tests/test_multi_ai_daily_feedback_field_coherence.py"
 
 permissions:
   contents: read
