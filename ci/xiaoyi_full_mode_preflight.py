@@ -134,6 +134,8 @@ REQUIRED_MARKERS = {
         "原始raw_opinion不得写入公开runtime-data",
         "authenticated_ai_id不是远端身份认证",
         "U27_REPORT_WINDOW_DELIVERY_001",
+        "source_timestamp必须是完整日期时间",
+        "quality_status必须为ok才可标记fresh",
         "morning_report",
         "close_watch_report",
         "closing_report",
@@ -269,6 +271,8 @@ REQUIRED_MARKERS = {
         "原始raw_opinion不得写入公开runtime-data",
         "authenticated_ai_id不是远端身份认证",
         "U27_REPORT_WINDOW_DELIVERY_001",
+        "source_timestamp必须是完整日期时间",
+        "quality_status必须为ok才可标记fresh",
         "morning_report",
         "close_watch_report",
         "closing_report",
@@ -349,6 +353,12 @@ REQUIRED_MARKERS = {
         "自然回执交付链对齐接手自检",
         "U30_PRODUCTION_ADMISSION_RECONCILIATION_001",
         "U30 投产准入证据核销接手自检",
+    ),
+    "docs/self_learning/2026-12-30-u27-report-window-delivery.md": (
+        "报告来源新鲜度补强",
+        "source_timestamp必须是完整日期时间",
+        "quality_status必须为ok才可标记fresh",
+        "stale_input=unknown",
     ),
 }
 
