@@ -109,7 +109,7 @@ PR #372已合并（merge commit `e42b5d4bcd76f0c77a0e3f4528b4fbdfdcb39d41`），
 - 当前main基线：`cd550a40fbdc2df5b7b31725d0c44a84428b74c5`；runtime-data仍为`b9547daf9439f0389362ec3d42d9317d7ea7d1d7`。
 - 规则ID四向守卫在main仍未合并；main当前43个AGENTS规则ID、36个启动自检正文ID、33个AGENTS必需标记、32个自检必需标记。PR #378候选将四集合提升为43/43/43/43，并加入动态守卫。
 - PR #378 Full-mode Run `52668824613` / Job `162994816903`：2219 tests / OK，manifest 29/0/2；Freshness Run `52668824579` / Job `162994816423`：base/head事件SHA匹配、behind=0、reasons=[]。PR未合并。
-- U30 P6：PR #364已合并，Full-mode Run `52650898999` 1638 tests / OK，Freshness Run `52650899076`成功。它只证明合成fixture的UnitBase mode=test隔离生命周期；U30仍未注册、未调度、未生产运行。
+- U30 P6：PR #364已合并，Full-mode Run `52650898999` 1638 tests / OK，Freshness Run `52650899076`成功。它证明U30CrossBoard(mode=test)在合成fixture下完成两次隔离运行；U30仍未注册、未调度、未生产运行。
 - 当前main registry为29个注册单元、29个PLANNED项；U30代码文件未注册。P2成员许可/可信时间字段仍阻塞；P5严格PIT仍阻塞，复用PR #38共享引擎，不复制引擎。
 - 重要旧PR现状：PR #38为270 ahead / 1495 behind / 45 changed paths；PR #34为202 ahead / 1510 behind / 47 paths；PR #25为83 ahead / 1532 behind / 43 paths。均不应整支合并，先逐文件提取独有价值并处理共享引擎/接口冲突。
 - 休眠规则矩阵仅审计了与本轮相关的规则与自动化链路，不代表全部42条规则的业务运行行为都已逐一验证；每条未触发项继续标记NOT_RUN/UNKNOWN。
@@ -120,7 +120,7 @@ PR #372已合并（merge commit `e42b5d4bcd76f0c77a0e3f4528b4fbdfdcb39d41`），
 - 最新main `2a916403c6f4097698872fb79ce6139651cab663`，相对上一核验main `79b462d491d8c0493258b5ae07124a426cd14c5c`仅增加报告/PROGRESS/outbox运行产物；未修改AGENTS、自检或Preflight。PR #380已基于该最新main重建；PR #379为另一窗口的第84段规范形态PR，已合并，二者不可混淆。
 - 最新main规则ID计数：AGENTS 43、自检正文36、AGENTS标记33、自检标记32。PR #378候选分支四集合43/43/43/43，动态守卫与负向测试已回读。
 - PR #378最新HEAD `2cf107328c6aef6ae57ded84383c2a7418cf113e`：Full-mode Run `52668824613` / Job `162994816903` **2219 tests / OK**；manifest 29/0/2；Freshness Run `52668824579` / Job `162994816423`成功，base/head匹配、behind=0、reasons=[]。PR未合并。
-- U30 P6 PR #364已合并并通过CI；只证明合成fixture的UnitBase mode=test隔离生命周期，不代表真实行情、U30注册/调度或生产运行。
+- U30 P6 PR #364已合并并通过CI；证明U30CrossBoard(mode=test)在合成fixture下完成两次隔离运行，不代表真实行情、U30注册/调度或生产运行。
 - 最新PR陈旧度：#38 270/1489/45 paths；#34 202/1510/47；#25 83/1532/43。禁止整支合并，逐文件审查与依赖复用。
 
 
@@ -137,6 +137,6 @@ PR #372已合并（merge commit `e42b5d4bcd76f0c77a0e3f4528b4fbdfdcb39d41`），
 - PR #380重建前HEAD `ddd8cc1284199d74519340146eeb5ad7e0c83567`：Full-mode Run `52671015840` / Job `163002077416` **2274 tests / OK**，manifest 29/0/2；Freshness Run `52671015982` / Job `163002078425`失败，原因是事件base SHA过期且head落后base 3 commits。失败是新鲜度问题，不是全量测试失败。
 - PR #380分支包含并行窗口补充的架构能力矩阵，已保留。候选将以最新main为父提交重建，随后必须重跑精确HEAD CI与Freshness。
 - PR #378旧HEAD `2cf107328c6aef6ae57ded84383c2a7418cf113e`的2219 tests / OK与Freshness仅属于旧base；当前main增加规则后必须重新核对动态四向集合并重跑。
-- U30状态：P2数据许可/可信时间仍暂停；P3完整资金—价格响应矩阵依赖U13公开窗口字段；P4代码/测试已合并但无真实运行态历史；P5复用PR #38共享PIT引擎、严格PIT数据缺口仍阻塞；P6仅合成UnitBase mode=test隔离烟测通过；P7未开始。U30仍未注册、未调度、未生产运行。
+- U30状态：P2数据许可/可信时间仍暂停；P3完整资金—价格响应矩阵依赖U13公开窗口字段；P4代码/测试已合并但无真实运行态历史；P5复用PR #38共享PIT引擎、严格PIT数据缺口仍阻塞；P6的U30CrossBoard合成fixture mode=test烟测通过；P7未开始。U30仍未注册、未调度、未生产运行。
 - PR #38最新陈旧度：270 ahead / 1495 behind / 45 paths；#34 202 ahead / 1516 behind / 47 paths；#25 83 ahead / 1538 behind / 43 paths。均不整支合并，按文件与依赖选择性复用。
 - workflow并发语义：`scheduled-run.yml`的`cancel-in-progress:false`不代表保留所有schedule触发；默认`queue: single`仅保留一个pending，新pending会替换旧pending。watchdog不是耐久FIFO队列。可评估`queue: max`，但本轮未改生产workflow/cron，需单独容量、幂等和积压评估。
