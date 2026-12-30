@@ -138,6 +138,43 @@ COVERAGE_HINTS = {
 }
 INVALID_OBSERVED_SENTINEL = {"__invalid_observed_ai_ids__": True}
 
+# 段 79：段 77 透传的 by_independence_counts 四态分组内 ai_id 从未经归属一致性校验。
+# 覆盖对账（段 78）只比 declared_ai_ids 与观测集合，无法发现「分组归属错乱」。
+# 本段仍只扩展同一反馈入口：纯内容、fail closed、零 IO/零网络/无时钟、不裁决不抬升。
+INDEPENDENCE_GROUP_PARITY_RULE = "MULTI_AI_DAILY_FEEDBACK_INDEPENDENCE_GROUP_PARITY_001"
+GROUP_PARITY_CLASSES = compare.INDEPENDENCE_CLASSES
+# 段 79 输出字段白名单：只追加带 group_ 前缀或显式归属对账语义的键，不碰段 77/78 既有键。
+GROUP_PARITY_FIELDS = (
+    "group_parity_rule_id", "group_parity_state", "group_parity_note", "group_parity_hint",
+    "group_ai_ids_by_class", "group_ai_ids_union", "missing_in_groups", "extra_in_groups",
+    "duplicate_group_ai_ids", "undeclared_in_group_ai_ids", "group_ai_ids_aligned",
+    "group_counts_shape_valid", "group_counts_are_consensus_evidence",
+    "group_parity_non_gate", "group_parity_is_gate",
+)
+GROUP_PARITY_STATES = frozenset({
+    "parity_not_checked", "group_shape_invalid", "group_count_shape_invalid",
+    "duplicate_group_ai_ids", "undeclared_in_groups",
+    "group_ai_id_mismatch", "group_parity_verified",
+})
+GROUP_PARITY_NOTES = {
+    "parity_not_checked": "未纳入段 76 分层结果，不作分组归属对账；不推断一致性",
+    "group_shape_invalid": "分组或字段形状非法（键集/容器/ai_id 不合规），fail closed 只记状态",
+    "group_count_shape_invalid": "agreements/ai_only 非非负整数或缺失，fail closed 不采用分组计数",
+    "duplicate_group_ai_ids": "同一 ai_id 在组内或跨组重复出现，fail closed 不把重复计数当作独立席位",
+    "undeclared_in_groups": "未标注 ai_id 出现在分组中，fail closed 不把未标注折叠为已分层",
+    "group_ai_id_mismatch": "四态分组 ai_id 并集与已标注集合不一致，单列 missing/extra，不混算覆盖",
+    "group_parity_verified": "分组并集与已标注集合一致且计数形状合法；仅为归属对账，不代表独立性已核验",
+}
+GROUP_PARITY_HINTS = {
+    "parity_not_checked": "由调用方显式提供已核实的段 76 分层结果并开启 --independence-group-parity",
+    "group_shape_invalid": "按段 76 唯一入口重新生成分层结果，不手工改写分组键或 ai_id",
+    "group_count_shape_invalid": "修正 agreements/ai_only 为非负整数后重试，不合并计数充当共识证据",
+    "duplicate_group_ai_ids": "重新生成段 76 分组结果，每个 ai_id 只能归属一个 independence 类别",
+    "undeclared_in_groups": "按段 76 契约把未标注 ai_id 单列在 undeclared_ai_ids，不塞进任何分组",
+    "group_ai_id_mismatch": "重新生成本包对应的段 76 分层结果，或显式登记 missing/extra，不混算归属",
+    "group_parity_verified": "仅按 by_independence_counts 分层观察；同源抽取不得混算为独立共识",
+}
+
 
 def _valid_date(value: Any) -> bool:
     return isinstance(value, str) and bool(multi_ai_pool.DATE_RE.match(value))
@@ -425,13 +462,111 @@ def _independence_coverage(fields: dict[str, Any] | None,
     }
 
 
+def _group_parity_shape(counts: Any, fields: Any):
+    """段 79：形状校验；返回 (by_class, declared, undeclared) 或 None（fail closed）。"""
+    if not isinstance(counts, dict) or set(counts) != set(GROUP_PARITY_CLASSES):
+        return None
+    if not isinstance(fields, dict):
+        return None
+    by_class: dict[str, list[str]] = {}
+    for cls in GROUP_PARITY_CLASSES:
+        entry = counts[cls]
+        if not isinstance(entry, dict):
+            return None
+        ids = entry.get("ai_ids")
+        if not isinstance(ids, list) or any(
+                not isinstance(x, str) or not multi_ai_pool.AI_ID_RE.fullmatch(x) for x in ids):
+            return None
+        by_class[cls] = list(ids)
+    for name in ("declared_ai_ids", "undeclared_ai_ids"):
+        value = fields.get(name)
+        if not isinstance(value, list) or any(
+                not isinstance(x, str) or not multi_ai_pool.AI_ID_RE.fullmatch(x) for x in value):
+            return None
+    return by_class, fields["declared_ai_ids"], fields["undeclared_ai_ids"]
+
+
+def _group_counts_shape_valid(counts: dict[str, Any]) -> bool:
+    """段 79：只验计数形状，不合并、不求和、不把计数当共识证据。"""
+    for cls in GROUP_PARITY_CLASSES:
+        entry = counts[cls]
+        for key in ("agreements", "ai_only"):
+            value = entry.get(key)
+            if not isinstance(value, int) or isinstance(value, bool) or value < 0:
+                return False
+    return True
+
+
+def _independence_group_parity(normalized: dict[str, Any] | None) -> dict[str, Any]:
+    """段 79：纯内容分组归属对账；不读文件、不联网、无时钟、不改段 77/78 状态。
+
+    normalized 由 `_validate_independence_annotation` 产出（调用方显式提供段 76
+    结果后）；独立做形状与集合校验，绝不因上游已校验而省略 fail closed。
+    """
+    counts: dict[str, Any] = {}
+    shape = _group_parity_shape(normalized.get("counts"), normalized.get("fields")) \
+        if isinstance(normalized, dict) else None
+    if normalized is None:
+        state = "parity_not_checked"
+    elif shape is None:
+        state = "group_shape_invalid"
+    elif not _group_counts_shape_valid(normalized["counts"]):
+        state = "group_count_shape_invalid"
+    else:
+        by_class, declared, undeclared = shape
+        flat = [x for ids in by_class.values() for x in ids]
+        duplicates = sorted({x for x in flat if flat.count(x) > 1})
+        union = set(flat)
+        undeclared_in = sorted(union & set(undeclared))
+        missing = sorted(set(declared) - union)
+        extra = sorted(union - set(declared))
+        if duplicates:
+            state = "duplicate_group_ai_ids"
+        elif undeclared_in:
+            state = "undeclared_in_groups"
+        elif missing or extra:
+            state = "group_ai_id_mismatch"
+        else:
+            state = "group_parity_verified"
+    if state not in GROUP_PARITY_STATES:  # pragma: no cover - fail closed guard
+        state = "group_shape_invalid"
+    by_class_out = {cls: sorted(ids) for cls, ids in
+                    (shape[0].items() if shape else [])}
+    union_out = sorted({x for ids in by_class_out.values() for x in ids})
+    declared_out = sorted(set(shape[1])) if shape else []
+    undeclared_out = sorted(set(shape[2])) if shape else []
+    flat_all = [x for ids in (shape[0].values() if shape else []) for x in ids]
+    return {
+        "group_parity_rule_id": INDEPENDENCE_GROUP_PARITY_RULE,
+        "group_parity_state": state,
+        "group_parity_note": GROUP_PARITY_NOTES[state],
+        "group_parity_hint": GROUP_PARITY_HINTS[state],
+        "group_ai_ids_by_class": by_class_out,
+        "group_ai_ids_union": union_out,
+        "missing_in_groups": sorted(set(declared_out) - set(union_out))
+        if state == "group_ai_id_mismatch" else [],
+        "extra_in_groups": sorted(set(union_out) - set(declared_out))
+        if state == "group_ai_id_mismatch" else [],
+        "duplicate_group_ai_ids": sorted({x for x in flat_all if flat_all.count(x) > 1}),
+        "undeclared_in_group_ai_ids": sorted(set(union_out) & set(undeclared_out)),
+        "group_ai_ids_aligned": state == "group_parity_verified",
+        "group_counts_shape_valid": state not in (
+            "parity_not_checked", "group_shape_invalid", "group_count_shape_invalid"),
+        "group_counts_are_consensus_evidence": False,
+        "group_parity_non_gate": True,
+        "group_parity_is_gate": False,
+    }
+
+
 def independence_bridge_section(annotation: Any,
-                                observed_ai_ids: Any = None) -> dict[str, Any]:
+                                observed_ai_ids: Any = None,
+                                group_parity: bool = False) -> dict[str, Any]:
     """段 77：纯内容桥接，不读文件、不联网、无时钟、不重复解析共享池或对比报告。
 
     annotation 只能由调用方显式提供已核实的段 76 `independence_layering` 结果；
     缺省 `annotation_not_supplied`（build_feedback 不新增键，旧契约逐字不变），
     非法形状 `annotation_shape_invalid`，绝不从反馈包自身反推独立性。
+    group_parity 为段 79 可选开关，缺省 False 时段 77/78 输出逐字不变。
     """
     state = "annotation_not_supplied"
     out: dict[str, Any] = {
@@ -468,6 +603,9 @@ def independence_bridge_section(annotation: Any,
         # 段 78：仅调用方显式提供观测集合时追加覆盖对账；不传时桥接输出逐字不变。
         out.update(_independence_coverage(normalized["fields"] if normalized else None,
                                           observed_ai_ids))
+    if group_parity:
+        # 段 79：仅调用方显式开启时追加分组归属对账；不传时段 77/78 输出逐字不变。
+        out.update(_independence_group_parity(normalized))
     return out
 
 
@@ -479,7 +617,8 @@ def build_feedback(pool_rows: list[dict[str, Any]], cloud_rows: list[dict[str, A
                    seat_ai_id: str | None = None,
                    seat_member_table: Path | None = None,
                    independence_annotation: dict[str, Any] | None = None,
-                   independence_observed_ai_ids: Any = None) -> dict[str, Any]:
+                   independence_observed_ai_ids: Any = None,
+                   independence_group_parity: bool = False) -> dict[str, Any]:
     """纯只读构造每日反馈包；不访问网络、不写云仓、不读取凭据。"""
     if not feedback_date:
         status = "date_unspecified"
@@ -528,7 +667,8 @@ def build_feedback(pool_rows: list[dict[str, Any]], cloud_rows: list[dict[str, A
         "receipts": receipts_observation(receipts_dir),
         # 段 77：缺省不新增键，旧输出契约逐字不变（digest 源亦不变）
         **({"independence_bridge": independence_bridge_section(
-               independence_annotation, independence_observed_ai_ids)}
+               independence_annotation, independence_observed_ai_ids,
+               independence_group_parity)}
            if independence_annotation is not None else {}),
         "boundary": {
             "no_buy_sell_advice": True,
@@ -638,6 +778,12 @@ def to_markdown(report: dict[str, Any]) -> str:
                          f"状态 `{b['coverage_state']}`；观测 ai_id {b['observed_ai_ids']}；"
                          f"未标注 {b['missing_in_annotation']}；标注多出 {b['extra_in_annotation']}；"
                          f"covers={b['annotation_covers_observed']}；{b['coverage_note']}")
+        if "group_parity_state" in b:
+            lines.append(f"- 分组归属对账（`{INDEPENDENCE_GROUP_PARITY_RULE}`，只读）："
+                         f"状态 `{b['group_parity_state']}`；分组并集 {b['group_ai_ids_union']}；"
+                         f"缺于分组 {b['missing_in_groups']}；分组多出 {b['extra_in_groups']}；"
+                         f"重复 {b['duplicate_group_ai_ids']}；aligned={b['group_ai_ids_aligned']}；"
+                         f"{b['group_parity_note']}")
         lines.append("")
     lines += [
         "## 五、边界声明",
@@ -671,6 +817,10 @@ def main(argv: list[str] | None = None) -> int:
                         help="optional caller-supplied comma-separated ai_ids observed in THIS "
                              "feedback (or @JSON list file); coverage check only, never a guess, "
                              "no effect if --independence-annotation is omitted")
+    parser.add_argument("--independence-group-parity", action="store_true",
+                        help="optional segment-79 read-only group attribution parity check on "
+                             "the caller-supplied segment-76 annotation; omitting it keeps "
+                             "segment 77/78 output byte-for-byte, never a guess or remote fetch")
     parser.add_argument("--format", default="md", choices=("json", "md"))
     parser.add_argument("--output", type=Path, default=None, help="optional local report path; default stdout only")
     args = parser.parse_args(argv)
@@ -699,7 +849,8 @@ def main(argv: list[str] | None = None) -> int:
         as_of=args.as_of, source_main_sha=args.source_main_sha,
         seat_ai_id=args.seat_ai_id, seat_member_table=args.seat_member_table,
         independence_annotation=annotation,
-        independence_observed_ai_ids=observed)
+        independence_observed_ai_ids=observed,
+        independence_group_parity=args.independence_group_parity)
     text = json.dumps({k: v for k, v in report.items() if k != "markdown"},
                       ensure_ascii=False, indent=2) if args.format == "json" else report["markdown"]
     if args.output:

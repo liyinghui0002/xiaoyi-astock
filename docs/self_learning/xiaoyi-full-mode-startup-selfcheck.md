@@ -349,3 +349,12 @@
 - 不传第 2 参数时桥接输出与段 77 逐字不变，不传标注时反馈包无 `independence_bridge` 键、digest 源与五节 `##` 结构不变；Markdown 只在「四、证据分层与运行事实」追加一行只读标注，不新增 `##`/`###` 章节。恒 `counts_are_consensus_evidence=False` / `independence_verified=False` / `outcome_verified=False` / `non_gate=True`；`annotation_covers_observed=True` 只表示覆盖一致，不代表独立性、揭盲或收益已核验。
 - 多平台多线并发纪律：开工/合并前实时回读三仓 HEAD、全量 PR 与远程分支清单、近 20 个 Actions run 的 headBranch、workflow 触发面与本地锁；删除远程分支仅当「HEAD 是 main 祖先 + 关联已合并 PR + 无开放 PR」三条全中，分批 ≤10 且逐批核对 SHA；关联开放 PR、`archive/quarantine/*` 归档、含独有提交的分支一律保留标记，恢复方式 `git push origin <HEAD SHA>:refs/heads/<分支名>`。
 - 状态分层：标注覆盖对账 / 分支复核清理 / 台账登记 / 精确 HEAD CI / 合并 / 资料权威回写 / 生产验收互不冒充；并发窗口内容以「保留双方」解决冲突，不覆盖协作者段落。
+
+## MULTI_AI_DAILY_FEEDBACK_INDEPENDENCE_GROUP_PARITY_001｜分组归属一致性对账接手检查（2026-12-30，第七十九段）
+
+- 接手时先对账：段 69 `ci/multi_ai_daily_feedback.py` 是每日反馈唯一入口，段 76 `comparison_layering_attribution` 是分层唯一语义源，段 77 `independence_bridge_section` 只做白名单透传、段 78 `_independence_coverage` 只做覆盖对账；按 `RULE_TO_CALLSITE_CLOSURE_001` 只扩展同一入口，不另建第二套反馈包/平行共享池/中央调度器/身份认证入口；`docs/audit/2026-12-30-branch-cleanup-audit.md` 仍是旧分支复核清理唯一权威台账。
+- 按需运行 `python ci/multi_ai_daily_feedback.py --feedback-date <已核实日期> --independence-annotation <段76结果JSON> [--independence-observed-ai-ids <逗号分隔或@JSON>] --independence-group-parity --format json`；核对 `GROUP_PARITY_STATES` 七态、`group_ai_ids_by_class` / `group_ai_ids_union` / `missing_in_groups` / `extra_in_groups` / `duplicate_group_ai_ids` / `undeclared_in_group_ai_ids` / `group_ai_ids_aligned` 与 `group_parity_hint`。
+- **分组归属只对账不裁决**：`annotation_covers_observed_ai_ids`（段 78）成立不代表分组计数可信；本段独立校验「四态分组 ai_id ↔ declared/undeclared」归属，形状/计数形状/重复/未标注混入/集合不一致优先级固定，一律 fail closed 只记状态、不抬升证据等级、不合并或求和 `agreements` / `ai_only`。
+- 开关缺省时段 77/78 桥接输出、旧契约、digest 源与五节 `##` 结构逐字不变，Markdown 只在「四、证据分层与运行事实」追加一行；恒 `group_counts_are_consensus_evidence=False` / `group_parity_non_gate=True` / `group_parity_is_gate=False`，不覆盖桥接既有 `counts_are_consensus_evidence` / `independence_verified` / `outcome_verified` / `non_gate` 键；`group_parity_verified` 不等于独立推演、揭盲或收益已核验。
+- 多平台多线并发纪律沿用段 78：开工/合并前实时回读三仓 HEAD、全量 PR 与远程分支清单、近 20 个 Actions run 的 headBranch、workflow 触发面与本地锁；删除远程分支须三条件同时成立并二次独立复核、分批 ≤10、逐批核对 SHA；本段自身分支收尾按同条件复核后删除或标记并登记台账。
+- 状态分层：分组归属对账 / 接线守卫 / 精确 HEAD CI / 合并 / 资料权威回写 / 生产验收互不冒充；并发窗口内容以「保留双方」解决冲突，不覆盖协作者段落。
