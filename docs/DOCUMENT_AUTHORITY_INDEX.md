@@ -108,3 +108,10 @@
 - **共享PIT机制**：PR #38（Draft）`research/pit_backtest/engine.py`、`research/pit_backtest/xiaoyi_adapter.py`、`core/replay.py`及相关证据/账本测试；提供EvidenceRecord、UniverseSnapshot、StrategyVersion、OutcomeLabel、PITBacktestEngine、run_unit_with_pit。PR #38严重陈旧且有共享core重叠，禁止整支合并。
 - **U30适配计划**：`docs/unit_blueprints/U30-cross-board-discovery.md` §20与`docs/audit/u30-p0-dependency-audit.md` §40；成员/资金/行情事实映射共享EvidenceRecord/UniverseSnapshot，mode=test适配器，锁定代码/参数SHA。
 - **当前边界**：Sina成员非原子且缺可信时间/有效区间，U13公开窗口缺逐窗source_available_at/collected_at/knowledge_mode；P5严格PIT仍blocked。U30专用探索gate分支未提交、未合并、未验证，不是权威实现。
+
+
+## 2026-12-30｜未执行规则审计与U30 P6文档同步
+
+- 未执行/休眠规则的只读审计矩阵：`docs/audit/2026-12-30-dormant-rule-execution-audit.md`。区分手动触发、测试覆盖、真实自然运行、自动化有效、生产验证；不以文档存在或fixture通过代替真实执行。
+- 多AI共享池契约：`docs/multi_ai_shared_pool_cloud.md`；U26 P6/PIT依赖：`docs/unit_blueprints/U30-cross-board-discovery.md` 与 `docs/audit/u30-p0-dependency-audit.md`。
+- EVIDENCE_DRIVEN_PROGRESS_001：规则正文`AGENTS.md`，通用AI入口`README.md`，每轮接手`docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md`，本地Preflight`ci/xiaoyi_full_mode_preflight.py`；PR #369已合并，但外部聊天宿主仍须显式加载项目指令。
