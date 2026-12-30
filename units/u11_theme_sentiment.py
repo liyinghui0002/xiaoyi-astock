@@ -31,7 +31,6 @@ class U11ThemeSentiment(UnitBase):
         if not con and not ind:
             return {"status": "insufficient_data", "boxes": {}, "coverage": {"boards": 0},
                     "notes": {"reason": "共享池无板块事实，请先运行 u14_market_feed"}}
-        fact = facts.read_fact("market_all", mode=self.mode) or {}
         allb = sorted(con + ind, key=lambda b: b["chg_pct"], reverse=True)
 
         raw, watch, exit_box = [], [], []
@@ -56,7 +55,7 @@ class U11ThemeSentiment(UnitBase):
                 exit_box.append({**item})
 
         coverage = {"boards_total": len(allb), "concept": len(con), "industry": len(ind),
-                    "fact_date": fact.get("data_date"),
+                    "fact_date": board_fact_refs.get(b["kind"], {}).get("data_date"),
                     "limitation": "社媒讨论/传闻核验数据源未接入，当前仅板块级题材热度"}
         return {"status": "success", "boxes": {"raw": raw, "watch": watch, "exit": exit_box},
                 "coverage": coverage,
