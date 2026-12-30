@@ -3395,3 +3395,14 @@
 Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还是无法实际投产啊」：段 105 的 3 个 gate 曾硬编码为 `not_observed` / `UNKNOWN` / `UNKNOWN`，段 106 只看 coverage 键，段 107 只补汇合视图，**判读链未闭环**。本段同时做两件事：① 在 `ci/u30_mainline_admission_audit.py` 内新增 `evidence_driven_phase_status`，把三项状态改为从 U30 蓝图文本标记判读（实测 `ci_synthetic_fixture_only` / `license_not_verified` / `not_started`），`static_status_eliminated=true`，段 105 守卫同步期望键集并新增 2 条禁止硬编码回归的静态守卫；② 新增 `ci/u30_production_admission_reconciliation.py`，把段 105/106/107/108 四张只读视图合成一张核销表，9 个 gate 各带 `evidence_source` / `evidence_tier` / `evidence_state` / `requires`。唯一契约 `docs/U30_PRODUCTION_ADMISSION_RECONCILIATION_CONTRACT.md`。
 
 **证据驱动判读链已闭合，物理投产前置未到达**：`production_readiness.status=not_adjudicated`、`owner_authorization_required=true`，六项前置为 Owner 单独授权、P2 许可、P7 评审、U30 自然回执、G3 微信实收、G5 稳定性验收；不得以文档、契约、测试或只读视图代替生产验收（§47.6 G5 / §47.8）。`adjudication=none`、fail-open、双负向：既不把硬编码已消除/四视图已汇合报成 U30 已投产，也不因仍缺证据判代码未合入/部署失败/违规。不改 `registry.py`/`PLANNED`/`ci/run_group.py`/单元代码/三层白名单/调度/cron/Secret/Runner/通知/交易/U08/`runtime-data`，不注册 U30、不启动 P6/P7，不 `run_now`/dispatch/rerun/cancel。
+
+
+
+## 2026-12-31 04:56 +08｜U30 P3 U14日K响应矩阵只读接线（PR #473）
+
+- **当前main基线**：`7d7f465339495583eeaab7cba7e6b0ccefb52711`（已含PR #470投产准入/交付链对齐、PR #449通知回执相关性审计）。
+- **复核结论**：main已有K线诊断纯函数，但此前没有从U14 manifest读取个股/基准K线，也未在 `analyze_u30_inputs` 输出矩阵；旧PR #422含多文件继承变更且落后主线，不整支合并。只移植唯一缺口到当前main。
+- **增量实现**：只在U30既有入口增加manifest白名单读取、矩阵覆盖状态和非PIT诊断输出；只读现有事实，不请求、不回填、不写入；回放跳过当前成员K线；矩阵不进入watch/评分/排名/推荐。
+- **历史验证**：早期代码HEAD `6a460b3b4a64fb4f0ecde07398c90a9503255ccc` 曾有2756 tests / OK；本次基于新main重建，需以PR #473最终精确HEAD重新跑全量CI，不复用旧绿灯。
+- **真实数据缺口**：runtime-data HEAD `9bcf8ef81c5325523a483092b2a91892baf74265`（递归树1051项）有177种个股K线fact路径，无 `market_kline_daily_sh000001`；U14当前K线universe仅由market_all股票列表组成，不含指数基准。当前矩阵基准状态必须为 `benchmark_fact_missing`，所有窗口UNKNOWN；不使用indexes实时快照伪造日K。
+- **边界**：EOD 15:00仅为保守日期代理，不是供应商真实发布时间；`pit_eligible=false`；P2成员许可/原子快照、U14指数K线来源与单位/时间资格、P5严格PIT、P7生产评审仍未完成。U30仍未注册、未调度、未生产运行。
