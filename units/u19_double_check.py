@@ -68,7 +68,7 @@ class U19DoubleCheck(UnitBase):
             return {"status": "insufficient_data", "boxes": {}, "coverage": {"fact": "missing"},
                     "notes": {"reason": "共享池无 market_all，请先运行 u14_market_feed"}}
         rows = {s["symbol"]: s for s in fact["payload"]}
-        fact_ref = {"kind": fact["kind"], "data_date": fact["data_date"], "collected_at": fact["collected_at"]}
+        fact_ref = facts.public_ref(fact)
         boards = (facts.read_fact("boards_concept", mode=self.mode) or {}).get("payload") or []
         board_hot = {b["name"]: b["chg_pct"] for b in boards}
 
