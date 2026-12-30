@@ -256,6 +256,11 @@ on:
       - "docs/U13_FUND_FLOW_DIAGNOSTIC_COVERAGE_CONTRACT.md"
       - "tests/test_u13_diagnostic_coverage.py"
       - "tests/test_u13_diagnostic_coverage_contract.py"
+      - "docs/MULTI_AI_INDEPENDENCE_LEAK_HARDENING_CONTRACT.md"
+      - "ci/multi_ai_independence_leak_audit.py"
+      - "tests/test_multi_ai_independence_leak_audit.py"
+      - "tests/test_multi_ai_independence_leak_contract.py"
+      - "docs/self_learning/2026-12-30-multi-ai-independence-leak-hardening.md"
 
 permissions:
   contents: read
@@ -296,6 +301,10 @@ jobs:
         run: python tests/test_receipt_coverage_alignment_contract.py -v
       - name: Run U13 diagnostic coverage contract guards
         run: python tests/test_u13_diagnostic_coverage_contract.py -v
+      - name: Run multi-AI independence leak audit behaviour tests
+        run: python tests/test_multi_ai_independence_leak_audit.py -v
+      - name: Run multi-AI independence leak hardening contract guards
+        run: python tests/test_multi_ai_independence_leak_contract.py -v
       - name: Stage historical evidence into owning unit test folders
         run: python scripts/stage_unit_replay_evidence.py
       - name: Run isolated unit and replay tests

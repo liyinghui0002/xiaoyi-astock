@@ -4060,3 +4060,11 @@ U30必须保留自己的判断，不复制其他单元的评分/推荐。读取�
 | workflow paths | 登记新 self_learning 文件；blueprint.md 已在 paths |
 | 云仓回写 | 段 100 合并后同步 ai-cloud-workstation |
 | 状态分层 | 候选审视记录已登记 → 待 Owner 采纳 → 升级权威节；当前非规则非指令 |
+
+### 48.5 续节｜多 AI 独立性泄露通道收口（段 104，`MULTI_AI_INDEPENDENCE_LEAK_HARDENING_001`）
+
+- **定位**：承接 §47 轻量中央协调与治理观测、§48 候选审视记录，把段 98 后对「互相泄露推荐票 / 是否必须本地大模型」的只读排查结论逐项处置。本节是**只读契约与对账视图**，不是中央门禁、不是身份认证入口、不是盲测编排器、不是第二套比较器，天然 fail-open。
+- **四项处置**：R1 阶段任务纯跟进、不追加推荐（消灭「核对变继承」的授权面）；R2 `ci/multi_ai_independence_leak_audit.py` 只读对账（C 类只留隔离区不落池口径不变，`adjudication=none`，`counts_are_consensus_evidence=False`）；R3 12-31 首次自然回执独立性核验清单与 UNKNOWN 判据；R4 架构能力缺口如实 UNKNOWN 与重启条件。
+- **口径**：`NON_BLIND` / `visible_before_run` / `model_inference_visible_peers` 只是可见性声明，不等于揭盲已核验；`platform_managed` 不是本地大模型；全池 51 个 symbol 重叠（跨日期同源抽取）与同日跨席位 symbol 交集（真实冒烟 0）不得混算。
+- **接线**：契约、脚本、两组测试、AGENTS 规则段、启动自检段、preflight 必需文件与两个标记元组、workflow 精确 paths 与专项步骤、deployment 第十七节、权威索引、PROGRESS 第一百零四段、自我学习档案。
+- **状态分层**：契约已写 / 规则已接线 / prompt 已收紧 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / 12-31 首次自然回执 / 每日自动执行生效 / 物理输入隔离实现 / 身份认证实现 / 生产验收互不冒充。

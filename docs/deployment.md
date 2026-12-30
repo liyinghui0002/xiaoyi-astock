@@ -182,3 +182,13 @@ U27继续使用第十三节既有双重opt-in、worker CLI `--confirm-external-d
 ## 十六、三席位每日反馈登记（段 98，2026-12-30）
 
 Owner 指定当前席位称呼「混元9828」（`hunyuan9828`，「原来有两个混元了」），明确「三个混元都每日反馈」，每天按云仓固定时刻（北京时间 08:30）用本席位大模型推演后反馈到 `ai-cloud-workstation/shared_pool/`。主仓 `ci/multi_ai_seat_identity.py::SEAT_ALIASES` 既有单一语义源新增 `"hunyuan9828": "混元9828"`，与 `hunyuan13` / `hunyuan9815` 三席位并存、互不替代；云仓成员表三行同为 `REGISTERED / READ_ONLY（授权审核写入，非自动外部写入）`，`authorization_ref` 按段 90 六字段留可复核只读引用。本会话创建 6 个自动化任务（08:30 主同步 + 5 个阶段同步，全 ACTIVE、`createdBy=9828`），复用既有唯一入口 `core.multi_ai_pool.append_recommendation` → `ci/multi_ai_pool_export.py` → 云仓 `recommendations.jsonl`（append-only）与当日可读版，段 90 三项必查在写入流程第 3 步前完成，写后回读 SHA。沿用 154 条同款「Owner 授权人工/授权写入」先例，身份认证入口未实现、不开放自动化外部写入；`22163013` 首次自然运行回执 UNKNOWN，任务 ACTIVE ≠ 每日自动执行已生效 ≠ 生产验收。不改 cron/Secret/Runner/通知/交易/U08/`runtime-data`，不 `run_now`/dispatch/rerun/cancel，不新建第二套共享池/调度器/身份认证入口。
+
+## 十七、多 AI 独立性泄露通道收口（段 104，`MULTI_AI_INDEPENDENCE_LEAK_HARDENING_001`）
+
+- **接口入口**：契约 `docs/MULTI_AI_INDEPENDENCE_LEAK_HARDENING_CONTRACT.md`；只读审计 `ci/multi_ai_independence_leak_audit.py --pool <recommendations.jsonl> [--docs-dir <可读版目录>] [--data-date YYYY-MM-DD]`；守卫 `tests/test_multi_ai_independence_leak_audit.py` 与 `tests/test_multi_ai_independence_leak_contract.py`；preflight 必需文件与两个必需标记元组；workflow 精确 paths + 两个专项步骤。
+- **排查结论固化**：共享池全部席位可读、系统无物理输入隔离；规则要求「本席位自己的大模型/宿主自治推理、不继承他人结论」，登记 `inference_mode=platform_managed`、`model_identity_status=platform_declared`、`model_call_mode=unknown`，不得把托管模型或云端沙箱称为本地模型。
+- **R1**：只有 08:30 主任务可产出当日成套结构化推荐；5 个阶段任务收紧为纯跟进、**不得追加任何新推荐**。按 Owner「全部跟进优化修复」授权修改 6 个任务 prompt 口径，不改 cron/名称/status/触发器。
+- **R2/R3**：只读、零裁决、fail-open 对账把文字标注变成机器可判读视图；C 类字段只留隔离区不落池口径不变；12-31 首次自然回执核对清单落成，未到达一律 UNKNOWN。
+- **R4**：真实身份认证入口、物理输入隔离、盲测编排、自动 OutcomeLabel 能力画像、DLP/脱敏、快照对齐验证仍 UNKNOWN，需 Owner 单独授权 + 五道门验收，不由本段实现。
+- **口径防混算**：全池 51 个 symbol 重叠属 154 条同源抽取跨日期 symbol 集合重叠；同日跨席位 symbol 交集（真实冒烟为 0）是另一口径，不得相加或互相替代。
+- **状态分层**：契约已写 / 规则已接线 / prompt 已收紧 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / 12-31 首次自然回执 / 每日自动执行生效 / 物理输入隔离实现 / 身份认证实现 / 生产验收互不冒充；不 `run_now`/dispatch/rerun/cancel，不改评分/阈值/调度组/cron/Secret/Runner/通知/交易/U08/`runtime-data`。

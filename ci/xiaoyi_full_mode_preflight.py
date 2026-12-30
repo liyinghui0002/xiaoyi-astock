@@ -31,6 +31,11 @@ REQUIRED_FILES = (
     "docs/PUBLIC_COVERAGE_ALIGNMENT_CONTRACT.md",
     "docs/RECEIPT_COVERAGE_ALIGNMENT_CONTRACT.md",
     "docs/U13_FUND_FLOW_DIAGNOSTIC_COVERAGE_CONTRACT.md",
+    "docs/MULTI_AI_INDEPENDENCE_LEAK_HARDENING_CONTRACT.md",
+    "ci/multi_ai_independence_leak_audit.py",
+    "tests/test_multi_ai_independence_leak_audit.py",
+    "tests/test_multi_ai_independence_leak_contract.py",
+    "docs/self_learning/2026-12-30-multi-ai-independence-leak-hardening.md",
     "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md",
     "docs/self_learning/2026-12-30-evidence-driven-progress-discipline.md",
     "docs/self_learning/2026-12-27-cross-system-log-reconciliation-and-recurrence-audit.md",
@@ -171,6 +176,8 @@ REQUIRED_MARKERS = {
         "回执层受控标量覆盖对齐",
         "U13_FUND_FLOW_DIAGNOSTIC_COVERAGE_001",
         "U13 资金事实诊断余量覆盖对齐",
+        "MULTI_AI_INDEPENDENCE_LEAK_HARDENING_001",
+        "多 AI 独立性泄露通道收口",
     ),
     "README.md": (
         "EVIDENCE_DRIVEN_PROGRESS_001",
@@ -289,6 +296,8 @@ REQUIRED_MARKERS = {
         "回执层受控标量覆盖对齐",
         "U13_FUND_FLOW_DIAGNOSTIC_COVERAGE_001",
         "U13 资金事实诊断余量覆盖对齐",
+        "MULTI_AI_INDEPENDENCE_LEAK_HARDENING_001",
+        "多 AI 独立性泄露通道收口自检",
     ),
 }
 
