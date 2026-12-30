@@ -42,4 +42,4 @@
 
 - 首轮新测试 65 项：55 项先绿，9 项接线守卫先红后绿，1 项形状负例因 `AI_ID_RE` 理解偏差先红后绿（非 56/9）。
 - 真实 154 条快照实测：段 76 结果 declared=['xiaoyi1','xiaoyi_duck']，故观测集合 `xiaoyi1,xiaoyi_duck` 是**覆盖匹配**，不是 mismatch；不匹配用例为 `xiaoyi1,other_ai`（missing=['other_ai']，extra=['xiaoyi_duck']）。PROGRESS 与 §45.25 首稿曾误写为「`xiaoyi1,xiaoyi_duck` 得 mismatch」，按实测回读已更正——**文档结论必须跟随真实 CLI 输出，不能沿用 fixture 直觉**。
-- preflight 实际 117/117（非 115/115）；全量 1702 tests OK；CI paths 179；manifest 29/0/2；依赖审计 32 units。并发窗口 main 在核查期间由 `c8a1e57` → `206bb13` → `5bbe0b1` → `8ec2e37`，每段均回读不假设静止。
+- preflight 实际 117/117（非 115/115）；全量 1703 tests OK；CI paths 179；manifest 29/0/2；依赖审计 32 units。并发窗口 main 在核查期间由 `c8a1e57` → `206bb13` → `5bbe0b1` → `8ec2e37`，每段均回读不假设静止。
