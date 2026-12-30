@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 from datetime import datetime, timezone
@@ -145,6 +146,18 @@ def delivery_layering_attribution(report: dict[str, Any],
 
     cross_state = "summary_not_supplied"
     mismatch_keys: list[str] = []
+    if include_attempt_correlation:
+        # Receipt IDs are query-capable provider references; fingerprints remain pseudonymous.
+        result["attempt_correlation_note"] = (
+            "LOCAL_ONLY: fingerprints are pseudonymous correlation aids, not anonymization; "
+            "do not publish this opt-in output."
+        )
+        correlation_days = set(by_day)
+        correlation_messages = [
+            msg for msg in messages
+            if str(msg.get("day") or "unknown") in correlation_days
+        ]
+        result["attempt_correlation"] = _attempt_correlation(correlation_messages)
     if governance_summary is not None:
         summary = governance_summary if isinstance(governance_summary, dict) else INVALID_SUMMARY_SENTINEL
         required = ("complete", "status", "window_days", "records_in_window", "totals", "note")
@@ -203,9 +216,48 @@ def delivery_layering_attribution(report: dict[str, Any],
     }
 
 
+def _attempt_correlation(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Return opt-in, metadata-only correlation; never expose raw provider receipt IDs."""
+    rows: list[dict[str, Any]] = []
+    for msg in messages:
+        message_id = str(msg.get("message_id") or "")
+        if not message_id:
+            continue
+        for attempt in msg.get("attempts") or []:
+            if not isinstance(attempt, dict):
+                continue
+            raw_receipt = attempt.get("receipt_id")
+            receipt_shape_invalid = raw_receipt is not None and not isinstance(raw_receipt, str)
+            receipt_parts = (
+                [part.strip() for part in raw_receipt.split(",") if part.strip()]
+                if isinstance(raw_receipt, str) else []
+            )
+            fingerprints = [
+                hashlib.sha256(part.encode("utf-8")).hexdigest()[:16]
+                for part in receipt_parts
+            ]
+            rows.append({
+                "day": str(msg.get("day") or "unknown"),
+                "message_id": message_id,
+                "attempt_id": str(attempt.get("attempt_id") or "") or None,
+                "channel": str(attempt.get("channel") or "unknown"),
+                "provider": str(attempt.get("provider") or "") or None,
+                "status": str(attempt.get("status") or "unknown"),
+                "attempted_at": attempt.get("attempted_at"),
+                "receipt_at": attempt.get("receipt_at"),
+                "api_code": str(attempt.get("api_code")) if attempt.get("api_code") is not None else None,
+                "delivery_state": str(attempt.get("delivery_state") or "") or None,
+                "receipt_count": len(fingerprints),
+                "receipt_shape_invalid": receipt_shape_invalid,
+                "receipt_fingerprints": fingerprints,
+            })
+    return rows
+
+
 def audit(messages: list[dict[str, Any]], now: datetime | None = None,
           days: int | None = None, *,
-          governance_summary: dict[str, Any] | None = None) -> dict[str, Any]:
+          governance_summary: dict[str, Any] | None = None,
+          include_attempt_correlation: bool = False) -> dict[str, Any]:
     now = now or datetime.now(timezone.utc)
     by_day: dict[str, dict[str, Any]] = {}
     queued_details: list[dict[str, Any]] = []
@@ -279,6 +331,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--dir", default=str(DEFAULT_DIR))
     parser.add_argument("--days", type=int, default=0, help="keep last N days (0=all)")
     parser.add_argument("--now", default=None, help="ISO timestamp for deterministic output")
+    parser.add_argument("--include-attempt-correlation", action="store_true",
+                        help="Opt-in LOCAL-ONLY correlation view; raw receipt IDs are not printed, hashes remain pseudonymous.")
     parser.add_argument("--governance-summary", default=None,
                         help="Caller-supplied sanitized cloud governance summary JSON path; "
                              "omitting it yields summary_not_supplied, never a fetch.")
@@ -296,7 +350,9 @@ def main(argv: list[str] | None = None) -> int:
             summary = INVALID_SUMMARY_SENTINEL
     messages = load_messages(Path(args.dir), exclude_names=exclude_names)
     print(json.dumps(audit(messages, now=now, days=args.days,
-                           governance_summary=summary), ensure_ascii=False, indent=2))
+                           governance_summary=summary,
+                           include_attempt_correlation=args.include_attempt_correlation),
+                      ensure_ascii=False, indent=2))
     return 0
 
 
