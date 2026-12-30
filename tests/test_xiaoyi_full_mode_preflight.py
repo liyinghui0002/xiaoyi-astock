@@ -452,7 +452,7 @@ class XiaoyiFullModePreflightTests(unittest.TestCase):
             self._write_fixture(root)
             agents_path = root / "AGENTS.md"
             agents_path.write_text(
-                agents_path.read_text(encoding="utf-8") + "\\nNEW_DORMANT_RULE_001\\n",
+                agents_path.read_text(encoding="utf-8") + "\nNEW_DORMANT_RULE_001\n",
                 encoding="utf-8",
             )
             result = preflight.evaluate(root)
