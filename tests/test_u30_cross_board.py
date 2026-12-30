@@ -395,7 +395,7 @@ class U30CrossBoardTests(unittest.TestCase):
     def test_flow_window_rejects_collection_before_source_availability(self):
         output = self._u13_public_output()
         sequence = output["payload"]["active"][0]["flow_windows"]["3"]["continuity"]["daily_direction_sequence"]
-        sequence[0]["collected_at"] = "2026-12-29T14:00:00+08:00"
+        sequence[0]["collected_at"] = "2026-12-27T14:00:00+08:00"
         result = read_u13_flow_window_summary(output, as_of="2026-12-29")
         self.assertEqual(
             result["by_symbol"]["sh600000"]["windows"]["3"]["reason"],
