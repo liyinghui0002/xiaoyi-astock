@@ -190,13 +190,16 @@
 
 该分支的全部内容已在main中，满足内容承接与祖先条件；但删除动作因当前工具入口不支持而未执行。后续只有在受控删除入口可用、再次核验无PR/保护/依赖并获准后才可清理。
 
-## 十一、当前治理候选的旧分支处置
+## 十一、当前治理候选的旧分支处置（2026-12-30 02:28Z复核）
 
 | 分支 | 关联PR/用途 | 当前关系 | 处置 |
 |---|---|---|---|
-| `governance/rule-id-startup-parity-20261230` | 旧PR #370 | 因PR #372及main后续文档提交落后；新候选重建在`governance/rule-id-startup-parity-20261230-r3` | 关闭旧PR后标记`SUPERSEDED_PENDING_REF_DELETE` |
-| `governance/rule-id-startup-parity-20261230-r2` | 移植暂存分支 | 内容已复制到r3，无PR | `SUPERSEDED_PENDING_REF_DELETE` |
-| `docs/u30-p6-evidence-sync-refresh-20261230` | 旧PR #371 | 因PR #372及main后续文档提交落后；新候选重建在`docs/u30-p6-dormant-rule-audit-20261230-r3` | 关闭旧PR后标记`SUPERSEDED_PENDING_REF_DELETE` |
-| `docs/u30-p6-dormant-rule-audit-20261230-r2` | 空基线暂存分支 | 无独有提交、无PR | `EMPTY_STAGING_PENDING_REF_DELETE` |
+| `docs/u30-p6-ci-smoke-sync-20261230` | PR #365 | PR已关闭（superseded by #374），六个patch文件已逐项迁移/确认已在main | `SUPERSEDED_PENDING_REF_DELETE` |
+| `docs/u30-p6-evidence-sync-refresh-20261230` | PR #371 | PR已关闭（superseded by #374），新审计内容在r3候选 | `SUPERSEDED_PENDING_REF_DELETE` |
+| `governance/rule-id-startup-parity-20261230` | PR #370 | PR已关闭（superseded by #373），规则接线在最新main基线重建 | `SUPERSEDED_PENDING_REF_DELETE` |
+| `governance/rule-id-startup-parity-20261230-r2` | 规则移植暂存 | 内容已复制到r3，无PR | `SUPERSEDED_PENDING_REF_DELETE` |
+| `docs/u30-p6-dormant-rule-audit-20261230-r2` | 文档移植暂存 | 无独有提交、无PR | `EMPTY_STAGING_PENDING_REF_DELETE` |
+| `governance/rule-id-startup-parity-20261230-r3` | PR #373 | 当前活动治理候选 | 保留至审阅/合并后复查 |
+| `docs/u30-p6-dormant-rule-audit-20261230-r3` | PR #374 | 当前活动文档/审计候选 | 保留至审阅/合并后复查 |
 
-当前工具没有受支持的分支删除动作；以上仅登记，不声称已删除。活动r3候选分支保留至PR验收后再复核。
+当前工具没有受支持的分支删除动作；以上旧ref仅登记为待清理，不声称已删除。活动r3候选分支不得提前清理。
