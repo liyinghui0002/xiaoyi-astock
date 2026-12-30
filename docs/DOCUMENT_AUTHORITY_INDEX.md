@@ -330,3 +330,11 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - 运行入口：`units/u13_fund_flow.py`；回执受控字段由 `ci/snapshot.py`、`ci/governance_summary.py` 双白名单透传。
 - 回归入口：`tests/test_u13_fund_fact_quality.py`。
 - 状态：只补失败可观测性，不等于行业资金恢复；需后续自然运行证据。
+
+
+## 2026-12-31｜U13首次观察时间供应商身份隔离
+- **权威契约**：docs/U13_FUND_FACT_QUALITY_CONTRACT.md §2.3；首次观察按 (symbol, vendor, data_date) 隔离，供应商切换不继承旧来源时间。
+- **运行入口**：units/u13_fund_flow.py 中历史刷新/首次观察保留逻辑。
+- **行为回归**：tests/test_u13_fund_fact_quality.py（切源重置、同源保留、发布时间截止点精确边界）。
+- **规则入口**：AGENTS.md 与 docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md。
+- **候选验证**：PR #476 HEAD 1e3956d08406c7a46d923881de129ddbea1e574d，2858 tests / OK；Freshness与fingerprint检查SUCCESS。PR仍Draft，未合并，生产PIT未验证。
