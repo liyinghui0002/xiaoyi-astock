@@ -29,9 +29,11 @@ if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
 try:
+    from ci import multi_ai_compare_audit as compare
     from ci import multi_ai_pool_export as exporter
     from ci import multi_ai_seat_identity as seat
 except ImportError:  # pragma: no cover - direct ci/ import
+    import multi_ai_compare_audit as compare  # type: ignore
     import multi_ai_pool_export as exporter  # type: ignore
     import multi_ai_seat_identity as seat  # type: ignore
 
@@ -73,6 +75,43 @@ SEAT_BRIDGE_FIELDS = (
     "model_identity_verified", "write_access", "recommendations_written",
     "digest_sha256",
 )
+
+# 段 77：把段 76 对比独立性分层证据以只读白名单方式桥接进每日反馈包。
+# 只消费调用方显式提供的段 76 `independence_layering` 结果 dict；
+# 零 IO、零网络、无时钟、不重复解析共享池/对比报告、不自行 fetch 云仓。
+INDEPENDENCE_BRIDGE_RULE = "MULTI_AI_DAILY_FEEDBACK_INDEPENDENCE_BRIDGE_001"
+INDEPENDENCE_BRIDGE_SOURCE_RULE = "MULTI_AI_COMPARE_INDEPENDENCE_LAYERING_001"
+INDEPENDENCE_BRIDGE_STATES = frozenset({
+    "annotation_not_supplied", "annotation_shape_invalid", "annotation_included",
+})
+INDEPENDENCE_BRIDGE_NOTES = {
+    "annotation_not_supplied": "调用方未提供段 76 分层结果，反馈包不新增桥接节、旧契约逐字不变",
+    "annotation_shape_invalid": "标注形状非法或证据纪律标志被抬升，fail closed 只记状态不纳入字段",
+    "annotation_included": "已按白名单透传段 76 分层状态；声明不等于独立推演、揭盲或后续表现已核验",
+}
+INDEPENDENCE_BRIDGE_HINTS = {
+    "annotation_not_supplied": "由调用方显式提供已核实的段 76 independence_layering 结果；缺省维持旧口径",
+    "annotation_shape_invalid": "按段 76 唯一入口重新生成分层结果，不手工改写状态或证据纪律标志",
+    "annotation_included": "按 by_independence_counts 分层观察；同源抽取不得混算为独立共识证据",
+}
+# 白名单：段76 结果字段 -> 反馈包字段（避免与桥接自身 state 混淆）
+INDEPENDENCE_BRIDGE_FIELDS = (
+    ("state", "layering_state"),
+    ("reveal_state", "reveal_state"),
+    ("outcome_state", "outcome_state"),
+    ("provenance", "provenance"),
+    ("declared_ai_ids", "declared_ai_ids"),
+    ("undeclared_ai_ids", "undeclared_ai_ids"),
+    ("outcome_horizons_declared", "outcome_horizons_declared"),
+)
+# 证据纪律：段 76 结果中必须恒为 False，任何抬升一律 fail closed
+INDEPENDENCE_BRIDGE_FLAGS = (
+    "independence_verified", "independent_inference_claimed", "blind_test_claimed",
+    "counts_are_consensus_evidence", "votes", "writes_recommendations",
+    "changes_shared_pool", "overrides_unit_output", "fetches_market_data",
+    "asserts_performance", "outcome_verified", "triggers_schedule",
+)
+INVALID_ANNOTATION_SENTINEL = {"__invalid_independence_annotation__": True}
 
 
 def _valid_date(value: Any) -> bool:
@@ -264,13 +303,107 @@ def seat_bridge_section(ai_id: str | None,
     return out
 
 
+def _validate_independence_annotation(annotation: Any) -> dict[str, Any] | None:
+    """纯形状校验：只接受段 76 唯一入口产出的分层结果；异常一律 fail closed。"""
+    if not isinstance(annotation, dict):
+        return None
+    if annotation.get("rule") != INDEPENDENCE_BRIDGE_SOURCE_RULE:
+        return None
+    if annotation.get("scope") != "read_only_comparison_layering":
+        return None
+    if annotation.get("state") not in compare.LAYERING_STATES:
+        return None
+    if annotation.get("reveal_state") not in compare.REVEAL_STATES:
+        return None
+    if annotation.get("outcome_state") not in compare.OUTCOME_STATES:
+        return None
+    if annotation.get("provenance") not in compare.PROVENANCE_CLASSES:
+        return None
+    if annotation.get("non_gate") is not True:
+        return None
+    for flag in INDEPENDENCE_BRIDGE_FLAGS:
+        if annotation.get(flag) is not False:
+            return None
+    for name in ("declared_ai_ids", "undeclared_ai_ids", "outcome_horizons_declared"):
+        value = annotation.get(name)
+        if not isinstance(value, list) or any(not isinstance(x, str) for x in value):
+            return None
+        allowed = compare.OUTCOME_HORIZONS if name == "outcome_horizons_declared" else None
+        for item in value:
+            if allowed is not None and item not in allowed:
+                return None
+            if allowed is None and not multi_ai_pool.AI_ID_RE.fullmatch(item):
+                return None
+    by = annotation.get("by_independence")
+    if not isinstance(by, dict) or set(by) != set(compare.INDEPENDENCE_CLASSES):
+        return None
+    counts: dict[str, dict[str, Any]] = {}
+    for cls, entry in by.items():
+        if not isinstance(entry, dict):
+            return None
+        ids = entry.get("ai_ids")
+        if not isinstance(ids, list) or any(
+                not isinstance(x, str) or not multi_ai_pool.AI_ID_RE.fullmatch(x) for x in ids):
+            return None
+        for number_key in ("agreements", "ai_only"):
+            value = entry.get(number_key)
+            if not isinstance(value, int) or isinstance(value, bool) or value < 0:
+                return None
+        counts[cls] = {"ai_ids": sorted(ids),
+                       "agreements": entry["agreements"], "ai_only": entry["ai_only"]}
+    fields = {target: annotation[source] for source, target in INDEPENDENCE_BRIDGE_FIELDS}
+    return {"fields": fields, "counts": counts}
+
+
+def independence_bridge_section(annotation: Any) -> dict[str, Any]:
+    """段 77：纯内容桥接，不读文件、不联网、无时钟、不重复解析共享池或对比报告。
+
+    annotation 只能由调用方显式提供已核实的段 76 `independence_layering` 结果；
+    缺省 `annotation_not_supplied`（build_feedback 不新增键，旧契约逐字不变），
+    非法形状 `annotation_shape_invalid`，绝不从反馈包自身反推独立性。
+    """
+    state = "annotation_not_supplied"
+    out: dict[str, Any] = {
+        "rule_id": INDEPENDENCE_BRIDGE_RULE,
+        "source_rule_id": INDEPENDENCE_BRIDGE_SOURCE_RULE,
+        "state": state,
+        "layer": LAYER,
+        "non_gate": True,
+        "writes_recommendations": False,
+        "auto_write_to_cloud": False,
+        "produces_receipts": False,
+        "triggers_schedule": False,
+        "asserts_performance": False,
+        "counts_are_consensus_evidence": False,
+        "independence_verified": False,
+        "outcome_verified": False,
+        "note": INDEPENDENCE_BRIDGE_NOTES[state],
+        "next_check_hint": INDEPENDENCE_BRIDGE_HINTS[state],
+    }
+    normalized = _validate_independence_annotation(annotation)
+    if normalized is None and annotation is not None and not isinstance(annotation, dict):
+        state = "annotation_shape_invalid"
+    elif annotation is not None:
+        state = "annotation_shape_invalid" if normalized is None else "annotation_included"
+    if state == "annotation_not_supplied":
+        return out
+    out["state"] = state
+    out["note"] = INDEPENDENCE_BRIDGE_NOTES[state]
+    out["next_check_hint"] = INDEPENDENCE_BRIDGE_HINTS[state]
+    if normalized is not None:
+        out.update(normalized["fields"])
+        out["by_independence_counts"] = normalized["counts"]
+    return out
+
+
 def build_feedback(pool_rows: list[dict[str, Any]], cloud_rows: list[dict[str, Any]], *,
                    feedback_date: str | None = None,
                    receipts_dir: Path | None = None,
                    as_of: str | None = None,
                    source_main_sha: str | None = None,
                    seat_ai_id: str | None = None,
-                   seat_member_table: Path | None = None) -> dict[str, Any]:
+                   seat_member_table: Path | None = None,
+                   independence_annotation: dict[str, Any] | None = None) -> dict[str, Any]:
     """纯只读构造每日反馈包；不访问网络、不写云仓、不读取凭据。"""
     if not feedback_date:
         status = "date_unspecified"
@@ -317,6 +450,9 @@ def build_feedback(pool_rows: list[dict[str, Any]], cloud_rows: list[dict[str, A
         "cloud_pool": cloud,
         "seat_bridge": seat_bridge_section(seat_ai_id, seat_member_table),
         "receipts": receipts_observation(receipts_dir),
+        # 段 77：缺省不新增键，旧输出契约逐字不变（digest 源亦不变）
+        **({"independence_bridge": independence_bridge_section(independence_annotation)}
+           if independence_annotation is not None else {}),
         "boundary": {
             "no_buy_sell_advice": True,
             "no_voting_or_override": True,
@@ -402,6 +538,26 @@ def to_markdown(report: dict[str, Any]) -> str:
         "- 沙箱测试 / 静态只读观测 / 精确 HEAD CI / 真实自然 schedule 回执 / 生产验收互不冒充；"
         "未产生回执、未触发调度、未宣称私仓 Actions 运行。",
         "",
+    ]
+    b = report.get("independence_bridge")
+    if b:
+        lines.append(f"- 对比证据分层（`{INDEPENDENCE_BRIDGE_RULE}`，只读透传段 76 结果）："
+                     f"桥接状态 `{b['state']}`；{b['note']}")
+        if b["state"] == "annotation_included":
+            counts = b["by_independence_counts"]
+            classes = ", ".join(
+                f"{c}:agreements={counts[c]['agreements']},ai_only={counts[c]['ai_only']}"
+                for c in compare.INDEPENDENCE_CLASSES)
+            lines += [
+                f"- 独立性 `{b['layering_state']}`；揭盲 `{b['reveal_state']}`；"
+                f"后续表现 `{b['outcome_state']}`；provenance `{b['provenance']}`",
+                f"- 已标注 ai_id {b['declared_ai_ids']}；未标注 {b['undeclared_ai_ids']}；"
+                f"后续表现窗口 {b['outcome_horizons_declared']}；分组计数 {classes}",
+                "- 分层计数仅供只读观察；同源抽取不得混算为独立共识，不宣称独立推演、"
+                "揭盲完成或收益结论（independence_verified=False / outcome_verified=False）。",
+            ]
+        lines.append("")
+    lines += [
         "## 五、边界声明",
         "",
         "- 不构成买卖建议，不下单、不投票、不覆盖主系统单元输出或评分/阈值；不写 U27 通知 outbox。",
@@ -425,17 +581,28 @@ def main(argv: list[str] | None = None) -> int:
                         help="optional seat ai_id to include read-only seat status (omitted keeps old contract)")
     parser.add_argument("--seat-member-table", type=Path, default=None,
                         help="optional cloud shared_pool/README.md (read-only seat registration check)")
+    parser.add_argument("--independence-annotation", default=None,
+                        help="optional caller-supplied verified segment-76 independence_layering "
+                             "JSON; omitting it keeps the old contract byte-for-byte, "
+                             "never a guess and never a remote fetch")
     parser.add_argument("--format", default="md", choices=("json", "md"))
     parser.add_argument("--output", type=Path, default=None, help="optional local report path; default stdout only")
     args = parser.parse_args(argv)
     pool_path = Path(args.pool_path) if args.pool_path else exporter.default_path()
     pool_rows = load_jsonl(pool_path)
     cloud_rows = load_jsonl(Path(args.cloud_pool_path)) if args.cloud_pool_path else []
+    annotation = None
+    if args.independence_annotation:
+        try:
+            annotation = json.loads(Path(args.independence_annotation).read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            annotation = INVALID_ANNOTATION_SENTINEL
     report = build_feedback(
         pool_rows, cloud_rows, feedback_date=args.feedback_date,
         receipts_dir=Path(args.receipts_dir) if args.receipts_dir else None,
         as_of=args.as_of, source_main_sha=args.source_main_sha,
-        seat_ai_id=args.seat_ai_id, seat_member_table=args.seat_member_table)
+        seat_ai_id=args.seat_ai_id, seat_member_table=args.seat_member_table,
+        independence_annotation=annotation)
     text = json.dumps({k: v for k, v in report.items() if k != "markdown"},
                       ensure_ascii=False, indent=2) if args.format == "json" else report["markdown"]
     if args.output:
