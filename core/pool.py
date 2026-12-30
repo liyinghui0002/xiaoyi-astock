@@ -318,6 +318,20 @@ _PUBLIC_FEED_STATUS_FIELDS = {
     "source_id", "source_name", "category", "status", "item_count", "feed_error_type",
     "future_item_count", "unknown_time_item_count",
 }
+_PUBLIC_FLOW_WINDOW_FIELDS = {
+    "status", "required_trading_days", "available_trading_days", "net_amount",
+    "turnover_amount", "turnover_available_days", "turnover_missing_days",
+    "net_pct_of_turnover", "provider_contract", "positive_days", "negative_days",
+    "flat_days", "continuity", "direction",
+}
+_PUBLIC_FLOW_PROVIDER_FIELDS = {"vendor", "source", "amount_unit", "flow_definition"}
+_PUBLIC_FLOW_CONTINUITY_FIELDS = {
+    "positive_day_ratio", "negative_day_ratio", "flat_day_ratio",
+    "longest_positive_streak", "longest_negative_streak",
+    "trailing_positive_streak", "trailing_negative_streak",
+    "net_direction_trailing_streak", "daily_direction_sequence",
+}
+_PUBLIC_FLOW_DIRECTION_FIELDS = {"data_date", "sign", "direction"}
 _PUBLIC_DYNAMIC_MAP_FIELDS = {
     "facts", "version_sample_counts", "records_per_month", "box_counts", "flow_windows",
     "outcomes", "horizons", "ranking_by_horizon", "horizon_complete_cases",
@@ -343,6 +357,56 @@ def _dynamic_public_key(parent_key: str, key: str) -> bool:
 def _safe_public_tree(value: Any, *, parent_key: str = "", depth: int = 0):
     if depth > 6:
         return _DROP
+    if parent_key == "flow_windows":
+        if not isinstance(value, dict):
+            return {}
+        out = {}
+        for key, item in value.items():
+            if key in {"3", "5", "10", "20"}:
+                safe = _safe_public_tree(item, parent_key="_flow_window", depth=depth + 1)
+            elif _dynamic_public_key("flow_windows", key):
+                # Preserve the established intraday/daily public summaries unchanged.
+                safe = _safe_public_tree(item, parent_key=key, depth=depth + 1)
+            else:
+                continue
+            if safe is not _DROP:
+                out[key] = safe
+        return out
+    if parent_key == "_flow_window":
+        if not isinstance(value, dict):
+            return {}
+        out = {}
+        for key in _PUBLIC_FLOW_WINDOW_FIELDS:
+            if key not in value:
+                continue
+            if key == "provider_contract":
+                safe = _safe_public_tree(value[key], parent_key="provider_contract", depth=depth + 1)
+            elif key == "continuity":
+                safe = _safe_public_tree(value[key], parent_key="continuity", depth=depth + 1)
+            else:
+                safe = _safe_scalar(value[key])
+            if safe is not _DROP:
+                out[key] = safe
+        return out
+    if parent_key == "provider_contract":
+        return _safe_nested(value, _PUBLIC_FLOW_PROVIDER_FIELDS)
+    if parent_key == "continuity":
+        if not isinstance(value, dict):
+            return {}
+        out = {}
+        for key in _PUBLIC_FLOW_CONTINUITY_FIELDS:
+            if key not in value:
+                continue
+            if key == "daily_direction_sequence":
+                safe = _safe_public_tree(value[key], parent_key="daily_direction_sequence", depth=depth + 1)
+            else:
+                safe = _safe_scalar(value[key])
+            if safe is not _DROP:
+                out[key] = safe
+        return out
+    if parent_key == "daily_direction_sequence":
+        if isinstance(value, dict):
+            return _safe_nested(value, _PUBLIC_FLOW_DIRECTION_FIELDS)
     if isinstance(value, dict):
         if parent_key == "global_news":
             return _safe_nested(value, _PUBLIC_GLOBAL_NEWS_FIELDS)
