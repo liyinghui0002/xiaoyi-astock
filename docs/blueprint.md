@@ -3022,3 +3022,28 @@ E-54 不 dispatch/rerun/cancel 不变，段 60/61/62 不重编号，#305 转正�
 **合并补记（Owner 授权代行决策，2026-12-30 07:28 +08）**：用户明确「授权你Owner」后，按 `SANDBOX_PASS_MERGE_WITHOUT_PROD_DATA_001` 与段 73 既有范式，先回读 PR #348 精确 HEAD `a713b012a`（`Compare` / `unit-tests` 均 SUCCESS、ahead 4 / behind 0、reviews 0、`mergeable_state=clean`、branch protection 404 即 required-check 硬拦截 UNKNOWN），确认符合「普通代码/文档/测试 PR、精确 HEAD 沙箱 CI 全绿、behind=0、可合并且无阻断 Review」后才转 Ready 并合并，main `9a1a10cd4c57b0f21aae83e5f9cbab562770b7e9`。合并后 main 复验：1383 tests OK、preflight 101/101、manifest 0 errors / 2 warnings（与基线一致）、YAML 175 paths、真实 27 份回执只读实测 `awaiting_expected_group_receipt` / `consistent_blocked` / `decision_ready=False` / 上界 0 不变。**授权范围只覆盖合并决策本身**：未部署、未启用新触发器、未改 cron/Secret/Runner/通知/交易/生产调度；Owner 授权不自动扩张生产副作用。状态分层：候选分支 → 精确 HEAD CI → 转 Ready → 合并 main → 合并后 main 复验 → 生产验收逐项独立记账，互不冒充。本节原「部署/合并由 Owner 决策，本段只落地只读检查点」为生成时历史事实，不追溯改写，以本补记登记其后状态变化。
 
 **边界与后续**：未改单元代码、评分/阈值/推荐逻辑、59-A/59-C/59-D/59-E/59-I/59-J/段 71 已上线输出契约、`decision_ready` 判定、coverage 键集合与双白名单、调度组与 UNIT_DEPENDENCIES、cron/Secret/Runner、通知、交易、U08 或 runtime-data；未合并 #305、未启用新触发器、未 dispatch/rerun/cancel；检查点到达不等于升格批准，59-B 仍以 `decision_ready=True` 且 caveats 为空为证据前提。U19 的 `intraday` 组须在下一交易日走完整路径产生自然回执，三标记才可能齐备、caveats 才可能清空、上界才可能 > 0。
+
+### 45.22 通知回执状态分层与跨仓脱敏摘要对账（NOTIFICATION_RECEIPT_DELIVERY_LAYERING_001，第七十五段）
+
+续节登记，不新增章号（§46 仍留给 #305 转正时重编）。本段由用户「继续优化推进」触发：断点续传核查发现 runtime-data `b9547da` 无新增自然回执（段 75 原计划的 `intraday` 证据链复核尚不具备前提）、定时任务 `22163013` 08:30 首次运行未到点、云仓 main 已于 `31e305f` 新增「通知回执脱敏入库」治理能力（07:49 +08，明确 `accepted means provider acceptance, not device receipt`），而公共仓唯一只读入口 `ci/notification_outbox_audit.py` 只有 status/final_status 计数分布，既有 **7 条真实 outbox 回执**（5 `accepted`、2 `stale`，`attempts` 中 5 条带 provider 接受标记）容易被读成「已送达 5 条」，也没有与云仓新摘要可机器判定的对账契约。按 `RULE_TO_CALLSITE_CLOSURE_001` 与 V2 防重复开发，**扩展同一入口**，不新建平行观测器、不重复解析回执、不联网取云仓摘要。
+
+**实现契约**：`delivery_layering_attribution(report, governance_summary=None, *, days=None)` 只消费已生成的审计报告 dict 与调用方显式提供的云仓脱敏摘要 dict 做纯内容判定（零 IO、零网络、无时钟）；bounded `DELIVERY_LAYER_STATES` 五态（`no_receipt_data` / `provider_accepted_without_device_proof` / `provider_accepted_with_stale` / `no_provider_acceptance` / `invalid_report`）与 `CROSS_REPO_STATES` 六态（`summary_not_supplied` / `summary_shape_invalid` / `summary_incomplete` / `window_scope_mismatch` / `counts_aligned` / `counts_mismatch`），`DELIVERY_LAYER_NOTES` / `CROSS_REPO_NOTES` / `DELIVERY_LAYER_HINTS` 全覆盖。`audit` 第 4 参数 `governance_summary` 可选，**不传时旧输出契约逐字不变**；CLI 增 `--governance-summary`（必须由调用方显式提供脱敏摘要，指向不可读文件即 `summary_shape_invalid`，不自行 fetch）。`load_messages` 增可选 `exclude_names`，防止把放在 `--dir` 内的摘要文件误读成回执（测试实测先红后绿发现的真实边界坑）。
+
+**证据纪律**：恒 `device_delivery_proven=False` / `provider_acceptance_is_device_delivery=False` / `device_delivery_evidence_fields=[]` / `asserts_external_delivery=False` / `changes_outbox=False` / `writes_receipts=False` / `calls_github=False` / `triggers_schedule=False` / `non_gate=True`。公共资源 outbox 契约无设备送达证据字段，任何状态都不推断设备已收件；摘要 `complete` 非 True 或形状非法时 fail closed。跨仓对账按 `by_day` 聚合（受 `--days` 过滤），仅在 `days == window_days` 时做**指示性**比对并列出 `mismatch_keys`；本地按 day 键末 N 个、云仓按日历窗口，语义不等价即 `window_scope_mismatch`，不误报计数不一致。`counts_aligned` 只是同范围计数一致，不是送达证明、不是生产验收。
+
+**真实回执只读实测**：`--now 2026-12-30T00:10:00+00:00` 对 7 条真实 outbox 回执得 `totals.messages=7` / `accepted=5` / `stale=2`；分层 `state=provider_accepted_with_stale`、未传摘要 `cross_repo_state=summary_not_supplied`、`device_delivery_proven=False`；不带 `--governance-summary` 时输出键集合与旧契约逐字一致（10 键、无 `delivery_layering`）。SIMULATION_ONLY 摘要 fixture 演练覆盖 `counts_aligned` / `counts_mismatch` / `window_scope_mismatch` / `summary_shape_invalid` / `summary_incomplete` 各态，均不代表云仓实际产物。
+
+**一览表与接口同步（本段逐项回执）**：
+
+| 同步对象 | 本段登记 |
+|---|---|
+| 蓝图一览表 | 本节 §45.22 续节；§46 仍留给 #305 转正时重编；段 60/61/62 不重编号 |
+| 进度记录 | `PROGRESS.md` 顶部第七十五段（含断点续传指向 `intraday` 回执与 08:30 定时任务） |
+| 规则/启动入口 | `AGENTS.md` 规则段、启动自检接手段、preflight 两个必需标记列表 101 → **105** |
+| 接口唯一权威表 | `docs/deployment.md` 第十四节追加段 75 只读入口说明（无新增独立脚本） |
+| CI 精确路径 | `.github/workflows/test-pre-layout.yml` 精确登记新测试文件，paths 175 → **176** |
+| 测试 | `tests/test_notification_delivery_layering.py` **52 tests**（常量/状态矩阵/字段纪律/旧契约/跨仓/CLI/接线守卫） |
+| 自我学习箱 | `docs/self_learning/2026-12-30-notification-receipt-delivery-layering.md` + 私仓 `*-summary.md` 资料权威回写 |
+| 缺口核查/决策 | `/workspace/小艺选股-段75-通知回执状态分层优化报告.md`；合并/部署列入决策卡 |
+
+**边界与后续**：未改单元代码、评分/阈值/推荐逻辑、coverage 键集合与双白名单、调度组与 UNIT_DEPENDENCIES、cron/Secret/Runner、通知、交易、U08、runtime-data、共享池 JSONL 或定时任务配置；未合并 #305、未启用新触发器、未 dispatch/rerun/cancel、未发送真实通知；U27 default-off、双重 opt-in、`--confirm-external-delivery`、市场窗口、渠道凭据与收件目标均不变。状态分层：回执生成 / 入队 / provider accepted / 设备实际收到 / 云仓脱敏摘要 / 精确 HEAD CI / 合并 / 生产验收互不冒充。下一检查点仍为 U19 `intraday` 自然回执与定时任务 08:30 首次运行回执，两者本轮均未到达，如实标 UNKNOWN、不 `run_now`。

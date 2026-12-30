@@ -316,3 +316,11 @@
 - 缺 `--checkpoint-date` 或边界未核实时只能是 `checkpoint_unconfigured`，不臆造「今天」、不以 head_sha 断言代码版本；`awaiting_expected_group_receipt` 是可判定的等待状态，不是调度通道缺失，仍按 E-54 不 dispatch、不 rerun、不 cancel。
 - `checkpoint_ready` 不等于升格批准；59-B 仍以 `decision_ready=True` 且 caveats 为空为证据前提。检查点判定 / 精确 HEAD CI / 真实自然 schedule 回执 / 生产验收互不冒充。
 - 状态分层：只读检查点 / 规则已接线 / 精确 HEAD 测试通过 / 已合并 / 生产运行验证逐级标记，不跨级宣称。
+
+## NOTIFICATION_RECEIPT_DELIVERY_LAYERING_001｜通知回执状态分层接手检查（2026-12-30）
+
+- 接手时先确认 `ci/notification_outbox_audit.py` 是 U27 outbox 回执概览的唯一入口；云仓 `governance/task-index-operational-activity.mjs` 只做脱敏摘要，不另建平行观测器、不联网取云仓摘要。
+- 按需运行 `python ci/notification_outbox_audit.py --dir <只读outbox目录> --now <已核实ISO时间> [--days <N>] [--governance-summary <调用方显式提供的脱敏摘要JSON>]`；核对 `DELIVERY_LAYER_STATES` 五态 / `CROSS_REPO_STATES` 六态与 `mismatch_keys`、`next_check_hint`；不传摘要时旧输出契约逐字不变。
+- **provider 接受不等于设备送达**：`device_delivery_proven=False`、`provider_acceptance_is_device_delivery=False`；accepted 只是服务商接受，设备实际收到须有独立证据；回执生成 / 入队 / provider accepted / 设备收到 / 摘要 / CI / 合并 / 生产验收逐层记账。
+- 摘要缺省即 `summary_not_supplied`，不自行 fetch；`complete` 非 True 或形状非法则 fail closed；`days == window_days` 才作指示性计数比对，窗口语义不等价即 `window_scope_mismatch`，不误报不一致；`counts_aligned` 不是送达证明。
+- 放在 `--dir` 内的摘要文件由 `load_messages(exclude_names=...)` 排除，不得被误读成回执；不改 U27 default-off、双重 opt-in、市场窗口、渠道凭据或收件目标，不发送真实通知。
