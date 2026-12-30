@@ -186,8 +186,27 @@ class U27NotificationPipelineTests(unittest.TestCase):
             path = Path(tmp) / "reports/notifications/outbox" / f"{queued['message_id']}.json"
             item = json.loads(path.read_text(encoding="utf-8"))
             self.assertEqual(item["final_status"], "accepted")
+            self.assertEqual(item["delivery_state"], "pending_confirmation")
+            self.assertEqual(item["provider_receipt_id"], "receipt-1")
+            self.assertEqual(result["pending_confirmation"], 1)
             self.assertEqual([a["channel"] for a in item["attempts"]], ["pushplus"])
             self.assertEqual(item["attempts"][0]["status"], "accepted")
+            self.assertEqual(item["attempts"][0]["delivery_state"], "pending_confirmation")
+
+
+    def test_pushplus_acceptance_without_receipt_is_explicitly_unconfirmed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            queued = enqueue_fresh_events(sample_outputs(), "2026-12-23", tmp)
+            result = process_outbox(
+                tmp, env={"PUSHPLUS_TOKEN": "test-token"},
+                opener=lambda request, timeout=15: FakeResponse({"code": 200, "data": ""}))
+            path = Path(tmp) / "reports/notifications/outbox" / f"{queued['message_id']}.json"
+            item = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual(result["accepted"], 1)
+            self.assertEqual(result["receipt_unavailable"], 1)
+            self.assertEqual(item["final_status"], "accepted")
+            self.assertEqual(item["delivery_state"], "receipt_unavailable")
+            self.assertIsNone(item["provider_receipt_id"])
 
     def test_legacy_smtp_secret_names_are_supported(self):
         seen = {}
