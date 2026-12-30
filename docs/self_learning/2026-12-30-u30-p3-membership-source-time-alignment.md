@@ -162,3 +162,16 @@ PR #38已存在通用PITBacktestEngine与run_unit_with_pit适配器。U30若再�
 
 ### 实际处置
 探索分支`feat/u30-p5-pit-replay-readiness-gate-20261230`未提交PR、未合并、未通过精确HEAD CI；发现共享PR #38后停止该平行通用gate。该分支不作为main实现。后续待共享引擎选择性集成后，再写U30适配器和严格PIT数据样本。
+
+
+## P6隔离运行必须走UnitBase真实mode=test生命周期（2026-12-30）
+
+### 规则
+- 只测analyze()不足以证明UnitBase运行回执、私有状态库隔离、共享输出引用跟踪和发布边界正确。
+- P6烟测必须调用`U30CrossBoard(mode="test").run()`，并将unit_dir、POOL_TEST、POOL全部重定向到临时目录。
+- 通过真实pool.publish/read_output/read_output_history验证U13/U01/U02/U03消费与U30自身状态历史；用两次运行覆盖首次发现与角色扩张。
+- 断言只存在state.test.sqlite与临时shared_pool-test，不存在state.sqlite和normal shared_pool；成员查询默认关闭，不触网。
+- 合成fixture通过不等于生产真实环境验证，也不补齐P5 PIT证据。
+
+### 回归入口
+`tests/test_u30_isolated_mode.py::test_unitbase_mode_test_lifecycle_uses_temp_state_and_public_pool_history`。
