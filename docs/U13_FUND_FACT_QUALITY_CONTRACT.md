@@ -43,6 +43,7 @@
 - 新字段 `first_observed_at`（该行首次被系统看到的时刻，刷新时取 `min(旧首次观察, 本次)`）、`last_observed_at`（本次刷新时刻）。
 - `collected_at` 仍表示**最近一次采集**（新鲜度/`collection_age_seconds` 语义不变）。
 - date-only 源的 `source_available_at` 取 `first_observed_at`（最紧的真实可用性上界），不再随每次刷新整体后移。
+- `first_observed_at` 必须按 `(symbol, vendor, data_date)` 保留；供应商切换时不得继承另一供应商的首次观察时间。
 - 旧记录没有 `first_observed_at` 时，以旧 `collected_at` 作为首次观察继承，不追溯改写历史数值。
 
 ### 2.3 交易时段感知的新鲜度（不把未发布误判为过期）
