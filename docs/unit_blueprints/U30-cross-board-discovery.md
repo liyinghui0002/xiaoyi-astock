@@ -290,3 +290,18 @@ P4纯函数、公开输出消费和状态变化回归已由PR #359合入main；�
 - Freshness Run `52648028662` / Job `162926099322`: SUCCESS，base_behind_main=0、head_ahead_base=7、head_behind_base=0、reasons=[]。
 - 新增回归覆盖同日公开角色聚合且不比较score、日期错配拒绝、角色扩张/收窄、一次性缺席标记、同日交叉成员门、公共池watchlist净化兼容及成员查询双门。
 - P4代码/测试已合并；U30尚未注册/运行，未形成真实运行态历史。P2许可仍未核实；P5/P6/P7未开始。
+
+
+## 20. P5严格PIT回放：复用共享机制，不建平行引擎（2026-12-30）
+
+### 已发现的既有实现
+仓库已有Draft PR #38（Research: add fail-closed point-in-time backtest mechanism），提供共享的PITBacktestEngine、EvidenceRecord、UniverseSnapshot、StrategyVersion、OutcomeLabel、run_unit_with_pit适配器及ReplayContext证据读取。U30的P5路线应复用这一套共享机制，不再合并独立的U30 PIT回测引擎或重复的通用时间校验器。
+
+### 当前阻塞与复用边界
+- PR #38当前HEAD `52fb8cfe135a8949e25241e0c6f25e1f050b6aa5`，base `fe87b9cc9e9bc578a86ea241f0def27126b9611d`；相对当前main `c8a1e57d83e1c3cce8cdebc31b917ef8d4efd166` 比较270 ahead / 1433 behind，44个变更路径，并与当前core/replay、facts、unit、pool、U26、U10-U13及最近的U13窗口白名单/多AI更新存在重叠。PR为Draft、mergeable=false，不能整支合并。
+- 现有review/issue回执还要求修复OutcomeLabel账本append去重时对已有行的完整哈希校验、并发锁，以及迁移全局ERRORS编号和保留当前main U26 v2.1 case identity；这些均未视为完成。
+- U30未来适配映射：历史成员快照→UniverseSnapshot/EvidenceRecord（含有效区间和全市场覆盖）；U13 3/5/10/20窗口→EvidenceRecord；U14市场/板块/K线事实→EvidenceRecord；U30运行→mode=test的run_unit_with_pit，固定strategy code SHA/parameter SHA/decision cutoff，并只读消费U01/U02/U03/U13公开输出。
+- 当前Sina成员快照非原子且provider_data_date/source_available_at/valid_from/valid_to缺失；U13窗口公开摘要缺逐窗source_available_at/collected_at/knowledge_mode；U14事实也缺完整PIT来源可用时间合同。因此STRICT_ARCHIVED不可用，PUBLIC_RECONSTRUCTION也不能凭data_date推断source_available_at，P5真实回放仍阻塞。
+
+### 防重复实施决策
+探索分支 `feat/u30-p5-pit-replay-readiness-gate-20261230` 曾试做U30本地证据门，但在发现PR #38后不提交、不合并，避免产生第二套PIT权威；该分支未进入main、未经过精确HEAD CI，不是已验收实现。后续只在共享PIT引擎经当前mainline选择性集成并通过测试后，开发U30适配器和PIT样本，不复制engine/ledger/replay。
