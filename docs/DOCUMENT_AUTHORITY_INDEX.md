@@ -95,3 +95,10 @@
 - **测试入口**：`tests/test_u30_cross_board.py`、`tests/test_sector_membership.py`、`tests/test_probe_sina_sector_membership.py`。
 - **合并证据**：PR #357，merge SHA `eb23e6253f55870168e9908e5dc043aa11140591`；PR HEAD `339f3aa7a196f2ce8466b5208b972a7f25926814`；Run `52646765132` 1565 tests / OK，Freshness Run `52646765209` pass。
 - **状态边界**：U30代码/测试/专属文档已进入main，但U30尚未注册、未调度、未生产运行；Sina持续采集/持久化仍因许可与可信时间字段缺失而暂停；U13公开窗口缺逐窗来源/采集时间和knowledge_mode，严格PIT仍false。
+
+## 2026-12-30｜U30 P4公开角色状态机更新
+
+- **当前代码/规则版本**：`units/u30_cross_board.py`，rule_version `p0.2.0`；新增`build_leader_competition_watch`，只读U01/U02/U03公开输出及U30公开历史，按相同fact data_date并列角色，不做跨单元分数比较/投票/中央排名。
+- **P2请求保护**：`enable_member_lookup`与`membership_data_use_authorized`双门；默认关闭，2板块×20条×2页上限，回放不触网。数据许可未核实前不得启用。
+- **合并/验收**：PR #359 merge SHA `7f63da209c9d114fe61f14d6919f40ce9b7beb31`；HEAD `9befe2c4c71a28094c401077da280f07d044b76a`；Run `52648028637` 1572 tests / OK；Freshness Run `52648028662` pass。
+- **未完成边界**：P4运行态历史待U30获批mode=test运行后观察；P2许可与PIT字段阻塞；P5/P6/P7未完成；U30未注册、未调度、未生产运行。

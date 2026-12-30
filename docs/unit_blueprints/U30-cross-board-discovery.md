@@ -280,4 +280,13 @@ U30新增纯函数`build_leader_competition_watch`，仅消费U01龙头、U02补
 成员实时查询除`enable_member_lookup=true`外，还必须显式提供`membership_data_use_authorized=true`。默认两项均关闭；即使打开，也只允许最多2个板块、每板块page_size≤20、max_pages≤2。该参数是执行保护，不替代真实数据许可审查；许可未核实前不得启用。回放模式始终不发实时请求。
 
 ### 当前阶段状态
-P4纯函数、公开输出消费和状态变化回归已写入候选PR；必须通过该PR精确HEAD CI后才能标记测试通过。U30仍未注册、未调度、未生产运行。P2数据许可与来源时间仍未解决；P5严格PIT回放/反事实评估、P6 mode=test试运行、P7生产接线评审仍未开始。
+P4纯函数、公开输出消费和状态变化回归已由PR #359合入main；精确HEAD `9befe2c4c71a28094c401077da280f07d044b76a` 全量CI 1572 tests / OK，Freshness 7 ahead / 0 behind。P4代码/测试通过，但真实运行态历史尚未产生，因为U30仍未注册、未运行。P2数据许可与来源时间仍未解决；P5严格PIT回放/反事实评估、P6 mode=test试运行、P7生产接线评审仍未开始。
+
+
+## 19. P4精确HEAD合并回执（2026-12-30）
+
+- PR #359已合入main，merge SHA `7f63da209c9d114fe61f14d6919f40ce9b7beb31`；source HEAD `9befe2c4c71a28094c401077da280f07d044b76a`。
+- Full-mode CI Run `52648028637` / Job `162926099571`: SUCCESS，1572 tests / OK；preflight 21/21文件、109/109规则标记；manifest 29 units / 0 errors / 2 warnings。
+- Freshness Run `52648028662` / Job `162926099322`: SUCCESS，base_behind_main=0、head_ahead_base=7、head_behind_base=0、reasons=[]。
+- 新增回归覆盖同日公开角色聚合且不比较score、日期错配拒绝、角色扩张/收窄、一次性缺席标记、同日交叉成员门、公共池watchlist净化兼容及成员查询双门。
+- P4代码/测试已合并；U30尚未注册/运行，未形成真实运行态历史。P2许可仍未核实；P5/P6/P7未开始。
