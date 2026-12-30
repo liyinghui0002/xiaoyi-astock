@@ -8,10 +8,11 @@ from __future__ import annotations
 
 import math
 from collections import defaultdict
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
 from typing import Any
 
 from core import facts
+from core.clock import SH
 from core.httputil import FetchError
 from core.sector_membership import sina_sector_board_members
 from core.unit import UnitBase
@@ -34,6 +35,24 @@ def _number(value: Any) -> float | None:
     except (TypeError, ValueError):
         return None
     return result if math.isfinite(result) else None
+
+def _aware_timestamp(value: Any) -> datetime | None:
+    if not isinstance(value, str) or not value.strip():
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
+        return None
+    return parsed.astimezone(SH)
+
+
+def _as_of_end(as_of: str) -> datetime | None:
+    parsed = _valid_date(as_of)
+    if not parsed:
+        return None
+    return datetime.combine(date.fromisoformat(parsed), time.max, tzinfo=SH)
 
 
 def _bounded_int(value: Any, default: int, low: int, high: int) -> int:
@@ -109,16 +128,28 @@ def _read_u13_flow_window(window: Any, horizon: int, *, as_of: str) -> dict[str,
         return {"status": "window_contract_incomplete", "reason": "daily_sequence_length_mismatch",
                 "pit_eligible": False}
 
+    knowledge_mode = window.get("knowledge_mode")
+    if knowledge_mode not in {"system_collected_by_asof", "public_history_reconstruction"}:
+        return {"status": "window_contract_incomplete", "reason": "knowledge_mode_missing_or_invalid",
+                "pit_eligible": False}
+    as_of_end = _as_of_end(as_of)
+    if as_of_end is None:
+        return {"status": "window_contract_incomplete", "reason": "as_of_invalid",
+                "pit_eligible": False}
+
     parsed_sequence = []
     previous_day = None
     sign_counts = {1: 0, 0: 0, -1: 0}
     sign_names = {1: "positive", 0: "flat", -1: "negative"}
+    collection_after_asof_days = 0
     for item in sequence:
         if not isinstance(item, dict):
             return {"status": "window_contract_incomplete", "reason": "invalid_daily_sequence_item",
                     "pit_eligible": False}
         day = _valid_date(item.get("data_date"))
         sign = item.get("sign")
+        source_available = _aware_timestamp(item.get("source_available_at"))
+        collected = _aware_timestamp(item.get("collected_at"))
         if (
             not day or day > as_of or (previous_day is not None and day <= previous_day)
             or isinstance(sign, bool) or not isinstance(sign, int) or sign not in sign_counts
@@ -126,9 +157,27 @@ def _read_u13_flow_window(window: Any, horizon: int, *, as_of: str) -> dict[str,
         ):
             return {"status": "window_contract_incomplete", "reason": "invalid_daily_sequence_provenance",
                     "pit_eligible": False}
+        if source_available is None or collected is None:
+            return {"status": "window_contract_incomplete", "reason": "daily_time_evidence_missing_or_invalid",
+                    "pit_eligible": False}
+        if source_available > as_of_end:
+            return {"status": "window_contract_incomplete", "reason": "source_available_after_as_of",
+                    "pit_eligible": False}
+        if collected < source_available:
+            return {"status": "window_contract_incomplete", "reason": "collected_before_source_available",
+                    "pit_eligible": False}
+        if collected > as_of_end:
+            collection_after_asof_days += 1
+            if knowledge_mode == "system_collected_by_asof":
+                return {"status": "window_contract_incomplete", "reason": "system_collected_after_as_of",
+                        "pit_eligible": False}
         previous_day = day
         sign_counts[sign] += 1
-        parsed_sequence.append({"data_date": day, "sign": sign, "direction": sign_names[sign]})
+        parsed_sequence.append({
+            "data_date": day, "sign": sign, "direction": sign_names[sign],
+            "source_available_at": item["source_available_at"],
+            "collected_at": item["collected_at"],
+        })
 
     positive = window.get("positive_days")
     negative = window.get("negative_days")
@@ -205,7 +254,9 @@ def _read_u13_flow_window(window: Any, horizon: int, *, as_of: str) -> dict[str,
         },
         "direction": direction,
         "pit_eligible": False,
-        "source_time_quality": "not_exposed_by_u13_public_summary",
+        "knowledge_mode": knowledge_mode,
+        "source_time_quality": knowledge_mode,
+        "collection_after_asof_days": collection_after_asof_days,
     }
 
 
@@ -274,15 +325,42 @@ def read_u13_flow_window_summary(
         complete_count = sum(
             1 for window in parsed.values() if window.get("status") == "complete_descriptive"
         )
+        complete_modes = {
+            window["knowledge_mode"] for window in parsed.values()
+            if window.get("status") == "complete_descriptive"
+        }
+        if len(complete_modes) > 1:
+            knowledge_mode = "mixed"
+            source_time_quality = "mixed_knowledge_mode"
+        elif len(complete_modes) == 1:
+            knowledge_mode = next(iter(complete_modes))
+            source_time_quality = (
+                knowledge_mode if complete_count == len(_U13_FLOW_WINDOW_HORIZONS)
+                else "partial_time_evidence"
+            )
+        else:
+            knowledge_mode = "unknown"
+            source_time_quality = "unknown_or_unverified"
+        if len(complete_modes) > 1 and complete_count == len(_U13_FLOW_WINDOW_HORIZONS):
+            symbol_status = "window_contract_incomplete"
+        else:
+            symbol_status = (
+                "available" if complete_count == len(_U13_FLOW_WINDOW_HORIZONS)
+                else "partial" if complete_count else "window_contract_incomplete"
+            )
         by_symbol[symbol] = {
-            "status": "available" if complete_count == len(_U13_FLOW_WINDOW_HORIZONS)
-                      else "partial" if complete_count else "window_contract_incomplete",
+            "status": symbol_status,
             "data_date": target_date, "windows": parsed,
             "published_at": output_record.get("published_at") or "UNKNOWN",
             "run_id": output_record.get("run_id"),
             "rule_version": output_record.get("rule_version"),
-            "knowledge_mode": "summary_only_not_exposed",
-            "source_time_quality": "not_exposed_by_u13_public_summary",
+            "knowledge_mode": knowledge_mode,
+            "source_time_quality": source_time_quality,
+            "collection_after_asof_days_by_horizon": {
+                key: window.get("collection_after_asof_days", 0)
+                for key, window in parsed.items()
+                if window.get("status") == "complete_descriptive"
+            },
             "pit_eligible": False,
         }
 
