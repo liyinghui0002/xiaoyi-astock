@@ -180,3 +180,13 @@
 | `feat/multi-ai-daily-feedback-provenance-parity-20261230` | `89cebf120eb1b1050dccc3fb9c5d9ae0e10ff20c` | #372（`merged_at=2026-12-30T02:19:39Z`，merge commit `e42b5d4bcd76f0c77a0e3f4528b4fbdfdcb39d41`） | HEAD 是 main `e42b5d4` 祖先（`git merge-base --is-ancestor` 通过）；#372 已合并；开放 PR 中该 head 无条目 | **删除并登记**，恢复方式 `git push origin 89cebf120eb1b1050dccc3fb9c5d9ae0e10ff20c:refs/heads/feat/multi-ai-daily-feedback-provenance-parity-20261230` |
 
 删除前后回读：远程分支 **63 → 62**（`git ls-remote origin refs/heads/<分支>` 返回 0 行）；main `e42b5d4`、runtime-data `b9547da` 未改动；未关闭/编辑任何 PR、未改 workflow / cron / Secret / Runner / 通知 / 交易 / 调度，未 dispatch / rerun / cancel。开工、合并前与删除前均按段 78 并发纪律与 `EVIDENCE_DRIVEN_PROGRESS_001` 回读三仓 HEAD、全量开放 PR、近 18 个 Actions run 的 headBranch、workflow 触发面（无 `on: delete`）、两仓 `.git/*.lock` 与本地进程；本轮并发窗口先合并 #369（20 提交），后又新增 #370 / #371 等 Draft 与多个功能分支，远程分支数因此上升到 63，本节补记不冒充初始 92 分支复核结论，数量按实时 `git ls-remote` 回读为准；删除只作用于本段已合并分支，不干扰并发窗口。
+
+## 十、段 82 自身功能分支清理补记
+
+按同一三条件复核本段新建、已合并的功能分支后清理：
+
+| 分支 | HEAD SHA | 关联已合并 PR | 三条件复核 | 处置 |
+|---|---|---|---|---|
+| `feat/multi-ai-daily-feedback-membership-parity-20261230` | `239508b3dac5b816cc56b06d2f402821c1ba55f8` | #375（`merged_at=2026-12-30T02:35:31Z`，merge commit `275d5ba357f2291c8d227bef7eb027e91035c16d`） | HEAD 是 main `275d5ba` 祖先（`git merge-base --is-ancestor` 通过）；#375 已合并；开放 PR 中该 head 无条目 | **删除并登记**，恢复方式 `git push origin 239508b3dac5b816cc56b06d2f402821c1ba55f8:refs/heads/feat/multi-ai-daily-feedback-membership-parity-20261230` |
+
+删除前后回读：远程分支 **67 → 66**（`git ls-remote origin refs/heads/<分支>` 返回 0 行）；main `275d5ba`、runtime-data `b9547da` 未改动；未关闭/编辑任何 PR、未改 workflow / cron / Secret / Runner / 通知 / 交易 / 调度，未 dispatch / rerun / cancel。开工、合并前与删除前均按段 78 并发纪律与 `EVIDENCE_DRIVEN_PROGRESS_001` 回读三仓 HEAD、全量开放 PR、近 20 个 Actions run 的 headBranch、workflow 触发面（无 `on: delete`）、两仓 `.git/*.lock` 与本地进程；本轮并发窗口关闭 #370 / #371（均未合并）并新建 #373（四向规则 ID 对账，非 Draft、`clean`）与 #374（Draft），远程分支数因此上升，本节补记不冒充初始 92 分支复核结论，数量按实时 `git ls-remote` 回读为准；删除只作用于本段已合并分支，不干扰并发窗口。

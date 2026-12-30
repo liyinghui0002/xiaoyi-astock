@@ -3298,10 +3298,12 @@ E-54 不 dispatch/rerun/cancel 不变，段 60/61/62 不重编号，#305 转正�
 | 测试 | `tests/test_multi_ai_daily_feedback_membership_parity.py` **87 tests**（常量/形状负例/三类重复态/冲突态/相容态/桥接集成/旧契约/Markdown/CLI/接线守卫） |
 | 自我学习箱 | `docs/self_learning/2026-12-30-multi-ai-independence-membership-parity.md` + 私仓 `*-summary.md` 资料权威回写 |
 | 缺口核查/决策 | `/workspace/小艺选股-段82-成员身份互斥完备对账优化报告.md`（决策卡合并/部署分离） |
-| 合并回执 | 本段 PR 精确 HEAD 转 Ready 后合并，PROGRESS 第八十二段即合并回执补记；合并后 main 复验与云仓资料权威回写按实时回读补记 |
-| 分支清理补记 | `docs/audit/2026-12-30-branch-cleanup-audit.md`（本段自身分支三条件复核后删除并登记） |
+| 合并回执 | [PR #375](https://github.com/liyinghui0002/xiaoyi-astock/pull/375) 精确 HEAD `239508b3dac5b816cc56b06d2f402821c1ba55f8` 转 Ready 后 `merge_method=merge` + `sha` 合并，merge commit / main `275d5ba357f2291c8d227bef7eb027e91035c16d`（`merged_at=2026-12-30T02:35:31Z`），PROGRESS 第八十二段即合并回执补记 |
+| 分支清理补记 | `docs/audit/2026-12-30-branch-cleanup-audit.md` 第十节（本段自身分支三条件复核后删除，远程分支 67 → 66） |
 
 **边界与后续**：未改 `core/multi_ai_pool.py` 白名单/schema、未新增 B/C 类字段、未追溯改写 154 条历史记录、未写共享池 JSONL / runtime-data、未改单元代码/评分/阈值/推荐逻辑、调度组与 UNIT_DEPENDENCIES、cron/Secret/Runner、通知、交易、U08 或定时任务配置；未合并 #305、未关闭或编辑其他窗口 PR（#373 / #374 由并发窗口自行决策）、未启用新触发器、未 dispatch/rerun/cancel、未开放外部 AI 写入或身份认证、未发送真实通知。下一检查点仍为 U19 `intraday` 自然回执、08:30 定时任务首次运行回执与云仓 `operational-activity.json` 实际产物，本轮均未到达，如实标 UNKNOWN、不 `run_now`。
+
+**合并补记（Owner 授权代行决策）**：承接 07:28 +08「授权你Owner」，按 `SANDBOX_PASS_MERGE_WITHOUT_PROD_DATA_001` 与段 74–81 范式，先回读 PR #375 精确 HEAD `239508b3dac5b816cc56b06d2f402821c1ba55f8`（`unit-tests` / `Compare PR base and head with current main` 两项 check 与 `Pull request branch freshness` Run `52663924371` / `U28 pre-layout research tests` Run `52663924412` 均 SUCCESS、ahead 1 / behind 0、reviews 0、`mergeable_state=clean`），合并前最终回读 main `2f844b3` 与开放 PR 后 `gh pr ready 375`，再以 `merge_method=merge` + `sha` 合并，merge commit / main **`275d5ba357f2291c8d227bef7eb027e91035c16d`**（`merged_at=2026-12-30T02:35:31Z`）。**合并后 main 复验**：2031 tests OK、preflight **136/136**、YAML **184** paths、manifest 29 units / **0 errors / 2 warnings**、依赖审计 32 units；真实 154 条共享池快照只读实测仍得 `membership_parity_verified`，三类重复分别触发三个新状态而共享键逐字不变、digest 不变；云仓摘要首版 `73cd74a` 后按资料权威回写补记合并回执。并发窗口 #373 / #374 仍开放、未擅自合并或编辑，删除只作用于本段已合并分支。
 
 ## 四十六、跨单元协同总原则与 U30：跨板块轮动、新阶段龙头提前发现（2026-12-30主线同步）
 
