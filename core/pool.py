@@ -322,7 +322,7 @@ _PUBLIC_FLOW_WINDOW_FIELDS = {
     "status", "required_trading_days", "available_trading_days", "net_amount",
     "turnover_amount", "turnover_available_days", "turnover_missing_days",
     "net_pct_of_turnover", "provider_contract", "positive_days", "negative_days",
-    "flat_days", "continuity", "direction",
+    "flat_days", "continuity", "direction", "knowledge_mode",
 }
 _PUBLIC_FLOW_PROVIDER_FIELDS = {"vendor", "source", "amount_unit", "flow_definition"}
 _PUBLIC_FLOW_CONTINUITY_FIELDS = {
@@ -331,7 +331,9 @@ _PUBLIC_FLOW_CONTINUITY_FIELDS = {
     "trailing_positive_streak", "trailing_negative_streak",
     "net_direction_trailing_streak", "daily_direction_sequence",
 }
-_PUBLIC_FLOW_DIRECTION_FIELDS = {"data_date", "sign", "direction"}
+_PUBLIC_FLOW_DIRECTION_FIELDS = {
+    "data_date", "sign", "direction", "source_available_at", "collected_at",
+}
 _PUBLIC_DYNAMIC_MAP_FIELDS = {
     "facts", "version_sample_counts", "records_per_month", "box_counts", "flow_windows",
     "outcomes", "horizons", "ranking_by_horizon", "horizon_complete_cases",
