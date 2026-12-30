@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 REQUIRED_FILES = (
+    "README.md",
     "AGENTS.md",
     "PROGRESS.md",
     "ERRORS.md",
@@ -103,6 +104,9 @@ REQUIRED_MARKERS = {
         "分组归属只对账不裁决",
         "MULTI_AI_DAILY_FEEDBACK_INDEPENDENCE_FIELD_COHERENCE_001",
         "分层字段只对账不裁决",
+        "EVIDENCE_DRIVEN_PROGRESS_001",
+    ),
+    "README.md": (
         "EVIDENCE_DRIVEN_PROGRESS_001",
     ),
     "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md": (
