@@ -790,11 +790,14 @@ class NotificationWorkerCliGuardTests(unittest.TestCase):
                  patch("units.u27_display.pool.read_all_outputs", return_value=outputs), \
                  patch("units.u27_display.enqueue_fresh_events", return_value={"status": "queued"}), \
                  patch("units.u27_display.enqueue_report_event",
-                       return_value={"status": "not_queued", "reason": "report_window_before"}), \
+                       return_value={"status": "not_queued", "reason": "report_window_before"}) as report_enqueue, \
                  patch("core.config.ROOT", Path(tmp)):
                 result = unit.analyze({})
             self.assertEqual(result["coverage"]["day"], "2026-12-30")
             self.assertEqual(result["coverage"]["file"], "reports/closing_brief_2026-12-30.md")
+            report_enqueue.assert_called_once()
+            self.assertEqual(report_enqueue.call_args.args[1], "2026-12-30")
+            self.assertEqual(report_enqueue.call_args.args[2].name, "closing_brief_2026-12-30.md")
 
     def test_run_units_propagates_target_day_to_u27(self):
         captured = []
