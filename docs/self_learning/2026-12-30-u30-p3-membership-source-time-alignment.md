@@ -120,3 +120,22 @@ PR #354的父路径限定白名单已合入main（merge commit `56192f6fd4aeb2b8
 - 调用入口：`units/u30_cross_board.py::U30CrossBoard.analyze`通过`ctx["pool"].read_output("u13_fund_flow", mode=self.mode)`读取。
 - 回归入口：`tests/test_u30_cross_board.py::test_current_shared_pool_filter_preserves_numeric_u13_horizons_and_reader_consumes`及`test_u30_unit_reads_u13_output_through_public_pool_api`。
 - r16基于main `56192f6fd4aeb2b849d698d6432307289312b9a8`，只迁移九个U30路径；本次回归代码仍需精确HEAD CI验证。
+
+
+## P4跨单元角色状态机与成员查询双门（2026-12-30）
+
+### 发现
+U01/U02/U03已经发布可供其他单元读取的公开候选摘要；各自评分口径和策略目标不同。若U30直接合并分数或将同一股票同时出现解释为独立共识，会制造虚假统一排名。U03的策略候选也不能单独证明历史老龙头身份。
+
+### 规则
+- 只读上游公开输出；以`payload.fact_ref.data_date`与U30 as_of精确对齐，不用published_at或系统日期代替行情事实日。
+- 仅并列记录来源单元、来源分箱和策略角色；不同分数不比较、不平均、不投票。
+- 状态仅描述角色变化，缺席对象只留一个周期的观察标记；不推断龙头确认/被替代/资金独立共识。
+- 上游输出日期缺失或错配时fail closed；U03策略角色显式标注身份未核验。
+- P2成员实时查询必须同时有enable_member_lookup与membership_data_use_authorized两个显式开关；默认关闭且请求上限2板块×2页×20条；回放永不触网。此代码门不替代数据许可。
+
+### 实际调用入口与测试
+- 入口：`U30CrossBoard.analyze`读取`u01_leader`、`u02_second_leader`、`u03_old_leader`公开输出，并从`u30_cross_board`公开输出历史读取上一版watchlist。
+- 纯函数：`build_leader_competition_watch`。
+- 测试：角色聚合且不比较score、日期错配拒绝、角色扩张/收窄、缺席一次性标记、交叉成员同日门、公共池净化器保留watchlist且无score；另测试成员实时查询必须双门授权和请求上限。
+- 当前为候选实现；需精确HEAD全量CI/Freshness验证后才可标记P4通过。
