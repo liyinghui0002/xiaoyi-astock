@@ -1,0 +1,202 @@
+# 小艺选股系统：中央治理与微信通知链路草图
+
+版本：2026-12-30  
+用途：讨论草图，不替代仓库权威大蓝图。  
+当前 main 基线：`5871176dbb0987fdd2d143934634f865d9a4604a`
+
+## 1. 总体架构
+
+```text
+                  ┌─────────────────────────────┐
+                  │       中央治理观测层        │
+                  │ 规则/注册/任务/依赖/回执审计│
+                  │ 健康/新鲜度/质量/异常/对账  │
+                  └──────────────┬──────────────┘
+                                 │ 只读观察、契约校验、有界协调
+       ┌─────────────────────────┼────────────────────────┐
+       │                         │                        │
+ ┌─────▼─────┐             ┌─────▼─────┐            ┌─────▼─────┐
+ │ U13/U14   │             │ U01-U09等 │            │ U10-U12/U29│
+ │ 市场资金事实│             │ 策略单元自治│            │ 情报与风险 │
+ └─────┬─────┘             └─────┬─────┘            └─────┬─────┘
+       └─────────────────────────┼────────────────────────┘
+                         core.facts / core.pool
+                                 │
+                         ┌───────▼────────┐
+                         │ U27 展示与报告  │
+                         │ report / outbox │
+                         └───────┬────────┘
+                                 │
+                           通知 Worker
+                                 │
+             ┌───────────────────┼────────────────────┐
+             │                   │                    │
+       ┌─────▼─────┐       ┌─────▼────┐         ┌─────▼──────┐
+       │ PushPlus  │       │ QQ SMTP  │         │ 微信公众号 │
+       │ 微信渠道  │       │ 邮件备用 │         │ 直连接口   │
+       └─────┬─────┘       └─────┬────┘         └─────┬──────┘
+             └───────────────────┼────────────────────┘
+                                 │
+                       服务商回执/最终投递状态
+                                 │
+                       用户手机实收的独立确认
+```
+
+**原则：** 单元继续独立判断、独立运行、独立留痕；中央统一规则、依赖、事实版本、状态语义和交付对账，不覆盖业务结论。中央失联不得阻断无依赖单元。不新增第二套中央调度器、消息总线、共享业务数据库、中央评分器或全局业务门禁。U08 私有持仓和凭据不得进入公共池、outbox 或中央视图。
+
+## 2. 微信通知不是一条通道，而是两种不同实现
+
+### A. PushPlus → 微信（当前主通道）
+
+```text
+U27 → reports/notifications/outbox
+    → ci/process_notifications.py
+    → core.notifications.send_pushplus()
+    → POST https://www.pushplus.plus/send
+       payload.channel = "wechat"
+    → PushPlus 异步处理 → 微信
+```
+
+- 2026-12-30 11:08:15 用户确认收到的候选观察消息，属于这条 PushPlus 微信路径。
+- PushPlus 官方文档说明：发送 API 的 `code=200` 只表示服务端收到请求，不表示最终发送成功。
+- 返回的 `data` 可能是字符串流水号，也可能是逗号分隔的多个流水号；必须保留，供后续查询。
+- 查询最终投递状态需使用 Open API 的 `access-key` 请求头和 `shortCode`；状态：0未投递、1发送中、2已发送、3发送失败。
+- `AccessKey` 不是普通发送 token：官方文档说明需由用户 token + secretKey 获取，有效期约 2 小时，并要求配置安全 IP；多执行器并发刷新可能相互影响。
+
+**当前修复候选 PR #440：**  
+<https://github.com/liyinghui0002/xiaoyi-astock/pull/440>
+
+- 基于当前 main。
+- 保留字符串/多流水号回执。
+- 区分 `pending_confirmation` 与 `receipt_unavailable`。
+- 不再把 `PUSHPLUS_ACCESS_KEY` 当发送 token。
+- 精确 HEAD：`07fd84f3c0d4dcd071e72eba043b4d758c75b607`。
+- CI：2550 tests / OK；U27 notification safety SUCCESS；branch freshness SUCCESS。
+- 仍 Draft/Open/未合并；未调用真实发送 API。
+
+### B. 微信公众号直连（独立备用）
+
+这不是 PushPlus 的微信渠道，而是小艺直接调用微信公众平台模板消息接口。
+
+代码需要：
+- `WECHAT_OFFICIAL_ENABLED=1`
+- `WECHAT_OFFICIAL_APPID`
+- `WECHAT_OFFICIAL_APPSECRET`
+- `WECHAT_OFFICIAL_OPENID`
+- `WECHAT_OFFICIAL_TEMPLATE_ID`
+
+workflow 中存在环境映射，不代表这些 Secret/变量已经配置，更不代表直连发送已验证。本轮未读取、创建或修改任何 Secret/变量。
+
+启用前还要核实公众号权限、用户关注关系、OpenID、模板 ID 和模板字段（当前代码默认使用 `first`、`keyword1`、`remark`）。未核实前保持备用通道不启用。
+
+## 3. 当前通道顺序与状态
+
+当前代码顺序：
+
+```text
+PushPlus → QQ SMTP → 微信公众号直连
+```
+
+当前 worker 在任一通道返回 `accepted` 后即停止 fallback。必须区分：
+
+| 状态 | 代表什么 | 不代表什么 |
+|---|---|---|
+| outbox_queued | 本地待发送消息已入队 | 不代表已经调用通道 |
+| provider_accepted | 服务商接受请求 | 不代表最终投递 |
+| provider_delivered | 服务商报告已投递 | 不代表用户已阅读 |
+| user_delivery_confirmed | 用户或可信设备侧有实收证据 | 不能由 accepted 推断 |
+| unknown | 请求发出但回执不确定 | 不得按成功处理 |
+
+统一状态链：
+
+```text
+planned → trigger_observed → run_started → unit_terminal
+→ facts/output_published → consumer_receipt
+→ report_generated → outbox_queued
+→ provider_accepted → provider_delivery_status
+→ user_delivery_confirmed
+```
+
+## 4. PushPlus 最终状态查询：先评估，不草率接入
+
+官方查询流程：
+
+```text
+token + secretKey
+      ↓
+获取 AccessKey（约 2 小时有效）
+      ↓
+GET /api/open/message/sendMessageResult?shortCode=...
+Header: access-key: <AccessKey>
+      ↓
+status: 0 / 1 / 2 / 3
+```
+
+约束：
+- AccessKey 需要刷新，官方建议由中控服务统一刷新，避免多个业务执行器争抢刷新。
+- GitHub Actions 是临时执行环境；并发刷新可能造成旧 Key 失效或冲突。
+- 当前没有证据证明已有安全的 AccessKey 管理服务，也没有确认安全 IP、secretKey 或 AccessKey 已配置。
+- 所以当前只保存流水号并标记待确认；不擅自新增 Secret、不接入自动刷新、不做真实查询。
+- 后续先评估是否能复用已有安全入口；若没有，再设计单写者、短时有效、只读、可审计的查询机制。
+
+## 5. 当前状态矩阵
+
+| 项目 | 当前状态 | 说明 |
+|---|---|---|
+| U27 报告/outbox | 已有代码 | 不等于每条报告都成功入队 |
+| PushPlus 微信发送 | 已有代码；有用户确认收到的实例 | 不等于所有任务都成功 |
+| 字符串流水号保存 | PR #440 候选，精确 HEAD CI 通过 | 未合并 |
+| PushPlus 最终状态查询 | 未接入 | 需要安全 AccessKey 管理 |
+| QQ SMTP | 已有代码与 workflow 环境映射 | Secret 实值和备用投递未验证 |
+| 微信公众号直连 | 已有代码 | 账号权限、配置、实收未知 |
+| outbox 只读审计 | 已有入口 | 不联网、不改回执、不推断设备送达 |
+| 用户手机实收 | 个别消息有用户确认 | 不能从服务商 accepted 推断 |
+
+## 6. 下一步优先级
+
+### P0：PushPlus 主通道
+1. 完成 PR #440 的 review 与合并审批；未授权前不合并。
+2. 确保字符串/多流水号不丢失。
+3. 把 provider accepted 与最终投递状态分开。
+4. unknown、空回执、失败不能伪装成成功。
+
+### P1：最终投递查询
+1. 核实 AccessKey / secretKey / 安全 IP 的安全配置方式，不在聊天中索取或回显凭据。
+2. 先做 mock 测试和只读查询设计。
+3. 明确 AccessKey 刷新单写者，避免多个 Actions 并发刷新。
+4. 无安全凭据管理能力时，继续显示 `pending_confirmation`。
+
+### P1：微信公众号直连
+1. 独立核实公众号权限、模板、OpenID、关注关系。
+2. 不与 PushPlus `channel=wechat` 混为一谈。
+3. 不读取/修改 Secret，不启用开关，直至完成单独授权。
+
+### P2：中央治理接入
+中央观测层只读汇总任务、报告、outbox、通道尝试、服务商回执和最终投递状态。U27 继续负责展示/入队，不承担中央业务裁决。用稳定 `message_id`、`attempt_id`、`shortCode` 关联每层证据。
+
+## 7. 参考资料
+
+- PushPlus 消息接口：<https://www.pushplus.plus/doc/guide/api.html>
+- PushPlus 开放接口：<https://dev.pushplus.plus/doc/guide/openApi.html>
+- PushPlus 发送结果查询：<https://api.pushplus.plus/api-311946802>
+- 小艺通知代码：`core/notifications.py`
+- 小艺通知工作流：`.github/workflows/scheduled-run.yml`
+- 小艺通知审计：`ci/notification_outbox_audit.py`
+- PR #440：<https://github.com/liyinghui0002/xiaoyi-astock/pull/440>
+- 中央治理蓝图候选 PR #439：<https://github.com/liyinghui0002/xiaoyi-astock/pull/439>
+
+**总结：** 中央治理负责看清全链路，业务单元继续自治。微信通知必须把 PushPlus 微信、QQ 邮箱、微信公众号直连分开；保存流水号、查询服务商最终状态，并将用户手机实收作为独立证据。
+
+
+## 8. 用户侧正式微信验收条件（不可降级）
+
+用户此前明确确认：
+- 2026-12-30 11:08 左右收到过一条包含真实股票内容的微信消息，说明 PushPlus → 微信至少有一次可达。
+- 早盘约 09:00/10:00、14:30 和盘后正式消息未收到。
+- 用户要求补发的是**完整正式股票推荐/观察信息**，不能用测试通知代替。
+- 正式内容必须包含股票名称、评分、候选观察及其依据；适用时需带涨幅、成交额、换手率等原始依据。
+- 最终验收以用户微信实际收到完整正式消息为准；GitHub Actions success、outbox queued、PushPlus API `code=200` 或 provider `accepted` 都不能替代。
+
+补发前必须先定位原正式报告/原始 outbox，核实报告日期、窗口是否过期、是否已发送或重复入队；不得把过期消息盲目重发，不得用新测试消息冒充历史正式报告。
+
+**当前未完成：** 本轮没有补发任何正式股票消息，没有调用真实 PushPlus/微信接口；PR #440 只是回执修复候选，不能算用户侧送达验收。
