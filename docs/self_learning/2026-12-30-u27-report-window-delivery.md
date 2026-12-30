@@ -77,6 +77,7 @@
 - 另有 2026-12-30 的 PushPlus outbox 记录为 API code 200 / `accepted`，但 `delivery_state=pending_confirmation`；这只证明 provider 接受请求并返回查询流水号，不证明设备实际收到。
 - PushPlus 官方文档说明 `/send` 的 code 200 只表示服务端收到异步请求；最终 provider 发送状态可用返回的 `shortCode` 查询，回调也可提供发送结果。开放查询 API 需要用户 token（不支持消息 token）+ 账户 `secretKey` 获取短时 AccessKey（当前文档说明有效期约 2 小时），请求需带 `access-key` header，并要求在开发设置启用开放接口、配置安全 IP。状态 2 表示 provider 发送成功，不等于 Android 设备通知已显示/用户已收到。
 - 当前仓库 workflow 只注入 `PUSHPLUS_TOKEN`，代码没有 AccessKey 获取/刷新、开放接口查询或 callbackUrl 接收端；未读取或修改任何 Secret，也未假设 `PUSHPLUS_TOKEN` 是用户 token、不是消息 token，或可替代 `secretKey` / AccessKey。若以后接入查询，需先评估 GitHub Actions 出口 IP 白名单和密钥刷新方案；不应把短时 AccessKey 当静态 Secret。
+- 官方依据：发送接口说明 `https://www.pushplus.plus/doc/guide/api.html`；AccessKey 与发送结果查询说明 `https://www.pushplus.plus/doc/guide/openApi.html`。
 
 ### 新鲜度契约
 - U27 对每条来源同时核对输出 `data_date`、底层事实引用 `fact_ref.data_date`、完整 `source_timestamp` 与 `quality_status`。
