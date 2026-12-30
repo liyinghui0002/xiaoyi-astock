@@ -1,6 +1,13 @@
 name: U14 BaoStock index daily K-line research probe
 
 on:
+  push:
+    branches:
+      - research/u14-baostock-index-kline-probe-20261230-r5
+    paths:
+      - "scripts/probe_baostock_index_kline.py"
+      - "tests/test_baostock_index_kline_probe.py"
+      - ".github/workflows/u14-baostock-index-kline-probe.yml"
   workflow_dispatch:
     inputs:
       confirm_provider_access:
@@ -14,7 +21,7 @@ permissions:
 
 jobs:
   index-kline-probe:
-    if: inputs.confirm_provider_access == true
+    if: github.event_name == 'push' || inputs.confirm_provider_access == true
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
