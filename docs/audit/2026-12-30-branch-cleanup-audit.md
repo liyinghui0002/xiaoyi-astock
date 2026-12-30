@@ -190,3 +190,13 @@
 | `feat/multi-ai-daily-feedback-membership-parity-20261230` | `239508b3dac5b816cc56b06d2f402821c1ba55f8` | #375（`merged_at=2026-12-30T02:35:31Z`，merge commit `275d5ba357f2291c8d227bef7eb027e91035c16d`） | HEAD 是 main `275d5ba` 祖先（`git merge-base --is-ancestor` 通过）；#375 已合并；开放 PR 中该 head 无条目 | **删除并登记**，恢复方式 `git push origin 239508b3dac5b816cc56b06d2f402821c1ba55f8:refs/heads/feat/multi-ai-daily-feedback-membership-parity-20261230` |
 
 删除前后回读：远程分支 **67 → 66**（`git ls-remote origin refs/heads/<分支>` 返回 0 行）；main `275d5ba`、runtime-data `b9547da` 未改动；未关闭/编辑任何 PR、未改 workflow / cron / Secret / Runner / 通知 / 交易 / 调度，未 dispatch / rerun / cancel。开工、合并前与删除前均按段 78 并发纪律与 `EVIDENCE_DRIVEN_PROGRESS_001` 回读三仓 HEAD、全量开放 PR、近 20 个 Actions run 的 headBranch、workflow 触发面（无 `on: delete`）、两仓 `.git/*.lock` 与本地进程；本轮并发窗口关闭 #370 / #371（均未合并）并新建 #373（四向规则 ID 对账，非 Draft、`clean`）与 #374（Draft），远程分支数因此上升，本节补记不冒充初始 92 分支复核结论，数量按实时 `git ls-remote` 回读为准；删除只作用于本段已合并分支，不干扰并发窗口。
+
+## 十一、段 83 自身功能分支清理补记
+
+按同一三条件复核本段新建、已合并的功能分支后清理：
+
+| 分支 | HEAD SHA | 关联已合并 PR | 三条件复核 | 处置 |
+|---|---|---|---|---|
+| `feat/multi-ai-daily-feedback-count-seat-conservation-20261230` | `c9e6469b1c8e30b9b9cdde8d2bd87f0f97d510ce` | #376（`merged_at=2026-12-30T02:49:20Z`，merge commit `d67ad4fb8c5329ca9dcc83ce96302a3ef88f7613`） | HEAD 是 main `d67ad4f` 祖先（`git merge-base --is-ancestor` 通过）；#376 已合并（`state=MERGED`）；开放 PR 中该 head 无条目（0 条） | **删除并登记**，恢复方式 `git push origin c9e6469b1c8e30b9b9cdde8d2bd87f0f97d510ce:refs/heads/feat/multi-ai-daily-feedback-count-seat-conservation-20261230` |
+
+删除前后回读：远程分支 **68 → 67**（`git ls-remote origin refs/heads/<分支>` 返回 0 行）；main `d67ad4f`、runtime-data `b9547da` 未改动；未关闭/编辑任何 PR、未改 workflow / cron / Secret / Runner / 通知 / 交易 / 调度，未 dispatch / rerun / cancel。开工、合并前与删除前均按段 78 并发纪律与 `EVIDENCE_DRIVEN_PROGRESS_001` 回读三仓 HEAD、全量开放 PR、近 20 个 Actions run 的 headBranch、workflow 触发面（无 `on: delete`）、两仓 `.git/*.lock` 与本地进程；本轮并发窗口 #373（四向规则 ID 对账）与 #374（U30 P6 休眠规则审计）仍开放且 `mergeStateStatus=DIRTY`，远程分支数因并发窗口新建分支上升到 68，本节补记不冒充初始 92 分支复核结论，数量按实时 `git ls-remote` 回读为准；删除只作用于本段已合并分支，不干扰并发窗口。
