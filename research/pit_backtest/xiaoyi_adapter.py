@@ -122,18 +122,25 @@ def _validate_manifest(manifest: dict[str, Any]) -> dict[str, Any]:
             universe["evidence"], as_of=as_of, mode=mode,
         )
         members = evidence.get("value")
+        includes_delisted = universe.get("includes_delisted")
+        coverage_complete = universe.get("coverage_complete")
         if (
             evidence.get("symbol") != "*UNIVERSE*"
             or evidence.get("field") != "point_in_time_universe"
+            or universe.get("snapshot_id") != evidence.get("evidence_id")
+            or universe.get("data_date") != evidence.get("data_date")
             or not isinstance(members, list)
             or not members
+            or any(not isinstance(member, str) or not member for member in members)
             or len(set(members)) != len(members)
             or universe.get("member_count") != len(members)
+            or not isinstance(includes_delisted, bool)
+            or not isinstance(coverage_complete, bool)
+            or not isinstance(universe.get("coverage_note"), str)
+            or not universe.get("coverage_note").strip()
         ):
             raise ValueError("universe_evidence_receipt_mismatch")
-        full_market = bool(
-            universe.get("includes_delisted") and universe.get("coverage_complete")
-        )
+        full_market = includes_delisted and coverage_complete
         if universe.get("full_market_claim_allowed") is not full_market:
             raise ValueError("universe_coverage_claim_mismatch")
         expected_universe_status = (
