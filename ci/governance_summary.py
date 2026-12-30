@@ -76,6 +76,19 @@ SAFE_COVERAGE_FIELDS = {
     "source_units_expected", "source_units_available", "watch_count", "pending_count",
     "market_fact_date", "limitation",
     "broad_path_status", "broad_snapshot_rows_written",
+    # 回执层受控标量对齐（RECEIPT_COVERAGE_ALIGNMENT_001，2026-12-30）：U27/U28 的 32 个
+    # 受控标量在三层白名单同段登记；sampling_rule / broad_error 自由文本不登记。
+    "units_in_brief", "fresh_units", "stale_units", "unknown_units",
+    "notification_outbox_status", "notification_report_type",
+    "notification_report_outbox_status", "notification_report_outbox_reason",
+    "universe_eligible", "sampled", "max_scan", "too_short", "kline_coverage",
+    "universe_scan_complete",
+    "broad_baseline_ready_count", "broad_missing_ticktime", "broad_chronology_invalid",
+    "broad_new_events_today", "broad_active_watchlist_count", "broad_queue_pending_before",
+    "broad_kline_budget", "broad_kline_fetched", "broad_kline_reused_from_top80",
+    "broad_kline_processed", "broad_kline_fail",
+    "watch_box_count", "candidate_box_count", "recommend_box_count", "recommend_min",
+    "u29_context_available", "u29_context_data_date", "u29_context_matched_items",
 }
 
 

@@ -29,6 +29,7 @@ REQUIRED_FILES = (
     "docs/SECTOR_FLOW_SNAPSHOT_AVAILABILITY_CONTRACT.md",
     "docs/CI_COVERAGE_VISIBILITY_CONTRACT.md",
     "docs/PUBLIC_COVERAGE_ALIGNMENT_CONTRACT.md",
+    "docs/RECEIPT_COVERAGE_ALIGNMENT_CONTRACT.md",
     "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md",
     "docs/self_learning/2026-12-30-evidence-driven-progress-discipline.md",
     "docs/self_learning/2026-12-27-cross-system-log-reconciliation-and-recurrence-audit.md",
@@ -165,6 +166,8 @@ REQUIRED_MARKERS = {
         "回执覆盖可见性",
         "PUBLIC_COVERAGE_ALIGNMENT_001",
         "公开输出覆盖对齐",
+        "RECEIPT_COVERAGE_ALIGNMENT_001",
+        "回执层受控标量覆盖对齐",
     ),
     "README.md": (
         "EVIDENCE_DRIVEN_PROGRESS_001",
@@ -279,6 +282,8 @@ REQUIRED_MARKERS = {
         "回执覆盖可见性",
         "PUBLIC_COVERAGE_ALIGNMENT_001",
         "公开输出覆盖对齐",
+        "RECEIPT_COVERAGE_ALIGNMENT_001",
+        "回执层受控标量覆盖对齐",
     ),
 }
 

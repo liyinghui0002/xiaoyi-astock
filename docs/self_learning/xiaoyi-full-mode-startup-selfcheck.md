@@ -250,6 +250,17 @@
 6. 不重造第二套资金源/窗口聚合/板块 taxonomy/证据等级/中央门禁；不改评分/阈值/调度/Secret/Runner/通知/交易/U08/`runtime-data`。
 7. 契约已写 ≠ 规则已接线 ≠ 精确 HEAD CI ≠ 已合并 ≠ 云仓回写 ≠ 自然运行回执 ≠ 生产验收；困难与解决办法写入双仓自我学习箱。
 
+## RECEIPT_COVERAGE_ALIGNMENT_001｜回执层受控标量覆盖对齐自检
+
+任何 AI 接手、改动 `ci/snapshot.py::_safe_ci_coverage`，或用户提到「回执层受控标量覆盖对齐」「u27/u28 coverage 被剥」时，先确认：
+
+1. 已读 `docs/RECEIPT_COVERAGE_ALIGNMENT_CONTRACT.md`，能说出本段只补「单元已产出的受控标量在回执/治理摘要/公开池三层可见」，不改评分与判定、不放宽自由文本边界。
+2. 已用 AST 提取源码 coverage 顶层键并对照 34 份历史回执：`u27_display` 源码 10 键、回执只见 2（`day`/`file`）；`u28_pre_layout` 源码 32 键、回执只见 5。三层白名单对 32 键探针全丢。
+3. 三层白名单（`ci/snapshot.py`、`ci/governance_summary.py`、`core/pool.py`）**同段登记 32 键**；`sampling_rule`/`broad_error`/`error`/`error_frame`/`consumed_facts`/`u08_position_t`/`written`/`published_to_pool` 仍被丢弃；不照抄 193 键全量。
+4. 不回退段 94/95 成果：`phase`/`skip_reason_code`/`index_failure_type`、`sector_flow_failure_code`/`sector_snapshot_order` 仍在；pool/snapshot 长串仍受 `_MAX_TEXT` 截断，治理摘要按既有口径不截断普通字符串。
+5. 区分「回执层可读」（段 94）、「公开输出可读」（段 95）与「回执层 U27/U28 受控标量」（本段）；不改任何单元 `status` 判定/计数；其余单元的回执层漂移另立项。
+6. 契约已写 ≠ 规则已接线 ≠ 精确 HEAD CI ≠ 已合并 ≠ 云仓回写 ≠ 下一次自然回执 U27/U28 coverage 完整 ≠ 生产验收；困难与解决办法写入双仓自我学习箱。
+
 ## PUBLIC_COVERAGE_ALIGNMENT_001｜公开输出覆盖对齐自检
 
 任何 AI 接手、改动 `core/pool.py::_PUBLIC_NESTED_FIELDS` 或 `ci/governance_summary.py::SAFE_COVERAGE_FIELDS`，或用户提到「公开输出覆盖对齐」「公开池 coverage 被剥」时，先确认：

@@ -247,3 +247,12 @@
 - **落地**：pool 登记实测缺失 24 键 + 段 92 U13 17 键 + 段 93 U19 2 键；治理摘要补 8 键；不照抄回执 `allowed` 全量，`error`/`error_frame`/`consumed_facts`/`u08_position_t` 等自由文本或机内键仍被丢弃。不改任何单元 `status` 判定/计数、不改评分/阈值/调度/Secret/Runner/通知/交易/U08/`runtime-data`。
 - **接线**：`AGENTS.md` 新规则段、启动自检新段、`ci/xiaoyi_full_mode_preflight.py` REQUIRED_FILES（34 → 35/35）与两个必需标记列表（215/215 → 219/219）、`tests/test_public_coverage_alignment.py`（12 tests 行为）+ `tests/test_public_coverage_alignment_contract.py`（静态/双负向守卫）、`.github/workflows/test-pre-layout.yml` 精确 paths（225 → 228）与专项步骤、`docs/deployment.md` 第十四节「公开输出覆盖对齐契约入口（只读文档）」行、`PROGRESS.md` 第九十五段、`docs/self_learning/2026-12-30-public-coverage-alignment.md`。
 - **状态分层**：契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / 下一次自然回执后公开池 `latest.json` coverage 完整 / 生产验收互不冒充。已知未做：回执层 U27/U28 其余 coverage 键在 `ci/snapshot.py` 亦被丢弃（段 96 另立项）。
+
+## 2026-12-30｜段 96 回执层受控标量覆盖对齐（RECEIPT_COVERAGE_ALIGNMENT_001）
+
+- **权威文档**：`docs/RECEIPT_COVERAGE_ALIGNMENT_CONTRACT.md`（八节：对账与实测 / 实测缺口 / 受控标量清单 / 为什么只对齐 / 行为与保护 / 硬边界与状态分层 / 接手清单 / 验证）。工程入口为 `ci/snapshot.py::_safe_ci_coverage`、`ci/governance_summary.py::SAFE_COVERAGE_FIELDS`、`core/pool.py::_PUBLIC_NESTED_FIELDS`。
+- **蓝图依据**：`docs/blueprint.md` §45.42 续节；不新增章号、不改写 §45.41 与 §46 既有结论。
+- **缺口来源**：段 95 之后「继续」，收口段 95 结尾明确另立的「回执层 U27/U28 其余 coverage 键在 `ci/snapshot.py` 亦被丢弃」。用 AST 提取 `units/*.py` coverage 顶层键、对照 `runtime-data`（`29d9eef`）34 份历史回执：`u27_display` 源码 10 键→回执 2 键（`day`/`file`），`u28_pre_layout` 源码 32 键→回执 5 键；三层白名单对 32 键探针 32/32 全丢——与段 95 相反方向的漂移（本段是回执层本身没登记）。
+- **落地**：三层白名单同段登记 32 个受控标量键（U27 八键 + U28 二十四键）；`sampling_rule`、`broad_error` 及 `error`/`error_frame`/`consumed_facts`/`u08_position_t` 等机内键与自由文本仍被丢弃；不照抄 AST 全量 193 个未登记键，其余单元（U13/U30/U26/U23/U24/U25 等）漂移另立项。不改任何单元 `status` 判定/计数、评分/阈值/调度/Secret/Runner/通知/交易/U08/`runtime-data`。
+- **接线**：`AGENTS.md` 新规则段、启动自检新段、`ci/xiaoyi_full_mode_preflight.py` REQUIRED_FILES（35 → 36/36）与两个必需标记列表（219/219 → 223/223）、`tests/test_receipt_coverage_alignment.py`（12 tests 行为）+ `tests/test_receipt_coverage_alignment_contract.py`（静态/双负向守卫）、`.github/workflows/test-pre-layout.yml` 精确 paths（228 → 231）与专项步骤、`docs/deployment.md` 第十四节「回执层受控标量覆盖对齐契约入口（只读文档）」行、`PROGRESS.md` 第九十六段、`docs/self_learning/2026-12-30-receipt-coverage-alignment.md`。
+- **状态分层**：契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / 下一次自然回执中 U27/U28 coverage 完整 / 生产验收互不冒充；回执层可见（段 94）、公开输出可见（段 95）与本段互不冒充；不 `run_now`/dispatch/rerun/cancel，不追改云仓 160 条推荐与 154 条历史 provenance、`index.jsonl`、digest。

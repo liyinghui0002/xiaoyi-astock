@@ -351,6 +351,25 @@ _PUBLIC_NESTED_FIELDS.update({
     # 段 93 板块快照可用性（SECTOR_FLOW_SNAPSHOT_AVAILABILITY_001）2 键
     "sector_flow_failure_code", "sector_snapshot_order",
 })
+# 回执层受控标量对齐（RECEIPT_COVERAGE_ALIGNMENT_001，2026-12-30）：U27 简报与
+# U28 盘前布局 coverage 的 32 个受控标量，三层白名单（ci/snapshot.py、
+# ci/governance_summary.py、本处）同段登记；只登记标量/短枚举，
+# sampling_rule（描述文本）与 broad_error（异常消息）仍被净化丢弃。
+_PUBLIC_NESTED_FIELDS.update({
+    # U27 简报覆盖
+    "units_in_brief", "fresh_units", "stale_units", "unknown_units",
+    "notification_outbox_status", "notification_report_type",
+    "notification_report_outbox_status", "notification_report_outbox_reason",
+    # U28 基础扫描、广域路径、输出箱与 U29 上下文
+    "universe_eligible", "sampled", "max_scan", "too_short", "kline_coverage",
+    "universe_scan_complete",
+    "broad_baseline_ready_count", "broad_missing_ticktime", "broad_chronology_invalid",
+    "broad_new_events_today", "broad_active_watchlist_count", "broad_queue_pending_before",
+    "broad_kline_budget", "broad_kline_fetched", "broad_kline_reused_from_top80",
+    "broad_kline_processed", "broad_kline_fail",
+    "watch_box_count", "candidate_box_count", "recommend_box_count", "recommend_min",
+    "u29_context_available", "u29_context_data_date", "u29_context_matched_items",
+})
 _PUBLIC_GLOBAL_NEWS_FIELDS = {
     "title", "link", "summary", "published_at", "source_id", "source_name", "category",
 }

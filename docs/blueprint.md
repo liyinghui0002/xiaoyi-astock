@@ -3612,6 +3612,22 @@ E-54 不 dispatch/rerun/cancel 不变，段 60/61/62 不重编号，#305 转正�
 
 **状态分层**：契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 main / 云仓资料权威回写 / **下一次自然回执后公开池 `latest.json` 的 coverage 完整** / 生产验收**互不冒充**；公开输出可见不等于回执可见（段 94），两者独立。下轮可接：回执层 U27（`units_in_brief`/`fresh_units` 等）与 U28（`universe_eligible`/`sampled` 等）coverage 键在 `ci/snapshot.py` 也就已被丢弃（段 96 另立项，不在本段顺手改）。**不改评分、不改阈值、不改调度组/cron/Secret/Runner/通知/交易/U08/`runtime-data`**，不 `run_now`/dispatch/rerun/cancel。
 
+### 45.42 回执层受控标量覆盖对齐：U27 简报、U28 盘前布局与三层白名单（RECEIPT_COVERAGE_ALIGNMENT_001，第九十六段）
+
+续节登记，不新增章号。由段 95 之后的「继续」触发，收口段 95 结尾明确另立的「回执层 U27/U28 其余 coverage 键在 `ci/snapshot.py` 亦被丢弃」。用 AST 精确提取 `units/*.py` 里 `coverage = {...}` / `"coverage": {...}` 的**顶层**字符串键，对照 `runtime-data`（`29d9eef`）34 份 `data/logs/ci_*.json` 中实际出现的 coverage 键：`u27_display` 源码 10 键、回执只见 2（`day`/`file`）；`u28_pre_layout` 源码 32 键、回执只见 5（`fact_date`/`kline_ok`/`kline_fail`/`broad_path_status`/`broad_snapshot_rows_written`）。典型回执 `ci_watchdog_20261230_110320_413872_52667749208.json` 中 `u27_display success {"day":"2026-12-30","file":"reports/morning_brief_2026-12-30.md"}`。三层白名单对 32 个受控标量键的探针重扫结果为 32/32 全丢——与段 95「回执层已登记、公开层未登记」是**相反方向**的漂移：本段是**回执层本身**就没登记。被剥掉的诊断包括简报覆盖单元数、新鲜/陈旧/未知单元数、通知 outbox 状态与报告类型、全市场扫描完成率、K 线覆盖率、广域路径预算与复用数、输出箱计数、U29 上下文可用性。
+
+**契约（段 96）**：① 新增 `docs/RECEIPT_COVERAGE_ALIGNMENT_CONTRACT.md`（八节：对账与实测 / 实测缺口 / 受控标量清单 / 为什么只对齐 / 行为与保护 / 硬边界与状态分层 / 接手清单 / 验证）。② `ci/snapshot.py::_safe_ci_coverage` 的 `allowed`、`ci/governance_summary.py::SAFE_COVERAGE_FIELDS`、`core/pool.py::_PUBLIC_NESTED_FIELDS` **三层同段登记 32 键**——U27 八键（`units_in_brief`/`fresh_units`/`stale_units`/`unknown_units`/`notification_outbox_status`/`notification_report_type`/`notification_report_outbox_status`/`notification_report_outbox_reason`）+ U28 二十四键（基础扫描与 K 线覆盖 6、广域路径 11、输出箱与 U29 上下文 7）。③ **不照抄 AST 全量 193 个未登记键**：`sampling_rule`（描述文本）、`broad_error`（异常消息）、`error`/`error_frame`/`consumed_facts`/`u08_position_t`/`written`/`published_to_pool` 等机内键与自由文本仍被三层净化丢弃；其余单元（U13/U30/U26/U23/U24/U25 等）的回执层漂移属另立项。④ 新增 `tests/test_receipt_coverage_alignment.py`（12 tests 行为）与 `tests/test_receipt_coverage_alignment_contract.py`（静态+双负向守卫）；规则 `RECEIPT_COVERAGE_ALIGNMENT_001` 四处接线 + preflight `REQUIRED_FILES` 35→**36/36**、标记 219→**223/223**、workflow paths **228 → 231** 与专项步骤。⑤ 不改任何单元 `status` 判定与计数、不改评分/阈值/调度组/`UNIT_DEPENDENCIES`/cron/Secret/Runner/通知/交易/U08/`runtime-data`、不改 U27 双重 opt-in 与 U28 广域路径/top80 逻辑。
+
+| 项目 | 本段回执 |
+|---|---|
+| 蓝图一览表 | 本节 §45.42 续节（不新增章号、不改写 §45.41 与 §46 结论） |
+| 进度记录 | `PROGRESS.md` 第九十六段 |
+| 规则/启动入口 | `AGENTS.md` 规则段、启动自检段、preflight 两元组；`tests/test_receipt_coverage_alignment_contract.py` 静态+双负向守卫 |
+| 接口唯一权威表 | `docs/deployment.md` 第十四节「回执层受控标量覆盖对齐契约入口（只读文档）」行 |
+| 测试与 CI | `tests/test_receipt_coverage_alignment.py`（行为）+ `tests/test_receipt_coverage_alignment_contract.py`（静态/负向）；workflow 精确 paths 与专项步骤 |
+
+**状态分层**：契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 main / 云仓资料权威回写 / **下一次自然回执中 U27/U28 的 coverage 完整** / 生产验收**互不冒充**；回执层可见（段 94）、公开输出可见（段 95）与本段互不冒充；登记进白名单不等于线上回执已显示（18:37 +08 回读 `29d9eef` 无新回执）。下轮可接：其余单元 coverage 顶层键在 `ci/snapshot.py` 仍被丢弃，需逐一取证再单独立项。**不改评分、不改阈值、不改调度组/cron/Secret/Runner/通知/交易/U08/`runtime-data`**，不 `run_now`/dispatch/rerun/cancel。
+
 ## 四十六、跨单元协同总原则与 U30：跨板块轮动、新阶段龙头提前发现（2026-12-30主线同步）
 
 > **本章中心思想：让系统从“多个单元各自选股、最后汇总名单”，升级为“各单元独立研究、共享可追溯事实、围绕市场事件形成并行协作、动态发现新机会、由后续市场结果验证”。**
