@@ -84,7 +84,7 @@ class U05Ecosystem(UnitBase):
         # 指数（若可用）
         idx_fact = facts.read_fact("indexes", mode=self.mode)
         idx_rows = (idx_fact or {}).get("payload") or []
-        idx_ref = ({"kind": "indexes", "data_date": idx_fact["data_date"]} if idx_fact else None)
+        idx_ref = facts.public_ref(idx_fact) if idx_fact else None
 
         # 板块轮动（若可用）
         top_boards = []
