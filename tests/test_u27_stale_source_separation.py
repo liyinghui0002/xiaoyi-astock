@@ -14,14 +14,14 @@ class U27StaleSourceSeparationTests(unittest.TestCase):
             "u01_leader": {
                 "published_at": f"{today}T15:00:00+08:00", "data_date": today,
                 "run_id": "ref-fresh", "payload": {
-                    "fact_ref": {"kind": "market_all", "data_date": today},
+                    "fact_ref": {"kind": "market_all", "data_date": today, "source_timestamp": f"{today}T15:00:00+08:00", "quality_status": "ok"},
                     "recommend": [{"name": "ref fresh", "symbol": "600001", "score": 80}],
                 },
             },
             "u02_second_leader": {
                 "published_at": f"{today}T15:00:00+08:00", "data_date": today,
                 "run_id": "payload-fresh", "payload": {
-                    "data_date": today,
+                    "data_date": today, "source_timestamp": f"{today}T15:00:00+08:00", "quality_status": "ok",
                     "recommend": [{"name": "payload fresh", "symbol": "600002", "score": 75}],
                 },
             },
@@ -56,7 +56,7 @@ class U27StaleSourceSeparationTests(unittest.TestCase):
                 "data_date": today,
                 "run_id": "fresh-run",
                 "payload": {
-                    "fact_date": today,
+                    "fact_date": today, "source_timestamp": f"{today}T15:00:00+08:00", "quality_status": "ok",
                     "recommend": [{"name": "当日龙头", "symbol": "600001", "score": 88,
                                    "reason": "当日有效来源"}],
                 },
@@ -225,7 +225,8 @@ class U27RenderValueGuardTests(unittest.TestCase):
                 "published_at": f"{self.DAY}T11:04:00+08:00", "data_date": self.DAY,
                 "run_id": "r15", "rule_version": "v2.1.0",
                 "payload": {"kind": "global_review", "tone": "中性", "avg_chg_pct": 0.03,
-                            "indices": [{"name": "道琼斯", "chg_pct": -0.05}],
+                            "indices": [{"name": "道琼斯", "chg_pct": -0.05, "source_timestamp": f"{self.DAY}T15:00:00+08:00"}],
+                            "quality_status": "ok",
                             "global_news": []},
             },
             "u23_daily_review": {
@@ -253,4 +254,4 @@ class U27RenderValueGuardTests(unittest.TestCase):
         self.assertIn("中性", text)
         stale_part = text.split("陈旧/未知来源")[-1] if "陈旧/未知来源" in text else ""
         self.assertNotIn("u15_global_review", stale_part)
-        self.assertNotIn("u23_daily_review", stale_part)
+        self.assertIn("u23_daily_review", stale_part)
