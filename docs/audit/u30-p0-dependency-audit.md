@@ -458,3 +458,16 @@
 - adapter不再向ReplayContext传入旧`evidence_mode`参数，而是先重验manifest与EvidenceRecord，再映射当前`require_collected_by_asof`；STRICT_ARCHIVED=True，PUBLIC/PROXY=False。
 - 运行限定mode=test，核对代码/参数SHA，并在整个unit.run期间禁用网络；finding事件时间复用PR #399的as_of/collected_at分离。
 - 这只是P5 test-mode adapter，不是U30注册、调度或生产运行；P2/P3资格未满足时U30仍保持`pit_eligible=false`。
+
+
+## 2026-12-30｜P2新浪官方许可与API产品边界复核
+
+- 新浪财经官方用户协议页面当前展示的协议版本发布日期/生效日期为2020-09-23（官方账号于2021-05-12发布）。第2.5条要求未经事先书面授权不得对服务进行未授权访问/使用；第2.7条仅明示个人、不可转让、非独占、非商业使用，并保留未明示授权权利；第6.1条对商业复制/读取及在源页面外整理展示设书面许可条件；第6.2条进一步限制获许可后的分享/转发；第10.1条明确未经许可不得通过机器人/蜘蛛监视、复制、传播或展示内容。
+- 新浪财经官方MCP仓库README列出`cnSectorComponentsRanking`（A股指数和行业板块成分股）接口，并明确MCP/API不支持商用。官方智研平台帮助页说明APIKey申请、接口调用权限与配额机制；“可免费申请APIKey”不等于所有具体API免费，也不等于自动授予长期存储、历史归档、站外展示或再分发权。
+- 本次只核验公开官方条款/产品说明，没有调用API、没有申请/保存APIKey、没有触发成员查询。当前没有取得针对本项目自动抓取、长期保存和输出展示的书面授权，也未找到该成员接口提供可验证provider_data_date、source_available_at、valid_from/valid_to及原子分页快照的公开承诺。
+- **结论与处置不变**：`enable_member_lookup=false`、`membership_data_use_authorized=false`保持默认；P2持续采集/历史快照/站外展示/再分发继续暂停。即使取得非商业API访问权限，仍须单独验证时间字段、快照原子性和保存/展示边界，才能重新评估PIT资格。
+- 官方来源：
+  - 新浪财经用户协议：https://finance.sina.cn/2021-05-12/detail-ikmxzfmm2033220.d.html
+  - 新浪财经MCP仓库README：https://github.com/sinafinance/mcpserver
+  - 新浪财经智研平台帮助：https://zyhub.finance.sina.cn/help
+  - 新浪财经MCP接口目录：https://zyhub.finance.sina.cn/mcp
