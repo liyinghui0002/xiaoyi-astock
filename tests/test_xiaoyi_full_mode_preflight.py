@@ -525,5 +525,12 @@ class XiaoyiFullModePreflightTests(unittest.TestCase):
                 self.assertIn(relative, result["missing_files"])
 
 
+    def test_fails_when_evidence_chain_troubleshooting_rule_is_missing(self):
+            "XIAOYI_EVIDENCE_CHAIN_TROUBLESHOOTING_001",
+            "从用户可见结果向内追踪第一个断点",
+            "provider accepted 不等于用户设备实收",
+    def test_fails_when_evidence_chain_learning_record_is_missing(self):
+            (root / "docs/self_learning/2026-12-30-xiaoyi-evidence-chain-troubleshooting.md").unlink()
+        self.assertIn("docs/self_learning/2026-12-30-xiaoyi-evidence-chain-troubleshooting.md", result["missing_files"])
 if __name__ == "__main__":
     unittest.main()
