@@ -11,9 +11,23 @@ from __future__ import annotations
 import json
 import sqlite3
 import uuid
+from datetime import datetime
 from typing import Any
 
-from .clock import now_iso, now_sh
+from .clock import SH, now_iso, now_sh
+
+
+def _normalize_event_time(value: str) -> str:
+    """Normalize a replay decision timestamp to the store's Shanghai-local format."""
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError("event_time_must_be_iso8601")
+    try:
+        parsed = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise ValueError("event_time_must_be_iso8601") from exc
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=SH)
+    return parsed.astimezone(SH).strftime("%Y-%m-%d %H:%M:%S")
 
 # 股票业务箱（rank 用于升降级判定；risk/history 为旁挂箱不参与升降级）
 BOXES = ("raw", "pending", "watch", "candidate", "recommend", "track",
@@ -79,14 +93,15 @@ class UnitStore:
         self.conn.commit()
 
     # ------------------------------------------------------------ 记录发现/评估
-    def record_finding(self, item: dict[str, Any], run_id: str, rule_version: str) -> int | None:
+    def record_finding(self, item: dict[str, Any], run_id: str, rule_version: str,\n                       event_time: str | None = None) -> int | None:
         """item: symbol/name/box/score/reason/evidence/fact_ref/source_ids/
         source_timestamp/risks/invalid_conditions/strategy_id"""
         symbol = item["symbol"]
         box = item["box"]
         assert box in BOXES, f"invalid box {box}"
         strategy_id = item.get("strategy_id") or self.unit_id
-        ts = now_iso()
+        collected_at = now_iso()
+        ts = _normalize_event_time(event_time) if event_time is not None else collected_at
         first = self.first_entry_time(symbol, strategy_id)
         prev = self.current_event(symbol, strategy_id)
 
@@ -99,7 +114,7 @@ class UnitStore:
         if first is None:
             first_event_id = self._insert(
                 symbol, item.get("name", ""), "raw", "first_entry", item.get("reason", ""),
-                item, run_id, rule_version, ts, first=ts, supersedes=None,
+                item, run_id, rule_version, ts, first=ts, supersedes=None, collected_at=collected_at,
             )
             # 首次输入本身就是 raw 时，上面的插入已完成本次写入。
             # 直接返回该事件ID，避免同一 run 再次插入相同唯一键导致回执误报 written=0。
@@ -128,11 +143,11 @@ class UnitStore:
 
         eid = self._insert(symbol, item.get("name", ""), box, status, item.get("reason", ""),
                            item, run_id, rule_version, ts, first=first or ts,
-                           supersedes=prev["id"] if prev else None)
+                           supersedes=prev["id"] if prev else None, collected_at=collected_at)
         return eid
 
     def _insert(self, symbol, name, box, status, reason, item, run_id, rule_version, ts,
-                first, supersedes) -> int | None:
+                first, supersedes, collected_at) -> int | None:
         cur = self.conn.execute(
             """INSERT OR IGNORE INTO events
             (unit_id,strategy_id,symbol,name,box,first_entry_time,event_time,current_status,reason,
@@ -148,7 +163,7 @@ class UnitStore:
                 json.dumps(item.get("source_ids"), ensure_ascii=False, default=str)
                 if item.get("source_ids") is not None else "",
                 item.get("source_timestamp") or "missing",
-                ts,
+                collected_at,
                 item.get("score"),
                 json.dumps(item.get("risks") or [], ensure_ascii=False),
                 json.dumps(item.get("invalid_conditions") or [], ensure_ascii=False),
