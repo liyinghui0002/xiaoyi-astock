@@ -71,6 +71,11 @@ SAFE_COVERAGE_FIELDS = {
     "indices", "avg_chg_pct", "tone", "market_trade_day", "index_fetch",
     "index_failure_type", "global_news_items", "global_news_feed_failures",
     "offhours_context_saved", "offhours_context_published",
+    # 公开输出覆盖对齐（PUBLIC_COVERAGE_ALIGNMENT_001，2026-12-30）：U29 早期风险 6 键与
+    # U28 广域路径 2 键在回执层已登记、治理摘要层缺失 → 摘要 coverage 静默丢键。
+    "source_units_expected", "source_units_available", "watch_count", "pending_count",
+    "market_fact_date", "limitation",
+    "broad_path_status", "broad_snapshot_rows_written",
 }
 
 
