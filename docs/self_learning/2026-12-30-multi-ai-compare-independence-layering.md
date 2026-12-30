@@ -52,6 +52,18 @@
 - **思路**：GitHub PAT 需用于 API/推送，但绝不能写入仓库文件或日志；云仓仅资料权威回写。
 - **办法**：临时 `gh_env.sh`（chmod 600）、命令不回显 token、私仓只写 `docs/self_learning/...-summary.md`，写后回读 blob SHA 与本地 `git hash-object` 对齐；不发送真实通知、不 dispatch/rerun/cancel。
 
+### 困难 12：并发 main 前进导致候选分支 behind
+- **思路**：本段开工时 main `47e51ec`，其他窗口合并 #354 后 main 前进到 `56192f6f`（`fix(pool): expose U13 public flow windows`），compare 变 ahead 3 / behind 1，`freshness` 门禁会失败。
+- **办法**：先核 #354 changed files 确认与本段文件不重叠，再 `git merge origin/main --no-edit` 刷新分支、复跑全量 1490 tests / preflight 109/109、推送并回读 `ls-remote`；最终 compare ahead 4 / behind 0、PR `clean`。不把刷新前 CI 冒充最终 HEAD 结论，也不改写他人提交。
+
+### 困难 13：08:30 到点后「时间到点」易被读成「首次运行已发生」
+- **思路**：段 75 把定时任务 `22163013` 首次运行回执列为下一检查点；08:31 已过点，但「到点」不是「有回执」。
+- **办法**：回读云仓 `index.jsonl` 仍 1 行、`daily_automation_effective=false`、`2026-12-30.md` 与 `index.jsonl` 提交历史止于资料权威回写、云仓最新提交为本段回写 `23717c7`；据此如实标 UNKNOWN、不 `run_now`、不宣称日频自动已生效，写入 PROGRESS 合并回执补记。
+
+### 困难 14：授权代行合并时的边界与状态冒充
+- **思路**：`MULTI_AI_COMPARISON_SAFETY_BOUNDARY_001` 五道门与「部署授权 Owner 决策」要求生产副作用单独授权；合并四条件满足时可代行的只是决策卡 #1。
+- **办法**：先回读精确 HEAD 四项检查 / clean / behind 0 / reviews 0，再转 Ready + REST `merge_method=merge` 带 `sha` 防串改；合并后 main **独立复验**（1490 tests / preflight 109/109 / 真实快照实测），main push 触发的在途 check 标 in_progress 不冒充完成；部署/触发器/通知/调度变更明确「本轮无范围、未执行」。
+
 ## 三、可复用防复发清单
 
 1. 用户问「还有需要优化的吗」时，先按决策卡 + 学习箱「待核验」清单判定剩余项是**证据未到达 / 需生产授权 / 真实代码缺口**中的哪一类，再决定继续或跳单元。
@@ -65,6 +77,22 @@
 ## 四、本段结果（分层）
 
 - **已落地**：`comparison_layering_attribution` + 13 个 bounded 状态 + NOTES/HINTS 全覆盖 + `by_independence` 分组 + 54 tests + 规则/自检/preflight/CI paths/接口表/蓝图/进度/学习箱全接线。
-- **候选**：分支 / Draft PR / 精确 HEAD CI（合并回执在 PROGRESS「段 76 PR 回执补记」按实际到达登记）。
-- **待核验**：U19 `intraday` 自然回执；08:30 定时任务 `22163013` 首次运行回执；云仓 `governance/operational-activity.json` 实际产物；云仓评审阶段 2 B/C 类字段（须单独 Owner 批准 + schema PR + DLP 审查）。
+- **候选 → 已合并**：分支 / PR #356 / 精确 HEAD `7ed07d10` 四项检查 SUCCESS / 转 Ready / 合并 main `34826e7`（`merged_at=2026-12-30T00:32:10Z`）；合并后 main 复验 1490 tests / preflight 109/109 / 真实快照实测一致；详见第五节与 PROGRESS「段 76 PR 回执补记」。
+- **待核验**：U19 `intraday` 自然回执；08:30 定时任务 `22163013` 首次运行回执（08:31 核查仍未到达，UNKNOWN）；云仓 `governance/operational-activity.json` 实际产物；云仓评审阶段 2 B/C 类字段（须单独 Owner 批准 + schema PR + DLP 审查）。
 - **未执行**：部署、启用触发器、真实通知发送、共享池写入、身份认证入口、#305 转正、dispatch/rerun/cancel、任何生产调度或渠道凭据变更。
+
+## 五、Owner 授权代行决策与合并过程（全过程记录）
+
+承接 07:28 +08「授权你Owner」与 `SANDBOX_PASS_MERGE_WITHOUT_PROD_DATA_001`（精确 HEAD CI 全绿、behind=0、可合并、无阻断 Review），本段代行**决策卡 #1 合并**；生产副作用（部署、cron/Secret/权限、真实通知、交易）仍需单独授权，故 #2 未执行。
+
+| 步骤 | 结果 |
+|---|---|
+| 实时核查 | PR #356 `clean` / head `7ed07d10`；`unit-tests` / `Compare` 两项 check SUCCESS；`U28 pre-layout research tests` Run `52646458347` SUCCESS、`Pull request branch freshness` Run `52646458258` SUCCESS；compare ahead 4 / behind 0、reviews 0、branch protection 此前 404 `Branch not protected`（required-check 硬拦截 UNKNOWN） |
+| 并发刷新 | 其他窗口 #354 合并使 main `47e51ec` → `56192f6f`；本分支 `merge origin/main` 刷新、复测 1490 tests / preflight 109/109、推送回读 `ls-remote`，最终 behind 0 |
+| 转 Ready | `gh pr ready 356` → `draft=False`、head 不变 |
+| 合并 | REST `merge_method=merge` + `sha` 精确 HEAD 保护 + 自定义 `commit_title`/`commit_message`；`merged_at=2026-12-30T00:32:10Z`、merge commit / main `34826e7235a50203c9e5c9a3f95b32c21b4e35e4`（parents `56192f6fd` + `7ed07d10d`） |
+| 合并后 main 复验 | 1490 tests OK、preflight 109/109、manifest 0 errors / 2 warnings（与基线一致）、YAML 177 paths、依赖审计 31 units；真实 154 条共享池快照只读实测仍 `counts.agreements=0` / `ai_only=138` / `xiaoyi_only=0`、不带第 3 参数时旧契约逐字不变；main push 触发 `freshness` Run `52646597854` 与 `Compare` check 回读时 in_progress（在途不冒充完成） |
+| 每段同步 | PROGRESS 第七十六段合并回执、§45.23 新增「合并回执」行与合并补记、deployment 第十四节接口表合并状态、本文件第五节（含困难 12～14）、私仓学习摘要合并补记、`/workspace` 段 76 报告第十一节 |
+| 08:30 到点核查 | 08:31 +08 回读云仓 `index.jsonl` 仍 1 行、`daily_automation_effective=false`、目录提交历史止于资料权威回写；**时间到点不等于首次运行回执到达**，UNKNOWN、不 `run_now` |
+
+**分层结论**：合并决策已执行并回读；合并后 main 复验通过；**部署 / 启用触发器 / 生产运行 / 定时任务首次运行回执 / 设备送达 / 真实行情验收均未执行或仍待核验**；`provider accepted` 仍不等于设备送达，154 条同源记录仍不得混算为独立共识，云仓 `operational-activity.json` 仍未生成。下一检查点：U19 `intraday` 自然回执、08:30 定时任务首次运行回执、云仓摘要产物与评审阶段 2 B/C 类字段；本会话工具作用域仍读不到定时任务，如实 UNKNOWN、不 `run_now`。
