@@ -201,6 +201,13 @@ class PITXiaoyiAdapterTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "manifest_hash_mismatch"):
             build_replay_context(manifest, unit_id="u99_pit_fixture")
 
+    def test_legacy_manifest_without_revalidation_fields_fails_closed(self):
+        manifest = make_manifest(DataMode.PUBLIC_RECONSTRUCTION)
+        del manifest["accepted_features"][0]["value_sha256"]
+        rehash_manifest(manifest)
+        with self.assertRaisesRegex(ValueError, "accepted_feature_receipt_missing_fields"):
+            build_replay_context(manifest, unit_id="u99_pit_fixture")
+
     def test_revalidation_checks_value_hash_even_if_manifest_is_rehashed(self):
         manifest = make_manifest(DataMode.PUBLIC_RECONSTRUCTION)
         manifest["accepted_features"][0]["value"]["payload"][0]["symbol"] = "600001"
