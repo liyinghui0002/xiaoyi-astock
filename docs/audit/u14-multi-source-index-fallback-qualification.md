@@ -101,3 +101,11 @@ main既有 `docs/audit/u30-p0-dependency-audit.md` 已记录：
 ## 8. 当前建议
 
 先复用现有腾讯快照适配器做实时指数降级；历史日K并行验证新浪和腾讯指数专用接口；东财作为第三候选但不承担单点恢复；官方指数机构负责权威对照及特殊指数补缺。任何来源不能覆盖科创50/北证50时，逐指数标记缺口，不以牺牲覆盖完整性换取“全绿”。
+
+
+## 9. 五指数代码映射回归守卫（2026-12-30）
+
+- 已在 `tests/test_index_kline_normalize.py` 增加 `test_index_symbol_fixture_matches_u14_production_universe`，直接导入 `units.u14_market_feed.INDEX_SYMBOLS` 与 `INDEX_NAMES`，断言五个代码及名称映射与U14生产配置一致，重点锁定科创50 `sh000688`、北证50 `bj899050`，防止研究测试只覆盖沪深常见指数或自行维护第二份映射。
+- 此测试只验证代码/名称映射和离线规范化逻辑，不发起网络请求、不证明供应商覆盖、不证明数据许可、不写生产facts。
+- 精确HEAD `c9f7c1a2c9cb01840fd9feccf5452e7964ece17d` 的 U28 pre-layout CI Run `52727190528` / Job `163187325011`：2481 tests / OK；manifest 29 units / 0 errors / 2 warnings。Freshness Run `52727190567` / Job `163187324802`：PR #429 base `d5c5c97...`，head `c9f7c1a...`，7 ahead / 0 behind，reasons=[]。
+- 当前结论仍是研究阶段；在线五指数覆盖、数据许可、字段/交易日历完整性、source_available_at与U30消费兼容均未通过，不得生产接入。
