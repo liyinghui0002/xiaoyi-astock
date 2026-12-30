@@ -72,10 +72,11 @@ class ReplayFindingEventTimeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             store = UnitStore("u_test_normal_event_time", Path(td) / "state.test.sqlite", mode="test")
             try:
-                event_id = store.record_finding(
-                    {"symbol": "sh600001", "name": "normal fixture", "box": "raw"},
-                    "normal-run", "test-v1",
-                )
+                with patch("core.store.now_iso", return_value=collected_at):
+                    event_id = store.record_finding(
+                        {"symbol": "sh600001", "name": "normal fixture", "box": "raw"},
+                        "normal-run", "test-v1",
+                    )
                 row = store.conn.execute(
                     "SELECT event_time, collected_at FROM events WHERE id=?", (event_id,)
                 ).fetchone()
