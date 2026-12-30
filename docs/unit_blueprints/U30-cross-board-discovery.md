@@ -171,7 +171,7 @@ source_timestamp、source_available_at和collected_at含义不同，不得互相
 | P2 | 成员时间来源与有效区间schema（不含采集/持久化） | provider_data_date、source_timestamp、source_available_at、collected_at、first_seen_at/last_seen_at、valid_from/valid_to；禁止由采集时间推断成员生效时间 | 新增纯函数 evaluate_membership_temporal_provenance 与15项schema回归测试；当前Sina快照仍UNKNOWN/NON_PIT；许可未核实，持续采集/归档/持久化仍暂停 |
 | P3 | 个股跨板块响应矩阵 | 事件窗口对齐、相对强度、资金/量价质量、响应可重复性 | 已有独立非PIT K线窗口诊断纯函数与9项回归测试；U13公开3/5/10/20窗口只读消费端已接线，不重算；逐窗source_available_at/collected_at/knowledge_mode缺失，U30强制PIT=false；K线矩阵仍未自动接线，完整资金—价格矩阵未成立 |
 | P4 | 新老龙头并列竞争与动态状态历史 | 提前发现、状态变更、保留分歧、无唯一裁判 | PR #359已合入并通过当时精确HEAD CI；公开候选角色状态逻辑已实现，但U30未注册/未运行，真实运行态历史尚未产生 |
-| P5 | 严格PIT历史回放与原U01/U02/U03/U04/U28对照 | 提前量、误报/漏报、关系准确率、最大不利波动、样本外表现 | 共享PIT引擎核心已由PR #391合入main（merge `e795b879ac3de91a6a6de917ce78c52a124cd208`；源HEAD `1c6c964`；2311 tests / OK、manifest 29/0/2、Freshness SUCCESS）；仅引擎核心，不含账本/适配器/U30接线。PR #38旧分支已有E-101追加侧tamper校验/LOCK_EX修复但未入main；PR #396已合入main，补齐load端LOCK_SH、整本fail-closed和JSONL末行分隔符恢复（2324全量测试/10项ledger专项测试通过）；未移植旧U26身份键/生产接线。U30 adapter仍受当前ReplayContext缺少evidence_mode、UnitStore事件时间未使用replay as_of的兼容问题阻塞；P2/P3可信PIT数据资格仍未满足 |
+| P5 | 严格PIT历史回放与原U01/U02/U03/U04/U28对照 | 提前量、误报/漏报、关系准确率、最大不利波动、样本外表现 | 共享PIT引擎核心已由PR #391合入main（merge `e795b879ac3de91a6a6de917ce78c52a124cd208`；源HEAD `1c6c964`；2311 tests / OK、manifest 29/0/2、Freshness SUCCESS）；仅引擎核心，不含账本/适配器/U30接线。PR #38旧分支已有E-101追加侧tamper校验/LOCK_EX修复但未入main；PR #396已合入main，补齐load端LOCK_SH、整本fail-closed和JSONL末行分隔符恢复（2324全量测试/10项ledger专项测试通过）；未移植旧U26身份键/生产接线。U30 adapter的DataMode映射与ReplayContext事件时间问题已分别由PR #403/#399合入解决；P2/P3可信PIT数据资格仍未满足 |
 | P6 | 独立mode=test试运行 | 独立状态目录、来源质量、连续运行和回执完整 | PR #364已通过CI执行U30CrossBoard(mode=test)合成fixture生命周期两次（临时state.test.sqlite/POOL_TEST）；首次newly_observed、二次role_expanded；1638 tests / OK。证明U30类本身可在合成输入下完成隔离运行、读取公开U13/U01/U02/U03输出并两次发布；不是实时数据/自然调度/生产运行；U30仍未注册/调度 |
 | P7 | 生产接线评审 | 证明增量价值、权限/隐私/数据质量、CI与Owner单独批准 | 未开始 |
 
@@ -370,3 +370,13 @@ P4纯函数、公开输出消费和状态变化回归已由PR #359合入main；�
 - U30按时区验证逐日source_available_at/collected_at，明确区分system_collected_by_asof和public_history_reconstruction；混合模式/缺失时间/时间顺序错误fail-closed。
 - 精确HEAD全量2363 tests / OK，U30专项58 tests / OK，manifest 29/0/2，Freshness SUCCESS。
 - pit_eligible仍固定false；P2许可/成员快照原子性与U14历史来源覆盖仍未解决。
+
+
+## 29. P5前向结果标签生成器（当前main候选，2026-12-30）
+
+- 选择性复用旧PR #38的独立 `outcome_labels.py` 研究思路；不合并旧PR，不复制共享PIT engine、OutcomeLedger、DataMode adapter或U26身份键。
+- 新增 `research/pit_backtest/outcome_labels.py`：冻结次交易日09:30–09:35决策时间，因无分钟成交执行证据，仅使用该日收盘价作为明确的代理入场；结果区间从随后交易日09:30开始，计算1/3/5/10/20交易日收益/MFE/MAE。
+- 标签成熟时间为结果区间结束后的下一交易日09:30；缺少中间交易日不跳过；日历非递增/重复、时间戳无时区、非有限/非正价格、OHLC不一致均fail-closed。
+- 输出恒标 `entry_execution_is_proxy=true`、`actual_fill_proven=false`、`not_passed_to_strategy=true`；这是结果标签生成器，不接入策略features，不证明真实成交/历史来源可用时间/数据许可。
+- 11项专项测试覆盖时间、日历、价格、缺失bar、标签成熟与代理语义。现有 `.github/workflows/test-pre-layout.yml` 已监听 `research/pit_backtest/**` 并运行全量unittest discovery，无需改共享workflow。
+- 当前为PR候选；须等精确HEAD全量CI与Freshness通过后再转正。U30仍保持 `pit_eligible=false`；P2成员许可/原子快照及U14来源时间覆盖仍阻塞严格PIT。
