@@ -75,6 +75,7 @@
 - 同一报告把 15 个来源中的 2 个标为 fresh、13 个标为 stale；其中 U13 的报告输出日期为 2026-12-31，但 `market_fact_date=2026-12-30` 仍被标为 fresh；U23 也没有完整来源时间/质量证据却被标为 fresh。这说明仅核对输出日期会把陈旧或不可验证的事实误标为新鲜。
 - 该次 watchdog 的报告通知为 `not_queued`，原因 `report_window_before`；worker 处理 0 条、provider accepted 0 条。这是窗口门禁状态，不是 provider 发送失败。
 - 另有 2026-12-30 的 PushPlus outbox 记录为 API code 200 / `accepted`，但 `delivery_state=pending_confirmation`；这只证明 provider 接受请求并返回查询流水号，不证明设备实际收到。
+- PushPlus 官方文档说明发送接口 code 200 只表示服务端收到请求，最终发送状态需用 `shortCode` 调用 `sendMessageResult` 查询；开放查询接口要求 `access-key` 请求头，状态 2 表示「已发送」。当前仓库 workflow 只注入 `PUSHPLUS_TOKEN`，代码没有查询接口；未读取或修改任何 Secret，也未假设 send token 等同 access-key。即使查询到状态 2，仍不能替代手机设备实收证据。
 
 ### 新鲜度契约
 - U27 对每条来源同时核对输出 `data_date`、底层事实引用 `fact_ref.data_date`、完整 `source_timestamp` 与 `quality_status`。
