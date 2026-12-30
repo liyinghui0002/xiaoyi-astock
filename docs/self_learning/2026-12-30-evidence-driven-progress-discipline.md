@@ -80,3 +80,11 @@
 - 根因：`test_fails_when_new_agents_rule_id_is_not_wired_to_selfcheck_and_preflight` 的fixture使用了字面量 `\\n`（反斜杠+n），而不是实际换行；新增ID前一个字符仍是单词字符，正则边界不成立，测试未真正把规则ID作为独立token追加到AGENTS。
 - 修复：测试字符串改为实际换行符 `\n`；保留动态四集合检查和三项缺失断言，不放宽生产代码校验。
 - 防复发：负向测试必须确认注入的规则ID能被同一提取器识别；不能只断言测试返回fail，也要断言缺失位置与marker准确。
+
+
+## 2026-12-30 流程复盘：PR head在Freshness事件运行中继续前进
+
+- PR #374 Freshness Run `52663491752` / Job `162977324603` 在“Verify the triggering PR base and head”步骤失败；原始日志明确`head_sha_from_event=eec7a2abfb108e1e4f557a4a1dcd97537e83a921`，而workflow checkout时远端head已前进到`4fac7b3b5fd91e01cec9775b6c0d676a46e4e297`，原因`pull_request_head_advanced_since_workflow_event`。
+- 同一提交的Full-mode测试Run `52663491780` 成功；该Freshness失败不是源码或测试失败，而是我们在旧Freshness事件尚未结束时继续向PR分支追加提交，触发了预期的防陈旧保护。
+- 修复/处置：停止对PR #374继续写入，等待最终HEAD `1c4799c8b7a56c7590ad7545ed95711a08c27c6a` 对应的新Freshness与Full-mode Run完成；只有二者均按同一HEAD成功，才能Ready/验收。
+- 防复发：每个PR分支最后一次写入后，冻结该分支直到该HEAD的Full-mode与Freshness事件完成；若仍需写入，旧Run只能标记为HEAD_STALE，不可作为当前验证；最后一次写入后必须等待新Run并核对`head_sha_from_event == PR.head_sha == checkout HEAD`。
