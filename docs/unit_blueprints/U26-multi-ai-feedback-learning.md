@@ -45,3 +45,5 @@ output_scope固定为unit_research_only。ai_id仅作自报来源标签，记录
 
 ## 学习闭环与验收边界
 U26先沉淀独立结果和可比性，再关联成熟OutcomeLabel，最后按样本外表现、发现提前量、误报漏报、风险回撤和证据质量评估。当前实现已接入结构化回执和逐单元同快照/事实集比较；外部AI自动运行、shared_pool ACL、真实身份认证、独立runner、原始观点私有持久化、自动OutcomeLabel能力画像仍未接通。
+
+**长期对比的运营侧（段 89，只读约定）**：U26 是 `ci/multi_ai_compare_audit.py` 长期对比结论的唯一**只读消费方**；揭盲时序为「先锁定 → 后揭盲 → 再比较」，对比按 `independence_status` 四态分组不混算，`consumer_refs` 只作只读引用；「选最优」的产物是经 Owner 审查的**候选改进**，进入本单元案例与学习基础及双仓自我学习箱，**不投票、不自动改评分/权重/阈值/推荐、不覆盖其他单元结论**。每日节奏、8 阶段 checklist 与引用格式见 `docs/MULTI_AI_LONG_TERM_COMPARISON_PROTOCOL.md`；本节不改动 U26 既有实现与 append-only 契约。

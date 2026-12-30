@@ -926,7 +926,7 @@ Candidate-T的非持仓观察记录也由Candidate-T自己维护。公开候选�
 | U23 | 每日策略复盘 | 各策略每日效果和错误回看 |
 | U24 | 每周策略效果评估 | 周度策略表现和错误复发 |
 | U25 | 每月策略复盘与升级研究 | 月度评估、版本比较和升级研究 |
-| U26 | A股系统自我学习与案例知识（**多 AI 参与选股研究对比与自我学习闭环**） | 成功、失败、漏判和经验沉淀；多 AI／多账号独立研究结果账本、逐单元对比、每日反馈云仓共享池与长期思维对比，喂给自我学习使整个系统迭代升级（意图白话见 `docs/MULTI_AI_PARTICIPATION_INTENT.md`，契约见 §39 / §45.16–45.34 与 `docs/unit_blueprints/U26-multi-ai-feedback-learning.md`） |
+| U26 | A股系统自我学习与案例知识（**多 AI 参与选股研究对比与自我学习闭环**） | 成功、失败、漏判和经验沉淀；多 AI／多账号独立研究结果账本、逐单元对比、每日反馈云仓共享池与长期思维对比，喂给自我学习使整个系统迭代升级（意图白话见 `docs/MULTI_AI_PARTICIPATION_INTENT.md`，运营契约见 `docs/MULTI_AI_LONG_TERM_COMPARISON_PROTOCOL.md` 与 §45.35，工程契约见 §39 / §45.16–45.34 与 `docs/unit_blueprints/U26-multi-ai-feedback-learning.md`） |
 | U27 | 推荐展示与用户通知 | 展示和通知各单元结果 |
 | U28 | 低位反复异动与资金预布局观察 | 低位反复异动线索、资金预布局观察与自有观察箱／推荐箱（§25、§25.1、§25.2） |
 | U29 | 上市公司异常经营与重大风险早期观察 | 异常经营与重大风险早期线索、只读风险标注与 coverage 两层白名单（§24、§28、§31） |
@@ -3464,6 +3464,32 @@ E-54 不 dispatch/rerun/cancel 不变，段 60/61/62 不重编号，#305 转正�
 **状态分层**：意图文档已写 / 规则已接入调用入口 / 精确 HEAD CI 通过 / 已合并 main / 私仓资料权威回写 / 首次自然 schedule 回执 / 每日自动执行生效 / 生产验收**互不冒充**；本段为文档与规则接线交付，**无新增代码入口、无新增推荐、无新增自动化任务**，不宣称身份认证已实现、模型身份已核验或日频自动执行已生效。
 
 **边界不变**：不新建平行共享池/中央调度器/推荐器/身份认证入口/第二套反馈包；不改 U01–U30 单元代码/评分/阈值/策略/调度组/cron/Secret/Runner/通知/交易/U08/runtime-data；不改 `22163013` 的 prompt；不 `run_now`/dispatch/rerun/cancel、不启用新触发器、不合并 #305、不关闭或编辑其他窗口 PR；不追溯改写 154 条历史记录及其 provenance；不构成买卖建议、不下单、不投票、不覆盖主系统单元输出；Owner 授权不扩张到部署或生产副作用。并发窗口共享文档按「保留双方」解决。
+
+### 45.35 多 AI 长期对比运营契约：每日节奏、锁定揭盲、选最优与自我学习（MULTI_AI_LONG_TERM_COMPARISON_PROTOCOL_001，第八十九段）
+
+续节登记，不新增章号。由 Owner 2026-12-30「继续推进」（断点续传）触发，承接 §45.34 的 Owner 意图一页纸。按 `HISTORICAL_CAPABILITY_FALSE_NEGATIVE_001` 与 V2 防重复开发**先对账再动手**：每日反馈生成器 `ci/multi_ai_daily_feedback.py`、段 76 `ci/multi_ai_compare_audit.py` 的 `comparison_layering_attribution`（`by_independence` 四态不混算、揭盲四态、T+1/T+3/T+5/T+10 窗口状态分层）、段 77–85 八层桥接与字段自洽、云仓 `shared_pool/` 160 条与 U26 `units/u26_learning.py` append-only 学习单元**均已存在并在 main**；本段**不重造工程系统**，只补云仓 `docs/multi_ai_collab_selection_optimization_plan_20261229.md` 遗留的**运营契约层**。
+
+**缺口（多回看大蓝图与云仓优化计划对比）**：① P1-2 揭盲/比较/后续表现**没有 owner 与 `consumer_refs` 格式**，虽已指定 U26 为只读消费方、对比审计已按独立性分组，但「谁揭盲、谁记录对比、引用怎么留」无约定；② P2-1 缺「每日协同节奏」最小约定（契约明确不预建中央调度器，运行约定仍缺失）；③ P2-2 8 阶段（HOST_STARTED → WRITEBACK_AUTHORIZED）未 checklist 化，每阶段验收物/谁验/存证位置与「未验证=UNKNOWN」无表可依。三者都不需要新建系统，只需把既有唯一入口按 Owner 意图串成可复核的约定链。
+
+**契约（段 89）**：① 新增 `docs/MULTI_AI_LONG_TERM_COMPARISON_PROTOCOL.md`，固定八节：一句话目的 / 先对账再动手（已有能力表） / 每日最小节奏约定（沿用 `docs/deployment.md` 第二节调度表、`ACTIVE_SCHEDULE_MAP`、`core/clock.py` 窗口与段 86 全时间阶段同步任务表，同 `snapshot_id`、各席位独立出稿、盘后 15:30 后完整出稿、先锁定后揭盲、每天一次且无新增也反馈、揭盲不早于 16:30 但属人工/授权审核动作） / 8 阶段 checklist（阶段·验收物·谁验·存证位置，每阶段无证据写 `UNKNOWN`） / 揭盲时序与 owner 表 + `consumer_refs` 六字段只读引用契约 / 「选最优」正确语义（长期可复核、经 Owner 审查的候选改进，进 U26 自我学习，不投票不自动改策略） / 硬边界 / 接手清单。② 时序铁律**先锁定 → 后揭盲 → 再比较**；未锁定即见他人输出按 `MULTI_AI_INDEPENDENT_INFERENCE_001` 标 `NON_BLIND`，不冒称 `INDEPENDENT`；154 条历史 `main_system_output_extraction` 不得作为独立样本，`counts_are_consensus_evidence=False` 恒真。③ 新规则 `MULTI_AI_LONG_TERM_COMPARISON_PROTOCOL_001` 按 `RULE_TO_CALLSITE_CLOSURE_001` 接四处真实调用入口（`AGENTS.md` 正文 / 启动自检正文 / preflight 两个 REQUIRED_MARKERS 元组）并补 REQUIRED_FILES，配 `tests/test_multi_ai_long_term_comparison_protocol.py` 静态与负向守卫、workflow 精确 paths 与专项步骤。④ 本节 + §14 U26 行指向、`docs/deployment.md` 第十四节「长期对比运营契约入口」行、`docs/DOCUMENT_AUTHORITY_INDEX.md` 条目、`PROGRESS.md` 第八十九段、双仓自我学习箱逐项登记。⑤ 云仓当日反馈追加节（不新增 `index.jsonl` 行、不改 digest 与固定五节生成器结构）。
+
+**一览表与接口同步（本段逐项回执）**：
+
+| 同步对象 | 本段登记 |
+|---|---|
+| 蓝图一览表 | §14 U26 行补运营契约指针；本节 §45.35 续节；不新增章号、不改写 §39 / §45.34 / §46 结论 |
+| 进度记录 | `PROGRESS.md` 顶部第八十九段 |
+| 小单元介绍 | U26 单元蓝图既有「先沉淀独立结果和可比性，再关联成熟 OutcomeLabel」口径不变，本段只补只读消费方与候选改进边界 |
+| AI 接手说明 | 协议文档第八节接手清单 + `MULTI_AI_PARTICIPANT_BOOTSTRAP_001` 既有入口 |
+| 规则/启动入口 | `AGENTS.md` 新规则段、启动自检新段、preflight REQUIRED_FILES **28 → 29/29**、两个必需标记列表 **187/187 → 191/191** |
+| 测试与 CI | `tests/test_multi_ai_long_term_comparison_protocol.py` 静态 + 负向守卫；workflow 精确 paths 与专项步骤 |
+| 接口唯一权威表 | `docs/deployment.md` 第十四节「长期对比运营契约入口（只读文档）」行 |
+| 文档权威索引 / 自我学习箱 | `docs/DOCUMENT_AUTHORITY_INDEX.md` 段 89 条目；`docs/self_learning/2026-12-30-long-term-comparison-protocol.md` + 云仓 `*-summary.md` |
+| 结构化推荐/云仓契约 | **不新增、不改写**：`recommendations.jsonl` 仍 160 条、成员表 4 席位、154 条历史 provenance 不变 |
+
+**状态分层**：运营契约已写 / 规则已接入调用入口 / 精确 HEAD CI / 已合并 main / 私仓资料权威回写 / 每日自动执行生效 / 真实行情核验 / 生产验收**互不冒充**；本段为文档与规则接线交付，**无新增代码入口、无新增推荐、无新增自动化任务**，8 阶段为运营标签不是代码状态机，不宣称身份认证、独立推演、盲测或模型身份已核验。
+
+**边界不变**：不新建平行共享池/中央调度器/推荐器/身份认证入口/第二套反馈包/第二套比较器/中央揭盲器；不改 U01–U30 单元代码/评分/阈值/策略/调度组/cron/Secret/Runner/通知/交易/U08/runtime-data；不改 `22163013` 的 prompt；不 `run_now`/dispatch/rerun/cancel、不启用新触发器、不关闭或编辑其他窗口 PR；不追溯改写 154 条历史记录及其 provenance；不构成买卖建议、不下单、不投票、不覆盖主系统单元输出；Owner 授权不扩张到部署或生产副作用。并发窗口共享文档按「保留双方」解决。
 
 ## 四十六、跨单元协同总原则与 U30：跨板块轮动、新阶段龙头提前发现（2026-12-30主线同步）
 

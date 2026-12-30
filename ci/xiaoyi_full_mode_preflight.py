@@ -22,6 +22,7 @@ REQUIRED_FILES = (
     "docs/blueprint.md",
     "docs/deployment.md",
     "docs/MULTI_AI_PARTICIPATION_INTENT.md",
+    "docs/MULTI_AI_LONG_TERM_COMPARISON_PROTOCOL.md",
     "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md",
     "docs/self_learning/2026-12-30-evidence-driven-progress-discipline.md",
     "docs/self_learning/2026-12-27-cross-system-log-reconciliation-and-recurrence-audit.md",
@@ -142,6 +143,8 @@ REQUIRED_MARKERS = {
         "MULTI_AI_B_FIELDS_SCHEMA_001",
         "MULTI_AI_OWNER_INTENT_ONBOARDING_001",
         "接手先读 Owner 意图",
+        "MULTI_AI_LONG_TERM_COMPARISON_PROTOCOL_001",
+        "先锁定 → 后揭盲 → 再比较",
     ),
     "README.md": (
         "EVIDENCE_DRIVEN_PROGRESS_001",
@@ -240,6 +243,8 @@ REQUIRED_MARKERS = {
         "MULTI_AI_B_FIELDS_SCHEMA_001",
         "MULTI_AI_OWNER_INTENT_ONBOARDING_001",
         "接手先读 Owner 意图",
+        "MULTI_AI_LONG_TERM_COMPARISON_PROTOCOL_001",
+        "先锁定 → 后揭盲 → 再比较",
     ),
 }
 
