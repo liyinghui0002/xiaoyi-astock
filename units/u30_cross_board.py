@@ -341,7 +341,7 @@ def read_u13_flow_window_summary(
         else:
             knowledge_mode = "unknown"
             source_time_quality = "unknown_or_unverified"
-        if len(complete_modes) > 1 and complete_count == len(_U13_FLOW_WINDOW_HORIZONS):
+        if len(complete_modes) > 1:
             symbol_status = "window_contract_incomplete"
         else:
             symbol_status = (
@@ -378,12 +378,11 @@ def read_u13_flow_window_summary(
     else:
         overall = "window_contract_incomplete"
     symbol_modes = {
-        item.get("knowledge_mode") for item in by_symbol.values()
-        if item.get("knowledge_mode") not in {None, "unknown"}
+        item.get("knowledge_mode", "unknown") for item in by_symbol.values()
     }
     symbol_qualities = {
-        item.get("source_time_quality") for item in by_symbol.values()
-        if item.get("source_time_quality") not in {None, "unknown_or_unverified"}
+        item.get("source_time_quality", "unknown_or_unverified")
+        for item in by_symbol.values()
     }
     overall_knowledge_mode = (
         next(iter(symbol_modes)) if len(symbol_modes) == 1
