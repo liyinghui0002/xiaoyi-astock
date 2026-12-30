@@ -138,3 +138,11 @@
 - 规则ID：`EVIDENCE_DRIVEN_PROGRESS_001`；权威档案：`docs/self_learning/2026-12-30-evidence-driven-progress-discipline.md`。
 - 启动入口：`AGENTS.md` 与 `docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md`；机械校验：`ci/xiaoyi_full_mode_preflight.py` 的四向规则ID集合对账（AGENTS正文、启动自检正文、两个REQUIRED_MARKERS元组）；负向回归：`tests/test_xiaoyi_full_mode_preflight.py`。
 - 新增任何AGENTS规则ID，必须同步启动自检与两个标记集合；缺任一接线，preflight必须失败。运行证据须精确绑定HEAD、Run/Job、日志和环境；UNKNOWN不得推断通过。
+
+
+## 2026-12-30｜PIT共享引擎与OutcomeLedger读取完整性
+
+- 引擎核心：`research/pit_backtest/engine.py`（PR #391已合入main）。
+- 共享结果账本：`research/pit_backtest/outcome_ledger.py`（PR #396已合入main）；追加LOCK_EX、读取LOCK_SH、逐行哈希校验、损坏行整本fail-closed、JSONL末行分隔符恢复。
+- 专项回归：`tests/test_pit_backtest_engine.py`、`tests/test_pit_backtest_outcome_ledger.py`；完整CI回执见 `docs/self_learning/2026-12-30-pit-outcome-ledger-read-integrity.md`。
+- 适用边界：共享研究模块，不代表U26/U30 adapter、ReplayContext历史事件时间、PIT来源许可或生产回放已完成；record_sha256不是数字签名。
