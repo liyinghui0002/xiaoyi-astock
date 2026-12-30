@@ -3371,3 +3371,11 @@
 - PR #39/#57 quarantine执行成功，原ref 404，归档SHA一致，50天保留。
 - 一次性workflow `.github/workflows/branch-quarantine-apply-pr39-pr57.yml`在PR #310删除；常驻quarantine workflow仍只读。
 - 不保留通用contents:write删除入口；未来删除需重新授权、重新审计和临时单独部署。
+
+## 2026-12-31 04:xx +08｜U30 P3 U14日K响应矩阵只读接线（PR #467）
+
+- **当前main基线**：`b26cba0be3ce1d003827814a76c5434aa7ffadcc`。复核发现主线已有K线诊断纯函数，但此前没有从U14 manifest读取个股/基准K线，也未在 `analyze_u30_inputs` 输出矩阵；旧PR #422含多文件继承变更且落后61 commits，不整支合并。
+- **增量实现**：只在U30既有入口增加manifest白名单读取、矩阵覆盖状态和非PIT诊断输出；只读现有事实，不请求、不回填、不写入；回放跳过当前成员K线；矩阵不进入watch/评分/排名/推荐。
+- **验证**：PR #467源代码测试HEAD `6a460b3b4a64fb4f0ecde07398c90a9503255ccc` 的 `unit-tests` Run `52839878722` SUCCESS，2756 tests / OK；`receipt-lineage` Run `52839879590` SUCCESS；Freshness Run `52839878510` SUCCESS，base_behind_main=0。随后仅新增状态字段与断言，最终HEAD须以最新PR checks复核。
+- **真实数据缺口**：runtime-data HEAD `9bcf8ef81c5325523a483092b2a91892baf74265`（递归树1051项）有177种个股K线fact路径，无 `market_kline_daily_sh000001`；U14当前K线universe仅由market_all股票列表组成，不含指数基准。当前矩阵基准状态必须为 `benchmark_fact_missing`，所有窗口UNKNOWN；不使用indexes实时快照伪造日K。
+- **边界**：EOD 15:00仅为保守日期代理，不是供应商真实发布时间；`pit_eligible=false`；P2成员许可/原子快照、U14指数K线来源与单位/时间资格、P5严格PIT、P7生产评审仍未完成。U30仍未注册、未调度、未生产运行。
