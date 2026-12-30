@@ -169,9 +169,9 @@ source_timestamp、source_available_at和collected_at含义不同，不得互相
 | P0 | 对照U01–U29、registry、core.facts、core.pool、数据源、开放PR和历史回执去重 | 明确复用/待接线/待验证/真实缺口 | 静态审查完成；并行PR仍需持续核对 |
 | P1 | 板块事件时间线与成员适配器边界 | 日期、分页、总数、重复、来源质量、case-sensitive node | mock测试通过；4个真实节点及2页/超限保护已验证；许可与长期稳定性未验证 |
 | P2 | 成员时间来源与有效区间schema（不含采集/持久化） | provider_data_date、source_timestamp、source_available_at、collected_at、first_seen_at/last_seen_at、valid_from/valid_to；禁止由采集时间推断成员生效时间 | 新增纯函数 evaluate_membership_temporal_provenance 与15项schema回归测试；当前Sina快照仍UNKNOWN/NON_PIT；许可未核实，持续采集/归档/持久化仍暂停 |
-| P3 | 个股跨板块响应矩阵 | 事件窗口对齐、相对强度、资金/量价质量、响应可重复性 | 新增独立非PIT K线窗口诊断纯函数与9项回归测试；仅对显式当前成员计算描述性价格响应，未自动接线；历史成员有效期、严格PIT、U13公共资金窗口仍阻塞完整矩阵 |
-| P4 | 新老龙头并列竞争与动态状态历史 | 提前发现、状态变更、保留分歧、无唯一裁判 | 未实现 |
-| P5 | 严格PIT历史回放与原U01/U02/U03/U04/U28对照 | 提前量、误报/漏报、关系准确率、最大不利波动、样本外表现 | 复用PR #38共享PITBacktestEngine；PR #38仍为严重陈旧Draft（270 ahead / 1489 behind，45 paths且与core/replay/facts/unit/pool/U26/U10-U13重叠），未选择性集成；U30适配器未开始，可信PIT数据证据仍阻塞 |
+| P3 | 个股跨板块响应矩阵 | 事件窗口对齐、相对强度、资金/量价质量、响应可重复性 | 已有独立非PIT K线窗口诊断纯函数与9项回归测试；U13公开3/5/10/20窗口只读消费端已接线，不重算；逐窗source_available_at/collected_at/knowledge_mode缺失，U30强制PIT=false；K线矩阵仍未自动接线，完整资金—价格矩阵未成立 |
+| P4 | 新老龙头并列竞争与动态状态历史 | 提前发现、状态变更、保留分歧、无唯一裁判 | PR #359已合入并通过当时精确HEAD CI；公开候选角色状态逻辑已实现，但U30未注册/未运行，真实运行态历史尚未产生 |
+| P5 | 严格PIT历史回放与原U01/U02/U03/U04/U28对照 | 提前量、误报/漏报、关系准确率、最大不利波动、样本外表现 | 共享PIT引擎核心已选择性承接为PR #391，精确HEAD `1c6c964`：2311 tests / OK、manifest 29/0/2、Freshness SUCCESS、5 ahead / 0 behind；仅引擎核心，不含账本/适配器/U30接线。PR #38账本篡改行去重与并发锁问题仍未解决，U30可信PIT数据证据仍阻塞 |
 | P6 | 独立mode=test试运行 | 独立状态目录、来源质量、连续运行和回执完整 | PR #364已通过CI执行U30CrossBoard(mode=test)合成fixture生命周期两次（临时state.test.sqlite/POOL_TEST）；首次newly_observed、二次role_expanded；1638 tests / OK。证明U30类本身可在合成输入下完成隔离运行、读取公开U13/U01/U02/U03输出并两次发布；不是实时数据/自然调度/生产运行；U30仍未注册/调度 |
 | P7 | 生产接线评审 | 证明增量价值、权限/隐私/数据质量、CI与Owner单独批准 | 未开始 |
 
