@@ -68,6 +68,26 @@ class XiaoyiFullModePreflightTests(unittest.TestCase):
                     for item in result["missing_rule_markers"]
                 ))
 
+    def test_fails_when_u27_source_freshness_rule_is_missing(self):
+        cases = (
+            ("AGENTS.md", "source_timestamp必须是完整日期时间"),
+            ("docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md", "source_timestamp必须是完整日期时间"),
+            ("docs/self_learning/2026-12-30-u27-report-window-delivery.md", "source_timestamp必须是完整日期时间"),
+        )
+        for relative, marker in cases:
+            with self.subTest(relative=relative):
+                with tempfile.TemporaryDirectory() as tmp:
+                    root = Path(tmp)
+                    self._write_fixture(root)
+                    path = root / relative
+                    path.write_text(path.read_text(encoding="utf-8").replace(marker, ""), encoding="utf-8")
+                    result = preflight.evaluate(root)
+                self.assertEqual(result["status"], "fail")
+                self.assertTrue(any(
+                    item["marker"] == marker and item["file"] == relative
+                    for item in result["missing_rule_markers"]
+                ))
+
     def test_passes_when_required_rules_and_files_are_present(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
