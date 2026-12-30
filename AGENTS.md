@@ -110,6 +110,7 @@
 - 已验证能力优先复用；已有但未接线只补最小接线；已有但待验证只补针对性验证；只有证据确认缺失才新增。重复实现必须说明迁移/兼容收益和弃用路径。
 - 每次更新后分别回读本地Library、xiaoyi-astock主仓和ai-cloud-workstation云仓；一个端成功不得宣称双端同步。记录文件SHA、分支HEAD、PR/CI和验收层级。
 - 2026-12-27纠偏：U13行业/概念板块资金流源审计早已在Issue #61/历史学习记录出现；旧PR #131已由clean-main PR #155替代并合并。当前Eastmoney/THS适配器仍是隔离研究数据，source_available_at UNKNOWN、PIT=false、动态分页覆盖未证明，不进入生产评分。
+- U13时间血缘：`first_observed_at` 必须按 `(symbol, vendor, data_date)` 隔离；供应商切换不得继承其他来源的首次观察时间。仅同源刷新保留旧首次观察时间；切源以本轮真实采集时刻建立新观察上界。来源发布截止点必须被严格越过才可判 stale，等于截止点仍等待。
 
 
 ## 当前mainline能力边界（2026-12-27；详细SHA见PROGRESS.md）
