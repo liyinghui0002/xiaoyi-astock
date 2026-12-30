@@ -8,13 +8,6 @@ on:
     paths:
       - "scripts/probe_baostock_index_kline.py"
       - "tests/test_baostock_index_kline_probe.py"
-  pull_request:
-    branches:
-      - main
-    types: [opened, synchronize, reopened]
-    paths:
-      - "scripts/probe_baostock_index_kline.py"
-      - "tests/test_baostock_index_kline_probe.py"
 
 permissions:
   contents: read
