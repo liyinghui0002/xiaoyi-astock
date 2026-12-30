@@ -222,14 +222,9 @@ def aggregate_fund_flow_windows(
             continue
         duplicate_window_days = sorted(set(window_days) & duplicate_days)
         if duplicate_window_days:
-            result["windows"][str(n)] = {
-                "status": "invalid_data", "required_trading_days": n,
-                "available_trading_days": sum(day in eligible_by_day for day in window_days),
-                "calendar_trading_days": n,
-                "duplicate_trading_days": duplicate_window_days,
-                "net_amount": None, "turnover_amount": None, "net_pct_of_turnover": None,
-            }
-            continue
+            raise ValueError(
+                "duplicate fund-flow record for " + ",".join(duplicate_window_days)
+            )
         missing_days = [day for day in window_days if day not in eligible_by_day]
         if missing_days:
             result["windows"][str(n)] = {
