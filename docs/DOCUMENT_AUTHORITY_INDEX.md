@@ -201,3 +201,13 @@
 - **接线**：`AGENTS.md` 新规则段、启动自检新段、`ci/xiaoyi_full_mode_preflight.py` 的 REQUIRED_FILES（29 → 30/30）与两个必需标记列表（191/191 → 195/195）、`tests/test_multi_ai_pool_write_review_protocol.py` 静态与双负向守卫、`.github/workflows/test-pre-layout.yml` 精确 paths 与专项步骤、`docs/deployment.md` 第十四节「写入授权审核契约入口」行、`docs/MULTI_AI_PARTICIPATION_INTENT.md` 段 90 补充、`PROGRESS.md` 第九十段、`docs/self_learning/2026-12-30-pool-write-review-protocol.md`。
 - **云仓同步**：`shared_pool/README.md`「写入流程」节补三项必查与 `authorization_ref` 留存、成员表加 `authorization_ref` 列（不可核验写 `UNKNOWN（未留存引用）`，不臆造历史授权）、当日反馈追加节；成功案例与任务板 T4 状态回执。
 - **状态分层**：契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / 每次写入已自动审核 / 每日自动执行生效 / 真实行情核验 / 生产验收互不冒充；审核是人工/授权动作不是平台自动 Hook，`authorization_ref` 不是数字签名或身份核验结论，真实身份认证入口与自动 OutcomeLabel 能力画像仍未实现。
+
+## 2026-12-30｜段 91 未完成项与下一检查点台账（MULTI_AI_OPEN_ITEMS_LEDGER_001）
+
+- **权威文档**：`docs/MULTI_AI_OPEN_ITEMS_LEDGER.md`（九节：一句话目的 / 实时核查快照 / A 类优化计划 10 项对账 / B 类 5 项等待自然证据含完成判据 / C 类 3 项未实现能力 / D 类 21 个开放仓库对象 / 计数口径 / 下一检查点顺序 / 硬边界与状态分层）。与段 87 意图页（意图层）、段 89 运营契约（运营节奏层）、段 90 写入审核契约（写入前关卡层）配套，本段为**收口与断点层**。
+- **蓝图依据**：`docs/blueprint.md` §45.37 续节；不新增章号、不改写 §39 / §45.34 / §45.35 / §45.36 / §46 既有结论。
+- **缺口来源**：Owner「还有多少未完成的？继续推进」；未完成项分散于 `PROGRESS.md` 断点续传段、云仓 `docs/multi_ai_collab_selection_optimization_plan_20261229.md`、`docs/audit/2026-12-30-dormant-rule-execution-audit.md`、任务板 T4、开放 PR/Issue 与双仓回执，**无接手先读的分层台账与完成判据**。按 `HISTORICAL_CAPABILITY_FALSE_NEGATIVE_001` 与 V2 防重复开发先对账，段 51/65/69–90 已有能力不重造。
+- **接线**：`AGENTS.md` 新规则段、启动自检新段、`ci/xiaoyi_full_mode_preflight.py` 的 REQUIRED_FILES（30 → 31/31）与两个必需标记列表（195/195 → 203/203）、`tests/test_multi_ai_open_items_ledger.py` 静态与双负向守卫、`.github/workflows/test-pre-layout.yml` 精确 paths（213 → 216）与专项步骤、`docs/deployment.md` 第十四节「未完成项与下一检查点台账入口（只读文档）」行、`PROGRESS.md` 第九十一段、`docs/self_learning/2026-12-30-open-items-ledger.md`。
+- **实时核查要点**：优化计划 10 项中 8 项已收口、2 项边界外（P0-1 / P1-4）；阶段 2 schema 须 Owner 单独批准 + DLP 审查；`runtime-data` 分支 HEAD 可读 `3a1b053`（811 条树项），历史 404 UNKNOWN **仅解除可读性**；`data/multi_ai_pool` 与 U26 比较账本仍不存在、12-30 无 `ci_intraday` 日志、`daily_automation_effective=false`、云仓 `governance/operational-activity.json` 未生成，均如实 UNKNOWN。合计 **11 项实质未完成**，另有 21 个开放仓库对象为治理存量而非缺陷。
+- **云仓同步**：`shared_pool/daily_feedback/2026-12-30.md` 第十八节、`shared_pool/README.md`「段 91 接手先读」、成功案例与任务板 T4 状态回执（不新增 `index.jsonl` 行、不改 digest 与固定五节生成器结构）。
+- **状态分层**：台账已写 / 规则已接线 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / 证据已到达 / 每日自动执行生效 / 身份认证实现 / 真实行情核验 / 生产验收互不冒充；台账是只读状态分层登记，不是门禁、不是平台自动 Hook、不是调度器或待办派发器，不 `run_now`、不擅自合并或关闭其他窗口 PR。
