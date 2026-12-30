@@ -224,6 +224,9 @@ on:
       - "docs/self_learning/2026-12-30-multi-ai-owner-intent-onboarding.md"
       - "tests/test_unit_count_parity.py"
       - "docs/self_learning/2026-12-30-unit-count-parity.md"
+      - "docs/MULTI_AI_LONG_TERM_COMPARISON_PROTOCOL.md"
+      - "tests/test_multi_ai_long_term_comparison_protocol.py"
+      - "docs/self_learning/2026-12-30-long-term-comparison-protocol.md"
 
 permissions:
   contents: read
@@ -246,6 +249,8 @@ jobs:
         run: python tests/test_multi_ai_owner_intent_onboarding.py -v
       - name: Run unit count parity guards
         run: python tests/test_unit_count_parity.py -v
+      - name: Run multi-AI long-term comparison protocol guards
+        run: python tests/test_multi_ai_long_term_comparison_protocol.py -v
       - name: Stage historical evidence into owning unit test folders
         run: python scripts/stage_unit_replay_evidence.py
       - name: Run isolated unit and replay tests

@@ -238,6 +238,18 @@
 - 文档状态性段落必须注明as_of和source_main_sha；旧快照改标HISTORICAL_ONLY，不能保留“实时/当前”标题误导后续接手。
 - 调用入口：AGENTS.md、本启动自检、ci/xiaoyi_full_mode_preflight.py必需文件/标记、tests/test_branch_quarantine.py正反回归、.github/workflows/branch-quarantine-retention.yml（复用现有Freshness所有成功PR/main-push/schedule运行；无新增cron、无写权限）。此workflow只管理显式allowlist，不是ChatGPT平台on-message Hook。
 
+## MULTI_AI_LONG_TERM_COMPARISON_PROTOCOL_001｜多 AI 长期对比运营契约自检
+
+任何 AI 接手或准备做「每日反馈 / 揭盲 / 比较 / 后续表现 / 选最优 / 自我学习」动作时，先确认：
+
+1. 已读 `docs/MULTI_AI_LONG_TERM_COMPARISON_PROTOCOL.md` 全页，并能说出「每日最小节奏约定」「8 阶段 checklist」「`consumer_refs` 六字段」三项各是什么。
+2. 已对账既有唯一入口（每日反馈生成器、对比审计 `comparison_layering_attribution`、云仓共享池、U26 只读消费方），不重造平行系统、不新建中央揭盲器或调度器。
+3. 时序铁律：**先锁定 → 后揭盲 → 再比较**；揭盲是人工/授权审核动作，不是定时触发；未锁定即见他人输出须标 `NON_BLIND`，不冒称 `INDEPENDENT`。
+4. 对比按 `independence_status` 四态分组不混算；后续表现只接受 T+1/T+3/T+5/T+10 布尔窗口标记、不计算收益、不臆造行情；154 条历史同源抽取不得作为独立样本。
+5. 「选最优」是长期可复核、经 Owner 审查的候选改进，进入 U26 自我学习与双仓自我学习箱；不投票、不自动改策略/权重/阈值/推荐、不覆盖单元输出。
+6. 8 阶段（HOST_STARTED → WRITEBACK_AUTHORIZED）每阶段无证据写 `UNKNOWN`，不跳级；写后回读 SHA，困难与解决办法写入双仓自我学习箱。
+7. 这是会话启动纪律与运营约定，不是平台自动 Hook；文档已写 ≠ 每日自动执行已生效 ≠ 身份认证已实现 ≠ 生产验收。
+
 ## MULTI_AI_OWNER_INTENT_ONBOARDING_001｜接手先读 Owner 意图自检
 
 任何 AI 接手或用户说「继续」时，先确认：

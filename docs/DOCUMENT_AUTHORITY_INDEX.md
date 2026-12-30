@@ -184,3 +184,11 @@
 
 - PR #145 Qlib archive probe、PR #146 BaoStock qualification仍Open/Draft；两者当前HEAD相对main均behind 863 commits，当前HEAD无workflow runs。
 - 仅作为有限样本/脚本研究候选，不得标记ASOF_READY或作为U30已验证PIT来源；授权、来源时间和退市/证券状态覆盖仍UNKNOWN/PARTIAL。
+
+## 2026-12-30｜段 89 多 AI 长期对比运营契约（MULTI_AI_LONG_TERM_COMPARISON_PROTOCOL_001）
+
+- **权威文档**：`docs/MULTI_AI_LONG_TERM_COMPARISON_PROTOCOL.md`（八节：一句话目的 / 已有能力对账 / 每日最小节奏 / 8 阶段 checklist / 揭盲时序与 owner + `consumer_refs` 六字段 / 选最优语义 / 硬边界 / 接手清单）。与段 87 `docs/MULTI_AI_PARTICIPATION_INTENT.md` 配套：前者讲运营约定，后者讲 Owner 意图。
+- **蓝图依据**：`docs/blueprint.md` §45.35 续节、§14 一览表 U26 行运营契约指针；不新增章号、不改写 §39 / §45.34 / §46 既有结论。
+- **缺口来源**：云仓 `docs/multi_ai_collab_selection_optimization_plan_20261229.md` P1-2（揭盲/比较/后续表现无流程与 owner、`consumer_refs` 未定义）、P2-1（每日协同节奏最小约定）、P2-2（8 阶段未 checklist 化）。工程侧段 76–85 唯一入口已存在，本段只补运营契约层。
+- **接线**：`AGENTS.md` 新规则段、启动自检新段、`ci/xiaoyi_full_mode_preflight.py` 的 REQUIRED_FILES（28 → 29/29）与两个必需标记列表（187/187 → 191/191）、`tests/test_multi_ai_long_term_comparison_protocol.py` 静态与负向守卫、`.github/workflows/test-pre-layout.yml` 精确 paths 与专项步骤、`docs/deployment.md` 第十四节「长期对比运营契约入口」行、`docs/unit_blueprints/U26-multi-ai-feedback-learning.md` 学习闭环段、`PROGRESS.md` 第八十九段、`docs/self_learning/2026-12-30-long-term-comparison-protocol.md`。
+- **状态分层**：运营契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 / 私仓资料权威回写 / 每日自动执行生效 / 真实行情核验 / 生产验收互不冒充；8 阶段是运营标签不是代码状态机，真实身份认证入口、独立推演、自动 OutcomeLabel 能力画像仍未实现。

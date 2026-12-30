@@ -282,6 +282,15 @@
 - 写回必须使用已验证身份和明确授权的写入路径；不能因克隆仓库、读到共享池或完成分析而推定有写权限。
 - 本规则复用现有项目入口和各席位自治执行，不建立中央调度器、中央推荐器、中央审批门禁或新的平行启动体系；各AI仍在自己的宿主/沙箱内执行并对自己的结果负责。
 
+## MULTI_AI_LONG_TERM_COMPARISON_PROTOCOL_001｜多 AI 长期对比运营契约（第八十九段）
+
+- **触发条件**：任何 AI 接手、用户说「继续」，或准备做「每日反馈 / 揭盲 / 比较 / 后续表现 / 选最优 / 自我学习」相关动作时；不因无当日推荐、CI 等待、定时任务未到达而跳过。
+- **先对账再动手**：工程侧已存在 `ci/multi_ai_daily_feedback.py`、`ci/multi_ai_compare_audit.py` 的 `comparison_layering_attribution`（`by_independence` 四态不混算、揭盲四态、T+1/T+3/T+5/T+10 窗口状态分层）、段 77–85 每日反馈桥接与字段自洽、云仓 160 条共享池与 U26 append-only 学习单元；按 `HISTORICAL_CAPABILITY_FALSE_NEGATIVE_001` 与 V2 防重复开发**不得重造**平行共享池/中央调度器/推荐器/第二套反馈包/第二套比较器/中央揭盲器/身份认证入口。
+- **执行动作**：① 读 `docs/MULTI_AI_LONG_TERM_COMPARISON_PROTOCOL.md` 全页；② 按「每日最小节奏约定」沿用既有时间阶段与同快照输入，各席位独立出稿并先锁定；③ **先锁定 → 后揭盲 → 再比较**，揭盲是人工/授权审核动作不是定时触发；④ 对比按 `independence_status` 四态分组、不混算，`consumer_refs` 只作只读引用，U26 为唯一只读取消费方；⑤ 「选最优」是长期可复核、经 Owner 审查的**候选改进**，不投票、不自动改策略/权重/阈值/推荐、不覆盖单元输出；⑥ 8 阶段 checklist 每阶段无证据写 `UNKNOWN`，不跳级；⑦ 写后回读 SHA，困难与解决办法写入双仓自我学习箱。
+- **口径**：`locked_before_reveal_declared` 只是声明顺序、不等于揭盲已核验；`coherence_verified` / `reveal_state` 等只是字段对账，不代表独立推演、盲测或收益已核验；154 条历史记录均为 `main_system_output_extraction`，不得作为 `INDEPENDENT` 独立性样本；`counts_are_consensus_evidence=False` 恒真。
+- **调用入口与验证**：本文件规则标记 + `docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md` 自检段 + `ci/xiaoyi_full_mode_preflight.py` 的 REQUIRED_FILES（28 → **29/29**）与两个必需标记列表（187/187 → **191/191**）+ `tests/test_multi_ai_long_term_comparison_protocol.py` 静态与负向守卫 + `.github/workflows/test-pre-layout.yml` 精确 paths 与专项步骤 + `docs/deployment.md` 第十四节接口唯一权威表 + `docs/DOCUMENT_AUTHORITY_INDEX.md` + `docs/blueprint.md` §45.35 + `PROGRESS.md` 第八十九段。
+- **边界**：本规则只管「运营约定与接手可读性」，是会话启动纪律，不是平台自动 Hook；不新建 cron、不改调度组/cron/Secret/Runner/通知/交易/U08/runtime-data，不改 `22163013` prompt，不 `run_now`/dispatch/rerun/cancel、不启用新触发器、不开放外部 AI 自动写入；不追溯改写云仓 160 条 `recommendations.jsonl`、154 条历史 provenance、`index.jsonl` 与 digest；不写 U08 私有数据/持仓/成本/凭证/token/secret、U27 outbox、原始聊天文本；不构成买卖建议、不下单、不投票、不覆盖主系统单元输出。状态分层：运营契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 / 每日自动执行生效 / 真实行情核验 / 生产验收**互不冒充**；真实身份认证入口与自动 OutcomeLabel 能力画像仍未实现，如实 UNKNOWN。
+
 ## MULTI_AI_OWNER_INTENT_ONBOARDING_001｜接手先读 Owner 意图（第八十七段）
 
 - **触发条件**：任何 AI 账号/工作代理首次进入本仓库工作区、收到本项目任务、从其他分支/沙箱续接，或用户说「继续」时；不因无当日推荐、CI 等待、定时任务未到达而跳过，也不等用户再次解释项目想法。
