@@ -25,7 +25,7 @@
 | 口径已写 / 一览表已补登 | 已完成（§14 29 行 + 表后说明、接手说明、接口表、权威索引、PROGRESS 段 88） |
 | GitHub description 已改并回读 | 已完成（REST PATCH + GET 逐字一致） |
 | 静态守卫已接线 | 已完成（本地 7 tests + workflow paths/步骤） |
-| 精确 HEAD CI / Owner 授权合并 | 见 `PROGRESS.md` 第八十八段末合并回执 |
+| 精确 HEAD CI / Owner 授权合并 | 已完成：PR #407 精确 HEAD `4258c9c3` 四项检查全 SUCCESS、`clean`、ahead 2 / behind 0；Owner 授权合并 main `14c36008`；合并后 2370 tests OK、preflight pass、paths 207、manifest 29/0/2、description 回读一致（详见 `PROGRESS.md` 第八十八段末） |
 | U30 注册 / 调度 / 生产运行 | **未发生**（P2 许可阻塞、P6/P7 未开始），本段只统一口径 |
 | 首次自然 schedule 回执 / 每日自动执行生效 / 生产验收 | 本会话不可核验，如实 UNKNOWN |
 
