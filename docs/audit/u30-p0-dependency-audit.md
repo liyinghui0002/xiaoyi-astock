@@ -385,7 +385,7 @@
 - Full-mode Run `52648028637` / Job `162926099571` SUCCESS：1572 tests / OK；preflight 21/21 required files、109/109 rule markers、无缺失；manifest 29 units / 0 errors / 2 warnings。
 - Freshness Run `52648028662` / Job `162926099322` SUCCESS：base `176513dca7cdb559fc8eef2408b52adf1c5bedbd`、head `9befe2c4c71a28094c401077da280f07d044b76a`、7 ahead / 0 behind、reasons=[]。
 - P4实现只读U01/U02/U03公开输出和U30自身公开历史，来源必须同日；输出角色变化，不比较跨单元score。P2实时成员请求新增双门授权和2×2×20上限，默认关闭。
-- CI明确shared_pool_written=false、production_state_written=false。U30仍未注册、未调度、未生产运行，故真实运行态历史尚未产生；P2许可/PIT阻塞，P5/P6/P7未完成。
+- CI明确shared_pool_written=false、production_state_written=false。U30仍未注册、未调度、未生产运行，故真实运行态历史尚未产生；P2许可/PIT阻塞，P5/P7未完成；P6的U30CrossBoard合成fixture mode=test烟测已通过CI，但自然数据运行与真实运行态历史仍待验证。
 
 
 ## 四十、P5既有共享PIT引擎发现与防重复决策（2026-12-30）
@@ -403,4 +403,36 @@
 - 创建P6测试文件时一次`create_file`调用遗漏`branch`参数，导致test-only文件直接进入main，commit `5bbe0b19215c4029ee82ff30e4769cd63503d525`。该提交只增加一个测试文件，不修改运行代码/生产状态，但未按PR审查流程执行，且没有Actions Run。
 - 立即停止后续写入；创建revert分支并通过PR #363删除该文件，PR merge SHA `27556dc67d6ae8cb925e962425a2bdecfff1f417`。该PR为单文件删除，Freshness Run `52650505589` / Job `162934354646`通过；删除-only路径未触发完整测试workflow。
 - 重新从revert后的main创建P6 r2分支，并显式传入branch参数重建`tests/test_u30_isolated_mode.py`；同时更新AGENTS.md，规定GitHub Contents API create/update/delete必须显式branch，写入前后核对HEAD/commit/compare。
-- P6 r2测试当前仅为PR候选；未通过精确HEAD CI前不宣称测试通过。此次误写已通过PR纠正，未改生产runtime-data、调度、Secret、通知或交易策略。
+- P6 r2测试已由PR #364合入main并通过精确HEAD CI（1638 tests / OK）；此次误写已通过PR #363纠正，未改生产runtime-data、调度、Secret、通知或交易策略。
+
+
+## 四十三、P6 U30CrossBoard mode=test烟测精确HEAD验收（2026-12-30）
+
+- PR #364 source HEAD `212c5f9da45a33c2f82a7991593de300d59b00e7`已合入main，merge SHA `8ec2e37cfdac54ac87db188b01281edfb3cb239a`。
+- Full-mode Run `52650898999` / Job `162935614909` SUCCESS：1638 tests / OK；manifest 29 units / 0 errors / 2 warnings。
+- Freshness Run `52650899076` / Job `162935615233` SUCCESS：base_behind_main=0、head_ahead_base=5、head_behind_base=0、reasons=[]。
+- 测试实际实例化`U30CrossBoard(mode="test")`并运行两次：第一次`newly_observed`，第二次读取上次U30公开输出历史后`role_expanded`；仅临时`state.test.sqlite`和`shared_pool-test`，没有normal `state.sqlite`或normal shared_pool。
+- 合成fixture、不触网、不启用成员查询；不代表真实数据源或生产运行。P2许可/P5 PIT仍阻塞，U30未注册/未调度，P7未开始。
+
+
+## 本轮P2许可与P3/P5并行状态复核（2026-12-30）
+
+### P2：新浪成员数据许可边界（保守暂停）
+
+- 已回读新浪财经官方《用户协议》：第2.5条要求未经事先书面授权不得进行未授权访问/使用；第2.7条许可个人、不可转让、非独占、非商业使用；第6.1条限制将信息内容用于商业目的、擅自整理后在源页面外展示及其他未经授权使用；第6.2条对分享/转发提出书面许可条件；第10.1条明确未经许可不得通过机器人/蜘蛛等程序监视、复制或传播内容。
+- 新浪财经官方MCP仓库README列出板块成分接口 `cnSectorComponentsRanking`，并明确新浪财经MCP/API不支持商用；具体API产品、费用、非商业个人使用范围与保存/导出条款仍需按服务平台单独确认。
+- 来源：https://finance.sina.cn/2021-05-12/detail-ikmxzfmm2033220.d.html ；https://github.com/sinafinance/mcpserver
+- **处置**：网页可访问、接口可返回或SDK可调用均不等于获得长期自动抓取、归档、站外展示或再分发许可。P2自动采集/长期快照继续暂停；只有确认具体产品、授权主体、非商业个人使用范围、频率、保存期限、展示/导出限制并取得必要书面许可后，才可重新评估。官方API/MCP可列为待核验候选，不代表已接入或免费。
+- 即使许可门解决，当前来源仍缺可信provider_data_date、source_available_at、valid_from/valid_to，分页快照非原子；不得把P2标记为PIT可用。
+
+### P3：当前已接线与未接线边界
+
+- 已有U30只读消费端复用U13 `aggregate_fund_flow_windows` 的公开输出，并通过 `ctx["pool"].read_output("u13_fund_flow")`读取；不重算、不读U13私有SQLite。#354已合入main并放行3/5/10/20窗口字段。
+- U13窗口摘要仍缺逐窗来源时间/采集时间/knowledge_mode的公开边界证据；U30因此强制 `pit_eligible=false`。P3 K线响应矩阵仍是显式输入描述性诊断，尚未接入自动分析；完整资金—价格矩阵不成立。
+
+### P4/P5/P6/P7状态
+
+- P4代码/测试已由PR #359合入；仅证明公开候选角色状态逻辑通过CI，未形成U30真实运行历史。
+- P5只复用共享PIT机制。共享PIT引擎核心已由PR #391合入main（源HEAD `1c6c9643d29e69461986d2479dcc328ec9e453bc`，merge `e795b879ac3de91a6a6de917ce78c52a124cd208`）；精确HEAD 2311 tests / OK，manifest 29/0/2，Freshness SUCCESS。它不含账本、适配器或U30接线。PR #38的OutcomeLabel账本篡改行去重/并发锁问题仍未解决，不能接入U26。
+- P6 U30CrossBoard(mode=test)隔离生命周期烟测已由PR #364合入，合成输入下两次运行成功；不代表自然数据、生产注册或调度。
+- P7生产接线评审未开始；U30仍未注册、未调度、未生产运行。
