@@ -1,6 +1,7 @@
 import unittest
 
 from core.index_kline_normalize import (
+    assess_index_kline_date_coverage,
     attach_index_observation_metadata,
     normalize_index_kline_rows,
 )
@@ -8,6 +9,47 @@ from units.u14_market_feed import INDEX_NAMES, INDEX_SYMBOLS
 
 
 class IndexKlineNormalizerTests(unittest.TestCase):
+
+    def test_calendar_coverage_ignores_confirmed_closed_days(self):
+        rows = [{"data_date": "2026-12-28"}, {"data_date": "2026-12-30"}]
+        calendar = {"2026-12-28": True, "2026-12-29": False, "2026-12-30": True}
+        result = assess_index_kline_date_coverage(
+            rows, "2026-12-28", "2026-12-30",
+            trading_day_checker=lambda day, exchange: calendar[day.isoformat()],
+        )
+        self.assertEqual(result["status"], "complete")
+        self.assertEqual(result["missing_trading_dates"], [])
+
+    def test_calendar_coverage_reports_missing_confirmed_trading_day(self):
+        rows = [{"data_date": "2026-12-28"}]
+        calendar = {"2026-12-28": True, "2026-12-29": True}
+        result = assess_index_kline_date_coverage(
+            rows, "2026-12-28", "2026-12-29",
+            trading_day_checker=lambda day, exchange: calendar[day.isoformat()],
+        )
+        self.assertEqual(result["status"], "missing_trading_days")
+        self.assertEqual(result["missing_trading_dates"], ["2026-12-29"])
+
+    def test_calendar_coverage_keeps_uncached_dates_unknown(self):
+        rows = [{"data_date": "2026-12-28"}]
+        calendar = {"2026-12-28": True, "2026-12-29": None}
+        result = assess_index_kline_date_coverage(
+            rows, "2026-12-28", "2026-12-29",
+            trading_day_checker=lambda day, exchange: calendar[day.isoformat()],
+        )
+        self.assertEqual(result["status"], "calendar_unknown")
+        self.assertEqual(result["unknown_calendar_dates"], ["2026-12-29"])
+        self.assertEqual(result["missing_trading_dates"], [])
+
+    def test_calendar_coverage_rejects_reversed_range_and_invalid_calendar_value(self):
+        with self.assertRaisesRegex(ValueError, "invalid_coverage_date_range"):
+            assess_index_kline_date_coverage([], "2026-12-30", "2026-12-28")
+        with self.assertRaisesRegex(ValueError, "invalid_trading_calendar_result"):
+            assess_index_kline_date_coverage(
+                [], "2026-12-28", "2026-12-28",
+                trading_day_checker=lambda day, exchange: "yes",
+            )
+
     def test_index_symbol_fixture_matches_u14_production_universe(self):
         expected = ["sh000001", "sz399001", "sz399006", "sh000688", "bj899050"]
         self.assertEqual(INDEX_SYMBOLS, expected)
