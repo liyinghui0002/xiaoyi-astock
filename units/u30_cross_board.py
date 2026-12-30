@@ -954,6 +954,8 @@ def build_leader_competition_watch(
         record = leader_outputs.get(unit_id)
         if not isinstance(record, dict):
             continue
+        if record.get("unit_id") not in {None, unit_id}:
+            continue
         payload = record.get("payload")
         if not isinstance(payload, dict):
             continue
@@ -981,8 +983,8 @@ def build_leader_competition_watch(
     # Only current, same-as_of cross-board member observations may contribute
     # a U30 role; a current snapshot is not historical membership evidence.
     u30_record = {
-        "published_at": "current_analysis",
-        "run_id": "current_analysis",
+        "published_at": "missing",
+        "run_id": "missing",
         "rule_version": "p0.2.0",
     }
     for candidate in (cross_board_items if isinstance(cross_board_items, list) else []):
