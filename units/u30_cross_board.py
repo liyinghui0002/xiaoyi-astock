@@ -1010,6 +1010,8 @@ def build_current_member_kline_response_matrix(
             "historical_membership_verified": False,
             "stock_fact_ref": _fact_reference(stock_fact),
             "benchmark_fact_ref": _fact_reference(benchmark_fact),
+            "stock_kline_status": "available" if stock_error is None else stock_error,
+            "benchmark_kline_status": "available" if benchmark_error is None else benchmark_error,
             "knowledge_mode": "public_history_reconstruction",
             "source_time_quality": (
                 "conservative_eod_proxy_not_verified_publication_time"
@@ -1373,6 +1375,15 @@ def analyze_u30_inputs(
             "source_time_quality", "unknown_or_unverified"
         ),
         "price_response_matrix_status": matrix_status,
+        "price_response_matrix_input_status": kline_matrix_read_status or "not_supplied",
+        "price_response_matrix_benchmark_status": (
+            "available"
+            if price_response_matrix and all(
+                item.get("benchmark_kline_status") == "available"
+                for item in price_response_matrix
+            )
+            else "missing_or_invalid" if price_response_matrix else "not_evaluated"
+        ),
         "price_response_matrix_symbol_count": len(price_response_matrix),
         "price_response_matrix_window_count": len(matrix_windows),
         "price_response_matrix_complete_window_count": matrix_complete_windows,
