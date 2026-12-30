@@ -985,7 +985,7 @@ def build_leader_competition_watch(
         "run_id": "current_analysis",
         "rule_version": "p0.2.0",
     }
-    for candidate in cross_board_items if isinstance(cross_board_items, list) else []:
+    for candidate in (cross_board_items if isinstance(cross_board_items, list) else []):
         if not isinstance(candidate, dict) or candidate.get("entity_type") != "stock":
             continue
         evidence = candidate.get("evidence")
