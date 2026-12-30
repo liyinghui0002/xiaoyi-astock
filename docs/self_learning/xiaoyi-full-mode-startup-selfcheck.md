@@ -148,6 +148,7 @@
 - `FUND_ATTITUDE_PROMOTION_EVIDENCE_001` 与 `FUND_ATTITUDE_PROMOTION_SCHEDULE_WINDOW_ATTRIBUTION_001`：仅在有已核实基线、真实日志目录、Run清单和窗口边界时，复用 `ci/fund_attitude_promotion_evidence.py` 做只读证据/窗口归因；不得臆造基线、dispatch、rerun或cancel。
 - `MULTI_AI_COMPARISON_SAFETY_BOUNDARY_001`：读取 `ci/multi_ai_compare_audit.py` 与共享池契约；同源抽取不得算独立共识，身份未经认证保持未验证，独立推演须先锁定本席位输出再揭盲。
 - `MULTI_AI_POOL_CONTRACT_001` 与 `MULTI_AI_SHARED_POOL_CLOUD_001`：复核 `core/multi_ai_pool.py`、云仓 `shared_pool/README.md` 与授权边界；只共享白名单结构化事实/意见，不把私有原文写入公开runtime-data；云仓写入需授权并回读SHA。
+- `MULTI_AI_B_FIELDS_SCHEMA_001`：共享池B类溯源字段必须按 `validate_b_field` 单一语义源校验；字段缺失/类型错误/来源元数据不完整时拒绝，不得静默补值或降级成普通文本。
 - `MULTI_AI_STRUCTURED_LEDGER_001`：按需检查 `core/ai_feedback.py`、U26集成和 `ci/snapshot.py`，确认仅枚举化结构字段进入公开账本，身份仍为self_asserted_unverified，U08/自由文本/测试文件被排除。
 - `ONE_TIME_BRANCH_QUARANTINE_001` 与 `WORKFLOW_PATH_FILTER_MATCH_001`：先核对一次性隔离清单和workflow paths过滤范围；规则/学习档案更新若不在触发paths内，必须补充匹配或明确由其他必经CI覆盖，不可误报已验证。
 - 本节的“按需运行”不表示自动调度或生产启用；必须根据真实触发条件执行，未触发/无证据时标记NOT_RUN或UNKNOWN并给出下一检查条件。
