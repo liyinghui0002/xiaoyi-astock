@@ -889,17 +889,36 @@ def _u30_kline_close_map(
         if close is None or close <= 0:
             return {}, "invalid_bar_close"
         available_at = str(bar.get("source_available_at") or "")
-        available_day = _valid_date(available_at[:10])
-        if not available_day:
+        first_observed_at = str(bar.get("first_observed_at") or "")
+        lower_bound = str(bar.get("availability_lower_bound") or "")
+        upper_bound = str(bar.get("availability_upper_bound") or "")
+        if not available_at:
             return {}, "source_available_at_missing_or_invalid"
-        if available_day > as_of:
+        if not first_observed_at:
+            return {}, "first_observed_at_missing_or_invalid"
+        try:
+            available_dt = datetime.fromisoformat(available_at)
+            first_observed_dt = datetime.fromisoformat(first_observed_at)
+        except ValueError:
+            return {}, "source_available_at_missing_or_invalid"
+        if available_dt.tzinfo is None or first_observed_dt.tzinfo is None:
+            return {}, "source_available_at_timezone_missing"
+        if available_at != first_observed_at:
+            return {}, "source_available_at_not_first_observed_at"
+        if bar.get("time_evidence_tier") != "provider_date_only":
+            return {}, "time_evidence_tier_not_provider_date_only"
+        if lower_bound != f"{day}T15:00:00+08:00":
+            return {}, "availability_lower_bound_not_matching_market_close"
+        if upper_bound != first_observed_at:
+            return {}, "availability_upper_bound_not_matching_first_observed_at"
+        if first_observed_dt < datetime.fromisoformat(lower_bound):
+            return {}, "first_observed_before_market_close_lower_bound"
+        if first_observed_dt.date().isoformat() > as_of:
             return {}, "future_source_available_at"
-        if available_at != f"{day}T15:00:00+08:00":
-            return {}, "source_available_at_not_matching_conservative_eod_proxy"
-        if bar.get("availability_precision") != "trade_date_only_conservative_eod":
-            return {}, "availability_precision_unverified"
         if bar.get("knowledge_mode") != "public_history_reconstruction":
             return {}, "bar_knowledge_mode_unverified"
+        if bar.get("pit_eligible") is not False:
+            return {}, "public_history_reconstruction_must_remain_non_pit"
         by_day[day] = close
     if not by_day:
         return {}, "no_completed_bars_as_of"
@@ -1014,7 +1033,7 @@ def build_current_member_kline_response_matrix(
             "benchmark_kline_status": "available" if benchmark_error is None else benchmark_error,
             "knowledge_mode": "public_history_reconstruction",
             "source_time_quality": (
-                "conservative_eod_proxy_not_verified_publication_time"
+                "provider_date_only_first_observed_not_publication_time"
                 if benchmark_error is None and stock_error is None else "unknown_or_unverified"
             ),
             "as_of": target_date or "UNKNOWN",
