@@ -274,10 +274,15 @@ class U27Display(UnitBase):
                 _date_allowed(_source_timestamp_date(value), context_allowed_dates)
                 for value in item_source_timestamps
             ]
-            published_checks = [
-                _date_allowed(_source_timestamp_date(value), context_allowed_dates)
-                for value in published_timestamps
-            ]
+            published_date_values = [_source_timestamp_date(value) for value in published_timestamps]
+            if any(value == "UNKNOWN" for value in published_date_values):
+                published_checks = [None]
+            elif published_date_values:
+                # A feed is judged by its newest publication; older retained items may remain relevant.
+                newest_published_date = max(published_date_values)
+                published_checks = [_date_allowed(newest_published_date, context_allowed_dates)]
+            else:
+                published_checks = []
             data_date_check = _date_allowed(data_date, fact_allowed_dates)
             required_source_checks = (
                 fact_source_checks if fact_refs
