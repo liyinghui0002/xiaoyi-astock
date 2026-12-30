@@ -6,7 +6,7 @@
 - **PR #365/#370/#371** 均已关闭为superseded、未合并；对应旧分支仍待删除。#365的六个文档patch已逐文件核验：三份独有差异移植至#374，另三份在当前main已与patch结果一致。
 - **PR #373** 当前治理候选，基于最新main；精确HEAD `0054bc34d677be0ae0ebd7e72420d850ba6df276` 的Full-mode Run `52662898632` / Job `162975400317`：Preflight通过、1945 tests / OK、manifest 29 units / 0 errors / 2 warnings；Freshness Run `52662898582` 成功。PR未合并。
 - **PR #374** 当前文档/审计候选；前一精确HEAD `31f437ed4a5d956a9b54cd0e73cc94dbdb425f0a` 的Full-mode Run `52662782560` / Job `162975003824`：1944 tests / OK、manifest 29 units / 0 errors / 2 warnings；Freshness Run `52662782548` 成功。当前快照提交会触发新一轮CI，未合并。
-- **PR #38** 仍为Draft，当前比较270 ahead / 1470 behind / 45 changed paths；保留独有研究，禁止整支合并。
+- **PR #38** 仍为Draft，当前比较270 ahead / 1474 behind / 45 changed paths；保留独有研究，禁止整支合并。
 - 截至本快照：开放PR 14个、远端分支66个；关闭的旧PR不代表分支ref已删除。分支状态详见`docs/audit/2026-12-30-branch-cleanup-audit.md`。
 - **U30 P6** 只证明隔离的synthetic `mode=test` UnitBase生命周期；U30仍未注册、未调度、未生产运行。PIT主线依赖与PR #38状态见U30审计/蓝图。
 - **多AI/资金态度休眠规则**：U26案例账本有自然运行与持久化，但多AI比较文件未出现；云仓154条推荐均为主系统输出抽取；每日反馈自动首跑未证实；资金态度提升脚本为手动触发，本轮无自然调度窗口故NOT_RUN。详见`docs/audit/2026-12-30-dormant-rule-execution-audit.md`。
