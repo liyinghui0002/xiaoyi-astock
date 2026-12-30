@@ -452,6 +452,8 @@
 - 14:35必须是独立close cron（UTC `35 6 * * 1-5`），盘中09:35/10:35/11:35/13:35使用独立intraday cron；旧合并cron仅保留兼容解析。若14:35 schedule漏投，GitHub watchdog的14:47 tick与独立Work cron的14:50 dispatch是两条不同兜底；本次14:50回执的Actions event为workflow_dispatch。若15:10 schedule漏投，Work cron 15:20与GitHub watchdog 15:27可在closing_report窗口内补跑afterhours；08:47 GitHub watchdog/08:50 Work cron可兜底盘前组。不得混称触发来源。
 - 双重opt-in、worker CLI `--confirm-external-delivery`、渠道凭据和收件目标边界保持不变。此规则不授权改Secret、仓库变量、收件人或真实设备测试。
 - 回归必须覆盖：三个窗口正反边界、普通事件仍被交易时段门禁阻断、报告幂等入队、报告过窗不发送、premarket/close/afterhours组包含U27且U27最后执行、14:35 cron与schedule registry一致。
+- 报告新鲜度不得只看输出日期：必须同时核对输出记录 `data_date`、底层 `fact_ref.data_date`、完整 `source_timestamp`（北京时间日期匹配报告目标日）与明确的 `quality_status`；`quality_status` 必须为 `ok` 才可标记 fresh。已知日期/来源时间不匹配标记 `stale_input=true`；来源时间缺失/格式不完整或质量缺失/非 ok 标记 `stale_input=unknown`，不得用 `collected_at` 冒充来源时间。source_timestamp必须是完整日期时间，且北京时间日期必须匹配报告目标日；quality_status必须为ok才可标记fresh。
+- U27来源明细必须公开 `source_timestamp`、`quality_status`、`freshness_reason`；事实引用只通过 `facts.public_ref()` 和 `core.pool` 的受控白名单透传，不公开事实正文或私有字段。U13现有覆盖/代码保护边界不变，缺少来源时间或质量状态的U13事实保持 UNKNOWN，不在本规则下改写U13单元。
 
 ## FUND_ATTITUDE_EVIDENCE_CHECKPOINT_001｜断点续传证据检查点（第七十四段，资金态度线）
 
