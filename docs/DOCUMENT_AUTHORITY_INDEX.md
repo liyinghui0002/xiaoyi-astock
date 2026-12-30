@@ -167,6 +167,13 @@
 
 ## 2026-12-30｜U30读取U13逐窗时间证据
 
-- **候选**：PR #405（Draft）；学习记录 `docs/self_learning/2026-12-30-u30-u13-window-time-consumer.md`。
+- **已合入**：PR #405；学习记录 `docs/self_learning/2026-12-30-u30-u13-window-time-consumer.md`。
 - **规则**：复用U13公开3/5/10/20窗口；system_collected_by_asof要求source/collection均不晚于as_of，public_history_reconstruction允许事后采集但单独标识；时间戳必须带时区，混合模式/缺字段fail-closed。
+- **验收**：2363 tests / OK，U30专项58 tests / OK，manifest 29/0/2，Freshness SUCCESS。
 - **边界**：U30 pit_eligible仍为false，P2成员快照许可/原子性与U14历史来源覆盖仍阻塞。
+
+
+## U14历史数据资格依赖状态（2026-12-30）
+
+- PR #145 Qlib archive probe、PR #146 BaoStock qualification仍Open/Draft；两者当前HEAD相对main均behind 863 commits，当前HEAD无workflow runs。
+- 仅作为有限样本/脚本研究候选，不得标记ASOF_READY或作为U30已验证PIT来源；授权、来源时间和退市/证券状态覆盖仍UNKNOWN/PARTIAL。

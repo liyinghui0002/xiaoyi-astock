@@ -248,7 +248,7 @@
 - PR #341（U27定时报告窗口与14:35尾盘观察恢复）已合并，merge commit `110605e480649162656f6e3eb65c959e8622b5f4`，北京时间约2026-12-30 06:45:58。与r10原基线 `ca44740c3fb8758ada0ec3061e4a0f2a24be9230` 比较，main仅前进1个提交、改动19个路径；包括U27报告窗口、14:35独立close cron、调度映射及治理规则。
 - 逐项比较19个main新增/修改路径与U30九个专属路径：**无路径交集**。U27修复完整保留在r11基线，不复制、不覆盖，也不把U27变更混入U30。
 - r10 PR #340精确HEAD `9e409ef4901890d94d0c43a1f0875bbded208dea` 相对最新main为13 ahead / 1 behind。为满足“最新main整合、只迁移U30变更”，新建r11分支直接从main `110605e480649162656f6e3eb65c959e8622b5f4`起步，仅选择性承接r10的九个U30文件；不修改AGENTS、PROGRESS、共享蓝图、部署、U13/U14、core/pool、registry、workflow、cron、runtime-data、U08或生产参数。
-- U30 P3资金—价格对齐曾受U13发布摘要数字horizon和嵌套字段白名单限制；PR #400已合入main，3/5/10/20及逐日时间元数据现经`core/pool.py`精确白名单公开。当前后续缺口转为U30只读消费端对逐窗knowledge_mode/source_available_at/collected_at的再验证，PR #405（Draft）候选补齐；U30仍不重写窗口算法、不读取U13私有SQLite。
+- U30 P3资金—价格对齐曾受U13发布摘要数字horizon和嵌套字段白名单限制；PR #400已合入main，3/5/10/20及逐日时间元数据现经`core/pool.py`精确白名单公开。当前后续缺口转为U30只读消费端对逐窗knowledge_mode/source_available_at/collected_at的再验证，PR #405已合入main补齐；U30仍不重写窗口算法、不读取U13私有SQLite。
 - P2成员历史快照继续暂停：新浪成员源仍缺可信provider data_date/source_available_at与历史有效区间，分页非原子，许可范围未核实；不增加定时抓取、持久化、站外展示或再分发。P3 K线响应纯函数仍为显式输入诊断，未接入自动分析；U14 K线属于public_history_reconstruction，不能宣称严格PIT。
 - 本节是分支迁移与依赖现状回执，不代表r11已通过测试、PR已创建/合并、U30已注册/调度或生产运行。r11必须对最终精确HEAD重新执行全量测试、preflight/manifest与branch freshness；旧r10 Run不能替代。
 
@@ -341,7 +341,7 @@
 - PR #400合入后复核main `core/pool.py`：`flow_windows`容器、数字期限键`3/5/10/20`以及窗口内knowledge_mode/逐日source_available_at/collected_at均通过精确白名单；未放行任意未知嵌套字段。
 - U13的`publish.active[:10]`确实将已有`aggregate_fund_flow_windows`的`windows`摘要发布为`flow_windows`；U30不重写聚合。新增只读消费端`read_u13_flow_window_summary`，由`U30CrossBoard.analyze`通过`ctx["pool"].read_output("u13_fund_flow")`读取并自动记录consumed_output_refs。
 - 消费端对齐payload.target_date与U30 as_of；校验3/5/10/20、required/available trading days、provider_contract及CNY单位、positive/negative/flat计数、continuity ratios/streaks/daily_direction_sequence和方向一致性。缺失、被净化、日期错配、嵌套字段不完整、非前10股票均保留明确UNKNOWN状态；绝不回退重算或读私有SQLite。
-- PR #400后当前main净化形状已保留3/5/10/20窗口和逐日时间元数据；PR #405候选让U30读端逐窗复核时间证据，并将system_collected_by_asof/public_history_reconstruction分别标注。即使system模式通过，U30仍强制`pit_eligible=false`，因为成员快照许可/原子性与U14来源资格仍未解决。
+- PR #400后当前main净化形状已保留3/5/10/20窗口和逐日时间元数据；PR #405已合入main让U30读端逐窗复核时间证据，并将system_collected_by_asof/public_history_reconstruction分别标注。即使system模式通过，U30仍强制`pit_eligible=false`，因为成员快照许可/原子性与U14来源资格仍未解决。
 - 新增7项测试（完整窗口、净化后空容器、日期错配、嵌套字段缺失、response附加、非前10、Unit实际经pool API读取）。不修改共享`core/pool.py`或U13，Issue #61原父路径限定白名单交接仍由共享责任方处理。
 - 该增量只改U30自身代码/测试/蓝图/审计，不注册、不调度、不启用P2采集或生产行为；r15最终HEAD必须重跑完整CI/preflight/manifest/Freshness。
 
@@ -366,7 +366,7 @@
 - 已修正过时的共享池过滤回归：现在直接调用`core.pool.safe_public_payload`后断言3/5/10/20期限仍可见，U30消费端状态为available、窗口为complete_descriptive；同时保留`pit_eligible=false`与来源时间质量UNKNOWN。Unit级公共池读取测试也改用净化后的输出。
 - PR #355为r16当前候选；分支迁移/测试修改后需以最终HEAD重新执行完整测试、治理preflight、manifest和Freshness。旧r15的1458 tests及历史Freshness不能作为r16验收。
 - 不改变registry、PLANNED、GROUPS、schedule_registry、scheduled-run workflow、runtime-data、Secret、真实通知、评分阈值、交易行为或U08私有数据。U30仍未注册、未调度、未生产运行。
-- P2持续成员采集/持久化仍暂停：Sina使用许可范围未核实，当前成员快照非原子且provider_data_date/source_available_at缺失。P3当前成员K线矩阵仍为显式输入的描述性非PIT诊断，不自动接线。PR #400已公开U13逐窗时间字段，PR #405候选在U30读端验证；即使通过仍不宣称严格PIT。
+- P2持续成员采集/持久化仍暂停：Sina使用许可范围未核实，当前成员快照非原子且provider_data_date/source_available_at缺失。P3当前成员K线矩阵仍为显式输入的描述性非PIT诊断，不自动接线。PR #400已公开U13逐窗时间字段，PR #405已合入main在U30读端验证；即使通过仍不宣称严格PIT。
 
 
 ## 三十七、P4跨单元公开候选角色观察与成员查询双门（2026-12-30）
@@ -473,9 +473,17 @@
   - 新浪财经MCP接口目录：https://zyhub.finance.sina.cn/mcp
 
 
-## 2026-12-30｜U30消费U13逐窗时间证据（PR #405候选）
+## 2026-12-30｜U30消费U13逐窗时间证据（PR #405已合入main）
 
 - U30只读复用U13发布窗口，不重算资金聚合；每个完整窗口要求明确`knowledge_mode`，逐日source/collection时间必须为带时区ISO时间。
 - 所有模式均要求`source_available_at <= as_of`且`collected_at >= source_available_at`；`system_collected_by_asof`额外要求`collected_at <= as_of`；`public_history_reconstruction`允许事后采集，但单独标识，不等同于系统当时已知。
 - 不同窗口知识模式混杂时，整只股票的窗口摘要标记`mixed_knowledge_mode`，不报告available；缺失/错误时间证据则该窗口fail-closed。
 - U30在窗口级、股票级和coverage级公开knowledge_mode/source_time_quality，但`pit_eligible`仍固定false；P2成员快照许可/原子性与U14历史来源覆盖是独立门槛。
+
+
+## 2026-12-30｜P3 U30消费端合并回执与U14依赖复核
+
+- PR #405已合入main，merge `805f844b997d70aba8b8fc621d3e5180316ca87b`，源HEAD `626d35ec6b1a4dde47f68ed1a40b61ecb351a2ca`。
+- 精确HEAD全量 `2363 tests / OK`；U30专项58 tests / OK；U13聚合26、pool 1、PIT engine 25、adapter 14、receipt 9+6+2专项均通过。U28 pre-layout 10 + 14 + 2363 tests / OK，manifest 29 units / 0 errors / 2 warnings；Freshness SUCCESS。
+- U30现在消费PR #400公开的逐窗knowledge_mode/source_available_at/collected_at，并在window/symbol/coverage层级输出source_time_quality；pit_eligible仍固定false。
+- U14依赖PR #145（Qlib archive probe）和PR #146（BaoStock source qualification）截至本次回读仍Open/Draft，base均为旧提交`24ed8d5`；相对当前main `805f844` 均behind 863 commits，当前HEAD workflow run列表为空。旧的有限样本/脚本Blob回执不等于当前HEAD CI，也不构成Tushare/BaoStock数据授权或严格PIT资格。U30不整支合并、不把两项标记为ASOF_READY。
