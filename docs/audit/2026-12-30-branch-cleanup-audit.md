@@ -221,6 +221,29 @@
 
 删除前后回读：远程分支 **70 → 69**（`git ls-remote origin refs/heads/<分支>` 返回 0 行）；main `ba86f6b`、runtime-data 仓 `commits/main` 回读 404（如实 UNKNOWN）、云仓 `a1c9b21` 未因删除改动；未关闭/编辑任何 PR、未改 workflow / cron / Secret / Runner / 通知 / 交易 / 调度，未 dispatch / rerun / cancel。开工、合并前与删除前均按段 78 并发纪律与 `EVIDENCE_DRIVEN_PROGRESS_001` 回读三仓 HEAD、全量开放 PR、近 20 个 Actions run 的 headBranch、workflow 触发面（无 `on: delete`）、两仓 `.git/*.lock` 与本地进程；本轮并发窗口新建 #380（U30 休眠规则架构，`CLEAN`），#378 / #374 仍开放，远程分支数因此上升到 70；另有 `xiaoyi-scheduled-run` 自然调度产物 `2a91640`（仅 `reports/` 4 文件）使 main 前进，本段已 `git pull --ff-only` 刷新后再建分支，如实登记为自然调度产物、不冒充定时任务首次运行回执。首个精确 HEAD `8b119c0` 的 `unit-tests` check failure 由 CI 跨仓路径守卫引起，按实测更正守卫后新 HEAD `a2fae15` 两项 check 与两个 workflow 全 SUCCESS，未 rerun / cancel。本节补记不冒充初始 92 分支复核结论，数量按实时 `git ls-remote` 回读为准；删除只作用于本段已合并分支，不干扰并发窗口或自然调度。
 
+
+## 十四、2026-12-30｜U30休眠规则与跨窗口候选状态
+
+| 项目 | 当前状态 | 处置 |
+|---|---|---|
+| PR #378 四向规则ID守卫 | 旧HEAD `2cf107328c6aef6ae57ded84383c2a7418cf113e`，2219 tests / OK，但main已前进6 commits | 需基于最新main重建，重新核对新增规则ID，旧绿灯不作为当前验收 |
+| PR #380 U30休眠规则/架构审计 | 分支 `docs/u30-dormant-rules-architecture-current-main-20261230-r1`，原HEAD `ddd8cc1284199d74519340146eeb5ad7e0c83567`；2274 tests / OK；Freshness因base过期/behind 3失败 | 本轮以最新main `3a53215d3a51113c3e3ac1a80b0f2db896ae39eb`重建，待精确HEAD CI与Freshness |
+| PR #374旧U30审计 | 已关闭、未合并 | 替代关系已记录；旧ref待核验后清理，关闭不等于删除 |
+| PR #379多AI叙事一致性 | 已合并，merge SHA `83308ef3f659582243c77c959b448097951fdabf` | 与本轮U30文档PR无关 |
+| PR #38/#34/#25 | 270/1495/45；202/1516/47；83/1538/43 | 不整支合并，选择性复用；共享文件单写者 |
+
+分支ref清理仍需逐项满足：目标HEAD已由main完整承接、无开放PR/Issue依赖、无其他窗口认领；当前连接器无受支持的branch-delete动作，不把“已关闭”描述为“已删除”。
+
+
+## 十五、2026-12-30 03:55Z｜并行PR与U30 P6最新回读（覆盖前述历史状态）
+
+- 当前main：`ce3d6756e54799c19792122d5d1e65324a2c39a0`。
+- PR #378旧规则守卫分支已关闭、未合并；其功能由当前main重建的PR #384承接。PR #384 HEAD `80846892562f8880cbaf0b337bce5c261c1550a4`，44/44/44/44，Full-mode Run `52674032312` / Job `163011891828` **2277 tests / OK**，manifest 29/0/2；Freshness Run `52674032337` / Job `163011891940`成功，精确base/head、behind=0。
+- PR #380 U30文档候选最新HEAD `9625fbaa2528e8e46c142bd9c89460497e454b30`，4 ahead / 0 behind、9 paths；Full-mode Run `52674426214` / Job `163013186179` **2276 tests / OK**，manifest 29/0/2；Freshness Run `52674426138` / Job `163013186051`成功，base/head精确匹配、behind=0、event_base_sha_stale=false、reasons=[]。PR仍开放未合并。
+- PR #374已关闭为superseded；远程旧ref仍待独立清理核验，不能把关闭等同删除。PR #379是已合并的多AI叙事规范，不是U30文档PR。
+- P6证据已更正：main测试`tests/test_u30_isolated_mode.py`直接实例化`U30CrossBoard(mode="test")`，使用合成U13/U01/U02/U03与市场/板块输入，连续运行两次，观察`newly_observed`→`role_expanded`，只写`state.test.sqlite`与`shared_pool-test`。这是U30类的合成CI烟测，不是自然数据运行、注册、调度或生产验收。
+- 高层`docs/blueprint.md` P6摘要行仍旧标“未开始”；因PR #34/#38也修改该共享文件，本PR不覆盖该行，留待共享写入者协调后同步。PR #38/#34/#25当前陈旧度分别270/1495/45、202/1516/47、83/1538/43；不整支合并。
+
 ## 十四、段 86 自身功能分支清理补记
 
 按同一三条件复核本段新建、已合并的功能分支后清理：
