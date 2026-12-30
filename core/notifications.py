@@ -431,7 +431,7 @@ def send_pushplus(title: str, content: str, env: dict[str, str] | None = None,
                   opener: Callable[..., Any] | None = None,
                   window_check: Callable[[], bool] | None = None) -> dict[str, Any]:
     env = os.environ if env is None else env
-    token = _first_env(env, "PUSHPLUS_TOKEN", "PUSHPLUSTOKEN", "PUSHPLUS_ACCESS_KEY")
+    token = _first_env(env, "PUSHPLUS_TOKEN", "PUSHPLUSTOKEN")
     if not token:
         return {"status": "not_configured", "provider": "pushplus"}
     blocked = _delivery_guard(env, window_check)
@@ -450,9 +450,17 @@ def send_pushplus(title: str, content: str, env: dict[str, str] | None = None,
         code = str(result.get("code", "unknown"))
         if code == "200":
             data = result.get("data")
-            receipt_id = data.get("shortCode") if isinstance(data, dict) else None
+            if isinstance(data, dict):
+                receipt_id = data.get("shortCode")
+            elif isinstance(data, str):
+                # PushPlus returns asynchronous receipt IDs as a string; rule-based
+                # multi-channel sends may return comma-separated IDs.
+                receipt_id = data.strip() or None
+            else:
+                receipt_id = None
             return {"status": "accepted", "provider": "pushplus",
-                    "api_code": code, "receipt_id": receipt_id}
+                    "api_code": code, "receipt_id": receipt_id,
+                    "delivery_state": "pending_confirmation" if receipt_id else "receipt_unavailable"}
         return {"status": "failed", "provider": "pushplus", "api_code": code,
                 "api_message": str(result.get("msg", "no-message"))[:120]}
     except (TimeoutError, OSError) as exc:
