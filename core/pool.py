@@ -79,13 +79,13 @@ _PUBLIC_ITEM_FIELDS = {
 }
 _PUBLIC_EVIDENCE_FIELDS = {
     "boards", "board", "board_chg", "leader_ref", "change_pct", "amount",
-    "turnover", "nmc_yi", "price", "fact_ref", "kline", "hist_gain_pct",
+    "turnover", "nmc_yi", "price", "fact_ref", "flow_fact_ref", "rank_fact_ref", "stock_fact_ref", "kline", "hist_gain_pct",
     "hist_high", "catalyst", "amplitude_pct", "name_hint", "rumor_note",
     "omitted_by_others", "why_missed", "pick_date", "market_stage", "market_regime",
     "u29_risk_flag",
     "sector_index_symbol", "sector_benchmark_symbol",
 }
-_PUBLIC_FACT_REF_FIELDS = {"fact_id", "fact_version", "kind", "data_date", "collected_at", "source_timestamp"}
+_PUBLIC_FACT_REF_FIELDS = {"fact_id", "fact_version", "kind", "data_date", "collected_at", "source_timestamp", "source", "quality_status"}
 _PUBLIC_KLINE_FIELDS = {
     "ret5", "ret20", "ret60", "from_high60_pct", "vol_ratio5_20",
     "consec_limit_up", "zt_count_10", "above_ma20", "above_ma60",
@@ -139,7 +139,7 @@ def _safe_evidence(value: Any) -> dict[str, Any]:
         if key not in value:
             continue
         item = value[key]
-        if key == "fact_ref":
+        if key == "fact_ref" or key.endswith("_fact_ref"):
             safe = _safe_nested(item, _PUBLIC_FACT_REF_FIELDS)
             if safe:
                 out[key] = safe
