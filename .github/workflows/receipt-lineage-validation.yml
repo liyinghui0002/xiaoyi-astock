@@ -39,5 +39,9 @@ jobs:
           python3 -m unittest discover -s tests -p 'test_fact_lineage.py' -v
           python3 -m unittest discover -s tests -p 'test_run_group_lineage_receipt.py' -v
           python3 -m unittest discover -s tests -p 'test_unit_receipt_write_lineage.py' -v
+      - name: Run U13 flow-window time-evidence contract tests
+        run: |
+          python3 -m unittest tests.test_u13_fund_flow_windows -v
+          python3 -m unittest tests.test_pool_flow_windows_public -v
       - name: Run full repository test suite
         run: python3 -m unittest discover -s tests -v
