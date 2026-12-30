@@ -1,3 +1,13 @@
+## 2026-12-30 12:04｜MIGRATION_INTERFACE_CONTINUITY_001 全局启动入口接线（PR #390）
+
+- **当前基线**：main `5e1640c3ce32ab95d6f34b19984391cb868a6038`；本PR精确HEAD `6c04c535b09ee3054635b2a342ff9fe7b27b4fa7`，compare 1 ahead / 0 behind。第一阶段PR #383已合并，规则文档、12类合同、证据包CLI与专项CI已在main。
+- **四向接线**：本PR把 `MIGRATION_INTERFACE_CONTINUITY_001` 同步到 AGENTS 正文、启动自检正文、`ci/xiaoyi_full_mode_preflight.py` 的 AGENTS/自检两组 REQUIRED_MARKERS；并把规则档案、合同、CLI、测试加入 REQUIRED_FILES。规则标记计数：AGENTS 6/6、自检 6/6、preflight两组各6项（160/160）；缺任一规则/执行文件即失败的负向测试已加入。
+- **精确HEAD CI**：Run `52675820287` / Job `163017740257` SUCCESS；启动preflight **27/27文件、160/160标记**；迁移专项 **10/10**；全量 **2288 tests OK**；manifest **29 units / 0 errors / 2 warnings**。Freshness Run `52675820319` SUCCESS；精确HEAD `6c04c535b09ee3054635b2a342ff9fe7b27b4fa7`。
+- **失败与修复留痕**：① r2 首次freshness Run `52675545399` 失败：main在PR事件后前进1个提交，event base SHA已过期，审计明确 `event_base_sha_stale=true` / `head_behind_base=1`；未强推，按最新main重建r3。② r2单测Run `52675328109` 失败：JS字符串 `replace()` 只替换了AGENTS marker元组，未替换第二个selfcheck元组，造成六项负向子测试未触发；改为对两组标记显式 `replaceAll`，并回读确认每个marker在AGENTS/selfcheck各1次、preflight各2次后，新HEAD全测通过。预防：四向规则ID接线必须按文件与元组逐一计数回读，不依赖一次全局替换的假设。
+- **并发依赖**：PR #384 也修改 AGENTS / 启动自检 / 全局preflight / 测试，且其base仍是旧main；按共享文件单写者纪律，PR #390保持Draft，不覆盖或合并#384。PR #380仍修改 deployment 与文档权威索引；deployment第十四节唯一权威接口表接线待#380解决后再增量接入。
+- **状态分层**：独立迁移CLI/规则已合并main；全局启动门四向接线已在PR #390精确HEAD测试通过，但因#384共享文件冲突尚未合并。平台级迁移自动Hook仍未实现；迁移负责人仍须在工单/Runbook中人工运行before/after，不能宣称自动触发。E-163外部Work/OpenClaw宿主和U27真实设备送达不因本PR自动恢复。
+- **下一检查点**：先回读#384/#380状态与最新main；共享文件冲突解除后刷新#390分支并重测；合并后再把迁移规则加入deployment第十四节与文档权威索引，并在实际下一次迁移中完成before/after证据包演练。
+
 ## 2026-12-30 11:52｜MIGRATION_INTERFACE_CONTINUITY_001 迁移前后全接口连续性规则与执行入口（PR #383）
 
 - **基线与责任边界**：本轮实时 main `ce3d6756e54799c19792122d5e1e65324a2c39a0`；本PR分支 `governance/migration-interface-contract-20261230`。先盘点开放PR：#378 正在修改 AGENTS / 启动自检 / 全局preflight / 对应测试；#380 正在修改 deployment / 文档权威索引。为遵守共享文件单写者，本PR不覆盖这些文件，先交付独立迁移合同、CLI、回归测试与CI触发；待相关PR解决后再做最小增量接线。
