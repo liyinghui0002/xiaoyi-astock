@@ -33,12 +33,18 @@ jobs:
         env:
           U27_NOTIFICATIONS_ENABLED: ${{ vars.U27_NOTIFICATIONS_ENABLED }}
           U27_NOTIFICATIONS_APPROVED: ${{ vars.U27_NOTIFICATIONS_APPROVED }}
+          U27_REPORT_WINDOW_EXEMPT: "true"
           PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUSTOKEN || secrets.PUSHPLUS_TOKEN }}
           QQ_SMTP_HOST: ${{ secrets.SMTPHOST || secrets.QQ_SMTP_HOST }}
           QQ_SMTP_PORT: ${{ secrets.SMTPPORT || secrets.QQ_SMTP_PORT }}
           QQ_SMTP_USER: ${{ secrets.SMTPUSER || secrets.QQ_SMTP_USER }}
           QQ_SMTP_PASSWORD: ${{ secrets.SMTPPASS || secrets.QQ_SMTP_PASSWORD }}
           QQ_SMTP_TO: ${{ secrets.MAILTO || secrets.QQ_SMTP_TO }}
+          WECHAT_OFFICIAL_ENABLED: ${{ vars.WECHAT_OFFICIAL_ENABLED }}
+          WECHAT_OFFICIAL_APPID: ${{ secrets.WECHAT_OFFICIAL_APPID }}
+          WECHAT_OFFICIAL_APPSECRET: ${{ secrets.WECHAT_OFFICIAL_APPSECRET }}
+          WECHAT_OFFICIAL_OPENID: ${{ secrets.WECHAT_OFFICIAL_OPENID }}
+          WECHAT_OFFICIAL_TEMPLATE_ID: ${{ secrets.WECHAT_OFFICIAL_TEMPLATE_ID }}
         run: |
           python3 - <<'PY'
           import hashlib, json, os, shutil, tempfile
@@ -57,6 +63,8 @@ jobs:
               raise SystemExit("blocked: U27_NOTIFICATIONS_ENABLED is not true")
           if os.environ.get("U27_NOTIFICATIONS_APPROVED") != "true":
               raise SystemExit("blocked: U27_NOTIFICATIONS_APPROVED is not true")
+          if os.environ.get("U27_REPORT_WINDOW_EXEMPT") != "true":
+              raise SystemExit("blocked: window exemption opt-in is not declared")
           if not os.environ.get("PUSHPLUS_TOKEN", "").strip():
               raise SystemExit("blocked: PushPlus credential is not configured")
 
@@ -83,30 +91,47 @@ jobs:
               temp_outbox.mkdir(parents=True, exist_ok=True)
               results = []
               for target in targets:
+                  temp_file = temp_outbox / f"{target['message_id']}.json"
                   existing = root / relative_outbox / f"{target['message_id']}.json"
                   if existing.exists():
-                      raise SystemExit(f"blocked: {target['report_type']} already has an outbox message {target['message_id'][:12]}")
-                  temp_file = temp_outbox / f"{target['message_id']}.json"
-                  temp_file.write_text(json.dumps({
-                      "schema_version": 1, "message_id": target["message_id"], "day": day,
-                      "message_type": target["report_type"], "priority": "P2",
-                      "title": target["title"], "content": target["content"],
-                      "event_keys": [target["event_key"]], "event_count": 1,
-                      "created_at": f"{day}T13:40:00+00:00",
-                      "status": "queued", "next_channel_index": 0, "attempts": [],
-                      "final_status": None,
-                  }, ensure_ascii=False, indent=2), encoding="utf-8")
-              result = process_outbox(
-                  temp_root,
-                  env=dict(os.environ),
-                  window_check=lambda: True,
-              )
+                      prior = json.loads(existing.read_text(encoding="utf-8"))
+                      # Honest reset: a previous run expired this report without any
+                      # attempt; Owner authorized a window-exempted redelivery.
+                      if prior.get("final_status") == "expired_window" and not prior.get("attempts"):
+                          prior["status"] = "queued"
+                          prior["final_status"] = None
+                          prior["resend_authorized"] = "owner_window_exempt_20261230"
+                          # last_error_type is kept: the expiry history stays visible.
+                          temp_file.write_text(json.dumps(prior, ensure_ascii=False, indent=2), encoding="utf-8")
+                      else:
+                          raise SystemExit(
+                              f"blocked: {target['report_type']} already has outbox state "
+                              f"{prior.get('status')}/{prior.get('final_status')}")
+                  else:
+                      temp_file.write_text(json.dumps({
+                          "schema_version": 1, "message_id": target["message_id"], "day": day,
+                          "message_type": target["report_type"], "priority": "P2",
+                          "title": target["title"], "content": target["content"],
+                          "event_keys": [target["event_key"]], "event_count": 1,
+                          "created_at": f"{day}T13:40:00+00:00",
+                          "status": "queued", "next_channel_index": 0, "attempts": [],
+                          "final_status": None,
+                      }, ensure_ascii=False, indent=2), encoding="utf-8")
+              try:
+                  result = process_outbox(
+                      temp_root,
+                      env=dict(os.environ),
+                      window_check=lambda: True,
+                  )
+              except Exception as worker_error:
+                  result = {"worker_exception": repr(worker_error)}
+                  print(f"U27_WORKER_EXCEPTION={worker_error!r}")
               for target in targets:
                   temp_file = temp_outbox / f"{target['message_id']}.json"
                   updated = json.loads(temp_file.read_text(encoding="utf-8"))
                   shutil.copy2(temp_file, root / relative_outbox / f"{target['message_id']}.json")
                   safe_attempts = [
-                      {k: a.get(k) for k in ("channel", "status", "api_code", "receipt_id", "error_type", "api_message")}
+                      {k: a.get(k) for k in ("channel", "status", "api_code", "receipt_id", "error_type", "api_message", "delivery_state")}
                       for a in updated.get("attempts", [])
                   ]
                   print(f"U27_DEBUG_ATTEMPTS_{target['report_type']}=" + json.dumps(safe_attempts, ensure_ascii=False))
@@ -114,10 +139,9 @@ jobs:
                       "report_type": target["report_type"], "message_id": target["message_id"],
                       "final_status": updated.get("final_status"), "attempts": safe_attempts,
                   })
-                  if not any(a.get("channel") == "pushplus" and a.get("status") == "accepted"
-                             for a in updated.get("attempts", [])):
+                  if updated.get("final_status") != "accepted":
                       print(f"U27_RESEND_FAILED_{target['report_type']}=" + json.dumps(updated, ensure_ascii=False)[:4000])
-                      raise SystemExit(f"PushPlus did not accept {target['report_type']}")
+                      raise SystemExit(f"No delivery channel accepted {target['report_type']}")
           print("U27_REPORT_RESEND_RESULT=" + json.dumps({"worker": result, "delivered": results}, ensure_ascii=False))
           PY
 
@@ -128,7 +152,7 @@ jobs:
           if git status --porcelain -- reports/notifications/outbox/ | grep -q .; then
             git config user.name "xiaoyi-bot"
             git config user.email "actions@github.com"
-            git commit -m "ops(u27): persist one-shot report resend receipts (morning+closing 2026-12-30)"
+            git commit -m "ops(u27): persist window-exempted report resend receipts (morning+closing 2026-12-30)"
             git pull --rebase origin main
             git push origin HEAD:main
           else
