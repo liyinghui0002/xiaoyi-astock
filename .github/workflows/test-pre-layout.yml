@@ -91,6 +91,8 @@ on:
       - "tests/test_u13_fund_flow_windows.py"
       - "units/u30_cross_board.py"
       - "tests/test_u30_cross_board.py"
+      - "ci/external_watchdog_health.py"
+      - "tests/test_external_watchdog_health.py"
       - "tests/test_pool_flow_windows_public.py"
       - "tests/test_synchronized_unit_replay.py"
       - "units/u26_learning.py"
