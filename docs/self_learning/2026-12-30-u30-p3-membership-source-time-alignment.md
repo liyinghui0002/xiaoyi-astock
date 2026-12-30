@@ -162,3 +162,20 @@ PR #38已存在通用PITBacktestEngine与run_unit_with_pit适配器。U30若再�
 
 ### 实际处置
 探索分支`feat/u30-p5-pit-replay-readiness-gate-20261230`未提交PR、未合并、未通过精确HEAD CI；发现共享PR #38后停止该平行通用gate。该分支不作为main实现。后续待共享引擎选择性集成后，再写U30适配器和严格PIT数据样本。
+
+
+## GitHub Contents API必须显式传branch：P6误写复盘（2026-12-30）
+
+### 根因
+一次create_file调用省略branch参数，GitHub Contents API默认写入main。工具调用成功不代表写入目标正确。该错误只增加了一个测试文件，没有修改运行逻辑，但绕过了PR流程。
+
+### 立规
+- 每次create_file/update_file/delete_file都显式传入branch，不允许依赖默认值。
+- 写入前重新读取main SHA和目标branch HEAD；写入后读取返回commit SHA、目标branch HEAD、compare和changed files。
+- 若默认分支发生意外写入，立即停止该线后续写入；最小范围revert PR，待回读确认后在正确feature branch重做。
+- 将规则写入AGENTS.md，作为后续真实操作入口约束；不把聊天记忆当自动钩子。
+
+### 实际恢复
+- 误写commit `5bbe0b19215c4029ee82ff30e4769cd63503d525`仅新增test-only文件。
+- PR #363通过单文件revert移除，merge SHA `27556dc67d6ae8cb925e962425a2bdecfff1f417`。
+- P6 r2 branch重新创建文件，create_file显式传branch；待PR精确HEAD CI验证。
