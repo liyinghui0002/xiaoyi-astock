@@ -286,3 +286,13 @@
 - **落地**：四维合成只读视图，输出每单元 `ast_key_count` / `receipt_key_count` / `natural_runs` / `unregistered_ast_key_count` / `whitelist_gap_keys` / `tier` / `requires`；`policy` 固化不照抄 AST 全量、只登记受控标量、tier 是分类不是裁决；`market_all` 恒排除。实测 342 AST 键、155 未登记、**0 whitelist_gap**、`aligned 4 / no_receipt 7 / runtime_evidence_gap 21`。**不改三层白名单任何一条**。
 - **接线**：AGENTS 规则段、启动自检段、`ci/xiaoyi_full_mode_preflight.py` REQUIRED_FILES（47 → 52/52）与两个必需标记元组（235/235 → 239/239）、`tests/test_coverage_drift_evidence_audit.py`（18 tests 行为）+ `tests/test_coverage_drift_evidence_tier_contract.py`（静态/双负向守卫）、`.github/workflows/test-pre-layout.yml` 精确 paths（249 → 254）与两个专项步骤、`docs/deployment.md` 第十九节、`PROGRESS.md` 第一百零六段、`docs/self_learning/2026-12-30-coverage-drift-evidence-tier.md`、云仓资料权威回写。
 - **状态分层**：契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / 真实运行态历史 / 白名单登记 / 12-31 首次自然回执 / 每日自动执行生效 / 微信实收 / G5 验收 / 生产验收互不冒充；不 `run_now`/dispatch/rerun/cancel，不追改云仓 160 条推荐与 154 条历史 provenance、`index.jsonl`、digest。
+
+
+## 2026-12-30｜段 107 U30 阶段证据等级汇合只读对账（`U30_PHASE_EVIDENCE_CONVERGENCE_001`）
+
+- **权威文档**：`docs/U30_PHASE_EVIDENCE_CONVERGENCE_CONTRACT.md`（八节：对账与实测 / 真实缺口 / P0–P7 阶段证据等级定义与重启条件 / 为什么只做只读汇合 / 行为与保护 / 硬边界与状态分层 / 接手清单 / 验证）。工程入口 `ci/u30_phase_evidence_convergence.py`（只读、零裁决、fail-open、AST 不 import 单元）。
+- **蓝图依据**：`docs/blueprint.md` §48.5 第四个续节；不新增章号、不改写 §47/§48 既有结论。
+- **缺口来源**：Owner「继续U30优化推进」；U30 单元蓝图 28 节堆满 P0–P7 的 PR 合并 SHA、Actions Run / Job、一次性只读探针与合成 fixture 烟测，却没有机器可判读的证据等级汇合点；段 105 的 3 个 gate 是硬编码静态状态，段 106 只覆盖 coverage 键。实测主仓 `c36a70e5`、云仓 `fce7d752`、`runtime-data` `44198910`（38 份回执、无 U30）、22 开放 PR（21 Draft）/9 开放 Issue。
+- **落地**：P0–P7 六类 `evidence_tier` 分类与重启条件（`ci_synthetic_fixture 1 / merged_in_main_code_or_test 2 / blueprint_declared_only 5 / natural_run_receipt 0`）、`evidence_refs` 线索、24 个 coverage 键不登记预分类（1/22/1，`registration_performed=false`）；`policy` 固化不照抄批量登记、蓝图声明不等于自然运行、CI fixture 不等于生产、并线需 Owner 单独授权。固化双负向口径：既不把「已合入/SUCCESS/通过 CI」报成已并线，也不因缺自然回执判代码未合入/违规。
+- **接线**：AGENTS 规则段、启动自检段、`ci/xiaoyi_full_mode_preflight.py` REQUIRED_FILES（52 → 57/57）与两个必需标记元组（239/239 → 243/243）、`tests/test_u30_phase_evidence_convergence.py`（19 tests 行为）+ `tests/test_u30_phase_evidence_convergence_contract.py`（静态/双负向守卫）、`.github/workflows/test-pre-layout.yml` 精确 paths（254 → 259）与两个专项步骤、`docs/deployment.md` 第二十节、`PROGRESS.md` 第一百零七段、`docs/self_learning/2026-12-30-u30-phase-evidence-convergence.md`、云仓资料权威回写。
+- **状态分层**：契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / CI 合成 fixture / 一次性只读探针 / 蓝图声明 / 自然运行回执 / U30 注册 / 调度组接入 / P2 许可 / P6 自然运行 / P7 生产评审 / 12-31 首次自然回执 / 每日自动执行生效 / 微信实收 / G5 验收 / 生产验收互不冒充；不 `run_now`/dispatch/rerun/cancel，不追改云仓 160 条推荐与 154 条历史 provenance、`index.jsonl`、digest。

@@ -650,6 +650,18 @@
 - **边界与状态分层**：不编辑或合并其他窗口 PR；不追改云仓 160 条推荐与 154 条 provenance、`index.jsonl`、digest、成员表既有单元格值；不改 6 个任务 cron/status/prompt/触发器；不 `run_now`/dispatch/rerun/cancel；不构成买卖建议。契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / 真实运行态历史 / 白名单登记 / 12-31 首次自然回执 / 每日自动执行生效 / 微信实收 / G5 验收 / 生产验收**互不冒充**。
 
 
+## U30_PHASE_EVIDENCE_CONVERGENCE_001｜U30 阶段证据等级汇合只读对账（第一百零七段，2026-12-30）
+
+- **触发与授权**：Owner 23:38「继续U30优化推进」；承接段 105「U30 还不具备并入主线？」的只读事实核对与段 106 的 coverage 证据分层。唯一契约 `docs/U30_PHASE_EVIDENCE_CONVERGENCE_CONTRACT.md`，只读视图 `ci/u30_phase_evidence_convergence.py`。
+- **开工对账**：主仓 `c36a70e5`、云仓 `fce7d752`、**`runtime-data` `44198910`**（`52781973000`，23:35 +08，38 份 `data/logs/ci_*.json`）；回执内容与全树均无 `u30_cross_board`；22 开放 PR（21 Draft）/9 开放 Issue。段 105 视图 UNITS/PLANNED 各 29 且无 U30、9 gate 中 P6/P2/P7 为 `not_observed`/`UNKNOWN`；段 106 视图 U30 `no_receipt`（24 AST 键 / 23 未登记 / 0 自然运行）、全局 `total_whitelist_gap_keys=0`。
+- **真实缺口**：U30 单元蓝图 28 节堆满 P0–P7 的「已合入」「SUCCESS」「通过 CI」「已验证」与一次性探针、合成 fixture 烟测，但**没有机器可判读的证据等级汇合点**；段 105 的 3 个 gate 是硬编码静态状态，段 106 只看 coverage 键。接手 AI 既可能把「PR #364 通过 CI」误读成 U30 已自然运行/已并线，也可能把「无自然回执」误读成代码未合入/部署失败/违规。
+- **口径铁律**：**蓝图声明的 PR 合并/CI SUCCESS/一次性探针/CI 合成 fixture 均不等于自然运行回执、注册、调度或生产验收**；`evidence_tier` 是分类不是裁决；`natural_receipts.status=not_observed` 不作违规判定。§47 阶段转向不构成 U30 并线授权，§47.8 只批准架构方向、§47.6 G5 不得以文档或测试代替生产验收、§46.10 继续约束 U30 不得自建第二套控制系统。
+- **只做只读汇合**：脚本 AST 解析不 import 单元、不 import 注册表，零裁决（`adjudication=none`、`admission_verdict=not_adjudicated`）、fail-open（缺文件/解析失败降 `unknown`/`not_observed`）、双负向；输出 P0–P7 的 `evidence_tier` / `tier_markers` / `evidence_refs` / `restart_condition` 与 24 个 coverage 键的**不登记预分类**（`registered 1 / controlled_scalar_candidate 22 / excluded_free_text_or_internal 1`，`registration_performed=false`）。`policy` 固化不照抄批量登记、蓝图声明不等于自然运行、CI fixture 不等于生产、并线需 Owner 单独授权。**不改三层白名单任何一条**、不改 U30 单元代码、不改段 105/106 脚本、不新建中央调度器/门禁/第二套 schema。
+- **实测汇合结果**：`ci_synthetic_fixture 1`（P6）/ `merged_in_main_code_or_test 2`（P3、P5）/ `blueprint_declared_only 5`（P0/P1/P2/P4/P7）/ `natural_run_receipt 0`；38 份回执扫描 `not_observed`。U30 仍不具备并线条件，缺的是准入证据与 Owner 单独授权，不是代码质量；本段不注册 U30、不启动 P6/P7。
+- **接线**：契约 + 只读脚本 + `tests/test_u30_phase_evidence_convergence.py`（19 tests）+ `tests/test_u30_phase_evidence_convergence_contract.py`（静态/双负向）+ 本段 + 启动自检段 + preflight 必需文件（52 → 57/57）与两个必需标记元组（239/239 → 243/243）+ workflow 精确 paths（254 → 259）与两个专项步骤 + deployment 第二十节 + 蓝图 §48.5 第四续节 + 权威索引 + PROGRESS 第一百零七段 + 自我学习档案 + 云仓资料权威回写。
+- **边界与状态分层**：不编辑或合并其他窗口 PR；不追改云仓 160 条推荐与 154 条 provenance、`index.jsonl`、digest、成员表既有单元格值；不改 6 个任务 cron/status/prompt/触发器；不 `run_now`/dispatch/rerun/cancel；不构成买卖建议。契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / CI 合成 fixture / 一次性只读探针 / 蓝图声明 / 自然运行回执 / U30 注册 / 调度组接入 / P2 许可 / P6 自然运行 / P7 生产评审 / 12-31 首次自然回执 / 每日自动执行生效 / 微信实收 / G5 验收 / 生产验收**互不冒充**。
+
+
 ## MIGRATION_INTERFACE_CONTINUITY_001｜迁移前后全接口连续性强制规则
 
 - **触发范围**：任何小艺Work/Agent/Runner/云主机/容器/账号/仓库/工作区/模型/工具运行环境迁移、重建、升级、切换或恢复。未发生迁移时不运行迁移CLI，不增加日常业务门禁。

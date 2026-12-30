@@ -210,3 +210,13 @@ Owner 指定当前席位称呼「混元9828」（`hunyuan9828`，「原来有两
 - **分层与重启条件**：`whitelist_gap`（回执出现但未登记→逐项取证、只登记受控标量、三层同段登记）；`runtime_evidence_gap`（源码有键、回执无→等真实运行态历史，不照抄 AST 全量）；`no_receipt`（无自然回执→等自然回执、不判违规）；`aligned`（无需动作）；`unknown`（fail-open 降级）。`tier` 是分类不是裁决，`adjudication=none`。
 - **口径**：`market_all` 恒排除（专用嵌套分支）；`pool_public_nested` 为 AST 可见常量计数 379，与运行时 394 不同，只作登记规模线索。不改变三层白名单任何一条，不改单元代码/评分/阈值/调度组/cron/Secret/Runner/通知/交易/U08/`runtime-data`。
 - **状态分层**：契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / 真实运行态历史 / 白名单登记 / 12-31 首次自然回执 / 每日自动执行生效 / 微信实收 / G5 验收 / 生产验收互不冒充；不 `run_now`/dispatch/rerun/cancel。
+
+
+## 二十、U30 阶段证据等级汇合只读对账（段 107，`U30_PHASE_EVIDENCE_CONVERGENCE_001`）
+
+- **接口入口**：契约 `docs/U30_PHASE_EVIDENCE_CONVERGENCE_CONTRACT.md`；只读审计 `python ci/u30_phase_evidence_convergence.py --root . [--runtime-tree <只读 runtime-data 展开目录>]`；守卫 `tests/test_u30_phase_evidence_convergence.py` 与 `tests/test_u30_phase_evidence_convergence_contract.py`；preflight 必需文件与两个必需标记元组；workflow 精确 paths + 两个专项步骤。
+- **实测**：主仓 `c36a70e5`、云仓 `fce7d752`、`runtime-data` `44198910`（38 份回执，内容与全树均无 `u30_cross_board`）；段 105 视图 UNITS/PLANNED 各 29 且无 U30，段 106 视图 U30 `no_receipt`、全局 `total_whitelist_gap_keys=0`。
+- **六类证据等级**：`ci_synthetic_fixture`（P6）/ `one_off_read_only_probe` / `merged_in_main_code_or_test`（P3、P5）/ `blueprint_declared_only`（P0/P1/P2/P4/P7）/ `natural_run_receipt`（0）/ `unknown`（0）。每阶段附 `tier_markers`、`evidence_refs`、`restart_condition`、`natural_receipt_observed`；`evidence_refs` 只是蓝图中记载回执的线索，不验证 SHA。`evidence_tier` 是分类不是裁决，`adjudication=none`。
+- **coverage 预分类（不登记）**：U30 24 键 `registered 1`（`as_of`）/ `controlled_scalar_candidate 22` / `excluded_free_text_or_internal 1`（`central_score_or_vote`），`registration_performed=false`；只有段 106 `whitelist_gap` 出现才可按段 97 四项取证逐项登记受控标量，本段不改三层白名单任何一条。
+- **防误判口径**：蓝图里的「已合入 / SUCCESS / 通过 CI / 已验证」、一次性只读探针、CI 合成 fixture 均不等于自然运行回执、注册、调度或生产验收；缺自然回执不等于代码未合入/部署失败/违规。§47 阶段转向不构成并线授权，§46.10/§47.4/§47.8/§47.6 红线继续有效；U30 并线须 Owner 单独授权后逐项核销 G1–G9。
+- **边界与状态分层**：不改 U30 单元代码、`registry.py`/`PLANNED`/`ci/run_group.py`、三层白名单、段 105/106 脚本、评分/阈值/调度组/cron/Secret/Runner/通知/交易/U08/`runtime-data`；不注册 U30、不启动 P6/P7；不 `run_now`/dispatch/rerun/cancel。契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / CI 合成 fixture / 一次性只读探针 / 蓝图声明 / 自然运行回执 / U30 注册 / 调度组接入 / P2 许可 / P6 自然运行 / P7 生产评审 / 微信实收 / G5 验收 / 生产验收互不冒充。

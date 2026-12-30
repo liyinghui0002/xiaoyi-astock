@@ -271,6 +271,11 @@ on:
       - "tests/test_coverage_drift_evidence_audit.py"
       - "tests/test_coverage_drift_evidence_tier_contract.py"
       - "docs/self_learning/2026-12-30-coverage-drift-evidence-tier.md"
+      - "docs/U30_PHASE_EVIDENCE_CONVERGENCE_CONTRACT.md"
+      - "ci/u30_phase_evidence_convergence.py"
+      - "tests/test_u30_phase_evidence_convergence.py"
+      - "tests/test_u30_phase_evidence_convergence_contract.py"
+      - "docs/self_learning/2026-12-30-u30-phase-evidence-convergence.md"
 
 permissions:
   contents: read
@@ -323,6 +328,10 @@ jobs:
         run: python tests/test_coverage_drift_evidence_audit.py -v
       - name: Run coverage drift evidence tier contract guards
         run: python tests/test_coverage_drift_evidence_tier_contract.py -v
+      - name: Run U30 phase evidence convergence behaviour tests
+        run: python tests/test_u30_phase_evidence_convergence.py -v
+      - name: Run U30 phase evidence convergence contract guards
+        run: python tests/test_u30_phase_evidence_convergence_contract.py -v
       - name: Stage historical evidence into owning unit test folders
         run: python scripts/stage_unit_replay_evidence.py
       - name: Run isolated unit and replay tests
