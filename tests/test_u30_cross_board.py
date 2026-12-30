@@ -1372,7 +1372,9 @@ class U30CrossBoardTests(unittest.TestCase):
 
     def test_current_member_kline_matrix_rejects_future_source_available_date(self):
         fact = self._reconstructed_kline_fact([100, 101, 102, 103])
-        fact["payload"][-1]["source_available_at"] = "2026-12-05T15:00:00+08:00"
+        fact["payload"][-1]["source_available_at"] = "2026-12-05T16:00:00+08:00"
+        fact["payload"][-1]["first_observed_at"] = "2026-12-05T16:00:00+08:00"
+        fact["payload"][-1]["availability_upper_bound"] = "2026-12-05T16:00:00+08:00"
         result = build_current_member_kline_response_matrix(
             [{"symbol": "sh600000", "membership_snapshot_date": "2026-12-04", "boards": []}],
             {"sh600000": fact}, self._reconstructed_kline_fact([100, 101, 102, 103]),
