@@ -107,7 +107,15 @@
 
 ### 5.4 coverage 标量
 
-`sector_linkage_fact_available`、`sector_boards_covered`、`sector_boards_known`、`sector_linkage_annotated`、`sector_linkage_unknown`、`sector_fetch_status`、`sector_boards_fetched_this_run`、`sector_industry_lookup_failed_this_run`。
+`sector_linkage_fact_available`、`sector_boards_covered`、`sector_boards_known`、`sector_linkage_annotated`、`sector_linkage_unknown`、`sector_fetch_status`、`sector_snapshot_failure_category`、`sector_boards_fetched_this_run`、`sector_industry_lookup_failed_this_run`。
+
+多源符号校验另提供 `fund_flow_cross_source_sign_checked / agree / disagree / flat`，以及 `rank_unavailable / rank_amount_unknown / daily_amount_unknown` 三类未校验原因计数。没有可匹配的同股记录或任一方净额缺失时只计入对应 UNKNOWN 原因，不计为一致/不一致。
+
+### 5.5 失败原因可观测性
+
+- 板块列表失败只输出有限分类 `provider_transport / snapshot_pagination / snapshot_field / snapshot_response / invalid_argument / unknown`；不把原始异常文本、请求URL或任何凭据写入回执。
+- `sector_snapshot_failure_category=not_attempted` 表示该轮未请求；`none` 表示列表成功；其他值是有限失败类别。列表成功后若历史抓取失败，仍由 `sector_fetch_status=history_failed` 表示，不混淆为列表失败。
+- 失败分类只用于诊断，不会把板块映射或净额补齐；板块覆盖未成功仍保持 `UNKNOWN`。
 
 ---
 
