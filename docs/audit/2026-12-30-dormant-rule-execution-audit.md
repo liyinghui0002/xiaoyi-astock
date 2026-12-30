@@ -140,3 +140,12 @@ PR #372已合并（merge commit `e42b5d4bcd76f0c77a0e3f4528b4fbdfdcb39d41`），
 - U30状态：P2数据许可/可信时间仍暂停；P3完整资金—价格响应矩阵依赖U13公开窗口字段；P4代码/测试已合并但无真实运行态历史；P5复用PR #38共享PIT引擎、严格PIT数据缺口仍阻塞；P6的U30CrossBoard合成fixture mode=test烟测通过；P7未开始。U30仍未注册、未调度、未生产运行。
 - PR #38最新陈旧度：270 ahead / 1495 behind / 45 paths；#34 202 ahead / 1516 behind / 47 paths；#25 83 ahead / 1538 behind / 43 paths。均不整支合并，按文件与依赖选择性复用。
 - workflow并发语义：`scheduled-run.yml`的`cancel-in-progress:false`不代表保留所有schedule触发；默认`queue: single`仅保留一个pending，新pending会替换旧pending。watchdog不是耐久FIFO队列。可评估`queue: max`，但本轮未改生产workflow/cron，需单独容量、幂等和积压评估。
+
+
+## 十六、2026-12-30 03:55Z｜最新规则与U30运行证据校准
+
+- 规则ID当前main 44项；PR #384候选四向集合44/44/44/44，动态守卫和新增ID负向测试已接线；Full-mode 2277 tests / OK，Freshness通过。旧PR #378关闭未合并，不再作为当前候选。
+- PR #380当前HEAD `9625fbaa2528e8e46c142bd9c89460497e454b30`：Full-mode 2276 tests / OK，Freshness精确base/head、behind=0；未合并。
+- P6并非泛指UnitBase通用生命周期：main的`tests/test_u30_isolated_mode.py`直接实例化U30CrossBoard(mode=test)，以合成公开输出/市场/板块输入执行两次，首次newly_observed、二次role_expanded；只写测试状态文件和测试共享池。该CI证明U30类隔离路径可运行，但不证明真实数据、自然运行、registry/schedule或生产状态。
+- P2成员源许可/可信时间仍暂停；P3窗口已公开可消费，但U13摘要缺逐窗来源时间/knowledge_mode，U30强制pit_eligible=false；P5共享引擎只存在PR #38候选，尚未进入main；P7未开始。
+- PR #38/#34/#25分别270/1495/45、202/1516/47、83/1538/43，保持选择性复用，不整支合并。
