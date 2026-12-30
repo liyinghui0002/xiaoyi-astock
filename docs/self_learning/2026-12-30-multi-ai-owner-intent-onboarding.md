@@ -38,7 +38,9 @@ Owner 特别问：「这个小单元，多些参与选股……有没有这种�
 | D5 | 规则若只写文档，违反 `RULE_TO_CALLSITE_CLOSURE_001` / `SUMMARY_TO_RULE_TO_ACTION_001`（总结必须转规则、规则必须有调用口） | 新规则要有唯一 ID、触发、动作、边界、验收、调用入口，并接入真实调用链 | 新增 `MULTI_AI_OWNER_INTENT_ONBOARDING_001`，四处一致接线（AGENTS 正文／启动自检正文／preflight 两元组）＋ REQUIRED_FILES ＋ `tests/test_multi_ai_owner_intent_onboarding.py` 静态与**负向守卫**＋ workflow 精确 paths 与专项步骤 |
 | D6 | 「让下一个 AI 最快最直白了解」与仓库文档高度工程化、术语密集相冲突 | 单独写一页纸白话文档，并在所有最可能被首读的入口放指针 | `docs/MULTI_AI_PARTICIPATION_INTENT.md` 九节、四句话复述自检、闭环图、接手清单；`MULTI_AI_PARTICIPANT_BOOTSTRAP_001` 首读清单加「第 0 项」 |
 | D7 | 多 AI 多平台多线并行，共享文件（`AGENTS.md` / `PROGRESS.md` / workflow / deployment）易冲突 | 开工／合并前实时回读双仓 HEAD、开放 PR、Actions run、远程分支；并发窗口自行决策 | 冲突按「保留双方」解决，不覆盖协作者成果、不擅自合并或编辑其他窗口 PR；Issue #398 作部署任务卡中转 |
-| D8 | 数字口径易漂移：段 86 记 paths 187 / 标记 148/148 / 2286 tests，本轮开工实测已是 paths 195 / 标记 183/183 / files 27/27（并发窗口 #383/#391/#396 推进） | 每项数字以**本轮实测回读**为准，旧段落保持历史快照不追溯改写；写文档时先用脚本数真实 paths 与 preflight 返回值，不照抄上一段数字 | 段 87 文档统一按实测登记：paths 195 → 200、标记 183/183 → 187/187、files 27 → 28/28、全量 2342 tests OK（汇合并发窗口后）；首次写错的 149/149、196 已按实测逐处更正；若并发窗口再推进，按实测更正并在回执里注明 |
+| D8 | 数字口径易漂移：段 86 记 paths 187 / 标记 148/148 / 2286 tests，本轮开工实测已是 paths 195 / 标记 183/183 / files 27/27（并发窗口 #383/#391/#396 推进） | 每项数字以**本轮实测回读**为准，旧段落保持历史快照不追溯改写；写文档时先用脚本数真实 paths 与 preflight 返回值，不照抄上一段数字 | 段 87 文档统一按实测登记：paths 195 → 201（修复并发窗口字面量换行后）、标记 183/183 → 187/187、files 27 → 28/28、全量 2342 tests OK（汇合并发窗口后）；首次写错的 149/149、196 已按实测逐处更正；若并发窗口再推进，按实测更正并在回执里注明 |
+
+| D9 | 首次精确 HEAD `7e35652` 的 `test-pre-layout.yml` Run `52682906343` 瞬间 `completed failure`、`jobs.total_count=0`、`created_at=updated_at`，本地全量测试却全绿 | 先区分「测试失败」与「workflow 启动失败」：job 数为 0 且瞬败，典型是 YAML 解析失败；用 PyYAML 本地解析并把行号定位到 `line 83, column 39`，再回看合并进来的并发窗口 commit `2677bae` | 并发窗口把 `- "tests/test_replay_finding_event_time.py"` 用字面 `\n` 接在上一行末尾（`- "tests/test_replay_context.py"\n      - ...`），合并后 YAML 失效。按并发纪律「保留双方」做**最小修复**：把字面 `\n` 改成真换行 + 缩进，保留该 path，不删并发窗口成果、不 rerun/cancel 既有 Run；修复后 `yaml.safe_load` OK、paths 195 → **201**。按 `CROSS_SYSTEM_LOG_RECONCILIATION_001` 绑定实际 checkout SHA 单独如实登记，不与本段自身改动混淆根因 |
 
 ## 四、做了什么（逐段同步回执）
 
