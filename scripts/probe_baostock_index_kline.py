@@ -16,15 +16,15 @@ from importlib.metadata import version
 
 
 INDEXES = {
-    "sh.000001": "SSE Composite",
-    "sz.399001": "SZSE Component",
-    "sz.399006": "ChiNext",
-    "sh.000300": "CSI 300",
-    "sh.000905": "CSI 500",
+    "sh.000001": "上证指数",
+    "sz.399001": "深证成指",
+    "sz.399006": "创业板指",
+    "sh.000688": "科创50",
+    "bj.899050": "北证50",
 }
 PRIMARY_BENCHMARK = "sh.000001"
 FIELDS = "date,code,open,high,low,close,preclose,volume,amount,pctChg"
-MIN_REQUIRED_ROWS = 21
+MIN_REQUIRED_ROWS = 60
 
 
 def _number(value):
@@ -172,15 +172,17 @@ def main() -> int:
     finally:
         bs.logout()
 
-    primary = report["indexes"].get(PRIMARY_BENCHMARK, {})
-    report["primary_benchmark_status"] = primary.get("status", "missing")
+    report["five_index_coverage_status"] = (
+        "ok" if all(report["indexes"].get(code, {}).get("status") == "ok" for code in INDEXES)
+        else "partial_or_failed"
+    )
     report["result"] = (
-        "PASS_TECHNICAL_SAMPLE_ONLY"
-        if primary.get("status") == "ok"
-        else "FAIL_PRIMARY_BENCHMARK_SAMPLE"
+        "PASS_FIVE_INDEX_TECHNICAL_SAMPLE_ONLY"
+        if report["five_index_coverage_status"] == "ok"
+        else "FAIL_OR_PARTIAL_FIVE_INDEX_COVERAGE"
     )
     print(json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True))
-    return 0 if report["result"] == "PASS_TECHNICAL_SAMPLE_ONLY" else 1
+    return 0 if report["result"] == "PASS_FIVE_INDEX_TECHNICAL_SAMPLE_ONLY" else 1
 
 
 if __name__ == "__main__":
