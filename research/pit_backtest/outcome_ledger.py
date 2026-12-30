@@ -97,6 +97,14 @@ def append_validated_outcomes(
                 existing_ids.add(_validated_existing_label_id(existing, line_no))
 
             stream.seek(0, os.SEEK_END)
+            end_pos = stream.tell()
+            if accepted and end_pos:
+                stream.seek(end_pos - 1)
+                last_char = stream.read(1)
+                if last_char != "\n":
+                    stream.seek(0, os.SEEK_END)
+                    stream.write("\n")
+            stream.seek(0, os.SEEK_END)
             for row in accepted:
                 label_id = canonical_sha256(row)
                 if label_id in existing_ids:
