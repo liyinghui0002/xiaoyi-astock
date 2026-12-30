@@ -20,6 +20,7 @@ class WorkflowTestModeIsolationTests(unittest.TestCase):
         path_workflow = (ROOT / ".github" / "workflows" / "test-pre-layout.yml").read_text(encoding="utf-8")
         self.assertIn("docs/self_learning/2026-12-27-output-lineage-u29-pit-and-public-ai-text-boundary.md", path_workflow)
         self.assertIn("docs/self_learning/2026-12-28-historical-capability-recovery-and-rule-callsite-closure.md", path_workflow)
+        self.assertIn("docs/self_learning/2026-12-30-evidence-driven-progress-discipline.md", path_workflow)
         self.assertNotIn("docs/self_learning/2026-12-27-public-runtime-data-ai-feedback-boundary.md", path_workflow)
 
     def test_test_dispatch_skips_runtime_data_restore(self):
