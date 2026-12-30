@@ -3406,3 +3406,10 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - **历史验证**：早期代码HEAD `6a460b3b4a64fb4f0ecde07398c90a9503255ccc` 曾有2756 tests / OK；本次基于新main重建，需以PR #473最终精确HEAD重新跑全量CI，不复用旧绿灯。
 - **真实数据缺口**：runtime-data HEAD `9bcf8ef81c5325523a483092b2a91892baf74265`（递归树1051项）有177种个股K线fact路径，无 `market_kline_daily_sh000001`；U14当前K线universe仅由market_all股票列表组成，不含指数基准。当前矩阵基准状态必须为 `benchmark_fact_missing`，所有窗口UNKNOWN；不使用indexes实时快照伪造日K。
 - **边界**：EOD 15:00仅为保守日期代理，不是供应商真实发布时间；`pit_eligible=false`；P2成员许可/原子快照、U14指数K线来源与单位/时间资格、P5严格PIT、P7生产评审仍未完成。U30仍未注册、未调度、未生产运行。
+
+## 2026-12-31 04:56 +08｜E-163跨日afterhours补跑目标日错位（PR #475）
+
+- **实证**：Run `52809554166` / Job `163467477528`（12/31 02:08 +08，GitHub schedule，SUCCESS），`group=watchdog`、`target_day=2026-12-30`、`phase=premarket`、`catchup_plan=[afterhours]`；U27生成`reports/closing_brief_2026-12-31.md`，但目标日应为12/30。
+- **安全边界**：`notification_report_outbox_status=not_queued`、reason=`report_window_before`，凌晨报告未入队；这不是provider accepted、设备实收或外部Work dispatch。未改cron/Secret/Runner/收件人/通知窗口。
+- **根因**：`run_group.catchup_plan`按target_day选前一交易日，`run_units`没有传target_day，`u27_display.analyze`直接`today_str()`，导致报告日期漂移。
+- **候选修复**：PR #475将target_day从run_group传到U27并优先用于报告日期/文件名/outbox；新增跨日回归测试。需精确HEAD全量CI及下一次自然跨日回执验证后才可标修复完成。

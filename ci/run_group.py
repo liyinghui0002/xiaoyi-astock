@@ -765,7 +765,8 @@ def _notification_report_type_for_groups(groups: list[str]) -> str | None:
 
 
 def run_units(
-    uids: list[str], mode: str, force: bool, notification_report_type: str | None = None
+    uids: list[str], mode: str, force: bool, notification_report_type: str | None = None,
+    target_day: str | None = None,
 ) -> list[dict]:
     """逐个独立启动单元；构造/运行/关闭外围异常同样局部隔离，不中断同组后续单元（同 E-19 方向）。"""
     receipts = []
@@ -780,6 +781,8 @@ def run_units(
             u = cls(mode=mode)
             if uid == "u27_display" and notification_report_type:
                 u.notification_report_type = notification_report_type
+            if uid == "u27_display" and target_day:
+                u.params["target_day"] = str(target_day)
             if force:
                 u.params["ignore_phase"] = True
             r = u.run()
@@ -888,12 +891,14 @@ def main() -> int:
                    "catchup_plan": plans, "private_excluded": [], "receipts": []}
         receipt_path = _begin_group_run(summary)
         notification_report_type = _notification_report_type_for_groups(plans)
+        target_day_kwargs = {"target_day": target_day} if "u27_display" in uids else {}
         if notification_report_type:
             summary["receipts"] = run_units(
-                uids, args.mode, args.force, notification_report_type=notification_report_type
+                uids, args.mode, args.force, notification_report_type=notification_report_type,
+                **target_day_kwargs,
             )
         else:
-            summary["receipts"] = run_units(uids, args.mode, args.force)
+            summary["receipts"] = run_units(uids, args.mode, args.force, **target_day_kwargs)
         statuses = [r.get("status") for r in summary["receipts"]]
         summary["status"] = ("failed" if statuses and all(s == "failed" for s in statuses)
                              else "done")
@@ -911,12 +916,14 @@ def main() -> int:
                "idempotency": idempotency}
     receipt_path = _begin_group_run(summary)
     notification_report_type = _notification_report_type_for_groups([group])
+    target_day_kwargs = {"target_day": target_day} if "u27_display" in uids else {}
     if notification_report_type:
         summary["receipts"] = run_units(
-            uids, args.mode, args.force, notification_report_type=notification_report_type
-        )
+                uids, args.mode, args.force, notification_report_type=notification_report_type,
+                **target_day_kwargs,
+            )
     else:
-        summary["receipts"] = run_units(uids, args.mode, args.force)
+        summary["receipts"] = run_units(uids, args.mode, args.force, **target_day_kwargs)
 
     statuses = [r.get("status") for r in summary["receipts"]]
     summary["status"] = ("failed" if statuses and all(s == "failed" for s in statuses)
