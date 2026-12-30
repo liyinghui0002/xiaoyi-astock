@@ -2,7 +2,7 @@
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
   "source_ref": "refs/heads/fix/u13-sector-flow-diagnostics-20261231-r1",
-  "source_head_sha": "ea9928d54f5794c4febb9ad6231e2de5b1dc69d2",
+  "source_head_sha": "8bf5f211d7a9094443d7d48f20dcdde7c1566e63",
   "errors_blob_sha": "5451c51dcdd8921e4d8b069b9659e65d2be954bf",
   "inventory": {
     "heading_blocks": 80,
