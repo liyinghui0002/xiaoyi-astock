@@ -89,7 +89,7 @@
 
 ### 验证与边界
 - 新增回归覆盖：旧来源时间即使输出日期为当天也判 stale；来源时间缺失、质量 partial 不得判 fresh；pool 必须保留安全的来源时间与质量元数据；嵌套列表中的来源时间必须被检查。
-- PR #477 精确 HEAD 的 U27 / 核心回归 / 全量单测 / branch freshness 已通过；这仍是 PR CI，不是 main 合并或生产验证。
+- PR #477 精确 HEAD 的 U27 / 核心回归 / 全量单测 / branch freshness 已通过；随后 #474/#475/#477 均已合并，最终 main 树复用该精确测试树并完成 2868 tests / OK。
 - 不改调度、报告窗口、双重 opt-in、Secret、Runner、收件目标、worker 外发逻辑；不手动触发、不发送测试消息、不把 PushPlus accepted 说成设备实收。
 - 后续需在 PR 合并且 main 完整回归后，等待自然运行核对目标日期、事实日期、来源时间、质量状态、outbox、provider 查询结果和设备收件。
 
@@ -99,3 +99,12 @@
 - CI initially caught a U11 declared-dependency drift after changing its displayed fact date: `market_all` remained in the unit manifest, so the unit must keep reading it and expose its safe `market_fact_ref` alongside board fact references. The fix preserved the declared dependency rather than editing the manifest to hide the drift.
 - CI also caught the first previous-trading-day helper missing the `core.calendar` import. The helper now uses the local `is_trading_day` calendar path, including overrides/year-boundary scan; if calendar evidence is unavailable, prior-date data becomes UNKNOWN rather than guessed fresh.
 - Regression coverage now includes previous-trade-day morning facts, same-day close facts, global/news context windows, missing calendar, missing fact date, missing/invalid source time, and non-`ok` quality. These failures occurred on the PR branch and were corrected before merge; no production workflow or outbox was modified.
+
+## 2026-12-31｜PR合并与最终main回归
+
+- PR #474 已合并：`afdc850d1ec6ac1571f6980434c07c2c2ab2f9ac`；PR #475 已合并：`68ead3e1166cf04bbfbf650fca8c91b1b2689bbf`；PR #477 已合并：`753608fdc3c3e71cee6c0b2055f3227bd3f31823`。
+- PR #475 合并后将当前main同步进 #477，保留跨日 `target_day` 行为；PR #477 合并后最终main tree SHA `0215ffb51bf6fd44462c0cc979a0fc136baeeb8b` 与经过全量测试的PR HEAD tree完全一致。
+- 精确测试结果：`unit-tests` 2868 tests / OK；`notification-safety` SUCCESS；`receipt-lineage` SUCCESS；branch freshness SUCCESS；main push只读audit SUCCESS。
+- main源码回读确认：U27通过 `params["target_day"]` 优先确定报告日；事实新鲜度同时检查输出日期、底层事实日期、完整来源时间及 `quality_status=ok`；缺失或非ok继续为 UNKNOWN，不将 `collected_at` 冒充来源时间。
+- 本次只合并代码/测试/文档；未改生产Cron、Runner权限、Secrets、通知开关、收件人、报告窗口或真实发送策略。
+- **生产验收仍未完成**：等待08:40盘前自然报告及下一次自然跨日watchdog补跑，核对真实schedule run、目标日期、source_sections、报告文件、outbox和provider回执；设备实收仍UNKNOWN，必须由可信设备回执或用户确认。
