@@ -891,13 +891,14 @@ def main() -> int:
                    "catchup_plan": plans, "private_excluded": [], "receipts": []}
         receipt_path = _begin_group_run(summary)
         notification_report_type = _notification_report_type_for_groups(plans)
+        target_day_kwargs = {"target_day": target_day} if "u27_display" in uids else {}
         if notification_report_type:
             summary["receipts"] = run_units(
                 uids, args.mode, args.force, notification_report_type=notification_report_type,
-                target_day=target_day,
+                **target_day_kwargs,
             )
         else:
-            summary["receipts"] = run_units(uids, args.mode, args.force, target_day=target_day)
+            summary["receipts"] = run_units(uids, args.mode, args.force, **target_day_kwargs)
         statuses = [r.get("status") for r in summary["receipts"]]
         summary["status"] = ("failed" if statuses and all(s == "failed" for s in statuses)
                              else "done")
@@ -915,13 +916,14 @@ def main() -> int:
                "idempotency": idempotency}
     receipt_path = _begin_group_run(summary)
     notification_report_type = _notification_report_type_for_groups([group])
+    target_day_kwargs = {"target_day": target_day} if "u27_display" in uids else {}
     if notification_report_type:
         summary["receipts"] = run_units(
                 uids, args.mode, args.force, notification_report_type=notification_report_type,
-                target_day=target_day,
+                **target_day_kwargs,
             )
     else:
-        summary["receipts"] = run_units(uids, args.mode, args.force, target_day=target_day)
+        summary["receipts"] = run_units(uids, args.mode, args.force, **target_day_kwargs)
 
     statuses = [r.get("status") for r in summary["receipts"]]
     summary["status"] = ("failed" if statuses and all(s == "failed" for s in statuses)
