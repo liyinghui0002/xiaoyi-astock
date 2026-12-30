@@ -140,3 +140,13 @@
 - 未关闭/编辑任何 PR、未改 workflow / cron / Secret / Runner / 通知 / 交易 / 调度；未 dispatch / rerun / cancel；未写 runtime-data 或云仓治理产物。
 - 恢复方式：`git push origin <HEAD SHA>:refs/heads/<分支名>`；已合并 PR 的 diff 与 commit 仍可由 PR 页面与 main 历史追溯。
 - 状态分层：分支复核 / 删除执行 / 台账登记 / 精确 HEAD CI / 合并 main / 资料权威回写互不冒充；删除已合并分支不构成部署、生产变更或验收结论。
+
+## 六、段 78 自身功能分支清理补记
+
+按同一三条件复核本段新建、已合并的功能分支后清理，避免「要求清理旧分支却留下自己的分支」：
+
+| 分支 | HEAD SHA | 关联已合并 PR | 三条件复核 | 处置 |
+|---|---|---|---|---|
+| `feat/branch-cleanup-and-independence-coverage-20261230` | `2aaca43b88499a4ab6352da1c260423a6ebb8487` | #366（`merged_at=2026-12-30T01:06:27Z`） | HEAD 是 main `fc5addd` 祖先；无开放 PR | **删除并登记**，恢复方式同上 |
+
+该分支是第三节 92 分支复核**之后**由本段新建的，故不回填第三节的 37 条清单，单独在此补记；清理后远程分支数量按实时 `git ls-remote` 回读为准，不把本节补记冒充为初始复核结论。
