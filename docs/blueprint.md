@@ -3564,6 +3564,22 @@ E-54 不 dispatch/rerun/cancel 不变，段 60/61/62 不重编号，#305 转正�
 
 **状态分层**：契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 main / 云仓资料权威回写 / 自然运行回执 / 生产验收**互不冒充**。本段只改 U13 资金事实写入、窗口聚合、新增 1 个板块公共事实与双白名单登记；**不改评分、不改阈值、不改调度组/cron/Secret/Runner/通知/交易/U08/`runtime-data`**，不 `run_now`/dispatch/rerun/cancel，不追改云仓 160 条推荐与 154 条历史 provenance、`index.jsonl`、digest。下一次自然 U13 运行前，`sector_boards_covered` 为 0、`boards_known` 未满、多源符号校验样本极少均属如实 UNKNOWN，不得补 0 或推测。
 
+### 45.39 板块资金快照可用性：稳定排序重试、原始失败码与排序口径（SECTOR_FLOW_SNAPSHOT_AVAILABILITY_001，第九十三段）
+
+续节登记，不新增章号。由段 92 之后的「继续优化推进」触发：回读 `runtime-data` 自然回执发现 U19 的板块资金呼应（`FUND_ATTITUDE_003`）自 12-28 有记录以来 **6 条回执里 `sector_flow_available` 从未 true、`sector_alignment_annotated` 恒 0**——12-30 11:03 `provider_transport`、12-30 16:26 `snapshot_pagination`，`sector_flow_snapshot_rows=0`、`sector_industry_lookup_failed=10`；该快照同时是段 92 U13 板块联动的读取器。按 V2 防重复开发先对账：失败分类 `classify_sector_flow_failure`、只读诊断 `ci/sector_flow_diagnostics.py`、THS 有序备用（默认空映射不启用）、行业归属与四态呼应、双白名单**均已存在**；本段只补「快照可用性」这一处，不换源、不启用备用源、不改评分判定。
+
+**契约（段 93）**：① 新增 `docs/SECTOR_FLOW_SNAPSHOT_AVAILABILITY_CONTRACT.md`（八节：对账与实测 / 失败分类与原始失败码 / 稳定排序重试 / U19 调用与回执键 / U13 调用 / 硬边界与状态分层 / 接手清单 / 验证）。② `eastmoney_sector_fund_flow_snapshot` 保留默认动态 `f62` 路径（`stable_retry=False` 逐字不变）；`stable_retry=True` 且失败类别为 `snapshot_pagination`（`total_changed_during_pagination` / `pagination_incomplete` / `coverage_incomplete`）时，以 **`fid=f12`、`po=0` 板块代码升序**重试**一次**，页数上限 `min(6, max(max_pages, stable_retry_max_pages))`（硬顶 6 页 × 100 行）；传输/字段/响应失败不重试；稳定排序仍不完整继续 fail closed。返回行 `pagination_order` / `coverage_status` 标明本次口径（`dynamic_f62_main_net_flow` / `unverified_dynamic_rank_pagination`，或 `stable_board_code_ascending` / `stable_code_order_pagination`）。③ U19 与 U13 调用均传 `stable_retry=True`；U19 回执新增 `sector_flow_failure_code`（原样错误码，截断 80 字符）与 `sector_snapshot_order` 两个标量键并同段登记 `ci/snapshot.py` + `ci/governance_summary.py` 双白名单；U13 只把排序口径写入板块事实 `quality.board_list_pagination_order`，不新增 coverage 键。④ 不改 `classify_sector_flow_failure` 值域、`sector_flow_available` 判定、`sector_alignment_annotated` 计数、`fund_score_delta`、THS 备用链与 `ci/sector_flow_diagnostics.py` 既有输出。⑤ 规则 `SECTOR_FLOW_SNAPSHOT_AVAILABILITY_001` 按 `RULE_TO_CALLSITE_CLOSURE_001` 四处接线（`AGENTS.md` / 启动自检 / preflight 两个 `REQUIRED_MARKERS` 元组）+ `REQUIRED_FILES` 32→**33/33**、标记 207→**211/211**、workflow paths **219 → 222** 与专项步骤；蓝图 §45.39、`docs/deployment.md` 第十四节接口表、`docs/DOCUMENT_AUTHORITY_INDEX.md` 段 93 条目、`PROGRESS.md` 第九十三段。
+
+| 项目 | 本段回执 |
+|---|---|
+| 蓝图一览表 | 本节 §45.39 续节（不新增章号、不改写 §45.37/§45.38 与 §46 结论） |
+| 进度记录 | `PROGRESS.md` 第九十三段 |
+| 规则/启动入口 | `AGENTS.md` 规则段、启动自检段、preflight 两元组；`tests/test_sector_snapshot_availability_contract.py` 静态+双负向守卫 |
+| 接口唯一权威表 | `docs/deployment.md` 第十四节「板块资金快照可用性契约入口（只读文档）」行 |
+| 测试与 CI | `tests/test_sector_snapshot_availability.py`（12 tests 行为）+ `tests/test_sector_snapshot_availability_contract.py`（静态/负向）；workflow 精确 paths 与专项步骤 |
+
+**状态分层**：契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 main / 云仓资料权威回写 / **下一次自然回执里快照是否恢复** / 生产验收**互不冒充**。本会话对东财接口的真实只读探测被出口 502 拒绝，未复现线上失败；稳定排序是否修复由下一次自然回执的 `sector_flow_failure_code` 与 `sector_snapshot_order` 判定，不据此改评分或切换备用源。**不改评分、不改阈值、不改调度组/cron/Secret/Runner/通知/交易/U08/`runtime-data`**，不 `run_now`/dispatch/rerun/cancel。
+
 ## 四十六、跨单元协同总原则与 U30：跨板块轮动、新阶段龙头提前发现（2026-12-30主线同步）
 
 > **本章中心思想：让系统从“多个单元各自选股、最后汇总名单”，升级为“各单元独立研究、共享可追溯事实、围绕市场事件形成并行协作、动态发现新机会、由后续市场结果验证”。**

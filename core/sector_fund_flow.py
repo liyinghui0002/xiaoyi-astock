@@ -287,34 +287,42 @@ def eastmoney_stock_industry_board(code: str) -> dict[str, Any]:
     }
 
 
-def eastmoney_sector_fund_flow_snapshot(
+SNAPSHOT_ORDER_DYNAMIC = "f62"
+SNAPSHOT_ORDER_STABLE = "f12"
+_STABLE_RETRY_MAX_PAGES_CEILING = 6
+
+
+def _snapshot_row_order(order: str) -> tuple[str, str]:
+    """Return (pagination_order, coverage_status) labels for a snapshot order."""
+    if order == SNAPSHOT_ORDER_STABLE:
+        return "stable_board_code_ascending", "stable_code_order_pagination"
+    return "dynamic_f62_main_net_flow", "unverified_dynamic_rank_pagination"
+
+
+def _sector_snapshot(
     kind: str,
     *,
-    page_size: int = 100,
-    max_pages: int = 3,
+    page_size: int,
+    max_pages: int,
+    order: str,
 ) -> list[dict[str, Any]]:
-    """Same-day board main-net-flow snapshot from the dynamic f62 ranking.
-
-    ``kind`` is 'industry' or 'concept'. Each row carries the board's
-    same-day main net flow (f62, CNY) and main net ratio (f184, percent).
-    Same limitations as ``eastmoney_sector_fund_flow_boards`` apply: the
-    provider ranks boards by live f62 while pages are fetched, so the list is
-    an unverified dynamic-rank snapshot (coverage_status retained); there is
-    no trustworthy publication timestamp (source_available_at is None) and
-    rows are not PIT eligible. A board row without a numeric f62 value fails
-    closed instead of being filled with zero.
-    """
     board_kind = _validate_kind(kind)
     if (isinstance(page_size, bool) or not isinstance(page_size, int)
             or isinstance(max_pages, bool) or not isinstance(max_pages, int)
             or not 1 <= page_size <= 100 or not 1 <= max_pages <= 50):
         raise ValueError("invalid_sector_snapshot_pagination")
+    if order not in (SNAPSHOT_ORDER_DYNAMIC, SNAPSHOT_ORDER_STABLE):
+        raise ValueError("invalid_sector_snapshot_order")
+    pagination_order, coverage_status = _snapshot_row_order(order)
+    # 动态 f62 排序时 po=1（降序，按主力净额榜）；稳定 f12 排序时 po=0（板块代码升序），
+    # 分页期间成员不随行情漂移，用于对账「动态排序分页不完整」失败。
+    po = "1" if order == SNAPSHOT_ORDER_DYNAMIC else "0"
     out: dict[str, dict[str, Any]] = {}
     total: int | None = None
     for page in range(1, max_pages + 1):
         params = {
-            "pn": str(page), "pz": str(page_size), "po": "1", "np": "1",
-            "fltt": "2", "invt": "2", "fid": "f62",
+            "pn": str(page), "pz": str(page_size), "po": po, "np": "1",
+            "fltt": "2", "invt": "2", "fid": order,
             "fs": BOARD_FS[board_kind], "fields": "f12,f14,f62,f184",
             "ut": BOARD_UT,
         }
@@ -370,8 +378,8 @@ def eastmoney_sector_fund_flow_snapshot(
                 "source_available_at": None,
                 "source_time_quality": "unknown",
                 "date_basis": "collection_date_unverified",
-                "pagination_order": "dynamic_f62_main_net_flow",
-                "coverage_status": "unverified_dynamic_rank_pagination",
+                "pagination_order": pagination_order,
+                "coverage_status": coverage_status,
                 "flow_definition": "eastmoney_sector_order_size_classification_estimate",
                 "pit_eligible": False,
             }
@@ -383,6 +391,52 @@ def eastmoney_sector_fund_flow_snapshot(
     if total and len(out) < total:
         raise FetchError("eastmoney_sector_snapshot_coverage_incomplete")
     return list(out.values())
+
+
+def eastmoney_sector_fund_flow_snapshot(
+    kind: str,
+    *,
+    page_size: int = 100,
+    max_pages: int = 3,
+    stable_retry: bool = False,
+    stable_retry_max_pages: int = _STABLE_RETRY_MAX_PAGES_CEILING,
+) -> list[dict[str, Any]]:
+    """Same-day board main-net-flow snapshot from the dynamic f62 ranking.
+
+    ``kind`` is 'industry' or 'concept'. Each row carries the board's
+    same-day main net flow (f62, CNY) and main net ratio (f184, percent).
+    Same limitations as ``eastmoney_sector_fund_flow_boards`` apply: the
+    provider ranks boards by live f62 while pages are fetched, so the list is
+    an unverified dynamic-rank snapshot (coverage_status retained); there is
+    no trustworthy publication timestamp (source_available_at is None) and
+    rows are not PIT eligible. A board row without a numeric f62 value fails
+    closed instead of being filled with zero.
+
+    ``stable_retry``（SECTOR_FLOW_SNAPSHOT_AVAILABILITY_001）：仅当动态 f62 分页
+    因 ``snapshot_pagination``（total 漂移 / 分页不足 / 去重后覆盖不全）失败时，
+    以板块代码升序（``fid=f12, po=0``，分页期间成员稳定）**重试一次**，页数上限
+    ``min(6, max(max_pages, stable_retry_max_pages))``；返回行以 ``pagination_order``
+    与 ``coverage_status`` 标明本次排序口径。传输失败、字段缺失、响应错误不重试；
+    稳定排序仍不完整则继续 fail closed，绝不静默截断或补零。
+    """
+    try:
+        return _sector_snapshot(
+            kind, page_size=page_size, max_pages=max_pages, order=SNAPSHOT_ORDER_DYNAMIC)
+    except FetchError as exc:
+        if not stable_retry or classify_sector_flow_failure(exc) != "snapshot_pagination":
+            raise
+    retry_pages = max(int(max_pages), min(
+        _STABLE_RETRY_MAX_PAGES_CEILING, int(stable_retry_max_pages)))
+    return _sector_snapshot(
+        kind, page_size=page_size, max_pages=retry_pages, order=SNAPSHOT_ORDER_STABLE)
+
+
+def sector_snapshot_failure_code(error: BaseException | None) -> str:
+    """回执诊断用：原样返回 provider 失败码（截断 80 字符），不改分类、不联网。"""
+    if error is None:
+        return ""
+    text = str(error or "").strip()
+    return text[:80] if text else type(error).__name__
 
 
 THS_FLOW_PERIODS = {"即时": 0, "3日排行": 3, "5日排行": 5, "10日排行": 10, "20日排行": 20}

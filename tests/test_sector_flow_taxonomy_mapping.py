@@ -92,6 +92,8 @@ class ContractGroundingTests(unittest.TestCase):
             "sector_flow_available", "sector_flow_failure_category",
             "sector_flow_snapshot_rows", "sector_industry_lookup_failed",
             "sector_alignment_annotated",
+            # 段 93 SECTOR_FLOW_SNAPSHOT_AVAILABILITY_001：原始失败码与本次排序口径
+            "sector_flow_failure_code", "sector_snapshot_order",
         }
         self.assertEqual(keys, expected)
         allowable = (ROOT / "ci" / "governance_summary.py").read_text(encoding="utf-8")
@@ -104,6 +106,8 @@ class ContractGroundingTests(unittest.TestCase):
             "sector_alignment_annotated", "sector_flow_failure_category",
             "sector_flow_snapshot_rows", "sector_industry_lookup_failed",
             "minute_live_requests",
+            # 段 93 SECTOR_FLOW_SNAPSHOT_AVAILABILITY_001
+            "sector_flow_failure_code", "sector_snapshot_order",
         }
         self.assertTrue(registered <= keys)
         for key in registered:

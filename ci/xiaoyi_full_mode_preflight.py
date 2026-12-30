@@ -26,6 +26,7 @@ REQUIRED_FILES = (
     "docs/MULTI_AI_POOL_WRITE_REVIEW_PROTOCOL.md",
     "docs/MULTI_AI_OPEN_ITEMS_LEDGER.md",
     "docs/U13_FUND_FACT_QUALITY_CONTRACT.md",
+    "docs/SECTOR_FLOW_SNAPSHOT_AVAILABILITY_CONTRACT.md",
     "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md",
     "docs/self_learning/2026-12-30-evidence-driven-progress-discipline.md",
     "docs/self_learning/2026-12-27-cross-system-log-reconciliation-and-recurrence-audit.md",
@@ -156,6 +157,8 @@ REQUIRED_MARKERS = {
         "不 run_now 不擅自合并",
         "U13_FUND_FACT_QUALITY_001",
         "时间证据分层",
+        "SECTOR_FLOW_SNAPSHOT_AVAILABILITY_001",
+        "板块快照可用性",
     ),
     "README.md": (
         "EVIDENCE_DRIVEN_PROGRESS_001",
@@ -264,6 +267,8 @@ REQUIRED_MARKERS = {
         "不 run_now 不擅自合并",
         "U13_FUND_FACT_QUALITY_001",
         "时间证据分层",
+        "SECTOR_FLOW_SNAPSHOT_AVAILABILITY_001",
+        "板块快照可用性",
     ),
 }
 

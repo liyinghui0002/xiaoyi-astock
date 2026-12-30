@@ -105,3 +105,8 @@
 - **不触发**：`run_now` / dispatch / rerun / cancel、新触发器、外部 AI 自动写入、生产副作用。
 - **不改写**：`recommendations.jsonl` 160 条、154 条历史 provenance、`index.jsonl`、digest、固定五节生成器结构、成员表既有单元格值；不写 U08 私有数据/持仓/成本/凭证/token/secret、U27 outbox、原始聊天文本；不构成买卖建议、不下单、不投票、不覆盖主系统单元输出。
 - **状态分层**：台账已写 / 规则已接线 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / 证据已到达 / 每日自动执行生效 / 身份认证实现 / 真实行情核验 / 生产验收**互不冒充**。并发窗口共享文档按「保留双方」解决。
+
+## 附：段 93 证据到达补记（2026-12-30，只追加不改历史表）
+
+- **B4（U19 / `intraday` 下一交易日自然回执）已到达**：`runtime-data` 分支 `087667a` 的 `data/logs/ci_intraday_20261230_162619_161154_52711605912.json` —— `group=intraday`、`mode=normal`、`started_at=2026-12-30 16:26:19`、`trade_day=true`、`status=done`、`workflow_run_id=52711605912`、幂等键 `intraday|2026-12-30|normal`，receipts 含 `u19_double_check`（`status=success`）与 `u13_fund_flow`（`status=partial`）。**仅解除 B4 这一项 UNKNOWN**；B1/B2/B3/B5 与 A/C/D 类结论不变，历史第二节快照与第七节计数口径不追溯改写。
+- **同轮回执同时暴露的新缺口**：该 U19 回执 `sector_flow_available=false`、`sector_flow_failure_category=snapshot_pagination`、`sector_alignment_annotated=0` —— 已由段 93（`SECTOR_FLOW_SNAPSHOT_AVAILABILITY_001`、蓝图 §45.39）处理为「稳定排序单次重试 + 原始失败码 + 排序口径」，**不是**把回执到达说成板块联动已生效。
