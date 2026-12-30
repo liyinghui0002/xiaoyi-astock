@@ -568,6 +568,15 @@
 - **状态分层**：契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / 真实运行态历史 / 白名单登记 / 12-31 首次自然回执 / 每日自动执行生效 / 微信实收 / G5 验收 / 生产验收互不冒充；不 `run_now`/dispatch/rerun/cancel。
 
 
+## U30_PHASE_EVIDENCE_CONVERGENCE_001｜U30 阶段证据等级汇合接手自检（段 107）
+
+- 接手先读 `docs/U30_PHASE_EVIDENCE_CONVERGENCE_CONTRACT.md`、`ci/u30_phase_evidence_convergence.py`、`PROGRESS.md` 第一百零七段与段 105/106 契约；每次「继续」先重跑 `python ci/u30_phase_evidence_convergence.py --root . --runtime-tree <只读 runtime-data 展开目录>`，并同跑段 105/106 两个只读视图。
+- **只读核对项**：`natural_receipts.status` 与 `evidence_tier_counts.natural_run_receipt`（当前 `not_observed`/`0`）、`phases.items` 8 项 `evidence_tier` 与 `restart_condition`、`coverage_key_preclassification`（24 键、`registration_performed=false`）、`policy` 五标志、`adjudication=none`、`complementary_views`。
+- **双负向纪律**：不得把蓝图里的「已合入 / SUCCESS / 通过 CI / 已验证」、一次性只读探针或 CI 合成 fixture 报成 U30 已注册、已调度、已自然运行或已生产验收；也不得因缺自然回执把 U30 判成代码未合入、部署失败或违规。`evidence_refs` 只是蓝图中记载回执的线索，不验证 SHA、不等于阶段验收。
+- **立项门槛**：只有段 106 的 `summary.total_whitelist_gap_keys > 0` 才可按段 97 四项取证对单单元立项，且只登记受控标量、排除自由文本与机内键；本段不登记任何键、不改三层白名单。U30 并线须 Owner 单独授权后逐项核销段 105 的 G1–G9 再单独立项。
+- **状态分层**：契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / CI 合成 fixture / 一次性只读探针 / 蓝图声明 / 自然运行回执 / U30 注册 / 调度组接入 / P2 许可 / P6 自然运行 / P7 生产评审 / 12-31 首次自然回执 / 每日自动执行生效 / 微信实收 / G5 验收 / 生产验收互不冒充；不 `run_now`/dispatch/rerun/cancel。
+
+
 ## MIGRATION_INTERFACE_CONTINUITY_001｜迁移前后接口连续性接手检查
 
 - 只有任务涉及实例/宿主/账号/仓库/Runner/连接器/模型或工具环境迁移、重建、升级、切换时触发；普通续接不运行迁移CLI，也不形成全局业务门禁。

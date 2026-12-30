@@ -46,6 +46,11 @@ REQUIRED_FILES = (
     "tests/test_coverage_drift_evidence_audit.py",
     "tests/test_coverage_drift_evidence_tier_contract.py",
     "docs/self_learning/2026-12-30-coverage-drift-evidence-tier.md",
+    "docs/U30_PHASE_EVIDENCE_CONVERGENCE_CONTRACT.md",
+    "ci/u30_phase_evidence_convergence.py",
+    "tests/test_u30_phase_evidence_convergence.py",
+    "tests/test_u30_phase_evidence_convergence_contract.py",
+    "docs/self_learning/2026-12-30-u30-phase-evidence-convergence.md",
     "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md",
     "docs/self_learning/2026-12-30-evidence-driven-progress-discipline.md",
     "docs/self_learning/2026-12-27-cross-system-log-reconciliation-and-recurrence-audit.md",
@@ -192,6 +197,8 @@ REQUIRED_MARKERS = {
         "U30 并线准入只读对账",
         "COVERAGE_DRIFT_EVIDENCE_TIER_001",
         "coverage 漂移证据分层只读对账",
+        "U30_PHASE_EVIDENCE_CONVERGENCE_001",
+        "U30 阶段证据等级汇合只读对账",
     ),
     "README.md": (
         "EVIDENCE_DRIVEN_PROGRESS_001",
@@ -316,6 +323,8 @@ REQUIRED_MARKERS = {
         "U30 并线准入与 coverage 生效证据接手自检",
         "COVERAGE_DRIFT_EVIDENCE_TIER_001",
         "coverage 漂移证据分层接手自检",
+        "U30_PHASE_EVIDENCE_CONVERGENCE_001",
+        "U30 阶段证据等级汇合接手自检",
     ),
 }
 

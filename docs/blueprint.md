@@ -4087,3 +4087,14 @@ U30必须保留自己的判断，不复制其他单元的评分/推荐。读取�
 - **分层与重启条件**：`whitelist_gap` 才可逐项取证、三层同段登记受控标量；`runtime_evidence_gap` 等真实运行态历史；`no_receipt` 等自然回执；`aligned` 无需动作；`unknown` fail-open。`adjudication=none`，tier 是分类不是裁决，不改变三层白名单任何一条。
 - **接线**：契约、只读脚本、两组守卫测试、AGENTS 规则段、启动自检段、preflight 必需文件与两个标记元组、workflow 精确 paths 与专项步骤、deployment 第十九节、权威索引、PROGRESS 第一百零六段、自我学习档案、云仓资料权威回写。
 - **状态分层**：契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / 真实运行态历史 / 白名单登记 / 12-31 首次自然回执 / 每日自动执行生效 / 微信实收 / G5 验收 / 生产验收互不冒充。
+
+
+### 48.5 续节｜U30 阶段证据等级汇合只读对账（段 107，`U30_PHASE_EVIDENCE_CONVERGENCE_001`）
+
+- **定位**：不新增章号、不改写 §47/§48 既有结论；承接 §47 轻量中央协调与治理观测、§48.5 段 104/105/106 续节，把 U30 单元蓝图 28 节中 P0–P7 的证据散文，与段 105 的 9 个准入 gate、段 106 的 coverage 键证据分层合成一张**机器可判读的只读汇合视图**。本节是只读契约与对账，不是并线动作、不是门禁、不是白名单登记、不是注册或调度变更，天然 fail-open。
+- **事实口径**：29 个已注册实现单元（U01–U29）+ 第 30 个 U30 研究原型在测试当中未并入。`runtime-data` `44198910` 的 38 份回执与全树均无 `u30_cross_board`；段 105 视图 `mode_test_natural_run=not_observed`、`natural_run_receipt=not_observed`、`p2_data_license=UNKNOWN`、`p7_production_review=UNKNOWN`；段 106 视图 U30 `no_receipt`、全局 `total_whitelist_gap_keys=0`。
+- **六类等级与重启条件**：`ci_synthetic_fixture`（P6）/ `one_off_read_only_probe` / `merged_in_main_code_or_test`（P3、P5）/ `blueprint_declared_only`（P0/P1/P2/P4/P7）/ `natural_run_receipt`（0）/ `unknown`（0）。每阶段列 `evidence_refs` 与 `restart_condition`；`adjudication=none`，tier 是分类不是裁决。蓝图中的 PR 合并/CI SUCCESS/一次性探针/CI 合成 fixture **不等于**自然运行回执、注册、调度或生产验收；缺自然回执不判违规。
+- **coverage 预分类**：U30 24 键 `registered 1 / controlled_scalar_candidate 22 / excluded_free_text_or_internal 1`，`registration_performed=false`；只有 `whitelist_gap` 出现才可按段 97 四项取证逐项登记受控标量，本段不改三层白名单任何一条。
+- **红线与授权**：§47 阶段转向不构成 U30 并线授权，§46.10 继续约束 U30 不得自建第二套控制系统、§47.4 不授予中央控制权、§47.8 只批准架构方向不批准生产行为变更、§47.6 G5 不得以文档或测试代替生产验收。并线须 Owner 单独授权后逐项核销 G1–G9 再单独立项。
+- **接线**：契约、只读脚本、两组守卫测试、AGENTS 规则段、启动自检段、preflight 必需文件与两个标记元组、workflow 精确 paths 与专项步骤、deployment 第二十节、权威索引、PROGRESS 第一百零七段、自我学习档案、云仓资料权威回写。
+- **状态分层**：契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / CI 合成 fixture / 一次性只读探针 / 蓝图声明 / 自然运行回执 / U30 注册 / 调度组接入 / P2 许可 / P6 自然运行 / P7 生产评审 / 12-31 首次自然回执 / 每日自动执行生效 / 微信实收 / G5 验收 / 生产验收互不冒充。
