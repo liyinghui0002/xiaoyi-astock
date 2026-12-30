@@ -12,8 +12,8 @@
 ## 2026-12-30｜第九十四段：P0-3 U14指数行情接入资格（BaoStock 数据许可·生产采集契约·source_available_at，U14_INDEX_SOURCE_QUALIFICATION）
 
 - **触发与Owner边界**：Owner明确指定「P0-3 U14指数行情接入资格」，要求BaoStock技术测试通过后继续审查数据许可、生产采集契约和`source_available_at`，不得把测试样本写进生产。本段只负责U14指数来源资格，不扩展到其他单元。
-- **最新主线与去重**：当前main基线`b29c89c13175a1320abf44827f0cf304c25cee5d`；PR #426（Draft）r5分支当前HEAD `70e7ddd5b5277e7d6cc8eb62c5e6138860c7ae2c`，17 ahead / 0 behind，merge commit `1fd750a9...`纳入main的outbox锁文件更新。PR #416/#421已关闭未合并；PR #423基于旧main `7010594...`，因main继续前进已关闭未合并，由PR #426替代。PR #414已关闭未合并；PR #146 BaoStock范围是证券状态/个股日线/复权，不是指数行情。
-- **当前main精确HEAD验证**：PR #426精确HEAD Run `52723595783` / Job `163175219720`：2456 tests / OK；manifest 29 units / 0 errors / 2 warnings。Freshness Run `52723595749` / Job `163175218870`：SUCCESS，base `b29c89c...`、head `70e7ddd...`、17 ahead / 0 behind、reasons=[]。无在线BaoStock请求。
+- **最新主线与去重**：当前main基线`b29c89c13175a1320abf44827f0cf304c25cee5d`；PR #426（Draft）r5分支当前HEAD `cb3eee425a1f04d8f8c1b9143bf53917bef79363`，20 ahead / 0 behind，merge commit `1fd750a9...`纳入main的outbox锁文件更新。PR #416/#421已关闭未合并；PR #423基于旧main `7010594...`，因main继续前进已关闭未合并，由PR #426替代。PR #414已关闭未合并；PR #146 BaoStock范围是证券状态/个股日线/复权，不是指数行情。
+- **当前main精确HEAD验证**：PR #426精确HEAD Run `52723839593` / Job `163176037424`：2456 tests / OK；manifest 29 units / 0 errors / 2 warnings。Freshness Run `52723838731` / Job `163176034358`：SUCCESS，base `b29c89c...`、head `cb3eee4...`、20 ahead / 0 behind、reasons=[]。无在线BaoStock请求。
 - **历史成功样本（有限技术证据）**：BaoStock 0.9.4探针Run `52718839447` / Job `163159209342`成功，六项探针测试通过；`sh.000001`、`sz.399001`、`sz.399006`、`sh.000300`、`sh.000905`各59条有效唯一日线，日期2026-10-08至2026-12-29，重复/无效0；请求end_date为12-30，但北京时间17:09最新仍为12-29。未持久化原始行情。
 - **访问稳定性**：后续Run `52719374391`首次Job `163161076177`与有界重跑Job `163161407388`均在登录阶段3次返回`10002007`，未进入指数查询、未写数据。停止继续重试，避免未知IP/访问限制下增加请求。技术接口曾可用，但供应商稳定性NOT_QUALIFIED。
 - **数据许可**：官方API/免责声明未明确授予底层指数行情自动采集、长期存储、私人展示或公开再分发权；客户端软件许可不等于行情数据许可。公开仓库/runtime-data属于公众可读边界，未获书面授权前不写任何BaoStock原始或衍生行情事实，状态DATA_RIGHTS_UNKNOWN。
