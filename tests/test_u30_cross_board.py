@@ -433,6 +433,20 @@ class U30CrossBoardTests(unittest.TestCase):
         self.assertEqual(item["source_time_quality"], "mixed_knowledge_mode")
         self.assertFalse(item["pit_eligible"])
 
+    def test_summary_does_not_hide_unknown_symbol_time_quality(self):
+        output = self._u13_public_output()
+        unknown = self._u13_public_output(symbol="sh600001")["payload"]["active"][0]
+        for window in unknown["flow_windows"].values():
+            del window["knowledge_mode"]
+        output["payload"]["active"].append(unknown)
+        result = read_u13_flow_window_summary(output, as_of="2026-12-29")
+        self.assertEqual(result["knowledge_mode"], "mixed")
+        self.assertEqual(result["source_time_quality"], "mixed")
+        self.assertEqual(
+            result["by_symbol"]["sh600001"]["source_time_quality"],
+            "unknown_or_unverified",
+        )
+
     def test_u13_public_flow_windows_reject_target_date_mismatch(self):
         output = self._u13_public_output(target_date="2026-12-28")
         result = read_u13_flow_window_summary(output, as_of="2026-12-29")
