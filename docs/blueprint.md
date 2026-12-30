@@ -3267,10 +3267,12 @@ E-54 不 dispatch/rerun/cancel 不变，段 60/61/62 不重编号，#305 转正�
 | 测试 | `tests/test_multi_ai_daily_feedback_provenance_parity.py` **81 tests**（常量/形状负例/三冲突态/相容态/桥接集成/旧契约/Markdown/CLI/接线守卫） |
 | 自我学习箱 | `docs/self_learning/2026-12-30-multi-ai-independence-provenance-parity.md` + 私仓 `*-summary.md` 资料权威回写 |
 | 缺口核查/决策 | `/workspace/小艺选股-段81-来源声明相容对账优化报告.md`（决策卡合并/部署分离） |
-| 合并回执 | 本段 PR 精确 HEAD 转 Ready 后合并，PROGRESS 第八十一段即合并回执补记；合并后 main 复验与云仓资料权威回写按实时回读补记 |
-| 分支清理补记 | `docs/audit/2026-12-30-branch-cleanup-audit.md`（本段自身分支三条件复核后删除并登记） |
+| 合并回执 | [PR #372](https://github.com/liyinghui0002/xiaoyi-astock/pull/372) 精确 HEAD `89cebf120eb1b1050dccc3fb9c5d9ae0e10ff20c` 转 Ready 后 `merge_method=merge` + `sha` 合并，merge commit / main `e42b5d4bcd76f0c77a0e3f4528b4fbdfdcb39d41`（`merged_at=2026-12-30T02:19:39Z`），PROGRESS 第八十一段即合并回执补记；合并后 main 复验 1944 tests / preflight 132/132 |
+| 分支清理补记 | `docs/audit/2026-12-30-branch-cleanup-audit.md` 第九节（本段自身分支三条件复核后删除，远程分支 63 → 62） |
 
 **边界与后续**：未改 `core/multi_ai_pool.py` 白名单/schema、未新增 B/C 类字段、未追溯改写 154 条历史记录、未写共享池 JSONL / runtime-data、未改单元代码/评分/阈值/推荐逻辑、调度组与 UNIT_DEPENDENCIES、cron/Secret/Runner、通知、交易、U08 或定时任务配置；未合并 #305、未启用新触发器、未 dispatch/rerun/cancel、未开放外部 AI 写入或身份认证、未发送真实通知。下一检查点仍为 U19 `intraday` 自然回执、08:30 定时任务首次运行回执与云仓 `operational-activity.json` 实际产物，本轮均未到达，如实标 UNKNOWN、不 `run_now`。
+
+**合并补记（Owner 授权代行决策）**：承接 07:28 +08「授权你Owner」，按 `SANDBOX_PASS_MERGE_WITHOUT_PROD_DATA_001` 与段 74–80 范式，先回读 PR #372 精确 HEAD `89cebf120eb1b1050dccc3fb9c5d9ae0e10ff20c`（`unit-tests` / `Compare PR base and head with current main` 两项 check 与 `Pull request branch freshness` / `U28 pre-layout research tests` 两个 workflow run 全 SUCCESS，ahead 1 / behind 0 / reviews 0 / `mergeable_state=clean`），转 Ready 后以 `merge_method=merge` + `sha` 合并得 main `e42b5d4`（`merged_at=2026-12-30T02:19:39Z`）；合并后 main 复验 1944 tests / preflight 132/132 / paths 183 / manifest 0 errors / 依赖审计 32 units，真实 154 条快照只读实测结论不变；本段自身分支三条件复核后删除并登记台账第九节（远程分支 63 → 62），云仓摘要首版 `e6f9fc9` 后按资料权威回写补记合并回执。并发窗口 #369 已合并、#370 / #371 等 Draft 未合并，本段不覆盖协作者成果、不触碰生产副作用。
 
 ## 四十六、跨单元协同总原则与 U30：跨板块轮动、新阶段龙头提前发现（2026-12-30主线同步）
 
