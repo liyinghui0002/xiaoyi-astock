@@ -4,6 +4,7 @@ import sys
 import tempfile
 from io import StringIO
 import unittest
+from unittest.mock import patch
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -84,7 +85,7 @@ class OutboxAuditTests(unittest.TestCase):
                 json.dumps({**_msg(), "delivery_state": "pending_confirmation"}),
                 encoding="utf-8")
             legacy_output = StringIO()
-            with unittest.mock.patch("sys.stdout", legacy_output):
+            with patch("sys.stdout", legacy_output):
                 self.assertEqual(audit.main(["--dir", tmp, "--now",
                                              "2026-12-28T14:00:00+00:00"]), 0)
             legacy = json.loads(legacy_output.getvalue())
