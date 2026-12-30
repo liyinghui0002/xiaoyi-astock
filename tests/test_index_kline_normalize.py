@@ -1,9 +1,17 @@
 import unittest
 
 from core.index_kline_normalize import normalize_index_kline_rows
+from units.u14_market_feed import INDEX_NAMES, INDEX_SYMBOLS
 
 
 class IndexKlineNormalizerTests(unittest.TestCase):
+    def test_index_symbol_fixture_matches_u14_production_universe(self):
+        expected = ["sh000001", "sz399001", "sz399006", "sh000688", "bj899050"]
+        self.assertEqual(INDEX_SYMBOLS, expected)
+        self.assertEqual(set(INDEX_NAMES), set(expected))
+        self.assertEqual(INDEX_NAMES["sh000688"], "科创50")
+        self.assertEqual(INDEX_NAMES["bj899050"], "北证50")
+
     def test_sina_rows_keep_undocumented_units_unknown_and_no_amount(self):
         rows = [{
             "date": "2026-12-29", "open": "100", "high": "105",
