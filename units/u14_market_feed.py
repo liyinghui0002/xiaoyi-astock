@@ -139,6 +139,9 @@ class U14MarketFeed(UnitBase):
                    for i in range(min(batch_size, len(universe)))]
         stock_targets = list(dict.fromkeys(priority + rotated))
         benchmark_symbol = str(self.params.get("history_benchmark_symbol") or "").strip().lower()
+        benchmark_is_auxiliary = bool(benchmark_symbol and benchmark_symbol not in universe)
+        if benchmark_is_auxiliary:
+            stock_targets = [symbol for symbol in stock_targets if symbol != benchmark_symbol]
         targets = list(dict.fromkeys(
             stock_targets + ([benchmark_symbol] if benchmark_symbol and benchmark_symbol not in stock_targets else [])
         ))
@@ -198,7 +201,7 @@ class U14MarketFeed(UnitBase):
                 }
                 succeeded.append(symbol)
             except sources.FetchError as exc:
-                if symbol == benchmark_symbol and benchmark_symbol not in universe:
+                if symbol == benchmark_symbol and benchmark_is_auxiliary:
                     benchmark_error = type(exc).__name__
                 else:
                     failed[symbol] = type(exc).__name__
@@ -227,7 +230,7 @@ class U14MarketFeed(UnitBase):
             "symbols_with_history": len(covered),
             "symbols_uncovered_count": len(uncovered),
             "uncovered_symbols_sample": uncovered[:100],
-            "symbols_requested": len(stock_targets), "symbols_succeeded": len([s for s in succeeded if s != benchmark_symbol]),
+            "symbols_requested": len(stock_targets), "symbols_succeeded": len([s for s in succeeded if not (benchmark_is_auxiliary and s == benchmark_symbol)]),
             "symbols_failed": len(failed), "failed_symbols": failed,
             "benchmark_symbol": benchmark_symbol or None,
             "benchmark_status": benchmark_status,
