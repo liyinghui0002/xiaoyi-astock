@@ -238,6 +238,18 @@
 - 文档状态性段落必须注明as_of和source_main_sha；旧快照改标HISTORICAL_ONLY，不能保留“实时/当前”标题误导后续接手。
 - 调用入口：AGENTS.md、本启动自检、ci/xiaoyi_full_mode_preflight.py必需文件/标记、tests/test_branch_quarantine.py正反回归、.github/workflows/branch-quarantine-retention.yml（复用现有Freshness所有成功PR/main-push/schedule运行；无新增cron、无写权限）。此workflow只管理显式allowlist，不是ChatGPT平台on-message Hook。
 
+## MULTI_AI_POOL_WRITE_REVIEW_PROTOCOL_001｜共享池写入授权审核契约自检
+
+任何 AI 接手，或准备把记录追加到云仓 `shared_pool/recommendations.jsonl` 前，先确认：
+
+1. 已读 `docs/MULTI_AI_POOL_WRITE_REVIEW_PROTOCOL.md` 全页，并能说出「三项必查」「`authorization_ref` 六字段」「写入流程第 3 步前的审核关卡」各是什么。
+2. 已对账既有唯一入口（云仓 README 硬边界六条与写入流程 4 步、`core/multi_ai_pool.py` 白名单、段 51 映射表与段 65 B 类字段、成员表 `status`/`provenance`、段 86 授权审核先例、段 89 运营契约），不重造平行共享池/中央审核器/身份认证入口/第二套字段 schema。
+3. 三项必查逐项核验：① 身份与授权引用（成员表登记、`status`、`authorization_ref`）② 字段白名单（A/B/C 分类、C 类不落池、幂等键不冲突）③ 非买卖建议/非 U08/非 Secret（硬边界六条）；任一项未通过即不写入并在当日反馈如实登记。
+4. `authorization_ref` 六字段只作可复核只读引用，不携带凭证、不自动拉取、不冒充数字签名或身份核验；不可核验写 `UNKNOWN`，不臆造历史授权；与段 89 `consumer_refs` 互不替代。
+5. 审核是人工/授权动作，不是定时触发或平台自动 Hook；写后回读 SHA，确认历史 160 条/154 条 provenance、`index.jsonl` 与 digest 逐字不变。
+6. 三项必查不是评分、不是席位加权、不按账号数裁决；不改变段 89 揭盲时序、8 阶段 checklist 与「选最优」语义。
+7. 困难与解决办法写入双仓自我学习箱；契约已写 ≠ 每次写入已自动审核 ≠ 身份认证已实现 ≠ 每日自动执行已生效 ≠ 生产验收。
+
 ## MULTI_AI_LONG_TERM_COMPARISON_PROTOCOL_001｜多 AI 长期对比运营契约自检
 
 任何 AI 接手或准备做「每日反馈 / 揭盲 / 比较 / 后续表现 / 选最优 / 自我学习」动作时，先确认：

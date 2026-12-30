@@ -282,6 +282,15 @@
 - 写回必须使用已验证身份和明确授权的写入路径；不能因克隆仓库、读到共享池或完成分析而推定有写权限。
 - 本规则复用现有项目入口和各席位自治执行，不建立中央调度器、中央推荐器、中央审批门禁或新的平行启动体系；各AI仍在自己的宿主/沙箱内执行并对自己的结果负责。
 
+## MULTI_AI_POOL_WRITE_REVIEW_PROTOCOL_001｜共享池写入授权审核契约（第九十段）
+
+- **触发条件**：任何 AI 接手、用户说「继续」，或准备把任何记录追加到云仓 `shared_pool/recommendations.jsonl`、写当日可读版、补成员表授权引用时；不因无当日推荐、CI 等待、定时任务未到达而跳过。
+- **先对账再动手**：按 `HISTORICAL_CAPABILITY_FALSE_NEGATIVE_001` 与 V2 防重复开发核查，云仓 README 硬边界六条与写入流程 4 步、`core/multi_ai_pool.py` 白名单与 `ci/multi_ai_pool_export.py` 只读导出、`docs/multi_ai_schema_mapping.md`（段 51 映射表，**P0-2 已落地**）与段 65 B 类字段落地、成员表 `status`/`provenance` 两列（**P1-1 已落地**）、每日反馈固定五节、段 86 Owner 授权审核写入先例、段 89 运营契约**全部已存在**；不得重造平行共享池/中央审核器/自动审核器/身份认证入口/第二套字段 schema/第二套反馈包/第二套比较器。
+- **执行动作**：① 读 `docs/MULTI_AI_POOL_WRITE_REVIEW_PROTOCOL.md` 全页；② 在云仓 README「写入流程」第 3 步**之前**按三项必查逐项核验——① 身份与授权引用（成员表登记、`status`、`authorization_ref`）、② 字段白名单（11 顶层 + extra 3 + B 类 10，A/B/C 分类，C 类不落池，幂等键不冲突）、③ 非买卖建议/非 U08/非 Secret（硬边界六条）；③ 任一项未通过即不写入并在当日反馈如实登记，不事后补造；④ 按 `authorization_ref` 六字段最小充分集留可复核只读引用，不可核验写 `UNKNOWN`；⑤ 写后回读 SHA 与内容，确认历史 160 条与 154 条 provenance、`index.jsonl` 与 digest 逐字不变；⑥ 困难与解决办法写入双仓自我学习箱。
+- **口径**：三项必查是写入前的授权与合规关卡，不是评分、不是席位加权、不按账号数裁决；`authorization_ref` 只作只读引用、不是数字签名或身份核验结论，与段 89 `consumer_refs`（比较时只读引用）互不替代且不携带凭证；审核是人工/授权动作不是定时触发或平台自动 Hook；口径已写 ≠ 每次写入已自动审核 ≠ 身份认证已实现 ≠ 生产验收。
+- **调用入口与验证**：本文件规则标记 + `docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md` 自检段 + `ci/xiaoyi_full_mode_preflight.py` 的 REQUIRED_FILES（29 → **30/30**）与两个必需标记列表（191/191 → **195/195**）+ `tests/test_multi_ai_pool_write_review_protocol.py` 静态与负向守卫 + `.github/workflows/test-pre-layout.yml` 精确 paths 与专项步骤 + `docs/deployment.md` 第十四节接口唯一权威表 + `docs/DOCUMENT_AUTHORITY_INDEX.md` + `docs/blueprint.md` §45.36 + `PROGRESS.md` 第九十段 + 云仓 `shared_pool/README.md`「写入流程」节与成员表 `authorization_ref` 列。
+- **边界**：本规则只管「写入前审核约定与接手可读性」，是会话启动纪律，不是平台自动 Hook；不新建 cron、不改调度组/cron/Secret/Runner/通知/交易/U08/runtime-data，不改 `22163013` prompt，不 `run_now`/dispatch/rerun/cancel、不启用新触发器、不开放外部 AI 自动写入；不追溯改写云仓 `recommendations.jsonl` 160 条、154 条历史 provenance、`index.jsonl` 与 digest、固定五节生成器结构、成员表既有单元格值；不写 U08 私有数据/持仓/成本/凭证/token/secret、U27 outbox、原始聊天文本；不构成买卖建议、不下单、不投票、不覆盖主系统单元输出。真实身份认证入口、独立推演、盲测、自动 OutcomeLabel 能力画像仍未实现，如实 UNKNOWN。
+
 ## MULTI_AI_LONG_TERM_COMPARISON_PROTOCOL_001｜多 AI 长期对比运营契约（第八十九段）
 
 - **触发条件**：任何 AI 接手、用户说「继续」，或准备做「每日反馈 / 揭盲 / 比较 / 后续表现 / 选最优 / 自我学习」相关动作时；不因无当日推荐、CI 等待、定时任务未到达而跳过。
