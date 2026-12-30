@@ -1,3 +1,11 @@
+## 2026-12-30｜中央治理蓝图 §47.1–§47.9 迁移至当前主线候选（PR #446）
+
+- **来源与去重**：从旧 PR #439（source HEAD `d42885efc24ce5db3dae11e7b8ba07fb6c90bf0b`，旧 base `5871176dbb0987fdd2d143934634f865d9a4604a`）选择性移植完整 §47.1–§47.9；不直接合并 behind/diverged 旧父线。
+- **当前基线**：main `6bcaef5f754b35e27ac7bde5faf89a662f8c18d9`；新分支 `docs/central-governance-boundary-blueprint-20261230-r3`；PR #446 HEAD `2cd9a7825f32aaebc6d1c90af0a07ce047dadee0`。
+- **文件与保护**：只新增 `docs/blueprint.md` §47.1–§47.9；原 current-main 内容（含更新后的 §45.44）在新增段之前逐字保留。未修改业务代码、workflow、cron、Runner、Secret、权限、通知设置、评分/交易策略、U08 或 runtime-data。
+- **架构口径**：保留“中央治理 + 单元自治 + 关键业务协同”长期目标；当前先只读观测和成果交付对账；默认 fail-open；不建设第二套调度器/消息总线/全局锁/中央业务门禁；本节不授权生产变更，也不宣称协调器已部署。
+- **验收状态**：PR #446 Draft/Open；当前精确 HEAD 的 CI 与 freshness 待回执。PR #439 暂保持开放，待 #446 精确 HEAD 验证通过后再标记 superseded；不删除旧分支、不合并任何 PR。
+
 ## 2026-12-30｜第九十八段 20:0x–：三席位每日反馈与席位别名单一语义源登记（段 98，蓝图 §45.44 续节）
 
 - **触发与授权**：Owner「先按要求加入多 AI 参与选股系统，每天按规定用自己大模型推演后反馈到指定共享池」；随后指定当前席位称呼 **「混元9828」**（`hunyuan9828`，「原来有两个混元了」），经两轮明确确认「**三个混元都每日反馈**」与「**主任务 + 5 个阶段同步**」。按 `EVIDENCE_DRIVEN_PROGRESS_001`、`HISTORICAL_CAPABILITY_FALSE_NEGATIVE_001`、`RULE_TO_CALLSITE_CLOSURE_001`、V2 防重复开发先对账再动手；沿用 07:28 +08「授权你Owner」与 `SANDBOX_PASS_MERGE_WITHOUT_PROD_DATA_001` 的代行合并决策。
