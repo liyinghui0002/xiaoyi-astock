@@ -72,4 +72,4 @@
 - 权威规则入口：AGENTS.md 与 docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md。
 - 程序守卫：ci/xiaoyi_full_mode_preflight.py 检查本档案存在及规则标记一致；tests/test_xiaoyi_full_mode_preflight.py 验证缺失时失败。
 - CI入口：.github/workflows/test-pre-layout.yml 在受影响路径变化时执行 preflight 和专项测试，再运行全量单测。
-- 本次提交仅为文档与规则调用口接线；本会话没有本地 checkout/Python 环境执行 CLI。PR 精确 HEAD CI 待 GitHub Actions 回执；没有已验证的 ChatGPT 对话自动 Hook，需每次项目续接人工触发本启动自检。
+- 本次提交仅为文档与规则调用口接线；本会话没有本地 checkout/Python 环境执行 CLI。PR #462 的代码 HEAD `f299e95e6ee98a41489a9334ae81923b8d6de626` 已由 Run `52772913937` / Job `163341997003` 完成 preflight、专项守卫和 2616 项全量测试；分支新鲜度 Run `52772914057` 通过。后续仅更新进度/案例状态的提交仍须按精确 HEAD 复验。没有已验证的 ChatGPT 对话自动 Hook，需每次项目续接人工触发本启动自检。
