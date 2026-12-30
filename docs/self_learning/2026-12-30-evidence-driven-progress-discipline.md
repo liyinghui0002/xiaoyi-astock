@@ -32,3 +32,12 @@
 - 本地只读启动门 `ci/xiaoyi_full_mode_preflight.py` 要求两处权威入口都含本规则标记，并由 `tests/test_xiaoyi_full_mode_preflight.py` 负向测试守卫。
 - preflight通过只证明规则入口存在，不证明GitHub远端、生产调度或设备送达。
 - 本文件为经验档案；合并/测试/生产状态以后续精确HEAD回读为准。
+
+## 2026-12-30 接线回归复盘：权威规则存在不等于启动门检查到位
+
+- PR #369 的首轮精确 HEAD CI（Run `52658382593`，Job `162960287446`）中，Preflight 通过，但完整测试 `1863` 项出现 1 项失败：`test_fails_when_evidence_driven_progress_rule_is_missing` 的 selfcheck 子用例未能在删除标记后触发 fail。
+- 根因不是规则正文缺失，而是 `ci/xiaoyi_full_mode_preflight.py::REQUIRED_MARKERS` 只要求 `AGENTS.md` 有 `EVIDENCE_DRIVEN_PROGRESS_001`，却没有把同一标记列入 `docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md` 的必需标记清单。负向测试因此正确暴露了「文档写了规则，但机器启动门没有验证该入口」的接线缺口。
+- 修复：将该标记加入 selfcheck 对应的 `REQUIRED_MARKERS` 元组；提交 `58fe28984ddadb9f8b497f93b03b04de64b82f7e`，文件 Blob `d4c82075c6d61be1a4b9de723f750a542ecfdeda`。已回读确认 AGENTS 与 selfcheck 两个独立入口均被要求检查。
+- 验证边界：修复提交之后尚未观察到新 Actions 运行；因此只标记为「修复已提交并回读」，不能标记测试通过。必须等待精确 HEAD 新 CI，再核对负向用例和全套测试。
+- 防复发：新增规则时，不能只在正文/AGENTS 写入；必须同步更新启动自检正文、Preflight 对应文件的 marker allowlist、每个入口的删除负向测试、workflow path filter，并检查精确 HEAD 的 Actions Job 日志。
+
