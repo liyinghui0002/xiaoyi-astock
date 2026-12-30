@@ -308,6 +308,7 @@ def audit(messages: list[dict[str, Any]], now: datetime | None = None,
     }
     if include_attempt_correlation:
         # Opt-in only: receipt IDs are query-capable provider references; expose hashes, never raw values.
+        result["attempt_correlation_note"] = "LOCAL_ONLY: fingerprints are pseudonymous correlation aids, not anonymization; do not publish this opt-in output."
         result["attempt_correlation"] = _attempt_correlation(messages)
     if governance_summary is not None:
         # 段 75: 仅调用方显式提供云仓脱敏摘要时追加，旧输出契约逐字不变。
@@ -322,7 +323,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--days", type=int, default=0, help="keep last N days (0=all)")
     parser.add_argument("--now", default=None, help="ISO timestamp for deterministic output")
     parser.add_argument("--include-attempt-correlation", action="store_true",
-                        help="Opt-in local correlation view; raw provider receipt IDs are never printed.")
+                        help="Opt-in LOCAL-ONLY correlation view; raw receipt IDs are not printed, hashes remain pseudonymous.")
     parser.add_argument("--governance-summary", default=None,
                         help="Caller-supplied sanitized cloud governance summary JSON path; "
                              "omitting it yields summary_not_supplied, never a fetch.")
