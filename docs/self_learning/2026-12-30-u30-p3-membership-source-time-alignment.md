@@ -195,5 +195,5 @@ PR #38已存在通用PITBacktestEngine与run_unit_with_pit适配器。U30若再�
 - P2：回读新浪财经官方用户协议与官方MCP仓库README后，确认当前没有足以支持自动化成员抓取/长期归档/站外展示的明确许可依据；维持暂停。官方MCP/API声明不支持商用；具体个人非商业使用、频率、保存期限与展示限制仍需按产品条款核验。来源链接见U30 P0依赖审计本轮补记。
 - P3：U13 3/5/10/20公开窗口现已可消费（PR #354合入），但逐窗source_available_at/collected_at/knowledge_mode仍未进入公开摘要；U30保持PIT=false。K线响应诊断仍未接入自动分析。
 - P4：PR #359已合入；真实运行态历史未产生。P6：PR #364隔离mode=test烟测已合入；真实数据运行/生产调度未验证。
-- P5：共享PIT引擎核心已由PR #391合入main（merge `e795b879ac3de91a6a6de917ce78c52a124cd208`；源HEAD `1c6c9643d29e69461986d2479dcc328ec9e453bc`）；精确HEAD 2311 tests / OK、manifest 29/0/2、Freshness SUCCESS。该PR仅合入引擎核心和专项测试，不含OutcomeLabel账本、U30 adapter或run_unit_with_pit接线。PR #38 ledger tampered-row/dedupe与并发锁审查仍未解决，严格PIT数据源也仍缺失。
+- P5：共享PIT引擎核心已由PR #391合入main（merge `e795b879ac3de91a6a6de917ce78c52a124cd208`；源HEAD `1c6c9643d29e69461986d2479dcc328ec9e453bc`）；精确HEAD 2311 tests / OK、manifest 29/0/2、Freshness SUCCESS。该PR仅合入引擎核心和专项测试，不含OutcomeLabel账本、U30 adapter或run_unit_with_pit接线。PR #396已合入main，追加侧E-101 tampered-row校验、LOCK_EX、读取侧LOCK_SH、整本fail-closed与JSONL末行修复已通过CI；但U30 adapter仍受ReplayContext字段和UnitStore事件时间兼容问题阻塞，严格PIT数据源仍缺失。
 - P7未开始。所有上述状态均不改变生产registry、schedule、runtime-data、通知、交易或U08。
