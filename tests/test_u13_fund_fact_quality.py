@@ -96,6 +96,19 @@ class FreshnessWindowTests(unittest.TestCase):
         )
         self.assertEqual(result["sh600000"]["status"], "awaiting_source_publication")
 
+    def test_exact_verified_deadline_is_still_pending_until_it_has_passed(self):
+        rows = [{
+            "symbol": "sh600000", "vendor": "eastmoney", "data_date": "2026-12-30",
+            "source_available_at": "2026-12-30T16:00:00+08:00",
+            "collected_at": "2026-12-30T16:01:00+08:00",
+        }]
+        result = _fund_flow_freshness_by_symbol(
+            rows, ["sh600000"], ["2026-12-30", "2026-12-31"],
+            "2026-12-31T17:00:00+08:00",
+            verified_publication_deadlines={"eastmoney:2026-12-31": "2026-12-31T17:00:00+08:00"},
+        )
+        self.assertEqual(result["sh600000"]["status"], "awaiting_source_publication")
+
     def test_latest_session_becomes_stale_only_after_verified_deadline(self):
         rows = [{
             "symbol": "sh600000", "vendor": "eastmoney", "data_date": "2026-12-30",
