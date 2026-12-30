@@ -91,6 +91,30 @@ class OutboxAuditTests(unittest.TestCase):
         row = audit.audit([msg], include_attempt_correlation=True)["attempt_correlation"][0]
         self.assertEqual(row["receipt_count"], 0)
         self.assertEqual(row["receipt_fingerprints"], [])
+        self.assertFalse(row["receipt_shape_invalid"])
+
+    def test_attempt_correlation_respects_days_filter_and_includes_day(self):
+        old = _msg(day="2026-12-25", mid="old")
+        new = _msg(day="2026-12-28", mid="new")
+        old["attempts"] = [{"attempt_id": "old-attempt", "receipt_id": "old-short-code"}]
+        new["attempts"] = [{"attempt_id": "new-attempt", "receipt_id": "new-short-code"}]
+        result = audit.audit([old, new], days=1, include_attempt_correlation=True)
+        self.assertEqual(len(result["attempt_correlation"]), 1)
+        row = result["attempt_correlation"][0]
+        self.assertEqual(row["day"], "2026-12-28")
+        self.assertEqual(row["message_id"], "new")
+
+    def test_attempt_correlation_rejects_malformed_receipt_type(self):
+        msg = _msg(mid="malformed")
+        msg["attempts"] = [{
+            "attempt_id": "a-malformed", "receipt_id": {"shortCode": "not-a-real-receipt"}
+        }]
+        result = audit.audit([msg], include_attempt_correlation=True)
+        row = result["attempt_correlation"][0]
+        self.assertEqual(row["receipt_count"], 0)
+        self.assertEqual(row["receipt_fingerprints"], [])
+        self.assertTrue(row["receipt_shape_invalid"])
+        self.assertNotIn("not-a-real-receipt", json.dumps(result, ensure_ascii=False))
 
 
 if __name__ == "__main__":
