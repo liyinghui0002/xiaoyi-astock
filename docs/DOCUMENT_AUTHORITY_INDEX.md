@@ -14,6 +14,7 @@
 | 当前工作流触发与执行语义 | main的.github/workflows/*.yml、ci/run_group.py及对应最新Run/Job/steps | 旧部署说明、旧workflow分支、仅有cron文本的截图 |
 | 当前缺陷状态 | main的ERRORS.md、error-fingerprint-map.json及精确HEAD测试/Run | 旧PR中的错误状态、未刷新的指纹快照 |
 | 历史案例与研究过程 | docs/self_learning/中的案例正文；必须区分历史事实、推断和待验证项 | 旧分支的PROGRESS片段或未核实的聊天转述 |
+| 端到端故障排查顺序与交付状态语义 | docs/self_learning/2026-12-30-xiaoyi-evidence-chain-troubleshooting.md；执行规则以AGENTS与启动自检为准 | 聊天总结、旧PR描述或单一workflow结论 |
 | 哪些旧分支可隔离/删除 | docs/branch-quarantine-manifest.json + 本轮GitHub分支/PR依赖回读 | “behind很多”“PR很旧”或分支名看起来像临时分支 |
 
 ## 文档状态标记
