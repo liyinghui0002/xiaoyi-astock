@@ -3118,6 +3118,32 @@ E-54 不 dispatch/rerun/cancel 不变，段 60/61/62 不重编号，#305 转正�
 
 **边界与后续**：未改 `core/multi_ai_pool.py` 白名单/schema、未新增 B/C 类字段、未追溯改写 154 条历史记录、未写共享池 JSONL / U26 意见账本、未改单元代码/评分/阈值/推荐逻辑、coverage 键集合与双白名单、调度组与 UNIT_DEPENDENCIES、cron/Secret/Runner、通知、交易、U08、runtime-data 或定时任务配置；未合并 #305、未启用新触发器、未 dispatch/rerun/cancel、未开放外部 AI 写入或身份认证入口、未投票、未宣称独立推演/盲测/模型身份已核验。状态分层：对比计数 / 独立性分组 / 锁定→揭盲时序 / 后续表现声明 / 精确 HEAD CI / 合并 / 生产验收互不冒充。下一检查点仍为 U19 `intraday` 自然回执、08:30 定时任务首次运行回执与云仓 `operational-activity.json` 实际产物，本轮均未到达，如实标 UNKNOWN、不 `run_now`。
 
+### 45.24 每日反馈包桥接对比独立性分层（MULTI_AI_DAILY_FEEDBACK_INDEPENDENCE_BRIDGE_001，第七十七段）
+
+续节登记，不新增章号（§46 仍留给 #305 转正时重编）。本段由「继续推进优化工作」触发：断点续传实时回读确认 public main `176513d`（并已吸收并发 #358 U30 文档同步）、云仓 main `a0e6828`、runtime-data `b9547da`、开放 PR 仅历史 Draft 与已合并 #358；段 76 已把独立性分层落进**对比审计**唯一入口，但按 `RULE_TO_CALLSITE_CLOSURE_001` 复核发现：**每日反馈包是 Owner 审核回写云仓共享池的唯一运营入口**，其「三、共享池现状」「四、证据分层与运行事实」只有一句文字口径「历史记录为主系统公开输出抽取的基准/导入来源；不宣称独立推演」，没有机器可判读的 independence / 揭盲 / 后续表现状态分层，也没有把段 76 `by_independence` 分组计数带进审核材料；Owner 审核时容易把对比计数读成多 AI 共识证据。按 `HISTORICAL_CAPABILITY_FALSE_NEGATIVE_001` 与 V2 防重复开发对账：段 69 反馈生成器、段 72 席位桥接、段 76 分层入口、云仓契约与 154 条历史快照均已存在，**不新建第二套反馈包、平行共享池、中央调度器或身份认证入口**，只扩展同一 `ci/multi_ai_daily_feedback.py`。
+
+**实现契约**：`independence_bridge_section(annotation)` 只消费调用方**显式提供**的段 76 `independence_layering` 结果 dict 做纯内容判定（零 IO、零网络、无时钟、不重复解析共享池或对比报告）；bounded `INDEPENDENCE_BRIDGE_STATES` 三态（`annotation_not_supplied` / `annotation_shape_invalid` / `annotation_included`），`INDEPENDENCE_BRIDGE_NOTES` / `INDEPENDENCE_BRIDGE_HINTS` 全覆盖。`INDEPENDENCE_BRIDGE_FIELDS` 7 项白名单映射（段 76 `state` → 反馈包 `layering_state`，避免与桥接自身 state 混淆；另含 reveal/outcome/provenance/三类 id 列表），`by_independence_counts` 按 `INDEPENDENCE_CLASSES` 四态输出 `ai_ids` / `agreements` / `ai_only`；`INDEPENDENCE_BRIDGE_FLAGS` 12 项证据纪律标志在段 76 结果中必须恒 False、`non_gate` 恒 True，任何抬升或缺失一律 fail closed；非法 rule/scope/状态/ai_id/窗口/计数/分组键一律 `annotation_shape_invalid`，只记状态不纳入字段。复用 `core.multi_ai_pool.AI_ID_RE` 与段 76 `LAYERING_STATES` / `REVEAL_STATES` / `OUTCOME_STATES` / `PROVENANCE_CLASSES` / `OUTCOME_HORIZONS` 单一语义源，绝不自行 fetch 云仓标注。`build_feedback` 新增**可选关键字参数** `independence_annotation`，不传时旧输出契约逐字不变（不新增 `independence_bridge` 键、digest 源、五节 `##` 结构与 `boundary` / `seat_bridge` 均不变）；传入时只增桥接节并在 Markdown「四、证据分层与运行事实」追加只读标注，不新增 `##` / `###` 章节。CLI 增 `--independence-annotation`，必须由调用方显式提供已核实分层结果，不可读/非法即 `annotation_shape_invalid`。
+
+**证据纪律**：恒 `writes_recommendations=False` / `auto_write_to_cloud=False` / `produces_receipts=False` / `triggers_schedule=False` / `asserts_performance=False` / `counts_are_consensus_evidence=False` / `independence_verified=False` / `outcome_verified=False` / `non_gate=True`。**分层结果只做只读透传**：`annotation_included` 只表示标注已透传，不代表独立推演、揭盲完成或收益已核验；154 条 `main_system_output_extraction` 同源记录不得混算为独立共识；`locked_before_reveal_declared` 只是声明顺序、T+1/T+3/T+5/T+10 仅布尔窗口标记；未标注 ai_id 单列不折叠。回写云仓仍须 Owner 授权审核，私仓无 Actions 额度、不宣称私仓运行或验收；只读桥接非门禁、不改投票/评分/阈值/单元结论。
+
+**真实快照只读实测（SIMULATION_ONLY 显式标注）**：以本地已 clone 云仓 `shared_pool/recommendations.jsonl` 154 条真实历史推荐由调用方显式提供作 `ai_rows`，段 76 唯一入口得出 `counts.agreements=0` / `ai_only=138` / `xiaoyi_only=0`，显式标注两名席位均 `COPIED_REFERENCE` + `provenance=main_system_output_extraction` 得 `unverified_or_copied_only`；把该分层结果显式提供给反馈包得 `annotation_included` / `layering_state=unverified_or_copied_only` / `by_independence_counts.COPIED_REFERENCE.ai_only=138` / `counts_are_consensus_evidence=False`。不传标注时反馈包无 `independence_bridge` 键、digest 与旧契约逐字不变；非法标注得 `annotation_shape_invalid` 且不纳入任何白名单字段。以上均为本地只读事实透传，不代表云仓实际产物、真实独立推演或每日自动执行已生效。
+
+**一览表与接口同步（本段逐项回执）**：
+
+| 同步对象 | 本段登记 |
+|---|---|
+| 蓝图一览表 | 本节 §45.24 续节；§46 仍留给 #305 转正时重编；段 60/61/62 不重编号 |
+| 进度记录 | `PROGRESS.md` 顶部第七十七段（含断点续传核查与缺口判定） |
+| 规则/启动入口 | `AGENTS.md` 规则段、启动自检接手段、preflight 两个必需标记列表 109 → **113** |
+| 接口唯一权威表 | `docs/deployment.md` 第十四节追加段 77 只读入口说明（无新增独立脚本） |
+| CI 精确路径 | `.github/workflows/test-pre-layout.yml` 精确登记新测试文件，paths 177 → **178** |
+| 测试 | `tests/test_multi_ai_daily_feedback_independence_bridge.py` **65 tests**（常量/证据纪律/三态矩阵/形状负例/旧契约/Markdown/CLI/接线守卫） |
+| 自我学习箱 | `docs/self_learning/2026-12-30-multi-ai-daily-feedback-independence-bridge.md` + 私仓 `*-summary.md` 资料权威回写 |
+| 缺口核查/决策 | `/workspace/小艺选股-段77-每日反馈对比独立性桥接优化报告.md`（决策卡合并/部署分离） |
+| 合并回执 | 待 PR 精确 HEAD 检查与合并后于本节与 PROGRESS 第七十七段补记 |
+
+**边界与后续**：未改 `core/multi_ai_pool.py` 白名单/schema、未新增 B/C 类字段、未追溯改写 154 条历史记录、未写共享池 JSONL / U26 意见账本 / runtime-data、未改单元代码/评分/阈值/推荐逻辑、coverage 键集合与双白名单、调度组与 UNIT_DEPENDENCIES、cron/Secret/Runner、通知、交易、U08 或定时任务配置；未合并 #305、未启用新触发器、未 dispatch/rerun/cancel、未开放外部 AI 写入或身份认证入口、未发送真实通知。下一检查点仍为 U19 `intraday` 自然回执、08:30 定时任务首次运行回执与云仓 `operational-activity.json` 实际产物，本轮均未到达，如实标 UNKNOWN、不 `run_now`。状态分层：分层结果产出 / 只读透传进反馈包 / 精确 HEAD CI / 合并 main / 合并后复验 / Owner 授权回写 / 每日自动执行生效 / 生产验收互不冒充。
+
 ## 四十六、跨单元协同总原则与 U30：跨板块轮动、新阶段龙头提前发现（2026-12-30主线同步）
 
 > **本章中心思想：让系统从“多个单元各自选股、最后汇总名单”，升级为“各单元独立研究、共享可追溯事实、围绕市场事件形成并行协作、动态发现新机会、由后续市场结果验证”。**

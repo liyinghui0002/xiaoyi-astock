@@ -332,3 +332,11 @@
 - 标注缺省即 `manifest_not_supplied`，不自行 fetch 云仓；`MANIFEST_KEYS` 五键白名单、非法 ai_id/类别/时间/窗口一律 fail closed；`build_comparison` 第 3 参数可选、旧输出契约逐字不变，分层注解不改 `counts`。
 - 恒 `independence_verified=False`、`independent_inference_claimed=False`、`blind_test_claimed=False`、`counts_are_consensus_evidence=False`、`outcome_verified=False`、`asserts_performance=False`、`non_gate=True`；`locked_before_reveal_declared` 只是声明顺序，不等于揭盲已核验；T+1/T+3/T+5/T+10 只接受布尔窗口标记，不计算收益、不臆造行情。
 - 状态分层：对比计数 / 独立性分组 / 锁定→揭盲时序 / 后续表现声明 / 精确 HEAD CI / 合并 / 生产验收互不冒充；不开放外部 AI 写入、不改 schema/白名单、不追溯改写历史记录。
+
+## MULTI_AI_DAILY_FEEDBACK_INDEPENDENCE_BRIDGE_001｜每日反馈对比独立性桥接接手检查（2026-12-30，第七十七段）
+
+- 接手多 AI 参与选股系统时先对账：段 69 `ci/multi_ai_daily_feedback.py` 是每日反馈唯一入口，段 72 `seat_bridge_section` 已桥接席位身份卡，段 76 `ci/multi_ai_compare_audit.py::comparison_layering_attribution` 是独立性分层唯一语义源；按 `RULE_TO_CALLSITE_CLOSURE_001` 只扩展同一反馈入口，不另建第二套反馈包/共享池/中央调度器。
+- 按需运行 `python ci/multi_ai_daily_feedback.py --feedback-date <已核实日期> --independence-annotation <调用方显式提供的段76分层结果JSON> --format json`；核对 `INDEPENDENCE_BRIDGE_STATES` 三态、7 项 `INDEPENDENCE_BRIDGE_FIELDS` 白名单映射、`by_independence_counts` 四态分组计数与 `next_check_hint`；不传标注即 `annotation_not_supplied`，旧输出契约、digest 源与五节 `##` 结构逐字不变。
+- **分层结果只做只读透传**：标注必须由调用方显式提供，缺省不自行 fetch 云仓、不从反馈包自身反推独立性；`INDEPENDENCE_BRIDGE_FLAGS` 12 项标志在段 76 结果中必须恒 False、`non_gate` 恒 True，任何抬升/缺失/非法形状一律 `annotation_shape_invalid` 且只记状态不纳入字段。
+- 恒 `writes_recommendations=False`、`auto_write_to_cloud=False`、`produces_receipts=False`、`triggers_schedule=False`、`asserts_performance=False`、`counts_are_consensus_evidence=False`、`independence_verified=False`、`outcome_verified=False`；`annotation_included` 不等于独立推演、揭盲或收益已核验；154 条 `main_system_output_extraction` 历史记录不得混算为独立共识。
+- 状态分层：分层结果产出 / 只读透传进反馈包 / 精确 HEAD CI / 合并 / Owner 授权回写 / 每日自动执行生效 / 真实行情核验互不冒充；不新增 `##`/`###` 章节、不改 `boundary`/`seat_bridge`、不开放外部 AI 写入、不改 schema/白名单、不追溯改写历史记录。

@@ -95,6 +95,8 @@ REQUIRED_MARKERS = {
         "provider 接受不等于设备送达",
         "MULTI_AI_COMPARE_INDEPENDENCE_LAYERING_001",
         "同源抽取不得混算为独立共识",
+        "MULTI_AI_DAILY_FEEDBACK_INDEPENDENCE_BRIDGE_001",
+        "分层结果只做只读透传",
     ),
     "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md": (
         "XIAOYI_FULL_MODE_PREFLIGHT_001",
@@ -150,6 +152,8 @@ REQUIRED_MARKERS = {
         "provider 接受不等于设备送达",
         "MULTI_AI_COMPARE_INDEPENDENCE_LAYERING_001",
         "同源抽取不得混算为独立共识",
+        "MULTI_AI_DAILY_FEEDBACK_INDEPENDENCE_BRIDGE_001",
+        "分层结果只做只读透传",
     ),
 }
 
