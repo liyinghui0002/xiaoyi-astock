@@ -183,6 +183,7 @@
 ## U14历史数据资格依赖状态（2026-12-30）
 
 - **多源替补渠道研究**：`docs/audit/u14-multi-source-index-fallback-qualification.md`（U14五指数覆盖、Sina/Tencent/Eastmoney/官方指数机构/Tushare候选、复用现有腾讯快照、U13时间证据契约、许可门与探针计划；研究分支，未生产接入）。
+- **BaoStock五指数对照资格**：`docs/audit/u14-baostock-index-source-qualification.md`（U14真实五指数修正探针、3/5覆盖结果、登录稳定性、数据许可与生产门槛；研究PR #426，未生产接入）。
 
 
 - PR #145 Qlib archive probe、PR #146 BaoStock qualification仍Open/Draft；两者当前HEAD相对main均behind 863 commits，当前HEAD无workflow runs。
