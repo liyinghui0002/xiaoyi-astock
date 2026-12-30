@@ -62,6 +62,36 @@ class OutboxAuditTests(unittest.TestCase):
         for token in ("urllib", "requests", "smtplib", "subprocess"):
             self.assertNotIn(token, src)
 
+    def test_attempt_correlation_is_opt_in_and_preserves_multi_receipt_linkage_safely(self):
+        msg = _msg(mid="message-full-id")
+        msg["attempts"] = [{
+            "attempt_id": "attempt-123", "channel": "pushplus", "provider": "pushplus",
+            "status": "accepted", "attempted_at": "2026-12-30T08:30:00+08:00",
+            "receipt_at": "2026-12-30T08:30:01+08:00", "api_code": "200",
+            "delivery_state": "pending_confirmation",
+            "receipt_id": "short-code-a,short-code-b",
+        }]
+        legacy = audit.audit([msg])
+        self.assertNotIn("attempt_correlation", legacy)
+        detailed = audit.audit([msg], include_attempt_correlation=True)
+        row = detailed["attempt_correlation"][0]
+        self.assertEqual(row["message_id"], "message-full-id")
+        self.assertEqual(row["attempt_id"], "attempt-123")
+        self.assertEqual(row["receipt_count"], 2)
+        self.assertEqual(len(row["receipt_fingerprints"]), 2)
+        self.assertNotEqual(row["receipt_fingerprints"][0], row["receipt_fingerprints"][1])
+        dumped = json.dumps(detailed, ensure_ascii=False)
+        self.assertNotIn("short-code-a", dumped)
+        self.assertNotIn("short-code-b", dumped)
+        self.assertNotIn("content", dumped)
+
+    def test_attempt_correlation_handles_missing_receipt_without_inference(self):
+        msg = _msg(mid="m2")
+        msg["attempts"] = [{"attempt_id": "a2", "channel": "pushplus", "status": "accepted"}]
+        row = audit.audit([msg], include_attempt_correlation=True)["attempt_correlation"][0]
+        self.assertEqual(row["receipt_count"], 0)
+        self.assertEqual(row["receipt_fingerprints"], [])
+
 
 if __name__ == "__main__":
     unittest.main()
