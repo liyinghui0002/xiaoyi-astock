@@ -142,6 +142,25 @@ class BuildReportTests(unittest.TestCase):
         self.assertIn("2026-12-30", report["per_day"])
         self.assertIn("2026-12-29", report["per_day"])
 
+    def test_unavailable_local_log_is_not_reported_as_missing_receipts(self):
+        self.assertEqual(
+            assess_health("2026-12-29", {}, {"gh_dispatch_runs": 0},
+                          local_log_available=False),
+            "local_log_unavailable",
+        )
+
+    def test_report_preserves_unavailable_local_log_state(self):
+        report = build_report(
+            1, "", [],
+            log_source_state="unavailable",
+            log_error="log_unreadable:PermissionError",
+        )
+        self.assertEqual(report["local_log_state"], "unavailable")
+        self.assertEqual(report["warning"], "log_unreadable:PermissionError")
+        self.assertEqual(
+            report["per_day"]["2026-12-29"]["health"], "local_log_unavailable"
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
