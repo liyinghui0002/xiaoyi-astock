@@ -396,3 +396,11 @@
 - U30未来只做适配：成员快照→UniverseSnapshot/EvidenceRecord；U13窗口→EvidenceRecord；U14事实→EvidenceRecord；U30以mode=test通过run_unit_with_pit运行，锁定代码/参数SHA和decision_cutoff。
 - 当前Sina成员快照非原子、缺provider_data_date/source_available_at/有效区间；U13窗口摘要缺逐窗时间/knowledge_mode；P5仍无可用真实PIT样本。
 - 探索分支`feat/u30-p5-pit-replay-readiness-gate-20261230`未开PR、未合并、未验证；发现PR #38后决定不提交其中的U30本地通用PIT gate，避免平行权威。该分支不是main实现或验收证据。
+
+
+## 四十二、GitHub Contents API默认分支误写纠正与P6重做（2026-12-30）
+
+- 创建P6测试文件时一次`create_file`调用遗漏`branch`参数，导致test-only文件直接进入main，commit `5bbe0b19215c4029ee82ff30e4769cd63503d525`。该提交只增加一个测试文件，不修改运行代码/生产状态，但未按PR审查流程执行，且没有Actions Run。
+- 立即停止后续写入；创建revert分支并通过PR #363删除该文件，PR merge SHA `27556dc67d6ae8cb925e962425a2bdecfff1f417`。该PR为单文件删除，Freshness Run `52650505589` / Job `162934354646`通过；删除-only路径未触发完整测试workflow。
+- 重新从revert后的main创建P6 r2分支，并显式传入branch参数重建`tests/test_u30_isolated_mode.py`；同时更新AGENTS.md，规定GitHub Contents API create/update/delete必须显式branch，写入前后核对HEAD/commit/compare。
+- P6 r2测试当前仅为PR候选；未通过精确HEAD CI前不宣称测试通过。此次误写已通过PR纠正，未改生产runtime-data、调度、Secret、通知或交易策略。

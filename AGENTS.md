@@ -20,6 +20,8 @@
 
 ## 不得误操作
 
+- **GitHub Contents API写入分支硬规则**：调用create_file/update_file/delete_file时必须显式传入目标`branch`，不得省略；省略会写入仓库默认分支。写入前核对main与目标branch的HEAD，写入后回读commit SHA、branch HEAD、changed files和compare；若发现误写默认分支，立即停止后续写入，按最小范围通过revert PR纠正，再在显式分支重做。除非项目权威规则和Owner明确授权，不直接写默认分支。
+
 - 私仓额度限制是阶段性安排；额度或权限变化后重新评估，不得写成永久禁止私仓执行。
 - 不得把小艺业务主仓直接等同于全系统公共控制仓，也不得把 workflow 所在仓库直接等同于实际 Runner。
 - 不为跨仓库架构说明而迁移、重建或改造小艺现有正常运行机制；不另起炉灶、不新增全局门禁或中央业务接管。
