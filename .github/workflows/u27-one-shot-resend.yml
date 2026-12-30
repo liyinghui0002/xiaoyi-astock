@@ -1,0 +1,118 @@
+name: U27 one-shot resend of 2026-12-30 stock recommendations
+
+on:
+  push:
+    branches:
+      - ops/u27-resend-20261230
+    paths:
+      - .github/workflows/u27-one-shot-resend.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: u27-one-shot-resend-20261230
+  cancel-in-progress: false
+
+jobs:
+  resend:
+    if: github.ref == 'refs/heads/ops/u27-resend-20261230'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Load the current production outbox and worker code
+        run: |
+          git fetch origin main
+          git checkout origin/main -- core/notifications.py core/clock.py reports/notifications/outbox/87c15f0e42c647cb904ec1e8799398d830cf6936b74904a6f60fb06480287603.json
+
+      - name: Deliver the exact 22-event stock recommendation message once
+        env:
+          U27_NOTIFICATIONS_ENABLED: ${{ vars.U27_NOTIFICATIONS_ENABLED }}
+          U27_NOTIFICATIONS_APPROVED: ${{ vars.U27_NOTIFICATIONS_APPROVED }}
+          PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUSTOKEN || secrets.PUSHPLUS_TOKEN }}
+          QQ_SMTP_HOST: ${{ secrets.SMTPHOST || secrets.QQ_SMTP_HOST }}
+          QQ_SMTP_PORT: ${{ secrets.SMTPPORT || secrets.QQ_SMTP_PORT }}
+          QQ_SMTP_USER: ${{ secrets.SMTPUSER || secrets.QQ_SMTP_USER }}
+          QQ_SMTP_PASSWORD: ${{ secrets.SMTPPASS || secrets.QQ_SMTP_PASSWORD }}
+          QQ_SMTP_TO: ${{ secrets.MAILTO || secrets.QQ_SMTP_TO }}
+          WECHAT_OFFICIAL_ENABLED: ${{ vars.WECHAT_OFFICIAL_ENABLED }}
+          WECHAT_OFFICIAL_APPID: ${{ secrets.WECHAT_OFFICIAL_APPID }}
+          WECHAT_OFFICIAL_APPSECRET: ${{ secrets.WECHAT_OFFICIAL_APPSECRET }}
+          WECHAT_OFFICIAL_OPENID: ${{ secrets.WECHAT_OFFICIAL_OPENID }}
+          WECHAT_OFFICIAL_TEMPLATE_ID: ${{ secrets.WECHAT_OFFICIAL_TEMPLATE_ID }}
+        run: |
+          python3 - <<'PY'
+          import json, os, shutil, tempfile
+          from pathlib import Path
+          from core.clock import today_str
+          from core.notifications import process_outbox
+
+          root = Path.cwd()
+          relative = Path("reports/notifications/outbox/87c15f0e42c647cb904ec1e8799398d830cf6936b74904a6f60fb06480287603.json")
+          source = root / relative
+          message = json.loads(source.read_text(encoding="utf-8"))
+
+          if os.environ.get("U27_NOTIFICATIONS_ENABLED") != "true":
+              raise SystemExit("blocked: U27_NOTIFICATIONS_ENABLED is not true")
+          if os.environ.get("U27_NOTIFICATIONS_APPROVED") != "true":
+              raise SystemExit("blocked: U27_NOTIFICATIONS_APPROVED is not true")
+          if not os.environ.get("PUSHPLUS_TOKEN", "").strip():
+              raise SystemExit("blocked: PushPlus credential is not configured")
+          if message.get("message_id") != "87c15f0e42c647cb904ec1e8799398d830cf6936b74904a6f60fb06480287603":
+              raise SystemExit("blocked: unexpected message identity")
+          if message.get("day") != today_str():
+              raise SystemExit("blocked: outbox day does not match current Shanghai day")
+          if message.get("status") != "queued" or message.get("attempts"):
+              raise SystemExit("blocked: message is not a pristine queued item")
+          if message.get("event_count") != 22 or len(message.get("event_keys", [])) != 22:
+              raise SystemExit("blocked: event count is not exactly 22")
+          required = ("⭐ **推荐箱**", "📋 **候选箱**", "石大胜华", "天赐材料", "科恒股份", "中铁装配", "远信工业")
+          if any(term not in message.get("content", "") for term in required):
+              raise SystemExit("blocked: full recommendation content validation failed")
+
+          with tempfile.TemporaryDirectory(prefix="u27-resend-") as td:
+              temp_root = Path(td)
+              temp_file = temp_root / relative
+              temp_file.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(source, temp_file)
+              result = process_outbox(
+                  temp_root,
+                  env=dict(os.environ),
+                  window_check=lambda: True,
+              )
+              updated = json.loads(temp_file.read_text(encoding="utf-8"))
+              shutil.copy2(temp_file, source)
+
+          safe_attempts = [
+              {k: a.get(k) for k in ("channel", "status", "api_code", "receipt_id", "error_type")}
+              for a in updated.get("attempts", [])
+          ]
+          print("U27_RESEND_RESULT=" + json.dumps({
+              "worker": result,
+              "message_id": updated.get("message_id"),
+              "event_count": updated.get("event_count"),
+              "final_status": updated.get("final_status"),
+              "attempts": safe_attempts,
+          }, ensure_ascii=False))
+          if not any(a.get("channel") == "pushplus" and a.get("status") == "accepted"
+                     for a in updated.get("attempts", [])):
+              raise SystemExit("PushPlus did not accept the full recommendation message")
+          PY
+
+      - name: Persist the exact delivery receipt to main
+        if: always()
+        run: |
+          if git diff --quiet -- reports/notifications/outbox/87c15f0e42c647cb904ec1e8799398d830cf6936b74904a6f60fb06480287603.json; then
+            echo "No outbox receipt update to persist."
+            exit 0
+          fi
+          git config user.name "xiaoyi-bot"
+          git config user.email "actions@github.com"
+          git add reports/notifications/outbox/87c15f0e42c647cb904ec1e8799398d830cf6936b74904a6f60fb06480287603.json
+          git commit -m "ops(u27): persist one-shot resend receipt"
+          git pull --rebase origin main
+          git push origin HEAD:main
