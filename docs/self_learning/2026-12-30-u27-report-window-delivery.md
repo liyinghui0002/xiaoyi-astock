@@ -80,6 +80,7 @@
 - U27 对每条来源同时核对输出 `data_date`、底层事实引用 `fact_ref.data_date`、完整 `source_timestamp` 与 `quality_status`。
 - `source_timestamp` 必须是可解析的完整日期时间（支持带时区 ISO 时间及 RFC 邮件日期），转换为北京时间后日期必须等于报告目标日；date-only、time-only、missing 均不构成来源时间证据。
 - `quality_status` 必须显式为 `ok` 才能标记 fresh。缺失、partial、failed 或其他非 ok 状态均标记 unknown；已知事实日期/来源时间不匹配标记 stale。绝不以 `collected_at` 代替来源时间。
+- 守卫标记：source_timestamp必须是完整日期时间，且北京时间日期必须匹配报告目标日；quality_status必须为ok才可标记fresh；缺失或非ok时stale_input=unknown。
 - 事实引用元数据通过 `facts.public_ref()` 输出，并由 `core.pool` 受控白名单保留；U27报告源明细包含 `source_timestamp`、`quality_status`、`freshness_reason`。
 - U13既有覆盖和代码保护边界不变；其缺少来源时间/质量状态的事实在U27中保持 unknown，不能为了抬高fresh数量而改写U13单元。
 
