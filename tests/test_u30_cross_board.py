@@ -1085,6 +1085,28 @@ class U30CrossBoardTests(unittest.TestCase):
             "market_kline_daily_sh000001",
         ])
 
+    def test_u14_kline_fact_reader_surfaces_missing_benchmark_without_fabricating_one(self):
+        from unittest.mock import patch
+        manifest = {
+            "quality": {"knowledge_mode": "public_history_reconstruction"},
+            "payload": [
+                {"symbol": "sh600000", "fact_kind": "market_kline_daily_sh600000"},
+            ],
+        }
+        stock = self._reconstructed_kline_fact([100, 101, 102, 104])
+        with patch("units.u30_cross_board.facts.read_fact",
+                   side_effect=lambda kind, mode: (
+                       manifest if kind == "market_kline_daily"
+                       else stock if kind == "market_kline_daily_sh600000"
+                       else None
+                   )):
+            stock_facts, benchmark_fact, status = read_u14_kline_facts_for_members(
+                [{"symbol": "sh600000"}], mode="test"
+            )
+        self.assertIn("sh600000", stock_facts)
+        self.assertIsNone(benchmark_fact)
+        self.assertEqual(status, "benchmark_fact_missing")
+
     def test_u14_kline_fact_reader_rejects_unqualified_manifest(self):
         from unittest.mock import patch
         manifest = {
@@ -1141,6 +1163,43 @@ class U30CrossBoardTests(unittest.TestCase):
         self.assertFalse(result["coverage"]["price_response_matrix_pit_eligible"])
         self.assertNotIn(matrix, result["boxes"]["watch"])
         self.assertTrue(result["notes"]["price_response_matrix_is_diagnostic_only"])
+
+    def test_missing_benchmark_kline_is_explicit_unknown_not_synthetic(self):
+        members = [
+            {
+                "board_code": "new_blhy", "board_name": "行业甲", "kind": "industry",
+                "snapshot_date": "2026-12-04", "coverage_status": "complete",
+                "reported_total": 1, "fetched_count": 1,
+                "symbols": [{"symbol": "sh600000", "name": "甲"}],
+            },
+            {
+                "board_code": "new_concept", "board_name": "概念乙", "kind": "concept",
+                "snapshot_date": "2026-12-04", "coverage_status": "complete",
+                "reported_total": 1, "fetched_count": 1,
+                "symbols": [{"symbol": "sh600000", "name": "甲"}],
+            },
+        ]
+        stock = self._reconstructed_kline_fact([100, 101, 102, 104])
+        result = analyze_u30_inputs(
+            [], members,
+            {
+                "data_date": "2026-12-04",
+                "collected_at": "2026-12-04T16:00:00+08:00",
+                "payload": [],
+            },
+            None,
+            observation_date="2026-12-04",
+            kline_facts_by_symbol={"sh600000": stock},
+            benchmark_kline_fact=None,
+            kline_matrix_read_status="benchmark_fact_missing",
+        )
+        matrix = result["price_response_matrix"][0]
+        self.assertEqual(matrix["benchmark_kline_status"], "kline_fact_missing")
+        self.assertEqual(matrix["windows"]["3"]["status"], "unknown")
+        self.assertEqual(matrix["windows"]["3"]["reason"], "kline_fact_missing")
+        self.assertEqual(result["coverage"]["price_response_matrix_status"], "benchmark_fact_missing")
+        self.assertEqual(result["coverage"]["price_response_matrix_benchmark_status"], "missing_or_invalid")
+        self.assertFalse(matrix["pit_eligible"])
 
     def test_kline_matrix_does_not_claim_available_without_complete_windows(self):
         members = [
