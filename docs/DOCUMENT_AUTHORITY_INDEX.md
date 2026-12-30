@@ -316,9 +316,17 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 **证据驱动判读链已闭合，物理投产前置未到达**：`production_readiness.status=not_adjudicated`、`owner_authorization_required=true`，六项前置为 Owner 单独授权、P2 许可、P7 评审、U30 自然回执、G3 微信实收、G5 稳定性验收；不得以文档、契约、测试或只读视图代替生产验收（§47.6 G5 / §47.8）。`adjudication=none`、fail-open、双负向：既不把硬编码已消除/四视图已汇合报成 U30 已投产，也不因仍缺证据判代码未合入/部署失败/违规。不改 `registry.py`/`PLANNED`/`ci/run_group.py`/单元代码/三层白名单/调度/cron/Secret/Runner/通知/交易/U08/`runtime-data`，不注册 U30、不启动 P6/P7，不 `run_now`/dispatch/rerun/cancel。
 
 
-## 2026-12-31｜U14五指数新浪/腾讯日K技术资格研究
-- **研究审计**：`docs/audit/u14-multi-source-index-fallback-qualification.md`；记录新浪/腾讯五指数日K、实时快照一次性探测、跨源收盘价差异、时间证据与数据权利边界。
-- **离线规范化**：`core/index_kline_normalize.py::normalize_index_kline_rows`；日期/符号/价格关系/重复日期校验，保留来源原生单位与缺失值，不合成`source_available_at`。
-- **一次性探针**：`scripts/probe_u14_sina_tencent_index_sources.py`；只输出计数、日期、哈希和字段存在性，不输出/落盘原始行情；手动`workflow_dispatch`，无schedule。
-- **测试**：`tests/test_index_kline_normalize.py`；与U14五指数`INDEX_SYMBOLS`/`INDEX_NAMES`保持同源。
-- **状态**：PR #471研究候选；技术可访问一次不等于生产资格，数据许可、重复稳定性、逐行首次观察时间、OHLC全字段对齐仍未通过；不接生产facts。
+
+## 2026-12-31｜U30 P3 U14日K响应矩阵只读接线
+- **代码入口**：`units/u30_cross_board.py::read_u14_kline_facts_for_members` 与 `analyze_u30_inputs`；只读U14 manifest及精确个股K线fact kind。
+- **测试入口**：`tests/test_u30_cross_board.py`；覆盖manifest白名单、缺失基准显式UNKNOWN、非PIT诊断输出。
+- **候选PR**：#473；仅接线代码与测试，PIT恒false，不注册/不调度/不生产运行。
+- **运行数据限制**：runtime-data当前无 `market_kline_daily_sh000001`，故矩阵当前无法产生完整基准超额收益；U14指数日K来源资格另行研究。
+
+
+## 2026-12-31｜U14五指数Sina/Tencent研究候选（PR #472）
+- 研究审计与证据等级：`docs/audit/u14-multi-source-index-fallback-qualification.md`。
+- 离线规范化与U13时间证据辅助：`core/index_kline_normalize.py`。
+- 一次性在线探针（仅手动，且需确认书面授权）：`.github/workflows/u14-sina-tencent-index-probe.yml`、`scripts/probe_u14_sina_tencent_index_sources.py`。
+- 回归入口：`tests/test_index_kline_normalize.py`；覆盖U14五指数映射及上证指数首次观察/重复读取语义。
+- 状态：研究候选，不是U14生产collector；供应商授权、多日在线稳定性、OHLC全字段一致性、Sina单位和source publication time仍未通过。生产基准缺失必须保持UNKNOWN。

@@ -153,3 +153,14 @@ main既有 `docs/audit/u30-p0-dependency-audit.md` 已记录：
 - 现有结果仅作为历史一次性技术探测证据；本次移植没有重新发起任何行情请求，也没有重放该workflow。
 - 当前main基线 `7d7f465339495583eeaab7cba7e6b0ccefb52711`（已包含PR #449合入）；当前候选PR #471仅承接离线规范化器、脱敏探针、测试和研究审计。Workflow已改为`workflow_dispatch`单一手动触发，删除原push分支触发，无schedule、无定时器、contents:read。
 - 不接入U14生产collector、不写facts/runtime-data、不把哈希/一次成功等同供应商许可或稳定性。重复稳定性、OHLC全字段差异、逐行first_observed_at、数据使用授权、存储/展示/再分发权仍是未通过门槛。
+
+
+## 12. 2026-12-31 current-main continuation (PR #472)
+
+- Current main at continuation: `ebb44648633adc61a0758ee70efe6c5ca5096094`; research candidate is rebased by a two-parent merge commit onto this exact main. The research-only scope is retained; no U14 collector or production fact writer is added.
+- Added pure offline `attach_index_observation_metadata` to apply the U13 time-evidence contract at a future ingestion boundary. Date-only daily rows receive `market_close_at` as a lower bound and the earliest real `first_observed_at` as `source_available_at` / upper bound. Re-reads preserve first observation and advance only last observation / collection time. Historical reconstruction is always `pit_eligible=false`.
+- Added offline repeat-read/idempotence fixtures for the Shanghai Composite benchmark `sh000001`, including preservation of first observation, advancement of last observation, historical backfill PIT rejection, and rejection of same-day date-only bars observed before market close. These tests validate deterministic normalization and metadata handling only; they do not prove provider-side multi-day repeatability.
+- The manual online probe now requires an explicit `confirm_provider_access=true` dispatch input. This is an execution guard, not a substitute for written permission. No probe was run in this continuation because endpoint-specific rights remain unverified.
+- Provider terms review: Sina's current user agreement restricts data reading/adoption and off-site display absent written permission; Tencent's published rule text restricts automated/programmatic extraction from the covered service. The exact applicability / endpoint-specific authorization for these index endpoints is not established. Treat both providers' rights as `NOT_VERIFIED` until written authorization is obtained.
+- Tencent units are documented by AKShare as volume=shares, amount=CNY, turnover=fraction. Sina daily output documents OHLCV but not volume unit, amount, or turnover; those fields remain unknown/null. AKShare is a client library, not a grant of underlying data rights.
+- The Shanghai Composite mapping is present in the five-index test fixture, but `market_kline_daily_sh000001` remains absent from production runtime-data. It is not created by this research PR. No production facts, runtime-data, schedule, scoring, notification, U08, or trading changes.

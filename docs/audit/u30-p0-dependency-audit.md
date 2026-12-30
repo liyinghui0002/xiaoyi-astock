@@ -487,3 +487,12 @@
 - 精确HEAD全量 `2363 tests / OK`；U30专项58 tests / OK；U13聚合26、pool 1、PIT engine 25、adapter 14、receipt 9+6+2专项均通过。U28 pre-layout 10 + 14 + 2363 tests / OK，manifest 29 units / 0 errors / 2 warnings；Freshness SUCCESS。
 - U30现在消费PR #400公开的逐窗knowledge_mode/source_available_at/collected_at，并在window/symbol/coverage层级输出source_time_quality；pit_eligible仍固定false。
 - U14依赖PR #145（Qlib archive probe）和PR #146（BaoStock source qualification）截至本次回读仍Open/Draft，base均为旧提交`24ed8d5`；相对当前main `805f844` 均behind 863 commits，当前HEAD workflow run列表为空。旧的有限样本/脚本Blob回执不等于当前HEAD CI，也不构成Tushare/BaoStock数据授权或严格PIT资格。U30不整支合并、不把两项标记为ASOF_READY。
+
+## 四十四、U30 P3 U14日K响应矩阵接线与基准缺口（2026-12-31）
+
+- 当前主线基线 `b26cba0be3ce1d003827814a76c5434aa7ffadcc`；PR #467仅对 `units/u30_cross_board.py` 与 `tests/test_u30_cross_board.py` 增量接线。
+- U30读取U14 `market_kline_daily` manifest，只读加载当前交集成员的已索引个股K线，并按精确 `fact_kind` 查找 `market_kline_daily_sh000001`；不发请求、不回填、不写runtime-data。
+- runtime-data只读回读：HEAD `9bcf8ef81c5325523a483092b2a91892baf74265`，递归树1051项；存在 `market_kline_daily` manifest 与177种个股K线fact路径，但不存在任何 `market_kline_daily_sh000001`。U14当前历史K线universe源自 `market_all` 股票列表，不包含指数基准。
+- 因此读端必须返回 `benchmark_fact_missing`，所有窗口UNKNOWN；不得用 `indexes` 实时快照或虚构日K替代。矩阵仅诊断，不进watch/评分/推荐；回放时跳过当前成员K线读取。
+- U14当前EOD 15:00为保守日期代理，不是provider真实发布时间；公开历史重建仍 `pit_eligible=false`。缺少指数基准来源、供应商时间字段、许可/单位合同前，不升级PIT或生产资格。
+- PR #467为当前main上的候选接线，精确HEAD CI状态以PR最新check runs为准；U30仍未注册、未调度、未生产运行，P2成员查询双门保持关闭。

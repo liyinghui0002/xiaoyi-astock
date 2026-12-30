@@ -3397,10 +3397,20 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 **证据驱动判读链已闭合，物理投产前置未到达**：`production_readiness.status=not_adjudicated`、`owner_authorization_required=true`，六项前置为 Owner 单独授权、P2 许可、P7 评审、U30 自然回执、G3 微信实收、G5 稳定性验收；不得以文档、契约、测试或只读视图代替生产验收（§47.6 G5 / §47.8）。`adjudication=none`、fail-open、双负向：既不把硬编码已消除/四视图已汇合报成 U30 已投产，也不因仍缺证据判代码未合入/部署失败/违规。不改 `registry.py`/`PLANNED`/`ci/run_group.py`/单元代码/三层白名单/调度/cron/Secret/Runner/通知/交易/U08/`runtime-data`，不注册 U30、不启动 P6/P7，不 `run_now`/dispatch/rerun/cancel。
 
 
-## 2026-12-31 04:56 +08｜U14五指数新浪/腾讯日K候选来源复用（PR #471）
 
-- **断点复核**：发现并核验旧研究分支PR #429的真实在线探针Run `52728914053` / Job `163193147998`（2026-12-30 18:16 +08，AKShare 1.20.74，SUCCESS）；日志已直接回读，未仅凭文档摘要认定。
-- **技术结果**：Sina/Tencent实时快照均5/5指数覆盖；两家日线接口五指数均5/5，至少101/102根有效唯一日K，窗口2026-08-03至12-29/12-30；Tencent 102/102行有volume/amount/turnover，Sina缺amount/turnover；Sina深证成指、创业板指最新日为12-29，其他三指数至12-30；共同日收盘价最大相对差异约0.000050%–0.000606%。仅一次窗口技术探测，不构成SLA或完整OHLC交叉验收。
-- **来源时间与许可**：日线只返回交易日期，没有provider真实发布时间/first_observed_at；历史数据只能是public_history_reconstruction、PIT=false。Sina/Tencent数据使用权利、长期缓存、自动化访问、公开展示与再分发尚未取得明确授权。AKShare仅为客户端，不授予底层数据权利。
-- **当前主线移植**：初始研究复用基线为`b26cba0be3ce1d003827814a76c5434aa7ffadcc`；主线随后经PR #470推进到`137dc03873886fe99c2f4f2206ddd10a5889ab2a`，本候选已从新main重建。仅承接离线规范化、手动探针、测试和审计；探针workflow仅workflow_dispatch，无schedule。
-- **下游意义**：U30 PR #467已接入U14 manifest读端，但runtime-data仍无`market_kline_daily_sh000001`。本候选只证明新浪/腾讯日线技术上可取；在许可、重复稳定性、首次观察时间、OHLC单位和U14 fact schema验收完成前，不能填补生产基准缺口。
+## 2026-12-31 04:56 +08｜U30 P3 U14日K响应矩阵只读接线（PR #473）
+
+- **当前main基线**：`7d7f465339495583eeaab7cba7e6b0ccefb52711`（已含PR #470投产准入/交付链对齐、PR #449通知回执相关性审计）。
+- **复核结论**：main已有K线诊断纯函数，但此前没有从U14 manifest读取个股/基准K线，也未在 `analyze_u30_inputs` 输出矩阵；旧PR #422含多文件继承变更且落后主线，不整支合并。只移植唯一缺口到当前main。
+- **增量实现**：只在U30既有入口增加manifest白名单读取、矩阵覆盖状态和非PIT诊断输出；只读现有事实，不请求、不回填、不写入；回放跳过当前成员K线；矩阵不进入watch/评分/排名/推荐。
+- **历史验证**：早期代码HEAD `6a460b3b4a64fb4f0ecde07398c90a9503255ccc` 曾有2756 tests / OK；本次基于新main重建，需以PR #473最终精确HEAD重新跑全量CI，不复用旧绿灯。
+- **真实数据缺口**：runtime-data HEAD `9bcf8ef81c5325523a483092b2a91892baf74265`（递归树1051项）有177种个股K线fact路径，无 `market_kline_daily_sh000001`；U14当前K线universe仅由market_all股票列表组成，不含指数基准。当前矩阵基准状态必须为 `benchmark_fact_missing`，所有窗口UNKNOWN；不使用indexes实时快照伪造日K。
+- **边界**：EOD 15:00仅为保守日期代理，不是供应商真实发布时间；`pit_eligible=false`；P2成员许可/原子快照、U14指数K线来源与单位/时间资格、P5严格PIT、P7生产评审仍未完成。U30仍未注册、未调度、未生产运行。
+
+
+## 2026-12-31｜U13/U14 数据可信度专项续接（本窗口）
+
+- **主线基线**：`ebb44648633adc61a0758ee70efe6c5ca5096094`。U13质量契约 `docs/U13_FUND_FACT_QUALITY_CONTRACT.md`、时间分层/首次观察、行业资金方向联动、3/5/10/20日窗口、同源字段一致性、跨源符号比较均已在main实现；本轮功能去重后不重复造轮。真实自然运行的板块覆盖与多源符号样本仍需运行回执，缺失继续UNKNOWN。
+- **U14候选**：PR #472在当前main上继续保留Sina/Tencent五指数离线规范化、手动技术探针与审计；增加U13兼容的首次观察元数据辅助函数、上证指数重复读取/时间字段离线回归，以及在线探针的书面授权确认门。
+- **来源资格**：一次性技术探测曾覆盖五指数，但不代表重复运行稳定。Sina/Tencent自动化访问、缓存/长期存储、展示与再分发权仍NOT_VERIFIED；Sina日线amount/turnover与volume单位未知，Tencent日线单位按AKShare文档记录为share/CNY/fraction。日线无供应商发布时间，历史回填PIT=false。
+- **生产边界**：`market_kline_daily_sh000001`仍未写入；U14生产事实写入保持阻塞，直至书面授权、逐行时间、单位/日历、全OHLC交叉核验和多日真实重复稳定性全部通过。此次未运行在线探针、未写facts/runtime-data、未改生产调度。

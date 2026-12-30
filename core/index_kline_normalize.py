@@ -6,7 +6,7 @@ facts, or certify provider rights/PIT eligibility.
 from __future__ import annotations
 
 import math
-from datetime import date
+from datetime import date, datetime, time, timedelta, timezone
 from typing import Any, Iterable, Mapping
 
 
@@ -119,3 +119,99 @@ def normalize_index_kline_rows(
             "provider_reported_time": None,
         })
     return sorted(normalized, key=lambda item: item["data_date"])
+
+
+def _parse_full_instant(value: Any, field: str) -> datetime:
+    raw = str(value or "").strip()
+    try:
+        parsed = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"invalid_{field}") from exc
+    if parsed.tzinfo is None:
+        raise ValueError(f"timezone_required_{field}")
+    return parsed
+
+
+def attach_index_observation_metadata(
+    rows: Iterable[Mapping[str, Any]],
+    *,
+    observed_at: str,
+    prior_rows: Iterable[Mapping[str, Any]] = (),
+    knowledge_mode: str = "system_collected_by_asof",
+) -> list[dict[str, Any]]:
+    """Attach U13-compatible time evidence at ingestion; never invent publish time.
+
+    Daily index endpoints in this research expose a trading date, not a provider
+    publication instant. For those rows source_available_at is the first actual
+    observation (an upper bound), while market_close_at is only the lower bound.
+    Historical backfills are always marked non-PIT. This helper is not wired to
+    U14 production facts.
+    """
+    observed = _parse_full_instant(observed_at, "observed_at")
+    if knowledge_mode not in ("system_collected_by_asof", "public_history_reconstruction"):
+        raise ValueError("unsupported_knowledge_mode")
+
+    prior_first: dict[str, datetime] = {}
+    for previous in prior_rows:
+        if not isinstance(previous, Mapping):
+            continue
+        try:
+            day = _iso_date(previous.get("data_date"))
+        except ValueError:
+            continue
+        raw_prior = previous.get("first_observed_at") or previous.get("collected_at")
+        if not raw_prior:
+            continue
+        try:
+            prior_time = _parse_full_instant(raw_prior, "prior_observation_time")
+        except ValueError:
+            continue
+        if day not in prior_first or prior_time < prior_first[day]:
+            prior_first[day] = prior_time
+
+    output: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    shanghai = timezone(timedelta(hours=8))
+    for row in rows:
+        if not isinstance(row, Mapping):
+            raise ValueError("index_kline_row_not_mapping")
+        day = _iso_date(row.get("data_date"))
+        if day in seen:
+            raise ValueError("duplicate_index_kline_date")
+        seen.add(day)
+        first = min(prior_first.get(day, observed), observed)
+        market_close = datetime.combine(
+            date.fromisoformat(day), time(15, 0), tzinfo=shanghai
+        )
+        provider_time_raw = row.get("provider_reported_time")
+        provider_time = None
+        if provider_time_raw:
+            provider_time = _parse_full_instant(provider_time_raw, "provider_reported_time")
+            if provider_time > observed:
+                raise ValueError("provider_time_after_observation")
+            tier = "provider_full_timestamp"
+            source_available = provider_time
+            lower = upper = provider_time
+        else:
+            if observed.astimezone(shanghai) < market_close:
+                raise ValueError("observation_precedes_daily_close")
+            tier = "provider_date_only"
+            source_available = first
+            lower = market_close
+            upper = first
+
+        output.append({
+            **dict(row),
+            "market_close_at": market_close.isoformat(),
+            "provider_reported_time": provider_time.isoformat() if provider_time else None,
+            "first_observed_at": first.isoformat(),
+            "last_observed_at": observed.isoformat(),
+            "collected_at": observed.isoformat(),
+            "source_available_at": source_available.isoformat(),
+            "time_evidence_tier": tier,
+            "availability_lower_bound": lower.isoformat(),
+            "availability_upper_bound": upper.isoformat(),
+            "knowledge_mode": knowledge_mode,
+            "pit_eligible": knowledge_mode == "system_collected_by_asof",
+        })
+    return sorted(output, key=lambda item: item["data_date"])

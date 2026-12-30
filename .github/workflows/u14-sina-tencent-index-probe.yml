@@ -1,6 +1,12 @@
 name: U14 Sina and Tencent index source qualification (manual, one-shot)
 on:
   workflow_dispatch:
+    inputs:
+      confirm_provider_access:
+        description: "Confirm written authorization covers these endpoints and this intended use"
+        required: true
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -16,5 +22,11 @@ jobs:
           python-version: "3.11"
       - name: Install pinned AKShare client
         run: python -m pip install "akshare==1.20.74"
+      - name: Require explicit provider authorization confirmation
+        if: ${{ inputs.confirm_provider_access != true }}
+        run: |
+          echo "Blocked: endpoint-specific written authorization has not been confirmed." >&2
+          exit 1
       - name: Run one-shot five-index qualification
+        if: ${{ inputs.confirm_provider_access == true }}
         run: python scripts/probe_u14_sina_tencent_index_sources.py

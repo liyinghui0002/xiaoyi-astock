@@ -1,6 +1,9 @@
 import unittest
 
-from core.index_kline_normalize import normalize_index_kline_rows
+from core.index_kline_normalize import (
+    attach_index_observation_metadata,
+    normalize_index_kline_rows,
+)
 from units.u14_market_feed import INDEX_NAMES, INDEX_SYMBOLS
 
 
@@ -66,6 +69,68 @@ class IndexKlineNormalizerTests(unittest.TestCase):
         result = normalize_index_kline_rows("sina", "sh000001", [row])
         self.assertNotIn("source_available_at", result[0])
         self.assertNotIn("first_observed_at", result[0])
+
+
+    def test_sina_normalization_is_deterministic_for_repeat_reads(self):
+        rows = [
+            {"date": "2026-12-29", "open": 100, "high": 105, "low": 99,
+             "close": 104, "volume": 12345},
+            {"date": "2026-12-30", "open": 104, "high": 107, "low": 103,
+             "close": 106, "volume": 23456},
+        ]
+        first = normalize_index_kline_rows("sina", "sh000001", rows)
+        second = normalize_index_kline_rows("sina", "sh000001", list(rows))
+        self.assertEqual(first, second)
+        self.assertEqual(first[0]["symbol"], "sh000001")
+
+    def test_first_observation_is_preserved_and_last_observation_advances(self):
+        rows = [{"symbol": "sh000001", "data_date": "2026-12-29", "close": 104}]
+        prior = [{
+            "data_date": "2026-12-29",
+            "first_observed_at": "2026-12-30T16:00:00+08:00",
+            "collected_at": "2026-12-30T16:00:00+08:00",
+        }]
+        result = attach_index_observation_metadata(
+            rows, observed_at="2026-12-31T09:00:00+08:00", prior_rows=prior
+        )[0]
+        self.assertEqual(result["first_observed_at"], "2026-12-30T16:00:00+08:00")
+        self.assertEqual(result["last_observed_at"], "2026-12-31T09:00:00+08:00")
+        self.assertEqual(result["collected_at"], "2026-12-31T09:00:00+08:00")
+        self.assertEqual(result["source_available_at"], "2026-12-30T16:00:00+08:00")
+        self.assertEqual(result["time_evidence_tier"], "provider_date_only")
+        self.assertEqual(result["market_close_at"], "2026-12-29T15:00:00+08:00")
+        self.assertEqual(result["availability_lower_bound"], "2026-12-29T15:00:00+08:00")
+        self.assertEqual(result["availability_upper_bound"], "2026-12-30T16:00:00+08:00")
+        self.assertTrue(result["pit_eligible"])
+
+    def test_public_history_reconstruction_is_never_pit(self):
+        result = attach_index_observation_metadata(
+            [{"symbol": "sh000001", "data_date": "2026-12-29", "close": 104}],
+            observed_at="2026-12-31T09:00:00+08:00",
+            knowledge_mode="public_history_reconstruction",
+        )[0]
+        self.assertFalse(result["pit_eligible"])
+        self.assertEqual(result["knowledge_mode"], "public_history_reconstruction")
+
+    def test_date_only_daily_bar_cannot_be_observed_before_market_close(self):
+        with self.assertRaisesRegex(ValueError, "observation_precedes_daily_close"):
+            attach_index_observation_metadata(
+                [{"symbol": "sh000001", "data_date": "2026-12-31", "close": 104}],
+                observed_at="2026-12-31T14:59:00+08:00",
+            )
+
+    def test_repeat_read_does_not_move_first_observation_forward(self):
+        first = attach_index_observation_metadata(
+            [{"symbol": "sh000001", "data_date": "2026-12-29", "close": 104}],
+            observed_at="2026-12-30T16:00:00+08:00",
+        )
+        second = attach_index_observation_metadata(
+            [{"symbol": "sh000001", "data_date": "2026-12-29", "close": 104}],
+            observed_at="2026-12-31T09:00:00+08:00",
+            prior_rows=first,
+        )
+        self.assertEqual(second[0]["first_observed_at"], first[0]["first_observed_at"])
+        self.assertNotEqual(second[0]["last_observed_at"], first[0]["last_observed_at"])
 
 
 if __name__ == "__main__":
