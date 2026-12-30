@@ -354,6 +354,41 @@ class U13IntegrationTests(unittest.TestCase):
         self.assertEqual(result["coverage"]["fund_flow_time_evidence_date_only_records"], 3)
         self.assertEqual(result["coverage"]["fund_flow_internal_consistency_mismatch_records"], 0)
 
+    def test_provider_switch_does_not_inherit_other_vendors_first_observation(self):
+        prior_rows = _prior_records()
+        for row in prior_rows:
+            row["vendor"] = "sina"
+            row["source"] = "sina_stock_moneyflow_history"
+            row["first_observed_at"] = "2024-08-22T16:00:00+08:00"
+            row["collected_at"] = "2024-08-22T16:00:00+08:00"
+        prior = {
+            "data_date": "2024-08-22", "payload": prior_rows,
+            "quality": {"provider_by_symbol": {"sh600000": "sina_stock_moneyflow_history"},
+                        "next_symbol_cursor": 0},
+        }
+        result, writes = self._run(flow_fact=prior, provider_rows=self._provider_rows())
+        payload = [w for w in writes if w[0][0] == "fund_flow_daily"][0][0][1]
+        self.assertEqual(len(payload), 3)
+        self.assertTrue(all(row["vendor"] == "eastmoney" for row in payload))
+        self.assertTrue(all(row["first_observed_at"] == "2024-08-23T10:00:00+08:00"
+                            for row in payload))
+        self.assertEqual(result["coverage"]["fund_flow_provider_switch_count"], 1)
+
+    def test_same_vendor_refresh_preserves_first_observation(self):
+        prior_rows = _prior_records()
+        for row in prior_rows:
+            row["first_observed_at"] = "2024-08-22T16:00:00+08:00"
+            row["collected_at"] = "2024-08-22T16:00:00+08:00"
+        prior = {
+            "data_date": "2024-08-22", "payload": prior_rows,
+            "quality": {"provider_by_symbol": {"sh600000": "eastmoney_stock_moneyflow"},
+                        "next_symbol_cursor": 0},
+        }
+        _, writes = self._run(flow_fact=prior, provider_rows=self._provider_rows())
+        payload = [w for w in writes if w[0][0] == "fund_flow_daily"][0][0][1]
+        self.assertTrue(all(row["first_observed_at"] == "2024-08-22T16:00:00+08:00"
+                            for row in payload))
+
     def test_internal_inconsistency_and_provider_switch_are_counted(self):
         rows = self._provider_rows()
         rows[0]["main_net"] = rows[0]["large_net"] + rows[0]["super_net"] + 50.0
