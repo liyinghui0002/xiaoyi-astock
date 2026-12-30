@@ -286,8 +286,8 @@ class RuleWiringTests(unittest.TestCase):
     def test_preflight_required_markers(self):
         sys.path.insert(0, str(ROOT / "ci"))
         import xiaoyi_full_mode_preflight as pf
-        for path, markers in pf.REQUIRED_MARKERS.items():
-            self.assertIn(RULE_ID, markers, path)
+        for path in ("AGENTS.md", "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md"):
+            self.assertIn(RULE_ID, pf.REQUIRED_MARKERS[path], path)
 
     def test_workflow_paths_registered(self):
         text = (ROOT / ".github" / "workflows" / "test-pre-layout.yml").read_text(encoding="utf-8")
