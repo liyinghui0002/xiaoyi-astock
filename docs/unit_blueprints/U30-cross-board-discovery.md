@@ -171,8 +171,8 @@ source_timestamp、source_available_at和collected_at含义不同，不得互相
 | P2 | 成员时间来源与有效区间schema（不含采集/持久化） | provider_data_date、source_timestamp、source_available_at、collected_at、first_seen_at/last_seen_at、valid_from/valid_to；禁止由采集时间推断成员生效时间 | 新增纯函数 evaluate_membership_temporal_provenance 与15项schema回归测试；当前Sina快照仍UNKNOWN/NON_PIT；许可未核实，持续采集/归档/持久化仍暂停 |
 | P3 | 个股跨板块响应矩阵 | 事件窗口对齐、相对强度、资金/量价质量、响应可重复性 | 新增独立非PIT K线窗口诊断纯函数与9项回归测试；仅对显式当前成员计算描述性价格响应，未自动接线；历史成员有效期、严格PIT、U13公共资金窗口仍阻塞完整矩阵 |
 | P4 | 新老龙头并列竞争与动态状态历史 | 提前发现、状态变更、保留分歧、无唯一裁判 | 未实现 |
-| P5 | 严格PIT历史回放与原U01/U02/U03/U04/U28对照 | 提前量、误报/漏报、关系准确率、最大不利波动、样本外表现 | 未开始 |
-| P6 | 独立mode=test试运行 | 独立状态目录、来源质量、连续运行和回执完整 | 未开始；U30尚未注册 |
+| P5 | 严格PIT历史回放与原U01/U02/U03/U04/U28对照 | 提前量、误报/漏报、关系准确率、最大不利波动、样本外表现 | 复用PR #38共享PITBacktestEngine；PR #38仍为严重陈旧Draft（270 ahead / 1489 behind，45 paths且与core/replay/facts/unit/pool/U26/U10-U13重叠），未选择性集成；U30适配器未开始，可信PIT数据证据仍阻塞 |
+| P6 | 独立mode=test试运行 | 独立状态目录、来源质量、连续运行和回执完整 | PR #364已通过CI执行U30CrossBoard(mode=test)合成fixture生命周期两次（临时state.test.sqlite/POOL_TEST）；首次newly_observed、二次role_expanded；1638 tests / OK。证明U30类本身可在合成输入下完成隔离运行、读取公开U13/U01/U02/U03输出并两次发布；不是实时数据/自然调度/生产运行；U30仍未注册/调度 |
 | P7 | 生产接线评审 | 证明增量价值、权限/隐私/数据质量、CI与Owner单独批准 | 未开始 |
 
 验收不能只看“找到几个后来上涨的股票”。至少评估提前量、全市场覆盖、成员关系准确性、响应可重复性、误报/漏报、风险收益、最大不利波动、样本外稳定性和失败样本。PIT不合格或数据不足时标记UNKNOWN/partial/NON_PIT，不补造事实。
@@ -280,7 +280,7 @@ U30新增纯函数`build_leader_competition_watch`，仅消费U01龙头、U02补
 成员实时查询除`enable_member_lookup=true`外，还必须显式提供`membership_data_use_authorized=true`。默认两项均关闭；即使打开，也只允许最多2个板块、每板块page_size≤20、max_pages≤2。该参数是执行保护，不替代真实数据许可审查；许可未核实前不得启用。回放模式始终不发实时请求。
 
 ### 当前阶段状态
-P4纯函数、公开输出消费和状态变化回归已由PR #359合入main；精确HEAD `9befe2c4c71a28094c401077da280f07d044b76a` 全量CI 1572 tests / OK，Freshness 7 ahead / 0 behind。P4代码/测试通过，但真实运行态历史尚未产生，因为U30仍未注册、未运行。P2数据许可与来源时间仍未解决；P5严格PIT回放/反事实评估、P6 mode=test试运行、P7生产接线评审仍未开始。
+P4纯函数、公开输出消费和状态变化回归已由PR #359合入main；精确HEAD `9befe2c4c71a28094c401077da280f07d044b76a` 全量CI 1572 tests / OK，Freshness 7 ahead / 0 behind。P4代码/测试通过，但真实运行态历史尚未产生，因为U30仍未注册、未运行。P2数据许可与来源时间仍未解决；P5严格PIT回放/反事实评估、P7生产接线评审仍未开始。P6合成fixture的mode=test隔离烟测已由PR #364通过CI，但真实运行态历史仍未产生。
 
 
 ## 19. P4精确HEAD合并回执（2026-12-30）
@@ -289,7 +289,7 @@ P4纯函数、公开输出消费和状态变化回归已由PR #359合入main；�
 - Full-mode CI Run `52648028637` / Job `162926099571`: SUCCESS，1572 tests / OK；preflight 21/21文件、109/109规则标记；manifest 29 units / 0 errors / 2 warnings。
 - Freshness Run `52648028662` / Job `162926099322`: SUCCESS，base_behind_main=0、head_ahead_base=7、head_behind_base=0、reasons=[]。
 - 新增回归覆盖同日公开角色聚合且不比较score、日期错配拒绝、角色扩张/收窄、一次性缺席标记、同日交叉成员门、公共池watchlist净化兼容及成员查询双门。
-- P4代码/测试已合并；U30尚未注册/运行，未形成真实运行态历史。P2许可仍未核实；P5/P6/P7未开始。
+- P4代码/测试已合并；U30尚未注册/运行，未形成真实运行态历史。P2许可仍未核实；P5/P7未开始。P6 U30CrossBoard合成fixture mode=test隔离烟测已通过CI，但U30真实数据/自然运行态历史仍未产生。
 
 
 ## 20. P5严格PIT回放：复用共享机制，不建平行引擎（2026-12-30）
@@ -307,10 +307,28 @@ P4纯函数、公开输出消费和状态变化回归已由PR #359合入main；�
 探索分支 `feat/u30-p5-pit-replay-readiness-gate-20261230` 曾试做U30本地证据门，但在发现PR #38后不提交、不合并，避免产生第二套PIT权威；该分支未进入main、未经过精确HEAD CI，不是已验收实现。后续只在共享PIT引擎经当前mainline选择性集成并通过测试后，开发U30适配器和PIT样本，不复制engine/ledger/replay。
 
 
-## 22. P6 mode=test全生命周期烟测候选（2026-12-30）
+## 22. P6 U30CrossBoard mode=test全生命周期烟测（2026-12-30）
 
 - PR候选分支新增`tests/test_u30_isolated_mode.py`，真实调用`U30CrossBoard(mode="test").run()`两次；不是只调用analyze。
 - 通过临时unit_dir、临时POOL_TEST和临时POOL隔离数据库/公共池；用合成market/board事实和经pool.publish净化的U13/U01/U02/U03公开输出。
 - 第一次运行验证U30公开watchlist状态newly_observed；更新U02输出后第二次运行读取上一版U30公开历史并产生role_expanded。
 - 断言state.test.sqlite存在、state.sqlite不存在、shared_pool-test存在、normal shared_pool不存在；回执mode=test、published_to_pool=true、消费输出引用可追溯。
 - 测试未通过精确HEAD CI前只标候选；通过后也仅证明隔离生命周期，不代表生产真实运行或P5严格PIT。U30不注册、不调度、不触发Sina网络查询。
+
+
+## 23. P6 U30CrossBoard精确HEAD合并回执（2026-12-30）
+
+- PR #364已合入main，merge SHA `8ec2e37cfdac54ac87db188b01281edfb3cb239a`；source HEAD `212c5f9da45a33c2f82a7991593de300d59b00e7`。
+- Full-mode CI Run `52650898999` / Job `162935614909`：SUCCESS，1638 tests / OK；Freshness Run `52650899076` / Job `162935615233`：SUCCESS。
+- CI通过合成输入实际实例化`U30CrossBoard(mode="test")`并运行两次：首次`newly_observed`，二次`role_expanded`；仅写临时state.test.sqlite和shared_pool-test，不生成normal state.sqlite或normal shared_pool。
+- 合成fixture、不触网、不启用成员查询；不代表真实数据源或生产运行。P2许可/P5 PIT仍阻塞，U30未注册/未调度，P7未开始。
+
+
+## 本轮阶段状态校准（2026-12-30）
+
+- P2：成员源许可与可信时间字段仍未满足，自动采集/长期归档暂停。
+- P3：U13窗口已公开可消费，但缺逐窗来源时间/knowledge_mode；K线响应矩阵仍是显式输入的非PIT诊断，未自动接线。
+- P4：PR #359已合入并通过当时精确HEAD测试；真实运行态历史尚未产生。
+- P5：共享PIT引擎核心候选由PR #391承接，精确HEAD CI尚待回读；OutcomeLabel账本篡改行去重/并发锁与U30适配器仍未完成。
+- P6：PR #364的U30CrossBoard(mode=test)合成数据隔离生命周期烟测已合入并通过CI；不代表自然数据或生产运行。
+- P7未开始；U30仍未注册、未调度、未生产运行。
