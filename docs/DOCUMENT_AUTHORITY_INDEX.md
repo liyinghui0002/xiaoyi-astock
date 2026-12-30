@@ -180,11 +180,16 @@
 - **边界**：U30 pit_eligible仍为false，P2成员快照许可/原子性与U14历史来源覆盖仍阻塞。
 
 
-## U14历史数据资格依赖状态（2026-12-30）
+## U14历史数据资格依赖状态（2026-12-30，P0-3续接）
 
-- PR #145 Qlib archive probe、PR #146 BaoStock qualification仍Open/Draft；两者当前HEAD相对main均behind 863 commits，当前HEAD无workflow runs。
-- 仅作为有限样本/脚本研究候选，不得标记ASOF_READY或作为U30已验证PIT来源；授权、来源时间和退市/证券状态覆盖仍UNKNOWN/PARTIAL。
-
+- **权威审查页**：`docs/audit/u14-baostock-index-source-qualification.md`；本次续接分支从当前main `a0e50adbbb67fda20d1b8588667b6383480604d8`创建，避免沿用过期父线。
+- **历史去重**：PR #146 BaoStock范围是证券状态/个股日线/复权，不是指数日线；PR #414已关闭未合并；PR #416原base `6b8f23f`，相对当前main `a0e50ad`为18 ahead / 8 behind、diverged，不能作为当前基线。新续接分支只承接本线脚本、测试与审查文档；旧PR须在新分支验证后标记superseded。
+- **有限技术证据**：成功探针Run `52718839447` / Job `163159209342`（BaoStock 0.9.4）对五个指定指数各返回59条有效唯一日线，日期范围2026-10-08至2026-12-29；请求end_date为2026-12-30，17:09北京时间最新仍为12-29。无原始行情持久化。此证据只证明一次技术样本可用。
+- **访问稳定性**：后续Run `52719374391`首次Job `163161076177`及有界重跑Job `163161407388`均在登录阶段3次返回`10002007`；未进入指数查询、未写数据，停止继续重试。稳定性NOT_QUALIFIED。
+- **许可/时间**：底层数据自动采集、存储、内部展示及公开runtime-data再分发未取得书面许可；供应商原生source_available_at未提供。时间语义必须复用`docs/U13_FUND_FACT_QUALITY_CONTRACT.md` §2.1–2.2：date-only lower bound=交易日15:00收盘，upper bound=first_observed_at，source_available_at=first_observed_at；历史回补public_history_reconstruction / PIT=false。
+- **U30兼容阻塞**：并行PR #415旧分支消费者只读`market_kline_daily`并要求`data_dateT15:00+08:00`的`trade_date_only_conservative_eod`代理，与U13首次观察时间契约不兼容；旧分支相对当前main亦为3 ahead / 8 behind。须由其负责人刷新并对齐事实类型/时间语义，不编辑其PR。
+- **覆盖边界**：测试集合不等于U14当前五个指数；科创50、北证50未测；交易日完整性、字段单位和第二来源对账UNKNOWN。
+- **当前结论**：技术样本PASS（有限）；DATA_RIGHTS_UNKNOWN；source_available_at原生时间NOT_PROVIDED；登录稳定性NOT_QUALIFIED；U14覆盖PARTIAL；生产资格NOT_QUALIFIED。不得写生产facts/runtime-data，不得标记ASOF_READY。
 ## 2026-12-30｜段 89 多 AI 长期对比运营契约（MULTI_AI_LONG_TERM_COMPARISON_PROTOCOL_001）
 
 - **权威文档**：`docs/MULTI_AI_LONG_TERM_COMPARISON_PROTOCOL.md`（八节：一句话目的 / 已有能力对账 / 每日最小节奏 / 8 阶段 checklist / 揭盲时序与 owner + `consumer_refs` 六字段 / 选最优语义 / 硬边界 / 接手清单）。与段 87 `docs/MULTI_AI_PARTICIPATION_INTENT.md` 配套：前者讲运营约定，后者讲 Owner 意图。
