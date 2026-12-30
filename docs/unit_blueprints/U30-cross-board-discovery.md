@@ -248,8 +248,18 @@ provider_data_date为空时只允许回退到明确的data_date字段；来源�
 
 U30通过UnitBase提供的`ctx["pool"].read_output("u13_fund_flow", mode=self.mode)`读取U13最新公开输出，并由`read_u13_flow_window_summary`纯函数校验目标日期、3/5/10/20交易日窗口、供应商合同、CNY单位、完整交易日数量及连续性日序列。U30不调用`aggregate_fund_flow_windows`、不读取U13私有SQLite、不另写资金聚合。
 
-当前main的公共池净化状态需精确区分：`flow_windows`容器本身已在`_PUBLIC_NESTED_FIELDS`中放行；但`_dynamic_public_key(parent_key="flow_windows")`未放行数字键`"3"/"5"/"10"/"20"`，故U13实际发布的交易日窗口在递归净化时被剥除。现状返回`horizons_not_publicly_visible`，U30不回退到自行聚合。
+**共享接口现状已于2026-12-30改变：** PR #354 已合入main，合并提交为 `56192f6fd4aeb2b849d698d6432307289312b9a8`。公共池净化器现在只在`flow_windows`父路径下放行数字期限键`3/5/10/20`，并对子字段、provider_contract、continuity及daily_direction_sequence执行父路径限定白名单；既有`1m/5m/15m/30m/60m/1d/5d/intraday/daily`路径继续保持。未知期限和未授权嵌套字段仍被过滤。
 
-即使未来共享池契约放行这些键，窗口摘要仍未公开U13聚合结果的`knowledge_mode`和逐窗来源/采集时间边界，因此U30只标记`source_time_quality=not_exposed_by_u13_public_summary`、`pit_eligible=false`；不能由`published_at`或`target_date`推断PIT。U13的active仅发布前10条，未进入该列表的跨板块股票标记`not_in_u13_published_active_top10`，不从私有库补数。
+U30回归测试已从“净化后期限不可见、应返回UNKNOWN”更新为“真实调用`pool.safe_public_payload`后四个期限完整保留，消费端返回available/complete_descriptive”。Unit级测试也通过净化后的公开payload模拟`pool.read_output`，而不是绕过公共净化边界直接传入未净化对象。
 
-新增回归覆盖完整合成窗口、当前净化后空容器、目标日期不匹配、嵌套合同缺失、非前10标的及U30通过公共pool API实际读取U13输出。共享池白名单修改仍由Issue #61责任方负责；U30只实现只读消费端。
+**PIT限制仍然存在且不因白名单合入而改变：** U13公开摘要未暴露`knowledge_mode`及逐窗`source_available_at`/`collected_at`，故U30仍强制`pit_eligible=false`、`source_time_quality=not_exposed_by_u13_public_summary`；不能由`published_at`或`target_date`推断PIT。U13 active仅发布前10条，未进入该列表的跨板块股票标记`not_in_u13_published_active_top10`，不从私有库补数。
+
+共享池修复已进入main，但U30当前r16仍需以新HEAD完成全量CI、preflight/manifest及Freshness。该共享接口修复不代表U30已注册、已调度或已生产运行。
+
+## 17. r16最新主线迁移与真实公共输出消费回归（2026-12-30）
+
+- PR #354 已合入main，合并提交 `56192f6fd4aeb2b849d698d6432307289312b9a8`；共享白名单不再是U30阻塞项。
+- 旧PR #350/r15 HEAD `505bfe51242f42b5f2ae20249c15b4da2bf69ba1` 相对新main为29 ahead / 6 behind；新main的增量包含`core/pool.py`与`tests/test_pool_flow_windows_public.py`，与旧PR重叠，故未直接合并。
+- r16从新main `56192f6fd4aeb2b849d698d6432307289312b9a8`创建，只迁移九个U30专属文件；compare为9 ahead / 0 behind，文件清单严格限定于U30代码、测试和专属文档。
+- 已修正原本验证“窗口被净化剥除”的过时测试，改为验证公共净化器保留3/5/10/20窗口并由U30消费端成功解析；Unit级测试也使用净化后的公开输出。
+- U30仍未注册、未调度、未生产运行。成员快照仍非原子、来源时间未知、PIT=false；新浪持续采集/持久化仍因许可未核实而暂停。U13公开窗口的逐窗来源/采集时间和knowledge_mode仍未公开，资金窗口可消费不等于严格PIT合格。
