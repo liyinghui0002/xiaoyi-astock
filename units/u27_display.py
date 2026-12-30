@@ -113,6 +113,9 @@ def _freshness_evidence(payload: dict[str, Any]) -> dict[str, Any]:
                     if value.get("status"):
                         quality_statuses.append(str(value["status"]))
                 walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value)
 
     walk(payload, root=True)
     # Fact-level timestamps are authoritative. Item-level timestamps are fallback only
