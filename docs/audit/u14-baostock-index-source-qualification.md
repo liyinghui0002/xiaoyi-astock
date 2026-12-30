@@ -181,3 +181,12 @@ BaoStock日线返回`date`是交易所行情日期，不是供应商发布时间
 - Freshness Run `52728829532` / Job `163192869915`：失败，明确原因`pull_request_head_is_behind_or_diverged_from_target_base`；该失败与供应商探针无关，需先同步main再对最终HEAD复测。
 - BaoStock状态更新为：`TECHNICALLY_PARTIAL_3_OF_5`、`LOGIN_INTERMITTENT_NOT_STABLE`、`DATA_RIGHTS_UNKNOWN`、`PRODUCTION_NOT_QUALIFIED`。
 - 结论：当前新浪/腾讯两源已完成五指数一次性技术覆盖；BaoStock只能补充前三个常见指数，科创50/北证50未覆盖，暂不作为完整五指数备用源。若后续再探测，先提取并审查供应商错误码，避免盲目重试。
+
+
+## 12. 同步最新main后的精确HEAD回执
+
+- 当前main：`9cf17ef41d8e85b2717076b7816560ba4519eeaa`。
+- 当前研究分支HEAD：`584a69f3ec704ccd8f697a34b73b9ca628461dcb`；compare 28 ahead / 0 behind。
+- U28 pre-layout Run `52729466178` / Job `163195033026`：2503 tests / OK；manifest 29 units / 0 errors / 2 warnings。
+- Freshness Run `52729466183` / Job `163195033315`：SUCCESS，reasons=[]。
+- 以上只证明研究分支精确HEAD的全量CI和仓库新鲜度；不改变BaoStock 3/5覆盖、访问稳定性未证明、许可UNKNOWN和生产NOT_QUALIFIED结论。
