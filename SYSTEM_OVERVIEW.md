@@ -1,6 +1,6 @@
 # 小艺选股系统架构总览
 
-- 核验基线：`liyinghui0002/xiaoyi-astock` main `e795b879ac3de91a6a6de917ce78c52a124cd208`（2026-12-30）。
+- 核验基线：`liyinghui0002/xiaoyi-astock` main `d8b63aa0246b23a4d33de4e4891731a387e37327`（2026-12-30）。
 - 本文是代码/工作流架构地图，不是实时运行报告；当前进度、自然运行、PR和生产状态以`PROGRESS.md`及对应精确Run/Job/回执为准。
 - 旧PR #25的“27个单元”描述是2026-12-22历史快照，已被当前注册表替代。
 
@@ -143,6 +143,7 @@ concurrency:
 | 单元基座/隔离 | `core/unit.py` |
 | 休眠规则与实际调用证据 | `docs/audit/2026-12-30-dormant-rule-execution-audit.md` |
 
+| PIT共享引擎与OutcomeLedger | `research/pit_backtest/engine.py`、`research/pit_backtest/outcome_ledger.py` | 共享研究核心；读取/追加锁与完整性校验，不代表U26/U30 adapter或生产回放已接线。 |
 | 迁移前后接口连续性 | `docs/self_learning/2026-12-30-migration-interface-continuity.md`、`ci/migration_interface_contract.json`、`ci/migration_interface_preflight.py` | 迁移前12类接口基线；迁移后逐项影响/修复/批准变更/回滚。平台自动Hook未实现，需人工调用CLI。 |
 
 本文用于快速理解架构；任何行动前仍必须按启动自检读取最新GitHub、PR/Issue、精确HEAD、CI/Job日志和自然运行回执。

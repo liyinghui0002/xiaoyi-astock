@@ -25,3 +25,11 @@
 ## 追加边界：末行缺少JSONL换行符
 
 代码复核发现：append侧虽然校验每行JSON和哈希，但若最后一条有效JSON记录缺少终止换行符，直接追加新记录会把两条JSON拼接。修复是在持有LOCK_EX并完成现有行校验后，仅当确有新记录要追加且文件末尾不是\n时，先追加一个换行分隔符，再写新记录；不回写旧字节。专项测试验证原有字节保持前缀、两行均可独立解析。
+
+
+## 合并回执与U30 adapter后续边界（2026-12-30）
+
+- PR #396已合入main，merge `d8b63aa0246b23a4d33de4e4891731a387e37327`，源HEAD `a2fed350d60f02f6c685a28f2efcd06747913bd6`。
+- 精确HEAD Full-mode Run `52679920476` / Job `163031258066`：2324 tests / OK；专项ledger 10 tests / OK；manifest 29 units / 0 errors / 2 warnings。Freshness Run `52679920465` / Job `163031257982` SUCCESS。
+- 模块现在位于main，但仍是共享研究账本；没有接入U26或U30生产流程。
+- 旧PR #38的adapter不兼容当前main：ReplayContext缺少旧adapter传入的evidence_mode；UnitStore.record_finding使用墙钟now_iso且UnitBase不传replay as_of。后续需单独评审replay事件时间的增量传递，不能删除历史时间断言来掩盖偏差。

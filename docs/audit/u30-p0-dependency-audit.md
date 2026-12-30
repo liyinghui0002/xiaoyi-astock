@@ -433,6 +433,13 @@
 ### P4/P5/P6/P7状态
 
 - P4代码/测试已由PR #359合入；仅证明公开候选角色状态逻辑通过CI，未形成U30真实运行历史。
-- P5只复用共享PIT机制。共享PIT引擎核心已由PR #391合入main（源HEAD `1c6c9643d29e69461986d2479dcc328ec9e453bc`，merge `e795b879ac3de91a6a6de917ce78c52a124cd208`）；精确HEAD 2311 tests / OK，manifest 29/0/2，Freshness SUCCESS。它不含账本、适配器或U30接线。PR #38旧分支已实现E-101追加侧tampered-row/label_id/record_sha256校验与fcntl LOCK_EX，并有73项PIT/117项U28历史CI回执，但该实现尚未进入当前main；本轮新发现其load_available_outcomes读取侧无LOCK_SH且对损坏行静默跳过，当前PR #396选择性补齐共享读锁与整本fail-closed读取。U26旧实现/身份键仍不移植，U30 ledger/adapter集成继续阻塞。
+- P5只复用共享PIT机制。共享PIT引擎核心已由PR #391合入main（源HEAD `1c6c9643d29e69461986d2479dcc328ec9e453bc`，merge `e795b879ac3de91a6a6de917ce78c52a124cd208`）；精确HEAD 2311 tests / OK，manifest 29/0/2，Freshness SUCCESS。它不含账本、适配器或U30接线。PR #38旧分支已实现E-101追加侧tampered-row/label_id/record_sha256校验与fcntl LOCK_EX，并有73项PIT/117项U28历史CI回执，但该实现尚未进入当前main；本轮新发现其load_available_outcomes读取侧无LOCK_SH且对损坏行静默跳过，PR #396已合入main（merge `d8b63aa0246b23a4d33de4e4891731a387e37327`），补齐共享读锁LOCK_SH、整本fail-closed读取与JSONL末行分隔符恢复；精确HEAD 2324 tests / OK、ledger专项10 tests / OK、manifest 29/0/2、Freshness SUCCESS。仍不包含U26旧身份键或U30 adapter接线。。U26旧实现/身份键仍不移植，U30 ledger/adapter集成继续阻塞。
 - P6 U30CrossBoard(mode=test)隔离生命周期烟测已由PR #364合入，合成输入下两次运行成功；不代表自然数据、生产注册或调度。
 - P7生产接线评审未开始；U30仍未注册、未调度、未生产运行。
+
+
+## P5 adapter当前main兼容性阻塞（2026-12-30）
+
+- 当前main `core/replay.py::ReplayContext`接受`require_collected_by_asof`，但没有旧adapter传入的`evidence_mode`字段；旧`build_replay_context()`直接传入该字段会触发TypeError。
+- 当前`core/store.py::UnitStore.record_finding()`使用`now_iso()`写入事件时间，`core/unit.py::_write_findings()`没有把ReplayContext.as_of传递给store。历史数据读取按as_of执行，但finding event会被记为墙钟时间；若删除`event_time == as_of`断言，会掩盖回测时间轴错误。
+- 适配器接入前需要一个窄的增量接口：只在`replay_context`且`mode=test`时传入事件时间，普通运行继续使用`now_iso()`；明确映射DataMode到`require_collected_by_asof`并测试普通运行时间不变。由于旧PR #38仍持有core/replay.py、core/unit.py、core/store.py的共享修改，不并行覆盖这些文件。

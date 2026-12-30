@@ -263,3 +263,10 @@
 - PR #392原文档候选基于旧main `ba074a429f4f14ce0114f7f62aafa0176a6595e6`，在#391合入后compare为11 ahead / 6 behind；其九文件有效内容正迁移到当前main successor，不直接合并旧分支。
 - 旧U30文档工作分支（framework-sync、P4/P5/P6 sync/evidence refresh）均无对应Open PR；相对当前main分别behind 38–84 commits，或无独有ahead提交。它们的可用P4/P5/P6证据已选择性汇入当前U30专属文档；不整支合并，不删除分支。
 - README、PROGRESS、docs/blueprint.md仍是其他工作线的共享文件，未在本候选改动；后续需由对应单写者按当前main刷新。
+
+
+## 2026-12-30｜P5 OutcomeLedger分支收敛
+
+- PR #396已合入main（merge `d8b63aa0246b23a4d33de4e4891731a387e37327`）；PR #394关闭为superseded/unmerged。旧PR #394分支保留，不删除。
+- PR #38仍Open/Draft，但其共享PIT engine core已由PR #391合入、OutcomeLedger模块已由PR #396合入；#38后续只应处理尚未移植的ReplayContext/adapter/UnitBase/UnitStore差异，避免重复提交engine/ledger文件。
+- 适配器当前main兼容性检查发现ReplayContext字段与UnitStore事件时间语义差异，尚未开始代码迁移；没有生产接线。
