@@ -56,6 +56,7 @@ class PublicFundFlowWindowTests(unittest.TestCase):
                     "1m": {"status": "complete"},
                     "30": {"status": "complete"},
                     "custom": {"status": "complete"},
+                    "5m": {"inflow_yi": 2.0, "outflow_yi": 1.0, "private": "drop-me"},
                 },
             }],
             "free_text": "drop-me",
@@ -64,8 +65,10 @@ class PublicFundFlowWindowTests(unittest.TestCase):
         active = sanitized["active"]
         self.assertEqual(len(active), 1)
         public_windows = active[0]["flow_windows"]
-        self.assertEqual(set(public_windows), {"3", "5", "10", "20"})
-        for horizon, window in public_windows.items():
+        self.assertEqual(set(public_windows), {"3", "5", "10", "20", "5m"})
+        self.assertEqual(public_windows["5m"]["inflow_yi"], 2.0)
+        self.assertNotIn("private", public_windows["5m"])
+        for horizon, window in ((key, value) for key, value in public_windows.items() if key in {"3", "5", "10", "20"}):
             self.assertEqual(window["required_trading_days"], int(horizon))
             self.assertEqual(window["provider_contract"], {
                 "vendor": "vendor-a",
