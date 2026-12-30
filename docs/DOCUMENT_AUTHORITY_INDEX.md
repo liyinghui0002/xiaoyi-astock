@@ -183,7 +183,7 @@
 ## U14历史数据资格依赖状态（2026-12-30，P0-3续接）
 
 - **权威审查页**：`docs/audit/u14-baostock-index-source-qualification.md`；当前PR [#423](https://github.com/liyinghui0002/xiaoyi-astock/pull/423)（Draft），分支`research/u14-baostock-index-kline-probe-20261230-r4`从当前main `7010594c728f89ade4748a83bf5a8fdc8f2e13bb`创建。
-- **历史去重/分支迁移**：PR #146 BaoStock范围是证券状态/个股日线/复权，不是指数日线；PR #414已关闭未合并；PR #416原base过期并diverged；PR #421以`a0e50ad...`为base后又落后main的`7010594...`一个提交。PR #423从最新main重新承接本线文件和审查成果；旧PR不合并。
+- **历史去重/分支迁移**：PR #146 BaoStock范围是证券状态/个股日线/复权，不是指数日线；PR #414已关闭未合并；PR #416与#421均已关闭未合并并由PR #423 supersede。旧分支保留作审计记录（当前连接器无远端分支删除能力）。PR #423从最新main `7010594...`重新承接本线文件和审查成果。
 - **有限技术证据**：成功探针Run `52718839447` / Job `163159209342`（BaoStock 0.9.4）对五个指定指数各返回59条有效唯一日线，日期范围2026-10-08至2026-12-29；请求end_date为2026-12-30，17:09北京时间最新仍为12-29。未持久化原始行情。
 - **访问稳定性**：后续Run `52719374391`首次Job `163161076177`及有界重跑Job `163161407388`均在登录阶段3次返回`10002007`；未进入指数查询、未写数据，停止继续重试。稳定性NOT_QUALIFIED。
 - **许可/时间**：底层数据自动采集、存储、内部展示及公开runtime-data再分发未取得书面许可；供应商原生source_available_at未提供。时间语义必须复用`docs/U13_FUND_FACT_QUALITY_CONTRACT.md` §2.1–2.2：date-only lower bound=交易日15:00收盘，upper bound=first_observed_at，source_available_at=first_observed_at；历史回补public_history_reconstruction / PIT=false。
