@@ -136,7 +136,7 @@ main既有 `docs/audit/u30-p0-dependency-audit.md` 已记录：
 ### 10.3 许可与时间证据仍是硬门槛
 
 - 新浪《新浪软件用户协议》（2025-09-17生效）第2.5条规定，未经事先书面授权不得以任何形式对服务作未授权访问或使用；第2.7条授予个人、不可转让、非独占、非商业的合法使用权。现有公开文本不足以证明本项目自动化批量接口调用、长期缓存、公开Actions日志/Artifacts及站外展示均已获许可。见官方协议：https://finance.sina.cn/app/SFAuser.shtml。
-- 腾讯规则中心存在禁止以自动化/程序化方式提取服务数据的条款；但其对`qt.gtimg.cn`和`gu.qq.com`具体行情端点的适用范围、是否有独立授权/API许可尚未核清。见：https://rule.tencent.com/rule/202605060003。未找到可确认本项目用途的腾讯行情数据再利用许可。
+- 腾讯规则中心页面 `https://rule.tencent.com/rule/202605060003` 的确出现自动化/程序化提取限制，但该页面没有证明其中“本服务”就是腾讯自选股或 `gu.qq.com` 行情端点；不能把它当作腾讯股票行情端点的直接合同条款。腾讯自选股官方 App Store 页面列出的专用《行情服务协议》链接为 `https://wzq.tenpay.com/mm/protocol?schemaid=protocol&appid=base&rowid=28`，但该页面当前仅返回 JavaScript 应用壳，本次无法核读具体条款。故腾讯端点的自动化访问、缓存/长期存储、历史回填、公开展示和再分发授权仍为 `NOT_VERIFIED`，不得据此宣称已获许可或已证实禁止。
 - AKShare是客户端封装，不是数据供应商，也不授予底层行情数据权利。两家端点无需本探针提供API Key；“可访问/有返回”只证明本次技术访问成功，不等于供应商书面授权。
 - 日线只有交易日期，没有供应商发布时间；本探针未建立逐行first_observed_at，因此`source_available_at`仍未生成，历史行只能按U13`provider_date_only`在真实采集层记录首次观察时间，历史回填为`public_history_reconstruction`、`pit_eligible=false`。快照中存在source_timestamp字段，但本次只验证字段非空，尚未单独证明其发布时间语义和精确时区。
 
@@ -169,3 +169,29 @@ main既有 `docs/audit/u30-p0-dependency-audit.md` 已记录：
 ## Prior observation integrity guard (2026-12-31)
 
 The offline observation-metadata helper now rejects persisted prior first-observation timestamps that predate the daily market close or lie after the current observation/as-of instant. It no longer silently carries an impossible or future prior timestamp into the normalized fact. Regression tests cover both invalid cases. This is an offline metadata-integrity check only; no provider request, raw-row persistence or U14 production fact write is enabled.
+
+
+## 13. 2026-12-31 provider-terms and field-documentation clarification
+
+### Sina
+
+- The current Sina Finance user agreement is published/effective 2025-09-17. Its scope identifies the Sina Finance app, sina.com.cn and sina.cn services (section 1.3); section 2.5 restricts unauthorized access/use absent prior written authorization; section 2.7 grants only personal, non-transferable, non-exclusive, non-commercial legitimate use and reserves unexpressed rights; sections 6.1–6.2 set written-permission conditions for specified reading/copying/commercial use and off-source display; section 10.1 also addresses robot/spider monitoring, copying, distribution and display. Official text: https://finance.sina.cn/app/SFAuser.shtml.
+- This is a relevant contractual restriction for Sina Finance services, but it does not itself document a specific grant for this project's automated index endpoint, repeated collection, long-term cache, GitHub Actions logs/artifacts, or external display. Treat those permissions as NOT_VERIFIED until Sina provides written endpoint- and use-specific authorization.
+
+### Tencent
+
+- Tencent's official Tencent Stock App Store listing identifies the app publisher and explicitly links a dedicated “行情服务协议”: https://apps.apple.com/cn/app/id485653572 and https://wzq.tenpay.com/mm/protocol?schemaid=protocol&appid=base&rowid=28.
+- The dedicated agreement page could not be read by the current text retrieval because it returns a JavaScript-only application shell. Its actual data-rights clauses and whether they cover the public `gu.qq.com` index endpoint therefore remain unverified.
+- The generic Tencent rule page at https://rule.tencent.com/rule/202605060003 is not shown to govern Tencent Stock or `gu.qq.com`; it must not be used as proof of a direct prohibition or permission for this endpoint. Endpoint-specific rights remain NOT_VERIFIED.
+
+### AKShare field contract and source time
+
+- AKShare's current official index documentation lists Sina `index_zh_daily_sina` fields as date, OHLC and volume; it does not document amount, turnover or a volume unit for this daily endpoint.
+- The same documentation lists Tencent `index_zh_daily_tx` fields as date, OHLC, volume (shares), turnover (fraction; 0.0125 = 1.25%) and amount (CNY yuan).
+- Neither documented daily response schema includes a supplier publication timestamp. The trading date is not a publish time. The ingestion helper must preserve `provider_reported_time=null`, use the actual first observation as the source-availability upper bound, keep the market close only as a lower bound, and keep historical reconstruction `pit_eligible=false`.
+- Official field documentation: https://github.com/akfamily/akshare/blob/main/docs/data/index/index.md.
+
+### Qualification decision
+
+- Sina and Tencent remain `TECHNICALLY_REACHABLE_ONCE`, not `PRODUCTION_QUALIFIED`.
+- No raw-response persistence, production-fact write, scheduled probe, or recurring collection is authorized by this review. A provider-specific written permission or an explicitly documented, permitted API product is still required before any repeat online probe or production use.
