@@ -154,7 +154,7 @@ source_timestamp、source_available_at和collected_at含义不同，不得互相
 
 - 新增纯函数 build_current_member_kline_response_matrix，输入显式提供的当前成员交集、U14逐股日K事实和基准日K事实，计算3/5/10/20个**基准已观察交易日间隔**的个股收益、基准收益及超额收益百分点。
 - 每个窗口要求基准有N+1个有效收盘价，个股必须覆盖完全相同的基准观察日期；重复日期、缺日、无效收盘价、来源可用时间缺失或可用时间超出as_of均保持UNKNOWN。
-- 只接受U14明确标注的 public_history_reconstruction 日K，并要求 trade_date_only_conservative_eod 时间精度标记。该标记是保守日终代理，不是经验证的供应商实际发布时间。 此外，source_available_at 必须逐字匹配该bar交易日 `YYYY-MM-DDT15:00:00+08:00`，只检查日期不足以证明时间代理契约。
+- 只接受U14明确标注的 `public_history_reconstruction` 日K，并按U13 `provider_date_only` 时间证据契约校验：`availability_lower_bound=交易日15:00+08`、`availability_upper_bound=first_observed_at`、`source_available_at=first_observed_at`，且时间戳必须带时区。交易日15:00只是可用时间下界，不得冒充供应商发布时间；`first_observed_at`晚于as_of时必须拒绝。历史重建始终`pit_eligible=false`。
 - 输出显式标注 membership_basis=current_snapshot_only、historical_membership_verified=false、pit_eligible=false；绝不把当前板块成员关系回填到历史窗口。 成员快照日期必须与研究 as_of 完全一致；缺失、过期或未来快照均返回 UNKNOWN，禁止将错日成员集混入响应计算。
 - 窗口按基准事实中实际观察到的日期计数，不宣称独立交易日历完整；超额收益只是描述性价格差，不是资金承接、因果轮动、龙头确认或交易信号。
 - 该函数目前是可独立测试的研究诊断工具，尚未接入U30自动分析/生产事实读取；没有可授权、可验证的当前成员快照时不得调用或生成成员结论。
@@ -370,3 +370,12 @@ P4纯函数、公开输出消费和状态变化回归已由PR #359合入main；�
 - U30按时区验证逐日source_available_at/collected_at，明确区分system_collected_by_asof和public_history_reconstruction；混合模式/缺失时间/时间顺序错误fail-closed。
 - 精确HEAD全量2363 tests / OK，U30专项58 tests / OK，manifest 29/0/2，Freshness SUCCESS。
 - pit_eligible仍固定false；P2许可/成员快照原子性与U14历史来源覆盖仍未解决。
+
+
+## 29. P3 U14 K线消费端对齐U13 date-only时间证据（PR #422研究更新，2026-12-30）
+
+- 原型早期使用`source_available_at=交易日15:00+08`和`trade_date_only_conservative_eod`，这会把市场收盘下界伪装成事实的source_available_at，与U13的`provider_date_only`契约不一致。
+- 当前研究分支已调整为逐bar要求：`time_evidence_tier=provider_date_only`；`availability_lower_bound=交易日15:00+08`；`availability_upper_bound=first_observed_at`；`source_available_at=first_observed_at`；完整带时区；首次观察日晚于as_of时拒绝。
+- 同时要求`knowledge_mode=public_history_reconstruction`且`pit_eligible=false`。旧的仅有15:00代理、缺first_observed_at、错误time_evidence_tier、上下界不一致均fail-closed。
+- 价格响应矩阵仍仅为诊断性历史重建，不证明历史系统已知，不进入watch/评分/推荐，不是严格PIT。U14供应商许可、数据事实真实生产覆盖和U30注册/调度仍未完成。
+- PR #422当前实现与测试待精确HEAD CI通过；未合并、未生产运行。
