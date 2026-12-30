@@ -332,6 +332,61 @@ CONSERVATION_HINTS = {
     "conservation_verified": "仅按 by_independence_counts 分层观察；同源抽取不得混算为独立共识",
 }
 
+# 段 84：段 76 唯一入口产出的 `notes`（layering/reveal/outcome 三键）与
+# `next_check_hint` 是「状态 → 说明文案/检查提示」的机械映射；且
+# declared_ai_ids / undeclared_ai_ids / outcome_horizons_declared /
+# by_independence[*].ai_ids 一律为 sorted() 结果。段 77 只透传 7 项白名单
+# 字段并对 counts 的 ai_ids 做 sorted 归一化，段 78/79/80/81/82/83 一律
+# 用 set/sorted 折叠，故手工改写说明文案、检查提示或打乱列表顺序后七层
+# 全部仍通过且桥接输出与 digest 逐字不变。本段仍只扩展同一反馈入口：
+# 复用段 76 NOTES/HINTS 单一语义源做纯内容规范形态对账，fail closed、
+# 零 IO/零网络/无时钟、不裁决不抬升、不重新生成分层结果。
+INDEPENDENCE_NARRATIVE_PARITY_RULE = "MULTI_AI_DAILY_FEEDBACK_INDEPENDENCE_NARRATIVE_PARITY_001"
+NARRATIVE_LAYERING_NOTES = compare.LAYERING_NOTES
+NARRATIVE_REVEAL_NOTES = compare.REVEAL_NOTES
+NARRATIVE_OUTCOME_NOTES = compare.OUTCOME_NOTES
+NARRATIVE_LAYERING_HINTS = compare.LAYERING_HINTS
+NARRATIVE_TRANSMITTED_LISTS = (
+    "declared_ai_ids", "undeclared_ai_ids", "outcome_horizons_declared",
+)
+NARRATIVE_GROUP_CLASSES = compare.INDEPENDENCE_CLASSES
+NARRATIVE_PARITY_FIELDS = (
+    "narrative_rule_id", "narrative_state", "narrative_note", "narrative_hint",
+    "narrative_expected_layering_note", "narrative_expected_reveal_note",
+    "narrative_expected_outcome_note", "narrative_expected_next_check_hint",
+    "narrative_mismatched_fields", "narrative_unsorted_transmitted_lists",
+    "narrative_unsorted_group_classes", "narrative_aligned",
+    "narrative_is_consensus_evidence", "narrative_non_gate", "narrative_is_gate",
+)
+NARRATIVE_PARITY_STATES = frozenset({
+    "narrative_not_checked", "narrative_shape_invalid",
+    "layering_note_mismatch", "reveal_note_mismatch", "outcome_note_mismatch",
+    "next_check_hint_mismatch", "unsorted_transmitted_lists",
+    "unsorted_group_ai_ids", "narrative_parity_verified",
+})
+NARRATIVE_PARITY_NOTES = {
+    "narrative_not_checked": "未提供段 76 分层结果，不作规范形态对账；不推断说明文案一致",
+    "narrative_shape_invalid": "说明文案、检查提示或透传列表形状非法，fail closed 只记状态不采信",
+    "layering_note_mismatch": "notes.layering 与 layering_state 的段 76 唯一映射不符，fail closed 不把改写文案当分层事实",
+    "reveal_note_mismatch": "notes.reveal 与 reveal_state 的段 76 唯一映射不符，fail closed 不把改写文案当揭盲事实",
+    "outcome_note_mismatch": "notes.outcome 与 outcome_state 的段 76 唯一映射不符，fail closed 不把改写文案当表现事实",
+    "next_check_hint_mismatch": "next_check_hint 与 layering_state 的段 76 唯一映射不符，fail closed 不把改写提示当后续检查依据",
+    "unsorted_transmitted_lists": "透传列表不按段 76 唯一入口的 sorted() 规范排序，fail closed 不把手工改写列表当唯一入口产物",
+    "unsorted_group_ai_ids": "分组 ai_ids 不按段 76 唯一入口的 sorted() 规范排序，fail closed 不把静默归一化后的分组当唯一入口产物",
+    "narrative_parity_verified": "三类说明文案、检查提示与状态机械映射一致且透传列表规范有序；仅为规范形态对账，不代表独立性已核验",
+}
+NARRATIVE_PARITY_HINTS = {
+    "narrative_not_checked": "由调用方显式提供已核实的段 76 分层结果并开启 --independence-narrative-parity",
+    "narrative_shape_invalid": "按段 76 唯一入口重新生成分层结果，不手工改写 notes / next_check_hint / 透传列表",
+    "layering_note_mismatch": "重新生成段 76 结果，notes.layering 应为 LAYERING_NOTES[layering_state]",
+    "reveal_note_mismatch": "重新生成段 76 结果，notes.reveal 应为 REVEAL_NOTES[reveal_state]",
+    "outcome_note_mismatch": "重新生成段 76 结果，notes.outcome 应为 OUTCOME_NOTES[outcome_state]",
+    "next_check_hint_mismatch": "重新生成段 76 结果，next_check_hint 应为 LAYERING_HINTS[layering_state]",
+    "unsorted_transmitted_lists": "重新生成段 76 结果，三个透传列表须与各自 sorted() 逐字一致，不靠下游 set/sorted 折叠",
+    "unsorted_group_ai_ids": "重新生成段 76 结果，by_independence 各类 ai_ids 须与 sorted() 一致，不靠段 77 归一化掩盖顺序改写",
+    "narrative_parity_verified": "仅按 by_independence_counts 分层观察；同源抽取不得混算为独立共识",
+}
+
 
 def _valid_date(value: Any) -> bool:
     return isinstance(value, str) and bool(multi_ai_pool.DATE_RE.match(value))
@@ -1049,13 +1104,139 @@ def _independence_count_seat_conservation(annotation: Any,
     }
 
 
+def _narrative_shape(annotation: Any, normalized: Any) -> dict[str, Any] | None:
+    """段 84：形状校验；返回原始标注的规范形态视图，异常一律 None（fail closed）。
+
+    有序性必须从**原始** annotation 读取：段 77 `_validate_independence_annotation`
+    已对 `counts[*].ai_ids` 做 `sorted()` 归一化，用归一化结果会静默掩盖顺序改写。
+    """
+    if not isinstance(annotation, dict) or not isinstance(normalized, dict):
+        return None
+    fields = normalized.get("fields")
+    if not isinstance(fields, dict):
+        return None
+    layering = fields.get("layering_state")
+    reveal = fields.get("reveal_state")
+    outcome = fields.get("outcome_state")
+    if (layering not in compare.LAYERING_STATES or reveal not in compare.REVEAL_STATES
+            or outcome not in compare.OUTCOME_STATES):
+        return None
+    notes = annotation.get("notes")
+    if not isinstance(notes, dict) or set(notes) != {"layering", "reveal", "outcome"}:
+        return None
+    if any(not isinstance(v, str) for v in notes.values()):
+        return None
+    hint = annotation.get("next_check_hint")
+    if not isinstance(hint, str):
+        return None
+    transmitted: dict[str, list[str]] = {}
+    for name in NARRATIVE_TRANSMITTED_LISTS:
+        value = annotation.get(name)
+        allowed = compare.OUTCOME_HORIZONS if name == "outcome_horizons_declared" else None
+        if not isinstance(value, list) or any(
+                not isinstance(x, str)
+                or (allowed is not None and x not in allowed)
+                or (allowed is None and not multi_ai_pool.AI_ID_RE.fullmatch(x))
+                for x in value):
+            return None
+        transmitted[name] = list(value)
+    by = annotation.get("by_independence")
+    if not isinstance(by, dict) or set(by) != set(NARRATIVE_GROUP_CLASSES):
+        return None
+    groups: dict[str, list[str]] = {}
+    for cls in NARRATIVE_GROUP_CLASSES:
+        entry = by[cls]
+        if not isinstance(entry, dict):
+            return None
+        ids = entry.get("ai_ids")
+        if not isinstance(ids, list) or any(
+                not isinstance(x, str) or not multi_ai_pool.AI_ID_RE.fullmatch(x) for x in ids):
+            return None
+        groups[cls] = list(ids)
+    return {"layering": layering, "reveal": reveal, "outcome": outcome,
+            "notes": dict(notes), "hint": hint,
+            "transmitted": transmitted, "groups": groups}
+
+
+def _independence_narrative_parity(annotation: Any,
+                                   normalized: dict[str, Any] | None) -> dict[str, Any]:
+    """段 84：纯内容规范形态对账；零 IO/零网络/无时钟、不裁决不抬升。
+
+    normalized 由 `_validate_independence_annotation` 产出；独立复验形状，
+    绝不因上游已校验而省略 fail closed，且有序性从原始 annotation 读取。
+    四条状态→文案/提示的机械映射与四组 sorted() 规范有序性均由段 76
+    唯一生成逻辑推出；只做形态对账、不重新生成分层结果、不改任何字段、
+    不产生共识证据。状态优先级：未提供标注 → 形状 → layering 文案 →
+    reveal 文案 → outcome 文案 → 检查提示 → 透传列表有序性 → 分组有序性
+    → 规范形态成立。
+    """
+    shape = _narrative_shape(annotation, normalized)
+    good = shape is not None and annotation is not None
+    expected = {
+        "layering_note": NARRATIVE_LAYERING_NOTES[shape["layering"]],
+        "reveal_note": NARRATIVE_REVEAL_NOTES[shape["reveal"]],
+        "outcome_note": NARRATIVE_OUTCOME_NOTES[shape["outcome"]],
+        "next_check_hint": NARRATIVE_LAYERING_HINTS[shape["layering"]],
+    } if good else {}
+    observed = {
+        "layering_note": shape["notes"]["layering"],
+        "reveal_note": shape["notes"]["reveal"],
+        "outcome_note": shape["notes"]["outcome"],
+        "next_check_hint": shape["hint"],
+    } if good else {}
+    mismatched = [k for k in ("layering_note", "reveal_note", "outcome_note",
+                              "next_check_hint") if good and observed[k] != expected[k]]
+    unsorted_lists = [name for name in NARRATIVE_TRANSMITTED_LISTS
+                      if good and shape["transmitted"][name] != sorted(shape["transmitted"][name])]
+    unsorted_groups = [cls for cls in NARRATIVE_GROUP_CLASSES
+                       if good and shape["groups"][cls] != sorted(shape["groups"][cls])]
+    if annotation is None:
+        state = "narrative_not_checked"
+    elif shape is None:
+        state = "narrative_shape_invalid"
+    elif "layering_note" in mismatched:
+        state = "layering_note_mismatch"
+    elif "reveal_note" in mismatched:
+        state = "reveal_note_mismatch"
+    elif "outcome_note" in mismatched:
+        state = "outcome_note_mismatch"
+    elif "next_check_hint" in mismatched:
+        state = "next_check_hint_mismatch"
+    elif unsorted_lists:
+        state = "unsorted_transmitted_lists"
+    elif unsorted_groups:
+        state = "unsorted_group_ai_ids"
+    else:
+        state = "narrative_parity_verified"
+    if state not in NARRATIVE_PARITY_STATES:  # pragma: no cover - fail closed guard
+        state = "narrative_shape_invalid"
+    return {
+        "narrative_rule_id": INDEPENDENCE_NARRATIVE_PARITY_RULE,
+        "narrative_state": state,
+        "narrative_note": NARRATIVE_PARITY_NOTES[state],
+        "narrative_hint": NARRATIVE_PARITY_HINTS[state],
+        "narrative_expected_layering_note": expected.get("layering_note", ""),
+        "narrative_expected_reveal_note": expected.get("reveal_note", ""),
+        "narrative_expected_outcome_note": expected.get("outcome_note", ""),
+        "narrative_expected_next_check_hint": expected.get("next_check_hint", ""),
+        "narrative_mismatched_fields": mismatched if good else [],
+        "narrative_unsorted_transmitted_lists": unsorted_lists if good else [],
+        "narrative_unsorted_group_classes": unsorted_groups if good else [],
+        "narrative_aligned": state == "narrative_parity_verified",
+        "narrative_is_consensus_evidence": False,
+        "narrative_non_gate": True,
+        "narrative_is_gate": False,
+    }
+
+
 def independence_bridge_section(annotation: Any,
                                 observed_ai_ids: Any = None,
                                 group_parity: bool = False,
                                 coherence: bool = False,
                                 provenance_parity: bool = False,
                                 membership_parity: bool = False,
-                                conservation: bool = False) -> dict[str, Any]:
+                                conservation: bool = False,
+                                narrative_parity: bool = False) -> dict[str, Any]:
     """段 77：纯内容桥接，不读文件、不联网、无时钟、不重复解析共享池或对比报告。
 
     annotation 只能由调用方显式提供已核实的段 76 `independence_layering` 结果；
@@ -1065,7 +1246,8 @@ def independence_bridge_section(annotation: Any,
     coherence 为段 80 可选开关，缺省 False 时段 77/78/79 输出逐字不变；
     provenance_parity 为段 81 可选开关，缺省 False 时段 77/78/79/80 输出逐字不变；
     membership_parity 为段 82 可选开关，缺省 False 时段 77/78/79/80/81 输出逐字不变；
-    conservation 为段 83 可选开关，缺省 False 时段 77/78/79/80/81/82 输出逐字不变。
+    conservation 为段 83 可选开关，缺省 False 时段 77/78/79/80/81/82 输出逐字不变；
+    narrative_parity 为段 84 可选开关，缺省 False 时段 77/78/79/80/81/82/83 输出逐字不变。
     """
     state = "annotation_not_supplied"
     out: dict[str, Any] = {
@@ -1119,6 +1301,10 @@ def independence_bridge_section(annotation: Any,
         # 段 83：仅调用方显式开启时追加计数席位守恒对账；
         # 直接复用段 77 归一化的 by_independence_counts，不新增输入通道。
         out.update(_independence_count_seat_conservation(annotation, normalized))
+    if narrative_parity:
+        # 段 84：仅调用方显式开启时追加规范形态对账；
+        # 有序性从原始 annotation 复验，不靠段 77 归一化结果。
+        out.update(_independence_narrative_parity(annotation, normalized))
     return out
 
 
@@ -1135,7 +1321,8 @@ def build_feedback(pool_rows: list[dict[str, Any]], cloud_rows: list[dict[str, A
                    independence_coherence: bool = False,
                    independence_provenance_parity: bool = False,
                    independence_membership_parity: bool = False,
-                   independence_count_seat_conservation: bool = False) -> dict[str, Any]:
+                   independence_count_seat_conservation: bool = False,
+                   independence_narrative_parity: bool = False) -> dict[str, Any]:
     """纯只读构造每日反馈包；不访问网络、不写云仓、不读取凭据。"""
     if not feedback_date:
         status = "date_unspecified"
@@ -1187,7 +1374,7 @@ def build_feedback(pool_rows: list[dict[str, Any]], cloud_rows: list[dict[str, A
                independence_annotation, independence_observed_ai_ids,
                independence_group_parity, independence_coherence,
                independence_provenance_parity, independence_membership_parity,
-               independence_count_seat_conservation)}
+               independence_count_seat_conservation, independence_narrative_parity)}
            if independence_annotation is not None else {}),
         "boundary": {
             "no_buy_sell_advice": True,
@@ -1333,6 +1520,12 @@ def to_markdown(report: dict[str, Any]) -> str:
                          f"{b['conservation_empty_ai_only_classes']}；"
                          f"下界不足 {b['conservation_below_lower_bound_classes']}；"
                          f"aligned={b['conservation_aligned']}；{b['conservation_note']}")
+        if "narrative_state" in b:
+            lines.append(f"- 规范形态对账（`{INDEPENDENCE_NARRATIVE_PARITY_RULE}`，只读）："
+                         f"状态 `{b['narrative_state']}`；不符字段 {b['narrative_mismatched_fields']}；"
+                         f"乱序透传列表 {b['narrative_unsorted_transmitted_lists']}；"
+                         f"乱序分组 {b['narrative_unsorted_group_classes']}；"
+                         f"aligned={b['narrative_aligned']}；{b['narrative_note']}")
         lines.append("")
     lines += [
         "## 五、边界声明",
@@ -1388,6 +1581,10 @@ def main(argv: list[str] | None = None) -> int:
                              "independence-class seat conservation check on the caller-supplied "
                              "segment-76 annotation; omitting it keeps "
                              "segment 77/78/79/80/81/82 output byte-for-byte, never a guess or remote fetch")
+    parser.add_argument("--independence-narrative-parity", action="store_true",
+                        help="optional segment-84 read-only canonical narrative/ordering parity "
+                             "check on the caller-supplied segment-76 annotation; omitting it keeps "
+                             "segment 77/78/79/80/81/82/83 output byte-for-byte, never a guess or remote fetch")
     parser.add_argument("--format", default="md", choices=("json", "md"))
     parser.add_argument("--output", type=Path, default=None, help="optional local report path; default stdout only")
     args = parser.parse_args(argv)
@@ -1421,7 +1618,8 @@ def main(argv: list[str] | None = None) -> int:
         independence_coherence=args.independence_coherence,
         independence_provenance_parity=args.independence_provenance_parity,
         independence_membership_parity=args.independence_membership_parity,
-        independence_count_seat_conservation=args.independence_count_seat_conservation)
+        independence_count_seat_conservation=args.independence_count_seat_conservation,
+        independence_narrative_parity=args.independence_narrative_parity)
     text = json.dumps({k: v for k, v in report.items() if k != "markdown"},
                       ensure_ascii=False, indent=2) if args.format == "json" else report["markdown"]
     if args.output:
