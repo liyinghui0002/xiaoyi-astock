@@ -115,3 +115,10 @@
 - 未执行/休眠规则的只读审计矩阵：`docs/audit/2026-12-30-dormant-rule-execution-audit.md`。区分手动触发、测试覆盖、真实自然运行、自动化有效、生产验证；不以文档存在或fixture通过代替真实执行。
 - 多AI共享池契约：`docs/multi_ai_shared_pool_cloud.md`；U26 P6/PIT依赖：`docs/unit_blueprints/U30-cross-board-discovery.md` 与 `docs/audit/u30-p0-dependency-audit.md`。
 - EVIDENCE_DRIVEN_PROGRESS_001：规则正文`AGENTS.md`，通用AI入口`README.md`，每轮接手`docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md`，本地Preflight`ci/xiaoyi_full_mode_preflight.py`；PR #369已合并，但外部聊天宿主仍须显式加载项目指令。
+
+
+## 2026-12-30｜当前候选PR与旧分支处置
+
+- 规则ID四集合接线候选：PR #373，`governance/rule-id-startup-parity-20261230-r3`；Full-mode 1945 tests / OK，Ready for review，未合并。
+- U30 P6与休眠规则执行审计候选：PR #374，`docs/u30-p6-dormant-rule-audit-20261230-r3`；前一HEAD 1944 tests / OK，新增进度快照后等待新HEAD复验。
+- PR #365/#370/#371已关闭为superseded，分别由#374/#373承接；分支ref仍待清理，不能把PR关闭说成分支删除。
