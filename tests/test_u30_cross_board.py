@@ -265,12 +265,22 @@ class U30CrossBoardTests(unittest.TestCase):
         for horizon in (3, 5, 10, 20):
             start = date.fromisoformat(target_date) - timedelta(days=horizon - 1)
             sequence = [
-                {"data_date": (start + timedelta(days=i)).isoformat(),
-                 "sign": 1, "direction": "positive"}
+                {
+                    "data_date": (start + timedelta(days=i)).isoformat(),
+                    "sign": 1,
+                    "direction": "positive",
+                    "source_available_at": (
+                        (start + timedelta(days=i)).isoformat() + "T15:00:00+08:00"
+                    ),
+                    "collected_at": (
+                        (start + timedelta(days=i)).isoformat() + "T15:01:00+08:00"
+                    ),
+                }
                 for i in range(horizon)
             ]
             active["flow_windows"][str(horizon)] = {
                 "status": "complete",
+                "knowledge_mode": "system_collected_by_asof",
                 "required_trading_days": horizon,
                 "available_trading_days": horizon,
                 "net_amount": float(horizon * 100),
@@ -313,8 +323,10 @@ class U30CrossBoardTests(unittest.TestCase):
         self.assertEqual(windows["20"]["provider_contract"]["flow_definition"],
                          "vendor_order_size_classification_estimate")
         self.assertFalse(result["pit_eligible"])
+        self.assertEqual(result["knowledge_mode"], "system_collected_by_asof")
+        self.assertEqual(result["source_time_quality"], "system_collected_by_asof")
         self.assertEqual(result["by_symbol"]["sh600000"]["source_time_quality"],
-                         "not_exposed_by_u13_public_summary")
+                         "system_collected_by_asof")
 
     def test_current_shared_pool_filter_preserves_numeric_u13_horizons_and_reader_consumes(self):
         from core import pool
@@ -325,6 +337,11 @@ class U30CrossBoardTests(unittest.TestCase):
             set(output["payload"]["active"][0]["flow_windows"]),
             {"3", "5", "10", "20"},
         )
+        public_window = output["payload"]["active"][0]["flow_windows"]["3"]
+        self.assertEqual(public_window["knowledge_mode"], "system_collected_by_asof")
+        public_day = public_window["continuity"]["daily_direction_sequence"][0]
+        self.assertIn("source_available_at", public_day)
+        self.assertIn("collected_at", public_day)
         result = read_u13_flow_window_summary(output, as_of="2026-12-29")
         self.assertEqual(result["status"], "available")
         self.assertEqual(
@@ -334,7 +351,100 @@ class U30CrossBoardTests(unittest.TestCase):
         self.assertFalse(result["pit_eligible"])
         self.assertEqual(
             result["by_symbol"]["sh600000"]["source_time_quality"],
-            "not_exposed_by_u13_public_summary",
+            "system_collected_by_asof",
+        )
+
+    def test_u13_public_reconstruction_is_labeled_and_not_promoted_to_pit(self):
+        output = self._u13_public_output()
+        for window in output["payload"]["active"][0]["flow_windows"].values():
+            window["knowledge_mode"] = "public_history_reconstruction"
+            for item in window["continuity"]["daily_direction_sequence"]:
+                item["collected_at"] = "2026-12-30T09:00:00+08:00"
+        result = read_u13_flow_window_summary(output, as_of="2026-12-29")
+        item = result["by_symbol"]["sh600000"]
+        self.assertEqual(item["status"], "available")
+        self.assertEqual(item["knowledge_mode"], "public_history_reconstruction")
+        self.assertEqual(item["source_time_quality"], "public_history_reconstruction")
+        self.assertEqual(item["collection_after_asof_days_by_horizon"]["20"], 20)
+        self.assertFalse(item["pit_eligible"])
+
+    def test_system_collected_window_rejects_late_collection_timestamp(self):
+        output = self._u13_public_output()
+        sequence = output["payload"]["active"][0]["flow_windows"]["3"]["continuity"]["daily_direction_sequence"]
+        sequence[0]["collected_at"] = "2026-12-30T09:00:00+08:00"
+        result = read_u13_flow_window_summary(output, as_of="2026-12-29")
+        item = result["by_symbol"]["sh600000"]
+        self.assertEqual(item["status"], "partial")
+        self.assertEqual(item["windows"]["3"]["reason"], "system_collected_after_as_of")
+        self.assertEqual(item["source_time_quality"], "partial_time_evidence")
+        self.assertFalse(item["pit_eligible"])
+
+    def test_flow_window_rejects_source_availability_after_as_of(self):
+        output = self._u13_public_output()
+        window = output["payload"]["active"][0]["flow_windows"]["3"]
+        window["knowledge_mode"] = "public_history_reconstruction"
+        window["continuity"]["daily_direction_sequence"][0]["source_available_at"] = (
+            "2026-12-30T09:00:00+08:00"
+        )
+        result = read_u13_flow_window_summary(output, as_of="2026-12-29")
+        self.assertEqual(
+            result["by_symbol"]["sh600000"]["windows"]["3"]["reason"],
+            "source_available_after_as_of",
+        )
+
+    def test_flow_window_rejects_collection_before_source_availability(self):
+        output = self._u13_public_output()
+        sequence = output["payload"]["active"][0]["flow_windows"]["3"]["continuity"]["daily_direction_sequence"]
+        sequence[0]["collected_at"] = "2026-12-27T14:00:00+08:00"
+        result = read_u13_flow_window_summary(output, as_of="2026-12-29")
+        self.assertEqual(
+            result["by_symbol"]["sh600000"]["windows"]["3"]["reason"],
+            "collected_before_source_available",
+        )
+
+    def test_flow_window_rejects_missing_knowledge_mode_or_timezone(self):
+        output = self._u13_public_output()
+        window = output["payload"]["active"][0]["flow_windows"]["3"]
+        del window["knowledge_mode"]
+        result = read_u13_flow_window_summary(output, as_of="2026-12-29")
+        self.assertEqual(
+            result["by_symbol"]["sh600000"]["windows"]["3"]["reason"],
+            "knowledge_mode_missing_or_invalid",
+        )
+
+        output = self._u13_public_output()
+        sequence = output["payload"]["active"][0]["flow_windows"]["3"]["continuity"]["daily_direction_sequence"]
+        sequence[0]["source_available_at"] = "2026-12-28T15:00:00"
+        result = read_u13_flow_window_summary(output, as_of="2026-12-29")
+        self.assertEqual(
+            result["by_symbol"]["sh600000"]["windows"]["3"]["reason"],
+            "daily_time_evidence_missing_or_invalid",
+        )
+
+    def test_mixed_knowledge_modes_are_not_summarized_as_available(self):
+        output = self._u13_public_output()
+        output["payload"]["active"][0]["flow_windows"]["3"]["knowledge_mode"] = (
+            "public_history_reconstruction"
+        )
+        result = read_u13_flow_window_summary(output, as_of="2026-12-29")
+        item = result["by_symbol"]["sh600000"]
+        self.assertEqual(item["status"], "window_contract_incomplete")
+        self.assertEqual(item["knowledge_mode"], "mixed")
+        self.assertEqual(item["source_time_quality"], "mixed_knowledge_mode")
+        self.assertFalse(item["pit_eligible"])
+
+    def test_summary_does_not_hide_unknown_symbol_time_quality(self):
+        output = self._u13_public_output()
+        unknown = self._u13_public_output(symbol="sh600001")["payload"]["active"][0]
+        for window in unknown["flow_windows"].values():
+            del window["knowledge_mode"]
+        output["payload"]["active"].append(unknown)
+        result = read_u13_flow_window_summary(output, as_of="2026-12-29")
+        self.assertEqual(result["knowledge_mode"], "mixed")
+        self.assertEqual(result["source_time_quality"], "mixed")
+        self.assertEqual(
+            result["by_symbol"]["sh600001"]["source_time_quality"],
+            "unknown_or_unverified",
         )
 
     def test_u13_public_flow_windows_reject_target_date_mismatch(self):
@@ -398,6 +508,14 @@ class U30CrossBoardTests(unittest.TestCase):
         )
         self.assertEqual(result["coverage"]["u13_public_flow_windows_status"], "available")
         self.assertEqual(result["coverage"]["u13_public_flow_windows_visible_symbol_count"], 1)
+        self.assertEqual(
+            result["coverage"]["u13_public_flow_windows_knowledge_mode"],
+            "system_collected_by_asof",
+        )
+        self.assertEqual(
+            result["coverage"]["u13_public_flow_windows_source_time_quality"],
+            "system_collected_by_asof",
+        )
 
     @staticmethod
     def _leader_public_record(unit_id, data_date, *, recommend=None, candidate=None, watch=None):

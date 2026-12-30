@@ -171,3 +171,16 @@
 - **接线**：`tests/test_unit_count_parity.py` 静态与负向守卫、`.github/workflows/test-pre-layout.yml` 精确 paths 与专项步骤、`docs/deployment.md` 第十四节「单元数量口径入口」行、`docs/XIAOYI_PROJECT_VISION_AND_HANDOVER.md` U01–U29 条目、`PROGRESS.md` 第八十八段、`docs/self_learning/2026-12-30-unit-count-parity.md`。
 - **历史数字**：GitHub 仓库描述「27独立小单元」为过时文案（段 88 已改并 REST GET 回读）；云仓 `ERROR_BOX.md` 「26 个公开单元」为 U28 加入前旧分支快照；「36 个 workflow / 36 个自检正文 ID / 约 30 个业务 workflow」为工作流与规则计数，不是单元数。
 - **未完成边界**：U30 仍未进入 registry/运行组、未配置调度、未生产运行；P2 成员数据许可阻塞、P6/P7 未开始。本段只统一口径与可读性，不构成 U30 注册、并入或生产验收。
+
+## 2026-12-30｜U30读取U13逐窗时间证据
+
+- **已合入**：PR #405；学习记录 `docs/self_learning/2026-12-30-u30-u13-window-time-consumer.md`。
+- **规则**：复用U13公开3/5/10/20窗口；system_collected_by_asof要求source/collection均不晚于as_of，public_history_reconstruction允许事后采集但单独标识；时间戳必须带时区，混合模式/缺字段fail-closed。
+- **验收**：2363 tests / OK，U30专项58 tests / OK，manifest 29/0/2，Freshness SUCCESS。
+- **边界**：U30 pit_eligible仍为false，P2成员快照许可/原子性与U14历史来源覆盖仍阻塞。
+
+
+## U14历史数据资格依赖状态（2026-12-30）
+
+- PR #145 Qlib archive probe、PR #146 BaoStock qualification仍Open/Draft；两者当前HEAD相对main均behind 863 commits，当前HEAD无workflow runs。
+- 仅作为有限样本/脚本研究候选，不得标记ASOF_READY或作为U30已验证PIT来源；授权、来源时间和退市/证券状态覆盖仍UNKNOWN/PARTIAL。
