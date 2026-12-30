@@ -22,6 +22,8 @@ on:
       - "research/pit_backtest/xiaoyi_adapter.py"
       - "tests/test_pit_backtest_engine.py"
       - "tests/test_pit_backtest_xiaoyi_adapter.py"
+      - "research/pit_backtest/outcome_labels.py"
+      - "tests/test_pit_backtest_outcome_labels.py"
       - "ci/run_group.py"
       - "tests/test_fact_lineage.py"
       - "tests/test_run_group_lineage_receipt.py"
@@ -55,5 +57,7 @@ jobs:
         run: |
           python3 -m unittest tests.test_pit_backtest_engine -v
           python3 -m unittest tests.test_pit_backtest_xiaoyi_adapter -v
+      - name: Run PIT forward outcome label contracts
+        run: python3 -m unittest tests.test_pit_backtest_outcome_labels -v
       - name: Run full repository test suite
         run: python3 -m unittest discover -s tests -v
