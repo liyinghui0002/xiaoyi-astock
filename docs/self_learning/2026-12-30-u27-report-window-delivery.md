@@ -79,7 +79,7 @@
 
 ### 新鲜度契约
 - U27 对每条来源同时核对输出 `data_date`、底层事实引用 `fact_ref.data_date`、完整 `source_timestamp` 与 `quality_status`。
-- `source_timestamp` 必须是可解析的完整日期时间（支持带时区 ISO 时间及 RFC 邮件日期），转换为北京时间后按报告类型核对：盘前A股事实允许目标交易日或本地日历确认的上一交易日；尾盘/收盘A股事实要求目标交易日；全球指数/新闻项目来源时间允许上一交易日至目标日。未来日期或超出对应窗口为 stale；date-only、time-only、missing 均不构成来源时间证据。盘前无法取得上一交易日历时标记 unknown，不猜测。
+- `source_timestamp` 必须是可解析的完整日期时间（支持带时区 ISO 时间及 RFC 邮件日期），转换为北京时间后按报告类型核对：盘前A股事实日期允许目标交易日或本地交易日历确认的上一交易日；尾盘/收盘A股事实要求目标交易日；全球指数/新闻项目来源时间允许上一交易日至目标日。未来日期或超出对应窗口为 stale；date-only、time-only、missing 均不构成来源时间证据。盘前无法取得上一交易日历时标记 unknown，不猜测。
 - `quality_status` 必须显式为 `ok` 才能标记 fresh。缺失、partial、failed 或其他非 ok 状态均标记 unknown；已知事实日期/来源时间不匹配标记 stale。绝不以 `collected_at` 代替来源时间。
 - 守卫标记：source_timestamp必须是完整日期时间，且北京时间日期必须落在报告窗口允许的来源日期内；quality_status必须为ok才可标记fresh；缺失或非ok时stale_input=unknown。
 - 事实引用元数据通过 `facts.public_ref()` 输出，并由 `core.pool` 受控白名单保留；U27报告文本的来源明细包含 `source_timestamp`、`quality_status`、`freshness_reason`、`stale_input`；机器可读事实引用只透传安全的来源时间与质量字段。
