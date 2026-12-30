@@ -62,5 +62,6 @@
 - **通知边界**：同一回执 `notification_report_type=closing_report`、`notification_report_outbox_status=not_queued`、`notification_report_outbox_reason=report_window_before`；因此该凌晨报告没有入队，不构成provider accepted或微信实收。该Run是GitHub schedule事件，不是外部Work `workflow_dispatch`。
 - **实际错误**：Job日志写入 `reports/closing_brief_2026-12-31.md`，但catchup目标日是2026-12-30。源码交叉核验：`ci/run_group.py::catchup_plan`正确选中前一交易日afterhours；`run_units`原先没有target_day参数/传递；`units/u27_display.py::analyze`直接调用`today_str()`，故将系统日期12-31用于目标日12-30的补跑。
 - **根因判断**：目标交易日停留在run_group回执/计划层，未传到U27简报生成层；不是14:35 cron未配置，也不是报告窗口门禁失效。窗口门禁正确阻止了凌晨报告入队。
-- **候选修复**：PR #475给`run_units`增加可选target_day，仅传给U27；U27优先使用该目标日生成简报文件、coverage与报告outbox日期；新增跨日文件名和runner传参回归测试。未改cron、调度、窗口、Secret或真实通知。
-- **待核验**：PR #475精确HEAD CI、合并后下一次自然跨日补跑必须生成`closing_brief_2026-12-30.md`且保持`report_window_before`时不入队。OpenClaw外部cron/脚本/PAT仍不可访问；设备实收仍UNKNOWN。
+- **修复已合并**：PR #475 将`target_day`从`run_group.main`经`run_units`仅传给U27；U27用目标日生成报告文件、coverage与outbox日期。PR #475 merge commit：`68ead3e1166cf04bbfbf650fca8c91b1b2689bbf`。PR #477 随后在同一主线上合并来源事实日期、完整来源时间和质量状态校验，最终main：`753608fdc3c3e71cee6c0b2055f3227bd3f31823`。
+- **验证**：最终main树与PR #477精确HEAD测试树相同（tree `0215ffb51bf6fd44462c0cc979a0fc136baeeb8b`）；全量`unit-tests` 2868 tests / OK，`notification-safety`、`receipt-lineage`、branch freshness均SUCCESS；main push只读audit SUCCESS。
+- **仍待生产核验**：下一次自然跨日补跑必须生成与target_day一致的`closing_brief_2026-12-31.md`，并在报告窗口关闭时保持`report_window_before` / `not_queued`。OpenClaw外部cron/脚本/PAT仍不可访问；设备实收仍UNKNOWN。未改cron、调度、窗口、Secret、Runner或真实通知配置。
