@@ -1,3 +1,10 @@
+## 2026-12-30｜新增小艺端到端故障排查规则（XIAOYI_EVIDENCE_CHAIN_TROUBLESHOOTING_001）
+
+- **来源**：复盘U27正式报告窗口拦截、补发workflow Secret引用污染、报告渲染丢值、日期证据兜底及G1只读交付链状态表；依据PR #455/#456/#457与提交回执整理。
+- **规则落点**：新增 docs/self_learning/2026-12-30-xiaoyi-evidence-chain-troubleshooting.md；接入 AGENTS.md、启动自检、preflight必需文件/标记、负向测试及 .github/workflows/test-pre-layout.yml 精确paths/专项步骤；权威索引新增对应条目。
+- **排查顺序**：用户可见结果→成功/失败实例对照→触发与Run/Job原始日志→单元回执/原始事实→报告渲染→outbox→worker门禁→provider→用户设备实收；按适用范围找第一个证据断点。
+- **安全边界**：最小修复、保留双重授权和默认行为；accepted不等于实收；CI绿不等于schedule恢复；不新增第二套调度器或中央业务门禁。
+- **状态**：规则与调用口写入候选分支；本会话未本地运行CLI；精确PR HEAD CI、合并及生产自然运行待GitHub回执/后续观察，不宣称已完成。
 ## 2026-12-30｜第一百零四段 22:23–：多 AI 独立性泄露通道收口（`MULTI_AI_INDEPENDENCE_LEAK_HARDENING_001`）（as_of 2026-12-30T14:29:00Z；source_main_sha: d4332eae）
 
 - **触发与授权**：Owner 22:23「全部跟进优化修复」，承接段 98 后对「有没有互相泄露推荐票的可能？他们都是必须只能用自己本地大模型推演吗」的只读排查结论。开工先对账：本会话主仓落后远程 22 提交、云仓落后 2 提交（段 99–103 由其他会话推进，含 §47/§48 治理蓝图、U27 补发、G1 只读交付链状态表），同步到 `d4332eae` / `7a275ba5` 后动手；`runtime-data` 仍 `be4e746c`，6 个自动化任务全 ACTIVE、`createdBy=9828`、首次 `nextRunAt` 均为 12-31。
