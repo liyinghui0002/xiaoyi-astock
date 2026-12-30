@@ -3491,6 +3491,32 @@ E-54 不 dispatch/rerun/cancel 不变，段 60/61/62 不重编号，#305 转正�
 
 **边界不变**：不新建平行共享池/中央调度器/推荐器/身份认证入口/第二套反馈包/第二套比较器/中央揭盲器；不改 U01–U30 单元代码/评分/阈值/策略/调度组/cron/Secret/Runner/通知/交易/U08/runtime-data；不改 `22163013` 的 prompt；不 `run_now`/dispatch/rerun/cancel、不启用新触发器、不关闭或编辑其他窗口 PR；不追溯改写 154 条历史记录及其 provenance；不构成买卖建议、不下单、不投票、不覆盖主系统单元输出；Owner 授权不扩张到部署或生产副作用。并发窗口共享文档按「保留双方」解决。
 
+### 45.36 多 AI 共享池写入授权审核契约：三项必查、authorization_ref 与写后回读（MULTI_AI_POOL_WRITE_REVIEW_PROTOCOL_001，第九十段）
+
+续节登记，不新增章号。由 Owner 2026-12-30「继续优化推进」（断点续传）触发，承接 §45.34 意图一页纸与 §45.35 运营契约。按 `HISTORICAL_CAPABILITY_FALSE_NEGATIVE_001` 与 V2 防重复开发**先对账再动手**：云仓 `shared_pool/README.md` 硬边界六条与写入流程 4 步、`core/multi_ai_pool.py` 白名单（11 顶层 + extra 3 + B 类 10）与 `ci/multi_ai_pool_export.py` 只读导出、`docs/multi_ai_schema_mapping.md`（**P0-2 段 51 已落地**）与段 65 `MULTI_AI_B_FIELDS_SCHEMA_001`、成员表 `status`/`provenance` 两列（**P1-1 已落地**）、每日反馈固定五节、段 86 Owner 授权审核写入先例、段 89 运营契约**均已存在**；本段**不重造工程系统**。
+
+**缺口（多复核多验证多回看大蓝图与云仓优化计划对比）**：① **P2-3** 共享池写入「人工/授权审核」只是硬边界一句话，**无 3 项必查 checklist**（①身份与授权引用 ②字段白名单 ③非买卖建议/非 U08/非 Secret），审核记录亦**无 `authorization_ref` 留存**；② **P0-3 残余** 成员表已补 `status`/`provenance`，仍**缺 `authorization_ref` 列**；全仓核查该字段此前仅见于云仓 `docs/multi_ai_collab_selection_optimization_plan_20261229.md`。P0-2 曾疑似缺口，回读主仓段 51 映射表与段 65 B 类字段落地后**确认已实现，不重复开发**；P1-3 任务板 T4 已有 12-29 更新，本段只补当前状态回执。
+
+**契约（段 90）**：① 新增 `docs/MULTI_AI_POOL_WRITE_REVIEW_PROTOCOL.md`，固定八节：一句话目的 / 先对账再动手（已有能力表，含 P0-2 与 P1-1 已落地证据） / 三项必查 checklist（查什么·依据·失败动作·谁验·存证位置，任一项未通过即不写入并在当日反馈如实登记） / `authorization_ref` 六字段最小充分集（`ref_kind`/`ref_text`/`ref_location`/`ref_ai_id`/`ref_scope`/`ref_verified`，只作只读引用、不自动拉取、不携带凭据、`ref_scope` 默认 `owner_authorized_review_only`） / 写入流程 4 步中**第 3 步前插入审核关卡**且写后回读 SHA / 与选最优·自我学习的关系（只管写入前关卡，不评分不加权不裁决） / 硬边界与状态分层 / 接手清单。② `authorization_ref` 与段 89 `consumer_refs` **互不替代**：前者管写入前授权依据，后者管比较时只读引用。③ 新规则 `MULTI_AI_POOL_WRITE_REVIEW_PROTOCOL_001` 按 `RULE_TO_CALLSITE_CLOSURE_001` 接四处真实调用入口（`AGENTS.md` 正文 / 启动自检正文 / preflight 两个 REQUIRED_MARKERS 元组）并补 REQUIRED_FILES，配 `tests/test_multi_ai_pool_write_review_protocol.py` 静态与**双负向守卫**（删规则标记 / 删契约文档）、workflow 精确 paths 与专项步骤。④ 本节 + `docs/deployment.md` 第十四节「写入授权审核契约入口（只读文档）」行、`docs/DOCUMENT_AUTHORITY_INDEX.md` 条目、`PROGRESS.md` 第九十段、双仓自我学习箱逐项登记。⑤ 云仓 `shared_pool/README.md`「写入流程」节补三项必查与 `authorization_ref` 留存、成员表加 `authorization_ref` 列（不可核验写 `UNKNOWN（未留存引用）`，不臆造历史授权），当日反馈追加节（不新增 `index.jsonl` 行、不改 digest 与固定五节生成器结构）。
+
+**一览表与接口同步（本段逐项回执）**：
+
+| 同步对象 | 本段登记 |
+|---|---|
+| 蓝图一览表 | 本节 §45.36 续节；§14 U26 行既有指针不变（不新增章号、不改写 §39 / §45.34 / §45.35 / §46 结论） |
+| 进度记录 | `PROGRESS.md` 顶部第九十段 |
+| 小单元介绍 | U26 单元蓝图既有学习闭环口径不变；本段只补写入前授权关卡与引用留存 |
+| AI 接手说明 | 契约文档第八节接手清单 + `MULTI_AI_PARTICIPANT_BOOTSTRAP_001` 既有入口 |
+| 规则/启动入口 | `AGENTS.md` 新规则段、启动自检新段、preflight REQUIRED_FILES **29 → 30/30**、两个必需标记列表 **191/191 → 195/195** |
+| 测试与 CI | `tests/test_multi_ai_pool_write_review_protocol.py` 静态 + 双负向守卫；workflow 精确 paths **210 → 213** 与专项步骤 |
+| 接口唯一权威表 | `docs/deployment.md` 第十四节「写入授权审核契约入口（只读文档）」行 |
+| 文档权威索引 / 自我学习箱 | `docs/DOCUMENT_AUTHORITY_INDEX.md` 段 90 条目；`docs/self_learning/2026-12-30-pool-write-review-protocol.md` + 云仓 `*-summary.md` |
+| 结构化推荐/云仓契约 | **不新增、不改写**：`recommendations.jsonl` 仍 160 条、154 条历史 provenance 不变、`index.jsonl` 与 digest 不变、成员表既有单元格值不变（只加新列） |
+
+**状态分层**：契约已写 / 规则已接入调用入口 / 精确 HEAD CI / 已合并 main / 云仓资料权威回写 / 每次写入已自动审核 / 每日自动执行生效 / 真实行情核验 / 生产验收**互不冒充**；本段为文档与规则接线交付，**无新增代码入口、无新增推荐、无新增自动化任务、无自动审核器**，审核是人工/授权动作不是定时触发或平台自动 Hook，不宣称身份认证、独立推演、盲测或模型身份已核验。
+
+**边界不变**：不新建平行共享池/中央审核器/自动审核器/身份认证入口/第二套字段 schema/第二套反馈包/第二套比较器/中央揭盲器；不改 U01–U30 单元代码/评分/阈值/策略/调度组/cron/Secret/Runner/通知/交易/U08/runtime-data；不改 `22163013` 的 prompt；不 `run_now`/dispatch/rerun/cancel、不启用新触发器、不关闭或编辑其他窗口 PR；不追溯改写 160 条推荐与 154 条历史 provenance、`index.jsonl`、digest 与固定五节生成器结构；不写 U08 私有数据/持仓/成本/凭证/token/secret、U27 outbox、原始聊天文本；不构成买卖建议、不下单、不投票、不覆盖主系统单元输出；Owner 授权不扩张到部署或生产副作用。并发窗口共享文档按「保留双方」解决。
+
 ## 四十六、跨单元协同总原则与 U30：跨板块轮动、新阶段龙头提前发现（2026-12-30主线同步）
 
 > **本章中心思想：让系统从“多个单元各自选股、最后汇总名单”，升级为“各单元独立研究、共享可追溯事实、围绕市场事件形成并行协作、动态发现新机会、由后续市场结果验证”。**

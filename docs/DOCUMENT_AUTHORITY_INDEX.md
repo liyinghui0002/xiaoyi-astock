@@ -192,3 +192,12 @@
 - **缺口来源**：云仓 `docs/multi_ai_collab_selection_optimization_plan_20261229.md` P1-2（揭盲/比较/后续表现无流程与 owner、`consumer_refs` 未定义）、P2-1（每日协同节奏最小约定）、P2-2（8 阶段未 checklist 化）。工程侧段 76–85 唯一入口已存在，本段只补运营契约层。
 - **接线**：`AGENTS.md` 新规则段、启动自检新段、`ci/xiaoyi_full_mode_preflight.py` 的 REQUIRED_FILES（28 → 29/29）与两个必需标记列表（187/187 → 191/191）、`tests/test_multi_ai_long_term_comparison_protocol.py` 静态与负向守卫、`.github/workflows/test-pre-layout.yml` 精确 paths 与专项步骤、`docs/deployment.md` 第十四节「长期对比运营契约入口」行、`docs/unit_blueprints/U26-multi-ai-feedback-learning.md` 学习闭环段、`PROGRESS.md` 第八十九段、`docs/self_learning/2026-12-30-long-term-comparison-protocol.md`。
 - **状态分层**：运营契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 / 私仓资料权威回写 / 每日自动执行生效 / 真实行情核验 / 生产验收互不冒充；8 阶段是运营标签不是代码状态机，真实身份认证入口、独立推演、自动 OutcomeLabel 能力画像仍未实现。
+
+## 2026-12-30｜段 90 共享池写入授权审核契约（MULTI_AI_POOL_WRITE_REVIEW_PROTOCOL_001）
+
+- **权威文档**：`docs/MULTI_AI_POOL_WRITE_REVIEW_PROTOCOL.md`（八节：一句话目的 / 先对账再动手 / 三项必查 checklist / `authorization_ref` 六字段最小引用契约 / 写入流程四步中的审核关卡与写后回读 / 与选最优·自我学习的关系 / 硬边界与状态分层 / 接手清单）。与段 87 `docs/MULTI_AI_PARTICIPATION_INTENT.md`（意图层）、段 89 `docs/MULTI_AI_LONG_TERM_COMPARISON_PROTOCOL.md`（运营节奏层）配套，本段为**写入前关卡层**。
+- **蓝图依据**：`docs/blueprint.md` §45.36 续节；不新增章号、不改写 §39 / §45.34 / §45.35 / §46 既有结论。
+- **缺口来源**：云仓 `docs/multi_ai_collab_selection_optimization_plan_20261229.md` P2-3（共享池写入「人工/授权审核」无 3 项必查 checklist 与 `authorization_ref` 留存）、P0-3 残余（成员表已补 `status`/`provenance`，缺 `authorization_ref` 列）。**P0-2 已由段 51 `docs/multi_ai_schema_mapping.md`（`MULTI_AI_SCHEMA_MAPPING_001`）与段 65 B 类字段落地，P1-1 已由 README「状态与来源（阶段 0 文档项）」落地，本段不重复开发**。
+- **接线**：`AGENTS.md` 新规则段、启动自检新段、`ci/xiaoyi_full_mode_preflight.py` 的 REQUIRED_FILES（29 → 30/30）与两个必需标记列表（191/191 → 195/195）、`tests/test_multi_ai_pool_write_review_protocol.py` 静态与双负向守卫、`.github/workflows/test-pre-layout.yml` 精确 paths 与专项步骤、`docs/deployment.md` 第十四节「写入授权审核契约入口」行、`docs/MULTI_AI_PARTICIPATION_INTENT.md` 段 90 补充、`PROGRESS.md` 第九十段、`docs/self_learning/2026-12-30-pool-write-review-protocol.md`。
+- **云仓同步**：`shared_pool/README.md`「写入流程」节补三项必查与 `authorization_ref` 留存、成员表加 `authorization_ref` 列（不可核验写 `UNKNOWN（未留存引用）`，不臆造历史授权）、当日反馈追加节；成功案例与任务板 T4 状态回执。
+- **状态分层**：契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / 每次写入已自动审核 / 每日自动执行生效 / 真实行情核验 / 生产验收互不冒充；审核是人工/授权动作不是平台自动 Hook，`authorization_ref` 不是数字签名或身份核验结论，真实身份认证入口与自动 OutcomeLabel 能力画像仍未实现。
