@@ -317,3 +317,10 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 
 
 
+
+## 2026-12-31｜U14五指数新浪/腾讯日K技术资格研究
+- **研究审计**：`docs/audit/u14-multi-source-index-fallback-qualification.md`；记录新浪/腾讯五指数日K、实时快照一次性探测、跨源收盘价差异、时间证据与数据权利边界。
+- **离线规范化**：`core/index_kline_normalize.py::normalize_index_kline_rows`；日期/符号/价格关系/重复日期校验，保留来源原生单位与缺失值，不合成`source_available_at`。
+- **一次性探针**：`scripts/probe_u14_sina_tencent_index_sources.py`；只输出计数、日期、哈希和字段存在性，不输出/落盘原始行情；手动`workflow_dispatch`，无schedule。
+- **测试**：`tests/test_index_kline_normalize.py`；与U14五指数`INDEX_SYMBOLS`/`INDEX_NAMES`保持同源。
+- **状态**：PR #471研究候选；技术可访问一次不等于生产资格，数据许可、重复稳定性、逐行首次观察时间、OHLC全字段对齐仍未通过；不接生产facts。
