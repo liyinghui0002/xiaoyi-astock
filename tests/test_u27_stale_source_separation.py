@@ -271,11 +271,13 @@ class U27SourceEvidenceContractTests(unittest.TestCase):
         unit = U27Display.__new__(U27Display)
         unit.mode = "test"
         with tempfile.TemporaryDirectory() as td:
-            with patch("units.u27_display.pool.read_all_outputs", return_value={"u01_leader": record}), \\
-                 patch("units.u27_display.today_str", return_value=self.DAY), \\
-                 patch("units.u27_display.enqueue_fresh_events"), \\
-                 patch("units.u27_display.enqueue_report_event"), \\
-                 patch("core.config.ROOT", Path(td)):
+            with (
+                patch("units.u27_display.pool.read_all_outputs", return_value={"u01_leader": record}),
+                patch("units.u27_display.today_str", return_value=self.DAY),
+                patch("units.u27_display.enqueue_fresh_events"),
+                patch("units.u27_display.enqueue_report_event"),
+                patch("core.config.ROOT", Path(td)),
+            ):
                 result = unit.analyze({})
         return result["publish"]["source_sections"][0]
 
