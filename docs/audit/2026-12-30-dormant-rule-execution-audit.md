@@ -51,7 +51,7 @@ PR #372已合并（merge commit `e42b5d4bcd76f0c77a0e3f4528b4fbdfdcb39d41`），
 ## 六、分支与未执行项
 
 - PR #369已合并，head `637711a12d30bd749e8c8ac16abd13027ae04e85`是当前main祖先；分支`docs/evidence-driven-progress-discipline-20261230`仍存在且protected=false，无开放PR引用。当前GitHub工具没有delete-branch动作；分支清理workflow只运行`--audit`，实际删除要求显式`--apply --confirm-ref-deletions`。本轮不伪称已删除，标记`MERGED_PENDING_REF_DELETE`。
-- PR #365仍开放且严重落后；其六个文档改动正在新分支重新核验移植，只有新PR精确HEAD CI通过后才关闭旧PR。PR #38为Draft、270 ahead / 1470 behind、45个变更路径，不整支合并。
+- PR #365已关闭为superseded by #374；六个patch文件已逐项核验，三份独有差异移植、三份已在main一致。PR #371已关闭为superseded by #374；PR #370已关闭为superseded by #373。旧分支ref仍待删除。PR #373与#374为当前活动候选，均未合并。PR #38为Draft、270 ahead / 1470 behind、45个变更路径，不整支合并。
 - PR #370/#371旧分支因PR #372和后续main文档提交而落后；本轮已在最新main重建候选分支。旧PR关闭后，其ref仍需独立清理；当前工具不支持删除分支。
 - 不修改生产cron、Secret、Runner、真实通知、交易或U08；不触发每日反馈run_now，不补造独立AI数据，不把测试fixture/手工写回当自然运行。
 
@@ -62,3 +62,9 @@ PR #372已合并（merge commit `e42b5d4bcd76f0c77a0e3f4528b4fbdfdcb39d41`），
 3. 每日反馈自动化必须提供当前可访问任务定义、08:30之后的run history、输出文件与index回执；provider接受/任务存在均不等于任务成功。
 4. 资金态度窗口归因仅在新自然调度Run及其Job/日志/基线齐全时执行；否则保持NOT_RUN。
 5. 分支删除需有可用的受控删除入口与显式确认；在此之前保留并登记，不用改ref或删除文件替代。
+
+
+## 八、最新PR状态补充（2026-12-30 02:28Z）
+
+- PR #373：`governance/rule-id-startup-parity-20261230-r3`，HEAD `0054bc34d677be0ae0ebd7e72420d850ba6df276`；Run `52662898632` / Job `162975400317`，Preflight通过、1945 tests / OK，manifest 29/0/2；Freshness Run `52662898582`成功。已Ready for review，未合并。
+- PR #374：`docs/u30-p6-dormant-rule-audit-20261230-r3`，前一HEAD `31f437ed4a5d956a9b54cd0e73cc94dbdb425f0a`；Run `52662782560` / Job `162975003824`，1944 tests / OK，manifest 29/0/2；Freshness Run `52662782548`成功。随后增加了当前快照/旧PR关闭状态，必须以新HEAD重跑CI后再Ready。
