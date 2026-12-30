@@ -243,7 +243,7 @@ def evaluate(root: Path) -> dict[str, Any]:
     if agents_path.is_file() and selfcheck_path.is_file():
         agents_content = agents_path.read_text(encoding="utf-8")
         selfcheck_content = selfcheck_path.read_text(encoding="utf-8")
-        agent_rule_ids = set(re.findall(r"\\b[A-Z][A-Z0-9_]{3,}_001\\b", agents_content))
+        agent_rule_ids = set(re.findall(r"\b[A-Z][A-Z0-9_]{3,}_001\b", agents_content))
         configured_agent_markers = set(REQUIRED_MARKERS.get("AGENTS.md", ()))
         configured_selfcheck_markers = set(REQUIRED_MARKERS.get(selfcheck_relative, ()))
         for rule_id in sorted(agent_rule_ids):
