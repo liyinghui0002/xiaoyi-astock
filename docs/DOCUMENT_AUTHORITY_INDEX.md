@@ -160,5 +160,6 @@
 
 - **P3接口**：PR #400已合入main；学习记录 `docs/self_learning/2026-12-30-u13-window-time-evidence-contract.md`。逐日source/collection时间与每窗knowledge_mode经显式pool白名单发布；不新增采集。
 - **P5事件时间修复**：PR #399已合入main；学习记录 `docs/self_learning/2026-12-30-pit-replay-finding-event-time.md`。回放finding事件时间使用as_of，collected_at保留真实入库时间。
-- **P5 adapter候选**：PR #403（Draft）；学习记录 `docs/self_learning/2026-12-30-pit-xiaoyi-adapter-datamode-contract.md`。先重验manifest/EvidenceRecord，再映射DataMode到ReplayContext现有collection gate；test-only、网络阻断。
-- **未完成边界**：PR #403精确HEAD CI待完成；P2许可、U30严格PIT资格与生产接线仍阻塞。
+- **P5 adapter**：PR #403已合入main；学习记录 `docs/self_learning/2026-12-30-pit-xiaoyi-adapter-datamode-contract.md`。先重验manifest/EvidenceRecord，再映射DataMode到ReplayContext现有collection gate；test-only、网络阻断。
+- **验收**：2356 tests / OK，manifest 29/0/2，Freshness SUCCESS；PR #403已合入main（merge `cb954a56ebb1ae24190b7a036235820a7fc6732f`，源HEAD `60c91476b91361db38423db3f5d5b8fac62ce912`）。PIT engine 25 tests、adapter 14 tests、U13 26 tests、pool 1 test、receipt 9+6+2 tests、全量2356 tests均通过；U28 pre-layout全量2356 tests通过，manifest 29 units / 0 errors / 2 warnings；Freshness Run `52684875837` 与复核Run `52684960205` SUCCESS。
+- **未完成边界**：P2许可、U30严格PIT资格与生产接线仍阻塞。
