@@ -34,12 +34,18 @@ def rows(n=20, *, collected_late=False):
 
 class U13FundFlowWindowTests(unittest.TestCase):
     def test_builds_complete_3_5_10_20_day_windows(self):
+        data = rows()
         result = aggregate_fund_flow_windows(
-            rows(), "2024-08-20T23:59:59+08:00")
+            data, "2024-08-20T23:59:59+08:00")
+        window = result["windows"]["20"]
         self.assertEqual(result["knowledge_mode"], "system_collected_by_asof")
-        self.assertEqual(result["windows"]["20"]["status"], "complete")
+        self.assertEqual(window["knowledge_mode"], "system_collected_by_asof")
+        self.assertEqual(window["status"], "complete")
         self.assertEqual(result["windows"]["3"]["available_trading_days"], 3)
-        self.assertEqual(result["windows"]["20"]["net_amount"], 500.0)
+        self.assertEqual(window["net_amount"], 500.0)
+        sequence = window["continuity"]["daily_direction_sequence"]
+        self.assertEqual(sequence[0]["source_available_at"], data[0]["source_available_at"])
+        self.assertEqual(sequence[0]["collected_at"], data[0]["collected_at"])
 
     def test_net_windows_can_be_complete_when_provider_has_no_turnover_amount(self):
         data = rows(20)
@@ -174,7 +180,12 @@ class U13FundFlowWindowTests(unittest.TestCase):
             rows(collected_late=True), "2024-08-20T23:59:59+08:00",
             require_collected_by_asof=False)
         self.assertEqual(result["knowledge_mode"], "public_history_reconstruction")
-        self.assertEqual(result["windows"]["20"]["status"], "complete")
+        window = result["windows"]["20"]
+        self.assertEqual(window["status"], "complete")
+        self.assertEqual(window["knowledge_mode"], "public_history_reconstruction")
+        sequence = window["continuity"]["daily_direction_sequence"]
+        self.assertEqual(sequence[0]["source_available_at"], rows(collected_late=True)[0]["source_available_at"])
+        self.assertEqual(sequence[0]["collected_at"], "2026-12-23T00:00:00+08:00")
 
     def test_date_only_source_time_is_conservatively_end_of_day(self):
         data = rows(20)

@@ -12,6 +12,7 @@ class PublicFundFlowWindowTests(unittest.TestCase):
         for horizon in ("3", "5", "10", "20"):
             windows[horizon] = {
                 "status": "complete",
+                "knowledge_mode": "system_collected_by_asof",
                 "required_trading_days": int(horizon),
                 "available_trading_days": int(horizon),
                 "net_amount": 123.45,
@@ -40,6 +41,8 @@ class PublicFundFlowWindowTests(unittest.TestCase):
                     "net_direction_trailing_streak": int(horizon),
                     "daily_direction_sequence": [
                         {"data_date": "2026-12-29", "sign": 1, "direction": "positive",
+                         "source_available_at": "2026-12-29T15:00:00+08:00",
+                         "collected_at": "2026-12-29T15:01:00+08:00",
                          "unapproved": "drop-me"}
                     ],
                     "free_text": "drop-me",
@@ -70,6 +73,7 @@ class PublicFundFlowWindowTests(unittest.TestCase):
         self.assertNotIn("private", public_windows["5m"])
         for horizon, window in ((key, value) for key, value in public_windows.items() if key in {"3", "5", "10", "20"}):
             self.assertEqual(window["required_trading_days"], int(horizon))
+            self.assertEqual(window["knowledge_mode"], "system_collected_by_asof")
             self.assertEqual(window["provider_contract"], {
                 "vendor": "vendor-a",
                 "source": "fund_flow_daily",
@@ -77,7 +81,9 @@ class PublicFundFlowWindowTests(unittest.TestCase):
                 "flow_definition": "provider_estimated_net_flow",
             })
             self.assertEqual(window["continuity"]["daily_direction_sequence"], [
-                {"data_date": "2026-12-29", "sign": 1, "direction": "positive"}
+                {"data_date": "2026-12-29", "sign": 1, "direction": "positive",
+                 "source_available_at": "2026-12-29T15:00:00+08:00",
+                 "collected_at": "2026-12-29T15:01:00+08:00"}
             ])
             self.assertNotIn("free_text", window["continuity"])
             self.assertNotIn("unapproved_nested", window)

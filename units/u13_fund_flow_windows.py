@@ -233,7 +233,13 @@ def aggregate_fund_flow_windows(
             "trailing_negative_streak": trailing_streak(-1),
             "net_direction_trailing_streak": trailing_streak(net_direction) if net_direction else 0,
             "daily_direction_sequence": [
-                {"data_date": r["data_date"], "sign": sign, "direction": sign_names[sign]}
+                {
+                    "data_date": r["data_date"],
+                    "sign": sign,
+                    "direction": sign_names[sign],
+                    "source_available_at": r["source_available_at"],
+                    "collected_at": r["collected_at"],
+                }
                 for r, sign in zip(sample, signs)
             ],
         }
@@ -254,6 +260,8 @@ def aggregate_fund_flow_windows(
             "direction": ("net_inflow" if net_sum > 0 else
                           "net_outflow" if net_sum < 0 else "balanced"),
         }
+    for window in result["windows"].values():
+        window["knowledge_mode"] = result["knowledge_mode"]
     return result
 
 

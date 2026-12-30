@@ -428,18 +428,25 @@
 ### P3：当前已接线与未接线边界
 
 - 已有U30只读消费端复用U13 `aggregate_fund_flow_windows` 的公开输出，并通过 `ctx["pool"].read_output("u13_fund_flow")`读取；不重算、不读U13私有SQLite。#354已合入main并放行3/5/10/20窗口字段。
-- U13窗口摘要仍缺逐窗来源时间/采集时间/knowledge_mode的公开边界证据；U30因此强制 `pit_eligible=false`。P3 K线响应矩阵仍是显式输入描述性诊断，尚未接入自动分析；完整资金—价格矩阵不成立。
+- 当前main的U13窗口摘要仍缺逐窗时间证据；PR #400（Draft）候选只把已在eligible rows内部验证的`source_available_at`/`collected_at`加入逐日公开方向序列，并把现有`knowledge_mode`下沉到每窗，同时由pool白名单限字段放行。该PR合入并回读前，main仍按旧契约处理；U30继续强制`pit_eligible=false`。P3 K线响应矩阵仍是显式输入描述性诊断，尚未接入自动分析；完整资金—价格矩阵不成立。
 
 ### P4/P5/P6/P7状态
 
 - P4代码/测试已由PR #359合入；仅证明公开候选角色状态逻辑通过CI，未形成U30真实运行历史。
-- P5只复用共享PIT机制。共享PIT引擎核心已由PR #391合入main（源HEAD `1c6c9643d29e69461986d2479dcc328ec9e453bc`，merge `e795b879ac3de91a6a6de917ce78c52a124cd208`）；精确HEAD 2311 tests / OK，manifest 29/0/2，Freshness SUCCESS。它不含账本、适配器或U30接线。PR #38旧分支已实现E-101追加侧tampered-row/label_id/record_sha256校验与fcntl LOCK_EX，并有73项PIT/117项U28历史CI回执，但该实现尚未进入当前main；本轮新发现其load_available_outcomes读取侧无LOCK_SH且对损坏行静默跳过，PR #396已合入main（merge `d8b63aa0246b23a4d33de4e4891731a387e37327`），补齐共享读锁LOCK_SH、整本fail-closed读取与JSONL末行分隔符恢复；精确HEAD 2324 tests / OK、ledger专项10 tests / OK、manifest 29/0/2、Freshness SUCCESS。仍不包含U26旧身份键或U30 adapter接线。。U26旧实现/身份键仍不移植，U30 ledger/adapter集成继续阻塞。
+- P5只复用共享PIT机制。共享PIT引擎核心由PR #391合入main；共享OutcomeLedger由PR #396合入main，具备追加LOCK_EX、读取LOCK_SH、逐行哈希校验、损坏行整本fail-closed和JSONL末行分隔符恢复。PR #399进一步修复历史finding事件时间：`event_time`/`first_entry_time`使用ReplayContext.as_of，`collected_at`保持实际写入时间，普通运行与runlog仍使用墙钟时间；精确HEAD `d7654d102e326e319c0feeab235c0a7b36b39023` Full-mode Run `52681726063` / Job `163037167241`：2328 tests / OK，Freshness Run `52681726020` / Job `163037167098` SUCCESS。上述均不代表U30 adapter/生产回放已接线；U26旧身份键不移植。
 - P6 U30CrossBoard(mode=test)隔离生命周期烟测已由PR #364合入，合成输入下两次运行成功；不代表自然数据、生产注册或调度。
 - P7生产接线评审未开始；U30仍未注册、未调度、未生产运行。
 
 
-## P5 adapter当前main兼容性阻塞（2026-12-30）
+## P5 adapter当前main兼容性状态（2026-12-30）
 
-- 当前main `core/replay.py::ReplayContext`接受`require_collected_by_asof`，但没有旧adapter传入的`evidence_mode`字段；旧`build_replay_context()`直接传入该字段会触发TypeError。
-- 当前`core/store.py::UnitStore.record_finding()`使用`now_iso()`写入事件时间，`core/unit.py::_write_findings()`没有把ReplayContext.as_of传递给store。历史数据读取按as_of执行，但finding event会被记为墙钟时间；若删除`event_time == as_of`断言，会掩盖回测时间轴错误。
-- 适配器接入前需要一个窄的增量接口：只在`replay_context`且`mode=test`时传入事件时间，普通运行继续使用`now_iso()`；明确映射DataMode到`require_collected_by_asof`并测试普通运行时间不变。由于旧PR #38仍持有core/replay.py、core/unit.py、core/store.py的共享修改，不并行覆盖这些文件。
+- 当前main `core/replay.py::ReplayContext`接受`require_collected_by_asof`，但没有旧adapter传入的`evidence_mode`字段；旧`build_replay_context()`直接传入该字段仍会触发TypeError。不得把旧adapter原样复制到main。
+- 原finding事件时间缺陷已由PR #399合入修复：replay findings使用`as_of`，实际`collected_at`独立使用写入时墙钟；正常运行不变。Run `52681726063` / Job `163037167241`：2328 tests / OK；Freshness Run `52681726020` / Job `163037167098` SUCCESS。
+- adapter剩余工作：基于engine的`DataMode`显式映射当前ReplayContext的`require_collected_by_asof`，并在构建ReplayContext前重新验证每条accepted feature的EvidenceRecord/availability_basis/assumption_ref；STRICT_ARCHIVED必须要求采集时间不晚于as_of，PUBLIC/PROXY重建必须明确标识且保留source_available_at门禁。ReplayContext本身不会校验DataMode的availability_basis，因此adapter不得只做布尔映射而跳过EvidenceRecord验证。
+- U30仍受P2来源许可/成员快照有效区间和P3逐日时间证据约束；本轮不把`pit_eligible`提升为true，不注册、不调度、不生产运行。
+
+
+## 2026-12-30｜P3 U13逐窗时间证据候选与P5事件时间修复
+
+- PR #400（Draft）候选从U13既有eligible rows公开逐日`source_available_at`/`collected_at`，每个3/5/10/20窗口携带现有`knowledge_mode`；pool sanitizer只放行精确字段。没有新增取数/归档。
+- PR #399已合入main（merge `cd641ff510577b11817886951a23c5ec18a17de9`），修复replay finding event_time与实际collected_at混淆。该修复不解决adapter的DataMode/evidence_mode兼容，也不代表严格PIT来源资格成立。
