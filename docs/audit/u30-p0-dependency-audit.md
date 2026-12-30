@@ -386,3 +386,13 @@
 - Freshness Run `52648028662` / Job `162926099322` SUCCESS：base `176513dca7cdb559fc8eef2408b52adf1c5bedbd`、head `9befe2c4c71a28094c401077da280f07d044b76a`、7 ahead / 0 behind、reasons=[]。
 - P4实现只读U01/U02/U03公开输出和U30自身公开历史，来源必须同日；输出角色变化，不比较跨单元score。P2实时成员请求新增双门授权和2×2×20上限，默认关闭。
 - CI明确shared_pool_written=false、production_state_written=false。U30仍未注册、未调度、未生产运行，故真实运行态历史尚未产生；P2许可/PIT阻塞，P5/P6/P7未完成。
+
+
+## 四十、P5既有共享PIT引擎发现与防重复决策（2026-12-30）
+
+- 发现PR #38（Draft）已提供PITBacktestEngine、EvidenceRecord/UniverseSnapshot/StrategyVersion/OutcomeLabel、run_unit_with_pit适配器与ReplayContext时间证据门。U30 P5应复用，不应另造独立回测引擎。
+- PR #38 HEAD `52fb8cfe135a8949e25241e0c6f25e1f050b6aa5`，base `fe87b9cc9e9bc578a86ea241f0def27126b9611d`，相对当前main `c8a1e57d83e1c3cce8cdebc31b917ef8d4efd166` 为270 ahead / 1433 behind，44 paths，涉及core/replay/facts/unit/pool/U26/U10-U13，且mergeable=false。不能整支合并。
+- PR #38已有未解决回执：OutcomeLabel append去重需验证已有行的label_id/record_sha256/ledger_status并加锁；历史本地ERRORS编号需迁移到全局registry；不得覆盖当前main U26 v2.1 case identity与U13公共窗口白名单。
+- U30未来只做适配：成员快照→UniverseSnapshot/EvidenceRecord；U13窗口→EvidenceRecord；U14事实→EvidenceRecord；U30以mode=test通过run_unit_with_pit运行，锁定代码/参数SHA和decision_cutoff。
+- 当前Sina成员快照非原子、缺provider_data_date/source_available_at/有效区间；U13窗口摘要缺逐窗时间/knowledge_mode；P5仍无可用真实PIT样本。
+- 探索分支`feat/u30-p5-pit-replay-readiness-gate-20261230`未开PR、未合并、未验证；发现PR #38后决定不提交其中的U30本地通用PIT gate，避免平行权威。该分支不是main实现或验收证据。
