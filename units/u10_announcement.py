@@ -74,7 +74,7 @@ class U10Announcement(UnitBase):
                           and any(k in i["title"] for k in ("减持", "立案", "问询", "风险"))]
             s = rows.get(sym, {})
             ev = {"bulletins": items, "categories": cats, "from": source_note,
-                  "price": s.get("price"), "fact_ref": {"kind": "market_all", "data_date": fact.get("data_date")}}
+                  "price": s.get("price"), "fact_ref": facts.public_ref(fact) if fact else None}
             item = {
                 "symbol": sym, "name": s.get("name", ""), "score": None,
                 "reason": f"抓到{len(items)}条公告，分类：{'/'.join(cats)}",
@@ -96,6 +96,8 @@ class U10Announcement(UnitBase):
                 "coverage": coverage,
                 "publish": {"kind": "announcement",
                             "symbols": [{"symbol": i["symbol"], "name": i["name"],
-                                         "categories": i["evidence"]["categories"]} for i in raw],
-                            "fact_ref": {"kind": "market_all", "data_date": fact.get("data_date")}},
+                                         "categories": i["evidence"]["categories"],
+                                         "published_at": i.get("source_timestamp", "missing")} for i in raw],
+                            "quality_status": "ok" if fail == 0 and ok == len(watch_syms) else "partial",
+                            "fact_ref": facts.public_ref(fact) if fact else None},
                 "notes": {"source": source_note}}

@@ -3,6 +3,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from core.pool import safe_public_payload
 from units.u27_display import U27Display
 
 
@@ -14,14 +15,14 @@ class U27StaleSourceSeparationTests(unittest.TestCase):
             "u01_leader": {
                 "published_at": f"{today}T15:00:00+08:00", "data_date": today,
                 "run_id": "ref-fresh", "payload": {
-                    "fact_ref": {"kind": "market_all", "data_date": today},
+                    "fact_ref": {"kind": "market_all", "data_date": today, "source_timestamp": f"{today}T15:00:00+08:00", "quality_status": "ok"},
                     "recommend": [{"name": "ref fresh", "symbol": "600001", "score": 80}],
                 },
             },
             "u02_second_leader": {
                 "published_at": f"{today}T15:00:00+08:00", "data_date": today,
                 "run_id": "payload-fresh", "payload": {
-                    "data_date": today,
+                    "data_date": today, "source_timestamp": f"{today}T15:00:00+08:00", "quality_status": "ok",
                     "recommend": [{"name": "payload fresh", "symbol": "600002", "score": 75}],
                 },
             },
@@ -56,7 +57,7 @@ class U27StaleSourceSeparationTests(unittest.TestCase):
                 "data_date": today,
                 "run_id": "fresh-run",
                 "payload": {
-                    "fact_date": today,
+                    "fact_date": today, "source_timestamp": f"{today}T15:00:00+08:00", "quality_status": "ok",
                     "recommend": [{"name": "当日龙头", "symbol": "600001", "score": 88,
                                    "reason": "当日有效来源"}],
                 },
@@ -225,7 +226,8 @@ class U27RenderValueGuardTests(unittest.TestCase):
                 "published_at": f"{self.DAY}T11:04:00+08:00", "data_date": self.DAY,
                 "run_id": "r15", "rule_version": "v2.1.0",
                 "payload": {"kind": "global_review", "tone": "中性", "avg_chg_pct": 0.03,
-                            "indices": [{"name": "道琼斯", "chg_pct": -0.05}],
+                            "indices": [{"name": "道琼斯", "chg_pct": -0.05, "source_timestamp": f"{self.DAY}T15:00:00+08:00"}],
+                            "quality_status": "ok",
                             "global_news": []},
             },
             "u23_daily_review": {
@@ -253,4 +255,170 @@ class U27RenderValueGuardTests(unittest.TestCase):
         self.assertIn("中性", text)
         stale_part = text.split("陈旧/未知来源")[-1] if "陈旧/未知来源" in text else ""
         self.assertNotIn("u15_global_review", stale_part)
-        self.assertNotIn("u23_daily_review", stale_part)
+        self.assertIn("u23_daily_review", stale_part)
+
+
+class U27SourceEvidenceContractTests(unittest.TestCase):
+    DAY = "2026-12-25"
+
+    def _section(self, payload, report_type=None, record_data_date=None, previous_trade_day=None):
+        record = {
+            "published_at": f"{self.DAY}T08:40:00+08:00",
+            "data_date": record_data_date or self.DAY,
+            "run_id": "source-evidence-test",
+            "payload": payload,
+        }
+        unit = U27Display.__new__(U27Display)
+        unit.mode = "test"
+        if report_type:
+            unit.notification_report_type = report_type
+        def is_trade(candidate):
+            if previous_trade_day is None:
+                return None
+            return candidate.isoformat() == previous_trade_day
+        with tempfile.TemporaryDirectory() as td:
+            with (
+                patch("units.u27_display.pool.read_all_outputs", return_value={"u01_leader": record}),
+                patch("units.u27_display.today_str", return_value=self.DAY),
+                patch("core.calendar.is_trading_day", side_effect=is_trade),
+                patch("units.u27_display.enqueue_fresh_events"),
+                patch("units.u27_display.enqueue_report_event"),
+                patch("core.config.ROOT", Path(td)),
+            ):
+                result = unit.analyze({})
+        return result["publish"]["source_sections"][0]
+
+    def test_old_source_timestamp_makes_same_day_output_stale(self):
+        section = self._section({
+            "fact_ref": {
+                "kind": "market_all", "data_date": self.DAY,
+                "source_timestamp": "2026-12-24T15:00:00+08:00",
+                "quality_status": "ok",
+            },
+        })
+        self.assertEqual(section["stale_input"], "true")
+        self.assertEqual(section["freshness_reason"], "fact_source_timestamp_outside_report_window")
+
+    def test_fact_reference_without_data_date_is_not_reported_as_fresh(self):
+        section = self._section({
+            "fact_ref": {
+                "kind": "market_all",
+                "source_timestamp": f"{self.DAY}T15:00:00+08:00",
+                "quality_status": "ok",
+            },
+        })
+        self.assertEqual(section["stale_input"], "unknown")
+
+    def test_partial_quality_is_not_reported_as_fresh(self):
+        section = self._section({
+            "fact_ref": {
+                "kind": "market_all", "data_date": self.DAY,
+                "source_timestamp": f"{self.DAY}T15:00:00+08:00",
+                "quality_status": "partial",
+            },
+        })
+        self.assertEqual(section["stale_input"], "unknown")
+        self.assertEqual(section["freshness_reason"], "source_quality_not_verified_ok")
+
+    def test_missing_source_timestamp_is_not_reported_as_fresh(self):
+        section = self._section({
+            "fact_ref": {
+                "kind": "market_all", "data_date": self.DAY,
+                "source_timestamp": "missing", "quality_status": "ok",
+            },
+        })
+        self.assertEqual(section["stale_input"], "unknown")
+        self.assertEqual(section["freshness_reason"], "source_timestamp_missing_or_invalid")
+
+    def test_morning_report_accepts_previous_trading_day_fact(self):
+        previous = "2026-12-24"
+        section = self._section({
+            "fact_ref": {
+                "kind": "market_all", "data_date": previous,
+                "source_timestamp": f"{previous}T15:00:00+08:00",
+                "quality_status": "ok",
+            },
+        }, report_type="morning_report", record_data_date=previous, previous_trade_day=previous)
+        self.assertEqual(section["stale_input"], "false")
+        self.assertEqual(section["freshness_reason"], "fresh")
+
+    def test_morning_report_without_trade_calendar_does_not_guess_freshness(self):
+        previous = "2026-12-24"
+        section = self._section({
+            "fact_ref": {
+                "kind": "market_all", "data_date": previous,
+                "source_timestamp": f"{previous}T15:00:00+08:00",
+                "quality_status": "ok",
+            },
+        }, report_type="morning_report", record_data_date=previous)
+        self.assertEqual(section["stale_input"], "unknown")
+        self.assertEqual(section["freshness_reason"], "previous_trade_date_unavailable")
+
+    def test_closing_report_rejects_previous_trading_day_fact(self):
+        previous = "2026-12-24"
+        section = self._section({
+            "fact_ref": {
+                "kind": "market_all", "data_date": previous,
+                "source_timestamp": f"{previous}T15:00:00+08:00",
+                "quality_status": "ok",
+            },
+        }, report_type="closing_report", previous_trade_day=previous)
+        self.assertEqual(section["stale_input"], "true")
+        self.assertEqual(section["freshness_reason"], "underlying_fact_date_outside_report_window")
+
+    def test_global_context_can_use_previous_trading_day_timestamp(self):
+        previous = "2026-12-24"
+        section = self._section({
+            "quality_status": "ok",
+            "indices": [{
+                "name": "global index",
+                "source_timestamp": f"{previous}T16:00:00+08:00",
+            }],
+        }, report_type="closing_report", previous_trade_day=previous)
+        self.assertEqual(section["stale_input"], "false")
+        self.assertEqual(section["freshness_reason"], "fresh")
+
+    def test_latest_news_publication_on_previous_trade_day_is_in_window(self):
+        previous = "2026-12-24"
+        section = self._section({
+            "quality_status": "ok",
+            "news": [{"published_at": f"{previous}T18:00:00+08:00"}],
+        }, report_type="closing_report", previous_trade_day=previous)
+        self.assertEqual(section["stale_input"], "false")
+        self.assertEqual(section["freshness_reason"], "fresh")
+
+    def test_latest_news_publication_before_previous_trade_day_is_stale(self):
+        previous = "2026-12-24"
+        older = "2026-12-23"
+        section = self._section({
+            "quality_status": "ok",
+            "news": [{"published_at": f"{older}T18:00:00+08:00"}],
+        }, report_type="closing_report", previous_trade_day=previous)
+        self.assertEqual(section["stale_input"], "true")
+        self.assertEqual(section["freshness_reason"], "published_source_time_outside_context_window")
+
+    def test_public_pool_keeps_safe_fact_source_and_quality_metadata(self):
+        payload = safe_public_payload({
+            "fact_ref": {
+                "kind": "market_all", "data_date": self.DAY,
+                "source_timestamp": f"{self.DAY}T15:00:00+08:00",
+                "quality_status": "ok", "source": "sina_rank",
+            },
+            "recommend": [{
+                "symbol": "600001", "name": "样例",
+                "evidence": {
+                    "flow_fact_ref": {
+                        "kind": "fund_flow_daily", "data_date": self.DAY,
+                        "source_timestamp": "missing", "quality_status": "partial",
+                        "source": "eastmoney",
+                    },
+                },
+            }],
+        })
+        self.assertEqual(payload["fact_ref"]["source_timestamp"], f"{self.DAY}T15:00:00+08:00")
+        self.assertEqual(payload["fact_ref"]["quality_status"], "ok")
+        flow_ref = payload["recommend"][0]["evidence"]["flow_fact_ref"]
+        self.assertEqual(flow_ref["quality_status"], "partial")
+        self.assertEqual(flow_ref["source"], "eastmoney")
+
+

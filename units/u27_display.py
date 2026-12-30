@@ -7,10 +7,13 @@
 from __future__ import annotations
 
 import os
+import re
+from datetime import date, datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
 from typing import Any
 from urllib.parse import quote, urlsplit
 
-from core import pool
+from core import calendar, pool
 from core.clock import today_str
 from core.notifications import enqueue_fresh_events, enqueue_report_event
 from core.unit import UnitBase
@@ -26,6 +29,26 @@ LABEL = {"u15_global_review": "外部市场与全球情报", "u16_prewarm": "盘
          "u12_risk_profile": "风险提示", "u10_announcement": "公告情报", "u23_daily_review": "每日复盘"}
 
 
+SHANGHAI = timezone(timedelta(hours=8))
+
+
+def _previous_trade_day(day: str) -> date | None:
+    """Resolve the previous A-share trading day from the local calendar cache only."""
+    try:
+        target = date.fromisoformat(day)
+    except (TypeError, ValueError):
+        return None
+    # Use is_trading_day so manual open/closed overrides and year boundaries are honored.
+    for offset in range(1, 16):
+        candidate = target - timedelta(days=offset)
+        try:
+            if calendar.is_trading_day(candidate) is True:
+                return candidate
+        except Exception:  # noqa: BLE001 - calendar absence must degrade to UNKNOWN
+            continue
+    return None
+
+
 def _fact_date(payload: dict[str, Any]) -> str:
     """Resolve the actual source fact date; publish date alone is not evidence freshness."""
     fact_ref = payload.get("fact_ref")
@@ -39,6 +62,98 @@ def _fact_date(payload: dict[str, Any]) -> str:
         if len(raw) >= 10 and raw[4:5] == "-" and raw[7:8] == "-":
             return raw[:10]
     return "UNKNOWN"
+
+
+def _source_timestamp_date(value: Any) -> str:
+    """Return a source timestamp's Beijing date; date-only/time-only values are not proof."""
+    raw = str(value or "").strip()
+    if not raw or raw.lower() in {"missing", "unknown", "time_only", "none"}:
+        return "UNKNOWN"
+    parsed = None
+    if re.fullmatch(
+        r"\d{4}-\d{2}-\d{2}[T ](?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d"
+        r"(?:\.\d{1,6})?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)?",
+        raw,
+    ):
+        try:
+            parsed = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        except ValueError:
+            return "UNKNOWN"
+    else:
+        try:
+            parsed = parsedate_to_datetime(raw)
+        except (TypeError, ValueError, OverflowError):
+            return "UNKNOWN"
+    if parsed is None:
+        return "UNKNOWN"
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=SHANGHAI)
+    return parsed.astimezone(SHANGHAI).date().isoformat()
+
+
+def _freshness_evidence(payload: dict[str, Any]) -> dict[str, Any]:
+    """Collect only explicit public fact refs, source times and quality states."""
+    fact_refs: list[dict[str, Any]] = []
+    fact_dates: list[str] = []
+    fact_ref_source_times: list[str] = []
+    item_source_times: list[str] = []
+    published_times: list[str] = []
+    quality_statuses: list[str] = []
+
+    def walk(node: Any, *, root: bool = False) -> None:
+        if isinstance(node, dict):
+            for key, value in node.items():
+                if (key == "fact_ref" or key.endswith("_fact_ref")) and isinstance(value, dict):
+                    fact_refs.append(value)
+                    if value.get("data_date"):
+                        fact_dates.append(str(value["data_date"]))
+                    if value.get("source_timestamp"):
+                        fact_ref_source_times.append(str(value["source_timestamp"]))
+                    else:
+                        fact_ref_source_times.append("missing")
+                    if value.get("quality_status"):
+                        quality_statuses.append(str(value["quality_status"]))
+                    else:
+                        quality_statuses.append("unknown")
+                    continue
+                if key == "fact_date" and value:
+                    fact_dates.append(str(value))
+                elif root and key == "data_date" and value:
+                    fact_dates.append(str(value))
+                elif key == "source_timestamp" and value:
+                    item_source_times.append(str(value))
+                elif key == "published_at" and value:
+                    published_times.append(str(value))
+                elif key == "quality_status" and value:
+                    quality_statuses.append(str(value))
+                elif key in {"quality", "quality_summary"} and isinstance(value, dict):
+                    if value.get("status"):
+                        quality_statuses.append(str(value["status"]))
+                walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value)
+
+    walk(payload, root=True)
+    # Fact-level timestamps are authoritative. Item-level timestamps are fallback only
+    # when no fact ref exists; publication timestamps remain additional source evidence.
+    source_timestamps = (fact_ref_source_times if fact_refs else item_source_times) + published_times
+    # Keep order while removing duplicate metadata copied into multiple public boxes.
+    source_timestamps = list(dict.fromkeys(source_timestamps))
+    quality_statuses = list(dict.fromkeys(quality_statuses))
+    fact_dates = list(dict.fromkeys(
+        value[:10] for value in fact_dates
+        if len(value) >= 10 and value[4:5] == "-" and value[7:8] == "-"
+    ))
+    return {
+        "fact_refs": fact_refs,
+        "fact_dates": fact_dates,
+        "fact_ref_source_timestamps": fact_ref_source_times,
+        "item_source_timestamps": item_source_times,
+        "published_timestamps": published_times,
+        "source_timestamps": source_timestamps,
+        "quality_statuses": quality_statuses,
+    }
 
 
 def _markdown_text(value: Any, limit: int | None = None) -> str:
@@ -117,29 +232,135 @@ class U27Display(UnitBase):
             counted += 1
             published_at = str(rec.get("published_at") or "UNKNOWN")
             data_date = str(rec.get("data_date") or "UNKNOWN")
-            fact_ref = pl.get("fact_ref") if isinstance(pl.get("fact_ref"), dict) else {}
+            evidence = _freshness_evidence(pl)
+            fact_refs = evidence["fact_refs"]
+            fact_dates = list(evidence["fact_dates"])
             fact_date = _fact_date(pl)
-            if fact_date == "UNKNOWN":
-                # Owner-authorized fallback (2026-12-30): units u13/u15/u23 publish
-                # their data date only at record level; use it when payload evidence
-                # is absent instead of leaving the report in the unknown zone.
+            if fact_date == "UNKNOWN" and fact_dates:
+                fact_date = fact_dates[0]
+            if fact_date == "UNKNOWN" and not fact_refs:
+                # Legacy units without fact_ref may use record data_date only when
+                # independent source-time and quality evidence is also present.
                 fallback = str(rec.get("data_date") or "").strip()
                 if len(fallback) >= 10 and fallback[4:5] == "-" and fallback[7:8] == "-":
                     fact_date = fallback
+            if fact_date != "UNKNOWN" and fact_date not in fact_dates:
+                fact_dates.insert(0, fact_date)
+
+            previous_trade_day = _previous_trade_day(day)
+            previous_trade_day_text = previous_trade_day.isoformat() if previous_trade_day else None
+            fact_allowed_dates = {day}
+            if report_type == "morning_report" and previous_trade_day_text:
+                fact_allowed_dates.add(previous_trade_day_text)
+            context_allowed_dates = {day}
+            if previous_trade_day_text:
+                start_context = date.fromisoformat(previous_trade_day_text)
+                end_context = date.fromisoformat(day)
+                cursor = start_context
+                while cursor <= end_context:
+                    context_allowed_dates.add(cursor.isoformat())
+                    cursor += timedelta(days=1)
+
+            fact_ref_source_timestamps = evidence["fact_ref_source_timestamps"]
+            item_source_timestamps = evidence["item_source_timestamps"]
+            published_timestamps = evidence["published_timestamps"]
+            required_source_timestamps = (
+                fact_ref_source_timestamps if fact_refs
+                else (item_source_timestamps or published_timestamps)
+            )
+            source_timestamps = evidence["source_timestamps"]
+            quality_statuses = [value.strip().lower() for value in evidence["quality_statuses"] if value.strip()]
+            source_time_display = "; ".join(source_timestamps[:3]) or "UNKNOWN"
+            quality_display = "; ".join(quality_statuses) or "UNKNOWN"
             source_run_id = str(rec.get("run_id") or "UNKNOWN")
-            # A known old data_date is stale even when another metadata field is unknown.
-            # Only classify freshness as unknown when the dates needed for comparison are absent.
-            if data_date != "UNKNOWN" and data_date != day:
-                stale_input = "true"
-            elif fact_date != "UNKNOWN" and fact_date != day:
-                stale_input = "true"
+
+            fact_window_uncertain = report_type == "morning_report" and not previous_trade_day_text
+            context_window_uncertain = not previous_trade_day_text
+
+            def _date_allowed(
+                value: str, allowed: set[str], *, unknown_outside: bool = False
+            ) -> bool | None:
+                if not value or value == "UNKNOWN":
+                    return None
+                try:
+                    parsed_date = date.fromisoformat(value[:10])
+                except ValueError:
+                    return None
+                if parsed_date.isoformat() in allowed:
+                    return True
+                return None if unknown_outside else False
+
+            fact_date_checks = [_date_allowed(value, fact_allowed_dates, unknown_outside=fact_window_uncertain) for value in fact_dates]
+            fact_source_checks = [
+                _date_allowed(_source_timestamp_date(value), fact_allowed_dates, unknown_outside=fact_window_uncertain)
+                for value in fact_ref_source_timestamps
+            ]
+            item_source_checks = [
+                _date_allowed(_source_timestamp_date(value), context_allowed_dates, unknown_outside=context_window_uncertain)
+                for value in item_source_timestamps
+            ]
+            published_date_values = [_source_timestamp_date(value) for value in published_timestamps]
+            if any(value == "UNKNOWN" for value in published_date_values):
+                published_checks = [None]
+            elif published_date_values:
+                # A feed is judged by its newest publication; older retained items may remain relevant.
+                newest_published_date = max(published_date_values)
+                published_checks = [_date_allowed(newest_published_date, context_allowed_dates)]
+            else:
+                published_checks = []
+            data_date_check = _date_allowed(data_date, fact_allowed_dates, unknown_outside=fact_window_uncertain)
+            required_source_checks = (
+                fact_source_checks if fact_refs
+                else (item_source_checks if item_source_timestamps else published_checks)
+            )
+            missing_fact_ref_date = any(
+                _date_allowed(str(ref.get("data_date") or ""), fact_allowed_dates, unknown_outside=fact_window_uncertain) is None
+                for ref in fact_refs
+            )
+            missing_fact_ref_source_time = any(
+                _source_timestamp_date(ref.get("source_timestamp")) == "UNKNOWN"
+                for ref in fact_refs
+            )
+            missing_fact_ref_quality = any(
+                str(ref.get("quality_status") or "").strip().lower() != "ok"
+                for ref in fact_refs
+            )
+
+            freshness_reason = "fresh"
+            if data_date_check is False:
+                stale_input, freshness_reason = "true", "output_data_date_outside_report_window"
+            elif any(value is False for value in fact_date_checks):
+                stale_input, freshness_reason = "true", "underlying_fact_date_outside_report_window"
+            elif any(value is False for value in fact_source_checks):
+                stale_input, freshness_reason = "true", "fact_source_timestamp_outside_report_window"
+            elif any(value is False for value in item_source_checks):
+                stale_input, freshness_reason = "true", "item_source_timestamp_outside_context_window"
+            elif any(value is False for value in published_checks):
+                stale_input, freshness_reason = "true", "published_source_time_outside_context_window"
             elif "UNKNOWN" in (published_at, data_date, fact_date, source_run_id):
-                stale_input = "unknown"
+                stale_input, freshness_reason = "unknown", "required_output_lineage_missing"
+            elif report_type == "morning_report" and not previous_trade_day_text and any(
+                value is None
+                for value in [data_date_check, *fact_date_checks, *fact_source_checks, *item_source_checks, *published_checks]
+            ):
+                stale_input, freshness_reason = "unknown", "previous_trade_date_unavailable"
+            elif not fact_dates or any(value is None for value in fact_date_checks) or missing_fact_ref_date:
+                stale_input, freshness_reason = "unknown", "underlying_fact_date_missing_or_invalid"
+            elif not required_source_timestamps or any(value is None for value in required_source_checks):
+                stale_input, freshness_reason = "unknown", "source_timestamp_missing_or_invalid"
+            elif any(value is None for value in published_checks):
+                stale_input, freshness_reason = "unknown", "published_source_time_missing_or_invalid"
+            elif not quality_statuses or any(value != "ok" for value in quality_statuses) or missing_fact_ref_quality:
+                stale_input, freshness_reason = "unknown", "source_quality_not_verified_ok"
+            elif missing_fact_ref_source_time:
+                stale_input, freshness_reason = "unknown", "source_timestamp_missing_or_invalid"
             else:
                 stale_input = "false"
             source_section = {
                 "unit_id": uid, "published_at": published_at, "data_date": data_date,
-                "fact_date": fact_date, "run_id": source_run_id, "stale_input": stale_input,
+                "fact_date": fact_date, "source_timestamp": source_time_display,
+                "quality_status": quality_display, "freshness_reason": freshness_reason,
+                "run_id": source_run_id, "stale_input": stale_input,
             }
             source_sections.append(source_section)
             if stale_input == "false":
@@ -150,7 +371,9 @@ class U27Display(UnitBase):
                 unknown_units += 1
             source_line = (
                 f"- 来源单元：{uid}｜published_at={published_at}｜data_date={data_date}｜"
-                f"fact_date={fact_date}｜run_id={source_run_id}｜stale_input={stale_input}"
+                f"fact_date={fact_date}｜source_timestamp={source_time_display}｜"
+                f"quality_status={quality_display}｜freshness_reason={freshness_reason}｜"
+                f"run_id={source_run_id}｜stale_input={stale_input}"
             )
             sec = [f"## {LABEL.get(uid, uid)}", source_line,
                    f"- 规则版本：{rec.get('rule_version', '-')}"]

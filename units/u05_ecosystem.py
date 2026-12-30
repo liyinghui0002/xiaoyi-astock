@@ -48,7 +48,7 @@ class U05Ecosystem(UnitBase):
                 "notes": {"reason": "共享池中无 market_all 事实，请先运行 u14_market_feed"},
             }
         rows: list[dict[str, Any]] = fact["payload"]
-        fact_ref = {"kind": fact["kind"], "data_date": fact["data_date"], "collected_at": fact["collected_at"]}
+        fact_ref = facts.public_ref(fact)
 
         up = down = limit_up = limit_down = 0
         amount = 0.0
@@ -84,7 +84,7 @@ class U05Ecosystem(UnitBase):
         # 指数（若可用）
         idx_fact = facts.read_fact("indexes", mode=self.mode)
         idx_rows = (idx_fact or {}).get("payload") or []
-        idx_ref = ({"kind": "indexes", "data_date": idx_fact["data_date"]} if idx_fact else None)
+        idx_ref = facts.public_ref(idx_fact) if idx_fact else None
 
         # 板块轮动（若可用）
         top_boards = []

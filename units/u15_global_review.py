@@ -132,7 +132,9 @@ class U15GlobalReview(UnitBase):
             "publish": {
                 "kind": "global_review", "tone": tone,
                 "avg_chg_pct": round(avg, 2) if avg is not None else None,
-                "indices": [{"name": x["name"], "chg_pct": x.get("chg_pct")} for x in idx],
+                "indices": [{"name": x["name"], "chg_pct": x.get("chg_pct"),
+                              "source_timestamp": str(x.get("time") or "missing")} for x in idx],
+                "quality_status": "ok" if idx and not index_error and failed_feeds == 0 else "partial",
                 "global_news": global_news,
                 "feed_statuses": feed_statuses,
                 "offhours_context": offhours_context,

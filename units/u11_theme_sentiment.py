@@ -20,12 +20,20 @@ class U11ThemeSentiment(UnitBase):
 
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
         p = ctx["params"]
-        con = (facts.read_fact("boards_concept", mode=self.mode) or {}).get("payload") or []
-        ind = (facts.read_fact("boards_industry", mode=self.mode) or {}).get("payload") or []
+        con_fact = facts.read_fact("boards_concept", mode=self.mode) or {}
+        ind_fact = facts.read_fact("boards_industry", mode=self.mode) or {}
+        con = con_fact.get("payload") or []
+        ind = ind_fact.get("payload") or []
+        fact = facts.read_fact("market_all", mode=self.mode) or {}
+        market_fact_ref = facts.public_ref(fact) if fact else None
+        board_fact_refs = {
+            "concept": facts.public_ref(con_fact),
+            "industry": facts.public_ref(ind_fact),
+        }
+        primary_board_fact_ref = board_fact_refs["concept"] if con else board_fact_refs["industry"]
         if not con and not ind:
             return {"status": "insufficient_data", "boxes": {}, "coverage": {"boards": 0},
                     "notes": {"reason": "共享池无板块事实，请先运行 u14_market_feed"}}
-        fact = facts.read_fact("market_all", mode=self.mode) or {}
         allb = sorted(con + ind, key=lambda b: b["chg_pct"], reverse=True)
 
         raw, watch, exit_box = [], [], []
@@ -38,8 +46,9 @@ class U11ThemeSentiment(UnitBase):
                 "evidence": {"board_code": b["board_code"], "kind": b["kind"], "chg_pct": b["chg_pct"],
                              "amount": b["amount"], "count": b["count"], "lead": b["lead_name"],
                              "lead_chg_pct": b["lead_chg_pct"],
-                             "fact_ref": {"kind": f"boards_{b['kind']}", "data_date": fact.get("data_date")}},
-                "source_ids": [f"fact:boards_{b['kind']}"], "source_timestamp": "missing",
+                             "fact_ref": board_fact_refs.get(b["kind"]),
+                              "market_fact_ref": market_fact_ref},
+                "source_ids": [f"fact:boards_{b['kind']}"], "source_timestamp": str(board_fact_refs.get(b["kind"], {}).get("source_timestamp") or "missing"),
                 "risks": ["题材热度为价格/成交额代理指标，未经社媒与公告核验；热度退潮风险"],
                 "invalid_conditions": ["板块涨幅转负且成交额萎缩（热度退潮）"],
             }
@@ -50,11 +59,11 @@ class U11ThemeSentiment(UnitBase):
                 exit_box.append({**item})
 
         coverage = {"boards_total": len(allb), "concept": len(con), "industry": len(ind),
-                    "fact_date": fact.get("data_date"),
+                    "fact_date": board_fact_refs.get(b["kind"], {}).get("data_date"),
                     "limitation": "社媒讨论/传闻核验数据源未接入，当前仅板块级题材热度"}
         return {"status": "success", "boxes": {"raw": raw, "watch": watch, "exit": exit_box},
                 "coverage": coverage,
                 "publish": {"kind": "theme_sentiment",
                             "hot": [{"name": i["name"], "score": i["score"]} for i in watch],
-                            "fact_ref": {"kind": "boards_concept", "data_date": fact.get("data_date")}},
+                            "fact_ref": primary_board_fact_ref},
                 "notes": {"boards": len(allb)}}

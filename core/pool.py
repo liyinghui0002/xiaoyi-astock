@@ -79,13 +79,13 @@ _PUBLIC_ITEM_FIELDS = {
 }
 _PUBLIC_EVIDENCE_FIELDS = {
     "boards", "board", "board_chg", "leader_ref", "change_pct", "amount",
-    "turnover", "nmc_yi", "price", "fact_ref", "kline", "hist_gain_pct",
+    "turnover", "nmc_yi", "price", "fact_ref", "flow_fact_ref", "rank_fact_ref", "stock_fact_ref", "kline", "hist_gain_pct",
     "hist_high", "catalyst", "amplitude_pct", "name_hint", "rumor_note",
     "omitted_by_others", "why_missed", "pick_date", "market_stage", "market_regime",
     "u29_risk_flag",
     "sector_index_symbol", "sector_benchmark_symbol",
 }
-_PUBLIC_FACT_REF_FIELDS = {"fact_id", "fact_version", "kind", "data_date", "collected_at", "source_timestamp"}
+_PUBLIC_FACT_REF_FIELDS = {"fact_id", "fact_version", "kind", "data_date", "collected_at", "source_timestamp", "source", "quality_status"}
 _PUBLIC_KLINE_FIELDS = {
     "ret5", "ret20", "ret60", "from_high60_pct", "vol_ratio5_20",
     "consec_limit_up", "zt_count_10", "above_ma20", "above_ma60",
@@ -135,11 +135,10 @@ def _safe_evidence(value: Any) -> dict[str, Any]:
     if not isinstance(value, dict):
         return {}
     out: dict[str, Any] = {}
-    for key in _PUBLIC_EVIDENCE_FIELDS:
-        if key not in value:
+    for key, item in value.items():
+        if key not in _PUBLIC_EVIDENCE_FIELDS and not key.endswith("_fact_ref"):
             continue
-        item = value[key]
-        if key == "fact_ref":
+        if key == "fact_ref" or key.endswith("_fact_ref"):
             safe = _safe_nested(item, _PUBLIC_FACT_REF_FIELDS)
             if safe:
                 out[key] = safe
@@ -235,7 +234,7 @@ def public_boxes(boxes: dict[str, list], limit: int = 200) -> dict[str, list[dic
 _PUBLIC_PAYLOAD_FIELDS = {
     "kind", "main_lines", "fact_ref", "market_stage", "emotion_phase", "breadth", "score",
     "top_boards", "symbols", "hot", "high_risk", "target_date", "run_mode", "active",
-    "data_date", "facts", "quality_summary", "tone", "avg_chg_pct", "indices",
+    "data_date", "facts", "quality_summary", "quality_status", "tone", "avg_chg_pct", "indices",
     "offhours_context", "watchlist", "gaps", "phase", "replay", "alerts", "confirmed",
     "doubted", "signals", "day", "stats", "t_candidate_stats", "research_stats",
     "box_totals", "confirmed_by_u19", "confirmation_rate", "risk_overlap",
@@ -277,7 +276,7 @@ _PUBLIC_NESTED_FIELDS = {
     "library_total", "key", "market_stage", "quality_summary", "offhours_context",
     "watchlist", "gaps", "phase", "replay", "alerts", "signals", "day", "coverage",
     "picks", "evaluated", "selected", "missing_history", "horizon_complete_cases",
-    "source_units", "uses_shared_u14_facts_only", "best_unit", "brief_file",
+    "source_units", "uses_shared_u14_facts_only", "best_unit", "brief_file", "quality_status",
     "source_sections", "early_watch", "broad_queue_pending", "note", "box",
     "market_all", "indexes", "boards_concept", "market_kline_daily",
     "ret5", "ret20", "ret60", "from_high60_pct", "vol_ratio5_20", "consec_limit_up",
