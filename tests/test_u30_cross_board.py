@@ -315,17 +315,25 @@ class U30CrossBoardTests(unittest.TestCase):
         self.assertEqual(result["by_symbol"]["sh600000"]["source_time_quality"],
                          "not_exposed_by_u13_public_summary")
 
-    def test_current_shared_pool_filter_strips_numeric_u13_horizons_and_reader_stays_unknown(self):
+    def test_current_shared_pool_filter_preserves_numeric_u13_horizons_and_reader_consumes(self):
         from core import pool
         output = self._u13_public_output()
         output["payload"] = pool.safe_public_payload(output["payload"])
         self.assertIn("flow_windows", output["payload"]["active"][0])
-        self.assertEqual(output["payload"]["active"][0]["flow_windows"], {})
+        self.assertEqual(
+            set(output["payload"]["active"][0]["flow_windows"]),
+            {"3", "5", "10", "20"},
+        )
         result = read_u13_flow_window_summary(output, as_of="2026-12-29")
-        self.assertEqual(result["status"], "horizons_not_publicly_visible")
+        self.assertEqual(result["status"], "available")
         self.assertEqual(
             result["by_symbol"]["sh600000"]["windows"]["5"]["status"],
-            "horizon_not_publicly_visible",
+            "complete_descriptive",
+        )
+        self.assertFalse(result["pit_eligible"])
+        self.assertEqual(
+            result["by_symbol"]["sh600000"]["source_time_quality"],
+            "not_exposed_by_u13_public_summary",
         )
 
     def test_u13_public_flow_windows_reject_target_date_mismatch(self):
@@ -361,8 +369,11 @@ class U30CrossBoardTests(unittest.TestCase):
             "collected_at": "2026-12-29T16:00:00+08:00",
             "payload": [],
         }
+        from core import pool
         pool_api = MagicMock()
-        pool_api.read_output.return_value = self._u13_public_output()
+        public_output = self._u13_public_output()
+        public_output["payload"] = pool.safe_public_payload(public_output["payload"])
+        pool_api.read_output.return_value = public_output
         unit = U30CrossBoard.__new__(U30CrossBoard)
         unit.mode = "test"
 
