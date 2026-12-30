@@ -10,6 +10,15 @@ on:
       - "tests/test_baostock_index_kline_probe.py"
       - "docs/audit/u14-baostock-index-source-qualification.md"
       - ".github/workflows/u14-baostock-index-kline-probe.yml"
+  pull_request:
+    branches:
+      - main
+    types: [opened, synchronize, reopened]
+    paths:
+      - "scripts/probe_baostock_index_kline.py"
+      - "tests/test_baostock_index_kline_probe.py"
+      - "docs/audit/u14-baostock-index-source-qualification.md"
+      - ".github/workflows/u14-baostock-index-kline-probe.yml"
 
 permissions:
   contents: read
