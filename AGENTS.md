@@ -519,3 +519,14 @@
 - **每日固定时刻**：云仓固定时刻为**北京时间每天 08:30**（`22163013`、U27 `morning_report` 窗口 08:30–08:55）。不擅自改 cron/Secret/Runner/通知/交易，不 `run_now`/dispatch/rerun/cancel，不改 `22163013` 的 prompt；本会话 `22163013` 不可核验时如实标 UNKNOWN。
 - **状态分层**：资讯索取 / 本席位大模型推理 / 隔离区结果锁定 / Owner 授权审核回写 / 精确 HEAD CI / 首次自然 schedule 回执 / 每日自动执行生效 / 生产验收**互不冒充**；一次授权审核回写 ≠ 身份认证入口已实现 ≠ 已开放自动化外部写入 ≠ 模型身份已核验 ≠ 日频自动执行已生效。
 - **边界不变**：不构成买卖建议、不下单、不投票、不覆盖主系统 U01–U29 单元输出/评分/阈值/策略/调度；不改单元代码/推荐逻辑/调度组/cron/Secret/Runner/通知/交易/U08/runtime-data；不合并 #305、不关闭或编辑其他窗口 PR；Owner 授权不扩张到部署或生产副作用。详见 `docs/blueprint.md` §45.33、`docs/deployment.md` 第十四节、`PROGRESS.md` 第八十六段、云仓 `shared_pool/README.md` 文末小节与双仓自我学习档案。
+
+
+## MIGRATION_INTERFACE_CONTINUITY_001｜迁移前后全接口连续性强制规则
+
+- **触发范围**：任何小艺Work/Agent/Runner/云主机/容器/账号/仓库/工作区/模型/工具运行环境迁移、重建、升级、切换或恢复。未发生迁移时不运行迁移CLI，不增加日常业务门禁。
+- **迁移前必须完成12类接口基线；迁移后逐接口核验。** 必须先读取本规则档案 `docs/self_learning/2026-12-30-migration-interface-continuity.md` 与唯一接口合同 `ci/migration_interface_contract.json`；逐项核实仓库与分支、Workflow/CI、外部调度器、宿主与Runner、凭据元数据、API与连接器、状态与存储、调度与时区、通知送达、依赖与产物、身份与权限、可观测与恢复，共12类接口。记录源/目标环境、migration_id、脱敏观察值、证据引用、依赖影响、维护窗口与回滚点；关键接口未知/失败不得开始切换。
+- **迁移后**：使用同一migration_id对比迁移前基线；每项差异必须有影响分析、修复/Owner批准变更/回滚决定及可回读证据。逐项复核数据连续性、授权scope、定时自然tick、通知生成/入队/worker/provider/设备收件、日志告警与恢复能力。未恢复的关键接口保持BLOCKED，不得用进程启动、仓库clone或CI绿色替代真实接口验收。
+- **真实调用入口**：迁移前运行 `python ci/migration_interface_preflight.py --phase before --evidence <私有脱敏证据包>`；迁移后运行 `python ci/migration_interface_preflight.py --phase after --baseline <迁移前基线> --evidence <迁移后证据包>`。回归运行 `python -m unittest tests.test_migration_interface_preflight -v`。全模式启动门 `python ci/xiaoyi_full_mode_preflight.py --root .` 必须检查本规则及CLI/合同文件是否接入。
+- **凭据安全**：PAT/Secret/AppSecret/密码/私钥只核对名称、存在性、scope、权限、到期/轮换元数据；不读取、不输出、不复制、不写入公开证据包，不要求用户粘贴到聊天。基线和证据包保存在受控私有工作区。
+- **调度与通知安全**：不新增第二套调度器；不因迁移擅改生产cron、Runner权限、Secrets、通知收件人、双重opt-in、时间门禁、策略阈值或U08私有数据。恢复调度器必须从当前代码单一源读取规格，并取得手动dispatch与下一自然tick双回执；provider accepted不等于设备送达。
+- **人工触发，不宣称平台自动Hook**：当前没有已验证的平台级迁移自动Hook；每次迁移由负责人在迁移工单/Runbook中人工触发before与after CLI。不得把规则文档、启动自检或CLI存在说成后台自动执行。
