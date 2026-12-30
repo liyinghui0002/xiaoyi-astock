@@ -146,3 +146,10 @@
 - 共享结果账本：`research/pit_backtest/outcome_ledger.py`（PR #396已合入main）；追加LOCK_EX、读取LOCK_SH、逐行哈希校验、损坏行整本fail-closed、JSONL末行分隔符恢复。
 - 专项回归：`tests/test_pit_backtest_engine.py`、`tests/test_pit_backtest_outcome_ledger.py`；完整CI回执见 `docs/self_learning/2026-12-30-pit-outcome-ledger-read-integrity.md`。
 - 适用边界：共享研究模块，不代表U26/U30 adapter、ReplayContext历史事件时间、PIT来源许可或生产回放已完成；record_sha256不是数字签名。
+
+
+## 2026-12-30｜U30 P3逐窗时间证据与P5事件时间
+
+- **P3接口候选**：PR #400（Draft）；学习记录 `docs/self_learning/2026-12-30-u13-window-time-evidence-contract.md`。逐日source/collection时间与每窗knowledge_mode经显式pool白名单发布；不新增采集。
+- **P5事件时间修复**：PR #399已合入main；学习记录 `docs/self_learning/2026-12-30-pit-replay-finding-event-time.md`。回放finding事件时间使用as_of，collected_at保留真实入库时间。
+- **未完成边界**：ReplayContext不接受旧adapter的evidence_mode；adapter须显式映射DataMode并重验EvidenceRecord。P2许可、U30严格PIT资格与生产接线仍阻塞。
