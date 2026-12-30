@@ -147,3 +147,18 @@ U01/U02/U03已经发布可供其他单元读取的公开候选摘要；各自评
 - Run `52648028637` / Job `162926099571`: 1572 tests / OK；新增P4角色/状态测试、公共watchlist净化兼容和成员查询双门测试通过。Freshness Run `52648028662` / Job `162926099322`: 7 ahead / 0 behind、reasons=[]。
 - P4当前为代码与测试已合并；因U30未注册/运行，U30自身输出历史尚未实际积累，不能宣称动态状态已在真实环境验证。
 - P2的双门是防误触的代码保护，不是供应商许可证明；没有书面/明确授权前不得开启成员实时查询、持续采集或持久化。
+
+
+## P5严格PIT回放准备门：缺证据即阻断（2026-12-30）
+
+### 规则
+- PIT必须绑定明确时区decision_cutoff；仅有as_of日期不足以判断信息在决策时是否已可用。
+- 成员快照要求同日provider_data_date、verified knowledge_mode、原子性、valid_from/valid_to或明确开区间、source_timestamp、source_available_at和collected_at；系统首次观察时间不得代替供应商有效区间。
+- 行情/资金事实必须证明source_timestamp ≤ source_available_at ≤ collected_at ≤ decision_cutoff，且来源时间已验证。
+- U13摘要及每个3/5/10/20窗口必须明确pit_eligible=true；公开摘要缺少逐窗来源/采集时间和knowledge_mode时必须拒绝回放。
+- 合成完整证据只能验证gate逻辑，不能证明真实来源满足PIT。
+
+### 实际入口与测试
+- 入口：`evaluate_u30_pit_replay_gate`；由`analyze_u30_inputs`计算并写入coverage/publish的pit_eligible标志。
+- 测试：完整合成证据通过；缺decision_cutoff、非原子成员快照、未来source_available_at、U13窗口非PIT均阻断。
+- 当前真实输入必然blocked；P5历史回放/样本外/反事实收益评估仍未开始。
