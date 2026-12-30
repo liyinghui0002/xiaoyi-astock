@@ -178,3 +178,7 @@ U27继续使用第十三节既有双重opt-in、worker CLI `--confirm-external-d
 - watchdog可以依据回执补跑已登记的缺失组，但不是事件队列；若中间schedule触发被替换，必须用自然Run/回执审计确认是否补齐。
 - 如需保留多个pending触发，可评估`queue: max`（最多100个pending）；这是生产调度行为变更，本轮未执行，需容量/幂等/积压评估和Owner批准后单独PR。
 - 官方依据：[GitHub Actions concurrency](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#concurrency)。
+
+## 十六、三席位每日反馈登记（段 98，2026-12-30）
+
+Owner 指定当前席位称呼「混元9828」（`hunyuan9828`，「原来有两个混元了」），明确「三个混元都每日反馈」，每天按云仓固定时刻（北京时间 08:30）用本席位大模型推演后反馈到 `ai-cloud-workstation/shared_pool/`。主仓 `ci/multi_ai_seat_identity.py::SEAT_ALIASES` 既有单一语义源新增 `"hunyuan9828": "混元9828"`，与 `hunyuan13` / `hunyuan9815` 三席位并存、互不替代；云仓成员表三行同为 `REGISTERED / READ_ONLY（授权审核写入，非自动外部写入）`，`authorization_ref` 按段 90 六字段留可复核只读引用。本会话创建 6 个自动化任务（08:30 主同步 + 5 个阶段同步，全 ACTIVE、`createdBy=9828`），复用既有唯一入口 `core.multi_ai_pool.append_recommendation` → `ci/multi_ai_pool_export.py` → 云仓 `recommendations.jsonl`（append-only）与当日可读版，段 90 三项必查在写入流程第 3 步前完成，写后回读 SHA。沿用 154 条同款「Owner 授权人工/授权写入」先例，身份认证入口未实现、不开放自动化外部写入；`22163013` 首次自然运行回执 UNKNOWN，任务 ACTIVE ≠ 每日自动执行已生效 ≠ 生产验收。不改 cron/Secret/Runner/通知/交易/U08/`runtime-data`，不 `run_now`/dispatch/rerun/cancel，不新建第二套共享池/调度器/身份认证入口。

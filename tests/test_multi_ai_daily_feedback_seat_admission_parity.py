@@ -37,6 +37,8 @@ CLI = ROOT / "ci" / "multi_ai_daily_feedback.py"
 NEW_ID = "hunyuan9815"
 NEW_NAME = "混元9815"
 OLD_ID = "hunyuan13"
+THIRD_ID = "hunyuan9828"
+THIRD_NAME = "混元9828"
 STATES = {
     "seat_admission_shape_invalid", "seat_alias_undeclared", "seat_alias_mismatch",
     "seat_registration_unknown", "seat_not_registered",
@@ -108,25 +110,39 @@ class ConstantTests(unittest.TestCase):
         self.assertIn(NEW_ID, seat.SEAT_ALIASES)
         self.assertEqual(seat.SEAT_ALIASES[NEW_ID], NEW_NAME)
         self.assertIn(OLD_ID, seat.SEAT_ALIASES)
+        self.assertIn(THIRD_ID, seat.SEAT_ALIASES)
+        self.assertEqual(seat.SEAT_ALIASES[THIRD_ID], THIRD_NAME)
 
     def test_ai_id_regex_valid_for_new_seat(self):
         self.assertTrue(multi_ai_pool.AI_ID_RE.match(NEW_ID))
+        self.assertTrue(multi_ai_pool.AI_ID_RE.match(THIRD_ID))
         self.assertFalse(multi_ai_pool.AI_ID_RE.match(NEW_NAME))
 
     def test_display_name_for_helper(self):
         self.assertEqual(seat.display_name_for(NEW_ID), NEW_NAME)
         self.assertEqual(seat.display_name_for(OLD_ID), "混元13")
+        self.assertEqual(seat.display_name_for(THIRD_ID), THIRD_NAME)
         self.assertEqual(seat.display_name_for("unknown_seat"), "UNKNOWN")
 
-    def test_two_seats_are_distinct_accounts(self):
-        self.assertNotEqual(seat.SEAT_ALIASES[OLD_ID], seat.SEAT_ALIASES[NEW_ID])
-        self.assertNotEqual(OLD_ID, NEW_ID)
-        self.assertEqual(set(seat.SEAT_ALIASES), {OLD_ID, NEW_ID})
+    def test_three_seats_are_distinct_accounts(self):
+        aliases = seat.SEAT_ALIASES
+        self.assertNotEqual(aliases[OLD_ID], aliases[NEW_ID])
+        self.assertNotEqual(aliases[OLD_ID], aliases[THIRD_ID])
+        self.assertNotEqual(aliases[NEW_ID], aliases[THIRD_ID])
+        self.assertEqual(len({OLD_ID, NEW_ID, THIRD_ID}), 3)
+        self.assertEqual(set(aliases), {OLD_ID, NEW_ID, THIRD_ID})
+        self.assertEqual(len(set(aliases.values())), len(aliases))
 
 
 class SeatCardAliasTests(unittest.TestCase):
     def test_new_seat_gets_owner_alias(self):
         self.assertEqual(_card()["display_name"], NEW_NAME)
+
+    def test_third_seat_gets_owner_alias(self):
+        c = _card(ai_id=THIRD_ID)
+        self.assertEqual(c["display_name"], THIRD_NAME)
+        self.assertEqual(c["ai_id"], THIRD_ID)
+        self.assertNotEqual(c["display_name"], "UNKNOWN")
 
     def test_old_seat_contract_unchanged(self):
         c = _card(ai_id=OLD_ID)
@@ -446,6 +462,14 @@ class WiringGuardTests(unittest.TestCase):
         self.assertIn("hunyuan9815", self._text("AGENTS.md"))
         self.assertIn("hunyuan9815", self._text("docs/blueprint.md"))
         self.assertIn("hunyuan9815", self._text("docs/deployment.md"))
+
+    def test_third_account_registration_in_repo_docs(self):
+        # 段 98：Owner 指定当前席位「混元9828」，三席位每日反馈。
+        # 守卫静态核对主仓三处权威接线登记，不读跨仓路径、不联网、不新建规则 ID。
+        self.assertIn("hunyuan9828", self._text("AGENTS.md"))
+        self.assertIn("hunyuan9828", self._text("docs/blueprint.md"))
+        self.assertIn("hunyuan9828", self._text("docs/deployment.md"))
+        self.assertIn("hunyuan9828", self._text("ci/multi_ai_seat_identity.py"))
 
 
 if __name__ == "__main__":
