@@ -1,5 +1,6 @@
 """E-163 external watchdog dispatch health audit: read-only parser/summary tests."""
 import unittest
+from pathlib import Path
 
 from ci.external_watchdog_health import (
     assess_health, build_report, expected_slots, group_log_by_day,
@@ -40,6 +41,14 @@ class ExpectedSlotsTests(unittest.TestCase):
     def test_weekend_has_no_slots(self):
         # 2026-12-26 is a Saturday.
         self.assertEqual(expected_slots("2026-12-26"), 0)
+
+    def test_schedule_description_matches_the_27_slot_contract(self):
+        source = (Path(__file__).resolve().parents[1] /
+                  "ci" / "external_watchdog_health.py").read_text(encoding="utf-8")
+        self.assertIn("three times per hour at :20/:30/:50", source)
+        self.assertIn("27 expected slots per weekday", source)
+        self.assertNotIn("every 30 minutes during 08:20-15:50", source)
+        self.assertNotIn("2 per hour 08:20-15:50", source)
 
 
 class GroupingTests(unittest.TestCase):
