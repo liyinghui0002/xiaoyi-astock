@@ -84,6 +84,7 @@ on:
       - "research/__init__.py"
       - "research/pit_backtest/**"
       - "tests/test_pit_backtest_engine.py"
+      - "tests/test_pit_backtest_outcome_ledger.py"
       - "tests/test_replay_evidence_temporal_integrity.py"
       - "tests/test_u13_fund_flow_windows.py"
       - "tests/test_synchronized_unit_replay.py"
