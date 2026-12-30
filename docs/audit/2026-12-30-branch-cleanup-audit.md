@@ -233,3 +233,13 @@
 | PR #38/#34/#25 | 270/1495/45；202/1516/47；83/1538/43 | 不整支合并，选择性复用；共享文件单写者 |
 
 分支ref清理仍需逐项满足：目标HEAD已由main完整承接、无开放PR/Issue依赖、无其他窗口认领；当前连接器无受支持的branch-delete动作，不把“已关闭”描述为“已删除”。
+
+
+## 十五、2026-12-30 03:55Z｜并行PR与U30 P6最新回读（覆盖前述历史状态）
+
+- 当前main：`ce3d6756e54799c19792122d5d1e65324a2c39a0`。
+- PR #378旧规则守卫分支已关闭、未合并；其功能由当前main重建的PR #384承接。PR #384 HEAD `80846892562f8880cbaf0b337bce5c261c1550a4`，44/44/44/44，Full-mode Run `52674032312` / Job `163011891828` **2277 tests / OK**，manifest 29/0/2；Freshness Run `52674032337` / Job `163011891940`成功，精确base/head、behind=0。
+- PR #380 U30文档候选最新HEAD `9625fbaa2528e8e46c142bd9c89460497e454b30`，4 ahead / 0 behind、9 paths；Full-mode Run `52674426214` / Job `163013186179` **2276 tests / OK**，manifest 29/0/2；Freshness Run `52674426138` / Job `163013186051`成功，base/head精确匹配、behind=0、event_base_sha_stale=false、reasons=[]。PR仍开放未合并。
+- PR #374已关闭为superseded；远程旧ref仍待独立清理核验，不能把关闭等同删除。PR #379是已合并的多AI叙事规范，不是U30文档PR。
+- P6证据已更正：main测试`tests/test_u30_isolated_mode.py`直接实例化`U30CrossBoard(mode="test")`，使用合成U13/U01/U02/U03与市场/板块输入，连续运行两次，观察`newly_observed`→`role_expanded`，只写`state.test.sqlite`与`shared_pool-test`。这是U30类的合成CI烟测，不是自然数据运行、注册、调度或生产验收。
+- 高层`docs/blueprint.md` P6摘要行仍旧标“未开始”；因PR #34/#38也修改该共享文件，本PR不覆盖该行，留待共享写入者协调后同步。PR #38/#34/#25当前陈旧度分别270/1495/45、202/1516/47、83/1538/43；不整支合并。
