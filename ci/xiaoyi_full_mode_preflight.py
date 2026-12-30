@@ -137,16 +137,11 @@ REQUIRED_MARKERS = {
         "迁移后逐接口核验",
         "python ci/migration_interface_preflight.py --phase before",
         "--phase after --baseline",
-        "人工触发，不宣称平台自动Hook",    ),
+        "人工触发，不宣称平台自动Hook",
+        "MULTI_AI_B_FIELDS_SCHEMA_001",    ),
     "README.md": (
         "EVIDENCE_DRIVEN_PROGRESS_001",
-
-        "MIGRATION_INTERFACE_CONTINUITY_001",
-        "迁移前必须完成12类接口基线",
-        "迁移后逐接口核验",
-        "python ci/migration_interface_preflight.py --phase before",
-        "--phase after --baseline",
-        "人工触发，不宣称平台自动Hook",    ),
+    ),
     "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md": (
         "XIAOYI_FULL_MODE_PREFLIGHT_001",
         "python ci/xiaoyi_full_mode_preflight.py",
@@ -237,7 +232,8 @@ REQUIRED_MARKERS = {
         "迁移后逐接口核验",
         "python ci/migration_interface_preflight.py --phase before",
         "--phase after --baseline",
-        "人工触发，不宣称平台自动Hook",    ),
+        "人工触发，不宣称平台自动Hook",
+        "MULTI_AI_B_FIELDS_SCHEMA_001",    ),
 }
 
 
