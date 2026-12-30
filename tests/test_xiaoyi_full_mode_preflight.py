@@ -527,3 +527,31 @@ class XiaoyiFullModePreflightTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    def test_fails_when_evidence_chain_troubleshooting_rule_is_missing(self):
+        required = (
+            "XIAOYI_EVIDENCE_CHAIN_TROUBLESHOOTING_001",
+            "从用户可见结果向内追踪第一个断点",
+            "provider accepted 不等于用户设备实收",
+        )
+        for relative in ("AGENTS.md", "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md"):
+            for marker in required:
+                with self.subTest(relative=relative, marker=marker):
+                    with tempfile.TemporaryDirectory() as tmp:
+                        root = Path(tmp)
+                        self._write_fixture(root)
+                        path = root / relative
+                        path.write_text(path.read_text(encoding="utf-8").replace(marker, ""), encoding="utf-8")
+                        result = preflight.evaluate(root)
+                    self.assertEqual(result["status"], "fail")
+                    self.assertTrue(any(item["marker"] == marker and item["file"] == relative for item in result["missing_rule_markers"]))
+
+    def test_fails_when_evidence_chain_learning_record_is_missing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write_fixture(root)
+            (root / "docs/self_learning/2026-12-30-xiaoyi-evidence-chain-troubleshooting.md").unlink()
+            result = preflight.evaluate(root)
+        self.assertEqual(result["status"], "fail")
+        self.assertIn("docs/self_learning/2026-12-30-xiaoyi-evidence-chain-troubleshooting.md", result["missing_files"])
