@@ -1142,6 +1142,40 @@ class U30CrossBoardTests(unittest.TestCase):
         self.assertNotIn(matrix, result["boxes"]["watch"])
         self.assertTrue(result["notes"]["price_response_matrix_is_diagnostic_only"])
 
+    def test_kline_matrix_does_not_claim_available_without_complete_windows(self):
+        members = [
+            {
+                "board_code": "new_blhy", "board_name": "行业甲", "kind": "industry",
+                "snapshot_date": "2026-12-02", "coverage_status": "complete",
+                "reported_total": 1, "fetched_count": 1,
+                "symbols": [{"symbol": "sh600000", "name": "甲"}],
+            },
+            {
+                "board_code": "new_concept", "board_name": "概念乙", "kind": "concept",
+                "snapshot_date": "2026-12-02", "coverage_status": "complete",
+                "reported_total": 1, "fetched_count": 1,
+                "symbols": [{"symbol": "sh600000", "name": "甲"}],
+            },
+        ]
+        short_stock = self._reconstructed_kline_fact([100, 101], start_day="2026-12-01")
+        short_benchmark = self._reconstructed_kline_fact([100, 100.5], start_day="2026-12-01")
+        result = analyze_u30_inputs(
+            [], members,
+            {
+                "data_date": "2026-12-02",
+                "collected_at": "2026-12-02T16:00:00+08:00",
+                "payload": [],
+            },
+            None,
+            observation_date="2026-12-02",
+            kline_facts_by_symbol={"sh600000": short_stock},
+            benchmark_kline_fact=short_benchmark,
+            kline_matrix_read_status="available",
+        )
+        self.assertEqual(result["coverage"]["price_response_matrix_status"], "no_complete_windows")
+        self.assertEqual(result["coverage"]["price_response_matrix_complete_window_count"], 0)
+        self.assertFalse(result["coverage"]["price_response_matrix_pit_eligible"])
+
     def test_current_member_kline_matrix_calculates_observed_session_excess(self):
         dates = ["2026-12-01", "2026-12-02", "2026-12-03",
                  "2026-12-04", "2026-12-05", "2026-12-06"]
