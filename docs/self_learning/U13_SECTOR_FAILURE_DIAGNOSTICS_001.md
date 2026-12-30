@@ -33,3 +33,23 @@ runtime-data 的 2026-12-30 close 回执（Run 52771959657）和 afterhours 回�
 
 
 行为测试中旧的合并状态 `unavailable` 断言也需要随新分类拆分为 `daily_amount_unknown`；这只是对缺失原因的更精确断言，不改变比较结果。新分类上线前必须同步更新原有正反测试。
+
+
+## 交易时段感知的新鲜度判定（E-168）
+
+### 根因
+交易日历可以确认某交易日已完成，但这不代表每个外部供应商已在同一时刻发布该日资金数据。旧判定把最新已完成交易日缺记录直接判为 `stale`，隐含了未经核验的供应商发布SLA。
+
+### 稳定规则
+1. 日期-only as_of 不包含当日；带时刻 as_of 仅在上海时间达到15:00后纳入当日，交易日判断统一使用 `core.calendar.expected_completed_trading_days`。
+2. 最新已完成交易日尚未观察到时，默认 `awaiting_source_publication`（UNKNOWN/待源发布）。
+3. 只有经过核验的供应商/端点/交易日发布时间截止点，并且当前上海时间越过截止点，才允许判为 `stale`。
+4. 缺失供应商发布时间不使用当前时间、收盘时间或采集时间伪造；真实首次观察时间与采集时间继续分离。
+5. 周末/节假日不期待新增日级事实；凌晨不把“没有当日新行情”解释为采集故障。
+
+### 接线与验证
+- 运行时：`units/u13_fund_flow.py::_fund_flow_freshness_by_symbol`。
+- 契约：`docs/U13_FUND_FACT_QUALITY_CONTRACT.md`。
+- 行为测试：`tests/test_u13_fund_fact_quality.py` 与 `tests/test_u13_fund_flow.py`。
+- 首次CI暴露旧测试夹具的过期断言；修复后精确HEAD `190069abc5c8f684889d2040f628e4c906efc333` Run `52857194881` / Job `163629364400`：2855 tests / OK；Freshness与fingerprint检查均SUCCESS。
+- 真实供应商发布时间SLA、自然生产回执仍待验证；本轮没有在线请求或生产写入。
