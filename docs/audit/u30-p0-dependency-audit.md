@@ -386,3 +386,12 @@
 - Freshness Run `52648028662` / Job `162926099322` SUCCESS：base `176513dca7cdb559fc8eef2408b52adf1c5bedbd`、head `9befe2c4c71a28094c401077da280f07d044b76a`、7 ahead / 0 behind、reasons=[]。
 - P4实现只读U01/U02/U03公开输出和U30自身公开历史，来源必须同日；输出角色变化，不比较跨单元score。P2实时成员请求新增双门授权和2×2×20上限，默认关闭。
 - CI明确shared_pool_written=false、production_state_written=false。U30仍未注册、未调度、未生产运行，故真实运行态历史尚未产生；P2许可/PIT阻塞，P5/P6/P7未完成。
+
+
+## 三十九、P5严格PIT回放准备门（2026-12-30）
+
+- 新增`evaluate_u30_pit_replay_gate`，要求明确时区decision_cutoff、同as_of provider_data_date、成员有效区间、原子快照、来源时间验证、knowledge_mode，以及市场/资金事实的source_timestamp ≤ source_available_at ≤ collected_at ≤ decision_cutoff。
+- 同时要求U13公开3/5/10/20窗口摘要及每个窗口pit_eligible=true；当前U13公开摘要明确pit_eligible=false，故P5 gate当前必然blocked。
+- 当前Sina成员快照非原子、provider_data_date/source_available_at/valid_from/valid_to缺失；U14来源事实没有完整source_available_at/knowledge_mode契约。门函数对缺失字段fail closed。
+- 新测试覆盖合成完整时间证据通过、缺decision_cutoff阻塞、非原子快照阻塞、未来source_available_at阻塞、U13窗口非PIT阻塞。合成测试不构成真实数据源PIT证明。
+- 仅实现证据准备门；没有执行历史回放、回测、收益计算或反事实评估，P5仍未完成。
