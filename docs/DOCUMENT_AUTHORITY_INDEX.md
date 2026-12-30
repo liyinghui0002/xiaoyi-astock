@@ -322,3 +322,11 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - **测试入口**：`tests/test_u30_cross_board.py`；覆盖manifest白名单、缺失基准显式UNKNOWN、非PIT诊断输出。
 - **候选PR**：#473；仅接线代码与测试，PIT恒false，不注册/不调度/不生产运行。
 - **运行数据限制**：runtime-data当前无 `market_kline_daily_sh000001`，故矩阵当前无法产生完整基准超额收益；U14指数日K来源资格另行研究。
+
+
+## 2026-12-31｜U13行业资金失败与跨源校验可观测性
+- 权威契约：`docs/U13_FUND_FACT_QUALITY_CONTRACT.md`（§5.4–5.5）。
+- 学习/问题档案：`docs/self_learning/U13_SECTOR_FAILURE_DIAGNOSTICS_001.md`。
+- 运行入口：`units/u13_fund_flow.py`；回执受控字段由 `ci/snapshot.py`、`ci/governance_summary.py` 双白名单透传。
+- 回归入口：`tests/test_u13_fund_fact_quality.py`。
+- 状态：只补失败可观测性，不等于行业资金恢复；需后续自然运行证据。

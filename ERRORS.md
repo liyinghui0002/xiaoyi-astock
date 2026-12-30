@@ -913,3 +913,13 @@
 - **验证**：+6 回归测试（int 字段不崩溃、列表字段照常计数、空值不炸）；本地全量 654 tests OK。
 - **残留 Owner 决策项**：u23 payload 的 `confirmed/doubted` int 键与其他单元把该键当列表的约定冲突（u19 发布列表、u23 发布 int）。当前消费方均已安全，但建议后续统一 schema：要么 u23 改名 `confirmed_count`，要么池白名单引入类型标注。未擅动。
 - **防复发**：池 payload 是无类型契约的开放通道，任何"对发布方字段 len()/迭代"的代码必须先做类型防御（isinstance 序列判断）；单元发布计数型字段时建议命名带 `_count` 后缀避免歧义。
+
+
+## E-166｜U13行业资金列表失败原因被吞，跨源校验零样本缺少原因（2026-12-31）
+
+- **主指纹**：`provider_failure_reason_dropped`；关联：`coverage_observability_gap`、`unknown_not_distinguished`。
+- **直接证据**：runtime-data 2026-12-30 close Run `52771959657` 与 afterhours Run `52775715847` 均为 `sector_fetch_status=board_list_failed`、板块覆盖0、联动标注0；两次 `fund_flow_cross_source_sign_checked=0`。原U13代码只记录通用状态，异常原因丢失；跨源函数把榜单缺失与金额缺失合并为 `unavailable`。
+- **根因范围**：已确认的是诊断信息丢失；Eastmoney板块列表本身的真实失败原因尚未证实，不能猜为限流/分页/字段错误。
+- **修复候选**：新增有限 `sector_snapshot_failure_category`；跨源校验增加 `rank_unavailable`、`rank_amount_unknown`、`daily_amount_unknown` 区分，并把agree/disagree/flat分别计数；更新双coverage白名单、U13质量契约与回归测试。原始异常文本不写回执。
+- **边界**：不改数据源、重试、窗口、资金定义、行业映射、评分或调度；不补零，不把UNKNOWN改成成功。
+- **验证**：等待分支 `fix/u13-sector-flow-diagnostics-20261231-r1` 的精确HEAD CI；即使测试通过，也只证明诊断接线。必须等待下一轮自然U13运行读取有限失败分类与非零联动/跨源样本，才可判断数据恢复。
