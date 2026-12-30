@@ -113,8 +113,8 @@ class MigrationInterfacePreflightTests(unittest.TestCase):
     def test_secret_material_is_rejected(self):
         packet = json.loads(json.dumps(self.before))
         packet["interfaces"]["credentials_metadata"]["token_value"] = "never-store-this"
-        result = migration.evaluate(self.root, "before", self._write("before.json", packet))
-        self.assertTrue(any("secret_material_key_forbidden" in item for item in result["errors"]))
+        with self.assertRaisesRegex(ValueError, "secret_material_key_forbidden"):
+            migration.evaluate(self.root, "before", self._write("before.json", packet))
 
     def test_after_requires_same_migration_and_source_target(self):
         before_path = self._write("before.json", self.before)
