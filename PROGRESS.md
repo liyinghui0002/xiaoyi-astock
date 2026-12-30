@@ -1,3 +1,14 @@
+## 2026-12-30｜第一百段 20:53–：跨协作窗口基线收敛与三项候选重建（U27交付链 + 中央治理蓝图）
+
+- **主线与协作回读**：当前 main `93915d8854e1a8822826c90555c0aea9726249aa`，包含 PR #447（另一席位的三版本治理审视报告/原文讨论稿存档）及其合并回执。PR #447 是 docs/self_learning 与 PROGRESS/workflow path 变更；没有改业务代码、生产调度或通知配置。
+- **基线变化处理**：PR #447 合并后，旧候选 #444/#446/#448 相对新 main 均 diverged、behind 3；没有沿用旧 HEAD 绿灯、没有 force-push。按文件级差异核对后，以新 main 重建三个候选分支，保留 PR #447 已合并成果。
+- **当前主线候选**：
+  - PR #449：U27 只读 attempt-correlation 审计，HEAD `82f5574896479e8e4e8abf431011a3f87e2ef8ff`；含 `--days` 范围与日期字段修正、非法 receipt 类型防伪计数；CI 待精确 HEAD 回执。
+  - PR #450：中央治理蓝图 §47.1–§47.9，HEAD `4f1089a49778cee992e9414f751b649dfb437f45`；完整保留最新 main 原文后追加 §47；保留 §46.10 原适用范围，未来如需修订必须另行明确 Owner 决策；CI 待精确 HEAD 回执。
+  - PR #451：PushPlus 回执修复，HEAD `8d6835a067772ed043d98927ccd8f6bd2a404019`；保留字符串/多 shortCode、pending_confirmation/receipt_unavailable，不再把 PUSHPLUS_ACCESS_KEY 当发送 token；CI 待精确 HEAD 回执。
+- **旧载体处置**：#439/#440/#430 与 #444/#446/#448 暂保留开放；待对应新 PR 精确 HEAD 测试通过后，逐一标记 superseded 并关闭旧 PR，保留源分支/commit 作审计，不删除历史。
+- **验收边界**：以上均为 Draft 候选，未合并、未部署；未读取/写入 Secret，未改 cron/workflow生产调度、Runner权限、通知开关、交易策略；未发送/补发真实通知。CI 通过不等于自然运行，provider accepted 不等于用户实收。
+
 ## 2026-12-30｜第九十九段 20:45–21:05：三个版本治理方案审视报告（CENTRAL_GOVERNANCE_VERSIONS_REVIEW_001，自我学习箱）+ Owner 待决策清单（as_of 2026-12-30T12:45:00Z；source_main_sha: 6bcaef5）
 
 - **触发**：用户指令「结合云仓实际进展，审视三个版本治理方案（草图.txt、中央治理.txt、轻量中央协调治理架构审视与优化建议.txt）：需不需要，为什么不需要？需要的话怎么添加。写一份报告放到自我学习箱」。首轮附件下载失败（OBS 签名 InvalidAccessKeyId），用户重传后成功。
