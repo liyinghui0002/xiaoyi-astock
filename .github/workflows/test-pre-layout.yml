@@ -203,6 +203,7 @@ on:
       - "tests/test_multi_ai_daily_feedback_membership_parity.py"
       - "tests/test_multi_ai_daily_feedback_count_seat_conservation.py"
       - "tests/test_multi_ai_daily_feedback_narrative_parity.py"
+      - "tests/test_multi_ai_daily_feedback_seat_admission_parity.py"
 
 permissions:
   contents: read

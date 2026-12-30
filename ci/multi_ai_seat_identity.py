@@ -42,6 +42,23 @@ DEFAULT_AI_ID = "hunyuan13"
 DEFAULT_DISPLAY_NAME = "混元13"
 MODEL_IDENTITY_CLAIM = "Tencent Hunyuan Hy（腾讯混元 Hy，平台声明）"
 
+# 段 85：云仓 shared_pool/README.md 成员表**已登记账户别名**的唯一语义源。
+# `hunyuan13` /「混元13」是本来就有的一个账户；`hunyuan9815` /「混元9815」是
+# Owner 另指定的另一个账户，两者并存、互不替代、不改名、不互相冒充。
+# 中文称呼只作 display_name，稳定 slug 才作 ai_id（AI_ID_RE）。
+SEAT_ALIASES = {
+    "hunyuan13": "混元13",
+    "hunyuan9815": "混元9815",
+}
+UNDECLARED_DISPLAY_NAME = "UNKNOWN"
+
+
+def display_name_for(ai_id: Any) -> str:
+    """按已登记账户别名解析 display_name；未登记席位不冒充已有账户称呼。"""
+    if isinstance(ai_id, str) and ai_id in SEAT_ALIASES:
+        return SEAT_ALIASES[ai_id]
+    return UNDECLARED_DISPLAY_NAME
+
 SEAT_STATUSES = frozenset({
     "registered_read_only", "unregistered_read_only", "invalid_ai_id", "unknown",
 })
@@ -82,12 +99,40 @@ def member_table_registration(path: Path | None, ai_id: str) -> dict[str, Any]:
             "path": str(path)}
 
 
+def member_table_display_name(path: Path | None, ai_id: str) -> dict[str, Any]:
+    """只读复验云仓成员表登记行的「名称」列；不解析语义、不改文件、零网络。
+
+    段 85：供每日反馈席位准入对账使用，与 member_table_registration 同源同文件，
+    不新增输入通道、不建第二套成员表解析。找不到行时 found=False，调用方一律
+    fail closed 只记状态，不推断登记名称。
+    """
+    if path is None or not path.exists():
+        return {"supplied": False, "found": False, "display_name": None, "path": None}
+    text = path.read_text(encoding="utf-8", errors="replace")
+    marker = "| `" + ai_id + "` |"
+    for line in text.splitlines():
+        if marker in line:
+            cells = [c.strip() for c in line.split("|")]
+            # cells[0] 为空串，cells[1] 为 ai_id 列，cells[2] 为名称列
+            name = cells[2] if len(cells) > 2 else None
+            return {"supplied": True, "found": True, "display_name": name,
+                    "path": str(path)}
+    return {"supplied": True, "found": False, "display_name": None, "path": str(path)}
+
+
 def build_seat_card(ai_id: str = DEFAULT_AI_ID,
-                    display_name: str = DEFAULT_DISPLAY_NAME,
+                    display_name: str | None = None,
                     member_table: Path | None = None,
                     as_of: str | None = None,
                     source_main_sha: str | None = None) -> dict[str, Any]:
-    """生成只读席位身份卡；状态分层与不宣称项全部显式落字段。"""
+    """生成只读席位身份卡；状态分层与不宣称项全部显式落字段。
+
+    段 85：display_name 缺省时按 SEAT_ALIASES（已登记账户别名单一语义源）解析，
+    使第二个账户可按自己身份接入；未登记 ai_id 回落 UNKNOWN，不冒充已有账户。
+    默认 ai_id=hunyuan13 的既有输出与 digest 逐字不变。
+    """
+    if display_name is None:
+        display_name = display_name_for(ai_id)
     valid = _valid_ai_id(ai_id)
     reg = member_table_registration(member_table, ai_id) if valid else {
         "supplied": member_table is not None, "registered": False,
@@ -207,7 +252,8 @@ def markdown_report(card: dict[str, Any]) -> str:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="只读多 AI 席位身份卡生成器")
     parser.add_argument("--ai-id", default=DEFAULT_AI_ID)
-    parser.add_argument("--display-name", default=DEFAULT_DISPLAY_NAME)
+    parser.add_argument("--display-name", default=None,
+                        help="缺省按 SEAT_ALIASES 已登记账户别名解析；未登记回落 UNKNOWN")
     parser.add_argument("--member-table", type=Path, default=None)
     parser.add_argument("--as-of", default=None, help="仅透传已核实时戳；缺省 UNKNOWN")
     parser.add_argument("--source-main-sha", default=None, help="仅透传已核实 SHA；缺省 UNKNOWN")

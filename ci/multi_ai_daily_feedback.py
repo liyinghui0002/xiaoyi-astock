@@ -76,6 +76,49 @@ SEAT_BRIDGE_FIELDS = (
     "digest_sha256",
 )
 
+# 段 85：参与席位准入与每日反馈状态对账（纯内容、只读、fail closed、非门禁）。
+# `hunyuan13` /「混元13」是云仓成员表本来就有的账户；Owner 另指定「混元9815」/
+# `hunyuan9815` 为另一个账户，两者并存。别名一律复用 seat.SEAT_ALIASES 单一语义源，
+# 成员表名称列复用 seat.member_table_display_name 同源只读复验，不新建解析体系。
+SEAT_ADMISSION_RULE = "MULTI_AI_DAILY_FEEDBACK_SEAT_ADMISSION_PARITY_001"
+SEAT_ADMISSION_STATES = frozenset({
+    "seat_admission_shape_invalid", "seat_alias_undeclared", "seat_alias_mismatch",
+    "seat_registration_unknown", "seat_not_registered",
+    "seat_member_table_name_mismatch", "seat_admission_flags_invalid",
+    "seat_admission_verified",
+})
+SEAT_ADMISSION_NOTES = {
+    "seat_admission_shape_invalid": "席位卡或成员表名称列复验结果形状非法，fail closed 只记状态不纳入字段",
+    "seat_alias_undeclared": "ai_id 不在 Owner 已登记账户别名表；自报身份不单独证明身份、不开放共享池写入",
+    "seat_alias_mismatch": "席位卡 display_name 与已登记账户别名不一致；不冒充其他账户称呼",
+    "seat_registration_unknown": "调用方未显式提供云仓成员表，登记状态无法判定，不臆造登记",
+    "seat_not_registered": "成员表已提供但无该 ai_id 登记行；按新席位默认 UNREGISTERED / READ_ONLY 处理",
+    "seat_member_table_name_mismatch": "成员表登记行名称列与 Owner 已登记别名不一致，只读对账不改写文件",
+    "seat_admission_flags_invalid": "只读准入/身份核验/独立性/写入权限标志不自洽，fail closed 只记状态",
+    "seat_admission_verified": "席位别名、成员表登记行与只读准入标志机械一致；不代表认证、独立推演或每日自动执行已生效",
+}
+SEAT_ADMISSION_HINTS = {
+    "seat_admission_shape_invalid": "重新由段 70 唯一入口生成席位卡并显式提供成员表；不手工拼接字段",
+    "seat_alias_undeclared": "先由 Owner 在云仓成员表与 seat.SEAT_ALIASES 登记账户别名，再开启准入对账",
+    "seat_alias_mismatch": "按 seat.SEAT_ALIASES 重新解析 display_name，不改写已有账户",
+    "seat_registration_unknown": "显式传入 --seat-member-table <云仓 shared_pool/README.md> 作只读核对",
+    "seat_not_registered": "由 Owner 登记席位别名与资料权威行；未登记即只读，不写共享池",
+    "seat_member_table_name_mismatch": "核对云仓成员表名称列与 Owner 登记别名，按资料权威回写更正，不绕过安全门",
+    "seat_admission_flags_invalid": "重新生成席位卡；身份核验入口未实现前恒 read_only / UNVERIFIED",
+    "seat_admission_verified": "仅作席位准入只读观察；席位登记 ≠ 每日反馈包生成 ≠ 授权审核回写 ≠ 首次自然 schedule 回执 ≠ 每日自动执行生效 ≠ 生产验收",
+}
+# 输出白名单：一律 seat_admission_ 前缀，不与段 72 席位桥接或段 77–84 键串台。
+SEAT_ADMISSION_FIELDS = (
+    "seat_admission_rule_id", "seat_admission_state", "seat_admission_note",
+    "seat_admission_hint", "seat_admission_ai_id", "seat_admission_display_name",
+    "seat_admission_expected_display_name", "seat_admission_alias_registered",
+    "seat_admission_member_table_supplied", "seat_admission_member_table_registered",
+    "seat_admission_member_table_name_matches", "seat_admission_read_only_admission",
+    "seat_admission_daily_automation_effective",
+    "seat_admission_first_run_receipt_state", "seat_admission_non_gate",
+    "seat_admission_is_gate", "seat_admission_is_consensus_evidence",
+)
+
 # 段 77：把段 76 对比独立性分层证据以只读白名单方式桥接进每日反馈包。
 # 只消费调用方显式提供的段 76 `independence_layering` 结果 dict；
 # 零 IO、零网络、无时钟、不重复解析共享池/对比报告、不自行 fetch 云仓。
@@ -545,11 +588,99 @@ def receipts_observation(receipts_dir: Path | None) -> dict[str, Any]:
     }
 
 
+def _seat_admission_parity(card: Any, name_check: Any) -> dict[str, Any]:
+    """段 85：纯内容席位准入对账，零 IO / 零网络 / 无时钟、不重复解析成员表。
+
+    消费段 70 唯一入口生成的席位卡与 seat.member_table_display_name 同源复验结果；
+    全部状态 fail closed 只记状态，不裁决语义、不改席位卡、不开放写入、不产生回执。
+    """
+    required_card = (
+        "ai_id", "display_name", "seat_status", "identity_auth_state",
+        "identity_auth_verified", "independence_state", "write_access",
+        "recommendations_written", "auto_write_to_cloud", "writes_recommendations",
+        "produces_receipts", "triggers_schedule", "enables_new_trigger", "member_table",
+    )
+    shape_ok = (
+        isinstance(card, dict) and isinstance(name_check, dict)
+        and all(k in card for k in required_card)
+        and all(k in name_check for k in ("supplied", "found", "display_name"))
+        and isinstance(card.get("ai_id"), str)
+        and isinstance(card.get("member_table"), dict)
+        and "supplied" in card["member_table"] and "registered" in card["member_table"]
+        and card.get("seat_status") in seat.SEAT_STATUSES
+        and card.get("identity_auth_state") in seat.IDENTITY_AUTH_STATES
+        and card.get("independence_state") in seat.INDEPENDENCE_STATES
+        and card.get("write_access") in seat.WRITE_ACCESS_STATES
+    )
+    ai_id = card.get("ai_id") if isinstance(card, dict) else None
+    expected = seat.SEAT_ALIASES.get(ai_id) if isinstance(ai_id, str) else None
+    alias_registered = expected is not None
+    supplied = bool(name_check.get("supplied")) if isinstance(name_check, dict) else False
+    found = bool(name_check.get("found")) if isinstance(name_check, dict) else False
+    card_registered = bool(card.get("member_table", {}).get("registered")) \
+        if isinstance(card, dict) and isinstance(card.get("member_table"), dict) else False
+    name_matches = bool(found and expected and expected in (name_check.get("display_name") or "")) \
+        if isinstance(name_check, dict) else False
+    display_name = card.get("display_name") if isinstance(card, dict) else None
+    flags_ok = bool(
+        shape_ok
+        and card.get("identity_auth_verified") is False
+        and card.get("independence_state") == "UNVERIFIED"
+        and card.get("write_access") == "read_only"
+        and card.get("recommendations_written") == 0
+        and card.get("auto_write_to_cloud") is False
+        and card.get("writes_recommendations") is False
+        and card.get("produces_receipts") is False
+        and card.get("triggers_schedule") is False
+        and card.get("enables_new_trigger") is False
+    )
+    if not shape_ok:
+        state = "seat_admission_shape_invalid"
+    elif not alias_registered:
+        state = "seat_alias_undeclared"
+    elif display_name != expected:
+        state = "seat_alias_mismatch"
+    elif not supplied:
+        state = "seat_registration_unknown"
+    elif not found or not card_registered:
+        state = "seat_not_registered"
+    elif not name_matches:
+        state = "seat_member_table_name_mismatch"
+    elif not flags_ok:
+        state = "seat_admission_flags_invalid"
+    else:
+        state = "seat_admission_verified"
+    return {
+        "seat_admission_rule_id": SEAT_ADMISSION_RULE,
+        "seat_admission_state": state,
+        "seat_admission_note": SEAT_ADMISSION_NOTES[state],
+        "seat_admission_hint": SEAT_ADMISSION_HINTS[state],
+        "seat_admission_ai_id": ai_id,
+        "seat_admission_display_name": display_name,
+        "seat_admission_expected_display_name": expected,
+        "seat_admission_alias_registered": alias_registered,
+        "seat_admission_member_table_supplied": supplied,
+        "seat_admission_member_table_registered": bool(card_registered and found),
+        "seat_admission_member_table_name_matches": name_matches,
+        "seat_admission_read_only_admission": flags_ok,
+        # 每日自动反馈证据分层：席位登记与准入对账一律不推出「每日自动执行已生效」；
+        # 首次自然 schedule 回执需回读真实产物后另行登记，此处恒 UNKNOWN、不 run_now。
+        "seat_admission_daily_automation_effective": False,
+        "seat_admission_first_run_receipt_state": "UNKNOWN",
+        "seat_admission_non_gate": True,
+        "seat_admission_is_gate": False,
+        "seat_admission_is_consensus_evidence": False,
+    }
+
+
 def seat_bridge_section(ai_id: str | None,
-                        member_table: Path | None = None) -> dict[str, Any]:
+                        member_table: Path | None = None,
+                        admission_parity: bool = False) -> dict[str, Any]:
     """只读桥接席位身份卡；不写推荐、不访问网络、不臆造身份核验。
 
     缺省（None）返回 seat_card_omitted，保持段 69 旧契约逐字不变。
+    admission_parity 为段 85 可选开关，缺省 False 时段 72 输出逐字不变；
+    开启时复用 --seat-member-table 同一只读输入，不新增输入通道。
     """
     if ai_id is None:
         return {"rule_id": SEAT_BRIDGE_RULE, "state": "seat_card_omitted",
@@ -574,6 +705,10 @@ def seat_bridge_section(ai_id: str | None,
     }
     for field in SEAT_BRIDGE_FIELDS:
         out[field] = card[field]
+    if admission_parity:
+        # 段 85：仅调用方显式开启时追加席位准入对账；成员表路径复用段 72 参数，
+        # 名称列由 seat.member_table_display_name 同源只读复验，不新增解析体系。
+        out.update(_seat_admission_parity(card, seat.member_table_display_name(member_table, ai_id)))
     return out
 
 
@@ -1315,6 +1450,7 @@ def build_feedback(pool_rows: list[dict[str, Any]], cloud_rows: list[dict[str, A
                    source_main_sha: str | None = None,
                    seat_ai_id: str | None = None,
                    seat_member_table: Path | None = None,
+                   seat_admission_parity: bool = False,
                    independence_annotation: dict[str, Any] | None = None,
                    independence_observed_ai_ids: Any = None,
                    independence_group_parity: bool = False,
@@ -1367,7 +1503,7 @@ def build_feedback(pool_rows: list[dict[str, Any]], cloud_rows: list[dict[str, A
         "compliance": compliance,
         "per_ai": per_ai,
         "cloud_pool": cloud,
-        "seat_bridge": seat_bridge_section(seat_ai_id, seat_member_table),
+        "seat_bridge": seat_bridge_section(seat_ai_id, seat_member_table, seat_admission_parity),
         "receipts": receipts_observation(receipts_dir),
         # 段 77：缺省不新增键，旧输出契约逐字不变（digest 源亦不变）
         **({"independence_bridge": independence_bridge_section(
@@ -1453,6 +1589,13 @@ def to_markdown(report: dict[str, Any]) -> str:
         ]
     elif s.get("state") == "seat_card_invalid_ai_id":
         lines += [f"- 席位状态未纳入：ai_id `{s.get('ai_id')}` 不合规（`{SEAT_BRIDGE_RULE}`），不写推荐。", ""]
+    if "seat_admission_state" in s:
+        lines += [
+            f"- 席位准入对账（`{SEAT_ADMISSION_RULE}`，只读）："
+            f"`{s['seat_admission_state']}`；{s['seat_admission_note']}；"
+            f"每日自动执行生效={s['seat_admission_daily_automation_effective']}，"
+            f"首次运行回执={s['seat_admission_first_run_receipt_state']}", "",
+        ]
     lines += [
         "## 四、证据分层与运行事实",
         "",
@@ -1551,6 +1694,12 @@ def main(argv: list[str] | None = None) -> int:
                         help="optional seat ai_id to include read-only seat status (omitted keeps old contract)")
     parser.add_argument("--seat-member-table", type=Path, default=None,
                         help="optional cloud shared_pool/README.md (read-only seat registration check)")
+    parser.add_argument("--seat-admission-parity", action="store_true",
+                        help="optional segment-85 read-only seat admission parity: reuse "
+                             "--seat-member-table to reconcile the Owner-registered account "
+                             "alias, member-table name column and read-only admission state; "
+                             "omitting it keeps segment 72 output byte-for-byte, never a claim "
+                             "of identity auth, independent inference or daily automation")
     parser.add_argument("--independence-annotation", default=None,
                         help="optional caller-supplied verified segment-76 independence_layering "
                              "JSON; omitting it keeps the old contract byte-for-byte, "
@@ -1612,6 +1761,7 @@ def main(argv: list[str] | None = None) -> int:
         receipts_dir=Path(args.receipts_dir) if args.receipts_dir else None,
         as_of=args.as_of, source_main_sha=args.source_main_sha,
         seat_ai_id=args.seat_ai_id, seat_member_table=args.seat_member_table,
+        seat_admission_parity=args.seat_admission_parity,
         independence_annotation=annotation,
         independence_observed_ai_ids=observed,
         independence_group_parity=args.independence_group_parity,

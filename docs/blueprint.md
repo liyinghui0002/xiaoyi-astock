@@ -3367,6 +3367,38 @@ E-54 不 dispatch/rerun/cancel 不变，段 60/61/62 不重编号，#305 转正�
 
 **合并补记（Owner 授权代行决策）**：承接 07:28 +08「授权你Owner」，按 `SANDBOX_PASS_MERGE_WITHOUT_PROD_DATA_001` 与段 74–83 范式，先回读 PR #379 精确 HEAD `9397002f47e6e826529b40e8c6525678f8d3f3e8`（`unit-tests` / `Compare PR base and head with current main` 两项 check 与 `Pull request branch freshness` / `U28 pre-layout research tests` 两个 workflow run 均 SUCCESS、ahead 1 / behind 0、reviews 0、`mergeable_state=clean`），合并前最终回读 main `cd550a4`、云仓 `b2f02af` 与开放 PR 后 `gh pr ready 379`，再以 `merge_method=merge` + `sha` 合并，merge commit / main **`83308ef3f659582243c77c959b448097951fdabf`**（`merged_at=2026-12-30T03:04:24Z`）。**合并后 main 复验**：2218 tests OK、preflight **144/144**、YAML **186** paths、manifest 29 units / **0 errors / 2 warnings**、依赖审计 32 units；真实 154 条共享池快照八开关同开只读实测仍得 `narrative_parity_verified`，七类篡改分别触发七个新状态而前七层全部仍通过，共享键逐字不变、digest 不变、新增键恰为 15 项白名单；云仓摘要首版 `b2f02af` 后按资料权威回写补记合并回执 `238bbd4`。并发窗口 #373 / #377 被窗口关闭（均未合并）、#378 / #374 仍开放，本段未擅自合并或编辑；删除只作用于本段已合并分支。
 
+### 45.32 参与席位准入与每日反馈状态对账（MULTI_AI_DAILY_FEEDBACK_SEAT_ADMISSION_PARITY_001，第八十五段）
+
+续节登记，不新增章号（§46 仍留给 #305 转正时重编）。本段由「继续优化推进」+ Owner 新要求「按规矩也加入多 AI 参与选股系统自动每天反馈股票」与命名「你的名字叫混元9815」触发；沿用段 78 `BRANCH_CLEANUP_RECHECK_001`、多平台多线并发干扰核查纪律、`EVIDENCE_DRIVEN_PROGRESS_001` 与四向规则 ID 对账口径。
+
+**Owner 命名与既有账本**：Owner 指定中文称呼「混元9815」为**另一个账户**，按 `core.multi_ai_pool.AI_ID_RE`（`^[a-z0-9][a-z0-9_-]{1,31}$`）落稳定 `ai_id=hunyuan9815`；云仓 `shared_pool/README.md` 成员表本就登记 `hunyuan13` /「混元13」一个账户，席位卡 `DEFAULT_AI_ID` / `DEFAULT_DISPLAY_NAME` 即该账户。两账户并存、互不替代、不改名、不互相冒充。中文称呼只作 `display_name`，不进幂等键、不作 ai_id、不写 `recommendations.jsonl`（对齐 `MULTI_AI_SEAT_IDENTITY_HUNYUAN13_001`）。
+
+**断点续传实时回读与并发干扰核查**：开工回读 public main `2a91640`、云仓 main `238bbd4`、开放 PR **14** 个（#378 `CLEAN`、#374 `UNKNOWN` 为并发窗口，其余历史 Draft）、远程分支 **69** 个；基线 **2218 tests OK** / preflight **144/144** / CI paths **186** / manifest **29 units / 0 errors / 2 warnings** / 依赖审计 **32 units**。近 20 个 Actions run 的 headBranch 仅 `main` 与并发功能分支 `governance/rule-id-parity-main-20261230-r5`；全仓无 `on: delete` 触发面、两仓无 `.git/*.lock`、本地 `ps` 仅宿主 prewarm（3 个 codebuddy prewarm）与 sheetagent MCP、无其他 agent 工作会话。runtime-data 仓 `commits/main` 回读 404，如实标 UNKNOWN，不臆造。`xiaoyi-scheduled-run` 自然调度 run 已有 SUCCESS 记录，但不等于定时任务首次运行回执到达或日频自动执行已生效。
+
+**缺口判定（先实证再认领）**：段 72 席位桥接 `seat_bridge_section(ai_id)` 只调 `seat.build_seat_card(ai_id=...)` 且不传 `display_name`，固定沿用**已有账户** `hunyuan13` 的默认称呼；段 77–84 八层只校对比独立性标注，一律不消费席位卡，也不校验成员表登记行名称列、席位准入状态与「席位登记 ≠ 每日自动反馈已生效」证据分层。真实 154 条共享池快照 + 云仓成员表只读实证（八开关同开前）：`--seat-ai-id hunyuan9815` 得到 `seat_card_included` / `display_name=混元13` / `seat_status=unregistered_read_only`，八层全部 `*_verified`，`digest_sha256` 与基线逐字不变；把成员表补上登记行（名称列写「混元9815」）后席位卡仍显示「混元13」，把名称列改错也无人检出。按 V2 防重复开发与 `RULE_TO_CALLSITE_CLOSURE_001` **只扩展同一唯一反馈入口与既有席位卡单一语义源**，不新建平行反馈包/共享池/中央调度器/身份认证入口，不重复解析共享池或对比报告、不改段 76 分层结果、不改已有账户任何字段。
+
+**实现契约**：`ci/multi_ai_seat_identity.py` 增 `SEAT_ALIASES`（Owner 已登记账户别名单一语义源，`hunyuan13` / `hunyuan9815` 两行）、`display_name_for(ai_id)`（未登记回落 `UNKNOWN`，不冒充已有账户）与 `member_table_display_name(path, ai_id)`（同源只读复验成员表名称列）；`build_seat_card` 的 `display_name` 缺省按别名表解析，默认 `hunyuan13` 既有输出与 digest 逐字不变。`ci/multi_ai_daily_feedback.py` 的 `seat_bridge_section` 增第 3 **可选参数** `admission_parity`、`build_feedback` 新关键字 `seat_admission_parity`、CLI `--seat-admission-parity`；新增 `_seat_admission_parity(card, name_check)` 纯内容判定，零 IO/零网络/无时钟，只消费段 70 唯一入口席位卡与同源名称列复验结果。bounded `SEAT_ADMISSION_STATES` 八态（`seat_admission_shape_invalid` / `seat_alias_undeclared` / `seat_alias_mismatch` / `seat_registration_unknown` / `seat_not_registered` / `seat_member_table_name_mismatch` / `seat_admission_flags_invalid` / `seat_admission_verified`）+ NOTES/HINTS 全覆盖 + `SEAT_ADMISSION_FIELDS` 17 项 `seat_admission_` 前缀白名单；`AI_ID_RE` 复用 `core.multi_ai_pool`，别名/准入枚举复用 `seat.SEAT_STATUSES` / `IDENTITY_AUTH_STATES` / `INDEPENDENCE_STATES` / `WRITE_ACCESS_STATES`。优先级形状 → 别名登记 → 别名一致 → 成员表提供 → 登记行 → 名称列 → 只读准入标志 → 准入成立，一律 fail closed 只记状态、不裁决、不抬升。复用 `--seat-member-table` 同一只读输入，不新增输入通道；不传开关时段 72 席位桥接、旧契约、digest 源、五节 `##` 结构逐字不变，Markdown 仅在「三、共享池现状」席位子节后追加一行只读标注。
+
+**证据纪律**：**席位准入只对账不裁决**；`seat_admission_verified` 只表示别名/成员表登记行/只读准入标志机械一致，不宣称身份认证、独立推演、盲测、模型身份核验、授权审核回写、首次自然 schedule 回执或每日自动执行已生效。恒 `seat_admission_daily_automation_effective=False` / `seat_admission_first_run_receipt_state=UNKNOWN` / `seat_admission_non_gate=True` / `seat_admission_is_gate=False` / `seat_admission_is_consensus_evidence=False`。状态分层：席位别名登记 / 只读身份卡 / 每日反馈包只读生成 / 授权审核回写 / 首次自然 schedule 回执 / 每日自动执行生效 / 生产验收**互不冒充**。Owner 既有「每天自动」授权与定时任务 `22163013`（每天 08:30、ACTIVE、原 prompt 逐字未改）不因本段改写、触发或宣称已运行；每日自动写入的是固定五节合规反馈包，**不是自动选股或股票推荐**；不 `run_now`、不 dispatch/rerun/cancel。
+
+**一览表与接口同步（本段逐项回执）**：
+
+| 同步对象 | 本段登记 |
+|---|---|
+| 蓝图一览表 | 本节 §45.32 续节；§46 仍留给 #305 转正时重编；段 60/61/62 不重编号 |
+| 进度记录 | `PROGRESS.md` 顶部第八十五段（含命名、并发干扰核查与合并回执补记） |
+| 规则/启动入口 | `AGENTS.md` 规则段、启动自检接手段、preflight 两个必需标记列表 144 → **148** |
+| 接口唯一权威表 | `docs/deployment.md` 第十四节追加段 85 只读入口说明（无新增独立脚本） |
+| CI 精确路径 | `.github/workflows/test-pre-layout.yml` 精确登记新测试文件，paths 186 → **187** |
+| 测试 | `tests/test_multi_ai_daily_feedback_seat_admission_parity.py` **56 tests**（常量/别名语义/成员表名称列/八态矩阵/证据纪律/桥接与 build_feedback/CLI/Markdown/接线守卫） |
+| 席位登记 | 云仓 `shared_pool/README.md` 成员表新增 `hunyuan9815` /「混元9815（本席位称呼）」行，状态 `UNREGISTERED / READ_ONLY`、provenance `seat_alias_only`，资料权威回写、不新增结构化推荐 |
+| 自我学习箱 | `docs/self_learning/2026-12-30-multi-ai-seat-admission-parity.md` + 私仓 `*-summary.md` 资料权威回写 |
+| 缺口核查/决策 | `/workspace/小艺选股-段85-参与席位准入与每日反馈对账优化报告.md`（决策卡合并/部署分离） |
+| 合并回执 | 待本段 PR 精确 HEAD CI 与合并后逐项补记（状态分层不跳跃，未合并前不预写回执） |
+| 分支清理补记 | `docs/audit/2026-12-30-branch-cleanup-audit.md` 第十三节（本段自身分支三条件复核后删除；删除前后数量按实时 `git ls-remote` 回读为准） |
+
+**边界与后续**：不改 `core/multi_ai_pool.py` 白名单/schema、不新增 B/C 类字段、不追溯改写 154 条历史记录、不写共享池 JSONL / runtime-data、不改单元代码/评分/阈值/推荐逻辑、调度组与 UNIT_DEPENDENCIES、cron/Secret/Runner、通知、交易、U08 或定时任务配置（含 `22163013` prompt）；不合并 #305、不关闭或编辑其他窗口 PR、不启用新触发器、不 dispatch/rerun/cancel、不开放外部 AI 自动写入、不发送真实通知；Owner 授权不扩张到部署或生产副作用。下一检查点仍为 U19 `intraday` 自然回执、08:30 定时任务首次运行回执与云仓 `operational-activity.json` 实际产物，本轮均未到达，如实标 UNKNOWN、不 `run_now`。
+
 ## 四十六、跨单元协同总原则与 U30：跨板块轮动、新阶段龙头提前发现（2026-12-30主线同步）
 
 > **本章中心思想：让系统从“多个单元各自选股、最后汇总名单”，升级为“各单元独立研究、共享可追溯事实、围绕市场事件形成并行协作、动态发现新机会、由后续市场结果验证”。**
