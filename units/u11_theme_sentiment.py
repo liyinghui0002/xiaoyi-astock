@@ -20,8 +20,14 @@ class U11ThemeSentiment(UnitBase):
 
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
         p = ctx["params"]
-        con = (facts.read_fact("boards_concept", mode=self.mode) or {}).get("payload") or []
-        ind = (facts.read_fact("boards_industry", mode=self.mode) or {}).get("payload") or []
+        con_fact = facts.read_fact("boards_concept", mode=self.mode) or {}
+        ind_fact = facts.read_fact("boards_industry", mode=self.mode) or {}
+        con = con_fact.get("payload") or []
+        ind = ind_fact.get("payload") or []
+        board_fact_refs = {
+            "concept": facts.public_ref(con_fact),
+            "industry": facts.public_ref(ind_fact),
+        }
         if not con and not ind:
             return {"status": "insufficient_data", "boxes": {}, "coverage": {"boards": 0},
                     "notes": {"reason": "共享池无板块事实，请先运行 u14_market_feed"}}
@@ -38,8 +44,8 @@ class U11ThemeSentiment(UnitBase):
                 "evidence": {"board_code": b["board_code"], "kind": b["kind"], "chg_pct": b["chg_pct"],
                              "amount": b["amount"], "count": b["count"], "lead": b["lead_name"],
                              "lead_chg_pct": b["lead_chg_pct"],
-                             "fact_ref": {"kind": f"boards_{b['kind']}", "data_date": fact.get("data_date")}},
-                "source_ids": [f"fact:boards_{b['kind']}"], "source_timestamp": "missing",
+                             "fact_ref": board_fact_refs.get(b["kind"])},
+                "source_ids": [f"fact:boards_{b['kind']}"], "source_timestamp": str(board_fact_refs.get(b["kind"], {}).get("source_timestamp") or "missing"),
                 "risks": ["题材热度为价格/成交额代理指标，未经社媒与公告核验；热度退潮风险"],
                 "invalid_conditions": ["板块涨幅转负且成交额萎缩（热度退潮）"],
             }
@@ -56,5 +62,5 @@ class U11ThemeSentiment(UnitBase):
                 "coverage": coverage,
                 "publish": {"kind": "theme_sentiment",
                             "hot": [{"name": i["name"], "score": i["score"]} for i in watch],
-                            "fact_ref": {"kind": "boards_concept", "data_date": fact.get("data_date")}},
+                            "fact_ref": facts.public_ref(con_fact)},
                 "notes": {"boards": len(allb)}}
