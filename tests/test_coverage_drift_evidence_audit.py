@@ -46,7 +46,7 @@ class TestWhitelistExtraction(unittest.TestCase):
 
     def test_real_snapshot_allowed(self):
         keys = audit.extract_snapshot_allowed(ROOT)
-        self.assertEqual(len(keys), 136)
+        self.assertEqual(len(keys), 142)
         self.assertIn("fund_flow_records", keys)
 
     def test_missing_and_unparseable(self):
@@ -58,8 +58,8 @@ class TestWhitelistExtraction(unittest.TestCase):
 
     def test_whitelist_key_counts(self):
         out = audit.whitelist_key_counts(ROOT)
-        self.assertEqual(out["snapshot_allowed"], 136)
-        self.assertEqual(out["governance_safe"], 137)
+        self.assertEqual(out["snapshot_allowed"], 142)
+        self.assertEqual(out["governance_safe"], 143)
         self.assertIsNotNone(out["pool_public_nested"])
 
 
@@ -192,7 +192,7 @@ class TestBuildAudit(unittest.TestCase):
     def test_real_repo_smoke(self):
         out = audit.build_audit(ROOT, receipts_dir=Path("/tmp/receipts106")
                                 if Path("/tmp/receipts106").is_dir() else None)
-        self.assertEqual(out["whitelist_key_counts"]["snapshot_allowed"], 136)
+        self.assertEqual(out["whitelist_key_counts"]["snapshot_allowed"], 142)
         self.assertGreaterEqual(out["summary"]["total_ast_keys"], 300)
         self.assertEqual(out["adjudication"], "none")
 

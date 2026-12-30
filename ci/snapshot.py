@@ -118,9 +118,12 @@ def _safe_ci_coverage(value: object) -> dict:
     "fund_flow_internal_consistency_mismatch_records",
     "fund_flow_provider_switch_count",
     "fund_flow_cross_source_sign_checked",
-    "fund_flow_cross_source_sign_disagree",
+    "fund_flow_cross_source_sign_disagree", "fund_flow_cross_source_sign_agree",
+    "fund_flow_cross_source_sign_flat", "fund_flow_cross_source_sign_rank_unavailable",
+    "fund_flow_cross_source_sign_rank_amount_unknown",
+    "fund_flow_cross_source_sign_daily_amount_unknown",
     "sector_linkage_fact_available", "sector_boards_covered", "sector_boards_known",
-    "sector_linkage_annotated", "sector_linkage_unknown", "sector_fetch_status",
+    "sector_linkage_annotated", "sector_linkage_unknown", "sector_fetch_status", "sector_snapshot_failure_category",
     "sector_boards_fetched_this_run", "sector_industry_lookup_failed_this_run",
     # 回执覆盖可见性（CI_COVERAGE_VISIBILITY_001，2026-12-30）：U17 跳过原因码与
     # U15 盘前外部市场回顾受控标量（不含 index_error / global_news_feeds 自由文本）

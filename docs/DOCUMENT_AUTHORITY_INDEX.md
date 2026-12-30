@@ -328,3 +328,16 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - **测试入口**：`tests/test_u27_notification_pipeline.py`；覆盖12/31凌晨补跑target_day=12/30时文件名仍为12/30，以及runner传参。
 - **合并状态**：PR #475 已合并（main merge commit `68ead3e1166cf04bbfbf650fca8c91b1b2689bbf`）；PR #477 已合并（最终main `753608fdc3c3e71cee6c0b2055f3227bd3f31823`）。最终main树与全量CI测试树相同，2868 tests / OK。自然跨日生产回执仍待观察。
 - **证据**：Run `52809554166` / Job `163467477528` 证明target_day=2026-12-30而报告文件为`closing_brief_2026-12-31.md`；report outbox被`report_window_before`正确阻止。
+
+## 2026-12-31｜U13行业资金失败与跨源校验可观测性
+- 权威契约：`docs/U13_FUND_FACT_QUALITY_CONTRACT.md`（§5.4–5.5）。
+- 学习/问题档案：`docs/self_learning/U13_SECTOR_FAILURE_DIAGNOSTICS_001.md`。
+- 运行入口：`units/u13_fund_flow.py`；回执受控字段由 `ci/snapshot.py`、`ci/governance_summary.py` 双白名单透传。
+- 回归入口：`tests/test_u13_fund_fact_quality.py`。
+- 状态：只补失败可观测性，不等于行业资金恢复；需后续自然运行证据。
+## 2026-12-31｜U13首次观察时间供应商身份隔离
+- **权威契约**：docs/U13_FUND_FACT_QUALITY_CONTRACT.md §2.3；首次观察按 (symbol, vendor, data_date) 隔离，供应商切换不继承旧来源时间。
+- **运行入口**：units/u13_fund_flow.py 中历史刷新/首次观察保留逻辑。
+- **行为回归**：tests/test_u13_fund_fact_quality.py（切源重置、同源保留、发布时间截止点精确边界）。
+- **规则入口**：AGENTS.md 与 docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md。
+- **候选验证**：PR #476 HEAD 1e3956d08406c7a46d923881de129ddbea1e574d，2858 tests / OK；Freshness与fingerprint检查SUCCESS。PR仍Draft，未合并，生产PIT未验证。

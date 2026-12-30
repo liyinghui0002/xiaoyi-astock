@@ -613,3 +613,5 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 **证据驱动判读链已闭合，物理投产前置未到达**：`production_readiness.status=not_adjudicated`、`owner_authorization_required=true`，六项前置为 Owner 单独授权、P2 许可、P7 评审、U30 自然回执、G3 微信实收、G5 稳定性验收；不得以文档、契约、测试或只读视图代替生产验收（§47.6 G5 / §47.8）。`adjudication=none`、fail-open、双负向：既不把硬编码已消除/四视图已汇合报成 U30 已投产，也不因仍缺证据判代码未合入/部署失败/违规。不改 `registry.py`/`PLANNED`/`ci/run_group.py`/单元代码/三层白名单/调度/cron/Secret/Runner/通知/交易/U08/`runtime-data`，不注册 U30、不启动 P6/P7，不 `run_now`/dispatch/rerun/cancel。
 
 - **规则标记**：U30 投产准入证据核销接手自检（段 108 证据驱动升级）
+
+3. **来源身份绑定**：U13首次观察时间按 `(symbol, vendor, data_date)` 保留；切换供应商不得继承其他来源的first_observed_at。供应商发布截止点必须严格越过才判stale，等于截止点仍为awaiting_source_publication。
