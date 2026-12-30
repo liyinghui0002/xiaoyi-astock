@@ -26,7 +26,7 @@
 | 契约已写 / 意图页段 90 补充 / 蓝图 §45.36 | 已完成 |
 | 规则四处接线 / 静态与双负向守卫 / workflow paths 与专项步骤 | 已完成 |
 | 云仓 README「写入流程」节与成员表 `authorization_ref` 列 / 当日反馈 / 成功案例 / 任务板 T4 | 已完成（资料权威回写，见云仓 `*-summary.md`） |
-| 精确 HEAD CI / Owner 授权合并 | 见 `PROGRESS.md` 第九十段末合并回执 |
+| 精确 HEAD CI / Owner 授权合并 | 已完成：PR #409 精确 HEAD `4dbf00f0` 四项检查全 SUCCESS、`clean`、ahead 1 / behind 0；Owner 授权合并 main `7780e898`；合并后 2388 tests OK、preflight pass（30/30、195/195）、守卫 10/10、paths 213、manifest 29/0/2（详见 `PROGRESS.md` 第九十段末） |
 | 每次写入已自动审核 / 每日自动执行生效 / 真实行情核验 / 生产验收 | 本会话不可核验，如实 UNKNOWN、不 `run_now` |
 | 真实身份认证入口 / 独立推演 / 盲测 / 自动 OutcomeLabel 能力画像 | 仍未实现，本段不构成实现 |
 
