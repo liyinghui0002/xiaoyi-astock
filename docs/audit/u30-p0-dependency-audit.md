@@ -385,7 +385,7 @@
 - Full-mode Run `52648028637` / Job `162926099571` SUCCESS：1572 tests / OK；preflight 21/21 required files、109/109 rule markers、无缺失；manifest 29 units / 0 errors / 2 warnings。
 - Freshness Run `52648028662` / Job `162926099322` SUCCESS：base `176513dca7cdb559fc8eef2408b52adf1c5bedbd`、head `9befe2c4c71a28094c401077da280f07d044b76a`、7 ahead / 0 behind、reasons=[]。
 - P4实现只读U01/U02/U03公开输出和U30自身公开历史，来源必须同日；输出角色变化，不比较跨单元score。P2实时成员请求新增双门授权和2×2×20上限，默认关闭。
-- CI明确shared_pool_written=false、production_state_written=false。U30仍未注册、未调度、未生产运行，故真实运行态历史尚未产生；P2许可/PIT阻塞，P5/P6/P7未完成。
+- CI明确shared_pool_written=false、production_state_written=false。U30仍未注册、未调度、未生产运行，故真实运行态历史尚未产生；P2许可/PIT阻塞，P5/P7未完成；P6的U30CrossBoard合成fixture mode=test烟测已通过CI，但自然数据运行与真实运行态历史仍待验证。
 
 
 ## 四十、P5既有共享PIT引擎发现与防重复决策（2026-12-30）
@@ -406,10 +406,10 @@
 - P6 r2测试已由PR #364合入main并通过精确HEAD CI（1638 tests / OK）；此次误写已通过PR #363纠正，未改生产runtime-data、调度、Secret、通知或交易策略。
 
 
-## 四十三、P6隔离UnitBase mode=test烟测精确HEAD验收（2026-12-30）
+## 四十三、P6 U30CrossBoard mode=test烟测精确HEAD验收（2026-12-30）
 
 - PR #364 source HEAD `212c5f9da45a33c2f82a7991593de300d59b00e7`已合入main，merge SHA `8ec2e37cfdac54ac87db188b01281edfb3cb239a`。
 - Full-mode Run `52650898999` / Job `162935614909` SUCCESS：1638 tests / OK；manifest 29 units / 0 errors / 2 warnings。
 - Freshness Run `52650899076` / Job `162935615233` SUCCESS：base_behind_main=0、head_ahead_base=5、head_behind_base=0、reasons=[]。
-- 测试通过UnitBase.run两次：第一次`newly_observed`，第二次读取上次U30公开输出历史后`role_expanded`；仅临时`state.test.sqlite`和`shared_pool-test`，没有normal `state.sqlite`或normal shared_pool。
+- 测试实际实例化`U30CrossBoard(mode="test")`并运行两次：第一次`newly_observed`，第二次读取上次U30公开输出历史后`role_expanded`；仅临时`state.test.sqlite`和`shared_pool-test`，没有normal `state.sqlite`或normal shared_pool。
 - 合成fixture、不触网、不启用成员查询；不代表真实数据源或生产运行。P2许可/P5 PIT仍阻塞，U30未注册/未调度，P7未开始。
