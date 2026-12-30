@@ -273,13 +273,23 @@
 
 - 触发条件：任何AI账号/工作代理首次进入本仓库工作区、收到本项目任务或从其他分支/沙箱续接时，必须先完成本节；不得等用户再次解释项目规矩。
 - 宿主支持自动读取仓库指令时，以根目录本文件为入口；宿主未自动加载AGENTS.md时，必须由该宿主的项目指令/启动配置显式加载本文件及 docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md。仓库文件不能自行唤醒休眠AI，也不能强制不支持该约定的宿主加载；不得把“文件已存在”说成“所有AI已自动接入”。
-- 加入后先读取 docs/blueprint.md 第39.9–39.12节、docs/multi_ai_shared_pool_cloud.md 第6–10节、docs/self_learning/2026-12-29-multi-ai-opinion-storage-privacy-review.md、PROGRESS.md 中 MAI-ACCOUNT 进度，以及当前 registry.py 的U01–U29登记；按本次任务读取适用单元的权威规则，不要求无差别复制全部业务代码。
+- **第 0 项（段 87 补，先于其他文档）**：先读 `docs/MULTI_AI_PARTICIPATION_INTENT.md`（一页纸 Owner 意图与长期闭环），按 `MULTI_AI_OWNER_INTENT_ONBOARDING_001` 用四句话复述「很多不同 AI/不同账号 → 每日反馈云仓共享池 → 长期比思维与为什么 → 选最优、自我学习、整个大系统升级」；复述不出来不得开始改代码或写共享池。
+- 加入后先读取 docs/blueprint.md 第39.9–39.12节（含 §39 开头意图导读、§14 一览表 U26 行、§45.34）、docs/multi_ai_shared_pool_cloud.md 第6–10节、docs/self_learning/2026-12-29-multi-ai-opinion-storage-privacy-review.md、PROGRESS.md 中 MAI-ACCOUNT 进度，以及当前 registry.py 的U01–U29登记；按本次任务读取适用单元的权威规则，不要求无差别复制全部业务代码。
 - 席位身份必须来自宿主/授权接入方可验证的身份绑定；消息正文自报 ai_id 不构成认证。未登记席位默认UNREGISTERED / READ_ONLY；未登记或身份无法验证时不得写共享池、领取需写权限任务或读取未授权私有数据。
 - 记录真实模型与推理环境；不能确认本地部署时标记 unknown 或对应未验证模式，不得把Auto-Model、托管模型或云端沙箱称为本地模型。
 - MULTI_AI_INDEPENDENT_INFERENCE_001：共享事实，不继承他人推荐。独立推演只使用获准的共享事实快照和适用规则。其他席位的候选股、评分、排序、理由、共识及其衍生摘要不得进入盲测前输入；若它们已经出现在上下文/输入中，必须标记非盲、非独立，不得冒称独立结果。
 - 先生成并锁定本席位结果，再揭盲比较；记录可验证的席位、模型模式、run_id、snapshot_id、as_of、规则版本和生成来源。只有独立性证据齐全才标记 independent_inference。
 - 写回必须使用已验证身份和明确授权的写入路径；不能因克隆仓库、读到共享池或完成分析而推定有写权限。
 - 本规则复用现有项目入口和各席位自治执行，不建立中央调度器、中央推荐器、中央审批门禁或新的平行启动体系；各AI仍在自己的宿主/沙箱内执行并对自己的结果负责。
+
+## MULTI_AI_OWNER_INTENT_ONBOARDING_001｜接手先读 Owner 意图（第八十七段）
+
+- **触发条件**：任何 AI 账号/工作代理首次进入本仓库工作区、收到本项目任务、从其他分支/沙箱续接，或用户说「继续」时；不因无当日推荐、CI 等待、定时任务未到达而跳过，也不等用户再次解释项目想法。
+- **先对账再动手**：多 AI 参与选股系统已存在（U26、`core/multi_ai_pool.py`、`ci/multi_ai_*`、云仓 `shared_pool/`、`MULTI_AI_DAILY_FEEDBACK_001`、§39 与 §45.16–45.34），按 `HISTORICAL_CAPABILITY_FALSE_NEGATIVE_001` 与 V2 防重复开发**不得因"看不懂意图"就新建平行共享池/中央调度器/推荐器/身份认证入口/第二套反馈包**，也不得改写 §39 既有工程分层结论。
+- **执行动作**：① 读 `docs/MULTI_AI_PARTICIPATION_INTENT.md` 全页；② 用四句话复述（差异是输入不是噪声 / 每天按原有节奏反馈到云仓共享池、无新增也反馈 / 长期比「思维与为什么选这个票」、选最优 / 升级整个大系统但不投票不覆盖不自动改策略）；③ 再执行 `MULTI_AI_PARTICIPANT_BOOTSTRAP_001` 与启动自检；④ 回读 `PROGRESS.md` 顶部最新段、大蓝图 §14 一览表与最新续节、云仓 `shared_pool/README.md`，从尚未完成处续接；⑤ 困难、解决思路、解决办法写入双仓自我学习箱，问题查云仓 `ERROR_BOX.md`、办法查 `SUCCESS_CASES.md`。
+- **口径**：Owner 说的「AI 被驯化后的性格不同、调用模型不同、同一时点选出的票不同」是**意图层**；§39 把差异拆成 `ai_id` / 模型身份状态 / 上下文隔离 / 独立性四态并「不预设账号具有固定人格」是**验证层**，两者不矛盾，不得把验证层读成「Owner 想法被否定」，也不得把意图层当成已通过身份认证或盲测。
+- **调用入口与验证**：本文件规则标记 + `docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md` 自检段 + `ci/xiaoyi_full_mode_preflight.py` 两个必需标记列表（开工前实测 183/183 → **187/187**）+ `tests/test_multi_ai_owner_intent_onboarding.py` 静态守卫 + `.github/workflows/test-pre-layout.yml` 精确 paths（195 → **200**）+ `docs/deployment.md` 第十四节接口唯一权威表 + `docs/DOCUMENT_AUTHORITY_INDEX.md` + `docs/blueprint.md` §45.34 + `PROGRESS.md` 第八十七段。
+- **边界**：本规则只管「接手时先读懂意图」，是会话启动纪律，不是平台自动 Hook；仓库文件不能自行唤醒休眠 AI，宿主未自动加载 `AGENTS.md` 时须由宿主显式加载入口。不构成买卖建议、不下单、不投票、不覆盖主系统单元输出；不写 U08 私有数据/持仓/成本/凭证/token/secret、U27 outbox、原始聊天文本；不改单元代码/评分/阈值/调度组/cron/Secret/Runner/通知/交易/runtime-data/定时任务 prompt；不 `run_now`/dispatch/rerun/cancel、不启用新触发器、不开放外部 AI 自动写入。状态分层：意图文档已写 / 规则已接线 / 精确 HEAD CI / 已合并 / 每日自动执行生效 / 生产验收**互不冒充**。
 
 ## MULTI_AI_OPINION_STORAGE_PRIVACY_001｜多AI完整意见存储与公开数据边界
 

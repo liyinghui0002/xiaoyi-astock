@@ -146,3 +146,12 @@
 - 共享结果账本：`research/pit_backtest/outcome_ledger.py`（PR #396已合入main）；追加LOCK_EX、读取LOCK_SH、逐行哈希校验、损坏行整本fail-closed、JSONL末行分隔符恢复。
 - 专项回归：`tests/test_pit_backtest_engine.py`、`tests/test_pit_backtest_outcome_ledger.py`；完整CI回执见 `docs/self_learning/2026-12-30-pit-outcome-ledger-read-integrity.md`。
 - 适用边界：共享研究模块，不代表U26/U30 adapter、ReplayContext历史事件时间、PIT来源许可或生产回放已完成；record_sha256不是数字签名。
+
+
+## 2026-12-30｜段 87 多 AI 参与选股 Owner 意图可读性（[MULTI_AI_OWNER_INTENT_ONBOARDING_001]）
+
+- **权威意图页**：`docs/MULTI_AI_PARTICIPATION_INTENT.md`（一页纸接手必读：一句话目的 / 差异是输入 / 每日反馈 / 长期比思维与为什么 / 选最优与整体升级闭环 / 四句话复述 / 硬边界 / 接手清单）。
+- **蓝图依据**：`docs/blueprint.md` §14 完整独立小单元清单 U26 行、§39 开头意图导读、§45.34 续节；不新增章号、不改写 §39 既有工程分层结论。
+- **同一闭环的白话层**：`docs/unit_blueprints/U26-multi-ai-feedback-learning.md` 〇节、`docs/XIAOYI_PROJECT_VISION_AND_HANDOVER.md` 五·补；工程契约仍以 U26 单元蓝图、云仓 `shared_pool/README.md` 与 §45.16–45.34 为准，白话层不替代契约。
+- **接线**：`AGENTS.md` 新规则段 + `MULTI_AI_PARTICIPANT_BOOTSTRAP_001` 第 0 项、启动自检新段、`ci/xiaoyi_full_mode_preflight.py` 的 REQUIRED_FILES 与两个 REQUIRED_MARKERS 元组、`tests/test_multi_ai_owner_intent_onboarding.py` 静态与负向守卫、`.github/workflows/test-pre-layout.yml` 精确 paths 与专项步骤、`docs/deployment.md` 第十四节「接手意图入口」行。
+- **状态**：意图已写 / 规则已接线 / 精确 HEAD CI / 已合并 / 私仓资料权威回写 / 首次自然 schedule 回执 / 每日自动执行生效 / 生产验收**互不冒充**；本段无新增代码入口、无新增推荐、无新增自动化任务，不宣称身份认证已实现或日频自动执行已生效。

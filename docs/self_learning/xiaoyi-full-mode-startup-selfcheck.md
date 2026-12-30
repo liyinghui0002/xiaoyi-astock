@@ -238,10 +238,21 @@
 - 文档状态性段落必须注明as_of和source_main_sha；旧快照改标HISTORICAL_ONLY，不能保留“实时/当前”标题误导后续接手。
 - 调用入口：AGENTS.md、本启动自检、ci/xiaoyi_full_mode_preflight.py必需文件/标记、tests/test_branch_quarantine.py正反回归、.github/workflows/branch-quarantine-retention.yml（复用现有Freshness所有成功PR/main-push/schedule运行；无新增cron、无写权限）。此workflow只管理显式allowlist，不是ChatGPT平台on-message Hook。
 
+## MULTI_AI_OWNER_INTENT_ONBOARDING_001｜接手先读 Owner 意图自检
+
+任何 AI 接手或用户说「继续」时，先确认：
+
+1. 已读 `docs/MULTI_AI_PARTICIPATION_INTENT.md` 全页，并能用四句话复述：差异是输入不是噪声 / 每天按原有节奏反馈到云仓共享池、无新增也反馈 / 长期比「思维与为什么选这个票」、选最优 / 自我学习让整个大系统升级但不投票不覆盖不自动改策略。
+2. 已确认「意图层」（Owner 说的性格/模型差异）与「验证层」（§39 身份四层、独立性四态、不预设固定人格）不矛盾；不因读不懂意图就新建平行共享池、中央调度器、推荐器、身份认证入口或第二套反馈包。
+3. 已回读 `PROGRESS.md` 顶部最新段、`docs/blueprint.md` §14 一览表与 §39 意图导读 / §45.34、云仓 `shared_pool/README.md`；旧快照不作当前状态。
+4. 困难、解决思路、解决办法写入双仓自我学习箱；问题查云仓 `ERROR_BOX.md`，办法查 `SUCCESS_CASES.md`。
+5. 这是会话启动纪律，不是平台自动 Hook；宿主未自动加载 AGENTS.md 时须由宿主显式加载入口。文档已写 ≠ 每日自动执行已生效 ≠ 身份认证已实现。
+
 ## MULTI_AI_PARTICIPANT_BOOTSTRAP_001｜新AI席位加入自检
 
 新AI首次进入仓库、收到项目任务或从其他沙箱续接时，逐项确认：
 
+0. 已完成 `MULTI_AI_OWNER_INTENT_ONBOARDING_001` 意图自检（读一页纸并复述四句话）。
 1. 已读取根目录 AGENTS.md。宿主未自动加载AGENTS.md时，必须由该宿主的项目指令/启动配置显式加载本入口；不能把仓库文件存在等同于宿主已加载或AI已被唤醒。
 2. 已读取蓝图第39.9–39.12节、共享池契约第6–10节、对应意见存储隐私审查档案、PROGRESS中的MAI-ACCOUNT状态和当前 registry.py 的U01–U29登记，并识别本任务适用的单元规则。
 3. 已区分宿主账号身份、席位身份、模型身份和运行环境。未登记席位默认UNREGISTERED / READ_ONLY；身份未经验证时保持只读；模型/运行环境无法验证时标记unknown。
