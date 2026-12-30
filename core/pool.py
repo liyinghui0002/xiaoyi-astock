@@ -360,11 +360,18 @@ def _safe_public_tree(value: Any, *, parent_key: str = "", depth: int = 0):
     if parent_key == "flow_windows":
         if not isinstance(value, dict):
             return {}
-        return {
-            horizon: _safe_public_tree(value[horizon], parent_key="_flow_window", depth=depth + 1)
-            for horizon in ("3", "5", "10", "20")
-            if horizon in value
-        }
+        out = {}
+        for key, item in value.items():
+            if key in {"3", "5", "10", "20"}:
+                safe = _safe_public_tree(item, parent_key="_flow_window", depth=depth + 1)
+            elif _dynamic_public_key("flow_windows", key):
+                # Preserve the established intraday/daily public summaries unchanged.
+                safe = _safe_public_tree(item, parent_key=key, depth=depth + 1)
+            else:
+                continue
+            if safe is not _DROP:
+                out[key] = safe
+        return out
     if parent_key == "_flow_window":
         if not isinstance(value, dict):
             return {}
