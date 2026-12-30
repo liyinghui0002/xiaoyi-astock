@@ -9,7 +9,7 @@ from ci.process_notifications import main as notification_worker_main
 from unittest.mock import patch
 
 from ci.schedule_registry import GROUPS
-from ci.run_group import _notification_report_type_for_groups, catchup_plan, watchdog_unit_order
+from ci.run_group import _notification_report_type_for_groups, catchup_plan, watchdog_unit_order, run_units
 
 from units.u27_display import U27Display
 
@@ -770,6 +770,53 @@ class NotificationWorkerCliGuardTests(unittest.TestCase):
         # exemption list aligned with REPORT_MESSAGE_TYPES to avoid drift.
         from core.notifications import REPORT_MESSAGE_TYPES, REPORT_WINDOW_EXEMPT_TYPES
         self.assertEqual(set(REPORT_MESSAGE_TYPES), set(REPORT_WINDOW_EXEMPT_TYPES))
+
+
+
+    def test_u27_uses_runner_target_day_for_cross_day_catchup_report(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            unit = object.__new__(U27Display)
+            unit.mode = "normal"
+            unit.params = {"target_day": "2026-12-30"}
+            unit.notification_report_type = "closing_report"
+            outputs = {
+                "u01_leader": {
+                    "payload": {}, "published_at": "2026-12-30T15:00:00+08:00",
+                    "data_date": "2026-12-30", "run_id": "fixture-run",
+                    "rule_version": "fixture-v1",
+                }
+            }
+            with patch("units.u27_display.today_str", return_value="2026-12-31"), \
+                 patch("units.u27_display.pool.read_all_outputs", return_value=outputs), \
+                 patch("units.u27_display.enqueue_fresh_events", return_value={"status": "queued"}), \
+                 patch("units.u27_display.enqueue_report_event",
+                       return_value={"status": "not_queued", "reason": "report_window_before"}), \
+                 patch("core.config.ROOT", Path(tmp)):
+                result = unit.analyze({})
+            self.assertEqual(result["coverage"]["day"], "2026-12-30")
+            self.assertEqual(result["coverage"]["file"], "reports/closing_brief_2026-12-30.md")
+
+    def test_run_units_propagates_target_day_to_u27(self):
+        captured = []
+
+        class FakeU27:
+            def __init__(self, mode):
+                self.params = {}
+            def run(self):
+                captured.append(dict(self.params))
+                return {"unit_id": "u27_display", "status": "success"}
+            def close(self):
+                return None
+
+        with patch("ci.run_group.UNITS", {"u27_display": FakeU27}), \
+             patch("ci.run_group.now_iso", return_value="2026-12-31T02:08:00+08:00"):
+            run_units(
+                ["u27_display"], "test", False,
+                notification_report_type="closing_report",
+                target_day="2026-12-30",
+            )
+        self.assertEqual(captured[0]["target_day"], "2026-12-30")
+
 
 
 if __name__ == "__main__":
