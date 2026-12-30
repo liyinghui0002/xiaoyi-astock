@@ -8,10 +8,10 @@
 - 仓库：`liyinghui0002/xiaoyi-astock`
 - 本轮main基线：`6b8f23fb058927af57df39379ad5ca1b2b650e60`
 - 研究PR：[#416](https://github.com/liyinghui0002/xiaoyi-astock/pull/416)，branch `research/u14-baostock-index-kline-probe-20261230-r2`
-- 研究HEAD：`3ff9707ce287fe490a462d86f4326acff64c9c17`
+- 当前研究PR HEAD：`dfb3cf101e5fcbbc796d482f44d9db921008e23f`；相对main 10 ahead / 0 behind，五个变更文件。
 - 原始探针代码HEAD `3ff9707ce287fe490a462d86f4326acff64c9c17`相对main为3 ahead / 0 behind，改动仅为一次性workflow、探针脚本、专项测试三个文件；加入本审查文档和workflow触发路径后的当前PR HEAD以PR实时快照为准（文档增量不改变探针脚本/测试逻辑）。
-- Runner：Run `52715675654` / Job `163148562674` SUCCESS；精确HEAD为上述研究HEAD。
-- 测试：6项确定性测试全部通过。
+- 原始探针Run：`52715675654` / Job `163148562674` SUCCESS。
+- 当前HEAD复测：Run `52718839447` / Job `163159209342` SUCCESS；6项确定性测试通过，五个指数仍各59条有效唯一日线，重复/无效均为0；未持久化原始行情。
 - API样本：BaoStock client 0.9.4；`query_history_k_data_plus`；frequency=d；adjustflag=3；请求窗口为2026-10-01至2026-12-30。以下五个指数各返回59条有效唯一日线，实际日期范围均为2026-10-08至2026-12-29，重复日期0、无效行0。Runner在2026-12-30 17:09（北京时间）发起请求，虽请求end_date为12-30，最新返回仍为12-29；本次样本没有证明12-30当日日线在17:09前已可用。
   - `sh.000001` 上证综指
   - `sz.399001` 深证成指
@@ -154,3 +154,12 @@ BaoStock日线返回字段中的`date`是交易所行情日期（YYYY-MM-DD）�
 5. 许可、时间、字段、覆盖、存储边界全部有证据后，再提生产接入PR；生产调度/部署仍需独立授权与生产回执。
 
 **当前结论：BaoStock是可继续研究的指数日线技术候选，但不是已获许可的生产数据源。P0-3保持未完成，生产接入关闭。**
+
+## 8. 研究探针依赖隔离问题与修复回执
+
+- 首次将探针纳入完整项目测试时，Run `52718656887` / Job `163158590030`执行2399项测试，出现1项ImportError：`ModuleNotFoundError: No module named 'baostock'`。
+- 根因：探针脚本在模块顶层导入可选BaoStock包；全局测试发现该测试模块时，默认项目环境未安装该可选依赖。该问题属于研究脚本导入边界，不是U14生产运行故障。
+- 修复：提交 `1b722d89c468aa53a992cbff378987c921d0bfdd` 将BaoStock导入延迟到`main()`；专用研究workflow仍固定安装`baostock==0.9.4`后再执行在线探针。
+- 修复后完整项目Run `52718839444` / Job `163159197929`：`Ran 2404 tests / OK`；manifest为29 units、0 errors、2 warnings。
+- 当前HEAD分支新鲜度Run `52718897244`：SUCCESS；HEAD相对main 10 ahead / 0 behind。
+- 预防：研究脚本的可选外部数据包不得在模块导入阶段成为全局测试依赖；只有实际运行探针时才加载，并由隔离的研究workflow安装固定版本。修复后已回读脚本和当前HEAD CI回执。
