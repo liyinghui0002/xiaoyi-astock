@@ -87,14 +87,11 @@ class U13FundFlowWindowTests(unittest.TestCase):
         duplicate["source_available_at"] = "not-a-timestamp"
         data.append(duplicate)
         expected_days = [row["data_date"] for row in data[:3]]
-        result = aggregate_fund_flow_windows(
-            data, "2024-08-20T23:59:59+08:00",
-            expected_trading_days=expected_days,
-        )
-        self.assertEqual(result["rejected"]["duplicate_data_date"], 2)
-        self.assertEqual(result["eligible_trading_days"], 2)
-        self.assertEqual(result["windows"]["3"]["status"], "invalid_data")
-        self.assertIsNone(result["windows"]["3"]["net_amount"])
+        with self.assertRaisesRegex(ValueError, "duplicate fund-flow record"):
+            aggregate_fund_flow_windows(
+                data, "2024-08-20T23:59:59+08:00",
+                expected_trading_days=expected_days,
+            )
 
     def test_missing_provider_contract_is_rejected(self):
         data = rows(3)
