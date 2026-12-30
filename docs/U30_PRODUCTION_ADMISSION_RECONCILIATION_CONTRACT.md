@@ -80,5 +80,5 @@ Owner 引用段 107 报告的描述要求**同时解决**：U30 蓝图 28 节堆
 - `tests/test_u30_production_admission_reconciliation.py`：行为测试（四视图汇合、9 项核销形状、3 项证据驱动、物理前置、fail-open、零裁决、双负向、JSON 可序列化、CLI）。
 - `tests/test_u30_production_admission_reconciliation_contract.py`：契约静态守卫与双负向守卫（脚本不得注册/改调度/触发运行，契约必须声明硬编码消除、物理前置与状态分层）。
 - 段 105 守卫同步：`EXPECTED_OUTPUT_KEYS` 增加 3 个升级键，新增 2 条禁止硬编码回归的守卫（26 tests）。
-- 接线：preflight REQUIRED_FILES（62 → 66/66）、workflow 精确 paths（264 → 268）与两个专项步骤、AGENTS/启动自检/deployment/blueprint §48.5 续节/权威索引/PROGRESS/自我学习档案补记、云仓资料权威回写。
+- 接线：preflight REQUIRED_FILES（62 → 67/67）、workflow 精确 paths（264 → 269）与两个专项步骤、AGENTS/启动自检/deployment/blueprint §48.5 续节/权威索引/PROGRESS/自我学习档案补记、云仓资料权威回写。
 - 全量单测 + preflight + manifest + 精确 HEAD CI（两项 check-runs 全 success）+ 授权合并 + 合并后 main 复验 + PROGRESS 回执 + 云仓写后回读。

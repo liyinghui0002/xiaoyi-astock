@@ -670,7 +670,7 @@
 - **真实缺口**：G1 `ci/delivery_chain_status.py` 自述 `upstream receipts not wired into this view yet`，`DELIVERY_STAGES` 前 7 阶段（`planned` 至 `consumer_receipt`）恒 `unknown`；39 份自然回执已携带组/阶段/交易日/单元终态与 catchup_plan，却无一张视图与同日官方简报对齐。§47.6 明确 G3「12-30真实交付仍未形成闭环」、G5「未完成；不得以文档或测试代替生产验收」、「用户微信实收 ← 唯一不可降级验收锚点【G3】」。
 - **口径铁律**：**简报存在 / G1 `report_generated=ok` / `provider accepted` 不等于 G3 交付闭环、微信实收或当日有效推荐证据**；`phase=premarket` 与「A股收盘复盘」标题只是语义落差（`premarket_vs_closing_title`），`stale_input=true` 与「当日有效来源」为空不等于生成失败、部署失败或违规；`workflow_run_id` / `catchup_plan` / `coverage_key_count` 只是只读线索，不验证 Run/SHA、不等于渠道回执。
 - **只做只读对齐**：脚本 AST 提取 G1 阶段表（`Assign` 与 `AnnAssign` 均支持）、不 import/不修改 G1；零裁决（`adjudication=none`、`delivery_verdict=not_adjudicated`）、fail-open、双负向；输出 `g1` / `receipts` / `alignment`（四类 `phase_report_alignment`）/ `stage_evidence_gap`（前 7 阶段 + G3/G5 重启条件）。`policy` 固化 `no_g1_mutation` / `no_report_or_outbox_mutation` / `title_semantics_not_equal_delivery_verdict` / `stale_input_not_equal_failure` / `upstream_evidence_not_equal_g3_closure`。**不改 G1 脚本、reports/、outbox/、`core/notifications.py`、U27 通知链**，不新建中央门禁/第二套 schema。
-- **接线**：契约 + 只读脚本 + `tests/test_receipt_delivery_chain_alignment.py`（20 tests）+ `tests/test_receipt_delivery_chain_alignment_contract.py`（静态/双负向）+ 本段 + 启动自检段 + preflight 必需文件（57 → 66/66）与两个必需标记元组（243/243 → 251/251）+ workflow 精确 paths（259 → 268）与两个专项步骤 + deployment 第二十一节 + 蓝图 §48.5 第五续节 + 权威索引 + PROGRESS 第一百零八段 + 自我学习档案 + 云仓资料权威回写。
+- **接线**：契约 + 只读脚本 + `tests/test_receipt_delivery_chain_alignment.py`（20 tests）+ `tests/test_receipt_delivery_chain_alignment_contract.py`（静态/双负向）+ 本段 + 启动自检段 + preflight 必需文件（57 → 67/67）与两个必需标记元组（243/243 → 257/257）+ workflow 精确 paths（259 → 269）与两个专项步骤 + deployment 第二十一节 + 蓝图 §48.5 第五续节 + 权威索引 + PROGRESS 第一百零八段 + 自我学习档案 + 云仓资料权威回写。
 - **边界与状态分层**：不编辑或合并其他窗口 PR；不追改云仓 160 条推荐与 154 条 provenance、`index.jsonl`、digest、成员表既有单元格值；不改 6 个任务 cron/status/prompt/触发器；不 `run_now`/dispatch/rerun/cancel；不构成买卖建议。代码在 main / 契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / 自然回执到达 / 报告已生成 / outbox queued / provider accepted / 微信实收 / G3 交付闭环 / 当日有效推荐证据 / G5 稳定性验收 / 生产验收**互不冒充**。
 
 
@@ -683,6 +683,16 @@
 - **凭据安全**：PAT/Secret/AppSecret/密码/私钥只核对名称、存在性、scope、权限、到期/轮换元数据；不读取、不输出、不复制、不写入公开证据包，不要求用户粘贴到聊天。基线和证据包保存在受控私有工作区。
 - **调度与通知安全**：不新增第二套调度器；不因迁移擅改生产cron、Runner权限、Secrets、通知收件人、双重opt-in、时间门禁、策略阈值或U08私有数据。恢复调度器必须从当前代码单一源读取规格，并取得手动dispatch与下一自然tick双回执；provider accepted不等于设备送达。
 - **人工触发，不宣称平台自动Hook**：当前没有已验证的平台级迁移自动Hook；每次迁移由负责人在迁移工单/Runbook中人工触发before与after CLI。不得把规则文档、启动自检或CLI存在说成后台自动执行。
+## XIAOYI_EVIDENCE_CHAIN_TROUBLESHOOTING_001｜小艺端到端故障排查与修复闭环
+- **触发范围**：用户反馈报告未生成/未收到、定时任务异常、单元无回执、报告内容缺失、通知失败或交付链状态不一致时；跨单元、跨仓库和跨平台问题同样适用。
+- **排查顺序**：从用户可见结果向内追踪第一个断点，依次核对：①用户实际看到/收到的内容与时间、预期交付物；②成功与失败实例的稳定 run_id/message_id/attempt_id 对照；③预期 schedule/dispatch/watchdog 触发与 workflow event；④Run 的实际 checkout SHA、Job steps 与原始日志；⑤分组/单元终态、receipt 与 runtime-data 原始事实；⑥报告生成及最终渲染文本；⑦outbox 是否入队；⑧worker 时间窗、授权门禁和通道尝试；⑨provider 响应/receipt；⑩用户设备实际收件确认。按任务适用范围逐层检查，不把无关层强行设为前置条件。
+- **先证据后归因**：并排比较成功/失败案例，定位两者第一个可证实的分叉点；先读原始日志、实际 payload、回执和当前代码，再提出根因。区分数据生产、数据消费、展示渲染、调度、队列、worker、服务商与设备收件；历史故障只作线索，不能代替当前实例证据。
+- **最小修复**：只修改已证实故障所在层，优先复用既有入口；保留默认行为、双重授权、隐私边界、fail-open 与单元独立性。时间窗豁免不得绕过授权门禁；内容渲染缺失不得误改上游选股/采集；数据日期兜底必须保留无日期时 UNKNOWN，并经 Owner 授权。
+- **回归与回读**：使用真实 payload 形态增加正向和负向测试；核对目标分支/父分支/HEAD、Blob、diff；在最终精确 HEAD 运行专项测试、全量测试和 preflight，读取实际 Job steps/logs；合并后回读文件、commit、PR、回执及下一次适用自然运行证据。
+- **状态分层**：代码已改、测试通过、已提交、已合并、生产运行、workflow触发、worker尝试、provider accepted、用户设备实收分别记录。provider accepted 不等于设备送达；CI 绿色不等于自然 schedule 恢复；文档/规则存在不等于平台自动 Hook。
+- **当前案例锚点（历史事实）**：2026-12-30 U27 排查记录见 docs/self_learning/2026-12-30-xiaoyi-evidence-chain-troubleshooting.md；PR #455 修复正式报告时间窗独立门禁，补发时修复 workflow Secret 引用文本污染；PR #456 修复 U27 通用兜底渲染丢值；后续 Owner-authorized commit 增加记录级 data_date 兜底但无日期仍 UNKNOWN；PR #457 增加只读、零裁决、fail-open 交付链状态表。上述修复不证明 schedule 可靠性或用户设备实收已恢复。
+- **禁止**：不得只凭 workflow conclusion 推断源码失败；steps/logs 缺失写 UNKNOWN；不得把报告生成等同入队、accepted 等同实收；不得因单点阻塞停掉无依赖工作；不得新建第二套调度器、消息总线或中央业务门禁。
+- 精确状态标记：provider accepted 不等于用户设备实收；从用户可见结果向内追踪第一个断点。
 
 
 ## 段 108 证据驱动升级｜U30 投产准入核销（U30_PRODUCTION_ADMISSION_RECONCILIATION_001）

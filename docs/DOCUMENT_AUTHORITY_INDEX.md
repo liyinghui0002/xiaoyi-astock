@@ -14,6 +14,7 @@
 | 当前工作流触发与执行语义 | main的.github/workflows/*.yml、ci/run_group.py及对应最新Run/Job/steps | 旧部署说明、旧workflow分支、仅有cron文本的截图 |
 | 当前缺陷状态 | main的ERRORS.md、error-fingerprint-map.json及精确HEAD测试/Run | 旧PR中的错误状态、未刷新的指纹快照 |
 | 历史案例与研究过程 | docs/self_learning/中的案例正文；必须区分历史事实、推断和待验证项 | 旧分支的PROGRESS片段或未核实的聊天转述 |
+| 端到端故障排查顺序与交付状态语义 | docs/self_learning/2026-12-30-xiaoyi-evidence-chain-troubleshooting.md；执行规则以AGENTS与启动自检为准 | 聊天总结、旧PR描述或单一workflow结论 |
 | 哪些旧分支可隔离/删除 | docs/branch-quarantine-manifest.json + 本轮GitHub分支/PR依赖回读 | “behind很多”“PR很旧”或分支名看起来像临时分支 |
 
 ## 文档状态标记
@@ -304,7 +305,7 @@
 - **蓝图依据**：`docs/blueprint.md` §48.5 第五个续节与 §47.6 G1/G3/G5；不新增章号、不改写 §47/§48 既有结论。
 - **缺口来源**：Owner「继续优化推进」；G1 `ci/delivery_chain_status.py` 自述 `upstream receipts not wired into this view yet`、前 7 阶段恒 `unknown`，而 39 份自然回执已携带组/阶段/交易日/单元终态与 catchup_plan，却无一张视图与同日官方简报对齐。实测主仓 `54010665`、云仓 `2b553ff9`、`runtime-data` `9bcf8ef8`（39 份回执）、22 开放 PR（21 Draft）/9 开放 Issue。
 - **落地**：输出 `g1` 12 阶段 / 前 7 upstream / `upstream_receipts_wired=false`、`receipts` 组阶段与 catchup 分布、`alignment`（`premarket_vs_closing_title`，`stale_input` 计数、`recommendation_total=0`、`g1_report_generated=ok`）、`stage_evidence_gap` 与 G3/G5 重启条件；四类 `phase_report_alignment` 是语义分类不是裁决，`policy` 五项标志。固化双负向：既不把简报存在报成 G3 闭环/微信实收，也不因 `phase=premarket` 或 `stale_input=true` 判生成失败/违规。
-- **接线**：AGENTS 规则段、启动自检段、`ci/xiaoyi_full_mode_preflight.py` REQUIRED_FILES（57 → 66/66）与两个必需标记元组（243/243 → 251/251）、`tests/test_receipt_delivery_chain_alignment.py`（20 tests 行为）+ `tests/test_receipt_delivery_chain_alignment_contract.py`（静态/双负向守卫）、`.github/workflows/test-pre-layout.yml` 精确 paths（259 → 268）与两个专项步骤、`docs/deployment.md` 第二十一节、`PROGRESS.md` 第一百零八段、`docs/self_learning/2026-12-31-receipt-delivery-chain-alignment.md`、云仓资料权威回写。
+- **接线**：AGENTS 规则段、启动自检段、`ci/xiaoyi_full_mode_preflight.py` REQUIRED_FILES（57 → 67/67）与两个必需标记元组（243/243 → 257/257）、`tests/test_receipt_delivery_chain_alignment.py`（20 tests 行为）+ `tests/test_receipt_delivery_chain_alignment_contract.py`（静态/双负向守卫）、`.github/workflows/test-pre-layout.yml` 精确 paths（259 → 269）与两个专项步骤、`docs/deployment.md` 第二十一节、`PROGRESS.md` 第一百零八段、`docs/self_learning/2026-12-31-receipt-delivery-chain-alignment.md`、云仓资料权威回写。
 - **状态分层**：代码在 main / 契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / 自然回执到达 / 报告已生成 / outbox queued / provider accepted / 微信实收 / G3 交付闭环 / 当日有效推荐证据 / G5 稳定性验收 / 生产验收互不冒充；不 `run_now`/dispatch/rerun/cancel，不追改云仓 160 条推荐与 154 条历史 provenance、`index.jsonl`、digest。
 
 

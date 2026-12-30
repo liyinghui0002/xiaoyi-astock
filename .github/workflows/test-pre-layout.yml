@@ -276,6 +276,7 @@ on:
       - "tests/test_u30_phase_evidence_convergence.py"
       - "tests/test_u30_phase_evidence_convergence_contract.py"
       - "docs/self_learning/2026-12-30-u30-phase-evidence-convergence.md"
+      - "docs/self_learning/2026-12-30-xiaoyi-evidence-chain-troubleshooting.md"
       - "docs/RECEIPT_DELIVERY_CHAIN_ALIGNMENT_CONTRACT.md"
       - "ci/receipt_delivery_chain_alignment.py"
       - "tests/test_receipt_delivery_chain_alignment.py"
@@ -341,6 +342,8 @@ jobs:
         run: python tests/test_u30_phase_evidence_convergence.py -v
       - name: Run U30 phase evidence convergence contract guards
         run: python tests/test_u30_phase_evidence_convergence_contract.py -v
+      - name: Run evidence-chain troubleshooting preflight guards
+        run: python -m unittest tests.test_xiaoyi_full_mode_preflight -v
       - name: Run receipt delivery chain alignment behaviour tests
         run: python tests/test_receipt_delivery_chain_alignment.py -v
       - name: Run receipt delivery chain alignment contract guards

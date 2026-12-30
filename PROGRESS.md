@@ -6,9 +6,10 @@
 - **真实缺口**：G1 `ci/delivery_chain_status.py` 自述 `upstream receipts not wired into this view yet`，`DELIVERY_STAGES` 12 阶段中前 7（`planned` 至 `consumer_receipt`）恒 `unknown`；39 份自然回执已携带组/阶段/交易日/单元终态与 catchup_plan，却无一张视图与同日官方简报对齐。接手 AI 既可能把「简报存在 / `report_generated=ok` / `provider accepted`」读成 §47.6 G3 交付闭环、微信实收或当日有效推荐证据，也可能因 `stale_input=true 13`、「当日有效来源」为空把简报读成生成失败、部署失败或违规。§47.6 明确 G3「12-30真实交付仍未形成闭环」、G5「未完成；不得以文档或测试代替生产验收」。
 - **落地**：契约 `docs/RECEIPT_DELIVERY_CHAIN_ALIGNMENT_CONTRACT.md`（八节）与只读脚本 `ci/receipt_delivery_chain_alignment.py`；AST 提取 G1 `DELIVERY_STAGES`（`Assign` 与 `AnnAssign` 均支持，本轮实测曾因只处理 `Assign` 得到空阶段表后修正为 12 阶段）、不 import/不修改 G1；零裁决（`adjudication=none`、`delivery_verdict=not_adjudicated`）、fail-open、双负向；输出 `g1` / `receipts` 摘要 / `alignment`（四类 `phase_report_alignment`，本轮 `premarket_vs_closing_title`）/ `stage_evidence_gap`（前 7 阶段与 G3/G5 重启条件）。`policy` 固化 `no_g1_mutation` / `no_report_or_outbox_mutation` / `title_semantics_not_equal_delivery_verdict` / `stale_input_not_equal_failure` / `upstream_evidence_not_equal_g3_closure`。
 - **口径铁律**：简报存在 / `report_generated=ok` / `provider accepted` 不等于 G3 交付闭环、微信实收或当日有效推荐证据；`phase=premarket` 与「A股收盘复盘」标题落差、`stale_input=true`、「当日有效来源」为空不等于生成失败、部署失败或违规；`workflow_run_id` / `catchup_plan` / `coverage_key_count` 只是只读线索，不验证 Run/SHA、不等于渠道回执；微信实收须由用户确认，不从 provider 回执推断。本段不推进 G3/G5、不查询渠道状态。
-- **接线**：契约 + 脚本 + `tests/test_receipt_delivery_chain_alignment.py`（20 tests）+ `tests/test_receipt_delivery_chain_alignment_contract.py`（静态/双负向）+ AGENTS 规则段 + 启动自检段 + preflight REQUIRED_FILES（57 → 66/66）与两个必需标记元组（243/243 → 251/251）+ workflow 精确 paths（259 → 268）与两个专项步骤 + deployment 第二十一节 + 蓝图 §48.5 第五续节（不新增章号）+ 权威索引 + 本段 + 自我学习档案 + 云仓资料权威回写。
+- **接线**：契约 + 脚本 + `tests/test_receipt_delivery_chain_alignment.py`（20 tests）+ `tests/test_receipt_delivery_chain_alignment_contract.py`（静态/双负向）+ AGENTS 规则段 + 启动自检段 + preflight REQUIRED_FILES（57 → 67/67）与两个必需标记元组（243/243 → 257/257）+ workflow 精确 paths（259 → 269）与两个专项步骤 + deployment 第二十一节 + 蓝图 §48.5 第五续节（不新增章号）+ 权威索引 + 本段 + 自我学习档案 + 云仓资料权威回写。
 - **边界**：不改 U01–U30 单元代码、评分/阈值/策略/推荐逻辑、`registry.py`、`PLANNED`、`ci/run_group.py`、三层白名单、段 105/106/107 脚本、`ci/delivery_chain_status.py`（G1）、`reports/`、`reports/notifications/outbox/`、`core/notifications.py`、U27 通知链、调度组/cron/Secret/Runner/通知/交易/U08/`runtime-data`；未注册 U30、未启动 P6/P7；未编辑或合并其他窗口 PR；不 `run_now`/dispatch/rerun/cancel；未改 6 个自动化任务 cron/status/prompt/触发器；未追改云仓 160 条推荐与 154 条历史 provenance、`index.jsonl`、digest、固定五节结构、成员表既有单元格值；不构成买卖建议。
 - **状态分层**：代码在 main / 契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / 自然回执到达 / 报告已生成 / outbox queued / provider accepted / 微信实收 / G3 交付闭环 / 当日有效推荐证据 / G5 稳定性验收 / 生产验收**互不冒充**。
+- **并发窗口合入（05:11 +08 补记）**：其他窗口 04:53 合并 [PR #466](https://github.com/liyinghui0002/xiaoyi-astock/pull/466)（`docs/xiaoyi-evidence-chain-troubleshooting-20261231-r4`，新增证据链排查文档、负向守卫与 preflight 标记），与段 108 接线在 `.github/workflows/test-pre-layout.yml`、`AGENTS.md`、启动自检三处同锚点插入产生冲突；按「不覆盖其他窗口成果」纪律做三方纯插入合并（base `54010665`、ours `487a3808`、theirs `b26cba0b`），双方新增全部保留、无冲突标记。合并后口径为 preflight **67/67 文件 / 257/257 标记**、workflow **269 paths / 33 steps**（含并发窗口增量），全量 **2840 tests OK**、preflight pass、manifest 29/0/2（既有警告）；对方新增 `tests/test_xiaoyi_full_mode_preflight.py` 由 workflow 以 `python -m unittest` 模块方式运行，不改其文件。
 - **断点续传**：下轮先读本段、契约、只读脚本与 §48.5 五个续节；每次「继续」重跑 `python ci/receipt_delivery_chain_alignment.py --root . --runtime-tree <只读回执目录>` 并同跑段 105/106/107 三个视图；只有 `total_whitelist_gap_keys > 0` 才可按段 97 四项取证对单单元立项；12-31 08:30 后按段 104 R3 清单只读核对首次自然回执，不提前宣告完成；U30 并线须 Owner 单独授权后逐项核销 G1–G9 再单独立项。
 
 > **更新约定**：每完成一个大框架 / 一个单元 / 一次架构级修复，本表立即更新并推送 GitHub。
@@ -61,6 +62,12 @@
 
 > **更新约定**：每完成一个大框架 / 一个单元 / 一次架构级修复，本表立即更新并推送 GitHub。
 
+## 2026-12-30｜新增小艺端到端故障排查规则（XIAOYI_EVIDENCE_CHAIN_TROUBLESHOOTING_001）
+- **来源**：复盘U27正式报告窗口拦截、补发workflow Secret引用污染、报告渲染丢值、日期证据兜底及G1只读交付链状态表；依据PR #455/#456/#457与提交回执整理。
+- **规则落点**：新增 docs/self_learning/2026-12-30-xiaoyi-evidence-chain-troubleshooting.md；接入 AGENTS.md、启动自检、preflight必需文件/标记、负向测试及 .github/workflows/test-pre-layout.yml 精确paths/专项步骤；权威索引新增对应条目。
+- **排查顺序**：用户可见结果→成功/失败实例对照→触发与Run/Job原始日志→单元回执/原始事实→报告渲染→outbox→worker门禁→provider→用户设备实收；按适用范围找第一个证据断点。
+- **安全边界**：最小修复、保留双重授权和默认行为；accepted不等于实收；CI绿不等于schedule恢复；不新增第二套调度器或中央业务门禁。
+- **状态（历史记录）**：旧 PR #462 曾在 HEAD `cf7a3a5feffe25b22b756efcc77ba901e686c2d7` 通过 2616 项测试及 preflight；随后修正测试位置至 `98987cde4a567036613686a52f5085d11d248c56`，但该分支相对最新 main 落后 12 个提交且 `mergeable=false`。本次从最新 main 重建独立分支，所有新增内容须在新 HEAD 重新通过 CI 后才能标记完成；旧 Run 不作为新 HEAD 验收证据。
 ## 2026-12-30｜第一百零四段 22:23–：多 AI 独立性泄露通道收口（`MULTI_AI_INDEPENDENCE_LEAK_HARDENING_001`）（as_of 2026-12-30T14:29:00Z；source_main_sha: d4332eae）
 
 - **触发与授权**：Owner 22:23「全部跟进优化修复」，承接段 98 后对「有没有互相泄露推荐票的可能？他们都是必须只能用自己本地大模型推演吗」的只读排查结论。开工先对账：本会话主仓落后远程 22 提交、云仓落后 2 提交（段 99–103 由其他会话推进，含 §47/§48 治理蓝图、U27 补发、G1 只读交付链状态表），同步到 `d4332eae` / `7a275ba5` 后动手；`runtime-data` 仍 `be4e746c`，6 个自动化任务全 ACTIVE、`createdBy=9828`、首次 `nextRunAt` 均为 12-31。
