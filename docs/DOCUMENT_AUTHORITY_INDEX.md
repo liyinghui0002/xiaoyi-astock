@@ -84,3 +84,14 @@
 - `docs/self_learning/2026-12-30-u27-report-window-delivery.md`：08:40、14:35/14:50、15:10运行回执归因及候选修复证据。
 - `docs/deployment.md`：14:35独立cron与U27三类报告窗口的运行说明。
 - 状态：候选分支已接线；精确HEAD CI、PR Review、合并和生产自然运行待验证。
+
+## 2026-12-30｜U30跨板块研究单元当前权威资料
+
+- **业务职责/系统级协作原则**：`docs/blueprint.md` §4.3.1、§46（当前主线业务蓝图；U30职责、跨单元边界、阶段验收和生产接线限制）。
+- **U30技术契约与阶段状态**：`docs/unit_blueprints/U30-cross-board-discovery.md`（U30专属技术蓝图；成员来源、事件时间轴、跨板块响应、P0–P7阶段及PIT/许可限制）。
+- **依赖与证据审计**：`docs/audit/u30-p0-dependency-audit.md`（U01–U29去重、U13/U14复用、Sina接口探测、P2许可暂停和精确CI记录）。
+- **问题学习与来源时间规则**：`docs/self_learning/2026-12-30-u30-p3-membership-source-time-alignment.md`（成员快照日期、U14保守EOD代理、U13公开窗口消费和r16/r17迁移纠偏）。
+- **代码入口**：`units/u30_cross_board.py`（研究分析入口）；`core/sector_membership.py`（Sina当前成员适配器与时间来源schema校验）；`ci/probe_sina_sector_membership.py`（显式确认、固定范围的单次只读探针）。
+- **测试入口**：`tests/test_u30_cross_board.py`、`tests/test_sector_membership.py`、`tests/test_probe_sina_sector_membership.py`。
+- **合并证据**：PR #357，merge SHA `eb23e6253f55870168e9908e5dc043aa11140591`；PR HEAD `339f3aa7a196f2ce8466b5208b972a7f25926814`；Run `52646765132` 1565 tests / OK，Freshness Run `52646765209` pass。
+- **状态边界**：U30代码/测试/专属文档已进入main，但U30尚未注册、未调度、未生产运行；Sina持续采集/持久化仍因许可与可信时间字段缺失而暂停；U13公开窗口缺逐窗来源/采集时间和knowledge_mode，严格PIT仍false。
