@@ -305,3 +305,12 @@ P4纯函数、公开输出消费和状态变化回归已由PR #359合入main；�
 
 ### 防重复实施决策
 探索分支 `feat/u30-p5-pit-replay-readiness-gate-20261230` 曾试做U30本地证据门，但在发现PR #38后不提交、不合并，避免产生第二套PIT权威；该分支未进入main、未经过精确HEAD CI，不是已验收实现。后续只在共享PIT引擎经当前mainline选择性集成并通过测试后，开发U30适配器和PIT样本，不复制engine/ledger/replay。
+
+
+## 22. P6 mode=test全生命周期烟测候选（2026-12-30）
+
+- PR候选分支新增`tests/test_u30_isolated_mode.py`，真实调用`U30CrossBoard(mode="test").run()`两次；不是只调用analyze。
+- 通过临时unit_dir、临时POOL_TEST和临时POOL隔离数据库/公共池；用合成market/board事实和经pool.publish净化的U13/U01/U02/U03公开输出。
+- 第一次运行验证U30公开watchlist状态newly_observed；更新U02输出后第二次运行读取上一版U30公开历史并产生role_expanded。
+- 断言state.test.sqlite存在、state.sqlite不存在、shared_pool-test存在、normal shared_pool不存在；回执mode=test、published_to_pool=true、消费输出引用可追溯。
+- 测试未通过精确HEAD CI前只标候选；通过后也仅证明隔离生命周期，不代表生产真实运行或P5严格PIT。U30不注册、不调度、不触发Sina网络查询。
