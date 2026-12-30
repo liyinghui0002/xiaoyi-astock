@@ -1,0 +1,131 @@
+# 小艺选股系统架构总览
+
+- 核验基线：`liyinghui0002/xiaoyi-astock` main `2f844b3cdb09326559b7025532c42b0436fc86b6`（2026-12-30）。
+- 本文是代码/工作流架构地图，不是实时运行报告；当前进度、自然运行、PR和生产状态以`PROGRESS.md`及对应精确Run/Job/回执为准。
+- 旧PR #25的“27个单元”描述是2026-12-22历史快照，已被当前注册表替代。
+
+## 1. 仓库定位与业务边界
+
+- `xiaoyi-astock`是小艺选股业务主仓，不等于多仓库体系的全局公共控制仓。跨仓操作前先读`docs/cross-repository-architecture.md`与`docs/deployment.md`。
+- 单元负责自己的业务分析、评分、候选/观察状态和私有状态；共享池只承载白名单公共事实/公开输出引用，不构成中央业务裁决器。
+- 风险提示不否决其他单元；单元间可以互相提供线索，但不得覆盖其他单元的业务结论。
+- U08 Position-T属于私有持仓路径，绝不在公共Runner运行；不得把私有持仓或数据库复制到公共仓/runtime-data/公共Runner。
+
+## 2. 当前注册表与单元数量
+
+当前main的`registry.py`实证：
+
+- `UNITS`：29个注册实现类。
+- `PLANNED`：29个登记规划项。
+- 注册范围为U01–U29，其中U28是低位预布局研究观察单元，U29是早期风险观察单元。
+- `units/u30_cross_board.py`文件存在，但U30**未**加入`registry.py:UNITS`、`PLANNED`或`ci/schedule_registry.py:GROUPS`；当前不能称为已注册、已调度或生产运行。
+- `units/`目录中的辅助文件（例如U13窗口适配、U29生命周期辅助模块）不等于额外注册单元。单元数量必须读取`registry.py`，不能按文件数推断。
+
+## 3. 三类真实执行入口
+
+### 3.1 单元CLI
+
+- `python3 cli.py list`从`registry.py`读取注册表。
+- `python3 cli.py run <unit_id>`直接实例化并运行指定单元；`--test`使用测试模式。
+- `python3 cli.py run all`按`ORDERED_IDS`顺序循环，不是并行执行。该CLI是本地操作入口；其外围异常处理与公共Runner的`ci/run_group.py`不同，不要把CLI的单次失败隔离能力夸大为分组Runner语义。
+- CLI的`all`包含注册单元U08；只可在有权访问私有数据的私有环境使用，禁止在公共Runner执行。
+
+### 3.2 UnitBase基座
+
+`core/unit.py:UnitBase`为每个单元提供：
+
+- 独立`data/units/<uid>/state.sqlite`；`mode=test`使用`state.test.sqlite`。
+- 单实例文件锁（`flock`）、单元周期/阶段校验、独立run receipt、自检与状态持久化。
+- `analyze`异常会记录为该单元`failed`回执，不直接向外传播。
+- UnitBase本身不代表整个Runner的并发调度器，也不保证基座构造/关闭、Runner环境或workflow级错误均被隔离。
+
+### 3.3 公共分组Runner
+
+`ci/run_group.py`读取`ci/schedule_registry.py`的`GROUPS`与`SCHEDULE_MAP`：
+
+- `run_units()`按传入UID列表逐个`for`循环执行；构造、运行、关闭异常均转为单元级回执并继续后续单元。
+- `PRIVATE_NEVER_CI={"u08_position_t"}`，公共Runner在启动前过滤U08。
+- `group=all`只允许`mode=test`；normal模式会在创建状态目录前拒绝。
+- watchdog根据当天回执和计划窗口计算catchup groups；它是补跑/对账控制器，不替代单元自身决策，也不能保证GitHub schedule事件永不丢失。
+
+## 4. 调度语义：组内串行、workflow级排队
+
+### 4.1 两处权威映射
+
+- `.github/workflows/scheduled-run.yml`定义UTC cron与workflow_dispatch。
+- `ci/schedule_registry.py`的`ACTIVE_SCHEDULE_MAP` / `SCHEDULE_MAP`将cron映射到group，`GROUPS`定义每组单元顺序；新增/修改cron必须同步修改并测试映射。
+- 北京时间=UTC+8；不得用当前时钟猜测历史事件所属组，应读取workflow event schedule与真实回执。
+
+### 4.2 真实并发语义
+
+workflow设置：
+
+```yaml
+concurrency:
+  group: xiaoyi-runtime
+  cancel-in-progress: false
+```
+
+因此同一workflow并发组内的触发会排队/串行化；它不是多个schedule任务并行启动。即使workflow层允许不同组触发，`ci/run_group.py:run_units`内部仍按列表顺序串行运行单元。准确描述应为：
+
+- 单元状态/数据库/锁相互隔离；
+- 同一分组的单元按顺序执行；
+- 同一workflow concurrency组的运行按队列执行；
+- watchdog按回执做幂等判断与补跑；
+- 不应将“单元独立”写成“当前Runner无排队并发”。
+
+### 4.3 当前分组速览
+
+| Group | 当前注册单元顺序（摘要） | 备注 |
+|---|---|---|
+| `premarket` | U15、U16、U27 | 盘前回顾/预热/展示 |
+| `auction` | U14、U17 | 公共行情后集合竞价 |
+| `intraday` | U14、U13、U01、U02、U06、U09、U11、U18、U19、U20、U27 | 盘中刷新组；watchdog节流 |
+| `daily` | U14、U13、U03、U04、U05、U07、U10、U29 | 日频与早期风险观察 |
+| `close` | U14、U13、U21、U27 | 尾盘观察 |
+| `afterhours` | U14、U13、U22、U23、U26、U27 | 收盘归档/复盘/学习/展示 |
+| `weekly` | U12、U24 | 周评估 |
+| `monthly` | U25 | 月度复盘 |
+| `prelayout` | U28 | 独立低位预布局观察 |
+| `global_collect` | U15 | 周末外部市场快照 |
+| `watchdog` | 动态catchup，不是固定单元清单 | 根据当天回执生成补跑计划 |
+
+### 4.4 幂等与补跑
+
+- One-shot group按`(group, target_day, mode)`做幂等判断；intraday为可刷新组；watchdog本身负责复核与补跑。
+- afterhours的完成条件由U14/U22/U23/U26/U27等回执定义；U13资金流在当前契约中属于可选增强，不能误作硬门禁。
+- watchdog可补跑缺失/失败组，但不能免疫GitHub schedule整体延迟/丢失；外部Work cron属于独立触发源，实例迁移后需按`docs/deployment.md`核对清单恢复。
+
+## 5. 状态与数据隔离
+
+- 单元私有状态：`data/units/<uid>/`。
+- 公共共享池：`data/shared_pool/`，仅存公共事实与公开输出；业务决策不能互相覆盖。
+- `runtime-data`由`ci/snapshot.py restore/save`维护，save生成单根快照提交并更新runtime-data分支；不是普通源码分支，也不是完整不可变历史。
+- workflow的normal模式执行restore→分组运行→save；`workflow_dispatch mode=test`跳过生产runtime-data restore/save与reports提交，测试回执可作为Actions Artifact留存。
+- snapshot中转不能替代生产/自然运行证据；缺少目录/文件/回执时不得推断同步成功。
+- 当前`snapshot.py`包含可选`_stage_multi_ai_pool`，但本次审计的runtime-data HEAD没有`data/multi_ai_pool/`，因此非零共享池自动中转仍未证实。
+
+## 6. 当前特殊状态边界（2026-12-30核验）
+
+- 注册表为29个单元；U30文件存在但未注册、未入分组、未调度。
+- U30 P6只证明synthetic `mode=test` UnitBase生命周期，不代表U30生产运行或真实行情验收。
+- U26案例学习已有afterhours/watchdog自然回执与cases.jsonl持久化；多AI独立选择/比较账本文件仍未出现在runtime-data，不能把U26案例学习等同于独立AI意见账本。
+- 多AI共享池云仓154条记录的来源声明为主系统输出抽取，不是独立推演；独立模型身份、盲测、揭盲与结果验证必须分别举证。
+- 资金态度证据提升脚本属于手动只读审计工具；只有真实自然Run、原始日志、基线与窗口边界齐全时才执行归因，不把fixture测试当自然调度回执。
+
+## 7. 权威文档与代码入口
+
+| 主题 | 权威入口 |
+|---|---|
+| 全局规则/安全/协作纪律 | `AGENTS.md` |
+| 所有AI强制接手与Preflight | `README.md`、`docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md`、`ci/xiaoyi_full_mode_preflight.py` |
+| 本架构地图 | `SYSTEM_OVERVIEW.md` |
+| 设计蓝图 | `docs/blueprint.md` |
+| 实时进度/PR/运行证据 | `PROGRESS.md` |
+| 调度/Runner/runtime-data详细契约 | `docs/deployment.md` |
+| 注册表/单元入口 | `registry.py`、`cli.py` |
+| 分组/cron映射 | `ci/schedule_registry.py`、`ci/run_group.py`、`.github/workflows/scheduled-run.yml` |
+| 单元基座/隔离 | `core/unit.py` |
+| 休眠规则与实际调用证据 | `docs/audit/2026-12-30-dormant-rule-execution-audit.md` |
+
+本文用于快速理解架构；任何行动前仍必须按启动自检读取最新GitHub、PR/Issue、精确HEAD、CI/Job日志和自然运行回执。
