@@ -446,10 +446,7 @@ class XiaoyiFullModePreflightTests(unittest.TestCase):
                         for item in result["missing_rule_markers"]
                     ))
 
-if __name__ == "__main__":
-    unittest.main()
-
-    def test_fails_when_evidence_driven_progress_rule_is_missing(self):
+def test_fails_when_evidence_driven_progress_rule_is_missing(self):
         for relative in ("AGENTS.md", "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md"):
             with self.subTest(relative=relative):
                 with tempfile.TemporaryDirectory() as tmp:
@@ -469,3 +466,7 @@ if __name__ == "__main__":
                     and item["file"] == relative
                     for item in result["missing_rule_markers"]
                 ))
+
+
+if __name__ == "__main__":
+    unittest.main()
