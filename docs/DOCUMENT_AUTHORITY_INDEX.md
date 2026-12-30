@@ -122,3 +122,8 @@
 - 规则ID四集合接线候选：PR #373，`governance/rule-id-startup-parity-20261230-r3`；Full-mode 1945 tests / OK，Ready for review，未合并。
 - U30 P6与休眠规则执行审计候选：PR #374，`docs/u30-p6-dormant-rule-audit-20261230-r3`；前一HEAD 1944 tests / OK，新增进度快照后等待新HEAD复验。
 - PR #365/#370/#371已关闭为superseded，分别由#374/#373承接；分支ref仍待清理，不能把PR关闭说成分支删除。
+
+
+## 系统架构地图
+
+- 根目录`SYSTEM_OVERVIEW.md`：当前注册表、单元入口、分组执行、workflow concurrency、watchdog与runtime-data边界的代码级总览。该文档描述当前架构，不是实时运行证明；动态状态仍以`PROGRESS.md`与精确Run/Job回执为准。
