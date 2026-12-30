@@ -1226,6 +1226,7 @@ class U30CrossBoardTests(unittest.TestCase):
         matrix = result["price_response_matrix"][0]
         self.assertEqual(matrix["windows"]["3"]["status"], "unknown")
         self.assertEqual(matrix["windows"]["3"]["reason"], "kline_fact_missing")
+        self.assertEqual(matrix["benchmark_kline_status"], "kline_fact_missing")
         self.assertEqual(result["coverage"]["price_response_matrix_status"], "benchmark_fact_missing")
         self.assertEqual(result["coverage"]["price_response_matrix_benchmark_status"], "missing_or_invalid")
         self.assertFalse(result["coverage"]["price_response_matrix_pit_eligible"])
