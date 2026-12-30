@@ -144,7 +144,8 @@ def group_runs_by_day(runs: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
     return {day: dict(entry) for day, entry in by_day.items()}
 
 
-def assess_health(day: str, log_stats: dict[str, Any], run_stats: dict[str, Any]) -> str:
+def assess_health(day: str, log_stats: dict[str, Any], run_stats: dict[str, Any],
+                  local_log_available: bool = True) -> str:
     """healthy only when every expected slot fired (2xx) and produced a dispatch run.
 
     A single working-day data point with fewer receipts than expected slots means the
@@ -154,6 +155,8 @@ def assess_health(day: str, log_stats: dict[str, Any], run_stats: dict[str, Any]
     expected = expected_slots(day)
     if expected == 0:
         return "non_working_day_not_expected"
+    if not local_log_available:
+        return "local_log_unavailable"
     if not log_stats:
         return "no_local_receipts"
     lines = int(log_stats.get("log_lines") or 0)
@@ -168,7 +171,8 @@ def assess_health(day: str, log_stats: dict[str, Any], run_stats: dict[str, Any]
     return "degraded"
 
 
-def build_report(days: int, log_text: str, runs: list[dict[str, Any]]) -> dict[str, Any]:
+def build_report(days: int, log_text: str, runs: list[dict[str, Any]],
+                 log_source_state: str = "available", log_error: str | None = None) -> dict[str, Any]:
     receipts = parse_dispatch_log(log_text)
     malformed = receipts[0]["malformed_lines"] if receipts else 0
     log_days = group_log_by_day(receipts)
@@ -181,11 +185,15 @@ def build_report(days: int, log_text: str, runs: list[dict[str, Any]]) -> dict[s
         per_day[day] = {
             "expected_slots": expected_slots(day),
             **log_stats, **run_stats,
-            "health": assess_health(day, log_stats, run_stats),
+            "local_log_state": log_source_state,
+            "health": assess_health(day, log_stats, run_stats,
+                                    local_log_available=log_source_state == "available"),
         }
     return {
         "tool": "external_watchdog_health",
         "scope": "read_only_audit",
+        "local_log_state": log_source_state,
+        **({"warning": log_error} if log_error else {}),
         "workflow": WORKFLOW_FILE,
         "events": "workflow_dispatch",
         "days_requested": days,
@@ -208,15 +216,14 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     log_path = Path(args.log_path).expanduser()
+    log_source_state = "available"
+    log_error = None
     try:
         log_text = log_path.read_text(encoding="utf-8", errors="replace")
     except OSError as error:
         log_text = ""
-        print(json.dumps({
-            "tool": "external_watchdog_health", "scope": "read_only_audit",
-            "error": f"log_unreadable:{type(error).__name__}",
-        }, ensure_ascii=False, indent=2))
-        return 0
+        log_source_state = "unavailable"
+        log_error = f"log_unreadable:{type(error).__name__}"
     runs: list[dict[str, Any]] = []
     if not args.no_github:
         since = datetime.now(timezone.utc) - timedelta(days=args.days + 1)
@@ -228,7 +235,8 @@ def main(argv: list[str] | None = None) -> int:
                 "tool": "external_watchdog_health", "scope": "read_only_audit",
                 "warning": f"github_api_unavailable:{type(error).__name__}",
             }, ensure_ascii=False))
-    report = build_report(args.days, log_text, runs)
+    report = build_report(args.days, log_text, runs,
+                          log_source_state=log_source_state, log_error=log_error)
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0
 
