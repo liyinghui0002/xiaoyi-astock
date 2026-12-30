@@ -56,3 +56,18 @@
 - 修复：测试只对多 AI 反馈规则的两个权威文件（`AGENTS.md` 与启动自检）断言该 marker；证据驱动规则的 README/AGENTS/selfcheck 三入口覆盖由 `test_xiaoyi_full_mode_preflight.py` 独立负向测试验证。没有删除任何规则检查。
 - 首轮触发该缺陷的 CI：Run `52659625208` / Job `162964390781`，1863 tests / 1 failure。修复后必须以新精确 HEAD 重跑全套测试，未跑前不得宣称通过。
 
+
+
+## 2026-12-30｜规则ID动态四向守卫接线（最新main重建）
+
+- 最新main `ce3d6756e54799c19792122d5d1e65324a2c39a0`有44个AGENTS稳定规则ID、37个启动自检正文ID；其中7个规则仍缺同ID启动索引。
+- 当前main的Preflight两个必需标记集合也各有缺口；本候选补齐所有缺失ID并加入动态集合比较，避免未来新增规则再次只写档不接线。
+- 采用当前main版本的AGENTS、自检、Preflight、测试和本学习档案为底稿，只移植规则ID守卫与负向测试，不覆盖main上新增加的U27报告/调度证据。
+- 本次候选精确HEAD尚待CI/Freshness回执；未合并前仅称候选接线，不宣称main生效。
+
+
+## 2026-12-30 本轮Preflight失败回归与修复
+
+- 精确HEAD `85ac32a5c13d2856972e19b2ff8a49a61b5d11af` 的PR #395首次CI未通过：动态四向规则ID检查发现 `MULTI_AI_B_FIELDS_SCHEMA_001` 已在AGENTS中被引用，但未进入启动自检正文和两个必需标记元组。
+- 同次失败也发现迁移标记被错误加入 `REQUIRED_MARKERS["README.md"]`，但README是PR #38等共享工作路径且并非本次规则的必要调用入口。修复为不改README、不把迁移标记列为README必需项；迁移规则仍由AGENTS、启动自检、Preflight、deployment和authority index接线。
+- 已将 `MULTI_AI_B_FIELDS_SCHEMA_001` 补入启动自检与AGENTS/启动自检两个标记元组，并保留动态负向测试；等待PR #395新HEAD复验。

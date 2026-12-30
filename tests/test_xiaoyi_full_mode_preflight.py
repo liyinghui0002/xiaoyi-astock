@@ -446,6 +446,22 @@ class XiaoyiFullModePreflightTests(unittest.TestCase):
                         for item in result["missing_rule_markers"]
                     ))
 
+    def test_fails_when_new_agents_rule_id_is_not_wired_to_selfcheck_and_preflight(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write_fixture(root)
+            agents_path = root / "AGENTS.md"
+            agents_path.write_text(
+                agents_path.read_text(encoding="utf-8") + "\nNEW_DORMANT_RULE_001\n",
+                encoding="utf-8",
+            )
+            result = preflight.evaluate(root)
+        self.assertEqual(result["status"], "fail")
+        missing = {(item["file"], item["marker"]) for item in result["missing_rule_markers"]}
+        self.assertIn(("docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md", "NEW_DORMANT_RULE_001"), missing)
+        self.assertIn(("ci/xiaoyi_full_mode_preflight.py", "NEW_DORMANT_RULE_001"), missing)
+        self.assertIn(("ci/xiaoyi_full_mode_preflight.py", "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md:NEW_DORMANT_RULE_001"), missing)
+
     def test_fails_when_evidence_driven_progress_rule_is_missing(self):
         for relative in ("README.md", "AGENTS.md", "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md"):
             with self.subTest(relative=relative):
@@ -466,6 +482,47 @@ class XiaoyiFullModePreflightTests(unittest.TestCase):
                     and item["file"] == relative
                     for item in result["missing_rule_markers"]
                 ))
+
+
+    def test_fails_when_migration_continuity_rule_is_missing(self):
+        required = (
+            "MIGRATION_INTERFACE_CONTINUITY_001",
+            "迁移前必须完成12类接口基线",
+            "迁移后逐接口核验",
+            "python ci/migration_interface_preflight.py --phase before",
+            "--phase after --baseline",
+            "人工触发，不宣称平台自动Hook",
+        )
+        for relative in ("AGENTS.md", "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md"):
+            for marker in required:
+                with self.subTest(relative=relative, marker=marker):
+                    with tempfile.TemporaryDirectory() as tmp:
+                        root = Path(tmp)
+                        self._write_fixture(root)
+                        path = root / relative
+                        path.write_text(path.read_text(encoding="utf-8").replace(marker, ""), encoding="utf-8")
+                        result = preflight.evaluate(root)
+                    self.assertEqual(result["status"], "fail")
+                    self.assertTrue(any(
+                        item["marker"] == marker and item["file"] == relative
+                        for item in result["missing_rule_markers"]
+                    ))
+
+    def test_fails_when_migration_interface_execution_entry_is_missing(self):
+        for relative in (
+            "docs/self_learning/2026-12-30-migration-interface-continuity.md",
+            "ci/migration_interface_contract.json",
+            "ci/migration_interface_preflight.py",
+            "tests/test_migration_interface_preflight.py",
+        ):
+            with self.subTest(relative=relative):
+                with tempfile.TemporaryDirectory() as tmp:
+                    root = Path(tmp)
+                    self._write_fixture(root)
+                    (root / relative).unlink()
+                    result = preflight.evaluate(root)
+                self.assertEqual(result["status"], "fail")
+                self.assertIn(relative, result["missing_files"])
 
 
 if __name__ == "__main__":

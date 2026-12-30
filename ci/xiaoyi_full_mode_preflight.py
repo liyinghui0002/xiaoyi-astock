@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -29,6 +30,10 @@ REQUIRED_FILES = (
     "docs/self_learning/2026-12-28-unit-registry-sync.md",
     "docs/self_learning/2026-12-29-multi-ai-opinion-storage-privacy-review.md",
     "docs/self_learning/2026-12-30-u27-report-window-delivery.md",
+    "docs/self_learning/2026-12-30-migration-interface-continuity.md",
+    "ci/migration_interface_contract.json",
+    "ci/migration_interface_preflight.py",
+    "tests/test_migration_interface_preflight.py",
     "docs/DOCUMENT_AUTHORITY_INDEX.md",
     "docs/branch-quarantine-manifest.json",
     "ci/branch_quarantine.py",
@@ -116,7 +121,24 @@ REQUIRED_MARKERS = {
         "规范形态只对账不裁决",
         "MULTI_AI_DAILY_FEEDBACK_SEAT_ADMISSION_PARITY_001",
         "席位准入只对账不裁决",
-    ),
+        "BRANCH_CLEANUP_RECHECK_001",
+        "FUND_ATTITUDE_PROMOTION_EVIDENCE_001",
+        "FUND_ATTITUDE_PROMOTION_SCHEDULE_WINDOW_ATTRIBUTION_001",
+        "MULTI_AI_COMPARISON_SAFETY_BOUNDARY_001",
+        "MULTI_AI_POOL_CONTRACT_001",
+        "MULTI_AI_SHARED_POOL_CLOUD_001",
+        "MULTI_AI_STRUCTURED_LEDGER_001",
+        "ONE_TIME_BRANCH_QUARANTINE_001",
+        "WORKFLOW_PATH_FILTER_MATCH_001",
+        "XIAOYI_FULL_MODE_PREFLIGHT_001",
+
+        "MIGRATION_INTERFACE_CONTINUITY_001",
+        "迁移前必须完成12类接口基线",
+        "迁移后逐接口核验",
+        "python ci/migration_interface_preflight.py --phase before",
+        "--phase after --baseline",
+        "人工触发，不宣称平台自动Hook",
+        "MULTI_AI_B_FIELDS_SCHEMA_001",    ),
     "README.md": (
         "EVIDENCE_DRIVEN_PROGRESS_001",
     ),
@@ -193,7 +215,25 @@ REQUIRED_MARKERS = {
         "规范形态只对账不裁决",
         "MULTI_AI_DAILY_FEEDBACK_SEAT_ADMISSION_PARITY_001",
         "席位准入只对账不裁决",
-    ),
+        "BRANCH_CLEANUP_RECHECK_001",
+        "CROSS_SYSTEM_LOG_RECONCILIATION_001",
+        "FUND_ATTITUDE_PROMOTION_EVIDENCE_001",
+        "FUND_ATTITUDE_PROMOTION_SCHEDULE_WINDOW_ATTRIBUTION_001",
+        "MULTI_AI_COMPARISON_SAFETY_BOUNDARY_001",
+        "MULTI_AI_POOL_CONTRACT_001",
+        "MULTI_AI_SHARED_POOL_CLOUD_001",
+        "MULTI_AI_STRUCTURED_LEDGER_001",
+        "ONE_TIME_BRANCH_QUARANTINE_001",
+        "RUN_PR_EVIDENCE_RECONCILIATION_001",
+        "WORKFLOW_PATH_FILTER_MATCH_001",
+
+        "MIGRATION_INTERFACE_CONTINUITY_001",
+        "迁移前必须完成12类接口基线",
+        "迁移后逐接口核验",
+        "python ci/migration_interface_preflight.py --phase before",
+        "--phase after --baseline",
+        "人工触发，不宣称平台自动Hook",
+        "MULTI_AI_B_FIELDS_SCHEMA_001",    ),
 }
 
 
@@ -225,6 +265,24 @@ def evaluate(root: Path) -> dict[str, Any]:
         for marker in markers:
             if marker not in content:
                 missing_markers.append({"file": relative_path, "marker": marker})
+
+    # Enforce four-way rule-ID parity so newly authored rules cannot remain dormant.
+    agents_path = root / "AGENTS.md"
+    selfcheck_relative = "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md"
+    selfcheck_path = root / selfcheck_relative
+    if agents_path.is_file() and selfcheck_path.is_file():
+        agents_content = agents_path.read_text(encoding="utf-8")
+        selfcheck_content = selfcheck_path.read_text(encoding="utf-8")
+        agent_rule_ids = set(re.findall(r"\b[A-Z][A-Z0-9_]{3,}_001\b", agents_content))
+        configured_agent_markers = set(REQUIRED_MARKERS.get("AGENTS.md", ()))
+        configured_selfcheck_markers = set(REQUIRED_MARKERS.get(selfcheck_relative, ()))
+        for rule_id in sorted(agent_rule_ids):
+            if rule_id not in selfcheck_content:
+                missing_markers.append({"file": selfcheck_relative, "marker": rule_id})
+            if rule_id not in configured_agent_markers:
+                missing_markers.append({"file": "ci/xiaoyi_full_mode_preflight.py", "marker": rule_id})
+            if rule_id not in configured_selfcheck_markers:
+                missing_markers.append({"file": "ci/xiaoyi_full_mode_preflight.py", "marker": f"{selfcheck_relative}:{rule_id}"})
 
     checkout_sha = _git(root, "rev-parse", "HEAD")
     branch = _git(root, "branch", "--show-current") or None
