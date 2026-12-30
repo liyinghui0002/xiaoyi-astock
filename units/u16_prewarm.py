@@ -116,7 +116,7 @@ class U16Prewarm(UnitBase):
                    "global_news": global_news,
                    "offhours_context": offhours_context}
         if fact_date != "UNKNOWN":
-            publish["fact_ref"] = {"kind": "market_all", "data_date": fact_date}
+            publish["fact_ref"] = facts.public_ref(fact) if fact else None
         return {"status": result_status,
                 "boxes": {"raw": raw, "watch": watch},
                 "coverage": coverage,
