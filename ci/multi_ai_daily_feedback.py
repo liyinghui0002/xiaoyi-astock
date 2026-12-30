@@ -247,6 +247,52 @@ PROVENANCE_PARITY_HINTS = {
     "provenance_parity_verified": "仅按 by_independence_counts 分层观察；同源抽取不得混算为独立共识",
 }
 
+# 段 82：段 77 白名单透传的三个成员身份列表（declared_ai_ids /
+# undeclared_ai_ids / outcome_horizons_declared）从未做重复与互斥完备对账。
+# 段 78/79/80/81 一律用 set() 折叠重复项，跨快照拼接 / 手工改写标注产生的
+# 重复项与「观测到的 ai_id 却被列为未标注」都无法被发现。本段仍只扩展同一
+# 反馈入口：纯内容、fail closed、零 IO/零网络/无时钟、不裁决不抬升。
+INDEPENDENCE_MEMBERSHIP_PARITY_RULE = "MULTI_AI_DAILY_FEEDBACK_INDEPENDENCE_MEMBERSHIP_PARITY_001"
+MEMBERSHIP_HORIZONS = compare.OUTCOME_HORIZONS
+MEMBERSHIP_DUPLICATE_FIELDS = (
+    "declared_ai_ids", "undeclared_ai_ids", "outcome_horizons_declared",
+)
+MEMBERSHIP_PARITY_FIELDS = (
+    "membership_parity_rule_id", "membership_parity_state", "membership_parity_note",
+    "membership_parity_hint", "membership_declared_ai_ids", "membership_undeclared_ai_ids",
+    "membership_outcome_horizons", "membership_observed_ai_ids",
+    "membership_duplicate_declared", "membership_duplicate_undeclared",
+    "membership_duplicate_horizons", "membership_overlap_ai_ids",
+    "membership_undeclared_in_observed", "membership_aligned",
+    "membership_is_consensus_evidence", "membership_non_gate", "membership_is_gate",
+)
+MEMBERSHIP_PARITY_STATES = frozenset({
+    "membership_not_checked", "membership_shape_invalid",
+    "duplicate_declared_ai_ids", "duplicate_undeclared_ai_ids",
+    "duplicate_outcome_horizons", "declared_undeclared_overlap",
+    "undeclared_in_observed", "membership_parity_verified",
+})
+MEMBERSHIP_PARITY_NOTES = {
+    "membership_not_checked": "未提供段 76 分层结果，不作成员身份互斥完备对账；不推断列表一致",
+    "membership_shape_invalid": "透传成员列表或观测集合形状非法，fail closed 只记状态不采信",
+    "duplicate_declared_ai_ids": "已标注 ai_id 列表出现重复项，fail closed 不把静默折叠后的集合当有效成员身份",
+    "duplicate_undeclared_ai_ids": "未标注 ai_id 列表出现重复项，fail closed 不把静默折叠后的集合当有效成员身份",
+    "duplicate_outcome_horizons": "后续表现窗口列表出现重复项，fail closed 不把重复窗口当多份表现证据",
+    "declared_undeclared_overlap": "同一 ai_id 同时出现在已标注与未标注列表，fail closed 不裁决其归属",
+    "undeclared_in_observed": "本包观测到的 ai_id 却被列为未标注，fail closed 不把该标注视为本包有效证据",
+    "membership_parity_verified": "三个透传成员列表无重复、已标注与未标注互斥且与观测集合相容；仅为成员身份对账，不代表独立性已核验",
+}
+MEMBERSHIP_PARITY_HINTS = {
+    "membership_not_checked": "由调用方显式提供已核实的段 76 分层结果并开启 --independence-membership-parity",
+    "membership_shape_invalid": "按段 76 唯一入口重新生成分层结果，不手工改写成员列表或观测集合",
+    "duplicate_declared_ai_ids": "重新生成段 76 结果，每个已标注 ai_id 只出现一次，不靠 set() 折叠重复",
+    "duplicate_undeclared_ai_ids": "重新生成段 76 结果，每个未标注 ai_id 只出现一次，不靠 set() 折叠重复",
+    "duplicate_outcome_horizons": "重新生成段 76 结果，每个 T+ 窗口至多声明一次，不臆造额外表现证据",
+    "declared_undeclared_overlap": "按段 76 契约把 ai_id 只归入已标注或未标注之一，不混算归属",
+    "undeclared_in_observed": "重新生成本包对应的段 76 分层结果，或显式登记 missing/extra，不混算覆盖",
+    "membership_parity_verified": "仅按 by_independence_counts 分层观察；同源抽取不得混算为独立共识",
+}
+
 
 def _valid_date(value: Any) -> bool:
     return isinstance(value, str) and bool(multi_ai_pool.DATE_RE.match(value))
@@ -787,11 +833,99 @@ def _independence_provenance_parity(annotation: Any,
     }
 
 
+def _independence_membership_parity(annotation: Any,
+                                    normalized: dict[str, Any] | None,
+                                    observed_ai_ids: Any = None) -> dict[str, Any]:
+    """段 82：纯内容成员身份互斥完备对账；零 IO/零网络/无时钟、不裁决不抬升。
+
+    normalized 由 `_validate_independence_annotation` 产出；独立复验形状，
+    绝不因上游已校验而省略 fail closed。观测集合直接复用段 78 的
+    `observed_ai_ids`（调用方显式提供），不自行解析共享池或对比报告。
+    状态优先级：未提供标注 → 形状 → 已标注重复 → 未标注重复 → 窗口重复
+    → 已标注/未标注重叠 → 未标注与观测冲突 → 互斥完备成立。
+    """
+    fields = normalized.get("fields") if isinstance(normalized, dict) else None
+    shape_ok = isinstance(fields, dict)
+    declared: list[str] = []
+    undeclared: list[str] = []
+    horizons: list[str] = []
+    if shape_ok:
+        declared = fields.get("declared_ai_ids")
+        undeclared = fields.get("undeclared_ai_ids")
+        horizons = fields.get("outcome_horizons_declared")
+        shape_ok = (
+            isinstance(declared, list) and isinstance(undeclared, list)
+            and isinstance(horizons, list)
+            and all(isinstance(x, str) and multi_ai_pool.AI_ID_RE.fullmatch(x)
+                    for x in declared)
+            and all(isinstance(x, str) and multi_ai_pool.AI_ID_RE.fullmatch(x)
+                    for x in undeclared)
+            and all(isinstance(h, str) and h in MEMBERSHIP_HORIZONS for h in horizons)
+        )
+    observed: list[str] = []
+    if observed_ai_ids is not None:
+        validated = _validate_observed_ai_ids(observed_ai_ids)
+        if validated is None:
+            shape_ok = False
+        else:
+            observed = validated
+    if not isinstance(declared, list):
+        declared = []
+    if not isinstance(undeclared, list):
+        undeclared = []
+    if not isinstance(horizons, list):
+        horizons = []
+    dup_declared = sorted({x for x in declared if declared.count(x) > 1})
+    dup_undeclared = sorted({x for x in undeclared if undeclared.count(x) > 1})
+    dup_horizons = sorted({x for x in horizons if horizons.count(x) > 1})
+    overlap = sorted(set(declared) & set(undeclared))
+    undeclared_in_observed = sorted(set(undeclared) & set(observed))
+    if annotation is None:
+        state = "membership_not_checked"
+    elif not shape_ok:
+        state = "membership_shape_invalid"
+    elif dup_declared:
+        state = "duplicate_declared_ai_ids"
+    elif dup_undeclared:
+        state = "duplicate_undeclared_ai_ids"
+    elif dup_horizons:
+        state = "duplicate_outcome_horizons"
+    elif overlap:
+        state = "declared_undeclared_overlap"
+    elif undeclared_in_observed:
+        state = "undeclared_in_observed"
+    else:
+        state = "membership_parity_verified"
+    if state not in MEMBERSHIP_PARITY_STATES:  # pragma: no cover - fail closed guard
+        state = "membership_shape_invalid"
+    good = shape_ok and annotation is not None
+    return {
+        "membership_parity_rule_id": INDEPENDENCE_MEMBERSHIP_PARITY_RULE,
+        "membership_parity_state": state,
+        "membership_parity_note": MEMBERSHIP_PARITY_NOTES[state],
+        "membership_parity_hint": MEMBERSHIP_PARITY_HINTS[state],
+        "membership_declared_ai_ids": list(declared) if good else [],
+        "membership_undeclared_ai_ids": list(undeclared) if good else [],
+        "membership_outcome_horizons": list(horizons) if good else [],
+        "membership_observed_ai_ids": observed,
+        "membership_duplicate_declared": dup_declared if good else [],
+        "membership_duplicate_undeclared": dup_undeclared if good else [],
+        "membership_duplicate_horizons": dup_horizons if good else [],
+        "membership_overlap_ai_ids": overlap if good else [],
+        "membership_undeclared_in_observed": undeclared_in_observed if good else [],
+        "membership_aligned": state == "membership_parity_verified",
+        "membership_is_consensus_evidence": False,
+        "membership_non_gate": True,
+        "membership_is_gate": False,
+    }
+
+
 def independence_bridge_section(annotation: Any,
                                 observed_ai_ids: Any = None,
                                 group_parity: bool = False,
                                 coherence: bool = False,
-                                provenance_parity: bool = False) -> dict[str, Any]:
+                                provenance_parity: bool = False,
+                                membership_parity: bool = False) -> dict[str, Any]:
     """段 77：纯内容桥接，不读文件、不联网、无时钟、不重复解析共享池或对比报告。
 
     annotation 只能由调用方显式提供已核实的段 76 `independence_layering` 结果；
@@ -799,7 +933,8 @@ def independence_bridge_section(annotation: Any,
     非法形状 `annotation_shape_invalid`，绝不从反馈包自身反推独立性。
     group_parity 为段 79 可选开关，缺省 False 时段 77/78 输出逐字不变；
     coherence 为段 80 可选开关，缺省 False 时段 77/78/79 输出逐字不变；
-    provenance_parity 为段 81 可选开关，缺省 False 时段 77/78/79/80 输出逐字不变。
+    provenance_parity 为段 81 可选开关，缺省 False 时段 77/78/79/80 输出逐字不变；
+    membership_parity 为段 82 可选开关，缺省 False 时段 77/78/79/80/81 输出逐字不变。
     """
     state = "annotation_not_supplied"
     out: dict[str, Any] = {
@@ -845,6 +980,10 @@ def independence_bridge_section(annotation: Any,
     if provenance_parity:
         # 段 81：仅调用方显式开启时追加来源声明相容对账；不传时段 77/78/79/80 输出逐字不变。
         out.update(_independence_provenance_parity(annotation, normalized))
+    if membership_parity:
+        # 段 82：仅调用方显式开启时追加成员身份互斥完备对账；
+        # 观测集合直接复用段 78 参数，不传时段 77/78/79/80/81 输出逐字不变。
+        out.update(_independence_membership_parity(annotation, normalized, observed_ai_ids))
     return out
 
 
@@ -859,7 +998,8 @@ def build_feedback(pool_rows: list[dict[str, Any]], cloud_rows: list[dict[str, A
                    independence_observed_ai_ids: Any = None,
                    independence_group_parity: bool = False,
                    independence_coherence: bool = False,
-                   independence_provenance_parity: bool = False) -> dict[str, Any]:
+                   independence_provenance_parity: bool = False,
+                   independence_membership_parity: bool = False) -> dict[str, Any]:
     """纯只读构造每日反馈包；不访问网络、不写云仓、不读取凭据。"""
     if not feedback_date:
         status = "date_unspecified"
@@ -910,7 +1050,7 @@ def build_feedback(pool_rows: list[dict[str, Any]], cloud_rows: list[dict[str, A
         **({"independence_bridge": independence_bridge_section(
                independence_annotation, independence_observed_ai_ids,
                independence_group_parity, independence_coherence,
-               independence_provenance_parity)}
+               independence_provenance_parity, independence_membership_parity)}
            if independence_annotation is not None else {}),
         "boundary": {
             "no_buy_sell_advice": True,
@@ -1039,6 +1179,16 @@ def to_markdown(report: dict[str, Any]) -> str:
                          f"抽取类别 ai_id {b['provenance_extraction_ai_ids']}；"
                          f"非空类别 {b['provenance_nonempty_classes']}；"
                          f"aligned={b['provenance_aligned']}；{b['provenance_parity_note']}")
+        if "membership_parity_state" in b:
+            lines.append(f"- 成员身份互斥完备对账（`{INDEPENDENCE_MEMBERSHIP_PARITY_RULE}`，只读）："
+                         f"状态 `{b['membership_parity_state']}`；"
+                         f"已标注 {b['membership_declared_ai_ids']}；"
+                         f"未标注 {b['membership_undeclared_ai_ids']}；"
+                         f"观测 {b['membership_observed_ai_ids']}；"
+                         f"重复 {b['membership_duplicate_declared']} / "
+                         f"{b['membership_duplicate_undeclared']} / "
+                         f"{b['membership_duplicate_horizons']}；"
+                         f"aligned={b['membership_aligned']}；{b['membership_parity_note']}")
         lines.append("")
     lines += [
         "## 五、边界声明",
@@ -1084,6 +1234,11 @@ def main(argv: list[str] | None = None) -> int:
                         help="optional segment-81 read-only provenance/class compatibility check on "
                              "the caller-supplied segment-76 annotation; omitting it keeps "
                              "segment 77/78/79/80 output byte-for-byte, never a guess or remote fetch")
+    parser.add_argument("--independence-membership-parity", action="store_true",
+                        help="optional segment-82 read-only membership list duplicate/exclusion "
+                             "reconciliation on the caller-supplied segment-76 annotation; reuses "
+                             "--independence-observed-ai-ids, omitting it keeps "
+                             "segment 77/78/79/80/81 output byte-for-byte, never a guess or remote fetch")
     parser.add_argument("--format", default="md", choices=("json", "md"))
     parser.add_argument("--output", type=Path, default=None, help="optional local report path; default stdout only")
     args = parser.parse_args(argv)
@@ -1115,7 +1270,8 @@ def main(argv: list[str] | None = None) -> int:
         independence_observed_ai_ids=observed,
         independence_group_parity=args.independence_group_parity,
         independence_coherence=args.independence_coherence,
-        independence_provenance_parity=args.independence_provenance_parity)
+        independence_provenance_parity=args.independence_provenance_parity,
+        independence_membership_parity=args.independence_membership_parity)
     text = json.dumps({k: v for k, v in report.items() if k != "markdown"},
                       ensure_ascii=False, indent=2) if args.format == "json" else report["markdown"]
     if args.output:
