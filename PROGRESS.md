@@ -3444,3 +3444,6 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 
 
 - **CI治理复核补记**：文档同步首轮发现E-169引用的related fingerprint未登记；按日志补入 `provider_switch_semantics` 字典定义并回读map/ERRORS Blob绑定。最终U13候选HEAD `a1d00faf2e1ff57a1d8525c1f9da3449962d03c9` 的U28 2858 tests / OK、fingerprint validator SUCCESS、Freshness SUCCESS。该失败为fingerprint schema引用缺失，已修复；不归因于U13业务代码。
+
+
+- **最终文档HEAD回读补记**：学习档案/PROGRESS同步后，最终U13候选文档HEAD为 `eeeb352eda41e077e190da5380dce502a3b6a936`，33? ahead计数以本轮PR compare为准（本轮compare为36 ahead / 0 behind）；精确HEAD U28 Run `52859917785` / Job `163638510899`：2858 tests / OK；Freshness Run `52859924250` SUCCESS；fingerprint Run `52859917809` SUCCESS。E-169与 `provider_switch_semantics` 字典完整，map inventory 80/62，errors_blob_sha与当前ERRORS Blob一致。
