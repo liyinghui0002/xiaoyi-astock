@@ -9,7 +9,7 @@
 - 本轮main基线：`6b8f23fb058927af57df39379ad5ca1b2b650e60`
 - 研究PR：[#416](https://github.com/liyinghui0002/xiaoyi-astock/pull/416)，branch `research/u14-baostock-index-kline-probe-20261230-r2`
 - 研究HEAD：`3ff9707ce287fe490a462d86f4326acff64c9c17`
-- main compare：3 ahead / 0 behind；仅新增一次性workflow、探针脚本、专项测试三个文件。
+- 原始探针代码HEAD `3ff9707ce287fe490a462d86f4326acff64c9c17`相对main为3 ahead / 0 behind，改动仅为一次性workflow、探针脚本、专项测试三个文件；加入本审查文档和workflow触发路径后的当前PR HEAD以PR实时快照为准（文档增量不改变探针脚本/测试逻辑）。
 - Runner：Run `52715675654` / Job `163148562674` SUCCESS；精确HEAD为上述研究HEAD。
 - 测试：6项确定性测试全部通过。
 - API样本：BaoStock client 0.9.4；`query_history_k_data_plus`；frequency=d；adjustflag=3；请求窗口为2026-10-01至2026-12-30。以下五个指数各返回59条有效唯一日线，实际日期范围均为2026-10-08至2026-12-29，重复日期0、无效行0。Runner在2026-12-30 17:09（北京时间）发起请求，虽请求end_date为12-30，最新返回仍为12-29；本次样本没有证明12-30当日日线在17:09前已可用。
