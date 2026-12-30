@@ -2,6 +2,7 @@
 import json
 import sys
 import tempfile
+from io import StringIO
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
@@ -76,6 +77,26 @@ class OutboxAuditTests(unittest.TestCase):
         self.assertNotIn("SECRET BODY", dumped)
         self.assertNotIn("content", dumped)
         self.assertNotIn("unexpected_state", dumped)
+
+    def test_cli_delivery_state_flag_is_wired_and_default_stays_legacy(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, "pending.json").write_text(
+                json.dumps({**_msg(), "delivery_state": "pending_confirmation"}),
+                encoding="utf-8")
+            legacy_output = StringIO()
+            with unittest.mock.patch("sys.stdout", legacy_output):
+                self.assertEqual(audit.main(["--dir", tmp, "--now",
+                                             "2026-12-28T14:00:00+00:00"]), 0)
+            legacy = json.loads(legacy_output.getvalue())
+            self.assertNotIn("delivery_state_counts", legacy)
+
+            extended_output = StringIO()
+            with unittest.mock.patch("sys.stdout", extended_output):
+                self.assertEqual(audit.main(["--dir", tmp, "--now",
+                                             "2026-12-28T14:00:00+00:00",
+                                             "--include-delivery-state"]), 0)
+            extended = json.loads(extended_output.getvalue())
+            self.assertEqual(extended["delivery_state_counts"]["pending_confirmation"], 1)
 
     def test_read_only_no_network_imports(self):
         src = (ROOT / "ci" / "notification_outbox_audit.py").read_text(encoding="utf-8")
