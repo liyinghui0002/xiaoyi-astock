@@ -298,7 +298,7 @@ class U27SourceEvidenceContractTests(unittest.TestCase):
             },
         })
         self.assertEqual(section["stale_input"], "true")
-        self.assertEqual(section["freshness_reason"], "source_timestamp_date_mismatch")
+        self.assertEqual(section["freshness_reason"], "fact_source_timestamp_outside_report_window")
 
     def test_partial_quality_is_not_reported_as_fresh(self):
         section = self._section({
