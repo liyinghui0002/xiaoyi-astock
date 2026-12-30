@@ -27,7 +27,7 @@ class OptionalFactsDeclarationTests(unittest.TestCase):
         expected = {
             U05Ecosystem: ("indexes",),
             U11ThemeSentiment: ("boards_concept", "boards_industry"),
-            U13FundFlow: ("fund_flow_daily",),
+            U13FundFlow: ("fund_flow_daily", "sector_fund_flow_industry_daily"),
             U14MarketFeed: ("market_all", "market_kline_daily", "market_kline_minute_index"),
             U17Auction: ("market_all",),
             U19DoubleCheck: ("fund_flow_daily",),

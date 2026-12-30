@@ -238,6 +238,18 @@
 - 文档状态性段落必须注明as_of和source_main_sha；旧快照改标HISTORICAL_ONLY，不能保留“实时/当前”标题误导后续接手。
 - 调用入口：AGENTS.md、本启动自检、ci/xiaoyi_full_mode_preflight.py必需文件/标记、tests/test_branch_quarantine.py正反回归、.github/workflows/branch-quarantine-retention.yml（复用现有Freshness所有成功PR/main-push/schedule运行；无新增cron、无写权限）。此workflow只管理显式allowlist，不是ChatGPT平台on-message Hook。
 
+## U13_FUND_FACT_QUALITY_001｜U13 资金事实质量自检
+
+任何 AI 接手、改动 U13 资金事实/窗口/板块联动，或用户提到「U13 资金事实质量」时，先确认：
+
+1. 已读 `docs/U13_FUND_FACT_QUALITY_CONTRACT.md`，能说出四个方向各自解决什么：时间证据分层、历史窗口质量字段、多源符号校验、板块资金联动。
+2. **时间证据分层**：`time_evidence_tier` 三档 + `availability_lower_bound` / `availability_upper_bound`；date-only 源用「15:00 收盘 ~ 首次观察」，绝不伪造发布时刻；`first_observed_at` 刷新时取最早，不被覆盖。
+3. 窗口只**新增**描述统计（首尾日、日均、斜率、前后半段位移、成交额覆盖、`horizon_alignment`），不改 `net_amount` / `direction` / 既有判定。
+4. 多源校验只比符号（`sign_only_no_arithmetic`）与同源内部一致性，绝不相加/相减/相除、绝不改写任一源；`provider_switches` 必须可见。
+5. 板块联动由 U13 轮转生产 `sector_fund_flow_industry_daily`（`industry`），外呼受参数硬上限且仅 `normal` 模式非回放发起；**只比方向**，不与个股金额相加或算占比；失败只降级 UNKNOWN，不阻断个股窗口。
+6. 不重造第二套资金源/窗口聚合/板块 taxonomy/证据等级/中央门禁；不改评分/阈值/调度/Secret/Runner/通知/交易/U08/`runtime-data`。
+7. 契约已写 ≠ 规则已接线 ≠ 精确 HEAD CI ≠ 已合并 ≠ 云仓回写 ≠ 自然运行回执 ≠ 生产验收；困难与解决办法写入双仓自我学习箱。
+
 ## MULTI_AI_OPEN_ITEMS_LEDGER_001｜未完成项与下一检查点台账自检
 
 任何 AI 接手、用户问「还有多少未完成」或说「继续」时，先确认：

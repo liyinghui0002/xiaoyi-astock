@@ -30,3 +30,10 @@ U17集合竞价、U18盘中、U20午后、U21尾盘提供各自时段观察；U1
 - U13已有多窗口资金态度计算/代理观察及资金证据标注；不同供应商估算、公开席位数据与量价代理必须保留各自口径。
 - 完整连续历史资金序列、严格PIT资金事实、历史筹码快照仍未完整；OHLCV、换手、VWAP不能冒充真实主力账户或历史筹码。
 - U08持仓与用户私有状态继续严格隔离；任何U08信息不得进入公开runtime-data或共享池。
+
+## 2026-12-30 补记（U13_FUND_FACT_QUALITY_001，蓝图 §45.38）
+- **时间证据分层**：每行 `time_evidence_tier`（`provider_full_timestamp` / `provider_date_only` / `observed_only`）+ `availability_lower_bound` / `availability_upper_bound`；date-only 源以交易日 15:00 收盘为下界、`first_observed_at` 为上界，**不伪造发布时刻**；`first_observed_at` 刷新取最早不被覆盖，`collected_at` 仍为最近采集。
+- **历史窗口质量**：3/5/10/20 日 complete 窗口新增首尾日、日均、线性斜率、前后半段位移（5% 带内 `flat`）、成交额覆盖；顶层 `horizon_alignment` 比较窗口间方向。不改 `net_amount`/`direction`。
+- **多源校验**：东财 `main_net` 对 `large_net + super_net` 内部一致性计数；同股当日「日级净额符号 vs 新浪榜单符号」只比符号（`sign_only_no_arithmetic`）；`provider_switches` 记录换源。都是分歧提示，不是对任一源的修正。
+- **板块资金联动**：U13 轮转生产 `sector_fund_flow_industry_daily` 公共事实（复用 `core.sector_fund_flow` 读取器），每股 `evidence.sector_linkage` 只做方向联动（不相加、不算占比）；外呼受参数硬上限且仅 `normal` 模式非回放发起。
+- **仍未实现**：真实主力账户资金、历史筹码快照、板块 taxonomy 的跨供应商全量映射、板块成分股横截面历史；板块轮转覆盖未满时保持 UNKNOWN，不补 0。
