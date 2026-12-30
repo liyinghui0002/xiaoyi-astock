@@ -92,3 +92,10 @@
 - PR #477 精确 HEAD 的 U27 / 核心回归 / 全量单测 / branch freshness 已通过；这仍是 PR CI，不是 main 合并或生产验证。
 - 不改调度、报告窗口、双重 opt-in、Secret、Runner、收件目标、worker 外发逻辑；不手动触发、不发送测试消息、不把 PushPlus accepted 说成设备实收。
 - 后续需在 PR 合并且 main 完整回归后，等待自然运行核对目标日期、事实日期、来源时间、质量状态、outbox、provider 查询结果和设备收件。
+
+## 2026-12-31 implementation and CI recovery
+
+- Freshness must be report-window aware, not a blanket equality check against report date:盘前A股事实可能来自上一交易日收盘；收盘/尾盘A股事实必须是目标交易日；全球指数与新闻项目时间允许上一交易日至目标日。若本地日历无法证明上一交易日，不得猜测或标 fresh。
+- CI initially caught a U11 declared-dependency drift after changing its displayed fact date: `market_all` remained in the unit manifest, so the unit must keep reading it and expose its safe `market_fact_ref` alongside board fact references. The fix preserved the declared dependency rather than editing the manifest to hide the drift.
+- CI also caught the first previous-trading-day helper missing the `core.calendar` import. The helper now uses the local `is_trading_day` calendar path, including overrides/year-boundary scan; if calendar evidence is unavailable, prior-date data becomes UNKNOWN rather than guessed fresh.
+- Regression coverage now includes previous-trade-day morning facts, same-day close facts, global/news context windows, missing calendar, missing fact date, missing/invalid source time, and non-`ok` quality. These failures occurred on the PR branch and were corrected before merge; no production workflow or outbox was modified.
