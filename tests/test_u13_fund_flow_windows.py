@@ -93,7 +93,7 @@ class U13FundFlowWindowTests(unittest.TestCase):
         )
         self.assertEqual(result["rejected"]["duplicate_data_date"], 2)
         self.assertEqual(result["eligible_trading_days"], 2)
-        self.assertEqual(result["windows"]["3"]["status"], "insufficient_data")
+        self.assertEqual(result["windows"]["3"]["status"], "invalid_data")
         self.assertIsNone(result["windows"]["3"]["net_amount"])
 
     def test_missing_provider_contract_is_rejected(self):
