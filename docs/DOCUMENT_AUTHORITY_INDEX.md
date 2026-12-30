@@ -101,10 +101,26 @@
 - **当前代码/规则版本**：`units/u30_cross_board.py`，rule_version `p0.2.0`；新增`build_leader_competition_watch`，只读U01/U02/U03公开输出及U30公开历史，按相同fact data_date并列角色，不做跨单元分数比较/投票/中央排名。
 - **P2请求保护**：`enable_member_lookup`与`membership_data_use_authorized`双门；默认关闭，2板块×20条×2页上限，回放不触网。数据许可未核实前不得启用。
 - **合并/验收**：PR #359 merge SHA `7f63da209c9d114fe61f14d6919f40ce9b7beb31`；HEAD `9befe2c4c71a28094c401077da280f07d044b76a`；Run `52648028637` 1572 tests / OK；Freshness Run `52648028662` pass。
-- **未完成边界**：P4运行态历史待U30获批mode=test运行后观察；P2许可与PIT字段阻塞；P5/P6/P7未完成；U30未注册、未调度、未生产运行。
+- **未完成边界**：P4运行态历史待U30获批mode=test运行后观察；P2许可与PIT字段阻塞；P5/P7未完成；P6合成mode=test隔离烟测已通过CI，但U30真实运行态历史仍未产生；U30未注册、未调度、未生产运行。
 
 ## 2026-12-30｜U30 P5共享PIT引擎依赖与复用入口
 
 - **共享PIT机制**：PR #38（Draft）`research/pit_backtest/engine.py`、`research/pit_backtest/xiaoyi_adapter.py`、`core/replay.py`及相关证据/账本测试；提供EvidenceRecord、UniverseSnapshot、StrategyVersion、OutcomeLabel、PITBacktestEngine、run_unit_with_pit。PR #38严重陈旧且有共享core重叠，禁止整支合并。
 - **U30适配计划**：`docs/unit_blueprints/U30-cross-board-discovery.md` §20与`docs/audit/u30-p0-dependency-audit.md` §40；成员/资金/行情事实映射共享EvidenceRecord/UniverseSnapshot，mode=test适配器，锁定代码/参数SHA。
 - **当前边界**：Sina成员非原子且缺可信时间/有效区间，U13公开窗口缺逐窗source_available_at/collected_at/knowledge_mode；P5严格PIT仍blocked。U30专用探索gate分支未提交、未合并、未验证，不是权威实现。
+
+
+## 系统架构与休眠规则审计
+
+- **当前代码架构地图**：根目录`SYSTEM_OVERVIEW.md`。它说明注册表、CLI、UnitBase、公共分组Runner、workflow并发与runtime-data边界；不替代实时进度/运行回执。
+- **休眠规则执行状态**：`docs/audit/2026-12-30-dormant-rule-execution-audit.md`。区分手动触发、单元测试、自然运行、自动化写回和生产验证。
+- **U30 P6/PIT**：`docs/unit_blueprints/U30-cross-board-discovery.md` §22–23、`docs/audit/u30-p0-dependency-audit.md` §43、`docs/self_learning/2026-12-30-u30-p3-membership-source-time-alignment.md`。P6只证明合成数据的隔离mode=test生命周期；U30未注册、未调度、未生产运行。
+
+
+## 2026-12-30｜迁移前后接口连续性规则与唯一调用入口
+
+- **永久规则**：`MIGRATION_INTERFACE_CONTINUITY_001`，权威档案 `docs/self_learning/2026-12-30-migration-interface-continuity.md`。
+- **12类接口合同**：`ci/migration_interface_contract.json`。
+- **执行入口**：`ci/migration_interface_preflight.py`；迁移前执行 `--phase before` 保存脱敏基线，迁移后执行 `--phase after` 对比同一 migration_id，变化必须附影响评估与修复/批准变更/回滚证据。
+- **调用边界**：证据包仅在受控私有工作区；CLI只验证证据结构与差异处置，不连接远端宿主、不读取Secret。平台级自动Hook尚未实现，启动自检/迁移负责人需人工触发；不得描述为自动执行。
+- **回归**：`tests/test_migration_interface_preflight.py`；规则与入口状态同时受全局启动Preflight接线PR #390跟进。
