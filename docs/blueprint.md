@@ -3146,6 +3146,39 @@ E-54 不 dispatch/rerun/cancel 不变，段 60/61/62 不重编号，#305 转正�
 
 **合并补记（Owner 授权代行决策）**：承接 07:28 +08「授权你Owner」，按 `SANDBOX_PASS_MERGE_WITHOUT_PROD_DATA_001` 与段 73/74/75/76 范式，先回读 PR #361 精确 HEAD `6ed256d`（`unit-tests` / `Compare` 两项 check SUCCESS、`U28 pre-layout research tests` Run `52648898002` 与 `Pull request branch freshness` Run `52648898072` 均 SUCCESS、ahead 3 / behind 0、reviews 0、`clean`、branch protection 404 即 required-check 硬拦截 UNKNOWN），确认符合四条件后转 Ready 并以 `merge_method=merge` + `sha` 合并，main `a4564c2688ba47524b3fc072e398ba6a3c9785ed`（`merged_at=2026-12-30T00:48:51Z`）。**并发刷新**：本段期间其他窗口合并 #359 与 U30 文档同步使 main 由 `176513d` 前进到 `48d577d`，候选分支 `merge origin/main` 时 `PROGRESS.md` 冲突以保留双方段级内容解决，复测 1637 tests / preflight 113/113 再推送，最终 behind 0；不把刷新前 CI 冒充最终 HEAD 结论。合并后 main 复验：1637 tests OK、preflight 113/113、manifest 0 errors / 2 warnings（与基线一致）、YAML 178 paths、依赖审计 32 units、真实 154 条共享池快照只读实测 `annotation_included` / `unverified_or_copied_only` / `ai_only=138` 且不带标注时旧契约逐字不变；main push 触发 `Branch quarantine eligibility audit` Run `52648945067` 回读时 in_progress（在途不冒充完成）。**授权范围只覆盖合并决策**：未部署、未启用新触发器、未改 cron/Secret/Runner/通知/交易/生产调度、未开放外部 AI 写入或身份认证；Owner 授权不自动扩张生产副作用。状态分层：候选分支 → 精确 HEAD CI → 转 Ready → 合并 main → 合并后 main 复验 → 生产验收逐项独立记账。
 
+### 45.25 标注覆盖对账与旧分支复核清理（MULTI_AI_DAILY_FEEDBACK_INDEPENDENCE_COVERAGE_001，第七十八段）
+
+续节登记，不新增章号（§46 仍留给 #305 转正时重编）。本段由「继续优化推进，该修改就修改，该优化就优化，需要合并就合并，但是一定要把旧的分支复核无用后删除或标记好！一定多复核，及时同步更新」及补充「现在是多平台多线工作，所以一定要查明别的AI进程，会不会干扰」触发。
+
+**断点续传实时回读与并发干扰核查**：开工回读 public main `c8a1e57`（段 77 合并回执补记后）、云仓 main `b643137`、runtime-data `b9547da`（无新增）、开放 PR 14 个（含并发 #362 READY）、远程分支 92 个、全量 353 个 PR（13 open）；`gh api pulls?state=all` 与 `git ls-remote --heads` 双源对账。多平台多线核实：另一 AI 窗口 00:53:30Z 创建并合并 #362（U30 P5 共享 PIT 回测引擎复用，`docs/u30-p5-reuse-shared-engine-sync-20261230`，含 `PROGRESS.md` / `docs/blueprint.md`），随后又出现 `feat/u30-p6-isolated-mode-test-smoke-20261230` 与 main 前进，确认并发窗口持续活跃；近 20 个 Actions run 的 headBranch 仅 4 个，除已合并 #361 分支外均不在删除集。全仓 36 个 workflow 无 `on: delete`，`push` 触发带 branches/paths 过滤，删除已合并分支不触发新 CI run、不改动 main / runtime-data；本地 `ps` 无其他 agent 工作会话、两仓无 `.git/*.lock`；main 无 branch protection / rules。结论：**清理动作与并发窗口不冲突**，但本段 PROGRESS / blueprint 与 #362 同文件不同位置，合并前须刷新分支并以「保留双方」解冲突。
+
+**旧分支复核清理（BRANCH_CLEANUP_RECHECK_001）**：唯一权威台账 `docs/audit/2026-12-30-branch-cleanup-audit.md`。判定口径三条同时成立才列为无用：① HEAD 是 main 祖先（`git merge-base --is-ancestor`）；② 有关联已合并 PR；③ 无开放 PR。二次独立重算一致。结果：**删除 37 个**确定无用分支（分批 10/10/10/7，每批前核对 `git ls-remote` SHA 与最新 open PR heads、删后回读验证，0 跳过、0 失败）；**保留标记 55 个**（13 个关联开放 PR、2 个 `archive/quarantine/*` 明确归档隔离、其余含 main 之外独有提交的 squash/rebase 历史分支一律保守保留），连同 2 个受保护主干 `main` / `runtime-data` 逐项登记 HEAD SHA、独有提交数与保留原因，恢复方式 `git push origin <HEAD SHA>:refs/heads/<分支名>`。清理后远程分支 92 → 56（期间并发窗口新建 1 个 U30 P6 分支，如实复核登记）。未删 `main`/`runtime-data`/开放 PR 分支/归档分支，未关闭或编辑任何 PR、未改 workflow / cron / Secret / Runner / 通知 / 交易 / 调度。
+
+**缺口判定（先核查再动手）**：段 77 的 `independence_bridge_section` 只做段 76 分层结果的形状校验与白名单透传，**不校验标注覆盖的 ai_id 集合与本反馈包实际观测到的 ai_id 集合是否一致**；Owner 审核回写时可能把别处快照/别的池生成的分层标注读成本池有效证据。按 `RULE_TO_CALLSITE_CLOSURE_001` 与 V2 防重复开发：段 69 反馈生成器、段 72 席位桥接、段 76 分层入口、段 77 桥接、云仓契约第 13 节与 154 条历史快照均已存在，**只扩展同一 `ci/multi_ai_daily_feedback.py`**，不新建平行反馈包/共享池/中央调度器/身份认证入口，不重复解析共享池或对比报告。通知单元剩余项与 U19 `intraday` 自然回执本轮仍为证据未到达或需生产授权，如实 UNKNOWN、不 `run_now`。
+
+**实现契约**：`independence_bridge_section(annotation, observed_ai_ids=None)` 与 `build_feedback(..., independence_observed_ai_ids=None)` 新增**可选参数**；观测集合只能由调用方显式提供（零 IO、零网络、无时钟），`_validate_observed_ai_ids` 只接受字符串 ai_id 容器并复用 `core.multi_ai_pool.AI_ID_RE`（`^[a-z0-9][a-z0-9_-]{1,31}$`）去重排序。bounded `COVERAGE_STATES` 六态（`coverage_not_checked` / `coverage_shape_invalid` / `no_observed_ai_ids` / `no_declared_ai_ids` / `annotation_covers_observed_ai_ids` / `annotation_scope_mismatch`）与 `COVERAGE_NOTES` / `COVERAGE_HINTS` 全覆盖；集合不一致时单列 `missing_in_annotation` / `extra_in_annotation`，fail closed 不裁决、不抬升证据等级。不传新参数时段 77 桥接输出、旧契约、digest 源、五节 `##` 结构逐字不变；不传标注时反馈包无 `independence_bridge` 键、观测参数无效；Markdown 仅在「四、证据分层与运行事实」追加一行只读标注，不新增 `##` / `###` 章节。CLI 增 `--independence-observed-ai-ids`（逗号分隔 ai_id 或 `@JSON` 列表文件）。
+
+**证据纪律**：**标注覆盖只对账不裁决**；`annotation_covers_observed=True` 仅表示覆盖一致，不代表独立推演、揭盲完成或收益已核验。恒 `counts_are_consensus_evidence=False` / `independence_verified=False` / `outcome_verified=False` / `asserts_performance=False` / `non_gate=True`；154 条 `main_system_output_extraction` 同源记录不得混算为独立共识；`coverage_non_gate=True`；回写云仓仍须 Owner 授权审核，私仓无 Actions 额度、不宣称私仓运行或验收；只读对账非门禁、不改投票/评分/阈值/单元结论。
+
+**真实快照只读实测（SIMULATION_ONLY 显式标注）**：以段 76 唯一入口对本地已 clone 云仓 `shared_pool/recommendations.jsonl` 154 条历史推荐显式标注两席位 `COPIED_REFERENCE` + `provenance=main_system_output_extraction`，得 `unverified_or_copied_only` / `counts.agreements=0` / `ai_only=138`；段 76 结果 declared=['xiaoyi1','xiaoyi_duck']；把该分层结果显式提供给反馈包并给出观测集合 `xiaoyi1,xiaoyi_duck`（或 `@JSON` 文件）得 `annotation_covers_observed_ai_ids` / `annotation_covers_observed=True`，给出 `xiaoyi1,other_ai` 得 `annotation_scope_mismatch` / `missing_in_annotation=['other_ai']` / `extra_in_annotation=['xiaoyi_duck']`、全部证据纪律标志仍 False；不传观测集合时段 77 输出逐字不变，非法观测集合得 `coverage_shape_invalid` 且 `observed_ai_ids=[]`。均为本地只读事实对账，不代表云仓实际产物、真实独立推演或每日自动执行已生效。
+
+**一览表与接口同步（本段逐项回执）**：
+
+| 同步对象 | 本段登记 |
+|---|---|
+| 蓝图一览表 | 本节 §45.25 续节；§46 仍留给 #305 转正时重编；段 60/61/62 不重编号 |
+| 进度记录 | `PROGRESS.md` 顶部第七十八段（含并发干扰核查与分支清理回执） |
+| 分支清理台账 | `docs/audit/2026-12-30-branch-cleanup-audit.md`（删 37 / 标记 55 / 主干 2，含 HEAD SHA 与恢复命令） |
+| 规则/启动入口 | `AGENTS.md` 规则段、启动自检接手段、preflight 两个必需标记列表 113 → **117** |
+| 接口唯一权威表 | `docs/deployment.md` 第十四节追加段 78 只读入口与分支清理说明（无新增独立脚本） |
+| CI 精确路径 | `.github/workflows/test-pre-layout.yml` 精确登记新测试文件，paths 178 → **179** |
+| 测试 | `tests/test_multi_ai_daily_feedback_independence_coverage.py` **65 tests**（常量/形状负例/六态矩阵/证据纪律/旧契约/Markdown/CLI/分支台账/接线守卫） |
+| 自我学习箱 | `docs/self_learning/2026-12-30-multi-ai-independence-coverage-and-branch-cleanup.md` + 私仓 `*-summary.md` 资料权威回写 |
+| 缺口核查/决策 | `/workspace/小艺选股-段78-分支清理与独立性标注覆盖对账优化报告.md`（决策卡合并/部署分离） |
+| 合并回执 | 待 PR 精确 HEAD 检查与合并后于本节与 PROGRESS 第七十八段补记 |
+
+**边界与后续**：未改 `core/multi_ai_pool.py` 白名单/schema、未新增 B/C 类字段、未追溯改写 154 条历史记录、未写共享池 JSONL / U26 意见账本 / runtime-data、未改单元代码/评分/阈值/推荐逻辑、coverage 键集合与双白名单、调度组与 UNIT_DEPENDENCIES、cron/Secret/Runner、通知、交易、U08 或定时任务配置；未合并 #305、未启用新触发器、未 dispatch/rerun/cancel、未开放外部 AI 写入或身份认证、未发送真实通知。下一检查点仍为 U19 `intraday` 自然回执、08:30 定时任务首次运行回执与云仓 `operational-activity.json` 实际产物，本轮均未到达，如实标 UNKNOWN、不 `run_now`。状态分层：标注覆盖对账 / 分支复核清理 / 台账登记 / 精确 HEAD CI / 合并 main / 合并后复验 / Owner 授权回写 / 每日自动执行生效 / 生产验收互不冒充。
+
 ## 四十六、跨单元协同总原则与 U30：跨板块轮动、新阶段龙头提前发现（2026-12-30主线同步）
 
 > **本章中心思想：让系统从“多个单元各自选股、最后汇总名单”，升级为“各单元独立研究、共享可追溯事实、围绕市场事件形成并行协作、动态发现新机会、由后续市场结果验证”。**
