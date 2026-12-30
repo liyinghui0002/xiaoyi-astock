@@ -35,7 +35,7 @@ class ForwardOutcomeLabelTests(unittest.TestCase):
         self.assertTrue(result["entry_execution_is_proxy"])
         self.assertFalse(result["actual_fill_proven"])
         self.assertTrue(result["not_passed_to_strategy"])
-        self.assertEqual(result["1"]["outcome_start"], "2024-01-04T15:00:00+08:00")
+        self.assertEqual(result["1"]["outcome_start"], "2024-01-04T09:30:00+08:00")
         self.assertEqual(result["1"]["outcome_end"], "2024-01-04T15:00:00+08:00")
         self.assertEqual(result["1"]["label_available_at"], "2024-01-05T09:30:00+08:00")
         self.assertAlmostEqual(result["1"]["close_return_pct"], (12 / 11 - 1) * 100, places=2)
