@@ -103,6 +103,30 @@ class IndexKlineNormalizerTests(unittest.TestCase):
         self.assertEqual(result["availability_upper_bound"], "2026-12-30T16:00:00+08:00")
         self.assertTrue(result["pit_eligible"])
 
+    def test_duplicate_prior_observation_dates_are_rejected(self):
+        prior = [
+            {"data_date": "2026-12-29", "first_observed_at": "2026-12-30T16:00:00+08:00"},
+            {"data_date": "2026-12-29", "first_observed_at": "2026-12-30T17:00:00+08:00"},
+        ]
+        with self.assertRaisesRegex(ValueError, "duplicate_prior_observation_date"):
+            attach_index_observation_metadata(
+                [{"symbol": "sh000001", "data_date": "2026-12-29", "close": 104}],
+                observed_at="2026-12-31T09:00:00+08:00",
+                prior_rows=prior,
+            )
+
+    def test_malformed_prior_observation_timestamp_is_not_silently_discarded(self):
+        prior = [{
+            "data_date": "2026-12-29",
+            "first_observed_at": "not-a-timestamp",
+        }]
+        with self.assertRaisesRegex(ValueError, "invalid_prior_observation_time"):
+            attach_index_observation_metadata(
+                [{"symbol": "sh000001", "data_date": "2026-12-29", "close": 104}],
+                observed_at="2026-12-31T09:00:00+08:00",
+                prior_rows=prior,
+            )
+
     def test_prior_first_observation_before_market_close_is_rejected(self):
         prior = [{
             "data_date": "2026-12-29",
