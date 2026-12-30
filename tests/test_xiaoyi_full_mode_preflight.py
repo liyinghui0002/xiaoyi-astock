@@ -71,8 +71,11 @@ class XiaoyiFullModePreflightTests(unittest.TestCase):
     def test_fails_when_u27_source_freshness_rule_is_missing(self):
         cases = (
             ("AGENTS.md", "source_timestamp必须是完整日期时间"),
+            ("AGENTS.md", "A股事实日期允许目标交易日或本地交易日历确认的上一交易日"),
             ("docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md", "source_timestamp必须是完整日期时间"),
+            ("docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md", "A股事实日期允许目标交易日或本地交易日历确认的上一交易日"),
             ("docs/self_learning/2026-12-30-u27-report-window-delivery.md", "source_timestamp必须是完整日期时间"),
+            ("docs/self_learning/2026-12-30-u27-report-window-delivery.md", "A股事实日期允许目标交易日或本地交易日历确认的上一交易日"),
         )
         for relative, marker in cases:
             with self.subTest(relative=relative):
