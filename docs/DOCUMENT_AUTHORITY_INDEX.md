@@ -187,7 +187,7 @@
 - **有限技术证据**：成功探针Run `52718839447` / Job `163159209342`（BaoStock 0.9.4）对五个指定指数各返回59条有效唯一日线，日期范围2026-10-08至2026-12-29；请求end_date为2026-12-30，17:09北京时间最新仍为12-29。未持久化原始行情。
 - **访问稳定性**：后续Run `52719374391`首次Job `163161076177`及有界重跑Job `163161407388`均在登录阶段3次返回`10002007`；未进入指数查询、未写数据，停止继续重试。稳定性NOT_QUALIFIED。
 - **许可/时间**：底层数据自动采集、存储、内部展示及公开runtime-data再分发未取得书面许可；供应商原生source_available_at未提供。时间语义必须复用`docs/U13_FUND_FACT_QUALITY_CONTRACT.md` §2.1–2.2：date-only lower bound=交易日15:00收盘，upper bound=first_observed_at，source_available_at=first_observed_at；历史回补public_history_reconstruction / PIT=false。
-- **U30兼容阻塞**：并行PR #415旧分支消费者只读`market_kline_daily`并要求`data_dateT15:00+08:00`的`trade_date_only_conservative_eod`代理，与U13首次观察时间契约不兼容；其旧分支也落后当前main，须由其负责人刷新并对齐事实类型/时间语义，不编辑其PR。
+- **U30兼容阻塞**：当前main `units/u30_cross_board.py` Blob `1c63f330bb4b87f1d1b209a2ca11f5aa73546563`的`_u30_kline_close_map`要求`source_available_at=data_dateT15:00+08:00`及`trade_date_only_conservative_eod`；当前main测试Blob `f203223ebe4fa74db3d7b20fdf6805e845e30ac2`将其明确标记为`conservative_eod_proxy_not_verified_publication_time`且PIT=false。它与U13的真实`source_available_at=first_observed_at`字段语义冲突，须先区分market_close_at/EOD proxy与source_available_at。PR #415已关闭未合并，其manifest读取方案不在当前main；本线不修改U30代码。
 - **覆盖边界**：测试集合不等于U14当前五个指数；科创50、北证50未测；交易日完整性、字段单位和第二来源对账UNKNOWN。
 - **当前结论**：PR #423保持Draft；技术样本PASS（有限）；DATA_RIGHTS_UNKNOWN；source_available_at原生时间NOT_PROVIDED；登录稳定性NOT_QUALIFIED；U14覆盖PARTIAL；生产资格NOT_QUALIFIED。不得写生产facts/runtime-data，不得标记ASOF_READY。
 ## 2026-12-30｜段 89 多 AI 长期对比运营契约（MULTI_AI_LONG_TERM_COMPARISON_PROTOCOL_001）
