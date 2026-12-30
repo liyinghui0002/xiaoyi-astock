@@ -241,6 +241,19 @@ class U27NotificationPipelineTests(unittest.TestCase):
         self.assertEqual(result["receipt_id"], "short-code-a,short-code-b")
         self.assertEqual(result["delivery_state"], "pending_confirmation")
 
+    def test_pushplus_list_receipts_are_preserved_as_one_queryable_value(self):
+        result = send_pushplus(
+            "test", "body",
+            env={**TEST_ENV, "PUSHPLUS_TOKEN": "mock-token"},
+            opener=lambda request, timeout=15: FakeResponse({
+                "code": 200,
+                "data": [{"shortCode": "code-a"}, {"shortCode": "code-b"}],
+            }),
+        )
+        self.assertEqual(result["status"], "accepted")
+        self.assertEqual(result["receipt_id"], "code-a,code-b")
+        self.assertEqual(result["delivery_state"], "pending_confirmation")
+
     def test_pushplus_empty_receipt_is_not_misreported_as_delivered(self):
         result = send_pushplus(
             "test", "body",
