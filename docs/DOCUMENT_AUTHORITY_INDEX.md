@@ -201,3 +201,11 @@
 - **接线**：`AGENTS.md` 新规则段、启动自检新段、`ci/xiaoyi_full_mode_preflight.py` 的 REQUIRED_FILES（29 → 30/30）与两个必需标记列表（191/191 → 195/195）、`tests/test_multi_ai_pool_write_review_protocol.py` 静态与双负向守卫、`.github/workflows/test-pre-layout.yml` 精确 paths 与专项步骤、`docs/deployment.md` 第十四节「写入授权审核契约入口」行、`docs/MULTI_AI_PARTICIPATION_INTENT.md` 段 90 补充、`PROGRESS.md` 第九十段、`docs/self_learning/2026-12-30-pool-write-review-protocol.md`。
 - **云仓同步**：`shared_pool/README.md`「写入流程」节补三项必查与 `authorization_ref` 留存、成员表加 `authorization_ref` 列（不可核验写 `UNKNOWN（未留存引用）`，不臆造历史授权）、当日反馈追加节；成功案例与任务板 T4 状态回执。
 - **状态分层**：契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / 每次写入已自动审核 / 每日自动执行生效 / 真实行情核验 / 生产验收互不冒充；审核是人工/授权动作不是平台自动 Hook，`authorization_ref` 不是数字签名或身份核验结论，真实身份认证入口与自动 OutcomeLabel 能力画像仍未实现。
+
+
+## 2026-12-30｜P5前向结果标签生成器候选
+
+- **候选分支**：`feat/pit-forward-outcome-labels-current-main-20261230-r3`（基于main `7780e89877899e4f561b076599cb88910bd04b4b`）。
+- **复用边界**：选择性吸收旧PR #38独立前向标签函数思路；不整支合并，不复制main已有PIT engine/OutcomeLedger/adapter，不迁移U26身份键。
+- **验收范围**：11项测试覆盖决策时间窗、交易日历、价格合法性、连续窗口、标签成熟时间及代理入场语义；现有`.github/workflows/test-pre-layout.yml`已有`research/pit_backtest/**`路径与全量测试发现入口。
+- **状态**：候选未合并，精确HEAD CI/Freshness待验证；不接入U30生产/策略features，`pit_eligible`继续false。
