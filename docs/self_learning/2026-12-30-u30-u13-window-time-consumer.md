@@ -21,3 +21,10 @@ U13 PR #400 already exposes the existing per-window `knowledge_mode` and per-day
 ## Hard boundary
 
 This is descriptive provenance validation, not a strict PIT eligibility grant. U30 continues to return `pit_eligible=false` because P2 member-source permission/atomicity/effective intervals and U14 historical source coverage remain separate blockers. No membership lookup authorization, production registration, schedule, live data fetch, or trading behavior is changed.
+
+
+## Test-fixture correction (2026-12-30)
+
+- The first full CI run exposed a fixture mistake in `test_flow_window_rejects_collection_before_source_availability`: the collection time was set to 2026-12-29 14:00, but the source availability time was 2026-12-27 15:00, so collection was actually later than source availability and the expected rejection reason was invalid.
+- Corrected the collection timestamp to 2026-12-27 14:00, which is truly before the fixture's source availability. This was a test-data error, not a production-code defect.
+- Prevention: when testing temporal ordering, construct the invalid timestamp relative to the exact paired source timestamp, not merely relative to the overall as_of date.
