@@ -66,3 +66,25 @@
 - `Pull request branch freshness` Run `52629141054`：success；`G2G3 derived STATUS` Run `52629141043`：success。
 - 最新PR源码HEAD `528d3a9d7886e5fcc132b154fb867a02114941b2` 的U27 Run `52629492962`、U28 Run `52629492985`、Receipt lineage Run `52629492971`、branch freshness Run `52629492947`、G2G3 Run `52629492920`均success；两个全量测试工作流均为1289 tests OK。
 - 以上是GitHub Actions测试环境验证，不是生产运行，也不是渠道发送或手机收件验证。PR仍为Draft/Open，未合并；需Owner明确批准后才可合并。合并后仍需观察下一交易日08:40、14:35/14:50、15:10/15:20/15:27自然回执。
+
+
+## 六、报告来源新鲜度补强（2026-12-31）
+
+### 真实自然运行证据
+- 自然 schedule watchdog Run `52809554166`（2026-12-31 02:07:59，Asia/Shanghai）日志中的 `target_day=2026-12-30`，但 U27 生成 `closing_brief_2026-12-31.md`。这是跨日目标日期未传入 U27 的真实复现，PR #475 修复该传递。
+- 同一报告把 15 个来源中的 2 个标为 fresh、13 个标为 stale；其中 U13 的报告输出日期为 2026-12-31，但 `market_fact_date=2026-12-30` 仍被标为 fresh；U23 也没有完整来源时间/质量证据却被标为 fresh。这说明仅核对输出日期会把陈旧或不可验证的事实误标为新鲜。
+- 该次 watchdog 的报告通知为 `not_queued`，原因 `report_window_before`；worker 处理 0 条、provider accepted 0 条。这是窗口门禁状态，不是 provider 发送失败。
+- 另有 2026-12-30 的 PushPlus outbox 记录为 API code 200 / `accepted`，但 `delivery_state=pending_confirmation`；这只证明 provider 接受请求并返回查询流水号，不证明设备实际收到。
+
+### 新鲜度契约
+- U27 对每条来源同时核对输出 `data_date`、底层事实引用 `fact_ref.data_date`、完整 `source_timestamp` 与 `quality_status`。
+- `source_timestamp` 必须是可解析的完整日期时间（支持带时区 ISO 时间及 RFC 邮件日期），转换为北京时间后日期必须等于报告目标日；date-only、time-only、missing 均不构成来源时间证据。
+- `quality_status` 必须显式为 `ok` 才能标记 fresh。缺失、partial、failed 或其他非 ok 状态均标记 unknown；已知事实日期/来源时间不匹配标记 stale。绝不以 `collected_at` 代替来源时间。
+- 事实引用元数据通过 `facts.public_ref()` 输出，并由 `core.pool` 受控白名单保留；U27报告源明细包含 `source_timestamp`、`quality_status`、`freshness_reason`。
+- U13既有覆盖和代码保护边界不变；其缺少来源时间/质量状态的事实在U27中保持 unknown，不能为了抬高fresh数量而改写U13单元。
+
+### 验证与边界
+- 新增回归覆盖：旧来源时间即使输出日期为当天也判 stale；来源时间缺失、质量 partial 不得判 fresh；pool 必须保留安全的来源时间与质量元数据；嵌套列表中的来源时间必须被检查。
+- PR #477 精确 HEAD 的 U27 / 核心回归 / 全量单测 / branch freshness 已通过；这仍是 PR CI，不是 main 合并或生产验证。
+- 不改调度、报告窗口、双重 opt-in、Secret、Runner、收件目标、worker 外发逻辑；不手动触发、不发送测试消息、不把 PushPlus accepted 说成设备实收。
+- 后续需在 PR 合并且 main 完整回归后，等待自然运行核对目标日期、事实日期、来源时间、质量状态、outbox、provider 查询结果和设备收件。
