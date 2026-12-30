@@ -4,6 +4,7 @@ import socket
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from core import facts
@@ -255,20 +256,13 @@ class PITXiaoyiAdapterTests(unittest.TestCase):
                 finally:
                     unit.store.close()
 
-    def test_adapter_rejects_live_unit_mode(self):
+    def test_adapter_rejects_normal_unit_mode(self):
         manifest = make_manifest(DataMode.PUBLIC_RECONSTRUCTION)
-        with tempfile.TemporaryDirectory() as td:
-            unit_path = Path(td) / "units" / PitAdapterFixtureUnit.unit_id
-            unit_path.mkdir(parents=True)
-            with patch("core.unit.unit_dir", return_value=unit_path):
-                unit = PitAdapterFixtureUnit(mode="live")
-                try:
-                    with self.assertRaisesRegex(ValueError, "pit_unit_must_run_in_test_mode"):
-                        run_unit_with_pit(
-                            unit, manifest=manifest, runtime_code_sha=CODE_SHA,
-                        )
-                finally:
-                    unit.store.close()
+        unit = SimpleNamespace(
+            mode="normal", unit_id="u99_pit_fixture", params=PitAdapterFixtureUnit.default_params,
+        )
+        with self.assertRaisesRegex(ValueError, "pit_unit_must_run_in_test_mode"):
+            run_unit_with_pit(unit, manifest=manifest, runtime_code_sha=CODE_SHA)
 
     def test_adapter_blocks_direct_network_calls(self):
         manifest = make_manifest(DataMode.PUBLIC_RECONSTRUCTION)
