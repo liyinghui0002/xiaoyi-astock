@@ -399,3 +399,10 @@
 - 读 `conservation_state` / `conservation_note` / `conservation_seats_by_class` / `conservation_counts_by_class` / `conservation_empty_agreements_classes` / `conservation_empty_ai_only_classes` / `conservation_below_lower_bound_classes` / `conservation_aligned`；六态 bounded、NOTES/HINTS 全覆盖、15 项 `conservation_` 前缀白名单，fail closed 只记状态；只做类内下界判定，不跨类别汇总、不把计数当共识证据。
 - **计数席位只对账不裁决**：`conservation_verified` 不代表独立推演、揭盲完成或收益结论成立；恒 `conservation_is_consensus_evidence=False` / `conservation_non_gate=True` / `conservation_is_gate=False`；只扩展 `ci/multi_ai_daily_feedback.py` 唯一入口，可选开关缺省时段 77/78/79/80/81/82 输出、digest 与五节 `##` 结构逐字不变。
 - 接线守卫：`tests/test_multi_ai_daily_feedback_count_seat_conservation.py` 89 tests、preflight 两个必需标记列表 136 → 140/140、workflow paths 184 → 185、AGENTS 规则段、deployment 第十四节、blueprint §45.30、PROGRESS 第八十三段、双仓自我学习档案；按并发窗口 #373 四向口径把规则 ID 同时登记在 AGENTS 正文、本自检正文与两个必需标记元组。
+
+## 段 84 规范形态对账（MULTI_AI_DAILY_FEEDBACK_INDEPENDENCE_NARRATIVE_PARITY_001）
+
+- 手里有段 76 分层结果并用段 77 桥接时，段 77 只透传 7 项白名单字段且对 `counts[*].ai_ids` 做 `sorted()` 归一化，段 78/79/80/81/82/83 一律用 set/sorted 折叠；须显式开启 `--independence-narrative-parity` 复核 `notes` 三键 / `next_check_hint` 与三个状态的机械映射，以及三个透传列表与四组 `by_independence.ai_ids` 的规范有序性，不靠前七层通过推断标注是唯一入口原样产物。
+- 读 `narrative_state` / `narrative_note` / `narrative_mismatched_fields` / `narrative_unsorted_transmitted_lists` / `narrative_unsorted_group_classes` / `narrative_aligned`；九态 bounded、NOTES/HINTS 全覆盖、15 项 `narrative_` 前缀白名单，fail closed 只记状态；有序性从**原始** annotation 复验，不靠段 77 归一化结果掩盖顺序改写；不重新生成分层结果、不改标注字段、不把文案当共识证据。
+- **规范形态只对账不裁决**：`narrative_parity_verified` 不代表独立推演、揭盲完成或收益结论成立；恒 `narrative_is_consensus_evidence=False` / `narrative_non_gate=True` / `narrative_is_gate=False`；只扩展 `ci/multi_ai_daily_feedback.py` 唯一入口，可选开关缺省时段 77/78/79/80/81/82/83 输出、digest 与五节 `##` 结构逐字不变。
+- 接线守卫：`tests/test_multi_ai_daily_feedback_narrative_parity.py` 98 tests、preflight 两个必需标记列表 140 → 144/144、workflow paths 185 → 186、AGENTS 规则段、deployment 第十四节、blueprint §45.31、PROGRESS 第八十四段、双仓自我学习档案；按并发窗口 #373 / #378 四向口径把规则 ID 同时登记在 AGENTS 正文、本自检正文与两个必需标记元组。
