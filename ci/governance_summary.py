@@ -89,6 +89,25 @@ SAFE_COVERAGE_FIELDS = {
     "broad_kline_processed", "broad_kline_fail",
     "watch_box_count", "candidate_box_count", "recommend_box_count", "recommend_min",
     "u29_context_available", "u29_context_data_date", "u29_context_matched_items",
+    # U13 资金事实诊断余量（U13_FUND_FLOW_DIAGNOSTIC_COVERAGE_001，2026-12-30）：
+    # 三层白名单同段登记 27 个受控标量诊断键；段 92 的 17 键与段 95/96 的键不重复追加，
+    # fund_flow_provider_by_symbol（机内 dict 映射）与自由文本仍被净化丢弃。
+    # 运行口径与基准
+    "target_date", "market_fact_current", "tracked_symbols", "fund_flow_records",
+    # 分钟线代理质量
+    "minute_ok", "minute_fail", "minute_missing", "minute_proxy_outlier",
+    # 资金抓取与日历/历史覆盖
+    "fund_flow_fetch_succeeded_symbols", "fund_flow_fetch_failed_symbols",
+    "fund_flow_fetch_fallback_symbols", "fund_flow_fetch_attempted",
+    "fund_flow_calendar_status", "fund_flow_calendar_expected_trading_days",
+    "fund_flow_history_status", "fund_flow_history_selected_symbols",
+    "fund_flow_history_covered_symbols", "fund_flow_history_uncovered_symbols_count",
+    # 盘中排名、完整窗口与运行口径
+    "intraday_rank_status", "intraday_rank_symbols", "intraday_rank_failure_type",
+    "complete_3d_symbols", "complete_5d_symbols", "complete_10d_symbols",
+    "complete_20d_symbols", "run_mode",
+    # 时点
+    "as_of",
 }
 
 

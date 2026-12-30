@@ -3628,6 +3628,22 @@ E-54 不 dispatch/rerun/cancel 不变，段 60/61/62 不重编号，#305 转正�
 
 **状态分层**：契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 main / 云仓资料权威回写 / **下一次自然回执中 U27/U28 的 coverage 完整** / 生产验收**互不冒充**；回执层可见（段 94）、公开输出可见（段 95）与本段互不冒充；登记进白名单不等于线上回执已显示（18:37 +08 回读 `29d9eef` 无新回执）。下轮可接：其余单元 coverage 顶层键在 `ci/snapshot.py` 仍被丢弃，需逐一取证再单独立项。**不改评分、不改阈值、不改调度组/cron/Secret/Runner/通知/交易/U08/`runtime-data`**，不 `run_now`/dispatch/rerun/cancel。
 
+### 45.43 U13 资金事实诊断余量覆盖对齐：三层白名单与 27 个受控标量（U13_FUND_FLOW_DIAGNOSTIC_COVERAGE_001，第九十七段）
+
+续节登记，不新增章号。由段 96 之后的「继续」触发，收口段 96 结尾明确另立的「其余单元（U13/U30/U26/U23/U24/U25 等）coverage 顶层键在 `ci/snapshot.py` 仍被丢弃，需逐一取证再单独立项」中的 **U13 一项**。用 AST 精确提取 `units/*.py` 里 coverage 的**顶层**字符串键，对照 `runtime-data` 最新自然快照 `be4e746c` 的 35 份 `data/logs/ci_*.json`：`units/u13_fund_flow.py` 源码 52 键，35 份回执中 U13 运行 21 次、实际只见到 24 键；27 个受控标量从未出现。典型回执 `ci_watchdog_20261230_183729_368740_52732375996.json` 中 `u13_fund_flow partial {"market_fact_date":"2026-12-30","symbols":47,"fund_flow_fact_available":true,...}`，段 92 的时间证据/一致性/板块联动 17 键已生效，而 `minute_ok`/`fund_flow_history_status`/`intraday_rank_failure_type`/`complete_3d_symbols` 一个都没有。三层白名单对 27 键的探针（登记前）为回执层 `0/27`、治理摘要层 `0/27`、公开池层 `2/27`（`target_date`/`run_mode` 已登记）——与段 95/96 同型的「白名单漂移」，不是 U13 没产出、也不是代码没上线。
+
+**契约（段 97）**：① 新增 `docs/U13_FUND_FLOW_DIAGNOSTIC_COVERAGE_CONTRACT.md`（八节：对账与实测 / 实测缺口 / 受控标量清单 / 为什么只对齐 / 行为与保护 / 硬边界与状态分层 / 接手清单 / 验证）。② `ci/snapshot.py::_safe_ci_coverage` 的 `allowed`、`ci/governance_summary.py::SAFE_COVERAGE_FIELDS`、`core/pool.py::_PUBLIC_NESTED_FIELDS` **三层同段登记 27 键**——运行口径与基准 4（`target_date`/`market_fact_current`/`tracked_symbols`/`fund_flow_records`）、分钟线代理质量 4（`minute_ok`/`minute_fail`/`minute_missing`/`minute_proxy_outlier`）、资金抓取与日历/历史覆盖 10（`fund_flow_fetch_*`/`fund_flow_calendar_*`/`fund_flow_history_*`）、盘中排名与完整窗口/运行口径 8（`intraday_rank_*`/`complete_3d_symbols`/`complete_5d_symbols`/`complete_10d_symbols`/`complete_20d_symbols`/`run_mode`）、时点 1（`as_of`）；pool 只追加尚缺 25 键。③ **不照抄 AST 全量**：`fund_flow_provider_by_symbol` 是机内 dict 映射，`sampling_rule`（描述文本）、`broad_error`（异常消息）、`error`/`error_frame`/`consumed_facts`/`u08_position_t`/`written`/`published_to_pool` 等自由文本与机内键仍被三层净化丢弃；U30 24 键、U26 18 键、U23/U24/U25 等属另一批漂移，需各自单独取证、单独立项。④ 新增 `tests/test_u13_diagnostic_coverage.py`（行为）与 `tests/test_u13_diagnostic_coverage_contract.py`（静态+双负向守卫）；规则 `U13_FUND_FLOW_DIAGNOSTIC_COVERAGE_001` 四处接线 + preflight `REQUIRED_FILES` 36→**37/37**、标记 223→**227/227**、workflow paths **231 → 234** 与专项步骤。⑤ **不改 `units/u13_fund_flow.py` 任何代码**（含 `status` 判定表达式与 coverage 计数来源），不改任何单元判定/计数、评分/阈值/调度组/`UNIT_DEPENDENCIES`/cron/Secret/Runner/通知/交易/U08/`runtime-data`。
+
+| 项目 | 本段回执 |
+|---|---|
+| 蓝图一览表 | 本节 §45.43 续节（不新增章号、不改写 §45.42 与 §46 结论） |
+| 进度记录 | `PROGRESS.md` 第九十七段 |
+| 规则/启动入口 | `AGENTS.md` 规则段、启动自检段、preflight 两元组；`tests/test_u13_diagnostic_coverage_contract.py` 静态+双负向守卫 |
+| 接口唯一权威表 | `docs/deployment.md` 第十四节「U13 资金事实诊断余量覆盖对齐契约入口（只读文档）」行 |
+| 测试与 CI | `tests/test_u13_diagnostic_coverage.py`（行为）+ `tests/test_u13_diagnostic_coverage_contract.py`（静态/负向）；workflow 精确 paths 与专项步骤 |
+
+**状态分层**：契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 main / 云仓资料权威回写 / **下一次自然回执中 U13 coverage 诊断余量完整** / 生产验收**互不冒充**；`be4e746c` 属段 97 合并前的运行，只作缺口实证、不作生效证据；与段 92「U13 资金事实质量」、段 94「回执层可读」、段 95「公开输出可读」、段 96「回执层 U27/U28 受控标量」互不冒充。**不改评分、不改阈值、不改调度组/cron/Secret/Runner/通知/交易/U08/`runtime-data`**，不 `run_now`/dispatch/rerun/cancel。
+
 ## 四十六、跨单元协同总原则与 U30：跨板块轮动、新阶段龙头提前发现（2026-12-30主线同步）
 
 > **本章中心思想：让系统从“多个单元各自选股、最后汇总名单”，升级为“各单元独立研究、共享可追溯事实、围绕市场事件形成并行协作、动态发现新机会、由后续市场结果验证”。**
