@@ -63,3 +63,10 @@ runtime-data 的 2026-12-30 close 回执（Run 52771959657）和 afterhours 回�
 - **回归**：切源不继承旧供应商首次观察、同源刷新继续保留首次观察；E-168截止点精确相等仍pending。
 - **精确HEAD**：`1e3956d08406c7a46d923881de129ddbea1e574d`，Run `52858729402` / Job `163634510202`，2858 tests / OK；Freshness与fingerprint检查SUCCESS。
 - **边界**：仅代码、契约与CI；供应商实际发布时间、自然生产PIT和行业资金恢复仍未验证。
+
+
+### E-169 fingerprint-map CI review
+
+- 首轮文档同步CI发现 E-169 引用的 related fingerprint `provider_switch_semantics` 尚未登记在指纹字典；原始日志明确报 `unknown related fingerprint`，不是U13行为测试失败。
+- 已在 `docs/self_learning/fingerprints.md` 登记该类别并重新绑定机器map；后续精确HEAD U28、fingerprint map validator、Freshness均SUCCESS。
+- 当前U13候选文档HEAD `a1d00faf2e1ff57a1d8525c1f9da3449962d03c9`：2858 tests / OK；map inventory 80/62，errors blob绑定通过。
