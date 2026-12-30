@@ -3360,10 +3360,12 @@ E-54 不 dispatch/rerun/cancel 不变，段 60/61/62 不重编号，#305 转正�
 | 测试 | `tests/test_multi_ai_daily_feedback_narrative_parity.py` **98 tests**（常量/形状负例/四类文案态/两类乱序态/桥接集成/旧契约/Markdown/CLI/接线守卫） |
 | 自我学习箱 | `docs/self_learning/2026-12-30-multi-ai-independence-narrative-parity.md` + 私仓 `*-summary.md` 资料权威回写 |
 | 缺口核查/决策 | `/workspace/小艺选股-段84-规范形态对账优化报告.md`（决策卡合并/部署分离） |
-| 合并回执 | 待本段 PR 精确 HEAD CI 与合并后逐项补记（状态分层不跳跃，未合并前不预写回执） |
-| 分支清理补记 | `docs/audit/2026-12-30-branch-cleanup-audit.md` 第十二节（本段自身分支三条件复核后删除；删除前后数量按实时 `git ls-remote` 回读为准） |
+| 合并回执 | [PR #379](https://github.com/liyinghui0002/xiaoyi-astock/pull/379) 精确 HEAD `9397002f47e6e826529b40e8c6525678f8d3f3e8` 两项 check 与两个 workflow run 全 SUCCESS、ahead 1 / behind 0 / reviews 0 / `CLEAN`；转 Ready 后 `merge_method=merge` + `sha` 合并，merge commit / main `83308ef3f659582243c77c959b448097951fdabf`（`merged_at=2026-12-30T03:04:24Z`），PROGRESS 第八十四段即合并回执补记 |
+| 分支清理补记 | `docs/audit/2026-12-30-branch-cleanup-audit.md` 第十二节（本段自身分支三条件复核后删除，远程分支 70 → 69） |
 
 **边界与后续**：未改 `core/multi_ai_pool.py` 白名单/schema、未新增 B/C 类字段、未追溯改写 154 条历史记录、未写共享池 JSONL / runtime-data、未改单元代码/评分/阈值/推荐逻辑、调度组与 UNIT_DEPENDENCIES、cron/Secret/Runner、通知、交易、U08 或定时任务配置；未合并 #305、未关闭或编辑其他窗口 PR、未启用新触发器、未 dispatch/rerun/cancel、未开放外部 AI 写入或身份认证、未发送真实通知。下一检查点仍为 U19 `intraday` 自然回执、08:30 定时任务首次运行回执与云仓 `operational-activity.json` 实际产物，本轮均未到达，如实标 UNKNOWN、不 `run_now`。
+
+**合并补记（Owner 授权代行决策）**：承接 07:28 +08「授权你Owner」，按 `SANDBOX_PASS_MERGE_WITHOUT_PROD_DATA_001` 与段 74–83 范式，先回读 PR #379 精确 HEAD `9397002f47e6e826529b40e8c6525678f8d3f3e8`（`unit-tests` / `Compare PR base and head with current main` 两项 check 与 `Pull request branch freshness` / `U28 pre-layout research tests` 两个 workflow run 均 SUCCESS、ahead 1 / behind 0、reviews 0、`mergeable_state=clean`），合并前最终回读 main `cd550a4`、云仓 `b2f02af` 与开放 PR 后 `gh pr ready 379`，再以 `merge_method=merge` + `sha` 合并，merge commit / main **`83308ef3f659582243c77c959b448097951fdabf`**（`merged_at=2026-12-30T03:04:24Z`）。**合并后 main 复验**：2218 tests OK、preflight **144/144**、YAML **186** paths、manifest 29 units / **0 errors / 2 warnings**、依赖审计 32 units；真实 154 条共享池快照八开关同开只读实测仍得 `narrative_parity_verified`，七类篡改分别触发七个新状态而前七层全部仍通过，共享键逐字不变、digest 不变、新增键恰为 15 项白名单；云仓摘要首版 `b2f02af` 后按资料权威回写补记合并回执。并发窗口 #373 / #377 被窗口关闭（均未合并）、#378 / #374 仍开放，本段未擅自合并或编辑；删除只作用于本段已合并分支。
 
 ## 四十六、跨单元协同总原则与 U30：跨板块轮动、新阶段龙头提前发现（2026-12-30主线同步）
 
