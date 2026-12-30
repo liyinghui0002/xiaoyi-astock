@@ -330,3 +330,10 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - 一次性在线探针（仅手动，且需确认书面授权）：`.github/workflows/u14-sina-tencent-index-probe.yml`、`scripts/probe_u14_sina_tencent_index_sources.py`。
 - 回归入口：`tests/test_index_kline_normalize.py`；覆盖U14五指数映射及上证指数首次观察/重复读取语义。
 - 状态：研究候选，不是U14生产collector；供应商授权、多日在线稳定性、OHLC全字段一致性、Sina单位和source publication time仍未通过。生产基准缺失必须保持UNKNOWN。
+
+
+## 2026-12-31｜U14指数日K研究观察时间元数据完整性
+- **权威研究文档**：docs/audit/u14-multi-source-index-fallback-qualification.md；离线观察元数据辅助函数位于 core/index_kline_normalize.py。
+- **规则**：日期型日K的prior first_observed_at必须不早于该交易日15:00收盘，且不得晚于当前observed_at；非法历史元数据fail-closed，不静默取min覆盖。
+- **测试**：tests/test_index_kline_normalize.py覆盖prior观察早于收盘、晚于当前as-of两类拒绝。
+- **精确验证**：PR #472 HEAD 64ed95a227fd17ce37eb6f685d9a9d1a86b25669，U28 Run 52859616930 / Job 163637499022，2862 tests / OK；Freshness Run 52859616890 SUCCESS。仅离线研究，许可未核实，不接生产。
