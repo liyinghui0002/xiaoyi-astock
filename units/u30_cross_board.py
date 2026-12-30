@@ -8,12 +8,15 @@ from __future__ import annotations
 
 import math
 from collections import defaultdict
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from core import facts
 from core.httputil import FetchError
-from core.sector_membership import sina_sector_board_members
+from core.sector_membership import (
+    evaluate_membership_temporal_provenance,
+    sina_sector_board_members,
+)
 from core.unit import UnitBase
 
 
@@ -1111,6 +1114,133 @@ def build_leader_competition_watch(
     return output
 
 
+def _aware_timestamp(value: Any) -> datetime | None:
+    raw = str(value or "").strip()
+    if not raw:
+        return None
+    try:
+        parsed = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
+        return None
+    return parsed
+
+
+def evaluate_u30_pit_replay_gate(
+    member_snapshots: list[dict[str, Any]],
+    market_fact: dict[str, Any] | None,
+    fund_flow_fact: dict[str, Any] | None,
+    u13_flow_window_summary: dict[str, Any] | None,
+    *,
+    as_of: str,
+    decision_cutoff: str | None,
+) -> dict[str, Any]:
+    """Fail-closed P5 readiness gate; this validates evidence, not backtest returns."""
+    target_date = _valid_date(as_of)
+    cutoff = _aware_timestamp(decision_cutoff)
+    reasons: list[str] = []
+    if not target_date:
+        reasons.append("as_of_invalid")
+    if cutoff is None:
+        reasons.append("decision_cutoff_missing_or_timezone_naive")
+
+    snapshots = member_snapshots if isinstance(member_snapshots, list) else []
+    if not snapshots:
+        reasons.append("membership_snapshots_missing")
+    for index, snapshot in enumerate(snapshots):
+        if not isinstance(snapshot, dict):
+            reasons.append(f"membership_snapshot_{index}_invalid")
+            continue
+        provider_date = _valid_date(
+            snapshot.get("provider_data_date") or snapshot.get("data_date")
+        )
+        if provider_date != target_date:
+            reasons.append(f"membership_snapshot_{index}_provider_date_not_same_as_of")
+        if str(snapshot.get("knowledge_mode") or "").strip().lower() not in {
+            "point_in_time", "historical_pit", "as_known_at",
+        }:
+            reasons.append(f"membership_snapshot_{index}_knowledge_mode_missing_or_invalid")
+        if cutoff is not None:
+            provenance = evaluate_membership_temporal_provenance(
+                snapshot, as_of=cutoff.isoformat()
+            )
+            if provenance.get("pit_eligible") is not True:
+                reasons.extend(
+                    f"membership_snapshot_{index}:{reason}"
+                    for reason in provenance.get("reasons", ["temporal_provenance_not_verified"])
+                )
+
+    def validate_fact_time(label: str, fact: Any) -> None:
+        if not isinstance(fact, dict):
+            reasons.append(f"{label}_fact_missing")
+            return
+        fact_date = _valid_date(fact.get("data_date"))
+        if not fact_date or not target_date or fact_date > target_date:
+            reasons.append(f"{label}_data_date_invalid_or_after_as_of")
+        if str(fact.get("knowledge_mode") or "").strip().lower() not in {
+            "point_in_time", "historical_pit", "as_known_at",
+        }:
+            reasons.append(f"{label}_knowledge_mode_missing_or_invalid")
+        if fact.get("source_time_verified") is not True:
+            reasons.append(f"{label}_source_time_not_verified")
+        if str(fact.get("source_time_quality") or "").strip().lower() not in {
+            "verified", "provider_verified",
+        }:
+            reasons.append(f"{label}_source_time_quality_not_verified")
+        source_time = _aware_timestamp(fact.get("source_timestamp"))
+        available_time = _aware_timestamp(fact.get("source_available_at"))
+        collected_time = _aware_timestamp(fact.get("collected_at"))
+        if source_time is None:
+            reasons.append(f"{label}_source_timestamp_missing_or_invalid")
+        if available_time is None:
+            reasons.append(f"{label}_source_available_at_missing_or_invalid")
+        if collected_time is None:
+            reasons.append(f"{label}_collected_at_missing_or_invalid")
+        if source_time and available_time and source_time > available_time:
+            reasons.append(f"{label}_source_timestamp_after_available_at")
+        if available_time and collected_time and available_time > collected_time:
+            reasons.append(f"{label}_available_at_after_collected_at")
+        if cutoff is None:
+            return
+        for field_name, timestamp in (
+            ("source_timestamp", source_time),
+            ("source_available_at", available_time),
+            ("collected_at", collected_time),
+        ):
+            if timestamp and timestamp > cutoff:
+                reasons.append(f"{label}_{field_name}_after_decision_cutoff")
+
+    validate_fact_time("market", market_fact)
+    validate_fact_time("fund_flow", fund_flow_fact)
+
+    summary = u13_flow_window_summary if isinstance(u13_flow_window_summary, dict) else {}
+    if summary.get("pit_eligible") is not True:
+        reasons.append("u13_public_flow_window_summary_not_pit_eligible")
+    by_symbol = summary.get("by_symbol")
+    if not isinstance(by_symbol, dict) or not by_symbol:
+        reasons.append("u13_public_flow_window_summary_has_no_symbols")
+    else:
+        for symbol, item in by_symbol.items():
+            windows = item.get("windows") if isinstance(item, dict) else None
+            if not isinstance(windows, dict):
+                reasons.append(f"u13_{symbol}_windows_missing")
+                continue
+            for horizon in ("3", "5", "10", "20"):
+                if not isinstance(windows.get(horizon), dict) or windows[horizon].get("pit_eligible") is not True:
+                    reasons.append(f"u13_{symbol}_{horizon}d_window_not_pit_eligible")
+
+    normalized_reasons = sorted(set(reasons))
+    eligible = not normalized_reasons
+    return {
+        "status": "eligible" if eligible else "blocked",
+        "pit_eligible": eligible,
+        "as_of": target_date or "UNKNOWN",
+        "decision_cutoff": cutoff.isoformat() if cutoff else "UNKNOWN",
+        "reasons": normalized_reasons,
+    }
+
+
 def analyze_u30_inputs(
     board_facts: list[dict[str, Any]],
     member_snapshots: list[dict[str, Any]],
@@ -1119,6 +1249,7 @@ def analyze_u30_inputs(
     *,
     observation_date: str | None = None,
     u13_public_output: dict[str, Any] | None = None,
+    decision_cutoff: str | None = None,
 ) -> dict[str, Any]:
     """Pure research assembly for U30; never creates a cross-unit ranking."""
     board_rows = flatten_board_facts(board_facts)
@@ -1128,6 +1259,10 @@ def analyze_u30_inputs(
     as_of = _valid_date(market_fact.get("data_date"))
     u13_window_summary = read_u13_flow_window_summary(
         u13_public_output, as_of=as_of or ""
+    )
+    pit_gate = evaluate_u30_pit_replay_gate(
+        member_snapshots, market_fact, fund_flow_fact, u13_window_summary,
+        as_of=as_of or "", decision_cutoff=decision_cutoff,
     )
     market_rows = market_fact.get("payload") if isinstance(market_fact.get("payload"), list) else []
     flow_rows = flow_fact.get("payload") if isinstance(flow_fact.get("payload"), list) else []
@@ -1183,7 +1318,9 @@ def analyze_u30_inputs(
             "visible_symbol_count", 0
         ),
         "historical_membership_available": False,
-        "point_in_time_membership_verified": False,
+        "point_in_time_membership_verified": pit_gate["pit_eligible"],
+        "pit_replay_gate_status": pit_gate["status"],
+        "pit_replay_blockers": pit_gate["reasons"],
         "central_score_or_vote": False,
     }
     if not board_rows:
@@ -1242,11 +1379,17 @@ def analyze_u30_inputs(
             "data_date": as_of or "UNKNOWN",
             "board_event_count": len(board_timeline),
             "cross_board_symbol_count": len(responses),
+            "pit_eligible": pit_gate["pit_eligible"],
+            "risks": (
+                ["严格PIT证据门未通过；不得用于历史回测/反事实结论"]
+                if not pit_gate["pit_eligible"] else []
+            ),
         },
         "notes": {
             "scope": "independent_cross_board_research",
             "not_a_recommendation": True,
             "not_a_central_ranker": True,
+            "pit_replay_gate": pit_gate,
             "limitation": (
                 "Current U14 board facts are aggregate snapshots. Full historical "
                 "membership, 3/5/10/20-session event replay and PIT company-business "
@@ -1355,6 +1498,7 @@ class U30CrossBoard(UnitBase):
             board_facts, member_snapshots, market_fact, flow_fact,
             observation_date=market_collection_date,
             u13_public_output=u13_public_output,
+            decision_cutoff=ctx.get("decision_cutoff"),
         )
         result["coverage"]["board_history_lookback_calendar_days"] = (
             0 if replay is not None else lookback_days
