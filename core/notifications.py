@@ -452,9 +452,15 @@ def send_pushplus(title: str, content: str, env: dict[str, str] | None = None,
             data = result.get("data")
             if isinstance(data, dict):
                 receipt_id = data.get("shortCode")
+            elif isinstance(data, list):
+                short_codes = [
+                    str(item.get("shortCode")).strip()
+                    for item in data
+                    if isinstance(item, dict) and item.get("shortCode")
+                ]
+                receipt_id = ",".join(short_codes) or None
             elif isinstance(data, str):
-                # PushPlus commonly returns the asynchronous receipt as a string,
-                # not only as {"shortCode": "..."}.
+                # PushPlus may return one or multiple asynchronous receipt IDs as text.
                 receipt_id = data.strip() or None
             else:
                 receipt_id = None
