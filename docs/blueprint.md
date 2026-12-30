@@ -3044,6 +3044,9 @@ E-54 不 dispatch/rerun/cancel 不变，段 60/61/62 不重编号，#305 转正�
 | CI 精确路径 | `.github/workflows/test-pre-layout.yml` 精确登记新测试文件，paths 175 → **176** |
 | 测试 | `tests/test_notification_delivery_layering.py` **52 tests**（常量/状态矩阵/字段纪律/旧契约/跨仓/CLI/接线守卫） |
 | 自我学习箱 | `docs/self_learning/2026-12-30-notification-receipt-delivery-layering.md` + 私仓 `*-summary.md` 资料权威回写 |
-| 缺口核查/决策 | `/workspace/小艺选股-段75-通知回执状态分层优化报告.md`；合并/部署列入决策卡 |
+| 缺口核查/决策 | `/workspace/小艺选股-段75-通知回执状态分层优化报告.md`；决策卡 #1 已由 Owner 授权代行完成，#2～#5 仍为独立决策/检查点 |
+| 合并回执 | PR #352 转 Ready 后合并，merge commit / main `bbd613411ad3779b40994b8e5e21ef360a82ee60`（`merged_at=2026-12-30T00:18:11Z`），PROGRESS 第七十五段即合并回执补记；合并后 main 复验 1435 tests / preflight 105/105 / YAML 176 paths |
 
-**边界与后续**：未改单元代码、评分/阈值/推荐逻辑、coverage 键集合与双白名单、调度组与 UNIT_DEPENDENCIES、cron/Secret/Runner、通知、交易、U08、runtime-data、共享池 JSONL 或定时任务配置；未合并 #305、未启用新触发器、未 dispatch/rerun/cancel、未发送真实通知；U27 default-off、双重 opt-in、`--confirm-external-delivery`、市场窗口、渠道凭据与收件目标均不变。状态分层：回执生成 / 入队 / provider accepted / 设备实际收到 / 云仓脱敏摘要 / 精确 HEAD CI / 合并 / 生产验收互不冒充。下一检查点仍为 U19 `intraday` 自然回执与定时任务 08:30 首次运行回执，两者本轮均未到达，如实标 UNKNOWN、不 `run_now`。
+**合并补记（Owner 授权代行决策）**：承接 07:28 +08「授权你Owner」，按 `SANDBOX_PASS_MERGE_WITHOUT_PROD_DATA_001` 与段 73/74 范式，先回读 PR #352 精确 HEAD `c435967a`（`unit-tests` / `Compare` / `U28 pre-layout` / `Freshness` 四项 SUCCESS、ahead 3 / behind 0、reviews 0、`clean`、branch protection 404 即 required-check 硬拦截 UNKNOWN），确认符合四条件后转 Ready 并合并，main `bbd613411ad3779b40994b8e5e21ef360a82ee60`（`merged_at=2026-12-30T00:18:11Z`）。合并后 main 复验：1435 tests OK、preflight 105/105、manifest 0 errors / 2 warnings（与基线一致）、YAML 176 paths、依赖审计 31 units、真实 7 条 outbox 回执只读实测 7 条 / 5 accepted / 2 stale 且不带摘要时旧契约逐字不变。**授权范围只覆盖合并决策**：未部署、未启用新触发器、未改 cron/Secret/Runner/通知/交易/生产调度、未发送真实通知；Owner 授权不自动扩张生产副作用。状态分层：候选分支 → 精确 HEAD CI → 转 Ready → 合并 main → 合并后 main 复验 → 生产验收逐项独立记账。
+
+**边界与后续**：未改单元代码、评分/阈值/推荐逻辑、coverage 键集合与双白名单、调度组与 UNIT_DEPENDENCIES、cron/Secret/Runner、通知、交易、U08、runtime-data、共享池 JSONL 或定时任务配置；未合并 #305、未启用新触发器、未 dispatch/rerun/cancel、未发送真实通知；U27 default-off、双重 opt-in、`--confirm-external-delivery`、市场窗口、渠道凭据与收件目标均不变。状态分层：回执生成 / 入队 / provider accepted / 设备实际收到 / 云仓脱敏摘要 / 精确 HEAD CI / 合并 / 生产验收互不冒充。下一检查点仍为 U19 `intraday` 自然回执与定时任务 08:30 首次运行回执（以及云仓 `operational-activity.json` 实际产物），本轮均未到达，如实标 UNKNOWN、不 `run_now`。

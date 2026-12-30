@@ -78,6 +78,26 @@
 
 - **已执行**：核心扩展、52 项新测试（8 项接线守卫先红后绿）、8 项接线同步、真实 7 条 outbox 回执只读实测、私仓经验回读。
 - **测试通过**：52 项新测试 + 既有 outbox 6 项；全量单测、preflight 105/105、YAML 176 paths、manifest 与依赖审计见 PROGRESS 第七十五段。
-- **候选**：分支 / Draft PR / 精确 HEAD CI（合并回执在 PROGRESS「段 75 PR 回执补记」按实际到达登记）。
+- **候选 → 已合并**：分支 / Draft PR / 精确 HEAD CI → 按已授权 Owner 决策转 Ready 并合并，main `bbd6134`（详见第五节与 PROGRESS 合并回执补记）。
 - **待核验**：U19 `intraday` 组下一交易日自然回执；定时任务 `22163013` 首次运行回执；云仓 `governance/operational-activity.json` 实际产物（本轮仓库内无，故真实对账为 `summary_not_supplied`）。
-- **未执行**：部署、启用触发器、真实通知发送、#305 转正、dispatch/rerun/cancel、任何生产调度或渠道凭据变更。
+- **未执行**：部署、启用触发器、真实通知发送、#305 转正、dispatch/rerun/cancel、任何生产调度或渠道凭据变更；授权不自动扩张生产副作用。
+
+## 五、Owner 授权代行决策与合并过程（全过程记录）
+
+**触发**：承接 07:28 +08「授权你Owner」。执行顺序按「先查实时事实与规则 → 再定授权范围 → 再执行 → 再回读 → 再同步」，不二次确认、不扩张边界。
+
+| 步骤 | 动作 | 回读证据 / 结果 |
+|---|---|---|
+| 1 | 回读 `SANDBOX_PASS_MERGE_WITHOUT_PROD_DATA_001` 四条件与「协作授权以最新指令为准」 | 授权范围收敛为「代行合并决策」，生产副作用仍需单独授权 |
+| 2 | 实时核查 PR #352 / main / 开放 PR / 精确 HEAD check-runs / compare / reviews | `clean`、head `c435967a`、2 项 check SUCCESS；`U28 pre-layout` Run `52644336366` / `Freshness` Run `52644336402` SUCCESS；ahead 3 / behind 0、reviews 0、protection 404（required-check 硬拦截 UNKNOWN） |
+| 3 | `gh pr ready 352` | `draft=False`、head 不变、`clean` |
+| 4 | REST 合并（`merge_method=merge` + `sha` 精确 HEAD 保护 + 自定义 `commit_title`/`commit_message`） | `merged=True`、`merged_at=2026-12-30T00:18:11Z`、main `bbd613411ad3779b40994b8e5e21ef360a82ee60`（parents `d548f5cf8` + `c435967aa`） |
+| 5 | 切到合并后 main 复验 | 1435 tests OK、preflight 105/105、manifest 0 errors / 2 warnings（与基线一致）、YAML 176 paths、依赖审计 31 units、真实 7 条 outbox 回执只读实测 7 条 / 5 accepted / 2 stale 且不带摘要时旧契约逐字不变 |
+| 6 | 每做一段即同步 | PROGRESS 第七十五段合并回执、§45.22 新增「合并回执」行与合并补记、deployment 第十四节接口表合并状态、段 75 报告第九节、本档案本节、私仓学习摘要合并补记 |
+
+### 困难 11：合并决策代行时的边界与状态冒充
+- **现象**：已有 Owner 授权后，容易顺手把「CI 全绿」写成「生产已生效」、把「合并」写成「部署已完成」、把「摘要对账契约已合入」写成「云仓摘要已生成/对账已通过」。
+- **思路**：授权分层 + 状态分层：授权只覆盖合并决策，不覆盖部署/Secret/通知/交易；合并只改代码所在分支，不改变任何回执事实或云仓产物。
+- **办法**：合并后 main 上重跑全量测试、preflight 与真实 outbox 实测；文档统一写「未部署、未启用触发器、未发送真实通知、云仓摘要仍未生成（真实对账 `summary_not_supplied`）」；main push 新触发的 `freshness` queued、`quarantine audit` in_progress / skipped 均按回读时状态标注，不冒充完成。
+
+**分层结论**：合并决策已执行并回读；合并后 main 复验通过；**部署 / 生产运行 / 自然 schedule 回执 / 设备送达 / 真实行情验收均未执行或仍待核验**。下一检查点：U19 `intraday` 自然回执、08:30 定时任务首次运行回执、云仓 `operational-activity.json` 实际产物（到达后由调用方显式提供作真实 `--governance-summary` 对账）；本会话工具作用域仍读不到定时任务，如实 UNKNOWN、不 `run_now`。
