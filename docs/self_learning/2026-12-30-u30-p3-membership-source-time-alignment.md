@@ -147,3 +147,18 @@ U01/U02/U03已经发布可供其他单元读取的公开候选摘要；各自评
 - Run `52648028637` / Job `162926099571`: 1572 tests / OK；新增P4角色/状态测试、公共watchlist净化兼容和成员查询双门测试通过。Freshness Run `52648028662` / Job `162926099322`: 7 ahead / 0 behind、reasons=[]。
 - P4当前为代码与测试已合并；因U30未注册/运行，U30自身输出历史尚未实际积累，不能宣称动态状态已在真实环境验证。
 - P2的双门是防误触的代码保护，不是供应商许可证明；没有书面/明确授权前不得开启成员实时查询、持续采集或持久化。
+
+
+## P5防重复：发现共享PITBacktestEngine后停止本地平行门（2026-12-30）
+
+### 发现
+PR #38已存在通用PITBacktestEngine与run_unit_with_pit适配器。U30若再实现完整的本地PIT回测/账本/回放时钟，会形成两套证据时间权威并造成未来不一致。
+
+### 规则
+- U30 P5只写业务适配器，不复制EvidenceRecord、UniverseSnapshot、OutcomeLabel、PITBacktestEngine、账本或ReplayContext机制。
+- PR #38必须先基于当前main做选择性集成，不能整支合并；优先解决账本已有行哈希校验/并发锁、全局ERRORS编号迁移，并保留当前main U26/U13契约。
+- U30适配时必须将成员快照、U13资金窗口、U14行情事实映射为共享EvidenceRecord/UniverseSnapshot，并使用mode=test适配器与精确code/parameter SHA。
+- 无provider_data_date/source_available_at/collected_at/valid_from/valid_to/knowledge_mode时，不能凭data_date或系统观察时间推断PIT；P5继续阻塞。
+
+### 实际处置
+探索分支`feat/u30-p5-pit-replay-readiness-gate-20261230`未提交PR、未合并、未通过精确HEAD CI；发现共享PR #38后停止该平行通用gate。该分支不作为main实现。后续待共享引擎选择性集成后，再写U30适配器和严格PIT数据样本。
