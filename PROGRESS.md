@@ -1,3 +1,19 @@
+# 2026-12-30｜当前主线与休眠规则核查快照
+
+- 快照时间：2026-12-30 02:28Z；主线基线：`2f844b3cdb09326559b7025532c42b0436fc86b6`；runtime-data：`b9547daf9439f0389362ec3d42d9317d7ea7d1d7`。
+- **PR #369** 已合并；原分支`docs/evidence-driven-progress-discipline-20261230`仍存在、protected=false、HEAD为main祖先且无开放PR引用。当前工具没有delete-branch动作，清理状态为`MERGED_PENDING_REF_DELETE`，未声称删除。
+- **PR #372** 已合并；其来源声明一致性守卫只验证provenance相容，不等于独立模型推演；其旧分支已由协作线清理并在branch-cleanup audit回读。
+- **PR #365/#370/#371** 均已关闭为superseded、未合并；对应旧分支仍待删除。#365的六个文档patch已逐文件核验：三份独有差异移植至#374，另三份在当前main已与patch结果一致。
+- **PR #373** 当前治理候选，基于最新main；精确HEAD `0054bc34d677be0ae0ebd7e72420d850ba6df276` 的Full-mode Run `52662898632` / Job `162975400317`：Preflight通过、1945 tests / OK、manifest 29 units / 0 errors / 2 warnings；Freshness Run `52662898582` 成功。PR未合并。
+- **PR #374** 当前文档/审计候选；前一精确HEAD `31f437ed4a5d956a9b54cd0e73cc94dbdb425f0a` 的Full-mode Run `52662782560` / Job `162975003824`：1944 tests / OK、manifest 29 units / 0 errors / 2 warnings；Freshness Run `52662782548` 成功。当前快照提交会触发新一轮CI，未合并。
+- **PR #38** 仍为Draft，当前比较270 ahead / 1470 behind / 45 changed paths；保留独有研究，禁止整支合并。
+- 截至本快照：开放PR 14个、远端分支66个；关闭的旧PR不代表分支ref已删除。分支状态详见`docs/audit/2026-12-30-branch-cleanup-audit.md`。
+- **U30 P6** 只证明隔离的synthetic `mode=test` UnitBase生命周期；U30仍未注册、未调度、未生产运行。PIT主线依赖与PR #38状态见U30审计/蓝图。
+- **多AI/资金态度休眠规则**：U26案例账本有自然运行与持久化，但多AI比较文件未出现；云仓154条推荐均为主系统输出抽取；每日反馈自动首跑未证实；资金态度提升脚本为手动触发，本轮无自然调度窗口故NOT_RUN。详见`docs/audit/2026-12-30-dormant-rule-execution-audit.md`。
+- 本轮未修改生产cron、Runner、Secret、runtime-data、真实通知、交易或U08；未执行云仓写入、自动任务run_now或分支删除。
+
+---
+
 ## 2026-12-30｜第八十一段 10:10–：来源声明相容对账（MULTI_AI_DAILY_FEEDBACK_INDEPENDENCE_PROVENANCE_PARITY_001，蓝图§45.28，多 AI 参与选股系统单元）（as_of 2026-12-30T02:10:19Z；source_main_sha: 5e7ae7b）
 
 - **触发与授权边界**：用户「继续优化推进」。承接 07:28 +08「授权你Owner」代行普通代码/文档/测试 PR 合并决策与 `SANDBOX_PASS_MERGE_WITHOUT_PROD_DATA_001`；沿用段 78 三条纪律（该修改就修改/该优化就优化/需要合并就合并、旧分支复核无用后删除或标记好、多平台多线一定查明别的 AI 进程会不会干扰），并遵守并发窗口新合并的 `EVIDENCE_DRIVEN_PROGRESS_001`。本段为纯内容只读守卫扩展，不扩张到部署、cron/Secret/权限、通知、交易等生产副作用。
