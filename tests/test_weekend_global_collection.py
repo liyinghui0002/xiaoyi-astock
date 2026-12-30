@@ -65,6 +65,33 @@ class TestU27TargetDayPropagation(unittest.TestCase):
         self.assertTrue(observed["closed"])
         self.assertEqual(receipts[0]["status"], "success")
 
+    def test_run_units_does_not_add_target_day_to_non_u27(self):
+        observed = {}
+
+        class FakeUnit:
+            def __init__(self, mode):
+                self.mode = mode
+                self.params = {}
+
+            def run(self):
+                observed["target_day"] = self.params.get("target_day")
+                return {"unit_id": "u15_global_review", "status": "success"}
+
+            def close(self):
+                pass
+
+        with (
+            patch.dict(run_group.UNITS, {"u15_global_review": FakeUnit}),
+            patch.object(run_group, "now_iso", return_value="2026-12-31T02:07:00+08:00"),
+        ):
+            run_group.run_units(
+                ["u15_global_review"], "normal", False,
+                notification_report_type="closing_report",
+                target_day="2026-12-30",
+            )
+
+        self.assertIsNone(observed["target_day"])
+
     def test_watchdog_main_passes_catchup_target_day_to_u27_run_units(self):
         import sys
 
