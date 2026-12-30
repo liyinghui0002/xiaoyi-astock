@@ -1,4 +1,4 @@
-name: Receipt write lineage validation
+name: Core, receipt and public-contract regression validation
 
 on:
   push:
@@ -12,6 +12,10 @@ on:
     paths:
       - "core/facts.py"
       - "core/unit.py"
+      - "core/pool.py"
+      - "units/u13_fund_flow_windows.py"
+      - "tests/test_u13_fund_flow_windows.py"
+      - "tests/test_pool_flow_windows_public.py"
       - "ci/run_group.py"
       - "tests/test_fact_lineage.py"
       - "tests/test_run_group_lineage_receipt.py"
