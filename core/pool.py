@@ -321,7 +321,8 @@ _PUBLIC_FEED_STATUS_FIELDS = {
 _PUBLIC_FLOW_WINDOW_FIELDS = {
     "status", "required_trading_days", "available_trading_days", "net_amount",
     "turnover_amount", "turnover_available_days", "turnover_missing_days",
-    "net_pct_of_turnover", "positive_days", "negative_days", "flat_days", "direction",
+    "net_pct_of_turnover", "provider_contract", "positive_days", "negative_days",
+    "flat_days", "continuity", "direction",
 }
 _PUBLIC_FLOW_PROVIDER_FIELDS = {"vendor", "source", "amount_unit", "flow_definition"}
 _PUBLIC_FLOW_CONTINUITY_FIELDS = {
