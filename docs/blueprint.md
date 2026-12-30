@@ -3050,3 +3050,29 @@ E-54 不 dispatch/rerun/cancel 不变，段 60/61/62 不重编号，#305 转正�
 **合并补记（Owner 授权代行决策）**：承接 07:28 +08「授权你Owner」，按 `SANDBOX_PASS_MERGE_WITHOUT_PROD_DATA_001` 与段 73/74 范式，先回读 PR #352 精确 HEAD `c435967a`（`unit-tests` / `Compare` / `U28 pre-layout` / `Freshness` 四项 SUCCESS、ahead 3 / behind 0、reviews 0、`clean`、branch protection 404 即 required-check 硬拦截 UNKNOWN），确认符合四条件后转 Ready 并合并，main `bbd613411ad3779b40994b8e5e21ef360a82ee60`（`merged_at=2026-12-30T00:18:11Z`）。合并后 main 复验：1435 tests OK、preflight 105/105、manifest 0 errors / 2 warnings（与基线一致）、YAML 176 paths、依赖审计 31 units、真实 7 条 outbox 回执只读实测 7 条 / 5 accepted / 2 stale 且不带摘要时旧契约逐字不变。**授权范围只覆盖合并决策**：未部署、未启用新触发器、未改 cron/Secret/Runner/通知/交易/生产调度、未发送真实通知；Owner 授权不自动扩张生产副作用。状态分层：候选分支 → 精确 HEAD CI → 转 Ready → 合并 main → 合并后 main 复验 → 生产验收逐项独立记账。
 
 **边界与后续**：未改单元代码、评分/阈值/推荐逻辑、coverage 键集合与双白名单、调度组与 UNIT_DEPENDENCIES、cron/Secret/Runner、通知、交易、U08、runtime-data、共享池 JSONL 或定时任务配置；未合并 #305、未启用新触发器、未 dispatch/rerun/cancel、未发送真实通知；U27 default-off、双重 opt-in、`--confirm-external-delivery`、市场窗口、渠道凭据与收件目标均不变。状态分层：回执生成 / 入队 / provider accepted / 设备实际收到 / 云仓脱敏摘要 / 精确 HEAD CI / 合并 / 生产验收互不冒充。下一检查点仍为 U19 `intraday` 自然回执与定时任务 08:30 首次运行回执（以及云仓 `operational-activity.json` 实际产物），本轮均未到达，如实标 UNKNOWN、不 `run_now`。
+
+### 45.23 多 AI 对比独立性分层与揭盲时序（MULTI_AI_COMPARE_INDEPENDENCE_LAYERING_001，第七十六段）
+
+续节登记，不新增章号（§46 仍留给 #305 转正时重编）。本段由用户「这个单元还有需要优化的吗？如果有就继续，如果没有你去多AI参与选股系统那个单元继续优化推进」触发：断点续传核查确认段 75 通知回执分层单元剩余项均为**证据未到达或需生产授权**（云仓 `governance/operational-activity.json` 未生成、设备送达证据、08:30 定时任务首次运行回执），无可安全推进的只读缺口，故不硬造优化点，转多 AI 参与选股系统单元。按 `HISTORICAL_CAPABILITY_FALSE_NEGATIVE_001` 与 V2 防重复开发对账：系统已存在（U26 / `core/multi_ai_pool.py` / `ci/multi_ai_compare_audit.py` / 每日反馈 / 席位身份卡 / 云仓共享池契约），不重造系统。真实缺口来自云仓 `docs/multi_ai_collab_selection_optimization_plan_20261229.md` P1-1/P1-2 与 `shared_pool/README.md`：154 条历史记录均为 `main_system_output_extraction`（同源抽取），**不得作为 `INDEPENDENT` 独立性样本**；而唯一对比入口 `build_comparison` 只按 `(unit_id, data_date, symbol)` 混算 `agreements`/`ai_only`/`xiaoyi_only`，既无 independence 分组、也无「先锁定→后揭盲→再比较」时序与 T+1/T+3/T+5/T+10 后续表现状态分层，计数容易被读成「多 AI 独立共识」。按 `RULE_TO_CALLSITE_CLOSURE_001` **扩展同一入口**，不新建平行比较器、不重复解析共享池、不联网取云仓标注。
+
+**实现契约**：`comparison_layering_attribution(report, layering_manifest=None)` 只消费 `build_comparison` 已生成的报告 dict 与调用方**显式提供**的标注 dict 做纯内容判定（零 IO、零网络、无时钟）；bounded `LAYERING_STATES` 六态（`invalid_report` / `manifest_not_supplied` / `manifest_shape_invalid` / `unverified_or_copied_only` / `independent_subset_declared` / `mixed_independence_classes`）、`REVEAL_STATES` 四态（`reveal_evidence_not_supplied` / `reveal_shape_invalid` / `locked_before_reveal_declared` / `reveal_order_unverified`）、`OUTCOME_STATES` 三态（`outcome_data_not_supplied` / `outcome_shape_invalid` / `outcome_data_declared_unverified`），`LAYERING_NOTES` / `REVEAL_NOTES` / `OUTCOME_NOTES` / `LAYERING_HINTS` 全覆盖。`MANIFEST_KEYS` 五键白名单（`ai_independence` / `locked_at` / `revealed_at` / `outcomes` / `provenance`），复用 `core.multi_ai_pool.AI_ID_RE` / `ISO_TIME_RE` 单一语义源与云仓契约四态 `INDEPENDENCE_CLASSES`；未知键、非法 ai_id、非法类别、非法时间、未知窗口或非布尔 outcome 值一律 fail closed。`build_comparison` 第 3 参数 `layering_manifest` 可选，**不传时旧输出契约逐字不变**，传入时只增 `independence_layering` 注解；CLI 增 `--layering-manifest`（必须由调用方显式提供已核实标注，不可读/非法即 `manifest_shape_invalid`，绝不自行 fetch 云仓）。
+
+**证据纪律**：恒 `independence_verified=False` / `independent_inference_claimed=False` / `blind_test_claimed=False` / `counts_are_consensus_evidence=False` / `votes=False` / `writes_recommendations=False` / `changes_shared_pool=False` / `overrides_unit_output=False` / `fetches_market_data=False` / `asserts_performance=False` / `outcome_verified=False` / `triggers_schedule=False` / `non_gate=True`。`by_independence` 只按**已标注** ai_id 分组统计 `agreements`/`ai_only`；`xiaoyi_only` 不计入 AI 侧，未标注 ai_id 单列 `undeclared_ai_ids`、不折叠进 `UNVERIFIED`；**同源抽取不得混算为独立共识**，不从文风/评分/推荐差异反推独立性。`locked_before_reveal_declared` 仅表示显式声明顺序成立，不代表揭盲已核验；`outcomes` 只接受 T+1/T+3/T+5/T+10 布尔窗口标记并列 `outcome_horizons_declared`，不计算收益、不臆造行情或表现结论。
+
+**真实快照只读实测**：以本地已 clone 云仓 `shared_pool/recommendations.jsonl` **154 条真实历史推荐**由调用方显式提供作 `ai_rows`（`ai_ids=['xiaoyi1','xiaoyi_duck']`），`build_comparison` 得 `counts.agreements=0` / `ai_only=138` / `xiaoyi_only=0`（本地无公开输出，不臆造共识）；不传标注得 `manifest_not_supplied` + 两个 `undeclared_ai_ids`；显式标注两名成员均 `COPIED_REFERENCE` + `provenance=main_system_output_extraction` 得 `unverified_or_copied_only`、`by_independence.COPIED_REFERENCE.ai_only=138`、`independence_verified=False`、`counts_are_consensus_evidence=False`。`INDEPENDENT` 子集、混合类别、揭盲时序与后续表现各态由 SIMULATION_ONLY 显式标注 fixture 覆盖，均不代表云仓实际产物或真实独立推演。
+
+**一览表与接口同步（本段逐项回执）**：
+
+| 同步对象 | 本段登记 |
+|---|---|
+| 蓝图一览表 | 本节 §45.23 续节；§46 仍留给 #305 转正时重编；段 60/61/62 不重编号 |
+| 进度记录 | `PROGRESS.md` 顶部第七十六段（含断点续传指向「这个单元」判定与多 AI 单元缺口） |
+| 规则/启动入口 | `AGENTS.md` 规则段、启动自检接手段、preflight 两个必需标记列表 105 → **109** |
+| 接口唯一权威表 | `docs/deployment.md` 第十四节追加段 76 只读入口说明（无新增独立脚本） |
+| CI 精确路径 | `.github/workflows/test-pre-layout.yml` 精确登记新测试文件，paths 176 → **177** |
+| 测试 | `tests/test_multi_ai_compare_independence_layering.py` **54 tests**（常量/证据纪律/状态矩阵/分组/揭盲/后续表现/旧契约/CLI/接线守卫） |
+| 自我学习箱 | `docs/self_learning/2026-12-30-multi-ai-compare-independence-layering.md` + 私仓 `*-summary.md` 资料权威回写 |
+| 缺口核查/决策 | `/workspace/小艺选股-段76-多AI对比独立性分层优化报告.md`（决策卡合并/部署分离） |
+| 合并回执 | 按实际到达结果在本节与 PROGRESS 段 76 PR 回执补记登记，未合并前不得写成 main 已生效 |
+
+**边界与后续**：未改 `core/multi_ai_pool.py` 白名单/schema、未新增 B/C 类字段、未追溯改写 154 条历史记录、未写共享池 JSONL / U26 意见账本、未改单元代码/评分/阈值/推荐逻辑、coverage 键集合与双白名单、调度组与 UNIT_DEPENDENCIES、cron/Secret/Runner、通知、交易、U08、runtime-data 或定时任务配置；未合并 #305、未启用新触发器、未 dispatch/rerun/cancel、未开放外部 AI 写入或身份认证入口、未投票、未宣称独立推演/盲测/模型身份已核验。状态分层：对比计数 / 独立性分组 / 锁定→揭盲时序 / 后续表现声明 / 精确 HEAD CI / 合并 / 生产验收互不冒充。下一检查点仍为 U19 `intraday` 自然回执、08:30 定时任务首次运行回执与云仓 `operational-activity.json` 实际产物，本轮均未到达，如实标 UNKNOWN、不 `run_now`。
