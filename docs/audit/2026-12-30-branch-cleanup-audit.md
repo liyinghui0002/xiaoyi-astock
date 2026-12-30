@@ -150,3 +150,13 @@
 | `feat/branch-cleanup-and-independence-coverage-20261230` | `2aaca43b88499a4ab6352da1c260423a6ebb8487` | #366（`merged_at=2026-12-30T01:06:27Z`） | HEAD 是 main `fc5addd` 祖先；无开放 PR | **删除并登记**，恢复方式同上 |
 
 该分支是第三节 92 分支复核**之后**由本段新建的，故不回填第三节的 37 条清单，单独在此补记；清理后远程分支数量按实时 `git ls-remote` 回读为准，不把本节补记冒充为初始复核结论。
+
+## 七、段 79 自身功能分支清理补记
+
+按同一三条件复核本段新建、已合并的功能分支后清理，避免「要求清理旧分支却留下自己的分支」：
+
+| 分支 | HEAD SHA | 关联已合并 PR | 三条件复核 | 处置 |
+|---|---|---|---|---|
+| `feat/multi-ai-daily-feedback-group-parity-20261230` | `23a9e717cdf863dae8c9253c3f2d46b2f9cdeaf4` | #367（`merged_at=2026-12-30T01:26:09Z`，merge commit `5bc4ee880f04517a9d537b108664f0ebe7e8458f`） | HEAD 是 main `5bc4ee8` 祖先（`git merge-base --is-ancestor` 通过）；#367 已合并；开放 PR 中该 head 无条目 | **删除并登记**，恢复方式 `git push origin 23a9e717cdf863dae8c9253c3f2d46b2f9cdeaf4:refs/heads/feat/multi-ai-daily-feedback-group-parity-20261230` |
+
+删除前后回读：远程分支 60 → **59**（`git ls-remote origin refs/heads/<分支>` 返回 0 行）；main `5bc4ee8`、runtime-data `b9547da` 未改动；未关闭/编辑任何 PR、未改 workflow / cron / Secret / Runner / 通知 / 交易 / 调度，未 dispatch / rerun / cancel。开工与删除前均按段 78 并发纪律回读近 20 个 Actions run 的 headBranch、workflow 触发面（无 `on: delete`）、两仓 `.git/*.lock` 与本地进程，确认另一 AI 窗口（U30 系列，#365 仍开放）无新写入，删除动作不干扰并发窗口。

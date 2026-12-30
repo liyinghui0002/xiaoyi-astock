@@ -3205,8 +3205,12 @@ E-54 不 dispatch/rerun/cancel 不变，段 60/61/62 不重编号，#305 转正�
 | 测试 | `tests/test_multi_ai_daily_feedback_group_parity.py` **72 tests**（常量/形状负例/计数形状/重复/未标注混入/集合不一致/七态矩阵/证据纪律/旧契约/Markdown/CLI/接线守卫） |
 | 自我学习箱 | `docs/self_learning/2026-12-30-multi-ai-independence-group-parity.md` + 私仓 `*-summary.md` 资料权威回写 |
 | 缺口核查/决策 | `/workspace/小艺选股-段79-分组归属一致性对账优化报告.md`（决策卡合并/部署分离） |
+| 合并回执 | [PR #367](https://github.com/liyinghui0002/xiaoyi-astock/pull/367) 精确 HEAD `23a9e717cdf863dae8c9253c3f2d46b2f9cdeaf4` 转 Ready 后合并，merge commit / main `5bc4ee880f04517a9d537b108664f0ebe7e8458f`（`merged_at=2026-12-30T01:26:09Z`），PROGRESS 第七十九段即合并回执补记；合并后 main 复验 1775 tests / preflight 121/121 / YAML 180 paths，云仓资料权威回写 `69ccd65` |
+| 分支清理补记 | `docs/audit/2026-12-30-branch-cleanup-audit.md` 第七节（本段自身分支三条件复核后删除，远程分支 60 → 59） |
 
 **边界与后续**：未改 `core/multi_ai_pool.py` 白名单/schema、未新增 B/C 类字段、未追溯改写 154 条历史记录、未写共享池 JSONL / runtime-data、未改单元代码/评分/阈值/推荐逻辑、调度组与 UNIT_DEPENDENCIES、cron/Secret/Runner、通知、交易、U08 或定时任务配置；未合并 #305、未启用新触发器、未 dispatch/rerun/cancel、未开放外部 AI 写入或身份认证、未发送真实通知。下一检查点仍为 U19 `intraday` 自然回执、08:30 定时任务首次运行回执与云仓 `operational-activity.json` 实际产物，本轮均未到达，如实标 UNKNOWN、不 `run_now`。
+
+**合并补记（Owner 授权代行决策）**：承接 07:28 +08「授权你Owner」，按 `SANDBOX_PASS_MERGE_WITHOUT_PROD_DATA_001` 与段 74–78 范式，先回读 PR #367 精确 HEAD `23a9e717cdf863dae8c9253c3f2d46b2f9cdeaf4`（`unit-tests` / `Compare PR base and head with current main` 两项 check SUCCESS、`U28 pre-layout research tests` Run `52654364093` 与 `Pull request branch freshness` Run `52654363985` SUCCESS、ahead 1 / behind 0、reviews 0、mergeable_state `clean`、branch protection 404 即 required-check 硬拦截 UNKNOWN），符合四条件后转 Ready 并以 `merge_method=merge` + `sha` 合并，main `5bc4ee880f04517a9d537b108664f0ebe7e8458f`（`merged_at=2026-12-30T01:26:09Z`）。**合并后 main 复验**：1775 tests OK、preflight 121/121、YAML 180 paths、manifest 29 units / 0 errors / 2 warnings、依赖审计 32 units、真实 154 条共享池快照只读实测 `annotation_included` / `annotation_covers_observed_ai_ids` / `group_parity_verified` / `ai_only=138`，篡改分组得 `duplicate_group_ai_ids` / `group_ai_id_mismatch`，共享键逐字不变、digest 不变；云仓资料权威回写首版 `69ccd65`，PROGRESS 合并回执补记后 main 复验口径以实时回读为准。**分支清理**：本段自身分支按 `BRANCH_CLEANUP_RECHECK_001` 三条件复核后删除并登记台账第七节，远程分支 60 → 59，main / runtime-data 未改动；删除前后并发回读确认另一 AI 窗口（U30 系列，#365 仍开放）无新写入、无 `on: delete` 触发面、两仓无本地锁。**授权范围只覆盖合并决策与仓库卫生治理**：未部署、未启用新触发器、未改 cron/Secret/Runner/通知/交易/生产调度、未开放外部 AI 写入或身份认证；Owner 授权不自动扩张生产副作用。状态分层：候选分支 → 精确 HEAD CI → 转 Ready → 合并 main → 合并后 main 复验 → 资料权威回写 → 分支清理登记 → 生产验收逐项独立记账。
 
 ## 四十六、跨单元协同总原则与 U30：跨板块轮动、新阶段龙头提前发现（2026-12-30主线同步）
 
