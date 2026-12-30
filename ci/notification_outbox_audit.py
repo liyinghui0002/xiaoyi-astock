@@ -203,29 +203,9 @@ def delivery_layering_attribution(report: dict[str, Any],
     }
 
 
-DELIVERY_STATE_VALUES = (
-    "pending_confirmation",
-    "receipt_unavailable",
-    "provider_accepted_unconfirmed",
-)
-
-
-def _delivery_state_counts(messages: list[dict[str, Any]]) -> dict[str, int]:
-    counts = {state: 0 for state in DELIVERY_STATE_VALUES}
-    counts["not_recorded"] = 0
-    for message in messages:
-        state = message.get("delivery_state") if isinstance(message, dict) else None
-        if state in DELIVERY_STATE_VALUES:
-            counts[state] += 1
-        else:
-            counts["not_recorded"] += 1
-    return counts
-
-
 def audit(messages: list[dict[str, Any]], now: datetime | None = None,
           days: int | None = None, *,
-          governance_summary: dict[str, Any] | None = None,
-          include_delivery_state: bool = False) -> dict[str, Any]:
+          governance_summary: dict[str, Any] | None = None) -> dict[str, Any]:
     now = now or datetime.now(timezone.utc)
     by_day: dict[str, dict[str, Any]] = {}
     queued_details: list[dict[str, Any]] = []
@@ -291,10 +271,6 @@ def audit(messages: list[dict[str, Any]], now: datetime | None = None,
         # 段 75: 仅调用方显式提供云仓脱敏摘要时追加，旧输出契约逐字不变。
         result["delivery_layering"] = delivery_layering_attribution(
             result, governance_summary, days=days)
-    if include_delivery_state:
-        # NOTIFICATION_RECEIPT_DELIVERY_LAYERING_001: bounded metadata only;
-        # never infer device delivery from provider acceptance.
-        result["delivery_state_counts"] = _delivery_state_counts(messages)
     return result
 
 
@@ -306,8 +282,6 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--governance-summary", default=None,
                         help="Caller-supplied sanitized cloud governance summary JSON path; "
                              "omitting it yields summary_not_supplied, never a fetch.")
-    parser.add_argument("--include-delivery-state", action="store_true",
-                        help="Include bounded delivery_state counts; never asserts device receipt.")
     args = parser.parse_args(argv)
     now = _parse_ts(args.now) if args.now else None
     summary = None
@@ -322,9 +296,7 @@ def main(argv: list[str] | None = None) -> int:
             summary = INVALID_SUMMARY_SENTINEL
     messages = load_messages(Path(args.dir), exclude_names=exclude_names)
     print(json.dumps(audit(messages, now=now, days=args.days,
-                           governance_summary=summary,
-                           include_delivery_state=args.include_delivery_state),
-                     ensure_ascii=False, indent=2))
+                           governance_summary=summary), ensure_ascii=False, indent=2))
     return 0
 
 
