@@ -299,6 +299,16 @@ class U27SourceEvidenceContractTests(unittest.TestCase):
         self.assertEqual(section["stale_input"], "true")
         self.assertEqual(section["freshness_reason"], "fact_source_timestamp_outside_report_window")
 
+    def test_fact_reference_without_data_date_is_not_reported_as_fresh(self):
+        section = self._section({
+            "fact_ref": {
+                "kind": "market_all",
+                "source_timestamp": f"{self.DAY}T15:00:00+08:00",
+                "quality_status": "ok",
+            },
+        })
+        self.assertEqual(section["stale_input"], "unknown")
+
     def test_partial_quality_is_not_reported_as_fresh(self):
         section = self._section({
             "fact_ref": {
