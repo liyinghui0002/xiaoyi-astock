@@ -686,26 +686,43 @@ class U13FundFlow(UnitBase):
                 # Preserve the earliest observed instant per trading day before
                 # replacing rows: first observation is the tightest honest upper
                 # bound for date-only providers and must not be reset each refresh.
-                prior_first_observed: dict[str, datetime] = {}
+                selected_vendor = (
+                    "eastmoney" if provider == "eastmoney_stock_moneyflow" else "sina"
+                )
+                prior_first_observed: dict[tuple[str, str], datetime] = {}
                 for prior_row in merged:
                     if str(prior_row.get("symbol")) != symbol:
                         continue
                     prior_day = str(prior_row.get("data_date") or "")
                     if not _is_canonical_day(prior_day):
                         continue
+                    prior_vendor = str(prior_row.get("vendor") or "").strip().lower()
+                    if not prior_vendor:
+                        prior_source = str(prior_row.get("source") or "").strip()
+                        prior_vendor = (
+                            "eastmoney" if prior_source == "eastmoney_stock_moneyflow"
+                            else "sina" if prior_source == "sina_stock_moneyflow_history"
+                            else ""
+                        )
+                    # First observation is source-specific. Never carry an Eastmoney
+                    # observation timestamp into a Sina fallback row (or vice versa).
+                    if prior_vendor != selected_vendor:
+                        continue
                     observed = _earliest_observed_at(prior_row)
                     if observed is None:
                         continue
-                    current = prior_first_observed.get(prior_day)
+                    key = (prior_day, prior_vendor)
+                    current = prior_first_observed.get(key)
                     if current is None or observed < current:
-                        prior_first_observed[prior_day] = observed
+                        prior_first_observed[key] = observed
                 merged = [record for record in merged
                           if str(record.get("symbol")) != symbol]
                 refresh_now = now_sh()
                 for record in daily_rows:
                     observed_at = refresh_now.isoformat()
                     norm_day = str(record.get("data_date") or record.get("trade_date") or "")
-                    prior_observed = prior_first_observed.get(norm_day)
+                    row_vendor = str(record.get("vendor") or selected_vendor).strip().lower()
+                    prior_observed = prior_first_observed.get((norm_day, row_vendor))
                     first_dt = refresh_now if prior_observed is None else min(prior_observed, refresh_now)
                     first_observed_at = first_dt.isoformat()
                     provider_available_at = str(record.get("source_available_at") or "").strip()
