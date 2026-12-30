@@ -396,3 +396,12 @@
 - U30未来只做适配：成员快照→UniverseSnapshot/EvidenceRecord；U13窗口→EvidenceRecord；U14事实→EvidenceRecord；U30以mode=test通过run_unit_with_pit运行，锁定代码/参数SHA和decision_cutoff。
 - 当前Sina成员快照非原子、缺provider_data_date/source_available_at/有效区间；U13窗口摘要缺逐窗时间/knowledge_mode；P5仍无可用真实PIT样本。
 - 探索分支`feat/u30-p5-pit-replay-readiness-gate-20261230`未开PR、未合并、未验证；发现PR #38后决定不提交其中的U30本地通用PIT gate，避免平行权威。该分支不是main实现或验收证据。
+
+
+## 四十一、P6真实UnitBase mode=test隔离生命周期烟测（2026-12-30）
+
+- 新增`tests/test_u30_isolated_mode.py`，运行真实`U30CrossBoard(mode="test").run()`两次，不是只调用analyze。
+- 将`core.unit.unit_dir`、`core.pool.POOL_TEST`和`core.pool.POOL`重定向到临时目录；仅通过pool.publish写入临时test池，使用合成market/board fixtures和U13/U01/U02/U03公开摘要。
+- 第一次run应发布U30 watchlist并记录newly_observed；更新U02公开候选后第二次run应读取U30上一次公开历史并记录role_expanded。
+- 断言state.test.sqlite存在、state.sqlite不存在、shared_pool-test存在、normal shared_pool不存在；回执mode=test、published_to_pool=true、consumed_output_refs含上游及上一版U30。
+- 不触网、不启用Sina查询、不改生产池/生产状态。测试结果待PR精确HEAD CI；即使通过也只证明隔离测试生命周期，不等于真实生产运行或P5严格PIT。
