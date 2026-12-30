@@ -90,10 +90,12 @@ class RuleWiringTests(unittest.TestCase):
         tree = _preflight_tree()
         self.assertIn(INTENT, tree["REQUIRED_FILES"])
         markers = tree["REQUIRED_MARKERS"]
-        self.assertEqual(set(markers), {"AGENTS.md", "README.md", SELFCHECK})
+        u27_learning_doc = "docs/self_learning/2026-12-30-u27-report-window-delivery.md"
+        self.assertEqual(set(markers), {"AGENTS.md", "README.md", SELFCHECK, u27_learning_doc})
         for key in ("AGENTS.md", SELFCHECK):
             self.assertIn(RULE, markers[key], f"{key} 缺规则标记")
             self.assertIn(MARKER, markers[key], f"{key} 缺中文标记")
+        self.assertIn("source_timestamp必须是完整日期时间", markers[u27_learning_doc])
 
     def test_workflow_paths_and_specialized_step(self):
         text = _text(WORKFLOW)
