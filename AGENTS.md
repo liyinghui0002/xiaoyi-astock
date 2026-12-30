@@ -282,6 +282,15 @@
 - 写回必须使用已验证身份和明确授权的写入路径；不能因克隆仓库、读到共享池或完成分析而推定有写权限。
 - 本规则复用现有项目入口和各席位自治执行，不建立中央调度器、中央推荐器、中央审批门禁或新的平行启动体系；各AI仍在自己的宿主/沙箱内执行并对自己的结果负责。
 
+## MULTI_AI_OPEN_ITEMS_LEDGER_001｜未完成项与下一检查点台账（第九十一段）
+
+- **触发条件**：任何 AI 接手、用户问「还有多少未完成」或说「继续」，以及每次断点续传开工前的状态核查；不因当日无新推荐、CI 等待或定时任务未到达而跳过。
+- **先对账再答未完成**：按 `HISTORICAL_CAPABILITY_FALSE_NEGATIVE_001` 与 V2 防重复开发，先回读 `PROGRESS.md` 顶部段、云仓优化计划第一节、`docs/audit/2026-12-30-dormant-rule-execution-audit.md`、云仓任务板 T4、开放 PR/Issue、双仓 HEAD、`runtime-data` 分支树、当日反馈 index 与 `governance` 目录，再按 `docs/MULTI_AI_OPEN_ITEMS_LEDGER.md` 分层作答；段 87 意图页、段 89 运营契约、段 90 写入审核契约与段 51/65/76 已有能力**全部已存在**，不得重造待办系统/第二套台账/派发器/自动核查器。
+- **执行动作**：① 读 `docs/MULTI_AI_OPEN_ITEMS_LEDGER.md` 全页并按第二节重跑实时核查；② 按 A 类（优化计划 10 项对账）、B 类（5 项等待自然证据）、C 类（3 项未实现能力）、D 类（21 个开放仓库对象）分层报数与证据，不把「等待」说成「做完」；③ **没有证据写 UNKNOWN**，每项写清「什么证据到达才算完成」，到达后登记 SHA/Run/Job 才改为已完成；④ **不 run_now 不擅自合并**，外部平台 CI 复验、其他窗口 PR 去重、阶段 2 schema 与 C 类能力只回读状态、不越权认领；⑤ 数字随并发窗口变化以本轮实测为准，历史段不追溯改写；⑥ 困难与解决办法写入双仓自我学习箱。
+- **口径**：本台账是只读状态分层登记，不是新代码入口、不是门禁、不是平台自动 Hook、不是调度器或待办派发器；「未完成」不等于「本会话必须做完」；台账已写 ≠ 证据已到达 ≠ 每日自动执行生效 ≠ 身份认证实现 ≠ 生产验收。
+- **调用入口与验证**：本文件规则标记 + `docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md` 自检段 + `ci/xiaoyi_full_mode_preflight.py` 的 REQUIRED_FILES（30 → **31/31**）与两个必需标记列表（195/195 → **203/203**）+ `tests/test_multi_ai_open_items_ledger.py` 静态与双负向守卫 + `.github/workflows/test-pre-layout.yml` 精确 paths 与专项步骤 + `docs/deployment.md` 第十四节接口唯一权威表 + `docs/DOCUMENT_AUTHORITY_INDEX.md` + `docs/blueprint.md` §45.37 + `PROGRESS.md` 第九十一段 + 云仓 `shared_pool/README.md` 段 91 接手先读与当日反馈追加节。
+- **边界**：不新建平行共享池/中央调度器/推荐器/身份认证入口/自动审核器/第二套字段 schema/第二套反馈包/第二套比较器/待办派发器；不改 U01–U30 单元代码、评分/阈值/策略、调度组/cron/Secret/Runner/通知/交易/U08/runtime-data；不改 `22163013` 的 prompt；不 `run_now`/dispatch/rerun/cancel、不启用新触发器、不关闭或编辑其他窗口 PR；不追溯改写 160 条推荐与 154 条历史 provenance、`index.jsonl`、digest 与固定五节生成器结构；不写 U08 私有数据/持仓/成本/凭证/token/secret、U27 outbox、原始聊天文本；不构成买卖建议、不下单、不投票、不覆盖主系统单元输出。
+
 ## MULTI_AI_POOL_WRITE_REVIEW_PROTOCOL_001｜共享池写入授权审核契约（第九十段）
 
 - **触发条件**：任何 AI 接手、用户说「继续」，或准备把任何记录追加到云仓 `shared_pool/recommendations.jsonl`、写当日可读版、补成员表授权引用时；不因无当日推荐、CI 等待、定时任务未到达而跳过。

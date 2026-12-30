@@ -3517,6 +3517,34 @@ E-54 不 dispatch/rerun/cancel 不变，段 60/61/62 不重编号，#305 转正�
 
 **边界不变**：不新建平行共享池/中央审核器/自动审核器/身份认证入口/第二套字段 schema/第二套反馈包/第二套比较器/中央揭盲器；不改 U01–U30 单元代码/评分/阈值/策略/调度组/cron/Secret/Runner/通知/交易/U08/runtime-data；不改 `22163013` 的 prompt；不 `run_now`/dispatch/rerun/cancel、不启用新触发器、不关闭或编辑其他窗口 PR；不追溯改写 160 条推荐与 154 条历史 provenance、`index.jsonl`、digest 与固定五节生成器结构；不写 U08 私有数据/持仓/成本/凭证/token/secret、U27 outbox、原始聊天文本；不构成买卖建议、不下单、不投票、不覆盖主系统单元输出；Owner 授权不扩张到部署或生产副作用。并发窗口共享文档按「保留双方」解决。
 
+### 45.37 多 AI 参与选股：未完成项与下一检查点台账（MULTI_AI_OPEN_ITEMS_LEDGER_001，第九十一段）
+
+续节登记，不新增章号。由 Owner 2026-12-30「还有多少未完成的？继续推进」（断点续传）触发，承接 §45.34 意图一页纸、§45.35 运营契约、§45.36 写入前关卡层，本段为**收口与断点层**。按 `HISTORICAL_CAPABILITY_FALSE_NEGATIVE_001` 与 V2 防重复开发**先对账再答未完成**：段 51 映射表与段 65 B 类字段、段 69–86 每日反馈与席位桥接、段 76–85 独立性分层与字段自洽、段 87 意图页、段 89 运营契约、段 90 写入审核契约、云仓共享池 160 条与任务板 T4**均已存在**；本段**不重造工程系统、不建待办派发器**。
+
+**缺口（多复核多回看大蓝图、云仓优化计划与休眠规则审计）**：「未完成」分散在 `PROGRESS.md` 断点续传段、云仓 `docs/multi_ai_collab_selection_optimization_plan_20261229.md`、`docs/audit/2026-12-30-dormant-rule-execution-audit.md`、`TASK_SYSTEM_PROGRESS_BOARD.md`、开放 PR/Issue 与双仓回执中，**没有一份接手先读的分层台账与完成判据**；接手 AI 回答同一问题时容易把「等待自然回执」误判为「待开发功能」，或把「已合并」说成「每日自动执行已生效」。
+
+**契约（段 91）**：① 新增 `docs/MULTI_AI_OPEN_ITEMS_LEDGER.md`，固定九节：一句话目的 / 实时核查快照 / A 类优化计划 10 项对账 / B 类 5 项等待自然证据（含完成判据） / C 类 3 项未实现能力 / D 类 21 个开放仓库对象 / 计数口径 / 下一检查点顺序 / 硬边界与状态分层。② **口径铁律**：先对账再答未完成、没有证据写 `UNKNOWN`、不 `run_now` 不擅自合并；数字随并发窗口变化以本轮实测为准，历史段不追溯改写。③ 新规则 `MULTI_AI_OPEN_ITEMS_LEDGER_001` 按 `RULE_TO_CALLSITE_CLOSURE_001` 接四处真实调用入口（`AGENTS.md` 正文 / 启动自检正文 / preflight 两个 REQUIRED_MARKERS 元组）并补 REQUIRED_FILES，配 `tests/test_multi_ai_open_items_ledger.py` 静态与**双负向守卫**（删规则标记 / 删台账文档）、workflow 精确 paths 与专项步骤。④ 本节 + `docs/deployment.md` 第十四节「未完成项与下一检查点台账入口（只读文档）」行、`docs/DOCUMENT_AUTHORITY_INDEX.md` 条目、`PROGRESS.md` 第九十一段、双仓自我学习箱逐项登记。⑤ 云仓当日反馈追加节与 `shared_pool/README.md`「段 91 接手先读」（不新增 `index.jsonl` 行、不改 digest 与固定五节生成器结构）。
+
+**实时核查结论（本段开工时点，非永久状态）**：优化计划 10 项中 **8 项已收口**（P0-2 / P0-3 / P1-1 / P1-2 / P1-3 / P2-1 / P2-2 / P2-3），**2 项边界外**（P0-1 中央 PR #190 平台 CI 复验、P1-4 历史 PR 去重）；阶段 2 schema 落地须 Owner 单独批准 + DLP 审查；B 类 5 项等待自然证据、C 类 3 项未实现能力、D 类 13 个 Draft PR 与 8 个 Open Issue。**合计 11 项实质未完成**，边界内可主动推进的文档/规则/接口缺口已收口。历史 404 的 `runtime-data` 仓 HEAD 本轮实测可读 `3a1b053`（811 条树项），**仅解除可读性 UNKNOWN**；同轮实测 `data/multi_ai_pool` 与 U26 比较账本仍不存在、12-30 无 `ci_intraday` 日志、`daily_automation_effective=false`、云仓 `governance/operational-activity.json` 未生成，均如实保持 UNKNOWN。
+
+**一览表与接口同步（本段逐项回执）**：
+
+| 同步对象 | 本段登记 |
+|---|---|
+| 蓝图一览表 | 本节 §45.37 续节；§14 U26 行既有指针不变（不新增章号、不改写 §39 / §45.34 / §45.35 / §45.36 / §46 结论） |
+| 进度记录 | `PROGRESS.md` 顶部第九十一段 |
+| 小单元介绍 | U26 单元蓝图既有学习闭环口径不变；本段只补收口与断点层 |
+| AI 接手说明 | 台账第八节接手清单 + `MULTI_AI_PARTICIPANT_BOOTSTRAP_001` 既有入口 |
+| 规则/启动入口 | `AGENTS.md` 新规则段、启动自检新段、preflight REQUIRED_FILES **30 → 31/31**、两个必需标记列表 **195/195 → 203/203** |
+| 测试与 CI | `tests/test_multi_ai_open_items_ledger.py` 静态 + 双负向守卫；workflow 精确 paths **213 → 216** 与专项步骤 |
+| 接口唯一权威表 | `docs/deployment.md` 第十四节「未完成项与下一检查点台账入口（只读文档）」行 |
+| 文档权威索引 / 自我学习箱 | `docs/DOCUMENT_AUTHORITY_INDEX.md` 段 91 条目；`docs/self_learning/2026-12-30-open-items-ledger.md` + 云仓 `*-summary.md` |
+| 结构化推荐/云仓契约 | **不新增、不改写**：`recommendations.jsonl` 仍 160 条、154 条历史 provenance 不变、`index.jsonl` 与 digest 不变 |
+
+**状态分层**：台账已写 / 规则已接入调用入口 / 精确 HEAD CI / 已合并 main / 云仓资料权威回写 / 证据已到达 / 每日自动执行生效 / 身份认证实现 / 真实行情核验 / 生产验收**互不冒充**；本段为文档与规则接线交付，**无新增代码入口、无新增推荐、无新增自动化任务、无自动核查器**，不宣称外部平台 CI 复验、阶段 2 schema、身份认证、独立推演或盲测已完成。
+
+**边界不变**：不新建平行共享池/中央调度器/推荐器/身份认证入口/自动审核器/待办派发器/第二套字段 schema/第二套反馈包/第二套比较器；不改 U01–U30 单元代码/评分/阈值/策略/调度组/cron/Secret/Runner/通知/交易/U08/runtime-data；不改 `22163013` 的 prompt；不 `run_now`/dispatch/rerun/cancel、不启用新触发器、不关闭或编辑其他窗口 PR；不追溯改写 160 条推荐与 154 条历史 provenance、`index.jsonl`、digest 与固定五节生成器结构；不写 U08 私有数据/持仓/成本/凭证/token/secret、U27 outbox、原始聊天文本；不构成买卖建议、不下单、不投票、不覆盖主系统单元输出；Owner 授权不扩张到部署或生产副作用。并发窗口共享文档按「保留双方」解决。
+
 ## 四十六、跨单元协同总原则与 U30：跨板块轮动、新阶段龙头提前发现（2026-12-30主线同步）
 
 > **本章中心思想：让系统从“多个单元各自选股、最后汇总名单”，升级为“各单元独立研究、共享可追溯事实、围绕市场事件形成并行协作、动态发现新机会、由后续市场结果验证”。**

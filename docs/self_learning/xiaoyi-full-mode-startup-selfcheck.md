@@ -238,6 +238,18 @@
 - 文档状态性段落必须注明as_of和source_main_sha；旧快照改标HISTORICAL_ONLY，不能保留“实时/当前”标题误导后续接手。
 - 调用入口：AGENTS.md、本启动自检、ci/xiaoyi_full_mode_preflight.py必需文件/标记、tests/test_branch_quarantine.py正反回归、.github/workflows/branch-quarantine-retention.yml（复用现有Freshness所有成功PR/main-push/schedule运行；无新增cron、无写权限）。此workflow只管理显式allowlist，不是ChatGPT平台on-message Hook。
 
+## MULTI_AI_OPEN_ITEMS_LEDGER_001｜未完成项与下一检查点台账自检
+
+任何 AI 接手、用户问「还有多少未完成」或说「继续」时，先确认：
+
+1. 已读 `docs/MULTI_AI_OPEN_ITEMS_LEDGER.md` 全页，并能说出 A/B/C/D 四类分层、B 类 5 项等待自然证据的完成判据、C 类 3 项未实现能力各是什么。
+2. **先对账再答未完成**：已回读双仓 HEAD、开放 PR/Issue、云仓优化计划第一节、休眠规则审计、任务板 T4、`runtime-data` 分支树、当日反馈 index 与 `governance` 目录；不重造待办系统/第二套台账/派发器/自动核查器。
+3. **没有证据写 UNKNOWN**：证据到达后先登记 SHA/Run/Job 再改为已完成，不补造、不把「等待」说成「做完」；台账已写 ≠ 证据已到达 ≠ 每日自动执行生效 ≠ 生产验收。
+4. **不 run_now 不擅自合并**：P0-1 平台 CI 复验、P1-4 历史 PR 去重、阶段 2 schema 与 C 类能力只回读状态、不越权认领；开放 PR/Issue 只逐文件回读，不整支合并、不批量关闭。
+5. 数字随并发窗口变化以本轮实测为准，历史段不追溯改写；并发窗口共享文档按「保留双方」解决。
+6. 台账是只读状态分层登记，不是门禁、不是平台自动 Hook、不是调度器；不改变段 87 意图、段 89 揭盲时序与 8 阶段 checklist、段 90 三项必查与 `authorization_ref` 语义。
+7. 困难与解决办法写入双仓自我学习箱。
+
 ## MULTI_AI_POOL_WRITE_REVIEW_PROTOCOL_001｜共享池写入授权审核契约自检
 
 任何 AI 接手，或准备把记录追加到云仓 `shared_pool/recommendations.jsonl` 前，先确认：
