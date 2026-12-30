@@ -40,11 +40,22 @@ class U27StaleDatePriorityTests(unittest.TestCase):
         self.assertEqual(stale, "true")
         self.assertIn("fact_date=2026-12-21", report)
 
-    def test_unknown_dates_remain_unknown_not_falsely_fresh(self):
+    def test_top_level_data_date_is_fallback_evidence_when_payload_has_none(self):
+        # Owner decision 2026-12-30: when payload carries no date evidence, the
+        # record-level data_date is the documented fallback (u13/u15/u23 publish
+        # it only top-level). Unknown is reserved for records with no date at all.
         stale, _ = self._analyze({
             "published_at": "2026-12-25T15:40:00+08:00",
             "data_date": "2026-12-25",
-            "run_id": "u12-unknown-fact",
+            "run_id": "u12-fallback-fact",
+            "payload": {"high_risk": []},
+        })
+        self.assertEqual(stale, "false")
+
+    def test_records_with_no_date_anywhere_stay_unknown(self):
+        stale, _ = self._analyze({
+            "published_at": "2026-12-25T15:40:00+08:00",
+            "run_id": "u12-no-date",
             "payload": {"high_risk": []},
         })
         self.assertEqual(stale, "unknown")

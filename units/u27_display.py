@@ -118,6 +118,13 @@ class U27Display(UnitBase):
             data_date = str(rec.get("data_date") or "UNKNOWN")
             fact_ref = pl.get("fact_ref") if isinstance(pl.get("fact_ref"), dict) else {}
             fact_date = _fact_date(pl)
+            if fact_date == "UNKNOWN":
+                # Owner-authorized fallback (2026-12-30): units u13/u15/u23 publish
+                # their data date only at record level; use it when payload evidence
+                # is absent instead of leaving the report in the unknown zone.
+                fallback = str(rec.get("data_date") or "").strip()
+                if len(fallback) >= 10 and fallback[4:5] == "-" and fallback[7:8] == "-":
+                    fact_date = fallback
             source_run_id = str(rec.get("run_id") or "UNKNOWN")
             # A known old data_date is stale even when another metadata field is unknown.
             # Only classify freshness as unknown when the dates needed for comparison are absent.
@@ -173,7 +180,8 @@ class U27Display(UnitBase):
             elif uid == "u11_theme_sentiment":
                 hot = pl.get("hot") or []
                 sec.append("- 热点题材：" + ("、".join(f"{h['name']}({h['score']})" for h in hot[:5]) or "无"))
-            elif uid in ("u01_leader", "u02_second_leader", "u03_old_leader", "u04_ambush", "u06_demon_radar"):
+            elif uid in ("u01_leader", "u02_second_leader", "u03_old_leader", "u04_ambush",
+                         "u06_demon_radar", "u07_omission_scan", "u09_candidate_t"):
                 recs = pl.get("recommend") or []
                 cands = pl.get("candidate") or []
                 sec.append(f"- 推荐 {len(recs)} 只 / 候选 {len(cands)} 只")
@@ -181,6 +189,18 @@ class U27Display(UnitBase):
                     sec.append(f"  - {it.get('name', '')}({it.get('symbol', '')})｜{it.get('score', '-')}分｜{(it.get('reason') or '')[:70]}")
                 if pl.get("main_lines"):
                     sec.append(f"- 主线：{'、'.join(pl['main_lines'])}")
+            elif uid == "u05_ecosystem":
+                breadth = pl.get("breadth") or {}
+                breadth_count = breadth.get("count") if isinstance(breadth, dict) else breadth
+                sec.append(f"- 市场阶段：**{pl.get('market_stage', '-')}**｜情绪阶段：**{pl.get('emotion_phase', '-')}**｜宽度：{breadth_count if breadth_count is not None else '-'} 家｜生态分：{pl.get('score', '-')}")
+                boards = pl.get("top_boards") or []
+                if boards:
+                    board_labels = []
+                    for b in boards[:6]:
+                        chg = b.get("chg_pct")
+                        chg_text = f"{chg:+.2f}%" if isinstance(chg, (int, float)) else "-"
+                        board_labels.append(f"{_markdown_text(b.get('name', ''))} {chg_text}")
+                    sec.append(f"- 领涨板块：{'、'.join(board_labels)}")
             elif uid == "u19_double_check":
                 sec.append(f"- 复核确认 {len(pl.get('confirmed') or [])} 条 / 存疑 {len(pl.get('doubted') or [])} 条")
             elif uid == "u12_risk_profile":
@@ -189,7 +209,22 @@ class U27Display(UnitBase):
                 for it in hr[:5]:
                     sec.append(f"  - {it.get('name', '')}：{'、'.join(it.get('flags') or [])}")
             elif uid == "u23_daily_review":
-                sec.append(f"- 当日推荐合计 {sum(s.get('recommend', 0) for s in (pl.get('stats') or []))}；U19 确认 {pl.get('confirmed_by_u19', 0)}")
+                sec.append(f"- 复盘日：{pl.get('day', '-')}｜当日推荐合计 {sum(s.get('recommend', 0) for s in (pl.get('stats') or []))}；U19 确认 {pl.get('confirmed_by_u19', 0)}")
+            elif uid == "u10_announcement":
+                symbols = pl.get("symbols") or []
+                sec.append(f"- 公告标的 {len(symbols)} 只（前10）：")
+                for it in symbols[:10]:
+                    sec.append(f"  - {it.get('name', '')}({it.get('symbol', '')})")
+            elif uid == "u13_fund_flow":
+                sec.append(f"- 目标日期：{pl.get('target_date', '-')}｜运行模式：{pl.get('run_mode', '-')}")
+                active = pl.get("active") or []
+                sec.append(f"- 活跃资金标的 {len(active)} 只（前5）：")
+                for it in active[:5]:
+                    amount = it.get("amount_yi")
+                    amount_text = f"{amount:.2f}亿" if isinstance(amount, (int, float)) else "-"
+                    vs_vwap = it.get("price_vs_vwap_pct")
+                    vs_vwap_text = f"{vs_vwap:+.2f}%" if isinstance(vs_vwap, (int, float)) else "-"
+                    sec.append(f"  - {it.get('name', '')}({it.get('symbol', '')})｜成交额 {amount_text}｜VWAP偏离 {vs_vwap_text}")
             else:
                 keys = [k for k in pl if k not in ("kind", "fact_ref")][:3]
                 sec.append(f"- 摘要字段：{'、'.join(keys)}")

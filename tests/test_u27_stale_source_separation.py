@@ -105,3 +105,152 @@ class U27StaleSourceSeparationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class U27RenderValueGuardTests(unittest.TestCase):
+    """2026-12-30 早报内容异常回归：值必须渲染，不得退化为字段名列表。"""
+
+    DAY = "2026-12-30"
+
+    def _render(self, outputs):
+        unit = U27Display.__new__(U27Display)
+        unit.mode = "test"
+        with tempfile.TemporaryDirectory() as td:
+            with patch("units.u27_display.pool.read_all_outputs", return_value=outputs), \
+                 patch("units.u27_display.today_str", return_value=self.DAY), \
+                 patch("units.u27_display.enqueue_fresh_events") as enqueue, \
+                 patch.dict("os.environ", {"XIAOYI_ASTOCK_HOME": td}):
+                unit.analyze({"report_root": td})
+        rendered = ""
+        if enqueue.call_args:
+            item = enqueue.call_args.kwargs.get("item") or enqueue.call_args.args[0] if enqueue.call_args.args else None
+            if isinstance(item, dict):
+                rendered = item.get("reason") or ""
+        return rendered, (Path(td) if False else None)
+
+    def test_u05_ecosystem_renders_values_not_field_names(self):
+        outputs = {"u05_ecosystem": {
+            "published_at": f"{self.DAY}T11:05:00+08:00", "data_date": self.DAY,
+            "run_id": "r5", "rule_version": "v2.0.0",
+            "payload": {"kind": "market_ecosystem", "market_stage": "弱势",
+                        "emotion_phase": "退潮/冰点", "breadth": {"count": 5584},
+                        "score": 36.3,
+                        "top_boards": [{"kind": "concept", "name": "白酒概念", "chg_pct": 1.37}]},
+        }}
+        with tempfile.TemporaryDirectory() as td:
+            unit = U27Display.__new__(U27Display)
+            unit.mode = "test"
+            unit.notification_report_type = "morning_report"
+            with patch("units.u27_display.pool.read_all_outputs", return_value=outputs), \
+                 patch("units.u27_display.today_str", return_value=self.DAY), \
+                 patch("units.u27_display.enqueue_fresh_events"), \
+                 patch("core.config.ROOT", Path(td)):
+                unit.analyze({})
+            text = (Path(td) / "reports" / f"morning_brief_{self.DAY}.md").read_text(encoding="utf-8")
+        self.assertIn("弱势", text)
+        self.assertIn("退潮/冰点", text)
+        self.assertIn("5584", text)
+        self.assertNotIn("摘要字段：market_stage", text)
+
+    def test_u07_u09_render_recommend_counts_and_names(self):
+        outputs = {
+            "u07_omission_scan": {
+                "published_at": f"{self.DAY}T11:05:00+08:00", "data_date": self.DAY,
+                "run_id": "r7", "rule_version": "v2.0.0",
+                "payload": {"kind": "omission_scan",
+                            "recommend": [{"symbol": "sz000795", "name": "英洛华", "reason": "曲线平滑度13.18"}],
+                            "candidate": [], "watch": []},
+            },
+            "u09_candidate_t": {
+                "published_at": f"{self.DAY}T17:15:00+08:00", "data_date": self.DAY,
+                "run_id": "r9", "rule_version": "v2.0.0",
+                "payload": {"kind": "candidate_t",
+                            "recommend": [{"symbol": "sz002212", "name": "天融信", "score": 100}],
+                            "candidate": []},
+            },
+        }
+        with tempfile.TemporaryDirectory() as td:
+            unit = U27Display.__new__(U27Display)
+            unit.mode = "test"
+            unit.notification_report_type = "morning_report"
+            with patch("units.u27_display.pool.read_all_outputs", return_value=outputs), \
+                 patch("units.u27_display.today_str", return_value=self.DAY), \
+                 patch("units.u27_display.enqueue_fresh_events"), \
+                 patch("core.config.ROOT", Path(td)):
+                unit.analyze({})
+            text = (Path(td) / "reports" / f"morning_brief_{self.DAY}.md").read_text(encoding="utf-8")
+        self.assertIn("英洛华", text)
+        self.assertIn("天融信", text)
+        self.assertIn("推荐 1 只 / 候选 0 只", text)
+        self.assertNotIn("摘要字段：recommend", text)
+
+    def test_u10_u13_render_counts_and_details(self):
+        outputs = {
+            "u10_announcement": {
+                "published_at": f"{self.DAY}T11:05:00+08:00", "data_date": self.DAY,
+                "run_id": "r10", "rule_version": "v2.0.0",
+                "payload": {"kind": "announcement",
+                            "symbols": [{"symbol": "sz300369", "name": "绿盟科技"}],
+                            "fact_ref": {"data_date": self.DAY, "kind": "market_all"}},
+            },
+            "u13_fund_flow": {
+                "published_at": f"{self.DAY}T18:38:00+08:00", "data_date": self.DAY,
+                "run_id": "r13", "rule_version": "v2.2.0",
+                "payload": {"kind": "fund_flow", "target_date": self.DAY,
+                            "run_mode": "same_day_afterhours_replay",
+                            "active": [{"symbol": "sz300750", "name": "宁德时代",
+                                        "amount_yi": 132.88, "price_vs_vwap_pct": 0.81}]},
+            },
+        }
+        with tempfile.TemporaryDirectory() as td:
+            unit = U27Display.__new__(U27Display)
+            unit.mode = "test"
+            unit.notification_report_type = "morning_report"
+            with patch("units.u27_display.pool.read_all_outputs", return_value=outputs), \
+                 patch("units.u27_display.today_str", return_value=self.DAY), \
+                 patch("units.u27_display.enqueue_fresh_events"), \
+                 patch("core.config.ROOT", Path(td)):
+                unit.analyze({})
+            text = (Path(td) / "reports" / f"morning_brief_{self.DAY}.md").read_text(encoding="utf-8")
+        self.assertIn("绿盟科技", text)
+        self.assertIn("公告标的 1 只", text)
+        self.assertIn("宁德时代", text)
+        self.assertIn("same_day_afterhours_replay", text)
+        self.assertNotIn("摘要字段：target_date", text)
+
+    def test_record_level_data_date_is_fact_date_fallback(self):
+        # u13/u15/u23 把 data_date 发在记录顶层而非 payload；不得因此归入未知来源区。
+        outputs = {
+            "u15_global_review": {
+                "published_at": f"{self.DAY}T11:04:00+08:00", "data_date": self.DAY,
+                "run_id": "r15", "rule_version": "v2.1.0",
+                "payload": {"kind": "global_review", "tone": "中性", "avg_chg_pct": 0.03,
+                            "indices": [{"name": "道琼斯", "chg_pct": -0.05}],
+                            "global_news": []},
+            },
+            "u23_daily_review": {
+                "published_at": f"{self.DAY}T06:27:00+08:00", "data_date": self.DAY,
+                "run_id": "r23", "rule_version": "v2.1.0",
+                "payload": {"kind": "daily_review", "day": "2026-12-29",
+                            "stats": [{"unit": "u01_leader", "recommend": 0}],
+                            "confirmed_by_u19": 0},
+            },
+        }
+        with tempfile.TemporaryDirectory() as td:
+            unit = U27Display.__new__(U27Display)
+            unit.mode = "test"
+            unit.notification_report_type = "morning_report"
+            with patch("units.u27_display.pool.read_all_outputs", return_value=outputs), \
+                 patch("units.u27_display.today_str", return_value=self.DAY), \
+                 patch("units.u27_display.enqueue_fresh_events"), \
+                 patch("core.config.ROOT", Path(td)):
+                unit.analyze({})
+            text = (Path(td) / "reports" / f"morning_brief_{self.DAY}.md").read_text(encoding="utf-8")
+        # Owner 2026-12-30：顶层 data_date 兜底后，不再归入未知来源区
+        self.assertIn("fact_date=2026-12-30", text)
+        self.assertIn("stale_input=false", text)
+        self.assertIn("复盘日：2026-12-29", text)
+        self.assertIn("中性", text)
+        stale_part = text.split("陈旧/未知来源")[-1] if "陈旧/未知来源" in text else ""
+        self.assertNotIn("u15_global_review", stale_part)
+        self.assertNotIn("u23_daily_review", stale_part)
