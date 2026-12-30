@@ -192,3 +192,12 @@ Owner 指定当前席位称呼「混元9828」（`hunyuan9828`，「原来有两
 - **R4**：真实身份认证入口、物理输入隔离、盲测编排、自动 OutcomeLabel 能力画像、DLP/脱敏、快照对齐验证仍 UNKNOWN，需 Owner 单独授权 + 五道门验收，不由本段实现。
 - **口径防混算**：全池 51 个 symbol 重叠属 154 条同源抽取跨日期 symbol 集合重叠；同日跨席位 symbol 交集（真实冒烟为 0）是另一口径，不得相加或互相替代。
 - **状态分层**：契约已写 / 规则已接线 / prompt 已收紧 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / 12-31 首次自然回执 / 每日自动执行生效 / 物理输入隔离实现 / 身份认证实现 / 生产验收互不冒充；不 `run_now`/dispatch/rerun/cancel，不改评分/阈值/调度组/cron/Secret/Runner/通知/交易/U08/`runtime-data`。
+
+
+## 十八、U30 并线准入只读对账与 coverage 生效证据（段 105，`U30_MAINLINE_ADMISSION_AUDIT_001`）
+
+- **接口入口**：契约 `docs/U30_MAINLINE_ADMISSION_CONTRACT.md`；只读审计 `python ci/u30_mainline_admission_audit.py --root . [--runtime-tree <只读 runtime-data 展开目录>]`；守卫 `tests/test_u30_mainline_admission_audit.py` 与 `tests/test_u30_mainline_admission_contract.py`；preflight 必需文件与两个必需标记元组；workflow 精确 paths + 两个专项步骤。
+- **只读事实**：`registry.py::UNITS` / `PLANNED` 各 29 项、U30 未注册；`units/u30_cross_board.py` 在 main；`ci/run_group.py` 无 U30 运行组/调度；workflow 中 U30 引用属测试路径；U30 蓝图「独立研究原型；未注册、未调度、未生产运行」，P2 许可未核实、P6 仅合成 fixture `mode=test` 烟测、P7 未开始；§46.10/§47.4/§47.8 红线在。
+- **G1–G9 准入清单**：脚本 `gate_items` 逐项给 `status` / `evidence` / `requires`，`adjudication=none`、`admission_verdict=not_adjudicated`；`absent` / `not_observed` / `UNKNOWN` 不是违规判定也不是门禁裁决。并线须 Owner 单独授权后逐项核销，单独立项走精确 HEAD CI 与授权合并。
+- **生效证据**：`runtime-data` `b87dee5a`（`52771959657`）的 close 组自然回执 4 单元 64 个 coverage 顶层键，三层净化丢弃 0/0/1（仅 `market_all` 嵌套）；U13 48 键含段 97 的 27 键、U27 10 键含段 96 的 8 键，段 96/97/104 的 coverage 可见性生效证据已核实。不扩权为 U28 coverage、每日自动执行生效、身份认证/物理隔离/生产验收或 12-31 首跑已到达。
+- **状态分层与边界**：代码在 main / 契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / coverage 生效证据已核实 / U30 注册 / 调度组接入 / P2 许可 / P6 自然运行 / P7 生产评审 / 12-31 首次自然回执 / 每日自动执行生效 / 微信实收 / G5 验收 / 生产验收互不冒充；不改 `registry.py`/`PLANNED`/`ci/run_group.py`/单元代码/评分/阈值/调度组/cron/Secret/Runner/通知/交易/U08/`runtime-data`，不 `run_now`/dispatch/rerun/cancel。

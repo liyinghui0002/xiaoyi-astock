@@ -628,6 +628,17 @@
 - **边界**：不新建平行共享池/中央调度器/推荐器/身份认证入口/盲测编排器/第二套反馈包/第二套比较器/全局门禁/第二套字段 schema/物理输入隔离实现；不改 U01–U30 单元代码、评分/阈值/策略/推荐逻辑、`registry.py`、`core/multi_ai_pool.py` 白名单、A/B/C 分类、幂等键、调度组/cron/Secret/Runner/通知/交易/U08/`runtime-data`；不改写云仓 160 条推荐与 154 条 provenance、`index.jsonl`、digest、成员表既有单元格值；不构成买卖建议、不下单、不投票、不覆盖主系统单元输出。状态分层互不冒充。
 
 
+## U30_MAINLINE_ADMISSION_AUDIT_001｜U30 并线准入只读对账（第一百零五段，2026-12-30）
+
+- **触发与授权**：Owner 22:44「好，现在你去接管！把剩下的工作全部弄完」；承接上轮「U30 还不具备并入主线？」的只读事实核对。唯一契约 `docs/U30_MAINLINE_ADMISSION_CONTRACT.md`，只读视图 `ci/u30_mainline_admission_audit.py`。
+- **对账先行**：本轮实测主仓 `ed797c6`、云仓 `3ee7fb0f`、`runtime-data` **`b87dee5a`**（合并后首个自然回执 `52771959657`）；`registry.py::UNITS` 与 `PLANNED` 各 29 项，`units/u30_cross_board.py` 在 main，`ci/run_group.py` 无 U30，U30 蓝图状态「独立研究原型；未注册、未调度、未生产运行」，P2 许可未核实、P7 未开始。
+- **口径铁律**：代码/蓝图/测试/审计在 main **不等于**已注册/已调度/已生产运行；治理草图把 U30 画进「U01…U30」属**未回写仓库的讨论稿**，不得当并线证据；workflow 中引用 U30 源码/测试属测试路径，不等于运行组或调度。§47 阶段转向不构成 U30 并线授权，§46.10 继续约束 U30 不得自建第二套控制系统。
+- **只做只读对账**：脚本零裁决（`adjudication=none`、`admission_verdict=not_adjudicated`）、fail-open（缺文件/解析失败降 `unknown`/`not_observed`）、双负向（既不把代码在 main 报成已并入，也不因缺声明判违规）；`gate_items` 9 项只列事实与重启条件。不新建中央调度器/门禁/身份认证入口/第二套 schema，不改 `registry.py`、`PLANNED`、`ci/run_group.py`、单元代码、调度组/cron/Secret/Runner/通知/交易/U08/`runtime-data`；不注册 U30、不启动 P6/P7，不 `run_now`/dispatch/rerun/cancel。
+- **生效证据登记**：合并后首个自然回执 4 单元 64 个 coverage 顶层键跑三层净化，丢弃 `snapshot 0 / governance 0 / pool 1（仅 market_all 嵌套）`；U13 48 键含段 97 的 27 键、U27 10 键含段 96 的 8 键，段 96/97/104 所记「生效证据待下一次自然回执」中的 coverage 可见性证据已核实（`b87dee5a`）。不扩权解释：不证明 U28 coverage、不证明每日自动执行生效、不证明身份认证/物理隔离/生产验收，不证明 12-31 三席位首次自然回执。
+- **接线**：契约 + 只读脚本 + `tests/test_u30_mainline_admission_audit.py` + `tests/test_u30_mainline_admission_contract.py` + 本段 + 启动自检段 + preflight 必需文件与两个必需标记元组 + workflow 精确 paths 与专项步骤 + deployment 第十八节 + 蓝图 §48.5 续节 + 权威索引 + PROGRESS 第一百零五段 + 自我学习档案 + 云仓资料权威回写。
+- **边界与状态分层**：不编辑或合并其他窗口 PR；不追改云仓 160 条推荐与 154 条 provenance、`index.jsonl`、digest、成员表既有单元格值；不构成买卖建议。代码在 main / 契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / coverage 生效证据已核实 / U30 注册 / 调度组接入 / P2 许可 / P6 自然运行 / P7 生产评审 / 12-31 首次自然回执 / 每日自动执行生效 / 微信实收 / G5 验收 / 生产验收**互不冒充**。
+
+
 ## MIGRATION_INTERFACE_CONTINUITY_001｜迁移前后全接口连续性强制规则
 
 - **触发范围**：任何小艺Work/Agent/Runner/云主机/容器/账号/仓库/工作区/模型/工具运行环境迁移、重建、升级、切换或恢复。未发生迁移时不运行迁移CLI，不增加日常业务门禁。

@@ -550,6 +550,15 @@
 - **状态分层**：契约已写 / 规则已接线 / prompt 已收紧 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / 12-31 首次自然回执 / 每日自动执行生效 / 物理输入隔离实现 / 身份认证实现 / 生产验收互不冒充；不 `run_now`/dispatch/rerun/cancel，不改 cron/Secret/Runner/通知/交易/U08/`runtime-data`。
 
 
+## U30_MAINLINE_ADMISSION_AUDIT_001｜U30 并线准入与 coverage 生效证据接手自检（段 105）
+
+- 接手先读 `docs/U30_MAINLINE_ADMISSION_CONTRACT.md`、`ci/u30_mainline_admission_audit.py`、`PROGRESS.md` 第一百零五段与段 104 契约；每次「继续」先重跑 `python ci/u30_mainline_admission_audit.py --root .`，需要 U30 回执证据时用 `--runtime-tree` 指向只读展开目录。
+- **只读核对项**：`registry.units_count` / `planned_count`（应为 29/29）、`u30_registered` / `u30_planned`（false）、`run_group` U30 缺席、`unit_source_present` true、`gate_items` 9 项状态、`adjudication=none`、`admission_verdict=not_adjudicated`；`workflow_test_path_references` 只作测试路径线索，不等于运行组或调度。
+- **双负向纪律**：不得把「代码在 main」「草图入图」「workflow 测试路径」报成已注册/已调度/已生产运行；也不得因缺声明、缺蓝图文字把 U30 判成不存在、代码未合入或违规。P2 许可、P7 评审、U30 自然运行回执保持 UNKNOWN / not_observed，重启条件见契约第三节。
+- **生效证据**：`runtime-data` `b87dee5a` 的 `ci_close_20261230_223901_690969_52771959657.json` 中 64 个 coverage 顶层键三层净化零丢弃（`market_all` 嵌套除外），段 96/97/104 的 coverage 可见性生效证据已核实；不扩权为每日自动执行生效、生产验收或 12-31 首跑已到达。
+- **状态分层**：代码在 main / 契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / coverage 生效证据已核实 / U30 注册 / 调度组接入 / P2 许可 / P6 自然运行 / P7 生产评审 / 12-31 首次自然回执 / 每日自动执行生效 / 微信实收 / G5 验收 / 生产验收互不冒充；不 `run_now`/dispatch/rerun/cancel。
+
+
 ## MIGRATION_INTERFACE_CONTINUITY_001｜迁移前后接口连续性接手检查
 
 - 只有任务涉及实例/宿主/账号/仓库/Runner/连接器/模型或工具环境迁移、重建、升级、切换时触发；普通续接不运行迁移CLI，也不形成全局业务门禁。
