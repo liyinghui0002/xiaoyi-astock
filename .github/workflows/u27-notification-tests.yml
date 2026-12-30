@@ -7,6 +7,8 @@ on:
     paths:
       - "core/notifications.py"
       - "ci/process_notifications.py"
+      - "ci/notification_outbox_audit.py"
+      - "tests/test_notification_outbox_audit.py"
       - "units/u27_display.py"
       - "tests/test_u27_notification_pipeline.py"
       - ".github/workflows/u27-notification-tests.yml"
