@@ -12,7 +12,8 @@
 ## 2026-12-30｜第九十四段：P0-3 U14指数行情接入资格（BaoStock 数据许可·生产采集契约·source_available_at，U14_INDEX_SOURCE_QUALIFICATION）
 
 - **触发与Owner边界**：Owner明确指定「P0-3 U14指数行情接入资格」，要求BaoStock技术测试通过后继续审查数据许可、生产采集契约和`source_available_at`，不得把测试样本写进生产。本段只负责U14指数来源资格，不扩展到其他单元。
-- **最新主线与去重**：当前main基线`7e07b7187797ea0093f7d4667ab65b19f62ae682`；续接分支`research/u14-baostock-index-kline-probe-20261230-r5`从此SHA创建。PR #416/#421已关闭未合并；PR #423基于旧main `7010594...`，因main继续前进而过期，待r5精确HEAD验证后关闭为superseded。PR #414已关闭未合并；PR #146 BaoStock范围是证券状态/个股日线/复权，不是指数行情。
+- **最新主线与去重**：当前main基线`7e07b7187797ea0093f7d4667ab65b19f62ae682`；当前PR #426（Draft）分支`research/u14-baostock-index-kline-probe-20261230-r5`从此SHA创建，HEAD `17baf39be40d6399db4759b24709d0825374f69f`，7 ahead / 0 behind。PR #416/#421已关闭未合并；PR #423基于旧main `7010594...`，因main继续前进而过期，待PR #426验证后关闭为superseded。PR #414已关闭未合并；PR #146 BaoStock范围是证券状态/个股日线/复权，不是指数行情。
+- **当前main精确HEAD验证**：PR #426 Run `52722669463` / Job `163172073764`：2456 tests / OK；manifest 29 units / 0 errors / 2 warnings。Freshness Run `52722669502` / Job `163172073899`：SUCCESS，base `7e07b71...`、head `17baf39...`、7 ahead / 0 behind、reasons=[]。本次r5验证不触发在线BaoStock请求。
 - **历史成功样本（有限技术证据）**：BaoStock 0.9.4探针Run `52718839447` / Job `163159209342`成功，六项探针测试通过；`sh.000001`、`sz.399001`、`sz.399006`、`sh.000300`、`sh.000905`各59条有效唯一日线，日期2026-10-08至2026-12-29，重复/无效0；请求end_date为12-30，但北京时间17:09最新仍为12-29。未持久化原始行情。
 - **访问稳定性**：后续Run `52719374391`首次Job `163161076177`与有界重跑Job `163161407388`均在登录阶段3次返回`10002007`，未进入指数查询、未写数据。停止继续重试，避免未知IP/访问限制下增加请求。技术接口曾可用，但供应商稳定性NOT_QUALIFIED。
 - **数据许可**：官方API/免责声明未明确授予底层指数行情自动采集、长期存储、私人展示或公开再分发权；客户端软件许可不等于行情数据许可。公开仓库/runtime-data属于公众可读边界，未获书面授权前不写任何BaoStock原始或衍生行情事实，状态DATA_RIGHTS_UNKNOWN。
@@ -21,7 +22,7 @@
 - **U30当前main时间冲突**：当前main `units/u30_cross_board.py`要求`source_available_at=data_dateT15:00+08:00`和`trade_date_only_conservative_eod`；测试将其明确标为`conservative_eod_proxy_not_verified_publication_time`且PIT=false。与U13真实source_available_at=first_observed_at冲突，应分离market_close_at/EOD proxy与source_available_at；本线不修改U30代码。旧PR #415已关闭未合并，其manifest读取方案不在当前main。
 - **生产边界**：研究workflow改为workflow_dispatch手动触发，并要求`confirm_provider_access=true`；数据许可与访问规则未确认前不自动外呼。未改生产facts/runtime-data、注册表、调度/cron、Secret、评分阈值、通知、交易或U08；不标记ASOF_READY，不宣称PIT已验证。
 - **下一步顺序**：①取得BaoStock书面数据许可和访问规则；②在访问规则允许后补测科创50/北证50及交易日历/字段单位；③与U30 Owner对齐U13时间证据和market_close_at/source_available_at分离方案并做mock/负向测试；④全部通过后再提生产接入PR，生产调度/部署仍需单独验收。
-- **权威审查页**：`docs/audit/u14-baostock-index-source-qualification.md`；权威索引：`docs/DOCUMENT_AUTHORITY_INDEX.md` U14条目。本段为r5续接记录；旧PR #416/#421/#423不再作为当前有效基线。
+- **权威审查页**：`docs/audit/u14-baostock-index-source-qualification.md`；权威索引：`docs/DOCUMENT_AUTHORITY_INDEX.md` U14条目。本段为r5续接记录；PR #416/#421已关闭，PR #423待由PR #426替代并关闭。
 
 
 ## 2026-12-30｜第九十二段 17:00–：U13 资金事实质量（时间证据分层·历史窗口质量·多源符号校验·板块资金联动，U13_FUND_FACT_QUALITY_001，蓝图§45.38，U13 资金线）
