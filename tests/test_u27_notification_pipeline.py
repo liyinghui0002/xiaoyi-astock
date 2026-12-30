@@ -701,6 +701,76 @@ class NotificationWorkerCliGuardTests(unittest.TestCase):
         self.assertEqual(effective["U27_NOTIFICATIONS_ENABLED"], "true")
         self.assertEqual(effective["U27_NOTIFICATIONS_APPROVED"], "true")
 
+    def _write_expired_report_message(self, tmp, message_type, day="2026-12-30"):
+        import hashlib
+        outbox = Path(tmp) / "reports" / "notifications" / "outbox"
+        outbox.mkdir(parents=True, exist_ok=True)
+        event_key = f"{day}|{message_type}|u27_display|report"
+        message_id = hashlib.sha256(event_key.encode("utf-8")).hexdigest()
+        (outbox / f"{message_id}.json").write_text(json.dumps({
+            "schema_version": 1, "message_id": message_id, "day": day,
+            "message_type": message_type, "priority": "P2",
+            "title": "t", "content": "c", "event_keys": [event_key],
+            "event_count": 1, "created_at": f"{day}T13:00:00+00:00",
+            "status": "queued", "next_channel_index": 0, "attempts": [],
+            "final_status": None,
+        }, ensure_ascii=False), encoding="utf-8")
+        return message_id
+
+    def _run_expired_report_worker(self, tmp, env, opener=None):
+        with patch("core.notifications.today_str", return_value="2026-12-30"), \
+             patch("core.notifications.report_notification_window_state", return_value="expired"):
+            return _process_outbox(
+                tmp, env=env, window_check=lambda: True,
+                opener=opener or (lambda request, timeout=15: FakeResponse(
+                    {"code": 200, "data": "short-code-x"})))
+
+    def test_report_window_exempt_off_keeps_expired_window_default(self):
+        # Regression guard: without the explicit opt-in env, expired reports
+        # still expire without any provider call (production behavior unchanged).
+        with tempfile.TemporaryDirectory() as tmp:
+            calls = []
+            for message_type in ("morning_report", "close_watch_report", "closing_report"):
+                self._write_expired_report_message(tmp, message_type)
+            result = self._run_expired_report_worker(
+                tmp, TEST_ENV,
+                opener=lambda *a, **k: calls.append("provider"))
+            self.assertEqual(result["expired_window"], 3)
+            self.assertEqual(calls, [])
+
+    def test_report_window_exempt_allows_expired_reports_resend(self):
+        # Owner-authorized exemption lifts ONLY the typed time-window layer
+        # for all three report types; provider accepted ends the fallback chain
+        # and the async string receipt is preserved (pending_confirmation).
+        with tempfile.TemporaryDirectory() as tmp:
+            ids = [self._write_expired_report_message(tmp, t) for t in
+                   ("morning_report", "close_watch_report", "closing_report")]
+            env = {**TEST_ENV, "PUSHPLUS_TOKEN": "mock-token", "U27_REPORT_WINDOW_EXEMPT": "true"}
+            result = self._run_expired_report_worker(tmp, env)
+            self.assertEqual(result["accepted"], 3)
+            self.assertEqual(result["expired_window"], 0)
+            for mid in ids:
+                item = json.loads((Path(tmp) / "reports" / "notifications" / "outbox" / f"{mid}.json").read_text(encoding="utf-8"))
+                self.assertEqual(item["final_status"], "accepted")
+                self.assertEqual(item["attempts"][0]["receipt_id"], "short-code-x")
+                self.assertEqual(item["attempts"][0]["delivery_state"], "pending_confirmation")
+
+    def test_report_window_exempt_does_not_bypass_owner_approval(self):
+        # The exemption never lifts the owner opt-in gates.
+        with tempfile.TemporaryDirectory() as tmp:
+            for message_type in ("morning_report", "closing_report"):
+                self._write_expired_report_message(tmp, message_type)
+            env = {"U27_NOTIFICATIONS_ENABLED": "false", "U27_NOTIFICATIONS_APPROVED": "true",
+                   "U27_REPORT_WINDOW_EXEMPT": "true"}
+            result = self._run_expired_report_worker(tmp, env)
+            self.assertEqual(result["disabled"], 1)
+
+    def test_report_window_exempt_types_cover_all_three_report_types(self):
+        # Owner specified morning / close-watch / afterhours coverage; keep the
+        # exemption list aligned with REPORT_MESSAGE_TYPES to avoid drift.
+        from core.notifications import REPORT_MESSAGE_TYPES, REPORT_WINDOW_EXEMPT_TYPES
+        self.assertEqual(set(REPORT_MESSAGE_TYPES), set(REPORT_WINDOW_EXEMPT_TYPES))
+
 
 if __name__ == "__main__":
     unittest.main()
