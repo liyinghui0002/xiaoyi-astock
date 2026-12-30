@@ -1201,6 +1201,48 @@ class U30CrossBoardTests(unittest.TestCase):
         self.assertEqual(result["coverage"]["price_response_matrix_benchmark_status"], "missing_or_invalid")
         self.assertFalse(matrix["pit_eligible"])
 
+    def test_kline_matrix_keeps_all_windows_unknown_when_u14_has_no_index_benchmark_fact(self):
+        members = [
+            {
+                "board_code": "new_blhy", "board_name": "行业甲", "kind": "industry",
+                "snapshot_date": "2026-12-04", "coverage_status": "complete",
+                "reported_total": 1, "fetched_count": 1,
+                "symbols": [{"symbol": "sh600000", "name": "甲"}],
+            },
+            {
+                "board_code": "new_concept", "board_name": "概念乙", "kind": "concept",
+                "snapshot_date": "2026-12-04", "coverage_status": "complete",
+                "reported_total": 1, "fetched_count": 1,
+                "symbols": [{"symbol": "sh600000", "name": "甲"}],
+            },
+        ]
+        stock = self._reconstructed_kline_fact(
+            [100, 101, 102, 104], start_day="2026-12-01"
+        )
+        result = analyze_u30_inputs(
+            [], members,
+            {
+                "data_date": "2026-12-04",
+                "collected_at": "2026-12-04T16:00:00+08:00",
+                "payload": [],
+            },
+            None,
+            observation_date="2026-12-04",
+            kline_facts_by_symbol={"sh600000": stock},
+            benchmark_kline_fact=None,
+            kline_matrix_read_status="benchmark_fact_missing",
+        )
+        self.assertEqual(len(result["price_response_matrix"]), 1)
+        matrix = result["price_response_matrix"][0]
+        self.assertEqual(matrix["benchmark_kline_status"], "kline_fact_missing")
+        self.assertEqual(result["coverage"]["price_response_matrix_status"], "benchmark_fact_missing")
+        self.assertEqual(result["coverage"]["price_response_matrix_benchmark_status"], "missing_or_invalid")
+        for window in ("3", "5", "10", "20"):
+            self.assertEqual(matrix["windows"][window]["status"], "unknown")
+            self.assertEqual(matrix["windows"][window]["reason"], "kline_fact_missing")
+            self.assertIsNone(matrix["windows"][window]["excess_return_pp"])
+        self.assertFalse(result["coverage"]["price_response_matrix_pit_eligible"])
+
     def test_kline_matrix_does_not_claim_available_without_complete_windows(self):
         members = [
             {
