@@ -7,7 +7,8 @@
 
 - 当前main基线：`7e07b7187797ea0093f7d4667ab65b19f62ae682`。
 - 当前续接分支：`research/u14-baostock-index-kline-probe-20261230-r5`，从上述main SHA创建，避免沿用过期父线。
-- 旧PR #416（base `6b8f23fb...`）与#421（base `a0e50ad...`）均已关闭未合并。PR #423（base `7010594...`）因main继续前进到`7e07b718...`而过期，后续由从最新main创建的r5分支承接；旧分支保留作审计记录，当前工具未提供删除远端分支的能力。
+- 当前PR #426（Draft）精确HEAD `17baf39be40d6399db4759b24709d0825374f69f`，相对main 7 ahead / 0 behind；Full-mode Run `52722669463` / Job `163172073764`：2456 tests / OK，manifest 29 units / 0 errors / 2 warnings；Freshness Run `52722669502` / Job `163172073899`：SUCCESS，reasons=[]。
+- 旧PR #416（base `6b8f23fb...`）与#421（base `a0e50ad...`）均已关闭未合并。PR #423（base `7010594...`）因main继续前进到`7e07b718...`而过期，现由PR #426（r5）替代；PR #423将在新PR精确HEAD验证后关闭。旧分支保留作审计记录，当前工具未提供删除远端分支的能力。
 - 原PR #414已关闭未合并；#416是其后继研究PR。历史PR #146的BaoStock范围是证券状态/个股日线/复权接口，不是指数日线，不能替代本次指数资格审查。
 - 最近一次成功在线探针：Run `52718839447` / Job `163159209342`，代码/测试HEAD `dfb3cf101e5fcbbc796d482f44d9db921008e23f`，BaoStock client 0.9.4，六项探针单测通过。
 - 该次成功样本：`sh.000001`、`sz.399001`、`sz.399006`、`sh.000300`、`sh.000905` 各59条有效唯一日线，日期范围2026-10-08至2026-12-29；重复/无效行0；未持久化原始行情。
@@ -144,3 +145,10 @@ BaoStock日线返回`date`是交易所行情日期，不是供应商发布时间
 4. 许可、覆盖、字段、时间、存储边界全部有证据后，再提生产接入PR；生产调度/部署仍需独立授权与生产回执。
 
 **最终原则：BaoStock目前只是可继续研究的指数日线技术候选，不是已获许可、时间可信且稳定可用的生产数据源。P0-3保持未完成。**
+
+## 10. 当前main精确HEAD验证回执
+
+- PR #426 HEAD `17baf39be40d6399db4759b24709d0825374f69f`，base main `7e07b7187797ea0093f7d4667ab65b19f62ae682`，7 ahead / 0 behind。
+- Full-mode Run `52722669463` / Job `163172073764`：`Ran 2456 tests / OK`；manifest 29 units / 0 errors / 2 warnings。
+- Freshness Run `52722669502` / Job `163172073899`：`status=pass`、`reasons=[]`，精确head/base如上。
+- 这是研究分支测试与仓库新鲜度证据，不是生产采集、自然运行或设备送达证据；PR仍保持Draft。
