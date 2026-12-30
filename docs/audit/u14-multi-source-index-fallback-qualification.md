@@ -1,0 +1,111 @@
+# U14 多源指数行情替补渠道资格研究（2026-12-30）
+
+> 状态：候选渠道已识别；尚未完成逐指数线上探测、供应商书面许可核验和生产验收。研究文档，不授权自动采集、长期存储、对外展示或生产facts写入。
+
+## 1. 现有能力对账（main基线 e8bc7a591fa7648253f2e6de14c89dfcf6d4684e）
+
+U14当前五指数来自 `units/u14_market_feed.py::INDEX_SYMBOLS`：
+- `sh000001` 上证指数
+- `sz399001` 深证成指
+- `sz399006` 创业板指
+- `sh000688` 科创50
+- `bj899050` 北证50
+
+main已有能力：
+- 指数实时快照主链为 `core/sources.py::sina_quotes`，U14目前未对五指数逐一做腾讯回退。
+- 已有 `core/sources.py::tencent_quotes`，用于全市场实时快照备用；尚未验证五指数覆盖及字段语义。
+- `units/u14_market_feed.py::_collect_history` 使用 `sources.sina_kline` 的对象是全市场股票，不是上面五个指数；个股历史日K已存在，不等于指数历史日K已接入。
+- 复用 `core.facts` 与U13时间证据契约；不新建总线、不扩大调度、不触碰U08私有数据。
+
+## 2. 候选渠道矩阵
+
+| 优先级 | 渠道 | 能力依据 | 缺口/风险 | 定位 |
+|---|---|---|---|---|
+| A | 新浪指数日K：AKShare `index_zh_daily_sina` | AKShare指数文档列明历史指数日线；常见沪深指数有示例 | 科创50/北证50映射待测；文档输出OHLCV、不含amount；许可和限频待核验 | 第一探针候选 |
+| A | 腾讯指数日K：AKShare `index_zh_daily_tx` | 文档列明自定义日期范围；OHLC、volume（股）、turnover（小数）、amount（元） | 五指数覆盖、北证代码、限频和许可待核验 | 独立备用候选 |
+| B | 腾讯实时快照：现有 `tencent_quotes` | 可复用现成适配器，先补快照降级，不需新HTTP层 | 不能替代历史日K；五指数支持待验证 | 最低成本绕行 |
+| B | 东方财富指数日K：AKShare指数历史接口 | 有指数历史K线接口生态 | 同一供应商生态；项目历史曾遇东财IP/限流，非完全独立冗余 | 第三候选 |
+| C | 中证指数/国证指数官方渠道 | 权威代码、基准和指数值交叉核验 | 自动下载、历史覆盖、许可与字段待逐指数确认 | 官方核对/补缺 |
+| C | Tushare Pro `index_daily` | 标准化指数日线接口 | token/积分；免费额度和五指数覆盖不能预设 | 非免费保证的备选 |
+| C | 新浪财经智研/MCP/API | 官方产品称覆盖指数与行情，APIKey接入 | 需Key；价格/配额依账户；官方说明MCP/API不支持商用 | 个人用途评估 |
+| D | Yahoo Finance/yfinance | 外部参考 | A股指数符号、历史完整度、时区和成交量口径不稳定 | 只作旁证 |
+
+参考：
+- AKShare指数接口文档：https://github.com/akfamily/akshare/blob/main/docs/data/index/index.md
+- 新浪智研帮助：https://zyhub.finance.sina.cn/help
+- 新浪财经MCP说明（含非商用限制）：https://github.com/sinafinance/mcpserver
+- BaoStock平台访问规则及指数说明：https://www.baostock.com/xampp/
+
+注意：AKShare是客户端封装，不是独立数据供应商；免Key/网页可见/开源客户端许可，不等于行情数据可长期存储或再分发。
+
+## 2.1 历史审查回看：不要把旧Sina探针误当成指数行情验证
+
+main既有 `docs/audit/u30-p0-dependency-audit.md` 已记录：
+- 2026-12-29真实Sina探测验证的是板块成员节点（new_blhy、new_mtc、gn_sqrl、gn_hssl）和分页边界，不是U14五个指数的历史日K。
+- 这些成员探测均为当前观测，data_date=null、snapshot_atomic=false、pit_eligible=false；不能证明历史成员有效区间或PIT。
+- 2026-12-30既有审查已引用新浪财经公开《用户协议》数据使用规范第6.1/6.2节，指出未经书面许可的读取/采用、商业用途、站外整理展示等存在限制；新浪智研APIKey产品与MCP的非商用限制也已记录。
+- 因此，U14当前使用新浪快照这一既有技术事实，不代表已取得持续自动采集、长期存储或公开展示许可。新浪指数日K只能作为技术候选，许可门必须先于持续在线探针；不能用过去Sina成员探测成功替代指数日K验证。
+
+## 3. 建议主备和绕行方式
+
+### 实时指数快照
+1. 主链保留 `sina_quotes(INDEX_SYMBOLS)`。
+2. 备用链复用 `tencent_quotes(INDEX_SYMBOLS)`，只在新浪失败或五指数覆盖不完整时触发。
+3. 逐指数验证代码、名称、现价、昨收、涨跌幅、源时间戳、成交额单位和缺失值；不能用一个指数的时间戳给其他指数背书。
+4. 每个指数单独记录source和failure；两源都失败时写明确failed/partial，不沿用旧快照冒充新鲜。
+
+### 历史指数日K
+探针顺序：新浪指数日K → 腾讯指数日K → 东方财富指数日K → 官方指数编制机构核验/授权下载。BaoStock继续保留但不独占。
+
+各供应商独立adapter，统一规范字段：`symbol,data_date,open,high,low,close,volume,amount,turnover,source,provider_reported_time,first_observed_at,last_observed_at,collected_at,time_evidence_tier,availability_lower_bound,availability_upper_bound,source_available_at,knowledge_mode,pit_eligible`。缺失字段保留null；不跨源拼接一根K线；交叉校验只比较共同字段并先归一单位。
+
+独立性：新浪快照+新浪历史日K仍是一家源；腾讯快照+腾讯历史日K仍是一家源；东财和AKShare不是两家源。官方编制机构可做权威旁证，但不能在无数据时自动补造连续K线。
+
+## 4. 五指数统一探针验收
+
+对上述五个代码逐一验证：
+1. 代码映射和指数名称；
+2. 至少最近60个已结束交易日，明确请求结束日；
+3. 行数、首末日期、重复日期、日期连续性、OHLC高低关系、成交量/额单位；
+4. 与独立来源对齐同日OHLC/close，差异超阈值只标冲突，不自动择优；
+5. 核实源端实际最新返回日期，不把请求end_date当作发布时间；
+6. 记录每指数每来源成功/失败、异常类型和观察时间；未获许可不保存原始响应。
+
+最低门槛：五指数全覆盖；每指数至少60根唯一有效日K；最近完整交易日一致；单位清楚；跨源差异可解释；缺失不补零；没有代码错配。
+
+## 5. source_available_at / PIT
+
+严格沿用U13：
+- 有可验证完整源时间：`provider_full_timestamp`，`source_available_at=provider_reported_available_at`。
+- 只有交易日：`provider_date_only`；下界为当日15:00+08收盘，上界为`first_observed_at`；`source_available_at=first_observed_at`。
+- 无可用日期/时间：`observed_only`，上下界均为`first_observed_at`。
+- `first_observed_at`不可被刷新覆盖；`last_observed_at`、`collected_at`随本次更新。
+- `market_close_at`只表示交易所收盘，不是供应商发布时间。
+- 历史回填标记`public_history_reconstruction`、`pit_eligible=false`。
+- U30仍需解决旧`trade_date_only_conservative_eod`代理与U13证据分层的兼容问题，之后才能作为时间事实消费。
+
+## 6. 许可门
+
+逐供应商核验自动化访问、个人内部使用、缓存/长期存储、历史回填、公开仓库/Actions日志/Artifacts、对外展示、商业用途、频率、署名、Key和配额。未获明确许可，只做最小化、低频、无原始数据持久化研究；不得从客户端MIT许可证推导行情数据再分发权。
+
+## 7. 执行状态与下一步
+
+已执行：回读main权威索引、U14实现、sources适配器、U13时间契约和U30依赖审计；确认五指数及现有新浪快照、腾讯快照、个股日K的真实边界；检索新浪/腾讯指数日K、东财、官方指数机构、Tushare和新浪智研候选。
+
+已创建独立分支 `research/u14-multi-source-index-fallback-20261230-r1`，从main `e8bc7a591fa7648253f2e6de14c89dfcf6d4684e`创建。
+
+未执行：在线行情请求、原始行情持久化、生产facts写入、调度/cron/Secret/评分/通知变更。
+
+待做：Sina/Tencent离线解析器与五指数映射测试；手动、低频、无原始落盘资格探针；逐供应商书面许可核验；只有许可与技术门槛均通过才讨论生产接入。文档/PR测试不等于来源已上线。
+
+## 8. 当前建议
+
+先复用现有腾讯快照适配器做实时指数降级；历史日K并行验证新浪和腾讯指数专用接口；东财作为第三候选但不承担单点恢复；官方指数机构负责权威对照及特殊指数补缺。任何来源不能覆盖科创50/北证50时，逐指数标记缺口，不以牺牲覆盖完整性换取“全绿”。
+
+
+## 9. 五指数代码映射回归守卫（2026-12-30）
+
+- 已在 `tests/test_index_kline_normalize.py` 增加 `test_index_symbol_fixture_matches_u14_production_universe`，直接导入 `units.u14_market_feed.INDEX_SYMBOLS` 与 `INDEX_NAMES`，断言五个代码及名称映射与U14生产配置一致，重点锁定科创50 `sh000688`、北证50 `bj899050`，防止研究测试只覆盖沪深常见指数或自行维护第二份映射。
+- 此测试只验证代码/名称映射和离线规范化逻辑，不发起网络请求、不证明供应商覆盖、不证明数据许可、不写生产facts。
+- 精确HEAD `c9f7c1a2c9cb01840fd9feccf5452e7964ece17d` 的 U28 pre-layout CI Run `52727190528` / Job `163187325011`：2481 tests / OK；manifest 29 units / 0 errors / 2 warnings。Freshness Run `52727190567` / Job `163187324802`：PR #429 base `d5c5c97...`，head `c9f7c1a...`，7 ahead / 0 behind，reasons=[]。
+- 当前结论仍是研究阶段；在线五指数覆盖、数据许可、字段/交易日历完整性、source_available_at与U30消费兼容均未通过，不得生产接入。
