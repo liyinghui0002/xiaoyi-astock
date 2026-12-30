@@ -1,3 +1,19 @@
+## 2026-12-30｜第一百零四段 22:23–：多 AI 独立性泄露通道收口（`MULTI_AI_INDEPENDENCE_LEAK_HARDENING_001`）（as_of 2026-12-30T14:29:00Z；source_main_sha: d4332eae）
+
+- **触发与授权**：Owner 22:23「全部跟进优化修复」，承接段 98 后对「有没有互相泄露推荐票的可能？他们都是必须只能用自己本地大模型推演吗」的只读排查结论。开工先对账：本会话主仓落后远程 22 提交、云仓落后 2 提交（段 99–103 由其他会话推进，含 §47/§48 治理蓝图、U27 补发、G1 只读交付链状态表），同步到 `d4332eae` / `7a275ba5` 后动手；`runtime-data` 仍 `be4e746c`，6 个自动化任务全 ACTIVE、`createdBy=9828`、首次 `nextRunAt` 均为 12-31。
+- **排查结论复核**：Q1 共享池 160 条 / 3 个可读版 / 当日反馈全部席位可读，`hunyuan9815` 可读版承认推理前已读历史统计与 51 个 symbol 集合并标 `NON_BLIND`，系统**没有物理输入隔离**；Q2 规则要求「本席位自己的大模型/宿主自治推理、不继承他人结论」，登记 `platform_managed` / `platform_declared` / `model_call_mode=unknown`，**不得把托管模型或云端沙箱称为本地模型**；Q3 5 个阶段任务 prompt 既读三席位可读版又允许「追加少量推荐」，存在「核对变继承」风险；Q4 `peer_output_visibility` 属 C 类只留隔离区不落池，标注只能靠文字，长期对比协议第七节与台账 C1/C2/C3 明确身份认证/物理隔离/自动 OutcomeLabel 仍未实现。
+- **R1 落地**：契约钉死「只有 08:30 主任务可产出当日成套结构化推荐，5 个阶段任务纯跟进、**不得追加任何新推荐**」；按 Owner 本轮授权收紧 6 个任务 prompt 口径（不改 cron/名称/status/触发器），消灭「核对变继承」的授权面。
+- **R2 落地**：新增 `ci/multi_ai_independence_leak_audit.py`（只读、零裁决、fail-open，`adjudication=none`），把文字标注变成机器可判读对账；不改 `core/multi_ai_pool.py` 白名单、A/B/C 分类、幂等键，不升 B 类、不落 C 类字段；复用 `ci/multi_ai_compare_audit.py::INDEPENDENCE_CLASSES` 四态，不建第二套比较器。
+- **R3 落地**：12-31 首次自然回执独立性核验清单（三席位各自出稿、`NON_BLIND` 如实标注、同日跨席位 symbol 重叠、154 条同源不得误当独立样本、阶段任务未追加推荐）写入契约与脚本 `first_run_checks`，未到达一律 UNKNOWN，不 `run_now`。
+- **R4 落地**：架构四项恒 `UNKNOWN` 并写明重启条件（Owner 单独授权 + 受控私有存储/DLP + 可复核运行证据 + 精确 HEAD CI/回执 + 中央失联 fail-open 演练），本段不实现。
+- **口径防混算**：全池 51 个 symbol 重叠属 154 条同源抽取的跨日期 symbol 集合重叠；脚本 `cross_seat_overlap` 测同 `data_date` 下不同 `ai_id` 交集，真实 160 条冒烟为 **0**，不得相加或互相替代。真实冒烟另证：154 同源、`independent_eligible_rows=0`、`counts_are_consensus_evidence=False`、架构四项 UNKNOWN、零裁决。
+- **接线**：契约八节、脚本、行为测试、静态/双负向守卫、AGENTS 规则段、启动自检段、preflight 必需文件（37 → 42/42）与两个必需标记元组（227/227 → 231/231）、workflow 精确 paths（239 → 244）+ 两个专项步骤、deployment 第十七节、蓝图 §48.5 续节（不新增章号）、权威索引、自我学习档案。
+- **边界**：不新建平行共享池/中央调度器/推荐器/身份认证入口/盲测编排器/第二套反馈包/第二套比较器/全局门禁/第二套 schema/物理输入隔离实现；不改 U01–U30 单元代码、评分/阈值/策略/推荐逻辑、`registry.py`、调度组/cron/Secret/Runner/通知/交易/U08/`runtime-data`；不改写云仓 160 条推荐与 154 条 provenance、`index.jsonl`、digest、成员表既有单元格值；不构成买卖建议。
+- **状态分层**：契约已写 / 规则已接线 / prompt 已收紧 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / 12-31 首次自然回执 / 每日自动执行生效 / 物理输入隔离实现 / 身份认证实现 / 生产验收**互不冒充**。
+- **断点续传**：下轮「继续」先读本段、§48.5、契约与 `ci/multi_ai_independence_leak_audit.py`；12-31 08:30 后按 R3 清单只读核对首次自然回执，不提前宣告完成。
+
+> **更新约定**：每完成一个大框架 / 一个单元 / 一次架构级修复，本表立即更新并推送 GitHub。
+
 ## 2026-12-30｜第一百零二段 21:37–22:05：非交易时段报告门禁诊断与豁免修复 + 12-30 补发落地 + G1 状态表开工（U27_REPORT_WINDOW_EXEMPT_001，PR #455）（as_of 2026-12-30T14:05:00Z；source_main_sha: 11186cb）
 
 - **触发与授权**：Owner 21:37 指令「核实消息 schema 与补发 workflow 前提；门禁确实不让非交易时段发消息，需修复，针对早报、盘后、尾盘三个时段做豁免」；21:49 断电续接重申。

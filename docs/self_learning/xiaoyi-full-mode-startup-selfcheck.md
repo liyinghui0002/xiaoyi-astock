@@ -541,6 +541,15 @@
 - 接线守卫：`tests/test_multi_ai_daily_feedback_seat_admission_parity.py` 56 tests、preflight 两个必需标记列表 144 → 148/148、workflow paths 186 → 187、AGENTS 规则段、deployment 第十四节、blueprint §45.32、PROGRESS 第八十五段、云仓 `shared_pool/README.md` 成员表登记行、双仓自我学习档案；按四向口径把规则 ID 同时登记在 AGENTS 正文、本自检正文与两个必需标记元组。
 
 
+## MULTI_AI_INDEPENDENCE_LEAK_HARDENING_001｜多 AI 独立性泄露通道收口自检（段 104）
+
+- 接手先读 `docs/MULTI_AI_INDEPENDENCE_LEAK_HARDENING_CONTRACT.md`，再读 `ci/multi_ai_independence_leak_audit.py`、`PROGRESS.md` 第一百零四段、云仓 `shared_pool/README.md` 成员表与当日反馈节。回读 `automation_list` 的 6 个任务，确认阶段任务 prompt 为「纯跟进、不得追加任何新推荐」口径。
+- **只读复验命令**：`python3 ci/multi_ai_independence_leak_audit.py --pool <云仓 shared_pool/recommendations.jsonl> --docs-dir <shared_pool 目录> --data-date <YYYY-MM-DD>`；读 `by_ai_id` / `cross_seat_overlap` / `homologous_extraction` / `visibility_declarations` / `first_run_checks` / `architecture_gaps` / `adjudication`。脚本只读、零裁决、fail-open，缺文件降级 `missing`/`unknown`，不阻断任何单元。
+- **双负向纪律**：不得把 `NON_BLIND` 报成 `INDEPENDENT`、不得把 154 条同源抽取当独立共识样本、不得把声明顺序说成揭盲已核验、不得把 `platform_managed` 说成本地大模型；也不得因声明缺失直接判违规或崩溃。架构四项恒 `UNKNOWN`，本段不实现身份认证/物理输入隔离/盲测编排/自动 OutcomeLabel。
+- **口径防混算**：全池 51 个 symbol 重叠是跨日期同源抽取的 symbol 集合重叠；同日跨席位 `symbol` 交集是另一口径，不得相加或互相替代。
+- **状态分层**：契约已写 / 规则已接线 / prompt 已收紧 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / 12-31 首次自然回执 / 每日自动执行生效 / 物理输入隔离实现 / 身份认证实现 / 生产验收互不冒充；不 `run_now`/dispatch/rerun/cancel，不改 cron/Secret/Runner/通知/交易/U08/`runtime-data`。
+
+
 ## MIGRATION_INTERFACE_CONTINUITY_001｜迁移前后接口连续性接手检查
 
 - 只有任务涉及实例/宿主/账号/仓库/Runner/连接器/模型或工具环境迁移、重建、升级、切换时触发；普通续接不运行迁移CLI，也不形成全局业务门禁。

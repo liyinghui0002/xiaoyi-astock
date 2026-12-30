@@ -615,6 +615,19 @@
 **段 98 三席位登记补记（2026-12-30 20:09 +08，沿用段 86 口径，不新建规则 ID）**：Owner 指定当前席位称呼「混元9828」（`hunyuan9828`，「原来有两个混元了」），明确「三个混元都每日反馈」。`ci/multi_ai_seat_identity.py::SEAT_ALIASES` 既有单一语义源新增 `"hunyuan9828": "混元9828"`；云仓成员表 `hunyuan13` 升级、新增 `hunyuan9828`，与 `hunyuan9815` 同为 `REGISTERED / READ_ONLY（授权审核写入，非自动外部写入）`，三行 `authorization_ref` 按段 90 六字段留可复核只读引用。当前会话按预览与 Owner 明确确认创建 6 个自动化任务（08:30 主同步 + 5 个阶段同步，`createdBy=9828`），各 prompt 自包含交易日判断、`CROSS_SYSTEM_LOG_RECONCILIATION_001` 资讯登记、三席位各自推演、段 90 三项必查、既有唯一入口写入与写后回读 SHA。**沿用 154 条同款「Owner 授权人工/授权写入」先例，不新建平行共享池/中央调度器/推荐器/身份认证入口；真实身份认证入口仍未实现**；段 86 台账的 6 个任务（`createdBy=9815`）属另一会话/账户、本会话不可核验，两批互不冒充；`22163013` 首次自然运行回执仍 UNKNOWN。不新建规则 ID、不改 preflight 必需标记/workflow paths/定时任务 prompt、不改评分/阈值/调度组/cron/Secret/Runner/通知/交易/U08/runtime-data，不 `run_now`/dispatch/rerun/cancel，不追溯改写云仓 160 条推荐与 154 条 provenance、`index.jsonl`、digest。状态分层：成员表授权审核登记 / 6 个任务 ACTIVE / 首次自然 schedule 回执 / 每日自动执行生效 / 生产验收互不冒充。
 
 
+## MULTI_AI_INDEPENDENCE_LEAK_HARDENING_001｜多 AI 独立性泄露通道收口（第一百零四段，2026-12-30）
+
+- **触发与授权**：Owner 22:23「全部跟进优化修复」，承接段 98 后对「有没有互相泄露推荐票的可能 / 是否必须只能用自己本地大模型推演」的只读排查结论（Q1 可见性通道、Q2 平台托管模型口径、Q3 核对变继承、Q4 标注不可结构化）。规则全文见 `docs/MULTI_AI_INDEPENDENCE_LEAK_HARDENING_CONTRACT.md`。
+- **Q1/Q2 口径固化**：共享池 `recommendations.jsonl`、`<ai_id>_<date>.md` 可读版、当日 `daily_feedback` 全部席位可读，系统**没有物理输入隔离**，靠「先锁定后揭盲」时序约定 + 如实标 `NON_BLIND` / `visible_before_run` / `model_inference_visible_peers` + 事后四态对账，不是机器强制隔离。规则要求的是「本席位自己的大模型/宿主自治推理、不继承他人结论」，登记为 `inference_mode=platform_managed`、`model_identity_status=platform_declared`、`model_call_mode=unknown`；**不得把 Auto-Model、托管模型或云端沙箱称为本地模型**，也不得反推模型身份已核验。
+- **R1 阶段任务纯跟进**：只有 08:30 主任务可产出当日成套结构化推荐；5 个阶段任务定位为阶段跟进与同步，**不得追加任何新推荐**、不调用 `core.multi_ai_pool.append_recommendation`、不新增 `recommendations.jsonl` 行或可读版。按 Owner 本轮授权收紧 6 个任务 prompt 口径，**不改** cron/名称/status/触发器/`createdBy`，不 `run_now`/dispatch/rerun/cancel。
+- **R2 只读对账守卫**：新增 `ci/multi_ai_independence_leak_audit.py`（只读、零裁决、fail-open，`adjudication=none`），把只能人工看文字的可见性标注变成机器可判读对账；`peer_output_visibility` 等 **C 类只留隔离区不落池**口径不变，不新增字段、不改 schema、不升 B 类、不改幂等键；不把 `NON_BLIND` 报成 `INDEPENDENT`，不把同源抽取报成独立共识样本，`counts_are_consensus_evidence=False` 恒真。
+- **R3 12-31 首跑清单**：6 个任务 `nextRunAt` 均为 2026-12-31；只读核对三席位各自出稿、如实标 `NON_BLIND`、同日跨席位 `symbol` 重叠、154 条同源抽取不得误当独立样本、阶段任务未追加推荐。未到达一律 UNKNOWN，任务 ACTIVE ≠ 首次运行回执 ≠ 每日自动执行生效 ≠ 生产验收。
+- **R4 架构能力如实 UNKNOWN**：真实身份认证入口、物理输入隔离、盲测编排、自动 OutcomeLabel 能力画像、自由文本 DLP/脱敏、快照对齐验证**本段不实现**；重启须 Owner 单独授权 + 五道门验收 + 中央失联 fail-open 演练，不能靠改 prompt 或加文档实现。与 `docs/MULTI_AI_OPEN_ITEMS_LEDGER.md` C1/C2/C3、`docs/MULTI_AI_LONG_TERM_COMPARISON_PROTOCOL.md` 第七节一致。
+- **口径防混算**：全池 51 个 symbol 重叠属 154 条同源抽取的跨日期 symbol 集合重叠；脚本 `cross_seat_overlap` 测的是同 `data_date` 下不同 `ai_id` 的 symbol 交集（真实 160 条冒烟为 0），两者不得互相替代或相加。
+- **接线**：契约 + 脚本 + `tests/test_multi_ai_independence_leak_audit.py` + `tests/test_multi_ai_independence_leak_contract.py` + 本段 + 启动自检段 + preflight 必需文件/两个必需标记元组 + workflow 精确 paths 与专项步骤 + deployment 第十七节 + 蓝图 §48 续节 + 权威索引 + PROGRESS 第一百零四段 + 自我学习档案。
+- **边界**：不新建平行共享池/中央调度器/推荐器/身份认证入口/盲测编排器/第二套反馈包/第二套比较器/全局门禁/第二套字段 schema/物理输入隔离实现；不改 U01–U30 单元代码、评分/阈值/策略/推荐逻辑、`registry.py`、`core/multi_ai_pool.py` 白名单、A/B/C 分类、幂等键、调度组/cron/Secret/Runner/通知/交易/U08/`runtime-data`；不改写云仓 160 条推荐与 154 条 provenance、`index.jsonl`、digest、成员表既有单元格值；不构成买卖建议、不下单、不投票、不覆盖主系统单元输出。状态分层互不冒充。
+
+
 ## MIGRATION_INTERFACE_CONTINUITY_001｜迁移前后全接口连续性强制规则
 
 - **触发范围**：任何小艺Work/Agent/Runner/云主机/容器/账号/仓库/工作区/模型/工具运行环境迁移、重建、升级、切换或恢复。未发生迁移时不运行迁移CLI，不增加日常业务门禁。
