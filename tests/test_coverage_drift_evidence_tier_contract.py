@@ -125,8 +125,8 @@ class TestExactOutputShape(unittest.TestCase):
     def test_real_repo_zero_whitelist_gap(self):
         receipts = Path("/tmp/receipts106")
         result = audit.build_audit(ROOT, receipts_dir=receipts if receipts.is_dir() else None)
-        self.assertEqual(result["whitelist_key_counts"]["snapshot_allowed"], 136)
-        self.assertEqual(result["whitelist_key_counts"]["governance_safe"], 137)
+        self.assertEqual(result["whitelist_key_counts"]["snapshot_allowed"], 142)
+        self.assertEqual(result["whitelist_key_counts"]["governance_safe"], 143)
         if receipts.is_dir():
             self.assertEqual(result["summary"]["total_whitelist_gap_keys"], 0)
             self.assertEqual(result["summary"]["total_unregistered_ast_keys"], 155)

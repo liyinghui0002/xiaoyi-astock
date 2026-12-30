@@ -27,3 +27,6 @@ runtime-data 的 2026-12-30 close 回执（Run 52771959657）和 afterhours 回�
 ## CI回归经验补充
 
 本轮新增6个受控coverage标量后，coverage-drift审计测试的硬编码计数未同步（snapshot 136→142、governance 137→143），导致3个只读审计断言失败。修复测试夹具计数，不改审计算法。以后新增coverage字段时，必须同步检查双白名单、U13静态契约守卫与coverage-drift精确计数测试；测试失败不应通过删除字段或弱化审计解决。
+
+
+同一固定计数还重复出现在 `tests/test_coverage_drift_evidence_tier_contract.py`；必须同步行为测试与契约守卫两处。历史文档中的旧计数应标明历史时间点，不得悄悄改写成当前状态。

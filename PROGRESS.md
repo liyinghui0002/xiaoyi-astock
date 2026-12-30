@@ -3421,3 +3421,6 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 
 - PR #476 首轮精确HEAD CI发现 coverage-drift audit 的历史固定计数仍为 snapshot=136 / governance=137；本次新增6个受控标量后真实计数变为142 / 143。
 - 已将只读计数测试同步更新；这是审计夹具的固定计数陈旧，不是U13业务逻辑或生产数据错误。需以新HEAD全量CI复验。
+
+
+- **第二层守卫同步**：coverage-drift evidence tier contract guard 也有同一历史固定计数，已更新至 snapshot=142 / governance=143；历史文档保留旧时间点并新增当前候选说明。新HEAD仍待CI。
