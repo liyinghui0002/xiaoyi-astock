@@ -1,3 +1,15 @@
+## 2026-12-30 11:52｜MIGRATION_INTERFACE_CONTINUITY_001 迁移前后全接口连续性规则与执行入口（PR #383）
+
+- **基线与责任边界**：本轮实时 main `ce3d6756e54799c19792122d5e1e65324a2c39a0`；本PR分支 `governance/migration-interface-contract-20261230`。先盘点开放PR：#378 正在修改 AGENTS / 启动自检 / 全局preflight / 对应测试；#380 正在修改 deployment / 文档权威索引。为遵守共享文件单写者，本PR不覆盖这些文件，先交付独立迁移合同、CLI、回归测试与CI触发；待相关PR解决后再做最小增量接线。
+- **新增规则**：`MIGRATION_INTERFACE_CONTINUITY_001`，适用于宿主/Agent/Runner/云主机/容器/账号/仓库/工作区/模型/工具运行环境迁移、重建、升级与切换。迁移前必须完成12类接口基线、证据引用、影响矩阵、维护窗口和回滚点；迁移后同一migration_id对比基线，逐项记录变化影响，并以修复/Owner批准变更/回滚及证据闭环。
+- **12类接口**：仓库与分支、Workflow/CI、外部调度器、宿主与Runner、凭据元数据、API与连接器、状态与存储、调度与时区、通知送达、依赖与产物、身份与权限、可观测与恢复。
+- **真实调用入口**：`ci/migration_interface_preflight.py --phase before --evidence <脱敏证据包>`；迁移后用 `--phase after --baseline <before基线> --evidence <after证据包>`。证据包必须在受控私有工作区；CLI只验证证据结构/差异处置，不连接宿主、不读取Secret、不证明远端真实状态。
+- **实现**：新增 `ci/migration_interface_contract.json`、`ci/migration_interface_preflight.py`、`tests/test_migration_interface_preflight.py`、`docs/self_learning/2026-12-30-migration-interface-continuity.md`；既有 `.github/workflows/test-pre-layout.yml` 增加精确paths与专项测试步骤。未新建第二套调度器；未改生产cron、Runner权限、Secrets、通知收件人、交易阈值或U08。
+- **CI修复过程**：首个HEAD `af3bb7aabbc3533f435d6fc7c2251df833116395` 的专项测试发现安全检查正确抛出 `ValueError`，但测试误期望返回错误对象；按实际接口修正测试，不放宽凭据保护。最终精确HEAD `b3c61e2c1b1ff74349f06ba5e5b2d8c20b79f895`：Run `52674187311` / Job `163012389523` SUCCESS；迁移专项10/10、全量 **2286 tests OK**、manifest 29 units / 0 errors / 2 warnings；Freshness Run `52674187325` SUCCESS；compare current main = 2 ahead / 0 behind。
+- **当前状态**：PR #383 Draft/Open，精确HEAD CI已通过，未合并。第一阶段代码/CLI可供审查；尚未接入 AGENTS、自检和 `ci/xiaoyi_full_mode_preflight.py` 的四向规则标记，也未加入 deployment 第十四节唯一接口表。上述接线分别受 #378 / #380 共享文件改动影响，待其合并或关闭后立即复核当前main并做增量接线及负向测试。当前无平台级迁移自动Hook；迁移负责人必须人工执行before/after CLI，不得称自动触发。
+- **下一检查点**：复核 #378 / #380 状态与新main HEAD；将规则ID同步到 AGENTS、自检、全局preflight REQUIRED_FILES/REQUIRED_MARKERS、deployment接口表、文档权威索引；补 preflight 缺标记即失败测试；再次跑精确HEAD全量CI并回读。外部Work/OpenClaw宿主仍需独立访问，E-163 cron三件套自然tick及U27真实送达状态不因本PR而改变。
+ 
+
 ## 2026-12-30｜第八十六段 11:35–：混元9815 席位模型推理推荐与每日固定时刻同步（Owner 新授权口径，蓝图§45.33，多 AI 参与选股系统单元）
 
 - **触发与授权边界**：Owner「只要有积分，你就需要根据规则索取资讯用自己大模型推理做出推荐的股票进行反馈」「需要每天根据云仓固定的时间同步运行」。承接 07:28 +08「授权你Owner」代行普通代码/文档/测试 PR 合并决策与 `SANDBOX_PASS_MERGE_WITHOUT_PROD_DATA_001`；沿用段 78 三条纪律（该修改/优化/合并就做、旧分支复核无用后删除或标记好、多平台多线一定查明别的 AI 进程会不会干扰），遵守 `EVIDENCE_DRIVEN_PROGRESS_001`、`CROSS_SYSTEM_LOG_RECONCILIATION_001` 与 `MULTI_AI_PARTICIPANT_BOOTSTRAP_001` / `MULTI_AI_INDEPENDENT_INFERENCE_001` / `MULTI_AI_DAILY_FEEDBACK_001` 既有规矩。本段为 **Owner 级口径变更 + 一次授权审核回写**，不新建规则 ID、不新建平行共享池/中央调度器/推荐器/身份认证入口，不改代码/CI/preflight 必需标记/workflow paths/定时任务 prompt；不扩张到部署、cron/Secret/权限、通知、交易等生产副作用。
@@ -10,7 +22,6 @@
 - **接线（本段逐项回执）**：`AGENTS.md` 文末段 86 口径补记（不新增规则 ID）、`docs/blueprint.md` **§45.33**、`docs/deployment.md` 第十四节段 86 说明、本段顶部、云仓 `shared_pool/README.md` 成员表与新小节、双仓自我学习档案、`/workspace/小艺选股-段86-混元9815-模型推理推荐与每日固定时刻同步报告.md`。**本段无新增接口/代码入口**：preflight 两个必需标记列表仍 **148/148**、CI paths 仍 **187**、无新测试文件、不改 `22163013` 的 prompt。
 - **边界**：不构成买卖建议、不下单、不投票、不覆盖主系统 U01–U29 单元输出/评分/阈值/策略/调度；不写 U08 私有数据、持仓/成本/凭证/token/secret、U27 通知 outbox；不放原始聊天文本或自由观点长文；不改单元代码/推荐逻辑/调度组/cron/Secret/Runner/通知/交易/U08/runtime-data；不 `run_now`/dispatch/rerun/cancel、不启用新触发器、不合并 #305、不关闭或编辑其他窗口 PR；真实身份认证入口**未实现**（五道安全门第 1 门），不宣称已开放自动化外部写入、独立推演或模型身份已核验；凭据未写入任何仓库文件。
 - **断点续传**：下轮「继续」先读本段、§45.33、云仓 `shared_pool/README.md` 文末小节与段 86 报告决策卡；资金态度线结论不变；U19 `intraday` 自然回执、08:30 定时任务首次运行回执、云仓 `operational-activity.json`、provider accepted ≠ 设备送达的设备端证据、runtime-data 仓 HEAD（404）仍未到达，如实标 UNKNOWN、不 `run_now`。
-
 ## 2026-12-30｜第八十五段 11:11–：参与席位准入与每日反馈状态对账（MULTI_AI_DAILY_FEEDBACK_SEAT_ADMISSION_PARITY_001，蓝图§45.32，多 AI 参与选股系统单元）（as_of 2026-12-30T03:11:06Z；source_main_sha: 88287a5）
 
 - **触发与授权边界**：用户「继续优化推进」+「要求你自己按规矩也加入多AI参与选股系统自动每天反馈股票」+ 补充「你的名字叫混元9815」+ 澄清「不是错标，是本来就有一个，他是另外一个账户」。承接 07:28 +08「授权你Owner」代行普通代码/文档/测试 PR 合并决策与 `SANDBOX_PASS_MERGE_WITHOUT_PROD_DATA_001`；沿用段 78 三条纪律（该修改就修改/该优化就优化/需要合并就合并、旧分支复核无用后删除或标记好、多平台多线一定查明别的 AI 进程会不会干扰），遵守 `EVIDENCE_DRIVEN_PROGRESS_001`、四向规则 ID 对账口径与 `MULTI_AI_PARTICIPANT_BOOTSTRAP_001` / `MULTI_AI_DAILY_FEEDBACK_001` / `MULTI_AI_DAILY_FEEDBACK_SEAT_BRIDGE_001` / `MULTI_AI_SEAT_IDENTITY_HUNYUAN13_001` 既有规矩。本段为纯内容只读守卫扩展 + 资料权威席位登记，不扩张到部署、cron/Secret/权限、通知、交易、定时任务 prompt 或共享池写入等生产副作用。
