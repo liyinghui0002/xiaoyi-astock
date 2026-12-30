@@ -88,3 +88,10 @@
 - Provider accepted / device receipt：本轮无新设备送达证据，仍UNKNOWN。
 - 根因仍需在OpenClaw宿主侧区分cron触发、agentTurn、脚本、HTTP与GitHub dispatch各层；未授权/未访问的宿主项保留UNKNOWN。
 - 未修改production cron、workflow schedule、Runner权限、Secret、recipient/opt-in、静默窗口、真实通知或交易阈值；不新增第二调度器。
+
+### 4. 配置层交叉核验（区分“未配置”与“触发未观察到”）
+
+- GitHub workflow API显示 `scheduled-run.yml` 状态为 `active`（workflow id `462675744`）。
+- 当前YAML仍配置14:35 `35 6 * * 1-5`、15:45 watchdog `45 7 * * 1-5`、每小时 `7,27,47 * * * 1-5` 三组schedule；`ci/schedule_registry.py` 分别映射为 `close`、`watchdog`、`watchdog`。
+- 12月30日最近100条schedule事件中，`scheduled-run.yml` 仅见11:03、15:11、15:55、16:26四次自然运行；没有14:35 close、15:45 watchdog或当日每小时watchdog事件。Schedule配置和映射存在，缺的是对应触发回执。
+- 这把故障范围缩小到GitHub schedule事件未触发/未送达（或被平台延迟/丢弃）与外部watchdog未触发/未dispatch两层；没有宿主cron日志，不能判定OpenClaw本地cron根因，也不能将其归因于workflow未启用。
