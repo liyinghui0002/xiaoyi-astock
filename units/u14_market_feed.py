@@ -109,7 +109,7 @@ class U14MarketFeed(UnitBase):
     expected_phases = None
     rule_version = "v2.1.0"
     description = "采集全市场/指数/板块公共事实；每类来源独立写入质量状态，失败不保留伪装成新鲜的旧快照"
-    default_params = {"max_pages": 60, "history_batch_size": 10, "history_priority_count": 5, "history_limit": 120, "history_watch_symbols": [], "history_benchmark_symbol": "sh000001", "enable_breadth_adapter": False, "enable_minute_history_adapter": False, "minute_history_limit": 10}
+    default_params = {"max_pages": 60, "history_batch_size": 10, "history_priority_count": 5, "history_limit": 120, "history_watch_symbols": [], "enable_breadth_adapter": False, "enable_minute_history_adapter": False, "minute_history_limit": 10}
     uses_facts = ()
     optional_facts = ("market_all", "market_kline_daily", "market_kline_minute_index")
 
@@ -137,20 +137,12 @@ class U14MarketFeed(UnitBase):
         cursor = int(previous_quality.get("next_cursor") or 0) % len(universe)
         rotated = [universe[(cursor + i) % len(universe)]
                    for i in range(min(batch_size, len(universe)))]
-        stock_targets = list(dict.fromkeys(priority + rotated))
-        benchmark_symbol = str(self.params.get("history_benchmark_symbol") or "").strip().lower()
-        benchmark_is_auxiliary = bool(benchmark_symbol and benchmark_symbol not in universe)
-        if benchmark_is_auxiliary:
-            stock_targets = [symbol for symbol in stock_targets if symbol != benchmark_symbol]
-        targets = list(dict.fromkeys(
-            stock_targets + ([benchmark_symbol] if benchmark_symbol and benchmark_symbol not in stock_targets else [])
-        ))
+        targets = list(dict.fromkeys(priority + rotated))
         next_cursor = (cursor + min(batch_size, len(universe))) % len(universe)
         now = now_sh()
         fetched_at = now.isoformat()
         failed: dict[str, str] = {}
         succeeded: list[str] = []
-        benchmark_error: str | None = None
         for symbol in targets:
             kind = f"market_kline_daily_{symbol}"
             old_fact = facts.read_fact(kind, mode=self.mode) or {}
@@ -201,10 +193,7 @@ class U14MarketFeed(UnitBase):
                 }
                 succeeded.append(symbol)
             except sources.FetchError as exc:
-                if symbol == benchmark_symbol and benchmark_is_auxiliary:
-                    benchmark_error = type(exc).__name__
-                else:
-                    failed[symbol] = type(exc).__name__
+                failed[symbol] = type(exc).__name__
                 if old_fact and symbol not in index_entries:
                     index_entries[symbol] = {
                         "symbol": symbol, "fact_kind": kind,
@@ -216,13 +205,6 @@ class U14MarketFeed(UnitBase):
         covered = set(index_entries).intersection(universe)
         uncovered = sorted(set(universe) - covered)
         bars_retained = sum(int(item.get("bars") or 0) for item in index_entries.values())
-        benchmark_entry = index_entries.get(benchmark_symbol) if benchmark_symbol else None
-        benchmark_status = (
-            "not_configured" if not benchmark_symbol
-            else "ok" if benchmark_symbol in succeeded
-            else "stale_prior_snapshot" if benchmark_entry
-            else "failed"
-        )
         quality = {
             "status": "ok" if not uncovered and not failed else "partial",
             "source": "sina_kline", "knowledge_mode": "public_history_reconstruction",
@@ -230,14 +212,8 @@ class U14MarketFeed(UnitBase):
             "symbols_with_history": len(covered),
             "symbols_uncovered_count": len(uncovered),
             "uncovered_symbols_sample": uncovered[:100],
-            "symbols_requested": len(stock_targets), "symbols_succeeded": len([s for s in succeeded if not (benchmark_is_auxiliary and s == benchmark_symbol)]),
+            "symbols_requested": len(targets), "symbols_succeeded": len(succeeded),
             "symbols_failed": len(failed), "failed_symbols": failed,
-            "benchmark_symbol": benchmark_symbol or None,
-            "benchmark_status": benchmark_status,
-            "benchmark_error": benchmark_error,
-            "benchmark_fact_kind": benchmark_entry.get("fact_kind") if benchmark_entry else None,
-            "benchmark_fact_ref": benchmark_entry.get("fact_ref") if benchmark_entry else None,
-            "benchmark_collected_at": benchmark_entry.get("collected_at") if benchmark_entry else None,
             "bars_retained": bars_retained, "history_limit_per_symbol": history_limit,
             "next_cursor": next_cursor, "batch_size": batch_size,
             "priority_symbols": priority,
