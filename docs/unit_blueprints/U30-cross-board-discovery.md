@@ -290,3 +290,16 @@ P4纯函数、公开输出消费和状态变化回归已由PR #359合入main；�
 - Freshness Run `52648028662` / Job `162926099322`: SUCCESS，base_behind_main=0、head_ahead_base=7、head_behind_base=0、reasons=[]。
 - 新增回归覆盖同日公开角色聚合且不比较score、日期错配拒绝、角色扩张/收窄、一次性缺席标记、同日交叉成员门、公共池watchlist净化兼容及成员查询双门。
 - P4代码/测试已合并；U30尚未注册/运行，未形成真实运行态历史。P2许可仍未核实；P5/P6/P7未开始。
+
+
+## 20. P5严格PIT回放准备门（2026-12-30）
+
+新增纯函数`evaluate_u30_pit_replay_gate`，仅验证严格PIT回放的证据前提，不执行回测、不计算收益、不生成反事实结论。它要求：
+- 明确时区的`decision_cutoff`，不得用as_of日期或系统当前时间代替决策时点；
+- 所有成员快照具有同一as_of的provider_data_date、knowledge_mode、source_timestamp、source_available_at、collected_at、valid_from/valid_to或明确开区间、snapshot_atomic=true、source_time_verified=true及verified source_time_quality；
+- 行情与资金事实均有不晚于as_of的data_date、明确knowledge_mode及经验证的source_timestamp ≤ source_available_at ≤ collected_at ≤ decision_cutoff；
+- U13公开3/5/10/20窗口摘要与每个窗口均明确pit_eligible=true。
+
+当前Sina成员快照非原子且provider日期/来源时间/有效区间缺失；U14事实未提供完整的PIT来源可用时间合同；U13公开窗口没有逐窗来源/采集时间和knowledge_mode且pit_eligible=false。因此当前门必然blocked，不能进行严格PIT回放。合成完整证据测试只验证校验器逻辑，不代表真实数据源已满足合同。
+
+**阶段状态：** P5证据准备门代码/测试已实现，严格历史回放、样本外评估和反事实收益分析仍未开始。不得把门函数的合成输入通过解释为真实PIT验证。
