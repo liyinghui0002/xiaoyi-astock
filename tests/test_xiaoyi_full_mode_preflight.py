@@ -525,10 +525,6 @@ class XiaoyiFullModePreflightTests(unittest.TestCase):
                 self.assertIn(relative, result["missing_files"])
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
     def test_fails_when_evidence_chain_troubleshooting_rule_is_missing(self):
         required = (
             "XIAOYI_EVIDENCE_CHAIN_TROUBLESHOOTING_001",
@@ -555,3 +551,8 @@ if __name__ == "__main__":
             result = preflight.evaluate(root)
         self.assertEqual(result["status"], "fail")
         self.assertIn("docs/self_learning/2026-12-30-xiaoyi-evidence-chain-troubleshooting.md", result["missing_files"])
+
+
+
+if __name__ == "__main__":
+    unittest.main()
