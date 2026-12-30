@@ -750,7 +750,7 @@ class U13FundFlowTests(unittest.TestCase):
             {"symbol": "fresh", "data_date": "2024-08-22",
              "source_available_at": "2024-08-22T15:00:00+08:00",
              "collected_at": "2024-08-22T15:01:00+08:00"},
-            {"symbol": "stale", "data_date": "2024-08-21",
+            {"symbol": "stale", "vendor": "eastmoney", "data_date": "2024-08-21",
              "source_available_at": "2024-08-21T15:00:00+08:00",
              "collected_at": "2024-08-21T15:01:00+08:00"},
         ]
@@ -758,10 +758,13 @@ class U13FundFlowTests(unittest.TestCase):
         result = _fund_flow_freshness_by_symbol(
             records, ["fresh", "stale", "missing"],
             expected, "2024-08-23T10:00:00+08:00",
+            verified_publication_deadlines={
+                "eastmoney:2024-08-22": "2024-08-22T17:00:00+08:00",
+            },
         )
         self.assertEqual(result["fresh"]["status"], "fresh")
         self.assertEqual(result["stale"]["status"], "stale")
-        self.assertEqual(result["missing"]["status"], "missing")
+        self.assertEqual(result["missing"]["status"], "awaiting_source_publication")
         self.assertGreater(result["fresh"]["collection_age_seconds"], 0)
 
         unknown = _fund_flow_freshness_by_symbol(
