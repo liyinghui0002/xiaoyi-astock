@@ -103,3 +103,8 @@
 
 新增类别：`tool_capability_mismatch`、`data_source_contract_unverified`、`scheduler_platform_delivery_loss`、`state_mode_isolation_violation`、`runtime_state_persistence_gap`、`event_ordering_assumption`、`stale_event_base_sha_false_rejection`、`event_payload_staleness`。这些类别用于区分工具能力、数据契约、平台调度、状态隔离、运行持久化和事件排序问题，避免全部挤入外源故障或回执语义。
 | `context_redacted_credential_unavailable` | 会话上下文跨轮重渲染将完整凭证替换为脱敏显示形式，断点续作时凭证不可重构。 | 分段凭证只在完整可见当轮使用；跨轮重新获取或走 patch 导出降级；不从掩码猜值。 |
+
+
+## 2026-12-31 候选分支增补
+
+U13候选分支 `fix/u13-sector-flow-diagnostics-20261231-r1` 增加 E-166（receipt_semantics：失败原因丢失 / UNKNOWN原因未分层）与 E-167（assertion_contract_mismatch：coverage白名单扩展后固定计数测试未同步）。两项均已使用本字典既有指纹，不新增猜测类别。候选 inventory 为 78 heading blocks / 60 unique E IDs；当前 main 的旧快照保持历史，不在未合并前改写为候选状态。

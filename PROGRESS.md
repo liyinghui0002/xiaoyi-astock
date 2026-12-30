@@ -3424,3 +3424,6 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 
 
 - **第二层守卫同步**：coverage-drift evidence tier contract guard 也有同一历史固定计数，已更新至 snapshot=142 / governance=143；历史文档保留旧时间点并新增当前候选说明。新HEAD仍待CI。
+
+
+- **错误指纹地图同步**：E-166/E-167 已加入 `docs/self_learning/error-fingerprint-map.json`，候选分支 inventory=78个标题块/60个唯一E编号，errors_blob_sha绑定当前 `ERRORS.md` Blob；主线旧地图保持历史状态，候选地图只在PR合并后成为主线。
