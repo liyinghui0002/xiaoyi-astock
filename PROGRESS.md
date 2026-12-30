@@ -10,17 +10,26 @@
 - **PR/合并回执**：待精确 HEAD 检查、转 Ready 与合并后于本行补记（含合并 commit、main 复验、云仓资料权威回写）。
 - **断点续传**：下轮「继续」先读本段、§45.24 与段 77 报告决策卡；资金态度线结论不变（`chain_status=consistent_blocked`、`decision_ready=False`、上界 0），59-B 仍以 `decision_ready=True` 且 caveats 为空为证据前提。**下一检查点**：① U19 `intraday` 组下一交易日自然回执；② 08:30 +08 定时任务 `22163013` 首次运行回执（回读 `shared_pool/daily_feedback/<日期>.md`、`index.jsonl` 追加行与云仓提交 SHA 才登记）；③ 云仓 `governance/operational-activity.json` 实际生成后作 `--governance-summary` 真实对账；④ 云仓评审阶段 2 的 `independence_status` 等 B/C 类字段仍须单独 Owner 批准 + schema PR + DLP 审查。段 60/61/62 不重编号，#305 转正前章号重编 §46。
 
+## 2026-12-30｜U30 P4公开角色状态机与成员查询双门合入（U30_P4_LEADER_COMPETITION_001）
+
+- **当前main**：`7f63da209c9d114fe61f14d6919f40ce9b7beb31`（PR #359 squash merge）；U30 P4源HEAD `9befe2c4c71a28094c401077da280f07d044b76a`，base `176513dca7cdb559fc8eef2408b52adf1c5bedbd`，7 ahead / 0 behind，5个U30专属文件。
+- **精确HEAD CI**：Run `52648028637` / Job `162926099571` SUCCESS，`1572 tests / OK`；preflight 21/21文件、109/109规则标记、missing_files=[]、missing_rule_markers=[]；manifest 29 units / 0 errors / 2 warnings。Freshness Run `52648028662` / Job `162926099322` SUCCESS，base_behind_main=0、head_ahead_base=7、head_behind_base=0、reasons=[]。CI明确`shared_pool_written=false`、`production_state_written=false`。
+- **P4**：`build_leader_competition_watch`只读U01/U02/U03公开输出与U30自身公开历史，要求上游`payload.fact_ref.data_date == U30.as_of`；只并列角色，不比较/平均分数、不投票、不中央排名；U03策略候选不等于已核实历史老龙头。状态包括newly_observed/persisting/role_expanded/role_narrowed/role_changed，并保留一周期缺席标记。公开watchlist复用现有pool白名单，不改core/pool.py。
+- **P2安全门**：成员实时查询必须同时设置`enable_member_lookup=true`和`membership_data_use_authorized=true`；默认关闭，最多2个板块×2页×20条；回放不触网。此门不代表新浪许可已核实，许可未核实前不得启用。
+- **状态**：P4代码与测试已合入main，但U30尚未注册/运行，真实运行态状态历史尚未产生；P2成员数据许可/可信时间仍阻塞持续采集；P5严格PIT回放、P6 mode=test试运行、P7生产评审未开始。
+- **边界**：无registry/PLANNED/运行组/调度/cron/Secret/Runner权限/通知/评分/交易/runtime-data/U08私有数据变更。
+
 ## 2026-12-30｜U30跨板块研究原型合入与全局蓝图同步（U30_CROSS_BOARD_RESEARCH_001）
 
-- **当前主线**：xiaoyi-astock/main `7b829b01c4d2cced6c493dafb06de674c0cae9fd`（后续并行文档/多AI同步已进入主线）；U30合并提交仍为 `eb23e6253f55870168e9908e5dc043aa11140591`（PR #357 squash merge）；U30原型源HEAD `339f3aa7a196f2ce8466b5208b972a7f25926814`，base `34826e7235a50203c9e5c9a3f95b32c21b4e35e4`，9 ahead / 0 behind，严格9个U30路径。
+- **当前主线**：xiaoyi-astock/main `7f63da209c9d114fe61f14d6919f40ce9b7beb31`（PR #359 P4状态机合入）；U30合并提交仍为 `eb23e6253f55870168e9908e5dc043aa11140591`（PR #357 squash merge）；U30原型源HEAD `339f3aa7a196f2ce8466b5208b972a7f25926814`，base `34826e7235a50203c9e5c9a3f95b32c21b4e35e4`，9 ahead / 0 behind，严格9个U30路径。
 - **精确HEAD CI**：Run `52646765132` / Job `162921854245` SUCCESS，`1565 tests / OK`；治理preflight `21/21` required files、`109/109` rule markers，`missing_files=[]`、`missing_rule_markers=[]`；manifest `29 units / 0 errors / 2 warnings`。Freshness Run `52646765209` / Job `162921853966` SUCCESS，PR #357 base/head精确匹配，base_behind_main=0、head_ahead_base=9、head_behind_base=0、reasons=[]。测试merge-ref checkout SHA `4ae97ec3f05a747fd138b93aeef4c59454816117`，expected PR head单独记录为`339f3aa7...`；CI明确`shared_pool_written=false`、`production_state_written=false`。
 - **本轮合入内容**：`ci/probe_sina_sector_membership.py`、`core/sector_membership.py`、`units/u30_cross_board.py`、三份U30测试及U30专属蓝图/审计/学习文档共9个路径。U30读取U13已聚合的3/5/10/20窗口通过公开pool API，不重复聚合、不读U13私有库；读取U14公开板块/K线事实，缺失/错日/部分数据保持UNKNOWN。
 - **U13共享接口**：PR #354已先行合入main（merge SHA `56192f6fd4aeb2b849d698d6432307289312b9a8`），父路径限定白名单开放3/5/10/20窗口并保留旧分钟/日窗口路径。U30回归现已验证公共净化后四个期限仍可见并能消费。
-- **阶段状态**：P0代码级依赖去重/审计已完成本轮；P1事件时间线、Sina成员适配器及限量探针已实现，四节点/跨页/超限保护有真实Runner证据，但许可与长期稳定性未验证；P2时间来源schema-only校验已实现，真实成员来源时间/原子性缺失且许可未核实，持续采集/持久化暂停；P3 U13窗口消费已接线，U14 K线响应矩阵仍是显式输入的描述性非PIT纯函数，未自动接入当前成员数据；P4动态龙头竞争状态历史未实现；P5严格PIT回放/反事实评估未开始；P6独立mode=test试运行未开始；P7生产接线评审未开始。
+- **阶段状态**：P0代码级依赖去重/审计已完成本轮；P1事件时间线、Sina成员适配器及限量探针已实现，四节点/跨页/超限保护有真实Runner证据，但许可与长期稳定性未验证；P2时间来源schema-only校验已实现，真实成员来源时间/原子性缺失且许可未核实，持续采集/持久化暂停；P3 U13窗口消费已接线，U14 K线响应矩阵仍是显式输入的描述性非PIT纯函数，未自动接入当前成员数据；P4公开输出角色状态机与双门成员查询保护已实现并合入PR #359（1572 tests / OK），但U30未注册/未运行，真实运行态历史未产生；P5严格PIT回放/反事实评估未开始；P6独立mode=test试运行未开始；P7生产接线评审未开始。
 - **全局蓝图同步候选**：PR #305原始蓝图只改`PROGRESS.md`与`docs/blueprint.md`，相对当前main严重陈旧（5 ahead / 132 behind），未整支合并。本轮将其有效龙头分类/替补预警/跨单元协同设计选择性移植至mainline文档候选：`docs/blueprint.md` §4.3.1与§46；同时同步`DOCUMENT_AUTHORITY_INDEX.md`和本进度记录。该文档同步需单独PR与精确HEAD验证。
-- **PR/分支收敛**：PR #357已合并；PR #350/r15与#355/r16均关闭未合并，内容由#357九路径承接；PR #305待全局蓝图/进度/权威索引同步PR验证后关闭。当前GitHub连接器没有受支持的分支删除动作，旧分支保留为审计引用，未声称已删除。
+- **PR/分支收敛**：PR #357已合并U30原型；PR #358已合并全局蓝图§4.3.1/§46、PROGRESS和权威索引；PR #359已合并P4状态机与P2双门保护。PR #350/r15与#355/r16均关闭未合并，内容由#357九路径承接；PR #305已关闭为被#358选择性迁移替代。当前GitHub连接器没有受支持的分支删除动作，旧分支保留为审计引用，未声称已删除。
 - **生产边界**：U30仍未加入registry/PLANNED/运行组，未配置调度，未生产运行；没有改cron、Secret、Runner权限、通知、评分阈值、交易、runtime-data或U08私有数据。Sina公开接口可访问不等于获得长期抓取/存档/再分发许可；P2暂停条件继续有效。U13窗口可消费不等于严格PIT：逐窗source_available_at/collected_at及knowledge_mode仍未公开，U30保持pit_eligible=false。
-- **下一检查点**：优先完成P4可审计的纯函数/测试设计并复用U01/U02/U03已有公开输出，不造中央龙头裁决器；同时查找明确授权的成员关系数据源。P2若无许可/来源替代则保持阻塞；P5需严格PIT源与足够历史成员有效区间后才能启动；P6/P7不跳级。
+- **下一检查点**：P4代码已完成，下一步应在U30经批准的独立mode=test运行后观察公开输出历史与角色转移；同时查找明确授权的成员关系数据源。P2若无许可/来源替代则保持阻塞；P5需严格PIT源与足够历史成员有效区间后才能启动；P6/P7不跳级。
 
 
 ## 2026-12-30｜第七十六段 08:22–：多 AI 对比独立性分层与揭盲时序（MULTI_AI_COMPARE_INDEPENDENCE_LAYERING_001，蓝图§45.23，多 AI 参与选股系统单元）（as_of 2026-12-30T00:22:32Z；source_main_sha: 47e51ecc21fd）

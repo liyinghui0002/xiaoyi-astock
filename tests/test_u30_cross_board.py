@@ -10,6 +10,7 @@ from units.u30_cross_board import (
     build_cross_board_responses,
     build_current_member_kline_response_matrix,
     read_u13_flow_window_summary,
+    build_leader_competition_watch,
     flatten_board_facts,
     U30CrossBoard,
 )
@@ -373,7 +374,10 @@ class U30CrossBoardTests(unittest.TestCase):
         pool_api = MagicMock()
         public_output = self._u13_public_output()
         public_output["payload"] = pool.safe_public_payload(public_output["payload"])
-        pool_api.read_output.return_value = public_output
+        pool_api.read_output.side_effect = lambda unit_id, mode: (
+            public_output if unit_id == "u13_fund_flow" else None
+        )
+        pool_api.read_output_history.return_value = []
         unit = U30CrossBoard.__new__(U30CrossBoard)
         unit.mode = "test"
 
@@ -386,9 +390,166 @@ class U30CrossBoardTests(unittest.TestCase):
                 "pool": pool_api, "replay": None, "params": {},
             })
 
-        pool_api.read_output.assert_called_once_with("u13_fund_flow", mode="test")
+        pool_api.read_output.assert_any_call("u13_fund_flow", mode="test")
+        for source_unit_id in ("u01_leader", "u02_second_leader", "u03_old_leader"):
+            pool_api.read_output.assert_any_call(source_unit_id, mode="test")
+        pool_api.read_output_history.assert_called_once_with(
+            "u30_cross_board", mode="test", limit=1
+        )
         self.assertEqual(result["coverage"]["u13_public_flow_windows_status"], "available")
         self.assertEqual(result["coverage"]["u13_public_flow_windows_visible_symbol_count"], 1)
+
+    @staticmethod
+    def _leader_public_record(unit_id, data_date, *, recommend=None, candidate=None, watch=None):
+        return {
+            "unit_id": unit_id,
+            "published_at": f"{data_date}T16:00:00+08:00",
+            "run_id": f"{unit_id}-{data_date}",
+            "rule_version": "v2.0.0",
+            "payload": {
+                "fact_ref": {"data_date": data_date},
+                "recommend": recommend or [],
+                "candidate": candidate or [],
+                "watch": watch or [],
+            },
+        }
+
+    def test_leader_competition_uses_public_roles_without_comparing_scores(self):
+        outputs = {
+            "u01_leader": self._leader_public_record(
+                "u01_leader", "2026-12-29",
+                recommend=[{"symbol": "sh600000", "name": "甲", "score": 96.0}],
+            ),
+            "u02_second_leader": self._leader_public_record(
+                "u02_second_leader", "2026-12-29",
+                candidate=[{"symbol": "sh600000", "name": "甲", "score": 31.0}],
+            ),
+            "u03_old_leader": self._leader_public_record(
+                "u03_old_leader", "2026-12-29",
+                watch=[{"symbol": "sh600000", "name": "甲", "score": 50.0}],
+            ),
+        }
+        result = build_leader_competition_watch(
+            outputs, [], [], as_of="2026-12-29"
+        )
+        self.assertEqual(len(result), 1)
+        item = result[0]
+        self.assertEqual(item["status"], "newly_observed")
+        self.assertEqual(
+            item["source_units"],
+            ["u01_leader", "u02_second_leader", "u03_old_leader"],
+        )
+        self.assertEqual(len(item["unit_role"]), 3)
+        self.assertNotIn("score", item)
+        self.assertFalse(item["verified"])
+        self.assertIn("不比较或合并", item["reason"])
+        self.assertTrue(any("not_verified_identity" in role for role in item["unit_role"]))
+
+    def test_leader_competition_rejects_stale_or_unverifiable_source_dates(self):
+        outputs = {
+            "u01_leader": self._leader_public_record(
+                "u01_leader", "2026-12-28",
+                recommend=[{"symbol": "sh600000", "name": "甲", "score": 96.0}],
+            ),
+            "u02_second_leader": {
+                "payload": {
+                    "recommend": [{"symbol": "sh600001", "name": "乙"}],
+                },
+            },
+        }
+        self.assertEqual(
+            build_leader_competition_watch(outputs, [], [], as_of="2026-12-29"),
+            [],
+        )
+
+    def test_leader_competition_tracks_role_expansion_and_narrowing(self):
+        previous = [{
+            "symbol": "sh600000",
+            "first_seen": "2026-12-28",
+            "unit_role": ["u01_current_leader_strategy_recommendation"],
+        }]
+        expanded = build_leader_competition_watch(
+            {
+                "u01_leader": self._leader_public_record(
+                    "u01_leader", "2026-12-29",
+                    recommend=[{"symbol": "sh600000", "name": "甲"}],
+                ),
+                "u02_second_leader": self._leader_public_record(
+                    "u02_second_leader", "2026-12-29",
+                    candidate=[{"symbol": "sh600000", "name": "甲"}],
+                ),
+            },
+            [], previous, as_of="2026-12-29",
+        )
+        self.assertEqual(expanded[0]["status"], "role_expanded")
+        self.assertEqual(expanded[0]["first_seen"], "2026-12-28")
+        narrowed = build_leader_competition_watch(
+            {
+                "u01_leader": self._leader_public_record(
+                    "u01_leader", "2026-12-30",
+                    recommend=[{"symbol": "sh600000", "name": "甲"}],
+                ),
+            },
+            [], expanded, as_of="2026-12-30",
+        )
+        self.assertEqual(narrowed[0]["status"], "role_narrowed")
+
+    def test_leader_competition_emits_one_cycle_absence_marker_then_retires(self):
+        previous = [{
+            "symbol": "sh600000", "name": "甲",
+            "status": "persisting",
+            "unit_role": ["u01_current_leader_strategy_recommendation"],
+            "source_units": ["u01_leader"], "source_boxes": ["recommend"],
+            "first_seen": "2026-12-28", "last_seen": "2026-12-29",
+        }]
+        absent = build_leader_competition_watch({}, [], previous, as_of="2026-12-30")
+        self.assertEqual(absent[0]["status"], "not_present_in_current_public_outputs")
+        self.assertEqual(absent[0]["last_seen"], "2026-12-29")
+        self.assertEqual(
+            build_leader_competition_watch({}, [], absent, as_of="2026-12-31"),
+            [],
+        )
+
+    def test_cross_board_role_requires_same_date_complete_overlap(self):
+        outputs = {}
+        same_day = [{
+            "symbol": "sh600000", "name": "甲", "entity_type": "stock",
+            "evidence": {
+                "membership_snapshot_date": "2026-12-29",
+                "boards": [{"board_code": "a"}, {"board_code": "b"}],
+            },
+        }]
+        stale = [{
+            "symbol": "sh600001", "name": "乙", "entity_type": "stock",
+            "evidence": {
+                "membership_snapshot_date": "2026-12-28",
+                "boards": [{"board_code": "a"}, {"board_code": "b"}],
+            },
+        }]
+        result = build_leader_competition_watch(
+            outputs, same_day + stale, [], as_of="2026-12-29"
+        )
+        self.assertEqual([item["symbol"] for item in result], ["sh600000"])
+        self.assertIn("u30_same_date_cross_board_member_watch", result[0]["unit_role"])
+
+    def test_leader_competition_watch_survives_public_pool_sanitizer_without_score(self):
+        from core.pool import safe_public_payload
+        watch = build_leader_competition_watch(
+            {
+                "u01_leader": self._leader_public_record(
+                    "u01_leader", "2026-12-29",
+                    recommend=[{"symbol": "sh600000", "name": "甲", "score": 96.0}],
+                ),
+            },
+            [], [], as_of="2026-12-29",
+        )
+        public = safe_public_payload({"watchlist": watch})
+        self.assertEqual(len(public["watchlist"]), 1)
+        item = public["watchlist"][0]
+        self.assertEqual(item["status"], "newly_observed")
+        self.assertEqual(item["unit_role"], ["u01_current_leader_strategy_recommendation"])
+        self.assertNotIn("score", item)
+        self.assertEqual(item["recommendation_scope"], "research_only_no_vote_no_central_rank")
 
     def test_cross_board_response_marks_symbol_outside_u13_top_ten(self):
         overlaps = [{"symbol": "sh600001", "name": "乙", "boards": [{"board_code": "new_blhy"}]}]
@@ -621,14 +782,40 @@ class U30CrossBoardTests(unittest.TestCase):
                                "pit_eligible": False, "source": "sina_sector_board_members",
                            }) as lookup:
                     result = unit.analyze({
-                        "params": {"enable_member_lookup": True, "max_member_boards": 1},
+                        "params": {
+                            "enable_member_lookup": True,
+                            "membership_data_use_authorized": True,
+                            "max_member_boards": 1,
+                            "member_page_size": 100,
+                            "member_max_pages": 10,
+                        },
                         "replay": None,
                     })
         lookup.assert_called_once_with(
             "new_concept", board_name="概念乙", kind="concept",
-            page_size=100, max_pages=10,
+            page_size=20, max_pages=2,
         )
         self.assertEqual(result["coverage"]["member_lookup_failures"], 0)
+
+    def test_live_member_lookup_requires_separate_data_use_authorization(self):
+        from unittest.mock import patch
+        industry = board_fact("industry", "2026-12-29", "2026-12-29T15:00:00+08:00", [
+            {"board_code": "new_blhy", "name": "行业甲", "chg_pct": 1.0, "amount": 90, "count": 20},
+        ])
+        market = {"data_date": "2026-12-29", "collected_at": "2026-12-29T16:00:00+08:00", "payload": []}
+        unit = object.__new__(U30CrossBoard)
+        unit.mode = "test"
+        with patch("units.u30_cross_board.facts.read_fact",
+                   side_effect=lambda kind, mode: market if kind == "market_all" else None):
+            with patch("units.u30_cross_board.read_recent_board_facts", return_value=[industry]):
+                with patch("units.u30_cross_board.sina_sector_board_members") as lookup:
+                    result = unit.analyze({
+                        "params": {"enable_member_lookup": True},
+                        "replay": None,
+                    })
+        lookup.assert_not_called()
+        self.assertFalse(result["coverage"]["member_lookup_enabled"])
+        self.assertTrue(result["coverage"]["member_lookup_authorization_required"])
 
     def test_replay_skips_live_member_lookup_and_uses_single_asof_facts(self):
         industry = board_fact("industry", "2026-12-29", "2026-12-29T15:00:00+08:00", [
@@ -649,7 +836,10 @@ class U30CrossBoardTests(unittest.TestCase):
             with patch("units.u30_cross_board.read_recent_board_facts") as history:
                 with patch("units.u30_cross_board.sina_sector_board_members") as lookup:
                     result = unit.analyze({
-                        "params": {"enable_member_lookup": True},
+                        "params": {
+                            "enable_member_lookup": True,
+                            "membership_data_use_authorized": True,
+                        },
                         "replay": object(),
                     })
         history.assert_not_called()

@@ -367,3 +367,22 @@
 - PR #355为r16当前候选；分支迁移/测试修改后需以最终HEAD重新执行完整测试、治理preflight、manifest和Freshness。旧r15的1458 tests及历史Freshness不能作为r16验收。
 - 不改变registry、PLANNED、GROUPS、schedule_registry、scheduled-run workflow、runtime-data、Secret、真实通知、评分阈值、交易行为或U08私有数据。U30仍未注册、未调度、未生产运行。
 - P2持续成员采集/持久化仍暂停：Sina使用许可范围未核实，当前成员快照非原子且provider_data_date/source_available_at缺失。P3当前成员K线矩阵仍为显式输入的描述性非PIT诊断，不自动接线。U13窗口可见性恢复不补齐逐窗source_available_at/collected_at/knowledge_mode，不能宣称严格PIT。
+
+
+## 三十七、P4跨单元公开候选角色观察与成员查询双门（2026-12-30）
+
+- U30新增`build_leader_competition_watch`纯函数，读取范围严格限于U01/U02/U03公开输出与U30上一版公开输出历史；上游source日期必须由`payload.fact_ref.data_date`提供且与U30 as_of完全相同。
+- 输出只保存source_units/source_boxes/unit_role/first_seen/last_seen/status/evidence_refs，不保存或比较各策略score。状态仅描述角色变化，不是龙头状态：newly_observed/persisting/role_expanded/role_narrowed/role_changed；缺席对象最多保留一周期标记。
+- U03角色明确标注not_verified_identity；多单元同时出现不代表独立AI共识，不授予龙头身份，不修改U01/U02/U03决策。
+- U30公开watchlist复用main既有pool白名单字段，不修改core/pool.py；previous state只从pool.read_output_history("u30_cross_board")读取，不读私有事件库。
+- P2实时成员查询新增双门：enable_member_lookup与membership_data_use_authorized必须同时为true；默认关闭，最多2个板块、每板块20条/2页；回放不发实时请求。该门不等于许可核验通过，许可未核实仍不得启用。
+- PR #357已合并U30原型，PR #358已合并全局蓝图/进度/权威索引同步；当前P4候选分支尚未完成精确HEAD CI，不得标记P4完成。无生产调度、数据写入、Secret或真实通知改动。
+
+
+## 三十八、P4精确HEAD测试与合并回执（2026-12-30）
+
+- PR #359已合入main，merge SHA `7f63da209c9d114fe61f14d6919f40ce9b7beb31`；P4 source HEAD `9befe2c4c71a28094c401077da280f07d044b76a`，仅5个U30文件。
+- Full-mode Run `52648028637` / Job `162926099571` SUCCESS：1572 tests / OK；preflight 21/21 required files、109/109 rule markers、无缺失；manifest 29 units / 0 errors / 2 warnings。
+- Freshness Run `52648028662` / Job `162926099322` SUCCESS：base `176513dca7cdb559fc8eef2408b52adf1c5bedbd`、head `9befe2c4c71a28094c401077da280f07d044b76a`、7 ahead / 0 behind、reasons=[]。
+- P4实现只读U01/U02/U03公开输出和U30自身公开历史，来源必须同日；输出角色变化，不比较跨单元score。P2实时成员请求新增双门授权和2×2×20上限，默认关闭。
+- CI明确shared_pool_written=false、production_state_written=false。U30仍未注册、未调度、未生产运行，故真实运行态历史尚未产生；P2许可/PIT阻塞，P5/P6/P7未完成。

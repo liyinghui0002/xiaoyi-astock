@@ -263,3 +263,30 @@ U30回归测试已从“净化后期限不可见、应返回UNKNOWN”更新为�
 - r16从新main `56192f6fd4aeb2b849d698d6432307289312b9a8`创建，只迁移九个U30专属文件；compare为9 ahead / 0 behind，文件清单严格限定于U30代码、测试和专属文档。
 - 已修正原本验证“窗口被净化剥除”的过时测试，改为验证公共净化器保留3/5/10/20窗口并由U30消费端成功解析；Unit级测试也使用净化后的公开输出。
 - U30仍未注册、未调度、未生产运行。成员快照仍非原子、来源时间未知、PIT=false；新浪持续采集/持久化仍因许可未核实而暂停。U13公开窗口的逐窗来源/采集时间和knowledge_mode仍未公开，资金窗口可消费不等于严格PIT合格。
+
+
+## 18. P4跨单元龙头竞争观察与来源授权双门（2026-12-30）
+
+### P4实现边界
+U30新增纯函数`build_leader_competition_watch`，仅消费U01龙头、U02补涨龙、U03老龙头的**公开输出**，以及U30自身同日完整交叉成员观察。调用入口通过`ctx["pool"].read_output`读取上游公开输出，并通过`read_output_history("u30_cross_board", limit=1)`读取上一版U30公开观察快照。没有读取任何上游私有SQLite/私有事件表。
+
+- U01/U02/U03上游输出必须含与U30 `as_of` 完全相同的`payload.fact_ref.data_date`，否则整份来源跳过；不使用系统发布日替代行情事实日。
+- 仅保留策略角色标签：U01当前龙头策略候选、U02补涨策略候选、U03复活策略候选、U30同日交叉板块成员观察。U03标签明确写明“not_verified_identity”，不把策略筛选结果当作历史龙头身份事实。
+- 只计算角色集合变化：`newly_observed`、`persisting`、`role_expanded`、`role_narrowed`、`role_changed`；缺席对象只发出一个周期`not_present_in_current_public_outputs`标记，下一周期自动退役。
+- 不比较、平均或合并U01/U02/U03分数；不投票、不产生中央排名、不修改其他单元的分箱/评分/推荐，也不把“多单元出现”解释为独立AI共识或龙头确认。
+- 公开输出复用`watchlist`已有白名单字段，输出`source_units`、`source_boxes`、`unit_role`、`first_seen`、`last_seen`、`status`和`evidence_refs`；不改共享`core/pool.py`。
+
+### P2采集双门
+成员实时查询除`enable_member_lookup=true`外，还必须显式提供`membership_data_use_authorized=true`。默认两项均关闭；即使打开，也只允许最多2个板块、每板块page_size≤20、max_pages≤2。该参数是执行保护，不替代真实数据许可审查；许可未核实前不得启用。回放模式始终不发实时请求。
+
+### 当前阶段状态
+P4纯函数、公开输出消费和状态变化回归已由PR #359合入main；精确HEAD `9befe2c4c71a28094c401077da280f07d044b76a` 全量CI 1572 tests / OK，Freshness 7 ahead / 0 behind。P4代码/测试通过，但真实运行态历史尚未产生，因为U30仍未注册、未运行。P2数据许可与来源时间仍未解决；P5严格PIT回放/反事实评估、P6 mode=test试运行、P7生产接线评审仍未开始。
+
+
+## 19. P4精确HEAD合并回执（2026-12-30）
+
+- PR #359已合入main，merge SHA `7f63da209c9d114fe61f14d6919f40ce9b7beb31`；source HEAD `9befe2c4c71a28094c401077da280f07d044b76a`。
+- Full-mode CI Run `52648028637` / Job `162926099571`: SUCCESS，1572 tests / OK；preflight 21/21文件、109/109规则标记；manifest 29 units / 0 errors / 2 warnings。
+- Freshness Run `52648028662` / Job `162926099322`: SUCCESS，base_behind_main=0、head_ahead_base=7、head_behind_base=0、reasons=[]。
+- 新增回归覆盖同日公开角色聚合且不比较score、日期错配拒绝、角色扩张/收窄、一次性缺席标记、同日交叉成员门、公共池watchlist净化兼容及成员查询双门。
+- P4代码/测试已合并；U30尚未注册/运行，未形成真实运行态历史。P2许可仍未核实；P5/P6/P7未开始。

@@ -876,6 +876,241 @@ def build_current_member_kline_response_matrix(
     return output
 
 
+_LEADER_PUBLIC_SOURCE_ROLES = {
+    "u01_leader": {
+        "recommend": "u01_current_leader_strategy_recommendation",
+        "candidate": "u01_current_leader_strategy_candidate",
+        "watch": "u01_current_leader_strategy_watch",
+    },
+    "u02_second_leader": {
+        "recommend": "u02_substitute_strategy_recommendation",
+        "candidate": "u02_substitute_strategy_candidate",
+        "watch": "u02_substitute_strategy_watch",
+    },
+    "u03_old_leader": {
+        "recommend": "u03_reactivation_strategy_recommendation_not_verified_identity",
+        "candidate": "u03_reactivation_strategy_candidate_not_verified_identity",
+        "watch": "u03_reactivation_strategy_watch_not_verified_identity",
+    },
+}
+
+
+def build_leader_competition_watch(
+    leader_outputs: dict[str, dict[str, Any]],
+    cross_board_items: list[dict[str, Any]],
+    previous_watchlist: list[dict[str, Any]],
+    *,
+    as_of: str,
+) -> list[dict[str, Any]]:
+    """Build a descriptive cross-unit watchlist from public outputs only.
+
+    Scores from different units are never compared or aggregated. U01/U02/U03
+    labels remain strategy-output roles, not a central leader verdict. Previous
+    state is read from the prior U30 public output by the caller; this function
+    performs no IO, writes, network calls, or time lookup.
+    """
+    target_date = _valid_date(as_of)
+    if not target_date:
+        return []
+
+    grouped: dict[str, dict[str, Any]] = {}
+
+    def add_role(
+        symbol_value: Any,
+        name_value: Any,
+        *,
+        unit_id: str,
+        box: str,
+        role: str,
+        record: dict[str, Any],
+        source_date: str,
+    ) -> None:
+        symbol = str(symbol_value or "").strip().lower()
+        if not symbol or symbol.startswith("board:") or len(symbol) > 20:
+            return
+        item = grouped.setdefault(symbol, {
+            "symbol": symbol,
+            "name": str(name_value or symbol)[:80],
+            "roles": set(),
+            "source_units": set(),
+            "source_boxes": set(),
+            "evidence_refs": [],
+        })
+        item["roles"].add(role)
+        item["source_units"].add(unit_id)
+        item["source_boxes"].add(box)
+        ref = {
+            "unit_id": unit_id,
+            "box": box,
+            "data_date": source_date,
+            "published_at": record.get("published_at") if isinstance(record.get("published_at"), str) else "missing",
+            "run_id": record.get("run_id") if isinstance(record.get("run_id"), str) else "missing",
+            "rule_version": record.get("rule_version") if isinstance(record.get("rule_version"), str) else "missing",
+        }
+        if ref not in item["evidence_refs"]:
+            item["evidence_refs"].append(ref)
+
+    for unit_id, box_roles in _LEADER_PUBLIC_SOURCE_ROLES.items():
+        record = leader_outputs.get(unit_id)
+        if not isinstance(record, dict):
+            continue
+        if record.get("unit_id") not in {None, unit_id}:
+            continue
+        payload = record.get("payload")
+        if not isinstance(payload, dict):
+            continue
+        fact_ref = payload.get("fact_ref")
+        source_date = _valid_date(fact_ref.get("data_date")) if isinstance(fact_ref, dict) else None
+        if source_date != target_date:
+            continue
+        for box, role in box_roles.items():
+            items = payload.get(box)
+            if not isinstance(items, (list, tuple)):
+                continue
+            for candidate in items[:200]:
+                if not isinstance(candidate, dict):
+                    continue
+                add_role(
+                    candidate.get("symbol"),
+                    candidate.get("name"),
+                    unit_id=unit_id,
+                    box=box,
+                    role=role,
+                    record=record,
+                    source_date=source_date,
+                )
+
+    # Only current, same-as_of cross-board member observations may contribute
+    # a U30 role; a current snapshot is not historical membership evidence.
+    u30_record = {
+        "published_at": "missing",
+        "run_id": "missing",
+        "rule_version": "p0.2.0",
+    }
+    for candidate in (cross_board_items if isinstance(cross_board_items, list) else []):
+        if not isinstance(candidate, dict) or candidate.get("entity_type") != "stock":
+            continue
+        evidence = candidate.get("evidence")
+        if not isinstance(evidence, dict):
+            continue
+        if _valid_date(evidence.get("membership_snapshot_date")) != target_date:
+            continue
+        boards = evidence.get("boards")
+        if not isinstance(boards, list) or len(boards) < 2:
+            continue
+        add_role(
+            candidate.get("symbol"),
+            candidate.get("name"),
+            unit_id="u30_cross_board",
+            box="watch",
+            role="u30_same_date_cross_board_member_watch",
+            record=u30_record,
+            source_date=target_date,
+        )
+
+    previous_by_symbol = {
+        str(item.get("symbol") or "").strip().lower(): item
+        for item in previous_watchlist
+        if isinstance(item, dict) and str(item.get("symbol") or "").strip()
+    } if isinstance(previous_watchlist, list) else {}
+
+    output: list[dict[str, Any]] = []
+    current_symbols = set(grouped)
+    for symbol in sorted(grouped):
+        item = grouped[symbol]
+        roles = sorted(item["roles"])
+        prior = previous_by_symbol.get(symbol)
+        prior_roles = set(
+            role for role in (prior.get("unit_role") or [])
+            if isinstance(role, str)
+        ) if isinstance(prior, dict) and isinstance(prior.get("unit_role"), list) else set()
+        if not prior:
+            transition = "newly_observed"
+        elif prior_roles == set(roles):
+            transition = "persisting"
+        elif prior_roles < set(roles):
+            transition = "role_expanded"
+        elif set(roles) < prior_roles:
+            transition = "role_narrowed"
+        else:
+            transition = "role_changed"
+        source_units = sorted(item["source_units"])
+        source_boxes = sorted(item["source_boxes"])
+        first_seen = (
+            _valid_date(prior.get("first_seen"))
+            if isinstance(prior, dict) else None
+        ) or target_date
+        output.append({
+            "symbol": symbol,
+            "name": item["name"],
+            "status": transition,
+            "market_stage": "cross_unit_research_only",
+            "candidate_type": "cross_unit_leader_competition_watch",
+            "role": "multi_unit_research_observation" if len(source_units) > 1 else "single_unit_research_observation",
+            "unit_role": roles,
+            "source_units": source_units,
+            "source_boxes": source_boxes,
+            "first_seen": first_seen,
+            "last_seen": target_date,
+            "data_date": target_date,
+            "verified": False,
+            "recommendation_scope": "research_only_no_vote_no_central_rank",
+            "source_ids": [f"public_output:{unit_id}" for unit_id in source_units],
+            "evidence_refs": item["evidence_refs"][:30],
+            "reason": (
+                "并列引用各单元公开研究摘要；不比较或合并跨单元分数、不投票、"
+                "不授予正式龙头身份。U03输出仅代表其策略候选，不等于历史身份已核验。"
+            ),
+            "risks": [
+                "不同单元评分口径不同，不可横向比较或求平均",
+                "U03策略候选不构成历史老龙头身份的独立证明",
+                "公开输出缺失或日期错配的来源不参与本次观察",
+            ],
+            "invalid_conditions": [
+                "上游公开输出日期错配或撤回后重新评估",
+                "跨板块成员关系缺少同日完整快照时移除U30角色",
+            ],
+        })
+
+    # Emit one-cycle disappearance markers, then retire them on the next run.
+    for symbol in sorted(set(previous_by_symbol) - current_symbols):
+        prior = previous_by_symbol[symbol]
+        if prior.get("status") == "not_present_in_current_public_outputs":
+            continue
+        prior_roles = [
+            role for role in (prior.get("unit_role") or [])
+            if isinstance(role, str)
+        ] if isinstance(prior.get("unit_role"), list) else []
+        output.append({
+            "symbol": symbol,
+            "name": str(prior.get("name") or symbol)[:80],
+            "status": "not_present_in_current_public_outputs",
+            "market_stage": "cross_unit_research_only",
+            "candidate_type": "cross_unit_leader_competition_watch",
+            "role": "prior_observation_not_current",
+            "unit_role": prior_roles,
+            "source_units": [
+                value for value in (prior.get("source_units") or [])
+                if isinstance(value, str)
+            ] if isinstance(prior.get("source_units"), list) else [],
+            "source_boxes": [
+                value for value in (prior.get("source_boxes") or [])
+                if isinstance(value, str)
+            ] if isinstance(prior.get("source_boxes"), list) else [],
+            "first_seen": _valid_date(prior.get("first_seen")) or target_date,
+            "last_seen": _valid_date(prior.get("last_seen")) or target_date,
+            "data_date": target_date,
+            "verified": False,
+            "recommendation_scope": "research_only_no_vote_no_central_rank",
+            "source_ids": ["prior_u30_public_output"],
+            "evidence_refs": [],
+            "reason": "上次U30公开观察对象本次未出现在同日公开摘要；只记录缺席，不代表地位下降、失效或被替代。",
+            "risks": ["上游单元未运行、输出缺失或日期错配均可能造成缺席"],
+            "invalid_conditions": ["后续同日公开输出重新出现时恢复观察"],
+        })
+    return output
+
+
 def analyze_u30_inputs(
     board_facts: list[dict[str, Any]],
     member_snapshots: list[dict[str, Any]],
@@ -1028,14 +1263,15 @@ class U30CrossBoard(UnitBase):
     name = "跨板块轮动与多板块响应研究"
     cycle = "daily"
     expected_phases = None
-    rule_version = "p0.1.0"
+    rule_version = "p0.2.0"
     description = "独立研究板块事件时序、成分股交集与多板块响应；不做中央评分或交易决策"
     default_params = {
         "enable_member_lookup": False,
-        "max_member_boards": 6,
+        "membership_data_use_authorized": False,
+        "max_member_boards": 2,
         "board_lookback_calendar_days": 60,
-        "member_page_size": 100,
-        "member_max_pages": 10,
+        "member_page_size": 20,
+        "member_max_pages": 2,
     }
     uses_facts = ("market_all",)
     optional_facts = ("boards_industry", "boards_concept", "fund_flow_daily")
@@ -1067,7 +1303,11 @@ class U30CrossBoard(UnitBase):
         member_snapshots: list[dict[str, Any]] = []
         lookup_failures = 0
 
-        if params.get("enable_member_lookup") is True and replay is None:
+        member_lookup_enabled = (
+            params.get("enable_member_lookup") is True
+            and params.get("membership_data_use_authorized") is True
+        )
+        if member_lookup_enabled and replay is None:
             board_rows = flatten_board_facts(board_facts)
             latest_boards = build_board_event_timeline(board_rows)
             selected = sorted(
@@ -1077,7 +1317,7 @@ class U30CrossBoard(UnitBase):
                     row.get("latest_amount") if row.get("latest_amount") is not None else -1,
                 ),
                 reverse=True,
-            )[:_bounded_int(params.get("max_member_boards"), 6, 0, 10)]
+            )[:_bounded_int(params.get("max_member_boards"), 2, 0, 2)]
             seen_codes: set[tuple[str, str]] = set()
             for row in selected:
                 code = row["board_code"]
@@ -1090,8 +1330,8 @@ class U30CrossBoard(UnitBase):
                         code,
                         board_name=row["board_name"],
                         kind=row["kind"],
-                        page_size=_bounded_int(params.get("member_page_size"), 100, 1, 100),
-                        max_pages=_bounded_int(params.get("member_max_pages"), 10, 1, 10),
+                        page_size=_bounded_int(params.get("member_page_size"), 20, 1, 20),
+                        max_pages=_bounded_int(params.get("member_max_pages"), 2, 1, 2),
                     )
                     snapshot.update({
                         "board_name": row["board_name"],
@@ -1123,8 +1363,38 @@ class U30CrossBoard(UnitBase):
             "single_as_of_replay" if replay is not None else "archived_exact_dates"
         )
         result["coverage"]["member_lookup_failures"] = lookup_failures
-        result["coverage"]["member_lookup_enabled"] = params.get("enable_member_lookup") is True
+        result["coverage"]["member_lookup_enabled"] = member_lookup_enabled and replay is None
+        result["coverage"]["member_lookup_authorization_required"] = bool(
+            params.get("enable_member_lookup") is True
+            and params.get("membership_data_use_authorized") is not True
+        )
         result["coverage"]["member_lookup_skipped_replay"] = bool(
-            params.get("enable_member_lookup") is True and replay is not None
+            member_lookup_enabled and replay is not None
+        )
+
+        leader_outputs = {}
+        if callable(read_output):
+            for source_unit_id in ("u01_leader", "u02_second_leader", "u03_old_leader"):
+                record = read_output(source_unit_id, mode=self.mode)
+                if isinstance(record, dict):
+                    leader_outputs[source_unit_id] = record
+        read_history = getattr(pool_api, "read_output_history", None)
+        previous_watchlist = []
+        if callable(read_history):
+            history = read_history("u30_cross_board", mode=self.mode, limit=1)
+            if isinstance(history, list) and history:
+                prior_payload = history[-1].get("payload") if isinstance(history[-1], dict) else None
+                if isinstance(prior_payload, dict) and isinstance(prior_payload.get("watchlist"), list):
+                    previous_watchlist = prior_payload["watchlist"]
+        result["publish"]["watchlist"] = build_leader_competition_watch(
+            leader_outputs,
+            result.get("boxes", {}).get("watch", []),
+            previous_watchlist,
+            as_of=as_of or "",
+        )
+        result["coverage"]["leader_competition_source_units_available"] = sorted(leader_outputs)
+        result["coverage"]["leader_competition_previous_snapshot_available"] = bool(previous_watchlist)
+        result["coverage"]["leader_competition_watch_count"] = len(
+            result["publish"]["watchlist"]
         )
         return result
