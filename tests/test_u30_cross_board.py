@@ -954,17 +954,75 @@ class U30CrossBoardTests(unittest.TestCase):
                    side_effect=lambda kind, mode: facts_by_kind.get(kind)):
             with patch("units.u30_cross_board.read_recent_board_facts") as history:
                 with patch("units.u30_cross_board.sina_sector_board_members") as lookup:
-                    result = unit.analyze({
-                        "params": {
-                            "enable_member_lookup": True,
-                            "membership_data_use_authorized": True,
-                        },
-                        "replay": object(),
-                    })
+                    with patch("units.u30_cross_board.read_u14_kline_facts_for_members") as kline_reader:
+                        result = unit.analyze({
+                            "params": {
+                                "enable_member_lookup": True,
+                                "membership_data_use_authorized": True,
+                            },
+                            "replay": object(),
+                        })
         history.assert_not_called()
         lookup.assert_not_called()
+        kline_reader.assert_not_called()
         self.assertTrue(result["coverage"]["member_lookup_skipped_replay"])
         self.assertEqual(result["coverage"]["board_history_mode"], "single_as_of_replay")
+
+    def test_live_analyze_wires_u14_kline_facts_into_diagnostic_matrix(self):
+        from unittest.mock import patch
+        industry = board_fact("industry", "2026-12-04", "2026-12-04T16:00:00+08:00", [
+            {"board_code": "new_blhy", "name": "行业甲", "chg_pct": 2.0, "amount": 100, "count": 1},
+        ])
+        concept = board_fact("concept", "2026-12-04", "2026-12-04T16:00:00+08:00", [
+            {"board_code": "new_concept", "name": "概念乙", "chg_pct": 1.0, "amount": 80, "count": 1},
+        ])
+        market = {
+            "data_date": "2026-12-04",
+            "collected_at": "2026-12-04T16:00:00+08:00",
+            "payload": [{"symbol": "sh600000", "price": 10, "change_pct": 2.0}],
+        }
+        members = [
+            {
+                "board_code": code, "board_name": name, "kind": kind,
+                "snapshot_date": "2026-12-04", "coverage_status": "complete",
+                "reported_total": 1, "fetched_count": 1,
+                "symbols": [{"symbol": "sh600000", "name": "甲"}],
+                "pit_eligible": False,
+            }
+            for code, name, kind in (
+                ("new_blhy", "行业甲", "industry"),
+                ("new_concept", "概念乙", "concept"),
+            )
+        ]
+        stock = self._reconstructed_kline_fact([100, 101, 102, 104], start_day="2026-12-01")
+        benchmark = self._reconstructed_kline_fact([100, 100.5, 101, 102], start_day="2026-12-01")
+        unit = object.__new__(U30CrossBoard)
+        unit.mode = "test"
+        with patch("units.u30_cross_board.facts.read_fact",
+                   side_effect=lambda kind, mode: market if kind == "market_all" else None):
+            with patch("units.u30_cross_board.read_recent_board_facts",
+                       return_value=[industry, concept]):
+                with patch("units.u30_cross_board.sina_sector_board_members",
+                           side_effect=members) as lookup:
+                    with patch("units.u30_cross_board.read_u14_kline_facts_for_members",
+                               return_value=({"sh600000": stock}, benchmark, "available")) as kline_reader:
+                        result = unit.analyze({
+                            "params": {
+                                "enable_member_lookup": True,
+                                "membership_data_use_authorized": True,
+                            },
+                            "replay": None,
+                        })
+        self.assertEqual(lookup.call_count, 2)
+        kline_reader.assert_called_once()
+        self.assertEqual(len(result["price_response_matrix"]), 1)
+        self.assertEqual(
+            result["price_response_matrix"][0]["windows"]["3"]["status"],
+            "complete_observed_window",
+        )
+        self.assertFalse(result["coverage"]["price_response_matrix_pit_eligible"])
+        self.assertEqual(result["coverage"]["price_response_matrix_status"], "partial")
+        self.assertTrue(result["notes"]["price_response_matrix_is_diagnostic_only"])
 
     def test_no_board_facts_returns_insufficient(self):
         result = analyze_u30_inputs([], [], None, None)
