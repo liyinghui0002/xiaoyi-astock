@@ -51,6 +51,7 @@
 | `payload_count_field_type_mismatch` | 池payload把计数型字段（confirmed=16等int）发布为与列表语义冲突的键，消费方按序列len()/迭代即崩溃。 | 消费方对发布方字段先做isinstance序列防御；计数型字段命名带_count后缀。 |
 | `shared_file_write_collision` | 多分支并发写PROGRESS/ERRORS/蓝图等共享文件。 | 单写者、写前Blob SHA、写后回读；冲突时重读而非覆盖。 |
 | `pit_temporal_boundary_error` | source_available_at、collected_at、as_of或事实日期混用。 | 日期型/时间型/缺失时间分别处理；未来事实不得进入历史截面。 |
+| `provider_switch_semantics` | 供应商切换后旧来源的首次观察时间被继承到新来源，混淆来源可用时间。 | provider identity must be part of first-observation key; same-source refresh preserves, source switch resets. |
 | `freshness_sla_assumed_without_provider_evidence` | 把最新已完成交易日直接等同于供应商已发布，未核验来源发布时间截止点就判 stale。 | 无已核验供应商/端点/交易日截止点时保持 awaiting_source_publication；只有越过明确截止点才判 stale。 |
 | `provider_identity_provenance_mismatch` | 供应商切换后仍继承其他供应商的 first_observed_at/source_available_at，污染来源可用时间与PIT证据。 | 首次观察按 (symbol, vendor, data_date) 隔离；仅同源刷新继承，切源重新建立观察时间。 |
 | `coverage_scope_mismatch` | 局部样本/有限分页/部分市场覆盖被描述为全量。 | 明确分母、扫描范围、分页终止和coverage；未证明时不得称全量。 |
@@ -116,3 +117,6 @@ E-168 新增指纹 `freshness_sla_assumed_without_provider_evidence`：用于记
 
 
 E-169 新增指纹 `provider_identity_provenance_mismatch`：供应商身份是首次观察时间血缘的一部分，不得跨源继承观察时间。
+
+
+`provider_switch_semantics` 用于区分供应商切换时的来源身份与时间血缘问题，不能仅归为一般 PIT 时间戳错误。
