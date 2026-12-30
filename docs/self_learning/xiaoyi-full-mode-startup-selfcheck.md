@@ -585,3 +585,10 @@
 - 12类接口包括仓库/分支、workflow/CI、外部cron、宿主/Runner、凭据元数据、API/连接器、状态存储、时间日历、通知送达、依赖产物、身份权限、监控恢复。未知/缺失不能标完成。
 - E-163外部兜底需逐项核对cron job、`~/bin/xiaoyi_watchdog_dispatch.sh`、`~/bin/.gh_pat_dispatch`（只查存在与600权限，不读明文），并取得本地dispatch日志与GitHub Run双回执；迁移后不假设三件套自动随迁。
 - **人工触发，不宣称平台自动Hook**：ChatGPT当前没有已验证的项目专用迁移自动Hook；迁移负责人必须在迁移工单/Runbook中显式运行before/after。启动自检只验证规则接线，不替代外部接口检查。
+## XIAOYI_EVIDENCE_CHAIN_TROUBLESHOOTING_001｜端到端故障排查接手检查
+- 用户反馈交付异常时，先读 docs/self_learning/2026-12-30-xiaoyi-evidence-chain-troubleshooting.md，按用户可见结果→成功/失败实例对照→触发/Run/Job原始日志→单元回执/原始事实→报告渲染→outbox→worker门禁→provider→设备实收的顺序定位第一个断点。
+- 必须记录稳定 run_id/message_id/attempt_id、实际 checkout SHA、event、Job steps、原始日志、payload 与 receipt；缺少证据标 UNKNOWN，不以历史案例替代本次证据。
+- 只修已证实的故障层，保留授权门禁、默认行为、fail-open 与单元独立性；用真实 payload 形态补正向/负向测试，并在最终精确 HEAD 复测。
+- 分别标注代码修改、测试、提交、合并、自然运行、provider accepted 与设备实收；accepted 不等于送达，CI 绿色不等于 schedule 恢复。
+- 本规则由 AGENTS.md、本启动自检、ci/xiaoyi_full_mode_preflight.py 必需文件/标记和 tests/test_xiaoyi_full_mode_preflight.py 守卫接入；本地 checkout 可用时人工运行 preflight，平台没有已验证的对话自动 Hook。
+- 规则标记复核：从用户可见结果向内追踪第一个断点；provider accepted 不等于用户设备实收。
