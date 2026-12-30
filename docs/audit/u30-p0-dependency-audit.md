@@ -357,3 +357,13 @@
 
 
 - 补强回归：`test_current_shared_pool_filter_strips_numeric_u13_horizons_and_reader_stays_unknown`不再手工构造空容器，而是直接调用当前main的`core.pool.safe_public_payload`处理U13真实形状fixture；断言`flow_windows`容器仍在、数字3/5/10/20子键被剥除，U30读端返回`horizons_not_publicly_visible`。
+ 
+## 三十六、r16最新主线迁移与共享U13窗口消费恢复（2026-12-30）
+
+- 当前main已包含PR #354，合并提交 `56192f6fd4aeb2b849d698d6432307289312b9a8`；该提交新增父路径限定的3/5/10/20窗口公开白名单，同时保留旧分钟/日窗口路径并过滤未授权嵌套字段。
+- 旧PR #350/r15 HEAD `505bfe51242f42b5f2ae20249c15b4da2bf69ba1` 对当前main比较为29 ahead / 6 behind；main增量路径含`core/pool.py`和`tests/test_pool_flow_windows_public.py`，与旧PR存在共享文件重叠。为避免覆盖已合入修复，未直接合并#350。
+- r16从main `56192f6fd4aeb2b849d698d6432307289312b9a8`建立，选择性迁移九个U30专属路径；初始compare 9 ahead / 0 behind，文件清单为：`ci/probe_sina_sector_membership.py`、`core/sector_membership.py`、本审计、P3学习记录、U30蓝图、两个成员测试、U30跨板块测试、`units/u30_cross_board.py`。
+- 已修正过时的共享池过滤回归：现在直接调用`core.pool.safe_public_payload`后断言3/5/10/20期限仍可见，U30消费端状态为available、窗口为complete_descriptive；同时保留`pit_eligible=false`与来源时间质量UNKNOWN。Unit级公共池读取测试也改用净化后的输出。
+- PR #355为r16当前候选；分支迁移/测试修改后需以最终HEAD重新执行完整测试、治理preflight、manifest和Freshness。旧r15的1458 tests及历史Freshness不能作为r16验收。
+- 不改变registry、PLANNED、GROUPS、schedule_registry、scheduled-run workflow、runtime-data、Secret、真实通知、评分阈值、交易行为或U08私有数据。U30仍未注册、未调度、未生产运行。
+- P2持续成员采集/持久化仍暂停：Sina使用许可范围未核实，当前成员快照非原子且provider_data_date/source_available_at缺失。P3当前成员K线矩阵仍为显式输入的描述性非PIT诊断，不自动接线。U13窗口可见性恢复不补齐逐窗source_available_at/collected_at/knowledge_mode，不能宣称严格PIT。
