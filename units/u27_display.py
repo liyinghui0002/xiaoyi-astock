@@ -118,6 +118,13 @@ class U27Display(UnitBase):
             data_date = str(rec.get("data_date") or "UNKNOWN")
             fact_ref = pl.get("fact_ref") if isinstance(pl.get("fact_ref"), dict) else {}
             fact_date = _fact_date(pl)
+            if fact_date == "UNKNOWN":
+                # Owner-authorized fallback (2026-12-30): units u13/u15/u23 publish
+                # their data date only at record level; use it when payload evidence
+                # is absent instead of leaving the report in the unknown zone.
+                fallback = str(rec.get("data_date") or "").strip()
+                if len(fallback) >= 10 and fallback[4:5] == "-" and fallback[7:8] == "-":
+                    fact_date = fallback
             source_run_id = str(rec.get("run_id") or "UNKNOWN")
             # A known old data_date is stale even when another metadata field is unknown.
             # Only classify freshness as unknown when the dates needed for comparison are absent.

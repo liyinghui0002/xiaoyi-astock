@@ -246,9 +246,11 @@ class U27RenderValueGuardTests(unittest.TestCase):
                  patch("core.config.ROOT", Path(td)):
                 unit.analyze({})
             text = (Path(td) / "reports" / f"morning_brief_{self.DAY}.md").read_text(encoding="utf-8")
-        # 防伪原则保持：顶层 data_date 不构成 payload 级证据，仍归未知来源区
-        self.assertIn("fact_date=UNKNOWN", text)
-        self.assertIn("stale_input=unknown", text)
+        # Owner 2026-12-30：顶层 data_date 兜底后，不再归入未知来源区
+        self.assertIn("fact_date=2026-12-30", text)
+        self.assertIn("stale_input=false", text)
         self.assertIn("复盘日：2026-12-29", text)
-        # u15 的值渲染不受分区影响
         self.assertIn("中性", text)
+        stale_part = text.split("陈旧/未知来源")[-1] if "陈旧/未知来源" in text else ""
+        self.assertNotIn("u15_global_review", stale_part)
+        self.assertNotIn("u23_daily_review", stale_part)
