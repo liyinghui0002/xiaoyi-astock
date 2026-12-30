@@ -77,19 +77,30 @@ BaoStock日线返回`date`是交易所行情日期，不是供应商发布时间
 
 本次17:09请求截止12-30仍只返回12-29，进一步说明固定15:00发布时间假设不成立；单次样本不能推断每日固定延迟。
 
-## 5. 与U30候选消费者的接口冲突
+## 5. 与当前main U30消费者的source-time契约冲突
 
-并行PR #415候选分支`feat/u30-kline-response-consumption-20261230-r3`（旧HEAD `c8bfbf822b4b0589d7c85ea9c9395841cb8955fe`）的读取器：
-- 只读`market_kline_daily`清单与`market_kline_daily_{symbol}`事实，不读取`market_index_kline_daily`；
-- `_u30_kline_close_map`要求`source_available_at=data_dateT15:00:00+08:00`；
-- 要求`availability_precision=trade_date_only_conservative_eod`与`knowledge_mode=public_history_reconstruction`。
+### 5.1 当前main真实实现（不是旧PR快照）
 
-这与U13已落地的date-only契约（`source_available_at=first_observed_at`、收盘~首次观察上下界）不一致。PR #415旧分支相对当前main亦已diverged（3 ahead / 8 behind），由其负责人处理刷新；本线不编辑其分支。
+- 当前main `units/u30_cross_board.py` Blob `1c63f330bb4b87f1d1b209a2ca11f5aa73546563`中的`_u30_kline_close_map`强制要求：
+  - `source_available_at == data_dateT15:00:00+08:00`
+  - `availability_precision == trade_date_only_conservative_eod`
+  - `knowledge_mode == public_history_reconstruction`
+- 当前main `tests/test_u30_cross_board.py` Blob `f203223ebe4fa74db3d7b20fdf6805e845e30ac2`的测试明确验证该EOD代理，并把输出标为`source_time_quality=conservative_eod_proxy_not_verified_publication_time`、`pit_eligible=false`。
+- 这说明当前U30路径把15:00当作历史描述性计算的保守EOD代理，并明确声明它不是已验证的供应商发布时间；它不是BaoStock的source_available_at证据。
+- 旧PR #415已关闭未合并。它的`read_u14_kline_facts_for_members`/manifest读取设计不在当前main文件中，不能把旧PR的`market_kline_daily`读取器当作当前生产事实契约。当前main的纯计算函数接收已准备好的facts参数；数据事实类型仍需在接线前确定。
 
-生产接入前必须跨线选定并测试一种兼容方案：
-A. 继续共用`market_kline_daily`清单，新增`instrument_type=index`并让股票覆盖率统计排除指数；同步升级U30时间校验，采用U13的lower/upper bound与首次观察语义。
-B. 独立`market_index_kline_daily`事实类型，并同步修改U30消费者读取路径。
-两种方案都必须让历史回补保持PIT=false；历史描述性收益可按`data_date`组织，但不得伪造历史source_available_at或冒称as-of可知。缺事实/不合格时继续UNKNOWN。
+### 5.2 与U13及BaoStock的冲突
+
+- U13权威契约对date-only数据要求`availability_lower_bound=data_dateT15:00`、`availability_upper_bound=first_observed_at`、`source_available_at=first_observed_at`。
+- BaoStock没有返回原生发布时间。把实际`first_observed_at`写入`source_available_at`，会被当前U30的15:00相等校验拒绝；反过来把15:00写进`source_available_at`，又会把市场收盘下界冒充源可用时间。
+- 当前U30虽把该值标为未验证EOD代理且PIT=false，但字段名仍与U13真实观察时间语义冲突。不能静默改写BaoStock事实以迁就消费者，也不能将代理说成供应商发布时间。
+
+### 5.3 接线前必须统一的方案
+
+- 建议保留真实`source_available_at=first_observed_at`，另设`market_close_at`或明确命名的`data_date_eod_proxy`用于非PIT历史描述；U30历史窗口可按`data_date`组织并保持`pit_eligible=false`，不能把EOD代理当成as-of可知时间。
+- 真实as-of消费必须要求`first_observed_at/source_available_at <= as_of`且`knowledge_mode=system_collected_by_asof`；历史回补只能是`public_history_reconstruction` / PIT=false。
+- 事实类型仍需在接线前选择：A) 共用`market_kline_daily`并增加`instrument_type=index`，同时让股票覆盖率统计排除指数；B) 独立`market_index_kline_daily`并给U30增加明确读取路径。旧PR #415的manifest方案不作为既定决定。
+- PR #415已关闭未合并；本线不修改U30代码或其他窗口PR。必须由U30 Owner确认时间字段迁移与测试，再接入BaoStock。缺事实/不合格时继续UNKNOWN。
 
 ## 6. 生产采集契约草案（未批准、未实现）
 
