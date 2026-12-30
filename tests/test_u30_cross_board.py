@@ -323,6 +323,8 @@ class U30CrossBoardTests(unittest.TestCase):
         self.assertEqual(windows["20"]["provider_contract"]["flow_definition"],
                          "vendor_order_size_classification_estimate")
         self.assertFalse(result["pit_eligible"])
+        self.assertEqual(result["knowledge_mode"], "system_collected_by_asof")
+        self.assertEqual(result["source_time_quality"], "system_collected_by_asof")
         self.assertEqual(result["by_symbol"]["sh600000"]["source_time_quality"],
                          "system_collected_by_asof")
 
@@ -335,6 +337,11 @@ class U30CrossBoardTests(unittest.TestCase):
             set(output["payload"]["active"][0]["flow_windows"]),
             {"3", "5", "10", "20"},
         )
+        public_window = output["payload"]["active"][0]["flow_windows"]["3"]
+        self.assertEqual(public_window["knowledge_mode"], "system_collected_by_asof")
+        public_day = public_window["continuity"]["daily_direction_sequence"][0]
+        self.assertIn("source_available_at", public_day)
+        self.assertIn("collected_at", public_day)
         result = read_u13_flow_window_summary(output, as_of="2026-12-29")
         self.assertEqual(result["status"], "available")
         self.assertEqual(
@@ -487,6 +494,14 @@ class U30CrossBoardTests(unittest.TestCase):
         )
         self.assertEqual(result["coverage"]["u13_public_flow_windows_status"], "available")
         self.assertEqual(result["coverage"]["u13_public_flow_windows_visible_symbol_count"], 1)
+        self.assertEqual(
+            result["coverage"]["u13_public_flow_windows_knowledge_mode"],
+            "system_collected_by_asof",
+        )
+        self.assertEqual(
+            result["coverage"]["u13_public_flow_windows_source_time_quality"],
+            "system_collected_by_asof",
+        )
 
     @staticmethod
     def _leader_public_record(unit_id, data_date, *, recommend=None, candidate=None, watch=None):
