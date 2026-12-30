@@ -1320,9 +1320,14 @@ def analyze_u30_inputs(
     )
     matrix_status = (
         "no_current_member_overlap" if not overlaps
-        else "available" if matrix_windows and matrix_complete_windows == len(matrix_windows)
+        else "no_windows" if not matrix_windows
+        else "available" if matrix_complete_windows == len(matrix_windows)
         else "partial" if matrix_complete_windows
-        else (kline_matrix_read_status or "no_complete_windows")
+        else (
+            "no_complete_windows"
+            if kline_matrix_read_status == "available"
+            else (kline_matrix_read_status or "no_complete_windows")
+        )
     )
 
     complete_memberships = sum(
