@@ -250,6 +250,17 @@
 6. 不重造第二套资金源/窗口聚合/板块 taxonomy/证据等级/中央门禁；不改评分/阈值/调度/Secret/Runner/通知/交易/U08/`runtime-data`。
 7. 契约已写 ≠ 规则已接线 ≠ 精确 HEAD CI ≠ 已合并 ≠ 云仓回写 ≠ 自然运行回执 ≠ 生产验收；困难与解决办法写入双仓自我学习箱。
 
+## U13_FUND_FLOW_DIAGNOSTIC_COVERAGE_001｜U13 资金事实诊断余量覆盖对齐自检
+
+任何 AI 接手、改动 `ci/snapshot.py::_safe_ci_coverage`、或用户提到「U13 资金事实诊断余量覆盖对齐」「u13 coverage 只剩 24 键」时，先确认：
+
+1. 已读 `docs/U13_FUND_FLOW_DIAGNOSTIC_COVERAGE_CONTRACT.md`，能说出本段只补「U13 已产出的受控标量诊断在回执/治理摘要/公开池三层可见」，不改评分与判定、不放宽自由文本边界、不改 `units/u13_fund_flow.py`。
+2. 已用 AST 提取源码 coverage 顶层键并对照 `runtime-data`（`be4e746c`）35 份历史回执：U13 源码 52 键、21 次运行只见 24 键，27 个受控标量从未出现；登记前探针为回执层 0/27、治理摘要层 0/27、公开池层 2/27。`be4e746c` 属合并前运行，只作缺口实证。
+3. 三层白名单（`ci/snapshot.py`、`ci/governance_summary.py`、`core/pool.py`）**同段登记 27 键**（pool 只追加 25 键）；`fund_flow_provider_by_symbol`（机内 dict 映射）及 `sampling_rule`/`broad_error`/`error`/`error_frame`/`consumed_facts`/`u08_position_t`/`written`/`published_to_pool` 仍被丢弃；不照抄 AST 全量、不扩到 U30/U26/U23/U24/U25。
+4. 不回退段 92/95/96 成果：`fund_flow_time_evidence_full_timestamp_records`、`sector_industry_lookup_failed_this_run`、`sector_flow_failure_code`、`units_in_brief`、`kline_coverage` 仍在；pool/snapshot 长串仍受 `_MAX_TEXT` 截断，治理摘要按既有口径不截断普通字符串。
+5. 区分「U13 资金事实质量」（段 92）、「回执层可读」（段 94）、「公开输出可读」（段 95）、「回执层 U27/U28 受控标量」（段 96）与本段；不改任何单元 `status` 判定/计数。
+6. 契约已写 ≠ 规则已接线 ≠ 精确 HEAD CI ≠ 已合并 ≠ 云仓回写 ≠ 下一次自然回执 U13 coverage 完整 ≠ 生产验收；困难与解决办法写入双仓自我学习箱。
+
 ## RECEIPT_COVERAGE_ALIGNMENT_001｜回执层受控标量覆盖对齐自检
 
 任何 AI 接手、改动 `ci/snapshot.py::_safe_ci_coverage`，或用户提到「回执层受控标量覆盖对齐」「u27/u28 coverage 被剥」时，先确认：
