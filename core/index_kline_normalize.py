@@ -218,3 +218,56 @@ def attach_index_observation_metadata(
             "pit_eligible": knowledge_mode == "system_collected_by_asof",
         })
     return sorted(output, key=lambda item: item["data_date"])
+
+
+def assess_index_kline_date_coverage(
+    rows: Iterable[Mapping[str, Any]],
+    start: Any,
+    end: Any,
+    *,
+    exchange: str = "SSE",
+    trading_day_checker: Any = None,
+) -> dict[str, Any]:
+    """Assess observed dates against the authoritative local trade calendar.
+
+    Missing local calendar data remains unknown; weekdays are never guessed.
+    The optional checker supports deterministic offline tests. Production callers
+    should omit it so the shared core.calendar.is_trading_day service is used.
+    """
+    first_day = date.fromisoformat(_iso_date(start))
+    last_day = date.fromisoformat(_iso_date(end))
+    if last_day < first_day:
+        raise ValueError("invalid_coverage_date_range")
+    if trading_day_checker is None:
+        from core.calendar import is_trading_day
+        trading_day_checker = is_trading_day
+
+    observed: set[str] = set()
+    for row in rows:
+        if not isinstance(row, Mapping):
+            raise ValueError("index_kline_row_not_mapping")
+        observed.add(_iso_date(row.get("data_date")))
+
+    missing: list[str] = []
+    unknown: list[str] = []
+    cursor = first_day
+    while cursor <= last_day:
+        day = cursor.isoformat()
+        trading = trading_day_checker(cursor, exchange)
+        if trading is True and day not in observed:
+            missing.append(day)
+        elif trading is None:
+            unknown.append(day)
+        elif trading is not False and trading is not True:
+            raise ValueError("invalid_trading_calendar_result")
+        cursor += timedelta(days=1)
+
+    status = "calendar_unknown" if unknown else ("missing_trading_days" if missing else "complete")
+    return {
+        "status": status,
+        "exchange": exchange,
+        "start_date": first_day.isoformat(),
+        "end_date": last_day.isoformat(),
+        "missing_trading_dates": missing,
+        "unknown_calendar_dates": unknown,
+    }
