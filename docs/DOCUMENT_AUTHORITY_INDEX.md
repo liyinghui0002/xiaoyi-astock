@@ -177,3 +177,10 @@
 
 - PR #145 Qlib archive probe、PR #146 BaoStock qualification仍Open/Draft；两者当前HEAD相对main均behind 863 commits，当前HEAD无workflow runs。
 - 仅作为有限样本/脚本研究候选，不得标记ASOF_READY或作为U30已验证PIT来源；授权、来源时间和退市/证券状态覆盖仍UNKNOWN/PARTIAL。
+
+
+## 2026-12-30｜PIT前向结果标签生成器
+
+- **候选**：PR #407；学习记录 `docs/self_learning/2026-12-30-pit-forward-outcome-labels.md`。
+- **用途**：独立计算1/3/5/10/20交易日结果标签；标签成熟时间为结果期结束后的下一交易日09:30；代理入场明确不代表实际成交。
+- **边界**：结果标签不进入strategy features，尚未接入U30正式回放。
