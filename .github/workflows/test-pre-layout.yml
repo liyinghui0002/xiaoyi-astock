@@ -163,6 +163,7 @@ on:
       - ".github/workflows/test-pre-layout.yml"
       - "docs/self_learning/fingerprints.md"
       - "docs/self_learning/2026-12-30-central-governance-three-versions-review.md"
+      - "docs/self_learning/2026-12-30-central-governance-comparison-and-future-sketch.md"
       - "docs/self_learning/candidate_governance_docs/2026-12-30/01-sketch-central-governance-wechat-notification.txt"
       - "docs/self_learning/candidate_governance_docs/2026-12-30/02-gpt-central-governance-proposal.txt"
       - "docs/self_learning/candidate_governance_docs/2026-12-30/03-lightweight-central-governance-review.txt"
