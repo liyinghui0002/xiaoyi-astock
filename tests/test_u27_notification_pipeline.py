@@ -211,6 +211,35 @@ class U27NotificationPipelineTests(unittest.TestCase):
         self.assertEqual(result["status"], "accepted")
         self.assertEqual(seen, {"host": "smtp.qq.com", "port": 465, "timeout": 15})
 
+    def test_pushplus_string_receipt_is_preserved_as_pending_confirmation(self):
+        result = send_pushplus(
+            "test", "body",
+            env={**TEST_ENV, "PUSHPLUS_TOKEN": "mock-token"},
+            opener=lambda request, timeout=15: FakeResponse(
+                {"code": 200, "data": "short-code-a,short-code-b"}),
+        )
+        self.assertEqual(result["status"], "accepted")
+        self.assertEqual(result["receipt_id"], "short-code-a,short-code-b")
+        self.assertEqual(result["delivery_state"], "pending_confirmation")
+
+    def test_pushplus_empty_receipt_is_not_misreported_as_delivered(self):
+        result = send_pushplus(
+            "test", "body",
+            env={**TEST_ENV, "PUSHPLUS_TOKEN": "mock-token"},
+            opener=lambda request, timeout=15: FakeResponse({"code": 200, "data": ""}),
+        )
+        self.assertEqual(result["status"], "accepted")
+        self.assertIsNone(result["receipt_id"])
+        self.assertEqual(result["delivery_state"], "receipt_unavailable")
+
+    def test_pushplus_access_key_is_not_used_as_send_token(self):
+        result = send_pushplus(
+            "test", "body",
+            env={**TEST_ENV, "PUSHPLUS_ACCESS_KEY": "query-only-access-key"},
+            opener=lambda request, timeout=15: self.fail("must not call send API"),
+        )
+        self.assertEqual(result["status"], "not_configured")
+
     def test_legacy_pushplus_secret_name_is_supported(self):
         seen = []
 
