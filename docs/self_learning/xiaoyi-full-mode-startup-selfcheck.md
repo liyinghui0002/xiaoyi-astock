@@ -433,6 +433,8 @@
 - 对照 `.github/workflows/scheduled-run.yml` 与 `ci/schedule_registry.py`：14:35独立close cron；GitHub watchdog的08:47、14:47、15:27 tick与独立Work cron的08:50、14:50、15:20 dispatch是不同触发源，分别可在早报、尾盘观察、收盘复盘窗口内补跑对应组；08:40 premarket、14:35 close、15:10 afterhours均将U27排在本组最后。
 - 对照 `core/clock.py`、`core/notifications.py`、`units/u27_display.py`：报告类型、文件、入队键、发送窗口一致；普通事件仍使用原交易时段门禁。
 - 对照通知回执：生成、入队、provider accepted、设备实际收到分别记录；无回执不推断成功。
+- 新鲜度复核不能只看输出日期：核对输出 `data_date`、每个底层 `fact_ref.data_date`、完整 `source_timestamp` 的北京时间日期、`quality_status`；只有质量状态为 `ok` 且日期/来源时间均匹配目标日才标记 fresh。已知不匹配为 stale，缺失/不完整/非 ok 为 unknown；不以采集时间替代来源时间。
+- source_timestamp必须是完整日期时间，且北京时间日期必须匹配报告目标日；quality_status必须为ok才可标记fresh。回读U27来源明细的 `freshness_reason`，并检查 `core.facts.public_ref()` → `core.pool` 安全白名单 → U27 的透传链。
 
 ## FUND_ATTITUDE_EVIDENCE_CHECKPOINT_001｜断点续传证据检查点接手检查（2026-12-30）
 
