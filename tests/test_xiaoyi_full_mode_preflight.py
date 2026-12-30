@@ -446,6 +446,22 @@ class XiaoyiFullModePreflightTests(unittest.TestCase):
                         for item in result["missing_rule_markers"]
                     ))
 
+    def test_fails_when_new_agents_rule_id_is_not_wired_to_selfcheck_and_preflight(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write_fixture(root)
+            agents_path = root / "AGENTS.md"
+            agents_path.write_text(
+                agents_path.read_text(encoding="utf-8") + "\\nNEW_DORMANT_RULE_001\\n",
+                encoding="utf-8",
+            )
+            result = preflight.evaluate(root)
+        self.assertEqual(result["status"], "fail")
+        missing = {(item["file"], item["marker"]) for item in result["missing_rule_markers"]}
+        self.assertIn(("docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md", "NEW_DORMANT_RULE_001"), missing)
+        self.assertIn(("ci/xiaoyi_full_mode_preflight.py", "NEW_DORMANT_RULE_001"), missing)
+        self.assertIn(("ci/xiaoyi_full_mode_preflight.py", "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md:NEW_DORMANT_RULE_001"), missing)
+
     def test_fails_when_evidence_driven_progress_rule_is_missing(self):
         for relative in ("README.md", "AGENTS.md", "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md"):
             with self.subTest(relative=relative):
