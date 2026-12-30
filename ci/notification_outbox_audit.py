@@ -146,18 +146,6 @@ def delivery_layering_attribution(report: dict[str, Any],
 
     cross_state = "summary_not_supplied"
     mismatch_keys: list[str] = []
-    if include_attempt_correlation:
-        # Receipt IDs are query-capable provider references; fingerprints remain pseudonymous.
-        result["attempt_correlation_note"] = (
-            "LOCAL_ONLY: fingerprints are pseudonymous correlation aids, not anonymization; "
-            "do not publish this opt-in output."
-        )
-        correlation_days = set(by_day)
-        correlation_messages = [
-            msg for msg in messages
-            if str(msg.get("day") or "unknown") in correlation_days
-        ]
-        result["attempt_correlation"] = _attempt_correlation(correlation_messages)
     if governance_summary is not None:
         summary = governance_summary if isinstance(governance_summary, dict) else INVALID_SUMMARY_SENTINEL
         required = ("complete", "status", "window_days", "records_in_window", "totals", "note")
@@ -319,6 +307,18 @@ def audit(messages: list[dict[str, Any]], now: datetime | None = None,
         "by_day": by_day,
         "status": "ok" if messages else "no_data",
     }
+    if include_attempt_correlation:
+        # Receipt IDs are query-capable provider references; fingerprints remain pseudonymous.
+        result["attempt_correlation_note"] = (
+            "LOCAL_ONLY: fingerprints are pseudonymous correlation aids, not anonymization; "
+            "do not publish this opt-in output."
+        )
+        correlation_days = set(by_day)
+        correlation_messages = [
+            msg for msg in messages
+            if str(msg.get("day") or "unknown") in correlation_days
+        ]
+        result["attempt_correlation"] = _attempt_correlation(correlation_messages)
     if governance_summary is not None:
         # 段 75: 仅调用方显式提供云仓脱敏摘要时追加，旧输出契约逐字不变。
         result["delivery_layering"] = delivery_layering_attribution(
