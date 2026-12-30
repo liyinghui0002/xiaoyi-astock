@@ -1,3 +1,14 @@
+## 2026-12-30｜第一百零二段 21:37–22:05：非交易时段报告门禁诊断与豁免修复 + 12-30 补发落地 + G1 状态表开工（U27_REPORT_WINDOW_EXEMPT_001，PR #455）（as_of 2026-12-30T14:05:00Z；source_main_sha: 11186cb）
+
+- **触发与授权**：Owner 21:37 指令「核实消息 schema 与补发 workflow 前提；门禁确实不让非交易时段发消息，需修复，针对早报、盘后、尾盘三个时段做豁免」；21:49 断电续接重申。
+- **门禁现状（核实成立）**：`process_outbox` 对 REPORT 类型消息有独立于 `window_check` 参数的过期逻辑——`report_notification_window_state()` 返回 expired/closed 时直接标记 `final_status=expired_window` 且从不发送；故原 one-shot 先例的 `window_check=lambda: True` 豁免不了 REPORT 消息。两次 ops run 失败实证：`52760206598`/`52760722945` 的 `U27_DEBUG_ATTEMPTS_morning_report=[]` 证明 worker 从未尝试发送。
+- **修复（PR #455，merge `5be5337eb98f`，CI 3/3 绿含 notification-safety）**：新增 `U27_REPORT_WINDOW_EXEMPT` 显式 env 豁免，仅解除时间窗口层，覆盖全部三类（morning_report/close_watch_report/closing_report）；Owner 双授权门禁（ENABLED+APPROVED）保持强制；env 未设置时 expired 行为不变。4 个守卫测试：默认回归保护、三类豁免发送（字符串回执保留 pending_confirmation）、门禁优先于豁免、豁免清单与 REPORT_MESSAGE_TYPES 防漂移。
+- **补发落地（ops 分支 `ops/u27-report-resend-20261230`，双门禁+豁免声明+内容校验+回执回写）**：首次 run `52762364377` 失败——workflow 文件两处 secrets 引用在写入时被污染为字面量 `***`（PUSHPLUS_TOKEN/QQ_SMTP_PASSWORD），垃圾凭证无法到达任何 provider，无送达无重复风险；修复 secrets 语法并加固（worker 异常时仍回写回执、成功判定改为任一通道 accepted 防 fallback 部分成功重跑）后 run 成功：**morning_report receipt_id `d88cc959569a4207a9821b5941ed57c5`、closing_report receipt_id `3a9b3f6f25e84cc48d17e6e7bb68fb04`，均 pushplus accepted / pending_confirmation**；回执持久化 main `11186cb5`（morning 带 `resend_authorized=owner_window_exempt_20261230` 标记且保留 `last_error_type=report_window_expired` 历史线索，诚实重置；closing 首发即成功无标记）。经验教训：workflow 文本经消息通道传输时 `$` + `{{` 组合会被占位符替换污染，须用脚本拼接生成并推送前断言验证。
+- **G1 状态表（Owner 已授权开工，本段交付）**：`ci/delivery_chain_status.py`（只读、零裁决、天然 fail-open：trade_date→run_id→unit_id→message_id→attempt_id→shortCode→用户实收证据链统一出口，不建新实体，治理=13 个既有只读脚本的统一视图）+ `tests/test_delivery_chain_status_contract.py`（8 条守卫 + 防漂移对齐，全绿；真实数据冒烟正确复现缺口）。
+- **边界**：本轮未改评分/阈值/调度/cron/Secret/Runner/交易/U08/runtime-data；豁免仅用于本次 Owner 授权补发，生产默认行为不变；未动其余 19 个开放 Draft。
+
+> **更新约定**：每完成一个大框架 / 一个单元 / 一次架构级修复，本表立即更新并推送 GitHub。
+
 ## 2026-12-30｜第一百零一段 21:20–22:40：Owner 授权执行链收口（#452/#453/#454 合并 + #439/#440/#430 收敛 + 12-30 补发评估）（as_of 2026-12-30T14:40:00Z；source_main_sha: 93915d8）
 
 - **Owner 授权**：段 100 指令「做好之后，继续之前的提议和这次草图未完成的项目」= 段 99 提议清单的执行授权。
