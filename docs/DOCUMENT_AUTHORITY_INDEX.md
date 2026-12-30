@@ -158,6 +158,7 @@
 
 ## 2026-12-30｜U30 P3逐窗时间证据与P5事件时间
 
-- **P3接口候选**：PR #400（Draft）；学习记录 `docs/self_learning/2026-12-30-u13-window-time-evidence-contract.md`。逐日source/collection时间与每窗knowledge_mode经显式pool白名单发布；不新增采集。
+- **P3接口**：PR #400已合入main；学习记录 `docs/self_learning/2026-12-30-u13-window-time-evidence-contract.md`。逐日source/collection时间与每窗knowledge_mode经显式pool白名单发布；不新增采集。
 - **P5事件时间修复**：PR #399已合入main；学习记录 `docs/self_learning/2026-12-30-pit-replay-finding-event-time.md`。回放finding事件时间使用as_of，collected_at保留真实入库时间。
-- **未完成边界**：ReplayContext不接受旧adapter的evidence_mode；adapter须显式映射DataMode并重验EvidenceRecord。P2许可、U30严格PIT资格与生产接线仍阻塞。
+- **P5 adapter候选**：PR #403（Draft）；学习记录 `docs/self_learning/2026-12-30-pit-xiaoyi-adapter-datamode-contract.md`。先重验manifest/EvidenceRecord，再映射DataMode到ReplayContext现有collection gate；test-only、网络阻断。
+- **未完成边界**：PR #403精确HEAD CI待完成；P2许可、U30严格PIT资格与生产接线仍阻塞。
