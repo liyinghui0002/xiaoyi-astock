@@ -246,7 +246,10 @@ def assess_index_kline_date_coverage(
     for row in rows:
         if not isinstance(row, Mapping):
             raise ValueError("index_kline_row_not_mapping")
-        observed.add(_iso_date(row.get("data_date")))
+        day = _iso_date(row.get("data_date"))
+        if day in observed:
+            raise ValueError("duplicate_index_kline_date")
+        observed.add(day)
 
     missing: list[str] = []
     unknown: list[str] = []
