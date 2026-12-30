@@ -158,3 +158,11 @@ PR #372已合并（merge commit `e42b5d4bcd76f0c77a0e3f4528b4fbdfdcb39d41`），
 - PR #387已closed/unmerged并由#391选择性承接；PR #38仍保留，继续负责尚未解决的OutcomeLabel ledger、adapter、ReplayContext与运行集成工作，不重复提取已合并的engine core。
 - 核心限制已写入PR #391：payload_sha256由可信adapter提供，核心不独立抓取原始payload复算；includes_delisted/coverage_complete是adapter断言，不证明供应商全量完整；network_disabled仅为进程内常见socket API monkeypatch，不是OS网络沙箱，不能执行不可信代码。
 - 对U30仅表示可复用共享引擎核心；不代表U30 adapter、ledger、严格PIT数据源或生产回放已完成。U30仍未注册、未调度、未生产运行。
+
+
+## 2026-12-30｜P5共享OutcomeLedger合并校准（main d8b63aa）
+
+- PR #396已合入main，包含append LOCK_EX、read LOCK_SH、损坏行整本fail-closed、末行JSONL分隔符恢复；精确HEAD 2324 tests / OK，专项10 tests / OK，manifest 29/0/2，Freshness SUCCESS。
+- PR #394已closed/unmerged，由PR #396当前主线承接；PR #38仍保留为旧adapter/replay工作来源，但其engine和OutcomeLedger文件已分别被PR #391/#396选择性合入，不得整支合并覆盖。
+- 当前main ReplayContext没有旧adapter传入的evidence_mode；UnitStore.record_finding仍以墙钟now_iso记录事件，未使用replay as_of。P5 adapter必须先解决此时间语义，不得仅删除历史事件时间断言。
+- U30 P5仍未完成adapter/回放集成；P2/P3来源许可和时间证据仍阻塞严格PIT；U30未注册、未调度、未生产运行。
