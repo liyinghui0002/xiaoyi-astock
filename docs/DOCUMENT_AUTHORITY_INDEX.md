@@ -182,6 +182,9 @@
 
 ## U14历史数据资格依赖状态（2026-12-30）
 
+- **U14指数行情来源资格**：`docs/audit/u14-multi-source-index-fallback-qualification.md`（Sina/Tencent五指数快照与日线一次性技术探针、字段/日期/差异、数据许可和U13时间证据门槛）；`docs/audit/u14-baostock-index-source-qualification.md`（BaoStock纠正为U14真实五指数后的3/5覆盖结果）。两份均为研究证据，未生产接入。
+
+
 - PR #145 Qlib archive probe、PR #146 BaoStock qualification仍Open/Draft；两者当前HEAD相对main均behind 863 commits，当前HEAD无workflow runs。
 - 仅作为有限样本/脚本研究候选，不得标记ASOF_READY或作为U30已验证PIT来源；授权、来源时间和退市/证券状态覆盖仍UNKNOWN/PARTIAL。
 
