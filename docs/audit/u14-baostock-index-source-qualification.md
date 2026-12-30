@@ -190,3 +190,11 @@ BaoStock日线返回`date`是交易所行情日期，不是供应商发布时间
 - U28 pre-layout Run `52729466178` / Job `163195033026`：2503 tests / OK；manifest 29 units / 0 errors / 2 warnings。
 - Freshness Run `52729466183` / Job `163195033315`：SUCCESS，reasons=[]。
 - 以上只证明研究分支精确HEAD的全量CI和仓库新鲜度；不改变BaoStock 3/5覆盖、访问稳定性未证明、许可UNKNOWN和生产NOT_QUALIFIED结论。
+
+
+## 13. 最终文档回执HEAD（2026-12-30）
+
+- 文档回执更新后的最终研究HEAD：`d26fb18666e8ed15829e52b17596c5d9a8b97a79`；main `9cf17ef41d8e85b2717076b7816560ba4519eeaa`；29 ahead / 0 behind。
+- Full-mode Run `52729615698` / Job `163195535131`：2503 tests / OK；manifest 29 / 0 / 2。
+- Freshness Run `52729615699` / Job `163195534845`：SUCCESS，reasons=[]。
+- 本次只更新审计文档，供应商资格结论不变：BaoStock 3/5、访问稳定性未证明、许可UNKNOWN、生产NOT_QUALIFIED。
