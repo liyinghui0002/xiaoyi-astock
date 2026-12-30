@@ -2,11 +2,11 @@
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
   "source_ref": "refs/heads/fix/u13-sector-flow-diagnostics-20261231-r1",
-  "source_head_sha": "afb75a6ca2f6c32b015e25ebdfda2c5146cbe56c",
-  "errors_blob_sha": "ef6c5cc201ceeef9333fb52014fcce1897b50bdd",
+  "source_head_sha": "fe5360268132ab75252d7ce3303110a4c93c41c4",
+  "errors_blob_sha": "5451c51dcdd8921e4d8b069b9659e65d2be954bf",
   "inventory": {
-    "heading_blocks": 79,
-    "unique_error_ids": 61,
+    "heading_blocks": 80,
+    "unique_error_ids": 62,
     "duplicate_heading_ids": {
       "E-37": 2,
       "E-38": 2,
@@ -883,6 +883,24 @@
       "head_sha": "190069abc5c8f684889d2040f628e4c906efc333",
       "fact_date": "2026-12-31",
       "notes": "The first post-change CI run exposed a legacy fixture that asserted stale without a verified provider deadline and missing for an absent symbol. The fixture was corrected: absent latest session remains awaiting_source_publication unless a verified vendor/day deadline has passed. Final exact-head CI passed 2855 tests; no production/provider SLA was validated."
+    },
+    {
+      "error_id": "E-169",
+      "fingerprint": "provider_identity_provenance_mismatch",
+      "related_fingerprints": [
+        "pit_temporal_boundary_error",
+        "provider_switch_semantics"
+      ],
+      "root_cause_status": "confirmed",
+      "recurrence_count": 1,
+      "observation_count": 1,
+      "regression_test": "tests/test_u13_fund_fact_quality.py::U13IntegrationTests.test_provider_switch_does_not_inherit_other_vendors_first_observation; tests/test_u13_fund_fact_quality.py::U13IntegrationTests.test_same_vendor_refresh_preserves_first_observation; tests/test_u13_fund_fact_quality.py::FreshnessWindowTests.test_exact_verified_deadline_is_still_pending_until_it_has_passed",
+      "regression_test_status": "passed_exact_head_CI",
+      "recorded_date": "2026-12-31",
+      "run_id": "52858729402;52858729437;52858729431",
+      "head_sha": "1e3956d08406c7a46d923881de129ddbea1e574d",
+      "fact_date": "2026-12-31",
+      "notes": "The first-observation preservation key omitted vendor identity. A successful provider switch could inherit the prior provider's observation time. Key now includes (data_date, vendor) within symbol scope; same-provider refresh preserves, cross-provider switch resets to actual current observation. Exact-head U28 CI passed 2858 tests; no production PIT or provider SLA validation."
     }
   ],
   "limitations": [
