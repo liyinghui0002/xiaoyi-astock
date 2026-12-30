@@ -16,7 +16,7 @@ Rule: do not pass a legacy `evidence_mode` keyword to current ReplayContext. Rev
 
 ## Receipt schema
 
-EvidenceRecord receipts now include `value_sha256`, `effective_from`, `effective_to`, `assumption_ref`, and `version_id`, so the adapter can revalidate the same policy fields that the engine used before building the manifest. This is integrity checking, not a digital signature: payload hashes and access control remain separate trust requirements.
+EvidenceRecord receipts now include `value_sha256`, `effective_from`, `effective_to`, `assumption_ref`, and `version_id`, so the adapter can revalidate the same policy fields that the engine used before building the manifest. Older manifests that lack these receipt fields fail closed and must be regenerated. This is integrity checking, not a digital signature: payload hashes and access control remain separate trust requirements.
 
 ## Explicit limits
 
