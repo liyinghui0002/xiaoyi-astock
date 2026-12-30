@@ -250,6 +250,17 @@
 6. 不重造第二套资金源/窗口聚合/板块 taxonomy/证据等级/中央门禁；不改评分/阈值/调度/Secret/Runner/通知/交易/U08/`runtime-data`。
 7. 契约已写 ≠ 规则已接线 ≠ 精确 HEAD CI ≠ 已合并 ≠ 云仓回写 ≠ 自然运行回执 ≠ 生产验收；困难与解决办法写入双仓自我学习箱。
 
+## PUBLIC_COVERAGE_ALIGNMENT_001｜公开输出覆盖对齐自检
+
+任何 AI 接手、改动 `core/pool.py::_PUBLIC_NESTED_FIELDS` 或 `ci/governance_summary.py::SAFE_COVERAGE_FIELDS`，或用户提到「公开输出覆盖对齐」「公开池 coverage 被剥」时，先确认：
+
+1. 已读 `docs/PUBLIC_COVERAGE_ALIGNMENT_CONTRACT.md`，能说出「公开输出覆盖对齐」只补「回执已登记的受控标量在池公开输出与治理摘要可见」，不改评分与判定、不放宽自由文本边界。
+2. 已回读 34 份历史回执并重扫：pool 层曾剥 8 个单元共 24 键（u19 14→1、u13 7→2），治理摘要缺 8 键（U29 六键 + U28 两键）。
+3. pool 白名单同段登记实测缺失 24 键 + 段 92 U13 17 键 + 段 93 U19 2 键（含 `sector_flow_failure_code`、`sector_snapshot_order`）；治理摘要白名单补 8 键。
+4. 不回退安全边界：`error`/`error_frame`/`consumed_facts`/`u08_position_t`/`raw_note` 等仍被丢弃；长字符串仍受 `_MAX_TEXT` 截断；不照抄回执 `allowed` 全量。
+5. 区分「回执层可见」（段 94）与「公开输出可见」（本段）；段 95 不改任何单元 `status` 判定/计数。
+6. 契约已写 ≠ 规则已接线 ≠ 精确 HEAD CI ≠ 已合并 ≠ 云仓回写 ≠ 公开池 `latest.json` 完整 ≠ 生产验收；困难与解决办法写入双仓自我学习箱。
+
 ## CI_COVERAGE_VISIBILITY_001｜回执覆盖可见性自检
 
 任何 AI 接手、改动 U17/U15 的 coverage 或三层 coverage 白名单，或用户提到「回执覆盖可见性」「coverage={}」时，先确认：

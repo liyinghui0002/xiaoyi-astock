@@ -319,6 +319,38 @@ _PUBLIC_NESTED_FIELDS.update({
     "global_news_feed_failures", "offhours_context_saved",
     "offhours_context_published",
 })
+# 公开输出覆盖对齐（PUBLIC_COVERAGE_ALIGNMENT_001，2026-12-30）：回执层已登记的受控标量
+# 在 pool 公开输出嵌套白名单缺失 → 公开 payload.coverage 被整块剥空（实测 12-30 回执
+# 8 个单元共 24 键被剥）。以下为「实测缺失 24 键 + 段 92/93 新增 19 键」的受控标量清单；
+# 自由文本（error/limitation 之外的错误消息、reason 之类）不登记。
+_PUBLIC_NESTED_FIELDS.update({
+    # 实测缺失（12-28~12-30 回执 coverage 出现、被 pool 剥掉）
+    "symbols", "kline_ok", "kline_fail", "scanned", "file",
+    "fund_attitude_annotated", "fund_attitude_backed", "fund_attitude_withdrawing",
+    "fund_attitude_divergent", "fund_attitude_balanced", "fund_attitude_insufficient",
+    "fund_flow_fact_available", "fund_flow_fact_date",
+    "fund_flow_priority_targets", "fund_flow_priority_covered",
+    "fund_flow_priority_fetched_this_run",
+    "sector_flow_available", "sector_alignment_annotated",
+    "sector_flow_failure_category", "sector_flow_snapshot_rows",
+    "sector_industry_lookup_failed", "minute_live_requests",
+    "broad_path_status", "broad_snapshot_rows_written",
+    # 段 92 U13 资金事实质量（U13_FUND_FACT_QUALITY_001）17 键：回执与治理摘要已登记、pool 未登记
+    "fund_flow_time_evidence_full_timestamp_records",
+    "fund_flow_time_evidence_date_only_records",
+    "fund_flow_time_evidence_observed_only_records",
+    "fund_flow_time_evidence_unclassified_records",
+    "fund_flow_internal_consistency_checked_records",
+    "fund_flow_internal_consistency_mismatch_records",
+    "fund_flow_provider_switch_count",
+    "fund_flow_cross_source_sign_checked",
+    "fund_flow_cross_source_sign_disagree",
+    "sector_linkage_fact_available", "sector_boards_covered", "sector_boards_known",
+    "sector_linkage_annotated", "sector_linkage_unknown", "sector_fetch_status",
+    "sector_boards_fetched_this_run", "sector_industry_lookup_failed_this_run",
+    # 段 93 板块快照可用性（SECTOR_FLOW_SNAPSHOT_AVAILABILITY_001）2 键
+    "sector_flow_failure_code", "sector_snapshot_order",
+})
 _PUBLIC_GLOBAL_NEWS_FIELDS = {
     "title", "link", "summary", "published_at", "source_id", "source_name", "category",
 }

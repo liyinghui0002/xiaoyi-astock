@@ -3596,6 +3596,22 @@ E-54 不 dispatch/rerun/cancel 不变，段 60/61/62 不重编号，#305 转正�
 
 **状态分层**：契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 main / 云仓资料权威回写 / **下一次自然回执里 `coverage` 是否非空** / 生产验收**互不冒充**；`u17_auction skipped` 属时段边界不是故障。**不改评分、不改阈值、不改调度组/cron/Secret/Runner/通知/交易/U08/`runtime-data`**，不 `run_now`/dispatch/rerun/cancel。
 
+### 45.41 公开输出覆盖对齐：池公开输出、治理摘要与受控标量清单（PUBLIC_COVERAGE_ALIGNMENT_001，第九十五段）
+
+续节登记，不新增章号。由段 94 之后的「继续」触发：回读 `runtime-data` 最新快照（`29d9eef`，含 17:13 intraday）并扫描 34 份历史回执，**回执层已登记的 coverage 标量键在池公开输出层被剥空**——`u19_double_check` 14 键只留 1（`fund_attitude_*` 5、`fund_flow_fact_*` 2、`sector_flow_*` 3、`sector_industry_lookup_failed`、`sector_alignment_annotated`、`minute_live_requests` 全丢），`u13_fund_flow` 7 键只留 2，`u01/u02/u03/u07` 4 键只留 1，`u27_display` 丢 `file`，`u28_pre_layout` 4 键全丢；治理摘要层另缺 `limitation`（u10/u13）、`market_fact_date`（u13）、`broad_path_status`、`broad_snapshot_rows_written`（u28），以及 U29 六键。根因是 `core/pool.py::_PUBLIC_NESTED_FIELDS` 与 `ci/governance_summary.py::SAFE_COVERAGE_FIELDS` 未登记回执层 `ci/snapshot.py::_safe_ci_coverage` 已登记的受控标量键——与 U29 阶段 5 第 2 项、段 94 同型「白名单漂移」。
+
+**契约（段 95）**：① 新增 `docs/PUBLIC_COVERAGE_ALIGNMENT_CONTRACT.md`（八节：对账与实测 / 实测缺口 / 受控标量清单 / 为什么只对齐 / 行为与保护 / 硬边界与状态分层 / 接手清单 / 验证）。② `core/pool.py::_PUBLIC_NESTED_FIELDS` 登记**实测缺失 24 键** + **段 92 U13 17 键** + **段 93 U19 2 键**（`sector_flow_failure_code`、`sector_snapshot_order`）；`ci/governance_summary.py::SAFE_COVERAGE_FIELDS` 补 U29 六键 + U28 两键。③ **不照抄回执 `allowed` 全量**（其中含 `error_frame`、`consumed_facts`、`u08_position_t`、`written` 等机内键），`error`/`error_frame`/`raw_note` 等自由文本仍被丢弃，长字符串仍受 `_MAX_TEXT`（500）截断。④ 新增 `tests/test_public_coverage_alignment.py`（12 tests 行为）与 `tests/test_public_coverage_alignment_contract.py`（静态+双负向守卫）；规则 `PUBLIC_COVERAGE_ALIGNMENT_001` 四处接线 + preflight `REQUIRED_FILES` 34→**35/35**、标记 215→**219/219**、workflow paths **225 → 228** 与专项步骤。⑤ 不改任何单元 `status` 判定与计数、不改评分/调度/cron/Secret/Runner/通知/交易/U08/`runtime-data`。
+
+| 项目 | 本段回执 |
+|---|---|
+| 蓝图一览表 | 本节 §45.41 续节（不新增章号、不改写 §45.40 与 §46 结论） |
+| 进度记录 | `PROGRESS.md` 第九十五段 |
+| 规则/启动入口 | `AGENTS.md` 规则段、启动自检段、preflight 两元组；`tests/test_public_coverage_alignment_contract.py` 静态+双负向守卫 |
+| 接口唯一权威表 | `docs/deployment.md` 第十四节「公开输出覆盖对齐契约入口（只读文档）」行 |
+| 测试与 CI | `tests/test_public_coverage_alignment.py`（行为）+ `tests/test_public_coverage_alignment_contract.py`（静态/负向）；workflow 精确 paths 与专项步骤 |
+
+**状态分层**：契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 main / 云仓资料权威回写 / **下一次自然回执后公开池 `latest.json` 的 coverage 完整** / 生产验收**互不冒充**；公开输出可见不等于回执可见（段 94），两者独立。下轮可接：回执层 U27（`units_in_brief`/`fresh_units` 等）与 U28（`universe_eligible`/`sampled` 等）coverage 键在 `ci/snapshot.py` 也就已被丢弃（段 96 另立项，不在本段顺手改）。**不改评分、不改阈值、不改调度组/cron/Secret/Runner/通知/交易/U08/`runtime-data`**，不 `run_now`/dispatch/rerun/cancel。
+
 ## 四十六、跨单元协同总原则与 U30：跨板块轮动、新阶段龙头提前发现（2026-12-30主线同步）
 
 > **本章中心思想：让系统从“多个单元各自选股、最后汇总名单”，升级为“各单元独立研究、共享可追溯事实、围绕市场事件形成并行协作、动态发现新机会、由后续市场结果验证”。**
