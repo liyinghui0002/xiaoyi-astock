@@ -28,7 +28,7 @@ v2 仓库只有代码与文档，**没有任何部署调度层**（无 `.github/
 
 - 交易日/时段事实统一由 `core.clock.market_context()` 提供，底层读取 `core/calendar.py` 的年度日历与临时覆盖；未知日历不伪造开市。周末U15的global_collect只采集外部市场快照，不依赖A股开市。
 - **watchdog 兜底（E-24/E-54）**：工作日 cron `7,27,47 * * * 1-5`（每小时 07/27/47 分，北京时间）触发 watchdog 分组，`ci/run_group.catchup_plan` 按"当日已跑回执"补跑该跑未跑的组（盘中组 75 分钟节流；竞价组出窗不补）。当日回执随 runtime-data 中转（ci/snapshot.py）。手动补跑：Run workflow 选 group=watchdog。
-- **跨日补跑日期口径（PR #475候选）**：watchdog次日补跑前一交易日afterhours时，`target_day`必须传至U27简报生成层；报告文件名、coverage和outbox日期必须一致。报告窗口仍按真实当前时间校验，窗口未开时保持not_queued，不得为补跑绕过窗口。
+- **跨日补跑日期口径（PR #475已合并）**：watchdog次日补跑前一交易日afterhours时，`target_day`由`ci/run_group.py::run_units`仅传给U27；报告文件名、coverage和outbox日期使用同一目标日。报告窗口仍按真实当前时间校验，窗口未开时保持not_queued，不得为补跑绕过窗口。自然跨日生产回执仍待核验。
 - GitHub 定时在高峰期可能延迟 5–30 分钟甚至丢弃个别触发：竞价组若延迟出窗，u17 会按设计 skipped，属预期行为。
 - **14:35独立cron**：UTC `35 6 * * 1-5` 单独映射 `close`；盘中09:35/10:35/11:35/13:35使用 `35 1,2,3,5 * * 1-5` 映射 `intraday`。旧合并表达式仅保留兼容解析。
 - GitHub watchdog的08:47/14:47/15:27与独立Work cron的08:50/14:50/15:20是不同触发源；14:35案例本次由14:50 `workflow_dispatch` 补跑，不能标记为GitHub schedule。15:45 watchdog超出closing_report窗口后只补归档，不补发过期报告。
