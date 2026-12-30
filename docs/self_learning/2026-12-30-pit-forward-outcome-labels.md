@@ -1,0 +1,18 @@
+# PIT forward outcome labels (separate from strategy features)
+
+Date: 2026-12-30
+Current-main candidate: `feat/pit-forward-outcome-labels-current-main-20261230`
+
+## Contract
+
+- Freeze the decision at the next trading session's 09:30–09:35 window using the prior signal day; without intraday execution bars, use that session's close only as an explicitly labeled proxy entry.
+- Outcome horizons begin on the following trading session (1/3/5/10/20 sessions).
+- Label availability is the next trading session at 09:30 after the horizon end. A label is not mature before that timestamp.
+- Calendar sessions must be sorted and unique; entry must be the next session after signal; decision timestamp must be timezone-aware and within the decision window.
+- Price bars must be sorted, unique, on-calendar, finite and internally consistent. A missing intermediate session stops the contiguous sample; later bars cannot be skipped over to complete a horizon.
+- Output is outcome-only: `entry_execution_is_proxy=true`, `actual_fill_proven=false`, `not_passed_to_strategy=true`. Percent returns are separate labels, not strategy features.
+- Existing `OutcomeLabel.validate_for_signal` / `PITBacktestEngine.evaluate_labels` continue to enforce label maturity and separate label evaluation from feature manifests.
+
+## Limits
+
+This helper does not prove an actual 09:35 execution, historical data collection, source availability, or provider licensing. It must not be fed back into the strategy's feature inputs. Use only with separately qualified price-bar evidence; proxy execution labels remain proxy evidence.
