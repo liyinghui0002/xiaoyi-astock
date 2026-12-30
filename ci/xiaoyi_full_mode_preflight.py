@@ -21,6 +21,7 @@ REQUIRED_FILES = (
     "docs/blueprint.md",
     "docs/deployment.md",
     "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md",
+    "docs/self_learning/2026-12-30-evidence-driven-progress-discipline.md",
     "docs/self_learning/2026-12-27-cross-system-log-reconciliation-and-recurrence-audit.md",
     "docs/self_learning/2026-12-28-notification-route-recovery.md",
     "docs/self_learning/2026-12-28-system-liveness-nonblocking.md",
