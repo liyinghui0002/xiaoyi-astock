@@ -56,3 +56,11 @@
 - 修复：测试只对多 AI 反馈规则的两个权威文件（`AGENTS.md` 与启动自检）断言该 marker；证据驱动规则的 README/AGENTS/selfcheck 三入口覆盖由 `test_xiaoyi_full_mode_preflight.py` 独立负向测试验证。没有删除任何规则检查。
 - 首轮触发该缺陷的 CI：Run `52659625208` / Job `162964390781`，1863 tests / 1 failure。修复后必须以新精确 HEAD 重跑全套测试，未跑前不得宣称通过。
 
+
+
+## 2026-12-30 接线回归复盘：规则ID动态对账暴露必需标记漏登记
+
+- PR #370 首轮精确 HEAD `5b0e3b0b14c4742264ea3f19dab1c7009563d659` 的 Full-mode CI Run `52660928423` / Job `162968794369` 在 Preflight 步骤失败；后续单测步骤被跳过，不能将其记作测试失败或通过。
+- 原始日志显示 `missing_rule_markers` 仅有 `ci/xiaoyi_full_mode_preflight.py` 缺少 `XIAOYI_FULL_MODE_PREFLIGHT_001`。根因：本轮人工比对只确认该ID字符串存在于Preflight源码，没有核对它是否确实位于 `REQUIRED_MARKERS["AGENTS.md"]` 元组中；动态校验正确拒绝了这个“正文存在但未登记”的情况。
+- 修复：把 `XIAOYI_FULL_MODE_PREFLIGHT_001` 补入AGENTS必需标记元组；保留动态集合对账，不降低校验范围。以新精确HEAD重新触发完整CI后再判定结果。
+- 防复发：审查规则接线时必须检查实际数据结构/注册表成员关系，不能只用全文字符串搜索；Preflight的失败输出必须记录缺失文件与规则ID，失败时后续测试跳过应标记NOT_RUN。
