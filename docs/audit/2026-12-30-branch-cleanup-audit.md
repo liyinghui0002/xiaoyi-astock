@@ -220,3 +220,15 @@
 | `feat/multi-ai-daily-feedback-seat-admission-parity-20261230` | `a2fae1591e6b751e412732c36b0abbad4b2b790b` | #381（`merged_at=2026-12-30T03:26:31Z`，merge commit `ba86f6b0a6ff3e79ab6d0098967c66ea2d184ea9`） | HEAD 是 main `ba86f6b` 祖先（`git merge-base --is-ancestor` 通过）；#381 已合并（`state=MERGED`）；开放 PR 中该 head 无条目（0 条） | **删除并登记**，恢复方式 `git push origin a2fae1591e6b751e412732c36b0abbad4b2b790b:refs/heads/feat/multi-ai-daily-feedback-seat-admission-parity-20261230` |
 
 删除前后回读：远程分支 **70 → 69**（`git ls-remote origin refs/heads/<分支>` 返回 0 行）；main `ba86f6b`、runtime-data 仓 `commits/main` 回读 404（如实 UNKNOWN）、云仓 `a1c9b21` 未因删除改动；未关闭/编辑任何 PR、未改 workflow / cron / Secret / Runner / 通知 / 交易 / 调度，未 dispatch / rerun / cancel。开工、合并前与删除前均按段 78 并发纪律与 `EVIDENCE_DRIVEN_PROGRESS_001` 回读三仓 HEAD、全量开放 PR、近 20 个 Actions run 的 headBranch、workflow 触发面（无 `on: delete`）、两仓 `.git/*.lock` 与本地进程；本轮并发窗口新建 #380（U30 休眠规则架构，`CLEAN`），#378 / #374 仍开放，远程分支数因此上升到 70；另有 `xiaoyi-scheduled-run` 自然调度产物 `2a91640`（仅 `reports/` 4 文件）使 main 前进，本段已 `git pull --ff-only` 刷新后再建分支，如实登记为自然调度产物、不冒充定时任务首次运行回执。首个精确 HEAD `8b119c0` 的 `unit-tests` check failure 由 CI 跨仓路径守卫引起，按实测更正守卫后新 HEAD `a2fae15` 两项 check 与两个 workflow 全 SUCCESS，未 rerun / cancel。本节补记不冒充初始 92 分支复核结论，数量按实时 `git ls-remote` 回读为准；删除只作用于本段已合并分支，不干扰并发窗口或自然调度。
+
+## 十四、段 86 自身功能分支清理补记
+
+按同一三条件复核本段新建、已合并的功能分支后清理：
+
+| 分支 | HEAD SHA | 关联已合并 PR | 三条件复核 | 处置 |
+|---|---|---|---|---|
+| `feat/hunyuan9815-model-inference-feedback-20261230` | `6fc22882b4aab11f015d4a148b9af7d4de23cbf5` | #386（merge commit `5878f43aaca25a2f788e2e2634d4da8f87e06370`） | HEAD 是 main `5878f43` 祖先（`git merge-base --is-ancestor` 通过）；#386 已合并（`state=MERGED`）；开放 PR 中该 head 无条目（0 条） | **删除并登记**，恢复方式 `git push origin 6fc22882b4aab11f015d4a148b9af7d4de23cbf5:refs/heads/feat/hunyuan9815-model-inference-feedback-20261230` |
+
+删除前后回读：`git ls-remote origin refs/heads/<分支>` 返回 **0** 行；远程分支数删除前后按实时回读均为 **76**（本轮并发窗口并行新建分支抵消，不冒充初始 92 分支复核结论），本单元段 74–86 功能分支 `git ls-remote` grep **无残留**；main `5878f43`、云仓 `f64be89`、runtime-data 仓 `commits/main` 回读 404（如实 UNKNOWN）；未关闭/编辑任何 PR、未改 workflow / cron / Secret / Runner / 通知 / 交易 / 调度，未 dispatch / rerun / cancel。开工、合并前与删除前均按段 78 并发纪律与 `EVIDENCE_DRIVEN_PROGRESS_001` 回读三仓 HEAD、全量开放 PR（15 个）、近 20 个 Actions run 的 headBranch、workflow 触发面（无 `on: delete`）、两仓 `.git/*.lock` 与本地进程。
+
+本轮并发事实：main 在本段建分支后连续前进 `#382`（U27 修复）、#383 迁移连续性系列 4 提交 + 2 个状态补记提交，两次 `git merge origin/main` 汇合，`PROGRESS.md` 顶部冲突按「保留双方」解决；中间 HEAD `fea021e` 的 `Pull request branch freshness` Run `52674944515` 因 behind 2 失败，最终 HEAD `6fc2288` 同 workflow Run `52674988581` SUCCESS，按实测分开登记、未 rerun / cancel。`xiaoyi-scheduled-run` 自然调度产物不冒充定时任务 `22163013` 首次运行回执或日频自动执行已生效。
