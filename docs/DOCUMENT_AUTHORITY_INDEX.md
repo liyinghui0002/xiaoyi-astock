@@ -82,9 +82,9 @@
 
 ## 2026-12-30｜U27定时报告与尾盘观察
 - `AGENTS.md` / `docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md`：`U27_REPORT_WINDOW_DELIVERY_001`长期规则与启动核验入口。
-- `docs/self_learning/2026-12-30-u27-report-window-delivery.md`：08:40、14:35/14:50、15:10运行回执归因及候选修复证据。
+- `docs/self_learning/2026-12-30-u27-report-window-delivery.md`：08:40、14:35/14:50、15:10运行回执归因、PR #474/#475/#477合并与main回归证据；自然运行及设备实收仍待核验。
 - `docs/deployment.md`：14:35独立cron与U27三类报告窗口的运行说明。
-- 状态：候选分支已接线；精确HEAD CI、PR Review、合并和生产自然运行待验证。
+- 状态：PR #474/#475/#477均已合并；最终main树全量2868 tests通过、通知安全与receipt-lineage通过；生产自然运行、provider最终发送状态及设备实收仍待验证。
 
 ## 2026-12-30｜U30跨板块研究单元当前权威资料
 
@@ -326,5 +326,5 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 ## 2026-12-31｜U27跨日afterhours补跑目标日传递
 - **代码入口**：`ci/run_group.py::run_units` 将 `target_day` 仅传给 `u27_display`；`units/u27_display.py::analyze` 用目标交易日生成报告与outbox日期。
 - **测试入口**：`tests/test_u27_notification_pipeline.py`；覆盖12/31凌晨补跑target_day=12/30时文件名仍为12/30，以及runner传参。
-- **候选PR**：#475；尚待精确HEAD CI与自然跨日回执，未宣称生产修复完成。
+- **合并状态**：PR #475 已合并（main merge commit `68ead3e1166cf04bbfbf650fca8c91b1b2689bbf`）；PR #477 已合并（最终main `753608fdc3c3e71cee6c0b2055f3227bd3f31823`）。最终main树与全量CI测试树相同，2868 tests / OK。自然跨日生产回执仍待观察。
 - **证据**：Run `52809554166` / Job `163467477528` 证明target_day=2026-12-30而报告文件为`closing_brief_2026-12-31.md`；report outbox被`report_window_before`正确阻止。
