@@ -44,7 +44,7 @@
 - 领涨板块：白酒概念 +1.37%、奢侈品 +1.24%、超大盘 +1.16%、基金重仓 +1.14%、保险重仓 +1.03%、酿酒行业 +1.44%
 
 ## 资金动向
-- 来源单元：u13_fund_flow｜published_at=2026-12-30 23:02:20｜data_date=2026-12-30｜fact_date=2026-12-30｜run_id=u13_fund_flow-20261230230145-b8f8f7｜stale_input=false
+- 来源单元：u13_fund_flow｜published_at=2026-12-30 23:35:05｜data_date=2026-12-30｜fact_date=2026-12-30｜run_id=u13_fund_flow-20261230233422-6e0b53｜stale_input=false
 - 规则版本：v2.2.0
 - 目标日期：2026-12-30｜运行模式：same_day_afterhours_replay
 - 活跃资金标的 10 只（前5）：
@@ -131,6 +131,6 @@
   - 东信和平(sz002017)
 
 ## 每日复盘
-- 来源单元：u23_daily_review｜published_at=2026-12-30 23:02:20｜data_date=2026-12-30｜fact_date=2026-12-30｜run_id=u23_daily_review-20261230230220-1d6f3b｜stale_input=false
+- 来源单元：u23_daily_review｜published_at=2026-12-30 23:35:05｜data_date=2026-12-30｜fact_date=2026-12-30｜run_id=u23_daily_review-20261230233505-9eecb2｜stale_input=false
 - 规则版本：v2.1.0
 - 复盘日：2026-12-30｜当日推荐合计 14；U19 确认 0
