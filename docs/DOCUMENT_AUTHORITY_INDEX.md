@@ -180,10 +180,15 @@
 - **边界**：U30 pit_eligible仍为false，P2成员快照许可/原子性与U14历史来源覆盖仍阻塞。
 
 
-## U14历史数据资格依赖状态（2026-12-30）
+## U14历史数据资格依赖状态（2026-12-30，按本轮实时回读更新）
 
-- PR #145 Qlib archive probe、PR #146 BaoStock qualification仍Open/Draft；两者当前HEAD相对main均behind 863 commits，当前HEAD无workflow runs。
-- 仅作为有限样本/脚本研究候选，不得标记ASOF_READY或作为U30已验证PIT来源；授权、来源时间和退市/证券状态覆盖仍UNKNOWN/PARTIAL。
+- PR #145 Qlib archive probe、PR #146 BaoStock证券状态/复权API资格仍为Open/Draft（GitHub issue state实时回读）；其历史样本/归档证据不等于本轮重新验证。此轮未刷新这两个旧PR的当前base/head compare与精确HEAD CI，旧快照中的“behind 863 commits / 无workflow runs”不再作为当前状态引用。
+- PR #146的范围是证券主数据、ST/停牌、个股日线与复权因子，不是指数日线；其历史测试不能替代指数来源授权、指数覆盖或source_available_at审查。
+- 指数日线专项由PR #416承接：当前研究HEAD `98c343aef973ed9cf636530a91ef9fc78af80474`，相对main `6b8f23fb058927af57df39379ad5ca1b2b650e60`为7 ahead / 0 behind；探针Run `52718296691` / Job `163157403079` SUCCESS（探针代码逻辑HEAD `92f777ad2be8b84a7e692cd73f9c68fb08a3c44e`，后续提交仅文档更新）。五个指数各59条有效唯一日线；请求end_date为2026-12-30，2026-12-30 17:09北京时间采集时最新仍为2026-12-29。
+- 覆盖边界：测试集合与U14当前指数快照集合并不相同；科创50、北证50历史日线尚未测试。交易日完整性、完整字段单位与第二来源对账仍UNKNOWN。
+- 许可与时间边界：底层行情数据的自动采集/持久化/展示/公开再分发权未取得书面确认；供应商原生source_available_at未提供。历史回补保持public_history_reconstruction / PIT=false。
+- PR #414已关闭且未合并，因原分支base过期由当前main上的PR #416替代；不把#414历史CI当作当前main验证。
+- 当前结论：BaoStock指数日线仅为技术样本通过；DATA_RIGHTS_UNKNOWN、source_available_at NOT_PROVIDED、U14指数覆盖PARTIAL、生产资格NOT_QUALIFIED。不得写入生产facts或公开runtime-data，不得标记ASOF_READY。
 
 ## 2026-12-30｜段 89 多 AI 长期对比运营契约（MULTI_AI_LONG_TERM_COMPARISON_PROTOCOL_001）
 
