@@ -146,3 +146,10 @@ main既有 `docs/audit/u30-p0-dependency-audit.md` 已记录：
 - Freshness Run `52728920968` / Job `163193172337`：SUCCESS，reasons=[]。
 - 技术结论：新浪/腾讯实时快照均覆盖五指数；两家日线端点均覆盖五指数且达到本次60根门槛；腾讯日线字段更完整，新浪日线缺amount/turnover并有两个指数落后一个交易日。
 - 资格结论：`TECHNICALLY_REACHABLE_ONCE`，不是`PRODUCTION_QUALIFIED`。供应商授权、重复多日稳定性、OHLC全字段交叉核验、日历缺口、volume/amount单位映射、逐行首次观察时间、U30消费契约仍未通过。不得接生产facts或公开长期存储。
+
+## 11. Current-main reapplication and workflow safety (2026-12-31)
+
+- 既有在线探针的原始GitHub Actions回执已重新核验：Run `52728914053` / Job `163193147998`，checkout HEAD `26adc05886957a0d1fac405cd2c4fc242212e674`，event `push`，研究分支 `research/u14-multi-source-index-fallback-20261230-r1`，AKShare `1.20.74`，Job SUCCESS；原始日志确认五指数快照5/5、Sina/Tencent日线五指数各5/5、101/102有效唯一bar，且`raw_rows_persisted=false`、`production_eligible=false`、`rights=technical_access_probe_only_data_rights_not_certified`。
+- 现有结果仅作为历史一次性技术探测证据；本次移植没有重新发起任何行情请求，也没有重放该workflow。
+- 当前main基线 `137dc03873886fe99c2f4f2206ddd10a5889ab2a`；当前候选PR #471仅承接离线规范化器、脱敏探针、测试和研究审计。Workflow已改为`workflow_dispatch`单一手动触发，删除原push分支触发，无schedule、无定时器、contents:read。
+- 不接入U14生产collector、不写facts/runtime-data、不把哈希/一次成功等同供应商许可或稳定性。重复稳定性、OHLC全字段差异、逐行first_observed_at、数据使用授权、存储/展示/再分发权仍是未通过门槛。
