@@ -117,7 +117,10 @@ class UnitBase:
                         with facts.track_consumed() as consumed_facts, output_tracker as consumed_output_refs:
                             result = self.analyze(ctx) or {}
                 boxes = result.get("boxes") or {}
-                written = self._write_findings(\n                    boxes, run_id,\n                    event_time=replay_context.as_of if replay_context is not None else None,\n                )
+                written = self._write_findings(
+                    boxes, run_id,
+                    event_time=replay_context.as_of if replay_context is not None else None,
+                )
                 coverage = result.get("coverage") or {}
                 status = result.get("status") or "success"
                 if not coverage:
@@ -202,7 +205,8 @@ class UnitBase:
         finally:
             lf.close()
 
-    def _write_findings(self, boxes: dict[str, list], run_id: str,\n                        event_time: str | None = None) -> dict[str, int]:
+    def _write_findings(self, boxes: dict[str, list], run_id: str,
+                        event_time: str | None = None) -> dict[str, int]:
         written: dict[str, int] = {"total": 0}
         for box, items in boxes.items():
             for it in items or []:
@@ -210,7 +214,9 @@ class UnitBase:
                     continue
                 it["box"] = box
                 try:
-                    eid = self.store.record_finding(\n                        it, run_id, self.rule_version, event_time=event_time\n                    )
+                    eid = self.store.record_finding(
+                        it, run_id, self.rule_version, event_time=event_time
+                    )
                 except AssertionError:
                     continue
                 if eid:
