@@ -649,3 +649,4 @@
 - **状态分层**：代码已改、测试通过、已提交、已合并、生产运行、workflow触发、worker尝试、provider accepted、用户设备实收分别记录。provider accepted 不等于设备送达；CI 绿色不等于自然 schedule 恢复；文档/规则存在不等于平台自动 Hook。
 - **当前案例锚点（历史事实）**：2026-12-30 U27 排查记录见 docs/self_learning/2026-12-30-xiaoyi-evidence-chain-troubleshooting.md；PR #455 修复正式报告时间窗独立门禁，补发时修复 workflow Secret 引用文本污染；PR #456 修复 U27 通用兜底渲染丢值；后续 Owner-authorized commit 增加记录级 data_date 兜底但无日期仍 UNKNOWN；PR #457 增加只读、零裁决、fail-open 交付链状态表。上述修复不证明 schedule 可靠性或用户设备实收已恢复。
 - **禁止**：不得只凭 workflow conclusion 推断源码失败；steps/logs 缺失写 UNKNOWN；不得把报告生成等同入队、accepted 等同实收；不得因单点阻塞停掉无依赖工作；不得新建第二套调度器、消息总线或中央业务门禁。
+- 精确状态标记：provider accepted 不等于用户设备实收；从用户可见结果向内追踪第一个断点。
