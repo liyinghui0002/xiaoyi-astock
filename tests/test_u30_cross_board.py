@@ -1031,7 +1031,8 @@ class U30CrossBoardTests(unittest.TestCase):
 
 
     @staticmethod
-    def _reconstructed_kline_fact(closes, start_day="2026-12-01"):
+    def _reconstructed_kline_fact(closes, start_day="2026-12-01",
+                                  observed_at="2026-12-04T16:00:00+08:00"):
         from datetime import date, timedelta
         start = date.fromisoformat(start_day)
         bars = []
@@ -1039,9 +1040,14 @@ class U30CrossBoardTests(unittest.TestCase):
             day = (start + timedelta(days=index)).isoformat()
             bars.append({
                 "day": day, "close": close,
-                "source_available_at": f"{day}T15:00:00+08:00",
-                "availability_precision": "trade_date_only_conservative_eod",
+                "source_available_at": observed_at,
+                "first_observed_at": observed_at,
+                "last_observed_at": observed_at,
+                "availability_lower_bound": f"{day}T15:00:00+08:00",
+                "availability_upper_bound": observed_at,
+                "time_evidence_tier": "provider_date_only",
                 "knowledge_mode": "public_history_reconstruction",
+                "pit_eligible": False,
             })
         return {
             "quality": {"knowledge_mode": "public_history_reconstruction"},
@@ -1286,7 +1292,12 @@ class U30CrossBoardTests(unittest.TestCase):
                 "payload": [{
                     "day": day, "close": close,
                     "source_available_at": f"{day}T15:00:00+08:00",
-                    "availability_precision": "trade_date_only_conservative_eod",
+                    "first_observed_at": "2026-12-06T16:00:00+08:00",
+                    "last_observed_at": "2026-12-06T16:00:00+08:00",
+                    "availability_lower_bound": f"{day}T15:00:00+08:00",
+                    "availability_upper_bound": "2026-12-06T16:00:00+08:00",
+                    "time_evidence_tier": "provider_date_only",
+                    "pit_eligible": False,
                     "knowledge_mode": "public_history_reconstruction",
                 } for day, close in zip(dates, closes)],
             }
@@ -1312,7 +1323,7 @@ class U30CrossBoardTests(unittest.TestCase):
         self.assertFalse(result["pit_eligible"])
         self.assertEqual(result["membership_basis"], "current_snapshot_only")
         self.assertEqual(result["membership_alignment_status"], "same_as_of_date")
-        self.assertEqual(result["source_time_quality"], "conservative_eod_proxy_not_verified_publication_time")
+        self.assertEqual(result["source_time_quality"], "provider_date_only_first_observed_not_publication_time")
         self.assertEqual(result["windows"]["3"]["session_basis"], "benchmark_observed_dates_only")
 
     def test_current_member_kline_matrix_keeps_missing_stock_session_unknown(self):
@@ -1325,7 +1336,7 @@ class U30CrossBoardTests(unittest.TestCase):
         self.assertEqual(result["windows"]["3"]["status"], "unknown")
         self.assertEqual(result["windows"]["3"]["reason"], "stock_missing_benchmark_observed_date")
         self.assertIsNone(result["windows"]["3"]["excess_return_pp"])
-        self.assertEqual(result["source_time_quality"], "conservative_eod_proxy_not_verified_publication_time")
+        self.assertEqual(result["source_time_quality"], "provider_date_only_first_observed_not_publication_time")
 
     def test_current_member_kline_matrix_rejects_duplicate_dates(self):
         fact = self._reconstructed_kline_fact([100, 101, 102, 103])
@@ -1391,7 +1402,7 @@ class U30CrossBoardTests(unittest.TestCase):
         )[0]
         self.assertEqual(
             result["windows"]["3"]["reason"],
-            "source_available_at_not_matching_conservative_eod_proxy",
+            "source_available_at_not_first_observed_at",
         )
         self.assertFalse(result["pit_eligible"])
         self.assertEqual(result["source_time_quality"], "unknown_or_unverified")
