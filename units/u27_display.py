@@ -13,7 +13,7 @@ from email.utils import parsedate_to_datetime
 from typing import Any
 from urllib.parse import quote, urlsplit
 
-from core import pool
+from core import calendar, pool
 from core.clock import today_str
 from core.notifications import enqueue_fresh_events, enqueue_report_event
 from core.unit import UnitBase
@@ -338,7 +338,10 @@ class U27Display(UnitBase):
                 stale_input, freshness_reason = "true", "published_source_time_outside_context_window"
             elif "UNKNOWN" in (published_at, data_date, fact_date, source_run_id):
                 stale_input, freshness_reason = "unknown", "required_output_lineage_missing"
-            elif report_type == "morning_report" and not previous_trade_day_text:
+            elif report_type == "morning_report" and not previous_trade_day_text and any(
+                value is None
+                for value in [data_date_check, *fact_date_checks, *fact_source_checks, *item_source_checks, *published_checks]
+            ):
                 stale_input, freshness_reason = "unknown", "previous_trade_date_unavailable"
             elif not fact_dates or any(value is None for value in fact_date_checks) or missing_fact_ref_date:
                 stale_input, freshness_reason = "unknown", "underlying_fact_date_missing_or_invalid"
