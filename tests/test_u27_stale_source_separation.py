@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 from unittest.mock import patch
 
@@ -261,19 +262,23 @@ class U27RenderValueGuardTests(unittest.TestCase):
 class U27SourceEvidenceContractTests(unittest.TestCase):
     DAY = "2026-12-25"
 
-    def _section(self, payload):
+    def _section(self, payload, report_type=None, record_data_date=None, previous_trade_day=None):
         record = {
-            "published_at": f"{self.DAY}T15:40:00+08:00",
-            "data_date": self.DAY,
+            "published_at": f"{self.DAY}T08:40:00+08:00",
+            "data_date": record_data_date or self.DAY,
             "run_id": "source-evidence-test",
             "payload": payload,
         }
         unit = U27Display.__new__(U27Display)
         unit.mode = "test"
+        if report_type:
+            unit.notification_report_type = report_type
+        previous = date.fromisoformat(previous_trade_day) if previous_trade_day else None
         with tempfile.TemporaryDirectory() as td:
             with (
                 patch("units.u27_display.pool.read_all_outputs", return_value={"u01_leader": record}),
                 patch("units.u27_display.today_str", return_value=self.DAY),
+                patch("core.calendar.pretrade_date", return_value=previous),
                 patch("units.u27_display.enqueue_fresh_events"),
                 patch("units.u27_display.enqueue_report_event"),
                 patch("core.config.ROOT", Path(td)),
@@ -312,6 +317,42 @@ class U27SourceEvidenceContractTests(unittest.TestCase):
         })
         self.assertEqual(section["stale_input"], "unknown")
         self.assertEqual(section["freshness_reason"], "source_timestamp_missing_or_invalid")
+
+    def test_morning_report_accepts_previous_trading_day_fact(self):
+        previous = "2026-12-24"
+        section = self._section({
+            "fact_ref": {
+                "kind": "market_all", "data_date": previous,
+                "source_timestamp": f"{previous}T15:00:00+08:00",
+                "quality_status": "ok",
+            },
+        }, report_type="morning_report", record_data_date=previous, previous_trade_day=previous)
+        self.assertEqual(section["stale_input"], "false")
+        self.assertEqual(section["freshness_reason"], "fresh")
+
+    def test_closing_report_rejects_previous_trading_day_fact(self):
+        previous = "2026-12-24"
+        section = self._section({
+            "fact_ref": {
+                "kind": "market_all", "data_date": previous,
+                "source_timestamp": f"{previous}T15:00:00+08:00",
+                "quality_status": "ok",
+            },
+        }, report_type="closing_report", previous_trade_day=previous)
+        self.assertEqual(section["stale_input"], "true")
+        self.assertEqual(section["freshness_reason"], "underlying_fact_date_outside_report_window")
+
+    def test_global_context_can_use_previous_trading_day_timestamp(self):
+        previous = "2026-12-24"
+        section = self._section({
+            "quality_status": "ok",
+            "indices": [{
+                "name": "global index",
+                "source_timestamp": f"{previous}T16:00:00+08:00",
+            }],
+        }, report_type="closing_report", previous_trade_day=previous)
+        self.assertEqual(section["stale_input"], "false")
+        self.assertEqual(section["freshness_reason"], "fresh")
 
     def test_public_pool_keeps_safe_fact_source_and_quality_metadata(self):
         payload = safe_public_payload({
