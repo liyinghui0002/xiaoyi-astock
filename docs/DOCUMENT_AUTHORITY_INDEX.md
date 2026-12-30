@@ -322,3 +322,9 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - **测试入口**：`tests/test_u30_cross_board.py`；覆盖manifest白名单、缺失基准显式UNKNOWN、非PIT诊断输出。
 - **候选PR**：#473；仅接线代码与测试，PIT恒false，不注册/不调度/不生产运行。
 - **运行数据限制**：runtime-data当前无 `market_kline_daily_sh000001`，故矩阵当前无法产生完整基准超额收益；U14指数日K来源资格另行研究。
+
+## 2026-12-31｜U27跨日afterhours补跑目标日传递
+- **代码入口**：`ci/run_group.py::run_units` 将 `target_day` 仅传给 `u27_display`；`units/u27_display.py::analyze` 用目标交易日生成报告与outbox日期。
+- **测试入口**：`tests/test_u27_notification_pipeline.py`；覆盖12/31凌晨补跑target_day=12/30时文件名仍为12/30，以及runner传参。
+- **候选PR**：#475；尚待精确HEAD CI与自然跨日回执，未宣称生产修复完成。
+- **证据**：Run `52809554166` / Job `163467477528` 证明target_day=2026-12-30而报告文件为`closing_brief_2026-12-31.md`；report outbox被`report_window_before`正确阻止。

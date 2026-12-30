@@ -30,6 +30,100 @@ _NEWS = [{
 _NEWS_STATUS = [{"source_id": "fed_monetary", "status": "ok", "items": 1}]
 
 
+
+class TestU27TargetDayPropagation(unittest.TestCase):
+    def test_run_units_sets_target_day_and_report_type_only_for_u27(self):
+        observed = {}
+
+        class FakeUnit:
+            def __init__(self, mode):
+                self.mode = mode
+                self.params = {}
+
+            def run(self):
+                observed["mode"] = self.mode
+                observed["target_day"] = self.params.get("target_day")
+                observed["report_type"] = getattr(self, "notification_report_type", None)
+                return {"unit_id": "u27_display", "status": "success"}
+
+            def close(self):
+                observed["closed"] = True
+
+        with (
+            patch.dict(run_group.UNITS, {"u27_display": FakeUnit}),
+            patch.object(run_group, "now_iso", return_value="2026-12-31T02:07:00+08:00"),
+        ):
+            receipts = run_group.run_units(
+                ["u27_display"], "normal", False,
+                notification_report_type="closing_report",
+                target_day="2026-12-30",
+            )
+
+        self.assertEqual(observed["target_day"], "2026-12-30")
+        self.assertEqual(observed["report_type"], "closing_report")
+        self.assertEqual(observed["mode"], "normal")
+        self.assertTrue(observed["closed"])
+        self.assertEqual(receipts[0]["status"], "success")
+
+    def test_run_units_does_not_add_target_day_to_non_u27(self):
+        observed = {}
+
+        class FakeUnit:
+            def __init__(self, mode):
+                self.mode = mode
+                self.params = {}
+
+            def run(self):
+                observed["target_day"] = self.params.get("target_day")
+                return {"unit_id": "u15_global_review", "status": "success"}
+
+            def close(self):
+                pass
+
+        with (
+            patch.dict(run_group.UNITS, {"u15_global_review": FakeUnit}),
+            patch.object(run_group, "now_iso", return_value="2026-12-31T02:07:00+08:00"),
+        ):
+            run_group.run_units(
+                ["u15_global_review"], "normal", False,
+                notification_report_type="closing_report",
+                target_day="2026-12-30",
+            )
+
+        self.assertIsNone(observed["target_day"])
+
+    def test_watchdog_main_passes_catchup_target_day_to_u27_run_units(self):
+        import sys
+
+        argv = [
+            "run_group.py", "--group", "watchdog", "--mode", "normal",
+            "--target-day", "2026-12-30",
+        ]
+        with (
+            patch.object(sys, "argv", argv),
+            patch.object(run_group, "ensure_dirs"),
+            patch.object(run_group, "market_context", return_value={
+                "trade_day": True, "trade_day_status": True, "phase": "premarket",
+            }),
+            patch.object(run_group, "catchup_plan", return_value=["afterhours"]),
+            patch.object(run_group, "_today_group_receipts", return_value=[]),
+            patch.object(run_group, "watchdog_unit_order", return_value=["u27_display"]),
+            patch.object(run_group, "_begin_group_run", return_value="receipt.json"),
+            patch.object(run_group, "run_units", return_value=[
+                {"unit_id": "u27_display", "status": "success"},
+            ]) as run_units,
+            patch.object(run_group, "_finish"),
+            patch.object(run_group, "now_iso", return_value="2026-12-31T02:07:00+08:00"),
+        ):
+            code = run_group.main()
+
+        self.assertEqual(code, 0)
+        run_units.assert_called_once_with(
+            ["u27_display"], "normal", False,
+            notification_report_type="closing_report",
+            target_day="2026-12-30",
+        )
+
 class TestWeekendGlobalCollection(unittest.TestCase):
     def test_existing_closed_market_protection_exempts_only_global_collect(self):
         closed = {"trade_day": False, "trade_day_status": False}
