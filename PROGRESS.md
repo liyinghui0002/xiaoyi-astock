@@ -1,6 +1,14 @@
+## 2026-12-30｜U30 P6隔离mode=test生命周期烟测合入（U30_P6_MODE_TEST_SMOKE_001）
+
+- **当前main**：`8ec2e37cfdac54ac87db188b01281edfb3cb239a`（PR #364 merge）；P6源HEAD `212c5f9da45a33c2f82a7991593de300d59b00e7`，base `27556dc67d6ae8cb925e962425a2bdecfff1f417`，5 ahead / 0 behind，5个U30文件。
+- **精确HEAD CI**：Run `52650898999` / Job `162935614909` SUCCESS，`1638 tests / OK`；preflight 21/21 required files、113/113 rule markers、无缺失；manifest 29 units / 0 errors / 2 warnings。Freshness Run `52650899076` / Job `162935615233` SUCCESS，base_behind_main=0、head_ahead_base=5、head_behind_base=0、reasons=[]。CI明确`shared_pool_written=false`、`production_state_written=false`。
+- **P6实际烟测**：通过真实`U30CrossBoard(mode="test").run()`两次；临时目录内state.test.sqlite与shared_pool-test存在，state.sqlite与normal shared_pool不存在；首次输出newly_observed，第二次读取U30历史后role_expanded；通过真实pool.publish/read_output/read_output_history验证输出。
+- **边界**：仅合成fixture，不访问外网/Sina，不启用成员查询；不是实时数据或生产运行。U30仍未注册、未调度、未生产运行。P2许可与P5严格PIT证据继续阻塞；P7未开始。
+- **流程纠正**：一次test-only文件曾误写main，已由PR #363最小revert；随后通过显式branch的PR #364重新合入。AGENTS.md已增加Contents API写入必须显式branch及前后HEAD核验规则。
+
 ## 2026-12-30｜U30 P5共享PIT引擎依赖对账（U30_P5_SHARED_PIT_REUSE_001）
 
-- **当前main**：`c8a1e57d83e1c3cce8cdebc31b917ef8d4efd166`；U30 P4代码已在PR #359合入，P4真实运行态历史仍待U30经批准的mode=test运行。
+- **当前main**：`8ec2e37cfdac54ac87db188b01281edfb3cb239a`；U30 P4代码已在PR #359合入，P4真实运行态历史仍待U30经批准的mode=test运行。
 - **去重发现**：PR #38已存在共享PITBacktestEngine、EvidenceRecord/UniverseSnapshot/StrategyVersion/OutcomeLabel、run_unit_with_pit适配器与ReplayContext时间证据门。U30 P5确定复用，不再建立第二套通用PIT引擎。
 - **PR #38现状**：Draft/open，HEAD `52fb8cfe135a8949e25241e0c6f25e1f050b6aa5`，base `fe87b9cc9e9bc578a86ea241f0def27126b9611d`，相对当前main 270 ahead / 1433 behind，44 paths，触及core/replay/facts/unit/pool/U26/U10-U13，mergeable=false。未整支合并；既有review要求修复OutcomeLabel append去重哈希校验/并发锁、全局ERRORS编号迁移，并保留main U26 v2.1与U13公共窗口契约。
 - **U30适配映射**：成员快照→UniverseSnapshot/EvidenceRecord；U13 3/5/10/20窗口→EvidenceRecord；U14行情/板块事实→EvidenceRecord；U30以mode=test通过run_unit_with_pit运行，锁定代码/参数SHA和decision_cutoff。
