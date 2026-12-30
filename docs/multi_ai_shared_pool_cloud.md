@@ -7,7 +7,7 @@
 
 ## 一、为什么需要云仓落地
 
-- 本地共享池 `data/multi_ai_pool/recommendations.jsonl` 在 `data/` 下（`.gitignore` 排除），`ci/snapshot.py` 只同步 `data/units` 与 `data/shared_pool`，**不跨 workflow 持久化**，其它 AI 无法读到。
+- 本地共享池 `data/multi_ai_pool/recommendations.jsonl` 在 `data/` 下（`.gitignore` 排除）。当前 `ci/snapshot.py` 已有可选 `_stage_multi_ai_pool` 中转逻辑，但它只在本地源文件存在且通过校验时才会写入 `runtime-data/data/multi_ai_pool/`；截至2026-12-30当前runtime-data HEAD `b9547daf9439f0389362ec3d42d9317d7ea7d1d7`，该目录不存在，**尚无非零记录同步回执**。该同仓runtime-data中转也不等于向外部 `ai-cloud-workstation` 自动写入。
 - 云仓 `ai-cloud-workstation` 是多 AI 共同可读的长期资料仓：把推荐记录落到 `shared_pool/`，多模型结果对比才有真实数据源。
 - 本契约只规定**共享池文件位置、字段与边界**；不改变主系统任何单元行为、评分、阈值或通知。
 
@@ -193,3 +193,12 @@ JSONL 字段（与 `core/multi_ai_pool.py` 一致，另加 `reason`）：
 此外，PR #57中的 `authenticated_ai_id` 只是可信适配器传入参数，不是远端身份认证；`raw_opinion` 虽限制长度并检查部分结构化敏感字段名，但没有证明自由文本已通过语义DLP/凭据检测。故不得把该候选称为已认证、已隔离或可直接生产复用。
 
 **后续约束：** 完整AI意见先保留在各席位自身隔离区；如需跨席位持久化，必须先建立真实受控的私有存储与访问授权，完成自由文本DLP/脱敏、身份认证、schema/幂等/U08隔离和快照对齐验证。云仓结构化推荐池继续保持最小字段，不新增raw_opinion自由文本。此节是架构审查与复用约束，不代表已经实现或批准任何写入/部署。
+
+
+## 十一、2026-12-30｜自动化与真实运行回执复核
+
+- **同仓runtime-data中转**：`ci/snapshot.py`包含可选`_stage_multi_ai_pool`，`.github/workflows/scheduled-run.yml`会在分组运行后执行snapshot save；但当前runtime-data HEAD `b9547daf9439f0389362ec3d42d9317d7ea7d1d7`的目录树没有`data/multi_ai_pool/`，故没有非零共享池中转证据。该功能不等于外部云仓自动写入。
+- **外部云仓实际数据**：`ai-cloud-workstation`当前`shared_pool/recommendations.jsonl`共154条（xiaoyi1 77、xiaoyi_duck 77）；README将其来源标记为`main_system_output_extraction`，只能视作主系统输出抽取，不是独立推演。
+- **每日反馈**：2026-12-30反馈文件在计划08:30(+08)首个调度窗口前已提交，状态`no_pool_data`；index仍为`daily_automation_effective=false`、`records_today=0`。任务ID 22163013在当前Automations连接范围不可访问，故自动首跑保持UNKNOWN，不把手工写回当自动执行。
+- **U26账本边界**：U26案例学习已有afterhours/watchdog自然运行和cases.jsonl持久化；但当前runtime-data U26目录没有`multi_ai_selection_pool.jsonl`/`multi_ai_comparisons.jsonl`，不能据此宣称多AI比较账本已运行。
+- **工具边界**：`ci/multi_ai_pool_export.py`只读；`ci/multi_ai_xiaoyi1_emit.py`默认dry-run；每日反馈/比较审计没有仓库定时workflow调用。云仓写入仍是单独授权动作。
