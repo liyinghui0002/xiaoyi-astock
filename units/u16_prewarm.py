@@ -91,7 +91,7 @@ class U16Prewarm(UnitBase):
                                      "prev_close": s["prev_close"], "day_high": s["high"], "day_low": s["low"],
                                      "amount_yi": round(s["amount"] / 1e8, 2),
                                      "announcement_categories": ann_cats,
-                                     "fact_ref": {"kind": "market_all", "data_date": fact_date}},
+                                     "fact_ref": facts.public_ref(fact) if fact else None},
                         "source_ids": [f"pool:{uid}", "fact:market_all"],
                         "source_timestamp": str(s.get("ticktime") or "missing"),
                         "risks": ["预热清单基于最近快照，开盘前集合竞价可能改变价位"],
