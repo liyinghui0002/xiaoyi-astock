@@ -35,13 +35,10 @@ SHANGHAI = timezone(timedelta(hours=8))
 def _previous_trade_day(day: str) -> date | None:
     """Resolve the previous A-share trading day from the local calendar cache only."""
     try:
-        previous = calendar.pretrade_date(day)
-        if previous is not None:
-            return previous
         target = date.fromisoformat(day)
     except (TypeError, ValueError):
         return None
-    # pretrade_date is same-year optimized; scan back across year boundaries if needed.
+    # Use is_trading_day so manual open/closed overrides and year boundaries are honored.
     for offset in range(1, 16):
         candidate = target - timedelta(days=offset)
         try:
