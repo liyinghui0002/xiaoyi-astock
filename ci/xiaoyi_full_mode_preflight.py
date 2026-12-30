@@ -209,6 +209,9 @@ REQUIRED_MARKERS = {
     ),
     "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md": (
         "XIAOYI_FULL_MODE_PREFLIGHT_001",
+        "XIAOYI_EVIDENCE_CHAIN_TROUBLESHOOTING_001",
+        "从用户可见结果向内追踪第一个断点",
+        "provider accepted 不等于用户设备实收",
         "python ci/xiaoyi_full_mode_preflight.py",
         "逐个读取Job steps",
         "RUNTIME_DATA_PUBLIC_TEXT_BOUNDARY_001",
