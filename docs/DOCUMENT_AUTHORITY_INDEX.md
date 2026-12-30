@@ -155,3 +155,9 @@
 - **同一闭环的白话层**：`docs/unit_blueprints/U26-multi-ai-feedback-learning.md` 〇节、`docs/XIAOYI_PROJECT_VISION_AND_HANDOVER.md` 五·补；工程契约仍以 U26 单元蓝图、云仓 `shared_pool/README.md` 与 §45.16–45.34 为准，白话层不替代契约。
 - **接线**：`AGENTS.md` 新规则段 + `MULTI_AI_PARTICIPANT_BOOTSTRAP_001` 第 0 项、启动自检新段、`ci/xiaoyi_full_mode_preflight.py` 的 REQUIRED_FILES 与两个 REQUIRED_MARKERS 元组、`tests/test_multi_ai_owner_intent_onboarding.py` 静态与负向守卫、`.github/workflows/test-pre-layout.yml` 精确 paths 与专项步骤、`docs/deployment.md` 第十四节「接手意图入口」行。
 - **状态**：意图已写 / 规则已接线 / 精确 HEAD CI / 已合并 / 私仓资料权威回写 / 首次自然 schedule 回执 / 每日自动执行生效 / 生产验收**互不冒充**；本段无新增代码入口、无新增推荐、无新增自动化任务，不宣称身份认证已实现或日频自动执行已生效。
+
+## 2026-12-30｜U30 P3逐窗时间证据与P5事件时间
+
+- **P3接口候选**：PR #400（Draft）；学习记录 `docs/self_learning/2026-12-30-u13-window-time-evidence-contract.md`。逐日source/collection时间与每窗knowledge_mode经显式pool白名单发布；不新增采集。
+- **P5事件时间修复**：PR #399已合入main；学习记录 `docs/self_learning/2026-12-30-pit-replay-finding-event-time.md`。回放finding事件时间使用as_of，collected_at保留真实入库时间。
+- **未完成边界**：ReplayContext不接受旧adapter的evidence_mode；adapter须显式映射DataMode并重验EvidenceRecord。P2许可、U30严格PIT资格与生产接线仍阻塞。

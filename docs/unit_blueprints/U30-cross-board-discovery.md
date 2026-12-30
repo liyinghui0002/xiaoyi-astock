@@ -327,8 +327,23 @@ P4纯函数、公开输出消费和状态变化回归已由PR #359合入main；�
 ## 本轮阶段状态校准（2026-12-30）
 
 - P2：成员源许可与可信时间字段仍未满足，自动采集/长期归档暂停。
-- P3：U13窗口已公开可消费，但缺逐窗来源时间/knowledge_mode；K线响应矩阵仍是显式输入的非PIT诊断，未自动接线。
+- P3：U13逐窗时间证据公开契约由PR #400（Draft）候选补齐；合并前main仍缺字段，U30保持pit_eligible=false。K线响应矩阵仍是显式输入的非PIT诊断，未自动接线。
 - P4：PR #359已合入并通过当时精确HEAD测试；真实运行态历史尚未产生。
-- P5：共享PIT引擎核心候选由PR #391承接，精确HEAD CI尚待回读；OutcomeLabel账本篡改行去重/并发锁与U30适配器仍未完成。
+- P5：共享PIT引擎PR #391、OutcomeLedger PR #396和replay finding事件时间修复PR #399均已合入main；U30 adapter仍需完成DataMode/evidence_mode兼容和证据重验，P2/P3严格PIT资格仍未满足。
 - P6：PR #364的U30CrossBoard(mode=test)合成数据隔离生命周期烟测已合入并通过CI；不代表自然数据或生产运行。
 - P7未开始；U30仍未注册、未调度、未生产运行。
+
+
+## 24. P3 U13逐窗时间证据公开契约（PR #400候选，2026-12-30）
+
+- U13聚合器原本已逐日验证并保存`source_available_at`、`collected_at`，但窗口公开摘要没有把两者放入`continuity.daily_direction_sequence[]`，也未在每窗保留`knowledge_mode`。
+- PR #400（Draft）候选仅增加已验证元数据输出，并通过core/pool.py精确白名单放行；未知嵌套键、自由文本和未批准horizon继续过滤。公式、provider、单位、窗口长度和数据请求预算不变。
+- `public_history_reconstruction`允许`collected_at > as_of`，仍明确标识为事后公开重建，不等于系统当时已知。
+- 即使PR合入，U30仍保持`pit_eligible=false`，因为P2成员源许可/有效区间、U14历史来源覆盖等仍未解决。
+
+## 25. P5 finding事件时间与实际入库时间分离（PR #399，2026-12-30）
+
+- PR #399已合入main，merge `cd641ff510577b11817886951a23c5ec18a17de9`。
+- replay findings的`event_time`和`first_entry_time`使用`ReplayContext.as_of`；`collected_at`保持实际写入时刻；普通运行与runlog墙钟时间不变。
+- 精确HEAD Full-mode Run `52681726063` / Job `163037167241`：2328 tests / OK；Freshness Run `52681726020` / Job `163037167098` SUCCESS。
+- 只修复事件时间语义，不代表adapter、DataMode映射、P2/P3数据资格或U30生产回放完成。
