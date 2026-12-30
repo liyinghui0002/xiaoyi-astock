@@ -567,3 +567,4 @@
 - 只修已证实的故障层，保留授权门禁、默认行为、fail-open 与单元独立性；用真实 payload 形态补正向/负向测试，并在最终精确 HEAD 复测。
 - 分别标注代码修改、测试、提交、合并、自然运行、provider accepted 与设备实收；accepted 不等于送达，CI 绿色不等于 schedule 恢复。
 - 本规则由 AGENTS.md、本启动自检、ci/xiaoyi_full_mode_preflight.py 必需文件/标记和 tests/test_xiaoyi_full_mode_preflight.py 守卫接入；本地 checkout 可用时人工运行 preflight，平台没有已验证的对话自动 Hook。
+- 规则标记复核：从用户可见结果向内追踪第一个断点；provider accepted 不等于用户设备实收。
