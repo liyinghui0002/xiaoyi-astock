@@ -160,3 +160,13 @@
 | `feat/multi-ai-daily-feedback-group-parity-20261230` | `23a9e717cdf863dae8c9253c3f2d46b2f9cdeaf4` | #367（`merged_at=2026-12-30T01:26:09Z`，merge commit `5bc4ee880f04517a9d537b108664f0ebe7e8458f`） | HEAD 是 main `5bc4ee8` 祖先（`git merge-base --is-ancestor` 通过）；#367 已合并；开放 PR 中该 head 无条目 | **删除并登记**，恢复方式 `git push origin 23a9e717cdf863dae8c9253c3f2d46b2f9cdeaf4:refs/heads/feat/multi-ai-daily-feedback-group-parity-20261230` |
 
 删除前后回读：远程分支 60 → **59**（`git ls-remote origin refs/heads/<分支>` 返回 0 行）；main `5bc4ee8`、runtime-data `b9547da` 未改动；未关闭/编辑任何 PR、未改 workflow / cron / Secret / Runner / 通知 / 交易 / 调度，未 dispatch / rerun / cancel。开工与删除前均按段 78 并发纪律回读近 20 个 Actions run 的 headBranch、workflow 触发面（无 `on: delete`）、两仓 `.git/*.lock` 与本地进程，确认另一 AI 窗口（U30 系列，#365 仍开放）无新写入，删除动作不干扰并发窗口。
+
+## 八、段 80 自身功能分支清理补记
+
+按同一三条件复核本段新建、已合并的功能分支后清理：
+
+| 分支 | HEAD SHA | 关联已合并 PR | 三条件复核 | 处置 |
+|---|---|---|---|---|
+| `feat/multi-ai-daily-feedback-field-coherence-20261230` | `1e4c7d90381fcb8b59e4f8306dd838b41667aa70` | #368（`merged_at=2026-12-30T01:44:59Z`，merge commit `26da6106b86ca5b9ca41710505640abc46927771`） | HEAD 是 main `26da610` 祖先（`git merge-base --is-ancestor` 通过）；#368 已合并；开放 PR 中该 head 无条目 | **删除并登记**，恢复方式 `git push origin 1e4c7d90381fcb8b59e4f8306dd838b41667aa70:refs/heads/feat/multi-ai-daily-feedback-field-coherence-20261230` |
+
+删除前后回读：远程分支 60 → **59**（`git ls-remote origin refs/heads/<分支>` 返回 0 行）；main `26da610`、runtime-data `b9547da` 未改动；未关闭/编辑任何 PR、未改 workflow / cron / Secret / Runner / 通知 / 交易 / 调度，未 dispatch / rerun / cancel。开工、合并前与删除前均按段 78 并发纪律回读三仓 HEAD、开放 PR、近 15 个 Actions run 的 headBranch、workflow 触发面（无 `on: delete`）、两仓 `.git/*.lock` 与本地进程，确认另一 AI 窗口（U30 系列，#365 仍开放，最后活动 01:06:33Z）无新写入，删除动作不干扰并发窗口。
