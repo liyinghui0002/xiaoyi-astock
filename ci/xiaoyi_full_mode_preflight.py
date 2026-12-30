@@ -99,6 +99,8 @@ REQUIRED_MARKERS = {
         "分层结果只做只读透传",
         "MULTI_AI_DAILY_FEEDBACK_INDEPENDENCE_COVERAGE_001",
         "标注覆盖只对账不裁决",
+        "MULTI_AI_DAILY_FEEDBACK_INDEPENDENCE_GROUP_PARITY_001",
+        "分组归属只对账不裁决",
     ),
     "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md": (
         "XIAOYI_FULL_MODE_PREFLIGHT_001",
@@ -158,6 +160,8 @@ REQUIRED_MARKERS = {
         "分层结果只做只读透传",
         "MULTI_AI_DAILY_FEEDBACK_INDEPENDENCE_COVERAGE_001",
         "标注覆盖只对账不裁决",
+        "MULTI_AI_DAILY_FEEDBACK_INDEPENDENCE_GROUP_PARITY_001",
+        "分组归属只对账不裁决",
     ),
 }
 
