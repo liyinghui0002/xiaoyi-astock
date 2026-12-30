@@ -135,10 +135,9 @@ def _safe_evidence(value: Any) -> dict[str, Any]:
     if not isinstance(value, dict):
         return {}
     out: dict[str, Any] = {}
-    for key in _PUBLIC_EVIDENCE_FIELDS:
-        if key not in value:
+    for key, item in value.items():
+        if key not in _PUBLIC_EVIDENCE_FIELDS and not key.endswith("_fact_ref"):
             continue
-        item = value[key]
         if key == "fact_ref" or key.endswith("_fact_ref"):
             safe = _safe_nested(item, _PUBLIC_FACT_REF_FIELDS)
             if safe:
@@ -277,7 +276,7 @@ _PUBLIC_NESTED_FIELDS = {
     "library_total", "key", "market_stage", "quality_summary", "offhours_context",
     "watchlist", "gaps", "phase", "replay", "alerts", "signals", "day", "coverage",
     "picks", "evaluated", "selected", "missing_history", "horizon_complete_cases",
-    "source_units", "uses_shared_u14_facts_only", "best_unit", "brief_file",
+    "source_units", "uses_shared_u14_facts_only", "best_unit", "brief_file", "quality_status",
     "source_sections", "early_watch", "broad_queue_pending", "note", "box",
     "market_all", "indexes", "boards_concept", "market_kline_daily",
     "ret5", "ret20", "ret60", "from_high60_pct", "vol_ratio5_20", "consec_limit_up",
