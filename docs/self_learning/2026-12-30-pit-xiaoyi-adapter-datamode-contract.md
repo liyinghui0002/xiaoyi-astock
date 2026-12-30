@@ -24,3 +24,9 @@ EvidenceRecord receipts now include `value_sha256`, `effective_from`, `effective
 - `actual_historical_consumption_proven` remains false even when historical input was archived by as_of.
 - P2 licensing, atomic membership snapshots and U14/P3 source coverage remain independent blockers; no adapter can upgrade `pit_eligible` by itself.
 - The adapter does not add live data fetching, persistent archive writes, or a second PIT engine/ledger.
+
+
+## Merge receipt (2026-12-30)
+
+- PR #403已合入main（merge `cb954a56ebb1ae24190b7a036235820a7fc6732f`，源HEAD `60c91476b91361db38423db3f5d5b8fac62ce912`）。PIT engine 25 tests、adapter 14 tests、U13 26 tests、pool 1 test、receipt 9+6+2 tests、全量2356 tests均通过；U28 pre-layout全量2356 tests通过，manifest 29 units / 0 errors / 2 warnings；Freshness Run `52684875837` 与复核Run `52684960205` SUCCESS。
+- PR #403 is a test-mode adapter only; U30 remains unregistered, unscheduled and not production-run. `pit_eligible=false` until P2/P3 requirements are independently met.

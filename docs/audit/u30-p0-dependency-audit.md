@@ -442,19 +442,32 @@
 
 - 当前main `core/replay.py::ReplayContext`接受`require_collected_by_asof`，但没有旧adapter传入的`evidence_mode`字段；旧`build_replay_context()`直接传入该字段仍会触发TypeError。不得把旧adapter原样复制到main。
 - 原finding事件时间缺陷已由PR #399合入修复：replay findings使用`as_of`，实际`collected_at`独立使用写入时墙钟；正常运行不变。Run `52681726063` / Job `163037167241`：2328 tests / OK；Freshness Run `52681726020` / Job `163037167098` SUCCESS。
-- PR #403（Draft）在当前main实现DataMode适配：重验manifest SHA、StrategyVersion、每条EvidenceRecord及universe receipt；将STRICT_ARCHIVED映射为`require_collected_by_asof=True`，PUBLIC/PROXY映射为False但必须先通过各自EvidenceRecord模式验证；保留source_available_at门禁，且运行仅限mode=test并阻断网络。EvidenceRecord receipt增加value_sha256/effective区间/assumption_ref/version_id；旧清单缺字段时fail-closed并要求重新生成。精确HEAD CI仍待完成。
+- PR #403已合入main，实现DataMode适配：重验manifest SHA、StrategyVersion、每条EvidenceRecord及universe receipt；将STRICT_ARCHIVED映射为`require_collected_by_asof=True`，PUBLIC/PROXY映射为False但必须先通过各自EvidenceRecord模式验证；保留source_available_at门禁，且运行仅限mode=test并阻断网络。EvidenceRecord receipt增加value_sha256/effective区间/assumption_ref/version_id；旧清单缺字段时fail-closed并要求重新生成。PR #403已合入main（merge `cb954a56ebb1ae24190b7a036235820a7fc6732f`，源HEAD `60c91476b91361db38423db3f5d5b8fac62ce912`）。PIT engine 25 tests、adapter 14 tests、U13 26 tests、pool 1 test、receipt 9+6+2 tests、全量2356 tests均通过；U28 pre-layout全量2356 tests通过，manifest 29 units / 0 errors / 2 warnings；Freshness Run `52684875837` 与复核Run `52684960205` SUCCESS。
 - U30仍受P2来源许可/成员快照有效区间和P3逐日时间证据约束；本轮不把`pit_eligible`提升为true，不注册、不调度、不生产运行。
 
 
 ## 2026-12-30｜P3 U13逐窗时间证据候选与P5事件时间修复
 
-- PR #400（Draft）候选从U13既有eligible rows公开逐日`source_available_at`/`collected_at`，每个3/5/10/20窗口携带现有`knowledge_mode`；pool sanitizer只放行精确字段。没有新增取数/归档。
+- PR #400已合入main，从U13既有eligible rows公开逐日`source_available_at`/`collected_at`，每个3/5/10/20窗口携带现有`knowledge_mode`；pool sanitizer只放行精确字段。没有新增取数/归档。
 - PR #399已合入main（merge `cd641ff510577b11817886951a23c5ec18a17de9`），修复replay finding event_time与实际collected_at混淆。该修复不解决adapter的DataMode/evidence_mode兼容，也不代表严格PIT来源资格成立。
 
 
-## 2026-12-30｜P5 DataMode适配器当前主线候选
+## 2026-12-30｜P5 DataMode适配器合并回执
 
-- PR #403（Draft）从main `6e6fcf1e378f45bf336ea5b6793559b92f406f97`重建，不依赖旧PR #38分支；PR #402为旧基线候选，待新PR精确CI后关闭为superseded/unmerged。
+- PR #403已从当前main选择性合并；PR #402已关闭为superseded/unmerged，PR #38仍保留Draft以供其他未移植改动审查。
 - adapter不再向ReplayContext传入旧`evidence_mode`参数，而是先重验manifest与EvidenceRecord，再映射当前`require_collected_by_asof`；STRICT_ARCHIVED=True，PUBLIC/PROXY=False。
 - 运行限定mode=test，核对代码/参数SHA，并在整个unit.run期间禁用网络；finding事件时间复用PR #399的as_of/collected_at分离。
-- 这只是P5 test-mode adapter候选，不是U30注册、调度或生产运行；P2/P3资格未满足时U30仍保持`pit_eligible=false`。
+- 这只是P5 test-mode adapter，不是U30注册、调度或生产运行；P2/P3资格未满足时U30仍保持`pit_eligible=false`。
+
+
+## 2026-12-30｜P2新浪官方许可与API产品边界复核
+
+- 新浪财经官方用户协议页面当前展示的协议版本发布日期/生效日期为2020-09-23（官方账号于2021-05-12发布）。第2.5条要求未经事先书面授权不得对服务进行未授权访问/使用；第2.7条仅明示个人、不可转让、非独占、非商业使用，并保留未明示授权权利；第6.1条对商业复制/读取及在源页面外整理展示设书面许可条件；第6.2条进一步限制获许可后的分享/转发；第10.1条明确未经许可不得通过机器人/蜘蛛监视、复制、传播或展示内容。
+- 新浪财经官方MCP仓库README列出`cnSectorComponentsRanking`（A股指数和行业板块成分股）接口，并明确MCP/API不支持商用。官方智研平台帮助页说明APIKey申请、接口调用权限与配额机制；“可免费申请APIKey”不等于所有具体API免费，也不等于自动授予长期存储、历史归档、站外展示或再分发权。
+- 本次只核验公开官方条款/产品说明，没有调用API、没有申请/保存APIKey、没有触发成员查询。当前没有取得针对本项目自动抓取、长期保存和输出展示的书面授权，也未找到该成员接口提供可验证provider_data_date、source_available_at、valid_from/valid_to及原子分页快照的公开承诺。
+- **结论与处置不变**：`enable_member_lookup=false`、`membership_data_use_authorized=false`保持默认；P2持续采集/历史快照/站外展示/再分发继续暂停。即使取得非商业API访问权限，仍须单独验证时间字段、快照原子性和保存/展示边界，才能重新评估PIT资格。
+- 官方来源：
+  - 新浪财经用户协议：https://finance.sina.cn/2021-05-12/detail-ikmxzfmm2033220.d.html
+  - 新浪财经MCP仓库README：https://github.com/sinafinance/mcpserver
+  - 新浪财经智研平台帮助：https://zyhub.finance.sina.cn/help
+  - 新浪财经MCP接口目录：https://zyhub.finance.sina.cn/mcp
