@@ -261,6 +261,7 @@ on:
       - "tests/test_multi_ai_independence_leak_audit.py"
       - "tests/test_multi_ai_independence_leak_contract.py"
       - "docs/self_learning/2026-12-30-multi-ai-independence-leak-hardening.md"
+      - "docs/self_learning/2026-12-30-xiaoyi-evidence-chain-troubleshooting.md"
 
 permissions:
   contents: read
@@ -305,6 +306,8 @@ jobs:
         run: python tests/test_multi_ai_independence_leak_audit.py -v
       - name: Run multi-AI independence leak hardening contract guards
         run: python tests/test_multi_ai_independence_leak_contract.py -v
+      - name: Run evidence-chain troubleshooting preflight guards
+        run: python -m unittest tests.test_xiaoyi_full_mode_preflight -v
       - name: Stage historical evidence into owning unit test folders
         run: python scripts/stage_unit_replay_evidence.py
       - name: Run isolated unit and replay tests
