@@ -7,8 +7,8 @@
 
 - 当前main基线：`b29c89c13175a1320abf44827f0cf304c25cee5d`。
 - 当前续接分支：`research/u14-baostock-index-kline-probe-20261230-r5`，从上述main SHA创建，避免沿用过期父线。
-- 当前PR #426（Draft）已通过merge commit `1fd750a9cf8a028ce1c943f5193fce3578fb00a3`将最新main `b29c89c13175a1320abf44827f0cf304c25cee5d`并入r5；compare 14 ahead / 0 behind。该合并只补入main的通知outbox锁文件更新，不改U14代码/数据；merge commit精确HEAD待本轮全模式与freshness复核。
-- 旧PR #416（base `6b8f23fb...`）与#421（base `a0e50ad...`）均已关闭未合并。PR #423（base `7010594...`）因main继续前进到`7e07b718...`而过期，现由PR #426（r5）替代；PR #423将在新PR精确HEAD验证后关闭。旧分支保留作审计记录，当前工具未提供删除远端分支的能力。
+- 当前PR #426（Draft）最新HEAD `70e7ddd5b5277e7d6cc8eb62c5e6138860c7ae2c`，base main `b29c89c13175a1320abf44827f0cf304c25cee5d`，17 ahead / 0 behind。通过merge commit `1fd750a9cf8a028ce1c943f5193fce3578fb00a3`纳入main的通知outbox锁文件更新，保留r5全部内容。
+- 旧PR #416（base `6b8f23fb...`）与#421（base `a0e50ad...`）均已关闭未合并。PR #423（base `7010594...`）因main继续前进到`7e07b718...`而过期，现已关闭未合并，由PR #426（r5）替代。旧分支保留作审计记录，当前工具未提供删除远端分支的能力。
 - 原PR #414已关闭未合并；#416是其后继研究PR。历史PR #146的BaoStock范围是证券状态/个股日线/复权接口，不是指数日线，不能替代本次指数资格审查。
 - 最近一次成功在线探针：Run `52718839447` / Job `163159209342`，代码/测试HEAD `dfb3cf101e5fcbbc796d482f44d9db921008e23f`，BaoStock client 0.9.4，六项探针单测通过。
 - 该次成功样本：`sh.000001`、`sz.399001`、`sz.399006`、`sh.000300`、`sh.000905` 各59条有效唯一日线，日期范围2026-10-08至2026-12-29；重复/无效行0；未持久化原始行情。
@@ -148,6 +148,7 @@ BaoStock日线返回`date`是交易所行情日期，不是供应商发布时间
 
 ## 10. 当前main精确HEAD验证回执
 
-- PR #426 merge HEAD `1fd750a9cf8a028ce1c943f5193fce3578fb00a3`，base main `b29c89c13175a1320abf44827f0cf304c25cee5d`，14 ahead / 0 behind。
-- 此前r5未合并主线锁文件时的Full-mode Run `52722897093` / Job `163172860100`：`Ran 2456 tests / OK`；manifest 29 units / 0 errors / 2 warnings。merge HEAD `1fd750a...`的最终验证待本轮回执。
+- PR #426 HEAD `70e7ddd5b5277e7d6cc8eb62c5e6138860c7ae2c`，base main `b29c89c13175a1320abf44827f0cf304c25cee5d`，17 ahead / 0 behind。
+- Full-mode Run `52723595783` / Job `163175219720`：`Ran 2456 tests / OK`；manifest 29 units / 0 errors / 2 warnings。
+- Freshness Run `52723595749` / Job `163175218870`：`status=pass`、`reasons=[]`，base/head如上。
 - 这是研究分支测试与仓库新鲜度证据，不是生产采集、自然运行或设备送达证据；PR仍保持Draft。
