@@ -369,6 +369,25 @@ class U27SourceEvidenceContractTests(unittest.TestCase):
         self.assertEqual(section["stale_input"], "false")
         self.assertEqual(section["freshness_reason"], "fresh")
 
+    def test_latest_news_publication_on_previous_trade_day_is_in_window(self):
+        previous = "2026-12-24"
+        section = self._section({
+            "quality_status": "ok",
+            "news": [{"published_at": f"{previous}T18:00:00+08:00"}],
+        }, report_type="closing_report", previous_trade_day=previous)
+        self.assertEqual(section["stale_input"], "false")
+        self.assertEqual(section["freshness_reason"], "fresh")
+
+    def test_latest_news_publication_before_previous_trade_day_is_stale(self):
+        previous = "2026-12-24"
+        older = "2026-12-23"
+        section = self._section({
+            "quality_status": "ok",
+            "news": [{"published_at": f"{older}T18:00:00+08:00"}],
+        }, report_type="closing_report", previous_trade_day=previous)
+        self.assertEqual(section["stale_input"], "true")
+        self.assertEqual(section["freshness_reason"], "published_source_time_outside_context_window")
+
     def test_public_pool_keeps_safe_fact_source_and_quality_metadata(self):
         payload = safe_public_payload({
             "fact_ref": {
