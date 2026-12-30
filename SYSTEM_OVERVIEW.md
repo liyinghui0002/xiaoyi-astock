@@ -66,13 +66,15 @@ concurrency:
   cancel-in-progress: false
 ```
 
-因此同一workflow并发组内的触发会排队/串行化；它不是多个schedule任务并行启动。即使workflow层允许不同组触发，`ci/run_group.py:run_units`内部仍按列表顺序串行运行单元。准确描述应为：
+**重要：这里没有配置`queue: max`，因此GitHub Actions使用默认`queue: single`语义：同一并发组最多1个运行中、1个pending；新触发到来时，已有pending会被取消并由新pending替代；`cancel-in-progress: false`只表示不取消当前运行中的run，不代表所有待执行触发都会保留，也不构成可靠FIFO队列。** 官方语义见GitHub Actions concurrency文档。故当前设计能避免两个运行中实例重叠，但可能合并/丢弃中间pending触发；watchdog catchup是补偿机制，不是耐久事件队列。
+
+即使workflow层允许不同组触发，`ci/run_group.py:run_units`内部仍按列表顺序串行运行单元。准确描述应为：
 
 - 单元状态/数据库/锁相互隔离；
 - 同一分组的单元按顺序执行；
-- 同一workflow concurrency组的运行按队列执行；
-- watchdog按回执做幂等判断与补跑；
-- 不应将“单元独立”写成“当前Runner无排队并发”。
+- 同一workflow concurrency组最多1个运行中+1个pending；新pending会替换旧pending，不能声称所有schedule触发均排队保留；
+- watchdog按回执做幂等判断与补跑，但不是耐久事件队列；
+- 不应将“单元独立”写成“当前Runner无排队并发”或“所有触发FIFO执行”。
 
 ### 4.3 当前分组速览
 
@@ -129,3 +131,17 @@ concurrency:
 | 休眠规则与实际调用证据 | `docs/audit/2026-12-30-dormant-rule-execution-audit.md` |
 
 本文用于快速理解架构；任何行动前仍必须按启动自检读取最新GitHub、PR/Issue、精确HEAD、CI/Job日志和自然运行回执。
+
+
+### 4.5 待审批的调度可靠性优化（本轮未执行）
+
+当前workflow没有设置`queue: max`。如果业务要求每个不同schedule触发都必须保留，可评估：
+
+```yaml
+concurrency:
+  group: xiaoyi-runtime
+  cancel-in-progress: false
+  queue: max
+```
+
+GitHub文档说明`queue: max`最多允许100个pending运行；这会改变生产workflow排队行为，需先评估Runner分钟、最大积压、超时、重复补跑与watchdog幂等，再单独提交PR并经Owner批准。本轮只记录风险与方案，**未修改生产workflow或cron**。
