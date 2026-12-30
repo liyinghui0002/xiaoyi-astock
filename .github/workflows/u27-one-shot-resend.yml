@@ -1,0 +1,50 @@
+name: U27 one-shot PushPlus delivery test
+
+on:
+  push:
+    branches:
+      - ops/u27-one-shot-resend-20261230
+    paths:
+      - .github/workflows/u27-one-shot-resend.yml
+
+permissions:
+  contents: read
+
+jobs:
+  send-one-test:
+    if: github.ref == 'refs/heads/ops/u27-one-shot-resend-20261230'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Send one explicit test message to the configured WeChat channel
+        env:
+          PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUSTOKEN || secrets.PUSHPLUS_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+          token = (os.environ.get("PUSHPLUS_TOKEN") or "").strip()
+          if not token:
+              raise SystemExit("PushPlus token is not configured")
+          payload = {
+              "token": token,
+              "title": "【小艺U27通知链路测试】请确认微信是否收到",
+              "content": "这是一条由用户明确授权发起的单次通知链路测试。\n\n如果你在微信中看到本消息，请回复：已收到。\n\n本测试不代表22条正式事件已补发，也不改变原队列状态。",
+              "template": "markdown",
+              "channel": "wechat"
+          }
+          req = urllib.request.Request(
+              "https://www.pushplus.plus/send",
+              data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+              headers={"Content-Type": "application/json"},
+              method="POST"
+          )
+          with urllib.request.urlopen(req, timeout=15) as response:
+              result = json.loads(response.read().decode("utf-8"))
+          code = str(result.get("code", "unknown"))
+          receipt = (result.get("data") or {}).get("shortCode")
+          print("provider=pushplus")
+          print("api_code=" + code)
+          print("receipt_id=" + str(receipt or "not_returned"))
+          if code != "200":
+              raise SystemExit("PushPlus did not accept the test message")
+          PY
