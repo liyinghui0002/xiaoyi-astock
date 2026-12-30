@@ -325,8 +325,14 @@ def _fund_flow_freshness_by_symbol(
     symbols: list[str],
     expected_trading_days: list[str] | None,
     as_of: str,
+    verified_publication_deadlines: dict[str, str] | None = None,
 ) -> dict[str, dict[str, Any]]:
-    """Expose per-symbol latest completed trading day, source time and collection age."""
+    """Expose per-symbol freshness without guessing an unpublished provider deadline.
+
+    Deadline keys are '<vendor>:<YYYY-MM-DD>' (or '*:<YYYY-MM-DD>') and may be
+    supplied only when a source-specific publication deadline is verified.
+    Missing the latest completed session stays UNKNOWN/pending until that deadline.
+    """
     expected_latest = expected_trading_days[-1] if expected_trading_days else None
 
     def parse_instant(raw: Any) -> datetime | None:
@@ -368,14 +374,21 @@ def _fund_flow_freshness_by_symbol(
             if cutoff is not None and collected is not None else None
         )
 
+        def verified_deadline_passed(vendor: str) -> bool:
+            deadlines = verified_publication_deadlines or {}
+            raw_deadline = deadlines.get(f"{vendor}:{expected_latest}") or deadlines.get(f"*:{expected_latest}")
+            deadline = parse_instant(raw_deadline)
+            return bool(deadline is not None and cutoff is not None and cutoff >= deadline)
+
         if expected_latest is None:
             status = "calendar_unknown"
         elif latest is None:
-            status = "missing"
+            status = "stale" if verified_deadline_passed("unknown") else "awaiting_source_publication"
         elif latest_day > expected_latest:
             status = "future_data_date"
         elif latest_day < expected_latest:
-            status = "stale"
+            vendor = str(latest.get("vendor") or "unknown")
+            status = "stale" if verified_deadline_passed(vendor) else "awaiting_source_publication"
         elif source_available is None or collected is None:
             status = "missing_source_or_collection_time"
         elif collected < source_available:
@@ -753,7 +766,7 @@ class U13FundFlow(UnitBase):
                 for status in ("fresh", "stale", "missing", "calendar_unknown",
                                "future_data_date", "future_collection_time",
                                "missing_source_or_collection_time", "invalid_timestamp_order",
-                               "source_not_yet_public")
+                               "source_not_yet_public", "awaiting_source_publication")
             }
             consistency_checked, consistency_mismatch = _internal_consistency_counts(flow_records)
             time_evidence_counts = _time_evidence_counts(flow_records)
