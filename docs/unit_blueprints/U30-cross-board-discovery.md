@@ -169,7 +169,7 @@ source_timestamp、source_available_at和collected_at含义不同，不得互相
 | P0 | 对照U01–U29、registry、core.facts、core.pool、数据源、开放PR和历史回执去重 | 明确复用/待接线/待验证/真实缺口 | 静态审查完成；并行PR仍需持续核对 |
 | P1 | 板块事件时间线与成员适配器边界 | 日期、分页、总数、重复、来源质量、case-sensitive node | mock测试通过；4个真实节点及2页/超限保护已验证；许可与长期稳定性未验证 |
 | P2 | 成员时间来源与有效区间schema（不含采集/持久化） | provider_data_date、source_timestamp、source_available_at、collected_at、first_seen_at/last_seen_at、valid_from/valid_to；禁止由采集时间推断成员生效时间 | 新增纯函数 evaluate_membership_temporal_provenance 与15项schema回归测试；当前Sina快照仍UNKNOWN/NON_PIT；许可未核实，持续采集/归档/持久化仍暂停 |
-| P3 | 个股跨板块响应矩阵 | 事件窗口对齐、相对强度、资金/量价质量、响应可重复性 | 已有独立非PIT K线窗口诊断纯函数与9项回归测试；U13公开3/5/10/20窗口只读消费端已接线，不重算；逐窗source_available_at/collected_at/knowledge_mode缺失，U30强制PIT=false；K线矩阵仍未自动接线，完整资金—价格矩阵未成立 |
+| P3 | 个股跨板块响应矩阵 | 事件窗口对齐、相对强度、资金/量价质量、响应可重复性 | U13公开3/5/10/20窗口只读消费端已接线；U14 K线响应矩阵现已通过PR #467接入分析链路，只读manifest索引的个股K线与上证基准事实，不取数/回填；当前U14 manifest只含股票、缺sh000001日K基准，真实矩阵窗口保持UNKNOWN；公开历史重建与保守EOD代理不构成严格PIT，完整资金—价格矩阵未成立 |
 | P4 | 新老龙头并列竞争与动态状态历史 | 提前发现、状态变更、保留分歧、无唯一裁判 | PR #359已合入并通过当时精确HEAD CI；公开候选角色状态逻辑已实现，但U30未注册/未运行，真实运行态历史尚未产生 |
 | P5 | 严格PIT历史回放与原U01/U02/U03/U04/U28对照 | 提前量、误报/漏报、关系准确率、最大不利波动、样本外表现 | 共享PIT引擎核心已由PR #391合入main（merge `e795b879ac3de91a6a6de917ce78c52a124cd208`；源HEAD `1c6c964`；2311 tests / OK、manifest 29/0/2、Freshness SUCCESS）；仅引擎核心，不含账本/适配器/U30接线。PR #38旧分支已有E-101追加侧tamper校验/LOCK_EX修复但未入main；PR #396已合入main，补齐load端LOCK_SH、整本fail-closed和JSONL末行分隔符恢复（2324全量测试/10项ledger专项测试通过）；未移植旧U26身份键/生产接线。U30 adapter仍受当前ReplayContext缺少evidence_mode、UnitStore事件时间未使用replay as_of的兼容问题阻塞；P2/P3可信PIT数据资格仍未满足 |
 | P6 | 独立mode=test试运行 | 独立状态目录、来源质量、连续运行和回执完整 | PR #364已通过CI执行U30CrossBoard(mode=test)合成fixture生命周期两次（临时state.test.sqlite/POOL_TEST）；首次newly_observed、二次role_expanded；1638 tests / OK。证明U30类本身可在合成输入下完成隔离运行、读取公开U13/U01/U02/U03输出并两次发布；不是实时数据/自然调度/生产运行；U30仍未注册/调度 |
@@ -370,3 +370,12 @@ P4纯函数、公开输出消费和状态变化回归已由PR #359合入main；�
 - U30按时区验证逐日source_available_at/collected_at，明确区分system_collected_by_asof和public_history_reconstruction；混合模式/缺失时间/时间顺序错误fail-closed。
 - 精确HEAD全量2363 tests / OK，U30专项58 tests / OK，manifest 29/0/2，Freshness SUCCESS。
 - pit_eligible仍固定false；P2许可/成员快照原子性与U14历史来源覆盖仍未解决。
+
+## 29. P3 U14日K响应矩阵只读接线（PR #467，2026-12-31）
+
+- **接线**：新增 `read_u14_kline_facts_for_members`，仅从现有 `market_kline_daily` manifest 的精确 `fact_kind` 读取当前交集股票事实及 `sh000001` 基准事实；不发网络请求、不回填、不写事实、不新建采集器。U30 的 `optional_facts` 声明增加 `market_kline_daily`。
+- **输出**：`analyze_u30_inputs` 现在发布 `price_response_matrix` 和矩阵覆盖状态；股票/基准K线错误分别留痕。矩阵只作描述性诊断，不进入watch箱、评分、排名、推荐或跨单元裁决。
+- **回放边界**：`replay != None` 时跳过当前成员K线读取，避免把当前快照用于历史回放；`pit_eligible`恒为false。
+- **真实数据缺口**：U14当前 `_collect_history` 的 universe 来自 `market_all` 股票列表，不包括 `INDEX_SYMBOLS`；当前runtime-data快照没有 `market_kline_daily_sh000001`。因此当前基准状态为 `benchmark_fact_missing`，所有窗口保持UNKNOWN，不用指数实时快照伪造日K基准。
+- **时间口径**：沿用U14当前 `source_available_at=交易日15:00` 的保守EOD代理字段，并明确 `conservative_eod_proxy_not_verified_publication_time`；这不是供应商真实发布时间，不满足严格PIT。后续若切换来源，必须新增独立来源时间合同，不得将历史回填伪装成当时可得。
+- **状态**：代码/测试接线候选PR #467；不注册U30、不启用P2成员查询、不改U14采集器、不调度、不生产运行。P2许可与成员快照原子性、U14指数日K来源/时间/单位资格、P5严格PIT、P7生产评审仍未完成。
