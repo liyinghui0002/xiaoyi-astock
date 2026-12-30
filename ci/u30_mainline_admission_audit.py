@@ -87,6 +87,32 @@ PHASE_MARKERS = {
     "P7": ("未开始", "P7", "生产接线评审"),
 }
 
+# Segment 108 evidence-driven upgrade: these three gate statuses used to be
+# literal constants ("not_observed" / "UNKNOWN" / "UNKNOWN"). They are now
+# derived from U30 blueprint text, with fail-open degradation. Classification
+# is an observation, never an admission verdict.
+EVIDENCE_DRIVEN_GATES = ("mode_test_natural_run", "p2_data_license", "p7_production_review")
+
+PHASE_EVIDENCE_RULES = {
+    "mode_test_natural_run": (
+        ("natural_run_observed", ("自然运行回执", "生产运行回执")),
+        ("ci_synthetic_fixture_only", ("合成 fixture", "合成fixture", "mode=test", "POOL_TEST")),
+    ),
+    "p2_data_license": (
+        ("license_verified", ("书面许可已核实", "许可已核实", "许可核验通过")),
+        ("license_not_verified", ("许可未核实", "许可核验门外", "许可仍未解决", "暂停")),
+    ),
+    "p7_production_review": (
+        ("review_approved", ("P7 已批准", "生产接线评审已通过", "P7 已通过")),
+        ("not_started", ("未开始", "P7 未开始")),
+    ),
+}
+
+EVIDENCE_DRIVEN_NOTE = (
+    "段 108 证据驱动升级：3 个 gate 状态由 U30 蓝图文本标记判读，不再是字面硬编码；"
+    "status 是证据分类不是准入裁决，缺文本降级 UNKNOWN，adjudication 恒 none"
+)
+
 STATE_LAYERING = (
     "代码在 main / 契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 "
     "/ U30 注册 / 调度组接入 / P2 许可 / P6 自然运行 / P7 生产评审 / 生产验收 互不冒充"
@@ -258,6 +284,36 @@ def natural_run_receipts(runtime_tree: Optional[Path]) -> Dict[str, Any]:
     return out
 
 
+def evidence_driven_phase_status(root: Path) -> Dict[str, Dict[str, Any]]:
+    """Derive the three formerly-hardcoded gate statuses from blueprint text.
+
+    Read-only, fail-open (missing text -> UNKNOWN), observation-only. The U30
+    blueprint is the same authority file declared in ``evidence`` for these
+    gates; no new authority source, no import of unit code, no adjudication.
+    """
+    doc = _text(root, UNIT_BLUEPRINT_FILE)
+    out: Dict[str, Dict[str, Any]] = {}
+    for gate in EVIDENCE_DRIVEN_GATES:
+        status = "UNKNOWN"
+        hits: List[str] = []
+        if doc:
+            for candidate, markers in PHASE_EVIDENCE_RULES[gate]:
+                matched = [m for m in markers if m in doc]
+                if matched:
+                    status = candidate
+                    hits = matched[:10]
+                    break
+        out[gate] = {
+            "status": status,
+            "evidence": UNIT_BLUEPRINT_FILE,
+            "markers_present": hits,
+            "observation_only": True,
+            "requires": next(r for k, _t, r in GATE_SPECS if k == gate),
+            "note": "证据分类不是准入裁决；缺文本降级 UNKNOWN，不判违规、不触发运行",
+        }
+    return out
+
+
 def build_audit(root: Path, *, runtime_tree: Optional[Path] = None) -> Dict[str, Any]:
     """Pure read-only reconciliation; never raises on missing/malformed input."""
     registry = parse_registry(_text(root, REGISTRY_FILE))
@@ -266,16 +322,17 @@ def build_audit(root: Path, *, runtime_tree: Optional[Path] = None) -> Dict[str,
     blueprint = blueprint_signals(root)
     receipts = natural_run_receipts(runtime_tree)
     works = workflow_references(root)
+    phase_evidence = evidence_driven_phase_status(root)
     statuses: Dict[str, str] = {
         "registered_in_units": "present" if registry["u30_registered"] else "absent",
         "declared_in_planned": "present" if registry["u30_planned"] else "absent",
         "in_run_group": ("present" if groups["u30_in_groups"] or groups["u30_in_schedule_map"]
                          else "absent" if groups["parse_status"] == "ok" else "UNKNOWN"),
         "unit_source_in_main": "present" if source_present else "absent",
-        "mode_test_natural_run": "not_observed",
+        "mode_test_natural_run": phase_evidence["mode_test_natural_run"]["status"],
         "natural_run_receipt": receipts["status"],
-        "p2_data_license": "UNKNOWN",
-        "p7_production_review": "UNKNOWN",
+        "p2_data_license": phase_evidence["p2_data_license"]["status"],
+        "p7_production_review": phase_evidence["p7_production_review"]["status"],
         "redline_46_10": ("declared" if blueprint["redline_markers_present"] else "UNKNOWN"),
     }
     evidence: Dict[str, str] = {
@@ -305,6 +362,9 @@ def build_audit(root: Path, *, runtime_tree: Optional[Path] = None) -> Dict[str,
         "blueprint": blueprint,
         "natural_run_receipts": receipts,
         "gate_items": gate_items,
+        "evidence_driven_statuses": phase_evidence,
+        "static_status_eliminated": True,
+        "evidence_driven_note": EVIDENCE_DRIVEN_NOTE,
         "admission_verdict": "not_adjudicated",
         "adjudication": "none",
         "state_layering": STATE_LAYERING,
