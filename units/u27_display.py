@@ -81,7 +81,8 @@ class U27Display(UnitBase):
     uses_facts = ()
 
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
-        day = str(self.params.get("target_day") or today_str())
+        params = getattr(self, "params", {}) or {}
+        day = str(params.get("target_day") or today_str())
         outs = pool.read_all_outputs(mode=self.mode)
         if not outs:
             return {"status": "skipped", "boxes": {}, "coverage": {"outputs": 0},
