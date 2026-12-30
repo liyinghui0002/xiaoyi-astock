@@ -3,6 +3,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from core.pool import safe_public_payload
 from units.u27_display import U27Display
 
 
@@ -255,3 +256,83 @@ class U27RenderValueGuardTests(unittest.TestCase):
         stale_part = text.split("陈旧/未知来源")[-1] if "陈旧/未知来源" in text else ""
         self.assertNotIn("u15_global_review", stale_part)
         self.assertIn("u23_daily_review", stale_part)
+
+
+class U27SourceEvidenceContractTests(unittest.TestCase):
+    DAY = "2026-12-25"
+
+    def _section(self, payload):
+        record = {
+            "published_at": f"{self.DAY}T15:40:00+08:00",
+            "data_date": self.DAY,
+            "run_id": "source-evidence-test",
+            "payload": payload,
+        }
+        unit = U27Display.__new__(U27Display)
+        unit.mode = "test"
+        with tempfile.TemporaryDirectory() as td:
+            with patch("units.u27_display.pool.read_all_outputs", return_value={"u01_leader": record}), \\
+                 patch("units.u27_display.today_str", return_value=self.DAY), \\
+                 patch("units.u27_display.enqueue_fresh_events"), \\
+                 patch("units.u27_display.enqueue_report_event"), \\
+                 patch("core.config.ROOT", Path(td)):
+                result = unit.analyze({})
+        return result["publish"]["source_sections"][0]
+
+    def test_old_source_timestamp_makes_same_day_output_stale(self):
+        section = self._section({
+            "fact_ref": {
+                "kind": "market_all", "data_date": self.DAY,
+                "source_timestamp": "2026-12-24T15:00:00+08:00",
+                "quality_status": "ok",
+            },
+        })
+        self.assertEqual(section["stale_input"], "true")
+        self.assertEqual(section["freshness_reason"], "source_timestamp_date_mismatch")
+
+    def test_partial_quality_is_not_reported_as_fresh(self):
+        section = self._section({
+            "fact_ref": {
+                "kind": "market_all", "data_date": self.DAY,
+                "source_timestamp": f"{self.DAY}T15:00:00+08:00",
+                "quality_status": "partial",
+            },
+        })
+        self.assertEqual(section["stale_input"], "unknown")
+        self.assertEqual(section["freshness_reason"], "source_quality_not_verified_ok")
+
+    def test_missing_source_timestamp_is_not_reported_as_fresh(self):
+        section = self._section({
+            "fact_ref": {
+                "kind": "market_all", "data_date": self.DAY,
+                "source_timestamp": "missing", "quality_status": "ok",
+            },
+        })
+        self.assertEqual(section["stale_input"], "unknown")
+        self.assertEqual(section["freshness_reason"], "source_timestamp_missing_or_invalid")
+
+    def test_public_pool_keeps_safe_fact_source_and_quality_metadata(self):
+        payload = safe_public_payload({
+            "fact_ref": {
+                "kind": "market_all", "data_date": self.DAY,
+                "source_timestamp": f"{self.DAY}T15:00:00+08:00",
+                "quality_status": "ok", "source": "sina_rank",
+            },
+            "recommend": [{
+                "symbol": "600001", "name": "样例",
+                "evidence": {
+                    "flow_fact_ref": {
+                        "kind": "fund_flow_daily", "data_date": self.DAY,
+                        "source_timestamp": "missing", "quality_status": "partial",
+                        "source": "eastmoney",
+                    },
+                },
+            }],
+        })
+        self.assertEqual(payload["fact_ref"]["source_timestamp"], f"{self.DAY}T15:00:00+08:00")
+        self.assertEqual(payload["fact_ref"]["quality_status"], "ok")
+        flow_ref = payload["recommend"][0]["evidence"]["flow_fact_ref"]
+        self.assertEqual(flow_ref["quality_status"], "partial")
+        self.assertEqual(flow_ref["source"], "eastmoney")
+
+
