@@ -152,22 +152,19 @@ def attach_index_observation_metadata(
         raise ValueError("unsupported_knowledge_mode")
 
     prior_first: dict[str, datetime] = {}
+    prior_seen: set[str] = set()
     for previous in prior_rows:
         if not isinstance(previous, Mapping):
-            continue
-        try:
-            day = _iso_date(previous.get("data_date"))
-        except ValueError:
-            continue
+            raise ValueError("prior_observation_row_not_mapping")
+        day = _iso_date(previous.get("data_date"))
+        if day in prior_seen:
+            raise ValueError("duplicate_prior_observation_date")
+        prior_seen.add(day)
         raw_prior = previous.get("first_observed_at") or previous.get("collected_at")
         if not raw_prior:
             continue
-        try:
-            prior_time = _parse_full_instant(raw_prior, "prior_observation_time")
-        except ValueError:
-            continue
-        if day not in prior_first or prior_time < prior_first[day]:
-            prior_first[day] = prior_time
+        prior_time = _parse_full_instant(raw_prior, "prior_observation_time")
+        prior_first[day] = prior_time
 
     output: list[dict[str, Any]] = []
     seen: set[str] = set()
