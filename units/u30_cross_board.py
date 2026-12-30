@@ -377,10 +377,28 @@ def read_u13_flow_window_summary(
         overall = "flow_window_container_missing"
     else:
         overall = "window_contract_incomplete"
+    symbol_modes = {
+        item.get("knowledge_mode") for item in by_symbol.values()
+        if item.get("knowledge_mode") not in {None, "unknown"}
+    }
+    symbol_qualities = {
+        item.get("source_time_quality") for item in by_symbol.values()
+        if item.get("source_time_quality") not in {None, "unknown_or_unverified"}
+    }
+    overall_knowledge_mode = (
+        next(iter(symbol_modes)) if len(symbol_modes) == 1
+        else "mixed" if len(symbol_modes) > 1 else "unknown"
+    )
+    overall_source_time_quality = (
+        next(iter(symbol_qualities)) if len(symbol_qualities) == 1
+        else "mixed" if len(symbol_qualities) > 1 else "unknown_or_unverified"
+    )
     return {
         "status": overall, "target_date": target_date,
         "active_count": len(active), "by_symbol": by_symbol,
         "visible_symbol_count": len(by_symbol),
+        "knowledge_mode": overall_knowledge_mode,
+        "source_time_quality": overall_source_time_quality,
         "pit_eligible": False,
     }
 
@@ -1259,6 +1277,12 @@ def analyze_u30_inputs(
         "u13_public_flow_windows_active_count": u13_window_summary.get("active_count", 0),
         "u13_public_flow_windows_visible_symbol_count": u13_window_summary.get(
             "visible_symbol_count", 0
+        ),
+        "u13_public_flow_windows_knowledge_mode": u13_window_summary.get(
+            "knowledge_mode", "unknown"
+        ),
+        "u13_public_flow_windows_source_time_quality": u13_window_summary.get(
+            "source_time_quality", "unknown_or_unverified"
         ),
         "historical_membership_available": False,
         "point_in_time_membership_verified": False,
