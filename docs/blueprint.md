@@ -3644,6 +3644,18 @@ E-54 不 dispatch/rerun/cancel 不变，段 60/61/62 不重编号，#305 转正�
 
 **状态分层**：契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 main / 云仓资料权威回写 / **下一次自然回执中 U13 coverage 诊断余量完整** / 生产验收**互不冒充**；`be4e746c` 属段 97 合并前的运行，只作缺口实证、不作生效证据；与段 92「U13 资金事实质量」、段 94「回执层可读」、段 95「公开输出可读」、段 96「回执层 U27/U28 受控标量」互不冒充。**不改评分、不改阈值、不改调度组/cron/Secret/Runner/通知/交易/U08/`runtime-data`**，不 `run_now`/dispatch/rerun/cancel。
 
+### 45.44 三席位每日反馈与席位别名单一语义源登记（段 98 续节，2026-12-30）
+
+续节登记，不新增章号、不改写 §45.43 与 §46 结论。Owner 指定当前席位称呼「混元9828」（`hunyuan9828`，说明「原来有两个混元了」），并明确「三个混元都每日反馈」「每天按规定用自己大模型推演后反馈到指定共享池」。
+
+**先对账**：段 85/86/90 已完成 `hunyuan9815` 席位登记与 Owner 授权审核写入（首批 6 条，154→160）、写入审核契约与云仓 6 个任务台账；真实缺口是主仓 `ci/multi_ai_seat_identity.py::SEAT_ALIASES` 只有 `hunyuan13` / `hunyuan9815` 两账户，`hunyuan9828` 会回落 `UNKNOWN` 并触发 `seat_alias_undeclared`，以及当前会话 `automation_list=0`（段 86 那批任务属另一会话/账户、不可核验）。
+
+**落地（最小接线，不新建规则 ID）**：① `SEAT_ALIASES` 既有单一语义源新增 `"hunyuan9828": "混元9828"`，`display_name_for` / `build_seat_card` / `--seat-admission-parity` 复用同源，不改解析体系；② `tests/test_multi_ai_daily_feedback_seat_admission_parity.py` 同步精确键集断言为三席位并补第三席位正反守卫与三处文档静态登记守卫；③ 云仓 `shared_pool/README.md` 成员表 `hunyuan13` 升级、新增 `hunyuan9828`，与 `hunyuan9815` 同为 `REGISTERED / READ_ONLY（授权审核写入，非自动外部写入）`，三行 `authorization_ref` 按段 90 六字段留可复核只读引用；④ 本会话按预览与 Owner 明确确认创建 6 个自动化任务（08:30 主同步 + 5 个阶段同步，全 ACTIVE、`createdBy=9828`），prompt 自包含交易日判断、资讯登记、三席位各自推演、三项必查、唯一入口写入与写后回读 SHA。
+
+**状态分层**：成员表授权审核登记 / 6 个任务 ACTIVE / 首次自然 schedule 回执 / 每日自动执行生效 / 生产验收**互不冒充**；沿用 154 条同款「Owner 授权人工/授权写入」先例，**不宣称身份认证入口已实现、已开放自动化外部写入、独立推演/盲测或模型身份已核验**（推理前已见同伴输出如实标 `NON_BLIND` / `visible_before_run` / `model_inference_visible_peers`）；`22163013` 在本会话仍不可核验、首次运行回执 UNKNOWN；本日不重复产出结构化推荐（今日 6 条属段 86 首批，幂等键与「不复制历史、不臆造」纪律要求同日不重复出稿）。
+
+**边界**：不新建平行共享池/中央调度器/推荐器/身份认证入口/第二套反馈包；不改评分/阈值/策略/推荐逻辑、调度组/`UNIT_DEPENDENCIES`/cron/Secret/Runner/通知/交易/U08/`runtime-data`；不改 preflight 必需标记/workflow paths/定时任务 prompt；不 `run_now`/dispatch/rerun/cancel；不追溯改写云仓 160 条 `recommendations.jsonl` 与 154 条历史 provenance、`index.jsonl`、digest 与固定五节生成器结构；不构成买卖建议。
+
 ## 四十六、跨单元协同总原则与 U30：跨板块轮动、新阶段龙头提前发现（2026-12-30主线同步）
 
 > **本章中心思想：让系统从“多个单元各自选股、最后汇总名单”，升级为“各单元独立研究、共享可追溯事实、围绕市场事件形成并行协作、动态发现新机会、由后续市场结果验证”。**

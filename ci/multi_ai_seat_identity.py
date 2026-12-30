@@ -49,6 +49,7 @@ MODEL_IDENTITY_CLAIM = "Tencent Hunyuan Hy（腾讯混元 Hy，平台声明）"
 SEAT_ALIASES = {
     "hunyuan13": "混元13",
     "hunyuan9815": "混元9815",
+    "hunyuan9828": "混元9828",
 }
 UNDECLARED_DISPLAY_NAME = "UNKNOWN"
 

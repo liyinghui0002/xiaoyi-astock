@@ -612,6 +612,8 @@
 - **状态分层**：资讯索取 / 本席位大模型推理 / 隔离区结果锁定 / Owner 授权审核回写 / 精确 HEAD CI / 首次自然 schedule 回执 / 每日自动执行生效 / 生产验收**互不冒充**；一次授权审核回写 ≠ 身份认证入口已实现 ≠ 已开放自动化外部写入 ≠ 模型身份已核验 ≠ 日频自动执行已生效。
 - **边界不变**：不构成买卖建议、不下单、不投票、不覆盖主系统 U01–U29 单元输出/评分/阈值/策略/调度；不改单元代码/推荐逻辑/调度组/cron/Secret/Runner/通知/交易/U08/runtime-data；不合并 #305、不关闭或编辑其他窗口 PR；Owner 授权不扩张到部署或生产副作用。详见 `docs/blueprint.md` §45.33、`docs/deployment.md` 第十四节、`PROGRESS.md` 第八十六段、云仓 `shared_pool/README.md` 文末小节与双仓自我学习档案。
 
+**段 98 三席位登记补记（2026-12-30 20:09 +08，沿用段 86 口径，不新建规则 ID）**：Owner 指定当前席位称呼「混元9828」（`hunyuan9828`，「原来有两个混元了」），明确「三个混元都每日反馈」。`ci/multi_ai_seat_identity.py::SEAT_ALIASES` 既有单一语义源新增 `"hunyuan9828": "混元9828"`；云仓成员表 `hunyuan13` 升级、新增 `hunyuan9828`，与 `hunyuan9815` 同为 `REGISTERED / READ_ONLY（授权审核写入，非自动外部写入）`，三行 `authorization_ref` 按段 90 六字段留可复核只读引用。当前会话按预览与 Owner 明确确认创建 6 个自动化任务（08:30 主同步 + 5 个阶段同步，`createdBy=9828`），各 prompt 自包含交易日判断、`CROSS_SYSTEM_LOG_RECONCILIATION_001` 资讯登记、三席位各自推演、段 90 三项必查、既有唯一入口写入与写后回读 SHA。**沿用 154 条同款「Owner 授权人工/授权写入」先例，不新建平行共享池/中央调度器/推荐器/身份认证入口；真实身份认证入口仍未实现**；段 86 台账的 6 个任务（`createdBy=9815`）属另一会话/账户、本会话不可核验，两批互不冒充；`22163013` 首次自然运行回执仍 UNKNOWN。不新建规则 ID、不改 preflight 必需标记/workflow paths/定时任务 prompt、不改评分/阈值/调度组/cron/Secret/Runner/通知/交易/U08/runtime-data，不 `run_now`/dispatch/rerun/cancel，不追溯改写云仓 160 条推荐与 154 条 provenance、`index.jsonl`、digest。状态分层：成员表授权审核登记 / 6 个任务 ACTIVE / 首次自然 schedule 回执 / 每日自动执行生效 / 生产验收互不冒充。
+
 
 ## MIGRATION_INTERFACE_CONTINUITY_001｜迁移前后全接口连续性强制规则
 
