@@ -150,8 +150,15 @@ class BuildReportTests(unittest.TestCase):
         )
 
     def test_report_preserves_unavailable_local_log_state(self):
+        runs = [{
+            "beijing_date": "2026-12-29",
+            "beijing_time": "08:20",
+            "status": "completed",
+            "conclusion": "success",
+            "display_title": "watchdog fixture",
+        }]
         report = build_report(
-            1, "", [],
+            1, "", runs,
             log_source_state="unavailable",
             log_error="log_unreadable:PermissionError",
         )
