@@ -108,3 +108,18 @@
 - **共享PIT机制**：PR #38（Draft）`research/pit_backtest/engine.py`、`research/pit_backtest/xiaoyi_adapter.py`、`core/replay.py`及相关证据/账本测试；提供EvidenceRecord、UniverseSnapshot、StrategyVersion、OutcomeLabel、PITBacktestEngine、run_unit_with_pit。PR #38严重陈旧且有共享core重叠，禁止整支合并。
 - **U30适配计划**：`docs/unit_blueprints/U30-cross-board-discovery.md` §20与`docs/audit/u30-p0-dependency-audit.md` §40；成员/资金/行情事实映射共享EvidenceRecord/UniverseSnapshot，mode=test适配器，锁定代码/参数SHA。
 - **当前边界**：Sina成员非原子且缺可信时间/有效区间，U13公开窗口缺逐窗source_available_at/collected_at/knowledge_mode；P5严格PIT仍blocked。U30专用探索gate分支未提交、未合并、未验证，不是权威实现。
+
+## 2026-12-30｜U30 P6隔离mode=test生命周期烟测入口
+
+- **测试入口**：`tests/test_u30_isolated_mode.py::test_unitbase_mode_test_lifecycle_uses_temp_state_and_public_pool_history`，通过真实UnitBase.run两次验证U30公开输出和历史状态转换。
+- **隔离证据**：临时unit_dir、POOL_TEST、POOL；state.test.sqlite/shared_pool-test存在，state.sqlite/normal shared_pool不存在；首次newly_observed，二次role_expanded。
+- **合并/验收**：PR #364 merge SHA `8ec2e37cfdac54ac87db188b01281edfb3cb239a`；source HEAD `212c5f9da45a33c2f82a7991593de300d59b00e7`；Run `52650898999` 1638 tests / OK；Freshness Run `52650899076` pass。
+- **边界**：仅合成fixture，不访问Sina/外网，不代表生产运行或P5严格PIT。U30未注册、未调度；P2许可/P5数据证据仍阻塞。
+
+
+## 2026-12-30｜EVIDENCE_DRIVEN_PROGRESS_001 当前权威入口
+
+- 规则正文：`AGENTS.md`；所有AI入口：`README.md`；每轮接手动作：`docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md`。
+- 本地只读启动门：`ci/xiaoyi_full_mode_preflight.py`；负向回归：`tests/test_xiaoyi_full_mode_preflight.py`；CI路径：`.github/workflows/test-pre-layout.yml`。
+- 合并回执：PR #369 merge SHA `5e7ae7b2b4347b36c4edbfb1722483cfa912187c`。该规则入口只证明仓库可控文件被接线，不会强制外部聊天宿主读取仓库，也不代替远端/生产验收。
+- 当前启动门边界：Preflight只检查本地权威文件/标记；每次对话仍须实时读取GitHub main、开放PR/Issue、分支HEAD、CI Job/日志和运行回执。
