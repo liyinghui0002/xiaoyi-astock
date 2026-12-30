@@ -142,6 +142,16 @@
 - 运行时行为规律必须接入对应业务函数/worker/调度消费者及行为测试；仅有文档或preflight标记不代表运行时行为已实现。
 - 状态必须分别记录已归档、已接线、测试通过、已合并、生产验证；不得跨级宣称。
 
+### 七项此前缺少同ID启动索引的高风险规则
+- `RUN_PR_EVIDENCE_RECONCILIATION_001`：逐PR核对当前main/base/head、changed files/patch、review threads；逐Run读取Job steps与原始日志，记录checkout SHA、event、attempt和失败步骤。日志/steps缺失标UNKNOWN，不推断测试结果。
+- `BRANCH_CLEANUP_RECHECK_001`：先读 `docs/audit/2026-12-30-branch-cleanup-audit.md` 与 `docs/branch-quarantine-manifest.json`；逐项验证HEAD祖先关系、已合并PR、无开放PR、保护状态和workflow依赖。缺少受支持删除入口时只登记待清理，不用移动ref或删文件伪装删除。
+- `FUND_ATTITUDE_PROMOTION_EVIDENCE_001` 与 `FUND_ATTITUDE_PROMOTION_SCHEDULE_WINDOW_ATTRIBUTION_001`：仅在有已核实基线、真实日志目录、Run清单和窗口边界时，复用 `ci/fund_attitude_promotion_evidence.py` 做只读证据/窗口归因；不得臆造基线、dispatch、rerun或cancel。
+- `MULTI_AI_COMPARISON_SAFETY_BOUNDARY_001`：读取 `ci/multi_ai_compare_audit.py` 与共享池契约；同源抽取不得算独立共识，身份未经认证保持未验证，独立推演须先锁定本席位输出再揭盲。
+- `MULTI_AI_POOL_CONTRACT_001` 与 `MULTI_AI_SHARED_POOL_CLOUD_001`：复核 `core/multi_ai_pool.py`、云仓 `shared_pool/README.md` 与授权边界；只共享白名单结构化事实/意见，不把私有原文写入公开runtime-data；云仓写入需授权并回读SHA。
+- `MULTI_AI_STRUCTURED_LEDGER_001`：按需检查 `core/ai_feedback.py`、U26集成和 `ci/snapshot.py`，确认仅枚举化结构字段进入公开账本，身份仍为self_asserted_unverified，U08/自由文本/测试文件被排除。
+- `ONE_TIME_BRANCH_QUARANTINE_001` 与 `WORKFLOW_PATH_FILTER_MATCH_001`：先核对一次性隔离清单和workflow paths过滤范围；规则/学习档案更新若不在触发paths内，必须补充匹配或明确由其他必经CI覆盖，不可误报已验证。
+- 本节的“按需运行”不表示自动调度或生产启用；必须根据真实触发条件执行，未触发/无证据时标记NOT_RUN或UNKNOWN并给出下一检查条件。
+
 ## HISTORICAL_CAPABILITY_FALSE_NEGATIVE_001｜历史可用能力误判防复发
 
 当遇到“以前成功、现在不行”或当前工具/通道报错时：
@@ -414,3 +424,13 @@
 - **席位准入只对账不裁决**：`seat_admission_verified` 只表示别名/成员表登记行/只读准入标志机械一致，不裁决语义、不改席位卡、不开放写入、不产生回执；恒 `seat_admission_non_gate=True` / `seat_admission_is_gate=False` / `seat_admission_is_consensus_evidence=False`。
 - **状态分层互不冒充**：席位别名登记 / 只读身份卡 / 每日反馈包只读生成 / 授权审核回写 / 首次自然 schedule 回执 / 每日自动执行生效 / 生产验收互不替代；恒 `seat_admission_daily_automation_effective=False` / `seat_admission_first_run_receipt_state=UNKNOWN` / `seat_admission_non_gate=True` / `seat_admission_is_gate=False` / `seat_admission_is_consensus_evidence=False`。每日自动写入的是固定五节合规反馈包，**不是自动选股或股票推荐**；不 `run_now`、不 dispatch/rerun/cancel、不臆造推荐或回执。
 - 接线守卫：`tests/test_multi_ai_daily_feedback_seat_admission_parity.py` 56 tests、preflight 两个必需标记列表 144 → 148/148、workflow paths 186 → 187、AGENTS 规则段、deployment 第十四节、blueprint §45.32、PROGRESS 第八十五段、云仓 `shared_pool/README.md` 成员表登记行、双仓自我学习档案；按四向口径把规则 ID 同时登记在 AGENTS 正文、本自检正文与两个必需标记元组。
+
+
+## MIGRATION_INTERFACE_CONTINUITY_001｜迁移前后接口连续性接手检查
+
+- 只有任务涉及实例/宿主/账号/仓库/Runner/连接器/模型或工具环境迁移、重建、升级、切换时触发；普通续接不运行迁移CLI，也不形成全局业务门禁。
+- 迁移前必须完成12类接口基线：读取迁移规则档案和12类接口合同，完成依赖影响矩阵、维护窗口与回滚点；运行 `python ci/migration_interface_preflight.py --phase before --evidence <私有脱敏证据包>`。
+- 迁移后逐接口核验：用同一migration_id和基线运行 `python ci/migration_interface_preflight.py --phase after --baseline <迁移前基线> --evidence <迁移后证据包>`；任何差异必须附影响分析与修复/批准变更/回滚证据。专项回归：`python -m unittest tests.test_migration_interface_preflight -v`。
+- 12类接口包括仓库/分支、workflow/CI、外部cron、宿主/Runner、凭据元数据、API/连接器、状态存储、时间日历、通知送达、依赖产物、身份权限、监控恢复。未知/缺失不能标完成。
+- E-163外部兜底需逐项核对cron job、`~/bin/xiaoyi_watchdog_dispatch.sh`、`~/bin/.gh_pat_dispatch`（只查存在与600权限，不读明文），并取得本地dispatch日志与GitHub Run双回执；迁移后不假设三件套自动随迁。
+- **人工触发，不宣称平台自动Hook**：ChatGPT当前没有已验证的项目专用迁移自动Hook；迁移负责人必须在迁移工单/Runbook中显式运行before/after。启动自检只验证规则接线，不替代外部接口检查。
