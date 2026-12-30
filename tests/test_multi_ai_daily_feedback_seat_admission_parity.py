@@ -440,9 +440,12 @@ class WiringGuardTests(unittest.TestCase):
     def test_self_learning_archive(self):
         self.assertTrue((ROOT / "docs/self_learning/2026-12-30-multi-ai-seat-admission-parity.md").exists())
 
-    def test_cloud_member_table_registration(self):
-        cloud = ROOT.parent / "ai-cloud-workstation" / "shared_pool" / "README.md"
-        self.assertIn("| `hunyuan9815` |", cloud.read_text(encoding="utf-8"))
+    def test_second_account_registration_in_repo_docs(self):
+        # 云仓 shared_pool/README.md 是资料权威回写，CI Runner 上没有跨仓本地副本；
+        # 守卫只静态核对主仓内两处权威接线登记，不读跨仓路径、不联网。
+        self.assertIn("hunyuan9815", self._text("AGENTS.md"))
+        self.assertIn("hunyuan9815", self._text("docs/blueprint.md"))
+        self.assertIn("hunyuan9815", self._text("docs/deployment.md"))
 
 
 if __name__ == "__main__":

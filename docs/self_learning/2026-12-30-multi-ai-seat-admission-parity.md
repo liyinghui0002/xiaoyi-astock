@@ -54,6 +54,7 @@
 | 值域越界 vs 标志不自洽的测试语义混淆 | `write_access="write"` 不在 `seat.WRITE_ACCESS_STATES`，属形状非法 | 形状校验覆盖枚举值域 → `seat_admission_shape_invalid`；`auto_write_to_cloud=True` 属形状合法但标志不自洽 → `seat_admission_flags_invalid`，按实测更正测试辅助假设并新增一条形状负例 |
 | Markdown `## ` 计数把 `###` 也算进去 | `"### "` 含子串 `"## "` | 测试改为与关闭开关时输出做相对计数断言，不用绝对 5 |
 | 并发窗口四向规则 ID 动态校验 | #378 仍开放且 `CLEAN` | 新 RULE 同时写入 AGENTS 正文、自检正文与 preflight 两个必需标记元组；接线守卫断言 preflight 出现 2 次 |
+| 精确 HEAD CI `unit-tests` failure：`FileNotFoundError: /home/runner/work/xiaoyi-astock/ai-cloud-workstation/shared_pool/README.md` | 接线守卫 `test_cloud_member_table_registration` 读了本地跨仓路径，CI Runner 上无该副本（本地实测通过、CI 失败） | 改为仓内静态接线断言 `test_second_account_registration_in_repo_docs`：只核对 AGENTS / blueprint / deployment 三处 `hunyuan9815` 登记，不读跨仓路径、不联网；新提交产生新精确 HEAD 再验，不 rerun、不跳过失败 |
 
 ## 五、实现与证据纪律
 
