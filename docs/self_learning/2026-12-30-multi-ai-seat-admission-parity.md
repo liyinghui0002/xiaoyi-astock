@@ -68,7 +68,11 @@
 
 `AGENTS.md` 规则段、启动自检接手段、`ci/xiaoyi_full_mode_preflight.py` 两个必需标记列表 144 → **148/148**、`.github/workflows/test-pre-layout.yml` 精确 paths 186 → **187**、`docs/deployment.md` 第十四节唯一权威接口表、`docs/blueprint.md` **§45.32**、`PROGRESS.md` 顶部第八十五段、`tests/test_multi_ai_daily_feedback_seat_admission_parity.py` **56 tests**、云仓 `shared_pool/README.md` 成员表登记 `hunyuan9815` 行、双仓自我学习档案、分支清理台账与 `/workspace/小艺选股-段85-参与席位准入与每日反馈对账优化报告.md`。
 
-## 七、边界与挂起
+## 七、合并回执（Owner 授权代行决策）
+
+[PR #381](https://github.com/liyinghui0002/xiaoyi-astock/pull/381) 首个精确 HEAD `8b119c0` 的 `unit-tests` check failure 由跨仓路径守卫引起，按实测更正为仓内静态接线断言并新提交 `a2fae1591e6b751e412732c36b0abbad4b2b790b`；最终精确 HEAD 两项 check 与两个 workflow 全 SUCCESS、ahead 2 / behind 0 / `CLEAN`，转 Ready 后以 `merge_method=merge` + `sha` 合并 → main `ba86f6b0a6ff3e79ab6d0098967c66ea2d184ea9`（`merged_at=2026-12-30T03:26:31Z`）。合并后 main 复验 2274 tests OK / preflight 148/148 / paths 187 / manifest 29 units 0 errors 2 warnings / 依赖审计 32 units；真实云仓成员表 + 154 条快照九开关只读实测两账户各自得 `seat_admission_verified`。本段分支三条件复核后删除并登记台账第十三节（70 → 69）；云仓成员表登记与摘要首版 `a1c9b21` 后按资料权威回写补记合并回执；私仓无 Actions 额度，不宣称私仓运行。
+
+## 八、边界与挂起
 
 未改 `core/multi_ai_pool.py` 白名单/schema、未新增 B/C 类字段、未追溯改写 154 条历史记录、未写共享池 JSONL / runtime-data、未改单元代码/评分/阈值/推荐逻辑、调度组与 UNIT_DEPENDENCIES、cron/Secret/Runner、通知、交易、U08 或定时任务配置（含 `22163013` 的 prompt）；未合并 #305、未关闭或编辑其他窗口 PR、未启用新触发器、未 dispatch/rerun/cancel、不开放外部 AI 自动写入或身份认证、未发送真实通知。Owner 授权只代行普通代码/文档/测试 PR 合并决策，不扩张到部署或生产副作用。
 
