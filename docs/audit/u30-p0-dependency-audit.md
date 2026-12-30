@@ -442,19 +442,19 @@
 
 - 当前main `core/replay.py::ReplayContext`接受`require_collected_by_asof`，但没有旧adapter传入的`evidence_mode`字段；旧`build_replay_context()`直接传入该字段仍会触发TypeError。不得把旧adapter原样复制到main。
 - 原finding事件时间缺陷已由PR #399合入修复：replay findings使用`as_of`，实际`collected_at`独立使用写入时墙钟；正常运行不变。Run `52681726063` / Job `163037167241`：2328 tests / OK；Freshness Run `52681726020` / Job `163037167098` SUCCESS。
-- PR #403（Draft）在当前main实现DataMode适配：重验manifest SHA、StrategyVersion、每条EvidenceRecord及universe receipt；将STRICT_ARCHIVED映射为`require_collected_by_asof=True`，PUBLIC/PROXY映射为False但必须先通过各自EvidenceRecord模式验证；保留source_available_at门禁，且运行仅限mode=test并阻断网络。EvidenceRecord receipt增加value_sha256/effective区间/assumption_ref/version_id；旧清单缺字段时fail-closed并要求重新生成。精确HEAD CI仍待完成。
+- PR #403已合入main，实现DataMode适配：重验manifest SHA、StrategyVersion、每条EvidenceRecord及universe receipt；将STRICT_ARCHIVED映射为`require_collected_by_asof=True`，PUBLIC/PROXY映射为False但必须先通过各自EvidenceRecord模式验证；保留source_available_at门禁，且运行仅限mode=test并阻断网络。EvidenceRecord receipt增加value_sha256/effective区间/assumption_ref/version_id；旧清单缺字段时fail-closed并要求重新生成。PR #403已合入main（merge `cb954a56ebb1ae24190b7a036235820a7fc6732f`，源HEAD `60c91476b91361db38423db3f5d5b8fac62ce912`）。PIT engine 25 tests、adapter 14 tests、U13 26 tests、pool 1 test、receipt 9+6+2 tests、全量2356 tests均通过；U28 pre-layout全量2356 tests通过，manifest 29 units / 0 errors / 2 warnings；Freshness Run `52684875837` 与复核Run `52684960205` SUCCESS。
 - U30仍受P2来源许可/成员快照有效区间和P3逐日时间证据约束；本轮不把`pit_eligible`提升为true，不注册、不调度、不生产运行。
 
 
 ## 2026-12-30｜P3 U13逐窗时间证据候选与P5事件时间修复
 
-- PR #400（Draft）候选从U13既有eligible rows公开逐日`source_available_at`/`collected_at`，每个3/5/10/20窗口携带现有`knowledge_mode`；pool sanitizer只放行精确字段。没有新增取数/归档。
+- PR #400已合入main，从U13既有eligible rows公开逐日`source_available_at`/`collected_at`，每个3/5/10/20窗口携带现有`knowledge_mode`；pool sanitizer只放行精确字段。没有新增取数/归档。
 - PR #399已合入main（merge `cd641ff510577b11817886951a23c5ec18a17de9`），修复replay finding event_time与实际collected_at混淆。该修复不解决adapter的DataMode/evidence_mode兼容，也不代表严格PIT来源资格成立。
 
 
-## 2026-12-30｜P5 DataMode适配器当前主线候选
+## 2026-12-30｜P5 DataMode适配器合并回执
 
-- PR #403（Draft）从main `6e6fcf1e378f45bf336ea5b6793559b92f406f97`重建，不依赖旧PR #38分支；PR #402为旧基线候选，待新PR精确CI后关闭为superseded/unmerged。
+- PR #403已从当前main选择性合并；PR #402已关闭为superseded/unmerged，PR #38仍保留Draft以供其他未移植改动审查。
 - adapter不再向ReplayContext传入旧`evidence_mode`参数，而是先重验manifest与EvidenceRecord，再映射当前`require_collected_by_asof`；STRICT_ARCHIVED=True，PUBLIC/PROXY=False。
 - 运行限定mode=test，核对代码/参数SHA，并在整个unit.run期间禁用网络；finding事件时间复用PR #399的as_of/collected_at分离。
-- 这只是P5 test-mode adapter候选，不是U30注册、调度或生产运行；P2/P3资格未满足时U30仍保持`pit_eligible=false`。
+- 这只是P5 test-mode adapter，不是U30注册、调度或生产运行；P2/P3资格未满足时U30仍保持`pit_eligible=false`。
