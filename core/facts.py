@@ -116,6 +116,14 @@ def _fact_ref(fact: dict[str, Any]) -> dict[str, Any]:
         "quality_status": raw_quality if re.fullmatch(r"[A-Za-z0-9_.:-]{1,40}", raw_quality) else "unknown",
     }
 
+def public_ref(fact: dict[str, Any] | None) -> dict[str, Any]:
+    """Return payload-free source-time and quality metadata safe for public output lineage."""
+    if not isinstance(fact, dict):
+        return {}
+    return _fact_ref(_attach_identity(dict(fact)))
+
+
+
 
 @contextmanager
 def track_consumed() -> Iterator[list[dict[str, Any]]]:
