@@ -51,7 +51,7 @@ PR #372已合并（merge commit `e42b5d4bcd76f0c77a0e3f4528b4fbdfdcb39d41`），
 ## 六、分支与未执行项
 
 - PR #369已合并，head `637711a12d30bd749e8c8ac16abd13027ae04e85`是当前main祖先；分支`docs/evidence-driven-progress-discipline-20261230`仍存在且protected=false，无开放PR引用。当前GitHub工具没有delete-branch动作；分支清理workflow只运行`--audit`，实际删除要求显式`--apply --confirm-ref-deletions`。本轮不伪称已删除，标记`MERGED_PENDING_REF_DELETE`。
-- PR #365已关闭为superseded by #374；六个patch文件已逐项核验，三份独有差异移植、三份已在main一致。PR #371已关闭为superseded by #374；PR #370已关闭为superseded by #373。旧分支ref仍待删除。PR #373与#374为当前活动候选，均未合并。PR #38为Draft、270 ahead / 1470 behind、45个变更路径，不整支合并。
+- PR #365已关闭为superseded by #374；六个源patch文件均已逐文件移植到最新main候选分支，旧PR不再保留独立提交。PR #371已关闭为superseded by #374；PR #370已关闭为superseded by #373。旧分支ref仍待删除。PR #373与#374为当前活动候选，均未合并。PR #38为Draft、270 ahead / 1474 behind、45个变更路径，不整支合并。
 - PR #370/#371旧分支因PR #372和后续main文档提交而落后；本轮已在最新main重建候选分支。旧PR关闭后，其ref仍需独立清理；当前工具不支持删除分支。
 - 不修改生产cron、Secret、Runner、真实通知、交易或U08；不触发每日反馈run_now，不补造独立AI数据，不把测试fixture/手工写回当自然运行。
 
@@ -68,3 +68,27 @@ PR #372已合并（merge commit `e42b5d4bcd76f0c77a0e3f4528b4fbdfdcb39d41`），
 
 - PR #373：`governance/rule-id-startup-parity-20261230-r3`，HEAD `0054bc34d677be0ae0ebd7e72420d850ba6df276`；Run `52662898632` / Job `162975400317`，Preflight通过、1945 tests / OK，manifest 29/0/2；Freshness Run `52662898582`成功。已Ready for review，未合并。
 - PR #374：`docs/u30-p6-dormant-rule-audit-20261230-r3`，前一HEAD `31f437ed4a5d956a9b54cd0e73cc94dbdb425f0a`；Run `52662782560` / Job `162975003824`，1944 tests / OK，manifest 29/0/2；Freshness Run `52662782548`成功。随后增加了当前快照/旧PR关闭状态，必须以新HEAD重跑CI后再Ready。
+
+
+## 九、开放PR陈旧度清单（2026-12-30 02:30Z）
+
+除本轮PR #373/#374外，当前另有12个Draft PR；全部相对main处于diverged，均不得整支合并。ahead/behind为GitHub compare against当前main，文件数为compare返回的changed paths：
+
+| PR | 主题 | Ahead | Behind | 变更路径 | 最近更新（UTC） | 处置 |
+|---|---|---:|---:|---:|---|---|
+| #38 | PIT历史回测机制 | 270 | 1474 | 45 | 2026-12-30 00:51 | 保留独有研究；先拆分共享引擎改动、审查review/Issue要求，再选择性移植 |
+| #25 | 27单元运行独立性/Runner调度语义 | 83 | 1517 | 43 | 2026-12-27 10:06 | 高优先级逐文件审计；先与当前schedule_registry/Runner证据对账 |
+| #146 | U14 BaoStock证券状态/复权API | 17 | 721 | 7 | 2026-12-26 23:04 | 保留研究；对照当前provider contract选择性移植 |
+| #145 | U14 Qlib归档/股票池资格 | 9 | 721 | 3 | 2026-12-26 23:04 | 保留研究；先核对当前数据源和证据边界 |
+| #34 | U06妖股叙事/资金承接闭环 | 202 | 1495 | 47 | 2026-12-23 03:09 | 高风险大PR；拆分规则、代码、测试后逐项审查 |
+| #18 | 单元私有数据源健康事件 | 61 | 1517 | 37 | 2026-12-21 23:46 | 逐文件查重后再决定移植/关闭 |
+| #15 | 工信部政策新闻来源 | 58 | 1517 | 35 | 2026-12-21 23:37 | 逐文件查重后再决定移植/关闭 |
+| #14 | OpenAI兼容模型目录探测 | 54 | 1517 | 34 | 2026-12-21 23:34 | 逐文件查重后再决定移植/关闭 |
+| #13 | 证监会官网新闻来源 | 47 | 1517 | 34 | 2026-12-21 23:33 | 逐文件查重后再决定移植/关闭 |
+| #12 | 国家统计局RSS来源 | 39 | 1517 | 33 | 2026-12-21 23:26 | 逐文件查重后再决定移植/关闭 |
+| #11 | 东方财富历史资金流来源 | 35 | 1517 | 31 | 2026-12-21 23:25 | 逐文件查重后再决定移植/关闭 |
+| #10 | 巨潮资讯公告适配器 | 28 | 1517 | 30 | 2026-12-21 23:18 | 逐文件查重后再决定移植/关闭 |
+
+- 12个PR均为Draft/diverged；behind数大、changed paths多不代表其独有改动无价值。不得批量关闭或整支合并。
+- 当前主线另有两个新治理PR：#373已Ready、#374仍待本轮新增文档精确HEAD CI；两者均未合并。
+- main在PR #372合并后另有两个docs-only提交（`06b27be`、`2f844b3`，作者`xiaoyi-work`），内容已回读并保留；后续协作更新以PR为主，避免共享文档并发覆盖。
