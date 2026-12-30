@@ -273,13 +273,15 @@ class U27SourceEvidenceContractTests(unittest.TestCase):
         unit.mode = "test"
         if report_type:
             unit.notification_report_type = report_type
-        previous = date.fromisoformat(previous_trade_day) if previous_trade_day else None
+        def is_trade(candidate):
+            if previous_trade_day is None:
+                return None
+            return candidate.isoformat() == previous_trade_day
         with tempfile.TemporaryDirectory() as td:
             with (
                 patch("units.u27_display.pool.read_all_outputs", return_value={"u01_leader": record}),
                 patch("units.u27_display.today_str", return_value=self.DAY),
-                patch("core.calendar.pretrade_date", return_value=previous),
-                patch("core.calendar.is_trading_day", return_value=None),
+                patch("core.calendar.is_trading_day", side_effect=is_trade),
                 patch("units.u27_display.enqueue_fresh_events"),
                 patch("units.u27_display.enqueue_report_event"),
                 patch("core.config.ROOT", Path(td)),
