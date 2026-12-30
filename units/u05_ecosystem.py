@@ -48,7 +48,7 @@ class U05Ecosystem(UnitBase):
                 "notes": {"reason": "共享池中无 market_all 事实，请先运行 u14_market_feed"},
             }
         rows: list[dict[str, Any]] = fact["payload"]
-        fact_ref = {"kind": fact["kind"], "data_date": fact["data_date"], "collected_at": fact["collected_at"]}
+        fact_ref = facts.public_ref(fact)
 
         up = down = limit_up = limit_down = 0
         amount = 0.0
