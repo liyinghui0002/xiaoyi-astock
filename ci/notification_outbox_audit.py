@@ -215,17 +215,18 @@ def _attempt_correlation(messages: list[dict[str, Any]]) -> list[dict[str, Any]]
             if not isinstance(attempt, dict):
                 continue
             raw_receipt = attempt.get("receipt_id")
+            receipt_shape_invalid = raw_receipt is not None and not isinstance(raw_receipt, str)
             if isinstance(raw_receipt, str):
                 receipt_parts = [part.strip() for part in raw_receipt.split(",") if part.strip()]
-            elif raw_receipt is None:
-                receipt_parts = []
             else:
-                receipt_parts = [str(raw_receipt).strip()] if str(raw_receipt).strip() else []
+                # Outbox contract is string | null; malformed values are not receipt IDs.
+                receipt_parts = []
             fingerprints = [
                 hashlib.sha256(part.encode("utf-8")).hexdigest()[:16]
                 for part in receipt_parts
             ]
             rows.append({
+                "day": str(msg.get("day") or "unknown"),
                 "message_id": message_id,
                 "attempt_id": str(attempt.get("attempt_id") or "") or None,
                 "channel": str(attempt.get("channel") or "unknown"),
@@ -236,6 +237,7 @@ def _attempt_correlation(messages: list[dict[str, Any]]) -> list[dict[str, Any]]
                 "api_code": str(attempt.get("api_code")) if attempt.get("api_code") is not None else None,
                 "delivery_state": str(attempt.get("delivery_state") or "") or None,
                 "receipt_count": len(fingerprints),
+                "receipt_shape_invalid": receipt_shape_invalid,
                 "receipt_fingerprints": fingerprints,
             })
     return rows
@@ -309,7 +311,12 @@ def audit(messages: list[dict[str, Any]], now: datetime | None = None,
     if include_attempt_correlation:
         # Opt-in only: receipt IDs are query-capable provider references; expose hashes, never raw values.
         result["attempt_correlation_note"] = "LOCAL_ONLY: fingerprints are pseudonymous correlation aids, not anonymization; do not publish this opt-in output."
-        result["attempt_correlation"] = _attempt_correlation(messages)
+        correlation_days = set(by_day)
+        correlation_messages = [
+            msg for msg in messages
+            if str(msg.get("day") or "unknown") in correlation_days
+        ]
+        result["attempt_correlation"] = _attempt_correlation(correlation_messages)
     if governance_summary is not None:
         # 段 75: 仅调用方显式提供云仓脱敏摘要时追加，旧输出契约逐字不变。
         result["delivery_layering"] = delivery_layering_attribution(
