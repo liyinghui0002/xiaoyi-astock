@@ -96,6 +96,8 @@ class U10Announcement(UnitBase):
                 "coverage": coverage,
                 "publish": {"kind": "announcement",
                             "symbols": [{"symbol": i["symbol"], "name": i["name"],
-                                         "categories": i["evidence"]["categories"]} for i in raw],
+                                         "categories": i["evidence"]["categories"],
+                                         "published_at": i.get("source_timestamp", "missing")} for i in raw],
+                            "quality_status": "ok" if fail == 0 and ok == len(watch_syms) else "partial",
                             "fact_ref": facts.public_ref(fact) if fact else None},
                 "notes": {"source": source_note}}
