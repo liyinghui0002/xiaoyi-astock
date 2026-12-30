@@ -3398,3 +3398,11 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 
 
 
+
+## 2026-12-31 04:56 +08｜U14五指数新浪/腾讯日K候选来源复用（PR #471）
+
+- **断点复核**：发现并核验旧研究分支PR #429的真实在线探针Run `52728914053` / Job `163193147998`（2026-12-30 18:16 +08，AKShare 1.20.74，SUCCESS）；日志已直接回读，未仅凭文档摘要认定。
+- **技术结果**：Sina/Tencent实时快照均5/5指数覆盖；两家日线接口五指数均5/5，至少101/102根有效唯一日K，窗口2026-08-03至12-29/12-30；Tencent 102/102行有volume/amount/turnover，Sina缺amount/turnover；Sina深证成指、创业板指最新日为12-29，其他三指数至12-30；共同日收盘价最大相对差异约0.000050%–0.000606%。仅一次窗口技术探测，不构成SLA或完整OHLC交叉验收。
+- **来源时间与许可**：日线只返回交易日期，没有provider真实发布时间/first_observed_at；历史数据只能是public_history_reconstruction、PIT=false。Sina/Tencent数据使用权利、长期缓存、自动化访问、公开展示与再分发尚未取得明确授权。AKShare仅为客户端，不授予底层数据权利。
+- **当前主线移植**：初始研究复用基线为`b26cba0be3ce1d003827814a76c5434aa7ffadcc`；主线随后经PR #470推进到`137dc03873886fe99c2f4f2206ddd10a5889ab2a`，本候选已从新main重建。仅承接离线规范化、手动探针、测试和审计；探针workflow仅workflow_dispatch，无schedule。
+- **下游意义**：U30 PR #467已接入U14 manifest读端，但runtime-data仍无`market_kline_daily_sh000001`。本候选只证明新浪/腾讯日线技术上可取；在许可、重复稳定性、首次观察时间、OHLC单位和U14 fact schema验收完成前，不能填补生产基准缺口。
