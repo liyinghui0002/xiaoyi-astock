@@ -1291,7 +1291,7 @@ class U30CrossBoardTests(unittest.TestCase):
                 "quality": {"knowledge_mode": "public_history_reconstruction"},
                 "payload": [{
                     "day": day, "close": close,
-                    "source_available_at": f"{day}T15:00:00+08:00",
+                    "source_available_at": "2026-12-06T16:00:00+08:00",
                     "first_observed_at": "2026-12-06T16:00:00+08:00",
                     "last_observed_at": "2026-12-06T16:00:00+08:00",
                     "availability_lower_bound": f"{day}T15:00:00+08:00",
