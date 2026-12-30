@@ -1006,6 +1006,8 @@ def build_current_member_kline_response_matrix(
             ),
             "membership_basis": "current_snapshot_only",
             "historical_membership_verified": False,
+            "stock_kline_status": "available" if stock_error is None else stock_error,
+            "benchmark_kline_status": "available" if benchmark_error is None else benchmark_error,
             "knowledge_mode": "public_history_reconstruction",
             "source_time_quality": (
                 "conservative_eod_proxy_not_verified_publication_time"
