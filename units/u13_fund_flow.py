@@ -158,14 +158,16 @@ def _cross_source_sign_check(daily_records: list[dict[str, Any]],
     if not rank_record:
         return {"status": "rank_unavailable"}
     rank_sign = _net_sign(rank_record.get("net_amount"))
+    if rank_sign is None:
+        return {"status": "rank_amount_unknown"}
     daily_sign = None
     for row in daily_records or []:
         candidate = _net_sign(row.get("net_amount"))
         if candidate is not None:
             daily_sign = candidate
             break
-    if rank_sign is None or daily_sign is None:
-        return {"status": "unavailable"}
+    if daily_sign is None:
+        return {"status": "daily_amount_unknown"}
     if rank_sign == 0 or daily_sign == 0:
         status = "flat_comparison"
     else:
@@ -822,6 +824,7 @@ class U13FundFlow(UnitBase):
         sector_board_cursor = int(sector_quality.get("next_board_cursor") or 0)
         sector_symbol_cursor = int(sector_quality.get("next_symbol_cursor") or 0)
         sector_fetch_status = "cached" if sector_rows else "unavailable"
+        sector_snapshot_failure_category = "not_attempted"
         sector_boards_fetched = 0
         sector_lookup_failed = 0
         sector_allowed = (self.mode == "normal" and replay is None
@@ -829,6 +832,7 @@ class U13FundFlow(UnitBase):
                           and bool(p.get("sector_linkage_enabled", True)))
         if sector_allowed:
             sector_fetch_status = "not_attempted"
+            sector_snapshot_failure_category = "none"
             board_map: dict[str, str] = dict(board_code_by_name)
             board_list_order = ""
             try:
@@ -842,8 +846,10 @@ class U13FundFlow(UnitBase):
                     if code and name:
                         board_map[name] = code
                 sector_fetch_status = "board_list_ok"
-            except (sources.FetchError, ValueError, TypeError):
+            except (sources.FetchError, ValueError, TypeError) as exc:
                 sector_fetch_status = "board_list_failed"
+                sector_snapshot_failure_category = (
+                    sector_fund_flow.classify_sector_flow_failure(exc))
             name_by_code = {code: name for name, code in board_map.items()}
             keep_rows = max(5, min(int(p.get("sector_history_keep_rows", 30)), 120))
             board_limit = max(0, min(int(p.get("sector_history_fetch_limit", 2)), 10))
@@ -982,7 +988,12 @@ class U13FundFlow(UnitBase):
         complete_windows = {"3": 0, "5": 0, "10": 0, "20": 0}
         sector_linkage_annotated = 0
         cross_source_checked = 0
+        cross_source_agree = 0
         cross_source_disagree = 0
+        cross_source_flat = 0
+        cross_source_rank_unavailable = 0
+        cross_source_rank_amount_unknown = 0
+        cross_source_daily_amount_unknown = 0
         for index, (symbol, row) in enumerate(selected.items()):
             row = row or {}
             minute_status = "not_requested"
@@ -1034,10 +1045,21 @@ class U13FundFlow(UnitBase):
                 [record for record in symbol_flow
                  if str(record.get("data_date") or "") == target_date],
                 rank_by_symbol.get(symbol))
-            if multi_source_check.get("status") in ("agree", "disagree", "flat_comparison"):
+            cross_source_status = multi_source_check.get("status")
+            if cross_source_status in ("agree", "disagree", "flat_comparison"):
                 cross_source_checked += 1
-            if multi_source_check.get("status") == "disagree":
+            if cross_source_status == "agree":
+                cross_source_agree += 1
+            elif cross_source_status == "disagree":
                 cross_source_disagree += 1
+            elif cross_source_status == "flat_comparison":
+                cross_source_flat += 1
+            elif cross_source_status == "rank_unavailable":
+                cross_source_rank_unavailable += 1
+            elif cross_source_status == "rank_amount_unknown":
+                cross_source_rank_amount_unknown += 1
+            elif cross_source_status == "daily_amount_unknown":
+                cross_source_daily_amount_unknown += 1
 
             amount = row.get("amount")
             turnover = row.get("turnover")
@@ -1118,13 +1140,19 @@ class U13FundFlow(UnitBase):
             "fund_flow_internal_consistency_mismatch_records": final_consistency_mismatch,
             "fund_flow_provider_switch_count": len(provider_switches),
             "fund_flow_cross_source_sign_checked": cross_source_checked,
+            "fund_flow_cross_source_sign_agree": cross_source_agree,
             "fund_flow_cross_source_sign_disagree": cross_source_disagree,
+            "fund_flow_cross_source_sign_flat": cross_source_flat,
+            "fund_flow_cross_source_sign_rank_unavailable": cross_source_rank_unavailable,
+            "fund_flow_cross_source_sign_rank_amount_unknown": cross_source_rank_amount_unknown,
+            "fund_flow_cross_source_sign_daily_amount_unknown": cross_source_daily_amount_unknown,
             "sector_linkage_fact_available": bool(sector_rows),
             "sector_boards_covered": sector_boards_covered,
             "sector_boards_known": sector_boards_known,
             "sector_linkage_annotated": sector_linkage_annotated,
             "sector_linkage_unknown": len(watch) - sector_linkage_annotated,
             "sector_fetch_status": sector_fetch_status,
+            "sector_snapshot_failure_category": sector_snapshot_failure_category,
             "sector_boards_fetched_this_run": sector_boards_fetched,
             "sector_industry_lookup_failed_this_run": sector_lookup_failed,
             "intraday_rank_status": rank_status, "intraday_rank_symbols": len(rank_records),

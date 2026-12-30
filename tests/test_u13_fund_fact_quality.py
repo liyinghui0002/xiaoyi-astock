@@ -6,9 +6,11 @@
 from __future__ import annotations
 
 import unittest
+from pathlib import Path
 from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
+from core.httputil import FetchError
 from units.u13_fund_flow import (
     TIME_EVIDENCE_DATE_ONLY, TIME_EVIDENCE_FULL, TIME_EVIDENCE_OBSERVED_ONLY,
     U13FundFlow, _cross_source_sign_check, _internal_consistency_counts,
@@ -17,6 +19,7 @@ from units.u13_fund_flow import (
 from units.u13_fund_flow_windows import aggregate_fund_flow_windows
 
 SH = timezone(timedelta(hours=8))
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def _now(hour=10, minute=0):
@@ -203,7 +206,8 @@ class U13IntegrationTests(unittest.TestCase):
 
     def _run(self, *, flow_fact=None, sector_fact=None, provider_rows=None,
              rank_rows=None, prior_provider=None, normal_mode=False,
-             sector_snapshot_rows=None, sector_history_rows=None, industry_board=None):
+             sector_snapshot_rows=None, sector_history_rows=None, industry_board=None,
+             sector_snapshot_error=None):
         writes = []
 
         def read_fact(kind, mode="normal"):
@@ -243,6 +247,8 @@ class U13IntegrationTests(unittest.TestCase):
                  patch("units.u13_fund_flow.sector_fund_flow.eastmoney_sector_fund_flow_history") as sector_history, \
                  patch("units.u13_fund_flow.sector_fund_flow.eastmoney_stock_industry_board") as industry_lookup:
                 sector_snapshot.return_value = sector_snapshot_rows or []
+                if sector_snapshot_error is not None:
+                    sector_snapshot.side_effect = sector_snapshot_error
                 sector_history.return_value = sector_history_rows or []
                 industry_lookup.return_value = industry_board or {}
                 result = self.unit.analyze({"params": self.unit.params, "replay": None})
@@ -323,6 +329,36 @@ class U13IntegrationTests(unittest.TestCase):
         self.assertEqual(result["coverage"]["fund_flow_cross_source_sign_checked"], 1)
         self.assertEqual(result["coverage"]["fund_flow_cross_source_sign_disagree"], 1)
 
+    def test_new_diagnostic_scalars_are_in_both_receipt_whitelists(self):
+        keys = (
+            "sector_snapshot_failure_category",
+            "fund_flow_cross_source_sign_agree",
+            "fund_flow_cross_source_sign_flat",
+            "fund_flow_cross_source_sign_rank_unavailable",
+            "fund_flow_cross_source_sign_rank_amount_unknown",
+            "fund_flow_cross_source_sign_daily_amount_unknown",
+        )
+        for path in ("ci/snapshot.py", "ci/governance_summary.py"):
+            text = (ROOT / path).read_text(encoding="utf-8")
+            for key in keys:
+                self.assertIn(f'"{key}"', text, f"{path} missing {key}")
+
+    def test_cross_source_missing_evidence_reasons_are_distinguished(self):
+        self.assertEqual(_cross_source_sign_check([], None)["status"], "rank_unavailable")
+        self.assertEqual(
+            _cross_source_sign_check([], {"net_amount": None})["status"],
+            "rank_amount_unknown")
+        self.assertEqual(
+            _cross_source_sign_check([{"net_amount": None}], {"net_amount": 10.0})["status"],
+            "daily_amount_unknown")
+
+    def test_cross_source_missing_rank_is_counted_as_unknown_not_checked(self):
+        result, _ = self._run(provider_rows=self._provider_rows())
+        coverage = result["coverage"]
+        self.assertEqual(coverage["fund_flow_cross_source_sign_checked"], 0)
+        self.assertEqual(coverage["fund_flow_cross_source_sign_rank_unavailable"], 1)
+        self.assertEqual(coverage["fund_flow_cross_source_sign_disagree"], 0)
+
     def test_sector_linkage_is_direction_only_and_reuses_window_aggregator(self):
         flows = self._provider_rows()
         # stock days: +100,+100,+100 -> 3d net +300; board nets +200,+100,+50 -> +350
@@ -348,9 +384,23 @@ class U13IntegrationTests(unittest.TestCase):
         self.assertEqual(result["coverage"]["sector_linkage_annotated"], 0)
 
     def test_sector_fetch_is_not_attempted_in_test_mode(self):
-        self._run(provider_rows=self._provider_rows())
+        result, _ = self._run(provider_rows=self._provider_rows())
         for patched in self.sector_calls:
             patched.assert_not_called()
+        self.assertEqual(result["coverage"]["sector_snapshot_failure_category"], "not_attempted")
+
+    def test_sector_snapshot_failure_exposes_finite_category_not_raw_exception(self):
+        result, _ = self._run(
+            provider_rows=self._provider_rows(), normal_mode=True,
+            sector_snapshot_error=FetchError(
+                "eastmoney_sector_snapshot_total_changed_during_pagination"))
+        coverage = result["coverage"]
+        self.assertEqual(coverage["sector_fetch_status"], "board_list_failed")
+        self.assertEqual(coverage["sector_snapshot_failure_category"], "snapshot_pagination")
+        self.assertNotIn(
+            "eastmoney_sector_snapshot_total_changed_during_pagination",
+            str(coverage))
+
 
     def test_normal_mode_sector_fetch_writes_fact_and_links_symbol(self):
         history = []
@@ -383,6 +433,7 @@ class U13IntegrationTests(unittest.TestCase):
         self.assertEqual(linkage["status"], "linked")
         self.assertEqual(linkage["window_direction_alignment"]["3"], "same_direction")
         self.assertEqual(result["coverage"]["sector_fetch_status"], "ok")
+        self.assertEqual(result["coverage"]["sector_snapshot_failure_category"], "none")
         self.assertEqual(result["coverage"]["sector_boards_fetched_this_run"], 1)
         self.assertEqual(result["coverage"]["sector_linkage_annotated"], 1)
 
