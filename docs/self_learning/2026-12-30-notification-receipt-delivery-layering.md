@@ -105,7 +105,7 @@
 
 ## 2026-12-30 补记｜PushPlus 短码保留与最终状态边界
 
-- /send 返回 code=200 只表示服务端接受请求，不是微信设备送达证明。data 可能以字符串形式返回短码，也可能是结构化短码对象；U27 worker 应完整保存短码，不丢弃逗号分隔的多短码。
+- /send 返回 code=200 只表示服务端接受请求，不是微信设备送达证明。data 可能以字符串、单个结构化对象或对象数组形式返回短码；U27 worker 应完整保存短码，将对象数组归一为逗号分隔短码，不丢弃多短码。
 - Outbox 顶层新增 provider_receipt_id 与有界 delivery_state：pending_confirmation、receipt_unavailable、provider_accepted_unconfirmed。final_status=accepted 仍只表示服务商接受；不得改写为设备已收到。
 - 既有只读审计入口 ci/notification_outbox_audit.py 增加可选 --include-delivery-state，只统计上述有界状态和 not_recorded，默认不改变旧输出契约，不读取正文或凭据。
 - 官方查询接口为 GET /api/open/message/sendMessageResult?shortCode=...，header 使用独立 access-key，状态 0/1/2/3 分别表示未投递/发送中/已发送/发送失败；多个短码可按官方文档传入。参考：开放接口文档 https://dev.pushplus.plus/doc/guide/openApi.html 与消息接口文档 https://www.pushplus.plus/doc/guide/api.html。
