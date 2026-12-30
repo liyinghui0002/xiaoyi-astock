@@ -28,6 +28,7 @@ class U11ThemeSentiment(UnitBase):
             "concept": facts.public_ref(con_fact),
             "industry": facts.public_ref(ind_fact),
         }
+        primary_board_fact_ref = board_fact_refs["concept"] if con else board_fact_refs["industry"]
         if not con and not ind:
             return {"status": "insufficient_data", "boxes": {}, "coverage": {"boards": 0},
                     "notes": {"reason": "共享池无板块事实，请先运行 u14_market_feed"}}
@@ -61,5 +62,5 @@ class U11ThemeSentiment(UnitBase):
                 "coverage": coverage,
                 "publish": {"kind": "theme_sentiment",
                             "hot": [{"name": i["name"], "score": i["score"]} for i in watch],
-                            "fact_ref": facts.public_ref(con_fact)},
+                            "fact_ref": primary_board_fact_ref},
                 "notes": {"boards": len(allb)}}
