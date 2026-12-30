@@ -7,13 +7,23 @@ from datetime import date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from core import calendar, facts, pool, sources
+from core import calendar, facts, fund_attitude, pool, sector_fund_flow, sources
 from core.clock import now_sh, today_str, trading_phase
 from core.market_evidence import has_current_date_evidence
 from core.unit import UnitBase
 from units.u13_fund_flow_windows import aggregate_fund_flow_windows, invalid_fund_flow_windows
 
 SHANGHAI = ZoneInfo("Asia/Shanghai")
+
+# U13_FUND_FACT_QUALITY_001：时间证据分层、内部一致性、多源符号校验与板块联动。
+# 全部只读/只标注：不改评分，不改净额，不把区间估算当精确发布时刻。
+TIME_EVIDENCE_FULL = "provider_full_timestamp"
+TIME_EVIDENCE_DATE_ONLY = "provider_date_only"
+TIME_EVIDENCE_OBSERVED_ONLY = "observed_only"
+TIME_EVIDENCE_UNCLASSIFIED = "unclassified"
+EXCHANGE_CLOSE_TIME = "15:00:00+08:00"
+SECTOR_FACT_KIND = "sector_fund_flow_industry_daily"
+SECTOR_BOARD_KIND = "industry"
 
 
 def _has_full_source_datetime(value: Any) -> bool:
@@ -25,6 +35,246 @@ def _has_full_source_datetime(value: Any) -> bool:
     except ValueError:
         return False
     return True
+
+
+def _parse_shanghai_instant(raw: Any) -> datetime | None:
+    """Parse an ISO instant into Asia/Shanghai; naive values are Shanghai wall time."""
+    if raw in (None, "", "missing", "unknown"):
+        return None
+    try:
+        parsed = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return None
+    if parsed.tzinfo is None:
+        return parsed.replace(tzinfo=SHANGHAI)
+    return parsed.astimezone(SHANGHAI)
+
+
+def _is_canonical_day(value: Any) -> bool:
+    if not isinstance(value, str) or len(value) != 10:
+        return False
+    try:
+        return date.fromisoformat(value).isoformat() == value
+    except ValueError:
+        return False
+
+
+def _earliest_observed_at(row: dict[str, Any]) -> datetime | None:
+    """Earliest observation time already persisted for a row (never a publication claim)."""
+    for key in ("first_observed_at", "collected_at"):
+        parsed = _parse_shanghai_instant(row.get(key))
+        if parsed is not None:
+            return parsed
+    return None
+
+
+def _time_evidence_fields(provider_available_at: Any, data_date: str,
+                          first_observed_at: str) -> dict[str, Any]:
+    """Layer availability evidence into an explicit tier plus explicit bounds.
+
+    - provider_full_timestamp: the provider published a full instant; it is both
+      bounds of availability.
+    - provider_date_only: Eastmoney/Sina daily endpoints only expose the trading
+      date. The lower bound is that trading day's 15:00 Shanghai exchange close;
+      the upper bound is the first instant this system actually observed the row.
+      A date-only value is never inflated into a fake publication instant.
+    - observed_only: no usable provider time; both bounds are the first observation.
+
+    The tier is stable and the bounds are always explicit, so window aggregation
+    keeps its existing strict ordering checks instead of inheriting a silent UNKNOWN.
+    """
+    provider_raw = str(provider_available_at or "").strip()
+    if _has_full_source_datetime(provider_raw):
+        parsed = _parse_shanghai_instant(provider_raw)
+        bound = parsed.isoformat() if parsed else first_observed_at
+        return {"time_evidence_tier": TIME_EVIDENCE_FULL,
+                "availability_lower_bound": bound,
+                "availability_upper_bound": bound}
+    if _is_canonical_day(provider_raw) and provider_raw == data_date:
+        return {"time_evidence_tier": TIME_EVIDENCE_DATE_ONLY,
+                "availability_lower_bound": f"{data_date}T{EXCHANGE_CLOSE_TIME}",
+                "availability_upper_bound": first_observed_at}
+    return {"time_evidence_tier": TIME_EVIDENCE_OBSERVED_ONLY,
+            "availability_lower_bound": first_observed_at,
+            "availability_upper_bound": first_observed_at}
+
+
+def _time_evidence_counts(records: list[dict[str, Any]]) -> dict[str, int]:
+    """Count rows per time-evidence tier (legacy rows without a tier are explicit)."""
+    counts = {TIME_EVIDENCE_FULL: 0, TIME_EVIDENCE_DATE_ONLY: 0,
+              TIME_EVIDENCE_OBSERVED_ONLY: 0, TIME_EVIDENCE_UNCLASSIFIED: 0}
+    for record in records:
+        tier = str((record or {}).get("time_evidence_tier") or "")
+        if tier in counts:
+            counts[tier] += 1
+        else:
+            counts[TIME_EVIDENCE_UNCLASSIFIED] += 1
+    return counts
+
+
+def _internal_consistency_counts(records: list[dict[str, Any]]) -> tuple[int, int]:
+    """Check Eastmoney main_net == large_net + super_net where all three exist.
+
+    This is a same-provider field check only; it never re-scales an amount and
+    never drops a row. Mismatches are counted for review as a quality signal.
+    """
+    checked = mismatch = 0
+    for record in records:
+        if str((record or {}).get("vendor") or "") != "eastmoney":
+            continue
+        values = [record.get(key) for key in ("main_net", "large_net", "super_net")]
+        if any(isinstance(value, bool) or not isinstance(value, (int, float)) for value in values):
+            continue
+        if not all(math.isfinite(float(value)) for value in values):
+            continue
+        checked += 1
+        main_net, large_net, super_net = (float(value) for value in values)
+        if abs(main_net - (large_net + super_net)) > max(1.0, abs(main_net) * 0.01):
+            mismatch += 1
+    return checked, mismatch
+
+
+def _net_sign(value: Any) -> int | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    number = float(value)
+    if not math.isfinite(number):
+        return None
+    if number > 0:
+        return 1
+    if number < 0:
+        return -1
+    return 0
+
+
+def _cross_source_sign_check(daily_records: list[dict[str, Any]],
+                             rank_record: dict[str, Any] | None) -> dict[str, Any]:
+    """Compare same-day daily vendor net sign with the Sina intraday rank sign.
+
+    Only signs are compared: the Sina rank amount unit and methodology are
+    unverified, so amounts are never subtracted, divided or summed across
+    vendors. A disagreement is a review flag, not a correction of either source.
+    """
+    if not rank_record:
+        return {"status": "rank_unavailable"}
+    rank_sign = _net_sign(rank_record.get("net_amount"))
+    daily_sign = None
+    for row in daily_records or []:
+        candidate = _net_sign(row.get("net_amount"))
+        if candidate is not None:
+            daily_sign = candidate
+            break
+    if rank_sign is None or daily_sign is None:
+        return {"status": "unavailable"}
+    if rank_sign == 0 or daily_sign == 0:
+        status = "flat_comparison"
+    else:
+        status = "agree" if rank_sign == daily_sign else "disagree"
+    return {"status": status, "daily_net_sign": daily_sign,
+            "sina_rank_net_sign": rank_sign,
+            "policy": "sign_only_no_arithmetic", "amount_unit_verified": False}
+
+
+def _compact_windows(windows: dict[str, Any]) -> dict[str, Any]:
+    """Small per-symbol projection of a window aggregation (no daily sequence)."""
+    out: dict[str, Any] = {
+        "as_of": windows.get("as_of"),
+        "knowledge_mode": windows.get("knowledge_mode"),
+        "eligible_trading_days": windows.get("eligible_trading_days"),
+        "horizon_alignment": windows.get("horizon_alignment") or {},
+        "windows": {},
+    }
+    for horizon, item in (windows.get("windows") or {}).items():
+        if not isinstance(item, dict):
+            continue
+        out["windows"][horizon] = {
+            "status": item.get("status"),
+            "net_amount": item.get("net_amount"),
+            "direction": item.get("direction"),
+            "required_trading_days": item.get("required_trading_days"),
+            "available_trading_days": item.get("available_trading_days"),
+            "window_start_date": item.get("window_start_date"),
+            "window_end_date": item.get("window_end_date"),
+            "momentum_shift": item.get("momentum_shift"),
+        }
+    return out
+
+
+def _direction_alignment(stock_window: dict[str, Any],
+                         board_window: dict[str, Any]) -> str:
+    """Direction-only stock-vs-board comparison; never compares amounts."""
+    if stock_window.get("status") != "complete" or board_window.get("status") != "complete":
+        return "insufficient"
+    stock_direction = stock_window.get("direction")
+    board_direction = board_window.get("direction")
+    if stock_direction == "balanced" or board_direction == "balanced":
+        return "flat"
+    return "same_direction" if stock_direction == board_direction else "opposite_direction"
+
+
+def _sector_linkage_for_symbol(
+    symbol: str,
+    board_by_symbol: dict[str, str],
+    board_code_by_name: dict[str, str],
+    rows_by_board: dict[str, list[dict[str, Any]]],
+    windows_cache: dict[str, dict[str, Any]],
+    flow_windows: dict[str, Any],
+    as_of: str,
+    expected_days: list[str] | None,
+) -> dict[str, Any]:
+    """Attach industry-board fund-flow linkage for one symbol (annotation only).
+
+    Same vendor/definition taxonomy is required (Eastmoney industry board name
+    from ``eastmoney_stock_industry_board`` matched to ``board_name`` of the
+    board history) and comparisons are direction-only. Board net and stock net
+    are different scopes; they are never added or expressed as a ratio.
+    """
+    board_name = board_by_symbol.get(symbol)
+    result: dict[str, Any] = {
+        "status": "board_unknown", "board_name": board_name, "board_code": None,
+        "board_windows": None, "window_direction_alignment": {},
+        "latest_day_alignment": None, "latest_day_data_date": None,
+        "limitation": "行业板块净额为东财行业分类估算；只做方向联动，不与个股金额相加或计算占比；无公开发布时刻",
+    }
+    if not board_name:
+        return result
+    code = board_code_by_name.get(board_name)
+    result["board_code"] = code
+    if not code:
+        result["status"] = "board_code_unknown"
+        return result
+    rows = rows_by_board.get(code) or []
+    if not rows:
+        result["status"] = "board_history_unavailable"
+        return result
+    if code not in windows_cache:
+        try:
+            windows_cache[code] = aggregate_fund_flow_windows(
+                rows, as_of, expected_trading_days=expected_days)
+        except ValueError as exc:
+            windows_cache[code] = invalid_fund_flow_windows(as_of, type(exc).__name__)
+    board_windows = windows_cache[code]
+    result["status"] = "linked"
+    result["board_windows"] = _compact_windows(board_windows)
+    alignment: dict[str, str] = {}
+    for horizon, stock_window in (flow_windows.get("windows") or {}).items():
+        board_window = (board_windows.get("windows") or {}).get(horizon) or {}
+        alignment[horizon] = _direction_alignment(stock_window or {}, board_window)
+    result["window_direction_alignment"] = alignment
+    cutoff_day = str(as_of)[:10]
+    eligible_rows = [row for row in rows
+                     if _is_canonical_day(row.get("data_date")) and row["data_date"] <= cutoff_day]
+    if eligible_rows:
+        latest_row = max(eligible_rows, key=lambda row: row["data_date"])
+        result["latest_day_data_date"] = latest_row.get("data_date")
+        latest_net = latest_row.get("net_amount")
+        try:
+            attitude = fund_attitude.classify_fund_attitude(flow_windows)
+            result["latest_day_alignment"] = fund_attitude.classify_sector_flow_alignment(
+                attitude, board_name, latest_net)
+        except (TypeError, ValueError):
+            result["latest_day_alignment"] = None
+    return result
 
 
 def _expected_fund_flow_trading_days(as_of: str, lookback_calendar_days: int = 90) -> list[str] | None:
@@ -183,9 +433,15 @@ class U13FundFlow(UnitBase):
                       # raise flow_fetch_limit or the number of live provider requests.
                       "flow_priority_units": ["u01_leader", "u02_second_leader", "u03_old_leader",
                                               "u04_ambush", "u06_demon_radar", "u07_omission_scan"],
-                      "flow_priority_max_symbols": 10}
+                      "flow_priority_max_symbols": 10,
+                      # U13_FUND_FACT_QUALITY_001：板块资金联动。新增外呼受硬上限约束，
+                      # 只在 normal 模式非回放时发起；失败只降级 UNKNOWN，不阻断个股资金事实。
+                      "sector_linkage_enabled": True,
+                      "sector_history_fetch_limit": 2,
+                      "sector_history_keep_rows": 30,
+                      "sector_industry_lookup_limit": 2}
     uses_facts = ("market_all",)
-    optional_facts = ("fund_flow_daily",)
+    optional_facts = ("fund_flow_daily", "sector_fund_flow_industry_daily")
 
     def _own_active_symbols(self, limit: int) -> list[str]:
         try:
@@ -299,11 +555,13 @@ class U13FundFlow(UnitBase):
         flow_records = list((flow_fact or {}).get("payload") or [])
         previous_flow_quality = (flow_fact or {}).get("quality") or {}
         flow_provider_by_symbol = dict(previous_flow_quality.get("provider_by_symbol") or {})
+        prior_provider_by_symbol = dict(flow_provider_by_symbol)
         flow_fetch_ok: list[str] = []
         flow_fetch_failed: dict[str, str] = {}
         flow_fetch_fallback: list[str] = []
         next_flow_cursor = int(previous_flow_quality.get("next_symbol_cursor") or 0)
         fetch_targets: list[str] = []
+        provider_switches: dict[str, Any] = {}
         expected_flow_days = _expected_fund_flow_trading_days(as_of)
         # Best-effort per-stock history: Eastmoney first, Sina daily history fallback.
         # Historical replay never calls live money-flow or minute providers.
@@ -410,18 +668,43 @@ class U13FundFlow(UnitBase):
                 # Replace history only for symbols successfully refreshed this run.
                 # Unrefreshed symbols retain raw rows so duplicate-history checks
                 # can isolate their own windows as invalid/UNKNOWN.
+                # Preserve the earliest observed instant per trading day before
+                # replacing rows: first observation is the tightest honest upper
+                # bound for date-only providers and must not be reset each refresh.
+                prior_first_observed: dict[str, datetime] = {}
+                for prior_row in merged:
+                    if str(prior_row.get("symbol")) != symbol:
+                        continue
+                    prior_day = str(prior_row.get("data_date") or "")
+                    if not _is_canonical_day(prior_day):
+                        continue
+                    observed = _earliest_observed_at(prior_row)
+                    if observed is None:
+                        continue
+                    current = prior_first_observed.get(prior_day)
+                    if current is None or observed < current:
+                        prior_first_observed[prior_day] = observed
                 merged = [record for record in merged
                           if str(record.get("symbol")) != symbol]
+                refresh_now = now_sh()
                 for record in daily_rows:
-                    observed_at = now_sh().isoformat()
+                    observed_at = refresh_now.isoformat()
+                    norm_day = str(record.get("data_date") or record.get("trade_date") or "")
+                    prior_observed = prior_first_observed.get(norm_day)
+                    first_dt = refresh_now if prior_observed is None else min(prior_observed, refresh_now)
+                    first_observed_at = first_dt.isoformat()
                     provider_available_at = str(record.get("source_available_at") or "").strip()
                     has_provider_timestamp = _has_full_source_datetime(provider_available_at)
+                    evidence = _time_evidence_fields(
+                        provider_available_at, norm_day, first_observed_at)
                     normalized = {
                         **record, "symbol": symbol,
-                        "data_date": str(record.get("data_date") or record.get("trade_date") or ""),
+                        "data_date": norm_day,
                         "collected_at": observed_at,
+                        "first_observed_at": first_observed_at,
+                        "last_observed_at": observed_at,
                         "provider_reported_available_at": provider_available_at or None,
-                        "source_available_at": provider_available_at if has_provider_timestamp else observed_at,
+                        "source_available_at": provider_available_at if has_provider_timestamp else first_observed_at,
                         "source_time_quality": (
                             record.get("source_time_quality") or "provider_full_timestamp"
                             if has_provider_timestamp else "observed_at_collection_upper_bound"
@@ -431,6 +714,7 @@ class U13FundFlow(UnitBase):
                             else "first_observed_by_system_at"
                         ),
                         "vendor": record.get("vendor") or ("eastmoney" if provider == "eastmoney_stock_moneyflow" else "sina"),
+                        **evidence,
                     }
                     merged.append(normalized)
                 flow_fetch_ok.append(symbol)
@@ -441,8 +725,9 @@ class U13FundFlow(UnitBase):
             for record in merged:
                 if record.get("symbol") in flow_fetch_ok:
                     record["collected_at"] = fetched_at
+                    record["last_observed_at"] = fetched_at
                     if record.get("availability_basis") == "first_observed_by_system_at":
-                        record["source_available_at"] = fetched_at
+                        record["source_available_at"] = record.get("first_observed_at") or fetched_at
             if run_mode in (
                 "live_intraday", "live_intraday_no_baseline",
                 "same_day_afterhours_replay", "same_day_afterhours_no_baseline",
@@ -468,12 +753,28 @@ class U13FundFlow(UnitBase):
                                "missing_source_or_collection_time", "invalid_timestamp_order",
                                "source_not_yet_public")
             }
+            consistency_checked, consistency_mismatch = _internal_consistency_counts(flow_records)
+            time_evidence_counts = _time_evidence_counts(flow_records)
+            provider_switches = {
+                sym: {"from": prior_provider_by_symbol.get(sym), "to": provider}
+                for sym, provider in flow_provider_by_symbol.items()
+                if prior_provider_by_symbol.get(sym) not in (None, provider)
+            }
             flow_quality = {
                 "status": "ok" if not uncovered_selected and not flow_fetch_failed else "partial",
                 "source": "eastmoney_with_sina_fallback",
                 "provider_by_symbol": flow_provider_by_symbol,
                 "flow_definition": "provider_specific_main_order_net_estimate",
                 "source_availability_policy": "provider_full_timestamp_else_first_observed_at_collection_upper_bound",
+                "time_evidence_policy": "date_only_sources_use_exchange_close_lower_bound_and_first_observed_upper_bound",
+                "time_evidence_counts": time_evidence_counts,
+                "internal_consistency": {
+                    "rule": "eastmoney_main_net_equals_large_net_plus_super_net",
+                    "checked_records": consistency_checked,
+                    "mismatch_records": consistency_mismatch,
+                    "tolerance": "max(1 CNY, 1% of abs(main_net))",
+                },
+                "provider_switches": provider_switches,
                 "freshness_expected_latest_trading_day": (
                     expected_flow_days[-1] if expected_flow_days else None
                 ),
@@ -502,7 +803,149 @@ class U13FundFlow(UnitBase):
         flow_fetch_ok = flow_fetch_ok or []
         flow_fetch_fallback = flow_fetch_fallback or []
         flow_provider_by_symbol = flow_provider_by_symbol or {}
+        final_time_evidence_counts = _time_evidence_counts(flow_records)
+        final_consistency_checked, final_consistency_mismatch = _internal_consistency_counts(flow_records)
         flow_fact_available = bool(flow_fact and flow_records)
+
+        # ---- 板块资金联动（U13_FUND_FACT_QUALITY_001） ----
+        # 只读消费已有行业板块日级资金事实；仅 normal 模式非回放时按硬上限轮转
+        # 补板块历史与个股行业映射。任何失败只降级为 UNKNOWN，不阻断个股资金事实。
+        sector_read = facts.read_fact("sector_fund_flow_industry_daily", mode=self.mode) or {}
+        sector_rows = [dict(row) for row in (sector_read.get("payload") or [])
+                       if isinstance(row, dict) and row.get("board_code")
+                       and _is_canonical_day(row.get("data_date"))]
+        sector_quality = dict(sector_read.get("quality") or {})
+        board_by_symbol = {str(k): str(v) for k, v in
+                           (sector_quality.get("board_by_symbol") or {}).items()}
+        board_code_by_name = {str(k): str(v) for k, v in
+                              (sector_quality.get("board_code_by_name") or {}).items()}
+        sector_board_cursor = int(sector_quality.get("next_board_cursor") or 0)
+        sector_symbol_cursor = int(sector_quality.get("next_symbol_cursor") or 0)
+        sector_fetch_status = "cached" if sector_rows else "unavailable"
+        sector_boards_fetched = 0
+        sector_lookup_failed = 0
+        sector_allowed = (self.mode == "normal" and replay is None
+                          and run_mode != "stale_or_nontrading"
+                          and bool(p.get("sector_linkage_enabled", True)))
+        if sector_allowed:
+            sector_fetch_status = "not_attempted"
+            board_map: dict[str, str] = dict(board_code_by_name)
+            try:
+                snapshot_rows = sector_fund_flow.eastmoney_sector_fund_flow_snapshot(
+                    SECTOR_BOARD_KIND, page_size=100, max_pages=2)
+                for board_row in snapshot_rows:
+                    code = str(board_row.get("board_code") or "")
+                    name = str(board_row.get("board_name") or "")
+                    if code and name:
+                        board_map[name] = code
+                sector_fetch_status = "board_list_ok"
+            except (sources.FetchError, ValueError, TypeError):
+                sector_fetch_status = "board_list_failed"
+            name_by_code = {code: name for name, code in board_map.items()}
+            keep_rows = max(5, min(int(p.get("sector_history_keep_rows", 30)), 120))
+            board_limit = max(0, min(int(p.get("sector_history_fetch_limit", 2)), 10))
+            known_codes = sorted(set(board_map.values()))
+            fetch_codes: list[str] = []
+            if known_codes and board_limit:
+                start = sector_board_cursor % len(known_codes)
+                fetch_codes = [known_codes[(start + offset) % len(known_codes)]
+                               for offset in range(min(board_limit, len(known_codes)))]
+                sector_board_cursor = (start + len(fetch_codes)) % len(known_codes)
+            for code in fetch_codes:
+                try:
+                    history_rows = sector_fund_flow.eastmoney_sector_fund_flow_history(
+                        SECTOR_BOARD_KIND, code, limit=keep_rows, as_of=target_date,
+                        board_name=name_by_code.get(code))
+                except (sources.FetchError, ValueError, TypeError):
+                    sector_fetch_status = "history_failed"
+                    continue
+                if not history_rows:
+                    continue
+                prior_observed: dict[str, datetime] = {}
+                for row in sector_rows:
+                    if row.get("board_code") != code:
+                        continue
+                    observed = _earliest_observed_at(row)
+                    day = str(row.get("data_date") or "")
+                    if observed is None or not _is_canonical_day(day):
+                        continue
+                    current = prior_observed.get(day)
+                    if current is None or observed < current:
+                        prior_observed[day] = observed
+                kept = [row for row in sector_rows if row.get("board_code") != code]
+                refresh_now = now_sh()
+                normalized_rows = []
+                for row in history_rows:
+                    day = str(row.get("data_date") or "")
+                    if not _is_canonical_day(day):
+                        continue
+                    first_dt = prior_observed.get(day, refresh_now)
+                    if refresh_now < first_dt:
+                        first_dt = refresh_now
+                    first_observed_at = first_dt.isoformat()
+                    normalized_rows.append({
+                        **row, "board_code": code,
+                        "board_name": row.get("board_name") or name_by_code.get(code),
+                        "data_date": day,
+                        "collected_at": refresh_now.isoformat(),
+                        "first_observed_at": first_observed_at,
+                        "last_observed_at": refresh_now.isoformat(),
+                        "provider_reported_available_at": None,
+                        "source_available_at": first_observed_at,
+                        "source_time_quality": "observed_at_collection_upper_bound",
+                        "availability_basis": "first_observed_by_system_at",
+                        "availability_lower_bound": first_observed_at,
+                        "availability_upper_bound": first_observed_at,
+                        "time_evidence_tier": TIME_EVIDENCE_OBSERVED_ONLY,
+                    })
+                normalized_rows.sort(key=lambda r: str(r.get("data_date") or ""))
+                kept.extend(normalized_rows[-keep_rows:])
+                sector_rows = kept
+                sector_boards_fetched += 1
+                sector_fetch_status = "ok"
+            lookup_limit = max(0, min(int(p.get("sector_industry_lookup_limit", 2)), 5))
+            unmapped = sorted(sym for sym in selected if sym not in board_by_symbol)
+            if unmapped and lookup_limit:
+                start = sector_symbol_cursor % len(unmapped)
+                candidates = [unmapped[(start + offset) % len(unmapped)]
+                              for offset in range(min(lookup_limit, len(unmapped)))]
+                sector_symbol_cursor = (start + len(candidates)) % len(unmapped)
+                for symbol in candidates:
+                    try:
+                        info = sector_fund_flow.eastmoney_stock_industry_board(symbol)
+                    except (sources.FetchError, ValueError, TypeError):
+                        sector_lookup_failed += 1
+                        continue
+                    board_name = str((info or {}).get("industry_board") or "").strip()
+                    if board_name:
+                        board_by_symbol[symbol] = board_name
+            if sector_boards_fetched or board_map != board_code_by_name:
+                sector_quality = {
+                    "status": "ok" if sector_rows else "empty",
+                    "source": "eastmoney_sector_fund_flow_history",
+                    "flow_definition": "eastmoney_sector_order_size_classification_estimate",
+                    "source_availability_policy": "provider_has_no_publication_time_first_observed_upper_bound",
+                    "boards_covered": len({row.get("board_code") for row in sector_rows}),
+                    "boards_known": len(set(board_map.values())),
+                    "next_board_cursor": sector_board_cursor,
+                    "next_symbol_cursor": sector_symbol_cursor,
+                    "board_code_by_name": board_map,
+                    "board_by_symbol": board_by_symbol,
+                    "boards_fetched_this_run": sector_boards_fetched,
+                    "industry_lookup_failed_this_run": sector_lookup_failed,
+                    "records": len(sector_rows),
+                    "limitation": "行业板块日级主力净额来自东财分类估算；无公开时间戳，以首次观察为可用性上界；只做方向联动，不与个股金额相加或计算占比",
+                }
+                facts.write_fact(
+                    SECTOR_FACT_KIND, sector_rows, quality=sector_quality,
+                    source_timestamp="missing", data_date=target_date, mode=self.mode)
+                board_code_by_name = board_map
+        sector_rows_by_board: dict[str, list[dict[str, Any]]] = {}
+        for row in sector_rows:
+            sector_rows_by_board.setdefault(str(row.get("board_code") or ""), []).append(row)
+        sector_windows_cache: dict[str, dict[str, Any]] = {}
+        sector_boards_covered = len({row.get("board_code") for row in sector_rows})
+        sector_boards_known = len(set(board_code_by_name.values()))
         rank_records: list[dict[str, Any]] = []
         rank_failure = None
         rank_status = "not_requested"
@@ -533,6 +976,9 @@ class U13FundFlow(UnitBase):
         raw, watch = [], []
         minute_ok = minute_fail = minute_missing = minute_proxy_outlier = 0
         complete_windows = {"3": 0, "5": 0, "10": 0, "20": 0}
+        sector_linkage_annotated = 0
+        cross_source_checked = 0
+        cross_source_disagree = 0
         for index, (symbol, row) in enumerate(selected.items()):
             row = row or {}
             minute_status = "not_requested"
@@ -575,6 +1021,20 @@ class U13FundFlow(UnitBase):
                 if flow_windows["windows"][horizon]["status"] == "complete":
                     complete_windows[horizon] += 1
 
+            sector_linkage = _sector_linkage_for_symbol(
+                symbol, board_by_symbol, board_code_by_name, sector_rows_by_board,
+                sector_windows_cache, flow_windows, as_of, expected_flow_days)
+            if sector_linkage.get("status") == "linked":
+                sector_linkage_annotated += 1
+            multi_source_check = _cross_source_sign_check(
+                [record for record in symbol_flow
+                 if str(record.get("data_date") or "") == target_date],
+                rank_by_symbol.get(symbol))
+            if multi_source_check.get("status") in ("agree", "disagree", "flat_comparison"):
+                cross_source_checked += 1
+            if multi_source_check.get("status") == "disagree":
+                cross_source_disagree += 1
+
             amount = row.get("amount")
             turnover = row.get("turnover")
             change = row.get("change_pct")
@@ -596,6 +1056,8 @@ class U13FundFlow(UnitBase):
                     "fund_flow_fact_available": flow_fact_available,
                     "fund_flow_windows": flow_windows,
                     "fund_flow_provider": flow_provider_by_symbol.get(symbol),
+                    "multi_source_check": multi_source_check,
+                    "sector_linkage": sector_linkage,
                     "intraday_flow_rank": rank_by_symbol.get(symbol),
                     "fact_ref": {"kind": "market_all", "data_date": fact_date,
                                  "collected_at": market.get("collected_at")} if market else None,
@@ -605,7 +1067,8 @@ class U13FundFlow(UnitBase):
                                      if rank_fact_ref else None,
                     "data_limitation": "成交额/换手/VWAP为量价代理；3/5/10/20日资金窗只有fund_flow_daily完整事实存在时才有效",
                 },
-                "source_ids": ["fact:market_all", "fact:fund_flow_daily", "fact:fund_flow_rank_intraday", "tencent_minute"],
+                "source_ids": ["fact:market_all", "fact:fund_flow_daily", "fact:fund_flow_rank_intraday",
+                               "fact:sector_fund_flow_industry_daily", "tencent_minute"],
                 "source_timestamp": str(row.get("source_timestamp") or "missing"),
                 "risks": ["供应商主力净流入是分类估算，不代表真实主力账户身份",
                           "成交额/换手/VWAP不能替代净流入账本"],
@@ -641,6 +1104,25 @@ class U13FundFlow(UnitBase):
             "fund_flow_priority_fetched_this_run": sum(1 for symbol in fetch_targets
                                                         if symbol in priority_symbols),
             "fund_flow_fetch_attempted": len(flow_fetch_ok) + len(flow_fetch_failed),
+            # U13_FUND_FACT_QUALITY_001：时间证据分层/内部一致性/多源符号校验/板块联动
+            # 的可观测标量（snapshot + governance_summary 双白名单同段登记）。
+            "fund_flow_time_evidence_full_timestamp_records": final_time_evidence_counts[TIME_EVIDENCE_FULL],
+            "fund_flow_time_evidence_date_only_records": final_time_evidence_counts[TIME_EVIDENCE_DATE_ONLY],
+            "fund_flow_time_evidence_observed_only_records": final_time_evidence_counts[TIME_EVIDENCE_OBSERVED_ONLY],
+            "fund_flow_time_evidence_unclassified_records": final_time_evidence_counts[TIME_EVIDENCE_UNCLASSIFIED],
+            "fund_flow_internal_consistency_checked_records": final_consistency_checked,
+            "fund_flow_internal_consistency_mismatch_records": final_consistency_mismatch,
+            "fund_flow_provider_switch_count": len(provider_switches),
+            "fund_flow_cross_source_sign_checked": cross_source_checked,
+            "fund_flow_cross_source_sign_disagree": cross_source_disagree,
+            "sector_linkage_fact_available": bool(sector_rows),
+            "sector_boards_covered": sector_boards_covered,
+            "sector_boards_known": sector_boards_known,
+            "sector_linkage_annotated": sector_linkage_annotated,
+            "sector_linkage_unknown": len(watch) - sector_linkage_annotated,
+            "sector_fetch_status": sector_fetch_status,
+            "sector_boards_fetched_this_run": sector_boards_fetched,
+            "sector_industry_lookup_failed_this_run": sector_lookup_failed,
             "intraday_rank_status": rank_status, "intraday_rank_symbols": len(rank_records),
             "intraday_rank_failure_type": rank_failure,
             "complete_3d_symbols": complete_windows["3"],

@@ -10,6 +10,45 @@ from typing import Any, Iterable
 
 SHANGHAI = timezone(timedelta(hours=8))
 WINDOWS = (3, 5, 10, 20)
+MOMENTUM_FLAT_BAND = 0.05  # |half-to-half shift| <= 5% of mean |net|/day is flat
+
+
+def _linear_slope(values: list[float]) -> float | None:
+    """Least-squares slope of net amount per trading day (same unit as values)."""
+    n = len(values)
+    if n < 2:
+        return None
+    mean_x = (n - 1) / 2.0
+    mean_y = sum(values) / n
+    numerator = sum((i - mean_x) * (value - mean_y) for i, value in enumerate(values))
+    denominator = sum((i - mean_x) ** 2 for i in range(n))
+    if not denominator:
+        return None
+    slope = numerator / denominator
+    return slope if math.isfinite(slope) else None
+
+
+def _momentum_shift(values: list[float]) -> tuple[str | None, float | None]:
+    """Compare second-half mean with first-half mean of the window.
+
+    Disclosure: this is a descriptive split-half mean difference, not a claim
+    about future returns. A shift inside ``MOMENTUM_FLAT_BAND`` of the window's
+    mean absolute daily net is reported as ``flat`` so tiny numeric wobble is
+    never dressed up as acceleration.
+    """
+    n = len(values)
+    if n < 2:
+        return None, None
+    half = n // 2
+    first = sum(values[:half]) / half
+    second = sum(values[n - half:]) / half
+    shift = second - first
+    if not math.isfinite(shift):
+        return None, None
+    band = MOMENTUM_FLAT_BAND * (abs(sum(values)) / n)
+    if abs(shift) <= max(band, 1e-9):
+        return "flat", round(shift, 4)
+    return ("strengthening" if shift > 0 else "weakening"), round(shift, 4)
 
 
 def _strict_day(value: Any) -> str | None:
@@ -221,6 +260,9 @@ def aggregate_fund_flow_windows(
                 count += 1
             return count
 
+        daily_net_values = [r["net_amount"] for r in sample]
+        slope = _linear_slope(daily_net_values)
+        momentum_shift, momentum_shift_amount = _momentum_shift(daily_net_values)
         net_direction = 1 if net_sum > 0 else -1 if net_sum < 0 else 0
         sign_names = {1: "positive", -1: "negative", 0: "flat"}
         continuity = {
@@ -259,7 +301,35 @@ def aggregate_fund_flow_windows(
             "continuity": continuity,
             "direction": ("net_inflow" if net_sum > 0 else
                           "net_outflow" if net_sum < 0 else "balanced"),
+            # 历史窗口质量（只读诊断）：区间边界、日均净额、线性斜率、前后半段
+            # 位移与成交额覆盖。都是同一批已验记录的描述统计，不改变 net_amount，
+            # 也不构成收益预测。
+            "window_start_date": window_days[0],
+            "window_end_date": window_days[-1],
+            "net_amount_per_day": round(net_sum / n, 2),
+            "daily_net_slope": round(slope, 2) if slope is not None else None,
+            "momentum_shift": momentum_shift,
+            "momentum_shift_amount": momentum_shift_amount,
+            "turnover_coverage_ratio": round(len(turnover_values) / n, 4),
         }
+    requested = sorted({str(n) for n in windows}, key=lambda value: int(value))
+    directions = {
+        key: (result["windows"][key].get("direction")
+              if result["windows"][key].get("status") == "complete" else None)
+        for key in requested
+    }
+    alignment: dict[str, str] = {}
+    for index, short in enumerate(requested):
+        for long in requested[index + 1:]:
+            short_direction, long_direction = directions.get(short), directions.get(long)
+            label = f"{short}d_vs_{long}d"
+            if short_direction is None or long_direction is None:
+                alignment[label] = "insufficient"
+            elif short_direction == long_direction:
+                alignment[label] = f"aligned_{short_direction}"
+            else:
+                alignment[label] = "divergent"
+    result["horizon_alignment"] = alignment
     for window in result["windows"].values():
         window["knowledge_mode"] = result["knowledge_mode"]
     return result

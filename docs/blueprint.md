@@ -3545,6 +3545,25 @@ E-54 不 dispatch/rerun/cancel 不变，段 60/61/62 不重编号，#305 转正�
 
 **边界不变**：不新建平行共享池/中央调度器/推荐器/身份认证入口/自动审核器/待办派发器/第二套字段 schema/第二套反馈包/第二套比较器；不改 U01–U30 单元代码/评分/阈值/策略/调度组/cron/Secret/Runner/通知/交易/U08/runtime-data；不改 `22163013` 的 prompt；不 `run_now`/dispatch/rerun/cancel、不启用新触发器、不关闭或编辑其他窗口 PR；不追溯改写 160 条推荐与 154 条历史 provenance、`index.jsonl`、digest 与固定五节生成器结构；不写 U08 私有数据/持仓/成本/凭证/token/secret、U27 outbox、原始聊天文本；不构成买卖建议、不下单、不投票、不覆盖主系统单元输出；Owner 授权不扩张到部署或生产副作用。并发窗口共享文档按「保留双方」解决。
 
+### 45.38 U13 资金事实质量：时间证据分层、历史窗口质量、多源符号校验与板块资金联动（U13_FUND_FACT_QUALITY_001，第九十二段）
+
+续节登记，不新增章号。由 Owner 2026-12-30「P0-2 U13资金事实质量，解决 UNKNOWN 时间证据、历史资金窗口、多源校验、板块资金联动」触发；Owner 明确「你负责这一条线，完全修改优化完善」。按 V2 防重复开发与 `HISTORICAL_CAPABILITY_FALSE_NEGATIVE_001` 先对账：3/5/10/20 交易日完整窗口与缺日不补零、东财日级优先 + 新浪大/超大单回退、`sina_moneyflow_rank` 当日旁证、`core/sector_fund_flow` 板块日级历史与个股行业映射读取器、`core/fund_attitude` 板块-态度分类、`optional_facts` 声明与漂移审计、双白名单 coverage 登记**均已存在**；本段只补「UNKNOWN 时间证据、窗口质量、多源校验、板块联动」四处缺口，不重造第二套资金源/窗口聚合/板块 taxonomy/证据等级/中央门禁。
+
+**现状证据（开工时实测，`runtime-data` 分支 `087667a`）**：`fund_flow_daily` 最新事实 7202 行 **全部** `source_time_quality=observed_at_collection_upper_bound`、`availability_basis=first_observed_by_system_at`；东财/新浪日级源只返回 `trade_date`，被 `_has_full_source_datetime` 判为无完整时间戳，`source_available_at` 直接改成本次采集时刻；且每次刷新把该股 120 行历史 `collected_at` 全部重写为本次抓取时间（实测 sz000032 全部 120 行同为 `2026-12-30T11:04:13+08:00`），**首次观察证据被覆盖**。同时 `freshness_counts` 为 fresh 5 / stale 26 / missing 25，窗口因严格日历判定大量 `insufficient_data`；`main_net == large_net + super_net` 在 4682 行东财记录中 100% 成立（可作内部一致性基线）；板块侧只有 U19 当日快照标注，**无行业板块日级公共事实、无个股板块窗口联动**（此前挂起的「板块资金事实化」）。
+
+**契约（段 92）**：① 新增 `docs/U13_FUND_FACT_QUALITY_CONTRACT.md`（八节：对账表 / 时间证据分层 / 历史窗口质量 / 多源校验 / 板块资金联动 / 硬边界与状态分层 / 接手清单 / 验证）。② 时间证据：每行写 `time_evidence_tier` 三档 + `availability_lower_bound` / `availability_upper_bound`（date-only 以交易日 15:00 收盘为下界、首次观察为上界，不伪造发布时刻）；新增 `first_observed_at`（刷新取 `min`，旧行以旧 `collected_at` 继承）与 `last_observed_at`，`collected_at` 仍为最近采集，date-only 的 `source_available_at` 取首次观察而非每次刷新时间；`source_time_quality` / `availability_basis` / `provider_reported_available_at` 语义保持不变。③ 历史窗口：`aggregate_fund_flow_windows` 的 complete 窗口只新增 `window_start_date` / `window_end_date` / `net_amount_per_day` / `daily_net_slope` / `momentum_shift`（5% 带内 `flat`）/ `momentum_shift_amount` / `turnover_coverage_ratio`，顶层新增 `horizon_alignment`（两两窗口方向 `aligned_*`/`divergent`/`insufficient`），不改 `net_amount`/`direction` 与任何既有判定。④ 多源校验：`quality.internal_consistency` 只计东财 `main_net` 对 `large_net+super_net`（容差 `max(1 元, 1%)`）；`evidence.multi_source_check` 同股当日日级净额符号 vs 新浪榜单符号（`agree`/`disagree`/`flat_comparison`/`unavailable`，`policy=sign_only_no_arithmetic`、`amount_unit_verified=false`）；`quality.provider_switches` 记录换源（口径切换可见）。⑤ 板块联动：U13 轮转生产 `sector_fund_flow_industry_daily`（`industry`，每块保留 30 行），复用 `eastmoney_sector_fund_flow_history` / `eastmoney_sector_fund_flow_snapshot` / `eastmoney_stock_industry_board` / `classify_sector_flow_alignment`；每股 `evidence.sector_linkage` 输出 `board_windows` 紧凑投影、`window_direction_alignment`、`latest_day_alignment`，**只比方向**；新增外呼受 `sector_history_fetch_limit=2` / `sector_industry_lookup_limit=2` 硬上限且仅 `mode=="normal"` 非回放发起，test/回放零外呼，失败只降级 UNKNOWN。⑥ 新 coverage 标量 17 个同段登记 `ci/snapshot.py` 与 `ci/governance_summary.py` 双白名单；`optional_facts` 增 `sector_fund_flow_industry_daily` 并同步 `tests/test_optional_facts.py`。⑦ 规则 `U13_FUND_FACT_QUALITY_001` 按 `RULE_TO_CALLSITE_CLOSURE_001` 四处接线（`AGENTS.md` / 启动自检 / preflight 两个 REQUIRED_MARKERS 元组）+ `REQUIRED_FILES` 31→**32/32**、标记 203→**207/207**、workflow paths **216 → 219** 与专项步骤、蓝图 §45.38、`docs/deployment.md` 第十四节接口表、`docs/DOCUMENT_AUTHORITY_INDEX.md` 段 92 条目、`PROGRESS.md` 第九十二段、`docs/unit_blueprints/U13-U08-U09-fund-price-chip-research.md` 边界补记。
+
+| 项目 | 本段回执 |
+|---|---|
+| 蓝图一览表 | 本节 §45.38 续节（不新增章号、不改写 §45.34–§45.37 与 §46 结论）；U13 单元蓝图补记当代边界 |
+| 进度记录 | `PROGRESS.md` 第九十二段 |
+| 小单元介绍 | U13 单元蓝图「当前实现边界」补记：时间证据分层/窗口质量/多源符号校验/板块联动已落地；仍不提供真实主力账户资金或历史筹码 |
+| 规则/启动入口 | `AGENTS.md` 规则段、启动自检段、preflight 两元组；`tests/test_u13_fund_fact_quality_contract.py` 静态+双负向守卫 |
+| 接口唯一权威表 | `docs/deployment.md` 第十四节「U13 资金事实质量契约入口（只读文档）」行 |
+| 测试与 CI | `tests/test_u13_fund_fact_quality.py`（17 tests 行为） + `tests/test_u13_fund_fact_quality_contract.py`（静态/负向）；workflow 精确 paths 与专项步骤 |
+
+**状态分层**：契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 main / 云仓资料权威回写 / 自然运行回执 / 生产验收**互不冒充**。本段只改 U13 资金事实写入、窗口聚合、新增 1 个板块公共事实与双白名单登记；**不改评分、不改阈值、不改调度组/cron/Secret/Runner/通知/交易/U08/`runtime-data`**，不 `run_now`/dispatch/rerun/cancel，不追改云仓 160 条推荐与 154 条历史 provenance、`index.jsonl`、digest。下一次自然 U13 运行前，`sector_boards_covered` 为 0、`boards_known` 未满、多源符号校验样本极少均属如实 UNKNOWN，不得补 0 或推测。
+
 ## 四十六、跨单元协同总原则与 U30：跨板块轮动、新阶段龙头提前发现（2026-12-30主线同步）
 
 > **本章中心思想：让系统从“多个单元各自选股、最后汇总名单”，升级为“各单元独立研究、共享可追溯事实、围绕市场事件形成并行协作、动态发现新机会、由后续市场结果验证”。**

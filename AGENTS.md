@@ -282,6 +282,15 @@
 - 写回必须使用已验证身份和明确授权的写入路径；不能因克隆仓库、读到共享池或完成分析而推定有写权限。
 - 本规则复用现有项目入口和各席位自治执行，不建立中央调度器、中央推荐器、中央审批门禁或新的平行启动体系；各AI仍在自己的宿主/沙箱内执行并对自己的结果负责。
 
+## U13_FUND_FACT_QUALITY_001｜U13 资金事实质量（时间证据分层·历史窗口·多源校验·板块联动，第九十二段）
+
+- **触发条件**：任何改动 U13 资金事实写入/窗口聚合/板块联动；用户提到「P0-2 U13 资金事实质量」「UNKNOWN 时间证据」「历史资金窗口」「多源校验」「板块资金联动」；以及每轮「继续」核对该线状态时。
+- **先对账再动手**：3/5/10/20 日完整窗口与缺日不补零、东财优先+新浪回退、`sina_moneyflow_rank` 当日旁证、`core.sector_fund_flow` 板块日级/行业映射读取器、`core.fund_attitude` 板块-态度分类、双白名单 coverage 登记**全部已存在**；不得重造第二套资金源/第二套窗口聚合/第二套板块 taxonomy/第二套证据等级/中央门禁。
+- **执行动作**：① **时间证据分层**——每行写 `time_evidence_tier`（`provider_full_timestamp` / `provider_date_only` / `observed_only`）与 `availability_lower_bound` / `availability_upper_bound`，date-only 源以交易日 15:00 收盘为下界、首次观察为上界，不伪造发布时刻；② `first_observed_at` 刷新时取 `min(旧首次观察, 本次)`，`collected_at` 仍为最近采集，旧行无该字段以旧 `collected_at` 继承；③ 窗口只**新增**描述统计（首尾日、日均、线性斜率、前后半段位移、成交额覆盖、`horizon_alignment`），不改净额与方向判定；④ 多源校验只比符号与计内部一致性（`main_net` 对 `large_net + super_net`），记录 `provider_switches`，绝不相加/相减/相除、绝不改写任一源；⑤ 板块联动由 U13 轮转生产 `sector_fund_flow_industry_daily` 公共事实并只做**方向**联动，复用 `eastmoney_stock_industry_board` 行业映射与 `classify_sector_flow_alignment`，外呼受 `sector_history_fetch_limit` / `sector_industry_lookup_limit` 硬上限且仅 `normal` 模式非回放发起；⑥ 任何板块/多源失败只降级 UNKNOWN，不阻断个股资金事实与窗口。
+- **口径**：`provider_date_only` 的区间是「收盘 ~ 首次观察」的可得性证据，不是精确发布时间；`sign_only_no_arithmetic` 是分歧提示不是修正；板块净额与个股净额范围不同，绝不相加或算占比；板块是轮转覆盖，`boards_covered < boards_known` 时 `sector_linkage_unknown` 非零属如实状态；单测/回放不发板块外呼是设计。
+- **调用入口与验证**：本文件规则标记 + `docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md` 自检段 + `ci/xiaoyi_full_mode_preflight.py` REQUIRED_FILES 与两个必需标记列表（同段加 `U13_FUND_FACT_QUALITY_001` 与 `时间证据分层`）+ `tests/test_u13_fund_fact_quality.py`（行为）+ `tests/test_u13_fund_fact_quality_contract.py`（静态与双负向守卫）+ `.github/workflows/test-pre-layout.yml` 精确 paths 与专项步骤 + `docs/U13_FUND_FACT_QUALITY_CONTRACT.md` + `docs/deployment.md` 接口表 + `docs/DOCUMENT_AUTHORITY_INDEX.md` + `docs/blueprint.md` §45.38 + `PROGRESS.md` 第九十二段 + `docs/unit_blueprints/U13-U08-U09-fund-price-chip-research.md` 边界补记。
+- **边界**：不改 `eastmoney_stock_moneyflow` / `sina_stock_moneyflow_history` 取数口径与上游字段；不改评分/阈值/调度组/cron/Secret/Runner/通知/交易/U08/`runtime-data`；不 `run_now`/dispatch/rerun/cancel；不追改 160 条推荐与 154 条历史 provenance、`index.jsonl`、digest；不构成买卖建议。契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / 自然运行回执 / 生产验收互不冒充。
+
 ## MULTI_AI_OPEN_ITEMS_LEDGER_001｜未完成项与下一检查点台账（第九十一段）
 
 - **触发条件**：任何 AI 接手、用户问「还有多少未完成」或说「继续」，以及每次断点续传开工前的状态核查；不因当日无新推荐、CI 等待或定时任务未到达而跳过。

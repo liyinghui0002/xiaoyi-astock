@@ -50,6 +50,19 @@ SAFE_COVERAGE_FIELDS = {
     "sector_industry_lookup_failed",
     # U19 回放 PIT 时序修复（U19_REPLAY_PIT_001，2026-12-29）
     "minute_live_requests",
+    # U13 资金事实质量（U13_FUND_FACT_QUALITY_001，2026-12-30）：标量，双白名单同段登记
+    "fund_flow_time_evidence_full_timestamp_records",
+    "fund_flow_time_evidence_date_only_records",
+    "fund_flow_time_evidence_observed_only_records",
+    "fund_flow_time_evidence_unclassified_records",
+    "fund_flow_internal_consistency_checked_records",
+    "fund_flow_internal_consistency_mismatch_records",
+    "fund_flow_provider_switch_count",
+    "fund_flow_cross_source_sign_checked",
+    "fund_flow_cross_source_sign_disagree",
+    "sector_linkage_fact_available", "sector_boards_covered", "sector_boards_known",
+    "sector_linkage_annotated", "sector_linkage_unknown", "sector_fetch_status",
+    "sector_boards_fetched_this_run", "sector_industry_lookup_failed_this_run",
 }
 
 
