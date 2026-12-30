@@ -4,6 +4,24 @@
 
 ## 当日有效来源
 
+## 外部市场与全球情报
+- 来源单元：u15_global_review｜published_at=2026-12-30 11:04:24｜data_date=2026-12-30｜fact_date=2026-12-30｜run_id=u15_global_review-20261230110422-911218｜stale_input=false
+- 规则版本：v2.1.0
+- 情绪基调：**中性**（外盘平均 0.03%）
+  - 道琼斯：-0.05%
+  - 纳斯达克：-0.61%
+  - 标普500指数：-0.34%
+  - 恒生指数：+1.12%
+- 官方全球宏观/能源快讯：24 条（仅标题/摘要/源发布时间，不抓取全文）
+  - [Agencies release annual asset\-size thresholds under Community Reinvestment Act regulations](<https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261229a.htm>)｜Federal Reserve｜源发布时间：Tue, 29 Dec 2026 19:00:00 GMT
+  - [Federal Reserve Board announces that its additional capital requirement for the largest and most complex banks will be m](<https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261221a.htm>)｜Federal Reserve｜源发布时间：Mon, 21 Dec 2026 21:00:00 GMT
+  - [Federal Reserve Board invites comment on proposal to update more than 20 fixed\-dollar thresholds across its banking regu](<https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261217a.htm>)｜Federal Reserve｜源发布时间：Thu, 17 Dec 2026 20:30:00 GMT
+  - [Federal Reserve Board issues enforcement action with former employee of Heritage State Bank](<https://www.federalreserve.gov/newsevents/pressreleases/enforcement20261217a.htm>)｜Federal Reserve｜源发布时间：Thu, 17 Dec 2026 16:00:00 GMT
+  - [Federal Reserve Board announces termination of enforcement action with Peoples\-Marion Bancorp, Inc\. and The Peoples Bank](<https://www.federalreserve.gov/newsevents/pressreleases/enforcement20261217b.htm>)｜Federal Reserve｜源发布时间：Thu, 17 Dec 2026 16:00:00 GMT
+  - [Federal Reserve Board issues enforcement actions with former employee of BancFirst, former employee of Bank of Hawaii, a](<https://www.federalreserve.gov/newsevents/pressreleases/enforcement20261211a.htm>)｜Federal Reserve｜源发布时间：Fri, 11 Dec 2026 16:00:00 GMT
+  - [Agencies issue final rules to modernize the regulatory capital framework and maintain the strength of the banking system](<https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261210a.htm>)｜Federal Reserve｜源发布时间：Thu, 10 Dec 2026 16:45:00 GMT
+  - [Federal Reserve issues FOMC statement](<https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm>)｜Federal Reserve｜源发布时间：Wed, 9 Dec 2026 19:00:00 GMT
+
 ## 盘前观察清单
 - 来源单元：u16_prewarm｜published_at=2026-12-30 11:08:13｜data_date=2026-12-30｜fact_date=2026-12-30｜run_id=u16_prewarm-20261230110813-1e0f67｜stale_input=false
 - 规则版本：v2.1.0
@@ -22,7 +40,19 @@
 ## 市场生态
 - 来源单元：u05_ecosystem｜published_at=2026-12-30 11:05:34｜data_date=2026-12-30｜fact_date=2026-12-30｜run_id=u05_ecosystem-20261230110534-00514c｜stale_input=false
 - 规则版本：v2.0.0
-- 摘要字段：market_stage、emotion_phase、breadth
+- 市场阶段：**弱势**｜情绪阶段：**退潮/冰点**｜宽度：5584 家｜生态分：36.3
+- 领涨板块：白酒概念 +1.37%、奢侈品 +1.24%、超大盘 +1.16%、基金重仓 +1.14%、保险重仓 +1.03%、酿酒行业 +1.44%
+
+## 资金动向
+- 来源单元：u13_fund_flow｜published_at=2026-12-30 23:02:20｜data_date=2026-12-30｜fact_date=2026-12-30｜run_id=u13_fund_flow-20261230230145-b8f8f7｜stale_input=false
+- 规则版本：v2.2.0
+- 目标日期：2026-12-30｜运行模式：same_day_afterhours_replay
+- 活跃资金标的 10 只（前5）：
+  - 宁德时代(sz300750)｜成交额 132.88亿｜VWAP偏离 +0.81%
+  - 中际旭创(sz300308)｜成交额 108.17亿｜VWAP偏离 -0.47%
+  - 新易盛(sz300502)｜成交额 81.34亿｜VWAP偏离 -0.44%
+  - 贵州茅台(sh600519)｜成交额 64.90亿｜VWAP偏离 +0.64%
+  - 天融信(sz002212)｜成交额 61.08亿｜VWAP偏离 -4.62%
 
 ## 主线龙头
 - 来源单元：u01_leader｜published_at=2026-12-30 17:15:43｜data_date=2026-12-30｜fact_date=2026-12-30｜run_id=u01_leader-20261230171536-4c16cd｜stale_input=false
@@ -65,12 +95,20 @@
 ## 遗漏扫描
 - 来源单元：u07_omission_scan｜published_at=2026-12-30 11:05:42｜data_date=2026-12-30｜fact_date=2026-12-30｜run_id=u07_omission_scan-20261230110534-2117b4｜stale_input=false
 - 规则版本：v2.0.0
-- 摘要字段：recommend、candidate、watch
+- 推荐 3 只 / 候选 7 只
+  - 英洛华(sz000795)｜75.0分｜曲线平滑度13.18（越低越平滑），20日阳线占比1.0，20日涨幅39.33%，距60日高点0.0%，量比3.25
+  - 日发精机(sz002520)｜70.5分｜曲线平滑度5.58（越低越平滑），20日阳线占比1.0，20日涨幅24.75%，距60日高点0.0%，量比1.14
+  - 天融信(sz002212)｜69.6分｜曲线平滑度8.28（越低越平滑），20日阳线占比1.0，20日涨幅77.34%，距60日高点0.0%，量比1.02
 
 ## 非持仓做T
 - 来源单元：u09_candidate_t｜published_at=2026-12-30 17:15:59｜data_date=2026-12-30｜fact_date=2026-12-30｜run_id=u09_candidate_t-20261230171553-215f73｜stale_input=false
 - 规则版本：v2.0.0
-- 摘要字段：recommend、candidate
+- 推荐 8 只 / 候选 2 只
+  - 天融信(sz002212)｜100分｜
+  - 启明星辰(sz002439)｜92.2分｜
+  - 宇信科技(sz300674)｜100分｜
+  - 盛和资源(sh600392)｜96.0分｜
+  - 天赐材料(sz002709)｜86.1分｜
 
 ## 二次复核
 - 来源单元：u19_double_check｜published_at=2026-12-30 17:16:34｜data_date=2026-12-30｜fact_date=2026-12-30｜run_id=u19_double_check-20261230171607-012df8｜stale_input=false
@@ -80,34 +118,19 @@
 ## 公告情报
 - 来源单元：u10_announcement｜published_at=2026-12-30 11:05:55｜data_date=2026-12-30｜fact_date=2026-12-30｜run_id=u10_announcement-20261230110542-33d141｜stale_input=false
 - 规则版本：v2.0.0
-- 摘要字段：symbols
-
-## 陈旧/未知来源（仅供参考，不作为当日有效推荐）
-
-## 外部市场与全球情报
-- 来源单元：u15_global_review｜published_at=2026-12-30 11:04:24｜data_date=2026-12-30｜fact_date=UNKNOWN｜run_id=u15_global_review-20261230110422-911218｜stale_input=unknown
-- 规则版本：v2.1.0
-- 情绪基调：**中性**（外盘平均 0.03%）
-  - 道琼斯：-0.05%
-  - 纳斯达克：-0.61%
-  - 标普500指数：-0.34%
-  - 恒生指数：+1.12%
-- 官方全球宏观/能源快讯：24 条（仅标题/摘要/源发布时间，不抓取全文）
-  - [Agencies release annual asset\-size thresholds under Community Reinvestment Act regulations](<https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261229a.htm>)｜Federal Reserve｜源发布时间：Tue, 29 Dec 2026 19:00:00 GMT
-  - [Federal Reserve Board announces that its additional capital requirement for the largest and most complex banks will be m](<https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261221a.htm>)｜Federal Reserve｜源发布时间：Mon, 21 Dec 2026 21:00:00 GMT
-  - [Federal Reserve Board invites comment on proposal to update more than 20 fixed\-dollar thresholds across its banking regu](<https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261217a.htm>)｜Federal Reserve｜源发布时间：Thu, 17 Dec 2026 20:30:00 GMT
-  - [Federal Reserve Board issues enforcement action with former employee of Heritage State Bank](<https://www.federalreserve.gov/newsevents/pressreleases/enforcement20261217a.htm>)｜Federal Reserve｜源发布时间：Thu, 17 Dec 2026 16:00:00 GMT
-  - [Federal Reserve Board announces termination of enforcement action with Peoples\-Marion Bancorp, Inc\. and The Peoples Bank](<https://www.federalreserve.gov/newsevents/pressreleases/enforcement20261217b.htm>)｜Federal Reserve｜源发布时间：Thu, 17 Dec 2026 16:00:00 GMT
-  - [Federal Reserve Board issues enforcement actions with former employee of BancFirst, former employee of Bank of Hawaii, a](<https://www.federalreserve.gov/newsevents/pressreleases/enforcement20261211a.htm>)｜Federal Reserve｜源发布时间：Fri, 11 Dec 2026 16:00:00 GMT
-  - [Agencies issue final rules to modernize the regulatory capital framework and maintain the strength of the banking system](<https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261210a.htm>)｜Federal Reserve｜源发布时间：Thu, 10 Dec 2026 16:45:00 GMT
-  - [Federal Reserve issues FOMC statement](<https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm>)｜Federal Reserve｜源发布时间：Wed, 9 Dec 2026 19:00:00 GMT
-
-## 资金动向
-- 来源单元：u13_fund_flow｜published_at=2026-12-30 18:38:03｜data_date=2026-12-30｜fact_date=UNKNOWN｜run_id=u13_fund_flow-20261230183729-f8fb35｜stale_input=unknown
-- 规则版本：v2.2.0
-- 摘要字段：target_date、run_mode、active
+- 公告标的 12 只（前10）：
+  - 绿盟科技(sz300369)
+  - 电科网安(sz002268)
+  - 启明星辰(sz002439)
+  - 星网锐捷(sz002396)
+  - 通鼎互联(sz002491)
+  - 东方海洋(sz002086)
+  - 航天信息(sh600271)
+  - 深桑达Ａ(sz000032)
+  - 证通电子(sz002197)
+  - 东信和平(sz002017)
 
 ## 每日复盘
-- 来源单元：u23_daily_review｜published_at=2026-12-30 18:38:03｜data_date=2026-12-30｜fact_date=UNKNOWN｜run_id=u23_daily_review-20261230183803-bbd828｜stale_input=unknown
+- 来源单元：u23_daily_review｜published_at=2026-12-30 23:02:20｜data_date=2026-12-30｜fact_date=2026-12-30｜run_id=u23_daily_review-20261230230220-1d6f3b｜stale_input=false
 - 规则版本：v2.1.0
-- 当日推荐合计 14；U19 确认 0
+- 复盘日：2026-12-30｜当日推荐合计 14；U19 确认 0
