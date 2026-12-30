@@ -935,3 +935,6 @@
 
 
 - **补充验证发现**：同一历史固定计数还存在于 `tests/test_coverage_drift_evidence_tier_contract.py`，已同步改为 snapshot=142 / governance=143；历史契约文档保留 2026-12-30 的 136/137 基线，并增加 2026-12-31 候选计数说明。
+
+
+- **同一候选的后续行为断言修正**：将旧 `unavailable` 断言细化为 `daily_amount_unknown`，与新状态区分一致；不是新的数据源故障，也不改变符号比较算法。

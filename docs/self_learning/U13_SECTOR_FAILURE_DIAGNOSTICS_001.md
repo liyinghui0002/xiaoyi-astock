@@ -30,3 +30,6 @@ runtime-data 的 2026-12-30 close 回执（Run 52771959657）和 afterhours 回�
 
 
 同一固定计数还重复出现在 `tests/test_coverage_drift_evidence_tier_contract.py`；必须同步行为测试与契约守卫两处。历史文档中的旧计数应标明历史时间点，不得悄悄改写成当前状态。
+
+
+行为测试中旧的合并状态 `unavailable` 断言也需要随新分类拆分为 `daily_amount_unknown`；这只是对缺失原因的更精确断言，不改变比较结果。新分类上线前必须同步更新原有正反测试。

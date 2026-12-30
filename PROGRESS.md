@@ -3427,3 +3427,6 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 
 
 - **错误指纹地图同步**：E-166/E-167 已加入 `docs/self_learning/error-fingerprint-map.json`，候选分支 inventory=78个标题块/60个唯一E编号，errors_blob_sha绑定当前 `ERRORS.md` Blob；主线旧地图保持历史状态，候选地图只在PR合并后成为主线。
+
+
+- **行为断言同步**：精确HEAD isolated suite 发现旧U13行为测试仍期待合并状态 `unavailable`；现已按新诊断契约改为 `daily_amount_unknown`。这是状态分类拆分后的测试同步，不改变业务数据或符号判断。

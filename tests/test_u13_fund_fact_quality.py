@@ -117,7 +117,7 @@ class MultiSourceCheckTests(unittest.TestCase):
                          "flat_comparison")
         self.assertEqual(_cross_source_sign_check([{"net_amount": 1.0}], None)["status"],
                          "rank_unavailable")
-        self.assertEqual(_cross_source_sign_check([], {"net_amount": 1.0})["status"], "unavailable")
+        self.assertEqual(_cross_source_sign_check([], {"net_amount": 1.0})["status"], "daily_amount_unknown")
 
     def test_internal_consistency_counts_only_eastmoney_rows(self):
         records = [
