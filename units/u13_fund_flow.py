@@ -830,9 +830,12 @@ class U13FundFlow(UnitBase):
         if sector_allowed:
             sector_fetch_status = "not_attempted"
             board_map: dict[str, str] = dict(board_code_by_name)
+            board_list_order = ""
             try:
                 snapshot_rows = sector_fund_flow.eastmoney_sector_fund_flow_snapshot(
-                    SECTOR_BOARD_KIND, page_size=100, max_pages=2)
+                    SECTOR_BOARD_KIND, page_size=100, max_pages=2, stable_retry=True)
+                board_list_order = (str((snapshot_rows[0] or {}).get("pagination_order") or "")
+                                    if snapshot_rows else "")
                 for board_row in snapshot_rows:
                     code = str(board_row.get("board_code") or "")
                     name = str(board_row.get("board_name") or "")
@@ -933,6 +936,7 @@ class U13FundFlow(UnitBase):
                     "board_by_symbol": board_by_symbol,
                     "boards_fetched_this_run": sector_boards_fetched,
                     "industry_lookup_failed_this_run": sector_lookup_failed,
+                    "board_list_pagination_order": board_list_order,
                     "records": len(sector_rows),
                     "limitation": "行业板块日级主力净额来自东财分类估算；无公开时间戳，以首次观察为可用性上界；只做方向联动，不与个股金额相加或计算占比",
                 }

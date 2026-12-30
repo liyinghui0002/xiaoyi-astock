@@ -291,6 +291,15 @@
 - **调用入口与验证**：本文件规则标记 + `docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md` 自检段 + `ci/xiaoyi_full_mode_preflight.py` REQUIRED_FILES 与两个必需标记列表（同段加 `U13_FUND_FACT_QUALITY_001` 与 `时间证据分层`）+ `tests/test_u13_fund_fact_quality.py`（行为）+ `tests/test_u13_fund_fact_quality_contract.py`（静态与双负向守卫）+ `.github/workflows/test-pre-layout.yml` 精确 paths 与专项步骤 + `docs/U13_FUND_FACT_QUALITY_CONTRACT.md` + `docs/deployment.md` 接口表 + `docs/DOCUMENT_AUTHORITY_INDEX.md` + `docs/blueprint.md` §45.38 + `PROGRESS.md` 第九十二段 + `docs/unit_blueprints/U13-U08-U09-fund-price-chip-research.md` 边界补记。
 - **边界**：不改 `eastmoney_stock_moneyflow` / `sina_stock_moneyflow_history` 取数口径与上游字段；不改评分/阈值/调度组/cron/Secret/Runner/通知/交易/U08/`runtime-data`；不 `run_now`/dispatch/rerun/cancel；不追改 160 条推荐与 154 条历史 provenance、`index.jsonl`、digest；不构成买卖建议。契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / 自然运行回执 / 生产验收互不冒充。
 
+## SECTOR_FLOW_SNAPSHOT_AVAILABILITY_001｜板块资金快照可用性（稳定排序重试·失败码·排序口径，第九十三段）
+
+- **触发条件**：任何改动 `eastmoney_sector_fund_flow_snapshot`、U19 板块资金呼应回执、U13 板块联动读取；用户提到「板块快照可用性」「U19 板块资金一直 false」「sector_flow_failure_code」；以及每轮「继续」核对板块联动是否真正生效时。
+- **先对账再动手**：失败分类（`classify_sector_flow_failure`）、只读诊断入口（`ci/sector_flow_diagnostics.py`）、THS 有序备用（默认空映射不启用）、板块-行业映射与四态呼应、coverage 双白名单**全部已存在**；不得换源、不得新增第二备用源、不得启用 THS、不得改评分或判定。
+- **执行动作**：① 快照函数保留默认动态 `f62` 路径；`stable_retry=True` 且失败类别为 `snapshot_pagination` 时，以 **`fid=f12`、`po=0` 板块代码升序**重试**一次**，页数上限 `min(6, max(max_pages, stable_retry_max_pages))`，稳定排序仍不完整继续 fail closed；传输/字段/响应失败不重试；② 返回行写 `pagination_order` 与 `coverage_status` 标明本次口径（`dynamic_f62_main_net_flow` / `stable_board_code_ascending`）；③ U19 与 U13 调用均传 `stable_retry=True`；④ U19 回执新增 `sector_flow_failure_code`（原样错误码，截断 80 字符）与 `sector_snapshot_order`（本次实际排序口径）两个标量键，双白名单同段登记；⑤ U13 把板块列表排序口径写入板块事实 `quality.board_list_pagination_order`，不新增 coverage 键。
+- **口径**：`板块快照可用性` 是「读得到 + 读全 + 标明排序口径」，**不**是「评分/判定已改」；稳定排序不是 PIT 数据（`source_available_at=None`、`pit_eligible=False` 不变），不加总、不换算、不补零；`sector_flow_available` 判定、`sector_alignment_annotated` 计数、`fund_score_delta` 与 `sector_flow_failure_category` 值域均不变；本段无法证明线上已恢复，下一次自然回执的失败码才是根因证据。
+- **调用入口与验证**：本文件规则标记 + `docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md` 自检段 + `ci/xiaoyi_full_mode_preflight.py` REQUIRED_FILES 与两个必需标记列表（同段加 `SECTOR_FLOW_SNAPSHOT_AVAILABILITY_001` 与 `板块快照可用性`）+ `tests/test_sector_snapshot_availability.py`（行为）+ `tests/test_sector_snapshot_availability_contract.py`（静态与双负向守卫）+ `.github/workflows/test-pre-layout.yml` 精确 paths 与专项步骤 + `docs/SECTOR_FLOW_SNAPSHOT_AVAILABILITY_CONTRACT.md` + `docs/deployment.md` 接口表 + `docs/DOCUMENT_AUTHORITY_INDEX.md` + `docs/blueprint.md` §45.39 + `PROGRESS.md` 第九十三段。
+- **边界**：不改 `classify_sector_flow_failure` 与只读诊断既有输出、不换源、不启用备用源、不改评分/阈值/策略/调度组/cron/Secret/Runner/通知/交易/U08/`runtime-data`；不 `run_now`/dispatch/rerun/cancel；不追改 160 条推荐与 154 条历史 provenance、`index.jsonl`、digest；不构成买卖建议。契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / 下一次自然回执是否恢复 / 生产验收互不冒充。
+
 ## MULTI_AI_OPEN_ITEMS_LEDGER_001｜未完成项与下一检查点台账（第九十一段）
 
 - **触发条件**：任何 AI 接手、用户问「还有多少未完成」或说「继续」，以及每次断点续传开工前的状态核查；不因当日无新推荐、CI 等待或定时任务未到达而跳过。

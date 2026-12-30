@@ -250,6 +250,17 @@
 6. 不重造第二套资金源/窗口聚合/板块 taxonomy/证据等级/中央门禁；不改评分/阈值/调度/Secret/Runner/通知/交易/U08/`runtime-data`。
 7. 契约已写 ≠ 规则已接线 ≠ 精确 HEAD CI ≠ 已合并 ≠ 云仓回写 ≠ 自然运行回执 ≠ 生产验收；困难与解决办法写入双仓自我学习箱。
 
+## SECTOR_FLOW_SNAPSHOT_AVAILABILITY_001｜板块快照可用性自检
+
+任何 AI 接手、改动板块资金快照读取或 U19/U13 的板块段，或用户提到「板块快照可用性」「U19 板块资金一直 false」时，先确认：
+
+1. 已读 `docs/SECTOR_FLOW_SNAPSHOT_AVAILABILITY_CONTRACT.md`，能说出「板块快照可用性」只解决「读得到 + 读全 + 标明排序口径」，不改评分与判定。
+2. 已回读自然回执：`sector_flow_failure_category` → `sector_flow_failure_code` → `sector_snapshot_order`；了解历史 6 条 U19 回执里 `sector_flow_available` 从未 true、`sector_alignment_annotated` 恒 0。
+3. 重试口径：仅 `snapshot_pagination` 失败、`stable_retry=True` 时以 `fid=f12`/`po=0` 重试一次，页数硬顶 6 页；传输/字段/响应失败不重试；稳定排序也不完整时继续 fail closed，不补零不截断。
+4. 新键 `sector_flow_failure_code`、`sector_snapshot_order` 已在 `ci/snapshot.py` 与 `ci/governance_summary.py` 双白名单；U13 只把排序口径写入板块事实 quality，不新增 coverage 键。
+5. 不换源、不启用 THS、不给 `snapshot_pagination` 之外的失败找借口；不在无证据时把「重试」说成「线上已恢复」。
+6. 契约已写 ≠ 规则已接线 ≠ 精确 HEAD CI ≠ 已合并 ≠ 云仓回写 ≠ 下一次自然回执是否恢复 ≠ 生产验收；困难与解决办法写入双仓自我学习箱。
+
 ## MULTI_AI_OPEN_ITEMS_LEDGER_001｜未完成项与下一检查点台账自检
 
 任何 AI 接手、用户问「还有多少未完成」或说「继续」时，先确认：

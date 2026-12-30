@@ -236,6 +236,9 @@ on:
       - "docs/U13_FUND_FACT_QUALITY_CONTRACT.md"
       - "tests/test_u13_fund_fact_quality.py"
       - "tests/test_u13_fund_fact_quality_contract.py"
+      - "docs/SECTOR_FLOW_SNAPSHOT_AVAILABILITY_CONTRACT.md"
+      - "tests/test_sector_snapshot_availability.py"
+      - "tests/test_sector_snapshot_availability_contract.py"
 
 permissions:
   contents: read
@@ -266,6 +269,8 @@ jobs:
         run: python tests/test_multi_ai_open_items_ledger.py -v
       - name: Run U13 fund fact quality contract guards
         run: python tests/test_u13_fund_fact_quality_contract.py -v
+      - name: Run sector flow snapshot availability contract guards
+        run: python tests/test_sector_snapshot_availability_contract.py -v
       - name: Stage historical evidence into owning unit test folders
         run: python scripts/stage_unit_replay_evidence.py
       - name: Run isolated unit and replay tests

@@ -95,6 +95,9 @@ class U19DoubleCheck(UnitBase):
         # "per-stock industry lookup failed" in receipts. Read-only observability
         # only; score, verdict and annotation logic are untouched.
         sector_failure_category = "none"
+        # SECTOR_FLOW_SNAPSHOT_AVAILABILITY_001：诊断码与本次实际排序口径
+        sector_failure_code = ""
+        sector_snapshot_order = ""
         sector_snapshot_rows = 0
         industry_lookup_failed = 0
         # FUND_ATTITUDE_SECTOR_TAXONOMY_MAPPING_001 (段 59-G, 只读门禁):
@@ -106,8 +109,12 @@ class U19DoubleCheck(UnitBase):
         sector_pairing = sector_flow_taxonomy.resolve_paired_sector_context()
         if replay is None and not sector_pairing["blocked"]:
             try:
-                sector_rows = sector_fund_flow.eastmoney_sector_fund_flow_snapshot("industry")
+                sector_rows = sector_fund_flow.eastmoney_sector_fund_flow_snapshot(
+                    "industry", stable_retry=True)
                 sector_snapshot_rows = len(sector_rows) if isinstance(sector_rows, (list, tuple)) else 0
+                sector_snapshot_order = (
+                    str((sector_rows[0] or {}).get("pagination_order") or "")
+                    if isinstance(sector_rows, (list, tuple)) and sector_rows else "")
                 sector_net_map = fund_attitude.build_sector_net_map(sector_rows)
                 sector_flow_available = bool(sector_net_map)
                 if not sector_flow_available:
@@ -115,6 +122,7 @@ class U19DoubleCheck(UnitBase):
             except (sources.FetchError, ValueError, TypeError) as exc:
                 sector_flow_available = False
                 sector_failure_category = sector_fund_flow.classify_sector_flow_failure(exc)
+                sector_failure_code = sector_fund_flow.sector_snapshot_failure_code(exc)
         elif replay is None:
             # 既有 bounded 类别之一（SECTOR_FLOW_FAILURE_CATEGORIES），不扩集合、
             # 不新增键：配对被显式阻断时只做标注降级。
@@ -282,6 +290,10 @@ class U19DoubleCheck(UnitBase):
                     "sector_flow_failure_category": sector_failure_category,
                     "sector_flow_snapshot_rows": sector_snapshot_rows,
                     "sector_industry_lookup_failed": industry_lookup_failed,
+                    # SECTOR_FLOW_SNAPSHOT_AVAILABILITY_001（2 个标量键，双白名单同段登记）：
+                    # 原始失败码 + 本次实际排序口径（f62 动态 / f12 稳定重试）
+                    "sector_flow_failure_code": sector_failure_code,
+                    "sector_snapshot_order": sector_snapshot_order,
                     "sector_alignment_annotated": sum(
                         1 for i in pending
                         if i["evidence"]["fund_attitude"]["sector_flow_alignment"]["alignment"]
