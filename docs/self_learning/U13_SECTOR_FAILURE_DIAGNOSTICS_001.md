@@ -53,3 +53,13 @@ runtime-data 的 2026-12-30 close 回执（Run 52771959657）和 afterhours 回�
 - 行为测试：`tests/test_u13_fund_fact_quality.py` 与 `tests/test_u13_fund_flow.py`。
 - 首次CI暴露旧测试夹具的过期断言；修复后精确HEAD `190069abc5c8f684889d2040f628e4c906efc333` Run `52857194881` / Job `163629364400`：2855 tests / OK；Freshness与fingerprint检查均SUCCESS。
 - 真实供应商发布时间SLA、自然生产回执仍待验证；本轮没有在线请求或生产写入。
+
+
+## 供应商切换与首次观察时间血缘（E-169）
+
+- **根因**：旧U13首次观察时间按股票+交易日保存，没有区分vendor。供应商切换后可能把旧来源的首次观察时间带入新来源，错误提前新来源的source_available_at上界。
+- **规则**：首次观察按 `(symbol, vendor, data_date)` 隔离；仅同一供应商重复刷新时继承。供应商切换必须以新来源本轮真实采集时间建立first_observed_at；不回填或猜测新来源的历史观察时间。
+- **实现**：`units/u13_fund_flow.py` 的 `prior_first_observed` 键增加vendor身份；`docs/U13_FUND_FACT_QUALITY_CONTRACT.md`同步契约。
+- **回归**：切源不继承旧供应商首次观察、同源刷新继续保留首次观察；E-168截止点精确相等仍pending。
+- **精确HEAD**：`1e3956d08406c7a46d923881de129ddbea1e574d`，Run `52858729402` / Job `163634510202`，2858 tests / OK；Freshness与fingerprint检查SUCCESS。
+- **边界**：仅代码、契约与CI；供应商实际发布时间、自然生产PIT和行业资金恢复仍未验证。
