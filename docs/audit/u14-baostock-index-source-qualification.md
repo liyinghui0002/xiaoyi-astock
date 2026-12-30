@@ -152,3 +152,32 @@ BaoStock日线返回`date`是交易所行情日期，不是供应商发布时间
 - Full-mode Run `52723839593` / Job `163176037424`：`Ran 2456 tests / OK`；manifest 29 units / 0 errors / 2 warnings。
 - Freshness Run `52723838731` / Job `163176034358`：`status=pass`、`reasons=[]`，base/head如上。
 - 这是研究分支测试与仓库新鲜度证据，不是生产采集、自然运行或设备送达证据；PR仍保持Draft。
+
+
+## 11. 修正为U14真实五指数后的在线复测（2026-12-30）
+
+### 11.1 代码映射纠正
+
+- 旧探针曾使用沪深300（sh.000300）和中证500（sh.000905）替代U14实际指数，故旧的“5×59”只能作为历史样本，不是U14五指数覆盖证据。
+- 本次将`INDEXES`改为直接对应U14五指数：`sh.000001`上证、`sz.399001`深证成指、`sz.399006`创业板、`sh.000688`科创50、`bj.899050`北证50；`MIN_REQUIRED_ROWS`从21提高到60，并增加测试锁定该映射。
+- 研究workflow仅在本研究分支相关文件push时触发；仍为contents:read、一次性低频、无原始数据持久化，不增加生产调度。
+
+### 11.2 最新在线结果
+
+- 精确HEAD：`af0aaee8d4158fbc1f4e7856a6e155d142730d8a`。
+- Run `52728826361` / Job `163192859040`：workflow失败，原因是五指数全覆盖门槛未满足，不是Runner安装或登录前置失败。
+- BaoStock登录本次一次成功（login_attempts=1）；查询返回：
+  - 上证指数：60根有效唯一日线，2026-10-08至12-30，重复/无效0。
+  - 深证成指：60根有效唯一日线，2026-10-08至12-30，重复/无效0。
+  - 创业板指：60根有效唯一日线，2026-10-08至12-30，重复/无效0。
+  - 科创50：0行。
+  - 北证50：查询失败（探针仅记录RuntimeError类型，尚未提取供应商错误码）。
+- 因而BaoStock对U14真实五指数目前仅3/5，未达到五指数资格门槛。登录一次成功只说明本次连接成功，不能推翻之前多次`10002007`失败或证明长期稳定。
+- 本次无原始行情持久化，`source_available_at`仍未提供，rights仍为UNKNOWN；不得生产接入。
+
+### 11.3 CI与当前结论
+
+- 同HEAD U28 pre-layout Run `52728829394` / Job `163192869838`：2503 tests / OK；manifest 29 units / 0 errors / 2 warnings。
+- Freshness Run `52728829532` / Job `163192869915`：失败，明确原因`pull_request_head_is_behind_or_diverged_from_target_base`；该失败与供应商探针无关，需先同步main再对最终HEAD复测。
+- BaoStock状态更新为：`TECHNICALLY_PARTIAL_3_OF_5`、`LOGIN_INTERMITTENT_NOT_STABLE`、`DATA_RIGHTS_UNKNOWN`、`PRODUCTION_NOT_QUALIFIED`。
+- 结论：当前新浪/腾讯两源已完成五指数一次性技术覆盖；BaoStock只能补充前三个常见指数，科创50/北证50未覆盖，暂不作为完整五指数备用源。若后续再探测，先提取并审查供应商错误码，避免盲目重试。
