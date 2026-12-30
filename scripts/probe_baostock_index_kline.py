@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import time
 from datetime import date, datetime, timedelta, timezone
 from importlib.metadata import version
 
@@ -99,6 +100,30 @@ def validate_index_rows(code: str, rows: list[dict], start_date: str, end_date: 
     }
 
 
+TRANSIENT_LOGIN_ERROR_CODES = {"10002007"}
+
+
+def login_with_bounded_retry(
+    login_fn,
+    *,
+    sleep_fn,
+    max_attempts: int = 3,
+    retry_delay_seconds: int = 5,
+):
+    """Retry only the observed transient BaoStock receive error, with a hard cap."""
+    attempts = max(1, min(3, int(max_attempts)))
+    last_result = None
+    for attempt in range(1, attempts + 1):
+        last_result = login_fn()
+        error_code = str(getattr(last_result, "error_code", "unknown"))
+        if error_code == "0":
+            return last_result, attempt, None
+        if error_code not in TRANSIENT_LOGIN_ERROR_CODES or attempt == attempts:
+            return last_result, attempt, error_code
+        sleep_fn(max(0, int(retry_delay_seconds)))
+    return last_result, attempts, str(getattr(last_result, "error_code", "unknown"))
+
+
 def main() -> int:
     end = datetime.now(timezone(timedelta(hours=8))).date()
     start = end - timedelta(days=90)
@@ -115,9 +140,16 @@ def main() -> int:
         "production_integration": False,
         "raw_data_persisted": False,
     }
-    login = bs.login()
-    if str(getattr(login, "error_code", "")) != "0":
-        raise RuntimeError(f"BAOSTOCK_LOGIN_FAILED:{login.error_code}:{login.error_msg}")
+    login, login_attempts, login_error = login_with_bounded_retry(
+        bs.login, sleep_fn=time.sleep, max_attempts=3, retry_delay_seconds=5
+    )
+    report["login_attempts"] = login_attempts
+    report["login_status"] = "ok" if login_error is None else "failed"
+    if login_error is not None:
+        report["login_error_code"] = login_error
+        report["result"] = "FAIL_PROVIDER_LOGIN"
+        print(json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True))
+        return 1
     try:
         for code, name in INDEXES.items():
             try:
