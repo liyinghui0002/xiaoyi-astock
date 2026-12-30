@@ -178,4 +178,22 @@ PR #38已存在通用PITBacktestEngine与run_unit_with_pit适配器。U30若再�
 ### 实际恢复
 - 误写commit `5bbe0b19215c4029ee82ff30e4769cd63503d525`仅新增test-only文件。
 - PR #363通过单文件revert移除，merge SHA `27556dc67d6ae8cb925e962425a2bdecfff1f417`。
-- P6 r2 branch重新创建文件，create_file显式传branch；待PR精确HEAD CI验证。
+- P6 r2 branch重新创建文件，create_file显式传branch；PR #364已合入，精确HEAD Run `52650898999` 1638 tests / OK，Freshness Run `52650899076`通过。
+
+
+## P6真实UnitBase mode=test烟测已通过CI（2026-12-30）
+
+- PR #364 source HEAD `212c5f9da45a33c2f82a7991593de300d59b00e7`，merge SHA `8ec2e37cfdac54ac87db188b01281edfb3cb239a`。
+- Run `52650898999` / Job `162935614909`：1638 tests / OK；Freshness Run `52650899076` / Job `162935615233`通过。
+- `tests/test_u30_isolated_mode.py`通过UnitBase.run两次验证公开池输出与历史状态；第一次`newly_observed`，第二次`role_expanded`；仅临时`state.test.sqlite`和`shared_pool-test`，normal state/pool不存在。
+- 这是合成fixture的CI隔离烟测，不是实时行情/生产环境。P5仍复用PR #38共享PIT引擎，数据时间证据未满足；U30未注册/未调度。
+
+
+## 本轮多线续接状态（2026-12-30）
+
+- 远端main基线：`ba074a429f4f14ce0114f7f62aafa0176a6595e6`。U30仍未注册、未调度、未生产运行。
+- P2：回读新浪财经官方用户协议与官方MCP仓库README后，确认当前没有足以支持自动化成员抓取/长期归档/站外展示的明确许可依据；维持暂停。官方MCP/API声明不支持商用；具体个人非商业使用、频率、保存期限与展示限制仍需按产品条款核验。来源链接见U30 P0依赖审计本轮补记。
+- P3：U13 3/5/10/20公开窗口现已可消费（PR #354合入），但逐窗source_available_at/collected_at/knowledge_mode仍未进入公开摘要；U30保持PIT=false。K线响应诊断仍未接入自动分析。
+- P4：PR #359已合入；真实运行态历史未产生。P6：PR #364隔离mode=test烟测已合入；真实数据运行/生产调度未验证。
+- P5：共享PIT引擎核心已由PR #391合入main（merge `e795b879ac3de91a6a6de917ce78c52a124cd208`；源HEAD `1c6c9643d29e69461986d2479dcc328ec9e453bc`）；精确HEAD 2311 tests / OK、manifest 29/0/2、Freshness SUCCESS。该PR仅合入引擎核心和专项测试，不含OutcomeLabel账本、U30 adapter或run_unit_with_pit接线。PR #38 ledger tampered-row/dedupe与并发锁审查仍未解决，严格PIT数据源也仍缺失。
+- P7未开始。所有上述状态均不改变生产registry、schedule、runtime-data、通知、交易或U08。
