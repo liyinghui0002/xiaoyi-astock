@@ -244,6 +244,7 @@
 
 1. 已读 `docs/U13_FUND_FACT_QUALITY_CONTRACT.md`，能说出四个方向各自解决什么：时间证据分层、历史窗口质量字段、多源符号校验、板块资金联动。
 2. **时间证据分层**：`time_evidence_tier` 三档 + `availability_lower_bound` / `availability_upper_bound`；date-only 源用「15:00 收盘 ~ 首次观察」，绝不伪造发布时刻；`first_observed_at` 刷新时取最早，不被覆盖。
+3. **来源身份绑定**：U13首次观察时间按 `(symbol, vendor, data_date)` 保留；切换供应商不得继承其他来源的first_observed_at。供应商发布截止点必须严格越过才判stale，等于截止点仍为awaiting_source_publication。
 3. 窗口只**新增**描述统计（首尾日、日均、斜率、前后半段位移、成交额覆盖、`horizon_alignment`），不改 `net_amount` / `direction` / 既有判定。
 4. 多源校验只比符号（`sign_only_no_arithmetic`）与同源内部一致性，绝不相加/相减/相除、绝不改写任一源；`provider_switches` 必须可见。
 5. 板块联动由 U13 轮转生产 `sector_fund_flow_industry_daily`（`industry`），外呼受参数硬上限且仅 `normal` 模式非回放发起；**只比方向**，不与个股金额相加或算占比；失败只降级 UNKNOWN，不阻断个股窗口。
