@@ -41,3 +41,11 @@
 - 验证边界：修复提交之后尚未观察到新 Actions 运行；因此只标记为「修复已提交并回读」，不能标记测试通过。必须等待精确 HEAD 新 CI，再核对负向用例和全套测试。
 - 防复发：新增规则时，不能只在正文/AGENTS 写入；必须同步更新启动自检正文、Preflight 对应文件的 marker allowlist、每个入口的删除负向测试、workflow path filter，并检查精确 HEAD 的 Actions Job 日志。
 
+## 通用 AI 入口与学习档案 CI 覆盖补强
+
+- 发现单靠 `AGENTS.md` 不能保证所有宿主/普通聊天型 AI 都会自动读取；通用 AI 可能先读 README，也可能没有仓库自动上下文。
+- 在 `README.md` 增加「所有 AI 的强制接手入口」，明确先读 AGENTS 与启动自检、运行只读 Preflight，再核验当前 GitHub/CI/运行回执；并明确无仓库访问的聊天窗口不会自动继承规则，必须由宿主项目指令或用户提供入口文本。
+- Preflight 将 README 入口纳入必需文件与规则标记检查；负向测试覆盖 README、AGENTS、自检文档三个入口，删除任一入口标记都必须失败。
+- 将本学习档案本身纳入 Preflight 必需文件，并将其路径加入 `.github/workflows/test-pre-layout.yml` 的 PR paths；同步在 `tests/test_workflow_test_mode_isolation.py` 校验该触发路径，避免今后只改纪律档案却不触发 CI。
+- 边界：README/AGENTS/启动自检/Preflight 是仓库可控入口；不能强制外部封闭聊天产品自动读取仓库。任何宿主未配置项目指令或未提供仓库文件时，必须显式提示并请求提供入口，不得虚称自动执行。
+
