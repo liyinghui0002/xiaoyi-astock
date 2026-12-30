@@ -106,15 +106,17 @@ jobs:
                   updated = json.loads(temp_file.read_text(encoding="utf-8"))
                   shutil.copy2(temp_file, root / relative_outbox / f"{target['message_id']}.json")
                   safe_attempts = [
-                      {k: a.get(k) for k in ("channel", "status", "api_code", "receipt_id", "error_type")}
+                      {k: a.get(k) for k in ("channel", "status", "api_code", "receipt_id", "error_type", "api_message")}
                       for a in updated.get("attempts", [])
                   ]
+                  print(f"U27_DEBUG_ATTEMPTS_{target['report_type']}=" + json.dumps(safe_attempts, ensure_ascii=False))
                   results.append({
                       "report_type": target["report_type"], "message_id": target["message_id"],
                       "final_status": updated.get("final_status"), "attempts": safe_attempts,
                   })
                   if not any(a.get("channel") == "pushplus" and a.get("status") == "accepted"
                              for a in updated.get("attempts", [])):
+                      print(f"U27_RESEND_FAILED_{target['report_type']}=" + json.dumps(updated, ensure_ascii=False)[:4000])
                       raise SystemExit(f"PushPlus did not accept {target['report_type']}")
           print("U27_REPORT_RESEND_RESULT=" + json.dumps({"worker": result, "delivered": results}, ensure_ascii=False))
           PY
@@ -122,13 +124,13 @@ jobs:
       - name: Persist the delivery receipts to main
         if: always()
         run: |
-          if git diff --quiet -- reports/notifications/outbox/; then
+          git add reports/notifications/outbox/ || true
+          if git status --porcelain -- reports/notifications/outbox/ | grep -q .; then
+            git config user.name "xiaoyi-bot"
+            git config user.email "actions@github.com"
+            git commit -m "ops(u27): persist one-shot report resend receipts (morning+closing 2026-12-30)"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          else
             echo "No outbox receipt update to persist."
-            exit 0
           fi
-          git config user.name "xiaoyi-bot"
-          git config user.email "actions@github.com"
-          git add reports/notifications/outbox/
-          git commit -m "ops(u27): persist one-shot report resend receipts (morning+closing 2026-12-30)"
-          git pull --rebase origin main
-          git push origin HEAD:main
