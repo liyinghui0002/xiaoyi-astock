@@ -104,3 +104,19 @@ provider_data_date为空字符串时才回退到显式data_date；来源质量�
 
 
 - 进一步将净化负例改为直接调用当前main的`pool.safe_public_payload`，以真实递归过滤器验证numeric horizon缺口；没有修改共享池实现。
+ 
+## r16主线迁移与公共U13窗口回归纠偏（2026-12-30）
+
+### 发现
+PR #354的父路径限定白名单已合入main（merge commit `56192f6fd4aeb2b849d698d6432307289312b9a8`）。旧U30测试仍断言`safe_public_payload`会剥除数字期限键，这个断言在共享接口修复合入后已经过时；如果保留，会把正确的新契约误判为失败，也会让Unit级消费测试绕过真实公共净化边界。
+
+### 规则
+- 每次共享接口PR合入后，消费者单元必须用当前main真实净化函数回归，不得沿用旧过滤行为作为永久预期。
+- 对U13公开窗口，验证3/5/10/20期限键及受限嵌套字段经过`safe_public_payload`后仍可消费；未知期限/自由文本/未授权嵌套字段仍必须被剥除。
+- 公开窗口可消费不等于严格PIT：逐窗source_available_at、collected_at及knowledge_mode缺失时，U30仍必须保持`pit_eligible=false`。
+- Unit级测试的pool.read_output fixture必须代表已经过公共净化的输出，不得用未净化原始payload假装真实公共接口。
+
+### 实际调用入口与回归
+- 调用入口：`units/u30_cross_board.py::U30CrossBoard.analyze`通过`ctx["pool"].read_output("u13_fund_flow", mode=self.mode)`读取。
+- 回归入口：`tests/test_u30_cross_board.py::test_current_shared_pool_filter_preserves_numeric_u13_horizons_and_reader_consumes`及`test_u30_unit_reads_u13_output_through_public_pool_api`。
+- r16基于main `56192f6fd4aeb2b849d698d6432307289312b9a8`，只迁移九个U30路径；本次回归代码仍需精确HEAD CI验证。
