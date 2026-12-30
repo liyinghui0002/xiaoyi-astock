@@ -101,19 +101,34 @@ def aggregate_fund_flow_windows(
     if cutoff is None:
         raise ValueError("as_of must be an ISO date or timestamp")
 
+    # Detect duplicate raw trading dates before timestamp/amount filtering. Otherwise
+    # one malformed duplicate could be discarded and the surviving copy would make
+    # a corrupted history look complete.
+    rows = list(records)
+    date_counts: dict[str, int] = {}
+    for row in rows:
+        day = _strict_day(row.get("data_date"))
+        if day:
+            date_counts[day] = date_counts.get(day, 0) + 1
+    duplicate_days = {day for day, count in date_counts.items() if count > 1}
+
     eligible: dict[str, dict[str, Any]] = {}
     rejected = {"future_data_date": 0, "source_not_yet_public": 0,
                 "collected_after_as_of": 0, "missing_timestamps": 0,
                 "invalid_timestamp_order": 0, "invalid_amounts": 0,
                 "invalid_turnover_amounts": 0,
-                "missing_provider_contract": 0, "invalid_data_date": 0}
-    for row in records:
+                "missing_provider_contract": 0, "invalid_data_date": 0,
+                "duplicate_data_date": 0}
+    for row in rows:
         day = _strict_day(row.get("data_date"))
-        published = _instant(row.get("source_available_at"))
-        collected = _instant(row.get("collected_at"))
         if not day:
             rejected["invalid_data_date"] += 1
             continue
+        if day in duplicate_days:
+            rejected["duplicate_data_date"] += 1
+            continue
+        published = _instant(row.get("source_available_at"))
+        collected = _instant(row.get("collected_at"))
         if not published or not collected:
             rejected["missing_timestamps"] += 1
             continue
