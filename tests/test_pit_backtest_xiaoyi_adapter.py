@@ -15,6 +15,7 @@ from research.pit_backtest.engine import (
     EvidenceRecord,
     PITBacktestEngine,
     StrategyVersion,
+    UniverseSnapshot,
     canonical_sha256,
 )
 from research.pit_backtest.xiaoyi_adapter import (
@@ -65,6 +66,7 @@ def make_manifest(
     collected_at: str | None = None,
     availability_basis: AvailabilityBasis | None = None,
     assumption_ref: str | None = None,
+    universe: UniverseSnapshot | None = None,
 ):
     value = value or {
         "kind": "market_all",
@@ -112,6 +114,7 @@ def make_manifest(
         evidence=[evidence],
         data_mode=mode.value,
         strategy=strategy,
+        universe=universe,
     )
 
 
@@ -224,6 +227,25 @@ class PITXiaoyiAdapterTests(unittest.TestCase):
         rehash_manifest(manifest)
         with self.assertRaisesRegex(ValueError, "proxy_evidence_requires_proxy_reconstruction_mode"):
             build_replay_context(manifest, unit_id="u99_pit_fixture")
+
+    def test_valid_universe_snapshot_receipt_is_revalidated(self):
+        members = ("600839", "000158")
+        universe = UniverseSnapshot(
+            snapshot_id="universe-fixture", data_date="2024-08-20",
+            source_available_at="2024-08-20T15:00:00+08:00",
+            availability_basis=AvailabilityBasis.PROVIDER_TIMESTAMP.value,
+            timestamp_precision="instant", source_ref="archive:universe:fixture",
+            collected_at="2024-08-20T15:01:00+08:00",
+            first_seen_at="2024-08-20T15:01:00+08:00",
+            members=members, includes_delisted=True, coverage_complete=True,
+            coverage_note="fixture includes listed and delisted symbols",
+            payload_sha256="c" * 64,
+            members_sha256=canonical_sha256(list(members)),
+        )
+        manifest = make_manifest(DataMode.STRICT_ARCHIVED, universe=universe)
+        context = build_replay_context(manifest, unit_id="u99_pit_fixture")
+        self.assertTrue(manifest["universe"]["full_market_claim_allowed"])
+        self.assertTrue(context.require_collected_by_asof)
 
     def test_universe_evidence_receipt_is_revalidated(self):
         manifest = make_manifest(DataMode.PUBLIC_RECONSTRUCTION)
