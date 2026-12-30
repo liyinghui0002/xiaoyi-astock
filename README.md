@@ -6,6 +6,17 @@
 
 > **AI 接手警醒（先读）**：本仓库是**小艺选股业务主仓**，但“公开仓库”不等于“整个系统的公共控制仓”。开始改代码、workflow、Runner 或调度前，必须分别核实业务源码仓、workflow/控制仓、实际执行环境、状态/结果写回位置及当前额度；不得凭仓库名称或公开/私有属性猜测。私仓额度限制是阶段性安排，额度恢复后重新评估，不写成永久禁令。**不得为了跨仓库架构调整而改变小艺现有正常运行机制。**详见 [跨仓库架构提醒](docs/cross-repository-architecture.md)。
 
+## 所有 AI 的强制接手入口
+
+本项目执行 `EVIDENCE_DRIVEN_PROGRESS_001`。任何 AI、任何新窗口或协作者开始执行任务前，必须先读取 [AGENTS.md](AGENTS.md) 与 [小艺全模式启动自检](docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md)，并运行：
+
+```bash
+python ci/xiaoyi_full_mode_preflight.py --root .
+```
+
+随后按自检清单读取当前远端 main、开放 PR/Issue、分支 HEAD、CI/Job 日志及真实运行回执；不得仅凭长期记忆、旧聊天或 README 快照判断当前状态。若 AI 宿主不会自动加载 `AGENTS.md`，必须把该文件配置为项目指令或显式提供给当前会话。**未获得仓库访问/文件内容的独立聊天窗口不会自动继承本仓库规则**，必须由宿主配置或用户提供入口文本；不得声称已自动加载。Preflight 只验证本地权威文件和规则标记，不代替 GitHub 实时状态或生产验收。
+
+
 
 ## 核心原则（来自总蓝图）
 
