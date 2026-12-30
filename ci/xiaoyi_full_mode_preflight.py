@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -105,6 +106,15 @@ REQUIRED_MARKERS = {
         "分组归属只对账不裁决",
         "MULTI_AI_DAILY_FEEDBACK_INDEPENDENCE_FIELD_COHERENCE_001",
         "分层字段只对账不裁决",
+        "BRANCH_CLEANUP_RECHECK_001",
+        "FUND_ATTITUDE_PROMOTION_EVIDENCE_001",
+        "FUND_ATTITUDE_PROMOTION_SCHEDULE_WINDOW_ATTRIBUTION_001",
+        "MULTI_AI_COMPARISON_SAFETY_BOUNDARY_001",
+        "MULTI_AI_POOL_CONTRACT_001",
+        "MULTI_AI_SHARED_POOL_CLOUD_001",
+        "MULTI_AI_STRUCTURED_LEDGER_001",
+        "ONE_TIME_BRANCH_QUARANTINE_001",
+        "WORKFLOW_PATH_FILTER_MATCH_001",
         "EVIDENCE_DRIVEN_PROGRESS_001",
     ),
     "README.md": (
@@ -172,6 +182,13 @@ REQUIRED_MARKERS = {
         "分组归属只对账不裁决",
         "MULTI_AI_DAILY_FEEDBACK_INDEPENDENCE_FIELD_COHERENCE_001",
         "分层字段只对账不裁决",
+        "BRANCH_CLEANUP_RECHECK_001",
+        "FUND_ATTITUDE_PROMOTION_EVIDENCE_001",
+        "FUND_ATTITUDE_PROMOTION_SCHEDULE_WINDOW_ATTRIBUTION_001",
+        "MULTI_AI_COMPARISON_SAFETY_BOUNDARY_001",
+        "MULTI_AI_POOL_CONTRACT_001",
+        "MULTI_AI_SHARED_POOL_CLOUD_001",
+        "RUN_PR_EVIDENCE_RECONCILIATION_001",
         "EVIDENCE_DRIVEN_PROGRESS_001",
     ),
 }
@@ -205,6 +222,23 @@ def evaluate(root: Path) -> dict[str, Any]:
         for marker in markers:
             if marker not in content:
                 missing_markers.append({"file": relative_path, "marker": marker})
+
+    # Enforce rule-ID parity: every stable rule ID authored in AGENTS.md
+    # must be visible in the startup self-check and explicitly registered in
+    # this preflight's AGENTS marker allowlist. This prevents dormant summaries.
+    agents_path = root / "AGENTS.md"
+    selfcheck_relative = "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md"
+    selfcheck_path = root / selfcheck_relative
+    if agents_path.is_file() and selfcheck_path.is_file():
+        agents_content = agents_path.read_text(encoding="utf-8")
+        selfcheck_content = selfcheck_path.read_text(encoding="utf-8")
+        agent_rule_ids = set(re.findall(r"\b[A-Z][A-Z0-9_]{3,}_001\b", agents_content))
+        configured_agent_markers = set(REQUIRED_MARKERS.get("AGENTS.md", ()))
+        for rule_id in sorted(agent_rule_ids):
+            if rule_id not in selfcheck_content:
+                missing_markers.append({"file": selfcheck_relative, "marker": rule_id})
+            if rule_id not in configured_agent_markers:
+                missing_markers.append({"file": "ci/xiaoyi_full_mode_preflight.py", "marker": rule_id})
 
     checkout_sha = _git(root, "rev-parse", "HEAD")
     branch = _git(root, "branch", "--show-current") or None
