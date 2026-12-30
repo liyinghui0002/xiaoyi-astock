@@ -32,6 +32,26 @@ LABEL = {"u15_global_review": "外部市场与全球情报", "u16_prewarm": "盘
 SHANGHAI = timezone(timedelta(hours=8))
 
 
+def _previous_trade_day(day: str) -> date | None:
+    """Resolve the previous A-share trading day from the local calendar cache only."""
+    try:
+        previous = calendar.pretrade_date(day)
+        if previous is not None:
+            return previous
+        target = date.fromisoformat(day)
+    except (TypeError, ValueError):
+        return None
+    # pretrade_date is same-year optimized; scan back across year boundaries if needed.
+    for offset in range(1, 16):
+        candidate = target - timedelta(days=offset)
+        try:
+            if calendar.is_trading_day(candidate) is True:
+                return candidate
+        except Exception:  # noqa: BLE001 - calendar absence must degrade to UNKNOWN
+            continue
+    return None
+
+
 def _fact_date(payload: dict[str, Any]) -> str:
     """Resolve the actual source fact date; publish date alone is not evidence freshness."""
     fact_ref = payload.get("fact_ref")
@@ -229,7 +249,7 @@ class U27Display(UnitBase):
             if fact_date != "UNKNOWN" and fact_date not in fact_dates:
                 fact_dates.insert(0, fact_date)
 
-            previous_trade_day = calendar.pretrade_date(day)
+            previous_trade_day = _previous_trade_day(day)
             previous_trade_day_text = previous_trade_day.isoformat() if previous_trade_day else None
             fact_allowed_dates = {day}
             if report_type == "morning_report" and previous_trade_day_text:
@@ -256,22 +276,29 @@ class U27Display(UnitBase):
             quality_display = "; ".join(quality_statuses) or "UNKNOWN"
             source_run_id = str(rec.get("run_id") or "UNKNOWN")
 
-            def _date_allowed(value: str, allowed: set[str]) -> bool | None:
+            fact_window_uncertain = report_type == "morning_report" and not previous_trade_day_text
+            context_window_uncertain = not previous_trade_day_text
+
+            def _date_allowed(
+                value: str, allowed: set[str], *, unknown_outside: bool = False
+            ) -> bool | None:
                 if not value or value == "UNKNOWN":
                     return None
                 try:
                     parsed_date = date.fromisoformat(value[:10])
                 except ValueError:
                     return None
-                return parsed_date.isoformat() in allowed
+                if parsed_date.isoformat() in allowed:
+                    return True
+                return None if unknown_outside else False
 
-            fact_date_checks = [_date_allowed(value, fact_allowed_dates) for value in fact_dates]
+            fact_date_checks = [_date_allowed(value, fact_allowed_dates, unknown_outside=fact_window_uncertain) for value in fact_dates]
             fact_source_checks = [
-                _date_allowed(_source_timestamp_date(value), fact_allowed_dates)
+                _date_allowed(_source_timestamp_date(value), fact_allowed_dates, unknown_outside=fact_window_uncertain)
                 for value in fact_ref_source_timestamps
             ]
             item_source_checks = [
-                _date_allowed(_source_timestamp_date(value), context_allowed_dates)
+                _date_allowed(_source_timestamp_date(value), context_allowed_dates, unknown_outside=context_window_uncertain)
                 for value in item_source_timestamps
             ]
             published_date_values = [_source_timestamp_date(value) for value in published_timestamps]
@@ -283,13 +310,13 @@ class U27Display(UnitBase):
                 published_checks = [_date_allowed(newest_published_date, context_allowed_dates)]
             else:
                 published_checks = []
-            data_date_check = _date_allowed(data_date, fact_allowed_dates)
+            data_date_check = _date_allowed(data_date, fact_allowed_dates, unknown_outside=fact_window_uncertain)
             required_source_checks = (
                 fact_source_checks if fact_refs
                 else (item_source_checks if item_source_timestamps else published_checks)
             )
             missing_fact_ref_date = any(
-                _date_allowed(str(ref.get("data_date") or ""), fact_allowed_dates) is None
+                _date_allowed(str(ref.get("data_date") or ""), fact_allowed_dates, unknown_outside=fact_window_uncertain) is None
                 for ref in fact_refs
             )
             missing_fact_ref_source_time = any(
