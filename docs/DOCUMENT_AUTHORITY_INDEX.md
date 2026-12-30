@@ -163,3 +163,10 @@
 - **P5 adapter**：PR #403已合入main；学习记录 `docs/self_learning/2026-12-30-pit-xiaoyi-adapter-datamode-contract.md`。先重验manifest/EvidenceRecord，再映射DataMode到ReplayContext现有collection gate；test-only、网络阻断。
 - **验收**：2356 tests / OK，manifest 29/0/2，Freshness SUCCESS；PR #403已合入main（merge `cb954a56ebb1ae24190b7a036235820a7fc6732f`，源HEAD `60c91476b91361db38423db3f5d5b8fac62ce912`）。PIT engine 25 tests、adapter 14 tests、U13 26 tests、pool 1 test、receipt 9+6+2 tests、全量2356 tests均通过；U28 pre-layout全量2356 tests通过，manifest 29 units / 0 errors / 2 warnings；Freshness Run `52684875837` 与复核Run `52684960205` SUCCESS。
 - **未完成边界**：P2许可、U30严格PIT资格与生产接线仍阻塞。
+
+
+## 2026-12-30｜U30读取U13逐窗时间证据
+
+- **候选**：PR #405（Draft）；学习记录 `docs/self_learning/2026-12-30-u30-u13-window-time-consumer.md`。
+- **规则**：复用U13公开3/5/10/20窗口；system_collected_by_asof要求source/collection均不晚于as_of，public_history_reconstruction允许事后采集但单独标识；时间戳必须带时区，混合模式/缺字段fail-closed。
+- **边界**：U30 pit_eligible仍为false，P2成员快照许可/原子性与U14历史来源覆盖仍阻塞。

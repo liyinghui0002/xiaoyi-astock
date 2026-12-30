@@ -327,7 +327,7 @@ P4纯函数、公开输出消费和状态变化回归已由PR #359合入main；�
 ## 本轮阶段状态校准（2026-12-30）
 
 - P2：成员源许可与可信时间字段仍未满足，自动采集/长期归档暂停。
-- P3：PR #400已合入main，U13每窗knowledge_mode和逐日source_available_at/collected_at已通过显式pool白名单公开；U30仍保持pit_eligible=false，P2/P3资格未满足。K线响应矩阵仍是显式输入的非PIT诊断，未自动接线。
+- P3：PR #400已合入main，U13每窗knowledge_mode和逐日source_available_at/collected_at已通过显式pool白名单公开；PR #405（Draft）候选在U30读端逐窗验证时间门禁并区分system/public重建；U30仍保持pit_eligible=false，P2/U14资格未满足。K线响应矩阵仍是显式输入的非PIT诊断，未自动接线。
 - P4：PR #359已合入并通过当时精确HEAD测试；真实运行态历史尚未产生。
 - P5：共享PIT引擎PR #391、OutcomeLedger PR #396和事件时间修复PR #399均已合入main；PR #403已合入main，DataMode映射与EvidenceRecord重验已通过精确HEAD CI，P2/P3严格PIT资格仍未满足。
 - P6：PR #364的U30CrossBoard(mode=test)合成数据隔离生命周期烟测已合入并通过CI；不代表自然数据或生产运行。
@@ -355,3 +355,10 @@ P4纯函数、公开输出消费和状态变化回归已由PR #359合入main；�
 - STRICT_ARCHIVED使用collection cutoff；PUBLIC/PROXY仅在各自availability_basis/assumption_ref验证通过后允许事后采集时间，并仍要求source_available_at不晚于as_of。
 - unit仅在mode=test运行，runtime code SHA/parameter SHA必须匹配，并在运行期间禁用socket网络。
 - PR #403已合入main（merge `cb954a56ebb1ae24190b7a036235820a7fc6732f`，源HEAD `60c91476b91361db38423db3f5d5b8fac62ce912`）。PIT engine 25 tests、adapter 14 tests、U13 26 tests、pool 1 test、receipt 9+6+2 tests、全量2356 tests均通过；U28 pre-layout全量2356 tests通过，manifest 29 units / 0 errors / 2 warnings；Freshness Run `52684875837` 与复核Run `52684960205` SUCCESS。；不代表P2/P3严格PIT资格或生产接线完成。
+
+
+## 27. U30消费U13逐窗时间证据（PR #405候选，2026-12-30）
+
+- 复用U13公开的3/5/10/20窗口，不重算资金窗口；逐窗读取knowledge_mode，逐日复核source_available_at、collected_at和as_of。
+- system_collected_by_asof要求采集时间不晚于as_of；public_history_reconstruction允许事后采集但明确降级标识；混合模式/缺失时间/无时区/来源晚于as_of均fail-closed。
+- U30将知识模式与source_time_quality写入股票级窗口摘要和coverage；pit_eligible仍固定false，不能绕过P2成员快照许可/原子性及U14历史来源门槛。
