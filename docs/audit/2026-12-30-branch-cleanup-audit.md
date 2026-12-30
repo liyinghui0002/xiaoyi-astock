@@ -180,3 +180,23 @@
 | `feat/multi-ai-daily-feedback-provenance-parity-20261230` | `89cebf120eb1b1050dccc3fb9c5d9ae0e10ff20c` | #372（`merged_at=2026-12-30T02:19:39Z`，merge commit `e42b5d4bcd76f0c77a0e3f4528b4fbdfdcb39d41`） | HEAD 是 main `e42b5d4` 祖先（`git merge-base --is-ancestor` 通过）；#372 已合并；开放 PR 中该 head 无条目 | **删除并登记**，恢复方式 `git push origin 89cebf120eb1b1050dccc3fb9c5d9ae0e10ff20c:refs/heads/feat/multi-ai-daily-feedback-provenance-parity-20261230` |
 
 删除前后回读：远程分支 **63 → 62**（`git ls-remote origin refs/heads/<分支>` 返回 0 行）；main `e42b5d4`、runtime-data `b9547da` 未改动；未关闭/编辑任何 PR、未改 workflow / cron / Secret / Runner / 通知 / 交易 / 调度，未 dispatch / rerun / cancel。开工、合并前与删除前均按段 78 并发纪律与 `EVIDENCE_DRIVEN_PROGRESS_001` 回读三仓 HEAD、全量开放 PR、近 18 个 Actions run 的 headBranch、workflow 触发面（无 `on: delete`）、两仓 `.git/*.lock` 与本地进程；本轮并发窗口先合并 #369（20 提交），后又新增 #370 / #371 等 Draft 与多个功能分支，远程分支数因此上升到 63，本节补记不冒充初始 92 分支复核结论，数量按实时 `git ls-remote` 回读为准；删除只作用于本段已合并分支，不干扰并发窗口。
+
+
+## 十、PR #369 合并分支待清理回执
+
+| 分支 | HEAD SHA | PR | 核验 | 当前处置 |
+|---|---|---|---|---|
+| `docs/evidence-driven-progress-discipline-20261230` | `637711a12d30bd749e8c8ac16abd13027ae04e85` | #369（已合并，merge commit `5e7ae7b2b4347b36c4edbfb1722483cfa912187c`） | HEAD是当前main祖先；无开放PR引用；branch API显示protected=false | **MERGED_PENDING_REF_DELETE**。当前连接器无delete-branch动作，workflow仅`--audit`；未执行`--apply --confirm-ref-deletions`，不宣称已删除。恢复方式：`git push origin 637711a12d30bd749e8c8ac16abd13027ae04e85:refs/heads/docs/evidence-driven-progress-discipline-20261230`。
+
+该分支的全部内容已在main中，满足内容承接与祖先条件；但删除动作因当前工具入口不支持而未执行。后续只有在受控删除入口可用、再次核验无PR/保护/依赖并获准后才可清理。
+
+## 十一、当前治理候选的旧分支处置
+
+| 分支 | 关联PR/用途 | 当前关系 | 处置 |
+|---|---|---|---|
+| `governance/rule-id-startup-parity-20261230` | 旧PR #370 | 因PR #372及main后续文档提交落后；新候选重建在`governance/rule-id-startup-parity-20261230-r3` | 关闭旧PR后标记`SUPERSEDED_PENDING_REF_DELETE` |
+| `governance/rule-id-startup-parity-20261230-r2` | 移植暂存分支 | 内容已复制到r3，无PR | `SUPERSEDED_PENDING_REF_DELETE` |
+| `docs/u30-p6-evidence-sync-refresh-20261230` | 旧PR #371 | 因PR #372及main后续文档提交落后；新候选重建在`docs/u30-p6-dormant-rule-audit-20261230-r3` | 关闭旧PR后标记`SUPERSEDED_PENDING_REF_DELETE` |
+| `docs/u30-p6-dormant-rule-audit-20261230-r2` | 空基线暂存分支 | 无独有提交、无PR | `EMPTY_STAGING_PENDING_REF_DELETE` |
+
+当前工具没有受支持的分支删除动作；以上仅登记，不声称已删除。活动r3候选分支保留至PR验收后再复核。
