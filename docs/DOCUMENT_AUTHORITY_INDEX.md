@@ -164,6 +164,13 @@
 - **验收**：2356 tests / OK，manifest 29/0/2，Freshness SUCCESS；PR #403已合入main（merge `cb954a56ebb1ae24190b7a036235820a7fc6732f`，源HEAD `60c91476b91361db38423db3f5d5b8fac62ce912`）。PIT engine 25 tests、adapter 14 tests、U13 26 tests、pool 1 test、receipt 9+6+2 tests、全量2356 tests均通过；U28 pre-layout全量2356 tests通过，manifest 29 units / 0 errors / 2 warnings；Freshness Run `52684875837` 与复核Run `52684960205` SUCCESS。
 - **未完成边界**：P2许可、U30严格PIT资格与生产接线仍阻塞。
 
+## 2026-12-30｜段 88 单元数量口径统一（UNIT_COUNT_PARITY_001 静态守卫）
+
+- **权威口径**：**29 个已并入实现单元 U01–U29（28 公共 + 1 私有 U08）+ 1 个 U30 测试中未并入 = 30**。实测源为 `registry.py:UNITS` / `PLANNED` 与 `ci/governance_manifest.py`（29 units）；U30 状态源为 `docs/unit_blueprints/U30-cross-board-discovery.md`（未注册、未调度、未生产运行）与 `docs/blueprint.md` §46.6。
+- **蓝图依据**：`docs/blueprint.md` §14 完整独立小单元清单（段 88 补至 29 行）与表后「单元数量口径（接手先读）」；不新增章号、不改写 §39 / §45 / §46 既有结论。
+- **接线**：`tests/test_unit_count_parity.py` 静态与负向守卫、`.github/workflows/test-pre-layout.yml` 精确 paths 与专项步骤、`docs/deployment.md` 第十四节「单元数量口径入口」行、`docs/XIAOYI_PROJECT_VISION_AND_HANDOVER.md` U01–U29 条目、`PROGRESS.md` 第八十八段、`docs/self_learning/2026-12-30-unit-count-parity.md`。
+- **历史数字**：GitHub 仓库描述「27独立小单元」为过时文案（段 88 已改并 REST GET 回读）；云仓 `ERROR_BOX.md` 「26 个公开单元」为 U28 加入前旧分支快照；「36 个 workflow / 36 个自检正文 ID / 约 30 个业务 workflow」为工作流与规则计数，不是单元数。
+- **未完成边界**：U30 仍未进入 registry/运行组、未配置调度、未生产运行；P2 成员数据许可阻塞、P6/P7 未开始。本段只统一口径与可读性，不构成 U30 注册、并入或生产验收。
 
 ## 2026-12-30｜U30读取U13逐窗时间证据
 

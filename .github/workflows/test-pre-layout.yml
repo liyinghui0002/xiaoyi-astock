@@ -222,6 +222,8 @@ on:
       - "docs/XIAOYI_PROJECT_VISION_AND_HANDOVER.md"
       - "docs/unit_blueprints/U26-multi-ai-feedback-learning.md"
       - "docs/self_learning/2026-12-30-multi-ai-owner-intent-onboarding.md"
+      - "tests/test_unit_count_parity.py"
+      - "docs/self_learning/2026-12-30-unit-count-parity.md"
 
 permissions:
   contents: read
@@ -242,6 +244,8 @@ jobs:
         run: python -m unittest tests.test_migration_interface_preflight -v
       - name: Run multi-AI owner intent onboarding guards
         run: python tests/test_multi_ai_owner_intent_onboarding.py -v
+      - name: Run unit count parity guards
+        run: python tests/test_unit_count_parity.py -v
       - name: Stage historical evidence into owning unit test folders
         run: python scripts/stage_unit_replay_evidence.py
       - name: Run isolated unit and replay tests
