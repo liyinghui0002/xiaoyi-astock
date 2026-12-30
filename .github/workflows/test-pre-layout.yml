@@ -200,6 +200,7 @@ on:
       - "tests/test_multi_ai_daily_feedback_group_parity.py"
       - "tests/test_multi_ai_daily_feedback_field_coherence.py"
       - "tests/test_multi_ai_daily_feedback_provenance_parity.py"
+      - "tests/test_multi_ai_daily_feedback_membership_parity.py"
 
 permissions:
   contents: read
