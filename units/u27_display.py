@@ -78,7 +78,9 @@ def _freshness_evidence(payload: dict[str, Any]) -> dict[str, Any]:
     """Collect only explicit public fact refs, source times and quality states."""
     fact_refs: list[dict[str, Any]] = []
     fact_dates: list[str] = []
-    source_timestamps: list[str] = []
+    fact_ref_source_times: list[str] = []
+    item_source_times: list[str] = []
+    published_times: list[str] = []
     quality_statuses: list[str] = []
 
     def walk(node: Any, *, root: bool = False) -> None:
@@ -89,16 +91,22 @@ def _freshness_evidence(payload: dict[str, Any]) -> dict[str, Any]:
                     if value.get("data_date"):
                         fact_dates.append(str(value["data_date"]))
                     if value.get("source_timestamp"):
-                        source_timestamps.append(str(value["source_timestamp"]))
+                        fact_ref_source_times.append(str(value["source_timestamp"]))
+                    else:
+                        fact_ref_source_times.append("missing")
                     if value.get("quality_status"):
                         quality_statuses.append(str(value["quality_status"]))
+                    else:
+                        quality_statuses.append("unknown")
                     continue
                 if key == "fact_date" and value:
                     fact_dates.append(str(value))
                 elif root and key == "data_date" and value:
                     fact_dates.append(str(value))
-                elif key in {"source_timestamp", "published_at"} and value:
-                    source_timestamps.append(str(value))
+                elif key == "source_timestamp" and value:
+                    item_source_times.append(str(value))
+                elif key == "published_at" and value:
+                    published_times.append(str(value))
                 elif key == "quality_status" and value:
                     quality_statuses.append(str(value))
                 elif key in {"quality", "quality_summary"} and isinstance(value, dict):
@@ -107,6 +115,9 @@ def _freshness_evidence(payload: dict[str, Any]) -> dict[str, Any]:
                 walk(value)
 
     walk(payload, root=True)
+    # Fact-level timestamps are authoritative. Item-level timestamps are fallback only
+    # when no fact ref exists; publication timestamps remain additional source evidence.
+    source_timestamps = (fact_ref_source_times if fact_refs else item_source_times) + published_times
     # Keep order while removing duplicate metadata copied into multiple public boxes.
     source_timestamps = list(dict.fromkeys(source_timestamps))
     quality_statuses = list(dict.fromkeys(quality_statuses))
