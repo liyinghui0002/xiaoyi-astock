@@ -1392,6 +1392,38 @@ class U30CrossBoardTests(unittest.TestCase):
                          "knowledge_mode_not_public_history_reconstruction")
 
 
+    def test_current_member_kline_matrix_rejects_legacy_eod_proxy_without_first_observation(self):
+        fact = self._reconstructed_kline_fact([100, 101, 102, 103])
+        for bar in fact["payload"]:
+            bar.pop("first_observed_at", None)
+            bar.pop("last_observed_at", None)
+            bar["source_available_at"] = f'{bar["day"]}T15:00:00+08:00'
+            bar["availability_upper_bound"] = bar["source_available_at"]
+            bar["time_evidence_tier"] = "provider_date_only"
+        result = build_current_member_kline_response_matrix(
+            [{"symbol": "sh600000", "membership_snapshot_date": "2026-12-04", "boards": []}],
+            {"sh600000": fact}, self._reconstructed_kline_fact([100, 101, 102, 103]),
+            as_of="2026-12-04", windows=(3,),
+        )[0]
+        self.assertEqual(
+            result["windows"]["3"]["reason"],
+            "first_observed_at_missing_or_invalid",
+        )
+        self.assertEqual(result["source_time_quality"], "unknown_or_unverified")
+
+    def test_current_member_kline_matrix_rejects_non_date_only_time_tier(self):
+        fact = self._reconstructed_kline_fact([100, 101, 102, 103])
+        fact["payload"][-1]["time_evidence_tier"] = "observed_only"
+        result = build_current_member_kline_response_matrix(
+            [{"symbol": "sh600000", "membership_snapshot_date": "2026-12-04", "boards": []}],
+            {"sh600000": fact}, self._reconstructed_kline_fact([100, 101, 102, 103]),
+            as_of="2026-12-04", windows=(3,),
+        )[0]
+        self.assertEqual(
+            result["windows"]["3"]["reason"],
+            "time_evidence_tier_not_provider_date_only",
+        )
+
     def test_current_member_kline_matrix_rejects_noncanonical_eod_proxy_timestamp(self):
         fact = self._reconstructed_kline_fact([100, 101, 102, 103])
         fact["payload"][-1]["source_available_at"] = "2026-12-04T15:01:00+08:00"
