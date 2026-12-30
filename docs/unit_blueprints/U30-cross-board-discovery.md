@@ -298,7 +298,7 @@ P4纯函数、公开输出消费和状态变化回归已由PR #359合入main；�
 仓库已有Draft PR #38（Research: add fail-closed point-in-time backtest mechanism），提供共享的PITBacktestEngine、EvidenceRecord、UniverseSnapshot、StrategyVersion、OutcomeLabel、run_unit_with_pit适配器及ReplayContext证据读取。U30的P5路线应复用这一套共享机制，不再合并独立的U30 PIT回测引擎或重复的通用时间校验器。
 
 ### 当前阻塞与复用边界
-- PR #38当前HEAD `52fb8cfe135a8949e25241e0c6f25e1f050b6aa5`，base `fe87b9cc9e9bc578a86ea241f0def27126b9611d`；相对当前main `c8a1e57d83e1c3cce8cdebc31b917ef8d4efd166` 比较270 ahead / 1433 behind，44个变更路径，并与当前core/replay、facts、unit、pool、U26、U10-U13及最近的U13窗口白名单/多AI更新存在重叠。PR为Draft、mergeable=false，不能整支合并。
+- PR #38当前HEAD `52fb8cfe135a8949e25241e0c6f25e1f050b6aa5`，base `fe87b9cc9e9bc578a86ea241f0def27126b9611d`；相对当前main `2f844b3cdb09326559b7025532c42b0436fc86b6` 比较270 ahead / 1474 behind，45个变更路径，并与当前core/replay、facts、unit、pool、U26、U10-U13及最近的U13窗口白名单/多AI更新存在重叠。PR为Draft、mergeable=false，不能整支合并。
 - 现有review/issue回执还要求修复OutcomeLabel账本append去重时对已有行的完整哈希校验、并发锁，以及迁移全局ERRORS编号和保留当前main U26 v2.1 case identity；这些均未视为完成。
 - U30未来适配映射：历史成员快照→UniverseSnapshot/EvidenceRecord（含有效区间和全市场覆盖）；U13 3/5/10/20窗口→EvidenceRecord；U14市场/板块/K线事实→EvidenceRecord；U30运行→mode=test的run_unit_with_pit，固定strategy code SHA/parameter SHA/decision cutoff，并只读消费U01/U02/U03/U13公开输出。
 - 当前Sina成员快照非原子且provider_data_date/source_available_at/valid_from/valid_to缺失；U13窗口公开摘要缺逐窗source_available_at/collected_at/knowledge_mode；U14事实也缺完整PIT来源可用时间合同。因此STRICT_ARCHIVED不可用，PUBLIC_RECONSTRUCTION也不能凭data_date推断source_available_at，P5真实回放仍阻塞。
@@ -307,10 +307,19 @@ P4纯函数、公开输出消费和状态变化回归已由PR #359合入main；�
 探索分支 `feat/u30-p5-pit-replay-readiness-gate-20261230` 曾试做U30本地证据门，但在发现PR #38后不提交、不合并，避免产生第二套PIT权威；该分支未进入main、未经过精确HEAD CI，不是已验收实现。后续只在共享PIT引擎经当前mainline选择性集成并通过测试后，开发U30适配器和PIT样本，不复制engine/ledger/replay。
 
 
-## 22. P6 mode=test全生命周期烟测候选（2026-12-30）
+## 22. P6 mode=test全生命周期烟测（2026-12-30）
 
 - PR候选分支新增`tests/test_u30_isolated_mode.py`，真实调用`U30CrossBoard(mode="test").run()`两次；不是只调用analyze。
 - 通过临时unit_dir、临时POOL_TEST和临时POOL隔离数据库/公共池；用合成market/board事实和经pool.publish净化的U13/U01/U02/U03公开输出。
 - 第一次运行验证U30公开watchlist状态newly_observed；更新U02输出后第二次运行读取上一版U30公开历史并产生role_expanded。
 - 断言state.test.sqlite存在、state.sqlite不存在、shared_pool-test存在、normal shared_pool不存在；回执mode=test、published_to_pool=true、消费输出引用可追溯。
-- 测试未通过精确HEAD CI前只标候选；通过后也仅证明隔离生命周期，不代表生产真实运行或P5严格PIT。U30不注册、不调度、不触发Sina网络查询。
+- 该测试已由PR #364合入main并通过精确HEAD CI；仅证明隔离生命周期，不代表生产真实运行或P5严格PIT。U30不注册、不调度、不触发Sina网络查询。
+
+
+## 23. P6精确HEAD合并回执（2026-12-30）
+
+- PR #364已合入main，merge SHA `8ec2e37cfdac54ac87db188b01281edfb3cb239a`；source HEAD `212c5f9da45a33c2f82a7991593de300d59b00e7`。
+- Full-mode CI Run `52650898999` / Job `162935614909`: SUCCESS，1638 tests / OK；preflight 21/21 required files、113/113 rule markers；manifest 29 units / 0 errors / 2 warnings。
+- Freshness Run `52650899076` / Job `162935615233`: SUCCESS，base_behind_main=0、head_ahead_base=5、head_behind_base=0、reasons=[]。
+- CI执行真实UnitBase mode=test两次：第一次newly_observed，第二次读取上次U30公开输出历史后role_expanded；仅写临时state.test.sqlite和shared_pool-test，不生成state.sqlite或normal shared_pool。
+- 合成fixture、不触网、不启用成员查询；不代表真实数据源或生产运行。P2许可/P5 PIT仍阻塞，U30未注册/未调度，P7未开始。
