@@ -14,12 +14,14 @@ from pathlib import Path
 from typing import Any
 
 REQUIRED_FILES = (
+    "README.md",
     "AGENTS.md",
     "PROGRESS.md",
     "ERRORS.md",
     "docs/blueprint.md",
     "docs/deployment.md",
     "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md",
+    "docs/self_learning/2026-12-30-evidence-driven-progress-discipline.md",
     "docs/self_learning/2026-12-27-cross-system-log-reconciliation-and-recurrence-audit.md",
     "docs/self_learning/2026-12-28-notification-route-recovery.md",
     "docs/self_learning/2026-12-28-system-liveness-nonblocking.md",
@@ -103,6 +105,10 @@ REQUIRED_MARKERS = {
         "分组归属只对账不裁决",
         "MULTI_AI_DAILY_FEEDBACK_INDEPENDENCE_FIELD_COHERENCE_001",
         "分层字段只对账不裁决",
+        "EVIDENCE_DRIVEN_PROGRESS_001",
+    ),
+    "README.md": (
+        "EVIDENCE_DRIVEN_PROGRESS_001",
     ),
     "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md": (
         "XIAOYI_FULL_MODE_PREFLIGHT_001",
@@ -166,6 +172,7 @@ REQUIRED_MARKERS = {
         "分组归属只对账不裁决",
         "MULTI_AI_DAILY_FEEDBACK_INDEPENDENCE_FIELD_COHERENCE_001",
         "分层字段只对账不裁决",
+        "EVIDENCE_DRIVEN_PROGRESS_001",
     ),
 }
 

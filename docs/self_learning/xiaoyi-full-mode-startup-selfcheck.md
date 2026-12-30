@@ -367,3 +367,14 @@
 - 开关缺省时段 77/78/79 桥接输出、旧契约、digest 源与五节 `##` 结构逐字不变，Markdown 只在「四、证据分层与运行事实」追加一行；恒 `coherence_is_consensus_evidence=False` / `coherence_non_gate=True` / `coherence_is_gate=False`，不覆盖桥接既有证据纪律键；`coherence_verified` 不等于独立推演、揭盲或收益已核验。
 - 多平台多线并发纪律沿用段 78：开工/合并前实时回读三仓 HEAD、全量 PR 与远程分支清单、近 20 个 Actions run 的 headBranch、workflow 触发面与本地锁；删除远程分支须三条件同时成立并二次独立复核、分批 ≤10、逐批核对 SHA；本段自身分支收尾按同条件复核后删除或标记并登记台账。
 - 状态分层：字段自洽对账 / 接线守卫 / 精确 HEAD CI / 合并 / 资料权威回写 / 生产验收互不冒充；并发窗口内容以「保留双方」解决冲突，不覆盖协作者段落。
+
+
+## EVIDENCE_DRIVEN_PROGRESS_001｜证据驱动推进与反空转接手检查
+
+- 每轮先读取权威入口与当前远端状态；历史记忆只导航，不代替实时main/PR/HEAD/CI/回执回读。
+- 同一根因连续两轮没有新证据，必须停止原样重复并切换排查路线；只有直接依赖可等待，其他独立任务继续。
+- 区分已检查、已修改、精确HEAD测试通过、已提交、已合并、已部署/调度、自然运行、生产运行、真实设备收件；provider accepted不等于设备送达。
+- 其他窗口/AI只有实际心跳、提交、日志或明确started/accepted回执才可标记进行中；平台不能远程唤醒休眠聊天窗口时，明确限制并给出可粘贴接续指令。
+- 每轮留下可回读产出、阻塞证据、失败路线、替代路线和下一复查条件；共享文件单写者，main前进后刷新分支并在最终HEAD重测。
+- 普通代码/文档/隔离测试/只读审计继续推进；未经单独授权不触碰生产workflow、cron、Runner权限、Secret、运行数据、真实通知或交易。
+- 规则接入：AGENTS.md 的 EVIDENCE_DRIVEN_PROGRESS_001；本地只读启动门 `python ci/xiaoyi_full_mode_preflight.py --root .` 只验证规则文件/标记，不冒充GitHub或生产状态核验。
