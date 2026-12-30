@@ -378,3 +378,10 @@
 - 每轮留下可回读产出、阻塞证据、失败路线、替代路线和下一复查条件；共享文件单写者，main前进后刷新分支并在最终HEAD重测。
 - 普通代码/文档/隔离测试/只读审计继续推进；未经单独授权不触碰生产workflow、cron、Runner权限、Secret、运行数据、真实通知或交易。
 - 规则接入：AGENTS.md 的 EVIDENCE_DRIVEN_PROGRESS_001；本地只读启动门 `python ci/xiaoyi_full_mode_preflight.py --root .` 只验证规则文件/标记，不冒充GitHub或生产状态核验。
+
+## 段 81 来源声明相容对账（MULTI_AI_DAILY_FEEDBACK_INDEPENDENCE_PROVENANCE_PARITY_001）
+
+- 手里有段 76 分层结果并用段 77 桥接时，段 78 覆盖、段 79 分组归属、段 80 字段自洽**都不看 provenance**；须显式开启 `--independence-provenance-parity` 复核来源声明与四态分组非空类别是否相容，不靠前三层通过推断来源成立。
+- 读 `provenance_parity_state` / `provenance_parity_note` / `provenance_observed` / `provenance_independent_ai_ids` / `provenance_extraction_ai_ids` / `provenance_nonempty_classes` / `provenance_aligned`；六态 bounded、NOTES/HINTS 全覆盖、fail closed 只记状态。
+- **来源声明只对账不裁决**：`provenance_parity_verified` 不代表独立推演、揭盲完成或收益结论成立；恒 `provenance_is_consensus_evidence=False` / `provenance_non_gate=True` / `provenance_is_gate=False`；只扩展 `ci/multi_ai_daily_feedback.py` 唯一入口，可选开关缺省时段 77/78/79/80 输出、digest 与五节 `##` 结构逐字不变。
+- 接线守卫：`tests/test_multi_ai_daily_feedback_provenance_parity.py` 81 tests、preflight 两个必需标记列表 128 → 132/132、workflow paths 182 → 183、AGENTS 规则段、deployment 第十四节、blueprint §45.28、PROGRESS 第八十一段、双仓自我学习档案；并发窗口内容以「保留双方」解决冲突，不覆盖协作者段落。
