@@ -193,6 +193,7 @@ on:
       - "tests/test_fund_attitude_receipt_delta.py"
       - "tests/test_fund_attitude_evidence_checkpoint.py"
       - "tests/test_notification_delivery_layering.py"
+      - "tests/test_multi_ai_compare_independence_layering.py"
 
 permissions:
   contents: read

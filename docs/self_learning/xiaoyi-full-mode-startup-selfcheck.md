@@ -324,3 +324,11 @@
 - **provider 接受不等于设备送达**：`device_delivery_proven=False`、`provider_acceptance_is_device_delivery=False`；accepted 只是服务商接受，设备实际收到须有独立证据；回执生成 / 入队 / provider accepted / 设备收到 / 摘要 / CI / 合并 / 生产验收逐层记账。
 - 摘要缺省即 `summary_not_supplied`，不自行 fetch；`complete` 非 True 或形状非法则 fail closed；`days == window_days` 才作指示性计数比对，窗口语义不等价即 `window_scope_mismatch`，不误报不一致；`counts_aligned` 不是送达证明。
 - 放在 `--dir` 内的摘要文件由 `load_messages(exclude_names=...)` 排除，不得被误读成回执；不改 U27 default-off、双重 opt-in、市场窗口、渠道凭据或收件目标，不发送真实通知。
+
+## MULTI_AI_COMPARE_INDEPENDENCE_LAYERING_001｜多 AI 对比独立性分层接手检查（2026-12-30，第七十六段）
+
+- 接手多 AI 参与选股系统时先对账：`ci/multi_ai_compare_audit.py` 已存在；`core/multi_ai_pool.py` 的 `AI_ID_RE` / `ISO_TIME_RE`、云仓 `shared_pool/README.md` 契约第 13 节 independence 四态与 `docs/multi_ai_collab_selection_optimization_plan_20261229.md` P1-1/P1-2 是唯一语义源，不另建平行比较器、共享池或中央调度器。
+- **同源抽取不得混算为独立共识**：154 条历史记录均为 `main_system_output_extraction`，不得当 `INDEPENDENT` 样本；`comparison_layering_attribution` 只按调用方显式标注分组，未标注 ai_id 单列、不折叠进 `UNVERIFIED`，不从文风/评分/推荐差异反推独立性。
+- 标注缺省即 `manifest_not_supplied`，不自行 fetch 云仓；`MANIFEST_KEYS` 五键白名单、非法 ai_id/类别/时间/窗口一律 fail closed；`build_comparison` 第 3 参数可选、旧输出契约逐字不变，分层注解不改 `counts`。
+- 恒 `independence_verified=False`、`independent_inference_claimed=False`、`blind_test_claimed=False`、`counts_are_consensus_evidence=False`、`outcome_verified=False`、`asserts_performance=False`、`non_gate=True`；`locked_before_reveal_declared` 只是声明顺序，不等于揭盲已核验；T+1/T+3/T+5/T+10 只接受布尔窗口标记，不计算收益、不臆造行情。
+- 状态分层：对比计数 / 独立性分组 / 锁定→揭盲时序 / 后续表现声明 / 精确 HEAD CI / 合并 / 生产验收互不冒充；不开放外部 AI 写入、不改 schema/白名单、不追溯改写历史记录。

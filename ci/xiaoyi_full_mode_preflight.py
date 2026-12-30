@@ -93,6 +93,8 @@ REQUIRED_MARKERS = {
         "普通盘中事件、推荐和异动仍必须使用",
         "NOTIFICATION_RECEIPT_DELIVERY_LAYERING_001",
         "provider 接受不等于设备送达",
+        "MULTI_AI_COMPARE_INDEPENDENCE_LAYERING_001",
+        "同源抽取不得混算为独立共识",
     ),
     "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md": (
         "XIAOYI_FULL_MODE_PREFLIGHT_001",
@@ -146,6 +148,8 @@ REQUIRED_MARKERS = {
         "普通盘中事件、推荐和异动仍必须使用",
         "NOTIFICATION_RECEIPT_DELIVERY_LAYERING_001",
         "provider 接受不等于设备送达",
+        "MULTI_AI_COMPARE_INDEPENDENCE_LAYERING_001",
+        "同源抽取不得混算为独立共识",
     ),
 }
 
