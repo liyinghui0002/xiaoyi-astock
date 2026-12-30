@@ -447,7 +447,7 @@ class XiaoyiFullModePreflightTests(unittest.TestCase):
                     ))
 
     def test_fails_when_evidence_driven_progress_rule_is_missing(self):
-        for relative in ("AGENTS.md", "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md"):
+        for relative in ("README.md", "AGENTS.md", "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md"):
             with self.subTest(relative=relative):
                 with tempfile.TemporaryDirectory() as tmp:
                     root = Path(tmp)
