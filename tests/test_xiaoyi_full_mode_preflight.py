@@ -460,6 +460,7 @@ class XiaoyiFullModePreflightTests(unittest.TestCase):
         missing = {(item["file"], item["marker"]) for item in result["missing_rule_markers"]}
         self.assertIn(("docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md", "NEW_DORMANT_RULE_001"), missing)
         self.assertIn(("ci/xiaoyi_full_mode_preflight.py", "NEW_DORMANT_RULE_001"), missing)
+        self.assertIn(("ci/xiaoyi_full_mode_preflight.py", "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md:NEW_DORMANT_RULE_001"), missing)
 
     def test_fails_when_evidence_driven_progress_rule_is_missing(self):
         for relative in ("README.md", "AGENTS.md", "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md"):
