@@ -15,7 +15,7 @@
   - [Federal Reserve Board announces termination of enforcement action with Peoples\-Marion Bancorp, Inc\. and The Pe](<https://www.federalreserve.gov/newsevents/pressreleases/enforcement20261217b.htm>)｜Federal Reserve｜源发布时间：Thu, 17 Dec 2026 16:00:00 GMT
 
 ## 题材热度
-- 来源单元：u11_theme_sentiment｜published_at=2026-12-30 16:28:22｜data_date=2026-12-30｜fact_date=2026-12-30｜run_id=u11_theme_sentiment-20261230162822-5c44e1｜stale_input=false
+- 来源单元：u11_theme_sentiment｜published_at=2026-12-30 17:16:00｜data_date=2026-12-30｜fact_date=2026-12-30｜run_id=u11_theme_sentiment-20261230171600-d6571d｜stale_input=false
 - 规则版本：v2.0.0
 - 热点题材：陶瓷行业(51.2)、电解液(60.4)
 
@@ -25,7 +25,7 @@
 - 摘要字段：market_stage、emotion_phase、breadth
 
 ## 主线龙头
-- 来源单元：u01_leader｜published_at=2026-12-30 16:28:03｜data_date=2026-12-30｜fact_date=2026-12-30｜run_id=u01_leader-20261230162741-6f5430｜stale_input=false
+- 来源单元：u01_leader｜published_at=2026-12-30 17:15:43｜data_date=2026-12-30｜fact_date=2026-12-30｜run_id=u01_leader-20261230171536-4c16cd｜stale_input=false
 - 规则版本：v2.0.0
 - 推荐 2 只 / 候选 3 只
   - 天赐材料(sz002709)｜75.7分｜主线电解液(板块涨3.2%)；涨7.152%，成交额28.98亿，换手7.67909%
@@ -33,7 +33,7 @@
 - 主线：陶瓷行业、电解液、天津自贸、船舶制造
 
 ## 补涨替补
-- 来源单元：u02_second_leader｜published_at=2026-12-30 16:28:14｜data_date=2026-12-30｜fact_date=2026-12-30｜run_id=u02_second_leader-20261230162803-b65027｜stale_input=false
+- 来源单元：u02_second_leader｜published_at=2026-12-30 17:15:52｜data_date=2026-12-30｜fact_date=2026-12-30｜run_id=u02_second_leader-20261230171543-c105cc｜stale_input=false
 - 规则版本：v2.0.0
 - 推荐 0 只 / 候选 4 只
 - 主线：陶瓷行业、电解液、天津自贸
@@ -53,7 +53,7 @@
 - 推荐 0 只 / 候选 2 只
 
 ## 妖股雷达
-- 来源单元：u06_demon_radar｜published_at=2026-12-30 16:28:14｜data_date=2026-12-30｜fact_date=2026-12-30｜run_id=u06_demon_radar-20261230162814-565b1f｜stale_input=false
+- 来源单元：u06_demon_radar｜published_at=2026-12-30 17:15:53｜data_date=2026-12-30｜fact_date=2026-12-30｜run_id=u06_demon_radar-20261230171553-6277a4｜stale_input=false
 - 规则版本：v2.0.0
 - 推荐 5 只 / 候选 9 只
   - 海科新源(sz301292)｜91.5分｜涨19.989%，换手31.60816%，振幅21.9%，流通市值38.6亿；高波动情绪特征
@@ -68,12 +68,12 @@
 - 摘要字段：recommend、candidate、watch
 
 ## 非持仓做T
-- 来源单元：u09_candidate_t｜published_at=2026-12-30 16:28:22｜data_date=2026-12-30｜fact_date=2026-12-30｜run_id=u09_candidate_t-20261230162814-92434e｜stale_input=false
+- 来源单元：u09_candidate_t｜published_at=2026-12-30 17:15:59｜data_date=2026-12-30｜fact_date=2026-12-30｜run_id=u09_candidate_t-20261230171553-215f73｜stale_input=false
 - 规则版本：v2.0.0
 - 摘要字段：recommend、candidate
 
 ## 二次复核
-- 来源单元：u19_double_check｜published_at=2026-12-30 16:29:07｜data_date=2026-12-30｜fact_date=2026-12-30｜run_id=u19_double_check-20261230162832-4ebe6f｜stale_input=false
+- 来源单元：u19_double_check｜published_at=2026-12-30 17:16:34｜data_date=2026-12-30｜fact_date=2026-12-30｜run_id=u19_double_check-20261230171607-012df8｜stale_input=false
 - 规则版本：v2.1.0
 - 复核确认 10 条 / 存疑 0 条
 
@@ -103,7 +103,7 @@
   - [Federal Reserve issues FOMC statement](<https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm>)｜Federal Reserve｜源发布时间：Wed, 9 Dec 2026 19:00:00 GMT
 
 ## 资金动向
-- 来源单元：u13_fund_flow｜published_at=2026-12-30 16:27:40｜data_date=2026-12-30｜fact_date=UNKNOWN｜run_id=u13_fund_flow-20261230162726-cee86c｜stale_input=unknown
+- 来源单元：u13_fund_flow｜published_at=2026-12-30 17:15:35｜data_date=2026-12-30｜fact_date=UNKNOWN｜run_id=u13_fund_flow-20261230171519-209b23｜stale_input=unknown
 - 规则版本：v2.2.0
 - 摘要字段：target_date、run_mode、active
 
