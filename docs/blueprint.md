@@ -926,7 +926,7 @@ Candidate-T的非持仓观察记录也由Candidate-T自己维护。公开候选�
 | U23 | 每日策略复盘 | 各策略每日效果和错误回看 |
 | U24 | 每周策略效果评估 | 周度策略表现和错误复发 |
 | U25 | 每月策略复盘与升级研究 | 月度评估、版本比较和升级研究 |
-| U26 | A股系统自我学习与案例知识 | 成功、失败、漏判和经验沉淀 |
+| U26 | A股系统自我学习与案例知识（**多 AI 参与选股研究对比与自我学习闭环**） | 成功、失败、漏判和经验沉淀；多 AI／多账号独立研究结果账本、逐单元对比、每日反馈云仓共享池与长期思维对比，喂给自我学习使整个系统迭代升级（意图白话见 `docs/MULTI_AI_PARTICIPATION_INTENT.md`，契约见 §39 / §45.16–45.34 与 `docs/unit_blueprints/U26-multi-ai-feedback-learning.md`） |
 | U27 | 推荐展示与用户通知 | 展示和通知各单元结果 |
 
 ---
@@ -1924,6 +1924,8 @@ U27 通知已开启（`docs/deployment.md` 第十三节），但缺一个"回执
 **设计规则ID：** `MULTI_AI_ACCOUNT_PARTICIPATION_001`  
 **关联契约：** `MULTI_AI_POOL_CONTRACT_001`、`MULTI_AI_SHARED_POOL_CLOUD_001`、`MULTI_AI_COMPARISON_SAFETY_BOUNDARY_001`、`UNIT_MODEL_ASSIGNMENT_001`  
 **工程任务：** `MAI-ACCOUNT-001`（状态见 `PROGRESS.md`）
+
+> **意图导读（段 87 补，先讲为什么再讲怎么拆）**：本章及 §45.16–45.34 的全部工程分层，都是为了落地 Owner 的一句话——**让很多不同的 AI（不同账号也算）参与选股，因为被驯化后的性格、当时调用的模型不同，同一时点选出的股票本就不一样；要求每日跟进反馈到云仓共享池，长期对比「什么样的思维、为什么选这个票」，选出最优，自我学习、自我迭代升级，让整个小艺选股大系统跟着升级**。一页纸白话版见 `docs/MULTI_AI_PARTICIPATION_INTENT.md`（接手必读，`MULTI_AI_OWNER_INTENT_ONBOARDING_001`）。本章「不预设账号具有固定人格」等表述是**把差异拆成可观察、可复核事实的工程方法**，不是否定上述意图；两者是同一件事的「意图层」与「验证层」。逐段落地回执见 §45.16–45.34。
 
 ### 39.1 目标与定位
 
@@ -3426,6 +3428,34 @@ E-54 不 dispatch/rerun/cancel 不变，段 60/61/62 不重编号，#305 转正�
 **状态分层**：资讯索取 / 本席位大模型推理 / 隔离区结果锁定 / Owner 授权审核回写 / 精确 HEAD CI / 首次自然 schedule 回执 / 每日自动执行生效 / 生产验收**互不冒充**；一次授权审核回写 ≠ 身份认证入口已实现 ≠ 已开放自动化外部写入 ≠ 模型身份已核验 ≠ 日频自动执行已生效。
 
 **边界不变**：不构成买卖建议、不下单、不投票、不覆盖主系统 U01–U29 单元输出/评分/阈值/策略/调度；不写 U08 私有数据、持仓/成本/凭证/token/secret、U27 outbox；不改单元代码/推荐逻辑/调度组/cron/Secret/Runner/通知/交易/U08/runtime-data/定时任务 prompt；不 `run_now`/dispatch/rerun/cancel、不启用新触发器、不合并 #305、不关闭或编辑其他窗口 PR；Owner 授权不扩张到部署或生产副作用。
+
+### 45.34 多 AI 参与选股：Owner 意图可读性与长期学习闭环（MULTI_AI_OWNER_INTENT_ONBOARDING_001，第八十七段）
+
+续节登记，不新增章号。由 Owner 2026-12-30「继续（断点续传）」＋「我主要是想让很多不同……哪怕是同一个 AI，但是不同账号去参与……每日跟进、反馈到云仓……长期对比什么样的思维、为什么选这个票，选出最优，自我学习、自我迭代升级，让整个小艺选股大系统都跟着升级」＋「让每一个下一个接收的 AI 能最快最直白地了解我这种思维」触发。按 `HISTORICAL_CAPABILITY_FALSE_NEGATIVE_001` 与 V2 防重复开发**先对账再动手**：U26、`core/multi_ai_pool.py`、`ci/multi_ai_*` 十余个唯一入口、B 类溯源字段、云仓 `shared_pool/` 成员表与 160 条记录、`MULTI_AI_DAILY_FEEDBACK_001` 每日反馈、席位身份卡、段 76 独立性分层、段 77–85 八层标注对账、段 86 模型推理推荐与全时间阶段同步**均已存在并在 main**；**不重造多 AI 系统**，本段只补「意图的可读性」这一环。
+
+**问题（多回看大蓝图对比后的五处缺口）**：① §14 完整独立小单元清单的 U26 行只写「成功、失败、漏判和经验沉淀」，一览表无「多 AI 参与选股」概念；② `docs/XIAOYI_PROJECT_VISION_AND_HANDOVER.md`（AI 接手说明）全文未提多 AI 参与、每日反馈、长期对比与整体升级；③ `docs/unit_blueprints/U26-multi-ai-feedback-learning.md` 只有结构化契约，没有「为什么」；④ §39 把 Owner 说的「被驯化后的性格差异」拆成可观察的指令/记忆/上下文/任务偏好并明确「不预设账号具有固定人格」，工程上正确但**未先用 Owner 的语言说出意图**，易被接手者误读为想法被否决；⑤ `AGENTS.md` 的 `MULTI_AI_PARTICIPANT_BOOTSTRAP_001` 首读清单全是工程文档，最快也最直白的「我们想干什么」没有一页纸。§12.4 / §16.7 / §24.6 讲的是**系统内部**案例学习，§39 与 §45.16–45.33 讲的是**多 AI 参与**的工程契约与逐段回执，两套叙事并存却从未用 Owner 的语言串成一条闭环。
+
+**契约（段 87）**：① 新增一页纸 `docs/MULTI_AI_PARTICIPATION_INTENT.md`，固定九节：一句话目的 / 为什么很多不同 AI（不同账号也算，差异是输入不是噪声，四命题分层） / 每天做什么（按原有运行实践实时跟进、独立出稿锁定、每日反馈到云仓共享池、无新增也反馈、写后回读 SHA、困难入自我学习箱） / 长期比什么（逐单元同快照比「思维与为什么」、T+1/T+3/T+5/T+10 样本外、不按票数加权） / 闭环图（差异 → 每日反馈 → 长期对比 → U26 案例与双仓自我学习箱 → 自我学习迭代 → 整个大系统升级） / 四句话复述自检 / 硬边界 / 接手清单 / 落点索引。② 本文件 §14 一览表 U26 行补多 AI 概念并指向意图页；§39 开头加「意图导读」，明确「意图层 vs 验证层」不矛盾，**不改写 §39 任何既有结论**；`docs/unit_blueprints/U26-multi-ai-feedback-learning.md` 补「Owner 意图与长期闭环（直白版）」段；`docs/XIAOYI_PROJECT_VISION_AND_HANDOVER.md` 补第七节。③ 新增规则 `MULTI_AI_OWNER_INTENT_ONBOARDING_001`：任何 AI 首次进入、收到本项目任务或从其他分支/沙箱续接时，先读意图页并用四句话复述，再执行 `MULTI_AI_PARTICIPANT_BOOTSTRAP_001`；按 `RULE_TO_CALLSITE_CLOSURE_001` 接入四处真实调用入口（`AGENTS.md` 正文 / 启动自检正文 / `ci/xiaoyi_full_mode_preflight.py` 两个 REQUIRED_MARKERS 元组），补 `tests/test_multi_ai_owner_intent_onboarding.py` 静态守卫与 `.github/workflows/test-pre-layout.yml` 精确 paths。④ 接口唯一权威表 `docs/deployment.md` 第十四节补「接手意图入口」一行，`docs/DOCUMENT_AUTHORITY_INDEX.md` 补权威条目，`PROGRESS.md` 顶部第八十七段逐项回执。⑤ 云仓资料权威回写：自我学习箱 `docs/self_learning/2026-12-30-segment87-owner-intent-onboarding-summary.md` 与当日 `shared_pool/daily_feedback/2026-12-30.md` 追加节（不新增 `index.jsonl` 行、不改 digest 与固定五节生成器结构）。
+
+**一览表与接口同步（本段逐项回执）**：
+
+| 同步对象 | 本段登记 |
+|---|---|
+| 蓝图一览表 | §14 U26 行补多 AI 概念；本节 §45.34 续节；§39 意图导读；不新增章号 |
+| 进度记录 | `PROGRESS.md` 顶部第八十七段 + 进度一览表 |
+| 小单元介绍 | `docs/unit_blueprints/U26-multi-ai-feedback-learning.md` 补直白版意图段 |
+| AI 接手说明 | `docs/XIAOYI_PROJECT_VISION_AND_HANDOVER.md` 第七节 |
+| 规则/启动入口 | `AGENTS.md` 新规则段 + BOOTSTRAP 首读第 0 项；启动自检新增段；preflight REQUIRED_FILES 27 → **28/28**、两个必需标记列表开工前实测 183/183 → **187/187**（段 86 记 148/148 为旧快照，不追溯改写） |
+| 测试与 CI | `tests/test_multi_ai_owner_intent_onboarding.py` **14 tests**（静态 + 负向守卫）；workflow 精确 paths 195 → **201**（含并发窗口 path 的 YAML 字面量换行修复）；汇合并发窗口后本地全量 **2342 tests OK**、preflight **pass** |
+| 接口唯一权威表 | `docs/deployment.md` 第十四节「接手意图入口」行 |
+| 文档权威索引 | `docs/DOCUMENT_AUTHORITY_INDEX.md` 段 87 条目 |
+| 自我学习箱 | `docs/self_learning/2026-12-30-multi-ai-owner-intent-onboarding.md` + 云仓 `*-summary.md` |
+| 缺口核查/决策 | `/workspace/小艺选股-段87-现状缺口核查与下步迭代建议报告.md`；部署任务卡 Issue #398 |
+| 结构化推荐/云仓契约 | **不新增、不改写**：`recommendations.jsonl` 仍 160 条、成员表 4 席位、154 条历史 provenance 不变 |
+
+**状态分层**：意图文档已写 / 规则已接入调用入口 / 精确 HEAD CI 通过 / 已合并 main / 私仓资料权威回写 / 首次自然 schedule 回执 / 每日自动执行生效 / 生产验收**互不冒充**；本段为文档与规则接线交付，**无新增代码入口、无新增推荐、无新增自动化任务**，不宣称身份认证已实现、模型身份已核验或日频自动执行已生效。
+
+**边界不变**：不新建平行共享池/中央调度器/推荐器/身份认证入口/第二套反馈包；不改 U01–U30 单元代码/评分/阈值/策略/调度组/cron/Secret/Runner/通知/交易/U08/runtime-data；不改 `22163013` 的 prompt；不 `run_now`/dispatch/rerun/cancel、不启用新触发器、不合并 #305、不关闭或编辑其他窗口 PR；不追溯改写 154 条历史记录及其 provenance；不构成买卖建议、不下单、不投票、不覆盖主系统单元输出；Owner 授权不扩张到部署或生产副作用。并发窗口共享文档按「保留双方」解决。
 
 ## 四十六、跨单元协同总原则与 U30：跨板块轮动、新阶段龙头提前发现（2026-12-30主线同步）
 
