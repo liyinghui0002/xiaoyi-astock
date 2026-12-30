@@ -136,6 +136,7 @@ REQUIRED_MARKERS = {
         "U27_REPORT_WINDOW_DELIVERY_001",
         "source_timestamp必须是完整日期时间",
         "quality_status必须为ok才可标记fresh",
+        "A股事实日期允许目标交易日或本地交易日历确认的上一交易日",
         "morning_report",
         "close_watch_report",
         "closing_report",
@@ -273,6 +274,7 @@ REQUIRED_MARKERS = {
         "U27_REPORT_WINDOW_DELIVERY_001",
         "source_timestamp必须是完整日期时间",
         "quality_status必须为ok才可标记fresh",
+        "A股事实日期允许目标交易日或本地交易日历确认的上一交易日",
         "morning_report",
         "close_watch_report",
         "closing_report",
@@ -358,6 +360,7 @@ REQUIRED_MARKERS = {
         "报告来源新鲜度补强",
         "source_timestamp必须是完整日期时间",
         "quality_status必须为ok才可标记fresh",
+        "A股事实日期允许目标交易日或本地交易日历确认的上一交易日",
         "stale_input=unknown",
     ),
 }
