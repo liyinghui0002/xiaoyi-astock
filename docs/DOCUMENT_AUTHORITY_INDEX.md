@@ -297,3 +297,9 @@
 - **落地**：P0–P7 六类 `evidence_tier` 分类与重启条件（`ci_synthetic_fixture 1 / merged_in_main_code_or_test 2 / blueprint_declared_only 5 / natural_run_receipt 0`）、`evidence_refs` 线索、24 个 coverage 键不登记预分类（1/22/1，`registration_performed=false`）；`policy` 固化不照抄批量登记、蓝图声明不等于自然运行、CI fixture 不等于生产、并线需 Owner 单独授权。固化双负向口径：既不把「已合入/SUCCESS/通过 CI」报成已并线，也不因缺自然回执判代码未合入/违规。
 - **接线**：AGENTS 规则段、启动自检段、`ci/xiaoyi_full_mode_preflight.py` REQUIRED_FILES（52 → 57/57）与两个必需标记元组（239/239 → 243/243）、`tests/test_u30_phase_evidence_convergence.py`（19 tests 行为）+ `tests/test_u30_phase_evidence_convergence_contract.py`（静态/双负向守卫）、`.github/workflows/test-pre-layout.yml` 精确 paths（254 → 259）与两个专项步骤、`docs/deployment.md` 第二十节、`PROGRESS.md` 第一百零七段、`docs/self_learning/2026-12-30-u30-phase-evidence-convergence.md`、云仓资料权威回写。
 - **状态分层**：契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / CI 合成 fixture / 一次性只读探针 / 蓝图声明 / 自然运行回执 / U30 注册 / 调度组接入 / P2 许可 / P6 自然运行 / P7 生产评审 / 12-31 首次自然回执 / 每日自动执行生效 / 微信实收 / G5 验收 / 生产验收互不冒充；不 `run_now`/dispatch/rerun/cancel，不追改云仓 160 条推荐与 154 条历史 provenance、`index.jsonl`、digest。
+
+## 2026-12-31｜U30 P3 U14日K响应矩阵只读接线
+- **代码入口**：`units/u30_cross_board.py::read_u14_kline_facts_for_members` 与 `analyze_u30_inputs`；只读U14 manifest及精确个股K线fact kind。
+- **测试入口**：`tests/test_u30_cross_board.py`；覆盖manifest白名单、缺失基准显式UNKNOWN、非PIT诊断输出。
+- **候选PR**：#467；仅接线代码与测试，PIT恒false，不注册/不调度/不生产运行。
+- **运行数据限制**：runtime-data当前无 `market_kline_daily_sh000001`，故矩阵当前无法产生完整基准超额收益；U14指数日K来源资格另行研究。
