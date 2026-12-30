@@ -419,8 +419,8 @@
 ## MIGRATION_INTERFACE_CONTINUITY_001｜迁移前后接口连续性接手检查
 
 - 只有任务涉及实例/宿主/账号/仓库/Runner/连接器/模型或工具环境迁移、重建、升级、切换时触发；普通续接不运行迁移CLI，也不形成全局业务门禁。
-- 迁移前读取迁移规则档案和12类接口合同，完成12类接口基线、依赖影响矩阵、维护窗口与回滚点；运行 `python ci/migration_interface_preflight.py --phase before --evidence <私有脱敏证据包>`。
-- 迁移后用同一migration_id和基线运行 `python ci/migration_interface_preflight.py --phase after --baseline <迁移前基线> --evidence <迁移后证据包>`；任何差异必须附影响分析与修复/批准变更/回滚证据。专项回归：`python -m unittest tests.test_migration_interface_preflight -v`。
+- 迁移前必须完成12类接口基线：读取迁移规则档案和12类接口合同，完成依赖影响矩阵、维护窗口与回滚点；运行 `python ci/migration_interface_preflight.py --phase before --evidence <私有脱敏证据包>`。
+- 迁移后逐接口核验：用同一migration_id和基线运行 `python ci/migration_interface_preflight.py --phase after --baseline <迁移前基线> --evidence <迁移后证据包>`；任何差异必须附影响分析与修复/批准变更/回滚证据。专项回归：`python -m unittest tests.test_migration_interface_preflight -v`。
 - 12类接口包括仓库/分支、workflow/CI、外部cron、宿主/Runner、凭据元数据、API/连接器、状态存储、时间日历、通知送达、依赖产物、身份权限、监控恢复。未知/缺失不能标完成。
 - E-163外部兜底需逐项核对cron job、`~/bin/xiaoyi_watchdog_dispatch.sh`、`~/bin/.gh_pat_dispatch`（只查存在与600权限，不读明文），并取得本地dispatch日志与GitHub Run双回执；迁移后不假设三件套自动随迁。
 - **人工触发，不宣称平台自动Hook**：ChatGPT当前没有已验证的项目专用迁移自动Hook；迁移负责人必须在迁移工单/Runbook中显式运行before/after。启动自检只验证规则接线，不替代外部接口检查。

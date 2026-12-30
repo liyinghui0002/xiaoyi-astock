@@ -203,6 +203,12 @@ REQUIRED_MARKERS = {
         "规范形态只对账不裁决",
         "MULTI_AI_DAILY_FEEDBACK_SEAT_ADMISSION_PARITY_001",
         "席位准入只对账不裁决",
+        "MIGRATION_INTERFACE_CONTINUITY_001",
+        "迁移前必须完成12类接口基线",
+        "迁移后逐接口核验",
+        "python ci/migration_interface_preflight.py --phase before",
+        "--phase after --baseline",
+        "人工触发，不宣称平台自动Hook",
     ),
 }
 
