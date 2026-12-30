@@ -6,6 +6,8 @@ on:
       - main
     paths:
       - "core/notifications.py"
+      - "ci/notification_outbox_audit.py"
+      - "tests/test_notification_outbox_audit.py"
       - "ci/process_notifications.py"
       - "units/u27_display.py"
       - "tests/test_u27_notification_pipeline.py"
