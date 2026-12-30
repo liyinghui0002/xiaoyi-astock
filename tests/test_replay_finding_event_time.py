@@ -56,7 +56,7 @@ class ReplayFindingEventTimeTests(unittest.TestCase):
                         (receipt["run_id"],),
                     ).fetchone()
                 finally:
-                    unit.close()
+                    unit.store.close()
 
         self.assertEqual(receipt["status"], "success")
         self.assertEqual(len(rows), 2)
