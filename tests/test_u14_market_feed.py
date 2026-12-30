@@ -42,12 +42,53 @@ class U14MarketFeedTests(unittest.TestCase):
         self.assertEqual(result["symbols_succeeded"], 2)
         self.assertEqual(result["symbols_uncovered_count"], 1)
         self.assertEqual(result["status"], "partial")
-        self.assertEqual(kline.call_count, 2)
+        self.assertEqual(kline.call_count, 3)  # two stock symbols plus one benchmark
         self.assertTrue(any(kind.startswith("market_kline_daily_") for kind, _, _ in writes))
         manifest = next(item for item in writes if item[0] == "market_kline_daily")
         gaps = next(item for item in writes if item[0] == "market_history_gaps")
+        benchmark = next(item for item in writes if item[0] == "market_kline_daily_sh000001")
         self.assertEqual(gaps[1][0]["symbol"], "sz000002")
         self.assertEqual(manifest[2]["quality"]["symbols_with_history"], 2)
+        self.assertEqual(manifest[2]["quality"]["benchmark_status"], "ok")
+        self.assertEqual(benchmark[2]["quality"]["knowledge_mode"], "public_history_reconstruction")
+
+    def test_benchmark_history_failure_is_separate_from_stock_coverage(self):
+        from datetime import datetime, timezone, timedelta
+        writes = []
+
+        def write_fact(kind, payload, **kwargs):
+            writes.append((kind, payload, kwargs))
+            return {"kind": kind}
+
+        def kline(symbol, **kwargs):
+            if symbol == "sh000001":
+                raise sources.FetchError("benchmark temporarily unavailable")
+            return [{
+                "day": "2024-08-22", "open": 10, "high": 11,
+                "low": 9, "close": 10.5, "volume": 1000,
+            }]
+
+        self.unit.params.update({
+            "history_batch_size": 0, "history_priority_count": 1,
+            "history_benchmark_symbol": "sh000001",
+        })
+        with patch("units.u14_market_feed.facts.read_fact", return_value=None), \
+             patch("units.u14_market_feed.facts.write_fact", side_effect=write_fact), \
+             patch("units.u14_market_feed.now_sh",
+                   return_value=datetime(2024, 8, 23, 16, 0, tzinfo=timezone(timedelta(hours=8)))), \
+             patch("units.u14_market_feed.sources.sina_kline", side_effect=kline):
+            result = self.unit._collect_history(
+                [{"symbol": "sh600000", "amount": 100}], "2024-08-23"
+            )
+
+        manifest = next(item for item in writes if item[0] == "market_kline_daily")
+        self.assertEqual(result["status"], "ok")
+        self.assertEqual(result["symbols_requested"], 1)
+        self.assertEqual(result["symbols_succeeded"], 1)
+        self.assertEqual(result["symbols_failed"], 0)
+        self.assertEqual(result["benchmark_status"], "failed")
+        self.assertEqual(manifest[2]["quality"]["benchmark_status"], "failed")
+        self.assertEqual(manifest[2]["quality"]["failed_symbols"], {})
 
     def test_daily_history_excludes_future_and_unfinished_current_bar(self):
         from datetime import datetime, timezone, timedelta
