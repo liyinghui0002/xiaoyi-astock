@@ -11,6 +11,7 @@ from units.u30_cross_board import (
     build_current_member_kline_response_matrix,
     read_u13_flow_window_summary,
     build_leader_competition_watch,
+    evaluate_u30_pit_replay_gate,
     flatten_board_facts,
     U30CrossBoard,
 )
@@ -413,6 +414,103 @@ class U30CrossBoardTests(unittest.TestCase):
                 "watch": watch or [],
             },
         }
+
+    @staticmethod
+    def _synthetic_pit_snapshot():
+        return {
+            "provider_data_date": "2026-12-29",
+            "data_date": "2026-12-29",
+            "knowledge_mode": "point_in_time",
+            "source_timestamp": "2026-12-29T15:00:00+08:00",
+            "source_available_at": "2026-12-29T15:05:00+08:00",
+            "collected_at": "2026-12-29T15:10:00+08:00",
+            "source_time_quality": "verified",
+            "source_time_verified": True,
+            "snapshot_atomic": True,
+            "valid_from": "2026-12-29T00:00:00+08:00",
+            "valid_to_open_ended": True,
+        }
+
+    @staticmethod
+    def _synthetic_pit_fact():
+        return {
+            "data_date": "2026-12-29",
+            "knowledge_mode": "point_in_time",
+            "source_timestamp": "2026-12-29T15:00:00+08:00",
+            "source_available_at": "2026-12-29T15:05:00+08:00",
+            "collected_at": "2026-12-29T15:10:00+08:00",
+            "source_time_quality": "verified",
+            "source_time_verified": True,
+        }
+
+    @staticmethod
+    def _synthetic_pit_u13_summary():
+        return {
+            "pit_eligible": True,
+            "by_symbol": {
+                "sh600000": {
+                    "windows": {
+                        horizon: {"pit_eligible": True}
+                        for horizon in ("3", "5", "10", "20")
+                    }
+                }
+            },
+        }
+
+    def test_pit_gate_accepts_only_complete_time_aligned_evidence(self):
+        result = evaluate_u30_pit_replay_gate(
+            [self._synthetic_pit_snapshot()],
+            self._synthetic_pit_fact(),
+            self._synthetic_pit_fact(),
+            self._synthetic_pit_u13_summary(),
+            as_of="2026-12-29",
+            decision_cutoff="2026-12-29T16:00:00+08:00",
+        )
+        self.assertTrue(result["pit_eligible"])
+        self.assertEqual(result["status"], "eligible")
+        self.assertEqual(result["reasons"], [])
+
+    def test_pit_gate_rejects_missing_cutoff_and_current_non_atomic_membership(self):
+        current_snapshot = {
+            "provider_data_date": None,
+            "data_date": None,
+            "collected_at": "2026-12-29T16:00:00+08:00",
+            "source_timestamp": "missing",
+            "source_available_at": None,
+            "source_time_quality": "unknown",
+            "source_time_verified": False,
+            "snapshot_atomic": False,
+            "valid_from": None,
+            "valid_to_open_ended": False,
+        }
+        result = evaluate_u30_pit_replay_gate(
+            [current_snapshot],
+            self._synthetic_pit_fact(),
+            self._synthetic_pit_fact(),
+            self._synthetic_pit_u13_summary(),
+            as_of="2026-12-29",
+            decision_cutoff=None,
+        )
+        self.assertFalse(result["pit_eligible"])
+        self.assertIn("decision_cutoff_missing_or_timezone_naive", result["reasons"])
+        self.assertTrue(any("snapshot_not_atomic" in reason for reason in result["reasons"]))
+
+    def test_pit_gate_rejects_future_source_and_non_pit_u13_windows(self):
+        market = self._synthetic_pit_fact()
+        market["source_available_at"] = "2026-12-29T16:30:00+08:00"
+        u13 = self._synthetic_pit_u13_summary()
+        u13["pit_eligible"] = False
+        result = evaluate_u30_pit_replay_gate(
+            [self._synthetic_pit_snapshot()],
+            market,
+            self._synthetic_pit_fact(),
+            u13,
+            as_of="2026-12-29",
+            decision_cutoff="2026-12-29T16:00:00+08:00",
+        )
+        self.assertFalse(result["pit_eligible"])
+        self.assertIn("market_source_available_at_after_decision_cutoff", result["reasons"])
+        self.assertIn("u13_public_flow_window_summary_not_pit_eligible", result["reasons"])
 
     def test_leader_competition_uses_public_roles_without_comparing_scores(self):
         outputs = {
