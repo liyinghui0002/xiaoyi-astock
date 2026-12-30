@@ -14,7 +14,7 @@
 python ci/xiaoyi_full_mode_preflight.py --root .
 ```
 
-随后按自检清单读取当前远端 main、开放 PR/Issue、分支 HEAD、CI/Job 日志及真实运行回执；不得仅凭长期记忆、旧聊天或 README 快照判断当前状态。若 AI 宿主不会自动加载 `AGENTS.md`，必须把该文件配置为项目指令或显式提供给当前会话。**未获得仓库访问/文件内容的独立聊天窗口不会自动继承本仓库规则**，必须由宿主配置或用户提供入口文本；不得声称已自动加载。Preflight 只验证本地权威文件和规则标记，不代替 GitHub 实时状态或生产验收。
+随后按自检清单读取当前远端 main、开放 PR/Issue、分支 HEAD、CI/Job 日志及真实运行回执；不得仅凭长期记忆、旧聊天或 README 快照判断当前状态。若 AI 宿主不会自动加载 `AGENTS.md`，必须把该文件配置为项目指令或显式提供给当前会话。**未获得仓库访问/文件内容的独立聊天窗口不会自动继承本仓库规则**，必须由宿主配置或用户提供入口文本；不得声称已自动加载。Preflight 只验证本地权威文件和规则标记，不代替 GitHub 实时状态或生产验收。涉及单元注册、分组调度、Runner、数据隔离或runtime-data的任务，还必须先读 [SYSTEM_OVERVIEW.md](SYSTEM_OVERVIEW.md)；该文档是当前代码架构地图，不替代PROGRESS中的实时状态和Actions回执。
 
 
 
