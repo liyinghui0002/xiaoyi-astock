@@ -2,8 +2,8 @@
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
   "source_ref": "refs/heads/fix/u13-sector-flow-diagnostics-20261231-r1",
-  "source_head_sha": "da430ac12060aec7c436e884061b1bafa4a86d26",
-  "errors_blob_sha": "ef3715f920283d3efe6f23399f136b13b21c6407",
+  "source_head_sha": "093569deda3d4c71dced0e1bcc067e83c41ce179",
+  "errors_blob_sha": "ff4843003fcb3e7e92dc4a547c4a1accae8522ff",
   "inventory": {
     "heading_blocks": 78,
     "unique_error_ids": 60,
@@ -864,7 +864,7 @@
       "run_id": "52855157293;52855311189;52855518996",
       "head_sha": "da430ac12060aec7c436e884061b1bafa4a86d26",
       "fact_date": "2026-12-31",
-      "notes": "The audit fixtures hardcoded the pre-expansion whitelist counts 136/137. Six new controlled scalars changed the expected counts to 142/143; both behaviour and tier-contract fixtures were updated. No production behavior changed."
+      "notes": "The audit fixtures hardcoded the pre-expansion whitelist counts 136/137. Six new controlled scalars changed the expected counts to 142/143; both behaviour and tier-contract fixtures were updated. No production behavior changed. A pre-existing U13 behavior assertion also expected the old combined unavailable status; it was updated to daily_amount_unknown."
     }
   ],
   "limitations": [
