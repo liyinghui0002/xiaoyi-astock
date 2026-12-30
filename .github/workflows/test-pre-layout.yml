@@ -245,6 +245,9 @@ on:
       - "docs/PUBLIC_COVERAGE_ALIGNMENT_CONTRACT.md"
       - "tests/test_public_coverage_alignment.py"
       - "tests/test_public_coverage_alignment_contract.py"
+      - "docs/RECEIPT_COVERAGE_ALIGNMENT_CONTRACT.md"
+      - "tests/test_receipt_coverage_alignment.py"
+      - "tests/test_receipt_coverage_alignment_contract.py"
 
 permissions:
   contents: read
@@ -281,6 +284,8 @@ jobs:
         run: python tests/test_ci_coverage_visibility_contract.py -v
       - name: Run public coverage alignment contract guards
         run: python tests/test_public_coverage_alignment_contract.py -v
+      - name: Run receipt coverage alignment contract guards
+        run: python tests/test_receipt_coverage_alignment_contract.py -v
       - name: Stage historical evidence into owning unit test folders
         run: python scripts/stage_unit_replay_evidence.py
       - name: Run isolated unit and replay tests
