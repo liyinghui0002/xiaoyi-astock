@@ -93,7 +93,8 @@ class UnitStore:
         self.conn.commit()
 
     # ------------------------------------------------------------ 记录发现/评估
-    def record_finding(self, item: dict[str, Any], run_id: str, rule_version: str,\n                       event_time: str | None = None) -> int | None:
+    def record_finding(self, item: dict[str, Any], run_id: str, rule_version: str,
+                       event_time: str | None = None) -> int | None:
         """item: symbol/name/box/score/reason/evidence/fact_ref/source_ids/
         source_timestamp/risks/invalid_conditions/strategy_id"""
         symbol = item["symbol"]
