@@ -160,7 +160,7 @@ def forward_outcomes(
             "available_bars": len(sample),
             "expected_bars": horizon,
             "complete": complete,
-            "outcome_start": sample[0]["day"] + "T15:00:00+08:00" if sample else None,
+            "outcome_start": sample[0]["day"] + "T09:30:00+08:00" if sample else None,
             "outcome_end": end_day + "T15:00:00+08:00" if end_day else None,
             "label_available_at": label_available_at,
             "missing_day": missing_day,
