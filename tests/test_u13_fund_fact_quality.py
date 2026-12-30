@@ -13,8 +13,8 @@ from unittest.mock import patch
 from core.httputil import FetchError
 from units.u13_fund_flow import (
     TIME_EVIDENCE_DATE_ONLY, TIME_EVIDENCE_FULL, TIME_EVIDENCE_OBSERVED_ONLY,
-    U13FundFlow, _cross_source_sign_check, _internal_consistency_counts,
-    _time_evidence_fields,
+    U13FundFlow, _cross_source_sign_check, _fund_flow_freshness_by_symbol,
+    _internal_consistency_counts, _time_evidence_fields,
 )
 from units.u13_fund_flow_windows import aggregate_fund_flow_windows
 
@@ -73,6 +73,53 @@ def _sector_fact(board_nets=(200.0, 100.0, 50.0)):
         "quality": {"board_code_by_name": {"银行": "BK0475"},
                     "board_by_symbol": {"sh600000": "银行"}},
     }
+
+
+class FreshnessWindowTests(unittest.TestCase):
+    def test_latest_session_missing_before_verified_deadline_is_pending_not_stale(self):
+        rows = [{
+            "symbol": "sh600000", "vendor": "eastmoney", "data_date": "2026-12-30",
+            "source_available_at": "2026-12-30T16:00:00+08:00",
+            "collected_at": "2026-12-30T16:01:00+08:00",
+        }]
+        result = _fund_flow_freshness_by_symbol(
+            rows, ["sh600000"], ["2026-12-30", "2026-12-31"],
+            "2026-12-31T16:59:00+08:00",
+            verified_publication_deadlines={"eastmoney:2026-12-31": "2026-12-31T17:00:00+08:00"},
+        )
+        self.assertEqual(result["sh600000"]["status"], "awaiting_source_publication")
+
+    def test_missing_latest_session_without_verified_deadline_remains_unknown(self):
+        result = _fund_flow_freshness_by_symbol(
+            [], ["sh600000"], ["2026-12-30", "2026-12-31"],
+            "2027-01-02T04:00:00+08:00",
+        )
+        self.assertEqual(result["sh600000"]["status"], "awaiting_source_publication")
+
+    def test_latest_session_becomes_stale_only_after_verified_deadline(self):
+        rows = [{
+            "symbol": "sh600000", "vendor": "eastmoney", "data_date": "2026-12-30",
+            "source_available_at": "2026-12-30T16:00:00+08:00",
+            "collected_at": "2026-12-30T16:01:00+08:00",
+        }]
+        result = _fund_flow_freshness_by_symbol(
+            rows, ["sh600000"], ["2026-12-30", "2026-12-31"],
+            "2026-12-31T17:01:00+08:00",
+            verified_publication_deadlines={"eastmoney:2026-12-31": "2026-12-31T17:00:00+08:00"},
+        )
+        self.assertEqual(result["sh600000"]["status"], "stale")
+
+    def test_latest_session_present_is_fresh_without_deadline_guess(self):
+        rows = [{
+            "symbol": "sh600000", "vendor": "eastmoney", "data_date": "2026-12-31",
+            "source_available_at": "2026-12-31T16:00:00+08:00",
+            "collected_at": "2026-12-31T16:01:00+08:00",
+        }]
+        result = _fund_flow_freshness_by_symbol(
+            rows, ["sh600000"], ["2026-12-30", "2026-12-31"],
+            "2026-12-31T16:02:00+08:00",
+        )
+        self.assertEqual(result["sh600000"]["status"], "fresh")
 
 
 class TimeEvidenceTests(unittest.TestCase):
