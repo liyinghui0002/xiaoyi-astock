@@ -92,3 +92,13 @@ PR #372已合并（merge commit `e42b5d4bcd76f0c77a0e3f4528b4fbdfdcb39d41`），
 - 12个PR均为Draft/diverged；behind数大、changed paths多不代表其独有改动无价值。不得批量关闭或整支合并。
 - 当前主线另有两个新治理PR：#373已Ready、#374仍待本轮新增文档精确HEAD CI；两者均未合并。
 - main在PR #372合并后另有两个docs-only提交（`06b27be`、`2f844b3`，作者`xiaoyi-work`），内容已回读并保留；后续协作更新以PR为主，避免共享文档并发覆盖。
+
+
+## 十、调度触发保留风险（发现，未改生产配置）
+
+- 当前`.github/workflows/scheduled-run.yml`设置`concurrency.group=xiaoyi-runtime`与`cancel-in-progress:false`，未设置`queue`。
+- GitHub Actions默认`queue: single`：同一组最多1个running+1个pending；新触发会取消并替换旧pending。故`cancel-in-progress:false`不等于所有schedule事件都被保留，也不保证FIFO。
+- 这是配置语义风险，不是本轮已证明发生了某次schedule丢失。watchdog能按回执补跑已知缺失组，但不是耐久事件队列。
+- 优化方向：如业务要求保留每个schedule触发，可单独评估`queue: max`（最多100个pending）或持久化触发账本；需评估Runner分钟、积压、超时、幂等与补跑冲突。**本轮没有修改生产workflow、cron或Runner。**
+- 官方依据：GitHub Actions workflow concurrency文档，明确默认仅一个pending，后续新pending替换旧pending；`queue: max`才允许多个pending。
+
