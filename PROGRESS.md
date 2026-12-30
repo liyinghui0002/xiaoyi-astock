@@ -1,3 +1,18 @@
+## 2026-12-30｜第一百零五段 22:44–：U30 并线准入只读对账 + coverage 生效证据登记（U30_MAINLINE_ADMISSION_AUDIT_001）（as_of 2026-12-30T14:45:00Z；source_main_sha: ed797c6）
+
+- **触发与授权**：Owner 22:44「好，现在你去接管！把剩下的工作全部弄完」，承接上轮「U30 还不具备并入主线？」的只读事实核对；沿用 07:28 +08「授权你 Owner」与 `SANDBOX_PASS_MERGE_WITHOUT_PROD_DATA_001` 的代行合并决策，不扩张生产副作用。
+- **开工对账（关键新证据）**：主仓 `ed797c6`（22:40:51 +08 自动报告产出）、云仓 `3ee7fb0f`；**`runtime-data` 已前进到 `b87dee5a`**（`runtime snapshot 52771959657`，14:40:48Z），不再是段 104 记录的 `be4e746c`；合并后首个自然回执 `data/logs/ci_close_20261230_223901_690969_52771959657.json`（22:39:01→22:40:43 +08、`group=close`、`status=done`、4 单元）。22 个开放 PR（21 Draft，唯一非 Draft #462）/9 个开放 Issue；6 个任务全 ACTIVE、首跑均 12-31。
+- **真实缺口（两项）**：①U30 并线准入状态散落在 `registry.py`、`ci/run_group.py`、U30 蓝图、主蓝图红线、`runtime-data` 回执，缺一张一次回读可查的只读视图；上传治理草图把 U30 画进「U01…U30」但未回写任何仓库（讨论稿），接手 AI 易把「代码在 main」或「草图入图」误读为已并入主线（§46.11 同型风险）。②段 96/97/104 均写明「生效证据待下一次自然回执」，证据已到达却无人登记。
+- **落地**：契约 `docs/U30_MAINLINE_ADMISSION_CONTRACT.md`（八节）与只读脚本 `ci/u30_mainline_admission_audit.py`；`gate_items` 9 项（注册、PLANNED、运行组、源码、P6 自然运行、U30 自然回执、P2 许可、P7 评审、§46.10 红线）只列 `status`/`evidence`/`requires`，`adjudication=none`、`admission_verdict=not_adjudicated`；AST 解析不 import 注册表，零裁决、fail-open、双负向（既不把源码在 main 报成已并入，也不因缺声明判违规）；`workflow_reference_note` 明确测试路径 ≠ 运行组或调度。
+- **生效证据核实**：对 `b87dee5a` 首个自然回执 4 单元 64 个 coverage 顶层键跑三层净化：回执层 0 丢弃、治理摘要层 0 丢弃、公开池层 1（`market_all` 嵌套 dict，由 `_safe_public_tree` 处理）；U13 48 键含段 97 的 27 键、U27 10 键含段 96 的 8 键，**段 96/97/104 的 coverage 可见性生效证据由 UNKNOWN 转「已核实」**。不扩权：不证明 U28 coverage（close 组不含）、每日自动执行生效、身份认证/物理隔离/生产验收或 12-31 三席位首次自然回执。
+- **U30 结论**：仍不具备并线条件（UNITS/PLANNED 各 29 项且无 U30、运行组 absent、P2 许可 UNKNOWN、P7 未开始、无自然回执），但缺的是准入证据与 Owner 单独授权，不是代码质量；§47 阶段转向不构成并线授权，§47.8 只批准架构方向、§47.6 G5 不得以文档或测试代替生产验收。本段不注册 U30、不启动 P6/P7。
+- **接线**：契约 + 脚本 + `tests/test_u30_mainline_admission_audit.py`（23 tests）+ `tests/test_u30_mainline_admission_contract.py`（静态/双负向守卫）+ AGENTS 规则段 + 启动自检段 + preflight REQUIRED_FILES（42 → 47/47）与两个必需标记元组（231/231 → 235/235）+ workflow 精确 paths（244 → 249）与两个专项步骤 + deployment 第十八节 + 蓝图 §48.5 第二个续节（不新增章号）+ 权威索引 + 本段 + 自我学习档案 + 云仓资料权威回写。
+- **边界**：不改 U01–U30 单元代码、评分/阈值/策略/推荐逻辑、`registry.py`、`PLANNED`、`ci/run_group.py`、调度组/cron/Secret/Runner/通知/交易/U08/`runtime-data`；不编辑或合并其他窗口 PR；不 `run_now`/dispatch/rerun/cancel；不追改云仓 160 条推荐与 154 条历史 provenance、`index.jsonl`、digest、固定五节结构、成员表既有单元格值；不构成买卖建议。
+- **状态分层**：代码在 main / 契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / coverage 生效证据已核实 / U30 注册 / 调度组接入 / P2 许可 / P6 自然运行 / P7 生产评审 / 12-31 首次自然回执 / 每日自动执行生效 / 微信实收 / G5 验收 / 生产验收**互不冒充**。
+- **断点续传**：下轮先读本段、契约、只读脚本与 §48.5 两个续节；每次「继续」重跑 `python ci/u30_mainline_admission_audit.py --root .`；12-31 08:30 后按段 104 R3 清单只读核对首次自然回执，不提前宣告完成；U30 并线须 Owner 单独授权后逐项核销 G1–G9 再单独立项。
+
+> **更新约定**：每完成一个大框架 / 一个单元 / 一次架构级修复，本表立即更新并推送 GitHub。
+
 ## 2026-12-30｜第一百零四段 22:23–：多 AI 独立性泄露通道收口（`MULTI_AI_INDEPENDENCE_LEAK_HARDENING_001`）（as_of 2026-12-30T14:29:00Z；source_main_sha: d4332eae）
 
 - **触发与授权**：Owner 22:23「全部跟进优化修复」，承接段 98 后对「有没有互相泄露推荐票的可能？他们都是必须只能用自己本地大模型推演吗」的只读排查结论。开工先对账：本会话主仓落后远程 22 提交、云仓落后 2 提交（段 99–103 由其他会话推进，含 §47/§48 治理蓝图、U27 补发、G1 只读交付链状态表），同步到 `d4332eae` / `7a275ba5` 后动手；`runtime-data` 仍 `be4e746c`，6 个自动化任务全 ACTIVE、`createdBy=9828`、首次 `nextRunAt` 均为 12-31。

@@ -36,6 +36,11 @@ REQUIRED_FILES = (
     "tests/test_multi_ai_independence_leak_audit.py",
     "tests/test_multi_ai_independence_leak_contract.py",
     "docs/self_learning/2026-12-30-multi-ai-independence-leak-hardening.md",
+    "docs/U30_MAINLINE_ADMISSION_CONTRACT.md",
+    "ci/u30_mainline_admission_audit.py",
+    "tests/test_u30_mainline_admission_audit.py",
+    "tests/test_u30_mainline_admission_contract.py",
+    "docs/self_learning/2026-12-30-u30-mainline-admission-audit.md",
     "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md",
     "docs/self_learning/2026-12-30-evidence-driven-progress-discipline.md",
     "docs/self_learning/2026-12-27-cross-system-log-reconciliation-and-recurrence-audit.md",
@@ -178,6 +183,8 @@ REQUIRED_MARKERS = {
         "U13 资金事实诊断余量覆盖对齐",
         "MULTI_AI_INDEPENDENCE_LEAK_HARDENING_001",
         "多 AI 独立性泄露通道收口",
+        "U30_MAINLINE_ADMISSION_AUDIT_001",
+        "U30 并线准入只读对账",
     ),
     "README.md": (
         "EVIDENCE_DRIVEN_PROGRESS_001",
@@ -298,6 +305,8 @@ REQUIRED_MARKERS = {
         "U13 资金事实诊断余量覆盖对齐",
         "MULTI_AI_INDEPENDENCE_LEAK_HARDENING_001",
         "多 AI 独立性泄露通道收口自检",
+        "U30_MAINLINE_ADMISSION_AUDIT_001",
+        "U30 并线准入与 coverage 生效证据接手自检",
     ),
 }
 
