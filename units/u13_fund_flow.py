@@ -378,7 +378,7 @@ def _fund_flow_freshness_by_symbol(
             deadlines = verified_publication_deadlines or {}
             raw_deadline = deadlines.get(f"{vendor}:{expected_latest}") or deadlines.get(f"*:{expected_latest}")
             deadline = parse_instant(raw_deadline)
-            return bool(deadline is not None and cutoff is not None and cutoff >= deadline)
+            return bool(deadline is not None and cutoff is not None and cutoff > deadline)
 
         if expected_latest is None:
             status = "calendar_unknown"
