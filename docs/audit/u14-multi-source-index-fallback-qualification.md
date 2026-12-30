@@ -164,3 +164,8 @@ main既有 `docs/audit/u30-p0-dependency-audit.md` 已记录：
 - Provider terms review: Sina's current user agreement restricts data reading/adoption and off-site display absent written permission; Tencent's published rule text restricts automated/programmatic extraction from the covered service. The exact applicability / endpoint-specific authorization for these index endpoints is not established. Treat both providers' rights as `NOT_VERIFIED` until written authorization is obtained.
 - Tencent units are documented by AKShare as volume=shares, amount=CNY, turnover=fraction. Sina daily output documents OHLCV but not volume unit, amount, or turnover; those fields remain unknown/null. AKShare is a client library, not a grant of underlying data rights.
 - The Shanghai Composite mapping is present in the five-index test fixture, but `market_kline_daily_sh000001` remains absent from production runtime-data. It is not created by this research PR. No production facts, runtime-data, schedule, scoring, notification, U08, or trading changes.
+
+
+## Prior observation integrity guard (2026-12-31)
+
+The offline observation-metadata helper now rejects persisted prior first-observation timestamps that predate the daily market close or lie after the current observation/as-of instant. It no longer silently carries an impossible or future prior timestamp into the normalized fact. Regression tests cover both invalid cases. This is an offline metadata-integrity check only; no provider request, raw-row persistence or U14 production fact write is enabled.
