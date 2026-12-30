@@ -74,6 +74,22 @@ def is_market_report_notification_window(report_type: str, now: datetime | None 
     return report_notification_window_state(report_type, now) == "open"
 
 
+# Explicit one-shot resend window exemption (Owner-authorized, 2026-12-30):
+# lifts ONLY the typed time-window layer for all three report types
+# (morning / close-watch / afterhours). Owner approval gates
+# (U27_NOTIFICATIONS_ENABLED + U27_NOTIFICATIONS_APPROVED) stay mandatory;
+# default (env unset/false) keeps production behavior unchanged.
+REPORT_WINDOW_EXEMPT_TYPES = frozenset({"morning_report", "close_watch_report", "closing_report"})
+REPORT_WINDOW_EXEMPT_ENV = "U27_REPORT_WINDOW_EXEMPT"
+
+
+def _report_window_exempt(env: dict[str, str], message_type: str) -> bool:
+    """True only when the explicit opt-in is set AND the type is on the exemption list."""
+    if env.get(REPORT_WINDOW_EXEMPT_ENV) != "true":
+        return False
+    return message_type in REPORT_WINDOW_EXEMPT_TYPES
+
+
 # 单元中文名（与 registry.PLANNED 保持同步）。通知/外发文案只展示中文名，不暴露内部 unit_id。
 UNIT_NAMES = {
     "u01_leader": "龙头选股策略", "u02_second_leader": "补涨龙/替补龙策略",
@@ -599,7 +615,7 @@ def process_outbox(root: str | Path, env: dict[str, str] | None = None,
                 continue
             if message_type in REPORT_MESSAGE_TYPES:
                 report_state = report_notification_window_state(message_type)
-                if report_state in {"expired", "closed"}:
+                if report_state in {"expired", "closed"} and not _report_window_exempt(env, message_type):
                     attempts = message.setdefault("attempts", [])
                     if attempts and attempts[-1].get("status") == "sending":
                         attempts[-1].update({
