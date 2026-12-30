@@ -118,9 +118,10 @@ BaoStock日线返回字段中的`date`是交易所行情日期（YYYY-MM-DD）�
 
 ### 5.2 写入边界
 
-- 不直接写入现有股票`market_kline_daily`清单，避免将指数混入股票证券覆盖率统计。
-- 建议独立事实类型`market_index_kline_daily`，通过现有`core.facts`追加式事实机制保存；每条事实带来源、代码映射、日期、采集时间、可用时间依据、版本哈希和质量。
-- U30消费者须显式读取该指数事实类型；缺少或不合格时继续返回benchmark UNKNOWN，不回退到mock或伪造数据。
+- 不能直接假设指数可写入现有股票`market_kline_daily`清单；需避免指数混入股票证券覆盖率、股票数量及市场全量覆盖统计。
+- **并行消费者契约核对**：当前PR #415候选分支`feat/u30-kline-response-consumption-20261230-r3`（HEAD `c8bfbf822b4b0589d7c85ea9c9395841cb8955fe`）的`read_u14_kline_facts_for_members`只读`market_kline_daily`清单及`market_kline_daily_{symbol}`事实，不读取`market_index_kline_daily`；其`_u30_kline_close_map`还要求`source_available_at=data_dateT15:00:00+08:00`、`availability_precision=trade_date_only_conservative_eod`、`knowledge_mode=public_history_reconstruction`。
+- 该PR #415候选消费契约与BaoStock的`first_successful_observation_upper_bound`不同；15:00是现有候选消费者的日期型EOD代理，不是BaoStock提供的发布时间。本次17:09请求当日数据仍只返回前一交易日，不能把该代理冒充供应商可用时间。
+- 因此需先与PR #415负责人对齐两种方案之一：A) 继续共用`market_kline_daily`清单，增加`instrument_type=index`并让覆盖率统计排除指数，同时升级消费者时间校验以显式识别BaoStock首次观察上界；B) 独立`market_index_kline_daily`事实类型并同步修改U30消费者读取逻辑。两者都必须保持历史回补`PIT=false`，不得伪造15:00源时间。此线不擅自修改PR #415。
 - 写入前必须通过数据许可门槛；若许可仅允许内部使用，则不得写入公开runtime-data，需先有获准的私有持久化路径。
 
 ### 5.3 质量与失败策略
@@ -150,7 +151,7 @@ BaoStock日线返回字段中的`date`是交易所行情日期（YYYY-MM-DD）�
 1. 先取得BaoStock关于个人自动采集、存储、内部展示、公开runtime-data及衍生数据范围的书面许可；未回复即保持UNKNOWN。
 2. 补测U14当前科创50、北证50代码，并对7个目标指数集合做逐交易日缺口与字段单位检查；不能支持的代码明确标unsupported。
 3. 用mock测试固化`source_available_at`首次观察上界、历史回补非PIT、供应商修订追加版本、缺日/空响应fail-closed。
-4. 单独评审`market_index_kline_daily`与U30消费端的兼容契约；不得把指数塞入股票覆盖统计。
+4. 先与PR #415负责人对齐事实类型和source_available_at语义；当前候选消费者只读`market_kline_daily`且要求15:00 EOD代理，和BaoStock首次观察上界不兼容。确定方案后补兼容测试，不得把指数计入股票覆盖统计。
 5. 许可、时间、字段、覆盖、存储边界全部有证据后，再提生产接入PR；生产调度/部署仍需独立授权与生产回执。
 
 **当前结论：BaoStock是可继续研究的指数日线技术候选，但不是已获许可的生产数据源。P0-3保持未完成，生产接入关闭。**
