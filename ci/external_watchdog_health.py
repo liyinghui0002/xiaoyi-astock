@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """Read-only health audit for the E-163 external watchdog dispatch fallback (central regulation, not a gate).
 
-The external fallback (deployment.md section 12) fires `watchdog` dispatches every
-30 minutes during 08:20-15:50 Beijing working days via the local cron job, independent
-of the GitHub schedule channel. Each fire writes one line to the local dispatch log
+The external fallback (deployment.md section 12) fires `watchdog` dispatches
+three times per hour at :20/:30/:50 from 08:00 through 16:00 Beijing time
+(27 expected slots per weekday) via the local cron job, independent of the
+GitHub schedule channel. Each fire writes one line to the local dispatch log
 (`~/bin/dispatch.log`, format `[UTC ISO] dispatch_http=CODE`) and creates one
 workflow_dispatch run of `scheduled-run.yml` on GitHub.
 
 This tool answers three questions per Beijing calendar date:
 
-1. How many cron slots were expected (working days, 2 per hour 08:20-15:50)?
+1. How many cron slots were expected (27 per weekday, from 08:20 through 16:50)?
 2. How many dispatches were actually recorded locally (HTTP receipts) and how many
    of them succeeded (2xx)?
 3. How many dispatch-triggered runs exist on GitHub and what were their outcomes?

@@ -239,6 +239,7 @@ class U27Display(UnitBase):
                     "notification_outbox_status": notification_outbox.get("status"),
                     "notification_report_type": report_type,
                     "notification_report_outbox_status": (report_outbox or {}).get("status"),
+                    "notification_report_outbox_reason": (report_outbox or {}).get("reason"),
                     "file": f"reports/{path.name}"}
         return {"status": "success",
                 "boxes": {"raw": raw + [{**item, "box": "raw"}], "watch": [{**item}]},

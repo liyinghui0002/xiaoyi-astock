@@ -11,6 +11,8 @@ from unittest.mock import patch
 from ci.schedule_registry import GROUPS
 from ci.run_group import _notification_report_type_for_groups, catchup_plan, watchdog_unit_order
 
+from units.u27_display import U27Display
+
 from core.notifications import (
     CHANNELS, build_fresh_events, _worker_lock,
     enqueue_fresh_events as _enqueue_fresh_events,
@@ -531,6 +533,23 @@ with _worker_lock(Path(sys.argv[1])) as acquired:
         self.assertEqual(_notification_report_type_for_groups(afterhours_plan), "closing_report")
         self.assertEqual(watchdog_unit_order(close_plan)[-1], "u27_display")
         self.assertEqual(watchdog_unit_order(afterhours_plan)[-1], "u27_display")
+
+    def test_u27_receipt_exposes_report_window_enqueue_reason(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            unit = object.__new__(U27Display)
+            unit.mode = "normal"
+            unit.notification_report_type = "morning_report"
+            outputs = {
+                "u01_leader": {
+                    "payload": {}, "published_at": "2026-12-30T08:00:00+08:00",
+                    "data_date": "2026-12-30", "run_id": "fixture-run",
+                    "rule_version": "fixture-v1",
+                }
+            }
+            with patch("units.u27_display.today_str", return_value="2026-12-30"), patch("units.u27_display.pool.read_all_outputs", return_value=outputs), patch("units.u27_display.enqueue_fresh_events", return_value={"status": "queued"}), patch("units.u27_display.enqueue_report_event", return_value={"status": "not_queued", "reason": "report_window_expired"}), patch("core.config.ROOT", Path(tmp)):
+                result = unit.analyze({})
+            self.assertEqual(result["coverage"]["notification_report_outbox_status"], "not_queued")
+            self.assertEqual(result["coverage"]["notification_report_outbox_reason"], "report_window_expired")
 
     def test_report_enqueue_is_durable_typed_and_idempotent(self):
         with tempfile.TemporaryDirectory() as tmp:
