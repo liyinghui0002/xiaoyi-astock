@@ -3421,7 +3421,7 @@ E-54 不 dispatch/rerun/cancel 不变，段 60/61/62 不重编号，#305 转正�
 | 可读版与反馈 | `shared_pool/hunyuan9815_2026-12-30.md`；`daily_feedback/2026-12-30.md` 第十三节；不改固定五节生成器结构、不新增 `index.jsonl` 行、不改 digest |
 | 契约与成员表 | 云仓 `shared_pool/README.md` 成员表 `hunyuan9815` 行、段 86 口径补记与文末「席位模型推理推荐与每日固定时刻同步」小节 |
 | 自我学习箱 | `docs/self_learning/2026-12-30-hunyuan9815-model-inference-feedback.md` + 私仓 `*-summary.md` |
-| 每日固定时刻 | 北京时间每天 **08:30**（`22163013`、U27 `morning_report` 窗口）；本会话 `22163013` 不可核验（`automation_get` not found / `automation_list`=0），如实 UNKNOWN |
+| 每日固定时刻与全阶段同步 | 北京时间每天 **08:30**（`22163013`、U27 `morning_report` 窗口）为云仓固定主时刻；Owner 追加要求后按本文第二节调度表 / `ci/schedule_registry.py` / `core/clock.py` / U27 三类报告窗口补齐全阶段同步，本会话共 6 个任务（`22183279` 08:30 主同步、`22183479` 08:40 盘前、`22183485` 竞价与午前午后盘中、`22183483` 上午 10 点段、`22183489` 14:30 尾盘、`22183499` 15:10 盘后），`automation_list` 回读全 ACTIVE；详见云仓 `shared_pool/README.md`「全时间阶段同步任务表」。本会话 `22163013` 不可核验（`automation_get` not found / `automation_list`=0），如实 UNKNOWN；**已创建且 ACTIVE ≠ 首次运行回执 ≠ 日频生效** |
 
 **状态分层**：资讯索取 / 本席位大模型推理 / 隔离区结果锁定 / Owner 授权审核回写 / 精确 HEAD CI / 首次自然 schedule 回执 / 每日自动执行生效 / 生产验收**互不冒充**；一次授权审核回写 ≠ 身份认证入口已实现 ≠ 已开放自动化外部写入 ≠ 模型身份已核验 ≠ 日频自动执行已生效。
 
