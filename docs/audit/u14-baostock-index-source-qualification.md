@@ -8,7 +8,7 @@
 - 仓库：`liyinghui0002/xiaoyi-astock`
 - 本轮main基线：`6b8f23fb058927af57df39379ad5ca1b2b650e60`
 - 研究PR：[#416](https://github.com/liyinghui0002/xiaoyi-astock/pull/416)，branch `research/u14-baostock-index-kline-probe-20261230-r2`
-- 当前研究PR HEAD：`dfb3cf101e5fcbbc796d482f44d9db921008e23f`；相对main 10 ahead / 0 behind，五个变更文件。
+- 最近一次通过全量测试与在线探针的代码HEAD：`dfb3cf101e5fcbbc796d482f44d9db921008e23f`。当前PR HEAD以PR #416实时快照为准；截至本次文档更新前为`08bc5896bc57ae226a6d6387e3a968b5d91ce879`，相对main 14 ahead / 0 behind，后续增量为审查文档/权威索引更新。
 - 原始探针代码HEAD `3ff9707ce287fe490a462d86f4326acff64c9c17`相对main为3 ahead / 0 behind，改动仅为一次性workflow、探针脚本、专项测试三个文件；加入本审查文档和workflow触发路径后的当前PR HEAD以PR实时快照为准（文档增量不改变探针脚本/测试逻辑）。
 - 原始探针Run：`52715675654` / Job `163148562674` SUCCESS。
 - 当前HEAD复测：Run `52718839447` / Job `163159209342` SUCCESS；6项确定性测试通过，五个指数仍各59条有效唯一日线，重复/无效均为0；未持久化原始行情。
@@ -162,5 +162,5 @@ BaoStock日线返回字段中的`date`是交易所行情日期（YYYY-MM-DD）�
 - 根因：探针脚本在模块顶层导入可选BaoStock包；全局测试发现该测试模块时，默认项目环境未安装该可选依赖。该问题属于研究脚本导入边界，不是U14生产运行故障。
 - 修复：提交 `1b722d89c468aa53a992cbff378987c921d0bfdd` 将BaoStock导入延迟到`main()`；专用研究workflow仍固定安装`baostock==0.9.4`后再执行在线探针。
 - 修复后完整项目Run `52718839444` / Job `163159197929`：`Ran 2404 tests / OK`；manifest为29 units、0 errors、2 warnings。
-- 当前HEAD分支新鲜度Run `52718897244`：SUCCESS；HEAD相对main 10 ahead / 0 behind。
+- 代码HEAD `dfb3cf1...`的新鲜度Run `52718897244`：SUCCESS；当时HEAD相对main 10 ahead / 0 behind。之后仅有文档更新；最新文档HEAD的新鲜度需以PR #416最新回执为准。
 - 预防：研究脚本的可选外部数据包不得在模块导入阶段成为全局测试依赖；只有实际运行探针时才加载，并由隔离的研究workflow安装固定版本。修复后已回读脚本和当前HEAD CI回执。
