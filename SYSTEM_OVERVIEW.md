@@ -143,6 +143,8 @@ concurrency:
 | 单元基座/隔离 | `core/unit.py` |
 | 休眠规则与实际调用证据 | `docs/audit/2026-12-30-dormant-rule-execution-audit.md` |
 
+| 迁移前后接口连续性 | `docs/self_learning/2026-12-30-migration-interface-continuity.md`、`ci/migration_interface_contract.json`、`ci/migration_interface_preflight.py` | 迁移前12类接口基线；迁移后逐项影响/修复/批准变更/回滚。平台自动Hook未实现，需人工调用CLI。 |
+
 本文用于快速理解架构；任何行动前仍必须按启动自检读取最新GitHub、PR/Issue、精确HEAD、CI/Job日志和自然运行回执。
 
 
