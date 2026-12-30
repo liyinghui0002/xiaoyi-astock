@@ -3395,3 +3395,12 @@
 Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还是无法实际投产啊」：段 105 的 3 个 gate 曾硬编码为 `not_observed` / `UNKNOWN` / `UNKNOWN`，段 106 只看 coverage 键，段 107 只补汇合视图，**判读链未闭环**。本段同时做两件事：① 在 `ci/u30_mainline_admission_audit.py` 内新增 `evidence_driven_phase_status`，把三项状态改为从 U30 蓝图文本标记判读（实测 `ci_synthetic_fixture_only` / `license_not_verified` / `not_started`），`static_status_eliminated=true`，段 105 守卫同步期望键集并新增 2 条禁止硬编码回归的静态守卫；② 新增 `ci/u30_production_admission_reconciliation.py`，把段 105/106/107/108 四张只读视图合成一张核销表，9 个 gate 各带 `evidence_source` / `evidence_tier` / `evidence_state` / `requires`。唯一契约 `docs/U30_PRODUCTION_ADMISSION_RECONCILIATION_CONTRACT.md`。
 
 **证据驱动判读链已闭合，物理投产前置未到达**：`production_readiness.status=not_adjudicated`、`owner_authorization_required=true`，六项前置为 Owner 单独授权、P2 许可、P7 评审、U30 自然回执、G3 微信实收、G5 稳定性验收；不得以文档、契约、测试或只读视图代替生产验收（§47.6 G5 / §47.8）。`adjudication=none`、fail-open、双负向：既不把硬编码已消除/四视图已汇合报成 U30 已投产，也不因仍缺证据判代码未合入/部署失败/违规。不改 `registry.py`/`PLANNED`/`ci/run_group.py`/单元代码/三层白名单/调度/cron/Secret/Runner/通知/交易/U08/`runtime-data`，不注册 U30、不启动 P6/P7，不 `run_now`/dispatch/rerun/cancel。
+
+
+## 2026-12-31 04:56 +08｜U14五指数新浪/腾讯日K候选来源复用（PR #471）
+
+- **断点复核**：发现并核验旧研究分支PR #429的真实在线探针Run `52728914053` / Job `163193147998`（2026-12-30 18:16 +08，AKShare 1.20.74，SUCCESS）；日志已直接回读，未仅凭文档摘要认定。
+- **技术结果**：Sina/Tencent实时快照均5/5指数覆盖；两家日线接口五指数均5/5，至少101/102根有效唯一日K，窗口2026-08-03至12-29/12-30；Tencent 102/102行有volume/amount/turnover，Sina缺amount/turnover；Sina深证成指、创业板指最新日为12-29，其他三指数至12-30；共同日收盘价最大相对差异约0.000050%–0.000606%。仅一次窗口技术探测，不构成SLA或完整OHLC交叉验收。
+- **来源时间与许可**：日线只返回交易日期，没有provider真实发布时间/first_observed_at；历史数据只能是public_history_reconstruction、PIT=false。Sina/Tencent数据使用权利、长期缓存、自动化访问、公开展示与再分发尚未取得明确授权。AKShare仅为客户端，不授予底层数据权利。
+- **当前主线移植**：初始研究复用基线为`b26cba0be3ce1d003827814a76c5434aa7ffadcc`；主线随后经PR #470推进到`137dc03873886fe99c2f4f2206ddd10a5889ab2a`，本候选已从新main重建。仅承接离线规范化、手动探针、测试和审计；探针workflow仅workflow_dispatch，无schedule。
+- **下游意义**：U30 PR #467已接入U14 manifest读端，但runtime-data仍无`market_kline_daily_sh000001`。本候选只证明新浪/腾讯日线技术上可取；在许可、重复稳定性、首次观察时间、OHLC单位和U14 fact schema验收完成前，不能填补生产基准缺口。
