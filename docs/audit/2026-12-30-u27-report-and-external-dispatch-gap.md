@@ -55,3 +55,12 @@
 - 14:35 close自然运行：检查时尚未到时点。
 - OpenClaw外部cron三件套：本轮未能读取，待宿主访问。
 - 生产恢复：未宣称完成。
+
+## 2026-12-31 02:08 +08｜跨日 afterhours 补跑目标日未传入 U27（Run 52809554166）
+
+- **运行证据**：GitHub `scheduled-run.yml` Run `52809554166` / Job `163467477528`，event=`schedule`，checkout SHA `9fe6a31af1b8e01a4d6a39043f0b2ba0d5a210e9`；Job SUCCESS。日志：`EVENT_SCHEDULE=7,27,47 * * * 1-5`、`group=watchdog`、`target_day=2026-12-30`、`phase=premarket`、`catchup_plan=["afterhours"]`。
+- **通知边界**：同一回执 `notification_report_type=closing_report`、`notification_report_outbox_status=not_queued`、`notification_report_outbox_reason=report_window_before`；因此该凌晨报告没有入队，不构成provider accepted或微信实收。该Run是GitHub schedule事件，不是外部Work `workflow_dispatch`。
+- **实际错误**：Job日志写入 `reports/closing_brief_2026-12-31.md`，但catchup目标日是2026-12-30。源码交叉核验：`ci/run_group.py::catchup_plan`正确选中前一交易日afterhours；`run_units`原先没有target_day参数/传递；`units/u27_display.py::analyze`直接调用`today_str()`，故将系统日期12-31用于目标日12-30的补跑。
+- **根因判断**：目标交易日停留在run_group回执/计划层，未传到U27简报生成层；不是14:35 cron未配置，也不是报告窗口门禁失效。窗口门禁正确阻止了凌晨报告入队。
+- **候选修复**：PR #475给`run_units`增加可选target_day，仅传给U27；U27优先使用该目标日生成简报文件、coverage与报告outbox日期；新增跨日文件名和runner传参回归测试。未改cron、调度、窗口、Secret或真实通知。
+- **待核验**：PR #475精确HEAD CI、合并后下一次自然跨日补跑必须生成`closing_brief_2026-12-30.md`且保持`report_window_before`时不入队。OpenClaw外部cron/脚本/PAT仍不可访问；设备实收仍UNKNOWN。
