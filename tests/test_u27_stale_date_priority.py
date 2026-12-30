@@ -48,7 +48,7 @@ class U27StaleDatePriorityTests(unittest.TestCase):
             "published_at": "2026-12-25T15:40:00+08:00",
             "data_date": "2026-12-25",
             "run_id": "u12-fallback-fact",
-            "payload": {"high_risk": []},
+            "payload": {"high_risk": [], "source_timestamp": "2026-12-25T15:40:00+08:00", "quality_status": "ok"},
         })
         self.assertEqual(stale, "false")
 
@@ -65,7 +65,7 @@ class U27StaleDatePriorityTests(unittest.TestCase):
             "published_at": "2026-12-25T15:40:00+08:00",
             "data_date": "2026-12-25",
             "run_id": "u12-current",
-            "payload": {"high_risk": [], "fact_ref": {"data_date": "2026-12-25"}},
+            "payload": {"high_risk": [], "fact_ref": {"data_date": "2026-12-25", "source_timestamp": "2026-12-25T15:40:00+08:00", "quality_status": "ok"}},
         })
         self.assertEqual(stale, "false")
 

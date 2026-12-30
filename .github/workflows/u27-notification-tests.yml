@@ -6,6 +6,18 @@ on:
       - main
     paths:
       - "core/notifications.py"
+      - "core/facts.py"
+      - "core/pool.py"
+      - "ci/xiaoyi_full_mode_preflight.py"
+      - "docs/deployment.md"
+      - "docs/self_learning/2026-12-30-u27-report-window-delivery.md"
+      - "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md"
+      - "AGENTS.md"
+      - "tests/test_xiaoyi_full_mode_preflight.py"
+      - "tests/test_multi_ai_owner_intent_onboarding.py"
+      - "tests/test_fact_lineage.py"
+      - "tests/test_u27_stale_source_separation.py"
+      - "tests/test_u27_stale_date_priority.py"
       - "ci/notification_outbox_audit.py"
       - "tests/test_notification_outbox_audit.py"
       - "ci/process_notifications.py"

@@ -61,6 +61,23 @@ class FactLineageTests(unittest.TestCase):
         self.assertEqual(ref["source"], "provider.example")
         self.assertNotIn("secret", json.dumps(ref))
 
+    def test_public_ref_exposes_safe_source_timestamp_and_quality_without_payload(self):
+        fact = {
+            "kind": "market_all", "data_date": "2026-12-22",
+            "collected_at": "2026-12-22T10:00:00+08:00",
+            "source_timestamp": "2026-12-22T09:59:00+08:00",
+            "quality": {"status": "ok", "source": "test-provider"},
+            "payload": [{"secret": "must-not-escape"}],
+        }
+        ref = facts.public_ref(fact)
+        self.assertEqual(ref["kind"], "market_all")
+        self.assertEqual(ref["data_date"], "2026-12-22")
+        self.assertEqual(ref["source_timestamp"], "2026-12-22T09:59:00+08:00")
+        self.assertEqual(ref["quality_status"], "ok")
+        self.assertEqual(ref["source"], "test-provider")
+        self.assertNotIn("payload", ref)
+        self.assertNotIn("must-not-escape", json.dumps(ref))
+
     def test_partial_source_time_is_not_promoted_to_full_timestamp(self):
         base = {
             "fact_id": "market_all:2026-12-22:fixture", "fact_version": "d" * 64,

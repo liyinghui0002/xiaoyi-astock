@@ -50,7 +50,7 @@ class U09CandidateT(UnitBase):
             return {"status": "insufficient_data", "boxes": {}, "coverage": {"fact": "missing"},
                     "notes": {"reason": "共享池无 market_all，请先运行 u14_market_feed"}}
         rows = {s["symbol"]: s for s in fact["payload"]}
-        fact_ref = {"kind": fact["kind"], "data_date": fact["data_date"], "collected_at": fact["collected_at"]}
+        fact_ref = facts.public_ref(fact)
 
         # ---- 候选来源：订阅单元的公开输出（只读）+ 原始来源标签 ----
         candidates: dict[str, dict[str, Any]] = {}
