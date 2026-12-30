@@ -3412,9 +3412,9 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - **实证**：Run `52809554166` / Job `163467477528`（12/31 02:08 +08，GitHub schedule，SUCCESS），`group=watchdog`、`target_day=2026-12-30`、`phase=premarket`、`catchup_plan=[afterhours]`；U27生成`reports/closing_brief_2026-12-31.md`，但目标日应为12/30。
 - **安全边界**：`notification_report_outbox_status=not_queued`、reason=`report_window_before`，凌晨报告未入队；这不是provider accepted、设备实收或外部Work dispatch。未改cron/Secret/Runner/收件人/通知窗口。
 - **根因**：`run_group.catchup_plan`按target_day选前一交易日，`run_units`没有传target_day，`u27_display.analyze`直接`today_str()`，导致报告日期漂移。
-- **候选修复**：PR #475将target_day从run_group传到U27并优先用于报告日期/文件名/outbox；新增跨日回归测试。需精确HEAD全量CI及下一次自然跨日回执验证后才可标修复完成。
+- **状态更新（2026-12-31）**：上述PR #475候选已合并main（merge commit `68ead3e1166cf04bbfbf650fca8c91b1b2689bbf`），精确main树全量2868 tests / OK；自然跨日生产回执仍待观察。
 
-## 2026-12-31 07:40 +08｜第一阶段报告与通知：PR合并及main回归
+## 2026-12-31｜第一阶段报告与通知：PR合并及main回归
 
 - **已合并**：PR #474（E-163本地日志不可用状态与27-slot审计修正），merge commit `afdc850d1ec6ac1571f6980434c07c2c2ab2f9ac`；PR #475（watchdog跨日target_day仅传U27），merge commit `68ead3e1166cf04bbfbf650fca8c91b1b2689bbf`；PR #477（U27底层事实日期、完整source_timestamp与quality_status新鲜度校验），merge commit `753608fdc3c3e71cee6c0b2055f3227bd3f31823`。
 - **最终main**：`753608fdc3c3e71cee6c0b2055f3227bd3f31823`；最终main tree `0215ffb51bf6fd44462c0cc979a0fc136baeeb8b` 与 PR #477 精确HEAD全量测试tree相同。
