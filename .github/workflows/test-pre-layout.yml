@@ -266,6 +266,11 @@ on:
       - "tests/test_u30_mainline_admission_audit.py"
       - "tests/test_u30_mainline_admission_contract.py"
       - "docs/self_learning/2026-12-30-u30-mainline-admission-audit.md"
+      - "docs/COVERAGE_DRIFT_EVIDENCE_TIER_CONTRACT.md"
+      - "ci/coverage_drift_evidence_audit.py"
+      - "tests/test_coverage_drift_evidence_audit.py"
+      - "tests/test_coverage_drift_evidence_tier_contract.py"
+      - "docs/self_learning/2026-12-30-coverage-drift-evidence-tier.md"
 
 permissions:
   contents: read
@@ -314,6 +319,10 @@ jobs:
         run: python tests/test_u30_mainline_admission_audit.py -v
       - name: Run U30 mainline admission contract guards
         run: python tests/test_u30_mainline_admission_contract.py -v
+      - name: Run coverage drift evidence audit behaviour tests
+        run: python tests/test_coverage_drift_evidence_audit.py -v
+      - name: Run coverage drift evidence tier contract guards
+        run: python tests/test_coverage_drift_evidence_tier_contract.py -v
       - name: Stage historical evidence into owning unit test folders
         run: python scripts/stage_unit_replay_evidence.py
       - name: Run isolated unit and replay tests

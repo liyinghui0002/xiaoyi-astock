@@ -1,3 +1,18 @@
+## 2026-12-30｜第一百零六段 23:22–：coverage 漂移证据分层只读对账（COVERAGE_DRIFT_EVIDENCE_TIER_001）（as_of 2026-12-30T15:22:00Z；source_main_sha: afc24417）
+
+- **触发与授权**：Owner 23:22「继续优化推进」；沿用 07:28 +08「授权你 Owner」与 `SANDBOX_PASS_MERGE_WITHOUT_PROD_DATA_001` 的代行合并决策，不扩张生产副作用。
+- **开工对账**：主仓 `afc24417`（23:02 自动报告产出）、云仓 `1c958a21`、**`runtime-data` `508d69e7`**（`52775715847`，23:02 +08，37 份 `data/logs/ci_*.json`）；22 开放 PR（21 Draft）/9 开放 Issue、15:00Z 后无新增 PR；6 个任务首跑均 12-31；PROGRESS 顶部仍段 105。
+- **真实缺口**：段 97 结尾与中央治理审视报告都留下「其余单元 coverage 顶层键逐一取证再单独立项」候选，但没有机器可判读的证据分层入口；接手 AI 极易把「AST 未登记键」当成「可登记白名单缺口」批量登记，触碰段 95 明令的反模式。
+- **四维取证结论**：`units/u*.py` **342** 个 AST coverage 顶层键、**155** 个未登记在 `ci/snapshot.py`，而 37 份真实回执中出现且未登记的键为 **0**（唯一例外 `market_all` 走专用嵌套分支）。分层 `aligned 4 / no_receipt 7 / runtime_evidence_gap 21 / whitelist_gap 0`；U28 3 次运行只见 5 键（源码 32）、U26 10 次只见 2 键、U23 10 次只见 1 键、U24/U25/U30/U08/U12 无回执；U28 仅剩 3 个未登记 AST 键为 `broad_error`/`broad_queue_pending_after`/`sampling_rule`（自由文本或机内键，按既有纪律排除）。
+- **落地**：契约 `docs/COVERAGE_DRIFT_EVIDENCE_TIER_CONTRACT.md`（八节）与只读脚本 `ci/coverage_drift_evidence_audit.py`；AST 不 import 单元、零裁决（`adjudication=none`、tier 是分类不是裁决）、fail-open、双负向（既不把 AST 漂移报成 `whitelist_gap`，也不把回执未见键报成部署失败/违规）、`market_all` 恒排除；`policy` 固化 `no_ast_bulk_registration` / `only_controlled_scalars` / `tiers_are_classification_not_verdict`。**不改三层白名单任何一条**、不改单元代码。
+- **分层与重启条件**：`whitelist_gap`（回执出现但未登记）才可逐项取证、三层同段登记受控标量；`runtime_evidence_gap`（源码有键、回执无）等真实运行态历史；`no_receipt` 等自然回执、不判违规；`aligned` 无需动作；`unknown` fail-open。`pool_public_nested` 输出 AST 可见常量计数 379（运行时 394），只作规模线索不作精确键集断言。
+- **接线**：契约 + 脚本 + `tests/test_coverage_drift_evidence_audit.py`（18 tests）+ `tests/test_coverage_drift_evidence_tier_contract.py`（静态/双负向）+ AGENTS 规则段 + 启动自检段 + preflight REQUIRED_FILES（47 → 52/52）与两个必需标记元组（235/235 → 239/239）+ workflow 精确 paths（249 → 254）与两个专项步骤 + deployment 第十九节 + 蓝图 §48.5 第三续节（不新增章号）+ 权威索引 + 本段 + 自我学习档案 + 云仓资料权威回写。
+- **边界**：不改 U01–U30 单元代码、评分/阈值/策略/推荐逻辑、`registry.py`、`PLANNED`、`ci/run_group.py`、三层白名单、调度组/cron/Secret/Runner/通知/交易/U08/`runtime-data`；未注册 U30、未启动 P6/P7；未编辑或合并其他窗口 PR；不 `run_now`/dispatch/rerun/cancel；未改 6 个自动化任务 cron/status/prompt/触发器；未追改云仓 160 条推荐与 154 条历史 provenance、`index.jsonl`、digest、固定五节结构、成员表既有单元格值；不构成买卖建议。
+- **状态分层**：契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / 真实运行态历史 / 白名单登记 / 12-31 首次自然回执 / 每日自动执行生效 / 微信实收 / G5 验收 / 生产验收**互不冒充**。
+- **断点续传**：下轮先读本段、契约、只读脚本与 §48.5 三个续节；每次「继续」重跑 `python ci/coverage_drift_evidence_audit.py --root . --receipts-dir <只读回执目录>`，只有 `whitelist_gap` 出现才可按段 97 四项取证对单单元立项；12-31 08:30 后按段 104 R3 清单只读核对首次自然回执，不提前宣告完成。
+
+> **更新约定**：每完成一个大框架 / 一个单元 / 一次架构级修复，本表立即更新并推送 GitHub。
+
 ## 2026-12-30｜第一百零五段 22:44–：U30 并线准入只读对账 + coverage 生效证据登记（U30_MAINLINE_ADMISSION_AUDIT_001）（as_of 2026-12-30T14:45:00Z；source_main_sha: ed797c6）
 
 - **触发与授权**：Owner 22:44「好，现在你去接管！把剩下的工作全部弄完」，承接上轮「U30 还不具备并入主线？」的只读事实核对；沿用 07:28 +08「授权你 Owner」与 `SANDBOX_PASS_MERGE_WITHOUT_PROD_DATA_001` 的代行合并决策，不扩张生产副作用。

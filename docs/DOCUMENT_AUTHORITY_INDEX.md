@@ -276,3 +276,13 @@
 - **落地**：G1–G9 只读准入清单与重启条件；固化「代码在 main ≠ 已注册/已调度/已生产运行」「治理草图为未回写仓库的讨论稿」「workflow 测试路径 ≠ 运行组或调度」三条防误判口径；登记段 96/97/104 的 coverage 生效证据（64 键三层净化 0/0/1）。不改 `registry.py`/`PLANNED`/`ci/run_group.py`、不注册 U30、不启动 P6/P7、不触发任何运行。
 - **接线**：AGENTS 规则段、启动自检段、`ci/xiaoyi_full_mode_preflight.py` REQUIRED_FILES（42 → 47/47）与两个必需标记元组（231/231 → 235/235）、`tests/test_u30_mainline_admission_audit.py`（23 tests 行为）+ `tests/test_u30_mainline_admission_contract.py`（静态/双负向守卫）、`.github/workflows/test-pre-layout.yml` 精确 paths（244 → 249）与两个专项步骤、`docs/deployment.md` 第十八节、`PROGRESS.md` 第一百零五段、`docs/self_learning/2026-12-30-u30-mainline-admission-audit.md`、云仓资料权威回写。
 - **状态分层**：代码在 main / 契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / coverage 生效证据已核实 / U30 注册 / 调度组接入 / P2 许可 / P6 自然运行 / P7 生产评审 / 12-31 首次自然回执 / 每日自动执行生效 / 微信实收 / G5 验收 / 生产验收互不冒充；不 `run_now`/dispatch/rerun/cancel，不追改云仓 160 条推荐与 154 条历史 provenance、`index.jsonl`、digest。
+
+
+## 2026-12-30｜段 106 coverage 漂移证据分层只读对账（`COVERAGE_DRIFT_EVIDENCE_TIER_001`）
+
+- **权威文档**：`docs/COVERAGE_DRIFT_EVIDENCE_TIER_CONTRACT.md`（八节：对账与实测 / 真实缺口 / 四维分层定义与重启条件 / 为什么只做只读对账 / 行为与保护 / 硬边界与状态分层 / 接手清单 / 验证）。工程入口 `ci/coverage_drift_evidence_audit.py`（只读、零裁决、fail-open、AST 不 import 单元）。
+- **蓝图依据**：`docs/blueprint.md` §48.5 第三个续节；不新增章号、不改写 §47/§48 既有结论。
+- **缺口来源**：Owner「继续优化推进」；段 97 结尾「U30 24 键、U26 18 键、U23 15 键、U24 12 键、U25 19 键等逐项取证再单独立项」与治理审视报告「coverage 漂移 177 键，逐单元取证、只登记受控标量」都缺一张机器可判读的证据分层入口。实测主仓 `afc24417`、云仓 `1c958a21`、`runtime-data` `508d69e7`（37 份回执）。
+- **落地**：四维合成只读视图，输出每单元 `ast_key_count` / `receipt_key_count` / `natural_runs` / `unregistered_ast_key_count` / `whitelist_gap_keys` / `tier` / `requires`；`policy` 固化不照抄 AST 全量、只登记受控标量、tier 是分类不是裁决；`market_all` 恒排除。实测 342 AST 键、155 未登记、**0 whitelist_gap**、`aligned 4 / no_receipt 7 / runtime_evidence_gap 21`。**不改三层白名单任何一条**。
+- **接线**：AGENTS 规则段、启动自检段、`ci/xiaoyi_full_mode_preflight.py` REQUIRED_FILES（47 → 52/52）与两个必需标记元组（235/235 → 239/239）、`tests/test_coverage_drift_evidence_audit.py`（18 tests 行为）+ `tests/test_coverage_drift_evidence_tier_contract.py`（静态/双负向守卫）、`.github/workflows/test-pre-layout.yml` 精确 paths（249 → 254）与两个专项步骤、`docs/deployment.md` 第十九节、`PROGRESS.md` 第一百零六段、`docs/self_learning/2026-12-30-coverage-drift-evidence-tier.md`、云仓资料权威回写。
+- **状态分层**：契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / 真实运行态历史 / 白名单登记 / 12-31 首次自然回执 / 每日自动执行生效 / 微信实收 / G5 验收 / 生产验收互不冒充；不 `run_now`/dispatch/rerun/cancel，不追改云仓 160 条推荐与 154 条历史 provenance、`index.jsonl`、digest。
