@@ -1,5 +1,5 @@
 name: U28 pre-layout research tests
-# Covers isolated U26 snapshot persistence and OPS-RECEIPT-001 dispatcher regressions.
+# Covers isolated U26 snapshot persistence, PIT engine evidence gates and OPS-RECEIPT-001 dispatcher regressions.
 
 on:
   push:
@@ -81,6 +81,9 @@ on:
       - "scripts/stage_unit_replay_evidence.py"
       - "tests/test_pre_layout_signal.py"
       - "tests/test_replay_context.py"
+      - "research/__init__.py"
+      - "research/pit_backtest/**"
+      - "tests/test_pit_backtest_engine.py"
       - "tests/test_replay_evidence_temporal_integrity.py"
       - "tests/test_u13_fund_flow_windows.py"
       - "tests/test_synchronized_unit_replay.py"
