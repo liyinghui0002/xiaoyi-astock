@@ -21,11 +21,13 @@ class U15GlobalReview(UnitBase):
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
         p = ctx["params"]
         index_error = None
+        index_failure_type = ""
         try:
             idx = sources.gb_global()
         except Exception as exc:  # noqa: BLE001 — external index source failure must not block RSS collection
             idx = []
-            index_error = f"{type(exc).__name__}: {str(exc)[:120]}"
+            index_failure_type = type(exc).__name__
+            index_error = f"{index_failure_type}: {str(exc)[:120]}"
 
         try:
             replay = ctx.get("replay")
@@ -111,6 +113,7 @@ class U15GlobalReview(UnitBase):
             "indices": len(idx), "avg_chg_pct": round(avg, 2) if avg is not None else None,
             "tone": tone, "market_trade_day": trade_day_status,
             "index_fetch": "ok" if idx else ("failed" if index_error else "empty"),
+            "index_failure_type": index_failure_type,
             "index_error": index_error,
             "global_news_items": len(global_news), "global_news_feeds": feed_statuses,
             "global_news_feed_failures": failed_feeds,

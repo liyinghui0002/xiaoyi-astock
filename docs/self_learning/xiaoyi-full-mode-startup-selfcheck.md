@@ -250,6 +250,17 @@
 6. 不重造第二套资金源/窗口聚合/板块 taxonomy/证据等级/中央门禁；不改评分/阈值/调度/Secret/Runner/通知/交易/U08/`runtime-data`。
 7. 契约已写 ≠ 规则已接线 ≠ 精确 HEAD CI ≠ 已合并 ≠ 云仓回写 ≠ 自然运行回执 ≠ 生产验收；困难与解决办法写入双仓自我学习箱。
 
+## CI_COVERAGE_VISIBILITY_001｜回执覆盖可见性自检
+
+任何 AI 接手、改动 U17/U15 的 coverage 或三层 coverage 白名单，或用户提到「回执覆盖可见性」「coverage={}」时，先确认：
+
+1. 已读 `docs/CI_COVERAGE_VISIBILITY_CONTRACT.md`，能说出「回执覆盖可见性」只解决「跳过/partial 原因在回执可读」，不改评分与判定、不放宽自由文本持久化。
+2. 已回读自然回执：12-30 `ci_auction_*` 的 `u17_auction skipped coverage={}`（实际 `{"phase":"afterhours"}`）与 12-30 11:03 `ci_watchdog_*` 的 `u15_global_review partial coverage={}`（11 个受控标量全被剥空）。
+3. 三层白名单同段登记：`core/pool.py::_PUBLIC_NESTED_FIELDS`、`ci/snapshot.py::_safe_ci_coverage`、`ci/governance_summary.py::SAFE_COVERAGE_FIELDS` 均含 13 个受控标量键；`index_error`/`global_news_feeds` 仍被丢弃。
+4. U17 两个 skipped 分支写 `skip_reason_code`（`phase_outside_auction_window` / `no_watch_symbols`）；U15 写 `index_failure_type`（仅异常类名，成功为空串）。
+5. 不分不清「跳过原因」（`phase`/`skip_reason_code`）与「失败原因」（`index_fetch`/`index_failure_type`）；`u17_auction skipped` 是时段边界不是故障。
+6. 契约已写 ≠ 规则已接线 ≠ 精确 HEAD CI ≠ 已合并 ≠ 云仓回写 ≠ 下一次自然回执 coverage 非空 ≠ 生产验收；困难与解决办法写入双仓自我学习箱。
+
 ## SECTOR_FLOW_SNAPSHOT_AVAILABILITY_001｜板块快照可用性自检
 
 任何 AI 接手、改动板块资金快照读取或 U19/U13 的板块段，或用户提到「板块快照可用性」「U19 板块资金一直 false」时，先确认：

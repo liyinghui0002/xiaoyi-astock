@@ -11,6 +11,10 @@ from core import sources
 from core.clock import now_sh, trading_phase
 from core.unit import UnitBase
 
+# 跳过原因码（CI_COVERAGE_VISIBILITY_001）：受控枚举，写进 coverage 以便回执可归因。
+SKIP_REASON_PHASE = "phase_outside_auction_window"
+SKIP_REASON_NO_SYMBOLS = "no_watch_symbols"
+
 
 class U17Auction(UnitBase):
     unit_id = "u17_auction"
@@ -27,7 +31,8 @@ class U17Auction(UnitBase):
         p = ctx["params"]
         phase = trading_phase(now_sh())
         if phase not in ("auction", "premarket"):
-            return {"status": "skipped", "boxes": {}, "coverage": {"phase": phase},
+            return {"status": "skipped", "boxes": {},
+                    "coverage": {"phase": phase, "skip_reason_code": SKIP_REASON_PHASE},
                     "notes": {"reason": f"当前时段为 {phase}，集合竞价观察仅在 9:15–9:30 窗口运行",
                               "how_to": "交易日 9:15–9:30 由调度器触发本单元"}}
 
@@ -43,7 +48,9 @@ class U17Auction(UnitBase):
                         if it.get("symbol") and it["symbol"] not in syms:
                             syms.append(it["symbol"])
         if not syms:
-            return {"status": "skipped", "boxes": {}, "coverage": {"symbols": 0},
+            return {"status": "skipped", "boxes": {},
+                    "coverage": {"phase": phase, "symbols": 0,
+                                 "skip_reason_code": SKIP_REASON_NO_SYMBOLS},
                     "notes": {"reason": "观察对象为空（池中无候选且未配置 watch_symbols）"}}
 
         try:

@@ -291,6 +291,15 @@
 - **调用入口与验证**：本文件规则标记 + `docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md` 自检段 + `ci/xiaoyi_full_mode_preflight.py` REQUIRED_FILES 与两个必需标记列表（同段加 `U13_FUND_FACT_QUALITY_001` 与 `时间证据分层`）+ `tests/test_u13_fund_fact_quality.py`（行为）+ `tests/test_u13_fund_fact_quality_contract.py`（静态与双负向守卫）+ `.github/workflows/test-pre-layout.yml` 精确 paths 与专项步骤 + `docs/U13_FUND_FACT_QUALITY_CONTRACT.md` + `docs/deployment.md` 接口表 + `docs/DOCUMENT_AUTHORITY_INDEX.md` + `docs/blueprint.md` §45.38 + `PROGRESS.md` 第九十二段 + `docs/unit_blueprints/U13-U08-U09-fund-price-chip-research.md` 边界补记。
 - **边界**：不改 `eastmoney_stock_moneyflow` / `sina_stock_moneyflow_history` 取数口径与上游字段；不改评分/阈值/调度组/cron/Secret/Runner/通知/交易/U08/`runtime-data`；不 `run_now`/dispatch/rerun/cancel；不追改 160 条推荐与 154 条历史 provenance、`index.jsonl`、digest；不构成买卖建议。契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / 自然运行回执 / 生产验收互不冒充。
 
+## CI_COVERAGE_VISIBILITY_001｜回执覆盖可见性（三层白名单·跳过原因码·索引失败类型，第九十四段）
+
+- **触发条件**：任何改动 `u17_auction` / `u15_global_review` 的 coverage 字段、`core/pool.py::_PUBLIC_NESTED_FIELDS`、`ci/snapshot.py::_safe_ci_coverage`、`ci/governance_summary.py::SAFE_COVERAGE_FIELDS`；用户提到「回执覆盖可见性」「coverage={}」「u17 skipped 原因」「u15 partial 原因」；以及每轮「继续」核对自然回执里 coverage 是否为空时。
+- **先对账再动手**：三层白名单净化（pool 公开输出嵌套 / ci 回执快照 / 治理摘要）、U29 覆盖可见性先例、U17 竞价时段边界、U15 索引失败不阻断 RSS **全部已存在**；不得重造第二套净化函数、不得放宽 `_safe_ci_text` 截断与 URL 主机化、不得把自由文本放进白名单。
+- **执行动作**：① U17 两个 skipped 分支写出受控 `skip_reason_code`（`phase_outside_auction_window` / `no_watch_symbols`）并保留 `phase`/`symbols`；② U15 新增 `index_failure_type = type(exc).__name__`（仅异常类名，成功为空串），`index_error` 等自由文本不进白名单；③ 13 个受控标量键（`phase`、`skip_reason_code`、`quoted`、`indices`、`avg_chg_pct`、`tone`、`market_trade_day`、`index_fetch`、`index_failure_type`、`global_news_items`、`global_news_feed_failures`、`offhours_context_saved`、`offhours_context_published`）**同段登记三处白名单**；④ 新增行为测试与契约守卫（含双负向守卫），四处规则标记接线。
+- **口径**：`回执覆盖可见性` 是「跳过/partial 原因在回执可读」，**不**是「判定/评分已改」；`u17_auction skipped` 属时段边界不是故障；`index_error`/`global_news_feeds`/未知键仍被净化丢弃（不放宽安全边界）；本段无法证明线上回执已显示，下一次自然回执的 `coverage` 非空才是生效证据。
+- **调用入口与验证**：本文件规则标记 + `docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md` 自检段 + `ci/xiaoyi_full_mode_preflight.py` REQUIRED_FILES 与两个必需标记列表（同段加 `CI_COVERAGE_VISIBILITY_001` 与 `回执覆盖可见性`）+ `tests/test_ci_coverage_visibility.py`（行为）+ `tests/test_ci_coverage_visibility_contract.py`（静态与双负向守卫）+ `.github/workflows/test-pre-layout.yml` 精确 paths 与专项步骤 + `docs/CI_COVERAGE_VISIBILITY_CONTRACT.md` + `docs/deployment.md` 接口表 + `docs/DOCUMENT_AUTHORITY_INDEX.md` + `docs/blueprint.md` §45.40 + `PROGRESS.md` 第九十四段。
+- **边界**：不改评分/阈值/策略/推荐逻辑、不改 U17/U15 的 `status` 判定与计数、不改调度组/cron/Secret/Runner/通知/交易/U08/`runtime-data`；不 `run_now`/dispatch/rerun/cancel；不追改 160 条推荐与 154 条历史 provenance、`index.jsonl`、digest；不构成买卖建议。契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / 下一次自然回执 coverage 非空 / 生产验收互不冒充。
+
 ## SECTOR_FLOW_SNAPSHOT_AVAILABILITY_001｜板块资金快照可用性（稳定排序重试·失败码·排序口径，第九十三段）
 
 - **触发条件**：任何改动 `eastmoney_sector_fund_flow_snapshot`、U19 板块资金呼应回执、U13 板块联动读取；用户提到「板块快照可用性」「U19 板块资金一直 false」「sector_flow_failure_code」；以及每轮「继续」核对板块联动是否真正生效时。

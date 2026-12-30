@@ -311,6 +311,14 @@ _PUBLIC_NESTED_FIELDS.update({
     "source_units_expected", "source_units_available", "watch_count", "pending_count",
     "market_fact_date", "limitation",
 })
+# 回执覆盖可见性（CI_COVERAGE_VISIBILITY_001，2026-12-30）：U17 跳过原因码与
+# U15 盘前外部市场回顾受控标量；原先被嵌套白名单剥空 → 公开输出 coverage={}。
+_PUBLIC_NESTED_FIELDS.update({
+    "skip_reason_code", "quoted", "tone", "avg_chg_pct",
+    "index_fetch", "index_failure_type", "global_news_items",
+    "global_news_feed_failures", "offhours_context_saved",
+    "offhours_context_published",
+})
 _PUBLIC_GLOBAL_NEWS_FIELDS = {
     "title", "link", "summary", "published_at", "source_id", "source_name", "category",
 }

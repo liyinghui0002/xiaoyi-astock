@@ -3580,6 +3580,22 @@ E-54 不 dispatch/rerun/cancel 不变，段 60/61/62 不重编号，#305 转正�
 
 **状态分层**：契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 main / 云仓资料权威回写 / **下一次自然回执里快照是否恢复** / 生产验收**互不冒充**。本会话对东财接口的真实只读探测被出口 502 拒绝，未复现线上失败；稳定排序是否修复由下一次自然回执的 `sector_flow_failure_code` 与 `sector_snapshot_order` 判定，不据此改评分或切换备用源。**不改评分、不改阈值、不改调度组/cron/Secret/Runner/通知/交易/U08/`runtime-data`**，不 `run_now`/dispatch/rerun/cancel。
 
+### 45.40 回执覆盖可见性：三层白名单、跳过原因码与索引失败类型（CI_COVERAGE_VISIBILITY_001，第九十四段）
+
+续节登记，不新增章号。由段 93 之后的「继续」触发：回读 `runtime-data` 12-30 自然回执发现 **`u17_auction status=skipped coverage={}`**（`ci_auction_20261230_155515_775774_52706990481`，单元实际返回 `{"phase": "afterhours"}`）与 **`u15_global_review status=partial coverage={}`**（`ci_watchdog_20261230_110320_413872_52667749208`，coverage 11 个受控标量全被剥空）。按 V2 防重复开发先对账：三层 coverage 白名单净化（`core/pool.py::_PUBLIC_NESTED_FIELDS` / `ci/snapshot.py::_safe_ci_coverage` / `ci/governance_summary.py::SAFE_COVERAGE_FIELDS`）、U29 覆盖可见性先例、U17 竞价时段边界、U15 索引失败不阻断 RSS **均已存在**；本段只补「回执覆盖可见性」这一处，不改评分判定、不放宽自由文本持久化边界。
+
+**契约（段 94）**：① 新增 `docs/CI_COVERAGE_VISIBILITY_CONTRACT.md`（八节：对账与实测 / 实测缺口 / 受控标量清单 / U17 跳过原因码 / U15 索引失败类型 / 硬边界与状态分层 / 接手清单 / 验证）。② U17 两个 skipped 分支写受控 `skip_reason_code`（`phase_outside_auction_window` / `no_watch_symbols`），保留 `phase`/`symbols`；U15 新增 `index_failure_type = type(exc).__name__`（仅异常类名，成功为空串），`index_error`/`global_news_feeds` 仍不进白名单。③ 13 个受控标量键（`phase`、`skip_reason_code`、`quoted`、`indices`、`avg_chg_pct`、`tone`、`market_trade_day`、`index_fetch`、`index_failure_type`、`global_news_items`、`global_news_feed_failures`、`offhours_context_saved`、`offhours_context_published`）**同段登记三处白名单**（含 pool 公开输出嵌套白名单，与 U29 先例一致）。④ 新增 `tests/test_ci_coverage_visibility.py`（11 tests 行为）与 `tests/test_ci_coverage_visibility_contract.py`（静态+双负向守卫）；规则 `CI_COVERAGE_VISIBILITY_001` 四处接线 + preflight `REQUIRED_FILES` 33→**34/34**、标记 211→**215/215**、workflow paths **222 → 225** 与专项步骤。⑤ 不改 U17/U15 的 `status` 判定与计数、不改调度组/cron/Secret/Runner/通知/交易/U08/`runtime-data`。
+
+| 项目 | 本段回执 |
+|---|---|
+| 蓝图一览表 | 本节 §45.40 续节（不新增章号、不改写 §45.39 与 §46 结论） |
+| 进度记录 | `PROGRESS.md` 第九十四段 |
+| 规则/启动入口 | `AGENTS.md` 规则段、启动自检段、preflight 两元组；`tests/test_ci_coverage_visibility_contract.py` 静态+双负向守卫 |
+| 接口唯一权威表 | `docs/deployment.md` 第十四节「回执覆盖可见性契约入口（只读文档）」行 |
+| 测试与 CI | `tests/test_ci_coverage_visibility.py`（行为）+ `tests/test_ci_coverage_visibility_contract.py`（静态/负向）；workflow 精确 paths 与专项步骤 |
+
+**状态分层**：契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 main / 云仓资料权威回写 / **下一次自然回执里 `coverage` 是否非空** / 生产验收**互不冒充**；`u17_auction skipped` 属时段边界不是故障。**不改评分、不改阈值、不改调度组/cron/Secret/Runner/通知/交易/U08/`runtime-data`**，不 `run_now`/dispatch/rerun/cancel。
+
 ## 四十六、跨单元协同总原则与 U30：跨板块轮动、新阶段龙头提前发现（2026-12-30主线同步）
 
 > **本章中心思想：让系统从“多个单元各自选股、最后汇总名单”，升级为“各单元独立研究、共享可追溯事实、围绕市场事件形成并行协作、动态发现新机会、由后续市场结果验证”。**
