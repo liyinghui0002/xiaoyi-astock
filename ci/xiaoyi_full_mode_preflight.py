@@ -91,6 +91,8 @@ REQUIRED_MARKERS = {
         "close_watch_report",
         "closing_report",
         "普通盘中事件、推荐和异动仍必须使用",
+        "NOTIFICATION_RECEIPT_DELIVERY_LAYERING_001",
+        "provider 接受不等于设备送达",
     ),
     "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md": (
         "XIAOYI_FULL_MODE_PREFLIGHT_001",
@@ -142,6 +144,8 @@ REQUIRED_MARKERS = {
         "close_watch_report",
         "closing_report",
         "普通盘中事件、推荐和异动仍必须使用",
+        "NOTIFICATION_RECEIPT_DELIVERY_LAYERING_001",
+        "provider 接受不等于设备送达",
     ),
 }
 
