@@ -23,7 +23,7 @@
 |---|---|
 | 运营契约已写 / 意图页与 U26 单元蓝图已补指针 | 已完成 |
 | 规则四处接线 / 静态与负向守卫 / workflow paths 与专项步骤 | 已完成 |
-| 精确 HEAD CI / Owner 授权合并 | 见 `PROGRESS.md` 第八十九段末合并回执 |
+| 精确 HEAD CI / Owner 授权合并 | 已完成：PR #408 精确 HEAD `92bca476` 四项检查全 SUCCESS、`clean`、ahead 1 / behind 0；Owner 授权合并 main `de54fcc4`；合并后 2378 tests OK、preflight pass（29/29、191/191）、守卫 8/8、paths 210、manifest 29/0/2（详见 `PROGRESS.md` 第八十九段末） |
 | 每日自动执行生效 / 真实行情核验 / 生产验收 | 本会话不可核验，如实 UNKNOWN、不 `run_now` |
 | 真实身份认证入口 / 独立推演 / 盲测 / 自动 OutcomeLabel 能力画像 | 仍未实现，本段不构成实现 |
 
