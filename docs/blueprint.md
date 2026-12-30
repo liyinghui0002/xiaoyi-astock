@@ -3140,9 +3140,11 @@ E-54 不 dispatch/rerun/cancel 不变，段 60/61/62 不重编号，#305 转正�
 | 测试 | `tests/test_multi_ai_daily_feedback_independence_bridge.py` **65 tests**（常量/证据纪律/三态矩阵/形状负例/旧契约/Markdown/CLI/接线守卫） |
 | 自我学习箱 | `docs/self_learning/2026-12-30-multi-ai-daily-feedback-independence-bridge.md` + 私仓 `*-summary.md` 资料权威回写 |
 | 缺口核查/决策 | `/workspace/小艺选股-段77-每日反馈对比独立性桥接优化报告.md`（决策卡合并/部署分离） |
-| 合并回执 | 待 PR 精确 HEAD 检查与合并后于本节与 PROGRESS 第七十七段补记 |
+| 合并回执 | [PR #361](https://github.com/liyinghui0002/xiaoyi-astock/pull/361) 转 Ready 后合并，merge commit / main `a4564c2688ba47524b3fc072e398ba6a3c9785ed`（`merged_at=2026-12-30T00:48:51Z`），PROGRESS 第七十七段即合并回执补记；合并后 main 复验 1637 tests / preflight 113/113 / YAML 178 paths |
 
 **边界与后续**：未改 `core/multi_ai_pool.py` 白名单/schema、未新增 B/C 类字段、未追溯改写 154 条历史记录、未写共享池 JSONL / U26 意见账本 / runtime-data、未改单元代码/评分/阈值/推荐逻辑、coverage 键集合与双白名单、调度组与 UNIT_DEPENDENCIES、cron/Secret/Runner、通知、交易、U08 或定时任务配置；未合并 #305、未启用新触发器、未 dispatch/rerun/cancel、未开放外部 AI 写入或身份认证入口、未发送真实通知。下一检查点仍为 U19 `intraday` 自然回执、08:30 定时任务首次运行回执与云仓 `operational-activity.json` 实际产物，本轮均未到达，如实标 UNKNOWN、不 `run_now`。状态分层：分层结果产出 / 只读透传进反馈包 / 精确 HEAD CI / 合并 main / 合并后复验 / Owner 授权回写 / 每日自动执行生效 / 生产验收互不冒充。
+
+**合并补记（Owner 授权代行决策）**：承接 07:28 +08「授权你Owner」，按 `SANDBOX_PASS_MERGE_WITHOUT_PROD_DATA_001` 与段 73/74/75/76 范式，先回读 PR #361 精确 HEAD `6ed256d`（`unit-tests` / `Compare` 两项 check SUCCESS、`U28 pre-layout research tests` Run `52648898002` 与 `Pull request branch freshness` Run `52648898072` 均 SUCCESS、ahead 3 / behind 0、reviews 0、`clean`、branch protection 404 即 required-check 硬拦截 UNKNOWN），确认符合四条件后转 Ready 并以 `merge_method=merge` + `sha` 合并，main `a4564c2688ba47524b3fc072e398ba6a3c9785ed`（`merged_at=2026-12-30T00:48:51Z`）。**并发刷新**：本段期间其他窗口合并 #359 与 U30 文档同步使 main 由 `176513d` 前进到 `48d577d`，候选分支 `merge origin/main` 时 `PROGRESS.md` 冲突以保留双方段级内容解决，复测 1637 tests / preflight 113/113 再推送，最终 behind 0；不把刷新前 CI 冒充最终 HEAD 结论。合并后 main 复验：1637 tests OK、preflight 113/113、manifest 0 errors / 2 warnings（与基线一致）、YAML 178 paths、依赖审计 32 units、真实 154 条共享池快照只读实测 `annotation_included` / `unverified_or_copied_only` / `ai_only=138` 且不带标注时旧契约逐字不变；main push 触发 `Branch quarantine eligibility audit` Run `52648945067` 回读时 in_progress（在途不冒充完成）。**授权范围只覆盖合并决策**：未部署、未启用新触发器、未改 cron/Secret/Runner/通知/交易/生产调度、未开放外部 AI 写入或身份认证；Owner 授权不自动扩张生产副作用。状态分层：候选分支 → 精确 HEAD CI → 转 Ready → 合并 main → 合并后 main 复验 → 生产验收逐项独立记账。
 
 ## 四十六、跨单元协同总原则与 U30：跨板块轮动、新阶段龙头提前发现（2026-12-30主线同步）
 
