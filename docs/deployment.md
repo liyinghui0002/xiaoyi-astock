@@ -139,6 +139,7 @@ GitHub 网页 → Actions → xiaoyi-scheduled-run → Run workflow：
 **每日自动执行状态分层（第七十三段，2026-12-30）**：`MULTI_AI_DAILY_FEEDBACK_001` 的每日反馈由**平台级定时任务** `22163013`「多 AI 共享池每日反馈云仓共享池」承担（`frequencyType=daily`、每天北京时间 08:30、ACTIVE），执行入口仍为本节上表已登记的 `ci/multi_ai_daily_feedback.py`（**本段无新增接口、无新增代码入口、未改 path 清单**）。定时任务回读两仓、只读取回执与云仓历史、按 `--feedback-date` 只读生成反馈包，经 Owner 授权的资料权威回写落到中央云仓 `shared_pool/daily_feedback/<日期>.md` 与 `index.jsonl`（append-only，幂等键 `feedback_date`），写后回读文件 SHA。**状态分层**：只读生成 / 授权审核回写 / 精确 HEAD CI / 定时任务已启用 / **首次运行回执** / 生产验收互不冒充；任务已创建且 ACTIVE（`nextRunAt=2026-12-30T08:30:00+08:00`）不等于首次运行回执到达，不宣称日频自动执行已生效。中央云仓无 Actions 运行额度，任务不在私仓运行，私仓仅保管权威资料；业务执行由公共仓控制。每日反馈包**不构成买卖建议**，当日无新增结构化推荐即 `no_pool_data` / `feedback_no_new_records`，不臆造选股、不复制历史记录冒充当日推演。
 
 **段 86 Owner 新授权口径补记（2026-12-30）**：Owner 要求「只要有积分，就按规则索取资讯用自己大模型推理做出推荐的股票进行反馈」「每天根据云仓固定的时间同步运行」。`hunyuan9815` 席位经 **Owner 授权审核**按本表既有唯一入口 `core.multi_ai_pool.append_recommendation` → `ci/multi_ai_pool_export.py --ai-id hunyuan9815` → 云仓 `shared_pool/recommendations.jsonl`（append-only）与 `shared_pool/<ai_id>_<data_date>.md` 产出当日结构化推荐；**本段无新增接口、无新增代码入口、preflight 必需标记仍 148/148、workflow paths 仍 187、定时任务 `22163013` 的 prompt 逐字未改**。上文「每日反馈包不构成买卖建议、无新增结构化推荐即 no_pool_data」为段 73 当时口径的历史快照，不追溯改写；自段 86 起本席位可经授权审核产出推荐，但**不构成买卖建议、不下单、不投票、不覆盖主系统单元输出、不开放自动化外部写入、真实身份认证入口仍未实现**。云仓固定时刻为北京时间每天 08:30；本会话 `22163013` 不可核验（`automation_get` not found / `automation_list`=0），如实标 UNKNOWN，不 `run_now`、不 dispatch/rerun/cancel、不启用新触发器。状态分层：资讯索取 / 本席位大模型推理 / 隔离区结果锁定 / Owner 授权审核回写 / 精确 HEAD CI / 首次自然 schedule 回执 / 每日自动执行生效 / 生产验收互不冒充。Owner 追加要求「还有其他时间阶段…及时跟进、跟云仓同步」后，按本文第二节调度表与 `ci/schedule_registry.py` 补齐全阶段同步任务（08:30 主同步 + 08:40 盘前 + 竞价/午前午后盘中 + 10 点段 + 14:30 尾盘 + 15:10 盘后，共 6 个本会话自动化、全 ACTIVE，详见云仓 `shared_pool/README.md`「全时间阶段同步任务表」）；周末 `global_collect`、周/月评估、每小时 watchdog 与 E-163 外部兜底 slots 仍属既有生产调度，不在本会话另建平行任务。详见 `docs/blueprint.md` §45.33、`AGENTS.md` 文末段 86 补记与 `PROGRESS.md` 第八十六段。
+| 迁移连续性预检/复验 | `ci/migration_interface_preflight.py --phase before --evidence <脱敏证据包>`；迁移后 `--phase after --baseline <before基线> --evidence <after证据包>` | `MIGRATION_INTERFACE_CONTINUITY_001`；覆盖12类接口，迁移后逐项评估变化并以修复/批准变更/回滚及证据闭环。证据包保存在受控私有工作区；CLI不连接宿主/调度器/Secret。平台自动Hook未实现，迁移负责人必须人工调用。 |
 
 ## 十五、U27报告通知窗口（U27_REPORT_WINDOW_DELIVERY_001）
 
@@ -155,3 +156,14 @@ U27继续使用第十三节既有双重opt-in、worker CLI `--confirm-external-d
 - U27先生成报告文件，再按类型写入同日outbox；报告不在窗口内时不入队，已入队报告过窗后标记`expired_window`，绝不跨日补发。
 - 14:35 close与15:10 afterhours是不同任务：前者尾盘观察，后者收盘复盘；一个任务成功不代表另一任务已运行或已送达。
 - provider返回`accepted`只证明服务商接受请求，不证明微信设备/邮箱实际收到；渠道仍按PushPlus→QQ邮箱→微信公众号顺序fallback，首个accepted后停止。
+
+
+
+## GitHub Actions并发与触发保留语义（2026-12-30核验）
+
+`.github/workflows/scheduled-run.yml`使用`concurrency.group: xiaoyi-runtime`、`cancel-in-progress: false`，但未设置`queue`。默认`queue: single`：同一并发组最多一个run运行、一个run pending；新run到达时，已有pending run会被取消并被新pending替代。当前配置不会取消正在运行的run，但**不保证所有schedule触发都被保留，也不是耐久FIFO队列**。
+
+- 单个run内部的单元仍由`ci/run_group.py:run_units`顺序执行；这与workflow级pending替换是两层不同语义。
+- watchdog可以依据回执补跑已登记的缺失组，但不是事件队列；若中间schedule触发被替换，必须用自然Run/回执审计确认是否补齐。
+- 如需保留多个pending触发，可评估`queue: max`（最多100个pending）；这是生产调度行为变更，本轮未执行，需容量/幂等/积压评估和Owner批准后单独PR。
+- 官方依据：[GitHub Actions concurrency](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#concurrency)。
