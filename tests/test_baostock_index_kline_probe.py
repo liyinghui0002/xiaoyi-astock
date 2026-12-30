@@ -7,6 +7,16 @@ from scripts.probe_baostock_index_kline import (
 
 
 class BaoStockIndexKlineProbeTests(unittest.TestCase):
+    def test_probe_universe_matches_u14_five_production_indexes(self):
+        from scripts.probe_baostock_index_kline import INDEXES
+        self.assertEqual(INDEXES, {
+            "sh.000001": "上证指数",
+            "sz.399001": "深证成指",
+            "sz.399006": "创业板指",
+            "sh.000688": "科创50",
+            "bj.899050": "北证50",
+        })
+
     def test_transient_login_receive_error_retries_once_then_succeeds(self):
         class LoginResult:
             def __init__(self, code):
