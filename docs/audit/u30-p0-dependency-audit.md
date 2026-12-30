@@ -394,7 +394,7 @@
 - PR #38 HEAD `52fb8cfe135a8949e25241e0c6f25e1f050b6aa5`，base `fe87b9cc9e9bc578a86ea241f0def27126b9611d`，相对当前main `c8a1e57d83e1c3cce8cdebc31b917ef8d4efd166` 为270 ahead / 1433 behind，44 paths，涉及core/replay/facts/unit/pool/U26/U10-U13，且mergeable=false。不能整支合并。
 - PR #38已有未解决回执：OutcomeLabel append去重需验证已有行的label_id/record_sha256/ledger_status并加锁；历史本地ERRORS编号需迁移到全局registry；不得覆盖当前main U26 v2.1 case identity与U13公共窗口白名单。
 - U30未来只做适配：成员快照→UniverseSnapshot/EvidenceRecord；U13窗口→EvidenceRecord；U14事实→EvidenceRecord；U30以mode=test通过run_unit_with_pit运行，锁定代码/参数SHA和decision_cutoff。
-- 当前Sina成员快照非原子、缺provider_data_date/source_available_at/有效区间；U13窗口摘要缺逐窗时间/knowledge_mode；P5仍无可用真实PIT样本。
+- 当前Sina成员快照非原子、缺provider_data_date/source_available_at/有效区间；U13逐窗source/collection时间和knowledge_mode已由PR #400公开；P5当前仍无可用真实PIT样本，adapter/test-mode尚待CI。
 - 探索分支`feat/u30-p5-pit-replay-readiness-gate-20261230`未开PR、未合并、未验证；发现PR #38后决定不提交其中的U30本地通用PIT gate，避免平行权威。该分支不是main实现或验收证据。
 
 
@@ -428,7 +428,7 @@
 ### P3：当前已接线与未接线边界
 
 - 已有U30只读消费端复用U13 `aggregate_fund_flow_windows` 的公开输出，并通过 `ctx["pool"].read_output("u13_fund_flow")`读取；不重算、不读U13私有SQLite。#354已合入main并放行3/5/10/20窗口字段。
-- 当前main的U13窗口摘要仍缺逐窗时间证据；PR #400（Draft）候选只把已在eligible rows内部验证的`source_available_at`/`collected_at`加入逐日公开方向序列，并把现有`knowledge_mode`下沉到每窗，同时由pool白名单限字段放行。该PR合入并回读前，main仍按旧契约处理；U30继续强制`pit_eligible=false`。P3 K线响应矩阵仍是显式输入描述性诊断，尚未接入自动分析；完整资金—价格矩阵不成立。
+- PR #400已合入main：U13 3/5/10/20窗口每窗公开既有`knowledge_mode`，逐日方向序列公开已验证`source_available_at`/`collected_at`，由core/pool.py精确白名单放行；无新增采集或归档。U30继续强制`pit_eligible=false`，因为P2成员源许可/有效区间与U14历史覆盖仍未解决。P3 K线响应矩阵仍是显式输入描述性诊断，尚未接入自动分析；完整资金—价格矩阵不成立。
 
 ### P4/P5/P6/P7状态
 
@@ -442,7 +442,7 @@
 
 - 当前main `core/replay.py::ReplayContext`接受`require_collected_by_asof`，但没有旧adapter传入的`evidence_mode`字段；旧`build_replay_context()`直接传入该字段仍会触发TypeError。不得把旧adapter原样复制到main。
 - 原finding事件时间缺陷已由PR #399合入修复：replay findings使用`as_of`，实际`collected_at`独立使用写入时墙钟；正常运行不变。Run `52681726063` / Job `163037167241`：2328 tests / OK；Freshness Run `52681726020` / Job `163037167098` SUCCESS。
-- adapter剩余工作：基于engine的`DataMode`显式映射当前ReplayContext的`require_collected_by_asof`，并在构建ReplayContext前重新验证每条accepted feature的EvidenceRecord/availability_basis/assumption_ref；STRICT_ARCHIVED必须要求采集时间不晚于as_of，PUBLIC/PROXY重建必须明确标识且保留source_available_at门禁。ReplayContext本身不会校验DataMode的availability_basis，因此adapter不得只做布尔映射而跳过EvidenceRecord验证。
+- PR #403（Draft）在当前main实现DataMode适配：重验manifest SHA、StrategyVersion、每条EvidenceRecord及universe receipt；将STRICT_ARCHIVED映射为`require_collected_by_asof=True`，PUBLIC/PROXY映射为False但必须先通过各自EvidenceRecord模式验证；保留source_available_at门禁，且运行仅限mode=test并阻断网络。EvidenceRecord receipt增加value_sha256/effective区间/assumption_ref/version_id；旧清单缺字段时fail-closed并要求重新生成。精确HEAD CI仍待完成。
 - U30仍受P2来源许可/成员快照有效区间和P3逐日时间证据约束；本轮不把`pit_eligible`提升为true，不注册、不调度、不生产运行。
 
 
@@ -450,3 +450,11 @@
 
 - PR #400（Draft）候选从U13既有eligible rows公开逐日`source_available_at`/`collected_at`，每个3/5/10/20窗口携带现有`knowledge_mode`；pool sanitizer只放行精确字段。没有新增取数/归档。
 - PR #399已合入main（merge `cd641ff510577b11817886951a23c5ec18a17de9`），修复replay finding event_time与实际collected_at混淆。该修复不解决adapter的DataMode/evidence_mode兼容，也不代表严格PIT来源资格成立。
+
+
+## 2026-12-30｜P5 DataMode适配器当前主线候选
+
+- PR #403（Draft）从main `6e6fcf1e378f45bf336ea5b6793559b92f406f97`重建，不依赖旧PR #38分支；PR #402为旧基线候选，待新PR精确CI后关闭为superseded/unmerged。
+- adapter不再向ReplayContext传入旧`evidence_mode`参数，而是先重验manifest与EvidenceRecord，再映射当前`require_collected_by_asof`；STRICT_ARCHIVED=True，PUBLIC/PROXY=False。
+- 运行限定mode=test，核对代码/参数SHA，并在整个unit.run期间禁用网络；finding事件时间复用PR #399的as_of/collected_at分离。
+- 这只是P5 test-mode adapter候选，不是U30注册、调度或生产运行；P2/P3资格未满足时U30仍保持`pit_eligible=false`。

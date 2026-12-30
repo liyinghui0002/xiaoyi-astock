@@ -154,9 +154,14 @@ class EvidenceRecord:
                 mode == DataMode.STRICT_ARCHIVED and collected <= cutoff and first_seen <= cutoff
             ),
             "payload_sha256": self.payload_sha256,
+            "value_sha256": self.value_sha256,
             "source_ref": self.source_ref,
             "source_family": self.source_family,
             "timestamp_precision": self.timestamp_precision,
+            "effective_from": self.effective_from,
+            "effective_to": self.effective_to,
+            "assumption_ref": self.assumption_ref,
+            "version_id": self.version_id,
             "value": self.value,
         }
 

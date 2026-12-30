@@ -16,6 +16,10 @@ on:
       - "units/u13_fund_flow_windows.py"
       - "tests/test_u13_fund_flow_windows.py"
       - "tests/test_pool_flow_windows_public.py"
+      - "research/pit_backtest/engine.py"
+      - "research/pit_backtest/xiaoyi_adapter.py"
+      - "tests/test_pit_backtest_engine.py"
+      - "tests/test_pit_backtest_xiaoyi_adapter.py"
       - "ci/run_group.py"
       - "tests/test_fact_lineage.py"
       - "tests/test_run_group_lineage_receipt.py"
@@ -43,5 +47,9 @@ jobs:
         run: |
           python3 -m unittest tests.test_u13_fund_flow_windows -v
           python3 -m unittest tests.test_pool_flow_windows_public -v
+      - name: Run PIT engine and Xiaoyi adapter contracts
+        run: |
+          python3 -m unittest tests.test_pit_backtest_engine -v
+          python3 -m unittest tests.test_pit_backtest_xiaoyi_adapter -v
       - name: Run full repository test suite
         run: python3 -m unittest discover -s tests -v

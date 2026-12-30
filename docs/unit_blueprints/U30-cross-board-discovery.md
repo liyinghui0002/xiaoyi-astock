@@ -327,9 +327,9 @@ P4纯函数、公开输出消费和状态变化回归已由PR #359合入main；�
 ## 本轮阶段状态校准（2026-12-30）
 
 - P2：成员源许可与可信时间字段仍未满足，自动采集/长期归档暂停。
-- P3：U13逐窗时间证据公开契约由PR #400（Draft）候选补齐；合并前main仍缺字段，U30保持pit_eligible=false。K线响应矩阵仍是显式输入的非PIT诊断，未自动接线。
+- P3：PR #400已合入main，U13每窗knowledge_mode和逐日source_available_at/collected_at已通过显式pool白名单公开；U30仍保持pit_eligible=false，P2/P3资格未满足。K线响应矩阵仍是显式输入的非PIT诊断，未自动接线。
 - P4：PR #359已合入并通过当时精确HEAD测试；真实运行态历史尚未产生。
-- P5：共享PIT引擎PR #391、OutcomeLedger PR #396和replay finding事件时间修复PR #399均已合入main；U30 adapter仍需完成DataMode/evidence_mode兼容和证据重验，P2/P3严格PIT资格仍未满足。
+- P5：共享PIT引擎PR #391、OutcomeLedger PR #396和事件时间修复PR #399均已合入main；PR #403（Draft）当前main adapter候选正在验证DataMode映射与EvidenceRecord重验，P2/P3严格PIT资格仍未满足。
 - P6：PR #364的U30CrossBoard(mode=test)合成数据隔离生命周期烟测已合入并通过CI；不代表自然数据或生产运行。
 - P7未开始；U30仍未注册、未调度、未生产运行。
 
@@ -347,3 +347,11 @@ P4纯函数、公开输出消费和状态变化回归已由PR #359合入main；�
 - replay findings的`event_time`和`first_entry_time`使用`ReplayContext.as_of`；`collected_at`保持实际写入时刻；普通运行与runlog墙钟时间不变。
 - 精确HEAD Full-mode Run `52681726063` / Job `163037167241`：2328 tests / OK；Freshness Run `52681726020` / Job `163037167098` SUCCESS。
 - 只修复事件时间语义，不代表adapter、DataMode映射、P2/P3数据资格或U30生产回放完成。
+
+
+## 26. P5当前main DataMode适配器候选（PR #403，2026-12-30）
+
+- 不把旧分支的`evidence_mode`关键字原样传入当前ReplayContext；先重验manifest、StrategyVersion、EvidenceRecord及universe evidence。
+- STRICT_ARCHIVED使用collection cutoff；PUBLIC/PROXY仅在各自availability_basis/assumption_ref验证通过后允许事后采集时间，并仍要求source_available_at不晚于as_of。
+- unit仅在mode=test运行，runtime code SHA/parameter SHA必须匹配，并在运行期间禁用socket网络。
+- PR #403仍待精确HEAD CI；不代表P2/P3严格PIT资格或生产接线完成。
