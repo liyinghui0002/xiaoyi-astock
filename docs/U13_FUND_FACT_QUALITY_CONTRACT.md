@@ -45,6 +45,14 @@
 - date-only 源的 `source_available_at` 取 `first_observed_at`（最紧的真实可用性上界），不再随每次刷新整体后移。
 - 旧记录没有 `first_observed_at` 时，以旧 `collected_at` 作为首次观察继承，不追溯改写历史数值。
 
+### 2.3 交易时段感知的新鲜度（不把未发布误判为过期）
+
+- 期望交易日统一由 `core.calendar.expected_completed_trading_days(as_of)` 计算：日期-only 截面不包含当日；带时刻截面仅在上海时间达到 15:00 后才包含当日；周末/节假日不期待新增日K/日级资金事实。
+- **最新已完成交易日尚未出现在供应商响应中，不自动判为 stale。** 若没有经核验的供应商/端点/交易日发布时间截止点，状态为 `awaiting_source_publication`（UNKNOWN/待源发布），而不是数据源故障或 stale。
+- 只有调用方提供已验证的截止点（键为 `<vendor>:<YYYY-MM-DD>` 或通用 `*:<YYYY-MM-DD>`），且上海时间已越过该截止点，才允许把缺少该交易日记录判为 `stale`。不得凭经验猜测 15:30、16:00 或其他发布时间。
+- 已有记录仍按 `source_available_at`、`collected_at` 的真实性与先后顺序校验；缺失源时间继续 UNKNOWN，不用采集时间伪造供应商发布时间。
+- coverage 的 `freshness_counts.awaiting_source_publication` 单独统计等待源发布数量；不与 `fresh`、`stale`、`failed` 混算。
+
 ### 2.3 可观测
 
 - `fund_flow_daily.quality.time_evidence_counts` 四键计数（含 `unclassified` 旧行）。
