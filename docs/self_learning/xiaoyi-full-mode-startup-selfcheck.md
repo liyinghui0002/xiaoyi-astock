@@ -141,6 +141,16 @@
 - 通用工作规律至少接入 `AGENTS.md` 和本启动自检；程序可检查的规则必须加入 `ci/xiaoyi_full_mode_preflight.py` 的 `REQUIRED_MARKERS`，并测试删除标记后preflight失败。
 - 运行时行为规律必须接入对应业务函数/worker/调度消费者及行为测试；仅有文档或preflight标记不代表运行时行为已实现。
 - 状态必须分别记录已归档、已接线、测试通过、已合并、生产验证；不得跨级宣称。
+- **规则ID完整性**：启动时扫描 `AGENTS.md` 中所有稳定 `*_001` 规则ID；每个ID必须在本文件出现，并列入Preflight的 `REQUIRED_MARKERS["AGENTS.md"]`。缺任一项即启动门失败，不能只凭本文件存在判断规则已接线。
+
+### 七项此前缺少同ID启动索引的高风险规则
+- `RUN_PR_EVIDENCE_RECONCILIATION_001`：逐PR核对当前main/base/head、changed files/patch、review threads；逐Run读取Job steps与原始日志，记录checkout SHA、event、attempt和失败步骤。日志/steps缺失标UNKNOWN，不推断测试结果。
+- `BRANCH_CLEANUP_RECHECK_001`：先读 `docs/audit/2026-12-30-branch-cleanup-audit.md` 与 `docs/branch-quarantine-manifest.json`；逐项验证HEAD祖先关系、已合并PR、无开放PR、保护状态和workflow依赖。缺少受支持删除入口时只登记待清理，不用移动ref或删文件伪装删除。
+- `FUND_ATTITUDE_PROMOTION_EVIDENCE_001` 与 `FUND_ATTITUDE_PROMOTION_SCHEDULE_WINDOW_ATTRIBUTION_001`：仅在有已核实基线、真实日志目录、Run清单和窗口边界时，复用 `ci/fund_attitude_promotion_evidence.py` 做只读证据/窗口归因；不得臆造基线、dispatch、rerun或cancel。
+- `MULTI_AI_COMPARISON_SAFETY_BOUNDARY_001`：读取 `ci/multi_ai_compare_audit.py` 与共享池契约；同源抽取不得算独立共识，身份未经认证保持未验证，独立推演须先锁定本席位输出再揭盲。
+- `MULTI_AI_POOL_CONTRACT_001` 与 `MULTI_AI_SHARED_POOL_CLOUD_001`：复核 `core/multi_ai_pool.py`、云仓 `shared_pool/README.md` 与授权边界；只共享白名单结构化事实/意见，不把私有原文写入公开runtime-data；云仓写入需授权并回读SHA。
+- `MULTI_AI_STRUCTURED_LEDGER_001`：按需检查 `core/ai_feedback.py`、U26集成和 `ci/snapshot.py`，确认仅枚举化结构字段进入公开账本，身份仍为self_asserted_unverified，U08/自由文本/测试文件被排除。
+- 本节的“按需运行”不表示自动调度或生产启用；必须根据真实触发条件执行，未触发/无证据时标记NOT_RUN或UNKNOWN并给出下一检查条件。
 
 ## HISTORICAL_CAPABILITY_FALSE_NEGATIVE_001｜历史可用能力误判防复发
 
