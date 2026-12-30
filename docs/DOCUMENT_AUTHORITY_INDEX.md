@@ -314,3 +314,11 @@
 Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还是无法实际投产啊」：段 105 的 3 个 gate 曾硬编码为 `not_observed` / `UNKNOWN` / `UNKNOWN`，段 106 只看 coverage 键，段 107 只补汇合视图，**判读链未闭环**。本段同时做两件事：① 在 `ci/u30_mainline_admission_audit.py` 内新增 `evidence_driven_phase_status`，把三项状态改为从 U30 蓝图文本标记判读（实测 `ci_synthetic_fixture_only` / `license_not_verified` / `not_started`），`static_status_eliminated=true`，段 105 守卫同步期望键集并新增 2 条禁止硬编码回归的静态守卫；② 新增 `ci/u30_production_admission_reconciliation.py`，把段 105/106/107/108 四张只读视图合成一张核销表，9 个 gate 各带 `evidence_source` / `evidence_tier` / `evidence_state` / `requires`。唯一契约 `docs/U30_PRODUCTION_ADMISSION_RECONCILIATION_CONTRACT.md`。
 
 **证据驱动判读链已闭合，物理投产前置未到达**：`production_readiness.status=not_adjudicated`、`owner_authorization_required=true`，六项前置为 Owner 单独授权、P2 许可、P7 评审、U30 自然回执、G3 微信实收、G5 稳定性验收；不得以文档、契约、测试或只读视图代替生产验收（§47.6 G5 / §47.8）。`adjudication=none`、fail-open、双负向：既不把硬编码已消除/四视图已汇合报成 U30 已投产，也不因仍缺证据判代码未合入/部署失败/违规。不改 `registry.py`/`PLANNED`/`ci/run_group.py`/单元代码/三层白名单/调度/cron/Secret/Runner/通知/交易/U08/`runtime-data`，不注册 U30、不启动 P6/P7，不 `run_now`/dispatch/rerun/cancel。
+
+
+## 2026-12-31｜U14五指数新浪/腾讯日K技术资格研究
+- **研究审计**：`docs/audit/u14-multi-source-index-fallback-qualification.md`；记录新浪/腾讯五指数日K、实时快照一次性探测、跨源收盘价差异、时间证据与数据权利边界。
+- **离线规范化**：`core/index_kline_normalize.py::normalize_index_kline_rows`；日期/符号/价格关系/重复日期校验，保留来源原生单位与缺失值，不合成`source_available_at`。
+- **一次性探针**：`scripts/probe_u14_sina_tencent_index_sources.py`；只输出计数、日期、哈希和字段存在性，不输出/落盘原始行情；手动`workflow_dispatch`，无schedule。
+- **测试**：`tests/test_index_kline_normalize.py`；与U14五指数`INDEX_SYMBOLS`/`INDEX_NAMES`保持同源。
+- **状态**：PR #471研究候选；技术可访问一次不等于生产资格，数据许可、重复稳定性、逐行首次观察时间、OHLC全字段对齐仍未通过；不接生产facts。
