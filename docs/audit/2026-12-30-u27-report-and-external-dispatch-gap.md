@@ -55,3 +55,42 @@
 - 14:35 close自然运行：检查时尚未到时点。
 - OpenClaw外部cron三件套：本轮未能读取，待宿主访问。
 - 生产恢复：未宣称完成。
+
+
+## 2026-12-30 16:43 +08｜14:35 close / 14:50 external fallback 后验回读
+
+**回读基线**：main `6b8f23fb058927af57df39379ad5ca1b2b650e60`；runtime-data `087667a307c370ab1aea4321f37ffbdadd5bb140`；仅使用GitHub公开Actions与runtime-data公开输出，不访问OpenClaw宿主。
+
+### 1. 14:35自然close组
+
+- 重新读取 `scheduled-run.yml` 的最近100条schedule事件；12月30日实际存在的 `xiaoyi-scheduled-run` schedule Run 只有：
+  - Run `52667749208`：11:03:11 +08，`EVENT_SCHEDULE=40 0 * * 1-5`；
+  - Run `52700763887`：15:11:04 +08，`EVENT_SCHEDULE=40 0 * * 1-5`；
+  - Run `52706990481`：15:55:01 +08，`EVENT_SCHEDULE=20 1 * * 1-5`；
+  - Run `52711605912`：16:26:09 +08，`EVENT_SCHEDULE=35 1,2,3,5 * * 1-5`。
+- 未发现12月30日 `EVENT_SCHEDULE=35 6 * * 1-5`（14:35 close）对应的 `scheduled-run` 事件。其他schedule工作流（如market-calendar-watch）不算close组回执。
+- 16:26 Run `52711605912` / Job `163134965922` SUCCESS，但其EVENT_SCHEDULE是09:35/10:35/11:35/13:35盘中组合，不是14:35 close。该Job通知worker汇总为 `processed=0, accepted=0, deferred=1, stale=0`；日志中的 `notification_report_type=null`、`notification_report_outbox_status=null`，不能当作close报告入队或发送。
+- runtime-data最新commit `087667a307c370ab1aea4321f37ffbdadd5bb140`（snapshot Run `52711605912`）；U27 display最新 `published_at=2026-12-30 16:29:15`、`brief_file=reports/daily_brief_2026-12-30.md`。它不是 `close_watch_brief`，不能替代14:35 close回执。
+
+### 2. 外部14:50 watchdog dispatch
+
+- 重新读取 `event=workflow_dispatch` 最近100条（当前共35条，已覆盖全部返回结果）：最新仍为Run `52471844642`，时间 `2026-12-29T07:20:03Z`（15:20:03 +08）。
+- 未发现2026-12-30任何 `scheduled-run.yml` workflow_dispatch运行；因此14:50外部dispatch仍是 `EXTERNAL_DISPATCH_NOT_OBSERVED`。
+- 未读取OpenClaw cron job `5bead22e`、`~/bin/xiaoyi_watchdog_dispatch.sh`、`~/bin/dispatch.log`或PAT文件元数据；本轮没有外部宿主访问能力，不推断cron已删除/已触发，也不读取或要求PAT明文。
+
+### 3. 当前分层结论与边界
+
+- 14:35 close自然运行：未观察到。
+- 14:50外部dispatch：未观察到。
+- 16:26盘中组合自然Run：已执行、GitHub Job SUCCESS；但不是close组。
+- 16:29 U27 display：已发布daily_brief；不等于close_watch_brief，也不证明报告outbox queued。
+- Provider accepted / device receipt：本轮无新设备送达证据，仍UNKNOWN。
+- 根因仍需在OpenClaw宿主侧区分cron触发、agentTurn、脚本、HTTP与GitHub dispatch各层；未授权/未访问的宿主项保留UNKNOWN。
+- 未修改production cron、workflow schedule、Runner权限、Secret、recipient/opt-in、静默窗口、真实通知或交易阈值；不新增第二调度器。
+
+### 4. 配置层交叉核验（区分“未配置”与“触发未观察到”）
+
+- GitHub workflow API显示 `scheduled-run.yml` 状态为 `active`（workflow id `462675744`）。
+- 当前YAML仍配置14:35 `35 6 * * 1-5`、15:45 watchdog `45 7 * * 1-5`、每小时 `7,27,47 * * * 1-5` 三组schedule；`ci/schedule_registry.py` 分别映射为 `close`、`watchdog`、`watchdog`。
+- 12月30日最近100条schedule事件中，`scheduled-run.yml` 仅见11:03、15:11、15:55、16:26四次自然运行；没有14:35 close、15:45 watchdog或当日每小时watchdog事件。Schedule配置和映射存在，缺的是对应触发回执。
+- 这把故障范围缩小到GitHub schedule事件未触发/未送达（或被平台延迟/丢弃）与外部watchdog未触发/未dispatch两层；没有宿主cron日志，不能判定OpenClaw本地cron根因，也不能将其归因于workflow未启用。
