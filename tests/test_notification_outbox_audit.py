@@ -57,6 +57,26 @@ class OutboxAuditTests(unittest.TestCase):
             rows = audit.load_messages(p)
             self.assertEqual(len(rows), 1)
 
+    def test_delivery_state_counts_are_opt_in_bounded_and_metadata_only(self):
+        messages = [
+            {**_msg(mid="m1"), "delivery_state": "pending_confirmation"},
+            {**_msg(mid="m2"), "delivery_state": "receipt_unavailable"},
+            {**_msg(mid="m3"), "delivery_state": "unexpected_state"},
+        ]
+        legacy = audit.audit(messages)
+        self.assertNotIn("delivery_state_counts", legacy)
+        result = audit.audit(messages, include_delivery_state=True)
+        self.assertEqual(result["delivery_state_counts"], {
+            "pending_confirmation": 1,
+            "receipt_unavailable": 1,
+            "provider_accepted_unconfirmed": 0,
+            "not_recorded": 1,
+        })
+        dumped = json.dumps(result, ensure_ascii=False)
+        self.assertNotIn("SECRET BODY", dumped)
+        self.assertNotIn("content", dumped)
+        self.assertNotIn("unexpected_state", dumped)
+
     def test_read_only_no_network_imports(self):
         src = (ROOT / "ci" / "notification_outbox_audit.py").read_text(encoding="utf-8")
         for token in ("urllib", "requests", "smtplib", "subprocess"):
