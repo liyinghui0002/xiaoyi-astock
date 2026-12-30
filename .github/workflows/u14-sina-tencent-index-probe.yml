@@ -1,0 +1,20 @@
+name: U14 Sina and Tencent index source qualification (manual, one-shot)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  bounded-index-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHONPATH: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install pinned AKShare client
+        run: python -m pip install "akshare==1.20.74"
+      - name: Run one-shot five-index qualification
+        run: python scripts/probe_u14_sina_tencent_index_sources.py
