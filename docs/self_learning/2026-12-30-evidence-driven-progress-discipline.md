@@ -56,3 +56,11 @@
 - 修复：测试只对多 AI 反馈规则的两个权威文件（`AGENTS.md` 与启动自检）断言该 marker；证据驱动规则的 README/AGENTS/selfcheck 三入口覆盖由 `test_xiaoyi_full_mode_preflight.py` 独立负向测试验证。没有删除任何规则检查。
 - 首轮触发该缺陷的 CI：Run `52659625208` / Job `162964390781`，1863 tests / 1 failure。修复后必须以新精确 HEAD 重跑全套测试，未跑前不得宣称通过。
 
+
+
+## 2026-12-30｜规则ID动态守卫跟进第84段主线
+
+- PR #378最初精确HEAD `26796eeda29ef9acb01a7aef6886f3fd2dce228f`在main `cd550a40fbdc2df5b7b31725d0c44a84428b74c5`上通过2121 tests / OK与Freshness；随后main并发推进至`79b462d491d8c0493258b5ae07124a426cd14c5c`并新增`MULTI_AI_DAILY_FEEDBACK_INDEPENDENCE_NARRATIVE_PARITY_001`。
+- 最新main静态回读：AGENTS 43个规则ID、启动自检36个、AGENTS必需标记33个、自检必需标记32个。原候选分支因此落后4提交，旧CI不能作为最新main验收。
+- 已按最新main重建候选，保留第84段新规则和测试，并补齐缺失规则索引/标记；四向动态检查仍从AGENTS正文扫描全部稳定规则ID。
+- 最新候选精确HEAD测试尚未运行；本条仅记录迁移事实，不宣称完成。
