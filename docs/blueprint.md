@@ -3446,7 +3446,7 @@ E-54 不 dispatch/rerun/cancel 不变，段 60/61/62 不重编号，#305 转正�
 | 小单元介绍 | `docs/unit_blueprints/U26-multi-ai-feedback-learning.md` 补直白版意图段 |
 | AI 接手说明 | `docs/XIAOYI_PROJECT_VISION_AND_HANDOVER.md` 第七节 |
 | 规则/启动入口 | `AGENTS.md` 新规则段 + BOOTSTRAP 首读第 0 项；启动自检新增段；preflight REQUIRED_FILES 27 → **28/28**、两个必需标记列表开工前实测 183/183 → **187/187**（段 86 记 148/148 为旧快照，不追溯改写） |
-| 测试与 CI | `tests/test_multi_ai_owner_intent_onboarding.py` **14 tests**（静态 + 负向守卫）；workflow 精确 paths 195 → **200**；本地全量 **2338 tests OK**、preflight **pass** |
+| 测试与 CI | `tests/test_multi_ai_owner_intent_onboarding.py` **14 tests**（静态 + 负向守卫）；workflow 精确 paths 195 → **200**；汇合并发窗口后本地全量 **2342 tests OK**、preflight **pass** |
 | 接口唯一权威表 | `docs/deployment.md` 第十四节「接手意图入口」行 |
 | 文档权威索引 | `docs/DOCUMENT_AUTHORITY_INDEX.md` 段 87 条目 |
 | 自我学习箱 | `docs/self_learning/2026-12-30-multi-ai-owner-intent-onboarding.md` + 云仓 `*-summary.md` |
