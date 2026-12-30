@@ -1,9 +1,62 @@
 import unittest
 
-from scripts.probe_baostock_index_kline import validate_index_rows
+from scripts.probe_baostock_index_kline import (
+    login_with_bounded_retry,
+    validate_index_rows,
+)
 
 
 class BaoStockIndexKlineProbeTests(unittest.TestCase):
+    def test_transient_login_receive_error_retries_once_then_succeeds(self):
+        class LoginResult:
+            def __init__(self, code):
+                self.error_code = code
+
+        responses = iter([LoginResult("10002007"), LoginResult("0")])
+        sleeps = []
+        result, attempts, error = login_with_bounded_retry(
+            lambda: next(responses),
+            sleep_fn=sleeps.append,
+            max_attempts=3,
+            retry_delay_seconds=5,
+        )
+        self.assertEqual(result.error_code, "0")
+        self.assertEqual(attempts, 2)
+        self.assertIsNone(error)
+        self.assertEqual(sleeps, [5])
+
+    def test_non_transient_login_error_fails_without_retry(self):
+        class LoginResult:
+            error_code = "10001001"
+
+        calls = []
+        result, attempts, error = login_with_bounded_retry(
+            lambda: calls.append(True) or LoginResult(),
+            sleep_fn=lambda _: self.fail("non-transient errors must not retry"),
+            max_attempts=3,
+        )
+        self.assertEqual(result.error_code, "10001001")
+        self.assertEqual(attempts, 1)
+        self.assertEqual(error, "10001001")
+        self.assertEqual(len(calls), 1)
+
+    def test_transient_login_error_stops_at_hard_attempt_limit(self):
+        class LoginResult:
+            error_code = "10002007"
+
+        calls, sleeps = [], []
+        result, attempts, error = login_with_bounded_retry(
+            lambda: calls.append(True) or LoginResult(),
+            sleep_fn=sleeps.append,
+            max_attempts=99,
+            retry_delay_seconds=2,
+        )
+        self.assertEqual(result.error_code, "10002007")
+        self.assertEqual(attempts, 3)
+        self.assertEqual(error, "10002007")
+        self.assertEqual(len(calls), 3)
+        self.assertEqual(sleeps, [2, 2])
+
     def test_accepts_sorted_or_unsorted_valid_daily_index_bars(self):
         rows = [
             {"date": "2026-12-29", "code": "sh.000001", "open": "100", "high": "103",
