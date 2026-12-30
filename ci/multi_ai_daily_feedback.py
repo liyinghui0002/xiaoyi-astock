@@ -211,6 +211,42 @@ COHERENCE_HINTS = {
     "coherence_verified": "仅按 by_independence_counts 分层观察；同源抽取不得混算为独立共识",
 }
 
+# 段 81：段 77 白名单透传的 provenance 从未与四态分组类别做相容性对账。
+# 段 78 查覆盖集合、段 79 查分组归属、段 80 查状态字段自洽，均无法发现
+# 「来源声明与 by_independence 非空类别矛盾」的跨快照拼接 / 手工改写标注。
+# 本段仍只扩展同一反馈入口：纯内容、fail closed、零 IO/零网络/无时钟、不裁决不抬升。
+INDEPENDENCE_PROVENANCE_PARITY_RULE = "MULTI_AI_DAILY_FEEDBACK_INDEPENDENCE_PROVENANCE_PARITY_001"
+PROVENANCE_PARITY_CLASSES = compare.INDEPENDENCE_CLASSES
+PROVENANCE_INDEPENDENT_CLASSES = frozenset({"INDEPENDENT", "NON_BLIND"})
+PROVENANCE_EXTRACTION_CLASSES = frozenset({"UNVERIFIED", "COPIED_REFERENCE"})
+PROVENANCE_PARITY_FIELDS = (
+    "provenance_parity_rule_id", "provenance_parity_state", "provenance_parity_note",
+    "provenance_parity_hint", "provenance_observed", "provenance_independent_ai_ids",
+    "provenance_extraction_ai_ids", "provenance_nonempty_classes", "provenance_aligned",
+    "provenance_is_consensus_evidence", "provenance_non_gate", "provenance_is_gate",
+)
+PROVENANCE_PARITY_STATES = frozenset({
+    "provenance_not_checked", "provenance_shape_invalid",
+    "provenance_extraction_conflict", "provenance_independent_conflict",
+    "provenance_unknown_conflict", "provenance_parity_verified",
+})
+PROVENANCE_PARITY_NOTES = {
+    "provenance_not_checked": "未提供段 76 分层结果，不作来源声明相容对账；不推断来源一致",
+    "provenance_shape_invalid": "标注形状非法或 provenance/分组容器异常，fail closed 只记状态不采信",
+    "provenance_extraction_conflict": "来源声明为主系统公开输出抽取，却出现 INDEPENDENT/NON_BLIND 分组；fail closed 不把同源抽取标成独立推演来源",
+    "provenance_independent_conflict": "来源声明为独立推演，却无任何独立类别 ai_id；fail closed 不把声明当作独立推演证据",
+    "provenance_unknown_conflict": "来源声明未知却承载独立类别 ai_id；fail closed 不用未知来源支撑独立性结论",
+    "provenance_parity_verified": "来源声明与四态分组非空类别相容；仅为来源对账，不宣称独立推演、揭盲或收益结论成立",
+}
+PROVENANCE_PARITY_HINTS = {
+    "provenance_not_checked": "由调用方显式提供已核实的段 76 分层结果并开启 --independence-provenance-parity",
+    "provenance_shape_invalid": "按段 76 唯一入口重新生成分层结果，不手工改写 provenance 或分组容器",
+    "provenance_extraction_conflict": "保持 main_system_output_extraction 口径或重新生成来源声明，不混算同源抽取与独立类别",
+    "provenance_independent_conflict": "独立推演来源须有独立类别席位的显式标注；声明不等于身份核验或独立推演已核验",
+    "provenance_unknown_conflict": "补齐已核实的 provenance 来源，或按段 76 契约不声明独立类别",
+    "provenance_parity_verified": "仅按 by_independence_counts 分层观察；同源抽取不得混算为独立共识",
+}
+
 
 def _valid_date(value: Any) -> bool:
     return isinstance(value, str) and bool(multi_ai_pool.DATE_RE.match(value))
@@ -682,17 +718,88 @@ def _independence_field_coherence(annotation: Any,
     }
 
 
+def _independence_provenance_parity(annotation: Any,
+                                    normalized: dict[str, Any] | None) -> dict[str, Any]:
+    """段 81：纯内容来源声明相容对账；零 IO/零网络/无时钟、不裁决不抬升证据等级。
+
+    normalized 由 `_validate_independence_annotation` 产出；独立复验形状，
+    绝不因上游已校验而省略 fail closed。状态优先级：形状 → 抽取声明冲突 →
+    独立声明冲突 → 未知声明冲突 → 相容通过。provenance 值域与四态类别
+    均复用段 76 `ci/multi_ai_compare_audit.py` 单一语义源，不重新生成分层结果。
+    """
+    fields = normalized.get("fields") if isinstance(normalized, dict) else None
+    counts = normalized.get("counts") if isinstance(normalized, dict) else None
+    shape_ok = isinstance(fields, dict) and isinstance(counts, dict)
+    provenance = ""
+    independent_ids: list[str] = []
+    extraction_ids: list[str] = []
+    nonempty: list[str] = []
+    if shape_ok:
+        provenance = fields.get("provenance")
+        shape_ok = provenance in compare.PROVENANCE_CLASSES
+    if shape_ok:
+        if set(counts) != set(PROVENANCE_PARITY_CLASSES):
+            shape_ok = False
+        else:
+            for cls in PROVENANCE_PARITY_CLASSES:
+                entry = counts.get(cls)
+                ids = entry.get("ai_ids") if isinstance(entry, dict) else None
+                if not isinstance(ids, list) or any(
+                        not isinstance(x, str) or not multi_ai_pool.AI_ID_RE.fullmatch(x)
+                        for x in ids):
+                    shape_ok = False
+                    break
+                if ids:
+                    nonempty.append(cls)
+                if cls in PROVENANCE_INDEPENDENT_CLASSES:
+                    independent_ids.extend(ids)
+                else:
+                    extraction_ids.extend(ids)
+    independent_ids = sorted(set(independent_ids))
+    extraction_ids = sorted(set(extraction_ids))
+    if annotation is None:
+        state = "provenance_not_checked"
+    elif not shape_ok:
+        state = "provenance_shape_invalid"
+    elif provenance == "main_system_output_extraction" and independent_ids:
+        state = "provenance_extraction_conflict"
+    elif provenance == "independent_inference" and not independent_ids:
+        state = "provenance_independent_conflict"
+    elif provenance == "unknown" and independent_ids:
+        state = "provenance_unknown_conflict"
+    else:
+        state = "provenance_parity_verified"
+    if state not in PROVENANCE_PARITY_STATES:  # pragma: no cover - fail closed guard
+        state = "provenance_shape_invalid"
+    return {
+        "provenance_parity_rule_id": INDEPENDENCE_PROVENANCE_PARITY_RULE,
+        "provenance_parity_state": state,
+        "provenance_parity_note": PROVENANCE_PARITY_NOTES[state],
+        "provenance_parity_hint": PROVENANCE_PARITY_HINTS[state],
+        "provenance_observed": provenance if shape_ok else "",
+        "provenance_independent_ai_ids": independent_ids if shape_ok else [],
+        "provenance_extraction_ai_ids": extraction_ids if shape_ok else [],
+        "provenance_nonempty_classes": sorted(nonempty) if shape_ok else [],
+        "provenance_aligned": state == "provenance_parity_verified",
+        "provenance_is_consensus_evidence": False,
+        "provenance_non_gate": True,
+        "provenance_is_gate": False,
+    }
+
+
 def independence_bridge_section(annotation: Any,
                                 observed_ai_ids: Any = None,
                                 group_parity: bool = False,
-                                coherence: bool = False) -> dict[str, Any]:
+                                coherence: bool = False,
+                                provenance_parity: bool = False) -> dict[str, Any]:
     """段 77：纯内容桥接，不读文件、不联网、无时钟、不重复解析共享池或对比报告。
 
     annotation 只能由调用方显式提供已核实的段 76 `independence_layering` 结果；
     缺省 `annotation_not_supplied`（build_feedback 不新增键，旧契约逐字不变），
     非法形状 `annotation_shape_invalid`，绝不从反馈包自身反推独立性。
     group_parity 为段 79 可选开关，缺省 False 时段 77/78 输出逐字不变；
-    coherence 为段 80 可选开关，缺省 False 时段 77/78/79 输出逐字不变。
+    coherence 为段 80 可选开关，缺省 False 时段 77/78/79 输出逐字不变；
+    provenance_parity 为段 81 可选开关，缺省 False 时段 77/78/79/80 输出逐字不变。
     """
     state = "annotation_not_supplied"
     out: dict[str, Any] = {
@@ -735,6 +842,9 @@ def independence_bridge_section(annotation: Any,
     if coherence:
         # 段 80：仅调用方显式开启时追加字段自洽对账；不传时段 77/78/79 输出逐字不变。
         out.update(_independence_field_coherence(annotation, normalized))
+    if provenance_parity:
+        # 段 81：仅调用方显式开启时追加来源声明相容对账；不传时段 77/78/79/80 输出逐字不变。
+        out.update(_independence_provenance_parity(annotation, normalized))
     return out
 
 
@@ -748,7 +858,8 @@ def build_feedback(pool_rows: list[dict[str, Any]], cloud_rows: list[dict[str, A
                    independence_annotation: dict[str, Any] | None = None,
                    independence_observed_ai_ids: Any = None,
                    independence_group_parity: bool = False,
-                   independence_coherence: bool = False) -> dict[str, Any]:
+                   independence_coherence: bool = False,
+                   independence_provenance_parity: bool = False) -> dict[str, Any]:
     """纯只读构造每日反馈包；不访问网络、不写云仓、不读取凭据。"""
     if not feedback_date:
         status = "date_unspecified"
@@ -798,7 +909,8 @@ def build_feedback(pool_rows: list[dict[str, Any]], cloud_rows: list[dict[str, A
         # 段 77：缺省不新增键，旧输出契约逐字不变（digest 源亦不变）
         **({"independence_bridge": independence_bridge_section(
                independence_annotation, independence_observed_ai_ids,
-               independence_group_parity, independence_coherence)}
+               independence_group_parity, independence_coherence,
+               independence_provenance_parity)}
            if independence_annotation is not None else {}),
         "boundary": {
             "no_buy_sell_advice": True,
@@ -920,6 +1032,13 @@ def to_markdown(report: dict[str, Any]) -> str:
                          f"透传 `{b['observed_layering_state']}`；非空类别 {b['nonempty_independence_classes']}；"
                          f"结果窗口 {b['outcome_horizons_observed']}；aligned={b['coherence_aligned']}；"
                          f"{b['coherence_note']}")
+        if "provenance_parity_state" in b:
+            lines.append(f"- 来源声明相容对账（`{INDEPENDENCE_PROVENANCE_PARITY_RULE}`，只读）："
+                         f"状态 `{b['provenance_parity_state']}`；provenance `{b['provenance_observed']}`；"
+                         f"独立类别 ai_id {b['provenance_independent_ai_ids']}；"
+                         f"抽取类别 ai_id {b['provenance_extraction_ai_ids']}；"
+                         f"非空类别 {b['provenance_nonempty_classes']}；"
+                         f"aligned={b['provenance_aligned']}；{b['provenance_parity_note']}")
         lines.append("")
     lines += [
         "## 五、边界声明",
@@ -961,6 +1080,10 @@ def main(argv: list[str] | None = None) -> int:
                         help="optional segment-80 read-only field coherence reconciliation on "
                              "the caller-supplied segment-76 annotation; omitting it keeps "
                              "segment 77/78/79 output byte-for-byte, never a guess or remote fetch")
+    parser.add_argument("--independence-provenance-parity", action="store_true",
+                        help="optional segment-81 read-only provenance/class compatibility check on "
+                             "the caller-supplied segment-76 annotation; omitting it keeps "
+                             "segment 77/78/79/80 output byte-for-byte, never a guess or remote fetch")
     parser.add_argument("--format", default="md", choices=("json", "md"))
     parser.add_argument("--output", type=Path, default=None, help="optional local report path; default stdout only")
     args = parser.parse_args(argv)
@@ -991,7 +1114,8 @@ def main(argv: list[str] | None = None) -> int:
         independence_annotation=annotation,
         independence_observed_ai_ids=observed,
         independence_group_parity=args.independence_group_parity,
-        independence_coherence=args.independence_coherence)
+        independence_coherence=args.independence_coherence,
+        independence_provenance_parity=args.independence_provenance_parity)
     text = json.dumps({k: v for k, v in report.items() if k != "markdown"},
                       ensure_ascii=False, indent=2) if args.format == "json" else report["markdown"]
     if args.output:
