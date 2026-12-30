@@ -63,5 +63,36 @@ class OutboxAuditTests(unittest.TestCase):
             self.assertNotIn(token, src)
 
 
+    def test_attempt_correlation_is_opt_in_and_never_exposes_raw_receipt(self):
+        message = _msg()
+        message["attempts"] = [{
+            "attempt_id": "a1", "channel": "pushplus", "provider": "pushplus",
+            "status": "accepted", "attempted_at": "2026-12-28T03:01:00+00:00",
+            "receipt_at": "2026-12-28T03:01:01+00:00",
+            "api_code": "200", "delivery_state": "pending_confirmation",
+            "receipt_id": "short-code-a,short-code-b",
+        }]
+        default = audit.audit([message])
+        self.assertNotIn("attempt_correlation", default)
+        result = audit.audit([message], include_attempt_correlation=True)
+        self.assertEqual(len(result["attempt_correlation"]), 1)
+        row = result["attempt_correlation"][0]
+        self.assertEqual(row["receipt_count"], 2)
+        self.assertEqual(len(row["receipt_fingerprints"]), 2)
+        self.assertNotIn("short-code-a", json.dumps(result))
+        self.assertNotIn("short-code-b", json.dumps(result))
+        self.assertIn("LOCAL_ONLY", result["attempt_correlation_note"])
+
+    def test_attempt_correlation_flags_malformed_receipt_shape(self):
+        message = _msg()
+        message["attempts"] = [{"channel": "pushplus", "receipt_id": 12345}]
+        result = audit.audit([message], include_attempt_correlation=True)
+        row = result["attempt_correlation"][0]
+        self.assertTrue(row["receipt_shape_invalid"])
+        self.assertEqual(row["receipt_count"], 0)
+        self.assertEqual(row["receipt_fingerprints"], [])
+
+
+
 if __name__ == "__main__":
     unittest.main()
