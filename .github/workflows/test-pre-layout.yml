@@ -195,6 +195,7 @@ on:
       - "tests/test_notification_delivery_layering.py"
       - "tests/test_multi_ai_compare_independence_layering.py"
       - "tests/test_multi_ai_daily_feedback_independence_bridge.py"
+      - "tests/test_multi_ai_daily_feedback_independence_coverage.py"
 
 permissions:
   contents: read

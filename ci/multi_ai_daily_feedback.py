@@ -113,6 +113,31 @@ INDEPENDENCE_BRIDGE_FLAGS = (
 )
 INVALID_ANNOTATION_SENTINEL = {"__invalid_independence_annotation__": True}
 
+# 段 78：标注覆盖范围与反馈包「本包实际观测到的 ai_id」做只读对账。
+# 只对账不裁决：覆盖成立不代表独立推演/揭盲/收益已核验，绝不抬升证据等级或门禁。
+INDEPENDENCE_COVERAGE_RULE = "MULTI_AI_DAILY_FEEDBACK_INDEPENDENCE_COVERAGE_001"
+COVERAGE_STATES = frozenset({
+    "coverage_not_checked", "coverage_shape_invalid", "no_observed_ai_ids",
+    "no_declared_ai_ids", "annotation_covers_observed_ai_ids", "annotation_scope_mismatch",
+})
+COVERAGE_NOTES = {
+    "coverage_not_checked": "未提供观测集合或标注未纳入，不作覆盖对账；不推断一致性",
+    "coverage_shape_invalid": "观测集合形状非法（非容器/元素非 str/ai_id 不合规），fail closed 只记状态",
+    "no_observed_ai_ids": "本包未提供任何观测到的 ai_id；不宣称标注覆盖成立",
+    "no_declared_ai_ids": "段 76 结果中无已标注 ai_id；不把未标注 ai_id 折叠为已覆盖",
+    "annotation_covers_observed_ai_ids": "已标注 ai_id 集合与本包观测集合一致；仅为覆盖对账，不代表独立性已核验",
+    "annotation_scope_mismatch": "标注与本包观测集合不一致，fail closed 不把该标注视为本包有效证据",
+}
+COVERAGE_HINTS = {
+    "coverage_not_checked": "由调用方显式提供本包观测到的 ai_id 集合，并先提供已核实的段 76 分层结果",
+    "coverage_shape_invalid": "按 AI_ID_RE 收紧为字符串 ai_id 列表后重试，不自行 fetch 云仓",
+    "no_observed_ai_ids": "确认本包确实无观测 ai_id；否则显式提供集合再对账",
+    "no_declared_ai_ids": "由调用方按段 76 唯一入口提供已核实标注，不手工改写分层结果",
+    "annotation_covers_observed_ai_ids": "仅按 by_independence_counts 分层观察；同源抽取不得混算为独立共识",
+    "annotation_scope_mismatch": "重新生成本包对应的段 76 分层结果，或显式登记 missing/extra，不混算覆盖",
+}
+INVALID_OBSERVED_SENTINEL = {"__invalid_observed_ai_ids__": True}
+
 
 def _valid_date(value: Any) -> bool:
     return isinstance(value, str) and bool(multi_ai_pool.DATE_RE.match(value))
@@ -355,7 +380,53 @@ def _validate_independence_annotation(annotation: Any) -> dict[str, Any] | None:
     return {"fields": fields, "counts": counts}
 
 
-def independence_bridge_section(annotation: Any) -> dict[str, Any]:
+def _validate_observed_ai_ids(value: Any) -> list[str] | None:
+    """段 78：只接受调用方显式提供的字符串 ai_id 容器；异常一律 fail closed。"""
+    if not isinstance(value, (list, tuple, frozenset, set)):
+        return None
+    items = list(value)
+    if any(not isinstance(x, str) or not multi_ai_pool.AI_ID_RE.fullmatch(x) for x in items):
+        return None
+    return sorted(set(items))
+
+
+def _independence_coverage(fields: dict[str, Any] | None,
+                           observed_ai_ids: Any) -> dict[str, Any]:
+    """纯内容覆盖对账：不改段 77 状态、不抬升证据等级、零 IO/零网络/无时钟。"""
+    observed = _validate_observed_ai_ids(observed_ai_ids)
+    if observed is None:
+        state = "coverage_shape_invalid"
+    elif fields is None:
+        state = "coverage_not_checked"
+    elif not observed:
+        state = "no_observed_ai_ids"
+    else:
+        declared = sorted(set(fields.get("declared_ai_ids") or []))
+        if not declared:
+            state = "no_declared_ai_ids"
+        elif declared == observed:
+            state = "annotation_covers_observed_ai_ids"
+        else:
+            state = "annotation_scope_mismatch"
+    if state not in COVERAGE_STATES:  # pragma: no cover - fail closed guard
+        state = "coverage_shape_invalid"
+    declared = sorted(set(fields.get("declared_ai_ids") or [])) if fields else []
+    obs = observed or []
+    return {
+        "coverage_rule_id": INDEPENDENCE_COVERAGE_RULE,
+        "coverage_state": state,
+        "coverage_note": COVERAGE_NOTES[state],
+        "coverage_hint": COVERAGE_HINTS[state],
+        "observed_ai_ids": obs,
+        "missing_in_annotation": sorted(set(obs) - set(declared)) if state == "annotation_scope_mismatch" else [],
+        "extra_in_annotation": sorted(set(declared) - set(obs)) if state == "annotation_scope_mismatch" else [],
+        "annotation_covers_observed": state == "annotation_covers_observed_ai_ids",
+        "coverage_non_gate": True,
+    }
+
+
+def independence_bridge_section(annotation: Any,
+                                observed_ai_ids: Any = None) -> dict[str, Any]:
     """段 77：纯内容桥接，不读文件、不联网、无时钟、不重复解析共享池或对比报告。
 
     annotation 只能由调用方显式提供已核实的段 76 `independence_layering` 结果；
@@ -393,6 +464,10 @@ def independence_bridge_section(annotation: Any) -> dict[str, Any]:
     if normalized is not None:
         out.update(normalized["fields"])
         out["by_independence_counts"] = normalized["counts"]
+    if observed_ai_ids is not None:
+        # 段 78：仅调用方显式提供观测集合时追加覆盖对账；不传时桥接输出逐字不变。
+        out.update(_independence_coverage(normalized["fields"] if normalized else None,
+                                          observed_ai_ids))
     return out
 
 
@@ -403,7 +478,8 @@ def build_feedback(pool_rows: list[dict[str, Any]], cloud_rows: list[dict[str, A
                    source_main_sha: str | None = None,
                    seat_ai_id: str | None = None,
                    seat_member_table: Path | None = None,
-                   independence_annotation: dict[str, Any] | None = None) -> dict[str, Any]:
+                   independence_annotation: dict[str, Any] | None = None,
+                   independence_observed_ai_ids: Any = None) -> dict[str, Any]:
     """纯只读构造每日反馈包；不访问网络、不写云仓、不读取凭据。"""
     if not feedback_date:
         status = "date_unspecified"
@@ -451,7 +527,8 @@ def build_feedback(pool_rows: list[dict[str, Any]], cloud_rows: list[dict[str, A
         "seat_bridge": seat_bridge_section(seat_ai_id, seat_member_table),
         "receipts": receipts_observation(receipts_dir),
         # 段 77：缺省不新增键，旧输出契约逐字不变（digest 源亦不变）
-        **({"independence_bridge": independence_bridge_section(independence_annotation)}
+        **({"independence_bridge": independence_bridge_section(
+               independence_annotation, independence_observed_ai_ids)}
            if independence_annotation is not None else {}),
         "boundary": {
             "no_buy_sell_advice": True,
@@ -556,6 +633,11 @@ def to_markdown(report: dict[str, Any]) -> str:
                 "- 分层计数仅供只读观察；同源抽取不得混算为独立共识，不宣称独立推演、"
                 "揭盲完成或收益结论（independence_verified=False / outcome_verified=False）。",
             ]
+        if "coverage_state" in b:
+            lines.append(f"- 标注覆盖对账（`{INDEPENDENCE_COVERAGE_RULE}`，只读）："
+                         f"状态 `{b['coverage_state']}`；观测 ai_id {b['observed_ai_ids']}；"
+                         f"未标注 {b['missing_in_annotation']}；标注多出 {b['extra_in_annotation']}；"
+                         f"covers={b['annotation_covers_observed']}；{b['coverage_note']}")
         lines.append("")
     lines += [
         "## 五、边界声明",
@@ -585,6 +667,10 @@ def main(argv: list[str] | None = None) -> int:
                         help="optional caller-supplied verified segment-76 independence_layering "
                              "JSON; omitting it keeps the old contract byte-for-byte, "
                              "never a guess and never a remote fetch")
+    parser.add_argument("--independence-observed-ai-ids", default=None,
+                        help="optional caller-supplied comma-separated ai_ids observed in THIS "
+                             "feedback (or @JSON list file); coverage check only, never a guess, "
+                             "no effect if --independence-annotation is omitted")
     parser.add_argument("--format", default="md", choices=("json", "md"))
     parser.add_argument("--output", type=Path, default=None, help="optional local report path; default stdout only")
     args = parser.parse_args(argv)
@@ -597,12 +683,23 @@ def main(argv: list[str] | None = None) -> int:
             annotation = json.loads(Path(args.independence_annotation).read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
             annotation = INVALID_ANNOTATION_SENTINEL
+    observed = None
+    if args.independence_observed_ai_ids:
+        raw = args.independence_observed_ai_ids
+        if raw.startswith("@"):
+            try:
+                observed = json.loads(Path(raw[1:]).read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                observed = INVALID_OBSERVED_SENTINEL
+        else:
+            observed = [x.strip() for x in raw.split(",")]
     report = build_feedback(
         pool_rows, cloud_rows, feedback_date=args.feedback_date,
         receipts_dir=Path(args.receipts_dir) if args.receipts_dir else None,
         as_of=args.as_of, source_main_sha=args.source_main_sha,
         seat_ai_id=args.seat_ai_id, seat_member_table=args.seat_member_table,
-        independence_annotation=annotation)
+        independence_annotation=annotation,
+        independence_observed_ai_ids=observed)
     text = json.dumps({k: v for k, v in report.items() if k != "markdown"},
                       ensure_ascii=False, indent=2) if args.format == "json" else report["markdown"]
     if args.output:

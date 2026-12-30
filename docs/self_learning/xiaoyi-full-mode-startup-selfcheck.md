@@ -340,3 +340,12 @@
 - **分层结果只做只读透传**：标注必须由调用方显式提供，缺省不自行 fetch 云仓、不从反馈包自身反推独立性；`INDEPENDENCE_BRIDGE_FLAGS` 12 项标志在段 76 结果中必须恒 False、`non_gate` 恒 True，任何抬升/缺失/非法形状一律 `annotation_shape_invalid` 且只记状态不纳入字段。
 - 恒 `writes_recommendations=False`、`auto_write_to_cloud=False`、`produces_receipts=False`、`triggers_schedule=False`、`asserts_performance=False`、`counts_are_consensus_evidence=False`、`independence_verified=False`、`outcome_verified=False`；`annotation_included` 不等于独立推演、揭盲或收益已核验；154 条 `main_system_output_extraction` 历史记录不得混算为独立共识。
 - 状态分层：分层结果产出 / 只读透传进反馈包 / 精确 HEAD CI / 合并 / Owner 授权回写 / 每日自动执行生效 / 真实行情核验互不冒充；不新增 `##`/`###` 章节、不改 `boundary`/`seat_bridge`、不开放外部 AI 写入、不改 schema/白名单、不追溯改写历史记录。
+
+## MULTI_AI_DAILY_FEEDBACK_INDEPENDENCE_COVERAGE_001｜标注覆盖对账与分支清理接手检查（2026-12-30，第七十八段）
+
+- 接手时先对账：段 77 的 `independence_bridge_section` 只做白名单透传，不校验段 76 标注覆盖的 ai_id 与**本反馈包实际观测到的 ai_id** 是否一致；按 `RULE_TO_CALLSITE_CLOSURE_001` 只扩展同一入口，不另建第二套反馈包/平行共享池/中央调度器/身份认证入口；`docs/audit/2026-12-30-branch-cleanup-audit.md` 是旧分支复核清理的唯一权威台账。
+- 按需运行 `python ci/multi_ai_daily_feedback.py --feedback-date <已核实日期> --independence-annotation <段76结果JSON> --independence-observed-ai-ids <逗号分隔ai_id 或 @JSON文件> --format json`；核对 `COVERAGE_STATES` 六态、`observed_ai_ids` / `missing_in_annotation` / `extra_in_annotation` / `annotation_covers_observed` 与 `coverage_hint`。
+- **标注覆盖只对账不裁决**：观测集合必须由调用方显式提供，零 IO/零网络/无时钟、不重复解析共享池或对比报告、不自行 fetch 云仓；形状非法（非容器/元素非 str/ai_id 不合规）即 `coverage_shape_invalid`，集合不一致即 `annotation_scope_mismatch` 并单列 missing/extra，fail closed 不把该标注视为本包有效证据。
+- 不传第 2 参数时桥接输出与段 77 逐字不变，不传标注时反馈包无 `independence_bridge` 键、digest 源与五节 `##` 结构不变；Markdown 只在「四、证据分层与运行事实」追加一行只读标注，不新增 `##`/`###` 章节。恒 `counts_are_consensus_evidence=False` / `independence_verified=False` / `outcome_verified=False` / `non_gate=True`；`annotation_covers_observed=True` 只表示覆盖一致，不代表独立性、揭盲或收益已核验。
+- 多平台多线并发纪律：开工/合并前实时回读三仓 HEAD、全量 PR 与远程分支清单、近 20 个 Actions run 的 headBranch、workflow 触发面与本地锁；删除远程分支仅当「HEAD 是 main 祖先 + 关联已合并 PR + 无开放 PR」三条全中，分批 ≤10 且逐批核对 SHA；关联开放 PR、`archive/quarantine/*` 归档、含独有提交的分支一律保留标记，恢复方式 `git push origin <HEAD SHA>:refs/heads/<分支名>`。
+- 状态分层：标注覆盖对账 / 分支复核清理 / 台账登记 / 精确 HEAD CI / 合并 / 资料权威回写 / 生产验收互不冒充；并发窗口内容以「保留双方」解决冲突，不覆盖协作者段落。
