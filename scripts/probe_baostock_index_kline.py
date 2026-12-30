@@ -13,7 +13,6 @@ import time
 from datetime import date, datetime, timedelta, timezone
 from importlib.metadata import version
 
-import baostock as bs
 
 
 INDEXES = {
@@ -125,6 +124,9 @@ def login_with_bounded_retry(
 
 
 def main() -> int:
+    # Keep the optional provider dependency out of import-time test discovery.
+    import baostock as bs
+
     end = datetime.now(timezone(timedelta(hours=8))).date()
     start = end - timedelta(days=90)
     start_text, end_text = start.isoformat(), end.isoformat()
