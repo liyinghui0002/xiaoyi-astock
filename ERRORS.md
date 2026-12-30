@@ -945,6 +945,18 @@
 - **主指纹**：`freshness_sla_assumed_without_provider_evidence`；关联：`stale_status_doc`、`assertion_contract_mismatch`。
 - **现象**：U13按交易日历得出最新已完成交易日后，若供应商尚未返回该日记录，旧逻辑立即标记 `stale`；在收盘后供应商尚未发布、凌晨或节假日回看时，无法区分正常等待与真正过期。
 - **根因**：把“交易日已完成”错误等同于“供应商已到达可验证的发布时间截止点”；现有日级来源没有经核验的发布SLA/端点级发布时间，不能据此直接判 stale。
-- **修复**：新增 `awaiting_source_publication`。只有调用方提供已核验的供应商/交易日截止点（`<vendor>:<YYYY-MM-DD>` 或通用 `*:<YYYY-MM-DD>`），且当前上海时间越过该截止点，才标记 `stale`；无截止点保持UNKNOWN。同步更新 freshness coverage 计数、U13质量契约和正反回归测试。
+- **修复**：新增 `awaiting_source_publication`。只有调用方提供已核验的供应商/交易日截止点（`<vendor>:<YYYY-MM-DD>` 或通用 `*:<YYYY-MM-DD>`），且当前上海时间严格晚于该截止点（等于截止点仍等待），才标记 `stale`；无截止点保持UNKNOWN。同步更新 freshness coverage 计数、U13质量契约和正反回归测试。
 - **CI修复过程**：首次精确HEAD CI发现旧测试仍无条件期待 `stale`，并把无记录期待为 `missing`；按新契约更新夹具：无截止点为 `awaiting_source_publication`，明确截止点过后才为 `stale`。最终HEAD `190069abc5c8f684889d2040f628e4c906efc333` 的 Run `52857194881` / Job `163629364400` 全量 **2855 tests / OK**；Freshness Run `52857194798` SUCCESS；fingerprint Run `52857196692` SUCCESS。
 - **边界**：这是代码/契约/CI验证，不是供应商实时发布SLA验证，也不是生产自然运行；未触发网络探测、生产写入或调度。没有核实的发布时间不得臆造。
+
+
+## E-169｜供应商切换时跨源继承首次观察时间污染PIT证据（2026-12-31）
+
+- **主指纹**：`provider_identity_provenance_mismatch`；关联：`pit_temporal_boundary_error`、`provider_switch_semantics`。
+- **现象**：U13按股票与交易日保留 `first_observed_at`，但旧键未包含供应商。某轮由新浪采集、下一轮切换东财（或反向）时，新供应商记录可能继承旧供应商的首次观察时间，令 `source_available_at` 的真实观察上界被错误提前。
+- **根因**：首次观察时间属于具体供应商数据的观察血缘；`(symbol, data_date)` 不足以唯一标识观察来源。
+- **修复**：按 `(symbol, vendor, data_date)` 隔离首次观察时间；只在同一供应商刷新时继承，切换供应商时从本次真实采集建立新首次观察时间。保持同源重复刷新行为不变。
+- **附带边界修正**：E-168 的供应商发布截止点必须被严格越过才判 stale；恰好等于截止时刻仍为 `awaiting_source_publication`。
+- **回归测试**：`tests/test_u13_fund_fact_quality.py::U13IntegrationTests.test_provider_switch_does_not_inherit_other_vendors_first_observation`、`test_same_vendor_refresh_preserves_first_observation`、`FreshnessWindowTests.test_exact_verified_deadline_is_still_pending_until_it_has_passed`。
+- **精确HEAD验证**：PR #476 HEAD `1e3956d08406c7a46d923881de129ddbea1e574d`；Run `52858729402` / Job `163634510202` **2858 tests / OK**；Freshness Run `52858729437` SUCCESS；fingerprint Run `52858729431` SUCCESS。
+- **边界**：这是代码/契约/CI验证，不是供应商实际发布时间或生产PIT验收；没有触发在线探测、生产写入或调度。
