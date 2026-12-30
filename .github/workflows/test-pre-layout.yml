@@ -204,6 +204,10 @@ on:
       - "tests/test_multi_ai_daily_feedback_count_seat_conservation.py"
       - "tests/test_multi_ai_daily_feedback_narrative_parity.py"
       - "tests/test_multi_ai_daily_feedback_seat_admission_parity.py"
+      - "ci/migration_interface_contract.json"
+      - "ci/migration_interface_preflight.py"
+      - "tests/test_migration_interface_preflight.py"
+      - "docs/self_learning/2026-12-30-migration-interface-continuity.md"
 
 permissions:
   contents: read
@@ -220,6 +224,8 @@ jobs:
         env:
           XIAOYI_EXPECTED_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: python ci/xiaoyi_full_mode_preflight.py --root .
+      - name: Run migration interface continuity contract tests
+        run: python -m unittest tests.test_migration_interface_preflight -v
       - name: Stage historical evidence into owning unit test folders
         run: python scripts/stage_unit_replay_evidence.py
       - name: Run isolated unit and replay tests

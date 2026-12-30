@@ -1,0 +1,67 @@
+{
+  "rule_id": "MIGRATION_INTERFACE_CONTINUITY_001",
+  "version": 1,
+  "timezone": "Asia/Shanghai",
+  "interfaces": [
+    {
+      "id": "repository_and_branch",
+      "critical": true,
+      "description": "业务仓/控制仓、默认分支、迁移分支、HEAD、权限范围、PR/Issue依赖"
+    },
+    {
+      "id": "workflow_and_ci",
+      "critical": true,
+      "description": "Actions/workflow文件、触发事件、权限、并发、CI步骤、产物与回执"
+    },
+    {
+      "id": "external_scheduler",
+      "critical": true,
+      "description": "OpenClaw/Work等外部cron、时区、表达式、job启用状态、下一触发时间"
+    },
+    {
+      "id": "runtime_host_and_runner",
+      "critical": true,
+      "description": "宿主/Runner身份、OS/架构、Python/运行时版本、执行目录、可执行脚本与文件权限"
+    },
+    {
+      "id": "credentials_metadata",
+      "critical": true,
+      "description": "所需Secret/凭据名称、存在性、权限/作用域、到期/轮换状态；只核对元数据，禁止读取或记录明文"
+    },
+    {
+      "id": "api_and_connectors",
+      "critical": true,
+      "description": "API/插件/连接器名称、账号授权状态、端点、权限scope、限额、网络出口与连通性"
+    },
+    {
+      "id": "state_and_storage",
+      "critical": true,
+      "description": "runtime-data/数据库/文件/对象存储位置、分支、schema、checkpoint、备份与保留策略"
+    },
+    {
+      "id": "schedule_and_timezone",
+      "critical": true,
+      "description": "时区、交易日历、时间门禁、任务窗口、幂等键、补跑/过期语义"
+    },
+    {
+      "id": "notification_delivery",
+      "critical": true,
+      "description": "消息生成、队列、worker、provider、回执、设备收件层级、双重opt-in与收件目标（不得记录收件人隐私）"
+    },
+    {
+      "id": "dependencies_and_artifacts",
+      "critical": true,
+      "description": "依赖锁定、包版本、镜像/构建产物、缓存、模型/工具版本与兼容性"
+    },
+    {
+      "id": "identity_and_permissions",
+      "critical": true,
+      "description": "服务账号、OAuth授权、IAM/仓库权限、Runner工具白名单、最小权限"
+    },
+    {
+      "id": "observability_and_recovery",
+      "critical": true,
+      "description": "日志、指标、告警、健康审计、运行ID关联、回滚路径与灾备恢复"
+    }
+  ]
+}
