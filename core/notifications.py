@@ -553,7 +553,8 @@ def process_outbox(root: str | Path, env: dict[str, str] | None = None,
     directory = Path(root) / OUTBOX_RELATIVE
     counts = {"processed": 0, "accepted": 0, "failed": 0, "unknown": 0,
               "not_configured": 0, "deferred": 0, "disabled": 0, "busy": 0,
-              "stale": 0, "expired_window": 0}
+              "stale": 0, "expired_window": 0, "pending_confirmation": 0,
+              "receipt_unavailable": 0}
     opt_in = _opt_in_guard(env)
     if opt_in:
         counts["disabled"] = 1
@@ -687,6 +688,16 @@ def process_outbox(root: str | Path, env: dict[str, str] | None = None,
                 if result.get("status") == "accepted":
                     message["status"] = "complete"
                     message["final_status"] = "accepted"
+                    if channel == "pushplus":
+                        message["provider_receipt_id"] = result.get("receipt_id")
+                        message["delivery_state"] = result.get("delivery_state") or "receipt_unavailable"
+                        if message["delivery_state"] == "pending_confirmation":
+                            counts["pending_confirmation"] += 1
+                        else:
+                            counts["receipt_unavailable"] += 1
+                    else:
+                        # SMTP/API acceptance is not proof of inbox/device receipt.
+                        message["delivery_state"] = "provider_accepted_unconfirmed"
                     break
             else:
                 statuses = [a.get("status") for a in message.get("attempts", [])]
