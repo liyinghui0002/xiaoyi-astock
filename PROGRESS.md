@@ -3413,3 +3413,13 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - **安全边界**：`notification_report_outbox_status=not_queued`、reason=`report_window_before`，凌晨报告未入队；这不是provider accepted、设备实收或外部Work dispatch。未改cron/Secret/Runner/收件人/通知窗口。
 - **根因**：`run_group.catchup_plan`按target_day选前一交易日，`run_units`没有传target_day，`u27_display.analyze`直接`today_str()`，导致报告日期漂移。
 - **候选修复**：PR #475将target_day从run_group传到U27并优先用于报告日期/文件名/outbox；新增跨日回归测试。需精确HEAD全量CI及下一次自然跨日回执验证后才可标修复完成。
+
+## 2026-12-31 07:40 +08｜第一阶段报告与通知：PR合并及main回归
+
+- **已合并**：PR #474（E-163本地日志不可用状态与27-slot审计修正），merge commit `afdc850d1ec6ac1571f6980434c07c2c2ab2f9ac`；PR #475（watchdog跨日target_day仅传U27），merge commit `68ead3e1166cf04bbfbf650fca8c91b1b2689bbf`；PR #477（U27底层事实日期、完整source_timestamp与quality_status新鲜度校验），merge commit `753608fdc3c3e71cee6c0b2055f3227bd3f31823`。
+- **最终main**：`753608fdc3c3e71cee6c0b2055f3227bd3f31823`；最终main tree `0215ffb51bf6fd44462c0cc979a0fc136baeeb8b` 与 PR #477 精确HEAD全量测试tree相同。
+- **沙箱验证**：unit-tests 2868 tests / OK；notification-safety SUCCESS；receipt-lineage SUCCESS；branch freshness SUCCESS；main push只读audit SUCCESS。PR #474测试日期夹具相关测试包含在最终2868项回归内。
+- **代码行为**：U27优先使用runner传入的target_day；来源新鲜度必须核对输出data_date、底层fact_ref.data_date、完整source_timestamp和显式quality_status=ok；日期越窗为stale，缺失/非ok为unknown；盘前上一交易日仅由本地交易日历确认后接受。
+- **未改生产边界**：未改Cron、外部触发器、Runner权限、Secrets、收件人、双重opt-in、报告窗口或发送策略；没有人工dispatch或手动发送。
+- **生产待验证**：下一次自然08:40盘前报告及自然跨日watchdog补跑，核对报告日期、有效来源、outbox和provider最终回执；设备实收仍UNKNOWN。自然运行前不得将代码合并/CI通过写成生产验收完成。
+- **复查入口**：`docs/self_learning/2026-12-30-u27-report-window-delivery.md`、`docs/audit/2026-12-30-u27-report-and-external-dispatch-gap.md`、`docs/DOCUMENT_AUTHORITY_INDEX.md`。
