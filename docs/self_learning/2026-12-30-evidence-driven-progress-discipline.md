@@ -49,3 +49,10 @@
 - 将本学习档案本身纳入 Preflight 必需文件，并将其路径加入 `.github/workflows/test-pre-layout.yml` 的 PR paths；同步在 `tests/test_workflow_test_mode_isolation.py` 校验该触发路径，避免今后只改纪律档案却不触发 CI。
 - 边界：README/AGENTS/启动自检/Preflight 是仓库可控入口；不能强制外部封闭聊天产品自动读取仓库。任何宿主未配置项目指令或未提供仓库文件时，必须显式提示并请求提供入口，不得虚称自动执行。
 
+## 旧规则接线测试的范围假设修正
+
+- 将 README 和专项学习档案加入 Preflight 后，CI 暴露 `tests/test_multi_ai_daily_feedback.py::RuleWiringTests.test_preflight_required_markers` 将 `MULTI_AI_DAILY_FEEDBACK_001` 错误要求在 `REQUIRED_MARKERS` 的**每一个文件**出现。
+- 根因：旧测试把「规则必须在其权威文件中」错误扩大为「所有后来加入 Preflight 的文件都必须重复包含该规则标记」；README 的通用入口和证据驱动档案不应伪装成多 AI 反馈规则正文。
+- 修复：测试只对多 AI 反馈规则的两个权威文件（`AGENTS.md` 与启动自检）断言该 marker；证据驱动规则的 README/AGENTS/selfcheck 三入口覆盖由 `test_xiaoyi_full_mode_preflight.py` 独立负向测试验证。没有删除任何规则检查。
+- 首轮触发该缺陷的 CI：Run `52659625208` / Job `162964390781`，1863 tests / 1 failure。修复后必须以新精确 HEAD 重跑全套测试，未跑前不得宣称通过。
+
