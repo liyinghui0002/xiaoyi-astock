@@ -7,6 +7,8 @@
 - **交付物**：`docs/self_learning/2026-12-30-central-governance-three-versions-review.md`（含待 Owner 决策清单 5 项）+ 三份原文存档 `docs/self_learning/candidate_governance_docs/2026-12-30/`（01 草图/02 GPT 提议/03 轻量审视，登记为讨论稿防误当现行方案）。
 - **边界**：本轮只读审视，未改任何代码/调度/Secret/通知/交易/U08/runtime-data；未合并任何 PR；未调用真实通知接口；不构成合并授权或部署指令。
 
+- **合并回执**：PR #447 已于 2026-12-30 21:0x +08 由 Owner 决策模式合并（merge commit `c737aac01e`，基于精确 HEAD `978e80f86c`，CI 2/2 success：unit-tests + branch freshness）；合并后验证：main HEAD `c737aac01e`、PROGRESS 顶部为段 99、报告与三份存档在 `docs/self_learning/` 与 `docs/self_learning/candidate_governance_docs/2026-12-30/` 均可回读；交付物清单核对：报告 1 + 存档 3 + PROGRESS 段 99 + workflow paths 登记 4 行。待 Owner 决策清单（#440 合并/#439 rebase 后合并/#430 关闭/补发评估/G1 开工）保持 open，本轮未代决策。
+
 ## 2026-12-30｜第九十八段 20:0x–：三席位每日反馈与席位别名单一语义源登记（段 98，蓝图 §45.44 续节）
 
 
