@@ -434,6 +434,61 @@ def read_recent_board_facts(
     return found
 
 
+def read_u14_kline_facts_for_members(
+    overlaps: list[dict[str, Any]],
+    *,
+    mode: str = "normal",
+    benchmark_symbol: str = "sh000001",
+) -> tuple[dict[str, dict[str, Any]], dict[str, Any] | None, str]:
+    """Read only U14's indexed public-history K-lines; never fetch or backfill here."""
+    if not overlaps:
+        return {}, None, "no_current_member_overlap"
+    manifest = facts.read_fact("market_kline_daily", mode=mode)
+    if not isinstance(manifest, dict):
+        return {}, None, "kline_manifest_missing"
+    quality = manifest.get("quality") if isinstance(manifest.get("quality"), dict) else {}
+    if quality.get("knowledge_mode") != "public_history_reconstruction":
+        return {}, None, "kline_manifest_knowledge_mode_unverified"
+    entries = manifest.get("payload")
+    if not isinstance(entries, list):
+        return {}, None, "kline_manifest_payload_missing"
+    by_symbol: dict[str, dict[str, Any]] = {}
+    for item in entries:
+        if not isinstance(item, dict):
+            continue
+        symbol = str(item.get("symbol") or "").strip().lower()
+        expected_kind = f"market_kline_daily_{symbol}"
+        if symbol and item.get("fact_kind") == expected_kind:
+            by_symbol[symbol] = item
+
+    kline_facts: dict[str, dict[str, Any]] = {}
+    for overlap in overlaps:
+        if not isinstance(overlap, dict):
+            continue
+        symbol = str(overlap.get("symbol") or "").strip().lower()
+        if symbol not in by_symbol:
+            continue
+        fact = facts.read_fact(f"market_kline_daily_{symbol}", mode=mode)
+        if isinstance(fact, dict):
+            kline_facts[symbol] = fact
+
+    benchmark_fact = None
+    benchmark_symbol = str(benchmark_symbol or "").strip().lower()
+    if benchmark_symbol and benchmark_symbol in by_symbol:
+        candidate = facts.read_fact(
+            f"market_kline_daily_{benchmark_symbol}", mode=mode
+        )
+        if isinstance(candidate, dict):
+            benchmark_fact = candidate
+    if benchmark_fact is None:
+        status = "benchmark_fact_missing"
+    elif not kline_facts:
+        status = "member_kline_facts_missing"
+    else:
+        status = "available"
+    return kline_facts, benchmark_fact, status
+
+
 def flatten_board_facts(board_facts: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Normalize U14 board aggregate facts without converting them into stock facts."""
     rows: list[dict[str, Any]] = []
@@ -953,6 +1008,8 @@ def build_current_member_kline_response_matrix(
             ),
             "membership_basis": "current_snapshot_only",
             "historical_membership_verified": False,
+            "stock_fact_ref": _fact_reference(stock_fact),
+            "benchmark_fact_ref": _fact_reference(benchmark_fact),
             "knowledge_mode": "public_history_reconstruction",
             "source_time_quality": (
                 "conservative_eod_proxy_not_verified_publication_time"
@@ -1214,6 +1271,9 @@ def analyze_u30_inputs(
     *,
     observation_date: str | None = None,
     u13_public_output: dict[str, Any] | None = None,
+    kline_facts_by_symbol: dict[str, dict[str, Any]] | None = None,
+    benchmark_kline_fact: dict[str, Any] | None = None,
+    kline_matrix_read_status: str | None = None,
 ) -> dict[str, Any]:
     """Pure research assembly for U30; never creates a cross-unit ranking."""
     board_rows = flatten_board_facts(board_facts)
@@ -1239,6 +1299,30 @@ def analyze_u30_inputs(
         fund_flow_fact_ref=_fact_reference(flow_fact),
         u13_public_output=u13_public_output,
         u13_flow_window_summary=u13_window_summary,
+    )
+    price_response_matrix = (
+        build_current_member_kline_response_matrix(
+            overlaps,
+            kline_facts_by_symbol if isinstance(kline_facts_by_symbol, dict) else {},
+            benchmark_kline_fact,
+            as_of=as_of or "",
+        )
+        if overlaps else []
+    )
+    matrix_windows = [
+        window
+        for item in price_response_matrix
+        for window in (item.get("windows") or {}).values()
+        if isinstance(window, dict)
+    ]
+    matrix_complete_windows = sum(
+        1 for item in matrix_windows if item.get("status") == "complete_observed_window"
+    )
+    matrix_status = (
+        "no_current_member_overlap" if not overlaps
+        else "available" if matrix_windows and matrix_complete_windows == len(matrix_windows)
+        else "partial" if matrix_complete_windows
+        else (kline_matrix_read_status or "no_complete_windows")
     )
 
     complete_memberships = sum(
@@ -1283,6 +1367,13 @@ def analyze_u30_inputs(
         "u13_public_flow_windows_source_time_quality": u13_window_summary.get(
             "source_time_quality", "unknown_or_unverified"
         ),
+        "price_response_matrix_status": matrix_status,
+        "price_response_matrix_symbol_count": len(price_response_matrix),
+        "price_response_matrix_window_count": len(matrix_windows),
+        "price_response_matrix_complete_window_count": matrix_complete_windows,
+        "price_response_matrix_unknown_window_count": len(matrix_windows) - matrix_complete_windows,
+        "price_response_matrix_knowledge_mode": "public_history_reconstruction",
+        "price_response_matrix_pit_eligible": False,
         "historical_membership_available": False,
         "point_in_time_membership_verified": False,
         "central_score_or_vote": False,
@@ -1337,17 +1428,21 @@ def analyze_u30_inputs(
     return {
         "status": status,
         "boxes": {"watch": board_watch + cross_watch},
+        "price_response_matrix": price_response_matrix,
         "coverage": coverage,
         "publish": {
             "kind": "u30_cross_board_research",
             "data_date": as_of or "UNKNOWN",
             "board_event_count": len(board_timeline),
             "cross_board_symbol_count": len(responses),
+            "price_response_matrix_count": len(price_response_matrix),
         },
         "notes": {
             "scope": "independent_cross_board_research",
             "not_a_recommendation": True,
             "not_a_central_ranker": True,
+            "price_response_matrix_is_diagnostic_only": True,
+            "price_response_matrix_pit_eligible": False,
             "limitation": (
                 "Current U14 board facts are aggregate snapshots. Full historical "
                 "membership, 3/5/10/20-session event replay and PIT company-business "
@@ -1375,7 +1470,7 @@ class U30CrossBoard(UnitBase):
         "member_max_pages": 2,
     }
     uses_facts = ("market_all",)
-    optional_facts = ("boards_industry", "boards_concept", "fund_flow_daily")
+    optional_facts = ("boards_industry", "boards_concept", "fund_flow_daily", "market_kline_daily")
 
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
         market_fact = facts.read_fact("market_all", mode=self.mode) or {}
@@ -1446,6 +1541,22 @@ class U30CrossBoard(UnitBase):
         market_collection_date = _valid_date(
             str(market_fact.get("collected_at") or "")[:10]
         )
+        kline_facts_by_symbol: dict[str, dict[str, Any]] = {}
+        benchmark_kline_fact = None
+        kline_matrix_read_status = (
+            "replay_skipped_non_pit" if replay is not None else "no_current_member_overlap"
+        )
+        if replay is None and member_snapshots:
+            current_overlaps = build_cross_board_membership(
+                member_snapshots, observation_date=market_collection_date or ""
+            )
+            (
+                kline_facts_by_symbol,
+                benchmark_kline_fact,
+                kline_matrix_read_status,
+            ) = read_u14_kline_facts_for_members(
+                current_overlaps, mode=self.mode
+            )
         pool_api = ctx.get("pool")
         read_output = getattr(pool_api, "read_output", None)
         u13_public_output = (
@@ -1456,6 +1567,9 @@ class U30CrossBoard(UnitBase):
             board_facts, member_snapshots, market_fact, flow_fact,
             observation_date=market_collection_date,
             u13_public_output=u13_public_output,
+            kline_facts_by_symbol=kline_facts_by_symbol,
+            benchmark_kline_fact=benchmark_kline_fact,
+            kline_matrix_read_status=kline_matrix_read_status,
         )
         result["coverage"]["board_history_lookback_calendar_days"] = (
             0 if replay is not None else lookback_days
