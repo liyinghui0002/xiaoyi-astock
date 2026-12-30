@@ -1,3 +1,18 @@
+## 2026-12-31｜第一百零八段 04:47–：自然回执与交付链状态表只读对齐（RECEIPT_DELIVERY_CHAIN_ALIGNMENT_001）（as_of 2026-12-30T20:47:00Z；source_main_sha: 54010665）
+
+- **触发与授权**：Owner 04:47「继续优化推进」；沿用 07:28 +08「授权你 Owner」与 `SANDBOX_PASS_MERGE_WITHOUT_PROD_DATA_001` 的代行合并决策，不扩张生产副作用。承接段 105/106/107 三张只读视图与 §47.6 G1/G3/G5 口径。
+- **开工对账**：主仓 `54010665`（02:08 自动报告产出）、云仓 `2b553ff9`、**`runtime-data` `9bcf8ef8`**（`52809554166`，02:08:03 +08，39 份 `data/logs/ci_*.json`，较段 107 +1）；22 开放 PR（21 Draft）/9 开放 Issue、16:00Z 后无新增 PR。段 106 `total_whitelist_gap_keys=0`、段 105 U30 9 gate 原状（无自然回执）、段 107 `natural_run_receipt 0`，三视图在新回执下稳定。
+- **关键新证据**：`ci_watchdog_20261231_020759_993917_52809554166.json` 为 `group=watchdog` / `phase=premarket` / `status=done` / `trade_day=true` / `trade_day_status=true` / `catchup_plan=["afterhours"]` / 5 单元（u13 48 / u22 1 / u23 1 / u26 2 / u27 10 个 coverage 顶层键，共 62）；同批 `reports/closing_brief_2026-12-31.md`（138 行）标题「A股收盘复盘｜2026-12-31」、「当日有效来源」空、`运行模式：stale_or_nontrading`、`当日推荐合计 0`、`stale_input=false 2` / `stale_input=true 13`。39 份回执 `group` watchdog 20 / intraday 4 / afterhours 3 / daily 3 / prelayout 3 / close 2 / premarket 2 / auction 2；`phase` afterhours 24 / premarket 7 / intraday 5 / close 2 / noon 1；`catchup_plan` afterhours 9 / close 4 / premarket 4 / intraday 3 / daily 2 / prelayout 2。
+- **真实缺口**：G1 `ci/delivery_chain_status.py` 自述 `upstream receipts not wired into this view yet`，`DELIVERY_STAGES` 12 阶段中前 7（`planned` 至 `consumer_receipt`）恒 `unknown`；39 份自然回执已携带组/阶段/交易日/单元终态与 catchup_plan，却无一张视图与同日官方简报对齐。接手 AI 既可能把「简报存在 / `report_generated=ok` / `provider accepted`」读成 §47.6 G3 交付闭环、微信实收或当日有效推荐证据，也可能因 `stale_input=true 13`、「当日有效来源」为空把简报读成生成失败、部署失败或违规。§47.6 明确 G3「12-30真实交付仍未形成闭环」、G5「未完成；不得以文档或测试代替生产验收」。
+- **落地**：契约 `docs/RECEIPT_DELIVERY_CHAIN_ALIGNMENT_CONTRACT.md`（八节）与只读脚本 `ci/receipt_delivery_chain_alignment.py`；AST 提取 G1 `DELIVERY_STAGES`（`Assign` 与 `AnnAssign` 均支持，本轮实测曾因只处理 `Assign` 得到空阶段表后修正为 12 阶段）、不 import/不修改 G1；零裁决（`adjudication=none`、`delivery_verdict=not_adjudicated`）、fail-open、双负向；输出 `g1` / `receipts` 摘要 / `alignment`（四类 `phase_report_alignment`，本轮 `premarket_vs_closing_title`）/ `stage_evidence_gap`（前 7 阶段与 G3/G5 重启条件）。`policy` 固化 `no_g1_mutation` / `no_report_or_outbox_mutation` / `title_semantics_not_equal_delivery_verdict` / `stale_input_not_equal_failure` / `upstream_evidence_not_equal_g3_closure`。
+- **口径铁律**：简报存在 / `report_generated=ok` / `provider accepted` 不等于 G3 交付闭环、微信实收或当日有效推荐证据；`phase=premarket` 与「A股收盘复盘」标题落差、`stale_input=true`、「当日有效来源」为空不等于生成失败、部署失败或违规；`workflow_run_id` / `catchup_plan` / `coverage_key_count` 只是只读线索，不验证 Run/SHA、不等于渠道回执；微信实收须由用户确认，不从 provider 回执推断。本段不推进 G3/G5、不查询渠道状态。
+- **接线**：契约 + 脚本 + `tests/test_receipt_delivery_chain_alignment.py`（20 tests）+ `tests/test_receipt_delivery_chain_alignment_contract.py`（静态/双负向）+ AGENTS 规则段 + 启动自检段 + preflight REQUIRED_FILES（57 → 66/66）与两个必需标记元组（243/243 → 251/251）+ workflow 精确 paths（259 → 268）与两个专项步骤 + deployment 第二十一节 + 蓝图 §48.5 第五续节（不新增章号）+ 权威索引 + 本段 + 自我学习档案 + 云仓资料权威回写。
+- **边界**：不改 U01–U30 单元代码、评分/阈值/策略/推荐逻辑、`registry.py`、`PLANNED`、`ci/run_group.py`、三层白名单、段 105/106/107 脚本、`ci/delivery_chain_status.py`（G1）、`reports/`、`reports/notifications/outbox/`、`core/notifications.py`、U27 通知链、调度组/cron/Secret/Runner/通知/交易/U08/`runtime-data`；未注册 U30、未启动 P6/P7；未编辑或合并其他窗口 PR；不 `run_now`/dispatch/rerun/cancel；未改 6 个自动化任务 cron/status/prompt/触发器；未追改云仓 160 条推荐与 154 条历史 provenance、`index.jsonl`、digest、固定五节结构、成员表既有单元格值；不构成买卖建议。
+- **状态分层**：代码在 main / 契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / 自然回执到达 / 报告已生成 / outbox queued / provider accepted / 微信实收 / G3 交付闭环 / 当日有效推荐证据 / G5 稳定性验收 / 生产验收**互不冒充**。
+- **断点续传**：下轮先读本段、契约、只读脚本与 §48.5 五个续节；每次「继续」重跑 `python ci/receipt_delivery_chain_alignment.py --root . --runtime-tree <只读回执目录>` 并同跑段 105/106/107 三个视图；只有 `total_whitelist_gap_keys > 0` 才可按段 97 四项取证对单单元立项；12-31 08:30 后按段 104 R3 清单只读核对首次自然回执，不提前宣告完成；U30 并线须 Owner 单独授权后逐项核销 G1–G9 再单独立项。
+
+> **更新约定**：每完成一个大框架 / 一个单元 / 一次架构级修复，本表立即更新并推送 GitHub。
+
 ## 2026-12-30｜第一百零七段 23:38–：U30 阶段证据等级汇合只读对账（U30_PHASE_EVIDENCE_CONVERGENCE_001）（as_of 2026-12-30T15:40:00Z；source_main_sha: c36a70e5）
 
 - **触发与授权**：Owner 23:38「继续U30优化推进」；沿用 07:28 +08「授权你 Owner」与 `SANDBOX_PASS_MERGE_WITHOUT_PROD_DATA_001` 的代行合并决策，不扩张生产副作用。承接段 105 的并线准入只读对账与段 106 的 coverage 证据分层。
@@ -3365,3 +3380,10 @@
 - PR #39/#57 quarantine执行成功，原ref 404，归档SHA一致，50天保留。
 - 一次性workflow `.github/workflows/branch-quarantine-apply-pr39-pr57.yml`在PR #310删除；常驻quarantine workflow仍只读。
 - 不保留通用contents:write删除入口；未来删除需重新授权、重新审计和临时单独部署。
+
+
+## 段 108 证据驱动升级｜U30 投产准入核销（U30_PRODUCTION_ADMISSION_RECONCILIATION_001）
+
+Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还是无法实际投产啊」：段 105 的 3 个 gate 曾硬编码为 `not_observed` / `UNKNOWN` / `UNKNOWN`，段 106 只看 coverage 键，段 107 只补汇合视图，**判读链未闭环**。本段同时做两件事：① 在 `ci/u30_mainline_admission_audit.py` 内新增 `evidence_driven_phase_status`，把三项状态改为从 U30 蓝图文本标记判读（实测 `ci_synthetic_fixture_only` / `license_not_verified` / `not_started`），`static_status_eliminated=true`，段 105 守卫同步期望键集并新增 2 条禁止硬编码回归的静态守卫；② 新增 `ci/u30_production_admission_reconciliation.py`，把段 105/106/107/108 四张只读视图合成一张核销表，9 个 gate 各带 `evidence_source` / `evidence_tier` / `evidence_state` / `requires`。唯一契约 `docs/U30_PRODUCTION_ADMISSION_RECONCILIATION_CONTRACT.md`。
+
+**证据驱动判读链已闭合，物理投产前置未到达**：`production_readiness.status=not_adjudicated`、`owner_authorization_required=true`，六项前置为 Owner 单独授权、P2 许可、P7 评审、U30 自然回执、G3 微信实收、G5 稳定性验收；不得以文档、契约、测试或只读视图代替生产验收（§47.6 G5 / §47.8）。`adjudication=none`、fail-open、双负向：既不把硬编码已消除/四视图已汇合报成 U30 已投产，也不因仍缺证据判代码未合入/部署失败/违规。不改 `registry.py`/`PLANNED`/`ci/run_group.py`/单元代码/三层白名单/调度/cron/Secret/Runner/通知/交易/U08/`runtime-data`，不注册 U30、不启动 P6/P7，不 `run_now`/dispatch/rerun/cancel。

@@ -32,6 +32,8 @@ EXPECTED_OUTPUT_KEYS = {
     "workflow_test_path_references", "workflow_reference_note", "blueprint",
     "natural_run_receipts", "gate_items", "admission_verdict",
     "adjudication", "state_layering",
+    # segment 108 evidence-driven upgrade (static statuses eliminated)
+    "evidence_driven_statuses", "static_status_eliminated", "evidence_driven_note",
 }
 
 
@@ -110,6 +112,25 @@ class TestScriptStaticShape(unittest.TestCase):
 
     def test_workflow_note_distinguishes_test_paths(self):
         self.assertIn("不等于运行组或调度", self.src)
+
+    def test_phase_gate_statuses_are_evidence_driven(self):
+        """Segment 108: the three static literals must never come back."""
+        self.assertIn("def evidence_driven_phase_status", self.src)
+        self.assertIn("phase_evidence = evidence_driven_phase_status(root)", self.src)
+        for gate in ("mode_test_natural_run", "p2_data_license", "p7_production_review"):
+            self.assertIn(f'"{gate}": phase_evidence["{gate}"]["status"]', self.src)
+        self.assertIn("EVIDENCE_DRIVEN_GATES", self.src)
+        self.assertIn('"static_status_eliminated": True', self.src)
+
+    def test_evidence_driven_statuses_are_observation_only(self):
+        out = audit.build_audit(ROOT)
+        self.assertTrue(out["static_status_eliminated"])
+        self.assertEqual(set(out["evidence_driven_statuses"]),
+                         set(audit.EVIDENCE_DRIVEN_GATES))
+        for item in out["evidence_driven_statuses"].values():
+            self.assertTrue(item["observation_only"])
+            self.assertEqual(item["evidence"], audit.UNIT_BLUEPRINT_FILE)
+            self.assertIn("不是准入裁决", item["note"])
 
 
 class TestExactOutputShape(unittest.TestCase):
