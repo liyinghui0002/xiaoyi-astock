@@ -182,8 +182,8 @@
 
 ## U14历史数据资格依赖状态（2026-12-30，P0-3续接）
 
-- **权威审查页**：`docs/audit/u14-baostock-index-source-qualification.md`；当前PR [#426](https://github.com/liyinghui0002/xiaoyi-astock/pull/426)（Draft），分支`research/u14-baostock-index-kline-probe-20261230-r5`从最新main `7e07b7187797ea0093f7d4667ab65b19f62ae682`创建，7 ahead / 0 behind。
-- **精确HEAD验证**：PR #426最新验证HEAD `bfe1fd19b6b0ac9911f2731822915716ec8d538a`；Full-mode Run `52722897093` / Job `163172860100`：2456 tests / OK，manifest 29 units / 0 errors / 2 warnings；Freshness Run `52722897087` / Job `163172860179`：SUCCESS，10 ahead / 0 behind，reasons=[]。
+- **权威审查页**：`docs/audit/u14-baostock-index-source-qualification.md`；当前PR [#426](https://github.com/liyinghui0002/xiaoyi-astock/pull/426)（Draft），分支`research/u14-baostock-index-kline-probe-20261230-r5`已通过merge commit `1fd750a9cf8a028ce1c943f5193fce3578fb00a3`纳入最新main `b29c89c13175a1320abf44827f0cf304c25cee5d`，最终head验证待回执。
+- **精确HEAD验证**：PR #426在旧main `7e07b71...`上的Full-mode Run `52722897093` / Job `163172860100`：2456 tests / OK，manifest 29 units / 0 errors / 2 warnings；并入main `b29c89c...`后的merge HEAD最终验证待回执。
 - **历史去重/分支迁移**：PR #146 BaoStock范围是证券状态/个股日线/复权，不是指数日线；PR #414已关闭未合并；PR #416、#421已关闭未合并；PR #423以`7010594...`为base后因main前进至`7e07b71...`而过期，由PR #426替代。旧分支保留作审计（当前连接器无远端分支删除能力）。
 - **有限技术证据**：成功探针Run `52718839447` / Job `163159209342`（BaoStock 0.9.4）对五个指定指数各返回59条有效唯一日线，日期范围2026-10-08至2026-12-29；请求end_date为2026-12-30，17:09北京时间最新仍为12-29。未持久化原始行情。
 - **访问稳定性**：后续Run `52719374391`首次Job `163161076177`及有界重跑Job `163161407388`均在登录阶段3次返回`10002007`；未进入指数查询、未写数据，停止继续重试。稳定性NOT_QUALIFIED。
