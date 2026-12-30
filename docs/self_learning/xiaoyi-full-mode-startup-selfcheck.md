@@ -358,3 +358,12 @@
 - 开关缺省时段 77/78 桥接输出、旧契约、digest 源与五节 `##` 结构逐字不变，Markdown 只在「四、证据分层与运行事实」追加一行；恒 `group_counts_are_consensus_evidence=False` / `group_parity_non_gate=True` / `group_parity_is_gate=False`，不覆盖桥接既有 `counts_are_consensus_evidence` / `independence_verified` / `outcome_verified` / `non_gate` 键；`group_parity_verified` 不等于独立推演、揭盲或收益已核验。
 - 多平台多线并发纪律沿用段 78：开工/合并前实时回读三仓 HEAD、全量 PR 与远程分支清单、近 20 个 Actions run 的 headBranch、workflow 触发面与本地锁；删除远程分支须三条件同时成立并二次独立复核、分批 ≤10、逐批核对 SHA；本段自身分支收尾按同条件复核后删除或标记并登记台账。
 - 状态分层：分组归属对账 / 接线守卫 / 精确 HEAD CI / 合并 / 资料权威回写 / 生产验收互不冒充；并发窗口内容以「保留双方」解决冲突，不覆盖协作者段落。
+
+## MULTI_AI_DAILY_FEEDBACK_INDEPENDENCE_FIELD_COHERENCE_001｜分层状态字段自洽对账接手检查（2026-12-30，第八十段）
+
+- 接手时先对账：段 69 `ci/multi_ai_daily_feedback.py` 是每日反馈唯一入口，段 76 `comparison_layering_attribution` 是分层唯一语义源，段 77 只做白名单透传、段 78 `_independence_coverage` 只做覆盖对账、段 79 `_independence_group_parity` 只做分组归属对账；按 `RULE_TO_CALLSITE_CLOSURE_001` 只扩展同一入口，不另建第二套反馈包/平行共享池/中央调度器/身份认证入口；`docs/audit/2026-12-30-branch-cleanup-audit.md` 仍是旧分支复核清理唯一权威台账。
+- 按需运行 `python ci/multi_ai_daily_feedback.py --feedback-date <已核实日期> --independence-annotation <段76结果JSON> [--independence-observed-ai-ids <逗号分隔或@JSON>] [--independence-group-parity] --independence-coherence --format json`；核对 `COHERENCE_STATES` 六态、`expected_layering_state` / `observed_layering_state` / `nonempty_independence_classes` / `outcome_state_observed` / `outcome_horizons_observed` / `coherence_aligned` 与 `coherence_hint`。
+- **分层字段只对账不裁决**：`annotation_covers_observed_ai_ids`（段 78）与 `group_parity_verified`（段 79）成立不代表透传状态字段彼此自洽；本段按段 76 唯一判定式从四态分组非空类别机械重算期望 `layering_state`，并显式拦截不可达的 `reveal_shape_invalid` / `outcome_shape_invalid` 与「无后续表现数据却声明窗口」，形状/重算/揭盲/窗口优先级固定，一律 fail closed 只记状态、不抬升证据等级、不合并或求和 `agreements` / `ai_only`。
+- 开关缺省时段 77/78/79 桥接输出、旧契约、digest 源与五节 `##` 结构逐字不变，Markdown 只在「四、证据分层与运行事实」追加一行；恒 `coherence_is_consensus_evidence=False` / `coherence_non_gate=True` / `coherence_is_gate=False`，不覆盖桥接既有证据纪律键；`coherence_verified` 不等于独立推演、揭盲或收益已核验。
+- 多平台多线并发纪律沿用段 78：开工/合并前实时回读三仓 HEAD、全量 PR 与远程分支清单、近 20 个 Actions run 的 headBranch、workflow 触发面与本地锁；删除远程分支须三条件同时成立并二次独立复核、分批 ≤10、逐批核对 SHA；本段自身分支收尾按同条件复核后删除或标记并登记台账。
+- 状态分层：字段自洽对账 / 接线守卫 / 精确 HEAD CI / 合并 / 资料权威回写 / 生产验收互不冒充；并发窗口内容以「保留双方」解决冲突，不覆盖协作者段落。

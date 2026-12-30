@@ -3212,6 +3212,35 @@ E-54 不 dispatch/rerun/cancel 不变，段 60/61/62 不重编号，#305 转正�
 
 **合并补记（Owner 授权代行决策）**：承接 07:28 +08「授权你Owner」，按 `SANDBOX_PASS_MERGE_WITHOUT_PROD_DATA_001` 与段 74–78 范式，先回读 PR #367 精确 HEAD `23a9e717cdf863dae8c9253c3f2d46b2f9cdeaf4`（`unit-tests` / `Compare PR base and head with current main` 两项 check SUCCESS、`U28 pre-layout research tests` Run `52654364093` 与 `Pull request branch freshness` Run `52654363985` SUCCESS、ahead 1 / behind 0、reviews 0、mergeable_state `clean`、branch protection 404 即 required-check 硬拦截 UNKNOWN），符合四条件后转 Ready 并以 `merge_method=merge` + `sha` 合并，main `5bc4ee880f04517a9d537b108664f0ebe7e8458f`（`merged_at=2026-12-30T01:26:09Z`）。**合并后 main 复验**：1775 tests OK、preflight 121/121、YAML 180 paths、manifest 29 units / 0 errors / 2 warnings、依赖审计 32 units、真实 154 条共享池快照只读实测 `annotation_included` / `annotation_covers_observed_ai_ids` / `group_parity_verified` / `ai_only=138`，篡改分组得 `duplicate_group_ai_ids` / `group_ai_id_mismatch`，共享键逐字不变、digest 不变；云仓资料权威回写首版 `69ccd65`，PROGRESS 合并回执补记后 main 复验口径以实时回读为准。**分支清理**：本段自身分支按 `BRANCH_CLEANUP_RECHECK_001` 三条件复核后删除并登记台账第七节，远程分支 60 → 59，main / runtime-data 未改动；删除前后并发回读确认另一 AI 窗口（U30 系列，#365 仍开放）无新写入、无 `on: delete` 触发面、两仓无本地锁。**授权范围只覆盖合并决策与仓库卫生治理**：未部署、未启用新触发器、未改 cron/Secret/Runner/通知/交易/生产调度、未开放外部 AI 写入或身份认证；Owner 授权不自动扩张生产副作用。状态分层：候选分支 → 精确 HEAD CI → 转 Ready → 合并 main → 合并后 main 复验 → 资料权威回写 → 分支清理登记 → 生产验收逐项独立记账。
 
+### 45.27 分层状态字段自洽对账（MULTI_AI_DAILY_FEEDBACK_INDEPENDENCE_FIELD_COHERENCE_001，第八十段）
+
+续节登记，不新增章号（§46 仍留给 #305 转正时重编）。本段由「继续优化推进」触发，沿用段 78 的 `BRANCH_CLEANUP_RECHECK_001` 与多平台多线并发干扰核查纪律。
+
+**断点续传实时回读与并发干扰核查**：开工回读 public main `88055a9`（段 79 合并回执补记）、云仓 main `47a00ff`、runtime-data `b9547da`（无新增）、开放 PR 13 个（仅 #365 非 Draft，U30 P6 同步，最后活动 01:06:33Z）、远程分支 59 个；近 15 个 Actions run 全为 01:05–01:28Z 的 main 卫生检查与段 79 分支检查且 SUCCESS，无 `on: delete` 触发面、无第三方新写入、两仓无 `.git/*.lock`、本地仅宿主 prewarm 与 sheetagent MCP。结论：本段纯内容扩展不干扰并发窗口，合并前仍须再回读一次。基线 1775 tests OK / preflight 121/121 / CI paths 180 / manifest 29 units / 0 errors / 2 warnings / 依赖审计 32 units。
+
+**缺口判定（先核查再动手）**：段 77 `independence_bridge_section` 形状校验与 7 项白名单透传、段 78 `_independence_coverage` 覆盖对账、段 79 `_independence_group_parity` 分组归属对账均已存在；但**透传的状态字段之间从未做内部语义自洽校验**——`layering_state` / `reveal_state` / `outcome_state` / `outcome_horizons_declared` 与 `by_independence_counts` 若由跨快照拼接或手工改写产生，可能出现覆盖成立、归属成立却「分层状态与四态分组类别矛盾」「揭盲/结果形状态不可达」「无后续表现数据却声明 T+1/T+10 窗口」，审核时把不自洽标注当作有效分层结论。按 `RULE_TO_CALLSITE_CLOSURE_001` 与 V2 防重复开发**只扩展同一 `ci/multi_ai_daily_feedback.py`**，不新建平行反馈包/共享池/中央调度器/身份认证入口，不重复解析共享池或对比报告，不重新生成段 76 分层结果。
+
+**实现契约**：`independence_bridge_section(annotation, observed_ai_ids=None, group_parity=False, coherence=False)` 与 `build_feedback(..., independence_coherence=False)` 新增**可选参数**，CLI `--independence-coherence` 显式开启；新增 `_expected_layering_state` / `_independence_field_coherence` 纯内容判定，零 IO、零网络、无时钟。`COHERENCE_CLASSES` 复用 `ci/multi_ai_compare_audit.py::INDEPENDENCE_CLASSES`、`COHERENCE_HORIZONS` 复用 `OUTCOME_HORIZONS`、ai_id 校验复用 `core.multi_ai_pool.AI_ID_RE` 单一语义源。bounded `COHERENCE_STATES` 六态（`coherence_not_checked` / `coherence_shape_invalid` / `layering_state_class_mismatch` / `reveal_state_unreachable` / `outcome_horizon_state_mismatch` / `coherence_verified`）与 `COHERENCE_NOTES` / `COHERENCE_HINTS` 全覆盖，`COHERENCE_FIELDS` 13 项输出白名单。`_expected_layering_state` 按段 76 唯一判定式从四态分组**非空类别**机械重算期望状态（空或 ≤{UNVERIFIED, COPIED_REFERENCE} → `unverified_or_copied_only`；≤{INDEPENDENT, NON_BLIND} → `independent_subset_declared`；否则 `mixed_independence_classes`）；`reveal_shape_invalid` / `outcome_shape_invalid` 在四态分组齐全时不可达；`outcome_data_not_supplied` 不得声明任何窗口，窗口非空必须 `outcome_data_declared_unverified`。状态优先级形状 → 分层类别重算 → 揭盲可达性 → 结果窗口 → 自洽通过，一律 fail closed 只记状态、不裁决、不抬升证据等级；`agreements` / `ai_only` 不合并、不求和。不传新开关时段 77/78/79 桥接输出、旧契约、digest 源、五节 `##` 结构逐字不变；不传标注时反馈包无 `independence_bridge` 键、开关无效；Markdown 仅在「四、证据分层与运行事实」追加一行只读标注，不新增 `##` / `###` 章节。
+
+**证据纪律**：**分层字段只对账不裁决**；`coherence_verified` 不代表独立推演、揭盲完成或收益已核验。恒 `coherence_is_consensus_evidence=False` / `coherence_non_gate=True` / `coherence_is_gate=False`，不覆盖桥接既有 `counts_are_consensus_evidence` / `independence_verified` / `outcome_verified` / `non_gate` 键；154 条 `main_system_output_extraction` 同源记录不得混算为独立共识；回写云仓仍须 Owner 授权审核，私仓无 Actions 额度、不宣称私仓运行或验收；只读对账非门禁、不改投票/评分/阈值/单元结论。
+
+**一览表与接口同步（本段逐项回执）**：
+
+| 同步对象 | 本段登记 |
+|---|---|
+| 蓝图一览表 | 本节 §45.27 续节；§46 仍留给 #305 转正时重编；段 60/61/62 不重编号 |
+| 进度记录 | `PROGRESS.md` 顶部第八十段（含并发干扰核查与合并回执补记） |
+| 规则/启动入口 | `AGENTS.md` 规则段、启动自检接手段、preflight 两个必需标记列表 121 → **125** |
+| 接口唯一权威表 | `docs/deployment.md` 第十四节追加段 80 只读入口说明（无新增独立脚本） |
+| CI 精确路径 | `.github/workflows/test-pre-layout.yml` 精确登记新测试文件，paths 180 → **181** |
+| 测试 | `tests/test_multi_ai_daily_feedback_field_coherence.py` **87 tests**（常量/形状负例/期望态重算/分层错配/揭盲可达性/结果窗口/六态矩阵/证据纪律/桥接集成/旧契约/Markdown/CLI/接线守卫） |
+| 自我学习箱 | `docs/self_learning/2026-12-30-multi-ai-independence-field-coherence.md` + 私仓 `*-summary.md` 资料权威回写 |
+| 缺口核查/决策 | `/workspace/小艺选股-段80-分层状态字段自洽对账优化报告.md`（决策卡合并/部署分离） |
+| 合并回执 | 本段 PR 精确 HEAD 转 Ready 后合并，PROGRESS 第八十段即合并回执补记；合并后 main 复验与云仓资料权威回写按实时回读补记 |
+| 分支清理补记 | `docs/audit/2026-12-30-branch-cleanup-audit.md`（本段自身分支三条件复核后删除并登记） |
+
+**边界与后续**：未改 `core/multi_ai_pool.py` 白名单/schema、未新增 B/C 类字段、未追溯改写 154 条历史记录、未写共享池 JSONL / runtime-data、未改单元代码/评分/阈值/推荐逻辑、调度组与 UNIT_DEPENDENCIES、cron/Secret/Runner、通知、交易、U08 或定时任务配置；未合并 #305、未启用新触发器、未 dispatch/rerun/cancel、未开放外部 AI 写入或身份认证、未发送真实通知。下一检查点仍为 U19 `intraday` 自然回执、08:30 定时任务首次运行回执与云仓 `operational-activity.json` 实际产物，本轮均未到达，如实标 UNKNOWN、不 `run_now`。
+
 ## 四十六、跨单元协同总原则与 U30：跨板块轮动、新阶段龙头提前发现（2026-12-30主线同步）
 
 > **本章中心思想：让系统从“多个单元各自选股、最后汇总名单”，升级为“各单元独立研究、共享可追溯事实、围绕市场事件形成并行协作、动态发现新机会、由后续市场结果验证”。**
