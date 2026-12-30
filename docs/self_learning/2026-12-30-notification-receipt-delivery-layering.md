@@ -101,3 +101,13 @@
 - **办法**：合并后 main 上重跑全量测试、preflight 与真实 outbox 实测；文档统一写「未部署、未启用触发器、未发送真实通知、云仓摘要仍未生成（真实对账 `summary_not_supplied`）」；main push 新触发的 `freshness` queued、`quarantine audit` in_progress / skipped 均按回读时状态标注，不冒充完成。
 
 **分层结论**：合并决策已执行并回读；合并后 main 复验通过；**部署 / 生产运行 / 自然 schedule 回执 / 设备送达 / 真实行情验收均未执行或仍待核验**。下一检查点：U19 `intraday` 自然回执、08:30 定时任务首次运行回执、云仓 `operational-activity.json` 实际产物（到达后由调用方显式提供作真实 `--governance-summary` 对账）；本会话工具作用域仍读不到定时任务，如实 UNKNOWN、不 `run_now`。
+
+
+## 2026-12-30 补记｜PushPlus 短码保留与最终状态边界
+
+- /send 返回 code=200 只表示服务端接受请求，不是微信设备送达证明。data 可能以字符串形式返回短码，也可能是结构化短码对象；U27 worker 应完整保存短码，不丢弃逗号分隔的多短码。
+- Outbox 顶层新增 provider_receipt_id 与有界 delivery_state：pending_confirmation、receipt_unavailable、provider_accepted_unconfirmed。final_status=accepted 仍只表示服务商接受；不得改写为设备已收到。
+- 既有只读审计入口 ci/notification_outbox_audit.py 增加可选 --include-delivery-state，只统计上述有界状态和 not_recorded，默认不改变旧输出契约，不读取正文或凭据。
+- 官方查询接口为 GET /api/open/message/sendMessageResult?shortCode=...，header 使用独立 access-key，状态 0/1/2/3 分别表示未投递/发送中/已发送/发送失败；多个短码可按官方文档传入。参考：开放接口文档 https://dev.pushplus.plus/doc/guide/openApi.html 与消息接口文档 https://www.pushplus.plus/doc/guide/api.html。
+- AccessKey 需先启用 Open API、配置 secretKey 和安全 IP；有效期约 2 小时，刷新会使旧 AccessKey 失效。GitHub Runner 动态出口 IP 与 AccessKey 生命周期未形成安全、稳定的凭据/网络方案前，不在公共 Runner 内擅自启用查询，不把 PUSHPLUS_TOKEN 当 access-key，也不读取/改写 Secret。
+- 当前候选仅保存回执并明确标记未确认；官方最终状态查询仍为未接入项。服务商状态 2 也仅证明服务商报告发送成功，不等于用户手机实际显示；设备送达仍须独立证据。
