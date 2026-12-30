@@ -370,3 +370,11 @@ P4纯函数、公开输出消费和状态变化回归已由PR #359合入main；�
 - U30按时区验证逐日source_available_at/collected_at，明确区分system_collected_by_asof和public_history_reconstruction；混合模式/缺失时间/时间顺序错误fail-closed。
 - 精确HEAD全量2363 tests / OK，U30专项58 tests / OK，manifest 29/0/2，Freshness SUCCESS。
 - pit_eligible仍固定false；P2许可/成员快照原子性与U14历史来源覆盖仍未解决。
+
+
+## 29. P5独立前向结果标签生成器（PR #407候选，2026-12-30）
+
+- 新增`research/pit_backtest/outcome_labels.py`，将信号日后的结果指标独立计算为OutcomeLabel候选，不进入strategy feature manifest。
+- 入场使用次交易日09:35决策后的收盘价代理，明确`entry_execution_is_proxy=true`、`actual_fill_proven=false`；结果区间从随后交易日09:30开始，按1/3/5/10/20个交易日计算。
+- 标签可用时间为结果期结束后的下一交易日09:30；缺少中间交易日、日历不连续或价格异常均不跳过/不补造。
+- 该生成器尚未接入U30正式回放或真实成交评价；只能与PITBacktestEngine.evaluate_labels分离使用，不能回流策略特征。
