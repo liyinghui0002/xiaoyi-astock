@@ -64,3 +64,11 @@
 - 原始日志显示 `missing_rule_markers` 仅有 `ci/xiaoyi_full_mode_preflight.py` 缺少 `XIAOYI_FULL_MODE_PREFLIGHT_001`。根因：本轮人工比对只确认该ID字符串存在于Preflight源码，没有核对它是否确实位于 `REQUIRED_MARKERS["AGENTS.md"]` 元组中；动态校验正确拒绝了这个“正文存在但未登记”的情况。
 - 修复：把 `XIAOYI_FULL_MODE_PREFLIGHT_001` 补入AGENTS必需标记元组；保留动态集合对账，不降低校验范围。以新精确HEAD重新触发完整CI后再判定结果。
 - 防复发：审查规则接线时必须检查实际数据结构/注册表成员关系，不能只用全文字符串搜索；Preflight的失败输出必须记录缺失文件与规则ID，失败时后续测试跳过应标记NOT_RUN。
+
+
+## 2026-12-30 接线回归复盘：自检正文与自检标记注册表也必须一致
+
+- PR #370 第二轮精确 HEAD `6e04014ba5de710043d046dc3e3709ec6408ac2e` 的 Run `52661054951` / Job `162969218744`：Preflight成功，单测运行1864项后1项失败；失败仅为 `test_passes_when_required_rules_and_files_are_present`，不是业务单元测试。
+- 根因：动态规则ID对账已要求AGENTS规则ID出现在启动自检正文，但测试夹具只按 `REQUIRED_MARKERS` 构造自检文件；其中 `CROSS_SYSTEM_LOG_RECONCILIATION_001`、`WORKFLOW_PATH_FILTER_MATCH_001`、`MULTI_AI_STRUCTURED_LEDGER_001`、`ONE_TIME_BRANCH_QUARANTINE_001` 虽已在自检正文，却未列入自检对应的必需标记元组。说明两处标记注册表都必须纳入闭环，不能只校验AGENTS侧。
+- 修复：把上述四个ID补入启动自检的 `REQUIRED_MARKERS`；动态Preflight同时检查AGENTS正文ID集合、启动自检正文、AGENTS标记元组和启动自检标记元组；负向测试新增对缺少自检注册表的断言。
+- 防复发：规则ID接线的验收对象是四项集合一致，而非全文grep命中：AGENTS正文、启动自检正文、AGENTS必需标记注册表、启动自检必需标记注册表。
