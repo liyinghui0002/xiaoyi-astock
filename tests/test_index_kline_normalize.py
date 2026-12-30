@@ -50,6 +50,15 @@ class IndexKlineNormalizerTests(unittest.TestCase):
                 trading_day_checker=lambda day, exchange: "yes",
             )
 
+
+    def test_calendar_coverage_rejects_duplicate_observed_dates(self):
+        rows = [{"data_date": "2026-12-28"}, {"data_date": "2026-12-28"}]
+        with self.assertRaisesRegex(ValueError, "duplicate_index_kline_date"):
+            assess_index_kline_date_coverage(
+                rows, "2026-12-28", "2026-12-28",
+                trading_day_checker=lambda day, exchange: True,
+            )
+
     def test_index_symbol_fixture_matches_u14_production_universe(self):
         expected = ["sh000001", "sz399001", "sz399006", "sh000688", "bj899050"]
         self.assertEqual(INDEX_SYMBOLS, expected)
