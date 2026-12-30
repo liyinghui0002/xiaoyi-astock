@@ -938,3 +938,13 @@
 
 
 - **同一候选的后续行为断言修正**：将旧 `unavailable` 断言细化为 `daily_amount_unknown`，与新状态区分一致；不是新的数据源故障，也不改变符号比较算法。
+
+
+## E-168｜最新已完成交易日未出现时，缺少供应商发布时间依据仍被误判为 stale（2026-12-31）
+
+- **主指纹**：`freshness_sla_assumed_without_provider_evidence`；关联：`stale_status_doc`、`assertion_contract_mismatch`。
+- **现象**：U13按交易日历得出最新已完成交易日后，若供应商尚未返回该日记录，旧逻辑立即标记 `stale`；在收盘后供应商尚未发布、凌晨或节假日回看时，无法区分正常等待与真正过期。
+- **根因**：把“交易日已完成”错误等同于“供应商已到达可验证的发布时间截止点”；现有日级来源没有经核验的发布SLA/端点级发布时间，不能据此直接判 stale。
+- **修复**：新增 `awaiting_source_publication`。只有调用方提供已核验的供应商/交易日截止点（`<vendor>:<YYYY-MM-DD>` 或通用 `*:<YYYY-MM-DD>`），且当前上海时间越过该截止点，才标记 `stale`；无截止点保持UNKNOWN。同步更新 freshness coverage 计数、U13质量契约和正反回归测试。
+- **CI修复过程**：首次精确HEAD CI发现旧测试仍无条件期待 `stale`，并把无记录期待为 `missing`；按新契约更新夹具：无截止点为 `awaiting_source_publication`，明确截止点过后才为 `stale`。最终HEAD `190069abc5c8f684889d2040f628e4c906efc333` 的 Run `52857194881` / Job `163629364400` 全量 **2855 tests / OK**；Freshness Run `52857194798` SUCCESS；fingerprint Run `52857196692` SUCCESS。
+- **边界**：这是代码/契约/CI验证，不是供应商实时发布SLA验证，也不是生产自然运行；未触发网络探测、生产写入或调度。没有核实的发布时间不得臆造。
