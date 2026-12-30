@@ -3399,6 +3399,34 @@ E-54 不 dispatch/rerun/cancel 不变，段 60/61/62 不重编号，#305 转正�
 
 **边界与后续**：不改 `core/multi_ai_pool.py` 白名单/schema、不新增 B/C 类字段、不追溯改写 154 条历史记录、不写共享池 JSONL / runtime-data、不改单元代码/评分/阈值/推荐逻辑、调度组与 UNIT_DEPENDENCIES、cron/Secret/Runner、通知、交易、U08 或定时任务配置（含 `22163013` prompt）；不合并 #305、不关闭或编辑其他窗口 PR、不启用新触发器、不 dispatch/rerun/cancel、不开放外部 AI 自动写入、不发送真实通知；Owner 授权不扩张到部署或生产副作用。下一检查点仍为 U19 `intraday` 自然回执、08:30 定时任务首次运行回执与云仓 `operational-activity.json` 实际产物，本轮均未到达，如实标 UNKNOWN、不 `run_now`。
 
+### 45.33 混元9815 席位模型推理推荐与每日固定时刻同步（Owner 新授权口径，第八十六段）
+
+续节登记，不新增章号、不新增规则 ID。由 Owner 2026-12-30「只要有积分，你就需要根据规则索取资讯用自己大模型推理做出推荐的股票进行反馈」「需要每天根据云仓固定的时间同步运行」触发。上位规则不变：`MULTI_AI_SHARED_POOL_CLOUD_001` / `MULTI_AI_POOL_CONTRACT_001` / `MULTI_AI_COMPARISON_SAFETY_BOUNDARY_001` / `MULTI_AI_PARTICIPANT_BOOTSTRAP_001` / `MULTI_AI_INDEPENDENT_INFERENCE_001` / `MULTI_AI_DAILY_FEEDBACK_001` / `CROSS_SYSTEM_LOG_RECONCILIATION_001`。
+
+**先对账再动手**：既有唯一入口 `core.multi_ai_pool.append_recommendation`、`ci/multi_ai_pool_export.py`、云仓 `shared_pool/recommendations.jsonl` / `daily_feedback/`、成员表、席位身份卡、每日反馈生成器与定时任务 `22163013` 均已存在；本段**不新建平行共享池/中央调度器/推荐器/身份认证入口，不改代码/CI/preflight 必需标记/workflow paths/定时任务 prompt**（本段无新增接口或代码入口），只做 Owner 授权口径补记与一次授权审核回写。
+
+**口径变化与历史快照**：§45.32 / 段 73 所写「每日自动写入的是固定五节合规反馈包，不是自动选股或股票推荐」、`hunyuan9815` 为 `UNREGISTERED / READ_ONLY`、`recommendations_written=0`，均为**当时历史快照**，不追溯改写。自本段起 `hunyuan9815` 登记为 `REGISTERED / READ_ONLY（授权审核写入，非自动外部写入）` 并可经 Owner 授权审核产出当日结构化推荐；`hunyuan13` 仍只读、两账户继续并存。沿用 154 条历史记录同款「Owner 授权下的人工/授权写入，不声称已开放自动化外部写入」先例；真实身份认证入口**未实现**（五道安全门第 1 门）。
+
+**执行与证据**：按 `CROSS_SYSTEM_LOG_RECONCILIATION_001` 固定时间范围（2026-12-29 至 12-30）与时区（`Asia/Shanghai`），登记来源、检索条件、结果数量、分页是否耗尽、最后更新时间、权限限制；仅公开可读资讯。本席位大模型按「资金态度 → 政策/事件催化 → 市场宽度 → 风险回避」推理，按 U01–U29 适用单元职责落 `unit_id`。因推理前已见云仓统计、样例与历史 51 个 `symbol` 集合，按 `MULTI_AI_INDEPENDENT_INFERENCE_001` 标 `peer_output_visibility=visible_before_run` / `independence_status=NON_BLIND` / `generation_provenance=model_inference_visible_peers`，**不冒称 `INDEPENDENT`、盲测、同快照比较或模型身份已核验**；6 个标的与历史 51 个零重叠，未复制历史候选/评分/排序/理由/共识。
+
+**一览表与接口同步（本段逐项回执）**：
+
+| 同步对象 | 本段登记 |
+|---|---|
+| 蓝图一览表 | 本节 §45.33 续节；§46 仍留给 #305 转正时重编 |
+| 进度记录 | `PROGRESS.md` 顶部第八十六段 |
+| 规则/启动入口 | `AGENTS.md` 文末「段 86 Owner 新授权口径补记」；**不新增规则 ID、不动 preflight 两个必需标记列表（仍 148/148）** |
+| 接口唯一权威表 | `docs/deployment.md` 第十四节追加段 86 说明（无新增独立脚本、无新增 CI paths，仍 187） |
+| 结构化推荐 | 云仓 `shared_pool/recommendations.jsonl` 154 → **160** 条，SHA `8b77128018810ba7c3fc3a38d8bc7fd3c41b9c885c6301929d106bb225443389`；6 条 = 2 `recommend` / 3 `candidate` / 1 `watch` |
+| 可读版与反馈 | `shared_pool/hunyuan9815_2026-12-30.md`；`daily_feedback/2026-12-30.md` 第十三节；不改固定五节生成器结构、不新增 `index.jsonl` 行、不改 digest |
+| 契约与成员表 | 云仓 `shared_pool/README.md` 成员表 `hunyuan9815` 行、段 86 口径补记与文末「席位模型推理推荐与每日固定时刻同步」小节 |
+| 自我学习箱 | `docs/self_learning/2026-12-30-hunyuan9815-model-inference-feedback.md` + 私仓 `*-summary.md` |
+| 每日固定时刻 | 北京时间每天 **08:30**（`22163013`、U27 `morning_report` 窗口）；本会话 `22163013` 不可核验（`automation_get` not found / `automation_list`=0），如实 UNKNOWN |
+
+**状态分层**：资讯索取 / 本席位大模型推理 / 隔离区结果锁定 / Owner 授权审核回写 / 精确 HEAD CI / 首次自然 schedule 回执 / 每日自动执行生效 / 生产验收**互不冒充**；一次授权审核回写 ≠ 身份认证入口已实现 ≠ 已开放自动化外部写入 ≠ 模型身份已核验 ≠ 日频自动执行已生效。
+
+**边界不变**：不构成买卖建议、不下单、不投票、不覆盖主系统 U01–U29 单元输出/评分/阈值/策略/调度；不写 U08 私有数据、持仓/成本/凭证/token/secret、U27 outbox；不改单元代码/推荐逻辑/调度组/cron/Secret/Runner/通知/交易/U08/runtime-data/定时任务 prompt；不 `run_now`/dispatch/rerun/cancel、不启用新触发器、不合并 #305、不关闭或编辑其他窗口 PR；Owner 授权不扩张到部署或生产副作用。
+
 ## 四十六、跨单元协同总原则与 U30：跨板块轮动、新阶段龙头提前发现（2026-12-30主线同步）
 
 > **本章中心思想：让系统从“多个单元各自选股、最后汇总名单”，升级为“各单元独立研究、共享可追溯事实、围绕市场事件形成并行协作、动态发现新机会、由后续市场结果验证”。**
