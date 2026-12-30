@@ -293,6 +293,45 @@ MEMBERSHIP_PARITY_HINTS = {
     "membership_parity_verified": "仅按 by_independence_counts 分层观察；同源抽取不得混算为独立共识",
 }
 
+# 段 83：段 76 透传的 by_independence 四态分组计数（agreements / ai_only）与
+# 分组席位（ai_ids）从未做守恒对账。段 79 只验计数为非负整数，段 80/81/82
+# 只看类别非空、状态字段、来源声明与成员列表，一律不检查「空席位类别承载
+# 计数」与「有席位类别的行计数低于席位下界」。本段仍只扩展同一反馈入口：
+# 按段 76 唯一生成逻辑机械推出两条必要不变量（空席位零计数、类内行计数
+# 下界 = 席位数），纯内容、fail closed、零 IO/零网络/无时钟、不裁决不抬升；
+# 只做类内下界判定，不跨类别汇总、不产生共识证据、不改 counts 本身。
+INDEPENDENCE_COUNT_SEAT_CONSERVATION_RULE = "MULTI_AI_DAILY_FEEDBACK_INDEPENDENCE_COUNT_SEAT_CONSERVATION_001"
+CONSERVATION_CLASSES = compare.INDEPENDENCE_CLASSES
+CONSERVATION_FIELDS = (
+    "conservation_rule_id", "conservation_state", "conservation_note", "conservation_hint",
+    "conservation_classes", "conservation_seats_by_class", "conservation_counts_by_class",
+    "conservation_empty_agreements_classes", "conservation_empty_ai_only_classes",
+    "conservation_below_lower_bound_classes", "conservation_seat_lower_bounds",
+    "conservation_aligned", "conservation_is_consensus_evidence",
+    "conservation_non_gate", "conservation_is_gate",
+)
+CONSERVATION_STATES = frozenset({
+    "conservation_not_checked", "conservation_shape_invalid",
+    "empty_class_agreements_count", "empty_class_ai_only_count",
+    "count_below_seat_lower_bound", "conservation_verified",
+})
+CONSERVATION_NOTES = {
+    "conservation_not_checked": "未提供段 76 分层结果，不作计数席位守恒对账；不推断计数一致",
+    "conservation_shape_invalid": "分组计数或席位形状非法，fail closed 只记状态不采信",
+    "empty_class_agreements_count": "无席位类别却承载 agreements 计数，fail closed 不把凭空计数当分层事实",
+    "empty_class_ai_only_count": "无席位类别却承载 ai_only 计数，fail closed 不把凭空计数当分层事实",
+    "count_below_seat_lower_bound": "有席位类别的类内行计数低于席位数下界，fail closed 不把席位与计数脱节的标注当有效分层结论",
+    "conservation_verified": "两类必要不变量成立（空席位零计数、类内行计数不低于席位数）；仅为守恒对账，不代表独立性已核验",
+}
+CONSERVATION_HINTS = {
+    "conservation_not_checked": "由调用方显式提供已核实的段 76 分层结果并开启 --independence-count-seat-conservation",
+    "conservation_shape_invalid": "按段 76 唯一入口重新生成分层结果，不手工改写分组计数或席位",
+    "empty_class_agreements_count": "重新生成段 76 分组结果，无 ai_ids 的类别 agreements 应为 0",
+    "empty_class_ai_only_count": "重新生成段 76 分组结果，无 ai_ids 的类别 ai_only 应为 0",
+    "count_below_seat_lower_bound": "重新生成段 76 分组结果，每个 ai_id 至少贡献一条 agreements 或 ai_only 行",
+    "conservation_verified": "仅按 by_independence_counts 分层观察；同源抽取不得混算为独立共识",
+}
+
 
 def _valid_date(value: Any) -> bool:
     return isinstance(value, str) and bool(multi_ai_pool.DATE_RE.match(value))
@@ -920,12 +959,103 @@ def _independence_membership_parity(annotation: Any,
     }
 
 
+def _conservation_shape(counts: Any) -> dict[str, dict[str, Any]] | None:
+    """段 83：形状校验；返回按类别归一化的席位/计数视图，异常一律 None（fail closed）。"""
+    if not isinstance(counts, dict) or set(counts) != set(CONSERVATION_CLASSES):
+        return None
+    shape: dict[str, dict[str, Any]] = {}
+    for cls in CONSERVATION_CLASSES:
+        entry = counts[cls]
+        if not isinstance(entry, dict):
+            return None
+        ids = entry.get("ai_ids")
+        if not isinstance(ids, list) or any(
+                not isinstance(x, str) or not multi_ai_pool.AI_ID_RE.fullmatch(x) for x in ids):
+            return None
+        for key in ("agreements", "ai_only"):
+            value = entry.get(key)
+            if not isinstance(value, int) or isinstance(value, bool) or value < 0:
+                return None
+        shape[cls] = {"ai_ids": list(ids), "agreements": entry["agreements"],
+                      "ai_only": entry["ai_only"]}
+    return shape
+
+
+def _independence_count_seat_conservation(annotation: Any,
+                                         normalized: dict[str, Any] | None) -> dict[str, Any]:
+    """段 83：纯内容计数席位守恒对账；零 IO/零网络/无时钟、不裁决不抬升。
+
+    normalized 由 `_validate_independence_annotation` 产出；独立复验形状，
+    绝不因上游已校验而省略 fail closed。两条必要不变量均由段 76 唯一生成
+    逻辑机械推出：① 无 ai_ids 的类别 agreements / ai_only 必须为 0；
+    ② 类内 agreements + ai_only 不得低于该类席位数（每个 ai_id 至少贡献
+    一条 agreements 或 ai_only 行）。只做类内下界判定，不跨类别汇总、
+    不产生共识证据、不改 counts 本身、不重新生成分层结果。
+    状态优先级：未提供标注 → 形状 → 空席位 agreements → 空席位 ai_only
+    → 类内行计数低于席位下界 → 守恒成立。
+    """
+    counts = normalized.get("counts") if isinstance(normalized, dict) else None
+    shape = _conservation_shape(counts)
+    empty_agreements: list[str] = []
+    empty_ai_only: list[str] = []
+    below: list[dict[str, Any]] = []
+    if shape is not None:
+        for cls in CONSERVATION_CLASSES:
+            entry = shape[cls]
+            seats = len(entry["ai_ids"])
+            row_floor = entry["agreements"] + entry["ai_only"]
+            if seats == 0 and entry["agreements"] > 0:
+                empty_agreements.append(cls)
+            if seats == 0 and entry["ai_only"] > 0:
+                empty_ai_only.append(cls)
+            if seats > 0 and row_floor < seats:
+                below.append({"class": cls, "seats": seats, "row_floor": row_floor})
+    if annotation is None:
+        state = "conservation_not_checked"
+    elif shape is None:
+        state = "conservation_shape_invalid"
+    elif empty_agreements:
+        state = "empty_class_agreements_count"
+    elif empty_ai_only:
+        state = "empty_class_ai_only_count"
+    elif below:
+        state = "count_below_seat_lower_bound"
+    else:
+        state = "conservation_verified"
+    if state not in CONSERVATION_STATES:  # pragma: no cover - fail closed guard
+        state = "conservation_shape_invalid"
+    good = shape is not None and annotation is not None
+    seats_by_class = ({cls: len(shape[cls]["ai_ids"]) for cls in CONSERVATION_CLASSES}
+                      if good else {})
+    counts_by_class = ({cls: {"agreements": shape[cls]["agreements"],
+                              "ai_only": shape[cls]["ai_only"]}
+                        for cls in CONSERVATION_CLASSES} if good else {})
+    return {
+        "conservation_rule_id": INDEPENDENCE_COUNT_SEAT_CONSERVATION_RULE,
+        "conservation_state": state,
+        "conservation_note": CONSERVATION_NOTES[state],
+        "conservation_hint": CONSERVATION_HINTS[state],
+        "conservation_classes": list(CONSERVATION_CLASSES) if good else [],
+        "conservation_seats_by_class": seats_by_class,
+        "conservation_counts_by_class": counts_by_class,
+        "conservation_empty_agreements_classes": empty_agreements if good else [],
+        "conservation_empty_ai_only_classes": empty_ai_only if good else [],
+        "conservation_below_lower_bound_classes": below if good else [],
+        "conservation_seat_lower_bounds": dict(seats_by_class),
+        "conservation_aligned": state == "conservation_verified",
+        "conservation_is_consensus_evidence": False,
+        "conservation_non_gate": True,
+        "conservation_is_gate": False,
+    }
+
+
 def independence_bridge_section(annotation: Any,
                                 observed_ai_ids: Any = None,
                                 group_parity: bool = False,
                                 coherence: bool = False,
                                 provenance_parity: bool = False,
-                                membership_parity: bool = False) -> dict[str, Any]:
+                                membership_parity: bool = False,
+                                conservation: bool = False) -> dict[str, Any]:
     """段 77：纯内容桥接，不读文件、不联网、无时钟、不重复解析共享池或对比报告。
 
     annotation 只能由调用方显式提供已核实的段 76 `independence_layering` 结果；
@@ -934,7 +1064,8 @@ def independence_bridge_section(annotation: Any,
     group_parity 为段 79 可选开关，缺省 False 时段 77/78 输出逐字不变；
     coherence 为段 80 可选开关，缺省 False 时段 77/78/79 输出逐字不变；
     provenance_parity 为段 81 可选开关，缺省 False 时段 77/78/79/80 输出逐字不变；
-    membership_parity 为段 82 可选开关，缺省 False 时段 77/78/79/80/81 输出逐字不变。
+    membership_parity 为段 82 可选开关，缺省 False 时段 77/78/79/80/81 输出逐字不变；
+    conservation 为段 83 可选开关，缺省 False 时段 77/78/79/80/81/82 输出逐字不变。
     """
     state = "annotation_not_supplied"
     out: dict[str, Any] = {
@@ -984,6 +1115,10 @@ def independence_bridge_section(annotation: Any,
         # 段 82：仅调用方显式开启时追加成员身份互斥完备对账；
         # 观测集合直接复用段 78 参数，不传时段 77/78/79/80/81 输出逐字不变。
         out.update(_independence_membership_parity(annotation, normalized, observed_ai_ids))
+    if conservation:
+        # 段 83：仅调用方显式开启时追加计数席位守恒对账；
+        # 直接复用段 77 归一化的 by_independence_counts，不新增输入通道。
+        out.update(_independence_count_seat_conservation(annotation, normalized))
     return out
 
 
@@ -999,7 +1134,8 @@ def build_feedback(pool_rows: list[dict[str, Any]], cloud_rows: list[dict[str, A
                    independence_group_parity: bool = False,
                    independence_coherence: bool = False,
                    independence_provenance_parity: bool = False,
-                   independence_membership_parity: bool = False) -> dict[str, Any]:
+                   independence_membership_parity: bool = False,
+                   independence_count_seat_conservation: bool = False) -> dict[str, Any]:
     """纯只读构造每日反馈包；不访问网络、不写云仓、不读取凭据。"""
     if not feedback_date:
         status = "date_unspecified"
@@ -1050,7 +1186,8 @@ def build_feedback(pool_rows: list[dict[str, Any]], cloud_rows: list[dict[str, A
         **({"independence_bridge": independence_bridge_section(
                independence_annotation, independence_observed_ai_ids,
                independence_group_parity, independence_coherence,
-               independence_provenance_parity, independence_membership_parity)}
+               independence_provenance_parity, independence_membership_parity,
+               independence_count_seat_conservation)}
            if independence_annotation is not None else {}),
         "boundary": {
             "no_buy_sell_advice": True,
@@ -1189,6 +1326,13 @@ def to_markdown(report: dict[str, Any]) -> str:
                          f"{b['membership_duplicate_undeclared']} / "
                          f"{b['membership_duplicate_horizons']}；"
                          f"aligned={b['membership_aligned']}；{b['membership_parity_note']}")
+        if "conservation_state" in b:
+            lines.append(f"- 计数席位守恒对账（`{INDEPENDENCE_COUNT_SEAT_CONSERVATION_RULE}`，只读）："
+                         f"状态 `{b['conservation_state']}`；席位 {b['conservation_seats_by_class']}；"
+                         f"空席位计数 {b['conservation_empty_agreements_classes']} / "
+                         f"{b['conservation_empty_ai_only_classes']}；"
+                         f"下界不足 {b['conservation_below_lower_bound_classes']}；"
+                         f"aligned={b['conservation_aligned']}；{b['conservation_note']}")
         lines.append("")
     lines += [
         "## 五、边界声明",
@@ -1239,6 +1383,11 @@ def main(argv: list[str] | None = None) -> int:
                              "reconciliation on the caller-supplied segment-76 annotation; reuses "
                              "--independence-observed-ai-ids, omitting it keeps "
                              "segment 77/78/79/80/81 output byte-for-byte, never a guess or remote fetch")
+    parser.add_argument("--independence-count-seat-conservation", action="store_true",
+                        help="optional segment-83 read-only agreement/ai_only count versus "
+                             "independence-class seat conservation check on the caller-supplied "
+                             "segment-76 annotation; omitting it keeps "
+                             "segment 77/78/79/80/81/82 output byte-for-byte, never a guess or remote fetch")
     parser.add_argument("--format", default="md", choices=("json", "md"))
     parser.add_argument("--output", type=Path, default=None, help="optional local report path; default stdout only")
     args = parser.parse_args(argv)
@@ -1271,7 +1420,8 @@ def main(argv: list[str] | None = None) -> int:
         independence_group_parity=args.independence_group_parity,
         independence_coherence=args.independence_coherence,
         independence_provenance_parity=args.independence_provenance_parity,
-        independence_membership_parity=args.independence_membership_parity)
+        independence_membership_parity=args.independence_membership_parity,
+        independence_count_seat_conservation=args.independence_count_seat_conservation)
     text = json.dumps({k: v for k, v in report.items() if k != "markdown"},
                       ensure_ascii=False, indent=2) if args.format == "json" else report["markdown"]
     if args.output:

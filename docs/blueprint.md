@@ -3305,6 +3305,33 @@ E-54 不 dispatch/rerun/cancel 不变，段 60/61/62 不重编号，#305 转正�
 
 **合并补记（Owner 授权代行决策）**：承接 07:28 +08「授权你Owner」，按 `SANDBOX_PASS_MERGE_WITHOUT_PROD_DATA_001` 与段 74–81 范式，先回读 PR #375 精确 HEAD `239508b3dac5b816cc56b06d2f402821c1ba55f8`（`unit-tests` / `Compare PR base and head with current main` 两项 check 与 `Pull request branch freshness` Run `52663924371` / `U28 pre-layout research tests` Run `52663924412` 均 SUCCESS、ahead 1 / behind 0、reviews 0、`mergeable_state=clean`），合并前最终回读 main `2f844b3` 与开放 PR 后 `gh pr ready 375`，再以 `merge_method=merge` + `sha` 合并，merge commit / main **`275d5ba357f2291c8d227bef7eb027e91035c16d`**（`merged_at=2026-12-30T02:35:31Z`）。**合并后 main 复验**：2031 tests OK、preflight **136/136**、YAML **184** paths、manifest 29 units / **0 errors / 2 warnings**、依赖审计 32 units；真实 154 条共享池快照只读实测仍得 `membership_parity_verified`，三类重复分别触发三个新状态而共享键逐字不变、digest 不变；云仓摘要首版 `73cd74a` 后按资料权威回写补记合并回执 `d54599c`。并发窗口 #373 / #374 仍开放、未擅自合并或编辑，删除只作用于本段已合并分支。
 
+### 45.30 计数席位守恒对账（MULTI_AI_DAILY_FEEDBACK_INDEPENDENCE_COUNT_SEAT_CONSERVATION_001，第八十三段）
+
+续节登记，不新增章号（§46 仍留给 #305 转正时重编）。本段由「继续优化推进」触发，沿用段 78 的 `BRANCH_CLEANUP_RECHECK_001`、多平台多线并发干扰核查纪律、`EVIDENCE_DRIVEN_PROGRESS_001` 与并发窗口 #373 的四向规则 ID 对账口径。
+
+**断点续传实时回读与并发干扰核查**：开工回读 public main `7b97bab`（段 82 收尾）、云仓 main `d54599c`、开放 PR 14 个（#373 / #374 非 Draft、`mergeStateStatus=DIRTY`，其余为历史 Draft）、远程分支 66 个；基线 **2031 tests OK** / preflight **136/136** / CI paths **184** / manifest **29 units / 0 errors / 2 warnings** / 依赖审计 **32 units**。近 20 个 Actions run 的 headBranch 仅 main、段 82 功能分支与并发功能分支；全仓无 `on: delete` 触发面、两仓无 `.git/*.lock`、本地 `ps` 仅宿主 prewarm 与 sheetagent MCP、无其他 agent 工作会话；main 无保护规则。并发窗口 #373 / #374 由窗口自行决策，本段不擅自合并或编辑，共享文件冲突以「保留双方」解决。
+
+**缺口判定（先实证再认领）**：段 77 形状校验与 7 项白名单透传、段 78 覆盖对账、段 79 分组归属、段 80 字段自洽、段 81 来源相容、段 82 成员身份互斥完备均已存在；但段 79 只验 `agreements`/`ai_only` 为非负整数，段 80/81/82 只看类别非空、状态字段、来源声明与成员列表，**一律不检查分组计数与分组席位的守恒关系**。真实 154 条共享池快照只读实证（六开关同开前，未开段 83 开关）：把 `INDEPENDENT` 空席位类别 `agreements` 改为 7、把 `NON_BLIND` 空席位类别 `ai_only` 改为 3、把 `COPIED_REFERENCE` 两席位的 `agreements`/`ai_only` 清零或只留 1 条，六层全部仍得 `annotation_covers_observed_ai_ids` / `group_parity_verified` / `coherence_verified` / `provenance_parity_verified` / `membership_parity_verified`（盲区实证）。按 V2 防重复开发与 `RULE_TO_CALLSITE_CLOSURE_001` 只扩展 `ci/multi_ai_daily_feedback.py` 唯一入口，不新建平行反馈包/共享池/中央调度器/身份认证入口，不重复解析共享池或对比报告、不重新生成段 76 分层结果、不改 `counts` 本身。
+
+**实现契约**：`independence_bridge_section(annotation, observed_ai_ids=None, group_parity=False, coherence=False, provenance_parity=False, membership_parity=False, conservation=False)` 与 `build_feedback(..., independence_count_seat_conservation=False)` 新增**可选参数**，CLI `--independence-count-seat-conservation` 显式开启；新增 `_conservation_shape` / `_independence_count_seat_conservation` 纯内容判定，零 IO/零网络/无时钟，直接复用段 77 归一化的 `by_independence_counts`、不新增输入通道。bounded `CONSERVATION_STATES` 六态（`conservation_not_checked` / `conservation_shape_invalid` / `empty_class_agreements_count` / `empty_class_ai_only_count` / `count_below_seat_lower_bound` / `conservation_verified`）+ NOTES/HINTS 全覆盖 + `CONSERVATION_FIELDS` 15 项输出白名单（一律 `conservation_` 前缀，不与段 79/80/81/82 键串台）；`CONSERVATION_CLASSES` 复用 `compare.INDEPENDENCE_CLASSES`、`ai_id` 复用 `core.multi_ai_pool.AI_ID_RE` 单一语义源。两条必要不变量由段 76 唯一生成逻辑机械推出：① 无 `ai_ids` 的类别 `agreements`/`ai_only` 必须为 0；② 类内 `agreements + ai_only` 不得低于该类席位数（`_comparison_ai_counts` 只从 agreements/ai_only 行收集 ai_id，每个席位至少贡献一行）。优先级未提供标注 → 形状 → 空席位 agreements → 空席位 ai_only → 类内下界不足 → 守恒成立，一律 fail closed 只记状态、不裁决、不抬升；只做类内下界判定、不跨类别汇总、不产生共识证据，不把 `agreements`/`ai_only` 合并成共识计数。不传开关时段 77/78/79/80/81/82 桥接输出、旧契约、digest 源、五节 `##` 结构逐字不变，Markdown 仅追加一行只读标注。
+
+**证据纪律**：**计数席位只对账不裁决**；`conservation_verified` 不宣称独立推演、揭盲完成或收益结论成立。恒 `conservation_is_consensus_evidence=False` / `conservation_non_gate=True` / `conservation_is_gate=False`，不覆盖段 77/78/79/80/81/82 既有键。
+
+**一览表与接口同步（本段逐项回执）**：
+
+| 同步对象 | 本段登记 |
+|---|---|
+| 蓝图一览表 | 本节 §45.30 续节；§46 仍留给 #305 转正时重编；段 60/61/62 不重编号 |
+| 进度记录 | `PROGRESS.md` 顶部第八十三段（含并发干扰核查与合并回执补记） |
+| 规则/启动入口 | `AGENTS.md` 规则段、启动自检接手段、preflight 两个必需标记列表 136 → **140** |
+| 接口唯一权威表 | `docs/deployment.md` 第十四节追加段 83 只读入口说明（无新增独立脚本） |
+| CI 精确路径 | `.github/workflows/test-pre-layout.yml` 精确登记新测试文件，paths 184 → **185** |
+| 测试 | `tests/test_multi_ai_daily_feedback_count_seat_conservation.py` **89 tests**（常量/形状负例/空席位态/下界态/守恒态/桥接集成/旧契约/Markdown/CLI/接线守卫） |
+| 自我学习箱 | `docs/self_learning/2026-12-30-multi-ai-independence-count-seat-conservation.md` + 私仓 `*-summary.md` 资料权威回写 |
+| 缺口核查/决策 | `/workspace/小艺选股-段83-计数席位守恒对账优化报告.md`（决策卡合并/部署分离） |
+
+**边界与后续**：未改 `core/multi_ai_pool.py` 白名单/schema、未新增 B/C 类字段、未追溯改写 154 条历史记录、未写共享池 JSONL / runtime-data、未改单元代码/评分/阈值/推荐逻辑、调度组与 UNIT_DEPENDENCIES、cron/Secret/Runner、通知、交易、U08 或定时任务配置；未合并 #305、未关闭或编辑其他窗口 PR、未启用新触发器、未 dispatch/rerun/cancel、未开放外部 AI 写入或身份认证、未发送真实通知。下一检查点仍为 U19 `intraday` 自然回执、08:30 定时任务首次运行回执与云仓 `operational-activity.json` 实际产物，本轮均未到达，如实标 UNKNOWN、不 `run_now`。
+
 ## 四十六、跨单元协同总原则与 U30：跨板块轮动、新阶段龙头提前发现（2026-12-30主线同步）
 
 > **本章中心思想：让系统从“多个单元各自选股、最后汇总名单”，升级为“各单元独立研究、共享可追溯事实、围绕市场事件形成并行协作、动态发现新机会、由后续市场结果验证”。**

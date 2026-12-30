@@ -392,3 +392,10 @@
 - 读 `membership_parity_state` / `membership_parity_note` / `membership_declared_ai_ids` / `membership_duplicate_declared` / `membership_overlap_ai_ids` / `membership_undeclared_in_observed` / `membership_aligned`；八态 bounded、NOTES/HINTS 全覆盖、17 项 `membership_` 前缀白名单，fail closed 只记状态；观测集合复用 `--independence-observed-ai-ids`，不新增输入通道。
 - **成员身份只对账不裁决**：`membership_parity_verified` 不代表独立推演、揭盲完成或收益结论成立；恒 `membership_is_consensus_evidence=False` / `membership_non_gate=True` / `membership_is_gate=False`；只扩展 `ci/multi_ai_daily_feedback.py` 唯一入口，可选开关缺省时段 77/78/79/80/81 输出、digest 与五节 `##` 结构逐字不变。
 - 接线守卫：`tests/test_multi_ai_daily_feedback_membership_parity.py` 87 tests、preflight 两个必需标记列表 132 → 136/136、workflow paths 183 → 184、AGENTS 规则段、deployment 第十四节、blueprint §45.29、PROGRESS 第八十二段、双仓自我学习档案；按并发窗口 #373 四向口径把规则 ID 同时登记在 AGENTS 正文、本自检正文与两个必需标记元组。
+
+## 段 83 计数席位守恒对账（MULTI_AI_DAILY_FEEDBACK_INDEPENDENCE_COUNT_SEAT_CONSERVATION_001）
+
+- 手里有段 76 分层结果并用段 77 桥接时，段 79 只验 `agreements`/`ai_only` 为非负整数、段 80/81/82 只看类别非空、状态字段、来源声明与成员列表；须显式开启 `--independence-count-seat-conservation` 复核四态分组计数与席位的两条必要不变量（空席位零计数、类内行计数不低于席位数），不靠前六层通过推断计数与席位一致。
+- 读 `conservation_state` / `conservation_note` / `conservation_seats_by_class` / `conservation_counts_by_class` / `conservation_empty_agreements_classes` / `conservation_empty_ai_only_classes` / `conservation_below_lower_bound_classes` / `conservation_aligned`；六态 bounded、NOTES/HINTS 全覆盖、15 项 `conservation_` 前缀白名单，fail closed 只记状态；只做类内下界判定，不跨类别汇总、不把计数当共识证据。
+- **计数席位只对账不裁决**：`conservation_verified` 不代表独立推演、揭盲完成或收益结论成立；恒 `conservation_is_consensus_evidence=False` / `conservation_non_gate=True` / `conservation_is_gate=False`；只扩展 `ci/multi_ai_daily_feedback.py` 唯一入口，可选开关缺省时段 77/78/79/80/81/82 输出、digest 与五节 `##` 结构逐字不变。
+- 接线守卫：`tests/test_multi_ai_daily_feedback_count_seat_conservation.py` 89 tests、preflight 两个必需标记列表 136 → 140/140、workflow paths 184 → 185、AGENTS 规则段、deployment 第十四节、blueprint §45.30、PROGRESS 第八十三段、双仓自我学习档案；按并发窗口 #373 四向口径把规则 ID 同时登记在 AGENTS 正文、本自检正文与两个必需标记元组。

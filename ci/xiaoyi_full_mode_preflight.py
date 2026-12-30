@@ -110,6 +110,8 @@ REQUIRED_MARKERS = {
         "来源声明只对账不裁决",
         "MULTI_AI_DAILY_FEEDBACK_INDEPENDENCE_MEMBERSHIP_PARITY_001",
         "成员身份只对账不裁决",
+        "MULTI_AI_DAILY_FEEDBACK_INDEPENDENCE_COUNT_SEAT_CONSERVATION_001",
+        "计数席位只对账不裁决",
     ),
     "README.md": (
         "EVIDENCE_DRIVEN_PROGRESS_001",
@@ -181,6 +183,8 @@ REQUIRED_MARKERS = {
         "来源声明只对账不裁决",
         "MULTI_AI_DAILY_FEEDBACK_INDEPENDENCE_MEMBERSHIP_PARITY_001",
         "成员身份只对账不裁决",
+        "MULTI_AI_DAILY_FEEDBACK_INDEPENDENCE_COUNT_SEAT_CONSERVATION_001",
+        "计数席位只对账不裁决",
     ),
 }
 
