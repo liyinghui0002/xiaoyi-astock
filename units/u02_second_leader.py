@@ -57,7 +57,7 @@ class U02SecondLeader(UnitBase):
         if not fact or not fact.get("payload"):
             return {"status": "insufficient_data", "boxes": {"pending": []}, "coverage": {"fact": "missing"},
                     "notes": {"reason": "共享池无 market_all，请先运行 u14_market_feed"}}
-        fact_ref = {"kind": fact["kind"], "data_date": fact["data_date"], "collected_at": fact["collected_at"]}
+        fact_ref = facts.public_ref(fact)
         rows_by_symbol = {row["symbol"]: row for row in fact["payload"] if row.get("symbol")}
         fallback_symbols = []
         for symbol in list(p.get("watch_symbols") or []) + self._own_active_symbols(p["candidate_max"]):
