@@ -179,10 +179,16 @@ def attach_index_observation_metadata(
         if day in seen:
             raise ValueError("duplicate_index_kline_date")
         seen.add(day)
-        first = min(prior_first.get(day, observed), observed)
         market_close = datetime.combine(
             date.fromisoformat(day), time(15, 0), tzinfo=shanghai
         )
+        prior_observation = prior_first.get(day)
+        if prior_observation is not None:
+            if prior_observation < market_close:
+                raise ValueError("prior_observation_precedes_daily_close")
+            if prior_observation > observed:
+                raise ValueError("prior_observation_after_current_observation")
+        first = prior_observation if prior_observation is not None else observed
         provider_time_raw = row.get("provider_reported_time")
         provider_time = None
         if provider_time_raw:
