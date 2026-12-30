@@ -49,8 +49,10 @@ class TestU27TargetDayPropagation(unittest.TestCase):
             def close(self):
                 observed["closed"] = True
 
-        with patch.dict(run_group.UNITS, {"u27_display": FakeUnit}), \\
-             patch.object(run_group, "now_iso", return_value="2026-12-31T02:07:00+08:00"):
+        with (
+            patch.dict(run_group.UNITS, {"u27_display": FakeUnit}),
+            patch.object(run_group, "now_iso", return_value="2026-12-31T02:07:00+08:00"),
+        ):
             receipts = run_group.run_units(
                 ["u27_display"], "normal", False,
                 notification_report_type="closing_report",
@@ -70,20 +72,22 @@ class TestU27TargetDayPropagation(unittest.TestCase):
             "run_group.py", "--group", "watchdog", "--mode", "normal",
             "--target-day", "2026-12-30",
         ]
-        with patch.object(sys, "argv", argv), \\
-             patch.object(run_group, "ensure_dirs"), \\
-             patch.object(run_group, "market_context", return_value={
-                 "trade_day": True, "trade_day_status": True, "phase": "premarket",
-             }), \\
-             patch.object(run_group, "catchup_plan", return_value=["afterhours"]), \\
-             patch.object(run_group, "_today_group_receipts", return_value=[]), \\
-             patch.object(run_group, "watchdog_unit_order", return_value=["u27_display"]), \\
-             patch.object(run_group, "_begin_group_run", return_value="receipt.json"), \\
-             patch.object(run_group, "run_units", return_value=[
-                 {"unit_id": "u27_display", "status": "success"},
-             ]) as run_units, \\
-             patch.object(run_group, "_finish"), \\
-             patch.object(run_group, "now_iso", return_value="2026-12-31T02:07:00+08:00"):
+        with (
+            patch.object(sys, "argv", argv),
+            patch.object(run_group, "ensure_dirs"),
+            patch.object(run_group, "market_context", return_value={
+                "trade_day": True, "trade_day_status": True, "phase": "premarket",
+            }),
+            patch.object(run_group, "catchup_plan", return_value=["afterhours"]),
+            patch.object(run_group, "_today_group_receipts", return_value=[]),
+            patch.object(run_group, "watchdog_unit_order", return_value=["u27_display"]),
+            patch.object(run_group, "_begin_group_run", return_value="receipt.json"),
+            patch.object(run_group, "run_units", return_value=[
+                {"unit_id": "u27_display", "status": "success"},
+            ]) as run_units,
+            patch.object(run_group, "_finish"),
+            patch.object(run_group, "now_iso", return_value="2026-12-31T02:07:00+08:00"),
+        ):
             code = run_group.main()
 
         self.assertEqual(code, 0)
