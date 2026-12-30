@@ -234,7 +234,7 @@ def public_boxes(boxes: dict[str, list], limit: int = 200) -> dict[str, list[dic
 _PUBLIC_PAYLOAD_FIELDS = {
     "kind", "main_lines", "fact_ref", "market_stage", "emotion_phase", "breadth", "score",
     "top_boards", "symbols", "hot", "high_risk", "target_date", "run_mode", "active",
-    "data_date", "facts", "quality_summary", "tone", "avg_chg_pct", "indices",
+    "data_date", "facts", "quality_summary", "quality_status", "tone", "avg_chg_pct", "indices",
     "offhours_context", "watchlist", "gaps", "phase", "replay", "alerts", "confirmed",
     "doubted", "signals", "day", "stats", "t_candidate_stats", "research_stats",
     "box_totals", "confirmed_by_u19", "confirmation_rate", "risk_overlap",
