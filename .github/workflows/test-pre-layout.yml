@@ -239,6 +239,9 @@ on:
       - "docs/SECTOR_FLOW_SNAPSHOT_AVAILABILITY_CONTRACT.md"
       - "tests/test_sector_snapshot_availability.py"
       - "tests/test_sector_snapshot_availability_contract.py"
+      - "docs/CI_COVERAGE_VISIBILITY_CONTRACT.md"
+      - "tests/test_ci_coverage_visibility.py"
+      - "tests/test_ci_coverage_visibility_contract.py"
 
 permissions:
   contents: read
@@ -271,6 +274,8 @@ jobs:
         run: python tests/test_u13_fund_fact_quality_contract.py -v
       - name: Run sector flow snapshot availability contract guards
         run: python tests/test_sector_snapshot_availability_contract.py -v
+      - name: Run CI coverage visibility contract guards
+        run: python tests/test_ci_coverage_visibility_contract.py -v
       - name: Stage historical evidence into owning unit test folders
         run: python scripts/stage_unit_replay_evidence.py
       - name: Run isolated unit and replay tests
