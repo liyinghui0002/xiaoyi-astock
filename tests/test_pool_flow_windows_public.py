@@ -65,7 +65,7 @@ class PublicFundFlowWindowTests(unittest.TestCase):
         active = sanitized["active"]
         self.assertEqual(len(active), 1)
         public_windows = active[0]["flow_windows"]
-        self.assertEqual(set(public_windows), {"3", "5", "10", "20", "5m"})
+        self.assertEqual(set(public_windows), {"3", "5", "10", "20", "1m", "5m"})
         self.assertEqual(public_windows["5m"]["inflow_yi"], 2.0)
         self.assertNotIn("private", public_windows["5m"])
         for horizon, window in ((key, value) for key, value in public_windows.items() if key in {"3", "5", "10", "20"}):
