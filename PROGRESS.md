@@ -3430,3 +3430,14 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 
 
 - **行为断言同步**：精确HEAD isolated suite 发现旧U13行为测试仍期待合并状态 `unavailable`；现已按新诊断契约改为 `daily_amount_unknown`。这是状态分类拆分后的测试同步，不改变业务数据或符号判断。
+
+
+## 2026-12-31｜U13供应商切换首次观察时间隔离与截止点边界修正（E-168/E-169）
+
+- **主线基线**：本轮PR #476基线 main=ebb44648633adc61a0758ee70efe6c5ca5096094；候选HEAD 1e3956d08406c7a46d923881de129ddbea1e574d，compare 22 ahead / 0 behind。
+- **发现**：旧 prior_first_observed 仅按交易日索引，在供应商切换时可能把旧供应商首次观察时间继承到新供应商记录，提前污染新来源的 source_available_at 上界。
+- **修复**：按 (symbol, vendor, data_date) 保留首次观察；同源刷新继续保留，切源以本轮真实采集时刻建立新首次观察时间。没有回填或猜测新来源历史时间。
+- **截止点边界**：E-168从 >= 收紧为 >；严格越过已核验供应商截止点才判 stale，恰好相等仍为 awaiting_source_publication。
+- **测试**：新增切源不继承、同源刷新保留、截止点相等仍pending三项行为测试。精确HEAD Run 52858729402 / Job 163634510202：2858 tests / OK；Freshness Run 52858729437 SUCCESS；fingerprint Run 52858729431 SUCCESS。
+- **学习/规则**：更新 ERRORS.md E-169、fingerprint字典与机器映射、U13学习档案、AGENTS.md 和启动自检入口、U13质量契约；候选map inventory 80 heading blocks / 62 unique E IDs，map的errors_blob_sha绑定当前ERRORS Blob。
+- **边界**：PR #476仍Draft、未合并；本项只证明隔离代码与测试，不证明供应商实际发布时间、自然生产PIT或板块资金恢复。未执行在线探测、生产写入、调度、Secret、通知或交易动作。
