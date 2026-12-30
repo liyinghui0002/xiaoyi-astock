@@ -103,6 +103,30 @@ class IndexKlineNormalizerTests(unittest.TestCase):
         self.assertEqual(result["availability_upper_bound"], "2026-12-30T16:00:00+08:00")
         self.assertTrue(result["pit_eligible"])
 
+    def test_prior_first_observation_before_market_close_is_rejected(self):
+        prior = [{
+            "data_date": "2026-12-29",
+            "first_observed_at": "2026-12-29T14:59:00+08:00",
+        }]
+        with self.assertRaisesRegex(ValueError, "prior_observation_precedes_daily_close"):
+            attach_index_observation_metadata(
+                [{"symbol": "sh000001", "data_date": "2026-12-29", "close": 104}],
+                observed_at="2026-12-30T16:00:00+08:00",
+                prior_rows=prior,
+            )
+
+    def test_prior_first_observation_after_current_asof_is_rejected(self):
+        prior = [{
+            "data_date": "2026-12-29",
+            "first_observed_at": "2026-12-31T16:00:00+08:00",
+        }]
+        with self.assertRaisesRegex(ValueError, "prior_observation_after_current_observation"):
+            attach_index_observation_metadata(
+                [{"symbol": "sh000001", "data_date": "2026-12-29", "close": 104}],
+                observed_at="2026-12-30T16:00:00+08:00",
+                prior_rows=prior,
+            )
+
     def test_public_history_reconstruction_is_never_pit(self):
         result = attach_index_observation_metadata(
             [{"symbol": "sh000001", "data_date": "2026-12-29", "close": 104}],
