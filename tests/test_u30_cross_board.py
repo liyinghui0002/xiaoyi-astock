@@ -493,7 +493,19 @@ class U30CrossBoardTests(unittest.TestCase):
         )
         self.assertFalse(result["pit_eligible"])
         self.assertIn("decision_cutoff_missing_or_timezone_naive", result["reasons"])
-        self.assertTrue(any("snapshot_not_atomic" in reason for reason in result["reasons"]))
+        verified_cutoff_result = evaluate_u30_pit_replay_gate(
+            [current_snapshot],
+            self._synthetic_pit_fact(),
+            self._synthetic_pit_fact(),
+            self._synthetic_pit_u13_summary(),
+            as_of="2026-12-29",
+            decision_cutoff="2026-12-29T16:00:00+08:00",
+        )
+        self.assertFalse(verified_cutoff_result["pit_eligible"])
+        self.assertTrue(any(
+            "snapshot_not_atomic" in reason
+            for reason in verified_cutoff_result["reasons"]
+        ))
 
     def test_pit_gate_rejects_future_source_and_non_pit_u13_windows(self):
         market = self._synthetic_pit_fact()
