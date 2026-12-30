@@ -102,3 +102,9 @@
 - **P2请求保护**：`enable_member_lookup`与`membership_data_use_authorized`双门；默认关闭，2板块×20条×2页上限，回放不触网。数据许可未核实前不得启用。
 - **合并/验收**：PR #359 merge SHA `7f63da209c9d114fe61f14d6919f40ce9b7beb31`；HEAD `9befe2c4c71a28094c401077da280f07d044b76a`；Run `52648028637` 1572 tests / OK；Freshness Run `52648028662` pass。
 - **未完成边界**：P4运行态历史待U30获批mode=test运行后观察；P2许可与PIT字段阻塞；P5/P6/P7未完成；U30未注册、未调度、未生产运行。
+
+## 2026-12-30｜U30 P5共享PIT引擎依赖与复用入口
+
+- **共享PIT机制**：PR #38（Draft）`research/pit_backtest/engine.py`、`research/pit_backtest/xiaoyi_adapter.py`、`core/replay.py`及相关证据/账本测试；提供EvidenceRecord、UniverseSnapshot、StrategyVersion、OutcomeLabel、PITBacktestEngine、run_unit_with_pit。PR #38严重陈旧且有共享core重叠，禁止整支合并。
+- **U30适配计划**：`docs/unit_blueprints/U30-cross-board-discovery.md` §20与`docs/audit/u30-p0-dependency-audit.md` §40；成员/资金/行情事实映射共享EvidenceRecord/UniverseSnapshot，mode=test适配器，锁定代码/参数SHA。
+- **当前边界**：Sina成员非原子且缺可信时间/有效区间，U13公开窗口缺逐窗source_available_at/collected_at/knowledge_mode；P5严格PIT仍blocked。U30专用探索gate分支未提交、未合并、未验证，不是权威实现。

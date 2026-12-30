@@ -1,3 +1,13 @@
+## 2026-12-30｜U30 P5共享PIT引擎依赖对账（U30_P5_SHARED_PIT_REUSE_001）
+
+- **当前main**：`c8a1e57d83e1c3cce8cdebc31b917ef8d4efd166`；U30 P4代码已在PR #359合入，P4真实运行态历史仍待U30经批准的mode=test运行。
+- **去重发现**：PR #38已存在共享PITBacktestEngine、EvidenceRecord/UniverseSnapshot/StrategyVersion/OutcomeLabel、run_unit_with_pit适配器与ReplayContext时间证据门。U30 P5确定复用，不再建立第二套通用PIT引擎。
+- **PR #38现状**：Draft/open，HEAD `52fb8cfe135a8949e25241e0c6f25e1f050b6aa5`，base `fe87b9cc9e9bc578a86ea241f0def27126b9611d`，相对当前main 270 ahead / 1433 behind，44 paths，触及core/replay/facts/unit/pool/U26/U10-U13，mergeable=false。未整支合并；既有review要求修复OutcomeLabel append去重哈希校验/并发锁、全局ERRORS编号迁移，并保留main U26 v2.1与U13公共窗口契约。
+- **U30适配映射**：成员快照→UniverseSnapshot/EvidenceRecord；U13 3/5/10/20窗口→EvidenceRecord；U14行情/板块事实→EvidenceRecord；U30以mode=test通过run_unit_with_pit运行，锁定代码/参数SHA和decision_cutoff。
+- **P5阻塞**：Sina成员快照非原子且缺provider_data_date/source_available_at/有效区间；U13公开窗口缺逐窗时间/knowledge_mode；当前不能构成严格PIT样本。
+- **防重复处置**：探索分支`feat/u30-p5-pit-replay-readiness-gate-20261230`未开PR、未合并、未验证；发现PR #38后决定不提交其中的平行通用PIT gate。该分支不是main实现或验收证据。此后只开发U30适配器，不复制共享引擎。
+- **边界**：无生产回放、无真实数据抓取、无registry/schedule/Secret/Runner/通知/交易更改。P5仍未完成，等待共享PIT机制安全集成与真实时间证据。
+
 ## 2026-12-30｜第七十七段 08:36–：每日反馈包桥接对比独立性分层（MULTI_AI_DAILY_FEEDBACK_INDEPENDENCE_BRIDGE_001，蓝图§45.24，多 AI 参与选股系统单元）（as_of 2026-12-30T00:36:45Z；source_main_sha: 176513dca7cd）
 
 - **触发与授权边界**：用户「继续推进优化工作」（断点续传）；承接 07:28 +08「授权你Owner」代行普通代码/文档/测试 PR 合并决策与 `SANDBOX_PASS_MERGE_WITHOUT_PROD_DATA_001`。本段仍为**不需要生产授权的只读段**：不部署、不启用触发器、不改 cron/Secret/Runner/通知/交易/共享池；Owner 授权不扩张生产副作用。
