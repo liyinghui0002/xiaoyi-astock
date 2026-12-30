@@ -58,6 +58,20 @@ class PITOutcomeLedgerIntegrityTests(unittest.TestCase):
             )
         self.assertEqual(len(self.path.read_text(encoding="utf-8").splitlines()), 1)
 
+    def test_append_repairs_missing_terminal_newline_without_rewriting_prior_bytes(self):
+        append_validated_outcomes(self.path, [matured_label(0.05)], evaluation_as_of=EVALUATION)
+        original = self.path.read_text(encoding="utf-8").rstrip("\n")
+        self.path.write_text(original, encoding="utf-8")
+        append_validated_outcomes(
+            self.path, [matured_label(0.06)],
+            evaluation_as_of="2024-08-28T09:00:00+08:00",
+        )
+        final = self.path.read_text(encoding="utf-8")
+        self.assertTrue(final.startswith(original + "\n"))
+        rows = [json.loads(line) for line in final.splitlines()]
+        self.assertEqual(len(rows), 2)
+        self.assertEqual({row["forward_return"] for row in rows}, {0.05, 0.06})
+
     def test_load_returns_only_matured_validated_labels(self):
         append_validated_outcomes(self.path, [matured_label()], evaluation_as_of=EVALUATION)
         loaded = load_available_outcomes(self.path, evaluation_as_of=EVALUATION)
