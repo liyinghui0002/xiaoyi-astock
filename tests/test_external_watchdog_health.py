@@ -142,6 +142,31 @@ class BuildReportTests(unittest.TestCase):
         self.assertIn("2026-12-30", report["per_day"])
         self.assertIn("2026-12-29", report["per_day"])
 
+    def test_unavailable_local_log_is_not_mislabeled_as_empty_log(self):
+        self.assertEqual(
+            assess_health("2026-12-29", {}, {"gh_dispatch_runs": 3},
+                          local_log_available=False),
+            "local_log_unavailable")
+
+    def test_report_exposes_local_log_source_state(self):
+        report = build_report(
+            1, "", [{"beijing_date": "2026-12-29", "beijing_time": "08:30",
+                     "status": "completed", "conclusion": "success",
+                     "display_title": "watchdog"}],
+            log_source_state="unavailable", log_error="log_unreadable:PermissionError")
+        day = report["per_day"]["2026-12-29"]
+        self.assertEqual(report["local_log_state"], "unavailable")
+        self.assertEqual(report["warning"], "log_unreadable:PermissionError")
+        self.assertEqual(day["local_log_state"], "unavailable")
+        self.assertEqual(day["health"], "local_log_unavailable")
+
+    def test_deployment_health_audit_documents_27_expected_slots(self):
+        source = (Path(__file__).resolve().parents[1] /
+                  "docs" / "deployment.md").read_text(encoding="utf-8")
+        self.assertIn("08:20–16:50 每小时 3 次，共 27 个 slots", source)
+        self.assertIn("local_log_unavailable", source)
+        self.assertNotIn("8:20–15:50 每 30 分钟共 16 次", source)
+
 
 if __name__ == "__main__":
     unittest.main()
