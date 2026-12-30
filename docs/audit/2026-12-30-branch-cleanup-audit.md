@@ -220,3 +220,16 @@
 | `feat/multi-ai-daily-feedback-seat-admission-parity-20261230` | `a2fae1591e6b751e412732c36b0abbad4b2b790b` | #381（`merged_at=2026-12-30T03:26:31Z`，merge commit `ba86f6b0a6ff3e79ab6d0098967c66ea2d184ea9`） | HEAD 是 main `ba86f6b` 祖先（`git merge-base --is-ancestor` 通过）；#381 已合并（`state=MERGED`）；开放 PR 中该 head 无条目（0 条） | **删除并登记**，恢复方式 `git push origin a2fae1591e6b751e412732c36b0abbad4b2b790b:refs/heads/feat/multi-ai-daily-feedback-seat-admission-parity-20261230` |
 
 删除前后回读：远程分支 **70 → 69**（`git ls-remote origin refs/heads/<分支>` 返回 0 行）；main `ba86f6b`、runtime-data 仓 `commits/main` 回读 404（如实 UNKNOWN）、云仓 `a1c9b21` 未因删除改动；未关闭/编辑任何 PR、未改 workflow / cron / Secret / Runner / 通知 / 交易 / 调度，未 dispatch / rerun / cancel。开工、合并前与删除前均按段 78 并发纪律与 `EVIDENCE_DRIVEN_PROGRESS_001` 回读三仓 HEAD、全量开放 PR、近 20 个 Actions run 的 headBranch、workflow 触发面（无 `on: delete`）、两仓 `.git/*.lock` 与本地进程；本轮并发窗口新建 #380（U30 休眠规则架构，`CLEAN`），#378 / #374 仍开放，远程分支数因此上升到 70；另有 `xiaoyi-scheduled-run` 自然调度产物 `2a91640`（仅 `reports/` 4 文件）使 main 前进，本段已 `git pull --ff-only` 刷新后再建分支，如实登记为自然调度产物、不冒充定时任务首次运行回执。首个精确 HEAD `8b119c0` 的 `unit-tests` check failure 由 CI 跨仓路径守卫引起，按实测更正守卫后新 HEAD `a2fae15` 两项 check 与两个 workflow 全 SUCCESS，未 rerun / cancel。本节补记不冒充初始 92 分支复核结论，数量按实时 `git ls-remote` 回读为准；删除只作用于本段已合并分支，不干扰并发窗口或自然调度。
+
+
+## 十四、2026-12-30｜U30休眠规则与跨窗口候选状态
+
+| 项目 | 当前状态 | 处置 |
+|---|---|---|
+| PR #378 四向规则ID守卫 | 旧HEAD `2cf107328c6aef6ae57ded84383c2a7418cf113e`，2219 tests / OK，但main已前进6 commits | 需基于最新main重建，重新核对新增规则ID，旧绿灯不作为当前验收 |
+| PR #380 U30休眠规则/架构审计 | 分支 `docs/u30-dormant-rules-architecture-current-main-20261230-r1`，原HEAD `ddd8cc1284199d74519340146eeb5ad7e0c83567`；2274 tests / OK；Freshness因base过期/behind 3失败 | 本轮以最新main `3a53215d3a51113c3e3ac1a80b0f2db896ae39eb`重建，待精确HEAD CI与Freshness |
+| PR #374旧U30审计 | 已关闭、未合并 | 替代关系已记录；旧ref待核验后清理，关闭不等于删除 |
+| PR #379多AI叙事一致性 | 已合并，merge SHA `83308ef3f659582243c77c959b448097951fdabf` | 与本轮U30文档PR无关 |
+| PR #38/#34/#25 | 270/1495/45；202/1516/47；83/1538/43 | 不整支合并，选择性复用；共享文件单写者 |
+
+分支ref清理仍需逐项满足：目标HEAD已由main完整承接、无开放PR/Issue依赖、无其他窗口认领；当前连接器无受支持的branch-delete动作，不把“已关闭”描述为“已删除”。

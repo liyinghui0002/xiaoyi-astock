@@ -178,4 +178,12 @@ PR #38已存在通用PITBacktestEngine与run_unit_with_pit适配器。U30若再�
 ### 实际恢复
 - 误写commit `5bbe0b19215c4029ee82ff30e4769cd63503d525`仅新增test-only文件。
 - PR #363通过单文件revert移除，merge SHA `27556dc67d6ae8cb925e962425a2bdecfff1f417`。
-- P6 r2 branch重新创建文件，create_file显式传branch；待PR精确HEAD CI验证。
+- P6 r2 branch重新创建文件，create_file显式传branch；PR #364已合入，精确HEAD Run `52650898999` 1638 tests / OK，Freshness Run `52650899076`通过。
+
+
+## P6真实UnitBase mode=test烟测已通过CI（2026-12-30）
+
+- PR #364 source HEAD `212c5f9da45a33c2f82a7991593de300d59b00e7`，merge SHA `8ec2e37cfdac54ac87db188b01281edfb3cb239a`。
+- Run `52650898999` / Job `162935614909`：1638 tests / OK；Freshness Run `52650899076` / Job `162935615233`通过。
+- `tests/test_u30_isolated_mode.py`通过UnitBase.run两次验证公开池输出与历史状态；第一次`newly_observed`，第二次`role_expanded`；仅临时`state.test.sqlite`和`shared_pool-test`，normal state/pool不存在。
+- 这是合成fixture的CI隔离烟测，不是实时行情/生产环境。P5仍复用PR #38共享PIT引擎，数据时间证据未满足；U30未注册/未调度。

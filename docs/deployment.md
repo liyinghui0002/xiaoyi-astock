@@ -153,3 +153,14 @@ U27继续使用第十三节既有双重opt-in、worker CLI `--confirm-external-d
 - U27先生成报告文件，再按类型写入同日outbox；报告不在窗口内时不入队，已入队报告过窗后标记`expired_window`，绝不跨日补发。
 - 14:35 close与15:10 afterhours是不同任务：前者尾盘观察，后者收盘复盘；一个任务成功不代表另一任务已运行或已送达。
 - provider返回`accepted`只证明服务商接受请求，不证明微信设备/邮箱实际收到；渠道仍按PushPlus→QQ邮箱→微信公众号顺序fallback，首个accepted后停止。
+
+
+
+## GitHub Actions并发与触发保留语义（2026-12-30核验）
+
+`.github/workflows/scheduled-run.yml`使用`concurrency.group: xiaoyi-runtime`、`cancel-in-progress: false`，但未设置`queue`。默认`queue: single`：同一并发组最多一个run运行、一个run pending；新run到达时，已有pending run会被取消并被新pending替代。当前配置不会取消正在运行的run，但**不保证所有schedule触发都被保留，也不是耐久FIFO队列**。
+
+- 单个run内部的单元仍由`ci/run_group.py:run_units`顺序执行；这与workflow级pending替换是两层不同语义。
+- watchdog可以依据回执补跑已登记的缺失组，但不是事件队列；若中间schedule触发被替换，必须用自然Run/回执审计确认是否补齐。
+- 如需保留多个pending触发，可评估`queue: max`（最多100个pending）；这是生产调度行为变更，本轮未执行，需容量/幂等/积压评估和Owner批准后单独PR。
+- 官方依据：[GitHub Actions concurrency](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#concurrency)。
