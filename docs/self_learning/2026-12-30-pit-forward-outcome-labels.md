@@ -6,7 +6,7 @@ Current-main candidate: `feat/pit-forward-outcome-labels-current-main-20261230`
 ## Contract
 
 - Freeze the decision at the next trading session's 09:30–09:35 window using the prior signal day; without intraday execution bars, use that session's close only as an explicitly labeled proxy entry.
-- Outcome horizons begin on the following trading session (1/3/5/10/20 sessions).
+- Outcome horizons begin at 09:30 on the following trading session and end at 15:00 on the horizon's final session (1/3/5/10/20 sessions).
 - Label availability is the next trading session at 09:30 after the horizon end. A label is not mature before that timestamp.
 - Calendar sessions must be sorted and unique; entry must be the next session after signal; decision timestamp must be timezone-aware and within the decision window.
 - Price bars must be sorted, unique, on-calendar, finite and internally consistent. A missing intermediate session stops the contiguous sample; later bars cannot be skipped over to complete a horizon.
