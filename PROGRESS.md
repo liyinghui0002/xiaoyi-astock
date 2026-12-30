@@ -3441,3 +3441,6 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - **测试**：新增切源不继承、同源刷新保留、截止点相等仍pending三项行为测试。精确HEAD Run 52858729402 / Job 163634510202：2858 tests / OK；Freshness Run 52858729437 SUCCESS；fingerprint Run 52858729431 SUCCESS。
 - **学习/规则**：更新 ERRORS.md E-169、fingerprint字典与机器映射、U13学习档案、AGENTS.md 和启动自检入口、U13质量契约；候选map inventory 80 heading blocks / 62 unique E IDs，map的errors_blob_sha绑定当前ERRORS Blob。
 - **边界**：PR #476仍Draft、未合并；本项只证明隔离代码与测试，不证明供应商实际发布时间、自然生产PIT或板块资金恢复。未执行在线探测、生产写入、调度、Secret、通知或交易动作。
+
+
+- **CI治理复核补记**：文档同步首轮发现E-169引用的related fingerprint未登记；按日志补入 `provider_switch_semantics` 字典定义并回读map/ERRORS Blob绑定。最终U13候选HEAD `a1d00faf2e1ff57a1d8525c1f9da3449962d03c9` 的U28 2858 tests / OK、fingerprint validator SUCCESS、Freshness SUCCESS。该失败为fingerprint schema引用缺失，已修复；不归因于U13业务代码。
