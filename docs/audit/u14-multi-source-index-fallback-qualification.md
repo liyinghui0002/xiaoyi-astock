@@ -109,3 +109,40 @@ main既有 `docs/audit/u30-p0-dependency-audit.md` 已记录：
 - 此测试只验证代码/名称映射和离线规范化逻辑，不发起网络请求、不证明供应商覆盖、不证明数据许可、不写生产facts。
 - 精确HEAD `c9f7c1a2c9cb01840fd9feccf5452e7964ece17d` 的 U28 pre-layout CI Run `52727190528` / Job `163187325011`：2481 tests / OK；manifest 29 units / 0 errors / 2 warnings。Freshness Run `52727190567` / Job `163187324802`：PR #429 base `d5c5c97...`，head `c9f7c1a...`，7 ahead / 0 behind，reasons=[]。
 - 当前结论仍是研究阶段；在线五指数覆盖、数据许可、字段/交易日历完整性、source_available_at与U30消费兼容均未通过，不得生产接入。
+
+
+## 10. 五指数线上技术资格探针回执（2026-12-30）
+
+### 10.1 精确运行与范围
+
+- 研究分支 HEAD：`26adc05886957a0d1fac405cd2c4fc242212e674`；main：`9cf17ef41d8e85b2717076b7816560ba4519eeaa`；compare：10 ahead / 0 behind。
+- 在线探针 Run `52728914053` / Job `163193147998`：SUCCESS。首个尝试 Run `52728709929`因脚本从`scripts/`执行时缺少仓库根目录`PYTHONPATH`而失败；修正workflow环境后在新HEAD重跑成功。首个失败不计作供应商失败。
+- 使用已存在的`core.sources.sina_quotes`和`core.sources.tencent_quotes`各发起一次五代码批量快照请求；AKShare 1.20.74 的`index_zh_daily_sina`与`index_zh_daily_tx`分别对五个代码各请求一次日线。窗口2026-08-02至2026-12-30，最低门槛60根有效唯一日线。
+- 不输出/持久化行情价格和原始响应，不写facts、runtime-data或Artifacts；日志仅含字段存在性、日期范围、计数、哈希和差异摘要。该探针为一次性研究workflow，仅限本研究分支push触发，contents:read，不是生产调度。
+
+### 10.2 真实返回结果
+
+| 来源/接口 | 指数覆盖 | 有效唯一日线 | 日期范围 | 字段/缺口 |
+|---|---:|---:|---|---|
+| 新浪实时`sina_quotes` | 5/5 | — | 快照 | 五指数均有price、OHLC、volume、amount及source_timestamp字段 |
+| 腾讯实时`tencent_quotes` | 5/5 | — | 快照 | 五指数均有price、OHLC、volume、amount及source_timestamp字段 |
+| 新浪日线`index_zh_daily_sina` | 5/5 | 101–102/指数 | 2026-08-03至12-29/12-30 | OHLCV通过；amount/turnover字段未提供 |
+| 腾讯日线`index_zh_daily_tx` | 5/5 | 102/指数 | 2026-08-03至12-30 | OHLC、volume、amount、turnover字段均存在；文档单位为股、元、小数换手率 |
+
+- 新浪日线最新日期存在分指数差异：上证、科创50、北证50至12-30；深证成指、创业板指截至12-29。腾讯五指数均返回至12-30。不得把请求end_date视为供应商发布时间，也不得让新浪12-29行冒充12-30。
+- 新浪/腾讯日线共同日期101–102天；同日收盘价最大绝对相对差异为0.000050%–0.000606%，中位差异为0.000019%–0.000282%。这是有限窗口的一次对照，不是SLA，也不证明全历史逐日一致。探针当前只做close跨源比较；生产前仍需扩展OHLC全字段、交易日历缺口及成交量/额口径交叉核验。
+- 腾讯AKShare日线amount/volume/turnover字段覆盖102/102行；新浪日线只有volume，amount与turnover不提供，规范化时必须保留null，不得补零或用腾讯字段回填新浪K线。
+
+### 10.3 许可与时间证据仍是硬门槛
+
+- 新浪《新浪软件用户协议》（2025-09-17生效）第2.5条规定，未经事先书面授权不得以任何形式对服务作未授权访问或使用；第2.7条授予个人、不可转让、非独占、非商业的合法使用权。现有公开文本不足以证明本项目自动化批量接口调用、长期缓存、公开Actions日志/Artifacts及站外展示均已获许可。见官方协议：https://finance.sina.cn/app/SFAuser.shtml。
+- 腾讯规则中心存在禁止以自动化/程序化方式提取服务数据的条款；但其对`qt.gtimg.cn`和`gu.qq.com`具体行情端点的适用范围、是否有独立授权/API许可尚未核清。见：https://rule.tencent.com/rule/202605060003。未找到可确认本项目用途的腾讯行情数据再利用许可。
+- AKShare是客户端封装，不是数据供应商，也不授予底层行情数据权利。两家端点无需本探针提供API Key；“可访问/有返回”只证明本次技术访问成功，不等于供应商书面授权。
+- 日线只有交易日期，没有供应商发布时间；本探针未建立逐行first_observed_at，因此`source_available_at`仍未生成，历史行只能按U13`provider_date_only`在真实采集层记录首次观察时间，历史回填为`public_history_reconstruction`、`pit_eligible=false`。快照中存在source_timestamp字段，但本次只验证字段非空，尚未单独证明其发布时间语义和精确时区。
+
+### 10.4 CI与结论
+
+- 同一HEAD U28 pre-layout Run `52728921118` / Job `163193171600`：2504 tests / OK；manifest 29 units / 0 errors / 2 warnings。
+- Freshness Run `52728920968` / Job `163193172337`：SUCCESS，reasons=[]。
+- 技术结论：新浪/腾讯实时快照均覆盖五指数；两家日线端点均覆盖五指数且达到本次60根门槛；腾讯日线字段更完整，新浪日线缺amount/turnover并有两个指数落后一个交易日。
+- 资格结论：`TECHNICALLY_REACHABLE_ONCE`，不是`PRODUCTION_QUALIFIED`。供应商授权、重复多日稳定性、OHLC全字段交叉核验、日历缺口、volume/amount单位映射、逐行首次观察时间、U30消费契约仍未通过。不得接生产facts或公开长期存储。
