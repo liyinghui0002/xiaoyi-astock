@@ -131,3 +131,10 @@
 - PR #391已合入main，merge commit `e795b879ac3de91a6a6de917ce78c52a124cd208`；源HEAD `1c6c9643d29e69461986d2479dcc328ec9e453bc`。
 - 精确HEAD Full-mode Run `52677552299` / Job `163023454488`：2311 tests / OK；manifest 29 units / 0 errors / 2 warnings。Freshness Run `52677552238` / Job `163023454502` SUCCESS。
 - 仅共享engine core进入main；OutcomeLabel账本、adapter、ReplayContext与U30接线未合并。严格PIT数据资格仍受P2/P3来源许可和逐窗时间证据限制。
+
+
+## 2026-12-30｜证据驱动进度纪律与四向规则ID接线
+
+- 规则ID：`EVIDENCE_DRIVEN_PROGRESS_001`；权威档案：`docs/self_learning/2026-12-30-evidence-driven-progress-discipline.md`。
+- 启动入口：`AGENTS.md` 与 `docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md`；机械校验：`ci/xiaoyi_full_mode_preflight.py` 的四向规则ID集合对账（AGENTS正文、启动自检正文、两个REQUIRED_MARKERS元组）；负向回归：`tests/test_xiaoyi_full_mode_preflight.py`。
+- 新增任何AGENTS规则ID，必须同步启动自检与两个标记集合；缺任一接线，preflight必须失败。运行证据须精确绑定HEAD、Run/Job、日志和环境；UNKNOWN不得推断通过。
