@@ -12,9 +12,24 @@
   "event_count": 1,
   "created_at": "2026-12-30T13:40:00+00:00",
   "status": "complete",
-  "next_channel_index": 0,
-  "attempts": [],
-  "final_status": "expired_window",
+  "next_channel_index": 1,
+  "attempts": [
+    {
+      "attempt_id": "d71d80db-5812-4a8e-ad79-34a09a675138",
+      "message_id": "919374512b729571522cec329e676844737a454507534bd7a1f9d68386df2538",
+      "channel": "pushplus",
+      "attempted_at": "2026-12-30T13:52:58.436148+00:00",
+      "status": "accepted",
+      "fallback_reason": "primary_channel",
+      "provider": "pushplus",
+      "api_code": "200",
+      "receipt_id": "d88cc959569a4207a9821b5941ed57c5",
+      "delivery_state": "pending_confirmation",
+      "receipt_at": "2026-12-30T13:52:59.398585+00:00"
+    }
+  ],
+  "final_status": "accepted",
   "completed_at": "2026-12-30T13:33:44.671954+00:00",
-  "last_error_type": "report_window_expired"
+  "last_error_type": "report_window_expired",
+  "resend_authorized": "owner_window_exempt_20261230"
 }
