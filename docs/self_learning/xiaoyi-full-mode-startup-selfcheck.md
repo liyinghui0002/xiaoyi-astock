@@ -559,6 +559,15 @@
 - **状态分层**：代码在 main / 契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / coverage 生效证据已核实 / U30 注册 / 调度组接入 / P2 许可 / P6 自然运行 / P7 生产评审 / 12-31 首次自然回执 / 每日自动执行生效 / 微信实收 / G5 验收 / 生产验收互不冒充；不 `run_now`/dispatch/rerun/cancel。
 
 
+## COVERAGE_DRIFT_EVIDENCE_TIER_001｜coverage 漂移证据分层接手自检（段 106）
+
+- 接手先读 `docs/COVERAGE_DRIFT_EVIDENCE_TIER_CONTRACT.md`、`ci/coverage_drift_evidence_audit.py`、`PROGRESS.md` 第一百零六段与段 97/105 契约；每次「继续」先重跑 `python ci/coverage_drift_evidence_audit.py --root . --receipts-dir <只读 runtime-data data/logs 展开目录>`。
+- **只读核对项**：`whitelist_key_counts`（snapshot 136 / governance 137 / pool AST 可见常量 379）、`summary.total_ast_keys` / `total_unregistered_ast_keys` / **`total_whitelist_gap_keys`**、`tier_counts`、`adjudication=none`、`policy` 三标志。
+- **双负向纪律**：不得把 AST 未登记键报成可登记白名单缺口或 `whitelist_gap`；不得把回执未见的键报成「代码未上线/部署失败/违规」；不得把 `market_all` 计为漂移；不得照抄 AST 全量或放宽自由文本/机内键白名单。
+- **立项条件**：只有 `whitelist_gap` 出现时，才按段 97 四项取证（源码键集/运行次数/回执键集/三层探针）对**单个单元**立项，三层同段登记受控标量、排除 `sampling_rule`/`broad_error` 等自由文本，再走精确 HEAD CI 与授权合并；`runtime_evidence_gap` 与 `no_receipt` 等自然证据，不触发人工运行。
+- **状态分层**：契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / 真实运行态历史 / 白名单登记 / 12-31 首次自然回执 / 每日自动执行生效 / 微信实收 / G5 验收 / 生产验收互不冒充；不 `run_now`/dispatch/rerun/cancel。
+
+
 ## MIGRATION_INTERFACE_CONTINUITY_001｜迁移前后接口连续性接手检查
 
 - 只有任务涉及实例/宿主/账号/仓库/Runner/连接器/模型或工具环境迁移、重建、升级、切换时触发；普通续接不运行迁移CLI，也不形成全局业务门禁。

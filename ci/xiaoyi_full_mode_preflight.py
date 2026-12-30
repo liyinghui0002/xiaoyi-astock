@@ -41,6 +41,11 @@ REQUIRED_FILES = (
     "tests/test_u30_mainline_admission_audit.py",
     "tests/test_u30_mainline_admission_contract.py",
     "docs/self_learning/2026-12-30-u30-mainline-admission-audit.md",
+    "docs/COVERAGE_DRIFT_EVIDENCE_TIER_CONTRACT.md",
+    "ci/coverage_drift_evidence_audit.py",
+    "tests/test_coverage_drift_evidence_audit.py",
+    "tests/test_coverage_drift_evidence_tier_contract.py",
+    "docs/self_learning/2026-12-30-coverage-drift-evidence-tier.md",
     "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md",
     "docs/self_learning/2026-12-30-evidence-driven-progress-discipline.md",
     "docs/self_learning/2026-12-27-cross-system-log-reconciliation-and-recurrence-audit.md",
@@ -185,6 +190,8 @@ REQUIRED_MARKERS = {
         "多 AI 独立性泄露通道收口",
         "U30_MAINLINE_ADMISSION_AUDIT_001",
         "U30 并线准入只读对账",
+        "COVERAGE_DRIFT_EVIDENCE_TIER_001",
+        "coverage 漂移证据分层只读对账",
     ),
     "README.md": (
         "EVIDENCE_DRIVEN_PROGRESS_001",
@@ -307,6 +314,8 @@ REQUIRED_MARKERS = {
         "多 AI 独立性泄露通道收口自检",
         "U30_MAINLINE_ADMISSION_AUDIT_001",
         "U30 并线准入与 coverage 生效证据接手自检",
+        "COVERAGE_DRIFT_EVIDENCE_TIER_001",
+        "coverage 漂移证据分层接手自检",
     ),
 }
 

@@ -201,3 +201,12 @@ Owner 指定当前席位称呼「混元9828」（`hunyuan9828`，「原来有两
 - **G1–G9 准入清单**：脚本 `gate_items` 逐项给 `status` / `evidence` / `requires`，`adjudication=none`、`admission_verdict=not_adjudicated`；`absent` / `not_observed` / `UNKNOWN` 不是违规判定也不是门禁裁决。并线须 Owner 单独授权后逐项核销，单独立项走精确 HEAD CI 与授权合并。
 - **生效证据**：`runtime-data` `b87dee5a`（`52771959657`）的 close 组自然回执 4 单元 64 个 coverage 顶层键，三层净化丢弃 0/0/1（仅 `market_all` 嵌套）；U13 48 键含段 97 的 27 键、U27 10 键含段 96 的 8 键，段 96/97/104 的 coverage 可见性生效证据已核实。不扩权为 U28 coverage、每日自动执行生效、身份认证/物理隔离/生产验收或 12-31 首跑已到达。
 - **状态分层与边界**：代码在 main / 契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / coverage 生效证据已核实 / U30 注册 / 调度组接入 / P2 许可 / P6 自然运行 / P7 生产评审 / 12-31 首次自然回执 / 每日自动执行生效 / 微信实收 / G5 验收 / 生产验收互不冒充；不改 `registry.py`/`PLANNED`/`ci/run_group.py`/单元代码/评分/阈值/调度组/cron/Secret/Runner/通知/交易/U08/`runtime-data`，不 `run_now`/dispatch/rerun/cancel。
+
+
+## 十九、coverage 漂移证据分层只读对账（段 106，`COVERAGE_DRIFT_EVIDENCE_TIER_001`）
+
+- **接口入口**：契约 `docs/COVERAGE_DRIFT_EVIDENCE_TIER_CONTRACT.md`；只读审计 `python ci/coverage_drift_evidence_audit.py --root . [--receipts-dir <只读回执目录>]`；守卫 `tests/test_coverage_drift_evidence_audit.py` 与 `tests/test_coverage_drift_evidence_tier_contract.py`；preflight 必需文件与两个必需标记元组；workflow 精确 paths + 两个专项步骤。
+- **四维取证**：AST 源码键集（`units/u*.py`，不 import 单元）、真实回执键集（`ci_*.json`）、`ci/snapshot.py` 白名单登记态、每单元自然运行次数。本轮实测 342 AST 键 / 155 未登记 / **0 whitelist_gap**；`aligned 4 / no_receipt 7 / runtime_evidence_gap 21`；白名单计数 136 / 137 / pool AST 可见常量 379。
+- **分层与重启条件**：`whitelist_gap`（回执出现但未登记→逐项取证、只登记受控标量、三层同段登记）；`runtime_evidence_gap`（源码有键、回执无→等真实运行态历史，不照抄 AST 全量）；`no_receipt`（无自然回执→等自然回执、不判违规）；`aligned`（无需动作）；`unknown`（fail-open 降级）。`tier` 是分类不是裁决，`adjudication=none`。
+- **口径**：`market_all` 恒排除（专用嵌套分支）；`pool_public_nested` 为 AST 可见常量计数 379，与运行时 394 不同，只作登记规模线索。不改变三层白名单任何一条，不改单元代码/评分/阈值/调度组/cron/Secret/Runner/通知/交易/U08/`runtime-data`。
+- **状态分层**：契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / 真实运行态历史 / 白名单登记 / 12-31 首次自然回执 / 每日自动执行生效 / 微信实收 / G5 验收 / 生产验收互不冒充；不 `run_now`/dispatch/rerun/cancel。

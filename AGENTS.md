@@ -639,6 +639,17 @@
 - **边界与状态分层**：不编辑或合并其他窗口 PR；不追改云仓 160 条推荐与 154 条 provenance、`index.jsonl`、digest、成员表既有单元格值；不构成买卖建议。代码在 main / 契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / coverage 生效证据已核实 / U30 注册 / 调度组接入 / P2 许可 / P6 自然运行 / P7 生产评审 / 12-31 首次自然回执 / 每日自动执行生效 / 微信实收 / G5 验收 / 生产验收**互不冒充**。
 
 
+## COVERAGE_DRIFT_EVIDENCE_TIER_001｜coverage 漂移证据分层只读对账（第一百零六段，2026-12-30）
+
+- **触发与授权**：Owner 23:22「继续优化推进」；承接段 97 结尾与中央治理审视报告留下的「其余单元 coverage 顶层键逐一取证再单独立项」候选。唯一契约 `docs/COVERAGE_DRIFT_EVIDENCE_TIER_CONTRACT.md`，只读视图 `ci/coverage_drift_evidence_audit.py`。
+- **开工对账**：主仓 `afc24417`、云仓 `1c958a21`、`runtime-data` **`508d69e7`**（`52775715847`，23:02 +08，37 份 `ci_*.json` 回执）；22 开放 PR（21 Draft）/9 开放 Issue、15:00Z 后无新增 PR；6 个任务首跑均 12-31。
+- **四维取证结论**：`units/u*.py` **342** 个 AST coverage 顶层键、**155** 个未登记在 `ci/snapshot.py`，但 37 份真实回执中出现且未登记的键为 **0**（唯一例外 `market_all` 走专用嵌套分支）。分层：`aligned 4 / no_receipt 7 / runtime_evidence_gap 21 / whitelist_gap 0`；U28 3 次运行只见 5 键（源码 32）、U26 10 次只见 2 键、U23 10 次只见 1 键、U24/U25/U30/U08/U12 无回执。
+- **口径铁律**：**AST 未登记键 ≠ 可登记白名单缺口**；只有真实回执出现且三层未登记的受控标量（`whitelist_gap`）才可逐项取证、三层同段登记。`runtime_evidence_gap` 是运行态历史缺口、`no_receipt` 是无自然回执，二者都**不是**白名单漂移，更不是「代码没上线/部署失败」。直接照 AST 批量登记 155 键即段 95 明令的反模式。
+- **只做只读对账**：脚本 AST 解析不 import 单元、零裁决（`adjudication=none`，tier 是分类不是裁决）、fail-open（缺文件/解析失败降 `unknown`）、双负向（既不把 AST 漂移报成 whitelist_gap，也不把回执未见键报成部署失败/违规）；`policy` 固化 `no_ast_bulk_registration` / `only_controlled_scalars` / `tiers_are_classification_not_verdict`。**不改三层白名单任何一条**、不改单元代码、不新建中央调度器/门禁/第二套 schema。
+- **接线**：契约 + 只读脚本 + `tests/test_coverage_drift_evidence_audit.py`（18 tests）+ `tests/test_coverage_drift_evidence_tier_contract.py`（静态/双负向）+ 本段 + 启动自检段 + preflight 必需文件（47 → 52/52）与两个必需标记元组（235/235 → 239/239）+ workflow 精确 paths（249 → 254）与专项步骤 + deployment 第十九节 + 蓝图 §48.5 第三续节 + 权威索引 + PROGRESS 第一百零六段 + 自我学习档案 + 云仓资料权威回写。
+- **边界与状态分层**：不编辑或合并其他窗口 PR；不追改云仓 160 条推荐与 154 条 provenance、`index.jsonl`、digest、成员表既有单元格值；不改 6 个任务 cron/status/prompt/触发器；不 `run_now`/dispatch/rerun/cancel；不构成买卖建议。契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / 真实运行态历史 / 白名单登记 / 12-31 首次自然回执 / 每日自动执行生效 / 微信实收 / G5 验收 / 生产验收**互不冒充**。
+
+
 ## MIGRATION_INTERFACE_CONTINUITY_001｜迁移前后全接口连续性强制规则
 
 - **触发范围**：任何小艺Work/Agent/Runner/云主机/容器/账号/仓库/工作区/模型/工具运行环境迁移、重建、升级、切换或恢复。未发生迁移时不运行迁移CLI，不增加日常业务门禁。
