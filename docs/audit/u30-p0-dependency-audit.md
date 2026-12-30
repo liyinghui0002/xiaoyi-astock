@@ -377,3 +377,12 @@
 - U30公开watchlist复用main既有pool白名单字段，不修改core/pool.py；previous state只从pool.read_output_history("u30_cross_board")读取，不读私有事件库。
 - P2实时成员查询新增双门：enable_member_lookup与membership_data_use_authorized必须同时为true；默认关闭，最多2个板块、每板块20条/2页；回放不发实时请求。该门不等于许可核验通过，许可未核实仍不得启用。
 - PR #357已合并U30原型，PR #358已合并全局蓝图/进度/权威索引同步；当前P4候选分支尚未完成精确HEAD CI，不得标记P4完成。无生产调度、数据写入、Secret或真实通知改动。
+
+
+## 三十八、P4精确HEAD测试与合并回执（2026-12-30）
+
+- PR #359已合入main，merge SHA `7f63da209c9d114fe61f14d6919f40ce9b7beb31`；P4 source HEAD `9befe2c4c71a28094c401077da280f07d044b76a`，仅5个U30文件。
+- Full-mode Run `52648028637` / Job `162926099571` SUCCESS：1572 tests / OK；preflight 21/21 required files、109/109 rule markers、无缺失；manifest 29 units / 0 errors / 2 warnings。
+- Freshness Run `52648028662` / Job `162926099322` SUCCESS：base `176513dca7cdb559fc8eef2408b52adf1c5bedbd`、head `9befe2c4c71a28094c401077da280f07d044b76a`、7 ahead / 0 behind、reasons=[]。
+- P4实现只读U01/U02/U03公开输出和U30自身公开历史，来源必须同日；输出角色变化，不比较跨单元score。P2实时成员请求新增双门授权和2×2×20上限，默认关闭。
+- CI明确shared_pool_written=false、production_state_written=false。U30仍未注册、未调度、未生产运行，故真实运行态历史尚未产生；P2许可/PIT阻塞，P5/P6/P7未完成。
