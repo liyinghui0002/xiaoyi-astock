@@ -923,3 +923,12 @@
 - **修复候选**：新增有限 `sector_snapshot_failure_category`；跨源校验增加 `rank_unavailable`、`rank_amount_unknown`、`daily_amount_unknown` 区分，并把agree/disagree/flat分别计数；更新双coverage白名单、U13质量契约与回归测试。原始异常文本不写回执。
 - **边界**：不改数据源、重试、窗口、资金定义、行业映射、评分或调度；不补零，不把UNKNOWN改成成功。
 - **验证**：等待分支 `fix/u13-sector-flow-diagnostics-20261231-r1` 的精确HEAD CI；即使测试通过，也只证明诊断接线。必须等待下一轮自然U13运行读取有限失败分类与非零联动/跨源样本，才可判断数据恢复。
+
+
+## E-167｜coverage-drift只读审计测试固定白名单计数未随受控标量扩展更新（2026-12-31）
+
+- **主指纹**：`stale_test_fixture_count`；关联：`coverage_whitelist_drift`。
+- **现象**：PR #476 首轮精确HEAD U28 pre-layout unit-tests 在 coverage drift evidence audit behaviour tests 失败，3处断言仍期待 snapshot=136 / governance=137；实际新增6个受控字段后为142 / 143。
+- **根因**：审计测试对受控白名单数量使用硬编码，白名单合法扩展后未同步更新。
+- **修复**：将 `tests/test_coverage_drift_evidence_audit.py` 的精确数量期望更新为142 / 143；不改审计算法、不改生产覆盖语义。
+- **验证边界**：等待PR #476新HEAD全量CI；通过仅说明测试夹具和受控字段接线一致，不代表板块资金联动已经恢复。
