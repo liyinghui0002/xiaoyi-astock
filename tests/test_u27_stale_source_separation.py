@@ -279,6 +279,7 @@ class U27SourceEvidenceContractTests(unittest.TestCase):
                 patch("units.u27_display.pool.read_all_outputs", return_value={"u01_leader": record}),
                 patch("units.u27_display.today_str", return_value=self.DAY),
                 patch("core.calendar.pretrade_date", return_value=previous),
+                patch("core.calendar.is_trading_day", return_value=None),
                 patch("units.u27_display.enqueue_fresh_events"),
                 patch("units.u27_display.enqueue_report_event"),
                 patch("core.config.ROOT", Path(td)),
@@ -329,6 +330,18 @@ class U27SourceEvidenceContractTests(unittest.TestCase):
         }, report_type="morning_report", record_data_date=previous, previous_trade_day=previous)
         self.assertEqual(section["stale_input"], "false")
         self.assertEqual(section["freshness_reason"], "fresh")
+
+    def test_morning_report_without_trade_calendar_does_not_guess_freshness(self):
+        previous = "2026-12-24"
+        section = self._section({
+            "fact_ref": {
+                "kind": "market_all", "data_date": previous,
+                "source_timestamp": f"{previous}T15:00:00+08:00",
+                "quality_status": "ok",
+            },
+        }, report_type="morning_report", record_data_date=previous)
+        self.assertEqual(section["stale_input"], "unknown")
+        self.assertEqual(section["freshness_reason"], "previous_trade_date_unavailable")
 
     def test_closing_report_rejects_previous_trading_day_fact(self):
         previous = "2026-12-24"
