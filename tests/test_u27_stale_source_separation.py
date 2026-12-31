@@ -485,3 +485,16 @@ class U27SourceEvidenceContractTests(unittest.TestCase):
         self.assertEqual(flow_ref["source"], "eastmoney")
 
 
+
+    def test_schedule_guard_learning_record_distinguishes_dispatch_from_delivery(self):
+        root = Path(__file__).resolve().parents[1]
+        record = (
+            root / "docs" / "self_learning"
+            / "2026-12-31-u27-report-readability-and-schedule-guard-hardening.md"
+        ).read_text(encoding="utf-8")
+        self.assertIn("52907522406", record)
+        self.assertIn("workflow_dispatch", record)
+        self.assertIn("status=skipped", record)
+        self.assertIn("PushPlus", record)
+        self.assertIn("用户设备实收仍UNKNOWN", record)
+
