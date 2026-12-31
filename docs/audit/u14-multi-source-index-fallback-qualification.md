@@ -255,3 +255,13 @@ The offline observation-metadata helper now rejects persisted prior first-observ
 - U13最近有效回执为`u13_fund_flow-20261231123735-aae95f`，仍partial：51 symbols、历史覆盖43、完整3/5/10/20日窗口各28；行业板块覆盖0、full source timestamp 0、cross-source sign checked 0。
 - 13:18 watchdog Run `52907522406`为workflow_dispatch/skipped/receipts=[]，没有刷新U13/U14。
 - **结论**：本PR只提供离线规范化、比较与未来单次授权探针代码；不接入生产U14、不写facts/runtime-data、不运行在线探针。Sina/Tencent端点权利仍`NOT_VERIFIED`，五指数日K与PIT仍UNKNOWN。
+
+
+## 2.7 最新main与runtime-data只读回读（2026-12-31 18:47 +08）
+
+- 当前main基线：`192d66d9dfb6fc939749e083a816401b716845de`（PR #499 merge）；本研究分支仅加入离线helper、测试和资格审计，不接入生产U14。
+- 最新U14生产回执仍以Run `52938031925`（17:16:20–17:20:53 +08）为准：status=success、symbols=5586、date_basis=cross_source_sampled、source_timestamp=missing、date_verification_status=verified、written=0。
+- 同一组消费的`market_kline_daily`事实采集于16:29:51，source_timestamp仍missing、quality_status=partial；个股K线样本quality_status=ok但source_timestamp也missing。没有证据表明五指数独立历史日K已接入；`market_all`快照不能替代五指数日K。
+- 2026-12-31 18:47时尚无PR #499合并后的新自然schedule运行回执；因此run-name Cron API呈现、自然watchdog组识别及业务组最终完成状态仍待下一自然运行回读。
+- Sina/Tencent endpoint-specific rights仍`NOT_VERIFIED`；不运行probe、不存储raw response、不写生产facts/runtime-data、不改变U14 collector/cron/评分/通知/U08。离线normalizer/coverage/comparator只提供未来审查的纯函数工具，不构成生产准入。
+
