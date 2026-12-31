@@ -1,3 +1,8 @@
+## 2026-12-31｜E-176真实workflow命令回归补强
+- PR #508从最新main只补充`tests/test_schedule_loss_guard.py`的精确workflow命令回归：子进程实际运行`python3 ci/schedule_guard.py`，移除GH_TOKEN，预期到达`GUARD_RESULT=error_missing_token`且stderr无ModuleNotFoundError，证明实际命令已进入守卫而不会触发API/dispatch。
+- PR #508最终HEAD `636005c0d3984d38640d348876d22bdf6e47ee6b`，4 ahead / 0 behind；U28 Run `52956056911` / Job `163957207978` SUCCESS，2972 tests / OK；freshness Run `52956056787` SUCCESS。
+- 合并后push Run `52956375832` / Job `163958286353` SUCCESS，19:28 +08 `GUARD_RESULT=skip_outside_hours`。这是第三次入口冒烟；仍在窗口外早退，窗口内API/Cron分组尚未验证。
+
 ## 2026-12-31｜U30板块事件交易日连续性清洁移植
 - 从旧PR #483只选择性移植U30时间线语义修复，不整支合并其报告/outbox运行产物，也不移植U13/U14跨策略互验大改动。
 - E-177：只消费quality_status=ok；两端为交易日且闭区间恰为2个交易日才允许加速/减速；非连续、日历UNKNOWN、休市日、指标缺失分别输出独立状态。
