@@ -43,3 +43,9 @@ PR #499第一轮U27通知安全CI暴露：`_news_dedupe_key`只保留host/path�
 ## E-176｜workflow直接脚本执行的导入上下文
 
 PR #499 merge后push触发Run `52950365276` / Job `163938252309`，checkout main SHA `192d66d9dfb6fc939749e083a816401b716845de`；`python3 ci/schedule_guard.py`在守卫开始前报`ModuleNotFoundError: No module named 'ci'`。该Run没有执行GitHub API检查或dispatch。根因是脚本直接执行时sys.path首项为ci目录，包导入路径无效。现采用包导入优先、仅在缺少顶层ci包时回退同目录schedule_registry，并添加隔离子进程入口回归。下一次真实guard入口仍待验证。
+
+## PR #505合入与真实入口冒烟回读（2026-12-31）
+
+- PR #505最终HEAD `b987ec7d25ec7ed79cc770571b6c7fd75e041728`，10 ahead / 0 behind；merge `ce6d3955e084ad3f118ca8d988180b15f242e12a`。
+- U28 Run `52952983743` / Job `163946941142`：2964 tests / OK；U27安全 Run `52952983747` / Job `163946940845`：2964 tests / OK；fingerprint Run `52952983742` / Job `163946940567`：6 tests / OK；freshness Run `52952983807` / Job `163946941184`：SUCCESS，10 ahead / 0 behind，reasons=[]；manifest 29/0/2。
+- 合并后真实push触发Run `52953174629` / Job `163947566987` SUCCESS，直接执行`python3 ci/schedule_guard.py`并返回`GUARD_RESULT=skip_outside_hours`。这证明直接脚本入口已能启动；由于当前19:05 +08在守卫窗口外，尚未验证窗口内GitHub API/目标Cron判定，也没有dispatch。
