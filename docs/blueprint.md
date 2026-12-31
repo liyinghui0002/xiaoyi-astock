@@ -1679,9 +1679,9 @@ U29不能获取或假定掌握监管部门的非公开调查材料。历史回�
 ### 25.2 外部兜底触发器入口（E-163）
 
 - 背景：2026-12-26 起 GitHub Actions schedule 事件整仓断崖丢失。
-- 入口：小艺Work侧交易时段定时任务（`20,50 8-15 * * 1-5` Asia/Shanghai）→ 本地脚本 → GitHub API `workflow_dispatch`（`scheduled-run.yml`，group=watchdog，mode=normal）。
-- 验证：手动 dispatch HTTP 204；自然时点 10:50 触发成功（Run `52212376878`）。
-- 边界：独立于 GitHub schedule 通道；watchdog 幂等；不改生产 cron/Secret/权限/阈值/U08。
+- **历史入口（2026-12-26配置）**：小艺Work侧交易时段定时任务（`20,50 8-15 * * 1-5` Asia/Shanghai）→ 本地脚本 → GitHub API `workflow_dispatch`（`scheduled-run.yml`，group=watchdog，mode=normal）。历史自然时点10:50触发Run `52212376878`，只证明当时单次触发成功。
+- **当前计划契约**：部署文档与只读健康审计器当前使用 `20,30,50 8-16 * * 1-5`（Asia/Shanghai，每工作日27个计划槽位）；这是审计预期，不证明小艺Work宿主cron当前存在或存活。实际部署必须回读宿主cron列表，并取得本地dispatch日志与GitHub workflow_dispatch双回执。
+- **边界**：外部兜底独立于GitHub schedule通道；watchdog幂等。生产cron/Secret/权限/阈值/U08的实际状态仍以授权的宿主/仓库回执核验，不从本段历史描述推断。
 
 ### 25.3 P4 决策（公共仓 / 私仓）
 

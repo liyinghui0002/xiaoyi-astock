@@ -98,11 +98,70 @@ class U27StaleSourceSeparationTests(unittest.TestCase):
         self.assertEqual(result["coverage"]["fresh_units"], 1)
         self.assertEqual(result["coverage"]["stale_units"], 1)
         self.assertEqual(result["coverage"]["unknown_units"], 1)
+        self.assertNotIn("来源单元：u11_theme_sentiment", brief)
+        self.assertNotIn("freshness_reason=", brief)
+        self.assertNotIn("run_id=unknown-run", brief)
         self.assertEqual(
             {item["unit_id"]: item["stale_input"] for item in result["publish"]["source_sections"]},
             {"u15_global_review": "true", "u11_theme_sentiment": "unknown", "u01_leader": "false"},
         )
+        # The complete internal lineage remains available to backend consumers.
+        self.assertEqual(
+            result["publish"]["source_sections"][1]["unit_id"], "u11_theme_sentiment"
+        )
+        self.assertEqual(
+            result["publish"]["source_sections"][1]["freshness_reason"],
+            "required_output_lineage_missing",
+        )
 
+
+
+    def test_news_dedupe_preserves_distinct_query_article_ids(self):
+        from units.u27_display import _dedupe_news
+
+        items = [
+            {"title": "文章一", "link": "https://example.com/article?id=1&lang=zh"},
+            {"title": "文章二", "link": "https://example.com/article?id=2&lang=zh"},
+            {"title": "文章一重复", "link": "https://example.com/article?lang=zh&id=1#section"},
+        ]
+        unique = _dedupe_news(items, set())
+        self.assertEqual(len(unique), 2)
+        self.assertEqual([item["title"] for item in unique], ["文章一", "文章二"])
+
+    def test_global_news_inherited_by_prewarm_is_rendered_once(self):
+        today = "2026-12-25"
+        item = {"title": "同一条全球新闻", "link": "https://example.com/news/1",
+                "source_name": "官方来源", "published_at": f"{today}T08:00:00+08:00"}
+        outputs = {
+            "u15_global_review": {
+                "published_at": f"{today}T08:10:00+08:00", "data_date": today,
+                "run_id": "global-run", "payload": {
+                    "fact_date": today, "source_timestamp": f"{today}T08:00:00+08:00",
+                    "quality_status": "ok", "global_news": [item],
+                },
+            },
+            "u16_prewarm": {
+                "published_at": f"{today}T08:15:00+08:00", "data_date": today,
+                "run_id": "prewarm-run", "payload": {
+                    "fact_date": today, "source_timestamp": f"{today}T08:00:00+08:00",
+                    "quality_status": "ok", "global_news": [item],
+                    "watchlist": [],
+                },
+            },
+        }
+        unit = U27Display.__new__(U27Display)
+        unit.mode = "test"
+        unit.notification_report_type = "morning_report"
+        with tempfile.TemporaryDirectory() as td:
+            with patch("units.u27_display.pool.read_all_outputs", return_value=outputs), \
+                 patch("units.u27_display.today_str", return_value=today), \
+                 patch("units.u27_display.calendar.is_trading_day", return_value=True), \
+                 patch("units.u27_display.enqueue_report_event", return_value={"status": "disabled"}), \
+                 patch("core.config.ROOT", Path(td)):
+                unit.analyze({})
+            brief = (Path(td) / "reports" / f"morning_brief_{today}.md").read_text(encoding="utf-8")
+        self.assertEqual(brief.count("同一条全球新闻"), 1)
+        self.assertIn("重复内容已合并", brief)
 
 if __name__ == "__main__":
     unittest.main()
@@ -246,16 +305,20 @@ class U27RenderValueGuardTests(unittest.TestCase):
                  patch("units.u27_display.today_str", return_value=self.DAY), \
                  patch("units.u27_display.enqueue_fresh_events"), \
                  patch("core.config.ROOT", Path(td)):
-                unit.analyze({})
+                result = unit.analyze({})
             text = (Path(td) / "reports" / f"morning_brief_{self.DAY}.md").read_text(encoding="utf-8")
-        # Owner 2026-12-30：顶层 data_date 兜底后，不再归入未知来源区
-        self.assertIn("fact_date=2026-12-30", text)
-        self.assertIn("stale_input=false", text)
+        # Owner 2026-12-30：顶层 data_date 兜底后，后台仍记录事实日期与时效状态。
+        sections = {item["unit_id"]: item for item in result["publish"]["source_sections"]}
+        self.assertEqual(sections["u15_global_review"]["fact_date"], self.DAY)
+        self.assertEqual(sections["u15_global_review"]["stale_input"], "false")
+        self.assertEqual(sections["u23_daily_review"]["stale_input"], "unknown")
+        self.assertNotIn("fact_date=", text)
+        self.assertNotIn("stale_input=", text)
         self.assertIn("复盘日：2026-12-29", text)
         self.assertIn("中性", text)
         stale_part = text.split("陈旧/未知来源")[-1] if "陈旧/未知来源" in text else ""
-        self.assertNotIn("u15_global_review", stale_part)
-        self.assertIn("u23_daily_review", stale_part)
+        self.assertNotIn("外部市场与全球情报", stale_part)
+        self.assertIn("每日复盘", stale_part)
 
 
 class U27SourceEvidenceContractTests(unittest.TestCase):
@@ -421,4 +484,17 @@ class U27SourceEvidenceContractTests(unittest.TestCase):
         self.assertEqual(flow_ref["quality_status"], "partial")
         self.assertEqual(flow_ref["source"], "eastmoney")
 
+
+
+    def test_schedule_guard_learning_record_distinguishes_dispatch_from_delivery(self):
+        root = Path(__file__).resolve().parents[1]
+        record = (
+            root / "docs" / "self_learning"
+            / "2026-12-31-u27-report-readability-and-schedule-guard-hardening.md"
+        ).read_text(encoding="utf-8")
+        self.assertIn("52907522406", record)
+        self.assertIn("workflow_dispatch", record)
+        self.assertIn("status=skipped", record)
+        self.assertIn("PushPlus", record)
+        self.assertIn("用户设备实收仍UNKNOWN", record)
 
