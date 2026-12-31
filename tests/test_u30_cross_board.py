@@ -478,6 +478,47 @@ class U30CrossBoardTests(unittest.TestCase):
         self.assertIn("fact:market_kline_daily", item["source_ids"])
         self.assertTrue(any("严格PIT" in risk for risk in item["risks"]))
 
+    def test_u30_watchlist_does_not_claim_u13_u14_sources_without_comparable_windows(self):
+        cross_board = [{
+            "symbol": "sh600000",
+            "name": "甲",
+            "entity_type": "stock",
+            "evidence": {
+                "membership_snapshot_date": "2026-12-29",
+                "boards": [
+                    {"board_code": "new_blhy", "board_name": "行业甲"},
+                    {"board_code": "gn_test", "board_name": "概念乙"},
+                ],
+                "board_context": [
+                    {"board_code": "new_blhy", "board_name": "行业甲",
+                     "change_pct": 2.0},
+                    {"board_code": "gn_test", "board_name": "概念乙",
+                     "change_pct": 1.5},
+                ],
+                "relative_to_board_mean_change_pct": 1.25,
+                "fund_price_cross_validation": {
+                    "status": "insufficient_evidence",
+                    "reason": "benchmark_fact_missing",
+                    "comparable_window_count": 0,
+                    "windows": {},
+                },
+            },
+        }]
+        watchlist = build_leader_competition_watch(
+            {}, cross_board, [], as_of="2026-12-29"
+        )
+        self.assertEqual(len(watchlist), 1)
+        item = watchlist[0]
+        self.assertNotIn("public_output:u13_fund_flow", item["source_ids"])
+        self.assertNotIn("fact:market_kline_daily", item["source_ids"])
+        self.assertFalse(any(
+            ref.get("unit_id") in {"u13_fund_flow", "u14_market_feed"}
+            for ref in item["evidence_refs"]
+        ))
+        self.assertIn("3日UNKNOWN:benchmark_fact_missing", item["reason"])
+        self.assertIn("资金依据=", item["reason"])
+        self.assertIn("技术依据=", item["reason"])
+
     def test_u13_public_flow_windows_are_consumed_without_reaggregation(self):
         output = self._u13_public_output()
         result = read_u13_flow_window_summary(output, as_of="2026-12-29")
