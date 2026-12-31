@@ -983,3 +983,14 @@
 - **修复**：新增严格`_safe_ci_date`，仅接受规范`YYYY-MM-DD`；安全组回执保留`target_day`，非法/缺失为null。新增stage回读测试和启动preflight规则标记。
 - **验证**：旧PR #476的历史候选曾通过2882 tests，但基于旧main，不能作为当前主线验收。清洁main候选必须以本PR最终精确HEAD重新跑U28/Core、preflight、freshness和fingerprint CI。
 - **生产待验证**：下一次自然watchdog runtime-data回执必须直接出现合法`target_day`，并与U27 coverage.day、报告文件名和outbox日期一致；设备实收仍独立验收。
+
+
+## E-172｜盘后watchdog把迟到auction自然schedule误判为afterhours新鲜活性（2026-12-31）
+
+- **主指纹**：`schedule_entrypoint_drift`；关联：`scheduler_platform_delivery_loss`、`runtime_readiness_mismatch`。
+- **现场证据**：自然schedule Run `52927349330`于15:57 +08到达，Cron=`20 1 * * 1-5`、runtime group=auction；16:05 Guard Run `52928398458`仍返回`skip_fresh`。盘后15:05–16:10需要的是afterhours/watchdog组，不能把迟到auction当作目标槽位活性。
+- **根因**：旧守卫只按event=schedule和最近时间判断新鲜度，没有按run-name中的Cron映射到`SCHEDULE_MAP`并匹配当前目标业务组。
+- **修复**：run-name输出Cron或manual group；盘后守卫仅接受afterhours/watchdog自然Cron；workflow_dispatch走独立30分钟watchdog冷却；扩展活动状态集合并对未知状态/时间fail-closed。
+- **边界**：保留main已有GET HTTP 200、dispatch HTTP 204和schema校验；不改生产Cron表达式/Secret/Runner/通知/交易/runtime-data，不主动dispatch。
+- **验证**：等待清洁main候选最终精确HEAD CI；代码通过不代表GitHub API display_title已在自然run中按预期呈现。
+- **生产待验证**：下一次自然afterhours/watchdog回读event、display_title Cron、映射组别、业务组终态回执；业务成功、provider accepted、设备实收分层验收。
