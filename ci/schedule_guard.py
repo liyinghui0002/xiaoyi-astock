@@ -41,7 +41,7 @@ def guard_reason(now: datetime, runs: list[dict]) -> str:
     """Return the guard decision for *now* given recent scheduled-run dicts.
 
     Returns one of: skip_weekend, skip_outside_hours, skip_active_run,
-    skip_fresh, dispatch_watchdog.
+    skip_fresh, skip_unknown_schedule_time, dispatch_watchdog.
     """
     if now.weekday() >= 5:
         return "skip_weekend"
@@ -73,7 +73,7 @@ def guard_reason(now: datetime, runs: list[dict]) -> str:
     return "dispatch_watchdog"
 
 
-def _api(token: str, path: str, method: str = "GET", body: dict | None = None) -> tuple[int, str]:
+def _api(token: str, path: str, method: str = "GET", body: dict | None = None) -> tuple[int, str, int]:
     cmd = ["curl", "--silent", "--show-error", "--fail-with-body",
            "--write-out", "\n%{http_code}", "-X", method,
            "-H", f"Authorization: Bearer {token}",
