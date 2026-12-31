@@ -91,7 +91,7 @@ class ScheduleGuardApiTests(unittest.TestCase):
         completed = type(
             "Completed",
             (),
-            {"returncode": 0, "stdout": '{"ok":true}\\n__XIAOYI_HTTP_STATUS__:204', "stderr": ""},
+            {"returncode": 0, "stdout": '{"ok":true}\n__XIAOYI_HTTP_STATUS__:204', "stderr": ""},
         )()
         with patch.object(schedule_guard.subprocess, "run", return_value=completed) as run:
             rc, body, status = schedule_guard._api(
