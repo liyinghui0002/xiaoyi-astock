@@ -1,3 +1,9 @@
+## 2026-12-31｜U30板块事件交易日连续性清洁移植
+- 从旧PR #483只选择性移植U30时间线语义修复，不整支合并其报告/outbox运行产物，也不移植U13/U14跨策略互验大改动。
+- E-177：只消费quality_status=ok；两端为交易日且闭区间恰为2个交易日才允许加速/减速；非连续、日历UNKNOWN、休市日、指标缺失分别输出独立状态。
+- 复用core.calendar；不复制交易日历、不做实时采集、不注册/调度U30。
+- 新增专项测试与启动preflight规则；精确HEAD CI待完成。
+
 ## 2026-12-31 19:03 +08｜E-176 schedule-loss-guard直接入口导入失败修复
 - **现场失败**：PR #499 push后Run `52950365276` / Job `163938252309` checkout main SHA `192d66d9dfb6fc939749e083a816401b716845de`；执行`python3 ci/schedule_guard.py`即报`ModuleNotFoundError: No module named 'ci'`，未进入API检查/dispatch。
 - **根因**：直接执行脚本时sys.path首项是ci目录，包导入`ci.schedule_registry`失败。
