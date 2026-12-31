@@ -341,3 +341,8 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - **行为回归**：tests/test_u13_fund_fact_quality.py（切源重置、同源保留、发布时间截止点精确边界）。
 - **规则入口**：AGENTS.md 与 docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md。
 - **候选验证**：PR #476 HEAD 1e3956d08406c7a46d923881de129ddbea1e574d，2858 tests / OK；Freshness与fingerprint检查SUCCESS。PR仍Draft，未合并，生产PIT未验证。
+
+## 2026-12-31｜U27目标日安全回执持久化
+
+- `TARGET_DAY_SAFE_RECEIPT_001`：`AGENTS.md`、`docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md` 与 `ci/xiaoyi_full_mode_preflight.py` 的规则入口。
+- `docs/self_learning/2026-12-31-u27-target-day-safe-receipt.md`：`run_group.py` 原始 `target_day` 被 `ci/snapshot.py` 安全净化层丢弃的根因、规则、测试与自然运行证据。
