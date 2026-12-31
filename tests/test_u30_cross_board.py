@@ -422,6 +422,49 @@ class U30CrossBoardTests(unittest.TestCase):
         )
         self.assertEqual(result[0]["status"], "insufficient_evidence")
 
+    def test_u30_watchlist_exposes_separate_fund_price_and_sector_evidence(self):
+        output = self._u13_public_output()
+        summary = read_u13_flow_window_summary(output, as_of="2026-12-29")
+        symbol_summary = summary["by_symbol"]["sh600000"]
+        response = {"symbol": "sh600000", "name": "甲",
+                    "u13_flow_windows": symbol_summary}
+        matrix = self._u14_price_matrix(symbol_summary)
+        validation = build_u13_u14_flow_price_validation(
+            [response], [matrix], as_of="2026-12-29"
+        )[0]
+        cross_board = [{
+            "symbol": "sh600000",
+            "name": "甲",
+            "entity_type": "stock",
+            "evidence": {
+                "membership_snapshot_date": "2026-12-29",
+                "boards": [
+                    {"board_code": "new_blhy", "board_name": "行业甲"},
+                    {"board_code": "gn_test", "board_name": "概念乙"},
+                ],
+                "board_context": [
+                    {"board_code": "new_blhy", "board_name": "行业甲",
+                     "change_pct": 2.0},
+                    {"board_code": "gn_test", "board_name": "概念乙",
+                     "change_pct": 1.5},
+                ],
+                "relative_to_board_mean_change_pct": 1.25,
+                "fund_price_cross_validation": validation,
+            },
+        }]
+        watchlist = build_leader_competition_watch(
+            {}, cross_board, [], as_of="2026-12-29"
+        )
+        self.assertEqual(len(watchlist), 1)
+        item = watchlist[0]
+        self.assertEqual(item["data_date"], "2026-12-29")
+        self.assertIn("板块依据=", item["reason"])
+        self.assertIn("资金依据=", item["reason"])
+        self.assertIn("技术依据=", item["reason"])
+        self.assertIn("public_output:u13_fund_flow", item["source_ids"])
+        self.assertIn("fact:market_kline_daily", item["source_ids"])
+        self.assertTrue(any("严格PIT" in risk for risk in item["risks"]))
+
     def test_u13_public_flow_windows_are_consumed_without_reaggregation(self):
         output = self._u13_public_output()
         result = read_u13_flow_window_summary(output, as_of="2026-12-29")
