@@ -1,3 +1,13 @@
+## 2027-01-01 07:19 +08｜第一百一十二段：U31 大蓝图更改对账 + 优化建议报告（`U31_RESONANCE_EVIDENCE_MATRIX_CHECK_001`）
+
+- **用户「继续」断点续传**：先按四步对账（PROGRESS 顶部段 → 蓝图书节结构 → 关键词命中文件 → 已核实入口复跑）。main 相对上轮 `3cb6e9ff` 仅前进 5 个 `reports: 自动运行产出` 提交至 `83003004`；`runtime-data` `7b2ee568` 未变；37 开放 PR（36 Draft）；registry 仍 29 单元、preflight pass、manifest 29/0/2。
+- **「大蓝图已更改」定位**：PR #525 的 `docs/blueprint-evolution/` 四份候选文档（31 单元目标架构演进补充稿/矩阵/审计/AI 接手 README），**main `docs/blueprint.md` 未改**；README 第 0/9 节明确不替代 main 权威母版。§2.5 定义 U31 为「跨单元二次研究层」，并列展示支持/反对、理由、**证据来源独立性**、资金态度、板块联动、题材热度、价格响应、风险缺口及事实仍未知；禁止改上游、同来源重复引用当独立证据、投票/加权总分/统一排名、阻塞上游、凑数推荐，可输出「无充分共振候选」。§7 准入顺序为**先只读证据矩阵原型**（历史快照/隔离测试验证来源独立性、重复引用、分歧、缺失、输出稳定性），架构审查后再决定是否形成独立单元实现，不得先创建总分/总排名。
+- **关键纠偏**：上一轮 PR #519 已被 Owner Review 否决——用户 2026-12-06「不做六只股票内部排名，不输出综合总分」与 v3.4「不合并总分、不排名」未被「继续」撤销；`RESONANCE_WEIGHTS`/`resonance_score`/`top_symbols` 与约束及 §47.2/§47.4 冲突，要求保持 Draft 不合并，安全部分可保留为**无排名无总分的并列证据表**。矩阵 225 行与 README §8 同口径。本轮**不复活该实现**，只复用其已获认可的只读数据接入与 `build_consensus`/`classify_fund_attitude` 单一语义源。
+- **数据基础实测**：24 个单元 `latest.json` 公开输出、218 个 `market_kline_daily_*` 事实目录、U26 120 条案例；128 个标的、56 个多单元标的、其中 10 个有 K 线事实；`core.features.kline_features`（U07 已用）可支撑「曲线/位置/技术形态」；U10/U15/U16/U27 可支撑消息面线索但 `published_at=missing`；U05/U11 支撑板块异动/题材热度（单元级同名）。
+- **优化建议 O1–O11 / 缺口 G1–G9 / Owner 决策卡 1–7**：见 `docs/audit/2027-01-01-u31-resonance-evidence-matrix-check-and-plan.md`。本轮落地 O1–O9（去总分排名、来源独立性、分歧、描述性证据完整度、消息面/曲线位置技术形态、知识模式与 PIT 纪律、无充分共振候选、fail-open 非门禁、3–4 小时审核滞后仅作显式元数据），O10/O11 留 Owner 或标 UNKNOWN。
+- **共享文件对账**：#514 占 `PROGRESS.md`，#518 占 `AGENTS.md`/`ci/xiaoyi_full_mode_preflight.py`/启动自检/`.github/workflows/test-pre-layout.yml`，#519 亦占四方并加 `deployment`/`blueprint`。本分支基于最新 main `83003004`，**避开 #518 占用的四方接线文件**，四方接线待办写进契约，避免制造新的独立绿勾；#519 Review 第二条的集成对账需求登记入决策卡。
+- **层级**：只读核查/报告已写/一览表已登记；原型代码、测试、精确 HEAD CI、合并、架构审查、注册、调度、部署、自然运行、生产验收均未发生，互不冒充。
+
 ## 2026-12-31｜E-176真实workflow命令回归补强
 - PR #508从最新main只补充`tests/test_schedule_loss_guard.py`的精确workflow命令回归：子进程实际运行`python3 ci/schedule_guard.py`，移除GH_TOKEN，预期到达`GUARD_RESULT=error_missing_token`且stderr无ModuleNotFoundError，证明实际命令已进入守卫而不会触发API/dispatch。
 - PR #508最终HEAD `636005c0d3984d38640d348876d22bdf6e47ee6b`，4 ahead / 0 behind；U28 Run `52956056911` / Job `163957207978` SUCCESS，2972 tests / OK；freshness Run `52956056787` SUCCESS。

@@ -4115,3 +4115,15 @@ U30必须保留自己的判断，不复制其他单元的评分/推荐。读取�
 Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还是无法实际投产啊」：段 105 的 3 个 gate 曾硬编码为 `not_observed` / `UNKNOWN` / `UNKNOWN`，段 106 只看 coverage 键，段 107 只补汇合视图，**判读链未闭环**。本段同时做两件事：① 在 `ci/u30_mainline_admission_audit.py` 内新增 `evidence_driven_phase_status`，把三项状态改为从 U30 蓝图文本标记判读（实测 `ci_synthetic_fixture_only` / `license_not_verified` / `not_started`），`static_status_eliminated=true`，段 105 守卫同步期望键集并新增 2 条禁止硬编码回归的静态守卫；② 新增 `ci/u30_production_admission_reconciliation.py`，把段 105/106/107/108 四张只读视图合成一张核销表，9 个 gate 各带 `evidence_source` / `evidence_tier` / `evidence_state` / `requires`。唯一契约 `docs/U30_PRODUCTION_ADMISSION_RECONCILIATION_CONTRACT.md`。
 
 **证据驱动判读链已闭合，物理投产前置未到达**：`production_readiness.status=not_adjudicated`、`owner_authorization_required=true`，六项前置为 Owner 单独授权、P2 许可、P7 评审、U30 自然回执、G3 微信实收、G5 稳定性验收；不得以文档、契约、测试或只读视图代替生产验收（§47.6 G5 / §47.8）。`adjudication=none`、fail-open、双负向：既不把硬编码已消除/四视图已汇合报成 U30 已投产，也不因仍缺证据判代码未合入/部署失败/违规。不改 `registry.py`/`PLANNED`/`ci/run_group.py`/单元代码/三层白名单/调度/cron/Secret/Runner/通知/交易/U08/`runtime-data`，不注册 U30、不启动 P6/P7，不 `run_now`/dispatch/rerun/cancel。
+
+
+## 段 112 续节｜U31 大蓝图更改对账与只读证据矩阵准入（`U31_RESONANCE_EVIDENCE_MATRIX_CHECK_001`）
+
+- **定位**：不新增章号、不改写 §47/§48 既有结论；承接 §47.9「最小只读汇总」、§47.2/§47.4 禁止中央评分与推荐裁决，以及 PR #525 演进补充稿 §2.5/§7（候选文档，不替代 main 权威母版）。把 2027-01-01 用户「大蓝图已改、继续创造 U31」与 main `83003004`、`runtime-data` `7b2ee568`、37 开放 PR 重新对账。本节是**只读核查与分段建议**，不是中央评分、不是推荐裁决、不是红线修订、不是注册或部署指令。
+- **一览表（U31 目标能力）**：`docs/blueprint-evolution/31-unit-system-evolution-matrix-2027-01-01.md` SYS-12「U31只读证据矩阵」= `补建研究原型` / P1 / 只读、无总分/排序/投票/上游写回、历史快照与负向测试；§2.5 要求并列展示支持/反对、各自理由、证据是否独立、事实仍未知，识别跨单元重复发现、观点分歧、证据来源独立性、资金态度、板块联动、题材热度、价格响应和风险缺口；证据不足可输出「无充分共振候选」。§7 明确**先只读原型、架构审查后再决定是否形成独立单元实现**，不得先创建总分/总排名。
+- **红线口径**：用户 2026-12-06「不做六只股票内部排名，不输出综合总分」与 v3.4「不合并总分、不排名」未被「继续」撤销；PR #519 Review 明确否决 `RESONANCE_WEIGHTS`/加权 `resonance_score`/`top_symbols`，要求保持 Draft、不合并/不部署，安全部分可保留为无排名无总分的并列证据表。故本轮 U31 原型静态禁止权重/总分/排名/投票，按 symbol 字典序稳定输出并声明非排名；修订该约束须 Owner 单独显式指令与文档化架构修订。
+- **可复用单一语义源**：`ci.unit_consensus_audit.build_consensus`（多单元重合语义、U26 案例仅交叉对照）、`core.fund_attitude.classify_fund_attitude`（资金五态）、`core.features.kline_features`（曲线/位置/技术形态纯计算，U07 已用）；消息面只取 U10/U15/U16/U27 已发布公开线索，板块/题材取 U05/U11 与单元 `main_lines` 精确同名并标 `unit_level_only=True`。
+- **PIT 与知识模式纪律**：`market_kline_daily_*` 事实 `knowledge_mode=public_history_reconstruction`、`source_timestamp=missing`、`source_available_at=trade_date_only_conservative_eod`；U31 只做结构特征并列，不把采集时间冒充源端时间、不把历史重建冒充系统采集 PIT、不把 UNKNOWN 当零（§2.3）。
+- **审核时点**：用户所述「各单元推荐完 3–4 小时后审核」在现有 `ci/schedule_registry.py` 无对应 cron 组（最晚 `afterhours` UTC 7:10 / `watchdog` UTC 7:45）；原型把滞后小时数做成调用方显式提供的元数据 `--review-lag-hours`，**不读时钟、不改 cron/调度**，真实时点须 Owner 单独决策。
+- **一览表与接口同步**：PROGRESS 第一百一十二段 / 本报告 / 契约 `docs/U31_RESONANCE_EVIDENCE_MATRIX_CONTRACT.md` / 单元蓝图 `docs/unit_blueprints/U31-cross-unit-resonance.md` / deployment 第二十二节 / 自我学习箱 / 云仓资料权威回写；接口与合并状态随段 113/114 逐段补齐。
+- **状态分层**：演进稿候选 / main 权威母版 / 只读核查 / 契约已写 / 原型代码 / 规则接线 / 本地测试 / 精确 HEAD CI / 已合并 / 架构审查 / 独立单元实现 / 注册 / 调度 / 部署 / 自然运行 / 真实行情验收 / 生产验收互不冒充；双负向：并列证据不等于推荐，`unknown`/`insufficient_data`/无充分共振候选不等于资金不认可或单元错误。
