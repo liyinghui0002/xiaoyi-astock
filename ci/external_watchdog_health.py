@@ -84,6 +84,7 @@ def expected_slot_times(date_text: str) -> list[str]:
 
 
 def group_log_by_day(receipts: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """Summarize receipts and expose exact-slot gaps/duplicates without guessing trigger type."""
     by_day: dict[str, dict[str, Any]] = {}
     for receipt in receipts:
         day = receipt["beijing_date"]
@@ -132,7 +133,7 @@ def expected_slots(date_text: str) -> int:
     Non-trading weekdays still fire: the watchdog is idempotent and exits fast when
     nothing is missing, so weekday slots are always expected.
     """
-    return len(expected_slot_times(date_text))
+    return EXPECTED_SLOTS_PER_WORKING_DAY if expected_slot_times(date_text) else 0
 
 
 def fetch_dispatch_runs(repo: str, token: str | None, since: datetime,
