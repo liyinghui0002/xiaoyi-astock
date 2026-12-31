@@ -76,6 +76,9 @@
 | 自我学习箱 | 13 条困难×思路×办法 | `docs/self_learning/2027-01-01-u31-resonance-evidence-matrix.md` |
 | 四方规则接线 | **待办**，不制造独立绿勾 | 契约第五节清单；共享文件被 #518/#519 认领 |
 | 本地验证 | 18 项守卫 OK；全量 2990 项中 3 项已登记历史 fixture 失败；preflight pass、manifest 29/0/2 | 契约第七节验收命令 |
+| Draft PR | **#532**，交 Owner 决策 | `https://github.com/liyinghui0002/xiaoyi-astock/pull/532`；head `20e7cb79`，ahead 3 / behind 0、9 files；附决策卡评论 |
+| 精确 HEAD CI | 1 SUCCESS / 2 基线 FAILURE | `Compare PR base and head with current main` SUCCESS；`unit-tests` Run `53056899562`、`notification-safety` Run `53056899856` 均只因同样 3 个已登记墙钟 fixture 失败（2990 tests / 3 failures），与 U31 无关 |
+| CI 全绿路径 | 待 Owner 决策 | #526/#527 的 3 行纯测试夹具修复候选已验证；两个 `tests/` 文件属其已认领共享文件，本轮不覆盖 |
 | 合并 / 注册 / 调度 / 部署 / 生产验收 | **均未发生** | Owner 决策卡 #1/#3/#4 |
 
 ## 五、边界声明

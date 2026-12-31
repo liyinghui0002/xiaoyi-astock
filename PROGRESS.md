@@ -4,7 +4,9 @@
 - **四方接线待办**：AGENTS 规则段、preflight `REQUIRED_FILES` 与两个 `REQUIRED_MARKERS` 元组、启动自检段、workflow 精确 paths 与专项步骤，按唯一契约第五节清单核销；本轮不触碰 #518 占用的共享文件，新增守卫由现有 U28 全量 unit-tests 自动发现。
 - **云仓资料权威回写**：`ai-cloud-workstation` 分支 `docs/u31-resonance-evidence-matrix-20270101`（HEAD `ed4673b3`）摘要 `docs/self_learning/2027-01-01-u31-resonance-evidence-matrix-summary.md`，候选未合并，不替代主仓权威进度。
 - **交付登记**：主仓分支 `feat/u31-resonance-evidence-matrix-20270101` 基于 main `83003004`，段 112/113 逐段提交同步进度；compare 2 ahead / 0 behind、8 files（本段提交后追加自我学习档案）。Draft PR 与精确 HEAD CI 回执另段补记。
-- **层级**：契约/代码/单元蓝图/接口登记/本地守卫/自我学习箱/云仓回写候选已完成；精确 HEAD CI、合并、四方接线、架构审查、独立单元实现、注册、调度、部署、自然运行、生产验收均未发生，互不冒充。
+**交付回执补记**：**Draft PR #532** 已创建（`https://github.com/liyinghui0002/xiaoyi-astock/pull/532`，head `20e7cb79`，ahead 3 / behind 0、9 files）并附 Owner 决策卡评论。精确 HEAD 三项 check-runs：`Compare PR base and head with current main` SUCCESS；`unit-tests`（Run `53056899562`）与 `notification-safety`（Run `53056899856`）均 FAILURE，**两项都只因同样的 3 个已登记墙钟依赖历史 fixture**（`test_override_force_closed`、`test_outputs_emit_keeps_reason_in_extra`、`test_outputs_plan_strong_boxes_with_reason`；2990 tests / 3 failures），与 U31 改动无关。`#526`/`#527` 已有 3 行纯测试夹具确定性修复候选（`expire_at` 改远期、`today` 显式传入），但这两个 `tests/` 文件属其已认领共享文件，本轮**不覆盖**；若需精确 HEAD CI 全绿，由 Owner 决定先合并 #526/#527 或授权在本分支复用该修复。
+
+- **层级**：契约/代码/单元蓝图/接口登记/本地守卫/自我学习箱/云仓回写候选/**Draft PR 与精确 HEAD CI 回执（1 SUCCESS / 2 基线 FAILURE）** 已完成；合并、四方接线、架构审查、独立单元实现、注册、调度、部署、自然运行、生产验收均未发生，互不冒充。
 
 ## 2027-01-01｜第一百一十三段：U31 跨单元共振只读并列证据矩阵原型（`U31_RESONANCE_EVIDENCE_MATRIX_001`）
 

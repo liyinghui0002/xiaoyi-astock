@@ -98,4 +98,4 @@ python3 ci/xiaoyi_full_mode_preflight.py --root .
 python3 ci/governance_manifest.py --check
 ```
 
-main 基线全量测试存在 3 项已登记的历史墙钟依赖 fixture 失败（`test_override_force_closed`、`test_outputs_emit_keeps_reason_in_extra`、`test_outputs_plan_strong_boxes_with_reason`，见 PR #525 README §10 与 #526/#527 的 fixture 修复候选），与本契约无关，不得冒充「全量通过」。
+main 基线全量测试存在 3 项已登记的历史墙钟依赖 fixture 失败（`test_override_force_closed`、`test_outputs_emit_keeps_reason_in_extra`、`test_outputs_plan_strong_boxes_with_reason`，见 PR #525 README §10 与 #526/#527 的 fixture 修复候选），与本契约无关，不得冒充「全量通过」。Draft PR #532 精确 HEAD 回执：freshness SUCCESS，`unit-tests` / `notification-safety` 均只因同样 3 项 FAILURE（2990 tests / 3 failures）。#526/#527 的 3 行纯测试夹具修复（`expire_at="2999-12-31"`、`today="2026-12-31"` 显式传入）已在其 HEAD 验证，但两个 `tests/` 文件属其已认领共享文件，本轮不覆盖；是否复用使 CI 全绿由 Owner 决策。

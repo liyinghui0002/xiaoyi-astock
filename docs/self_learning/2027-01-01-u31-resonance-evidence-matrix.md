@@ -87,5 +87,5 @@
 |---|---|---|---|
 | 只读核查 / 静态审查 | 完成（大蓝图定位、#519 Review、G1–G9） | 完成（24 单元/218 K 线事实/U26 120 案例） | 完成（PR 与 CI 回执回读） |
 | 代码修改 | 无（仅文档） | 新增只读原型 763 行、18 项守卫、契约、单元蓝图 | 无（仅文档/回执） |
-| 本地测试 / 精确 HEAD CI | 无 | 18 tests OK；全量 2990 项中 3 项已知基线失败；preflight pass、manifest 29/0/2 | 精确 HEAD CI 待 PR 回读 |
+| 本地测试 / 精确 HEAD CI | 无 | 18 tests OK；全量 2990 项中 3 项已知基线失败；preflight pass、manifest 29/0/2 | Draft PR #532；精确 HEAD CI 1 SUCCESS / 2 基线 FAILURE（同一 3 fixture） |
 | 已合并 / 注册 / 调度 / 部署 / 自然运行 / 生产验收 | 均未发生 | 均未发生 | 均未发生（Draft PR 交 Owner） |
