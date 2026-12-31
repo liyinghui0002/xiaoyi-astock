@@ -70,3 +70,11 @@ runtime-data 的 2026-12-30 close 回执（Run 52771959657）和 afterhours 回�
 - 首轮文档同步CI发现 E-169 引用的 related fingerprint `provider_switch_semantics` 尚未登记在指纹字典；原始日志明确报 `unknown related fingerprint`，不是U13行为测试失败。
 - 已在 `docs/self_learning/fingerprints.md` 登记该类别并重新绑定机器map；后续精确HEAD U28、fingerprint map validator、Freshness均SUCCESS。
 - 当前U13候选文档HEAD `a1d00faf2e1ff57a1d8525c1f9da3449962d03c9`：2858 tests / OK；map inventory 80/62，errors blob绑定通过。
+
+
+## 2026-12-31 清洁主线候选复核与真实运行边界
+
+- **清洁候选**：PR #492从main `6e2b17e9750fbb5cc759ee72e3f08c9e8e772217`建立，HEAD `0597533b19a19e4207f0f4927f8116d6f860b77e`，17 ahead / 0 behind；仅选择性移植U13代码、测试、契约与E-167/E-168/E-169治理记录，没有带入报告/outbox/lock产物。
+- **该HEAD CI**：U28 Run `52945851777` / Job `163923123019`：2914 tests / OK，manifest 29/0/2；Core/receipt-lineage Run `52945851841` / Job `163923123631`：2914 tests / OK；fingerprint map Run `52945851713` SUCCESS；freshness Run `52945851631` SUCCESS。后续PROGRESS同步形成新HEAD，需以最终HEAD对应CI为准。
+- **最新自然/生产数据回执**：Run `52931518804`（2026-12-31 16:28:54 +08，intraday/afterhours）U13为partial、written=50；records=10202，history covered=47/49，priority covered=10/10；full provider timestamp=0，date-only=6000，unclassified=4202；cross-source sign checked=0；sector boards covered=0、linkage=0、49个UNKNOWN、board_list_failed；3/5/10/20日完整窗口各10只。它不是供应商时间完整或行业资金恢复的证据。
+- **解释边界**：PR #492将board_list_failed映射为受控失败类别，并把多源校验缺失原因分开计数；只有合并后的下一次自然U13回执出现该分类及非零行业覆盖/有效符号样本，才可判定诊断链与数据恢复分别达到何种状态。CI不等于provider恢复。
