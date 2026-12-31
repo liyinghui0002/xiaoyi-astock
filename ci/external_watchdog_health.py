@@ -203,7 +203,9 @@ def assess_health(day: str, log_stats: dict[str, Any], run_stats: dict[str, Any]
     # The local log does not identify cron vs manual dispatch, so this is a
     # conservative evidence warning, not proof that the cron itself failed.
     duplicate_slots = log_stats.get("duplicate_slots")
-    if isinstance(duplicate_slots, dict) and duplicate_slots:
+    unexpected_slots = log_stats.get("unexpected_slot_times")
+    if ((isinstance(duplicate_slots, dict) and duplicate_slots)
+            or (isinstance(unexpected_slots, dict) and unexpected_slots)):
         return "degraded"
     if ok >= expected and runs_total >= expected:
         return "healthy"
