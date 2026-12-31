@@ -348,9 +348,23 @@ def read_u13_flow_window_summary(
                 "available" if complete_count == len(_U13_FLOW_WINDOW_HORIZONS)
                 else "partial" if complete_count else "window_contract_incomplete"
             )
+        output_ref = {
+            "unit_id": "u13_fund_flow",
+            "box": "flow_windows",
+            "data_date": target_date,
+        }
+        for field in ("published_at", "run_id", "rule_version"):
+            value = output_record.get(field)
+            if isinstance(value, str) and value.strip():
+                output_ref[field] = value
+        payload_fact_ref = _fact_reference(payload.get("fact_ref"))
+        if payload_fact_ref:
+            output_ref["fact_ref"] = payload_fact_ref
         by_symbol[symbol] = {
             "status": symbol_status,
-            "data_date": target_date, "windows": parsed,
+            "data_date": target_date,
+            "output_ref": output_ref,
+            "windows": parsed,
             "published_at": output_record.get("published_at") or "UNKNOWN",
             "run_id": output_record.get("run_id"),
             "rule_version": output_record.get("rule_version"),
@@ -544,7 +558,7 @@ def build_board_event_timeline(board_snapshots: list[dict[str, Any]]) -> list[di
         # degraded archived snapshots remain visible in coverage, but cannot
         # create acceleration/deceleration events or drive member lookup.
         quality_status = row.get("quality_status")
-        if quality_status is not None and quality_status != "ok":
+        if quality_status != "ok":
             continue
         key = (kind, code, data_date)
         prior = latest_by_day.get(key)
@@ -1106,6 +1120,8 @@ def build_current_member_kline_response_matrix(
                 if benchmark_error is None and stock_error is None else "unknown_or_unverified"
             ),
             "as_of": target_date or "UNKNOWN",
+            "stock_fact_ref": _fact_reference(stock_fact),
+            "benchmark_fact_ref": _fact_reference(benchmark_fact),
             "windows": window_results,
             "pit_eligible": False,
             "limitations": [
@@ -1197,10 +1213,11 @@ def build_leader_competition_watch(
             "unit_id": unit_id,
             "box": box,
             "data_date": source_date,
-            "published_at": record.get("published_at") if isinstance(record.get("published_at"), str) else "missing",
-            "run_id": record.get("run_id") if isinstance(record.get("run_id"), str) else "missing",
-            "rule_version": record.get("rule_version") if isinstance(record.get("rule_version"), str) else "missing",
         }
+        for field in ("published_at", "run_id", "rule_version"):
+            value = record.get(field)
+            if isinstance(value, str) and value.strip():
+                ref[field] = value
         if ref not in item["evidence_refs"]:
             item["evidence_refs"].append(ref)
         if isinstance(context, dict):
@@ -1239,11 +1256,7 @@ def build_leader_competition_watch(
 
     # Only current, same-as_of cross-board member observations may contribute
     # a U30 role; a current snapshot is not historical membership evidence.
-    u30_record = {
-        "published_at": "missing",
-        "run_id": "missing",
-        "rule_version": "p0.2.0",
-    }
+    u30_record = {"rule_version": "p0.2.0"}
     for candidate in (cross_board_items if isinstance(cross_board_items, list) else []):
         if not isinstance(candidate, dict) or candidate.get("entity_type") != "stock":
             continue
@@ -1443,21 +1456,30 @@ def build_leader_competition_watch(
             "recommendation_scope": "research_only_no_vote_no_central_rank",
             "source_ids": (
                 [f"public_output:{unit_id}" for unit_id in source_units]
-                + (["public_output:u13_fund_flow", "fact:market_kline_daily"]
-                   if has_comparable_flow_price_evidence else [])
+                + (
+                    ["public_output:u13_fund_flow"]
+                    if has_comparable_flow_price_evidence and isinstance(validation, dict)
+                    and any(ref.get("unit_id") == "u13_fund_flow"
+                            for ref in validation.get("evidence_refs", [])
+                            if isinstance(ref, dict)) else []
+                )
+                + (
+                    ["fact:market_kline_daily"]
+                    if has_comparable_flow_price_evidence and isinstance(validation, dict)
+                    and any(ref.get("unit_id") == "u14_market_feed"
+                            for ref in validation.get("evidence_refs", [])
+                            if isinstance(ref, dict)) else []
+                )
                 + (["fact:sector_fund_flow_industry_daily"]
                    if has_sector_flow_evidence else [])
             ),
             "evidence_refs": (
                 item["evidence_refs"][:28]
-                + ([
-                    {"unit_id": "u13_fund_flow", "box": "flow_windows",
-                     "data_date": target_date, "published_at": "missing",
-                     "run_id": "missing", "rule_version": "missing"},
-                    {"unit_id": "u14_market_feed", "box": "market_kline_daily",
-                     "data_date": target_date, "published_at": "missing",
-                     "run_id": "missing", "rule_version": "fact_manifest"},
-                ] if has_comparable_flow_price_evidence else [])
+                + (
+                    validation.get("evidence_refs", [])
+                    if has_comparable_flow_price_evidence and isinstance(validation, dict)
+                    and isinstance(validation.get("evidence_refs"), list) else []
+                )
             )[:30],
             "reason": (
                 "并列引用各单元公开研究摘要；不比较或合并跨单元分数、不投票、"
@@ -1618,6 +1640,8 @@ def build_u13_u14_flow_price_validation(
                 or any(day is None for day in observed_dates)
                 or observed_dates != sorted(set(observed_dates))
                 or flow_dates != observed_dates[1:]
+                or _valid_date(price.get("first_date")) != observed_dates[0]
+                or _valid_date(price.get("last_date")) != observed_dates[-1]
                 or observed_dates[-1] != target_date
             ):
                 reason = "u13_u14_trading_session_dates_mismatch"
@@ -1631,6 +1655,10 @@ def build_u13_u14_flow_price_validation(
                 or benchmark_return is None or excess_return is None
             ):
                 reason = "u13_u14_numeric_evidence_invalid"
+            elif reason is None and abs(
+                excess_return - (stock_return - benchmark_return)
+            ) > 0.00011:
+                reason = "u14_excess_return_arithmetic_mismatch"
 
             if reason is not None:
                 windows[key] = {
@@ -1692,10 +1720,33 @@ def build_u13_u14_flow_price_validation(
             1 for item in windows.values()
             if item.get("status") == "comparable_descriptive"
         )
+        comparable_windows = [
+            window for window in windows.values()
+            if window.get("status") == "comparable_descriptive"
+        ]
+        evidence_refs: list[dict[str, Any]] = []
+        u13_ref = flow_summary.get("output_ref") if isinstance(flow_summary, dict) else None
+        if comparable_windows and isinstance(u13_ref, dict):
+            evidence_refs.append(dict(u13_ref))
+        if comparable_windows and isinstance(price_item, dict):
+            for field in ("stock_fact_ref", "benchmark_fact_ref"):
+                fact_ref = price_item.get(field)
+                if (
+                    isinstance(fact_ref, dict)
+                    and fact_ref.get("fact_id")
+                    and fact_ref.get("kind") == "market_kline_daily"
+                    and _valid_date(fact_ref.get("data_date")) == target_date
+                ):
+                    evidence_refs.append({
+                        "unit_id": "u14_market_feed",
+                        "box": "market_kline_daily",
+                        **fact_ref,
+                    })
         output.append({
             "symbol": symbol,
             "name": str(response.get("name") or symbol),
             "data_date": target_date,
+            "evidence_refs": evidence_refs,
             "status": (
                 "available_descriptive"
                 if comparable == len(_U13_FLOW_WINDOW_HORIZONS)
@@ -1824,8 +1875,7 @@ def analyze_u30_inputs(
         "membership_alignment_basis": "collection_date" if member_observation_date else "unavailable",
         "board_snapshots": len(board_rows),
         "board_event_quality_excluded_snapshots": sum(
-            1 for row in board_rows
-            if row.get("quality_status") is not None and row.get("quality_status") != "ok"
+            1 for row in board_rows if row.get("quality_status") != "ok"
         ),
         "board_count": len({(row["kind"], row["board_code"]) for row in board_rows}),
         "board_dates": dates,
