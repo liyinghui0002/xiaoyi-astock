@@ -177,8 +177,8 @@ PR #522最新Owner审查（2026-12-31 20:35:24Z）进一步确认：
 > 本节为增量回读，不删除历史审计快照。后续接手仍须重新读取GitHub实时状态。
 
 - main HEAD：`310e863b8c1a225caddb9a4dbf4054f322925a10`。
-- PR #521分支：`docs/31-unit-system-evolution-audit-20270101`；当前核验HEAD `553ae45d072f8d9d615f2b55442e4ccba2aab094`；compare为15 ahead / 0 behind。四个changed files均为新增文档：全系统审计候选、蓝图补充稿、改造矩阵、目录README。
-- PR #521无Review提交、无inline review thread。Freshness Run `53037439110` / Job `164228469037` SUCCESS，日志明确head_sha=`553ae45d072f8d9d615f2b55442e4ccba2aab094`、reasons=[]；该结果仅为分支新鲜度审计。
+- PR #521分支：`docs/31-unit-system-evolution-audit-20270101`；上轮已验收HEAD `553ae45d072f8d9d615f2b55442e4ccba2aab094`；后续矩阵/README补充后，当前候选HEAD为`060a3fc371f69ba1440ba69c801d030d993dd131`，compare为17 ahead / 0 behind。四个changed files均为新增文档：全系统审计候选、蓝图补充稿、改造矩阵、目录README。
+- PR #521无Review提交、无inline review thread。Freshness Run `53037439110` / Job `164228469037` SUCCESS对应旧HEAD `553ae45d072f8d9d615f2b55442e4ccba2aab094`；当前HEAD `060a3fc371f69ba1440ba69c801d030d993dd131`的Freshness Run `53037831134`在本轮回读时仍in_progress，不能沿用旧HEAD结果。
 - PR #522：Draft/Open；本轮compare为13 ahead / 0 behind；当前分支HEAD从Freshness Run `53033583367`日志读取为`17f1822a73165faea91a50342ec652d392c1fefa`。Run `53033611193` Core/receipt-lineage（含全仓3014 tests）、U28 Run `53033611178`、U27 Run `53033611331`及Freshness Run `53033611236`均SUCCESS。较早Freshness Run `53033583367`失败原因已读日志：触发事件携带旧HEAD `618b21c...`，执行时分支已推进至`17f1822a...`，检查器按`pull_request_head_advanced_since_workflow_event`拒绝旧事件；这是stale-event race，不是代码测试失败。PR仍Draft；CI不证明来源权利、PIT、U30自然运行或生产准入。
 - PR #523：Draft/Open；compare为6 ahead / 0 behind；Run `53033522803`日志中的`expected_pr_head_sha`为`6eccef31de6e6fb8484ca2858b1ec6a4c75cbde4`。U26专项26项通过（含3日独立候选不等待60日成熟回归）；全仓2973项仍有3个fixture失败：`test_override_force_closed`、`test_outputs_emit_keeps_reason_in_extra`、`test_outputs_plan_strong_boxes_with_reason`。PR #522有相应测试fixture修复，但#523分支尚未证明包含该修复；不能将#522绿色结果转借为#523验收。
 - PR #524：Draft/Open；只保留来源权利阻塞记录。不得执行Sina/Tencent provider请求、probe或workflow dispatch；指数基准仍UNKNOWN，复用已合入main的离线 `core/index_kline_normalize.py`。
