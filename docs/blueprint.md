@@ -4125,3 +4125,13 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - **可安全落地范围**：§47.9 允许的「只有现有摘要/审计无法表达关键关联时，才增加最小只读汇总」。据此段 111 交付一张把当日各单元公开推荐票与四维证据并列的候选研究视图，复用 `build_consensus` / `classify_fund_attitude` 单一语义源，天然 fail-open、零裁决、非门禁；不注册单元、不改调度、不写回单元输出、不臆造个股→题材映射与分值表。
 - **一览表与接口同步**：蓝图本节（一览表）/ PROGRESS 第一百零九段 / 报告 `docs/audit/2026-12-31-fund-attitude-gap-check-and-unified-screen-plan.md` / 自我学习箱 / 私仓资料权威回写；接口与合并状态随段 110/111 逐段补齐。
 - **状态分层**：只读核查 / 报告已写 / 分支候选 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / Owner 红线修订 / 展示层升级 / 部署 / 自然运行 / 生产验收互不冒充。
+
+
+### 48.5 续节｜资金态度断点续传检查点复核（段 110，`FUND_ATTITUDE_CHECKPOINT_RESUME_001`）
+
+- **定位**：不新增章号、不新增脚本、不新增 coverage 键；承接 §45.21（段 74 检查点）、§42.5（59-B 挂起）、§45.7/45.8（59-A/59-C）与 §47.8 分层纪律，用**已核实的合入边界与检查点日期**复跑唯一入口 `ci/fund_attitude_promotion_evidence.py`，把「继续」时应核验什么、看到什么算满足变成机器可判定状态。只读静态观测，非门禁、非批准、非部署。
+- **已核实事实**：PR #314 `merged_at=2026-12-29T11:11:45Z`（59-A 三标记起）、#316 `11:28:32Z`、#318 `11:47:22Z`、#348 `23:29:54Z`；`--post-merge-since 2026-12-29T11:11:45Z`、`--checkpoint-date 2026-12-31` 均由调用方已核实提供，边界来源 `caller_supplied`，`asserts_future=False`、`asserts_code_version=False`、`asserts_schedule_channel_failure=False`。
+- **实测（56 份 / 270 条真实回执）**：`consistent_blocked` / `decision_ready=False` / `inconsistencies=[]` / `evidence_caveats=[]`；59-J `post_merge_markers_observed`、`next_expected_groups={}`；U19 12 次（合入后 8 次、组内 4 次带标记）、U13 34 次（合入后 21 次、组内 7 次带标记）；检查点 `awaiting_expected_group_receipt` → **`evidence_chain_still_blocked`**，`caveats_cleared=True`、`next_check_hint` 保持 59-B 挂起。
+- **卡点转移**：59-A `blocked_no_sector_evidence`、59-C `snapshot_unavailable` / 上界 0 / `provider_transport`，`score_delta_table_defined=False`、`may_submit_59b=False`。§42.5 升格的证据前提仍是板块资金快照可用性与板块呼应标注，不是组内自然回执。段 112 的重启条件=板块快照恢复后复跑同一入口核对检查点到 `checkpoint_ready` 且上界 >0，再向 Owner 提交 59-B 决策卡。
+- **一览表与接口同步**：PROGRESS 第一百一十段 / 本报告第二节 / 自我学习箱 / 私仓资料权威回写；接口入口仍为 §45.21 登记的唯一入口，**不新增接口**。
+- **状态分层**：已核实边界 / 只读实测 / 检查点状态推进 / 自然回执已到达 / 板块证据恢复 / 59-B 审阅提交 / Owner 批准 / 生产验收互不冒充。

@@ -52,7 +52,17 @@
 
 ## 段 110｜资金态度断点续传检查点复核
 
-（本段实测后追加）
+### 困难 9｜段 74 检查点需要「已核实合入边界」，历史报告文字与 API 差 1 秒
+- **现场**：12-30 报告写段 57 合入边界 `2026-12-29T11:11:44Z`，API 回读 PR #314 `merged_at=2026-12-29T11:11:45Z`；59-A 三标记实际来自 #314/#316/#318 三个 PR，最晚 `11:47:22Z`；段 74 工具 #348 又合入于 `23:29:54Z`。若随手挑一个边界，59-J 的窗口判读就不可复核。
+- **解决思路**：边界必须由调用方独立核实并显式传入（工具本身缺省即 `boundary_unspecified`），且要选与"标记上线"语义匹配的边界。
+- **解决办法**：API 回读四个 PR 的 `merged_at` 并登记；采用三标记起点 #314 `2026-12-29T11:11:45Z` 作 `--post-merge-since`，`--checkpoint-date 2026-12-31`；报告写明 `boundary_source=caller_supplied` 与各 PR 时间，不臆造代码版本。
+- **防复发**：每轮换日期时先回读 API 再复跑；把边界与来源写进回执，不用"上次那个时间"口头传递。
+
+### 困难 10｜容易把「检查点状态推进」误读成「资金态度升格已批准」
+- **现场**：本轮实测检查点由 `awaiting_expected_group_receipt` 连推两态到 `evidence_chain_still_blocked`、59-J 变 `post_merge_markers_observed`、caveats 清空，看起来像"证据齐了"；但 `decision_ready=False`、`may_submit_59b=False`、59-C 上界 0。
+- **解决思路**：把状态按 §47.8 分层，检查点只回答「本轮该核验哪个回执、看到什么算满足」，不回答「能否升格」。
+- **解决办法**：PROGRESS 与蓝图同步登记"卡点转移"——真实缺口从等 `intraday` 自然回执变为板块资金快照可用性（`provider_transport`）与板块呼应标注；59-B 保持挂起，`score_delta_table_defined=False`；`next_check_hint` 原文写入回执。
+- **防复发**：任何"状态变好"的结论必须同时列出仍为 False 的决策标志与上界数值；不把 `caveats_cleared=True` 说成 `decision_ready=True`。
 
 ## 段 111｜集中筛选候选研究视图
 

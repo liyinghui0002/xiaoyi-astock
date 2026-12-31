@@ -1,3 +1,11 @@
+## 2026-12-31｜第一百一十段：资金态度断点续传检查点复核（FUND_ATTITUDE_CHECKPOINT_RESUME_001）
+- **已核实边界**：API 回读 PR #314 `merged_at=2026-12-29T11:11:45Z`（59-A 三标记起）、#316 `11:28:32Z`、#318 `11:47:22Z`、#348 `23:29:54Z`（段 74 工具）；`--post-merge-since` 采用 #314 的 `2026-12-29T11:11:45Z`，`--checkpoint-date` 采用已核实 `2026-12-31`，**不臆造今天/代码版本/调度通道**。
+- **唯一入口复跑**：`ci/fund_attitude_promotion_evidence.py --logs-dir <runtime>/data/logs --days 30 --post-merge-since 2026-12-29T11:11:45Z --checkpoint-date 2026-12-31`，56 份 / **270 条**真实回执；零网络、零时钟、不写盘。
+- **实测推进**：`chain_status=consistent_blocked`、`decision_ready=False`、`inconsistencies=[]`、`evidence_caveats=[]`（12-30 为 `marker_absence_degraded_or_skipped`）、`caveats_cleared=True`；59-J `verdict=post_merge_markers_observed`、`next_expected_groups={}`（不再等组内回执），U19 12 次 / 合入后 8 次（组内 4 次带标记）、U13 34 次 / 合入后 21 次（组内 7 次带标记）；**检查点由 `awaiting_expected_group_receipt` 推进两态到 `evidence_chain_still_blocked`**，提示「保持 59-B 挂起，不臆造分值表」。
+- **卡点转移**：59-A `blocked_no_sector_evidence`、59-C `snapshot_unavailable` / `aligned_items_upper_bound=0` / `blocking_reasons=['snapshot_unavailable','no_alignment_annotation']`，失败类 `provider_transport`，`score_delta_table_defined=False`、`score_formula_unchanged=True`、`may_submit_59b=False`。真实缺口从「等 `intraday` 自然回执」变为「**板块资金快照可用性 / 板块呼应标注**」。
+- **决策**：59-B 保持挂起，不提交 Owner 审阅；段 112 建议以板块快照恢复后的同一入口复核（不 dispatch/rerun/cancel）。蓝图 §48.5 续节、自我学习箱、本报告第二节/决策卡 #4 同步；无生产变更、无新脚本、无新 coverage 键。
+- **层级**：只读静态观测 / 已核实边界 / 精确回执实测；不等于自然调度恢复、不等于板块证据恢复、不等于 59-B 批准、不等于生产验收。
+
 ## 2026-12-31 21:31 +08｜第一百零九段：现状缺口核查 + 下步迭代建议报告（用户「继续」断点续传）
 - **触发**：用户关键词「继续」（断点续传）、用 GitHub 仓库做中转且部署/合并由 Owner 决策、按蓝图继续升级且每做一段同步进度（一览表/记录/接口/合并）、先做资金态度单元、遇到问题看私仓问题箱与成功案例、过程与困难写入自我学习箱；新增诉求「统一集中筛选 + 多单元共振综合评分（资金支撑/话题热度/板块异动）」。
 - **核查基线**：main `3cb6e9ff`（PR #513 合并回执）、runtime-data `7b2ee568`（`ci_*.json` **56 份 / 270 条**）、云仓 `ai-cloud-workstation` main `eab0b79f`、registry 29 单元（U30 未注册/调度）、开放 PR **24**（23 Draft / 1 Ready，最新 #518）、75 active workflows、preflight pass / missing_files=[] / missing_rule_markers=[]、manifest 29/0/2（既有 2 条 `SCHEDULE_MAP_CRON_NOT_IN_WORKFLOW`）。

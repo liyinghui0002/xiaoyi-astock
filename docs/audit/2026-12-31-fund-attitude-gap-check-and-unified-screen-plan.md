@@ -33,9 +33,30 @@
 | 59-F / 59-G / 59-H | `core/sector_flow_providers.py` / `core/sector_flow_taxonomy.py` / `ci/sector_flow_taxonomy_validation.py` | 备用源替代性、taxonomy 显式映射、有序成对降级 |
 | 59-I / 59-J / 段 71 / 段 74 | 同一入口扩展 | 逐单元逐 run 标记覆盖 / 合入边界×调度组窗口 / 回执增量 / 断点续传检查点 |
 
-**唯一入口 56 份真实回执只读实测（段 110 复跑）**：`chain_status=consistent_blocked`、`decision_ready=False`、`evidence_caveats=[]`（**由 12-30 的 `marker_absence_degraded_or_skipped` 改善为空**）、59-A 三标记全部命中、U19 有 12 次窗口内自然回执、U13 有 34 次；但 `sector_flow_available=false`、`sector_alignment_annotated=0`，59-C 影响上界仍为 **0 条**。
+**唯一入口 56 份真实回执只读实测（段 110 复跑，边界与日期均由调用方已核实提供）**：
 
-> 结论：资金态度线从「代码在、证据不在」推进到「**标记证据在、板块呼应证据仍不在**」。三标记假阴性风险已消除，但 §42.5 呼应升格（59-B）缺少任何一条真实受影响复核记录，继续加标注面仍会放大零产出的面。
+```
+python3 ci/fund_attitude_promotion_evidence.py --logs-dir <runtime>/data/logs --days 30 \
+  --post-merge-since 2026-12-29T11:11:45Z --checkpoint-date 2026-12-31
+# receipts_scanned=270（56 份）
+chain_status=consistent_blocked   decision_ready=False   inconsistencies=[]
+evidence_caveats=[]               caveats_cleared=True
+59-J verdict=post_merge_markers_observed   next_expected_groups={}
+checkpoint.state=evidence_chain_still_blocked（12-30 为 awaiting_expected_group_receipt）
+59-A readiness=blocked_no_sector_evidence
+59-C impact=snapshot_unavailable   aligned_items_upper_bound=0
+score_delta_table_defined=False   may_submit_59b=False
+```
+
+| 观测 | 12-30 段 74 | 12-31 段 110 | 判定 |
+|---|---|---|---|
+| 三上线标记 | U13 3/16、U19 0/4 | **全部命中**（#314/#316/#318 合入边界 `2026-12-29T11:11:45Z` 已由 API 核实） | 假阴性风险消除 |
+| `evidence_caveats` | `marker_absence_degraded_or_skipped` | **[]** | 无需再怀疑早退回执被误判 |
+| U19 `intraday` 组回执 | 合入后 0 条、`next_expected_groups={'u19_double_check':['intraday']}` | U19 12 次（合入边界后 8 次，组内 4 次带标记），`post_merge_markers_observed` | **G2 已闭合** |
+| 板块呼应 | 上界 0 条 | 仍 `snapshot_unavailable`、`sector_alignment_annotated=0`、失败类 `provider_transport` | **卡点转移** |
+| 检查点六态 | `awaiting_expected_group_receipt` | `evidence_chain_still_blocked`（提示「保持 59-B 挂起，不臆造分值表」） | 可机器判定的下一检查点 |
+
+> 结论：资金态度线从「代码在、证据不在」→「**标记证据在、板块呼应证据仍不在**」。断点续传的真实卡点已从「等 `intraday` 组自然回执」转移到「**板块资金快照可用性 / 板块呼应标注**」（`provider_transport`，59-C 上界 0 条）。§42.5 呼应升格（59-B）仍不具证据前提，继续加标注面只会放大零产出的面；下一步重启条件见段 112 与决策卡 #4。
 
 ## 三、集中筛选诉求：现有基础与蓝图红线冲突
 
