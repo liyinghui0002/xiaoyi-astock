@@ -3423,3 +3423,10 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - **未改生产边界**：未改Cron、外部触发器、Runner权限、Secrets、收件人、双重opt-in、报告窗口或发送策略；没有人工dispatch或手动发送。
 - **生产待验证**：下一次自然08:40盘前报告及自然跨日watchdog补跑，核对报告日期、有效来源、outbox和provider最终回执；设备实收仍UNKNOWN。自然运行前不得将代码合并/CI通过写成生产验收完成。
 - **复查入口**：`docs/self_learning/2026-12-30-u27-report-window-delivery.md`、`docs/audit/2026-12-30-u27-report-and-external-dispatch-gap.md`、`docs/DOCUMENT_AUTHORITY_INDEX.md`。
+
+## 2026-12-31｜U13/U14 数据可信度专项续接（本窗口）
+
+- **主线基线**：`ebb44648633adc61a0758ee70efe6c5ca5096094`。U13质量契约 `docs/U13_FUND_FACT_QUALITY_CONTRACT.md`、时间分层/首次观察、行业资金方向联动、3/5/10/20日窗口、同源字段一致性、跨源符号比较均已在main实现；本轮功能去重后不重复造轮。真实自然运行的板块覆盖与多源符号样本仍需运行回执，缺失继续UNKNOWN。
+- **U14候选**：PR #472在当前main上继续保留Sina/Tencent五指数离线规范化、手动技术探针与审计；增加U13兼容的首次观察元数据辅助函数、上证指数重复读取/时间字段离线回归，以及在线探针的书面授权确认门。
+- **来源资格**：一次性技术探测曾覆盖五指数，但不代表重复运行稳定。Sina/Tencent自动化访问、缓存/长期存储、展示与再分发权仍NOT_VERIFIED；Sina日线amount/turnover与volume单位未知，Tencent日线单位按AKShare文档记录为share/CNY/fraction。日线无供应商发布时间，历史回填PIT=false。
+- **生产边界**：`market_kline_daily_sh000001`仍未写入；U14生产事实写入保持阻塞，直至书面授权、逐行时间、单位/日历、全OHLC交叉核验和多日真实重复稳定性全部通过。此次未运行在线探针、未写facts/runtime-data、未改生产调度。
