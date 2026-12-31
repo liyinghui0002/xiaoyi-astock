@@ -5,10 +5,13 @@ Scope: candidate-only correction to `ci/run_group.py::_market_feed_observation_c
 
 ## Observed production failure
 
-Two natural watchdog runs on 2026-12-31 reused the same U14 same-day snapshot instead of refreshing it:
+The same U14 same-day snapshot was reused instead of refreshed across one natural schedule run and two later workflow-dispatch runs:
 
-- Run `52913202931` (intraday catch-up): the prior U14 receipt was from Run `52889981136`, started 10:56:12 +08; `market_all.source_timestamp=missing`, `date_basis=cross_source_sampled`, `date_verification_status=verified`. The watchdog omitted U14.
-- Run `52917001288` (close catch-up): the same 10:56 U14 receipt was still treated as complete more than three hours later. The watchdog receipt contained U13 partial, U21 success and U27 success, but no U14 receipt.
+- Run `52913202931` is the natural GitHub `schedule` event (actor `liyinghui0002`), phase `afternoon`, catch-up plan `intraday`. The prior U14 receipt was from Run `52889981136`, started 10:56:12 +08; `market_all.source_timestamp=missing`, `date_basis=cross_source_sampled`, `date_verification_status=verified`. The watchdog omitted U14.
+- Run `52917001288` is `workflow_dispatch` (actor `github-actions[bot]`), phase `close`; the same 10:56 U14 receipt was still treated as complete more than three hours later. Its receipt contained U13 partial, U21 success and U27 success, but no U14.
+- Run `52920875953` is also `workflow_dispatch` (actor `github-actions[bot]`), phase `afterhours`; it again produced U13 partial, U21 success and U27 success, but no U14. Its upstream dispatch origin is not established by the available run metadata.
+
+Only `52913202931` counts as a natural GitHub schedule event. The two `workflow_dispatch` runs are useful runtime evidence but must not be counted as natural schedule liveness.
 
 The main-branch helper returned `True` for `cross_source_sampled` after same-day verification alone. That proves the sampled rows belonged to the requested date; it does not prove that the snapshot is still recent.
 
