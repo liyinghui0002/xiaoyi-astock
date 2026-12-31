@@ -117,7 +117,7 @@ def normalize_index_kline_rows(
             "close": close_price,
             "volume": volume,
             "volume_unit": units["volume_unit"] if volume is not None else None,
-            "volume_unit_evidence": units["volume_unit_evidence"] if volume is not None else None,
+            "volume_unit_evidence": units["volume_unit_evidence"],
             "amount": amount,
             "amount_unit": units["amount_unit"] if amount is not None else None,
             "amount_unit_evidence": units["amount_unit_evidence"],
