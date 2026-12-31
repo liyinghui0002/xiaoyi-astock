@@ -1,3 +1,10 @@
+## 2026-12-31｜分支隔离归档缺失恢复（PR候选）
+- Branch quarantine audit Run `52957410953` 对PR #235/#237/#238三条返回`archive_missing_hold`；后续Run `52961136105`确认这三条已转为`ready_for_confirmed_quarantine`，同时暴露另外8条同类缺失：PR #32/#226/#229/#231/#232/#233/#234/#227。
+- 逐项核验11条PR均已关闭，PR head ref/SHA与manifest精确匹配，`reviewed_main_sha`均为当前main `3cb6e9ffb286b67818ba71f98d7d28add0b7df55`祖先，开放PR无source/archive head/base依赖；其中#32/#226/#229为关闭未合并但独有内容迁移证据已在manifest记录，expected SHA不要求是main祖先。
+- 仅重建11个确定性`archive/quarantine/*` refs并逐项回读，11/11 SHA精确匹配；不重建源分支、不删除任何ref、不执行`--apply`或workflow_dispatch。
+- manifest保留11条`eligible`状态并登记archive_ref/恢复事件；不伪造`quarantined_at`。下一次只读审计应为11条`ready_for_confirmed_quarantine`，2条原已隔离分支继续`retained`；50天保留期尚未开始。
+- 新增双缺失fail-closed与精确归档恢复只读测试；PR #514精确HEAD CI待验收。
+
 ## 2026-12-31｜E-176真实workflow命令回归补强
 - PR #508从最新main只补充`tests/test_schedule_loss_guard.py`的精确workflow命令回归：子进程实际运行`python3 ci/schedule_guard.py`，移除GH_TOKEN，预期到达`GUARD_RESULT=error_missing_token`且stderr无ModuleNotFoundError，证明实际命令已进入守卫而不会触发API/dispatch。
 - PR #508最终HEAD `636005c0d3984d38640d348876d22bdf6e47ee6b`，4 ahead / 0 behind；U28 Run `52956056911` / Job `163957207978` SUCCESS，2972 tests / OK；freshness Run `52956056787` SUCCESS。
