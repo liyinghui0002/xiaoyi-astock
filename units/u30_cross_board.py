@@ -778,6 +778,8 @@ def build_cross_board_membership(
                 board.get("board_code") == board_code and board.get("kind") == board_kind
                 for board in entry["boards"]
             ):
+                temporal = snapshot.get("temporal_provenance")
+                temporal = temporal if isinstance(temporal, dict) else {}
                 entry["boards"].append({
                     "board_code": board_code,
                     "board_name": str(snapshot.get("board_name") or ""),
@@ -785,10 +787,29 @@ def build_cross_board_membership(
                     "source": str(snapshot.get("source") or "unknown"),
                     "consistency_status": str(snapshot.get("consistency_status") or "unknown"),
                     "snapshot_atomic": snapshot.get("snapshot_atomic") is True,
+                    "collected_at": str(snapshot.get("collected_at") or "missing"),
+                    "temporal_provenance_status": str(temporal.get("status") or "unknown"),
                 })
     overlaps = [item for item in by_symbol.values() if len(item["boards"]) >= 2]
     for item in overlaps:
         item["boards"].sort(key=lambda board: (board["kind"], board["board_code"]))
+        atomic_values = [board.get("snapshot_atomic") for board in item["boards"]]
+        if all(value is True for value in atomic_values):
+            item["membership_snapshot_atomicity_status"] = "all_individual_board_snapshots_atomic"
+        elif any(value is False for value in atomic_values):
+            item["membership_snapshot_atomicity_status"] = "non_atomic_current_snapshot_candidate"
+        else:
+            item["membership_snapshot_atomicity_status"] = "snapshot_atomicity_unknown"
+        collection_times = [board.get("collected_at") for board in item["boards"]]
+        if all(value and value != "missing" for value in collection_times):
+            item["membership_collection_time_alignment_status"] = (
+                "same_collection_timestamp"
+                if len(set(collection_times)) == 1
+                else "different_collection_timestamps"
+            )
+        else:
+            item["membership_collection_time_alignment_status"] = "collection_timestamp_missing"
+        item["membership_cross_board_snapshot_atomic"] = False
     return sorted(overlaps, key=lambda item: (-len(item["boards"]), item["symbol"]))
 
 
@@ -1110,6 +1131,13 @@ def build_current_member_kline_response_matrix(
             "membership_alignment_status": (
                 "same_as_of_date" if membership_error is None else "unknown_or_misaligned"
             ),
+            "membership_snapshot_atomicity_status": overlap.get(
+                "membership_snapshot_atomicity_status", "snapshot_atomicity_unknown"
+            ),
+            "membership_collection_time_alignment_status": overlap.get(
+                "membership_collection_time_alignment_status", "collection_timestamp_missing"
+            ),
+            "membership_cross_board_snapshot_atomic": False,
             "membership_basis": "current_snapshot_only",
             "historical_membership_verified": False,
             "stock_kline_status": "available" if stock_error is None else stock_error,
@@ -1124,6 +1152,7 @@ def build_current_member_kline_response_matrix(
             "pit_eligible": False,
             "limitations": [
                 "当前成员关系不回填到历史窗口",
+                "各板块成员快照不是跨板块原子联合快照；同日采集不代表同一采集时刻",
                 "U14日K为公开历史重建，不证明历史时点系统已知",
                 "窗口按基准事实中的已观察日期计数，未独立验证完整交易日历",
                 "超额收益仅为价格差值，不代表资金承接、因果轮动或交易信号",

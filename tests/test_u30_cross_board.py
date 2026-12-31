@@ -159,10 +159,14 @@ class U30CrossBoardTests(unittest.TestCase):
         snapshots = [
             {"board_code": "new_blhy", "board_name": "行业甲", "kind": "industry",
              "data_date": "2026-12-28", "snapshot_date": "2026-12-29", "observation_date_basis": "collection_date",
+             "collected_at": "2026-12-29T15:00:01+08:00", "snapshot_atomic": False,
+             "consistency_status": "count_reconciled_non_atomic",
              "coverage_status": "complete", "reported_total": 2, "fetched_count": 2, "pit_eligible": False,
              "symbols": [{"symbol": "sh600000", "name": "甲"}, {"symbol": "sz000001", "name": "乙"}]},
             {"board_code": "new_concept", "board_name": "概念乙", "kind": "concept",
              "data_date": None, "snapshot_date": "2026-12-29", "observation_date_basis": "collection_date",
+             "collected_at": "2026-12-29T15:01:14+08:00", "snapshot_atomic": False,
+             "consistency_status": "count_reconciled_non_atomic",
              "coverage_status": "complete", "reported_total": 1, "fetched_count": 1, "pit_eligible": False,
              "symbols": [{"symbol": "sh600000", "name": "甲"}]},
         ]
@@ -173,6 +177,15 @@ class U30CrossBoardTests(unittest.TestCase):
         self.assertFalse(overlaps[0]["membership_pit_eligible"])
         self.assertEqual(overlaps[0]["membership_snapshot_date"], "2026-12-29")
         self.assertEqual(overlaps[0]["membership_observation_basis"], "collection_date")
+        self.assertEqual(
+            overlaps[0]["membership_snapshot_atomicity_status"],
+            "non_atomic_current_snapshot_candidate",
+        )
+        self.assertEqual(
+            overlaps[0]["membership_collection_time_alignment_status"],
+            "different_collection_timestamps",
+        )
+        self.assertFalse(overlaps[0]["membership_cross_board_snapshot_atomic"])
 
 
     def test_duplicate_same_board_same_day_snapshots_are_not_unioned(self):
@@ -1280,6 +1293,36 @@ class U30CrossBoardTests(unittest.TestCase):
         )
         self.assertFalse(result["pit_eligible"])
         self.assertEqual(result["source_time_quality"], "unknown_or_unverified")
+
+    def test_current_member_matrix_preserves_non_atomic_membership_timing(self):
+        overlap = {
+            "symbol": "sh600000",
+            "name": "甲",
+            "membership_snapshot_date": "2026-12-04",
+            "membership_snapshot_atomicity_status": "non_atomic_current_snapshot_candidate",
+            "membership_collection_time_alignment_status": "different_collection_timestamps",
+            "membership_cross_board_snapshot_atomic": False,
+            "boards": [
+                {"kind": "industry", "board_code": "industry_a", "snapshot_atomic": False},
+                {"kind": "concept", "board_code": "concept_a", "snapshot_atomic": False},
+            ],
+        }
+        result = build_current_member_kline_response_matrix(
+            [overlap], {}, None, as_of="2026-12-04", windows=(3,)
+        )
+        self.assertEqual(
+            result[0]["membership_snapshot_atomicity_status"],
+            "non_atomic_current_snapshot_candidate",
+        )
+        self.assertEqual(
+            result[0]["membership_collection_time_alignment_status"],
+            "different_collection_timestamps",
+        )
+        self.assertFalse(result[0]["membership_cross_board_snapshot_atomic"])
+        self.assertIn(
+            "各板块成员快照不是跨板块原子联合快照；同日采集不代表同一采集时刻",
+            result[0]["limitations"],
+        )
 
     def test_current_member_kline_matrix_requires_membership_snapshot_on_as_of_date(self):
         benchmark = self._reconstructed_kline_fact([100, 101, 102, 103])

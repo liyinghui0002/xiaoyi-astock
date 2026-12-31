@@ -403,3 +403,11 @@ P4纯函数、公开输出消费和状态变化回归已由PR #359合入main；�
 - 其他唯一板块快照仍可独立参与研究；相同board_code但不同kind（行业/概念）属于不同身份，不互相误伤。
 - coverage增加重复身份数及被排除快照数，避免把“complete分页”误读成“唯一、原子、时间一致快照”。
 - 该规则不升级snapshot_atomic、source_time_quality或PIT资格；当前非原子成员仍只是同日研究候选，不是历史有效成员事实。
+
+### 30.8 跨板块成员快照的采集时刻与原子性单独标注（2026-12-31）
+
+- 各板块成员端点分别分页获取；即使每个板块分页总数前后相同，也不能据此推断多个板块在同一时刻形成原子联合快照。
+- 交集结果保留每个板块的 `collected_at`、单板块 `snapshot_atomic` 与 `temporal_provenance_status`；同时输出跨板块原子性状态、采集时间一致性状态。
+- `same_collection_date`只代表日期一致，不代表采集时刻一致；跨板块联合快照原子性固定为false，除非未来供应商提供可验证的共同快照令牌/版本合同并另行实现验证。
+- 当前Sina端点仍为`count_reconciled_non_atomic`，应标为`non_atomic_current_snapshot_candidate`；不得把它提升为已验证成员关系或PIT事实。
+- 价格响应矩阵继承上述成员完整性字段，并明确写入限制；当前成员只能作为非PIT研究候选。
