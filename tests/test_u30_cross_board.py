@@ -799,6 +799,8 @@ class U30CrossBoardTests(unittest.TestCase):
                 same_day[0]["observation_continuity_status"],
                 "same_observation_date_rerun",
             )
+            self.assertEqual(same_day[0]["status"], "same_date_rerun")
+            self.assertNotEqual(same_day[0]["status"], "persisting")
             gap = build_leader_competition_watch(
                 {"u01_leader": self._leader_public_record(
                     "u01_leader", "2026-12-31",
@@ -811,6 +813,7 @@ class U30CrossBoardTests(unittest.TestCase):
                 "nonconsecutive_trading_sessions",
             )
             self.assertEqual(gap[0]["observation_interval_trading_sessions"], 3)
+            self.assertEqual(gap[0]["status"], "reobserved_after_gap")
 
     def test_cross_board_role_requires_same_date_and_preserves_unknown_integrity(self):
         outputs = {}

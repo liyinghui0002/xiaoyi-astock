@@ -1392,7 +1392,18 @@ def build_leader_competition_watch(
         if not prior:
             transition = "newly_observed"
         elif prior_roles == set(roles):
-            transition = "persisting"
+            if continuity_status == "same_observation_date_rerun":
+                transition = "same_date_rerun"
+            elif continuity_status == "consecutive_trading_sessions":
+                transition = "persisting"
+            elif continuity_status == "nonconsecutive_trading_sessions":
+                transition = "reobserved_after_gap"
+            elif continuity_status == "exchange_calendar_unknown":
+                transition = "reobserved_with_unknown_calendar_interval"
+            elif continuity_status == "prior_observation_date_missing":
+                transition = "reobserved_prior_date_unknown"
+            else:
+                transition = "reobserved_with_unverified_interval"
         elif prior_roles < set(roles):
             transition = "role_expanded"
         elif set(roles) < prior_roles:
