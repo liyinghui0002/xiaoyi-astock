@@ -249,11 +249,13 @@ PR #522最新Owner审查（2026-12-31 20:35:24Z）进一步确认：
 
 | 新PR | 精确HEAD | compare | Freshness / CI回执 | 当前状态 |
 |---|---|---:|---|---|
-| #525 全系统演进文档 | `440ccb333ee9454ccd004187387c1762c62da4ab` | 10/0 | Run `53041511751` / Job `164241841019` SUCCESS；pr=525、head_sha精确匹配、reasons=[] | Draft；文档候选，未同步权威母版 |
+| #525 全系统演进文档 | `3e2b5f6d5801e91d3f000e60f73309cd75508f37` | 12/0 | Run `53042416414` / Job `164244801027` SUCCESS；pr=525、head_sha精确匹配、reasons=[] | Draft；文档候选，未同步权威母版 |
 | #526 U26短周期候选 | `834dcf4da1f293fc4739d5eeb4a26bbe3e8f9702` | 5/0 | Freshness `53040670351` SUCCESS；U28 tests `53040670382` SUCCESS；2973 tests / OK；U26 26 tests / OK | Draft；60日成熟语义保留，3/5/10/20日为review候选 |
 | #527 U30整合 | `c2df9a02b1b0ce3174a23b265abb2c3a6d464906` | 19/0 | Freshness `53040903079`、Core/receipt `53040903080`、U28 `53040903149`、U27 `53040903173`均SUCCESS；3014 tests / OK；U30 108 tests / OK | Draft；代码CI通过，数据许可/PIT/注册/自然运行仍阻塞 |
 | #528 U14来源权利记录 | `b806064b6ffd738401965ffc9a2f256fbce5a2f9` | 1/0 | Freshness `53040931220` SUCCESS | Draft；仅文档，benchmark UNKNOWN |
 | #529 分支隔离恢复 | `ec9ea1fbc9f3631775afc1347376e93376a83677` | 6/0 | Freshness `53041928568` SUCCESS；U28 `53041928565` / Job `164243194003` SUCCESS；2974 tests / OK；新增3项隔离恢复负向/只读测试PASS | Draft；manifest记录与测试，未执行apply/delete/隔离 |
+| #530 U13行业状态公开 | `6d2c5c49fa53bdc148fe69ed29bd4923c8fe45f7` | 5/0 | Freshness `53043146246` SUCCESS；U28 `53043146241` / Job `164247229093` SUCCESS；2972 tests / job success；新增U13 coverage sanitizer测试PASS | Draft；无provider调用；等待自然运行验证 | 
+| #531 U14 provider rights gate | `4461ec1f56fe8cf0c76527d6394c22afc8f98c20` | 13/0 | Freshness `53043035286`、U28 `53043035308`、U27 `53043035270`均SUCCESS；2979 tests / job success；U14 gate 7 tests / OK | Draft；无provider请求；书面授权未验证 |
 
 ### U26夹具修复复用回执
 
@@ -301,3 +303,21 @@ PR #522最新Owner审查（2026-12-31 20:35:24Z）进一步确认：
 - U28 Run `53041928565` / Job `164243194003` SUCCESS，PR merge-ref checkout `9db1913`包含精确HEAD与当前main，2974 tests / OK。
 - 三项新增回归通过：source+archive双缺失保持`archive_missing_hold`；exact archive恢复后只读输出`ready_for_confirmed_quarantine`且不删除/不写`archive_ref`/不伪造`quarantined_at`；开放PR引用已有archive时保持`waiting_for_dependency`。
 - 旧#514候选中的PROGRESS与报告/outbox锁文件未迁移，避免共享写入冲突和历史运行产物重放；只读manifest/ref核对须在新HEAD再执行，当前不做apply/delete。
+
+
+### #530 U13状态公开的实现与验收边界
+- U13内部coverage已有行业事实可用性、板块覆盖、标注/未知数量和`sector_fetch_status`，但旧publish只输出active，runtime-data latest因此看不到这些状态。
+- #530仅把已存在且已列入core/pool白名单的受控标量加入`publish.coverage`；不改抓取预算、数据计算、评分、策略或公共schema。
+- 精确HEAD `6d2c5c49fa53bdc148fe69ed29bd4923c8fe45f7`的U28 merge-ref checkout `79926fe`包含该HEAD，2972 tests / job success；新增U13测试与safe_public_payload回读通过。
+- #530未合并，故当前runtime-data仍不含新字段；下一次自然U13运行才可验证真实`sector_fetch_status`。Eastmoney `turnover_amount`映射仍UNKNOWN。
+
+### #531 U14来源权利门禁
+- 精确HEAD `4461ec1f56fe8cf0c76527d6394c22afc8f98c20`，13 ahead / 0 behind；Freshness `53043035286`、U28 `53043035308`、U27 `53043035270`均SUCCESS。
+- U28/U27各2979 tests / job success；U14 provider gate 7 tests / OK；merge-ref checkout `c061c58`。
+- BaoStock、Qlib、QTrade探针只允许手动触发并显式`confirm_provider_access=true`；push/PR/schedule/workflow_run/repository_dispatch/workflow_call均被拒绝；测试确保三个workflow文件都存在，防止空glob假绿。
+- 该开关不构成书面供应商授权；本轮没有网络探针、workflow dispatch或runtime-data写入。
+
+### 云仓反馈digest未完成的进一步验证
+- 读取云仓当前`recommendations.jsonl`：169条，其中12-31日9条；per-AI计数与12-31报告一致。
+- 尝试用当前云仓169条及9条当日记录按生成器规则重建digest，得到`87e892ebcf2e3cd8...`，与报告中`918336271ee2c332…`前缀不匹配。由于本地原始`data/multi_ai_pool/recommendations.jsonl`不在runtime-data可读路径，无法证明当时原始输入与当前云仓记录完全一致。
+- 因此不写`daily_feedback/index.jsonl`，不伪造digest；待找回原始pool输入或完整JSON报告后再恢复索引。
