@@ -626,3 +626,7 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 ## U14_INDEX_PROVIDER_RIGHTS_GATE_001｜五指数历史K线供应商许可与PIT隔离
 
 U14指数历史K线必须逐endpoint核对覆盖、字段单位、发布时间和使用权；书面授权未核实前只允许离线规范化/比较，不运行在线探针、不写生产facts/runtime-data、不接入生产collector。provider timestamp缺失不得伪造；date-only只以真实first observation给availability上界；历史重建PIT=false；零样本比较incomplete，不得match。
+
+## U30_BOARD_EVENT_SESSION_CONTINUITY_001｜板块观察差值必须验证交易日连续性
+
+U30只消费quality_status=ok的板块观察；只有两端为交易日且闭区间恰为2个交易日时才标记加速/减速。跨缺失交易日保留原始差值但标记nonconsecutive；日历未知、休市日和两条观察但指标缺失必须分别输出UNKNOWN状态。该研究规则不注册U30、不改变生产策略。
