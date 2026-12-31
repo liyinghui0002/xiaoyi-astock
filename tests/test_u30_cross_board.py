@@ -106,6 +106,23 @@ class U30CrossBoardTests(unittest.TestCase):
         self.assertEqual(timeline[0]["latest_change_pct"], 2.0)
         self.assertEqual(timeline[0]["state"], "observed_single_snapshot")
 
+    def test_timeline_excludes_explicitly_degraded_or_unknown_quality_snapshots(self):
+        rows = [
+            {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
+             "data_date": "2026-12-28", "collected_at": "2026-12-28T15:00:00+08:00",
+             "change_pct": 1.0, "quality_status": "ok"},
+            {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
+             "data_date": "2026-12-29", "collected_at": "2026-12-29T15:00:00+08:00",
+             "change_pct": 9.0, "quality_status": "degraded"},
+            {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
+             "data_date": "2026-12-30", "collected_at": "2026-12-30T15:00:00+08:00",
+             "change_pct": 8.0, "quality_status": "unknown"},
+        ]
+        timeline = build_board_event_timeline(rows)
+        self.assertEqual(len(timeline), 1)
+        self.assertEqual(timeline[0]["last_observed_date"], "2026-12-28")
+        self.assertEqual(timeline[0]["state"], "observed_single_snapshot")
+
     def test_timeline_computes_delta_without_claiming_causality(self):
         rows = [
             {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
