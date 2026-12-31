@@ -84,3 +84,7 @@ runtime-data 的 2026-12-30 close 回执（Run 52771959657）和 afterhours 回�
 - PR #492已合并main；PR HEAD `f5ae56f0403c1a32cda74b13016dc239ffa0f60b`，merge commit `70eeeaa6e7d776668d87511a3be444086e1fece3`。
 - 最终精确HEAD U28 Run `52946123755` / Job `163924032926`：2914 tests / OK；Core/receipt-lineage Run `52946123757` / Job `163924033267`：2914 tests / OK；fingerprint map Run `52946123594` SUCCESS；freshness Run `52946123585` SUCCESS；manifest 29/0/2。
 - 合并只涉及U13代码、测试、契约与E-167/E-168/E-169治理记录；没有写入runtime-data或触发生产provider请求。真实数据仍为partial，行业板块覆盖0、多源符号校验0、完整供应商时间0。
+
+## 最新runtime-data复核（Run 52938031925，2026-12-31 17:16–17:20 +08）
+
+U13仍为partial、written=49，fund_flow_records=10202；47/49历史覆盖、优先目标10/10；full provider timestamp=0、date-only=6000、unclassified=4202；内部一致性7562/0 mismatch；provider switch=2；cross-source sign checked=0；sector boards covered=0、linkage=0、49 UNKNOWN、board_list_failed；3/5/10/20日完整窗口各13只。该回执更新了较早16:28快照，但没有改变供应商时间、行业资金和跨源校验的未恢复结论。
