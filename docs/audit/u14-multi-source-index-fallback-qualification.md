@@ -265,3 +265,8 @@ The offline observation-metadata helper now rejects persisted prior first-observ
 - 2026-12-31 18:47时尚无PR #499合并后的新自然schedule运行回执；因此run-name Cron API呈现、自然watchdog组识别及业务组最终完成状态仍待下一自然运行回读。
 - Sina/Tencent endpoint-specific rights仍`NOT_VERIFIED`；不运行probe、不存储raw response、不写生产facts/runtime-data、不改变U14 collector/cron/评分/通知/U08。离线normalizer/coverage/comparator只提供未来审查的纯函数工具，不构成生产准入。
 
+## 2.8 prior observation不得跨knowledge_mode提升PIT（2026-12-31）
+
+- `attach_index_observation_metadata`只允许复用与当前`knowledge_mode`一致且`pit_eligible`符合该模式的prior observation。
+- `public_history_reconstruction`或缺失mode的历史记录不能在后续system-collected调用中沿用first_observed_at并升级为PIT；新的系统采集从当前真实observed_at建立first observation。
+- 回归`test_historical_prior_observation_cannot_be_promoted_to_pit`锁定该边界。此规则不改变供应商许可NOT_VERIFIED，也不证明provider timestamp存在。
