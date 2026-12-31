@@ -589,3 +589,11 @@ U30的3/5/10/20日价格响应窗口不能仅凭基准K线“有N+1条记录”�
 - 跨过缺失交易日时仍保留两点差值，但状态为`observed_return_delta_nonconsecutive_sessions`；日历未知为`observed_return_delta_calendar_unknown`；非交易日观察为`observed_date_not_trading_day`。
 - 两条观察但任一日涨跌幅缺失时为`observed_change_unavailable`，不得误报为单次观察。
 - 输出`observation_interval_trading_sessions`、`observation_sessions_consecutive`、`delta_interpretation_status`供消费者明确区分；不改变U30评分/推荐，也不注册或调度U30。
+
+
+## 41. U13逐日方向序列与连续性统计一致性（2026-12-31）
+
+- U30读取U13已聚合窗口时，除校验正/负/平天数总和与逐日序列一致外，还必须复核三个方向比例是否等于对应天数除以窗口长度（按U13四位小数精度）。
+- 最长正/负连续天数、末尾正/负连续天数，必须从同一逐日方向序列重新计算并与U13发布字段一致；净方向末尾连续天数必须按窗口净额方向复核。
+- 任一统计与逐日序列矛盾，该期限标记 `window_contract_incomplete`，不得继续进入U13/U14互验。U30只复核公开字段，不重新聚合原始资金、不修正U13输出。
+- 回归覆盖比例错配、连续天数错配、净方向与末尾连续天数错配；该校验仅提高消费端内部一致性，不提升source timestamp、供应商真实性或PIT等级。
