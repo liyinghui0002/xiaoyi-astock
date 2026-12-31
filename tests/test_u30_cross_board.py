@@ -188,6 +188,22 @@ class U30CrossBoardTests(unittest.TestCase):
             "difference_between_two_latest_observed_daily_return_percentages",
         )
 
+    def test_timeline_distinguishes_missing_return_change_from_single_snapshot(self):
+        rows = [
+            {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
+             "data_date": "2026-12-28", "collected_at": "2026-12-28T15:00:00+08:00",
+             "change_pct": None, "quality_status": "ok"},
+            {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
+             "data_date": "2026-12-29", "collected_at": "2026-12-29T15:00:00+08:00",
+             "change_pct": 3.0, "quality_status": "ok"},
+        ]
+        timeline = build_board_event_timeline(rows)
+        self.assertEqual(len(timeline[0]["observed_dates"]), 2)
+        self.assertEqual(timeline[0]["state"], "observed_change_unavailable")
+        self.assertEqual(timeline[0]["delta_interpretation_status"], "change_unavailable")
+        self.assertEqual(timeline[0]["state_semantics"], "observed_daily_return_change_unavailable")
+        self.assertIsNone(timeline[0]["daily_return_delta_pp"])
+
     def test_timeline_keeps_acceleration_unknown_when_exchange_calendar_unknown(self):
         from unittest.mock import patch
         rows = [
