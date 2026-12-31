@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
-  "source_ref": "refs/heads/main",
-  "source_head_sha": "87145e3467a5d2c27d2a93c704ea45075fca6807",
-  "errors_blob_sha": "f334e11c01c3f853b156e1244c78a8202050e2e2",
+  "source_ref": "refs/heads/fix/u27-target-day-safe-receipt-mainline-20261231",
+  "source_head_sha": "0a425c4cc2c3d14c33657d74ebce319116b9a7e1",
+  "errors_blob_sha": "9f0f958ea9c5615a3dcf847a926ef3578fb73b68",
   "inventory": {
-    "heading_blocks": 81,
-    "unique_error_ids": 63,
+    "heading_blocks": 82,
+    "unique_error_ids": 64,
     "duplicate_heading_ids": {
       "E-110": 2,
       "E-114": 2,
@@ -921,6 +921,24 @@
       "head_sha": "3a35c217f44fd4480b1ea73fb3220d07be34b6aa",
       "fact_date": "2026-12-31",
       "notes": "One natural schedule event (52913202931) and two workflow_dispatch observations (52917001288, 52920875953). Only the first counts as natural liveness. All reused the 10:56:12 U14 receipt with source_timestamp missing and cross_source_sampled date verification; watchdog lacked an observation-age gate. Candidate fix requires non-future observation age <75 minutes; clean-main exact-head CI pending."
+    },
+    {
+      "error_id": "E-170",
+      "fingerprint": "runtime_state_persistence_gap",
+      "related_fingerprints": [
+        "receipt_semantics",
+        "runtime_readiness_mismatch"
+      ],
+      "root_cause_status": "confirmed",
+      "recurrence_count": 1,
+      "observation_count": 1,
+      "regression_test": "tests/test_snapshot_receipt_retention.py::SnapshotReceiptRetentionTests.test_target_day_is_preserved_and_strictly_validated; tests/test_xiaoyi_full_mode_preflight.py::XiaoyiFullModePreflightTests.test_fails_when_target_day_safe_receipt_rule_is_missing",
+      "regression_test_status": "candidate_written_exact_head_CI_pending",
+      "recorded_date": "2026-12-31",
+      "run_id": "52865694560",
+      "head_sha": "3363e9a9f960e7b4e1515f4ba6511931031b2bd9",
+      "fact_date": "2026-12-31",
+      "notes": "Natural schedule watchdog catch-up produced U27 report/coverage for target_day 2026-12-30, but sanitized runtime-data group receipt omitted target_day although raw run_group summary carried it. Clean-main candidate adds strict YYYY-MM-DD sanitizer whitelist and stage/preflight regression. Historical PR #476 2882-test CI is stale-base evidence, not current-head acceptance; natural post-merge receipt must directly persist target_day."
     }
   ],
   "limitations": [
