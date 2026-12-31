@@ -17,7 +17,7 @@
 - E-166守卫只把`event=schedule`的运行当作自然调度活性证据；`workflow_dispatch`完成记录不再掩盖schedule缺失。
 - 仍对scheduled-run工作流的任何活动运行（queued/in_progress/waiting）做并发保护，避免重复派发watchdog。
 - 对schedule时间戳无法解析的记录返回`skip_unknown_schedule_time`，不把未知时间当作新鲜运行。
-- GitHub Actions API调用使用curl HTTP失败保护并显式解析状态码：运行列表必须HTTP 200，workflow_dispatch必须HTTP 204；只报告dispatch request accepted，不宣称新run已启动或任务已完成。
+- GitHub Actions API调用使用curl HTTP失败保护、10秒连接超时/30秒总超时并显式解析状态码：运行列表必须HTTP 200，workflow_dispatch必须HTTP 204；只报告dispatch request accepted，不宣称新run已启动或任务已完成。
 - U27用户版仅显示中文单元名称、业务内容和可读时效标签；完整unit_id、run_id、时间戳、质量字段及freshness_reason仍保留在后台`source_sections`。
 - U15/U16及闭市上下文复用的全球新闻按链接/标题去重，避免同一新闻重复堆叠。
 
