@@ -565,7 +565,7 @@ class U30CrossBoardTests(unittest.TestCase):
         self.assertIn("u28_internal_priority_review", item["unit_role"])
         self.assertIn("u28_unscored_early_snapshot_watch", item["unit_role"])
         self.assertIn("策略类型线索=低位观察、潜在龙头", item["reason"])
-        self.assertEqual(item["candidate_type"], "cross_unit_leader_competition_watch")
+        self.assertEqual(item["candidate_type"], "cross_unit_strategy_watch")
         self.assertEqual(item["recommendation_scope"], "research_only_no_vote_no_central_rank")
 
     def test_u30_consumes_same_day_u13_industry_flow_without_reaggregation(self):
