@@ -1,3 +1,11 @@
+## 2026-12-31 18:56 +08｜U14离线五指数规范化器PR #501合入
+- **合并**：PR #501最终精确HEAD `0532dfa585accf297c3d083202cda5106918dec5`，28 ahead / 0 behind；merge `7ffebd12e8dc69e0ea93a7625527db7f3eb3232b`。
+- **CI**：U28 Run `52951722641` / Job `163942758984` SUCCESS，2963 tests / OK；U27安全 Run `52951722653` / Job `163942758167` SUCCESS，2963 tests / OK；fingerprint Run `52951722720` / Job `163942758622` SUCCESS，6 tests / OK；freshness Run `52951722818` / Job `163942759251` SUCCESS，28 ahead / 0 behind、reasons=[]；manifest 29/0/2。
+- **E-174**：空/空OHLC比较必须incomplete，零比较数不得match；回归通过。
+- **E-175**：prior observation只有knowledge_mode一致且pit_eligible匹配时才复用，历史回补不能升级为system-collected PIT；回归通过。
+- **安全边界**：仅离线normalizer/测试/资格审计；未移植probe脚本或manual workflow；未发网络请求、未写facts/runtime-data、未接入U14生产collector。Sina/Tencent endpoint-specific rights仍NOT_VERIFIED。
+- **生产状态**：最新U14自然回执仍Run `52938031925`（17:16–17:20 +08），5586 symbols、cross_source_sampled、source_timestamp missing、written=0；market_kline_daily quality partial。PR #501合并后没有新的自然schedule回执，不能宣称五指数日K或PIT恢复。
+
 ## 2026-12-31｜E-175 U14历史观察证据不得升级为PIT
 - 静态复核发现离线normalizer原先复用prior first_observed_at时未检查knowledge_mode/pit_eligible，历史回补可能被误标为system-collected PIT。
 - 修复为仅复用同knowledge_mode且pit_eligible符合当前模式的prior；历史回补/未知legacy prior不能污染系统采集时间链。

@@ -259,10 +259,10 @@ The offline observation-metadata helper now rejects persisted prior first-observ
 
 ## 2.7 最新main与runtime-data只读回读（2026-12-31 18:47 +08）
 
-- 当前main基线：`f0aba2dad086932bbb29298c15358f4c883b44d5`（PR #500 docs-sync merge）（PR #499 merge）；本研究分支仅加入离线helper、测试和资格审计，不接入生产U14。
+- 当前main基线：`7ffebd12e8dc69e0ea93a7625527db7f3eb3232b`（PR #501 merge；PR #500为此前docs-sync）；本研究分支仅加入离线helper、测试和资格审计，不接入生产U14。
 - 最新U14生产回执仍以Run `52938031925`（17:16:20–17:20:53 +08）为准：status=success、symbols=5586、date_basis=cross_source_sampled、source_timestamp=missing、date_verification_status=verified、written=0。
 - 同一组消费的`market_kline_daily`事实采集于16:29:51，source_timestamp仍missing、quality_status=partial；个股K线样本quality_status=ok但source_timestamp也missing。没有证据表明五指数独立历史日K已接入；`market_all`快照不能替代五指数日K。
-- 2026-12-31 18:47时尚无PR #499合并后的新自然schedule运行回执；因此run-name Cron API呈现、自然watchdog组识别及业务组最终完成状态仍待下一自然运行回读。
+- 2026-12-31 18:56时尚无PR #499/PR #501合并后的新自然schedule运行回执；因此run-name Cron API呈现、自然watchdog组识别及业务组最终完成状态仍待下一自然运行回读。
 - Sina/Tencent endpoint-specific rights仍`NOT_VERIFIED`；不运行probe、不存储raw response、不写生产facts/runtime-data、不改变U14 collector/cron/评分/通知/U08。离线normalizer/coverage/comparator只提供未来审查的纯函数工具，不构成生产准入。
 
 ## 2.8 prior observation不得跨knowledge_mode提升PIT（2026-12-31）
@@ -270,3 +270,11 @@ The offline observation-metadata helper now rejects persisted prior first-observ
 - `attach_index_observation_metadata`只允许复用与当前`knowledge_mode`一致且`pit_eligible`符合该模式的prior observation。
 - `public_history_reconstruction`或缺失mode的历史记录不能在后续system-collected调用中沿用first_observed_at并升级为PIT；新的系统采集从当前真实observed_at建立first observation。
 - 回归`test_historical_prior_observation_cannot_be_promoted_to_pit`锁定该边界。此规则不改变供应商许可NOT_VERIFIED，也不证明provider timestamp存在。
+
+
+## 2.9 清洁主线离线工具合并回执（2026-12-31 18:56 +08）
+
+- PR #501最终HEAD `0532dfa585accf297c3d083202cda5106918dec5`，28 ahead / 0 behind，merge `7ffebd12e8dc69e0ea93a7625527db7f3eb3232b`。
+- U28/U27安全各2963 tests / OK；fingerprint 6 tests / OK；freshness 28 ahead / 0 behind、reasons=[]；manifest 29/0/2。
+- 额外静态复核修复prior observation跨knowledge_mode污染PIT：历史重建或未知legacy prior不会被提升为system-collected PIT；新增回归通过。
+- 本PR没有移植在线probe脚本/工作流，也没有在线请求或生产事实写入。Sina/Tencent endpoint-specific rights、真实五指数覆盖、provider publication timestamp及PIT资格继续NOT_VERIFIED/UNKNOWN。

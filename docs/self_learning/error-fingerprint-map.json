@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
-  "source_ref": "refs/heads/research/u14-index-normalizer-offline-mainline-20261231-r2",
-  "source_head_sha": "965f81b2df41fae12ae739d7331da163b6911a9b",
+  "source_ref": "refs/heads/main",
+  "source_head_sha": "051f6c1300e761afc1c18b6f6273843afca79ed0",
   "errors_blob_sha": "716b6dcf0d070b47f187682e2c2eb319a1db1f4b",
   "inventory": {
     "heading_blocks": 86,
@@ -985,7 +985,7 @@
       "recurrence_count": 1,
       "observation_count": 1,
       "regression_test": "tests/test_index_kline_normalize.py::IndexKlineNormalizerTests.test_cross_source_ohlc_empty_inputs_are_incomplete_not_match",
-      "regression_test_status": "pending_clean_main_exact_head_CI",
+      "regression_test_status": "passed_final_exact_head_CI",
       "recorded_date": "2026-12-31",
       "run_id": "UNKNOWN",
       "head_sha": "c96c67c68bb5ff3890d2b7a5ff380e52ddc4a375",
@@ -1002,7 +1002,7 @@
       "recurrence_count": 1,
       "observation_count": 1,
       "regression_test": "tests/test_index_kline_normalize.py::IndexKlineNormalizerTests.test_historical_prior_observation_cannot_be_promoted_to_pit",
-      "regression_test_status": "pending_clean_main_exact_head_CI",
+      "regression_test_status": "passed_final_exact_head_CI",
       "recorded_date": "2026-12-31",
       "run_id": "UNKNOWN",
       "head_sha": "232a1951ad902035c0967cc60e488056891c1cde",
