@@ -381,13 +381,15 @@ class U30CrossBoardTests(unittest.TestCase):
             "knowledge_mode": "public_history_reconstruction",
             "source_time_quality": "conservative_eod_proxy_not_verified_publication_time",
             "stock_fact_ref": {
-                "fact_id": "stock-kline-fact", "fact_version": "v1",
-                "kind": "market_kline_daily", "data_date": target_date,
+                "fact_id": f"market_kline_daily_sh600000:{target_date}:test",
+                "fact_version": "a" * 64,
+                "kind": "market_kline_daily_sh600000", "data_date": target_date,
                 "collected_at": f"{target_date}T16:00:00+08:00",
             },
             "benchmark_fact_ref": {
-                "fact_id": "benchmark-kline-fact", "fact_version": "v1",
-                "kind": "market_kline_daily", "data_date": target_date,
+                "fact_id": f"market_kline_daily_sh000001:{target_date}:test",
+                "fact_version": "b" * 64,
+                "kind": "market_kline_daily_sh000001", "data_date": target_date,
                 "collected_at": f"{target_date}T16:00:00+08:00",
             },
             "windows": windows,
@@ -507,6 +509,21 @@ class U30CrossBoardTests(unittest.TestCase):
                     result[0]["windows"]["3"]["reason"],
                     "u13_output_ref_unresolved",
                 )
+
+    def test_u13_u14_flow_price_cross_validation_rejects_wrong_u14_fact_kind(self):
+        output = self._u13_public_output()
+        summary = read_u13_flow_window_summary(output, as_of="2026-12-29")
+        symbol_summary = summary["by_symbol"]["sh600000"]
+        response = {"symbol": "sh600000", "u13_flow_windows": symbol_summary}
+        matrix = self._u14_price_matrix(symbol_summary)
+        matrix["stock_fact_ref"]["kind"] = "market_kline_daily"
+        result = build_u13_u14_flow_price_validation(
+            [response], [matrix], as_of="2026-12-29"
+        )
+        self.assertEqual(
+            result[0]["windows"]["3"]["reason"],
+            "u14_stock_fact_ref_unresolved",
+        )
 
     def test_u13_u14_flow_price_cross_validation_rejects_missing_u14_fact_references(self):
         for field, reason in (
