@@ -219,6 +219,7 @@ class WatchdogGroupReceiptTests(unittest.TestCase):
             date_basis="cross_source_sampled", source_timestamp="missing",
             date_verification_status="verified")
         missing.pop("started_at")
+        missing["target_day"] = "2026-12-25"
         self.assertFalse(run_group._market_feed_observation_complete(
             missing, "2026-12-25", now=now))
 
