@@ -1,6 +1,6 @@
 # 31单元目标架构演进｜AI接手入口
 
-> 本目录内容属于PR #521候选文档，不是main已采纳的权威规则。读取本入口后，仍必须遵循main中的权威入口和安全边界。
+> 本目录内容属于PR #525候选文档，不是main已采纳的权威规则。读取本入口后，仍必须遵循main中的权威入口和安全边界。
 
 ## 0. 接手前必读（权威顺序）
 
@@ -36,16 +36,16 @@
 
 | PR | 本轮已知状态 | 接手动作 / 禁区 |
 |---|---|---|
-| [#522 U30整合](https://github.com/liyinghui0002/xiaoyi-astock/pull/522) | Draft/Open；最新main比较13 ahead / 1 behind | 复用现有整合，不重复开发；先同步main并重测精确HEAD。未合并、未注册、未调度、未生产运行；数据来源权利/PIT/Owner准入仍独立阻塞。 |
-| [#523 U26短周期学习](https://github.com/liyinghui0002/xiaoyi-astock/pull/523) | Draft/Open；最新main比较6 ahead / 1 behind | 保留旧60日成熟语义；3/5/10/20日候选仅review-only。历史全量2973项有3个fixture失败，需确认当前分支是否已含修复并重测。 |
-| [#524 U14指数基准来源权利阻塞](https://github.com/liyinghui0002/xiaoyi-astock/pull/524) | Draft/Open；最新main比较10 ahead / 1 behind；仅记录阻塞 | 不执行provider请求、probe或workflow dispatch；未经来源权利审查及Owner明确授权，指数基准事实保持UNKNOWN。复用已有 `core/index_kline_normalize.py`。 |
+| [#527 U30整合](https://github.com/liyinghui0002/xiaoyi-astock/pull/527) | Draft/Open；HEAD `c2df9a02b1b0ce3174a23b265abb2c3a6d464906`；19 ahead / 0 behind；Freshness、Core/receipt、U28、U27均SUCCESS，3014 tests / OK，U30专项108 tests / OK | 复用现有整合，不重复开发；数据来源权利/PIT/Owner准入仍独立阻塞，未合并/注册/调度/生产运行。旧#522为历史候选。 |
+| [#526 U26短周期学习](https://github.com/liyinghui0002/xiaoyi-astock/pull/526) | Draft/Open；HEAD `834dcf4da1f293fc4739d5eeb4a26bbe3e8f9702`；5 ahead / 0 behind；Freshness和U28 unit-tests均SUCCESS，2973 tests / OK，U26专项26 tests / OK，3个历史fixture失败均通过 | 保留旧60日成熟语义；3/5/10/20日候选仅review-only，不自动改策略。旧#523为历史候选。 |
+| [#528 U14指数基准来源权利阻塞](https://github.com/liyinghui0002/xiaoyi-astock/pull/528) | Draft/Open；HEAD `b806064b6ffd738401965ffc9a2f256fbce5a2f9`；1 ahead / 0 behind；Freshness SUCCESS；仅新增阻塞记录 | 不执行provider请求、probe或workflow dispatch；未经来源权利审查及Owner明确授权，指数基准事实保持UNKNOWN。复用已有 `core/index_kline_normalize.py`。旧#524为历史候选。 |
 
-上述状态是2027-01-01本轮已读取的快照，不替代下一位AI的实时回读。其他开放PR、Issue、分支和协作者任务也必须按AGENTS启动自检逐项复核；不要只看#521–524。
+上述状态是本轮精确HEAD/CI回读快照，不替代下一位AI的实时回读。文档主线见[#525](https://github.com/liyinghui0002/xiaoyi-astock/pull/525)；旧#521–524均已在PR说明标记为历史候选，由#525–528承接。其他开放PR、Issue、分支和协作者任务也必须按AGENTS启动自检逐项复核。
 
 ## 4. 目标架构事实边界
 
 - main的 `registry.py` 当前注册U01–U29，共29个实现单元。
-- U30有整合候选PR #522，但仍未合并、未注册、未调度、未生产运行。
+- U30有整合候选PR #527（由旧PR #522安全重建），仍未合并、未注册、未调度、未生产运行。
 - U31当前未注册、未实现；属于目标架构研究候选。
 - “31单元”是演进目标，不是当前上线数量。
 - U08私有持仓与做T数据不得进入公共池、跨单元视图或U31。
@@ -97,3 +97,13 @@
 ## 9. 2027-01-01 从最新main重建
 
 本分支基于main `83003004076ce72e877394e88519aa2b8c2ac612`创建，承载审计稿、蓝图补充稿、改造矩阵与本接手入口四份文档。新PR为[#525](https://github.com/liyinghui0002/xiaoyi-astock/pull/525)，Draft/Open；创建时HEAD为`520579b99ea2c42805ad95c7f95e38a4e3e529f6`，后续每次文档更新都必须重新回读PR实时HEAD和Freshness。旧PR #521因base漂移保留作历史候选；不得把旧PR的CI结果用于新PR验收。
+
+
+## 10. 2027-01-01 多线重建后的精确验收快照
+
+- #525 文档候选：HEAD `14fd892b3efd922592a0372f47e7615ea7774b86`，6 ahead / 0 behind；Freshness Run `53040343688` / Job `164237991207` SUCCESS，日志明确PR 525、head_sha精确匹配、reasons=[]。仅文档Freshness，不是业务测试。
+- #526 U26：HEAD `834dcf4da1f293fc4739d5eeb4a26bbe3e8f9702`，5 ahead / 0 behind；Freshness `53040670351` SUCCESS；U28 unit-tests `53040670382` SUCCESS，2973 tests / OK。U26专项26项通过；`test_override_force_closed`、`test_outputs_emit_keeps_reason_in_extra`、`test_outputs_plan_strong_boxes_with_reason`三项历史fixture回归均PASS。两个测试夹具修复复用自#522，不改生产逻辑。
+- #527 U30：HEAD `c2df9a02b1b0ce3174a23b265abb2c3a6d464906`，19 ahead / 0 behind；Freshness `53040903079`、Core/receipt `53040903080`、U28 `53040903149`、U27 safety `53040903173`均SUCCESS；Core/receipt与U28/U27各3014 tests / OK，U30专项108 tests / OK，真实合成UnitBase→pool.publish→safe_public_payload→read_output回读测试PASS。仍仅CI/沙箱证据，不是自然运行或生产准入。
+- #528 U14阻塞记录：HEAD `b806064b6ffd738401965ffc9a2f256fbce5a2f9`，1 ahead / 0 behind；Freshness `53040931220` SUCCESS；文档-only，无provider活动。
+- #525/#526/#527/#528均以main `83003004076ce72e877394e88519aa2b8c2ac612`为基线，当前compare均0 behind。后续main前进时仍需重新检查。
+- 旧#521/#522/#523/#524不关闭，已在各自PR body注明被新候选承接；后续以#525/#526/#527/#528为主入口，避免强推和历史改写。
