@@ -64,7 +64,7 @@ class U27StaleDatePriorityTests(unittest.TestCase):
         self.assertEqual(source["stale_input"], "unknown")
 
     def test_same_day_output_and_fact_are_fresh(self):
-        stale, _ = self._analyze({
+        source, _ = self._analyze({
             "published_at": "2026-12-25T15:40:00+08:00",
             "data_date": "2026-12-25",
             "run_id": "u12-current",
