@@ -247,6 +247,7 @@ _PUBLIC_PAYLOAD_FIELDS = {
     "matured_cases", "insufficient_cases", "missing_stock_fact", "unchanged_cases", "pending_revisited",
     "learning_case_summary", "case_source", "global_news", "feed_statuses",
     "broad_queue_pending", "note", "units_published", "performance_by_month", "u19_monthly",
+    "price_response_matrix", "fund_price_cross_validation",
 }
 _PUBLIC_NESTED_FIELDS = {
     "unit_id", "unit", "unit_role", "role", "name", "symbol", "score", "reason",
@@ -420,9 +421,35 @@ _PUBLIC_DYNAMIC_MAP_FIELDS = {
 }
 
 
+_PUBLIC_NESTED_FIELDS.update({
+    # U30 public diagnostic matrices and membership/leader continuity metadata.
+    "price_response_matrix", "fund_price_cross_validation", "board_context",
+    "relative_comparison_status", "relative_to_board_mean_change_pct",
+    "stock_excess_vs_board_change_pp", "sector_fund_flow_evidence",
+    "board_code", "board_name", "consistency_status", "snapshot_atomic",
+    "temporal_provenance_status", "membership_snapshot_date",
+    "membership_alignment_status", "membership_snapshot_atomicity_status",
+    "membership_collection_time_alignment_status", "membership_cross_board_snapshot_atomic",
+    "membership_basis", "historical_membership_verified", "stock_kline_status",
+    "benchmark_kline_status", "stock_fact_ref", "benchmark_fact_ref",
+    "window_sessions", "windows", "first_date", "last_date", "observed_dates",
+    "missing_dates", "stock_return_pct", "benchmark_return_pct", "excess_return_pp",
+    "session_basis", "as_of", "limitations", "evidence_tier",
+    "comparable_window_count", "flow_status", "price_status", "flow", "price",
+    "alignment", "absolute_price", "relative_strength", "summary",
+    "window_start_date", "window_end_date", "net_amount_cny", "direction",
+    "positive_days", "negative_days", "flat_days", "knowledge_mode",
+    "provider_contract", "source_time_quality", "vendor", "flow_definition",
+    "amount_unit", "source_available_at", "first_observed_at", "time_evidence_tier",
+    "membership_evidence_status", "previous_observation_date",
+    "observation_interval_trading_sessions", "observation_continuity_status",
+    "absence_marker_date", "absence_source_coverage_status",
+})
 def _dynamic_public_key(parent_key: str, key: str) -> bool:
     if parent_key in {"outcomes", "horizons", "ranking_by_horizon", "horizon_complete_cases"}:
         return key in {"3", "5", "10", "20", "60"}
+    if parent_key == "windows":
+        return key in {"3", "5", "10", "20"}
     if parent_key == "flow_windows":
         return key in {"1m", "5m", "15m", "30m", "60m", "1d", "5d", "intraday", "daily"}
     if parent_key == "facts":
