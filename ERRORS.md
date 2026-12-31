@@ -1016,3 +1016,13 @@
 - **回归**：`tests/test_index_kline_normalize.py::IndexKlineNormalizerTests.test_cross_source_ohlc_empty_inputs_are_incomplete_not_match`。
 - **安全边界**：仅离线纯函数与测试；不执行Sina/Tencent在线探针，不写生产facts/runtime-data，不接入U14生产collector。供应商许可仍NOT_VERIFIED。
 - **验证**：旧PR #485历史CI基于旧main，不作为当前主线验收；清洁主线候选需精确HEAD重新跑CI。
+
+
+## E-175｜U14历史回补的prior observation可能被错误提升为system-collected PIT证据（2026-12-31）
+
+- **主指纹**：`pit_temporal_boundary_error`；关联：`runtime_readiness_mismatch`。
+- **发现**：离线`attach_index_observation_metadata`原先只按data_date读取prior first_observed_at/collected_at，不检查prior的knowledge_mode与pit_eligible；若prior来自`public_history_reconstruction`，当前调用使用默认`system_collected_by_asof`，会沿用历史回补时间并把输出标为`pit_eligible=true`。
+- **根因**：首次观察时间复用未限定知识模式，造成历史重建证据跨模式污染。
+- **修复**：prior仅在`knowledge_mode`与当前模式一致且`pit_eligible`符合该模式时复用；历史回补或缺失模式的prior不进入系统采集PIT链。新增`test_historical_prior_observation_cannot_be_promoted_to_pit`。
+- **边界**：仅离线纯函数与测试，不写生产facts/runtime-data、不接入U14生产collector；历史重建仍PIT=false，真实provider publish timestamp仍缺失。
+- **验证**：清洁主线候选最终精确HEAD CI待完成；旧PR #485历史测试不作为当前HEAD证据。
