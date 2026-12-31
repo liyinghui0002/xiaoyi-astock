@@ -913,3 +913,60 @@
 - **验证**：+6 回归测试（int 字段不崩溃、列表字段照常计数、空值不炸）；本地全量 654 tests OK。
 - **残留 Owner 决策项**：u23 payload 的 `confirmed/doubted` int 键与其他单元把该键当列表的约定冲突（u19 发布列表、u23 发布 int）。当前消费方均已安全，但建议后续统一 schema：要么 u23 改名 `confirmed_count`，要么池白名单引入类型标注。未擅动。
 - **防复发**：池 payload 是无类型契约的开放通道，任何"对发布方字段 len()/迭代"的代码必须先做类型防御（isinstance 序列判断）；单元发布计数型字段时建议命名带 `_count` 后缀避免歧义。
+
+
+## E-166｜U13行业资金列表失败原因被吞，跨源校验零样本缺少原因（2026-12-31）
+
+- **主指纹**：`provider_failure_reason_dropped`；关联：`coverage_observability_gap`、`unknown_not_distinguished`。
+- **直接证据**：runtime-data 2026-12-30 close Run `52771959657` 与 afterhours Run `52775715847` 均为 `sector_fetch_status=board_list_failed`、板块覆盖0、联动标注0；两次 `fund_flow_cross_source_sign_checked=0`。原U13代码只记录通用状态，异常原因丢失；跨源函数把榜单缺失与金额缺失合并为 `unavailable`。
+- **根因范围**：已确认的是诊断信息丢失；Eastmoney板块列表本身的真实失败原因尚未证实，不能猜为限流/分页/字段错误。
+- **修复候选**：新增有限 `sector_snapshot_failure_category`；跨源校验增加 `rank_unavailable`、`rank_amount_unknown`、`daily_amount_unknown` 区分，并把agree/disagree/flat分别计数；更新双coverage白名单、U13质量契约与回归测试。原始异常文本不写回执。
+- **边界**：不改数据源、重试、窗口、资金定义、行业映射、评分或调度；不补零，不把UNKNOWN改成成功。
+- **验证**：等待分支 `fix/u13-sector-flow-diagnostics-20261231-r1` 的精确HEAD CI；即使测试通过，也只证明诊断接线。必须等待下一轮自然U13运行读取有限失败分类与非零联动/跨源样本，才可判断数据恢复。
+
+
+## E-167｜coverage-drift只读审计测试固定白名单计数未随受控标量扩展更新（2026-12-31）
+
+- **主指纹**：`stale_test_fixture_count`；关联：`coverage_whitelist_drift`。
+- **现象**：PR #476 首轮精确HEAD U28 pre-layout unit-tests 在 coverage drift evidence audit behaviour tests 失败，3处断言仍期待 snapshot=136 / governance=137；实际新增6个受控字段后为142 / 143。
+- **根因**：审计测试对受控白名单数量使用硬编码，白名单合法扩展后未同步更新。
+- **修复**：将 `tests/test_coverage_drift_evidence_audit.py` 的精确数量期望更新为142 / 143；不改审计算法、不改生产覆盖语义。
+- **验证边界**：等待PR #476新HEAD全量CI；通过仅说明测试夹具和受控字段接线一致，不代表板块资金联动已经恢复。
+
+
+- **补充验证发现**：同一历史固定计数还存在于 `tests/test_coverage_drift_evidence_tier_contract.py`，已同步改为 snapshot=142 / governance=143；历史契约文档保留 2026-12-30 的 136/137 基线，并增加 2026-12-31 候选计数说明。
+
+
+- **同一候选的后续行为断言修正**：将旧 `unavailable` 断言细化为 `daily_amount_unknown`，与新状态区分一致；不是新的数据源故障，也不改变符号比较算法。
+
+
+## E-168｜最新已完成交易日未出现时，缺少供应商发布时间依据仍被误判为 stale（2026-12-31）
+
+- **主指纹**：`freshness_sla_assumed_without_provider_evidence`；关联：`stale_status_doc`、`assertion_contract_mismatch`。
+- **现象**：U13按交易日历得出最新已完成交易日后，若供应商尚未返回该日记录，旧逻辑立即标记 `stale`；在收盘后供应商尚未发布、凌晨或节假日回看时，无法区分正常等待与真正过期。
+- **根因**：把“交易日已完成”错误等同于“供应商已到达可验证的发布时间截止点”；现有日级来源没有经核验的发布SLA/端点级发布时间，不能据此直接判 stale。
+- **修复**：新增 `awaiting_source_publication`。只有调用方提供已核验的供应商/交易日截止点（`<vendor>:<YYYY-MM-DD>` 或通用 `*:<YYYY-MM-DD>`），且当前上海时间严格晚于该截止点（等于截止点仍等待），才标记 `stale`；无截止点保持UNKNOWN。同步更新 freshness coverage 计数、U13质量契约和正反回归测试。
+- **CI修复过程**：首次精确HEAD CI发现旧测试仍无条件期待 `stale`，并把无记录期待为 `missing`；按新契约更新夹具：无截止点为 `awaiting_source_publication`，明确截止点过后才为 `stale`。最终HEAD `190069abc5c8f684889d2040f628e4c906efc333` 的 Run `52857194881` / Job `163629364400` 全量 **2855 tests / OK**；Freshness Run `52857194798` SUCCESS；fingerprint Run `52857196692` SUCCESS。
+- **边界**：这是代码/契约/CI验证，不是供应商实时发布SLA验证，也不是生产自然运行；未触发网络探测、生产写入或调度。没有核实的发布时间不得臆造。
+
+
+## E-169｜供应商切换时跨源继承首次观察时间污染PIT证据（2026-12-31）
+
+- **主指纹**：`provider_identity_provenance_mismatch`；关联：`pit_temporal_boundary_error`、`provider_switch_semantics`。
+- **现象**：U13按股票与交易日保留 `first_observed_at`，但旧键未包含供应商。某轮由新浪采集、下一轮切换东财（或反向）时，新供应商记录可能继承旧供应商的首次观察时间，令 `source_available_at` 的真实观察上界被错误提前。
+- **根因**：首次观察时间属于具体供应商数据的观察血缘；`(symbol, data_date)` 不足以唯一标识观察来源。
+- **修复**：按 `(symbol, vendor, data_date)` 隔离首次观察时间；只在同一供应商刷新时继承，切换供应商时从本次真实采集建立新首次观察时间。保持同源重复刷新行为不变。
+- **附带边界修正**：E-168 的供应商发布截止点必须被严格越过才判 stale；恰好等于截止时刻仍为 `awaiting_source_publication`。
+- **回归测试**：`tests/test_u13_fund_fact_quality.py::U13IntegrationTests.test_provider_switch_does_not_inherit_other_vendors_first_observation`、`test_same_vendor_refresh_preserves_first_observation`、`FreshnessWindowTests.test_exact_verified_deadline_is_still_pending_until_it_has_passed`。
+- **精确HEAD验证**：PR #476 HEAD `1e3956d08406c7a46d923881de129ddbea1e574d`；Run `52858729402` / Job `163634510202` **2858 tests / OK**；Freshness Run `52858729437` SUCCESS；fingerprint Run `52858729431` SUCCESS。
+- **边界**：这是代码/契约/CI验证，不是供应商实际发布时间或生产PIT验收；没有触发在线探测、生产写入或调度。
+
+## E-170｜U27 target_day存在于原始组摘要但被安全runtime-data回执白名单丢弃（2026-12-31）
+
+- **现象**：自然schedule Run \`52865694560\`（北京时间2026-12-31 07:53，checkout \`3363e9a9f960e7b4e1515f4ba6511931031b2bd9\`）执行watchdog catchup；U27产出 \`reports/closing_brief_2026-12-30.md\`、coverage.day=\`2026-12-30\`，报告日期与本次08:30前应归属的上一交易日一致。但runtime-data组回执 \`data/logs/ci_watchdog_20261231_075328_178415_52865694560.json\` 不含 \`target_day\` 字段。
+- **根因**：\`ci/run_group.py\` 原始组摘要已包含 \`target_day\`，但 \`ci/snapshot.py::_sanitize_ci_receipt\` 安全白名单未保留该字段；净化后持久化证据丢失目标日参数血缘。
+- **影响边界**：报告文件名和U27 coverage.day只能证明消费者输出日期，不能代替组回执直接证明调度参数。不得声称runtime-data回执已记录target_day，也不得从文件名反推。
+- **修复候选**：PR #476新增严格ISO日期函数 \`_safe_ci_date\`，将合法target_day加入safe group receipt；非法/缺失写null；新增snapshot stage正负向测试、启动preflight必需文件/标记及负向测试。未改变run_group日期计算、U27报告逻辑、生产cron或通知配置。
+- **验证**：代码/测试树PR #476 HEAD \`d411a9244f1db5d410b1d725712945e39a82df9\` 的U28、core/receipt regression、notification-safety均为2882 tests / OK，fingerprint SUCCESS；freshness因main后续报告提交 \`b95c75abedc75000ab5243405978156b27241cea\` 领先1个commit而FAIL。最终分支另有文档-only更新，PR仍Draft未合并。
+- **待验证**：同步当前main后重跑精确HEAD freshness/CI；下一次自然runtime-data回执必须直接出现合法target_day，并与U27 coverage.day、报告文件名、outbox日期一致。设备实收仍UNKNOWN。
+- **防复发**：新增非敏感业务日期字段时，必须同时核对原始组摘要、snapshot安全白名单、最终runtime-data JSON和stage测试；严格ISO校验、缺失null、不得绕过脱敏白名单。

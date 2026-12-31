@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
-  "source_ref": "refs/heads/fix/u22-archive-int-count-payload-guard-20261228",
-  "source_head_sha": "06dfe3c7648bd2438d16004142bd9935a773fcff",
-  "errors_blob_sha": "0225fada37d92ab07a10d8026edb3c4df5b41b59",
+  "source_ref": "refs/heads/fix/u13-sector-flow-diagnostics-20261231-r1",
+  "source_head_sha": "02faa1717188f3fd9a9417a374a35fa359716f62",
+  "errors_blob_sha": "a429e2fef7ef950bb68bbcabd023d11e38217d10",
   "inventory": {
-    "heading_blocks": 76,
-    "unique_error_ids": 58,
+    "heading_blocks": 81,
+    "unique_error_ids": 63,
     "duplicate_heading_ids": {
       "E-37": 2,
       "E-38": 2,
@@ -22,7 +22,7 @@
       "E-159": 2,
       "E-160": 5
     },
-    "as_of": "2026-12-28"
+    "as_of": "2026-12-31"
   },
   "entries": [
     {
@@ -830,6 +830,95 @@
       "recurrence_count": 1,
       "observation_count": 1,
       "classification_note": "u23_daily_review v2 发布 int 计数字段 confirmed=16/doubted=N 进池；u22_close_archive 按 or 链取首个真值 len() 即 TypeError 崩溃。15:20 tick u22 先于 u23 运行读到旧输出 success，15:50 tick 读到 15:20 新输出 failed（Run 52251166042）。修复：u22 _counted_items() 仅对 list/tuple/dict/str 非空字段计数，int 计数字段跳过。池字段白名单只约束键名不约束类型为深层原因。"
+    },
+    {
+      "error_id": "E-166",
+      "fingerprint": "receipt_semantics",
+      "related_fingerprints": [
+        "external_source_unclassified",
+        "coverage_scope_mismatch"
+      ],
+      "root_cause_status": "confirmed",
+      "recurrence_count": 2,
+      "observation_count": 2,
+      "regression_test": "tests/test_u13_fund_fact_quality.py::U13IntegrationTests.test_sector_snapshot_failure_exposes_finite_category_not_raw_exception; tests/test_u13_fund_fact_quality.py::U13IntegrationTests.test_cross_source_missing_evidence_reasons_are_distinguished",
+      "regression_test_status": "pending_exact_head_CI_and_next_natural_U13_receipt",
+      "recorded_date": "2026-12-31",
+      "run_id": "52771959657;52775715847",
+      "head_sha": "da430ac12060aec7c436e884061b1bafa4a86d26",
+      "fact_date": "2026-12-30",
+      "notes": "The confirmed defect is loss of finite failure/unknown diagnostics, not the underlying provider outage. Two normal-mode receipts show board_list_failed and zero sector linkage; the actual provider failure category remains UNKNOWN pending the next natural run."
+    },
+    {
+      "error_id": "E-167",
+      "fingerprint": "assertion_contract_mismatch",
+      "related_fingerprints": [
+        "coverage_scope_mismatch"
+      ],
+      "root_cause_status": "confirmed",
+      "recurrence_count": 1,
+      "observation_count": 1,
+      "regression_test": "tests/test_coverage_drift_evidence_audit.py::TestWhitelistExtraction.test_real_snapshot_allowed; tests/test_coverage_drift_evidence_tier_contract.py::CoverageDriftEvidenceTierContractTests.test_real_repo_zero_whitelist_gap",
+      "regression_test_status": "pending_exact_head_CI",
+      "recorded_date": "2026-12-31",
+      "run_id": "52855157293;52855311189;52855518996",
+      "head_sha": "da430ac12060aec7c436e884061b1bafa4a86d26",
+      "fact_date": "2026-12-31",
+      "notes": "The audit fixtures hardcoded the pre-expansion whitelist counts 136/137. Six new controlled scalars changed the expected counts to 142/143; both behaviour and tier-contract fixtures were updated. No production behavior changed. A pre-existing U13 behavior assertion also expected the old combined unavailable status; it was updated to daily_amount_unknown."
+    },
+    {
+      "error_id": "E-168",
+      "fingerprint": "freshness_sla_assumed_without_provider_evidence",
+      "related_fingerprints": [
+        "stale_status_doc",
+        "assertion_contract_mismatch"
+      ],
+      "root_cause_status": "confirmed",
+      "recurrence_count": 1,
+      "observation_count": 1,
+      "regression_test": "tests/test_u13_fund_fact_quality.py::FreshnessWindowTests; tests/test_u13_fund_flow.py::U13FundFlowTests.test_fund_flow_freshness_reports_fresh_stale_missing_and_calendar_unknown",
+      "regression_test_status": "passed_exact_head_CI",
+      "recorded_date": "2026-12-31",
+      "run_id": "52857026119;52857194881;52857194798;52857196692",
+      "head_sha": "190069abc5c8f684889d2040f628e4c906efc333",
+      "fact_date": "2026-12-31",
+      "notes": "The first post-change CI run exposed a legacy fixture that asserted stale without a verified provider deadline and missing for an absent symbol. The fixture was corrected: absent latest session remains awaiting_source_publication unless a verified vendor/day deadline has passed. Final exact-head CI passed 2855 tests; no production/provider SLA was validated."
+    },
+    {
+      "error_id": "E-169",
+      "fingerprint": "provider_identity_provenance_mismatch",
+      "related_fingerprints": [
+        "pit_temporal_boundary_error",
+        "provider_switch_semantics"
+      ],
+      "root_cause_status": "confirmed",
+      "recurrence_count": 1,
+      "observation_count": 1,
+      "regression_test": "tests/test_u13_fund_fact_quality.py::U13IntegrationTests.test_provider_switch_does_not_inherit_other_vendors_first_observation; tests/test_u13_fund_fact_quality.py::U13IntegrationTests.test_same_vendor_refresh_preserves_first_observation; tests/test_u13_fund_fact_quality.py::FreshnessWindowTests.test_exact_verified_deadline_is_still_pending_until_it_has_passed",
+      "regression_test_status": "passed_exact_head_CI",
+      "recorded_date": "2026-12-31",
+      "run_id": "52858729402;52858729437;52858729431",
+      "head_sha": "1e3956d08406c7a46d923881de129ddbea1e574d",
+      "fact_date": "2026-12-31",
+      "notes": "The first-observation preservation key omitted vendor identity. A successful provider switch could inherit the prior provider's observation time. Key now includes (data_date, vendor) within symbol scope; same-provider refresh preserves, cross-provider switch resets to actual current observation. Exact-head U28 CI passed 2858 tests; no production PIT or provider SLA validation."
+    },
+    {
+      "error_id": "E-170",
+      "fingerprint": "receipt_semantics",
+      "related_fingerprints": [
+        "assertion_contract_mismatch",
+        "stale_status_doc"
+      ],
+      "root_cause_status": "confirmed",
+      "recurrence_count": 1,
+      "observation_count": 1,
+      "regression_test": "tests/test_snapshot_receipt_retention.py::SnapshotReceiptRetentionTests.test_target_day_is_preserved_and_strictly_validated",
+      "regression_test_status": "pending_exact_head_CI_and_next_natural_receipt",
+      "recorded_date": "2026-12-31",
+      "run_id": "52865694560",
+      "head_sha": "d411a9244f1db5d410b1d725712945e39a82df9",
+      "fact_date": "2026-12-30",
+      "notes": "The original watchdog group summary carried target_day, but ci.snapshot._sanitize_ci_receipt dropped it from the safe runtime-data receipt. PR #476 adds strict ISO-date preservation and positive/negative tests. The exact candidate regression must be rerun after current-main freshness is resolved; the next natural runtime-data receipt must independently confirm target_day. No production cron or notification settings changed."
     }
   ],
   "limitations": [
@@ -840,5 +929,5 @@
     "Some source/coverage/PIT entries have root_cause_status=unknown because missing evidence is the issue; do not upgrade by inference.",
     "This registry is a classification map, not an automatic cross-repository importer, runtime gate, or weekly report."
   ],
-  "source_note": "Candidate snapshot after E-165: ERRORS.md blob 0225fada, inventory 76 heading blocks / 58 unique E IDs; u22 payload guard branch."
+  "source_note": "U13 candidate snapshot through E-170: ERRORS.md blob a429e2fef7ef950bb68bbcabd023d11e38217d10; inventory 81 heading blocks / 63 unique E IDs."
 }

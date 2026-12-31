@@ -3423,3 +3423,52 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - **未改生产边界**：未改Cron、外部触发器、Runner权限、Secrets、收件人、双重opt-in、报告窗口或发送策略；没有人工dispatch或手动发送。
 - **生产待验证**：下一次自然08:40盘前报告及自然跨日watchdog补跑，核对报告日期、有效来源、outbox和provider最终回执；设备实收仍UNKNOWN。自然运行前不得将代码合并/CI通过写成生产验收完成。
 - **复查入口**：`docs/self_learning/2026-12-30-u27-report-window-delivery.md`、`docs/audit/2026-12-30-u27-report-and-external-dispatch-gap.md`、`docs/DOCUMENT_AUTHORITY_INDEX.md`。
+
+## 2026-12-31｜U13真实回执缺口与诊断补强（代码候选）
+
+- **主线基线**：`ebb44648633adc61a0758ee70efe6c5ca5096094`。U13时间证据、首次观察、窗口聚合与方向联动实现已存在；本轮不重复实现，不回填旧历史时间。
+- **自然运行证据**：runtime-data 12-30 close Run `52771959657`：资金记录8402、历史覆盖39/47、3/5/10/20日完整窗口各17/47；date-only 1200、unclassified 7202、内部一致性不匹配0、跨源符号校验0。12-30 afterhours Run `52775715847`：资金记录8522、覆盖40/47、各窗口19/47、跨源校验0。
+- **行业联动**：上述两次正常模式回执均为 `board_list_failed`，板块覆盖0、联动标注0、观察股票全部UNKNOWN。原U13代码只保留通用状态，丢弃板块列表异常分类。
+- **增量候选**：分支 `fix/u13-sector-flow-diagnostics-20261231-r1` 增加板块快照有限失败分类、跨源未校验原因计数（无榜单匹配/榜单净额缺失/日级净额缺失）、双白名单和行为测试。符号比较算法和板块抓取策略不变。
+- **边界**：仅代码候选；未运行联网探测、未写runtime-data、未调度、未改评分/通知/交易。下一轮自然运行必须重新核验行业覆盖和多源样本，缺失继续UNKNOWN。
+
+
+## 2026-12-31｜U13诊断候选CI回归修正
+
+- PR #476 首轮精确HEAD CI发现 coverage-drift audit 的历史固定计数仍为 snapshot=136 / governance=137；本次新增6个受控标量后真实计数变为142 / 143。
+- 已将只读计数测试同步更新；这是审计夹具的固定计数陈旧，不是U13业务逻辑或生产数据错误。需以新HEAD全量CI复验。
+
+
+- **第二层守卫同步**：coverage-drift evidence tier contract guard 也有同一历史固定计数，已更新至 snapshot=142 / governance=143；历史文档保留旧时间点并新增当前候选说明。新HEAD仍待CI。
+
+
+- **错误指纹地图同步**：E-166/E-167 已加入 `docs/self_learning/error-fingerprint-map.json`，候选分支 inventory=78个标题块/60个唯一E编号，errors_blob_sha绑定当前 `ERRORS.md` Blob；主线旧地图保持历史状态，候选地图只在PR合并后成为主线。
+
+
+- **行为断言同步**：精确HEAD isolated suite 发现旧U13行为测试仍期待合并状态 `unavailable`；现已按新诊断契约改为 `daily_amount_unknown`。这是状态分类拆分后的测试同步，不改变业务数据或符号判断。
+
+
+## 2026-12-31｜U13供应商切换首次观察时间隔离与截止点边界修正（E-168/E-169）
+
+- **主线基线**：本轮PR #476基线 main=ebb44648633adc61a0758ee70efe6c5ca5096094；候选HEAD 1e3956d08406c7a46d923881de129ddbea1e574d，compare 22 ahead / 0 behind。
+- **发现**：旧 prior_first_observed 仅按交易日索引，在供应商切换时可能把旧供应商首次观察时间继承到新供应商记录，提前污染新来源的 source_available_at 上界。
+- **修复**：按 (symbol, vendor, data_date) 保留首次观察；同源刷新继续保留，切源以本轮真实采集时刻建立新首次观察时间。没有回填或猜测新来源历史时间。
+- **截止点边界**：E-168从 >= 收紧为 >；严格越过已核验供应商截止点才判 stale，恰好相等仍为 awaiting_source_publication。
+- **测试**：新增切源不继承、同源刷新保留、截止点相等仍pending三项行为测试。精确HEAD Run 52858729402 / Job 163634510202：2858 tests / OK；Freshness Run 52858729437 SUCCESS；fingerprint Run 52858729431 SUCCESS。
+- **学习/规则**：更新 ERRORS.md E-169、fingerprint字典与机器映射、U13学习档案、AGENTS.md 和启动自检入口、U13质量契约；候选map inventory 80 heading blocks / 62 unique E IDs，map的errors_blob_sha绑定当前ERRORS Blob。
+- **边界**：PR #476仍Draft、未合并；本项只证明隔离代码与测试，不证明供应商实际发布时间、自然生产PIT或板块资金恢复。未执行在线探测、生产写入、调度、Secret、通知或交易动作。
+
+
+- **CI治理复核补记**：文档同步首轮发现E-169引用的related fingerprint未登记；按日志补入 `provider_switch_semantics` 字典定义并回读map/ERRORS Blob绑定。最终U13候选HEAD `a1d00faf2e1ff57a1d8525c1f9da3449962d03c9` 的U28 2858 tests / OK、fingerprint validator SUCCESS、Freshness SUCCESS。该失败为fingerprint schema引用缺失，已修复；不归因于U13业务代码。
+
+
+- **最终文档HEAD回读补记**：学习档案/PROGRESS同步后，最终U13候选文档HEAD为 `eeeb352eda41e077e190da5380dce502a3b6a936`，38 ahead / 0 behind；精确HEAD U28 Run `52859917785` / Job `163638510899`：2858 tests / OK；Freshness Run `52859924250` SUCCESS；fingerprint Run `52859917809` SUCCESS。E-169与 `provider_switch_semantics` 字典完整，map inventory 80/62，errors_blob_sha与当前ERRORS Blob一致。
+
+## 2026-12-31｜U27 target_day runtime-data安全回执补齐（TARGET_DAY_SAFE_RECEIPT_001）
+
+- **自然运行证据**：Run \`52865694560\`（schedule，2026-12-31 07:53 +08，checkout \`3363e9a9f960e7b4e1515f4ba6511931031b2bd9\`）watchdog 的 \`catchup_plan=["afterhours"]\`；U27产出 \`reports/closing_brief_2026-12-30.md\`、coverage.day=\`2026-12-30\`。报告窗口关闭，\`notification_report_outbox_status=not_queued\`、reason=\`report_window_before\`；worker processed/accepted=0。
+- **发现**：原始 \`ci/run_group.py\` 组摘要含 \`target_day\`，但 \`ci/snapshot.py::_sanitize_ci_receipt\` 安全白名单丢弃该字段；runtime-data回执没有target_day，不能把报告文件名反推说成回执已记录。
+- **代码/测试候选**：PR #476 分支新增 \`_safe_ci_date\`，严格保留ISO日期；缺失/非法为null。新增 \`tests/test_snapshot_receipt_retention.py\` staged JSON正/负向测试；preflight必需文件/标记与负向测试接入。
+- **学习与权威入口**：\`docs/self_learning/2026-12-31-u27-target-day-safe-receipt.md\`、\`AGENTS.md\`、\`docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md\`、\`ci/xiaoyi_full_mode_preflight.py\`、\`tests/test_xiaoyi_full_mode_preflight.py\`、\`docs/DOCUMENT_AUTHORITY_INDEX.md\`；历史交付链档案已补充说明。
+- **问题档案**：新增 `ERRORS.md` E-170，记录原始 `target_day` 被runtime-data安全白名单丢弃的根因、修复和自然验收条件。
+- **状态**：PR #476 测试 HEAD `d411a9244f1db5d410b1d725712945e39a82df9` 的 U28/core-receipt/notification-safety 均 `2882 tests / OK`，fingerprint SUCCESS；freshness因main后续报告提交 `b95c75abedc75000ab5243405978156b27241cea` 落后1个commit而FAIL。此后仅追加学习/进度文档，当前分支tip为测试HEAD的文档-only后继（精确SHA以PR #476当前HEAD为准），尚待下一次自然报告提交后同步main并复验；PR仍Draft未合并，未改生产调度/通知配置。下次自然runtime-data回执必须直接出现合法target_day，并与U27 coverage.day、报告文件名、outbox日期一致；设备实收仍UNKNOWN。

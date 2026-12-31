@@ -88,6 +88,7 @@
 - 仅保留watchdog和审计需要的状态、时间、组/单元/run_id、coverage、consumed_fact_ids、error_present/type/frame等字段。
 - scheduled-run artifact只上传净化后的治理摘要，不上传raw ci_*.json；治理观察步骤必须continue-on-error。
 - G2跨日账本必须消费滚动14交易日窗口；历史run_id未知时写UNKNOWN，不得用当前workflow id填充历史记录。
+- **TARGET_DAY_SAFE_RECEIPT_001｜跨日目标日期持久化**：任何用于跨日调度/审计的业务日期（如 `target_day`）若存在于原始组回执，必须经严格 `YYYY-MM-DD` 校验后显式加入 `ci/snapshot.py::_sanitize_ci_receipt` 安全白名单，并用 `_stage` 回归验证最终 runtime-data JSON；不得仅凭报告文件名反推并声称持久化回执已记录目标日。
 
 ## 小艺全模式工作规则识别与启动自检（长期规则；版本滚动）
 
@@ -704,3 +705,5 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 **证据驱动判读链已闭合，物理投产前置未到达**：`production_readiness.status=not_adjudicated`、`owner_authorization_required=true`，六项前置为 Owner 单独授权、P2 许可、P7 评审、U30 自然回执、G3 微信实收、G5 稳定性验收；不得以文档、契约、测试或只读视图代替生产验收（§47.6 G5 / §47.8）。`adjudication=none`、fail-open、双负向：既不把硬编码已消除/四视图已汇合报成 U30 已投产，也不因仍缺证据判代码未合入/部署失败/违规。不改 `registry.py`/`PLANNED`/`ci/run_group.py`/单元代码/三层白名单/调度/cron/Secret/Runner/通知/交易/U08/`runtime-data`，不注册 U30、不启动 P6/P7，不 `run_now`/dispatch/rerun/cancel。
 
 - **规则标记**：U30 投产准入证据核销（段 108 证据驱动升级）
+
+- U13时间血缘：`first_observed_at` 必须按 `(symbol, vendor, data_date)` 隔离；供应商切换不得继承其他来源的首次观察时间。仅同源刷新保留旧首次观察时间；切源以本轮真实采集时刻建立新观察上界。来源发布截止点必须被严格越过才可判 stale，等于截止点仍等待。

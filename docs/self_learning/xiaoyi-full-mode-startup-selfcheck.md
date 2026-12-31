@@ -613,3 +613,12 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 **证据驱动判读链已闭合，物理投产前置未到达**：`production_readiness.status=not_adjudicated`、`owner_authorization_required=true`，六项前置为 Owner 单独授权、P2 许可、P7 评审、U30 自然回执、G3 微信实收、G5 稳定性验收；不得以文档、契约、测试或只读视图代替生产验收（§47.6 G5 / §47.8）。`adjudication=none`、fail-open、双负向：既不把硬编码已消除/四视图已汇合报成 U30 已投产，也不因仍缺证据判代码未合入/部署失败/违规。不改 `registry.py`/`PLANNED`/`ci/run_group.py`/单元代码/三层白名单/调度/cron/Secret/Runner/通知/交易/U08/`runtime-data`，不注册 U30、不启动 P6/P7，不 `run_now`/dispatch/rerun/cancel。
 
 - **规则标记**：U30 投产准入证据核销接手自检（段 108 证据驱动升级）
+
+3. **来源身份绑定**：U13首次观察时间按 `(symbol, vendor, data_date)` 保留；切换供应商不得继承其他来源的first_observed_at。供应商发布截止点必须严格越过才判stale，等于截止点仍为awaiting_source_publication。
+
+## TARGET_DAY_SAFE_RECEIPT_001｜跨日目标日期的持久化回执
+
+- `target_day` 是跨日补跑的业务归属日期，不等同于 workflow 创建日、运行时交易日或报告文件名。
+- `ci/run_group.py` 原始组摘要中的目标日必须由 `ci/snapshot.py::_sanitize_ci_receipt` 以严格 `YYYY-MM-DD` 格式净化后写入 runtime-data；缺失/非法值为 `null`，不得猜测或从报告文件名反推。
+- 必须测试 `snapshot._stage` 之后的最终 JSON，确认有效目标日保留、非法/缺失日期 fail-closed；同时确认秘密、URL query、绝对路径和 U08 私有内容仍被剔除。
+- 实际入口：`AGENTS.md` 本规则、此启动自检、`ci/xiaoyi_full_mode_preflight.py` 的必需标记检查与 `tests/test_xiaoyi_full_mode_preflight.py` 负向测试。生产自然回执仍需直接回读 `target_day` 并与 U27 coverage.day、报告文件名和 outbox 日期核对。

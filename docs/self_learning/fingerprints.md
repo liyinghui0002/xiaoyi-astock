@@ -51,6 +51,9 @@
 | `payload_count_field_type_mismatch` | 池payload把计数型字段（confirmed=16等int）发布为与列表语义冲突的键，消费方按序列len()/迭代即崩溃。 | 消费方对发布方字段先做isinstance序列防御；计数型字段命名带_count后缀。 |
 | `shared_file_write_collision` | 多分支并发写PROGRESS/ERRORS/蓝图等共享文件。 | 单写者、写前Blob SHA、写后回读；冲突时重读而非覆盖。 |
 | `pit_temporal_boundary_error` | source_available_at、collected_at、as_of或事实日期混用。 | 日期型/时间型/缺失时间分别处理；未来事实不得进入历史截面。 |
+| `provider_switch_semantics` | 供应商切换后旧来源的首次观察时间被继承到新来源，混淆来源可用时间。 | provider identity must be part of first-observation key; same-source refresh preserves, source switch resets. |
+| `freshness_sla_assumed_without_provider_evidence` | 把最新已完成交易日直接等同于供应商已发布，未核验来源发布时间截止点就判 stale。 | 无已核验供应商/端点/交易日截止点时保持 awaiting_source_publication；只有越过明确截止点才判 stale。 |
+| `provider_identity_provenance_mismatch` | 供应商切换后仍继承其他供应商的 first_observed_at/source_available_at，污染来源可用时间与PIT证据。 | 首次观察按 (symbol, vendor, data_date) 隔离；仅同源刷新继承，切源重新建立观察时间。 |
 | `coverage_scope_mismatch` | 局部样本/有限分页/部分市场覆盖被描述为全量。 | 明确分母、扫描范围、分页终止和coverage；未证明时不得称全量。 |
 | `event_ordering_assumption` | 聚合逻辑依赖JSONL物理行顺序，而不是业务时间戳/版本选择最新事件。 | 对乱序、重复、同秒不同版本事件按业务时间和版本比较，不依赖文件顺序。 |
 | `runtime_state_persistence_gap` | 正式状态文件或历史回执未纳入runtime-data白名单/保留窗口，跨workflow/跨日证据丢失。 | 按文件白名单和交易日滚动窗口测试真实stage/save/readback；测试数据和U08私有目录排除。 |
@@ -103,3 +106,17 @@
 
 新增类别：`tool_capability_mismatch`、`data_source_contract_unverified`、`scheduler_platform_delivery_loss`、`state_mode_isolation_violation`、`runtime_state_persistence_gap`、`event_ordering_assumption`、`stale_event_base_sha_false_rejection`、`event_payload_staleness`。这些类别用于区分工具能力、数据契约、平台调度、状态隔离、运行持久化和事件排序问题，避免全部挤入外源故障或回执语义。
 | `context_redacted_credential_unavailable` | 会话上下文跨轮重渲染将完整凭证替换为脱敏显示形式，断点续作时凭证不可重构。 | 分段凭证只在完整可见当轮使用；跨轮重新获取或走 patch 导出降级；不从掩码猜值。 |
+
+
+## 2026-12-31 候选分支增补
+
+U13候选分支 `fix/u13-sector-flow-diagnostics-20261231-r1` 增加 E-166（receipt_semantics：失败原因丢失 / UNKNOWN原因未分层）与 E-167（assertion_contract_mismatch：coverage白名单扩展后固定计数测试未同步）。两项均已使用本字典既有指纹，不新增猜测类别。候选 inventory 为 78 heading blocks / 60 unique E IDs；当前 main 的旧快照保持历史，不在未合并前改写为候选状态。
+
+
+E-168 新增指纹 `freshness_sla_assumed_without_provider_evidence`：用于记录将交易日完成与供应商数据已发布混为一谈、在没有可核验发布SLA时过早判定 stale 的问题。默认等待源发布；仅在经核验截止点越过后才允许 stale。
+
+
+E-169 新增指纹 `provider_identity_provenance_mismatch`：供应商身份是首次观察时间血缘的一部分，不得跨源继承观察时间。
+
+
+`provider_switch_semantics` 用于区分供应商切换时的来源身份与时间血缘问题，不能仅归为一般 PIT 时间戳错误。

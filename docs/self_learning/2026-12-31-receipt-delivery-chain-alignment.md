@@ -41,8 +41,14 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 
 ## 2026-12-31｜跨日补跑必须贯通目标日期到报告消费者
 
-- 触发：GitHub watchdog在次日凌晨为前一交易日执行`afterhours` catchup。调度层/回执记录了`target_day`，但`run_units`没有把该日期传入U27；U27直接取系统当天日期，生成了错误日期的closing brief。
+- 触发：GitHub watchdog在次日凌晨为前一交易日执行`afterhours` catchup。调度层原始组摘要记录了`target_day`，但当时`run_units`没有把该日期传入U27；U27直接取系统当天日期，生成了错误日期的closing brief。
 - 规则：任何跨日补跑，`target_day`必须从入口参数贯通至所有依赖目标日期的消费者；报告文件名、coverage、outbox事件日必须同源。当前最小修复只向U27传递，不擅自改变其他单元的日期语义。
 - 安全：即使目标日补跑发生在次日凌晨，报告窗口门禁仍必须按真实当前时间执行；本次`report_window_before`正确阻止了凌晨入队，不得为补发而绕过窗口。
 - 回归：测试必须同时断言(1)runner传入目标日；(2)系统日与目标日不同时，U27仍写目标日文件；(3)报告窗口关闭时outbox仍不入队。
 - 验收：代码/测试通过不等于生产修复；需等下一次自然跨日catchup回执核对目标日文件、outbox状态和设备送达层级。
+
+## 补充｜安全runtime-data回执曾丢失target_day（2026-12-31）
+
+后续自然运行回读发现：虽然 \`ci/run_group.py\` 原始组摘要包含 \`target_day\`，但 \`ci/snapshot.py::_sanitize_ci_receipt\` 的安全白名单未保留该字段，故 runtime-data 中的净化组回执无法直接读取它。Run \`52865694560\` 的 U27 输出文件与 coverage.day 均为 \`2026-12-30\`，证明本次报告消费者日期正确；但这只能证明输出结果，不能证明持久化组回执字段完整。
+
+修复规则与代码入口见 \`TARGET_DAY_SAFE_RECEIPT_001\`、\`ci/snapshot.py::_safe_ci_date\`、\`tests/test_snapshot_receipt_retention.py\` 和 \`docs/self_learning/2026-12-31-u27-target-day-safe-receipt.md\`。生产验收必须等新的自然runtime-data回执直接出现合法 \`target_day\`，再核对报告文件名、coverage.day和outbox日期一致；不得从文件名反推回执字段。

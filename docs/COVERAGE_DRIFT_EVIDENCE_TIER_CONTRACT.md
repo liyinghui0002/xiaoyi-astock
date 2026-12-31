@@ -82,3 +82,8 @@
 | 文档 | `docs/deployment.md` 第十九节、`docs/blueprint.md` §48.5 第三个续节（不新增章号）、`docs/DOCUMENT_AUTHORITY_INDEX.md` 段 106 条目、`PROGRESS.md` 第一百零六段、`docs/self_learning/2026-12-30-coverage-drift-evidence-tier.md` |
 | 云仓 | 资料权威回写（自我学习摘要 + README 指针 + 当日反馈 + 成功案例 + T4 板），不改推荐与 provenance |
 | 真实冒烟 | 37 份回执 / 32 个单元文件：342 AST 键、155 未登记、**0 whitelist_gap**、`aligned 4 / no_receipt 7 / runtime_evidence_gap 21`、`adjudication=none`、白名单计数 136/137/379（AST 可见常量） |
+
+
+## 2026-12-31 续接说明
+
+本文件上方的 136 / 137 是 2026-12-30 形成的历史基线，不代表后续主线白名单永久固定。U13诊断候选PR #476新增6个受控coverage标量后，候选分支的当前计数为 snapshot=142、governance=143；对应行为测试与本契约测试均同步更新。该候选尚未合并，主线计数以合并后的实际HEAD为准。
