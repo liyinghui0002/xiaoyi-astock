@@ -1206,13 +1206,25 @@ def build_leader_competition_watch(
             cross_context.get("fund_price_cross_validation")
             if isinstance(cross_context, dict) else None
         )
+        comparable_window_count = (
+            validation.get("comparable_window_count")
+            if isinstance(validation, dict) else 0
+        )
+        has_comparable_flow_price_evidence = (
+            isinstance(comparable_window_count, int)
+            and not isinstance(comparable_window_count, bool)
+            and comparable_window_count > 0
+        )
         fund_parts = []
         price_parts = []
         if isinstance(validation, dict):
             for horizon in _U13_FLOW_WINDOW_HORIZONS:
                 window = (validation.get("windows") or {}).get(str(horizon))
                 if not isinstance(window, dict) or window.get("status") != "comparable_descriptive":
-                    reason = window.get("reason") if isinstance(window, dict) else "window_missing"
+                    reason = (
+                        window.get("reason") if isinstance(window, dict)
+                        else validation.get("reason") or "window_missing"
+                    )
                     marker = f"{horizon}日UNKNOWN:{reason or 'evidence_incomplete'}"
                     fund_parts.append(marker)
                     price_parts.append(marker)
@@ -1277,7 +1289,7 @@ def build_leader_competition_watch(
             "source_ids": (
                 [f"public_output:{unit_id}" for unit_id in source_units]
                 + (["public_output:u13_fund_flow", "fact:market_kline_daily"]
-                   if isinstance(validation, dict) else [])
+                   if has_comparable_flow_price_evidence else [])
             ),
             "evidence_refs": (
                 item["evidence_refs"][:28]
@@ -1288,7 +1300,7 @@ def build_leader_competition_watch(
                     {"unit_id": "u14_market_feed", "box": "market_kline_daily",
                      "data_date": target_date, "published_at": "missing",
                      "run_id": "missing", "rule_version": "fact_manifest"},
-                ] if isinstance(validation, dict) else [])
+                ] if has_comparable_flow_price_evidence else [])
             )[:30],
             "reason": (
                 "并列引用各单元公开研究摘要；不比较或合并跨单元分数、不投票、"
