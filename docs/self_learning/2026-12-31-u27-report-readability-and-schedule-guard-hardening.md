@@ -63,3 +63,14 @@
 - 复核发现`tests/test_schedule_loss_guard.py`旧辅助运行记录缺少`event`，与新守卫契约不一致；已将fixture显式设为schedule，并增加completed workflow_dispatch不得掩盖自然schedule缺失的回归。
 - E-163健康审计新增反例：27条日志中若一个计划槽位缺失、另一个日志落在计划时段外，当前实现曾可能仅凭总数报healthy。现将unexpected_slot_times与duplicate_slots同列为degraded证据，并增加精确回归；不将其归因于cron故障，因为日志尚不含trigger_kind。
 - 本轮改动仅在候选分支，精确HEAD CI待触发/回读；不改生产schedule、外部Work cron、Secret、通知设置、运行数据或交易策略。
+
+
+## 八、最新main续接与最终集成验收（PR #484）
+
+- **主干新鲜度**：原PR #480在本轮提交期间main新增运行产物提交`6d1c2819c263d9df378421371fc67b39e6464f7c`，旧分支因此behind 1，branch-freshness正确失败；未忽略该失败，也未直接合并。
+- **恢复路线**：从新main建立`fix/u27-report-readability-and-schedule-guard-20261231-r2`，逐文件选择性移植原PR #480的16个改动文件；将PR #482独立的API响应schema验证与mock测试整合进同一候选，避免两条开放PR重复修改共享workflow和守卫代码。
+- **最终精确HEAD**：`5b113ec62c38a6b83514a9a005cea4459b8d5a1d`，PR #484，base main `6d1c2819c263d9df378421371fc67b39e6464f7c`，16 ahead / 0 behind。
+- **最终验证**：U28 Run `52903347488` SUCCESS（`Ran 2902 tests`；preflight成功；manifest 29 units / 0 errors / 2 warnings；artifact上传）；U27 notification safety Run `52903347450` SUCCESS；Error fingerprint map Run `52903347403` SUCCESS；branch freshness Run `52903347436` SUCCESS。日志逐项回读，新API失败路径、event筛选、精确槽位反例均显示测试通过。
+- **失败闭环**：旧分支第一轮全量测试有2项API响应分隔断言失败；根因是测试仍假设裸换行状态码，而新实现使用唯一状态标记。调整测试契约后，最新main上的最终精确HEAD全量2902项通过。
+- **PR治理**：PR #480/#482已加替代说明并关闭（未合并），其分支保留；Issue #481保留开放，待PR #484合入后再关闭。
+- **生产边界**：PR #484仍Draft、未合并；未改生产cron/Secret/Runner/通知/交易/runtime-data，未触发dispatch或真实发送。宿主cron、脚本、受保护凭据元数据和自然双回执仍UNKNOWN，CI成功不等于生产运行或设备实收。
