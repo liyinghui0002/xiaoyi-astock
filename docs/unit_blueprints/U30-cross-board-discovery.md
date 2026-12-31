@@ -143,7 +143,7 @@ source_timestamp、source_available_at和collected_at含义不同，不得互相
 
 当前代码只提供：
 
-- board_event_watch：同一板块多个已归档日期的观察时间线；当前只观察最近两次已归档日涨跌幅的加速度变化，输出 `daily_return_delta_pp`、前次观察日期和自然日间隔；不把日涨幅减速等同板块累计转弱，也不推断相邻交易日。
+- board_event_watch：同一板块多个已归档日期的观察时间线；保留最近两次已观察日涨跌幅差值。只有两次观察经 `core.calendar` 验证为相邻交易日时才标记 `daily_return_accelerating/decelerating/unchanged`；跨过缺失交易日时标记 `observed_return_delta_nonconsecutive_sessions`，日历未知时标记 `observed_return_delta_calendar_unknown`，非交易日观察日期标记无效。差值仍保留为原始描述值，但不冒充相邻交易日加速度；不把日涨幅减速等同板块累计转弱。
 - cross_board_watch：同一采集日，来自总数对齐的当前成员快照的交叉成员，以及market_all响应和相对板块均值差值。
 - coverage：历史观察日期、成员分页覆盖、缺失情况和PIT限制。
 
@@ -580,3 +580,19 @@ U30的3/5/10/20日价格响应窗口不能仅凭基准K线“有N+1条记录”�
 - 非工作日不阻断无行情依赖的代码审查、契约/负向测试、历史回放和隔离修复；反过来，测试通过也不得被表述为真实数据恢复或自然运行验收。
 
 本节新增负向覆盖：周末日期混入、2027-01-01元旦休市日混入、日历交易日缺失、日历返回UNKNOWN、互验输入缺少已验证日历基准。测试夹具按 `core.calendar.list_trading_days()` 生成交易日期，不再用连续自然日伪装交易日。
+
+
+## 43. 板块事件加速度的交易日连续性门禁（2026-12-31）
+
+U30原本已保留两次观察日期与自然日间隔，并在蓝图中声明“不推断相邻交易日”；但状态字段仍可能把跨越多个交易日的两条观察直接标为 `daily_return_accelerating` 或 `daily_return_decelerating`。这会让机器消费端误把“两个非连续样本的差值”当成相邻交易日加速度。
+
+本节修正仅作用于U30板块事件解释层：
+
+- 复用 `core.calendar.is_trading_day()`，核验前次与最新观察日期均为交易日，并统计两者之间（含端点）的已知交易日数量。
+- 只有交易日数量恰为2时，才允许输出 `daily_return_accelerating` / `daily_return_decelerating` / `daily_return_unchanged`。
+- 已知交易日数量大于2时，状态为 `observed_return_delta_nonconsecutive_sessions`；保留 `daily_return_delta_pp` 作为两条实际观察值的原始差值，但不称为加速度。
+- 日历缺失时，状态为 `observed_return_delta_calendar_unknown`；观察日期本身为休市日时状态为 `observed_date_not_trading_day`。两种情况都不推断加速度。
+- 输出增加 `observation_interval_trading_sessions`、`observation_sessions_consecutive` 和 `delta_interpretation_status`，让下游可以区分相邻、非相邻、日历未知和单次观察。
+- 不重算板块累计收益，不推断因果轮动，不将两点变化升级为3/5/10/20日趋势，不引入资金评分或中央裁判。
+
+新增回归覆盖：连续交易日正向/负向加速度、跨越多个交易日的缺口、交易日历UNKNOWN、法定休市日观察。历史夹具与单测不调用实时行情；真实板块快照连续性仍须等自然运行事实验证。
