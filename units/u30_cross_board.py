@@ -1911,11 +1911,17 @@ class U30CrossBoard(UnitBase):
         "member_max_pages": 2,
     }
     uses_facts = ("market_all",)
-    optional_facts = ("boards_industry", "boards_concept", "fund_flow_daily", "market_kline_daily")
+    optional_facts = (
+        "boards_industry", "boards_concept", "fund_flow_daily",
+        "sector_fund_flow_industry_daily", "market_kline_daily",
+    )
 
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
         market_fact = facts.read_fact("market_all", mode=self.mode) or {}
         flow_fact = facts.read_fact("fund_flow_daily", mode=self.mode) or {}
+        sector_flow_fact = facts.read_fact(
+            "sector_fund_flow_industry_daily", mode=self.mode
+        ) or {}
         replay = ctx.get("replay")
         params = ctx.get("params") or {}
         as_of = _valid_date(market_fact.get("data_date"))
@@ -2008,6 +2014,7 @@ class U30CrossBoard(UnitBase):
             board_facts, member_snapshots, market_fact, flow_fact,
             observation_date=market_collection_date,
             u13_public_output=u13_public_output,
+            sector_flow_fact=sector_flow_fact,
             kline_facts_by_symbol=kline_facts_by_symbol,
             benchmark_kline_fact=benchmark_kline_fact,
             kline_matrix_read_status=kline_matrix_read_status,
