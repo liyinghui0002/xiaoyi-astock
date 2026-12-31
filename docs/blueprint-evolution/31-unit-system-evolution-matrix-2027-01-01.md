@@ -238,3 +238,56 @@ PR #522最新Owner审查（2026-12-31 20:35:24Z）进一步确认：
 ### 精确验收纪律
 
 所有候选先核对base/head/changed files/review；对每个新HEAD分别读取Freshness、业务测试、CI Job日志和checkout SHA。PR Draft/Open、CI通过、文档写入、代码存在都不等于合并、生产运行或真实业务验收。
+
+
+---
+
+## 2027-01-01｜四条新候选分支精确HEAD与并行回执（本节为当前状态覆盖）
+
+### 最新main基线
+`83003004076ce72e877394e88519aa2b8c2ac612`。前一轮旧分支#521/#522/#523/#524均落后1个提交；未强推，分别从最新main重建为#525/#527/#526/#528。
+
+| 新PR | 精确HEAD | compare | Freshness / CI回执 | 当前状态 |
+|---|---|---:|---|---|
+| #525 全系统演进文档 | `14fd892b3efd922592a0372f47e7615ea7774b86` | 6/0 | Run `53040343688` / Job `164237991207` SUCCESS；pr=525、head_sha精确匹配、reasons=[] | Draft；文档候选，未同步权威母版 |
+| #526 U26短周期候选 | `834dcf4da1f293fc4739d5eeb4a26bbe3e8f9702` | 5/0 | Freshness `53040670351` SUCCESS；U28 tests `53040670382` SUCCESS；2973 tests / OK；U26 26 tests / OK | Draft；60日成熟语义保留，3/5/10/20日为review候选 |
+| #527 U30整合 | `c2df9a02b1b0ce3174a23b265abb2c3a6d464906` | 19/0 | Freshness `53040903079`、Core/receipt `53040903080`、U28 `53040903149`、U27 `53040903173`均SUCCESS；3014 tests / OK；U30 108 tests / OK | Draft；代码CI通过，数据许可/PIT/注册/自然运行仍阻塞 |
+| #528 U14来源权利记录 | `b806064b6ffd738401965ffc9a2f256fbce5a2f9` | 1/0 | Freshness `53040931220` SUCCESS | Draft；仅文档，benchmark UNKNOWN |
+
+### U26夹具修复复用回执
+
+#526从#523原候选中保留U26代码、U26测试和学习说明，同时复用#522已有的两个独立测试夹具修复：
+- `tests/test_calendar_clock.py`：临时停市fixture的`expire_at`改为远期日期，避免测试运行日期越界。
+- `tests/test_multi_ai_xiaoyi1_emit.py`：为依赖当天日期的输出计划测试显式传入`today="2026-12-31"`。
+- #526精确HEAD的U28全套2973 tests / OK；上述3个历史失败用例均PASS；U26专项26 tests / OK。未修改U26生产成熟度阈值或策略。
+
+### U30精确代码与发布契约回执
+
+#527从#522原19个changed files重建到最新main；无新增功能重复开发。
+- `units/u30_cross_board.py`默认`enable_member_lookup=False`与`membership_data_use_authorized=False`；必须两个参数严格为True才可能请求成员数据，回放模式仍跳过在线查成员。
+- `core/pool.py`没有把U30专属字段扩入通用`_PUBLIC_NESTED_FIELDS`；U30通过专用字段schema净化嵌套内容。
+- U30 108 tests / OK；合成UnitBase→pool.publish→safe_public_payload→read_output回读及嵌套私有字段负向断言PASS。
+- Core/receipt、U28、U27 safety各3014 tests / OK；Freshness精确head通过。
+- 以上是CI/隔离测试证据，不是U30自然运行、供应商授权、PIT准入或生产验收。
+
+### runtime-data最新可读事实
+
+读取runtime-data分支的U13/U14 latest输出：
+- U13 run `u13_fund_flow-20261231234430-1c0476`，data_date `2026-12-31`，published_at `2026-12-31 23:45:08`，active=10。3/5/10/20日每个窗口均为4 complete、3 insufficient_data、3 unit_unverified；`turnover_amount` 0/10、`net_pct_of_turnover` 0/10。complete只表示供应商窗口数据完整，不等于真实账户资金或成交额归一化。
+- U14 run `u14_market_feed-20261231231400-550292`，data_date `2026-12-31`。market_all quality=ok但source_timestamp缺失；indexes source_timestamp存在；market_kline_daily quality=partial且source_timestamp缺失。指数行情快照不能替代指数日K线。
+- `data/shared_pool/outputs/u30_cross_board/latest.json`在runtime-data分支404；没有U30自然运行回执。
+- 既有只读审查确认runtime-data无`market_kline_daily_sh000001`与`sector_fund_flow_industry_daily`事实；U13内部sector fetch status未发布，缺失原因UNKNOWN。Eastmoney `values[12]` turnover字段映射仍缺文档合同/授权受控样本，不能擅自定性为正确或错误。
+- 不执行任何provider请求、source probe、workflow dispatch或runtime-data写入。
+
+### 云仓多AI反馈与协作者状态
+
+读取`ai-cloud-workstation` main `eab0b79fe3e560409492c494d3ca9cd834ce734c`：
+- `recommendations.jsonl` 169条；`daily_feedback/index.jsonl`仍1行（12-30）、154条、`records_today=0`、`daily_automation_effective=false`。
+- 12-31日档有9条记录，但三席位基于同一可见快照、可见同伴输出、身份未独立核验；不是独立盲测。完整digest不可从recommendations文件SHA替代，未擅自补索引。
+- `governance/active-task-index.json`快照时间12-27，`inventory_complete=false`、active=6、READY=0；外部队列UNKNOWN，不宣称云端Agent已接单或自动执行生效。
+
+### 历史候选去重
+
+- #521由#525承接；#522由#527承接；#523由#526承接；#524由#528承接。旧PR均保留Draft/Open，body已标注历史候选，避免未经授权关闭或强推。
+- #519仍有加权`resonance_score`与排序Review冲突，不合并该版本；#450落后284个提交，不作为当前蓝图同步源；#518来源权利门禁仍是U14外部依赖。
+- main权威`docs/blueprint.md`、`PROGRESS.md`、`AGENTS.md`和启动自检未改。共享文件单写者协调完成前不覆盖其他PR的认领范围。
