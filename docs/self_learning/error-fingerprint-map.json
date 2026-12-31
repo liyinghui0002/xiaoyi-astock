@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
-  "source_ref": "refs/heads/main",
-  "source_head_sha": "0dc285a99fc031b67029049f02939c448b14980b",
-  "errors_blob_sha": "8dac2430612f1a6fe8fe66e3941b7eff4ad36bae",
+  "source_ref": "refs/heads/research/u14-index-normalizer-offline-mainline-20261231-r2",
+  "source_head_sha": "380cac3d0071a8b8809b4881befefd18ed014a71",
+  "errors_blob_sha": "bccadb66758c071d8c6f016c80e3cb10f4f21078",
   "inventory": {
-    "heading_blocks": 84,
-    "unique_error_ids": 66,
+    "heading_blocks": 85,
+    "unique_error_ids": 67,
     "duplicate_heading_ids": {
       "E-110": 2,
       "E-114": 2,
@@ -974,6 +974,23 @@
       "head_sha": "95a867ecdae089340e1ddfdda1a1e1d6df2f4aec",
       "fact_date": "2026-12-31",
       "notes": "The first PR #499 U27 notification-safety run failed because news dedupe keyed only host/path and collapsed distinct query article IDs. The fix preserves sorted query pairs, ignores fragment, and includes explicit port. Rerun on the new exact head is required."
+    },
+    {
+      "error_id": "E-174",
+      "fingerprint": "assertion_contract_mismatch",
+      "related_fingerprints": [
+        "unknown_value_coercion"
+      ],
+      "root_cause_status": "confirmed",
+      "recurrence_count": 1,
+      "observation_count": 1,
+      "regression_test": "tests/test_index_kline_normalize.py::IndexKlineNormalizerTests.test_cross_source_ohlc_empty_inputs_are_incomplete_not_match",
+      "regression_test_status": "pending_clean_main_exact_head_CI",
+      "recorded_date": "2026-12-31",
+      "run_id": "UNKNOWN",
+      "head_sha": "c96c67c68bb5ff3890d2b7a5ff380e52ddc4a375",
+      "fact_date": "2026-12-31",
+      "notes": "The offline OHLC comparator treated two empty row sets as match although compared_field_count=0. The clean-main port requires at least one actual common-date OHLC field comparison before match; empty/zero-sample returns incomplete. No online provider probe or production U14 integration."
     }
   ],
   "limitations": [
