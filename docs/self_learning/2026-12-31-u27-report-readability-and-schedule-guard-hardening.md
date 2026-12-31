@@ -1,0 +1,43 @@
+# 2026-12-31｜U27早报可读性与E-166调度守卫误识别修复
+
+**关联规则/错误**：E-166（scheduler_platform_delivery_loss）；U27 report-window resend lineage  
+**基线**：main `ba107c4d0529dfabbaa815e4c544d816a76ff62d`  
+**候选分支**：`fix/u27-report-readability-and-schedule-guard-20261231`
+
+## 一、复核发现
+
+1. 手动补发并非没有标识。2026-12-31一次性补发工作流显式设置 `U27_REPORT_WINDOW_EXEMPT=true`；当它重置一条此前因无发送尝试而过期的outbox记录时，还写入 `resend_authorized=owner_window_exempt_20261231`。这是一次性报告窗口豁免标识，不等于自然schedule事件标识。
+2. `ci/schedule_guard.py` 读取scheduled-run最近运行时，原先没有按GitHub run的`event`过滤。手动`workflow_dispatch`可能被当作最近的调度活性证据，掩盖自然schedule事件仍然缺失；这与补发授权标识属于不同层，不能混为一谈。
+3. guard原先只检查curl进程退出码，没有显式检查HTTP状态码。HTTP 403/404/5xx响应可能在未校验时被错误解释为请求成功。
+4. U27已经在后台保存`source_sections`完整血缘，但用户Markdown把unit_id、run_id、原始时间戳和内部freshness_reason逐项打印出来；这属于展示层泄漏，不应通过删除后台证据解决。
+5. U15全球新闻与U16继承的同一批新闻被重复展示；应在报告层去重，不改上游单元输出。
+
+## 二、本轮增量修复
+
+- E-166守卫只把`event=schedule`的运行当作自然调度活性证据；`workflow_dispatch`完成记录不再掩盖schedule缺失。
+- 仍对scheduled-run工作流的任何活动运行（queued/in_progress/waiting）做并发保护，避免重复派发watchdog。
+- 对schedule时间戳无法解析的记录返回`skip_unknown_schedule_time`，不把未知时间当作新鲜运行。
+- GitHub Actions API调用使用curl HTTP失败保护并显式解析状态码：运行列表必须HTTP 200，workflow_dispatch必须HTTP 204；只报告dispatch request accepted，不宣称新run已启动或任务已完成。
+- U27用户版仅显示中文单元名称、业务内容和可读时效标签；完整unit_id、run_id、时间戳、质量字段及freshness_reason仍保留在后台`source_sections`。
+- U15/U16及闭市上下文复用的全球新闻按链接/标题去重，避免同一新闻重复堆叠。
+
+## 三、回归覆盖
+
+- guard：手动已完成运行不冒充自然schedule；手动活动运行与自然活动运行均阻止重复watchdog；无自然schedule时仍触发补跑判断；异常时间戳保持UNKNOWN；API HTTP状态与响应体分离。
+- U27：用户版不暴露内部单元ID、run_id与内部原因码；后台血缘字段仍存在；U15/U16相同新闻只显示一次。
+- 本轮仅在独立修复分支修改代码和测试；没有修改main、生产cron、Secret、Runner权限、通知开关、收件人、交易策略或runtime-data。
+
+## 四、状态边界
+
+- **已执行**：建立独立分支并提交上述代码与回归测试。
+- **待验证**：GitHub Actions精确HEAD CI、完整单测、PR diff及测试日志回读。
+- **未执行**：合并、生产schedule自然运行、真实补发、渠道发送及设备送达验证。
+- **重要区分**：`resend_authorized`记录一次性窗口豁免来源；`event=schedule`识别自然调度事件；两者是不同字段、不同用途。provider accepted不等于手机已送达。
+
+## 五、后续防复发
+
+1. 任何调度存活判定必须按GitHub run event筛选自然schedule，不能只看最近一次运行时间。
+2. 任何HTTP调用必须同时校验传输退出码、HTTP状态码和响应schema；dispatch HTTP 204只代表平台接受请求。
+3. 用户报告与后台诊断必须分层：前台显示业务语义，后台保留可追溯血缘。
+4. 同一上游事实被多个单元继承时，在展示层去重，不改写单元独立结论。
+5. 最终验收必须绑定最终分支HEAD与对应CI；合并后再核对自然运行和通知回执，不以测试替代生产验证。
