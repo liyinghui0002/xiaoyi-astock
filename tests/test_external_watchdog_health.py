@@ -129,6 +129,28 @@ class AssessHealthTests(unittest.TestCase):
         runs = {"gh_dispatch_runs": 8, "gh_success": 8}
         self.assertEqual(assess_health("2026-12-29", log, runs), "partial_observation")
 
+    def test_unexpected_time_cannot_mask_missing_slot_at_full_count(self):
+        from datetime import datetime, timezone
+
+        day = "2026-12-29"
+        lines = []
+        for slot in expected_slot_times(day):
+            if slot == "08:30":
+                continue
+            local = datetime.fromisoformat(f"{day}T{slot}:00+08:00")
+            utc = local.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            lines.append(f"[{utc}] dispatch_http=204")
+        unexpected = datetime.fromisoformat(f"{day}T17:20:00+08:00")
+        unexpected_utc = unexpected.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        lines.append(f"[{unexpected_utc}] dispatch_http=204")
+
+        stats = group_log_by_day(parse_dispatch_log("\\n".join(lines)))[day]
+        self.assertEqual(stats["log_lines"], 27)
+        self.assertIn("08:30", stats["missing_slots"])
+        self.assertEqual(stats["unexpected_slot_times"], {"17:20": 1})
+        self.assertEqual(
+            assess_health(day, stats, {"gh_dispatch_runs": 27}), "degraded")
+
     def test_missing_runs_for_ok_receipts_is_runs_missing(self):
         log = {"log_lines": 8, "log_ok": 8, "log_fail": 0}
         runs = {"gh_dispatch_runs": 5, "gh_success": 5}
