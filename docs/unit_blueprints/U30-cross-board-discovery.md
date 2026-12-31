@@ -515,3 +515,10 @@ runtime-data只读树中的 `boards_industry` 与 `boards_concept` 事实目前�
 - U30自身纯函数生成的策略角色引用只记录可证明的 `unit_id/box/data_date/rule_version`，不伪造运行ID或发布时间。
 - 板块事件时间线只接受 `quality_status == "ok"`；缺失质量字段与明确 `unknown/degraded` 同样排除。此门禁独立于flatten的字段默认值，防止未来调用方漏传质量元数据。
 - 上述检查均为研究描述性证据门槛，不改变29个单元职责、资金/技术策略评分、注册/调度/生产状态，也不把U14非PIT历史重建升级为严格PIT。
+
+## 38. U14个股/基准日K按单事实质量准入（2026-12-31）
+
+- U30读取U14日K时，成员股事实与基准事实分别要求 `quality.status == "ok"` 且 `knowledge_mode=public_history_reconstruction`；缺失或非ok时，该事实不进入价格矩阵，相关期限保持UNKNOWN。
+- 不因整个滚动manifest的 `quality.status=partial` 一概拒绝所有成员事实：manifest的partial可能只是全市场滚动覆盖尚未完成；但每个被消费的成员/基准事实必须独立通过自己的质量检查。manifest只用于确认事实类型/成员索引，不替代单事实质量。
+- 当前runtime-data只读快照（`5f21798405bec49b5cfd6a93d4ea6352890a5d28`）中U14最新输出日期为2026-12-30，`market_kline_daily` manifest质量为partial、source_timestamp缺失，且没有 `market_kline_daily_sh000001` 基准路径；因此不能形成真实U13/U14互验。该观察不证明所有个股子事实均不合格，只说明当前缺基准且manifest覆盖不完整。
+- 新增负向测试分别覆盖成员事实质量partial与基准事实质量partial；该规则只提高U30消费门槛，不修改U14采集、universe、调度或策略。
