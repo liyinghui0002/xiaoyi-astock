@@ -1,4 +1,5 @@
 name: xiaoyi-scheduled-run
+run-name: "xiaoyi-scheduled-run [schedule=${{ github.event.schedule || format('manual:{0}', inputs.group || 'unknown') }}]"
 
 # 外部闹钟：按交易日时段分组启动单元。单元自身保持独立（单实例锁/时段校验/异常隔离），
 # 本工作流不构成中央治理，只做"到点叫醒 + 运行状态仓库中转"。

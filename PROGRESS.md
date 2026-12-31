@@ -1,3 +1,50 @@
+## 2026-12-31｜E-166主干真实误判复现（13:18→13:26 +08）
+
+- **真实主干证据**：main旧守卫Run `52907499171` / Job `163796714514`（13:18:15）输出`GUARD_RESULT=dispatch_watchdog`、`GUARD_DISPATCHED_WATCHDOG=1`；随后scheduled-run Run `52907522406` 的event为`workflow_dispatch`，runtime-data回执`ci_watchdog_20261231_131829_739671_52907522406.json`显示`status=skipped`、`catchup_plan=[]`、`receipts=[]`。
+- **误判复现**：main旧守卫Run `52908450744` / Job `163799832602`（13:26:03）输出`GUARD_RESULT=skip_fresh`。它把13:18刚完成的`workflow_dispatch`当作自然调度活性；这不是自然`event=schedule`回执。由此确认旧守卫会被自身补跑记录反向误导。
+- **修复对应**：PR #484的`ci/schedule_guard.py`已限定自然活性只取`event=schedule`，仍对任何活动run保留并发保护；`test_recent_manual_dispatch_does_not_mask_missing_schedule`及相关API fail-closed回归在候选HEAD全量测试中通过。
+- **数据边界**：13:18 watchdog无任何unit receipts，不能作为新的U13/U14数据更新；runtime-data最新HEAD为`d74631c6cd971b0113c3bc446cfef553d4a80f71`。U13行业联动/来源时间和U14上证基准日K仍未形成可互验的新证据。
+- **未执行**：没有在main触发额外dispatch/rerun，没有修改生产workflow/cron/Secret/Runner/通知/交易或runtime-data；修复仍在PR候选分支。
+## 2026-12-31｜PR #484 候选修复与13:18自动watchdog现场回执
+
+- **当前main/runtime**：main `db6ec5262fa6b3f6ea16efddc862f896fa45ed03`；runtime-data `d74631c6cd971b0113c3bc446cfef553d4a80f71`。
+- **现场触发链**：Guard Run `52907499171` / Job `163796714514` 输出 `GUARD_RESULT=dispatch_watchdog`、`GUARD_DISPATCHED_WATCHDOG=1`；后续 scheduled-run Run `52907522406` / Job `163796797245` 工作流成功，但group=watchdog、target_day=2026-12-31、status=skipped、catchup_plan=[]、receipts=[]，没有单元业务补跑。
+- **通知分层**：同一Run通知步骤 `processed=1, accepted=1, failed=0`；outbox `fd4cc8645b55788148d2ca974a04162d9baa36e9db0f4e2c6b50b41939a3a522.json` 当前complete/accepted/PushPlus。设备实收UNKNOWN。
+- **根因现场证据**：后续Guard Run `52907644135` / Job `163797208945` 输出 `skip_fresh`，旧main把刚才的workflow_dispatch计作fresh，掩盖自然schedule未观察到的事实。候选修复按event=schedule筛选自然事件，并对GitHub API HTTP/JSON/schema异常fail-closed。
+- **精确候选HEAD**：`867cbbeffce2b1cd69d87a0e1af11cf1ec0c1493`，29 ahead / 0 behind；U28 2903 tests / OK、U27 mock notification safety、fingerprint 6 tests、freshness均SUCCESS。
+- **状态**：修复已在PR候选通过CI，尚未进入main；本轮未手动dispatch/rerun、未改Cron/Secret/Runner权限/通知设置、未发送或补发消息。下一步只观察下一次自然schedule与候选合入后的守卫回执，不把workflow_dispatch补跑或provider accepted当作自然恢复/设备实收。
+
+## 2026-12-31｜PR #484 同步最新main运行产物并复验
+
+- **主干推进**：main从`6d1c2819c263d9df378421371fc67b39e6464f7c`前进到`db6ec5262fa6b3f6ea16efddc862f896fa45ed03`，仅新增`reports/notifications/outbox/.worker.lock`与一条报告outbox回执；与PR #484的17个代码/文档/测试文件无路径重叠。
+- **同步方式**：在PR分支构建双父merge commit `867cbbeffce2b1cd69d87a0e1af11cf1ec0c1493`，父提交分别为原PR HEAD `5339d719c01f606b121831a24888e1505885358c` 与最新main `db6ec5262fa6b3f6ea16efddc862f896fa45ed03`；main报告/outbox文件保留，PR改动逐文件保留。PR base已自动更新至最新main；compare 29 ahead / 0 behind。
+- **精确HEAD CI**：U28 Run `52907924730` / Job `163798116659` SUCCESS，`2903 tests / OK`，manifest 29 units / 0 errors / 2 warnings，artifact `18306632208`；U27通知安全 Run `52907924726` / Job `163798116425` SUCCESS；fingerprint Run `52907924705` / Job `163798116460` SUCCESS；freshness Run `52907924687` / Job `163798116356` SUCCESS。
+- **状态**：PR #484仍Draft/Open/未合并；PR #478已关闭为被#483替代，未合并、分支保留。没有改main、生产cron、Secret、Runner权限、通知开关/收件人、交易策略或runtime-data；没有dispatch/rerun/cancel或真实发送。
+## 2026-12-31｜PR #484 最新主干续接与精确HEAD验收
+
+- **当前基线**：main `6d1c2819c263d9df378421371fc67b39e6464f7c`；分支 `fix/u27-report-readability-and-schedule-guard-20261231-r2`；PR [#484](https://github.com/liyinghui0002/xiaoyi-astock/pull/484)；精确HEAD `4d08f2771c7a26052801b261345b7a959a0750af`（U27新闻URL身份去重修复后）；compare 26 ahead / 0 behind；PR Draft、open、未合并。
+- **整合与去重**：从最新main选择性移植原PR #480的16个文件，并吸收PR #482的API fail-closed响应schema与mock测试；保留`event=schedule`自然运行筛选、活动run并发保护。旧PR #480/#482已关闭为被#484替代，原分支保留；Issue #481继续开放，待合并后关闭。
+- **最终精确HEAD CI**：U28 pre-layout Run `52907330409` SUCCESS，日志回读 `Ran 2903 tests`，preflight步骤SUCCESS，manifest `29 units / 0 errors / 2 warnings`，artifact已上传；U27 notification safety Run `52907330546` SUCCESS；Error fingerprint map Run `52907330361` SUCCESS；branch freshness Run `52907330437` SUCCESS。新增的API fail-closed、手动事件不得冒充自然schedule、非计划槽位不得掩盖缺失槽位等测试均在全量日志中显示ok；上述Run绑定HEAD `4d08f2771c7a26052801b261345b7a959a0750af`。本段之后的进度/学习文档同步形成新HEAD，需以新HEAD对应CI作最终验收。
+- **首次失败如实保留**：旧候选分支的第一次整合测试发现两条`_api`响应分隔断言与新HTTP状态标记契约不一致（2902 tests中2 failures）；已修正断言并在最新main分支重新执行全量测试，以上最终Run为SUCCESS，不以旧绿灯代替。
+- **未执行/生产边界**：未合并main；未改生产cron、scheduled workflow、Secret、Runner权限、通知开关/收件人、交易策略或runtime-data；未dispatch/rerun/cancel、未发送真实通知。小艺Work宿主cron/脚本/凭据文件和自然双回执仍UNKNOWN；provider accepted不等于设备实收。
+- **蓝图时效补强**：§25.2旧的16槽位表达式已明确标为2026-12-26历史配置；当前27槽位表达式仅作为部署/审计预期，不代表宿主cron已部署。新增回归覆盖蓝图与AGENTS/README/deployment的表达式一致性及历史/当前状态区分。
+
+
+- **U27新闻去重边界补强**：发现只按URL host/path去重会把同路径、不同query文章ID误合并。当前`_news_dedupe_key`保留并排序query参数、忽略fragment，并纳入显式端口；新增`test_news_dedupe_preserves_distinct_query_article_ids`，验证不同ID保留、同一ID参数顺序/fragment变化仍去重。最终代码候选HEAD `4d08f2771c7a26052801b261345b7a959a0750af` 的U28全量2903 tests / OK、U27通知安全、fingerprint和freshness均SUCCESS。
+
+## 历史候选记录｜U27早报展示与E-166调度守卫增量修复（旧PR #480，已被PR #484替代）
+
+- **基线**：main `ba107c4d0529dfabbaa815e4c544d816a76ff62d`；分支 `fix/u27-report-readability-and-schedule-guard-20261231`。
+- **已执行**：U27用户版移除内部unit_id/run_id/原始血缘时间/内部freshness_reason展示，改为中文可读时效标签；完整`source_sections`后台血缘保留；U15/U16及闭市上下文的重复全球新闻去重。
+- **已执行**：E-166守卫按`event=schedule`识别自然调度；completed workflow_dispatch不再伪装成自然schedule；所有活动run仍防止重复watchdog；异常schedule时间戳保持UNKNOWN；GitHub API显式校验GET 200与dispatch 204。
+- **回归已写入候选分支**：`tests/test_schedule_loss_guard.py`覆盖手动/自然事件隔离、活动运行保护、异常时间戳和HTTP状态；`tests/test_u27_stale_source_separation.py`覆盖用户版脱敏、后台血缘保留及全球新闻去重。
+- **学习档案**：`docs/self_learning/2026-12-31-u27-report-readability-and-schedule-guard-hardening.md`。
+- **精确代码候选HEAD验证通过**：`622faa2628a02b27a69dcb2768eb011929881e36`：U27 notification safety Run `52899747455` SUCCESS；U28 pre-layout Run `52899747457` SUCCESS（preflight SUCCESS、`2887 tests OK`、manifest 29 units / 0 errors / 2 warnings）；error-fingerprint Run `52899747341` SUCCESS；branch-freshness Run `52899747375` SUCCESS。日志已回读。文档同步后的HEAD `a0df31f66be3b808b9835b1ebb5112af12a3f15e` 也通过四项CI：U27 Run `52899908461`、U28 Run `52899908376`（2887 tests OK、preflight SUCCESS、manifest 29/0/2）、fingerprint Run `52899908432`、branch freshness Run `52899908438`。
+- **边界**：不改生产cron、workflow调度配置、Secret、Runner权限、通知开关/收件人、策略阈值或runtime-data；不执行dispatch/rerun、不真实发送、不合并PR。
+- **E-163审计补强**：健康审计器按 `20,30,50 8-16 * * 1-5` 展开27个精确槽位，新增缺失/重复/意外时点诊断；重复槽位不再由总行数掩盖缺口。AGENTS与README的陈旧表达式已与deployment统一；新增精确槽位和文档一致性回归。
+- **边界**：本地dispatch.log不含trigger_kind，重复时点不能区分自然cron/人工dispatch；小艺Work宿主cron与本地脚本/PAT存在性未能从当前连接器读取，生产存活仍UNKNOWN。
+- **Runbook补强**：将27槽位持久cron与6个一次性当日恢复位分开，禁止把临时任务当作长期兜底；PAT改为宿主受保护入口配置，明确不得在聊天中粘贴、不得用/tmp临时路径；08:35存在性检查明确为尚无自动回执证明的运维检查项。新增安全/持久性回归测试；候选HEAD `be1f4c870b6a98fb2e591bc8d8ce19c4321581c3` 的U28 Run `52900325022` SUCCESS（2888 tests OK、preflight SUCCESS、manifest 29/0/2），U27 Run `52900324995` SUCCESS，fingerprint Run `52900325069` SUCCESS，branch freshness Run `52900325016` SUCCESS。
+
 ## 2026-12-31｜第一百零八段 04:47–：自然回执与交付链状态表只读对齐（RECEIPT_DELIVERY_CHAIN_ALIGNMENT_001）（as_of 2026-12-30T20:47:00Z；source_main_sha: 54010665）
 
 - **触发与授权**：Owner 04:47「继续优化推进」；沿用 07:28 +08「授权你 Owner」与 `SANDBOX_PASS_MERGE_WITHOUT_PROD_DATA_001` 的代行合并决策，不扩张生产副作用。承接段 105/106/107 三张只读视图与 §47.6 G1/G3/G5 口径。
@@ -3449,3 +3496,12 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
   4. 指纹 map 登记 E-166（`scheduler_platform_delivery_loss` + 新指纹 `external_fallback_not_durable`）。
 - **验证**：本地全量 2876 tests / OK；PR 精确 HEAD CI 后合并。生产验收待 2027-01-04 交易日自然/模拟断崖回执。
 - **边界**：不改生产 Cron 表达式、Secret、Runner、收件人、通知开关、U08；GITHUB_TOKEN 为 workflow 内置短期 token，无新增凭证。
+
+
+## 2026-12-31 15:44 +08｜E-166守卫目标槽位与重复补跑边界继续补强
+
+- **主线现场**：main 97add09295cae70bd182f2c70a763d6fce2c8996；自然scheduled-run Run 52921953650于15:15到达，但其Cron为08:40 premarket，runtime回执status=skipped、receipts=[]。Guard Runs 52922292139与52922452803仍输出skip_fresh，证实仅过滤event类型仍不足。
+- **复用既有实现**：继续在PR #484原分支fix/u27-report-readability-and-schedule-guard-20261231-r2增量修复，没有新建重复PR。先将main最新运行产物提交97add092...合入候选，merge commit e8c3873eb48e58984818f417f4a8d9b398102f04；main与候选原改动路径无重叠。
+- **本轮代码**：候选新增schedule Cron run-name标记；守卫使用现有SCHEDULE_MAP识别afterhours/watchdog目标组；近期workflow_dispatch watchdog独立30分钟冷却；active状态覆盖requested/pending/waiting/queued/in_progress；未知状态fail-closed。新增迟到premarket、目标Cron、dispatch冷却和未知状态回归。
+- **写入状态**：代码/测试提交与run-name工作流元数据已写入PR #484分支；自学习、PROGRESS与ERRORS同步记录正在本分支完成。最终HEAD及精确CI尚待全部文档写入后再触发/回读。
+- **边界**：PR仍Draft/Open/未合并；未改main生产Cron、外部Work cron、Secret、Runner权限、通知设置、runtime-data或策略；未手动dispatch/rerun。真实自然15:45回执尚未观察，不能声称调度恢复。

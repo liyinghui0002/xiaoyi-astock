@@ -1,17 +1,18 @@
 {
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
-  "source_ref": "refs/heads/fix/u22-archive-int-count-payload-guard-20261228",
-  "source_head_sha": "0036b0d58ce7ff13909ed986daa12512d73fa7ad",
-  "errors_blob_sha": "1b96528069958e682e414264d39d57030d718174",
+  "source_ref": "refs/heads/fix/u27-report-readability-and-schedule-guard-20261231-r2",
+  "source_head_sha": "c6bdce58c97e3e1b65de10fcd19b34d6f2d69ffd",
+  "errors_blob_sha": "9efa0ac18c68f68d1b74a4894ce25d4901bb307d",
   "inventory": {
-    "heading_blocks": 77,
+    "heading_blocks": 78,
     "unique_error_ids": 59,
     "duplicate_heading_ids": {
       "E-110": 2,
       "E-114": 2,
       "E-159": 2,
       "E-160": 5,
+      "E-166": 2,
       "E-37": 2,
       "E-38": 2,
       "E-39": 2,
@@ -840,11 +841,11 @@
       ],
       "root_cause_status": "probable",
       "regression_test": "tests/test_schedule_loss_guard.py",
-      "regression_test_status": "pending_merge_then_natural_receipt",
+      "regression_test_status": "candidate_regressions_added_ci_pending_natural_receipt",
       "recorded_date": "2026-12-31",
       "recurrence_count": 4,
       "observation_count": 1,
-      "classification_note": "2026-12-31交易日schedule事件整仓归零（08:40早盘/09:20竞价/盘中/日频/预布局/watchdog全丢）；E-163所建外部兜底随实例重置丢失（external_fallback_not_durable）。治理：dispatch watchdog补齐四组+早报豁免补发accepted；根治为仓库内schedule-loss-guard自愈守卫（workflow_run/push触发+GITHUB_TOKEN自动dispatch）+报告窗口放宽（morning 09:40/close 15:10/closing 16:00）+runbook固化。auction出窗不补为当日唯一不可恢复项。"
+      "classification_note": "2026-12-31交易日schedule事件整仓归零（08:40早盘/09:20竞价/盘中/日频/预布局/watchdog全丢）；E-163所建外部兜底随实例重置丢失（external_fallback_not_durable）。治理：dispatch watchdog补齐四组+早报豁免补发accepted；根治为仓库内schedule-loss-guard自愈守卫（workflow_run/push触发+GITHUB_TOKEN自动dispatch）+报告窗口放宽（morning 09:40/close 15:10/closing 16:00）+runbook固化。auction出窗不补为当日唯一不可恢复项。 新增复现：迟到的08:40 premarket schedule在15:15到达，被旧守卫误判afterhours fresh；候选增加Cron槽位身份、afterhours目标组过滤、独立workflow_dispatch watchdog冷却及active状态fail-closed。"
     }
   ],
   "limitations": [
@@ -855,5 +856,5 @@
     "Some source/coverage/PIT entries have root_cause_status=unknown because missing evidence is the issue; do not upgrade by inference.",
     "This registry is a classification map, not an automatic cross-repository importer, runtime gate, or weekly report."
   ],
-  "source_note": "Candidate snapshot after E-165: ERRORS.md blob 0225fada, inventory 76 heading blocks / 58 unique E IDs; u22 payload guard branch."
+  "source_note": "Candidate snapshot after E-166 target-slot/cooldown supplement: ERRORS.md blob 9efa0ac18c68f68d1b74a4894ce25d4901bb307d; inventory 78 heading blocks / 59 unique E IDs."
 }

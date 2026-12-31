@@ -38,9 +38,11 @@ DEFAULT_LOG_PATH = Path("~/bin/dispatch.log").expanduser()
 WORKFLOW_FILE = "scheduled-run.yml"
 LOG_LINE_RE = re.compile(
     r"^\[(?P<utc>[0-9T:.\-]+Z)\]\s+dispatch_http=(?P<code>\d{3})\s*$")
-# cron `20,30,50 8-16 * * 1-5` (Asia/Shanghai): three fires per hour, hours 08..16.
-EXPECTED_SLOTS_PER_WORKING_DAY = 27
+# Single documented schedule contract (Asia/Shanghai): three fires/hour, hours 08..16.
+EXPECTED_CRON = "20,30,50 8-16 * * 1-5"
+SLOT_MINUTES = (20, 30, 50)
 SLOT_HOURS = range(8, 17)
+EXPECTED_SLOTS_PER_WORKING_DAY = len(SLOT_HOURS) * len(SLOT_MINUTES)
 
 
 def parse_dispatch_log(text: str) -> list[dict[str, Any]]:
@@ -73,22 +75,56 @@ def parse_dispatch_log(text: str) -> list[dict[str, Any]]:
     return receipts
 
 
+def expected_slot_times(date_text: str) -> list[str]:
+    """Return exact Beijing HH:MM cron slots for one weekday."""
+    if date.fromisoformat(date_text).weekday() >= 5:
+        return []
+    return [f"{hour:02d}:{minute:02d}"
+            for hour in SLOT_HOURS for minute in SLOT_MINUTES]
+
+
 def group_log_by_day(receipts: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
-    by_day: dict[str, Counter] = {}
+    """Summarize receipts and expose exact-slot gaps/duplicates without guessing trigger type."""
+    by_day: dict[str, dict[str, Any]] = {}
     for receipt in receipts:
         day = receipt["beijing_date"]
-        entry = by_day.setdefault(day, Counter())
+        entry = by_day.setdefault(day, {
+            "log_lines": 0, "log_ok": 0, "log_fail": 0,
+            "in_window_hours": 0, "outside_window_hours": 0,
+            "_slot_counts": Counter(), "_unexpected_slot_counts": Counter(),
+        })
         entry["log_lines"] += 1
         entry["log_ok"] += 1 if receipt["ok"] else 0
         entry["log_fail"] += 0 if receipt["ok"] else 1
-        hour_minute = receipt["beijing_time"].split(":")
+        slot_time = str(receipt.get("beijing_time") or "")
+        hour_minute = slot_time.split(":")
         if len(hour_minute) == 2 and hour_minute[0].isdigit():
             hour = int(hour_minute[0])
             if hour in SLOT_HOURS:
                 entry["in_window_hours"] += 1
             else:
                 entry["outside_window_hours"] += 1
-    return {day: dict(entry) for day, entry in by_day.items()}
+        expected = set(expected_slot_times(day))
+        if slot_time in expected:
+            entry["_slot_counts"][slot_time] += 1
+        else:
+            entry["_unexpected_slot_counts"][slot_time] += 1
+
+    result: dict[str, dict[str, Any]] = {}
+    for day, raw in by_day.items():
+        slot_counts = raw.pop("_slot_counts")
+        unexpected_counts = raw.pop("_unexpected_slot_counts")
+        expected = set(expected_slot_times(day))
+        observed = set(slot_counts)
+        raw["slot_counts"] = dict(sorted(slot_counts.items()))
+        raw["observed_expected_slots"] = len(observed & expected)
+        raw["missing_slots"] = sorted(expected - observed)
+        raw["duplicate_slots"] = {
+            slot: count for slot, count in sorted(slot_counts.items()) if count > 1
+        }
+        raw["unexpected_slot_times"] = dict(sorted(unexpected_counts.items()))
+        result[day] = raw
+    return result
 
 
 def expected_slots(date_text: str) -> int:
@@ -97,8 +133,7 @@ def expected_slots(date_text: str) -> int:
     Non-trading weekdays still fire: the watchdog is idempotent and exits fast when
     nothing is missing, so weekday slots are always expected.
     """
-    day = date.fromisoformat(date_text)
-    return EXPECTED_SLOTS_PER_WORKING_DAY if day.weekday() < 5 else 0
+    return EXPECTED_SLOTS_PER_WORKING_DAY if expected_slot_times(date_text) else 0
 
 
 def fetch_dispatch_runs(repo: str, token: str | None, since: datetime,
@@ -164,6 +199,14 @@ def assess_health(day: str, log_stats: dict[str, Any], run_stats: dict[str, Any]
     runs_total = int(run_stats.get("gh_dispatch_runs") or 0)
     if ok == 0:
         return "all_dispatches_failed"
+    # Count-only health can hide one missing slot behind a duplicate tick.
+    # The local log does not identify cron vs manual dispatch, so this is a
+    # conservative evidence warning, not proof that the cron itself failed.
+    duplicate_slots = log_stats.get("duplicate_slots")
+    unexpected_slots = log_stats.get("unexpected_slot_times")
+    if ((isinstance(duplicate_slots, dict) and duplicate_slots)
+            or (isinstance(unexpected_slots, dict) and unexpected_slots)):
+        return "degraded"
     if ok >= expected and runs_total >= expected:
         return "healthy"
     if 0 < ok < expected and ok == lines:
