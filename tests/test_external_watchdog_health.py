@@ -233,6 +233,10 @@ class BuildReportTests(unittest.TestCase):
         for relative in ("AGENTS.md", "README.md"):
             documented = (root / relative).read_text(encoding="utf-8")
             self.assertIn(EXPECTED_CRON, documented, relative)
+        blueprint = (root / "docs" / "blueprint.md").read_text(encoding="utf-8")
+        self.assertIn("历史入口（2026-12-26配置）", blueprint)
+        self.assertIn(EXPECTED_CRON, blueprint)
+        self.assertIn("这是审计预期，不证明小艺Work宿主cron当前存在或存活", blueprint)
 
     def test_external_alarm_runbook_distinguishes_durable_cron_and_secret_safety(self):
         root = Path(__file__).resolve().parents[1]
