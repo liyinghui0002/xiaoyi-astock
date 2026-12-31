@@ -75,6 +75,8 @@ class IndexKlineNormalizerTests(unittest.TestCase):
         self.assertEqual(len(result), 1)
         self.assertEqual(result[0]["symbol"], "sh000001")
         self.assertEqual(result[0]["volume_unit"], "provider_native_unspecified")
+        self.assertEqual(result[0]["volume_unit_evidence"], "unknown_endpoint_unit")
+        self.assertEqual(result[0]["amount_unit_evidence"], "not_documented_by_candidate_endpoint_reference")
         self.assertIsNone(result[0]["amount"])
         self.assertIsNone(result[0]["amount_unit"])
         self.assertIsNone(result[0]["provider_reported_time"])
@@ -90,6 +92,9 @@ class IndexKlineNormalizerTests(unittest.TestCase):
         self.assertEqual(result[0]["volume_unit"], "share")
         self.assertEqual(result[0]["amount_unit"], "CNY")
         self.assertEqual(result[0]["turnover_unit"], "fraction")
+        self.assertEqual(result[0]["volume_unit_evidence"], "akshare_index_zh_daily_tx_documentation")
+        self.assertEqual(result[0]["amount_unit_evidence"], "akshare_index_zh_daily_tx_documentation")
+        self.assertEqual(result[0]["turnover_unit_evidence"], "akshare_index_zh_daily_tx_documentation")
 
     def test_rows_are_sorted_by_data_date(self):
         rows = [
