@@ -2,8 +2,8 @@
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
   "source_ref": "refs/heads/main",
-  "source_head_sha": "9b33ebc02dd7004af1743733aa1e417647883ff2",
-  "errors_blob_sha": "dfb44e4fd78e70de1cdd0c4fa5a366e4b7799bf6",
+  "source_head_sha": "bbd173be2271419b9132af12fcda45bfb72e23bc",
+  "errors_blob_sha": "2709635e7bb1305feadf1fc7085b6b6301b521f1",
   "inventory": {
     "heading_blocks": 88,
     "unique_error_ids": 70,
@@ -1018,13 +1018,13 @@
       "root_cause_status": "confirmed",
       "recurrence_count": 1,
       "observation_count": 1,
-      "regression_test": "tests/test_schedule_loss_guard.py::ScheduleLossGuardTests.test_schedule_guard_imports_from_direct_script_path",
-      "regression_test_status": "passed_final_exact_head_CI_and_two_post_merge_entrypoint_smokes",
+      "regression_test": "tests/test_schedule_loss_guard.py::ScheduleLossGuardTests.test_schedule_guard_imports_from_direct_script_path; tests/test_schedule_loss_guard.py::ScheduleLossGuardTests.test_direct_workflow_command_runs_without_package_import_error",
+      "regression_test_status": "passed_exact_workflow_command_CI_and_three_post_merge_entrypoint_smokes",
       "recorded_date": "2026-12-31",
       "run_id": "52950365276",
       "head_sha": "192d66d9dfb6fc939749e083a816401b716845de",
       "fact_date": "2026-12-31",
-      "notes": "The push-triggered schedule-loss-guard run on main SHA 192d66d9dfb6fc939749e083a816401b716845de failed before API checks because direct script invocation could not resolve top-level ci. No dispatch occurred. PR #505 fixed package import with a narrow sibling-module fallback and passed isolated subprocess CI. Post-merge push runs 52953174629 and 52954034030 both executed the guard successfully and returned skip_outside_hours; both were outside the guard window, so the in-window API/Cron-group decision still awaits the next natural run."
+      "notes": "The push-triggered schedule-loss-guard run on main SHA 192d66d9dfb6fc939749e083a816401b716845de failed before API checks because direct script invocation could not resolve top-level ci. No dispatch occurred. PR #505 fixed package import with a narrow sibling-module fallback and passed isolated subprocess CI. Post-merge push runs 52953174629 and 52954034030 both executed the guard successfully and returned skip_outside_hours; both were outside the guard window, so the in-window API/Cron-group decision still awaits the next natural run. PR #508 added exact subprocess test for `python3 ci/schedule_guard.py` with GH_TOKEN removed, expecting error_missing_token and no ModuleNotFoundError; U28 2972 tests / OK. Post-merge push Run 52956375832 / Job 163958286353 succeeded and returned skip_outside_hours; still no in-window API/Cron-group validation."
     },
     {
       "error_id": "E-177",
