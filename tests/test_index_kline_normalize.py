@@ -50,6 +50,15 @@ class IndexKlineNormalizerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "negative_ohlc_tolerance"):
             compare_index_kline_ohlc([], [], abs_tolerance=-0.01)
 
+    def test_cross_source_ohlc_empty_inputs_are_incomplete_not_match(self):
+        result = compare_index_kline_ohlc([], [])
+        self.assertEqual(result["status"], "incomplete")
+        self.assertEqual(result["compared_field_count"], 0)
+        self.assertEqual(result["left_only_dates"], [])
+        self.assertEqual(result["right_only_dates"], [])
+        self.assertEqual(result["unknown_fields"], [])
+        self.assertEqual(result["mismatches"], [])
+
     def test_calendar_coverage_ignores_confirmed_closed_days(self):
         rows = [{"data_date": "2026-12-28"}, {"data_date": "2026-12-30"}]
         calendar = {"2026-12-28": True, "2026-12-29": False, "2026-12-30": True}
