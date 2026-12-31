@@ -265,7 +265,7 @@
 - 2026-12-28 Owner 明确确认开启 U27 通知：仓库 vars `U27_NOTIFICATIONS_ENABLED=true`、`U27_NOTIFICATIONS_APPROVED=true`，并配置 6 项渠道 secrets（SMTPHOST/SMTPPORT/SMTPUSER/SMTPPASS/MAILTO/PUSHPLUSTOKEN）。此前“U27 default-off / 真实渠道未启用”的描述属 2026-12-26 历史快照，不再表示当前状态。
 - 渠道顺序 QQ SMTP → PushPlus → WeChat Official，首个 accepted 即停止（fallback，非全渠道广播）。已验 Run `52213343253`：processed=1 / accepted=1，attempt channel=`qq_email`。
 - E-164 已修复：`scheduled-run.yml` 的“分组运行单元”步骤补传 U27 vars（此前仅 worker 步骤传入，enqueue 永远 default-off）。
-- 外部兜底触发器（E-163）：经 Owner 授权，小艺Work侧交易时段 cron（`20,50 8-15 * * 1-5` Asia/Shanghai）dispatch watchdog（group=watchdog，mode=normal）；独立于 GitHub schedule 通道，watchdog 幂等。
+- 外部兜底触发器（E-163）：经 Owner 授权，小艺Work侧交易时段 cron（`20,30,50 8-16 * * 1-5` Asia/Shanghai；每工作日27个计划槽位）dispatch watchdog（group=watchdog，mode=normal）；独立于 GitHub schedule 通道，watchdog 幂等。
 - 上述授权仅覆盖已配置的 vars/secrets 与外部兜底入口；修改收件人、渠道顺序、通知开关、Secret、生产 cron 或 Runner 权限仍需 Owner 单独批准。
 - P4 决策：公共仓与私仓并存，现阶段公共仓为主，2027-01-01 私仓额度重置后切回私仓，验收后再决定公共仓删除（删除属破坏性操作，需明确二次确认）。
 

@@ -70,7 +70,7 @@ python3 -m cli recover u05_ecosystem
 
 ### 2026-12-28 当前入口与状态（快照）
 - **U27 通知已开启**：vars 双开关 + 6 项 secrets（SMTP/PushPlus）；渠道顺序 QQ SMTP→PushPlus→WeChat Official，首个 accepted 即停止。详见 `docs/deployment.md` 第十三节。
-- **外部兜底触发器**：小艺Work cron（交易日 8:20～15:20 每30分钟）dispatch watchdog，独立于 GitHub schedule 通道（E-163）。详见 `docs/deployment.md` 第十二节。
+- **外部兜底触发器**：小艺Work cron（`20,30,50 8-16 * * 1-5`，Asia/Shanghai；每工作日27个计划槽位）dispatch watchdog，独立于 GitHub schedule 通道（E-163）。详见 `docs/deployment.md` 第十二节。
 - **P4 决策**：公共仓与私仓都保留；现阶段以公共仓为主，2027-01-01 私仓额度重置后切回私仓，验收后再删除公共仓。
 - 历史闭市/缺数据逐单元静态复核矩阵：`docs/self_learning/2026-12-25-closed-market-28-unit-matrix.md`（2026-12-25当时的28条registry快照；仅作历史审计记录，不代表当前单元总数；U08仅审查公共排除规则，动态全量闭市测试当时仍待执行）。
 
