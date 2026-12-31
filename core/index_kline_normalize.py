@@ -130,6 +130,81 @@ def normalize_index_kline_rows(
     return sorted(normalized, key=lambda item: item["data_date"])
 
 
+
+def compare_index_kline_ohlc(
+    left_rows: Iterable[Mapping[str, Any]],
+    right_rows: Iterable[Mapping[str, Any]],
+    *,
+    abs_tolerance: float = 0.0,
+) -> dict[str, Any]:
+    """Compare two already-normalized index Kline sets on OHLC only.
+
+    Volume, amount and turnover are intentionally excluded because their units
+    may differ or remain undocumented. Missing values/dates stay explicit and
+    never count as a successful comparison.
+    """
+    tolerance = _finite_number(abs_tolerance, required=True)
+    if tolerance < 0:
+        raise ValueError("negative_ohlc_tolerance")
+
+    def index_rows(rows: Iterable[Mapping[str, Any]]) -> dict[str, Mapping[str, Any]]:
+        indexed: dict[str, Mapping[str, Any]] = {}
+        for row in rows:
+            if not isinstance(row, Mapping):
+                raise ValueError("index_kline_row_not_mapping")
+            day = _iso_date(row.get("data_date"))
+            if day in indexed:
+                raise ValueError("duplicate_index_kline_date")
+            indexed[day] = row
+        return indexed
+
+    left = index_rows(left_rows)
+    right = index_rows(right_rows)
+    left_only = sorted(set(left) - set(right))
+    right_only = sorted(set(right) - set(left))
+    unknown_fields: list[dict[str, str]] = []
+    mismatches: list[dict[str, Any]] = []
+    compared = 0
+
+    for day in sorted(set(left) & set(right)):
+        for field in ("open", "high", "low", "close"):
+            left_value = _finite_number(left[day].get(field))
+            right_value = _finite_number(right[day].get(field))
+            if left_value is None or right_value is None:
+                unknown_fields.append({
+                    "data_date": day,
+                    "field": field,
+                    "reason": "field_missing_from_one_or_both_sources",
+                })
+                continue
+            compared += 1
+            difference = abs(left_value - right_value)
+            if difference > tolerance:
+                mismatches.append({
+                    "data_date": day,
+                    "field": field,
+                    "left_value": left_value,
+                    "right_value": right_value,
+                    "absolute_difference": difference,
+                })
+
+    if mismatches:
+        status = "mismatch"
+    elif left_only or right_only or unknown_fields:
+        status = "incomplete"
+    else:
+        status = "match"
+    return {
+        "status": status,
+        "abs_tolerance": tolerance,
+        "compared_field_count": compared,
+        "left_only_dates": left_only,
+        "right_only_dates": right_only,
+        "unknown_fields": unknown_fields,
+        "mismatches": mismatches,
+    }
+
+
 def _parse_full_instant(value: Any, field: str) -> datetime:
     raw = str(value or "").strip()
     try:
