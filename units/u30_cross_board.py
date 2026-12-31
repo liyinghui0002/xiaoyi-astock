@@ -1325,6 +1325,37 @@ def build_leader_competition_watch(
         if isinstance(item, dict) and str(item.get("symbol") or "").strip()
     } if isinstance(previous_watchlist, list) else {}
 
+    def _prior_source_coverage_complete(prior: dict[str, Any]) -> bool:
+        prior_units = prior.get("source_units")
+        prior_roles = prior.get("unit_role")
+        if not isinstance(prior_units, list) or not prior_units:
+            return False
+        roles = {
+            value for value in prior_roles if isinstance(value, str)
+        } if isinstance(prior_roles, list) else set()
+        for source_unit in prior_units:
+            role_map = _LEADER_PUBLIC_SOURCE_ROLES.get(source_unit)
+            if not isinstance(role_map, dict):
+                # U30 membership coverage is not inferable from an empty overlap list.
+                return False
+            record = leader_outputs.get(source_unit)
+            if not isinstance(record, dict) or record.get("unit_id") not in {None, source_unit}:
+                return False
+            payload = record.get("payload")
+            fact_ref = payload.get("fact_ref") if isinstance(payload, dict) else None
+            if not isinstance(payload, dict) or not isinstance(fact_ref, dict):
+                return False
+            if _valid_date(fact_ref.get("data_date")) != target_date:
+                return False
+            relevant_boxes = [
+                box for box, role in role_map.items() if role in roles
+            ]
+            if not relevant_boxes:
+                return False
+            if any(not isinstance(payload.get(box), (list, tuple)) for box in relevant_boxes):
+                return False
+        return True
+
     output: list[dict[str, Any]] = []
     current_symbols = set(grouped)
     for symbol in sorted(grouped):
@@ -1335,6 +1366,29 @@ def build_leader_competition_watch(
             role for role in (prior.get("unit_role") or [])
             if isinstance(role, str)
         ) if isinstance(prior, dict) and isinstance(prior.get("unit_role"), list) else set()
+        prior_date = (
+            _valid_date(prior.get("data_date")) or _valid_date(prior.get("last_seen"))
+            if isinstance(prior, dict) else None
+        )
+        interval_sessions = None
+        if not prior_date:
+            continuity_status = "prior_observation_date_missing"
+        elif prior_date == target_date:
+            continuity_status = "same_observation_date_rerun"
+        elif prior_date > target_date:
+            continuity_status = "non_monotonic_observation_date"
+        else:
+            interval_sessions, interval_error = _board_observation_session_interval(
+                prior_date, target_date
+            )
+            if interval_error == "exchange_calendar_unknown":
+                continuity_status = "exchange_calendar_unknown"
+            elif interval_error:
+                continuity_status = interval_error
+            elif interval_sessions == 2:
+                continuity_status = "consecutive_trading_sessions"
+            else:
+                continuity_status = "nonconsecutive_trading_sessions"
         if not prior:
             transition = "newly_observed"
         elif prior_roles == set(roles):
@@ -1365,6 +1419,9 @@ def build_leader_competition_watch(
             "first_seen": first_seen,
             "last_seen": target_date,
             "data_date": target_date,
+            "previous_observation_date": prior_date,
+            "observation_interval_trading_sessions": interval_sessions,
+            "observation_continuity_status": continuity_status,
             "verified": False,
             "recommendation_scope": "research_only_no_vote_no_central_rank",
             "source_ids": [f"public_output:{unit_id}" for unit_id in source_units],
@@ -1384,19 +1441,45 @@ def build_leader_competition_watch(
             ],
         })
 
-    # Emit one-cycle disappearance markers, then retire them on the next run.
+    # Absence is only observable when every previously contributing upstream
+    # source has a valid same-date public output and its relevant role boxes.
+    # U30 membership absence itself cannot be inferred from an empty overlap list.
     for symbol in sorted(set(previous_by_symbol) - current_symbols):
         prior = previous_by_symbol[symbol]
-        if prior.get("status") == "not_present_in_current_public_outputs":
-            continue
         prior_roles = [
             role for role in (prior.get("unit_role") or [])
             if isinstance(role, str)
         ] if isinstance(prior.get("unit_role"), list) else []
+        source_coverage_complete = _prior_source_coverage_complete(prior)
+        prior_date = _valid_date(prior.get("data_date"))
+        prior_is_absence = prior.get("status") in {
+            "not_present_in_current_public_outputs",
+            "not_observed_due_to_source_coverage_gap",
+            "absence_status_unknown_due_to_source_gap",
+        }
+        if prior_is_absence and prior_date and prior_date < target_date and source_coverage_complete:
+            # Retire only after a later, distinct observation date with complete source coverage.
+            continue
+        if prior_is_absence and prior_date == target_date:
+            absence_status = (
+                "not_present_in_current_public_outputs"
+                if source_coverage_complete
+                else "not_observed_due_to_source_coverage_gap"
+            )
+            continuity_status = "same_observation_date_rerun"
+        elif source_coverage_complete:
+            absence_status = "not_present_in_current_public_outputs"
+            continuity_status = "source_coverage_complete_absence_observation"
+        else:
+            absence_status = (
+                "absence_status_unknown_due_to_source_gap"
+                if prior_is_absence else "not_observed_due_to_source_coverage_gap"
+            )
+            continuity_status = "source_output_coverage_incomplete"
         output.append({
             "symbol": symbol,
             "name": str(prior.get("name") or symbol)[:80],
-            "status": "not_present_in_current_public_outputs",
+            "status": absence_status,
             "market_stage": "cross_unit_research_only",
             "candidate_type": "cross_unit_leader_competition_watch",
             "role": "prior_observation_not_current",
@@ -1412,12 +1495,21 @@ def build_leader_competition_watch(
             "first_seen": _valid_date(prior.get("first_seen")) or target_date,
             "last_seen": _valid_date(prior.get("last_seen")) or target_date,
             "data_date": target_date,
+            "absence_marker_date": prior_date if prior_is_absence else target_date,
+            "absence_source_coverage_status": (
+                "complete_for_prior_upstream_sources"
+                if source_coverage_complete else "incomplete_or_unknown"
+            ),
+            "observation_continuity_status": continuity_status,
             "verified": False,
             "recommendation_scope": "research_only_no_vote_no_central_rank",
             "source_ids": ["prior_u30_public_output"],
             "evidence_refs": [],
-            "reason": "上次U30公开观察对象本次未出现在同日公开摘要；只记录缺席，不代表地位下降、失效或被替代。",
-            "risks": ["上游单元未运行、输出缺失或日期错配均可能造成缺席"],
+            "reason": (
+                "仅当此前贡献角色的上游单元均提供同日有效公开输出时，才记录其未出现在当前公开摘要；"
+                "来源缺失、日期错配或U30成员覆盖未知时不推断退出。"
+            ),
+            "risks": ["上游单元未运行、输出缺失、日期错配或U30成员覆盖未知均不能证明对象退出"],
             "invalid_conditions": ["后续同日公开输出重新出现时恢复观察"],
         })
     return output

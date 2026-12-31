@@ -425,3 +425,12 @@ P4纯函数、公开输出消费和状态变化回归已由PR #359合入main；�
 - 明确非原子成员交集使用`u30_non_atomic_cross_board_membership_candidate`；缺失/非法原子性使用`u30_cross_board_membership_integrity_unknown`。
 - 只有显式`membership_cross_board_snapshot_atomic=true`且各板块原子性状态一致时，才使用`u30_same_date_atomic_cross_board_member_watch`。
 - 输出`membership_evidence_status`供后续审查；U30角色仍为研究观察，不代表正式龙头身份、历史PIT或交易信号。
+
+### 30.11 龙头竞争连续性与缺席判断必须双重校验（2026-12-31）
+
+- 每条观察保留上次事实日期、两次观察之间的交易日数及连续性状态；同一事实日期重复运行只能标为`same_observation_date_rerun`，不得冒充跨日持续。
+- 只有上次和本次均为已确认交易日，且闭区间恰有两个交易日，才标记`consecutive_trading_sessions`；缺日、非交易日或日历未知分别保留状态。
+- “未出现在本次公开摘要”仅在此前贡献该角色的所有U01/U02/U03来源均提供本次同日有效输出、且相关角色箱结构有效时成立；来源缺失或日期错配只标为`not_observed_due_to_source_coverage_gap`。
+- U30成员交集缺席无法仅凭空列表确认成员覆盖，因此不能单独据此判定退出。
+- 缺席标记按不同事实日期计周期；同一事实日期重复运行保留标记，只有后续不同日期且来源覆盖完整时才退役。
+- 所有状态均为公开输出观察连续性，不代表股票地位、正式龙头身份、交易信号或真实业务退出。

@@ -701,21 +701,116 @@ class U30CrossBoardTests(unittest.TestCase):
         )
         self.assertEqual(narrowed[0]["status"], "role_narrowed")
 
-    def test_leader_competition_emits_one_cycle_absence_marker_then_retires(self):
+    def test_leader_competition_absence_requires_complete_same_date_source_output(self):
         previous = [{
-            "symbol": "sh600000", "name": "甲",
-            "status": "persisting",
+            "symbol": "sh600000", "name": "甲", "status": "persisting",
             "unit_role": ["u01_current_leader_strategy_recommendation"],
             "source_units": ["u01_leader"], "source_boxes": ["recommend"],
             "first_seen": "2026-12-28", "last_seen": "2026-12-29",
+            "data_date": "2026-12-29",
         }]
-        absent = build_leader_competition_watch({}, [], previous, as_of="2026-12-30")
-        self.assertEqual(absent[0]["status"], "not_present_in_current_public_outputs")
-        self.assertEqual(absent[0]["last_seen"], "2026-12-29")
-        self.assertEqual(
-            build_leader_competition_watch({}, [], absent, as_of="2026-12-31"),
-            [],
+        unavailable = build_leader_competition_watch(
+            {}, [], previous, as_of="2026-12-30"
         )
+        self.assertEqual(
+            unavailable[0]["status"], "not_observed_due_to_source_coverage_gap"
+        )
+        self.assertEqual(
+            unavailable[0]["absence_source_coverage_status"], "incomplete_or_unknown"
+        )
+        complete_empty = build_leader_competition_watch(
+            {"u01_leader": self._leader_public_record(
+                "u01_leader", "2026-12-30", recommend=[]
+            )},
+            [], previous, as_of="2026-12-30",
+        )
+        self.assertEqual(
+            complete_empty[0]["status"], "not_present_in_current_public_outputs"
+        )
+        self.assertEqual(complete_empty[0]["last_seen"], "2026-12-29")
+        self.assertEqual(
+            complete_empty[0]["absence_source_coverage_status"],
+            "complete_for_prior_upstream_sources",
+        )
+
+    def test_leader_competition_absence_marker_survives_same_date_reruns(self):
+        marker = [{
+            "symbol": "sh600000", "name": "甲",
+            "status": "not_present_in_current_public_outputs",
+            "unit_role": ["u01_current_leader_strategy_recommendation"],
+            "source_units": ["u01_leader"], "source_boxes": ["recommend"],
+            "first_seen": "2026-12-28", "last_seen": "2026-12-29",
+            "data_date": "2026-12-30",
+        }]
+        same_day = build_leader_competition_watch(
+            {"u01_leader": self._leader_public_record(
+                "u01_leader", "2026-12-30", recommend=[]
+            )},
+            [], marker, as_of="2026-12-30",
+        )
+        self.assertEqual(len(same_day), 1)
+        self.assertEqual(
+            same_day[0]["status"], "not_present_in_current_public_outputs"
+        )
+        self.assertEqual(
+            same_day[0]["observation_continuity_status"], "same_observation_date_rerun"
+        )
+        next_day = build_leader_competition_watch(
+            {"u01_leader": self._leader_public_record(
+                "u01_leader", "2026-12-31", recommend=[]
+            )},
+            [], same_day, as_of="2026-12-31",
+        )
+        self.assertEqual(next_day, [])
+
+    def test_leader_competition_continuity_marks_same_date_and_calendar_gaps(self):
+        from unittest.mock import patch
+        previous = [{
+            "symbol": "sh600000", "name": "甲", "status": "persisting",
+            "unit_role": ["u01_current_leader_strategy_recommendation"],
+            "source_units": ["u01_leader"], "source_boxes": ["recommend"],
+            "first_seen": "2026-12-28", "last_seen": "2026-12-29",
+            "data_date": "2026-12-29",
+        }]
+        outputs = {"u01_leader": self._leader_public_record(
+            "u01_leader", "2026-12-30",
+            recommend=[{"symbol": "sh600000", "name": "甲"}],
+        )}
+        with patch("units.u30_cross_board.trade_calendar.is_trading_day",
+                   side_effect=lambda day: day.weekday() < 5):
+            next_session = build_leader_competition_watch(
+                outputs, [], previous, as_of="2026-12-30"
+            )
+            self.assertEqual(
+                next_session[0]["observation_continuity_status"],
+                "consecutive_trading_sessions",
+            )
+            self.assertEqual(
+                next_session[0]["observation_interval_trading_sessions"], 2
+            )
+            same_day = build_leader_competition_watch(
+                {"u01_leader": self._leader_public_record(
+                    "u01_leader", "2026-12-29",
+                    recommend=[{"symbol": "sh600000", "name": "甲"}],
+                )},
+                [], previous, as_of="2026-12-29",
+            )
+            self.assertEqual(
+                same_day[0]["observation_continuity_status"],
+                "same_observation_date_rerun",
+            )
+            gap = build_leader_competition_watch(
+                {"u01_leader": self._leader_public_record(
+                    "u01_leader", "2026-12-31",
+                    recommend=[{"symbol": "sh600000", "name": "甲"}],
+                )},
+                [], previous, as_of="2026-12-31",
+            )
+            self.assertEqual(
+                gap[0]["observation_continuity_status"],
+                "nonconsecutive_trading_sessions",
+            )
+            self.assertEqual(gap[0]["observation_interval_trading_sessions"], 3)
 
     def test_cross_board_role_requires_same_date_and_preserves_unknown_integrity(self):
         outputs = {}
