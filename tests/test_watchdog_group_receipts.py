@@ -342,10 +342,11 @@ class WatchdogGroupReceiptTests(unittest.TestCase):
         self.assertNotIn("u14_market_feed", uids)
 
     def test_complete_market_feed_receipt_prevents_duplicate_u14_fetch(self):
+        now = datetime.fromisoformat("2026-12-25T11:00:00+08:00")
         uids = run_group.watchdog_unit_order(
             ["daily", "prelayout"],
             prior_summaries=[self.market_summary()],
-            today="2026-12-25")
+            today="2026-12-25", now=now)
         self.assertNotIn("u14_market_feed", uids)
 
     def test_u14_failure_does_not_block_later_independent_unit(self):
