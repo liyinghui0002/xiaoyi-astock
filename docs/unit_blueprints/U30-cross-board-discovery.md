@@ -552,3 +552,16 @@ U30只有在以下引用全部真实、完整且可回读时，才可把某期�
 - runtime-data中仍没有U30公开输出；因此没有自然U30结果、没有合格的U13行业资金—U14基准价格同周期互验，也不能生成中位启动结论。
 
 本次只读复核没有触发运行、探针、重试或数据写入。U13个股窗口局部完整、U14存在部分个股K线，均不能替代行业资金事实、指数基准K线、逐项血缘闭合和U30自然回执。缺口继续保持UNKNOWN/不可互验。
+
+
+
+## 41. 精确HEAD回归失败复盘与证据引用修正（2026-12-31）
+
+本轮PR CI曾暴露两类测试口径问题，均在研究分支内修正，不涉及真实来源探针或生产事实写入：
+
+- 时间字段：U30最初将U13 `published_at` 与U14 `collected_at` 按必须带时区的时间解析；但仓库 `core.clock.now_iso()` 实际返回上海本地无偏移字符串。receipt-lineage精确HEAD检查因此失败。现改为要求完整、可解析、日期与as_of一致的系统时间字符串；不伪造时区偏移，也不把系统采集时间升级为供应商源时间。新增本地无偏移时间正向回归。
+- 事实身份：U14实际K线事实的kind是逐标的 `market_kline_daily_{symbol}`，基准为 `market_kline_daily_sh000001`，不是通用manifest kind。U30互验引用与source_ids必须保留这两个实际事实身份。更新测试fixture与source-id断言，并新增直接断言确保evidence_refs保留个股/基准kind。
+- 当前已完成的上一精确代码HEAD `80f131cbbab52018825f9d07691300c13acbc95e`：U30专项85 tests / OK；全仓库2900 tests / OK；receipt-lineage Run `52903832215` / Job `163784744495` SUCCESS；unit-tests Run `52903832123` / Job `163784744207` SUCCESS；branch freshness Run `52903832134` / Job `163784744536` SUCCESS，compare 17 ahead / 0 behind。
+- 上述CI只证明该精确HEAD的沙箱测试；当前分支随后有一笔仅增加本节第39节source-id文档规则的文档提交，必须对新HEAD重新跑CI，不能沿用父HEAD的绿色状态。
+
+修复后仍不证明U13行业资金恢复、U14指数基准可用、PIT合格、U30自然运行或生产准入完成。
