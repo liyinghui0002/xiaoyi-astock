@@ -61,6 +61,17 @@ def _safe_ci_id(value: object, limit: int = 200) -> str:
     return raw
 
 
+def _safe_ci_date(value: object) -> str | None:
+    """Keep only a strict YYYY-MM-DD business date in public group receipts."""
+    if not isinstance(value, str) or len(value) != 10:
+        return None
+    try:
+        parsed = date.fromisoformat(value)
+    except ValueError:
+        return None
+    return parsed.isoformat() if parsed.isoformat() == value else None
+
+
 def _safe_ci_frame(value: object):
     if not isinstance(value, dict):
         return None
@@ -286,6 +297,9 @@ def _sanitize_ci_receipt(value: object) -> dict | None:
         "started_at": _safe_ci_text(value.get("started_at"), 40),
         "finished_at": _safe_ci_text(value.get("finished_at"), 40),
         "phase": _safe_ci_text(value.get("phase"), 40),
+        # U27 cross-day report lineage: retain the validated business target date,
+        # not raw free text, so runtime-data can prove the report's intended day.
+        "target_day": _safe_ci_date(value.get("target_day")),
         "trade_day": value.get("trade_day") if isinstance(value.get("trade_day"), bool) else None,
         "trade_day_status": value.get("trade_day_status") if isinstance(value.get("trade_day_status"), bool) else None,
         "status": _safe_ci_text(value.get("status"), 40).lower(),
