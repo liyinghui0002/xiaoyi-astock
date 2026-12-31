@@ -1,3 +1,9 @@
+## 2026-12-31｜PR #484 同步最新main运行产物并复验
+
+- **主干推进**：main从`6d1c2819c263d9df378421371fc67b39e6464f7c`前进到`db6ec5262fa6b3f6ea16efddc862f896fa45ed03`，仅新增`reports/notifications/outbox/.worker.lock`与一条报告outbox回执；与PR #484的17个代码/文档/测试文件无路径重叠。
+- **同步方式**：在PR分支构建双父merge commit `867cbbeffce2b1cd69d87a0e1af11cf1ec0c1493`，父提交分别为原PR HEAD `5339d719c01f606b121831a24888e1505885358c` 与最新main `db6ec5262fa6b3f6ea16efddc862f896fa45ed03`；main报告/outbox文件保留，PR改动逐文件保留。PR base已自动更新至最新main；compare 29 ahead / 0 behind。
+- **精确HEAD CI**：U28 Run `52907924730` / Job `163798116659` SUCCESS，`2903 tests / OK`，manifest 29 units / 0 errors / 2 warnings，artifact `18306632208`；U27通知安全 Run `52907924726` / Job `163798116425` SUCCESS；fingerprint Run `52907924705` / Job `163798116460` SUCCESS；freshness Run `52907924687` / Job `163798116356` SUCCESS。
+- **状态**：PR #484仍Draft/Open/未合并；PR #478已关闭为被#483替代，未合并、分支保留。没有改main、生产cron、Secret、Runner权限、通知开关/收件人、交易策略或runtime-data；没有dispatch/rerun/cancel或真实发送。
 ## 2026-12-31｜PR #484 最新主干续接与精确HEAD验收
 
 - **当前基线**：main `6d1c2819c263d9df378421371fc67b39e6464f7c`；分支 `fix/u27-report-readability-and-schedule-guard-20261231-r2`；PR [#484](https://github.com/liyinghui0002/xiaoyi-astock/pull/484)；精确HEAD `4d08f2771c7a26052801b261345b7a959a0750af`（U27新闻URL身份去重修复后）；compare 26 ahead / 0 behind；PR Draft、open、未合并。
