@@ -1,3 +1,10 @@
+## 2026-12-31 18:20 +08｜U13/U14最新runtime-data复核（Run 52938031925）
+- **最新组回执**：Run `52938031925`，2026-12-31 17:16:20–17:20:53 +08，group=intraday、phase=afterhours、status=done。
+- **U13**：status=partial、written=49、fund_flow_records=10202；49个目标覆盖47个、优先目标10/10；full provider timestamp=0、date-only=6000、unclassified=4202；内部一致性7562/0 mismatch；provider switch=2；cross-source sign checked=0；sector boards covered=0、linkage=0、49个UNKNOWN、sector_fetch_status=board_list_failed；完整3/5/10/20日窗口各13只；minute_ok=9、minute_missing=1、minute_proxy_outlier=1。窗口覆盖增加不代表供应商时间、行业联动或跨源方向校验恢复。
+- **U14**：status=success、symbols=5586、date_basis=cross_source_sampled、source_timestamp=missing、date_verification_status=verified、written=0；其market_kline_daily事实16:29:51采集，source_timestamp仍missing、quality_status=partial，个股K线样本quality_status=ok但source_timestamp同样missing。
+- **后续组**：17:27 daily Run `52939644779` 与17:40 prelayout Run `52941413498` 均skipped、receipts为空。PR #494于18:18左右合入后，当前尚无新的自然watchdog/U14回执；U14观察年龄保护的生产验证仍pending。
+- **判定**：最新事实以Run `52938031925` 为准，替代先前16:28 Run `52931518804` 的“最新”表述；代码/CI通过与真实数据恢复继续分开验收。
+
 ## 2026-12-31 18:07 +08｜U14观察时效修复清洁移植与自然运行复核（E-171）
 - **基线与候选**：main基线 `dfe8843b5a84ec3f9228108d9a554508c2712979`；从PR #487仅移植 `ci/run_group.py`、`tests/test_watchdog_group_receipts.py` 与U14学习记录；PR #487原始changed files含报告/outbox/lock运行产物，不整支合并。E-171已进入main；PR #494 HEAD `bcf842895dae8f286183634ecfd32b3e5e360713`，8 ahead / 0 behind，7个文件，merge commit `87145e3467a5d2c27d2a93c704ea45075fca6807`。
 - **自然运行证据**：Run `52913202931` 是自然`schedule`事件，watchdog未刷新U14；前序U14 Run `52889981136` 于10:56:12 +08开始，`source_timestamp=missing`、`date_basis=cross_source_sampled`、`date_verification_status=verified`。Run `52917001288` 与 `52920875953` 是`workflow_dispatch`，不是自然schedule；两次仍复用同一旧U14回执，不计入自然调度存活。
