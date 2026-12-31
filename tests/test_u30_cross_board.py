@@ -493,6 +493,20 @@ class U30CrossBoardTests(unittest.TestCase):
             "u13_u14_trading_session_dates_mismatch",
         )
 
+    def test_u13_u14_flow_price_cross_validation_accepts_shanghai_local_naive_timestamps(self):
+        output = self._u13_public_output()
+        summary = read_u13_flow_window_summary(output, as_of="2026-12-29")
+        symbol_summary = summary["by_symbol"]["sh600000"]
+        symbol_summary["output_ref"]["published_at"] = "2026-12-29 16:00:00"
+        response = {"symbol": "sh600000", "u13_flow_windows": symbol_summary}
+        matrix = self._u14_price_matrix(symbol_summary)
+        matrix["stock_fact_ref"]["collected_at"] = "2026-12-29 16:00:00"
+        matrix["benchmark_fact_ref"]["collected_at"] = "2026-12-29 16:00:00"
+        result = build_u13_u14_flow_price_validation(
+            [response], [matrix], as_of="2026-12-29"
+        )
+        self.assertEqual(result[0]["comparable_window_count"], 4)
+
     def test_u13_u14_flow_price_cross_validation_rejects_unresolved_u13_output_reference(self):
         for missing_field in ("run_id", "published_at", "rule_version"):
             with self.subTest(missing_field=missing_field):
