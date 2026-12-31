@@ -786,7 +786,10 @@ def build_cross_board_membership(
                     "kind": board_kind,
                     "source": str(snapshot.get("source") or "unknown"),
                     "consistency_status": str(snapshot.get("consistency_status") or "unknown"),
-                    "snapshot_atomic": snapshot.get("snapshot_atomic") is True,
+                    "snapshot_atomic": (
+                        snapshot.get("snapshot_atomic")
+                        if isinstance(snapshot.get("snapshot_atomic"), bool) else None
+                    ),
                     "collected_at": str(snapshot.get("collected_at") or "missing"),
                     "temporal_provenance_status": str(temporal.get("status") or "unknown"),
                 })
@@ -800,15 +803,20 @@ def build_cross_board_membership(
             item["membership_snapshot_atomicity_status"] = "non_atomic_current_snapshot_candidate"
         else:
             item["membership_snapshot_atomicity_status"] = "snapshot_atomicity_unknown"
-        collection_times = [board.get("collected_at") for board in item["boards"]]
-        if all(value and value != "missing" for value in collection_times):
+        collection_times = [
+            _aware_timestamp(board.get("collected_at"))
+            for board in item["boards"]
+        ]
+        if all(value is not None for value in collection_times):
             item["membership_collection_time_alignment_status"] = (
                 "same_collection_timestamp"
                 if len(set(collection_times)) == 1
                 else "different_collection_timestamps"
             )
         else:
-            item["membership_collection_time_alignment_status"] = "collection_timestamp_missing"
+            item["membership_collection_time_alignment_status"] = (
+                "collection_timestamp_missing_or_invalid"
+            )
         item["membership_cross_board_snapshot_atomic"] = False
     return sorted(overlaps, key=lambda item: (-len(item["boards"]), item["symbol"]))
 

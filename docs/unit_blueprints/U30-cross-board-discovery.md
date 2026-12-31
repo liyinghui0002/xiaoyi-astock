@@ -411,3 +411,10 @@ P4纯函数、公开输出消费和状态变化回归已由PR #359合入main；�
 - `same_collection_date`只代表日期一致，不代表采集时刻一致；跨板块联合快照原子性固定为false，除非未来供应商提供可验证的共同快照令牌/版本合同并另行实现验证。
 - 当前Sina端点仍为`count_reconciled_non_atomic`，应标为`non_atomic_current_snapshot_candidate`；不得把它提升为已验证成员关系或PIT事实。
 - 价格响应矩阵继承上述成员完整性字段，并明确写入限制；当前成员只能作为非PIT研究候选。
+
+### 30.9 原子性布尔值与采集时间必须保留UNKNOWN三态（2026-12-31）
+
+- `snapshot_atomic`只接受明确布尔值；true、false、缺失/非法必须分别保留，禁止把缺失转换成false。
+- `collected_at`必须是带时区的可解析时间后才能参与采集时刻一致性判断；缺失、无时区或非法格式统一标记`collection_timestamp_missing_or_invalid`。
+- 聚合状态区分`all_individual_board_snapshots_atomic`、`non_atomic_current_snapshot_candidate`和`snapshot_atomicity_unknown`。
+- 即使每个单板块快照均为atomic，也不自动意味着跨板块联合快照atomic；`membership_cross_board_snapshot_atomic`仍固定false。

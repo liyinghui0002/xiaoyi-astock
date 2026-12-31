@@ -215,6 +215,29 @@ class U30CrossBoardTests(unittest.TestCase):
         self.assertEqual(result["coverage"]["membership_duplicate_board_key_count"], 1)
         self.assertEqual(result["coverage"]["membership_snapshots_excluded_duplicate_key"], 2)
 
+    def test_membership_snapshot_atomicity_missing_stays_unknown(self):
+        snapshots = [
+            {"board_code": "industry_a", "board_name": "行业甲", "kind": "industry",
+             "snapshot_date": "2026-12-29", "coverage_status": "complete",
+             "reported_total": 1, "fetched_count": 1,
+             "collected_at": "not-a-timestamp",
+             "symbols": [{"symbol": "sh600000", "name": "甲"}]},
+            {"board_code": "concept_a", "board_name": "概念甲", "kind": "concept",
+             "snapshot_date": "2026-12-29", "coverage_status": "complete",
+             "reported_total": 1, "fetched_count": 1,
+             "symbols": [{"symbol": "sh600000", "name": "甲"}]},
+        ]
+        overlaps = build_cross_board_membership(snapshots, observation_date="2026-12-29")
+        self.assertEqual(len(overlaps), 1)
+        self.assertEqual(
+            overlaps[0]["membership_snapshot_atomicity_status"],
+            "snapshot_atomicity_unknown",
+        )
+        self.assertEqual(
+            overlaps[0]["membership_collection_time_alignment_status"],
+            "collection_timestamp_missing_or_invalid",
+        )
+
     def test_same_board_different_kinds_are_distinct_snapshot_keys(self):
         snapshots = [
             {"board_code": "shared_code", "board_name": "行业", "kind": "industry",
