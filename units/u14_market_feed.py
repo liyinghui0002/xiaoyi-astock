@@ -275,14 +275,6 @@ class U14MarketFeed(UnitBase):
                         "collected_at": old_fact.get("collected_at"),
                         "knowledge_mode": "public_history_reconstruction",
                     }
-                if old_fact and symbol not in index_entries:
-                    index_entries[symbol] = {
-                        "symbol": symbol, "fact_kind": kind,
-                        "bars": len(old_fact.get("payload") or []),
-                        "latest_day": (old_fact.get("payload") or [{}])[-1].get("day"),
-                        "collected_at": old_fact.get("collected_at"),
-                        "knowledge_mode": "public_history_reconstruction",
-                    }
         covered = set(index_entries).intersection(universe)
         uncovered = sorted(set(universe) - covered)
         bars_retained = sum(
