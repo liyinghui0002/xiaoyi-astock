@@ -103,6 +103,17 @@ class ScheduleLossGuardTests(unittest.TestCase):
             paths,
         )
 
+    def test_completed_manual_run_does_not_mask_missing_schedule(self):
+        now = datetime(2026, 12, 31, 10, 0, tzinfo=SH)
+        manual_fresh = _run("completed", 2, now, event="workflow_dispatch")
+        self.assertEqual(guard_reason(now, [manual_fresh]), "dispatch_watchdog")
+
+    def test_fresh_manual_run_does_not_mask_stale_schedule(self):
+        now = datetime(2026, 12, 31, 10, 0, tzinfo=SH)
+        manual_fresh = _run("completed", 2, now, event="workflow_dispatch")
+        schedule_stale = _run("completed", 45, now, event="schedule")
+        self.assertEqual(guard_reason(now, [manual_fresh, schedule_stale]), "dispatch_watchdog")
+
     def test_guard_window_bounds_cover_report_groups(self):
         # 08:25 起覆盖 08:40 早盘；16:10 止覆盖 15:10 盘后及其迟到补跑。
         self.assertLessEqual(GUARD_WINDOW_START_MIN, 8 * 60 + 40)
