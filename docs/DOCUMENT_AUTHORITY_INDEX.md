@@ -346,3 +346,9 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - **代码/测试**：`core/index_kline_normalize.py`、`tests/test_index_kline_normalize.py`；缺失数值字段不再导致来源单位证据丢失。
 - **验证**：HEAD `6305243273c3ca1f11be8ba928cc4f57db530fea`，U28 2891 tests / OK，Freshness SUCCESS。后续仅文档提交需以新HEAD再次核对文档CI；代码行为验证对应上述精确代码/测试HEAD。
 - **准入边界**：供应商许可仍NOT_VERIFIED；无真实样本、多日稳定性或生产PIT证据，不在线探测、不写生产事实。
+
+
+## 2026-12-31｜U14离线跨来源OHLC比较（PR #472）
+- **审计契约**：`docs/audit/u14-multi-source-index-fallback-qualification.md` §2.4，定义`match / mismatch / incomplete`，并明确OHLC-only比较边界。
+- **代码/测试**：`core/index_kline_normalize.py::compare_index_kline_ohlc`、`tests/test_index_kline_normalize.py`。不比较单位未核实的量额换手字段；无真实供应商样本时不得报告实际一致率。
+- **精确验证**：代码/测试HEAD `e57a5c63fb19c2b5ad9018e0dde71a0069fea197`，U28 2895 tests / OK，Freshness SUCCESS。文档后继HEAD需单独核对其CI。
