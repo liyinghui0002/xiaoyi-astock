@@ -619,6 +619,34 @@ def flatten_board_facts(board_facts: list[dict[str, Any]]) -> list[dict[str, Any
     return rows
 
 
+def _board_observation_session_interval(
+    previous_date: str, latest_date: str
+) -> tuple[int | None, str | None]:
+    """Count verified exchange sessions between two observed board dates, inclusive."""
+    start = date.fromisoformat(previous_date)
+    end = date.fromisoformat(latest_date)
+    if start >= end:
+        return None, "invalid_observation_interval"
+    first_status = trade_calendar.is_trading_day(start)
+    last_status = trade_calendar.is_trading_day(end)
+    if first_status is None or last_status is None:
+        return None, "exchange_calendar_unknown"
+    if first_status is False or last_status is False:
+        return None, "observation_date_not_trading_day"
+    session_count = 0
+    cursor = start
+    while cursor <= end:
+        status = trade_calendar.is_trading_day(cursor)
+        if status is None:
+            return None, "exchange_calendar_unknown"
+        if status is True:
+            session_count += 1
+        cursor += timedelta(days=1)
+    if session_count < 2:
+        return None, "invalid_observation_interval"
+    return session_count, None
+
+
 def build_board_event_timeline(board_snapshots: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Build an observed board timeline; same-day snapshots collapse to the latest receipt."""
     latest_by_day: dict[tuple[str, str, str], dict[str, Any]] = {}
@@ -657,8 +685,21 @@ def build_board_event_timeline(board_snapshots: list[dict[str, Any]]) -> list[di
             round(current_change - prior_change, 4)
             if current_change is not None and prior_change is not None else None
         )
+        previous_date = previous.get("data_date") if previous else None
+        interval_sessions = None
+        interval_error = None
+        if previous_date:
+            interval_sessions, interval_error = _board_observation_session_interval(
+                previous_date, latest["data_date"]
+            )
         if delta is None:
             state = "observed_single_snapshot"
+        elif interval_error == "exchange_calendar_unknown":
+            state = "observed_return_delta_calendar_unknown"
+        elif interval_error:
+            state = "observed_date_not_trading_day"
+        elif interval_sessions != 2:
+            state = "observed_return_delta_nonconsecutive_sessions"
         elif delta > 0:
             state = "daily_return_accelerating"
         elif delta < 0:
@@ -669,7 +710,6 @@ def build_board_event_timeline(board_snapshots: list[dict[str, Any]]) -> list[di
             row["data_date"] for row in observations
             if row.get("change_pct") is not None and row["change_pct"] > 0
         ]
-        previous_date = previous.get("data_date") if previous else None
         interval_days = (
             (date.fromisoformat(latest["data_date"]) - date.fromisoformat(previous_date)).days
             if previous_date else None
@@ -682,6 +722,17 @@ def build_board_event_timeline(board_snapshots: list[dict[str, Any]]) -> list[di
             "last_observed_date": latest["data_date"],
             "previous_observed_date": previous_date,
             "observation_interval_calendar_days": interval_days,
+            "observation_interval_trading_sessions": interval_sessions,
+            "observation_sessions_consecutive": (
+                interval_sessions == 2 if interval_sessions is not None else None
+            ),
+            "delta_interpretation_status": (
+                "calendar_unknown" if interval_error == "exchange_calendar_unknown"
+                else "invalid_observed_date" if interval_error
+                else "consecutive_trading_sessions" if interval_sessions == 2
+                else "nonconsecutive_trading_sessions" if interval_sessions is not None
+                else "single_observation"
+            ),
             "observed_dates": [row["data_date"] for row in observations],
             "first_positive_date": positive_dates[0] if positive_dates else None,
             "first_positive_daily_return_date": positive_dates[0] if positive_dates else None,
@@ -692,7 +743,11 @@ def build_board_event_timeline(board_snapshots: list[dict[str, Any]]) -> list[di
             "daily_return_delta_pp": delta,
             "delta_basis": "difference_between_two_latest_observed_daily_return_percentages",
             "state": state,
-            "state_semantics": "daily_return_acceleration_only_not_cumulative_board_strength",
+            "state_semantics": (
+                "daily_return_acceleration_only_not_cumulative_board_strength"
+                if interval_sessions == 2
+                else "observed_daily_return_delta_only_not_acceleration"
+            ),
             "latest_amount": latest.get("amount"),
             "constituent_count": latest.get("constituent_count"),
             "lead_name": latest.get("lead_name"),
