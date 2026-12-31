@@ -688,15 +688,35 @@ def build_board_event_timeline(board_snapshots: list[dict[str, Any]]) -> list[di
     return result
 
 
+def _duplicate_membership_snapshot_keys(
+    member_snapshots: list[dict[str, Any]],
+    target_date: str,
+) -> set[tuple[str, str]]:
+    """Identify same-board, same-day duplicate snapshots that must never be unioned."""
+    counts: dict[tuple[str, str], int] = defaultdict(int)
+    for snapshot in member_snapshots:
+        if not isinstance(snapshot, dict):
+            continue
+        if _valid_date(snapshot.get("snapshot_date")) != target_date:
+            continue
+        board_code = str(snapshot.get("board_code") or "").strip()
+        if not board_code:
+            continue
+        board_kind = str(snapshot.get("kind") or "unknown").strip() or "unknown"
+        counts[(board_kind, board_code)] += 1
+    return {key for key, count in counts.items() if count > 1}
+
+
 def build_cross_board_membership(
     member_snapshots: list[dict[str, Any]],
     *,
     observation_date: str,
 ) -> list[dict[str, Any]]:
-    """Return only same-collection-date, count-reconciled overlaps; partial pages never count."""
+    """Return only unique, same-day, count-reconciled board snapshots; duplicates never union."""
     target_date = _valid_date(observation_date)
     if not target_date:
         return []
+    duplicate_keys = _duplicate_membership_snapshot_keys(member_snapshots, target_date)
     by_symbol: dict[str, dict[str, Any]] = {}
     for snapshot in member_snapshots:
         if not isinstance(snapshot, dict):
@@ -706,6 +726,10 @@ def build_cross_board_membership(
         snapshot_date = _valid_date(snapshot.get("snapshot_date"))
         if snapshot_date != target_date:
             continue
+        board_code = str(snapshot.get("board_code") or "").strip()
+        board_kind = str(snapshot.get("kind") or "unknown").strip() or "unknown"
+        if not board_code or (board_kind, board_code) in duplicate_keys:
+            continue
         symbols = snapshot.get("symbols")
         if not isinstance(symbols, list):
             continue
@@ -714,9 +738,6 @@ def build_cross_board_membership(
         if (isinstance(reported, bool) or not isinstance(reported, int)
                 or isinstance(fetched, bool) or not isinstance(fetched, int)
                 or reported != fetched or fetched != len(symbols)):
-            continue
-        board_code = str(snapshot.get("board_code") or "")
-        if not board_code:
             continue
         normalized_symbols: list[tuple[str, dict[str, Any]]] = []
         seen_symbols: set[str] = set()
@@ -750,7 +771,6 @@ def build_cross_board_membership(
                 ),
                 "membership_pit_eligible": bool(snapshot.get("pit_eligible") is True),
             })
-            board_kind = str(snapshot.get("kind") or "unknown")
             entry["membership_pit_eligible"] = (
                 entry["membership_pit_eligible"] and snapshot.get("pit_eligible") is True
             )
@@ -1420,6 +1440,18 @@ def analyze_u30_inputs(
         if isinstance(item, dict) and item.get("coverage_status") == "complete"
         and _valid_date(item.get("snapshot_date")) == member_observation_date
     )
+    duplicate_membership_keys = _duplicate_membership_snapshot_keys(
+        member_snapshots, member_observation_date or ""
+    ) if member_observation_date else set()
+    duplicate_membership_snapshots_excluded = sum(
+        1 for item in member_snapshots
+        if isinstance(item, dict)
+        and _valid_date(item.get("snapshot_date")) == member_observation_date
+        and (
+            str(item.get("kind") or "unknown").strip() or "unknown",
+            str(item.get("board_code") or "").strip(),
+        ) in duplicate_membership_keys
+    )
     dates = sorted({row["data_date"] for row in board_rows})
     board_event_watch = [
         row for row in board_timeline
@@ -1442,6 +1474,8 @@ def analyze_u30_inputs(
         "board_event_watch_emitted": min(30, len(board_event_watch)),
         "membership_snapshots_received": len(member_snapshots),
         "membership_snapshots_complete": complete_memberships,
+        "membership_duplicate_board_key_count": len(duplicate_membership_keys),
+        "membership_snapshots_excluded_duplicate_key": duplicate_membership_snapshots_excluded,
         "cross_board_symbol_count": len(overlaps),
         "cross_board_watch_emitted": min(100, len(responses)),
         "market_rows": len(market_rows),

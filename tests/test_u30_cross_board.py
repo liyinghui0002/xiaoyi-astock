@@ -175,6 +175,51 @@ class U30CrossBoardTests(unittest.TestCase):
         self.assertEqual(overlaps[0]["membership_observation_basis"], "collection_date")
 
 
+    def test_duplicate_same_board_same_day_snapshots_are_not_unioned(self):
+        snapshots = [
+            {"board_code": "industry_a", "board_name": "行业甲", "kind": "industry",
+             "snapshot_date": "2026-12-29", "coverage_status": "complete",
+             "reported_total": 1, "fetched_count": 1,
+             "symbols": [{"symbol": "sh600000", "name": "甲"}]},
+            {"board_code": "industry_a", "board_name": "行业甲", "kind": "industry",
+             "snapshot_date": "2026-12-29", "coverage_status": "complete",
+             "reported_total": 1, "fetched_count": 1,
+             "symbols": [{"symbol": "sz000001", "name": "乙"}]},
+            {"board_code": "concept_a", "board_name": "概念甲", "kind": "concept",
+             "snapshot_date": "2026-12-29", "coverage_status": "complete",
+             "reported_total": 2, "fetched_count": 2,
+             "symbols": [
+                 {"symbol": "sh600000", "name": "甲"},
+                 {"symbol": "sz000001", "name": "乙"},
+             ]},
+        ]
+        result = analyze_u30_inputs([], snapshots, {
+            "data_date": "2026-12-29",
+            "collected_at": "2026-12-29T16:00:00+08:00",
+            "payload": [],
+        }, None)
+        self.assertEqual(result["coverage"]["cross_board_symbol_count"], 0)
+        self.assertEqual(result["coverage"]["membership_duplicate_board_key_count"], 1)
+        self.assertEqual(result["coverage"]["membership_snapshots_excluded_duplicate_key"], 2)
+
+    def test_same_board_different_kinds_are_distinct_snapshot_keys(self):
+        snapshots = [
+            {"board_code": "shared_code", "board_name": "行业", "kind": "industry",
+             "snapshot_date": "2026-12-29", "coverage_status": "complete",
+             "reported_total": 1, "fetched_count": 1,
+             "symbols": [{"symbol": "sh600000", "name": "甲"}]},
+            {"board_code": "shared_code", "board_name": "概念", "kind": "concept",
+             "snapshot_date": "2026-12-29", "coverage_status": "complete",
+             "reported_total": 1, "fetched_count": 1,
+             "symbols": [{"symbol": "sh600000", "name": "甲"}]},
+        ]
+        overlaps = build_cross_board_membership(snapshots, observation_date="2026-12-29")
+        self.assertEqual(len(overlaps), 1)
+        self.assertEqual(
+            {(board["kind"], board["board_code"]) for board in overlaps[0]["boards"]},
+            {("industry", "shared_code"), ("concept", "shared_code")},
+        )
+
     def test_duplicate_symbol_invalidates_entire_membership_snapshot(self):
         snapshots = [
             {"board_code": "new_blhy", "board_name": "行业甲", "kind": "industry",
