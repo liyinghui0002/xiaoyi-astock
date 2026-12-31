@@ -615,3 +615,10 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - **规则标记**：U30 投产准入证据核销接手自检（段 108 证据驱动升级）
 
 3. **来源身份绑定**：U13首次观察时间按 `(symbol, vendor, data_date)` 保留；切换供应商不得继承其他来源的first_observed_at。供应商发布截止点必须严格越过才判stale，等于截止点仍为awaiting_source_publication。
+
+## TARGET_DAY_SAFE_RECEIPT_001｜跨日目标日期的持久化回执
+
+- `target_day` 是跨日补跑的业务归属日期，不等同于 workflow 创建日、运行时交易日或报告文件名。
+- `ci/run_group.py` 原始组摘要中的目标日必须由 `ci/snapshot.py::_sanitize_ci_receipt` 以严格 `YYYY-MM-DD` 格式净化后写入 runtime-data；缺失/非法值为 `null`，不得猜测或从报告文件名反推。
+- 必须测试 `snapshot._stage` 之后的最终 JSON，确认有效目标日保留、非法/缺失日期 fail-closed；同时确认秘密、URL query、绝对路径和 U08 私有内容仍被剔除。
+- 实际入口：`AGENTS.md` 本规则、此启动自检、`ci/xiaoyi_full_mode_preflight.py` 的必需标记检查与 `tests/test_xiaoyi_full_mode_preflight.py` 负向测试。生产自然回执仍需直接回读 `target_day` 并与 U27 coverage.day、报告文件名和 outbox 日期核对。
