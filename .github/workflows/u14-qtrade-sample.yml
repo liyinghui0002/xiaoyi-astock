@@ -1,19 +1,20 @@
 name: U14 QTrade annual shard research probe
 
 on:
-  push:
-    branches:
-      - gpt/pre-layout-radar-u28-20261223
-    paths:
-      - "scripts/validate_qtrade_2024_sample.py"
-      - "scripts/replay_qtrade_u28_universe.py"
-      - ".github/workflows/u14-qtrade-sample.yml"
+  workflow_dispatch:
+    inputs:
+      confirm_provider_access:
+        description: "Confirm the source-specific data rights and access rules have been reviewed before any online request"
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   qtrade-probe:
+    if: github.event_name == 'workflow_dispatch' && inputs.confirm_provider_access == true
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
