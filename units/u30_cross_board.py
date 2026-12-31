@@ -72,7 +72,14 @@ def _fact_reference(fact: dict[str, Any] | None) -> dict[str, Any] | None:
         "fact_id", "fact_version", "kind", "data_date",
         "collected_at", "source_timestamp",
     )
-    result = {key: fact.get(key) for key in fields if fact.get(key) is not None}
+    result = {}
+    for key in fields:
+        value = fact.get(key)
+        if value is None:
+            continue
+        if isinstance(value, str) and value.strip().lower() in {"", "missing", "unknown"}:
+            continue
+        result[key] = value
     return result or None
 
 
@@ -348,9 +355,23 @@ def read_u13_flow_window_summary(
                 "available" if complete_count == len(_U13_FLOW_WINDOW_HORIZONS)
                 else "partial" if complete_count else "window_contract_incomplete"
             )
+        output_ref = {
+            "unit_id": "u13_fund_flow",
+            "box": "flow_windows",
+            "data_date": target_date,
+        }
+        for field in ("published_at", "run_id", "rule_version"):
+            value = output_record.get(field)
+            if isinstance(value, str) and value.strip():
+                output_ref[field] = value
+        payload_fact_ref = _fact_reference(payload.get("fact_ref"))
+        if payload_fact_ref:
+            output_ref["fact_ref"] = payload_fact_ref
         by_symbol[symbol] = {
             "status": symbol_status,
-            "data_date": target_date, "windows": parsed,
+            "data_date": target_date,
+            "output_ref": output_ref,
+            "windows": parsed,
             "published_at": output_record.get("published_at") or "UNKNOWN",
             "run_id": output_record.get("run_id"),
             "rule_version": output_record.get("rule_version"),
@@ -468,14 +489,20 @@ def read_u14_kline_facts_for_members(
         if symbol not in indexed:
             continue
         fact = facts.read_fact(f"market_kline_daily_{symbol}", mode=mode)
-        if isinstance(fact, dict):
+        fact_quality = fact.get("quality") if isinstance(fact, dict) and isinstance(
+            fact.get("quality"), dict
+        ) else {}
+        if isinstance(fact, dict) and fact_quality.get("status") == "ok":
             member_facts[symbol] = fact
 
     benchmark_symbol = str(benchmark_symbol or "").strip().lower()
     benchmark_fact = None
     if benchmark_symbol in indexed:
         candidate = facts.read_fact(f"market_kline_daily_{benchmark_symbol}", mode=mode)
-        if isinstance(candidate, dict):
+        candidate_quality = candidate.get("quality") if isinstance(candidate, dict) and isinstance(
+            candidate.get("quality"), dict
+        ) else {}
+        if isinstance(candidate, dict) and candidate_quality.get("status") == "ok":
             benchmark_fact = candidate
 
     if benchmark_fact is None:
@@ -539,6 +566,12 @@ def build_board_event_timeline(board_snapshots: list[dict[str, Any]]) -> list[di
         kind = str(row.get("kind") or "")
         code = str(row.get("board_code") or "")
         if not data_date or not kind or not code:
+            continue
+        # Flattened facts always carry an explicit quality status. Unknown or
+        # degraded archived snapshots remain visible in coverage, but cannot
+        # create acceleration/deceleration events or drive member lookup.
+        quality_status = row.get("quality_status")
+        if quality_status != "ok":
             continue
         key = (kind, code, data_date)
         prior = latest_by_day.get(key)
@@ -704,6 +737,84 @@ def build_cross_board_membership(
     return sorted(overlaps, key=lambda item: (-len(item["boards"]), item["symbol"]))
 
 
+def build_sector_flow_by_board(
+    sector_flow_fact: dict[str, Any] | None,
+    *,
+    as_of: str,
+) -> dict[str, dict[str, Any]]:
+    """Read same-day U13 industry flow facts; never fetch or re-aggregate them.
+
+    U13's sector endpoint exposes a classification estimate without a provider
+    publication timestamp. Only rows with an explicit first-observed bound,
+    CNY unit, expected flow definition and valid collection ordering are used.
+    """
+    target_date = _valid_date(as_of)
+    if not target_date or not isinstance(sector_flow_fact, dict):
+        return {}
+    if _valid_date(sector_flow_fact.get("data_date")) != target_date:
+        return {}
+    quality = sector_flow_fact.get("quality")
+    if not isinstance(quality, dict) or quality.get("status") != "ok":
+        return {}
+    payload = sector_flow_fact.get("payload")
+    if not isinstance(payload, list):
+        return {}
+
+    grouped: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for row in payload:
+        if not isinstance(row, dict):
+            continue
+        if row.get("kind") != "industry" or _valid_date(row.get("data_date")) != target_date:
+            continue
+        board_code = str(row.get("board_code") or "").strip()
+        if board_code:
+            grouped[board_code].append(row)
+
+    cutoff = _as_of_end(target_date)
+    if cutoff is None:
+        return {}
+    output: dict[str, dict[str, Any]] = {}
+    for board_code, rows in grouped.items():
+        if len(rows) != 1:
+            continue
+        row = rows[0]
+        amount = _number(row.get("net_amount"))
+        first_observed = _aware_timestamp(row.get("first_observed_at"))
+        source_available = _aware_timestamp(row.get("source_available_at"))
+        collected = _aware_timestamp(row.get("collected_at"))
+        if (
+            amount is None
+            or row.get("amount_unit") != "CNY"
+            or row.get("flow_definition") != "eastmoney_sector_order_size_classification_estimate"
+            or row.get("time_evidence_tier") != "observed_only"
+            or row.get("availability_basis") != "first_observed_by_system_at"
+            or row.get("source_time_quality") != "observed_at_collection_upper_bound"
+            or first_observed is None
+            or source_available is None
+            or collected is None
+            or source_available != first_observed
+            or source_available > collected
+            or collected > cutoff
+        ):
+            continue
+        output[board_code] = {
+            "status": "available",
+            "data_date": target_date,
+            "net_amount_cny": amount,
+            "direction": "inflow" if amount > 0 else "outflow" if amount < 0 else "flat",
+            "vendor": str(row.get("vendor") or "unknown"),
+            "source": str(row.get("source") or "unknown"),
+            "flow_definition": row["flow_definition"],
+            "amount_unit": "CNY",
+            "source_available_at": source_available.isoformat(),
+            "first_observed_at": first_observed.isoformat(),
+            "collected_at": collected.isoformat(),
+            "source_time_quality": row["source_time_quality"],
+            "time_evidence_tier": row["time_evidence_tier"],
+        }
+    return output
+
+
 def build_cross_board_responses(
     overlaps: list[dict[str, Any]],
     market_rows: list[dict[str, Any]],
@@ -715,6 +826,8 @@ def build_cross_board_responses(
     fund_flow_fact_ref: dict[str, Any] | None = None,
     u13_public_output: dict[str, Any] | None = None,
     u13_flow_window_summary: dict[str, Any] | None = None,
+    sector_flow_by_board: dict[str, dict[str, Any]] | None = None,
+    sector_flow_fact_ref: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     """Join public market/fund facts without mixing vendor definitions or inventing scores."""
     market_by_symbol = {
@@ -761,6 +874,11 @@ def build_cross_board_responses(
                 "change_pct": board_change_by_key.get((
                     str(board.get("kind") or ""), str(board.get("board_code") or "")
                 )),
+                "sector_fund_flow_evidence": (
+                    (sector_flow_by_board or {}).get(str(board.get("board_code") or ""))
+                    if str(board.get("kind") or "") == "industry"
+                    else {"status": "not_applicable", "reason": "concept_board_flow_not_supplied"}
+                ) or {"status": "unknown", "reason": "same_day_sector_flow_fact_missing_or_unqualified"},
             }
             for board in overlap.get("boards", [])
         ]
@@ -837,6 +955,7 @@ def build_cross_board_responses(
             "fact_refs": {
                 "market_all": market_fact_ref,
                 "fund_flow_daily": fund_flow_fact_ref,
+                "sector_fund_flow_industry_daily": sector_flow_fact_ref,
             },
             "u13_flow_windows": (
                 u13_windows["by_symbol"].get(symbol)
@@ -867,6 +986,8 @@ def _u30_kline_close_map(
     if not isinstance(fact, dict):
         return {}, "kline_fact_missing"
     quality = fact.get("quality") if isinstance(fact.get("quality"), dict) else {}
+    if quality.get("status") != "ok":
+        return {}, "kline_fact_quality_not_ok"
     if quality.get("knowledge_mode") != "public_history_reconstruction":
         return {}, "knowledge_mode_not_public_history_reconstruction"
     payload = fact.get("payload")
@@ -1014,6 +1135,8 @@ def build_current_member_kline_response_matrix(
                 if benchmark_error is None and stock_error is None else "unknown_or_unverified"
             ),
             "as_of": target_date or "UNKNOWN",
+            "stock_fact_ref": _fact_reference(stock_fact),
+            "benchmark_fact_ref": _fact_reference(benchmark_fact),
             "windows": window_results,
             "pit_eligible": False,
             "limitations": [
@@ -1041,6 +1164,17 @@ _LEADER_PUBLIC_SOURCE_ROLES = {
         "recommend": "u03_reactivation_strategy_recommendation_not_verified_identity",
         "candidate": "u03_reactivation_strategy_candidate_not_verified_identity",
         "watch": "u03_reactivation_strategy_watch_not_verified_identity",
+    },
+    "u04_ambush": {
+        "recommend": "u04_low_position_ambush_strategy_recommendation",
+        "candidate": "u04_low_position_ambush_strategy_candidate",
+        "watch": "u04_low_position_ambush_strategy_watch",
+    },
+    "u28_pre_layout": {
+        "recommend": "u28_internal_priority_review",
+        "candidate": "u28_pre_layout_candidate",
+        "watch": "u28_pre_layout_watch",
+        "early_watch": "u28_unscored_early_snapshot_watch",
     },
 }
 
@@ -1074,6 +1208,7 @@ def build_leader_competition_watch(
         role: str,
         record: dict[str, Any],
         source_date: str,
+        context: dict[str, Any] | None = None,
     ) -> None:
         symbol = str(symbol_value or "").strip().lower()
         if not symbol or symbol.startswith("board:") or len(symbol) > 20:
@@ -1093,12 +1228,15 @@ def build_leader_competition_watch(
             "unit_id": unit_id,
             "box": box,
             "data_date": source_date,
-            "published_at": record.get("published_at") if isinstance(record.get("published_at"), str) else "missing",
-            "run_id": record.get("run_id") if isinstance(record.get("run_id"), str) else "missing",
-            "rule_version": record.get("rule_version") if isinstance(record.get("rule_version"), str) else "missing",
         }
+        for field in ("published_at", "run_id", "rule_version"):
+            value = record.get(field)
+            if isinstance(value, str) and value.strip():
+                ref[field] = value
         if ref not in item["evidence_refs"]:
             item["evidence_refs"].append(ref)
+        if isinstance(context, dict):
+            item.setdefault("contexts", []).append(context)
 
     for unit_id, box_roles in _LEADER_PUBLIC_SOURCE_ROLES.items():
         record = leader_outputs.get(unit_id)
@@ -1128,15 +1266,12 @@ def build_leader_competition_watch(
                     role=role,
                     record=record,
                     source_date=source_date,
+                    context=candidate,
                 )
 
     # Only current, same-as_of cross-board member observations may contribute
     # a U30 role; a current snapshot is not historical membership evidence.
-    u30_record = {
-        "published_at": "missing",
-        "run_id": "missing",
-        "rule_version": "p0.2.0",
-    }
+    u30_record = {"rule_version": "p0.2.0"}
     for candidate in (cross_board_items if isinstance(cross_board_items, list) else []):
         if not isinstance(candidate, dict) or candidate.get("entity_type") != "stock":
             continue
@@ -1156,6 +1291,7 @@ def build_leader_competition_watch(
             role="u30_same_date_cross_board_member_watch",
             record=u30_record,
             source_date=target_date,
+            context=evidence,
         )
 
     previous_by_symbol = {
@@ -1190,12 +1326,140 @@ def build_leader_competition_watch(
             _valid_date(prior.get("first_seen"))
             if isinstance(prior, dict) else None
         ) or target_date
+        contexts = item.get("contexts") if isinstance(item.get("contexts"), list) else []
+        cross_context = next(
+            (context for context in contexts
+             if isinstance(context, dict) and isinstance(
+                 context.get("fund_price_cross_validation"), dict)),
+            None,
+        )
+        validation = (
+            cross_context.get("fund_price_cross_validation")
+            if isinstance(cross_context, dict) else None
+        )
+        validation_windows = (
+            validation.get("windows")
+            if isinstance(validation, dict)
+            and isinstance(validation.get("windows"), dict) else {}
+        )
+        # Source provenance is derived from actual comparable window records,
+        # never from a summary counter or the mere presence of a placeholder.
+        has_comparable_flow_price_evidence = any(
+            isinstance(window, dict)
+            and window.get("status") == "comparable_descriptive"
+            for window in validation_windows.values()
+        )
+        fund_parts = []
+        price_parts = []
+        if isinstance(validation, dict):
+            for horizon in _U13_FLOW_WINDOW_HORIZONS:
+                window = (validation.get("windows") or {}).get(str(horizon))
+                if not isinstance(window, dict) or window.get("status") != "comparable_descriptive":
+                    reason = (
+                        window.get("reason") if isinstance(window, dict)
+                        else validation.get("reason") or "window_missing"
+                    )
+                    marker = f"{horizon}日UNKNOWN:{reason or 'evidence_incomplete'}"
+                    fund_parts.append(marker)
+                    price_parts.append(marker)
+                    continue
+                flow = window.get("flow") or {}
+                price = window.get("price") or {}
+                alignment = window.get("alignment") or {}
+                net = _number(flow.get("net_amount_cny"))
+                stock_return = _number(price.get("stock_return_pct"))
+                benchmark_return = _number(price.get("benchmark_return_pct"))
+                excess = _number(price.get("excess_return_pp"))
+                direction = str(flow.get("direction") or "UNKNOWN")
+                if net is not None:
+                    fund_parts.append(f"{horizon}日{direction}净额{net:+.0f}CNY")
+                else:
+                    fund_parts.append(f"{horizon}日UNKNOWN")
+                if stock_return is not None and benchmark_return is not None and excess is not None:
+                    price_parts.append(
+                        f"{horizon}日个股{stock_return:+.2f}%/基准{benchmark_return:+.2f}%/"
+                        f"超额{excess:+.2f}pp({alignment.get('summary', 'UNKNOWN')})"
+                    )
+                else:
+                    price_parts.append(f"{horizon}日UNKNOWN")
+        sector_parts = []
+        if isinstance(cross_context, dict):
+            for board in cross_context.get("board_context", [])[:4]:
+                if not isinstance(board, dict):
+                    continue
+                change = _number(board.get("change_pct"))
+                sector_parts.append(
+                    f"{board.get('board_name') or board.get('board_code') or '板块'}"
+                    f"{change:+.2f}%" if change is not None
+                    else f"{board.get('board_name') or board.get('board_code') or '板块'}UNKNOWN"
+                )
+        sector_relative = (
+            _number(cross_context.get("relative_to_board_mean_change_pct"))
+            if isinstance(cross_context, dict) else None
+        )
+        sector_basis = "、".join(sector_parts) if sector_parts else "UNKNOWN"
+        if sector_relative is not None:
+            sector_basis += f"；个股相对所属板块均值{sector_relative:+.2f}pp"
+        sector_flow_parts = []
+        has_sector_flow_evidence = False
+        if isinstance(cross_context, dict):
+            for board in cross_context.get("board_context", [])[:4]:
+                if not isinstance(board, dict) or board.get("kind") != "industry":
+                    continue
+                board_name = board.get("board_name") or board.get("board_code") or "行业板块"
+                sector_flow = board.get("sector_fund_flow_evidence")
+                if isinstance(sector_flow, dict) and sector_flow.get("status") == "available":
+                    amount = _number(sector_flow.get("net_amount_cny"))
+                    observed_at = sector_flow.get("first_observed_at") or "UNKNOWN"
+                    if amount is not None:
+                        has_sector_flow_evidence = True
+                        sector_flow_parts.append(
+                            f"{board_name}行业资金估算净额{amount:+.0f}CNY"
+                            f"(首次观察{observed_at})"
+                        )
+                        continue
+                reason = (
+                    sector_flow.get("reason")
+                    if isinstance(sector_flow, dict) else "sector_flow_evidence_missing"
+                )
+                sector_flow_parts.append(f"{board_name}行业资金UNKNOWN:{reason or 'unqualified'}")
+        if sector_flow_parts:
+            sector_basis += "；行业资金依据=" + "、".join(sector_flow_parts)
+        result_type_hints = []
+        has_low_position_strategy_role = any(
+            role.startswith((
+                "u04_low_position_ambush_strategy_",
+                "u28_pre_layout_",
+                "u28_internal_priority_review",
+                "u28_unscored_early_snapshot_",
+            ))
+            for role in roles
+        )
+        has_potential_leader_strategy_recommendation = any(
+            role in {
+                "u01_current_leader_strategy_recommendation",
+                "u02_substitute_strategy_recommendation",
+            }
+            for role in roles
+        )
+        if has_low_position_strategy_role:
+            result_type_hints.append("低位观察")
+        if has_potential_leader_strategy_recommendation:
+            result_type_hints.append("潜在龙头")
+        if not result_type_hints:
+            result_type_hints.append("重点观察")
+        result_type_summary = "、".join(result_type_hints)
+        evidence_summary = (
+            f"板块依据={sector_basis}；资金依据="
+            f"{'；'.join(fund_parts) if fund_parts else 'UNKNOWN'}；技术依据="
+            f"{'；'.join(price_parts) if price_parts else 'UNKNOWN'}"
+        )
         output.append({
             "symbol": symbol,
             "name": item["name"],
             "status": transition,
             "market_stage": "cross_unit_research_only",
-            "candidate_type": "cross_unit_leader_competition_watch",
+            "candidate_type": "cross_unit_strategy_watch",
             "role": "multi_unit_research_observation" if len(source_units) > 1 else "single_unit_research_observation",
             "unit_role": roles,
             "source_units": source_units,
@@ -1205,20 +1469,50 @@ def build_leader_competition_watch(
             "data_date": target_date,
             "verified": False,
             "recommendation_scope": "research_only_no_vote_no_central_rank",
-            "source_ids": [f"public_output:{unit_id}" for unit_id in source_units],
-            "evidence_refs": item["evidence_refs"][:30],
+            "source_ids": (
+                [f"public_output:{unit_id}" for unit_id in source_units]
+                + (
+                    ["public_output:u13_fund_flow"]
+                    if has_comparable_flow_price_evidence and isinstance(validation, dict)
+                    and any(ref.get("unit_id") == "u13_fund_flow"
+                            for ref in validation.get("evidence_refs", [])
+                            if isinstance(ref, dict)) else []
+                )
+                + (
+                    ["fact:market_kline_daily"]
+                    if has_comparable_flow_price_evidence and isinstance(validation, dict)
+                    and any(ref.get("unit_id") == "u14_market_feed"
+                            for ref in validation.get("evidence_refs", [])
+                            if isinstance(ref, dict)) else []
+                )
+                + (["fact:sector_fund_flow_industry_daily"]
+                   if has_sector_flow_evidence else [])
+            ),
+            "evidence_refs": (
+                item["evidence_refs"][:27]
+                + (
+                    validation.get("evidence_refs", [])
+                    if has_comparable_flow_price_evidence and isinstance(validation, dict)
+                    and isinstance(validation.get("evidence_refs"), list) else []
+                )
+            )[:30],
             "reason": (
                 "并列引用各单元公开研究摘要；不比较或合并跨单元分数、不投票、"
                 "不授予正式龙头身份。U03输出仅代表其策略候选，不等于历史身份已核验。"
+                f"；策略类型线索={result_type_summary}（按独立来源角色并列标注，不是中央评级）"
+                f"；{evidence_summary}"
             ),
             "risks": [
                 "不同单元评分口径不同，不可横向比较或求平均",
                 "U03策略候选不构成历史老龙头身份的独立证明",
                 "公开输出缺失或日期错配的来源不参与本次观察",
+                "U13资金为供应商估算口径；U14公开历史日K及保守EOD时间代理仅支持描述性互验，不满足严格PIT",
+                "资金或价格任一窗口不完整时保持UNKNOWN，不作为确认或否决信号",
             ],
             "invalid_conditions": [
                 "上游公开输出日期错配或撤回后重新评估",
                 "跨板块成员关系缺少同日完整快照时移除U30角色",
+                "U13资金日序列与U14价格窗口交易日不再逐日对齐时撤销互验标注",
             ],
         })
 
@@ -1261,6 +1555,231 @@ def build_leader_competition_watch(
     return output
 
 
+
+def _alignment_for_signs(left: int, right: int) -> str:
+    if left == 0 or right == 0:
+        return "neutral"
+    return "same_direction" if left == right else "opposite_direction"
+
+
+def build_u13_u14_flow_price_validation(
+    responses: list[dict[str, Any]],
+    price_response_matrix: list[dict[str, Any]],
+    *,
+    as_of: str,
+) -> list[dict[str, Any]]:
+    """Cross-check U13 flow windows against U14 price windows without scoring.
+
+    A comparable window must have complete U13 and U14 evidence, the same
+    as-of date, and an exact match between U13 flow dates and the N return
+    sessions represented by U14's N+1 observed closes. Results are descriptive
+    only: U14's current K-line history is reconstructed with a conservative
+    EOD availability proxy, so strict PIT is never claimed.
+    """
+    target_date = _valid_date(as_of)
+    if not target_date:
+        return []
+    price_by_symbol = {
+        str(item.get("symbol") or "").strip().lower(): item
+        for item in price_response_matrix
+        if isinstance(item, dict) and item.get("symbol")
+    }
+    output: list[dict[str, Any]] = []
+    for response in responses:
+        if not isinstance(response, dict) or not response.get("symbol"):
+            continue
+        symbol = str(response["symbol"]).strip().lower()
+        flow_summary = response.get("u13_flow_windows")
+        price_item = price_by_symbol.get(symbol)
+        windows: dict[str, dict[str, Any]] = {}
+        for horizon in _U13_FLOW_WINDOW_HORIZONS:
+            key = str(horizon)
+            flow = (
+                flow_summary.get("windows", {}).get(key)
+                if isinstance(flow_summary, dict)
+                and isinstance(flow_summary.get("windows"), dict) else None
+            )
+            price = (
+                price_item.get("windows", {}).get(key)
+                if isinstance(price_item, dict)
+                and isinstance(price_item.get("windows"), dict) else None
+            )
+            reason = None
+            if not isinstance(flow_summary, dict):
+                reason = "u13_public_window_missing"
+            elif _valid_date(flow_summary.get("data_date")) != target_date:
+                reason = "u13_data_date_mismatch"
+            elif not isinstance(flow, dict) or flow.get("status") != "complete_descriptive":
+                reason = (
+                    str(flow.get("reason") or flow.get("status") or "u13_window_incomplete")
+                    if isinstance(flow, dict) else "u13_window_missing"
+                )
+            elif not isinstance(price_item, dict):
+                reason = "u14_price_matrix_missing"
+            elif _valid_date(price_item.get("as_of")) != target_date:
+                reason = "u14_as_of_mismatch"
+            elif price_item.get("membership_alignment_status") != "same_as_of_date":
+                reason = "u14_membership_date_not_aligned"
+            elif price_item.get("knowledge_mode") != "public_history_reconstruction":
+                reason = "u14_knowledge_mode_unverified"
+            elif price_item.get("source_time_quality") != "conservative_eod_proxy_not_verified_publication_time":
+                reason = "u14_source_time_quality_unverified"
+            elif not isinstance(price, dict) or price.get("status") != "complete_observed_window":
+                reason = (
+                    str(price.get("reason") or price.get("status") or "u14_price_window_incomplete")
+                    if isinstance(price, dict) else "u14_price_window_missing"
+                )
+            elif (
+                price.get("window_sessions") != horizon
+                or _valid_date(price.get("last_date")) != target_date
+            ):
+                reason = "u14_price_window_contract_mismatch"
+
+            sequence = (
+                flow.get("continuity", {}).get("daily_direction_sequence")
+                if isinstance(flow, dict) and isinstance(flow.get("continuity"), dict)
+                else None
+            )
+            flow_dates = [
+                _valid_date(item.get("data_date"))
+                for item in sequence if isinstance(item, dict)
+            ] if isinstance(sequence, list) else []
+            observed_dates = (
+                [_valid_date(day) for day in price.get("observed_dates", [])]
+                if isinstance(price, dict) and isinstance(price.get("observed_dates"), list)
+                else []
+            )
+            if reason is None and (
+                len(flow_dates) != horizon or any(day is None for day in flow_dates)
+                or len(observed_dates) != horizon + 1
+                or any(day is None for day in observed_dates)
+                or observed_dates != sorted(set(observed_dates))
+                or flow_dates != observed_dates[1:]
+                or _valid_date(price.get("first_date")) != observed_dates[0]
+                or _valid_date(price.get("last_date")) != observed_dates[-1]
+                or observed_dates[-1] != target_date
+            ):
+                reason = "u13_u14_trading_session_dates_mismatch"
+
+            net_amount = _number(flow.get("net_amount")) if isinstance(flow, dict) else None
+            stock_return = _number(price.get("stock_return_pct")) if isinstance(price, dict) else None
+            benchmark_return = _number(price.get("benchmark_return_pct")) if isinstance(price, dict) else None
+            excess_return = _number(price.get("excess_return_pp")) if isinstance(price, dict) else None
+            if reason is None and (
+                net_amount is None or stock_return is None
+                or benchmark_return is None or excess_return is None
+            ):
+                reason = "u13_u14_numeric_evidence_invalid"
+            elif reason is None and abs(
+                excess_return - (stock_return - benchmark_return)
+            ) > 0.00011:
+                reason = "u14_excess_return_arithmetic_mismatch"
+
+            if reason is not None:
+                windows[key] = {
+                    "status": "insufficient_evidence",
+                    "reason": reason,
+                    "flow_status": flow.get("status") if isinstance(flow, dict) else "missing",
+                    "price_status": price.get("status") if isinstance(price, dict) else "missing",
+                    "pit_eligible": False,
+                }
+                continue
+
+            flow_sign = 1 if net_amount > 0 else -1 if net_amount < 0 else 0
+            absolute_sign = 1 if stock_return > 0 else -1 if stock_return < 0 else 0
+            relative_sign = 1 if excess_return > 0 else -1 if excess_return < 0 else 0
+            absolute_alignment = _alignment_for_signs(flow_sign, absolute_sign)
+            relative_alignment = _alignment_for_signs(flow_sign, relative_sign)
+            if absolute_alignment == relative_alignment == "same_direction":
+                summary = "concordant"
+            elif absolute_alignment == relative_alignment == "opposite_direction":
+                summary = "divergent"
+            elif "opposite_direction" in (absolute_alignment, relative_alignment):
+                summary = "mixed"
+            elif "same_direction" in (absolute_alignment, relative_alignment):
+                summary = "partial_concordance"
+            else:
+                summary = "neutral"
+            windows[key] = {
+                "status": "comparable_descriptive",
+                "window_sessions": horizon,
+                "window_start_date": flow_dates[0],
+                "window_end_date": flow_dates[-1],
+                "flow": {
+                    "net_amount_cny": net_amount,
+                    "direction": flow.get("direction"),
+                    "provider_contract": flow.get("provider_contract"),
+                    "positive_days": flow.get("positive_days"),
+                    "negative_days": flow.get("negative_days"),
+                    "flat_days": flow.get("flat_days"),
+                    "knowledge_mode": flow.get("knowledge_mode"),
+                    "source_time_quality": flow.get("source_time_quality"),
+                },
+                "price": {
+                    "stock_return_pct": stock_return,
+                    "benchmark_return_pct": benchmark_return,
+                    "excess_return_pp": excess_return,
+                    "observed_dates": observed_dates,
+                    "knowledge_mode": price_item.get("knowledge_mode"),
+                    "source_time_quality": price_item.get("source_time_quality"),
+                },
+                "alignment": {
+                    "absolute_price": absolute_alignment,
+                    "relative_strength": relative_alignment,
+                    "summary": summary,
+                },
+                "evidence_tier": "descriptive_non_pit",
+                "pit_eligible": False,
+            }
+        comparable = sum(
+            1 for item in windows.values()
+            if item.get("status") == "comparable_descriptive"
+        )
+        comparable_windows = [
+            window for window in windows.values()
+            if window.get("status") == "comparable_descriptive"
+        ]
+        evidence_refs: list[dict[str, Any]] = []
+        u13_ref = flow_summary.get("output_ref") if isinstance(flow_summary, dict) else None
+        if comparable_windows and isinstance(u13_ref, dict):
+            evidence_refs.append(dict(u13_ref))
+        if comparable_windows and isinstance(price_item, dict):
+            for field in ("stock_fact_ref", "benchmark_fact_ref"):
+                fact_ref = price_item.get(field)
+                if (
+                    isinstance(fact_ref, dict)
+                    and fact_ref.get("fact_id")
+                    and fact_ref.get("kind") == "market_kline_daily"
+                    and _valid_date(fact_ref.get("data_date")) == target_date
+                ):
+                    evidence_refs.append({
+                        "unit_id": "u14_market_feed",
+                        "box": "market_kline_daily",
+                        **fact_ref,
+                    })
+        output.append({
+            "symbol": symbol,
+            "name": str(response.get("name") or symbol),
+            "data_date": target_date,
+            "evidence_refs": evidence_refs,
+            "status": (
+                "available_descriptive"
+                if comparable == len(_U13_FLOW_WINDOW_HORIZONS)
+                else "partial_descriptive" if comparable else "insufficient_evidence"
+            ),
+            "comparable_window_count": comparable,
+            "windows": windows,
+            "evidence_tier": "descriptive_non_pit",
+            "pit_eligible": False,
+            "limitations": [
+                "U13供应商分类资金是估算口径，不代表真实账户逐笔资金",
+                "U14日K为公开历史重建并使用保守EOD可用时间代理，不构成严格PIT",
+                "资金方向与价格表现只作同周期描述性对照，不构成因果归因、评分或交易信号",
+            ],
+        })
+    return output
+
+
 def analyze_u30_inputs(
     board_facts: list[dict[str, Any]],
     member_snapshots: list[dict[str, Any]],
@@ -1269,6 +1788,7 @@ def analyze_u30_inputs(
     *,
     observation_date: str | None = None,
     u13_public_output: dict[str, Any] | None = None,
+    sector_flow_fact: dict[str, Any] | None = None,
     kline_facts_by_symbol: dict[str, dict[str, Any]] | None = None,
     benchmark_kline_fact: dict[str, Any] | None = None,
     kline_matrix_read_status: str | None = None,
@@ -1291,12 +1811,17 @@ def analyze_u30_inputs(
     overlaps = build_cross_board_membership(
         member_snapshots, observation_date=member_observation_date or ""
     )
+    sector_flow_by_board = build_sector_flow_by_board(
+        sector_flow_fact, as_of=as_of or ""
+    )
     responses = build_cross_board_responses(
         overlaps, market_rows, flow_rows, board_timeline, as_of=as_of or "",
         market_fact_ref=_fact_reference(market_fact),
         fund_flow_fact_ref=_fact_reference(flow_fact),
         u13_public_output=u13_public_output,
         u13_flow_window_summary=u13_window_summary,
+        sector_flow_by_board=sector_flow_by_board,
+        sector_flow_fact_ref=_fact_reference(sector_flow_fact),
     )
 
     price_response_matrix = (
@@ -1329,6 +1854,21 @@ def analyze_u30_inputs(
         )
     )
 
+    fund_price_cross_validation = build_u13_u14_flow_price_validation(
+        responses, price_response_matrix, as_of=as_of or ""
+    )
+    validation_by_symbol = {
+        item["symbol"]: item for item in fund_price_cross_validation
+        if isinstance(item, dict) and item.get("symbol")
+    }
+    for response in responses:
+        if isinstance(response, dict):
+            response["fund_price_cross_validation"] = validation_by_symbol.get(
+                str(response.get("symbol") or "").lower(),
+                {"status": "insufficient_evidence", "reason": "validation_not_available",
+                 "data_date": as_of or "UNKNOWN", "windows": {}, "pit_eligible": False},
+            )
+
     complete_memberships = sum(
         1 for item in member_snapshots
         if isinstance(item, dict) and item.get("coverage_status") == "complete"
@@ -1349,6 +1889,9 @@ def analyze_u30_inputs(
         "membership_observation_date": member_observation_date or "UNKNOWN",
         "membership_alignment_basis": "collection_date" if member_observation_date else "unavailable",
         "board_snapshots": len(board_rows),
+        "board_event_quality_excluded_snapshots": sum(
+            1 for row in board_rows if row.get("quality_status") != "ok"
+        ),
         "board_count": len({(row["kind"], row["board_code"]) for row in board_rows}),
         "board_dates": dates,
         "board_date_count": len(dates),
@@ -1387,6 +1930,26 @@ def analyze_u30_inputs(
         "price_response_matrix_unknown_window_count": len(matrix_windows) - matrix_complete_windows,
         "price_response_matrix_knowledge_mode": "public_history_reconstruction",
         "price_response_matrix_pit_eligible": False,
+        "fund_price_cross_validation_symbol_count": len(fund_price_cross_validation),
+        "fund_price_cross_validation_window_count": sum(
+            len(item.get("windows") or {}) for item in fund_price_cross_validation
+        ),
+        "fund_price_cross_validation_comparable_window_count": sum(
+            1 for item in fund_price_cross_validation
+            for window in (item.get("windows") or {}).values()
+            if window.get("status") == "comparable_descriptive"
+        ),
+        "fund_price_cross_validation_concordant_window_count": sum(
+            1 for item in fund_price_cross_validation
+            for window in (item.get("windows") or {}).values()
+            if (window.get("alignment") or {}).get("summary") == "concordant"
+        ),
+        "fund_price_cross_validation_divergent_window_count": sum(
+            1 for item in fund_price_cross_validation
+            for window in (item.get("windows") or {}).values()
+            if (window.get("alignment") or {}).get("summary") == "divergent"
+        ),
+        "fund_price_cross_validation_pit_eligible": False,
         "historical_membership_available": False,
         "point_in_time_membership_verified": False,
         "central_score_or_vote": False,
@@ -1442,6 +2005,7 @@ def analyze_u30_inputs(
         "status": status,
         "boxes": {"watch": board_watch + cross_watch},
         "price_response_matrix": price_response_matrix,
+        "fund_price_cross_validation": fund_price_cross_validation,
         "coverage": coverage,
         "publish": {
             "kind": "u30_cross_board_research",
@@ -1456,6 +2020,8 @@ def analyze_u30_inputs(
             "not_a_central_ranker": True,
             "price_response_matrix_is_diagnostic_only": True,
             "price_response_matrix_pit_eligible": False,
+            "fund_price_cross_validation_is_diagnostic_only": True,
+            "fund_price_cross_validation_pit_eligible": False,
             "limitation": (
                 "Current U14 board facts are aggregate snapshots. Full historical "
                 "membership, 3/5/10/20-session event replay and PIT company-business "
@@ -1483,11 +2049,17 @@ class U30CrossBoard(UnitBase):
         "member_max_pages": 2,
     }
     uses_facts = ("market_all",)
-    optional_facts = ("boards_industry", "boards_concept", "fund_flow_daily", "market_kline_daily")
+    optional_facts = (
+        "boards_industry", "boards_concept", "fund_flow_daily",
+        "sector_fund_flow_industry_daily", "market_kline_daily",
+    )
 
     def analyze(self, ctx: dict[str, Any]) -> dict[str, Any]:
         market_fact = facts.read_fact("market_all", mode=self.mode) or {}
         flow_fact = facts.read_fact("fund_flow_daily", mode=self.mode) or {}
+        sector_flow_fact = facts.read_fact(
+            "sector_fund_flow_industry_daily", mode=self.mode
+        ) or {}
         replay = ctx.get("replay")
         params = ctx.get("params") or {}
         as_of = _valid_date(market_fact.get("data_date"))
@@ -1580,6 +2152,7 @@ class U30CrossBoard(UnitBase):
             board_facts, member_snapshots, market_fact, flow_fact,
             observation_date=market_collection_date,
             u13_public_output=u13_public_output,
+            sector_flow_fact=sector_flow_fact,
             kline_facts_by_symbol=kline_facts_by_symbol,
             benchmark_kline_fact=benchmark_kline_fact,
             kline_matrix_read_status=kline_matrix_read_status,
@@ -1602,7 +2175,10 @@ class U30CrossBoard(UnitBase):
 
         leader_outputs = {}
         if callable(read_output):
-            for source_unit_id in ("u01_leader", "u02_second_leader", "u03_old_leader"):
+            for source_unit_id in (
+                "u01_leader", "u02_second_leader", "u03_old_leader",
+                "u04_ambush", "u28_pre_layout",
+            ):
                 record = read_output(source_unit_id, mode=self.mode)
                 if isinstance(record, dict):
                     leader_outputs[source_unit_id] = record
