@@ -170,13 +170,13 @@
       "archive_ref": "archive/quarantine/pr-235-governance-branch-quarantine-and-document-authority-20261228-c4655ca5",
       "events": [
         {
-          "at": "2026-12-31T11:55:00Z",
+          "at": "2026-12-31T12:03:05Z",
           "status": "eligible",
-          "detail": "Restored missing quarantine archive ref archive/quarantine/pr-235-governance-branch-quarantine-and-document-authority-20261228-c4655ca5 at the exact reviewed SHA c4655ca50c74ff0622f834b1e822b64db45969c3; source ref was already absent; no deletion performed."
+          "detail": "Recovery record: restored missing quarantine archive ref archive/quarantine/pr-235-governance-branch-quarantine-and-document-authority-20261228-c4655ca5 at the exact reviewed SHA c4655ca50c74ff0622f834b1e822b64db45969c3; source ref was already absent; no deletion performed."
         }
       ],
-      "last_checked_at": "2026-12-31T11:55:00Z",
-      "last_detail": "Archive ref restored and exact SHA verified; read-only audit awaits future confirmation of quarantine state."
+      "last_checked_at": "2026-12-31T12:03:05Z",
+      "last_detail": "Archive ref restoration verified at the exact expected SHA; source ref remains absent; no deletion performed."
     },
     {
       "source_pr": 237,
@@ -198,13 +198,13 @@
       "archive_ref": "archive/quarantine/pr-237-fix-quarantine-audit-workflow-run-filter-20261228-d21803e3",
       "events": [
         {
-          "at": "2026-12-31T11:55:00Z",
+          "at": "2026-12-31T12:03:05Z",
           "status": "eligible",
-          "detail": "Restored missing quarantine archive ref archive/quarantine/pr-237-fix-quarantine-audit-workflow-run-filter-20261228-d21803e3 at the exact reviewed SHA d21803e33d4638c9d2df990db19879a9eb0b0046; source ref was already absent; no deletion performed."
+          "detail": "Recovery record: restored missing quarantine archive ref archive/quarantine/pr-237-fix-quarantine-audit-workflow-run-filter-20261228-d21803e3 at the exact reviewed SHA d21803e33d4638c9d2df990db19879a9eb0b0046; source ref was already absent; no deletion performed."
         }
       ],
-      "last_checked_at": "2026-12-31T11:55:00Z",
-      "last_detail": "Archive ref restored and exact SHA verified; read-only audit awaits future confirmation of quarantine state."
+      "last_checked_at": "2026-12-31T12:03:05Z",
+      "last_detail": "Archive ref restoration verified at the exact expected SHA; source ref remains absent; no deletion performed."
     },
     {
       "source_pr": 238,
@@ -226,13 +226,13 @@
       "archive_ref": "archive/quarantine/pr-238-fix-audit-all-successful-freshness-events-20261228-b01487e7",
       "events": [
         {
-          "at": "2026-12-31T11:55:00Z",
+          "at": "2026-12-31T12:03:05Z",
           "status": "eligible",
-          "detail": "Restored missing quarantine archive ref archive/quarantine/pr-238-fix-audit-all-successful-freshness-events-20261228-b01487e7 at the exact reviewed SHA b01487e72211e055871d0945772f4fe471c642c9; source ref was already absent; no deletion performed."
+          "detail": "Recovery record: restored missing quarantine archive ref archive/quarantine/pr-238-fix-audit-all-successful-freshness-events-20261228-b01487e7 at the exact reviewed SHA b01487e72211e055871d0945772f4fe471c642c9; source ref was already absent; no deletion performed."
         }
       ],
-      "last_checked_at": "2026-12-31T11:55:00Z",
-      "last_detail": "Archive ref restored and exact SHA verified; read-only audit awaits future confirmation of quarantine state."
+      "last_checked_at": "2026-12-31T12:03:05Z",
+      "last_detail": "Archive ref restoration verified at the exact expected SHA; source ref remains absent; no deletion performed."
     },
     {
       "source_pr": 39,
