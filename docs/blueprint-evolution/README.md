@@ -31,16 +31,16 @@
 - 业务主仓：`liyinghui0002/xiaoyi-astock`；默认分支：`main`。
 - 本轮读取到的main HEAD：`310e863b8c1a225caddb9a4dbf4054f322925a10`。
 - 本PR：[#521](https://github.com/liyinghui0002/xiaoyi-astock/pull/521)，分支 `docs/31-unit-system-evolution-audit-20270101`。
-- 本轮新增接手入口提交：`cdda1e26d4dcbc3c544f802e4658fccdd7f6f2cb`；提交后compare复核为13 ahead / 0 behind。精确HEAD仍须每次接手重新查询，不得把本段SHA当作永久最新值。
-- PR #521 changed files本轮回读为四份文件（三份候选资料 + 本接手README）；无Review提交、无inline review thread。Freshness Run `53034988447` SUCCESS对应新增README之前的旧HEAD；新提交 `cdda1e26d4dcbc3c544f802e4658fccdd7f6f2cb` 尚未发现对应Freshness Run，必须补查。该CI只验证分支新鲜度，不等于业务测试、蓝图采纳或生产验收。
+- 当前核验HEAD：`553ae45d072f8d9d615f2b55442e4ccba2aab094`；compare复核为15 ahead / 0 behind。精确HEAD仍须每次接手重新查询，不得把本段SHA当作永久最新值。
+- PR #521 changed files本轮回读为四份文件（三份候选资料 + 本接手README）；无Review提交、无inline review thread。Freshness Run `53037439110` / Job `164228469037` SUCCESS，日志明确 `head_sha=553ae45d072f8d9d615f2b55442e4ccba2aab094`、`reasons=[]`；该Run的inventory扫描也包含其他开放PR的状态，但不代表这些PR都通过业务验收。该CI只验证分支新鲜度，不等于业务测试、蓝图采纳或生产验收。
 - 本分支新增本接手入口后，必须重新读取PR head、compare、changed files及该新HEAD的Freshness Run，再更新PR说明。
 
 ## 3. 同期关键候选与去重状态
 
 | PR | 本轮已知状态 | 接手动作 / 禁区 |
 |---|---|---|
-| [#522 U30整合](https://github.com/liyinghui0002/xiaoyi-astock/pull/522) | Draft/Open；PR说明记录最新候选HEAD `618b21c7525f321bece8adf05949bd4e00f34bd4`；对应Core/receipt、U28、U27及Freshness曾SUCCESS | 复用现有整合，不重复开发；继续审查源文件与共享池schema。未合并、未注册、未调度、未生产运行；数据来源权利/PIT/Owner准入仍独立阻塞。 |
-| [#523 U26短周期学习](https://github.com/liyinghui0002/xiaoyi-astock/pull/523) | Draft/Open；PR说明称U26专项26/26通过；全量历史基线失败项须按当前HEAD重查 | 保留旧60日成熟语义；3/5/10/20日候选仅review-only，不自动改策略。需重新核验最新HEAD和CI。 |
+| [#522 U30整合](https://github.com/liyinghui0002/xiaoyi-astock/pull/522) | Draft/Open；本轮compare为13 ahead / 0 behind；Run `53033611193` Core/receipt、`53033611178` U28、`53033611331` U27 safety及`53033611236` Freshness均SUCCESS；Freshness Run `53033583367`的失败是旧PR事件SHA `618b21c...`触发时分支已前进到`17f1822a...`导致的stale-event检测，不是业务测试失败 | 复用现有整合，不重复开发；继续审查源文件与共享池schema。未合并、未注册、未调度、未生产运行；数据来源权利/PIT/Owner准入仍独立阻塞。 |
+| [#523 U26短周期学习](https://github.com/liyinghui0002/xiaoyi-astock/pull/523) | Draft/Open；compare为6 ahead / 0 behind；CI Run `53033522803`的checkout预期HEAD为`6eccef31de6e6fb8484ca2858b1ec6a4c75cbde4`；U26专项26项通过（含短周期候选回归），但全量2973项有3个已知fixture失败（calendar force_closed、两个multi_ai emit），须单独修复/重测 | 保留旧60日成熟语义；3/5/10/20日候选仅review-only，不自动改策略。需重新核验最新HEAD和CI。 |
 | [#524 U14指数基准来源权利阻塞](https://github.com/liyinghui0002/xiaoyi-astock/pull/524) | Draft/Open；仅记录阻塞的文档候选 | 不执行provider请求、probe或workflow dispatch；未经来源权利审查及Owner明确授权，指数基准事实保持UNKNOWN。复用已有 `core/index_kline_normalize.py`。 |
 
 上述状态是2027-01-01本轮已读取的快照，不替代下一位AI的实时回读。其他开放PR、Issue、分支和协作者任务也必须按AGENTS启动自检逐项复核；不要只看#521–524。
