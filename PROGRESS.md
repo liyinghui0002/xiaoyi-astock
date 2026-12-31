@@ -2,7 +2,7 @@
 - 从旧PR #483只选择性移植U30时间线语义修复，不整支合并其报告/outbox运行产物，也不移植U13/U14跨策略互验大改动。
 - E-177：只消费quality_status=ok；两端为交易日且闭区间恰为2个交易日才允许加速/减速；非连续、日历UNKNOWN、休市日、指标缺失分别输出独立状态。
 - 复用core.calendar；不复制交易日历、不做实时采集、不注册/调度U30。
-- 新增专项测试与启动preflight规则，并对非法/非有限涨跌幅值fail-safe；清洁main候选精确HEAD CI待完成。
+- PR #510已合并main：最终HEAD `3af633bec66b7b83f3628ef2edabbad56be6d8c7`，19 ahead / 0 behind；U28 Run `52955337717` / Job `163954815740` SUCCESS，2971 tests / OK；Core/receipt Run `52955337738` / Job `163954816021` SUCCESS，2971 tests / OK；fingerprint Run `52955337744` / Job `163954815849` SUCCESS，6 tests / OK；manifest 29/0/2。Merge `02d292d9f8db1c5e9fdc5fe7fb61cc2e9412dbfb`。U30仍未注册/调度。
 
 ## 2026-12-31 19:03 +08｜E-176 schedule-loss-guard直接入口导入失败修复
 - **现场失败**：PR #499 push后Run `52950365276` / Job `163938252309` checkout main SHA `192d66d9dfb6fc939749e083a816401b716845de`；执行`python3 ci/schedule_guard.py`即报`ModuleNotFoundError: No module named 'ci'`，未进入API检查/dispatch。
