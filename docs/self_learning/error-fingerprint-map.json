@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
-  "source_ref": "refs/heads/main",
-  "source_head_sha": "051f6c1300e761afc1c18b6f6273843afca79ed0",
-  "errors_blob_sha": "716b6dcf0d070b47f187682e2c2eb319a1db1f4b",
+  "source_ref": "refs/heads/fix/schedule-guard-direct-entrypoint-import-20261231",
+  "source_head_sha": "d4110c4794d41099b279dd11849f8b50768444b7",
+  "errors_blob_sha": "1862b8517a99653012091f90d2b98f32eb5cff22",
   "inventory": {
-    "heading_blocks": 86,
-    "unique_error_ids": 68,
+    "heading_blocks": 87,
+    "unique_error_ids": 69,
     "duplicate_heading_ids": {
       "E-110": 2,
       "E-114": 2,
@@ -1008,6 +1008,23 @@
       "head_sha": "232a1951ad902035c0967cc60e488056891c1cde",
       "fact_date": "2026-12-31",
       "notes": "Static review found prior first_observed_at reused by data_date without checking prior knowledge_mode/pit_eligible; historical reconstruction could be promoted to system-collected PIT. Fix only reuses prior when mode and PIT flag match current mode; historical/unknown prior starts a new actual observation boundary."
+    },
+    {
+      "error_id": "E-176",
+      "fingerprint": "missing_import_or_fixture",
+      "related_fingerprints": [
+        "workflow_path_filter_mismatch"
+      ],
+      "root_cause_status": "confirmed",
+      "recurrence_count": 1,
+      "observation_count": 1,
+      "regression_test": "tests/test_schedule_loss_guard.py::ScheduleLossGuardTests.test_schedule_guard_imports_from_direct_script_path",
+      "regression_test_status": "pending_clean_main_exact_head_CI",
+      "recorded_date": "2026-12-31",
+      "run_id": "52950365276",
+      "head_sha": "192d66d9dfb6fc939749e083a816401b716845de",
+      "fact_date": "2026-12-31",
+      "notes": "The push-triggered schedule-loss-guard run executed `python3 ci/schedule_guard.py` and failed before API checks because `from ci.schedule_registry` could not resolve the top-level ci package when the script directory was sys.path[0]. No dispatch occurred. Fix prefers package import and falls back only for ModuleNotFoundError(name='ci') to sibling schedule_registry; isolated subprocess regression pending exact-head CI."
     }
   ],
   "limitations": [
