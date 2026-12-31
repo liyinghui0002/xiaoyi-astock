@@ -2,7 +2,7 @@
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
   "source_ref": "refs/heads/research/u14-index-normalizer-offline-mainline-20261231-r2",
-  "source_head_sha": "ff63d4afafb843f93972b31931c9708aa3afb172",
+  "source_head_sha": "f6813b755941195ba8b7553beee6016c0bcdf2da",
   "errors_blob_sha": "bccadb66758c071d8c6f016c80e3cb10f4f21078",
   "inventory": {
     "heading_blocks": 85,
