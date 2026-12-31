@@ -1,8 +1,14 @@
+## 2026-12-31 18:45 +08｜E-170/E-172/E-173主线合入回执
+- **E-170**：PR #498 merge `1a81cb44388a0215eb9fddf7f2de36c712f79053`；U28 Run `52949220304` / Job `163934363745` 2919 tests / OK；U27安全 Run `52949220262` / Job `163934363852` 2919 tests / OK；fingerprint Run `52949220229` 6 tests / OK；freshness Run `52949220308` SUCCESS。
+- **E-172/E-173**：PR #499最终精确HEAD `013619494f7ff83c5eba44e469d0c39e78a31dfb`，22 ahead / 0 behind；U28 Run `52950173341` / Job `163937600832` 2932 tests / OK；U27安全 Run `52950173330` / Job `163937600462` 2932 tests / OK；fingerprint Run `52950173311` / Job `163937600112` 6 tests / OK；freshness Run `52950173288` / Job `163937600215` SUCCESS、base_behind=0、head_behind=0、reasons=[]；manifest 29/0/2。Merge `192d66d9dfb6fc939749e083a816401b716845de`。
+- **E-173复盘**：PR #499第一轮U27安全Run `52949962888`在旧HEAD因query article ID被合并而失败；修复后最终HEAD不同ID/同ID参数顺序与fragment回归通过。失败记录保留，不把旧失败改写成成功。
+- **生产边界**：本轮未dispatch/rerun，未修改Cron表达式/Secret/Runner/通知收件人/交易逻辑/runtime-data。PR #499合并后尚无新的自然afterhours/watchdog回执；GitHub API run-name是否按预期暴露Cron、E-170 target_day是否自然持久化，均待下一自然运行回读。
+
 ## 2026-12-31｜E-173 U27新闻去重query身份碰撞修复
 - PR #499初次U27通知安全CI Run `52949962888`失败1项：同一URL host/path下不同query article ID被合并。
 - 根因：`_news_dedupe_key`丢弃query；现保留排序后的query键值对、忽略fragment，并纳入显式port。
 - 回归：不同ID保留两篇；相同ID即使query顺序/fragment变化仍去重。
-- 仅改U27展示层去重，不改上游新闻抓取、通知、调度、交易或runtime-data；修复后的精确HEAD需重新跑CI。
+- 仅改U27展示层去重，不改上游新闻抓取、通知、调度、交易或runtime-data；修复后PR #499最终精确HEAD `013619494f7ff83c5eba44e469d0c39e78a31dfb` 的U27安全CI Run `52950173330` / Job `163937600462` SUCCESS，2932 tests / OK；不同query ID回归通过。
 
 ## 2026-12-31 18:42 +08｜E-172盘后watchdog目标Cron组识别清洁修复
 - **现场**：Run `52927349330`为自然schedule，但15:57 +08触发Cron `20 1 * * 1-5`、runtime group=auction；16:05 Guard Run `52928398458`仍判`skip_fresh`。迟到auction不能证明afterhours活性。
