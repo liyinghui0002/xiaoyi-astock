@@ -28,3 +28,7 @@
 本候选不修改生产Cron表达式、Secret、Runner权限、通知开关/收件人、交易逻辑或runtime-data，不执行dispatch/rerun，不发送真实通知。E-163精确27槽位健康审计已在main，U27用户展示/新闻去重实现也已在main，本次不重复移植。
 
 CI只能验证守卫决策和代码契约。合并后下一次自然afterhours/watchdog必须回读GitHub API的event、display_title、Cron映射组别、runtime-data业务组终态和通知分层回执；设备实收仍需可信设备回执或用户确认。
+
+## E-173｜query article ID身份修正
+
+PR #499第一轮U27通知安全CI暴露：`_news_dedupe_key`只保留host/path，导致同路径不同query ID误合并。现保留排序后的query参数、忽略fragment并包含显式端口；回归验证不同ID保留、同ID参数顺序/fragment变化仍去重。第一轮Run `52949962888`为失败证据，不得写成通过；修复后的新HEAD需重新运行全量CI。
