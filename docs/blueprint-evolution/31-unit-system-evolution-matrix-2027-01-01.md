@@ -249,7 +249,7 @@ PR #522最新Owner审查（2026-12-31 20:35:24Z）进一步确认：
 
 | 新PR | 精确HEAD | compare | Freshness / CI回执 | 当前状态 |
 |---|---|---:|---|---|
-| #525 全系统演进文档 | `3e2b5f6d5801e91d3f000e60f73309cd75508f37` | 12/0 | Run `53042416414` / Job `164244801027` SUCCESS；pr=525、head_sha精确匹配、reasons=[] | Draft；文档候选，未同步权威母版 |
+| #525 全系统演进文档 | `04ae532119a6017c6589edbfdf2056b0701f76b0` | 14/0 | Run `53043358594` / Job `164247926246` SUCCESS；pr=525、head_sha精确匹配、reasons=[]；此为本次README/矩阵更新前已验收HEAD | Draft；本次文档更新推进新HEAD，需按PR实时metadata重验 |
 | #526 U26短周期候选 | `834dcf4da1f293fc4739d5eeb4a26bbe3e8f9702` | 5/0 | Freshness `53040670351` SUCCESS；U28 tests `53040670382` SUCCESS；2973 tests / OK；U26 26 tests / OK | Draft；60日成熟语义保留，3/5/10/20日为review候选 |
 | #527 U30整合 | `c2df9a02b1b0ce3174a23b265abb2c3a6d464906` | 19/0 | Freshness `53040903079`、Core/receipt `53040903080`、U28 `53040903149`、U27 `53040903173`均SUCCESS；3014 tests / OK；U30 108 tests / OK | Draft；代码CI通过，数据许可/PIT/注册/自然运行仍阻塞 |
 | #528 U14来源权利记录 | `b806064b6ffd738401965ffc9a2f256fbce5a2f9` | 1/0 | Freshness `53040931220` SUCCESS | Draft；仅文档，benchmark UNKNOWN |
@@ -321,3 +321,6 @@ PR #522最新Owner审查（2026-12-31 20:35:24Z）进一步确认：
 - 读取云仓当前`recommendations.jsonl`：169条，其中12-31日9条；per-AI计数与12-31报告一致。
 - 尝试用当前云仓169条及9条当日记录按生成器规则重建digest，得到`87e892ebcf2e3cd8...`，与报告中`918336271ee2c332…`前缀不匹配。由于本地原始`data/multi_ai_pool/recommendations.jsonl`不在runtime-data可读路径，无法证明当时原始输入与当前云仓记录完全一致。
 - 因此不写`daily_feedback/index.jsonl`，不伪造digest；待找回原始pool输入或完整JSON报告后再恢复索引。
+
+
+**注意：** 本矩阵记录的#525 SHA与Freshness是本次README/矩阵更新前的已验收快照；本次追加会推进PR HEAD。接手时必须重新读取PR #525实时head/base SHA与对应Freshness，不得将本段旧SHA冒充新HEAD验收。
