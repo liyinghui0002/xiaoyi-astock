@@ -712,3 +712,10 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - 缺失或非法日期写 `null`，不得猜测、回填系统日或从报告文件名反推；不得放宽其他回执字段白名单。
 - 回归必须经过 `snapshot._stage` 验证最终 staged/runtime-data JSON，并覆盖有效、非法、缺失日期。
 - 报告文件名、U27 coverage.day、outbox和组回执分别核验；任何一层都不得冒充另一层。
+## SCHEDULE_GROUP_AWARE_WATCHDOG_001｜按目标Cron组识别自然调度活性
+
+- GitHub `event=schedule` 只是自然调度来源证明，不代表它属于当前需要验收的业务槽位；必须解析workflow run-name中的原始Cron，并通过`ci.schedule_registry.SCHEDULE_MAP`识别组别。
+- 北京时间15:05–16:10的盘后守卫，只能把`afterhours`或`watchdog`自然Cron作为新鲜活性；迟到的盘前/集合竞价/其他Cron不得掩盖盘后缺失。
+- `workflow_dispatch`永远不算自然schedule；近期watchdog手动补跑使用独立30分钟冷却，活动运行状态`requested/pending/waiting/queued/in_progress`阻止重复派发。未知状态、无效时间或未来时间必须fail-closed。
+- `scheduled-run.yml`的run-name必须显式记录Cron或`manual:<group>`，并用回归验证其可被API读回。HTTP GET 200、dispatch 204及响应schema校验保持独立；204仅代表accepted。
+- 不以本地CI代替真实自然运行；下一自然afterhours/watchdog需回读display_title、event、Cron组别和业务组终态回执。
