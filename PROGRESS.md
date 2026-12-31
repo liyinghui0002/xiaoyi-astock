@@ -1,3 +1,9 @@
+## 2026-12-31｜E-173 U27新闻去重query身份碰撞修复
+- PR #499初次U27通知安全CI Run `52949962888`失败1项：同一URL host/path下不同query article ID被合并。
+- 根因：`_news_dedupe_key`丢弃query；现保留排序后的query键值对、忽略fragment，并纳入显式port。
+- 回归：不同ID保留两篇；相同ID即使query顺序/fragment变化仍去重。
+- 仅改U27展示层去重，不改上游新闻抓取、通知、调度、交易或runtime-data；修复后的精确HEAD需重新跑CI。
+
 ## 2026-12-31 18:42 +08｜E-172盘后watchdog目标Cron组识别清洁修复
 - **现场**：Run `52927349330`为自然schedule，但15:57 +08触发Cron `20 1 * * 1-5`、runtime group=auction；16:05 Guard Run `52928398458`仍判`skip_fresh`。迟到auction不能证明afterhours活性。
 - **修复**：`ci/schedule_guard.py`基于`SCHEDULE_MAP`匹配目标组；15:05–16:10仅afterhours/watchdog Cron可刷新盘后活性；run-name记录Cron/manual group；手动watchdog dispatch独立30分钟冷却；requested/pending/waiting/queued/in_progress阻止重复派发；未知状态/时间fail-closed。
