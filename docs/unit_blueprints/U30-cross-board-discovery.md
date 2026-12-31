@@ -535,3 +535,19 @@ U30只有在以下引用全部真实、完整且可回读时，才可把某期�
 - `source_timestamp=missing` 不因上述身份闭合而升级为供应商真实发布时间；价格数据仍是公开历史重建，保留 `pit_eligible=false`。
 
 负向回归必须覆盖U13的run_id/published_at/rule_version缺失、U14个股/基准引用缺失、首个观察日元数据缺失、manifest事实版本错配。此门禁只提高研究证据质量，不代表U13行业资金恢复、U14基准来源可用、PIT合格或U30生产准入完成。
+
+
+
+## 40. 2026-12-31午间自然回执复核（runtime-data只读）
+
+本节仅记录最新自然公开运行的真实状态，不把回执覆盖或个股资金窗口完整误读为U30可互验：
+
+- runtime-data HEAD：`0510a2d995374bf0dbe1d2b2a9b2c9eab9b40035`。
+- 最新watchdog自然回执：`data/logs/ci_watchdog_20261231_123735_017242_52902601713.json`，workflow Run `52902601713`，`group=watchdog`、`mode=normal`、`phase=noon`、`status=done`。
+- U13回执Run `u13_fund_flow-20261231123735-aae95f`，`live_intraday`、目标日2026-12-31：51个标的被跟踪、43个有历史覆盖、8个未覆盖；优先目标10/10覆盖，28个标的的3/5/10/20日窗口均完整。**但U13公开输出前10活跃标的中，每个期限只有4项complete、2项unit_unverified、4项insufficient_data**，不能把全体覆盖计数替代逐标的窗口资格。
+- U13时间证据：full timestamp记录0、date-only记录3360、unclassified记录5762；cross-source sign检查0。行业联动仍失败：`sector_fetch_status=board_list_failed`、`sector_linkage_fact_available=false`、行业板块覆盖0、标注0、未知51、当次行业查询失败2。
+- 同一watchdog中的U19复核Run `u19_double_check-20261231123856-02068f`：`sector_flow_available=false`、`sector_flow_failure_category=provider_transport`、快照行0、行业查询失败10、联动标注0。它是独立单元的诊断回执，不等于U13行业资金恢复。
+- U14最新公开输出Run `u14_market_feed-20261231105612-bbac68`，data_date 2026-12-31；`market_all`质量ok，`indexes`源时间存在，但`market_kline_daily`滚动manifest质量仍为partial、source_timestamp=missing。runtime-data中未发现`market_kline_daily_sh000001`，也未发现`sector_fund_flow_industry_daily`事实。
+- runtime-data中仍没有U30公开输出；因此没有自然U30结果、没有合格的U13行业资金—U14基准价格同周期互验，也不能生成中位启动结论。
+
+本次只读复核没有触发运行、探针、重试或数据写入。U13个股窗口局部完整、U14存在部分个股K线，均不能替代行业资金事实、指数基准K线、逐项血缘闭合和U30自然回执。缺口继续保持UNKNOWN/不可互验。
