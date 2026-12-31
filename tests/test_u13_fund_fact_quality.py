@@ -6,17 +6,20 @@
 from __future__ import annotations
 
 import unittest
+from pathlib import Path
 from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
+from core.httputil import FetchError
 from units.u13_fund_flow import (
     TIME_EVIDENCE_DATE_ONLY, TIME_EVIDENCE_FULL, TIME_EVIDENCE_OBSERVED_ONLY,
-    U13FundFlow, _cross_source_sign_check, _internal_consistency_counts,
-    _time_evidence_fields,
+    U13FundFlow, _cross_source_sign_check, _fund_flow_freshness_by_symbol,
+    _internal_consistency_counts, _time_evidence_fields,
 )
 from units.u13_fund_flow_windows import aggregate_fund_flow_windows
 
 SH = timezone(timedelta(hours=8))
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def _now(hour=10, minute=0):
@@ -72,6 +75,66 @@ def _sector_fact(board_nets=(200.0, 100.0, 50.0)):
     }
 
 
+class FreshnessWindowTests(unittest.TestCase):
+    def test_latest_session_missing_before_verified_deadline_is_pending_not_stale(self):
+        rows = [{
+            "symbol": "sh600000", "vendor": "eastmoney", "data_date": "2026-12-30",
+            "source_available_at": "2026-12-30T16:00:00+08:00",
+            "collected_at": "2026-12-30T16:01:00+08:00",
+        }]
+        result = _fund_flow_freshness_by_symbol(
+            rows, ["sh600000"], ["2026-12-30", "2026-12-31"],
+            "2026-12-31T16:59:00+08:00",
+            verified_publication_deadlines={"eastmoney:2026-12-31": "2026-12-31T17:00:00+08:00"},
+        )
+        self.assertEqual(result["sh600000"]["status"], "awaiting_source_publication")
+
+    def test_missing_latest_session_without_verified_deadline_remains_unknown(self):
+        result = _fund_flow_freshness_by_symbol(
+            [], ["sh600000"], ["2026-12-30", "2026-12-31"],
+            "2027-01-02T04:00:00+08:00",
+        )
+        self.assertEqual(result["sh600000"]["status"], "awaiting_source_publication")
+
+    def test_exact_verified_deadline_is_still_pending_until_it_has_passed(self):
+        rows = [{
+            "symbol": "sh600000", "vendor": "eastmoney", "data_date": "2026-12-30",
+            "source_available_at": "2026-12-30T16:00:00+08:00",
+            "collected_at": "2026-12-30T16:01:00+08:00",
+        }]
+        result = _fund_flow_freshness_by_symbol(
+            rows, ["sh600000"], ["2026-12-30", "2026-12-31"],
+            "2026-12-31T17:00:00+08:00",
+            verified_publication_deadlines={"eastmoney:2026-12-31": "2026-12-31T17:00:00+08:00"},
+        )
+        self.assertEqual(result["sh600000"]["status"], "awaiting_source_publication")
+
+    def test_latest_session_becomes_stale_only_after_verified_deadline(self):
+        rows = [{
+            "symbol": "sh600000", "vendor": "eastmoney", "data_date": "2026-12-30",
+            "source_available_at": "2026-12-30T16:00:00+08:00",
+            "collected_at": "2026-12-30T16:01:00+08:00",
+        }]
+        result = _fund_flow_freshness_by_symbol(
+            rows, ["sh600000"], ["2026-12-30", "2026-12-31"],
+            "2026-12-31T17:01:00+08:00",
+            verified_publication_deadlines={"eastmoney:2026-12-31": "2026-12-31T17:00:00+08:00"},
+        )
+        self.assertEqual(result["sh600000"]["status"], "stale")
+
+    def test_latest_session_present_is_fresh_without_deadline_guess(self):
+        rows = [{
+            "symbol": "sh600000", "vendor": "eastmoney", "data_date": "2026-12-31",
+            "source_available_at": "2026-12-31T16:00:00+08:00",
+            "collected_at": "2026-12-31T16:01:00+08:00",
+        }]
+        result = _fund_flow_freshness_by_symbol(
+            rows, ["sh600000"], ["2026-12-30", "2026-12-31"],
+            "2026-12-31T16:02:00+08:00",
+        )
+        self.assertEqual(result["sh600000"]["status"], "fresh")
+
+
 class TimeEvidenceTests(unittest.TestCase):
     def test_full_timestamp_is_both_bounds(self):
         fields = _time_evidence_fields(
@@ -114,7 +177,7 @@ class MultiSourceCheckTests(unittest.TestCase):
                          "flat_comparison")
         self.assertEqual(_cross_source_sign_check([{"net_amount": 1.0}], None)["status"],
                          "rank_unavailable")
-        self.assertEqual(_cross_source_sign_check([], {"net_amount": 1.0})["status"], "unavailable")
+        self.assertEqual(_cross_source_sign_check([], {"net_amount": 1.0})["status"], "daily_amount_unknown")
 
     def test_internal_consistency_counts_only_eastmoney_rows(self):
         records = [
@@ -203,7 +266,8 @@ class U13IntegrationTests(unittest.TestCase):
 
     def _run(self, *, flow_fact=None, sector_fact=None, provider_rows=None,
              rank_rows=None, prior_provider=None, normal_mode=False,
-             sector_snapshot_rows=None, sector_history_rows=None, industry_board=None):
+             sector_snapshot_rows=None, sector_history_rows=None, industry_board=None,
+             sector_snapshot_error=None):
         writes = []
 
         def read_fact(kind, mode="normal"):
@@ -243,6 +307,8 @@ class U13IntegrationTests(unittest.TestCase):
                  patch("units.u13_fund_flow.sector_fund_flow.eastmoney_sector_fund_flow_history") as sector_history, \
                  patch("units.u13_fund_flow.sector_fund_flow.eastmoney_stock_industry_board") as industry_lookup:
                 sector_snapshot.return_value = sector_snapshot_rows or []
+                if sector_snapshot_error is not None:
+                    sector_snapshot.side_effect = sector_snapshot_error
                 sector_history.return_value = sector_history_rows or []
                 industry_lookup.return_value = industry_board or {}
                 result = self.unit.analyze({"params": self.unit.params, "replay": None})
@@ -288,6 +354,41 @@ class U13IntegrationTests(unittest.TestCase):
         self.assertEqual(result["coverage"]["fund_flow_time_evidence_date_only_records"], 3)
         self.assertEqual(result["coverage"]["fund_flow_internal_consistency_mismatch_records"], 0)
 
+    def test_provider_switch_does_not_inherit_other_vendors_first_observation(self):
+        prior_rows = _prior_records()
+        for row in prior_rows:
+            row["vendor"] = "sina"
+            row["source"] = "sina_stock_moneyflow_history"
+            row["first_observed_at"] = "2024-08-22T16:00:00+08:00"
+            row["collected_at"] = "2024-08-22T16:00:00+08:00"
+        prior = {
+            "data_date": "2024-08-22", "payload": prior_rows,
+            "quality": {"provider_by_symbol": {"sh600000": "sina_stock_moneyflow_history"},
+                        "next_symbol_cursor": 0},
+        }
+        result, writes = self._run(flow_fact=prior, provider_rows=self._provider_rows())
+        payload = [w for w in writes if w[0][0] == "fund_flow_daily"][0][0][1]
+        self.assertEqual(len(payload), 3)
+        self.assertTrue(all(row["vendor"] == "eastmoney" for row in payload))
+        self.assertTrue(all(row["first_observed_at"] == "2024-08-23T10:00:00+08:00"
+                            for row in payload))
+        self.assertEqual(result["coverage"]["fund_flow_provider_switch_count"], 1)
+
+    def test_same_vendor_refresh_preserves_first_observation(self):
+        prior_rows = _prior_records()
+        for row in prior_rows:
+            row["first_observed_at"] = "2024-08-22T16:00:00+08:00"
+            row["collected_at"] = "2024-08-22T16:00:00+08:00"
+        prior = {
+            "data_date": "2024-08-22", "payload": prior_rows,
+            "quality": {"provider_by_symbol": {"sh600000": "eastmoney_stock_moneyflow"},
+                        "next_symbol_cursor": 0},
+        }
+        _, writes = self._run(flow_fact=prior, provider_rows=self._provider_rows())
+        payload = [w for w in writes if w[0][0] == "fund_flow_daily"][0][0][1]
+        self.assertTrue(all(row["first_observed_at"] == "2024-08-22T16:00:00+08:00"
+                            for row in payload))
+
     def test_internal_inconsistency_and_provider_switch_are_counted(self):
         rows = self._provider_rows()
         rows[0]["main_net"] = rows[0]["large_net"] + rows[0]["super_net"] + 50.0
@@ -323,6 +424,36 @@ class U13IntegrationTests(unittest.TestCase):
         self.assertEqual(result["coverage"]["fund_flow_cross_source_sign_checked"], 1)
         self.assertEqual(result["coverage"]["fund_flow_cross_source_sign_disagree"], 1)
 
+    def test_new_diagnostic_scalars_are_in_both_receipt_whitelists(self):
+        keys = (
+            "sector_snapshot_failure_category",
+            "fund_flow_cross_source_sign_agree",
+            "fund_flow_cross_source_sign_flat",
+            "fund_flow_cross_source_sign_rank_unavailable",
+            "fund_flow_cross_source_sign_rank_amount_unknown",
+            "fund_flow_cross_source_sign_daily_amount_unknown",
+        )
+        for path in ("ci/snapshot.py", "ci/governance_summary.py"):
+            text = (ROOT / path).read_text(encoding="utf-8")
+            for key in keys:
+                self.assertIn(f'"{key}"', text, f"{path} missing {key}")
+
+    def test_cross_source_missing_evidence_reasons_are_distinguished(self):
+        self.assertEqual(_cross_source_sign_check([], None)["status"], "rank_unavailable")
+        self.assertEqual(
+            _cross_source_sign_check([], {"net_amount": None})["status"],
+            "rank_amount_unknown")
+        self.assertEqual(
+            _cross_source_sign_check([{"net_amount": None}], {"net_amount": 10.0})["status"],
+            "daily_amount_unknown")
+
+    def test_cross_source_missing_rank_is_counted_as_unknown_not_checked(self):
+        result, _ = self._run(provider_rows=self._provider_rows())
+        coverage = result["coverage"]
+        self.assertEqual(coverage["fund_flow_cross_source_sign_checked"], 0)
+        self.assertEqual(coverage["fund_flow_cross_source_sign_rank_unavailable"], 1)
+        self.assertEqual(coverage["fund_flow_cross_source_sign_disagree"], 0)
+
     def test_sector_linkage_is_direction_only_and_reuses_window_aggregator(self):
         flows = self._provider_rows()
         # stock days: +100,+100,+100 -> 3d net +300; board nets +200,+100,+50 -> +350
@@ -348,9 +479,23 @@ class U13IntegrationTests(unittest.TestCase):
         self.assertEqual(result["coverage"]["sector_linkage_annotated"], 0)
 
     def test_sector_fetch_is_not_attempted_in_test_mode(self):
-        self._run(provider_rows=self._provider_rows())
+        result, _ = self._run(provider_rows=self._provider_rows())
         for patched in self.sector_calls:
             patched.assert_not_called()
+        self.assertEqual(result["coverage"]["sector_snapshot_failure_category"], "not_attempted")
+
+    def test_sector_snapshot_failure_exposes_finite_category_not_raw_exception(self):
+        result, _ = self._run(
+            provider_rows=self._provider_rows(), normal_mode=True,
+            sector_snapshot_error=FetchError(
+                "eastmoney_sector_snapshot_total_changed_during_pagination"))
+        coverage = result["coverage"]
+        self.assertEqual(coverage["sector_fetch_status"], "board_list_failed")
+        self.assertEqual(coverage["sector_snapshot_failure_category"], "snapshot_pagination")
+        self.assertNotIn(
+            "eastmoney_sector_snapshot_total_changed_during_pagination",
+            str(coverage))
+
 
     def test_normal_mode_sector_fetch_writes_fact_and_links_symbol(self):
         history = []
@@ -383,6 +528,7 @@ class U13IntegrationTests(unittest.TestCase):
         self.assertEqual(linkage["status"], "linked")
         self.assertEqual(linkage["window_direction_alignment"]["3"], "same_direction")
         self.assertEqual(result["coverage"]["sector_fetch_status"], "ok")
+        self.assertEqual(result["coverage"]["sector_snapshot_failure_category"], "none")
         self.assertEqual(result["coverage"]["sector_boards_fetched_this_run"], 1)
         self.assertEqual(result["coverage"]["sector_linkage_annotated"], 1)
 
