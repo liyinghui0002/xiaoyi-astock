@@ -479,3 +479,13 @@ runtime-data只读HEAD `5f21798405bec49b5cfd6a93d4ea6352890a5d28` 中，U01/U02/
 - runtime-data当前快照可见186份个股 `market_kline_daily` 最新事实，但无 `market_kline_daily_sh000001` 基准事实；U13/U14资金—价格同周期真实互验仍不成立。
 - runtime-data未发现U30公开输出；U30仍未注册、未调度、未自然运行。成员数据许可/完整同日成员快照也未获准/未验证。
 - 上述事实只用于明确当前阻塞，不得回填为U30结果或通过合成fixture替代。
+
+
+## 34. U10/U11事件与题材公开输出可连接性审计（2026-12-31）
+
+为避免U30重复采集公告/题材事实，本轮只读检查runtime-data公开输出与U10/U11当前发布契约：
+
+- U10 `u10_announcement` 同日公开输出含12个 `symbols[]` 项，字段只有symbol/name/categories/published_at，payload级 `fact_ref` 指向market_all；不含公告标题、原文URL、逐条公告来源或原文证据。U30可把它视为“公告类别线索”，不能把类别标签当作已核验订单/政策/监管事实，也不能生成可追溯原文事件。
+- U11 `u11_theme_sentiment` 同日公开输出含2个 `hot[]` 项，字段只有name/score；payload级仅有一个primary `fact_ref`。U11内部hot集合来自concept+industry合并列表，单项没有board_code/kind/逐项fact_ref，且一个primary fact_ref不足以证明每个hot项的来源类型和日期。U30不能仅凭板块名称/热度分数把它强行映射到行业或概念事件。
+- U12/U29在该runtime-data快照中没有对应latest公开输出；本轮不据此推断单元故障，也不从私有库补读。
+- 因此本PR不消费U10/U11的弱可连接字段作为正式板块事件证据，不改U10/U11输出schema、不重复抓取公告/题材、不把缺少原文或板块代码的标签升级为事实。后续如需接入，须由对应单元在独立职责内提供最小、逐项、可追溯的公开证据引用（U10逐公告标题/URL/发布时间/类别；U11逐板块board_code/kind/data_date/fact_ref），再由U30只读连接。
