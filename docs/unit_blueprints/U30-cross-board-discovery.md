@@ -522,3 +522,16 @@ runtime-data只读树中的 `boards_industry` 与 `boards_concept` 事实目前�
 - 不因整个滚动manifest的 `quality.status=partial` 一概拒绝所有成员事实：manifest的partial可能只是全市场滚动覆盖尚未完成；但每个被消费的成员/基准事实必须独立通过自己的质量检查。manifest只用于确认事实类型/成员索引，不替代单事实质量。
 - 当前runtime-data只读快照（`5f21798405bec49b5cfd6a93d4ea6352890a5d28`）中U14最新输出日期为2026-12-30，`market_kline_daily` manifest质量为partial、source_timestamp缺失，且没有 `market_kline_daily_sh000001` 基准路径；因此不能形成真实U13/U14互验。该观察不证明所有个股子事实均不合格，只说明当前缺基准且manifest覆盖不完整。
 - 新增负向测试分别覆盖成员事实质量partial与基准事实质量partial；该规则只提高U30消费门槛，不修改U14采集、universe、调度或策略。
+
+
+
+## 39. U13/U14逐项血缘闭合与manifest身份一致性（2026-12-31）
+
+U30只有在以下引用全部真实、完整且可回读时，才可把某期限标记为 `comparable_descriptive`：
+
+- U13公开输出引用必须包含真实 `run_id`、`rule_version` 和可解析的带时区 `published_at`；发布时间日期必须与本次 `as_of` 一致。缺任一字段，该期限降为 `insufficient_evidence / u13_output_ref_unresolved`。
+- U14个股与基准两份事实引用必须分别包含真实 `fact_id`、`fact_version`、`kind=market_kline_daily`、同一 `as_of` 的 `data_date` 和可解析的采集时间。缺失任一引用不得升级互验结果。
+- 读取U14 K线时，manifest entry中的 `fact_ref.fact_id/fact_version/kind/data_date` 必须与实际读取到的事实逐字段一致；仅凭symbol与fact_kind命中不够。manifest身份缺失、版本错配或日期错配时，该成员/基准事实保持不可用，不回退到未索引事实。
+- `source_timestamp=missing` 不因上述身份闭合而升级为供应商真实发布时间；价格数据仍是公开历史重建，保留 `pit_eligible=false`。
+
+负向回归必须覆盖U13的run_id/published_at/rule_version缺失、U14个股/基准引用缺失、首个观察日元数据缺失、manifest事实版本错配。此门禁只提高研究证据质量，不代表U13行业资金恢复、U14基准来源可用、PIT合格或U30生产准入完成。
