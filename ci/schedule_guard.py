@@ -12,7 +12,15 @@ import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
 
-from ci.schedule_registry import SCHEDULE_MAP
+# The workflow executes this file directly (python3 ci/schedule_guard.py), where
+# sys.path[0] is the ci/ directory and the repository root is not importable as
+# package "ci". Unit tests import it as ci.schedule_guard from the repository root.
+try:
+    from ci.schedule_registry import SCHEDULE_MAP
+except ModuleNotFoundError as exc:
+    if exc.name != "ci":
+        raise
+    from schedule_registry import SCHEDULE_MAP
 
 SH = timezone(timedelta(hours=8))
 STALE_AFTER_MIN = 30.0
