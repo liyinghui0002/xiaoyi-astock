@@ -1036,3 +1036,13 @@
 - **修复**：优先包导入；仅当缺失模块确为`ci`时回退到同目录`schedule_registry`，其他导入错误继续抛出。新增隔离子进程测试模拟workflow直接脚本导入。
 - **安全边界**：不改workflow命令、Cron、Secret、Runner或API权限；失败Run没有发出dispatch。
 - **验证**：PR #505最终HEAD `b987ec7d25ec7ed79cc770571b6c7fd75e041728` U28/U27各2964 tests / OK，fingerprint 6 tests / OK，freshness pass。合并后push Run `52953174629` / Job `163947566987` SUCCESS，且PR #507合并后push Run `52954034030` / Job `163950400075`再次SUCCESS；均返回`GUARD_RESULT=skip_outside_hours`，证明直接入口启动正常。两次都在窗口外早退，窗口内API/Cron分支仍待自然运行验收。
+
+
+## E-177｜U30板块事件把非连续交易日差值误标为日涨幅加速度（2026-12-31）
+
+- **主指纹**：`assertion_contract_mismatch`；关联：`runtime_readiness_mismatch`。
+- **发现**：旧`build_board_event_timeline`只按最近两条观察计算涨跌幅差值，没有核对交易日间隔；同时允许degraded/unknown质量快照参与计算，并把两条观察但涨跌幅缺失误报为`observed_single_snapshot`。
+- **修复**：仅接纳`quality_status=ok`；复用`core.calendar.is_trading_day`验证两端交易日和闭区间交易日数量；恰为2才标记加速/减速/不变；非连续、日历未知、休市日、指标缺失分别给出独立状态。
+- **回归**：`tests/test_u30_cross_board.py`覆盖质量过滤、连续/非连续交易日、日历UNKNOWN、休市日和缺失涨跌幅。
+- **边界**：仅U30研究原型，不注册、不调度、不改变上游单元，不代表生产运行或U13/U14事实恢复。
+- **验证**：清洁main候选最终精确HEAD CI待完成；旧PR #483含报告/outbox运行产物且落后主线，不整支合并。

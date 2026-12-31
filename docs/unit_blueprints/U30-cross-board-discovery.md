@@ -379,3 +379,11 @@ P4纯函数、公开输出消费和状态变化回归已由PR #359合入main；�
 - **真实数据缺口**：U14当前 `_collect_history` 的 universe 来自 `market_all` 股票列表，不包括 `INDEX_SYMBOLS`；当前runtime-data快照没有 `market_kline_daily_sh000001`。因此当前基准状态为 `benchmark_fact_missing`，所有窗口保持UNKNOWN，不用指数实时快照伪造日K基准。
 - **时间口径**：沿用U14当前 `source_available_at=交易日15:00` 的保守EOD代理字段，并明确 `conservative_eod_proxy_not_verified_publication_time`；这不是供应商真实发布时间，不满足严格PIT。后续若切换来源，必须新增独立来源时间合同，不得将历史回填伪装成当时可得。
 - **状态**：代码/测试接线候选PR #467；不注册U30、不启用P2成员查询、不改U14采集器、不调度、不生产运行。P2许可与成员快照原子性、U14指数日K来源/时间/单位资格、P5严格PIT、P7生产评审仍未完成。
+
+## 31. U30板块事件观察间隔与交易日连续性（2026-12-31）
+
+- 观察只保留`quality_status=ok`的板块快照；degraded/unknown/missing质量不能参与事件加速/减速。
+- 两次观察必须由`core.calendar.is_trading_day`验证为有效交易日，且闭区间恰有2个交易日，才允许标记`daily_return_accelerating/decelerating/unchanged`。
+- 跨过缺失交易日时仍保留两点差值，但状态为`observed_return_delta_nonconsecutive_sessions`；日历未知为`observed_return_delta_calendar_unknown`；非交易日观察为`observed_date_not_trading_day`。
+- 两条观察但任一日涨跌幅缺失时为`observed_change_unavailable`，不得误报为单次观察。
+- 输出`observation_interval_trading_sessions`、`observation_sessions_consecutive`、`delta_interpretation_status`供消费者明确区分；不改变U30评分/推荐，也不注册或调度U30。

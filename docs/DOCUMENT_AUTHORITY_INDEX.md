@@ -371,3 +371,9 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - 实现：`ci/schedule_guard.py`包导入优先，仅缺少顶层ci包时回退同目录`schedule_registry`。
 - 回归：`tests/test_schedule_loss_guard.py::ScheduleLossGuardTests.test_schedule_guard_imports_from_direct_script_path`模拟workflow脚本执行路径。
 - 现场Run：`52950365276` / Job `163938252309`，未进入API检查/dispatch。
+
+## E-177｜U30板块事件交易日连续性
+- 规则：`AGENTS.md` / `U30_BOARD_EVENT_SESSION_CONTINUITY_001`，接入startup selfcheck/preflight。
+- 实现：`units/u30_cross_board.py::_board_observation_session_interval`、`build_board_event_timeline`，复用`core.calendar`。
+- 回归：`tests/test_u30_cross_board.py`覆盖质量、连续/非连续、日历UNKNOWN、休市日和缺失指标。
+- 学习档案：`docs/self_learning/2026-12-31-u30-board-event-calendar-continuity.md`。

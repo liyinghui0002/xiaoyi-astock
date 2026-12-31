@@ -727,3 +727,12 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - 离线规范化/比较器不得生成provider发布时间；只有真实provider timestamp才能填provider_reported_time。date-only数据只能用实际first_observed_at作为source availability上界，market close仅作下界；历史重建必须pit_eligible=false。
 - 未知字段单位保持UNKNOWN；Sina未文档化的amount/turnover/volume单位不得推断，Tencent文档单位也不代表真实响应覆盖已验证。
 - 跨源OHLC比较只比较实际共同日期的OHLC；零字段比较、空样本、缺失日期/字段一律incomplete，不得将空集判match。离线测试通过不代表供应商许可或真实样本一致。
+
+## U30_BOARD_EVENT_SESSION_CONTINUITY_001｜板块观察差值必须验证交易日连续性
+
+- U30板块事件时间线只消费`quality_status=ok`的已归档观察；degraded/unknown/missing质量不得驱动事件加速/减速。
+- 两次观察只有在`core.calendar.is_trading_day`确认两端均为交易日，且闭区间交易日数量恰为2时，才可标记`daily_return_accelerating/decelerating/unchanged`。
+- 跨过缺失交易日时保留两点原始差值，但状态必须为`observed_return_delta_nonconsecutive_sessions`，不得称为相邻交易日加速度。
+- 日历UNKNOWN时状态为`observed_return_delta_calendar_unknown`；任一观察日非交易日时为`observed_date_not_trading_day`。
+- 两条观察存在但涨跌幅缺失时为`observed_change_unavailable`；只有真实一条合格观察才为`observed_single_snapshot`。
+- 本规则只约束U30研究时间线，不改变U01–U29策略评分、推荐、采集或调度；CI不证明生产连续数据。
