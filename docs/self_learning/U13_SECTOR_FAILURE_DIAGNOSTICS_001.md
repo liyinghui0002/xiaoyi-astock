@@ -78,3 +78,9 @@ runtime-data 的 2026-12-30 close 回执（Run 52771959657）和 afterhours 回�
 - **该HEAD CI**：U28 Run `52945851777` / Job `163923123019`：2914 tests / OK，manifest 29/0/2；Core/receipt-lineage Run `52945851841` / Job `163923123631`：2914 tests / OK；fingerprint map Run `52945851713` SUCCESS；freshness Run `52945851631` SUCCESS。后续PROGRESS同步形成新HEAD，需以最终HEAD对应CI为准。
 - **最新自然/生产数据回执**：Run `52931518804`（2026-12-31 16:28:54 +08，intraday/afterhours）U13为partial、written=50；records=10202，history covered=47/49，priority covered=10/10；full provider timestamp=0，date-only=6000，unclassified=4202；cross-source sign checked=0；sector boards covered=0、linkage=0、49个UNKNOWN、board_list_failed；3/5/10/20日完整窗口各10只。它不是供应商时间完整或行业资金恢复的证据。
 - **解释边界**：PR #492将board_list_failed映射为受控失败类别，并把多源校验缺失原因分开计数；只有合并后的下一次自然U13回执出现该分类及非零行业覆盖/有效符号样本，才可判定诊断链与数据恢复分别达到何种状态。CI不等于provider恢复。
+
+## PR #492合入回执（2026-12-31）
+
+- PR #492已合并main；PR HEAD `f5ae56f0403c1a32cda74b13016dc239ffa0f60b`，merge commit `70eeeaa6e7d776668d87511a3be444086e1fece3`。
+- 最终精确HEAD U28 Run `52946123755` / Job `163924032926`：2914 tests / OK；Core/receipt-lineage Run `52946123757` / Job `163924033267`：2914 tests / OK；fingerprint map Run `52946123594` SUCCESS；freshness Run `52946123585` SUCCESS；manifest 29/0/2。
+- 合并只涉及U13代码、测试、契约与E-167/E-168/E-169治理记录；没有写入runtime-data或触发生产provider请求。真实数据仍为partial，行业板块覆盖0、多源符号校验0、完整供应商时间0。
