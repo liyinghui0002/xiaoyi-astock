@@ -190,7 +190,7 @@ def compare_index_kline_ohlc(
 
     if mismatches:
         status = "mismatch"
-    elif left_only or right_only or unknown_fields:
+    elif compared == 0 or left_only or right_only or unknown_fields:
         status = "incomplete"
     else:
         status = "match"
