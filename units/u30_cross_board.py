@@ -1468,10 +1468,18 @@ def build_leader_competition_watch(
             "not_observed_due_to_source_coverage_gap",
             "absence_status_unknown_due_to_source_gap",
         }
-        if prior_is_absence and prior_date and prior_date < target_date and source_coverage_complete:
-            # Retire only after a later, distinct observation date with complete source coverage.
+        if (
+            prior.get("status") == "not_present_in_current_public_outputs"
+            and prior_date and prior_date < target_date and source_coverage_complete
+        ):
+            # Retire only after a later, distinct observation date following a confirmed absence.
             continue
-        if prior_is_absence and prior_date == target_date:
+        if prior_is_absence and prior_date and prior_date < target_date and source_coverage_complete:
+            # A previously unconfirmed source gap needs one complete observation before it
+            # can become a confirmed absence marker; it cannot be retired immediately.
+            absence_status = "not_present_in_current_public_outputs"
+            continuity_status = "source_coverage_complete_absence_observation"
+        elif prior_is_absence and prior_date == target_date:
             absence_status = (
                 "not_present_in_current_public_outputs"
                 if source_coverage_complete

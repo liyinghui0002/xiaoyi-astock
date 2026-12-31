@@ -732,6 +732,24 @@ class U30CrossBoardTests(unittest.TestCase):
             complete_empty[0]["absence_source_coverage_status"],
             "complete_for_prior_upstream_sources",
         )
+        # An earlier unconfirmed gap marker cannot be retired on the first
+        # complete observation date; that date becomes the confirmed marker.
+        confirmed_after_gap = build_leader_competition_watch(
+            {"u01_leader": self._leader_public_record(
+                "u01_leader", "2026-12-31", recommend=[]
+            )},
+            [], unavailable, as_of="2026-12-31",
+        )
+        self.assertEqual(
+            confirmed_after_gap[0]["status"], "not_present_in_current_public_outputs"
+        )
+        retired = build_leader_competition_watch(
+            {"u01_leader": self._leader_public_record(
+                "u01_leader", "2027-01-04", recommend=[]
+            )},
+            [], confirmed_after_gap, as_of="2027-01-04",
+        )
+        self.assertEqual(retired, [])
 
     def test_leader_competition_absence_marker_survives_same_date_reruns(self):
         marker = [{
