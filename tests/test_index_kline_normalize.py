@@ -82,6 +82,28 @@ class IndexKlineNormalizerTests(unittest.TestCase):
         self.assertIsNone(result[0]["provider_reported_time"])
         self.assertNotIn("source_available_at", result[0])
 
+    def test_sina_unit_evidence_is_present_when_fields_are_absent(self):
+        rows = [{
+            "date": "2026-12-29", "open": 100, "high": 105,
+            "low": 99, "close": 104,
+        }]
+        result = normalize_index_kline_rows("sina", "sh000001", rows)[0]
+        self.assertIsNone(result["volume"])
+        self.assertIsNone(result["volume_unit"])
+        self.assertEqual(result["volume_unit_evidence"], "unknown_endpoint_unit")
+        self.assertIsNone(result["amount"])
+        self.assertIsNone(result["amount_unit"])
+        self.assertEqual(
+            result["amount_unit_evidence"],
+            "not_documented_by_candidate_endpoint_reference",
+        )
+        self.assertIsNone(result["turnover"])
+        self.assertIsNone(result["turnover_unit"])
+        self.assertEqual(
+            result["turnover_unit_evidence"],
+            "not_documented_by_candidate_endpoint_reference",
+        )
+
     def test_tencent_rows_preserve_documented_units(self):
         rows = [{
             "date": "2026-12-29", "open": 100, "high": 105,
