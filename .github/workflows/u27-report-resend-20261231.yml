@@ -1,0 +1,158 @@
+name: U27 one-shot resend of 2026-12-31 morning report
+
+on:
+  push:
+    branches:
+      - ops/u27-report-resend-20261231
+    paths:
+      - .github/workflows/u27-report-resend-20261231.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: u27-report-resend-20261231
+  cancel-in-progress: false
+
+jobs:
+  resend:
+    if: github.ref == 'refs/heads/ops/u27-report-resend-20261231'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Load the current production report and worker code
+        run: |
+          git fetch origin main
+          git checkout origin/main -- core/notifications.py core/clock.py reports/morning_brief_2026-12-31.md
+
+      - name: Deliver the same-day official morning report once
+        env:
+          U27_NOTIFICATIONS_ENABLED: ${{ vars.U27_NOTIFICATIONS_ENABLED }}
+          U27_NOTIFICATIONS_APPROVED: ${{ vars.U27_NOTIFICATIONS_APPROVED }}
+          U27_REPORT_WINDOW_EXEMPT: "true"
+          PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUSTOKEN || secrets.PUSHPLUS_TOKEN }}
+          QQ_SMTP_HOST: ${{ secrets.SMTPHOST || secrets.QQ_SMTP_HOST }}
+          QQ_SMTP_PORT: ${{ secrets.SMTPPORT || secrets.QQ_SMTP_PORT }}
+          QQ_SMTP_USER: ${{ secrets.SMTPUSER || secrets.QQ_SMTP_USER }}
+          QQ_SMTP_PASSWORD: ${{ secrets.SMTPPASS || secrets.QQ_SMTP_PASSWORD }}
+          QQ_SMTP_TO: ${{ secrets.MAILTO || secrets.QQ_SMTP_TO }}
+          WECHAT_OFFICIAL_ENABLED: ${{ vars.WECHAT_OFFICIAL_ENABLED }}
+          WECHAT_OFFICIAL_APPID: ${{ secrets.WECHAT_OFFICIAL_APPID }}
+          WECHAT_OFFICIAL_APPSECRET: ${{ secrets.WECHAT_OFFICIAL_APPSECRET }}
+          WECHAT_OFFICIAL_OPENID: ${{ secrets.WECHAT_OFFICIAL_OPENID }}
+          WECHAT_OFFICIAL_TEMPLATE_ID: ${{ secrets.WECHAT_OFFICIAL_TEMPLATE_ID }}
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, shutil, tempfile
+          from pathlib import Path
+          from core.notifications import process_outbox
+
+          root = Path.cwd()
+          relative_outbox = Path("reports/notifications/outbox")
+          day = "2026-12-31"
+          jobs = {
+              "morning_report": (Path("reports/morning_brief_2026-12-31.md"), "A股盘前早报", ("盘前观察清单", "题材热度", "市场生态", "资金动向")),
+          }
+
+          if os.environ.get("U27_NOTIFICATIONS_ENABLED") != "true":
+              raise SystemExit("blocked: U27_NOTIFICATIONS_ENABLED is not true")
+          if os.environ.get("U27_NOTIFICATIONS_APPROVED") != "true":
+              raise SystemExit("blocked: U27_NOTIFICATIONS_APPROVED is not true")
+          if os.environ.get("U27_REPORT_WINDOW_EXEMPT") != "true":
+              raise SystemExit("blocked: window exemption opt-in is not declared")
+          if not os.environ.get("PUSHPLUS_TOKEN", "").strip():
+              raise SystemExit("blocked: PushPlus credential is not configured")
+
+          targets = []
+          for report_type, (report_path, title, required_terms) in jobs.items():
+              source = root / report_path
+              content = source.read_text(encoding="utf-8").strip()
+              if not content:
+                  raise SystemExit(f"blocked: {report_path} is empty")
+              for term in required_terms:
+                  if term not in content:
+                      raise SystemExit(f"blocked: {report_type} full content validation failed on '{term}'")
+              event_key = f"{day}|{report_type}|u27_display|report"
+              message_id = hashlib.sha256(event_key.encode("utf-8")).hexdigest()
+              targets.append({
+                  "report_type": report_type, "event_key": event_key,
+                  "message_id": message_id, "title": f"{title}｜{day}",
+                  "content": content[:12000],
+              })
+
+          with tempfile.TemporaryDirectory(prefix="u27-report-resend-") as td:
+              temp_root = Path(td)
+              temp_outbox = temp_root / relative_outbox
+              temp_outbox.mkdir(parents=True, exist_ok=True)
+              results = []
+              for target in targets:
+                  temp_file = temp_outbox / f"{target['message_id']}.json"
+                  existing = root / relative_outbox / f"{target['message_id']}.json"
+                  if existing.exists():
+                      prior = json.loads(existing.read_text(encoding="utf-8"))
+                      # Honest reset: a previous run expired this report without any
+                      # attempt; Owner authorized a window-exempted redelivery.
+                      if prior.get("final_status") == "expired_window" and not prior.get("attempts"):
+                          prior["status"] = "queued"
+                          prior["final_status"] = None
+                          prior["resend_authorized"] = "owner_window_exempt_20261231"
+                          temp_file.write_text(json.dumps(prior, ensure_ascii=False, indent=2), encoding="utf-8")
+                      else:
+                          raise SystemExit(
+                              f"blocked: {target['report_type']} already has outbox state "
+                              f"{prior.get('status')}/{prior.get('final_status')}")
+                  else:
+                      temp_file.write_text(json.dumps({
+                          "schema_version": 1, "message_id": target["message_id"], "day": day,
+                          "message_type": target["report_type"], "priority": "P2",
+                          "title": target["title"], "content": target["content"],
+                          "event_keys": [target["event_key"]], "event_count": 1,
+                          "created_at": "2026-12-31T03:30:00+00:00",
+                          "status": "queued", "next_channel_index": 0, "attempts": [],
+                          "final_status": None,
+                      }, ensure_ascii=False, indent=2), encoding="utf-8")
+              try:
+                  result = process_outbox(
+                      temp_root,
+                      env=dict(os.environ),
+                      window_check=lambda: True,
+                  )
+              except Exception as worker_error:
+                  result = {"worker_exception": repr(worker_error)}
+                  print(f"U27_WORKER_EXCEPTION={worker_error!r}")
+              for target in targets:
+                  temp_file = temp_outbox / f"{target['message_id']}.json"
+                  updated = json.loads(temp_file.read_text(encoding="utf-8"))
+                  shutil.copy2(temp_file, root / relative_outbox / f"{target['message_id']}.json")
+                  safe_attempts = [
+                      {k: a.get(k) for k in ("channel", "status", "api_code", "receipt_id", "error_type", "api_message", "delivery_state")}
+                      for a in updated.get("attempts", [])
+                  ]
+                  print(f"U27_DEBUG_ATTEMPTS_{target['report_type']}=" + json.dumps(safe_attempts, ensure_ascii=False))
+                  results.append({
+                      "report_type": target["report_type"], "message_id": target["message_id"],
+                      "final_status": updated.get("final_status"), "attempts": safe_attempts,
+                  })
+                  if updated.get("final_status") != "accepted":
+                      print(f"U27_RESEND_FAILED_{target['report_type']}=" + json.dumps(updated, ensure_ascii=False)[:4000])
+                      raise SystemExit(f"No delivery channel accepted {target['report_type']}")
+          print("U27_REPORT_RESEND_RESULT=" + json.dumps({"worker": result, "delivered": results}, ensure_ascii=False))
+          PY
+
+      - name: Persist the delivery receipts to main
+        if: always()
+        run: |
+          git add reports/notifications/outbox/ || true
+          if git status --porcelain -- reports/notifications/outbox/ | grep -q .; then
+            git config user.name "xiaoyi-bot"
+            git config user.email "actions@github.com"
+            git commit -m "ops(u27): persist window-exempted report resend receipt (morning 2026-12-31)"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          else
+            echo "No outbox receipt update to persist."
+          fi
