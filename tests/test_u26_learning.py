@@ -567,8 +567,13 @@ class U26LearningTests(unittest.TestCase):
         with patch("units.u26_learning.pool.read_output_history", side_effect=read_history), \
              patch("units.u26_learning.facts.read_fact", side_effect=read_fact):
             result = self.unit.analyze({"params": self.unit.params})
-        self.assertEqual(result["coverage"]["learning_candidate_count"], 1)
-        candidate = result["publish"]["learning_candidates"][0]
+        candidates = result["publish"]["learning_candidates"]
+        self.assertEqual(result["coverage"]["learning_candidate_count"], 5)
+        legacy_candidates = [item for item in candidates if not item.get("horizons")]
+        short_candidates = [item for item in candidates if item.get("horizons")]
+        self.assertEqual(len(legacy_candidates), 1)
+        self.assertEqual({tuple(item["horizons"]) for item in short_candidates}, {(3,), (5,), (10,), (20,)})
+        candidate = legacy_candidates[0]
         self.assertEqual(candidate["candidate_type"], "recommended_failure_pattern")
         self.assertEqual(candidate["sample_count"], 5)
         self.assertEqual(candidate["error_count"], 2)
@@ -577,10 +582,6 @@ class U26LearningTests(unittest.TestCase):
         self.assertEqual(candidate["approval_status"], "not_approved")
         self.assertIn("public_history_reconstruction_not_point_in_time",
                       candidate["data_quality_flags"])
-
-
-if __name__ == "__main__":
-    unittest.main()
 
 
     def test_short_horizon_candidates_do_not_wait_for_60_day_maturity(self):
@@ -624,3 +625,7 @@ if __name__ == "__main__":
         self.assertEqual(public["learning_candidates"][0]["candidate_id"], candidate["candidate_id"])
         self.assertEqual(public["learning_candidates"][0]["horizons"], [3])
         self.assertEqual(_build_learning_candidates(cases)[0], [])
+
+
+if __name__ == "__main__":
+    unittest.main()
