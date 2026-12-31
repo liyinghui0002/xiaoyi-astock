@@ -5,7 +5,7 @@
 ## 陈旧/未知来源（仅供参考，不作为当日有效推荐）
 
 ## 主线龙头
-- 来源单元：u01_leader｜published_at=2026-12-31 16:30:29｜data_date=2026-12-31｜fact_date=2026-12-31｜source_timestamp=missing｜quality_status=ok｜freshness_reason=source_timestamp_missing_or_invalid｜run_id=u01_leader-20261231163017-4234d5｜stale_input=unknown
+- 来源单元：u01_leader｜published_at=2026-12-31 17:19:32｜data_date=2026-12-31｜fact_date=2026-12-31｜source_timestamp=missing｜quality_status=ok｜freshness_reason=source_timestamp_missing_or_invalid｜run_id=u01_leader-20261231171850-7603b7｜stale_input=unknown
 - 规则版本：v2.0.0
 - 推荐 5 只 / 候选 10 只
   - 天融信(sz002212)｜100分｜主线华为鸿蒙(板块涨5.9%)；涨9.971%，成交额43.94亿，换手33.73329%
@@ -16,7 +16,7 @@
 - 主线：信息安全、电商概念、国产软件、华为鸿蒙
 
 ## 补涨替补
-- 来源单元：u02_second_leader｜published_at=2026-12-31 16:30:38｜data_date=2026-12-31｜fact_date=2026-12-31｜source_timestamp=missing｜quality_status=ok｜freshness_reason=source_timestamp_missing_or_invalid｜run_id=u02_second_leader-20261231163029-e8203e｜stale_input=unknown
+- 来源单元：u02_second_leader｜published_at=2026-12-31 17:19:43｜data_date=2026-12-31｜fact_date=2026-12-31｜source_timestamp=missing｜quality_status=ok｜freshness_reason=source_timestamp_missing_or_invalid｜run_id=u02_second_leader-20261231171932-4a3ca9｜stale_input=unknown
 - 规则版本：v2.0.0
 - 推荐 4 只 / 候选 8 只
   - 中国软件(sh600536)｜86.2分｜
@@ -46,7 +46,7 @@
 - 领涨板块：信息安全 +9.20%、国产软件 +6.23%、华为鸿蒙 +5.64%、电商概念 +4.89%、电子支付 +4.52%、电子信息 +3.83%
 
 ## 妖股雷达
-- 来源单元：u06_demon_radar｜published_at=2026-12-31 16:30:39｜data_date=2026-12-31｜fact_date=2026-12-31｜source_timestamp=missing｜quality_status=ok｜freshness_reason=source_timestamp_missing_or_invalid｜run_id=u06_demon_radar-20261231163038-ae1259｜stale_input=unknown
+- 来源单元：u06_demon_radar｜published_at=2026-12-31 17:19:44｜data_date=2026-12-31｜fact_date=2026-12-31｜source_timestamp=missing｜quality_status=ok｜freshness_reason=source_timestamp_missing_or_invalid｜run_id=u06_demon_radar-20261231171944-e09531｜stale_input=unknown
 - 规则版本：v2.0.0
 - 推荐 5 只 / 候选 10 只
   - N宇隆(sz301698)｜98.4分｜涨330.567%，换手83.02369%，振幅163.2%，流通市值32.2亿；高波动情绪特征
@@ -63,7 +63,7 @@
   - 中安科(sh600654)｜68.1分｜曲线平滑度5.24（越低越平滑），20日阳线占比1.0，20日涨幅20.97%，距60日高点-0.62%，量比1.22
 
 ## 非持仓做T
-- 来源单元：u09_candidate_t｜published_at=2026-12-31 16:30:46｜data_date=2026-12-31｜fact_date=2026-12-31｜source_timestamp=missing｜quality_status=ok｜freshness_reason=source_timestamp_missing_or_invalid｜run_id=u09_candidate_t-20261231163039-9b747d｜stale_input=unknown
+- 来源单元：u09_candidate_t｜published_at=2026-12-31 17:19:54｜data_date=2026-12-31｜fact_date=2026-12-31｜source_timestamp=missing｜quality_status=ok｜freshness_reason=source_timestamp_missing_or_invalid｜run_id=u09_candidate_t-20261231171945-305d5d｜stale_input=unknown
 - 规则版本：v2.0.0
 - 推荐 10 只 / 候选 0 只
   - 启明星辰(sz002439)｜100分｜
@@ -88,12 +88,12 @@
   - 惠城环保(sz300779)
 
 ## 题材热度
-- 来源单元：u11_theme_sentiment｜published_at=2026-12-31 16:30:46｜data_date=2026-12-31｜fact_date=2026-12-31｜source_timestamp=missing｜quality_status=ok｜freshness_reason=source_timestamp_missing_or_invalid｜run_id=u11_theme_sentiment-20261231163046-4a7394｜stale_input=unknown
+- 来源单元：u11_theme_sentiment｜published_at=2026-12-31 17:19:54｜data_date=2026-12-31｜fact_date=2026-12-31｜source_timestamp=missing｜quality_status=ok｜freshness_reason=source_timestamp_missing_or_invalid｜run_id=u11_theme_sentiment-20261231171954-0bc081｜stale_input=unknown
 - 规则版本：v2.0.0
 - 热点题材：信息安全(100)、电商概念(99.2)、国产软件(100)、华为鸿蒙(100)、电子支付(99.9)
 
 ## 资金动向
-- 来源单元：u13_fund_flow｜published_at=2026-12-31 16:30:16｜data_date=2026-12-31｜fact_date=2026-12-31｜source_timestamp=UNKNOWN｜quality_status=UNKNOWN｜freshness_reason=source_timestamp_missing_or_invalid｜run_id=u13_fund_flow-20261231162953-f24aa4｜stale_input=unknown
+- 来源单元：u13_fund_flow｜published_at=2026-12-31 17:18:50｜data_date=2026-12-31｜fact_date=2026-12-31｜source_timestamp=UNKNOWN｜quality_status=UNKNOWN｜freshness_reason=source_timestamp_missing_or_invalid｜run_id=u13_fund_flow-20261231171819-77cee5｜stale_input=unknown
 - 规则版本：v2.2.0
 - 目标日期：2026-12-31｜运行模式：same_day_afterhours_replay
 - 活跃资金标的 10 只（前5）：
@@ -132,7 +132,7 @@
   - [Federal Reserve Board issues enforcement action with former employee of Heritage State Bank](<https://www.federalreserve.gov/newsevents/pressreleases/enforcement20261217a.htm>)｜Federal Reserve｜源发布时间：Thu, 17 Dec 2026 16:00:00 GMT
 
 ## 二次复核
-- 来源单元：u19_double_check｜published_at=2026-12-31 16:31:21｜data_date=2026-12-31｜fact_date=2026-12-31｜source_timestamp=missing｜quality_status=ok｜freshness_reason=source_timestamp_missing_or_invalid｜run_id=u19_double_check-20261231163054-5454b0｜stale_input=unknown
+- 来源单元：u19_double_check｜published_at=2026-12-31 17:20:42｜data_date=2026-12-31｜fact_date=2026-12-31｜source_timestamp=missing｜quality_status=ok｜freshness_reason=source_timestamp_missing_or_invalid｜run_id=u19_double_check-20261231172005-7bb609｜stale_input=unknown
 - 规则版本：v2.1.0
 - 复核确认 10 条 / 存疑 0 条
 
