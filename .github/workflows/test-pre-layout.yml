@@ -160,6 +160,7 @@ on:
       - "tests/test_u14_market_feed.py"
       - "docs/self_learning/2026-12-31-u14-empty-compare-incomplete.md"
       - "docs/self_learning/2026-12-31-u30-board-event-calendar-continuity.md"
+      - "docs/unit_blueprints/U30-cross-board-discovery.md"
       - "docs/audit/u14-multi-source-index-fallback-qualification.md"
       - "tests/test_index_kline_normalize.py"
       - "tests/test_eastmoney_stock_moneyflow.py"
