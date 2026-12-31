@@ -337,3 +337,9 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - `ci/run_group.py::_market_feed_observation_complete`：U14复用条件同时校验日期证据与观察年龄；跨源抽样时间缺失时使用组started_at作保守下界，过期/未来/非法时间fail-closed。
 - `tests/test_watchdog_group_receipts.py`：覆盖75分钟边界、同日抽样新鲜/过期、缺失采集时间及U14刷新顺序。
 - `docs/self_learning/2026-12-31-u14-watchdog-observation-age.md`：自然schedule与workflow_dispatch复现证据、E-171根因及生产验证边界。
+
+## E-170｜U27 target_day安全回执
+- 规则：`AGENTS.md` / `TARGET_DAY_SAFE_RECEIPT_001`。
+- 调用入口：`ci/xiaoyi_full_mode_preflight.py` 的AGENTS与startup-selfcheck必需标记，配套`tests/test_xiaoyi_full_mode_preflight.py`负向测试。
+- 实现与回归：`ci/snapshot.py::_safe_ci_date`、`_sanitize_ci_receipt`；`tests/test_snapshot_receipt_retention.py`必须通过`_stage`验证最终JSON。
+- 学习档案：`docs/self_learning/2026-12-31-u27-target-day-safe-receipt.md`。
