@@ -2,7 +2,7 @@
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
   "source_ref": "refs/heads/fix/u30-board-event-session-continuity-clean-20261231",
-  "source_head_sha": "598315ca417610d72a6b3e3737b1d9c09dbc8282",
+  "source_head_sha": "b59bb7d50d634cb9513deab93a9769d853b40010",
   "errors_blob_sha": "dd9c342b91c8940badf3190912053343bfcff4fd",
   "inventory": {
     "heading_blocks": 88,
