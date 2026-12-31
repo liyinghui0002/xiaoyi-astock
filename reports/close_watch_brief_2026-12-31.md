@@ -93,15 +93,15 @@
 - 热点题材：信息安全(100)、国产软件(99.1)、华为鸿蒙(100)、电商概念(72.3)、电子支付(89.0)
 
 ## 资金动向
-- 来源单元：u13_fund_flow｜published_at=2026-12-31 14:36:59｜data_date=2026-12-31｜fact_date=2026-12-31｜source_timestamp=UNKNOWN｜quality_status=UNKNOWN｜freshness_reason=source_timestamp_missing_or_invalid｜run_id=u13_fund_flow-20261231143634-8747d2｜stale_input=unknown
+- 来源单元：u13_fund_flow｜published_at=2026-12-31 15:07:46｜data_date=2026-12-31｜fact_date=2026-12-31｜source_timestamp=UNKNOWN｜quality_status=UNKNOWN｜freshness_reason=source_timestamp_missing_or_invalid｜run_id=u13_fund_flow-20261231150712-af11b1｜stale_input=unknown
 - 规则版本：v2.2.0
-- 目标日期：2026-12-31｜运行模式：live_intraday
+- 目标日期：2026-12-31｜运行模式：same_day_afterhours_replay
 - 活跃资金标的 10 只（前5）：
-  - 宁德时代(sz300750)｜成交额 47.01亿｜VWAP偏离 +0.17%
-  - 启明星辰(sz002439)｜成交额 43.55亿｜VWAP偏离 +3.85%
-  - 中际旭创(sz300308)｜成交额 43.47亿｜VWAP偏离 +0.24%
-  - 天融信(sz002212)｜成交额 43.24亿｜VWAP偏离 +2.76%
-  - 三六零(sh601360)｜成交额 38.91亿｜VWAP偏离 +2.73%
+  - 宁德时代(sz300750)｜成交额 47.01亿｜VWAP偏离 +0.38%
+  - 启明星辰(sz002439)｜成交额 43.55亿｜VWAP偏离 +3.43%
+  - 中际旭创(sz300308)｜成交额 43.47亿｜VWAP偏离 +0.52%
+  - 天融信(sz002212)｜成交额 43.24亿｜VWAP偏离 +2.77%
+  - 三六零(sh601360)｜成交额 38.91亿｜VWAP偏离 +2.71%
 
 ## 外部市场与全球情报
 - 来源单元：u15_global_review｜published_at=2026-12-31 10:57:40｜data_date=2026-12-31｜fact_date=2026-12-31｜source_timestamp=2026-12-31 05:32:24; 2026-12-31 09:19:07; 2026-12-31 05:32:05｜quality_status=partial｜freshness_reason=source_timestamp_missing_or_invalid｜run_id=u15_global_review-20261231105738-1dfb0d｜stale_input=unknown
