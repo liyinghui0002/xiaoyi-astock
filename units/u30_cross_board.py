@@ -692,8 +692,10 @@ def build_board_event_timeline(board_snapshots: list[dict[str, Any]]) -> list[di
             interval_sessions, interval_error = _board_observation_session_interval(
                 previous_date, latest["data_date"]
             )
-        if delta is None:
+        if previous is None:
             state = "observed_single_snapshot"
+        elif delta is None:
+            state = "observed_change_unavailable"
         elif interval_error == "exchange_calendar_unknown":
             state = "observed_return_delta_calendar_unknown"
         elif interval_error:
@@ -727,11 +729,13 @@ def build_board_event_timeline(board_snapshots: list[dict[str, Any]]) -> list[di
                 interval_sessions == 2 if interval_sessions is not None else None
             ),
             "delta_interpretation_status": (
-                "calendar_unknown" if interval_error == "exchange_calendar_unknown"
+                "single_observation" if previous is None
+                else "change_unavailable" if delta is None
+                else "calendar_unknown" if interval_error == "exchange_calendar_unknown"
                 else "invalid_observed_date" if interval_error
                 else "consecutive_trading_sessions" if interval_sessions == 2
                 else "nonconsecutive_trading_sessions" if interval_sessions is not None
-                else "single_observation"
+                else "calendar_unknown"
             ),
             "observed_dates": [row["data_date"] for row in observations],
             "first_positive_date": positive_dates[0] if positive_dates else None,
@@ -744,7 +748,9 @@ def build_board_event_timeline(board_snapshots: list[dict[str, Any]]) -> list[di
             "delta_basis": "difference_between_two_latest_observed_daily_return_percentages",
             "state": state,
             "state_semantics": (
-                "daily_return_acceleration_only_not_cumulative_board_strength"
+                "single_observation_no_delta" if previous is None
+                else "observed_daily_return_change_unavailable" if delta is None
+                else "daily_return_acceleration_only_not_cumulative_board_strength"
                 if interval_sessions == 2
                 else "observed_daily_return_delta_only_not_acceleration"
             ),
