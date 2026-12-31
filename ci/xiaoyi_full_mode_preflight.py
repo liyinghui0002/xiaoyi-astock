@@ -64,6 +64,7 @@ REQUIRED_FILES = (
     "docs/self_learning/2026-12-31-u27-target-day-safe-receipt.md",
     "docs/self_learning/2026-12-31-u27-report-readability-and-schedule-guard-hardening.md",
     "docs/self_learning/2026-12-31-u14-empty-compare-incomplete.md",
+    "docs/self_learning/2026-12-31-u30-board-event-calendar-continuity.md",
     "docs/audit/u14-multi-source-index-fallback-qualification.md",
     "docs/self_learning/2026-12-30-evidence-driven-progress-discipline.md",
     "docs/self_learning/2026-12-27-cross-system-log-reconciliation-and-recurrence-audit.md",
@@ -138,6 +139,7 @@ REQUIRED_MARKERS = {
         "原始raw_opinion不得写入公开runtime-data",
         "authenticated_ai_id不是远端身份认证",
         "U27_REPORT_WINDOW_DELIVERY_001",
+        "U30_BOARD_EVENT_SESSION_CONTINUITY_001",
         "U14_INDEX_PROVIDER_RIGHTS_GATE_001",
         "SCHEDULE_GROUP_AWARE_WATCHDOG_001",
         "TARGET_DAY_SAFE_RECEIPT_001",
@@ -365,6 +367,7 @@ REQUIRED_MARKERS = {
         "TARGET_DAY_SAFE_RECEIPT_001",
         "SCHEDULE_GROUP_AWARE_WATCHDOG_001",
         "U14_INDEX_PROVIDER_RIGHTS_GATE_001",
+        "U30_BOARD_EVENT_SESSION_CONTINUITY_001",
     ),
     "docs/self_learning/2026-12-30-u27-report-window-delivery.md": (
         "报告来源新鲜度补强",
