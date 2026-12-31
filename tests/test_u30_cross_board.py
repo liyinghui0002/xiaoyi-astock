@@ -10,6 +10,7 @@ from units.u30_cross_board import (
     build_cross_board_responses,
     build_current_member_kline_response_matrix,
     read_u13_flow_window_summary,
+    build_u13_u14_flow_price_validation,
     read_u14_kline_facts_for_members,
     build_leader_competition_watch,
     flatten_board_facts,
@@ -314,6 +315,112 @@ class U30CrossBoardTests(unittest.TestCase):
             "payload": {"kind": "fund_flow", "target_date": target_date,
                         "active": [active]},
         }
+
+
+    def _u14_price_matrix(self, flow_summary, stock_return=2.0,
+                          benchmark_return=1.0, excess_return=1.0):
+        from datetime import date, timedelta
+        target_date = flow_summary["data_date"]
+        windows = {}
+        for horizon in (3, 5, 10, 20):
+            flow = flow_summary["windows"][str(horizon)]
+            flow_dates = [
+                item["data_date"]
+                for item in flow["continuity"]["daily_direction_sequence"]
+            ]
+            first_close = (
+                date.fromisoformat(flow_dates[0]) - timedelta(days=1)
+            ).isoformat()
+            windows[str(horizon)] = {
+                "window_sessions": horizon,
+                "status": "complete_observed_window",
+                "first_date": first_close,
+                "last_date": target_date,
+                "observed_dates": [first_close] + flow_dates,
+                "stock_return_pct": stock_return,
+                "benchmark_return_pct": benchmark_return,
+                "excess_return_pp": excess_return,
+            }
+        return {
+            "symbol": "sh600000",
+            "name": "甲",
+            "as_of": target_date,
+            "membership_alignment_status": "same_as_of_date",
+            "knowledge_mode": "public_history_reconstruction",
+            "source_time_quality": "conservative_eod_proxy_not_verified_publication_time",
+            "windows": windows,
+            "pit_eligible": False,
+        }
+
+    def test_u13_u14_flow_price_windows_cross_validate_only_on_exact_session_alignment(self):
+        output = self._u13_public_output()
+        summary = read_u13_flow_window_summary(output, as_of="2026-12-29")
+        symbol_summary = summary["by_symbol"]["sh600000"]
+        response = {"symbol": "sh600000", "name": "甲",
+                    "u13_flow_windows": symbol_summary}
+        matrix = self._u14_price_matrix(symbol_summary)
+        result = build_u13_u14_flow_price_validation(
+            [response], [matrix], as_of="2026-12-29"
+        )
+        self.assertEqual(result[0]["status"], "available_descriptive")
+        self.assertEqual(result[0]["comparable_window_count"], 4)
+        for horizon in ("3", "5", "10", "20"):
+            window = result[0]["windows"][horizon]
+            self.assertEqual(window["status"], "comparable_descriptive")
+            self.assertEqual(window["alignment"]["summary"], "concordant")
+            self.assertFalse(window["pit_eligible"])
+
+    def test_u13_u14_flow_price_cross_validation_marks_opposite_signs_as_divergent(self):
+        output = self._u13_public_output()
+        summary = read_u13_flow_window_summary(output, as_of="2026-12-29")
+        symbol_summary = summary["by_symbol"]["sh600000"]
+        response = {"symbol": "sh600000", "u13_flow_windows": symbol_summary}
+        matrix = self._u14_price_matrix(
+            symbol_summary, stock_return=-1.0,
+            benchmark_return=0.5, excess_return=-1.5,
+        )
+        result = build_u13_u14_flow_price_validation(
+            [response], [matrix], as_of="2026-12-29"
+        )
+        self.assertEqual(result[0]["windows"]["5"]["alignment"]["summary"], "divergent")
+        self.assertEqual(
+            result[0]["windows"]["5"]["alignment"]["absolute_price"],
+            "opposite_direction",
+        )
+
+    def test_u13_u14_flow_price_cross_validation_rejects_misaligned_or_missing_price_evidence(self):
+        output = self._u13_public_output()
+        summary = read_u13_flow_window_summary(output, as_of="2026-12-29")
+        symbol_summary = summary["by_symbol"]["sh600000"]
+        response = {"symbol": "sh600000", "u13_flow_windows": symbol_summary}
+        matrix = self._u14_price_matrix(symbol_summary)
+        matrix["windows"]["3"]["observed_dates"][1] = "2026-12-25"
+        matrix["windows"]["5"]["status"] = "unknown"
+        result = build_u13_u14_flow_price_validation(
+            [response], [matrix], as_of="2026-12-29"
+        )
+        self.assertEqual(
+            result[0]["windows"]["3"]["reason"],
+            "u13_u14_trading_session_dates_mismatch",
+        )
+        self.assertEqual(result[0]["windows"]["5"]["status"], "insufficient_evidence")
+        self.assertEqual(result[0]["windows"]["5"]["reason"], "unknown")
+
+    def test_u13_u14_flow_price_cross_validation_rejects_unverified_price_time_quality(self):
+        output = self._u13_public_output()
+        summary = read_u13_flow_window_summary(output, as_of="2026-12-29")
+        symbol_summary = summary["by_symbol"]["sh600000"]
+        response = {"symbol": "sh600000", "u13_flow_windows": symbol_summary}
+        matrix = self._u14_price_matrix(symbol_summary)
+        matrix["source_time_quality"] = "unknown_or_unverified"
+        result = build_u13_u14_flow_price_validation(
+            [response], [matrix], as_of="2026-12-29"
+        )
+        self.assertEqual(
+            result[0]["windows"]["3"]["reason"],
+            "u14_source_time_quality_unverified",
+        )
+        self.assertEqual(result[0]["status"], "insufficient_evidence")
 
     def test_u13_public_flow_windows_are_consumed_without_reaggregation(self):
         output = self._u13_public_output()
