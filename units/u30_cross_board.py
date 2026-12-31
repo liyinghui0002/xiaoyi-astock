@@ -1653,6 +1653,7 @@ def analyze_u30_inputs(
     *,
     observation_date: str | None = None,
     u13_public_output: dict[str, Any] | None = None,
+    sector_flow_fact: dict[str, Any] | None = None,
     kline_facts_by_symbol: dict[str, dict[str, Any]] | None = None,
     benchmark_kline_fact: dict[str, Any] | None = None,
     kline_matrix_read_status: str | None = None,
@@ -1675,12 +1676,17 @@ def analyze_u30_inputs(
     overlaps = build_cross_board_membership(
         member_snapshots, observation_date=member_observation_date or ""
     )
+    sector_flow_by_board = build_sector_flow_by_board(
+        sector_flow_fact, as_of=as_of or ""
+    )
     responses = build_cross_board_responses(
         overlaps, market_rows, flow_rows, board_timeline, as_of=as_of or "",
         market_fact_ref=_fact_reference(market_fact),
         fund_flow_fact_ref=_fact_reference(flow_fact),
         u13_public_output=u13_public_output,
         u13_flow_window_summary=u13_window_summary,
+        sector_flow_by_board=sector_flow_by_board,
+        sector_flow_fact_ref=_fact_reference(sector_flow_fact),
     )
 
     price_response_matrix = (
