@@ -112,3 +112,35 @@
 - 用户设备实收。
 
 任何一层不能替代下一层。失败时保留失败证据和旧实现，不得删除任务或把状态降级为完成。
+
+
+## F. 本轮运行数据回读与实现回执（2027-01-01）
+
+### runtime-data实证快照
+
+runtime-data HEAD：`8e3b9ddb54940695aa8e3f4463091c66cd259f12`（snapshot Run `52993070238`）。
+
+| 领域 | 真实回读结果 | 结论 |
+|---|---|---|
+| U13资金流 | 最新Run `u13_fund_flow-20261231234430-1c0476`；10个active标的在3/5/10/20日各窗口均为4 complete、3 insufficient_data、3 unit_unverified；10/10缺turnover_amount，0/10可计算net_pct_of_turnover | complete仅表示供应商估算窗口完整；不等于真实主力账户资金或换手额归一化资金 |
+| U14市场快照 | 最新Run `u14_market_feed-20261231231400-550292`；market_all和market_kline_daily均缺source_timestamp；market_kline_daily为partial；quality_summary顶层status=ok不能覆盖分项partial | 需按事实类型分别报告质量，不能把顶层ok当作所有事实完整 |
+| U26案例账本 | 最新Run `u26_learning-20261231234508-37d524`；143条最新案例、78个标的；134 insufficient、9 pending；121条3日结果原因missing_u14_history_fact，13条pick_date_not_in_fact_window，9条insufficient_future_trading_days；143条均有index_benchmark_missing | U26的主要阻塞不是60日成熟度，而是逐股历史K线与指数基准事实缺失 |
+| U14历史K线覆盖 | runtime-data树中248个标的存在latest K线事实；U26的78个案例标的中仅11个有对应latest事实，67个没有；未找到`market_kline_daily_sh000001`基准事实 | U14轮转覆盖与U26学习需求明显错配；应建立只读需求优先级，不另建采集器 |
+| U23/U26时序 | U23 Run `u23_daily_review-20261231234508-a61538`引用U26 Run `u26_learning-20261231231543-3d333b`（135案例）；U26最新Run为23:45（143案例） | 当前语义是U23读取较早一轮U26输出；需确认是否有意读取上一轮，不能把U23摘要当作同轮最新学习结果 |
+
+### 代码候选回执
+
+| PR | 候选内容 | 当前证据 | 尚未完成 |
+|---|---|---|---|
+| #521 | 本蓝图补充稿、31单元改造一览表、整体审计稿 | 3个新增文档已远端回读；候选HEAD `59ac4447607bc61e3e196c0ddd92332d094e5cdf`；5 ahead / 0 behind main；Freshness检查需按最新HEAD回读 | 未合并；未改权威`docs/blueprint.md`/PROGRESS，因#450/#519等共享文件变更尚需单写者协调 |
+| #522 | U30当前main整合候选 | HEAD `4e67a917f04e853af2cf02ef190e846ec5b0c550`；10 ahead / 0 behind；5项Checks SUCCESS，含108项U30测试及3014项全仓库测试 | Draft；未合并、未注册/调度/生产运行；仍需独立review和数据许可/PIT准入 |
+| #523 | U26新增3/5/10/20日独立学习候选，保留60日旧成熟语义 | HEAD `6eccef31de6e6fb8484ca2858b1ec6a4c75cbde4`；3个文件已回读；Run `53033296646`在源码/测试相同的前一HEAD上运行2973 tests，U26测试组未见失败 | 全套CI仍有3个既有fixture失败（#520修复候选）；最新文档提交后仍需最终HEAD验证；Draft未合并 |
+| #524 | U14可配置的`sh000001`日线基准事实补齐 | 候选实现复用现有Sina K线接口；股票覆盖计数与基准请求分开；基准失败不降级股票采集；新增成功/失败隔离测试 | 最新HEAD `781da78e03cbcee8f4759a627a6a90b196b30169`；当前尚无可确认CI回执，不能称测试通过；Draft未合并 |
+
+### 新的依赖顺序
+
+1. #522继续作为U30唯一当前整合候选；不重复开发其资金—价格矩阵、成员连续性或公共池发布契约。
+2. #524为U26补齐指数基准日线事实，但它仍是历史重建、非PIT；下一次真实运行需验证`market_kline_daily_sh000001`事实。
+3. #523为短周期学习增加独立候选；只有对应期限结果完整才生成候选，不会消除U14逐股历史缺失。
+4. U14逐股历史需求优先级仍需下一阶段处理：先明确U26只读需求摘要的公共契约，再让U14下一轮按预算优先补齐缺失标的；不让U26成为U14同轮启动依赖。
+5. U23/U26时序语义单独审计；不为追求同轮最新而贸然改调度。
