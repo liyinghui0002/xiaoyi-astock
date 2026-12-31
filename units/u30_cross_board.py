@@ -1128,6 +1128,17 @@ _LEADER_PUBLIC_SOURCE_ROLES = {
         "candidate": "u03_reactivation_strategy_candidate_not_verified_identity",
         "watch": "u03_reactivation_strategy_watch_not_verified_identity",
     },
+    "u04_ambush": {
+        "recommend": "u04_low_position_ambush_strategy_recommendation",
+        "candidate": "u04_low_position_ambush_strategy_candidate",
+        "watch": "u04_low_position_ambush_strategy_watch",
+    },
+    "u28_pre_layout": {
+        "recommend": "u28_internal_priority_review",
+        "candidate": "u28_pre_layout_candidate",
+        "watch": "u28_pre_layout_watch",
+        "early_watch": "u28_unscored_early_snapshot_watch",
+    },
 }
 
 
@@ -2064,7 +2075,10 @@ class U30CrossBoard(UnitBase):
 
         leader_outputs = {}
         if callable(read_output):
-            for source_unit_id in ("u01_leader", "u02_second_leader", "u03_old_leader"):
+            for source_unit_id in (
+                "u01_leader", "u02_second_leader", "u03_old_leader",
+                "u04_ambush", "u28_pre_layout",
+            ):
                 record = read_output(source_unit_id, mode=self.mode)
                 if isinstance(record, dict):
                     leader_outputs[source_unit_id] = record
