@@ -1217,6 +1217,7 @@ def build_leader_competition_watch(
         role: str,
         record: dict[str, Any],
         source_date: str,
+        membership_evidence_status: str | None = None,
     ) -> None:
         symbol = str(symbol_value or "").strip().lower()
         if not symbol or symbol.startswith("board:") or len(symbol) > 20:
@@ -1228,8 +1229,11 @@ def build_leader_competition_watch(
             "source_units": set(),
             "source_boxes": set(),
             "evidence_refs": [],
+            "membership_evidence_statuses": set(),
         })
         item["roles"].add(role)
+        if membership_evidence_status:
+            item["membership_evidence_statuses"].add(membership_evidence_status)
         item["source_units"].add(unit_id)
         item["source_boxes"].add(box)
         ref = {
@@ -1291,14 +1295,28 @@ def build_leader_competition_watch(
         boards = evidence.get("boards")
         if not isinstance(boards, list) or len(boards) < 2:
             continue
+        membership_atomicity = str(
+            evidence.get("membership_snapshot_atomicity_status") or "snapshot_atomicity_unknown"
+        )
+        cross_board_atomic = evidence.get("membership_cross_board_snapshot_atomic") is True
+        if cross_board_atomic and membership_atomicity == "all_individual_board_snapshots_atomic":
+            membership_role = "u30_same_date_atomic_cross_board_member_watch"
+            membership_status = "same_day_atomic_cross_board_snapshot"
+        elif membership_atomicity == "non_atomic_current_snapshot_candidate":
+            membership_role = "u30_non_atomic_cross_board_membership_candidate"
+            membership_status = "non_atomic_current_snapshot_candidate"
+        else:
+            membership_role = "u30_cross_board_membership_integrity_unknown"
+            membership_status = "snapshot_atomicity_unknown"
         add_role(
             candidate.get("symbol"),
             candidate.get("name"),
             unit_id="u30_cross_board",
             box="watch",
-            role="u30_same_date_cross_board_member_watch",
+            role=membership_role,
             record=u30_record,
             source_date=target_date,
+            membership_evidence_status=membership_status,
         )
 
     previous_by_symbol = {
@@ -1341,6 +1359,7 @@ def build_leader_competition_watch(
             "candidate_type": "cross_unit_leader_competition_watch",
             "role": "multi_unit_research_observation" if len(source_units) > 1 else "single_unit_research_observation",
             "unit_role": roles,
+            "membership_evidence_status": sorted(item["membership_evidence_statuses"]),
             "source_units": source_units,
             "source_boxes": source_boxes,
             "first_seen": first_seen,

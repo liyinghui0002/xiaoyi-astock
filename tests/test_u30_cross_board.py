@@ -717,7 +717,7 @@ class U30CrossBoardTests(unittest.TestCase):
             [],
         )
 
-    def test_cross_board_role_requires_same_date_complete_overlap(self):
+    def test_cross_board_role_requires_same_date_and_preserves_unknown_integrity(self):
         outputs = {}
         same_day = [{
             "symbol": "sh600000", "name": "甲", "entity_type": "stock",
@@ -731,13 +731,51 @@ class U30CrossBoardTests(unittest.TestCase):
             "evidence": {
                 "membership_snapshot_date": "2026-12-28",
                 "boards": [{"board_code": "a"}, {"board_code": "b"}],
+                "membership_snapshot_atomicity_status": "non_atomic_current_snapshot_candidate",
             },
         }]
         result = build_leader_competition_watch(
             outputs, same_day + stale, [], as_of="2026-12-29"
         )
         self.assertEqual([item["symbol"] for item in result], ["sh600000"])
-        self.assertIn("u30_same_date_cross_board_member_watch", result[0]["unit_role"])
+        self.assertIn("u30_cross_board_membership_integrity_unknown", result[0]["unit_role"])
+        self.assertEqual(result[0]["membership_evidence_status"], ["snapshot_atomicity_unknown"])
+
+    def test_leader_competition_keeps_non_atomic_cross_board_role_as_candidate(self):
+        same_day = [{
+            "symbol": "sh600000", "name": "甲", "entity_type": "stock",
+            "evidence": {
+                "membership_snapshot_date": "2026-12-29",
+                "membership_snapshot_atomicity_status": "non_atomic_current_snapshot_candidate",
+                "membership_collection_time_alignment_status": "different_collection_timestamps",
+                "membership_cross_board_snapshot_atomic": False,
+                "boards": [{"board_code": "a"}, {"board_code": "b"}],
+            },
+        }]
+        result = build_leader_competition_watch({}, same_day, [], as_of="2026-12-29")
+        self.assertIn("u30_non_atomic_cross_board_membership_candidate", result[0]["unit_role"])
+        self.assertEqual(
+            result[0]["membership_evidence_status"],
+            ["non_atomic_current_snapshot_candidate"],
+        )
+        self.assertFalse(result[0]["verified"])
+
+    def test_leader_competition_atomic_cross_board_role_requires_explicit_joint_atomicity(self):
+        same_day = [{
+            "symbol": "sh600000", "name": "甲", "entity_type": "stock",
+            "evidence": {
+                "membership_snapshot_date": "2026-12-29",
+                "membership_snapshot_atomicity_status": "all_individual_board_snapshots_atomic",
+                "membership_cross_board_snapshot_atomic": True,
+                "boards": [{"board_code": "a"}, {"board_code": "b"}],
+            },
+        }]
+        result = build_leader_competition_watch({}, same_day, [], as_of="2026-12-29")
+        self.assertIn("u30_same_date_atomic_cross_board_member_watch", result[0]["unit_role"])
+        self.assertEqual(
+            result[0]["membership_evidence_status"],
+            ["same_day_atomic_cross_board_snapshot"],
+        )
 
     def test_leader_competition_watch_survives_public_pool_sanitizer_without_score(self):
         from core.pool import safe_public_payload

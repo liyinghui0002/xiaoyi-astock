@@ -418,3 +418,10 @@ P4纯函数、公开输出消费和状态变化回归已由PR #359合入main；�
 - `collected_at`必须是带时区的可解析时间后才能参与采集时刻一致性判断；缺失、无时区或非法格式统一标记`collection_timestamp_missing_or_invalid`。
 - 聚合状态区分`all_individual_board_snapshots_atomic`、`non_atomic_current_snapshot_candidate`和`snapshot_atomicity_unknown`。
 - 即使每个单板块快照均为atomic，也不自动意味着跨板块联合快照atomic；`membership_cross_board_snapshot_atomic`仍固定false。
+
+### 30.10 龙头竞争角色必须继承成员交集完整性（2026-12-31）
+
+- U30龙头竞争观察不得仅凭“成员日期相同且关联板块不少于两个”赋予普通跨板块成员角色。
+- 明确非原子成员交集使用`u30_non_atomic_cross_board_membership_candidate`；缺失/非法原子性使用`u30_cross_board_membership_integrity_unknown`。
+- 只有显式`membership_cross_board_snapshot_atomic=true`且各板块原子性状态一致时，才使用`u30_same_date_atomic_cross_board_member_watch`。
+- 输出`membership_evidence_status`供后续审查；U30角色仍为研究观察，不代表正式龙头身份、历史PIT或交易信号。
