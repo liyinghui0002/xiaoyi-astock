@@ -2,11 +2,11 @@
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
   "source_ref": "refs/heads/fix/u13-sector-flow-diagnostics-20261231-r1",
-  "source_head_sha": "122fa9566727853f0798d4b7932c77de9b8450c5",
-  "errors_blob_sha": "5451c51dcdd8921e4d8b069b9659e65d2be954bf",
+  "source_head_sha": "02faa1717188f3fd9a9417a374a35fa359716f62",
+  "errors_blob_sha": "a429e2fef7ef950bb68bbcabd023d11e38217d10",
   "inventory": {
-    "heading_blocks": 80,
-    "unique_error_ids": 62,
+    "heading_blocks": 81,
+    "unique_error_ids": 63,
     "duplicate_heading_ids": {
       "E-37": 2,
       "E-38": 2,
@@ -901,6 +901,24 @@
       "head_sha": "1e3956d08406c7a46d923881de129ddbea1e574d",
       "fact_date": "2026-12-31",
       "notes": "The first-observation preservation key omitted vendor identity. A successful provider switch could inherit the prior provider's observation time. Key now includes (data_date, vendor) within symbol scope; same-provider refresh preserves, cross-provider switch resets to actual current observation. Exact-head U28 CI passed 2858 tests; no production PIT or provider SLA validation."
+    },
+    {
+      "error_id": "E-170",
+      "fingerprint": "receipt_semantics",
+      "related_fingerprints": [
+        "assertion_contract_mismatch",
+        "stale_status_doc"
+      ],
+      "root_cause_status": "confirmed",
+      "recurrence_count": 1,
+      "observation_count": 1,
+      "regression_test": "tests/test_snapshot_receipt_retention.py::SnapshotReceiptRetentionTests.test_target_day_is_preserved_and_strictly_validated",
+      "regression_test_status": "pending_exact_head_CI_and_next_natural_receipt",
+      "recorded_date": "2026-12-31",
+      "run_id": "52865694560",
+      "head_sha": "d411a9244f1db5d410b1d725712945e39a82df9",
+      "fact_date": "2026-12-30",
+      "notes": "The original watchdog group summary carried target_day, but ci.snapshot._sanitize_ci_receipt dropped it from the safe runtime-data receipt. PR #476 adds strict ISO-date preservation and positive/negative tests. The exact candidate regression must be rerun after current-main freshness is resolved; the next natural runtime-data receipt must independently confirm target_day. No production cron or notification settings changed."
     }
   ],
   "limitations": [
@@ -911,5 +929,5 @@
     "Some source/coverage/PIT entries have root_cause_status=unknown because missing evidence is the issue; do not upgrade by inference.",
     "This registry is a classification map, not an automatic cross-repository importer, runtime gate, or weekly report."
   ],
-  "source_note": "Candidate snapshot after E-165: ERRORS.md blob 0225fada, inventory 76 heading blocks / 58 unique E IDs; u22 payload guard branch."
+  "source_note": "U13 candidate snapshot through E-170: ERRORS.md blob a429e2fef7ef950bb68bbcabd023d11e38217d10; inventory 81 heading blocks / 63 unique E IDs."
 }
