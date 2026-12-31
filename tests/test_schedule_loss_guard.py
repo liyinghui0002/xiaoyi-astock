@@ -1,4 +1,5 @@
 import unittest
+from pathlib import Path
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
@@ -87,6 +88,17 @@ class ScheduleLossGuardTests(unittest.TestCase):
         self.assertEqual(rc, 22)
         self.assertEqual(body, '{"message":"forbidden"}')
         self.assertEqual(status, 403)
+
+    def test_guard_files_are_covered_by_pr_path_filter(self):
+        workflow = (Path(__file__).resolve().parents[1] /
+                    ".github/workflows/test-pre-layout.yml").read_text(encoding="utf-8")
+        paths = workflow.split("paths:", 1)[1].split("permissions:", 1)[0]
+        self.assertIn('"ci/schedule_guard.py"', paths)
+        self.assertIn('"tests/test_schedule_loss_guard.py"', paths)
+        self.assertIn(
+            '"docs/self_learning/2026-12-31-u27-report-readability-and-schedule-guard-hardening.md"',
+            paths,
+        )
 
     def test_guard_window_bounds_cover_report_groups(self):
         # 08:25 起覆盖 08:40 早盘；16:10 止覆盖 15:10 盘后及其迟到补跑。
