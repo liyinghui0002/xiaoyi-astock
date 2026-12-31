@@ -793,6 +793,8 @@ def build_cross_board_responses(
     fund_flow_fact_ref: dict[str, Any] | None = None,
     u13_public_output: dict[str, Any] | None = None,
     u13_flow_window_summary: dict[str, Any] | None = None,
+    sector_flow_by_board: dict[str, dict[str, Any]] | None = None,
+    sector_flow_fact_ref: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     """Join public market/fund facts without mixing vendor definitions or inventing scores."""
     market_by_symbol = {
@@ -839,6 +841,11 @@ def build_cross_board_responses(
                 "change_pct": board_change_by_key.get((
                     str(board.get("kind") or ""), str(board.get("board_code") or "")
                 )),
+                "sector_fund_flow_evidence": (
+                    (sector_flow_by_board or {}).get(str(board.get("board_code") or ""))
+                    if str(board.get("kind") or "") == "industry"
+                    else {"status": "not_applicable", "reason": "concept_board_flow_not_supplied"}
+                ) or {"status": "unknown", "reason": "same_day_sector_flow_fact_missing_or_unqualified"},
             }
             for board in overlap.get("boards", [])
         ]
@@ -915,6 +922,7 @@ def build_cross_board_responses(
             "fact_refs": {
                 "market_all": market_fact_ref,
                 "fund_flow_daily": fund_flow_fact_ref,
+                "sector_fund_flow_industry_daily": sector_flow_fact_ref,
             },
             "u13_flow_windows": (
                 u13_windows["by_symbol"].get(symbol)
