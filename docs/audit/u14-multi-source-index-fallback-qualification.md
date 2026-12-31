@@ -195,3 +195,18 @@ The offline observation-metadata helper now rejects persisted prior first-observ
 
 - Sina and Tencent remain `TECHNICALLY_REACHABLE_ONCE`, not `PRODUCTION_QUALIFIED`.
 - No raw-response persistence, production-fact write, scheduled probe, or recurring collection is authorized by this review. A provider-specific written permission or an explicitly documented, permitted API product is still required before any repeat online probe or production use.
+
+
+## 2.2 字段单位证据的代码落点（2026-12-31）
+
+离线规范化器对每个非空数值字段同时保留 `*_unit` 与 `*_unit_evidence`，避免下游只看到单位字符串、无法区分其证据等级：
+
+| 来源 | 字段 | 规范单位 | 单位证据标记 | 使用边界 |
+|---|---|---|---|---|
+| Sina候选 | volume | `provider_native_unspecified` | `unknown_endpoint_unit` | 不换算、不跨源直接比较 |
+| Sina候选 | amount / turnover | null（未获文档支持） | `not_documented_by_candidate_endpoint_reference` | 原始字段即使出现也不得推断单位 |
+| Tencent候选 | volume | `share` | `akshare_index_zh_daily_tx_documentation` | 仅代表AKShare接口文档所述口径 |
+| Tencent候选 | amount | `CNY` | `akshare_index_zh_daily_tx_documentation` | 仍需真实响应字段核验 |
+| Tencent候选 | turnover | `fraction` | `akshare_index_zh_daily_tx_documentation` | 小数口径；不得擅自乘100后覆盖原值 |
+
+以上是字段口径的文档证据，不是供应商书面授权、实际端点覆盖验证或真实样本一致性证明。未知单位继续保持UNKNOWN；不得因代码已标注文档来源就解除许可门或生产准入门。
