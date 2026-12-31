@@ -73,7 +73,7 @@ def _api(token: str, path: str, method: str = "GET", body: dict | None = None) -
     if status_marker not in response:
         return out.returncode, response, 0
     response_body, status_text = response.rsplit(status_marker, 1)
-    response_body = response_body.rstrip("\\r\\n")
+    response_body = response_body.rstrip("\r\n")
     try:
         http_status = int(status_text.strip())
     except ValueError:
