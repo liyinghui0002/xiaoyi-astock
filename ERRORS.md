@@ -1034,5 +1034,5 @@
 - **现场证据**：PR #499合并后push触发schedule-loss-guard Run `52950365276` / Job `163938252309`；checkout main SHA `192d66d9dfb6fc939749e083a816401b716845de`；step `python3 ci/schedule_guard.py`在守卫逻辑执行前报`ModuleNotFoundError: No module named 'ci'`。未执行GitHub API检查或dispatch。
 - **根因**：workflow把`ci/schedule_guard.py`作为直接脚本运行，Python的`sys.path[0]`为`ci/`；新代码只用包导入`from ci.schedule_registry`，在该入口下找不到顶层包。
 - **修复**：优先包导入；仅当缺失模块确为`ci`时回退到同目录`schedule_registry`，其他导入错误继续抛出。新增隔离子进程测试模拟workflow直接脚本导入。
-- **安全边界**：不改workflow命令、Cron、Secret、Runner或API权限；失败Run没有发出dispatch。修复后必须观察下一次push/自然guard入口是否正常执行。
-- **验证**：清洁分支精确HEAD CI待完成；不把PR #499业务测试通过等同于该生产脚本入口已验证。
+- **安全边界**：不改workflow命令、Cron、Secret、Runner或API权限；失败Run没有发出dispatch。
+- **验证**：PR #505最终HEAD `b987ec7d25ec7ed79cc770571b6c7fd75e041728` U28/U27各2964 tests / OK，fingerprint 6 tests / OK，freshness pass。合并后push Run `52953174629` / Job `163947566987` SUCCESS，`GUARD_RESULT=skip_outside_hours`，证明直接入口启动正常；因窗口外提前退出，窗口内API/Cron分支仍待自然运行验收。
