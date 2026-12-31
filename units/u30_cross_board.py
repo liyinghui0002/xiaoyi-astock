@@ -589,8 +589,8 @@ def build_board_event_timeline(board_snapshots: list[dict[str, Any]]) -> list[di
         first = observations[0]
         latest = observations[-1]
         previous = observations[-2] if len(observations) > 1 else None
-        current_change = latest.get("change_pct")
-        prior_change = previous.get("change_pct") if previous else None
+        current_change = _number(latest.get("change_pct"))
+        prior_change = _number(previous.get("change_pct")) if previous else None
         delta = (
             round(current_change - prior_change, 4)
             if current_change is not None and prior_change is not None else None
@@ -620,7 +620,8 @@ def build_board_event_timeline(board_snapshots: list[dict[str, Any]]) -> list[di
             state = "daily_return_unchanged"
         positive_dates = [
             row["data_date"] for row in observations
-            if row.get("change_pct") is not None and row["change_pct"] > 0
+            if (_number(row.get("change_pct")) is not None
+                and _number(row.get("change_pct")) > 0)
         ]
         interval_days = (
             (date.fromisoformat(latest["data_date"]) - date.fromisoformat(previous_date)).days
