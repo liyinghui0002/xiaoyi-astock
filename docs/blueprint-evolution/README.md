@@ -31,8 +31,8 @@
 - 业务主仓：`liyinghui0002/xiaoyi-astock`；默认分支：`main`。
 - 本轮读取到的main HEAD：`310e863b8c1a225caddb9a4dbf4054f322925a10`。
 - 本PR：[#521](https://github.com/liyinghui0002/xiaoyi-astock/pull/521)，分支 `docs/31-unit-system-evolution-audit-20270101`。
-- 本入口上一轮已验收HEAD `553ae45d072f8d9d615f2b55442e4ccba2aab094`；随后矩阵与README补充提交后，当前PR候选HEAD为 `060a3fc371f69ba1440ba69c801d030d993dd131`，compare为17 ahead / 0 behind。精确HEAD仍须每次接手重新查询，不得把本段SHA当作永久最新值。
-- PR #521 changed files本轮回读为四份文件（三份候选资料 + 本接手README）；无Review提交、无inline review thread。Freshness Run `53037439110` / Job `164228469037` SUCCESS只对应旧HEAD `553ae45d072f8d9d615f2b55442e4ccba2aab094`。当前HEAD `060a3fc371f69ba1440ba69c801d030d993dd131`的Freshness Run `53037831134`在本入口本次更新前仍为in_progress；必须按最新PR/Run回读，不能沿用旧HEAD结果。该CI只验证分支新鲜度，不等于业务测试、蓝图采纳或生产验收。
+- 本入口上一轮已验收HEAD `553ae45d072f8d9d615f2b55442e4ccba2aab094`；随后矩阵/README状态补充后，2027-01-01本次回读到的候选HEAD为 `9fc2dda8a336a18d59c70d255271445321a5e943`，compare为19 ahead / 0 behind。此行是本次提交前的快照；本次README更新本身会再推进分支HEAD，故下一位接手必须以PR实时metadata为准。
+- PR #521 changed files本轮回读为四份文件（三份候选资料 + 本接手README）；无Review提交、无inline review thread。Freshness Run `53037439110` / Job `164228469037` SUCCESS只对应旧HEAD `553ae45d072f8d9d615f2b55442e4ccba2aab094`。HEAD `060a3fc371f69ba1440ba69c801d030d993dd131`的Freshness Run `53037831134`在上次回读时仍in_progress；随后本轮最新HEAD `9fc2dda8a336a18d59c70d255271445321a5e943`对应Freshness Run `53038170478`为queued。该Run不代表通过；本README提交后产生的新HEAD也须重新核对。该CI只验证分支新鲜度，不等于业务测试、蓝图采纳或生产验收。
 - 本分支新增本接手入口后，必须重新读取PR head、compare、changed files及该新HEAD的Freshness Run，再更新PR说明。
 
 ## 3. 同期关键候选与去重状态
