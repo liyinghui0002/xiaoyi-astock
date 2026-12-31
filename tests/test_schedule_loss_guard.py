@@ -55,7 +55,7 @@ class ScheduleLossGuardTests(unittest.TestCase):
         now = datetime(2026, 12, 31, 10, 0, tzinfo=SH)
         manual = _run("in_progress", 60, now)
         manual["event"] = "workflow_dispatch"
-        self.assertEqual(guard_reason(now, [manual]), "dispatch_watchdog")
+        self.assertEqual(guard_reason(now, [manual]), "skip_active_run")
 
     def test_active_manual_dispatch_blocks_duplicate_watchdog(self):
         now = datetime(2026, 12, 31, 10, 0, tzinfo=SH)
