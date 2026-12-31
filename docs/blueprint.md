@@ -4115,12 +4115,3 @@ U30必须保留自己的判断，不复制其他单元的评分/推荐。读取�
 Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还是无法实际投产啊」：段 105 的 3 个 gate 曾硬编码为 `not_observed` / `UNKNOWN` / `UNKNOWN`，段 106 只看 coverage 键，段 107 只补汇合视图，**判读链未闭环**。本段同时做两件事：① 在 `ci/u30_mainline_admission_audit.py` 内新增 `evidence_driven_phase_status`，把三项状态改为从 U30 蓝图文本标记判读（实测 `ci_synthetic_fixture_only` / `license_not_verified` / `not_started`），`static_status_eliminated=true`，段 105 守卫同步期望键集并新增 2 条禁止硬编码回归的静态守卫；② 新增 `ci/u30_production_admission_reconciliation.py`，把段 105/106/107/108 四张只读视图合成一张核销表，9 个 gate 各带 `evidence_source` / `evidence_tier` / `evidence_state` / `requires`。唯一契约 `docs/U30_PRODUCTION_ADMISSION_RECONCILIATION_CONTRACT.md`。
 
 **证据驱动判读链已闭合，物理投产前置未到达**：`production_readiness.status=not_adjudicated`、`owner_authorization_required=true`，六项前置为 Owner 单独授权、P2 许可、P7 评审、U30 自然回执、G3 微信实收、G5 稳定性验收；不得以文档、契约、测试或只读视图代替生产验收（§47.6 G5 / §47.8）。`adjudication=none`、fail-open、双负向：既不把硬编码已消除/四视图已汇合报成 U30 已投产，也不因仍缺证据判代码未合入/部署失败/违规。不改 `registry.py`/`PLANNED`/`ci/run_group.py`/单元代码/三层白名单/调度/cron/Secret/Runner/通知/交易/U08/`runtime-data`，不注册 U30、不启动 P6/P7，不 `run_now`/dispatch/rerun/cancel。
-
-
-### 48.5 续节｜U30 P3资金—价格窗口同周期互验候选（2026-12-31）
-
-- **复用现状**：U30复用U13公开3/5/10/20日资金窗口和U14既有日K响应矩阵；不重复采集/聚合，不修改U01–U29职责。PR #473已合并的接线保留。
-- **本轮增量候选**：PR #478新增逐期限互验，要求同一as_of、同日成员快照、完整窗口、可识别来源时间质量，且U13资金逐日日期必须与U14价格窗口的N个收益交易日完全一致。资金方向分别与个股绝对收益、相对基准超额收益比较。
-- **协同原则**：只输出描述性方向关系和明确UNKNOWN原因，不合并策略分数、不排名、不投票、不修改任一单元原始候选/推荐。U30观察项分别呈现数据日期、板块依据、资金依据、技术依据、风险及失效条件。
-- **证据限制**：U13资金仍为供应商分类估算；U14日K仍为公开历史重建及保守EOD时间代理；当前成员快照非历史PIT。互验固定 `descriptive_non_pit` / `pit_eligible=false`，不得声称严格历史时点可得。
-- **当前状态**：PR #478 Draft/Open；精确HEAD `ec52abcfda0d4cf6d8ef698a229c4673e6c688d6` 的unit-tests与receipt-lineage均SUCCESS（2874 tests / OK），branch freshness SUCCESS；尚未合并。未注册U30、未调度、未生产运行。真实基准日K、成员数据许可/原子快照、来源真实发布时间和PIT仍未解决。测试、代码或文档不得替代自然运行及生产验收。
