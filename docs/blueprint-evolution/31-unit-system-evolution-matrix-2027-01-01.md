@@ -1,0 +1,240 @@
+# 小艺31单元与全系统改造一览表（候选执行台账）
+
+> 日期：2027-01-01  
+> 状态：候选任务台账，随 PR #521 分支提交；未合并。  
+> 基线main：`310e863b8c1a225caddb9a4dbf4054f322925a10`。  
+> 本表用于去重、认领、并行和验收；不代表任务已执行或生产能力已启用。
+
+## 状态定义
+
+- **保留**：成熟能力继续使用，不做无证据重写。
+- **优化**：现有能力有明确缺陷，做最小增量改造。
+- **扩展**：现有能力有效，但需增加新维度/期限/覆盖。
+- **补建**：确认不存在且有明确需求的能力。
+- **整合**：多个实现重叠，选择性吸收，不整支覆盖。
+- **替换**：有对照证据证明新实现优于旧实现，提供迁移与回滚。
+- **暂缓**：关键许可、输入或授权未到位，不影响其他工作。
+
+## A. 31单元业务地图
+
+| 单元 | 当前归属/基础 | 本轮分类 | 优先升级方向 | 依赖与验收 |
+|---|---|---|---|---|
+| U01 龙头 | 已有策略单元 | 优化 | 资金持续性、领涨地位、承接和失效条件分开验证 | U13/U14事实质量；按历史样本外表现验收 |
+| U02 二线龙头 | 已有策略单元 | 优化 | 梯队强度、补涨与跟风风险识别 | 不依赖U01结论；独立回放 |
+| U03 老龙头 | 已有策略单元 | 优化 | 历史龙头身份与当前市场认可分离 | U14历史数据和U13资金证据 |
+| U04 潜伏 | 已有策略单元 | 扩展 | 低位试探、量价承接、催化与失效边界 | 不把低位本身当买入条件 |
+| U05 市场生态 | 已有策略单元 | 扩展 | 情绪/风格/抱团/生态变化的分层跟踪 | 市场事实来源和交易日对齐 |
+| U06 妖股雷达 | 已有策略单元 | 优化 | 高弹性机会与极端回撤/流动性风险并行 | 历史失败样本和风险收益 |
+| U07 遗漏扫描 | 已有策略单元 | 扩展 | 漏选漏判反向审计，覆盖未入选样本 | U23/U26案例追踪 |
+| U08 持仓做T | 私有持仓单元 | 保留+安全审计 | 优化仅限私有边界内；严禁共享持仓/内部结论 | 独立私有数据与权限测试 |
+| U09 候选做T | 已有策略单元 | 优化 | 非持仓候选做T的流动性、波动和交易成本代理 | 不读取U08私有数据 |
+| U10 公告情报 | 事实/情报单元 | 扩展 | 公告时间线、事件分类、原文引用和去重 | 官方源、发布时间和采集时间分离 |
+| U11 题材情绪 | 事实/情报单元 | 优化 | 题材热度与真实资金认可分离，防止新闻驱动推荐 | 与U13/U14交叉观察，不代替策略判断 |
+| U12 风险画像 | 风险事实单元 | 扩展 | 风险恶化、修复、复发和监管时间线 | 官方公告与PIT证据 |
+| U13 资金流 | 资金事实单元 | 优先优化 | 金额单位、窗口连续性、源端时间、换手额覆盖和供应商估算标签 | U30只读消费；净流入不冒充真实主力 |
+| U14 行情事实 | 市场事实单元 | 优先优化 | K线源时间、基准覆盖、历史保留、PIT和单位一致性 | 与U26历史需求做供需对账 |
+| U15 全球情报 | 全球官方情报单元 | 保留+扩展 | 来源覆盖透明、发布时间验证、闭市上下文消费 | 精选来源不称全球全量 |
+| U16 盘前预热 | 交易阶段执行单元 | 优化 | 复用U15/U10/U13/U14事实，减少重复采集 | 缺失源局部降级 |
+| U17 集合竞价 | 交易阶段执行单元 | 优化 | 竞价时间戳、可用性和缺失解释 | 不用盘后数据伪装竞价事实 |
+| U18 盘中扫描 | 交易阶段执行单元 | 扩展 | 延迟快照与实时数据分层，识别持续性 | 只对实际可用窗口下结论 |
+| U19 二次复核 | 复核执行单元 | 优化 | 保留分歧、反证和数据缺口 | 不覆盖原始单元结论 |
+| U20 午后观察 | 交易阶段执行单元 | 优化 | 午后板块/个股变化与早盘状态对照 | 同一交易日快照一致性 |
+| U21 尾盘观察 | 交易阶段执行单元 | 优化 | 尾盘承接、抢筹/出货线索和隔夜风险 | 盘中数据时间准确 |
+| U22 收盘归档 | 归档执行单元 | 优化 | 归档事实、输出、run_id、日期和来源闭环 | 同日回执一致 |
+| U23 每日复盘 | 学习消费者 | 扩展 | 将原始判断、短周期结果和当时事实一并留痕 | U26上一轮/当轮数据语义明确 |
+| U24 每周评估 | 学习消费者 | 扩展 | 分策略/市场阶段/行业评估命中、漏判和回撤 | 样本覆盖和基准完整 |
+| U25 每月复盘 | 学习消费者 | 扩展 | 策略版本比较、样本外与跨周期稳定性 | 旧版本留存和回滚 |
+| U26 自我学习 | 学习核心 | 优先优化+扩展 | 多期限成熟度、经验质量反审、反例、PIT与短线评估 | 保持60日旧语义兼容；先回放再接线 |
+| U27 展示交付 | 展示/通知 | 保留+优化 | 报告可读性、来源状态、通知与设备实收分层 | 不改变上游结论；外发独立授权 |
+| U28 盘前布局 | 研究单元 | 优化 | 预布局证据与市场阶段匹配 | 不把宏观催化当买入信号 |
+| U29 早期风险 | 风险研究单元 | 扩展 | 风险恶化/修复/复发双向识别 | 与U12互补，避免重复风险画像 |
+| U30 跨板块研究 | 研究候选；PR #522整合 | 整合+暂缓生产准入 | 完成资金价格、成员原子性、连续性和公共池发布契约 | PR #522精确HEAD CI已过；许可/PIT/注册/调度/自然回执仍单独核验 |
+| U31 跨单元共振 | 目标能力，当前未见主线实现 | 补建（先只读原型） | 独立证据矩阵、来源独立性、分歧、共振和风险缺口 | 禁止总分、排序、投票和上游写回 |
+
+## B. 系统级改造工作流
+
+| ID | 工作项 | 当前证据/缺口 | 分类 | 优先级 | 依赖 | 验收标准 |
+|---|---|---|---|---|---|---|
+| SYS-01 | 五条进化主线的权威蓝图整合 | 本候选稿与PR #521审计稿存在；`docs/blueprint.md`同时有其他开放PR修改 | 整合 | P0 | PR #450/#519等共享文件变更先对账 | 只合并一次、保留主线新内容、更新权威索引和PROGRESS |
+| SYS-02 | 31单元职责/状态注册表 | 当前仓库说明为U01–U29；U30文件与候选存在；U31未实现 | 优化+扩展 | P0 | 真实registry位置与规则核对 | 已实现/研究/目标/生产运行四态分开；不虚报31个已上线 |
+| SYS-03 | 自我学习系统自我审计 | U23–U26存在，学习系统本身缺少独立质量评价闭环 | 扩展 | P0 | U26案例与U23/U24/U25输入语义 | 每条经验记录来源、反例、市场阶段、期限、采纳和结果 |
+| SYS-04 | U26多期限成熟度 | `core/horizons.py`保留60日MATURITY_HORIZON；U26成熟与60日状态绑定 | 优化 | P0 | 历史兼容、U26消费者清单 | 3/5/10/20/60/120/240独立状态；旧matured语义不变；正负回归测试 |
+| SYS-05 | U26与U14历史行情供需 | 已有U26历史案例与U14按标的历史K线事实接口；需求覆盖差异需量化 | 优化 | P0 | 只读统计案例待追踪数、U14覆盖/保留/基准 | 只读需求摘要；无第二采集器；无全局门禁 |
+| SYS-06 | U23/U26时序语义 | afterhours顺序和读取run_id可能读到上一轮U26 | 核验后优化 | P1 | 读取调度组与实际回执 | 明确“上一轮学习结果”或同轮依赖；测试确保消费语义一致 |
+| SYS-07 | U13资金事实完整性 | 资金字段需区分源端时间、单位、供应商估算、窗口完整与成交额覆盖 | 优化 | P0 | U13主线/PR及runtime-data回执 | 缺字段显式UNKNOWN；金额单位可核验；不推断真实主力资金 |
+| SYS-08 | U14历史事实覆盖 | 源端时间、历史保留、基准指数、PIT资格需与消费者需求匹配 | 优化 | P0 | U14数据清单和U26需求 | 标的/交易日/基准覆盖可量化；历史重建不提升PIT |
+| SYS-09 | 多AI独立性与结果比较 | 已有共享池、导出、比较审计代码；需确保实际锁定/揭盲和结果跟踪 | 扩展 | P1 | 复用三个现有模块 | NON_BLIND/同源抽取不计独立共识；身份未核验保持UNKNOWN |
+| SYS-10 | 混元贡献溯源 | 有模型反馈记录和多AI代码；代码作者归属尚需git blame/PR核验 | 审计 | P1 | commit/blame/PR/模型记录 | 区分模型推演、模型生成、协作者实现、审查建议 |
+| SYS-11 | U30整合与准入 | PR #522含20个文件；当前HEAD 10 ahead/0 behind，5 Checks SUCCESS | 整合 | P0 | #512/#515/#517和共享core/pool审查 | 代码契约审查、精确HEAD复验、Owner Review；生产准入另行核销 |
+| SYS-12 | U31只读证据矩阵 | 当前主线未见U31注册或实现 | 补建研究原型 | P1 | 公开单元输出与事实引用契约 | 只读、无总分/排序/投票/上游写回；历史快照和负向测试 |
+| SYS-13 | 中央治理边界升级 | 已有AGENTS、启动自检、preflight、manifest等机制 | 优化 | P1 | 对照现有治理实现和开放PR | 只做观测/协调/审计，不新增中央业务门禁 |
+| SYS-14 | 多仓库/云仓回执 | 主仓与云仓分工、同步和权限需逐项回读 | 优化 | P1 | 连接器授权与实际回执 | 每端SHA/权限/运行状态独立；不可访问项标UNKNOWN |
+| SYS-15 | 报告与通知交付链 | 已有U27 outbox/worker和守卫机制 | 保留+优化 | P2 | 真实Run、渠道accepted、设备实收分层 | 不把accepted当设备送达；不擅自启用通知 |
+| SYS-16 | 31单元整体运行稳定性 | 29个已实现单元并非所有单元都在每个运行组同时执行 | 优化 | P2 | registry、run_group、workflow、回执 | 按单元职责/运行窗口独立验收，不强制全体成功 |
+| SYS-17 | 失败与漏选反向样本 | U07/U23/U26已有相关能力，但需检查全市场分母与未入选样本 | 扩展 | P1 | 可复核市场快照与案例身份 | 同时评估推荐、候选、观察、失败、漏选，避免幸存者偏差 |
+| SYS-18 | 全局改造回滚与版本账本 | 当前各项升级散布于PR/档案 | 优化 | P1 | 任务登记与精确HEAD证据 | 每个变更可追踪旧版、新版、测试、影响范围、回滚路径 |
+
+## C. 当前开放PR去重与协作边界（本轮快照）
+
+| PR | 当前状态/HEAD | 本轮处理原则 |
+|---|---|---|
+| #522 | Draft/Open；`73858732971cf16384402960dbed8865a8228b5f`；13 ahead/0 behind；4 Checks SUCCESS，3014 tests OK | U30主要整合候选；不重复开发其功能，不等于已合并/投产 |
+| #521 | Draft/Open；`c917880ee5b9dfc6cb1360c86d82b9ef85aaee62`；10 ahead/0 behind；Freshness Run `53034751278` SUCCESS | 本台账和蓝图补充稿挂靠此分支，避免重复开一条审计PR |
+| #519 | Draft/Open；改动含`docs/blueprint.md`、AGENTS、PROGRESS、只读集中研究视图 | 其加权共振分数/排序不得作为已授权方向；只读并列证据可另行审查 |
+| #515 | Draft/Open；stacked on #512 | 作为U30连续性子PR去重，不单独重建 |
+| #512 | Draft/Open；U30资金—价格只读交叉验证，但包含历史报告/outbox变更 | 选择性审查；不得整支覆盖主线报告/outbox状态 |
+| #450 | Draft/Open；改动`docs/blueprint.md`与PROGRESS | 与本候选稿共享权威母版写入存在冲突风险；先单写者协调后再整合 |
+| #517 | Draft/Open；U30混合板块相对响应 | 纳入#522功能对照，避免重复实现 |
+
+## D. 近期执行顺序（非全局门禁）
+
+1. **P0-1：先完成现状对账和候选文档**：本轮已创建候选蓝图/改造台账后，继续核对文件回读和PR精确HEAD。
+2. **P0-2：U30候选集成**：复核#522、#512、#515、#517的父子关系、文件重叠、Review和最终HEAD测试；不擅自合并。
+3. **P0-3：U26多期限学习设计**：先做兼容性影响清单和历史样本回放，不直接改变MATURITY_HORIZON。
+4. **P0-4：U13/U14事实质量与U26需求供给**：统计实际数据缺口，不等下一交易日真实数据才开始代码/离线工作。
+5. **P1-1：多AI贡献溯源与独立比较**：复用现有代码和结构化账本，补齐证据链。
+6. **P1-2：U31只读矩阵**：先原型，不建评分/排序。
+7. **P1-3：学习体系自我评估**：给经验提炼机制加质量指标、反例和样本外验证。
+8. **P2：运行、报告、通知与多仓同步**：按各自独立回执推进，不因外发授权冻结业务开发。
+
+## E. 统一验收与回滚要求
+
+每项任务记录：`task_id`、owner、branch、base_sha、head_sha、changed_paths、依赖、功能去重结果、测试命令、Run/Job、CI checkout SHA、Blob、PR状态、运行环境、回滚点、下一复查条件。
+
+测试分层：
+- 静态/单元测试；
+- 隔离mode=test生命周期；
+- PR精确HEAD CI；
+- 合并后main验证；
+- 生产自然运行；
+- 真实数据/外部服务；
+- 通知渠道accepted；
+- 用户设备实收。
+
+任何一层不能替代下一层。失败时保留失败证据和旧实现，不得删除任务或把状态降级为完成。
+
+
+## F. 本轮运行数据回读与实现回执（2027-01-01）
+
+### runtime-data实证快照
+
+runtime-data HEAD：`8e3b9ddb54940695aa8e3f4463091c66cd259f12`（snapshot Run `52993070238`）。
+
+| 领域 | 真实回读结果 | 结论 |
+|---|---|---|
+| U13资金流 | 最新Run `u13_fund_flow-20261231234430-1c0476`；10个active标的在3/5/10/20日各窗口均为4 complete、3 insufficient_data、3 unit_unverified；10/10缺turnover_amount，0/10可计算net_pct_of_turnover | complete仅表示供应商估算窗口完整；不等于真实主力账户资金或换手额归一化资金 |
+| U14市场快照 | 最新Run `u14_market_feed-20261231231400-550292`；market_all和market_kline_daily均缺source_timestamp；market_kline_daily为partial；quality_summary顶层status=ok不能覆盖分项partial | 需按事实类型分别报告质量，不能把顶层ok当作所有事实完整 |
+| U26案例账本 | 最新Run `u26_learning-20261231234508-37d524`；143条最新案例、78个标的；134 insufficient、9 pending；121条3日结果原因missing_u14_history_fact，13条pick_date_not_in_fact_window，9条insufficient_future_trading_days；143条均有index_benchmark_missing | U26的主要阻塞不是60日成熟度，而是逐股历史K线与指数基准事实缺失 |
+| U14历史K线覆盖 | runtime-data树中248个标的存在latest K线事实；U26的78个案例标的中仅11个有对应latest事实，67个没有；未找到`market_kline_daily_sh000001`基准事实 | U14轮转覆盖与U26学习需求明显错配；应建立只读需求优先级，不另建采集器 |
+| U23/U26时序 | U23 Run `u23_daily_review-20261231234508-a61538`引用U26 Run `u26_learning-20261231231543-3d333b`（135案例）；U26最新Run为23:45（143案例） | 当前语义是U23读取较早一轮U26输出；需确认是否有意读取上一轮，不能把U23摘要当作同轮最新学习结果 |
+
+### 代码候选回执
+
+| PR | 候选内容 | 当前证据 | 尚未完成 |
+|---|---|---|---|
+| #521 | 本蓝图补充稿、31单元改造一览表、整体审计稿 | 3个新增文档已远端回读；最新HEAD `c917880ee5b9dfc6cb1360c86d82b9ef85aaee62`；10 ahead / 0 behind main；Freshness Run `53034751278` SUCCESS | 未合并；未改权威`docs/blueprint.md`/PROGRESS，因#450/#519等共享文件变更尚需单写者协调 |
+| #522 | U30当前main整合候选 | HEAD `73858732971cf16384402960dbed8865a8228b5f`；13 ahead / 0 behind；4项Checks SUCCESS，含108项U30测试及3014项全仓库测试 | Draft；未合并、未注册/调度/生产运行；仍需独立review和数据许可/PIT准入 |
+| #523 | U26新增3/5/10/20日独立学习候选，保留60日旧成熟语义 | HEAD `6eccef31de6e6fb8484ca2858b1ec6a4c75cbde4`；源码/测试未变；Run `53033522803`运行2973 tests，U26测试组26/26通过 | 全套CI仍有3个既有fixture失败（#522当前HEAD已包含对应fixture修复）；Draft未合并，合并后须在新main重跑 |
+| #524 | U14指数基准缺口与来源权利阻塞记录 | 最新HEAD `34a04725b93337ec88dfcb0a0e637a5995580338`；仅1份新增学习记录；Freshness SUCCESS；U14源码/测试已恢复main原样 | 无采集代码、无provider请求、无生产验证；等待PR #518来源权利审查和Owner明确授权；Draft未合并 |
+
+### 新的依赖顺序
+
+1. #522继续作为U30唯一当前整合候选；不重复开发其资金—价格矩阵、成员连续性或公共池发布契约。
+2. #524为U26补齐指数基准日线事实，但它仍是历史重建、非PIT；下一次真实运行需验证`market_kline_daily_sh000001`事实。
+3. #523为短周期学习增加独立候选；只有对应期限结果完整才生成候选，不会消除U14逐股历史缺失。
+4. U14逐股历史需求优先级仍需下一阶段处理：先明确U26只读需求摘要的公共契约，再让U14下一轮按预算优先补齐缺失标的；不让U26成为U14同轮启动依赖。
+5. U23/U26时序语义单独审计；不为追求同轮最新而贸然改调度。
+
+
+### 多AI与混元资产溯源补记
+
+- 主仓已有可复用实现：core/multi_ai_pool.py、ci/multi_ai_pool_export.py、ci/multi_ai_compare_audit.py。GitHub文件提交记录显示相关实现提交作者为xiaoyi-work（如shared-pool、B字段schema、独立性分层提交），**未找到证据证明这些代码由混元模型直接编写**；因此登记为“主仓既有工程资产，可复用；混元代码作者归属UNKNOWN”，不把模型反馈、代码生成和协作者实现混为一谈。
+- 云仓当前recommendations.jsonl共169条；2026-12-31三个席位各3条，均使用同一snapshot_id=public-news-20261231-0830，inference_mode=platform_managed、model_identity_status=platform_declared。云仓成员表明确模型身份是平台声明、未核验，且provenance=model_inference_visible_peers。这些记录可作为结构化研究样本，但不能算独立盲测或模型身份认证。
+- 云仓daily_feedback/2026-12-31.md存在并记录9条Owner授权审核写回；但daily_feedback/index.jsonl仍只指向feedback_date=2026-12-30、records_today=0、status=no_pool_data。因此12-31可读档案与索引/自动化生效状态不一致；不得宣称每日自动执行已生效，也不擅自改写历史索引/digest。
+- 后续按既有协议执行：同一事实快照、先独立锁定再揭盲、四态分层、不混算、T+1/T+3/T+5/T+10后续追踪；不新建第二共享池/比较器/调度器，不run_now/dispatch/rerun/cancel，不改云仓历史记录或身份状态。
+
+
+### U13来源与字段口径的UNKNOWN边界（Owner审查回执）
+
+PR #522最新Owner审查（2026-12-31 20:35:24Z）进一步确认：
+- 主仓已有`SECTOR_FACT_KIND=sector_fund_flow_industry_daily`，但runtime-data中没有该sector fact；U13输出没有暴露内部sector fetch status，所以“未尝试/禁用/拉取失败/无可用行”具体原因仍为UNKNOWN。
+- U13窗口允许供应商净流入窗口为complete，同时turnover_amount/net_pct_of_turnover为空；这是两个独立事实维度，不应强行补零。
+- Eastmoney适配器把供应商返回的`values[12]`映射到turnover_amount，但没有文档化字段合同或获授权的受控样本验证；Sina fallback明确turnover_amount=None。当前0/10可计算净流入/成交额比例，不能仅凭合成测试认定映射正确或错误。
+- 后续需等自然U13运行显式暴露sector fetch status，并在权限允许后通过文档化字段合同/受控样本验证turnover mapping。不得发起provider请求、source probe或workflow dispatch。
+
+### U14来源权利纠偏回执
+
+本轮曾在PR #524候选分支尝试添加默认Sina指数日线采集；回读PR #522最新来源权利审查后确认该实现越过未完成的授权前提。已将U14生产源文件与测试文件恢复为main原样，PR #524改为只记录阻塞原因。没有真实provider请求、source probe、workflow dispatch或runtime-data写入。此纠偏不代表U14基准数据已补齐。
+
+
+云仓最新回读补充：cloud main HEAD `eab0b79fe3e560409492c494d3ca9cd834ce734c`；`recommendations.jsonl`实际169条，`daily_feedback/index.jsonl` Blob `6f59dac1ff40ac3aa08734b56d07a1261c1ec6a6`仍记录154条、日期2026-12-30、`records_today=0`、`daily_automation_effective=false`。因此12-31的9条记录已在主记录和日档案中，但索引尚未同步；本轮不改写云仓索引、digest或历史推荐。
+
+
+---
+
+## 2027-01-01 接手回读补充（以本节覆盖上文旧快照）
+
+> 本节为增量回读，不删除历史审计快照。后续接手仍须重新读取GitHub实时状态。
+
+- main HEAD：`310e863b8c1a225caddb9a4dbf4054f322925a10`。
+- PR #521分支：`docs/31-unit-system-evolution-audit-20270101`；上轮已验收HEAD `553ae45d072f8d9d615f2b55442e4ccba2aab094`；后续矩阵/README补充后，当前候选HEAD为`060a3fc371f69ba1440ba69c801d030d993dd131`，compare为17 ahead / 0 behind。四个changed files均为新增文档：全系统审计候选、蓝图补充稿、改造矩阵、目录README。
+- PR #521无Review提交、无inline review thread。Freshness Run `53037439110` / Job `164228469037` SUCCESS对应旧HEAD `553ae45d072f8d9d615f2b55442e4ccba2aab094`；当前HEAD `060a3fc371f69ba1440ba69c801d030d993dd131`的Freshness Run `53037831134`在本轮回读时仍in_progress，不能沿用旧HEAD结果。
+- PR #522：Draft/Open；本轮compare为13 ahead / 0 behind；当前分支HEAD从Freshness Run `53033583367`日志读取为`17f1822a73165faea91a50342ec652d392c1fefa`。Run `53033611193` Core/receipt-lineage（含全仓3014 tests）、U28 Run `53033611178`、U27 Run `53033611331`及Freshness Run `53033611236`均SUCCESS。较早Freshness Run `53033583367`失败原因已读日志：触发事件携带旧HEAD `618b21c...`，执行时分支已推进至`17f1822a...`，检查器按`pull_request_head_advanced_since_workflow_event`拒绝旧事件；这是stale-event race，不是代码测试失败。PR仍Draft；CI不证明来源权利、PIT、U30自然运行或生产准入。
+- PR #523：Draft/Open；compare为6 ahead / 0 behind；Run `53033522803`日志中的`expected_pr_head_sha`为`6eccef31de6e6fb8484ca2858b1ec6a4c75cbde4`。U26专项26项通过（含3日独立候选不等待60日成熟回归）；全仓2973项仍有3个fixture失败：`test_override_force_closed`、`test_outputs_emit_keeps_reason_in_extra`、`test_outputs_plan_strong_boxes_with_reason`。PR #522有相应测试fixture修复，但#523分支尚未证明包含该修复；不能将#522绿色结果转借为#523验收。
+- PR #524：Draft/Open；只保留来源权利阻塞记录。不得执行Sina/Tencent provider请求、probe或workflow dispatch；指数基准仍UNKNOWN，复用已合入main的离线 `core/index_kline_normalize.py`。
+- 权威母版：main的 `docs/blueprint.md`、`PROGRESS.md`、`AGENTS.md`及全模式启动自检。本PR候选文档没有替代它们。共享文件仍有其他开放PR并行修改，需先核对单写者与changed files再做同步。
+- 当前目标口径：main registry为U01–U29共29个注册单元；U30为未合并、未注册/未调度的整合候选；U31未注册、未实现。31是目标架构，不是已上线数量。
+- 本次对话没有本地仓库checkout，未运行本地preflight/单元测试；GitHub文件回读和PR Freshness不得写成CLI通过或业务测试通过。
+
+
+---
+
+## 2027-01-01 最新主线漂移与跨PR复核补充
+
+- 最新main HEAD已从 `310e863b8c1a225caddb9a4dbf4054f322925a10` 前进到 `83003004076ce72e877394e88519aa2b8c2ac612`（2026-12-31T21:06Z自动报告提交）。因此本轮复核时：#521为20 ahead / 1 behind；#522为13 ahead / 1 behind；#523为6 ahead / 1 behind；#524为10 ahead / 1 behind。此前Freshness/测试成功回执均发生在旧main基线，不能代表当前main同步状态。
+- #521在旧main基线下的Freshness Run `53038170478` / Job `164230805059` SUCCESS，精确HEAD `9fc2dda8a336a18d59c70d255271445321a5e943`、19 ahead / 0 behind、reasons=[]。此后候选文档再次更新，当前分支HEAD需从PR metadata重新读取；本轮不把旧回执移植到新HEAD。
+- #450当前3 ahead / 284 behind，且改动 `docs/blueprint.md`、`PROGRESS.md`；不得将其旧基线验收当作当前主线可合并状态。
+- #519当前4 ahead / 5 behind，改动12个文件，含AGENTS、启动自检、PROGRESS、blueprint、preflight和 `ci/unified_resonance_screen.py`。Review明确指出加权 `resonance_score` 与Owner“不合并总分、不排名”要求冲突；保持Draft，不得合并/部署。若保留安全部分，只能是非评分、非排名的并列证据视图；同时先协调#514/#518对共享文件的修改。
+- #522 U30的Sina成员查询默认关闭，需两个显式参数同时为true才执行；配置布尔值不等于供应商授权证明。任何自然运行或部署前仍需来源权利/PIT审查。
+- 云仓12-31日反馈档含9条结构化记录，但索引仍停留12-30。生成器的digest基于反馈报告结构化输入；12-31档案只留摘要前缀，当前不能从recommendations.jsonl文件SHA代替。暂不追加索引行，等待可重现的完整digest。
+- 云仓active-task-index快照为2026-12-27、inventory_complete=false，active 6 / READY 0；不能声称已完成实时全局任务盘点。
+
+
+---
+
+## PR #521 最新Freshness失败回执（2027-01-01）
+
+- Run `53038565850` / Job `164232109041`，精确事件HEAD `b7911e91b1ef2feac330ca01db48a5f498887258`。
+- 日志回读：`base_sha=83003004076ce72e877394e88519aa2b8c2ac612`，`base_sha_from_event=310e863b8c1a225caddb9a4dbf4054f322925a10`，`event_base_sha_stale=true`，`head_ahead_base=22`，`head_behind_base=1`。
+- 唯一失败原因：`pull_request_head_is_behind_or_diverged_from_target_base`。不是文档内容测试失败；分支缺少main最新报告提交。
+- 不用旧HEAD的SUCCESS覆盖本次FAILURE；不自动重写分支历史。待安全同步main的最新提交后，对新HEAD重新执行Freshness并回读。当前PR仍Draft/Open。
+
+
+---
+
+## 2027-01-01｜从最新main重建后的并行任务状态
+
+**基线：** main `83003004076ce72e877394e88519aa2b8c2ac612`。前一文档PR #521分支在旧base上落后1个提交，Freshness Run `53038658742` / Job `164232422765`失败；日志原因是`event_base_sha_stale=true`与`pull_request_head_is_behind_or_diverged_from_target_base`。该失败不代表文档业务内容错误。为避免强推和历史改写，本候选分支从当前main新建，仅重新承载四份文档。
+
+| 任务线 | 当前分支/PR | 与最新main比较 | 状态与下一步 |
+|---|---|---:|---|
+| 全系统蓝图/矩阵/审计 | 新分支`docs/31-unit-system-evolution-audit-20270101-r2`；新PR待创建 | 从当前main起步 | 文档候选重建；需精确HEAD Freshness和Review；不修改权威母版 |
+| U30整合 | #522 `feat/u30-integrated-current-main-20270101` | 13 ahead / 1 behind | Draft；复用已有代码；需同步main并重新跑精确HEAD测试；来源权利/PIT仍阻塞 |
+| U26短周期学习 | #523 `feat/u26-short-horizon-learning-candidates-20270101` | 6 ahead / 1 behind | Draft；保留60日成熟规则；3个历史fixture失败需修复或证明已在当前分支修复并重测 |
+| U14指数基准事实 | #524 `feat/u14-benchmark-kline-fact-20270101` | 10 ahead / 1 behind | Draft；仅阻塞记录；来源授权前禁止provider请求/probe/dispatch，benchmark UNKNOWN |
+| 统一共振研究 | #519 `feat/unified-resonance-screen-seg109-111-20261231` | 4 ahead / 5 behind | Draft；Review指出`resonance_score`加权总分/排序与“不合并总分、不排名”约束冲突；不得合并该实现 |
+| 中央治理蓝图 | #450 `docs/central-governance-boundary-blueprint-20261230-r4` | 3 ahead / 284 behind | Draft；仅改`docs/blueprint.md`和`PROGRESS.md`，严重陈旧；不可直接合并 |
+| U14来源权利门禁 | #518 | 当前PR/Review须实时核对 | 直接依赖；未合并授权证据前，U14基准事实保持UNKNOWN |
+| U13/U14事实质量 | main现有能力 + runtime-data | 不以代码候选代替数据 | turnover_amount 0/10；U14股票历史覆盖不完整，指数日K线事实缺失；继续只读核对，不探测未授权源 |
+
+### 本轮已确认的并行约束
+
+1. #522、#523、#524均落后main一个提交；旧HEAD的CI成功不得沿用到当前HEAD。同步策略优先建立基于最新main的新候选或安全合并，不强推。
+2. #519的集中筛选即使标题称只读，也必须以实际代码和Review为准；加权总分/排序不得进入主线。
+3. #450落后284个提交，不能作为当前蓝图权威同步来源。
+4. 云仓12-31反馈档案虽有9条记录，索引未同步且完整digest不可重现；不得用推荐文件SHA冒充反馈报告digest。
+5. 云仓任务索引快照仍为12-27且`inventory_complete=false`；外部协作者是否在线/接单均UNKNOWN。
+
+### 精确验收纪律
+
+所有候选先核对base/head/changed files/review；对每个新HEAD分别读取Freshness、业务测试、CI Job日志和checkout SHA。PR Draft/Open、CI通过、文档写入、代码存在都不等于合并、生产运行或真实业务验收。
