@@ -592,7 +592,7 @@ U30原本已保留两次观察日期与自然日间隔，并在蓝图中声明�
 - 只有交易日数量恰为2时，才允许输出 `daily_return_accelerating` / `daily_return_decelerating` / `daily_return_unchanged`。
 - 已知交易日数量大于2时，状态为 `observed_return_delta_nonconsecutive_sessions`；保留 `daily_return_delta_pp` 作为两条实际观察值的原始差值，但不称为加速度。
 - 日历缺失时，状态为 `observed_return_delta_calendar_unknown`；观察日期本身为休市日时状态为 `observed_date_not_trading_day`。两种情况都不推断加速度。
-- 输出增加 `observation_interval_trading_sessions`、`observation_sessions_consecutive` 和 `delta_interpretation_status`，让下游可以区分相邻、非相邻、日历未知和单次观察。
+- 输出增加 `observation_interval_trading_sessions`、`observation_sessions_consecutive` 和 `delta_interpretation_status`，让下游可以区分相邻、非相邻、日历未知和单次观察；两次观察存在但任一日涨跌幅缺失时，明确标记 `observed_change_unavailable`，不再误报成 `observed_single_snapshot`。
 - 不重算板块累计收益，不推断因果轮动，不将两点变化升级为3/5/10/20日趋势，不引入资金评分或中央裁判。
 
-新增回归覆盖：连续交易日正向/负向加速度、跨越多个交易日的缺口、交易日历UNKNOWN、法定休市日观察。历史夹具与单测不调用实时行情；真实板块快照连续性仍须等自然运行事实验证。
+新增回归覆盖：连续交易日正向/负向加速度、跨越多个交易日的缺口、交易日历UNKNOWN、法定休市日观察、多个观察日但日涨跌幅缺失。历史夹具与单测不调用实时行情；真实板块快照连续性仍须等自然运行事实验证。
