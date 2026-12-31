@@ -489,14 +489,20 @@ def read_u14_kline_facts_for_members(
         if symbol not in indexed:
             continue
         fact = facts.read_fact(f"market_kline_daily_{symbol}", mode=mode)
-        if isinstance(fact, dict):
+        fact_quality = fact.get("quality") if isinstance(fact, dict) and isinstance(
+            fact.get("quality"), dict
+        ) else {}
+        if isinstance(fact, dict) and fact_quality.get("status") == "ok":
             member_facts[symbol] = fact
 
     benchmark_symbol = str(benchmark_symbol or "").strip().lower()
     benchmark_fact = None
     if benchmark_symbol in indexed:
         candidate = facts.read_fact(f"market_kline_daily_{benchmark_symbol}", mode=mode)
-        if isinstance(candidate, dict):
+        candidate_quality = candidate.get("quality") if isinstance(candidate, dict) and isinstance(
+            candidate.get("quality"), dict
+        ) else {}
+        if isinstance(candidate, dict) and candidate_quality.get("status") == "ok":
             benchmark_fact = candidate
 
     if benchmark_fact is None:
@@ -980,6 +986,8 @@ def _u30_kline_close_map(
     if not isinstance(fact, dict):
         return {}, "kline_fact_missing"
     quality = fact.get("quality") if isinstance(fact.get("quality"), dict) else {}
+    if quality.get("status") != "ok":
+        return {}, "kline_fact_quality_not_ok"
     if quality.get("knowledge_mode") != "public_history_reconstruction":
         return {}, "knowledge_mode_not_public_history_reconstruction"
     payload = fact.get("payload")
