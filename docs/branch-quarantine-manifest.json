@@ -21,7 +21,17 @@
           "Main casebook corrects the old branch's mixed three-day LHB amount/single-day denominator and 12-15/12-16 daily return labels.",
           "PR #32 closed as superseded; no open PR head/base dependency references this branch."
         ]
-      }
+      },
+      "archive_ref": "archive/quarantine/pr-32-gpt-002467-catalyst-fund-flow-case-20261223-b982d418",
+      "events": [
+        {
+          "at": "2026-12-31T12:05:15Z",
+          "status": "eligible",
+          "detail": "Recovery record: restored missing quarantine archive ref archive/quarantine/pr-32-gpt-002467-catalyst-fund-flow-case-20261223-b982d418 at exact reviewed PR head SHA b982d418f70665e047ca9763255c7a389340ff52; source ref was already absent; no deletion performed."
+        }
+      ],
+      "last_checked_at": "2026-12-31T12:05:15Z",
+      "last_detail": "Archive ref restoration verified at exact expected SHA; source ref remains absent; no deletion performed."
     },
     {
       "source_pr": 226,
@@ -39,7 +49,17 @@
           "The branch's client-channel false-negative lesson is contained in main; main adds the later confirmed Gmail-to-PushPlus-to-WeChat device receipt and worker boundary.",
           "PR #232 merged the maintained documentation; PR #226 is closed and no open PR head/base dependency references this branch."
         ]
-      }
+      },
+      "archive_ref": "archive/quarantine/pr-226-docs-github-contents-write-recovery-20261228-r3-94728c7a",
+      "events": [
+        {
+          "at": "2026-12-31T12:05:15Z",
+          "status": "eligible",
+          "detail": "Recovery record: restored missing quarantine archive ref archive/quarantine/pr-226-docs-github-contents-write-recovery-20261228-r3-94728c7a at exact reviewed PR head SHA 94728c7a6a594b77274b78a475a7aaa51277107e; source ref was already absent; no deletion performed."
+        }
+      ],
+      "last_checked_at": "2026-12-31T12:05:15Z",
+      "last_detail": "Archive ref restoration verified at exact expected SHA; source ref remains absent; no deletion performed."
     },
     {
       "source_pr": 229,
@@ -58,7 +78,17 @@
           "ERRORS.md/PROGRESS.md/remediation archive contain older snapshots only; main has later PR #231/#232 receipts. The E-161 map entry is present on main with 54 entries/54 unique IDs/72 headings and ERRORS Blob binding matches.",
           "PR #232 merged the maintained docs; PR #229 is closed and no open PR head/base dependency references this branch."
         ]
-      }
+      },
+      "archive_ref": "archive/quarantine/pr-229-docs-current-main-and-contents-write-receipts-20261228-r2-1b4085c5",
+      "events": [
+        {
+          "at": "2026-12-31T12:05:15Z",
+          "status": "eligible",
+          "detail": "Recovery record: restored missing quarantine archive ref archive/quarantine/pr-229-docs-current-main-and-contents-write-receipts-20261228-r2-1b4085c5 at exact reviewed PR head SHA 1b4085c502d061781a3f4415cd7d46d13a60f923; source ref was already absent; no deletion performed."
+        }
+      ],
+      "last_checked_at": "2026-12-31T12:05:15Z",
+      "last_detail": "Archive ref restoration verified at exact expected SHA; source ref remains absent; no deletion performed."
     },
     {
       "source_pr": 231,
@@ -76,7 +106,17 @@
           "Current main freshness checker includes the live-ref/ancestry logic; this branch is 0 ahead and 13 behind current main.",
           "No open PR head/base dependency references this merged branch."
         ]
-      }
+      },
+      "archive_ref": "archive/quarantine/pr-231-fix-freshness-base-event-sha-stale-20261228-7df530d5",
+      "events": [
+        {
+          "at": "2026-12-31T12:05:15Z",
+          "status": "eligible",
+          "detail": "Recovery record: restored missing quarantine archive ref archive/quarantine/pr-231-fix-freshness-base-event-sha-stale-20261228-7df530d5 at exact reviewed PR head SHA 7df530d532b1f353ede93b302cd983e6a4d97008; source ref was already absent; no deletion performed."
+        }
+      ],
+      "last_checked_at": "2026-12-31T12:05:15Z",
+      "last_detail": "Archive ref restoration verified at exact expected SHA; source ref remains absent; no deletion performed."
     },
     {
       "source_pr": 232,
@@ -94,7 +134,17 @@
           "All seven PR #232 changed documentation files are present on main and were read back after merge.",
           "No open PR head/base dependency references this merged branch."
         ]
-      }
+      },
+      "archive_ref": "archive/quarantine/pr-232-docs-current-main-and-contents-write-receipts-20261228-r3-a8c12693",
+      "events": [
+        {
+          "at": "2026-12-31T12:05:15Z",
+          "status": "eligible",
+          "detail": "Recovery record: restored missing quarantine archive ref archive/quarantine/pr-232-docs-current-main-and-contents-write-receipts-20261228-r3-a8c12693 at exact reviewed PR head SHA a8c126937d5c9d6d832d77f7bbcb84e13725adbf; source ref was already absent; no deletion performed."
+        }
+      ],
+      "last_checked_at": "2026-12-31T12:05:15Z",
+      "last_detail": "Archive ref restoration verified at exact expected SHA; source ref remains absent; no deletion performed."
     },
     {
       "source_pr": 233,
@@ -112,7 +162,17 @@
           "All four PR #233 changed files (PROGRESS, remediation archive, fingerprint map, fingerprints.md) were updated by PR #234 or later mainline commits.",
           "Current branch ref SHA matches PR head; protected=false; no open PR head/base dependency references it."
         ]
-      }
+      },
+      "archive_ref": "archive/quarantine/pr-233-docs-post-pr232-mainline-receipt-20261228-r1-635b5095",
+      "events": [
+        {
+          "at": "2026-12-31T12:05:15Z",
+          "status": "eligible",
+          "detail": "Recovery record: restored missing quarantine archive ref archive/quarantine/pr-233-docs-post-pr232-mainline-receipt-20261228-r1-635b5095 at exact reviewed PR head SHA 635b509584529df089da43e3bd1b3f58a4eb8e92; source ref was already absent; no deletion performed."
+        }
+      ],
+      "last_checked_at": "2026-12-31T12:05:15Z",
+      "last_detail": "Archive ref restoration verified at exact expected SHA; source ref remains absent; no deletion performed."
     },
     {
       "source_pr": 234,
@@ -130,7 +190,17 @@
           "Main error-fingerprint-map.json now binds source_ref=refs/heads/main and errors_blob_sha exactly to main ERRORS.md Blob.",
           "Current branch ref SHA matches PR head; protected=false; no open PR head/base dependency references it."
         ]
-      }
+      },
+      "archive_ref": "archive/quarantine/pr-234-docs-map-mainline-binding-20261228-r1-edc84765",
+      "events": [
+        {
+          "at": "2026-12-31T12:05:15Z",
+          "status": "eligible",
+          "detail": "Recovery record: restored missing quarantine archive ref archive/quarantine/pr-234-docs-map-mainline-binding-20261228-r1-edc84765 at exact reviewed PR head SHA edc84765177ec6d500909134d3766318db3e74dd; source ref was already absent; no deletion performed."
+        }
+      ],
+      "last_checked_at": "2026-12-31T12:05:15Z",
+      "last_detail": "Archive ref restoration verified at exact expected SHA; source ref remains absent; no deletion performed."
     },
     {
       "source_pr": 227,
@@ -148,7 +218,17 @@
           "Its only two changed files, .github/workflows/pr-branch-freshness.yml and tests/test_repository_freshness.py, are present on main with the pinned checker_ref and exact-commit regression assertions.",
           "The source branch ref still matches the reviewed head, protected=false, and a live open-PR inventory contains no head/base dependency on this branch."
         ]
-      }
+      },
+      "archive_ref": "archive/quarantine/pr-227-automation-pinned-freshness-checker-ref-20261228-a44d7e5d",
+      "events": [
+        {
+          "at": "2026-12-31T12:05:15Z",
+          "status": "eligible",
+          "detail": "Recovery record: restored missing quarantine archive ref archive/quarantine/pr-227-automation-pinned-freshness-checker-ref-20261228-a44d7e5d at exact reviewed PR head SHA a44d7e5d3b7bfaa25f3a24177eb3c4f63f2a7bd0; source ref was already absent; no deletion performed."
+        }
+      ],
+      "last_checked_at": "2026-12-31T12:05:15Z",
+      "last_detail": "Archive ref restoration verified at exact expected SHA; source ref remains absent; no deletion performed."
     },
     {
       "source_pr": 235,
