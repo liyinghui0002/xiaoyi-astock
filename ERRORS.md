@@ -1026,3 +1026,13 @@
 - **修复**：prior仅在`knowledge_mode`与当前模式一致且`pit_eligible`符合该模式时复用；历史回补或缺失模式的prior不进入系统采集PIT链。新增`test_historical_prior_observation_cannot_be_promoted_to_pit`。
 - **边界**：仅离线纯函数与测试，不写生产facts/runtime-data、不接入U14生产collector；历史重建仍PIT=false，真实provider publish timestamp仍缺失。
 - **验证**：清洁主线候选最终精确HEAD CI待完成；旧PR #485历史测试不作为当前HEAD证据。
+
+
+## E-176｜schedule-loss-guard直接执行时无法导入ci.schedule_registry（2026-12-31）
+
+- **主指纹**：`missing_import_or_fixture`；关联：`workflow_path_filter_mismatch`。
+- **现场证据**：PR #499合并后push触发schedule-loss-guard Run `52950365276` / Job `163938252309`；checkout main SHA `192d66d9dfb6fc939749e083a816401b716845de`；step `python3 ci/schedule_guard.py`在守卫逻辑执行前报`ModuleNotFoundError: No module named 'ci'`。未执行GitHub API检查或dispatch。
+- **根因**：workflow把`ci/schedule_guard.py`作为直接脚本运行，Python的`sys.path[0]`为`ci/`；新代码只用包导入`from ci.schedule_registry`，在该入口下找不到顶层包。
+- **修复**：优先包导入；仅当缺失模块确为`ci`时回退到同目录`schedule_registry`，其他导入错误继续抛出。新增隔离子进程测试模拟workflow直接脚本导入。
+- **安全边界**：不改workflow命令、Cron、Secret、Runner或API权限；失败Run没有发出dispatch。修复后必须观察下一次push/自然guard入口是否正常执行。
+- **验证**：清洁分支精确HEAD CI待完成；不把PR #499业务测试通过等同于该生产脚本入口已验证。
