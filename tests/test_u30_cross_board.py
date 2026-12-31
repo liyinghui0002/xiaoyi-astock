@@ -11,6 +11,7 @@ from units.u30_cross_board import (
     build_current_member_kline_response_matrix,
     read_u13_flow_window_summary,
     build_u13_u14_flow_price_validation,
+    build_sector_flow_by_board,
     read_u14_kline_facts_for_members,
     build_leader_competition_watch,
     flatten_board_facts,
@@ -519,6 +520,108 @@ class U30CrossBoardTests(unittest.TestCase):
         self.assertIn("3日UNKNOWN:benchmark_fact_missing", item["reason"])
         self.assertIn("资金依据=", item["reason"])
         self.assertIn("技术依据=", item["reason"])
+
+    def test_u30_consumes_same_day_u13_industry_flow_without_reaggregation(self):
+        sector_fact = {
+            "kind": "sector_fund_flow_industry_daily",
+            "data_date": "2026-12-29",
+            "collected_at": "2026-12-29T16:10:00+08:00",
+            "source_timestamp": "missing",
+            "quality": {"status": "ok", "source": "eastmoney_sector_fund_flow_history"},
+            "payload": [{
+                "kind": "industry",
+                "board_code": "BK0475",
+                "board_name": "银行",
+                "data_date": "2026-12-29",
+                "net_amount": 1250000.0,
+                "amount_unit": "CNY",
+                "vendor": "eastmoney",
+                "source": "eastmoney_sector_fund_flow_history",
+                "flow_definition": "eastmoney_sector_order_size_classification_estimate",
+                "source_available_at": "2026-12-29T16:00:00+08:00",
+                "first_observed_at": "2026-12-29T16:00:00+08:00",
+                "collected_at": "2026-12-29T16:10:00+08:00",
+                "source_time_quality": "observed_at_collection_upper_bound",
+                "availability_basis": "first_observed_by_system_at",
+                "time_evidence_tier": "observed_only",
+            }],
+        }
+        flow_by_board = build_sector_flow_by_board(
+            sector_fact, as_of="2026-12-29"
+        )
+        self.assertEqual(flow_by_board["BK0475"]["net_amount_cny"], 1250000.0)
+        self.assertEqual(flow_by_board["BK0475"]["direction"], "inflow")
+
+        responses = build_cross_board_responses(
+            [{
+                "symbol": "sh600000",
+                "name": "甲",
+                "boards": [
+                    {"board_code": "BK0475", "board_name": "银行", "kind": "industry"},
+                    {"board_code": "gn_test", "board_name": "金融概念", "kind": "concept"},
+                ],
+            }],
+            [{"symbol": "sh600000", "price": 10.0, "change_pct": 1.0}],
+            [],
+            [{"kind": "industry", "board_code": "BK0475",
+              "last_observed_date": "2026-12-29", "latest_change_pct": 0.8}],
+            as_of="2026-12-29",
+            sector_flow_by_board=flow_by_board,
+            sector_flow_fact_ref={"kind": "sector_fund_flow_industry_daily",
+                                  "data_date": "2026-12-29"},
+        )
+        self.assertEqual(
+            responses[0]["board_context"][0]["sector_fund_flow_evidence"]["status"],
+            "available",
+        )
+        cross_board = [{
+            "symbol": "sh600000",
+            "name": "甲",
+            "entity_type": "stock",
+            "evidence": {
+                **responses[0],
+                "membership_snapshot_date": "2026-12-29",
+                "fund_price_cross_validation": {
+                    "status": "insufficient_evidence",
+                    "reason": "benchmark_fact_missing",
+                    "comparable_window_count": 0,
+                    "windows": {},
+                },
+            },
+        }]
+        watchlist = build_leader_competition_watch(
+            {}, cross_board, [], as_of="2026-12-29"
+        )
+        self.assertIn("行业资金估算净额+1250000CNY", watchlist[0]["reason"])
+        self.assertIn("首次观察2026-12-29T16:00:00+08:00", watchlist[0]["reason"])
+        self.assertIn("fact:sector_fund_flow_industry_daily", watchlist[0]["source_ids"])
+
+    def test_u30_rejects_sector_flow_rows_without_same_day_observed_time_contract(self):
+        base = {
+            "kind": "sector_fund_flow_industry_daily",
+            "data_date": "2026-12-29",
+            "quality": {"status": "ok"},
+            "payload": [{
+                "kind": "industry", "board_code": "BK0475",
+                "data_date": "2026-12-29", "net_amount": 100.0,
+                "amount_unit": "CNY",
+                "flow_definition": "eastmoney_sector_order_size_classification_estimate",
+                "source_available_at": "2026-12-29T16:00:00+08:00",
+                "first_observed_at": "2026-12-29T16:00:00+08:00",
+                "collected_at": "2026-12-29T16:10:00+08:00",
+                "source_time_quality": "observed_at_collection_upper_bound",
+                "availability_basis": "first_observed_by_system_at",
+                "time_evidence_tier": "observed_only",
+            }],
+        }
+        no_time = {"kind": "sector_fund_flow_industry_daily",
+                   "data_date": "2026-12-29", "quality": {"status": "ok"},
+                   "payload": [{**base["payload"][0], "source_available_at": None}]}
+        stale_fact = {**base, "data_date": "2026-12-28"}
+        duplicate = {**base, "payload": base["payload"] * 2}
+        self.assertEqual(build_sector_flow_by_board(no_time, as_of="2026-12-29"), {})
+        self.assertEqual(build_sector_flow_by_board(stale_fact, as_of="2026-12-29"), {})
+        self.assertEqual(build_sector_flow_by_board(duplicate, as_of="2026-12-29"), {})
 
     def test_u13_public_flow_windows_are_consumed_without_reaggregation(self):
         output = self._u13_public_output()
