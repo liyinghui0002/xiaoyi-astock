@@ -66,6 +66,18 @@
 | 6 | 59-B 板块呼应升格 | 段 110 检查点 `evidence_chain_still_blocked`、59-C 上界 0 | 板块快照恢复后复跑 `ci/fund_attitude_promotion_evidence.py` 到 `checkpoint_ready` 且上界 >0 |
 | 7 | 部署/自然运行/生产验收 | 均未发生 | 本轮无部署需求 |
 
+## 四之二、交付与接线登记（段 114 补记）
+
+| 对象 | 状态 | 回读证据 |
+|---|---|---|
+| 主仓功能分支 | 已推送 | `feat/u31-resonance-evidence-matrix-20270101`，基于 main `83003004` |
+| 逐段提交 | 段 112 `af8132be`（核查+优化建议）、段 113 `42eec055`（原型+契约+蓝图+守卫+接口）、段 114（自我学习箱+交付登记） | 每段同步 PROGRESS / 蓝图一览表 / 记录 / 接口 |
+| 云仓资料权威回写 | 候选分支，未合并 | `docs/u31-resonance-evidence-matrix-20270101` HEAD `ed4673b3` |
+| 自我学习箱 | 13 条困难×思路×办法 | `docs/self_learning/2027-01-01-u31-resonance-evidence-matrix.md` |
+| 四方规则接线 | **待办**，不制造独立绿勾 | 契约第五节清单；共享文件被 #518/#519 认领 |
+| 本地验证 | 18 项守卫 OK；全量 2990 项中 3 项已登记历史 fixture 失败；preflight pass、manifest 29/0/2 | 契约第七节验收命令 |
+| 合并 / 注册 / 调度 / 部署 / 生产验收 | **均未发生** | Owner 决策卡 #1/#3/#4 |
+
 ## 五、边界声明
 
 不改 `registry.py`/`PLANNED`/`ci/run_group.py`/`ci/schedule_registry.py`/单元代码/评分/阈值/调度组/三层白名单/cron/Secret/Runner/通知/交易/U08/`runtime-data`/共享池 JSONL；不注册 U31、不部署、不 `run_now`/dispatch/rerun/cancel；零网络、零时钟、零日历、不读 GitHub，默认 stdout 不写盘；U08 私有输出排除。原型只消费调用方指定的只读输出池、事实池与可选 U26 案例库，`--data-date` 必须由调用方提供已核实的 `YYYY-MM-DD`，缺省/非法即 bounded 状态，绝不臆造今天。

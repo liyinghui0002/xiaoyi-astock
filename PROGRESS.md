@@ -1,3 +1,11 @@
+## 2027-01-01｜第一百一十四段：自我学习箱汇总、四方接线待办与交付登记（`U31_RESONANCE_EVIDENCE_MATRIX_HANDOFF_001`）
+
+- **自我学习箱**：`docs/self_learning/2027-01-01-u31-resonance-evidence-matrix.md` 汇总 **13 条困难×解决思路×解决办法×防复发**——大蓝图在 PR #525 候选稿而非 main 母版、#519 被 Review 否决的路径依赖纠偏、静态守卫被 docstring 误触发（tokenize 剥离 STRING/COMMENT）、defaultdict 造空组、`fromisoformat` 紧凑格式、`knowledge_mode` 类型漂移、zsh 变量不分词、全量 3 项历史 fixture 失败、共享文件被 #514/#518/#519 认领、45 个候选被误读成推荐名单、watch/pending 错标 support、3–4 小时无对应 cron、K 线历史重建与 PIT 纪律。
+- **四方接线待办**：AGENTS 规则段、preflight `REQUIRED_FILES` 与两个 `REQUIRED_MARKERS` 元组、启动自检段、workflow 精确 paths 与专项步骤，按唯一契约第五节清单核销；本轮不触碰 #518 占用的共享文件，新增守卫由现有 U28 全量 unit-tests 自动发现。
+- **云仓资料权威回写**：`ai-cloud-workstation` 分支 `docs/u31-resonance-evidence-matrix-20270101`（HEAD `ed4673b3`）摘要 `docs/self_learning/2027-01-01-u31-resonance-evidence-matrix-summary.md`，候选未合并，不替代主仓权威进度。
+- **交付登记**：主仓分支 `feat/u31-resonance-evidence-matrix-20270101` 基于 main `83003004`，段 112/113 逐段提交同步进度；compare 2 ahead / 0 behind、8 files（本段提交后追加自我学习档案）。Draft PR 与精确 HEAD CI 回执另段补记。
+- **层级**：契约/代码/单元蓝图/接口登记/本地守卫/自我学习箱/云仓回写候选已完成；精确 HEAD CI、合并、四方接线、架构审查、独立单元实现、注册、调度、部署、自然运行、生产验收均未发生，互不冒充。
+
 ## 2027-01-01｜第一百一十三段：U31 跨单元共振只读并列证据矩阵原型（`U31_RESONANCE_EVIDENCE_MATRIX_001`）
 
 - **落地**：唯一入口 `ci/u31_resonance_evidence_matrix.py`、唯一契约 `docs/U31_RESONANCE_EVIDENCE_MATRIX_CONTRACT.md`、单元蓝图 `docs/unit_blueprints/U31-cross-unit-resonance.md`、守卫 `tests/test_u31_resonance_evidence_matrix.py`（18 项）、deployment 第二十二节接口登记。**不注册 U31、不写 `registry.py`/`PLANNED`/调度组/cron、不部署**。
