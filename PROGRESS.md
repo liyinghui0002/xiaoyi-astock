@@ -1,3 +1,10 @@
+## 2026-12-31｜E-166主干真实误判复现（13:18→13:26 +08）
+
+- **真实主干证据**：main旧守卫Run `52907499171` / Job `163796714514`（13:18:15）输出`GUARD_RESULT=dispatch_watchdog`、`GUARD_DISPATCHED_WATCHDOG=1`；随后scheduled-run Run `52907522406` 的event为`workflow_dispatch`，runtime-data回执`ci_watchdog_20261231_131829_739671_52907522406.json`显示`status=skipped`、`catchup_plan=[]`、`receipts=[]`。
+- **误判复现**：main旧守卫Run `52908450744` / Job `163799832602`（13:26:03）输出`GUARD_RESULT=skip_fresh`。它把13:18刚完成的`workflow_dispatch`当作自然调度活性；这不是自然`event=schedule`回执。由此确认旧守卫会被自身补跑记录反向误导。
+- **修复对应**：PR #484的`ci/schedule_guard.py`已限定自然活性只取`event=schedule`，仍对任何活动run保留并发保护；`test_recent_manual_dispatch_does_not_mask_missing_schedule`及相关API fail-closed回归在候选HEAD全量测试中通过。
+- **数据边界**：13:18 watchdog无任何unit receipts，不能作为新的U13/U14数据更新；runtime-data最新HEAD为`d74631c6cd971b0113c3bc446cfef553d4a80f71`。U13行业联动/来源时间和U14上证基准日K仍未形成可互验的新证据。
+- **未执行**：没有在main触发额外dispatch/rerun，没有修改生产workflow/cron/Secret/Runner/通知/交易或runtime-data；修复仍在PR候选分支。
 ## 2026-12-31｜PR #484 候选修复与13:18自动watchdog现场回执
 
 - **当前main/runtime**：main `db6ec5262fa6b3f6ea16efddc862f896fa45ed03`；runtime-data `d74631c6cd971b0113c3bc446cfef553d4a80f71`。
