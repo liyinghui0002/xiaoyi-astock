@@ -1072,6 +1072,39 @@ class U30CrossBoardTests(unittest.TestCase):
             "continuity_contract_missing",
         )
 
+    def test_u13_window_rejects_continuity_ratios_that_disagree_with_daily_sequence(self):
+        output = self._u13_public_output()
+        output["payload"]["active"][0]["flow_windows"]["3"]["continuity"][
+            "positive_day_ratio"
+        ] = 0.6667
+        output["payload"]["active"][0]["flow_windows"]["3"]["continuity"][
+            "negative_day_ratio"
+        ] = 0.3333
+        result = read_u13_flow_window_summary(output, as_of="2026-12-29")
+        window = result["by_symbol"]["sh600000"]["windows"]["3"]
+        self.assertEqual(window["status"], "window_contract_incomplete")
+        self.assertEqual(window["reason"], "continuity_ratios_mismatch")
+
+    def test_u13_window_rejects_streaks_that_disagree_with_daily_sequence(self):
+        output = self._u13_public_output()
+        output["payload"]["active"][0]["flow_windows"]["5"]["continuity"][
+            "longest_positive_streak"
+        ] = 4
+        result = read_u13_flow_window_summary(output, as_of="2026-12-29")
+        window = result["by_symbol"]["sh600000"]["windows"]["5"]
+        self.assertEqual(window["status"], "window_contract_incomplete")
+        self.assertEqual(window["reason"], "continuity_streaks_mismatch")
+
+    def test_u13_window_rejects_net_direction_streak_that_disagrees_with_net_amount(self):
+        output = self._u13_public_output()
+        window = output["payload"]["active"][0]["flow_windows"]["3"]
+        window["net_amount"] = -300.0
+        window["direction"] = "net_outflow"
+        result = read_u13_flow_window_summary(output, as_of="2026-12-29")
+        parsed = result["by_symbol"]["sh600000"]["windows"]["3"]
+        self.assertEqual(parsed["status"], "window_contract_incomplete")
+        self.assertEqual(parsed["reason"], "continuity_streaks_mismatch")
+
     def test_cross_board_response_attaches_u13_window_summary_separately(self):
         overlaps = [{"symbol": "sh600000", "name": "甲", "boards": [{"board_code": "new_blhy"}]}]
         result = build_cross_board_responses(

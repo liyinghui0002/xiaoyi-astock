@@ -253,6 +253,36 @@ def _read_u13_flow_window(window: Any, horizon: int, *, as_of: str) -> dict[str,
     if any(value is None or value < 0 or value > 1 for value in ratios) or abs(sum(ratios) - 1.0) > 0.001:
         return {"status": "window_contract_incomplete", "reason": "continuity_ratios_invalid",
                 "pit_eligible": False}
+    expected_ratios = tuple(round(sign_counts[sign] / horizon, 4) for sign in (1, -1, 0))
+    if any(abs(actual - expected) > 0.00005 for actual, expected in zip(ratios, expected_ratios)):
+        return {"status": "window_contract_incomplete", "reason": "continuity_ratios_mismatch",
+                "pit_eligible": False}
+
+    signs = [item["sign"] for item in parsed_sequence]
+
+    def longest_streak(target: int) -> int:
+        longest = current = 0
+        for sign in signs:
+            current = current + 1 if sign == target else 0
+            longest = max(longest, current)
+        return longest
+
+    def trailing_streak(target: int) -> int:
+        count = 0
+        for sign in reversed(signs):
+            if sign != target:
+                break
+            count += 1
+        return count
+
+    expected_net_sign = 1 if net_amount > 0 else -1 if net_amount < 0 else 0
+    expected_streaks = {
+        "longest_positive_streak": longest_streak(1),
+        "longest_negative_streak": longest_streak(-1),
+        "trailing_positive_streak": trailing_streak(1),
+        "trailing_negative_streak": trailing_streak(-1),
+        "net_direction_trailing_streak": trailing_streak(expected_net_sign) if expected_net_sign else 0,
+    }
 
     streak_fields = (
         "longest_positive_streak", "longest_negative_streak",
@@ -265,6 +295,9 @@ def _read_u13_flow_window(window: Any, horizon: int, *, as_of: str) -> dict[str,
         for value in streaks.values()
     ):
         return {"status": "window_contract_incomplete", "reason": "continuity_streaks_invalid",
+                "pit_eligible": False}
+    if streaks != expected_streaks:
+        return {"status": "window_contract_incomplete", "reason": "continuity_streaks_mismatch",
                 "pit_eligible": False}
 
     turnover_available = window.get("turnover_available_days")
