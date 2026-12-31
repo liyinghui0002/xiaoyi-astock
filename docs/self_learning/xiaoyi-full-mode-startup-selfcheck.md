@@ -625,7 +625,7 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 
 ## U14_INDEX_PROVIDER_RIGHTS_GATE_001｜五指数历史K线供应商许可与PIT隔离
 
-U14指数历史K线必须逐endpoint核对覆盖、字段单位、发布时间和使用权；书面授权未核实前只允许离线规范化/比较，不运行在线探针、不写生产facts/runtime-data、不接入生产collector。provider timestamp缺失不得伪造；date-only只以真实first observation给availability上界；历史重建PIT=false；零样本比较incomplete，不得match。
+U14指数历史K线必须逐endpoint核对覆盖、字段单位、发布时间和使用权；书面授权未核实前只允许离线规范化/比较，不运行在线探针、不写生产facts/runtime-data、不接入生产collector。 在线探针不得由push/PR/schedule/workflow_run自动触发；push/PR仅运行离线单测；在线网络步骤必须独立为默认关闭的workflow_dispatch并要求confirm_provider_access=true，且不得用该输入替代书面数据权利核验。provider timestamp缺失不得伪造；date-only只以真实first observation给availability上界；历史重建PIT=false；零样本比较incomplete，不得match。
 
 ## U30_BOARD_EVENT_SESSION_CONTINUITY_001｜板块观察差值必须验证交易日连续性
 
