@@ -1,3 +1,9 @@
+## 2026-12-31 19:03 +08｜E-176 schedule-loss-guard直接入口导入失败修复
+- **现场失败**：PR #499 push后Run `52950365276` / Job `163938252309` checkout main SHA `192d66d9dfb6fc939749e083a816401b716845de`；执行`python3 ci/schedule_guard.py`即报`ModuleNotFoundError: No module named 'ci'`，未进入API检查/dispatch。
+- **根因**：直接执行脚本时sys.path首项是ci目录，包导入`ci.schedule_registry`失败。
+- **修复候选**：优先包导入，仅当缺失模块为ci时回退同目录`schedule_registry`；新增子进程测试模拟sys.path仅含ci+标准库，验证实际脚本导入入口。
+- **边界**：不改workflow命令、Cron、Secret、Runner/API权限；该失败Run未dispatch。新HEAD CI和下一次真实guard入口回读待完成。
+
 ## 2026-12-31 18:56 +08｜U14离线五指数规范化器PR #501合入
 - **合并**：PR #501最终精确HEAD `0532dfa585accf297c3d083202cda5106918dec5`，28 ahead / 0 behind；merge `7ffebd12e8dc69e0ea93a7625527db7f3eb3232b`。
 - **CI**：U28 Run `52951722641` / Job `163942758984` SUCCESS，2963 tests / OK；U27安全 Run `52951722653` / Job `163942758167` SUCCESS，2963 tests / OK；fingerprint Run `52951722720` / Job `163942758622` SUCCESS，6 tests / OK；freshness Run `52951722818` / Job `163942759251` SUCCESS，28 ahead / 0 behind、reasons=[]；manifest 29/0/2。
