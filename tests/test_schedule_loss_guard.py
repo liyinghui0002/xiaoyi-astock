@@ -27,6 +27,24 @@ def _run(status: str, started_minutes_ago: float, now: datetime, event: str = "s
 
 
 class ScheduleLossGuardTests(unittest.TestCase):
+    def test_direct_workflow_command_runs_without_package_import_error(self):
+        import os
+
+        root = Path(__file__).resolve().parents[1]
+        env = os.environ.copy()
+        env.pop("GH_TOKEN", None)
+        result = subprocess.run(
+            [sys.executable, str(root / "ci" / "schedule_guard.py")],
+            cwd=root,
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("GUARD_RESULT=error_missing_token", result.stdout)
+        self.assertNotIn("ModuleNotFoundError", result.stderr)
+
     def test_schedule_guard_imports_from_direct_script_path(self):
         root = Path(__file__).resolve().parents[1]
         code = (
