@@ -82,3 +82,12 @@
 - 修正采用历史保留而非覆盖：保留旧表达式和单次10:50历史Run，明确其仅代表当时配置/单次成功；新增当前计划契约，并声明计划表达式不证明宿主cron当前存在或存活。
 - 在`tests/test_external_watchdog_health.py`增加蓝图时效契约回归；workflow原已包含`docs/blueprint.md`和对应测试的精确paths，无需新增平行触发入口。
 - 生产边界不变：没有读取或修改小艺Work宿主cron；宿主部署仍须cron列表+本地日志+GitHub Run双回执验证。
+
+
+## 十、新闻URL身份去重边界修正（2026-12-31）
+
+- **发现**：原去重键只保留URL host/path，会把同一路径下通过query参数区分的不同文章（例如`?id=1`与`?id=2`）错误合并，造成用户报告漏新闻。
+- **修复**：去重键保留query参数并按键值排序，fragment不参与身份；显式端口纳入host身份。相同文章即使query参数顺序或fragment不同仍去重，不同文章ID保持独立。
+- **回归**：新增`test_news_dedupe_preserves_distinct_query_article_ids`，用两篇同路径不同ID和一条同ID参数顺序/fragment变化的重复项验证结果为两篇。
+- **精确代码候选HEAD**：`4d08f2771c7a26052801b261345b7a959a0750af`；U28 Run `52907330409` / Job `163796159176` SUCCESS，`2903 tests / OK`；U27通知安全 Run `52907330546` / Job `163796159218` SUCCESS；fingerprint Run `52907330361` / Job `163796159049` SUCCESS；freshness Run `52907330437` / Job `163796159581` SUCCESS。
+- **边界**：仅调整U27报告层新闻身份去重，不修改U15/U16原始输出、数据采集、通知渠道、调度、交易或runtime-data。
