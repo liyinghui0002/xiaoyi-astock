@@ -32,3 +32,10 @@ CI只能验证守卫决策和代码契约。合并后下一次自然afterhours/w
 ## E-173｜query article ID身份修正
 
 PR #499第一轮U27通知安全CI暴露：`_news_dedupe_key`只保留host/path，导致同路径不同query ID误合并。现保留排序后的query参数、忽略fragment并包含显式端口；回归验证不同ID保留、同ID参数顺序/fragment变化仍去重。第一轮Run `52949962888`为失败证据，不得写成通过；修复后的新HEAD需重新运行全量CI。
+
+## PR #499最终合并回执（2026-12-31）
+
+- PR #499最终HEAD `013619494f7ff83c5eba44e469d0c39e78a31dfb`，22 ahead / 0 behind；merge commit `192d66d9dfb6fc939749e083a816401b716845de`。
+- U28 Run `52950173341` / Job `163937600832`：2932 tests / OK；U27通知安全 Run `52950173330` / Job `163937600462`：2932 tests / OK；fingerprint Run `52950173311` / Job `163937600112`：6 tests / OK；freshness Run `52950173288` / Job `163937600215`：SUCCESS，22 ahead / 0 behind，reasons=[]；manifest 29 units / 0 errors / 2 warnings。
+- 第一轮U27安全Run `52949962888`曾因query身份碰撞失败；修复后最终HEAD回归通过。保留失败证据与修复链，不将其伪装成一次全绿。
+- 合并后尚无新的自然afterhours/watchdog回执；run-name真实API呈现、Cron映射组别、业务组终态与通知实收仍待下一自然运行分别验收。
