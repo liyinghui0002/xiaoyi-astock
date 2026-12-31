@@ -42,3 +42,9 @@ This document describes a feature-branch candidate. It is not merged or deployed
 - E-171 is recorded in `ERRORS.md` using the existing `stale_input_unlabeled` fingerprint; the two `workflow_dispatch` runs remain separate observations and are not counted as natural schedule liveness.
 - Latest runtime-data Run `52931518804` (2026-12-31 16:28:54 +08) produced U14 success with 5586 symbols, `date_basis=cross_source_sampled`, `source_timestamp=missing`, `date_verification_status=verified`, and `written=0`. It confirms a successful sampled date check, not a complete provider timestamp or complete index/market history.
 - The watchdog freshness fix validates the age of the observation separately from the date. It does not force provider timestamps to be invented and does not change the provider, cron, notification, scoring or trading behavior.
+
+## PR #494合入回执（2026-12-31）
+
+- PR #494已合并main；PR HEAD `bcf842895dae8f286183634ecfd32b3e5e360713`，merge commit `87145e3467a5d2c27d2a93c704ea45075fca6807`。
+- 最终精确HEAD U28 Run `52946688783` / Job `163925914011`：2917 tests / OK；Core/receipt-lineage Run `52946688934` / Job `163925915189`：2917 tests / OK；fingerprint map Run `52946688814` SUCCESS；freshness Run `52946688782` SUCCESS；manifest 29/0/2。
+- 代码已进入main，但合并后自然watchdog尚未回读；下一个自然watchdog需核对是否按观察年龄刷新U14、产生新的U14回执。provider source_timestamp仍缺失，不得将该代码合并称为数据源恢复。

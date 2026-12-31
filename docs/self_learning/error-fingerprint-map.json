@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
-  "source_ref": "refs/heads/fix/u14-watchdog-observation-age-clean-20261231",
-  "source_head_sha": "bf8e54658968924a9bdf82008807897d8e260752",
+  "source_ref": "refs/heads/main",
+  "source_head_sha": "87145e3467a5d2c27d2a93c704ea45075fca6807",
   "errors_blob_sha": "f334e11c01c3f853b156e1244c78a8202050e2e2",
   "inventory": {
     "heading_blocks": 81,
