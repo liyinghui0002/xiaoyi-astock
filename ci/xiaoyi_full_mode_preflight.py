@@ -134,6 +134,7 @@ REQUIRED_MARKERS = {
         "原始raw_opinion不得写入公开runtime-data",
         "authenticated_ai_id不是远端身份认证",
         "U27_REPORT_WINDOW_DELIVERY_001",
+        "TARGET_DAY_SAFE_RECEIPT_001",
         "source_timestamp必须是完整日期时间",
         "quality_status必须为ok才可标记fresh",
         "A股事实日期允许目标交易日或本地交易日历确认的上一交易日",
@@ -355,6 +356,7 @@ REQUIRED_MARKERS = {
         "自然回执交付链对齐接手自检",
         "U30_PRODUCTION_ADMISSION_RECONCILIATION_001",
         "U30 投产准入证据核销接手自检",
+        "TARGET_DAY_SAFE_RECEIPT_001",
     ),
     "docs/self_learning/2026-12-30-u27-report-window-delivery.md": (
         "报告来源新鲜度补强",
