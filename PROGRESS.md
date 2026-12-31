@@ -3439,3 +3439,13 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - **精确验证**：代码/测试HEAD `6305243273c3ca1f11be8ba928cc4f57db530fea`；U28 Run `52870261435` / Job `163673653445`：2891 tests / OK；Freshness Run `52870261459` / Job `163673653476`：SUCCESS，PR #472 reasons=[]。
 - **审计文档**：`docs/audit/u14-multi-source-index-fallback-qualification.md` §2.3 已记录根因、行为、负向测试与证据边界。
 - **状态**：以上为PR候选代码和CI沙箱验证，不是供应商授权或真实行情验收。Sina/Tencent许可仍NOT_VERIFIED；未执行在线探测、生产事实写入或调度，历史回填PIT=false。
+
+
+## 2026-12-31｜U14离线跨来源OHLC比较器与精确HEAD回归
+
+- **新增函数**：`core/index_kline_normalize.py::compare_index_kline_ohlc`，仅比较两组已规范化数据的OHLC；量、额、换手率因单位差异/未知而明确排除。
+- **结果语义**：差异超过显式绝对容差为`mismatch`；日期缺失或OHLC字段缺失为`incomplete`并列出缺口；四字段可比较且无差异才为`match`。默认容差0，不自动放宽；重复日期/负容差fail-closed。
+- **测试**：新增4项离线测试，覆盖相同OHLC、OHLC差异、缺失日期/字段、重复日期和负容差；不使用伪造的供应商响应样本。
+- **精确验证**：代码/测试HEAD `e57a5c63fb19c2b5ad9018e0dde71a0069fea197`；U28 Run `52870953485` / Job `163675988015`：2895 tests / OK；Freshness Run `52870953477` / Job `163675987794`：SUCCESS，PR #472 reasons=[]。
+- **审计入口**：`docs/audit/u14-multi-source-index-fallback-qualification.md` §2.4；比较器只证明离线逻辑，未证明真实供应商数据一致性或许可。
+- **边界**：PR #472仍Draft、未合并；未执行在线探测、生产事实写入或调度。Sina/Tencent许可NOT_VERIFIED，真实样本覆盖和多日稳定性仍待验证。
