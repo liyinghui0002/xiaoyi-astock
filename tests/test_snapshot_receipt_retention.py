@@ -94,7 +94,7 @@ class SnapshotReceiptRetentionTests(unittest.TestCase):
                 "group": "afterhours", "mode": "normal", "status": "done",
                 "started_at": "2026-12-25T15:10:00+08:00",
                 "finished_at": "2026-12-25T15:20:00+08:00",
-                "phase": "afterhours", "trade_day": True, "trade_day_status": True,
+                "phase": "afterhours", "target_day": "2026-12-25", "trade_day": True, "trade_day_status": True,
                 "private_excluded": ["u08_position_t"], "reason": "do not persist",
                 "receipts": [
                     {
@@ -144,6 +144,7 @@ class SnapshotReceiptRetentionTests(unittest.TestCase):
             safe = json.loads(staged.read_text(encoding="utf-8"))
             encoded = json.dumps(safe, ensure_ascii=False)
             self.assertEqual(safe["group"], "afterhours")
+            self.assertEqual(safe["target_day"], "2026-12-25")
             self.assertEqual(len(safe["receipts"]), 1)
             row = safe["receipts"][0]
             self.assertEqual(row["written"], 3)
@@ -222,6 +223,26 @@ class SnapshotReceiptRetentionTests(unittest.TestCase):
             staged = staging / "data" / "logs"
             self.assertFalse((staged / "ci_replay_20261224_151000.json").exists())
             self.assertFalse((staged / "ci_broken_20261224_151000.json").exists())
+
+
+    def test_target_day_is_preserved_and_strictly_validated(self):
+        raw = {
+            "group": "watchdog", "mode": "normal",
+            "started_at": "2026-12-31T07:53:00+08:00",
+            "target_day": "2026-12-30", "receipts": [],
+        }
+        safe = snapshot._sanitize_ci_receipt(raw)
+        self.assertEqual(safe["target_day"], "2026-12-30")
+
+        for invalid in ("2026-02-30", "2026-12-30T00:00:00+08:00",
+                        "2026/12/30", 20261230, None):
+            with self.subTest(target_day=invalid):
+                candidate = dict(raw, target_day=invalid)
+                self.assertIsNone(snapshot._sanitize_ci_receipt(candidate)["target_day"])
+
+        missing = dict(raw)
+        missing.pop("target_day")
+        self.assertIsNone(snapshot._sanitize_ci_receipt(missing)["target_day"])
 
 
 if __name__ == "__main__":
