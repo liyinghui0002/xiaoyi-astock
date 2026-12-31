@@ -91,3 +91,11 @@
 - **回归**：新增`test_news_dedupe_preserves_distinct_query_article_ids`，用两篇同路径不同ID和一条同ID参数顺序/fragment变化的重复项验证结果为两篇。
 - **精确代码候选HEAD**：`4d08f2771c7a26052801b261345b7a959a0750af`；U28 Run `52907330409` / Job `163796159176` SUCCESS，`2903 tests / OK`；U27通知安全 Run `52907330546` / Job `163796159218` SUCCESS；fingerprint Run `52907330361` / Job `163796159049` SUCCESS；freshness Run `52907330437` / Job `163796159581` SUCCESS。
 - **边界**：仅调整U27报告层新闻身份去重，不修改U15/U16原始输出、数据采集、通知渠道、调度、交易或runtime-data。
+
+
+## 十一、PR #484 最新main运行产物同步与精确HEAD复验（2026-12-31）
+
+- main从`6d1c2819c263d9df378421371fc67b39e6464f7c`推进到`db6ec5262fa6b3f6ea16efddc862f896fa45ed03`，差异仅为报告outbox的worker lock与一条回执文件；与PR #484变更路径无重叠。
+- 通过双父merge commit `867cbbeffce2b1cd69d87a0e1af11cf1ec0c1493`把最新main同步进候选分支，保留原PR分支`5339d719c01f606b121831a24888e1505885358c`及main父提交；没有覆盖或丢失main运行产物。PR base更新为最新main，compare 29 ahead / 0 behind。
+- 精确HEAD U28 Run `52907924730` / Job `163798116659` SUCCESS（2903 tests / OK；manifest 29/0/2；artifact `18306632208`）；U27通知安全 Run `52907924726` / Job `163798116425` SUCCESS；fingerprint Run `52907924705` / Job `163798116460` SUCCESS；freshness Run `52907924687` / Job `163798116356` SUCCESS。
+- PR仍Draft/未合并；未改生产调度、Secret、Runner、通知配置、策略或runtime-data；未触发生产dispatch或真实通知。
