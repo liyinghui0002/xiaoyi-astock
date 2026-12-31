@@ -72,7 +72,14 @@ def _fact_reference(fact: dict[str, Any] | None) -> dict[str, Any] | None:
         "fact_id", "fact_version", "kind", "data_date",
         "collected_at", "source_timestamp",
     )
-    result = {key: fact.get(key) for key in fields if fact.get(key) is not None}
+    result = {}
+    for key in fields:
+        value = fact.get(key)
+        if value is None:
+            continue
+        if isinstance(value, str) and value.strip().lower() in {"", "missing", "unknown"}:
+            continue
+        result[key] = value
     return result or None
 
 
