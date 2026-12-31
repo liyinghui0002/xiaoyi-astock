@@ -476,6 +476,55 @@ class U30CrossBoardTests(unittest.TestCase):
             "u13_u14_trading_session_dates_mismatch",
         )
 
+    def test_u13_u14_flow_price_cross_validation_rejects_missing_first_date_metadata(self):
+        output = self._u13_public_output()
+        summary = read_u13_flow_window_summary(output, as_of="2026-12-29")
+        symbol_summary = summary["by_symbol"]["sh600000"]
+        response = {"symbol": "sh600000", "u13_flow_windows": symbol_summary}
+        matrix = self._u14_price_matrix(symbol_summary)
+        matrix["windows"]["3"].pop("first_date")
+        result = build_u13_u14_flow_price_validation(
+            [response], [matrix], as_of="2026-12-29"
+        )
+        self.assertEqual(
+            result[0]["windows"]["3"]["reason"],
+            "u13_u14_trading_session_dates_mismatch",
+        )
+
+    def test_u13_u14_flow_price_cross_validation_rejects_unresolved_u13_output_reference(self):
+        for missing_field in ("run_id", "published_at", "rule_version"):
+            with self.subTest(missing_field=missing_field):
+                output = self._u13_public_output()
+                summary = read_u13_flow_window_summary(output, as_of="2026-12-29")
+                symbol_summary = summary["by_symbol"]["sh600000"]
+                symbol_summary["output_ref"].pop(missing_field, None)
+                response = {"symbol": "sh600000", "u13_flow_windows": symbol_summary}
+                matrix = self._u14_price_matrix(symbol_summary)
+                result = build_u13_u14_flow_price_validation(
+                    [response], [matrix], as_of="2026-12-29"
+                )
+                self.assertEqual(
+                    result[0]["windows"]["3"]["reason"],
+                    "u13_output_ref_unresolved",
+                )
+
+    def test_u13_u14_flow_price_cross_validation_rejects_missing_u14_fact_references(self):
+        for field, reason in (
+            ("stock_fact_ref", "u14_stock_fact_ref_unresolved"),
+            ("benchmark_fact_ref", "u14_benchmark_fact_ref_unresolved"),
+        ):
+            with self.subTest(field=field):
+                output = self._u13_public_output()
+                summary = read_u13_flow_window_summary(output, as_of="2026-12-29")
+                symbol_summary = summary["by_symbol"]["sh600000"]
+                response = {"symbol": "sh600000", "u13_flow_windows": symbol_summary}
+                matrix = self._u14_price_matrix(symbol_summary)
+                matrix.pop(field)
+                result = build_u13_u14_flow_price_validation(
+                    [response], [matrix], as_of="2026-12-29"
+                )
+                self.assertEqual(result[0]["windows"]["3"]["reason"], reason)
+
     def test_u13_u14_flow_price_cross_validation_rejects_excess_return_arithmetic_mismatch(self):
         output = self._u13_public_output()
         summary = read_u13_flow_window_summary(output, as_of="2026-12-29")
@@ -1430,6 +1479,27 @@ class U30CrossBoardTests(unittest.TestCase):
             "payload": bars,
         }
 
+    def _manifest_kline_entry(self, symbol, fact):
+        kind = f"market_kline_daily_{symbol}"
+        last_day = fact["payload"][-1]["day"]
+        fact.update({
+            "kind": kind,
+            "data_date": last_day,
+            "collected_at": f"{last_day}T16:00:00+08:00",
+            "fact_id": f"{kind}:{last_day}:test",
+            "fact_version": "a" * 64,
+        })
+        return {
+            "symbol": symbol,
+            "fact_kind": kind,
+            "fact_ref": {
+                "fact_id": fact["fact_id"],
+                "fact_version": fact["fact_version"],
+                "kind": fact["kind"],
+                "data_date": fact["data_date"],
+            },
+        }
+
     def test_current_member_kline_matrix_calculates_observed_session_excess(self):
         dates = ["2026-12-01", "2026-12-02", "2026-12-03",
                  "2026-12-04", "2026-12-05", "2026-12-06"]
@@ -1586,16 +1656,16 @@ class U30CrossBoardTests(unittest.TestCase):
 
     def test_u14_kline_fact_reader_uses_only_manifested_member_and_benchmark_facts(self):
         from unittest.mock import patch
+        stock = self._reconstructed_kline_fact([100, 101, 102, 103])
+        benchmark = self._reconstructed_kline_fact([100, 100.5, 101, 102])
         manifest = {
             "quality": {"knowledge_mode": "public_history_reconstruction"},
             "payload": [
-                {"symbol": "sh600000", "fact_kind": "market_kline_daily_sh600000"},
-                {"symbol": "sh000001", "fact_kind": "market_kline_daily_sh000001"},
+                self._manifest_kline_entry("sh600000", stock),
+                self._manifest_kline_entry("sh000001", benchmark),
                 {"symbol": "sz000001", "fact_kind": "market_kline_daily_sz000001"},
             ],
         }
-        stock = self._reconstructed_kline_fact([100, 101, 102, 103])
-        benchmark = self._reconstructed_kline_fact([100, 100.5, 101, 102])
         available = {
             "market_kline_daily": manifest,
             "market_kline_daily_sh600000": stock,
@@ -1622,16 +1692,16 @@ class U30CrossBoardTests(unittest.TestCase):
 
     def test_u14_kline_fact_reader_rejects_non_ok_member_fact(self):
         from unittest.mock import patch
-        manifest = {
-            "quality": {"status": "partial", "knowledge_mode": "public_history_reconstruction"},
-            "payload": [
-                {"symbol": "sh600000", "fact_kind": "market_kline_daily_sh600000"},
-                {"symbol": "sh000001", "fact_kind": "market_kline_daily_sh000001"},
-            ],
-        }
         stock = self._reconstructed_kline_fact([100, 101, 102, 103])
         stock["quality"]["status"] = "partial"
         benchmark = self._reconstructed_kline_fact([100, 101, 102, 103])
+        manifest = {
+            "quality": {"status": "partial", "knowledge_mode": "public_history_reconstruction"},
+            "payload": [
+                self._manifest_kline_entry("sh600000", stock),
+                self._manifest_kline_entry("sh000001", benchmark),
+            ],
+        }
         available = {
             "market_kline_daily": manifest,
             "market_kline_daily_sh600000": stock,
@@ -1648,16 +1718,16 @@ class U30CrossBoardTests(unittest.TestCase):
 
     def test_u14_kline_fact_reader_rejects_non_ok_benchmark_fact(self):
         from unittest.mock import patch
-        manifest = {
-            "quality": {"status": "partial", "knowledge_mode": "public_history_reconstruction"},
-            "payload": [
-                {"symbol": "sh600000", "fact_kind": "market_kline_daily_sh600000"},
-                {"symbol": "sh000001", "fact_kind": "market_kline_daily_sh000001"},
-            ],
-        }
         stock = self._reconstructed_kline_fact([100, 101, 102, 103])
         benchmark = self._reconstructed_kline_fact([100, 101, 102, 103])
         benchmark["quality"]["status"] = "partial"
+        manifest = {
+            "quality": {"status": "partial", "knowledge_mode": "public_history_reconstruction"},
+            "payload": [
+                self._manifest_kline_entry("sh600000", stock),
+                self._manifest_kline_entry("sh000001", benchmark),
+            ],
+        }
         available = {
             "market_kline_daily": manifest,
             "market_kline_daily_sh600000": stock,
@@ -1674,13 +1744,13 @@ class U30CrossBoardTests(unittest.TestCase):
 
     def test_u14_kline_fact_reader_keeps_missing_index_benchmark_unknown(self):
         from unittest.mock import patch
+        stock = self._reconstructed_kline_fact([100, 101, 102, 103])
         manifest = {
             "quality": {"knowledge_mode": "public_history_reconstruction"},
             "payload": [
-                {"symbol": "sh600000", "fact_kind": "market_kline_daily_sh600000"},
+                self._manifest_kline_entry("sh600000", stock),
             ],
         }
-        stock = self._reconstructed_kline_fact([100, 101, 102, 103])
         with patch("units.u30_cross_board.facts.read_fact",
                    side_effect=lambda kind, mode: (
                        manifest if kind == "market_kline_daily"
