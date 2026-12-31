@@ -9,7 +9,8 @@ SH = ZoneInfo("Asia/Shanghai")
 
 def _run(status: str, started_minutes_ago: float, now: datetime) -> dict:
     started = (now.astimezone(SH) - timedelta(minutes=started_minutes_ago)).astimezone(timezone.utc)
-    return {"id": 1, "status": status, "run_started_at": started.strftime("%Y-%m-%dT%H:%M:%SZ")}
+    return {"id": 1, "event": "schedule", "status": status,
+            "run_started_at": started.strftime("%Y-%m-%dT%H:%M:%SZ")}
 
 
 class ScheduleLossGuardTests(unittest.TestCase):
@@ -40,6 +41,27 @@ class ScheduleLossGuardTests(unittest.TestCase):
     def test_no_runs_inside_window_triggers_dispatch(self):
         now = datetime(2026, 12, 31, 9, 0, tzinfo=SH)
         self.assertEqual(guard_reason(now, []), "dispatch_watchdog")
+
+    def test_recent_manual_dispatch_does_not_mask_missing_schedule(self):
+        now = datetime(2026, 12, 31, 10, 0, tzinfo=SH)
+        manual = _run("completed", 2, now)
+        manual["event"] = "workflow_dispatch"
+        self.assertEqual(guard_reason(now, [manual]), "dispatch_watchdog")
+
+    def test_active_manual_dispatch_does_not_mask_missing_schedule(self):
+        now = datetime(2026, 12, 31, 10, 0, tzinfo=SH)
+        manual = _run("in_progress", 60, now)
+        manual["event"] = "workflow_dispatch"
+        self.assertEqual(guard_reason(now, [manual]), "dispatch_watchdog")
+
+    def test_active_schedule_run_still_blocks_dispatch(self):
+        now = datetime(2026, 12, 31, 10, 0, tzinfo=SH)
+        self.assertEqual(guard_reason(now, [_run("in_progress", 60, now)]), "skip_active_run")
+
+    def test_schedule_run_with_invalid_timestamp_is_unknown_not_fresh(self):
+        now = datetime(2026, 12, 31, 10, 0, tzinfo=SH)
+        run = {"event": "schedule", "status": "completed", "run_started_at": "bad"}
+        self.assertEqual(guard_reason(now, [run]), "skip_unknown_schedule_time")
 
     def test_guard_window_bounds_cover_report_groups(self):
         # 08:25 起覆盖 08:40 早盘；16:10 止覆盖 15:10 盘后及其迟到补跑。
