@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
-  "source_ref": "refs/heads/main",
-  "source_head_sha": "362ce42cb87a7feee06a79a8ecccb555042c110d",
-  "errors_blob_sha": "dbf272edddf1391fc9240982c3aa73f82d5b8ccd",
+  "source_ref": "refs/heads/fix/u30-board-event-session-continuity-clean-20261231",
+  "source_head_sha": "598315ca417610d72a6b3e3737b1d9c09dbc8282",
+  "errors_blob_sha": "dd9c342b91c8940badf3190912053343bfcff4fd",
   "inventory": {
-    "heading_blocks": 87,
-    "unique_error_ids": 69,
+    "heading_blocks": 88,
+    "unique_error_ids": 70,
     "duplicate_heading_ids": {
       "E-110": 2,
       "E-114": 2,
@@ -1025,6 +1025,23 @@
       "head_sha": "192d66d9dfb6fc939749e083a816401b716845de",
       "fact_date": "2026-12-31",
       "notes": "The push-triggered schedule-loss-guard run on main SHA 192d66d9dfb6fc939749e083a816401b716845de failed before API checks because direct script invocation could not resolve top-level ci. No dispatch occurred. PR #505 fixed package import with a narrow sibling-module fallback and passed isolated subprocess CI. Post-merge push runs 52953174629 and 52954034030 both executed the guard successfully and returned skip_outside_hours; both were outside the guard window, so the in-window API/Cron-group decision still awaits the next natural run."
+    },
+    {
+      "error_id": "E-177",
+      "fingerprint": "assertion_contract_mismatch",
+      "related_fingerprints": [
+        "runtime_readiness_mismatch"
+      ],
+      "root_cause_status": "confirmed",
+      "recurrence_count": 1,
+      "observation_count": 0,
+      "regression_test": "tests/test_u30_cross_board.py::U30CrossBoardTests.test_timeline_excludes_explicitly_degraded_or_unknown_quality_snapshots; tests/test_u30_cross_board.py::U30CrossBoardTests.test_timeline_marks_observation_gap_instead_of_claiming_adjacent_sessions; tests/test_u30_cross_board.py::U30CrossBoardTests.test_timeline_keeps_acceleration_unknown_when_exchange_calendar_unknown; tests/test_u30_cross_board.py::U30CrossBoardTests.test_timeline_does_not_label_holiday_observation_as_acceleration; tests/test_u30_cross_board.py::U30CrossBoardTests.test_timeline_distinguishes_missing_return_change_from_single_snapshot; tests/test_u30_cross_board.py::U30CrossBoardTests.test_timeline_rejects_non_numeric_change_values_without_crashing",
+      "regression_test_status": "pending_clean_main_exact_head_CI",
+      "recorded_date": "2026-12-31",
+      "run_id": "UNKNOWN",
+      "head_sha": "2f0a35328588657da716708a1bb18a18dc5d774b",
+      "fact_date": "2026-12-31",
+      "notes": "Static review of stale PR #483 found U30 board timeline computing acceleration from two observed snapshots without verifying consecutive exchange sessions; degraded/unknown quality rows were included; two observations with a missing return were mislabeled as single snapshot. Clean-main port reuses core.calendar, filters quality_status=ok, distinguishes nonconsecutive/calendar-unknown/holiday/missing-change states, and normalizes malformed/nonfinite changes. U30 remains unregistered and unscheduled."
     }
   ],
   "limitations": [
