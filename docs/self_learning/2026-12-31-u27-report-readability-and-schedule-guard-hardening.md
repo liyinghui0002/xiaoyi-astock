@@ -130,3 +130,16 @@
 - PR #484候选只将`event=schedule`作为自然活性证据，并保留任何活动run的并发保护；`test_recent_manual_dispatch_does_not_mask_missing_schedule`已在2903项全量回归中通过。PR仍Draft/未合并，故main仍可能复现。
 - 13:18 watchdog没有unit receipts，不能视为U13/U14新数据。runtime-data HEAD `d74631c6cd971b0113c3bc446cfef553d4a80f71`；U13行业联动/完整来源时间与U14上证基准日K仍未满足U30真实互验门槛。
 - 未触发生产dispatch/rerun，未改main生产配置、cron、Secret、Runner、通知、交易或runtime-data。
+
+
+## 十四、afterhours目标槽位识别与watchdog补跑冷却（2026-12-31）
+
+- **现场复现**：15:15到达的GitHub自然schedule事件实际携带08:40盘前Cron 40 0 * * 1-5，映射到premarket；该业务回执为status=skipped、receipts=[]。15:17与15:19守卫仍把它当成fresh，掩盖15:10 afterhours目标槽位缺失。证据Run：scheduled-run 52921953650，守卫Run 52922292139 / 52922452803。
+- **根因补充**：仅检查GitHub event=schedule仍不足以证明目标组匹配；GitHub API原始run对象未直接暴露github.event.schedule，旧run-name默认不包含Cron。
+- **候选修复**（PR #484分支，不代表main已生效）：
+  1. scheduled-run.yml run-name显式携带schedule Cron；手动触发标记为manual:<group>。
+  2. schedule_guard.py复用ci.schedule_registry.SCHEDULE_MAP，15:05–16:10仅接受afterhours或watchdog自然槽位作为该时段活性；迟到的premarket/auction不再重置盘后活性。
+  3. workflow_dispatch watchdog单独使用30分钟冷却，输出skip_recent_watchdog_dispatch，不伪装成skip_fresh；过期补跑不再节流。
+  4. active状态扩展到requested/pending/waiting/queued/in_progress；未知status在API schema校验时fail-closed。
+- **回归覆盖**：迟到premarket不算盘后fresh；afterhours/watchdog目标Cron可算fresh；15:17近期dispatch冷却；31分钟过期dispatch不节流；非watchdog人工组不节流；requested/pending阻止重复派发；未知状态拒绝。
+- **验证边界**：本节记录候选代码和测试设计；精确HEAD CI结果另行回写。run-name在生产Actions API中的实际display_title表现，必须等候选合并后由真实自然Run验证。未改main生产Cron、Secret、Runner权限、通知开关、runtime-data或交易策略；未手动dispatch/rerun。
