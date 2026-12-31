@@ -144,7 +144,7 @@ class AssessHealthTests(unittest.TestCase):
         unexpected_utc = unexpected.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         lines.append(f"[{unexpected_utc}] dispatch_http=204")
 
-        stats = group_log_by_day(parse_dispatch_log("\\n".join(lines)))[day]
+        stats = group_log_by_day(parse_dispatch_log("\n".join(lines)))[day]
         self.assertEqual(stats["log_lines"], 27)
         self.assertIn("08:30", stats["missing_slots"])
         self.assertEqual(stats["unexpected_slot_times"], {"17:20": 1})
