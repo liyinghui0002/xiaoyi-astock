@@ -328,3 +328,7 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - **测试入口**：`tests/test_u27_notification_pipeline.py`；覆盖12/31凌晨补跑target_day=12/30时文件名仍为12/30，以及runner传参。
 - **合并状态**：PR #475 已合并（main merge commit `68ead3e1166cf04bbfbf650fca8c91b1b2689bbf`）；PR #477 已合并（最终main `753608fdc3c3e71cee6c0b2055f3227bd3f31823`）。最终main树与全量CI测试树相同，2868 tests / OK。自然跨日生产回执仍待观察。
 - **证据**：Run `52809554166` / Job `163467477528` 证明target_day=2026-12-30而报告文件为`closing_brief_2026-12-31.md`；report outbox被`report_window_before`正确阻止。
+
+## 2026-12-31｜U13资金证据可信度补强
+- `docs/U13_FUND_FACT_QUALITY_CONTRACT.md`：U13来源时间、供应商首次观察血缘、待源发布/过期判定、行业资金失败分类与多源符号校验的权威契约。
+- `docs/self_learning/U13_SECTOR_FAILURE_DIAGNOSTICS_001.md`：E-167/E-168/E-169相关根因、回归与证据边界；真实行业覆盖、供应商发布SLA和自然U13回执仍以最新生产回执核验。
