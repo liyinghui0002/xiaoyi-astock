@@ -704,6 +704,84 @@ def build_cross_board_membership(
     return sorted(overlaps, key=lambda item: (-len(item["boards"]), item["symbol"]))
 
 
+def build_sector_flow_by_board(
+    sector_flow_fact: dict[str, Any] | None,
+    *,
+    as_of: str,
+) -> dict[str, dict[str, Any]]:
+    """Read same-day U13 industry flow facts; never fetch or re-aggregate them.
+
+    U13's sector endpoint exposes a classification estimate without a provider
+    publication timestamp. Only rows with an explicit first-observed bound,
+    CNY unit, expected flow definition and valid collection ordering are used.
+    """
+    target_date = _valid_date(as_of)
+    if not target_date or not isinstance(sector_flow_fact, dict):
+        return {}
+    if _valid_date(sector_flow_fact.get("data_date")) != target_date:
+        return {}
+    quality = sector_flow_fact.get("quality")
+    if not isinstance(quality, dict) or quality.get("status") != "ok":
+        return {}
+    payload = sector_flow_fact.get("payload")
+    if not isinstance(payload, list):
+        return {}
+
+    grouped: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for row in payload:
+        if not isinstance(row, dict):
+            continue
+        if row.get("kind") != "industry" or _valid_date(row.get("data_date")) != target_date:
+            continue
+        board_code = str(row.get("board_code") or "").strip()
+        if board_code:
+            grouped[board_code].append(row)
+
+    cutoff = _as_of_end(target_date)
+    if cutoff is None:
+        return {}
+    output: dict[str, dict[str, Any]] = {}
+    for board_code, rows in grouped.items():
+        if len(rows) != 1:
+            continue
+        row = rows[0]
+        amount = _number(row.get("net_amount"))
+        first_observed = _aware_timestamp(row.get("first_observed_at"))
+        source_available = _aware_timestamp(row.get("source_available_at"))
+        collected = _aware_timestamp(row.get("collected_at"))
+        if (
+            amount is None
+            or row.get("amount_unit") != "CNY"
+            or row.get("flow_definition") != "eastmoney_sector_order_size_classification_estimate"
+            or row.get("time_evidence_tier") != "observed_only"
+            or row.get("availability_basis") != "first_observed_by_system_at"
+            or row.get("source_time_quality") != "observed_at_collection_upper_bound"
+            or first_observed is None
+            or source_available is None
+            or collected is None
+            or source_available != first_observed
+            or source_available > collected
+            or collected > cutoff
+        ):
+            continue
+        output[board_code] = {
+            "status": "available",
+            "data_date": target_date,
+            "net_amount_cny": amount,
+            "direction": "inflow" if amount > 0 else "outflow" if amount < 0 else "flat",
+            "vendor": str(row.get("vendor") or "unknown"),
+            "source": str(row.get("source") or "unknown"),
+            "flow_definition": row["flow_definition"],
+            "amount_unit": "CNY",
+            "source_available_at": source_available.isoformat(),
+            "first_observed_at": first_observed.isoformat(),
+            "collected_at": collected.isoformat(),
+            "source_time_quality": row["source_time_quality"],
+            "time_evidence_tier": row["time_evidence_tier"],
+        }
+    return output
+
+
 def build_cross_board_responses(
     overlaps: list[dict[str, Any]],
     market_rows: list[dict[str, Any]],
