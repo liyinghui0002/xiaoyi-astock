@@ -227,3 +227,13 @@ The offline observation-metadata helper now rejects persisted prior first-observ
 - **根因与修复**：把供应商schema证据错误地绑定到单行数值是否存在。现已将 `amount_unit_evidence`、`turnover_unit_evidence` 改为独立于本行数值的来源级元数据；`amount_unit`/`turnover_unit` 仍只在实际数值存在时填写，缺值不伪造单位。
 - **验证**：修复提交 `2344c7fc957343117b35f700112fd16500d6ad2c`；同步main后的候选HEAD `56b998296d71e202d3f0accdf1dcf8c48d773566`，Run `52870029313` / Job `163672860683`：2890 tests / OK、manifest 29/0/2；Freshness Run `52870029315` SUCCESS。
 - **边界**：仅离线规范化器与回归，不执行在线探测、不写U14事实或runtime-data、不改变生产采集。Sina/Tencent许可仍NOT_VERIFIED，PR #472仍Draft/Open/Unmerged。
+
+
+## 2.4 离线跨来源OHLC一致性比较器（2026-12-31）
+
+- **代码**：`core/index_kline_normalize.py::compare_index_kline_ohlc`。只比较已规范化数据的open/high/low/close；成交量、成交额、换手率不参与比较，因为单位可能不同或仍未知。
+- **状态语义**：价格字段差异超过显式绝对容差返回`mismatch`；日期仅在一侧出现、任一OHLC缺失则返回`incomplete`并列出具体日期/字段；只有共同日期的四项OHLC均可比较且无差异才返回`match`。重复日期、负容差及非映射行fail-closed。
+- **默认值**：绝对容差默认为0，不自动放宽；调用者如需容差必须显式传入。比较器不做价格复权、单位换算或数据源优先级裁决。
+- **测试**：`tests/test_index_kline_normalize.py`新增四项离线测试，覆盖OHLC匹配且忽略成交量/成交额差异、价格不一致、日期/字段缺失保持incomplete、重复日期和负容差拒绝。
+- **精确验证**：PR #472 HEAD `e57a5c63fb19c2b5ad9018e0dde71a0069fea197`；U28 Run `52870953485` / Job `163675988015`：2895 tests / OK；Freshness Run `52870953477` / Job `163675987794`：SUCCESS，PR #472 `reasons=[]`。
+- **边界**：仅验证比较逻辑，不代表已经取得Sina/Tencent同日真实原始响应，也不代表供应商许可或多日稳定性。没有真实样本时，不生成跨源一致性通过率，不解除`NOT_VERIFIED`或生产准入限制。
