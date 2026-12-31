@@ -1,8 +1,10 @@
-## 2026-12-31 19:03 +08｜E-176 schedule-loss-guard直接入口导入失败修复
-- **现场失败**：PR #499 push后Run `52950365276` / Job `163938252309` checkout main SHA `192d66d9dfb6fc939749e083a816401b716845de`；执行`python3 ci/schedule_guard.py`即报`ModuleNotFoundError: No module named 'ci'`，未进入API检查/dispatch。
-- **根因**：直接执行脚本时sys.path首项是ci目录，包导入`ci.schedule_registry`失败。
-- **修复候选**：优先包导入，仅当缺失模块为ci时回退同目录`schedule_registry`；新增子进程测试模拟sys.path仅含ci+标准库，验证实际脚本导入入口。
-- **边界**：不改workflow命令、Cron、Secret、Runner/API权限；该失败Run未dispatch。新HEAD CI和下一次真实guard入口回读待完成。
+## 2026-12-31｜E-176 schedule-loss-guard直接入口导入失败修复与主线回读
+
+- **根因**：PR #499 push后Run `52950365276` / Job `163938252309` 在`python3 ci/schedule_guard.py`报`ModuleNotFoundError: No module named 'ci'`，未进入API检查/dispatch。
+- **合并**：PR #505已合并，merge commit/main HEAD `ce6d3955e084ad3f118ca8d988180b15f242e12a`。源码仅在缺少顶层`ci`包时回退同目录导入；其他导入错误继续抛出。
+- **CI与入口回读**：PR #505精确HEAD `b987ec7d25ec7ed79cc770571b6c7fd75e041728`的U28、fingerprint、Freshness均SUCCESS；main push Run `52953174629` / Job `163947566987`在精确main SHA上实际执行脚本，日志`GUARD_RESULT=skip_outside_hours`，已越过导入阶段。
+- **未完成验收**：该次运行19:05 +08，处于08:25–16:10守卫窗口外，因此没有API请求/dispatch；尚不能证明窗口内自然守卫行为、schedule投递恢复或watchdog业务回执。另新增精确`python3 ci/schedule_guard.py`子进程回归测试，待新PR最终HEAD CI。
+- **边界**：不改workflow命令、Cron、Secret、Runner/API权限、通知/交易逻辑；不将入口烟测成功等同生产调度恢复。
 
 ## 2026-12-31 18:56 +08｜U14离线五指数规范化器PR #501合入
 - **合并**：PR #501最终精确HEAD `0532dfa585accf297c3d083202cda5106918dec5`，28 ahead / 0 behind；merge `7ffebd12e8dc69e0ea93a7625527db7f3eb3232b`。
