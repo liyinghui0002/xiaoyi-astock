@@ -592,6 +592,138 @@ def _build_learning_candidates(
     return candidates, below_threshold
 
 
+SHORT_LEARNING_HORIZONS = (3, 5, 10, 20)
+
+
+def _horizon_judgement_error(case: dict[str, Any], outcome: dict[str, Any]) -> str:
+    """Derive a horizon-specific review label without changing legacy 60d labels."""
+    label = outcome.get("label") if outcome.get("status") == "complete" else None
+    source_boxes = case.get("source_boxes")
+    source_boxes = source_boxes if isinstance(source_boxes, (list, tuple, set)) else []
+    if label == "fail" and "recommend" in source_boxes:
+        return "false_positive"
+    snapshot = case.get("evidence_snapshot")
+    item_evidence = snapshot.get("item_evidence") if isinstance(snapshot, dict) else None
+    item_evidence = item_evidence if isinstance(item_evidence, dict) else {}
+    source_unit = str(case.get("unit") or case.get("strategy_id") or "")
+    omitted = source_unit == "u07_omission_scan" and item_evidence.get("omitted_by_others") is True
+    if label == "success" and omitted:
+        return "false_negative"
+    return "none" if label in {"success", "fail"} else "unknown"
+
+
+def _build_short_horizon_learning_candidates(
+    cases, horizons=SHORT_LEARNING_HORIZONS, min_samples: int = 5,
+    min_recurrence: int = 2,
+) -> tuple[list[dict[str, Any]], int]:
+    """Build review-only 3/5/10/20-session candidates independently of 60d maturity."""
+    min_samples = _minimum_int(min_samples, 5, minimum=5)
+    min_recurrence = _minimum_int(min_recurrence, 2, minimum=2)
+    selected_horizons = tuple(h for h in horizons if h in SHORT_LEARNING_HORIZONS)
+    groups: dict[tuple[int, str, str, str, str, str], list[dict[str, Any]]] = {}
+    for case in cases:
+        if not isinstance(case, dict):
+            continue
+        outcomes = case.get("outcomes")
+        if not isinstance(outcomes, dict):
+            continue
+        for horizon in selected_horizons:
+            outcome = outcomes.get(str(horizon))
+            if not isinstance(outcome, dict) or outcome.get("status") != "complete":
+                continue
+            if outcome.get("label") not in {"success", "fail"}:
+                continue
+            strategy_id = str(case.get("strategy_id") or case.get("unit") or "UNKNOWN")
+            category = str(case.get("case_category") or "unknown")
+            market_stage = str(case.get("market_stage") or "UNKNOWN")
+            rule_version = str(case.get("rule_version") or "UNKNOWN")
+            role = str(case.get("unit_role") or "strategy")
+            groups.setdefault((horizon, strategy_id, category, market_stage, rule_version, role), []).append(case)
+
+    candidates: list[dict[str, Any]] = []
+    below_threshold = 0
+    for key, group in sorted(groups.items()):
+        horizon, strategy_id, category, market_stage, rule_version, role = key
+        for error_kind in ("false_positive", "false_negative"):
+            errors = [
+                case for case in group
+                if _horizon_judgement_error(case, (case.get("outcomes") or {}).get(str(horizon), {})) == error_kind
+            ]
+            if not errors:
+                continue
+            if len(group) < min_samples or len(errors) < min_recurrence:
+                below_threshold += 1
+                continue
+            counter_label = "success" if error_kind == "false_positive" else "fail"
+            counterexamples = [
+                case for case in group
+                if (case.get("outcomes") or {}).get(str(horizon), {}).get("label") == counter_label
+            ]
+
+            def case_ref(case):
+                result = (case.get("outcomes") or {}).get(str(horizon)) or {}
+                return {
+                    "case_key": case.get("key"),
+                    "revision": case.get("revision"),
+                    "symbol": case.get("symbol"),
+                    "pick_date": case.get("pick_date"),
+                    "source_boxes": case.get("source_boxes") or [],
+                    "outcome_label": result.get("label"),
+                    "ret_pct": result.get("ret_pct"),
+                    "max_drawdown_pct": result.get("max_drawdown_pct"),
+                    "stock_fact_ref": case.get("stock_fact_ref"),
+                }
+
+            flags = sorted({
+                flag
+                for case in errors
+                for flag in (case.get("data_quality_flags") if isinstance(case.get("data_quality_flags"), (list, tuple)) else [])
+                if isinstance(flag, str) and flag
+            })
+            candidate_type = (
+                "recommended_failure_pattern" if error_kind == "false_positive"
+                else "missed_opportunity_pattern"
+            )
+            candidate_id = "|".join((str(horizon), strategy_id, category, market_stage, rule_version, error_kind))
+            candidates.append({
+                "candidate_id": candidate_id,
+                "horizon_days": horizon,
+                "candidate_type": candidate_type,
+                "title": (
+                    f"{horizon}日窗口：{strategy_id}在{category}/{market_stage}样本中重复出现"
+                    + ("推荐后失败" if error_kind == "false_positive" else "其他策略漏选但后续成功")
+                ),
+                "strategy_id": strategy_id,
+                "unit_role": role,
+                "case_category": category,
+                "market_stage": market_stage,
+                "rule_version": rule_version,
+                "sample_count": len(group),
+                "success_count": sum(1 for c in group if (c.get("outcomes") or {}).get(str(horizon), {}).get("label") == "success"),
+                "fail_count": sum(1 for c in group if (c.get("outcomes") or {}).get(str(horizon), {}).get("label") == "fail"),
+                "error_count": len(errors),
+                "counterexample_count": len(counterexamples),
+                "error_rate": round(len(errors) / len(group), 4),
+                "min_sample_size": min_samples,
+                "recurrence_min_count": min_recurrence,
+                "evidence_refs": [case_ref(case) for case in errors[:20]],
+                "counterexample_refs": [case_ref(case) for case in counterexamples[:10]],
+                "counterexample_status": "observed_opposite_outcomes" if counterexamples else "none_in_current_sample",
+                "data_quality_flags": flags,
+                "applicability_conditions": {
+                    "strategy_id": strategy_id, "case_category": category,
+                    "market_stage": market_stage, "rule_version": rule_version,
+                    "unit_role": role, "horizon_days": horizon,
+                },
+                "scope_completeness": "market_stage_unknown" if market_stage == "UNKNOWN" else "scoped",
+                "validation_status": "candidate_only_pending_independent_review",
+                "approval_status": "not_approved",
+                "strategy_change_applied": False,
+                "research_only": role == "research",
+                "note": "独立短周期回看候选；不要求60日成熟，不自动修改策略/权重/阈值/交易；历史重建仍非PIT。",
+            })
+    return candidates, below_threshold
+
 
 class U26Learning(UnitBase):
     unit_id = "u26_learning"
@@ -773,6 +905,10 @@ class U26Learning(UnitBase):
                 latest.values(), min_samples=learning_min_samples,
                 min_recurrence=learning_min_recurrence,
             )
+            short_horizon_candidates, short_horizon_below = _build_short_horizon_learning_candidates(
+                latest.values(), min_samples=learning_min_samples,
+                min_recurrence=learning_min_recurrence,
+            )
             coverage = {
                 "new_cases": 0, "pending_revisited": 0, "library_total": len(latest),
                 "matured_cases": sum(1 for case in latest.values() if case.get("case_status") == "matured"),
@@ -783,6 +919,8 @@ class U26Learning(UnitBase):
                 "insufficient_processed_this_run": 0, "unavailable_processed_this_run": 0,
                 "learning_candidate_count": len(learning_candidates),
                 "learning_candidate_groups_below_threshold": below_threshold,
+                "short_horizon_learning_candidate_count": len(short_horizon_candidates),
+                "short_horizon_learning_candidate_groups_below_threshold": short_horizon_below,
                 "learning_min_samples": learning_min_samples,
                 "learning_min_recurrence": learning_min_recurrence,
             }
@@ -791,7 +929,8 @@ class U26Learning(UnitBase):
                 "status": "success" if ai_comparison.get("comparisons_written") else "skipped",
                 "boxes": {}, "coverage": coverage,
                 "publish": {"kind": "learning", **coverage, "case_summaries": [],
-                            "learning_candidates": learning_candidates},
+                            "learning_candidates": learning_candidates,
+                            "short_horizon_learning_candidates": short_horizon_candidates},
                 "notes": {
                     "reason": "无新观察案例且没有待成熟案例",
                     "policy": "学习候选仅供人工复核，不自动修改策略",
@@ -981,9 +1120,15 @@ class U26Learning(UnitBase):
             latest_by_key.values(), min_samples=learning_min_samples,
             min_recurrence=learning_min_recurrence,
         )
+        short_horizon_candidates, short_horizon_below = _build_short_horizon_learning_candidates(
+            latest_by_key.values(), min_samples=learning_min_samples,
+            min_recurrence=learning_min_recurrence,
+        )
         coverage.update({
             "learning_candidate_count": len(learning_candidates),
             "learning_candidate_groups_below_threshold": learning_below_threshold,
+            "short_horizon_learning_candidate_count": len(short_horizon_candidates),
+            "short_horizon_learning_candidate_groups_below_threshold": short_horizon_below,
             "learning_min_samples": learning_min_samples,
             "learning_min_recurrence": learning_min_recurrence,
         })
@@ -992,7 +1137,8 @@ class U26Learning(UnitBase):
             "status": status, "boxes": {"raw": raw, "watch": watch},
             "coverage": coverage,
             "publish": {"kind": "learning", **coverage, "case_summaries": watch,
-                        "learning_candidates": learning_candidates},
+                        "learning_candidates": learning_candidates,
+                        "short_horizon_learning_candidates": short_horizon_candidates},
             "notes": {
                 "note": "完整证据快照只写U26私有cases.jsonl；共享池只发布案例摘要",
                 "policy": "不自动改策略、不改阈值、不触发交易",
