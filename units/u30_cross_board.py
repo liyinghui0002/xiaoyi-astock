@@ -1825,12 +1825,16 @@ def build_u13_u14_flow_price_validation(
         if comparable_windows and isinstance(u13_ref, dict):
             evidence_refs.append(dict(u13_ref))
         if comparable_windows and isinstance(price_item, dict):
-            for field in ("stock_fact_ref", "benchmark_fact_ref"):
+            expected_fact_kinds = (
+                ("stock_fact_ref", f"market_kline_daily_{symbol}"),
+                ("benchmark_fact_ref", "market_kline_daily_sh000001"),
+            )
+            for field, expected_kind in expected_fact_kinds:
                 fact_ref = price_item.get(field)
                 if (
                     isinstance(fact_ref, dict)
                     and fact_ref.get("fact_id")
-                    and fact_ref.get("kind") == "market_kline_daily"
+                    and fact_ref.get("kind") == expected_kind
                     and _valid_date(fact_ref.get("data_date")) == target_date
                 ):
                     evidence_refs.append({
