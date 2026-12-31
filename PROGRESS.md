@@ -1,8 +1,8 @@
 ## 2026-12-31｜PR #484 最新主干续接与精确HEAD验收
 
-- **当前基线**：main `6d1c2819c263d9df378421371fc67b39e6464f7c`；分支 `fix/u27-report-readability-and-schedule-guard-20261231-r2`；PR [#484](https://github.com/liyinghui0002/xiaoyi-astock/pull/484)；精确HEAD `5b113ec62c38a6b83514a9a005cea4459b8d5a1d`；compare 16 ahead / 0 behind；PR Draft、open、未合并。
+- **当前基线**：main `6d1c2819c263d9df378421371fc67b39e6464f7c`；分支 `fix/u27-report-readability-and-schedule-guard-20261231-r2`；PR [#484](https://github.com/liyinghui0002/xiaoyi-astock/pull/484)；精确HEAD `b1dd0958e7f9b3e8b611c2b316b7ebb4e61cd0c2`（本轮文档同步前的代码候选HEAD）；compare 16 ahead / 0 behind；PR Draft、open、未合并。
 - **整合与去重**：从最新main选择性移植原PR #480的16个文件，并吸收PR #482的API fail-closed响应schema与mock测试；保留`event=schedule`自然运行筛选、活动run并发保护。旧PR #480/#482已关闭为被#484替代，原分支保留；Issue #481继续开放，待合并后关闭。
-- **最终精确HEAD CI**：U28 pre-layout Run `52903347488` SUCCESS，日志回读 `Ran 2902 tests`，preflight步骤SUCCESS，manifest `29 units / 0 errors / 2 warnings`，artifact已上传；U27 notification safety Run `52903347450` SUCCESS；Error fingerprint map Run `52903347403` SUCCESS；branch freshness Run `52903347436` SUCCESS。新增的API fail-closed、手动事件不得冒充自然schedule、非计划槽位不得掩盖缺失槽位等测试均在全量日志中显示ok。
+- **最终精确HEAD CI**：U28 pre-layout Run `52903624040` SUCCESS，日志回读 `Ran 2902 tests`，preflight步骤SUCCESS，manifest `29 units / 0 errors / 2 warnings`，artifact已上传；U27 notification safety Run `52903624049` SUCCESS；Error fingerprint map Run `52903624038` SUCCESS；branch freshness Run `52903624051` SUCCESS。新增的API fail-closed、手动事件不得冒充自然schedule、非计划槽位不得掩盖缺失槽位等测试均在全量日志中显示ok；上述Run绑定HEAD `b1dd0958e7f9b3e8b611c2b316b7ebb4e61cd0c2`。本段之后的进度/学习文档同步形成新HEAD，需以新HEAD对应CI作最终验收。
 - **首次失败如实保留**：旧候选分支的第一次整合测试发现两条`_api`响应分隔断言与新HTTP状态标记契约不一致（2902 tests中2 failures）；已修正断言并在最新main分支重新执行全量测试，以上最终Run为SUCCESS，不以旧绿灯代替。
 - **未执行/生产边界**：未合并main；未改生产cron、scheduled workflow、Secret、Runner权限、通知开关/收件人、交易策略或runtime-data；未dispatch/rerun/cancel、未发送真实通知。小艺Work宿主cron/脚本/凭据文件和自然双回执仍UNKNOWN；provider accepted不等于设备实收。
 
