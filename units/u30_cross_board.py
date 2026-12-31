@@ -1020,6 +1020,7 @@ def build_cross_board_responses(
             key=lambda row: str(row.get("data_date") or row.get("trade_date") or ""),
             default=None,
         )
+        stock_change = _number(market.get("change_pct")) if market else None
         board_context = [
             {
                 "board_code": board.get("board_code"),
@@ -1032,6 +1033,16 @@ def build_cross_board_responses(
                 "change_pct": board_change_by_key.get((
                     str(board.get("kind") or ""), str(board.get("board_code") or "")
                 )),
+                "stock_excess_vs_board_change_pp": (
+                    round(stock_change - board_change_by_key[(
+                        str(board.get("kind") or ""), str(board.get("board_code") or "")
+                    )], 4)
+                    if stock_change is not None
+                    and board_change_by_key.get((
+                        str(board.get("kind") or ""), str(board.get("board_code") or "")
+                    )) is not None
+                    else None
+                ),
                 "sector_fund_flow_evidence": (
                     (sector_flow_by_board or {}).get(str(board.get("board_code") or ""))
                     if str(board.get("kind") or "") == "industry"
@@ -1040,9 +1051,9 @@ def build_cross_board_responses(
             }
             for board in overlap.get("boards", [])
         ]
-        # A relative comparison is valid only when every board in this stock's
-        # membership snapshot has a same-as_of aggregate change. A partial mean
-        # would silently compare the stock against a subset of its own boards.
+        # Never average heterogeneous industry and concept indices. Keep each
+        # same-day stock-vs-board comparison separately; expose a legacy mean
+        # only when every observed board belongs to one board kind.
         board_changes = [
             item["change_pct"] for item in board_context
             if item.get("change_pct") is not None
@@ -1051,7 +1062,19 @@ def build_cross_board_responses(
             item.get("data_date") == as_of and item.get("change_pct") is not None
             for item in board_context
         )
-        stock_change = _number(market.get("change_pct")) if market else None
+        board_kinds = {str(item.get("kind") or "unknown") for item in board_context}
+        if not all_board_facts_aligned:
+            relative_comparison_status = "incomplete_board_context"
+        elif len(board_kinds) != 1 or "unknown" in board_kinds:
+            relative_comparison_status = "mixed_board_kinds_not_aggregated"
+        else:
+            relative_comparison_status = "same_kind_board_mean_descriptive"
+        board_mean = (
+            sum(board_changes) / len(board_changes)
+            if relative_comparison_status == "same_kind_board_mean_descriptive"
+            and len(board_changes) == len(board_context)
+            else None
+        )
         board_mean = (
             sum(board_changes) / len(board_changes)
             if all_board_facts_aligned and len(board_changes) == len(board_context)
@@ -1073,6 +1096,7 @@ def build_cross_board_responses(
         output.append({
             **overlap,
             "board_context": board_context,
+            "relative_comparison_status": relative_comparison_status,
             "relative_to_board_mean_change_pct": relative_change,
             "market_response": ({
                 "data_date": as_of or "UNKNOWN",
@@ -1594,10 +1618,15 @@ def build_leader_competition_watch(
                 if not isinstance(board, dict):
                     continue
                 change = _number(board.get("change_pct"))
+                board_label = board.get("board_name") or board.get("board_code") or "板块"
+                board_excess = _number(board.get("stock_excess_vs_board_change_pp"))
                 sector_parts.append(
-                    f"{board.get('board_name') or board.get('board_code') or '板块'}"
-                    f"{change:+.2f}%" if change is not None
-                    else f"{board.get('board_name') or board.get('board_code') or '板块'}UNKNOWN"
+                    f"{board_label}{change:+.2f}%"
+                    f"(个股相对该板块{board_excess:+.2f}pp)"
+                    if change is not None and board_excess is not None
+                    else f"{board_label}{change:+.2f}%"
+                    if change is not None
+                    else f"{board_label}UNKNOWN"
                 )
         sector_relative = (
             _number(cross_context.get("relative_to_board_mean_change_pct"))

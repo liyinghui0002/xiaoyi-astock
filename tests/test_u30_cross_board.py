@@ -1336,9 +1336,39 @@ class U30CrossBoardTests(unittest.TestCase):
         result = build_cross_board_responses(
             overlaps, market, [], board_timeline, as_of="2026-12-29"
         )
-        self.assertEqual(result[0]["relative_to_board_mean_change_pct"], 2.5)
+        self.assertIsNone(result[0]["relative_to_board_mean_change_pct"])
+        self.assertEqual(result[0]["relative_comparison_status"], "mixed_board_kinds_not_aggregated")
+        self.assertEqual(
+            [item["stock_excess_vs_board_change_pp"] for item in result[0]["board_context"]],
+            [2.0, 3.0],
+        )
         self.assertEqual(len(result[0]["board_context"]), 2)
         self.assertNotIn("score", result[0])
+
+    def test_same_kind_board_mean_is_retained_with_per_board_comparisons(self):
+        overlaps = [{
+            "symbol": "sh600000", "name": "甲",
+            "boards": [
+                {"board_code": "industry_a", "board_name": "行业甲", "kind": "industry"},
+                {"board_code": "industry_b", "board_name": "行业乙", "kind": "industry"},
+            ],
+        }]
+        market = [{"symbol": "sh600000", "change_pct": 4.0}]
+        timeline = [
+            {"board_code": "industry_a", "kind": "industry",
+             "last_observed_date": "2026-12-29", "latest_change_pct": 2.0},
+            {"board_code": "industry_b", "kind": "industry",
+             "last_observed_date": "2026-12-29", "latest_change_pct": 1.0},
+        ]
+        result = build_cross_board_responses(
+            overlaps, market, [], timeline, as_of="2026-12-29"
+        )
+        self.assertEqual(result[0]["relative_comparison_status"], "same_kind_board_mean_descriptive")
+        self.assertEqual(result[0]["relative_to_board_mean_change_pct"], 2.5)
+        self.assertEqual(
+            [item["stock_excess_vs_board_change_pp"] for item in result[0]["board_context"]],
+            [2.0, 3.0],
+        )
 
 
     def test_board_context_does_not_borrow_a_stale_board_date(self):
