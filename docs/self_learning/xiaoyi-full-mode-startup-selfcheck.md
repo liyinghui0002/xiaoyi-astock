@@ -618,3 +618,7 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 ## TARGET_DAY_SAFE_RECEIPT_001｜跨日目标日期持久化
 
 原始组回执中的业务目标日必须由 `ci/snapshot.py::_safe_ci_date` 严格校验并由安全白名单保留；缺失/非法写null。测试必须走 `snapshot._stage` 并回读最终JSON。不得从报告文件名或coverage.day推断组回执已持久化目标日；不得改变其他隐私字段白名单。
+
+## SCHEDULE_GROUP_AWARE_WATCHDOG_001｜按目标Cron组识别自然调度活性
+
+自然schedule必须同时核对event与run-name中的Cron，并经`ci.schedule_registry.SCHEDULE_MAP`映射业务组。15:05–16:10只接受afterhours/watchdog自然Cron；迟到auction/premarket不得掩盖盘后缺失。workflow_dispatch不算自然活性，近期watchdog dispatch只走独立冷却；未知状态/时间fail-closed。run-name需显式输出Cron或manual group，下一自然tick回读真实API display_title。
