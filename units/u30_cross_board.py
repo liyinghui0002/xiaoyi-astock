@@ -1206,14 +1206,17 @@ def build_leader_competition_watch(
             cross_context.get("fund_price_cross_validation")
             if isinstance(cross_context, dict) else None
         )
-        comparable_window_count = (
-            validation.get("comparable_window_count")
-            if isinstance(validation, dict) else 0
+        validation_windows = (
+            validation.get("windows")
+            if isinstance(validation, dict)
+            and isinstance(validation.get("windows"), dict) else {}
         )
-        has_comparable_flow_price_evidence = (
-            isinstance(comparable_window_count, int)
-            and not isinstance(comparable_window_count, bool)
-            and comparable_window_count > 0
+        # Source provenance is derived from actual comparable window records,
+        # never from a summary counter or the mere presence of a placeholder.
+        has_comparable_flow_price_evidence = any(
+            isinstance(window, dict)
+            and window.get("status") == "comparable_descriptive"
+            for window in validation_windows.values()
         )
         fund_parts = []
         price_parts = []
