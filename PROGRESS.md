@@ -3463,3 +3463,11 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 
 
 - **最终文档HEAD回读补记**：学习档案/PROGRESS同步后，最终U13候选文档HEAD为 `eeeb352eda41e077e190da5380dce502a3b6a936`，38 ahead / 0 behind；精确HEAD U28 Run `52859917785` / Job `163638510899`：2858 tests / OK；Freshness Run `52859924250` SUCCESS；fingerprint Run `52859917809` SUCCESS。E-169与 `provider_switch_semantics` 字典完整，map inventory 80/62，errors_blob_sha与当前ERRORS Blob一致。
+
+## 2026-12-31｜U27 target_day runtime-data安全回执补齐（TARGET_DAY_SAFE_RECEIPT_001）
+
+- **自然运行证据**：Run \`52865694560\`（schedule，2026-12-31 07:53 +08，checkout \`3363e9a9f960e7b4e1515f4ba6511931031b2bd9\`）watchdog 的 \`catchup_plan=["afterhours"]\`；U27产出 \`reports/closing_brief_2026-12-30.md\`、coverage.day=\`2026-12-30\`。报告窗口关闭，\`notification_report_outbox_status=not_queued\`、reason=\`report_window_before\`；worker processed/accepted=0。
+- **发现**：原始 \`ci/run_group.py\` 组摘要含 \`target_day\`，但 \`ci/snapshot.py::_sanitize_ci_receipt\` 安全白名单丢弃该字段；runtime-data回执没有target_day，不能把报告文件名反推说成回执已记录。
+- **代码/测试候选**：PR #476 分支新增 \`_safe_ci_date\`，严格保留ISO日期；缺失/非法为null。新增 \`tests/test_snapshot_receipt_retention.py\` staged JSON正/负向测试；preflight必需文件/标记与负向测试接入。
+- **学习与权威入口**：\`docs/self_learning/2026-12-31-u27-target-day-safe-receipt.md\`、\`AGENTS.md\`、\`docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md\`、\`ci/xiaoyi_full_mode_preflight.py\`、\`tests/test_xiaoyi_full_mode_preflight.py\`、\`docs/DOCUMENT_AUTHORITY_INDEX.md\`；历史交付链档案已补充说明。
+- **状态**：代码/文档已写入PR #476候选分支，最新HEAD CI待完成；未合并、未改生产调度/通知配置。下次自然runtime-data回执必须直接出现合法target_day，并与U27 coverage.day、报告文件名、outbox日期一致；设备实收仍UNKNOWN。
