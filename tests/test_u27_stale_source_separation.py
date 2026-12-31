@@ -141,10 +141,10 @@ class U27StaleSourceSeparationTests(unittest.TestCase):
         unit.mode = "test"
         unit.notification_report_type = "morning_report"
         with tempfile.TemporaryDirectory() as td:
-            with patch("units.u27_display.pool.read_all_outputs", return_value=outputs), \\
-                 patch("units.u27_display.today_str", return_value=today), \\
-                 patch("units.u27_display.calendar.is_trading_day", return_value=True), \\
-                 patch("units.u27_display.enqueue_report_event", return_value={"status": "disabled"}), \\
+            with patch("units.u27_display.pool.read_all_outputs", return_value=outputs), \
+                 patch("units.u27_display.today_str", return_value=today), \
+                 patch("units.u27_display.calendar.is_trading_day", return_value=True), \
+                 patch("units.u27_display.enqueue_report_event", return_value={"status": "disabled"}), \
                  patch("core.config.ROOT", Path(td)):
                 unit.analyze({})
             brief = (Path(td) / "reports" / f"morning_brief_{today}.md").read_text(encoding="utf-8")
