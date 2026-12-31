@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
-  "source_ref": "refs/heads/fix/u30-board-event-session-continuity-clean-20261231",
-  "source_head_sha": "b59bb7d50d634cb9513deab93a9769d853b40010",
-  "errors_blob_sha": "dd9c342b91c8940badf3190912053343bfcff4fd",
+  "source_ref": "refs/heads/main",
+  "source_head_sha": "9b33ebc02dd7004af1743733aa1e417647883ff2",
+  "errors_blob_sha": "dfb44e4fd78e70de1cdd0c4fa5a366e4b7799bf6",
   "inventory": {
     "heading_blocks": 88,
     "unique_error_ids": 70,
@@ -1036,7 +1036,7 @@
       "recurrence_count": 1,
       "observation_count": 0,
       "regression_test": "tests/test_u30_cross_board.py::U30CrossBoardTests.test_timeline_excludes_explicitly_degraded_or_unknown_quality_snapshots; tests/test_u30_cross_board.py::U30CrossBoardTests.test_timeline_marks_observation_gap_instead_of_claiming_adjacent_sessions; tests/test_u30_cross_board.py::U30CrossBoardTests.test_timeline_keeps_acceleration_unknown_when_exchange_calendar_unknown; tests/test_u30_cross_board.py::U30CrossBoardTests.test_timeline_does_not_label_holiday_observation_as_acceleration; tests/test_u30_cross_board.py::U30CrossBoardTests.test_timeline_distinguishes_missing_return_change_from_single_snapshot; tests/test_u30_cross_board.py::U30CrossBoardTests.test_timeline_rejects_non_numeric_change_values_without_crashing",
-      "regression_test_status": "pending_clean_main_exact_head_CI",
+      "regression_test_status": "passed_final_exact_head_CI",
       "recorded_date": "2026-12-31",
       "run_id": "UNKNOWN",
       "head_sha": "2f0a35328588657da716708a1bb18a18dc5d774b",

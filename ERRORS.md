@@ -1045,4 +1045,4 @@
 - **修复**：仅接纳`quality_status=ok`；复用`core.calendar.is_trading_day`验证两端交易日和闭区间交易日数量；恰为2才标记加速/减速/不变；非连续、日历未知、休市日、指标缺失分别给出独立状态。
 - **回归**：`tests/test_u30_cross_board.py`覆盖质量过滤、连续/非连续交易日、日历UNKNOWN、休市日和缺失涨跌幅。
 - **边界**：仅U30研究原型，不注册、不调度、不改变上游单元，不代表生产运行或U13/U14事实恢复。
-- **验证**：清洁main候选最终精确HEAD CI待完成；旧PR #483含报告/outbox运行产物且落后主线，不整支合并。
+- **验证**：PR #510最终HEAD `3af633bec66b7b83f3628ef2edabbad56be6d8c7`，U28/Core各2971 tests / OK，fingerprint 6 tests / OK，manifest 29/0/2；merge `02d292d9f8db1c5e9fdc5fe7fb61cc2e9412dbfb`。旧PR #483含报告/outbox运行产物且落后主线，不整支合并。
