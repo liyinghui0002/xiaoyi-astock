@@ -1426,7 +1426,7 @@ class U30CrossBoardTests(unittest.TestCase):
                 "knowledge_mode": "public_history_reconstruction",
             })
         return {
-            "quality": {"knowledge_mode": "public_history_reconstruction"},
+            "quality": {"status": "ok", "knowledge_mode": "public_history_reconstruction"},
             "payload": bars,
         }
 
@@ -1435,7 +1435,7 @@ class U30CrossBoardTests(unittest.TestCase):
                  "2026-12-04", "2026-12-05", "2026-12-06"]
         def fact(closes):
             return {
-                "quality": {"knowledge_mode": "public_history_reconstruction"},
+                "quality": {"status": "ok", "knowledge_mode": "public_history_reconstruction"},
                 "payload": [{
                     "day": day, "close": close,
                     "source_available_at": f"{day}T15:00:00+08:00",
@@ -1522,6 +1522,18 @@ class U30CrossBoardTests(unittest.TestCase):
         )[0]
         self.assertEqual(result["windows"]["3"]["reason"], "future_source_available_at")
 
+    def test_current_member_kline_matrix_rejects_non_ok_fact_quality(self):
+        fact = self._reconstructed_kline_fact([100, 101, 102, 103])
+        fact["quality"]["status"] = "partial"
+        result = build_current_member_kline_response_matrix(
+            [{"symbol": "sh600000", "membership_snapshot_date": "2026-12-04", "boards": []}],
+            {"sh600000": fact}, self._reconstructed_kline_fact([100, 101, 102, 103]),
+            as_of="2026-12-04", windows=(3,),
+        )[0]
+        self.assertEqual(result["windows"]["3"]["reason"], "kline_fact_quality_not_ok")
+        self.assertEqual(result["stock_kline_status"], "kline_fact_quality_not_ok")
+        self.assertEqual(result["source_time_quality"], "unknown_or_unverified")
+
     def test_current_member_kline_matrix_rejects_unverified_fact_knowledge_mode(self):
         fact = self._reconstructed_kline_fact([100, 101, 102, 103])
         fact["quality"]["knowledge_mode"] = "strict_archived"
@@ -1607,6 +1619,32 @@ class U30CrossBoardTests(unittest.TestCase):
             "market_kline_daily_sh600000",
             "market_kline_daily_sh000001",
         ])
+
+    def test_u14_kline_fact_reader_rejects_non_ok_member_fact(self):
+        from unittest.mock import patch
+        manifest = {
+            "quality": {"status": "partial", "knowledge_mode": "public_history_reconstruction"},
+            "payload": [
+                {"symbol": "sh600000", "fact_kind": "market_kline_daily_sh600000"},
+                {"symbol": "sh000001", "fact_kind": "market_kline_daily_sh000001"},
+            ],
+        }
+        stock = self._reconstructed_kline_fact([100, 101, 102, 103])
+        stock["quality"]["status"] = "partial"
+        benchmark = self._reconstructed_kline_fact([100, 101, 102, 103])
+        available = {
+            "market_kline_daily": manifest,
+            "market_kline_daily_sh600000": stock,
+            "market_kline_daily_sh000001": benchmark,
+        }
+        with patch("units.u30_cross_board.facts.read_fact",
+                   side_effect=lambda kind, mode: available.get(kind)):
+            member_facts, benchmark_fact, status = read_u14_kline_facts_for_members(
+                [{"symbol": "sh600000"}], mode="test"
+            )
+        self.assertEqual(member_facts, {})
+        self.assertIs(benchmark_fact, benchmark)
+        self.assertEqual(status, "member_kline_facts_missing")
 
     def test_u14_kline_fact_reader_keeps_missing_index_benchmark_unknown(self):
         from unittest.mock import patch
