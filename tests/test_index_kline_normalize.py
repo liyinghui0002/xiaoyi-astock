@@ -2,6 +2,7 @@ import unittest
 
 from core.index_kline_normalize import (
     assess_index_kline_date_coverage,
+    compare_index_kline_ohlc,
     attach_index_observation_metadata,
     normalize_index_kline_rows,
 )
@@ -9,6 +10,45 @@ from units.u14_market_feed import INDEX_NAMES, INDEX_SYMBOLS
 
 
 class IndexKlineNormalizerTests(unittest.TestCase):
+
+    def test_cross_source_ohlc_match_excludes_volume_and_amount(self):
+        left = [{
+            "data_date": "2026-12-28", "open": 100, "high": 105,
+            "low": 99, "close": 104, "volume": 1000, "amount": 50000,
+        }]
+        right = [{
+            "data_date": "2026-12-28", "open": 100, "high": 105,
+            "low": 99, "close": 104, "volume": 9999, "amount": 90000,
+        }]
+        result = compare_index_kline_ohlc(left, right)
+        self.assertEqual(result["status"], "match")
+        self.assertEqual(result["compared_field_count"], 4)
+        self.assertEqual(result["mismatches"], [])
+
+    def test_cross_source_ohlc_reports_price_mismatch(self):
+        left = [{"data_date": "2026-12-28", "open": 100, "high": 105, "low": 99, "close": 104}]
+        right = [{"data_date": "2026-12-28", "open": 100, "high": 105.2, "low": 99, "close": 104}]
+        result = compare_index_kline_ohlc(left, right)
+        self.assertEqual(result["status"], "mismatch")
+        self.assertEqual(result["mismatches"][0]["field"], "high")
+
+    def test_cross_source_ohlc_keeps_missing_dates_and_fields_incomplete(self):
+        left = [{"data_date": "2026-12-28", "open": 100, "high": 105, "low": 99, "close": 104}]
+        right = [
+            {"data_date": "2026-12-28", "open": 100, "high": None, "low": 99, "close": 104},
+            {"data_date": "2026-12-29", "open": 101, "high": 106, "low": 100, "close": 105},
+        ]
+        result = compare_index_kline_ohlc(left, right)
+        self.assertEqual(result["status"], "incomplete")
+        self.assertEqual(result["right_only_dates"], ["2026-12-29"])
+        self.assertEqual(result["unknown_fields"][0]["field"], "high")
+
+    def test_cross_source_ohlc_rejects_duplicate_dates_and_negative_tolerance(self):
+        duplicate = [{"data_date": "2026-12-28"}, {"data_date": "2026-12-28"}]
+        with self.assertRaisesRegex(ValueError, "duplicate_index_kline_date"):
+            compare_index_kline_ohlc(duplicate, [])
+        with self.assertRaisesRegex(ValueError, "negative_ohlc_tolerance"):
+            compare_index_kline_ohlc([], [], abs_tolerance=-0.01)
 
     def test_calendar_coverage_ignores_confirmed_closed_days(self):
         rows = [{"data_date": "2026-12-28"}, {"data_date": "2026-12-30"}]
