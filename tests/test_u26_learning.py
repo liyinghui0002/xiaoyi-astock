@@ -5,7 +5,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from unittest.mock import patch
 
-from units.u26_learning import (HORIZONS, U26Learning, _valid_bars, _classify_case, _build_learning_candidates, _data_quality_flags, _load_latest_cases, _evaluate_case)
+from units.u26_learning import (HORIZONS, U26Learning, _valid_bars, _classify_case, _build_learning_candidates, _build_short_horizon_learning_candidates, _data_quality_flags, _load_latest_cases, _evaluate_case)
 from core.pool import safe_public_payload
 
 
@@ -581,3 +581,43 @@ class U26LearningTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    def test_short_horizon_candidates_do_not_wait_for_60_day_maturity(self):
+        cases = []
+        for index in range(5):
+            is_error = index < 2
+            cases.append({
+                "key": f"u01_leader:sh60000{index}:2026-01-01",
+                "revision": 1,
+                "unit": "u01_leader",
+                "strategy_id": "u01_leader",
+                "unit_role": "strategy",
+                "source_boxes": ["recommend"] if is_error else ["candidate"],
+                "case_category": "leader",
+                "market_stage": "bull",
+                "rule_version": "v1",
+                "case_status": "pending",
+                "outcomes": {
+                    "3": {"status": "complete", "label": "fail" if is_error else "success",
+                          "ret_pct": -5.0 if is_error else 6.0, "max_drawdown_pct": -8.0 if is_error else -2.0},
+                    "5": {"status": "pending", "reason": "not_enough_sessions"},
+                    "60": {"status": "pending", "reason": "not_enough_sessions"},
+                },
+            })
+        candidates, below = _build_short_horizon_learning_candidates(
+            cases, min_samples=5, min_recurrence=2,
+        )
+        self.assertEqual(below, 0)
+        self.assertEqual(len(candidates), 1)
+        candidate = candidates[0]
+        self.assertEqual(candidate["horizon_days"], 3)
+        self.assertEqual(candidate["candidate_type"], "recommended_failure_pattern")
+        self.assertEqual(candidate["sample_count"], 5)
+        self.assertEqual(candidate["error_count"], 2)
+        self.assertEqual(candidate["counterexample_count"], 3)
+        self.assertEqual(candidate["validation_status"], "candidate_only_pending_independent_review")
+        self.assertEqual(candidate["approval_status"], "not_approved")
+        self.assertFalse(candidate["strategy_change_applied"])
+        self.assertTrue(all(ref["outcome_label"] == "fail" for ref in candidate["evidence_refs"]))
+        self.assertEqual(_build_learning_candidates(cases)[0], [])
