@@ -96,10 +96,10 @@ class U30CrossBoardTests(unittest.TestCase):
         rows = [
             {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
              "data_date": "2026-12-29", "collected_at": "2026-12-29T10:00:00+08:00",
-             "change_pct": 1.0},
+             "change_pct": 1.0, "quality_status": "ok"},
             {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
              "data_date": "2026-12-29", "collected_at": "2026-12-29T15:00:00+08:00",
-             "change_pct": 2.0},
+             "change_pct": 2.0, "quality_status": "ok"},
         ]
         timeline = build_board_event_timeline(rows)
         self.assertEqual(len(timeline), 1)
@@ -123,14 +123,22 @@ class U30CrossBoardTests(unittest.TestCase):
         self.assertEqual(timeline[0]["last_observed_date"], "2026-12-28")
         self.assertEqual(timeline[0]["state"], "observed_single_snapshot")
 
+    def test_timeline_rejects_missing_quality_status(self):
+        rows = [{
+            "kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
+            "data_date": "2026-12-29", "collected_at": "2026-12-29T15:00:00+08:00",
+            "change_pct": 8.0,
+        }]
+        self.assertEqual(build_board_event_timeline(rows), [])
+
     def test_timeline_computes_delta_without_claiming_causality(self):
         rows = [
             {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
              "data_date": "2026-12-28", "collected_at": "2026-12-28T15:00:00+08:00",
-             "change_pct": 1.0},
+             "change_pct": 1.0, "quality_status": "ok"},
             {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
              "data_date": "2026-12-29", "collected_at": "2026-12-29T15:00:00+08:00",
-             "change_pct": 3.0},
+             "change_pct": 3.0, "quality_status": "ok"},
         ]
         timeline = build_board_event_timeline(rows)
         self.assertEqual(timeline[0]["state"], "daily_return_accelerating")
@@ -144,7 +152,7 @@ class U30CrossBoardTests(unittest.TestCase):
         rows = [
             {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
              "data_date": "2026-12-28", "collected_at": "2026-12-28T15:00:00+08:00",
-             "change_pct": 5.0},
+             "change_pct": 5.0, "quality_status": "ok"},
             {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
              "data_date": "2026-12-29", "collected_at": "2026-12-29T15:00:00+08:00",
              "change_pct": 1.0},
@@ -159,7 +167,7 @@ class U30CrossBoardTests(unittest.TestCase):
         rows = [
             {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
              "data_date": "2026-12-24", "collected_at": "2026-12-24T15:00:00+08:00",
-             "change_pct": 1.0},
+             "change_pct": 1.0, "quality_status": "ok"},
             {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
              "data_date": "2026-12-29", "collected_at": "2026-12-29T15:00:00+08:00",
              "change_pct": 3.0},
@@ -372,6 +380,18 @@ class U30CrossBoardTests(unittest.TestCase):
             "membership_alignment_status": "same_as_of_date",
             "knowledge_mode": "public_history_reconstruction",
             "source_time_quality": "conservative_eod_proxy_not_verified_publication_time",
+            "stock_fact_ref": {
+                "fact_id": "stock-kline-fact", "fact_version": "v1",
+                "kind": "market_kline_daily", "data_date": target_date,
+                "collected_at": f"{target_date}T16:00:00+08:00",
+                "source_timestamp": "missing",
+            },
+            "benchmark_fact_ref": {
+                "fact_id": "benchmark-kline-fact", "fact_version": "v1",
+                "kind": "market_kline_daily", "data_date": target_date,
+                "collected_at": f"{target_date}T16:00:00+08:00",
+                "source_timestamp": "missing",
+            },
             "windows": windows,
             "pit_eligible": False,
         }
@@ -443,6 +463,39 @@ class U30CrossBoardTests(unittest.TestCase):
         self.assertEqual(result[0]["windows"]["5"]["status"], "insufficient_evidence")
         self.assertEqual(result[0]["windows"]["5"]["reason"], "unknown")
 
+    def test_u13_u14_flow_price_cross_validation_rejects_first_date_metadata_mismatch(self):
+        output = self._u13_public_output()
+        summary = read_u13_flow_window_summary(output, as_of="2026-12-29")
+        symbol_summary = summary["by_symbol"]["sh600000"]
+        response = {"symbol": "sh600000", "u13_flow_windows": symbol_summary}
+        matrix = self._u14_price_matrix(symbol_summary)
+        matrix["windows"]["3"]["first_date"] = "2026-12-01"
+        result = build_u13_u14_flow_price_validation(
+            [response], [matrix], as_of="2026-12-29"
+        )
+        self.assertEqual(
+            result[0]["windows"]["3"]["reason"],
+            "u13_u14_trading_session_dates_mismatch",
+        )
+
+    def test_u13_u14_flow_price_cross_validation_rejects_excess_return_arithmetic_mismatch(self):
+        output = self._u13_public_output()
+        summary = read_u13_flow_window_summary(output, as_of="2026-12-29")
+        symbol_summary = summary["by_symbol"]["sh600000"]
+        response = {"symbol": "sh600000", "u13_flow_windows": symbol_summary}
+        matrix = self._u14_price_matrix(
+            symbol_summary, stock_return=2.0,
+            benchmark_return=1.0, excess_return=2.5,
+        )
+        result = build_u13_u14_flow_price_validation(
+            [response], [matrix], as_of="2026-12-29"
+        )
+        self.assertEqual(
+            result[0]["windows"]["3"]["reason"],
+            "u14_excess_return_arithmetic_mismatch",
+        )
+        self.assertEqual(result[0]["windows"]["3"]["status"], "insufficient_evidence")
+
     def test_u13_u14_flow_price_cross_validation_rejects_unverified_price_time_quality(self):
         output = self._u13_public_output()
         summary = read_u13_flow_window_summary(output, as_of="2026-12-29")
@@ -500,6 +553,17 @@ class U30CrossBoardTests(unittest.TestCase):
         self.assertIn("技术依据=", item["reason"])
         self.assertIn("public_output:u13_fund_flow", item["source_ids"])
         self.assertIn("fact:market_kline_daily", item["source_ids"])
+        refs = [ref for ref in item["evidence_refs"] if ref.get("unit_id") in {
+            "u13_fund_flow", "u14_market_feed"
+        }]
+        self.assertEqual(sum(ref.get("unit_id") == "u13_fund_flow" for ref in refs), 1)
+        self.assertEqual(sum(ref.get("unit_id") == "u14_market_feed" for ref in refs), 2)
+        self.assertTrue(all(
+            ref.get(field) not in {"missing", "fact_manifest"}
+            for ref in refs
+            for field in ("published_at", "run_id", "rule_version")
+            if field in ref
+        ))
         self.assertTrue(any("严格PIT" in risk for risk in item["risks"]))
 
     def test_u30_watchlist_does_not_claim_u13_u14_sources_without_comparable_windows(self):
