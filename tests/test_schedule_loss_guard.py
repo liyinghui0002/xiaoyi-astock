@@ -73,7 +73,7 @@ class ScheduleLossGuardTests(unittest.TestCase):
         self.assertEqual(guard_reason(now, [run]), "skip_unknown_schedule_time")
 
     def test_api_extracts_http_status_separately_from_body(self):
-        completed = SimpleNamespace(returncode=0, stdout='{"ok":true}\\n204')
+        completed = SimpleNamespace(returncode=0, stdout='{"ok":true}\n204')
         with patch("ci.schedule_guard.subprocess.run", return_value=completed):
             rc, body, status = _api("token", "/dispatches", method="POST", body={"ref": "main"})
         self.assertEqual(rc, 0)
@@ -81,7 +81,7 @@ class ScheduleLossGuardTests(unittest.TestCase):
         self.assertEqual(status, 204)
 
     def test_api_returns_nonzero_for_http_error_with_body(self):
-        completed = SimpleNamespace(returncode=22, stdout='{"message":"forbidden"}\\n403')
+        completed = SimpleNamespace(returncode=22, stdout='{"message":"forbidden"}\n403')
         with patch("ci.schedule_guard.subprocess.run", return_value=completed):
             rc, body, status = _api("token", "/runs")
         self.assertEqual(rc, 22)
