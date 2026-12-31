@@ -3505,3 +3505,12 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - **本轮代码**：候选新增schedule Cron run-name标记；守卫使用现有SCHEDULE_MAP识别afterhours/watchdog目标组；近期workflow_dispatch watchdog独立30分钟冷却；active状态覆盖requested/pending/waiting/queued/in_progress；未知状态fail-closed。新增迟到premarket、目标Cron、dispatch冷却和未知状态回归。
 - **写入状态**：代码/测试提交与run-name工作流元数据已写入PR #484分支；自学习、PROGRESS与ERRORS同步记录正在本分支完成。最终HEAD及精确CI尚待全部文档写入后再触发/回读。
 - **边界**：PR仍Draft/Open/未合并；未改main生产Cron、外部Work cron、Secret、Runner权限、通知设置、runtime-data或策略；未手动dispatch/rerun。真实自然15:45回执尚未观察，不能声称调度恢复。
+
+
+## 2026-12-31 15:59 +08｜afterhours误判的第二种真实Cron与独立回归
+
+- **自然事件**：Run 52927349330为event=schedule、actor=liyinghui0002，但实际Cron是20 1 * * 1-5（09:20 auction），于15:57 +08迟到执行；runtime回执group=auction、phase=afterhours、status=done，U14 success但written=0，U17 skipped（phase_outside_auction_window）。它不是15:45 watchdog，也不能证明afterhours组完成。
+- **同一时段补跑**：15:55 Run 52927036575为workflow_dispatch、actor=github-actions[bot]，watchdog catchup_plan=[afterhours]；U22/U23/U27 success，U13/U26 partial。
+- **候选回归**：PR #484的schedule_guard已按run-name Cron映射组；新增迟到auction schedule反例，避免只测试premarket样本。此前候选HEAD 4338278f65b38bdbb098f3e551854396b73e5d63已通过U28 2914 tests / OK、U27 notification safety、fingerprint map、Freshness；新增auction测试后的新HEAD需重新验收。
+- **数据边界**：U14市场快照source_timestamp仍missing，market_all为cross_source_sampled，指数基准日K仍缺失；U30仍不可使用该回执作合格PIT输入。
+- **安全边界**：PR仍Draft/Open/未合并；未改main生产Cron、外部Work cron、Secret、Runner权限、通知、runtime-data或交易策略。

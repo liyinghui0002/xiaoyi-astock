@@ -841,11 +841,11 @@
       ],
       "root_cause_status": "probable",
       "regression_test": "tests/test_schedule_loss_guard.py",
-      "regression_test_status": "candidate_regressions_added_ci_pending_natural_receipt",
+      "regression_test_status": "candidate_2914_tests_pass_auction_regression_pending_ci_and_natural_receipt",
       "recorded_date": "2026-12-31",
       "recurrence_count": 4,
       "observation_count": 1,
-      "classification_note": "2026-12-31交易日schedule事件整仓归零（08:40早盘/09:20竞价/盘中/日频/预布局/watchdog全丢）；E-163所建外部兜底随实例重置丢失（external_fallback_not_durable）。治理：dispatch watchdog补齐四组+早报豁免补发accepted；根治为仓库内schedule-loss-guard自愈守卫（workflow_run/push触发+GITHUB_TOKEN自动dispatch）+报告窗口放宽（morning 09:40/close 15:10/closing 16:00）+runbook固化。auction出窗不补为当日唯一不可恢复项。 新增复现：迟到的08:40 premarket schedule在15:15到达，被旧守卫误判afterhours fresh；候选增加Cron槽位身份、afterhours目标组过滤、独立workflow_dispatch watchdog冷却及active状态fail-closed。"
+      "classification_note": "2026-12-31交易日schedule事件整仓归零（08:40早盘/09:20竞价/盘中/日频/预布局/watchdog全丢）；E-163所建外部兜底随实例重置丢失（external_fallback_not_durable）。治理：dispatch watchdog补齐四组+早报豁免补发accepted；根治为仓库内schedule-loss-guard自愈守卫（workflow_run/push触发+GITHUB_TOKEN自动dispatch）+报告窗口放宽（morning 09:40/close 15:10/closing 16:00）+runbook固化。auction出窗不补为当日唯一不可恢复项。 新增复现：迟到的08:40 premarket schedule在15:15到达，被旧守卫误判afterhours fresh；候选增加Cron槽位身份、afterhours目标组过滤、独立workflow_dispatch watchdog冷却及active状态fail-closed。 新的迟到自然事件Run 52927349330携带09:20 auction Cron却在15:57盘后执行，U14 written=0、U17 skipped；15:55另有workflow_dispatch watchdog补跑afterhours。"
     }
   ],
   "limitations": [
