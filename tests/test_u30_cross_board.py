@@ -1646,6 +1646,32 @@ class U30CrossBoardTests(unittest.TestCase):
         self.assertIs(benchmark_fact, benchmark)
         self.assertEqual(status, "member_kline_facts_missing")
 
+    def test_u14_kline_fact_reader_rejects_non_ok_benchmark_fact(self):
+        from unittest.mock import patch
+        manifest = {
+            "quality": {"status": "partial", "knowledge_mode": "public_history_reconstruction"},
+            "payload": [
+                {"symbol": "sh600000", "fact_kind": "market_kline_daily_sh600000"},
+                {"symbol": "sh000001", "fact_kind": "market_kline_daily_sh000001"},
+            ],
+        }
+        stock = self._reconstructed_kline_fact([100, 101, 102, 103])
+        benchmark = self._reconstructed_kline_fact([100, 101, 102, 103])
+        benchmark["quality"]["status"] = "partial"
+        available = {
+            "market_kline_daily": manifest,
+            "market_kline_daily_sh600000": stock,
+            "market_kline_daily_sh000001": benchmark,
+        }
+        with patch("units.u30_cross_board.facts.read_fact",
+                   side_effect=lambda kind, mode: available.get(kind)):
+            member_facts, benchmark_fact, status = read_u14_kline_facts_for_members(
+                [{"symbol": "sh600000"}], mode="test"
+            )
+        self.assertEqual(set(member_facts), {"sh600000"})
+        self.assertIsNone(benchmark_fact)
+        self.assertEqual(status, "benchmark_fact_missing")
+
     def test_u14_kline_fact_reader_keeps_missing_index_benchmark_unknown(self):
         from unittest.mock import patch
         manifest = {
