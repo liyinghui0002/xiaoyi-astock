@@ -32,6 +32,12 @@ def board_fact(kind, day, collected_at, rows):
 
 class U30CrossBoardTests(unittest.TestCase):
 
+    def test_u30_declares_u13_industry_flow_as_optional_read_only_fact(self):
+        self.assertIn(
+            "sector_fund_flow_industry_daily",
+            U30CrossBoard.optional_facts,
+        )
+
     def test_recent_fact_loader_reads_exact_dates_and_sorts_ascending(self):
         available = {
             "2026-12-28": {"kind": "boards_industry", "data_date": "2026-12-28",
