@@ -30,7 +30,8 @@
 ## 四、状态边界
 
 - **已执行**：建立独立分支并提交上述代码与回归测试。
-- **待验证**：GitHub Actions精确HEAD CI、完整单测、PR diff及测试日志回读。
+- **精确HEAD验证通过**：候选HEAD `1ff65d7bddc809a657af718a9c4feb6542ecccc6` 的 GitHub Actions `U27 notification safety tests` Run `52898597137` SUCCESS；`U28 pre-layout research tests` Run `52898597122` SUCCESS，完整测试 `2885 tests OK`，preflight步骤SUCCESS；`Error fingerprint map CI` Run `52898597133` SUCCESS；`Pull request branch freshness` Run `52898597159` SUCCESS。测试日志已回读。
+- **首轮失败已修正**：前一轮发现用户展示旧断言、测试续行语法和ERRORS Blob索引未同步；修复后上述精确HEAD四项检查全部SUCCESS。
 - **未执行**：合并、生产schedule自然运行、真实补发、渠道发送及设备送达验证。
 - **重要区分**：`resend_authorized`记录一次性窗口豁免来源；`event=schedule`识别自然调度事件；两者是不同字段、不同用途。provider accepted不等于手机已送达。
 
