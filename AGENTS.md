@@ -717,7 +717,7 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - GitHub `event=schedule` 只是自然调度来源证明，不代表它属于当前需要验收的业务槽位；必须解析workflow run-name中的原始Cron，并通过`ci.schedule_registry.SCHEDULE_MAP`识别组别。
 - 北京时间15:05–16:10的盘后守卫，只能把`afterhours`或`watchdog`自然Cron作为新鲜活性；迟到的盘前/集合竞价/其他Cron不得掩盖盘后缺失。
 - `workflow_dispatch`永远不算自然schedule；近期watchdog手动补跑使用独立30分钟冷却，活动运行状态`requested/pending/waiting/queued/in_progress`阻止重复派发。未知状态、无效时间或未来时间必须fail-closed。
-- `scheduled-run.yml`的run-name必须显式记录Cron或`manual:<group>`，并用回归验证其可被API读回。HTTP GET 200、dispatch 204及响应schema校验保持独立；204仅代表accepted。
+- `scheduled-run.yml`的run-name必须显式记录Cron或`manual:<group>`，并用回归验证其可被API读回；workflow直接执行`python3 ci/schedule_guard.py`时必须通过隔离脚本入口导入测试。HTTP GET 200、dispatch 204及响应schema校验保持独立；204仅代表accepted。
 - 不以本地CI代替真实自然运行；下一自然afterhours/watchdog需回读display_title、event、Cron组别和业务组终态回执。
 
 ## U14_INDEX_PROVIDER_RIGHTS_GATE_001｜五指数历史K线供应商许可与PIT隔离
