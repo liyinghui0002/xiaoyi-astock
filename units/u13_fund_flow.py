@@ -158,14 +158,16 @@ def _cross_source_sign_check(daily_records: list[dict[str, Any]],
     if not rank_record:
         return {"status": "rank_unavailable"}
     rank_sign = _net_sign(rank_record.get("net_amount"))
+    if rank_sign is None:
+        return {"status": "rank_amount_unknown"}
     daily_sign = None
     for row in daily_records or []:
         candidate = _net_sign(row.get("net_amount"))
         if candidate is not None:
             daily_sign = candidate
             break
-    if rank_sign is None or daily_sign is None:
-        return {"status": "unavailable"}
+    if daily_sign is None:
+        return {"status": "daily_amount_unknown"}
     if rank_sign == 0 or daily_sign == 0:
         status = "flat_comparison"
     else:
@@ -323,8 +325,14 @@ def _fund_flow_freshness_by_symbol(
     symbols: list[str],
     expected_trading_days: list[str] | None,
     as_of: str,
+    verified_publication_deadlines: dict[str, str] | None = None,
 ) -> dict[str, dict[str, Any]]:
-    """Expose per-symbol latest completed trading day, source time and collection age."""
+    """Expose per-symbol freshness without guessing an unpublished provider deadline.
+
+    Deadline keys are '<vendor>:<YYYY-MM-DD>' (or '*:<YYYY-MM-DD>') and may be
+    supplied only when a source-specific publication deadline is verified.
+    Missing the latest completed session stays UNKNOWN/pending until that deadline.
+    """
     expected_latest = expected_trading_days[-1] if expected_trading_days else None
 
     def parse_instant(raw: Any) -> datetime | None:
@@ -366,14 +374,21 @@ def _fund_flow_freshness_by_symbol(
             if cutoff is not None and collected is not None else None
         )
 
+        def verified_deadline_passed(vendor: str) -> bool:
+            deadlines = verified_publication_deadlines or {}
+            raw_deadline = deadlines.get(f"{vendor}:{expected_latest}") or deadlines.get(f"*:{expected_latest}")
+            deadline = parse_instant(raw_deadline)
+            return bool(deadline is not None and cutoff is not None and cutoff > deadline)
+
         if expected_latest is None:
             status = "calendar_unknown"
         elif latest is None:
-            status = "missing"
+            status = "stale" if verified_deadline_passed("unknown") else "awaiting_source_publication"
         elif latest_day > expected_latest:
             status = "future_data_date"
         elif latest_day < expected_latest:
-            status = "stale"
+            vendor = str(latest.get("vendor") or "unknown")
+            status = "stale" if verified_deadline_passed(vendor) else "awaiting_source_publication"
         elif source_available is None or collected is None:
             status = "missing_source_or_collection_time"
         elif collected < source_available:
@@ -671,26 +686,43 @@ class U13FundFlow(UnitBase):
                 # Preserve the earliest observed instant per trading day before
                 # replacing rows: first observation is the tightest honest upper
                 # bound for date-only providers and must not be reset each refresh.
-                prior_first_observed: dict[str, datetime] = {}
+                selected_vendor = (
+                    "eastmoney" if provider == "eastmoney_stock_moneyflow" else "sina"
+                )
+                prior_first_observed: dict[tuple[str, str], datetime] = {}
                 for prior_row in merged:
                     if str(prior_row.get("symbol")) != symbol:
                         continue
                     prior_day = str(prior_row.get("data_date") or "")
                     if not _is_canonical_day(prior_day):
                         continue
+                    prior_vendor = str(prior_row.get("vendor") or "").strip().lower()
+                    if not prior_vendor:
+                        prior_source = str(prior_row.get("source") or "").strip()
+                        prior_vendor = (
+                            "eastmoney" if prior_source == "eastmoney_stock_moneyflow"
+                            else "sina" if prior_source == "sina_stock_moneyflow_history"
+                            else ""
+                        )
+                    # First observation is source-specific. Never carry an Eastmoney
+                    # observation timestamp into a Sina fallback row (or vice versa).
+                    if prior_vendor != selected_vendor:
+                        continue
                     observed = _earliest_observed_at(prior_row)
                     if observed is None:
                         continue
-                    current = prior_first_observed.get(prior_day)
+                    key = (prior_day, prior_vendor)
+                    current = prior_first_observed.get(key)
                     if current is None or observed < current:
-                        prior_first_observed[prior_day] = observed
+                        prior_first_observed[key] = observed
                 merged = [record for record in merged
                           if str(record.get("symbol")) != symbol]
                 refresh_now = now_sh()
                 for record in daily_rows:
                     observed_at = refresh_now.isoformat()
                     norm_day = str(record.get("data_date") or record.get("trade_date") or "")
-                    prior_observed = prior_first_observed.get(norm_day)
+                    row_vendor = str(record.get("vendor") or selected_vendor).strip().lower()
+                    prior_observed = prior_first_observed.get((norm_day, row_vendor))
                     first_dt = refresh_now if prior_observed is None else min(prior_observed, refresh_now)
                     first_observed_at = first_dt.isoformat()
                     provider_available_at = str(record.get("source_available_at") or "").strip()
@@ -751,7 +783,7 @@ class U13FundFlow(UnitBase):
                 for status in ("fresh", "stale", "missing", "calendar_unknown",
                                "future_data_date", "future_collection_time",
                                "missing_source_or_collection_time", "invalid_timestamp_order",
-                               "source_not_yet_public")
+                               "source_not_yet_public", "awaiting_source_publication")
             }
             consistency_checked, consistency_mismatch = _internal_consistency_counts(flow_records)
             time_evidence_counts = _time_evidence_counts(flow_records)
@@ -822,6 +854,7 @@ class U13FundFlow(UnitBase):
         sector_board_cursor = int(sector_quality.get("next_board_cursor") or 0)
         sector_symbol_cursor = int(sector_quality.get("next_symbol_cursor") or 0)
         sector_fetch_status = "cached" if sector_rows else "unavailable"
+        sector_snapshot_failure_category = "not_attempted"
         sector_boards_fetched = 0
         sector_lookup_failed = 0
         sector_allowed = (self.mode == "normal" and replay is None
@@ -829,6 +862,7 @@ class U13FundFlow(UnitBase):
                           and bool(p.get("sector_linkage_enabled", True)))
         if sector_allowed:
             sector_fetch_status = "not_attempted"
+            sector_snapshot_failure_category = "none"
             board_map: dict[str, str] = dict(board_code_by_name)
             board_list_order = ""
             try:
@@ -842,8 +876,10 @@ class U13FundFlow(UnitBase):
                     if code and name:
                         board_map[name] = code
                 sector_fetch_status = "board_list_ok"
-            except (sources.FetchError, ValueError, TypeError):
+            except (sources.FetchError, ValueError, TypeError) as exc:
                 sector_fetch_status = "board_list_failed"
+                sector_snapshot_failure_category = (
+                    sector_fund_flow.classify_sector_flow_failure(exc))
             name_by_code = {code: name for name, code in board_map.items()}
             keep_rows = max(5, min(int(p.get("sector_history_keep_rows", 30)), 120))
             board_limit = max(0, min(int(p.get("sector_history_fetch_limit", 2)), 10))
@@ -982,7 +1018,12 @@ class U13FundFlow(UnitBase):
         complete_windows = {"3": 0, "5": 0, "10": 0, "20": 0}
         sector_linkage_annotated = 0
         cross_source_checked = 0
+        cross_source_agree = 0
         cross_source_disagree = 0
+        cross_source_flat = 0
+        cross_source_rank_unavailable = 0
+        cross_source_rank_amount_unknown = 0
+        cross_source_daily_amount_unknown = 0
         for index, (symbol, row) in enumerate(selected.items()):
             row = row or {}
             minute_status = "not_requested"
@@ -1034,10 +1075,21 @@ class U13FundFlow(UnitBase):
                 [record for record in symbol_flow
                  if str(record.get("data_date") or "") == target_date],
                 rank_by_symbol.get(symbol))
-            if multi_source_check.get("status") in ("agree", "disagree", "flat_comparison"):
+            cross_source_status = multi_source_check.get("status")
+            if cross_source_status in ("agree", "disagree", "flat_comparison"):
                 cross_source_checked += 1
-            if multi_source_check.get("status") == "disagree":
+            if cross_source_status == "agree":
+                cross_source_agree += 1
+            elif cross_source_status == "disagree":
                 cross_source_disagree += 1
+            elif cross_source_status == "flat_comparison":
+                cross_source_flat += 1
+            elif cross_source_status == "rank_unavailable":
+                cross_source_rank_unavailable += 1
+            elif cross_source_status == "rank_amount_unknown":
+                cross_source_rank_amount_unknown += 1
+            elif cross_source_status == "daily_amount_unknown":
+                cross_source_daily_amount_unknown += 1
 
             amount = row.get("amount")
             turnover = row.get("turnover")
@@ -1118,13 +1170,19 @@ class U13FundFlow(UnitBase):
             "fund_flow_internal_consistency_mismatch_records": final_consistency_mismatch,
             "fund_flow_provider_switch_count": len(provider_switches),
             "fund_flow_cross_source_sign_checked": cross_source_checked,
+            "fund_flow_cross_source_sign_agree": cross_source_agree,
             "fund_flow_cross_source_sign_disagree": cross_source_disagree,
+            "fund_flow_cross_source_sign_flat": cross_source_flat,
+            "fund_flow_cross_source_sign_rank_unavailable": cross_source_rank_unavailable,
+            "fund_flow_cross_source_sign_rank_amount_unknown": cross_source_rank_amount_unknown,
+            "fund_flow_cross_source_sign_daily_amount_unknown": cross_source_daily_amount_unknown,
             "sector_linkage_fact_available": bool(sector_rows),
             "sector_boards_covered": sector_boards_covered,
             "sector_boards_known": sector_boards_known,
             "sector_linkage_annotated": sector_linkage_annotated,
             "sector_linkage_unknown": len(watch) - sector_linkage_annotated,
             "sector_fetch_status": sector_fetch_status,
+            "sector_snapshot_failure_category": sector_snapshot_failure_category,
             "sector_boards_fetched_this_run": sector_boards_fetched,
             "sector_industry_lookup_failed_this_run": sector_lookup_failed,
             "intraday_rank_status": rank_status, "intraday_rank_symbols": len(rank_records),
