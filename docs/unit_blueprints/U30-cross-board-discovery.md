@@ -411,7 +411,7 @@ P4纯函数、公开输出消费和状态变化回归已由PR #359合入main；�
 
 ### 30.5 来源引用必须由可比较证据支撑（2026-12-31）
 
-- U30观察项可以显示每期限的UNKNOWN及具体原因，但只有 `comparable_window_count > 0` 时，才把U13资金窗口和U14日K列为本条股票的有效来源ID/证据引用。
-- 若互验结果为 `insufficient_evidence`、可比较窗口数为0，或缺少对应窗口，不得仅因函数返回了占位验证对象，就将U13/U14写入股票级有效来源引用；应保留UNKNOWN原因。
+- U30观察项可以显示每期限的UNKNOWN及具体原因，但只有逐项窗口记录中实际存在 `status=comparable_descriptive` 时，才把U13资金窗口和U14日K列为本条股票的有效来源ID/证据引用；不能只信任汇总计数。
+- 若互验结果为 `insufficient_evidence`、没有实际可比较窗口，或只存在占位验证对象/陈旧汇总计数，不得将U13/U14写入股票级有效来源引用；应保留UNKNOWN原因。
 - 该规则防止“读取过/尝试过某来源”被误写成“该来源已为本股票提供可用证据”。不改变上游策略结论，也不把部分窗口覆盖伪装成完整互验。
-- 回归测试：`test_u30_watchlist_does_not_claim_u13_u14_sources_without_comparable_windows`；必须验证无可比较窗口时不出现U13/U14有效来源ID或证据引用，且资金/技术依据仍显式UNKNOWN。
+- 回归测试：`test_u30_watchlist_does_not_claim_u13_u14_sources_without_comparable_windows`；必须验证即使汇总计数误报为4、但没有实际可比较窗口时，也不出现U13/U14有效来源ID或证据引用，且资金/技术依据仍显式UNKNOWN。
