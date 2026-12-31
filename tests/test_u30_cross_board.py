@@ -88,10 +88,10 @@ class U30CrossBoardTests(unittest.TestCase):
         rows = [
             {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
              "data_date": "2026-12-29", "collected_at": "2026-12-29T10:00:00+08:00",
-             "change_pct": 1.0},
+             "change_pct": 1.0, "quality_status": "ok"},
             {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
              "data_date": "2026-12-29", "collected_at": "2026-12-29T15:00:00+08:00",
-             "change_pct": 2.0},
+             "change_pct": 2.0, "quality_status": "ok"},
         ]
         timeline = build_board_event_timeline(rows)
         self.assertEqual(len(timeline), 1)
@@ -102,10 +102,10 @@ class U30CrossBoardTests(unittest.TestCase):
         rows = [
             {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
              "data_date": "2026-12-28", "collected_at": "2026-12-28T15:00:00+08:00",
-             "change_pct": 1.0},
+             "change_pct": 1.0, "quality_status": "ok"},
             {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
              "data_date": "2026-12-29", "collected_at": "2026-12-29T15:00:00+08:00",
-             "change_pct": 3.0},
+             "change_pct": 3.0, "quality_status": "ok"},
         ]
         timeline = build_board_event_timeline(rows)
         self.assertEqual(timeline[0]["state"], "daily_return_accelerating")
@@ -113,16 +113,19 @@ class U30CrossBoardTests(unittest.TestCase):
         self.assertEqual(timeline[0]["daily_return_delta_pp"], 2.0)
         self.assertEqual(timeline[0]["state_semantics"],
                          "daily_return_acceleration_only_not_cumulative_board_strength")
+        self.assertEqual(timeline[0]["observation_interval_trading_sessions"], 2)
+        self.assertTrue(timeline[0]["observation_sessions_consecutive"])
+        self.assertEqual(timeline[0]["delta_interpretation_status"], "consecutive_trading_sessions")
         self.assertTrue(timeline[0]["temporal_order_only"])
 
     def test_positive_board_return_can_decelerate_without_board_being_negative(self):
         rows = [
             {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
              "data_date": "2026-12-28", "collected_at": "2026-12-28T15:00:00+08:00",
-             "change_pct": 5.0},
+             "change_pct": 5.0, "quality_status": "ok"},
             {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
              "data_date": "2026-12-29", "collected_at": "2026-12-29T15:00:00+08:00",
-             "change_pct": 1.0},
+             "change_pct": 1.0, "quality_status": "ok"},
         ]
         timeline = build_board_event_timeline(rows)
         self.assertEqual(timeline[0]["state"], "daily_return_decelerating")
@@ -134,14 +137,18 @@ class U30CrossBoardTests(unittest.TestCase):
         rows = [
             {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
              "data_date": "2026-12-24", "collected_at": "2026-12-24T15:00:00+08:00",
-             "change_pct": 1.0},
+             "change_pct": 1.0, "quality_status": "ok"},
             {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
              "data_date": "2026-12-29", "collected_at": "2026-12-29T15:00:00+08:00",
-             "change_pct": 3.0},
+             "change_pct": 3.0, "quality_status": "ok"},
         ]
         timeline = build_board_event_timeline(rows)
         self.assertEqual(timeline[0]["previous_observed_date"], "2026-12-24")
         self.assertEqual(timeline[0]["observation_interval_calendar_days"], 5)
+        self.assertGreater(timeline[0]["observation_interval_trading_sessions"], 2)
+        self.assertFalse(timeline[0]["observation_sessions_consecutive"])
+        self.assertEqual(timeline[0]["state"], "observed_return_delta_nonconsecutive_sessions")
+        self.assertEqual(timeline[0]["state_semantics"], "observed_daily_return_delta_only_not_acceleration")
         self.assertEqual(timeline[0]["daily_return_delta_pp"], 2.0)
         self.assertEqual(
             timeline[0]["delta_basis"],
@@ -721,6 +728,80 @@ class U30CrossBoardTests(unittest.TestCase):
         self.assertIsNone(result[0]["relative_to_board_mean_change_pct"])
         self.assertTrue(all(item["change_pct"] is None for item in result[0]["board_context"]))
         self.assertTrue(all(item["data_date"] is None for item in result[0]["board_context"]))
+
+
+    def test_timeline_excludes_explicitly_degraded_or_unknown_quality_snapshots(self):
+        rows = [
+            {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
+             "data_date": "2026-12-28", "collected_at": "2026-12-28T15:00:00+08:00",
+             "change_pct": 1.0, "quality_status": "ok"},
+            {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
+             "data_date": "2026-12-29", "collected_at": "2026-12-29T15:00:00+08:00",
+             "change_pct": 9.0, "quality_status": "degraded"},
+            {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
+             "data_date": "2026-12-30", "collected_at": "2026-12-30T15:00:00+08:00",
+             "change_pct": 8.0, "quality_status": "unknown"},
+        ]
+        timeline = build_board_event_timeline(rows)
+        self.assertEqual(len(timeline), 1)
+        self.assertEqual(timeline[0]["last_observed_date"], "2026-12-28")
+        self.assertEqual(timeline[0]["state"], "observed_single_snapshot")
+
+    def test_timeline_rejects_missing_quality_status(self):
+        rows = [{
+            "kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
+            "data_date": "2026-12-29", "collected_at": "2026-12-29T15:00:00+08:00",
+            "change_pct": 8.0,
+        }]
+        self.assertEqual(build_board_event_timeline(rows), [])
+
+    def test_timeline_distinguishes_missing_return_change_from_single_snapshot(self):
+        rows = [
+            {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
+             "data_date": "2026-12-28", "collected_at": "2026-12-28T15:00:00+08:00",
+             "change_pct": None, "quality_status": "ok"},
+            {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
+             "data_date": "2026-12-29", "collected_at": "2026-12-29T15:00:00+08:00",
+             "change_pct": 3.0, "quality_status": "ok"},
+        ]
+        timeline = build_board_event_timeline(rows)
+        self.assertEqual(len(timeline[0]["observed_dates"]), 2)
+        self.assertEqual(timeline[0]["state"], "observed_change_unavailable")
+        self.assertEqual(timeline[0]["delta_interpretation_status"], "change_unavailable")
+        self.assertEqual(timeline[0]["state_semantics"], "observed_daily_return_change_unavailable")
+        self.assertIsNone(timeline[0]["daily_return_delta_pp"])
+
+    def test_timeline_keeps_acceleration_unknown_when_exchange_calendar_unknown(self):
+        from unittest.mock import patch
+        rows = [
+            {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
+             "data_date": "2026-12-28", "collected_at": "2026-12-28T15:00:00+08:00",
+             "change_pct": 1.0, "quality_status": "ok"},
+            {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
+             "data_date": "2026-12-29", "collected_at": "2026-12-29T15:00:00+08:00",
+             "change_pct": 3.0, "quality_status": "ok"},
+        ]
+        with patch("units.u30_cross_board.trade_calendar.is_trading_day", return_value=None):
+            timeline = build_board_event_timeline(rows)
+        self.assertEqual(timeline[0]["state"], "observed_return_delta_calendar_unknown")
+        self.assertIsNone(timeline[0]["observation_interval_trading_sessions"])
+        self.assertIsNone(timeline[0]["observation_sessions_consecutive"])
+        self.assertEqual(timeline[0]["delta_interpretation_status"], "calendar_unknown")
+        self.assertEqual(timeline[0]["daily_return_delta_pp"], 2.0)
+
+    def test_timeline_does_not_label_holiday_observation_as_acceleration(self):
+        rows = [
+            {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
+             "data_date": "2026-12-31", "collected_at": "2026-12-31T15:00:00+08:00",
+             "change_pct": 1.0, "quality_status": "ok"},
+            {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
+             "data_date": "2027-01-01", "collected_at": "2027-01-01T15:00:00+08:00",
+             "change_pct": 3.0, "quality_status": "ok"},
+        ]
+        timeline = build_board_event_timeline(rows)
+        self.assertEqual(timeline[0]["state"], "observed_date_not_trading_day")
+        self.assertIsNone(timeline[0]["observation_sessions_consecutive"])
+        self.assertEqual(timeline[0]["delta_interpretation_status"], "invalid_observed_date")
 
     def test_relative_change_is_unknown_when_only_some_member_boards_are_same_day(self):
         overlaps = [{
