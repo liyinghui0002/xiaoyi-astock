@@ -1,0 +1,30 @@
+# U27报告展示与E-172目标Cron组感知watchdog（2026-12-31）
+
+## 现场证据
+
+1. **E-172自然调度组误判**：自然schedule Run `52927349330` 于2026-12-31 15:57 +08到达，但其Cron为`20 1 * * 1-5`（auction）。runtime receipt显示`group=auction`，不是afterhours。16:05 Guard Run `52928398458`仍输出`skip_fresh`，旧守卫把任意新鲜schedule当成当前盘后活性，可能掩盖15:10 afterhours缺失。
+2. **dispatch/业务/通知分层**：Guard Run `52907499171`触发watchdog后，scheduled-run Run `52907522406`为`workflow_dispatch`，业务回执`status=skipped`、`receipts=[]`；同一run通知步骤PushPlus accepted，但用户设备实收仍UNKNOWN。平台接受dispatch不等于业务组成功；provider accepted不等于设备送达。
+3. **U27展示**：主线已有后台`source_sections`完整保留事实血缘、用户Markdown只显示业务语义/中文时效标签，并已有跨单元全球新闻去重实现。本轮只补齐query参数区分文章ID的回归测试，不重复移植已有实现。
+
+## 修复与规则
+
+- `scheduled-run.yml` run-name显式记录原始Cron，手动运行记录`manual:<group>`。
+- 守卫使用`ci.schedule_registry.SCHEDULE_MAP`识别自然schedule组；15:05–16:10只接受afterhours/watchdog Cron作为盘后新鲜活性。
+- 迟到premarket/auction不再掩盖afterhours缺失；workflow_dispatch不算自然schedule，近期watchdog手动dispatch走独立30分钟冷却。
+- `requested/pending/waiting/queued/in_progress`均阻止重复dispatch；未知状态、无效/未来时间fail-closed。
+- 保留main已有HTTP transport/HTTP status/schema校验：GET必须200，dispatch必须204；204只表示accepted。
+
+## 回归
+
+- afterhours窗口忽略迟到premarket/auction Cron。
+- afterhours/watchdog正确Cron可以阻止重复补跑。
+- 手动watchdog dispatch只触发独立冷却，手动其他组不冒充自然活性。
+- 未知/缺失Cron标签不算新鲜；run-name包含Cron或manual group。
+- U27新闻去重保留query参数中的不同article ID，同时合并同ID参数顺序/fragment变化。
+- 学习测试持续区分workflow_dispatch、业务skipped、provider accepted与设备实收UNKNOWN。
+
+## 边界与验收
+
+本候选不修改生产Cron表达式、Secret、Runner权限、通知开关/收件人、交易逻辑或runtime-data，不执行dispatch/rerun，不发送真实通知。E-163精确27槽位健康审计已在main，U27用户展示/新闻去重实现也已在main，本次不重复移植。
+
+CI只能验证守卫决策和代码契约。合并后下一次自然afterhours/watchdog必须回读GitHub API的event、display_title、Cron映射组别、runtime-data业务组终态和通知分层回执；设备实收仍需可信设备回执或用户确认。
