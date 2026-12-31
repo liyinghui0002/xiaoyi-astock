@@ -96,4 +96,4 @@
 
 ## 9. 2027-01-01 从最新main重建
 
-本分支基于main `83003004076ce72e877394e88519aa2b8c2ac612`创建，承载审计稿、蓝图补充稿、改造矩阵与本接手入口四份文档。旧PR #521因base漂移保留作历史候选；新分支经创建PR后再记录PR号与精确HEAD。不得把旧PR的CI结果用于新分支验收。
+本分支基于main `83003004076ce72e877394e88519aa2b8c2ac612`创建，承载审计稿、蓝图补充稿、改造矩阵与本接手入口四份文档。新PR为[#525](https://github.com/liyinghui0002/xiaoyi-astock/pull/525)，Draft/Open；创建时HEAD为`520579b99ea2c42805ad95c7f95e38a4e3e529f6`，后续每次文档更新都必须重新回读PR实时HEAD和Freshness。旧PR #521因base漂移保留作历史候选；不得把旧PR的CI结果用于新PR验收。
