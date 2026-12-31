@@ -533,6 +533,7 @@ U30只有在以下引用全部真实、完整且可回读时，才可把某期�
 - U14个股与基准两份事实引用必须分别包含真实 `fact_id`、64位十六进制 `fact_version`、精确的逐标的 `kind=market_kline_daily_{symbol}` / 基准 `kind=market_kline_daily_sh000001`、同一 `as_of` 的 `data_date` 和可解析的完整采集时间（允许仓库`core.clock.now_iso()`生成的上海本地无偏移字符串）；`fact_id`前缀必须与`kind`一致。缺失或错配任一字段不得升级互验结果。
 - 读取U14 K线时，manifest entry中的 `fact_ref.fact_id/fact_version/kind/data_date` 必须与实际读取到的事实逐字段一致；仅凭symbol与fact_kind命中不够。manifest身份缺失、版本错配或日期错配时，该成员/基准事实保持不可用，不回退到未索引事实。
 - `source_timestamp=missing` 不因上述身份闭合而升级为供应商真实发布时间；价格数据仍是公开历史重建，保留 `pit_eligible=false`。
+- 对外`source_ids`必须从已验证的实际`evidence_refs[].kind`派生，个股与基准分别保留`fact:market_kline_daily_{symbol}`和`fact:market_kline_daily_sh000001`；不得用通用`fact:market_kline_daily`掩盖具体事实身份。`source_ids`与`evidence_refs`必须指向同一批已通过准入的事实，不能只在展示层补写来源。
 
 负向回归必须覆盖U13的run_id/published_at/rule_version缺失、U14个股/基准引用缺失、首个观察日元数据缺失、manifest事实版本错配。此门禁只提高研究证据质量，不代表U13行业资金恢复、U14基准来源可用、PIT合格或U30生产准入完成。
 
