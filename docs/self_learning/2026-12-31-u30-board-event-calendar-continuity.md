@@ -28,3 +28,9 @@
 CI只证明合成fixture下的代码行为。该改动不证明真实板块快照连续、U13行业资金恢复、U14指数基准可用或U30自然运行；不触发U13/U14，不改采集/成员查询/资金/评分/推荐/通知/调度。
 
 补充：涨跌幅输入通过既有`_number`规范化，非法/NaN/Inf不参与delta计算，输出`observed_change_unavailable`而不崩溃；专项回归覆盖字符串非法值和NaN。
+
+## PR #510合入回执（2026-12-31）
+
+- 最终HEAD `3af633bec66b7b83f3628ef2edabbad56be6d8c7`，19 ahead / 0 behind；merge `02d292d9f8db1c5e9fdc5fe7fb61cc2e9412dbfb`。
+- U28 Run `52955337717` / Job `163954815740`：2971 tests / OK；Core/receipt Run `52955337738` / Job `163954816021`：2971 tests / OK；fingerprint Run `52955337744` / Job `163954815849`：6 tests / OK；manifest 29 units / 0 errors / 2 warnings。
+- U30仍是未注册/未调度研究原型；CI不代表自然运行、生产板块快照连续或U13/U14事实恢复。
