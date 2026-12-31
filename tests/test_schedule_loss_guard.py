@@ -75,11 +75,14 @@ class ScheduleLossGuardTests(unittest.TestCase):
 
     def test_api_extracts_http_status_separately_from_body(self):
         completed = SimpleNamespace(returncode=0, stdout='{"ok":true}\n204')
-        with patch("ci.schedule_guard.subprocess.run", return_value=completed):
+        with patch("ci.schedule_guard.subprocess.run", return_value=completed) as run:
             rc, body, status = _api("token", "/dispatches", method="POST", body={"ref": "main"})
         self.assertEqual(rc, 0)
         self.assertEqual(body, '{"ok":true}')
         self.assertEqual(status, 204)
+        command = run.call_args.args[0]
+        self.assertIn("--connect-timeout", command)
+        self.assertIn("--max-time", command)
 
     def test_api_returns_nonzero_for_http_error_with_body(self):
         completed = SimpleNamespace(returncode=22, stdout='{"message":"forbidden"}\n403')
