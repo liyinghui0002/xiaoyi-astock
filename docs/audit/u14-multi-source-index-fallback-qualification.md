@@ -278,3 +278,11 @@ The offline observation-metadata helper now rejects persisted prior first-observ
 - U28/U27安全各2963 tests / OK；fingerprint 6 tests / OK；freshness 28 ahead / 0 behind、reasons=[]；manifest 29/0/2。
 - 额外静态复核修复prior observation跨knowledge_mode污染PIT：历史重建或未知legacy prior不会被提升为system-collected PIT；新增回归通过。
 - 本PR没有移植在线probe脚本/工作流，也没有在线请求或生产事实写入。Sina/Tencent endpoint-specific rights、真实五指数覆盖、provider publication timestamp及PIT资格继续NOT_VERIFIED/UNKNOWN。
+
+## 2.10 BaoStock五指数在线探针的push触发历史（2026-12-31补记）
+
+- 完整分支Actions历史发现Run `52728826361` / Job `163192859040`：2026-12-30 18:15 +08，`event=push`，分支`research/u14-baostock-index-kline-probe-20261230-r5`，head `af0aaee8d4158fbc1f4e7856a6e155d142730d8a`。
+- BaoStock 0.9.4登录成功并查询五指数：上证/深证/创业板各60条有效唯一日K，首末日期2026-10-08至2026-12-30；科创50返回0行；北证50失败；整体`FAIL_OR_PARTIAL_FIVE_INDEX_COVERAGE`。
+- 日志明确`raw_data_persisted=false`、`production_integration=false`，但`rights=underlying_market_data_license_not_verified`且`source_available_at=not_provided_by_this_probe`。因此这是一次真实外部请求和不完整技术样本，不是授权通过、PIT验证或生产数据恢复。
+- 根因是该PR工作流把在线probe放入push job，并以`github.event_name == 'push' || ...`绕过`confirm_provider_access`。这违反既有`U14_INDEX_PROVIDER_RIGHTS_GATE_001`。PR #426已收到修复意见，仍Draft；本轮未再次请求、未dispatch/rerun。
+- 防复发：push/PR只允许离线测试；在线probe须独立为默认关闭的workflow_dispatch并要求明确确认，同时仍需书面核验endpoint、用途、频率、存储和展示权。新增静态workflow gate与preflight接线，见PR候选。
