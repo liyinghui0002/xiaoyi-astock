@@ -212,6 +212,17 @@ class BuildReportTests(unittest.TestCase):
             documented = (root / relative).read_text(encoding="utf-8")
             self.assertIn(EXPECTED_CRON, documented, relative)
 
+    def test_external_alarm_runbook_distinguishes_durable_cron_and_secret_safety(self):
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "docs" / "ops" / "external-alarm-runbook.md").read_text(encoding="utf-8")
+        self.assertIn(EXPECTED_CRON, source)
+        self.assertIn("绝不要求Owner在聊天中粘贴PAT", source)
+        self.assertIn("不得使用会随实例清理的", source)
+        self.assertIn("不是持久触发器", source)
+        self.assertIn("不得宣称已部署自动自检或自动告警", source)
+        self.assertNotIn("Owner 在会话中提供 GitHub PAT", source)
+        self.assertNotIn("/tmp/.gh_pat", source)
+
 
 
 if __name__ == "__main__":
