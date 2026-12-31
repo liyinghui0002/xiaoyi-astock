@@ -33,3 +33,10 @@
 - 代码与测试已写入 PR #476 分支；待该分支最新 HEAD 的 CI 完成后再更新此处状态。
 - 生产自然验证仍需后续 watchdog 回执直接出现 \`target_day\`，并核对 U27 coverage.day、报告文件名和 outbox 日期一致。
 - Provider accepted 不等于设备收件；设备收件无可信回执或用户确认时仍为 UNKNOWN。
+
+## 操作恢复记录
+
+- 在更新 \`ci/xiaoyi_full_mode_preflight.py\` 的双位置标记时，第一次使用的切片式字符串拼接偏移错误，短暂生成了缺少标记的候选文件。
+- 同一轮立即回读检查发现目标标记数量为 0；未写入 main、未触发生产 workflow、未改 runtime-data 或任何生产设置。
+- 从已核验的 main 文件 blob \`d5742bb12fa5ca937e3f74c3f40fa00390e71794\` 恢复候选分支文件，再用精确锚点和出现次数校验分别写入两个标记；最终回读确认 \`TARGET_DAY_SAFE_RECEIPT_001\` 在两个必需标记元组中各出现一次。
+- 预防：多位置文本更新先断言锚点数量，再逐次 \`replace\`；写后回读文件长度、标记计数、blob SHA 和精确 HEAD，不使用未经验证的切片偏移。
