@@ -51,3 +51,9 @@ PR #499 merge后push触发Run `52950365276` / Job `163938252309`，checkout main
 - 合并后真实push触发Run `52953174629` / Job `163947566987` SUCCESS，直接执行`python3 ci/schedule_guard.py`并返回`GUARD_RESULT=skip_outside_hours`。这证明直接脚本入口已能启动；由于当前19:05 +08在守卫窗口外，尚未验证窗口内GitHub API/目标Cron判定，也没有dispatch。
 
 - **第二次合并后入口回读**：PR #507合并后push Run `52954034030` / Job `163950400075` SUCCESS，19:11 +08返回`GUARD_RESULT=skip_outside_hours`。同样是窗口外早退，没有进行API dispatch；两次push冒烟均证明直接入口启动正常，但目标Cron API分组/窗口内行为仍待自然运行。
+
+## PR #508｜精确workflow命令回归
+
+- PR #508只改`tests/test_schedule_loss_guard.py`，最终HEAD `636005c0d3984d38640d348876d22bdf6e47ee6b`，4 ahead / 0 behind；U28 Run `52956056911` / Job `163957207978` 2972 tests / OK；freshness Run `52956056787` SUCCESS。
+- 新测试实际运行`python3 ci/schedule_guard.py`，移除GH_TOKEN，断言输出`GUARD_RESULT=error_missing_token`且无ModuleNotFoundError；这比单纯import测试更贴近workflow入口，且不会发API请求或dispatch。
+- 合并后push Run `52956375832` / Job `163958286353` SUCCESS，19:28 +08返回`GUARD_RESULT=skip_outside_hours`。入口已多次冒烟通过，窗口内API/Cron分组仍待自然运行。
