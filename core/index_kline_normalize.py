@@ -15,11 +15,17 @@ _PROVIDER_FIELDS = {
         "volume_unit": "provider_native_unspecified",
         "amount_unit": None,
         "turnover_unit": None,
+        "volume_unit_evidence": "unknown_endpoint_unit",
+        "amount_unit_evidence": "not_documented_by_candidate_endpoint_reference",
+        "turnover_unit_evidence": "not_documented_by_candidate_endpoint_reference",
     },
     "tencent": {
         "volume_unit": "share",
         "amount_unit": "CNY",
         "turnover_unit": "fraction",
+        "volume_unit_evidence": "akshare_index_zh_daily_tx_documentation",
+        "amount_unit_evidence": "akshare_index_zh_daily_tx_documentation",
+        "turnover_unit_evidence": "akshare_index_zh_daily_tx_documentation",
     },
 }
 
@@ -111,10 +117,13 @@ def normalize_index_kline_rows(
             "close": close_price,
             "volume": volume,
             "volume_unit": units["volume_unit"] if volume is not None else None,
+            "volume_unit_evidence": units["volume_unit_evidence"] if volume is not None else None,
             "amount": amount,
             "amount_unit": units["amount_unit"] if amount is not None else None,
+            "amount_unit_evidence": units["amount_unit_evidence"] if amount is not None else None,
             "turnover": turnover,
             "turnover_unit": units["turnover_unit"] if turnover is not None else None,
+            "turnover_unit_evidence": units["turnover_unit_evidence"] if turnover is not None else None,
             "source": source,
             "provider_reported_time": None,
         })
