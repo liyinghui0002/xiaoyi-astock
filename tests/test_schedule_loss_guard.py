@@ -130,6 +130,14 @@ class ScheduleLossGuardTests(unittest.TestCase):
         )
         self.assertEqual(guard_reason(now, [delayed]), "dispatch_watchdog")
 
+    def test_afterhours_ignores_delayed_auction_schedule(self):
+        now = datetime(2026, 12, 31, 15, 59, tzinfo=SH)
+        delayed = _run(
+            "completed", 2, now,
+            display_title="xiaoyi-scheduled-run [schedule=20 1 * * 1-5]",
+        )
+        self.assertEqual(guard_reason(now, [delayed]), "dispatch_watchdog")
+
     def test_afterhours_accepts_matching_afterhours_schedule(self):
         now = datetime(2026, 12, 31, 15, 17, tzinfo=SH)
         run = _run(

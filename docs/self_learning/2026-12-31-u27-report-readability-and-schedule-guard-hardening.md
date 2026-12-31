@@ -143,3 +143,11 @@
   4. active状态扩展到requested/pending/waiting/queued/in_progress；未知status在API schema校验时fail-closed。
 - **回归覆盖**：迟到premarket不算盘后fresh；afterhours/watchdog目标Cron可算fresh；15:17近期dispatch冷却；31分钟过期dispatch不节流；非watchdog人工组不节流；requested/pending阻止重复派发；未知状态拒绝。
 - **验证边界**：本节记录候选代码和测试设计；精确HEAD CI结果另行回写。run-name在生产Actions API中的实际display_title表现，必须等候选合并后由真实自然Run验证。未改main生产Cron、Secret、Runner权限、通知开关、runtime-data或交易策略；未手动dispatch/rerun。
+
+
+### 十四补充｜迟到auction事件的独立回归与最新自然运行证据（2026-12-31）
+
+- 15:55 workflow_dispatch Run 52927036575，watchdog catchup_plan=[afterhours]，status=done；U22/U23/U27成功，U13/U26 partial。该运行不是自然schedule。
+- 15:57自然schedule Run 52927349330的Cron为20 1 * * 1-5（09:20 auction），不是15:45 watchdog；runtime回执ci_auction_20261231_155748_192062_52927349330.json：phase=afterhours、group=auction、status=done，U14 success但written=0，U17 skipped，skip_reason_code=phase_outside_auction_window。故它不能证明盘后afterhours组已运行。
+- 新增test_afterhours_ignores_delayed_auction_schedule，直接覆盖这条真实Cron映射；既有premarket迟到反例保留。候选分支CI在HEAD 4338278f65b38bdbb098f3e551854396b73e5d63已通过2914 tests / OK、fingerprint map、U27 notification safety及Freshness；本补充测试写入后的新HEAD需再次精确验收。
+- 数据事实边界：该U14回执仍source_timestamp=missing、market_all为cross_source_sampled，指数基准日K仍未形成；不作为U30合格输入。PR #484仍Draft/Open/未合并，未改生产调度、Secret、Runner或通知。
