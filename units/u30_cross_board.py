@@ -1526,7 +1526,11 @@ def build_u13_u14_flow_price_validation(
             "symbol": symbol,
             "name": str(response.get("name") or symbol),
             "data_date": target_date,
-            "status": "available_descriptive" if comparable else "insufficient_evidence",
+            "status": (
+                "available_descriptive"
+                if comparable == len(_U13_FLOW_WINDOW_HORIZONS)
+                else "partial_descriptive" if comparable else "insufficient_evidence"
+            ),
             "comparable_window_count": comparable,
             "windows": windows,
             "evidence_tier": "descriptive_non_pit",
