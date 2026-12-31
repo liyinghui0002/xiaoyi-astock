@@ -33,4 +33,7 @@
 
 ## 状态
 
-本PR仅为代码/测试/运维文档候选。精确HEAD CI、合并、宿主cron自然双回执、下一次U27自然close报告和设备实收分别验收；未获得证据前保持待验证。
+- **代码/测试/运维文档：已合并 main**。PR #490 merge commit：`49934a57949d9297d5ee358dc4b243e524f8ab24`；PR HEAD：`6a462654825bcceacb0609b64f1f3d9219c093cf`。
+- **精确HEAD CI：通过**。U28 pre-layout Run `52943987010` SUCCESS（Job `163916927665`）；U27 notification safety Run `52943987029` SUCCESS；branch freshness Run `52944300691` SUCCESS。
+- **生产/宿主验收：仍待验证**。小艺Work宿主cron/脚本/凭据元数据不可读，27槽位持久cron状态UNKNOWN；下一自然槽位本地dispatch.log与GitHub Run双回执、下一次自然U27 close报告、设备实收均需分别验收。
+- 本次合并没有执行生产dispatch、真实补发、生产cron/Secret/通知配置修改，也未修改runtime-data、报告outbox或交易逻辑。provider accepted不等于设备实收。

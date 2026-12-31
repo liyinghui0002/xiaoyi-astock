@@ -3457,4 +3457,5 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - **增量修复候选**：自然活性只认`event=schedule`；GET HTTP 200 + workflow_runs list；dispatch HTTP 204；不确定性fail-closed；外部兜底审计按27个精确北京时间槽位输出missing/duplicate/unexpected；runbook区分持久cron与一次性恢复位、移除聊天PAT与/tmp凭据指示，并与main实际报告窗口一致。
 - **调用接线**：schedule guard、两组回归测试、runbook与学习档案已加入`.github/workflows/test-pre-layout.yml`精确paths；AGENTS/README统一到`20,30,50 8-16 * * 1-5`。
 - **生产证据**：Run `52941413498`为迟到的自然`schedule`事件，实际group=`prelayout`、status=`skipped`（已有完整终态回执）、U27 outbox `deferred=1`；不代表尾盘报告新生成/推送。小艺Work宿主cron/脚本/凭据元数据仍不可读，持久外部cron状态UNKNOWN。
-- **状态**：PR #490 Draft/Open；不改生产cron、Secret、Runner权限、通知配置、runtime-data、报告outbox或交易策略；CI以PR当前HEAD的Checks/Job日志为准，生产验收待宿主双回执及下一次自然U27 close报告。
+- **合并回执**：PR #490 已合并（2026-12-31 18:07 +08）；精确 HEAD `6a462654825bcceacb0609b64f1f3d9219c093cf`，merge commit `49934a57949d9297d5ee358dc4b243e524f8ab24`。合并前 main 与 PR 比较 `ahead=2 / behind=0`；U28 pre-layout Run `52943987010` SUCCESS（Job `163916927665` 全部步骤 SUCCESS；PR 描述记录 2902 tests OK、manifest 29/0/2），U27 notification safety Run `52943987029` SUCCESS，branch freshness Run `52944300691` SUCCESS。11个变更文件已回读；无 reports/runtime-data/outbox/lock/secret 变更。
+- **状态边界**：代码、测试、运维手册与学习记录已合入 main；不改生产cron、Secret、Runner权限、通知配置、runtime-data、报告outbox或交易策略。宿主27槽位cron/脚本/凭据元数据仍 UNKNOWN；需自然槽位本地日志+GitHub Run双回执，且下一次自然U27 close报告分别验收；provider accepted仍不等于设备实收。
