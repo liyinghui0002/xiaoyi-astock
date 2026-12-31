@@ -497,7 +497,7 @@ def group_idempotency_decision(
 
 
 def _market_feed_observation_complete(summary: dict, today: str, now: datetime | None = None) -> bool:
-    """Only reuse a same-day U14 receipt with a valid, non-future source timestamp."""
+    """Reuse U14 only when both date evidence and observation age are acceptable."""
     if not isinstance(summary, dict) or summary.get("mode") != "normal":
         return False
     if _receipt_day(summary) != today:
@@ -537,25 +537,38 @@ def _market_feed_observation_complete(summary: dict, today: str, now: datetime |
         return False
     if market.get("status") != "ok" or symbols <= 0:
         return False
-    if date_basis == "cross_source_sampled":
-        # 榜单接口无时间戳（不伪造），当日性由抽样交叉核验证明（verified 双条件已由共享判定校验）。
-        return True
-    if source_timestamp in ("", "missing", "unknown") or len(source_timestamp) < 19:
-        return False
+
     current = now or now_sh()
     if not isinstance(current, datetime) or current.tzinfo is None:
         return False
+    from datetime import timedelta
+
+    # 同日抽样核验只证明日期一致，不证明快照仍然新鲜。优先使用显式采集时刻；
+    # 旧回执没有该字段时，用组启动时间作为保守的采集时间下界。绝不写回source_timestamp。
+    if date_basis == "cross_source_sampled":
+        observed_raw = str(market.get("collected_at") or summary.get("started_at") or "").strip()
+    else:
+        if source_timestamp in ("", "missing", "unknown") or len(source_timestamp) < 19:
+            return False
+        observed_raw = source_timestamp
+
+    if not observed_raw:
+        return False
     try:
-        source_dt = datetime.fromisoformat(source_timestamp.replace("Z", "+00:00"))
+        observed_dt = datetime.fromisoformat(observed_raw.replace("Z", "+00:00"))
         # U14 providers may emit a full local market datetime without an offset;
         # interpret that documented exchange-local value in Asia/Shanghai.
-        if source_dt.tzinfo is None:
-            source_dt = source_dt.replace(tzinfo=current.tzinfo)
+        if observed_dt.tzinfo is None:
+            observed_dt = observed_dt.replace(tzinfo=current.tzinfo)
         else:
-            source_dt = source_dt.astimezone(current.tzinfo)
+            observed_dt = observed_dt.astimezone(current.tzinfo)
     except (TypeError, ValueError):
         return False
-    return source_dt <= current
+
+    age = current - observed_dt
+    max_age = timedelta(minutes=WATCHDOG_INTRADAY_THROTTLE_MIN)
+    # Future or >=75-minute observations are not reusable; watchdog must refresh U14.
+    return timedelta(0) <= age < max_age
 
 
 def _latest_unit_attempt_summary(summaries: list[dict], unit_id: str) -> dict | None:
@@ -594,12 +607,14 @@ def watchdog_unit_order(
     plans: list[str],
     prior_summaries: list[dict] | None = None,
     today: str | None = None,
+    now: datetime | None = None,
 ) -> list[str]:
     """Run the public market-fact producer first, then independent consumers.
 
     Producer failure is only a receipt; run_units continues with every later unit.
     """
-    today = today or now_sh().strftime("%Y-%m-%d")
+    current = now or now_sh()
+    today = today or current.strftime("%Y-%m-%d")
     uids = list(dict.fromkeys(uid for group in plans for uid in GROUPS.get(group, [])))
     uids = [uid for uid in uids if uid not in PRIVATE_NEVER_CI]
     needs_market_facts = bool({"intraday", "daily", "close", "afterhours", "prelayout"} & set(plans))
@@ -609,7 +624,7 @@ def watchdog_unit_order(
     latest_market_attempt = _latest_unit_attempt_summary(summaries, "u14_market_feed")
     latest_flow_attempt = _latest_unit_attempt_summary(summaries, "u13_fund_flow")
     has_fresh_market_feed = bool(
-        latest_market_attempt and _market_feed_observation_complete(latest_market_attempt, today)
+        latest_market_attempt and _market_feed_observation_complete(latest_market_attempt, today, now=now)
     )
     has_fresh_flow_feed = bool(
         latest_flow_attempt and _fund_flow_feed_observation_complete(latest_flow_attempt, today)
