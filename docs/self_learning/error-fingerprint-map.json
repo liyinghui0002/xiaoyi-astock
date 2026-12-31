@@ -927,7 +927,7 @@
       "fingerprint": "runtime_state_persistence_gap",
       "related_fingerprints": [
         "receipt_semantics",
-        "lineage_evidence_gap"
+        "runtime_readiness_mismatch"
       ],
       "root_cause_status": "confirmed",
       "recurrence_count": 1,
