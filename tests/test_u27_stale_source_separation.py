@@ -293,16 +293,20 @@ class U27RenderValueGuardTests(unittest.TestCase):
                  patch("units.u27_display.today_str", return_value=self.DAY), \
                  patch("units.u27_display.enqueue_fresh_events"), \
                  patch("core.config.ROOT", Path(td)):
-                unit.analyze({})
+                result = unit.analyze({})
             text = (Path(td) / "reports" / f"morning_brief_{self.DAY}.md").read_text(encoding="utf-8")
-        # Owner 2026-12-30：顶层 data_date 兜底后，不再归入未知来源区
-        self.assertIn("fact_date=2026-12-30", text)
-        self.assertIn("stale_input=false", text)
+        # Owner 2026-12-30：顶层 data_date 兜底后，后台仍记录事实日期与时效状态。
+        sections = {item["unit_id"]: item for item in result["publish"]["source_sections"]}
+        self.assertEqual(sections["u15_global_review"]["fact_date"], self.DAY)
+        self.assertEqual(sections["u15_global_review"]["stale_input"], "false")
+        self.assertEqual(sections["u23_daily_review"]["stale_input"], "unknown")
+        self.assertNotIn("fact_date=", text)
+        self.assertNotIn("stale_input=", text)
         self.assertIn("复盘日：2026-12-29", text)
         self.assertIn("中性", text)
         stale_part = text.split("陈旧/未知来源")[-1] if "陈旧/未知来源" in text else ""
-        self.assertNotIn("u15_global_review", stale_part)
-        self.assertIn("u23_daily_review", stale_part)
+        self.assertNotIn("外部市场与全球情报", stale_part)
+        self.assertIn("每日复盘", stale_part)
 
 
 class U27SourceEvidenceContractTests(unittest.TestCase):
