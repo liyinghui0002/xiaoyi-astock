@@ -1206,30 +1206,36 @@ def build_leader_competition_watch(
             cross_context.get("fund_price_cross_validation")
             if isinstance(cross_context, dict) else None
         )
-        validation_parts = []
+        fund_parts = []
+        price_parts = []
         if isinstance(validation, dict):
             for horizon in _U13_FLOW_WINDOW_HORIZONS:
                 window = (validation.get("windows") or {}).get(str(horizon))
-                if not isinstance(window, dict):
-                    validation_parts.append(f"{horizon}日UNKNOWN")
-                elif window.get("status") == "comparable_descriptive":
-                    flow = window.get("flow") or {}
-                    price = window.get("price") or {}
-                    alignment = window.get("alignment") or {}
-                    net = _number(flow.get("net_amount_cny"))
-                    stock_return = _number(price.get("stock_return_pct"))
-                    excess = _number(price.get("excess_return_pp"))
-                    validation_parts.append(
-                        f"{horizon}日{alignment.get('summary', 'UNKNOWN')}"
-                        f"(资金净额{net:.0f}元,股价{stock_return:+.2f}%,"
-                        f"相对大盘{excess:+.2f}pp)"
-                        if net is not None and stock_return is not None and excess is not None
-                        else f"{horizon}日UNKNOWN"
+                if not isinstance(window, dict) or window.get("status") != "comparable_descriptive":
+                    reason = window.get("reason") if isinstance(window, dict) else "window_missing"
+                    marker = f"{horizon}日UNKNOWN:{reason or 'evidence_incomplete'}"
+                    fund_parts.append(marker)
+                    price_parts.append(marker)
+                    continue
+                flow = window.get("flow") or {}
+                price = window.get("price") or {}
+                alignment = window.get("alignment") or {}
+                net = _number(flow.get("net_amount_cny"))
+                stock_return = _number(price.get("stock_return_pct"))
+                benchmark_return = _number(price.get("benchmark_return_pct"))
+                excess = _number(price.get("excess_return_pp"))
+                direction = str(flow.get("direction") or "UNKNOWN")
+                if net is not None:
+                    fund_parts.append(f"{horizon}日{direction}净额{net:+.0f}CNY")
+                else:
+                    fund_parts.append(f"{horizon}日UNKNOWN")
+                if stock_return is not None and benchmark_return is not None and excess is not None:
+                    price_parts.append(
+                        f"{horizon}日个股{stock_return:+.2f}%/基准{benchmark_return:+.2f}%/"
+                        f"超额{excess:+.2f}pp({alignment.get('summary', 'UNKNOWN')})"
                     )
                 else:
-                    validation_parts.append(
-                        f"{horizon}日UNKNOWN:{window.get('reason') or 'evidence_incomplete'}"
-                    )
+                    price_parts.append(f"{horizon}日UNKNOWN")
         sector_parts = []
         if isinstance(cross_context, dict):
             for board in cross_context.get("board_context", [])[:4]:
@@ -1248,15 +1254,11 @@ def build_leader_competition_watch(
         sector_basis = "、".join(sector_parts) if sector_parts else "UNKNOWN"
         if sector_relative is not None:
             sector_basis += f"；个股相对所属板块均值{sector_relative:+.2f}pp"
-        if validation_parts:
-            evidence_summary = (
-                f"板块依据={sector_basis}；U13资金/U14价格同周期互验"
-                f"（非PIT描述性）={'；'.join(validation_parts)}"
-            )
-        else:
-            evidence_summary = (
-                f"板块依据={sector_basis}；资金依据=UNKNOWN；技术依据=UNKNOWN"
-            )
+        evidence_summary = (
+            f"板块依据={sector_basis}；资金依据="
+            f"{'；'.join(fund_parts) if fund_parts else 'UNKNOWN'}；技术依据="
+            f"{'；'.join(price_parts) if price_parts else 'UNKNOWN'}"
+        )
         output.append({
             "symbol": symbol,
             "name": item["name"],
@@ -1282,7 +1284,7 @@ def build_leader_competition_watch(
                 + ([
                     {"unit_id": "u13_fund_flow", "box": "flow_windows",
                      "data_date": target_date, "published_at": "missing",
-                     "run_id": "missing", "rule_version": "public_output"},
+                     "run_id": "missing", "rule_version": "missing"},
                     {"unit_id": "u14_market_feed", "box": "market_kline_daily",
                      "data_date": target_date, "published_at": "missing",
                      "run_id": "missing", "rule_version": "fact_manifest"},
