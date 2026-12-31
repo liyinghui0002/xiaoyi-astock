@@ -241,6 +241,7 @@ class U30IsolatedModeTests(unittest.TestCase):
                 "data_date": day,
                 "change_pct": 1.2,
                 "stock_excess_vs_board_change_pp": 0.8,
+                "unapproved_private_field": "must be dropped",
                 "sector_fund_flow_evidence": {
                     "status": "available",
                     "data_date": day,
@@ -255,6 +256,7 @@ class U30IsolatedModeTests(unittest.TestCase):
                     "collected_at": f"{day}T15:02:00+08:00",
                     "source_time_quality": "observed_only",
                     "time_evidence_tier": "observed_only",
+                    "unapproved_private_field": "must be dropped",
                 },
             }],
             "relative_comparison_status": "same_kind_board_mean_descriptive",
@@ -303,6 +305,7 @@ class U30IsolatedModeTests(unittest.TestCase):
                     "benchmark_return_pct": 1.0,
                     "excess_return_pp": 1.1,
                     "session_basis": "exchange_calendar_verified",
+                    "unapproved_private_field": "must be dropped",
                 },
             },
             "pit_eligible": False,
@@ -319,6 +322,7 @@ class U30IsolatedModeTests(unittest.TestCase):
                 "published_at": f"{day}T16:00:00+08:00",
                 "run_id": "u13-fixture",
                 "rule_version": "fixture",
+                "unapproved_private_field": "must be dropped",
             }, {
                 "unit_id": "u14_market_feed",
                 "box": "market_kline_daily",
@@ -366,6 +370,7 @@ class U30IsolatedModeTests(unittest.TestCase):
                         "absolute_price": "same_direction",
                         "relative_strength": "same_direction",
                         "summary": "concordant",
+                        "unapproved_private_field": "must be dropped",
                     },
                     "evidence_tier": "descriptive_non_pit",
                 },
@@ -403,6 +408,7 @@ class U30IsolatedModeTests(unittest.TestCase):
                 "data_date": day,
                 "run_id": "u01-fixture",
                 "rule_version": "fixture",
+                "unapproved_private_field": "must be dropped",
             }],
             "reason": "synthetic fixture only",
             "risks": ["synthetic fixture only"],
@@ -469,8 +475,38 @@ class U30IsolatedModeTests(unittest.TestCase):
                 0.8,
             )
             self.assertEqual(
+                payload["price_response_matrix"][0]["board_context"][0]["sector_fund_flow_evidence"]["vendor"],
+                "fixture",
+            )
+            self.assertEqual(
+                payload["price_response_matrix"][0]["windows"]["3"]["session_basis"],
+                "exchange_calendar_verified",
+            )
+            self.assertNotIn(
+                "unapproved_private_field", payload["price_response_matrix"][0]["board_context"][0]
+            )
+            self.assertNotIn(
+                "unapproved_private_field",
+                payload["price_response_matrix"][0]["board_context"][0]["sector_fund_flow_evidence"],
+            )
+            self.assertNotIn(
+                "unapproved_private_field", payload["price_response_matrix"][0]["windows"]["3"]
+            )
+            self.assertEqual(
                 payload["fund_price_cross_validation"][0]["windows"]["3"]["alignment"]["summary"],
                 "concordant",
+            )
+            self.assertEqual(
+                payload["fund_price_cross_validation"][0]["evidence_refs"][0]["unit_id"],
+                "u13_fund_flow",
+            )
+            self.assertNotIn(
+                "unapproved_private_field",
+                payload["fund_price_cross_validation"][0]["windows"]["3"]["alignment"],
+            )
+            self.assertNotIn(
+                "unapproved_private_field",
+                payload["fund_price_cross_validation"][0]["evidence_refs"][0],
             )
             self.assertEqual(
                 payload["watchlist"][0]["membership_evidence_status"],
@@ -483,6 +519,13 @@ class U30IsolatedModeTests(unittest.TestCase):
             self.assertEqual(
                 payload["watchlist"][0]["absence_source_coverage_status"],
                 "complete_for_prior_upstream_sources",
+            )
+            self.assertEqual(
+                payload["watchlist"][0]["evidence_refs"][0]["unit_id"],
+                "u01_leader",
+            )
+            self.assertNotIn(
+                "unapproved_private_field", payload["watchlist"][0]["evidence_refs"][0]
             )
             self.assertNotIn("private_raw_payload", payload)
             self.assertNotIn("unapproved_private_field", payload["price_response_matrix"][0])
