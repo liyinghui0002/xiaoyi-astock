@@ -102,13 +102,19 @@
 - **解决办法**：视图源码含 `from core.fund_attitude import classify_fund_attitude` 与 `from ci.unit_consensus_audit import ...`；`tests/test_unified_resonance_screen.py` 静态守卫断言这两条存在，并断言无 `requests.get`/`datetime.now`/`run_group`/`subprocess`/`GITHUB_TOKEN` 等越权导入；真实数据复跑 127 标的、11 个历史案例共识组但明确「不与当日输出混算」。
 - **防复发**：新只读视图先列出可复用入口清单，再用静态守卫固化，避免下一窗口重建平行观测器。
 
+### 困难 17｜私仓资料回写首次 push 返回 HTTP 502
+- **现场**：`git push https://oauth2:${GITHUB_TOKEN}@github.com/liyinghui0002/ai-cloud-workstation.git HEAD:refs/heads/...` 返回 `fatal: unable to access ... 502`，30 秒后失败；主仓同一方式推送成功。
+- **解决思路**：私仓问题箱 `ERR-2026-12-28-INTERRUPT-RESUME-AND-PUSH-NETWORK-FAIL-001` 的断点续传五步核对顺序适用——先确认本地 commit 已生成、分支 HEAD 正确，再换推送通道重试，不重做内容、不改写已提交文件。
+- **解决办法**：`git remote set-url origin https://oauth2:${GITHUB_TOKEN}@github.com/liyinghui0002/ai-cloud-workstation.git` 后用 `git push origin HEAD:refs/heads/<branch>` 重试成功；随后立即把 remote 改回不带凭据的 URL；API 回读远程分支 SHA `36047c9c` 与 commit message 核对。
+- **防复发**：推送失败先回读本地 HEAD 与远程分支 SHA 再决定重试方式；不把一次网络 502 报成"资料回写失败"或"权限不足"；凭据不留在 remote 配置。
+
 ## 分层结果登记
 
 | 层 | 段 109 | 段 110 | 段 111 |
 |---|---|---|---|
 | 静态审查 / 只读核查 | 完成 | 完成（56 份 / 270 条回执实测） | 完成（24 单元公开输出实测） |
 | 代码修改 | 无（仅文档） | 无（仅文档） | 新增只读视图 + 29 项守卫测试 + 契约 |
-| 本地测试 / 精确 HEAD CI | 无 | 无（唯一入口复跑） | 29 tests OK；preflight 77/77 文件、278/278 标记；manifest 29/0/2；精确 HEAD CI 待 PR |
-| 已合并 / 部署 / 自然运行 / 生产验收 | 均未发生 | 均未发生 | 均未发生 |
+| 本地测试 / 精确 HEAD CI | 无 | 无（唯一入口复跑） | 29 tests OK + 全量 3001 tests OK；preflight 77/77、278/278；manifest 29/0/2；**PR #519 精确 HEAD 三项 check-runs 全 SUCCESS** |
+| 已合并 / 部署 / 自然运行 / 生产验收 | 均未发生 | 均未发生 | 均未发生（Draft PR #519 交 Owner 决策） |
 
 **纪律**：以上各层互不冒充；只读工具通过不等于单元上线，CI 绿色不等于自然 schedule 回执，Draft PR 不等于 Owner 已批准合并。

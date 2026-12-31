@@ -5,7 +5,8 @@
 - **防误判**：视图排序不等于推荐或中央裁决；117 个 `not_observed` 不等于资金不认可；题材/板块同名匹配是单元级主线线索，不冒充个股权威成分映射（同一单元下标的共享匹配结果，不具个股区分度）。
 - **接线同步**：`tests/test_unified_resonance_screen.py` **29 tests OK**；deployment 第二十二节接口入口唯一权威表、AGENTS 规则段、启动自检段、preflight 必需文件 77/77 与标记 278/278（四方规则 ID 一致）、workflow 精确 paths 283→**288** + 专项步骤、蓝图 §48.5 续节、自我学习箱、云仓资料权威回写；preflight pass、manifest 29/0/2（与基线一致）。
 - **决策**：`governance` 恒 `owner_decision_required=True` / `non_gate=True` / `constitutes_recommendation=False` / `adjudication=none`；升级为正式集中筛选/展示层或中央综合评分须 Owner 决策卡 #3 单独批准。零网络/零时钟/零日历、默认 stdout 不写盘（仅显式 `--output` 写本地）。
-- **层级**：契约/代码/规则接线/本地测试已完成；精确 HEAD CI、合并、部署、自然运行、真实行情与生产验收均未发生，互不冒充。
+- **交付回执补记（21:45 +08）**：分支 `feat/unified-resonance-screen-seg109-111-20261231` 已推送（HEAD `00f37238`，compare ahead 3 / behind 0、12 files）；**Draft PR #519** 已创建（`https://github.com/liyinghui0002/xiaoyi-astock/pull/519`），交 Owner 决策；精确 HEAD 三项 check-runs `Compare PR base and head with current main` / `notification-safety` / `unit-tests` 均 SUCCESS；云仓资料权威回写摘要已推送分支 `docs/seg109-111-unified-resonance-screen-summary-20261231`（`36047c9c`，候选未合并）。私仓首次 push 遇 HTTP 502，改用带凭据的 remote URL 重试成功（见自我学习箱困难 17）。
+- **层级**：契约/代码/规则接线/本地测试/**精确 HEAD CI** 已完成；**合并、部署、自然运行、真实行情与生产验收均未发生**，互不冒充。
 
 ## 2026-12-31｜第一百一十段：资金态度断点续传检查点复核（FUND_ATTITUDE_CHECKPOINT_RESUME_001）
 - **已核实边界**：API 回读 PR #314 `merged_at=2026-12-29T11:11:45Z`（59-A 三标记起）、#316 `11:28:32Z`、#318 `11:47:22Z`、#348 `23:29:54Z`（段 74 工具）；`--post-merge-since` 采用 #314 的 `2026-12-29T11:11:45Z`，`--checkpoint-date` 采用已核实 `2026-12-31`，**不臆造今天/代码版本/调度通道**。

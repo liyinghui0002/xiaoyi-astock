@@ -112,7 +112,7 @@ score_delta_table_defined=False   may_submit_59b=False
 
 | # | 决策项 | 现状证据 | 建议 |
 |---|---|---|---|
-| 1 | **合并本轮 Draft PR** | 三段均在独立分支 `feat/unified-resonance-screen-seg109-111-20261231`，逐段提交同步进度；未写 main | 由 Owner 决策是否转 Ready 并合并；本轮不自行合并 |
+| 1 | **合并本轮 Draft PR** | 分支 HEAD `00f37238`（ahead 3 / behind 0、12 files），**Draft PR #519** 已创建；精确 HEAD 三项 check-runs 全 SUCCESS；未写 main、未合并 | 由 Owner 决策是否转 Ready 并合并；本轮不自行合并 |
 | 2 | **部署 / 启用新触发器 / 生产调度变更** | 三段均为只读文档/工具与测试，未改任何生产行为 | 本轮无部署需求；如需部署请 Owner 单独明确范围 |
 | 3 | **集中筛选升级为正式中央评分/展示层（含 §47.4/§46.10 红线修订）** | §47.2/§47.4 禁止中央评分与推荐裁决；段 111 已交付候选研究视图（`ci/unified_resonance_screen.py`，实测 24 单元 / 127 标的 / 46 组共振 / 2 个带资金支撑），但 `non_gate=True`、`adjudication=none`、不写回、不注册、不调度 | 请 Owner 明确是否修订红线并授权升级；未获授权前保持候选视图状态 |
 | 4 | 59-B 呼应升格（含分值表） | `decision_ready=False`、上界 0、`sector_flow_available=false` | 保持挂起，待板块证据复核后再提交 |
@@ -128,7 +128,7 @@ score_delta_table_defined=False   may_submit_59b=False
 | 自我学习箱 | `docs/self_learning/2026-12-31-seg109-111-unified-resonance-screen.md` 逐段追加 | 同文件 | 同文件（困难 × 思路 × 办法） |
 | 记录 | 本文件 | 段 110 检查点回执 | `docs/UNIFIED_RESONANCE_SCREEN_CONTRACT.md` |
 | 接口 | — | — | `docs/deployment.md` 接口入口表新增一行；preflight 必需文件/标记；workflow 精确 paths 与专项测试步骤；AGENTS 与启动自检规则段 |
-| 合并 | 候选，未合并 | 候选，未合并 | 候选，未合并；Draft PR 交 Owner |
+| 合并 | 候选，未合并 | 候选，未合并 | 候选，未合并；**Draft PR #519** 交 Owner（HEAD `00f37238`，精确 HEAD CI 三项 SUCCESS） |
 | 云仓资料权威回写 | `docs/self_learning/2026-12-31-seg109-111-unified-resonance-screen-summary.md` | 同文件 | 同文件 |
 
 **私仓经验回读**：`ERROR_BOX.md` 的 `ERR-2026-12-28-INTERRUPT-RESUME-AND-PUSH-NETWORK-FAIL-001`（五步只读核对顺序）、`SUCCESS_CASES.md` 的 `SUCCESS-2026-12-28-INTERRUPT-RESUME-AND-PUSH-RETRY-001`（`INTERRUPT_RESUME_CHECKLIST_001`）与「问还有多少未完成的」案例（避免照抄历史断点段造成重复开发）、`HEALTH_DASHBOARD_STARTED_AT_FILTER_001`（以内容字段 `started_at` 为准）、段 104/105/107 的「只读视图非门禁、双负向纪律」范式。
@@ -147,6 +147,17 @@ score_delta_table_defined=False   may_submit_59b=False
 | 接线 | deployment 第二十二节接口入口表、AGENTS 规则段、启动自检段、preflight 必需文件 77/77 与标记 278/278（四方一致）、workflow 精确 paths 283→288 + 专项步骤、蓝图 §48.5 续节、PROGRESS 第一百一十一段、自我学习箱、云仓资料权威回写 |
 | 复验 | preflight pass / missing=[]；manifest 29/0/2（与基线一致）；`ci/fund_attitude_promotion_evidence.py` 段 110 复核结论不因本段改变 |
 | 状态 | 契约/代码/规则接线/本地测试完成；精确 HEAD CI、合并、部署、自然运行、真实行情与生产验收均未发生 |
+
+## 七之二、交付与合并状态（2026-12-31 21:45 +08 补记）
+
+| 对象 | 状态 | 回读证据 |
+|---|---|---|
+| 主仓功能分支 | 已推送 | `feat/unified-resonance-screen-seg109-111-20261231` HEAD `00f3723887e1`，compare ahead 3 / behind 0、12 files |
+| 主仓 PR | **Draft #519**，交 Owner 决策 | `https://github.com/liyinghui0002/xiaoyi-astock/pull/519`；draft=True、state=open、base=main |
+| 精确 HEAD CI | 三项 SUCCESS | `Compare PR base and head with current main` / `notification-safety` / `unit-tests` |
+| 云仓资料权威回写 | 候选分支，未合并 | `ai-cloud-workstation` 分支 `docs/seg109-111-unified-resonance-screen-summary-20261231` HEAD `36047c9c`；摘要 `docs/self_learning/2026-12-31-seg109-111-unified-resonance-screen-summary.md` |
+| 本地全量 | 3001 tests OK | `python3 -m unittest discover -s tests` |
+| 合并 / 部署 / 红线修订 / 展示层升级 / 生产验收 | **均未发生** | 决策卡 #1/#2/#3 待 Owner |
 
 ## 八、边界声明
 

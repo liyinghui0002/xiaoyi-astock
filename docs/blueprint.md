@@ -4146,3 +4146,4 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - **实测**：`runtime-data` `7b2ee568` 只读导出，24 单元 → 127 标的、46 组多单元共振、2 个 `multi_unit_with_fund`、25 个题材/板块命中、11 个历史案例共识组；`fund_backed 2 / insufficient_data 8 / not_observed 117`；29 tests OK、preflight pass、manifest 29/0/2。
 - **一览表与接口同步**：PROGRESS 第一百一十一段 / 契约 / deployment 第二十二节 / AGENTS 规则段 / 启动自检段 / preflight 必需文件与两个标记元组 / workflow 精确 paths 与专项步骤 / 自我学习箱 / 云仓资料权威回写。
 - **状态分层**：契约已写 / 代码存在 / 规则已接线 / 本地测试 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / Owner 红线修订 / 展示层升级 / 部署 / 自然运行 / 真实行情验收 / 生产验收互不冒充；双负向：视图排序不等于推荐，`not_observed` 不等于资金不认可。
+- **交付回执**：分支 HEAD `00f37238`（ahead 3 / behind 0、12 files），Draft PR **#519** 已创建并交 Owner 决策；精确 HEAD 三项 check-runs 全 SUCCESS；云仓摘要分支 `docs/seg109-111-unified-resonance-screen-summary-20261231`（`36047c9c`）候选未合并。合并/部署/红线修订/展示层升级/生产验收均未发生。
