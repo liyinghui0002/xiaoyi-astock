@@ -361,3 +361,8 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - 回归：`tests/test_index_kline_normalize.py`，覆盖OHLC比较、零样本incomplete、单位证据、首次观察和交易日历。
 - 资格审计：`docs/audit/u14-multi-source-index-fallback-qualification.md`；学习记录：`docs/self_learning/2026-12-31-u14-empty-compare-incomplete.md`。
 - 准入规则：`AGENTS.md` / `U14_INDEX_PROVIDER_RIGHTS_GATE_001`，由preflight和负向测试强制检查。在线探针和生产接线不在本PR范围。
+
+## E-175｜U14 prior observation PIT模式隔离
+- 实现：`core/index_kline_normalize.py::attach_index_observation_metadata`仅复用同knowledge_mode且pit_eligible匹配的prior。
+- 回归：`tests/test_index_kline_normalize.py::IndexKlineNormalizerTests.test_historical_prior_observation_cannot_be_promoted_to_pit`。
+- 学习/资格档案：`docs/self_learning/2026-12-31-u14-empty-compare-incomplete.md`、`docs/audit/u14-multi-source-index-fallback-qualification.md`。
