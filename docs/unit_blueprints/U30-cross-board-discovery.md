@@ -387,3 +387,54 @@ P4纯函数、公开输出消费和状态变化回归已由PR #359合入main；�
 - 跨过缺失交易日时仍保留两点差值，但状态为`observed_return_delta_nonconsecutive_sessions`；日历未知为`observed_return_delta_calendar_unknown`；非交易日观察为`observed_date_not_trading_day`。
 - 两条观察但任一日涨跌幅缺失时为`observed_change_unavailable`，不得误报为单次观察。
 - 输出`observation_interval_trading_sessions`、`observation_sessions_consecutive`、`delta_interpretation_status`供消费者明确区分；不改变U30评分/推荐，也不注册或调度U30。
+
+### 30.6 混合行业/概念成员的相对表现不得合并成单一均值（2026-12-31）
+
+- 同一股票可能同时属于行业板块与概念板块；两类指数/板块具有不同成分定义和编制口径，不得把两者日涨跌幅直接平均后作为一个“所属板块均值”。
+- U30逐板块输出同日个股相对该板块涨跌幅差（百分点），保留每个板块独立上下文。
+- 只有成员板块全部同日、涨跌幅均有效且板块kind一致时，才保留兼容字段 `relative_to_board_mean_change_pct`，并明确为同类板块的描述性均值；混合kind时置空，状态为 `mixed_board_kinds_not_aggregated`。
+- 缺任一板块同日事实时仍整体置空，不对部分板块求均值。逐板块差值也只有个股与该板块均有同日涨跌幅时才输出。
+- 该规则不生成排名/评分，不判断因果，也不改变U01–U29策略输出；回归覆盖混合kind不聚合与同kind兼容均值。
+
+### 30.7 同一板块同一观察日重复快照禁止成员并集（2026-12-31）
+
+- 成员交集构建按 `(kind, board_code, snapshot_date)` 识别快照身份；同一身份在输入中出现两次或以上时，该身份下所有快照整组排除。
+- 不得把同一板块不同采集时刻的成员列表取并集，也不得擅自选择其中一份作为代表；因为输入未提供可证明的快照版本/原子替代关系。
+- 其他唯一板块快照仍可独立参与研究；相同board_code但不同kind（行业/概念）属于不同身份，不互相误伤。
+- coverage增加重复身份数及被排除快照数，避免把“complete分页”误读成“唯一、原子、时间一致快照”。
+- 该规则不升级snapshot_atomic、source_time_quality或PIT资格；当前非原子成员仍只是同日研究候选，不是历史有效成员事实。
+
+### 30.8 跨板块成员快照的采集时刻与原子性单独标注（2026-12-31）
+
+- 各板块成员端点分别分页获取；即使每个板块分页总数前后相同，也不能据此推断多个板块在同一时刻形成原子联合快照。
+- 交集结果保留每个板块的 `collected_at`、单板块 `snapshot_atomic` 与 `temporal_provenance_status`；同时输出跨板块原子性状态、采集时间一致性状态。
+- `same_collection_date`只代表日期一致，不代表采集时刻一致；跨板块联合快照原子性固定为false，除非未来供应商提供可验证的共同快照令牌/版本合同并另行实现验证。
+- 当前Sina端点仍为`count_reconciled_non_atomic`，应标为`non_atomic_current_snapshot_candidate`；不得把它提升为已验证成员关系或PIT事实。
+- 价格响应矩阵继承上述成员完整性字段，并明确写入限制；当前成员只能作为非PIT研究候选。
+
+### 30.9 原子性布尔值与采集时间必须保留UNKNOWN三态（2026-12-31）
+
+- `snapshot_atomic`只接受明确布尔值；true、false、缺失/非法必须分别保留，禁止把缺失转换成false。
+- `collected_at`必须是带时区的可解析时间后才能参与采集时刻一致性判断；缺失、无时区或非法格式统一标记`collection_timestamp_missing_or_invalid`。
+- 聚合状态区分`all_individual_board_snapshots_atomic`、`non_atomic_current_snapshot_candidate`和`snapshot_atomicity_unknown`。
+- 即使每个单板块快照均为atomic，也不自动意味着跨板块联合快照atomic；`membership_cross_board_snapshot_atomic`仍固定false。
+
+### 30.10 龙头竞争角色必须继承成员交集完整性（2026-12-31）
+
+- U30龙头竞争观察不得仅凭“成员日期相同且关联板块不少于两个”赋予普通跨板块成员角色。
+- 明确非原子成员交集使用`u30_non_atomic_cross_board_membership_candidate`；缺失/非法原子性使用`u30_cross_board_membership_integrity_unknown`。
+- 只有显式`membership_cross_board_snapshot_atomic=true`且各板块原子性状态一致时，才使用`u30_same_date_atomic_cross_board_member_watch`。
+- 输出`membership_evidence_status`供后续审查；U30角色仍为研究观察，不代表正式龙头身份、历史PIT或交易信号。
+
+### 30.11 龙头竞争连续性与缺席判断必须双重校验（2026-12-31）
+
+- 每条观察保留上次事实日期、两次观察之间的交易日数及连续性状态；同一事实日期重复运行只能标为`same_observation_date_rerun`，不得冒充跨日持续。
+- 只有上次和本次均为已确认交易日，且闭区间恰有两个交易日，才标记`consecutive_trading_sessions`；缺日、非交易日或日历未知分别保留状态。
+- “未出现在本次公开摘要”仅在此前贡献该角色的所有U01/U02/U03来源均提供本次同日有效输出、且相关角色箱结构有效时成立；来源缺失或日期错配只标为`not_observed_due_to_source_coverage_gap`。
+- U30成员交集缺席无法仅凭空列表确认成员覆盖，因此不能单独据此判定退出。
+- 缺席标记按不同事实日期计周期；同一事实日期重复运行保留标记，只有后续不同日期且来源覆盖完整时才退役。
+- 所有状态均为公开输出观察连续性，不代表股票地位、正式龙头身份、交易信号或真实业务退出。
+
+- 只有`consecutive_trading_sessions`且角色集合相同时，状态才允许为`persisting`；同日重跑改为`same_date_rerun`，跨缺口重见改为`reobserved_after_gap`，日历未知或前次日期缺失分别降级，不再把“最近两次输出角色相同”直接描述为连续持续。
+
+- 若先前只是`not_observed_due_to_source_coverage_gap`，恢复完整来源后的第一个新事实日必须先形成确认缺席标记；不能把未确认缺席直接当作已完成的一周期并立即退役。退役只允许发生在“已确认缺席标记”之后的下一个不同事实日，且来源覆盖完整。

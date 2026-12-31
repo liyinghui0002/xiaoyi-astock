@@ -688,15 +688,35 @@ def build_board_event_timeline(board_snapshots: list[dict[str, Any]]) -> list[di
     return result
 
 
+def _duplicate_membership_snapshot_keys(
+    member_snapshots: list[dict[str, Any]],
+    target_date: str,
+) -> set[tuple[str, str]]:
+    """Identify same-board, same-day duplicate snapshots that must never be unioned."""
+    counts: dict[tuple[str, str], int] = defaultdict(int)
+    for snapshot in member_snapshots:
+        if not isinstance(snapshot, dict):
+            continue
+        if _valid_date(snapshot.get("snapshot_date")) != target_date:
+            continue
+        board_code = str(snapshot.get("board_code") or "").strip()
+        if not board_code:
+            continue
+        board_kind = str(snapshot.get("kind") or "unknown").strip() or "unknown"
+        counts[(board_kind, board_code)] += 1
+    return {key for key, count in counts.items() if count > 1}
+
+
 def build_cross_board_membership(
     member_snapshots: list[dict[str, Any]],
     *,
     observation_date: str,
 ) -> list[dict[str, Any]]:
-    """Return only same-collection-date, count-reconciled overlaps; partial pages never count."""
+    """Return only unique, same-day, count-reconciled board snapshots; duplicates never union."""
     target_date = _valid_date(observation_date)
     if not target_date:
         return []
+    duplicate_keys = _duplicate_membership_snapshot_keys(member_snapshots, target_date)
     by_symbol: dict[str, dict[str, Any]] = {}
     for snapshot in member_snapshots:
         if not isinstance(snapshot, dict):
@@ -706,6 +726,10 @@ def build_cross_board_membership(
         snapshot_date = _valid_date(snapshot.get("snapshot_date"))
         if snapshot_date != target_date:
             continue
+        board_code = str(snapshot.get("board_code") or "").strip()
+        board_kind = str(snapshot.get("kind") or "unknown").strip() or "unknown"
+        if not board_code or (board_kind, board_code) in duplicate_keys:
+            continue
         symbols = snapshot.get("symbols")
         if not isinstance(symbols, list):
             continue
@@ -714,9 +738,6 @@ def build_cross_board_membership(
         if (isinstance(reported, bool) or not isinstance(reported, int)
                 or isinstance(fetched, bool) or not isinstance(fetched, int)
                 or reported != fetched or fetched != len(symbols)):
-            continue
-        board_code = str(snapshot.get("board_code") or "")
-        if not board_code:
             continue
         normalized_symbols: list[tuple[str, dict[str, Any]]] = []
         seen_symbols: set[str] = set()
@@ -750,7 +771,6 @@ def build_cross_board_membership(
                 ),
                 "membership_pit_eligible": bool(snapshot.get("pit_eligible") is True),
             })
-            board_kind = str(snapshot.get("kind") or "unknown")
             entry["membership_pit_eligible"] = (
                 entry["membership_pit_eligible"] and snapshot.get("pit_eligible") is True
             )
@@ -758,17 +778,46 @@ def build_cross_board_membership(
                 board.get("board_code") == board_code and board.get("kind") == board_kind
                 for board in entry["boards"]
             ):
+                temporal = snapshot.get("temporal_provenance")
+                temporal = temporal if isinstance(temporal, dict) else {}
                 entry["boards"].append({
                     "board_code": board_code,
                     "board_name": str(snapshot.get("board_name") or ""),
                     "kind": board_kind,
                     "source": str(snapshot.get("source") or "unknown"),
                     "consistency_status": str(snapshot.get("consistency_status") or "unknown"),
-                    "snapshot_atomic": snapshot.get("snapshot_atomic") is True,
+                    "snapshot_atomic": (
+                        snapshot.get("snapshot_atomic")
+                        if isinstance(snapshot.get("snapshot_atomic"), bool) else None
+                    ),
+                    "collected_at": str(snapshot.get("collected_at") or "missing"),
+                    "temporal_provenance_status": str(temporal.get("status") or "unknown"),
                 })
     overlaps = [item for item in by_symbol.values() if len(item["boards"]) >= 2]
     for item in overlaps:
         item["boards"].sort(key=lambda board: (board["kind"], board["board_code"]))
+        atomic_values = [board.get("snapshot_atomic") for board in item["boards"]]
+        if all(value is True for value in atomic_values):
+            item["membership_snapshot_atomicity_status"] = "all_individual_board_snapshots_atomic"
+        elif any(value is False for value in atomic_values):
+            item["membership_snapshot_atomicity_status"] = "non_atomic_current_snapshot_candidate"
+        else:
+            item["membership_snapshot_atomicity_status"] = "snapshot_atomicity_unknown"
+        collection_times = [
+            _aware_timestamp(board.get("collected_at"))
+            for board in item["boards"]
+        ]
+        if all(value is not None for value in collection_times):
+            item["membership_collection_time_alignment_status"] = (
+                "same_collection_timestamp"
+                if len(set(collection_times)) == 1
+                else "different_collection_timestamps"
+            )
+        else:
+            item["membership_collection_time_alignment_status"] = (
+                "collection_timestamp_missing_or_invalid"
+            )
+        item["membership_cross_board_snapshot_atomic"] = False
     return sorted(overlaps, key=lambda item: (-len(item["boards"]), item["symbol"]))
 
 
@@ -817,6 +866,7 @@ def build_cross_board_responses(
             key=lambda row: str(row.get("data_date") or row.get("trade_date") or ""),
             default=None,
         )
+        stock_change = _number(market.get("change_pct")) if market else None
         board_context = [
             {
                 "board_code": board.get("board_code"),
@@ -829,12 +879,21 @@ def build_cross_board_responses(
                 "change_pct": board_change_by_key.get((
                     str(board.get("kind") or ""), str(board.get("board_code") or "")
                 )),
+                "stock_excess_vs_board_change_pp": (
+                    round(stock_change - board_change_by_key[(
+                        str(board.get("kind") or ""), str(board.get("board_code") or "")
+                    )], 4)
+                    if stock_change is not None
+                    and board_change_by_key.get((
+                        str(board.get("kind") or ""), str(board.get("board_code") or "")
+                    )) is not None
+                    else None
+                ),
             }
             for board in overlap.get("boards", [])
         ]
-        # A relative comparison is valid only when every board in this stock's
-        # membership snapshot has a same-as_of aggregate change. A partial mean
-        # would silently compare the stock against a subset of its own boards.
+        # Industry and concept boards have different membership/classification
+        # scopes. Never synthesize one benchmark by averaging mixed board kinds.
         board_changes = [
             item["change_pct"] for item in board_context
             if item.get("change_pct") is not None
@@ -843,10 +902,17 @@ def build_cross_board_responses(
             item.get("data_date") == as_of and item.get("change_pct") is not None
             for item in board_context
         )
-        stock_change = _number(market.get("change_pct")) if market else None
+        board_kinds = {str(item.get("kind") or "unknown") for item in board_context}
+        if not all_board_facts_aligned:
+            relative_comparison_status = "incomplete_board_context"
+        elif len(board_kinds) != 1 or "unknown" in board_kinds:
+            relative_comparison_status = "mixed_board_kinds_not_aggregated"
+        else:
+            relative_comparison_status = "same_kind_board_mean_descriptive"
         board_mean = (
             sum(board_changes) / len(board_changes)
-            if all_board_facts_aligned and len(board_changes) == len(board_context)
+            if relative_comparison_status == "same_kind_board_mean_descriptive"
+            and len(board_changes) == len(board_context)
             else None
         )
         relative_change = (
@@ -865,6 +931,7 @@ def build_cross_board_responses(
         output.append({
             **overlap,
             "board_context": board_context,
+            "relative_comparison_status": relative_comparison_status,
             "relative_to_board_mean_change_pct": relative_change,
             "market_response": ({
                 "data_date": as_of or "UNKNOWN",
@@ -1072,6 +1139,13 @@ def build_current_member_kline_response_matrix(
             "membership_alignment_status": (
                 "same_as_of_date" if membership_error is None else "unknown_or_misaligned"
             ),
+            "membership_snapshot_atomicity_status": overlap.get(
+                "membership_snapshot_atomicity_status", "snapshot_atomicity_unknown"
+            ),
+            "membership_collection_time_alignment_status": overlap.get(
+                "membership_collection_time_alignment_status", "collection_timestamp_missing"
+            ),
+            "membership_cross_board_snapshot_atomic": False,
             "membership_basis": "current_snapshot_only",
             "historical_membership_verified": False,
             "stock_kline_status": "available" if stock_error is None else stock_error,
@@ -1086,6 +1160,7 @@ def build_current_member_kline_response_matrix(
             "pit_eligible": False,
             "limitations": [
                 "当前成员关系不回填到历史窗口",
+                "各板块成员快照不是跨板块原子联合快照；同日采集不代表同一采集时刻",
                 "U14日K为公开历史重建，不证明历史时点系统已知",
                 "窗口按基准事实中的已观察日期计数，未独立验证完整交易日历",
                 "超额收益仅为价格差值，不代表资金承接、因果轮动或交易信号",
@@ -1142,6 +1217,7 @@ def build_leader_competition_watch(
         role: str,
         record: dict[str, Any],
         source_date: str,
+        membership_evidence_status: str | None = None,
     ) -> None:
         symbol = str(symbol_value or "").strip().lower()
         if not symbol or symbol.startswith("board:") or len(symbol) > 20:
@@ -1153,8 +1229,11 @@ def build_leader_competition_watch(
             "source_units": set(),
             "source_boxes": set(),
             "evidence_refs": [],
+            "membership_evidence_statuses": set(),
         })
         item["roles"].add(role)
+        if membership_evidence_status:
+            item["membership_evidence_statuses"].add(membership_evidence_status)
         item["source_units"].add(unit_id)
         item["source_boxes"].add(box)
         ref = {
@@ -1216,14 +1295,28 @@ def build_leader_competition_watch(
         boards = evidence.get("boards")
         if not isinstance(boards, list) or len(boards) < 2:
             continue
+        membership_atomicity = str(
+            evidence.get("membership_snapshot_atomicity_status") or "snapshot_atomicity_unknown"
+        )
+        cross_board_atomic = evidence.get("membership_cross_board_snapshot_atomic") is True
+        if cross_board_atomic and membership_atomicity == "all_individual_board_snapshots_atomic":
+            membership_role = "u30_same_date_atomic_cross_board_member_watch"
+            membership_status = "same_day_atomic_cross_board_snapshot"
+        elif membership_atomicity == "non_atomic_current_snapshot_candidate":
+            membership_role = "u30_non_atomic_cross_board_membership_candidate"
+            membership_status = "non_atomic_current_snapshot_candidate"
+        else:
+            membership_role = "u30_cross_board_membership_integrity_unknown"
+            membership_status = "snapshot_atomicity_unknown"
         add_role(
             candidate.get("symbol"),
             candidate.get("name"),
             unit_id="u30_cross_board",
             box="watch",
-            role="u30_same_date_cross_board_member_watch",
+            role=membership_role,
             record=u30_record,
             source_date=target_date,
+            membership_evidence_status=membership_status,
         )
 
     previous_by_symbol = {
@@ -1231,6 +1324,37 @@ def build_leader_competition_watch(
         for item in previous_watchlist
         if isinstance(item, dict) and str(item.get("symbol") or "").strip()
     } if isinstance(previous_watchlist, list) else {}
+
+    def _prior_source_coverage_complete(prior: dict[str, Any]) -> bool:
+        prior_units = prior.get("source_units")
+        prior_roles = prior.get("unit_role")
+        if not isinstance(prior_units, list) or not prior_units:
+            return False
+        roles = {
+            value for value in prior_roles if isinstance(value, str)
+        } if isinstance(prior_roles, list) else set()
+        for source_unit in prior_units:
+            role_map = _LEADER_PUBLIC_SOURCE_ROLES.get(source_unit)
+            if not isinstance(role_map, dict):
+                # U30 membership coverage is not inferable from an empty overlap list.
+                return False
+            record = leader_outputs.get(source_unit)
+            if not isinstance(record, dict) or record.get("unit_id") not in {None, source_unit}:
+                return False
+            payload = record.get("payload")
+            fact_ref = payload.get("fact_ref") if isinstance(payload, dict) else None
+            if not isinstance(payload, dict) or not isinstance(fact_ref, dict):
+                return False
+            if _valid_date(fact_ref.get("data_date")) != target_date:
+                return False
+            relevant_boxes = [
+                box for box, role in role_map.items() if role in roles
+            ]
+            if not relevant_boxes:
+                return False
+            if any(not isinstance(payload.get(box), (list, tuple)) for box in relevant_boxes):
+                return False
+        return True
 
     output: list[dict[str, Any]] = []
     current_symbols = set(grouped)
@@ -1242,10 +1366,44 @@ def build_leader_competition_watch(
             role for role in (prior.get("unit_role") or [])
             if isinstance(role, str)
         ) if isinstance(prior, dict) and isinstance(prior.get("unit_role"), list) else set()
+        prior_date = (
+            _valid_date(prior.get("data_date")) or _valid_date(prior.get("last_seen"))
+            if isinstance(prior, dict) else None
+        )
+        interval_sessions = None
+        if not prior_date:
+            continuity_status = "prior_observation_date_missing"
+        elif prior_date == target_date:
+            continuity_status = "same_observation_date_rerun"
+        elif prior_date > target_date:
+            continuity_status = "non_monotonic_observation_date"
+        else:
+            interval_sessions, interval_error = _board_observation_session_interval(
+                prior_date, target_date
+            )
+            if interval_error == "exchange_calendar_unknown":
+                continuity_status = "exchange_calendar_unknown"
+            elif interval_error:
+                continuity_status = interval_error
+            elif interval_sessions == 2:
+                continuity_status = "consecutive_trading_sessions"
+            else:
+                continuity_status = "nonconsecutive_trading_sessions"
         if not prior:
             transition = "newly_observed"
         elif prior_roles == set(roles):
-            transition = "persisting"
+            if continuity_status == "same_observation_date_rerun":
+                transition = "same_date_rerun"
+            elif continuity_status == "consecutive_trading_sessions":
+                transition = "persisting"
+            elif continuity_status == "nonconsecutive_trading_sessions":
+                transition = "reobserved_after_gap"
+            elif continuity_status == "exchange_calendar_unknown":
+                transition = "reobserved_with_unknown_calendar_interval"
+            elif continuity_status == "prior_observation_date_missing":
+                transition = "reobserved_prior_date_unknown"
+            else:
+                transition = "reobserved_with_unverified_interval"
         elif prior_roles < set(roles):
             transition = "role_expanded"
         elif set(roles) < prior_roles:
@@ -1266,11 +1424,15 @@ def build_leader_competition_watch(
             "candidate_type": "cross_unit_leader_competition_watch",
             "role": "multi_unit_research_observation" if len(source_units) > 1 else "single_unit_research_observation",
             "unit_role": roles,
+            "membership_evidence_status": sorted(item["membership_evidence_statuses"]),
             "source_units": source_units,
             "source_boxes": source_boxes,
             "first_seen": first_seen,
             "last_seen": target_date,
             "data_date": target_date,
+            "previous_observation_date": prior_date,
+            "observation_interval_trading_sessions": interval_sessions,
+            "observation_continuity_status": continuity_status,
             "verified": False,
             "recommendation_scope": "research_only_no_vote_no_central_rank",
             "source_ids": [f"public_output:{unit_id}" for unit_id in source_units],
@@ -1290,19 +1452,53 @@ def build_leader_competition_watch(
             ],
         })
 
-    # Emit one-cycle disappearance markers, then retire them on the next run.
+    # Absence is only observable when every previously contributing upstream
+    # source has a valid same-date public output and its relevant role boxes.
+    # U30 membership absence itself cannot be inferred from an empty overlap list.
     for symbol in sorted(set(previous_by_symbol) - current_symbols):
         prior = previous_by_symbol[symbol]
-        if prior.get("status") == "not_present_in_current_public_outputs":
-            continue
         prior_roles = [
             role for role in (prior.get("unit_role") or [])
             if isinstance(role, str)
         ] if isinstance(prior.get("unit_role"), list) else []
+        source_coverage_complete = _prior_source_coverage_complete(prior)
+        prior_date = _valid_date(prior.get("data_date"))
+        prior_is_absence = prior.get("status") in {
+            "not_present_in_current_public_outputs",
+            "not_observed_due_to_source_coverage_gap",
+            "absence_status_unknown_due_to_source_gap",
+        }
+        if (
+            prior.get("status") == "not_present_in_current_public_outputs"
+            and prior_date and prior_date < target_date and source_coverage_complete
+        ):
+            # Retire only after a later, distinct observation date following a confirmed absence.
+            continue
+        if prior_is_absence and prior_date and prior_date < target_date and source_coverage_complete:
+            # A previously unconfirmed source gap needs one complete observation before it
+            # can become a confirmed absence marker; it cannot be retired immediately.
+            absence_status = "not_present_in_current_public_outputs"
+            continuity_status = "source_coverage_complete_absence_observation"
+        elif prior_is_absence and prior_date == target_date:
+            absence_status = (
+                "not_present_in_current_public_outputs"
+                if source_coverage_complete
+                else "not_observed_due_to_source_coverage_gap"
+            )
+            continuity_status = "same_observation_date_rerun"
+        elif source_coverage_complete:
+            absence_status = "not_present_in_current_public_outputs"
+            continuity_status = "source_coverage_complete_absence_observation"
+        else:
+            absence_status = (
+                "absence_status_unknown_due_to_source_gap"
+                if prior_is_absence else "not_observed_due_to_source_coverage_gap"
+            )
+            continuity_status = "source_output_coverage_incomplete"
         output.append({
             "symbol": symbol,
             "name": str(prior.get("name") or symbol)[:80],
-            "status": "not_present_in_current_public_outputs",
+            "status": absence_status,
             "market_stage": "cross_unit_research_only",
             "candidate_type": "cross_unit_leader_competition_watch",
             "role": "prior_observation_not_current",
@@ -1318,12 +1514,21 @@ def build_leader_competition_watch(
             "first_seen": _valid_date(prior.get("first_seen")) or target_date,
             "last_seen": _valid_date(prior.get("last_seen")) or target_date,
             "data_date": target_date,
+            "absence_marker_date": prior_date if prior_is_absence else target_date,
+            "absence_source_coverage_status": (
+                "complete_for_prior_upstream_sources"
+                if source_coverage_complete else "incomplete_or_unknown"
+            ),
+            "observation_continuity_status": continuity_status,
             "verified": False,
             "recommendation_scope": "research_only_no_vote_no_central_rank",
             "source_ids": ["prior_u30_public_output"],
             "evidence_refs": [],
-            "reason": "上次U30公开观察对象本次未出现在同日公开摘要；只记录缺席，不代表地位下降、失效或被替代。",
-            "risks": ["上游单元未运行、输出缺失或日期错配均可能造成缺席"],
+            "reason": (
+                "仅当此前贡献角色的上游单元均提供同日有效公开输出时，才记录其未出现在当前公开摘要；"
+                "来源缺失、日期错配或U30成员覆盖未知时不推断退出。"
+            ),
+            "risks": ["上游单元未运行、输出缺失、日期错配或U30成员覆盖未知均不能证明对象退出"],
             "invalid_conditions": ["后续同日公开输出重新出现时恢复观察"],
         })
     return output
@@ -1402,6 +1607,18 @@ def analyze_u30_inputs(
         if isinstance(item, dict) and item.get("coverage_status") == "complete"
         and _valid_date(item.get("snapshot_date")) == member_observation_date
     )
+    duplicate_membership_keys = _duplicate_membership_snapshot_keys(
+        member_snapshots, member_observation_date or ""
+    ) if member_observation_date else set()
+    duplicate_membership_snapshots_excluded = sum(
+        1 for item in member_snapshots
+        if isinstance(item, dict)
+        and _valid_date(item.get("snapshot_date")) == member_observation_date
+        and (
+            str(item.get("kind") or "unknown").strip() or "unknown",
+            str(item.get("board_code") or "").strip(),
+        ) in duplicate_membership_keys
+    )
     dates = sorted({row["data_date"] for row in board_rows})
     board_event_watch = [
         row for row in board_timeline
@@ -1424,6 +1641,8 @@ def analyze_u30_inputs(
         "board_event_watch_emitted": min(30, len(board_event_watch)),
         "membership_snapshots_received": len(member_snapshots),
         "membership_snapshots_complete": complete_memberships,
+        "membership_duplicate_board_key_count": len(duplicate_membership_keys),
+        "membership_snapshots_excluded_duplicate_key": duplicate_membership_snapshots_excluded,
         "cross_board_symbol_count": len(overlaps),
         "cross_board_watch_emitted": min(100, len(responses)),
         "market_rows": len(market_rows),

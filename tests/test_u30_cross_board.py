@@ -159,10 +159,14 @@ class U30CrossBoardTests(unittest.TestCase):
         snapshots = [
             {"board_code": "new_blhy", "board_name": "行业甲", "kind": "industry",
              "data_date": "2026-12-28", "snapshot_date": "2026-12-29", "observation_date_basis": "collection_date",
+             "collected_at": "2026-12-29T15:00:01+08:00", "snapshot_atomic": False,
+             "consistency_status": "count_reconciled_non_atomic",
              "coverage_status": "complete", "reported_total": 2, "fetched_count": 2, "pit_eligible": False,
              "symbols": [{"symbol": "sh600000", "name": "甲"}, {"symbol": "sz000001", "name": "乙"}]},
             {"board_code": "new_concept", "board_name": "概念乙", "kind": "concept",
              "data_date": None, "snapshot_date": "2026-12-29", "observation_date_basis": "collection_date",
+             "collected_at": "2026-12-29T15:01:14+08:00", "snapshot_atomic": False,
+             "consistency_status": "count_reconciled_non_atomic",
              "coverage_status": "complete", "reported_total": 1, "fetched_count": 1, "pit_eligible": False,
              "symbols": [{"symbol": "sh600000", "name": "甲"}]},
         ]
@@ -173,7 +177,84 @@ class U30CrossBoardTests(unittest.TestCase):
         self.assertFalse(overlaps[0]["membership_pit_eligible"])
         self.assertEqual(overlaps[0]["membership_snapshot_date"], "2026-12-29")
         self.assertEqual(overlaps[0]["membership_observation_basis"], "collection_date")
+        self.assertEqual(
+            overlaps[0]["membership_snapshot_atomicity_status"],
+            "non_atomic_current_snapshot_candidate",
+        )
+        self.assertEqual(
+            overlaps[0]["membership_collection_time_alignment_status"],
+            "different_collection_timestamps",
+        )
+        self.assertFalse(overlaps[0]["membership_cross_board_snapshot_atomic"])
 
+
+    def test_duplicate_same_board_same_day_snapshots_are_not_unioned(self):
+        snapshots = [
+            {"board_code": "industry_a", "board_name": "行业甲", "kind": "industry",
+             "snapshot_date": "2026-12-29", "coverage_status": "complete",
+             "reported_total": 1, "fetched_count": 1,
+             "symbols": [{"symbol": "sh600000", "name": "甲"}]},
+            {"board_code": "industry_a", "board_name": "行业甲", "kind": "industry",
+             "snapshot_date": "2026-12-29", "coverage_status": "complete",
+             "reported_total": 1, "fetched_count": 1,
+             "symbols": [{"symbol": "sz000001", "name": "乙"}]},
+            {"board_code": "concept_a", "board_name": "概念甲", "kind": "concept",
+             "snapshot_date": "2026-12-29", "coverage_status": "complete",
+             "reported_total": 2, "fetched_count": 2,
+             "symbols": [
+                 {"symbol": "sh600000", "name": "甲"},
+                 {"symbol": "sz000001", "name": "乙"},
+             ]},
+        ]
+        result = analyze_u30_inputs([], snapshots, {
+            "data_date": "2026-12-29",
+            "collected_at": "2026-12-29T16:00:00+08:00",
+            "payload": [],
+        }, None)
+        self.assertEqual(result["coverage"]["cross_board_symbol_count"], 0)
+        self.assertEqual(result["coverage"]["membership_duplicate_board_key_count"], 1)
+        self.assertEqual(result["coverage"]["membership_snapshots_excluded_duplicate_key"], 2)
+
+    def test_membership_snapshot_atomicity_missing_stays_unknown(self):
+        snapshots = [
+            {"board_code": "industry_a", "board_name": "行业甲", "kind": "industry",
+             "snapshot_date": "2026-12-29", "coverage_status": "complete",
+             "reported_total": 1, "fetched_count": 1,
+             "collected_at": "not-a-timestamp",
+             "symbols": [{"symbol": "sh600000", "name": "甲"}]},
+            {"board_code": "concept_a", "board_name": "概念甲", "kind": "concept",
+             "snapshot_date": "2026-12-29", "coverage_status": "complete",
+             "reported_total": 1, "fetched_count": 1,
+             "symbols": [{"symbol": "sh600000", "name": "甲"}]},
+        ]
+        overlaps = build_cross_board_membership(snapshots, observation_date="2026-12-29")
+        self.assertEqual(len(overlaps), 1)
+        self.assertEqual(
+            overlaps[0]["membership_snapshot_atomicity_status"],
+            "snapshot_atomicity_unknown",
+        )
+        self.assertEqual(
+            overlaps[0]["membership_collection_time_alignment_status"],
+            "collection_timestamp_missing_or_invalid",
+        )
+
+    def test_same_board_different_kinds_are_distinct_snapshot_keys(self):
+        snapshots = [
+            {"board_code": "shared_code", "board_name": "行业", "kind": "industry",
+             "snapshot_date": "2026-12-29", "coverage_status": "complete",
+             "reported_total": 1, "fetched_count": 1,
+             "symbols": [{"symbol": "sh600000", "name": "甲"}]},
+            {"board_code": "shared_code", "board_name": "概念", "kind": "concept",
+             "snapshot_date": "2026-12-29", "coverage_status": "complete",
+             "reported_total": 1, "fetched_count": 1,
+             "symbols": [{"symbol": "sh600000", "name": "甲"}]},
+        ]
+        overlaps = build_cross_board_membership(snapshots, observation_date="2026-12-29")
+        self.assertEqual(len(overlaps), 1)
+        self.assertEqual(
+            {(board["kind"], board["board_code"]) for board in overlaps[0]["boards"]},
+            {("industry", "shared_code"), ("concept", "shared_code")},
+        )
 
     def test_duplicate_symbol_invalidates_entire_membership_snapshot(self):
         snapshots = [
@@ -620,23 +701,139 @@ class U30CrossBoardTests(unittest.TestCase):
         )
         self.assertEqual(narrowed[0]["status"], "role_narrowed")
 
-    def test_leader_competition_emits_one_cycle_absence_marker_then_retires(self):
+    def test_leader_competition_absence_requires_complete_same_date_source_output(self):
         previous = [{
-            "symbol": "sh600000", "name": "甲",
-            "status": "persisting",
+            "symbol": "sh600000", "name": "甲", "status": "persisting",
             "unit_role": ["u01_current_leader_strategy_recommendation"],
             "source_units": ["u01_leader"], "source_boxes": ["recommend"],
             "first_seen": "2026-12-28", "last_seen": "2026-12-29",
+            "data_date": "2026-12-29",
         }]
-        absent = build_leader_competition_watch({}, [], previous, as_of="2026-12-30")
-        self.assertEqual(absent[0]["status"], "not_present_in_current_public_outputs")
-        self.assertEqual(absent[0]["last_seen"], "2026-12-29")
-        self.assertEqual(
-            build_leader_competition_watch({}, [], absent, as_of="2026-12-31"),
-            [],
+        unavailable = build_leader_competition_watch(
+            {}, [], previous, as_of="2026-12-30"
         )
+        self.assertEqual(
+            unavailable[0]["status"], "not_observed_due_to_source_coverage_gap"
+        )
+        self.assertEqual(
+            unavailable[0]["absence_source_coverage_status"], "incomplete_or_unknown"
+        )
+        complete_empty = build_leader_competition_watch(
+            {"u01_leader": self._leader_public_record(
+                "u01_leader", "2026-12-30", recommend=[]
+            )},
+            [], previous, as_of="2026-12-30",
+        )
+        self.assertEqual(
+            complete_empty[0]["status"], "not_present_in_current_public_outputs"
+        )
+        self.assertEqual(complete_empty[0]["last_seen"], "2026-12-29")
+        self.assertEqual(
+            complete_empty[0]["absence_source_coverage_status"],
+            "complete_for_prior_upstream_sources",
+        )
+        # An earlier unconfirmed gap marker cannot be retired on the first
+        # complete observation date; that date becomes the confirmed marker.
+        confirmed_after_gap = build_leader_competition_watch(
+            {"u01_leader": self._leader_public_record(
+                "u01_leader", "2026-12-31", recommend=[]
+            )},
+            [], unavailable, as_of="2026-12-31",
+        )
+        self.assertEqual(
+            confirmed_after_gap[0]["status"], "not_present_in_current_public_outputs"
+        )
+        retired = build_leader_competition_watch(
+            {"u01_leader": self._leader_public_record(
+                "u01_leader", "2027-01-04", recommend=[]
+            )},
+            [], confirmed_after_gap, as_of="2027-01-04",
+        )
+        self.assertEqual(retired, [])
 
-    def test_cross_board_role_requires_same_date_complete_overlap(self):
+    def test_leader_competition_absence_marker_survives_same_date_reruns(self):
+        marker = [{
+            "symbol": "sh600000", "name": "甲",
+            "status": "not_present_in_current_public_outputs",
+            "unit_role": ["u01_current_leader_strategy_recommendation"],
+            "source_units": ["u01_leader"], "source_boxes": ["recommend"],
+            "first_seen": "2026-12-28", "last_seen": "2026-12-29",
+            "data_date": "2026-12-30",
+        }]
+        same_day = build_leader_competition_watch(
+            {"u01_leader": self._leader_public_record(
+                "u01_leader", "2026-12-30", recommend=[]
+            )},
+            [], marker, as_of="2026-12-30",
+        )
+        self.assertEqual(len(same_day), 1)
+        self.assertEqual(
+            same_day[0]["status"], "not_present_in_current_public_outputs"
+        )
+        self.assertEqual(
+            same_day[0]["observation_continuity_status"], "same_observation_date_rerun"
+        )
+        next_day = build_leader_competition_watch(
+            {"u01_leader": self._leader_public_record(
+                "u01_leader", "2026-12-31", recommend=[]
+            )},
+            [], same_day, as_of="2026-12-31",
+        )
+        self.assertEqual(next_day, [])
+
+    def test_leader_competition_continuity_marks_same_date_and_calendar_gaps(self):
+        from unittest.mock import patch
+        previous = [{
+            "symbol": "sh600000", "name": "甲", "status": "persisting",
+            "unit_role": ["u01_current_leader_strategy_recommendation"],
+            "source_units": ["u01_leader"], "source_boxes": ["recommend"],
+            "first_seen": "2026-12-28", "last_seen": "2026-12-29",
+            "data_date": "2026-12-29",
+        }]
+        outputs = {"u01_leader": self._leader_public_record(
+            "u01_leader", "2026-12-30",
+            recommend=[{"symbol": "sh600000", "name": "甲"}],
+        )}
+        with patch("units.u30_cross_board.trade_calendar.is_trading_day",
+                   side_effect=lambda day: day.weekday() < 5):
+            next_session = build_leader_competition_watch(
+                outputs, [], previous, as_of="2026-12-30"
+            )
+            self.assertEqual(
+                next_session[0]["observation_continuity_status"],
+                "consecutive_trading_sessions",
+            )
+            self.assertEqual(
+                next_session[0]["observation_interval_trading_sessions"], 2
+            )
+            same_day = build_leader_competition_watch(
+                {"u01_leader": self._leader_public_record(
+                    "u01_leader", "2026-12-29",
+                    recommend=[{"symbol": "sh600000", "name": "甲"}],
+                )},
+                [], previous, as_of="2026-12-29",
+            )
+            self.assertEqual(
+                same_day[0]["observation_continuity_status"],
+                "same_observation_date_rerun",
+            )
+            self.assertEqual(same_day[0]["status"], "same_date_rerun")
+            self.assertNotEqual(same_day[0]["status"], "persisting")
+            gap = build_leader_competition_watch(
+                {"u01_leader": self._leader_public_record(
+                    "u01_leader", "2026-12-31",
+                    recommend=[{"symbol": "sh600000", "name": "甲"}],
+                )},
+                [], previous, as_of="2026-12-31",
+            )
+            self.assertEqual(
+                gap[0]["observation_continuity_status"],
+                "nonconsecutive_trading_sessions",
+            )
+            self.assertEqual(gap[0]["observation_interval_trading_sessions"], 3)
+            self.assertEqual(gap[0]["status"], "reobserved_after_gap")
+
+    def test_cross_board_role_requires_same_date_and_preserves_unknown_integrity(self):
         outputs = {}
         same_day = [{
             "symbol": "sh600000", "name": "甲", "entity_type": "stock",
@@ -650,13 +847,51 @@ class U30CrossBoardTests(unittest.TestCase):
             "evidence": {
                 "membership_snapshot_date": "2026-12-28",
                 "boards": [{"board_code": "a"}, {"board_code": "b"}],
+                "membership_snapshot_atomicity_status": "non_atomic_current_snapshot_candidate",
             },
         }]
         result = build_leader_competition_watch(
             outputs, same_day + stale, [], as_of="2026-12-29"
         )
         self.assertEqual([item["symbol"] for item in result], ["sh600000"])
-        self.assertIn("u30_same_date_cross_board_member_watch", result[0]["unit_role"])
+        self.assertIn("u30_cross_board_membership_integrity_unknown", result[0]["unit_role"])
+        self.assertEqual(result[0]["membership_evidence_status"], ["snapshot_atomicity_unknown"])
+
+    def test_leader_competition_keeps_non_atomic_cross_board_role_as_candidate(self):
+        same_day = [{
+            "symbol": "sh600000", "name": "甲", "entity_type": "stock",
+            "evidence": {
+                "membership_snapshot_date": "2026-12-29",
+                "membership_snapshot_atomicity_status": "non_atomic_current_snapshot_candidate",
+                "membership_collection_time_alignment_status": "different_collection_timestamps",
+                "membership_cross_board_snapshot_atomic": False,
+                "boards": [{"board_code": "a"}, {"board_code": "b"}],
+            },
+        }]
+        result = build_leader_competition_watch({}, same_day, [], as_of="2026-12-29")
+        self.assertIn("u30_non_atomic_cross_board_membership_candidate", result[0]["unit_role"])
+        self.assertEqual(
+            result[0]["membership_evidence_status"],
+            ["non_atomic_current_snapshot_candidate"],
+        )
+        self.assertFalse(result[0]["verified"])
+
+    def test_leader_competition_atomic_cross_board_role_requires_explicit_joint_atomicity(self):
+        same_day = [{
+            "symbol": "sh600000", "name": "甲", "entity_type": "stock",
+            "evidence": {
+                "membership_snapshot_date": "2026-12-29",
+                "membership_snapshot_atomicity_status": "all_individual_board_snapshots_atomic",
+                "membership_cross_board_snapshot_atomic": True,
+                "boards": [{"board_code": "a"}, {"board_code": "b"}],
+            },
+        }]
+        result = build_leader_competition_watch({}, same_day, [], as_of="2026-12-29")
+        self.assertIn("u30_same_date_atomic_cross_board_member_watch", result[0]["unit_role"])
+        self.assertEqual(
+            result[0]["membership_evidence_status"],
+            ["same_day_atomic_cross_board_snapshot"],
+        )
 
     def test_leader_competition_watch_survives_public_pool_sanitizer_without_score(self):
         from core.pool import safe_public_payload
@@ -702,9 +937,39 @@ class U30CrossBoardTests(unittest.TestCase):
         result = build_cross_board_responses(
             overlaps, market, [], board_timeline, as_of="2026-12-29"
         )
-        self.assertEqual(result[0]["relative_to_board_mean_change_pct"], 2.5)
+        self.assertIsNone(result[0]["relative_to_board_mean_change_pct"])
+        self.assertEqual(result[0]["relative_comparison_status"], "mixed_board_kinds_not_aggregated")
+        self.assertEqual(
+            [item["stock_excess_vs_board_change_pp"] for item in result[0]["board_context"]],
+            [2.0, 3.0],
+        )
         self.assertEqual(len(result[0]["board_context"]), 2)
         self.assertNotIn("score", result[0])
+
+    def test_same_kind_board_mean_is_retained_with_per_board_comparisons(self):
+        overlaps = [{
+            "symbol": "sh600000", "name": "甲",
+            "boards": [
+                {"board_code": "industry_a", "board_name": "行业甲", "kind": "industry"},
+                {"board_code": "industry_b", "board_name": "行业乙", "kind": "industry"},
+            ],
+        }]
+        market = [{"symbol": "sh600000", "change_pct": 4.0}]
+        timeline = [
+            {"board_code": "industry_a", "kind": "industry",
+             "last_observed_date": "2026-12-29", "latest_change_pct": 2.0},
+            {"board_code": "industry_b", "kind": "industry",
+             "last_observed_date": "2026-12-29", "latest_change_pct": 1.0},
+        ]
+        result = build_cross_board_responses(
+            overlaps, market, [], timeline, as_of="2026-12-29"
+        )
+        self.assertEqual(result[0]["relative_comparison_status"], "same_kind_board_mean_descriptive")
+        self.assertEqual(result[0]["relative_to_board_mean_change_pct"], 2.5)
+        self.assertEqual(
+            [item["stock_excess_vs_board_change_pp"] for item in result[0]["board_context"]],
+            [2.0, 3.0],
+        )
 
 
     def test_board_context_does_not_borrow_a_stale_board_date(self):
@@ -1205,6 +1470,36 @@ class U30CrossBoardTests(unittest.TestCase):
         )
         self.assertFalse(result["pit_eligible"])
         self.assertEqual(result["source_time_quality"], "unknown_or_unverified")
+
+    def test_current_member_matrix_preserves_non_atomic_membership_timing(self):
+        overlap = {
+            "symbol": "sh600000",
+            "name": "甲",
+            "membership_snapshot_date": "2026-12-04",
+            "membership_snapshot_atomicity_status": "non_atomic_current_snapshot_candidate",
+            "membership_collection_time_alignment_status": "different_collection_timestamps",
+            "membership_cross_board_snapshot_atomic": False,
+            "boards": [
+                {"kind": "industry", "board_code": "industry_a", "snapshot_atomic": False},
+                {"kind": "concept", "board_code": "concept_a", "snapshot_atomic": False},
+            ],
+        }
+        result = build_current_member_kline_response_matrix(
+            [overlap], {}, None, as_of="2026-12-04", windows=(3,)
+        )
+        self.assertEqual(
+            result[0]["membership_snapshot_atomicity_status"],
+            "non_atomic_current_snapshot_candidate",
+        )
+        self.assertEqual(
+            result[0]["membership_collection_time_alignment_status"],
+            "different_collection_timestamps",
+        )
+        self.assertFalse(result[0]["membership_cross_board_snapshot_atomic"])
+        self.assertIn(
+            "各板块成员快照不是跨板块原子联合快照；同日采集不代表同一采集时刻",
+            result[0]["limitations"],
+        )
 
     def test_current_member_kline_matrix_requires_membership_snapshot_on_as_of_date(self):
         benchmark = self._reconstructed_kline_fact([100, 101, 102, 103])
