@@ -61,6 +61,7 @@ REQUIRED_FILES = (
     "tests/test_u30_production_admission_reconciliation.py",
     "tests/test_u30_production_admission_reconciliation_contract.py",
     "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md",
+    "docs/self_learning/2026-12-31-u27-target-day-safe-receipt.md",
     "docs/self_learning/2026-12-30-evidence-driven-progress-discipline.md",
     "docs/self_learning/2026-12-27-cross-system-log-reconciliation-and-recurrence-audit.md",
     "docs/self_learning/2026-12-28-notification-route-recovery.md",
