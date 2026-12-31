@@ -994,3 +994,14 @@
 - **边界**：保留main已有GET HTTP 200、dispatch HTTP 204和schema校验；不改生产Cron表达式/Secret/Runner/通知/交易/runtime-data，不主动dispatch。
 - **验证**：等待清洁main候选最终精确HEAD CI；代码通过不代表GitHub API display_title已在自然run中按预期呈现。
 - **生产待验证**：下一次自然afterhours/watchdog回读event、display_title Cron、映射组别、业务组终态回执；业务成功、provider accepted、设备实收分层验收。
+
+
+## E-173｜U27新闻去重键丢弃URL query，误合并同路径不同文章（2026-12-31）
+
+- **主指纹**：`duplicate_execution`；关联：`coverage_scope_mismatch`。
+- **发现证据**：PR #499精确候选HEAD `95a867ecdae089340e1ddfdda1a1e1d6df2f4aec` 的U27通知安全CI Run `52949962888`，测试`test_news_dedupe_preserves_distinct_query_article_ids`失败：同一host/path下`?id=1`与`?id=2`被压成一条，实际结果1而预期2。
+- **根因**：`units/u27_display.py::_news_dedupe_key`只保留host/path，完全丢弃query参数；部分资讯源用query中的文章ID区分同路径内容。
+- **修复**：去重键保留排序后的query键值对，fragment不参与身份；显式端口纳入host身份。同一ID在query顺序/fragment变化时仍去重，不同ID保持独立。
+- **回归**：`tests/test_u27_stale_source_separation.py::U27RenderValueGuardTests.test_news_dedupe_preserves_distinct_query_article_ids`。
+- **边界**：仅修复U27展示层新闻身份去重，不改U15/U16上游采集或内容，不改通知、调度、交易或runtime-data。
+- **验证**：修复已写入PR #499新HEAD，等待全量CI重新运行；先前失败CI不计作通过。
