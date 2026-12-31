@@ -11,9 +11,9 @@ from ci.schedule_guard import GUARD_WINDOW_END_MIN, GUARD_WINDOW_START_MIN, _api
 SH = ZoneInfo("Asia/Shanghai")
 
 
-def _run(status: str, started_minutes_ago: float, now: datetime) -> dict:
+def _run(status: str, started_minutes_ago: float, now: datetime, event: str = "schedule") -> dict:
     started = (now.astimezone(SH) - timedelta(minutes=started_minutes_ago)).astimezone(timezone.utc)
-    return {"id": 1, "event": "schedule", "status": status,
+    return {"id": 1, "event": event, "status": status,
             "run_started_at": started.strftime("%Y-%m-%dT%H:%M:%SZ")}
 
 
