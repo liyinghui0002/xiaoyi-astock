@@ -384,13 +384,11 @@ class U30CrossBoardTests(unittest.TestCase):
                 "fact_id": "stock-kline-fact", "fact_version": "v1",
                 "kind": "market_kline_daily", "data_date": target_date,
                 "collected_at": f"{target_date}T16:00:00+08:00",
-                "source_timestamp": "missing",
             },
             "benchmark_fact_ref": {
                 "fact_id": "benchmark-kline-fact", "fact_version": "v1",
                 "kind": "market_kline_daily", "data_date": target_date,
                 "collected_at": f"{target_date}T16:00:00+08:00",
-                "source_timestamp": "missing",
             },
             "windows": windows,
             "pit_eligible": False,
@@ -558,6 +556,12 @@ class U30CrossBoardTests(unittest.TestCase):
         }]
         self.assertEqual(sum(ref.get("unit_id") == "u13_fund_flow" for ref in refs), 1)
         self.assertEqual(sum(ref.get("unit_id") == "u14_market_feed" for ref in refs), 2)
+        u13_ref = next(ref for ref in refs if ref.get("unit_id") == "u13_fund_flow")
+        self.assertEqual(u13_ref["published_at"], "2026-12-29T16:00:00+08:00")
+        self.assertEqual(u13_ref["run_id"], "u13-test-run")
+        self.assertEqual(u13_ref["rule_version"], "test")
+        self.assertTrue(all(ref.get("fact_id") for ref in refs
+                            if ref.get("unit_id") == "u14_market_feed"))
         self.assertTrue(all(
             ref.get(field) not in {"missing", "fact_manifest"}
             for ref in refs
