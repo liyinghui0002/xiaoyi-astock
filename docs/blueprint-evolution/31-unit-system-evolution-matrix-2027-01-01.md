@@ -185,3 +185,16 @@ PR #522最新Owner审查（2026-12-31 20:35:24Z）进一步确认：
 - 权威母版：main的 `docs/blueprint.md`、`PROGRESS.md`、`AGENTS.md`及全模式启动自检。本PR候选文档没有替代它们。共享文件仍有其他开放PR并行修改，需先核对单写者与changed files再做同步。
 - 当前目标口径：main registry为U01–U29共29个注册单元；U30为未合并、未注册/未调度的整合候选；U31未注册、未实现。31是目标架构，不是已上线数量。
 - 本次对话没有本地仓库checkout，未运行本地preflight/单元测试；GitHub文件回读和PR Freshness不得写成CLI通过或业务测试通过。
+
+
+---
+
+## 2027-01-01 最新主线漂移与跨PR复核补充
+
+- 最新main HEAD已从 `310e863b8c1a225caddb9a4dbf4054f322925a10` 前进到 `83003004076ce72e877394e88519aa2b8c2ac612`（2026-12-31T21:06Z自动报告提交）。因此本轮复核时：#521为20 ahead / 1 behind；#522为13 ahead / 1 behind；#523为6 ahead / 1 behind；#524为10 ahead / 1 behind。此前Freshness/测试成功回执均发生在旧main基线，不能代表当前main同步状态。
+- #521在旧main基线下的Freshness Run `53038170478` / Job `164230805059` SUCCESS，精确HEAD `9fc2dda8a336a18d59c70d255271445321a5e943`、19 ahead / 0 behind、reasons=[]。此后候选文档再次更新，当前分支HEAD需从PR metadata重新读取；本轮不把旧回执移植到新HEAD。
+- #450当前3 ahead / 284 behind，且改动 `docs/blueprint.md`、`PROGRESS.md`；不得将其旧基线验收当作当前主线可合并状态。
+- #519当前4 ahead / 5 behind，改动12个文件，含AGENTS、启动自检、PROGRESS、blueprint、preflight和 `ci/unified_resonance_screen.py`。Review明确指出加权 `resonance_score` 与Owner“不合并总分、不排名”要求冲突；保持Draft，不得合并/部署。若保留安全部分，只能是非评分、非排名的并列证据视图；同时先协调#514/#518对共享文件的修改。
+- #522 U30的Sina成员查询默认关闭，需两个显式参数同时为true才执行；配置布尔值不等于供应商授权证明。任何自然运行或部署前仍需来源权利/PIT审查。
+- 云仓12-31日反馈档含9条结构化记录，但索引仍停留12-30。生成器的digest基于反馈报告结构化输入；12-31档案只留摘要前缀，当前不能从recommendations.jsonl文件SHA代替。暂不追加索引行，等待可重现的完整digest。
+- 云仓active-task-index快照为2026-12-27、inventory_complete=false，active 6 / READY 0；不能声称已完成实时全局任务盘点。
