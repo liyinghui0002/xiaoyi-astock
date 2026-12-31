@@ -41,9 +41,15 @@ class U14MarketFeedTests(unittest.TestCase):
         self.assertEqual(result["symbols_requested"], 2)
         self.assertEqual(result["symbols_succeeded"], 2)
         self.assertEqual(result["symbols_uncovered_count"], 1)
+        self.assertEqual(result["benchmark_symbols_requested"], 1)
+        self.assertEqual(result["benchmark_symbols_succeeded"], 1)
+        self.assertEqual(result["benchmark_symbols_failed"], 0)
         self.assertEqual(result["status"], "partial")
-        self.assertEqual(kline.call_count, 2)
-        self.assertTrue(any(kind.startswith("market_kline_daily_") for kind, _, _ in writes))
+        self.assertEqual(kline.call_count, 3)
+        self.assertTrue(any(kind == "market_kline_daily_sh000001" for kind, _, _ in writes))
+        benchmark = next(item for item in writes if item[0] == "market_kline_daily_sh000001")
+        self.assertEqual(benchmark[2]["source_timestamp"], "missing")
+        self.assertEqual(benchmark[2]["quality"]["knowledge_mode"], "public_history_reconstruction")
         manifest = next(item for item in writes if item[0] == "market_kline_daily")
         gaps = next(item for item in writes if item[0] == "market_history_gaps")
         self.assertEqual(gaps[1][0]["symbol"], "sz000002")
@@ -551,3 +557,38 @@ class CrossVerifyAnalyzeTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    def test_benchmark_history_failure_does_not_degrade_stock_history_status(self):
+        from datetime import datetime, timezone, timedelta
+        from core.sources import FetchError
+
+        unit = self.unit
+        unit.params.update({
+            "history_batch_size": 0, "history_priority_count": 1,
+            "history_watch_symbols": ["sh600000"],
+            "history_benchmark_symbols": ["sh000001"],
+        })
+        writes = []
+        def write_fact(kind, payload, **kwargs):
+            writes.append((kind, payload, kwargs))
+            return {"kind": kind}
+        def fetch_kline(symbol, **kwargs):
+            if symbol == "sh000001":
+                raise FetchError("benchmark temporarily unavailable")
+            return [{"day": "2024-08-22", "open": 10, "high": 11, "low": 9,
+                     "close": 10.5, "volume": 1000}]
+        with patch("units.u14_market_feed.facts.read_fact", return_value=None), \
+             patch("units.u14_market_feed.facts.write_fact", side_effect=write_fact), \
+             patch("units.u14_market_feed.now_sh",
+                   return_value=datetime(2024, 8, 23, 16, 0, tzinfo=timezone(timedelta(hours=8)))), \
+             patch("units.u14_market_feed.sources.sina_kline", side_effect=fetch_kline):
+            result = unit._collect_history([{"symbol": "sh600000", "amount": 100}], "2024-08-23")
+
+        self.assertEqual(result["status"], "ok")
+        self.assertEqual(result["symbols_succeeded"], 1)
+        self.assertEqual(result["symbols_failed"], 0)
+        self.assertEqual(result["benchmark_symbols_failed"], 1)
+        self.assertEqual(result["benchmark_failed_symbols"], {"sh000001": "FetchError"})
+        self.assertTrue(any(kind == "market_kline_daily_sh600000" for kind, _, _ in writes))
+        self.assertFalse(any(kind == "market_kline_daily_sh000001" for kind, _, _ in writes))
