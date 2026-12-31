@@ -34,3 +34,11 @@ The main-branch helper returned `True` for `cross_source_sampled` after same-day
 ## Verification boundary
 
 This document describes a feature-branch candidate. It is not merged or deployed. CI on the exact candidate HEAD is required. A passing test proves the watchdog's receipt-age decision only; it does not prove that a new U14 provider request succeeds or that the resulting market data has a complete source timestamp.
+
+
+## Clean-main selective port and E-171 record
+
+- The original PR #487 contains report/outbox/lock runtime artifacts in its changed-file history; only `ci/run_group.py`, `tests/test_watchdog_group_receipts.py` and this learning record are ported to a clean branch based on current main.
+- E-171 is recorded in `ERRORS.md` using the existing `stale_input_unlabeled` fingerprint; the two `workflow_dispatch` runs remain separate observations and are not counted as natural schedule liveness.
+- Latest runtime-data Run `52931518804` (2026-12-31 16:28:54 +08) produced U14 success with 5586 symbols, `date_basis=cross_source_sampled`, `source_timestamp=missing`, `date_verification_status=verified`, and `written=0`. It confirms a successful sampled date check, not a complete provider timestamp or complete index/market history.
+- The watchdog freshness fix validates the age of the observation separately from the date. It does not force provider timestamps to be invented and does not change the provider, cron, notification, scoring or trading behavior.
