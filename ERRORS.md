@@ -962,3 +962,14 @@
 - **回归测试**：`tests/test_u13_fund_fact_quality.py::U13IntegrationTests.test_provider_switch_does_not_inherit_other_vendors_first_observation`、`test_same_vendor_refresh_preserves_first_observation`、`FreshnessWindowTests.test_exact_verified_deadline_is_still_pending_until_it_has_passed`。
 - **精确HEAD验证**：PR #476 HEAD `1e3956d08406c7a46d923881de129ddbea1e574d`；Run `52858729402` / Job `163634510202` **2858 tests / OK**；Freshness Run `52858729437` SUCCESS；fingerprint Run `52858729431` SUCCESS。
 - **边界**：这是代码/契约/CI验证，不是供应商实际发布时间或生产PIT验收；没有触发在线探测、生产写入或调度。
+
+## E-171｜U14同日抽样日期已验证但缺少观察年龄，watchdog复用过期market_all快照（2026-12-31）
+
+- **主指纹**：`stale_input_unlabeled`；关联：`runtime_readiness_mismatch`。
+- **自然运行证据**：Run `52913202931` 是GitHub自然`schedule`事件（phase=afternoon，catch-up=intraday），但未刷新U14；其前序U14回执Run `52889981136` 从10:56:12 +08开始，`market_all.source_timestamp=missing`、`date_basis=cross_source_sampled`、`date_verification_status=verified`。日期验证只证明抽样属于当日，不能证明快照仍然新鲜。
+- **补充运行证据**：Run `52917001288` 与 `52920875953` 均为`workflow_dispatch`，不是自然schedule；两次仍复用同一10:56 U14回执、未产出U14。它们只作为复现观察，不计入自然调度存活。
+- **根因**：`ci/run_group.py::_market_feed_observation_complete` 对`cross_source_sampled`只检查同日验证，没有独立检查观察年龄，导致超过75分钟的旧快照仍被判为可复用。
+- **修复**：日期有效性与观察新鲜度分开验收；`source_timestamp`必须可解析、非未来且小于现有`WATCHDOG_INTRADAY_THROTTLE_MIN=75`分钟；`cross_source_sampled`优先使用显式`market_all.collected_at`，缺失时以组`started_at`作为保守采集时间下界；缺失/非法/未来/达到75分钟均fail-closed并触发U14刷新。不得把采集时间伪装成source_timestamp。
+- **回归测试**：`tests/test_watchdog_group_receipts.py::test_cross_source_sampled_same_day_receipt_expires_after_refresh_window`、`test_cross_source_sampled_receipt_is_reusable_inside_refresh_window`、`test_cross_source_sampled_uses_explicit_collection_time_and_fails_closed_without_time`、`test_market_feed_receipt_rejects_malformed_and_future_source_time`、`test_stale_or_failed_market_receipt_triggers_u14_refresh`。
+- **验证边界**：旧候选HEAD `3a35c217f44fd4480b1ea73fb3220d07be34b6aa` 的历史CI通过2879 tests；清洁主线候选需在当前HEAD重新验证。该修复不证明新U14 provider请求成功、source_timestamp完整或指数基准K线完整；不改生产Cron、Secret、Runner、通知、provider、评分或交易逻辑。
+
