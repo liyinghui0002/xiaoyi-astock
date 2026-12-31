@@ -69,8 +69,8 @@
 
 - **主干新鲜度**：原PR #480在本轮提交期间main新增运行产物提交`6d1c2819c263d9df378421371fc67b39e6464f7c`，旧分支因此behind 1，branch-freshness正确失败；未忽略该失败，也未直接合并。
 - **恢复路线**：从新main建立`fix/u27-report-readability-and-schedule-guard-20261231-r2`，逐文件选择性移植原PR #480的16个改动文件；将PR #482独立的API响应schema验证与mock测试整合进同一候选，避免两条开放PR重复修改共享workflow和守卫代码。
-- **最终精确HEAD**：`5b113ec62c38a6b83514a9a005cea4459b8d5a1d`，PR #484，base main `6d1c2819c263d9df378421371fc67b39e6464f7c`，16 ahead / 0 behind。
-- **最终验证**：U28 Run `52903347488` SUCCESS（`Ran 2902 tests`；preflight成功；manifest 29 units / 0 errors / 2 warnings；artifact上传）；U27 notification safety Run `52903347450` SUCCESS；Error fingerprint map Run `52903347403` SUCCESS；branch freshness Run `52903347436` SUCCESS。日志逐项回读，新API失败路径、event筛选、精确槽位反例均显示测试通过。
+- **代码候选HEAD**：`b1dd0958e7f9b3e8b611c2b316b7ebb4e61cd0c2`，PR #484，base main `6d1c2819c263d9df378421371fc67b39e6464f7c`，16 ahead / 0 behind。
+- **最终验证**：U28 Run `52903624040` SUCCESS（`Ran 2902 tests`；preflight成功；manifest 29 units / 0 errors / 2 warnings；artifact上传）；U27 notification safety Run `52903624049` SUCCESS；Error fingerprint map Run `52903624038` SUCCESS；branch freshness Run `52903624051` SUCCESS。日志逐项回读，新API失败路径、event筛选、精确槽位反例均显示测试通过；上述Run绑定代码候选HEAD `b1dd0958e7f9b3e8b611c2b316b7ebb4e61cd0c2`。后续本学习档案与PROGRESS文档同步后形成新的文档HEAD，仍须以该新HEAD的CI作最终验收。
 - **失败闭环**：旧分支第一轮全量测试有2项API响应分隔断言失败；根因是测试仍假设裸换行状态码，而新实现使用唯一状态标记。调整测试契约后，最新main上的最终精确HEAD全量2902项通过。
 - **PR治理**：PR #480/#482已加替代说明并关闭（未合并），其分支保留；Issue #481保留开放，待PR #484合入后再关闭。
 - **生产边界**：PR #484仍Draft、未合并；未改生产cron/Secret/Runner/通知/交易/runtime-data，未触发dispatch或真实发送。宿主cron、脚本、受保护凭据元数据和自然双回执仍UNKNOWN，CI成功不等于生产运行或设备实收。
