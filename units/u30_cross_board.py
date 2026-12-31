@@ -1074,6 +1074,7 @@ def build_leader_competition_watch(
         role: str,
         record: dict[str, Any],
         source_date: str,
+        context: dict[str, Any] | None = None,
     ) -> None:
         symbol = str(symbol_value or "").strip().lower()
         if not symbol or symbol.startswith("board:") or len(symbol) > 20:
@@ -1099,6 +1100,8 @@ def build_leader_competition_watch(
         }
         if ref not in item["evidence_refs"]:
             item["evidence_refs"].append(ref)
+        if isinstance(context, dict):
+            item.setdefault("contexts", []).append(context)
 
     for unit_id, box_roles in _LEADER_PUBLIC_SOURCE_ROLES.items():
         record = leader_outputs.get(unit_id)
@@ -1128,6 +1131,7 @@ def build_leader_competition_watch(
                     role=role,
                     record=record,
                     source_date=source_date,
+                    context=candidate,
                 )
 
     # Only current, same-as_of cross-board member observations may contribute
@@ -1156,6 +1160,7 @@ def build_leader_competition_watch(
             role="u30_same_date_cross_board_member_watch",
             record=u30_record,
             source_date=target_date,
+            context=evidence,
         )
 
     previous_by_symbol = {
@@ -1190,6 +1195,68 @@ def build_leader_competition_watch(
             _valid_date(prior.get("first_seen"))
             if isinstance(prior, dict) else None
         ) or target_date
+        contexts = item.get("contexts") if isinstance(item.get("contexts"), list) else []
+        cross_context = next(
+            (context for context in contexts
+             if isinstance(context, dict) and isinstance(
+                 context.get("fund_price_cross_validation"), dict)),
+            None,
+        )
+        validation = (
+            cross_context.get("fund_price_cross_validation")
+            if isinstance(cross_context, dict) else None
+        )
+        validation_parts = []
+        if isinstance(validation, dict):
+            for horizon in _U13_FLOW_WINDOW_HORIZONS:
+                window = (validation.get("windows") or {}).get(str(horizon))
+                if not isinstance(window, dict):
+                    validation_parts.append(f"{horizon}日UNKNOWN")
+                elif window.get("status") == "comparable_descriptive":
+                    flow = window.get("flow") or {}
+                    price = window.get("price") or {}
+                    alignment = window.get("alignment") or {}
+                    net = _number(flow.get("net_amount_cny"))
+                    stock_return = _number(price.get("stock_return_pct"))
+                    excess = _number(price.get("excess_return_pp"))
+                    validation_parts.append(
+                        f"{horizon}日{alignment.get('summary', 'UNKNOWN')}"
+                        f"(资金净额{net:.0f}元,股价{stock_return:+.2f}%,"
+                        f"相对大盘{excess:+.2f}pp)"
+                        if net is not None and stock_return is not None and excess is not None
+                        else f"{horizon}日UNKNOWN"
+                    )
+                else:
+                    validation_parts.append(
+                        f"{horizon}日UNKNOWN:{window.get('reason') or 'evidence_incomplete'}"
+                    )
+        sector_parts = []
+        if isinstance(cross_context, dict):
+            for board in cross_context.get("board_context", [])[:4]:
+                if not isinstance(board, dict):
+                    continue
+                change = _number(board.get("change_pct"))
+                sector_parts.append(
+                    f"{board.get('board_name') or board.get('board_code') or '板块'}"
+                    f"{change:+.2f}%" if change is not None
+                    else f"{board.get('board_name') or board.get('board_code') or '板块'}UNKNOWN"
+                )
+        sector_relative = (
+            _number(cross_context.get("relative_to_board_mean_change_pct"))
+            if isinstance(cross_context, dict) else None
+        )
+        sector_basis = "、".join(sector_parts) if sector_parts else "UNKNOWN"
+        if sector_relative is not None:
+            sector_basis += f"；个股相对所属板块均值{sector_relative:+.2f}pp"
+        if validation_parts:
+            evidence_summary = (
+                f"板块依据={sector_basis}；U13资金/U14价格同周期互验"
+                f"（非PIT描述性）={'；'.join(validation_parts)}"
+            )
+        else:
+            evidence_summary = (
+                f"板块依据={sector_basis}；资金依据=UNKNOWN；技术依据=UNKNOWN"
+            )
         output.append({
             "symbol": symbol,
             "name": item["name"],
@@ -1205,20 +1272,38 @@ def build_leader_competition_watch(
             "data_date": target_date,
             "verified": False,
             "recommendation_scope": "research_only_no_vote_no_central_rank",
-            "source_ids": [f"public_output:{unit_id}" for unit_id in source_units],
-            "evidence_refs": item["evidence_refs"][:30],
+            "source_ids": (
+                [f"public_output:{unit_id}" for unit_id in source_units]
+                + (["public_output:u13_fund_flow", "fact:market_kline_daily"]
+                   if isinstance(validation, dict) else [])
+            ),
+            "evidence_refs": (
+                item["evidence_refs"][:28]
+                + ([
+                    {"unit_id": "u13_fund_flow", "box": "flow_windows",
+                     "data_date": target_date, "published_at": "missing",
+                     "run_id": "missing", "rule_version": "public_output"},
+                    {"unit_id": "u14_market_feed", "box": "market_kline_daily",
+                     "data_date": target_date, "published_at": "missing",
+                     "run_id": "missing", "rule_version": "fact_manifest"},
+                ] if isinstance(validation, dict) else [])
+            )[:30],
             "reason": (
                 "并列引用各单元公开研究摘要；不比较或合并跨单元分数、不投票、"
                 "不授予正式龙头身份。U03输出仅代表其策略候选，不等于历史身份已核验。"
+                f"；{evidence_summary}"
             ),
             "risks": [
                 "不同单元评分口径不同，不可横向比较或求平均",
                 "U03策略候选不构成历史老龙头身份的独立证明",
                 "公开输出缺失或日期错配的来源不参与本次观察",
+                "U13资金为供应商估算口径；U14公开历史日K及保守EOD时间代理仅支持描述性互验，不满足严格PIT",
+                "资金或价格任一窗口不完整时保持UNKNOWN，不作为确认或否决信号",
             ],
             "invalid_conditions": [
                 "上游公开输出日期错配或撤回后重新评估",
                 "跨板块成员关系缺少同日完整快照时移除U30角色",
+                "U13资金日序列与U14价格窗口交易日不再逐日对齐时撤销互验标注",
             ],
         })
 
@@ -1257,6 +1342,198 @@ def build_leader_competition_watch(
             "reason": "上次U30公开观察对象本次未出现在同日公开摘要；只记录缺席，不代表地位下降、失效或被替代。",
             "risks": ["上游单元未运行、输出缺失或日期错配均可能造成缺席"],
             "invalid_conditions": ["后续同日公开输出重新出现时恢复观察"],
+        })
+    return output
+
+
+
+def _alignment_for_signs(left: int, right: int) -> str:
+    if left == 0 or right == 0:
+        return "neutral"
+    return "same_direction" if left == right else "opposite_direction"
+
+
+def build_u13_u14_flow_price_validation(
+    responses: list[dict[str, Any]],
+    price_response_matrix: list[dict[str, Any]],
+    *,
+    as_of: str,
+) -> list[dict[str, Any]]:
+    """Cross-check U13 flow windows against U14 price windows without scoring.
+
+    A comparable window must have complete U13 and U14 evidence, the same
+    as-of date, and an exact match between U13 flow dates and the N return
+    sessions represented by U14's N+1 observed closes. Results are descriptive
+    only: U14's current K-line history is reconstructed with a conservative
+    EOD availability proxy, so strict PIT is never claimed.
+    """
+    target_date = _valid_date(as_of)
+    if not target_date:
+        return []
+    price_by_symbol = {
+        str(item.get("symbol") or "").strip().lower(): item
+        for item in price_response_matrix
+        if isinstance(item, dict) and item.get("symbol")
+    }
+    output: list[dict[str, Any]] = []
+    for response in responses:
+        if not isinstance(response, dict) or not response.get("symbol"):
+            continue
+        symbol = str(response["symbol"]).strip().lower()
+        flow_summary = response.get("u13_flow_windows")
+        price_item = price_by_symbol.get(symbol)
+        windows: dict[str, dict[str, Any]] = {}
+        for horizon in _U13_FLOW_WINDOW_HORIZONS:
+            key = str(horizon)
+            flow = (
+                flow_summary.get("windows", {}).get(key)
+                if isinstance(flow_summary, dict)
+                and isinstance(flow_summary.get("windows"), dict) else None
+            )
+            price = (
+                price_item.get("windows", {}).get(key)
+                if isinstance(price_item, dict)
+                and isinstance(price_item.get("windows"), dict) else None
+            )
+            reason = None
+            if not isinstance(flow_summary, dict):
+                reason = "u13_public_window_missing"
+            elif _valid_date(flow_summary.get("data_date")) != target_date:
+                reason = "u13_data_date_mismatch"
+            elif not isinstance(flow, dict) or flow.get("status") != "complete_descriptive":
+                reason = (
+                    str(flow.get("reason") or flow.get("status") or "u13_window_incomplete")
+                    if isinstance(flow, dict) else "u13_window_missing"
+                )
+            elif not isinstance(price_item, dict):
+                reason = "u14_price_matrix_missing"
+            elif _valid_date(price_item.get("as_of")) != target_date:
+                reason = "u14_as_of_mismatch"
+            elif price_item.get("membership_alignment_status") != "same_as_of_date":
+                reason = "u14_membership_date_not_aligned"
+            elif price_item.get("knowledge_mode") != "public_history_reconstruction":
+                reason = "u14_knowledge_mode_unverified"
+            elif price_item.get("source_time_quality") != "conservative_eod_proxy_not_verified_publication_time":
+                reason = "u14_source_time_quality_unverified"
+            elif not isinstance(price, dict) or price.get("status") != "complete_observed_window":
+                reason = (
+                    str(price.get("reason") or price.get("status") or "u14_price_window_incomplete")
+                    if isinstance(price, dict) else "u14_price_window_missing"
+                )
+            elif (
+                price.get("window_sessions") != horizon
+                or _valid_date(price.get("last_date")) != target_date
+            ):
+                reason = "u14_price_window_contract_mismatch"
+
+            sequence = (
+                flow.get("continuity", {}).get("daily_direction_sequence")
+                if isinstance(flow, dict) and isinstance(flow.get("continuity"), dict)
+                else None
+            )
+            flow_dates = [
+                _valid_date(item.get("data_date"))
+                for item in sequence if isinstance(item, dict)
+            ] if isinstance(sequence, list) else []
+            observed_dates = (
+                [_valid_date(day) for day in price.get("observed_dates", [])]
+                if isinstance(price, dict) and isinstance(price.get("observed_dates"), list)
+                else []
+            )
+            if reason is None and (
+                len(flow_dates) != horizon or any(day is None for day in flow_dates)
+                or len(observed_dates) != horizon + 1
+                or any(day is None for day in observed_dates)
+                or observed_dates != sorted(set(observed_dates))
+                or flow_dates != observed_dates[1:]
+                or observed_dates[-1] != target_date
+            ):
+                reason = "u13_u14_trading_session_dates_mismatch"
+
+            net_amount = _number(flow.get("net_amount")) if isinstance(flow, dict) else None
+            stock_return = _number(price.get("stock_return_pct")) if isinstance(price, dict) else None
+            benchmark_return = _number(price.get("benchmark_return_pct")) if isinstance(price, dict) else None
+            excess_return = _number(price.get("excess_return_pp")) if isinstance(price, dict) else None
+            if reason is None and (
+                net_amount is None or stock_return is None
+                or benchmark_return is None or excess_return is None
+            ):
+                reason = "u13_u14_numeric_evidence_invalid"
+
+            if reason is not None:
+                windows[key] = {
+                    "status": "insufficient_evidence",
+                    "reason": reason,
+                    "flow_status": flow.get("status") if isinstance(flow, dict) else "missing",
+                    "price_status": price.get("status") if isinstance(price, dict) else "missing",
+                    "pit_eligible": False,
+                }
+                continue
+
+            flow_sign = 1 if net_amount > 0 else -1 if net_amount < 0 else 0
+            absolute_sign = 1 if stock_return > 0 else -1 if stock_return < 0 else 0
+            relative_sign = 1 if excess_return > 0 else -1 if excess_return < 0 else 0
+            absolute_alignment = _alignment_for_signs(flow_sign, absolute_sign)
+            relative_alignment = _alignment_for_signs(flow_sign, relative_sign)
+            if absolute_alignment == relative_alignment == "same_direction":
+                summary = "concordant"
+            elif absolute_alignment == relative_alignment == "opposite_direction":
+                summary = "divergent"
+            elif "opposite_direction" in (absolute_alignment, relative_alignment):
+                summary = "mixed"
+            elif "same_direction" in (absolute_alignment, relative_alignment):
+                summary = "partial_concordance"
+            else:
+                summary = "neutral"
+            windows[key] = {
+                "status": "comparable_descriptive",
+                "window_sessions": horizon,
+                "window_start_date": flow_dates[0],
+                "window_end_date": flow_dates[-1],
+                "flow": {
+                    "net_amount_cny": net_amount,
+                    "direction": flow.get("direction"),
+                    "provider_contract": flow.get("provider_contract"),
+                    "positive_days": flow.get("positive_days"),
+                    "negative_days": flow.get("negative_days"),
+                    "flat_days": flow.get("flat_days"),
+                    "knowledge_mode": flow.get("knowledge_mode"),
+                    "source_time_quality": flow.get("source_time_quality"),
+                },
+                "price": {
+                    "stock_return_pct": stock_return,
+                    "benchmark_return_pct": benchmark_return,
+                    "excess_return_pp": excess_return,
+                    "observed_dates": observed_dates,
+                    "knowledge_mode": price_item.get("knowledge_mode"),
+                    "source_time_quality": price_item.get("source_time_quality"),
+                },
+                "alignment": {
+                    "absolute_price": absolute_alignment,
+                    "relative_strength": relative_alignment,
+                    "summary": summary,
+                },
+                "evidence_tier": "descriptive_non_pit",
+                "pit_eligible": False,
+            }
+        comparable = sum(
+            1 for item in windows.values()
+            if item.get("status") == "comparable_descriptive"
+        )
+        output.append({
+            "symbol": symbol,
+            "name": str(response.get("name") or symbol),
+            "data_date": target_date,
+            "status": "available_descriptive" if comparable else "insufficient_evidence",
+            "comparable_window_count": comparable,
+            "windows": windows,
+            "evidence_tier": "descriptive_non_pit",
+            "pit_eligible": False,
+            "limitations": [
+                "U13供应商分类资金是估算口径，不代表真实账户逐笔资金",
+                "U14日K为公开历史重建并使用保守EOD可用时间代理，不构成严格PIT",
+                "资金方向与价格表现只作同周期描述性对照，不构成因果归因、评分或交易信号",
+            ],
         })
     return output
 
@@ -1329,6 +1606,21 @@ def analyze_u30_inputs(
         )
     )
 
+    fund_price_cross_validation = build_u13_u14_flow_price_validation(
+        responses, price_response_matrix, as_of=as_of or ""
+    )
+    validation_by_symbol = {
+        item["symbol"]: item for item in fund_price_cross_validation
+        if isinstance(item, dict) and item.get("symbol")
+    }
+    for response in responses:
+        if isinstance(response, dict):
+            response["fund_price_cross_validation"] = validation_by_symbol.get(
+                str(response.get("symbol") or "").lower(),
+                {"status": "insufficient_evidence", "reason": "validation_not_available",
+                 "data_date": as_of or "UNKNOWN", "windows": {}, "pit_eligible": False},
+            )
+
     complete_memberships = sum(
         1 for item in member_snapshots
         if isinstance(item, dict) and item.get("coverage_status") == "complete"
@@ -1387,6 +1679,26 @@ def analyze_u30_inputs(
         "price_response_matrix_unknown_window_count": len(matrix_windows) - matrix_complete_windows,
         "price_response_matrix_knowledge_mode": "public_history_reconstruction",
         "price_response_matrix_pit_eligible": False,
+        "fund_price_cross_validation_symbol_count": len(fund_price_cross_validation),
+        "fund_price_cross_validation_window_count": sum(
+            len(item.get("windows") or {}) for item in fund_price_cross_validation
+        ),
+        "fund_price_cross_validation_comparable_window_count": sum(
+            1 for item in fund_price_cross_validation
+            for window in (item.get("windows") or {}).values()
+            if window.get("status") == "comparable_descriptive"
+        ),
+        "fund_price_cross_validation_concordant_window_count": sum(
+            1 for item in fund_price_cross_validation
+            for window in (item.get("windows") or {}).values()
+            if (window.get("alignment") or {}).get("summary") == "concordant"
+        ),
+        "fund_price_cross_validation_divergent_window_count": sum(
+            1 for item in fund_price_cross_validation
+            for window in (item.get("windows") or {}).values()
+            if (window.get("alignment") or {}).get("summary") == "divergent"
+        ),
+        "fund_price_cross_validation_pit_eligible": False,
         "historical_membership_available": False,
         "point_in_time_membership_verified": False,
         "central_score_or_vote": False,
@@ -1442,6 +1754,7 @@ def analyze_u30_inputs(
         "status": status,
         "boxes": {"watch": board_watch + cross_watch},
         "price_response_matrix": price_response_matrix,
+        "fund_price_cross_validation": fund_price_cross_validation,
         "coverage": coverage,
         "publish": {
             "kind": "u30_cross_board_research",
@@ -1456,6 +1769,8 @@ def analyze_u30_inputs(
             "not_a_central_ranker": True,
             "price_response_matrix_is_diagnostic_only": True,
             "price_response_matrix_pit_eligible": False,
+            "fund_price_cross_validation_is_diagnostic_only": True,
+            "fund_price_cross_validation_pit_eligible": False,
             "limitation": (
                 "Current U14 board facts are aggregate snapshots. Full historical "
                 "membership, 3/5/10/20-session event replay and PIT company-business "
