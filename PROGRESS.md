@@ -3496,3 +3496,12 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
   4. 指纹 map 登记 E-166（`scheduler_platform_delivery_loss` + 新指纹 `external_fallback_not_durable`）。
 - **验证**：本地全量 2876 tests / OK；PR 精确 HEAD CI 后合并。生产验收待 2027-01-04 交易日自然/模拟断崖回执。
 - **边界**：不改生产 Cron 表达式、Secret、Runner、收件人、通知开关、U08；GITHUB_TOKEN 为 workflow 内置短期 token，无新增凭证。
+
+
+## 2026-12-31 15:44 +08｜E-166守卫目标槽位与重复补跑边界继续补强
+
+- **主线现场**：main 97add09295cae70bd182f2c70a763d6fce2c8996；自然scheduled-run Run 52921953650于15:15到达，但其Cron为08:40 premarket，runtime回执status=skipped、receipts=[]。Guard Runs 52922292139与52922452803仍输出skip_fresh，证实仅过滤event类型仍不足。
+- **复用既有实现**：继续在PR #484原分支fix/u27-report-readability-and-schedule-guard-20261231-r2增量修复，没有新建重复PR。先将main最新运行产物提交97add092...合入候选，merge commit e8c3873eb48e58984818f417f4a8d9b398102f04；main与候选原改动路径无重叠。
+- **本轮代码**：候选新增schedule Cron run-name标记；守卫使用现有SCHEDULE_MAP识别afterhours/watchdog目标组；近期workflow_dispatch watchdog独立30分钟冷却；active状态覆盖requested/pending/waiting/queued/in_progress；未知状态fail-closed。新增迟到premarket、目标Cron、dispatch冷却和未知状态回归。
+- **写入状态**：代码/测试提交与run-name工作流元数据已写入PR #484分支；自学习、PROGRESS与ERRORS同步记录正在本分支完成。最终HEAD及精确CI尚待全部文档写入后再触发/回读。
+- **边界**：PR仍Draft/Open/未合并；未改main生产Cron、外部Work cron、Secret、Runner权限、通知设置、runtime-data或策略；未手动dispatch/rerun。真实自然15:45回执尚未观察，不能声称调度恢复。
