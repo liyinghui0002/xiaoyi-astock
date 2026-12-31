@@ -48,6 +48,19 @@ def _aware_timestamp(value: Any) -> datetime | None:
     return parsed.astimezone(SH)
 
 
+def _parse_local_timestamp(value: Any) -> datetime | None:
+    """Parse a complete system timestamp; core.clock stores Shanghai-local naive strings."""
+    if not isinstance(value, str):
+        return None
+    text = value.strip()
+    if len(text) < 19 or text[10:11] not in {"T", " "}:
+        return None
+    try:
+        return datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
 def _as_of_end(as_of: str) -> datetime | None:
     parsed = _valid_date(as_of)
     if not parsed:
@@ -108,7 +121,7 @@ def _valid_u14_fact_reference(
         return False
     fact_id = str(value.get("fact_id") or "").strip()
     fact_version = str(value.get("fact_version") or "").strip().lower()
-    collected_at = _aware_timestamp(value.get("collected_at"))
+    collected_at = _parse_local_timestamp(value.get("collected_at"))
     return bool(
         fact_id.startswith(f"{expected_kind}:")
         and len(fact_version) == 64
@@ -116,7 +129,7 @@ def _valid_u14_fact_reference(
         and value.get("kind") == expected_kind
         and _valid_date(value.get("data_date")) == as_of
         and collected_at is not None
-        and _valid_date(str(value.get("collected_at") or "")[:10]) == as_of
+        and collected_at.date().isoformat() == as_of
     )
 
 
@@ -1663,8 +1676,8 @@ def build_u13_u14_flow_price_validation(
                 not isinstance(flow_summary.get("output_ref"), dict)
                 or not str(flow_summary["output_ref"].get("run_id") or "").strip()
                 or not str(flow_summary["output_ref"].get("rule_version") or "").strip()
-                or _aware_timestamp(flow_summary["output_ref"].get("published_at")) is None
-                or _valid_date(str(flow_summary["output_ref"].get("published_at") or "")[:10]) != target_date
+                or _parse_local_timestamp(flow_summary["output_ref"].get("published_at")) is None
+                or _parse_local_timestamp(flow_summary["output_ref"].get("published_at")).date().isoformat() != target_date
             ):
                 reason = "u13_output_ref_unresolved"
             elif not isinstance(flow, dict) or flow.get("status") != "complete_descriptive":
