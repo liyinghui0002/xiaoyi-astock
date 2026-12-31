@@ -350,3 +350,8 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - 实现：`ci/schedule_guard.py` + `ci/schedule_registry.py::SCHEDULE_MAP`；`scheduled-run.yml` run-name输出Cron或manual group。
 - 回归：`tests/test_schedule_loss_guard.py`、`tests/test_schedule_guard_api.py`。
 - 学习档案：`docs/self_learning/2026-12-31-u27-report-readability-and-schedule-guard-hardening.md`。
+
+## E-173｜U27新闻URL身份去重
+- 实现：`units/u27_display.py::_news_dedupe_key`保留query参数，fragment不参与身份，显式port纳入host。
+- 回归：`tests/test_u27_stale_source_separation.py::U27RenderValueGuardTests.test_news_dedupe_preserves_distinct_query_article_ids`。
+- 学习档案：`docs/self_learning/2026-12-31-u27-report-readability-and-schedule-guard-hardening.md`。
