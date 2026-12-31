@@ -370,6 +370,19 @@ class U30CrossBoardTests(unittest.TestCase):
             self.assertEqual(window["alignment"]["summary"], "concordant")
             self.assertFalse(window["pit_eligible"])
 
+    def test_u13_u14_flow_price_cross_validation_labels_partial_window_coverage(self):
+        output = self._u13_public_output()
+        summary = read_u13_flow_window_summary(output, as_of="2026-12-29")
+        symbol_summary = summary["by_symbol"]["sh600000"]
+        response = {"symbol": "sh600000", "u13_flow_windows": symbol_summary}
+        matrix = self._u14_price_matrix(symbol_summary)
+        matrix["windows"]["20"]["status"] = "unknown"
+        result = build_u13_u14_flow_price_validation(
+            [response], [matrix], as_of="2026-12-29"
+        )
+        self.assertEqual(result[0]["status"], "partial_descriptive")
+        self.assertEqual(result[0]["comparable_window_count"], 3)
+
     def test_u13_u14_flow_price_cross_validation_marks_opposite_signs_as_divergent(self):
         output = self._u13_public_output()
         summary = read_u13_flow_window_summary(output, as_of="2026-12-29")
