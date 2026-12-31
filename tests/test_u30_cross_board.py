@@ -155,7 +155,7 @@ class U30CrossBoardTests(unittest.TestCase):
              "change_pct": 5.0, "quality_status": "ok"},
             {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
              "data_date": "2026-12-29", "collected_at": "2026-12-29T15:00:00+08:00",
-             "change_pct": 1.0},
+             "change_pct": 1.0, "quality_status": "ok"},
         ]
         timeline = build_board_event_timeline(rows)
         self.assertEqual(timeline[0]["state"], "daily_return_decelerating")
@@ -170,7 +170,7 @@ class U30CrossBoardTests(unittest.TestCase):
              "change_pct": 1.0, "quality_status": "ok"},
             {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
              "data_date": "2026-12-29", "collected_at": "2026-12-29T15:00:00+08:00",
-             "change_pct": 3.0},
+             "change_pct": 3.0, "quality_status": "ok"},
         ]
         timeline = build_board_event_timeline(rows)
         self.assertEqual(timeline[0]["previous_observed_date"], "2026-12-24")
