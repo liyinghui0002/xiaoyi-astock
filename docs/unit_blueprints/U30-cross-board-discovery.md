@@ -529,8 +529,8 @@ runtime-data只读树中的 `boards_industry` 与 `boards_concept` 事实目前�
 
 U30只有在以下引用全部真实、完整且可回读时，才可把某期限标记为 `comparable_descriptive`：
 
-- U13公开输出引用必须包含真实 `run_id`、`rule_version` 和可解析的带时区 `published_at`；发布时间日期必须与本次 `as_of` 一致。缺任一字段，该期限降为 `insufficient_evidence / u13_output_ref_unresolved`。
-- U14个股与基准两份事实引用必须分别包含真实 `fact_id`、64位十六进制 `fact_version`、精确的逐标的 `kind=market_kline_daily_{symbol}` / 基准 `kind=market_kline_daily_sh000001`、同一 `as_of` 的 `data_date` 和可解析的采集时间；`fact_id`前缀必须与`kind`一致。缺失或错配任一字段不得升级互验结果。
+- U13公开输出引用必须包含真实 `run_id`、`rule_version` 和可解析的完整系统发布时间 `published_at`（仓库当前保存为上海本地时间字符串，不强制要求显式时区偏移）；发布时间日期必须与本次 `as_of` 一致。缺任一字段，该期限降为 `insufficient_evidence / u13_output_ref_unresolved`。
+- U14个股与基准两份事实引用必须分别包含真实 `fact_id`、64位十六进制 `fact_version`、精确的逐标的 `kind=market_kline_daily_{symbol}` / 基准 `kind=market_kline_daily_sh000001`、同一 `as_of` 的 `data_date` 和可解析的完整采集时间（允许仓库`core.clock.now_iso()`生成的上海本地无偏移字符串）；`fact_id`前缀必须与`kind`一致。缺失或错配任一字段不得升级互验结果。
 - 读取U14 K线时，manifest entry中的 `fact_ref.fact_id/fact_version/kind/data_date` 必须与实际读取到的事实逐字段一致；仅凭symbol与fact_kind命中不够。manifest身份缺失、版本错配或日期错配时，该成员/基准事实保持不可用，不回退到未索引事实。
 - `source_timestamp=missing` 不因上述身份闭合而升级为供应商真实发布时间；价格数据仍是公开历史重建，保留 `pit_eligible=false`。
 
