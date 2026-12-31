@@ -249,7 +249,7 @@ PR #522最新Owner审查（2026-12-31 20:35:24Z）进一步确认：
 
 | 新PR | 精确HEAD | compare | Freshness / CI回执 | 当前状态 |
 |---|---|---:|---|---|
-| #525 全系统演进文档 | `14fd892b3efd922592a0372f47e7615ea7774b86` | 6/0 | Run `53040343688` / Job `164237991207` SUCCESS；pr=525、head_sha精确匹配、reasons=[] | Draft；文档候选，未同步权威母版 |
+| #525 全系统演进文档 | `3c7d82e0e66f0306392f7a27f2b06db35e45d9d7` | 8/0 | Run `53041361838` / Job `164241387641` SUCCESS；pr=525、head_sha精确匹配、reasons=[] | Draft；文档候选，未同步权威母版 |
 | #526 U26短周期候选 | `834dcf4da1f293fc4739d5eeb4a26bbe3e8f9702` | 5/0 | Freshness `53040670351` SUCCESS；U28 tests `53040670382` SUCCESS；2973 tests / OK；U26 26 tests / OK | Draft；60日成熟语义保留，3/5/10/20日为review候选 |
 | #527 U30整合 | `c2df9a02b1b0ce3174a23b265abb2c3a6d464906` | 19/0 | Freshness `53040903079`、Core/receipt `53040903080`、U28 `53040903149`、U27 `53040903173`均SUCCESS；3014 tests / OK；U30 108 tests / OK | Draft；代码CI通过，数据许可/PIT/注册/自然运行仍阻塞 |
 | #528 U14来源权利记录 | `b806064b6ffd738401965ffc9a2f256fbce5a2f9` | 1/0 | Freshness `53040931220` SUCCESS | Draft；仅文档，benchmark UNKNOWN |
