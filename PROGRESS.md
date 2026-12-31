@@ -9,7 +9,7 @@
 - **边界**：不改生产cron、workflow调度配置、Secret、Runner权限、通知开关/收件人、策略阈值或runtime-data；不执行dispatch/rerun、不真实发送、不合并PR。
 - **E-163审计补强**：健康审计器按 `20,30,50 8-16 * * 1-5` 展开27个精确槽位，新增缺失/重复/意外时点诊断；重复槽位不再由总行数掩盖缺口。AGENTS与README的陈旧表达式已与deployment统一；新增精确槽位和文档一致性回归。
 - **边界**：本地dispatch.log不含trigger_kind，重复时点不能区分自然cron/人工dispatch；小艺Work宿主cron与本地脚本/PAT存在性未能从当前连接器读取，生产存活仍UNKNOWN。
-- **Runbook补强**：将27槽位持久cron与6个一次性当日恢复位分开，禁止把临时任务当作长期兜底；PAT改为宿主受保护入口配置，明确不得在聊天中粘贴、不得用/tmp临时路径；08:35存在性检查明确为尚无自动回执证明的运维检查项。新增安全/持久性回归测试，等待最终HEAD CI。
+- **Runbook补强**：将27槽位持久cron与6个一次性当日恢复位分开，禁止把临时任务当作长期兜底；PAT改为宿主受保护入口配置，明确不得在聊天中粘贴、不得用/tmp临时路径；08:35存在性检查明确为尚无自动回执证明的运维检查项。新增安全/持久性回归测试；候选HEAD `be1f4c870b6a98fb2e591bc8d8ce19c4321581c3` 的U28 Run `52900325022` SUCCESS（2888 tests OK、preflight SUCCESS、manifest 29/0/2），U27 Run `52900324995` SUCCESS，fingerprint Run `52900325069` SUCCESS，branch freshness Run `52900325016` SUCCESS。
 
 ## 2026-12-31｜第一百零八段 04:47–：自然回执与交付链状态表只读对齐（RECEIPT_DELIVERY_CHAIN_ALIGNMENT_001）（as_of 2026-12-30T20:47:00Z；source_main_sha: 54010665）
 
