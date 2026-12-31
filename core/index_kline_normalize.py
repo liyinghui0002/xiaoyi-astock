@@ -228,8 +228,9 @@ def attach_index_observation_metadata(
     Daily index endpoints in this research expose a trading date, not a provider
     publication instant. For those rows source_available_at is the first actual
     observation (an upper bound), while market_close_at is only the lower bound.
-    Historical backfills are always marked non-PIT. This helper is not wired to
-    U14 production facts.
+    Prior observations are reused only when their knowledge_mode and pit_eligible
+    contract matches the current mode; historical reconstruction cannot be promoted
+    into system-collected PIT evidence. This helper is not wired to U14 production facts.
     """
     observed = _parse_full_instant(observed_at, "observed_at")
     if knowledge_mode not in ("system_collected_by_asof", "public_history_reconstruction"):
