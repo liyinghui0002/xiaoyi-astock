@@ -913,3 +913,18 @@
 - **验证**：+6 回归测试（int 字段不崩溃、列表字段照常计数、空值不炸）；本地全量 654 tests OK。
 - **残留 Owner 决策项**：u23 payload 的 `confirmed/doubted` int 键与其他单元把该键当列表的约定冲突（u19 发布列表、u23 发布 int）。当前消费方均已安全，但建议后续统一 schema：要么 u23 改名 `confirmed_count`，要么池白名单引入类型标注。未擅动。
 - **防复发**：池 payload 是无类型契约的开放通道，任何"对发布方字段 len()/迭代"的代码必须先做类型防御（isinstance 序列判断）；单元发布计数型字段时建议命名带 `_count` 后缀避免歧义。
+
+## E-166｜平台 schedule 投递整仓归零再次复发；外部兜底触发器随实例重置静默丢失（2026-12-31）
+
+- **主指纹**：`scheduler_platform_delivery_loss`；关联：`external_fallback_not_durable`（新增）、`receipt_semantics`。
+- **现象**：2026-12-31（周四交易日）北京时间 08:07 起 `xiaoyi-scheduled-run` 的 schedule 事件整仓归零：08:40 premarket、09:20 auction、09:35/10:05/10:35 intraday、10:15 daily、10:25 prelayout、每小时 07/27/47 watchdog 全部未触发；`market-calendar-watch`（*/30）全天仅 00:47:53Z 迟到运行一次；同仓库当日 388 次运行全部为 pull_request/workflow_run 事件（workflow_dispatch 正常）。全部 workflow active、无 queued 积压。
+- **直接证据**：event=schedule 最新一次为 2026-12-30T23:53:14Z（07:53 北京 watchdog）；当日 runtime-data 回执仅剩 `ci_watchdog_20261231_020759`（02:07 补跑 12-30 afterhours）与 `ci_watchdog_20261231_075328` 两条；人工 dispatch watchdog（Run `52889981136`，11:02）约 10 分钟 SUCCESS，`catchup_plan=["premarket","daily","prelayout","intraday"]`，20 个单元全部执行（15 success / 5 partial）。
+- **关键缺口（本轮新增根因层）**：E-163（12-28）建立的外部兜底触发器只存在于当时小艺Work实例的会话环境中；实例/沙箱重置后兜底任务静默消失且无重部署入口，形成"兜底存在性"单点。12-31 断崖发生时兜底为空，08:40–11:02 三个业务触发点 + 7 个 watchdog 时点无人补跑，直至人工介入。
+- **本轮治理（Owner 授权）**：
+  1. 11:02 dispatch watchdog 补齐 premarket/daily/prelayout/intraday 四组并生成当日早报（`reports/morning_brief_2026-12-31.md`）。
+  2. 11:06 普通事件推送（新增候选观察）PushPlus accepted（outbox `f884fb6b…`，api_code=200）。
+  3. 早报通知窗口（08:30–08:55）已过，按 12-30 Owner 豁免先例走一次性补发 workflow `ops/u27-report-resend-20261231`（Run `52891770722` SUCCESS）：PushPlus api_code=200、`final_status=accepted`、receipt_id `124227e00f8b4506b730c559296960f1`，回执已持久化 main。
+  4. 当日重建六个一次性外部兜底时点（11:36/13:06/13:36/14:06/14:37/15:12，Asia/Shanghai），dispatch group=watchdog；尾盘 close_watch（14:30–14:59）与盘后 closing（15:05–15:30）报告均落在各自窗口内。
+  5. auction 组按设计出窗不补（09:20–09:40），当日集合竞价观察为唯一不可恢复项。
+- **状态**：早报与盘中候选推送为 provider accepted（设备实收仍 UNKNOWN，需用户确认或设备回执）；尾盘/盘后自然或兜底运行回执待观察；GitHub schedule 通道恢复情况待观察。
+- **防复发**：外部兜底触发器必须可持久重部署——① 仓库固化 runbook（`docs/ops/external-alarm-runbook.md`）：新实例按文档 5 分钟内重建兜底时点与凭证安全策略；② 每交易日 08:35 前产生"兜底存在性自检"信号（缺失即向用户告警），不再依赖单一实例存活；③ 兜底 dispatch 前先查 in_progress/queued 避免与并发组排队冲突。

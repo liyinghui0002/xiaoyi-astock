@@ -3423,3 +3423,17 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - **未改生产边界**：未改Cron、外部触发器、Runner权限、Secrets、收件人、双重opt-in、报告窗口或发送策略；没有人工dispatch或手动发送。
 - **生产待验证**：下一次自然08:40盘前报告及自然跨日watchdog补跑，核对报告日期、有效来源、outbox和provider最终回执；设备实收仍UNKNOWN。自然运行前不得将代码合并/CI通过写成生产验收完成。
 - **复查入口**：`docs/self_learning/2026-12-30-u27-report-window-delivery.md`、`docs/audit/2026-12-30-u27-report-and-external-dispatch-gap.md`、`docs/DOCUMENT_AUTHORITY_INDEX.md`。
+
+
+## 2026-12-31 11:30 +08｜schedule 整仓投递丢失定位、四组补跑与早报豁免补发（E-166）
+
+- **Owner 反馈**：昨日修复的早盘/尾盘/盘后推送今晨仍未收到，含集合竞价；授权继续迭代并授权 Owner 决策。
+- **定位（证据链）**：今日 388 次 Actions 运行全部为 pull_request/workflow_run 事件，`xiaoyi-scheduled-run` schedule 运行为零（08:40 premarket、09:20 auction、09:35/10:05/10:35 intraday、10:15 daily、10:25 prelayout、07/27/47 watchdog 全部未触发）；`market-calendar-watch`（*/30）全天仅 00:47:53Z 迟到一次；全部 workflow active、无积压；07:53 自然 watchdog Run `52865694560` SUCCESS 证明昨日合并代码（`753608fd`，2868 tests）运行路径正常。结论：GitHub 平台 schedule 事件整仓投递丢失（`scheduler_platform_delivery_loss`，E-163 同指纹更大规模），报告从未生成，通知层（vars 双开/secrets 齐全）无异常。
+- **补救回执（Owner 授权）**：
+  1. 11:02 dispatch watchdog Run `52889981136` SUCCESS：`catchup_plan=["premarket","daily","prelayout","intraday"]`，20 单元执行（15 success / 5 partial），生成 `reports/morning_brief_2026-12-31.md`。
+  2. 11:06 盘中候选观察推送 PushPlus accepted（outbox `f884fb6b…`，api_code=200）。
+  3. 早报窗口（08:30–08:55）已过：按 12-30 Owner 豁免先例建 `ops/u27-report-resend-20261231`（Run `52891770722` SUCCESS），PushPlus api_code=200 / `final_status=accepted` / receipt_id `124227e00f8b4506b730c559296960f1`，回执已持久化 main。
+  4. auction 组出窗不补（09:20–09:40），当日集合竞价观察为唯一不可恢复项，已如实告知 Owner。
+- **当日兜底**：小艺Work 侧重建六个一次性兜底时点（11:36/13:06/13:36/14:06/14:37/15:12，Asia/Shanghai），dispatch group=watchdog；尾盘 close_watch（14:30–14:59）与盘后 closing（15:05–15:30）报告均在窗口内。
+- **缺口与迭代**：E-163 所建外部兜底触发器随实例重置静默丢失（`external_fallback_not_durable` 新指纹）→ 固化 `docs/ops/external-alarm-runbook.md`（新实例 5 分钟重部署 + 兜底存在性自检）；错误条目 E-166、指纹与自我学习档案 `docs/self_learning/2026-12-31-schedule-outage-remediation.md` 已同步。
+- **证据边界**：provider accepted ≠ 设备实收；设备实收待 Owner 确认；尾盘/盘后回执与 GitHub schedule 通道恢复情况待观察。未改生产 Cron/Secret/Runner/收件人/通知开关/策略阈值/U08。

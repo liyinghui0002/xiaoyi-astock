@@ -56,6 +56,7 @@
 | `runtime_state_persistence_gap` | 正式状态文件或历史回执未纳入runtime-data白名单/保留窗口，跨workflow/跨日证据丢失。 | 按文件白名单和交易日滚动窗口测试真实stage/save/readback；测试数据和U08私有目录排除。 |
 | `state_mode_isolation_violation` | 非法/未支持mode可触达生产状态库、锁或写路径，破坏test/normal隔离。 | mode必须在创建目录、SQLite或lock之前校验；非法mode fail-closed。 |
 | `scheduler_platform_delivery_loss` | workflow配置正确但平台schedule事件延迟/丢弃，且单一watchdog schedule也可能同时丢失。 | 记录计划时点与实际事件；设计多次兑底/可观察回执；外部触发器须单独授权。 |
+| `external_fallback_not_durable` | 外部兜底触发器/闹钟只存在于单一实例会话环境，实例重置后静默消失且无重部署入口，形成兜底存在性单点。 | 兜底部署步骤必须固化于仓库runbook；每交易日开盘前做兜底存在性自检；缺失即告警而非静默裸奔。 |
 | `data_source_contract_unverified` | 数据集许可、schema、字段单位/语义、证券范围或覆盖未完成独立验收。 | 页面/卡片不等于文件验收；核对底层授权、manifest、SHA、schema、单位、universe和样本。 |
 | `tool_capability_mismatch` | 当前工具/连接器/执行环境无法完成所需文件或二进制操作；不能据单一通道失败推断仓库不存在或无权限。 | 区分来源存在、元数据可读、文件可下载、SHA可复算；需要扫码时仅请求用户主动授权。 |
 | `workflow_path_filter_mismatch` | Actions `paths`/`paths-ignore` glob未命中真实tracked文件名，导致workflow未被触发。 | 对照真实路径；单文件用精确路径；添加过滤器回归测试并核验push Run。 |
@@ -79,6 +80,7 @@
 | E-163 | `scheduler_platform_delivery_loss` | `receipt_semantics`、`stale_input_unlabeled` | 12-26起schedule投递整仓断崖；外部兜底触发器已授权建立 + U27双重opt-in vars已开启。 | 外部兜底手动dispatch 204已验证；自然回执待观察；secrets仍为空。 |
 | E-164 | `assertion_contract_mismatch` | `schedule_entrypoint_drift`、`receipt_semantics` | scheduled-run.yml 仅在worker step传U27 vars，unit step未传；enqueue永远disabled。 | Run 52212202760 processed=0/outbox_status=disabled；修复后待合并重验。 |
 | E-165 | `payload_count_field_type_mismatch` | `assertion_contract_mismatch`、`receipt_semantics` | u23发布int计数confirmed进池，u22按or链len(int) TypeError；15:20 u22先于u23跑读旧输出success，15:50读新输出failed。 | 修复_counted_items序列防御+6回归测试；u23 int键语义统一为Owner决策项。 |
+| E-166 | `scheduler_platform_delivery_loss` | `external_fallback_not_durable`（新增）、`receipt_semantics` | 12-31（交易日）08:07起schedule整仓归零（早盘/竞价/盘中/日频/预布局/watchdog全丢）；12-28建的外部兜底随实例重置丢失。 | dispatch watchdog补齐四组+早报豁免补发均accepted；runbook固化+兜底存在性自检待自然交易日验证。 |
 
 上述近期事件映射与历史回填均只表示指纹分类写入machine-readable map，不表示原始ERRORS.md已逐条重写，也不表示自动ledger/周报已经接通。历史回填的日期、观察数、复发数与测试状态均保留各自证据边界。
 
