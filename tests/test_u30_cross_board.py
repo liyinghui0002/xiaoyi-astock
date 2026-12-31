@@ -1627,6 +1627,27 @@ class U30CrossBoardTests(unittest.TestCase):
             "exchange_calendar_verified",
         )
 
+    def test_current_member_kline_matrix_rejects_public_holiday_benchmark_date(self):
+        dates = ["2026-12-30", "2026-12-31", "2027-01-01", "2027-01-04"]
+        def fact():
+            return {
+                "quality": {"status": "ok", "knowledge_mode": "public_history_reconstruction"},
+                "payload": [{
+                    "day": day, "close": 100 + index,
+                    "source_available_at": f"{day}T15:00:00+08:00",
+                    "availability_precision": "trade_date_only_conservative_eod",
+                    "knowledge_mode": "public_history_reconstruction",
+                } for index, day in enumerate(dates)],
+            }
+        result = build_current_member_kline_response_matrix(
+            [{"symbol": "sh600000", "membership_snapshot_date": "2027-01-04", "boards": []}],
+            {"sh600000": fact()}, fact(), as_of="2027-01-04", windows=(3,),
+        )[0]
+        self.assertEqual(
+            result["windows"]["3"]["reason"],
+            "benchmark_contains_non_trading_date",
+        )
+
     def test_current_member_kline_matrix_rejects_missing_exchange_session(self):
         dates = ["2026-12-01", "2026-12-02", "2026-12-04", "2026-12-07"]
         def fact():
