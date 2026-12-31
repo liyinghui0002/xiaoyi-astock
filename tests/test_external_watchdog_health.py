@@ -3,8 +3,8 @@ import unittest
 from pathlib import Path
 
 from ci.external_watchdog_health import (
-    assess_health, build_report, expected_slots, group_log_by_day,
-    group_runs_by_day, parse_dispatch_log)
+    EXPECTED_CRON, assess_health, build_report, expected_slot_times,
+    expected_slots, group_log_by_day, group_runs_by_day, parse_dispatch_log)
 
 LOG_TEXT = """
 [2026-12-29T00:20:03Z] dispatch_http=204
@@ -42,11 +42,19 @@ class ExpectedSlotsTests(unittest.TestCase):
         # 2026-12-26 is a Saturday.
         self.assertEqual(expected_slots("2026-12-26"), 0)
 
+    def test_exact_slot_grid_matches_cron_expression(self):
+        slots = expected_slot_times("2026-12-29")
+        self.assertEqual(len(slots), 27)
+        self.assertEqual(slots[:3], ["08:20", "08:30", "08:50"])
+        self.assertEqual(slots[-3:], ["16:20", "16:30", "16:50"])
+        self.assertEqual(EXPECTED_CRON, "20,30,50 8-16 * * 1-5")
+
     def test_schedule_description_matches_the_27_slot_contract(self):
         source = (Path(__file__).resolve().parents[1] /
                   "ci" / "external_watchdog_health.py").read_text(encoding="utf-8")
         self.assertIn("three times per hour at :20/:30/:50", source)
         self.assertIn("27 expected slots per weekday", source)
+        self.assertIn(EXPECTED_CRON, source)
         self.assertNotIn("every 30 minutes during 08:20-15:50", source)
         self.assertNotIn("2 per hour 08:20-15:50", source)
 
@@ -67,6 +75,29 @@ class GroupingTests(unittest.TestCase):
         receipts = parse_dispatch_log("[2026-12-29T09:20:00Z] dispatch_http=204")
         days = group_log_by_day(receipts)
         self.assertEqual(days["2026-12-29"]["outside_window_hours"], 1)
+
+    def test_duplicate_slot_cannot_mask_a_missing_slot(self):
+        from datetime import datetime, timezone
+
+        day = "2026-12-29"
+        lines = []
+        for slot in expected_slot_times(day):
+            if slot == "08:30":
+                continue
+            local = datetime.fromisoformat(f"{day}T{slot}:00+08:00")
+            utc = local.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            lines.append(f"[{utc}] dispatch_http=204")
+        duplicate = datetime.fromisoformat(f"{day}T08:20:30+08:00")
+        duplicate_utc = duplicate.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        lines.append(f"[{duplicate_utc}] dispatch_http=204")
+
+        stats = group_log_by_day(parse_dispatch_log("\n".join(lines)))[day]
+        self.assertEqual(stats["log_lines"], 27)
+        self.assertEqual(stats["observed_expected_slots"], 26)
+        self.assertIn("08:30", stats["missing_slots"])
+        self.assertEqual(stats["duplicate_slots"], {"08:20": 2})
+        self.assertEqual(
+            assess_health(day, stats, {"gh_dispatch_runs": 27}), "degraded")
 
     def test_runs_grouping_counts_conclusions(self):
         runs = [
@@ -176,6 +207,10 @@ class BuildReportTests(unittest.TestCase):
         self.assertIn("08:20–16:50 每小时 3 次，共 27 个 slots", source)
         self.assertIn("local_log_unavailable", source)
         self.assertNotIn("8:20–15:50 每 30 分钟共 16 次", source)
+        root = Path(__file__).resolve().parents[1]
+        for relative in ("AGENTS.md", "README.md"):
+            documented = (root / relative).read_text(encoding="utf-8")
+            self.assertIn(EXPECTED_CRON, documented, relative)
 
 
 
