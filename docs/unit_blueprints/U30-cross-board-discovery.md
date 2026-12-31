@@ -379,3 +379,146 @@ P4纯函数、公开输出消费和状态变化回归已由PR #359合入main；�
 - **真实数据缺口**：U14当前 `_collect_history` 的 universe 来自 `market_all` 股票列表，不包括 `INDEX_SYMBOLS`；当前runtime-data快照没有 `market_kline_daily_sh000001`。因此当前基准状态为 `benchmark_fact_missing`，所有窗口保持UNKNOWN，不用指数实时快照伪造日K基准。
 - **时间口径**：沿用U14当前 `source_available_at=交易日15:00` 的保守EOD代理字段，并明确 `conservative_eod_proxy_not_verified_publication_time`；这不是供应商真实发布时间，不满足严格PIT。后续若切换来源，必须新增独立来源时间合同，不得将历史回填伪装成当时可得。
 - **状态**：代码/测试接线候选PR #467；不注册U30、不启用P2成员查询、不改U14采集器、不调度、不生产运行。P2许可与成员快照原子性、U14指数日K来源/时间/单位资格、P5严格PIT、P7生产评审仍未完成。
+
+
+## 30. U13/U14资金—价格窗口同周期互验（2026-12-31）
+
+本节只补齐已有U13资金窗口与U14价格窗口之间的显式交叉核验；不重算资金、不复制行情采集、不改变任一上游策略评分、分箱或推荐。
+
+### 30.1 复用入口与适用范围
+- 资金侧只读消费U13公开输出中的3/5/10/20交易日窗口，继续使用 `read_u13_flow_window_summary` 已有的完整性、供应商合同、CNY单位、逐日来源/采集时间和as_of校验。
+- 价格侧只读消费U14现有 `market_kline_daily` manifest索引的个股/基准日K，由既有 `build_current_member_kline_response_matrix` 计算，不新建行情请求或回填。
+- 本轮互验仅覆盖U30同日完整跨板块成员交集，且U13该股票必须出现在公开active前10窗口中；未覆盖股票、未公开窗口和无成员交集均保持UNKNOWN，不从U13私有库补数。
+- U13每个N日资金窗口的逐日交易日期，必须与U14价格窗口 `observed_dates[1:]` 完全相同；U14的第一个观察收盘价仅作为N个价格收益区间的起点，不要求U13存在该日资金记录。两端as_of必须等于同一目标日，成员快照也必须同日。
+
+### 30.2 互验口径
+- 只有U13窗口为 `complete_descriptive`、U14窗口为 `complete_observed_window`，资金/价格日期序列完全对齐、来源时间质量可识别且关键数值有效时，才标记 `comparable_descriptive`。
+- 资金方向依据U13净额符号及其既有供应商合同；价格分别比较个股绝对收益方向和相对基准超额收益方向。两项价格比较分别输出，不互相覆盖。
+- 描述性关系标签为 `concordant`、`divergent`、`mixed`、`partial_concordance` 或 `neutral`；标签仅描述方向关系，不计算总分、不排序、不投票，也不改变U01–U29任一单元的原始结果。
+- 任一日期、交易日序列、窗口覆盖、资金合同、价格收益或来源时间质量不合格，逐窗输出 `insufficient_evidence` 和明确原因，不补零、不用邻近窗口代替、不把UNKNOWN解释成资金流出或价格走弱。
+
+### 30.3 输出与证据等级
+- U30研究结果分别保留每个期限的资金净额/方向/供应商合同/逐日知识模式，以及个股收益/基准收益/超额收益/观察日期；同时给出资金—绝对价格和资金—相对强度两组方向关系。
+- U30公开跨板块观察项分别标明数据日期、板块依据、资金依据、技术依据、风险和失效条件。来源未覆盖时必须显式UNKNOWN。
+- 当前U14日K仍是 `public_history_reconstruction`，并使用保守EOD时间代理；当前成员关系也不是历史PIT成员关系。因此本互验固定标记 `descriptive_non_pit` / `pit_eligible=false`，不能用于声称当时可得或严格历史回测。
+- U13供应商资金仍是分类估算口径，不等于交易所逐笔资金或真实机构账户。资金与价格同向不证明因果，方向背离也不自动否决任一独立策略。
+
+### 30.4 验收与生产边界
+- 专项回归覆盖：四个期限完整同向、资金与价格反向、交易日错位、价格窗口缺失、来源时间质量未知，以及公开观察项分别呈现资金/技术/板块依据。
+- 本轮实现只在U30研究原型和合成fixture内验证；不注册U30、不加入调度、不启用成员实时查询、不修改cron/Runner/Secret/通知/交易或runtime-data。PR精确HEAD CI通过也不等于自然运行或生产验收。
+- 真实基准日K、成员数据许可/原子快照、来源真实发布时间和严格PIT仍是独立未解决项。缺少任一依赖时，允许不产生可互验股票。
+
+
+### 30.5 来源引用必须由可比较证据支撑（2026-12-31）
+
+- U30观察项可以显示每期限的UNKNOWN及具体原因，但只有逐项窗口记录中实际存在 `status=comparable_descriptive` 时，才把U13资金窗口和U14日K列为本条股票的有效来源ID/证据引用；不能只信任汇总计数。
+- 若互验结果为 `insufficient_evidence`、没有实际可比较窗口，或只存在占位验证对象/陈旧汇总计数，不得将U13/U14写入股票级有效来源引用；应保留UNKNOWN原因。
+- 该规则防止“读取过/尝试过某来源”被误写成“该来源已为本股票提供可用证据”。不改变上游策略结论，也不把部分窗口覆盖伪装成完整互验。
+- 回归测试：`test_u30_watchlist_does_not_claim_u13_u14_sources_without_comparable_windows`；必须验证即使汇总计数误报为4、但没有实际可比较窗口时，也不出现U13/U14有效来源ID或证据引用，且资金/技术依据仍显式UNKNOWN。
+
+
+## 31. U30只读消费U13行业板块资金事实（2026-12-31）
+
+### 31.1 复用边界
+- U13既有公共事实 `sector_fund_flow_industry_daily` 是唯一行业资金输入；U30只声明为optional fact并通过 `facts.read_fact` 读取，不复制Eastmoney抓取、不读U13私有SQLite、不自行聚合行业资金窗口。
+- 只把与U30目标交易日完全相同的行业板块行映射到同代码的行业板块上下文；概念板块没有该事实时标记not_applicable，不拿行业数据冒充概念数据。
+- 同一板块/日期重复行、事实日期错位、质量状态非ok、净额非CNY、flow_definition不匹配、首次观察/采集时间缺失或顺序错误，一律不消费。
+
+### 31.2 时间和口径
+- 仅接受U13明确提供的 `first_observed_at`、`source_available_at`、`collected_at`，且首次观察等于source_available_at、source_available_at不晚于采集时间、采集时间不晚于目标日结束。
+- 该端点没有可靠供应商发布时间；`source_available_at`在此是系统首次观察上界，不得描述为供应商实际发布时间或严格PIT。
+- 净额必须保留CNY单位和 `eastmoney_sector_order_size_classification_estimate` 估算定义；只显示方向/金额，不与个股金额相加、不计算占比、不生成评分。
+
+### 31.3 输出与失败语义
+- U30在既有板块依据文本中并列显示板块当日涨跌幅与行业资金估算净额，并显示首次观察时间；只有存在实际合格行时才添加 `fact:sector_fund_flow_industry_daily` 来源ID。
+- 缺失/过期/不合格时，行业资金明确UNKNOWN；不回退到上一日、不补零、不因概念板块缺少行业资金源而判错。
+- U13采集失败分类仍由U13负责；U30只消费事实及其有限质量信息，不重试、不修改源端抓取行为。
+
+### 31.4 验收
+- 行为测试覆盖：同日有效行业行进入板块上下文和观察依据；缺少首次观察时间、事实日期错位、重复行均不进入来源引用。
+- 该消费端测试只证明隔离fixture下的读取与资格检查；真实行业资金覆盖仍取决于U13下一次自然运行写入同日合格事实。U30不注册、不调度、不触发U13或U14运行。
+
+
+## 32. 多策略独立角色并列与结果类型线索（2026-12-31）
+
+### 32.1 复用策略输出
+- U30在既有U01/U02/U03基础上，只读增加U04潜伏策略与U28低位预布局策略的公开输出消费；所有来源必须有与目标日相同的 `payload.fact_ref.data_date`。
+- U04的recommend/candidate/watch分别保留为低位潜伏策略自己的角色；U28的recommend保留为“本单元内部优先复核”，candidate/watch/early_watch分别保留原始预布局角色。
+- U01当前龙头、U02补涨替补、U03历史老龙头再激活仍保留各自身份语义；U03策略输出不证明历史龙头身份。
+- 不读取任何单元私有SQLite，不从其他单元复制分数，不跨单元排序/求和/平均/投票，不修改源单元的箱体或建议。
+
+### 32.2 结果类型线索（并列，不是中央评级）
+- 出现U04或U28原始低位策略角色时，附加“低位观察”类型线索。
+- 只有U01或U02的同日recommend策略角色，才附加“潜在龙头”类型线索；U03再激活角色不能单独触发该标签。
+- 没有上述类型线索的独立候选/观察或跨板块关系项，归入“重点观察”。
+- “中位启动”当前不自动生成：必须先有可用的板块历史价格位置/指数K线与合格资金证据；U14指数历史日K和严格时间资格尚未满足，不能用板块当日涨跌幅代替价格位置。
+- 多种类型可以同时出现；类型由原始来源角色直接映射，不按分数、不按来源数量、不做多数表决。统一输出类型为 `cross_unit_strategy_watch`，避免低位策略结果被误标为龙头竞争结论。
+
+### 32.3 验收
+- 同一股票同时出现在U01 recommend、U04 recommend、U28 early_watch时，U30保留三个独立来源与原角色，并并列标注“低位观察、潜在龙头”；候选类型和无中央投票范围不变。
+- 上游输出日期不是目标日时必须排除；来源缺失不以其他单元的分数或旧结果补齐。
+- 当前代码仍是U30研究原型；该映射的合成fixture测试不证明U04/U28在同一真实交易日均有有效生产公开输出。
+
+
+## 33. 2026-12-30/31真实公开输出核对（只读快照）
+
+### 33.1 独立策略公开输出
+runtime-data只读HEAD `5f21798405bec49b5cfd6a93d4ea6352890a5d28` 中，U01/U02/U03/U04/U28五份公开输出的 `data_date` 与各自 `payload.fact_ref.data_date` 均为 `2026-12-30`。离线按symbol并集核对得到74个唯一标的，其中15个至少出现在两个独立单元公开箱体中。按本蓝图角色映射，54个具有U04/U28低位策略角色、2个具有U01/U02同日recommend角色、19个落入重点观察回退类；类别允许重叠。**这只是公开输出静态交集审计，不是U30运行结果、不是独立盲测，也不是选股推荐。**
+- U01：recommend 2、candidate 3。
+- U02：recommend 0、candidate 4。
+- U03：recommend 4、candidate 8、watch 15。
+- U04：recommend 0、candidate 2。
+- U28：recommend 10、candidate 21、watch 31、early_watch 0。
+
+### 33.2 U13行业资金真实运行缺口
+- 2026-12-30 afterhours自然回执：U13 Run `u13_fund_flow-20261230230145-b8f8f7`，status=partial，`run_mode=same_day_afterhours_replay`，`sector_fetch_status=board_list_failed`，`sector_linkage_fact_available=false`，行业板块覆盖0、联动标注0、未知47。
+- 2026-12-31 premarket自然回执：U13 Run `u13_fund_flow-20261231075328-c89401`，`run_mode=stale_or_nontrading`；前10公开窗口3/5/10/20日各9/10完整；行业板块采集未可用。该模式不是新的行业采集成功证据。
+- runtime-data树中未发现 `sector_fund_flow_industry_daily` 事实。因此U30新增消费端目前只能输出UNKNOWN，不能产生真实行业资金依据。PR #476只补充诊断/时间质量合同，不应被描述成已修复本次自然运行的板块列表失败。
+
+### 33.3 U14与U30实际边界
+- runtime-data当前快照可见186份个股 `market_kline_daily` 最新事实，但无 `market_kline_daily_sh000001` 基准事实；U13/U14资金—价格同周期真实互验仍不成立。
+- runtime-data未发现U30公开输出；U30仍未注册、未调度、未自然运行。成员数据许可/完整同日成员快照也未获准/未验证。
+- 上述事实只用于明确当前阻塞，不得回填为U30结果或通过合成fixture替代。
+
+
+## 34. U10/U11事件与题材公开输出可连接性审计（2026-12-31）
+
+为避免U30重复采集公告/题材事实，本轮只读检查runtime-data公开输出与U10/U11当前发布契约：
+
+- U10 `u10_announcement` 同日公开输出含12个 `symbols[]` 项，字段只有symbol/name/categories/published_at，payload级 `fact_ref` 指向market_all；不含公告标题、原文URL、逐条公告来源或原文证据。U30可把它视为“公告类别线索”，不能把类别标签当作已核验订单/政策/监管事实，也不能生成可追溯原文事件。
+- U11 `u11_theme_sentiment` 同日公开输出含2个 `hot[]` 项，字段只有name/score；payload级仅有一个primary `fact_ref`。U11内部hot集合来自concept+industry合并列表，单项没有board_code/kind/逐项fact_ref，且一个primary fact_ref不足以证明每个hot项的来源类型和日期。U30不能仅凭板块名称/热度分数把它强行映射到行业或概念事件。
+- U12/U29在该runtime-data快照中没有对应latest公开输出；本轮不据此推断单元故障，也不从私有库补读。
+- 因此本PR不消费U10/U11的弱可连接字段作为正式板块事件证据，不改U10/U11输出schema、不重复抓取公告/题材、不把缺少原文或板块代码的标签升级为事实。后续如需接入，须由对应单元在独立职责内提供最小、逐项、可追溯的公开证据引用（U10逐公告标题/URL/发布时间/类别；U11逐板块board_code/kind/data_date/fact_ref），再由U30只读连接。
+
+
+## 35. 板块事件历史窗口覆盖核对（2026-12-31）
+
+runtime-data只读树中的 `boards_industry` 与 `boards_concept` 事实目前仅见 `2026-12-28`、`2026-12-29`、`2026-12-30` 三个日期。当前 `build_board_event_timeline` 只比较最近两次已观察日涨跌幅，输出日涨幅变化百分点及自然日间隔；它不是板块累计收益，也不是3/5/10/20交易日窗口。
+
+- 三个日期即使数量为3，也必须由交易日历确认覆盖连续，不能自动当作完整3交易日窗口。
+- 5/10/20日板块窗口目前没有足够历史事实；成交额占比、内部扩散度和相对大盘强弱也不能从单日快照推断。
+- 因此当前U30不得把日涨幅加速度当作板块启动阶段或中位启动依据；不得把缺少窗口解释为板块不强。
+- 后续只有在同一板块代码、同一来源合同、交易日完整、来源时间可识别且大盘基准覆盖合格时，才可逐窗增加板块表现；缺任一依赖仍UNKNOWN。
+
+## 36. 板块事件只接受质量合格快照（2026-12-31）
+
+- `flatten_board_facts` 保留每份板块事实的质量状态；`build_board_event_timeline` 只允许明确标记 `quality_status=ok` 的事实参与同日去重、日涨幅变化描述和成员查询候选。
+- 明确标记 `degraded`、`unknown` 或其他非 `ok` 的快照仍计入原始快照覆盖，但不参与事件时间线；覆盖中单独记录 `board_event_quality_excluded_snapshots`。
+- 纯函数入口自身采用fail-closed：缺失质量字段与 `unknown` 一律排除；测试fixture也必须明确声明 `quality_status=ok` 才能进入时间线。真实事实经flatten后会把缺失质量映射为 `unknown`。
+- 该规则只提高板块事件证据门槛，不推断交易日连续性，不把日涨幅变化升级为累计收益/板块启动，也不改变策略评分、注册或生产状态。
+
+## 37. U13/U14互验日期、算术与来源链闭合（2026-12-31）
+
+- U14每一期限必须满足 `first_date == observed_dates[0]`、`last_date == observed_dates[-1] == as_of`，并继续与U13逐日资金日期序列精确对齐；任一窗口元数据矛盾只将该期限降级为 `insufficient_evidence`。
+- 互验入口重新验证 `excess_return_pp == stock_return_pct - benchmark_return_pct`，考虑四位小数舍入允许绝对误差不超过0.00011个百分点；超差时该期限不得参与方向判断。
+- U13引用透传公开输出真实的 `published_at/run_id/rule_version`（有值才写），并保留可用 `payload.fact_ref`；U14引用透传实际个股与基准 `market_kline_daily` fact_id/fact_version/data_date/collected_at/source_timestamp。缺失字段直接省略，不生成 `missing` 或 `fact_manifest` 占位来源。
+- U30自身纯函数生成的策略角色引用只记录可证明的 `unit_id/box/data_date/rule_version`，不伪造运行ID或发布时间。
+- 板块事件时间线只接受 `quality_status == "ok"`；缺失质量字段与明确 `unknown/degraded` 同样排除。此门禁独立于flatten的字段默认值，防止未来调用方漏传质量元数据。
+- 上述检查均为研究描述性证据门槛，不改变29个单元职责、资金/技术策略评分、注册/调度/生产状态，也不把U14非PIT历史重建升级为严格PIT。
+
+## 38. U14个股/基准日K按单事实质量准入（2026-12-31）
+
+- U30读取U14日K时，成员股事实与基准事实分别要求 `quality.status == "ok"` 且 `knowledge_mode=public_history_reconstruction`；缺失或非ok时，该事实不进入价格矩阵，相关期限保持UNKNOWN。
+- 不因整个滚动manifest的 `quality.status=partial` 一概拒绝所有成员事实：manifest的partial可能只是全市场滚动覆盖尚未完成；但每个被消费的成员/基准事实必须独立通过自己的质量检查。manifest只用于确认事实类型/成员索引，不替代单事实质量。
+- 当前runtime-data只读快照（`5f21798405bec49b5cfd6a93d4ea6352890a5d28`）中U14最新输出日期为2026-12-30，`market_kline_daily` manifest质量为partial、source_timestamp缺失，且没有 `market_kline_daily_sh000001` 基准路径；因此不能形成真实U13/U14互验。该观察不证明所有个股子事实均不合格，只说明当前缺基准且manifest覆盖不完整。
+- 新增负向测试分别覆盖成员事实质量partial与基准事实质量partial；该规则只提高U30消费门槛，不修改U14采集、universe、调度或策略。
