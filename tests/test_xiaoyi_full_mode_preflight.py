@@ -135,6 +135,28 @@ class XiaoyiFullModePreflightTests(unittest.TestCase):
                 ))
 
 
+    def test_fails_when_u14_index_provider_rights_gate_is_missing(self):
+        for relative in ("AGENTS.md", "docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md"):
+            with self.subTest(relative=relative):
+                with tempfile.TemporaryDirectory() as tmp:
+                    root = Path(tmp)
+                    self._write_fixture(root)
+                    path = root / relative
+                    path.write_text(
+                        path.read_text(encoding="utf-8").replace(
+                            "U14_INDEX_PROVIDER_RIGHTS_GATE_001", ""
+                        ),
+                        encoding="utf-8",
+                    )
+                    result = preflight.evaluate(root)
+                self.assertEqual(result["status"], "fail")
+                self.assertTrue(any(
+                    item["marker"] == "U14_INDEX_PROVIDER_RIGHTS_GATE_001"
+                    and item["file"] == relative
+                    for item in result["missing_rule_markers"]
+                ))
+
+
     def test_passes_when_required_rules_and_files_are_present(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
