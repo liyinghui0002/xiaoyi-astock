@@ -1,5 +1,7 @@
 # U27 target_day 持久化回执血缘缺口（2026-12-31）
 
+规则 ID：`TARGET_DAY_SAFE_RECEIPT_001`。
+
 ## 发现
 
 自然 schedule Run \`52865694560\`（main checkout \`3363e9a9f960e7b4e1515f4ba6511931031b2bd9\`，北京时间 2026-12-31 07:53）执行 \`group=watchdog\`、\`catchup_plan=["afterhours"]\`。U27 实际产出 \`reports/closing_brief_2026-12-30.md\`，coverage.day 为 \`2026-12-30\`，与 08:30 前归属上一交易日的目标日期一致；报告因 \`report_window_before\` 未入队，通知 worker 未接受任何发送。
