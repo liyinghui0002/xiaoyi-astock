@@ -12,7 +12,14 @@ import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
 
-from ci.schedule_registry import SCHEDULE_MAP
+try:
+    from ci.schedule_registry import SCHEDULE_MAP
+except ModuleNotFoundError as exc:
+    if exc.name != "ci":
+        raise
+    # GitHub Actions invokes this file as `python3 ci/schedule_guard.py`;
+    # in that mode the script directory, not repository root, is sys.path[0].
+    from schedule_registry import SCHEDULE_MAP
 
 SH = timezone(timedelta(hours=8))
 STALE_AFTER_MIN = 30.0
