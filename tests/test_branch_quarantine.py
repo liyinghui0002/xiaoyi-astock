@@ -260,6 +260,8 @@ class BranchQuarantineTests(unittest.TestCase):
         self.assertEqual(api.refs[archive], SHA)
         self.assertFalse(api.deleted)
         self.assertEqual(item["status"], "eligible")
+        self.assertNotIn("archive_ref", item)
+        self.assertNotIn("quarantined_at", item)
 
     def test_main_branch_can_never_be_quarantined(self):
         api = FakeAPI()
