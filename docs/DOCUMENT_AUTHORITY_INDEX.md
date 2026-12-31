@@ -346,3 +346,10 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 
 - `TARGET_DAY_SAFE_RECEIPT_001`：`AGENTS.md`、`docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md` 与 `ci/xiaoyi_full_mode_preflight.py` 的规则入口。
 - `docs/self_learning/2026-12-31-u27-target-day-safe-receipt.md`：`run_group.py` 原始 `target_day` 被 `ci/snapshot.py` 安全净化层丢弃的根因、规则、测试与自然运行证据。
+
+
+## 2026-12-31｜U13/U27候选分支同步复验回执
+- 权威契约：`docs/U13_FUND_FACT_QUALITY_CONTRACT.md`、`TARGET_DAY_SAFE_RECEIPT_001`。
+- 候选代码：`units/u13_fund_flow.py`、`ci/snapshot.py`；回归入口：`tests/test_u13_fund_fact_quality.py`、`tests/test_snapshot_receipt_retention.py`。
+- 精确候选 merge-context：PR #476 HEAD `dcd347b3a84cffa72fd773ad06f5f7ffc3742e84`，2882 tests / OK、manifest 29/0/2、freshness SUCCESS。
+- 生产状态：行业板块联动仍未恢复；12-31盘前为旧数据模式；目标日安全回执修复尚未合入main。不得把候选CI等同于生产验收。
