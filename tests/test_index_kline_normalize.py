@@ -184,6 +184,19 @@ class IndexKlineNormalizerTests(unittest.TestCase):
         row = {"date": "2026-12-29", "open": 100, "high": 99, "low": 98, "close": 101}
         with self.assertRaisesRegex(ValueError, "index_high_low_relationship_invalid"):
             normalize_index_kline_rows("sina", "sh000001", [row])
+    def test_non_finite_numeric_fields_and_tolerance_are_rejected(self):
+        for value in (float("nan"), float("inf"), float("-inf")):
+            row = {"date": "2026-12-29", "open": 100, "high": 105,
+                   "low": 99, "close": value}
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(ValueError, "non_finite_numeric_field"):
+                    normalize_index_kline_rows("sina", "sh000001", [row])
+        left = [{"data_date": "2026-12-28", "open": 100, "high": 105,
+                 "low": 99, "close": 104}]
+        with self.assertRaisesRegex(ValueError, "non_finite_numeric_field"):
+            compare_index_kline_ohlc(left, left, abs_tolerance=float("nan"))
+
+
 
     def test_invalid_provider_and_symbol_are_rejected(self):
         with self.assertRaisesRegex(ValueError, "unsupported_index_kline_provider"):
@@ -216,6 +229,8 @@ class IndexKlineNormalizerTests(unittest.TestCase):
             "data_date": "2026-12-29",
             "first_observed_at": "2026-12-30T16:00:00+08:00",
             "collected_at": "2026-12-30T16:00:00+08:00",
+            "knowledge_mode": "system_collected_by_asof",
+            "pit_eligible": True,
         }]
         result = attach_index_observation_metadata(
             rows, observed_at="2026-12-31T09:00:00+08:00", prior_rows=prior
@@ -229,6 +244,25 @@ class IndexKlineNormalizerTests(unittest.TestCase):
         self.assertEqual(result["availability_lower_bound"], "2026-12-29T15:00:00+08:00")
         self.assertEqual(result["availability_upper_bound"], "2026-12-30T16:00:00+08:00")
         self.assertTrue(result["pit_eligible"])
+    def test_historical_prior_observation_cannot_be_promoted_to_pit(self):
+        prior = [{
+            "data_date": "2026-12-29",
+            "first_observed_at": "2026-12-30T16:00:00+08:00",
+            "collected_at": "2026-12-30T16:00:00+08:00",
+            "knowledge_mode": "public_history_reconstruction",
+            "pit_eligible": False,
+        }]
+        result = attach_index_observation_metadata(
+            [{"symbol": "sh000001", "data_date": "2026-12-29", "close": 104}],
+            observed_at="2026-12-31T09:00:00+08:00",
+            prior_rows=prior,
+            knowledge_mode="system_collected_by_asof",
+        )[0]
+        self.assertEqual(result["first_observed_at"], "2026-12-31T09:00:00+08:00")
+        self.assertEqual(result["source_available_at"], "2026-12-31T09:00:00+08:00")
+        self.assertTrue(result["pit_eligible"])
+
+
 
     def test_duplicate_prior_observation_dates_are_rejected(self):
         prior = [
@@ -258,6 +292,8 @@ class IndexKlineNormalizerTests(unittest.TestCase):
         prior = [{
             "data_date": "2026-12-29",
             "first_observed_at": "2026-12-29T14:59:00+08:00",
+            "knowledge_mode": "system_collected_by_asof",
+            "pit_eligible": True,
         }]
         with self.assertRaisesRegex(ValueError, "prior_observation_precedes_daily_close"):
             attach_index_observation_metadata(
@@ -270,6 +306,8 @@ class IndexKlineNormalizerTests(unittest.TestCase):
         prior = [{
             "data_date": "2026-12-29",
             "first_observed_at": "2026-12-31T16:00:00+08:00",
+            "knowledge_mode": "system_collected_by_asof",
+            "pit_eligible": True,
         }]
         with self.assertRaisesRegex(ValueError, "prior_observation_after_current_observation"):
             attach_index_observation_metadata(
