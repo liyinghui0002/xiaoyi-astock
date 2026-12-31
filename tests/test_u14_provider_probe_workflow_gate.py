@@ -14,7 +14,7 @@ GATE = "if: github.event_name == 'workflow_dispatch' && inputs.confirm_provider_
 def workflow_violations(text: str) -> list[str]:
     """Return fail-closed violations for U14 five-index online probe workflows."""
     lowered = text.lower()
-    if "u14" not in lowered or not any(token in lowered for token in ("baostock", "index_kline", "query_history_k_data_plus")):
+    if "u14" not in lowered:
         return []
     problems = []
     for event in ("push", "pull_request", "pull_request_target", "schedule", "workflow_run", "repository_dispatch", "workflow_call"):
@@ -47,6 +47,21 @@ class U14ProviderProbeWorkflowGateTests(unittest.TestCase):
             path = workflow_dir / name
             with self.subTest(path=path.name):
                 self.assertEqual(workflow_violations(path.read_text(encoding="utf-8")), [], path.name)
+
+    def test_non_baostock_u14_probe_fixtures_are_checked_too(self):
+        for name in ("U14 Qlib archive research probe", "U14 QTrade annual shard research probe"):
+            with self.subTest(name=name):
+                bad = f"""name: {name}
+on:
+  push:
+    branches: [research]
+jobs:
+  probe:
+    if: github.event_name == 'push'
+    steps:
+      - run: python scripts/external_download.py
+"""
+                self.assertIn("forbidden_auto_trigger:push", workflow_violations(bad))
 
     def test_push_bypass_fixture_is_rejected(self):
         bad = """name: U14 BaoStock index daily K-line research probe
