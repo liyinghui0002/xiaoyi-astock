@@ -1355,6 +1355,31 @@ def build_leader_competition_watch(
         sector_basis = "、".join(sector_parts) if sector_parts else "UNKNOWN"
         if sector_relative is not None:
             sector_basis += f"；个股相对所属板块均值{sector_relative:+.2f}pp"
+        sector_flow_parts = []
+        has_sector_flow_evidence = False
+        if isinstance(cross_context, dict):
+            for board in cross_context.get("board_context", [])[:4]:
+                if not isinstance(board, dict) or board.get("kind") != "industry":
+                    continue
+                board_name = board.get("board_name") or board.get("board_code") or "行业板块"
+                sector_flow = board.get("sector_fund_flow_evidence")
+                if isinstance(sector_flow, dict) and sector_flow.get("status") == "available":
+                    amount = _number(sector_flow.get("net_amount_cny"))
+                    observed_at = sector_flow.get("first_observed_at") or "UNKNOWN"
+                    if amount is not None:
+                        has_sector_flow_evidence = True
+                        sector_flow_parts.append(
+                            f"{board_name}行业资金估算净额{amount:+.0f}CNY"
+                            f"(首次观察{observed_at})"
+                        )
+                        continue
+                reason = (
+                    sector_flow.get("reason")
+                    if isinstance(sector_flow, dict) else "sector_flow_evidence_missing"
+                )
+                sector_flow_parts.append(f"{board_name}行业资金UNKNOWN:{reason or 'unqualified'}")
+        if sector_flow_parts:
+            sector_basis += "；行业资金依据=" + "、".join(sector_flow_parts)
         evidence_summary = (
             f"板块依据={sector_basis}；资金依据="
             f"{'；'.join(fund_parts) if fund_parts else 'UNKNOWN'}；技术依据="
@@ -1379,6 +1404,8 @@ def build_leader_competition_watch(
                 [f"public_output:{unit_id}" for unit_id in source_units]
                 + (["public_output:u13_fund_flow", "fact:market_kline_daily"]
                    if has_comparable_flow_price_evidence else [])
+                + (["fact:sector_fund_flow_industry_daily"]
+                   if has_sector_flow_evidence else [])
             ),
             "evidence_refs": (
                 item["evidence_refs"][:28]
