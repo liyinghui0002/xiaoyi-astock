@@ -1542,11 +1542,16 @@ def build_leader_competition_watch(
                             if isinstance(ref, dict)) else []
                 )
                 + (
-                    ["fact:market_kline_daily"]
+                    [
+                        f"fact:{ref['kind']}"
+                        for ref in validation.get("evidence_refs", [])
+                        if isinstance(ref, dict)
+                        and ref.get("unit_id") == "u14_market_feed"
+                        and isinstance(ref.get("kind"), str)
+                        and ref["kind"].startswith("market_kline_daily_")
+                    ]
                     if has_comparable_flow_price_evidence and isinstance(validation, dict)
-                    and any(ref.get("unit_id") == "u14_market_feed"
-                            for ref in validation.get("evidence_refs", [])
-                            if isinstance(ref, dict)) else []
+                    else []
                 )
                 + (["fact:sector_fund_flow_industry_daily"]
                    if has_sector_flow_evidence else [])
