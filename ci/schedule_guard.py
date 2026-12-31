@@ -64,7 +64,7 @@ def _api(token: str, path: str, method: str = "GET", body: dict | None = None) -
     status_marker = "__XIAOYI_HTTP_STATUS__:"
     cmd = ["curl", "-sS", "-X", method, "-H", f"Authorization: Bearer {token}",
            "-H", "Accept: application/vnd.github+json",
-           "-w", f"\\n{status_marker}%{{http_code}}"]
+           "-w", f"\n{status_marker}%{{http_code}}"]
     if body is not None:
         cmd += ["-H", "Content-Type: application/json", "-d", json.dumps(body)]
     cmd.append(f"https://api.github.com{path}")
