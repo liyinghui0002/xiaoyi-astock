@@ -1,3 +1,12 @@
+## 2026-12-31｜PR #484 候选修复与13:18自动watchdog现场回执
+
+- **当前main/runtime**：main `db6ec5262fa6b3f6ea16efddc862f896fa45ed03`；runtime-data `d74631c6cd971b0113c3bc446cfef553d4a80f71`。
+- **现场触发链**：Guard Run `52907499171` / Job `163796714514` 输出 `GUARD_RESULT=dispatch_watchdog`、`GUARD_DISPATCHED_WATCHDOG=1`；后续 scheduled-run Run `52907522406` / Job `163796797245` 工作流成功，但group=watchdog、target_day=2026-12-31、status=skipped、catchup_plan=[]、receipts=[]，没有单元业务补跑。
+- **通知分层**：同一Run通知步骤 `processed=1, accepted=1, failed=0`；outbox `fd4cc8645b55788148d2ca974a04162d9baa36e9db0f4e2c6b50b41939a3a522.json` 当前complete/accepted/PushPlus。设备实收UNKNOWN。
+- **根因现场证据**：后续Guard Run `52907644135` / Job `163797208945` 输出 `skip_fresh`，旧main把刚才的workflow_dispatch计作fresh，掩盖自然schedule未观察到的事实。候选修复按event=schedule筛选自然事件，并对GitHub API HTTP/JSON/schema异常fail-closed。
+- **精确候选HEAD**：`867cbbeffce2b1cd69d87a0e1af11cf1ec0c1493`，29 ahead / 0 behind；U28 2903 tests / OK、U27 mock notification safety、fingerprint 6 tests、freshness均SUCCESS。
+- **状态**：修复已在PR候选通过CI，尚未进入main；本轮未手动dispatch/rerun、未改Cron/Secret/Runner权限/通知设置、未发送或补发消息。下一步只观察下一次自然schedule与候选合入后的守卫回执，不把workflow_dispatch补跑或provider accepted当作自然恢复/设备实收。
+
 ## 2026-12-31｜PR #484 同步最新main运行产物并复验
 
 - **主干推进**：main从`6d1c2819c263d9df378421371fc67b39e6464f7c`前进到`db6ec5262fa6b3f6ea16efddc862f896fa45ed03`，仅新增`reports/notifications/outbox/.worker.lock`与一条报告outbox回执；与PR #484的17个代码/文档/测试文件无路径重叠。
