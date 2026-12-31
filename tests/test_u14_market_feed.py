@@ -555,10 +555,6 @@ class CrossVerifyAnalyzeTests(unittest.TestCase):
         self.assertEqual(quality["date_verification"]["reason"], "sample_date_mismatch")
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
     def test_benchmark_history_failure_does_not_degrade_stock_history_status(self):
         from datetime import datetime, timezone, timedelta
         from core.sources import FetchError
@@ -592,3 +588,7 @@ if __name__ == "__main__":
         self.assertEqual(result["benchmark_failed_symbols"], {"sh000001": "FetchError"})
         self.assertTrue(any(kind == "market_kline_daily_sh600000" for kind, _, _ in writes))
         self.assertFalse(any(kind == "market_kline_daily_sh000001" for kind, _, _ in writes))
+
+
+if __name__ == "__main__":
+    unittest.main()
