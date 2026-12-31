@@ -146,6 +146,9 @@ class U30CrossBoardTests(unittest.TestCase):
         self.assertEqual(timeline[0]["daily_return_delta_pp"], 2.0)
         self.assertEqual(timeline[0]["state_semantics"],
                          "daily_return_acceleration_only_not_cumulative_board_strength")
+        self.assertEqual(timeline[0]["observation_interval_trading_sessions"], 2)
+        self.assertTrue(timeline[0]["observation_sessions_consecutive"])
+        self.assertEqual(timeline[0]["delta_interpretation_status"], "consecutive_trading_sessions")
         self.assertTrue(timeline[0]["temporal_order_only"])
 
     def test_positive_board_return_can_decelerate_without_board_being_negative(self):
@@ -175,11 +178,47 @@ class U30CrossBoardTests(unittest.TestCase):
         timeline = build_board_event_timeline(rows)
         self.assertEqual(timeline[0]["previous_observed_date"], "2026-12-24")
         self.assertEqual(timeline[0]["observation_interval_calendar_days"], 5)
+        self.assertGreater(timeline[0]["observation_interval_trading_sessions"], 2)
+        self.assertFalse(timeline[0]["observation_sessions_consecutive"])
+        self.assertEqual(timeline[0]["state"], "observed_return_delta_nonconsecutive_sessions")
+        self.assertEqual(timeline[0]["state_semantics"], "observed_daily_return_delta_only_not_acceleration")
         self.assertEqual(timeline[0]["daily_return_delta_pp"], 2.0)
         self.assertEqual(
             timeline[0]["delta_basis"],
             "difference_between_two_latest_observed_daily_return_percentages",
         )
+
+    def test_timeline_keeps_acceleration_unknown_when_exchange_calendar_unknown(self):
+        from unittest.mock import patch
+        rows = [
+            {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
+             "data_date": "2026-12-28", "collected_at": "2026-12-28T15:00:00+08:00",
+             "change_pct": 1.0, "quality_status": "ok"},
+            {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
+             "data_date": "2026-12-29", "collected_at": "2026-12-29T15:00:00+08:00",
+             "change_pct": 3.0, "quality_status": "ok"},
+        ]
+        with patch("units.u30_cross_board.trade_calendar.is_trading_day", return_value=None):
+            timeline = build_board_event_timeline(rows)
+        self.assertEqual(timeline[0]["state"], "observed_return_delta_calendar_unknown")
+        self.assertIsNone(timeline[0]["observation_interval_trading_sessions"])
+        self.assertIsNone(timeline[0]["observation_sessions_consecutive"])
+        self.assertEqual(timeline[0]["delta_interpretation_status"], "calendar_unknown")
+        self.assertEqual(timeline[0]["daily_return_delta_pp"], 2.0)
+
+    def test_timeline_does_not_label_holiday_observation_as_acceleration(self):
+        rows = [
+            {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
+             "data_date": "2026-12-31", "collected_at": "2026-12-31T15:00:00+08:00",
+             "change_pct": 1.0, "quality_status": "ok"},
+            {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
+             "data_date": "2027-01-01", "collected_at": "2027-01-01T15:00:00+08:00",
+             "change_pct": 3.0, "quality_status": "ok"},
+        ]
+        timeline = build_board_event_timeline(rows)
+        self.assertEqual(timeline[0]["state"], "observed_date_not_trading_day")
+        self.assertIsNone(timeline[0]["observation_sessions_consecutive"])
+        self.assertEqual(timeline[0]["delta_interpretation_status"], "invalid_observed_date")
 
     def test_membership_overlap_requires_complete_same_date_snapshots(self):
         snapshots = [
