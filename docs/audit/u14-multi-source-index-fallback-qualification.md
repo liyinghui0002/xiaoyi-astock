@@ -219,3 +219,11 @@ The offline observation-metadata helper now rejects persisted prior first-observ
 - **负向回归**：`test_sina_unit_evidence_is_present_when_fields_are_absent` 覆盖成交量、成交额、换手率三字段均缺失的情形，并断言单位值为null、单位证据仍保留未知/未文档化状态。
 - **精确验证**：PR #472 HEAD `6305243273c3ca1f11be8ba928cc4f57db530fea`；U28 Run `52870261435` / Job `163673653445`：2891 tests / OK；Freshness Run `52870261459` / Job `163673653476`：SUCCESS，PR #472 `reasons=[]`。
 - **边界**：仅证明离线规范化与回归行为；不证明供应商许可、真实响应字段覆盖、单位与原始值一致性、多日稳定性或生产PIT。供应商许可仍 `NOT_VERIFIED`，真实样本缺失继续 `UNKNOWN`。
+
+
+## 2026-12-31｜规范化器缺失值证据字段回归修正
+
+- **失败证据**：PR #472 的 merge-context 测试 `test_sina_rows_keep_undocumented_units_unknown_and_no_amount` 首轮失败。Sina行未提供amount时，规范化器将 `amount_unit_evidence` 一并置为null；测试契约要求仍保留“候选端点文档未说明该单位”的来源级证据。
+- **根因与修复**：把供应商schema证据错误地绑定到单行数值是否存在。现已将 `amount_unit_evidence`、`turnover_unit_evidence` 改为独立于本行数值的来源级元数据；`amount_unit`/`turnover_unit` 仍只在实际数值存在时填写，缺值不伪造单位。
+- **验证**：修复提交 `2344c7fc957343117b35f700112fd16500d6ad2c`；同步main后的候选HEAD `56b998296d71e202d3f0accdf1dcf8c48d773566`，Run `52870029313` / Job `163672860683`：2890 tests / OK、manifest 29/0/2；Freshness Run `52870029315` SUCCESS。
+- **边界**：仅离线规范化器与回归，不执行在线探测、不写U14事实或runtime-data、不改变生产采集。Sina/Tencent许可仍NOT_VERIFIED，PR #472仍Draft/Open/Unmerged。
