@@ -499,7 +499,8 @@ class U30CrossBoardTests(unittest.TestCase):
                 "fund_price_cross_validation": {
                     "status": "insufficient_evidence",
                     "reason": "benchmark_fact_missing",
-                    "comparable_window_count": 0,
+                    # A stale/malformed summary count must not create source provenance.
+                    "comparable_window_count": 4,
                     "windows": {},
                 },
             },
