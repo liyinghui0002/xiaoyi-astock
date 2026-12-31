@@ -1,0 +1,99 @@
+# 31单元目标架构演进｜AI接手入口
+
+> 本目录内容属于PR #521候选文档，不是main已采纳的权威规则。读取本入口后，仍必须遵循main中的权威入口和安全边界。
+
+## 0. 接手前必读（权威顺序）
+
+1. 仓库根目录 `AGENTS.md`。
+2. `docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md`。
+3. 在有本地checkout与Python的环境中执行 `python ci/xiaoyi_full_mode_preflight.py --root .`。本次对话没有本地仓库checkout，因此**未执行本地CLI**；GitHub文件回读不能替代该步骤。
+4. `PROGRESS.md` 顶部最新快照，并核对其 `as_of` / `source_main_sha`。
+5. `ERRORS.md`。
+6. `docs/blueprint.md`（业务方向权威母版）。
+7. `docs/DOCUMENT_AUTHORITY_INDEX.md`、`docs/cross-repository-architecture.md`、`docs/deployment.md`。
+8. 全局架构讨论再读 `docs/XIAOYI_PROJECT_VISION_AND_HANDOVER.md`、`docs/architecture-convergence-plan.md`。
+9. 最后读本目录两份演进稿和 `docs/audit/2027-01-01-full-system-evolution-audit-candidate.md`。
+
+根目录 `README.md` 明确指定的接手入口是 `AGENTS.md` + 上述全模式启动自检；仓库根目录不存在 `GPT_START_HERE.md`，不要假定存在或以它替代真实入口。
+
+## 1. 本PR候选资料
+
+- [31单元目标架构演进蓝图补充稿](31-unit-system-evolution-blueprint-proposal-2027-01-01.md)
+- [逐单元改造一览表与系统任务台账](31-unit-system-evolution-matrix-2027-01-01.md)
+- [全系统现状审计候选稿](../audit/2027-01-01-full-system-evolution-audit-candidate.md)
+
+三份资料互相配套：审计稿记录证据边界；蓝图稿记录目标与架构原则；矩阵记录单元差异、依赖和改造顺序。它们目前均为候选稿，不覆盖main上的权威母版。
+
+## 2. 当前远端基线与本PR状态
+
+- 最新main基线：`83003004076ce72e877394e88519aa2b8c2ac612`。
+- 本分支：`docs/31-unit-system-evolution-audit-20270101-r2`，从该main SHA新建，目的是安全替代落后1个提交的旧文档候选分支。
+- 前一PR #521 / `docs/31-unit-system-evolution-audit-20270101`仍为Draft/Open，旧分支HEAD `34b249ac1d375a452ea1a66e4194d4a7f09e80f9`，相对当前main 23 ahead / 1 behind。Freshness Run `53038658742` / Job `164232422765`失败原因为事件base SHA陈旧、分支落后main；不是文档测试失败。
+- 本分支只重建四份文档候选，不重写旧分支历史、不移植业务代码、不修改生产配置。新PR创建后应把链接与精确HEAD写回本入口。
+- 本地仓库checkout与preflight尚未执行；GitHub远端文件回读与Freshness不等于本地CLI或业务测试。
+
+## 3. 同期关键候选与去重状态
+
+| PR | 本轮已知状态 | 接手动作 / 禁区 |
+|---|---|---|
+| [#522 U30整合](https://github.com/liyinghui0002/xiaoyi-astock/pull/522) | Draft/Open；最新main比较13 ahead / 1 behind | 复用现有整合，不重复开发；先同步main并重测精确HEAD。未合并、未注册、未调度、未生产运行；数据来源权利/PIT/Owner准入仍独立阻塞。 |
+| [#523 U26短周期学习](https://github.com/liyinghui0002/xiaoyi-astock/pull/523) | Draft/Open；最新main比较6 ahead / 1 behind | 保留旧60日成熟语义；3/5/10/20日候选仅review-only。历史全量2973项有3个fixture失败，需确认当前分支是否已含修复并重测。 |
+| [#524 U14指数基准来源权利阻塞](https://github.com/liyinghui0002/xiaoyi-astock/pull/524) | Draft/Open；最新main比较10 ahead / 1 behind；仅记录阻塞 | 不执行provider请求、probe或workflow dispatch；未经来源权利审查及Owner明确授权，指数基准事实保持UNKNOWN。复用已有 `core/index_kline_normalize.py`。 |
+
+上述状态是2027-01-01本轮已读取的快照，不替代下一位AI的实时回读。其他开放PR、Issue、分支和协作者任务也必须按AGENTS启动自检逐项复核；不要只看#521–524。
+
+## 4. 目标架构事实边界
+
+- main的 `registry.py` 当前注册U01–U29，共29个实现单元。
+- U30有整合候选PR #522，但仍未合并、未注册、未调度、未生产运行。
+- U31当前未注册、未实现；属于目标架构研究候选。
+- “31单元”是演进目标，不是当前上线数量。
+- U08私有持仓与做T数据不得进入公共池、跨单元视图或U31。
+- U31只读并列证据与分歧；不得生成中央总分、排名、投票、统一推荐或写回上游单元。
+- 复用既有 `core.facts`、`core.pool`、U23–U26学习链、多AI共享池和已有事实采集器；先证明缺口再增量扩展。
+- 业务原则：资金行为/市场认可优先，多维共振为基础，政策为催化，新闻信息为辅助；不得把供应商估算伪装为真实账户资金。
+
+## 5. 任务状态定义与认领
+
+所有任务必须标记为以下一种或多种状态，不能跨级宣称：
+
+- `NOT_STARTED`：未开始。
+- `IN_PROGRESS`：已有明确owner、分支和实际工作证据。
+- `WAITING`：仅等待直接依赖，须注明下一复查条件。
+- `BLOCKED`：存在权限、来源权利、Owner审批或不可绕过的外部前置条件。
+- `CODE_READY`：代码已写入候选分支。
+- `TESTED`：精确HEAD对应测试通过。
+- `MERGED`：main已包含合并提交。
+- `NATURAL_RUN_VERIFIED`：生产自然运行有可核验Run/Job/receipt。
+- `PRODUCTION_ACCEPTED`：真实业务环境验收证据完整。
+
+认领新任务前：查Issue/PR/branch/claim ledger与changed files，先去重；每个共享文件只能有一个写入owner。认领记录至少写明 `task_id`、owner、repo、branch、base_sha、head_sha、paths、依赖、验收命令、Run/Job、回滚点、下一复查条件。未收到协作者实际accepted/started回执，不得声称其已接单。
+
+## 6. 下一步顺序（不构成全局门禁）
+
+1. 更新本PR候选文档的实时状态字段；本矩阵中旧PR快照必须随本轮实际回读纠正。
+2. 审查PR #522的精确HEAD、源代码、测试与共享池白名单；不重复其已有实现，不因CI通过推断来源权利。
+3. 复核PR #523的短周期候选兼容性及精确HEAD测试，保留60日旧逻辑。
+4. 复核U13/U14最新runtime-data事实；不得以代码具备替代真实源时间、单位、覆盖和PIT证据。
+5. 复用现有多AI审计结构，补齐盲测、身份核验和T+1/T+3/T+5/T+10结果追踪，不把NON_BLIND样本算独立共识。
+6. 先做U31只读离线原型与负向测试，证明增量价值后再讨论注册。
+7. 与其他PR协调后，才将候选条款同步到main的 `docs/blueprint.md`、`PROGRESS.md`、AGENTS或启动入口；不得覆盖其他分支已认领的共享文件。
+
+## 7. 变更与验收红线
+
+不得擅自合并PR；不得改生产workflow/cron、Runner权限、Secret、通知收件人、交易策略/阈值或runtime-data；不得做未经授权的供应商网络请求；不得读取或传播凭据；不得触碰U08私有数据。测试使用隔离模式。每次改动后回读文件、Blob、branch HEAD、compare、CI checkout SHA与Job日志。
+
+本入口本身只是候选文档，不是平台自动Hook。没有本地checkout时，人工启动仍需按第0节操作；GitHub Freshness CI不代表ChatGPT自动加载此入口。
+
+
+## 8. 本轮补充的跨仓阻塞事实
+
+- U30候选的成员查询默认关闭；只有 `enable_member_lookup=true` 且 `membership_data_use_authorized=true` 两个参数同时为真才调用 `sina_sector_board_members`。这两个配置值不是供应商授权/Owner许可的外部证明；未执行任何probe，请继续保持默认关闭。
+- PR #519 的Review已明确反对 `resonance_score` 加权总分和排序；其代码与用户已明确的“不合并总分、不排名”方向冲突。不得因PR自称Owner request而忽略已记录的原始约束。
+- 云仓 `daily_feedback/2026-12-31.md`已有9条授权审核推荐，但 `daily_feedback/index.jsonl`仍只有12-30一行。日反馈生成器的digest是对结构化反馈报告输入计算的SHA256；12-31日档只留16位摘要前缀，不能从当前云仓recommendations文件的SHA替代。未取得完整报告digest前不追加index行、不改历史记录。
+- 云仓active-task-index快照时间仍为2026-12-27，inventory_complete=false；文件记录active=6、READY=0、外部队列UNKNOWN。它不是当前完整任务库存，也不能证明云端Agent在线/接单。
+
+
+## 9. 2027-01-01 从最新main重建
+
+本分支基于main `83003004076ce72e877394e88519aa2b8c2ac612`创建，承载审计稿、蓝图补充稿、改造矩阵与本接手入口四份文档。旧PR #521因base漂移保留作历史候选；新分支经创建PR后再记录PR号与精确HEAD。不得把旧PR的CI结果用于新分支验收。
