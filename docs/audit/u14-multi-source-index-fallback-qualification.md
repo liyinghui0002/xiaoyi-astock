@@ -259,7 +259,7 @@ The offline observation-metadata helper now rejects persisted prior first-observ
 
 ## 2.7 最新main与runtime-data只读回读（2026-12-31 18:47 +08）
 
-- 当前main基线：`192d66d9dfb6fc939749e083a816401b716845de`（PR #499 merge）；本研究分支仅加入离线helper、测试和资格审计，不接入生产U14。
+- 当前main基线：`f0aba2dad086932bbb29298c15358f4c883b44d5`（PR #500 docs-sync merge）（PR #499 merge）；本研究分支仅加入离线helper、测试和资格审计，不接入生产U14。
 - 最新U14生产回执仍以Run `52938031925`（17:16:20–17:20:53 +08）为准：status=success、symbols=5586、date_basis=cross_source_sampled、source_timestamp=missing、date_verification_status=verified、written=0。
 - 同一组消费的`market_kline_daily`事实采集于16:29:51，source_timestamp仍missing、quality_status=partial；个股K线样本quality_status=ok但source_timestamp也missing。没有证据表明五指数独立历史日K已接入；`market_all`快照不能替代五指数日K。
 - 2026-12-31 18:47时尚无PR #499合并后的新自然schedule运行回执；因此run-name Cron API呈现、自然watchdog组识别及业务组最终完成状态仍待下一自然运行回读。
