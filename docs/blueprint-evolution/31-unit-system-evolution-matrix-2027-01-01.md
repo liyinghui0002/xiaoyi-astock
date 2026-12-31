@@ -144,3 +144,11 @@ runtime-data HEAD：`8e3b9ddb54940695aa8e3f4463091c66cd259f12`（snapshot Run `5
 3. #523为短周期学习增加独立候选；只有对应期限结果完整才生成候选，不会消除U14逐股历史缺失。
 4. U14逐股历史需求优先级仍需下一阶段处理：先明确U26只读需求摘要的公共契约，再让U14下一轮按预算优先补齐缺失标的；不让U26成为U14同轮启动依赖。
 5. U23/U26时序语义单独审计；不为追求同轮最新而贸然改调度。
+
+
+### 多AI与混元资产溯源补记
+
+- 主仓已有可复用实现：core/multi_ai_pool.py、ci/multi_ai_pool_export.py、ci/multi_ai_compare_audit.py。GitHub文件提交记录显示相关实现提交作者为xiaoyi-work（如shared-pool、B字段schema、独立性分层提交），**未找到证据证明这些代码由混元模型直接编写**；因此登记为“主仓既有工程资产，可复用；混元代码作者归属UNKNOWN”，不把模型反馈、代码生成和协作者实现混为一谈。
+- 云仓当前recommendations.jsonl共169条；2026-12-31三个席位各3条，均使用同一snapshot_id=public-news-20261231-0830，inference_mode=platform_managed、model_identity_status=platform_declared。云仓成员表明确模型身份是平台声明、未核验，且provenance=model_inference_visible_peers。这些记录可作为结构化研究样本，但不能算独立盲测或模型身份认证。
+- 云仓daily_feedback/2026-12-31.md存在并记录9条Owner授权审核写回；但daily_feedback/index.jsonl仍只指向feedback_date=2026-12-30、records_today=0、status=no_pool_data。因此12-31可读档案与索引/自动化生效状态不一致；不得宣称每日自动执行已生效，也不擅自改写历史索引/digest。
+- 后续按既有协议执行：同一事实快照、先独立锁定再揭盲、四态分层、不混算、T+1/T+3/T+5/T+10后续追踪；不新建第二共享池/比较器/调度器，不run_now/dispatch/rerun/cancel，不改云仓历史记录或身份状态。
