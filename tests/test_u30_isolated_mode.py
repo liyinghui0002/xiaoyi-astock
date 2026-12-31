@@ -441,14 +441,14 @@ class U30IsolatedModeTests(unittest.TestCase):
                     return market
                 return {}
 
-            with patch("core.unit.unit_dir", side_effect=isolated_unit_dir), \\
-                 patch("core.pool.POOL_TEST", test_pool), \\
-                 patch("core.pool.POOL", normal_pool), \\
-                 patch("units.u30_cross_board.facts.read_fact", side_effect=read_fact), \\
-                 patch("units.u30_cross_board.read_recent_board_facts", return_value=[]), \\
-                 patch("units.u30_cross_board.analyze_u30_inputs", return_value=analysis), \\
-                 patch("core.pool.read_output", return_value=None), \\
-                 patch("core.pool.read_output_history", return_value=[]), \\
+            with patch("core.unit.unit_dir", side_effect=isolated_unit_dir), \
+                 patch("core.pool.POOL_TEST", test_pool), \
+                 patch("core.pool.POOL", normal_pool), \
+                 patch("units.u30_cross_board.facts.read_fact", side_effect=read_fact), \
+                 patch("units.u30_cross_board.read_recent_board_facts", return_value=[]), \
+                 patch("units.u30_cross_board.analyze_u30_inputs", return_value=analysis), \
+                 patch("core.pool.read_output", return_value=None), \
+                 patch("core.pool.read_output_history", return_value=[]), \
                  patch("units.u30_cross_board.build_leader_competition_watch", return_value=watchlist):
                 unit = U30CrossBoard(mode="test")
                 try:
