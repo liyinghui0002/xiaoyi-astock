@@ -88,7 +88,7 @@
 - 仅保留watchdog和审计需要的状态、时间、组/单元/run_id、coverage、consumed_fact_ids、error_present/type/frame等字段。
 - scheduled-run artifact只上传净化后的治理摘要，不上传raw ci_*.json；治理观察步骤必须continue-on-error。
 - G2跨日账本必须消费滚动14交易日窗口；历史run_id未知时写UNKNOWN，不得用当前workflow id填充历史记录。
-- 任何用于跨日调度/审计的业务日期（如 `target_day`）若存在于原始组回执，必须经严格 `YYYY-MM-DD` 校验后显式加入 `ci/snapshot.py::_sanitize_ci_receipt` 安全白名单，并用 `_stage` 回归验证最终 runtime-data JSON；不得仅凭报告文件名反推并声称持久化回执已记录目标日。
+- **TARGET_DAY_SAFE_RECEIPT_001｜跨日目标日期持久化**：任何用于跨日调度/审计的业务日期（如 `target_day`）若存在于原始组回执，必须经严格 `YYYY-MM-DD` 校验后显式加入 `ci/snapshot.py::_sanitize_ci_receipt` 安全白名单，并用 `_stage` 回归验证最终 runtime-data JSON；不得仅凭报告文件名反推并声称持久化回执已记录目标日。
 
 ## 小艺全模式工作规则识别与启动自检（长期规则；版本滚动）
 
