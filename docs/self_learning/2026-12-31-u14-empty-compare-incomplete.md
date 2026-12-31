@@ -19,3 +19,7 @@
 - `U14_INDEX_PROVIDER_RIGHTS_GATE_001` is wired into AGENTS, startup self-check and preflight; endpoint-specific Sina/Tencent permissions remain NOT_VERIFIED.
 - E-174 is registered: zero compared OHLC fields must return `incomplete`, never `match`. Exact-head CI is pending; historical PR #485 2904-test result is not accepted for this new HEAD.
 - Latest U14 production receipt remains Run `52938031925`: 5586 symbols, cross_source_sampled, source_timestamp missing, written=0; market_kline_daily quality partial. No production recovery is claimed.
+
+## E-175｜prior observation跨knowledge_mode污染PIT的静态复核
+
+原先prior first_observed_at按data_date直接复用，未核对prior的knowledge_mode/pit_eligible；历史重建记录可能在后续system_collected_by_asof调用中被沿用并标成pit_eligible=true。现仅复用knowledge_mode相同且pit_eligible符合当前模式的prior；历史回补或未知legacy prior会被忽略，当前真实观察时点作为新first_observed_at。回归：`test_historical_prior_observation_cannot_be_promoted_to_pit`。此修复仍是离线工具，不代表真实数据源PIT资格。
