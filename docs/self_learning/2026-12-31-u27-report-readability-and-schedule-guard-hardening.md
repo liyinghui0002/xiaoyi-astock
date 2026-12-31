@@ -42,7 +42,7 @@ PR #499第一轮U27通知安全CI暴露：`_news_dedupe_key`只保留host/path�
 
 ## E-176｜workflow直接脚本执行的导入上下文
 
-PR #499 merge后push触发Run `52950365276` / Job `163938252309`，checkout main SHA `192d66d9dfb6fc939749e083a816401b716845de`；`python3 ci/schedule_guard.py`在守卫开始前报`ModuleNotFoundError: No module named 'ci'`。该Run没有执行GitHub API检查或dispatch。根因是脚本直接执行时sys.path首项为ci目录，包导入路径无效。现采用包导入优先、仅在缺少顶层ci包时回退同目录schedule_registry，并添加隔离子进程入口回归。下一次真实guard入口仍待验证。
+PR #499 merge后push触发Run `52950365276` / Job `163938252309`，checkout main SHA `192d66d9dfb6fc939749e083a816401b716845de`；`python3 ci/schedule_guard.py`在守卫开始前报`ModuleNotFoundError: No module named 'ci'`，未执行API检查或dispatch。PR #505已合并到main（merge commit `ce6d3955e084ad3f118ca8d988180b15f242e12a`），修复为包导入优先、仅缺失顶层ci包时回退同目录`schedule_registry`。合并后main push Run `52953174629` / Job `163947566987`在精确SHA `ce6d3955e084ad3f118ca8d988180b15f242e12a`执行原工作流命令，日志`GUARD_RESULT=skip_outside_hours`，证明脚本越过导入并进入守卫；但运行于19:05 +08，超出08:25–16:10窗口，没有API检查/dispatch，不能据此认定自然守卫恢复。现补充精确`python3 ci/schedule_guard.py`子进程回归（移除GH_TOKEN，预期`error_missing_token`且无导入traceback），待新PR精确HEAD CI。
 
 ## PR #505合入与真实入口冒烟回读（2026-12-31）
 
