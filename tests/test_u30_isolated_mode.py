@@ -447,7 +447,6 @@ class U30IsolatedModeTests(unittest.TestCase):
                  patch("units.u30_cross_board.facts.read_fact", side_effect=read_fact), \
                  patch("units.u30_cross_board.read_recent_board_facts", return_value=[]), \
                  patch("units.u30_cross_board.analyze_u30_inputs", return_value=analysis), \
-                 patch("core.pool.read_output", return_value=None), \
                  patch("core.pool.read_output_history", return_value=[]), \
                  patch("units.u30_cross_board.build_leader_competition_watch", return_value=watchlist):
                 unit = U30CrossBoard(mode="test")
@@ -458,8 +457,8 @@ class U30IsolatedModeTests(unittest.TestCase):
                 finally:
                     unit.close()
 
-            published = pool.read_output("u30_cross_board", mode="test")
-            self.assertIsNotNone(published)
+                published = pool.read_output("u30_cross_board", mode="test")
+                self.assertIsNotNone(published)
             payload = published["payload"]
             self.assertEqual(
                 payload["price_response_matrix"][0]["windows"]["3"]["excess_return_pp"],
