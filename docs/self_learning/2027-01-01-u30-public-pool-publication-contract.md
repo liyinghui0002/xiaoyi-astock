@@ -13,6 +13,26 @@
 - Unknown top-level and nested fields remain dropped.
 
 ## Regression
+
+## Nested deny-by-default regression follow-up (2027-01-01)
+
+### Finding
+The first end-to-end publication fixture checked unknown/private keys at the root of each U30 matrix/validation/watchlist record, but did not exercise unknown keys inside the nested handlers. The sanitizer had explicit nested allowlists; the missing piece was a negative regression at those nested boundaries, not an observed data leak.
+
+### Correction
+- Extend the same synthetic `UnitBase.run → pool.publish → safe_public_payload → read_output` test with private sentinels in board context, sector-flow evidence, matrix windows, flow-price alignment, U13 evidence refs and leader-watchlist evidence refs.
+- Assert every sentinel is absent after the real read-back while approved sibling values (sector-flow vendor, session basis, alignment summary, evidence-ref identity and continuity metadata) remain.
+- Keep the global nested allowlist unchanged; `alignment.summary` remains scoped to the U30 alignment schema.
+
+### Regression and evidence
+- Test: `tests/test_u30_isolated_mode.py::U30IsolatedModeTests.test_unitbase_publication_preserves_u30_diagnostic_matrices_and_watchlist_contract`.
+- Test-only commit: `618b21c7525f321bece8adf05949bd4e00f34bd4`.
+- Core/receipt-lineage Run `53033419752`, U28 Run `53033419720`, U27 safety Run `53033419736`: each passed 3,014 tests / OK.
+- Freshness Run `53033419695`: SUCCESS, 11 ahead / 0 behind.
+
+### Boundaries
+This is CI/synthetic evidence only. It does not establish provider rights, U13/U14 source completeness, strict PIT, a natural U30 run, registration, scheduling or production readiness.
+
 - A local synthetic test exercises `UnitBase.run → pool.publish → safe_public_payload → read_output`.
 - It asserts that price windows, board context, flow-price alignment, and membership/leader continuity fields survive publication.
 - It also asserts that unknown/private fields are removed.
