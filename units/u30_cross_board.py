@@ -2672,9 +2672,6 @@ class U30CrossBoard(UnitBase):
                     previous_watchlist = prior_payload["watchlist"]
         result["publish"]["price_response_matrix"] = result.get("price_response_matrix", [])
         result["publish"]["fund_price_cross_validation"] = result.get("fund_price_cross_validation", [])
-        result["publish"]["fund_price_cross_validation_count"] = len(
-            result.get("fund_price_cross_validation", [])
-        )
         result["publish"]["watchlist"] = build_leader_competition_watch(
             leader_outputs,
             result.get("boxes", {}).get("watch", []),
