@@ -630,7 +630,8 @@ class U30CrossBoardTests(unittest.TestCase):
         self.assertIn("资金依据=", item["reason"])
         self.assertIn("技术依据=", item["reason"])
         self.assertIn("public_output:u13_fund_flow", item["source_ids"])
-        self.assertIn("fact:market_kline_daily", item["source_ids"])
+        self.assertIn("fact:market_kline_daily_sh600000", item["source_ids"])
+        self.assertIn("fact:market_kline_daily_sh000001", item["source_ids"])
         refs = [ref for ref in item["evidence_refs"] if ref.get("unit_id") in {
             "u13_fund_flow", "u14_market_feed"
         }]
