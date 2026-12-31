@@ -5,10 +5,10 @@
 - **已执行**：E-166守卫按`event=schedule`识别自然调度；completed workflow_dispatch不再伪装成自然schedule；所有活动run仍防止重复watchdog；异常schedule时间戳保持UNKNOWN；GitHub API显式校验GET 200与dispatch 204。
 - **回归已写入候选分支**：`tests/test_schedule_loss_guard.py`覆盖手动/自然事件隔离、活动运行保护、异常时间戳和HTTP状态；`tests/test_u27_stale_source_separation.py`覆盖用户版脱敏、后台血缘保留及全球新闻去重。
 - **学习档案**：`docs/self_learning/2026-12-31-u27-report-readability-and-schedule-guard-hardening.md`。
-- **精确HEAD验证通过**：PR #480候选HEAD `4657b09ecc66d5690074fa9d4963f843515e0a28`：U27 notification safety Run `52898938423` SUCCESS（2885 tests）；U28 pre-layout Run `52898938316` SUCCESS（preflight SUCCESS、2885 tests OK、manifest 29 units / 0 errors / 2 warnings）；error-fingerprint Run `52898938386` SUCCESS；branch-freshness Run `52898938378` SUCCESS。日志已回读。
+- **精确代码候选HEAD验证通过**：`622faa2628a02b27a69dcb2768eb011929881e36`：U27 notification safety Run `52899747455` SUCCESS；U28 pre-layout Run `52899747457` SUCCESS（preflight SUCCESS、`2887 tests OK`、manifest 29 units / 0 errors / 2 warnings）；error-fingerprint Run `52899747341` SUCCESS；branch-freshness Run `52899747375` SUCCESS。日志已回读。最终文档HEAD需再复验。
 - **边界**：不改生产cron、workflow调度配置、Secret、Runner权限、通知开关/收件人、策略阈值或runtime-data；不执行dispatch/rerun、不真实发送、不合并PR。
 - **E-163审计补强**：健康审计器按 `20,30,50 8-16 * * 1-5` 展开27个精确槽位，新增缺失/重复/意外时点诊断；重复槽位不再由总行数掩盖缺口。AGENTS与README的陈旧表达式已与deployment统一；新增精确槽位和文档一致性回归。
-- **待验证边界**：本地dispatch.log不含trigger_kind，重复时点不能区分自然cron/人工dispatch；小艺Work宿主cron与本地脚本/PAT存在性未能从当前连接器读取，生产存活仍UNKNOWN。
+- **边界**：本地dispatch.log不含trigger_kind，重复时点不能区分自然cron/人工dispatch；小艺Work宿主cron与本地脚本/PAT存在性未能从当前连接器读取，生产存活仍UNKNOWN。
 
 ## 2026-12-31｜第一百零八段 04:47–：自然回执与交付链状态表只读对齐（RECEIPT_DELIVERY_CHAIN_ALIGNMENT_001）（as_of 2026-12-30T20:47:00Z；source_main_sha: 54010665）
 
