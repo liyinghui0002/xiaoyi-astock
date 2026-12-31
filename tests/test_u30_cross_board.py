@@ -1690,6 +1690,31 @@ class U30CrossBoardTests(unittest.TestCase):
             "market_kline_daily_sh000001",
         ])
 
+    def test_u14_kline_fact_reader_rejects_manifest_fact_identity_mismatch(self):
+        from unittest.mock import patch
+        stock = self._reconstructed_kline_fact([100, 101, 102, 103])
+        benchmark = self._reconstructed_kline_fact([100, 101, 102, 103])
+        stock_entry = self._manifest_kline_entry("sh600000", stock)
+        benchmark_entry = self._manifest_kline_entry("sh000001", benchmark)
+        stock_entry["fact_ref"]["fact_version"] = "b" * 64
+        manifest = {
+            "quality": {"knowledge_mode": "public_history_reconstruction"},
+            "payload": [stock_entry, benchmark_entry],
+        }
+        available = {
+            "market_kline_daily": manifest,
+            "market_kline_daily_sh600000": stock,
+            "market_kline_daily_sh000001": benchmark,
+        }
+        with patch("units.u30_cross_board.facts.read_fact",
+                   side_effect=lambda kind, mode: available.get(kind)):
+            member_facts, benchmark_fact, status = read_u14_kline_facts_for_members(
+                [{"symbol": "sh600000"}], mode="test"
+            )
+        self.assertEqual(member_facts, {})
+        self.assertIs(benchmark_fact, benchmark)
+        self.assertEqual(status, "member_kline_facts_missing")
+
     def test_u14_kline_fact_reader_rejects_non_ok_member_fact(self):
         from unittest.mock import patch
         stock = self._reconstructed_kline_fact([100, 101, 102, 103])
