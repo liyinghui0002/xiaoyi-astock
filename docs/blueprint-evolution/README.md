@@ -29,10 +29,10 @@
 本入口最近核验时间：2027-01-01（Asia/Shanghai）。
 
 - 业务主仓：`liyinghui0002/xiaoyi-astock`；默认分支：`main`。
-- 本轮读取到的main HEAD：`310e863b8c1a225caddb9a4dbf4054f322925a10`。
+- 本轮最新读取到的main HEAD：`83003004076ce72e877394e88519aa2b8c2ac612`（2026-12-31T21:06Z自动报告提交）；前一轮基线为`310e863b8c1a225caddb9a4dbf4054f322925a10`。
 - 本PR：[#521](https://github.com/liyinghui0002/xiaoyi-astock/pull/521)，分支 `docs/31-unit-system-evolution-audit-20270101`。
-- 本入口上一轮已验收HEAD `553ae45d072f8d9d615f2b55442e4ccba2aab094`；随后矩阵/README状态补充后，2027-01-01本次回读到的候选HEAD为 `9fc2dda8a336a18d59c70d255271445321a5e943`，compare为19 ahead / 0 behind。此行是本次提交前的快照；本次README更新本身会再推进分支HEAD，故下一位接手必须以PR实时metadata为准。
-- PR #521 changed files本轮回读为四份文件（三份候选资料 + 本接手README）；无Review提交、无inline review thread。Freshness Run `53037439110` / Job `164228469037` SUCCESS只对应旧HEAD `553ae45d072f8d9d615f2b55442e4ccba2aab094`。HEAD `060a3fc371f69ba1440ba69c801d030d993dd131`的Freshness Run `53037831134`在上次回读时仍in_progress；随后本轮最新HEAD `9fc2dda8a336a18d59c70d255271445321a5e943`对应Freshness Run `53038170478`为queued。该Run不代表通过；本README提交后产生的新HEAD也须重新核对。该CI只验证分支新鲜度，不等于业务测试、蓝图采纳或生产验收。
+- 此前已验收HEAD `553ae45d072f8d9d615f2b55442e4ccba2aab094`；后续候选HEAD `9fc2dda8a336a18d59c70d255271445321a5e943`在main仍为`310e...`时Freshness通过。main随后前进到`83003004076ce72e877394e88519aa2b8c2ac612`，本轮compare显示候选分支20 ahead / 1 behind。当前文档补充会再次推进分支HEAD；接手时以PR实时metadata为准。
+- PR #521 changed files本轮回读为四份文件（三份候选资料 + 本接手README）；无Review提交、无inline review thread。Freshness Run `53038170478` / Job `164230805059` SUCCESS精确对应旧HEAD `9fc2dda8a336a18d59c70d255271445321a5e943`，当时19 ahead / 0 behind、reasons=[]。main随后推进至`83003004076ce72e877394e88519aa2b8c2ac612`，当前候选HEAD已落后1个主线提交；该Run不再代表当前分支新鲜度。当前候选HEAD在本次README更新前为`969190c3a1bdcc8e3d89d6ecd5827a54393af929`，本次提交后须再次核验。该CI只验证分支新鲜度，不等于业务测试、蓝图采纳或生产验收。
 - 本分支新增本接手入口后，必须重新读取PR head、compare、changed files及该新HEAD的Freshness Run，再更新PR说明。
 
 ## 3. 同期关键候选与去重状态
@@ -87,3 +87,11 @@
 不得擅自合并PR；不得改生产workflow/cron、Runner权限、Secret、通知收件人、交易策略/阈值或runtime-data；不得做未经授权的供应商网络请求；不得读取或传播凭据；不得触碰U08私有数据。测试使用隔离模式。每次改动后回读文件、Blob、branch HEAD、compare、CI checkout SHA与Job日志。
 
 本入口本身只是候选文档，不是平台自动Hook。没有本地checkout时，人工启动仍需按第0节操作；GitHub Freshness CI不代表ChatGPT自动加载此入口。
+
+
+## 8. 本轮补充的跨仓阻塞事实
+
+- U30候选的成员查询默认关闭；只有 `enable_member_lookup=true` 且 `membership_data_use_authorized=true` 两个参数同时为真才调用 `sina_sector_board_members`。这两个配置值不是供应商授权/Owner许可的外部证明；未执行任何probe，请继续保持默认关闭。
+- PR #519 的Review已明确反对 `resonance_score` 加权总分和排序；其代码与用户已明确的“不合并总分、不排名”方向冲突。不得因PR自称Owner request而忽略已记录的原始约束。
+- 云仓 `daily_feedback/2026-12-31.md`已有9条授权审核推荐，但 `daily_feedback/index.jsonl`仍只有12-30一行。日反馈生成器的digest是对结构化反馈报告输入计算的SHA256；12-31日档只留16位摘要前缀，不能从当前云仓recommendations文件的SHA替代。未取得完整报告digest前不追加index行、不改历史记录。
+- 云仓active-task-index快照时间仍为2026-12-27，inventory_complete=false；文件记录active=6、READY=0、外部队列UNKNOWN。它不是当前完整任务库存，也不能证明云端Agent在线/接单。
