@@ -309,6 +309,31 @@ class U27RenderValueGuardTests(unittest.TestCase):
         self.assertIn("每日复盘", stale_part)
 
 
+    def test_news_dedupe_preserves_distinct_query_article_ids(self):
+        from units.u27_display import _dedupe_news
+
+        items = [
+            {"title": "文章一", "link": "https://example.com/article?id=1&lang=zh"},
+            {"title": "文章二", "link": "https://example.com/article?id=2&lang=zh"},
+            {"title": "文章一重复", "link": "https://example.com/article?lang=zh&id=1#section"},
+        ]
+        unique = _dedupe_news(items, set())
+        self.assertEqual(len(unique), 2)
+        self.assertEqual([item["title"] for item in unique], ["文章一", "文章二"])
+
+    def test_schedule_guard_learning_record_distinguishes_dispatch_from_delivery(self):
+        root = Path(__file__).resolve().parents[1]
+        record = (
+            root / "docs" / "self_learning"
+            / "2026-12-31-u27-report-readability-and-schedule-guard-hardening.md"
+        ).read_text(encoding="utf-8")
+        self.assertIn("52907522406", record)
+        self.assertIn("workflow_dispatch", record)
+        self.assertIn("status=skipped", record)
+        self.assertIn("PushPlus", record)
+        self.assertIn("用户设备实收仍UNKNOWN", record)
+
+
 class U27SourceEvidenceContractTests(unittest.TestCase):
     DAY = "2026-12-25"
 

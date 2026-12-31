@@ -1,3 +1,16 @@
+## 2026-12-31｜E-173 U27新闻去重query身份碰撞修复
+- PR #499初次U27通知安全CI Run `52949962888`失败1项：同一URL host/path下不同query article ID被合并。
+- 根因：`_news_dedupe_key`丢弃query；现保留排序后的query键值对、忽略fragment，并纳入显式port。
+- 回归：不同ID保留两篇；相同ID即使query顺序/fragment变化仍去重。
+- 仅改U27展示层去重，不改上游新闻抓取、通知、调度、交易或runtime-data；修复后的精确HEAD需重新跑CI。
+
+## 2026-12-31 18:42 +08｜E-172盘后watchdog目标Cron组识别清洁修复
+- **现场**：Run `52927349330`为自然schedule，但15:57 +08触发Cron `20 1 * * 1-5`、runtime group=auction；16:05 Guard Run `52928398458`仍判`skip_fresh`。迟到auction不能证明afterhours活性。
+- **修复**：`ci/schedule_guard.py`基于`SCHEDULE_MAP`匹配目标组；15:05–16:10仅afterhours/watchdog Cron可刷新盘后活性；run-name记录Cron/manual group；手动watchdog dispatch独立30分钟冷却；requested/pending/waiting/queued/in_progress阻止重复派发；未知状态/时间fail-closed。
+- **保留**：main已有GET 200/dispatch 204/schema fail-closed；E-163精确27槽位审计已在main；U27展示去内部字段和新闻去重实现已在main，本轮只补新闻ID回归，不重复移植。
+- **边界**：不改生产Cron/Secret/Runner/通知/交易/runtime-data，不dispatch/rerun。下一自然afterhours/watchdog仍须核验真实API display_title、event、Cron组别和业务组终态。
+- **候选**：`fix/schedule-group-aware-watchdog-clean-20261231`；CI与精确HEAD验收待完成。
+
 ## 2026-12-31 18:35 +08｜E-170 U27 target_day安全回执清洁移植
 - **自然证据**：Run `52865694560` 为自然schedule，watchdog catchup目标报告为2026-12-30；U27 coverage.day与报告文件名均为2026-12-30，但runtime-data净化组回执缺少target_day。
 - **根因**：run_group原始摘要存在target_day，snapshot安全白名单丢弃。报告名/coverage不能替代组回执。

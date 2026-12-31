@@ -11,7 +11,7 @@ import re
 from datetime import date, datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from typing import Any
-from urllib.parse import quote, urlsplit
+from urllib.parse import parse_qsl, quote, urlencode, urlsplit
 
 from core import calendar, pool
 from core.clock import today_str
@@ -191,13 +191,18 @@ def _news_markdown_line(item: dict[str, Any], limit: int = 120, indent: str = " 
 
 
 def _news_dedupe_key(item: dict[str, Any]) -> str:
-    """Stable identity for the same public news item copied across units."""
+    """Stable URL identity; preserve query parameters that may identify distinct articles."""
     link = str(item.get("link") or "").strip()
     if link:
         try:
             parsed = urlsplit(link)
             if parsed.hostname:
-                return f"url:{parsed.hostname.lower()}{parsed.path.rstrip('/')}"
+                host = parsed.hostname.lower()
+                if parsed.port:
+                    host = f"{host}:{parsed.port}"
+                query = urlencode(sorted(parse_qsl(parsed.query, keep_blank_values=True)))
+                path = parsed.path.rstrip("/")
+                return f"url:{host}{path}" + (f"?{query}" if query else "")
         except ValueError:
             pass
     title = " ".join(str(item.get("title") or "").split()).casefold()
