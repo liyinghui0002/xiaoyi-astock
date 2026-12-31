@@ -369,7 +369,7 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 
 ## E-176｜schedule-loss-guard直接入口导入
 - 实现：`ci/schedule_guard.py`包导入优先，仅缺少顶层ci包时回退同目录`schedule_registry`。
-- 回归：`tests/test_schedule_loss_guard.py::ScheduleLossGuardTests.test_schedule_guard_imports_from_direct_script_path`模拟workflow脚本执行路径。
+- 回归：`tests/test_schedule_loss_guard.py::ScheduleLossGuardTests.test_schedule_guard_imports_from_direct_script_path`及`test_direct_workflow_command_runs_without_package_import_error`，后者实际执行workflow命令。
 - 现场Run：`52950365276` / Job `163938252309`，未进入API检查/dispatch。
 
 ## E-177｜U30板块事件交易日连续性
