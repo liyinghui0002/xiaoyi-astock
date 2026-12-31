@@ -724,6 +724,7 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 
 - U14五指数历史日K线来源的endpoint覆盖、字段单位、发布时间语义和数据使用权必须逐项核验；AKShare是客户端封装，不是独立数据供应商，网页可见/免Key不等于允许自动采集、长期存储或再分发。
 - 未取得覆盖具体endpoint、用途、频率、存储和展示范围的书面授权前，不得运行在线探针、启用重复采集、写生产facts/runtime-data或把候选来源接入U14生产collector。
+- 在线探针不得由push/PR/schedule/workflow_run自动触发；push/PR只运行离线单测；在线网络步骤必须独立为默认关闭的workflow_dispatch，并要求`confirm_provider_access=true`。该确认输入不能替代覆盖endpoint、用途、频率、存储和展示范围的书面数据权利核验。
 - 离线规范化/比较器不得生成provider发布时间；只有真实provider timestamp才能填provider_reported_time。date-only数据只能用实际first_observed_at作为source availability上界，market close仅作下界；历史重建必须pit_eligible=false。
 - 未知字段单位保持UNKNOWN；Sina未文档化的amount/turnover/volume单位不得推断，Tencent文档单位也不代表真实响应覆盖已验证。
 - 跨源OHLC比较只比较实际共同日期的OHLC；零字段比较、空样本、缺失日期/字段一律incomplete，不得将空集判match。离线测试通过不代表供应商许可或真实样本一致。
