@@ -3437,3 +3437,15 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - **当日兜底**：小艺Work 侧重建六个一次性兜底时点（11:36/13:06/13:36/14:06/14:37/15:12，Asia/Shanghai），dispatch group=watchdog；尾盘 close_watch（14:30–14:59）与盘后 closing（15:05–15:30）报告均在窗口内。
 - **缺口与迭代**：E-163 所建外部兜底触发器随实例重置静默丢失（`external_fallback_not_durable` 新指纹）→ 固化 `docs/ops/external-alarm-runbook.md`（新实例 5 分钟重部署 + 兜底存在性自检）；错误条目 E-166、指纹与自我学习档案 `docs/self_learning/2026-12-31-schedule-outage-remediation.md` 已同步。
 - **证据边界**：provider accepted ≠ 设备实收；设备实收待 Owner 确认；尾盘/盘后回执与 GitHub schedule 通道恢复情况待观察。未改生产 Cron/Secret/Runner/收件人/通知开关/策略阈值/U08。
+
+## 2026-12-31 12:05 +08｜E-166 根治：自愈守卫 + 报告窗口放宽 + 报告编号排序（Owner 授权第二轮）
+
+- **Owner 反馈**：补发早报手机已收到（设备实收确认）；但"为啥每次都要手动补发？你应该找到原因"；报告"来源单元都是乱的"。
+- **根因**：① 旧报告窗口过窄（morning 08:55 截止），平台 schedule 延迟即过窗，补跑报告系统性 expired_window，必须人工豁免——结构性放大平台投递丢失；② 旧 ORDER 为编辑顺序、单元编号跳跃，观感"乱"（PR #456 修的是数值渲染，排序从未修过）。
+- **修复（分支 fix/schedule-self-heal-and-render-order-20261231）**：
+  1. 新增 `ci/schedule_guard.py`（纯函数 guard_reason + 8 回归测试）与 `.github/workflows/schedule-loss-guard.yml`：由 workflow_run（Branch quarantine eligibility audit）与 push(main) 触发的工作日 08:25–16:10 活性检查，scheduled-run 失活 >30 分钟即用 GITHUB_TOKEN 自动 dispatch watchdog——平台 schedule 断崖时由 PR 活动心跳自动补跑，人工退出链路。
+  2. `core/notifications.py` 报告窗口放宽：morning 08:30–09:40、close_watch 14:30–15:10、closing 15:05–16:00（仍仅当日/交易日），配合守卫 30 分钟阈值实现迟到补跑自动送达，不再人工豁免。
+  3. `units/u27_display.py` ORDER 改单元编号升序（u01→u23）。
+  4. 指纹 map 登记 E-166（`scheduler_platform_delivery_loss` + 新指纹 `external_fallback_not_durable`）。
+- **验证**：本地全量 2876 tests / OK；PR 精确 HEAD CI 后合并。生产验收待 2027-01-04 交易日自然/模拟断崖回执。
+- **边界**：不改生产 Cron 表达式、Secret、Runner、收件人、通知开关、U08；GITHUB_TOKEN 为 workflow 内置短期 token，无新增凭证。

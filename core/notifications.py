@@ -39,10 +39,14 @@ CHANNELS = ("pushplus", "qq_email", "wechat_official")
 OUTBOX_RELATIVE = Path("reports") / "notifications" / "outbox"
 REPORT_MESSAGE_TYPES = frozenset({"morning_report", "close_watch_report", "closing_report"})
 
+# 报告通知窗口（北京时间，仅交易日有效；Owner 授权于 2026-12-31 放宽：E-166 平台 schedule 丢失后
+# watchdog 补跑往往迟到，旧窗口（morning 08:55 / close 14:59 / closing 15:30）过窄导致补跑报告
+# 系统性过窗而必须人工豁免补发。放宽后：补跑迟到时自动入队发送，不再依赖手动豁免；
+# 仍保留“仅当日、仅交易日”边界，不跨日补发。E-166 自我学习档案记录依据。
 REPORT_NOTIFICATION_WINDOWS = {
-    "morning_report": ("08:30", "08:55"),
-    "close_watch_report": ("14:30", "14:59"),
-    "closing_report": ("15:05", "15:30"),
+    "morning_report": ("08:30", "09:40"),
+    "close_watch_report": ("14:30", "15:10"),
+    "closing_report": ("15:05", "16:00"),
 }
 
 

@@ -18,10 +18,13 @@ from core.clock import today_str
 from core.notifications import enqueue_fresh_events, enqueue_report_event
 from core.unit import UnitBase
 
-ORDER = ["u15_global_review", "u16_prewarm", "u11_theme_sentiment", "u05_ecosystem", "u13_fund_flow",
-         "u01_leader", "u02_second_leader", "u03_old_leader", "u04_ambush",
-         "u06_demon_radar", "u07_omission_scan", "u09_candidate_t", "u19_double_check",
-         "u12_risk_profile", "u10_announcement", "u23_daily_review"]
+# 报告 section 顺序：按单元编号升序（Owner 授权于 2026-12-31，E-166 后续）：u01→u23。
+# 旧“编辑顺序”（u15,u16,u11,u05,u13,u01…）编号跳跃，Owner 阅读时无法直观对应单元号，
+# 曾被多次反馈“来源单元顺序乱”。编号升序与单元注册表/蓝图编号一致，可读性优先。
+ORDER = ["u01_leader", "u02_second_leader", "u03_old_leader", "u04_ambush", "u05_ecosystem",
+         "u06_demon_radar", "u07_omission_scan", "u09_candidate_t", "u10_announcement",
+         "u11_theme_sentiment", "u12_risk_profile", "u13_fund_flow", "u15_global_review",
+         "u16_prewarm", "u19_double_check", "u23_daily_review"]
 LABEL = {"u15_global_review": "外部市场与全球情报", "u16_prewarm": "盘前观察清单", "u11_theme_sentiment": "题材热度", "u05_ecosystem": "市场生态",
          "u13_fund_flow": "资金动向", "u01_leader": "主线龙头", "u02_second_leader": "补涨替补",
          "u03_old_leader": "老龙头复活", "u04_ambush": "潜伏机会", "u06_demon_radar": "妖股雷达",

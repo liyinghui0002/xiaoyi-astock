@@ -43,3 +43,21 @@
 - 当日 14:37/15:12 兜底运行后核对 close_watch/closing 报告与 outbox 回执。
 - 下个交易日（2027-01-04）观察 GitHub schedule 通道是否恢复；未恢复则按 runbook 继续兜底并考虑加密度。
 - 兜底存在性自检的落地形式（实例 heartbeat 文件 + 交易日晨检）待 Owner 评审。
+
+## 六、根治实施（同日 Owner 授权："为啥每次都需要手动补发？你应该找到原因"）
+
+Owner 确认补发早报手机已收到（设备实收从 UNKNOWN 转确认），并提出两点根因要求：
+1. **手动补发不可持续**：旧窗口（morning 08:30–08:55 / close 14:30–14:59 / closing 15:05–15:30）过窄，schedule 延迟 15 分钟即过窗，补跑报告系统性落入 expired_window，只能走人工豁免——结构性放大了平台投递丢失的影响。
+2. **报告 section 顺序乱**：旧 ORDER 是编辑顺序（u15,u16,u11,u05,u13,u01…），单元编号跳跃，Owner 阅读时无法直观对应；昨天的 PR #456 修的是数值渲染与 fact_date 回退，排序问题一直存在，不是回归。
+
+### 已实施（分支 fix/schedule-self-heal-and-render-order-20261231）
+1. `ci/schedule_guard.py` + `.github/workflows/schedule-loss-guard.yml`：仓库内自愈守卫。由 workflow_run（Branch quarantine eligibility audit，当日 30 次）与 push(main) 触发，工作日 08:25–16:10 检查 scheduled-run 活性；无 in_progress/queued 且最新运行 >30 分钟即用 GITHUB_TOKEN 自动 dispatch watchdog。GITHUB_TOKEN 内置，无凭证管理负担；watchdog 幂等，重复触发无害。纯函数 `guard_reason()` + 8 项回归测试。
+2. `core/notifications.py` 窗口放宽：morning 08:30–09:40、close_watch 14:30–15:10、closing 15:05–16:00。仍仅当日、仅交易日、不跨日。守卫 30 分钟阈值 + 30 分钟宽窗 → 补跑报告自动入队发送，不再需要人工豁免。
+3. `units/u27_display.py` ORDER 改为单元编号升序（u01→u23），与注册表/蓝图编号一致。
+4. 指纹 map 登记 E-166（机器可读 map + fingerprints.md 字典 `external_fallback_not_durable`）。
+
+### 推理链（为什么这套组合根治）
+平台 schedule 丢失无法修复（GitHub 侧），但可让"叫醒"不依赖 schedule 通道：PR/push 活动在断崖日依然健康（当日 388 次）。守卫把这些活动变成持续心跳 → watchdog 被自动叫醒 → catchup_plan 补齐缺失组 → 宽窗口内报告自动入队 → worker 自动发送。人工从链路中移除。残余单点：全仓库完全静默的断崖日（无任何 push/PR），由守卫自身的 schedule cron 与外部 runbook 兜底。
+
+### 验证
+本地全量 2876 tests / OK（含 guard 8 项、窗口边界、ORDER 相关断言）；合并走 PR + 精确 HEAD CI。生产验收：下个交易日（2027-01-04）自然断崖或人为模拟下，观察守卫自动 dispatch 与报告自动送达回执。

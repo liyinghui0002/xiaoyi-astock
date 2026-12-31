@@ -1,0 +1,38 @@
+name: schedule-loss-guard
+
+# E-166 根治措施：平台 schedule 事件整仓投递丢失时（如 2026-12-31 全天归零），
+# 由仍然健康的触发通道（workflow_run / push）自动检测 scheduled-run 是否失活，
+# 失活超过阈值即用 GITHUB_TOKEN 自动 dispatch watchdog 补跑——不再依赖人工补发。
+# watchdog 自带幂等去重与补跑窗口，重复触发无害；非交易日由 run_group 自身跳过生产组。
+# 检测逻辑见 ci/schedule_guard.py（纯函数 guard_reason 可单测）。
+
+on:
+  workflow_run:
+    workflows: ["Branch quarantine eligibility audit"]
+    types: [completed]
+  push:
+    branches:
+      - main
+  schedule:
+    - cron: '13,43 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: xiaoyi-schedule-loss-guard
+  cancel-in-progress: true
+
+jobs:
+  guard:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check scheduled-run liveness and dispatch watchdog when overdue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 ci/schedule_guard.py

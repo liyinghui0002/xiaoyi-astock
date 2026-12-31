@@ -2,12 +2,16 @@
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
   "source_ref": "refs/heads/fix/u22-archive-int-count-payload-guard-20261228",
-  "source_head_sha": "06dfe3c7648bd2438d16004142bd9935a773fcff",
-  "errors_blob_sha": "0225fada37d92ab07a10d8026edb3c4df5b41b59",
+  "source_head_sha": "0036b0d58ce7ff13909ed986daa12512d73fa7ad",
+  "errors_blob_sha": "1b96528069958e682e414264d39d57030d718174",
   "inventory": {
-    "heading_blocks": 76,
-    "unique_error_ids": 58,
+    "heading_blocks": 77,
+    "unique_error_ids": 59,
     "duplicate_heading_ids": {
+      "E-110": 2,
+      "E-114": 2,
+      "E-159": 2,
+      "E-160": 5,
       "E-37": 2,
       "E-38": 2,
       "E-39": 2,
@@ -16,13 +20,9 @@
       "E-52": 2,
       "E-54": 2,
       "E-55": 2,
-      "E-57": 4,
-      "E-110": 2,
-      "E-114": 2,
-      "E-159": 2,
-      "E-160": 5
+      "E-57": 4
     },
-    "as_of": "2026-12-28"
+    "as_of": "2026-12-31"
   },
   "entries": [
     {
@@ -830,6 +830,21 @@
       "recurrence_count": 1,
       "observation_count": 1,
       "classification_note": "u23_daily_review v2 发布 int 计数字段 confirmed=16/doubted=N 进池；u22_close_archive 按 or 链取首个真值 len() 即 TypeError 崩溃。15:20 tick u22 先于 u23 运行读到旧输出 success，15:50 tick 读到 15:20 新输出 failed（Run 52251166042）。修复：u22 _counted_items() 仅对 list/tuple/dict/str 非空字段计数，int 计数字段跳过。池字段白名单只约束键名不约束类型为深层原因。"
+    },
+    {
+      "error_id": "E-166",
+      "fingerprint": "scheduler_platform_delivery_loss",
+      "related_fingerprints": [
+        "external_fallback_not_durable",
+        "receipt_semantics"
+      ],
+      "root_cause_status": "probable",
+      "regression_test": "tests/test_schedule_loss_guard.py",
+      "regression_test_status": "pending_merge_then_natural_receipt",
+      "recorded_date": "2026-12-31",
+      "recurrence_count": 4,
+      "observation_count": 1,
+      "classification_note": "2026-12-31交易日schedule事件整仓归零（08:40早盘/09:20竞价/盘中/日频/预布局/watchdog全丢）；E-163所建外部兜底随实例重置丢失（external_fallback_not_durable）。治理：dispatch watchdog补齐四组+早报豁免补发accepted；根治为仓库内schedule-loss-guard自愈守卫（workflow_run/push触发+GITHUB_TOKEN自动dispatch）+报告窗口放宽（morning 09:40/close 15:10/closing 16:00）+runbook固化。auction出窗不补为当日唯一不可恢复项。"
     }
   ],
   "limitations": [

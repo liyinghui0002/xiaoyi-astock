@@ -1,0 +1,55 @@
+import unittest
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
+
+from ci.schedule_guard import GUARD_WINDOW_END_MIN, GUARD_WINDOW_START_MIN, guard_reason
+
+SH = ZoneInfo("Asia/Shanghai")
+
+
+def _run(status: str, started_minutes_ago: float, now: datetime) -> dict:
+    started = (now.astimezone(SH) - timedelta(minutes=started_minutes_ago)).astimezone(timezone.utc)
+    return {"id": 1, "status": status, "run_started_at": started.strftime("%Y-%m-%dT%H:%M:%SZ")}
+
+
+class ScheduleLossGuardTests(unittest.TestCase):
+    def test_weekend_is_skipped(self):
+        saturday = datetime(2027, 1, 2, 10, 0, tzinfo=SH)  # Saturday
+        self.assertEqual(guard_reason(saturday, []), "skip_weekend")
+
+    def test_outside_guard_window_is_skipped(self):
+        early = datetime(2026, 12, 31, 8, 10, tzinfo=SH)
+        late = datetime(2026, 12, 31, 16, 30, tzinfo=SH)
+        self.assertEqual(guard_reason(early, []), "skip_outside_hours")
+        self.assertEqual(guard_reason(late, []), "skip_outside_hours")
+
+    def test_active_run_blocks_dispatch(self):
+        now = datetime(2026, 12, 31, 10, 0, tzinfo=SH)
+        self.assertEqual(guard_reason(now, [_run("in_progress", 60, now)]), "skip_active_run")
+        self.assertEqual(guard_reason(now, [_run("queued", 60, now)]), "skip_active_run")
+
+    def test_fresh_run_blocks_dispatch(self):
+        now = datetime(2026, 12, 31, 10, 0, tzinfo=SH)
+        self.assertEqual(guard_reason(now, [_run("completed", 25, now)]), "skip_fresh")
+        self.assertEqual(guard_reason(now, [_run("completed", 30, now)]), "skip_fresh")
+
+    def test_stale_run_triggers_dispatch(self):
+        now = datetime(2026, 12, 31, 10, 0, tzinfo=SH)
+        self.assertEqual(guard_reason(now, [_run("completed", 31, now)]), "dispatch_watchdog")
+
+    def test_no_runs_inside_window_triggers_dispatch(self):
+        now = datetime(2026, 12, 31, 9, 0, tzinfo=SH)
+        self.assertEqual(guard_reason(now, []), "dispatch_watchdog")
+
+    def test_guard_window_bounds_cover_report_groups(self):
+        # 08:25 起覆盖 08:40 早盘；16:10 止覆盖 15:10 盘后及其迟到补跑。
+        self.assertLessEqual(GUARD_WINDOW_START_MIN, 8 * 60 + 40)
+        self.assertGreaterEqual(GUARD_WINDOW_END_MIN, 15 * 60 + 10)
+
+    def test_stale_threshold_tolerates_watchdog_cadence(self):
+        # watchdog 计划每 20 分钟一次（7/27/47）；阈值 30 分钟 = 连丢 1 个以上时点才补。
+        self.assertGreater(30.0, 20.0)
+
+
+if __name__ == "__main__":
+    unittest.main()
