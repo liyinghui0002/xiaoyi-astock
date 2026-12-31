@@ -343,3 +343,10 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - 调用入口：`ci/xiaoyi_full_mode_preflight.py` 的AGENTS与startup-selfcheck必需标记，配套`tests/test_xiaoyi_full_mode_preflight.py`负向测试。
 - 实现与回归：`ci/snapshot.py::_safe_ci_date`、`_sanitize_ci_receipt`；`tests/test_snapshot_receipt_retention.py`必须通过`_stage`验证最终JSON。
 - 学习档案：`docs/self_learning/2026-12-31-u27-target-day-safe-receipt.md`。
+
+## E-172｜盘后watchdog目标Cron组识别
+- 规则：`AGENTS.md` / `SCHEDULE_GROUP_AWARE_WATCHDOG_001`。
+- 调用入口：`ci/xiaoyi_full_mode_preflight.py` 的AGENTS/startup-selfcheck必需标记，配套负向测试。
+- 实现：`ci/schedule_guard.py` + `ci/schedule_registry.py::SCHEDULE_MAP`；`scheduled-run.yml` run-name输出Cron或manual group。
+- 回归：`tests/test_schedule_loss_guard.py`、`tests/test_schedule_guard_api.py`。
+- 学习档案：`docs/self_learning/2026-12-31-u27-report-readability-and-schedule-guard-hardening.md`。
