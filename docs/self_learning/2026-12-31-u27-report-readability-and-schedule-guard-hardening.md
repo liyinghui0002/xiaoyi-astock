@@ -54,3 +54,12 @@
 - **验证状态**：精确代码候选HEAD `622faa2628a02b27a69dcb2768eb011929881e36` 已通过上述四项CI；新增的精确槽位、重复掩盖缺失、AGENTS/README/deployment文档一致性测试均在U28全量测试中通过。不把这些测试当成宿主cron已部署证明。最终文档HEAD `a0df31f66be3b808b9835b1ebb5112af12a3f15e` 的上述四项CI也全部SUCCESS。
 
 - **Runbook持久性与凭据安全修复**：将27槽位持久cron与六个当日一次性恢复位明确分开，避免临时补位被误报为长期兜底已恢复；移除“在会话中提供PAT”和易被清理的`/tmp`凭据路径，要求宿主受保护凭据入口、权限元数据核验、不读取/回显token；明确08:35存在性检查目前是runbook运维项，未有独立自动执行回执前不得称为自动告警。新增runbook安全/持久性契约测试；候选HEAD `be1f4c870b6a98fb2e591bc8d8ce19c4321581c3` 的U28 Run `52900325022` SUCCESS（`2888 tests OK`、preflight SUCCESS、manifest 29/0/2），U27 Run `52900324995` SUCCESS，fingerprint Run `52900325069` SUCCESS，branch freshness Run `52900325016` SUCCESS；日志已回读。后续仅有进度/学习文档同步，最终文档HEAD需再复验。
+
+
+## 七、跨PR重叠整合与健康审计反例修复（2026-12-31）
+
+- 实时库存发现PR #482与本PR #480均基于同一main修改`ci/schedule_guard.py`及pre-layout workflow；#482补充HTTP/响应schema fail-closed测试，#480保留`event=schedule`自然运行筛选。不能直接以任一分支覆盖另一分支。
+- 将#482的独立改动选择性整合到本分支，保留自然schedule事件筛选与活动run并发保护；新增GET/POST传输码、HTTP码、JSON schema、run条目和自然schedule时间戳校验。API不确定时退出，不触发dispatch；204只表示accepted。
+- 复核发现`tests/test_schedule_loss_guard.py`旧辅助运行记录缺少`event`，与新守卫契约不一致；已将fixture显式设为schedule，并增加completed workflow_dispatch不得掩盖自然schedule缺失的回归。
+- E-163健康审计新增反例：27条日志中若一个计划槽位缺失、另一个日志落在计划时段外，当前实现曾可能仅凭总数报healthy。现将unexpected_slot_times与duplicate_slots同列为degraded证据，并增加精确回归；不将其归因于cron故障，因为日志尚不含trigger_kind。
+- 本轮改动仅在候选分支，精确HEAD CI待触发/回读；不改生产schedule、外部Work cron、Secret、通知设置、运行数据或交易策略。
