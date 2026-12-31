@@ -36,6 +36,7 @@
 
 | PR | 本轮已知状态 | 接手动作 / 禁区 |
 |---|---|---|
+| [#525 全系统演进文档](https://github.com/liyinghui0002/xiaoyi-astock/pull/525) | Draft/Open；HEAD `3c7d82e0e66f0306392f7a27f2b06db35e45d9d7`；8 ahead / 0 behind；Freshness Run `53041361838` SUCCESS | 文档候选，不替代main权威蓝图/进度/启动入口；等待独立Review。 |
 | [#527 U30整合](https://github.com/liyinghui0002/xiaoyi-astock/pull/527) | Draft/Open；HEAD `c2df9a02b1b0ce3174a23b265abb2c3a6d464906`；19 ahead / 0 behind；Freshness、Core/receipt、U28、U27均SUCCESS，3014 tests / OK，U30专项108 tests / OK | 复用现有整合，不重复开发；数据来源权利/PIT/Owner准入仍独立阻塞，未合并/注册/调度/生产运行。旧#522为历史候选。 |
 | [#526 U26短周期学习](https://github.com/liyinghui0002/xiaoyi-astock/pull/526) | Draft/Open；HEAD `834dcf4da1f293fc4739d5eeb4a26bbe3e8f9702`；5 ahead / 0 behind；Freshness和U28 unit-tests均SUCCESS，2973 tests / OK，U26专项26 tests / OK，3个历史fixture失败均通过 | 保留旧60日成熟语义；3/5/10/20日候选仅review-only，不自动改策略。旧#523为历史候选。 |
 | [#528 U14指数基准来源权利阻塞](https://github.com/liyinghui0002/xiaoyi-astock/pull/528) | Draft/Open；HEAD `b806064b6ffd738401965ffc9a2f256fbce5a2f9`；1 ahead / 0 behind；Freshness SUCCESS；仅新增阻塞记录 | 不执行provider请求、probe或workflow dispatch；未经来源权利审查及Owner明确授权，指数基准事实保持UNKNOWN。复用已有 `core/index_kline_normalize.py`。旧#524为历史候选。 |
@@ -96,7 +97,7 @@
 
 ## 9. 2027-01-01 从最新main重建
 
-本分支基于main `83003004076ce72e877394e88519aa2b8c2ac612`创建，承载审计稿、蓝图补充稿、改造矩阵与本接手入口四份文档。新PR为[#525](https://github.com/liyinghui0002/xiaoyi-astock/pull/525)，Draft/Open；创建时HEAD为`520579b99ea2c42805ad95c7f95e38a4e3e529f6`，后续每次文档更新都必须重新回读PR实时HEAD和Freshness。旧PR #521因base漂移保留作历史候选；不得把旧PR的CI结果用于新PR验收。
+本分支基于main `83003004076ce72e877394e88519aa2b8c2ac612`创建，承载审计稿、蓝图补充稿、改造矩阵与本接手入口四份文档。新PR为[#525](https://github.com/liyinghui0002/xiaoyi-astock/pull/525)，Draft/Open；当前HEAD为`3c7d82e0e66f0306392f7a27f2b06db35e45d9d7`；Freshness Run `53041361838` / Job `164241387641` SUCCESS，日志明确PR 525、head_sha精确匹配、reasons=[]。旧PR #521因base漂移保留作历史候选；不得把旧PR的CI结果用于新PR验收。
 
 
 ## 10. 2027-01-01 多线重建后的精确验收快照
