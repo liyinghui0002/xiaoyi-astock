@@ -611,7 +611,7 @@ if __name__ == "__main__":
         self.assertEqual(below, 0)
         self.assertEqual(len(candidates), 1)
         candidate = candidates[0]
-        self.assertEqual(candidate["horizon_days"], 3)
+        self.assertEqual(candidate["horizons"], [3])
         self.assertEqual(candidate["candidate_type"], "recommended_failure_pattern")
         self.assertEqual(candidate["sample_count"], 5)
         self.assertEqual(candidate["error_count"], 2)
@@ -620,4 +620,7 @@ if __name__ == "__main__":
         self.assertEqual(candidate["approval_status"], "not_approved")
         self.assertFalse(candidate["strategy_change_applied"])
         self.assertTrue(all(ref["outcome_label"] == "fail" for ref in candidate["evidence_refs"]))
+        public = safe_public_payload({"learning_candidates": candidates})
+        self.assertEqual(public["learning_candidates"][0]["candidate_id"], candidate["candidate_id"])
+        self.assertEqual(public["learning_candidates"][0]["horizons"], [3])
         self.assertEqual(_build_learning_candidates(cases)[0], [])
