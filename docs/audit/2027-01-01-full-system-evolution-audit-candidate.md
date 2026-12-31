@@ -54,6 +54,10 @@
 
 **本轮运行态证据：** runtime-data中U26于2026-12-31 23:45 +08发布的输出显示案例库143条、matured_cases=0、pending_cases=9、insufficient_cases=134，3/5/10/20/60各期限完整样本均为0，missing_stock_fact=12。说明案例采集已经运行，但目前不能据此形成可靠策略胜率或升级结论；优先补齐历史事实与成熟度证据，而不是增加更多案例分类标签。U23同日输出引用的U26 run_id为较早的23:15运行、库总数135，而U26最新输出已为23:45、143条；需复核组内先后顺序和消费回执，暂不直接判为故障。
 
+进一步代码对照显示：U26按标的读取 `market_kline_daily_{symbol}` 历史事实；U14当前默认 `history_priority_count=5`、`history_batch_size=10`、`history_limit=120`，且默认 `history_watch_symbols=[]`。这与U26持续累积的跨单元案例规模存在潜在供需不匹配。U26样例中已出现 `missing_u14_history_fact`、`pick_date_not_in_fact_window` 和 `index_benchmark_missing`。这不是仅靠放宽成熟门槛可以解决的问题；应先量化U26待追踪标的数、U14每日历史采集覆盖、每标的保留交易日数和基准覆盖，再评估让U26以只读需求摘要提供历史跟踪名单给U14的最小接口，避免新建第二采集器。该接口只表达研究数据需求，不传递策略评分或推荐权限。
+
+时序方面，U23代码会读取U26历史输出；当前afterhours组顺序是U22→U23→U26→U27，且U23最新输出引用的是较早的U26 run。这可能是有意采用“前一轮学习结果进入当日日复盘”，也可能与“当日复盘总结当日学习结果”的预期不一致。应先明确业务语义和依赖契约，再决定是否调整顺序；本轮不改调度。
+
 ### 3.3 公共数据：资金事实优先补真、补全、补连续
 
 2026-12-31 runtime-data中的U13资金输出，对10个active标的的3/5/10/20日窗口呈现相同分布：4条complete、3条insufficient_data、3条unit_unverified；10/10的窗口缺少turnover_amount，10/10无法提供net_pct_of_turnover。部分complete只代表供应商分类净额窗口完整，不代表真实主力账户或资金占成交额比例已核实。
