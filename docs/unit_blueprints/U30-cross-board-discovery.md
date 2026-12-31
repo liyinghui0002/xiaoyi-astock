@@ -504,7 +504,7 @@ runtime-data只读树中的 `boards_industry` 与 `boards_concept` 事实目前�
 
 - `flatten_board_facts` 保留每份板块事实的质量状态；`build_board_event_timeline` 只允许明确标记 `quality_status=ok` 的事实参与同日去重、日涨幅变化描述和成员查询候选。
 - 明确标记 `degraded`、`unknown` 或其他非 `ok` 的快照仍计入原始快照覆盖，但不参与事件时间线；覆盖中单独记录 `board_event_quality_excluded_snapshots`。
-- 对纯函数测试中未提供质量字段的旧fixture保持兼容；真实事实经flatten后始终带显式质量状态，缺失质量会归为 `unknown` 并被排除。
+- 纯函数入口自身采用fail-closed：缺失质量字段与 `unknown` 一律排除；测试fixture也必须明确声明 `quality_status=ok` 才能进入时间线。真实事实经flatten后会把缺失质量映射为 `unknown`。
 - 该规则只提高板块事件证据门槛，不推断交易日连续性，不把日涨幅变化升级为累计收益/板块启动，也不改变策略评分、注册或生产状态。
 
 ## 37. U13/U14互验日期、算术与来源链闭合（2026-12-31）
