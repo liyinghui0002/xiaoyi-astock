@@ -214,7 +214,7 @@ PR #522最新Owner审查（2026-12-31 20:35:24Z）进一步确认：
 
 ## 2027-01-01｜从最新main重建后的并行任务状态
 
-**基线：** main `83003004076ce72e877394e88519aa2b8c2ac612`。前一文档PR #521分支在旧base上落后1个提交，Freshness Run `53038658742` / Job `164232422765`失败；日志原因是`event_base_sha_stale=true`与`pull_request_head_is_behind_or_diverged_from_target_base`。该失败不代表文档业务内容错误。为避免强推和历史改写，本候选分支从当前main新建，仅重新承载四份文档。
+**基线：** main `83003004076ce72e877394e88519aa2b8c2ac612`。前一文档PR #521分支在旧base上落后1个提交，Freshness Run `53038658742` / Job `164232422765`失败；日志原因是`event_base_sha_stale=true`与`pull_request_head_is_behind_or_diverged_from_target_base`。该失败不代表文档业务内容错误。为避免强推和历史改写，当前PR #525分支从最新main新建，仅重新承载四份文档；PR #525当前Draft/Open，创建时HEAD `520579b99ea2c42805ad95c7f95e38a4e3e529f6`，本次README同步会再推进HEAD，须重新核对。
 
 | 任务线 | 当前分支/PR | 与最新main比较 | 状态与下一步 |
 |---|---|---:|---|
