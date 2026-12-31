@@ -52,6 +52,9 @@
 | `shared_file_write_collision` | 多分支并发写PROGRESS/ERRORS/蓝图等共享文件。 | 单写者、写前Blob SHA、写后回读；冲突时重读而非覆盖。 |
 | `pit_temporal_boundary_error` | source_available_at、collected_at、as_of或事实日期混用。 | 日期型/时间型/缺失时间分别处理；未来事实不得进入历史截面。 |
 | `coverage_scope_mismatch` | 局部样本/有限分页/部分市场覆盖被描述为全量。 | 明确分母、扫描范围、分页终止和coverage；未证明时不得称全量。 |
+| `provider_switch_semantics` | 供应商切换后旧来源的首次观察时间被继承到新来源，混淆来源可用时间。 | provider identity must be part of first-observation key; same-source refresh preserves, source switch resets. |
+| `freshness_sla_assumed_without_provider_evidence` | 把最新已完成交易日直接等同于供应商已发布，未核验来源发布时间截止点就判 stale。 | 无已核验供应商/端点/交易日截止点时保持 awaiting_source_publication；只有越过明确截止点才判 stale。 |
+| `provider_identity_provenance_mismatch` | 供应商切换后仍继承其他供应商的 first_observed_at/source_available_at，污染来源可用时间与PIT证据。 | 首次观察按 (symbol, vendor, data_date) 隔离；仅同源刷新继承，切源重新建立观察时间。 |
 | `event_ordering_assumption` | 聚合逻辑依赖JSONL物理行顺序，而不是业务时间戳/版本选择最新事件。 | 对乱序、重复、同秒不同版本事件按业务时间和版本比较，不依赖文件顺序。 |
 | `runtime_state_persistence_gap` | 正式状态文件或历史回执未纳入runtime-data白名单/保留窗口，跨workflow/跨日证据丢失。 | 按文件白名单和交易日滚动窗口测试真实stage/save/readback；测试数据和U08私有目录排除。 |
 | `state_mode_isolation_violation` | 非法/未支持mode可触达生产状态库、锁或写路径，破坏test/normal隔离。 | mode必须在创建目录、SQLite或lock之前校验；非法mode fail-closed。 |

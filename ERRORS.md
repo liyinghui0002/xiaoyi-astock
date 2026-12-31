@@ -928,3 +928,37 @@
   5. auction 组按设计出窗不补（09:20–09:40），当日集合竞价观察为唯一不可恢复项。
 - **状态**：早报与盘中候选推送为 provider accepted（设备实收仍 UNKNOWN，需用户确认或设备回执）；尾盘/盘后自然或兜底运行回执待观察；GitHub schedule 通道恢复情况待观察。
 - **防复发**：外部兜底触发器必须可持久重部署——① 仓库固化 runbook（`docs/ops/external-alarm-runbook.md`）：新实例按文档 5 分钟内重建兜底时点与凭证安全策略；② 每交易日 08:35 前产生"兜底存在性自检"信号（缺失即向用户告警），不再依赖单一实例存活；③ 兜底 dispatch 前先查 in_progress/queued 避免与并发组排队冲突。
+
+## E-167｜coverage-drift只读审计测试固定白名单计数未随受控标量扩展更新（2026-12-31）
+
+- **主指纹**：`stale_test_fixture_count`；关联：`coverage_whitelist_drift`。
+- **现象**：PR #476 首轮精确HEAD U28 pre-layout unit-tests 在 coverage drift evidence audit behaviour tests 失败，3处断言仍期待 snapshot=136 / governance=137；实际新增6个受控字段后为142 / 143。
+- **根因**：审计测试对受控白名单数量使用硬编码，白名单合法扩展后未同步更新。
+- **修复**：将 `tests/test_coverage_drift_evidence_audit.py` 的精确数量期望更新为142 / 143；不改审计算法、不改生产覆盖语义。
+- **验证边界**：等待PR #476新HEAD全量CI；通过仅说明测试夹具和受控字段接线一致，不代表板块资金联动已经恢复。
+
+
+- **补充验证发现**：同一历史固定计数还存在于 `tests/test_coverage_drift_evidence_tier_contract.py`，已同步改为 snapshot=142 / governance=143；历史契约文档保留 2026-12-30 的 136/137 基线，并增加 2026-12-31 候选计数说明。
+
+
+- **同一候选的后续行为断言修正**：将旧 `unavailable` 断言细化为 `daily_amount_unknown`，与新状态区分一致；不是新的数据源故障，也不改变符号比较算法。
+
+## E-168｜最新已完成交易日未出现时，缺少供应商发布时间依据仍被误判为 stale（2026-12-31）
+
+- **主指纹**：`freshness_sla_assumed_without_provider_evidence`；关联：`stale_status_doc`、`assertion_contract_mismatch`。
+- **现象**：U13按交易日历得出最新已完成交易日后，若供应商尚未返回该日记录，旧逻辑立即标记 `stale`；在收盘后供应商尚未发布、凌晨或节假日回看时，无法区分正常等待与真正过期。
+- **根因**：把“交易日已完成”错误等同于“供应商已到达可验证的发布时间截止点”；现有日级来源没有经核验的发布SLA/端点级发布时间，不能据此直接判 stale。
+- **修复**：新增 `awaiting_source_publication`。只有调用方提供已核验的供应商/交易日截止点（`<vendor>:<YYYY-MM-DD>` 或通用 `*:<YYYY-MM-DD>`），且当前上海时间严格晚于该截止点（等于截止点仍等待），才标记 `stale`；无截止点保持UNKNOWN。同步更新 freshness coverage 计数、U13质量契约和正反回归测试。
+- **CI修复过程**：首次精确HEAD CI发现旧测试仍无条件期待 `stale`，并把无记录期待为 `missing`；按新契约更新夹具：无截止点为 `awaiting_source_publication`，明确截止点过后才为 `stale`。最终HEAD `190069abc5c8f684889d2040f628e4c906efc333` 的 Run `52857194881` / Job `163629364400` 全量 **2855 tests / OK**；Freshness Run `52857194798` SUCCESS；fingerprint Run `52857196692` SUCCESS。
+- **边界**：这是代码/契约/CI验证，不是供应商实时发布SLA验证，也不是生产自然运行；未触发网络探测、生产写入或调度。没有核实的发布时间不得臆造。
+
+## E-169｜供应商切换时跨源继承首次观察时间污染PIT证据（2026-12-31）
+
+- **主指纹**：`provider_identity_provenance_mismatch`；关联：`pit_temporal_boundary_error`、`provider_switch_semantics`。
+- **现象**：U13按股票与交易日保留 `first_observed_at`，但旧键未包含供应商。某轮由新浪采集、下一轮切换东财（或反向）时，新供应商记录可能继承旧供应商的首次观察时间，令 `source_available_at` 的真实观察上界被错误提前。
+- **根因**：首次观察时间属于具体供应商数据的观察血缘；`(symbol, data_date)` 不足以唯一标识观察来源。
+- **修复**：按 `(symbol, vendor, data_date)` 隔离首次观察时间；只在同一供应商刷新时继承，切换供应商时从本次真实采集建立新首次观察时间。保持同源重复刷新行为不变。
+- **附带边界修正**：E-168 的供应商发布截止点必须被严格越过才判 stale；恰好等于截止时刻仍为 `awaiting_source_publication`。
+- **回归测试**：`tests/test_u13_fund_fact_quality.py::U13IntegrationTests.test_provider_switch_does_not_inherit_other_vendors_first_observation`、`test_same_vendor_refresh_preserves_first_observation`、`FreshnessWindowTests.test_exact_verified_deadline_is_still_pending_until_it_has_passed`。
+- **精确HEAD验证**：PR #476 HEAD `1e3956d08406c7a46d923881de129ddbea1e574d`；Run `52858729402` / Job `163634510202` **2858 tests / OK**；Freshness Run `52858729437` SUCCESS；fingerprint Run `52858729431` SUCCESS。
+- **边界**：这是代码/契约/CI验证，不是供应商实际发布时间或生产PIT验收；没有触发在线探测、生产写入或调度。
