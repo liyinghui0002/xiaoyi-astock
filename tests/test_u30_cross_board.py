@@ -771,6 +771,22 @@ class U30CrossBoardTests(unittest.TestCase):
         self.assertEqual(timeline[0]["state_semantics"], "observed_daily_return_change_unavailable")
         self.assertIsNone(timeline[0]["daily_return_delta_pp"])
 
+
+    def test_timeline_rejects_non_numeric_change_values_without_crashing(self):
+        rows = [
+            {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
+             "data_date": "2026-12-28", "collected_at": "2026-12-28T15:00:00+08:00",
+             "change_pct": "not-a-number", "quality_status": "ok"},
+            {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
+             "data_date": "2026-12-29", "collected_at": "2026-12-29T15:00:00+08:00",
+             "change_pct": float("nan"), "quality_status": "ok"},
+        ]
+        timeline = build_board_event_timeline(rows)
+        self.assertEqual(timeline[0]["state"], "observed_change_unavailable")
+        self.assertIsNone(timeline[0]["daily_return_delta_pp"])
+        self.assertIsNone(timeline[0]["latest_change_pct"])
+
+
     def test_timeline_keeps_acceleration_unknown_when_exchange_calendar_unknown(self):
         from unittest.mock import patch
         rows = [
