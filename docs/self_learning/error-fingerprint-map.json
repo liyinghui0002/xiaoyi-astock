@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
-  "source_ref": "refs/heads/fix/u27-target-day-safe-receipt-mainline-20261231",
-  "source_head_sha": "0a425c4cc2c3d14c33657d74ebce319116b9a7e1",
-  "errors_blob_sha": "9f0f958ea9c5615a3dcf847a926ef3578fb73b68",
+  "source_ref": "refs/heads/fix/schedule-group-aware-watchdog-clean-20261231",
+  "source_head_sha": "25678aa5082eeeeb114341ad2c300fa30ea70502",
+  "errors_blob_sha": "ae2330203447f32cbb9a0bcf692d68c1210dbcb5",
   "inventory": {
-    "heading_blocks": 82,
-    "unique_error_ids": 64,
+    "heading_blocks": 83,
+    "unique_error_ids": 65,
     "duplicate_heading_ids": {
       "E-110": 2,
       "E-114": 2,
@@ -939,6 +939,24 @@
       "head_sha": "3363e9a9f960e7b4e1515f4ba6511931031b2bd9",
       "fact_date": "2026-12-31",
       "notes": "Natural schedule watchdog catch-up produced U27 report/coverage for target_day 2026-12-30, but sanitized runtime-data group receipt omitted target_day although raw run_group summary carried it. Clean-main candidate adds strict YYYY-MM-DD sanitizer whitelist and stage/preflight regression. Historical PR #476 2882-test CI is stale-base evidence, not current-head acceptance; natural post-merge receipt must directly persist target_day."
+    },
+    {
+      "error_id": "E-172",
+      "fingerprint": "schedule_entrypoint_drift",
+      "related_fingerprints": [
+        "scheduler_platform_delivery_loss",
+        "runtime_readiness_mismatch"
+      ],
+      "root_cause_status": "confirmed",
+      "recurrence_count": 1,
+      "observation_count": 2,
+      "regression_test": "tests/test_schedule_loss_guard.py::ScheduleLossGuardTests.test_afterhours_ignores_delayed_premarket_schedule; tests/test_schedule_loss_guard.py::ScheduleLossGuardTests.test_afterhours_ignores_delayed_auction_schedule; tests/test_schedule_loss_guard.py::ScheduleLossGuardTests.test_afterhours_accepts_matching_afterhours_schedule; tests/test_schedule_loss_guard.py::ScheduleLossGuardTests.test_afterhours_accepts_matching_watchdog_schedule; tests/test_schedule_guard_api.py::ScheduleGuardApiTests",
+      "regression_test_status": "pending_clean_main_exact_head_CI",
+      "recorded_date": "2026-12-31",
+      "run_id": "52927349330;52928398458",
+      "head_sha": "b1d4ed79bf02af22d590a81806376a6a30b88b28",
+      "fact_date": "2026-12-31",
+      "notes": "A natural schedule run at 15:57 +08 used the auction cron and runtime group=auction; 16:05 guard treated it as fresh for the afterhours window. Clean candidate maps run-name cron to SCHEDULE_MAP and accepts only afterhours/watchdog in 15:05-16:10; workflow_dispatch uses separate 30-minute cooldown. Existing HTTP 200/204/schema validation is retained. Production run-name API readback remains pending."
     }
   ],
   "limitations": [
