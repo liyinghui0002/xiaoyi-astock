@@ -1,4 +1,6 @@
 import unittest
+import subprocess
+import sys
 from pathlib import Path
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
@@ -19,6 +21,25 @@ def _run(status: str, started_minutes_ago: float, now: datetime, event: str = "s
     if display_title is not None:
         result["display_title"] = display_title
     return result
+
+
+
+    def test_schedule_guard_imports_from_direct_script_path(self):
+        root = Path(__file__).resolve().parents[1]
+        code = (
+            "import sys; "
+            "sys.path = ['ci'] + [p for p in sys.path if p not in ('', '.')]; "
+            "import schedule_guard; "
+            "assert schedule_guard.SCHEDULE_MAP"
+        )
+        result = subprocess.run(
+            [sys.executable, "-c", code],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
 
 
 class ScheduleLossGuardTests(unittest.TestCase):
