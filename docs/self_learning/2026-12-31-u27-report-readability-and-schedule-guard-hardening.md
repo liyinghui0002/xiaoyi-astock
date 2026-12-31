@@ -121,3 +121,12 @@
 4. 只在候选PR精确HEAD测试通过后再讨论合入；合入后还须等下一自然schedule事件与业务回执。不得手动dispatch伪造自然tick。
 
 本轮只回读真实Run/Job日志与outbox；未手动dispatch/rerun、未读取Secret/收件人、未改变生产Cron、通知开关或交易策略。
+
+
+## 十三、13:18–13:26主干自然调度活性误判的独立回读（2026-12-31 +08）
+
+- 13:18:15主干旧守卫Run `52907499171` / Job `163796714514` 输出`GUARD_RESULT=dispatch_watchdog`及`GUARD_DISPATCHED_WATCHDOG=1`；后续Run `52907522406` event=`workflow_dispatch`，runtime-data回执`ci_watchdog_20261231_131829_739671_52907522406.json`状态为`skipped`、`catchup_plan=[]`、`receipts=[]`。
+- 13:26:03主干旧守卫Run `52908450744` / Job `163799832602` 输出`GUARD_RESULT=skip_fresh`。对照前一Run的event可确认：旧实现把刚完成的`workflow_dispatch`计为新鲜调度，造成自然schedule缺失被人工/守卫触发记录掩盖。
+- PR #484候选只将`event=schedule`作为自然活性证据，并保留任何活动run的并发保护；`test_recent_manual_dispatch_does_not_mask_missing_schedule`已在2903项全量回归中通过。PR仍Draft/未合并，故main仍可能复现。
+- 13:18 watchdog没有unit receipts，不能视为U13/U14新数据。runtime-data HEAD `d74631c6cd971b0113c3bc446cfef553d4a80f71`；U13行业联动/完整来源时间与U14上证基准日K仍未满足U30真实互验门槛。
+- 未触发生产dispatch/rerun，未改main生产配置、cron、Secret、Runner、通知、交易或runtime-data。
