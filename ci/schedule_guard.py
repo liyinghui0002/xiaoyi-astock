@@ -59,14 +59,25 @@ def guard_reason(now: datetime, runs: list[dict]) -> str:
     return "dispatch_watchdog"
 
 
-def _api(token: str, path: str, method: str = "GET", body: dict | None = None) -> tuple[int, str]:
-    cmd = ["curl", "-s", "-X", method, "-H", f"Authorization: Bearer {token}",
-           "-H", "Accept: application/vnd.github+json"]
+def _api(token: str, path: str, method: str = "GET", body: dict | None = None) -> tuple[int, str, int]:
+    """Return curl exit code, response body, and HTTP status separately."""
+    status_marker = "__XIAOYI_HTTP_STATUS__:"
+    cmd = ["curl", "-sS", "-X", method, "-H", f"Authorization: Bearer {token}",
+           "-H", "Accept: application/vnd.github+json",
+           "-w", f"\\n{status_marker}%{{http_code}}"]
     if body is not None:
-        cmd += ["-d", json.dumps(body)]
+        cmd += ["-H", "Content-Type: application/json", "-d", json.dumps(body)]
     cmd.append(f"https://api.github.com{path}")
     out = subprocess.run(cmd, capture_output=True, text=True)
-    return out.returncode, out.stdout
+    response = out.stdout or ""
+    if status_marker not in response:
+        return out.returncode, response, 0
+    response_body, status_text = response.rsplit(status_marker, 1)
+    try:
+        http_status = int(status_text.strip())
+    except ValueError:
+        http_status = 0
+    return out.returncode, response_body, http_status
 
 
 def main() -> int:
@@ -77,24 +88,48 @@ def main() -> int:
         print("GUARD_RESULT=error_missing_token")
         return 1
 
-    rc, stdout = _api(token, f"/repos/{REPO}/actions/workflows/{WORKFLOW_FILE}/runs?per_page=10")
+    rc, stdout, http_status = _api(
+        token,
+        f"/repos/{REPO}/actions/workflows/{WORKFLOW_FILE}/runs?per_page=10&sort=created&direction=desc",
+    )
     if rc != 0:
-        print(f"GUARD_RESULT=error_runs_api rc={rc}")
+        print(f"GUARD_RESULT=error_runs_transport rc={rc}")
         return 1
-    runs = json.loads(stdout).get("workflow_runs", [])
-    reason = guard_reason(now, runs)
+    if http_status != 200:
+        print(f"GUARD_RESULT=error_runs_http status={http_status} body={stdout[:300]}")
+        return 1
+    try:
+        payload = json.loads(stdout)
+    except (TypeError, ValueError):
+        print("GUARD_RESULT=error_runs_schema malformed_json")
+        return 1
+    if not isinstance(payload, dict) or not isinstance(payload.get("workflow_runs"), list):
+        print("GUARD_RESULT=error_runs_schema missing_workflow_runs")
+        return 1
+    runs = payload["workflow_runs"]
+    if any(not isinstance(run, dict) for run in runs):
+        print("GUARD_RESULT=error_runs_schema invalid_run_entry")
+        return 1
+    try:
+        reason = guard_reason(now, runs)
+    except (AttributeError, KeyError, TypeError, ValueError):
+        print("GUARD_RESULT=error_runs_schema invalid_run_started_at")
+        return 1
     print(f"GUARD_RESULT={reason}")
     if reason != "dispatch_watchdog":
         return 0
 
-    rc, stdout = _api(
+    rc, stdout, http_status = _api(
         token,
         f"/repos/{REPO}/actions/workflows/{WORKFLOW_FILE}/dispatches",
         method="POST",
         body=DISPATCH_INPUTS,
     )
     if rc != 0:
-        print(f"GUARD_RESULT=error_dispatch rc={rc} body={stdout[:300]}")
+        print(f"GUARD_RESULT=error_dispatch_transport rc={rc}")
+        return 1
+    if http_status != 204:
+        print(f"GUARD_RESULT=error_dispatch_http status={http_status} body={stdout[:300]}")
         return 1
     print("GUARD_DISPATCHED_WATCHDOG=1")
     return 0
