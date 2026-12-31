@@ -36,7 +36,7 @@
 
 | PR | 本轮已知状态 | 接手动作 / 禁区 |
 |---|---|---|
-| [#525 全系统演进文档](https://github.com/liyinghui0002/xiaoyi-astock/pull/525) | Draft/Open；HEAD `3e2b5f6d5801e91d3f000e60f73309cd75508f37`；12 ahead / 0 behind；Freshness Run `53042416414` SUCCESS | 文档候选，不替代main权威蓝图/进度/启动入口；等待独立Review。 |
+| [#525 全系统演进文档](https://github.com/liyinghui0002/xiaoyi-astock/pull/525) | Draft/Open；HEAD `04ae532119a6017c6589edbfdf2056b0701f76b0`；14 ahead / 0 behind；Freshness Run `53043358594` SUCCESS（本次README/矩阵更新前的已验收HEAD；更新后必须按PR实时metadata重新验收） | 文档候选，不替代main权威蓝图/进度/启动入口；等待独立Review。 |
 | [#527 U30整合](https://github.com/liyinghui0002/xiaoyi-astock/pull/527) | Draft/Open；HEAD `c2df9a02b1b0ce3174a23b265abb2c3a6d464906`；19 ahead / 0 behind；Freshness、Core/receipt、U28、U27均SUCCESS，3014 tests / OK，U30专项108 tests / OK | 复用现有整合，不重复开发；数据来源权利/PIT/Owner准入仍独立阻塞，未合并/注册/调度/生产运行。旧#522为历史候选。 |
 | [#526 U26短周期学习](https://github.com/liyinghui0002/xiaoyi-astock/pull/526) | Draft/Open；HEAD `834dcf4da1f293fc4739d5eeb4a26bbe3e8f9702`；5 ahead / 0 behind；Freshness和U28 unit-tests均SUCCESS，2973 tests / OK，U26专项26 tests / OK，3个历史fixture失败均通过 | 保留旧60日成熟语义；3/5/10/20日候选仅review-only，不自动改策略。旧#523为历史候选。 |
 | [#530 U13行业资金状态公开](https://github.com/liyinghui0002/xiaoyi-astock/pull/530) | Draft/Open；HEAD `6d2c5c49fa53bdc148fe69ed29bd4923c8fe45f7`；5 ahead / 0 behind；Freshness与U28均SUCCESS，2972 tests / job success | 仅公开已有coverage白名单标量；不新增provider请求；真实状态待自然U13运行。 |
