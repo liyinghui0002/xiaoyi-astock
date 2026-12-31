@@ -66,15 +66,49 @@
 
 ## 段 111｜集中筛选候选研究视图
 
-（本段实现后追加）
+### 困难 11｜Python 3.11 的 `date.fromisoformat` 接受紧凑格式，`--data-date` 校验漏口
+- **现场**：守卫 `test_valid_date_strict` 期望 `20261231` 判非法，实测 `fromisoformat("20261231")` 在 3.11 返回合法日期，29 tests 中 1 项失败。
+- **解决思路**：契约要求「调用方已核实 YYYY-MM-DD」，形状必须比库函数更严格，且不能用当前时间兜底。
+- **解决办法**：`_valid_date` 先校验长度 10 与第 5/8 位连字符，再 `fromisoformat` 并回比 `isoformat()`；`date_unspecified`/`invalid_date` 均为 bounded 状态。
+- **防复发**：形状校验与库解析结果二次比对；不把「能解析」等同于「符合契约」。
+
+### 困难 12｜`defaultdict` 让 `doubted` 创造出无推荐票的空标的组
+- **现场**：负面箱单独遍历时访问 `grouped[symbol]` 会创建空组，产生 `unit_count=0` 的观察行，容易被人误读为"某单元无看法但被汇总"。
+- **解决思路**：负面证据与正向票池分离，不对票池 map 做隐式写入。
+- **解决办法**：改用独立 `doubt_map`，只在组装 item 时读取 `doubt_map.get(symbol, [])`；补守卫 `assertTrue(all(i["unit_count"] > 0 ...))`，真实数据复跑 `zero-unit items: 0`。
+- **防复发**：任何 defaultdict 只在明确的写入路径使用；只读/负面路径用 `.get()`。
+
+### 困难 13｜题材热度/板块异动命中缺乏个股区分度
+- **现场**：`main_lines` 是单元级字段，同一单元下所有标的共享同一批精确同名命中，实测 25 个标的都带 4 个相同主线名；若当成"个股题材热度"就是臆造成分映射。
+- **解决思路**：宁可标注局限，不引入无权威来源的个股→板块映射表（蓝图 2.1 与 §42.5 同型纪律）。
+- **解决办法**：`unit_level_only=True`、`attribution=unit_declared_main_line_exact_name_match` 写进每个 item；`LIMITATIONS` 增加「同一单元下所有标的共享同一主线匹配结果，不具个股区分度」；`hot_scores`/`board_chg_pct` 只透传榜单数值，不计入个股直接证据。
+- **防复发**：任何"热度归属个股"的增强，先要求权威成分映射与 Owner 评审；未获批前只做单元级线索。
+
+### 困难 14｜视图排序权重易与 59-B 未获批的 U19 加减分表混淆
+- **现场**：59-C 明确 `score_delta_table_defined=False`、59-B 分值表待 Owner 决策；若新视图叫"综合评分"并自带权重，容易被解读为"已经把资金支撑写进评分公式"。
+- **解决思路**：在命名、字段与契约三层明确区分「视图级证据计数排序」与「单元评分公式」。
+- **解决办法**：`resonance_score` 明确为 `bounded_evidence_count_weighted_sum_view_only`、`RESONANCE_WEIGHTS` 公开常量、`score_is_research_view_only=True`、`score_table_defined=False`；`governance` 恒 `votes_or_overrides_units=False`、`writes_runtime=False`；契约与报告写明「不是 §42.5/59-B 的 U19 复核加减分表」。
+- **防复发**：任何新权重先查 59-C/59-B 决策状态；未获批只能在视图层排序，且必须公开声明。
+
+### 困难 15｜AGENTS 新增规则 ID 后 preflight 因「四方规则 ID 一致」失败
+- **现场**：`ci/xiaoyi_full_mode_preflight.py` 会正则提取 AGENTS.md 中所有 `*_001`，要求同时出现在启动自检文件与两个 `REQUIRED_MARKERS` 元组；只改 AGENTS 会让自检 fail（缺少 2 项 marker）。
+- **解决思路**：把规则接线视为四方契约，而不是单文件追加。
+- **解决办法**：同一提交内补齐 AGENTS 规则段、启动自检段、preflight 两个元组与必需文件（77/77）、workflow 精确 paths（283→288）与专项步骤；复跑 preflight `pass` / `missing_rule_markers=[]`、manifest 29/0/2。
+- **防复发**：新增规则 ID 时按「AGENTS → selfcheck → preflight 两元组 → workflow paths/steps → 复跑自检」清单逐项核销，避免规则休眠。
+
+### 困难 16｜「复用现有入口」与「不重复造轮」需要可验证证据
+- **现场**：项目 V2 防重复开发纪律与 `RULE_TO_CALLSITE_CLOSURE_001` 要求复用，否则会被判为另起炉灶。
+- **解决思路**：把复用写成源码级可检查事实并加静态守卫。
+- **解决办法**：视图源码含 `from core.fund_attitude import classify_fund_attitude` 与 `from ci.unit_consensus_audit import ...`；`tests/test_unified_resonance_screen.py` 静态守卫断言这两条存在，并断言无 `requests.get`/`datetime.now`/`run_group`/`subprocess`/`GITHUB_TOKEN` 等越权导入；真实数据复跑 127 标的、11 个历史案例共识组但明确「不与当日输出混算」。
+- **防复发**：新只读视图先列出可复用入口清单，再用静态守卫固化，避免下一窗口重建平行观测器。
 
 ## 分层结果登记
 
 | 层 | 段 109 | 段 110 | 段 111 |
 |---|---|---|---|
-| 静态审查 / 只读核查 | 完成 | 待实测 | — |
-| 代码修改 | 无（仅文档） | 无（仅文档） | 待落地 |
-| 本地测试 / 精确 HEAD CI | 无 | 无 | 待落地 |
+| 静态审查 / 只读核查 | 完成 | 完成（56 份 / 270 条回执实测） | 完成（24 单元公开输出实测） |
+| 代码修改 | 无（仅文档） | 无（仅文档） | 新增只读视图 + 29 项守卫测试 + 契约 |
+| 本地测试 / 精确 HEAD CI | 无 | 无（唯一入口复跑） | 29 tests OK；preflight 77/77 文件、278/278 标记；manifest 29/0/2；精确 HEAD CI 待 PR |
 | 已合并 / 部署 / 自然运行 / 生产验收 | 均未发生 | 均未发生 | 均未发生 |
 
 **纪律**：以上各层互不冒充；只读工具通过不等于单元上线，CI 绿色不等于自然 schedule 回执，Draft PR 不等于 Owner 已批准合并。

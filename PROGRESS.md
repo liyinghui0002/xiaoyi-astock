@@ -1,3 +1,12 @@
+## 2026-12-31｜第一百一十一段：集中筛选候选研究视图（UNIFIED_RESONANCE_SCREEN_001）
+- **定位**：用户新诉求「统一集中筛选 + 多单元共振综合评分（资金支撑/话题热度/板块异动）」与 §47.2/§47.4/§46.10 红线冲突，须 Owner 明确修订后授权；本段只落地 §47.9 允许的**最小只读汇总**，不注册单元、不改调度、不写回、不改红线、不部署。唯一契约 `docs/UNIFIED_RESONANCE_SCREEN_CONTRACT.md`，唯一入口 `ci/unified_resonance_screen.py`。
+- **实现**：只读 `*/latest.json`（按调用方已核实 `--data-date` 严格过滤，缺省 `date_unspecified` 绝不臆造今天，排除 `u08_position_t`）；箱白名单 `PICK_BOXES`/`STRONG_BOXES`，`doubted` 仅负面证据；四维并列证据=多单元共振（复用 `ci/unit_consensus_audit.build_consensus` 语义，U26 案例库仅交叉对照）、资金支撑（复用 `core.fund_attitude.classify_fund_attitude` 五态，窗口不完整不代理补齐）、话题热度（单元 `main_lines` × U11 `hot` 精确同名）、板块异动（单元 `main_lines` × U05 `top_boards` 精确同名，后二者 `unit_level_only=True`）；`resonance_score` 为公开的视图级证据计数加权和，仅用于观察排序，`score_table_defined=False`、`score_is_research_view_only=True`，**不是 59-B 的 U19 加减分表**。
+- **实测**（只读导出 `runtime-data` `7b2ee568`，24 单元公开输出）：`status=observation_ready`、**127 标的 / 46 组多单元共振 / 2 个 `multi_unit_with_fund`**、70 个强箱标的、25 个题材命中、25 个板块命中；资金态度 `fund_backed 2 / insufficient_data 8 / not_observed 117`；U26 案例库 120 条 / 11 个历史共识组（仅交叉对照）。观察排序前二 `sz002268` 电科网安（8 单元 / fund_backed / 87.0）、`sz002439` 启明星辰（6 单元 / fund_backed / 87.0）。
+- **防误判**：视图排序不等于推荐或中央裁决；117 个 `not_observed` 不等于资金不认可；题材/板块同名匹配是单元级主线线索，不冒充个股权威成分映射（同一单元下标的共享匹配结果，不具个股区分度）。
+- **接线同步**：`tests/test_unified_resonance_screen.py` **29 tests OK**；deployment 第二十二节接口入口唯一权威表、AGENTS 规则段、启动自检段、preflight 必需文件 77/77 与标记 278/278（四方规则 ID 一致）、workflow 精确 paths 283→**288** + 专项步骤、蓝图 §48.5 续节、自我学习箱、云仓资料权威回写；preflight pass、manifest 29/0/2（与基线一致）。
+- **决策**：`governance` 恒 `owner_decision_required=True` / `non_gate=True` / `constitutes_recommendation=False` / `adjudication=none`；升级为正式集中筛选/展示层或中央综合评分须 Owner 决策卡 #3 单独批准。零网络/零时钟/零日历、默认 stdout 不写盘（仅显式 `--output` 写本地）。
+- **层级**：契约/代码/规则接线/本地测试已完成；精确 HEAD CI、合并、部署、自然运行、真实行情与生产验收均未发生，互不冒充。
+
 ## 2026-12-31｜第一百一十段：资金态度断点续传检查点复核（FUND_ATTITUDE_CHECKPOINT_RESUME_001）
 - **已核实边界**：API 回读 PR #314 `merged_at=2026-12-29T11:11:45Z`（59-A 三标记起）、#316 `11:28:32Z`、#318 `11:47:22Z`、#348 `23:29:54Z`（段 74 工具）；`--post-merge-since` 采用 #314 的 `2026-12-29T11:11:45Z`，`--checkpoint-date` 采用已核实 `2026-12-31`，**不臆造今天/代码版本/调度通道**。
 - **唯一入口复跑**：`ci/fund_attitude_promotion_evidence.py --logs-dir <runtime>/data/logs --days 30 --post-merge-since 2026-12-29T11:11:45Z --checkpoint-date 2026-12-31`，56 份 / **270 条**真实回执；零网络、零时钟、不写盘。

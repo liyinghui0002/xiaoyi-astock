@@ -114,7 +114,7 @@ score_delta_table_defined=False   may_submit_59b=False
 |---|---|---|---|
 | 1 | **合并本轮 Draft PR** | 三段均在独立分支 `feat/unified-resonance-screen-seg109-111-20261231`，逐段提交同步进度；未写 main | 由 Owner 决策是否转 Ready 并合并；本轮不自行合并 |
 | 2 | **部署 / 启用新触发器 / 生产调度变更** | 三段均为只读文档/工具与测试，未改任何生产行为 | 本轮无部署需求；如需部署请 Owner 单独明确范围 |
-| 3 | **集中筛选升级为正式中央评分/展示层（含 §47.4/§46.10 红线修订）** | §47.2/§47.4 禁止中央评分与推荐裁决；段 111 只交付候选研究视图 | 请 Owner 明确是否修订红线并授权；未获授权前保持 `non_gate=True`、不注册、不调度、不写回 |
+| 3 | **集中筛选升级为正式中央评分/展示层（含 §47.4/§46.10 红线修订）** | §47.2/§47.4 禁止中央评分与推荐裁决；段 111 已交付候选研究视图（`ci/unified_resonance_screen.py`，实测 24 单元 / 127 标的 / 46 组共振 / 2 个带资金支撑），但 `non_gate=True`、`adjudication=none`、不写回、不注册、不调度 | 请 Owner 明确是否修订红线并授权升级；未获授权前保持候选视图状态 |
 | 4 | 59-B 呼应升格（含分值表） | `decision_ready=False`、上界 0、`sector_flow_available=false` | 保持挂起，待板块证据复核后再提交 |
 
 > 历史「全部授权」口径仍适用于代码/文档/测试/分支/PR 推进；用户本轮把**部署与授权 Owner 决策**留给人，故本轮只产出候选与决策卡，不扩张部署或生产副作用。`SANDBOX_PASS_MERGE_WITHOUT_PROD_DATA_001` 与「协作授权以用户最新指令为准」（云仓 `USER_GLOBAL_RULES.md` 第 26 / 349 行）继续作历史口径登记，不追认本轮合并授权。
@@ -132,6 +132,21 @@ score_delta_table_defined=False   may_submit_59b=False
 | 云仓资料权威回写 | `docs/self_learning/2026-12-31-seg109-111-unified-resonance-screen-summary.md` | 同文件 | 同文件 |
 
 **私仓经验回读**：`ERROR_BOX.md` 的 `ERR-2026-12-28-INTERRUPT-RESUME-AND-PUSH-NETWORK-FAIL-001`（五步只读核对顺序）、`SUCCESS_CASES.md` 的 `SUCCESS-2026-12-28-INTERRUPT-RESUME-AND-PUSH-RETRY-001`（`INTERRUPT_RESUME_CHECKLIST_001`）与「问还有多少未完成的」案例（避免照抄历史断点段造成重复开发）、`HEALTH_DASHBOARD_STARTED_AT_FILTER_001`（以内容字段 `started_at` 为准）、段 104/105/107 的「只读视图非门禁、双负向纪律」范式。
+
+### 段 111 工程落地回执（2026-12-31）
+
+| 项 | 内容 |
+|---|---|
+| 唯一契约 | `docs/UNIFIED_RESONANCE_SCREEN_CONTRACT.md` |
+| 唯一入口 | `ci/unified_resonance_screen.py`（`UNIFIED_RESONANCE_SCREEN_001`），只读、零网络/零时钟/零日历、默认 stdout 不写盘 |
+| 输入 | `--outputs-dir <公开输出池>` + 调用方已核实 `--data-date`（缺省 `date_unspecified`）；可选 `--cases`（U26 历史交叉对照） |
+| 复用单一语义源 | `ci/unit_consensus_audit.build_consensus` / `load_cases`、`core.fund_attitude.classify_fund_attitude`；静态守卫固化 |
+| 输出 | bounded 5 态 / 4 带 / 6 资金态度态；四维并列证据 + `resonance_score`（视图级证据计数加权和，仅排序）+ `evidence_refs` + `governance` 恒值 + `limitations` |
+| 守卫 | `tests/test_unified_resonance_screen.py` **29 tests OK**（配置/状态/共振/资金/题材板块/治理/报告与静态守卫） |
+| 真实实测 | `runtime-data` `7b2ee568` 只读导出：24 单元 → 127 标的、46 组多单元共振、2 个 `multi_unit_with_fund`、70 强箱标的、25 题材命中、25 板块命中、`fund_backed 2 / insufficient_data 8 / not_observed 117`、U26 120 条 / 11 历史共识组 |
+| 接线 | deployment 第二十二节接口入口表、AGENTS 规则段、启动自检段、preflight 必需文件 77/77 与标记 278/278（四方一致）、workflow 精确 paths 283→288 + 专项步骤、蓝图 §48.5 续节、PROGRESS 第一百一十一段、自我学习箱、云仓资料权威回写 |
+| 复验 | preflight pass / missing=[]；manifest 29/0/2（与基线一致）；`ci/fund_attitude_promotion_evidence.py` 段 110 复核结论不因本段改变 |
+| 状态 | 契约/代码/规则接线/本地测试完成；精确 HEAD CI、合并、部署、自然运行、真实行情与生产验收均未发生 |
 
 ## 八、边界声明
 

@@ -87,6 +87,11 @@ REQUIRED_FILES = (
     "ci/repository_freshness.py",
     "tests/test_repository_freshness.py",
     ".github/workflows/pr-branch-freshness.yml",
+    "docs/UNIFIED_RESONANCE_SCREEN_CONTRACT.md",
+    "ci/unified_resonance_screen.py",
+    "tests/test_unified_resonance_screen.py",
+    "docs/self_learning/2026-12-31-seg109-111-unified-resonance-screen.md",
+    "docs/audit/2026-12-31-fund-attitude-gap-check-and-unified-screen-plan.md",
 )
 
 REQUIRED_MARKERS = {
@@ -227,6 +232,7 @@ REQUIRED_MARKERS = {
         "RECEIPT_DELIVERY_CHAIN_ALIGNMENT_001",
         "自然回执与交付链状态表只读对齐",
         "U30_PRODUCTION_ADMISSION_RECONCILIATION_001",
+        "UNIFIED_RESONANCE_SCREEN_001",
         "U30 投产准入证据核销",
     ),
     "README.md": (
@@ -363,6 +369,7 @@ REQUIRED_MARKERS = {
         "RECEIPT_DELIVERY_CHAIN_ALIGNMENT_001",
         "自然回执交付链对齐接手自检",
         "U30_PRODUCTION_ADMISSION_RECONCILIATION_001",
+        "UNIFIED_RESONANCE_SCREEN_001",
         "U30 投产准入证据核销接手自检",
         "TARGET_DAY_SAFE_RECEIPT_001",
         "SCHEDULE_GROUP_AWARE_WATCHDOG_001",

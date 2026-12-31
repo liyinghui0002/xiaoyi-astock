@@ -630,3 +630,12 @@ U14指数历史K线必须逐endpoint核对覆盖、字段单位、发布时间�
 ## U30_BOARD_EVENT_SESSION_CONTINUITY_001｜板块观察差值必须验证交易日连续性
 
 U30只消费quality_status=ok的板块观察；只有两端为交易日且闭区间恰为2个交易日时才标记加速/减速。跨缺失交易日保留原始差值但标记nonconsecutive；日历未知、休市日和两条观察但指标缺失必须分别输出UNKNOWN状态。该研究规则不注册U30、不改变生产策略。
+
+
+## UNIFIED_RESONANCE_SCREEN_001｜集中筛选候选研究视图接手自检（段 111）
+
+- 接手先读 `docs/UNIFIED_RESONANCE_SCREEN_CONTRACT.md`、`ci/unified_resonance_screen.py`、`docs/audit/2026-12-31-fund-attitude-gap-check-and-unified-screen-plan.md` 与 PROGRESS 第一百零九/一百一十/一百一十一段；每次「继续」先重跑 `python ci/unified_resonance_screen.py --outputs-dir <只读 runtime-data 展开目录>/data/shared_pool/outputs --data-date <已核实日期> [--cases <U26 cases.jsonl>]`，并同跑段 110 的资金态度唯一入口复核。
+- **只读核对项**：`status`（5 态 bounded）、`outputs_scan.units_loaded` / `units_skipped_date` / `units_excluded`、`summary.total_symbols` / `multi_unit_symbols` / `multi_unit_with_fund_symbols` / `attitude_counts`、`case_consensus`（仅交叉对照）、`governance` 全部恒值、`limitations`、`resonance_weights` 与 `score_formula`。
+- **双负向纪律**：不得把视图排序、127 标的、46 组共振报成中央集中筛选已上线/已部署/已验收，也不得把 `not_observed` / `insufficient_data` 报成资金不认可；题材/板块命中是单元级主线同名线索，不代表个股权威成分映射。
+- **立项门槛**：升级为正式集中筛选/展示层或中央综合评分，须 Owner 明确修订 §47.4/§46.10 红线并单独授权；59-B 呼应升格须段 110 检查点到 `checkpoint_ready` 且 59-C 上界 >0；不 `run_now`/dispatch/rerun/cancel。
+- **状态分层**：契约已写 / 规则已接线 / 本地测试 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / Owner 红线修订 / 展示层升级 / 部署 / 自然运行 / 真实行情验收 / 生产验收互不冒充。

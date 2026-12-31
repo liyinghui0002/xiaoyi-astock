@@ -4135,3 +4135,14 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - **卡点转移**：59-A `blocked_no_sector_evidence`、59-C `snapshot_unavailable` / 上界 0 / `provider_transport`，`score_delta_table_defined=False`、`may_submit_59b=False`。§42.5 升格的证据前提仍是板块资金快照可用性与板块呼应标注，不是组内自然回执。段 112 的重启条件=板块快照恢复后复跑同一入口核对检查点到 `checkpoint_ready` 且上界 >0，再向 Owner 提交 59-B 决策卡。
 - **一览表与接口同步**：PROGRESS 第一百一十段 / 本报告第二节 / 自我学习箱 / 私仓资料权威回写；接口入口仍为 §45.21 登记的唯一入口，**不新增接口**。
 - **状态分层**：已核实边界 / 只读实测 / 检查点状态推进 / 自然回执已到达 / 板块证据恢复 / 59-B 审阅提交 / Owner 批准 / 生产验收互不冒充。
+
+
+### 48.5 续节｜集中筛选候选研究视图（段 111，`UNIFIED_RESONANCE_SCREEN_001`）
+
+- **定位**：不新增章号、不改写 §47/§48 既有结论；承接段 109 的诉求裁决与 §47.9「最小只读汇总」合法切口，把当日各单元公开推荐票与四维证据并列表达。**只读候选研究视图**，不是中央评分器、不是推荐裁决、不是门禁、不是部署指令；升级为正式集中筛选/展示层须 Owner 明确修订 §47.4/§46.10 后单独授权。
+- **实现契约**：唯一入口 `ci/unified_resonance_screen.py`（唯一契约 `docs/UNIFIED_RESONANCE_SCREEN_CONTRACT.md`）；只读取调用方指定的公开输出池 `*/latest.json`，按 `--data-date` 已核实日期严格过滤（缺省 `date_unspecified`，绝不臆造今天），排除 `u08_position_t`；零网络/零时钟/零日历、默认 stdout 不写盘。箱白名单 `PICK_BOXES` / `STRONG_BOXES`，`doubted` 只作负面证据。
+- **四维并列**：多单元共振（复用 `ci/unit_consensus_audit.build_consensus` 语义，U26 案例库仅交叉对照）、资金支撑（复用 `core.fund_attitude.classify_fund_attitude` 五态，窗口不完整不代理补齐）、话题热度（单元 `main_lines` × U11 `hot` 精确同名）、板块异动（单元 `main_lines` × U05 `top_boards` 精确同名）；后两者 `unit_level_only=True`、`attribution=unit_declared_main_line_exact_name_match`，不冒充个股成分映射。
+- **视图分口径**：`resonance_score` 是公开的视图级证据计数加权和（`RESONANCE_WEIGHTS` 常量、单元计数上限 4），仅用于观察行排序；`score_table_defined=False`、`score_is_research_view_only=True`，**不是 §42.5/59-B 的 U19 复核加减分表**，不写回任何单元评分；`governance` 恒 `non_gate=True` / `adjudication=none`。
+- **实测**：`runtime-data` `7b2ee568` 只读导出，24 单元 → 127 标的、46 组多单元共振、2 个 `multi_unit_with_fund`、25 个题材/板块命中、11 个历史案例共识组；`fund_backed 2 / insufficient_data 8 / not_observed 117`；29 tests OK、preflight pass、manifest 29/0/2。
+- **一览表与接口同步**：PROGRESS 第一百一十一段 / 契约 / deployment 第二十二节 / AGENTS 规则段 / 启动自检段 / preflight 必需文件与两个标记元组 / workflow 精确 paths 与专项步骤 / 自我学习箱 / 云仓资料权威回写。
+- **状态分层**：契约已写 / 代码存在 / 规则已接线 / 本地测试 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / Owner 红线修订 / 展示层升级 / 部署 / 自然运行 / 真实行情验收 / 生产验收互不冒充；双负向：视图排序不等于推荐，`not_observed` 不等于资金不认可。
