@@ -355,3 +355,14 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - 实现：`units/u27_display.py::_news_dedupe_key`保留query参数，fragment不参与身份，显式port纳入host。
 - 回归：`tests/test_u27_stale_source_separation.py::U27RenderValueGuardTests.test_news_dedupe_preserves_distinct_query_article_ids`。
 - 学习档案：`docs/self_learning/2026-12-31-u27-report-readability-and-schedule-guard-hardening.md`。
+
+## U14五指数离线规范化与E-174
+- 实现：`core/index_kline_normalize.py`（纯离线，不含网络/持久化）。
+- 回归：`tests/test_index_kline_normalize.py`，覆盖OHLC比较、零样本incomplete、单位证据、首次观察和交易日历。
+- 资格审计：`docs/audit/u14-multi-source-index-fallback-qualification.md`；学习记录：`docs/self_learning/2026-12-31-u14-empty-compare-incomplete.md`。
+- 准入规则：`AGENTS.md` / `U14_INDEX_PROVIDER_RIGHTS_GATE_001`，由preflight和负向测试强制检查。在线探针和生产接线不在本PR范围。
+
+## E-175｜U14 prior observation PIT模式隔离
+- 实现：`core/index_kline_normalize.py::attach_index_observation_metadata`仅复用同knowledge_mode且pit_eligible匹配的prior。
+- 回归：`tests/test_index_kline_normalize.py::IndexKlineNormalizerTests.test_historical_prior_observation_cannot_be_promoted_to_pit`。
+- 学习/资格档案：`docs/self_learning/2026-12-31-u14-empty-compare-incomplete.md`、`docs/audit/u14-multi-source-index-fallback-qualification.md`。

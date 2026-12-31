@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
-  "source_ref": "refs/heads/main",
-  "source_head_sha": "0dc285a99fc031b67029049f02939c448b14980b",
-  "errors_blob_sha": "8dac2430612f1a6fe8fe66e3941b7eff4ad36bae",
+  "source_ref": "refs/heads/research/u14-index-normalizer-offline-mainline-20261231-r2",
+  "source_head_sha": "965f81b2df41fae12ae739d7331da163b6911a9b",
+  "errors_blob_sha": "716b6dcf0d070b47f187682e2c2eb319a1db1f4b",
   "inventory": {
-    "heading_blocks": 84,
-    "unique_error_ids": 66,
+    "heading_blocks": 86,
+    "unique_error_ids": 68,
     "duplicate_heading_ids": {
       "E-110": 2,
       "E-114": 2,
@@ -974,6 +974,40 @@
       "head_sha": "95a867ecdae089340e1ddfdda1a1e1d6df2f4aec",
       "fact_date": "2026-12-31",
       "notes": "The first PR #499 U27 notification-safety run failed because news dedupe keyed only host/path and collapsed distinct query article IDs. The fix preserves sorted query pairs, ignores fragment, and includes explicit port. Rerun on the new exact head is required."
+    },
+    {
+      "error_id": "E-174",
+      "fingerprint": "assertion_contract_mismatch",
+      "related_fingerprints": [
+        "unknown_value_coercion"
+      ],
+      "root_cause_status": "confirmed",
+      "recurrence_count": 1,
+      "observation_count": 1,
+      "regression_test": "tests/test_index_kline_normalize.py::IndexKlineNormalizerTests.test_cross_source_ohlc_empty_inputs_are_incomplete_not_match",
+      "regression_test_status": "pending_clean_main_exact_head_CI",
+      "recorded_date": "2026-12-31",
+      "run_id": "UNKNOWN",
+      "head_sha": "c96c67c68bb5ff3890d2b7a5ff380e52ddc4a375",
+      "fact_date": "2026-12-31",
+      "notes": "The offline OHLC comparator treated two empty row sets as match although compared_field_count=0. The clean-main port requires at least one actual common-date OHLC field comparison before match; empty/zero-sample returns incomplete. No online provider probe or production U14 integration."
+    },
+    {
+      "error_id": "E-175",
+      "fingerprint": "pit_temporal_boundary_error",
+      "related_fingerprints": [
+        "runtime_readiness_mismatch"
+      ],
+      "root_cause_status": "confirmed",
+      "recurrence_count": 1,
+      "observation_count": 1,
+      "regression_test": "tests/test_index_kline_normalize.py::IndexKlineNormalizerTests.test_historical_prior_observation_cannot_be_promoted_to_pit",
+      "regression_test_status": "pending_clean_main_exact_head_CI",
+      "recorded_date": "2026-12-31",
+      "run_id": "UNKNOWN",
+      "head_sha": "232a1951ad902035c0967cc60e488056891c1cde",
+      "fact_date": "2026-12-31",
+      "notes": "Static review found prior first_observed_at reused by data_date without checking prior knowledge_mode/pit_eligible; historical reconstruction could be promoted to system-collected PIT. Fix only reuses prior when mode and PIT flag match current mode; historical/unknown prior starts a new actual observation boundary."
     }
   ],
   "limitations": [
