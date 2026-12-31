@@ -111,7 +111,7 @@ class OutputsPlanTests(unittest.TestCase):
             },
         }
         with patch.object(emitter, "_latest_output", return_value=record):
-            rows = emitter.plan_from_outputs(units=("u03_old_leader",))
+            rows = emitter.plan_from_outputs(units=("u03_old_leader",), today="2026-12-31")
         self.assertEqual([r["box"] for r in rows], ["recommend", "candidate"])
         self.assertEqual(rows[0]["data_date"], "2026-12-28")
         self.assertEqual(rows[0]["rule_version"], emitter.OUTPUTS_RULE_VERSION)
@@ -128,7 +128,7 @@ class OutputsPlanTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, \
                 patch.object(mpool, "DATA", Path(tmp)), \
                 patch.object(emitter, "_latest_output", return_value=record):
-            rows = emitter.plan_from_outputs(units=("u03_old_leader",))
+            rows = emitter.plan_from_outputs(units=("u03_old_leader",), today="2026-12-31")
             res = emitter.emit(rows, apply=True, mode="test")
             self.assertEqual(res["written"], 1)
             stored = mpool.read_recommendations(ai_id="xiaoyi1", mode="test")
