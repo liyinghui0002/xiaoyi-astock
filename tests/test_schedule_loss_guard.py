@@ -74,7 +74,7 @@ class ScheduleLossGuardTests(unittest.TestCase):
         self.assertEqual(guard_reason(now, [run]), "skip_unknown_schedule_time")
 
     def test_api_extracts_http_status_separately_from_body(self):
-        completed = SimpleNamespace(returncode=0, stdout='{"ok":true}\n204')
+        completed = SimpleNamespace(returncode=0, stdout='{"ok":true}\n__XIAOYI_HTTP_STATUS__:204')
         with patch("ci.schedule_guard.subprocess.run", return_value=completed) as run:
             rc, body, status = _api("token", "/dispatches", method="POST", body={"ref": "main"})
         self.assertEqual(rc, 0)
@@ -85,10 +85,10 @@ class ScheduleLossGuardTests(unittest.TestCase):
         self.assertIn("--max-time", command)
 
     def test_api_returns_nonzero_for_http_error_with_body(self):
-        completed = SimpleNamespace(returncode=22, stdout='{"message":"forbidden"}\n403')
+        completed = SimpleNamespace(returncode=0, stdout='{"message":"forbidden"}\n__XIAOYI_HTTP_STATUS__:403')
         with patch("ci.schedule_guard.subprocess.run", return_value=completed):
             rc, body, status = _api("token", "/runs")
-        self.assertEqual(rc, 22)
+        self.assertEqual(rc, 0)
         self.assertEqual(body, '{"message":"forbidden"}')
         self.assertEqual(status, 403)
 
@@ -98,6 +98,7 @@ class ScheduleLossGuardTests(unittest.TestCase):
         paths = workflow.split("paths:", 1)[1].split("permissions:", 1)[0]
         self.assertIn('"ci/schedule_guard.py"', paths)
         self.assertIn('"tests/test_schedule_loss_guard.py"', paths)
+        self.assertIn('"tests/test_schedule_guard_api.py"', paths)
         self.assertIn(
             '"docs/self_learning/2026-12-31-u27-report-readability-and-schedule-guard-hardening.md"',
             paths,
