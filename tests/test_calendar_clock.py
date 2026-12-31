@@ -98,7 +98,7 @@ class TestClockPhaseIntegration(unittest.TestCase):
 
     def test_override_force_closed(self):
         ov = [{"date": "2026-12-15", "exchange": "SSE", "force_closed": True,
-               "reason": "临时停市测试", "operator": "test", "expire_at": "2026-12-31"}]
+               "reason": "临时停市测试", "operator": "test", "expire_at": "2999-12-31"}]
         with patch.object(calendar, "_overrides", return_value=ov):
             self.assertFalse(calendar.is_trading_day("2026-12-15"))
 
