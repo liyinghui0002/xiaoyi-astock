@@ -3,7 +3,7 @@
   "repository": "liyinghui0002/xiaoyi-astock",
   "source_ref": "refs/heads/fix/u22-archive-int-count-payload-guard-20261228",
   "source_head_sha": "0036b0d58ce7ff13909ed986daa12512d73fa7ad",
-  "errors_blob_sha": "1b96528069958e682e414264d39d57030d718174",
+  "errors_blob_sha": "de99836ccd432622f041db8aaf09c0b62c9f3cee",
   "inventory": {
     "heading_blocks": 77,
     "unique_error_ids": 59,
