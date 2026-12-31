@@ -5,24 +5,24 @@
 ## 陈旧/未知来源（仅供参考，不作为当日有效推荐）
 
 ## 主线龙头
-- 来源单元：u01_leader｜published_at=2026-12-31 12:38:21｜data_date=2026-12-31｜fact_date=2026-12-31｜source_timestamp=missing｜quality_status=ok｜freshness_reason=source_timestamp_missing_or_invalid｜run_id=u01_leader-20261231123806-44807c｜stale_input=unknown
+- 来源单元：u01_leader｜published_at=2026-12-31 14:06:51｜data_date=2026-12-31｜fact_date=2026-12-31｜source_timestamp=missing｜quality_status=ok｜freshness_reason=source_timestamp_missing_or_invalid｜run_id=u01_leader-20261231140632-84e093｜stale_input=unknown
 - 规则版本：v2.0.0
 - 推荐 5 只 / 候选 10 只
-  - 天融信(sz002212)｜96.4分｜主线华为鸿蒙(板块涨5.6%)；涨9.971%，成交额43.4亿，换手33.33344%
-  - 启明星辰(sz002439)｜93.3分｜主线信息安全(板块涨9.2%)；涨5.446%，成交额47.57亿，换手29.9454%
-  - 网宿科技(sz300017)｜89.3分｜主线信息安全/电商概念(板块涨9.2%)；涨8.457%，成交额32.77亿，换手6.33642%
-  - 宇信科技(sz300674)｜87.9分｜主线华为鸿蒙(板块涨5.6%)；涨5.646%，成交额29.7亿，换手17.75553%
-  - 吉大正元(sz003029)｜83.2分｜主线华为鸿蒙(板块涨5.6%)；涨10.014%，成交额9.18亿，换手16.88874%
+  - 启明星辰(sz002439)｜100分｜主线信息安全(板块涨9.2%)；涨9.249%，成交额54.41亿，换手34.04022%
+  - 宇信科技(sz300674)｜96.5分｜主线华为鸿蒙(板块涨5.6%)；涨8.796%，成交额35.01亿，换手20.86766%
+  - 天融信(sz002212)｜96.4分｜主线华为鸿蒙(板块涨5.6%)；涨9.971%，成交额43.71亿，换手33.56132%
+  - 网宿科技(sz300017)｜93.7分｜主线信息安全/电商概念(板块涨9.2%)；涨19.426%，成交额48.02亿，换手9.0999%
+  - 绿盟科技(sz300369)｜89.5分｜主线信息安全(板块涨9.2%)；涨14.764%，成交额24.2亿，换手15.81383%
 - 主线：信息安全、国产软件、华为鸿蒙、电商概念
 
 ## 补涨替补
-- 来源单元：u02_second_leader｜published_at=2026-12-31 12:38:33｜data_date=2026-12-31｜fact_date=2026-12-31｜source_timestamp=missing｜quality_status=ok｜freshness_reason=source_timestamp_missing_or_invalid｜run_id=u02_second_leader-20261231123822-3d0c9d｜stale_input=unknown
+- 来源单元：u02_second_leader｜published_at=2026-12-31 14:07:01｜data_date=2026-12-31｜fact_date=2026-12-31｜source_timestamp=missing｜quality_status=ok｜freshness_reason=source_timestamp_missing_or_invalid｜run_id=u02_second_leader-20261231140652-674bb5｜stale_input=unknown
 - 规则版本：v2.0.0
 - 推荐 4 只 / 候选 8 只
-  - 启明星辰(sz002439)｜89.8分｜
-  - 榕基软件(sz002474)｜85.9分｜
-  - 宇信科技(sz300674)｜83.0分｜
-  - 太极股份(sz002368)｜78.3分｜
+  - 榕基软件(sz002474)｜89.4分｜
+  - 太极股份(sz002368)｜83.0分｜
+  - 华胜天成(sh600410)｜79.7分｜
+  - 中国软件(sh600536)｜77.1分｜
 - 主线：信息安全、国产软件、华为鸿蒙
 
 ## 老龙头复活
@@ -46,7 +46,7 @@
 - 领涨板块：信息安全 +9.20%、国产软件 +6.23%、华为鸿蒙 +5.64%、电商概念 +4.89%、电子支付 +4.52%、电子信息 +3.83%
 
 ## 妖股雷达
-- 来源单元：u06_demon_radar｜published_at=2026-12-31 12:38:34｜data_date=2026-12-31｜fact_date=2026-12-31｜source_timestamp=missing｜quality_status=ok｜freshness_reason=source_timestamp_missing_or_invalid｜run_id=u06_demon_radar-20261231123833-23cf27｜stale_input=unknown
+- 来源单元：u06_demon_radar｜published_at=2026-12-31 14:07:02｜data_date=2026-12-31｜fact_date=2026-12-31｜source_timestamp=missing｜quality_status=ok｜freshness_reason=source_timestamp_missing_or_invalid｜run_id=u06_demon_radar-20261231140701-4b4cd7｜stale_input=unknown
 - 规则版本：v2.0.0
 - 推荐 5 只 / 候选 10 只
   - N宇隆(sz301698)｜95.4分｜涨292.808%，换手58.17497%，振幅62.2%，流通市值29.4亿；高波动情绪特征
@@ -63,7 +63,7 @@
   - 中安科(sh600654)｜68.1分｜曲线平滑度5.24（越低越平滑），20日阳线占比1.0，20日涨幅20.97%，距60日高点-0.62%，量比1.22
 
 ## 非持仓做T
-- 来源单元：u09_candidate_t｜published_at=2026-12-31 12:38:43｜data_date=2026-12-31｜fact_date=2026-12-31｜source_timestamp=missing｜quality_status=ok｜freshness_reason=source_timestamp_missing_or_invalid｜run_id=u09_candidate_t-20261231123834-1d67a5｜stale_input=unknown
+- 来源单元：u09_candidate_t｜published_at=2026-12-31 14:07:10｜data_date=2026-12-31｜fact_date=2026-12-31｜source_timestamp=missing｜quality_status=ok｜freshness_reason=source_timestamp_missing_or_invalid｜run_id=u09_candidate_t-20261231140703-d8d2a2｜stale_input=unknown
 - 规则版本：v2.0.0
 - 推荐 10 只 / 候选 0 只
   - 启明星辰(sz002439)｜100分｜
@@ -88,20 +88,20 @@
   - 惠城环保(sz300779)
 
 ## 题材热度
-- 来源单元：u11_theme_sentiment｜published_at=2026-12-31 12:38:43｜data_date=2026-12-31｜fact_date=2026-12-31｜source_timestamp=missing｜quality_status=ok｜freshness_reason=source_timestamp_missing_or_invalid｜run_id=u11_theme_sentiment-20261231123843-1d7f50｜stale_input=unknown
+- 来源单元：u11_theme_sentiment｜published_at=2026-12-31 14:07:10｜data_date=2026-12-31｜fact_date=2026-12-31｜source_timestamp=missing｜quality_status=ok｜freshness_reason=source_timestamp_missing_or_invalid｜run_id=u11_theme_sentiment-20261231140710-772f6a｜stale_input=unknown
 - 规则版本：v2.0.0
 - 热点题材：信息安全(100)、国产软件(99.1)、华为鸿蒙(100)、电商概念(72.3)、电子支付(89.0)
 
 ## 资金动向
-- 来源单元：u13_fund_flow｜published_at=2026-12-31 12:38:06｜data_date=2026-12-31｜fact_date=2026-12-31｜source_timestamp=UNKNOWN｜quality_status=UNKNOWN｜freshness_reason=source_timestamp_missing_or_invalid｜run_id=u13_fund_flow-20261231123735-aae95f｜stale_input=unknown
+- 来源单元：u13_fund_flow｜published_at=2026-12-31 14:06:32｜data_date=2026-12-31｜fact_date=2026-12-31｜source_timestamp=UNKNOWN｜quality_status=UNKNOWN｜freshness_reason=source_timestamp_missing_or_invalid｜run_id=u13_fund_flow-20261231140607-ee2b2a｜stale_input=unknown
 - 规则版本：v2.2.0
 - 目标日期：2026-12-31｜运行模式：live_intraday
 - 活跃资金标的 10 只（前5）：
-  - 宁德时代(sz300750)｜成交额 47.01亿｜VWAP偏离 -0.29%
-  - 启明星辰(sz002439)｜成交额 43.55亿｜VWAP偏离 +3.00%
-  - 中际旭创(sz300308)｜成交额 43.47亿｜VWAP偏离 -0.23%
-  - 天融信(sz002212)｜成交额 43.24亿｜VWAP偏离 +2.79%
-  - 三六零(sh601360)｜成交额 38.91亿｜VWAP偏离 +2.82%
+  - 宁德时代(sz300750)｜成交额 47.01亿｜VWAP偏离 +0.05%
+  - 启明星辰(sz002439)｜成交额 43.55亿｜VWAP偏离 +5.97%
+  - 中际旭创(sz300308)｜成交额 43.47亿｜VWAP偏离 +0.58%
+  - 天融信(sz002212)｜成交额 43.24亿｜VWAP偏离 +2.77%
+  - 三六零(sh601360)｜成交额 38.91亿｜VWAP偏离 +2.74%
 
 ## 外部市场与全球情报
 - 来源单元：u15_global_review｜published_at=2026-12-31 10:57:40｜data_date=2026-12-31｜fact_date=2026-12-31｜source_timestamp=2026-12-31 05:32:24; 2026-12-31 09:19:07; 2026-12-31 05:32:05｜quality_status=partial｜freshness_reason=source_timestamp_missing_or_invalid｜run_id=u15_global_review-20261231105738-1dfb0d｜stale_input=unknown
@@ -132,7 +132,7 @@
   - [Federal Reserve Board issues enforcement action with former employee of Heritage State Bank](<https://www.federalreserve.gov/newsevents/pressreleases/enforcement20261217a.htm>)｜Federal Reserve｜源发布时间：Thu, 17 Dec 2026 16:00:00 GMT
 
 ## 二次复核
-- 来源单元：u19_double_check｜published_at=2026-12-31 12:39:32｜data_date=2026-12-31｜fact_date=2026-12-31｜source_timestamp=missing｜quality_status=ok｜freshness_reason=source_timestamp_missing_or_invalid｜run_id=u19_double_check-20261231123856-02068f｜stale_input=unknown
+- 来源单元：u19_double_check｜published_at=2026-12-31 14:07:39｜data_date=2026-12-31｜fact_date=2026-12-31｜source_timestamp=missing｜quality_status=ok｜freshness_reason=source_timestamp_missing_or_invalid｜run_id=u19_double_check-20261231140719-8210f4｜stale_input=unknown
 - 规则版本：v2.1.0
 - 复核确认 10 条 / 存疑 0 条
 

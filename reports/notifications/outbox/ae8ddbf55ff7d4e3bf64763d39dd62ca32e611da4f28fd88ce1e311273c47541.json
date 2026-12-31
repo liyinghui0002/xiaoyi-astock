@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "message_id": "ae8ddbf55ff7d4e3bf64763d39dd62ca32e611da4f28fd88ce1e311273c47541",
+  "day": "2026-12-31",
+  "message_type": "event",
+  "priority": "P1",
+  "title": "【🔴 重点关注】A股新增候选观察｜2026-12-31",
+  "content": "> 各独立单元新增的公开研究观察，仅供复核，不构成买卖指令。\n\n⭐ **推荐箱**\n🔴 **龙头选股策略** 绿盟科技（sz300369）｜89.5分\n　依据：主线信息安全(板块涨9.2%)；涨14.764%，成交额24.2亿，换手15.81383%\n　事实日期：2026-12-31｜采集时间：2026-12-31 10:56:55\n🔴 **补涨龙/替补龙策略** 华胜天成（sh600410）｜79.7分\n　事实日期：2026-12-31｜采集时间：2026-12-31 10:56:55\n🔴 **补涨龙/替补龙策略** 中国软件（sh600536）｜77.1分\n　事实日期：2026-12-31｜采集时间：2026-12-31 10:56:55\n\n⚡ **盘中异动**\n🔴 **盘中动态扫描** 网宿科技（sz300017）\n　依据：盘中异动 delta=8.2 vwap_bias=8.97\n　事实日期：2026-12-31｜采集时间：2026-12-31 14:07:18\n🔴 **盘中动态扫描** 国投智能（sz300188）\n　依据：盘中异动 delta=3.11 vwap_bias=4.47\n　事实日期：2026-12-31｜采集时间：2026-12-31 14:07:18\n🔴 **盘中动态扫描** 任子行（sz300311）\n　依据：盘中异动 delta=8.77 vwap_bias=8.5\n　事实日期：2026-12-31｜采集时间：2026-12-31 14:07:18\n🔴 **盘中动态扫描** 绿盟科技（sz300369）\n　依据：盘中异动 delta=4.27 vwap_bias=6.45\n　事实日期：2026-12-31｜采集时间：2026-12-31 14:07:18\n🔴 **盘中动态扫描** 数字认证（sz300579）\n　依据：盘中异动 delta=5.19 vwap_bias=6.51\n　事实日期：2026-12-31｜采集时间：2026-12-31 14:07:18\n\n📋 **候选箱**\n🟡 **龙头选股策略** 吉大正元（sz003029）｜83.3分\n　事实日期：2026-12-31｜采集时间：2026-12-31 10:56:55\n🟡 **龙头选股策略** 国投智能（sz300188）｜77.9分\n　事实日期：2026-12-31｜采集时间：2026-12-31 10:56:55\n🟡 **补涨龙/替补龙策略** 久其软件（sz002279）｜71.5分\n　事实日期：2026-12-31｜采集时间：2026-12-31 10:56:55\n🟡 **补涨龙/替补龙策略** 旋极信息（sz300324）｜66.3分\n　事实日期：2026-12-31｜采集时间：2026-12-31 10:56:55\n🟡 **补涨龙/替补龙策略** 创识科技（sz300941）｜68.0分\n　事实日期：2026-12-31｜采集时间：2026-12-31 10:56:55\n\n———\n推送通道：PushPlus → QQ邮箱 → 微信公众号。\n服务商 accepted 仅代表接受请求，不等于手机/收件箱实际送达。",
+  "event_keys": [
+    "2026-12-31|u01_leader|candidate|sz003029",
+    "2026-12-31|u01_leader|candidate|sz300188",
+    "2026-12-31|u01_leader|recommend|sz300369",
+    "2026-12-31|u02_second_leader|candidate|sz002279",
+    "2026-12-31|u02_second_leader|candidate|sz300324",
+    "2026-12-31|u02_second_leader|candidate|sz300941",
+    "2026-12-31|u02_second_leader|recommend|sh600410",
+    "2026-12-31|u02_second_leader|recommend|sh600536",
+    "2026-12-31|u18_intraday_scan|intraday_alert|sz300017",
+    "2026-12-31|u18_intraday_scan|intraday_alert|sz300188",
+    "2026-12-31|u18_intraday_scan|intraday_alert|sz300311",
+    "2026-12-31|u18_intraday_scan|intraday_alert|sz300369",
+    "2026-12-31|u18_intraday_scan|intraday_alert|sz300579"
+  ],
+  "event_count": 13,
+  "created_at": "2026-12-31T06:07:46.875483+00:00",
+  "status": "complete",
+  "next_channel_index": 1,
+  "attempts": [
+    {
+      "attempt_id": "db10766c-a6f4-4758-a34d-94e771ee1aa6",
+      "message_id": "ae8ddbf55ff7d4e3bf64763d39dd62ca32e611da4f28fd88ce1e311273c47541",
+      "channel": "pushplus",
+      "attempted_at": "2026-12-31T06:07:46.999705+00:00",
+      "status": "accepted",
+      "fallback_reason": "primary_channel",
+      "provider": "pushplus",
+      "api_code": "200",
+      "receipt_id": "4fac16afff33455e9b228a3c1615cbbc",
+      "delivery_state": "pending_confirmation",
+      "receipt_at": "2026-12-31T06:07:48.153609+00:00"
+    }
+  ],
+  "final_status": "accepted"
+}
