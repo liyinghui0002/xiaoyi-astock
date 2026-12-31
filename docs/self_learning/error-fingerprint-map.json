@@ -2,7 +2,7 @@
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
   "source_ref": "refs/heads/research/u13-fund-flow-evidence-clean-20261231",
-  "source_head_sha": "9f7adfcd10bec43d85756f99b840bea145640d30",
+  "source_head_sha": "f50fe0d7af5ad81d99cb33e2dc260daab2a9c84b",
   "errors_blob_sha": "79fc9876af2f0dd8c138efe34d86c16629cd1590",
   "inventory": {
     "heading_blocks": 80,
@@ -856,12 +856,14 @@
       "recurrence_count": 1,
       "observation_count": 1,
       "regression_test": "tests/test_coverage_drift_evidence_audit.py::TestWhitelistExtraction.test_real_snapshot_allowed; tests/test_coverage_drift_evidence_tier_contract.py::CoverageDriftEvidenceTierContractTests.test_real_repo_zero_whitelist_gap",
-      "regression_test_status": "pending_clean_refresh_exact_head_CI",
+      "regression_test_status": "passed_clean_head_0597533_2914_tests_docs_sync_recheck_pending",
       "recorded_date": "2026-12-31",
       "run_id": "52855157293;52855311189;52855518996",
-      "head_sha": "da430ac12060aec7c436e884061b1bafa4a86d26",
+      "head_sha": "0597533b19a19e4207f0f4927f8116d6f860b77e",
       "fact_date": "2026-12-31",
-      "notes": "The audit fixtures hardcoded the pre-expansion whitelist counts 136/137. Six new controlled scalars changed the expected counts to 142/143; both behaviour and tier-contract fixtures were updated. No production behavior changed. A pre-existing U13 behavior assertion also expected the old combined unavailable status; it was updated to daily_amount_unknown."
+      "notes": "The audit fixtures hardcoded the pre-expansion whitelist counts 136/137. Six new controlled scalars changed the expected counts to 142/143; both behaviour and tier-contract fixtures were updated. No production behavior changed. A pre-existing U13 behavior assertion also expected the old combined unavailable status; it was updated to daily_amount_unknown. Clean current-main candidate PR #492 exact HEAD 0597533: U28 Run 52945851777 / Job 163923123019 passed 2914 tests; manifest 29/0/2. A later PROGRESS/learning sync created a new docs-only HEAD, so final docs-sync CI is still required.",
+      "test_run_id": "52945851777",
+      "test_job_id": "163923123019"
     },
     {
       "error_id": "E-168",
@@ -874,12 +876,14 @@
       "recurrence_count": 1,
       "observation_count": 1,
       "regression_test": "tests/test_u13_fund_fact_quality.py::FreshnessWindowTests; tests/test_u13_fund_flow.py::U13FundFlowTests.test_fund_flow_freshness_reports_fresh_stale_missing_and_calendar_unknown",
-      "regression_test_status": "historical_candidate_pass_clean_refresh_exact_head_CI_pending",
+      "regression_test_status": "passed_clean_head_0597533_2914_tests_docs_sync_recheck_pending",
       "recorded_date": "2026-12-31",
       "run_id": "52857026119;52857194881;52857194798;52857196692",
-      "head_sha": "190069abc5c8f684889d2040f628e4c906efc333",
+      "head_sha": "0597533b19a19e4207f0f4927f8116d6f860b77e",
       "fact_date": "2026-12-31",
-      "notes": "The first post-change CI run exposed a legacy fixture that asserted stale without a verified provider deadline and missing for an absent symbol. The fixture was corrected: absent latest session remains awaiting_source_publication unless a verified vendor/day deadline has passed. Final exact-head CI passed 2855 tests; no production/provider SLA was validated."
+      "notes": "The first post-change CI run exposed a legacy fixture that asserted stale without a verified provider deadline and missing for an absent symbol. The fixture was corrected: absent latest session remains awaiting_source_publication unless a verified vendor/day deadline has passed. Final exact-head CI passed 2855 tests; no production/provider SLA was validated. Clean current-main candidate PR #492 exact HEAD 0597533: U28 Run 52945851777 / Job 163923123019 passed 2914 tests; manifest 29/0/2. A later PROGRESS/learning sync created a new docs-only HEAD, so final docs-sync CI is still required.",
+      "test_run_id": "52945851777",
+      "test_job_id": "163923123019"
     },
     {
       "error_id": "E-169",
@@ -892,12 +896,14 @@
       "recurrence_count": 1,
       "observation_count": 1,
       "regression_test": "tests/test_u13_fund_fact_quality.py::U13IntegrationTests.test_provider_switch_does_not_inherit_other_vendors_first_observation; tests/test_u13_fund_fact_quality.py::U13IntegrationTests.test_same_vendor_refresh_preserves_first_observation; tests/test_u13_fund_fact_quality.py::FreshnessWindowTests.test_exact_verified_deadline_is_still_pending_until_it_has_passed",
-      "regression_test_status": "historical_candidate_pass_clean_refresh_exact_head_CI_pending",
+      "regression_test_status": "passed_clean_head_0597533_2914_tests_docs_sync_recheck_pending",
       "recorded_date": "2026-12-31",
       "run_id": "52858729402;52858729437;52858729431",
-      "head_sha": "1e3956d08406c7a46d923881de129ddbea1e574d",
+      "head_sha": "0597533b19a19e4207f0f4927f8116d6f860b77e",
       "fact_date": "2026-12-31",
-      "notes": "The first-observation preservation key omitted vendor identity. A successful provider switch could inherit the prior provider's observation time. Key now includes (data_date, vendor) within symbol scope; same-provider refresh preserves, cross-provider switch resets to actual current observation. Exact-head U28 CI passed 2858 tests; no production PIT or provider SLA validation."
+      "notes": "The first-observation preservation key omitted vendor identity. A successful provider switch could inherit the prior provider's observation time. Key now includes (data_date, vendor) within symbol scope; same-provider refresh preserves, cross-provider switch resets to actual current observation. Exact-head U28 CI passed 2858 tests; no production PIT or provider SLA validation. Clean current-main candidate PR #492 exact HEAD 0597533: U28 Run 52945851777 / Job 163923123019 passed 2914 tests; manifest 29/0/2. A later PROGRESS/learning sync created a new docs-only HEAD, so final docs-sync CI is still required.",
+      "test_run_id": "52945851777",
+      "test_job_id": "163923123019"
     }
   ],
   "limitations": [
