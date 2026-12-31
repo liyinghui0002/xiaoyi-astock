@@ -600,6 +600,11 @@ class U30CrossBoardTests(unittest.TestCase):
         validation = build_u13_u14_flow_price_validation(
             [response], [matrix], as_of="2026-12-29"
         )[0]
+        self.assertEqual(
+            {ref.get("kind") for ref in validation["evidence_refs"]
+             if ref.get("unit_id") == "u14_market_feed"},
+            {"market_kline_daily_sh600000", "market_kline_daily_sh000001"},
+        )
         cross_board = [{
             "symbol": "sh600000",
             "name": "甲",
