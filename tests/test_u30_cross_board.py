@@ -295,22 +295,26 @@ class U30CrossBoardTests(unittest.TestCase):
 
     def _u13_public_output(self, *, target_date="2026-12-29", symbol="sh600000"):
         from datetime import date, timedelta
+        from core import calendar as trade_calendar
+        target = date.fromisoformat(target_date)
+        sessions = trade_calendar.list_trading_days(
+            target - timedelta(days=180), target
+        )
+        session_dates = [item.isoformat() for item in sessions]
+        if not session_dates or session_dates[-1] != target_date:
+            raise AssertionError("test target_date must be a known exchange trading day")
         active = {"symbol": symbol, "flow_windows": {}}
         for horizon in (3, 5, 10, 20):
-            start = date.fromisoformat(target_date) - timedelta(days=horizon - 1)
+            flow_dates = session_dates[-horizon:]
             sequence = [
                 {
-                    "data_date": (start + timedelta(days=i)).isoformat(),
+                    "data_date": day,
                     "sign": 1,
                     "direction": "positive",
-                    "source_available_at": (
-                        (start + timedelta(days=i)).isoformat() + "T15:00:00+08:00"
-                    ),
-                    "collected_at": (
-                        (start + timedelta(days=i)).isoformat() + "T15:01:00+08:00"
-                    ),
+                    "source_available_at": day + "T15:00:00+08:00",
+                    "collected_at": day + "T15:01:00+08:00",
                 }
-                for i in range(horizon)
+                for day in flow_dates
             ]
             active["flow_windows"][str(horizon)] = {
                 "status": "complete",
@@ -352,7 +356,14 @@ class U30CrossBoardTests(unittest.TestCase):
     def _u14_price_matrix(self, flow_summary, stock_return=2.0,
                           benchmark_return=1.0, excess_return=1.0):
         from datetime import date, timedelta
+        from core import calendar as trade_calendar
         target_date = flow_summary["data_date"]
+        target = date.fromisoformat(target_date)
+        session_dates = [
+            item.isoformat() for item in trade_calendar.list_trading_days(
+                target - timedelta(days=180), target
+            )
+        ]
         windows = {}
         for horizon in (3, 5, 10, 20):
             flow = flow_summary["windows"][str(horizon)]
@@ -360,15 +371,16 @@ class U30CrossBoardTests(unittest.TestCase):
                 item["data_date"]
                 for item in flow["continuity"]["daily_direction_sequence"]
             ]
-            first_close = (
-                date.fromisoformat(flow_dates[0]) - timedelta(days=1)
-            ).isoformat()
+            first_index = session_dates.index(flow_dates[0])
+            first_close = session_dates[first_index - 1]
+            observed_dates = [first_close] + flow_dates
             windows[str(horizon)] = {
                 "window_sessions": horizon,
                 "status": "complete_observed_window",
                 "first_date": first_close,
                 "last_date": target_date,
-                "observed_dates": [first_close] + flow_dates,
+                "observed_dates": observed_dates,
+                "session_basis": "exchange_calendar_verified",
                 "stock_return_pct": stock_return,
                 "benchmark_return_pct": benchmark_return,
                 "excess_return_pp": excess_return,
@@ -537,6 +549,21 @@ class U30CrossBoardTests(unittest.TestCase):
         self.assertEqual(
             result[0]["windows"]["3"]["reason"],
             "u14_stock_fact_ref_unresolved",
+        )
+
+    def test_u13_u14_flow_price_cross_validation_rejects_unverified_calendar_basis(self):
+        output = self._u13_public_output()
+        summary = read_u13_flow_window_summary(output, as_of="2026-12-29")
+        symbol_summary = summary["by_symbol"]["sh600000"]
+        response = {"symbol": "sh600000", "u13_flow_windows": symbol_summary}
+        matrix = self._u14_price_matrix(symbol_summary)
+        matrix["windows"]["3"]["session_basis"] = "benchmark_observed_dates_only"
+        result = build_u13_u14_flow_price_validation(
+            [response], [matrix], as_of="2026-12-29"
+        )
+        self.assertEqual(
+            result[0]["windows"]["3"]["reason"],
+            "u14_session_calendar_unverified",
         )
 
     def test_u13_u14_flow_price_cross_validation_rejects_missing_u14_fact_references(self):
@@ -1539,7 +1566,7 @@ class U30CrossBoardTests(unittest.TestCase):
 
     def test_current_member_kline_matrix_calculates_observed_session_excess(self):
         dates = ["2026-12-01", "2026-12-02", "2026-12-03",
-                 "2026-12-04", "2026-12-05", "2026-12-06"]
+                 "2026-12-04", "2026-12-07", "2026-12-08"]
         def fact(closes):
             return {
                 "quality": {"status": "ok", "knowledge_mode": "public_history_reconstruction"},
@@ -1552,7 +1579,7 @@ class U30CrossBoardTests(unittest.TestCase):
             }
         overlaps = [{
             "symbol": "sh600000", "name": "甲",
-            "membership_snapshot_date": "2026-12-06",
+            "membership_snapshot_date": "2026-12-08",
             "membership_pit_eligible": True,
             "boards": [{"kind": "industry", "board_code": "new_blhy"},
                        {"kind": "concept", "board_code": "gn_demo"}],
@@ -1560,7 +1587,7 @@ class U30CrossBoardTests(unittest.TestCase):
         result = build_current_member_kline_response_matrix(
             overlaps, {"sh600000": fact([100, 101, 102, 103, 104, 106])},
             fact([100, 100.5, 101, 101, 102, 103]),
-            as_of="2026-12-06", windows=(3, 5, 10, 20),
+            as_of="2026-12-08", windows=(3, 5, 10, 20),
         )[0]
         self.assertEqual(result["windows"]["3"]["status"], "complete_observed_window")
         self.assertAlmostEqual(result["windows"]["3"]["stock_return_pct"], 3.9216, places=4)
@@ -1573,7 +1600,64 @@ class U30CrossBoardTests(unittest.TestCase):
         self.assertEqual(result["membership_basis"], "current_snapshot_only")
         self.assertEqual(result["membership_alignment_status"], "same_as_of_date")
         self.assertEqual(result["source_time_quality"], "conservative_eod_proxy_not_verified_publication_time")
-        self.assertEqual(result["windows"]["3"]["session_basis"], "benchmark_observed_dates_only")
+        self.assertEqual(result["windows"]["3"]["session_basis"], "exchange_calendar_verified")
+
+    def test_current_member_kline_matrix_rejects_nontrading_benchmark_date(self):
+        dates = ["2026-12-01", "2026-12-02", "2026-12-05", "2026-12-07"]
+        def fact():
+            return {
+                "quality": {"status": "ok", "knowledge_mode": "public_history_reconstruction"},
+                "payload": [{
+                    "day": day, "close": 100 + index,
+                    "source_available_at": f"{day}T15:00:00+08:00",
+                    "availability_precision": "trade_date_only_conservative_eod",
+                    "knowledge_mode": "public_history_reconstruction",
+                } for index, day in enumerate(dates)],
+            }
+        result = build_current_member_kline_response_matrix(
+            [{"symbol": "sh600000", "membership_snapshot_date": "2026-12-07", "boards": []}],
+            {"sh600000": fact()}, fact(), as_of="2026-12-07", windows=(3,),
+        )[0]
+        self.assertEqual(
+            result["windows"]["3"]["reason"],
+            "benchmark_contains_non_trading_date",
+        )
+        self.assertNotEqual(
+            result["windows"]["3"]["session_basis"],
+            "exchange_calendar_verified",
+        )
+
+    def test_current_member_kline_matrix_rejects_missing_exchange_session(self):
+        dates = ["2026-12-01", "2026-12-02", "2026-12-04", "2026-12-07"]
+        def fact():
+            return {
+                "quality": {"status": "ok", "knowledge_mode": "public_history_reconstruction"},
+                "payload": [{
+                    "day": day, "close": 100 + index,
+                    "source_available_at": f"{day}T15:00:00+08:00",
+                    "availability_precision": "trade_date_only_conservative_eod",
+                    "knowledge_mode": "public_history_reconstruction",
+                } for index, day in enumerate(dates)],
+            }
+        result = build_current_member_kline_response_matrix(
+            [{"symbol": "sh600000", "membership_snapshot_date": "2026-12-07", "boards": []}],
+            {"sh600000": fact()}, fact(), as_of="2026-12-07", windows=(3,),
+        )[0]
+        self.assertEqual(result["windows"]["3"]["status"], "insufficient_observed_sessions")
+        self.assertEqual(result["windows"]["3"]["reason"], "benchmark_missing_calendar_session")
+
+    def test_current_member_kline_matrix_keeps_unknown_calendar_unknown(self):
+        from unittest.mock import patch
+        benchmark = self._reconstructed_kline_fact([100, 101, 102, 103])
+        stock = self._reconstructed_kline_fact([100, 101, 102, 103])
+        with patch("units.u30_cross_board.trade_calendar.is_trading_day", return_value=None):
+            result = build_current_member_kline_response_matrix(
+                [{"symbol": "sh600000", "membership_snapshot_date": "2026-12-04", "boards": []}],
+                {"sh600000": stock}, benchmark, as_of="2026-12-04", windows=(3,),
+            )[0]
+        self.assertEqual(result["benchmark_kline_status"], "exchange_calendar_unknown")
+        self.assertEqual(result["windows"]["3"]["reason"], "exchange_calendar_unknown")
+        self.assertIsNone(result["windows"]["3"]["excess_return_pp"])
 
     def test_current_member_kline_matrix_keeps_missing_stock_session_unknown(self):
         benchmark = self._reconstructed_kline_fact([100, 101, 102, 103])
