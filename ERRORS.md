@@ -1031,8 +1031,8 @@
 ## E-176｜schedule-loss-guard直接执行时无法导入ci.schedule_registry（2026-12-31）
 
 - **主指纹**：`missing_import_or_fixture`；关联：`workflow_path_filter_mismatch`。
-- **现场证据**：PR #499合并后push触发schedule-loss-guard Run `52950365276` / Job `163938252309`；checkout main SHA `192d66d9dfb6fc939749e083a816401b716845de`；step `python3 ci/schedule_guard.py`在守卫逻辑执行前报`ModuleNotFoundError: No module named 'ci'`。未执行GitHub API检查或dispatch。
-- **根因**：workflow把`ci/schedule_guard.py`作为直接脚本运行，Python的`sys.path[0]`为`ci/`；新代码只用包导入`from ci.schedule_registry`，在该入口下找不到顶层包。
-- **修复**：优先包导入；仅当缺失模块确为`ci`时回退到同目录`schedule_registry`，其他导入错误继续抛出。新增隔离子进程测试模拟workflow直接脚本导入。
-- **安全边界**：不改workflow命令、Cron、Secret、Runner或API权限；失败Run没有发出dispatch。
-- **验证**：PR #505最终HEAD `b987ec7d25ec7ed79cc770571b6c7fd75e041728` U28/U27各2964 tests / OK，fingerprint 6 tests / OK，freshness pass。合并后push Run `52953174629` / Job `163947566987` SUCCESS，`GUARD_RESULT=skip_outside_hours`，证明直接入口启动正常；因窗口外提前退出，窗口内API/Cron分支仍待自然运行验收。
+- **现场证据**：PR #499合并后push Run `52950365276` / Job `163938252309`，checkout main SHA `192d66d9dfb6fc939749e083a816401b716845de`；`python3 ci/schedule_guard.py`在守卫逻辑前报`ModuleNotFoundError: No module named 'ci'`，未执行API检查或dispatch。
+- **根因与修复**：直接执行脚本时sys.path首项为ci目录；PR #505已合并（merge commit `ce6d3955e084ad3f118ca8d988180b15f242e12a`），优先包导入，仅当缺失模块确为顶层`ci`时回退同目录`schedule_registry`，其他导入错误继续抛出。
+- **主线入口回读**：main push Run `52953174629` / Job `163947566987`，checkout精确SHA `ce6d3955e084ad3f118ca8d988180b15f242e12a`；真实执行`python3 ci/schedule_guard.py`，日志返回`GUARD_RESULT=skip_outside_hours`。这证明直接入口已越过导入阶段并进入守卫逻辑；因运行时间为19:05 +08，超出08:25–16:10窗口，未请求API、未dispatch。下一交易日窗口内的自然/守卫回执仍待验证。
+- **回归补强**：现有`test_schedule_guard_imports_from_direct_script_path`仍只是`python -c`导入模拟；新增精确workflow命令子进程测试，移除`GH_TOKEN`，断言得到`error_missing_token`且无导入traceback，待本PR精确HEAD CI。
+- **安全边界**：不改workflow命令、Cron、Secret、Runner/API权限、通知或交易逻辑；不以outside-hours入口成功冒充自然调度恢复。
