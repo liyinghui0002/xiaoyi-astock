@@ -1481,7 +1481,7 @@ def build_leader_competition_watch(
                    if has_sector_flow_evidence else [])
             ),
             "evidence_refs": (
-                item["evidence_refs"][:28]
+                item["evidence_refs"][:27]
                 + (
                     validation.get("evidence_refs", [])
                     if has_comparable_flow_price_evidence and isinstance(validation, dict)
