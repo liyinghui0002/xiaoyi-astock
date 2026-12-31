@@ -24,6 +24,9 @@ def _run(status: str, started_minutes_ago: float, now: datetime, event: str = "s
 
 
 
+
+
+class ScheduleLossGuardTests(unittest.TestCase):
     def test_schedule_guard_imports_from_direct_script_path(self):
         root = Path(__file__).resolve().parents[1]
         code = (
@@ -41,8 +44,6 @@ def _run(status: str, started_minutes_ago: float, now: datetime, event: str = "s
         )
         self.assertEqual(result.returncode, 0, result.stderr)
 
-
-class ScheduleLossGuardTests(unittest.TestCase):
     def test_weekend_is_skipped(self):
         saturday = datetime(2027, 1, 2, 10, 0, tzinfo=SH)  # Saturday
         self.assertEqual(guard_reason(saturday, []), "skip_weekend")
