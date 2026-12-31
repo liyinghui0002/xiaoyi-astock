@@ -135,7 +135,7 @@ runtime-data HEAD：`8e3b9ddb54940695aa8e3f4463091c66cd259f12`（snapshot Run `5
 | #521 | 本蓝图补充稿、31单元改造一览表、整体审计稿 | 3个新增文档已远端回读；候选HEAD `59ac4447607bc61e3e196c0ddd92332d094e5cdf`；5 ahead / 0 behind main；Freshness检查需按最新HEAD回读 | 未合并；未改权威`docs/blueprint.md`/PROGRESS，因#450/#519等共享文件变更尚需单写者协调 |
 | #522 | U30当前main整合候选 | HEAD `4e67a917f04e853af2cf02ef190e846ec5b0c550`；10 ahead / 0 behind；5项Checks SUCCESS，含108项U30测试及3014项全仓库测试 | Draft；未合并、未注册/调度/生产运行；仍需独立review和数据许可/PIT准入 |
 | #523 | U26新增3/5/10/20日独立学习候选，保留60日旧成熟语义 | HEAD `6eccef31de6e6fb8484ca2858b1ec6a4c75cbde4`；3个文件已回读；Run `53033296646`在源码/测试相同的前一HEAD上运行2973 tests，U26测试组26/26通过 | 全套CI仍有3个既有fixture失败（#520修复候选）；最新文档提交后仍需最终HEAD验证；Draft未合并 |
-| #524 | U14可配置的`sh000001`日线基准事实补齐 | 候选实现复用现有Sina K线接口；股票覆盖计数与基准请求分开；基准失败不降级股票采集；新增成功/失败隔离测试 | HEAD `781da78e03cbcee8f4759a627a6a90b196b30169` 的全套CI运行2973 tests，U14新增基准成功/失败隔离测试通过；全套仍有3个已知基线fixture失败（#520修复候选），Freshness SUCCESS；Draft未合并 |
+| #524 | U14指数基准缺口与来源权利阻塞记录 | 已撤回未经来源授权的Sina采集候选；U14源码与测试文件恢复main原样；复用既有离线归一化器，不发起provider请求 | 当前仅1份新增学习记录；无采集代码、无provider请求、无生产验证；等待PR #518来源权利审查和Owner明确授权；Draft未合并 |
 
 ### 新的依赖顺序
 
@@ -152,3 +152,16 @@ runtime-data HEAD：`8e3b9ddb54940695aa8e3f4463091c66cd259f12`（snapshot Run `5
 - 云仓当前recommendations.jsonl共169条；2026-12-31三个席位各3条，均使用同一snapshot_id=public-news-20261231-0830，inference_mode=platform_managed、model_identity_status=platform_declared。云仓成员表明确模型身份是平台声明、未核验，且provenance=model_inference_visible_peers。这些记录可作为结构化研究样本，但不能算独立盲测或模型身份认证。
 - 云仓daily_feedback/2026-12-31.md存在并记录9条Owner授权审核写回；但daily_feedback/index.jsonl仍只指向feedback_date=2026-12-30、records_today=0、status=no_pool_data。因此12-31可读档案与索引/自动化生效状态不一致；不得宣称每日自动执行已生效，也不擅自改写历史索引/digest。
 - 后续按既有协议执行：同一事实快照、先独立锁定再揭盲、四态分层、不混算、T+1/T+3/T+5/T+10后续追踪；不新建第二共享池/比较器/调度器，不run_now/dispatch/rerun/cancel，不改云仓历史记录或身份状态。
+
+
+### U13来源与字段口径的UNKNOWN边界（Owner审查回执）
+
+PR #522最新Owner审查（2026-12-31 20:35:24Z）进一步确认：
+- 主仓已有`SECTOR_FACT_KIND=sector_fund_flow_industry_daily`，但runtime-data中没有该sector fact；U13输出没有暴露内部sector fetch status，所以“未尝试/禁用/拉取失败/无可用行”具体原因仍为UNKNOWN。
+- U13窗口允许供应商净流入窗口为complete，同时turnover_amount/net_pct_of_turnover为空；这是两个独立事实维度，不应强行补零。
+- Eastmoney适配器把供应商返回的`values[12]`映射到turnover_amount，但没有文档化字段合同或获授权的受控样本验证；Sina fallback明确turnover_amount=None。当前0/10可计算净流入/成交额比例，不能仅凭合成测试认定映射正确或错误。
+- 后续需等自然U13运行显式暴露sector fetch status，并在权限允许后通过文档化字段合同/受控样本验证turnover mapping。不得发起provider请求、source probe或workflow dispatch。
+
+### U14来源权利纠偏回执
+
+本轮曾在PR #524候选分支尝试添加默认Sina指数日线采集；回读PR #522最新来源权利审查后确认该实现越过未完成的授权前提。已将U14生产源文件与测试文件恢复为main原样，PR #524改为只记录阻塞原因。没有真实provider请求、source probe、workflow dispatch或runtime-data写入。此纠偏不代表U14基准数据已补齐。
