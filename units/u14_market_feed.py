@@ -5,7 +5,6 @@ from datetime import datetime
 from typing import Any
 
 from core import facts, sources
-from core.index_kline_normalize import attach_index_observation_metadata, normalize_index_kline_rows
 from core.market_breadth import build_market_breadth
 from core.minute_history import build_minute_history
 from core.clock import now_sh, today_str
@@ -110,7 +109,7 @@ class U14MarketFeed(UnitBase):
     expected_phases = None
     rule_version = "v2.1.0"
     description = "采集全市场/指数/板块公共事实；每类来源独立写入质量状态，失败不保留伪装成新鲜的旧快照"
-    default_params = {"max_pages": 60, "history_batch_size": 10, "history_priority_count": 5, "history_limit": 120, "history_watch_symbols": [], "history_benchmark_symbols": ["sh000001"], "enable_breadth_adapter": False, "enable_minute_history_adapter": False, "minute_history_limit": 10}
+    default_params = {"max_pages": 60, "history_batch_size": 10, "history_priority_count": 5, "history_limit": 120, "history_watch_symbols": [], "enable_breadth_adapter": False, "enable_minute_history_adapter": False, "minute_history_limit": 10}
     uses_facts = ()
     optional_facts = ("market_all", "market_kline_daily", "market_kline_minute_index")
 
@@ -138,153 +137,74 @@ class U14MarketFeed(UnitBase):
         cursor = int(previous_quality.get("next_cursor") or 0) % len(universe)
         rotated = [universe[(cursor + i) % len(universe)]
                    for i in range(min(batch_size, len(universe)))]
-        stock_targets = list(dict.fromkeys(priority + rotated))
-        benchmark_symbols = [
-            str(symbol) for symbol in self.params.get("history_benchmark_symbols", [])
-            if str(symbol) in INDEX_SYMBOLS
-        ]
-        targets = list(dict.fromkeys(stock_targets + benchmark_symbols))
+        targets = list(dict.fromkeys(priority + rotated))
         next_cursor = (cursor + min(batch_size, len(universe))) % len(universe)
         now = now_sh()
         fetched_at = now.isoformat()
         failed: dict[str, str] = {}
         succeeded: list[str] = []
-        benchmark_failed: dict[str, str] = {}
-        benchmark_succeeded: list[str] = []
         for symbol in targets:
-            is_benchmark = symbol in benchmark_symbols
             kind = f"market_kline_daily_{symbol}"
             old_fact = facts.read_fact(kind, mode=self.mode) or {}
-            by_day = {
-                str(bar.get("day") or bar.get("data_date")): bar
-                for bar in (old_fact.get("payload") or [])
-                if bar.get("day") or bar.get("data_date")
-            }
+            by_day = {str(bar.get("day")): bar for bar in (old_fact.get("payload") or [])
+                      if bar.get("day")}
             try:
                 bars = sources.sina_kline(symbol, datalen=history_limit, scale=240)
                 valid = 0
-                if is_benchmark:
-                    raw_index_rows = []
-                    for bar in bars:
-                        day = str(bar.get("day") or "")[:10]
-                        if day > collection_date:
-                            continue
-                        if day == collection_date and now.strftime("%H:%M") < "15:05":
-                            continue
-                        raw_index_rows.append({
-                            "date": day, "open": bar.get("open"), "high": bar.get("high"),
-                            "low": bar.get("low"), "close": bar.get("close"),
-                            "volume": bar.get("volume"),
-                        })
-                    normalized = normalize_index_kline_rows("sina", symbol, raw_index_rows)
-                    prior_rows = []
-                    for previous in (old_fact.get("payload") or []):
-                        prior = dict(previous)
-                        prior.setdefault("data_date", str(prior.get("day") or "")[:10])
-                        prior_rows.append(prior)
-                    observed_rows = attach_index_observation_metadata(
-                        normalized, observed_at=fetched_at, prior_rows=prior_rows,
-                        knowledge_mode="public_history_reconstruction",
-                    )
-                    for row in observed_rows:
-                        row["day"] = row["data_date"]
-                        by_day[row["day"]] = row
-                    valid = len(observed_rows)
-                else:
-                    for bar in bars:
-                        day = str(bar.get("day") or "")[:10]
-                        try:
-                            from datetime import datetime
-                            datetime.strptime(day, "%Y-%m-%d")
-                        except ValueError:
-                            continue
-                        if day > collection_date:
-                            continue
-                        if day == collection_date and now.strftime("%H:%M") < "15:05":
-                            continue
-                        by_day[day] = {
-                            "symbol": symbol, "day": day,
-                            "open": bar.get("open"), "high": bar.get("high"),
-                            "low": bar.get("low"), "close": bar.get("close"),
-                            "volume": bar.get("volume"), "source": "sina_kline",
-                            "source_available_at": f"{day}T15:00:00+08:00",
-                            "availability_precision": "trade_date_only_conservative_eod",
-                            "collected_at": fetched_at,
-                            "knowledge_mode": "public_history_reconstruction",
-                        }
-                        valid += 1
+                for bar in bars:
+                    day = str(bar.get("day") or "")[:10]
+                    try:
+                        from datetime import datetime
+                        datetime.strptime(day, "%Y-%m-%d")
+                    except ValueError:
+                        continue
+                    if day > collection_date:
+                        continue
+                    if day == collection_date and now.strftime("%H:%M") < "15:05":
+                        continue
+                    by_day[day] = {
+                        "symbol": symbol, "day": day,
+                        "open": bar.get("open"), "high": bar.get("high"),
+                        "low": bar.get("low"), "close": bar.get("close"),
+                        "volume": bar.get("volume"), "source": "sina_kline",
+                        "source_available_at": f"{day}T15:00:00+08:00",
+                        "availability_precision": "trade_date_only_conservative_eod",
+                        "collected_at": fetched_at,
+                        "knowledge_mode": "public_history_reconstruction",
+                    }
+                    valid += 1
                 if not valid:
-                    if is_benchmark:
-                        benchmark_failed[symbol] = "empty_or_no_completed_bars"
-                    else:
-                        failed[symbol] = "empty_or_no_completed_bars"
+                    failed[symbol] = "empty_or_no_completed_bars"
                     continue
-                retained = sorted(
-                    by_day.values(),
-                    key=lambda item: str(item.get("day") or item.get("data_date") or ""),
-                )[-history_limit:]
+                retained = sorted(by_day.values(), key=lambda item: str(item["day"]))[-history_limit:]
                 ref = facts.write_fact(
                     kind, retained,
                     quality={"status": "ok", "source": "sina_kline",
                              "knowledge_mode": "public_history_reconstruction",
-                             "bars": len(retained),
-                             "latest_day": retained[-1].get("day") or retained[-1].get("data_date"),
+                             "bars": len(retained), "latest_day": retained[-1]["day"],
                              "limitation": "当前公开接口重建，不证明历史时点系统已知"},
                     source_timestamp="missing", data_date=collection_date, mode=self.mode,
                 )
                 index_entries[symbol] = {
                     "symbol": symbol, "fact_kind": kind, "fact_ref": ref,
-                    "bars": len(retained),
-                    "first_day": retained[0].get("day") or retained[0].get("data_date"),
-                    "latest_day": retained[-1].get("day") or retained[-1].get("data_date"),
-                    "collected_at": fetched_at,
+                    "bars": len(retained), "first_day": retained[0]["day"],
+                    "latest_day": retained[-1]["day"], "collected_at": fetched_at,
                     "knowledge_mode": "public_history_reconstruction",
                 }
-                if is_benchmark:
-                    benchmark_succeeded.append(symbol)
-                else:
-                    succeeded.append(symbol)
+                succeeded.append(symbol)
             except sources.FetchError as exc:
-                if is_benchmark:
-                    benchmark_failed[symbol] = type(exc).__name__
-                else:
-                    failed[symbol] = type(exc).__name__
+                failed[symbol] = type(exc).__name__
                 if old_fact and symbol not in index_entries:
-                    old_rows = old_fact.get("payload") or []
-                    latest_old = old_rows[-1] if old_rows else {}
                     index_entries[symbol] = {
                         "symbol": symbol, "fact_kind": kind,
-                        "bars": len(old_rows),
-                        "latest_day": latest_old.get("day") or latest_old.get("data_date"),
-                        "collected_at": old_fact.get("collected_at"),
-                        "knowledge_mode": "public_history_reconstruction",
-                    }
-            except ValueError:
-                reason = "invalid_index_kline_rows" if is_benchmark else "invalid_stock_kline_rows"
-                if is_benchmark:
-                    benchmark_failed[symbol] = reason
-                else:
-                    failed[symbol] = reason
-                if old_fact and symbol not in index_entries:
-                    old_rows = old_fact.get("payload") or []
-                    latest_old = old_rows[-1] if old_rows else {}
-                    index_entries[symbol] = {
-                        "symbol": symbol, "fact_kind": kind,
-                        "bars": len(old_rows),
-                        "latest_day": latest_old.get("day") or latest_old.get("data_date"),
+                        "bars": len(old_fact.get("payload") or []),
+                        "latest_day": (old_fact.get("payload") or [{}])[-1].get("day"),
                         "collected_at": old_fact.get("collected_at"),
                         "knowledge_mode": "public_history_reconstruction",
                     }
         covered = set(index_entries).intersection(universe)
         uncovered = sorted(set(universe) - covered)
-        bars_retained = sum(
-            int(item.get("bars") or 0) for item in index_entries.values()
-            if item.get("symbol") in universe
-        )
-        benchmark_bars_retained = sum(
-            int(item.get("bars") or 0) for item in index_entries.values()
-            if item.get("symbol") in benchmark_symbols
-        )
+        bars_retained = sum(int(item.get("bars") or 0) for item in index_entries.values())
         quality = {
             "status": "ok" if not uncovered and not failed else "partial",
             "source": "sina_kline", "knowledge_mode": "public_history_reconstruction",
@@ -292,14 +212,8 @@ class U14MarketFeed(UnitBase):
             "symbols_with_history": len(covered),
             "symbols_uncovered_count": len(uncovered),
             "uncovered_symbols_sample": uncovered[:100],
-            "symbols_requested": len(stock_targets), "symbols_succeeded": len(succeeded),
+            "symbols_requested": len(targets), "symbols_succeeded": len(succeeded),
             "symbols_failed": len(failed), "failed_symbols": failed,
-            "benchmark_symbols": benchmark_symbols,
-            "benchmark_symbols_requested": len(benchmark_symbols),
-            "benchmark_symbols_succeeded": len(benchmark_succeeded),
-            "benchmark_symbols_failed": len(benchmark_failed),
-            "benchmark_failed_symbols": benchmark_failed,
-            "benchmark_bars_retained": benchmark_bars_retained,
             "bars_retained": bars_retained, "history_limit_per_symbol": history_limit,
             "next_cursor": next_cursor, "batch_size": batch_size,
             "priority_symbols": priority,
