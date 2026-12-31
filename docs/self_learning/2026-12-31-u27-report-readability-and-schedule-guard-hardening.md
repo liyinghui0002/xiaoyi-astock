@@ -39,3 +39,7 @@ PR #499第一轮U27通知安全CI暴露：`_news_dedupe_key`只保留host/path�
 - U28 Run `52950173341` / Job `163937600832`：2932 tests / OK；U27通知安全 Run `52950173330` / Job `163937600462`：2932 tests / OK；fingerprint Run `52950173311` / Job `163937600112`：6 tests / OK；freshness Run `52950173288` / Job `163937600215`：SUCCESS，22 ahead / 0 behind，reasons=[]；manifest 29 units / 0 errors / 2 warnings。
 - 第一轮U27安全Run `52949962888`曾因query身份碰撞失败；修复后最终HEAD回归通过。保留失败证据与修复链，不将其伪装成一次全绿。
 - 合并后尚无新的自然afterhours/watchdog回执；run-name真实API呈现、Cron映射组别、业务组终态与通知实收仍待下一自然运行分别验收。
+
+## E-176｜workflow直接脚本执行的导入上下文
+
+PR #499 merge后push触发Run `52950365276` / Job `163938252309`，checkout main SHA `192d66d9dfb6fc939749e083a816401b716845de`；`python3 ci/schedule_guard.py`在守卫开始前报`ModuleNotFoundError: No module named 'ci'`。该Run没有执行GitHub API检查或dispatch。根因是脚本直接执行时sys.path首项为ci目录，包导入路径无效。现采用包导入优先、仅在缺少顶层ci包时回退同目录schedule_registry，并添加隔离子进程入口回归。下一次真实guard入口仍待验证。
