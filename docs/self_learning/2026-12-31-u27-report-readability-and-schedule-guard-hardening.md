@@ -30,7 +30,7 @@
 ## 四、状态边界
 
 - **已执行**：建立独立分支并提交上述代码与回归测试。
-- **精确HEAD验证通过**：PR #480候选HEAD `4657b09ecc66d5690074fa9d4963f843515e0a28` 的 GitHub Actions `U27 notification safety tests` Run `52898938423` SUCCESS（2885 tests）；`U28 pre-layout research tests` Run `52898938316` SUCCESS（preflight SUCCESS、2885 tests OK、manifest 29 units / 0 errors / 2 warnings）；`Error fingerprint map CI` Run `52898938386` SUCCESS；`Pull request branch freshness` Run `52898938378` SUCCESS。测试日志已回读。
+- **精确代码候选HEAD验证通过**：`622faa2628a02b27a69dcb2768eb011929881e36` 的 `U27 notification safety tests` Run `52899747455` SUCCESS；`U28 pre-layout research tests` Run `52899747457` SUCCESS（preflight SUCCESS、`2887 tests OK`、manifest 29 units / 0 errors / 2 warnings）；`Error fingerprint map CI` Run `52899747341` SUCCESS；`Pull request branch freshness` Run `52899747375` SUCCESS。测试日志已回读。后续仅有进度/学习文档同步，最终文档HEAD仍需再次回归。
 - **首轮失败已修正**：前一轮发现用户展示旧断言、测试续行语法和ERRORS Blob索引未同步；修复后上述精确HEAD四项检查全部SUCCESS。
 - **未执行**：合并、生产schedule自然运行、真实补发、渠道发送及设备送达验证。
 - **重要区分**：`resend_authorized`记录一次性窗口豁免来源；`event=schedule`识别自然调度事件；两者是不同字段、不同用途。provider accepted不等于手机已送达。
@@ -51,4 +51,4 @@
 - **重要限制**：`dispatch.log` 当前不记录触发来源，无法区分自然cron与人工dispatch；因此重复槽位只代表证据覆盖异常，不直接归因cron故障。此工具仍只读，不改cron、不触发dispatch。
 - **文档接线**：AGENTS与README已统一到deployment声明的表达式；增加回归测试，防止三个入口再次漂移。
 - **生产边界**：本会话无法读取小艺Work宿主的cron列表、本地脚本和受保护PAT文件，也未读取任何凭据；实际触发器是否当前存活仍为UNKNOWN，须由宿主侧存在性与自然双回执核验。
-- **验证状态**：本次修改后的精确HEAD CI尚待回读；不把历史27槽位测试或文档一致性测试当成宿主cron已部署证明。
+- **验证状态**：精确代码候选HEAD `622faa2628a02b27a69dcb2768eb011929881e36` 已通过上述四项CI；新增的精确槽位、重复掩盖缺失、AGENTS/README/deployment文档一致性测试均在U28全量测试中通过。不把这些测试当成宿主cron已部署证明。
