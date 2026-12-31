@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
-  "source_ref": "refs/heads/research/u13-fund-flow-evidence-clean-20261231",
-  "source_head_sha": "f50fe0d7af5ad81d99cb33e2dc260daab2a9c84b",
+  "source_ref": "refs/heads/main",
+  "source_head_sha": "70eeeaa6e7d776668d87511a3be444086e1fece3",
   "errors_blob_sha": "79fc9876af2f0dd8c138efe34d86c16629cd1590",
   "inventory": {
     "heading_blocks": 80,
