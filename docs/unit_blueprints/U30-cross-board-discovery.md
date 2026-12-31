@@ -506,3 +506,12 @@ runtime-data只读树中的 `boards_industry` 与 `boards_concept` 事实目前�
 - 明确标记 `degraded`、`unknown` 或其他非 `ok` 的快照仍计入原始快照覆盖，但不参与事件时间线；覆盖中单独记录 `board_event_quality_excluded_snapshots`。
 - 对纯函数测试中未提供质量字段的旧fixture保持兼容；真实事实经flatten后始终带显式质量状态，缺失质量会归为 `unknown` 并被排除。
 - 该规则只提高板块事件证据门槛，不推断交易日连续性，不把日涨幅变化升级为累计收益/板块启动，也不改变策略评分、注册或生产状态。
+
+## 37. U13/U14互验日期、算术与来源链闭合（2026-12-31）
+
+- U14每一期限必须满足 `first_date == observed_dates[0]`、`last_date == observed_dates[-1] == as_of`，并继续与U13逐日资金日期序列精确对齐；任一窗口元数据矛盾只将该期限降级为 `insufficient_evidence`。
+- 互验入口重新验证 `excess_return_pp == stock_return_pct - benchmark_return_pct`，考虑四位小数舍入允许绝对误差不超过0.00011个百分点；超差时该期限不得参与方向判断。
+- U13引用透传公开输出真实的 `published_at/run_id/rule_version`（有值才写），并保留可用 `payload.fact_ref`；U14引用透传实际个股与基准 `market_kline_daily` fact_id/fact_version/data_date/collected_at/source_timestamp。缺失字段直接省略，不生成 `missing` 或 `fact_manifest` 占位来源。
+- U30自身纯函数生成的策略角色引用只记录可证明的 `unit_id/box/data_date/rule_version`，不伪造运行ID或发布时间。
+- 板块事件时间线只接受 `quality_status == "ok"`；缺失质量字段与明确 `unknown/degraded` 同样排除。此门禁独立于flatten的字段默认值，防止未来调用方漏传质量元数据。
+- 上述检查均为研究描述性证据门槛，不改变29个单元职责、资金/技术策略评分、注册/调度/生产状态，也不把U14非PIT历史重建升级为严格PIT。
