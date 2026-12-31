@@ -540,6 +540,12 @@ def build_board_event_timeline(board_snapshots: list[dict[str, Any]]) -> list[di
         code = str(row.get("board_code") or "")
         if not data_date or not kind or not code:
             continue
+        # Flattened facts always carry an explicit quality status. Unknown or
+        # degraded archived snapshots remain visible in coverage, but cannot
+        # create acceleration/deceleration events or drive member lookup.
+        quality_status = row.get("quality_status")
+        if quality_status is not None and quality_status != "ok":
+            continue
         key = (kind, code, data_date)
         prior = latest_by_day.get(key)
         if prior is None or str(row.get("collected_at") or "") >= str(prior.get("collected_at") or ""):
@@ -1817,6 +1823,10 @@ def analyze_u30_inputs(
         "membership_observation_date": member_observation_date or "UNKNOWN",
         "membership_alignment_basis": "collection_date" if member_observation_date else "unavailable",
         "board_snapshots": len(board_rows),
+        "board_event_quality_excluded_snapshots": sum(
+            1 for row in board_rows
+            if row.get("quality_status") is not None and row.get("quality_status") != "ok"
+        ),
         "board_count": len({(row["kind"], row["board_code"]) for row in board_rows}),
         "board_dates": dates,
         "board_date_count": len(dates),
