@@ -521,6 +521,45 @@ class U30CrossBoardTests(unittest.TestCase):
         self.assertIn("资金依据=", item["reason"])
         self.assertIn("技术依据=", item["reason"])
 
+    def test_u30_preserves_u01_u04_u28_strategy_roles_without_cross_unit_scoring(self):
+        day = "2026-12-29"
+        leader_outputs = {
+            "u01_leader": {
+                "unit_id": "u01_leader",
+                "payload": {
+                    "fact_ref": {"data_date": day},
+                    "recommend": [{"symbol": "sh600000", "name": "甲", "score": 88.0}],
+                },
+            },
+            "u04_ambush": {
+                "unit_id": "u04_ambush",
+                "payload": {
+                    "fact_ref": {"data_date": day},
+                    "recommend": [{"symbol": "sh600000", "name": "甲", "score": 72.0}],
+                },
+            },
+            "u28_pre_layout": {
+                "unit_id": "u28_pre_layout",
+                "payload": {
+                    "fact_ref": {"data_date": day},
+                    "early_watch": [{"symbol": "sh600000", "name": "甲", "score": None}],
+                },
+            },
+        }
+        watchlist = build_leader_competition_watch(
+            leader_outputs, [], [], as_of=day
+        )
+        self.assertEqual(len(watchlist), 1)
+        item = watchlist[0]
+        self.assertEqual(
+            item["source_units"], ["u01_leader", "u04_ambush", "u28_pre_layout"]
+        )
+        self.assertIn("u04_low_position_ambush_strategy_recommendation", item["unit_role"])
+        self.assertIn("u28_unscored_early_snapshot_watch", item["unit_role"])
+        self.assertIn("策略类型线索=低位观察、潜在龙头", item["reason"])
+        self.assertEqual(item["candidate_type"], "cross_unit_leader_competition_watch")
+        self.assertEqual(item["recommendation_scope"], "research_only_no_vote_no_central_rank")
+
     def test_u30_consumes_same_day_u13_industry_flow_without_reaggregation(self):
         sector_fact = {
             "kind": "sector_fund_flow_industry_daily",
