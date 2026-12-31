@@ -458,3 +458,24 @@ P4纯函数、公开输出消费和状态变化回归已由PR #359合入main；�
 - 同一股票同时出现在U01 recommend、U04 recommend、U28 early_watch时，U30保留三个独立来源与原角色，并并列标注“低位观察、潜在龙头”；候选类型和无中央投票范围不变。
 - 上游输出日期不是目标日时必须排除；来源缺失不以其他单元的分数或旧结果补齐。
 - 当前代码仍是U30研究原型；该映射的合成fixture测试不证明U04/U28在同一真实交易日均有有效生产公开输出。
+
+
+## 33. 2026-12-30/31真实公开输出核对（只读快照）
+
+### 33.1 独立策略公开输出
+runtime-data只读HEAD `5f21798405bec49b5cfd6a93d4ea6352890a5d28` 中，U01/U02/U03/U04/U28五份公开输出的 `data_date` 与各自 `payload.fact_ref.data_date` 均为 `2026-12-30`。离线按symbol并集核对得到74个唯一标的，其中15个至少出现在两个独立单元公开箱体中。按本蓝图角色映射，54个具有U04/U28低位策略角色、2个具有U01/U02同日recommend角色、19个落入重点观察回退类；类别允许重叠。**这只是公开输出静态交集审计，不是U30运行结果、不是独立盲测，也不是选股推荐。**
+- U01：recommend 2、candidate 3。
+- U02：recommend 0、candidate 4。
+- U03：recommend 4、candidate 8、watch 15。
+- U04：recommend 0、candidate 2。
+- U28：recommend 10、candidate 21、watch 31、early_watch 0。
+
+### 33.2 U13行业资金真实运行缺口
+- 2026-12-30 afterhours自然回执：U13 Run `u13_fund_flow-20261230230145-b8f8f7`，status=partial，`run_mode=same_day_afterhours_replay`，`sector_fetch_status=board_list_failed`，`sector_linkage_fact_available=false`，行业板块覆盖0、联动标注0、未知47。
+- 2026-12-31 premarket自然回执：U13 Run `u13_fund_flow-20261231075328-c89401`，`run_mode=stale_or_nontrading`；前10公开窗口3/5/10/20日各9/10完整；行业板块采集未可用。该模式不是新的行业采集成功证据。
+- runtime-data树中未发现 `sector_fund_flow_industry_daily` 事实。因此U30新增消费端目前只能输出UNKNOWN，不能产生真实行业资金依据。PR #476只补充诊断/时间质量合同，不应被描述成已修复本次自然运行的板块列表失败。
+
+### 33.3 U14与U30实际边界
+- runtime-data当前快照可见186份个股 `market_kline_daily` 最新事实，但无 `market_kline_daily_sh000001` 基准事实；U13/U14资金—价格同周期真实互验仍不成立。
+- runtime-data未发现U30公开输出；U30仍未注册、未调度、未自然运行。成员数据许可/完整同日成员快照也未获准/未验证。
+- 上述事实只用于明确当前阻塞，不得回填为U30结果或通过合成fixture替代。
