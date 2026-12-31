@@ -1,9 +1,16 @@
+## 2026-12-31 18:07 +08｜U14观察时效修复清洁移植与自然运行复核（E-171）
+- **基线与候选**：main基线 `dfe8843b5a84ec3f9228108d9a554508c2712979`；从PR #487仅移植 `ci/run_group.py`、`tests/test_watchdog_group_receipts.py` 与U14学习记录；PR #487原始changed files含报告/outbox/lock运行产物，不整支合并。E-171已加入ERRORS，等待清洁HEAD CI。
+- **自然运行证据**：Run `52913202931` 是自然`schedule`事件，watchdog未刷新U14；前序U14 Run `52889981136` 于10:56:12 +08开始，`source_timestamp=missing`、`date_basis=cross_source_sampled`、`date_verification_status=verified`。Run `52917001288` 与 `52920875953` 是`workflow_dispatch`，不是自然schedule；两次仍复用同一旧U14回执，不计入自然调度存活。
+- **当前最新U14回执**：Run `52931518804`（16:28:54 +08）U14 success、symbols=5586、cross_source_sampled、source_timestamp missing、date verification verified、written=0。日期验证不等于来源时间完整，也不等于观察新鲜。
+- **修复规则**：复用U14回执必须同时满足同日证据和观察年龄小于75分钟；provider timestamp必须可解析、非未来；cross_source_sampled优先使用collected_at，缺失时用组started_at作保守下界；时间缺失/非法/未来/达到75分钟即fail-closed并刷新U14。
+- **状态**：清洁分支`fix/u14-watchdog-observation-age-clean-20261231`；E-171使用既有指纹`stale_input_unlabeled`，不新造近义指纹。最终精确HEAD CI待完成；不改生产Cron、Secret、Runner、通知、provider、评分或交易逻辑。
+
 ## 2026-12-31 18:07 +08｜U13主线合入与U14候选复核（PR #492）
 - **基线与候选**：main基线 `6e2b17e9750fbb5cc759ee72e3f08c9e8e772217`；PR #492 HEAD `f5ae56f0403c1a32cda74b13016dc239ffa0f60b`，compare 20 ahead / 0 behind，18个变更文件；merge commit `70eeeaa6e7d776668d87511a3be444086e1fece3`，已合并main；未包含reports/runtime-data/outbox/lock/Secret。
 - **精确HEAD CI（该HEAD）**：U28最终HEAD Run `52946123755` / Job `163924032926` SUCCESS，`2914 tests / OK`，manifest 29 units / 0 errors / 2 warnings，artifact `18321848629`；Core/receipt-lineage Run `52946123757` / Job `163924033267` SUCCESS，完整测试 `2914 tests / OK`；fingerprint map Run `52946123594` SUCCESS；freshness Run `52946123585` SUCCESS。
 - **U13最新生产事实**：runtime-data Run `52931518804`（2026-12-31 16:28:54–16:31:28 +08，group=intraday/phase=afterhours），U13 `partial`、written=50；资金记录10202，49个目标覆盖47个，优先目标10/10；full provider timestamp=0、date-only=6000、unclassified=4202；内部一致性7562条/0 mismatch；provider switch=1；cross-source sign checked=0；行业板块覆盖0、linkage=0、49个UNKNOWN、board_list_failed；3/5/10/20日完整窗口各10只。说明代码候选改善时间/诊断语义，但供应商时间证据、行业资金联动与多源校验仍未恢复。
 - **U14最新生产事实**：同一Run中U14 `success`、symbols=5586、date_basis=cross_source_sampled、source_timestamp=missing、date_verification_status=verified、written=0。此前U14 Run `52889981136`为10:56:12 +08；15:55 watchdog Run `52927036575`未产生U14 receipt，旧main可把同日已验证但已过75分钟的快照继续复用。PR #487的观察年龄修复有真实问题依据，但原PR含报告/outbox/lock运行产物，不能整支合并；须只移植代码/测试/学习记录到最新main并精确复验。
-- **状态边界**：PR #492尚未合并；当前CI证明候选代码/契约通过，不证明U13供应商发布SLA、行业资金恢复、U14指数基准日K完整或真实设备通知送达。未做在线provider probe、生产事实写入或dispatch。
+- **状态边界**：PR #492已合并main（merge commit `70eeeaa6e7d776668d87511a3be444086e1fece3`）；最终精确HEAD CI通过，不证明U13供应商发布SLA、行业资金恢复、U14指数基准日K完整或真实设备通知送达。未做在线provider probe、生产事实写入或dispatch。
 
 ## 2026-12-31｜第一百零八段 04:47–：自然回执与交付链状态表只读对齐（RECEIPT_DELIVERY_CHAIN_ALIGNMENT_001）（as_of 2026-12-30T20:47:00Z；source_main_sha: 54010665）
 

@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
-  "source_ref": "refs/heads/main",
-  "source_head_sha": "70eeeaa6e7d776668d87511a3be444086e1fece3",
-  "errors_blob_sha": "79fc9876af2f0dd8c138efe34d86c16629cd1590",
+  "source_ref": "refs/heads/fix/u14-watchdog-observation-age-clean-20261231",
+  "source_head_sha": "bf8e54658968924a9bdf82008807897d8e260752",
+  "errors_blob_sha": "f334e11c01c3f853b156e1244c78a8202050e2e2",
   "inventory": {
-    "heading_blocks": 80,
-    "unique_error_ids": 62,
+    "heading_blocks": 81,
+    "unique_error_ids": 63,
     "duplicate_heading_ids": {
       "E-110": 2,
       "E-114": 2,
@@ -904,6 +904,23 @@
       "notes": "The first-observation preservation key omitted vendor identity. A successful provider switch could inherit the prior provider's observation time. Key now includes (data_date, vendor) within symbol scope; same-provider refresh preserves, cross-provider switch resets to actual current observation. Exact-head U28 CI passed 2858 tests; no production PIT or provider SLA validation. Clean current-main candidate PR #492 exact HEAD 0597533: U28 Run 52945851777 / Job 163923123019 passed 2914 tests; manifest 29/0/2. A later PROGRESS/learning sync created a new docs-only HEAD, so final docs-sync CI is still required.",
       "test_run_id": "52945851777",
       "test_job_id": "163923123019"
+    },
+    {
+      "error_id": "E-171",
+      "fingerprint": "stale_input_unlabeled",
+      "related_fingerprints": [
+        "runtime_readiness_mismatch"
+      ],
+      "root_cause_status": "confirmed",
+      "recurrence_count": 1,
+      "observation_count": 3,
+      "regression_test": "tests/test_watchdog_group_receipts.py::test_cross_source_sampled_same_day_receipt_expires_after_refresh_window; tests/test_watchdog_group_receipts.py::test_cross_source_sampled_receipt_is_reusable_inside_refresh_window; tests/test_watchdog_group_receipts.py::test_cross_source_sampled_uses_explicit_collection_time_and_fails_closed_without_time; tests/test_watchdog_group_receipts.py::test_market_feed_receipt_rejects_malformed_and_future_source_time; tests/test_watchdog_group_receipts.py::test_stale_or_failed_market_receipt_triggers_u14_refresh",
+      "regression_test_status": "pending_clean_main_exact_head_CI",
+      "recorded_date": "2026-12-31",
+      "run_id": "52913202931;52917001288;52920875953",
+      "head_sha": "3a35c217f44fd4480b1ea73fb3220d07be34b6aa",
+      "fact_date": "2026-12-31",
+      "notes": "One natural schedule event (52913202931) and two workflow_dispatch observations (52917001288, 52920875953). Only the first counts as natural liveness. All reused the 10:56:12 U14 receipt with source_timestamp missing and cross_source_sampled date verification; watchdog lacked an observation-age gate. Candidate fix requires non-future observation age <75 minutes; clean-main exact-head CI pending."
     }
   ],
   "limitations": [

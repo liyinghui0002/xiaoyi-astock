@@ -332,3 +332,8 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 ## 2026-12-31｜U13资金证据可信度补强
 - `docs/U13_FUND_FACT_QUALITY_CONTRACT.md`：U13来源时间、供应商首次观察血缘、待源发布/过期判定、行业资金失败分类与多源符号校验的权威契约。
 - `docs/self_learning/U13_SECTOR_FAILURE_DIAGNOSTICS_001.md`：E-167/E-168/E-169相关根因、回归与证据边界；真实行业覆盖、供应商发布SLA和自然U13回执仍以最新生产回执核验。
+
+## 2026-12-31｜U14观察时效与watchdog回执新鲜度
+- `ci/run_group.py::_market_feed_observation_complete`：U14复用条件同时校验日期证据与观察年龄；跨源抽样时间缺失时使用组started_at作保守下界，过期/未来/非法时间fail-closed。
+- `tests/test_watchdog_group_receipts.py`：覆盖75分钟边界、同日抽样新鲜/过期、缺失采集时间及U14刷新顺序。
+- `docs/self_learning/2026-12-31-u14-watchdog-observation-age.md`：自然schedule与workflow_dispatch复现证据、E-171根因及生产验证边界。
