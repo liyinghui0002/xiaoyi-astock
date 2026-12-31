@@ -30,7 +30,7 @@
 
 ## 验收状态
 
-- 代码与测试已写入 PR #476 分支；待该分支最新 HEAD 的 CI 完成后再更新此处状态。
+- 代码/测试树在 PR #476 HEAD `d411a9244f1db5d410b1d725712945e39a82df9` 验证：U28 pre-layout、core/receipt regression、notification-safety 均 `2882 tests / OK`，fingerprint SUCCESS。该 HEAD 的 freshness 仅因 `main` 后续报告提交 `b95c75abedc75000ab5243405978156b27241cea` 而落后 1 个 commit；最终文档-only HEAD `e65d0c263c18e29bf8c36bbcbc882789128d1af8` 尚待与下一次自然报告提交后的 main 同步并复验 freshness。
 - 生产自然验证仍需后续 watchdog 回执直接出现 \`target_day\`，并核对 U27 coverage.day、报告文件名和 outbox 日期一致。
 - Provider accepted 不等于设备收件；设备收件无可信回执或用户确认时仍为 UNKNOWN。
 
