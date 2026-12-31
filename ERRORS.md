@@ -973,3 +973,13 @@
 - **回归测试**：`tests/test_watchdog_group_receipts.py::test_cross_source_sampled_same_day_receipt_expires_after_refresh_window`、`test_cross_source_sampled_receipt_is_reusable_inside_refresh_window`、`test_cross_source_sampled_uses_explicit_collection_time_and_fails_closed_without_time`、`test_market_feed_receipt_rejects_malformed_and_future_source_time`、`test_stale_or_failed_market_receipt_triggers_u14_refresh`。
 - **验证边界**：旧候选HEAD `3a35c217f44fd4480b1ea73fb3220d07be34b6aa` 的历史CI通过2879 tests；清洁主线候选需在当前HEAD重新验证。该修复不证明新U14 provider请求成功、source_timestamp完整或指数基准K线完整；不改生产Cron、Secret、Runner、通知、provider、评分或交易逻辑。
 
+
+## E-170｜U27 target_day存在于原始组摘要但被安全runtime-data回执白名单丢弃（2026-12-31）
+
+- **主指纹**：`receipt_field_dropped_by_sanitizer`；关联：`lineage_evidence_gap`。
+- **自然运行证据**：GitHub自然schedule Run `52865694560`（2026-12-31 07:53 +08，checkout `3363e9a9f960e7b4e1515f4ba6511931031b2bd9`）执行watchdog catchup；U27产出 `reports/closing_brief_2026-12-30.md`、coverage.day=`2026-12-30`。但runtime-data组回执 `data/logs/ci_watchdog_20261231_075328_178415_52865694560.json` 不含 `target_day`。
+- **根因**：`ci/run_group.py`原始组摘要已包含`target_day`，但`ci/snapshot.py::_sanitize_ci_receipt`安全白名单未保留，导致净化后持久化证据丢失目标日参数血缘。
+- **边界**：报告文件名和U27 coverage.day只能证明消费者输出日期，不能代替组回执直接证明调度参数；不得从文件名反推并声称target_day已持久化。
+- **修复**：新增严格`_safe_ci_date`，仅接受规范`YYYY-MM-DD`；安全组回执保留`target_day`，非法/缺失为null。新增stage回读测试和启动preflight规则标记。
+- **验证**：旧PR #476的历史候选曾通过2882 tests，但基于旧main，不能作为当前主线验收。清洁main候选必须以本PR最终精确HEAD重新跑U28/Core、preflight、freshness和fingerprint CI。
+- **生产待验证**：下一次自然watchdog runtime-data回执必须直接出现合法`target_day`，并与U27 coverage.day、报告文件名和outbox日期一致；设备实收仍独立验收。
