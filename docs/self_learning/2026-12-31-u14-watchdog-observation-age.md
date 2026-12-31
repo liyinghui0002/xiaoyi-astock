@@ -48,3 +48,7 @@ This document describes a feature-branch candidate. It is not merged or deployed
 - PR #494已合并main；PR HEAD `bcf842895dae8f286183634ecfd32b3e5e360713`，merge commit `87145e3467a5d2c27d2a93c704ea45075fca6807`。
 - 最终精确HEAD U28 Run `52946688783` / Job `163925914011`：2917 tests / OK；Core/receipt-lineage Run `52946688934` / Job `163925915189`：2917 tests / OK；fingerprint map Run `52946688814` SUCCESS；freshness Run `52946688782` SUCCESS；manifest 29/0/2。
 - 代码已进入main，但合并后自然watchdog尚未回读；下一个自然watchdog需核对是否按观察年龄刷新U14、产生新的U14回执。provider source_timestamp仍缺失，不得将该代码合并称为数据源恢复。
+
+## 最新runtime-data复核（Run 52938031925，2026-12-31 17:16–17:20 +08）
+
+U14再次status=success、symbols=5586、date_basis=cross_source_sampled、source_timestamp=missing、date_verification_status=verified、written=0。该组消费的market_kline_daily事实采集于16:29:51，source_timestamp仍missing、quality_status=partial；个股K线样本quality_status=ok但source_timestamp也missing。PR #494合并后尚无新的自然watchdog/U14回执，因此75分钟观察年龄保护尚未完成生产回读验收。
