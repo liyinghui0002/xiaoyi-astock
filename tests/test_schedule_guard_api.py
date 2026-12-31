@@ -114,5 +114,27 @@ class ScheduleGuardApiTests(unittest.TestCase):
         self.assertIn("--max-time", command)
 
 
+    def test_direct_script_entrypoint_imports_registry_without_package_path(self):
+        from pathlib import Path
+        import os
+        import subprocess
+        import sys
+
+        root = Path(__file__).resolve().parents[1]
+        env = os.environ.copy()
+        env.pop("GH_TOKEN", None)
+        result = subprocess.run(
+            [sys.executable, str(root / "ci" / "schedule_guard.py")],
+            cwd=root,
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("GUARD_RESULT=error_missing_token", result.stdout)
+        self.assertNotIn("ModuleNotFoundError", result.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
