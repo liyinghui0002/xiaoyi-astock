@@ -622,3 +622,7 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 ## SCHEDULE_GROUP_AWARE_WATCHDOG_001｜按目标Cron组识别自然调度活性
 
 自然schedule必须同时核对event与run-name中的Cron，并经`ci.schedule_registry.SCHEDULE_MAP`映射业务组。15:05–16:10只接受afterhours/watchdog自然Cron；迟到auction/premarket不得掩盖盘后缺失。workflow_dispatch不算自然活性，近期watchdog dispatch只走独立冷却；未知状态/时间fail-closed。run-name需显式输出Cron或manual group，下一自然tick回读真实API display_title。
+
+## U14_INDEX_PROVIDER_RIGHTS_GATE_001｜五指数历史K线供应商许可与PIT隔离
+
+U14指数历史K线必须逐endpoint核对覆盖、字段单位、发布时间和使用权；书面授权未核实前只允许离线规范化/比较，不运行在线探针、不写生产facts/runtime-data、不接入生产collector。provider timestamp缺失不得伪造；date-only只以真实first observation给availability上界；历史重建PIT=false；零样本比较incomplete，不得match。
