@@ -249,10 +249,11 @@ PR #522最新Owner审查（2026-12-31 20:35:24Z）进一步确认：
 
 | 新PR | 精确HEAD | compare | Freshness / CI回执 | 当前状态 |
 |---|---|---:|---|---|
-| #525 全系统演进文档 | `3c7d82e0e66f0306392f7a27f2b06db35e45d9d7` | 8/0 | Run `53041361838` / Job `164241387641` SUCCESS；pr=525、head_sha精确匹配、reasons=[] | Draft；文档候选，未同步权威母版 |
+| #525 全系统演进文档 | `440ccb333ee9454ccd004187387c1762c62da4ab` | 10/0 | Run `53041511751` / Job `164241841019` SUCCESS；pr=525、head_sha精确匹配、reasons=[] | Draft；文档候选，未同步权威母版 |
 | #526 U26短周期候选 | `834dcf4da1f293fc4739d5eeb4a26bbe3e8f9702` | 5/0 | Freshness `53040670351` SUCCESS；U28 tests `53040670382` SUCCESS；2973 tests / OK；U26 26 tests / OK | Draft；60日成熟语义保留，3/5/10/20日为review候选 |
 | #527 U30整合 | `c2df9a02b1b0ce3174a23b265abb2c3a6d464906` | 19/0 | Freshness `53040903079`、Core/receipt `53040903080`、U28 `53040903149`、U27 `53040903173`均SUCCESS；3014 tests / OK；U30 108 tests / OK | Draft；代码CI通过，数据许可/PIT/注册/自然运行仍阻塞 |
 | #528 U14来源权利记录 | `b806064b6ffd738401965ffc9a2f256fbce5a2f9` | 1/0 | Freshness `53040931220` SUCCESS | Draft；仅文档，benchmark UNKNOWN |
+| #529 分支隔离恢复 | `ec9ea1fbc9f3631775afc1347376e93376a83677` | 6/0 | Freshness `53041928568` SUCCESS；U28 `53041928565` / Job `164243194003` SUCCESS；2974 tests / OK；新增3项隔离恢复负向/只读测试PASS | Draft；manifest记录与测试，未执行apply/delete/隔离 |
 
 ### U26夹具修复复用回执
 
@@ -291,3 +292,12 @@ PR #522最新Owner审查（2026-12-31 20:35:24Z）进一步确认：
 - #521由#525承接；#522由#527承接；#523由#526承接；#524由#528承接。旧PR均保留Draft/Open，body已标注历史候选，避免未经授权关闭或强推。
 - #519仍有加权`resonance_score`与排序Review冲突，不合并该版本；#450落后284个提交，不作为当前蓝图同步源；#518来源权利门禁仍是U14外部依赖。
 - main权威`docs/blueprint.md`、`PROGRESS.md`、`AGENTS.md`和启动自检未改。共享文件单写者协调完成前不覆盖其他PR的认领范围。
+
+
+### #529 分支隔离恢复精确回执
+
+- 新分支基于main `83003004076ce72e877394e88519aa2b8c2ac612`，HEAD `ec9ea1fbc9f3631775afc1347376e93376a83677`，6 ahead / 0 behind。
+- Freshness Run `53041928568` / Job `164243193050` SUCCESS，PR 529、head_sha精确匹配、reasons=[]。
+- U28 Run `53041928565` / Job `164243194003` SUCCESS，PR merge-ref checkout `9db1913`包含精确HEAD与当前main，2974 tests / OK。
+- 三项新增回归通过：source+archive双缺失保持`archive_missing_hold`；exact archive恢复后只读输出`ready_for_confirmed_quarantine`且不删除/不写`archive_ref`/不伪造`quarantined_at`；开放PR引用已有archive时保持`waiting_for_dependency`。
+- 旧#514候选中的PROGRESS与报告/outbox锁文件未迁移，避免共享写入冲突和历史运行产物重放；只读manifest/ref核对须在新HEAD再执行，当前不做apply/delete。
