@@ -4127,3 +4127,14 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - **审核时点**：用户所述「各单元推荐完 3–4 小时后审核」在现有 `ci/schedule_registry.py` 无对应 cron 组（最晚 `afterhours` UTC 7:10 / `watchdog` UTC 7:45）；原型把滞后小时数做成调用方显式提供的元数据 `--review-lag-hours`，**不读时钟、不改 cron/调度**，真实时点须 Owner 单独决策。
 - **一览表与接口同步**：PROGRESS 第一百一十二段 / 本报告 / 契约 `docs/U31_RESONANCE_EVIDENCE_MATRIX_CONTRACT.md` / 单元蓝图 `docs/unit_blueprints/U31-cross-unit-resonance.md` / deployment 第二十二节 / 自我学习箱 / 云仓资料权威回写；接口与合并状态随段 113/114 逐段补齐。
 - **状态分层**：演进稿候选 / main 权威母版 / 只读核查 / 契约已写 / 原型代码 / 规则接线 / 本地测试 / 精确 HEAD CI / 已合并 / 架构审查 / 独立单元实现 / 注册 / 调度 / 部署 / 自然运行 / 真实行情验收 / 生产验收互不冒充；双负向：并列证据不等于推荐，`unknown`/`insufficient_data`/无充分共振候选不等于资金不认可或单元错误。
+
+
+### 48.5 续节｜U31 只读并列证据矩阵（段 113，`U31_RESONANCE_EVIDENCE_MATRIX_001`）
+
+- **定位**：不新增章号、不改写 §47/§48 既有结论；承接段 112 的大蓝图对账、PR #525 演进补充稿 §2.5/§7 与 SYS-12，以及 §47.9 允许的「最小只读汇总」。把用户「30 个小单元推荐完后的跨单元二次审核」按**只读证据矩阵原型**落地；不是中央评分器、不是推荐裁决、不是门禁、不是注册或部署指令。
+- **红线口径**：用户 2026-12-06 / v3.4「不合并总分、不排名」未被「继续」撤销，PR #519 加权 `resonance_score`/`top_symbols` 已被 Owner Review 否决。原型 `governance` 恒 `composite_score=False`/`weighted_sum=False`/`ranking=False`/`vote=False`/`non_gate=True`/`adjudication=none`/`ordering=symbol_lexicographic_stable_not_ranking`，静态守卫固化；修订须 Owner 单独显式指令与文档化架构修订。
+- **并列证据**：逐单元支持/观察与原始理由、`source_independence`（同来源不重复计数，单元数不等于独立证据数）、`divergence`（反对理由/失效条件）、资金五态、消息面线索、题材/板块单元级同名、`price_shape`（复用 `core.features.kline_features` 与已发布 K 线事实）、`risk_gaps` 与描述性 `evidence_completeness`（非分数）；证据不足输出「无充分共振候选」，不凑数。
+- **PIT 与知识模式**：历史重建口径 `public_history_reconstruction`、`source_timestamp=missing`、`pit_eligible_claim=False`，事实日期落后标 `staleness_note`；不把采集时间冒充源端时间、不把 UNKNOWN 当零（§2.3）。
+- **审核时点**：`--review-lag-hours` 仅调用方声明元数据，不读时钟、不改 cron；18:10–19:10 北京无对应调度组，真实时点留 Owner。
+- **一览表与接口同步**：PROGRESS 第一百一十三段 / 唯一契约 / 单元蓝图 / deployment 第二十二节 / 18 项守卫 / 自我学习箱 / 云仓资料权威回写；四方规则接线待 #518/#519 集成对账后按契约清单核销。
+- **状态分层**：契约已写 / 原型代码 / 本地守卫 / 精确 HEAD CI / 已合并 / 四方接线 / 架构审查 / 独立单元实现 / 注册 / 调度 / 部署 / 自然运行 / 真实行情验收 / 生产验收互不冒充；双负向：并列证据与待审核重合观察行不等于推荐，`unknown`/`insufficient_data`/无充分共振候选不等于资金不认可或单元错误。

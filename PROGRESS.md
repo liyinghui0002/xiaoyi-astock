@@ -1,3 +1,15 @@
+## 2027-01-01｜第一百一十三段：U31 跨单元共振只读并列证据矩阵原型（`U31_RESONANCE_EVIDENCE_MATRIX_001`）
+
+- **落地**：唯一入口 `ci/u31_resonance_evidence_matrix.py`、唯一契约 `docs/U31_RESONANCE_EVIDENCE_MATRIX_CONTRACT.md`、单元蓝图 `docs/unit_blueprints/U31-cross-unit-resonance.md`、守卫 `tests/test_u31_resonance_evidence_matrix.py`（18 项）、deployment 第二十二节接口登记。**不注册 U31、不写 `registry.py`/`PLANNED`/调度组/cron、不部署**。
+- **红线执行**：严格承接用户 12-06 / v3.4「不合并总分、不排名」与 #519 Review 否决结论——`governance` 恒 `composite_score=False`/`weighted_sum=False`/`ranking=False`/`vote=False`/`non_gate=True`/`adjudication=none`/`ordering=symbol_lexicographic_stable_not_ranking`；静态守卫断言可执行 token 无 `RESONANCE_WEIGHTS`/`resonance_score`/`top_symbols`/按分排序，且无网络/时钟/dispatch 导入。
+- **并列证据字段**：逐单元 `unit_evidence`（support/observe、原始 reason/score 透传、source_ids/fact_ref）、`source_independence`（同来源不重复计数、单元数≠独立证据数）、`divergence`（doubt 反对理由/失效条件/观察理由）、`fund_support`（复用 `core.fund_attitude` 五态）、`news_support`（U10/U15/U16/U27，`published_at=missing` 不推断时点）、`theme_heat`/`sector_move`（U11/U05 精确同名、`unit_level_only`）、`price_response`（U30 未注册 `not_observed`）、`price_shape`（复用 `core.features.kline_features` + 已发布 K 线事实）、`risk_gaps`、描述性 `evidence_completeness`（非分数/等级/排名）。
+- **PIT 纪律**：只取 `quality.status=ok` 且 `data_date <= --data-date` 的最新已发布 `market_kline_daily_*` 事实；标 `knowledge_mode=public_history_reconstruction`、`source_timestamp_state=missing`、`pit_eligible_claim=False` 与 `staleness_note`，不把采集时间冒充源端时间、不把历史重建冒充系统采集 PIT。
+- **审核时点**：用户所述「推荐完 3–4 小时再审核」做成 `--review-lag-hours` 调用方显式元数据（0–24 整数，越界 `invalid_review_lag`），不读时钟、不改 cron；现有最晚自然组 `afterhours` UTC 7:10 / `watchdog` UTC 7:45，18:10–19:10 北京无对应组，真实时点留 Owner 决策。
+- **实测（`runtime-data` `7b2ee568`，`--review-lag-hours 4`）**：24 单元 → 127 并列证据行、46 多单元、36 来源独立、15 来源未知、2 `fund_backed`、12 消息线索、25 题材命中、25 板块命中、14 K 线形态、45 待二次审核重合观察行（2 行带资金支撑）；support 131 / observe 104 / doubted 0；U26 120 案例 / 11 历史共识组仅交叉对照。两个「来源独立+资金支撑+K线形态」结构描述行 `sz002268`/`sz002439`，**不是推荐或排名**。
+- **验证**：`python3 tests/test_u31_resonance_evidence_matrix.py` 18 tests OK；`python3 -m unittest discover -s tests` 2990 tests，3 项失败均为已登记墙钟依赖历史 fixture（`test_override_force_closed`、`test_outputs_emit_keeps_reason_in_extra`、`test_outputs_plan_strong_boxes_with_reason`，见 #525 README §10 / #526/#527 修复候选），与本原型无关，不冒充全量通过。
+- **四方接线待办**：AGENTS 规则段、preflight `REQUIRED_FILES` 与两个 `REQUIRED_MARKERS`、启动自检段、workflow 精确 paths/专项步骤被 #518/#519 认领，本轮不触碰，按契约第五节清单待集成对账后核销；新增守卫由现有 U28 全量 unit-tests 自动发现。
+- **层级**：契约/代码/单元蓝图/接口登记/本地守卫已完成；精确 HEAD CI、合并、四方接线、架构审查、独立单元实现、注册、调度、部署、自然运行、生产验收均未发生，互不冒充。
+
 ## 2027-01-01 07:19 +08｜第一百一十二段：U31 大蓝图更改对账 + 优化建议报告（`U31_RESONANCE_EVIDENCE_MATRIX_CHECK_001`）
 
 - **用户「继续」断点续传**：先按四步对账（PROGRESS 顶部段 → 蓝图书节结构 → 关键词命中文件 → 已核实入口复跑）。main 相对上轮 `3cb6e9ff` 仅前进 5 个 `reports: 自动运行产出` 提交至 `83003004`；`runtime-data` `7b2ee568` 未变；37 开放 PR（36 Draft）；registry 仍 29 单元、preflight pass、manifest 29/0/2。

@@ -1,0 +1,72 @@
+# U31 跨单元综合共振｜单元蓝图（只读证据矩阵原型）
+
+> **状态**：`NOT_STARTED → CODE_READY（候选分支）`；U31 **未注册、未调度、未部署、未生产验收**。本蓝图是 PR #525 演进补充稿 §2.5 / §7 与矩阵 SYS-12 的实施登记，**不替代 main `docs/blueprint.md`**，不构成架构修订或 Owner 授权。
+
+## 1. 定位
+
+用户 2027-01-01 表述：在 30 个小单元各自推荐完之后，做**跨单元二次审核**，把「多单元共振/重合、资金支撑、消息面支撑、板块异动支撑、曲线/位置/技术形态」并列对照，审核时点约推荐后 3–4 小时。
+
+演进稿定义（§2.5）：U31 是**跨单元二次研究层**，只读接收各单元已发布的结论、理由和证据引用；识别跨单元重复发现、观点分歧、证据来源独立性、资金态度、板块联动、题材热度、价格响应和风险缺口；输出并列展示「哪些单元支持/反对、各自理由、证据是否独立、哪些事实仍未知」。
+
+**准入顺序（§7）**：先建立只读证据矩阵原型，输入只允许读取已发布的公开单元输出和事实引用；先用历史快照/隔离测试验证来源独立性、重复引用、观点分歧、证据缺失和输出稳定性；完成架构审查后再决定是否形成独立单元实现；**不得先创建总分/总排名**。
+
+**红线纠偏**：用户 2026-12-06「不做六只股票内部排名，不输出综合总分」与 v3.4「不合并总分、不排名」未被「继续」撤销；PR #519 的加权 `resonance_score` / `top_symbols` 已被 Owner Review 否决。故 U31 原型**无总分、无排名、无投票、无写回、非门禁、fail-open**。
+
+## 2. 一览表
+
+| 项 | 内容 |
+|---|---|
+| 单元 ID | `u31_cross_unit_resonance`（**目标 ID，未写入 registry/PLANNED**） |
+| 目标职责 | 跨单元独立证据共振与分歧研究（矩阵第 52 行：`补建（先只读原型）`，P1） |
+| 逻辑责任域 | 不新增域；按 §2.6 六域，U30/U31 均须各自独立准入后才纳入映射 |
+| 输入 | 公开输出池 `*/latest.json`（按已核实 `data_date` 严格过滤）、已发布 `market_kline_daily_*` 事实、可选 U26 案例库 |
+| 输出 | 并列证据矩阵（JSON / Markdown），stdout 或调用方指定的本地报告 |
+| 调用方参数 | `--data-date`（必填）、`--facts-dir`、`--cases`、`--review-lag-hours`、`--format`、`--output` |
+| 唯一入口 | `ci/u31_resonance_evidence_matrix.py` |
+| 唯一契约 | `docs/U31_RESONANCE_EVIDENCE_MATRIX_CONTRACT.md` |
+| 守卫 | `tests/test_u31_resonance_evidence_matrix.py`（18 项） |
+| 注册/调度 | 均无；不写 `registry.py`、`PLANNED`、`ci/run_group.py`、`ci/schedule_registry.py`、cron |
+| 审核时点 | `--review-lag-hours` 仅元数据；现有 cron 最晚 `afterhours` UTC 7:10 / `watchdog` UTC 7:45，18:10–19:10 北京无对应组，须 Owner 单独指定 |
+
+## 3. 用户列举维度的落地映射
+
+| 用户维度 | 落地字段 | 权威来源 | 状态/局限 |
+|---|---|---|---|
+| 多单元共振 / 重合 | `unit_evidence` / `unit_count` / `strong_units` | 24 个单元公开票箱；`ci.unit_consensus_audit.build_consensus` 语义 | 单元数不等于独立证据数；U26 案例仅交叉对照 |
+| 资金支撑 | `fund_support` | `core.fund_attitude.classify_fund_attitude` + U13 `flow_windows` | 五态；窗口不完整 `insufficient_data`，不代理补齐 |
+| 消息面支撑 | `news_support` | U10 `symbols`、U15/U16 `global_news`、U27 `source_sections` | `published_at=missing` 不推断消息时点；全局新闻不归因个股 |
+| 板块异动 / 话题热度 | `sector_move` / `theme_heat` | U05 `top_boards`、U11 `hot` × 单元 `main_lines` 精确同名 | `unit_level_only=True`，不臆造个股成分映射 |
+| 曲线 / 位置 / 技术形态 | `price_shape` | `core.features.kline_features` + 已发布 `market_kline_daily_*` | `public_history_reconstruction`、`source_timestamp=missing`、`pit_eligible_claim=False` |
+| 价格响应（§2.5 提及） | `price_response` | U30 未注册/无公开输出 | `not_observed`，不臆造 |
+| 观点分歧 / 风险缺口 | `divergence` / `risk_gaps` | U19 `doubted`、U29 `watch/pending`、`risks`、`invalid_conditions` | 保留反对理由与失效条件，不覆盖上游 |
+
+## 4. 去重与复用
+
+- 复用 `ci.unit_consensus_audit.build_consensus`（U26 历史共识语义）、`core.fund_attitude`（资金五态单一语义源）、`core.features.kline_features`（U07 已用的纯计算技术特征）；静态守卫固化复用事实。
+- 复用 PR #519 已获认可的**只读数据接入**部分；**不复用**其 `RESONANCE_WEIGHTS` / `resonance_score` / `top_symbols` / 按分排序。
+- 不重复 U19（个股级二次复核，输出确认/存疑）、不替代 U27（展示各单元自己的结果）、不覆盖 U23–U26 学习链、不建立 §2.4 禁止的业务评分/投票/否决/跨单元强制门禁。
+- U08 私有持仓与做 T 输出排除；`market_all` 恒排除（专用嵌套分支）；不读 GitHub、不读 Secret、不发网络请求。
+
+## 5. 实测（`runtime-data` `7b2ee568`，2026-12-31，`--review-lag-hours 4`）
+
+24 单元 → 127 并列证据行、46 多单元、36 来源独立、15 来源未知、2 `fund_backed`、12 消息线索、25 题材命中、25 板块命中、14 K 线形态、45 待二次审核重合观察行（其中 2 行带资金支撑）；support 131 / observe 104 / doubted 0；U26 120 案例 → 11 历史共识组（仅交叉对照）。两个「来源独立 + 资金支撑 + K 线形态」结构标签行：`sz002268`（8 单元）、`sz002439`（6 单元）——结构描述，**不是推荐或排名**。
+
+18 项守卫 OK；main 全量 2990 项中 3 项为已登记的墙钟依赖历史 fixture 失败，与本原型无关。
+
+## 6. 准入清单（须 Owner 逐项核销）
+
+| # | 门槛 | 当前 |
+|---|---|---|
+| 1 | 历史快照 / 隔离测试验证来源独立性、重复引用、观点分歧、证据缺失、输出稳定性 | 18 项守卫已覆盖，待独立架构审查 |
+| 2 | 「不合并总分、不排名」是否修订 | **未修订**；须 Owner 单独显式指令 + 文档化架构修订 |
+| 3 | 架构审查通过后才决定独立单元实现 | 待 Owner |
+| 4 | registry / 六域映射正式纳入 | 未纳入 |
+| 5 | 审核时点与调度组（推荐后 3–4 小时） | 无对应 cron；`--review-lag-hours` 仅元数据 |
+| 6 | 权威个股成分映射 / 消息发布时间 / 真实 PIT K 线 | 均缺，标 UNKNOWN，不臆造 |
+| 7 | 自然运行回执 / 真实行情验收 / 生产验收 | 均未发生 |
+
+## 7. 边界与状态分层
+
+不改 `registry.py`/`PLANNED`/单元代码/评分/阈值/调度组/三层白名单/cron/Secret/Runner/通知/交易/U08/`runtime-data`；不 `run_now`/dispatch/rerun/cancel；零网络/零时钟/零日历；默认 stdout 不写盘。
+
+演进稿候选 / main 权威母版 / 只读核查 / 契约已写 / 原型代码 / 本地守卫 / 精确 HEAD CI / 已合并 / 四方规则接线 / 架构审查 / 独立单元实现 / 注册 / 调度 / 部署 / 自然运行 / 真实行情验收 / 生产验收互不冒充。**双负向**：并列证据矩阵与「待二次审核重合观察行」不等于推荐、筛选结果或买卖建议；`unknown` / `insufficient_data` / 无充分共振候选不等于资金不认可、消息不存在或单元判断错误。
