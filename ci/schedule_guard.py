@@ -51,10 +51,10 @@ def guard_reason(now: datetime, runs: list[dict]) -> str:
     # Only a genuine GitHub schedule event is evidence that the natural
     # scheduler is alive. workflow_dispatch / workflow_run / push executions
     # may be useful work, but must never mask a missing schedule delivery.
-    scheduled_runs = [r for r in runs if r.get("event") == "schedule"]
-    active = [r for r in scheduled_runs if r.get("status") in ("in_progress", "queued", "waiting")]
+    active = [r for r in runs if r.get("status") in ("in_progress", "queued", "waiting")]
     if active:
         return "skip_active_run"
+    scheduled_runs = [r for r in runs if r.get("event") == "schedule"]
     if scheduled_runs:
         try:
             latest = max(
@@ -75,14 +75,14 @@ def guard_reason(now: datetime, runs: list[dict]) -> str:
 
 def _api(token: str, path: str, method: str = "GET", body: dict | None = None) -> tuple[int, str]:
     cmd = ["curl", "--silent", "--show-error", "--fail-with-body",
-           "--write-out", "\\n%{http_code}", "-X", method,
+           "--write-out", "\n%{http_code}", "-X", method,
            "-H", f"Authorization: Bearer {token}",
            "-H", "Accept: application/vnd.github+json"]
     if body is not None:
         cmd += ["-H", "Content-Type: application/json", "-d", json.dumps(body)]
     cmd.append(f"https://api.github.com{path}")
     out = subprocess.run(cmd, capture_output=True, text=True)
-    payload, separator, status_text = out.stdout.rpartition("\\n")
+    payload, separator, status_text = out.stdout.rpartition("\n")
     try:
         http_status = int(status_text) if separator else 0
     except ValueError:
