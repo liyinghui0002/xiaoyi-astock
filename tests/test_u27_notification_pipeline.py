@@ -528,16 +528,25 @@ with _worker_lock(Path(sys.argv[1])) as acquired:
         with patch("core.notifications.market_context", side_effect=lambda now=None: {"trade_day_status": True, "now": now.isoformat()}):
             self.assertEqual(report_notification_window_state(
                 "morning_report", datetime(2026, 12, 29, 8, 40, tzinfo=sh)), "open")
+            # E-166 放宽后：补跑迟到时窗口内自动入队，不再依赖人工豁免补发。
             self.assertEqual(report_notification_window_state(
-                "morning_report", datetime(2026, 12, 29, 8, 56, tzinfo=sh)), "expired")
+                "morning_report", datetime(2026, 12, 29, 8, 56, tzinfo=sh)), "open")
+            self.assertEqual(report_notification_window_state(
+                "morning_report", datetime(2026, 12, 29, 9, 40, tzinfo=sh)), "open")
+            self.assertEqual(report_notification_window_state(
+                "morning_report", datetime(2026, 12, 29, 9, 41, tzinfo=sh)), "expired")
             self.assertEqual(report_notification_window_state(
                 "close_watch_report", datetime(2026, 12, 29, 14, 50, tzinfo=sh)), "open")
             self.assertEqual(report_notification_window_state(
-                "close_watch_report", datetime(2026, 12, 29, 15, 1, tzinfo=sh)), "expired")
+                "close_watch_report", datetime(2026, 12, 29, 15, 1, tzinfo=sh)), "open")
+            self.assertEqual(report_notification_window_state(
+                "close_watch_report", datetime(2026, 12, 29, 15, 11, tzinfo=sh)), "expired")
             self.assertEqual(report_notification_window_state(
                 "closing_report", datetime(2026, 12, 29, 15, 10, tzinfo=sh)), "open")
             self.assertEqual(report_notification_window_state(
-                "closing_report", datetime(2026, 12, 29, 15, 31, tzinfo=sh)), "expired")
+                "closing_report", datetime(2026, 12, 29, 15, 31, tzinfo=sh)), "open")
+            self.assertEqual(report_notification_window_state(
+                "closing_report", datetime(2026, 12, 29, 16, 1, tzinfo=sh)), "expired")
         with patch("core.notifications.market_context", return_value={"trade_day_status": None}):
             self.assertEqual(report_notification_window_state(
                 "closing_report", datetime(2026, 12, 29, 15, 10, tzinfo=sh)), "unknown")
