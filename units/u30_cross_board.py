@@ -1391,6 +1391,29 @@ def build_leader_competition_watch(
                 sector_flow_parts.append(f"{board_name}行业资金UNKNOWN:{reason or 'unqualified'}")
         if sector_flow_parts:
             sector_basis += "；行业资金依据=" + "、".join(sector_flow_parts)
+        result_type_hints = []
+        has_low_position_strategy_role = any(
+            role.startswith((
+                "u04_low_position_ambush_strategy_",
+                "u28_pre_layout_",
+                "u28_unscored_early_snapshot_",
+            ))
+            for role in roles
+        )
+        has_potential_leader_strategy_recommendation = any(
+            role in {
+                "u01_current_leader_strategy_recommendation",
+                "u02_substitute_strategy_recommendation",
+            }
+            for role in roles
+        )
+        if has_low_position_strategy_role:
+            result_type_hints.append("低位观察")
+        if has_potential_leader_strategy_recommendation:
+            result_type_hints.append("潜在龙头")
+        if not result_type_hints:
+            result_type_hints.append("重点观察")
+        result_type_summary = "、".join(result_type_hints)
         evidence_summary = (
             f"板块依据={sector_basis}；资金依据="
             f"{'；'.join(fund_parts) if fund_parts else 'UNKNOWN'}；技术依据="
@@ -1432,6 +1455,7 @@ def build_leader_competition_watch(
             "reason": (
                 "并列引用各单元公开研究摘要；不比较或合并跨单元分数、不投票、"
                 "不授予正式龙头身份。U03输出仅代表其策略候选，不等于历史身份已核验。"
+                f"；策略类型线索={result_type_summary}（按独立来源角色并列标注，不是中央评级）"
                 f"；{evidence_summary}"
             ),
             "risks": [
