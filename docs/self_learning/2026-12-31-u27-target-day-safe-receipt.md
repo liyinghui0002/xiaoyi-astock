@@ -1,0 +1,33 @@
+# U27 target_day 持久化回执血缘缺口（2026-12-31）
+
+## 发现
+
+自然 schedule Run \`52865694560\`（main checkout \`3363e9a9f960e7b4e1515f4ba6511931031b2bd9\`，北京时间 2026-12-31 07:53）执行 \`group=watchdog\`、\`catchup_plan=["afterhours"]\`。U27 实际产出 \`reports/closing_brief_2026-12-30.md\`，coverage.day 为 \`2026-12-30\`，与 08:30 前归属上一交易日的目标日期一致；报告因 \`report_window_before\` 未入队，通知 worker 未接受任何发送。
+
+但 runtime-data 的净化组回执 \`data/logs/ci_watchdog_20261231_075328_178415_52865694560.json\` 只有 group/mode/started_at/phase/trade_day/catchup_plan/receipts 等字段，没有 \`target_day\`。核对发现：
+
+- \`ci/run_group.py\` 的原始组摘要确实构造 \`target_day\`；
+- \`ci/snapshot.py::_sanitize_ci_receipt\` 的安全白名单未保留它；
+- 因此 runtime-data 只能通过 U27 输出文件名和 coverage.day 间接核对目标日，不能从持久化组回执直接核对参数血缘。
+
+这不是本次报告日期已错；这是“调度目标日 → 持久化组回执”证据链缺项。不得把输出文件名推断伪装成回执字段。
+
+## 规则
+
+1. 非敏感业务日期若用于跨日调度、审计或消费者归属，必须在 runtime-data 安全净化层以严格 \`YYYY-MM-DD\` 格式保留。
+2. 缺失或非法日期写 \`null\`，不得猜测、回填系统日或从报告文件名反推。
+3. 日期字段不得放宽其他回执白名单；自由文本、URL query、token、绝对路径、U08 私有内容仍必须被剔除。
+4. 测试必须覆盖有效日期、非法日期、缺失日期，并经过 \`snapshot._stage\` 验证最终 staged/runtime-data JSON，而非只测内存对象。
+
+## 实现
+
+- \`ci/snapshot.py::_safe_ci_date\`：严格解析 ISO 日期并回写规范值；非法/缺失返回 null。
+- \`ci/snapshot.py::_sanitize_ci_receipt\`：将受控 \`target_day\` 纳入 safe group receipt。
+- \`tests/test_snapshot_receipt_retention.py\`：验证 stage 后回执保留目标日，并验证非法/缺失日期 fail-closed。
+- 本变更只影响 runtime-data 的安全回执可见性，不改变 \`run_group.py\` 日期计算、U27 报告生成、outbox 窗口或任何生产调度/通知设置。
+
+## 验收状态
+
+- 代码与测试已写入 PR #476 分支；待该分支最新 HEAD 的 CI 完成后再更新此处状态。
+- 生产自然验证仍需后续 watchdog 回执直接出现 \`target_day\`，并核对 U27 coverage.day、报告文件名和 outbox 日期一致。
+- Provider accepted 不等于设备收件；设备收件无可信回执或用户确认时仍为 UNKNOWN。
