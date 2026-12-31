@@ -288,6 +288,8 @@ on:
       - "ci/u30_production_admission_reconciliation.py"
       - "tests/test_u30_production_admission_reconciliation.py"
       - "tests/test_u30_production_admission_reconciliation_contract.py"
+      - "ci/schedule_guard.py"
+      - "tests/test_schedule_guard_api.py"
 
 permissions:
   contents: read
