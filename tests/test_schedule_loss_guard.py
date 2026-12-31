@@ -2,7 +2,10 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from ci.schedule_guard import GUARD_WINDOW_END_MIN, GUARD_WINDOW_START_MIN, guard_reason
+from unittest.mock import patch
+from types import SimpleNamespace
+
+from ci.schedule_guard import GUARD_WINDOW_END_MIN, GUARD_WINDOW_START_MIN, _api, guard_reason
 
 SH = ZoneInfo("Asia/Shanghai")
 
@@ -54,6 +57,12 @@ class ScheduleLossGuardTests(unittest.TestCase):
         manual["event"] = "workflow_dispatch"
         self.assertEqual(guard_reason(now, [manual]), "dispatch_watchdog")
 
+    def test_active_manual_dispatch_blocks_duplicate_watchdog(self):
+        now = datetime(2026, 12, 31, 10, 0, tzinfo=SH)
+        manual = _run("in_progress", 2, now)
+        manual["event"] = "workflow_dispatch"
+        self.assertEqual(guard_reason(now, [manual]), "skip_active_run")
+
     def test_active_schedule_run_still_blocks_dispatch(self):
         now = datetime(2026, 12, 31, 10, 0, tzinfo=SH)
         self.assertEqual(guard_reason(now, [_run("in_progress", 60, now)]), "skip_active_run")
@@ -62,6 +71,22 @@ class ScheduleLossGuardTests(unittest.TestCase):
         now = datetime(2026, 12, 31, 10, 0, tzinfo=SH)
         run = {"event": "schedule", "status": "completed", "run_started_at": "bad"}
         self.assertEqual(guard_reason(now, [run]), "skip_unknown_schedule_time")
+
+    def test_api_extracts_http_status_separately_from_body(self):
+        completed = SimpleNamespace(returncode=0, stdout='{"ok":true}\\n204')
+        with patch("ci.schedule_guard.subprocess.run", return_value=completed):
+            rc, body, status = _api("token", "/dispatches", method="POST", body={"ref": "main"})
+        self.assertEqual(rc, 0)
+        self.assertEqual(body, '{"ok":true}')
+        self.assertEqual(status, 204)
+
+    def test_api_returns_nonzero_for_http_error_with_body(self):
+        completed = SimpleNamespace(returncode=22, stdout='{"message":"forbidden"}\\n403')
+        with patch("ci.schedule_guard.subprocess.run", return_value=completed):
+            rc, body, status = _api("token", "/runs")
+        self.assertEqual(rc, 22)
+        self.assertEqual(body, '{"message":"forbidden"}')
+        self.assertEqual(status, 403)
 
     def test_guard_window_bounds_cover_report_groups(self):
         # 08:25 起覆盖 08:40 早盘；16:10 止覆盖 15:10 盘后及其迟到补跑。
