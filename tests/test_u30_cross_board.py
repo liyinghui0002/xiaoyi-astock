@@ -1105,6 +1105,33 @@ class U30CrossBoardTests(unittest.TestCase):
         self.assertEqual(parsed["status"], "window_contract_incomplete")
         self.assertEqual(parsed["reason"], "continuity_streaks_mismatch")
 
+    def test_u13_window_marks_rounded_zero_with_nonflat_direction_unverifiable(self):
+        for direction in ("net_inflow", "net_outflow"):
+            with self.subTest(direction=direction):
+                output = self._u13_public_output()
+                window = output["payload"]["active"][0]["flow_windows"]["3"]
+                window["net_amount"] = 0.0
+                window["direction"] = direction
+                result = read_u13_flow_window_summary(output, as_of="2026-12-29")
+                parsed = result["by_symbol"]["sh600000"]["windows"]["3"]
+                self.assertEqual(parsed["status"], "window_contract_incomplete")
+                self.assertEqual(
+                    parsed["reason"],
+                    "net_direction_sign_unverifiable_after_rounding",
+                )
+                self.assertFalse(parsed["pit_eligible"])
+
+    def test_u13_window_keeps_rounded_zero_balanced_direction_verifiable(self):
+        output = self._u13_public_output()
+        window = output["payload"]["active"][0]["flow_windows"]["3"]
+        window["net_amount"] = 0.0
+        window["direction"] = "balanced"
+        window["continuity"]["net_direction_trailing_streak"] = 0
+        result = read_u13_flow_window_summary(output, as_of="2026-12-29")
+        parsed = result["by_symbol"]["sh600000"]["windows"]["3"]
+        self.assertEqual(parsed["status"], "complete_descriptive")
+        self.assertEqual(parsed["direction"], "balanced")
+
     def test_cross_board_response_attaches_u13_window_summary_separately(self):
         overlaps = [{"symbol": "sh600000", "name": "甲", "boards": [{"board_code": "new_blhy"}]}]
         result = build_cross_board_responses(

@@ -275,6 +275,14 @@ def _read_u13_flow_window(window: Any, horizon: int, *, as_of: str) -> dict[str,
             count += 1
         return count
 
+    direction = window.get("direction")
+    if net_amount == 0 and direction != "balanced":
+        return {
+            "status": "window_contract_incomplete",
+            "reason": "net_direction_sign_unverifiable_after_rounding",
+            "pit_eligible": False,
+        }
+
     expected_net_sign = 1 if net_amount > 0 else -1 if net_amount < 0 else 0
     expected_streaks = {
         "longest_positive_streak": longest_streak(1),

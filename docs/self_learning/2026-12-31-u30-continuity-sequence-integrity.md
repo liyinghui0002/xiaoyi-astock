@@ -20,3 +20,12 @@ The consumer contract validated field presence, ranges, and day-count totals, bu
 
 ## Evidence boundary
 The fix validates internal consistency only. It does not establish vendor accuracy, complete turnover denominators, U13 sector linkage, U14 benchmark availability, strict PIT, natural U30 execution, or production readiness.
+
+
+## Rounded-zero net amount ambiguity (2027-01-01)
+
+- U13 calculates the aggregate direction from the unrounded sum, then publishes `net_amount` rounded to two decimal places. A small positive/negative sum can therefore be published as `0.00` while `direction` and the trailing direction streak retain the unrounded sign.
+- U30 must not infer a net sign from the rounded zero. If the public amount is zero but direction is non-`balanced`, mark the window `window_contract_incomplete` with `net_direction_sign_unverifiable_after_rounding`; do not silently repair the upstream value or claim an independently verified sign.
+- A zero amount with `balanced` direction remains eligible for normal sequence-consistency checks. Positive/negative rounded amounts continue to be checked against the declared direction.
+- Regression covers both inflow and outflow ambiguity, plus a genuinely balanced zero fixture.
+- This is a read-only consumer-contract correction, not a change to U13 aggregation, scoring, PIT eligibility, or production behavior.
