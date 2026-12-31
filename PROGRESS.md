@@ -3472,3 +3472,12 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - **学习与权威入口**：\`docs/self_learning/2026-12-31-u27-target-day-safe-receipt.md\`、\`AGENTS.md\`、\`docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md\`、\`ci/xiaoyi_full_mode_preflight.py\`、\`tests/test_xiaoyi_full_mode_preflight.py\`、\`docs/DOCUMENT_AUTHORITY_INDEX.md\`；历史交付链档案已补充说明。
 - **问题档案**：新增 `ERRORS.md` E-170，记录原始 `target_day` 被runtime-data安全白名单丢弃的根因、修复和自然验收条件。
 - **状态**：PR #476 测试 HEAD `d411a9244f1db5d410b1d725712945e39a82df9` 的 U28/core-receipt/notification-safety 均 `2882 tests / OK`，fingerprint SUCCESS；freshness因main后续报告提交 `b95c75abedc75000ab5243405978156b27241cea` 落后1个commit而FAIL。此后仅追加学习/进度文档，当前分支tip为测试HEAD的文档-only后继（精确SHA以PR #476当前HEAD为准），尚待下一次自然报告提交后同步main并复验；PR仍Draft未合并，未改生产调度/通知配置。下次自然runtime-data回执必须直接出现合法target_day，并与U27 coverage.day、报告文件名、outbox日期一致；设备实收仍UNKNOWN。
+
+
+## 2026-12-31 08:25 +08｜U13诊断与U27目标日回执候选分支同步复验
+
+- 当前 main 为 `b95c75abedc75000ab5243405978156b27241cea`；PR #476 分支已同步该 main，HEAD `dcd347b3a84cffa72fd773ad06f5f7ffc3742e84`，compare 69 ahead / 0 behind。
+- 精确 merge-context Run `52869987403` / Job `163672721322`：2882 tests / OK；manifest 29 units / 0 errors / 2 warnings。Core/receipt/public-contract Run `52869987376`、U27 notification safety Run `52869987423`、fingerprint Run `52869987425`、freshness Run `52869987422` 均 SUCCESS。
+- 12-30正常收盘/盘后/复核三次自然回执的3/5/10/20日完整窗口覆盖分别为17/47、19/47、23/47；优先目标10/10覆盖。行业板块覆盖仍0，三次均为 `board_list_failed`；完整源端时间戳仍0，跨源方向校验仍0。12-31盘前回执为 `stale_or_nontrading`，market_fact_date=12-30、未发起新抓取，不作为恢复证据。
+- Run `52865694560` 报告归属12-30，报告窗口未开启、未入发送队列；原始组摘要的 `target_day` 仍被main快照白名单丢弃。PR #476仅在候选分支补齐安全日期回执，尚未进入main。
+- PR #476仍Draft/Open/Unmerged；以上为候选分支CI及runtime-data只读回读，不代表真实行业资金恢复、设备实收或生产验收。未改生产调度、Secret、通知开关或真实数据写入。
