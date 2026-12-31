@@ -49,3 +49,5 @@ PR #499 merge后push触发Run `52950365276` / Job `163938252309`，checkout main
 - PR #505最终HEAD `b987ec7d25ec7ed79cc770571b6c7fd75e041728`，10 ahead / 0 behind；merge `ce6d3955e084ad3f118ca8d988180b15f242e12a`。
 - U28 Run `52952983743` / Job `163946941142`：2964 tests / OK；U27安全 Run `52952983747` / Job `163946940845`：2964 tests / OK；fingerprint Run `52952983742` / Job `163946940567`：6 tests / OK；freshness Run `52952983807` / Job `163946941184`：SUCCESS，10 ahead / 0 behind，reasons=[]；manifest 29/0/2。
 - 合并后真实push触发Run `52953174629` / Job `163947566987` SUCCESS，直接执行`python3 ci/schedule_guard.py`并返回`GUARD_RESULT=skip_outside_hours`。这证明直接脚本入口已能启动；由于当前19:05 +08在守卫窗口外，尚未验证窗口内GitHub API/目标Cron判定，也没有dispatch。
+
+- **第二次合并后入口回读**：PR #507合并后push Run `52954034030` / Job `163950400075` SUCCESS，19:11 +08返回`GUARD_RESULT=skip_outside_hours`。同样是窗口外早退，没有进行API dispatch；两次push冒烟均证明直接入口启动正常，但目标Cron API分组/窗口内行为仍待自然运行。

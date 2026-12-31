@@ -2,8 +2,8 @@
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
   "source_ref": "refs/heads/main",
-  "source_head_sha": "32617308e5d55c3a8c7464d5f457b9cc272b2572",
-  "errors_blob_sha": "431f802d23a01e169581a6965e4ac3daf53bd098",
+  "source_head_sha": "362ce42cb87a7feee06a79a8ecccb555042c110d",
+  "errors_blob_sha": "dbf272edddf1391fc9240982c3aa73f82d5b8ccd",
   "inventory": {
     "heading_blocks": 87,
     "unique_error_ids": 69,
@@ -1019,12 +1019,12 @@
       "recurrence_count": 1,
       "observation_count": 1,
       "regression_test": "tests/test_schedule_loss_guard.py::ScheduleLossGuardTests.test_schedule_guard_imports_from_direct_script_path",
-      "regression_test_status": "passed_final_exact_head_CI_and_post_merge_entrypoint_smoke",
+      "regression_test_status": "passed_final_exact_head_CI_and_two_post_merge_entrypoint_smokes",
       "recorded_date": "2026-12-31",
       "run_id": "52950365276",
       "head_sha": "192d66d9dfb6fc939749e083a816401b716845de",
       "fact_date": "2026-12-31",
-      "notes": "The push-triggered schedule-loss-guard run executed `python3 ci/schedule_guard.py` and failed before API checks because `from ci.schedule_registry` could not resolve the top-level ci package when the script directory was sys.path[0]. No dispatch occurred. Fix prefers package import and falls back only for ModuleNotFoundError(name='ci') to sibling schedule_registry; isolated subprocess regression pending exact-head CI."
+      "notes": "The push-triggered schedule-loss-guard run on main SHA 192d66d9dfb6fc939749e083a816401b716845de failed before API checks because direct script invocation could not resolve top-level ci. No dispatch occurred. PR #505 fixed package import with a narrow sibling-module fallback and passed isolated subprocess CI. Post-merge push runs 52953174629 and 52954034030 both executed the guard successfully and returned skip_outside_hours; both were outside the guard window, so the in-window API/Cron-group decision still awaits the next natural run."
     }
   ],
   "limitations": [

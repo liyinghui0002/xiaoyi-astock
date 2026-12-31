@@ -2,7 +2,7 @@
 - **现场失败**：PR #499 push后Run `52950365276` / Job `163938252309` checkout main SHA `192d66d9dfb6fc939749e083a816401b716845de`；执行`python3 ci/schedule_guard.py`即报`ModuleNotFoundError: No module named 'ci'`，未进入API检查/dispatch。
 - **根因**：直接执行脚本时sys.path首项是ci目录，包导入`ci.schedule_registry`失败。
 - **修复**：PR #505已合并main；最终HEAD `b987ec7d25ec7ed79cc770571b6c7fd75e041728`，10 ahead / 0 behind；U28/U27各2964 tests / OK，fingerprint 6 tests / OK，freshness pass。
-- **合并后入口冒烟**：push Run `52953174629` / Job `163947566987` SUCCESS，实际执行入口返回`GUARD_RESULT=skip_outside_hours`。这证明直接脚本入口可启动；因19:05 +08处于窗口外提前退出，没有进行API dispatch。
+- **合并后入口冒烟**：push Run `52953174629` / Job `163947566987` SUCCESS，实际执行入口Run `52953174629`返回`GUARD_RESULT=skip_outside_hours`；第二次push Run `52954034030` / Job `163950400075`再次SUCCESS并返回同样结果。这两次证明直接脚本入口可启动；均因19:05/19:11 +08处于窗口外提前退出，没有进行API dispatch。
 - **边界**：未改workflow命令、Cron、Secret、Runner/API权限；下一次窗口内自然guard仍须验收GitHub API与目标Cron分类。
 
 ## 2026-12-31 18:56 +08｜U14离线五指数规范化器PR #501合入
