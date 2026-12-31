@@ -3449,3 +3449,12 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
   4. 指纹 map 登记 E-166（`scheduler_platform_delivery_loss` + 新指纹 `external_fallback_not_durable`）。
 - **验证**：本地全量 2876 tests / OK；PR 精确 HEAD CI 后合并。生产验收待 2027-01-04 交易日自然/模拟断崖回执。
 - **边界**：不改生产 Cron 表达式、Secret、Runner、收件人、通知开关、U08；GITHUB_TOKEN 为 workflow 内置短期 token，无新增凭证。
+
+## 2026-12-31 18:00 +08｜E-163/E-166守卫HTTP失败关闭与27槽位精确审计（PR #490）
+
+- **基线**：main `77e5ce032acddeb827a26be5d0861b9357988455`；PR #490从当前main独立建立，未继承PR #484的runtime report/outbox/lock变更。
+- **缺陷**：当前main的`ci/schedule_guard.py`只检查curl退出码，不校验HTTP状态与响应schema；GET 403/5xx可能被误当作空运行列表，POST错误可能被误报为dispatch成功（Issue #481）。
+- **增量修复候选**：自然活性只认`event=schedule`；GET HTTP 200 + workflow_runs list；dispatch HTTP 204；不确定性fail-closed；外部兜底审计按27个精确北京时间槽位输出missing/duplicate/unexpected；runbook区分持久cron与一次性恢复位、移除聊天PAT与/tmp凭据指示，并与main实际报告窗口一致。
+- **调用接线**：schedule guard、两组回归测试、runbook与学习档案已加入`.github/workflows/test-pre-layout.yml`精确paths；AGENTS/README统一到`20,30,50 8-16 * * 1-5`。
+- **生产证据**：Run `52941413498`为迟到的自然`schedule`事件，实际group=`prelayout`、status=`skipped`（已有完整终态回执）、U27 outbox `deferred=1`；不代表尾盘报告新生成/推送。小艺Work宿主cron/脚本/凭据元数据仍不可读，持久外部cron状态UNKNOWN。
+- **状态**：PR #490 Draft/Open；不改生产cron、Secret、Runner权限、通知配置、runtime-data、报告outbox或交易策略；CI以PR当前HEAD的Checks/Job日志为准，生产验收待宿主双回执及下一次自然U27 close报告。

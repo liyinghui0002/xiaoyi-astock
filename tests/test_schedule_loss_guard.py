@@ -1,15 +1,20 @@
 import unittest
+from pathlib import Path
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from ci.schedule_guard import GUARD_WINDOW_END_MIN, GUARD_WINDOW_START_MIN, guard_reason
+from unittest.mock import patch
+from types import SimpleNamespace
+
+from ci.schedule_guard import GUARD_WINDOW_END_MIN, GUARD_WINDOW_START_MIN, _api, guard_reason
 
 SH = ZoneInfo("Asia/Shanghai")
 
 
-def _run(status: str, started_minutes_ago: float, now: datetime) -> dict:
+def _run(status: str, started_minutes_ago: float, now: datetime, event: str = "schedule") -> dict:
     started = (now.astimezone(SH) - timedelta(minutes=started_minutes_ago)).astimezone(timezone.utc)
-    return {"id": 1, "status": status, "run_started_at": started.strftime("%Y-%m-%dT%H:%M:%SZ")}
+    return {"id": 1, "event": event, "status": status,
+            "run_started_at": started.strftime("%Y-%m-%dT%H:%M:%SZ")}
 
 
 class ScheduleLossGuardTests(unittest.TestCase):
@@ -40,6 +45,75 @@ class ScheduleLossGuardTests(unittest.TestCase):
     def test_no_runs_inside_window_triggers_dispatch(self):
         now = datetime(2026, 12, 31, 9, 0, tzinfo=SH)
         self.assertEqual(guard_reason(now, []), "dispatch_watchdog")
+
+    def test_recent_manual_dispatch_does_not_mask_missing_schedule(self):
+        now = datetime(2026, 12, 31, 10, 0, tzinfo=SH)
+        manual = _run("completed", 2, now)
+        manual["event"] = "workflow_dispatch"
+        self.assertEqual(guard_reason(now, [manual]), "dispatch_watchdog")
+
+    def test_active_manual_dispatch_does_not_mask_missing_schedule(self):
+        now = datetime(2026, 12, 31, 10, 0, tzinfo=SH)
+        manual = _run("in_progress", 60, now)
+        manual["event"] = "workflow_dispatch"
+        self.assertEqual(guard_reason(now, [manual]), "skip_active_run")
+
+    def test_active_manual_dispatch_blocks_duplicate_watchdog(self):
+        now = datetime(2026, 12, 31, 10, 0, tzinfo=SH)
+        manual = _run("in_progress", 2, now)
+        manual["event"] = "workflow_dispatch"
+        self.assertEqual(guard_reason(now, [manual]), "skip_active_run")
+
+    def test_active_schedule_run_still_blocks_dispatch(self):
+        now = datetime(2026, 12, 31, 10, 0, tzinfo=SH)
+        self.assertEqual(guard_reason(now, [_run("in_progress", 60, now)]), "skip_active_run")
+
+    def test_schedule_run_with_invalid_timestamp_is_unknown_not_fresh(self):
+        now = datetime(2026, 12, 31, 10, 0, tzinfo=SH)
+        run = {"event": "schedule", "status": "completed", "run_started_at": "bad"}
+        self.assertEqual(guard_reason(now, [run]), "skip_unknown_schedule_time")
+
+    def test_api_extracts_http_status_separately_from_body(self):
+        completed = SimpleNamespace(returncode=0, stdout='{"ok":true}\n__XIAOYI_HTTP_STATUS__:204')
+        with patch("ci.schedule_guard.subprocess.run", return_value=completed) as run:
+            rc, body, status = _api("token", "/dispatches", method="POST", body={"ref": "main"})
+        self.assertEqual(rc, 0)
+        self.assertEqual(body, '{"ok":true}')
+        self.assertEqual(status, 204)
+        command = run.call_args.args[0]
+        self.assertIn("--connect-timeout", command)
+        self.assertIn("--max-time", command)
+
+    def test_api_returns_nonzero_for_http_error_with_body(self):
+        completed = SimpleNamespace(returncode=0, stdout='{"message":"forbidden"}\n__XIAOYI_HTTP_STATUS__:403')
+        with patch("ci.schedule_guard.subprocess.run", return_value=completed):
+            rc, body, status = _api("token", "/runs")
+        self.assertEqual(rc, 0)
+        self.assertEqual(body, '{"message":"forbidden"}')
+        self.assertEqual(status, 403)
+
+    def test_guard_files_are_covered_by_pr_path_filter(self):
+        workflow = (Path(__file__).resolve().parents[1] /
+                    ".github/workflows/test-pre-layout.yml").read_text(encoding="utf-8")
+        paths = workflow.split("paths:", 1)[1].split("permissions:", 1)[0]
+        self.assertIn('"ci/schedule_guard.py"', paths)
+        self.assertIn('"tests/test_schedule_loss_guard.py"', paths)
+        self.assertIn('"tests/test_schedule_guard_api.py"', paths)
+        self.assertIn(
+            '"docs/self_learning/2026-12-31-e163-guard-http-and-slot-audit.md"',
+            paths,
+        )
+
+    def test_completed_manual_run_does_not_mask_missing_schedule(self):
+        now = datetime(2026, 12, 31, 10, 0, tzinfo=SH)
+        manual_fresh = _run("completed", 2, now, event="workflow_dispatch")
+        self.assertEqual(guard_reason(now, [manual_fresh]), "dispatch_watchdog")
+
+    def test_fresh_manual_run_does_not_mask_stale_schedule(self):
+        now = datetime(2026, 12, 31, 10, 0, tzinfo=SH)
+        manual_fresh = _run("completed", 2, now, event="workflow_dispatch")
+        schedule_stale = _run("completed", 45, now, event="schedule")
+        self.assertEqual(guard_reason(now, [manual_fresh, schedule_stale]), "dispatch_watchdog")
 
     def test_guard_window_bounds_cover_report_groups(self):
         # 08:25 起覆盖 08:40 早盘；16:10 止覆盖 15:10 盘后及其迟到补跑。
