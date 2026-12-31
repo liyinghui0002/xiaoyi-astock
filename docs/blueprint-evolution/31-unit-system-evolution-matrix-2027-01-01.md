@@ -177,10 +177,10 @@ PR #522最新Owner审查（2026-12-31 20:35:24Z）进一步确认：
 > 本节为增量回读，不删除历史审计快照。后续接手仍须重新读取GitHub实时状态。
 
 - main HEAD：`310e863b8c1a225caddb9a4dbf4054f322925a10`。
-- PR #521分支：`docs/31-unit-system-evolution-audit-20270101`；新增AI接手入口后提交 `cdda1e26d4dcbc3c544f802e4658fccdd7f6f2cb`；compare为13 ahead / 0 behind。四个changed files均为新增文档：全系统审计候选、蓝图补充稿、改造矩阵、目录README。
-- PR #521无Review提交、无inline review thread。Freshness Run `53034988447` SUCCESS是本次README新增之前的旧HEAD结果；本次新HEAD的Freshness结果尚未找到，不得沿用旧Run冒充最新HEAD验证。
-- PR #522：Draft/Open；PR说明记录的最新候选HEAD `618b21c7525f321bece8adf05949bd4e00f34bd4`。该HEAD的Core/receipt-lineage Run `53033419752`、U28 Run `53033419720`、U27 Run `53033419736`及Freshness Run `53033463215`均SUCCESS；之后另有Freshness Run `53033583367` FAILURE，须读取失败Job原因并确认是否由该HEAD/检查逻辑导致，不能只摘录成功结果。PR仍Draft，CI不证明来源权利、PIT、U30自然运行或生产准入。
-- PR #523：Draft/Open；PR说明记载U26专项26/26通过，但全量测试曾有3个基线fixture失败。当前精确HEAD与对应CI需重新读取；不得把旧测试结果作为当前HEAD验收。
+- PR #521分支：`docs/31-unit-system-evolution-audit-20270101`；当前核验HEAD `553ae45d072f8d9d615f2b55442e4ccba2aab094`；compare为15 ahead / 0 behind。四个changed files均为新增文档：全系统审计候选、蓝图补充稿、改造矩阵、目录README。
+- PR #521无Review提交、无inline review thread。Freshness Run `53037439110` / Job `164228469037` SUCCESS，日志明确head_sha=`553ae45d072f8d9d615f2b55442e4ccba2aab094`、reasons=[]；该结果仅为分支新鲜度审计。
+- PR #522：Draft/Open；本轮compare为13 ahead / 0 behind；当前分支HEAD从Freshness Run `53033583367`日志读取为`17f1822a73165faea91a50342ec652d392c1fefa`。Run `53033611193` Core/receipt-lineage（含全仓3014 tests）、U28 Run `53033611178`、U27 Run `53033611331`及Freshness Run `53033611236`均SUCCESS。较早Freshness Run `53033583367`失败原因已读日志：触发事件携带旧HEAD `618b21c...`，执行时分支已推进至`17f1822a...`，检查器按`pull_request_head_advanced_since_workflow_event`拒绝旧事件；这是stale-event race，不是代码测试失败。PR仍Draft；CI不证明来源权利、PIT、U30自然运行或生产准入。
+- PR #523：Draft/Open；compare为6 ahead / 0 behind；Run `53033522803`日志中的`expected_pr_head_sha`为`6eccef31de6e6fb8484ca2858b1ec6a4c75cbde4`。U26专项26项通过（含3日独立候选不等待60日成熟回归）；全仓2973项仍有3个fixture失败：`test_override_force_closed`、`test_outputs_emit_keeps_reason_in_extra`、`test_outputs_plan_strong_boxes_with_reason`。PR #522有相应测试fixture修复，但#523分支尚未证明包含该修复；不能将#522绿色结果转借为#523验收。
 - PR #524：Draft/Open；只保留来源权利阻塞记录。不得执行Sina/Tencent provider请求、probe或workflow dispatch；指数基准仍UNKNOWN，复用已合入main的离线 `core/index_kline_normalize.py`。
 - 权威母版：main的 `docs/blueprint.md`、`PROGRESS.md`、`AGENTS.md`及全模式启动自检。本PR候选文档没有替代它们。共享文件仍有其他开放PR并行修改，需先核对单写者与changed files再做同步。
 - 当前目标口径：main registry为U01–U29共29个注册单元；U30为未合并、未注册/未调度的整合候选；U31未注册、未实现。31是目标架构，不是已上线数量。
