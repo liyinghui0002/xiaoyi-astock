@@ -248,6 +248,11 @@ def attach_index_observation_metadata(
         if not raw_prior:
             continue
         prior_time = _parse_full_instant(raw_prior, "prior_observation_time")
+        # Never promote historical reconstruction or unknown legacy rows into PIT evidence.
+        prior_mode = previous.get("knowledge_mode")
+        expected_pit = knowledge_mode == "system_collected_by_asof"
+        if prior_mode != knowledge_mode or previous.get("pit_eligible") is not expected_pit:
+            continue
         prior_first[day] = prior_time
 
     output: list[dict[str, Any]] = []
