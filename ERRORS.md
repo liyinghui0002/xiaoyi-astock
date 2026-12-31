@@ -930,3 +930,11 @@
 - **防复发**：外部兜底触发器必须可持久重部署——① 仓库固化 runbook（`docs/ops/external-alarm-runbook.md`）：新实例按文档 5 分钟内重建兜底时点与凭证安全策略；② 每交易日 08:35 前产生"兜底存在性自检"信号（缺失即向用户告警），不再依赖单一实例存活；③ 兜底 dispatch 前先查 in_progress/queued 避免与并发组排队冲突。
 
 - **2026-12-31复核补充（候选修复分支）**：schedule guard必须只用`event=schedule`作为自然调度活性证据；手动`workflow_dispatch`已完成不能掩盖自然schedule缺失，但任何活动run仍需阻止重复watchdog。原guard未检查HTTP状态码，已在候选分支加入GET 200 / dispatch 204校验与回归。U27前台展示改为中文时效标签，后台`source_sections`保留完整血缘；U15/U16继承新闻去重。对应学习档案：`docs/self_learning/2026-12-31-u27-report-readability-and-schedule-guard-hardening.md`。PR #480候选HEAD `4657b09ecc66d5690074fa9d4963f843515e0a28` 的四项CI均SUCCESS；生产自然回执待验证，未合并。
+
+
+### E-166补充｜自然schedule事件与目标槽位错配导致afterhours false-fresh（2026-12-31）
+
+- **复现**：Run 52921953650的event为schedule，但Cron为08:40 premarket，15:15才迟到执行；runtime回执status=skipped、receipts=[]。15:17/15:19守卫Run 52922292139/52922452803仍判skip_fresh。
+- **根因**：自然event类型不能代表当前目标槽位；GitHub Actions run列表需要一个可核验的schedule Cron身份。另一个潜在重复派发路径是修正自然活性后，近期workflow_dispatch watchdog不再参与fresh判定，可能被高频workflow_run守卫重复派发。
+- **候选防复发**（PR #484，尚未合并）：scheduled-run run-name显式携带Cron/manual group；afterhours窗口只接受afterhours/watchdog schedule group；workflow_dispatch watchdog独立30分钟冷却；requested/pending/waiting/queued/in_progress均视为active，未知status拒绝派发。
+- **验收边界**：候选代码、测试和工作流run-name仅在PR分支；CI通过前不升级为已验证，合并前不宣称生产生效。合并后须回读真实Actions API的display_title、自然afterhours/watchdog回执及业务单元终态；provider accepted仍不等于设备实收。
