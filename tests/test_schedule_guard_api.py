@@ -72,6 +72,13 @@ class ScheduleGuardApiTests(unittest.TestCase):
         self.assertIn("error_runs_schema", output)
         self.assertEqual(api.call_count, 1)
 
+    def test_unknown_run_status_fails_closed_without_dispatch(self):
+        payload = {"workflow_runs": [{"event": "schedule", "status": "mystery", "run_started_at": "2026-12-31T02:00:00Z"}]}
+        result, output, api = self._run_main([(0, json.dumps(payload), 200)])
+        self.assertEqual(result, 1)
+        self.assertIn("error_runs_schema", output)
+        self.assertEqual(api.call_count, 1)
+
     def test_dispatch_403_is_not_reported_as_success(self):
         results = [(0, json.dumps({"workflow_runs": []}), 200),
                    (0, '{"message":"forbidden"}', 403)]

@@ -12,13 +12,19 @@ import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
 
+from ci.schedule_registry import SCHEDULE_MAP
+
 SH = timezone(timedelta(hours=8))
 STALE_AFTER_MIN = 30.0
+WATCHDOG_DISPATCH_COOLDOWN_MIN = 30.0
+AFTERHOURS_GUARD_START_MIN = 15 * 60 + 5
 GUARD_WINDOW_START_MIN = 8 * 60 + 25
 GUARD_WINDOW_END_MIN = 16 * 60 + 10
 REPO = "liyinghui0002/xiaoyi-astock"
 WORKFLOW_FILE = "scheduled-run.yml"
 HTTP_STATUS_MARKER = "__XIAOYI_HTTP_STATUS__:"
+ACTIVE_RUN_STATUSES = frozenset({"requested", "pending", "waiting", "queued", "in_progress"})
+KNOWN_RUN_STATUSES = ACTIVE_RUN_STATUSES | {"completed"}
 DISPATCH_INPUTS = {
     "ref": "main",
     "inputs": {"group": "watchdog", "mode": "normal",
@@ -30,35 +36,93 @@ def _minutes_of_day(now: datetime) -> int:
     return now.hour * 60 + now.minute
 
 
+def _run_label(run: dict) -> str:
+    """Read the explicit schedule/manual label exposed by workflow run-name."""
+    title = run.get("display_title")
+    if not isinstance(title, str):
+        return ""
+    marker = "[schedule="
+    start = title.rfind(marker)
+    if start < 0:
+        return ""
+    end = title.find("]", start)
+    if end < 0:
+        return ""
+    return title[start + len(marker):end].strip()
+
+
+def _schedule_group(run: dict) -> str | None:
+    label = _run_label(run)
+    if not label or label.startswith("manual:"):
+        return None
+    return SCHEDULE_MAP.get(label)
+
+
+def _manual_group(run: dict) -> str | None:
+    label = _run_label(run)
+    if label.startswith("manual:"):
+        return label.split(":", 1)[1].strip() or None
+    return None
+
+
+def _run_timestamp(run: dict) -> datetime | None:
+    raw = run.get("run_started_at") or run.get("created_at")
+    if not isinstance(raw, str) or not raw:
+        return None
+    try:
+        parsed = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo is not None else None
+
+
 def guard_reason(now: datetime, runs: list[dict]) -> str:
-    """Return a fail-closed decision using only natural schedule events as liveness."""
+    """Separate natural schedule liveness, target-group matching and dispatch cooldown."""
     if now.weekday() >= 5:
         return "skip_weekend"
     minutes = _minutes_of_day(now)
     if not (GUARD_WINDOW_START_MIN <= minutes <= GUARD_WINDOW_END_MIN):
         return "skip_outside_hours"
-    active = [r for r in runs if r.get("status") in ("in_progress", "queued", "waiting")]
+
+    active = [r for r in runs if r.get("status") in ACTIVE_RUN_STATUSES]
     if active:
         return "skip_active_run"
+
+    # During the afterhours report window, a delayed premarket/auction schedule
+    # must not masquerade as the 15:10 afterhours or 15:45 watchdog slot.
+    expected_groups = {"afterhours", "watchdog"} if minutes >= AFTERHOURS_GUARD_START_MIN else None
     scheduled_runs = [r for r in runs if r.get("event") == "schedule"]
+    if expected_groups is not None:
+        scheduled_runs = [r for r in scheduled_runs if _schedule_group(r) in expected_groups]
+
     if scheduled_runs:
-        try:
-            latest = max(
-                scheduled_runs,
-                key=lambda r: datetime.fromisoformat(
-                    str(r["run_started_at"]).replace("Z", "+00:00")
-                ),
-            )
-            started = datetime.fromisoformat(
-                str(latest["run_started_at"]).replace("Z", "+00:00")
-            )
-            if started.tzinfo is None:
-                return "skip_unknown_schedule_time"
-        except (KeyError, TypeError, ValueError):
+        parsed_runs = [( _run_timestamp(r), r) for r in scheduled_runs]
+        if any(stamp is None for stamp, _ in parsed_runs):
             return "skip_unknown_schedule_time"
-        age_min = (now.astimezone(timezone.utc) - started).total_seconds() / 60.0
+        latest_started, _ = max(parsed_runs, key=lambda item: item[0])
+        age_min = (now.astimezone(timezone.utc) - latest_started).total_seconds() / 60.0
+        if age_min < 0:
+            return "skip_unknown_schedule_time"
         if age_min <= STALE_AFTER_MIN:
             return "skip_fresh"
+
+    # A recent watchdog workflow_dispatch is a separate cooldown, never natural
+    # schedule liveness. Unknown legacy run-name is conservatively treated as watchdog.
+    watchdog_dispatches = [
+        r for r in runs
+        if r.get("event") == "workflow_dispatch"
+        and _manual_group(r) in (None, "watchdog")
+    ]
+    for run in watchdog_dispatches:
+        started = _run_timestamp(run)
+        if started is None:
+            return "skip_unknown_dispatch_time"
+        age_min = (now.astimezone(timezone.utc) - started).total_seconds() / 60.0
+        if age_min < 0:
+            return "skip_unknown_dispatch_time"
+        if age_min <= WATCHDOG_DISPATCH_COOLDOWN_MIN:
+            return "skip_recent_watchdog_dispatch"
+
     return "dispatch_watchdog"
 
 
@@ -101,7 +165,7 @@ def _validated_runs(payload_text: str) -> list[dict] | None:
             return None
         if not isinstance(run.get("event"), str) or not run["event"]:
             return None
-        if not isinstance(run.get("status"), str) or not run["status"]:
+        if run.get("status") not in KNOWN_RUN_STATUSES:
             return None
         if run["event"] == "schedule":
             raw = run.get("run_started_at")
