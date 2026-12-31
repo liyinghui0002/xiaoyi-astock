@@ -817,6 +817,7 @@ def build_cross_board_responses(
             key=lambda row: str(row.get("data_date") or row.get("trade_date") or ""),
             default=None,
         )
+        stock_change = _number(market.get("change_pct")) if market else None
         board_context = [
             {
                 "board_code": board.get("board_code"),
@@ -829,12 +830,21 @@ def build_cross_board_responses(
                 "change_pct": board_change_by_key.get((
                     str(board.get("kind") or ""), str(board.get("board_code") or "")
                 )),
+                "stock_excess_vs_board_change_pp": (
+                    round(stock_change - board_change_by_key[(
+                        str(board.get("kind") or ""), str(board.get("board_code") or "")
+                    )], 4)
+                    if stock_change is not None
+                    and board_change_by_key.get((
+                        str(board.get("kind") or ""), str(board.get("board_code") or "")
+                    )) is not None
+                    else None
+                ),
             }
             for board in overlap.get("boards", [])
         ]
-        # A relative comparison is valid only when every board in this stock's
-        # membership snapshot has a same-as_of aggregate change. A partial mean
-        # would silently compare the stock against a subset of its own boards.
+        # Industry and concept boards have different membership/classification
+        # scopes. Never synthesize one benchmark by averaging mixed board kinds.
         board_changes = [
             item["change_pct"] for item in board_context
             if item.get("change_pct") is not None
@@ -843,10 +853,17 @@ def build_cross_board_responses(
             item.get("data_date") == as_of and item.get("change_pct") is not None
             for item in board_context
         )
-        stock_change = _number(market.get("change_pct")) if market else None
+        board_kinds = {str(item.get("kind") or "unknown") for item in board_context}
+        if not all_board_facts_aligned:
+            relative_comparison_status = "incomplete_board_context"
+        elif len(board_kinds) != 1 or "unknown" in board_kinds:
+            relative_comparison_status = "mixed_board_kinds_not_aggregated"
+        else:
+            relative_comparison_status = "same_kind_board_mean_descriptive"
         board_mean = (
             sum(board_changes) / len(board_changes)
-            if all_board_facts_aligned and len(board_changes) == len(board_context)
+            if relative_comparison_status == "same_kind_board_mean_descriptive"
+            and len(board_changes) == len(board_context)
             else None
         )
         relative_change = (
@@ -865,6 +882,7 @@ def build_cross_board_responses(
         output.append({
             **overlap,
             "board_context": board_context,
+            "relative_comparison_status": relative_comparison_status,
             "relative_to_board_mean_change_pct": relative_change,
             "market_response": ({
                 "data_date": as_of or "UNKNOWN",

@@ -387,3 +387,11 @@ P4纯函数、公开输出消费和状态变化回归已由PR #359合入main；�
 - 跨过缺失交易日时仍保留两点差值，但状态为`observed_return_delta_nonconsecutive_sessions`；日历未知为`observed_return_delta_calendar_unknown`；非交易日观察为`observed_date_not_trading_day`。
 - 两条观察但任一日涨跌幅缺失时为`observed_change_unavailable`，不得误报为单次观察。
 - 输出`observation_interval_trading_sessions`、`observation_sessions_consecutive`、`delta_interpretation_status`供消费者明确区分；不改变U30评分/推荐，也不注册或调度U30。
+
+### 30.6 混合行业/概念成员的相对表现不得合并成单一均值（2026-12-31）
+
+- 同一股票可能同时属于行业板块与概念板块；两类指数/板块具有不同成分定义和编制口径，不得把两者日涨跌幅直接平均后作为一个“所属板块均值”。
+- U30逐板块输出同日个股相对该板块涨跌幅差（百分点），保留每个板块独立上下文。
+- 只有成员板块全部同日、涨跌幅均有效且板块kind一致时，才保留兼容字段 `relative_to_board_mean_change_pct`，并明确为同类板块的描述性均值；混合kind时置空，状态为 `mixed_board_kinds_not_aggregated`。
+- 缺任一板块同日事实时仍整体置空，不对部分板块求均值。逐板块差值也只有个股与该板块均有同日涨跌幅时才输出。
+- 该规则不生成排名/评分，不判断因果，也不改变U01–U29策略输出；回归覆盖混合kind不聚合与同kind兼容均值。
