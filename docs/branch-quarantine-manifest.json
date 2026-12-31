@@ -166,7 +166,17 @@
           "All 17 PR #235 changed files are now present on main, including DOCUMENT_AUTHORITY_INDEX, branch quarantine manifest, read-only audit workflow, preflight integration, tests, E-162 and progress/learning records.",
           "The source branch ref still matches the reviewed head, protected=false, and a live open-PR inventory contains no head/base dependency on this branch."
         ]
-      }
+      },
+      "archive_ref": "archive/quarantine/pr-235-governance-branch-quarantine-and-document-authority-20261228-c4655ca5",
+      "events": [
+        {
+          "at": "2026-12-31T11:55:00Z",
+          "status": "eligible",
+          "detail": "Restored missing quarantine archive ref archive/quarantine/pr-235-governance-branch-quarantine-and-document-authority-20261228-c4655ca5 at the exact reviewed SHA c4655ca50c74ff0622f834b1e822b64db45969c3; source ref was already absent; no deletion performed."
+        }
+      ],
+      "last_checked_at": "2026-12-31T11:55:00Z",
+      "last_detail": "Archive ref restored and exact SHA verified; read-only audit awaits future confirmation of quarantine state."
     },
     {
       "source_pr": 237,
@@ -184,7 +194,17 @@
           "All five PR #237 changed documentation/evidence files, including ERRORS.md, PROGRESS.md, fingerprint map/dictionary, and stale-branch learning record, are present on main.",
           "The source branch ref still matches the reviewed head, protected=false, and a live open-PR inventory contains no head/base dependency on this branch."
         ]
-      }
+      },
+      "archive_ref": "archive/quarantine/pr-237-fix-quarantine-audit-workflow-run-filter-20261228-d21803e3",
+      "events": [
+        {
+          "at": "2026-12-31T11:55:00Z",
+          "status": "eligible",
+          "detail": "Restored missing quarantine archive ref archive/quarantine/pr-237-fix-quarantine-audit-workflow-run-filter-20261228-d21803e3 at the exact reviewed SHA d21803e33d4638c9d2df990db19879a9eb0b0046; source ref was already absent; no deletion performed."
+        }
+      ],
+      "last_checked_at": "2026-12-31T11:55:00Z",
+      "last_detail": "Archive ref restored and exact SHA verified; read-only audit awaits future confirmation of quarantine state."
     },
     {
       "source_pr": 238,
@@ -202,7 +222,17 @@
           "All eight PR #238 changed files, including all-successful-Freshness-event audit trigger, tests, manifest and governance evidence, are present on main.",
           "The source branch ref still matches the reviewed head, protected=false, and a live open-PR inventory contains no head/base dependency on this branch."
         ]
-      }
+      },
+      "archive_ref": "archive/quarantine/pr-238-fix-audit-all-successful-freshness-events-20261228-b01487e7",
+      "events": [
+        {
+          "at": "2026-12-31T11:55:00Z",
+          "status": "eligible",
+          "detail": "Restored missing quarantine archive ref archive/quarantine/pr-238-fix-audit-all-successful-freshness-events-20261228-b01487e7 at the exact reviewed SHA b01487e72211e055871d0945772f4fe471c642c9; source ref was already absent; no deletion performed."
+        }
+      ],
+      "last_checked_at": "2026-12-31T11:55:00Z",
+      "last_detail": "Archive ref restored and exact SHA verified; read-only audit awaits future confirmation of quarantine state."
     },
     {
       "source_pr": 39,
