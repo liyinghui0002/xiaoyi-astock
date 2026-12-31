@@ -75,6 +75,7 @@ def guard_reason(now: datetime, runs: list[dict]) -> str:
 
 def _api(token: str, path: str, method: str = "GET", body: dict | None = None) -> tuple[int, str, int]:
     cmd = ["curl", "--silent", "--show-error", "--fail-with-body",
+           "--connect-timeout", "10", "--max-time", "30",
            "--write-out", "\n%{http_code}", "-X", method,
            "-H", f"Authorization: Bearer {token}",
            "-H", "Accept: application/vnd.github+json"]
