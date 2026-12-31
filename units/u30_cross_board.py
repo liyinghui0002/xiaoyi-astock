@@ -83,6 +83,40 @@ def _fact_reference(fact: dict[str, Any] | None) -> dict[str, Any] | None:
     return result or None
 
 
+def _manifest_entry_matches_fact(
+    entry: dict[str, Any], fact: dict[str, Any], expected_kind: str
+) -> bool:
+    """Require the manifest's immutable identity to match the loaded fact exactly."""
+    ref = entry.get("fact_ref") if isinstance(entry, dict) else None
+    if not isinstance(ref, dict) or not isinstance(fact, dict):
+        return False
+    return (
+        entry.get("fact_kind") == expected_kind
+        and ref.get("fact_id") == fact.get("fact_id")
+        and ref.get("fact_version") == fact.get("fact_version")
+        and ref.get("kind") == fact.get("kind") == expected_kind
+        and _valid_date(ref.get("data_date")) == _valid_date(fact.get("data_date"))
+        and _valid_date(ref.get("data_date")) is not None
+    )
+
+
+def _valid_u14_fact_reference(value: Any, *, as_of: str) -> bool:
+    """A comparable U14 window must retain both immutable fact identities."""
+    if not isinstance(value, dict):
+        return False
+    fact_id = str(value.get("fact_id") or "").strip()
+    fact_version = str(value.get("fact_version") or "").strip()
+    collected_at = _aware_timestamp(value.get("collected_at"))
+    return bool(
+        fact_id and fact_id.lower() not in {"missing", "unknown"}
+        and fact_version and fact_version.lower() not in {"missing", "unknown"}
+        and value.get("kind") == "market_kline_daily"
+        and _valid_date(value.get("data_date")) == as_of
+        and collected_at is not None
+        and _valid_date(str(value.get("collected_at") or "")[:10]) == as_of
+    )
+
+
 _U13_FLOW_WINDOW_HORIZONS = (3, 5, 10, 20)
 _U13_FLOW_CONTINUITY_FIELDS = (
     "positive_day_ratio", "negative_day_ratio", "flat_day_ratio",
@@ -492,7 +526,13 @@ def read_u14_kline_facts_for_members(
         fact_quality = fact.get("quality") if isinstance(fact, dict) and isinstance(
             fact.get("quality"), dict
         ) else {}
-        if isinstance(fact, dict) and fact_quality.get("status") == "ok":
+        if (
+            isinstance(fact, dict)
+            and fact_quality.get("status") == "ok"
+            and _manifest_entry_matches_fact(
+                indexed[symbol], fact, f"market_kline_daily_{symbol}"
+            )
+        ):
             member_facts[symbol] = fact
 
     benchmark_symbol = str(benchmark_symbol or "").strip().lower()
@@ -502,7 +542,14 @@ def read_u14_kline_facts_for_members(
         candidate_quality = candidate.get("quality") if isinstance(candidate, dict) and isinstance(
             candidate.get("quality"), dict
         ) else {}
-        if isinstance(candidate, dict) and candidate_quality.get("status") == "ok":
+        if (
+            isinstance(candidate, dict)
+            and candidate_quality.get("status") == "ok"
+            and _manifest_entry_matches_fact(
+                indexed[benchmark_symbol], candidate,
+                f"market_kline_daily_{benchmark_symbol}",
+            )
+        ):
             benchmark_fact = candidate
 
     if benchmark_fact is None:
@@ -1609,6 +1656,14 @@ def build_u13_u14_flow_price_validation(
                 reason = "u13_public_window_missing"
             elif _valid_date(flow_summary.get("data_date")) != target_date:
                 reason = "u13_data_date_mismatch"
+            elif (
+                not isinstance(flow_summary.get("output_ref"), dict)
+                or not str(flow_summary["output_ref"].get("run_id") or "").strip()
+                or not str(flow_summary["output_ref"].get("rule_version") or "").strip()
+                or _aware_timestamp(flow_summary["output_ref"].get("published_at")) is None
+                or _valid_date(str(flow_summary["output_ref"].get("published_at") or "")[:10]) != target_date
+            ):
+                reason = "u13_output_ref_unresolved"
             elif not isinstance(flow, dict) or flow.get("status") != "complete_descriptive":
                 reason = (
                     str(flow.get("reason") or flow.get("status") or "u13_window_incomplete")
@@ -1624,6 +1679,10 @@ def build_u13_u14_flow_price_validation(
                 reason = "u14_knowledge_mode_unverified"
             elif price_item.get("source_time_quality") != "conservative_eod_proxy_not_verified_publication_time":
                 reason = "u14_source_time_quality_unverified"
+            elif not _valid_u14_fact_reference(price_item.get("stock_fact_ref"), as_of=target_date):
+                reason = "u14_stock_fact_ref_unresolved"
+            elif not _valid_u14_fact_reference(price_item.get("benchmark_fact_ref"), as_of=target_date):
+                reason = "u14_benchmark_fact_ref_unresolved"
             elif not isinstance(price, dict) or price.get("status") != "complete_observed_window":
                 reason = (
                     str(price.get("reason") or price.get("status") or "u14_price_window_incomplete")
