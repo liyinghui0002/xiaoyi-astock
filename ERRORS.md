@@ -1005,3 +1005,14 @@
 - **回归**：`tests/test_u27_stale_source_separation.py::U27RenderValueGuardTests.test_news_dedupe_preserves_distinct_query_article_ids`。
 - **边界**：仅修复U27展示层新闻身份去重，不改U15/U16上游采集或内容，不改通知、调度、交易或runtime-data。
 - **验证**：修复已写入PR #499新HEAD，等待全量CI重新运行；先前失败CI不计作通过。
+
+
+## E-174｜U14跨源OHLC比较器把零样本空集误报为match（2026-12-31）
+
+- **主指纹**：`assertion_contract_mismatch`；关联：`unknown_value_coercion`。
+- **发现**：旧离线比较器在`left_rows=[]`、`right_rows=[]`时因日期差异/未知字段/mismatch均为空而返回`match`，但实际`compared_field_count=0`，没有任何字段被比较。
+- **根因**：把空集上的“无不一致”错误解释成“已验证一致”，遗漏了实际比较样本数门槛。
+- **修复**：`compare_index_kline_ohlc`仅当至少比较一个共同日期OHLC字段、无差异且无缺失时才返回match；零比较数、缺失日期/字段返回incomplete。
+- **回归**：`tests/test_index_kline_normalize.py::IndexKlineNormalizerTests.test_cross_source_ohlc_empty_inputs_are_incomplete_not_match`。
+- **安全边界**：仅离线纯函数与测试；不执行Sina/Tencent在线探针，不写生产facts/runtime-data，不接入U14生产collector。供应商许可仍NOT_VERIFIED。
+- **验证**：旧PR #485历史CI基于旧main，不作为当前主线验收；清洁主线候选需精确HEAD重新跑CI。
