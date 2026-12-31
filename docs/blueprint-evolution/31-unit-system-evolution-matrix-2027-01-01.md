@@ -78,8 +78,8 @@
 
 | PR | 当前状态/HEAD | 本轮处理原则 |
 |---|---|---|
-| #522 | Draft/Open；`4e67a917f04e853af2cf02ef190e846ec5b0c550`；10 ahead/0 behind；5 Checks SUCCESS | U30主要整合候选；不重复开发其功能，不等于已合并/投产 |
-| #521 | Draft/Open；`701c9d59c3c2c9b3e025f5cb0903b02c38478cd6`；3 ahead/0 behind | 本台账和蓝图补充稿挂靠此分支，避免重复开一条审计PR |
+| #522 | Draft/Open；`73858732971cf16384402960dbed8865a8228b5f`；13 ahead/0 behind；4 Checks SUCCESS，3014 tests OK | U30主要整合候选；不重复开发其功能，不等于已合并/投产 |
+| #521 | Draft/Open；`c917880ee5b9dfc6cb1360c86d82b9ef85aaee62`；10 ahead/0 behind；Freshness Run `53034751278` SUCCESS | 本台账和蓝图补充稿挂靠此分支，避免重复开一条审计PR |
 | #519 | Draft/Open；改动含`docs/blueprint.md`、AGENTS、PROGRESS、只读集中研究视图 | 其加权共振分数/排序不得作为已授权方向；只读并列证据可另行审查 |
 | #515 | Draft/Open；stacked on #512 | 作为U30连续性子PR去重，不单独重建 |
 | #512 | Draft/Open；U30资金—价格只读交叉验证，但包含历史报告/outbox变更 | 选择性审查；不得整支覆盖主线报告/outbox状态 |
@@ -132,10 +132,10 @@ runtime-data HEAD：`8e3b9ddb54940695aa8e3f4463091c66cd259f12`（snapshot Run `5
 
 | PR | 候选内容 | 当前证据 | 尚未完成 |
 |---|---|---|---|
-| #521 | 本蓝图补充稿、31单元改造一览表、整体审计稿 | 3个新增文档已远端回读；候选HEAD `59ac4447607bc61e3e196c0ddd92332d094e5cdf`；5 ahead / 0 behind main；Freshness检查需按最新HEAD回读 | 未合并；未改权威`docs/blueprint.md`/PROGRESS，因#450/#519等共享文件变更尚需单写者协调 |
-| #522 | U30当前main整合候选 | HEAD `4e67a917f04e853af2cf02ef190e846ec5b0c550`；10 ahead / 0 behind；5项Checks SUCCESS，含108项U30测试及3014项全仓库测试 | Draft；未合并、未注册/调度/生产运行；仍需独立review和数据许可/PIT准入 |
-| #523 | U26新增3/5/10/20日独立学习候选，保留60日旧成熟语义 | HEAD `6eccef31de6e6fb8484ca2858b1ec6a4c75cbde4`；3个文件已回读；Run `53033296646`在源码/测试相同的前一HEAD上运行2973 tests，U26测试组26/26通过 | 全套CI仍有3个既有fixture失败（#520修复候选）；最新文档提交后仍需最终HEAD验证；Draft未合并 |
-| #524 | U14指数基准缺口与来源权利阻塞记录 | 已撤回未经来源授权的Sina采集候选；U14源码与测试文件恢复main原样；复用既有离线归一化器，不发起provider请求 | 当前仅1份新增学习记录；无采集代码、无provider请求、无生产验证；等待PR #518来源权利审查和Owner明确授权；Draft未合并 |
+| #521 | 本蓝图补充稿、31单元改造一览表、整体审计稿 | 3个新增文档已远端回读；最新HEAD `c917880ee5b9dfc6cb1360c86d82b9ef85aaee62`；10 ahead / 0 behind main；Freshness Run `53034751278` SUCCESS | 未合并；未改权威`docs/blueprint.md`/PROGRESS，因#450/#519等共享文件变更尚需单写者协调 |
+| #522 | U30当前main整合候选 | HEAD `73858732971cf16384402960dbed8865a8228b5f`；13 ahead / 0 behind；4项Checks SUCCESS，含108项U30测试及3014项全仓库测试 | Draft；未合并、未注册/调度/生产运行；仍需独立review和数据许可/PIT准入 |
+| #523 | U26新增3/5/10/20日独立学习候选，保留60日旧成熟语义 | HEAD `6eccef31de6e6fb8484ca2858b1ec6a4c75cbde4`；源码/测试未变；Run `53033522803`运行2973 tests，U26测试组26/26通过 | 全套CI仍有3个既有fixture失败（#522当前HEAD已包含对应fixture修复）；Draft未合并，合并后须在新main重跑 |
+| #524 | U14指数基准缺口与来源权利阻塞记录 | 最新HEAD `34a04725b93337ec88dfcb0a0e637a5995580338`；仅1份新增学习记录；Freshness SUCCESS；U14源码/测试已恢复main原样 | 无采集代码、无provider请求、无生产验证；等待PR #518来源权利审查和Owner明确授权；Draft未合并 |
 
 ### 新的依赖顺序
 
