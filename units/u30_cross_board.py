@@ -1425,7 +1425,7 @@ def build_leader_competition_watch(
             "name": item["name"],
             "status": transition,
             "market_stage": "cross_unit_research_only",
-            "candidate_type": "cross_unit_leader_competition_watch",
+            "candidate_type": "cross_unit_strategy_watch",
             "role": "multi_unit_research_observation" if len(source_units) > 1 else "single_unit_research_observation",
             "unit_role": roles,
             "source_units": source_units,
