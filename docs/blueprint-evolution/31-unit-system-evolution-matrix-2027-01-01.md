@@ -198,3 +198,13 @@ PR #522最新Owner审查（2026-12-31 20:35:24Z）进一步确认：
 - #522 U30的Sina成员查询默认关闭，需两个显式参数同时为true才执行；配置布尔值不等于供应商授权证明。任何自然运行或部署前仍需来源权利/PIT审查。
 - 云仓12-31日反馈档含9条结构化记录，但索引仍停留12-30。生成器的digest基于反馈报告结构化输入；12-31档案只留摘要前缀，当前不能从recommendations.jsonl文件SHA代替。暂不追加索引行，等待可重现的完整digest。
 - 云仓active-task-index快照为2026-12-27、inventory_complete=false，active 6 / READY 0；不能声称已完成实时全局任务盘点。
+
+
+---
+
+## PR #521 最新Freshness失败回执（2027-01-01）
+
+- Run `53038565850` / Job `164232109041`，精确事件HEAD `b7911e91b1ef2feac330ca01db48a5f498887258`。
+- 日志回读：`base_sha=83003004076ce72e877394e88519aa2b8c2ac612`，`base_sha_from_event=310e863b8c1a225caddb9a4dbf4054f322925a10`，`event_base_sha_stale=true`，`head_ahead_base=22`，`head_behind_base=1`。
+- 唯一失败原因：`pull_request_head_is_behind_or_diverged_from_target_base`。不是文档内容测试失败；分支缺少main最新报告提交。
+- 不用旧HEAD的SUCCESS覆盖本次FAILURE；不自动重写分支历史。待安全同步main的最新提交后，对新HEAD重新执行Freshness并回读。当前PR仍Draft/Open。
