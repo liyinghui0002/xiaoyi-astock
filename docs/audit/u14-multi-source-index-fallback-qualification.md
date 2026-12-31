@@ -232,8 +232,16 @@ The offline observation-metadata helper now rejects persisted prior first-observ
 ## 2.4 离线跨来源OHLC一致性比较器（2026-12-31）
 
 - **代码**：`core/index_kline_normalize.py::compare_index_kline_ohlc`。只比较已规范化数据的open/high/low/close；成交量、成交额、换手率不参与比较，因为单位可能不同或仍未知。
-- **状态语义**：价格字段差异超过显式绝对容差返回`mismatch`；日期仅在一侧出现、任一OHLC缺失则返回`incomplete`并列出具体日期/字段；只有共同日期的四项OHLC均可比较且无差异才返回`match`。重复日期、负容差及非映射行fail-closed。
+- **状态语义**：价格字段差异超过显式绝对容差返回`mismatch`；日期仅在一侧出现、任一OHLC缺失则返回`incomplete`并列出具体日期/字段；只有至少比较一个OHLC字段、所有共同日期四项OHLC均可比较且无差异才返回`match`。两侧输入均为空或零字段实际比较（`compared_field_count=0`）必须返回`incomplete`，不能用空集上的全称判断伪造一致。重复日期、负容差及非映射行fail-closed。
 - **默认值**：绝对容差默认为0，不自动放宽；调用者如需容差必须显式传入。比较器不做价格复权、单位换算或数据源优先级裁决。
-- **测试**：`tests/test_index_kline_normalize.py`新增四项离线测试，覆盖OHLC匹配且忽略成交量/成交额差异、价格不一致、日期/字段缺失保持incomplete、重复日期和负容差拒绝。
+- **测试**：`tests/test_index_kline_normalize.py`新增五项离线测试，覆盖OHLC匹配且忽略成交量/成交额差异、价格不一致、日期/字段缺失保持incomplete、重复日期和负容差拒绝。
 - **精确验证**：PR #472 HEAD `e57a5c63fb19c2b5ad9018e0dde71a0069fea197`；U28 Run `52870953485` / Job `163675988015`：2895 tests / OK；Freshness Run `52870953477` / Job `163675987794`：SUCCESS，PR #472 `reasons=[]`。
 - **边界**：仅验证比较逻辑，不代表已经取得Sina/Tencent同日真实原始响应，也不代表供应商许可或多日稳定性。没有真实样本时，不生成跨源一致性通过率，不解除`NOT_VERIFIED`或生产准入限制。
+
+
+## 2.5 零样本比较不得误报match（2026-12-31）
+
+- **发现**：当`left_rows=[]`且`right_rows=[]`时，`left_only_dates`、`right_only_dates`、`unknown_fields`和`mismatches`均为空；旧状态分支因此返回`match`，但`compared_field_count=0`。这是“没有比较任何数据”，不是“跨源一致”。
+- **修复**：将`compared == 0`纳入`incomplete`条件；只有至少比较一个OHLC字段且无缺失/不一致，才允许`match`。
+- **回归**：新增`test_cross_source_ohlc_empty_inputs_are_incomplete_not_match`，断言空/空输入返回incomplete、比较数为0且没有伪造mismatch。
+- **范围**：纯离线比较器；不运行供应商探针、不写事实/runtime-data、不接入U14生产collector。Sina/Tencent端点权利仍NOT_VERIFIED。
