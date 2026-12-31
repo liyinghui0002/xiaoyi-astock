@@ -463,7 +463,7 @@ class U30CrossBoardTests(unittest.TestCase):
         symbol_summary = summary["by_symbol"]["sh600000"]
         response = {"symbol": "sh600000", "u13_flow_windows": symbol_summary}
         matrix = self._u14_price_matrix(symbol_summary)
-        matrix["windows"]["3"]["observed_dates"][1] = "2026-12-25"
+        matrix["windows"]["3"]["observed_dates"][1] = "2026-12-26"
         matrix["windows"]["5"]["status"] = "unknown"
         result = build_u13_u14_flow_price_validation(
             [response], [matrix], as_of="2026-12-29"
@@ -949,7 +949,7 @@ class U30CrossBoardTests(unittest.TestCase):
     def test_flow_window_rejects_collection_before_source_availability(self):
         output = self._u13_public_output()
         sequence = output["payload"]["active"][0]["flow_windows"]["3"]["continuity"]["daily_direction_sequence"]
-        sequence[0]["collected_at"] = "2026-12-27T14:00:00+08:00"
+        sequence[0]["collected_at"] = "2026-12-24T14:00:00+08:00"
         result = read_u13_flow_window_summary(output, as_of="2026-12-29")
         self.assertEqual(
             result["by_symbol"]["sh600000"]["windows"]["3"]["reason"],
