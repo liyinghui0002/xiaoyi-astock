@@ -168,3 +168,20 @@ PR #522最新Owner审查（2026-12-31 20:35:24Z）进一步确认：
 
 
 云仓最新回读补充：cloud main HEAD `eab0b79fe3e560409492c494d3ca9cd834ce734c`；`recommendations.jsonl`实际169条，`daily_feedback/index.jsonl` Blob `6f59dac1ff40ac3aa08734b56d07a1261c1ec6a6`仍记录154条、日期2026-12-30、`records_today=0`、`daily_automation_effective=false`。因此12-31的9条记录已在主记录和日档案中，但索引尚未同步；本轮不改写云仓索引、digest或历史推荐。
+
+
+---
+
+## 2027-01-01 接手回读补充（以本节覆盖上文旧快照）
+
+> 本节为增量回读，不删除历史审计快照。后续接手仍须重新读取GitHub实时状态。
+
+- main HEAD：`310e863b8c1a225caddb9a4dbf4054f322925a10`。
+- PR #521分支：`docs/31-unit-system-evolution-audit-20270101`；新增AI接手入口后提交 `cdda1e26d4dcbc3c544f802e4658fccdd7f6f2cb`；compare为13 ahead / 0 behind。四个changed files均为新增文档：全系统审计候选、蓝图补充稿、改造矩阵、目录README。
+- PR #521无Review提交、无inline review thread。Freshness Run `53034988447` SUCCESS是本次README新增之前的旧HEAD结果；本次新HEAD的Freshness结果尚未找到，不得沿用旧Run冒充最新HEAD验证。
+- PR #522：Draft/Open；PR说明记录的最新候选HEAD `618b21c7525f321bece8adf05949bd4e00f34bd4`。该HEAD的Core/receipt-lineage Run `53033419752`、U28 Run `53033419720`、U27 Run `53033419736`及Freshness Run `53033463215`均SUCCESS；之后另有Freshness Run `53033583367` FAILURE，须读取失败Job原因并确认是否由该HEAD/检查逻辑导致，不能只摘录成功结果。PR仍Draft，CI不证明来源权利、PIT、U30自然运行或生产准入。
+- PR #523：Draft/Open；PR说明记载U26专项26/26通过，但全量测试曾有3个基线fixture失败。当前精确HEAD与对应CI需重新读取；不得把旧测试结果作为当前HEAD验收。
+- PR #524：Draft/Open；只保留来源权利阻塞记录。不得执行Sina/Tencent provider请求、probe或workflow dispatch；指数基准仍UNKNOWN，复用已合入main的离线 `core/index_kline_normalize.py`。
+- 权威母版：main的 `docs/blueprint.md`、`PROGRESS.md`、`AGENTS.md`及全模式启动自检。本PR候选文档没有替代它们。共享文件仍有其他开放PR并行修改，需先核对单写者与changed files再做同步。
+- 当前目标口径：main registry为U01–U29共29个注册单元；U30为未合并、未注册/未调度的整合候选；U31未注册、未实现。31是目标架构，不是已上线数量。
+- 本次对话没有本地仓库checkout，未运行本地preflight/单元测试；GitHub文件回读和PR Freshness不得写成CLI通过或业务测试通过。
