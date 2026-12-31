@@ -4115,3 +4115,13 @@ U30必须保留自己的判断，不复制其他单元的评分/推荐。读取�
 Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还是无法实际投产啊」：段 105 的 3 个 gate 曾硬编码为 `not_observed` / `UNKNOWN` / `UNKNOWN`，段 106 只看 coverage 键，段 107 只补汇合视图，**判读链未闭环**。本段同时做两件事：① 在 `ci/u30_mainline_admission_audit.py` 内新增 `evidence_driven_phase_status`，把三项状态改为从 U30 蓝图文本标记判读（实测 `ci_synthetic_fixture_only` / `license_not_verified` / `not_started`），`static_status_eliminated=true`，段 105 守卫同步期望键集并新增 2 条禁止硬编码回归的静态守卫；② 新增 `ci/u30_production_admission_reconciliation.py`，把段 105/106/107/108 四张只读视图合成一张核销表，9 个 gate 各带 `evidence_source` / `evidence_tier` / `evidence_state` / `requires`。唯一契约 `docs/U30_PRODUCTION_ADMISSION_RECONCILIATION_CONTRACT.md`。
 
 **证据驱动判读链已闭合，物理投产前置未到达**：`production_readiness.status=not_adjudicated`、`owner_authorization_required=true`，六项前置为 Owner 单独授权、P2 许可、P7 评审、U30 自然回执、G3 微信实收、G5 稳定性验收；不得以文档、契约、测试或只读视图代替生产验收（§47.6 G5 / §47.8）。`adjudication=none`、fail-open、双负向：既不把硬编码已消除/四视图已汇合报成 U30 已投产，也不因仍缺证据判代码未合入/部署失败/违规。不改 `registry.py`/`PLANNED`/`ci/run_group.py`/单元代码/三层白名单/调度/cron/Secret/Runner/通知/交易/U08/`runtime-data`，不注册 U30、不启动 P6/P7，不 `run_now`/dispatch/rerun/cancel。
+
+
+### 48.5 续节｜现状缺口核查与集中筛选诉求裁决（段 109，`SEG109_GAP_RECHECK_AND_UNIFIED_SCREEN_PLAN_001`）
+
+- **定位**：不新增章号、不改写 §47/§48 既有结论；承接 §47.9「只读观测是当前低风险起点」与段 74/108 的断点续传检查点纪律，把 2026-12-31 21:31 用户「继续」叠加「统一集中筛选 + 多单元共振综合评分」的新诉求，与 56 份真实回执、24 个开放 PR、75 workflows 重新对账。本节是**只读核查与分段建议**，不是中央评分、不是推荐裁决、不是红线修订、不是部署指令。
+- **事实口径**：main `3cb6e9ff` / runtime-data `7b2ee568`（56 份 / 270 条）/ 云仓 `eab0b79f`；29 注册单元，24 开放 PR（23 Draft），75 active workflows；资金态度唯一入口实测 `consistent_blocked` / `decision_ready=False` / caveats 已清空 / 三标记命中，但 `sector_alignment_annotated=0`、上界 0 条；当日 24 个 `latest.json` 公开输出是「每天推荐票」的真实汇总来源，`ci/unit_consensus_audit.py` 已是「多单元共振」的最小只读实现。
+- **红线口径**：§47.2 中央治理观测层不做中央评分/投票/推荐裁决；§47.4 不建立中央业务门禁或中央评分，且明确「若原规则确需调整，必须另行提出明确修订、说明历史防锁死目的与影响范围，并经 Owner 决策」；§46 章首把「多个单元各自选股、最后汇总名单」列为被升级的旧模式；§46.10 与 AGENTS 继续禁止另起炉灶/全局门禁。故「集中筛选升级为正式中央评分或展示层」是 **Owner 单独决策项**，本轮不擅自改写。
+- **可安全落地范围**：§47.9 允许的「只有现有摘要/审计无法表达关键关联时，才增加最小只读汇总」。据此段 111 交付一张把当日各单元公开推荐票与四维证据并列的候选研究视图，复用 `build_consensus` / `classify_fund_attitude` 单一语义源，天然 fail-open、零裁决、非门禁；不注册单元、不改调度、不写回单元输出、不臆造个股→题材映射与分值表。
+- **一览表与接口同步**：蓝图本节（一览表）/ PROGRESS 第一百零九段 / 报告 `docs/audit/2026-12-31-fund-attitude-gap-check-and-unified-screen-plan.md` / 自我学习箱 / 私仓资料权威回写；接口与合并状态随段 110/111 逐段补齐。
+- **状态分层**：只读核查 / 报告已写 / 分支候选 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / Owner 红线修订 / 展示层升级 / 部署 / 自然运行 / 生产验收互不冒充。
