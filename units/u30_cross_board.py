@@ -1396,6 +1396,7 @@ def build_leader_competition_watch(
             role.startswith((
                 "u04_low_position_ambush_strategy_",
                 "u28_pre_layout_",
+                "u28_internal_priority_review",
                 "u28_unscored_early_snapshot_",
             ))
             for role in roles
