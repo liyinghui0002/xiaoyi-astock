@@ -24,24 +24,24 @@ class WatchdogGroupReceiptTests(unittest.TestCase):
     def market_summary(self, *, date="2026-12-25", status="success",
                        market_status="ok", date_basis="source_timestamp",
                        source_timestamp=None, symbols=5582,
-                       date_verification_status=None):
+                       date_verification_status=None, started_at=None,
+                       collected_at=None):
+        market = {
+            "status": market_status,
+            "symbols": symbols,
+            "date_basis": date_basis,
+            "source_timestamp": source_timestamp or f"{date}T10:00:00+08:00",
+            **({"date_verification_status": date_verification_status}
+               if date_verification_status is not None else {}),
+            **({"collected_at": collected_at} if collected_at is not None else {}),
+        }
         return {
             "mode": "normal",
-            "started_at": f"{date}T09:20:00+08:00",
+            "started_at": started_at or f"{date}T09:20:00+08:00",
             "receipts": [{
                 "unit_id": "u14_market_feed",
                 "status": status,
-                "coverage": {
-                    "data_date": date,
-                    "market_all": {
-                        "status": market_status,
-                        "symbols": symbols,
-                        "date_basis": date_basis,
-                        "source_timestamp": source_timestamp or f"{date}T10:00:00+08:00",
-                        **({"date_verification_status": date_verification_status}
-                           if date_verification_status is not None else {}),
-                    },
-                },
+                "coverage": {"data_date": date, "market_all": market},
             }],
         }
 
@@ -166,19 +166,45 @@ class WatchdogGroupReceiptTests(unittest.TestCase):
         self.assertIn("intraday", after)
 
     def test_market_feed_receipt_requires_verified_same_day_source_timestamp(self):
+        now = datetime.fromisoformat("2026-12-25T11:00:00+08:00")
         self.assertTrue(run_group._market_feed_observation_complete(
-            self.market_summary(), "2026-12-25"))
+            self.market_summary(), "2026-12-25", now=now))
         stale = self.market_summary(date_basis="collection_date_unverified", source_timestamp="missing")
         self.assertFalse(run_group._market_feed_observation_complete(stale, "2026-12-25"))
         self.assertFalse(run_group._market_feed_observation_complete(
             self.market_summary(date="2026-12-24"), "2026-12-25"))
 
     def test_market_feed_receipt_accepts_cross_source_sampled_with_verified_status(self):
+        now = datetime.fromisoformat("2026-12-25T10:30:00+08:00")
         verified = self.market_summary(
             date_basis="cross_source_sampled", source_timestamp="missing",
             date_verification_status="verified")
         self.assertTrue(run_group._market_feed_observation_complete(
-            verified, "2026-12-25"))
+            verified, "2026-12-25", now=now))
+
+    def test_cross_source_sampled_same_day_receipt_expires_after_refresh_window(self):
+        now = datetime.fromisoformat("2026-12-25T14:07:00+08:00")
+        stale = self.market_summary(
+            date_basis="cross_source_sampled", source_timestamp="missing",
+            date_verification_status="verified",
+            started_at="2026-12-25T10:56:12+08:00")
+        self.assertFalse(run_group._market_feed_observation_complete(
+            stale, "2026-12-25", now=now))
+        uids = run_group.watchdog_unit_order(
+            ["close"], prior_summaries=[stale], today="2026-12-25", now=now)
+        self.assertEqual(uids[0], "u14_market_feed")
+
+    def test_cross_source_sampled_receipt_is_reusable_inside_refresh_window(self):
+        now = datetime.fromisoformat("2026-12-25T14:14:59+08:00")
+        fresh = self.market_summary(
+            date_basis="cross_source_sampled", source_timestamp="missing",
+            date_verification_status="verified",
+            started_at="2026-12-25T13:00:00+08:00")
+        self.assertTrue(run_group._market_feed_observation_complete(
+            fresh, "2026-12-25", now=now))
+        boundary = datetime.fromisoformat("2026-12-25T14:15:00+08:00")
+        self.assertFalse(run_group._market_feed_observation_complete(
+            fresh, "2026-12-25", now=boundary))
 
     def test_market_feed_receipt_rejects_cross_source_sampled_without_verified_status(self):
         # 缺 date_verification_status 字段（字段漂移/旧回执）→ 拒绝
@@ -213,6 +239,9 @@ class WatchdogGroupReceiptTests(unittest.TestCase):
         future = self.market_summary(source_timestamp="2026-12-25T12:00:00+08:00")
         self.assertFalse(run_group._market_feed_observation_complete(
             future, "2026-12-25", now=now))
+        old_source = self.market_summary(source_timestamp="2026-12-25T09:44:00+08:00")
+        self.assertFalse(run_group._market_feed_observation_complete(
+            old_source, "2026-12-25", now=now))
     def test_duplicate_u14_receipts_cannot_hide_failed_producer_attempt(self):
         summary = self.market_summary()
         failed = self.market_summary(status="failed")["receipts"][0]
