@@ -340,3 +340,9 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - **规则**：日期型日K的prior first_observed_at必须不早于该交易日15:00收盘，且不得晚于当前observed_at；非法历史元数据fail-closed，不静默取min覆盖。
 - **测试**：tests/test_index_kline_normalize.py覆盖prior观察早于收盘、晚于当前as-of两类拒绝。
 - **精确验证**：PR #472 HEAD 64ed95a227fd17ce37eb6f685d9a9d1a86b25669，U28 Run 52859616930 / Job 163637499022，2862 tests / OK；Freshness Run 52859616890 SUCCESS。仅离线研究，许可未核实，不接生产。
+
+## 2026-12-31｜U14缺失字段单位证据回归（PR #472）
+- **唯一研究审计入口**：`docs/audit/u14-multi-source-index-fallback-qualification.md` §2.3，记录字段缺失时单位证据保留规则、负向测试、精确HEAD CI及未获准生产使用的边界。
+- **代码/测试**：`core/index_kline_normalize.py`、`tests/test_index_kline_normalize.py`；缺失数值字段不再导致来源单位证据丢失。
+- **验证**：HEAD `6305243273c3ca1f11be8ba928cc4f57db530fea`，U28 2891 tests / OK，Freshness SUCCESS。后续仅文档提交需以新HEAD再次核对文档CI；代码行为验证对应上述精确代码/测试HEAD。
+- **准入边界**：供应商许可仍NOT_VERIFIED；无真实样本、多日稳定性或生产PIT证据，不在线探测、不写生产事实。
