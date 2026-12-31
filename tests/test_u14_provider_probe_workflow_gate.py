@@ -18,15 +18,15 @@ def workflow_violations(text: str) -> list[str]:
         return []
     problems = []
     for event in ("push", "pull_request", "schedule", "workflow_run"):
-        if re.search(rf"(?m)^\\s{{2}}{event}\\s*:", text):
+        if re.search(rf"(?m)^[ ]{{2}}{event}\s*:", text):
             problems.append(f"forbidden_auto_trigger:{event}")
     if "workflow_dispatch:" not in text:
         problems.append("missing_workflow_dispatch")
     if "confirm_provider_access:" not in text:
         problems.append("missing_confirm_provider_access_input")
-    if not re.search(r"(?m)^\\s{{10}}required:\\s*true\\s*$", text):
+    if not re.search(r"(?m)^[ ]{8}required:\s*true\s*$", text):
         problems.append("confirmation_input_not_required")
-    if not re.search(r"(?m)^\\s{{10}}default:\\s*false\\s*$", text):
+    if not re.search(r"(?m)^[ ]{8}default:\s*false\s*$", text):
         problems.append("confirmation_input_not_default_false")
     if GATE not in text:
         problems.append("online_job_not_bound_to_manual_confirmation")
