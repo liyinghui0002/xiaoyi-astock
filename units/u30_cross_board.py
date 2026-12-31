@@ -100,17 +100,20 @@ def _manifest_entry_matches_fact(
     )
 
 
-def _valid_u14_fact_reference(value: Any, *, as_of: str) -> bool:
-    """A comparable U14 window must retain both immutable fact identities."""
+def _valid_u14_fact_reference(
+    value: Any, *, as_of: str, expected_kind: str
+) -> bool:
+    """A comparable U14 window must retain the exact per-symbol fact identity."""
     if not isinstance(value, dict):
         return False
     fact_id = str(value.get("fact_id") or "").strip()
-    fact_version = str(value.get("fact_version") or "").strip()
+    fact_version = str(value.get("fact_version") or "").strip().lower()
     collected_at = _aware_timestamp(value.get("collected_at"))
     return bool(
-        fact_id and fact_id.lower() not in {"missing", "unknown"}
-        and fact_version and fact_version.lower() not in {"missing", "unknown"}
-        and value.get("kind") == "market_kline_daily"
+        fact_id.startswith(f"{expected_kind}:")
+        and len(fact_version) == 64
+        and all(char in "0123456789abcdef" for char in fact_version)
+        and value.get("kind") == expected_kind
         and _valid_date(value.get("data_date")) == as_of
         and collected_at is not None
         and _valid_date(str(value.get("collected_at") or "")[:10]) == as_of
@@ -1679,9 +1682,15 @@ def build_u13_u14_flow_price_validation(
                 reason = "u14_knowledge_mode_unverified"
             elif price_item.get("source_time_quality") != "conservative_eod_proxy_not_verified_publication_time":
                 reason = "u14_source_time_quality_unverified"
-            elif not _valid_u14_fact_reference(price_item.get("stock_fact_ref"), as_of=target_date):
+            elif not _valid_u14_fact_reference(
+                price_item.get("stock_fact_ref"), as_of=target_date,
+                expected_kind=f"market_kline_daily_{symbol}",
+            ):
                 reason = "u14_stock_fact_ref_unresolved"
-            elif not _valid_u14_fact_reference(price_item.get("benchmark_fact_ref"), as_of=target_date):
+            elif not _valid_u14_fact_reference(
+                price_item.get("benchmark_fact_ref"), as_of=target_date,
+                expected_kind="market_kline_daily_sh000001",
+            ):
                 reason = "u14_benchmark_fact_ref_unresolved"
             elif not isinstance(price, dict) or price.get("status") != "complete_observed_window":
                 reason = (
