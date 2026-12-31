@@ -36,9 +36,11 @@
 
 | PR | 本轮已知状态 | 接手动作 / 禁区 |
 |---|---|---|
-| [#525 全系统演进文档](https://github.com/liyinghui0002/xiaoyi-astock/pull/525) | Draft/Open；HEAD `440ccb333ee9454ccd004187387c1762c62da4ab`；10 ahead / 0 behind；Freshness Run `53041511751` SUCCESS | 文档候选，不替代main权威蓝图/进度/启动入口；等待独立Review。 |
+| [#525 全系统演进文档](https://github.com/liyinghui0002/xiaoyi-astock/pull/525) | Draft/Open；HEAD `3e2b5f6d5801e91d3f000e60f73309cd75508f37`；12 ahead / 0 behind；Freshness Run `53042416414` SUCCESS | 文档候选，不替代main权威蓝图/进度/启动入口；等待独立Review。 |
 | [#527 U30整合](https://github.com/liyinghui0002/xiaoyi-astock/pull/527) | Draft/Open；HEAD `c2df9a02b1b0ce3174a23b265abb2c3a6d464906`；19 ahead / 0 behind；Freshness、Core/receipt、U28、U27均SUCCESS，3014 tests / OK，U30专项108 tests / OK | 复用现有整合，不重复开发；数据来源权利/PIT/Owner准入仍独立阻塞，未合并/注册/调度/生产运行。旧#522为历史候选。 |
 | [#526 U26短周期学习](https://github.com/liyinghui0002/xiaoyi-astock/pull/526) | Draft/Open；HEAD `834dcf4da1f293fc4739d5eeb4a26bbe3e8f9702`；5 ahead / 0 behind；Freshness和U28 unit-tests均SUCCESS，2973 tests / OK，U26专项26 tests / OK，3个历史fixture失败均通过 | 保留旧60日成熟语义；3/5/10/20日候选仅review-only，不自动改策略。旧#523为历史候选。 |
+| [#530 U13行业资金状态公开](https://github.com/liyinghui0002/xiaoyi-astock/pull/530) | Draft/Open；HEAD `6d2c5c49fa53bdc148fe69ed29bd4923c8fe45f7`；5 ahead / 0 behind；Freshness与U28均SUCCESS，2972 tests / job success | 仅公开已有coverage白名单标量；不新增provider请求；真实状态待自然U13运行。 |
+| [#531 U14 provider rights gate](https://github.com/liyinghui0002/xiaoyi-astock/pull/531) | Draft/Open；HEAD `4461ec1f56fe8cf0c76527d6394c22afc8f98c20`；13 ahead / 0 behind；Freshness/U28/U27均SUCCESS，2979 tests / OK；U14 gate 7 tests / OK | 所有外部探针只允许手动且confirm_provider_access=true；该开关不替代书面授权。 |
 | [#529 分支隔离归档恢复](https://github.com/liyinghui0002/xiaoyi-astock/pull/529) | Draft/Open；HEAD `ec9ea1fbc9f3631775afc1347376e93376a83677`；6 ahead / 0 behind；Freshness SUCCESS；U28 2974 tests / OK；隔离负向测试通过 | 仅只读审计与manifest记录；不执行apply、删除或50日保留期启动。 |
 | [#528 U14指数基准来源权利阻塞](https://github.com/liyinghui0002/xiaoyi-astock/pull/528) | Draft/Open；HEAD `b806064b6ffd738401965ffc9a2f256fbce5a2f9`；1 ahead / 0 behind；Freshness SUCCESS；仅新增阻塞记录 | 不执行provider请求、probe或workflow dispatch；未经来源权利审查及Owner明确授权，指数基准事实保持UNKNOWN。复用已有 `core/index_kline_normalize.py`。旧#524为历史候选。 |
 
@@ -114,3 +116,8 @@
 ### 分支隔离恢复补充
 - #529 从最新main重建，HEAD `ec9ea1fbc9f3631775afc1347376e93376a83677`，6 ahead / 0 behind；Freshness Run `53041928568` SUCCESS；U28 Run `53041928565` / Job `164243194003` SUCCESS，2974 tests / OK。新增的双缺失fail-closed、exact archive只读ready和已有archive被PR依赖时阻止隔离测试均通过。
 - #529未携带旧#514的PROGRESS、生成报告和outbox锁文件；共享PROGRESS写入仍待#519协调。11条恢复记录仍eligible，未启动50天时钟，不执行apply/delete。
+
+
+### U13 / U14 新增候选
+- #530 U13行业资金状态公开：HEAD `6d2c5c49fa53bdc148fe69ed29bd4923c8fe45f7`，5 ahead / 0 behind；Freshness `53043146246` SUCCESS；U28 `53043146241` / Job `164247229093` SUCCESS，2972 tests / job success；U13公开coverage和safe_public_payload测试通过。该PR尚未合并，runtime-data仍是旧输出，真实行业抓取状态未验证。
+- #531 U14 provider rights gate：HEAD `4461ec1f56fe8cf0c76527d6394c22afc8f98c20`，13 ahead / 0 behind；Freshness `53043035286`、U28 `53043035308`、U27 `53043035270`均SUCCESS；U28/U27各2979 tests / job success，U14 gate 7 tests / OK。无provider请求或dispatch；书面来源权利仍待确认。
