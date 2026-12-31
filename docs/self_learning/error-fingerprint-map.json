@@ -2,7 +2,7 @@
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
   "source_ref": "refs/heads/main",
-  "source_head_sha": "192d66d9dfb6fc939749e083a816401b716845de",
+  "source_head_sha": "0dc285a99fc031b67029049f02939c448b14980b",
   "errors_blob_sha": "8dac2430612f1a6fe8fe66e3941b7eff4ad36bae",
   "inventory": {
     "heading_blocks": 84,
@@ -933,7 +933,7 @@
       "recurrence_count": 1,
       "observation_count": 1,
       "regression_test": "tests/test_snapshot_receipt_retention.py::SnapshotReceiptRetentionTests.test_target_day_is_preserved_and_strictly_validated; tests/test_xiaoyi_full_mode_preflight.py::XiaoyiFullModePreflightTests.test_fails_when_target_day_safe_receipt_rule_is_missing",
-      "regression_test_status": "candidate_written_exact_head_CI_pending",
+      "regression_test_status": "passed_final_exact_head_CI",
       "recorded_date": "2026-12-31",
       "run_id": "52865694560",
       "head_sha": "3363e9a9f960e7b4e1515f4ba6511931031b2bd9",
