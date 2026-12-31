@@ -1,3 +1,8 @@
+## 2026-12-31｜E-175 U14历史观察证据不得升级为PIT
+- 静态复核发现离线normalizer原先复用prior first_observed_at时未检查knowledge_mode/pit_eligible，历史回补可能被误标为system-collected PIT。
+- 修复为仅复用同knowledge_mode且pit_eligible符合当前模式的prior；历史回补/未知legacy prior不能污染系统采集时间链。
+- 新增回归`test_historical_prior_observation_cannot_be_promoted_to_pit`；精确HEAD CI待完成。
+
 ## 2026-12-31｜U14五指数离线规范化与E-174零样本比较保护
 - 从旧PR #485（base落后主线74 commits）只选择性移植纯离线`core/index_kline_normalize.py`、回归测试和资格审计；不移植在线probe脚本或manual workflow，因为Sina/Tencent endpoint-specific rights仍NOT_VERIFIED。
 - 离线工具覆盖字段单位证据、严格日期/OHLC校验、OHLC-only跨源比较、first/last observation时间证据和交易日历缺口审计；不获取数据、不推断provider publish time、不写facts。
