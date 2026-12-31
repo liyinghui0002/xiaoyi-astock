@@ -99,3 +99,25 @@
 - 通过双父merge commit `867cbbeffce2b1cd69d87a0e1af11cf1ec0c1493`把最新main同步进候选分支，保留原PR分支`5339d719c01f606b121831a24888e1505885358c`及main父提交；没有覆盖或丢失main运行产物。PR base更新为最新main，compare 29 ahead / 0 behind。
 - 精确HEAD U28 Run `52907924730` / Job `163798116659` SUCCESS（2903 tests / OK；manifest 29/0/2；artifact `18306632208`）；U27通知安全 Run `52907924726` / Job `163798116425` SUCCESS；fingerprint Run `52907924705` / Job `163798116460` SUCCESS；freshness Run `52907924687` / Job `163798116356` SUCCESS。
 - PR仍Draft/未合并；未改生产调度、Secret、Runner、通知配置、策略或runtime-data；未触发生产dispatch或真实通知。
+
+
+## 十二、13:18 +08 自动watchdog触发后业务组skipped：自然调度事件误判现场
+
+### 现场证据
+- Guard Run `52907499171` / Job `163796714514`：实际输出 `GUARD_RESULT=dispatch_watchdog`、`GUARD_DISPATCHED_WATCHDOG=1`。
+- 后续 scheduled-run Run `52907522406` / Job `163796797245`：workflow/job均SUCCESS，但业务回执为group=watchdog、target_day=2026-12-31、status=skipped、catchup_plan=[]、receipts=[]。因此只能说平台接受并执行了watchdog入口，不能说业务单元补跑成功。
+- 同一Run通知步骤 `processed=1, accepted=1, failed=0`；outbox `fd4cc8645b55788148d2ca974a04162d9baa36e9db0f4e2c6b50b41939a3a522.json` 为complete/accepted/PushPlus。用户设备实收仍UNKNOWN。
+- 后续Guard Run `52907644135` / Job `163797208945` 输出 `GUARD_RESULT=skip_fresh`。回读main旧版 `ci/schedule_guard.py` 后，确认它把刚才的workflow_dispatch run计入“fresh run”，所以自然schedule缺失可能被手动/自动dispatch掩盖。
+
+### 根因与修复
+- 根因不是“dispatch API失败”，而是旧守卫的自然调度判据未隔离GitHub event类型；workflow_dispatch完成后可错误重置自然schedule的liveness窗口。
+- PR #484候选已要求自然运行记录必须满足 `event=schedule`；活动run仍防止重复派发；GET API必须验证HTTP状态及JSON/列表schema，POST仅204记accepted，其他响应fail-closed。
+- 新增/既有回归覆盖手动dispatch不掩盖自然schedule缺失、GET 403/500、JSON/schema异常、POST 403/500与204成功路径。当前PR精确HEAD `867cbbeffce2b1cd69d87a0e1af11cf1ec0c1493` 全量2903 tests / OK，mock notification safety、fingerprint和freshness均SUCCESS。
+
+### 预防规则
+1. 把GitHub workflow event类型作为自然调度证据字段；`workflow_dispatch`只能证明手动/守卫触发，不得重置自然schedule liveness。
+2. “Guard已dispatch”“workflow成功”“业务组已运行”“单元有有效回执”“provider accepted”“设备实收”分别验收。
+3. status=skipped且receipts=[]时，记录为“触发入口成功、业务补跑未发生”，继续追查no_due_task/窗口/状态判定，不把它记作补跑成功。
+4. 只在候选PR精确HEAD测试通过后再讨论合入；合入后还须等下一自然schedule事件与业务回执。不得手动dispatch伪造自然tick。
+
+本轮只回读真实Run/Job日志与outbox；未手动dispatch/rerun、未读取Secret/收件人、未改变生产Cron、通知开关或交易策略。
