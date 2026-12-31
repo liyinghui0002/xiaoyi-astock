@@ -210,3 +210,12 @@ The offline observation-metadata helper now rejects persisted prior first-observ
 | Tencent候选 | turnover | `fraction` | `akshare_index_zh_daily_tx_documentation` | 小数口径；不得擅自乘100后覆盖原值 |
 
 以上是字段口径的文档证据，不是供应商书面授权、实际端点覆盖验证或真实样本一致性证明。未知单位继续保持UNKNOWN；不得因代码已标注文档来源就解除许可门或生产准入门。
+
+
+## 2.3 缺失字段时保留单位证据（2026-12-31）
+
+- **发现**：规范化输出此前仅在成交量数值存在时保留 `volume_unit_evidence`；当候选来源没有返回成交量字段时，单位值和单位证据同时变成 `null`，丢失了“该来源单位尚未核实”的重要区别。
+- **修复**：`volume_unit_evidence` 现在与数值字段是否存在解耦；`amount_unit_evidence`、`turnover_unit_evidence` 同样保持来源契约声明。单位值仍仅在数值字段存在时输出，不对缺失字段伪造单位。
+- **负向回归**：`test_sina_unit_evidence_is_present_when_fields_are_absent` 覆盖成交量、成交额、换手率三字段均缺失的情形，并断言单位值为null、单位证据仍保留未知/未文档化状态。
+- **精确验证**：PR #472 HEAD `6305243273c3ca1f11be8ba928cc4f57db530fea`；U28 Run `52870261435` / Job `163673653445`：2891 tests / OK；Freshness Run `52870261459` / Job `163673653476`：SUCCESS，PR #472 `reasons=[]`。
+- **边界**：仅证明离线规范化与回归行为；不证明供应商许可、真实响应字段覆盖、单位与原始值一致性、多日稳定性或生产PIT。供应商许可仍 `NOT_VERIFIED`，真实样本缺失继续 `UNKNOWN`。
