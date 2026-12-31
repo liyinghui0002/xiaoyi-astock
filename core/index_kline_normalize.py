@@ -120,10 +120,10 @@ def normalize_index_kline_rows(
             "volume_unit_evidence": units["volume_unit_evidence"] if volume is not None else None,
             "amount": amount,
             "amount_unit": units["amount_unit"] if amount is not None else None,
-            "amount_unit_evidence": units["amount_unit_evidence"] if amount is not None else None,
+            "amount_unit_evidence": units["amount_unit_evidence"],
             "turnover": turnover,
             "turnover_unit": units["turnover_unit"] if turnover is not None else None,
-            "turnover_unit_evidence": units["turnover_unit_evidence"] if turnover is not None else None,
+            "turnover_unit_evidence": units["turnover_unit_evidence"],
             "source": source,
             "provider_reported_time": None,
         })
