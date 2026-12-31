@@ -960,3 +960,13 @@
 - **回归测试**：`tests/test_u13_fund_fact_quality.py::U13IntegrationTests.test_provider_switch_does_not_inherit_other_vendors_first_observation`、`test_same_vendor_refresh_preserves_first_observation`、`FreshnessWindowTests.test_exact_verified_deadline_is_still_pending_until_it_has_passed`。
 - **精确HEAD验证**：PR #476 HEAD `1e3956d08406c7a46d923881de129ddbea1e574d`；Run `52858729402` / Job `163634510202` **2858 tests / OK**；Freshness Run `52858729437` SUCCESS；fingerprint Run `52858729431` SUCCESS。
 - **边界**：这是代码/契约/CI验证，不是供应商实际发布时间或生产PIT验收；没有触发在线探测、生产写入或调度。
+
+## E-170｜U27 target_day存在于原始组摘要但被安全runtime-data回执白名单丢弃（2026-12-31）
+
+- **现象**：自然schedule Run \`52865694560\`（北京时间2026-12-31 07:53，checkout \`3363e9a9f960e7b4e1515f4ba6511931031b2bd9\`）执行watchdog catchup；U27产出 \`reports/closing_brief_2026-12-30.md\`、coverage.day=\`2026-12-30\`，报告日期与本次08:30前应归属的上一交易日一致。但runtime-data组回执 \`data/logs/ci_watchdog_20261231_075328_178415_52865694560.json\` 不含 \`target_day\` 字段。
+- **根因**：\`ci/run_group.py\` 原始组摘要已包含 \`target_day\`，但 \`ci/snapshot.py::_sanitize_ci_receipt\` 安全白名单未保留该字段；净化后持久化证据丢失目标日参数血缘。
+- **影响边界**：报告文件名和U27 coverage.day只能证明消费者输出日期，不能代替组回执直接证明调度参数。不得声称runtime-data回执已记录target_day，也不得从文件名反推。
+- **修复候选**：PR #476新增严格ISO日期函数 \`_safe_ci_date\`，将合法target_day加入safe group receipt；非法/缺失写null；新增snapshot stage正负向测试、启动preflight必需文件/标记及负向测试。未改变run_group日期计算、U27报告逻辑、生产cron或通知配置。
+- **验证**：代码/测试树PR #476 HEAD \`d411a9244f1db5d410b1d725712945e39a82df9\` 的U28、core/receipt regression、notification-safety均为2882 tests / OK，fingerprint SUCCESS；freshness因main后续报告提交 \`b95c75abedc75000ab5243405978156b27241cea\` 领先1个commit而FAIL。最终分支另有文档-only更新，PR仍Draft未合并。
+- **待验证**：同步当前main后重跑精确HEAD freshness/CI；下一次自然runtime-data回执必须直接出现合法target_day，并与U27 coverage.day、报告文件名、outbox日期一致。设备实收仍UNKNOWN。
+- **防复发**：新增非敏感业务日期字段时，必须同时核对原始组摘要、snapshot安全白名单、最终runtime-data JSON和stage测试；严格ISO校验、缺失null、不得绕过脱敏白名单。
