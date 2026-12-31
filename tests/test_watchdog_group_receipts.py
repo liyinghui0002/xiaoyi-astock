@@ -206,6 +206,22 @@ class WatchdogGroupReceiptTests(unittest.TestCase):
         self.assertFalse(run_group._market_feed_observation_complete(
             fresh, "2026-12-25", now=boundary))
 
+    def test_cross_source_sampled_uses_explicit_collection_time_and_fails_closed_without_time(self):
+        now = datetime.fromisoformat("2026-12-25T14:07:00+08:00")
+        explicit = self.market_summary(
+            date_basis="cross_source_sampled", source_timestamp="missing",
+            date_verification_status="verified",
+            started_at="2026-12-25T10:56:12+08:00",
+            collected_at="2026-12-25T13:30:00+08:00")
+        self.assertTrue(run_group._market_feed_observation_complete(
+            explicit, "2026-12-25", now=now))
+        missing = self.market_summary(
+            date_basis="cross_source_sampled", source_timestamp="missing",
+            date_verification_status="verified")
+        missing.pop("started_at")
+        self.assertFalse(run_group._market_feed_observation_complete(
+            missing, "2026-12-25", now=now))
+
     def test_market_feed_receipt_rejects_cross_source_sampled_without_verified_status(self):
         # 缺 date_verification_status 字段（字段漂移/旧回执）→ 拒绝
         missing_status = self.market_summary(
