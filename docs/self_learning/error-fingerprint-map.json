@@ -2,7 +2,7 @@
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
   "source_ref": "refs/heads/fix/u27-target-day-safe-receipt-clean-20261231",
-  "source_head_sha": "d9dc6067d6db4040a6a7e1822ab7d9df8ef0378d",
+  "source_head_sha": "dc295bce4c1a90db7cd27cf61275d89717448126",
   "errors_blob_sha": "9a1716108b822b40e22babea821c0040e677ff4c",
   "inventory": {
     "heading_blocks": 82,
@@ -933,7 +933,7 @@
       "recurrence_count": 1,
       "observation_count": 1,
       "regression_test": "tests/test_snapshot_receipt_retention.py::SnapshotReceiptRetentionTests.test_target_day_is_preserved_and_strictly_validated; tests/test_xiaoyi_full_mode_preflight.py::XiaoyiFullModePreflightTests.test_fails_when_target_day_safe_receipt_rule_is_missing",
-      "regression_test_status": "pending_clean_main_exact_head_CI",
+      "regression_test_status": "candidate_written_exact_head_CI_pending",
       "recorded_date": "2026-12-31",
       "run_id": "52865694560",
       "head_sha": "3363e9a9f960e7b4e1515f4ba6511931031b2bd9",
