@@ -1,3 +1,10 @@
+## 2026-12-31 18:35 +08｜E-170 U27 target_day安全回执清洁移植
+- **自然证据**：Run `52865694560` 为自然schedule，watchdog catchup目标报告为2026-12-30；U27 coverage.day与报告文件名均为2026-12-30，但runtime-data净化组回执缺少target_day。
+- **根因**：run_group原始摘要存在target_day，snapshot安全白名单丢弃。报告名/coverage不能替代组回执。
+- **候选修复**：清洁分支`fix/u27-target-day-safe-receipt-clean-20261231`基于当前main；`_safe_ci_date`严格校验YYYY-MM-DD；sanitize保留target_day；stage回归覆盖合法/非法/缺失；AGENTS、自检入口、preflight和学习档案接入规则。
+- **边界**：不改run_group日期计算、U27报告逻辑、cron、Secret、Runner、通知或runtime-data生产数据；不执行dispatch/rerun。旧PR #476的2882测试历史结果不作为当前HEAD验收。
+- **当前状态**：代码/测试/文档候选已写入清洁分支；等待该精确HEAD CI。生产验证仍需下一次自然回执直接出现target_day并与报告/coverage/outbox对齐。
+
 ## 2026-12-31 18:20 +08｜U13/U14最新runtime-data复核（Run 52938031925）
 - **最新组回执**：Run `52938031925`，2026-12-31 17:16:20–17:20:53 +08，group=intraday、phase=afterhours、status=done。
 - **U13**：status=partial、written=49、fund_flow_records=10202；49个目标覆盖47个、优先目标10/10；full provider timestamp=0、date-only=6000、unclassified=4202；内部一致性7562/0 mismatch；provider switch=2；cross-source sign checked=0；sector boards covered=0、linkage=0、49个UNKNOWN、sector_fetch_status=board_list_failed；完整3/5/10/20日窗口各13只；minute_ok=9、minute_missing=1、minute_proxy_outlier=1。窗口覆盖增加不代表供应商时间、行业联动或跨源方向校验恢复。
