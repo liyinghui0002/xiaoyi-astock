@@ -165,3 +165,6 @@ PR #522最新Owner审查（2026-12-31 20:35:24Z）进一步确认：
 ### U14来源权利纠偏回执
 
 本轮曾在PR #524候选分支尝试添加默认Sina指数日线采集；回读PR #522最新来源权利审查后确认该实现越过未完成的授权前提。已将U14生产源文件与测试文件恢复为main原样，PR #524改为只记录阻塞原因。没有真实provider请求、source probe、workflow dispatch或runtime-data写入。此纠偏不代表U14基准数据已补齐。
+
+
+云仓最新回读补充：cloud main HEAD `eab0b79fe3e560409492c494d3ca9cd834ce734c`；`recommendations.jsonl`实际169条，`daily_feedback/index.jsonl` Blob `6f59dac1ff40ac3aa08734b56d07a1261c1ec6a6`仍记录154条、日期2026-12-30、`records_today=0`、`daily_automation_effective=false`。因此12-31的9条记录已在主记录和日档案中，但索引尚未同步；本轮不改写云仓索引、digest或历史推荐。
