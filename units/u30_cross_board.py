@@ -11,7 +11,7 @@ from collections import defaultdict
 from datetime import date, datetime, time, timedelta
 from typing import Any
 
-from core import facts
+from core import calendar as trade_calendar, facts
 from core.clock import SH
 from core.httputil import FetchError
 from core.sector_membership import sina_sector_board_members
@@ -1088,6 +1088,38 @@ def _u30_kline_close_map(
     return by_day, None
 
 
+def _calendar_window_error(
+    observed_dates: list[str], *, as_of: str, window: int
+) -> str | None:
+    """Verify an observed N+1 close window against the authoritative exchange calendar."""
+    target = date.fromisoformat(as_of)
+    target_status = trade_calendar.is_trading_day(target)
+    if target_status is None:
+        return "exchange_calendar_unknown"
+    if target_status is False:
+        return "as_of_not_trading_day"
+    if not observed_dates:
+        return "benchmark_observed_dates_missing"
+    start = date.fromisoformat(observed_dates[0])
+    end = date.fromisoformat(observed_dates[-1])
+    expected: list[str] = []
+    cursor = start
+    while cursor <= end:
+        status = trade_calendar.is_trading_day(cursor)
+        if status is None:
+            return "exchange_calendar_unknown"
+        if status is True:
+            expected.append(cursor.isoformat())
+        cursor += timedelta(days=1)
+    if any(trade_calendar.is_trading_day(day) is False for day in observed_dates):
+        return "benchmark_contains_non_trading_date"
+    if expected != observed_dates:
+        return "benchmark_missing_calendar_session"
+    if len(expected) != window + 1:
+        return "benchmark_calendar_window_length_mismatch"
+    return None
+
+
 def build_current_member_kline_response_matrix(
     overlaps: list[dict[str, Any]],
     kline_facts_by_symbol: dict[str, dict[str, Any]],
@@ -1098,9 +1130,9 @@ def build_current_member_kline_response_matrix(
 ) -> list[dict[str, Any]]:
     """Describe price response for current members without backdating membership.
 
-    Windows count benchmark-observed sessions (N+1 closes), not a verified
-    exchange calendar. U14 bars are public-history reconstruction, so every
-    result remains non-PIT and cannot establish historical board membership.
+    Windows require N+1 closes that exactly match the authoritative exchange
+    calendar. U14 bars are public-history reconstruction, so every result
+    remains non-PIT and cannot establish historical board membership.
     """
     target_date = _valid_date(as_of)
     valid_windows = tuple(
@@ -1112,7 +1144,13 @@ def build_current_member_kline_response_matrix(
         benchmark_fact, as_of=target_date
     ) if target_date else ({}, "invalid_as_of")
     benchmark_dates = sorted(benchmark_by_day)
-    if target_date and benchmark_dates and benchmark_dates[-1] != target_date:
+    if target_date and benchmark_error is None:
+        calendar_status = trade_calendar.is_trading_day(target_date)
+        if calendar_status is None:
+            benchmark_error = "exchange_calendar_unknown"
+        elif calendar_status is False:
+            benchmark_error = "as_of_not_trading_day"
+    if target_date and benchmark_error is None and benchmark_dates and benchmark_dates[-1] != target_date:
         benchmark_error = "benchmark_not_aligned_to_as_of"
 
     output: list[dict[str, Any]] = []
@@ -1147,7 +1185,7 @@ def build_current_member_kline_response_matrix(
                 "stock_return_pct": None,
                 "benchmark_return_pct": None,
                 "excess_return_pp": None,
-                "session_basis": "benchmark_observed_dates_only",
+                "session_basis": "exchange_calendar_unverified",
             }
             reason = membership_error or benchmark_error or stock_error
             if reason:
@@ -1160,6 +1198,16 @@ def build_current_member_kline_response_matrix(
                 window_results[str(window)] = result
                 continue
             selected_dates = benchmark_dates[-(window + 1):]
+            calendar_error = _calendar_window_error(
+                selected_dates, as_of=target_date, window=window
+            )
+            if calendar_error:
+                result["reason"] = calendar_error
+                if calendar_error == "benchmark_missing_calendar_session":
+                    result["status"] = "insufficient_observed_sessions"
+                window_results[str(window)] = result
+                continue
+            result["session_basis"] = "exchange_calendar_verified"
             result["first_date"] = selected_dates[0]
             result["observed_dates"] = selected_dates
             missing = [day for day in selected_dates if day not in stock_by_day]
@@ -1205,7 +1253,7 @@ def build_current_member_kline_response_matrix(
             "limitations": [
                 "当前成员关系不回填到历史窗口",
                 "U14日K为公开历史重建，不证明历史时点系统已知",
-                "窗口按基准事实中的已观察日期计数，未独立验证完整交易日历",
+                "每个价格窗口均需与core.calendar交易日逐日一致；日历未知或窗口漏日保持UNKNOWN",
                 "超额收益仅为价格差值，不代表资金承接、因果轮动或交易信号",
             ],
         })
@@ -1700,6 +1748,8 @@ def build_u13_u14_flow_price_validation(
                 reason = "u14_knowledge_mode_unverified"
             elif price_item.get("source_time_quality") != "conservative_eod_proxy_not_verified_publication_time":
                 reason = "u14_source_time_quality_unverified"
+            elif not isinstance(price, dict) or price.get("session_basis") != "exchange_calendar_verified":
+                reason = "u14_session_calendar_unverified"
             elif not _valid_u14_fact_reference(
                 price_item.get("stock_fact_ref"), as_of=target_date,
                 expected_kind=f"market_kline_daily_{symbol}",
