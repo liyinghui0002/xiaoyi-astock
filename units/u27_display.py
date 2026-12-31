@@ -11,7 +11,7 @@ import re
 from datetime import date, datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from typing import Any
-from urllib.parse import quote, urlsplit
+from urllib.parse import parse_qsl, quote, urlencode, urlsplit
 
 from core import calendar, pool
 from core.clock import today_str
@@ -188,6 +188,40 @@ def _news_markdown_line(item: dict[str, Any], limit: int = 120, indent: str = " 
     return f"{indent}{link_text}｜{source}｜源发布时间：{published}"
 
 
+
+def _news_dedupe_key(item: dict[str, Any]) -> str:
+    """Stable URL identity; preserve query parameters that may identify distinct articles."""
+    link = str(item.get("link") or "").strip()
+    if link:
+        try:
+            parsed = urlsplit(link)
+            if parsed.hostname:
+                host = parsed.hostname.lower()
+                if parsed.port:
+                    host = f"{host}:{parsed.port}"
+                query = urlencode(sorted(parse_qsl(parsed.query, keep_blank_values=True)))
+                path = parsed.path.rstrip("/")
+                return f"url:{host}{path}" + (f"?{query}" if query else "")
+        except ValueError:
+            pass
+    title = " ".join(str(item.get("title") or "").split()).casefold()
+    return f"title:{title}" if title else ""
+
+
+def _dedupe_news(items: list[dict[str, Any]], seen: set[str]) -> list[dict[str, Any]]:
+    unique = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        key = _news_dedupe_key(item)
+        if key and key in seen:
+            continue
+        if key:
+            seen.add(key)
+        unique.append(item)
+    return unique
+
+
 class U27Display(UnitBase):
     unit_id = "u27_display"
     name = "推荐展示与用户通知单元"
@@ -224,6 +258,7 @@ class U27Display(UnitBase):
         counted = 0
         raw = []
         source_sections = []
+        seen_global_news: set[str] = set()
         fresh_sections = []
         stale_sections = []
         fresh_units = stale_units = unknown_units = 0
@@ -372,22 +407,23 @@ class U27Display(UnitBase):
                 stale_units += 1
             else:
                 unknown_units += 1
-            source_line = (
-                f"- 来源单元：{uid}｜published_at={published_at}｜data_date={data_date}｜"
-                f"fact_date={fact_date}｜source_timestamp={source_time_display}｜"
-                f"quality_status={quality_display}｜freshness_reason={freshness_reason}｜"
-                f"run_id={source_run_id}｜stale_input={stale_input}"
-            )
-            sec = [f"## {LABEL.get(uid, uid)}", source_line,
-                   f"- 规则版本：{rec.get('rule_version', '-')}"]
+            freshness_label = {
+                "false": "当日有效：来源日期、时间与质量检查通过",
+                "true": "已过期：不作为当日有效推荐",
+                "unknown": "待核验：来源时间或质量证据不足",
+            }.get(stale_input, "待核验：来源状态未知")
+            # Full lineage stays in source_sections for backend diagnostics;
+            # the user-facing Markdown deliberately omits unit IDs, run IDs,
+            # raw timestamps and internal freshness reason codes.
+            sec = [f"## {LABEL.get(uid, uid)}", f"- 数据时效：{freshness_label}"]
             if uid == "u15_global_review":
                 sec.append(f"- 情绪基调：**{pl.get('tone', '-')}**（外盘平均 {pl.get('avg_chg_pct', '-')}%）")
                 for x in pl.get("indices") or []:
                     change = x.get("chg_pct")
                     change_text = f"{change:+.2f}%" if isinstance(change, (int, float)) else "涨跌幅未知"
                     sec.append(f"  - {x.get('name', '未知指数')}：{change_text}")
-                news = pl.get("global_news") or []
-                sec.append(f"- 官方全球宏观/能源快讯：{len(news)} 条（仅标题/摘要/源发布时间，不抓取全文）")
+                news = _dedupe_news(pl.get("global_news") or [], seen_global_news)
+                sec.append(f"- 官方全球宏观/能源快讯：{len(news)} 条（同一新闻跨单元去重）")
                 for item in news[:8]:
                     sec.append(_news_markdown_line(item, limit=120))
                 offhours = pl.get("offhours_context") or []
@@ -396,12 +432,12 @@ class U27Display(UnitBase):
                     for snap in offhours[-3:]:
                         labels = "、".join(f"{_markdown_text(it.get('name', '未知指数'))} {_markdown_text(it.get('chg_pct'))}%" for it in snap.get("indices", [])[:5])
                         sec.append(f"  - {snap.get('collected_at', 'UNKNOWN')}：{labels}")
-                        for item in (snap.get("global_news") or [])[:3]:
+                        for item in _dedupe_news(snap.get("global_news") or [], seen_global_news)[:3]:
                             sec.append(_news_markdown_line(item, limit=100, indent="    - "))
             elif uid == "u16_prewarm":
                 watchlist = pl.get("watchlist") or []
-                global_news = pl.get("global_news") or []
-                sec.append(f"- 盘前观察候选：{len(watchlist)} 条；继承全球快讯 {len(global_news)} 条")
+                global_news = _dedupe_news(pl.get("global_news") or [], seen_global_news)
+                sec.append(f"- 盘前观察候选：{len(watchlist)} 条；新增全球快讯 {len(global_news)} 条（与上方重复内容已合并）")
                 for item in global_news[:5]:
                     sec.append(_news_markdown_line(item, limit=110))
             elif uid == "u11_theme_sentiment":
