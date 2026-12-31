@@ -10,6 +10,8 @@ from units.u30_cross_board import (
     build_cross_board_responses,
     build_current_member_kline_response_matrix,
     read_u13_flow_window_summary,
+    build_u13_u14_flow_price_validation,
+    build_sector_flow_by_board,
     read_u14_kline_facts_for_members,
     build_leader_competition_watch,
     flatten_board_facts,
@@ -29,6 +31,12 @@ def board_fact(kind, day, collected_at, rows):
 
 
 class U30CrossBoardTests(unittest.TestCase):
+
+    def test_u30_declares_u13_industry_flow_as_optional_read_only_fact(self):
+        self.assertIn(
+            "sector_fund_flow_industry_daily",
+            U30CrossBoard.optional_facts,
+        )
 
     def test_recent_fact_loader_reads_exact_dates_and_sorts_ascending(self):
         available = {
@@ -88,24 +96,49 @@ class U30CrossBoardTests(unittest.TestCase):
         rows = [
             {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
              "data_date": "2026-12-29", "collected_at": "2026-12-29T10:00:00+08:00",
-             "change_pct": 1.0},
+             "change_pct": 1.0, "quality_status": "ok"},
             {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
              "data_date": "2026-12-29", "collected_at": "2026-12-29T15:00:00+08:00",
-             "change_pct": 2.0},
+             "change_pct": 2.0, "quality_status": "ok"},
         ]
         timeline = build_board_event_timeline(rows)
         self.assertEqual(len(timeline), 1)
         self.assertEqual(timeline[0]["latest_change_pct"], 2.0)
         self.assertEqual(timeline[0]["state"], "observed_single_snapshot")
 
+    def test_timeline_excludes_explicitly_degraded_or_unknown_quality_snapshots(self):
+        rows = [
+            {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
+             "data_date": "2026-12-28", "collected_at": "2026-12-28T15:00:00+08:00",
+             "change_pct": 1.0, "quality_status": "ok"},
+            {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
+             "data_date": "2026-12-29", "collected_at": "2026-12-29T15:00:00+08:00",
+             "change_pct": 9.0, "quality_status": "degraded"},
+            {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
+             "data_date": "2026-12-30", "collected_at": "2026-12-30T15:00:00+08:00",
+             "change_pct": 8.0, "quality_status": "unknown"},
+        ]
+        timeline = build_board_event_timeline(rows)
+        self.assertEqual(len(timeline), 1)
+        self.assertEqual(timeline[0]["last_observed_date"], "2026-12-28")
+        self.assertEqual(timeline[0]["state"], "observed_single_snapshot")
+
+    def test_timeline_rejects_missing_quality_status(self):
+        rows = [{
+            "kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
+            "data_date": "2026-12-29", "collected_at": "2026-12-29T15:00:00+08:00",
+            "change_pct": 8.0,
+        }]
+        self.assertEqual(build_board_event_timeline(rows), [])
+
     def test_timeline_computes_delta_without_claiming_causality(self):
         rows = [
             {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
              "data_date": "2026-12-28", "collected_at": "2026-12-28T15:00:00+08:00",
-             "change_pct": 1.0},
+             "change_pct": 1.0, "quality_status": "ok"},
             {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
              "data_date": "2026-12-29", "collected_at": "2026-12-29T15:00:00+08:00",
-             "change_pct": 3.0},
+             "change_pct": 3.0, "quality_status": "ok"},
         ]
         timeline = build_board_event_timeline(rows)
         self.assertEqual(timeline[0]["state"], "daily_return_accelerating")
@@ -119,10 +152,10 @@ class U30CrossBoardTests(unittest.TestCase):
         rows = [
             {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
              "data_date": "2026-12-28", "collected_at": "2026-12-28T15:00:00+08:00",
-             "change_pct": 5.0},
+             "change_pct": 5.0, "quality_status": "ok"},
             {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
              "data_date": "2026-12-29", "collected_at": "2026-12-29T15:00:00+08:00",
-             "change_pct": 1.0},
+             "change_pct": 1.0, "quality_status": "ok"},
         ]
         timeline = build_board_event_timeline(rows)
         self.assertEqual(timeline[0]["state"], "daily_return_decelerating")
@@ -134,10 +167,10 @@ class U30CrossBoardTests(unittest.TestCase):
         rows = [
             {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
              "data_date": "2026-12-24", "collected_at": "2026-12-24T15:00:00+08:00",
-             "change_pct": 1.0},
+             "change_pct": 1.0, "quality_status": "ok"},
             {"kind": "industry", "board_code": "new_blhy", "board_name": "行业甲",
              "data_date": "2026-12-29", "collected_at": "2026-12-29T15:00:00+08:00",
-             "change_pct": 3.0},
+             "change_pct": 3.0, "quality_status": "ok"},
         ]
         timeline = build_board_event_timeline(rows)
         self.assertEqual(timeline[0]["previous_observed_date"], "2026-12-24")
@@ -314,6 +347,499 @@ class U30CrossBoardTests(unittest.TestCase):
             "payload": {"kind": "fund_flow", "target_date": target_date,
                         "active": [active]},
         }
+
+
+    def _u14_price_matrix(self, flow_summary, stock_return=2.0,
+                          benchmark_return=1.0, excess_return=1.0):
+        from datetime import date, timedelta
+        target_date = flow_summary["data_date"]
+        windows = {}
+        for horizon in (3, 5, 10, 20):
+            flow = flow_summary["windows"][str(horizon)]
+            flow_dates = [
+                item["data_date"]
+                for item in flow["continuity"]["daily_direction_sequence"]
+            ]
+            first_close = (
+                date.fromisoformat(flow_dates[0]) - timedelta(days=1)
+            ).isoformat()
+            windows[str(horizon)] = {
+                "window_sessions": horizon,
+                "status": "complete_observed_window",
+                "first_date": first_close,
+                "last_date": target_date,
+                "observed_dates": [first_close] + flow_dates,
+                "stock_return_pct": stock_return,
+                "benchmark_return_pct": benchmark_return,
+                "excess_return_pp": excess_return,
+            }
+        return {
+            "symbol": "sh600000",
+            "name": "甲",
+            "as_of": target_date,
+            "membership_alignment_status": "same_as_of_date",
+            "knowledge_mode": "public_history_reconstruction",
+            "source_time_quality": "conservative_eod_proxy_not_verified_publication_time",
+            "stock_fact_ref": {
+                "fact_id": f"market_kline_daily_sh600000:{target_date}:test",
+                "fact_version": "a" * 64,
+                "kind": "market_kline_daily_sh600000", "data_date": target_date,
+                "collected_at": f"{target_date}T16:00:00+08:00",
+            },
+            "benchmark_fact_ref": {
+                "fact_id": f"market_kline_daily_sh000001:{target_date}:test",
+                "fact_version": "b" * 64,
+                "kind": "market_kline_daily_sh000001", "data_date": target_date,
+                "collected_at": f"{target_date}T16:00:00+08:00",
+            },
+            "windows": windows,
+            "pit_eligible": False,
+        }
+
+    def test_u13_u14_flow_price_windows_cross_validate_only_on_exact_session_alignment(self):
+        output = self._u13_public_output()
+        summary = read_u13_flow_window_summary(output, as_of="2026-12-29")
+        symbol_summary = summary["by_symbol"]["sh600000"]
+        response = {"symbol": "sh600000", "name": "甲",
+                    "u13_flow_windows": symbol_summary}
+        matrix = self._u14_price_matrix(symbol_summary)
+        result = build_u13_u14_flow_price_validation(
+            [response], [matrix], as_of="2026-12-29"
+        )
+        self.assertEqual(result[0]["status"], "available_descriptive")
+        self.assertEqual(result[0]["comparable_window_count"], 4)
+        for horizon in ("3", "5", "10", "20"):
+            window = result[0]["windows"][horizon]
+            self.assertEqual(window["status"], "comparable_descriptive")
+            self.assertEqual(window["alignment"]["summary"], "concordant")
+            self.assertFalse(window["pit_eligible"])
+
+    def test_u13_u14_flow_price_cross_validation_labels_partial_window_coverage(self):
+        output = self._u13_public_output()
+        summary = read_u13_flow_window_summary(output, as_of="2026-12-29")
+        symbol_summary = summary["by_symbol"]["sh600000"]
+        response = {"symbol": "sh600000", "u13_flow_windows": symbol_summary}
+        matrix = self._u14_price_matrix(symbol_summary)
+        matrix["windows"]["20"]["status"] = "unknown"
+        result = build_u13_u14_flow_price_validation(
+            [response], [matrix], as_of="2026-12-29"
+        )
+        self.assertEqual(result[0]["status"], "partial_descriptive")
+        self.assertEqual(result[0]["comparable_window_count"], 3)
+
+    def test_u13_u14_flow_price_cross_validation_marks_opposite_signs_as_divergent(self):
+        output = self._u13_public_output()
+        summary = read_u13_flow_window_summary(output, as_of="2026-12-29")
+        symbol_summary = summary["by_symbol"]["sh600000"]
+        response = {"symbol": "sh600000", "u13_flow_windows": symbol_summary}
+        matrix = self._u14_price_matrix(
+            symbol_summary, stock_return=-1.0,
+            benchmark_return=0.5, excess_return=-1.5,
+        )
+        result = build_u13_u14_flow_price_validation(
+            [response], [matrix], as_of="2026-12-29"
+        )
+        self.assertEqual(result[0]["windows"]["5"]["alignment"]["summary"], "divergent")
+        self.assertEqual(
+            result[0]["windows"]["5"]["alignment"]["absolute_price"],
+            "opposite_direction",
+        )
+
+    def test_u13_u14_flow_price_cross_validation_rejects_misaligned_or_missing_price_evidence(self):
+        output = self._u13_public_output()
+        summary = read_u13_flow_window_summary(output, as_of="2026-12-29")
+        symbol_summary = summary["by_symbol"]["sh600000"]
+        response = {"symbol": "sh600000", "u13_flow_windows": symbol_summary}
+        matrix = self._u14_price_matrix(symbol_summary)
+        matrix["windows"]["3"]["observed_dates"][1] = "2026-12-25"
+        matrix["windows"]["5"]["status"] = "unknown"
+        result = build_u13_u14_flow_price_validation(
+            [response], [matrix], as_of="2026-12-29"
+        )
+        self.assertEqual(
+            result[0]["windows"]["3"]["reason"],
+            "u13_u14_trading_session_dates_mismatch",
+        )
+        self.assertEqual(result[0]["windows"]["5"]["status"], "insufficient_evidence")
+        self.assertEqual(result[0]["windows"]["5"]["reason"], "unknown")
+
+    def test_u13_u14_flow_price_cross_validation_rejects_first_date_metadata_mismatch(self):
+        output = self._u13_public_output()
+        summary = read_u13_flow_window_summary(output, as_of="2026-12-29")
+        symbol_summary = summary["by_symbol"]["sh600000"]
+        response = {"symbol": "sh600000", "u13_flow_windows": symbol_summary}
+        matrix = self._u14_price_matrix(symbol_summary)
+        matrix["windows"]["3"]["first_date"] = "2026-12-01"
+        result = build_u13_u14_flow_price_validation(
+            [response], [matrix], as_of="2026-12-29"
+        )
+        self.assertEqual(
+            result[0]["windows"]["3"]["reason"],
+            "u13_u14_trading_session_dates_mismatch",
+        )
+
+    def test_u13_u14_flow_price_cross_validation_rejects_missing_first_date_metadata(self):
+        output = self._u13_public_output()
+        summary = read_u13_flow_window_summary(output, as_of="2026-12-29")
+        symbol_summary = summary["by_symbol"]["sh600000"]
+        response = {"symbol": "sh600000", "u13_flow_windows": symbol_summary}
+        matrix = self._u14_price_matrix(symbol_summary)
+        matrix["windows"]["3"].pop("first_date")
+        result = build_u13_u14_flow_price_validation(
+            [response], [matrix], as_of="2026-12-29"
+        )
+        self.assertEqual(
+            result[0]["windows"]["3"]["reason"],
+            "u13_u14_trading_session_dates_mismatch",
+        )
+
+    def test_u13_u14_flow_price_cross_validation_accepts_shanghai_local_naive_timestamps(self):
+        output = self._u13_public_output()
+        summary = read_u13_flow_window_summary(output, as_of="2026-12-29")
+        symbol_summary = summary["by_symbol"]["sh600000"]
+        symbol_summary["output_ref"]["published_at"] = "2026-12-29 16:00:00"
+        response = {"symbol": "sh600000", "u13_flow_windows": symbol_summary}
+        matrix = self._u14_price_matrix(symbol_summary)
+        matrix["stock_fact_ref"]["collected_at"] = "2026-12-29 16:00:00"
+        matrix["benchmark_fact_ref"]["collected_at"] = "2026-12-29 16:00:00"
+        result = build_u13_u14_flow_price_validation(
+            [response], [matrix], as_of="2026-12-29"
+        )
+        self.assertEqual(result[0]["comparable_window_count"], 4)
+
+    def test_u13_u14_flow_price_cross_validation_rejects_unresolved_u13_output_reference(self):
+        for missing_field in ("run_id", "published_at", "rule_version"):
+            with self.subTest(missing_field=missing_field):
+                output = self._u13_public_output()
+                summary = read_u13_flow_window_summary(output, as_of="2026-12-29")
+                symbol_summary = summary["by_symbol"]["sh600000"]
+                symbol_summary["output_ref"].pop(missing_field, None)
+                response = {"symbol": "sh600000", "u13_flow_windows": symbol_summary}
+                matrix = self._u14_price_matrix(symbol_summary)
+                result = build_u13_u14_flow_price_validation(
+                    [response], [matrix], as_of="2026-12-29"
+                )
+                self.assertEqual(
+                    result[0]["windows"]["3"]["reason"],
+                    "u13_output_ref_unresolved",
+                )
+
+    def test_u13_u14_flow_price_cross_validation_rejects_wrong_u14_fact_kind(self):
+        output = self._u13_public_output()
+        summary = read_u13_flow_window_summary(output, as_of="2026-12-29")
+        symbol_summary = summary["by_symbol"]["sh600000"]
+        response = {"symbol": "sh600000", "u13_flow_windows": symbol_summary}
+        matrix = self._u14_price_matrix(symbol_summary)
+        matrix["stock_fact_ref"]["kind"] = "market_kline_daily"
+        result = build_u13_u14_flow_price_validation(
+            [response], [matrix], as_of="2026-12-29"
+        )
+        self.assertEqual(
+            result[0]["windows"]["3"]["reason"],
+            "u14_stock_fact_ref_unresolved",
+        )
+
+    def test_u13_u14_flow_price_cross_validation_rejects_missing_u14_fact_references(self):
+        for field, reason in (
+            ("stock_fact_ref", "u14_stock_fact_ref_unresolved"),
+            ("benchmark_fact_ref", "u14_benchmark_fact_ref_unresolved"),
+        ):
+            with self.subTest(field=field):
+                output = self._u13_public_output()
+                summary = read_u13_flow_window_summary(output, as_of="2026-12-29")
+                symbol_summary = summary["by_symbol"]["sh600000"]
+                response = {"symbol": "sh600000", "u13_flow_windows": symbol_summary}
+                matrix = self._u14_price_matrix(symbol_summary)
+                matrix.pop(field)
+                result = build_u13_u14_flow_price_validation(
+                    [response], [matrix], as_of="2026-12-29"
+                )
+                self.assertEqual(result[0]["windows"]["3"]["reason"], reason)
+
+    def test_u13_u14_flow_price_cross_validation_rejects_excess_return_arithmetic_mismatch(self):
+        output = self._u13_public_output()
+        summary = read_u13_flow_window_summary(output, as_of="2026-12-29")
+        symbol_summary = summary["by_symbol"]["sh600000"]
+        response = {"symbol": "sh600000", "u13_flow_windows": symbol_summary}
+        matrix = self._u14_price_matrix(
+            symbol_summary, stock_return=2.0,
+            benchmark_return=1.0, excess_return=2.5,
+        )
+        result = build_u13_u14_flow_price_validation(
+            [response], [matrix], as_of="2026-12-29"
+        )
+        self.assertEqual(
+            result[0]["windows"]["3"]["reason"],
+            "u14_excess_return_arithmetic_mismatch",
+        )
+        self.assertEqual(result[0]["windows"]["3"]["status"], "insufficient_evidence")
+
+    def test_u13_u14_flow_price_cross_validation_rejects_unverified_price_time_quality(self):
+        output = self._u13_public_output()
+        summary = read_u13_flow_window_summary(output, as_of="2026-12-29")
+        symbol_summary = summary["by_symbol"]["sh600000"]
+        response = {"symbol": "sh600000", "u13_flow_windows": symbol_summary}
+        matrix = self._u14_price_matrix(symbol_summary)
+        matrix["source_time_quality"] = "unknown_or_unverified"
+        result = build_u13_u14_flow_price_validation(
+            [response], [matrix], as_of="2026-12-29"
+        )
+        self.assertEqual(
+            result[0]["windows"]["3"]["reason"],
+            "u14_source_time_quality_unverified",
+        )
+        self.assertEqual(result[0]["status"], "insufficient_evidence")
+
+    def test_u30_watchlist_exposes_separate_fund_price_and_sector_evidence(self):
+        output = self._u13_public_output()
+        summary = read_u13_flow_window_summary(output, as_of="2026-12-29")
+        symbol_summary = summary["by_symbol"]["sh600000"]
+        response = {"symbol": "sh600000", "name": "甲",
+                    "u13_flow_windows": symbol_summary}
+        matrix = self._u14_price_matrix(symbol_summary)
+        validation = build_u13_u14_flow_price_validation(
+            [response], [matrix], as_of="2026-12-29"
+        )[0]
+        self.assertEqual(
+            {ref.get("kind") for ref in validation["evidence_refs"]
+             if ref.get("unit_id") == "u14_market_feed"},
+            {"market_kline_daily_sh600000", "market_kline_daily_sh000001"},
+        )
+        cross_board = [{
+            "symbol": "sh600000",
+            "name": "甲",
+            "entity_type": "stock",
+            "evidence": {
+                "membership_snapshot_date": "2026-12-29",
+                "boards": [
+                    {"board_code": "new_blhy", "board_name": "行业甲"},
+                    {"board_code": "gn_test", "board_name": "概念乙"},
+                ],
+                "board_context": [
+                    {"board_code": "new_blhy", "board_name": "行业甲",
+                     "change_pct": 2.0},
+                    {"board_code": "gn_test", "board_name": "概念乙",
+                     "change_pct": 1.5},
+                ],
+                "relative_to_board_mean_change_pct": 1.25,
+                "fund_price_cross_validation": validation,
+            },
+        }]
+        watchlist = build_leader_competition_watch(
+            {}, cross_board, [], as_of="2026-12-29"
+        )
+        self.assertEqual(len(watchlist), 1)
+        item = watchlist[0]
+        self.assertEqual(item["data_date"], "2026-12-29")
+        self.assertIn("板块依据=", item["reason"])
+        self.assertIn("资金依据=", item["reason"])
+        self.assertIn("技术依据=", item["reason"])
+        self.assertIn("public_output:u13_fund_flow", item["source_ids"])
+        self.assertIn("fact:market_kline_daily_sh600000", item["source_ids"])
+        self.assertIn("fact:market_kline_daily_sh000001", item["source_ids"])
+        refs = [ref for ref in item["evidence_refs"] if ref.get("unit_id") in {
+            "u13_fund_flow", "u14_market_feed"
+        }]
+        self.assertEqual(sum(ref.get("unit_id") == "u13_fund_flow" for ref in refs), 1)
+        self.assertEqual(sum(ref.get("unit_id") == "u14_market_feed" for ref in refs), 2)
+        u13_ref = next(ref for ref in refs if ref.get("unit_id") == "u13_fund_flow")
+        self.assertEqual(u13_ref["published_at"], "2026-12-29T16:00:00+08:00")
+        self.assertEqual(u13_ref["run_id"], "u13-test-run")
+        self.assertEqual(u13_ref["rule_version"], "test")
+        self.assertTrue(all(ref.get("fact_id") for ref in refs
+                            if ref.get("unit_id") == "u14_market_feed"))
+        self.assertTrue(all(
+            ref.get(field) not in {"missing", "fact_manifest"}
+            for ref in refs
+            for field in ("published_at", "run_id", "rule_version")
+            if field in ref
+        ))
+        self.assertTrue(any("严格PIT" in risk for risk in item["risks"]))
+
+    def test_u30_watchlist_does_not_claim_u13_u14_sources_without_comparable_windows(self):
+        cross_board = [{
+            "symbol": "sh600000",
+            "name": "甲",
+            "entity_type": "stock",
+            "evidence": {
+                "membership_snapshot_date": "2026-12-29",
+                "boards": [
+                    {"board_code": "new_blhy", "board_name": "行业甲"},
+                    {"board_code": "gn_test", "board_name": "概念乙"},
+                ],
+                "board_context": [
+                    {"board_code": "new_blhy", "board_name": "行业甲",
+                     "change_pct": 2.0},
+                    {"board_code": "gn_test", "board_name": "概念乙",
+                     "change_pct": 1.5},
+                ],
+                "relative_to_board_mean_change_pct": 1.25,
+                "fund_price_cross_validation": {
+                    "status": "insufficient_evidence",
+                    "reason": "benchmark_fact_missing",
+                    # A stale/malformed summary count must not create source provenance.
+                    "comparable_window_count": 4,
+                    "windows": {},
+                },
+            },
+        }]
+        watchlist = build_leader_competition_watch(
+            {}, cross_board, [], as_of="2026-12-29"
+        )
+        self.assertEqual(len(watchlist), 1)
+        item = watchlist[0]
+        self.assertNotIn("public_output:u13_fund_flow", item["source_ids"])
+        self.assertNotIn("fact:market_kline_daily", item["source_ids"])
+        self.assertFalse(any(
+            ref.get("unit_id") in {"u13_fund_flow", "u14_market_feed"}
+            for ref in item["evidence_refs"]
+        ))
+        self.assertIn("3日UNKNOWN:benchmark_fact_missing", item["reason"])
+        self.assertIn("资金依据=", item["reason"])
+        self.assertIn("技术依据=", item["reason"])
+
+    def test_u30_preserves_u01_u04_u28_strategy_roles_without_cross_unit_scoring(self):
+        day = "2026-12-29"
+        leader_outputs = {
+            "u01_leader": {
+                "unit_id": "u01_leader",
+                "payload": {
+                    "fact_ref": {"data_date": day},
+                    "recommend": [{"symbol": "sh600000", "name": "甲", "score": 88.0}],
+                },
+            },
+            "u04_ambush": {
+                "unit_id": "u04_ambush",
+                "payload": {
+                    "fact_ref": {"data_date": day},
+                    "recommend": [{"symbol": "sh600000", "name": "甲", "score": 72.0}],
+                },
+            },
+            "u28_pre_layout": {
+                "unit_id": "u28_pre_layout",
+                "payload": {
+                    "fact_ref": {"data_date": day},
+                    "recommend": [{"symbol": "sh600000", "name": "甲", "score": 71.0}],
+                    "early_watch": [{"symbol": "sh600000", "name": "甲", "score": None}],
+                },
+            },
+        }
+        watchlist = build_leader_competition_watch(
+            leader_outputs, [], [], as_of=day
+        )
+        self.assertEqual(len(watchlist), 1)
+        item = watchlist[0]
+        self.assertEqual(
+            item["source_units"], ["u01_leader", "u04_ambush", "u28_pre_layout"]
+        )
+        self.assertIn("u04_low_position_ambush_strategy_recommendation", item["unit_role"])
+        self.assertIn("u28_internal_priority_review", item["unit_role"])
+        self.assertIn("u28_unscored_early_snapshot_watch", item["unit_role"])
+        self.assertIn("策略类型线索=低位观察、潜在龙头", item["reason"])
+        self.assertEqual(item["candidate_type"], "cross_unit_strategy_watch")
+        self.assertEqual(item["recommendation_scope"], "research_only_no_vote_no_central_rank")
+
+    def test_u30_consumes_same_day_u13_industry_flow_without_reaggregation(self):
+        sector_fact = {
+            "kind": "sector_fund_flow_industry_daily",
+            "data_date": "2026-12-29",
+            "collected_at": "2026-12-29T16:10:00+08:00",
+            "source_timestamp": "missing",
+            "quality": {"status": "ok", "source": "eastmoney_sector_fund_flow_history"},
+            "payload": [{
+                "kind": "industry",
+                "board_code": "BK0475",
+                "board_name": "银行",
+                "data_date": "2026-12-29",
+                "net_amount": 1250000.0,
+                "amount_unit": "CNY",
+                "vendor": "eastmoney",
+                "source": "eastmoney_sector_fund_flow_history",
+                "flow_definition": "eastmoney_sector_order_size_classification_estimate",
+                "source_available_at": "2026-12-29T16:00:00+08:00",
+                "first_observed_at": "2026-12-29T16:00:00+08:00",
+                "collected_at": "2026-12-29T16:10:00+08:00",
+                "source_time_quality": "observed_at_collection_upper_bound",
+                "availability_basis": "first_observed_by_system_at",
+                "time_evidence_tier": "observed_only",
+            }],
+        }
+        flow_by_board = build_sector_flow_by_board(
+            sector_fact, as_of="2026-12-29"
+        )
+        self.assertEqual(flow_by_board["BK0475"]["net_amount_cny"], 1250000.0)
+        self.assertEqual(flow_by_board["BK0475"]["direction"], "inflow")
+
+        responses = build_cross_board_responses(
+            [{
+                "symbol": "sh600000",
+                "name": "甲",
+                "boards": [
+                    {"board_code": "BK0475", "board_name": "银行", "kind": "industry"},
+                    {"board_code": "gn_test", "board_name": "金融概念", "kind": "concept"},
+                ],
+            }],
+            [{"symbol": "sh600000", "price": 10.0, "change_pct": 1.0}],
+            [],
+            [{"kind": "industry", "board_code": "BK0475",
+              "last_observed_date": "2026-12-29", "latest_change_pct": 0.8}],
+            as_of="2026-12-29",
+            sector_flow_by_board=flow_by_board,
+            sector_flow_fact_ref={"kind": "sector_fund_flow_industry_daily",
+                                  "data_date": "2026-12-29"},
+        )
+        self.assertEqual(
+            responses[0]["board_context"][0]["sector_fund_flow_evidence"]["status"],
+            "available",
+        )
+        cross_board = [{
+            "symbol": "sh600000",
+            "name": "甲",
+            "entity_type": "stock",
+            "evidence": {
+                **responses[0],
+                "membership_snapshot_date": "2026-12-29",
+                "fund_price_cross_validation": {
+                    "status": "insufficient_evidence",
+                    "reason": "benchmark_fact_missing",
+                    "comparable_window_count": 0,
+                    "windows": {},
+                },
+            },
+        }]
+        watchlist = build_leader_competition_watch(
+            {}, cross_board, [], as_of="2026-12-29"
+        )
+        self.assertIn("行业资金估算净额+1250000CNY", watchlist[0]["reason"])
+        self.assertIn("首次观察2026-12-29T16:00:00+08:00", watchlist[0]["reason"])
+        self.assertIn("fact:sector_fund_flow_industry_daily", watchlist[0]["source_ids"])
+
+    def test_u30_rejects_sector_flow_rows_without_same_day_observed_time_contract(self):
+        base = {
+            "kind": "sector_fund_flow_industry_daily",
+            "data_date": "2026-12-29",
+            "quality": {"status": "ok"},
+            "payload": [{
+                "kind": "industry", "board_code": "BK0475",
+                "data_date": "2026-12-29", "net_amount": 100.0,
+                "amount_unit": "CNY",
+                "flow_definition": "eastmoney_sector_order_size_classification_estimate",
+                "source_available_at": "2026-12-29T16:00:00+08:00",
+                "first_observed_at": "2026-12-29T16:00:00+08:00",
+                "collected_at": "2026-12-29T16:10:00+08:00",
+                "source_time_quality": "observed_at_collection_upper_bound",
+                "availability_basis": "first_observed_by_system_at",
+                "time_evidence_tier": "observed_only",
+            }],
+        }
+        no_time = {"kind": "sector_fund_flow_industry_daily",
+                   "data_date": "2026-12-29", "quality": {"status": "ok"},
+                   "payload": [{**base["payload"][0], "source_available_at": None}]}
+        stale_fact = {**base, "data_date": "2026-12-28"}
+        duplicate = {**base, "payload": base["payload"] * 2}
+        self.assertEqual(build_sector_flow_by_board(no_time, as_of="2026-12-29"), {})
+        self.assertEqual(build_sector_flow_by_board(stale_fact, as_of="2026-12-29"), {})
+        self.assertEqual(build_sector_flow_by_board(duplicate, as_of="2026-12-29"), {})
 
     def test_u13_public_flow_windows_are_consumed_without_reaggregation(self):
         output = self._u13_public_output()
@@ -986,8 +1512,29 @@ class U30CrossBoardTests(unittest.TestCase):
                 "knowledge_mode": "public_history_reconstruction",
             })
         return {
-            "quality": {"knowledge_mode": "public_history_reconstruction"},
+            "quality": {"status": "ok", "knowledge_mode": "public_history_reconstruction"},
             "payload": bars,
+        }
+
+    def _manifest_kline_entry(self, symbol, fact):
+        kind = f"market_kline_daily_{symbol}"
+        last_day = fact["payload"][-1]["day"]
+        fact.update({
+            "kind": kind,
+            "data_date": last_day,
+            "collected_at": f"{last_day}T16:00:00+08:00",
+            "fact_id": f"{kind}:{last_day}:test",
+            "fact_version": "a" * 64,
+        })
+        return {
+            "symbol": symbol,
+            "fact_kind": kind,
+            "fact_ref": {
+                "fact_id": fact["fact_id"],
+                "fact_version": fact["fact_version"],
+                "kind": fact["kind"],
+                "data_date": fact["data_date"],
+            },
         }
 
     def test_current_member_kline_matrix_calculates_observed_session_excess(self):
@@ -995,7 +1542,7 @@ class U30CrossBoardTests(unittest.TestCase):
                  "2026-12-04", "2026-12-05", "2026-12-06"]
         def fact(closes):
             return {
-                "quality": {"knowledge_mode": "public_history_reconstruction"},
+                "quality": {"status": "ok", "knowledge_mode": "public_history_reconstruction"},
                 "payload": [{
                     "day": day, "close": close,
                     "source_available_at": f"{day}T15:00:00+08:00",
@@ -1082,6 +1629,18 @@ class U30CrossBoardTests(unittest.TestCase):
         )[0]
         self.assertEqual(result["windows"]["3"]["reason"], "future_source_available_at")
 
+    def test_current_member_kline_matrix_rejects_non_ok_fact_quality(self):
+        fact = self._reconstructed_kline_fact([100, 101, 102, 103])
+        fact["quality"]["status"] = "partial"
+        result = build_current_member_kline_response_matrix(
+            [{"symbol": "sh600000", "membership_snapshot_date": "2026-12-04", "boards": []}],
+            {"sh600000": fact}, self._reconstructed_kline_fact([100, 101, 102, 103]),
+            as_of="2026-12-04", windows=(3,),
+        )[0]
+        self.assertEqual(result["windows"]["3"]["reason"], "kline_fact_quality_not_ok")
+        self.assertEqual(result["stock_kline_status"], "kline_fact_quality_not_ok")
+        self.assertEqual(result["source_time_quality"], "unknown_or_unverified")
+
     def test_current_member_kline_matrix_rejects_unverified_fact_knowledge_mode(self):
         fact = self._reconstructed_kline_fact([100, 101, 102, 103])
         fact["quality"]["knowledge_mode"] = "strict_archived"
@@ -1134,16 +1693,16 @@ class U30CrossBoardTests(unittest.TestCase):
 
     def test_u14_kline_fact_reader_uses_only_manifested_member_and_benchmark_facts(self):
         from unittest.mock import patch
+        stock = self._reconstructed_kline_fact([100, 101, 102, 103])
+        benchmark = self._reconstructed_kline_fact([100, 100.5, 101, 102])
         manifest = {
             "quality": {"knowledge_mode": "public_history_reconstruction"},
             "payload": [
-                {"symbol": "sh600000", "fact_kind": "market_kline_daily_sh600000"},
-                {"symbol": "sh000001", "fact_kind": "market_kline_daily_sh000001"},
+                self._manifest_kline_entry("sh600000", stock),
+                self._manifest_kline_entry("sh000001", benchmark),
                 {"symbol": "sz000001", "fact_kind": "market_kline_daily_sz000001"},
             ],
         }
-        stock = self._reconstructed_kline_fact([100, 101, 102, 103])
-        benchmark = self._reconstructed_kline_fact([100, 100.5, 101, 102])
         available = {
             "market_kline_daily": manifest,
             "market_kline_daily_sh600000": stock,
@@ -1168,15 +1727,92 @@ class U30CrossBoardTests(unittest.TestCase):
             "market_kline_daily_sh000001",
         ])
 
+    def test_u14_kline_fact_reader_rejects_manifest_fact_identity_mismatch(self):
+        from unittest.mock import patch
+        stock = self._reconstructed_kline_fact([100, 101, 102, 103])
+        benchmark = self._reconstructed_kline_fact([100, 101, 102, 103])
+        stock_entry = self._manifest_kline_entry("sh600000", stock)
+        benchmark_entry = self._manifest_kline_entry("sh000001", benchmark)
+        stock_entry["fact_ref"]["fact_version"] = "b" * 64
+        manifest = {
+            "quality": {"knowledge_mode": "public_history_reconstruction"},
+            "payload": [stock_entry, benchmark_entry],
+        }
+        available = {
+            "market_kline_daily": manifest,
+            "market_kline_daily_sh600000": stock,
+            "market_kline_daily_sh000001": benchmark,
+        }
+        with patch("units.u30_cross_board.facts.read_fact",
+                   side_effect=lambda kind, mode: available.get(kind)):
+            member_facts, benchmark_fact, status = read_u14_kline_facts_for_members(
+                [{"symbol": "sh600000"}], mode="test"
+            )
+        self.assertEqual(member_facts, {})
+        self.assertIs(benchmark_fact, benchmark)
+        self.assertEqual(status, "member_kline_facts_missing")
+
+    def test_u14_kline_fact_reader_rejects_non_ok_member_fact(self):
+        from unittest.mock import patch
+        stock = self._reconstructed_kline_fact([100, 101, 102, 103])
+        stock["quality"]["status"] = "partial"
+        benchmark = self._reconstructed_kline_fact([100, 101, 102, 103])
+        manifest = {
+            "quality": {"status": "partial", "knowledge_mode": "public_history_reconstruction"},
+            "payload": [
+                self._manifest_kline_entry("sh600000", stock),
+                self._manifest_kline_entry("sh000001", benchmark),
+            ],
+        }
+        available = {
+            "market_kline_daily": manifest,
+            "market_kline_daily_sh600000": stock,
+            "market_kline_daily_sh000001": benchmark,
+        }
+        with patch("units.u30_cross_board.facts.read_fact",
+                   side_effect=lambda kind, mode: available.get(kind)):
+            member_facts, benchmark_fact, status = read_u14_kline_facts_for_members(
+                [{"symbol": "sh600000"}], mode="test"
+            )
+        self.assertEqual(member_facts, {})
+        self.assertIs(benchmark_fact, benchmark)
+        self.assertEqual(status, "member_kline_facts_missing")
+
+    def test_u14_kline_fact_reader_rejects_non_ok_benchmark_fact(self):
+        from unittest.mock import patch
+        stock = self._reconstructed_kline_fact([100, 101, 102, 103])
+        benchmark = self._reconstructed_kline_fact([100, 101, 102, 103])
+        benchmark["quality"]["status"] = "partial"
+        manifest = {
+            "quality": {"status": "partial", "knowledge_mode": "public_history_reconstruction"},
+            "payload": [
+                self._manifest_kline_entry("sh600000", stock),
+                self._manifest_kline_entry("sh000001", benchmark),
+            ],
+        }
+        available = {
+            "market_kline_daily": manifest,
+            "market_kline_daily_sh600000": stock,
+            "market_kline_daily_sh000001": benchmark,
+        }
+        with patch("units.u30_cross_board.facts.read_fact",
+                   side_effect=lambda kind, mode: available.get(kind)):
+            member_facts, benchmark_fact, status = read_u14_kline_facts_for_members(
+                [{"symbol": "sh600000"}], mode="test"
+            )
+        self.assertEqual(set(member_facts), {"sh600000"})
+        self.assertIsNone(benchmark_fact)
+        self.assertEqual(status, "benchmark_fact_missing")
+
     def test_u14_kline_fact_reader_keeps_missing_index_benchmark_unknown(self):
         from unittest.mock import patch
+        stock = self._reconstructed_kline_fact([100, 101, 102, 103])
         manifest = {
             "quality": {"knowledge_mode": "public_history_reconstruction"},
             "payload": [
-                {"symbol": "sh600000", "fact_kind": "market_kline_daily_sh600000"},
+                self._manifest_kline_entry("sh600000", stock),
             ],
         }
-        stock = self._reconstructed_kline_fact([100, 101, 102, 103])
         with patch("units.u30_cross_board.facts.read_fact",
                    side_effect=lambda kind, mode: (
                        manifest if kind == "market_kline_daily"
