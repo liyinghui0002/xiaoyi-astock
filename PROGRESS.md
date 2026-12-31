@@ -3430,3 +3430,12 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - **U14候选**：PR #472在当前main上继续保留Sina/Tencent五指数离线规范化、手动技术探针与审计；增加U13兼容的首次观察元数据辅助函数、上证指数重复读取/时间字段离线回归，以及在线探针的书面授权确认门。
 - **来源资格**：一次性技术探测曾覆盖五指数，但不代表重复运行稳定。Sina/Tencent自动化访问、缓存/长期存储、展示与再分发权仍NOT_VERIFIED；Sina日线amount/turnover与volume单位未知，Tencent日线单位按AKShare文档记录为share/CNY/fraction。日线无供应商发布时间，历史回填PIT=false。
 - **生产边界**：`market_kline_daily_sh000001`仍未写入；U14生产事实写入保持阻塞，直至书面授权、逐行时间、单位/日历、全OHLC交叉核验和多日真实重复稳定性全部通过。此次未运行在线探针、未写facts/runtime-data、未改生产调度。
+
+
+## 2026-12-31｜U14缺失字段单位证据保留与精确HEAD回归
+
+- **修复**：`core/index_kline_normalize.py` 不再因成交量数值缺失而丢弃 `volume_unit_evidence`；单位证据与数值字段是否存在解耦，单位值本身仍保持null，不推断或伪造单位。
+- **测试**：`tests/test_index_kline_normalize.py::test_sina_unit_evidence_is_present_when_fields_are_absent` 对Sina缺失volume/amount/turnover的情况验证单位值null、单位证据分别保留unknown/未文档化状态。
+- **精确验证**：代码/测试HEAD `6305243273c3ca1f11be8ba928cc4f57db530fea`；U28 Run `52870261435` / Job `163673653445`：2891 tests / OK；Freshness Run `52870261459` / Job `163673653476`：SUCCESS，PR #472 reasons=[]。
+- **审计文档**：`docs/audit/u14-multi-source-index-fallback-qualification.md` §2.3 已记录根因、行为、负向测试与证据边界。
+- **状态**：以上为PR候选代码和CI沙箱验证，不是供应商授权或真实行情验收。Sina/Tencent许可仍NOT_VERIFIED；未执行在线探测、生产事实写入或调度，历史回填PIT=false。
