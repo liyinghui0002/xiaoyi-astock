@@ -116,6 +116,18 @@ class U27StaleSourceSeparationTests(unittest.TestCase):
 
 
 
+    def test_news_dedupe_preserves_distinct_query_article_ids(self):
+        from units.u27_display import _dedupe_news
+
+        items = [
+            {"title": "文章一", "link": "https://example.com/article?id=1&lang=zh"},
+            {"title": "文章二", "link": "https://example.com/article?id=2&lang=zh"},
+            {"title": "文章一重复", "link": "https://example.com/article?lang=zh&id=1#section"},
+        ]
+        unique = _dedupe_news(items, set())
+        self.assertEqual(len(unique), 2)
+        self.assertEqual([item["title"] for item in unique], ["文章一", "文章二"])
+
     def test_global_news_inherited_by_prewarm_is_rendered_once(self):
         today = "2026-12-25"
         item = {"title": "同一条全球新闻", "link": "https://example.com/news/1",
