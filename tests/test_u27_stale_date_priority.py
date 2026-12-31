@@ -32,7 +32,7 @@ class U27StaleDatePriorityTests(unittest.TestCase):
         self.assertNotIn("stale_input=true", report)
 
     def test_fresh_output_with_old_fact_ref_is_stale(self):
-        stale, report = self._analyze({
+        source, report = self._analyze({
             "published_at": "2026-12-25T15:40:00+08:00",
             "data_date": "2026-12-25",
             "run_id": "u12-fresh-run-old-fact",
@@ -56,7 +56,7 @@ class U27StaleDatePriorityTests(unittest.TestCase):
         self.assertEqual(source["stale_input"], "false")
 
     def test_records_with_no_date_anywhere_stay_unknown(self):
-        stale, _ = self._analyze({
+        source, _ = self._analyze({
             "published_at": "2026-12-25T15:40:00+08:00",
             "run_id": "u12-no-date",
             "payload": {"high_risk": []},
@@ -70,7 +70,7 @@ class U27StaleDatePriorityTests(unittest.TestCase):
             "run_id": "u12-current",
             "payload": {"high_risk": [], "fact_ref": {"data_date": "2026-12-25", "source_timestamp": "2026-12-25T15:40:00+08:00", "quality_status": "ok"}},
         })
-        self.assertEqual(stale, "false")
+        self.assertEqual(source["stale_input"], "false")
 
 
 if __name__ == "__main__":
