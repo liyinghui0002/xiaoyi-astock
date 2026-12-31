@@ -105,7 +105,6 @@ def group_log_by_day(receipts: list[dict[str, Any]]) -> dict[str, dict[str, Any]
                 entry["outside_window_hours"] += 1
         expected = set(expected_slot_times(day))
         if slot_time in expected:
-            entry["_slot_counts"][slot_time][0:0] if False else None
             entry["_slot_counts"][slot_time] += 1
         else:
             entry["_unexpected_slot_counts"][slot_time] += 1
