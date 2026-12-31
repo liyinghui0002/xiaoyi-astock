@@ -12,3 +12,10 @@
 - 只验证离线比较器逻辑，不代表Sina/Tencent真实样本一致，也不代表供应商许可、数据单位、PIT或多日稳定性。
 - 未执行在线探针，未写生产facts/runtime-data，未改U14生产collector、调度、评分、通知或U08。
 - 本分支仍以旧main为base，CI通过只证明该候选代码；需要后续在最新main上选择性刷新后重新验证。
+
+## Clean-main selective port status (2026-12-31)
+
+- The offline helper, tests, audit and this learning record were selectively ported from stale PR #485 to clean branch `research/u14-index-normalizer-offline-mainline-20261231-r2`, based on latest main after PR #500. No online probe script or manual probe workflow was ported.
+- `U14_INDEX_PROVIDER_RIGHTS_GATE_001` is wired into AGENTS, startup self-check and preflight; endpoint-specific Sina/Tencent permissions remain NOT_VERIFIED.
+- E-174 is registered: zero compared OHLC fields must return `incomplete`, never `match`. Exact-head CI is pending; historical PR #485 2904-test result is not accepted for this new HEAD.
+- Latest U14 production receipt remains Run `52938031925`: 5586 symbols, cross_source_sampled, source_timestamp missing, written=0; market_kline_daily quality partial. No production recovery is claimed.
