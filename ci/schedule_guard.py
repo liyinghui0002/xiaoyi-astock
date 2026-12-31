@@ -48,11 +48,25 @@ def guard_reason(now: datetime, runs: list[dict]) -> str:
     minutes = _minutes_of_day(now)
     if not (GUARD_WINDOW_START_MIN <= minutes <= GUARD_WINDOW_END_MIN):
         return "skip_outside_hours"
-    active = [r for r in runs if r.get("status") in ("in_progress", "queued", "waiting")]
+    # Only a genuine GitHub schedule event is evidence that the natural
+    # scheduler is alive. workflow_dispatch / workflow_run / push executions
+    # may be useful work, but must never mask a missing schedule delivery.
+    scheduled_runs = [r for r in runs if r.get("event") == "schedule"]
+    active = [r for r in scheduled_runs if r.get("status") in ("in_progress", "queued", "waiting")]
     if active:
         return "skip_active_run"
-    if runs:
-        started = datetime.fromisoformat(runs[0]["run_started_at"].replace("Z", "+00:00"))
+    if scheduled_runs:
+        try:
+            latest = max(
+                scheduled_runs,
+                key=lambda r: datetime.fromisoformat(
+                    str(r["run_started_at"]).replace("Z", "+00:00")
+                ),
+            )
+            started = datetime.fromisoformat(str(latest["run_started_at"]).replace("Z", "+00:00"))
+        except (KeyError, TypeError, ValueError):
+            # An unreadable schedule timestamp is not proof of liveness.
+            return "skip_unknown_schedule_time"
         age_min = (now.astimezone(timezone.utc) - started).total_seconds() / 60.0
         if age_min <= STALE_AFTER_MIN:
             return "skip_fresh"
@@ -60,13 +74,20 @@ def guard_reason(now: datetime, runs: list[dict]) -> str:
 
 
 def _api(token: str, path: str, method: str = "GET", body: dict | None = None) -> tuple[int, str]:
-    cmd = ["curl", "-s", "-X", method, "-H", f"Authorization: Bearer {token}",
+    cmd = ["curl", "--silent", "--show-error", "--fail-with-body",
+           "--write-out", "\\n%{http_code}", "-X", method,
+           "-H", f"Authorization: Bearer {token}",
            "-H", "Accept: application/vnd.github+json"]
     if body is not None:
-        cmd += ["-d", json.dumps(body)]
+        cmd += ["-H", "Content-Type: application/json", "-d", json.dumps(body)]
     cmd.append(f"https://api.github.com{path}")
     out = subprocess.run(cmd, capture_output=True, text=True)
-    return out.returncode, out.stdout
+    payload, separator, status_text = out.stdout.rpartition("\\n")
+    try:
+        http_status = int(status_text) if separator else 0
+    except ValueError:
+        http_status = 0
+    return out.returncode, payload if separator else out.stdout, http_status
 
 
 def main() -> int:
@@ -77,26 +98,36 @@ def main() -> int:
         print("GUARD_RESULT=error_missing_token")
         return 1
 
-    rc, stdout = _api(token, f"/repos/{REPO}/actions/workflows/{WORKFLOW_FILE}/runs?per_page=10")
-    if rc != 0:
-        print(f"GUARD_RESULT=error_runs_api rc={rc}")
+    rc, stdout, http_status = _api(token, f"/repos/{REPO}/actions/workflows/{WORKFLOW_FILE}/runs?per_page=100")
+    if rc != 0 or http_status != 200:
+        print(f"GUARD_RESULT=error_runs_api rc={rc} http_status={http_status}")
         return 1
-    runs = json.loads(stdout).get("workflow_runs", [])
+    try:
+        payload = json.loads(stdout)
+        runs = payload.get("workflow_runs") if isinstance(payload, dict) else None
+        if not isinstance(runs, list):
+            raise ValueError("workflow_runs_missing")
+    except (TypeError, ValueError, json.JSONDecodeError):
+        print("GUARD_RESULT=error_runs_api_invalid_payload")
+        return 1
     reason = guard_reason(now, runs)
     print(f"GUARD_RESULT={reason}")
     if reason != "dispatch_watchdog":
         return 0
 
-    rc, stdout = _api(
+    rc, stdout, http_status = _api(
         token,
         f"/repos/{REPO}/actions/workflows/{WORKFLOW_FILE}/dispatches",
         method="POST",
         body=DISPATCH_INPUTS,
     )
-    if rc != 0:
-        print(f"GUARD_RESULT=error_dispatch rc={rc} body={stdout[:300]}")
+    # GitHub workflow_dispatch accepts the request with HTTP 204. A curl
+    # transport success alone is not enough (403/404/5xx must fail the guard).
+    if rc != 0 or http_status != 204:
+        print(f"GUARD_RESULT=error_dispatch rc={rc} http_status={http_status} body={stdout[:300]}")
         return 1
-    print("GUARD_DISPATCHED_WATCHDOG=1")
+    print("GUARD_DISPATCH_ACCEPTED=1")
+    print("GUARD_DISPATCH_HTTP_STATUS=204")
     return 0
 
 
