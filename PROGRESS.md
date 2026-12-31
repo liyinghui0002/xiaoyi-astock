@@ -1,3 +1,12 @@
+## 2026-12-31｜U14 BaoStock push触发在线探测门禁补强（PR候选）
+
+- 完整Actions分支历史发现Run `52728826361` / Job `163192859040`（2026-12-30 18:15 +08，event=push）：BaoStock 0.9.4登录成功并请求五指数；上证/深证/创业板各60条有效日K，科创50 0行，北证50失败。日志为`raw_data_persisted=false`、`production_integration=false`，但数据权利未核实、source_available_at未提供；外部请求确已发生，不能说未发生。
+
+- 根因：PR #426工作流的`if: github.event_name == 'push' || inputs.confirm_provider_access == true`允许push绕过确认，违反既有`U14_INDEX_PROVIDER_RIGHTS_GATE_001`。已在PR #426评论完整回执，要求push/PR只跑离线测试、在线probe独立手动确认；PR仍Draft且293 commits behind，不修改其分支、不重跑。
+
+- 新增清洁门禁候选：扩展AGENTS/启动自检既有规则、preflight标记、U14审计档案与学习记录；增加静态工作流扫描回归，禁止U14五指数index-Kline probe被push/PR/schedule/workflow_run自动触发；CI待精确HEAD验证。
+
+- 未执行任何BaoStock请求、dispatch/rerun；未写生产facts/runtime-data，未改U14生产collector/cron/Secret/Runner/通知/评分。
 ## 2026-12-31｜E-176真实workflow命令回归补强
 - PR #508从最新main只补充`tests/test_schedule_loss_guard.py`的精确workflow命令回归：子进程实际运行`python3 ci/schedule_guard.py`，移除GH_TOKEN，预期到达`GUARD_RESULT=error_missing_token`且stderr无ModuleNotFoundError，证明实际命令已进入守卫而不会触发API/dispatch。
 - PR #508最终HEAD `636005c0d3984d38640d348876d22bdf6e47ee6b`，4 ahead / 0 behind；U28 Run `52956056911` / Job `163957207978` SUCCESS，2972 tests / OK；freshness Run `52956056787` SUCCESS。
