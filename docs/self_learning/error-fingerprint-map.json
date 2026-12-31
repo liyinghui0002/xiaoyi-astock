@@ -2,7 +2,7 @@
   "schema_version": 1,
   "repository": "liyinghui0002/xiaoyi-astock",
   "source_ref": "refs/heads/fix/u27-report-readability-and-schedule-guard-20261231-r2",
-  "source_head_sha": "c6bdce58c97e3e1b65de10fcd19b34d6f2d69ffd",
+  "source_head_sha": "735c5bda4218537646a2441fe77b9e8efa804070",
   "errors_blob_sha": "9efa0ac18c68f68d1b74a4894ce25d4901bb307d",
   "inventory": {
     "heading_blocks": 78,
@@ -841,7 +841,7 @@
       ],
       "root_cause_status": "probable",
       "regression_test": "tests/test_schedule_loss_guard.py",
-      "regression_test_status": "candidate_2914_tests_pass_auction_regression_pending_ci_and_natural_receipt",
+      "regression_test_status": "candidate_2915_tests_pass_natural_receipt_pending",
       "recorded_date": "2026-12-31",
       "recurrence_count": 4,
       "observation_count": 1,

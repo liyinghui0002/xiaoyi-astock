@@ -3514,3 +3514,13 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - **候选回归**：PR #484的schedule_guard已按run-name Cron映射组；新增迟到auction schedule反例，避免只测试premarket样本。此前候选HEAD 4338278f65b38bdbb098f3e551854396b73e5d63已通过U28 2914 tests / OK、U27 notification safety、fingerprint map、Freshness；新增auction测试后的新HEAD需重新验收。
 - **数据边界**：U14市场快照source_timestamp仍missing，market_all为cross_source_sampled，指数基准日K仍缺失；U30仍不可使用该回执作合格PIT输入。
 - **安全边界**：PR仍Draft/Open/未合并；未改main生产Cron、外部Work cron、Secret、Runner权限、通知、runtime-data或交易策略。
+
+
+## 2026-12-31 16:05 +08｜E-166目标组守卫候选精确HEAD验收通过
+
+- 候选PR #484 HEAD 735c5bda4218537646a2441fe77b9e8efa804070；当前main e0aae18710e78ca31eb10d8270999a29017e4bdb；比较47 ahead / 0 behind。
+- U28 Run 52928336936 / Job 163864768428：SUCCESS，2915 tests / OK；新增迟到auction schedule反例通过。
+- U27 notification safety Run 52928336977：SUCCESS；fingerprint map Run 52928337013：SUCCESS；Freshness Run 52928337002：SUCCESS，main SHA精确、behind=0、reasons=[]。
+- 同一生产窗口main Guard Run 52928398458仍输出skip_fresh，最新自然schedule是15:57迟到的09:20 auction事件；这证明候选尚未合并前，生产误判仍存在。
+- 15:55 dispatch watchdog已完成afterhours catchup（U22/U23/U27 success，U13/U26 partial）；15:57 auction迟到事件U14写入0、U17 skipped，不能计为afterhours完成。
+- PR保持Draft/Open/未合并；未改生产Cron、Secret、Runner权限、通知、runtime-data或交易策略；未手动dispatch/rerun。run-name生产API回读和下一自然afterhours回执仍待合并后验证。

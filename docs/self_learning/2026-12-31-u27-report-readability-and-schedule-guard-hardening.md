@@ -151,3 +151,12 @@
 - 15:57自然schedule Run 52927349330的Cron为20 1 * * 1-5（09:20 auction），不是15:45 watchdog；runtime回执ci_auction_20261231_155748_192062_52927349330.json：phase=afterhours、group=auction、status=done，U14 success但written=0，U17 skipped，skip_reason_code=phase_outside_auction_window。故它不能证明盘后afterhours组已运行。
 - 新增test_afterhours_ignores_delayed_auction_schedule，直接覆盖这条真实Cron映射；既有premarket迟到反例保留。候选分支CI在HEAD 4338278f65b38bdbb098f3e551854396b73e5d63已通过2914 tests / OK、fingerprint map、U27 notification safety及Freshness；本补充测试写入后的新HEAD需再次精确验收。
 - 数据事实边界：该U14回执仍source_timestamp=missing、market_all为cross_source_sampled，指数基准日K仍未形成；不作为U30合格输入。PR #484仍Draft/Open/未合并，未改生产调度、Secret、Runner或通知。
+
+
+## 十五、目标槽位修复候选的精确HEAD最终回归（2026-12-31）
+
+- **最终代码HEAD（本轮验收点）**：735c5bda4218537646a2441fe77b9e8efa804070；main=e0aae18710e78ca31eb10d8270999a29017e4bdb；分支47 ahead / 0 behind。
+- **CI**：U28 Run 52928336936 / Job 163864768428 SUCCESS，2915 tests / OK（含迟到premarket和auction反例）；U27 notification safety Run 52928336977 SUCCESS；fingerprint map Run 52928337013 SUCCESS；Freshness Run 52928337002 SUCCESS，main SHA精确、head behind=0、reasons=[]。
+- **生产反例仍在main**：16:05:44 +08 Guard Run 52928398458仍输出skip_fresh；其最新自然schedule为15:57的09:20 auction事件。该事件不属于盘后目标组。候选分支在同一输入下会忽略auction schedule；若15:55 workflow_dispatch watchdog仍在30分钟内，则输出skip_recent_watchdog_dispatch，不把dispatch伪装成自然fresh，也不重复派发。
+- **生产验证限制**：PR #484仍Draft/Open/未合并；候选的run-name Cron在GitHub Actions API中的display_title表现尚未由合并后的自然运行验证。没有在本轮执行dispatch/rerun或更改生产配置。
+- **下一验收**：候选经审查/合并后，回读真实workflow run display_title中的Cron标签、15:10 afterhours/15:45 watchdog自然事件及其runtime组回执；继续分别核验单元成功、U14 source_timestamp、指数基准K线、报告outbox和设备实收。
