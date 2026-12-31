@@ -687,7 +687,7 @@ def _build_short_horizon_learning_candidates(
             candidate_id = "|".join((str(horizon), strategy_id, category, market_stage, rule_version, error_kind))
             candidates.append({
                 "candidate_id": candidate_id,
-                "horizon_days": horizon,
+                "horizons": [horizon],
                 "candidate_type": candidate_type,
                 "title": (
                     f"{horizon}日窗口：{strategy_id}在{category}/{market_stage}样本中重复出现"
@@ -713,7 +713,7 @@ def _build_short_horizon_learning_candidates(
                 "applicability_conditions": {
                     "strategy_id": strategy_id, "case_category": category,
                     "market_stage": market_stage, "rule_version": rule_version,
-                    "unit_role": role, "horizon_days": horizon,
+                    "unit_role": role, "horizons": [horizon],
                 },
                 "scope_completeness": "market_stage_unknown" if market_stage == "UNKNOWN" else "scoped",
                 "validation_status": "candidate_only_pending_independent_review",
@@ -909,6 +909,7 @@ class U26Learning(UnitBase):
                 latest.values(), min_samples=learning_min_samples,
                 min_recurrence=learning_min_recurrence,
             )
+            all_learning_candidates = learning_candidates + short_horizon_candidates
             coverage = {
                 "new_cases": 0, "pending_revisited": 0, "library_total": len(latest),
                 "matured_cases": sum(1 for case in latest.values() if case.get("case_status") == "matured"),
@@ -917,10 +918,8 @@ class U26Learning(UnitBase):
                 "insufficient_cases": sum(1 for case in latest.values() if case.get("case_status") == "insufficient"),
                 "matured_processed_this_run": 0, "pending_processed_this_run": 0,
                 "insufficient_processed_this_run": 0, "unavailable_processed_this_run": 0,
-                "learning_candidate_count": len(learning_candidates),
-                "learning_candidate_groups_below_threshold": below_threshold,
-                "short_horizon_learning_candidate_count": len(short_horizon_candidates),
-                "short_horizon_learning_candidate_groups_below_threshold": short_horizon_below,
+                "learning_candidate_count": len(all_learning_candidates),
+                "learning_candidate_groups_below_threshold": below_threshold + short_horizon_below,
                 "learning_min_samples": learning_min_samples,
                 "learning_min_recurrence": learning_min_recurrence,
             }
@@ -929,8 +928,7 @@ class U26Learning(UnitBase):
                 "status": "success" if ai_comparison.get("comparisons_written") else "skipped",
                 "boxes": {}, "coverage": coverage,
                 "publish": {"kind": "learning", **coverage, "case_summaries": [],
-                            "learning_candidates": learning_candidates,
-                            "short_horizon_learning_candidates": short_horizon_candidates},
+                            "learning_candidates": all_learning_candidates},
                 "notes": {
                     "reason": "无新观察案例且没有待成熟案例",
                     "policy": "学习候选仅供人工复核，不自动修改策略",
@@ -1124,11 +1122,10 @@ class U26Learning(UnitBase):
             latest_by_key.values(), min_samples=learning_min_samples,
             min_recurrence=learning_min_recurrence,
         )
+        all_learning_candidates = learning_candidates + short_horizon_candidates
         coverage.update({
-            "learning_candidate_count": len(learning_candidates),
-            "learning_candidate_groups_below_threshold": learning_below_threshold,
-            "short_horizon_learning_candidate_count": len(short_horizon_candidates),
-            "short_horizon_learning_candidate_groups_below_threshold": short_horizon_below,
+            "learning_candidate_count": len(all_learning_candidates),
+            "learning_candidate_groups_below_threshold": learning_below_threshold + short_horizon_below,
             "learning_min_samples": learning_min_samples,
             "learning_min_recurrence": learning_min_recurrence,
         })
@@ -1137,8 +1134,7 @@ class U26Learning(UnitBase):
             "status": status, "boxes": {"raw": raw, "watch": watch},
             "coverage": coverage,
             "publish": {"kind": "learning", **coverage, "case_summaries": watch,
-                        "learning_candidates": learning_candidates,
-                        "short_horizon_learning_candidates": short_horizon_candidates},
+                        "learning_candidates": all_learning_candidates},
             "notes": {
                 "note": "完整证据快照只写U26私有cases.jsonl；共享池只发布案例摘要",
                 "policy": "不自动改策略、不改阈值、不触发交易",
