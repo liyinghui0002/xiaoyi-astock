@@ -1,3 +1,9 @@
+## 2026-12-31｜U14五指数离线规范化与E-174零样本比较保护
+- 从旧PR #485只选择性移植纯离线`core/index_kline_normalize.py`、回归测试和资格审计；不移植在线probe脚本或manual workflow，因为Sina/Tencent endpoint-specific rights仍NOT_VERIFIED。
+- 离线工具覆盖字段单位证据、严格日期/OHLC校验、OHLC-only跨源比较、first/last observation时间证据和交易日历缺口审计；不获取数据、不推断provider publish time、不写facts。
+- E-174修复空/空比较返回match的逻辑陷阱：`compared_field_count=0`必须incomplete。精确HEAD CI待完成。
+- 最新U14生产回执仍Run `52938031925`：5586 symbols、cross_source_sampled、source_timestamp missing、written=0；market_kline_daily quality partial。离线代码通过不代表供应商许可、五指数K线覆盖或生产恢复。
+
 ## 2026-12-31 18:45 +08｜E-170/E-172/E-173主线合入回执
 - **E-170**：PR #498 merge `1a81cb44388a0215eb9fddf7f2de36c712f79053`；U28 Run `52949220304` / Job `163934363745` 2919 tests / OK；U27安全 Run `52949220262` / Job `163934363852` 2919 tests / OK；fingerprint Run `52949220229` 6 tests / OK；freshness Run `52949220308` SUCCESS。
 - **E-172/E-173**：PR #499最终精确HEAD `013619494f7ff83c5eba44e469d0c39e78a31dfb`，22 ahead / 0 behind；U28 Run `52950173341` / Job `163937600832` 2932 tests / OK；U27安全 Run `52950173330` / Job `163937600462` 2932 tests / OK；fingerprint Run `52950173311` / Job `163937600112` 6 tests / OK；freshness Run `52950173288` / Job `163937600215` SUCCESS、base_behind=0、head_behind=0、reasons=[]；manifest 29/0/2。Merge `192d66d9dfb6fc939749e083a816401b716845de`。
