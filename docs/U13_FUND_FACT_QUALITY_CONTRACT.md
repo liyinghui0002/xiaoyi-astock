@@ -43,7 +43,16 @@
 - 新字段 `first_observed_at`（该行首次被系统看到的时刻，刷新时取 `min(旧首次观察, 本次)`）、`last_observed_at`（本次刷新时刻）。
 - `collected_at` 仍表示**最近一次采集**（新鲜度/`collection_age_seconds` 语义不变）。
 - date-only 源的 `source_available_at` 取 `first_observed_at`（最紧的真实可用性上界），不再随每次刷新整体后移。
+- `first_observed_at` 必须按 `(symbol, vendor, data_date)` 保留；供应商切换时不得继承另一供应商的首次观察时间。
 - 旧记录没有 `first_observed_at` 时，以旧 `collected_at` 作为首次观察继承，不追溯改写历史数值。
+
+### 2.3 交易时段感知的新鲜度（不把未发布误判为过期）
+
+- 期望交易日统一由 `core.calendar.expected_completed_trading_days(as_of)` 计算：日期-only 截面不包含当日；带时刻截面仅在上海时间达到 15:00 后才包含当日；周末/节假日不期待新增日K/日级资金事实。
+- **最新已完成交易日尚未出现在供应商响应中，不自动判为 stale。** 若没有经核验的供应商/端点/交易日发布时间截止点，状态为 `awaiting_source_publication`（UNKNOWN/待源发布），而不是数据源故障或 stale。
+- 只有调用方提供已验证的截止点（键为 `<vendor>:<YYYY-MM-DD>` 或通用 `*:<YYYY-MM-DD>`），且上海时间已越过该截止点，才允许把缺少该交易日记录判为 `stale`。不得凭经验猜测 15:30、16:00 或其他发布时间。
+- 已有记录仍按 `source_available_at`、`collected_at` 的真实性与先后顺序校验；缺失源时间继续 UNKNOWN，不用采集时间伪造供应商发布时间。
+- coverage 的 `freshness_counts.awaiting_source_publication` 单独统计等待源发布数量；不与 `fresh`、`stale`、`failed` 混算。
 
 ### 2.3 可观测
 
@@ -107,7 +116,15 @@
 
 ### 5.4 coverage 标量
 
-`sector_linkage_fact_available`、`sector_boards_covered`、`sector_boards_known`、`sector_linkage_annotated`、`sector_linkage_unknown`、`sector_fetch_status`、`sector_boards_fetched_this_run`、`sector_industry_lookup_failed_this_run`。
+`sector_linkage_fact_available`、`sector_boards_covered`、`sector_boards_known`、`sector_linkage_annotated`、`sector_linkage_unknown`、`sector_fetch_status`、`sector_snapshot_failure_category`、`sector_boards_fetched_this_run`、`sector_industry_lookup_failed_this_run`。
+
+多源符号校验另提供 `fund_flow_cross_source_sign_checked / agree / disagree / flat`，以及 `rank_unavailable / rank_amount_unknown / daily_amount_unknown` 三类未校验原因计数。没有可匹配的同股记录或任一方净额缺失时只计入对应 UNKNOWN 原因，不计为一致/不一致。
+
+### 5.5 失败原因可观测性
+
+- 板块列表失败只输出有限分类 `provider_transport / snapshot_pagination / snapshot_field / snapshot_response / invalid_argument / unknown`；不把原始异常文本、请求URL或任何凭据写入回执。
+- `sector_snapshot_failure_category=not_attempted` 表示该轮未请求；`none` 表示列表成功；其他值是有限失败类别。列表成功后若历史抓取失败，仍由 `sector_fetch_status=history_failed` 表示，不混淆为列表失败。
+- 失败分类只用于诊断，不会把板块映射或净额补齐；板块覆盖未成功仍保持 `UNKNOWN`。
 
 ---
 
