@@ -1,3 +1,13 @@
+## 2026-12-31｜U27早报展示与E-166调度守卫增量修复（候选分支）
+
+- **基线**：main `ba107c4d0529dfabbaa815e4c544d816a76ff62d`；分支 `fix/u27-report-readability-and-schedule-guard-20261231`。
+- **已执行**：U27用户版移除内部unit_id/run_id/原始血缘时间/内部freshness_reason展示，改为中文可读时效标签；完整`source_sections`后台血缘保留；U15/U16及闭市上下文的重复全球新闻去重。
+- **已执行**：E-166守卫按`event=schedule`识别自然调度；completed workflow_dispatch不再伪装成自然schedule；所有活动run仍防止重复watchdog；异常schedule时间戳保持UNKNOWN；GitHub API显式校验GET 200与dispatch 204。
+- **回归已写入候选分支**：`tests/test_schedule_loss_guard.py`覆盖手动/自然事件隔离、活动运行保护、异常时间戳和HTTP状态；`tests/test_u27_stale_source_separation.py`覆盖用户版脱敏、后台血缘保留及全球新闻去重。
+- **学习档案**：`docs/self_learning/2026-12-31-u27-report-readability-and-schedule-guard-hardening.md`。
+- **待验证**：精确HEAD完整单测与PR CI尚未回读；当前不能称测试通过、已合并或生产生效。
+- **边界**：不改生产cron、workflow调度配置、Secret、Runner权限、通知开关/收件人、策略阈值或runtime-data；不执行dispatch/rerun、不真实发送、不合并PR。
+
 ## 2026-12-31｜第一百零八段 04:47–：自然回执与交付链状态表只读对齐（RECEIPT_DELIVERY_CHAIN_ALIGNMENT_001）（as_of 2026-12-30T20:47:00Z；source_main_sha: 54010665）
 
 - **触发与授权**：Owner 04:47「继续优化推进」；沿用 07:28 +08「授权你 Owner」与 `SANDBOX_PASS_MERGE_WITHOUT_PROD_DATA_001` 的代行合并决策，不扩张生产副作用。承接段 105/106/107 三张只读视图与 §47.6 G1/G3/G5 口径。
