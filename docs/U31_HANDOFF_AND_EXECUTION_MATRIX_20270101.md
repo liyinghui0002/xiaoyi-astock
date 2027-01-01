@@ -56,10 +56,10 @@
 
 | 文件 | 已有候选能力 | 仍未完成 |
 |---|---|---|
-| ci/u31_resonance_evidence_matrix.py | 只读证据矩阵、票箱/理由/来源并列 | load_outputs()仍信任目录名；未校验目录名、JSON内部unit_id、权威注册key三方一致；U08按固定ID排除；票到达/融合视图仍固定U01–U30 |
-| core/u31_unit_convergence_policy.py | 两个不同合格单元正式触发；风险未知进入pending；重大风险影响U31自身 | 风险参数仍需严格bool与证据对象守卫；重复行/重复理由冲突需可追溯 |
-| core/u31_matrix_decision_adapter.py | 从矩阵行和manifest生成逐标的候选；正式票/观察票分离；风险回执有结构检查 | manifest由调用方传入；适配器把注册成员直接标为eligible/public，尚未核验业务职责与公开契约；未接入唯一矩阵输出入口 |
-| core/u31_recommendation_policy.py | 四周期2/4、3/4、4/4层级纯函数 | 只分类，不计算4×25分；不得把“2/4周期”当跨单元基础特别推荐门槛 |
+| ci/u31_resonance_evidence_matrix.py | 只读证据矩阵、票箱/理由/来源并列 | load_outputs()已校验目录名=JSON内部unit_id，拒绝符号链接根/目录/文件、越界路径和错配ID；隐私排除复用ci.snapshot.EXCLUDE_UNITS并fail-closed；正式注册key仍由适配层manifest匹配，唯一入口权威manifest接线待完成；票到达/融合视图仍保留U01–U30描述性原型范围 |
+| core/u31_unit_convergence_policy.py | 两个不同合格单元正式触发；风险未知进入pending；重大风险影响U31自身 | PR #535候选增加严格bool、重复行/理由冲突披露；尚无精确HEAD单测回执 |
+| core/u31_matrix_decision_adapter.py | 从矩阵行和manifest生成逐标的候选；正式票/观察票分离；风险回执有结构检查；manifest private必须是字面布尔False | manifest仍由调用方传入；尚未核验业务职责独立性与公开输出schema；未接入唯一矩阵输出入口 |
+| core/u31_recommendation_policy.py | 四周期并行证据层级纯函数候选（PR #535） | 不计算4×25分；PR #535尚无精确HEAD单测回执；不得把周期层级当跨单元基础推荐决策 |
 | ci/u31_independent_ballot_registration_verification.py | 独立选票属性核验与14 gate状态分类 | --registry目前只记录是否提供，registration_gates()未验证registry JSON内容；owner_grant_still_required需拆分目标职责确认与M-03评分准入审查 |
 | 权威复用源 | registry.py:UNITS；ci/snapshot.py:EXCLUDE_UNITS | 复用现有身份与U08隐私边界，不另造registry，不调用调度器 |
 
@@ -69,7 +69,7 @@
 
 | 顺序/任务 | 状态 | 下一动作 | 验收条件 |
 |---|---|---|---|
-| P0 U31-01 身份/隐私动态发现 | 未完成 | 只读复用registry.UNITS与ci.snapshot.EXCLUDE_UNITS；目录名＝JSON内部unit_id＝registry key；未来U32+自动纳入 | 伪造ID、目录/JSON错配、未注册、U08别名/符号链接/私有字段均拒绝；缺失只记UNKNOWN |
+| P0 U31-01 身份/隐私动态发现 | 部分完成（候选代码与精确HEAD测试通过） | 已实现目录名=JSON内部unit_id、符号链接/越界路径拒绝、snapshot隐私排除、manifest private显式False；下一步接权威manifest并验证registry key链 | 目录/JSON错配、U08别名拒绝已有回归；未注册正式计票拒绝由适配层负责；未来U32+动态发现仍待唯一入口真实manifest验收 |
 | P0 U31-02 业务职责/公开资格 | 未完成 | 建权威只读manifest生成与schema验证；区分业务单元、治理/工具和辅助模块；不接受调用方自报eligible | 只有注册、职责独立、公开契约合格的业务单元可计数 |
 | P0 U31-03 正式票归一化 | 候选适配器已有，待接线 | 复用STRONG_BOXES；同单元多票箱/多文件去重；观察票只保留观察 | 2个正式单元成立；正式+观察不成立；同单元重复只计1；不等票齐、不催办、不阻塞 |
 | P0 U31-04 风险回执 | 候选结构已有，证据认证未完成 | 严格bool；校验review_id、reviewer_id、data_date、evidence_refs；确认reviewer身份并读取证据 | 缺失/错日期/空引用/类型错误→pending/UNKNOWN；有效清洁回执→special；重大风险只影响U31 |
@@ -118,3 +118,33 @@
   4. 四周期策略改为并行证据层级（cycle_support/enhanced/top），明确 recommendation_decision=False；不再把2/4周期层级包装成最终特别推荐。
 - 当前Actions只有Freshness Run `53083716099` FAIL；日志显示失败原因是PR #535的目标base分支（PR #532分支）落后main 2个提交。该堆叠PR没有触发U28/U27单测工作流，因此**尚无仓库CI单测回执**。不得把逻辑推演冒充代码测试通过。
 - 后续动作：待PR #532同步main后，重新核对PR #535 base/head；由Owner决定是否将堆叠PR保留为独立审查或吸收进#532；必须对精确HEAD执行对应单测，再考虑合并。当前未合并、未接生产入口。
+
+
+## 9. 当前接手状态覆盖（2027-01-01 04:00 +08）
+
+本节覆盖上文中早期状态快照；历史记录保留，不以旧SHA继续行动。
+
+### 9.1 PR #532 身份/隐私第一轮
+- PR #532仍Draft/Open/未合并；当前HEAD为 `3e9d37fe1e4453afe16e38827502ec05c983379b`，base事件SHA仍为 `1c00bf1c24186d89a49ce28fbf1c2ea7f3b0a7a8`，当前main为 `81bea79b9d1616872724a246094394453a6aea93`，HEAD落后main 3个提交。
+- 精确代码/测试HEAD为 `85288798982b7c14c8bf64a22970817c4fa98576`；U28 Run `53084757368` / Job `164382448966` SUCCESS，日志显示 `expected_pr_head_sha` 匹配、**3125 tests OK / 0 failures**、preflight通过；U27 notification-safety Run `53084757326` / Job `164382448691` SUCCESS。其后PR #532只有README、自我学习、蓝图/契约和PROGRESS文档提交，无代码改动。
+- Freshness Run `53084757353` FAIL的根因是PR事件base SHA过期且head落后3个提交；不是代码测试失败。未修改运行锁/报告文件，未force-push，未合并main。
+- `load_outputs()`现在严格校验输出目录名与JSON内部`unit_id`相等；拒绝符号链接、越界路径、缺失/错配ID；复用`ci.snapshot.EXCLUDE_UNITS`，排除清单不可用时fail-closed。适配器要求manifest `private is False`，缺失/非bool拒绝。
+- 首轮CI唯一失败是符号链接测试夹具错误地要求所有输出为空；已修正为真实目录继续加载、符号链接别名拒绝，随后精确HEAD测试全绿。
+
+### 9.2 尚未完成的关键P0
+- P0-01仍非完整动态注册验收：矩阵读取器完成目录/JSON身份与隐私核验；适配器检查注册manifest成员，但manifest仍由调用方传入。尚未把`ci.governance_manifest.build_manifest()`接入唯一矩阵入口，也未完成注册key/输出身份端到端可信证明。
+- P0-02业务职责/公开资格未完成：当前适配器不能仅凭“已注册且private=False”就证明该单元是独立业务单元；必须建立权威业务职责分类和公开输出schema验证，不接受调用方自报eligible。
+- P0-04风险回执身份认证/证据实际读取未完成；P0-05唯一矩阵输出接线未完成；P1理由—事实—来源lineage、四周期4×25分、历史回放/样本外和P0-09上下游隔离负测均未完成。
+
+### 9.3 并行PR去重与状态
+- PR #525：仍Draft/Open，当前HEAD `b0b1ee363263d3d683e8cc02e53e114477fd4976`；演进提案旧2/4周期基础门槛已纠正为两个合格业务单元正式触发；相对当前main落后3个提交。
+- PR #533：仍Draft/Open，HEAD `dbbdb459ab6f8354a0d4fbb0a3337cfd8fd75b6c`，相对当前main落后4个提交；它与#532共享README/SYSTEM_OVERVIEW/authority index/blueprint，但§49仍写旧2/4周期门槛与资金最低门槛，和#532的§48.7冲突。其README只读例外说明已吸收进#532；其余内容不得原样合并。
+- PR #535：仍Draft/Open，head `a123e03b9f1ccaec051d4bb6286b23cce2fc75a7`，基于#532旧HEAD `fe3d1d949b2366ac8741bf6bedf64ca396034fa8`；相对当前#532 HEAD落后7个提交，Freshness失败且尚无单测回执。Owner尚未决定保留独立PR还是吸收，不擅自同步/合并。
+- main未改变；以上PR均未合并。U31仍未注册、未调度、未部署、未自然运行、未生产验收。
+
+### 9.4 下一步执行顺序
+1. 先完成P0-02：核对`registry.UNITS`类元数据与各单元蓝图，建立职责分类默认UNKNOWN/非业务；由`ci.governance_manifest.build_manifest()`只读生成并schema校验权威manifest。
+2. 将权威manifest接入U31唯一矩阵决策入口；保持矩阵既有`items`、`summary`、`ticket_arrival`旧字段逐字节稳定。
+3. 再完成风险回执身份认证/证据读取，之后才接入决策适配器输出字段。
+4. 理由融合与raw-source lineage、四周期分项评分、历史回放/样本外、隔离负测按依赖推进。
+5. 不注册、不调度、不部署；架构审查/M-03另行核销前不启用生产推荐。
