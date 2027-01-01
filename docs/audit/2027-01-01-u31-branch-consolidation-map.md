@@ -131,3 +131,13 @@ PR #554 HEAD `dc3ff2d11db6d772cf4ead60afa6f447276d4fa3`：四条workflow全部SU
 ### 当前融合边界
 - 两个不同合格独立业务单元正式触发仍是U31基础特别推荐入口；不恢复固定四周期门槛，也不加资金正向硬门槛。
 - 代码/CI通过不等于合并、注册、部署、生产运行或真实数据验收。动态评分、历史回放、样本外验证、reviewer身份/证据正文认证、raw-source lineage、语义互补/冲突识别和跨仓自动同步继续列为未完成项。
+
+
+## 2027-01-02 U31 fact-lineage enhancement ported to current-mainline PR #557
+
+- Cross-AI/source-index review found PR #557 is the current-mainline candidate at latest main; PR #554 remains historical. No parallel third integration line was created.
+- Selectively ported the new internal fact-reference verifier from the later PR #554 branch: `ci/u31_fact_lineage.py`, its unit tests, matrix integration and matrix regression tests, plus current contract/architecture/blueprint/overview updates.
+- The verifier checks exact public `fact_id`/`fact_version` against immutable local snapshots with SHA-256. It proves internal content linkage only, not supplier/collector identity or raw-source authenticity. Missing/legacy/mismatched refs remain UNKNOWN.
+- Declared string diversity is no longer presented as authenticated supplier independence: `source_independence.state=unknown` until trusted source identity is available; `declared_reference_state` is descriptive only.
+- PR #557 pre-port exact HEAD `da48b126aa8be839b53f6fa7cb49e987a19396cd` had four successful workflows and 3227 full-suite tests in Core/U28. These receipts do not validate the post-port HEAD; new exact-head CI is required.
+- PR #554 is preserved; no force push, close, merge, registration, schedule, deployment or production change.
