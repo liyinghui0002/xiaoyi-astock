@@ -4197,3 +4197,41 @@ PR #532仍Draft/Open，未合并；U31未注册、未调度、未部署、未生
 - **PR #549去重状态**：#549的四文件治理贡献与#557最新规则功能重叠，但#549分支相对当前main为diverged（审查时4 ahead / 13 behind），另包含生成文件 `reports/notifications/outbox/.worker.lock`。不整支合并、不批量关闭；保留PR历史，待逐文件Blob/语义/依赖审查确认独有增量后再决定交接。
 - **独立并行候选**：#558 U14 provider-probe manual gate：13 files，精确HEAD相关CI成功，2,979 tests / OK；#559 U13 denominator evidence gate：9 files，Core/U28/Freshness成功，2,980 tests / OK；#560 U14 index-series identity normalizer：6 files，unit-tests/Freshness成功，2,975 tests / OK。三项职责独立，不因U31整合而丢弃；共享fixture文件需按Blob SHA和base同步，避免重复覆盖。
 - **未完成边界**：U31仍未注册、未调度、未部署、未生产运行。动态WHAT评分、历史回放/样本外验证、可信reviewer身份与证据正文验证、供应商/采集器/raw-source真实性、语义互补/冲突识别、跨仓自动拉取/后台同步仍未完成或UNKNOWN。没有改main、没有合并PR、没有dispatch/rerun、没有改生产cron/Secret/Runner/通知/交易策略/U08私有数据。
+
+
+## 2027-01-02｜主线最新合并与U31候选同步复核
+
+### 主线基线与单元注册状态
+- 当前main：`84ed668df1f23ae5822bd5db1376c7d32eef4064`；runtime-data：`6112b58a2be6cffc9484484cb3d08c25e9b83909`。
+- 主线注册表仍为U01–U29，共29个已注册单元。U30代码和专项研究在main，但未加入registry、未加入正式调度组、未生产运行；U31的目标架构和31单元演进材料在当前候选PR #557，尚未进入main权威蓝图/注册表。不能把目标架构、候选CI或PR数量当作上线单元数。
+- main的`docs/blueprint.md`仍以U01–U29及U30研究/准入为现行内容；U31跨单元提炼、开放WHAT维度、两独立合格单元正式触发的基础特别推荐规则，当前在PR #557候选蓝图中，未合入main。
+
+### 已进入main的新能力（由其他协作者合并）
+- PR #562 merge `0b7615f152318c483235d55034caa13cb38d07a8`：U13成交额分母证据登记/质量合同、U13板块资金抓取状态公开、U14指数身份一致性比较、U14手动权限探针门与测试夹具/学习记录进入main。
+- PR #564 merge `84ed668df1f23ae5822bd5db1376c7d32eef4064`：U26增加3/5/10/20交易日review-only候选路径；原60日成熟标签与策略不变。U13/U14/U26的这部分能力已进入main，不再从旧候选分支重复移植。
+- U14 provider probe仍是默认关闭的手动权限门，不等于书面数据授权，也没有执行在线probe；U13资金端点授权必须独立核验，不能借用U14 gate。
+
+### U31当前唯一整合候选
+- PR #557 HEAD `2cefa7be94b1a404c2a5d1b8ee8e0d094a13ff7a`，相对当前main `84ed668...` 为35 ahead / 0 behind，117个当前净变更路径，Draft/Open，未合并。
+- 五条精确HEAD工作流全部SUCCESS：Core Run `53212010075` / Job `164782811989`；U28 Run `53212010029` / Job `164782811766`；U27 Run `53212010045` / Job `164782812010`；Error fingerprint Run `53212010093` / Job `164782812677`；Freshness Run `53212010052`。Core与U28各 `3256 tests / OK`，manifest `29 units / 0 errors / 2 warnings`；开放多AI规则回归测试明确通过。
+- 已把U13/U14/U26最新main变更与U31独立元数据做最小合并：U13声明`evidence_only`，U26声明`support_only`；不改两单元自身研究、评分、结论或60日成熟语义。U14权限门与U31开放协作/事实血缘规则同时保留在AGENTS、启动自检、preflight和workflow入口。
+- `MULTI_AI_OPEN_COLLABORATION_WRITE_SCOPE_001`已进入候选AGENTS、启动自检、preflight必需标记及负向测试：多AI/多平台/多窗口/多线研究、设计、编码、测试、审查均开放；仅同一共享文件/不可分割写入范围设单一协调写入者，不得把文件级冲突扩大成任务级单AI限制。原PR #549关闭为superseded/unmerged，贡献已移植，分支和历史保留。
+- U31仍未注册、未调度、未部署、未生产运行。动态WHAT正式评分、权重/交互增量验证、历史回放/样本外、可信reviewer身份和证据正文验证、供应商/采集器/raw-source真实性、语义互补/冲突识别、跨仓自动拉取/后台同步均未完成或UNKNOWN。
+
+### U30、U26及U14文档候选
+- U30唯一综合候选PR #527 HEAD `c2df9a02b1b0ce3174a23b265abb2c3a6d464906`；相对当前main为19 ahead / 60 behind，19个变更文件。旧HEAD的108项U30专项/3014项全仓测试仅作历史证据。U30与U31共同修改`core/pool.py`，须先由单一写入者合并U30专用schema与U31理由元数据，再刷新#527并重跑精确HEAD CI；不得整文件覆盖。U30未注册/未调度/未生产运行，PIT/授权/真实运行回执仍是准入条件。
+- U26短周期代码已由#564进入main；旧PR #526关闭为superseded/unmerged。当前真实案例库仍有143例、134例insufficient、9例pending、0例成熟，3/5/10/20日完整结果样本均为0；因此review候选机制虽已具备，当前没有可用完整短周期结果，不等于策略已获得回测验证。
+- U14历史指数基准来源权利说明PR #528仍为单文档候选，HEAD `44bb2833eb9d458fce521bd759a50ff1dffc2086`，相对main 2 ahead / 0 behind；授权未核实前不发起provider请求、不写生产facts。
+
+### 最新真实数据与运行边界
+- runtime-data最新有效自然市场数据仍截至2026-12-31；2027-01-01与2027-01-02的intraday/afterhours/watchdog记录因non-trading而skipped、receipts为空，不能宣称有新交易日数据。
+- U13最新有效盘中回执：49个目标、47个覆盖；3/5/10/20日窗口各13个complete；完整provider timestamp为0、date-only 6000、unclassified 4202；行业板块覆盖0/49，板块抓取状态曾为`board_list_failed`。新代码只公开状态，不补造事实。
+- U14最新有效回执：5586个标的；provider source_timestamp缺失、market_all.data_date为null、写入0；指数身份规范化代码通过不等于生产五指数日K、PIT覆盖或授权已具备。
+- U26最新afterhours账本：143例、0例成熟、9例pending、134例insufficient；3/5/10/20/60日complete horizon均为0。缺少U14历史指数事实是主要原因之一。
+- U27报告链路有生成回执，但最近盘后记录的notification_report outbox为`not_queued/report_window_expired`；provider接受、outbox入队与用户设备实收仍须分层核验。
+
+### 去重与协作状态
+- 已关闭为superseded/unmerged且保留历史的重复候选：#512/#515/#517/#522（U30子任务与旧整合）；#521/#525（旧蓝图/矩阵候选）；#523（U26旧基线）；#524（U14旧单文档）；#553（U14旧身份规范化）；#518（U14旧权限gate）；#549（开放多AI规则已移植）；#526（U26代码已由#564合入）。PR #530已由协作者关闭为superseded，功能由#562合入。
+- U31历史来源分支#532–#551按分支融合图保留贡献历史，不作为并列现行架构，不批量关闭；#557是唯一当前U31整合候选。当前主仓open PR数量43，包含阶段历史/独立研究分支，不能作为完成率指标。
+- 中央学习仓PR #197仍独立Draft/Open；此前四条CI成功，但Cloudflare Preview仍FAILED/NOT DEPLOYED；跨仓自动puller/runtime hook没有真实运行证据。
+- 本次仅更新候选分支文档和验证，不合并PR、不注册/调度/部署U30/U31、不改生产cron/Secret/Runner/通知/交易策略、不写runtime-data或U08私有数据。

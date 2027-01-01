@@ -263,3 +263,15 @@ GitHub文档说明`queue: max`最多允许100个pending运行；这会改变生�
 - E-178：旧文案测试断言已修复；E-179：ERRORS blob SHA、fingerprint map、AGENTS/selfcheck/preflight marker闭环已修复；两项错误均有最终精确HEAD验证记录。
 - Fact-lineage仍仅为本地已存储快照内容SHA-256核对；存储层不可变性未验证，供应商/采集器/raw-source真实性及供应商独立性未认证。
 - PR #557保持Draft/Open；U31未注册、调度、部署或生产运行。动态评分、历史回放、样本外验证、可信风险审核、语义理由融合仍未完成。
+
+
+## 2027-01-02 最新主线与候选状态复核
+
+- **main** `84ed668df1f23ae5822bd5db1376c7d32eef4064`：U01–U29共29个注册单元；U30原型在main但未注册/调度/生产运行；U31目标架构与候选实现尚未合入main。
+- **已合入**：PR #562带入U13分母证据、板块抓取状态、U14指数身份比较和手动权限探针门；PR #564带入U26 3/5/10/20日review-only候选，保留60日成熟语义。
+- **U31候选**：PR #557 HEAD `2cefa7be94b1a404c2a5d1b8ee8e0d094a13ff7a`，35 ahead / 0 behind，117个净变更路径；Core/U28各3256 tests / OK，五条CI全绿，manifest 29/0/2。多AI开放协作规则已接入候选启动入口和测试，但PR仍Draft、未合并。
+- U31资格字段只分类上游输出：U13 evidence_only、U26 support_only；不改变上游评分/出票。U31动态WHAT正式评分、回放/样本外、可信reviewer/证据正文、raw-source认证、语义融合和跨仓自动同步未完成。
+- **U30候选**：PR #527 19 ahead / 60 behind，旧HEAD 108项专项/3014项全仓测试仅作历史证据；与U31共享`core/pool.py`，需单一写入者合并schema后再刷新。U30未注册/调度/生产运行。
+- **真实数据**：runtime-data `6112b58...`；最新有效自然数据截至2026-12-31。U13仍部分覆盖且缺完整source timestamp，U14缺provider timestamp/指数基准事实，U26短周期complete horizon为0；非交易日skipped不等于数据恢复。
+- U27报告生成与设备实收仍未完全闭环；最近一条盘后notification_report outbox为not_queued/report_window_expired。
+- 当前主线注册/CI、候选PR、自然数据和生产部署必须分层报告；任何候选CI成功均不等于生产运行或真实数据验证。

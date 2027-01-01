@@ -345,3 +345,8 @@ U28 独立运行并维护自己的观察记录，识别长期调整后多轮量�
 - `docs/unit_blueprints/U13-U08-U09-fund-price-chip-research.md`：多周期资金、价格/筹码及持仓/非持仓做T边界。
 - `docs/unit_blueprints/multiunit-company-case-and-lifecycle.md`：同标的独立调查、生命周期、反向漏斗和历史盲测。
 - `docs/unit_blueprints/U26-multi-ai-feedback-learning.md`：多AI独立研究回执、逐单元对照与隐私边界。
+
+
+## 当前实现状态（2027-01-02）
+
+> 31单元演进是目标架构，不代表31个单元已经注册上线。当前main注册表仍为U01–U29（29个）；U30跨板块单元代码/研究原型在main但未注册、未调度、未生产运行；U31跨单元精华提炼与特别推荐仍是Draft候选PR #557，未注册、未调度、未部署或生产验收。完整状态以`PROGRESS.md`与`SYSTEM_OVERVIEW.md`的最新精确HEAD回执为准。

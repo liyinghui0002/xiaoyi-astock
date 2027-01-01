@@ -177,3 +177,24 @@ PR #554 HEAD `dc3ff2d11db6d772cf4ead60afa6f447276d4fa3`：四条workflow全部SU
 - PR #549的四文件治理贡献与#557规则功能重叠，但#549仍为独立Draft/Open分支，审查时相对main diverged 4 ahead / 13 behind，另含生成的 `reports/notifications/outbox/.worker.lock`。不整支合并、不关闭；待逐文件Blob/语义/依赖审查确认独有价值后再处理。
 - #558/#559/#560是U14 provider-probe权限门、U13成交额分母证据门、U14指数序列身份规范化三个独立候选，分别保留各自PR和验收，不被U31吸收。其精确HEAD历史测试回执已写入PROGRESS。
 - U31仍未注册、未调度、未部署、未生产运行；动态WHAT评分、历史回放/样本外、可信reviewer身份/证据正文认证、raw-source供应商/采集器真实性、语义互补/冲突识别、跨仓自动拉取同步均未完成或UNKNOWN。
+
+
+## 2027-01-02 主线推进后分支融合状态更新
+
+### 最新主线
+- main=`84ed668df1f23ae5822bd5db1376c7d32eef4064`；PR #562已合并U13/U14 data-trust与provider gate；PR #564已合并U26短周期review候选。原#559/#560/#558能力已通过集成进入main，#530/#526旧候选不再并行维护。
+- U13/U14/U26的已合并代码不再从历史PR分支重复移植；U13来源授权与U14来源授权仍分轴管理，U14手动probe gate不授予U13端点使用权。
+
+### 当前U31唯一候选
+- PR #557 HEAD=`2cefa7be94b1a404c2a5d1b8ee8e0d094a13ff7a`；相对当前main 35 ahead / 0 behind，117个净变更路径；五条精确HEAD workflow SUCCESS，Core/U28各3256 tests / OK，manifest 29/0/2。
+- 已将U13/U14/U26主线新提交与U31独立元数据合并：U13 evidence_only、U26 support_only；已合并U14 provider-rights规则与多AI开放协作规则，保留U31事实血缘范围声明。上游业务逻辑、评分与推荐结论不被U31覆盖。
+- PR #549开放协作规则已选择性移植至#557并关闭为superseded/unmerged；保留原分支历史。多AI并行开发不受限制，仅同一共享文件/不可分割写入范围设单一协调写入者。
+
+### U30共享文件待办
+- U30唯一综合候选仍为PR #527，HEAD=`c2df9a02b1b0ce3174a23b265abb2c3a6d464906`；相对当前main 19 ahead / 60 behind。其U30专用schema与U31理由元数据都修改`core/pool.py`，由单一写入者做最小字段合并和Blob回读后，再刷新U30候选。U30旧HEAD测试回执不能代替刷新后验证。
+- 其他U30子PR #512/#515/#517/#522已关闭为superseded/unmerged；保留分支与提交历史，不再并行叠加。
+
+### 其他独立候选与数据边界
+- U14历史指数基准权利hold文档PR #528：HEAD `44bb2833eb9d458fce521bd759a50ff1dffc2086`，2 ahead / 0 behind，仍为文档候选；书面授权前不发起在线probe。
+- runtime-data最新有效自然数据截至2026-12-31；U13、U14与U26的最新覆盖和数据缺口以PROGRESS当前章节为准。2027-01-01/02非交易日skipped记录不构成新市场事实。
+- U31未注册/调度/部署/生产运行；动态评分、历史回放/样本外、可信reviewer/证据正文、raw-source身份/真实性、语义理由融合仍未完成。中央学习仓PR #197仍未部署Cloudflare Preview，也没有跨仓自动拉取/后台同步证据。
