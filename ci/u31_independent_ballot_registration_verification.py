@@ -267,7 +267,7 @@ def independent_ballot_checks(root: Path, gov: Dict[str, Any],
 GATE_REQUIRES = {
     "G01_architecture_direction": "已具备（§48.7 Owner 最新跨单元融合决议，覆盖旧周期入口）",
     "G02_readonly_prototype_guards": "已具备（46 项 U31 守卫 + 全量测试 + 精确 HEAD CI）",
-    "G03_m00_ticket_arrival": "M-00 到达条件：需接到全部声明性前缀的已发布推荐票",
+    "G03_m00_ticket_arrival": "只读覆盖描述；不要求所有单元票齐，不是特别推荐/注册前置条件",
     "G04_four_cycle_scoring": "§48.7 四周期100分制作为并行解释/评分支线独立实现与隔离负向验收",
     "G05_special_recommendation": "§48.7 两个不同合格业务单元正式触发即基础特别推荐；3+强化需理由互补/市场接受度/事实质量支持",
     "G06_dynamic_unit_discovery": "§48.7 动态纳入所有已注册合格单元（含未来 U32+）",
@@ -314,9 +314,10 @@ def registration_gates(root: Path, gov: Dict[str, Any],
     if arrival:
         received = arrival.get("received_declared_prefix_count")
         declared = arrival.get("declared_prefix_count")
-        arrival_state = ("evidence_observed" if received == declared and declared
-                         else "evidence_absent" if isinstance(received, int) else "unknown")
-        arrival_basis = f"ticket_arrival {received}/{declared}, state={arrival.get('state')}, review_eligible={arrival.get('review_eligible')}"
+        arrival_state = ("evidence_observed" if isinstance(received, int) and isinstance(declared, int)
+                         else "unknown")
+        arrival_basis = (f"ticket_arrival coverage={received}/{declared}, state={arrival.get('state')}; "
+                         "descriptive only: all-unit arrival is not required and never gates U31 special recommendation/registration")
     else:
         arrival_state, arrival_basis = "unknown", "no matrix supplied; arrival not observed"
 
