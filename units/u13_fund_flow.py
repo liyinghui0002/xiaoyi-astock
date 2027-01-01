@@ -1207,6 +1207,15 @@ class U13FundFlow(UnitBase):
                     "flow_windows": item["evidence"]["fund_flow_windows"]["windows"],
                     "intraday_flow_rank": item["evidence"]["intraday_flow_rank"],
                 } for item in watch[:10]],
+                "coverage": {
+                    key: coverage[key] for key in (
+                        "sector_linkage_fact_available", "sector_boards_covered",
+                        "sector_boards_known", "sector_linkage_annotated",
+                        "sector_linkage_unknown", "sector_fetch_status",
+                        "sector_boards_fetched_this_run",
+                        "sector_industry_lookup_failed_this_run",
+                    ) if key in coverage
+                },
             },
             "notes": {"note": "东财日级历史与新浪大/超大单历史回退分别标注；新浪榜单仅作当日旁证；量价代理不填补净额窗口"},
         }
