@@ -309,6 +309,7 @@ def evaluate_u31_matrix_candidates(
             "name": item.get("name"),
             "tier": result.get("tier", "unknown"),
             "reason": result.get("reason"),
+            "veto_reasons": list(result.get("veto_reasons") or []),
             "formal_unit_count": result.get("formal_unit_count", 0),
             "formal_unit_ids": result.get("formal_unit_ids", []),
             "observation_only_unit_ids": result.get("observation_only_unit_ids", []),
