@@ -225,29 +225,44 @@ def build_u31_unit_assessments(
 
 
 def _risk_review_receipt(review: Any, data_date: Any) -> tuple[bool, bool, bool, str]:
-    """Check receipt shape/date/evidence references, not reviewer authenticity.
+    """Validate receipt shape but never treat self-asserted fields as proof.
 
-    A schema-valid receipt is not independent proof that its reviewer or
-    referenced evidence is genuine; production review provenance remains open.
+    No trusted reviewer-identity registry or evidence-content verifier is
+    wired into this candidate adapter yet. Therefore a structurally valid
+    receipt MUST remain pending and can never set risk_review_verified=True.
+    Literal True risk flags are conservatively surfaced as veto signals; any
+    missing/non-bool risk flag invalidates the receipt and keeps it pending.
     """
     if not isinstance(review, dict):
         return False, False, False, "missing"
     if review.get("verified") is not True:
         return False, False, False, "not_verified"
-    review_id = str(review.get("review_id") or "").strip()
-    reviewer_id = str(review.get("reviewer_id") or "").strip()
+    review_id = review.get("review_id")
+    reviewer_id = review.get("reviewer_id")
     refs = review.get("evidence_refs")
-    valid_refs = (isinstance(refs, list)
-                  and bool(refs)
-                  and all(isinstance(x, str) and x.strip() for x in refs))
-    if (not review_id or not reviewer_id or review.get("data_date") != data_date
-            or not valid_refs):
+    valid_refs = (
+        isinstance(refs, list)
+        and bool(refs)
+        and all(isinstance(x, str) and x.strip() for x in refs)
+    )
+    if (
+        not isinstance(review_id, str) or not review_id.strip()
+        or not isinstance(reviewer_id, str) or not reviewer_id.strip()
+        or review.get("data_date") != data_date
+        or not valid_refs
+    ):
         return False, False, False, "invalid_receipt"
+    major_risk = review.get("major_risk")
+    key_counterevidence = review.get("key_counterevidence")
+    if type(major_risk) is not bool or type(key_counterevidence) is not bool:
+        return False, False, False, "invalid_risk_flag_type"
+    # Schema validity is not reviewer authentication or evidence verification.
+    # Until both trusted verifiers exist, never clear special_pending_risk_review.
     return (
-        True,
-        review.get("major_risk") is True,
-        review.get("key_counterevidence") is True,
-        "schema_valid_not_independently_authenticated",
+        False,
+        major_risk,
+        key_counterevidence,
+        "schema_valid_pending_authentication",
     )
 
 
