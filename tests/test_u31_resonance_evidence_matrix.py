@@ -22,6 +22,7 @@ if str(_REPO_ROOT / "ci") not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT / "ci"))
 
 from ci import u31_resonance_evidence_matrix as m  # noqa: E402
+from ci import governance_manifest as gm  # noqa: E402
 
 SRC = (_REPO_ROOT / "ci" / "u31_resonance_evidence_matrix.py").read_text(encoding="utf-8")
 
@@ -857,6 +858,26 @@ class GeneralFusionViewConsumptionGuards(unittest.TestCase):
         self.assertIn("u32", r["fusion_views"]["unit_prefix_roster"])
         self.assertEqual(r["ticket_arrival"]["declared_unit_prefixes"],
                          list(m.DECLARED_TICKET_PREFIXES))
+
+    def test_ambiguous_registered_prefix_is_not_discovered(self):
+        manifest = gm.build_manifest(_REPO_ROOT)
+        duplicate = dict(next(row for row in manifest["units"]
+                              if row["unit_id"] == "u11_theme_sentiment"))
+        duplicate["unit_id"] = "u11_duplicate_research"
+        manifest["units"].append(duplicate)
+        manifest["unit_count"] += 1
+        with patch.object(gm, "build_manifest", return_value=manifest):
+            roster = m._public_fusion_unit_map()
+        self.assertIsNotNone(roster)
+        self.assertNotIn("u11", roster)
+        self.assertIn("u05", roster)
+
+    def test_private_exclusion_manifest_mismatch_fails_closed(self):
+        manifest = gm.build_manifest(_REPO_ROOT)
+        manifest["snapshot_policy"]["excluded_units"] = []
+        with patch.object(gm, "build_manifest", return_value=manifest):
+            roster = m._public_fusion_unit_map()
+        self.assertIsNone(roster)
 
     def test_unknown_authoritative_roster_rejects_fusion_views(self):
         with patch.object(m, "_public_fusion_unit_map", return_value=None):
