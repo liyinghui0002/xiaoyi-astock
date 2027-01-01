@@ -691,9 +691,9 @@ FUSION_VIEW_BASE: dict[str, Any] = {
     "no_chase": True,
     "no_padding": True,
     "no_blocking": True,
-    "note": ("按通用契约可并列挂载 U01–U30 任意单元按自身设定产出的只读融合视图；"
-             "每个视图只作并列描述性证据，不混算、不改各单元选票或输出、不改 M-00 到达层、"
-             "不触发评分/排名/投票/注册、不成为 U31 前置门槛"),
+    "note": ("按权威manifest动态发现已注册公开单元的只读融合视图；"
+             "M-00票箱到达仍固定U01–U30，二者范围分离；"
+             "每个视图只作并列描述性证据，不混算、不改各单元选票或输出、不触发评分/排名/投票/注册"),
 }
 # 只从视图行取描述性白名单键；evidence 内再做一次评分语义键名过滤（双保险）。
 FUSION_EVIDENCE_FIELDS = (
@@ -711,8 +711,11 @@ def _safe_fusion_evidence(row: dict[str, Any]) -> dict[str, Any]:
             if not any(part in str(k).lower() for part in FUSION_BANNED_KEY_PARTS)}
 
 
-def _parse_fusion_views(specs: list[str] | None) -> tuple[list[tuple[str, Path]], list[dict[str, Any]]]:
-    """Bounded parsing of <uXX>=<path>; never raises, never waits, never pads."""
+def _parse_fusion_views(
+    specs: list[str] | None,
+    public_unit_map: dict[str, str] | None,
+) -> tuple[list[tuple[str, Path]], list[dict[str, Any]]]:
+    """Parse only prefixes discovered from the current authoritative public roster."""
     parsed: list[tuple[str, Path]] = []
     states: list[dict[str, Any]] = []
     for spec in specs or []:
@@ -723,7 +726,11 @@ def _parse_fusion_views(specs: list[str] | None) -> tuple[list[tuple[str, Path]]
             states.append({"unit_prefix": prefix or None, "path": path_text,
                            "state": "invalid_spec"})
             continue
-        if prefix not in DECLARED_TICKET_PREFIXES:
+        if public_unit_map is None:
+            states.append({"unit_prefix": prefix, "path": path_text,
+                           "state": "registry_unknown"})
+            continue
+        if prefix not in public_unit_map:
             states.append({"unit_prefix": prefix, "path": path_text,
                            "state": "prefix_out_of_scope"})
             continue
@@ -756,22 +763,36 @@ def _view_redline_ok(doc: dict[str, Any]) -> bool:
             and str(gov.get("ordering") or "") == "symbol_lexicographic_stable_not_ranking")
 
 
-def _fusion_view_map(specs: list[str] | None) -> tuple[dict[str, dict[str, Any]], list[dict[str, Any]]]:
-    """Load any-unit fusion views as OPTIONAL parallel evidence, never a gate."""
-    parsed, states = _parse_fusion_views(specs)
+def _fusion_view_map(
+    specs: list[str] | None,
+    public_unit_map: dict[str, str] | None,
+    data_date: str,
+) -> tuple[dict[str, dict[str, Any]], list[dict[str, Any]]]:
+    """Load registered-public fusion views as OPTIONAL parallel evidence, never a gate."""
+    parsed, states = _parse_fusion_views(specs, public_unit_map)
     views: dict[str, dict[str, Any]] = {}
     for prefix, path in parsed:
+        rec: dict[str, Any] = {
+            "unit_prefix": prefix, "path": str(path), "state": "observed",
+            "unit_scope": public_unit_map[prefix], "rule_id": None,
+            "items": 0, "matched_symbols": 0,
+        }
+        if path.is_symlink() or any(parent.is_symlink() for parent in path.parents):
+            rec["state"] = "path_symlink_rejected"
+            states.append(rec)
+            continue
         doc = _load_json(path)
-        rec: dict[str, Any] = {"unit_prefix": prefix, "path": str(path),
-                              "state": "observed", "rule_id": None,
-                              "items": 0, "matched_symbols": 0}
         if doc is None:
             rec["state"] = "unreadable"
         elif str(doc.get("view_kind") or "") != FUSION_VIEW_KIND:
             rec["state"] = "view_kind_mismatch"
         elif str(doc.get("unit_prefix") or "") != prefix:
             rec["state"] = "unit_prefix_mismatch"
-        elif not str(doc.get("rule_id") or "").strip():
+        elif doc.get("unit_scope") != public_unit_map[prefix]:
+            rec["state"] = "unit_scope_mismatch"
+        elif doc.get("data_date") != data_date:
+            rec["state"] = "data_date_mismatch"
+        elif not isinstance(doc.get("rule_id"), str) or not doc.get("rule_id", "").strip():
             rec["state"] = "rule_id_mismatch"
         elif doc.get("status") != "fusion_ready":
             rec["state"] = "fusion_not_ready"
@@ -785,9 +806,9 @@ def _fusion_view_map(specs: list[str] | None) -> tuple[dict[str, dict[str, Any]]
                 mapping: dict[str, dict[str, Any]] = {}
                 for row in rows:
                     if isinstance(row, dict):
-                        symbol = str(row.get("symbol") or "").strip()
-                        if symbol:
-                            mapping[symbol] = row
+                        symbol = row.get("symbol")
+                        if isinstance(symbol, str) and symbol.strip():
+                            mapping[symbol.strip()] = row
                 rec["items"] = len(rows)
                 rec["matched_symbols"] = len(mapping)
                 rec["rule_id"] = doc.get("rule_id")
