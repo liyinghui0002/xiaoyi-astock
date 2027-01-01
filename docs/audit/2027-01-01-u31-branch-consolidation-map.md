@@ -42,7 +42,7 @@
 - 动态维度validator只做结构校验，不认证事实、不计算分数、不决定推荐；评分资格要求历史回放、样本外、分市场状态验证、基线对比、漂移分析、失败分析等回执。
 - 风险回执结构合格不等于审核者身份已认证或证据内容已读取。
 - raw-source lineage未认证时保持UNKNOWN；不得从source_refs猜测。
-- 当前候选HEAD `b23a7fd2038d6b11930de24ad14d099825e390bf` 的四条精确HEAD workflow已全部SUCCESS，全仓3220 tests通过；U31动态维度27项及统一规则文档7项通过，治理manifest 29 units / 0 errors / 2 warnings。旧PR测试回执仍不代替本集成HEAD验收。
+- 当前候选HEAD `968c5de7d29eec19a916e221c2894172802e2d59` 的四条精确HEAD workflow已全部SUCCESS，全仓3220 tests通过；U31动态维度27项及统一规则文档7项通过，治理manifest 29 units / 0 errors / 2 warnings。旧PR测试回执仍不代替本集成HEAD验收。
 
 ## 首个集成HEAD精确CI回读（2027-01-01）
 
@@ -50,4 +50,4 @@ PR #554首个集成HEAD `eb37317ccda91b8feda5922aec01482b23955195`：四条workf
 
 ## 当前候选HEAD精确CI回执（2027-01-01）
 
-PR #554 HEAD `b23a7fd2038d6b11930de24ad14d099825e390bf`：四条workflow全部SUCCESS（Core/receipt `53124439114`；U27安全 `53124439110`；U28研究 `53124439120`；branch freshness `53124439205`）；全仓3220 tests、U31动态维度27项、统一规则文档7项通过；治理manifest 29 units / 0 errors / 2 warnings。U31仍未注册/调度/部署/生产运行。
+PR #554 HEAD `968c5de7d29eec19a916e221c2894172802e2d59`：四条workflow全部SUCCESS（Core/receipt `53125201706`；U27安全 `53125201671`；U28研究 `53125201678`；branch freshness `53125201693`）；全仓3220 tests、U31动态维度27项、统一规则文档7项通过；治理manifest 29 units / 0 errors / 2 warnings。U31仍未注册/调度/部署/生产运行。
