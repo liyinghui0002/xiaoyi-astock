@@ -4066,3 +4066,13 @@ PR #532仍Draft/Open，未合并；U31未注册、未调度、未部署、未生
 - **跨仓候选登记**：全局自我学习仓PR #196 Draft/Open，当前HEAD `fed6a3aa0e95ce33fe1698f98d2a972b88a21801`；Run `53126896334` / Job `164514448195` SUCCESS，PR merge ref `986db75583f62e2753675a6534027f11f6486585` 上启动/U31契约测试6/6通过。另三个既有测试发现步骤各运行0 tests，不计入覆盖。此为候选登记和PR合并视图测试，不是跨仓自动拉取/运行时接通。
 - **未完成**：raw-source lineage可信构建/认证；风险reviewer身份认证及实际读取证据内容；语义互补/冲突识别；动态维度正式评分、权重/交互增量验证、历史回放和样本外；U31正式注册、调度、部署与真实业务运行。以上未完成项不得被文档、结构validator或候选CI通过替代。
 - **边界**：U31仅单向读取合格上游公开成果，不写回/控制上游；U31内部资料只向全局自我学习系统开放，学习系统只读按需索取；U31业务推荐仍走正常报告路径。无跨仓puller/自动hook/后台同步运行证据；任何学习系统故障不得阻断业务单元。
+
+
+## U31并行增量后的最新验收（2027-01-01 10:49 UTC）
+
+- **当前唯一候选**：PR #554 Draft/Open，分支 `integration/u31-unified-self-learning-20270101`；精确HEAD `f4dcd6e4a49716d9c2306b26cb9c583d0e76ab7e`，base/main `1eb70f438d957e741997c30ec8d4829f4fd083bb`，28 ahead / 0 behind。当前集成线包含多AI并行增量，旧PR继续作为来源历史，不是并列现行架构。
+- **精确HEAD工作流**：Core/receipt/public-contract Run `53127363845` / Job `164515908052` SUCCESS；U27 safety Run `53127363759` / Job `164515907710` SUCCESS；U28 research Run `53127363816` / Job `164515908079` SUCCESS；branch freshness Run `53127363815` / Job `164515908258` SUCCESS。四条workflow的PR merge ref为 `b1a62b4686573da3ea2f727dacb5166c1c68e70a`，包含本PR精确HEAD。全仓 `Ran 3221 tests` / OK；动态维度25项、统一规则文档守卫7项通过；manifest 29 units / 0 errors / 2 warnings。
+- **本次并行增量**：风险回执对未经认证的自报 `major_risk/key_counterevidence=True` 不再直接生成U31 veto，而是保留 `unverified_risk_signals` 并保持 `special_pending_risk_review`；只有未来可信reviewer身份与证据验证完成后才可进入确认风险裁决。相应回归测试通过。分支融合对账图及文档守卫同时纠正#519的准确描述：段109–111资金态度复核/独立只读候选研究视图，不是U31评分器。
+- **候选实现边界**：唯一只读入口内部构建权威manifest；矩阵资格适配已接入；理由融合仍只做精确文本去重，不推断语义互补/冲突；风险回执仍未认证身份/证据；动态维度validator只校验结构与资格，不计算评分。
+- **未完成**：可信raw-source lineage、风险reviewer身份与证据正文核验、语义互补/冲突、动态维度正式评分与交互增量价值、历史回放/样本外、正式注册/调度/部署/生产运行。
+- **边界**：PR #554保持Draft/未合并；U31未注册/调度/部署。中央PR #196仍为Draft候选，虽其当前merge-ref契约测试通过，但没有跨仓自动拉取器/自动hook/后台同步运行证据。不得把候选CI或文档登记描述为生产接通。
