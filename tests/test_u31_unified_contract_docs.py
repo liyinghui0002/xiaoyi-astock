@@ -1,0 +1,67 @@
+from pathlib import Path
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def read_repo_text(path: str) -> str:
+    return (ROOT / path).read_text(encoding="utf-8")
+
+
+class U31UnifiedContractDocumentationTests(unittest.TestCase):
+    def test_blueprint_has_single_current_base_entry_and_dynamic_dimension_update(self):
+        blueprint = read_repo_text("docs/blueprint.md")
+        self.assertIn("### 48.7", blueprint)
+        self.assertIn("### 48.8", blueprint)
+        self.assertIn("两个不同、合格、独立业务职责单元正式触发", blueprint)
+        self.assertIn("固定4×25", blueprint)
+        self.assertIn("WHEN/WHERE/WHY", blueprint)
+
+    def test_dynamic_dimensions_are_not_a_second_unit_or_fixed_four_cycle_gate(self):
+        contract = read_repo_text("docs/U31_RESONANCE_EVIDENCE_MATRIX_CONTRACT.md")
+        dynamic = read_repo_text("core/u31_dynamic_dimension_contract.py")
+        self.assertIn("U31_DYNAMIC_DIMENSION_REGISTRY_V1", contract)
+        self.assertIn("U31_FOUR_CYCLE_LEGACY_COMPAT_001", contract)
+        self.assertIn("scoring_eligible", dynamic)
+        self.assertIn("research_candidate", dynamic)
+        self.assertIn("validated", dynamic)
+
+    def test_u31_learning_materials_have_only_global_learning_destination(self):
+        interface = read_repo_text("docs/U31_SELF_LEARNING_SYSTEM_INTERFACE.md")
+        self.assertIn("只向全局自我学习系统开放", interface)
+        self.assertIn("只读拉取", interface)
+        self.assertIn("不向其他业务小单元分发", interface)
+        self.assertIn("不得写回", interface)
+        self.assertIn("U32及以后", interface)
+
+    def test_learning_system_is_cross_cutting_not_a_new_business_unit(self):
+        blueprint = read_repo_text("docs/blueprint.md")
+        overview = read_repo_text("SYSTEM_OVERVIEW.md")
+        self.assertIn("纵贯现有及未来所有业务小单元", blueprint)
+        self.assertIn("不是新业务单元", blueprint)
+        self.assertIn("贯穿当前及未来所有业务单元", overview)
+        self.assertIn("不成为中央评分器", overview)
+
+    def test_authority_index_uses_current_blueprint_section_and_interface(self):
+        authority = read_repo_text("docs/DOCUMENT_AUTHORITY_INDEX.md")
+        self.assertIn("docs/blueprint.md §48.7", authority)
+        self.assertIn("U31_SELF_LEARNING_SYSTEM_INTERFACE.md", authority)
+        self.assertNotIn("docs/blueprint.md §49", authority)
+
+    def test_branch_map_preserves_evolution_and_rejects_stale_weighted_score(self):
+        branch_map = read_repo_text("docs/audit/2027-01-01-u31-branch-consolidation-map.md")
+        for marker in ("PR #525", "PR #532", "PR #533", "PR #546", "PR #551", "PR #519", "PR #534"):
+            self.assertIn(marker, branch_map)
+        self.assertIn("不复活", branch_map)
+        self.assertIn("四周期仅兼容", branch_map)
+
+    def test_progress_distinguishes_exact_head_ci_from_production_state(self):
+        progress = read_repo_text("PROGRESS.md")
+        self.assertIn("3213 tests", progress)
+        self.assertIn("U31仍未注册/调度/部署/生产运行", progress)
+        self.assertIn("精确HEAD", progress)
+
+
+if __name__ == "__main__":
+    unittest.main()
