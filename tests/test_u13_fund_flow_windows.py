@@ -86,6 +86,16 @@ class U13FundFlowWindowTests(unittest.TestCase):
         self.assertIsNone(window["net_pct_of_turnover"])
         self.assertEqual(window["turnover_unit_unverified_days"], 3)
 
+    def test_inconsistent_turnover_field_evidence_keeps_denominator_unknown(self):
+        data = rows(3)
+        data[-1]["turnover_amount_unit_evidence"] = "different_field_mapping"
+        result = aggregate_fund_flow_windows(data, "2024-08-20T23:59:59+08:00", windows=(3,))
+        window = result["windows"]["3"]
+        self.assertEqual(window["status"], "complete")
+        self.assertIsNone(window["turnover_amount"])
+        self.assertIsNone(window["net_pct_of_turnover"])
+        self.assertTrue(window["turnover_evidence_conflict"])
+
     def test_cny_turnover_denominator_exposes_its_unit_evidence(self):
         result = aggregate_fund_flow_windows(
             rows(3), "2024-08-20T23:59:59+08:00", windows=(3,))
