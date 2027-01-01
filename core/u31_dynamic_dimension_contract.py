@@ -173,6 +173,12 @@ def validate_dimension_interaction(row: Any) -> dict[str, Any]:
     if not _string_list(ids) or len(ids) != 2:
         errors.append("interaction_requires_exactly_two_distinct_dimensions")
         ids = []
+    versions = row.get("dimension_versions")
+    if not isinstance(versions, dict) or any(
+        not isinstance(dimension_id, str) or not _text(versions.get(dimension_id))
+        for dimension_id in ids
+    ):
+        errors.append("interaction_dimension_versions_invalid")
     evidence_map = row.get("evidence_refs_by_dimension")
     if not isinstance(evidence_map, dict):
         errors.append("evidence_refs_by_dimension_invalid")
@@ -236,16 +242,23 @@ def validate_dimension_registry(registry: Any) -> dict[str, Any]:
     checked_dimensions = [validate_dimension_definition(row) for row in dimensions]
     checked_interactions = [validate_dimension_interaction(row) for row in interactions]
     errors: list[str] = []
-    ids = [row.get("dimension_id") for row in dimensions
-           if isinstance(row, dict) and _text(row.get("dimension_id"))]
-    if len(ids) != len(set(ids)):
-        errors.append("duplicate_dimension_id")
-    interaction_ids = [row.get("interaction_id") for row in interactions
-                       if isinstance(row, dict) and _text(row.get("interaction_id"))]
-    if len(interaction_ids) != len(set(interaction_ids)):
-        errors.append("duplicate_interaction_id")
-    known = set(ids)
-    known_interactions = set(interaction_ids)
+    dimension_keys = [
+        (row.get("dimension_id"), row.get("version"))
+        for row in dimensions
+        if isinstance(row, dict) and _text(row.get("dimension_id")) and _text(row.get("version"))
+    ]
+    if len(dimension_keys) != len(set(dimension_keys)):
+        errors.append("duplicate_dimension_version")
+    interaction_keys = [
+        (row.get("interaction_id"), row.get("version"))
+        for row in interactions
+        if isinstance(row, dict) and _text(row.get("interaction_id")) and _text(row.get("version"))
+    ]
+    if len(interaction_keys) != len(set(interaction_keys)):
+        errors.append("duplicate_interaction_version")
+    known_dimension_ids = {key[0] for key in dimension_keys}
+    known_dimension_keys = set(dimension_keys)
+    known_interactions = {key[0] for key in interaction_keys}
     for dimension_index, row in enumerate(dimensions):
         if not isinstance(row, dict):
             continue
@@ -255,9 +268,15 @@ def validate_dimension_registry(registry: Any) -> dict[str, Any]:
     for index, row in enumerate(interactions):
         if not isinstance(row, dict):
             continue
-        for dimension_id in row.get("dimension_ids", []) if isinstance(row.get("dimension_ids"), list) else []:
-            if isinstance(dimension_id, str) and dimension_id not in known:
+        dimension_ids = row.get("dimension_ids", []) if isinstance(row.get("dimension_ids"), list) else []
+        dimension_versions = row.get("dimension_versions") if isinstance(row.get("dimension_versions"), dict) else {}
+        for dimension_id in dimension_ids:
+            if isinstance(dimension_id, str) and dimension_id not in known_dimension_ids:
                 errors.append(f"interaction_references_unknown_dimension:{dimension_id}")
+            if isinstance(dimension_id, str):
+                key = (dimension_id, dimension_versions.get(dimension_id))
+                if key not in known_dimension_keys:
+                    errors.append(f"interaction_references_unknown_dimension_version:{dimension_id}")
     errors.extend(
         f"dimension[{i}]:{error}"
         for i, result in enumerate(checked_dimensions) for error in result["errors"]
@@ -269,10 +288,12 @@ def validate_dimension_registry(registry: Any) -> dict[str, Any]:
     return {
         "valid": not errors,
         "dimension_count": len(dimensions),
+        "dimension_version_count": len(dimension_keys),
         "validated_dimension_count": sum(
             1 for result in checked_dimensions if result["formal_scoring_eligible"]
         ),
         "interaction_count": len(interactions),
+        "interaction_version_count": len(interaction_keys),
         "validated_interaction_count": sum(
             1 for result in checked_interactions if result["formal_scoring_eligible"]
         ),

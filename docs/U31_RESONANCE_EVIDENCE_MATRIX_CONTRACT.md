@@ -430,7 +430,7 @@ main 基线全量测试存在 3 项已登记的历史墙钟依赖 fixture 失败
 
 ### 18.3 Interaction registry
 每个交互项必须包含：
-`interaction_id`、`version`、`status`、两端`dimension_ids`、按维度分列的证据引用、`fact_lineage_ids`、`time_alignment`、`relationship`（association/causal_hypothesis/causal_supported及明确claim_boundary）、`incremental_value`（baseline_model/candidate_model/state）、`validation_receipt`、启停原因。
+`interaction_id`、`version`、`status`、两端`dimension_ids`及精确`dimension_versions`、按维度分列的证据引用、`fact_lineage_ids`、`time_alignment`、`relationship`（association/causal_hypothesis/causal_supported及明确claim_boundary）、`incremental_value`（baseline_model/candidate_model/state）、`validation_receipt`、启停原因。
 
 - 必须同时具备两端证据和底层fact lineage；同一事实不得重复计入交互增量。
 - 明确时间对齐、错位或未知；不得把时间共现自动解释为因果。

@@ -61,6 +61,7 @@ def interaction(status="research_candidate"):
         "version": "1.0.0",
         "status": status,
         "dimension_ids": ["capital_behavior", "price_response"],
+        "dimension_versions": {"capital_behavior": "1.0.0", "price_response": "1.0.0"},
         "definition": "Joint capital participation and price response.",
         "evidence_refs_by_dimension": {
             "capital_behavior": ["fact:capital:1"],
@@ -115,6 +116,52 @@ class U31DynamicDimensionContractTests(unittest.TestCase):
         result = validate_dimension_definition(row)
         self.assertIn("deprecated_dimension_requires_deactivation_reason", result["errors"])
 
+    def test_dimension_versions_can_coexist_as_history(self):
+        older = dimension("deprecated")
+        older["version"] = "1.0.0"
+        newer = dimension("experimental")
+        newer["version"] = "2.0.0"
+        result = validate_dimension_registry({
+            "contract": DIMENSION_REGISTRY_CONTRACT,
+            "dimensions": [older, newer],
+            "interactions": [],
+        })
+        self.assertTrue(result["valid"], result["errors"])
+        self.assertEqual(result["dimension_version_count"], 2)
+
+    def test_duplicate_dimension_version_pair_is_rejected(self):
+        first = dimension()
+        second = dimension()
+        result = validate_dimension_registry({
+            "contract": DIMENSION_REGISTRY_CONTRACT,
+            "dimensions": [first, second],
+            "interactions": [],
+        })
+        self.assertFalse(result["valid"])
+        self.assertIn("duplicate_dimension_version", result["errors"])
+
+    def test_interaction_requires_exact_dimension_versions(self):
+        row = interaction()
+        row.pop("dimension_versions")
+        result = validate_dimension_interaction(row)
+        self.assertIn("interaction_dimension_versions_invalid", result["errors"])
+
+    def test_registry_checks_interaction_endpoint_versions(self):
+        first = dimension(dimension_id="capital_behavior")
+        second = dimension(dimension_id="price_response")
+        item = interaction()
+        registry = {
+            "contract": DIMENSION_REGISTRY_CONTRACT,
+            "dimensions": [first, second],
+            "interactions": [item],
+        }
+        result = validate_dimension_registry(registry)
+        self.assertTrue(result["valid"], result["errors"])
+        item["dimension_versions"]["price_response"] = "9.9.9"
+        result = validate_dimension_registry(registry)
+        self.assertFalse(result["valid"])
+        self.assertIn("interaction_references_unknown_dimension_version:price_response", result["errors"])
+
     def test_duplicate_dimension_ids_are_rejected(self):
         rows = [dimension(dimension_id="same"), dimension(dimension_id="same")]
         result = validate_dimension_registry({
@@ -123,7 +170,7 @@ class U31DynamicDimensionContractTests(unittest.TestCase):
             "interactions": [],
         })
         self.assertFalse(result["valid"])
-        self.assertIn("duplicate_dimension_id", result["errors"])
+        self.assertIn("duplicate_dimension_version", result["errors"])
 
     def test_invalid_missing_state_policy_is_rejected(self):
         row = dimension()
