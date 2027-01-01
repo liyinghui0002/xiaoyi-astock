@@ -89,7 +89,7 @@ class ContractPageTests(unittest.TestCase):
             "sector_fund_flow_industry_daily", "只比方向",
             "sector_history_fetch_limit", "sector_industry_lookup_limit",
             "turnover_amount_unit", "turnover_amount_unit_evidence",
-            "verified_turnover_unit_evidence_ids", "任意非空字符串", "默认空集合", "测试fixture",
+            "VERIFIED_TURNOVER_UNIT_EVIDENCE_IDS", "任意非空字符串", "默认空集合", "测试fixture",
             "daily_direction_sequence", "time_evidence_tier",
             "availability_lower_bound", "availability_upper_bound",
             "provider_reported_available_at", "availability_basis",
