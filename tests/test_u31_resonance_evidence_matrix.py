@@ -1025,6 +1025,20 @@ class GeneralFusionViewConsumptionGuards(unittest.TestCase):
         self.assertEqual(evidence["u02_second_leader"]["reason_type"], "price_volume")
         self.assertEqual(item["formal_unit_count"], 2)
 
+    def test_invalid_optional_reason_metadata_does_not_disqualify_ticket(self):
+        path = self.outputs / "u01_leader" / "latest.json"
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        row = doc["payload"]["recommend"][0]
+        row["reason_type"] = "x" * 65
+        row["reason_id"] = "r" * 129
+        _write(path, doc)
+        r = m.build_matrix(self.outputs, "2026-12-31", self.facts, review_lag_hours=4)
+        item = next(i for i in r["items"] if i["symbol"] == "sz000001")
+        evidence = {row["unit_id"]: row for row in item["unit_evidence"]}
+        self.assertEqual(item["formal_unit_count"], 2)
+        self.assertEqual(evidence["u01_leader"]["reason_type_state"], "invalid")
+        self.assertEqual(evidence["u01_leader"]["reason_id_state"], "invalid")
+
     def test_multiple_units_are_parallel_not_merged(self):
         other = self.root / "u05_view.json"
         _write(other, self._view_doc("u05", symbol="sz000001"))

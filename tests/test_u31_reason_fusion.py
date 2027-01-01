@@ -69,6 +69,19 @@ class U31ReasonFusionTests(unittest.TestCase):
             ["capital_flow", "price_volume"],
         )
 
+    def test_invalid_optional_reason_metadata_is_counted_but_not_imputed(self):
+        result = build_u31_reason_fusion([
+            {"unit_id": "u01", "box": "recommend", "stance": "support",
+             "reason": "资金持续流入", "reason_type": "x" * 65,
+             "reason_type_state": "invalid", "reason_id": "x" * 129,
+             "reason_id_state": "invalid"},
+        ])
+        self.assertEqual(result["reason_type_state"], "invalid_metadata_only")
+        self.assertEqual(result["invalid_reason_type_row_count"], 1)
+        self.assertEqual(result["reason_id_state"], "invalid_metadata_only")
+        self.assertEqual(result["invalid_reason_id_row_count"], 1)
+        self.assertEqual(result["complementarity_state"], "unknown_not_inferred")
+
     def test_punctuation_is_preserved_to_avoid_false_duplicate(self):
         result = build_u31_reason_fusion([
             {"unit_id": "u01", "box": "recommend", "stance": "support",

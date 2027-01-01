@@ -96,8 +96,11 @@ def build_u31_reason_fusion(
 
     reason_type_groups_map: dict[str, list[dict[str, Any]]] = defaultdict(list)
     invalid_reason_type_rows = 0
+    invalid_reason_id_rows = 0
     for row in preserved:
         reason_type = row.get("reason_type")
+        if row.get("reason_id_state") == "invalid":
+            invalid_reason_id_rows += 1
         if row.get("reason_type_state") == "invalid":
             invalid_reason_type_rows += 1
             continue
@@ -180,8 +183,10 @@ def build_u31_reason_fusion(
         "invalid_reason_type_row_count": invalid_reason_type_rows,
         "reason_id_state": (
             "observed" if any(row.get("reason_id_state") == "provided" for row in preserved)
+            else "invalid_metadata_only" if invalid_reason_id_rows
             else "not_provided"
         ),
+        "invalid_reason_id_row_count": invalid_reason_id_rows,
         "semantic_similarity_state": "not_attempted",
         "complementarity_state": "unknown_not_inferred",
         "complementary_groups": [],
