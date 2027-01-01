@@ -29,3 +29,13 @@ U31不再把四周期当作永恒固定的全部市场维度。市场研究对�
 - 测试候选：`tests/test_u31_dynamic_dimension_contract.py`。
 - 示例注册表：`docs/examples/u31_dynamic_dimension_registry.seed.json`。
 - 需要验证：未知维度、无效版本、空证据、缺失lineage、未完成验证回执、因果边界、时间错位、停用维度和交互增量价值。
+
+
+## U31动态维度评分资格fail-closed修正（2027-01-01 11:00 UTC）
+
+- **发现的问题**：结构validator曾在验证回执字段齐全、assessment引用了非空lineage ID时返回 `formal_scoring_eligible=True`，但模块本身不认证验证回执、事实真实性或raw-source lineage。这把“字段完整”误提升成“正式评分已获准”。
+- **修复**：`validate_dimension_definition`、`validate_dimension_interaction`、`validate_dimension_assessment`现将结构状态与正式评分资格分开。可返回 `structurally_validated` / `assessment_structurally_complete`，但 `formal_scoring_eligible`保持False；显式披露 `validation_receipt_authenticated=False`、`fact_authenticity_verified=False`、`source_lineage_authenticated=False`及`scoring_blockers`。注册表新增结构完整计数，不再把结构验证计入正式可评分数量。
+- **防绕过**：调用方即使自填 `fact_authenticity_verified=True`、`source_lineage_authenticated=True`、`validation_receipt_authenticated=True`也不能解锁评分；无可信验证器时，结构完整只表示字段完整，不表示事实真实或可评分。交互证据状态同步改为referenced_not_authenticated。
+- **新增回归**：`test_self_asserted_auth_flags_cannot_enable_formal_scoring`通过；当前动态维度测试26项。
+- **精确HEAD**：`6055f697299278319a83adab079b73e0d213394c`；四条workflow全部SUCCESS：Core Run `53128933773` / Job `164520812667`；U27 Run `53128933782` / Job `164520812791`；U28 Run `53128933811` / Job `164520812938`；freshness Run `53128933810` / Job `164520812739`。PR merge ref `d3db07c128e0c16ce15c3f86b44cdcd959666d19`包含该HEAD。全仓 `Ran 3222 tests` / OK；动态维度26项、统一规则文档守卫7项通过；manifest 29 units / 0 errors / 2 warnings。
+- **未完成**：可信验证回执签名/身份认证、事实认证、raw-source lineage构建、动态评分引擎、维度权重/交互增量验证、历史回放/样本外仍未实现。当前是评分准入防误报修复，不是评分功能上线。
