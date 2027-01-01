@@ -90,9 +90,6 @@ def build_u31_unit_assessments(
     registry_manifest: dict[str, Any] | None,
     *,
     symbol: str,
-    risk_review_verified: bool = False,
-    major_risk: bool = False,
-    key_counterevidence: bool = False,
 ) -> dict[str, Any]:
     """Build per-unit formal/observe assessments for one matrix symbol.
 
@@ -251,11 +248,13 @@ def build_u31_unit_assessments(
             "source_lineage_state": "unknown_not_inferred",
         })
 
+    # No public boolean can authenticate a risk review. Until a trusted reviewer
+    # registry and evidence verifier are wired, the adapter always stays pending.
     decision = classify_u31_unit_convergence(
         assessments,
-        risk_review_verified=risk_review_verified,
-        major_risk=major_risk,
-        key_counterevidence=key_counterevidence,
+        risk_review_verified=False,
+        major_risk=False,
+        key_counterevidence=False,
     )
     return {
         "status": "candidate_assessed",
@@ -381,9 +380,6 @@ def evaluate_u31_matrix_candidates(
             matrix,
             registry_manifest,
             symbol=symbol,
-            risk_review_verified=review_verified,
-            major_risk=major_risk,
-            key_counterevidence=key_counterevidence,
         )
         candidates.append({
             "symbol": symbol,
