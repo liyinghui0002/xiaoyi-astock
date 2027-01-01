@@ -726,6 +726,7 @@ def _build_short_horizon_learning_candidates(
 
 
 class U26Learning(UnitBase):
+    u31_eligibility_class = "support_only"
     unit_id = "u26_learning"
     name = "自我学习与案例知识单元"
     cycle = "afterhours"

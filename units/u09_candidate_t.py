@@ -29,6 +29,7 @@ def _intraday(sym: str) -> dict[str, Any] | None:
 
 
 class U09CandidateT(UnitBase):
+    u31_eligibility_class = "independent_business"
     unit_id = "u09_candidate_t"
     name = "Candidate-T 非持仓做T候选单元"
     cycle = "intraday"

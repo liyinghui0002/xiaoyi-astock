@@ -14,6 +14,7 @@ def _c(x, lo=0.0, hi=1.0):
 
 
 class U03OldLeader(UnitBase):
+    u31_eligibility_class = "independent_business"
     unit_id = "u03_old_leader"
     name = "老龙头复活策略单元"
     cycle = "daily"
