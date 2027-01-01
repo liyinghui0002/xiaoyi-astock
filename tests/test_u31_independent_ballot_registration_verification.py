@@ -26,6 +26,7 @@ if str(_REPO_ROOT / "ci") not in sys.path:
 
 from ci import u31_independent_ballot_registration_verification as v  # noqa: E402
 from ci import u31_resonance_evidence_matrix as m  # noqa: E402
+from ci import governance_manifest as gm  # noqa: E402
 
 SRC = (_REPO_ROOT / "ci" / "u31_independent_ballot_registration_verification.py").read_text(encoding="utf-8")
 CONTRACT = (_REPO_ROOT / "docs" / "U31_INDEPENDENT_BALLOT_REGISTRATION_VERIFICATION_CONTRACT.md").read_text(encoding="utf-8")
@@ -253,6 +254,25 @@ class FunctionalGuards(unittest.TestCase):
         gates = {g["gate_id"]: g for g in r["registration_readiness"]["gates"]}
         self.assertEqual(gates["G11_registry_entry"]["evidence_state"], "unknown")
         self.assertEqual(gates["G12_schedule_and_cron"]["evidence_state"], "unknown")
+
+    def test_duplicate_manifest_unit_ids_fail_closed(self):
+        manifest = gm.build_manifest(_REPO_ROOT)
+        manifest["units"].append(dict(manifest["units"][0]))
+        manifest["unit_count"] += 1
+        with patch.object(gm, "build_manifest", return_value=manifest):
+            observation = v._authoritative_registry_snapshot(_REPO_ROOT)
+        self.assertEqual(observation["state"], "unknown")
+        self.assertEqual(observation["reason"],
+                         "authoritative_manifest_unavailable_or_invalid")
+
+    def test_non_boolean_manifest_privacy_fails_closed(self):
+        manifest = gm.build_manifest(_REPO_ROOT)
+        manifest["units"][0]["private"] = "false"
+        with patch.object(gm, "build_manifest", return_value=manifest):
+            observation = v._authoritative_registry_snapshot(_REPO_ROOT)
+        self.assertEqual(observation["state"], "unknown")
+        self.assertEqual(observation["reason"],
+                         "authoritative_manifest_unavailable_or_invalid")
 
     def test_registry_presence_is_observed_without_adjudicating_or_mutating(self):
         present = {
