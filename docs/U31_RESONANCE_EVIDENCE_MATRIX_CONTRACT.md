@@ -202,14 +202,15 @@ main 基线全量测试存在 3 项已登记的历史墙钟依赖 fixture 失败
 - 不得读取 U08 私有持仓、账户、成本、数量、交易计划或可反推出这些信息的字段。
 - 只有经 U08 明确公开且白名单净化的最小公共回执可消费；不能证明净化时排除并标 UNKNOWN。
 
-### 7.3 U31 四周期综合评分目标
-- 四周期仍各 25 分、总计 100 分：宏观政策、产业景气、资金流动、市场技术；保留每周期分项、事实来源、源端时间、采集时间、数据日期、质量和缺失原因。
-- **四周期是并行解释/评分支线，不是基础特别推荐入口。** 基础入口由跨单元正式触发决定：同一股票至少被两个不同、合格、独立业务职责单元以正式推荐票触发；不要求两个理由映射到不同周期，不要求四周期齐全，也不要求两个单元引用不同供应商或底层事实。
-- 单元身份/业务职责独立性决定是否算两个单元；理由方法独特性、供应商独立性、raw-source lineage、时间窗和结果非复制另行评价证据质量。同源事实不抹去两个不同业务单元的发现，但必须标记shared，不得虚增独立事实或置信度。
-- 同一单元多个理由、多个票箱或多个输出只计一个单元；watch/pending/early_watch等观察票不计正式推荐支持。未注册、治理/工具组件、未发布、过期、身份不明或公开契约不合格的输出不计。
-- UNKNOWN/null 不当零、不当正向、不当负向；不得对已知维度缩小分母或重新归一化虚增总分。四周期总分按100分原口径展示已知分项与未知项，不伪造完整总分；周期归属无法证明时保留UNKNOWN。
-- 资金认可继续优先用于U31综合解释和层级强化：资金正向可提高置信度；资金明确强负向、重大风险或关键反证可使U31自身降级/否决，但不改写上游票。资金UNKNOWN不自动等于资金不认可，也不能冒充正向支持。
-- 初始阈值和映射须经历史回放、样本外验证及失败案例校准；验证前明确标记 experimental/unvalidated。
+### 7.3 动态市场观察维度与综合解释目标
+
+- U31 使用版本化、开放数量的 WHAT 市场观察维度注册表；不预设维度数量、固定权重或完整度门槛。
+- WHAT 才是市场观察维度；WHEN（时间尺度）、WHERE（证据来源与raw-source lineage）、WHY（独立策略/研究视角）是正交上下文，不计入WHAT维度数量。
+- 基础特别推荐仍只由两个不同、合格、独立业务职责单元正式触发决定；维度数量、维度覆盖度、四周期状态或资金维度均不得增加基础入口门槛。
+- 强化/最高层级可以使用已验证维度与交互项的增量证据；未达到验证要求的维度只作研究/解释，必须标记experimental/unvalidated。
+- UNKNOWN、insufficient、not_applicable分别表达，不当零、不当负向、不缩小分母虚增总分；结构校验通过不等于事实真实性或来源lineage认证。
+- 旧宏观政策/产业景气/资金流动/市场技术四周期保留为`legacy_current_candidate_model`兼容解释；固定4×25、100分制和完整度假设均deprecated，不代表最终维度本体或当前正式评分资格。
+
 
 ### 7.4 U31 特别推荐分层
 - **特别推荐（基础层）**：同一股票至少被两个不同、合格、独立业务职责单元以正式推荐票触发；在风险核验完成且无重大风险/关键反证时，U31输出基础特别推荐 `special`。风险核验尚未完成/UNKNOWN时，保留共振事实并输出 `special_pending_risk_review`；确认重大风险/关键反证时由U31自身输出 `not_recommended` 或降级。
@@ -406,3 +407,44 @@ main 基线全量测试存在 3 项已登记的历史墙钟依赖 fixture 失败
 - 最终修正：未匹配反对理由仅为`unmatched_reason_not_classified`，语义冲突保持`unknown_not_inferred`；仅精确规范化文本匹配才报告精确文本对立。
 - PR #547后续HEAD`af93b9464f79e242c446a7b850781d2156d79900`仅追加PROGRESS/架构/契约/学习文档，未改变代码/测试。
 - Freshness失败原因仍为PR base落后main 3个运行锁快照提交；未改锁、未强推。PR #547仍Draft/Open。
+
+
+## 18. 动态维度与交互项契约（U31_DYNAMIC_DIMENSION_REGISTRY_V1）
+
+### 18.1 正交模型
+- `WHAT`：可版本化的市场观察维度，是唯一进入dimension registry并参与维度计数的轴。
+- `WHEN`：时间尺度/事件窗口，如分钟、交易日、周、月季或事件窗；只描述观察窗口。
+- `WHERE`：证据来源类别、供应商、原始来源与fact lineage；只描述证据来源，不因转述来源数量增加独立事实数。
+- `WHY`：策略/研究视角与独立职责；保留各单元自己的理由语义，不强制统一方法。
+- 不预设维度数量；禁止把四周期机械替换为固定6/8维度。
+
+### 18.2 Dimension registry
+每个WHAT维度必须包含：
+`dimension_id`、`version`、`status`（`research_candidate/experimental/validated/deprecated`）、`definition`、`boundary`、`regime_applicability`、`time_horizon`、`evidence_contract`、`source_lineage_policy`、`missing_state`、`interaction_ids`、`validation_receipt`、`activation_reason`、`deactivation_reason`。
+
+- `missing_state`只能使用`unknown/insufficient/not_applicable`；禁止将缺失转成0。
+- `research_candidate/experimental`只允许研究和解释；只有`validated`可申请进入正式综合评分。
+- `validated`必须附验证回执：历史回放、时间外/样本外、分市场状态、基准对照、漂移/稳定性、失败样本分析均通过；提供样本数、基准版本、验证时间和证据引用，并证明正向增量价值。
+- `deprecated`必须记录停用原因；任何定义、适用范围、证据契约或算法改变均创建新版本，不覆盖历史。
+- schema验证只证明结构符合，不认证事实真实性、来源权威性、reviewer身份或raw-source lineage。
+
+### 18.3 Interaction registry
+每个交互项必须包含：
+`interaction_id`、`version`、`status`、两端`dimension_ids`、按维度分列的证据引用、`fact_lineage_ids`、`time_alignment`、`relationship`（association/causal_hypothesis/causal_supported及明确claim_boundary）、`incremental_value`（baseline_model/candidate_model/state）、`validation_receipt`、启停原因。
+
+- 必须同时具备两端证据和底层fact lineage；同一事实不得重复计入交互增量。
+- 明确时间对齐、错位或未知；不得把时间共现自动解释为因果。
+- 只有样本外/分市场/基准/漂移/失败分析均通过且增量价值为positive，交互项才可validated；否则只作研究解释或deprecated。
+- 交互项不得反向修改上游单元输出，也不得仅凭相关性增加综合置信度。
+
+### 18.4 评估与输出纪律
+- 维度评估必须引用精确的dimension_id/version、观察状态、missing_state、时间窗、证据引用和lineage引用。
+- 只有validated维度、无缺失状态且具备合格证据时，才标记formal_scoring_eligible；本契约schema不计算分数、不生成排名、不决定推荐。
+- 维度registry数量开放；不得以“收集到几个维度”机械决定推荐层级。
+- 旧四周期只作为兼容层，状态为`legacy_current_candidate_model`，不保留固定4×25评分目标、不设置资金周期最低准入、不要求周期完整度。
+- 两单元基础特别推荐与动态维度质量分轴：前者是业务单元触发入口；后者只增强U31自身解释和经验证的层级，不可互相替代。
+
+### 18.5 当前候选代码边界
+- `core/u31_dynamic_dimension_contract.py`提供结构校验纯函数；`tests/test_u31_dynamic_dimension_contract.py`覆盖开放维度数量、版本、缺失状态、交互两端证据、因果边界、验证回执和UNKNOWN不补零。
+- 本模块不抓取事实、不认证供应商/reviewer身份、不构建可信raw-source lineage、不计算评分、不生成最终推荐；这些缺口可暂列DEFERRED，不阻塞单元共振、单入口与回归主链。
+- 只有未来完成真实证据接入、验证回放和独立架构审查后，才允许把维度状态从experimental提升为validated。
