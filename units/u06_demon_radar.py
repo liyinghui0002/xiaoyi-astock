@@ -18,6 +18,7 @@ HOT_WORDS = ("龙", "凤", "马", "蛇", "神", "妖", "科技", "智能", "东�
 
 
 class U06DemonRadar(UnitBase):
+    u31_eligibility_class = "independent_business"
     unit_id = "u06_demon_radar"
     name = "妖股情报雷达单元"
     cycle = "intraday"
