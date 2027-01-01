@@ -3877,3 +3877,12 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - 已确认重大风险/关键反证：U31自身输出 not_recommended。
 风险核验只是负向保护，不要求多凑周期、额外正向信号或全单元票齐。
 新增1项测试，单元共振纯函数测试从11项增至12项；旧HEAD 84e596...上的11项/3102 tests记录仅为历史回执，不覆盖本次风险状态改动。
+
+
+## U31风险核验显式状态精确HEAD验收（2027-01-01 03:28Z）
+
+- 当前PR #532 HEAD：b5020b62791d74f658740269467e253c4f8861c1。
+- U28 unit-tests Run 53082238372 / Job 164374475660：SUCCESS；expected_pr_head_sha精确匹配b5020b6；3105 tests；新增 test_two_units_wait_for_explicit_risk_review_not_cycle_completion 通过。
+- U27 notification-safety Run 53082238355 / Job 164374475695：SUCCESS；3105 tests；新增风险状态测试通过。
+- Freshness Run 53082268883 / Job 164374573405：FAIL；PR事件head精确匹配b5020b6，但PR事件base 1c00bf1c...已落后live main b0853781...，event_base_sha_stale=true。仅运行锁快照提交造成behind=1；未强制同步/force-push/修改运行锁。
+- 风险核验的规则代码已测试通过；动态注册/输出归一化/理由融合/lineage/真实决策编排仍待完成；U31仍未注册、调度、部署或生产验收。
