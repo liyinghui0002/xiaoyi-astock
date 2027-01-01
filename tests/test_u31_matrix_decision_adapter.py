@@ -342,6 +342,33 @@ class U31MatrixDecisionAdapterTests(unittest.TestCase):
                     "invalid_risk_flag_type",
                 )
 
+    def test_receipt_identity_fields_are_not_coerced(self):
+        m = matrix([ticket("u01_leader"), ticket("u06_demon_radar")])
+        cases = [
+            ({"verified": "true"}, "not_verified"),
+            ({"verified": 1}, "not_verified"),
+            ({"review_id": 7}, "invalid_receipt"),
+            ({"reviewer_id": 7}, "invalid_receipt"),
+        ]
+        for overrides, expected_state in cases:
+            with self.subTest(overrides=overrides):
+                review = {
+                    "verified": True, "review_id": "u31-risk-identity",
+                    "reviewer_id": "self-asserted-reviewer",
+                    "data_date": "2026-12-31",
+                    "evidence_refs": ["unverified-ref"],
+                    "major_risk": False, "key_counterevidence": False,
+                }
+                review.update(overrides)
+                r = evaluate_u31_matrix_candidates(
+                    m, registry("u01_leader", "u06_demon_radar"),
+                    risk_reviews={"sz000001": review},
+                )
+                candidate = r["candidates"][0]
+                self.assertEqual(candidate["tier"], "special_pending_risk_review")
+                self.assertFalse(candidate["risk_review_verified"])
+                self.assertEqual(candidate["risk_review_state"], expected_state)
+
     def test_literal_true_risk_flags_remain_conservative_u31_vetoes(self):
         m = matrix([ticket("u01_leader"), ticket("u06_demon_radar")])
         for field in ("major_risk", "key_counterevidence"):
