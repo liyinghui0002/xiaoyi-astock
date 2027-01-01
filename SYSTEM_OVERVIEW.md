@@ -171,7 +171,7 @@ GitHub文档说明`queue: max`最多允许100个pending运行；这会改变生�
 - **动态维度支线**：未来U31评分使用开放演化的WHAT研究维度；WHEN/WHERE/WHY作为时间、来源血缘和解释元信息。旧四周期仅兼容，不固定4×25权重或基础门槛。
 - **等级增强**：3个及以上正式单元触发只是强化候选，仍须理由互补、市场接受度和事实质量/资金响应支持；最高层还须资金认可、技术响应、风险验证及历史回放/样本外验证。验证前标 experimental/unvalidated，不按单元数量机械升级。
 - **隔离边界**：只影响U31自身输出，不写回/覆盖/命令/门禁/阻塞/回流上游。动态发现全部已注册、独立业务职责且发布合格公开输出的单元，未来U32+自动纳入；U31自身和治理工具排除。U08私有持仓、账户、成本、数量、交易计划和内部结论不读取。
-- **当前真实状态**：main注册表仍为U01–U29；U31未注册/未调度/未部署/未生产验收。PR #554保持Draft/Open；最新代码/测试改动HEAD `1cc4266828195136e8e216c3055ede29a7a4a847` 已关闭底层适配器的自报风险布尔绕过：`build_u31_unit_assessments()`不再接受 `risk_review_verified` / `major_risk` / `key_counterevidence` 参数，可信reviewer身份与证据正文验证器未接入前始终pending。动态WHAT维度正式评分仍未实现，旧四周期25分制仅历史兼容；raw-source lineage仍UNKNOWN。最终精确HEAD CI回执以PR #554正文为准；候选CI不代表生产运行。
+- **当前真实状态**：main注册表仍为U01–U29；U31未注册/未调度/未部署/未生产验收。PR #554保持Draft/Open；当前候选HEAD、精确CI与branch freshness以PR实时元数据及正文为准。底层矩阵适配器已移除自报风险布尔绕过；风险身份/证据正文验证器未接入前始终pending。矩阵现可对公开`fact_ref`按`fact_id`/`fact_version`核对本地不可变事实快照SHA-256，但供应商身份、采集器身份和raw-source来源真实性仍UNKNOWN；仅`source_ids`/字符串差异不得证明供应商独立。动态WHAT正式评分、历史回放/样本外仍未实现；候选CI不代表生产运行。
 
 **权威文档关系**：业务目标以 docs/blueprint.md §48.7 为准；字段/输入输出/原型限制以 docs/U31_RESONANCE_EVIDENCE_MATRIX_CONTRACT.md 为准；U31实施蓝图以 docs/unit_blueprints/U31-cross-unit-resonance.md 为准；演进任务与单元一览以 PR #525 的蓝图补充稿和改造矩阵为准，合并前不得冒充main现状。
 
