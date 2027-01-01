@@ -61,7 +61,7 @@ class U31SingleAuthoritativeEntryTests(unittest.TestCase):
             self.outputs, "2026-12-31"
         )
         self.assertEqual(report["report_contract"], REPORT_CONTRACT)
-        self.assertEqual(report["status"], "candidate_assessed")
+        self.assertEqual(report["status"], "candidate_assessed", msg=repr(report))
         self.assertEqual(report["manifest_provenance"]["state"], "verified")
         self.assertEqual(
             report["manifest_provenance"]["validation_scope"],
@@ -118,6 +118,7 @@ class U31SingleAuthoritativeEntryTests(unittest.TestCase):
         self.assertEqual(
             report["candidate_assessment"]["reason"],
             "manifest_unit_identity_invalid",
+            msg=repr(report),
         )
         self.assertEqual(report["candidate_assessment"]["candidates"], [])
 
@@ -132,6 +133,7 @@ class U31SingleAuthoritativeEntryTests(unittest.TestCase):
         self.assertEqual(
             report["candidate_assessment"]["reason"],
             "manifest_privacy_exclusion_mismatch",
+            msg=repr(report),
         )
 
     def test_private_u08_output_is_not_consumed(self):
