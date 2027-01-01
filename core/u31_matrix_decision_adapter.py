@@ -370,9 +370,9 @@ def evaluate_u31_matrix_candidates(
             continue
         review = reviews.get(symbol) if isinstance(reviews.get(symbol), dict) else None
         (
-            review_verified,
-            major_risk,
-            key_counterevidence,
+            _review_verified,
+            _major_risk,
+            _key_counterevidence,
             review_state,
             unverified_risk_signals,
         ) = _risk_review_receipt(review, matrix.get("data_date"))
