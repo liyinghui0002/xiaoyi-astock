@@ -328,6 +328,14 @@ def aggregate_fund_flow_windows(
                     "direction": sign_names[sign],
                     "source_available_at": r["source_available_at"],
                     "collected_at": r["collected_at"],
+                    # Preserve the source-time evidence tier and bounds through the
+                    # compact window view; never infer missing legacy evidence.
+                    "first_observed_at": r.get("first_observed_at"),
+                    "time_evidence_tier": r.get("time_evidence_tier"),
+                    "availability_lower_bound": r.get("availability_lower_bound"),
+                    "availability_upper_bound": r.get("availability_upper_bound"),
+                    "provider_reported_available_at": r.get("provider_reported_available_at"),
+                    "availability_basis": r.get("availability_basis"),
                 }
                 for r, sign in zip(sample, signs)
             ],
