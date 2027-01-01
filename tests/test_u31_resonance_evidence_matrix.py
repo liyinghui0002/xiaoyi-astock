@@ -13,6 +13,10 @@ import tempfile
 import tokenize
 import unittest
 from pathlib import Path
+from unittest.mock import patch
+
+import registry as unit_registry
+from ci import snapshot as snapshot_policy
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(_REPO_ROOT) not in sys.path:
@@ -83,6 +87,54 @@ def _fixture(root: Path, *, date: str = "2026-12-31") -> tuple[Path, Path]:
     _write(outputs / "u13_fund_flow" / "latest.json", {
         "data_date": date, "unit_id": "u13_fund_flow", "payload": {"active": []}})
     return outputs, facts
+
+
+def _scope_with_test_units(extra: set[str]):
+    registered, excluded, state = m._authoritative_unit_scope()
+    return registered | set(extra), excluded, state
+
+
+class AuthoritativeInputIdentityGuards(unittest.TestCase):
+    def test_scope_uses_existing_authorities_and_supports_future_registered_units(self):
+        class FutureBusinessUnit:
+            unit_id = "u32_future"
+
+        with patch.dict(unit_registry.UNITS, {"u32_future": FutureBusinessUnit}), \
+             patch.object(snapshot_policy, "EXCLUDE_UNITS", {"u08_position_t"}):
+            registered, excluded, state = m._authoritative_unit_scope()
+        self.assertEqual(state, "authoritative_scope_ready")
+        self.assertIn("u32_future", registered)
+        self.assertIn("u08_position_t", excluded)
+
+    def test_loader_rejects_unregistered_and_mismatched_identity(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            outputs, _ = _fixture(root)
+            _write(outputs / "u01_leader" / "latest.json", {
+                "data_date": "2026-12-31", "unit_id": "u02_second_leader",
+                "payload": {"recommend": [{"symbol": "sz000001"}]}})
+            _write(outputs / "u32_unregistered" / "latest.json", {
+                "data_date": "2026-12-31", "unit_id": "u32_unregistered",
+                "payload": {"recommend": [{"symbol": "sz000032"}]}})
+            docs, meta = m.load_outputs(outputs, "2026-12-31")
+            self.assertNotIn("u01_leader", [d["unit_id"] for d in docs])
+            self.assertIn("u01_leader", meta["units_rejected_identity"])
+            self.assertIn("u32_unregistered", meta["units_unregistered"])
+            self.assertNotIn("sz000032", [row.get("symbol") for d in docs
+                                         for rows in d["payload"].values()
+                                         if isinstance(rows, list) for row in rows
+                                         if isinstance(row, dict)])
+
+    def test_scope_failure_fails_closed(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            outputs, _ = _fixture(root)
+            with patch.object(m, "_authoritative_unit_scope",
+                              return_value=(set(), set(), "authoritative_scope_unavailable")):
+                docs, meta = m.load_outputs(outputs, "2026-12-31")
+            self.assertEqual(docs, [])
+            self.assertEqual(meta["authoritative_scope_state"],
+                             "authoritative_scope_unavailable")
 
 
 class StaticRedlineGuards(unittest.TestCase):
@@ -346,7 +398,9 @@ class TicketArrivalRedlineGuards(unittest.TestCase):
         _write(self.outputs / "u30_probe" / "latest.json", {
             "data_date": "2026-12-31", "unit_id": "u30_probe",
             "payload": {"recommend": []}})
-        a = m.build_matrix(self.outputs, "2026-12-31", self.facts)["ticket_arrival"]
+        with patch.object(m, "_authoritative_unit_scope",
+                          return_value=_scope_with_test_units({"u30_probe"})):
+            a = m.build_matrix(self.outputs, "2026-12-31", self.facts)["ticket_arrival"]
         self.assertIn("u30_probe", a["published_output_units"])
         self.assertNotIn("u30_probe", a["published_ticket_units"])
         self.assertIn("u30", a["missing_declared_prefixes"])
@@ -387,8 +441,11 @@ class TicketArrivalRedlineGuards(unittest.TestCase):
             _write(self.outputs / f"{prefix}_probe" / "latest.json", {
                 "data_date": "2026-12-31", "unit_id": f"{prefix}_probe",
                 "payload": {"recommend": [{"symbol": f"sz{prefix}", "reason": "隔离夹具"}]}})
-        r = m.build_matrix(self.outputs, "2026-12-31", self.facts,
-                           review_lag_hours=4)
+        synthetic = {f"{prefix}_probe" for prefix in m.DECLARED_TICKET_PREFIXES}
+        with patch.object(m, "_authoritative_unit_scope",
+                          return_value=_scope_with_test_units(synthetic)):
+            r = m.build_matrix(self.outputs, "2026-12-31", self.facts,
+                               review_lag_hours=4)
         a = r["ticket_arrival"]
         self.assertEqual(a["state"], "all_declared_tickets_received")
         self.assertEqual(a["received_declared_prefix_count"], 30)
@@ -502,8 +559,11 @@ class TicketArrivalObservationGuards(unittest.TestCase):
                 _write(self.outputs / f"{prefix}_probe" / "latest.json", {
                     "data_date": "2026-12-31", "unit_id": f"{prefix}_probe",
                     "payload": {"recommend": [{"symbol": f"sz{prefix}", "reason": "隔离夹具"}]}})
-        r = m.build_matrix(self.outputs, "2026-12-31", self.facts,
-                           review_lag_hours=4)
+        synthetic = {f"{prefix}_probe" for prefix in m.DECLARED_TICKET_PREFIXES}
+        with patch.object(m, "_authoritative_unit_scope",
+                          return_value=_scope_with_test_units(synthetic)):
+            r = m.build_matrix(self.outputs, "2026-12-31", self.facts,
+                               review_lag_hours=4)
         a = r["ticket_arrival"]
         self.assertEqual(a["state"], "all_declared_tickets_received")
         self.assertEqual(len(a["per_unit_observations"]), a["documents_loaded"])
@@ -719,9 +779,12 @@ class GeneralFusionViewConsumptionGuards(unittest.TestCase):
         self.assertIs(r["ticket_arrival"]["review_eligible_is_gate"], False)
 
     def test_parallel_evidence_does_not_change_existing_fields(self):
-        r = m.build_matrix(self.outputs, "2026-12-31", self.facts,
-                           review_lag_hours=4,
-                           fusion_views=[f"u11={self.view_path}"])
+        synthetic = {f"{prefix}_probe" for prefix in m.DECLARED_TICKET_PREFIXES}
+        with patch.object(m, "_authoritative_unit_scope",
+                          return_value=_scope_with_test_units(synthetic)):
+            r = m.build_matrix(self.outputs, "2026-12-31", self.facts,
+                               review_lag_hours=4,
+                               fusion_views=[f"u11={self.view_path}"])
         self.assertEqual(r["status"], "matrix_ready")
         self.assertEqual(r["fusion_views"]["state"], "parallel_evidence_attached")
         self.assertEqual(r["fusion_views"]["matched_item_rows"], 1)
