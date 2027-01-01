@@ -396,6 +396,7 @@ def evaluate_u31_matrix_candidates_from_authority(
     """Public candidate entry: build a fresh manifest internally; accept no caller registry."""
     provenance = {
         "source": "ci.governance_manifest.build_manifest",
+        "entrypoint": "ci.u31_recommendation_entry.build_u31_recommendation_report",
         "state": "unknown",
         "validation_contract_version": "U31_AUTHORITATIVE_MANIFEST_GUARD_V1",
         "validation_scope": "schema_role_identity_privacy_consistency_source_schedule",
