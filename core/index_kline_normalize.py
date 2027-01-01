@@ -147,21 +147,60 @@ def compare_index_kline_ohlc(
     if tolerance < 0:
         raise ValueError("negative_ohlc_tolerance")
 
-    def index_rows(rows: Iterable[Mapping[str, Any]]) -> dict[str, Mapping[str, Any]]:
+    def index_rows(rows: Iterable[Mapping[str, Any]]) -> tuple[dict[str, Mapping[str, Any]], set[str], bool]:
         indexed: dict[str, Mapping[str, Any]] = {}
+        symbols: set[str] = set()
+        missing_symbol = False
         for row in rows:
             if not isinstance(row, Mapping):
                 raise ValueError("index_kline_row_not_mapping")
+            symbol = str(row.get("symbol") or "").strip().casefold()
+            if symbol:
+                symbols.add(symbol)
+            else:
+                missing_symbol = True
             day = _iso_date(row.get("data_date"))
             if day in indexed:
                 raise ValueError("duplicate_index_kline_date")
             indexed[day] = row
-        return indexed
+        return indexed, symbols, missing_symbol
 
-    left = index_rows(left_rows)
-    right = index_rows(right_rows)
+    left, left_symbols, left_missing_symbol = index_rows(left_rows)
+    right, right_symbols, right_missing_symbol = index_rows(right_rows)
     left_only = sorted(set(left) - set(right))
     right_only = sorted(set(right) - set(left))
+
+    # An OHLC match is meaningful only when both inputs describe the same
+    # explicitly identified index series. Never compare two different indices
+    # or infer the benchmark from a caller's position/order.
+    if left_missing_symbol or right_missing_symbol or len(left_symbols) != 1 or len(right_symbols) != 1:
+        return {
+            "status": "incomplete",
+            "reason": "index_symbol_missing_or_mixed",
+            "left_symbol": next(iter(left_symbols)) if len(left_symbols) == 1 else None,
+            "right_symbol": next(iter(right_symbols)) if len(right_symbols) == 1 else None,
+            "abs_tolerance": tolerance,
+            "compared_field_count": 0,
+            "left_only_dates": left_only,
+            "right_only_dates": right_only,
+            "unknown_fields": [],
+            "mismatches": [],
+        }
+    left_symbol = next(iter(left_symbols))
+    right_symbol = next(iter(right_symbols))
+    if left_symbol != right_symbol:
+        return {
+            "status": "incomparable",
+            "reason": "index_symbol_mismatch",
+            "left_symbol": left_symbol,
+            "right_symbol": right_symbol,
+            "abs_tolerance": tolerance,
+            "compared_field_count": 0,
+            "left_only_dates": left_only,
+            "right_only_dates": right_only,
+            "unknown_fields": [],
+            "mismatches": [],
+        }
     unknown_fields: list[dict[str, str]] = []
     mismatches: list[dict[str, Any]] = []
     compared = 0
@@ -196,6 +235,9 @@ def compare_index_kline_ohlc(
         status = "match"
     return {
         "status": status,
+        "reason": None,
+        "left_symbol": left_symbol,
+        "right_symbol": right_symbol,
         "abs_tolerance": tolerance,
         "compared_field_count": compared,
         "left_only_dates": left_only,
