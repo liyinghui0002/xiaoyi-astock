@@ -85,6 +85,16 @@ class U31UnifiedContractDocumentationTests(unittest.TestCase):
         self.assertIn("G04_dynamic_dimension_scoring | `declared_only_not_implemented`", contract)
         self.assertIn("旧四周期仅兼容映射", contract)
 
+    def test_legacy_four_cycle_sections_cannot_override_current_dynamic_what_policy(self):
+        matrix = read_repo_text("docs/U31_RESONANCE_EVIDENCE_MATRIX_CONTRACT.md")
+        self.assertIn("### 7.3 历史四周期方案（仅作兼容映射", matrix)
+        self.assertIn("## 15. 历史四周期证据层（兼容性说明", matrix)
+        self.assertIn("## 现行规则优先级澄清：动态WHAT维度取代固定4×25", matrix)
+        self.assertIn("当前强化/最高层质量依据应来自可追溯、经验证的WHAT维度", matrix)
+        self.assertNotIn("四周期仍各 25 分、总计 100 分", matrix)
+        self.assertNotIn("四周期可并行解释资金、宏观、产业和技术证据", matrix)
+        self.assertNotIn("宏观政策、产业景气、资金流动、市场技术四周期各 25 分", matrix)
+
     def test_adapter_cannot_accept_self_asserted_risk_verification(self):
         adapter = read_repo_text("core/u31_matrix_decision_adapter.py")
         start = adapter.index("def build_u31_unit_assessments(")
