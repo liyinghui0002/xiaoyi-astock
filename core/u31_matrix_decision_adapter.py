@@ -130,6 +130,17 @@ def build_u31_unit_assessments(
             "unit_assessments": [],
             "upstream_modified": False,
         }
+    if (matrix.get("public_output_envelope_contract") != PUBLIC_OUTPUT_ENVELOPE_CONTRACT
+            or type(matrix.get("public_output_envelope_version")) is not int
+            or matrix.get("public_output_envelope_version") != PUBLIC_OUTPUT_ENVELOPE_VERSION
+            or not isinstance(matrix.get("unit_output_contracts"), dict)):
+        return {
+            "status": "unknown",
+            "reason": "matrix_public_output_envelope_unsupported",
+            "formal_unit_count": 0,
+            "unit_assessments": [],
+            "upstream_modified": False,
+        }
     registered, manifest_state = _registered_unit_map(registry_manifest)
     if manifest_state != "manifest_verified":
         return {
@@ -192,6 +203,20 @@ def build_u31_unit_assessments(
                 or row.get("public_output_qualified") is not True):
             rejected.append({"unit_id": unit_id, "reason": "public_output_schema_unqualified"})
             continue
+        envelope = matrix["unit_output_contracts"].get(unit_id)
+        if (not isinstance(envelope, dict)
+                or envelope.get("state") != "verified"
+                or envelope.get("contract") != PUBLIC_OUTPUT_ENVELOPE_CONTRACT
+                or type(envelope.get("version")) is not int
+                or envelope.get("version") != PUBLIC_OUTPUT_ENVELOPE_VERSION
+                or envelope.get("unit_id") != unit_id
+                or envelope.get("data_date") != matrix.get("data_date")
+                or not isinstance(envelope.get("published_at"), str)
+                or not isinstance(envelope.get("run_id"), str)
+                or not isinstance(envelope.get("rule_version"), str)
+                or row.get("unit_output_contract") != envelope):
+            rejected.append({"unit_id": unit_id, "reason": "public_output_envelope_unqualified"})
+            continue
         if unit_id in PRIVATE_UNIT_IDS:
             rejected.append({"unit_id": unit_id, "reason": "private_unit_excluded"})
             continue
@@ -245,6 +270,7 @@ def build_u31_unit_assessments(
             "observation_support": observation,
             "eligible_business_unit": role_eligible,
             "public_output_qualified": True,
+            "public_output_envelope_verified": True,
             "private_data_present": False,
             "raw_source_lineage_id": None,
             "reason": row.get("reason"),
