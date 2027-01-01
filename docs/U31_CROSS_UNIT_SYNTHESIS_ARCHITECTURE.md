@@ -261,7 +261,7 @@ U31不再把“注册且非私有”直接等同“独立业务单元”。各�
 
 PR #547在唯一只读推荐入口内增加`core/u31_reason_fusion.py`。输入仅为矩阵已通过公开envelope校验的`unit_evidence`及其反对理由。输出保留每条原始理由，按Unicode NFKC、空白折叠和casefold形成精确文本分组，标记同单元多票箱重复或跨单元相同文本；标点保留，避免把不同语句误判为相同。
 
-该阶段只识别文本重复，不宣称理由语义等价。公开矩阵当前没有可信reason_type/reason_id/typed evidence link，因此：
+该阶段只识别文本重复，不宣称理由语义等价。公共矩阵现已支持可选reason_type/reason_id，但现有单元可不提供，且尚无可信typed evidence link，因此：
 - 不同理由不自动认定互补；
 - 不相同的反对理由不自动认定语义冲突；
 - 不推断事实来源独立或理由质量；
@@ -269,3 +269,12 @@ PR #547在唯一只读推荐入口内增加`core/u31_reason_fusion.py`。输入�
 以上字段显式UNKNOWN/not_attempted。下一阶段应由上游公开契约提供类型化理由/证据关联，再做互补与冲突分组，并保留原始理由供复核。
 
 精确代码/测试HEAD`710503548af7a86f5da32974a75412d7ae353e0b`，U28 CI 3198 tests OK。
+
+
+## 16. 类型化理由元数据（可选上游字段，P1候选）
+
+PR #548在公共票行契约中允许单元可选发布`reason_type`与`reason_id`。这是公共数据接口能力，不要求单元改变自身研究、评分或推荐规则；没有字段时保持`not_provided`，不阻塞基础两单元正式触发。字段值仍由上游单元声明，U31不维护固定类型白名单。
+
+矩阵只接收非空字符串：reason_type长度≤64，reason_id长度≤128；各自保留provided/not_provided/invalid状态。理由融合可按显式reason_type列出类型分组和多样性，但只标记`multiple_types_observed_not_verified_complementarity`，不得将类型差异自动认定互补。事实来源独立性、理由语义关系和证据关联仍需独立验证。
+
+精确代码/测试HEAD`67d89152ec61b977bdf1151ca622d6d53d57744a`：3202 tests OK。

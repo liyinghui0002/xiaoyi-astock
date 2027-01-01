@@ -3928,3 +3928,13 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - 精确代码/测试HEAD `710503548af7a86f5da32974a75412d7ae353e0b`：U28 Run `53103061710` / Job `164440125032` SUCCESS，**3198 tests OK**；治理manifest 29 units、0 errors、2 warnings。
 - Freshness Run `53103061680` / Job `164440124860` FAIL：PR事件base `7df13d0...`落后main 3个运行锁快照提交；head_behind_base=0，event base非陈旧。未改锁、未强推。
 - PR #547 Draft/Open，未合并；仍不注册、不调度、不部署、不生产启用。
+
+
+## U31显式理由类型/ID公开元数据接入（P1候选，2027-01-01）
+
+- PR #548在`core/pool.py`公共票行白名单增加可选`reason_type`、`reason_id`，不改变任何单元策略/出票；未知/私有字段仍被过滤。
+- 矩阵只接受reason_type非空字符串且长度≤64、reason_id非空字符串且长度≤128；字段分别标记provided/not_provided/invalid。元数据缺失不影响正式票准入；非法值不被推断。
+- `core/u31_reason_fusion.py`输出显式reason_type分组/多样性，但仅标记`multiple_types_observed_not_verified_complementarity`；不设固定reason_type枚举，不把类型差异自动认定互补，不影响两单元正式触发数。
+- 精确代码/测试HEAD`67d89152ec61b977bdf1151ca622d6d53d57744a`：U28 Run`53104237066` / Job`164443716789` SUCCESS，**3202 tests OK**；治理manifest 29 units、0 errors、2 warnings。
+- Freshness Run`53104237039` / Job`164443716504` FAIL：base`af93b946...`相对main落后4个提交；比较文件仅`reports/notifications/outbox/.worker.lock`。head_behind_base=0、事件base未陈旧；未修改锁、未强推。
+- PR #548 Draft/Open，未合并；未修改上游单元策略/调度/生产配置，U31未注册、未调度、未部署、未生产启用。

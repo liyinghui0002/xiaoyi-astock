@@ -406,3 +406,14 @@ U31 的正式票不能仅因「单元已注册、非私有、输出文件存在�
 - `reason_type_state=not_supplied_by_public_matrix`、`semantic_similarity_state=not_attempted`、`complementarity_state=unknown_not_inferred`。
 - 不覆盖原文、不推断语义等价/互补、不计算分数/排名、不回写上游。
 - 验收HEAD`710503548af7a86f5da32974a75412d7ae353e0b`：3198 tests OK。
+
+
+## 19. 显式理由类型与理由ID可选字段
+
+公共票行可选携带：
+- `reason_type`：非空字符串，最大64字符，由上游单元自行定义；不使用U31固定枚举。
+- `reason_id`：非空字符串，最大128字符，用于上游自身稳定引用；缺失时UNKNOWN/not_provided。
+- 两字段各自保留`provided`、`not_provided`或`invalid`状态。它们是增强元数据，不构成正式票准入门槛；缺失不影响基础两单元触发。
+- 理由融合按显式reason_type生成类型分组/多样性统计；多种类型只代表`multiple_types_observed_not_verified_complementarity`，不是语义互补结论。
+- 不同单元可以使用不同分类词汇；U31不得擅自映射成四周期，也不得假设同名类型语义相同。语义互补、冲突、事实关联和来源独立性仍需独立证据。
+- 精确验收HEAD`67d89152ec61b977bdf1151ca622d6d53d57744a`：3202 tests OK。
