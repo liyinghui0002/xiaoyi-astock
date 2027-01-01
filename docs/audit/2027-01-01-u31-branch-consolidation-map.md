@@ -150,3 +150,11 @@ PR #554 HEAD `dc3ff2d11db6d772cf4ead60afa6f447276d4fa3`：四条workflow全部SU
 - 其能力严格限定为公开fact_ref对本地已存储facts快照（存储层不可变性未验证）的SHA-256内容核对；不证明供应商身份、采集器身份、raw-source真实性、数据授权或独立供应商。相关状态继续为UNKNOWN/NOT_CONNECTED。
 - 精确HEAD四条CI全部SUCCESS：Core `53179952085`、U27 `53179952076`、U28 `53179952041`、Freshness `53179952023`；Core/U28各3236 tests / OK；manifest 29/0/2。
 - 动态评分、历史回放、样本外验证、可信reviewer认证、raw-source真实性和语义理由融合仍未完成；PR保持Draft，U31未注册/调度/部署/生产运行。
+
+
+## 2027-01-02 U31事实引用范围与失败闭环
+
+- 当前整合PR #557 HEAD `8f4fce48e99aeac03189e577c096965b4ed76a3a`，base/main `9b68f49daa5b396427fc0c688032e733234c1f95`，28 ahead / 0 behind；Core/U27/U28/Freshness四条精确HEAD工作流全部SUCCESS，Core/U28各3236 tests / OK，manifest 29/0/2。
+- fact_ref验证器范围仅为本地已存储快照在读取时的SHA-256内容一致性；存储层不可变性未验证，供应商/采集器身份、raw-source真实性和供应商独立性仍UNKNOWN。
+- fd673旧HEAD因文档契约测试仍硬编码“不可变事实快照”而失败；更新测试为验证 `verification_scope` 与 `storage_immutability_state` 后，8f4fce全绿。
+- #532/#541/#542/#544/#545/#546/#547/#548/#550/#551的关键实现已在当前#557候选中有更新版本；逐项评论已同步，旧分支保留历史，不直接叠加合并。

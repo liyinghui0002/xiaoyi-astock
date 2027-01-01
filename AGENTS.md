@@ -736,3 +736,10 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - 日历UNKNOWN时状态为`observed_return_delta_calendar_unknown`；任一观察日非交易日时为`observed_date_not_trading_day`。
 - 两条观察存在但涨跌幅缺失时为`observed_change_unavailable`；只有真实一条合格观察才为`observed_single_snapshot`。
 - 本规则只约束U30研究时间线，不改变U01–U29策略评分、推荐、采集或调度；CI不证明生产连续数据。
+
+
+## U31_FACT_LINEAGE_SCOPE_001 — fact_ref验证范围必须明确（2027-01-02）
+
+- `ci/u31_fact_lineage.py` 仅验证公开 `fact_ref` 与本地已存储事实快照在读取时的SHA-256内容一致性。
+- 输出必须保留 `verification_scope=local_stored_fact_snapshot_sha256_content_only` 和 `storage_immutability_state=not_verified`；供应商/采集器身份、原始来源真实性、存储层不可变性和供应商独立性均不得被推断为已验证。
+- 禁止把该能力描述为raw-source lineage、供应商认证或不可变存储证明。所有单元业务分析/评分保持独立；U08 private数据不得进入U31。

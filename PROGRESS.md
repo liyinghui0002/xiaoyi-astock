@@ -4170,3 +4170,11 @@ PR #532仍Draft/Open，未合并；U31未注册、未调度、未部署、未生
 - 单元元数据分类只声明U31准入角色，不改上游业务评分/分析逻辑：例如U01为independent_business、U08为private、U13为evidence_only；U08私有资料仍排除。
 - 精确HEAD四条工作流全部SUCCESS：Core Run `53179952085` / Job `164681163284`；U27 `53179952076` / Job `164681163651`；U28 `53179952041` / Job `164681163089`；Freshness `53179952023` / Job `164681163101`。Core/U28均为 **3236 tests / OK**；U28 manifest 29 units / 0 errors / 2 warnings。
 - U31仍为Draft候选，未注册、未调度、未部署、未生产运行。动态评分计算、历史回放、样本外验证、可信reviewer身份/证据正文认证、供应商独立性和语义互补/冲突融合仍未完成。
+
+
+### U31 fact-lineage范围误报修复与最新精确HEAD（2027-01-02 +08）
+
+- 当前PR #557 HEAD `8f4fce48e99aeac03189e577c096965b4ed76a3a`，base/main `9b68f49daa5b396427fc0c688032e733234c1f95`，28 ahead / 0 behind。
+- Core `53182139849` / Job `164688067484`、U27 `53182139880` / Job `164688067420`、U28 `53182139871` / Job `164688067370`、Freshness `53182140044` / Job `164688068363` 全部SUCCESS；Core/U28各3236 tests / OK；manifest 29/0/2。
+- Fact-lineage只验证本地已存储快照在读取时的SHA-256内容一致性；`verification_scope=local_stored_fact_snapshot_sha256_content_only`，`storage_immutability_state=not_verified`；不证明存储不可变、供应商/采集器身份、raw-source真实性或供应商独立性。
+- fd673旧HEAD的唯一失败是合同测试仍断言旧“不可变事实快照”文案；更新为语义字段断言后，8f4fce全绿。根因和预防已写入ERRORS.md、SUGGESTIONS.md及AGENTS.md。

@@ -17,3 +17,10 @@
 - **S-03 交易日历**（2026-12-22，小艺）：新增 core/calendar.py——交易所官方休市日历（2026 年沪深北公告，证监办发〔2025〕130号）+ 周末规则 + 未登记年份动态探测降级；ci/run_group 改用日历判定；含 6 项单测。
 - **S-05 Candidate-T 候选来源订阅制**（v2 建设期已落地）：u09 from_units 参数化订阅。
 - **S-06 复盘回放工具**（2026-12-22，小艺）：cli.py 新增 replay <run_id> [--unit] [--full]——只读生产库还原当时结论、证据快照与引用 facts（含保留窗口外 unavailable 标注）。
+
+
+## SUG-2027-01-02-TEST-CONTRACT-SEMANTIC-ASSERTIONS
+
+- 不把易变的自然语言句子作为唯一合同断言；对来源可信、时间可信、存储范围等边界，优先断言机器可读字段（如 `verification_scope`、`storage_immutability_state`、`source_origin_authentication`）。
+- 修改术语时同步更新代码docstring、矩阵聚合输出、合同文档、测试断言和进度回执；保留旧失败日志并记录修复HEAD。
+- U31 fact_ref当前只验证本地已存储快照内容哈希；不验证存储层不可变性、供应商身份、采集器身份或raw-source真实性。

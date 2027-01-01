@@ -247,3 +247,10 @@ GitHub文档说明`queue: max`最多允许100个pending运行；这会改变生�
 - `ci/u31_fact_lineage.py` 已接入U31证据矩阵：验证公开fact_ref与本地已存储事实快照（存储层不可变性未验证）的SHA-256内容一致性；7项专项测试通过。
 - 该验证不等于raw-source lineage或供应商认证；供应商/采集器身份、原始来源真实性、授权、来源独立性仍UNKNOWN/未接通。source_ids或fact_ref字符串差异不能证明独立供应商。
 - 动态WHAT评分计算、历史回放、样本外验证、可信reviewer身份与证据正文认证、语义互补/冲突融合仍未完成。U31仍未注册、调度、部署或生产运行。
+
+
+### U31最新验收与事实引用范围（2027-01-02 +08）
+
+- 当前PR #557 HEAD `8f4fce48e99aeac03189e577c096965b4ed76a3a`，28 ahead / 0 behind；Core/U27/U28/Freshness四条精确HEAD工作流SUCCESS，Core/U28各3236 tests / OK，manifest 29/0/2。
+- Fact-lineage仅验证公开fact_ref与本地已存储事实快照在读取时的SHA-256内容一致性；不验证存储层不可变性，也不认证供应商/采集器/原始来源或独立供应商。
+- fd673旧HEAD的唯一失败是合同测试断言过时字面句；8f4fce已改为验证语义范围字段，四条CI全绿。U31仍未注册、调度、部署或生产运行。
