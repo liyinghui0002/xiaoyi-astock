@@ -382,6 +382,8 @@ jobs:
         run: python -m unittest tests.test_u31_independent_ballot_registration_verification -v
       - name: Run U31 public output contract and adapter tests
         run: python -m unittest tests.test_u31_resonance_evidence_matrix tests.test_u31_matrix_decision_adapter -v
+      - name: Run integrated U31 risk receipt and output contract tests
+        run: python -m unittest tests.test_u31_matrix_decision_adapter -v
       - name: Run U13 fusion envelope compatibility tests
         run: python -m unittest tests.test_u13_fund_fusion_view_envelope_adapter -v
       - name: Stage historical evidence into owning unit test folders
