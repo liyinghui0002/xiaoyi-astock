@@ -4086,3 +4086,14 @@ PR #532仍Draft/Open，未合并；U31未注册、未调度、未部署、未生
 - 当前代码HEAD `6055f697299278319a83adab079b73e0d213394c`：Core Run `53128933773` / Job `164520812667` SUCCESS；U27 Run `53128933782` / Job `164520812791` SUCCESS；U28 Run `53128933811` / Job `164520812938` SUCCESS；freshness Run `53128933810` / Job `164520812739` SUCCESS。PR merge ref `d3db07c128e0c16ce15c3f86b44cdcd959666d19`；全仓3222 tests / OK；动态维度26项、统一规则文档7项通过；manifest 29/0/2。
 - PR #554仍Draft/Open，当前base/main `1eb70f438d957e741997c30ec8d4829f4fd083bb`，35 ahead / 0 behind；U31仍未注册/调度/部署/生产运行。
 - 下一步仍需真实可信验证回执/身份、事实与raw-source lineage认证，再做动态评分和历史回放/样本外；不得把本次fail-closed修复称为评分引擎完成。
+
+
+### U31动态维度跨文档统一与分支新鲜度复核（2027-01-02）
+
+- 现行评分口径已统一：开放WHAT研究维度；WHEN/WHERE/WHY为上下文元信息；旧四周期/25分制仅历史兼容，不是当前评分支线、固定权重或两单元基础特别推荐门槛。矩阵契约与架构文档已加当前优先级澄清，历史回读保留。
+- M-23当前状态复核：G03票到达10/30为描述性 `evidence_observed`，不是全员出票门槛；G04 `G04_dynamic_dimension_scoring` 为 `declared_only_not_implemented`。动态维度validator只做结构/回执完整性检查，不认证事实/身份/raw-source lineage，不计算分数。
+- 新增3项跨文档回归守卫：矩阵契约不得恢复固定4×25当前评分措辞；架构文档必须明确旧四周期仅兼容；M-23 G03/G04状态必须与当前口径一致。第一次守卫误把“历史措辞被标记为历史”的解释句也当成现行冲突，已收窄断言，未删除历史记录。
+- 分支新鲜度根因：main相对旧base新增5个仅更新 `reports/notifications/outbox/.worker.lock` 的自动运行快照提交。未强推、未重写历史；通过非强制merge commit `b58bca4b3841ed60d2ef39b154b014782f0ea7f2` 同步main，之后compare为0 behind。该操作只更新候选分支祖先/锁文件快照，不改main生产状态。
+- 精确代码/测试HEAD `95de2badedc3848d3dc545789ed3ba81987a7055`：Core Run `53173515597` / Job `164660803590` SUCCESS；U27 Run `53173515555` / Job `164660803829` SUCCESS；U28 Run `53173515511` / Job `164660803491` SUCCESS；Freshness Run `53173515532` / Job `164660803812` SUCCESS。全仓 `Ran 3225 tests` / OK；动态维度26项、统一规则文档守卫10项；manifest 29 units / 0 errors / 2 warnings。
+- 上述测试HEAD之后的蓝图/总览/单元蓝图文档回执同步不改代码/测试；最终文档HEAD需再跑精确HEAD CI，不能把95de回执直接冒充后续文档HEAD验证。
+- 边界不变：PR #554仍Draft/Open，U31未注册/未调度/未部署/未生产运行；可信reviewer身份、证据正文、raw-source lineage、动态评分/历史回放/样本外仍待实现。中央仓PR #196仍独立候选，不得称跨仓自动同步已上线。
