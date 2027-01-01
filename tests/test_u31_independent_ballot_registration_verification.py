@@ -165,7 +165,7 @@ class FunctionalGuards(unittest.TestCase):
         s = {g["gate_id"]: g["evidence_state"] for g in r["gates"]}
         self.assertEqual(s["G01_architecture_direction"], "evidence_observed")
         self.assertEqual(s["G02_readonly_prototype_guards"], "evidence_observed")
-        self.assertEqual(s["G03_m00_ticket_arrival"], "evidence_absent")
+        self.assertEqual(s["G03_m00_ticket_arrival"], "evidence_observed")
         for k in ("G04_four_cycle_scoring", "G05_special_recommendation",
                   "G06_dynamic_unit_discovery", "G07_u08_safe_public_receipt"):
             self.assertEqual(s[k], "declared_only_not_implemented")
@@ -180,6 +180,13 @@ class FunctionalGuards(unittest.TestCase):
         g = next(x for x in self.r["registration_readiness"]["gates"]
                  if x["gate_id"] == "G03_m00_ticket_arrival")
         self.assertIn("10/30", g["basis"])
+
+    def test_17_partial_ticket_coverage_is_descriptive_not_a_gate(self):
+        gate = next(x for x in self.r["registration_readiness"]["gates"]
+                    if x["gate_id"] == "G03_m00_ticket_arrival")
+        self.assertEqual(gate["evidence_state"], "evidence_observed")
+        self.assertIn("not required", gate["requires"])
+        self.assertIn("never gates", gate["basis"])
 
     def test_13_registration_verdict_not_adjudicated(self):
         r = self.r["registration_readiness"]
