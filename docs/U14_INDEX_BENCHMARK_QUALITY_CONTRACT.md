@@ -59,6 +59,13 @@ U14当前声明的五指数身份来自唯一配置 `INDEX_SYMBOLS` / `INDEX_NAM
 
 以上资料提示必须进行用途和端点级权利核验，不替代法律意见，也不证明某个第三方端点已获授权。
 
+### 4.1 最新runtime-data回读
+
+- U14最新输出：2026-12-31 23:15:06；Run：`u14_market_feed-20261231231400-550292`。
+- `indexes` 事实：来源 `sina_quotes`，`quality_status=ok`，`source_timestamp=2026-12-31 15:35:58`；这是指数行情快照，不是日K序列。
+- `market_kline_daily` 事实：来源 `sina_kline`，`quality_status=partial`，`source_timestamp=missing`；当前U14采集对象是个股日K，不构成 `sh000001` 等指数历史日K覆盖。
+- 因此该次运行不能证明上证指数基准日K可用，也不能用于替代跨源指数OHLC比较。
+
 ## 5. 当前状态与验收边界
 
 - 五指数代码/名称映射和离线OHLC标准化器：已存在。
