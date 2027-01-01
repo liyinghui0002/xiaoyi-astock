@@ -73,7 +73,9 @@
 | `momentum_shift` / `momentum_shift_amount` | 后半段日均 − 前半段日均；位移落在窗口日均绝对净额 5% 带内记 `flat`，否则 `strengthening` / `weakening` |
 | `turnover_coverage_ratio` | 成交额可用天数 / 窗口天数（缺成交额仍只让占比为 UNKNOWN，不阻断净额窗口） |
 
-聚合结果顶层新增 `horizon_alignment`：请求窗口两两比较方向（`aligned_net_inflow` / `aligned_net_outflow` / `divergent` / `insufficient`）。全部是同一批已验记录的描述统计，**不改 `net_amount` / `direction` / `net_pct_of_turnover`**，也不构成收益预测。
+聚合结果顶层新增 `horizon_alignment`：请求窗口两两比较方向（`aligned_net_inflow` / `aligned_net_outflow` / `divergent` / `insufficient`）。
+
+逐日 `daily_direction_sequence` 同时透传每条记录的 `source_available_at`、`collected_at`、`first_observed_at`、`time_evidence_tier`、`availability_lower_bound`、`availability_upper_bound`、`provider_reported_available_at` 与 `availability_basis`。这些字段只从原始日记录逐项复制；旧记录缺失时保持 null，不根据 `source_available_at` 或 `collected_at` 反推 tier/上下界，也不把首次观察时间改写成供应商发布时间。全部是同一批已验记录的描述统计，**不改 `net_amount` / `direction` / `net_pct_of_turnover`**，也不构成收益预测。
 
 ---
 
