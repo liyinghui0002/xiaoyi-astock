@@ -388,6 +388,10 @@ class U31MatrixDecisionAdapterTests(unittest.TestCase):
                 candidate = r["candidates"][0]
                 self.assertEqual(candidate["tier"], "not_recommended")
                 self.assertFalse(candidate["risk_review_verified"])
+                self.assertEqual(
+                    candidate["risk_review_state"],
+                    "schema_valid_pending_authentication",
+                )
                 self.assertIn(field, candidate["veto_reasons"])
 
     def test_unproven_risk_receipt_cannot_clear_pending_state(self):
