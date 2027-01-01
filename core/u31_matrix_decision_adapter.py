@@ -123,7 +123,11 @@ def build_u31_unit_assessments(
         if unit_id not in registered:
             rejected.append({"unit_id": unit_id, "reason": "unit_not_in_registry_manifest"})
             continue
-        if registered[unit_id].get("private") is True:
+        privacy_state = registered[unit_id].get("private")
+        if not isinstance(privacy_state, bool):
+            rejected.append({"unit_id": unit_id, "reason": "registry_privacy_state_unknown"})
+            continue
+        if privacy_state is not False:
             rejected.append({"unit_id": unit_id, "reason": "registry_marks_private"})
             continue
         if unit_id not in loaded:
