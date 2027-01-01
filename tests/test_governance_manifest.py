@@ -1,4 +1,9 @@
+import json
+import subprocess
+import sys
+import tempfile
 import unittest
+from pathlib import Path
 
 from ci.governance_manifest import _resolved_schedule_targets, audit_consistency, build_manifest
 from ci import run_group
@@ -259,6 +264,27 @@ class GovernanceManifestTests(unittest.TestCase):
         self.assertEqual(FutureUnit.u31_eligibility_class, "unknown")
         self.assertFalse(derive_u31_eligibility(FutureUnit.u31_eligibility_class, False)["u31_formal_ticket_eligible"])
         self.assertTrue(derive_u31_eligibility(FutureBusinessUnit.u31_eligibility_class, False)["u31_formal_ticket_eligible"])
+
+    def test_cli_check_runs_when_invoked_as_script(self):
+        root = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "manifest.json"
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    str(root / "ci" / "governance_manifest.py"),
+                    "--check",
+                    "--output",
+                    str(output),
+                ],
+                cwd=root,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            manifest = json.loads(output.read_text(encoding="utf-8"))
+            self.assertEqual(manifest["u31_eligibility_schema_version"], 1)
 
     def test_real_manifest_exposes_role_eligibility_without_id_allowlist(self):
         manifest = build_manifest()
