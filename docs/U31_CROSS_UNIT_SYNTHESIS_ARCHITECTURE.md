@@ -255,3 +255,12 @@ U31不再把“注册且非私有”直接等同“独立业务单元”。各�
 当前U05是市场级环境上下文（`ENV:MARKET`），U13是资金证据/观察输出；二者当前均不能作为个股正式票。U28是独立研究票来源而非买入指令。角色声明只读，不改变上游单元自己的分析、评分或出票逻辑。未来U32+若无显式角色声明则保持UNKNOWN，不进入正式计票。
 
 当前候选实现已完成角色词汇、manifest派生、公开票行基础结构schema和适配器校验；唯一矩阵CLI接线、事实真实性/raw-source lineage/风险回执身份认证仍待完成。
+
+
+## 13. 唯一矩阵CLI接入权威manifest（2027-01-01）
+
+矩阵CLI提供显式`--evaluate-convergence`。启用后直接调用`ci.governance_manifest.build_manifest()`，动态读取注册表、各单元职责资格、私有状态与治理一致性，再交给U31适配器评估矩阵中的全部标的。无需手工注入manifest或静态单元白名单；未来U32+按注册表动态发现，默认UNKNOWN。
+
+输出新增`u31_convergence`：保留逐标的正式触发单元ID、计数、pending/special/否决状态及治理摘要。原矩阵并列证据不被覆盖；无总分、无排名、无投票、无上游写回。CLI不运行上游单元、不触发调度、不写runtime-data；这是可手动调用的只读候选接线，不等于U31注册、生产workflow接入或生产部署。
+
+暂时越过：风险身份/证据认证显示`not_connected_pending`；raw-source lineage显示`unknown_not_inferred`。这两项不阻塞矩阵CLI与报告继续推进。四周期4×25真实评分、理由语义互补、历史回放/样本外另列增强任务。

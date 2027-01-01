@@ -149,3 +149,22 @@
 - 任何布尔输入都不得直接`if value`或`bool(value)`接受外部值；必须严格类型验证，未知/非法输入保持UNKNOWN。
 - 正式触发测试夹具必须遵循权威角色表；不能用U05上下文票模拟独立业务票。
 - 复制/吸收并行PR前，先核对精确diff和测试；已复用的PR不得再次独立合并造成重复实现。
+
+
+## 八、权威manifest到唯一矩阵CLI的只读接线（2027-01-01）
+
+### 本轮规则与实现
+- 矩阵CLI增加显式`--evaluate-convergence`。不传参数时保留原矩阵行为；传入后由CLI直接调用`ci.governance_manifest.build_manifest()`，实时读取注册表、角色声明、隐私和一致性，再调用U31矩阵决策适配层。
+- 结果放入`u31_convergence`；摘要包含注册数、正式资格候选、逐标的正式触发数、pending/special/否决数量、治理一致性和UNKNOWN边界。
+- Markdown输出同步显示U31状态。矩阵原始描述字段不被覆盖；输出无综合分、无排名、无投票、无上游写回。
+- 该接线只读取manifest源码与公开输出目录，不调用单元run、不调用调度器、不触发GitHub Actions、不写runtime-data。U08仍由manifest private状态和适配器双重排除。
+
+### 暂时越过项
+- 风险审核者身份认证/证据读取：`not_connected_pending`，两票基础事实保留但状态为`special_pending_risk_review`。
+- raw-source lineage：`unknown_not_inferred`，不从`source_refs`猜测。
+- 四周期真实4×25评分、理由语义模型、历史回放/样本外：保留独立增强任务，不阻塞矩阵和CLI接线。
+
+### 验收
+- 精确代码/测试HEAD：`82e2d51b893d189b37226639936a6c98d16af851`。
+- Core Run`53101162029`/Job`164434254619`、U27 Run`53101162014`/Job`164434254628`、U28 Run`53101162017`/Job`164434254858`全部SUCCESS，各`3164 tests OK`；U28治理manifest输出29 units、0 errors、2 warnings。
+- Freshness仅因PR base相对main落后3个运行锁快照提交失败，未改锁/未强推。

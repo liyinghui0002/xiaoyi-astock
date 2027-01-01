@@ -378,3 +378,14 @@ main 基线全量测试存在 3 项已登记的历史墙钟依赖 fixture 失败
 - 四周期可并行解释资金、宏观、产业和技术证据；满足更多周期可作为强化/最高层质量依据，但不得要求先凑齐2/4周期才允许两单元基础特别推荐，也不得让周期层级覆盖单元共振决策。
 - 风险/市场接受度/技术响应/理由互补等增强输入只接受严格布尔；字符串`"false"`、字符串`"true"`、整数`1`均不等于已核验。UNKNOWN保留UNKNOWN。
 - 四周期证据质量仍未等同4×25分实际评分；分项评分、历史回放和样本外验证未完成前，相关层级保持experimental/unvalidated。
+
+
+## 16. 权威manifest到矩阵CLI接线契约
+
+- CLI显式参数：`--evaluate-convergence`；未启用时保留原始只读矩阵行为。
+- 启用时调用`ci.governance_manifest.build_manifest()`实时构建manifest，不接受静态ID白名单替代；再调用`core.u31_matrix_decision_adapter.evaluate_u31_matrix_candidates()`。
+- 结果写入输出JSON的`u31_convergence`字段；Markdown展示逐标的正式触发单元数、单元ID与U31状态。不得覆盖原矩阵事实、上游推荐、评分或状态。
+- 必须保留`read_only=True`、`upstream_modified=False`、`score_calculated=False`、`ranking=False`；不调用业务单元run、不调用调度器、不写runtime-data、不注册、不调度、不部署。
+- manifest一致性不通过或schema未知时，适配器返回UNKNOWN，不得按部分名单继续凑票。
+- 风险审核者身份/证据读取未接入时输出`special_pending_risk_review`；raw-source lineage未建立时输出`unknown_not_inferred`。两项暂时越过，不阻塞矩阵/CLI主链，也不得冒充最终special或来源认证完成。
+- 验收：代码/测试HEAD`82e2d51b893d189b37226639936a6c98d16af851`；Core/U27/U28三组CI均3164 tests OK。U31仍未注册、未调度、未生产运行。

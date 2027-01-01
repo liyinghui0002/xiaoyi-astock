@@ -3965,3 +3965,28 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - 已完成候选层：U01–U29职责角色元数据、权威manifest角色派生、公开正/负票行结构schema、矩阵与适配器正式票准入、严格bool与重复票冲突披露、四周期并行证据层。
 - 未完成：权威manifest尚未由U31唯一矩阵CLI直接构建；风险回执reviewer身份/证据实际读取、raw-source lineage、理由互补/冲突语义映射、4×25真实评分、历史回放/样本外、隔离负测与架构审查。
 - PR #532仍Draft/Open，未合并；U31未注册、未调度、未部署、未生产运行/验收。
+
+
+## U31矩阵CLI直连权威manifest（2027-01-01）
+
+### 本轮推进
+- 在`ci/u31_resonance_evidence_matrix.py`新增显式CLI参数`--evaluate-convergence`。启用后直接调用`ci.governance_manifest.build_manifest()`读取当前`registry.py:UNITS`与各单元职责声明，再调用`core.u31_matrix_decision_adapter.evaluate_u31_matrix_candidates()`逐标的评估；不再要求调用者手工提供静态单元名单/manifest。
+- JSON输出新增`u31_convergence`及治理摘要；Markdown输出同步展示正式触发单元数、单元ID和U31状态。仍是只读候选评估，不产生总分/排名、不运行上游单元、不触发workflow/cron、不写runtime-data、不修改上游。
+- 无风险身份认证时保留`special_pending_risk_review`；raw-source lineage保留`unknown_not_inferred`。这两项暂时越过为UNKNOWN/pending，不阻塞矩阵CLI主链；保留独立后续任务。
+
+### 精确代码/测试HEAD验收
+- PR #532代码/测试HEAD：`82e2d51b893d189b37226639936a6c98d16af851`。
+- Core/receipt Run `53101162029` / Job `164434254619`：SUCCESS，**3164 tests OK**。
+- U27 Run `53101162014` / Job `164434254628`：SUCCESS，**3164 tests OK**。
+- U28 Run `53101162017` / Job `164434254858`：SUCCESS，**3164 tests OK**；治理manifest回执`units=29 errors=0 warnings=2`。
+- 新增`tests/test_u31_matrix_cli_integration.py`端到端CLI接线测试：实际调用治理manifest builder，隔离矩阵夹具两张合格正式票输出`special_pending_risk_review`，验证无评分/排名/上游写入。
+- Freshness Run `53101162016` / Job `164434254845`：FAIL，PR事件base旧于main，head落后3个提交；截至main `b34bb613fac4b11a43eaa8021d99052fdbae1029`，比较base到main的11个提交只改`reports/notifications/outbox/.worker.lock`。这是运行锁快照漂移，不是代码测试失败；未覆盖锁、未force-push、未合并。
+
+### 下一步（不阻塞）
+1. 接入U31自己的只读报告/输出目录和候选解释，不接生产调度。
+2. 理由语义互补/重复/冲突结构化，缺证据保留UNKNOWN。
+3. 风险回执认证与raw-source lineage独立研发；未完成不阻塞前两项。
+4. 四周期4×25评分、历史回放/样本外作为增强支线并行，不替代两单元正式触发入口。
+5. 处理PR #525/#533/#534共享文档与分支整合；不擅自合并。
+
+PR #532仍Draft/Open，未合并；U31未注册、未调度、未部署、未生产运行/验收。main未改变。
