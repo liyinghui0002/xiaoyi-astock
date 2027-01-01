@@ -396,6 +396,7 @@ def evaluate_u31_matrix_candidates_from_authority(
     provenance = {
         "source": "ci.governance_manifest.build_manifest",
         "state": "unknown",
+        "validation_contract_version": "U31_AUTHORITATIVE_MANIFEST_GUARD_V1",
         "validation_scope": "schema_role_identity_privacy_consistency_source_schedule",
         "manifest_schema_version": None,
         "u31_eligibility_schema_version": None,
@@ -403,6 +404,7 @@ def evaluate_u31_matrix_candidates_from_authority(
         "unit_count": None,
         "u31_public_registered": None,
         "private_unit_ids": [],
+        "snapshot_exclusion_count": None,
         "external_manifest_accepted": False,
     }
     if not isinstance(matrix, dict) or matrix.get("status") != "matrix_ready":
@@ -453,6 +455,7 @@ def evaluate_u31_matrix_candidates_from_authority(
             UNIT_ID in registered and registered[UNIT_ID].get("private") is False
         ),
         "private_unit_ids": private_ids,
+        "snapshot_exclusion_count": len(private_ids),
     })
     result = evaluate_u31_matrix_candidates(
         matrix, manifest, risk_reviews=risk_reviews
