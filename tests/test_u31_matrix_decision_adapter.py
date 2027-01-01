@@ -146,10 +146,23 @@ class U31MatrixDecisionAdapterTests(unittest.TestCase):
         m = matrix([ticket("u05_ecosystem"), ticket("u06_demon_radar")])
         r = evaluate_u31_matrix_candidates(
             m, registry("u05_ecosystem", "u06_demon_radar"),
-            risk_reviews={"sz000001": {"verified": True}},
+            risk_reviews={"sz000001": {
+                "verified": True, "review_id": "u31-risk-001",
+                "reviewer_id": "u31-risk-reviewer", "data_date": "2026-12-31",
+                "evidence_refs": ["risk-fact:2026-12-31"],
+            }},
         )
         self.assertEqual(r["candidates"][0]["tier"], "special")
         self.assertTrue(r["candidates"][0]["risk_review_verified"])
+
+    def test_unproven_risk_receipt_cannot_clear_pending_state(self):
+        m = matrix([ticket("u05_ecosystem"), ticket("u06_demon_radar")])
+        r = evaluate_u31_matrix_candidates(
+            m, registry("u05_ecosystem", "u06_demon_radar"),
+            risk_reviews={"sz000001": {"verified": True}},
+        )
+        self.assertEqual(r["candidates"][0]["tier"], "special_pending_risk_review")
+        self.assertEqual(r["candidates"][0]["risk_review_state"], "invalid")
 
     def test_input_is_not_mutated(self):
         m = matrix([ticket("u05_ecosystem"), ticket("u06_demon_radar")])
