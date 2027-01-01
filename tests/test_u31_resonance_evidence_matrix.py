@@ -837,7 +837,7 @@ class GeneralFusionViewConsumptionGuards(unittest.TestCase):
         self.assertNotIn("u08", roster)
         self.assertNotIn("u30", roster)
         self.assertNotIn("u31", roster)
-        self.assertEqual(r["ticket_arrival"]["declared_prefixes"],
+        self.assertEqual(r["ticket_arrival"]["declared_unit_prefixes"],
                          list(m.DECLARED_TICKET_PREFIXES))
 
     def test_dynamic_future_registered_public_unit_is_discovered(self):
@@ -855,7 +855,7 @@ class GeneralFusionViewConsumptionGuards(unittest.TestCase):
                                fusion_views=[f"u32={future}"])
         self.assertEqual(r["fusion_views"]["views"][0]["state"], "observed")
         self.assertIn("u32", r["fusion_views"]["unit_prefix_roster"])
-        self.assertEqual(r["ticket_arrival"]["declared_prefixes"],
+        self.assertEqual(r["ticket_arrival"]["declared_unit_prefixes"],
                          list(m.DECLARED_TICKET_PREFIXES))
 
     def test_unknown_authoritative_roster_rejects_fusion_views(self):
