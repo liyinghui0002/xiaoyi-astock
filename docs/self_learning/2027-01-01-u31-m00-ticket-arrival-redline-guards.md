@@ -77,6 +77,12 @@
 - **解决办法**：#532 分支的段 116 续节、PROGRESS、契约、报告写实施与实测；#525 分支演进稿 §9 只加 M-14 索引行（记录与标记，不改红线本体），并回读新 head。
 - **防复发**：报告 §五列「一览表、记录、接口与合并状态同步」表，逐项标注落点；状态分层里明确「M-14 标记 ≠ 到达层代码 ≠ 准入核销」。
 
+### 困难 11｜并发 main 前移让刚提交的 PR 立刻 freshness 失败
+- **现场**：开工回读 main `83003004`；推送 #525 head `207fdaf5` 后，`Compare PR base and head with current main`（Run `53061872071`）报 `pull_request_head_is_behind_or_diverged_from_target_base`、`head_behind_base=3`、`event_base_sha_stale=true`，原因是 main 并发前移 3 个 `reports: 自动运行产出` 到 `e7a562fd`。
+- **解决思路**：先下载精确 HEAD 的 Actions 日志读 `reasons`，再读 `ci/repository_freshness.py` 判定条件，而不是盲目 rebase 或 force push。
+- **解决办法**：`head_is_based_on_target = _is_ancestor(root, base_sha, head_sha)`、`event_base_sha_stale` 仅诊断；三个新提交只改 `reports/notifications/outbox/.worker.lock`，与本轮文件无冲突，故两分支各以 `ort` merge 同步 main，behind 回 0（#525 `c6366839`、#532 `222774c8`），不重写历史、不改 PR base。
+- **防复发**：每段推进末尾都做一次 main / PR head 实时回读；把「开工基线」与「当前主线」分两栏登记，前移时只补记不改写历史；优先 merge 同步而非 force push，避免制造 `pull_request_head_advanced_since_workflow_event`。
+
 ## 三、状态分层
 
 只读核查 / 优化报告 / M-14 标记 / 一览表与接口同步 / 到达层代码 / 27 项守卫 / 本地验收（preflight pass、manifest 29/0/2）/ 云仓摘要 / **精确 HEAD CI** / 已合并 / 四方接线 / 架构审查 / M-03 准入核销 / 综合评分实现 / 注册 / 调度 / 部署 / 自然运行 / 真实行情验收 / 生产验收互不冒充。

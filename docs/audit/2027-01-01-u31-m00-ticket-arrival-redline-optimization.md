@@ -16,6 +16,8 @@
 
 实时只读回读：main `83003004` 未前移；#532 head `b7cf8b78`（ahead 6 / behind 0、10 files、unstable）；#525 `684f621e`；#518 `edcb71e5`、#519 `6d9c2259`、#526 `834dcf4d`、#527 `c2df9a02` 均 Draft/Open；开放 PR 38（37 Draft）；`runtime-data` 快照仍 `7b2ee568`。
 
+**并发 main 前移补记**：本轮开工回读 main 为 `83003004`；08:2x +08 main 前移至 `e7a562fd`（3 个 `reports: 自动运行产出`，仅 `reports/notifications/outbox/.worker.lock`），导致 #525 `207fdaf5` 的 freshness 判 `head_behind_base=3` 失败（Run `53061872071`）。按 `ci/repository_freshness.py` 的祖先判定，两分支各以 `ort` merge 同步 main（不 rebase、不 force push、不改 PR base），behind 回 0：#525 `c6366839`、#532 `222774c8`。开工基线数值属历史事实，不改写。
+
 ## 二、发现的优化缺口
 
 1. **M-00 只在文档层，代码不可核验**：契约、单元蓝图、演进稿 §9/矩阵 §G/README §11/段 115 续节都写了「U31 只在自己接到前 30 个小单元（U01–U30）已发布推荐票之后再做综合评分/二次审核」，但唯一入口只有 `--review-lag-hours` 元数据，没有任何字段说明本次运行**是否接到票、接到几个、缺哪些**，也没有负向证据证明「票未到齐不等待、不催办、不阻塞、不凑数」和「不控制/不参与其他独立单元自我选票机制」。M-03 四步中的「隔离负向测试含不干预上游」此前只有 #519 加权排序与网络/时钟/dispatch 守卫，未覆盖 M-00 特有的等待/催办/凑数/写回/门禁路径。
@@ -39,7 +41,7 @@
 - **入口复跑（同 `7b2ee568` 只读快照）**：`ticket_arrival.state=partial_tickets_received`、`received_declared_prefix_count=11/30`、`review_eligible=False`、缺失 19 前缀 `u05/u08/u10/u11/u12/u14/u15/u16/u17/u18/u20/u21/u22/u23/u24/u25/u26/u27/u30`；`published_output_units=24`、`published_ticket_units=11`、`undeclared_loaded_units=[]`。
 - **输出不变性**：`items` 与段 113 基线**逐字节一致**；`status=matrix_ready`、127 行、46 多单元、45 待审核重合观察行、2 `fund_backed`、14 K 线形态、U26 11 历史共识组均不变 → 到达层纯描述、非门禁、fail-open。
 - **纪律**：11/30 只说明该只读快照中这些前缀没有带 symbol 的票箱行，属 UNKNOWN 观察差集；**不推断**上游单元是否出票、是否故障、是否被阻塞；按 M-00 此快照下二次审核/综合评分的到达条件未满足，原型仍只输出并列证据矩阵。
-- **验收**：`python3 tests/test_u31_resonance_evidence_matrix.py` 27 tests OK；`python3 -m unittest discover -s tests` 2999 tests / 3 failures（同一批已登记墙钟依赖历史 fixture：`test_override_force_closed`、`test_outputs_emit_keeps_reason_in_extra`、`test_outputs_plan_strong_boxes_with_reason`）；`ci/xiaoyi_full_mode_preflight.py --root .` = `pass`、`missing_files=[]`、`missing_rule_markers=[]`；`ci/governance_manifest.py --check` = 29 units / 0 errors / 2 warnings（`SCHEDULE_MAP_CRON_NOT_IN_WORKFLOW`，与 main 基线一致）。
+- **验收**：`python3 tests/test_u31_resonance_evidence_matrix.py` 27 tests OK；`python3 -m unittest discover -s tests` 2999 tests / 3 failures（同一批已登记墙钟依赖历史 fixture：`test_override_force_closed`、`test_outputs_emit_keeps_reason_in_extra`、`test_outputs_plan_strong_boxes_with_reason`）；`ci/xiaoyi_full_mode_preflight.py --root .` = `pass`、`missing_files=[]`、`missing_rule_markers=[]`；`ci/governance_manifest.py --check` = 29 units / 0 errors / 2 warnings（`SCHEDULE_MAP_CRON_NOT_IN_WORKFLOW`，与 main 基线一致）。 精确 HEAD CI 回执另段补记，本地验收不冒充 CI。
 
 ## 五、一览表、记录、接口与合并状态同步
 
@@ -53,7 +55,7 @@
 | 本报告 | `docs/audit/2027-01-01-u31-m00-ticket-arrival-redline-optimization.md` |
 | 自我学习箱 | `docs/self_learning/2027-01-01-u31-m00-ticket-arrival-redline-guards.md`（困难×解决思路×解决办法×防复发） |
 | 云仓 | `ai-cloud-workstation` 摘要同步（候选，不替代主仓权威进度） |
-| PR #525 演进补充稿 | §9 新增 M-14 索引行与 O12–O16 已核销优化登记；矩阵 §G、README §11、审计稿 §8 同步；head `684f621e` → **`207fdaf5`**（4 files，Draft/Open，记录与标记，不改红线本体） |
+| PR #525 演进补充稿 | §9 新增 M-14 索引行与 O12–O16 已核销优化登记；矩阵 §G、README §11、审计稿 §8 同步；head `684f621e` → `207fdaf5`（M-14 标记）→ **`c6366839`**（同步 main `e7a562fd` 后，4 files，Draft/Open，记录与标记，不改红线本体） |
 
 **接口与合并状态**：唯一入口仍为 `ci/u31_resonance_evidence_matrix.py`，唯一契约仍为 `docs/U31_RESONANCE_EVIDENCE_MATRIX_CONTRACT.md`；本轮**不新增接口**。PR #525 与 #532 均 Draft/Open，未合并、未注册、未调度、未部署；四方接线待办按契约第五节清单维持不变。
 
