@@ -47,7 +47,7 @@ class U31ReasonFusionTests(unittest.TestCase):
         self.assertEqual(result["exact_duplicate_group_count"], 0)
         self.assertEqual(result["complementarity_state"], "unknown_not_inferred")
         self.assertEqual(result["complementary_groups"], [])
-        self.assertEqual(result["reason_type_state"], "not_supplied_by_public_matrix")
+        self.assertEqual(result["reason_type_state"], "not_provided")
 
     def test_explicit_reason_types_are_grouped_but_not_called_complementary(self):
         result = build_u31_reason_fusion([
