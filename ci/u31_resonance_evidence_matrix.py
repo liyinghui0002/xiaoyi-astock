@@ -157,6 +157,8 @@ GOVERNANCE = {
     "review_eligible_is_score_trigger": False,
     "per_unit_arrival_observations_are_descriptive_only": True,
     "strong_box_contrast_is_arrival_count": False,
+    "fund_fusion_is_gate": False,
+    "fund_fusion_does_not_change_attitude": True,
     "blueprint_source": "PR #525 docs/blueprint-evolution/ (candidate, not main authoritative)",
 }
 
@@ -172,6 +174,7 @@ LIMITATIONS = (
     "--review-lag-hours 只是调用方声明的元数据，不读时钟、不推断时间、不改 cron 或调度组",
     "ticket_arrival 只登记已发布推荐票到达事实，不等待/不催办/不阻塞/不凑数；票到齐也不触发评分或门禁，不控制也不参与其他独立单元的自我选票机制",
     "per_unit_observations 只是逐已发布输出的票箱行描述性观察（box 行数与带 symbol 行数），不推断上游是否出票/故障/被阻塞；strong_box_contrast 仅作口径敏感性对照，不计入到达、不改 review_eligible",
+    "--fund-fusion 只是可选只读的 U13 资金证据融合视图引用；缺省关闭，启用时也只在 fund_support 并列追加描述性证据，不改 attitude 主判定、不改 items 其它字段、不成为 U31 前置门槛、不反向牵引 U13 选票机制",
     "unknown / insufficient_data / 无充分共振候选 不等于资金不认可、消息不存在或单元判断错误",
 )
 
@@ -341,6 +344,30 @@ def _items(payload: dict[str, Any], boxes: tuple[str, ...]) -> list[tuple[str, d
             if isinstance(row, dict):
                 out.append((box, row))
     return out
+
+
+def _fund_fusion_map(path: Path | None) -> tuple[dict[str, dict[str, Any]], str]:
+    """Optional read-only U13 fusion view; never gates or changes attitudes."""
+    if path is None:
+        return {}, "not_provided"
+    doc = _load_json(path)
+    if doc is None:
+        return {}, "unreadable"
+    if doc.get("rule_id") != "U13_FUND_ATTITUDE_FUSION_VIEW_001":
+        return {}, "rule_id_mismatch"
+    if doc.get("status") != "fusion_ready":
+        return {}, "fusion_not_ready"
+    rows = doc.get("items")
+    if not isinstance(rows, list):
+        return {}, "no_items"
+    out: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        symbol = str(row.get("symbol") or "").strip()
+        if symbol:
+            out[symbol] = row
+    return out, "observed"
 
 
 def _fund_attitude_map(documents: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
@@ -550,7 +577,8 @@ def build_matrix(outputs_dir: Path,
                  data_date: str | None,
                  facts_dir: Path | None = None,
                  cases_path: Path | None = None,
-                 review_lag_hours: int | None = None) -> dict[str, Any]:
+                 review_lag_hours: int | None = None,
+                 fund_fusion: Path | None = None) -> dict[str, Any]:
     result: dict[str, Any] = {
         "tool": "u31_resonance_evidence_matrix",
         "rule_id": RULE_ID,
@@ -587,6 +615,9 @@ def build_matrix(outputs_dir: Path,
         "pick_boxes": list(PICK_BOXES),
         "strong_boxes": sorted(STRONG_BOXES),
         "negative_boxes": list(NEGATIVE_BOXES),
+        "fund_fusion_path": str(fund_fusion) if fund_fusion else None,
+        "fund_fusion_state": "not_provided",
+        "fund_fusion_symbols": 0,
     }
     result["ticket_arrival"] = _ticket_arrival(documents, meta)
     if not outputs_dir.is_dir() or meta["files_seen"] == 0:
@@ -598,6 +629,9 @@ def build_matrix(outputs_dir: Path,
     result["status"] = "matrix_ready"
 
     fund_map = _fund_attitude_map(documents)
+    fusion_map, fusion_state = _fund_fusion_map(fund_fusion)
+    result["inputs"]["fund_fusion_state"] = fusion_state
+    result["inputs"]["fund_fusion_symbols"] = len(fusion_map)
     theme_doc = _unit_of(documents, "u11_theme_sentiment")
     ecosystem_doc = _unit_of(documents, "u05_ecosystem")
     hot_scores = _named_scores(theme_doc["payload"], "hot", "score") if theme_doc else {}
@@ -704,6 +738,20 @@ def build_matrix(outputs_dir: Path,
             "attitude": "not_observed", "sustained": None,
             "evidence_tier": None, "window_status": None, "source_unit": None,
         })
+        if fusion_map:
+            fusion = fusion_map.get(symbol)
+            fund["fusion"] = {
+                "state": "observed" if fusion else "not_observed",
+                "fund_fact_attitude": (fusion or {}).get("fund_fact_attitude"),
+                "source_independence": (fusion or {}).get("source_independence"),
+                "evidence_completeness": (fusion or {}).get("evidence_completeness"),
+                "risk_gaps": (fusion or {}).get("risk_gaps"),
+                "rule_id": "U13_FUND_ATTITUDE_FUSION_VIEW_001",
+                "does_not_change_attitude": True,
+                "is_gate": False,
+                "note": ("并列只读资金证据，不改 attitude 主判定；"
+                         "U13 已发布输出与 fund_flow_daily 事实同源，不重复计为独立证据"),
+            }
         news = _news_support(documents, symbol)
         shape = _price_shape(facts_dir, symbol, name, data_date)
 
@@ -902,6 +950,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--data-date", default=None,
                         help="caller-verified YYYY-MM-DD; never inferred from the clock")
     parser.add_argument("--cases", type=Path, default=None)
+    parser.add_argument("--fund-fusion", type=Path, default=None,
+                        help="optional read-only U13 fund-attitude fusion view JSON; "
+                             "never a gate, never changes the attitude verdict")
     parser.add_argument("--review-lag-hours", type=int, default=None,
                         help="caller-declared metadata only; no clock, no cron, no scheduling")
     parser.add_argument("--format", choices=("json", "markdown"), default="json")
@@ -909,7 +960,7 @@ def main(argv: list[str] | None = None) -> int:
                         help="optional local report path; default stdout only")
     args = parser.parse_args(argv)
     result = build_matrix(args.outputs_dir, args.data_date, args.facts_dir,
-                          args.cases, args.review_lag_hours)
+                          args.cases, args.review_lag_hours, args.fund_fusion)
     text = (json.dumps(result, ensure_ascii=False, indent=2)
             if args.format == "json" else markdown_report(result))
     if args.output is not None:

@@ -24,7 +24,7 @@
 | 调用方参数 | `--data-date`（必填）、`--facts-dir`、`--cases`、`--review-lag-hours`、`--format`、`--output` |
 | 唯一入口 | `ci/u31_resonance_evidence_matrix.py` |
 | 唯一契约 | `docs/U31_RESONANCE_EVIDENCE_MATRIX_CONTRACT.md` |
-| 守卫 | `tests/test_u31_resonance_evidence_matrix.py`（33 项；段 116 由 18 → 27 项含 M-00 到达层负向守卫，段 118 由 27 → 33 项含 M-15 逐单元观察守卫） |
+| 守卫 | `tests/test_u31_resonance_evidence_matrix.py`（38 项；段 116 18→27、段 118 27→33、段 121 33→38 含 U13 融合消费守卫） |
 | 注册/调度 | 均无；不写 `registry.py`、`PLANNED`、`ci/run_group.py`、`ci/schedule_registry.py`、cron |
 | 审核时点 | `--review-lag-hours` 仅元数据；现有 cron 最晚 `afterhours` UTC 7:10 / `watchdog` UTC 7:45，18:10–19:10 北京无对应组，须 Owner 单独指定 |
 
@@ -51,13 +51,13 @@
 
 24 单元 → 127 并列证据行、46 多单元、36 来源独立、15 来源未知、2 `fund_backed`、12 消息线索、25 题材命中、25 板块命中、14 K 线形态、45 待二次审核重合观察行（其中 2 行带资金支撑）；support 131 / observe 104 / doubted 0；U26 120 案例 → 11 历史共识组（仅交叉对照）。两个「来源独立 + 资金支撑 + K 线形态」结构标签行：`sz002268`（8 单元）、`sz002439`（6 单元）——结构描述，**不是推荐或排名**。
 
-33 项守卫 OK（段 118 后）；main 全量 3005 项中 3 项为已登记的墙钟依赖历史 fixture 失败，与本原型无关。
+38 项守卫 OK（段 121 后）；段 120 复用三方一致的 3 行夹具确定性修复后全量全绿，段 121 新增 U13 融合视图 16 项守卫与 U31 5 项消费守卫 → **3026 tests OK / 0 failures**，与本原型语义无关。
 
 ## 6. 准入清单（须 Owner 逐项核销）
 
 | # | 门槛 | 当前 |
 |---|---|---|
-| 1 | 历史快照 / 隔离测试验证来源独立性、重复引用、观点分歧、证据缺失、输出稳定性 | 33 项守卫已覆盖，待独立架构审查 |
+| 1 | 历史快照 / 隔离测试验证来源独立性、重复引用、观点分歧、证据缺失、输出稳定性 | 38 项守卫已覆盖，待独立架构审查 |
 | 2 | 「不合并总分、不排名」是否修订 | **Owner 显式指令已收到（2027-01-01 07:47 +08，M-00）**：授权 30 单元票出齐之后的下游事后综合评分，限定不得控制/参与独立单元自我选票机制；**文档化架构修订与实现准入未完成**，原型仍无总分/无排名；不复活 #519 中央加权排序 |
 | 3 | 架构审查通过后才决定独立单元实现 | 待 Owner |
 | 4 | registry / 六域映射正式纳入 | 未纳入 |
@@ -87,6 +87,20 @@
 - **落地**：`ticket_arrival` 新增 `ticket_box_scope`（口径声明、与 `items` 同源、`strong_box_only=False`）、`per_unit_observations`（逐已发布输出的 box 行数 / 带 symbol 行数 / 二态观察标签 / `upstream_ticket_state_inferred=False`）、`strong_box_ticket_units` 与 `strong_box_contrast_received_prefixes`（描述性口径敏感性对照）；`GOVERNANCE` 增 `per_unit_arrival_observations_are_descriptive_only=True`、`strong_box_contrast_is_arrival_count=False`；`LIMITATIONS` 增一条口径纪律。
 - **实测（同 `7b2ee568`）**：24 条逐单元观察＝24 份已发布输出；11 条 `symbol_bearing_pick_box_rows_observed`、13 条 `no_symbol_bearing_pick_box_rows_in_published_output`；强票箱对照 **10/30**，与 11 的差额来自 `u29_early_risk`（12 行全为 `pending`）。`received_declared_prefixes`、`review_eligible`、`items`、`summary` 与段 116 基线逐字节一致。
 - **守卫 27 → 33 项**：口径声明同源、观察覆盖每个已发布输出、观察不推断上游状态且无评分/门禁字段、强票箱对照不改到达计数、bounded 早退观察为空不凑数、30 票全到齐观察仍描述性且无评分。**不新增接口、不新增调度入口**。
+
+## 6.5 夹具确定性修复与四方接线只读对账（段 120，署名：混元英钊）
+
+- **授权判定**：Owner 08:51 +08「只要框架进度需要，经过验收的，不触碰红线的，你可以全权决定」；三项条件同时满足才自主决定。
+- **推进一**：复用 #518/#526/#527 三方**字节一致**的 3 行测试夹具确定性修复（`expire_at="2999-12-31"`、两处 `today="2026-12-31"` 显式传入），不改生产代码、不改 U31 语义、`items` 逐字节不变；本地全量 **3005 tests OK / 0 failures**，原型首次具备精确 HEAD CI 全绿条件。
+- **推进二**：对 `AGENTS.md` / preflight `REQUIRED_FILES` 与两个 `REQUIRED_MARKERS` / 启动自检段 / workflow 精确 paths 做**只读显式对账**：#519 `6d9c2259` 已登记 `UNIFIED_RESONANCE_SCREEN_001`（1/3/2/1），main 与 #532 四个文件均无 U31 登记。按 #519 Review 第二条「同一精确集成 HEAD 显式对账」与共享文件单写者纪律，**本轮不接线、不触碰四类文件**，只固化可核销清单。
+- **边界**：不写 main、不合并、不注册、不调度、不部署、不复活 #519 加权排序；CI 全绿不等于已合并或架构审查通过，只读对账不等于四方接线已核销。详见 `docs/audit/2027-01-01-u31-four-way-wiring-reconciliation-and-ci-green.md`。
+
+## 6.6 U13 资金证据可选只读消费（段 121，署名：混元英钊）
+
+- **背景**：Owner 08:57 +08 授权「对于 U31 需要的，可以扩展同步到其他单元；比如 U31 需要资金验证，但资金小单元目前还没做到，先帮其按这个小单元的设定综合全盘融合设定去完善」。
+- **按 U13 既有设定融合**：新增 `ci/u13_fund_attitude_fusion_view.py`（契约 `docs/U13_FUND_ATTITUDE_FUSION_VIEW_CONTRACT.md`、16 项守卫），复用 `core.fund_attitude` 的 `classify_fund_attitude` / `build_symbol_attitudes` / `classify_sector_flow_alignment` 与 `units.u13_fund_flow_windows` 窗口聚合，把 U13 已发布 `active` 行与 `fund_flow_daily` 已发布事实融合为并列资金证据；PIT 纪律、UNKNOWN 不补零、同源不重复计数。实测 87 行、`fund_backed` 22、87 行 `sector_flow_unknown`。
+- **U31 侧**：新增 `--fund-fusion <视图 JSON>` 与 `_fund_fusion_map()`，缺省关闭时 `items` 与段 118 基线逐字节一致；启用时只在 `fund_support` 并列追加 `fusion`（`fund_fact_attitude` / `source_independence` / `evidence_completeness` / `risk_gaps` / `is_gate=False` / `does_not_change_attitude=True`），**不改 `attitude` 主判定**、不改 `ticket_arrival`、不触发评分/排名/投票/注册。实测 55/127 行获得并列证据。
+- **红线**：`fund_fusion_is_gate=False`、`fund_fusion_does_not_change_attitude=True`；不改 `units/u13_fund_flow*.py` / `core/fund_attitude.py` / registry / 调度 / cron，不写回上游、不成为 U31 前置门槛（M-13）、不参与 U13 自我选票（M-00）。守卫 33 → 38 项。
 
 ## 7. 边界与状态分层
 

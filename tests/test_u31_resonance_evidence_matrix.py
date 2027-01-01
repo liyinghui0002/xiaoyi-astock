@@ -493,5 +493,100 @@ class TicketArrivalObservationGuards(unittest.TestCase):
         self.assertIs(a["review_eligible_is_score_trigger"], False)
 
 
+class FundFusionConsumptionGuards(unittest.TestCase):
+    """U13 fusion view is OPTIONAL read-only parallel evidence, never a gate."""
+    def setUp(self):
+        self._td = tempfile.TemporaryDirectory()
+        self.root = Path(self._td.name)
+        self.outputs, self.facts = _fixture(self.root)
+        self.fusion_path = self.root / "fusion.json"
+        _write(self.fusion_path, {
+            "tool": "u13_fund_attitude_fusion_view",
+            "rule_id": "U13_FUND_ATTITUDE_FUSION_VIEW_001",
+            "status": "fusion_ready",
+            "items": [{
+                "symbol": "sz000001",
+                "fund_fact_attitude": {"rule": "FUND_ATTITUDE_001",
+                                       "attitude": "fund_backed",
+                                       "window_status": {"3": "complete", "5": "complete"}},
+                "source_independence": {"state": "shared_source_only",
+                                        "distinct_source_count": 1},
+                "evidence_completeness": "u13_and_fact_attitude_observed",
+                "risk_gaps": ["sector_fund_flow_fact_missing"],
+            }],
+        })
+        self.off = m.build_matrix(self.outputs, "2026-12-31", self.facts,
+                                  review_lag_hours=4)
+
+    def tearDown(self):
+        self._td.cleanup()
+
+    def test_fund_fusion_default_off_keeps_items_unchanged(self):
+        self.assertEqual(self.off["inputs"]["fund_fusion_state"], "not_provided")
+        self.assertEqual(self.off["inputs"]["fund_fusion_symbols"], 0)
+        self.assertTrue(all("fusion" not in i["fund_support"] for i in self.off["items"]))
+
+    def test_fund_fusion_is_optional_and_never_a_gate(self):
+        g = self.off["governance"]
+        self.assertIs(g["fund_fusion_is_gate"], False)
+        self.assertIs(g["fund_fusion_does_not_change_attitude"], True)
+        r = m.build_matrix(self.outputs, "2026-12-31", self.facts,
+                           review_lag_hours=4, fund_fusion=self.fusion_path)
+        self.assertEqual(r["status"], "matrix_ready")
+        self.assertEqual(r["inputs"]["fund_fusion_state"], "observed")
+        self.assertEqual(r["inputs"]["fund_fusion_symbols"], 1)
+        self.assertEqual(r["ticket_arrival"]["state"], self.off["ticket_arrival"]["state"])
+        self.assertIs(r["ticket_arrival"]["review_eligible"], False)
+
+    def test_fund_fusion_does_not_change_attitude(self):
+        r = m.build_matrix(self.outputs, "2026-12-31", self.facts,
+                           review_lag_hours=4, fund_fusion=self.fusion_path)
+        self.assertEqual(len(r["items"]), len(self.off["items"]))
+        for new, old in zip(r["items"], self.off["items"]):
+            self.assertEqual(new["fund_support"]["attitude"],
+                             old["fund_support"]["attitude"])
+            self.assertEqual({k: v for k, v in new.items() if k != "fund_support"},
+                             {k: v for k, v in old.items() if k != "fund_support"})
+            if "fusion" in new["fund_support"]:
+                self.assertEqual({k: v for k, v in new["fund_support"].items()
+                                  if k != "fusion"}, old["fund_support"])
+        row = next(i for i in r["items"] if i["symbol"] == "sz000001")
+        self.assertEqual(row["fund_support"]["fusion"]["state"], "observed")
+        self.assertEqual(row["fund_support"]["fusion"]["fund_fact_attitude"]["attitude"],
+                         "fund_backed")
+        self.assertIs(row["fund_support"]["fusion"]["does_not_change_attitude"], True)
+        self.assertIs(row["fund_support"]["fusion"]["is_gate"], False)
+
+    def test_fund_fusion_bounded_states(self):
+        bad = [
+            (self.root / "missing.json", "unreadable"),
+        ]
+        _write(self.root / "wrong_rule.json", {"rule_id": "OTHER", "status": "fusion_ready",
+                                               "items": []})
+        _write(self.root / "not_ready.json",
+               {"rule_id": "U13_FUND_ATTITUDE_FUSION_VIEW_001",
+                "status": "no_fund_fact", "items": []})
+        bad += [(self.root / "wrong_rule.json", "rule_id_mismatch"),
+                (self.root / "not_ready.json", "fusion_not_ready")]
+        for path, state in bad:
+            r = m.build_matrix(self.outputs, "2026-12-31", self.facts,
+                               review_lag_hours=4, fund_fusion=path)
+            self.assertEqual(r["inputs"]["fund_fusion_state"], state, state)
+            self.assertEqual(r["status"], "matrix_ready")
+            self.assertTrue(all("fusion" not in i["fund_support"] for i in r["items"]))
+
+    def test_fund_fusion_fields_are_descriptive_only(self):
+        r = m.build_matrix(self.outputs, "2026-12-31", self.facts,
+                           review_lag_hours=4, fund_fusion=self.fusion_path)
+        for item in r["items"]:
+            fusion = item["fund_support"].get("fusion")
+            if fusion:
+                for banned in ("score", "rank", "weight", "vote", "total_score"):
+                    self.assertNotIn(banned, fusion, banned)
+                self.assertIs(fusion["is_gate"], False)
+        for key in ("composite_score", "weighted_sum", "ranking", "vote"):
+            self.assertIs(r["governance"][key], False, key)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

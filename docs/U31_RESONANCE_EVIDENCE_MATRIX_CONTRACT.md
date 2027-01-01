@@ -14,12 +14,13 @@ python ci/u31_resonance_evidence_matrix.py \
   --data-date <调用方已核实 YYYY-MM-DD> \
   [--facts-dir <只读事实池>] \
   [--cases <U26 cases.jsonl>] \
+  [--fund-fusion <U13 只读资金融合视图 JSON>] \
   [--review-lag-hours N] \
   [--format json|markdown] \
   [--output <本地报告>]
 ```
 
-守卫：`tests/test_u31_resonance_evidence_matrix.py`（**33 项**，含静态红线守卫、M-00 到达层负向守卫与 M-15 逐单元观察守卫；段 116 由 18 → 27 项、段 118 由 27 → 33 项）。报告：`docs/audit/2027-01-01-u31-resonance-evidence-matrix-check-and-plan.md`，段 116 优化报告 `docs/audit/2027-01-01-u31-m00-ticket-arrival-redline-optimization.md`，段 118 优化报告 `docs/audit/2027-01-01-u31-m00-arrival-observability-optimization.md`。单元蓝图：`docs/unit_blueprints/U31-cross-unit-resonance.md`。接口登记：`docs/deployment.md` 第二十二节。
+守卫：`tests/test_u31_resonance_evidence_matrix.py`（**38 项**，含静态红线守卫、M-00 到达层负向守卫、M-15 逐单元观察守卫与 U13 融合消费守卫；段 116 由 18 → 27 项、段 118 由 27 → 33 项、段 121 由 33 → 38 项）。报告：`docs/audit/2027-01-01-u31-resonance-evidence-matrix-check-and-plan.md`，段 116 优化报告 `docs/audit/2027-01-01-u31-m00-ticket-arrival-redline-optimization.md`，段 118 优化报告 `docs/audit/2027-01-01-u31-m00-arrival-observability-optimization.md`。单元蓝图：`docs/unit_blueprints/U31-cross-unit-resonance.md`。接口登记：`docs/deployment.md` 第二十二节。
 
 | 参数 | 语义 | 缺省行为 |
 |---|---|---|
@@ -27,6 +28,7 @@ python ci/u31_resonance_evidence_matrix.py \
 | `--data-date` | 调用方已核实日期，**绝不读时钟推断今天** | 缺省 `date_unspecified`，非法形状 `invalid_date` |
 | `--facts-dir` | 只读取 `market_kline_daily_<symbol>/<YYYY-MM-DD>/latest.json.gz` 等已发布事实 | 缺省则 `price_shape.state=not_observed` |
 | `--cases` | U26 历史案例共识，仅交叉对照不与当日混算 | 缺省 `state=not_provided` |
+| `--fund-fusion`（段 121） | 可选只读 U13 资金态度融合视图 JSON；**缺省关闭、非门禁、不改 `attitude` 主判定** | 缺省 `fund_fusion_state=not_provided`，`items` 与段 118 基线逐字节一致；bounded 状态 `rule_id_mismatch` / `fusion_not_ready` / `unreadable` / `no_items` 均早退 |
 | `--review-lag-hours` | 调用方声明的「推荐后 3–4 小时审核」滞后，**仅元数据** | 缺省 `review_lag_note` 声明不臆造时点；越界 `invalid_review_lag` |
 
 **bounded 状态**：`date_unspecified` / `invalid_date` / `invalid_review_lag` / `no_outputs` / `date_mismatch_only` / `matrix_ready`。零网络、零时钟、零日历、不读 GitHub、默认 stdout 不写盘。
@@ -48,6 +50,8 @@ python ci/u31_resonance_evidence_matrix.py \
 | `ticket_arrival_is_gate` / `upstream_vote_mechanism_participation` / `review_eligible_is_score_trigger` | `False` | M-00 唯一红线；到达层不得成为门禁、不得参与选票、不得触发评分 |
 | `ticket_readiness_is_descriptive_only` | `True` | M-00：只登记已发布推荐票到达事实，不等待/催办/阻塞/凑数 |
 | `per_unit_arrival_observations_are_descriptive_only` | `True` | M-15：逐单元到达观察只是描述性证据，不推断上游出票状态 |
+| `fund_fusion_is_gate` | `False` | 段 121：U13 融合视图不得成为 U31 前置门槛 |
+| `fund_fusion_does_not_change_attitude` | `True` | 段 121：只在 `fund_support` 并列追加描述性证据，不改主判定 |
 | `strong_box_contrast_is_arrival_count` | `False` | M-15：强票箱口径敏感性对照不计入到达计数、不改 `review_eligible` |
 
 静态守卫断言源码可执行 token 中不存在 `RESONANCE_WEIGHTS` / `resonance_score` / `top_symbols` / 按分数排序等，且不存在 `requests.get` / `datetime.now` / `now_sh` / `subprocess` / `GITHUB_TOKEN` / `run_group` / `dispatch_workflow`。
@@ -61,7 +65,7 @@ python ci/u31_resonance_evidence_matrix.py \
 | `unit_evidence` | 逐单元 `unit_id` / `box` / `stance`（support/observe）/ 原始 `reason` / 原始 `score` 透传 / `source_ids` / `fact_ref` / `source_timestamp` / `risks` / `invalid_conditions` | 不加工、不覆盖、不否决上游 |
 | `source_independence` | `state`（`independent_with_some_shared` / `partial_independence` / `shared_source_only` / `unknown`）、`distinct_source_refs`、`shared_source_refs`、`distinct_source_ref_count` | **单元数 ≠ 独立证据数**；同来源重复引用不重复计数；字段缺失一律 unknown（§2.5 禁止②） |
 | `divergence` | `doubt_units`、`opposing_reasons`、`observe_only_units`、`observe_reasons`、`risks`、`invalid_conditions` | 保留反对意见与失效条件（§2.5 输出要求） |
-| `fund_support` | `core.fund_attitude` 五态（`fund_backed` / `fund_balanced` / `fund_withdrawing` / `fund_divergent` / `insufficient_data` / `not_observed`）+ `evidence_tier` / `window_status` | 窗口不完整不代理补齐，不用量价/换手补齐 |
+| `fund_support` | `core.fund_attitude` 五态（段 121 起可选并列追加 `fusion` 只读 U13 融合证据，不改主判定）（`fund_backed` / `fund_balanced` / `fund_withdrawing` / `fund_divergent` / `insufficient_data` / `not_observed`）+ `evidence_tier` / `window_status` | 窗口不完整不代理补齐，不用量价/换手补齐 |
 | `news_support` | U10 个股公告线索、U15/U16 全局新闻线索、U27 展示分区、`published_at_state` | `published_at=missing` 不等于消息不存在或已验证；全局新闻不归因个股 |
 | `theme_heat` / `sector_move` | 单元 `main_lines` × U11 `hot` / U05 `top_boards` 精确同名 | `unit_level_only=True`、`attribution=unit_declared_main_line_exact_name_match`，不臆造个股成分映射 |
 | `price_response` | `not_observed` | U30 未注册 / 无公开输出，不臆造价格响应矩阵 |
@@ -101,7 +105,7 @@ python ci/u31_resonance_evidence_matrix.py \
 
 **段 118 逐单元可核验化实测（同快照）**：`per_unit_observations` 共 **24 条**（＝`documents_loaded`），其中 **11 条** `symbol_bearing_pick_box_rows_observed`（与 `published_ticket_units` 逐项一致）、**13 条** `no_symbol_bearing_pick_box_rows_in_published_output`（属已发布输出但此口径下无带 symbol 票箱行，仍列入 `published_output_units`，不推断未出票/故障/被阻塞）。`ticket_box_scope` 显式声明票箱行口径与 `items` 同源且含观察类 box；`strong_box_ticket_units` 10 个 / `strong_box_contrast_received_prefix_count=10`，与到达计数 11 的差额来自 `u29_early_risk`（12 行全为 `pending`，无 `STRONG_BOXES` 票箱行）——这只是口径敏感性对照，**不改 `received_declared_prefixes`、`review_eligible` 或 `items`**。`items` 与 `summary` 与段 116 基线仍逐字节一致。
 
-## 五、四方接线待办（本轮不执行）
+## 五、四方接线待办（段 120 已做只读显式对账，仍不执行）
 
 `AGENTS.md` 规则段、`ci/xiaoyi_full_mode_preflight.py` 的 `REQUIRED_FILES` 与两个 `REQUIRED_MARKERS` 元组、`docs/self_learning/xiaoyi-full-mode-startup-selfcheck.md` 接手段、`.github/workflows/test-pre-layout.yml` 精确 paths 与专项步骤——这四类共享文件当前被 Draft PR #518（及 #519）认领，#519 Review 第二条要求「在同一精确集成 HEAD 上显式对账，而非各自独立绿勾」。本轮基于最新 main `83003004` 且**不触碰**这四类文件，避免制造新的冲突；待 Owner 决定 #514/#518/#519 与本 PR 的合并顺序后，按以下清单逐项核销：
 
@@ -112,16 +116,19 @@ python ci/u31_resonance_evidence_matrix.py \
 
 新增守卫测试位于 `tests/` 下，会被现有 U28 `unit-tests` 全量发现，故本轮即使不改 workflow 也能获得精确 HEAD CI 覆盖。
 
+**段 120 只读显式对账补记（署名：混元英钊）**：以各分支精确 HEAD 的 `git show` 对四个共享文件计数，`UNIFIED_RESONANCE_SCREEN_001` 在 #519 `6d9c2259` 已登记（AGENTS 1 / preflight 3 / 启动自检 2 / workflow 1），main `76a79c79` 与 #532 `23c9359d` 四个文件均无 U31 登记，#518 在 AGENTS.md 登记 `U14_INDEX_PROVIDER_RIGHTS_GATE_001` 等规则段。按 #519 Review 第二条「同一精确集成 HEAD 上显式对账，而非各自独立绿勾」与 AGENTS §746 共享文件单写者纪律，**本轮不追加 U31 规则 ID、不触碰四类文件**，待 Owner 决定合并顺序后在集成 HEAD 按 §五清单核销；完整对账表与判定见 `docs/audit/2027-01-01-u31-four-way-wiring-reconciliation-and-ci-green.md`。
+
 ## 六、状态分层与重启条件
 
 契约已写 / 原型代码存在 / 本地守卫测试 / 精确 HEAD CI / 已合并 / 规则四方接线 / 架构审查 / 独立单元实现 / registry 注册 / 调度组与 cron / 部署 / 自然运行回执 / 真实行情验收 / 生产验收互不冒充。
 
-**重启条件**：① 来源独立性、重复引用、观点分歧、证据缺失、输出稳定性在历史快照与隔离测试中复核通过；② Owner 显式指令已收到（2027-01-01 07:47 +08，M-00 限定授权事后综合评分），仍须完成文档化架构修订与准入核销（演进稿 §7 / M-03 四步）；段 116 落地到达层只读证据与负向守卫、段 118 落地逐单元可核验观察与口径敏感性对照，**均不等于准入核销或综合评分实现**；③ Owner 批准 U31 从只读原型进入独立单元实现并指定审核时点/调度组；④ 权威个股成分映射、消息发布时间、真实 PIT K 线具备后才可增强对应维度；⑤ 59-B 呼应升格仍须 `checkpoint_ready` 且 59-C 上界 >0。
+**重启条件**：① 来源独立性、重复引用、观点分歧、证据缺失、输出稳定性在历史快照与隔离测试中复核通过；② Owner 显式指令已收到（2027-01-01 07:47 +08，M-00 限定授权事后综合评分），仍须完成文档化架构修订与准入核销（演进稿 §7 / M-03 四步）；段 116 落地到达层只读证据与负向守卫、段 118 落地逐单元可核验观察与口径敏感性对照，**均不等于准入核销或综合评分实现**；③ Owner 批准 U31 从只读原型进入独立单元实现并指定审核时点/调度组；④ 权威个股成分映射、消息发布时间、真实 PIT K 线具备后才可增强对应维度；⑤ 59-B 呼应升格仍须 `checkpoint_ready` 且 59-C 上界 >0；⑥ U31 自然运行中是否默认启用 `--fund-fusion` 属独立 Owner 决策，本轮只提供可选只读消费。
 
 ## 七、验收命令
 
 ```
-python3 tests/test_u31_resonance_evidence_matrix.py -v   # 33 项
+python3 tests/test_u31_resonance_evidence_matrix.py -v   # 38 项
+python3 tests/test_u13_fund_attitude_fusion_view.py -v   # 16 项（段 121）
 python3 ci/u31_resonance_evidence_matrix.py --outputs-dir <只读输出池> --facts-dir <只读事实池> \
   --data-date <已核实日期> --cases <U26 cases.jsonl> --review-lag-hours 4 --format markdown
 python3 -m unittest discover -s tests
@@ -134,3 +141,8 @@ main 基线全量测试存在 3 项已登记的历史墙钟依赖 fixture 失败
 **段 116 本地验收补记（未冒充精确 HEAD CI）**：27 项守卫 OK；全量 `2999 tests / 3 failures`（较 #532 精确 HEAD 的 2990 多 9 项新增守卫，3 项仍为同一批已登记墙钟 fixture）；`python3 ci/xiaoyi_full_mode_preflight.py --root .` = `pass`、`missing_files=[]`、`missing_rule_markers=[]`；`python3 ci/governance_manifest.py --check` = 29 units / 0 errors / 2 warnings（`SCHEDULE_MAP_CRON_NOT_IN_WORKFLOW` 两项，与 main 基线一致）。段 116 精确 HEAD `1a95247a` 的 CI 回执见 PROGRESS 第一百一十七段（freshness SUCCESS；unit-tests / notification-safety 均因同样 3 项 2999 tests / 3 failures 基线 fixture 失败）。
 
 **段 118 本地验收补记（未冒充精确 HEAD CI）**：33 项守卫 OK；全量 `3005 tests / 3 failures`（较段 116 的 2999 多 6 项新增守卫，3 项仍为同一批已登记墙钟 fixture）；preflight `pass`、`missing_files=[]`、`missing_rule_markers=[]`；manifest 29 units / 0 errors / 2 warnings。段 118 精确 HEAD `8a4ad39e` 的 CI 回执见 PROGRESS 第一百一十九段（freshness SUCCESS；unit-tests / notification-safety 均因同样 3 项 3005 tests / 3 failures 基线 fixture 失败）；本地验收不冒充 CI。
+
+**段 120 夹具确定性与全绿验收补记**：Owner 08:51 +08 授权「只要框架进度需要，经过验收的，不触碰红线的，你可以全权决定」，据此复用 #518/#526/#527 三方**字节完全一致**的 3 行测试夹具确定性修复（`expire_at="2999-12-31"`、两处 `today="2026-12-31"` 显式传入），本地 `python3 -m unittest discover -s tests` = **3005 tests OK / 0 failures**（此前 3005 / 3 failures），33 项 U31 守卫 OK、preflight `pass`、manifest 29/0/2。修复不改任何生产代码、不改 U31 语义与 `items`，U31 原型首次具备精确 HEAD CI 全绿条件；CI 回执另段补记，本地验收不冒充 CI。
+
+
+**段 121 本地验收补记（未冒充精确 HEAD CI）**：U13 只读全盘融合视图 `ci/u13_fund_attitude_fusion_view.py`（契约 `docs/U13_FUND_ATTITUDE_FUSION_VIEW_CONTRACT.md`、16 项守卫）按 U13 既有设定复用 `core.fund_attitude` 单一语义源，把 U13 已发布 10 行 `active` 与 `fund_flow_daily/2026-12-31` 的 10202 条已发布事实融合为 **87 行并列资金证据**（`fund_backed` 22 / `fund_withdrawing` 11 / `fund_divergent` 11 / `insufficient_data` 43、87 行 `sector_flow_unknown`）；U31 新增可选 `--fund-fusion` 后 **55/127 行**获得并列融合证据，`attitude` 主判定变化 0 行、`items` 其它字段逐字节一致。38 项 U31 守卫 + 16 项 U13 守卫 OK；全量 **3026 tests OK / 0 failures**；preflight `pass`、manifest 29/0/2。**不成为 U31 前置门槛、不改 U13 选票机制、不启用评分**。
