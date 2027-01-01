@@ -1,6 +1,6 @@
-# 跨单元融合视图｜通用契约（U31 按需扩展至任意小单元）
+# 跨单元融合视图｜通用契约（U31 按需扩展至已注册公开单元）
 
-- **优化标记**：M-18｜Owner 泛化授权：比喻可扩到任意 U01–U30 单元（署名：**混元英钊**）
+- **优化标记**：M-18｜Owner 泛化授权：按需扩到任意已注册公开单元（署名：**混元英钊**）
 - **性质**：**纪律契约与统一信封**，不是中央评分器、不是门禁、不是注册/调度/部署动作、不是任何单元的选票改写
 - **触发与授权**：Owner 2027-01-01 09:34 +08「我只是一个比喻，他可以扩展到任何一个小单元！只要U31需要，不改变原小单元红线总框架红线。同步优化升级式升级」，澄清 08:57 +08 的「资金小单元」只是**举例**；叠加 08:51 +08「只要框架进度需要，经过验收的，不触碰红线的，你可以全权决定」
 - **权威关系**：不新增章号、不改写 §47/§48 与 §48.5 既有续节、不替代 main 权威母版 `docs/blueprint.md`；不修改任何 `units/u*.py`、`core/*`、`registry.py`、调度组、cron、`runtime-data`；与 `docs/U13_FUND_ATTITUDE_FUSION_VIEW_CONTRACT.md` / `docs/U11_THEME_HEAT_FUSION_VIEW_CONTRACT.md` 是「通用纪律 → 单元实例」关系，实例契约不得与本契约冲突
@@ -13,7 +13,15 @@
 | **M-13 GPT 设置原始要求**：每个单元独立、互相协同、互不干扰；综合层只消费各单元已产出的结果，不反向成为各单元的前置门槛 | 每个融合视图按**该单元自身设定**做只读全盘融合；`not_a_u31_prerequisite=True`；视图缺省关闭，U31 是否消费属独立可选决策；不新增跨单元门禁 |
 | **各原小单元自身红线 / 总框架红线** | 不改选票/评分/候选/推荐状态/策略参数/阈值/调度组/输出结构；不新造第二套语义源；用户 12-06 / v3.4「不合并总分、不排名」与 #519 Review 否决的 `resonance_score` / `top_symbols` 继续有效；§47.2/§47.4 禁止中央评分与推荐裁决继续有效 |
 
-**适用范围**：`u01`–`u30` 声明性前缀共 30 个（`ci/u31_resonance_evidence_matrix.py DECLARED_TICKET_PREFIXES`，`registry_based=False`，不是注册名单）。只要 U31 需要，即可按本契约新增某单元的融合视图实例；U31 自身不是被融合对象。U08 私有排除、U30 未注册等既有事实不在此臆造。
+**适用范围**：通用融合视图不再固定U01–U30；每次按需从 `registry.py` 经 `ci.governance_manifest.build_manifest()` 动态发现已注册、公开、manifest一致性通过的单元前缀。私有单元、未注册单元、身份/角色/隐私状态UNKNOWN的单元均拒绝消费；U31自身不作为自己的融合来源。未来新单元只有实际注册且通过公开/身份核验后才会动态出现，不预设U32或其他编号。**M-00票箱到达观察仍严格固定U01–U30**，与通用fusion view scope完全分离。
+
+### M-18 动态scope与M-00固定scope隔离（P0修订）
+
+- M-00的 `DECLARED_TICKET_PREFIXES=U01–U30` 仅描述票箱到达观察，不是注册名单，也不能作为通用fusion view的范围。
+- 通用fusion view的 `unit_prefix_roster` 每次按现有权威manifest动态生成，只纳入非私有、身份唯一、manifest一致性通过的注册单元；未来新增单元仅在实际注册并通过资格/公开核验后自然发现，不创建编号占位。
+- 若manifest不可用、schema/一致性/隐私排除清单异常，所有fusion view输入均标记 `registry_unknown` 并fail-closed；不得回退到静态U01–U30。
+- 每个视图的 `unit_scope` 必须精确等于manifest完整 `unit_id`，`data_date` 必须等于矩阵调用方声明日期；视图文件或父路径为符号链接时拒绝。
+- 该动态scope只决定哪些公开视图可被并列读取，不构成正式票资格、评分、门禁、前置条件，也不改变任何上游单元逻辑。
 
 ## 二、「同步优化升级式升级」纪律
 
@@ -35,8 +43,8 @@
 | 键 | 要求 |
 |---|---|
 | `view_kind` | 恒 `cross_unit_fusion_view` |
-| `unit_prefix` | `u01`–`u30` 之一，与视图所属单元一致 |
-| `unit_scope` | 该单元的 `unit_id` 或既有设定标识 |
+| `unit_prefix` | 当前权威manifest中已注册公开单元的动态前缀，与视图所属单元一致 |
+| `unit_scope` | 必须与权威manifest中的完整 `unit_id` 精确相等 |
 | `rule_id` | 该实例唯一规则 ID（如 `U13_FUND_ATTITUDE_FUSION_VIEW_001` / `U11_THEME_HEAT_FUSION_VIEW_001`） |
 | `status` | 仅 `fusion_ready` 可被 U31 消费；其余为 bounded 状态 |
 | `data_date` | 调用方已核实日期，视图绝不读时钟推断 |
@@ -55,8 +63,8 @@ python ci/u31_resonance_evidence_matrix.py \
   [--fund-fusion <U13 视图 JSON>]                     # 段 121 兼容通道，不变
 ```
 
-- `--fusion-view` 解析为 `unit_prefix` → 视图路径；可同时提供多个不同单元，彼此**并列**、不混算、不合并成一列；
-- 信封校验 bounded 状态：`unreadable` / `view_kind_mismatch` / `unit_prefix_mismatch` / `prefix_out_of_scope` / `rule_id_mismatch` / `fusion_not_ready` / `redline_violation_rejected` / `no_items` / `observed`；任何异常都只是登记状态，矩阵仍 `matrix_ready`，不抛异常、不凑数；
+- `--fusion-view` 解析为 `unit_prefix` → 视图路径；每次按权威manifest动态校验前缀、公开/私有状态与完整unit_id，不固定U01–U30；可同时提供多个不同单元，彼此**并列**、不混算、不合并成一列；
+- 信封校验 bounded 状态：`registry_unknown` / `prefix_out_of_scope` / `path_symlink_rejected` / `unreadable` / `view_kind_mismatch` / `unit_prefix_mismatch` / `unit_scope_mismatch` / `data_date_mismatch` / `rule_id_mismatch` / `fusion_not_ready` / `redline_violation_rejected` / `no_items` / `observed`；任何异常都只是登记状态，矩阵仍 `matrix_ready`，不抛异常、不凑数；
 - 顶层新增 `fusion_views` 只读层（状态、逐视图登记、匹配行数），**不改 `ticket_arrival` / `summary` / `status` / `governance` 恒值语义**；
 - 仅在有 `observed` 视图时，每行 `items[*]` 并列追加 `fusion_evidence`：按 `unit_prefix` 分组的白名单描述性字段（`state` / `unit_scope` / `rule_id` / `attribution` / `unit_level_only` / `evidence_completeness` / `risk_gaps` / `source_independence` / `evidence`），恒带 `does_not_change_attitude=True`、`is_gate=False`、`does_not_change_upstream=True`；
 - **不改** `fund_support.attitude` 主判定、不改 `theme_heat` / `sector_move` / `news_support` / `price_shape` 等任何既有字段、不改 `items` 其它字段、不改 `ticket_arrival`、不触发评分/排名/投票/裁决/注册；
