@@ -1023,7 +1023,19 @@ def build_matrix(outputs_dir: Path,
     fusion_map, fusion_state = _fund_fusion_map(fund_fusion)
     result["inputs"]["fund_fusion_state"] = fusion_state
     result["inputs"]["fund_fusion_symbols"] = len(fusion_map)
-    view_maps, view_states = _fusion_view_map(fusion_views)
+    public_unit_map = _public_fusion_unit_map() if fusion_views else None
+    result["fusion_views"]["unit_prefix_roster"] = (
+        sorted(public_unit_map) if public_unit_map is not None else []
+    )
+    result["fusion_views"]["unit_prefix_roster_is_authoritative_roster"] = (
+        public_unit_map is not None
+    )
+    result["fusion_views"]["unit_prefix_roster_state"] = (
+        "verified" if public_unit_map is not None
+        else "unknown" if fusion_views else "not_loaded"
+    )
+    result["fusion_views"]["views"] = []
+    view_maps, view_states = _fusion_view_map(fusion_views, public_unit_map, data_date)
     result["fusion_views"]["views"] = view_states
     result["fusion_views"]["state"] = (
         "parallel_evidence_attached" if view_maps else
