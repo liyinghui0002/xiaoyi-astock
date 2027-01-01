@@ -176,6 +176,13 @@ class FunctionalGuards(unittest.TestCase):
             self.assertEqual(s[k], "evidence_absent")
         self.assertEqual(s["G14_natural_run_and_production"], "not_observed")
 
+    def test_11b_dynamic_dimension_gate_replaces_fixed_four_cycle_target(self):
+        gates = {g["gate_id"]: g for g in self.r["registration_readiness"]["gates"]}
+        gate = gates["G04_four_cycle_scoring"]
+        self.assertIn("动态WHAT维度registry", gate["requires"])
+        self.assertIn("legacy", gate["requires"])
+        self.assertIn("动态WHAT维度", gate["basis"])
+
     def test_12_ticket_coverage_basis_reports_10_of_30(self):
         g = next(x for x in self.r["registration_readiness"]["gates"]
                  if x["gate_id"] == "G03_m00_ticket_arrival")
