@@ -239,3 +239,11 @@ GitHub文档说明`queue: max`最多允许100个pending运行；这会改变生�
 - **U13 PR #559**：Draft/Open；HEAD `03b31dd23345dea61602fc0f764c8cace65d54a5`；同一main base；1 ahead / 0 behind。Core/U28/Freshness三条已触发工作流均SUCCESS；Core/U28日志各为2980 tests / OK；U13 flow-window专项35项由PR正文记录，待进一步独立核对日志；此路径未触发U27。
 - U13证据登记表为空，故生产成交额分母比值保持UNKNOWN；净额窗口可独立使用，不将不可信分母混入评分。
 - U31仍未注册、调度、部署或生产运行；动态评分、回放、样本外、reviewer身份/证据正文、raw-source lineage、语义融合与跨仓自动同步仍未完成。以上仅为候选分支CI，不是生产验收。
+
+
+### U31 fact_ref内部内容完整性：最新精确HEAD状态（2027-01-02 +08）
+
+- 当前PR #557 HEAD为 `c6168f48b09f06d0fb394d1ce6f068d967a710d5`，相对main `9b68f49daa5b396427fc0c688032e733234c1f95` 为24 ahead / 0 behind；Core/U27/U28/Freshness四条精确HEAD工作流全部SUCCESS，Core/U28均3236 tests / OK，manifest 29/0/2。
+- `ci/u31_fact_lineage.py` 已接入U31证据矩阵：验证公开fact_ref与本地不可变事实快照的SHA-256内容一致性；7项专项测试通过。
+- 该验证不等于raw-source lineage或供应商认证；供应商/采集器身份、原始来源真实性、授权、来源独立性仍UNKNOWN/未接通。source_ids或fact_ref字符串差异不能证明独立供应商。
+- 动态WHAT评分计算、历史回放、样本外验证、可信reviewer身份与证据正文认证、语义互补/冲突融合仍未完成。U31仍未注册、调度、部署或生产运行。
