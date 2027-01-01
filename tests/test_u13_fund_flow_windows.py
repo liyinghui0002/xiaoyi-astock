@@ -24,6 +24,8 @@ def rows(n=20, *, collected_late=False):
                              else d.isoformat()),
             "net_amount": 100.0 if i % 2 == 0 else -50.0,
             "turnover_amount": 1000.0,
+            "turnover_amount_unit": "CNY",
+            "turnover_amount_unit_evidence": "fixture_verified_cny",
             "vendor": "eastmoney",
             "source": "eastmoney_stock_moneyflow",
             "amount_unit": "CNY",
@@ -46,6 +48,41 @@ class U13FundFlowWindowTests(unittest.TestCase):
         sequence = window["continuity"]["daily_direction_sequence"]
         self.assertEqual(sequence[0]["source_available_at"], data[0]["source_available_at"])
         self.assertEqual(sequence[0]["collected_at"], data[0]["collected_at"])
+
+    def test_turnover_ratio_requires_explicit_cny_denominator_unit(self):
+        data = rows(3)
+        for row in data:
+            row.pop("turnover_amount_unit", None)
+            row.pop("turnover_amount_unit_evidence", None)
+        result = aggregate_fund_flow_windows(data, "2024-08-20T23:59:59+08:00", windows=(3,))
+        window = result["windows"]["3"]
+        self.assertEqual(window["status"], "complete")
+        self.assertEqual(window["net_amount"], 150.0)
+        self.assertIsNone(window["turnover_amount"])
+        self.assertIsNone(window["net_pct_of_turnover"])
+        self.assertIsNone(window["turnover_amount_unit"])
+        self.assertEqual(window["turnover_unit_unverified_days"], 3)
+        self.assertEqual(result["rejected"]["unverified_turnover_units"], 3)
+
+    def test_non_cny_turnover_amount_is_not_used_as_denominator(self):
+        data = rows(3)
+        for row in data:
+            row["turnover_amount_unit"] = "USD"
+        result = aggregate_fund_flow_windows(data, "2024-08-20T23:59:59+08:00", windows=(3,))
+        window = result["windows"]["3"]
+        self.assertEqual(window["status"], "complete")
+        self.assertIsNone(window["turnover_amount"])
+        self.assertIsNone(window["net_pct_of_turnover"])
+        self.assertEqual(window["turnover_unit_unverified_days"], 3)
+
+    def test_cny_turnover_denominator_exposes_its_unit_evidence(self):
+        result = aggregate_fund_flow_windows(
+            rows(3), "2024-08-20T23:59:59+08:00", windows=(3,))
+        window = result["windows"]["3"]
+        self.assertEqual(window["turnover_amount"], 3000.0)
+        self.assertEqual(window["turnover_amount_unit"], "CNY")
+        self.assertEqual(window["turnover_amount_unit_evidence"], "fixture_verified_cny")
+        self.assertEqual(window["net_pct_of_turnover"], 5.0)
 
     def test_net_windows_can_be_complete_when_provider_has_no_turnover_amount(self):
         data = rows(20)
