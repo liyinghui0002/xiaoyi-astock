@@ -63,6 +63,9 @@ class U31SingleAuthoritativeEntryTests(unittest.TestCase):
         self.assertEqual(report["report_contract"], REPORT_CONTRACT)
         self.assertEqual(report["status"], "candidate_assessed")
         self.assertEqual(report["manifest_provenance"]["state"], "verified")
+        self.assertEqual(report["manifest_provenance"]["manifest_schema_version"], 1)
+        self.assertEqual(report["manifest_provenance"]["u31_eligibility_schema_version"], 1)
+        self.assertEqual(report["manifest_provenance"]["consistency_error_count"], 0)
         self.assertEqual(report["manifest_provenance"]["unit_count"], 29)
         self.assertIs(report["manifest_provenance"]["u31_public_registered"], False)
         candidate = report["candidate_assessment"]["candidates"][0]
