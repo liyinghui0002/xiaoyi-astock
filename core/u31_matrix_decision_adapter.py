@@ -8,7 +8,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from ci.u31_resonance_evidence_matrix import STRONG_BOXES
+from ci.u31_resonance_evidence_matrix import (
+    PUBLIC_OUTPUT_CONTRACT_VERSION,
+    STRONG_BOXES,
+)
 from core.u31_unit_convergence_policy import classify_u31_unit_convergence
 from core.u31_unit_eligibility import (
     U31_ELIGIBILITY_CLASSES,
@@ -93,6 +96,8 @@ def build_u31_unit_assessments(
 
     inputs = matrix.get("inputs") if isinstance(matrix.get("inputs"), dict) else {}
     loaded = set(inputs.get("units_loaded") or [])
+    output_contracts = (inputs.get("unit_output_contracts")
+                        if isinstance(inputs.get("unit_output_contracts"), dict) else {})
     matrix_items = matrix.get("items")
     if not isinstance(matrix_items, list):
         return {
@@ -162,6 +167,23 @@ def build_u31_unit_assessments(
         if unit_id not in loaded:
             rejected.append({"unit_id": unit_id, "reason": "output_not_date_qualified"})
             continue
+        output_contract = output_contracts.get(unit_id)
+        if (not isinstance(output_contract, dict)
+                or output_contract.get("state") != "qualified"
+                or output_contract.get("contract_version") != PUBLIC_OUTPUT_CONTRACT_VERSION
+                or output_contract.get("unit_id") != unit_id
+                or output_contract.get("data_date") != matrix.get("data_date")
+                or not isinstance(output_contract.get("run_id"), str)
+                or not output_contract.get("run_id", "").strip()
+                or not isinstance(output_contract.get("rule_version"), str)
+                or not output_contract.get("rule_version", "").strip()
+                or not isinstance(output_contract.get("published_at"), str)
+                or not output_contract.get("published_at", "").strip()):
+            rejected.append({
+                "unit_id": unit_id,
+                "reason": "public_output_contract_missing_or_invalid",
+            })
+            continue
         identity = (unit_id, box)
         if identity in seen:
             continue
@@ -185,6 +207,8 @@ def build_u31_unit_assessments(
             "observation_support": observation,
             "eligible_business_unit": role_eligible,
             "public_output_qualified": True,
+            "public_output_contract_version": PUBLIC_OUTPUT_CONTRACT_VERSION,
+            "public_output_rule_version": output_contract["rule_version"],
             "private_data_present": False,
             "raw_source_lineage_id": None,
             "reason": row.get("reason"),
@@ -203,6 +227,7 @@ def build_u31_unit_assessments(
     return {
         "status": "candidate_assessed",
         "registry_manifest_state": manifest_state,
+        "public_output_contract_version": PUBLIC_OUTPUT_CONTRACT_VERSION,
         "registered_unit_count": len(registered),
         "formal_unit_count": decision["formal_unit_count"],
         "formal_unit_ids": decision["formal_unit_ids"],
