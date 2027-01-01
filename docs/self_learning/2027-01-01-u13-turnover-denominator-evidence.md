@@ -52,7 +52,7 @@ U13底层 `fund_flow_daily` 已按 `U13_FUND_FACT_QUALITY_001` 记录 `first_obs
 ## 2027-01-02｜分母证据从“非空字符串”升级为受信登记ID
 
 - 复核发现：仅检查 `turnover_amount_unit_evidence` 非空，仍允许调用方用自报标签把分母提升为CNY；这不构成可验证的证据链。
-- 聚合器新增 `verified_turnover_unit_evidence_ids` 显式受信ID集合，默认空集合；只有调用方传入已审核登记ID且单位为CNY时才可纳入分母。
-- 生产调用不提供受信ID，因此当前生产分母仍保持UNKNOWN；测试专用 `fixture_verified_cny` 只由测试包装器显式放行，并新增默认空allowlist拒绝自报字符串回归。
+- 聚合器改为只读取代码级 `VERIFIED_TURNOVER_UNIT_EVIDENCE_IDS` 登记表，默认空集合；生产调用方与业务payload均不能通过参数自我授权。
+- 当前代码登记表为空，因此生产分母仍保持UNKNOWN；测试专用 `fixture_verified_cny` 只通过隔离的测试patch放行，并新增默认空登记表拒绝自报字符串回归。
 - 该改动不改变净额、方向、窗口完整性或评分；分母证据缺失只使比例不可用，不阻断净额窗口。
 - 未来正式证据登记仍需权威字段定义或独立同股同日对账，且由独立审核后登记；本PR不声称供应商单位已验证。
