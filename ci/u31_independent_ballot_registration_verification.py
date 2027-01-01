@@ -157,9 +157,6 @@ def _check(check_id: str, title: str, source: str, state: str,
 def independent_ballot_checks(root: Path, gov: Dict[str, Any],
                               tokens: set[str], matrix: Dict[str, Any]) -> List[Dict[str, Any]]:
     """Evidence-driven checks for 'U31 publishes independently, never upstream'."""
-    registry_snapshot = (authoritative_registry
-                         if isinstance(authoritative_registry, dict)
-                         else _authoritative_registry_snapshot(root))
     bp = _read_text(root / "docs" / "blueprint.md")
     contract = _read_text(root / "docs" / "U31_RESONANCE_EVIDENCE_MATRIX_CONTRACT.md")
     entry_src = _read_text(root / "ci" / "u31_resonance_evidence_matrix.py")
@@ -393,6 +390,9 @@ def registration_gates(root: Path, gov: Dict[str, Any],
                        matrix: Dict[str, Any], registry: Dict[str, Any],
                        authoritative_registry: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
     """Gate-by-gate evidence chain; evidence_state is a classification, never a verdict."""
+    registry_snapshot = (authoritative_registry
+                         if isinstance(authoritative_registry, dict)
+                         else _authoritative_registry_snapshot(root))
     bp = _read_text(root / "docs" / "blueprint.md")
     contract = _read_text(root / "docs" / "U31_RESONANCE_EVIDENCE_MATRIX_CONTRACT.md")
     entry_src = _read_text(root / "ci" / "u31_resonance_evidence_matrix.py")
