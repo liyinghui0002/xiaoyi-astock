@@ -13,6 +13,7 @@ from core.unit import UnitBase
 
 
 class U21TailWatch(UnitBase):
+    u31_eligibility_class = "observation_only"
     unit_id = "u21_tail_watch"
     name = "尾盘观察单元"
     cycle = "close"
