@@ -282,19 +282,24 @@ def build_u31_unit_assessments(
     }
 
 
-def _risk_review_receipt(review: Any, data_date: Any) -> tuple[bool, bool, bool, str]:
-    """Validate receipt shape but never treat self-asserted fields as proof.
+def _risk_review_receipt(
+    review: Any, data_date: Any
+) -> tuple[bool, bool, bool, str, list[str]]:
+    """Validate receipt shape without promoting unauthenticated risk claims.
 
     No trusted reviewer-identity registry or evidence-content verifier is
-    wired into this candidate adapter yet. Therefore a structurally valid
-    receipt MUST remain pending and can never set risk_review_verified=True.
-    Literal True risk flags are conservatively surfaced as veto signals; any
-    missing/non-bool risk flag invalidates the receipt and keeps it pending.
+    wired into this candidate adapter yet. A structurally valid receipt must
+    remain pending. Self-asserted True flags are preserved as unverified
+    warning signals, never passed to the confirmed-veto policy inputs.
     """
     if not isinstance(review, dict):
-        return False, False, False, "missing"
+        return False, False, False, "missing", []
     if review.get("verified") is not True:
-        return False, False, False, "not_verified"
+        signals = [
+            name for name in ("major_risk", "key_counterevidence")
+            if review.get(name) is True
+        ]
+        return False, False, False, "not_verified", signals
     review_id = review.get("review_id")
     reviewer_id = review.get("reviewer_id")
     refs = review.get("evidence_refs")
@@ -309,18 +314,32 @@ def _risk_review_receipt(review: Any, data_date: Any) -> tuple[bool, bool, bool,
         or review.get("data_date") != data_date
         or not valid_refs
     ):
-        return False, False, False, "invalid_receipt"
+        signals = [
+            name for name in ("major_risk", "key_counterevidence")
+            if review.get(name) is True
+        ]
+        return False, False, False, "invalid_receipt", signals
     major_risk = review.get("major_risk")
     key_counterevidence = review.get("key_counterevidence")
     if type(major_risk) is not bool or type(key_counterevidence) is not bool:
-        return False, False, False, "invalid_risk_flag_type"
+        signals = [
+            name for name in ("major_risk", "key_counterevidence")
+            if review.get(name) is True
+        ]
+        return False, False, False, "invalid_risk_flag_type", signals
     # Schema validity is not reviewer authentication or evidence verification.
     # Until both trusted verifiers exist, never clear special_pending_risk_review.
     return (
         False,
-        major_risk,
-        key_counterevidence,
+        False,
+        False,
         "schema_valid_pending_authentication",
+        [
+            name for name, value in (
+                ("major_risk", major_risk),
+                ("key_counterevidence", key_counterevidence),
+            ) if value is True
+        ],
     )
 
 
@@ -351,9 +370,13 @@ def evaluate_u31_matrix_candidates(
         if not symbol:
             continue
         review = reviews.get(symbol) if isinstance(reviews.get(symbol), dict) else None
-        review_verified, major_risk, key_counterevidence, review_state = (
-            _risk_review_receipt(review, matrix.get("data_date"))
-        )
+        (
+            review_verified,
+            major_risk,
+            key_counterevidence,
+            review_state,
+            unverified_risk_signals,
+        ) = _risk_review_receipt(review, matrix.get("data_date"))
         result = build_u31_unit_assessments(
             matrix,
             registry_manifest,
@@ -373,6 +396,11 @@ def evaluate_u31_matrix_candidates(
             "observation_only_unit_ids": result.get("observation_only_unit_ids", []),
             "risk_review_verified": result.get("risk_review_verified", False),
             "risk_review_state": review_state,
+            "unverified_risk_signals": unverified_risk_signals,
+            "unverified_risk_signal_state": (
+                "present_unverified" if unverified_risk_signals
+                else "none_observed_or_unknown"
+            ),
             "source_lineage_state": result.get("source_lineage_state", "unknown"),
             "rejected_rows": result.get("rejected_rows", []),
         })
