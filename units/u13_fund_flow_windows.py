@@ -86,6 +86,7 @@ def aggregate_fund_flow_windows(
     require_collected_by_asof: bool = True,
     windows: tuple[int, ...] = WINDOWS,
     expected_trading_days: Iterable[str] | None = None,
+    verified_turnover_unit_evidence_ids: Iterable[str] = (),
 ) -> dict[str, Any]:
     """Aggregate only complete, timestamp-valid trading-day windows.
 
@@ -96,7 +97,14 @@ def aggregate_fund_flow_windows(
     A window is complete only when every expected exchange trading day is present.
     If the calendar is unavailable, the window stays UNKNOWN rather than using the last N rows.
     turnover_amount is optional; net windows can be complete while turnover ratios remain unknown.
+    Denominator evidence IDs are untrusted unless explicitly supplied by a verified registry;
+    the default empty allowlist keeps every self-asserted evidence string ineligible.
     """
+    trusted_turnover_evidence_ids = {
+        evidence_id.strip()
+        for evidence_id in verified_turnover_unit_evidence_ids
+        if isinstance(evidence_id, str) and evidence_id.strip()
+    }
     cutoff = _instant(as_of)
     if cutoff is None:
         raise ValueError("as_of must be an ISO date or timestamp")
@@ -178,7 +186,7 @@ def aggregate_fund_flow_windows(
                     if not math.isfinite(parsed_turnover) or parsed_turnover <= 0:
                         rejected["invalid_turnover_amounts"] += 1
                         turnover_status = "invalid"
-                    elif turnover_unit != "CNY" or not turnover_unit_evidence:
+                    elif turnover_unit != "CNY" or turnover_unit_evidence not in trusted_turnover_evidence_ids:
                         # The net-flow unit does not prove the denominator unit.
                         # Keep the net-flow window, but never calculate a ratio from
                         # an unverified or incompatible turnover amount.
