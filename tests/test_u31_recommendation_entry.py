@@ -88,6 +88,15 @@ class U31SingleAuthoritativeEntryTests(unittest.TestCase):
         self.assertEqual(candidate["tier"], "special_pending_risk_review")
         self.assertFalse(candidate["risk_review_verified"])
         self.assertEqual(candidate["risk_review_state"], "missing")
+        reason_fusion = report["matrix"]["items"][0]["reason_fusion"]
+        self.assertEqual(reason_fusion["exact_duplicate_group_count"], 1)
+        self.assertEqual(
+            reason_fusion["exact_duplicate_groups"][0]["unit_ids"],
+            ["u01_leader", "u06_demon_radar"],
+        )
+        self.assertEqual(
+            reason_fusion["complementarity_state"], "unknown_not_inferred"
+        )
         self.assertFalse(report["registered"])
         self.assertFalse(report["scheduled"])
         self.assertFalse(report["deployed"])

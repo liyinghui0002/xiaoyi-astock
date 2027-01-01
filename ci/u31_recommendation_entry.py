@@ -15,6 +15,7 @@ from ci.u31_resonance_evidence_matrix import build_matrix
 from core.u31_matrix_decision_adapter import (
     evaluate_u31_matrix_candidates_from_authority,
 )
+from core.u31_reason_fusion import build_u31_reason_fusion
 
 REPORT_CONTRACT = "U31_READ_ONLY_RECOMMENDATION_REPORT_V1"
 
@@ -36,6 +37,18 @@ def build_u31_recommendation_report(
         review_lag_hours=review_lag_hours,
         fusion_views=fusion_views,
     )
+    for item in matrix.get("items", []):
+        if not isinstance(item, dict):
+            continue
+        divergence = item.get("divergence")
+        opposing_reasons = (
+            divergence.get("opposing_reasons", [])
+            if isinstance(divergence, dict) else []
+        )
+        item["reason_fusion"] = build_u31_reason_fusion(
+            item.get("unit_evidence"),
+            opposing_reasons,
+        )
     assessment = evaluate_u31_matrix_candidates_from_authority(
         matrix,
         risk_reviews=risk_reviews,
