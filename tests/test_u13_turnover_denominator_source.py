@@ -24,7 +24,6 @@ class EastmoneyTurnoverDenominatorSourceTests(unittest.TestCase):
         self.assertEqual(rows[0]["amount_unit"], "CNY")
         self.assertIsNone(rows[0].get("turnover_amount_unit"))
         self.assertIsNone(rows[0].get("turnover_amount_unit_evidence"))
-        self.assertIsNone(rows[0].get("turnover_amount_unit_evidence"))
 
 
 if __name__ == "__main__":
