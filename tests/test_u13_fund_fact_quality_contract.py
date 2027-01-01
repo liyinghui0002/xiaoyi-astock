@@ -92,7 +92,8 @@ class ContractPageTests(unittest.TestCase):
             "daily_direction_sequence", "time_evidence_tier",
             "availability_lower_bound", "availability_upper_bound",
             "provider_reported_available_at", "availability_basis",
-            "逐日", "分母单位", "UNKNOWN",
+            "finance.sina.cn/app/SFAuser.shtml", "corp.eastmoney.com/fuwutiaokuan.html",
+            "NOT_VERIFIED", "逐日", "分母单位", "UNKNOWN",
         ):
             self.assertIn(phrase, text, f"契约缺关键字段或边界: {phrase}")
 
