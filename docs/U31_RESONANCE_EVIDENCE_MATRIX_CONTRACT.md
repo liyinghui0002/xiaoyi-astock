@@ -90,15 +90,15 @@ python ci/u31_resonance_evidence_matrix.py \
 | 键 | 语义 |
 |---|---|
 | `declaration_basis` / `declared_unit_prefixes` | `owner_m00_u01_u30_scope` 与 `u01`–`u30` 共 30 个**声明性前缀**；`registry_based=False`、`authoritative_unit_roster=False`，不是 registry 名单、不是注册/调度状态 |
-| `ticket_definition` | 已发布 `latest.json` 且 `data_date` 与调用方已核实日期一致，**并且至少一行带 symbol 的票箱行**（`PICK_BOXES`）；空票箱输出不算已发布推荐票，防止凑数 |
+| `ticket_definition` | 已发布 `latest.json` 且日期匹配，并且至少一行带 symbol 的正式推荐箱（`STRONG_BOXES`：recommend/candidate/confirmed/active）；观察箱不计正式推荐票 |
 | `published_output_units` / `published_ticket_units` | 已发布输出单元与已发布推荐票单元分列，二者不等价 |
 | `received_declared_prefixes` / `missing_declared_prefixes` | 到达前缀与 UNKNOWN 观察差集；`missing` **不是失败、不是待办、不是催办**，不推断上游单元状态 |
 | `state` | `not_evaluated` / `no_declared_tickets_received` / `partial_tickets_received` / `all_declared_tickets_received`；bounded 早退保留 `not_evaluated` |
 | `review_eligible` | 仅在 `all_declared_tickets_received` 为 `True`；**描述性到达标记**，`review_eligible_is_gate=False`、`review_eligible_is_score_trigger=False`、`matrix_emission_independent=True` |
 | `no_wait` / `no_chase` / `no_padding` / `no_blocking` | 恒 `True`：票未到齐不等待、不催办、不凑数、不阻塞，矩阵仍按 fail-open 输出 |
 | `upstream_vote_mechanism_participation` / `output_reflow_to_upstream` | 恒 `False`：不控制、不参与其他独立单元的自我选票机制，输出不回流为上游输入 |
-| `ticket_box_scope` | 口径显式声明：复用 `PICK_BOXES`（含 `watch`/`pending`/`early_watch` 观察类）、与证据矩阵 `items` 同源、`strong_box_only=False`；带 symbol 的观察类票箱行计为「已发布票箱行」，不是推荐强度或上游出票状态判定 |
-| `per_unit_observations`（段 118，M-15） | **逐已发布输出的可回溯观察**：`unit_id`、`declared_prefix`、`prefix_is_declared`、`observed_pick_box_rows`（box→行数）、`symbol_bearing_pick_box_rows`、`arrival_observation` 二态、`upstream_ticket_state_inferred=False`；覆盖全部 `documents_loaded`，与 `published_output_units` / `published_ticket_units` 可逐项对账 |
+| `ticket_box_scope` | 正式票只统计 `STRONG_BOXES`；`watch`/`pending`/`early_watch` 仍进入并列观察证据，但独立计数为 `observation_symbol_rows`，不进入 `published_ticket_units` 或 `received_declared_prefixes` |
+| `per_unit_observations`（M-15） | 覆盖全部已发布输出；同时输出 `formal_recommendation_symbol_rows` 与 `observation_symbol_rows`，并将 `arrival_observation` 分为正式推荐已观察、仅观察票、无带 symbol 票箱行三态；不推断上游状态 |
 | `strong_box_ticket_units` / `strong_box_contrast_received_prefixes`（段 118，M-15） | 仅 `STRONG_BOXES` 带 symbol 行的**口径敏感性对照**；`strong_box_contrast_is_arrival_count=False`，不参与 `received_declared_prefixes`、不改 `review_eligible`、不触发评分 |
 
 **负向守卫（M-03 四步的测试侧落地）**：静态 NAME-token 守卫禁止 `sleep` / `wait_for` / `poll` / `retry` / `backoff` / `dispatch_workflow` / `run_group` / `registry` / `adjudicate` / `cast_vote` 等可执行 token；功能守卫覆盖票未到齐仍出矩阵、缺失差集只作 UNKNOWN、空票箱不凑数、调用前后上游 `latest.json` 字节不变、bounded 状态保留描述性到达、**30 票全到齐也不启用评分/排名/投票/注册**（`composite_score` 等仍 `False`、`items` 仍无分数字段）。到达层**不等于**架构审查通过，也不等于 M-00 授权的综合评分实现。
@@ -121,7 +121,7 @@ Owner 09:34 +08 澄清「我只是一个比喻，他可以扩展到任何一个�
 
 **段 116 到达层实测（同快照）**：24 个单元已发布输出，其中仅 **11 个**带 symbol 票箱行 → `state=partial_tickets_received`、`received_declared_prefix_count=11/30`、`review_eligible=False`、缺失 19 个前缀（`u05/u08/u10/u11/u12/u14/u15/u16/u17/u18/u20/u21/u22/u23/u24/u25/u26/u27/u30`）；矩阵与 `items` 与段 113 基线**逐字节一致**（127 行、45 候选），证明到达层纯描述、非门禁、不改输出。11/30 只说明该只读快照中这些前缀无票箱行，属 UNKNOWN 观察差集，**不推断上游单元是否出票、是否故障、是否被阻塞**；按 M-00 此快照下二次审核/综合评分的到达条件未满足，原型仍只输出并列证据矩阵。
 
-**段 118 逐单元可核验化实测（同快照）**：`per_unit_observations` 共 **24 条**（＝`documents_loaded`），其中 **11 条** `symbol_bearing_pick_box_rows_observed`（与 `published_ticket_units` 逐项一致）、**13 条** `no_symbol_bearing_pick_box_rows_in_published_output`（属已发布输出但此口径下无带 symbol 票箱行，仍列入 `published_output_units`，不推断未出票/故障/被阻塞）。`ticket_box_scope` 显式声明票箱行口径与 `items` 同源且含观察类 box；`strong_box_ticket_units` 10 个 / `strong_box_contrast_received_prefix_count=10`，与到达计数 11 的差额来自 `u29_early_risk`（12 行全为 `pending`，无 `STRONG_BOXES` 票箱行）——这只是口径敏感性对照，**不改 `received_declared_prefixes`、`review_eligible` 或 `items`**。`items` 与 `summary` 与段 116 基线仍逐字节一致。
+**历史段 118 实测口径已被 2027-01-01 新规则取代**：旧版把观察票也计入到达，现已纠正为仅 `STRONG_BOXES` 计正式推荐票；观察票保留在 `items` 并独立计量。历史快照的旧计数不作为当前正式推荐到达数。`items` 与 `summary` 与段 116 基线仍逐字节一致。
 
 **段 123 通用消费实测（同快照）**：U11 题材热度融合视图 `U11_THEME_HEAT_FUSION_VIEW_001`（15 个 U11 已发布 hot 题材、221 个板块事实名称、127 个 symbol 行）经 `--fusion-view u11=<视图>` 挂载后，`fusion_views.state=parallel_evidence_attached`、`matched_item_rows=25`（与 `theme_heat.matched` 的 25 行一致，因为口径同为单元显式 `main_lines` 精确同名，不冒充成分映射）、127 行均获得 `fusion_evidence.u11` 并列条目；`summary` 与 `ticket_arrival` 逐字节不变，`items` 除新增 `fusion_evidence` 外其余字段变化 **0 行**，`fund_support.attitude` 主判定与 `theme_heat` / `sector_move` 主判定均不变。**这是泛化通道与题材级证据完备性提升，不是 U11 选票变化、不是 U31 评分启用、不是 M-00 到达条件已满足**。
 
@@ -203,17 +203,20 @@ main 基线全量测试存在 3 项已登记的历史墙钟依赖 fixture 失败
 - 只有经 U08 明确公开且白名单净化的最小公共回执可消费；不能证明净化时排除并标 UNKNOWN。
 
 ### 7.3 U31 四周期综合评分目标
-- 宏观政策周期 25 分、产业景气周期 25 分、资金流动周期 25 分、市场技术周期 25 分，总计 100 分。
-- 保留每周期分项、事实来源、源端时间、采集时间、数据日期、质量和缺失原因。
-- 资金周期设独立特别推荐最低准入条件，落实资金优先；四周期等权总分不能让政策/新闻单独抵消资金不认可。
+- 四周期仍各 25 分、总计 100 分：宏观政策、产业景气、资金流动、市场技术；保留每周期分项、事实来源、源端时间、采集时间、数据日期、质量和缺失原因。
+- **特别推荐不要求四周期全部共振，也不要求四项全部有分。** 四周期中任意至少两个不同周期形成可核验、方向明确的正向共振，即可进入基础“特别推荐”候选；U31接收的是上游独立业务单元已经筛选过的精简候选，不应再叠加“四项全满足”的过度门槛。
+- 两个周期必须是两个不同维度，且各自有可追溯的有效证据；同一条消息/同一底层数据不能被拆成两个周期重复凑数。观察票不计正式推荐支持。
+- UNKNOWN/null 不当零、不当正向、不当负向；不得对已知维度缩小分母或重新归一化虚增总分。两周期条件可用于共振层级判断，但总分仍按100分原口径展示已知分项与未知项，不伪造完整总分。
+- 资金认可继续优先：资金正向会提高置信度和推荐层级；资金明确强负向、重大风险或关键反证可否决/降级特别推荐。资金未知不自动等于资金不认可，但必须显著披露并限制最高层级，不能用政策/产业热度冒充资金认可。
 - 来源独立性、跨单元重合、反向观点、证据覆盖度用于置信度/风险解释；同源重复不重复计分，单元数量不等于独立来源数量。
-- UNKNOWN/null 不得当零；不得通过只对已知维度归一化虚增总分。证据不足时输出 provisional/insufficient，不输出特别推荐。
 - 初始阈值和映射须经历史回放、样本外验证及失败案例校准；验证前明确标记 experimental/unvalidated。
 
-### 7.4 U31 特别推荐
-- U31 可在自身输出内按综合评分排序并给出“特别推荐”；该排序不是上游策略内部排名，不覆盖任何单元原始分数。
-- 必须同时满足正式推荐证据、来源独立性、四周期可评分完整度、资金准入及风险/反证约束；不设固定数量配额，达标为零时输出零。
-- 每个结果提供分项评分、综合分、证据覆盖、来源独立性、支持/反对单元、风险、失效条件、数据时效和推荐理由。
+### 7.4 U31 特别推荐分层
+- **特别推荐（基础层）**：四周期任意至少 2 个周期获得有效正向支持，正式推荐证据可追溯，未触发重大风险/强反证；不要求资金周期必须是这两个周期之一，但资金状态必须单独披露。
+- **特别推荐·强化**：至少 3 个周期有效正向共振，且资金周期正向、来源独立性和市场接受度得到较强验证，风险/反证可控。
+- **特别推荐·最高层**：4 个周期均有有效正向证据，同时资金认可强、来源链独立、市场接受度与技术响应相互印证，且无重大反证。四周期全共振是最高层级条件，不是基础特别推荐门槛。
+- U31 可在自身输出内按证据层级和综合评分排序；排序只属于 U31，不覆盖任何上游单元原始分数。特别推荐不设固定数量配额，达标为零时输出零。
+- 每个结果提供四周期逐项状态/分项分数、已知与未知项、正向共振周期数、资金态度、来源独立性、支持/反对单元、风险、失效条件、数据时效和推荐理由。
 
 ### 7.5 当前实现与准入状态
 - 当前代码仍是无综合分的只读证据矩阵原型；本节是目标架构，不代表评分已实现。

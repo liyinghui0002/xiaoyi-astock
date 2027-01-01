@@ -3777,3 +3777,12 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - **特别推荐**：正式推荐证据、来源独立性、四周期可评分完整度、资金条件和风险约束同时满足才可输出；不设数量配额。初始阈值必须历史回放/样本外验证，未验证前标 experimental。
 - **现状对账**：PR #532 当前分支仍含只读矩阵原型及旧的固定 U01–U30 到达口径；本段是最新目标决议，不表示代码已实现。代码仍需重构动态发现、正式票/观察票分层、U08 公共回执净化、四周期评分与特别推荐守卫。未核实最新精确 HEAD CI 前不宣称通过；未注册、未调度、未部署、未生产验收。
 - **实施顺序**：先契约/蓝图一致化，再按新目标改代码与守卫；历史回放及样本外验证通过后，再单独申请注册/调度/部署。不得复活 PR #519 旧中央加权实现。
+
+
+## 2027-01-01 10:48 +08｜U31 正式推荐票与观察票分层纠偏（PR #532）
+
+- **复核发现**：架构决议与契约要求观察票（watch/pending/early_watch）不得冒充正式推荐票，但原型 `_ticket_arrival()` 仍按全部 `PICK_BOXES` 统计到达；此前 `STRONG_BOXES` 仅作敏感性对照。这会把观察票误报为正式票到达。
+- **增量修复**：正式推荐票到达改为仅统计 `STRONG_BOXES`（recommend/candidate/confirmed/active）；观察票仍保留在矩阵中，并新增逐单元 `formal_recommendation_symbol_rows` / `observation_symbol_rows` 与三态观察结果。未改上游输出、策略、票箱、阈值或调度。
+- **回归守卫**：新增/调整测试，明确 U03 只有 watch 时仍显示为观察证据，但不进入 `published_ticket_units` / `received_declared_prefixes`；同步更新契约历史口径说明。
+- **远端证据**：PR #532 精确 HEAD `1111c92ef195c9bb6597ba89d62f50480b365fe6`；U28 pre-layout tests Run `53078050020` SUCCESS；U27 notification safety Run `53078049957` SUCCESS；branch freshness Run `53078050028` SUCCESS。三项均对应上述精确 HEAD。
+- **范围/状态**：只读矩阵票种口径修复已提交并通过上述 CI；PR #532 仍 Draft、未合并。U31 四周期评分、特别推荐、动态注册发现与来源 lineage 仍未实现；未注册、未调度、未部署、未生产验证。
