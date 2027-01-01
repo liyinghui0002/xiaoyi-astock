@@ -168,7 +168,9 @@ U14同日market_feed显示：market_all来源为sina_rank但source_timestamp缺�
 - **对本审计稿口径的影响**：§3.1「保留独立性」、§3.4「统一证据，不统一业务决策」、§3.5「U30 与 U31 各自解决不同问题」、§6「变更与验收红线」继续有效；§3.5 与 §5 中涉及 U31「先只读原型、不先建总分/总排名」的表述限定为原型阶段，综合评分按 M-03 在架构审查后的独立单元实现阶段设计，不越阶段、不复活 PR #519 的中央加权排序语义。
 - **M-14｜M-00 唯一红线代码级可核验落地（段 116）**：主仓只读原型新增 `ticket_arrival` 到达证据层与 9 项 M-03 负向守卫（18→27 项），实测 `11/30`、`items` 逐字节不变；属记录与标记阶段的可核验性优化，不是架构审查通过、不是准入核销、不是综合评分实现。详见 `docs/audit/2027-01-01-u31-m00-ticket-arrival-redline-optimization.md` 与主仓 `docs/blueprint.md` §48.5 段 116 续节。
 - **M-15｜M-00 到达差集逐单元可核验化与票箱口径敏感性对照（段 118）**：主仓只读原型新增 `ticket_box_scope` 口径声明、`per_unit_observations`（24 条）与 `strong_box_*` 对照（10/30），守卫 27→33 项，`11/30` 与 `items` 逐字节不变；属记录与标记阶段的可回溯性优化，不是口径修订、架构审查通过、准入核销或综合评分实现。详见 `docs/audit/2027-01-01-u31-m00-arrival-observability-optimization.md` 与主仓 `docs/blueprint.md` §48.5 段 118 续节。
-- **记录与标记所在**：蓝图补充稿 §9（M-00–M-15 索引、已核销优化 O1–O20、状态分层与双负向）、改造矩阵 §G、接手 README §11，以及三份文档内的内嵌标记块；主仓进度见 `PROGRESS.md`、`docs/self_learning/2027-01-01-owner-u31-redline-and-optimization-marks.md` 、`docs/self_learning/2027-01-01-u31-m00-ticket-arrival-redline-guards.md` 与 `docs/self_learning/2027-01-01-u31-m15-arrival-observability-guards.md`。
+- **M-16｜全权决定范围内的验收阻塞清除（段 120）**：复用三方字节一致的 3 行测试夹具确定性修复 → 3005 tests OK / 0 failures；四方接线只读显式对账并按 #519 Review 第二条决定不接线、只固化可核销清单。属验收与记录阶段，不是四方接线核销或 PR 合并。
+- **M-17｜按 U13 既有设定全盘融合、完善 U31 资金验证（段 121）**：新增 U13 只读全盘融合视图（复用 `core.fund_attitude` 单一语义源，87 行并列资金证据、`fund_backed` 22）与 U31 可选只读消费（55/127 行、`attitude` 主判定 0 变化），守卫 16 + 38 项、全量 3026 tests OK。`not_a_u31_prerequisite=True`、不改 U13 选票机制；属只读原型阶段，不等于 U13 单元实现、U31 评分启用或 M-03 准入核销。
+- **记录与标记所在**：蓝图补充稿 §9（M-00–M-17 索引、已核销优化 O1–O28、状态分层与双负向）、改造矩阵 §G、接手 README §11，以及三份文档内的内嵌标记块；主仓进度见 `PROGRESS.md`、`docs/self_learning/2027-01-01-owner-u31-redline-and-optimization-marks.md` 、`docs/self_learning/2027-01-01-u31-m00-ticket-arrival-redline-guards.md` 与 `docs/self_learning/2027-01-01-u31-m15-arrival-observability-guards.md`。
 - **状态分层**：Owner 授权 / 红线已标记 / 只读原型合规前置 / 架构审查 / 综合评分实现 / 注册 / 调度 / 合并 / 部署 / 自然运行 / 生产验收互不冒充；候选稿仍不替代 main `docs/blueprint.md`。
 
 > **署名：混元英钊**｜Owner 授权 2027-01-01 07:45 +08｜唯一红线 07:47 +08。
