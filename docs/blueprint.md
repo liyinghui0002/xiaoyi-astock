@@ -4193,7 +4193,7 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - **触发与授权**：Owner 2027-01-01 09:34 +08「我只是一个比喻，他可以扩展到任何一个小单元！只要U31需要，不改变原小单元红线总框架红线。同步优化升级式升级」，澄清段 121 的「资金小单元」只是举例；叠加 08:51 +08 全权决定授权。不新增章号、不改写 §47/§48 与段 115/116/118/120/121 续节既有结论、不替代 main 权威母版。本续节是**主仓一览表登记**，标记本体按 PR #525 演进补充稿 §9 索引同步（M-18 与 O29–O36）。
 - **优化标记 M-18｜泛化边界与三条红线不变**：适用 `u01`–`u30` 30 个声明性前缀（`registry_based=False`），触发＝「只要 U31 需要」，硬约束＝**不改变原小单元红线、不改变总框架红线**：M-00（只在接到前 30 个小单元已发布推荐票之后做综合评分、不控制/参与其他独立单元自我选票机制）、M-13（每个单元独立、互相协同、互不干扰；综合层只消费已产出结果、不反向成为前置门槛）、用户 12-06 / v3.4 与 #519 Review、§47.2/§47.4 均继续有效。新增 `docs/CROSS_UNIT_FUSION_VIEW_GENERAL_CONTRACT.md` 定义「同步优化升级式升级」六步纪律（只读核查 / 按该单元设定融合 / 优化标记与报告 / 升级视图+契约+守卫+通用消费 / 进度一览表记录接口合并状态同步 / 验收）、统一信封 `view_kind=cross_unit_fusion_view` 与 `governance` 恒值、已有实例索引、状态分层与双负向。
 - **一览表（泛化首例 U11）**：`ci/u11_theme_heat_fusion_view.py`（契约 `docs/U11_THEME_HEAT_FUSION_VIEW_CONTRACT.md`、16 项守卫）按 `units/u11_theme_sentiment.py` 既有设定复用已发布 `hot` 榜、`boards_concept` / `boards_industry` 已发布事实与 U31 同源 `PICK_BOXES` / `ATTRIBUTION`；题材级 `themes` 全盘并列 + symbol 级 `items` 按单元显式 `main_lines` 精确同名挂载，`unit_level_only=True`、`does_not_claim_component_mapping=True`、不重造第二套热度公式或成分映射；U11 已发布 `score` 在信封内重命名为描述性 `hot_value`，不改写 U11 输出。PIT 只取 `data_date <= --data-date` 且质量合格的最新事实，`knowledge_mode=public_history_reconstruction` / `pit_eligible_claim=False`。
-- **一览表（U31 通用消费层）**：新增 `--fusion-view <uXX>=<路径>`（可重复、任意单元）与顶层 `fusion_views` 只读层（`state` / `unit_prefix_roster` / `views` 逐视图登记 / `matched_item_rows`），`_view_redline_ok` 信封恒值校验（含兼容 `modifies_*_selection`）、`_fusion_evidence_for` 白名单并列证据、`_safe_fusion_evidence` 评分语义键名二次过滤；`GOVERNANCE` 增 `fusion_views_are_gate=False` / `fusion_views_do_not_change_attitude=True` / `fusion_views_do_not_change_upstream=True` / `fusion_view_scope=u01_u30_any_unit_on_u31_need`；`--fund-fusion` 专用兼容通道原样保留。U31 守卫 **38 → 46 项**（新增 8 项通用消费守卫）。
+- **一览表（U31 通用消费层）**：新增 `--fusion-view <uXX>=<路径>`（可重复、任意单元）与顶层 `fusion_views` 只读层（`state` / `unit_prefix_roster` / `views` 逐视图登记 / `matched_item_rows`），`_view_redline_ok` 信封恒值校验（含兼容 `modifies_*_selection`）、`_fusion_evidence_for` 白名单并列证据、`_safe_fusion_evidence` 评分语义键名二次过滤；`GOVERNANCE` 增 `fusion_views_are_gate=False` / `fusion_views_do_not_change_attitude=True` / `fusion_views_do_not_change_upstream=True` / `fusion_view_scope=any_registered_public_unit_on_u31_need`；`--fund-fusion` 专用兼容通道原样保留。U31 守卫 **38 → 46 项**（新增 8 项通用消费守卫）。
 - **实测（`runtime-data` `7b2ee568`）**：U11 视图 15 题材 / 221 板块名称 / 127 symbol 行、25 行题材精确同名匹配（与 `theme_heat.matched` 25 行一致，不冒充成分映射）、102 行 `not_observed`；U31 启用后 127 行均获 `fusion_evidence.u11` 并列条目、`matched_item_rows=25`，`items` 其它字段变化 0 行、`summary` 与 `ticket_arrival` 逐字节一致，主判定均不变。**这是证据完备性提升，不是 U11 选票变化、不是 U31 评分启用、不是 M-00 到达条件已满足**。
 - **验证与接线**：46 项 U31 守卫 + 16 项 U13 守卫 + 16 项 U11 守卫 OK；全量 **3050 tests OK / 0 failures**；preflight `pass`；manifest 29/0/2。PROGRESS 第一百二十三段、U31 唯一契约 §三之二、单元蓝图 §6.7、U10/U11/U12 细化蓝图补记、deployment 第二十二节、优化报告、自我学习箱、云仓摘要、PR #525 §9 同步；**四方规则接线待办维持契约第五节清单不变**。不改任何 `units/u*.py` / `core/*` / registry / 调度组 / cron / `runtime-data`，不写 main、不合并、不注册、不调度、不部署、不复活 #519 加权排序。
 - **状态分层**：只读核查 / 泛化契约 / U11 实例 / 16 项实例守卫 / U31 通用消费 / 8 项消费守卫 / 本地验收 / 文档与接口同步 / 云仓摘要 / 精确 HEAD CI / 已合并 / 四方接线 / 架构审查 / M-03 准入核销 / 综合评分实现 / 注册 / 调度 / 部署 / 自然运行 / 生产验收互不冒充；双负向：通用接口可挂载任意单元视图不等于这些单元已被改写或成为前置条件，25 行匹配不等于 U31 已启用评分，`redline_violation_rejected` 不等于单元故障，题材级证据不等于个股成分映射。
@@ -4220,7 +4220,7 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 
 - **本节优先级**：本节是 Owner 最新明确的架构决议，覆盖并修正段 112/115/116 中将 U31 限定为“无总分/无排名原型”或固定 U01–U30 的旧目标性表述；旧段落保留作历史审计，不再作为当前目标架构。署名：混元英钊。
 - **职责**：U31 是最终跨单元综合审核与特别推荐单元；U01–U30 和未来新增单元始终独立研究、独立评分、独立出票。U31 只消费上游已发布输出，在 U31 自身命名空间独立综合评分、形成特别推荐；U31 不干预上游任何评分机制、候选、票箱、策略、阈值、运行或调度。
-- **动态范围**：不再把 U01–U30 写成永久固定范围。U31 应动态纳入所有已注册、具有独立业务职责且发布合格公开输出的单元；未来 U32+ 自动纳入。U31 自身及纯治理/工具组件不作为业务推荐来源。未到达输出只记录 UNKNOWN，不等待、不催办、不阻塞、不凑数。
+- **动态范围**：不再把 U01–U30 写成永久固定范围。U31 应动态纳入所有已注册、具有独立业务职责且发布合格公开输出的单元；未来新增且经权威注册/资格审核的单元动态发现（不预设编号）。U31 自身及纯治理/工具组件不作为业务推荐来源。未到达输出只记录 UNKNOWN，不等待、不催办、不阻塞、不凑数。
 - **U08 隐私**：U08 私有持仓、账户、成本、数量和交易计划绝不进入 U31；仅可读取经 U08 明确公开且白名单净化的最小公共输出，无法证明净化则排除并标 UNKNOWN。
 - **U31 综合评分**：目标采用四周期 100 分制：宏观政策、产业景气、资金流动、市场技术各 25 分。四周期原始分和证据逐项可解释；资金周期另设特别推荐最低准入条件，体现“资金认可优先”。跨单元重合数、来源独立性和反证用于置信度/覆盖与风险，不把单元数量当独立来源数量。UNKNOWN 不当零，不得用缺失维度归一化虚增总分。
 - **特别推荐**：仅当正式推荐证据、来源独立性、四周期可评分完整度、资金准入及风险/反证条件同时满足才输出；不设数量配额，条件不满足可以零特别推荐。首版阈值必须经历史回放和样本外验证，未验证前标 experimental/unvalidated。
@@ -4258,12 +4258,12 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 
 - **U31 独特定位**：U31 是全系统跨单元“精华再提炼”层，不是另一个单元的专业选股器，也不是简单投票器。每个上游单元继续独立研究、独立评分、独立出票；U31 只消费其已发布且合格的公开输出，在自身层面做跨单元去重、理由保真、互补提炼、冲突识别、风险审查、综合解释、评分、排序与特别推荐。
 - **基础特别推荐唯一入口**：同一股票至少被 **两个不同、合格、独立业务职责单元正式触发**，且风险核验完成、无重大风险/关键反证时，由 U31 输出 **基础特别推荐（special）**；风险核验未完成则保留为 `special_pending_risk_review`。不要求两个单元理由映射到不同四周期；不要求四周期先凑齐；不要求两个单元引用不同供应商或不同底层事实。妖股雷达 + 市场生态、老龙头复活 + 题材生态等是可成立的组合类型示例，但前提是两个单元都对同一股票发布合格正式票；当前U05市场生态只输出 `ENV:MARKET` 环境观察，不是个股正式票，暂不能作为第二张正式票。
-- **正式触发资格**：由各单元类元数据 `u31_eligibility_class` 声明，并由 `ci.governance_manifest.build_manifest()` 动态读取；仅 `independent_business`、`independent_research` 可成为正式票来源候选，且仍须实际输出正式票箱（recommend/candidate/confirmed/active）、`stance=support`、日期合格、身份一致、非私有，并通过 `U31_PUBLIC_UNIT_TICKET_ROW_001` 公开票行结构校验（正式票理由非空、字段类型合格）。`context_only/evidence_only/risk_only/data_only/support_only/observation_only/verification_only/private/unknown`不增加正式单元计数，但可在公开输出合格时作为上下文、事实、风险或观察证据。`UnitBase`默认`unknown`；未来U32+须在自身类元数据显式声明，不靠U01–U30固定ID白名单。资格字段只读，不改变各单元自己的研究、评分、出票或运行逻辑。
+- **正式触发资格**：由各单元类元数据 `u31_eligibility_class` 声明，并由 `ci.governance_manifest.build_manifest()` 动态读取；仅 `independent_business`、`independent_research` 可成为正式票来源候选，且仍须实际输出正式票箱（recommend/candidate/confirmed/active）、`stance=support`、日期合格、身份一致、非私有，并通过 `U31_PUBLIC_UNIT_TICKET_ROW_001` 公开票行结构校验（正式票理由非空、字段类型合格）。`context_only/evidence_only/risk_only/data_only/support_only/observation_only/verification_only/private/unknown`不增加正式单元计数，但可在公开输出合格时作为上下文、事实、风险或观察证据。`UnitBase`默认`unknown`；未来新增且经权威注册/资格审核的单元须在自身类元数据显式声明，不靠U01–U30固定ID白名单。资格字段只读，不改变各单元自己的研究、评分、出票或运行逻辑。
 - **独立性分轴，不混为一谈**：单元身份/业务职责独立性决定是否算两个不同单元；理由方法独特性决定融合增量；供应商独立性、raw-source lineage 独立性、时间窗独立性决定事实证据质量。两个不同专业单元即使引用同一新闻/底层事实，仍可构成两个业务单元发现，但必须标记共享事实来源，不能冒充两份独立事实或增加来源置信度。
 - **四周期的正确角色**：宏观政策、产业景气、资金流动、市场技术仍各25分，保留为 U31 的并行解释、评分、风险和强化层支线；不可强迫妖股情绪、历史身份、生态变化等无法合理归属的专业理由硬塞进周期。UNKNOWN 不填零、不缩小分母虚增总分；周期缺失不阻止满足“两独立业务单元正式触发”的基础特别推荐。
 - **层级递进**：2个合格单元正式触发＝基础特别推荐；3个及以上只构成强化候选，必须另有可核验的理由互补、市场接受度、证据质量/资金响应等条件，不按数量机械升级；最高层须有更充分的资金认可、技术响应、风险验证及历史回放/样本外验证。验证前评分与强化阈值标记 experimental/unvalidated。不得把资金UNKNOWN等同资金否定，也不得把资金强负向自动解释为上游票无效；它可作为U31自身的风险降级/否决依据，须解释证据。
 - **融合结果的可解释性**：输出必须保留每个单元原始理由与来源引用，并分别给出重复理由、互补理由组、冲突理由组、共享/独立事实、反证、失效条件、四周期UNKNOWN、市场接受度与风险状态。U31提炼的是“多专业视角共同增加了什么信息”，不能把简单重合数当成综合价值。
-- **权力与隐私边界**：仅影响U31自己的输出；不写回、不覆盖、不命令、不门禁、不阻塞、不回流任何上游单元。U08私有持仓、账户、成本、数量、交易计划和内部结论不读取；只有明确公开白名单净化的最小公共回执可进入，否则排除/UNKNOWN。未来U32+由权威注册动态发现，无固定U01–U30名单，不要求所有单元票齐。
+- **权力与隐私边界**：仅影响U31自己的输出；不写回、不覆盖、不命令、不门禁、不阻塞、不回流任何上游单元。U08私有持仓、账户、成本、数量、交易计划和内部结论不读取；只有明确公开白名单净化的最小公共回执可进入，否则排除/UNKNOWN。未来新增且经权威注册/资格审核的单元由权威注册动态发现，无固定U01–U30名单，不要求所有单元票齐。
 - **阶段状态**：PR #532 已有单元共振纯函数、四周期纯函数、矩阵正式票计数纠偏和测试，但纯函数尚未完整接入真实矩阵决策编排；动态注册资格、理由融合引擎、lineage builder、历史回放/样本外验证、注册/调度/部署/生产验收仍未完成。文档决议不等于代码接线或生产运行。
 
 **与旧口径冲突时的唯一解释**：基础特别推荐看“两个不同合格业务单元的正式触发”，而不是“两个四周期”；四周期和资金是并行综合解释、质量判断、强化/最高层条件及风险审查，不是基础入口的额外硬门槛。
@@ -4280,7 +4280,7 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 
 ## 注册清单驱动的矩阵决策适配层（候选实现，2027-01-01）
 
-新增 core/u31_matrix_decision_adapter.py 与 tests/test_u31_matrix_decision_adapter.py（14项测试）。适配层接收现有只读治理清单（由调用方提供）和U31矩阵快照，按注册unit_id、非私有状态、日期合格已加载输出及STRONG_BOXES正式票契约生成逐标的单元触发；watch/pending/early_watch不计正式触发；未注册输出拒绝；U08排除；清单中未来U32+自动识别。它只生成候选层结果，不修改原矩阵/上游、不生成综合分/排名、不注册/调度。
+新增 core/u31_matrix_decision_adapter.py 与 tests/test_u31_matrix_decision_adapter.py（14项测试）。适配层接收现有只读治理清单（由调用方提供）和U31矩阵快照，按注册unit_id、非私有状态、日期合格已加载输出及STRONG_BOXES正式票契约生成逐标的单元触发；watch/pending/early_watch不计正式触发；未注册输出拒绝；U08排除；清单中未来新增且经权威注册/资格审核的单元自动识别。它只生成候选层结果，不修改原矩阵/上游、不生成综合分/排名、不注册/调度。
 
 边界必须明确：
 - raw-source lineage仍为UNKNOWN；matrix source_refs不能冒充raw-source lineage，独立事实来源不虚增。
