@@ -250,3 +250,5 @@ U31只把显式声明为 `independent_business` 或 `independent_research` 的�
 每个WHAT维度以dimension_id/version独立演化，状态为research_candidate、experimental、validated或deprecated；定义、边界、适用市场状态、时间尺度、证据契约、来源lineage政策、缺失状态、交互项、验证回执与启停原因均需留痕。WHEN、WHERE、WHY是正交描述轴，不构成新市场维度。
 
 交互项必须绑定两端维度版本、两端证据和fact lineage，披露时间对齐与关联/因果边界，并以基准对照和增量价值验证。只有历史回放、时间外/样本外、分市场状态、基准、漂移/稳定性和失败分析均通过且增量价值为正，才可validated。四周期固定模型降为legacy兼容，不预设未来维度数量/权重；未验证项不参与正式综合分，UNKNOWN不补零。
+
+初始候选目录`docs/examples/u31_dynamic_dimension_registry.seed.json`含8个研究维度和5个研究交互假设，全部research_candidate、无已验证证据、validated计数0；仅作为后续观察和回测的起点，不是固定维度名单或运行时评分配置。

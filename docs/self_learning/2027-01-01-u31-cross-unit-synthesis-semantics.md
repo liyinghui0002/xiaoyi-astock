@@ -201,7 +201,7 @@
 9. 两个不同合格业务单元正式触发仍是基础特别推荐入口；动态维度仅用于U31自身解释和经验证的强化/评分，不得成为基础入口门槛。
 
 ### 实现与验收
-- 新增`core/u31_dynamic_dimension_contract.py`与20项测试；覆盖开放数量、候选/实验/验证状态、验证回执、弃用原因、交互证据、因果边界、UNKNOWN及版本历史。
+- 新增`core/u31_dynamic_dimension_contract.py`与25项测试；覆盖开放数量、候选/实验/验证状态、验证回执、弃用原因、交互证据、因果边界、UNKNOWN及版本历史。
 - 精确HEAD `0a634fa17b5b79fd7466e1860fa11bcfafeb802a`：Core/U27/U28三组CI均SUCCESS，各3185 tests OK。
 - 注册准入审计G04曾因依赖旧四周期文案失败；改用`U31_DYNAMIC_DIMENSION_REGISTRY_V1`契约标识后通过。此类架构迁移必须同步更新依赖文案的审计器/断言。
 - Freshness仍因PR base落后main 10个运行锁快照提交失败，唯一文件为`reports/notifications/outbox/.worker.lock`；未改锁、未强推。
@@ -210,3 +210,11 @@
 - 新模型必须有稳定schema/version标识；审计器不能以某句自然语言是否出现作为唯一判据。
 - 版本化注册表必须允许历史版本并存，唯一键为(id, version)，交互项也须绑定两端精确版本。
 - 未验证维度只作研究/解释；风险身份、事实真实性和raw-source lineage未接入时明确DEFERRED/UNKNOWN，不阻塞主链。
+
+
+## 十、动态维度初始研究目录与正交轴补强（2027-01-01）
+
+- 新增`docs/examples/u31_dynamic_dimension_registry.seed.json`，初始列出8个WHAT候选与5个交互假设；全部为research_candidate、没有已验证证据、validated计数0，不是runtime registry。
+- research_candidate交互项可在没有真实证据/lineage时保留为假设，但输出必须是evidence_state=unknown且不可评分；experimental必须补齐两端证据和fact lineage；validated必须完成历史回放、时间外/样本外、分市场、基准、漂移、失败分析和正向增量价值。
+- 评估记录WHAT之外的正交轴：WHEN窗口、WHERE来源类别/lineage、WHY策略/研究视角；三轴未齐时保持valid结构但formal_scoring_eligible=False，不把缺失伪装成负向或0分。
+- 当前样例目录是研究起点而非最终维度清单；未来可新增、合并、版本升级或deprecated，不固定数量或权重。

@@ -275,3 +275,5 @@ U31不再把“注册且非私有”直接等同“独立业务单元”。各�
 U31只把WHAT市场观察维度登记为dimension；WHEN时间窗、WHERE证据来源/lineage、WHY策略视角作为正交字段。维度必须版本化并记录status、definition、boundary、regime_applicability、time_horizon、evidence_contract、source_lineage_policy、missing_state、interaction_ids、validation_receipt、activation_reason与deactivation_reason。状态限定research_candidate/experimental/validated/deprecated。
 
 交互项须记录两端维度及各自证据、fact lineage、时间对齐、关联/因果边界、基准与候选模型、增量价值验证。相关性不等于因果；共享事实不得重复计分。新维度和交互项经历史回放、时间外/样本外、分市场、基准、漂移及失败分析后，且有正向增量价值，方可validated。四周期固定模型只作legacy兼容，不构成永久维度数量或权重。
+
+初始研究目录样例见`docs/examples/u31_dynamic_dimension_registry.seed.json`：8个WHAT研究候选、5个交互假设，均为research_candidate且无证据/lineage回执，validated计数为0。它不是runtime registry，也不触发评分或推荐。实际评估必须同时保留WHEN窗口、WHERE来源类别/lineage、WHY策略视角；任一轴UNKNOWN时不进入正式评分。

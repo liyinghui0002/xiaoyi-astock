@@ -432,19 +432,19 @@ main 基线全量测试存在 3 项已登记的历史墙钟依赖 fixture 失败
 每个交互项必须包含：
 `interaction_id`、`version`、`status`、两端`dimension_ids`及精确`dimension_versions`、按维度分列的证据引用、`fact_lineage_ids`、`time_alignment`、`relationship`（association/causal_hypothesis/causal_supported及明确claim_boundary）、`incremental_value`（baseline_model/candidate_model/state）、`validation_receipt`、启停原因。
 
-- 必须同时具备两端证据和底层fact lineage；同一事实不得重复计入交互增量。
+- `research_candidate`允许尚无两端证据/lineage，但必须明确`evidence_state=unknown`且不得评分；进入`experimental`前须具备两端证据和底层fact lineage；`validated`还须通过完整增量价值验证。同一事实不得重复计入交互增量。
 - 明确时间对齐、错位或未知；不得把时间共现自动解释为因果。
 - 只有样本外/分市场/基准/漂移/失败分析均通过且增量价值为positive，交互项才可validated；否则只作研究解释或deprecated。
 - 交互项不得反向修改上游单元输出，也不得仅凭相关性增加综合置信度。
 
 ### 18.4 评估与输出纪律
-- 维度评估必须引用精确的dimension_id/version、观察状态、missing_state、时间窗、证据引用和lineage引用。
-- 只有validated维度、无缺失状态且具备合格证据时，才标记formal_scoring_eligible；本契约schema不计算分数、不生成排名、不决定推荐。
+- 维度评估必须引用精确的dimension_id/version、观察状态、missing_state及正交上下文：`when_context`（窗口起止/as_of/unit）、`where_context`（source_categories）和`why_context`（策略/研究视角）；另列证据引用和source_lineage_ids。
+- 只有validated维度、无缺失状态、合格证据/lineage且WHEN/WHERE/WHY三轴均已观察时，才标记formal_scoring_eligible；本契约schema不计算分数、不生成排名、不决定推荐。
 - 维度registry数量开放；不得以“收集到几个维度”机械决定推荐层级。
 - 旧四周期只作为兼容层，状态为`legacy_current_candidate_model`，不保留固定4×25评分目标、不设置资金周期最低准入、不要求周期完整度。
 - 两单元基础特别推荐与动态维度质量分轴：前者是业务单元触发入口；后者只增强U31自身解释和经验证的层级，不可互相替代。
 
 ### 18.5 当前候选代码边界
-- `core/u31_dynamic_dimension_contract.py`提供结构校验纯函数；`tests/test_u31_dynamic_dimension_contract.py`覆盖开放维度数量、版本、缺失状态、交互两端证据、因果边界、验证回执和UNKNOWN不补零。
+- `core/u31_dynamic_dimension_contract.py`提供结构校验纯函数；`tests/test_u31_dynamic_dimension_contract.py`覆盖开放维度数量、版本、缺失状态、候选交互无证据时UNKNOWN、实验交互两端证据、因果边界、验证回执和UNKNOWN不补零。初始样例`docs/examples/u31_dynamic_dimension_registry.seed.json`含8个research_candidate维度与5个research_candidate交互项，仅为研究目录，不是runtime registry，validated计数为0。
 - 本模块不抓取事实、不认证供应商/reviewer身份、不构建可信raw-source lineage、不计算评分、不生成最终推荐；这些缺口可暂列DEFERRED，不阻塞单元共振、单入口与回归主链。
 - 只有未来完成真实证据接入、验证回放和独立架构审查后，才允许把维度状态从experimental提升为validated。

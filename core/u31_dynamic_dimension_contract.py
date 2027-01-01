@@ -183,10 +183,12 @@ def validate_dimension_interaction(row: Any) -> dict[str, Any]:
     if not isinstance(evidence_map, dict):
         errors.append("evidence_refs_by_dimension_invalid")
     else:
+        allow_empty_evidence = row.get("status") == "research_candidate"
         for dimension_id in ids:
-            if not _string_list(evidence_map.get(dimension_id)):
+            if not _string_list(evidence_map.get(dimension_id), allow_empty=allow_empty_evidence):
                 errors.append(f"interaction_endpoint_evidence_missing:{dimension_id}")
-    if not _string_list(row.get("fact_lineage_ids")):
+    lineage_ids = row.get("fact_lineage_ids", [])
+    if not _string_list(lineage_ids, allow_empty=row.get("status") == "research_candidate"):
         errors.append("interaction_fact_lineage_ids_invalid")
     alignment = row.get("time_alignment")
     if (not isinstance(alignment, dict)
@@ -217,12 +219,20 @@ def validate_dimension_interaction(row: Any) -> dict[str, Any]:
         errors.append("deactivation_reason_invalid")
     if row.get("status") == "deprecated" and not _text(deactivation):
         errors.append("deprecated_interaction_requires_deactivation_reason")
+    endpoint_evidence_present = (
+        isinstance(evidence_map, dict)
+        and bool(ids)
+        and all(_string_list(evidence_map.get(dimension_id)) for dimension_id in ids)
+    )
     return {
         "valid": not errors,
         "formal_scoring_eligible": (
             row.get("status") == "validated" and not errors
         ),
         "interaction_id": row.get("interaction_id") if _text(row.get("interaction_id")) else None,
+        "evidence_state": "observed" if endpoint_evidence_present and bool(lineage_ids) else "unknown",
+        "time_alignment_state": alignment.get("state") if isinstance(alignment, dict) else "unknown",
+        "incremental_value_state": value.get("state") if isinstance(value, dict) else "unknown",
         "errors": sorted(set(errors)),
         "causality_inferred": False,
         "score_calculated": False,
@@ -344,6 +354,29 @@ def validate_dimension_assessment(assessment: Any, registry: Any) -> dict[str, A
     lineage_ids = assessment.get("source_lineage_ids", [])
     if not _string_list(lineage_ids, allow_empty=True):
         errors.append("assessment_source_lineage_ids_invalid")
+
+    when_context = assessment.get("when_context")
+    when_ok = (
+        isinstance(when_context, dict)
+        and _text(when_context.get("window_start"))
+        and _text(when_context.get("window_end"))
+        and _text(when_context.get("as_of"))
+        and isinstance(when_context.get("unit"), str)
+        and when_context.get("unit") in TIME_UNITS
+    )
+    if when_context is not None and not when_ok:
+        errors.append("assessment_when_context_invalid")
+    where_context = assessment.get("where_context")
+    where_ok = (
+        isinstance(where_context, dict)
+        and _string_list(where_context.get("source_categories"))
+    )
+    if where_context is not None and not where_ok:
+        errors.append("assessment_where_context_invalid")
+    why_context = assessment.get("why_context")
+    why_ok = _string_list(why_context)
+    if why_context is not None and not why_ok:
+        errors.append("assessment_why_context_invalid")
     score = assessment.get("score")
     if score is not None and (
         isinstance(score, bool) or not isinstance(score, (int, float))
@@ -356,6 +389,10 @@ def validate_dimension_assessment(assessment: Any, registry: Any) -> dict[str, A
         and isinstance(state, str) and state in {"positive", "negative", "neutral"}
         and missing is None
         and bool(evidence_refs)
+        and bool(lineage_ids)
+        and when_ok
+        and where_ok
+        and why_ok
         and not errors
     )
     if score is not None and not eligible:
@@ -367,8 +404,13 @@ def validate_dimension_assessment(assessment: Any, registry: Any) -> dict[str, A
         "dimension_id": dimension_id if _text(dimension_id) else None,
         "version": version if _text(version) else None,
         "state": state if isinstance(state, str) and state in ASSESSMENT_STATES else "unknown",
-        "missing_state": missing if isinstance(missing, str) and missing in MISSING_STATES else "unknown",
+        "missing_state": missing if isinstance(missing, str) and missing in MISSING_STATES else None,
         "source_lineage_state": "referenced_not_authenticated" if lineage_ids else "unknown",
+        "orthogonal_axes": {
+            "when": "observed" if when_ok else "unknown",
+            "where": "observed" if where_ok and lineage_ids else "unknown",
+            "why": "observed" if why_ok else "unknown",
+        },
         "errors": sorted(set(errors)),
         "unknown_is_zero": False,
         "score_calculated": False,

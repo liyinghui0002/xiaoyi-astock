@@ -4025,7 +4025,7 @@ PR #532仍Draft/Open，未合并；U31未注册、未调度、未部署、未生
 - Core Run `53116706951` / Job `164482522442`：SUCCESS，**3185 tests OK**。
 - U27 Run `53116706846` / Job `164482522428`：SUCCESS，**3185 tests OK**。
 - U28 Run `53116706855` / Job `164482521909`：SUCCESS，**3185 tests OK**。
-- 动态维度模块20项测试覆盖开放数量、候选/实验/验证状态、验证回执、弃用原因、交互两端证据、因果边界、UNKNOWN不补零和多版本历史并存。
+- 动态维度模块25项测试覆盖开放数量、候选/实验/验证状态、验证回执、弃用原因、交互两端证据、因果边界、UNKNOWN不补零和多版本历史并存。
 - Freshness Run `53116706847` / Job `164482521888`：FAIL，PR事件base `1c00bf1c...` 相对live main `a42fa114...` 落后10个自动运行提交；比较文件清单仅`reports/notifications/outbox/.worker.lock`。未覆盖锁、未force-push、未合并main。此项不影响三组代码/测试CI。
 
 ### 失败恢复与防重复
@@ -4038,3 +4038,11 @@ PR #532仍Draft/Open，未合并；U31未注册、未调度、未部署、未生
 - 下一步将动态维度schema接入PR #551单一推荐入口的只读诊断输出；不新增第二CLI、不自动注册维度、不产生分数/排名。
 - 风险审核者身份与证据内容认证、raw-source lineage真实构建、历史回放/样本外的全量验证继续标记DEFERRED/UNKNOWN，不阻塞单入口、矩阵、理由融合和常规回归。
 - PR #532仍Draft/Open，未合并；U31未注册、未调度、未部署、未生产运行/验收。
+
+
+## U31动态维度初始研究目录与正交轴补强（2027-01-01）
+
+- 新增非运行时样例`docs/examples/u31_dynamic_dimension_registry.seed.json`：8个WHAT研究候选（市场状态/注意力、资金参与、价量响应、产业题材、政策/公司催化、龙头生态、位置结构、风险反证）及5个交互假设；全部`research_candidate`，validated维度/交互项均为0。该文件只是研究目录，不接入runtime，不生成分数或推荐。
+- 交互项状态分层修正：research_candidate可在无两端证据/lineage时登记，但必须保持`evidence_state=unknown`、不可评分；experimental必须具备两端证据和fact lineage；validated还需完整样本外与增量价值回执。
+- 维度评估明确输出正交轴：`when_context`（window_start/window_end/as_of/unit）、`where_context`（source_categories及lineage引用）、`why_context`（策略/研究视角）。三轴任何一项UNKNOWN，均不能进入formal_scoring_eligible。
+- 精确HEAD待本轮提交后的CI回读；不得把样例目录或schema测试描述为已建立真实市场维度或有效模型。

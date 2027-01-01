@@ -1,4 +1,6 @@
+import json
 import unittest
+from pathlib import Path
 
 from core.u31_dynamic_dimension_contract import (
     DIMENSION_REGISTRY_CONTRACT,
@@ -239,6 +241,75 @@ class U31DynamicDimensionContractTests(unittest.TestCase):
             self.assertEqual(result["missing_state"], state)
             self.assertFalse(result["formal_scoring_eligible"])
 
+    def test_research_candidate_interaction_can_be_registered_without_evidence(self):
+        row = interaction()
+        row["evidence_refs_by_dimension"] = {
+            "capital_behavior": [],
+            "price_response": [],
+        }
+        row["fact_lineage_ids"] = []
+        row["time_alignment"] = {"state": "unknown", "description": "Not observed yet."}
+        row["incremental_value"]["state"] = "unknown"
+        result = validate_dimension_interaction(row)
+        self.assertTrue(result["valid"], result["errors"])
+        self.assertFalse(result["formal_scoring_eligible"])
+
+    def test_experimental_interaction_requires_endpoint_evidence_and_lineage(self):
+        row = interaction("experimental")
+        row["evidence_refs_by_dimension"]["price_response"] = []
+        row["fact_lineage_ids"] = []
+        result = validate_dimension_interaction(row)
+        self.assertFalse(result["valid"])
+        self.assertIn("interaction_endpoint_evidence_missing:price_response", result["errors"])
+        self.assertIn("interaction_fact_lineage_ids_invalid", result["errors"])
+
+    def test_validated_assessment_requires_all_orthogonal_context_axes(self):
+        row = dimension("validated")
+        registry = {"contract": DIMENSION_REGISTRY_CONTRACT, "dimensions": [row], "interactions": []}
+        assessment = {
+            "dimension_id": "capital_behavior",
+            "version": "1.0.0",
+            "state": "positive",
+            "evidence_refs": ["fact:capital:1"],
+            "source_lineage_ids": ["lineage:capital:1"],
+            "when_context": {
+                "window_start": "2026-12-25",
+                "window_end": "2026-12-31",
+                "as_of": "2026-12-31T15:00:00+08:00",
+                "unit": "trading_day",
+            },
+            "where_context": {"source_categories": ["market_quote", "exchange_disclosure"]},
+            "why_context": ["capital_acceptance", "short_term_followthrough"],
+        }
+        result = validate_dimension_assessment(assessment, registry)
+        self.assertTrue(result["valid"], result["errors"])
+        self.assertTrue(result["formal_scoring_eligible"])
+        self.assertEqual(result["orthogonal_axes"], {
+            "when": "observed", "where": "observed", "why": "observed",
+        })
+
+    def test_missing_why_axis_keeps_assessment_unscored(self):
+        row = dimension("validated")
+        registry = {"contract": DIMENSION_REGISTRY_CONTRACT, "dimensions": [row], "interactions": []}
+        assessment = {
+            "dimension_id": "capital_behavior",
+            "version": "1.0.0",
+            "state": "positive",
+            "evidence_refs": ["fact:capital:1"],
+            "source_lineage_ids": ["lineage:capital:1"],
+            "when_context": {
+                "window_start": "2026-12-25",
+                "window_end": "2026-12-31",
+                "as_of": "2026-12-31T15:00:00+08:00",
+                "unit": "trading_day",
+            },
+            "where_context": {"source_categories": ["market_quote"]},
+        }
+        result = validate_dimension_assessment(assessment, registry)
+        self.assertTrue(result["valid"], result["errors"])
+        self.assertFalse(result["formal_scoring_eligible"])
+        self.assertEqual(result["orthogonal_axes"]["why"], "unknown")
+
     def test_assessment_requires_exact_registered_version(self):
         registry = {"contract": DIMENSION_REGISTRY_CONTRACT, "dimensions": [dimension()], "interactions": []}
         result = validate_dimension_assessment({
@@ -269,6 +340,20 @@ class U31DynamicDimensionContractTests(unittest.TestCase):
         })
         self.assertFalse(result["valid"])
         self.assertIn("dimension_references_unknown_interaction:missing_interaction", result["errors"])
+
+    def test_seed_catalog_is_open_ended_and_all_research_only(self):
+        root = Path(__file__).resolve().parents[1]
+        path = root / "docs" / "examples" / "u31_dynamic_dimension_registry.seed.json"
+        registry = json.loads(path.read_text(encoding="utf-8"))
+        result = validate_dimension_registry(registry)
+        self.assertTrue(result["valid"], result["errors"])
+        self.assertEqual(result["dimension_count"], 8)
+        self.assertEqual(result["interaction_count"], 5)
+        self.assertEqual(result["validated_dimension_count"], 0)
+        self.assertEqual(result["validated_interaction_count"], 0)
+        self.assertTrue(all(not row["formal_scoring_eligible"] for row in result["interactions"]))
+        self.assertTrue(all(row["evidence_state"] == "unknown" for row in result["interactions"]))
+        self.assertEqual(registry["registry_status"], "research_candidate_catalog_not_runtime_enabled")
 
     def test_legacy_four_cycle_is_non_gating_compatibility_only(self):
         self.assertFalse(LEGACY_CYCLE_COMPATIBILITY["fixed_dimension_count"])
