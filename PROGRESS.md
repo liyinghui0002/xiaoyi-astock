@@ -4000,3 +4000,11 @@ PR #532仍Draft/Open，未合并；U31未注册、未调度、未部署、未生
 - PR #547新增独立理由融合模块并接入唯一入口：保留原始理由，仅精确归一化文本去重；不同理由的语义互补、语义冲突与reason_type仍UNKNOWN，不冒充语义理解。HEAD`99233175880aa04713150f919f663f4716f4efa4`，CI待回读。
 - 暂时越过并单独追踪：风险reviewer身份认证、证据实际读取、可信raw-source lineage、理由语义类型/互补模型、历史回放/样本外。上述项不阻塞唯一入口、矩阵输出、严格准入和精确文本理由融合。
 - #545/#546/#547均Draft/Open，未合并；U31未注册、未调度、未部署、未生产启用。main未被本轮修改。
+
+
+## PR #547最终验收回读（2027-01-01）
+
+- PR #547代码/测试HEAD`710503548af7a86f5da32974a75412d7ae353e0b`：U28 Run`53103061710` / Job`164440125032` SUCCESS，3198 tests OK；治理manifest 29 units、0 errors、2 warnings。
+- 最终修正：未匹配反对理由仅为`unmatched_reason_not_classified`，语义冲突保持`unknown_not_inferred`；仅精确规范化文本匹配才报告精确文本对立。
+- PR #547后续HEAD`af93b9464f79e242c446a7b850781d2156d79900`仅追加PROGRESS/架构/契约/学习文档，未改变代码/测试。
+- Freshness失败原因仍为PR base落后main 3个运行锁快照提交；未改锁、未强推。PR #547仍Draft/Open。

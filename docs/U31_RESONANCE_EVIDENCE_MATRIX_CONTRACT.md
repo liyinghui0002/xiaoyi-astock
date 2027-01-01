@@ -398,3 +398,11 @@ main 基线全量测试存在 3 项已登记的历史墙钟依赖 fixture 失败
 - PR #547的理由融合只进行Unicode NFKC、空白折叠、casefold后的精确文本分组；保留原文、标记同单元/跨单元重复。标点保留，不推断语义相似、互补或非精确冲突。
 - 在上游公开输出契约未提供可信reason_type/reason_id/evidence links前，语义互补、语义冲突和理由事实关联保持UNKNOWN；不得用LLM猜测结果替代可验证字段。
 - 风险审核者身份/证据解析、raw-source lineage、历史回放/样本外为独立增强项，不作为当前矩阵/CLI/理由去重主链的阻塞条件。
+
+
+## PR #547最终验收回读（2027-01-01）
+
+- PR #547代码/测试HEAD`710503548af7a86f5da32974a75412d7ae353e0b`：U28 Run`53103061710` / Job`164440125032` SUCCESS，3198 tests OK；治理manifest 29 units、0 errors、2 warnings。
+- 最终修正：未匹配反对理由仅为`unmatched_reason_not_classified`，语义冲突保持`unknown_not_inferred`；仅精确规范化文本匹配才报告精确文本对立。
+- PR #547后续HEAD`af93b9464f79e242c446a7b850781d2156d79900`仅追加PROGRESS/架构/契约/学习文档，未改变代码/测试。
+- Freshness失败原因仍为PR base落后main 3个运行锁快照提交；未改锁、未强推。PR #547仍Draft/Open。

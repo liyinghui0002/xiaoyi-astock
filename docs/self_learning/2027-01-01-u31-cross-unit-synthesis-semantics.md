@@ -177,3 +177,11 @@
 - PR #545复核发现严格bool与privacy UNKNOWN保护回退；PR #546复用PR #535既有纯函数/测试恢复，U28精确HEAD 3190 tests OK。
 - PR #547把理由融合拆成独立保守阶段：只做NFKC+空白+casefold后的精确文本去重，保留原始理由；不删除标点、不推断同义、不自动判定互补。理由类型、语义冲突和来源lineage仍UNKNOWN。
 - 根本规则：有证据的部分继续运行；未知项显式UNKNOWN/pending并登记后续，不作为全局进度硬门槛。不得因某一层未完成而暂停矩阵、单入口、回归和文档同步。
+
+
+## PR #547最终验收回读（2027-01-01）
+
+- PR #547代码/测试HEAD`710503548af7a86f5da32974a75412d7ae353e0b`：U28 Run`53103061710` / Job`164440125032` SUCCESS，3198 tests OK；治理manifest 29 units、0 errors、2 warnings。
+- 最终修正：未匹配反对理由仅为`unmatched_reason_not_classified`，语义冲突保持`unknown_not_inferred`；仅精确规范化文本匹配才报告精确文本对立。
+- PR #547后续HEAD`af93b9464f79e242c446a7b850781d2156d79900`仅追加PROGRESS/架构/契约/学习文档，未改变代码/测试。
+- Freshness失败原因仍为PR base落后main 3个运行锁快照提交；未改锁、未强推。PR #547仍Draft/Open。
