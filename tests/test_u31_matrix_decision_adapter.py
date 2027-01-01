@@ -20,15 +20,32 @@ def registry(*unit_ids: str, roles: dict[str, str] | None = None) -> dict:
             "unit_id": uid,
             "name": uid,
             "private": private,
+            "scheduled_crons": [],
             **derive_u31_eligibility(role, private),
         })
+    private_ids = sorted(row["unit_id"] for row in units if row["private"] is True)
     return {
         "schema_version": 1,
         "purpose": "read_only_registration_and_schedule_observation",
         "u31_eligibility_schema_version": 1,
-        "consistency": {"ok": True},
+        "source_files": ["registry.py", "ci/run_group.py", "ci/snapshot.py"],
+        "snapshot_policy": {"excluded_units": private_ids},
+        "consistency": {"ok": True, "error_count": 0, "warning_count": 0},
         "unit_count": len(units),
         "units": units,
+    }
+
+
+def _envelope(unit_id: str) -> dict:
+    return {
+        "state": "verified",
+        "contract": "POOL_PUBLIC_OUTPUT_ENVELOPE_V1",
+        "version": 1,
+        "unit_id": unit_id,
+        "data_date": "2026-12-31",
+        "published_at": "2026-12-31T10:00:00+00:00",
+        "run_id": "test-run-" + unit_id,
+        "rule_version": "test-v1",
     }
 
 
@@ -38,6 +55,12 @@ def matrix(rows: list[dict], *, loaded: list[str] | None = None) -> dict:
         "rule_id": "U31_RESONANCE_EVIDENCE_MATRIX_001",
         "public_output_schema_contract": "U31_PUBLIC_UNIT_TICKET_ROW_001",
         "public_output_schema_version": 1,
+        "public_output_envelope_contract": "POOL_PUBLIC_OUTPUT_ENVELOPE_V1",
+        "public_output_envelope_version": 1,
+        "unit_output_contracts": {
+            r["unit_id"]: r.get("unit_output_contract", _envelope(r["unit_id"]))
+            for r in rows
+        },
         "data_date": "2026-12-31",
         "inputs": {"units_loaded": loaded or sorted({r["unit_id"] for r in rows})},
         "items": [{
@@ -55,6 +78,7 @@ def ticket(uid: str, box: str = "recommend", stance: str = "support", **extra) -
         "public_output_schema_version": 1,
         "public_output_qualified": True,
         "public_output_qualification_issues": [],
+        "unit_output_contract": _envelope(uid),
     }
     row.update(extra)
     return row
