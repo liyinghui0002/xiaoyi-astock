@@ -4097,3 +4097,12 @@ PR #532仍Draft/Open，未合并；U31未注册、未调度、未部署、未生
 - 精确代码/测试HEAD `95de2badedc3848d3dc545789ed3ba81987a7055`：Core Run `53173515597` / Job `164660803590` SUCCESS；U27 Run `53173515555` / Job `164660803829` SUCCESS；U28 Run `53173515511` / Job `164660803491` SUCCESS；Freshness Run `53173515532` / Job `164660803812` SUCCESS。全仓 `Ran 3225 tests` / OK；动态维度26项、统一规则文档守卫10项；manifest 29 units / 0 errors / 2 warnings。
 - 上述测试HEAD之后的蓝图/总览/单元蓝图/进度/审计文档同步未改代码或测试逻辑；代码/测试基线与文档HEAD分开记录。合并前必须以最终分支HEAD的CI回执验收，不能把95de回执冒充后续文档HEAD验证。
 - 边界不变：PR #554仍Draft/Open，U31未注册/未调度/未部署/未生产运行；可信reviewer身份、证据正文、raw-source lineage、动态评分/历史回放/样本外仍待实现。中央仓PR #196仍独立候选，不得称跨仓自动同步已上线。
+
+
+### U31风险审核底层布尔绕过修复（2027-01-02）
+
+- 复核发现：上层 `_risk_review_receipt()` 即使收到结构完整且自报 `verified=True` 的回执也保持pending，但底层 `build_u31_unit_assessments()` 仍暴露 `risk_review_verified` / `major_risk` / `key_counterevidence` 参数，直接调用可绕过上层身份/证据认证。
+- 修复：底层适配器移除上述三个调用方参数，内部始终将风险状态作为未验证输入；只有未来接入可信reviewer身份注册与证据正文验证器后，才可通过独立认证路径放行。已确认风险的纯策略分类函数仍保留其输入语义，但候选适配器不允许外部布尔值直接喂入。
+- 回归：原先“直接传True即可输出special/confirmed veto”的两项适配器测试改为要求TypeError；新增跨文档守卫检查适配器签名不再暴露三个布尔参数。两单元正式触发入口不变，风险未认证继续pending，未认证风险线索不直接否决。
+- 最新代码/测试改动HEAD：`1cc4266828195136e8e216c3055ede29a7a4a847`；之后蓝图/总览/单元蓝图/进度/审计为文档同步，最终精确HEAD CI以PR #554当前正文为准。
+- 未完成：可信reviewer身份注册、证据引用实际读取/内容校验、raw-source lineage builder与供应商独立性认证；动态WHAT正式评分、历史回放/样本外仍未实现。U31未注册/调度/部署/生产运行。
