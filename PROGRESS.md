@@ -4187,3 +4187,13 @@ PR #532仍Draft/Open，未合并；U31未注册、未调度、未部署、未生
 - E-178：旧文案测试断言已修复；E-179：ERRORS blob SHA、fingerprint map、AGENTS/selfcheck/preflight marker闭环已修复；两项错误均有最终精确HEAD验证记录。
 - Fact-lineage仍仅为本地已存储快照内容SHA-256核对；存储层不可变性未验证，供应商/采集器/raw-source真实性及供应商独立性未认证。
 - PR #557保持Draft/Open；U31未注册、调度、部署或生产运行。动态评分、历史回放、样本外验证、可信风险审核、语义理由融合仍未完成。
+
+
+## 2027-01-02｜U31主线候选与多AI协作规则续接回执
+
+- **当前主线基线**：main `9b68f49daa5b396427fc0c688032e733234c1f95`；U31候选PR #557分支 `integration/u31-unified-self-learning-mainline-20270102-r2`，HEAD `195861a49a3ac3c041da679ba442d4c053490731`，compare 32 ahead / 0 behind，120 changed files；PR Draft/Open，未合并。
+- **精确HEAD CI**：unit-tests Run `53208920822` / Job `164772978379`，3,237 tests / OK；receipt-lineage Run `53208920823` / Job `164772978491`；notification-safety Run `53208920820` / Job `164772978378`；fingerprint-map Run `53208920833` / Job `164772978638`；freshness/PR inventory Run `53208920931` / Job `164772978600`。五项均SUCCESS；manifest 29 units / 0 errors / 2 warnings。
+- **治理规则续接**：最新提交 `195861a49a3ac3c041da679ba442d4c053490731` 新增 `MULTI_AI_OPEN_COLLABORATION_WRITE_SCOPE_001`，已接入AGENTS、启动自检、preflight必需标记与负向测试。多AI/多平台/多窗口/多线并行开放；仅同一共享文件或不可分割写入范围设单一协调写入责任人，不得将文件级冲突扩大成任务级单AI限制。
+- **PR #549去重状态**：#549的四文件治理贡献与#557最新规则功能重叠，但#549分支相对当前main为diverged（审查时4 ahead / 13 behind），另包含生成文件 `reports/notifications/outbox/.worker.lock`。不整支合并、不批量关闭；保留PR历史，待逐文件Blob/语义/依赖审查确认独有增量后再决定交接。
+- **独立并行候选**：#558 U14 provider-probe manual gate：13 files，精确HEAD相关CI成功，2,979 tests / OK；#559 U13 denominator evidence gate：9 files，Core/U28/Freshness成功，2,980 tests / OK；#560 U14 index-series identity normalizer：6 files，unit-tests/Freshness成功，2,975 tests / OK。三项职责独立，不因U31整合而丢弃；共享fixture文件需按Blob SHA和base同步，避免重复覆盖。
+- **未完成边界**：U31仍未注册、未调度、未部署、未生产运行。动态WHAT评分、历史回放/样本外验证、可信reviewer身份与证据正文验证、供应商/采集器/raw-source真实性、语义互补/冲突识别、跨仓自动拉取/后台同步仍未完成或UNKNOWN。没有改main、没有合并PR、没有dispatch/rerun、没有改生产cron/Secret/Runner/通知/交易策略/U08私有数据。
