@@ -116,7 +116,7 @@ def aggregate_fund_flow_windows(
     rejected = {"future_data_date": 0, "source_not_yet_public": 0,
                 "collected_after_as_of": 0, "missing_timestamps": 0,
                 "invalid_timestamp_order": 0, "invalid_amounts": 0,
-                "invalid_turnover_amounts": 0,
+                "invalid_turnover_amounts": 0, "unverified_turnover_units": 0,
                 "missing_provider_contract": 0, "invalid_data_date": 0,
                 "duplicate_data_date": 0}
     for row in rows:
@@ -164,25 +164,50 @@ def aggregate_fund_flow_windows(
             rejected["missing_provider_contract"] += 1
             continue
         turnover = None
+        turnover_status = "missing"
+        turnover_unit = str(row.get("turnover_amount_unit") or "").strip().upper()
+        turnover_unit_evidence = str(row.get("turnover_amount_unit_evidence") or "").strip()
         raw_turnover = row.get("turnover_amount")
         if raw_turnover not in (None, ""):
             if isinstance(raw_turnover, bool):
                 rejected["invalid_turnover_amounts"] += 1
+                turnover_status = "invalid"
             else:
                 try:
                     parsed_turnover = float(raw_turnover)
-                    if math.isfinite(parsed_turnover) and parsed_turnover > 0:
-                        turnover = parsed_turnover
-                    else:
+                    if not math.isfinite(parsed_turnover) or parsed_turnover <= 0:
                         rejected["invalid_turnover_amounts"] += 1
+                        turnover_status = "invalid"
+                    elif turnover_unit != "CNY" or not turnover_unit_evidence:
+                        # The net-flow unit does not prove the denominator unit.
+                        # Keep the net-flow window, but never calculate a ratio from
+                        # an unverified or incompatible turnover amount.
+                        rejected["unverified_turnover_units"] += 1
+                        turnover_status = "unit_unverified"
+                    else:
+                        turnover = parsed_turnover
+                        turnover_status = "verified"
                 except (TypeError, ValueError):
                     rejected["invalid_turnover_amounts"] += 1
+                    turnover_status = "invalid"
         if day in eligible:
             raise ValueError(f"duplicate fund-flow record for {day}")
         eligible[day] = {"data_date": day, "net_amount": net,
                          "turnover_amount": turnover,
+                         "turnover_status": turnover_status,
+                         "turnover_amount_unit": "CNY" if turnover is not None else None,
+                         "turnover_amount_unit_evidence": (
+                             row.get("turnover_amount_unit_evidence") if turnover is not None else None
+                         ),
                          "source_available_at": row["source_available_at"],
                          "collected_at": row["collected_at"],
+                         # Carry original time evidence through the eligibility projection.
+                         "first_observed_at": row.get("first_observed_at"),
+                         "time_evidence_tier": row.get("time_evidence_tier"),
+                         "availability_lower_bound": row.get("availability_lower_bound"),
+                         "availability_upper_bound": row.get("availability_upper_bound"),
+                         "provider_reported_available_at": row.get("provider_reported_available_at"),
+                         "availability_basis": row.get("availability_basis"),
                          "provider_contract": (vendor, source, amount_unit, flow_definition)}
 
     ordered = [eligible[k] for k in sorted(eligible)]
@@ -258,7 +283,16 @@ def aggregate_fund_flow_windows(
         net_sum = sum(r["net_amount"] for r in sample)
         turnover_values = [r["turnover_amount"] for r in sample
                            if r["turnover_amount"] is not None]
-        turnover_sum = sum(turnover_values) if len(turnover_values) == n else None
+        turnover_unit_unverified_days = sum(
+            1 for r in sample if r["turnover_status"] == "unit_unverified"
+        )
+        turnover_evidence = {
+            r["turnover_amount_unit_evidence"] for r in sample
+            if r["turnover_amount"] is not None and r["turnover_amount_unit_evidence"]
+        }
+        turnover_evidence_consistent = len(turnover_values) == n and len(turnover_evidence) == 1
+        turnover_sum = sum(turnover_values) if turnover_evidence_consistent else None
+        turnover_evidence_value = next(iter(turnover_evidence)) if turnover_evidence_consistent else None
         signs = [1 if r["net_amount"] > 0 else -1 if r["net_amount"] < 0 else 0
                  for r in sample]
         positive = sum(1 for sign in signs if sign > 0)
@@ -301,6 +335,14 @@ def aggregate_fund_flow_windows(
                     "direction": sign_names[sign],
                     "source_available_at": r["source_available_at"],
                     "collected_at": r["collected_at"],
+                    # Preserve the source-time evidence tier and bounds through the
+                    # compact window view; never infer missing legacy evidence.
+                    "first_observed_at": r.get("first_observed_at"),
+                    "time_evidence_tier": r.get("time_evidence_tier"),
+                    "availability_lower_bound": r.get("availability_lower_bound"),
+                    "availability_upper_bound": r.get("availability_upper_bound"),
+                    "provider_reported_available_at": r.get("provider_reported_available_at"),
+                    "availability_basis": r.get("availability_basis"),
                 }
                 for r, sign in zip(sample, signs)
             ],
@@ -311,6 +353,10 @@ def aggregate_fund_flow_windows(
             "turnover_amount": round(turnover_sum, 2) if turnover_sum is not None else None,
             "turnover_available_days": len(turnover_values),
             "turnover_missing_days": n - len(turnover_values),
+            "turnover_unit_unverified_days": turnover_unit_unverified_days,
+            "turnover_amount_unit": "CNY" if turnover_sum is not None else None,
+            "turnover_amount_unit_evidence": turnover_evidence_value,
+            "turnover_evidence_conflict": len(turnover_evidence) > 1,
             "net_pct_of_turnover": round(net_sum / turnover_sum * 100, 4)
             if turnover_sum is not None and turnover_sum > 0 else None,
             "provider_contract": {"vendor": vendor, "source": source,
