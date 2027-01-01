@@ -1,9 +1,9 @@
-# U31 跨单元共振｜只读并列证据矩阵唯一契约
+# U31 最终跨单元综合审核与特别推荐｜唯一契约（当前代码仍为只读原型）
 
 - **规则 ID**：`U31_RESONANCE_EVIDENCE_MATRIX_001`
-- **性质**：PR #525 演进补充稿 §2.5 / §7 与矩阵 SYS-12 指定的**先只读原型**；U31 单元研究候选，**未注册、未调度、未部署**。
-- **权威关系**：演进稿 `docs/blueprint-evolution/` 是候选文档，不替代 main `docs/blueprint.md`；本契约不修改 §47.2/§47.4/§46.10 或用户 2026-12-06 / v3.4 的「不合并总分、不排名」约束。
-- **Owner 唯一红线 M-00 补记（2027-01-01 07:47 +08，署名：混元英钊）**：Owner 已显式授权 U31 **只在自己接到前 30 个小单元（U01–U30）已发布推荐票之后再做综合评分/二次审核**，且**不能控制、也不能参与其他独立单元的自我选票机制**（时序边界 + 权力边界，完整口径见演进补充稿头部红线块与 §9、矩阵 §G、README §11）。据此：本原型无总分/无排名是**原型阶段**合规实现，属 M-00 的合规前置；综合评分能力属架构审查通过后的独立单元实现阶段，评分对象限 30 单元已发布推荐票，且仍不得干预上游选票机制；修订「不合并总分、不排名」的 Owner 显式指令已收到，但**文档化架构修订与实现准入尚未完成**，不得据此直接改原型或复活 PR #519 的中央加权排序语义。
+- **性质**：U31 的目标职责是最终跨单元综合审核、独立综合评分与特别推荐；当前分支代码仍处于只读证据矩阵原型阶段，四周期评分/特别推荐尚未实现，且**未注册、未调度、未部署**。
+- **权威关系**：Owner 2027-01-01 最新指令明确 U31 负责最终下游综合评分与特别推荐；U01–U30 及未来新增单元仍独立评分/出票。此下游评分不等于中央接管上游，不复活 PR #519 旧实现。
+- **M-00 最新解释**：U31 只消费各独立单元已经发布的公开输出；范围动态覆盖全部合格独立单元，不固定为 U01–U30。U31 自己独立综合评分、排序和特别推荐；所有评分/排序只在 U31 自身输出中生效，不参与上游选票机制、不写回、不门禁、不阻塞、不回流。观察票与正式推荐票必须区分。U08 仅可提供经明确公开及白名单净化的最小公共回执，私有持仓信息永不读取。
 - **与 PR #519 的关系**：#519 的 `RESONANCE_WEIGHTS` / `resonance_score` / `top_symbols` 已被 Owner Review 否决并要求不合并；本契约**不复活**该实现，只复用其已获认可的只读数据接入与 `ci.unit_consensus_audit.build_consensus` / `core.fund_attitude.classify_fund_attitude` 单一语义源。
 
 ## 一、唯一入口
@@ -39,16 +39,18 @@ python ci/u31_resonance_evidence_matrix.py \
 
 ## 二、治理恒值（`governance`）
 
+> **阶段口径**：本节 `False` 的 `composite_score` / `ranking` 等表示**当前只读矩阵原型**不输出评分/排名；不代表 U31 最终目标禁止自己的综合评分/排序。最终目标以本文开头和第七节为准：U31 在保留上游原始票的基础上，独立评分、排序和特别推荐，且仅作用于 U31 自身输出。
+
 | 键 | 恒值 | 依据 |
 |---|---|---|
-| `composite_score` / `weighted_sum` / `ranking` / `vote` | `False` | 用户 12-06 / v3.4；#519 Review；§2.5 禁止③ |
+| `composite_score` / `weighted_sum` / `ranking` / `vote` | `False`（当前原型） | 当前原型不评分/排序/投票；最终目标允许U31自身评分/排序，仍禁止覆盖上游或中央接管 |
 | `writes_upstream` / `writes_runtime` / `blocks_upstream` | `False` | §2.5 禁止①④ |
 | `non_gate` / `fail_open` / `u08_excluded` | `True` | §2.5、README §4 |
 | `adjudication` | `none` | §2.4 治理层不做业务评分/投票/否决 |
-| `ordering` | `symbol_lexicographic_stable_not_ranking` | 可复核的稳定排列，**非排序** |
+| `ordering` | `symbol_lexicographic_stable_not_ranking`（当前原型） | 当前矩阵稳定输出顺序，不代表最终U31不得建立自己的推荐排序 |
 | `registry_entry_created` / `scheduled` / `deployed` | `False` | §7「完成架构审查后再决定是否形成独立单元实现」 |
-| `evidence_completeness_is_score_like` | `False` | §2.5「二次研究等级只能是独立描述，不能改写成中央交易分数或总排名」 |
-| `owner_architecture_amendment_required` | `True` | #519 Review 要求单独显式 Owner 指令 + 文档化架构修订 |
+| `evidence_completeness_is_score_like` | `False`（当前原型） | 当前完整度为描述字段；未来U31综合评分须独立定义并保留证据置信度，不得用完整度冒充交易分 |
+| `owner_architecture_amendment_required` | `False`（目标职责已获Owner确认）；`architecture_review_required` | Owner已确认目标职责；进入评分实现前仍须完成架构审查、历史回放与隔离负向验收 |
 | `ticket_arrival_is_gate` / `upstream_vote_mechanism_participation` / `review_eligible_is_score_trigger` | `False` | M-00 唯一红线；到达层不得成为门禁、不得参与选票、不得触发评分 |
 | `ticket_readiness_is_descriptive_only` | `True` | M-00：只登记已发布推荐票到达事实，不等待/催办/阻塞/凑数 |
 | `per_unit_arrival_observations_are_descriptive_only` | `True` | M-15：逐单元到达观察只是描述性证据，不推断上游出票状态 |
@@ -57,7 +59,7 @@ python ci/u31_resonance_evidence_matrix.py \
 | `strong_box_contrast_is_arrival_count` | `False` | M-15：强票箱口径敏感性对照不计入到达计数、不改 `review_eligible` |
 | `fusion_views_are_gate` | `False` | M-18：任意单元融合视图不得成为 U31 前置门槛 |
 | `fusion_views_do_not_change_attitude` / `fusion_views_do_not_change_upstream` | `True` | M-18：只在每行并列追加描述性证据，不改主判定、不改任何上游单元选票 |
-| `fusion_view_scope` | `u01_u30_any_unit_on_u31_need` | M-18：喻体泛化到任意 U01–U30 单元，只要 U31 需要；不是注册名单 |
+| `fusion_view_scope` | `u01_u30_any_unit_on_u31_need`（当前原型兼容范围） | 当前融合视图实现仍有U01–U30范围约束；最终输入目标动态发现全部合格独立业务单元，含未来U32+，需在后续实现中升级 |
 
 静态守卫断言源码可执行 token 中不存在 `RESONANCE_WEIGHTS` / `resonance_score` / `top_symbols` / 按分数排序等，且不存在 `requests.get` / `datetime.now` / `now_sh` / `subprocess` / `GITHUB_TOKEN` / `run_group` / `dispatch_workflow`。
 
@@ -140,7 +142,7 @@ Owner 09:34 +08 澄清「我只是一个比喻，他可以扩展到任何一个�
 
 契约已写 / 原型代码存在 / 本地守卫测试 / 精确 HEAD CI / 已合并 / 规则四方接线 / 架构审查 / 独立单元实现 / registry 注册 / 调度组与 cron / 部署 / 自然运行回执 / 真实行情验收 / 生产验收互不冒充。
 
-**重启条件**：① 来源独立性、重复引用、观点分歧、证据缺失、输出稳定性在历史快照与隔离测试中复核通过；② Owner 显式指令已收到（2027-01-01 07:47 +08，M-00 限定授权事后综合评分），仍须完成文档化架构修订与准入核销（演进稿 §7 / M-03 四步）；段 116 落地到达层只读证据与负向守卫、段 118 落地逐单元可核验观察与口径敏感性对照，**均不等于准入核销或综合评分实现**；③ Owner 批准 U31 从只读原型进入独立单元实现并指定审核时点/调度组；④ 权威个股成分映射、消息发布时间、真实 PIT K 线具备后才可增强对应维度；⑤ 59-B 呼应升格仍须 `checkpoint_ready` 且 59-C 上界 >0；⑥ U31 自然运行中是否默认启用 `--fund-fusion` 属独立 Owner 决策，本轮只提供可选只读消费；⑦ 段 123 起任意新单元实例须按通用契约 §二「同步优化升级式升级」纪律逐项同步与验收，是否默认启用 `--fusion-view` 亦属独立 Owner 决策，本轮只提供可选只读消费。 ⑧ 段 125 云仓 `API_MCP_CONNECTOR_SYNC_20270101.md` 登记的 10 个已连接 MCP/API 连接器**只作能力资料与可核查来源**，不改变本契约任何接口、信封恒值或重启条件；是否用某一连接器做只读核查、是否把核查结果作为已发布事实进入事实池并确立 PIT/时间戳口径、是否据通用契约扩展到新单元实例，均须 Owner 单独决策，连接状态本身不构成授权。⑨ 段 127 云仓 `API_MCP_DATA_INTERFACE_REGISTRY_001` （`data_interfaces/api_mcp_connectors.json`）同为**只读资料接口登记**，不改变本契约任何接口、信封恒值或重启条件，不构成接口接线、只读核查授权或事实入池；其 `u31_gap_mapping` 仅为能力标签，接口守卫当前未纳入云仓既有 workflow、未调度。 ⑩ 段 129（M-21 + M-22）的 `U13_FUSION_VIEW_ENVELOPE_ADAPTER_001` 为**只读信封适配**，`CONNECTOR_READONLY_PROBE_001` 为**首次真实只读核查回执**，`PIT_INGESTION_GATE.md` 为**事实池准入口径**；三者均不改变本契约任何接口、信封恒值或重启条件，不构成事实入池、权威 PIT 数据具备、架构审查通过或 M-00 到达条件已满足；核查结果经判定 `not_ingested_pit_not_eligible`，`pit_eligible_claim` 恒 `False`；云仓守卫纳入 workflow 文件不等于云端已运行或 U31 已被注册/调度/部署。
+**重启条件**：① 来源独立性、重复引用、观点分歧、证据缺失、输出稳定性在历史快照与隔离测试中复核通过；② Owner 显式指令已收到（2027-01-01 07:47 +08，M-00 限定授权事后综合评分），仍须完成文档化架构修订与准入核销（演进稿 §7 / M-03 四步）；段 116 落地到达层只读证据与负向守卫、段 118 落地逐单元可核验观察与口径敏感性对照，**均不等于准入核销或综合评分实现**；③ Owner 批准 U31 从只读原型进入独立单元实现并指定审核时点/调度组；④ 权威个股成分映射、消息发布时间、真实 PIT K 线具备后才可增强对应维度；⑤ 59-B 呼应升格仍须 `checkpoint_ready` 且 59-C 上界 >0；⑥ U31 自然运行中是否默认启用 `--fund-fusion` 属独立 Owner 决策，本轮只提供可选只读消费；⑦ 段 123 起任意新单元实例须按通用契约 §二「同步优化升级式升级」纪律逐项同步与验收，是否默认启用 `--fusion-view` 亦属独立 Owner 决策，本轮只提供可选只读消费。 ⑧ 段 125 云仓 `API_MCP_CONNECTOR_SYNC_20270101.md` 登记的 10 个已连接 MCP/API 连接器**只作能力资料与可核查来源**，不改变本契约任何接口、信封恒值或重启条件；是否用某一连接器做只读核查、是否把核查结果作为已发布事实进入事实池并确立 PIT/时间戳口径、是否据通用契约扩展到新单元实例，均须 Owner 单独决策，连接状态本身不构成授权。⑨ 段 127 云仓 `API_MCP_DATA_INTERFACE_REGISTRY_001` （`data_interfaces/api_mcp_connectors.json`）同为**只读资料接口登记**，不改变本契约任何接口、信封恒值或重启条件，不构成接口接线、只读核查授权或事实入池；其 `u31_gap_mapping` 仅为能力标签，接口守卫当前未纳入云仓既有 workflow、未调度。 ⑩ 段 130（M-21 + M-22）的 `U13_FUSION_VIEW_ENVELOPE_ADAPTER_001` 为**只读信封适配**，`CONNECTOR_READONLY_PROBE_001` 为**首次真实只读核查回执**，`PIT_INGESTION_GATE.md` 为**事实池准入口径**；三者均不改变本契约任何接口、信封恒值或重启条件，不构成事实入池、权威 PIT 数据具备、架构审查通过或 M-00 到达条件已满足；核查结果经判定 `not_ingested_pit_not_eligible`，`pit_eligible_claim` 恒 `False`；云仓守卫纳入 workflow 文件不等于云端已运行或 U31 已被注册/调度/部署。
 
 ## 七、验收命令
 
@@ -148,7 +150,7 @@ Owner 09:34 +08 澄清「我只是一个比喻，他可以扩展到任何一个�
 python3 tests/test_u31_resonance_evidence_matrix.py -v   # 46 项（段 123 由 38 → 46）
 python3 tests/test_u13_fund_attitude_fusion_view.py -v   # 16 项（段 121）
 python3 tests/test_u11_theme_heat_fusion_view.py -v   # 16 项（段 123）
-python3 tests/test_u13_fund_fusion_view_envelope_adapter.py -v   # 12 项（段 129）
+python3 tests/test_u13_fund_fusion_view_envelope_adapter.py -v   # 12 项（段 130）
 python3 ci/u31_resonance_evidence_matrix.py --outputs-dir <只读输出池> --facts-dir <只读事实池> \
   --data-date <已核实日期> --cases <U26 cases.jsonl> --review-lag-hours 4 --format markdown
 python3 ci/u11_theme_heat_fusion_view.py --outputs-dir <只读输出池> --facts-dir <只读事实池> \
@@ -174,7 +176,7 @@ main 基线全量测试存在 3 项已登记的历史墙钟依赖 fixture 失败
 
 **段 123 本地验收补记（未冒充精确 HEAD CI）**：通用契约 `docs/CROSS_UNIT_FUSION_VIEW_GENERAL_CONTRACT.md`；U11 只读全盘融合视图 `ci/u11_theme_heat_fusion_view.py`（实例契约 `docs/U11_THEME_HEAT_FUSION_VIEW_CONTRACT.md`、16 项守卫）按 `units/u11_theme_sentiment.py` 既有设定复用 U11 已发布 `hot` 榜与 `boards_concept` / `boards_industry` 已发布事实，产出 15 个题材级并列证据、221 个板块事实名称、127 个 symbol 行（25 行有题材精确同名匹配）；U31 新增 `--fusion-view` 通用可选通道与 8 项消费守卫。46 项 U31 守卫 + 16 项 U13 守卫 + 16 项 U11 守卫 OK；全量 **3050 tests OK / 0 failures**；preflight `pass`、`missing_files=[]`、`missing_rule_markers=[]`；manifest 29/0/2。**三条红线不变、不成为 U31 前置门槛、不改任何单元选票机制、不启用评分**。
 
-**段 129 通用信封适配与全权授权核销补记（不新增接口、不改恒值，署名：混元英钊）**：通用契约 §五 声明与段 121 实例信封不一致，本段叠加只读适配 `ci/u13_fund_fusion_view_envelope_adapter.py`（12 项守卫）使 U13 前序实例可按 `--fusion-view u13=...` 消费；双通用通道实测 u11+u13 两条 `observed`、`matched_item_rows=65`、`items` 其它字段变化 0 行，三通道并用差异精确定位 `fund_support.fusion` 127 行（段 121 专用通道自有效果）、`fusion_views` 与双通道一致。首次真实只读核查 `neodata.trade_calendar` 成功（查询时间戳非 PIT 时间戳），`PIT_INGESTION_GATE.md` 确立准入六条并判定本次结果**不入池**；云仓守卫纳入 `data-interface-guards-ci.yml`（本地 16/16、云端未运行）。46 项 U31 守卫 + 16 项 U13 + 16 项 U11 + 12 项适配守卫 OK；全量 **3062 tests OK / 0 failures**；preflight `pass`、manifest 29/0/2；唯一入口缺省输出与段 123/125/127 基线逐字节一致。**三条红线不变、不成为 U31 前置门槛、不改任何单元选票、不启用评分、不接线四方共享文件**；本地验收不冒充精确 HEAD CI。
+**段 130 通用信封适配与全权授权核销补记（不新增接口、不改恒值，署名：混元英钊）**：通用契约 §五 声明与段 121 实例信封不一致，本段叠加只读适配 `ci/u13_fund_fusion_view_envelope_adapter.py`（12 项守卫）使 U13 前序实例可按 `--fusion-view u13=...` 消费；双通用通道实测 u11+u13 两条 `observed`、`matched_item_rows=65`、`items` 其它字段变化 0 行，三通道并用差异精确定位 `fund_support.fusion` 127 行（段 121 专用通道自有效果）、`fusion_views` 与双通道一致。首次真实只读核查 `neodata.trade_calendar` 成功（查询时间戳非 PIT 时间戳），`PIT_INGESTION_GATE.md` 确立准入六条并判定本次结果**不入池**；云仓守卫纳入 `data-interface-guards-ci.yml`（本地 16/16、云端未运行）。46 项 U31 守卫 + 16 项 U13 + 16 项 U11 + 12 项适配守卫 OK；全量 **3062 tests OK / 0 failures**；preflight `pass`、manifest 29/0/2；唯一入口缺省输出与段 123/125/127 基线逐字节一致。**三条红线不变、不成为 U31 前置门槛、不改任何单元选票、不启用评分、不接线四方共享文件**；本地验收不冒充精确 HEAD CI。
 
 **段 127 数据接口层补记（不新增接口）**：Owner 10:17 +08 追问开关并要求继续同步到云仓数据接口。核验 10/10 开关开启与账号已连接，段 125 资料清单层已同步，本段补齐云仓**机器可读数据接口层**（`API_MCP_DATA_INTERFACE_REGISTRY_001`、10 条 `interfaces`、8 项守卫、`governance` 恒值与本契约同构、无凭据键）。契约 §六新增⑨明确「接口登记不构成接线或核查授权」。本段**不新增参数、不新增字段、不改 `GOVERNANCE` 恒值、不改守卫数（46 项）、不改四方接线待办**，唯一入口输出与段 123/125 基线逐字节一致。
 
@@ -183,3 +185,51 @@ main 基线全量测试存在 3 项已登记的历史墙钟依赖 fixture 失败
 **段 120–121 精确 HEAD CI 回执**：#532 `a24006b1` 三项 check-runs **全部 SUCCESS**（freshness / unit-tests / notification-safety），本 PR 首次全绿；#525 `7a037e91` freshness SUCCESS；云仓 `b65fee28`。详情见 PROGRESS 第一百二十二段。全绿不等于已合并、已注册、已调度、已部署或架构审查通过。
 
 **段 123 精确 HEAD CI 全绿回执**：#532 `18ffb350` 三项 check-runs **全部 SUCCESS**（`53071455372` / `53071455462` / `53071455362`），`mergeStateStatus=CLEAN`、Draft/Open；#525 `9d065201` freshness SUCCESS（M-18 索引与 O29–O36）；云仓 `90c97c23`；决策卡评论 `8270488792`。详见 PROGRESS 第一百二十四段。全绿不等于已合并、已注册、已调度、已部署或架构审查通过，本地验收不冒充 CI。
+
+## 七、Owner 最新架构决议：最终综合评分与特别推荐（2027-01-01）
+
+完整设计记录：docs/audit/2027-01-01-u31-final-special-recommendation-architecture-resolution.md。
+
+### 7.1 动态全单元范围
+- 输入为全部已注册、具有独立业务职责且发布合格公开输出的单元；未来 U32+ 自动纳入，不得依赖硬编码 U01–U30 前缀。
+- 排除 U31 自身、纯治理/工具组件、未发布输出；输出缺失只记录 UNKNOWN，不等待、不催办、不阻塞。
+- 观察条目（watch/pending/early_watch）不得冒充正式推荐票；输出到达、观察到达、正式推荐票到达分别计量。
+
+### 7.2 U08 隐私
+- 不得读取 U08 私有持仓、账户、成本、数量、交易计划或可反推出这些信息的字段。
+- 只有经 U08 明确公开且白名单净化的最小公共回执可消费；不能证明净化时排除并标 UNKNOWN。
+
+### 7.3 U31 四周期综合评分目标
+- 宏观政策周期 25 分、产业景气周期 25 分、资金流动周期 25 分、市场技术周期 25 分，总计 100 分。
+- 保留每周期分项、事实来源、源端时间、采集时间、数据日期、质量和缺失原因。
+- 资金周期设独立特别推荐最低准入条件，落实资金优先；四周期等权总分不能让政策/新闻单独抵消资金不认可。
+- 来源独立性、跨单元重合、反向观点、证据覆盖度用于置信度/风险解释；同源重复不重复计分，单元数量不等于独立来源数量。
+- UNKNOWN/null 不得当零；不得通过只对已知维度归一化虚增总分。证据不足时输出 provisional/insufficient，不输出特别推荐。
+- 初始阈值和映射须经历史回放、样本外验证及失败案例校准；验证前明确标记 experimental/unvalidated。
+
+### 7.4 U31 特别推荐
+- U31 可在自身输出内按综合评分排序并给出“特别推荐”；该排序不是上游策略内部排名，不覆盖任何单元原始分数。
+- 必须同时满足正式推荐证据、来源独立性、四周期可评分完整度、资金准入及风险/反证约束；不设固定数量配额，达标为零时输出零。
+- 每个结果提供分项评分、综合分、证据覆盖、来源独立性、支持/反对单元、风险、失效条件、数据时效和推荐理由。
+
+### 7.5 当前实现与准入状态
+- 当前代码仍是无综合分的只读证据矩阵原型；本节是目标架构，不代表评分已实现。
+- 代码实施须新增动态发现、票型分层、U08 安全净化、四周期评分、特别推荐门槛和负向守卫。
+- 必须验证未来 U32+ 自动纳入、U08 私有字段绝不进入、观察票不冒充推荐票、UNKNOWN 不虚增分数、来源去重、无上游写入/无阻塞/无回流。
+- 历史回放和样本外验证通过后，才另行申请注册、调度、部署；不自动更改 cron/Runner/Secret/通知/生产运行。
+
+## 七、统一后的最终目标口径（2027-01-01）
+
+本节是目标架构的当前权威说明；前文治理恒值中标注“当前原型”的值只描述现有矩阵代码，不限制最终目标。
+
+1. **只读边界**：U31 对上游已发布公开输出和事实只读；不修改任何单元的数据、评分、候选、策略、阈值、票箱、调度或运行状态。
+2. **动态输入范围**：动态发现全部已注册、具有独立业务职责且发布合格公开输出的单元；未来 U32+ 自动纳入。排除 U31 自身、纯治理/工具组件、未发布/不合格输出。缺失输出记 UNKNOWN，不等待票齐、不催办、不阻塞任何单元。当前原型固定前缀/融合视图的范围限制属于待升级缺口，不得描述成最终架构限制。
+3. **矩阵保留**：现有只读真值矩阵是 U31 的事实基础，保留原始票、理由、评分、来源、时间、风险和反对意见；不另建重复矩阵。
+4. **U31 独立审核**：在矩阵之上核验来源真实性与独立性、同源重复、事实冲突、政策、产业、资金、消息、市场接受度、价格曲线、技术形态、风险和失效条件。
+5. **U31 自身评分**：目标采用宏观政策、产业景气、资金流动、市场技术四周期，各 25 分；资金周期另设特别推荐最低准入条件，体现资金认可优先。综合分、排序和特别推荐只属于 U31 自身输出，不覆盖上游评分/选票。权重和阈值须历史回放、样本外验证；验证前标记 `experimental/unvalidated`。
+6. **观察票分层**：`watch` / `pending` / `early_watch` 等观察票不得计作正式推荐票或正式推荐支持；跨单元观察重合与充分共振/特别推荐分开。
+7. **来源独立性**：以稳定供应商身份和底层 raw-source lineage 判定独立性；只有 `source_ids` / `fact_ref` 字符串去重不足以证明独立。无法证明则 `UNKNOWN`，同源不重复加分。
+8. **U08 隐私**：绝不读取 U08 私有持仓、账户、成本、数量、交易计划和私有内部结论；仅允许明确公开、白名单净化的最小公共回执，否则排除或 UNKNOWN。
+9. **UNKNOWN 与推荐纪律**：未知不填零、不因缺失维度缩小分母而虚增总分；证据不完整时标记 `provisional/insufficient`，不输出特别推荐；特别推荐不设数量配额，达不到条件允许零推荐。
+10. **输出隔离**：U31 结论不得回流为上游输入，不参与任何上游单元自我选票，不构成中央门禁或审批。
+11. **阶段状态**：当前代码是只读矩阵原型；四周期评分、排序、特别推荐、动态单元发现和注册/调度均未实现/未启用。代码、测试、架构审查、注册、调度、部署、自然运行和真实环境验收分别记录，不得混称完成。

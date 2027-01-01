@@ -66,12 +66,12 @@ python ci/u31_resonance_evidence_matrix.py \
 
 | 实例 | 规则 ID | 按该单元设定融合的内容 | U31 侧消费 |
 |---|---|---|---|
-| U13 资金态度（段 121，M-17） | `U13_FUND_ATTITUDE_FUSION_VIEW_001` | `core.fund_attitude` 五态 + `fund_flow_daily` 事实 + `units.u13_fund_flow_windows` 窗口 + 板块呼应标注 | `--fund-fusion`（专用兼容通道）；段 129 起经只读信封适配后亦可走 `--fusion-view u13=...` |
+| U13 资金态度（段 121，M-17） | `U13_FUND_ATTITUDE_FUSION_VIEW_001` | `core.fund_attitude` 五态 + `fund_flow_daily` 事实 + `units.u13_fund_flow_windows` 窗口 + 板块呼应标注 | `--fund-fusion`（专用兼容通道）；段 130 起经只读信封适配后亦可走 `--fusion-view u13=...` |
 | U11 题材热度（段 123，M-18 首例泛化） | `U11_THEME_HEAT_FUSION_VIEW_001` | `units/u11_theme_sentiment.py` 的 `top_n` / `hot_min` / `fade_max` / 热度公式 + `boards_concept` / `boards_industry` 已发布事实 + 单元显式 `main_lines` 精确同名 | `--fusion-view u11=...` |
 
 后续任意单元实例按 §二 纪律追加到此表，不改前序实例结论。
 
-**段 129 信封适配补记（M-21，署名：混元英钊）**：上表 U13 行原写「亦可走 `--fusion-view u13=...`」，但段 121 实例产出时本契约尚未存在，缺 `view_kind`/`unit_prefix`，实测被通用通道 bounded `view_kind_mismatch`——**声明与实现不一致**。按「叠加式、不改写前序实例」新增 `ci/u13_fund_fusion_view_envelope_adapter.py`（`U13_FUSION_VIEW_ENVELOPE_ADAPTER_001`，12 项守卫）：只读补齐 §三 信封白名单键，业务字段逐字段不变，`items`/`summary`/`inputs`/`limitations`/`data_date`/`tool`/`rule_id`/`status` 均与源视图相等；不改 U13 脚本/契约、不改 U31 入口/恒值、不重算资金态度、不改任何单元选票。原始段 121 视图仍由 `--fund-fusion` 消费；通用通道对其 bounded 拒绝**不构成单元故障**。适配后实测：u11+u13 两条 `observed`、`matched_item_rows=65`、`fusion_evidence` 按 `unit_prefix` 并列分组、`items` 其它字段变化 0 行；再加 `--fund-fusion` 三通道并用时 `fusion_views` 完全一致、差异仅在 `fund_support.fusion`（段 121 自有效果）。纪律要求：新增统一信封时须对**每个既有实例**做一次「能否被通用通道 observed」实测，而非只在文档里声明。
+**段 130 信封适配补记（M-21，署名：混元英钊）**：上表 U13 行原写「亦可走 `--fusion-view u13=...`」，但段 121 实例产出时本契约尚未存在，缺 `view_kind`/`unit_prefix`，实测被通用通道 bounded `view_kind_mismatch`——**声明与实现不一致**。按「叠加式、不改写前序实例」新增 `ci/u13_fund_fusion_view_envelope_adapter.py`（`U13_FUSION_VIEW_ENVELOPE_ADAPTER_001`，12 项守卫）：只读补齐 §三 信封白名单键，业务字段逐字段不变，`items`/`summary`/`inputs`/`limitations`/`data_date`/`tool`/`rule_id`/`status` 均与源视图相等；不改 U13 脚本/契约、不改 U31 入口/恒值、不重算资金态度、不改任何单元选票。原始段 121 视图仍由 `--fund-fusion` 消费；通用通道对其 bounded 拒绝**不构成单元故障**。适配后实测：u11+u13 两条 `observed`、`matched_item_rows=65`、`fusion_evidence` 按 `unit_prefix` 并列分组、`items` 其它字段变化 0 行；再加 `--fund-fusion` 三通道并用时 `fusion_views` 完全一致、差异仅在 `fund_support.fusion`（段 121 自有效果）。纪律要求：新增统一信封时须对**每个既有实例**做一次「能否被通用通道 observed」实测，而非只在文档里声明。
 
 
 ## 六、状态分层与双负向

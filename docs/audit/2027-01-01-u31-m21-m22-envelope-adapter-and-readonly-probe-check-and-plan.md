@@ -1,4 +1,4 @@
-# 段 129 核查与计划｜U13 通用信封适配、多实例并列实测、首次真实只读核查与全权授权核销（M-21 + M-22，署名：混元英钊）
+# 段 130 核查与计划｜U13 通用信封适配、多实例并列实测、首次真实只读核查与全权授权核销（M-21 + M-22，署名：混元英钊）
 
 - **时间**：2027-01-01 10:31–10:38 +08（真实日历核查确认当日为元旦休市日）
 - **触发**：Owner 10:31 +08「继续优化推进」；10:32 +08「仍待你决策：是否允许用某连接器做只读核查（数据域/日期/频控配额）、核查结果能否入事实池并确立 PIT 口径、是否扩展新单元实例、是否把接口守卫纳入云仓 workflow，以及原有 Owner 决策项①–⑧。**以上只要是框架需要，验证没问题的，你全权处理！**」
@@ -82,7 +82,7 @@ Owner 授权「用某连接器做只读核查（数据域/日期/频控配额）
 
 ## 七、同步清单与状态分层
 
-同步：`PROGRESS.md` 第一百二十九段、`docs/blueprint.md` §48.5 段 129 续节、`docs/CROSS_UNIT_FUSION_VIEW_GENERAL_CONTRACT.md` §五 信封适配补记、`docs/U31_RESONANCE_EVIDENCE_MATRIX_CONTRACT.md` §六⑩与 §七补记、`docs/deployment.md` 第二十二节、本报告、自我学习箱、云仓权威件 `API_MCP_READONLY_PROBE_PIT_GATE_AND_DISCRETION_RECEIPT_20270101.md` / `PIT_INGESTION_GATE.md` / 核查回执 / workflow / 守卫 / 摘要、PR #525 §9 的 M-21/M-22 与 O45–O52、#532 决策卡。
+同步：`PROGRESS.md` 第一百三十段、`docs/blueprint.md` §48.5 段 130 续节、`docs/CROSS_UNIT_FUSION_VIEW_GENERAL_CONTRACT.md` §五 信封适配补记、`docs/U31_RESONANCE_EVIDENCE_MATRIX_CONTRACT.md` §六⑩与 §七补记、`docs/deployment.md` 第二十二节、本报告、自我学习箱、云仓权威件 `API_MCP_READONLY_PROBE_PIT_GATE_AND_DISCRETION_RECEIPT_20270101.md` / `PIT_INGESTION_GATE.md` / 核查回执 / workflow / 守卫 / 摘要、PR #525 §9 的 M-21/M-22 与 O45–O52、#532 决策卡。
 
 开关已开 / 账号已连接 / 资料清单层 / 数据接口层 / 接口守卫 / 守卫纳入 workflow 文件 / 首次真实只读核查 / 核查回执 / PIT 准入口径 / 核查结果入池 / 权威 PIT 数据具备 / 架构审查 / M-03 准入核销 / 综合评分实现 / 注册 / 调度 / 部署 / 自然运行 / 生产验收**互不冒充**。
 
