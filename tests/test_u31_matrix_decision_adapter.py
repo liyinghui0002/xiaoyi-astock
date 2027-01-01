@@ -96,7 +96,7 @@ class U31MatrixDecisionAdapterTests(unittest.TestCase):
 
     def test_unknown_manifest_fails_open(self):
         m = matrix([ticket("u05_ecosystem"), ticket("u06_demon_radar")])
-        r = build_u31_unit_assessments(m, {"units": []}, symbol="sz000001")
+        r = build_u31_unit_assessments(m, {"unit_count": 1, "units": []}, symbol="sz000001")
         self.assertEqual(r["status"], "unknown")
         self.assertEqual(r["reason"], "manifest_count_mismatch")
         self.assertEqual(r["formal_unit_count"], 0)
