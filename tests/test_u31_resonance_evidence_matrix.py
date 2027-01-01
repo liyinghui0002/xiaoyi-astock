@@ -197,7 +197,8 @@ class OutputIdentityAndPrivacyGuards(unittest.TestCase):
         alias = self.outputs / "u05_ecosystem"
         alias.symlink_to(real, target_is_directory=True)
         documents, meta = m.load_outputs(self.outputs, "2026-12-31")
-        self.assertEqual(documents, [])
+        # The real directory remains valid; only the symlink alias is rejected.
+        self.assertEqual([row["unit_id"] for row in documents], ["u06_demon_radar"])
         self.assertIn(
             {"unit_id": "u05_ecosystem", "reason": "symlinked_output_path_rejected"},
             meta["units_rejected_identity"],
