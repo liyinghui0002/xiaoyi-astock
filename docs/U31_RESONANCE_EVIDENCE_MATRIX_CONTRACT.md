@@ -438,3 +438,16 @@ main 基线全量测试存在 3 项已登记的历史墙钟依赖 fixture 失败
 5. **基础特别推荐入口不变**：同一标的至少两个不同、合格、独立业务职责单元正式触发；不要求四周期齐全，也不要求维度数量达到任何阈值。动态维度只增强U31自身解释与经验证后的评分，不控制上游单元。
 
 历史段落中出现的G03 `10/30 evidence_absent`等状态属于当时快照；当前G03覆盖描述为 `evidence_observed`，10/30不是全员出票门槛或注册/特别推荐前置条件。
+
+## 20. 适配器二次校验公开票据行与盒子/立场配对（2027-01-02补充）
+
+矩阵生成器对每条公开票据行调用 `qualify_public_ticket_row`；U31适配器不得仅凭调用方提交的 `public_output_qualified=true` 或一份合格unit contract就接受该行。适配器必须再次校验：
+
+- `public_output_schema_contract` 与 `public_output_schema_version` 精确匹配；
+- `public_output_qualified` 必须为字面布尔 `True`，qualification issues 必须为空；
+- 重新验证reason/source_refs等公开行结构，格式错误、引用缺失或来源字段类型错误不得计入正式票；
+- box必须属于已声明的 `PICK_BOXES`；未知box不能仅凭 `stance=observe` 伪装成观察票；
+- 强推荐box仅允许 `stance=support` 形成正式票；观察box仅允许 `stance=observe` 形成观察记录；不匹配的box/stance组合拒绝；
+- 只有通过schema、box、stance和角色准入校验后，才登记(unit_id, box)去重键，防止前置无效重复行屏蔽后续有效行。
+
+该层只决定U31是否接收一条上游公开证据，不改写上游单元结果、不把观察票升级为正式票，也不把不同单元或共享原始来源合并成一个单元。
