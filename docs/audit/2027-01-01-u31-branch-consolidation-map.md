@@ -97,3 +97,13 @@ PR #554 HEAD `dc3ff2d11db6d772cf4ead60afa6f447276d4fa3`：四条workflow全部SU
 - 当前评分口径为开放WHAT维度，旧四周期/25分制仅历史兼容；G03 10/30为描述性`evidence_observed`，G04动态评分仍`declared_only_not_implemented`。两个合格独立业务单元基础特别推荐入口未变；未认证风险线索不自动否决，风险审核未认证仍pending。
 - 未完成：动态评分计算、历史回放/样本外验证、可信reviewer身份与证据正文认证、raw-source lineage认证、语义互补/冲突识别、跨仓自动拉取器/后台同步。
 - 状态：PR #554仍Draft/Open；U31未注册、未调度、未部署、未生产运行。本回执仅证明候选分支CI，不代表生产验收。保留之前所有HEAD与回执作为历史，不覆盖。
+
+
+## 2027-01-02 内部事实引用哈希核验与来源独立性口径修正
+
+- 复用既有`core.facts.public_ref()`的fact_id/fact_version/来源时间/采集时间/质量元数据，不重造公共事实身份体系。
+- 新增`ci/u31_fact_lineage.py`按fact_id/fact_version解析`facts/<kind>/<data_date>/`中的不可变JSON/JSON.GZ快照并重算SHA-256；路径参数严格校验，跳过符号链接，payload不输出。矩阵正向票与doubted证据都附带payload-free fact_lineage，可识别同一fact版本跨单元共享。
+- 该验证仅为内部快照内容完整性，不认证供应商/采集器身份、source声明真实性或原始来源真实性。缺失引用、旧版引用、事实仓不可用、找不到文件、版本/hash不符均UNKNOWN。
+- 原矩阵按source_ids/fact_ref字符串差异将来源标记为独立，证据不足。现`source_independence.state`改为UNKNOWN，原多样性仅保留在`declared_reference_state`；供应商身份认证接入后再评估是否可升级。
+- 精确PR事件Run `53177451342` / Job `164673223843` 在旧PR API head `c6cc4e1`上运行3235 tests，发现2项新测试失败，后续提交`6b935d6`与`ab59b8e`修复。由于GitHub PR API head/commits仍停留在旧SHA，最新分支ref无对应PR CI，故修复后代码尚未精确HEAD验收。
+- 分支与main唯一差异原因为main自动更新的`.worker.lock`；已用双父非强制merge commit `2416f21`同步，main为第二父，当前分支0 behind；未强推、未改main。
