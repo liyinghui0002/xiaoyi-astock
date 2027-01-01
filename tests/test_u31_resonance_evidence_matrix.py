@@ -879,6 +879,23 @@ class GeneralFusionViewConsumptionGuards(unittest.TestCase):
             roster = m._public_fusion_unit_map()
         self.assertIsNone(roster)
 
+    def test_private_u08_and_unregistered_u30_are_not_fusion_sources(self):
+        for prefix in ("u08", "u30"):
+            with self.subTest(prefix=prefix):
+                path = self.root / f"{prefix}_view.json"
+                _write(path, self._view_doc(
+                    prefix, unit_scope=f"{prefix}_not_registered"
+                ))
+                r = m.build_matrix(
+                    self.outputs, "2026-12-31", self.facts,
+                    review_lag_hours=4,
+                    fusion_views=[f"{prefix}={path}"],
+                )
+                self.assertEqual(
+                    r["fusion_views"]["views"][0]["state"], "prefix_out_of_scope"
+                )
+                self.assertNotIn(prefix, r["fusion_views"]["unit_prefix_roster"])
+
     def test_unknown_authoritative_roster_rejects_fusion_views(self):
         with patch.object(m, "_public_fusion_unit_map", return_value=None):
             r = m.build_matrix(self.outputs, "2026-12-31", self.facts,
