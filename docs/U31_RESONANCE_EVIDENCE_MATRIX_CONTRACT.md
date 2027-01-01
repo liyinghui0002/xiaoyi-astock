@@ -334,10 +334,10 @@ main 基线全量测试存在 3 项已登记的历史墙钟依赖 fixture 失败
 - `ci/u31_resonance_evidence_matrix.py::load_outputs` 现在要求输出根目录、单元目录和 `latest.json` 为真实非符号链接路径；拒绝越界路径、非直接子文件、缺失/非法 JSON `unit_id`，并要求目录名与 JSON 内部 `unit_id` 完全一致。
 - 私有单元排除复用 `ci.snapshot.EXCLUDE_UNITS`，并保留 U08 静态保护；无法读取或校验该排除清单时 fail-closed，不加载任何公开输出。符号链接别名不会绕过U08排除。
 - 决策适配层要求注册清单对应行的 `private` 必须是字面布尔 `False`；缺失、字符串或其他类型一律按 UNKNOWN 拒绝。未注册ID仍由适配层拒绝；未来U32+通过新鲜权威注册清单动态识别，不写死U01–U30。
-- **未完成边界**：适配层仍接收调用方传入的manifest，尚未在唯一矩阵CLI接入 `ci.governance_manifest.build_manifest()`；注册成员是否属于独立业务职责、公开输出契约是否合格，仍须P0-02权威分类与schema验证，不能把“注册且非私有”直接等同“合格业务单元”。风险回执身份认证、实际证据读取、lineage builder和生产接线仍未完成。
+- **未完成边界**：适配层仍接收调用方传入的manifest，尚未在唯一矩阵CLI接入 `ci.governance_manifest.build_manifest()`；公开输出契约已有 `POOL_PUBLIC_OUTPUT_ENVELOPE_V1` 候选校验与负测，但仍须精确HEAD CI、唯一入口接线与实际发布数据回读验收。不能把“注册且非私有”直接等同“合格业务单元”。风险回执身份认证、实际证据读取、lineage builder和生产接线仍未完成。
 
 
-## 15. 公开输出契约资格（P0）
+## 13.5 公开输出契约资格（P0）
 
 U31 的正式票不能仅因「单元已注册、非私有、输出文件存在」就设置 `public_output_qualified=True`。
 
@@ -379,4 +379,4 @@ U31 的正式票不能仅因「单元已注册、非私有、输出文件存在�
 
 ### 14.4 实现与未完成边界
 - 当前候选代码已把角色写入治理manifest（`u31_eligibility_schema_version=1`），并要求适配器核对manifest schema、`consistency.ok`、明确布尔private状态、角色类别和派生资格字段；旧schema/缺失资格字段不计正式票。
-- 资格声明只解决“谁有资格提供正式票”，不等于公开输出schema、事实真实性、raw-source lineage或风险回执身份已验证。唯一矩阵CLI尚未接入权威manifest builder；当前仍是候选纯函数/适配层，不注册、不调度、不部署、不生产运行。
+- 资格声明只解决“谁有资格提供正式票”。公开输出envelope与payload净化契约已有独立候选验证（见§13.5），但不等于事实真实性、raw-source lineage或风险回执身份已验证。唯一矩阵CLI尚未接入权威manifest builder；当前仍是候选纯函数/适配层，不注册、不调度、不部署、不生产运行。
