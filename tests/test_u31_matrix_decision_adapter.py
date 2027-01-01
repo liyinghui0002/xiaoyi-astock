@@ -207,6 +207,31 @@ class U31MatrixDecisionAdapterTests(unittest.TestCase):
         self.assertEqual(r["formal_unit_count"], 1)
         self.assertIn("public_output_schema_unqualified", [x["reason"] for x in r["rejected_rows"]])
 
+    def test_unknown_box_cannot_be_observation_by_stance_alone(self):
+        m = matrix([
+            ticket("u01_leader", box="admin_override", stance="observe"),
+            ticket("u06_demon_radar"),
+        ])
+        r = build_u31_unit_assessments(m, registry("u01_leader", "u06_demon_radar"), symbol="sz000001")
+        self.assertEqual(r["formal_unit_count"], 1)
+        self.assertIn("box_not_in_recommendation_contract", [x["reason"] for x in r["rejected_rows"]])
+
+    def test_strong_box_with_observe_stance_is_not_a_vote(self):
+        m = matrix([
+            ticket("u01_leader", box="recommend", stance="observe"),
+            ticket("u06_demon_radar"),
+        ])
+        r = build_u31_unit_assessments(m, registry("u01_leader", "u06_demon_radar"), symbol="sz000001")
+        self.assertEqual(r["formal_unit_count"], 1)
+        self.assertIn("box_not_in_recommendation_contract", [x["reason"] for x in r["rejected_rows"]])
+
+    def test_malformed_matrix_source_refs_are_rejected(self):
+        m = matrix([ticket("u01_leader"), ticket("u06_demon_radar")])
+        m["items"][0]["unit_evidence"][0]["source_refs"] = "not-a-list"
+        r = build_u31_unit_assessments(m, registry("u01_leader", "u06_demon_radar"), symbol="sz000001")
+        self.assertEqual(r["formal_unit_count"], 1)
+        self.assertIn("matrix_source_refs_invalid", [x["reason"] for x in r["rejected_rows"]])
+
     def test_missing_symbol_fails_open(self):
         m = matrix([ticket("u01_leader")])
         r = build_u31_unit_assessments(

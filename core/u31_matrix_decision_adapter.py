@@ -187,8 +187,13 @@ def build_u31_unit_assessments(
         if identity in seen:
             continue
         seen.add(identity)
+        source_refs = row.get("source_refs")
+        if (not isinstance(source_refs, list)
+                or any(not isinstance(ref, str) or not ref.strip() for ref in source_refs)):
+            rejected.append({"unit_id": unit_id, "reason": "matrix_source_refs_invalid"})
+            continue
         formal_box = box in STRONG_BOXES and row.get("stance") == "support"
-        observation = box in OBSERVATION_BOXES or row.get("stance") == "observe"
+        observation = box in OBSERVATION_BOXES and row.get("stance") == "observe"
         role_eligible = (
             role in U31_FORMAL_TICKET_ELIGIBILITY_CLASSES
             and eligible_flag is True
@@ -211,7 +216,7 @@ def build_u31_unit_assessments(
             "reason": row.get("reason"),
             "reason_type": None,
             "ticket_box": box,
-            "source_refs": list(row.get("source_refs") or []),
+            "source_refs": list(source_refs),
             "source_lineage_state": "unknown_not_inferred",
         })
 
