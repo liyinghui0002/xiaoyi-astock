@@ -46,6 +46,8 @@ def _prior_records():
             "amount_unit": "CNY",
             "flow_definition": "vendor_order_size_classification_estimate",
             "net_amount": net, "turnover_amount": 1000.0,
+            "turnover_amount_unit": "CNY",
+            "turnover_amount_unit_evidence": "fixture_verified_cny",
             "source_available_at": "2024-08-22T16:00:00+08:00",
             "collected_at": "2024-08-22T16:00:00+08:00",
             "source_time_quality": "observed_at_collection_upper_bound",
@@ -201,6 +203,8 @@ class WindowQualityTests(unittest.TestCase):
                 "source_available_at": f"{day}T15:30:00+08:00",
                 "collected_at": f"{day}T15:31:00+08:00",
                 "net_amount": float(index + 1), "turnover_amount": 100.0,
+                "turnover_amount_unit": "CNY",
+                "turnover_amount_unit_evidence": "fixture_verified_cny",
                 "vendor": "eastmoney", "source": "eastmoney_stock_moneyflow",
                 "amount_unit": "CNY",
                 "flow_definition": "vendor_order_size_classification_estimate",
@@ -209,9 +213,11 @@ class WindowQualityTests(unittest.TestCase):
 
     def test_complete_window_exposes_bounds_slope_and_momentum(self):
         rows = self._rows()
-        result = aggregate_fund_flow_windows(
-            rows, "2024-08-05T23:59:59+08:00",
-            expected_trading_days=[row["data_date"] for row in rows])
+        with patch("units.u13_fund_flow_windows.VERIFIED_TURNOVER_UNIT_EVIDENCE_IDS",
+                   frozenset(("fixture_verified_cny",))):
+            result = aggregate_fund_flow_windows(
+                rows, "2024-08-05T23:59:59+08:00",
+                expected_trading_days=[row["data_date"] for row in rows])
         window = result["windows"]["5"]
         self.assertEqual(window["window_start_date"], rows[0]["data_date"])
         self.assertEqual(window["window_end_date"], rows[-1]["data_date"])
@@ -326,6 +332,8 @@ class U13IntegrationTests(unittest.TestCase):
                 "symbol": "sh600000", "data_date": day,
                 "source_available_at": day,
                 "net_amount": value, "turnover_amount": 1000.0,
+                "turnover_amount_unit": "CNY",
+                "turnover_amount_unit_evidence": "fixture_verified_cny",
                 "main_net": value, "large_net": value * 0.6, "super_net": value * 0.4,
                 "source": "eastmoney_stock_moneyflow", "vendor": "eastmoney",
                 "amount_unit": "CNY",
@@ -408,7 +416,10 @@ class U13IntegrationTests(unittest.TestCase):
         rows.append({
             "symbol": "sh600000", "data_date": "2024-08-23",
             "source_available_at": "2024-08-23", "net_amount": 90.0,
-            "turnover_amount": 1000.0, "main_net": 90.0,
+            "turnover_amount": 1000.0,
+            "turnover_amount_unit": "CNY",
+            "turnover_amount_unit_evidence": "fixture_verified_cny",
+            "main_net": 90.0,
             "large_net": 54.0, "super_net": 36.0,
             "source": "eastmoney_stock_moneyflow", "vendor": "eastmoney",
             "amount_unit": "CNY",

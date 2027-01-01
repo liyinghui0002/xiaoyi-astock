@@ -73,9 +73,36 @@
 | `momentum_shift` / `momentum_shift_amount` | 后半段日均 − 前半段日均；位移落在窗口日均绝对净额 5% 带内记 `flat`，否则 `strengthening` / `weakening` |
 | `turnover_coverage_ratio` | 成交额可用天数 / 窗口天数（缺成交额仍只让占比为 UNKNOWN，不阻断净额窗口） |
 
-聚合结果顶层新增 `horizon_alignment`：请求窗口两两比较方向（`aligned_net_inflow` / `aligned_net_outflow` / `divergent` / `insufficient`）。全部是同一批已验记录的描述统计，**不改 `net_amount` / `direction` / `net_pct_of_turnover`**，也不构成收益预测。
+聚合结果顶层新增 `horizon_alignment`：请求窗口两两比较方向（`aligned_net_inflow` / `aligned_net_outflow` / `divergent` / `insufficient`）。
+
+逐日 `daily_direction_sequence` 同时透传每条记录的 `source_available_at`、`collected_at`、`first_observed_at`、`time_evidence_tier`、`availability_lower_bound`、`availability_upper_bound`、`provider_reported_available_at` 与 `availability_basis`。这些字段只从原始日记录逐项复制；旧记录缺失时保持 null，不根据 `source_available_at` 或 `collected_at` 反推 tier/上下界，也不把首次观察时间改写成供应商发布时间。全部是同一批已验记录的描述统计，**不改 `net_amount` / `direction` / `net_pct_of_turnover`**，也不构成收益预测。
 
 ---
+
+### 3.1 分子与分母必须分别证明单位
+
+- `amount_unit` 只证明资金净额 `net_amount` 的单位，不能自动证明 `turnover_amount` 的单位。
+- 成交额分母必须独立提供 `turnover_amount_unit`；只有明确为 `CNY`、成交额为有限正数，且 `turnover_amount_unit_evidence` 是可信证据登记表明确放行的ID时，才可计算 `net_pct_of_turnover`。任意非空字符串、自报标签、测试fixture名称都不构成可信证据。代码级登记表 `VERIFIED_TURNOVER_UNIT_EVIDENCE_IDS` 默认空集合；只有经过审核的证据ID才允许进入该表。当前登记表为空，因此所有分母比例保持UNKNOWN。生产payload无法通过自报参数扩大该登记表。
+- 当前Eastmoney适配器仍按既有映射把接口 `f64` 暴露为旧字段 `turnover_amount`，但本项目没有供应商正式字段定义或独立同日同证券交叉验证证明其语义/单位。第三方资料虽有将其解释为总成交额的映射，维护型解析器也未将 `f64` 纳入已确认字段。本PR遵守既有边界，不改源适配器；只在窗口聚合层要求独立 `turnover_amount_unit=CNY` 与非空单位证据，因此该旧字段在缺少证据时不能进入分母计算。
+- Sina历史资金流没有可用成交额分母，必须保持 `turnover_amount=null`、单位未知；不得从新浪行情快照或其他日期/供应商拼接分母。
+- 历史旧记录若没有独立分母单位字段或单位证据，即使 `amount_unit=CNY`，也不得回填为已验证分母；净额窗口仍可完整，比例保持UNKNOWN。
+- `fixture_verified_cny` 仅用于隔离测试：测试包装器显式提供测试专用allowlist；生产调用不传该ID。未来只有在正式字段定义或独立同股同日对账经审核登记后，才可通过代码审查把对应证据ID加入 `VERIFIED_TURNOVER_UNIT_EVIDENCE_IDS`；不得由业务payload或函数调用参数自行声明受信。
+- 分母缺失、单位未知、单位不兼容或无效时，只降级成交额覆盖和比例，不影响已通过独立契约的净额窗口。
+
+### 3.2 来源授权与用途边界（不由字段映射推定）
+
+- 新浪财经官方《新浪财经用户协议》（2025-09-17生效）第2.5条要求对服务进行未授权访问或使用前取得事先书面授权；第2.7条列明个人、不可转让、非独占、非商业的合法使用权。协议没有直接逐项说明本项目调用的历史资金流JSON endpoint、自动化频率、长期缓存、GitHub Actions日志/Artifacts、内部派生计算与公开再分发的具体许可范围，因此这些用途仍为 `NOT_VERIFIED`。官方协议：https://finance.sina.cn/app/SFAuser.shtml。
+- 东方财富官方《服务条款》第14条涉及网络服务内容所有权及复制/再造限制；第20条明确行情信息再传播需交易所书面同意。该通用条款未逐项界定本项目调用的 `push2his` 资金流接口、自动化采集、内部存储/计算及GitHub日志/Artifacts的许可边界，故这些用途仍为 `NOT_VERIFIED`。不能把第20条扩大解释为所有内部计算均被禁止，也不能反向推定已获授权。官方条款：https://corp.eastmoney.com/fuwutiaokuan.html。
+- AKShare是客户端封装，不授予底层数据的采集、存储、展示或再分发权。第三方字段文档、接口可访问、历史runtime-data存在，均不等于数据使用授权。
+- 当前状态只记录已存在历史事实，不证明授权已完成；本次没有发起新在线探针、扩大采集、修改调度或写入runtime-data。U14专用rights gate不代表已覆盖U13；后续由统一治理任务评估扩展既有provider-rights治理入口，不在本PR私自建立第二套门禁。
+
+### 3.3 当前真实数据覆盖（runtime-data回读）
+
+- 事实位置：`runtime-data/data/shared_pool/outputs/u13_fund_flow/latest.json`。
+- 发布时间：2026-12-31 23:45:08；Run：`u13_fund_flow-20261231234430-1c0476`；10个监控对象。
+- 3/5/10/20日窗口均为：4个净额窗口完整、3个单位未验证、3个数据不足；10/10对象的 `turnover_amount` 均为空，`net_pct_of_turnover` 均为空。
+- 净额窗口完整不代表成交额分母完整；不得将这4个完整窗口解释为资金占成交额比例已验证。
+- 上述为该次历史runtime-data回读，不代表之后自然运行已恢复。
 
 ## 四、多源校验（同源内部 + 跨源符号，只标注不裁决）
 
@@ -131,7 +158,7 @@
 ## 六、硬边界与状态分层
 
 - 不新建第二套资金源/窗口聚合/板块 taxonomy/证据等级/中央门禁；不进入评分、不改任何阈值、不改调度组/cron/Secret/Runner/通知/交易/U08/`runtime-data`。
-- 不改 `eastmoney_stock_moneyflow` / `sina_stock_moneyflow_history` 的取数口径与上游字段含义；不改切分与请求重试策略。
+- 不改 `eastmoney_stock_moneyflow` / `sina_stock_moneyflow_history` 的取数口径与上游字段映射；不改接口请求、采集频率、切分与重试策略。仅在窗口聚合层要求分母独立单位/证据，未证实的旧字段不参与比例计算。
 - 不 `run_now` / dispatch / rerun / cancel；不追改 160 条推荐与 154 条历史 provenance、`index.jsonl`、digest。
 - 契约已写 / 规则已接线 / 精确 HEAD CI / 已合并 / 云仓资料权威回写 / 自然运行回执 / 生产验收**互不冒充**：本契约存在不等于下一次自然 U13 运行已产出非零板块覆盖，也不等于板块窗口已连续可算。
 - `provider_date_only` 的上下界是「收盘 ~ 首次观察」的区间证据，不是精确发布时刻；`sign_only` 多源校验是分歧提示，不是对任一源的修正。
