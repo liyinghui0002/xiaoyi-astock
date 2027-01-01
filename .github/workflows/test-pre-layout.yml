@@ -128,6 +128,7 @@ on:
       - "ci/governance_summary.py"
       - "ci/u11_theme_heat_fusion_view.py"
       - "ci/u31_independent_ballot_registration_verification.py"
+      - "ci/u31_recommendation_entry.py"
       - "ci/u31_resonance_evidence_matrix.py"
       - "ci/u13_fund_fusion_view_envelope_adapter.py"
       - "core/u31_matrix_decision_adapter.py"
@@ -135,6 +136,7 @@ on:
       - "tests/test_u11_theme_heat_fusion_view.py"
       - "tests/test_u31_independent_ballot_registration_verification.py"
       - "tests/test_u31_matrix_decision_adapter.py"
+      - "tests/test_u31_recommendation_entry.py"
       - "tests/test_u31_resonance_evidence_matrix.py"
       - "tests/test_u13_fund_fusion_view_envelope_adapter.py"
       - "tests/test_governance_summary.py"
@@ -384,6 +386,8 @@ jobs:
         run: python -m unittest tests.test_u31_resonance_evidence_matrix tests.test_u31_matrix_decision_adapter -v
       - name: Run integrated U31 risk receipt and output contract tests
         run: python -m unittest tests.test_u31_matrix_decision_adapter -v
+      - name: Run single authoritative U31 recommendation entry tests
+        run: python -m unittest tests.test_u31_recommendation_entry -v
       - name: Run U13 fusion envelope compatibility tests
         run: python -m unittest tests.test_u13_fund_fusion_view_envelope_adapter -v
       - name: Stage historical evidence into owning unit test folders
