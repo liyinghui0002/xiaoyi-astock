@@ -256,8 +256,8 @@ def _public_output_contract(doc: dict[str, Any], unit_id: str,
             return rejected
     published_at = doc["published_at"]
     match = re.fullmatch(
-        r"(\\d{4}-\\d{2}-\\d{2})T([01]\\d|2[0-3]):([0-5]\\d):([0-5]\\d)"
-        r"(?:\\.\\d+)?(Z|[+-]([01]\\d|2[0-3]):([0-5]\\d))",
+        r"(\d{4}-\d{2}-\d{2})T([01]\d|2[0-3]):([0-5]\d):([0-5]\d)"
+        r"(?:\.\d+)?(Z|[+-]([01]\d|2[0-3]):([0-5]\d))",
         published_at,
     )
     if not match or not _valid_date(match.group(1)):
