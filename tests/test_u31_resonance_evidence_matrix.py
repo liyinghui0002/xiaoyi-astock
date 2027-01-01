@@ -394,5 +394,104 @@ class TicketArrivalRedlineGuards(unittest.TestCase):
         self.assertIn("非门禁、不触发评分", m.markdown_report(r))
 
 
+class TicketArrivalObservationGuards(unittest.TestCase):
+    """M-15 guards: aggregate 11/30 must be traceable to published outputs."""
+    def setUp(self):
+        self._td = tempfile.TemporaryDirectory()
+        self.root = Path(self._td.name)
+        self.outputs, self.facts = _fixture(self.root)
+        self.result = m.build_matrix(self.outputs, "2026-12-31", self.facts,
+                                     review_lag_hours=4)
+
+    def tearDown(self):
+        self._td.cleanup()
+
+    def test_ticket_box_scope_is_declared_and_same_source_as_matrix(self):
+        scope = m.TICKET_ARRIVAL_BASE["ticket_box_scope"]
+        self.assertIs(scope["same_source_as_evidence_matrix"], True)
+        self.assertIs(scope["includes_observe_boxes"], True)
+        self.assertIs(scope["strong_box_only"], False)
+        self.assertIn("PICK_BOXES", scope["box_naming_source"])
+        r = self.result
+        self.assertEqual(r["inputs"]["pick_boxes"], list(m.PICK_BOXES))
+        self.assertEqual(r["ticket_arrival"]["ticket_box_scope"]["scope"], scope["scope"])
+        self.assertIs(r["governance"]["per_unit_arrival_observations_are_descriptive_only"],
+                      True)
+        self.assertIs(r["governance"]["strong_box_contrast_is_arrival_count"], False)
+
+    def test_per_unit_observations_cover_every_published_output(self):
+        a = self.result["ticket_arrival"]
+        obs = a["per_unit_observations"]
+        self.assertEqual(len(obs), a["documents_loaded"])
+        self.assertEqual(sorted(o["unit_id"] for o in obs), a["published_output_units"])
+        self.assertEqual(sorted(o["unit_id"] for o in obs
+                                if o["symbol_bearing_pick_box_rows"] > 0),
+                         a["published_ticket_units"])
+        self.assertEqual(sum(o["symbol_bearing_pick_box_rows"] for o in obs
+                             if o["unit_id"] == "u01_leader"), 1)
+        for o in obs:
+            self.assertEqual(sum(o["observed_pick_box_rows"].values())
+                             >= o["symbol_bearing_pick_box_rows"], True)
+
+    def test_per_unit_observations_never_infer_upstream_state(self):
+        a = self.result["ticket_arrival"]
+        self.assertIs(a["observation_is_upstream_ticket_status_claim"], False)
+        for o in a["per_unit_observations"]:
+            self.assertIs(o["upstream_ticket_state_inferred"], False)
+            self.assertIn(o["arrival_observation"], (
+                "symbol_bearing_pick_box_rows_observed",
+                "no_symbol_bearing_pick_box_rows_in_published_output"))
+            for banned in ("score", "rank", "weight", "vote", "error",
+                           "blocked", "failed", "wait", "chase", "gate"):
+                self.assertNotIn(banned, o, banned)
+        empty = [o for o in a["per_unit_observations"]
+                 if o["symbol_bearing_pick_box_rows"] == 0]
+        self.assertTrue(empty)
+        for o in empty:
+            self.assertIn(o["unit_id"], a["published_output_units"])
+            self.assertNotIn(o["unit_id"], a["published_ticket_units"])
+
+    def test_strong_box_contrast_does_not_change_arrival_count(self):
+        a = self.result["ticket_arrival"]
+        self.assertIs(a["strong_box_contrast_is_arrival_count"], False)
+        self.assertLessEqual(a["strong_box_contrast_received_prefix_count"],
+                             a["received_declared_prefix_count"])
+        self.assertTrue(set(a["strong_box_contrast_received_prefixes"])
+                        <= set(a["received_declared_prefixes"]))
+        self.assertTrue(set(a["strong_box_ticket_units"])
+                        <= set(a["published_ticket_units"]))
+        self.assertIs(a["review_eligible"], False)
+        self.assertIn("不参与 received_declared_prefixes", a["strong_box_contrast_note"])
+
+    def test_bounded_states_have_empty_observations(self):
+        for r in (m.build_matrix(self.outputs, None),
+                  m.build_matrix(self.root / "missing", "2026-12-31"),
+                  m.build_matrix(self.outputs, "2027-01-01")):
+            a = r["ticket_arrival"]
+            self.assertEqual(a["per_unit_observations"], [])
+            self.assertEqual(a["strong_box_ticket_units"], [])
+            self.assertEqual(a["strong_box_contrast_received_prefix_count"], 0)
+
+    def test_all_tickets_arrived_observations_stay_descriptive(self):
+        received = set(self.result["ticket_arrival"]["received_declared_prefixes"])
+        for prefix in m.DECLARED_TICKET_PREFIXES:
+            if prefix not in received:
+                _write(self.outputs / f"{prefix}_probe" / "latest.json", {
+                    "data_date": "2026-12-31", "unit_id": f"{prefix}_probe",
+                    "payload": {"recommend": [{"symbol": f"sz{prefix}", "reason": "隔离夹具"}]}})
+        r = m.build_matrix(self.outputs, "2026-12-31", self.facts,
+                           review_lag_hours=4)
+        a = r["ticket_arrival"]
+        self.assertEqual(a["state"], "all_declared_tickets_received")
+        self.assertEqual(len(a["per_unit_observations"]), a["documents_loaded"])
+        self.assertTrue(all(o["upstream_ticket_state_inferred"] is False
+                            for o in a["per_unit_observations"]))
+        self.assertIs(r["governance"]["composite_score"], False)
+        self.assertIs(r["governance"]["ranking"], False)
+        self.assertIs(r["governance"]["vote"], False)
+        self.assertIs(a["review_eligible_is_gate"], False)
+        self.assertIs(a["review_eligible_is_score_trigger"], False)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

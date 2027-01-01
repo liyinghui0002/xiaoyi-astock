@@ -79,6 +79,25 @@ TICKET_ARRIVAL_BASE: dict[str, Any] = {
     "authoritative_unit_roster": False,
     "ticket_definition": ("unit_latest_json_published_with_caller_verified_data_date"
                           "_and_at_least_one_symbol_bearing_pick_box_row"),
+    "ticket_box_scope": {
+        "scope": "published_latest_json_pick_box_rows_with_symbol",
+        "box_naming_source": "ci/u31_resonance_evidence_matrix.py PICK_BOXES",
+        "same_source_as_evidence_matrix": True,
+        "includes_observe_boxes": True,
+        "strong_box_only": False,
+        "note": ("票箱行口径复用 PICK_BOXES（含 watch / pending / early_watch 观察类），"
+                 "与证据矩阵 items 同源；带 symbol 的观察类票箱行计为「已发布票箱行」，"
+                 "不是对推荐强度或上游出票状态的判定，不写入 registry / 调度"),
+    },
+    "per_unit_observations": [],
+    "observation_is_upstream_ticket_status_claim": False,
+    "strong_box_ticket_units": [],
+    "strong_box_contrast_received_prefixes": [],
+    "strong_box_contrast_received_prefix_count": 0,
+    "strong_box_contrast_is_arrival_count": False,
+    "strong_box_contrast_note": ("仅 STRONG_BOXES 带 symbol 行的描述性口径敏感性对照，"
+                                 "不参与 received_declared_prefixes 到达计数、"
+                                 "不改 review_eligible、不触发评分、不是排名或推荐强度判定"),
     "published_output_units": [],
     "published_ticket_units": [],
     "received_declared_prefixes": [],
@@ -136,6 +155,8 @@ GOVERNANCE = {
     "ticket_readiness_is_descriptive_only": True,
     "upstream_vote_mechanism_participation": False,
     "review_eligible_is_score_trigger": False,
+    "per_unit_arrival_observations_are_descriptive_only": True,
+    "strong_box_contrast_is_arrival_count": False,
     "blueprint_source": "PR #525 docs/blueprint-evolution/ (candidate, not main authoritative)",
 }
 
@@ -150,6 +171,7 @@ LIMITATIONS = (
     "U26 案例库共识只作历史交叉对照，不与当日公开输出混算；U30 价格响应未注册/无公开输出，一律 not_observed",
     "--review-lag-hours 只是调用方声明的元数据，不读时钟、不推断时间、不改 cron 或调度组",
     "ticket_arrival 只登记已发布推荐票到达事实，不等待/不催办/不阻塞/不凑数；票到齐也不触发评分或门禁，不控制也不参与其他独立单元的自我选票机制",
+    "per_unit_observations 只是逐已发布输出的票箱行描述性观察（box 行数与带 symbol 行数），不推断上游是否出票/故障/被阻塞；strong_box_contrast 仅作口径敏感性对照，不计入到达、不改 review_eligible",
     "unknown / insufficient_data / 无充分共振候选 不等于资金不认可、消息不存在或单元判断错误",
 )
 
@@ -241,6 +263,38 @@ def _ticket_arrival(documents: list[dict[str, Any]],
         if any(str(row.get("symbol") or "").strip()
                for _box, row in _items(doc["payload"], PICK_BOXES))
     })
+    # M-15: make the 11/30 aggregate traceable to each published output file.
+    # Descriptive only: box row counts, symbol-bearing counts and an
+    # observation label. Never infers upstream ticket state or failure.
+    strong_boxes = tuple(sorted(STRONG_BOXES))
+    observations: list[dict[str, Any]] = []
+    strong_box_units: list[str] = []
+    for doc in documents:
+        uid = doc["unit_id"]
+        rows = _items(doc["payload"], PICK_BOXES)
+        box_counts: dict[str, int] = {}
+        for box, _row in rows:
+            box_counts[box] = box_counts.get(box, 0) + 1
+        symbol_rows = sum(1 for _box, row in rows
+                          if str(row.get("symbol") or "").strip())
+        prefix = uid.split("_", 1)[0]
+        observations.append({
+            "unit_id": uid,
+            "declared_prefix": prefix,
+            "prefix_is_declared": prefix in declared,
+            "observed_pick_box_rows": dict(sorted(box_counts.items())),
+            "symbol_bearing_pick_box_rows": symbol_rows,
+            "arrival_observation": ("symbol_bearing_pick_box_rows_observed"
+                                    if symbol_rows else
+                                    "no_symbol_bearing_pick_box_rows_in_published_output"),
+            "upstream_ticket_state_inferred": False,
+        })
+        if any(str(row.get("symbol") or "").strip()
+               for _box, row in _items(doc["payload"], strong_boxes)):
+            strong_box_units.append(uid)
+    strong_units = sorted(set(strong_box_units))
+    strong_prefixes = sorted({uid.split("_", 1)[0] for uid in strong_units
+                              if uid.split("_", 1)[0] in declared})
     prefixes: set[str] = set()
     undeclared: list[str] = []
     for uid in loaded:
@@ -254,6 +308,10 @@ def _ticket_arrival(documents: list[dict[str, Any]],
     received = sorted(prefixes)
     missing = sorted(declared - prefixes)
     out["declared_unit_prefixes"] = list(DECLARED_TICKET_PREFIXES)
+    out["per_unit_observations"] = observations
+    out["strong_box_ticket_units"] = strong_units
+    out["strong_box_contrast_received_prefixes"] = strong_prefixes
+    out["strong_box_contrast_received_prefix_count"] = len(strong_prefixes)
     out["published_output_units"] = loaded
     out["published_ticket_units"] = ticket_units
     out["received_declared_prefixes"] = received

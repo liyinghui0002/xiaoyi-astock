@@ -24,7 +24,7 @@
 | 调用方参数 | `--data-date`（必填）、`--facts-dir`、`--cases`、`--review-lag-hours`、`--format`、`--output` |
 | 唯一入口 | `ci/u31_resonance_evidence_matrix.py` |
 | 唯一契约 | `docs/U31_RESONANCE_EVIDENCE_MATRIX_CONTRACT.md` |
-| 守卫 | `tests/test_u31_resonance_evidence_matrix.py`（27 项；段 116 由 18 项扩充，含 M-00 到达层负向守卫） |
+| 守卫 | `tests/test_u31_resonance_evidence_matrix.py`（33 项；段 116 由 18 → 27 项含 M-00 到达层负向守卫，段 118 由 27 → 33 项含 M-15 逐单元观察守卫） |
 | 注册/调度 | 均无；不写 `registry.py`、`PLANNED`、`ci/run_group.py`、`ci/schedule_registry.py`、cron |
 | 审核时点 | `--review-lag-hours` 仅元数据；现有 cron 最晚 `afterhours` UTC 7:10 / `watchdog` UTC 7:45，18:10–19:10 北京无对应组，须 Owner 单独指定 |
 
@@ -51,13 +51,13 @@
 
 24 单元 → 127 并列证据行、46 多单元、36 来源独立、15 来源未知、2 `fund_backed`、12 消息线索、25 题材命中、25 板块命中、14 K 线形态、45 待二次审核重合观察行（其中 2 行带资金支撑）；support 131 / observe 104 / doubted 0；U26 120 案例 → 11 历史共识组（仅交叉对照）。两个「来源独立 + 资金支撑 + K 线形态」结构标签行：`sz002268`（8 单元）、`sz002439`（6 单元）——结构描述，**不是推荐或排名**。
 
-27 项守卫 OK（段 116 后）；main 全量 2999 项中 3 项为已登记的墙钟依赖历史 fixture 失败，与本原型无关。
+33 项守卫 OK（段 118 后）；main 全量 3005 项中 3 项为已登记的墙钟依赖历史 fixture 失败，与本原型无关。
 
 ## 6. 准入清单（须 Owner 逐项核销）
 
 | # | 门槛 | 当前 |
 |---|---|---|
-| 1 | 历史快照 / 隔离测试验证来源独立性、重复引用、观点分歧、证据缺失、输出稳定性 | 27 项守卫已覆盖，待独立架构审查 |
+| 1 | 历史快照 / 隔离测试验证来源独立性、重复引用、观点分歧、证据缺失、输出稳定性 | 33 项守卫已覆盖，待独立架构审查 |
 | 2 | 「不合并总分、不排名」是否修订 | **Owner 显式指令已收到（2027-01-01 07:47 +08，M-00）**：授权 30 单元票出齐之后的下游事后综合评分，限定不得控制/参与独立单元自我选票机制；**文档化架构修订与实现准入未完成**，原型仍无总分/无排名；不复活 #519 中央加权排序 |
 | 3 | 架构审查通过后才决定独立单元实现 | 待 Owner |
 | 4 | registry / 六域映射正式纳入 | 未纳入 |
@@ -80,6 +80,13 @@
 - **负向守卫**：9 项新增（静态 NAME-token 禁等待/催办/轮询/派发/registry/投票路径；功能覆盖票未到齐仍出矩阵、差集只作 UNKNOWN、空票箱不凑数、上游 `latest.json` 字节不变、bounded 状态、30 票全到齐仍无评分/排名/投票/注册）。
 - **实测（同 `7b2ee568` 快照）**：24 单元已发布输出、11 单元带票箱行 → `partial_tickets_received`、`11/30`、`review_eligible=False`、缺 19 前缀；`items` 与段 113 基线逐字节一致。11/30 只描述该快照，不推断上游出票状态；按 M-00 此快照下二次审核到达条件未满足，原型仍只做并列证据研究。
 - **层级**：到达层是 M-00 的**可核验证据**，不是架构审查通过、不是准入核销、不是综合评分实现、不是门禁。
+
+## 6.4 到达差集逐单元可核验化与票箱口径敏感性对照（段 118，M-15，署名：混元英钊）
+
+- **缺口**：段 116 的 `11/30` 只是聚合计数，无法回溯到具体已发布输出文件；`PICK_BOXES` 含 `watch`/`pending`/`early_watch` 观察类 box 的口径也未显式声明，容易被误读成「上游未出票」。
+- **落地**：`ticket_arrival` 新增 `ticket_box_scope`（口径声明、与 `items` 同源、`strong_box_only=False`）、`per_unit_observations`（逐已发布输出的 box 行数 / 带 symbol 行数 / 二态观察标签 / `upstream_ticket_state_inferred=False`）、`strong_box_ticket_units` 与 `strong_box_contrast_received_prefixes`（描述性口径敏感性对照）；`GOVERNANCE` 增 `per_unit_arrival_observations_are_descriptive_only=True`、`strong_box_contrast_is_arrival_count=False`；`LIMITATIONS` 增一条口径纪律。
+- **实测（同 `7b2ee568`）**：24 条逐单元观察＝24 份已发布输出；11 条 `symbol_bearing_pick_box_rows_observed`、13 条 `no_symbol_bearing_pick_box_rows_in_published_output`；强票箱对照 **10/30**，与 11 的差额来自 `u29_early_risk`（12 行全为 `pending`）。`received_declared_prefixes`、`review_eligible`、`items`、`summary` 与段 116 基线逐字节一致。
+- **守卫 27 → 33 项**：口径声明同源、观察覆盖每个已发布输出、观察不推断上游状态且无评分/门禁字段、强票箱对照不改到达计数、bounded 早退观察为空不凑数、30 票全到齐观察仍描述性且无评分。**不新增接口、不新增调度入口**。
 
 ## 7. 边界与状态分层
 
