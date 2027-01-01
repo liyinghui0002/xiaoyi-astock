@@ -171,3 +171,13 @@ U31 的最终目标不是停留在并列证据矩阵，而是成为**全系统�
 10. **状态**：架构候选已补充；新增纯函数单元共振策略与测试已写入PR #532分支，尚未接入矩阵真实输入/输出，尚未获得本轮精确HEAD CI回执。不得宣称实际运行能力完成。
 
 详细架构见 docs/U31_CROSS_UNIT_SYNTHESIS_ARCHITECTURE.md。
+
+
+## 7.7 与实际矩阵字段的接线纠偏（2027-01-01）
+
+- 当前矩阵原型的 unit_count / units 是所有带标的票箱（包含正式票与观察票）的描述性单元覆盖数；不能把它直接当正式触发数。
+- 新增 formal_unit_count / formal_unit_ids / observation_only_units：正式数只从 STRONG_BOXES（recommend/candidate/confirmed/active）计算，观察单元单独保留。
+- resonance_candidate_symbols 的基础交集观察改为要求 formal_unit_count >= 2，避免一个正式单元 + 一个 watch 单元被误识别为正式多单元共振。
+- 新增回归场景：U01正式推荐 + U03仅watch，移除其他正式/反对单元后，formal_unit_count=1、候选为空。
+- 这只是矩阵原型的正式票/观察票计数纠偏；它仍未完成权威注册资格校验、动态U32+发现、跨单元理由语义融合、真实来源lineage构建，也未把 unit-convergence 纯函数接入矩阵。
+- 既有四周期纯函数保留为周期支线；新 unit-convergence 纯函数是跨单元入口。二者职责不同，后续由编排层分别调用，不能继续把“四周期两个周期”当作唯一基础入口。
