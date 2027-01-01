@@ -390,6 +390,9 @@ def build_manifest(root: Path = ROOT) -> dict[str, Any]:
         "workflow_crons": workflow_crons,
         "workflow_dispatch_groups": dispatch_groups,
         "snapshot_policy": {
+            "exclude_private_units": set(
+                unit["unit_id"] for unit in units if unit["private"] is True
+            ).issubset(snapshot_excluded),
             "excluded_units": sorted(snapshot_excluded),
             "extra_unit_files": {key: list(value) for key, value in extra_unit_files.items()},
         },

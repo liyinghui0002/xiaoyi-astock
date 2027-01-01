@@ -56,6 +56,14 @@ class GovernanceManifestTests(unittest.TestCase):
         cron = "35 1,2,3,5,6 * * 1-5"
         self.assertEqual(targets[cron], ["close", "intraday"])
 
+    def test_snapshot_policy_explicitly_excludes_private_units(self):
+        manifest = build_manifest()
+        private_ids = sorted(
+            unit["unit_id"] for unit in manifest["units"] if unit["private"] is True
+        )
+        self.assertTrue(manifest["snapshot_policy"]["exclude_private_units"])
+        self.assertEqual(manifest["snapshot_policy"]["excluded_units"], private_ids)
+
     def test_manifest_includes_conditional_close_cron_for_u21(self):
         manifest = build_manifest()
         u21 = next(unit for unit in manifest["units"] if unit["unit_id"] == "u21_tail_watch")
