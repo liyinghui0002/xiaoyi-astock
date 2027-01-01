@@ -149,7 +149,7 @@ class FunctionalGuards(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             p = Path(td) / "u13_original.json"
             _write(p, _u13_fixture())
-            views, states = m._fusion_view_map([f"u13={p}"])
+            views, states = m._fusion_view_map([f"u13={p}"], m._public_fusion_unit_map(), "2026-12-31")
             self.assertEqual(views, {})
             self.assertEqual(states[0]["state"], "view_kind_mismatch")
 
