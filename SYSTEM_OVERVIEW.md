@@ -171,7 +171,7 @@ GitHub文档说明`queue: max`最多允许100个pending运行；这会改变生�
 - **动态维度支线**：未来U31评分使用开放演化的WHAT研究维度；WHEN/WHERE/WHY作为时间、来源血缘和解释元信息。旧四周期仅兼容，不固定4×25权重或基础门槛。
 - **等级增强**：3个及以上正式单元触发只是强化候选，仍须理由互补、市场接受度和事实质量/资金响应支持；最高层还须资金认可、技术响应、风险验证及历史回放/样本外验证。验证前标 experimental/unvalidated，不按单元数量机械升级。
 - **隔离边界**：只影响U31自身输出，不写回/覆盖/命令/门禁/阻塞/回流上游。动态发现全部已注册、独立业务职责且发布合格公开输出的单元，未来U32+自动纳入；U31自身和治理工具排除。U08私有持仓、账户、成本、数量、交易计划和内部结论不读取。
-- **当前真实状态**：main注册表仍为U01–U29；U31未注册/未调度/未部署/未生产验收。当前唯一集成候选PR #554（Draft/Open）HEAD `f4dcd6e4a49716d9c2306b26cb9c583d0e76ab7e`，28 ahead / 0 behind；已具备内部构建权威manifest的单一只读入口、候选矩阵适配、精确文本理由去重和动态维度结构validator。该HEAD四条workflow SUCCESS、全仓3221 tests通过；动态维度25项、统一规则文档守卫7项，manifest 29/0/2。并行风险修正已将未认证自报风险标志降为unverified warning，不直接否决；#519仍是段109–111独立只读研究视图，不是U31评分器。仍待raw-source lineage认证、风险reviewer身份/证据实际读取、语义互补/冲突、动态评分及历史回放/样本外；候选CI不代表生产运行。
+- **当前真实状态**：main注册表仍为U01–U29；U31未注册/未调度/未部署/未生产验收。当前唯一集成候选PR #554（Draft/Open）代码HEAD `6055f697299278319a83adab079b73e0d213394c`，35 ahead / 0 behind；具备内部构建权威manifest的单一只读入口、候选矩阵适配、精确文本理由去重和动态维度结构validator。该HEAD四条workflow SUCCESS、全仓3222 tests通过；动态维度26项、统一规则文档守卫7项，manifest 29/0/2。最新修正将结构完整与正式评分资格分离：无可信验证回执、事实认证和raw-source lineage认证时，`formal_scoring_eligible`恒False；调用方自报认证布尔值无效。仍待可信来源/风险reviewer认证、语义互补/冲突、动态评分及历史回放/样本外；候选CI不代表生产运行。
 
 **权威文档关系**：业务目标以 docs/blueprint.md §48.7 为准；字段/输入输出/原型限制以 docs/U31_RESONANCE_EVIDENCE_MATRIX_CONTRACT.md 为准；U31实施蓝图以 docs/unit_blueprints/U31-cross-unit-resonance.md 为准；演进任务与单元一览以 PR #525 的蓝图补充稿和改造矩阵为准，合并前不得冒充main现状。
 
