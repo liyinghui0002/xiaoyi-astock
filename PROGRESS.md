@@ -4095,5 +4095,5 @@ PR #532仍Draft/Open，未合并；U31未注册、未调度、未部署、未生
 - 新增3项跨文档回归守卫：矩阵契约不得恢复固定4×25当前评分措辞；架构文档必须明确旧四周期仅兼容；M-23 G03/G04状态必须与当前口径一致。第一次守卫误把“历史措辞被标记为历史”的解释句也当成现行冲突，已收窄断言，未删除历史记录。
 - 分支新鲜度根因：main相对旧base新增5个仅更新 `reports/notifications/outbox/.worker.lock` 的自动运行快照提交。未强推、未重写历史；通过非强制merge commit `b58bca4b3841ed60d2ef39b154b014782f0ea7f2` 同步main，之后compare为0 behind。该操作只更新候选分支祖先/锁文件快照，不改main生产状态。
 - 精确代码/测试HEAD `95de2badedc3848d3dc545789ed3ba81987a7055`：Core Run `53173515597` / Job `164660803590` SUCCESS；U27 Run `53173515555` / Job `164660803829` SUCCESS；U28 Run `53173515511` / Job `164660803491` SUCCESS；Freshness Run `53173515532` / Job `164660803812` SUCCESS。全仓 `Ran 3225 tests` / OK；动态维度26项、统一规则文档守卫10项；manifest 29 units / 0 errors / 2 warnings。
-- 上述测试HEAD之后的蓝图/总览/单元蓝图文档回执同步不改代码/测试；最终文档HEAD需再跑精确HEAD CI，不能把95de回执直接冒充后续文档HEAD验证。
+- 上述测试HEAD之后的蓝图/总览/单元蓝图/进度/审计文档同步未改代码或测试逻辑；代码/测试基线与文档HEAD分开记录。合并前必须以最终分支HEAD的CI回执验收，不能把95de回执冒充后续文档HEAD验证。
 - 边界不变：PR #554仍Draft/Open，U31未注册/未调度/未部署/未生产运行；可信reviewer身份、证据正文、raw-source lineage、动态评分/历史回放/样本外仍待实现。中央仓PR #196仍独立候选，不得称跨仓自动同步已上线。
