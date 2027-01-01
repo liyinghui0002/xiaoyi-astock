@@ -17,6 +17,7 @@ def _c(x, lo=0.0, hi=1.0):
 
 
 class U07OmissionScan(UnitBase):
+    u31_eligibility_class = "independent_business"
     unit_id = "u07_omission_scan"
     name = "遗漏对照体/曲线美扫描单元"
     cycle = "daily"

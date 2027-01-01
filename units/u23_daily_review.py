@@ -79,6 +79,7 @@ def _latest_u26_learning_summary(history: list[dict[str, Any]]) -> dict[str, Any
 
 
 class U23DailyReview(UnitBase):
+    u31_eligibility_class = "support_only"
     unit_id = "u23_daily_review"
     name = "每日策略复盘单元"
     cycle = "afterhours"

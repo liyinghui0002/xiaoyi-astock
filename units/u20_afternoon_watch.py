@@ -13,6 +13,7 @@ from core.unit import UnitBase
 
 
 class U20AfternoonWatch(UnitBase):
+    u31_eligibility_class = "observation_only"
     unit_id = "u20_afternoon_watch"
     name = "午后动态观察单元"
     cycle = "afternoon"

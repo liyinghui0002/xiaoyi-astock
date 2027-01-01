@@ -59,8 +59,14 @@
 ## 断点续接与多线任务认领规则（2026-12-26补充）
 
 - 接手大任务时，先读取PROGRESS、ERRORS、业务蓝图、跨仓库架构、部署说明、Issue/PR/Actions和已登记成功/失败案例；先对账再认领，不重复造轮。
-- 将任务按责任域/仓库/文件/运行环境拆分；每项明确唯一owner、唯一写入scope、依赖、验收标准和证据回执。动手前检查所有开放PR、分支HEAD、最近提交和正式claim ledger，避免多个窗口重复认领或共享文件冲突。
-- 多窗口发现同一任务时，只保留一个主写入分支；其他分支只读审查或标记duplicate。共享文件（如run_group、测试workflow、PROGRESS/ERRORS/README）按依赖顺序串行整合，不并行覆盖。
+- 将任务按责任域/仓库/文件/运行环境拆分；每项明确协作协调责任人、可并行子任务、依赖、验收标准和证据回执。对同一共享文件或不可分割写入范围，明确唯一主写入责任人，避免并发覆盖；这不是任务级单AI限制。
+- MULTI_AI_OPEN_COLLABORATION_WRITE_SCOPE_001｜开放协作、写入范围单责、规则变更受治理：
+  - 多AI、多平台、多窗口、多线并行共同建造是默认模式。任何AI/平台/窗口均可参与研究、设计、编码、测试、审查、文档、数据源和接口工作；允许独立方案、竞争性实验与交叉验证，不得仅因不是某PR主写入者而拒绝贡献。
+  - 先查重再分工：核对蓝图、任务表、Issue/PR、认领、分支/HEAD、现有实现和回执；同一目标优先拆接口、模块、测试、文档或数据源并行。目标相同不等于重复；只有相同功能/相同代码无独有价值的重复实现才标duplicate。
+  - 写入冲突只约束同一共享文件/同一不可分割写入范围：设唯一主写入责任人负责协调集成；其他协作者仍可在独立分支、独立文件、测试、补丁或实验中开发，再通过审查集成。不得把只读审查扩大成禁止开发或贡献。
+  - 任何AI均可提出全局规则变更和提供证据；涉及全局架构、单元职责、评分/推荐机制、准入、数据权限或隐私边界的变更，须公开提案、影响分析、相关单元/协作者协商、权威版本更新和验证回读。未经流程不得把局部意见直接视为全局生效规则。
+  - 各业务单元保持独立研究目标、方法、评分、证据和推荐结论；可互供数据、证据、接口与能力，不得互相控制、覆盖或改写结论。研究路径可多样，最终按可追溯证据、精确HEAD测试和治理验收汇总，并保留失败/替代方案记录。
+- 多窗口发现同一目标时，不得默认只保留一个开发分支或把其他分支标记duplicate；先拆分接口/文件/测试/文档并允许并行贡献。仅同一共享文件或不可分割写入范围设唯一主写入责任人，其他协作者可独立开发并提交可审查补丁，由主写入责任人协调集成。共享文件的实际写入按依赖顺序避免覆盖，但不限制其他任务并行。
 - 只有硬依赖任务等待；等待时登记下一检查时间/预约回执，并继续其他无依赖任务。不得因一个CI、平台、单元或Agent等待而让总进度停摆。
 - 单任务失败只隔离该任务；修复失败后分析根因、尝试备用路线，其他独立线继续。
 - 回执分层：静态审查、代码修改、精确HEAD CI、单元动态运行、自然schedule、生产数据真实性、生产验收不得混写。
@@ -724,7 +730,6 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 
 - U14五指数历史日K线来源的endpoint覆盖、字段单位、发布时间语义和数据使用权必须逐项核验；AKShare是客户端封装，不是独立数据供应商，网页可见/免Key不等于允许自动采集、长期存储或再分发。
 - 未取得覆盖具体endpoint、用途、频率、存储和展示范围的书面授权前，不得运行在线探针、启用重复采集、写生产facts/runtime-data或把候选来源接入U14生产collector。
-- 在线探针不得由push/PR/pull_request_target/schedule/workflow_run/repository_dispatch/workflow_call自动触发；push/PR只运行离线单测；在线网络步骤必须独立为默认关闭的workflow_dispatch，并要求`confirm_provider_access=true`。该确认输入不能替代覆盖endpoint、用途、频率、存储和展示范围的书面数据权利核验。
 - 离线规范化/比较器不得生成provider发布时间；只有真实provider timestamp才能填provider_reported_time。date-only数据只能用实际first_observed_at作为source availability上界，market close仅作下界；历史重建必须pit_eligible=false。
 - 未知字段单位保持UNKNOWN；Sina未文档化的amount/turnover/volume单位不得推断，Tencent文档单位也不代表真实响应覆盖已验证。
 - 跨源OHLC比较只比较实际共同日期的OHLC；零字段比较、空样本、缺失日期/字段一律incomplete，不得将空集判match。离线测试通过不代表供应商许可或真实样本一致。
@@ -737,3 +742,12 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - 日历UNKNOWN时状态为`observed_return_delta_calendar_unknown`；任一观察日非交易日时为`observed_date_not_trading_day`。
 - 两条观察存在但涨跌幅缺失时为`observed_change_unavailable`；只有真实一条合格观察才为`observed_single_snapshot`。
 - 本规则只约束U30研究时间线，不改变U01–U29策略评分、推荐、采集或调度；CI不证明生产连续数据。
+
+
+- 在线探针不得由push/PR/pull_request_target/schedule/workflow_run/repository_dispatch/workflow_call自动触发；push/PR只运行离线单测；在线网络步骤必须独立为默认关闭的workflow_dispatch，并要求`confirm_provider_access=true`。该确认输入不能替代覆盖endpoint、用途、频率、存储和展示范围的书面数据权利核验。
+
+## U31_FACT_LINEAGE_SCOPE_001 — fact_ref验证范围必须明确（2027-01-02）
+
+- `ci/u31_fact_lineage.py` 仅验证公开 `fact_ref` 与本地已存储事实快照在读取时的SHA-256内容一致性。
+- 输出必须保留 `verification_scope=local_stored_fact_snapshot_sha256_content_only` 和 `storage_immutability_state=not_verified`；供应商/采集器身份、原始来源真实性、存储层不可变性和供应商独立性均不得被推断为已验证。
+- 禁止把该能力描述为raw-source lineage、供应商认证或不可变存储证明。所有单元业务分析/评分保持独立；U08 private数据不得进入U31。

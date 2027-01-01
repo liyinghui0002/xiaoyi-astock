@@ -1046,3 +1046,20 @@
 - **回归**：`tests/test_u30_cross_board.py`覆盖质量过滤、连续/非连续交易日、日历UNKNOWN、休市日和缺失涨跌幅。
 - **边界**：仅U30研究原型，不注册、不调度、不改变上游单元，不代表生产运行或U13/U14事实恢复。
 - **验证**：PR #510最终HEAD `3af633bec66b7b83f3628ef2edabbad56be6d8c7`，U28/Core各2971 tests / OK，fingerprint 6 tests / OK，manifest 29/0/2；merge `02d292d9f8db1c5e9fdc5fe7fb61cc2e9412dbfb`。旧PR #483含报告/outbox运行产物且落后主线，不整支合并。
+
+
+## E-178 — U31 fact-lineage scope assertion stale
+- 现象：fact-lineage范围措辞从“不可变事实快照”修正为“已存储事实快照内容哈希核对”并增加 `storage_immutability_state=not_verified` 后，精确HEAD `fd673934...` 的Core/U27/U28全仓测试均因同一个文档契约断言失败。
+- 失败测试：`tests/test_u31_unified_contract_docs.py::test_source_independence_strings_are_not_promoted_to_authenticated_lineage`，仍硬编码旧字符串“本地不可变事实快照内容一致”。
+- 根因：测试断言绑定过时文案，没有校验新的语义范围字段；不是fact-lineage运行逻辑失败，也不是生产数据失败。
+- 修复：更新断言为新措辞，并校验 `verification_scope`、`storage_immutability_state` 和“存储层不可变性未验证”；矩阵聚合层同步增加范围断言。
+- 防复发：合同测试优先断言状态字段和边界语义，不只依赖易变文案；改动术语时同步更新文档契约测试。
+- 验证：修复后的精确HEAD `8f4fce48...` Core/U27/U28/Freshness四条工作流全部SUCCESS；Core/U28各3236 tests / OK；manifest 29/0/2。旧HEAD失败仅为测试契约不一致。
+
+
+## E-179 — 规则/错误档案调用入口闭环遗漏
+- 现象：在新增E-178并登记U31_FACT_LINEAGE_SCOPE_001后，精确HEAD `2bb212b3...` 的U28 preflight和error-fingerprint-map CI失败。
+- 根因：只更新了ERRORS.md与AGENTS.md，未同步error-fingerprint-map的errors_blob_sha/entries/inventory，也未将新规则ID接入startup selfcheck和preflight REQUIRED_MARKERS，违反仓库既有四向规则标记闭环。
+- 修复：将E-178纳入E-ID清单；新增E-179；同步更新fingerprint map的blob SHA、条目和inventory；将U31_FACT_LINEAGE_SCOPE_001加入startup selfcheck与preflight markers。
+- 防复发：新增E-ID必须同提交更新fingerprint map；新增规则ID必须同时进入AGENTS、自检入口和preflight marker表；最终以精确HEAD CI验证。
+- 验证：精确HEAD `abd04a5b...` 的Error fingerprint map、U28 preflight、Core/U27/U28/Freshness五条工作流全部SUCCESS；Core/U28各3237 tests / OK，manifest 29/0/2。旧HEAD `2bb212b3...` 的失败仅为治理登记/调用入口未同步，不涉及业务数据或生产运行。
