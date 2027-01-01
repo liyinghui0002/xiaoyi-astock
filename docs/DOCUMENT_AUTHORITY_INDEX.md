@@ -377,3 +377,10 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - 实现：`units/u30_cross_board.py::_board_observation_session_interval`、`build_board_event_timeline`，复用`core.calendar`。
 - 回归：`tests/test_u30_cross_board.py`覆盖质量、连续/非连续、日历UNKNOWN、休市日和缺失指标。
 - 学习档案：`docs/self_learning/2026-12-31-u30-board-event-calendar-continuity.md`。
+
+
+## E-178｜PIT前向结果标签（outcome-only）
+- 实现：`research/pit_backtest/outcome_labels.py::forward_outcomes`，复用main已有PITBacktestEngine/OutcomeLabel/DataMode。
+- 回归：`tests/test_pit_backtest_outcome_labels.py`，覆盖决策时间窗、交易日历、价格OHLC、连续窗口、标签成熟与代理入场。
+- 学习档案：`docs/self_learning/2026-12-30-pit-forward-outcome-labels.md`。
+- 边界：`entry_execution_is_proxy=true`、`actual_fill_proven=false`、`not_passed_to_strategy=true`；不证明真实成交、source_available_at或数据许可，不改变策略。
