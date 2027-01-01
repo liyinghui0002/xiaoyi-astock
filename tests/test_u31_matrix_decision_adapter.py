@@ -173,7 +173,7 @@ class U31MatrixDecisionAdapterTests(unittest.TestCase):
         del manifest["units"][1]["private"]
         r = build_u31_unit_assessments(m, manifest, symbol="sz000001")
         self.assertEqual(r["status"], "unknown")
-        self.assertEqual(r["reason"], "manifest_unit_identity_or_role_invalid")
+        self.assertEqual(r["reason"], "manifest_privacy_state_invalid")
         self.assertEqual(r["formal_unit_count"], 0)
 
     def test_non_boolean_registry_privacy_state_is_not_treated_as_public(self):
@@ -182,7 +182,7 @@ class U31MatrixDecisionAdapterTests(unittest.TestCase):
         manifest["units"][1]["private"] = "false"
         r = build_u31_unit_assessments(m, manifest, symbol="sz000001")
         self.assertEqual(r["status"], "unknown")
-        self.assertEqual(r["reason"], "manifest_unit_identity_or_role_invalid")
+        self.assertEqual(r["reason"], "manifest_privacy_state_invalid")
         self.assertEqual(r["formal_unit_count"], 0)
 
     def test_unknown_manifest_fails_open(self):
