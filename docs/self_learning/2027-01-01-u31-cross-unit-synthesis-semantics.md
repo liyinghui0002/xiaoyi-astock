@@ -168,3 +168,12 @@
 - 精确代码/测试HEAD：`82e2d51b893d189b37226639936a6c98d16af851`。
 - Core Run`53101162029`/Job`164434254619`、U27 Run`53101162014`/Job`164434254628`、U28 Run`53101162017`/Job`164434254858`全部SUCCESS，各`3164 tests OK`；U28治理manifest输出29 units、0 errors、2 warnings。
 - Freshness仅因PR base相对main落后3个运行锁快照提交失败，未改锁/未强推。
+
+
+## 九、后续主链收敛与防重复（2027-01-01）
+
+- PR #532的`--evaluate-convergence`只作为过渡接线；最终唯一只读入口由PR #545的`ci/u31_recommendation_entry.py`承担，内部新鲜构建权威manifest。后续不要再造第二个CLI/manifest入口。
+- PR #545后续栈把注册身份/隐私/公开envelope、动态公开融合范围、风险回执fail-closed和单入口收敛到一条线。U28精确HEAD CI 3186 tests OK。
+- PR #545复核发现严格bool与privacy UNKNOWN保护回退；PR #546复用PR #535既有纯函数/测试恢复，U28精确HEAD 3190 tests OK。
+- PR #547把理由融合拆成独立保守阶段：只做NFKC+空白+casefold后的精确文本去重，保留原始理由；不删除标点、不推断同义、不自动判定互补。理由类型、语义冲突和来源lineage仍UNKNOWN。
+- 根本规则：有证据的部分继续运行；未知项显式UNKNOWN/pending并登记后续，不作为全局进度硬门槛。不得因某一层未完成而暂停矩阵、单入口、回归和文档同步。

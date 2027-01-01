@@ -389,3 +389,12 @@ main 基线全量测试存在 3 项已登记的历史墙钟依赖 fixture 失败
 - manifest一致性不通过或schema未知时，适配器返回UNKNOWN，不得按部分名单继续凑票。
 - 风险审核者身份/证据读取未接入时输出`special_pending_risk_review`；raw-source lineage未建立时输出`unknown_not_inferred`。两项暂时越过，不阻塞矩阵/CLI主链，也不得冒充最终special或来源认证完成。
 - 验收：代码/测试HEAD`82e2d51b893d189b37226639936a6c98d16af851`；Core/U27/U28三组CI均3164 tests OK。U31仍未注册、未调度、未生产运行。
+
+
+## 17. 单入口与理由融合后续阶段
+
+- 最终候选入口以PR #545的`ci/u31_recommendation_entry.py`为准；PR #532的`--evaluate-convergence`仅为过渡候选，不应成为第二个长期入口。
+- PR #546恢复严格bool输入、privacy UNKNOWN拒绝、重复行与理由/lineage冲突披露。
+- PR #547的理由融合只进行Unicode NFKC、空白折叠、casefold后的精确文本分组；保留原文、标记同单元/跨单元重复。标点保留，不推断语义相似、互补或非精确冲突。
+- 在上游公开输出契约未提供可信reason_type/reason_id/evidence links前，语义互补、语义冲突和理由事实关联保持UNKNOWN；不得用LLM猜测结果替代可验证字段。
+- 风险审核者身份/证据解析、raw-source lineage、历史回放/样本外为独立增强项，不作为当前矩阵/CLI/理由去重主链的阻塞条件。
