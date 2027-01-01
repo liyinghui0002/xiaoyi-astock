@@ -4134,3 +4134,19 @@ PR #532仍Draft/Open，未合并；U31未注册、未调度、未部署、未生
 - 该文档同步HEAD的四条PR workflow全部SUCCESS：Core Run `53176731580` / Job `164670960036`，全仓 `3227 tests / OK`；U27 Run `53176731523` / Job `164670959737` SUCCESS；U28 Run `53176731489` / Job `164670959553`，全仓 `3227 tests / OK`、manifest 29 units / 0 errors / 2 warnings；Freshness Run `53176731486` / Job `164670959922` SUCCESS。
 - 本节记录的是 `a4884be5...` 的历史精确HEAD回执；后续若再次追加文档，必须以GitHub PR #557实时HEAD和该HEAD的CI为当前事实，不能沿用本回执冒充后续HEAD验收。PR正文是最新分支HEAD与精确CI的当前交接入口。
 - U31仍为Draft候选，未注册、未调度、未部署、未生产运行；动态评分、历史回放、样本外验证、可信reviewer身份/证据正文认证、raw-source lineage和跨仓自动同步仍未完成。
+
+
+### 2027-01-02 当前主线候选复核：U31 #557 与 U13 #559
+
+**U31 #557 精确HEAD验收**
+- 实时PR回读确认：Draft/Open，HEAD `52e6772b8913fb8675a392888b2dfe00d47f0301`，base/main `9b68f49daa5b396427fc0c688032e733234c1f95`，8 ahead / 0 behind，111 changed files。原#554保留为历史来源，不重复合并。
+- 精确HEAD四条PR工作流全部SUCCESS：Core `53177086926` / Job `164672107901`；U27 `53177086979` / Job `164672108367`；U28 `53177086945` / Job `164672108242`；Freshness `53177086913` / Job `164672107839`。
+- Core与U28日志均回读到 `Ran 3227 tests` / OK；U28治理manifest 29 units / 0 errors / 2 warnings。Freshness另有三次同HEAD审计运行成功（`53177481318`、`53177497317`、`53177508483`），不改变四条主验收口径。
+- 本候选通过代码/测试/分支新鲜度CI，不代表生产验收。动态评分、历史回放、样本外验证、可信reviewer身份与证据正文认证、raw-source lineage、语义互补/冲突识别、跨仓自动同步仍未完成；U31未注册/调度/部署/生产运行。
+
+**U13 #559 精确HEAD验收**
+- Draft/Open，HEAD `03b31dd23345dea61602fc0f764c8cace65d54a5`，base/main同为 `9b68f49daa5b396427fc0c688032e733234c1f95`，1 ahead / 0 behind，9 changed files。
+- Core `53177881282` / Job `164674595338`、U28 `53177881209` / Job `164674594885`、Freshness `53177881165` / Job `164674595277` 均SUCCESS；Core与U28全仓测试日志均为 `Ran 2980 tests` / OK；U28 manifest 29/0/2。该路径没有触发U27，不得写成四条CI全绿。
+- U13分母可信证据ID登记表默认空；任意非空自报字符串不能授权分母比例，故当前生产净额/成交额比仍UNKNOWN。净额窗口、方向、交易日完整性独立保留；未进行生产数据探测、写入或分母升级。
+
+以上是候选分支精确HEAD证据；保留此前历史回执，不把CI通过等同于合并、部署或真实数据验收。
