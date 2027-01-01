@@ -839,9 +839,12 @@ class GeneralFusionViewConsumptionGuards(unittest.TestCase):
                     "data_date": "2026-12-31", "unit_id": f"{prefix}_probe",
                     "payload": {"recommend": [{"symbol": f"sz{prefix}",
                                                "reason": "隔离夹具"}]}})
-        r = m.build_matrix(self.outputs, "2026-12-31", self.facts,
-                           review_lag_hours=4,
-                           fusion_views=[f"u11={self.view_path}"])
+        synthetic = {f"{prefix}_probe" for prefix in m.DECLARED_TICKET_PREFIXES}
+        with patch.object(m, "_authoritative_unit_scope",
+                          return_value=_scope_with_test_units(synthetic)):
+            r = m.build_matrix(self.outputs, "2026-12-31", self.facts,
+                               review_lag_hours=4,
+                               fusion_views=[f"u11={self.view_path}"])
         self.assertEqual(r["ticket_arrival"]["state"], "all_declared_tickets_received")
         self.assertIs(r["ticket_arrival"]["review_eligible"], True)
         for key in ("composite_score", "weighted_sum", "ranking", "vote",
