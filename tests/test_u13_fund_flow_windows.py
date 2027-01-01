@@ -1,6 +1,8 @@
 import unittest
+from unittest.mock import patch
 from datetime import datetime, timedelta, timezone
 
+from core import sources
 from units.u13_fund_flow_windows import aggregate_fund_flow_windows as _aggregate_fund_flow_windows
 
 SH = timezone(timedelta(hours=8))
@@ -8,7 +10,10 @@ SH = timezone(timedelta(hours=8))
 
 def aggregate_fund_flow_windows(records, as_of, **kwargs):
     kwargs.setdefault("expected_trading_days", [row["data_date"] for row in records])
-    return _aggregate_fund_flow_windows(records, as_of, **kwargs)
+    # This test-only registry patch cannot be supplied by production payloads.
+    with patch("units.u13_fund_flow_windows.VERIFIED_TURNOVER_UNIT_EVIDENCE_IDS",
+               frozenset(("fixture_verified_cny",))):
+        return _aggregate_fund_flow_windows(records, as_of, **kwargs)
 
 
 
@@ -22,8 +27,16 @@ def rows(n=20, *, collected_late=False):
             "source_available_at": d.isoformat(),
             "collected_at": ("2026-12-23T00:00:00+08:00" if collected_late
                              else d.isoformat()),
+            "first_observed_at": d.isoformat(),
+            "time_evidence_tier": "provider_full_timestamp",
+            "availability_lower_bound": d.isoformat(),
+            "availability_upper_bound": d.isoformat(),
+            "provider_reported_available_at": d.isoformat(),
+            "availability_basis": "provider_full_timestamp",
             "net_amount": 100.0 if i % 2 == 0 else -50.0,
             "turnover_amount": 1000.0,
+            "turnover_amount_unit": "CNY",
+            "turnover_amount_unit_evidence": "fixture_verified_cny",
             "vendor": "eastmoney",
             "source": "eastmoney_stock_moneyflow",
             "amount_unit": "CNY",
@@ -46,6 +59,107 @@ class U13FundFlowWindowTests(unittest.TestCase):
         sequence = window["continuity"]["daily_direction_sequence"]
         self.assertEqual(sequence[0]["source_available_at"], data[0]["source_available_at"])
         self.assertEqual(sequence[0]["collected_at"], data[0]["collected_at"])
+        self.assertEqual(sequence[0]["first_observed_at"], data[0]["first_observed_at"])
+        self.assertEqual(sequence[0]["time_evidence_tier"], "provider_full_timestamp")
+        self.assertEqual(sequence[0]["availability_lower_bound"], data[0]["availability_lower_bound"])
+        self.assertEqual(sequence[0]["availability_upper_bound"], data[0]["availability_upper_bound"])
+        self.assertEqual(sequence[0]["provider_reported_available_at"], data[0]["provider_reported_available_at"])
+        self.assertEqual(sequence[0]["availability_basis"], "provider_full_timestamp")
+
+    def test_legacy_window_sequence_does_not_infer_missing_time_evidence(self):
+        data = rows(3)
+        for row in data:
+            for key in (
+                "first_observed_at", "time_evidence_tier",
+                "availability_lower_bound", "availability_upper_bound",
+                "provider_reported_available_at", "availability_basis",
+            ):
+                row.pop(key, None)
+        result = aggregate_fund_flow_windows(
+            data, "2024-08-20T23:59:59+08:00", windows=(3,)
+        )
+        sequence = result["windows"]["3"]["continuity"]["daily_direction_sequence"]
+        for item in sequence:
+            self.assertIsNone(item["first_observed_at"])
+            self.assertIsNone(item["time_evidence_tier"])
+            self.assertIsNone(item["availability_lower_bound"])
+            self.assertIsNone(item["availability_upper_bound"])
+            self.assertIsNone(item["provider_reported_available_at"])
+            self.assertIsNone(item["availability_basis"])
+
+    def test_turnover_ratio_requires_explicit_cny_denominator_unit(self):
+        data = rows(3)
+        for row in data:
+            row.pop("turnover_amount_unit", None)
+            row.pop("turnover_amount_unit_evidence", None)
+        result = aggregate_fund_flow_windows(data, "2024-08-20T23:59:59+08:00", windows=(3,))
+        window = result["windows"]["3"]
+        self.assertEqual(window["status"], "complete")
+        self.assertEqual(window["net_amount"], 150.0)
+        self.assertIsNone(window["turnover_amount"])
+        self.assertIsNone(window["net_pct_of_turnover"])
+        self.assertIsNone(window["turnover_amount_unit"])
+        self.assertEqual(window["turnover_unit_unverified_days"], 3)
+        self.assertEqual(result["rejected"]["unverified_turnover_units"], 3)
+
+    def test_cny_turnover_label_without_evidence_is_unknown(self):
+        data = rows(3)
+        for row in data:
+            row.pop("turnover_amount_unit_evidence", None)
+        result = aggregate_fund_flow_windows(data, "2024-08-20T23:59:59+08:00", windows=(3,))
+        window = result["windows"]["3"]
+        self.assertEqual(window["status"], "complete")
+        self.assertIsNone(window["turnover_amount"])
+        self.assertIsNone(window["net_pct_of_turnover"])
+        self.assertEqual(window["turnover_unit_unverified_days"], 3)
+
+    def test_non_cny_turnover_amount_is_not_used_as_denominator(self):
+        data = rows(3)
+        for row in data:
+            row["turnover_amount_unit"] = "USD"
+        result = aggregate_fund_flow_windows(data, "2024-08-20T23:59:59+08:00", windows=(3,))
+        window = result["windows"]["3"]
+        self.assertEqual(window["status"], "complete")
+        self.assertIsNone(window["turnover_amount"])
+        self.assertIsNone(window["net_pct_of_turnover"])
+        self.assertEqual(window["turnover_unit_unverified_days"], 3)
+
+    def test_inconsistent_turnover_field_evidence_keeps_denominator_unknown(self):
+        data = rows(3)
+        data[-1]["turnover_amount_unit_evidence"] = "different_field_mapping"
+        with patch("units.u13_fund_flow_windows.VERIFIED_TURNOVER_UNIT_EVIDENCE_IDS",
+                   frozenset(("fixture_verified_cny", "different_field_mapping"))):
+            result = _aggregate_fund_flow_windows(
+                data, "2024-08-20T23:59:59+08:00",
+                expected_trading_days=[row["data_date"] for row in data], windows=(3,),
+            )
+        window = result["windows"]["3"]
+        self.assertEqual(window["status"], "complete")
+        self.assertIsNone(window["turnover_amount"])
+        self.assertIsNone(window["net_pct_of_turnover"])
+        self.assertTrue(window["turnover_evidence_conflict"])
+
+    def test_self_asserted_nonempty_evidence_is_not_trusted_by_default(self):
+        data = rows(3)
+        result = _aggregate_fund_flow_windows(
+            data, "2024-08-20T23:59:59+08:00",
+            expected_trading_days=[row["data_date"] for row in data], windows=(3,),
+        )
+        window = result["windows"]["3"]
+        self.assertEqual(window["status"], "complete")
+        self.assertEqual(window["net_amount"], 150.0)
+        self.assertIsNone(window["turnover_amount"])
+        self.assertIsNone(window["net_pct_of_turnover"])
+        self.assertEqual(window["turnover_unit_unverified_days"], 3)
+
+    def test_cny_turnover_denominator_exposes_its_unit_evidence(self):
+        result = aggregate_fund_flow_windows(
+            rows(3), "2024-08-20T23:59:59+08:00", windows=(3,))
+        window = result["windows"]["3"]
+        self.assertEqual(window["turnover_amount"], 3000.0)
+        self.assertEqual(window["turnover_amount_unit"], "CNY")
+        self.assertEqual(window["turnover_amount_unit_evidence"], "fixture_verified_cny")
+        self.assertEqual(window["net_pct_of_turnover"], 5.0)
 
     def test_net_windows_can_be_complete_when_provider_has_no_turnover_amount(self):
         data = rows(20)
@@ -309,6 +423,27 @@ class U13FundFlowWindowTests(unittest.TestCase):
             self.assertIsNone(window["turnover_amount"])
             self.assertIsNone(window["net_pct_of_turnover"])
             self.assertEqual(result["rejected"]["invalid_turnover_amounts"], 1)
+
+
+class EastmoneyTurnoverDenominatorSourceTests(unittest.TestCase):
+    def test_legacy_turnover_field_has_no_independent_unit_evidence(self):
+        payload = {
+            "rc": 0,
+            "data": {
+                "name": "测试",
+                "klines": [
+                    "2024-08-20,100,0,0,0,0,0,0,0,0,0,10,1,1000,0"
+                ],
+            },
+        }
+        with patch("core.sources.fetch_json", return_value=payload):
+            result = sources.eastmoney_stock_moneyflow("600000", limit=1, as_of="2024-08-20")
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result[0]["net_amount"], 100.0)
+        self.assertEqual(result[0]["turnover_amount"], 1000.0)
+        self.assertEqual(result[0]["amount_unit"], "CNY")
+        self.assertIsNone(result[0].get("turnover_amount_unit"))
+        self.assertIsNone(result[0].get("turnover_amount_unit_evidence"))
 
 
 if __name__ == "__main__":
