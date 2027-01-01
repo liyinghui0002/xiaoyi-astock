@@ -53,11 +53,14 @@ def _matrix_fixture() -> dict:
     }
 
 
-def _run(matrix: bool = True, registry: bool = False) -> dict:
+def _run(matrix: bool = True, registry: bool = False, received=10, declared=30) -> dict:
     with tempfile.TemporaryDirectory() as td:
         mp = Path(td) / "matrix.json"
         if matrix:
-            mp.write_text(json.dumps(_matrix_fixture()), encoding="utf-8")
+            fixture = _matrix_fixture()
+            fixture["ticket_arrival"]["received_declared_prefix_count"] = received
+            fixture["ticket_arrival"]["declared_prefix_count"] = declared
+            mp.write_text(json.dumps(fixture), encoding="utf-8")
         else:
             mp = None
         rp = Path(td) / "readiness.json"
@@ -166,7 +169,7 @@ class FunctionalGuards(unittest.TestCase):
         self.assertEqual(s["G01_architecture_direction"], "evidence_observed")
         self.assertEqual(s["G02_readonly_prototype_guards"], "evidence_observed")
         self.assertEqual(s["G03_m00_ticket_arrival"], "evidence_observed")
-        for k in ("G04_four_cycle_scoring", "G05_special_recommendation",
+        for k in ("G04_dynamic_dimension_scoring", "G05_special_recommendation",
                   "G06_dynamic_unit_discovery", "G07_u08_safe_public_receipt"):
             self.assertEqual(s[k], "declared_only_not_implemented")
         self.assertEqual(s["G08_replay_and_oos_validation"], "not_observed")
@@ -226,3 +229,13 @@ class FunctionalGuards(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+
+    def test_18_ticket_coverage_rejects_invalid_count_shapes(self):
+        for received, declared in ((True, 30), (-1, 30), (10, 0), (31, 30)):
+            with self.subTest(received=received, declared=declared):
+                result = _run(received=received, declared=declared)
+                gate = next(x for x in result["registration_readiness"]["gates"] if x["gate_id"] == "G03_m00_ticket_arrival")
+                self.assertEqual(gate["evidence_state"], "unknown")
+                self.assertIn("invalid ticket_arrival count", gate["basis"])
+                self.assertIn("never a gate", gate["basis"])

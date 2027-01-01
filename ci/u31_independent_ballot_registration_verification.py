@@ -77,7 +77,7 @@ OWN_NAMESPACE_TEXT = "在 U31 自身命名空间独立综合评分"
 STATE_LAYERING = (
     "架构方向已确认 / 只读原型与守卫 / 独立选票可核验证 / 注册准入证据链 / "
     "契约与记录同步 / 精确 HEAD CI / 已合并 / 架构审查 / M-03 准入核销 / "
-    "四周期评分实现 / 特别推荐 / 动态单元发现 / U08 安全公共回执 / "
+    "动态WHAT维度评分实现 / 特别推荐 / 动态单元发现 / U08 安全公共回执 / "
     "历史回放与样本外验证 / registry 注册 / 调度组与 cron / 部署 / 自然运行回执 / "
     "真实行情验收 / 生产验收 互不冒充"
 )
@@ -85,7 +85,7 @@ STATE_LAYERING = (
 RESTART_CONDITIONS = (
     "④ Owner 批准 U31 从只读原型进入独立单元实现并指定审核时点/调度组",
     "⑤ 完成文档化架构修订与 M-03 四步准入核销（演进稿 §7）",
-    "⑥ §48.7：跨单元正式触发（≥2单元基础特别推荐）、四周期并行评分、动态新单元发现与 U08 安全公共回执须独立实现与验证",
+    "⑥ §48.7/§48.8：两单元正式触发基础入口、动态WHAT维度评分与验证、动态新单元发现与 U08 安全公共回执须独立实现与验证",
     "⑦ §48.7：强化层级/评分首版须经历史回放与样本外验证，未验证前标 experimental/unvalidated",
     "⑧ §48.6：架构审查通过后才可另行申请注册/调度/部署",
     "⑨ 权威个股成分映射、消息发布时间、真实 PIT K 线具备后才可增强对应维度",
@@ -268,7 +268,7 @@ GATE_REQUIRES = {
     "G01_architecture_direction": "已具备（§48.7 Owner 最新跨单元融合决议，覆盖旧周期入口）",
     "G02_readonly_prototype_guards": "已具备（46 项 U31 守卫 + 全量测试 + 精确 HEAD CI）",
     "G03_m00_ticket_arrival": "只读覆盖描述；不要求所有单元票齐，不是特别推荐/注册前置条件",
-    "G04_four_cycle_scoring": "§48.7 四周期100分制作为并行解释/评分支线独立实现与隔离负向验收",
+    "G04_dynamic_dimension_scoring": "§48.7 开放WHAT维度正式评分与验证链独立实现；旧四周期仅兼容映射，不设固定4×25",
     "G05_special_recommendation": "§48.7 两个不同合格业务单元正式触发即基础特别推荐；3+强化需理由互补/市场接受度/事实质量支持",
     "G06_dynamic_unit_discovery": "§48.7 动态纳入所有已注册合格单元（含未来 U32+）",
     "G07_u08_safe_public_receipt": "§48.7 U08 白名单净化最小公共输出与无法证明则排除",
@@ -285,7 +285,7 @@ GATE_TIER = {
     "G01_architecture_direction": "blueprint_resolution",
     "G02_readonly_prototype_guards": "source_and_contract_and_ci",
     "G03_m00_ticket_arrival": "matrix_ticket_arrival",
-    "G04_four_cycle_scoring": "blueprint_resolution_and_source",
+    "G04_dynamic_dimension_scoring": "blueprint_resolution_and_source",
     "G05_special_recommendation": "blueprint_resolution_and_source",
     "G06_dynamic_unit_discovery": "blueprint_resolution_and_source",
     "G07_u08_safe_public_receipt": "blueprint_resolution_and_source",
@@ -314,7 +314,7 @@ def registration_gates(root: Path, gov: Dict[str, Any],
     if arrival:
         received = arrival.get("received_declared_prefix_count")
         declared = arrival.get("declared_prefix_count")
-        arrival_state = ("evidence_observed" if isinstance(received, int) and isinstance(declared, int)
+        arrival_state = ("evidence_observed" if type(received) is int and type(declared) is int and declared > 0 and 0 <= received <= declared
                          else "unknown")
         arrival_basis = (f"ticket_arrival coverage={received}/{declared}, state={arrival.get('state')}; "
                          "descriptive only: all-unit arrival is not required and never gates U31 special recommendation/registration")
@@ -326,7 +326,7 @@ def registration_gates(root: Path, gov: Dict[str, Any],
         "G01_architecture_direction": direction,
         "G02_readonly_prototype_guards": prototype,
         "G03_m00_ticket_arrival": arrival_state,
-        "G04_four_cycle_scoring": not_impl if "四周期 100 分制" in bp else "unknown",
+        "G04_dynamic_dimension_scoring": not_impl if "动态WHAT维度" in bp else "unknown",
         "G05_special_recommendation": not_impl if "特别推荐" in bp else "unknown",
         "G06_dynamic_unit_discovery": not_impl if "未来 U32+ 自动纳入" in bp or "动态纳入" in bp else "unknown",
         "G07_u08_safe_public_receipt": not_impl if "U08 隐私" in bp else "unknown",
@@ -385,7 +385,7 @@ def build_verification(root: Path, *, matrix_path: Optional[Path] = None,
         "does_not_interfere_upstream": True,
         "independent_namespace": "u31_cross_unit_resonance_read_only_parallel_evidence_matrix",
         "current_ballot_form": "read_only_parallel_evidence_matrix_no_composite_score",
-        "final_ballot_form": "four_cycle_scoring_and_special_recommendation_in_u31_own_namespace",
+        "final_ballot_form": "dynamic_what_dimension_scoring_and_special_recommendation_in_u31_own_namespace",
         "final_ballot_form_implemented": False,
         "note": "验证通过的是『独立出票/不干预上游』属性与只读准入证据链；不等于 U31 已实现四周期评分、已注册、已调度或已部署",
         "checks": checks,
