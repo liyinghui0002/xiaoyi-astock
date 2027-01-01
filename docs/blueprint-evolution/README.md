@@ -178,3 +178,13 @@ U31的基础特别推荐入口统一为：同一股票至少两个不同、合�
 - 未提供逐标的风险回执时，两个正式单元触发保留为special_pending_risk_review；风险回执必须有review_id、reviewer_id、匹配data_date和非空evidence_refs才通过结构检查。
 - 当前回执仅做schema/date/evidence-reference结构检查，**不等于验证reviewer身份或实际读取核验引用证据**；生产级风险事实核验/来源认证仍未完成。
 - 适配层尚未接入U31正式CLI/工作流/生产输出；治理清单由调用方传入，不触发registry、调度、运行时写入。
+
+
+## 2027-01-01 最新U31准入实现补充（以PR #532候选为准）
+
+- PR [#532](https://github.com/liyinghui0002/xiaoyi-astock/pull/532) 当前候选HEAD：`064cfba77e72dabfcbb24650dccf35a0c776ad36`；仍为Draft/Open，未合并、未注册、未调度、未部署。
+- 当前注册U01–U29已逐单元声明职责资格：U01/U02/U03/U04/U06/U07/U09为`independent_business`，U28为`independent_research`；U05市场级环境、U13资金证据、U08私有排除，其余单元按上下文/证据/风险/数据/支持/观察/复核职责分类。治理manifest动态发现全部注册单元，默认UNKNOWN，未来U32+必须显式声明，不能靠静态ID白名单。
+- 公开票行结构契约`U31_PUBLIC_UNIT_TICKET_ROW_001`：正式正向票与负向doubted行均须有合法symbol和非空reason；观察票可无reason但仍须合法symbol。它只校验结构，不认证事实真实性或raw-source lineage。
+- 矩阵的`formal_unit_count`只是结构合格强票箱数量，尚未应用角色资格；U31适配器才按治理manifest、角色、日期、私有状态和票箱契约计算最终正式单元数。
+- CI证据：前一精确HEAD `d564d07fc7a48f7cc578a5b482e46e98d234840d` 的Core/receipt、U27、U28三组测试均3155 tests / OK；当前HEAD新增负向doubted理由校验，Core/U27/U28新一轮CI尚在排队/运行。Freshness仍因分支落后main 3个提交失败，未覆盖运行锁、未force-push。
+- 详细契约：主候选分支`docs/U31_RESONANCE_EVIDENCE_MATRIX_CONTRACT.md` §14、`core/u31_unit_eligibility.py`、`core/u31_public_output_schema.py`、`core/u31_matrix_decision_adapter.py`。本README及本目录仍是候选文档，不替代main权威入口。

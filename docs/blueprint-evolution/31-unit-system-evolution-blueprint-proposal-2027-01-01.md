@@ -363,3 +363,14 @@ Owner 授权 / 红线已标记 / 原型合规前置 / 架构审查 / 综合评�
 - 未提供逐标的风险回执时，两个正式单元触发保留为special_pending_risk_review；风险回执必须有review_id、reviewer_id、匹配data_date和非空evidence_refs才通过结构检查。
 - 当前回执仅做schema/date/evidence-reference结构检查，**不等于验证reviewer身份或实际读取核验引用证据**；生产级风险事实核验/来源认证仍未完成。
 - 适配层尚未接入U31正式CLI/工作流/生产输出；治理清单由调用方传入，不触发registry、调度、运行时写入。
+
+
+## 12. U31正式票资格与公开输出结构准入补充（2027-01-01）
+
+U31的“两单元基础特别推荐”不能把“已注册、非私有、出现强票箱”直接等同正式触发。正式来源资格由每个单元自己的`u31_eligibility_class`声明，`UnitBase`默认`unknown`，权威manifest动态读取；只有`independent_business`和`independent_research`可成为正式票来源候选。当前U01/U02/U03/U04/U06/U07/U09属于独立业务，U28属于独立研究；U05当前只输出市场级`ENV:MARKET`上下文，U13当前是资金证据/观察输出，均不能由U31改解释成个股正式票；U08永远私有排除。
+
+每张正向正式票仍须通过`U31_PUBLIC_UNIT_TICKET_ROW_001`：合法symbol、正式票非空reason、可选字段类型正确。负向`doubted`行也要求非空reason，避免无效负向行错误否决；普通观察票可无reason，但仍须合法symbol。该schema仅验证结构，不认证来源事实真实性、权威性、raw-source lineage或审核者身份。
+
+矩阵内`formal_unit_count`仅表示结构合格强票箱数量，不应用业务角色资格；最终正式单元计数由U31适配器结合权威manifest、私有状态、日期合格输出与票箱/stance计算。角色声明只读，不改变任何上游单元研究、评分、出票、调度。
+
+本补充是对目标蓝图的实现边界说明，候选代码见PR #532；当前仍未合并、未注册、未调度、未生产运行。

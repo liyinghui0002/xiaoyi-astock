@@ -405,3 +405,23 @@ PR #522最新Owner审查（2026-12-31 20:35:24Z）进一步确认：
 - 未提供逐标的风险回执时，两个正式单元触发保留为special_pending_risk_review；风险回执必须有review_id、reviewer_id、匹配data_date和非空evidence_refs才通过结构检查。
 - 当前回执仅做schema/date/evidence-reference结构检查，**不等于验证reviewer身份或实际读取核验引用证据**；生产级风险事实核验/来源认证仍未完成。
 - 适配层尚未接入U31正式CLI/工作流/生产输出；治理清单由调用方传入，不触发registry、调度、运行时写入。
+
+
+## 9. U31正式票资格角色矩阵与公开schema（2027-01-01）
+
+| 角色 | 当前单元 | U31计票规则 |
+|---|---|---|
+| `independent_business` | U01、U02、U03、U04、U06、U07、U09 | 可提供正式票，实际还须强票箱、support stance、日期/身份/结构校验通过 |
+| `independent_research` | U28 | 可提供独立研究正式票；不等同买入指令 |
+| `context_only` | U05、U11、U15 | 不计正式票，可作环境/主题上下文 |
+| `evidence_only` | U10、U13 | 不计正式票，可作公告/资金证据 |
+| `risk_only` | U12、U29 | 不计正向正式票，可作风险证据 |
+| `data_only` | U14 | 数据供给，不计票 |
+| `support_only` | U16、U22–U27 | 辅助/治理/复盘，不计票 |
+| `observation_only` | U17、U18、U20、U21 | 观察票不计正式票 |
+| `verification_only` | U19 | 复核辅助，不替代独立发现 |
+| `private` | U08 | 私有排除，永不进入U31 |
+
+未来U32+默认UNKNOWN；只有在自身类元数据显式声明合格角色后，才由权威manifest动态识别。禁止新增U01–U30静态ID白名单。
+
+公开输出结构契约`U31_PUBLIC_UNIT_TICKET_ROW_001`：正向强票与负向doubted行均须有合法symbol和非空reason；观察票可无reason但须有合法symbol；可选字段按类型验证。结构合格不代表来源事实或raw-source lineage已认证。矩阵`formal_unit_count`未应用角色资格，最终正式单元数由U31适配器计算。
