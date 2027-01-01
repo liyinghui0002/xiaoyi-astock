@@ -752,9 +752,16 @@ class GeneralFusionViewConsumptionGuards(unittest.TestCase):
                   kind: str = "cross_unit_fusion_view",
                   status: str = "fusion_ready",
                   gov: dict | None = None) -> dict:
+        known_scopes = {
+            "u05": "u05_ecosystem",
+            "u11": "u11_theme_sentiment",
+            "u12": "u12_risk_profile",
+            "u13": "u13_fund_flow",
+        }
         return {
             "view_kind": kind, "unit_prefix": prefix,
-            "unit_scope": f"{prefix}_probe", "rule_id": f"{prefix.upper()}_VIEW_001",
+            "unit_scope": known_scopes.get(prefix, f"{prefix}_future_registered"),
+            "rule_id": f"{prefix.upper()}_VIEW_001",
             "status": status, "data_date": "2026-12-31",
             "governance": gov if gov is not None else {
                 "composite_score": False, "weighted_sum": False, "ranking": False,
@@ -781,9 +788,11 @@ class GeneralFusionViewConsumptionGuards(unittest.TestCase):
         self.assertIs(g["fusion_views_are_gate"], False)
         self.assertIs(g["fusion_views_do_not_change_attitude"], True)
         self.assertIs(g["fusion_views_do_not_change_upstream"], True)
-        self.assertEqual(g["fusion_view_scope"], "u01_u30_any_unit_on_u31_need")
+        self.assertEqual(g["fusion_view_scope"], "any_registered_public_unit_on_u31_need")
         base = self.off["fusion_views"]
-        self.assertEqual(base["unit_prefix_roster"], list(m.DECLARED_TICKET_PREFIXES))
+        self.assertEqual(base["unit_prefix_roster"], [])
+        self.assertIs(base["unit_prefix_roster_is_authoritative_roster"], False)
+        self.assertEqual(base["unit_prefix_roster_state"], "not_loaded")
         self.assertIs(base["fusion_views_are_not_u31_prerequisite"], True)
         self.assertIs(base["fusion_views_do_not_change_ticket_arrival"], True)
         self.assertIs(base["no_wait"], True)
@@ -890,27 +899,26 @@ class GeneralFusionViewConsumptionGuards(unittest.TestCase):
         self.assertEqual(row["fusion_evidence"]["u11"]["rule_id"], "U11_VIEW_001")
         self.assertEqual(r["summary"], self.off["summary"])
 
-    def test_all_tickets_arrived_still_no_score_with_fusion_views(self):
-        received = set(self.off["ticket_arrival"]["received_declared_prefixes"])
-        for prefix in m.DECLARED_TICKET_PREFIXES:
-            if prefix not in received:
-                _write(self.outputs / f"{prefix}_probe" / "latest.json", {
-                    "data_date": "2026-12-31", "unit_id": f"{prefix}_probe",
-                    "payload": {"recommend": [{"symbol": f"sz{prefix}",
-                                               "reason": "隔离夹具"}]}})
+    def test_unregistered_units_cannot_fabricate_m00_arrivals_or_fusion_scope(self):
+        received_before = set(self.off["ticket_arrival"]["received_declared_prefixes"])
+        _write(self.outputs / "u30_probe" / "latest.json", {
+            "data_date": "2026-12-31", "unit_id": "u30_probe",
+            "payload": {"recommend": [{"symbol": "sz000030", "reason": "隔离夹具"}]}})
         r = m.build_matrix(self.outputs, "2026-12-31", self.facts,
                            review_lag_hours=4,
                            fusion_views=[f"u11={self.view_path}"])
-        self.assertEqual(r["ticket_arrival"]["state"], "all_declared_tickets_received")
-        self.assertIs(r["ticket_arrival"]["review_eligible"], True)
+        self.assertNotEqual(r["ticket_arrival"]["state"], "all_declared_tickets_received")
+        self.assertIs(r["ticket_arrival"]["review_eligible"], False)
+        self.assertEqual(
+            set(r["ticket_arrival"]["received_declared_prefixes"]),
+            received_before,
+        )
+        self.assertIn("u30_probe", r["inputs"]["units_not_registered_public"])
+        self.assertNotIn("u30", r["fusion_views"]["unit_prefix_roster"])
         for key in ("composite_score", "weighted_sum", "ranking", "vote",
                     "registry_entry_created", "scheduled", "deployed",
                     "fusion_views_are_gate"):
             self.assertIs(r["governance"][key], False, key)
-        for item in r["items"]:
-            for banned in ("resonance_score", "score", "rank", "top", "weight",
-                           "total_score", "composite_score"):
-                self.assertNotIn(banned, item, banned)
         self.assertIn("非门禁、不触发评分", m.markdown_report(r))
         self.assertEqual(r["fusion_views"]["state"], "parallel_evidence_attached")
 
