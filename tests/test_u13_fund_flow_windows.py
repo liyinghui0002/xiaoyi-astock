@@ -24,6 +24,12 @@ def rows(n=20, *, collected_late=False):
             "source_available_at": d.isoformat(),
             "collected_at": ("2026-12-23T00:00:00+08:00" if collected_late
                              else d.isoformat()),
+            "first_observed_at": d.isoformat(),
+            "time_evidence_tier": "provider_full_timestamp",
+            "availability_lower_bound": d.isoformat(),
+            "availability_upper_bound": d.isoformat(),
+            "provider_reported_available_at": d.isoformat(),
+            "availability_basis": "provider_full_timestamp",
             "net_amount": 100.0 if i % 2 == 0 else -50.0,
             "turnover_amount": 1000.0,
             "turnover_amount_unit": "CNY",
@@ -50,6 +56,33 @@ class U13FundFlowWindowTests(unittest.TestCase):
         sequence = window["continuity"]["daily_direction_sequence"]
         self.assertEqual(sequence[0]["source_available_at"], data[0]["source_available_at"])
         self.assertEqual(sequence[0]["collected_at"], data[0]["collected_at"])
+        self.assertEqual(sequence[0]["first_observed_at"], data[0]["first_observed_at"])
+        self.assertEqual(sequence[0]["time_evidence_tier"], "provider_full_timestamp")
+        self.assertEqual(sequence[0]["availability_lower_bound"], data[0]["availability_lower_bound"])
+        self.assertEqual(sequence[0]["availability_upper_bound"], data[0]["availability_upper_bound"])
+        self.assertEqual(sequence[0]["provider_reported_available_at"], data[0]["provider_reported_available_at"])
+        self.assertEqual(sequence[0]["availability_basis"], "provider_full_timestamp")
+
+    def test_legacy_window_sequence_does_not_infer_missing_time_evidence(self):
+        data = rows(3)
+        for row in data:
+            for key in (
+                "first_observed_at", "time_evidence_tier",
+                "availability_lower_bound", "availability_upper_bound",
+                "provider_reported_available_at", "availability_basis",
+            ):
+                row.pop(key, None)
+        result = aggregate_fund_flow_windows(
+            data, "2024-08-20T23:59:59+08:00", windows=(3,)
+        )
+        sequence = result["windows"]["3"]["continuity"]["daily_direction_sequence"]
+        for item in sequence:
+            self.assertIsNone(item["first_observed_at"])
+            self.assertIsNone(item["time_evidence_tier"])
+            self.assertIsNone(item["availability_lower_bound"])
+            self.assertIsNone(item["availability_upper_bound"])
+            self.assertIsNone(item["provider_reported_available_at"])
+            self.assertIsNone(item["availability_basis"])
 
     def test_turnover_ratio_requires_explicit_cny_denominator_unit(self):
         data = rows(3)
