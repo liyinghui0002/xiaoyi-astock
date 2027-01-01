@@ -14,6 +14,10 @@ from core.u31_unit_eligibility import (
     U31_ELIGIBILITY_CLASSES,
     U31_FORMAL_TICKET_ELIGIBILITY_CLASSES,
 )
+from core.u31_public_output_schema import (
+    U31_PUBLIC_OUTPUT_SCHEMA_CONTRACT,
+    U31_PUBLIC_OUTPUT_SCHEMA_VERSION,
+)
 
 PRIVATE_UNIT_IDS = frozenset({"u08_position_t"})
 OBSERVATION_BOXES = frozenset({"watch", "pending", "early_watch"})
@@ -81,6 +85,17 @@ def build_u31_unit_assessments(
             "unit_assessments": [],
             "upstream_modified": False,
         }
+    if (matrix.get("rule_id") != "U31_RESONANCE_EVIDENCE_MATRIX_001"
+            or type(matrix.get("public_output_schema_version")) is not int
+            or matrix.get("public_output_schema_version") != U31_PUBLIC_OUTPUT_SCHEMA_VERSION
+            or matrix.get("public_output_schema_contract") != U31_PUBLIC_OUTPUT_SCHEMA_CONTRACT):
+        return {
+            "status": "unknown",
+            "reason": "matrix_public_output_schema_unsupported",
+            "formal_unit_count": 0,
+            "unit_assessments": [],
+            "upstream_modified": False,
+        }
     registered, manifest_state = _registered_unit_map(registry_manifest)
     if manifest_state != "manifest_verified":
         return {
@@ -137,6 +152,12 @@ def build_u31_unit_assessments(
             continue
         unit_id = raw_unit_id
         box = str(row.get("box") or "").strip()
+        if (row.get("public_output_schema_contract") != U31_PUBLIC_OUTPUT_SCHEMA_CONTRACT
+                or type(row.get("public_output_schema_version")) is not int
+                or row.get("public_output_schema_version") != U31_PUBLIC_OUTPUT_SCHEMA_VERSION
+                or row.get("public_output_qualified") is not True):
+            rejected.append({"unit_id": unit_id, "reason": "public_output_schema_unqualified"})
+            continue
         if unit_id in PRIVATE_UNIT_IDS:
             rejected.append({"unit_id": unit_id, "reason": "private_unit_excluded"})
             continue

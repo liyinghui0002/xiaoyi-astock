@@ -35,6 +35,9 @@ def registry(*unit_ids: str, roles: dict[str, str] | None = None) -> dict:
 def matrix(rows: list[dict], *, loaded: list[str] | None = None) -> dict:
     return {
         "status": "matrix_ready",
+        "rule_id": "U31_RESONANCE_EVIDENCE_MATRIX_001",
+        "public_output_schema_contract": "U31_PUBLIC_UNIT_TICKET_ROW_001",
+        "public_output_schema_version": 1,
         "data_date": "2026-12-31",
         "inputs": {"units_loaded": loaded or sorted({r["unit_id"] for r in rows})},
         "items": [{
@@ -48,6 +51,10 @@ def ticket(uid: str, box: str = "recommend", stance: str = "support", **extra) -
     row = {
         "unit_id": uid, "box": box, "stance": stance,
         "reason": f"reason from {uid}", "source_refs": ["source:shared"],
+        "public_output_schema_contract": "U31_PUBLIC_UNIT_TICKET_ROW_001",
+        "public_output_schema_version": 1,
+        "public_output_qualified": True,
+        "public_output_qualification_issues": [],
     }
     row.update(extra)
     return row
@@ -185,6 +192,20 @@ class U31MatrixDecisionAdapterTests(unittest.TestCase):
         r = build_u31_unit_assessments(m, manifest, symbol="sz000001")
         self.assertEqual(r["reason"], "manifest_consistency_not_ok")
         self.assertEqual(r["formal_unit_count"], 0)
+
+    def test_matrix_missing_public_output_schema_fails_closed(self):
+        m = matrix([ticket("u01_leader"), ticket("u06_demon_radar")])
+        del m["public_output_schema_contract"]
+        r = build_u31_unit_assessments(m, registry("u01_leader", "u06_demon_radar"), symbol="sz000001")
+        self.assertEqual(r["reason"], "matrix_public_output_schema_unsupported")
+        self.assertEqual(r["formal_unit_count"], 0)
+
+    def test_unqualified_public_output_row_cannot_count_as_formal(self):
+        m = matrix([ticket("u01_leader"), ticket("u06_demon_radar")])
+        m["items"][0]["unit_evidence"][0]["public_output_qualified"] = False
+        r = build_u31_unit_assessments(m, registry("u01_leader", "u06_demon_radar"), symbol="sz000001")
+        self.assertEqual(r["formal_unit_count"], 1)
+        self.assertIn("public_output_schema_unqualified", [x["reason"] for x in r["rejected_rows"]])
 
     def test_missing_symbol_fails_open(self):
         m = matrix([ticket("u01_leader")])

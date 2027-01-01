@@ -227,6 +227,47 @@ class ParallelEvidenceGuards(unittest.TestCase):
     def tearDown(self):
         self._td.cleanup()
 
+    def test_public_output_schema_contract_is_declared_and_rows_are_marked(self):
+        self.assertEqual(self.result["public_output_schema_version"], 1)
+        self.assertEqual(
+            self.result["public_output_schema_contract"],
+            "U31_PUBLIC_UNIT_TICKET_ROW_001",
+        )
+        for item in self.result["items"]:
+            for row in item["unit_evidence"]:
+                self.assertEqual(row["public_output_schema_version"], 1)
+                self.assertEqual(
+                    row["public_output_schema_contract"],
+                    "U31_PUBLIC_UNIT_TICKET_ROW_001",
+                )
+                self.assertIsInstance(row["public_output_qualified"], bool)
+
+    def test_formal_row_without_reason_is_not_schema_qualified_or_counted(self):
+        path = self.outputs / "u02_second_leader" / "latest.json"
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        doc["payload"]["recommend"][0].pop("reason", None)
+        _write(path, doc)
+        result = m.build_matrix(self.outputs, "2026-12-31", self.facts)
+        item = next(i for i in result["items"] if i["symbol"] == "sz000001")
+        row = next(x for x in item["unit_evidence"] if x["unit_id"] == "u02_second_leader")
+        self.assertFalse(row["public_output_qualified"])
+        self.assertIn(
+            "formal_reason_missing_or_invalid",
+            row["public_output_qualification_issues"],
+        )
+        self.assertEqual(item["formal_unit_count"], 1)
+
+    def test_observation_row_may_omit_reason_but_keeps_symbol_schema(self):
+        path = self.outputs / "u03_old_leader" / "latest.json"
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        doc["payload"]["watch"][0].pop("reason", None)
+        _write(path, doc)
+        result = m.build_matrix(self.outputs, "2026-12-31", self.facts)
+        item = next(i for i in result["items"] if i["symbol"] == "sz000001")
+        row = next(x for x in item["unit_evidence"] if x["unit_id"] == "u03_old_leader")
+        self.assertTrue(row["public_output_qualified"])
+        self.assertEqual(row["stance"], "observe")
+
     def test_status_and_only_pick_symbols(self):
         self.assertEqual(self.result["status"], "matrix_ready")
         items = self.result["items"]
@@ -506,7 +547,7 @@ class TicketArrivalObservationGuards(unittest.TestCase):
         u03 = next(o for o in obs if o["unit_id"] == "u03_old_leader")
         self.assertEqual(u03["observation_symbol_rows"], 1)
         self.assertEqual(u03["formal_recommendation_symbol_rows"], 0)
-        self.assertEqual(u03["arrival_observation"], "observation_only_no_formal_ticket")
+        self.assertEqual(u03["arrival_observation"], "schema_qualified_observation_only_no_formal_ticket")
         self.assertIn("u03", a["missing_declared_prefixes"])
         self.assertNotIn("u03_old_leader", a["published_ticket_units"])
         self.assertEqual(sum(o["symbol_bearing_pick_box_rows"] for o in obs
@@ -521,9 +562,9 @@ class TicketArrivalObservationGuards(unittest.TestCase):
         for o in a["per_unit_observations"]:
             self.assertIs(o["upstream_ticket_state_inferred"], False)
             self.assertIn(o["arrival_observation"], (
-                "formal_recommendation_ticket_observed",
+                "schema_qualified_formal_ticket_observed",
                 "observation_only_no_formal_ticket",
-                "no_symbol_bearing_pick_box_rows_in_published_output"))
+                "no_schema_qualified_symbol_bearing_pick_box_rows"))
             for banned in ("score", "rank", "weight", "vote", "error",
                            "blocked", "failed", "wait", "chase", "gate"):
                 self.assertNotIn(banned, o, banned)

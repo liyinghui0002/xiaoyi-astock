@@ -235,4 +235,4 @@ U31只把显式声明为 `independent_business` 或 `independent_research` 的�
 
 **重要例外**：U05当前只发布市场级 `ENV:MARKET` 观察，不是个股正式票；U13当前资金输出也不是正式recommend/candidate票箱。它们可以贡献上下文/资金证据，但不能被U31改解释成第二张正式票。若要改变资格，必须由相应单元自己升级其输出契约和测试，U31不得替它改写。
 
-资格字段只声明职责，不改变任何单元自己的研究/评分/出票行为；权威manifest接线与公开输出schema验证仍待完成。
+资格字段只声明职责，不改变任何单元自己的研究/评分/出票行为。候选矩阵已加入 `U31_PUBLIC_UNIT_TICKET_ROW_001` 结构校验（正式票必须有非空理由，观察票可无理由但须有合法symbol）；它不验证事实真实性、raw-source lineage或审核者身份。权威manifest到唯一矩阵CLI的生产接线仍待完成。

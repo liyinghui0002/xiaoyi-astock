@@ -366,5 +366,6 @@ main 基线全量测试存在 3 项已登记的历史墙钟依赖 fixture 失败
 - U09即使消费其他单元的公开候选，仍可按其独立T交易逻辑作业务决策；两个单元同源/输入依赖必须在理由互补与lineage中披露，但不把来源独立性误设为基础两单元门槛。
 
 ### 14.4 实现与未完成边界
-- 当前候选代码已把角色写入治理manifest（`u31_eligibility_schema_version=1`），并要求适配器核对manifest schema、`consistency.ok`、明确布尔private状态、角色类别和派生资格字段；旧schema/缺失资格字段不计正式票。
-- 资格声明只解决“谁有资格提供正式票”，不等于公开输出schema、事实真实性、raw-source lineage或风险回执身份已验证。唯一矩阵CLI尚未接入权威manifest builder；当前仍是候选纯函数/适配层，不注册、不调度、不部署、不生产运行。
+- 当前候选代码已把角色写入治理manifest（`u31_eligibility_schema_version=1`），适配器核对manifest schema、`consistency.ok`、明确布尔private状态、角色类别和派生资格字段；旧schema/缺失资格字段不计正式票。
+- 已新增公开票行结构契约 `U31_PUBLIC_UNIT_TICKET_ROW_001`：校验symbol、正式票理由、可选字段类型；矩阵逐行标记 `public_output_qualified`，适配器要求根schema与逐行资格同时通过。正式票缺少非空理由或字段类型异常时不计票；观察票允许缺少理由，但仍须有合法symbol。
+- 该schema只验证结构，不认证事实真实性、来源权威性、raw-source lineage或风险回执身份。矩阵中的 `formal_unit_count` 仅是结构合格强票箱计数，尚未应用单元角色；最终正式单元数由适配器按权威manifest计算。唯一矩阵CLI尚未接入权威manifest builder；当前仍是候选纯函数/适配层，不注册、不调度、不部署、不生产运行。

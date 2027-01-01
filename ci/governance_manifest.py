@@ -379,7 +379,8 @@ def build_manifest(root: Path = ROOT) -> dict[str, Any]:
         "source_files": [
             "registry.py", "ci/run_group.py", ".github/workflows/scheduled-run.yml",
             "ci/snapshot.py", "PROGRESS.md", "docs/blueprint.md",
-            "core/unit.py", "core/u31_unit_eligibility.py", "units/*.py",
+            "core/unit.py", "core/u31_unit_eligibility.py", "core/u31_public_output_schema.py",
+            "core/u31_matrix_decision_adapter.py", "ci/u31_resonance_evidence_matrix.py", "units/*.py",
         ],
         "unit_count": len(units),
         "units": units,
