@@ -6,6 +6,7 @@ no weighted sum, no ranking, no vote. Functional guards use isolated fixtures
 """
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import sys
@@ -290,13 +291,58 @@ class ParallelEvidenceGuards(unittest.TestCase):
                 self.assertNotIn(banned, item, banned)
             self.assertIn(item["evidence_completeness"], m.COMPLETENESS_LABELS)
 
-    def test_same_source_not_multiple_independent_evidence(self):
+    def test_declared_source_strings_do_not_prove_supplier_independence(self):
         si = self.result["items"][0]["source_independence"]
         self.assertIn("id:fact:market_all", si["distinct_source_refs"])
         self.assertEqual(si["distinct_source_ref_count"], len(set(si["distinct_source_refs"])))
         self.assertIn("id:fact:market_all", si["shared_source_refs"])
-        self.assertEqual(si["state"], "independent_with_some_shared")
-        self.assertIn("单元数不等于独立证据数", si["note"])
+        self.assertEqual(si["state"], "unknown")
+        self.assertEqual(si["declared_reference_state"], "independent_with_some_shared")
+        self.assertEqual(si["supplier_independence_state"], "unknown_not_authenticated")
+        self.assertIn("声明引用多样性", si["note"])
+
+    def test_complete_fact_ref_is_verified_against_immutable_shared_fact(self):
+        path = self.outputs / "u02_second_leader" / "latest.json"
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        fact = {
+            "kind": "market_all",
+            "data_date": "2026-12-31",
+            "collected_at": "2026-12-31T10:00:00+08:00",
+            "source_timestamp": "2026-12-31T09:59:58+08:00",
+            "quality": {"source": "tencent", "status": "ok"},
+            "payload": [{"symbol": "sz000001", "close": 10.2}],
+        }
+        identity = hashlib.sha256(
+            f'{fact["kind"]}|{fact["data_date"]}|tencent'.encode("utf-8")
+        ).hexdigest()[:16]
+        fact["fact_id"] = f'{fact["kind"]}:{fact["data_date"]}:{identity}'
+        body = {k: v for k, v in fact.items() if k not in ("fact_id", "fact_version")}
+        raw = json.dumps(body, ensure_ascii=False, sort_keys=True,
+                         separators=(",", ":"), default=str)
+        fact["fact_version"] = hashlib.sha256(raw.encode("utf-8")).hexdigest()
+        fact_dir = self.outputs.parent / "facts" / fact["kind"] / fact["data_date"]
+        _write(fact_dir / "snapshot.json", fact)
+        doc["payload"]["recommend"][0]["evidence"]["fact_ref"] = {
+            "fact_id": fact["fact_id"],
+            "fact_version": fact["fact_version"],
+            "kind": fact["kind"],
+            "data_date": fact["data_date"],
+            "collected_at": fact["collected_at"],
+            "source_timestamp": fact["source_timestamp"],
+            "source": "tencent",
+            "quality_status": "ok",
+        }
+        _write(path, doc)
+        result = m.build_matrix(self.outputs, "2026-12-31", self.facts)
+        item = next(i for i in result["items"] if i["symbol"] == "sz000001")
+        row = next(x for x in item["unit_evidence"] if x["unit_id"] == "u02_second_leader")
+        self.assertEqual(row["fact_lineage"]["state"], "verified_internal_fact_content")
+        self.assertEqual(row["fact_lineage"]["fact_content_integrity"], "sha256_match")
+        self.assertEqual(row["fact_lineage"]["source_identity_state"], "declared_unverified")
+        self.assertEqual(item["fact_lineage"]["state"], "all_declared_fact_refs_verified")
+        self.assertEqual(item["fact_lineage"]["shared_verified_fact_refs"], [])
+        self.assertEqual(item["fact_lineage"]["supplier_independence_state"], "unknown_not_authenticated")
+        self.assertEqual(item["source_independence"]["state"], "unknown")
 
     def test_divergence_keeps_opposing_reasons(self):
         div = self.result["items"][0]["divergence"]
