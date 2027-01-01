@@ -96,6 +96,28 @@ class U31MatrixDecisionAdapterTests(unittest.TestCase):
         self.assertIn("private_unit_excluded",
                       [x["reason"] for x in r["rejected_rows"]])
 
+    def test_missing_registry_privacy_state_is_unknown_and_rejected(self):
+        m = matrix([ticket("u05_ecosystem"), ticket("u06_demon_radar")])
+        manifest = registry("u05_ecosystem", "u06_demon_radar")
+        del manifest["units"][1]["private"]
+        r = build_u31_unit_assessments(m, manifest, symbol="sz000001")
+        self.assertEqual(r["formal_unit_count"], 1)
+        self.assertIn(
+            "registry_privacy_state_unknown",
+            [row["reason"] for row in r["rejected_rows"]],
+        )
+
+    def test_non_boolean_registry_privacy_state_is_not_treated_as_public(self):
+        m = matrix([ticket("u05_ecosystem"), ticket("u06_demon_radar")])
+        manifest = registry("u05_ecosystem", "u06_demon_radar")
+        manifest["units"][1]["private"] = "false"
+        r = build_u31_unit_assessments(m, manifest, symbol="sz000001")
+        self.assertEqual(r["formal_unit_count"], 1)
+        self.assertIn(
+            "registry_privacy_state_unknown",
+            [row["reason"] for row in r["rejected_rows"]],
+        )
+
     def test_unknown_manifest_fails_open(self):
         m = matrix([ticket("u05_ecosystem"), ticket("u06_demon_radar")])
         r = build_u31_unit_assessments(m, {"unit_count": 1, "units": []}, symbol="sz000001")
