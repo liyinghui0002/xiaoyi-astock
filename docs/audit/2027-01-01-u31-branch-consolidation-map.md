@@ -51,3 +51,11 @@ PR #554首个集成HEAD `eb37317ccda91b8feda5922aec01482b23955195`：四条workf
 ## 当前候选HEAD精确CI回执（2027-01-01）
 
 PR #554 HEAD `dc3ff2d11db6d772cf4ead60afa6f447276d4fa3`：四条workflow全部SUCCESS（Core/receipt `53125354160`；U27安全 `53125354206`；U28研究 `53125354138`；branch freshness `53125354248`）；全仓3220 tests、U31动态维度27项、统一规则文档7项通过；治理manifest 29 units / 0 errors / 2 warnings。U31仍未注册/调度/部署/生产运行。
+
+
+## 当前集成线最新回读（2027-01-01）
+
+- 当前唯一候选PR #554 HEAD：`f4dcd6e4a49716d9c2306b26cb9c583d0e76ab7e`；28 ahead / 0 behind；四条workflow全部SUCCESS，全仓3221 tests通过。
+- 并行增量已复核：风险回执中的未认证自报True标志只保留为unverified signal，不直接成为U31 veto；新增回归测试通过。#519统一记为段109–111资金态度断点续传复核/独立只读候选研究视图，不作为U31评分来源。
+- 动态维度validator仍只校验结构/资格，不计算评分；raw-source lineage和风险reviewer身份/证据内容未认证；动态评分、历史回放/样本外仍待完成。
+- PR #554保持Draft/Open；U31未注册、未调度、未部署、未生产运行。该回读不改变任何历史来源PR状态。
