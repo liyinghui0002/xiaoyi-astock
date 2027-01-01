@@ -15,7 +15,7 @@ python ci/u31_resonance_evidence_matrix.py \
   [--facts-dir <只读事实池>] \
   [--cases <U26 cases.jsonl>] \
   [--fund-fusion <U13 只读资金融合视图 JSON>] \
-  [--fusion-view <uXX>=<任意 U01–U30 单元融合视图 JSON>] ... \
+  [--fusion-view <uXX>=<当前原型支持的 U01–U30 融合视图 JSON>] ... \
   [--review-lag-hours N] \
   [--format json|markdown] \
   [--output <本地报告>]
@@ -30,12 +30,12 @@ python ci/u31_resonance_evidence_matrix.py \
 | `--facts-dir` | 只读取 `market_kline_daily_<symbol>/<YYYY-MM-DD>/latest.json.gz` 等已发布事实 | 缺省则 `price_shape.state=not_observed` |
 | `--cases` | U26 历史案例共识，仅交叉对照不与当日混算 | 缺省 `state=not_provided` |
 | `--fund-fusion`（段 121） | 可选只读 U13 资金态度融合视图 JSON；**缺省关闭、非门禁、不改 `attitude` 主判定** | 缺省 `fund_fusion_state=not_provided`，`items` 与段 118 基线逐字节一致；bounded 状态 `rule_id_mismatch` / `fusion_not_ready` / `unreadable` / `no_items` 均早退 |
-| `--fusion-view`（段 123，M-18） | 可选只读**任意 U01–U30 单元**按通用契约产出的融合视图，格式 `uXX=<路径>`、可重复；**缺省关闭、非门禁、信封恒值不符 bounded 拒绝、多单元彼此并列不混算** | 缺省 `fusion_views.state=not_provided`、`items` 与段 118/121 基线逐字节一致；bounded 状态 `invalid_spec` / `prefix_out_of_scope` / `duplicate_prefix_rejected` / `unreadable` / `view_kind_mismatch` / `unit_prefix_mismatch` / `rule_id_mismatch` / `fusion_not_ready` / `redline_violation_rejected` / `no_items` 均早退且矩阵仍 `matrix_ready` |
+| `--fusion-view`（段 123，M-18） | 可选只读当前原型支持的 U01–U30 单元融合视图，格式 `uXX=<路径>`、可重复；**缺省关闭、非门禁、信封恒值不符 bounded 拒绝、多单元彼此并列不混算** | 缺省 `fusion_views.state=not_provided`、`items` 与段 118/121 基线逐字节一致；bounded 状态 `invalid_spec` / `prefix_out_of_scope` / `duplicate_prefix_rejected` / `unreadable` / `view_kind_mismatch` / `unit_prefix_mismatch` / `rule_id_mismatch` / `fusion_not_ready` / `redline_violation_rejected` / `no_items` 均早退且矩阵仍 `matrix_ready` |
 | `--review-lag-hours` | 调用方声明的「推荐后 3–4 小时审核」滞后，**仅元数据** | 缺省 `review_lag_note` 声明不臆造时点；越界 `invalid_review_lag` |
 
 **bounded 状态**：`date_unspecified` / `invalid_date` / `invalid_review_lag` / `no_outputs` / `date_mismatch_only` / `matrix_ready`。零网络、零时钟、零日历、不读 GitHub、默认 stdout 不写盘。
 
-> **【混元英钊｜M-13 溯源补记】** M-13｜GPT 设置原始要求溯源（U31 自动按这个）：原大蓝图与 GPT 设置时已有「每个单元独立、互相协同、互不干扰」「先独立运行、观察真实结果，再做跨模块综合；综合层只消费各单元已产出的结果，不反向成为各单元的前置门槛」「统一汇总器独立读取并形成一份推荐报告，保留子策略原始评分并另算综合参考分；汇总器未完成不影响单元启动和观察记录」（云仓 `TASK_SYSTEM_PROGRESS_BOARD.md` 2026-12-21、`AI_WORK_METHOD.md` §14.3；main `docs/blueprint.md` §十五/§43.5/§46 章首）。**U31 自动遵循，无需额外授权**；M-00 是其在 U31 语境下的具体化而非新造红线。措辞按 Owner 纠正为「**接到**前 30 个小单元（U01–U30）已发布推荐票」，不是「接单前」的时间点；票未到齐不等待、不催办、不阻塞、不凑数。完整原文与索引见 PR #525 演进补充稿 §9.0 / 矩阵 §G / README §11。
+> **【混元英钊｜M-13 溯源补记】** M-13｜GPT 设置原始要求溯源（U31 自动按这个）：原大蓝图与 GPT 设置时已有「每个单元独立、互相协同、互不干扰」「先独立运行、观察真实结果，再做跨模块综合；综合层只消费各单元已产出的结果，不反向成为各单元的前置门槛」「统一汇总器独立读取并形成一份推荐报告，保留子策略原始评分并另算综合参考分；汇总器未完成不影响单元启动和观察记录」（云仓 `TASK_SYSTEM_PROGRESS_BOARD.md` 2026-12-21、`AI_WORK_METHOD.md` §14.3；main `docs/blueprint.md` §十五/§43.5/§46 章首）。**U31 自动遵循，无需额外授权**；M-00 是其在 U31 语境下的具体化而非新造红线。措辞此处为历史范围措辞；当前统一口径为动态发现全部合格独立业务单元，缺失输出只标记UNKNOWN，不等待、不催办、不阻塞、不凑数。完整原文与索引见 PR #525 演进补充稿 §9.0 / 矩阵 §G / README §11。
 
 ## 二、治理恒值（`governance`）
 
@@ -105,7 +105,7 @@ python ci/u31_resonance_evidence_matrix.py \
 
 ### 三之二、任意单元融合视图通用消费层（段 123，M-18，署名：混元英钊）
 
-Owner 09:34 +08 澄清「我只是一个比喻，他可以扩展到任何一个小单元！只要U31需要，不改变原小单元红线总框架红线。同步优化升级式升级」：段 121 的「资金小单元」只是**举例**，按单元自身设定做只读全盘融合 → U31 可选只读消费 → 非门禁的模式**泛化到 U01–U30 任意单元**。统一纪律与信封见 `docs/CROSS_UNIT_FUSION_VIEW_GENERAL_CONTRACT.md`；三条红线（M-00 / M-13 / 各原小单元自身红线与总框架红线）不变。
+Owner 09:34 +08 澄清「我只是一个比喻，他可以扩展到任何一个小单元！只要U31需要，不改变原小单元红线总框架红线。同步优化升级式升级」：段 121 的「资金小单元」只是**举例**，按单元自身设定做只读全盘融合 → U31 可选只读消费 → 非门禁的模式在当前原型中泛化到 U01–U30；最终目标动态发现全部合格独立业务单元，未来U32+自动纳入。统一纪律与信封见 `docs/CROSS_UNIT_FUSION_VIEW_GENERAL_CONTRACT.md`；三条红线（M-00 / M-13 / 各原小单元自身红线与总框架红线）不变。
 
 顶层 `fusion_views` 只读层：`state`（`not_provided` / `no_observed_views` / `parallel_evidence_attached`）、`view_kind=cross_unit_fusion_view`、`scope=u01_u30_any_unit_on_u31_need`、`declaration_basis=owner_2027_01_01_generalization_any_unit_m18`、`unit_prefix_roster`＝30 个声明性前缀（不是注册名单）、`views`（逐视图 `unit_prefix` / `path` / `state` / `rule_id` / `items` / `matched_symbols`）、`matched_item_rows`，恒 `fusion_views_are_gate=False` / `fusion_views_do_not_change_attitude=True` / `fusion_views_do_not_change_upstream=True` / `fusion_views_do_not_change_ticket_arrival=True` / `fusion_views_are_not_u31_prerequisite=True` / `no_wait` / `no_chase` / `no_padding` / `no_blocking`=`True`。
 
