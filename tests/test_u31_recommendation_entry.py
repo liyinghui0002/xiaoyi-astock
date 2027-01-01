@@ -99,6 +99,34 @@ class U31SingleAuthoritativeEntryTests(unittest.TestCase):
         self.assertEqual(report["candidate_assessment"]["candidates"], [])
         self.assertFalse(report["upstream_modified"])
 
+    def test_duplicate_manifest_identity_fails_closed(self):
+        manifest = gm.build_manifest(Path(__file__).resolve().parents[1])
+        manifest["units"].append(dict(manifest["units"][0]))
+        manifest["unit_count"] += 1
+        with patch.object(gm, "build_manifest", return_value=manifest):
+            report = build_u31_recommendation_report(
+                self.outputs, "2026-12-31"
+            )
+        self.assertEqual(report["status"], "unknown")
+        self.assertEqual(
+            report["candidate_assessment"]["reason"],
+            "manifest_unit_identity_invalid",
+        )
+        self.assertEqual(report["candidate_assessment"]["candidates"], [])
+
+    def test_private_exclusion_mismatch_fails_closed(self):
+        manifest = gm.build_manifest(Path(__file__).resolve().parents[1])
+        manifest["snapshot_policy"]["excluded_units"] = []
+        with patch.object(gm, "build_manifest", return_value=manifest):
+            report = build_u31_recommendation_report(
+                self.outputs, "2026-12-31"
+            )
+        self.assertEqual(report["status"], "unknown")
+        self.assertEqual(
+            report["candidate_assessment"]["reason"],
+            "manifest_privacy_exclusion_mismatch",
+        )
+
     def test_private_u08_output_is_not_consumed(self):
         _write_output(self.outputs, "u08_position_t", "sz000008")
         report = build_u31_recommendation_report(
