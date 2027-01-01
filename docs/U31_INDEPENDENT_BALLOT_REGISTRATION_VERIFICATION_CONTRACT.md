@@ -66,6 +66,14 @@ Owner 10:48 +08「继续完成有31小单元。尽量让他验证通过注册并
 | G13_deployment | `evidence_absent` | 架构审查、注册与调度完成后的独立部署决策 |
 | G14_natural_run_and_production | `not_observed` | 自然运行回执、真实行情验收与生产验收 |
 
+### G11/G12 权威注册与调度观察（P0 修订）
+
+- G11/G12 的实际注册成员、私有属性和调度声明，必须从本仓现有 `registry.py:UNITS` 经 `ci.governance_manifest.build_manifest()` 只读派生；不建立第二份单元名单，不由调用方传入字段决定资格。
+- 必须校验 manifest schema 版本、资格 schema 版本、purpose、unit_count、唯一 unit_id、每个单元 literal-bool private/eligibility 字段、snapshot 私有排除清单与 private 集合一致、consistency.ok=True 且 error_count=0，以及 registry/run_group/snapshot 来源文件声明。
+- 外部 `--registry` 云仓 readiness JSON 只是待核查附件；非空、包含 document_id 或自报 ready 均不等于本仓实际注册。当前契约未定义可独立验证的外部 readiness schema，因此只标记 `provided_unverified_not_authoritative`，不得影响 G11/G12。
+- 权威 manifest 不可用或校验失败时，G11/G12 必须为 `unknown`，不能从治理恒值或外部非空 JSON 推断 `evidence_absent` / `evidence_observed`。
+- U31 若仅出现在私有集合，不算有效公开注册；G11 仅在其存在于非私有注册集合时记 `evidence_observed`。G12 还需其 `scheduled_crons` 非空。整个观察过程不写 registry、PLANNED、run_group 或 workflow。
+
 **重启条件**：④ Owner 批准进入独立单元实现并指定审核时点/调度组；⑤ 文档化架构修订与 M-03 四步准入核销；⑥ 按§48.7独立实现“两单元正式触发基础特别推荐”、四周期并行评分/解释、动态发现和U08安全公共回执；⑦ 强化层级/评分首版历史回放与样本外验证；⑧ 架构审查；⑨ 权威成分映射/消息发布时间/真实PIT K线；⑩ 四方规则接线、main母版/SYS-01、cron均为独立Owner决策。
 
 ## 五、云仓同步件
