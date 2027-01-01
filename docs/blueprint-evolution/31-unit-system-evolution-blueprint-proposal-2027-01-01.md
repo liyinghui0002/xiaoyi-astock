@@ -2,7 +2,7 @@
 
 > 日期：2027-01-01  
 > 状态：候选蓝图补充稿，随 PR #525 分支 docs/31-unit-system-evolution-audit-20270101-r2 提交；尚未合并，不替代 `docs/blueprint.md` 权威母版。  
-> 当前基线：main `1c00bf1c24186d89a49ce28fbf1c2ea7f3b0a7a8`；PR #525 branch `docs/31-unit-system-evolution-audit-20270101-r2`；PR最新HEAD以GitHub实时元数据为准。  
+> PR base snapshot：main `1c00bf1c24186d89a49ce28fbf1c2ea7f3b0a7a8`；截至2027-01-01 03:20Z live main已推进至 `b08537819df447d9e58ed2a20bb848d28126f04e`（仅reports/notifications/outbox/.worker.lock运行锁快照，PR分支落后1）；分支 `docs/31-unit-system-evolution-audit-20270101-r2`，HEAD以GitHub实时元数据为准。  
 > 本稿性质：在原业务蓝图之上做增量升级，不重写既有成熟设计，不改变生产行为。
 
 > **【混元英钊｜Owner 最高优先级红线 M-00｜2027-01-01 07:47 +08】**
