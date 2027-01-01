@@ -9,7 +9,7 @@
 | PROGRESS 顶部 | 段 131（段 130 精确 HEAD CI 全绿回执，`9294dcdb`） |
 | 大蓝图 | `docs/blueprint.md` §48.6（Owner 最新架构决议、优先级最高）；§48.5 段 130 续节 |
 | 关键词命中文件 | `ci/u31_resonance_evidence_matrix.py`（`GOVERNANCE` 33 键）、`docs/U31_RESONANCE_EVIDENCE_MATRIX_CONTRACT.md`、`docs/unit_blueprints/U31-cross-unit-resonance.md`、`ci/governance_manifest.py`（29 单元，无 U30/U31）、云仓 `data_interfaces/` |
-| 唯一入口复跑 | `/tmp/u31_seg129.json` 与段 123/125/127/130 基线 `items`/`summary`/`ticket_arrival` 逐字节一致；`11/30`、`review_eligible=False` |
+| 唯一入口复跑 | 合并并发决议后复跑 `/tmp/u31_seg132.json`：`items`/`summary` 与段 123/125/127/130 基线逐字节一致；`ticket_arrival` 因 `STRONG_BOXES` 正式推荐票口径由 `11/30` → `10/30`、`review_eligible=False`（并发 Owner 决议，非本轮改动） |
 
 ## 二、真实缺口判定
 
@@ -33,7 +33,7 @@ Owner 要求「继续完成 U31，尽量让他验证通过注册并能进行独�
 
 **实测**：`independent_ballot_verification_passed` **12/12**、0 unknown、入口 AST 265 token 中 forbidden hits=none；14 gates＝`evidence_observed 2` / `evidence_absent 4` / `declared_only_not_implemented 4` / `not_observed 3` / `not_adjudicated 1`；`registration_verdict=not_adjudicated`、`registry_entry_created=False`。
 
-**验收**：16 项新守卫 + 46+16+16+12 项既有守卫 OK；全量 **3078 tests OK / 0 failures**；preflight `pass`、missing 0/0；manifest 29/0/2；云仓 `node --test data_interfaces/*.test.mjs` **26/0**；唯一入口缺省输出与段 123/125/127/130 基线逐字节一致。
+**验收**：16 项新守卫 + 46+16+16+12 项既有守卫 OK；全量 **3078 tests OK / 0 failures**；preflight `pass`、missing 0/0；manifest 29/0/2；云仓 `node --test data_interfaces/*.test.mjs` **26/0**；唯一入口复跑 `items`/`summary` 与段 123/125/127/130 基线逐字节一致（并发 Owner 正式推荐票口径决议使 `ticket_arrival` 由 `11/30` → `10/30`，非本轮改动）。
 
 ## 四、待 Owner 决策清单（逐项给理由，不冒充核销）
 
@@ -42,7 +42,7 @@ Owner 要求「继续完成 U31，尽量让他验证通过注册并能进行独�
 | 物理注册 U31 到 registry/PLANNED | 未执行 | §48.6 须架构审查、历史回放与样本外验证后另行申请；本脚本 `no_registry_mutation=True` 永不代做 |
 | 四周期 100 分制与特别推荐实现 | 未启动 | §48.6「不得把文档决议写成代码或生产完成」；须独立设计、独立测试、独立回测 |
 | 动态单元发现 / U08 安全公共回执 | 未启动 | 同上，G04–G07 均 `declared_only_not_implemented` |
-| 审核时点/调度组与 cron | 未执行 | `11/30` 且 2027-01-01~03 元旦休市，属非交易日候选分支验收 |
+| 审核时点/调度组与 cron | 未执行 | `10/30` 且 2027-01-01~03 元旦休市，属非交易日候选分支验收 |
 | main 母版/SYS-01、#519 处置、59-B 升格、四方接线 | 未执行 | 均为独立 Owner 决策，契约第五节清单不变 |
 | M-03 四步准入核销 | `not_adjudicated` | 段 116/118 到达层不等于准入核销或综合评分实现 |
 | 权威 PIT/成分映射 | 部分（仅口径） | 段 130 PIT 准入六条已立，权威数据未具备 |

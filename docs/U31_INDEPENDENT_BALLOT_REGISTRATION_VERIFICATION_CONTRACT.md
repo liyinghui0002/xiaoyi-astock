@@ -35,7 +35,7 @@ Owner 10:48 +08「继续完成有31小单元。尽量让他验证通过注册并
 | C05 | 入口源码 AST NAME/Attribute | 无等待/催办/派发/注册/网络/时钟 forbidden token |
 | C06 | `GOVERNANCE` | `ordering=symbol_lexicographic_stable_not_ranking`（自身命名空间稳定顺序） |
 | C07 | 入口源码文本 | 不 import `units`，只消费已发布输出/事实 |
-| C08 | U31 契约 §三 | 票定义只读 `latest.json` + `PICK_BOXES`；逐单元观察描述性 |
+| C08 | U31 契约 §三 | 票定义只读 `latest.json`；正式推荐票按 `STRONG_BOXES`（并发决议已收紧口径）、观察票独立计数；逐单元观察描述性 |
 | C09 | 大蓝图 §48.6 | 权力边界「不干预上游任何评分机制、候选、票箱、策略、阈值、运行或调度」 |
 | C10 | 大蓝图 / U31 契约 §二 | M-00「接到」与 M-13「每个单元独立、互相协同、互不干扰」 |
 | C11 | `GOVERNANCE` | 注册/调度/部署恒为未发生、`owner_architecture_amendment_required=True` |

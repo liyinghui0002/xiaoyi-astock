@@ -13,12 +13,12 @@ Owner「继续完成 U31，尽量让他验证通过注册并能进行独立选�
 | 「有31小单元」歧义 | 结合追加澄清与 §48.6 定位主体 | 契约/云仓件写「主体为 U31 单元本身，非 31 个小单元整体」；守卫断言 | 云仓守卫 `subject=U31` + `subject_clarification` 双断言 |
 | 验证通过 vs 不得写成代码 | 分层：属性验证 / 准入裁决 | C01–C12 取证、14 gates 证据分类、`registration_verdict=not_adjudicated` | 16 项主仓守卫 + 10 项云仓守卫断言零裁决与恒值 |
 | 独立选票无机器可判读证据 | 复用治理恒值、AST、契约/蓝图文本多源取证 | 每项带 `evidence_source`/`evidence_state`/`basis`，实测 12/12、0 unknown | 新脚本只读、fail-open；缺文件降 `unknown` 不抛异常 |
-| 注册准入易被文档/测试冒充 | 复用段 108 U30 投产准入核销模式 | 14 gates 各带 `evidence_tier`/`evidence_state`/`requires`，G03 实测 `11/30` `evidence_absent` | `state_layering` 20 层互不冒充 + 7 条重启条件 |
+| 注册准入易被文档/测试冒充 | 复用段 108 U30 投产准入核销模式 | 14 gates 各带 `evidence_tier`/`evidence_state`/`requires`，G03 实测 `10/30` `evidence_absent` | `state_layering` 20 层互不冒充 + 7 条重启条件 |
 | 授权键名被误判为凭据形状（段 130 同类问题重现） | 沿用段 130 先例 | 云仓键统一改名 `owner_grant_still_required`，避开 `authorization` 正则命中 | 云仓守卫递归键名检查 + 主仓守卫同名断言，两仓口径一致 |
 
 ## 验收留痕
 
-16 项新守卫 + 46/16/16/12 项既有守卫 OK；全量 **3078 tests OK / 0 failures**；preflight `pass`、manifest 29/0/2；云仓 26/0；唯一入口缺省输出与段 123/125/127/130 基线逐字节一致。**未写 main、未合并、未注册、未调度、未部署、未启用综合评分、未做真实 API 调用、未落地凭据**。
+16 项新守卫 + 46/16/16/12 项既有守卫 OK；全量 **3078 tests OK / 0 failures**；preflight `pass`、manifest 29/0/2；云仓 26/0；唯一入口复跑 `items`/`summary` 与段 123/125/127/130 基线逐字节一致（并发 Owner 正式推荐票口径决议使 `ticket_arrival` 由 `11/30` → `10/30`，非本轮改动）。**未写 main、未合并、未注册、未调度、未部署、未启用综合评分、未做真实 API 调用、未落地凭据**。
 
 ## 下一步只有 Owner 能做
 

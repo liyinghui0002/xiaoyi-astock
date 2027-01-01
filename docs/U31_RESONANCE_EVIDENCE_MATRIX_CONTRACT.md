@@ -240,4 +240,4 @@ main 基线全量测试存在 3 项已登记的历史墙钟依赖 fixture 失败
 10. **输出隔离**：U31 结论不得回流为上游输入，不参与任何上游单元自我选票，不构成中央门禁或审批。
 11. **阶段状态**：当前代码是只读矩阵原型；四周期评分、排序、特别推荐、动态单元发现和注册/调度均未实现/未启用。代码、测试、架构审查、注册、调度、部署、自然运行和真实环境验收分别记录，不得混称完成。
 
-**段 132 本地验收补记（未冒充精确 HEAD CI）**：`U31_INDEPENDENT_BALLOT_REGISTRATION_VERIFICATION_001`（契约 `docs/U31_INDEPENDENT_BALLOT_REGISTRATION_VERIFICATION_CONTRACT.md`、16 项守卫）把 §48.6 权力边界、M-00「接到」与 M-13「独立、互相协同、互不干扰」、治理恒值与入口 AST 取证做成 **12/12 独立选票可核验通过**；注册准入 14 gates 证据链闭合（G03 实测 `11/30` `evidence_absent`）。云仓 `data_interfaces/u31_registration_readiness.json` 与 10 项守卫同步。全量 3078 tests OK / 0 failures、preflight `pass`、manifest 29/0/2、云仓 26/0；**三条红线不变、不成为 U31 前置门槛、不改任何单元选票机制、不启用评分、不注册 U31**。
+**段 132 本地验收补记（未冒充精确 HEAD CI）**：`U31_INDEPENDENT_BALLOT_REGISTRATION_VERIFICATION_001`（契约 `docs/U31_INDEPENDENT_BALLOT_REGISTRATION_VERIFICATION_CONTRACT.md`、16 项守卫）把 §48.6 权力边界、M-00「接到」与 M-13「独立、互相协同、互不干扰」、治理恒值与入口 AST 取证做成 **12/12 独立选票可核验通过**；注册准入 14 gates 证据链闭合（G03 实测 `10/30` `evidence_absent`）。云仓 `data_interfaces/u31_registration_readiness.json` 与 10 项守卫同步。全量 3078 tests OK / 0 failures、preflight `pass`、manifest 29/0/2、云仓 26/0；**三条红线不变、不成为 U31 前置门槛、不改任何单元选票机制、不启用评分、不注册 U31**。

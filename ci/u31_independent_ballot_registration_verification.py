@@ -220,12 +220,15 @@ def independent_ballot_checks(root: Path, gov: Dict[str, Any],
         "no `units` import; consumes published outputs/facts only",
         bool(entry_src) and not imports_units))
 
-    ticket_def = "ticket_definition" in contract and "PICK_BOXES" in contract
+    # Seg132 concurrency: Owner formalized STRONG_BOXES as the formal-ticket scope;
+    # observation boxes are counted separately. Accept either wording for lineage.
+    ticket_def = ("ticket_definition" in contract
+                  and ("STRONG_BOXES" in contract or "PICK_BOXES" in contract))
     checks.append(_check(
         "C08", "票定义只读已发布输出、不推断上游出票",
         "docs/U31_RESONANCE_EVIDENCE_MATRIX_CONTRACT.md §三",
         "evidence_observed" if contract else "unknown",
-        "ticket_definition / PICK_BOXES / per_unit_observations 描述性",
+        "ticket_definition / STRONG_BOXES 正式推荐票（观察票独立计数）/ per_unit_observations 描述性",
         bool(contract) and ticket_def
         and gv("per_unit_arrival_observations_are_descriptive_only", True)))
 

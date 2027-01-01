@@ -45,7 +45,7 @@ def _matrix_fixture() -> dict:
         "governance": dict(m.GOVERNANCE),
         "ticket_arrival": {
             "state": "partial_tickets_received",
-            "received_declared_prefix_count": 11,
+            "received_declared_prefix_count": 10,
             "declared_prefix_count": 30,
             "review_eligible": False,
         },
@@ -179,7 +179,7 @@ class FunctionalGuards(unittest.TestCase):
     def test_12_m00_arrival_basis_reports_11_of_30(self):
         g = next(x for x in self.r["registration_readiness"]["gates"]
                  if x["gate_id"] == "G03_m00_ticket_arrival")
-        self.assertIn("11/30", g["basis"])
+        self.assertIn("10/30", g["basis"])
 
     def test_13_registration_verdict_not_adjudicated(self):
         r = self.r["registration_readiness"]
