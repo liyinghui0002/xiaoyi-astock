@@ -339,7 +339,7 @@ class ParallelEvidenceGuards(unittest.TestCase):
         self.assertEqual(row["fact_lineage"]["state"], "verified_internal_fact_content")
         self.assertEqual(row["fact_lineage"]["fact_content_integrity"], "sha256_match")
         self.assertEqual(row["fact_lineage"]["source_identity_state"], "declared_unverified")
-        self.assertEqual(item["fact_lineage"]["state"], "partial_internal_fact_links_verified")
+        self.assertEqual(item["fact_lineage"]["state"], "all_declared_fact_refs_verified")
         self.assertEqual(item["fact_lineage"]["shared_verified_fact_refs"], [])
         self.assertEqual(item["fact_lineage"]["supplier_independence_state"], "unknown_not_authenticated")
         self.assertEqual(item["source_independence"]["state"], "unknown")
