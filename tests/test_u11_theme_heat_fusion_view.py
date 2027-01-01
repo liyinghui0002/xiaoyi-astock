@@ -16,6 +16,7 @@ import sys
 import tempfile
 import tokenize
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -238,6 +239,64 @@ class FusionViewGuards(unittest.TestCase):
         no_match = next(i for i in d["items"] if i["state"] == "not_observed")
         self.assertIn("no_unit_declared_main_line_exact_name_match",
                       no_match["risk_gaps"])
+
+    def test_cross_unit_output_identity_must_match_directory(self):
+        _write(self.outputs / "u01_leader" / "latest.json", {
+            "data_date": "2026-12-31", "unit_id": "u02_second_leader",
+            "payload": {"main_lines": ["信息安全"],
+                        "recommend": [{"symbol": "sz999001"}]}})
+        main_lines, rows = m._published_outputs(self.outputs, "2026-12-31")
+        self.assertNotIn("u01_leader", main_lines)
+        self.assertNotIn("sz999001", rows)
+
+    def test_missing_cross_unit_identity_is_rejected(self):
+        _write(self.outputs / "u01_leader" / "latest.json", {
+            "data_date": "2026-12-31",
+            "payload": {"main_lines": ["信息安全"],
+                        "recommend": [{"symbol": "sz999002"}]}})
+        main_lines, rows = m._published_outputs(self.outputs, "2026-12-31")
+        self.assertNotIn("u01_leader", main_lines)
+        self.assertNotIn("sz999002", rows)
+
+    def test_unregistered_cross_unit_output_is_rejected(self):
+        _write(self.outputs / "u99_unregistered" / "latest.json", {
+            "data_date": "2026-12-31", "unit_id": "u99_unregistered",
+            "payload": {"main_lines": ["信息安全"],
+                        "recommend": [{"symbol": "sz999003"}]}})
+        main_lines, rows = m._published_outputs(self.outputs, "2026-12-31")
+        self.assertNotIn("u99_unregistered", main_lines)
+        self.assertNotIn("sz999003", rows)
+
+    def test_dynamic_private_unit_is_excluded_from_cross_unit_view(self):
+        public_ids = m._public_registered_unit_ids()
+        self.assertIsNotNone(public_ids)
+        with patch.object(m, "_public_registered_unit_ids",
+                          return_value=set(public_ids) - {"u01_leader"}):
+            main_lines, rows = m._published_outputs(self.outputs, "2026-12-31")
+        self.assertNotIn("u01_leader", main_lines)
+        self.assertNotIn("sz000001", rows)
+
+    def test_unavailable_authoritative_manifest_fails_closed(self):
+        with patch.object(m, "_public_registered_unit_ids", return_value=None):
+            main_lines, rows = m._published_outputs(self.outputs, "2026-12-31")
+        self.assertEqual(main_lines, {})
+        self.assertEqual(dict(rows), {})
+
+    def test_symlinked_unit_directory_is_rejected(self):
+        alias = self.outputs / "u03_alias"
+        alias.symlink_to(self.outputs / "u01_leader", target_is_directory=True)
+        main_lines, rows = m._published_outputs(self.outputs, "2026-12-31")
+        self.assertNotIn("u03_alias", main_lines)
+        self.assertNotIn("sz000001", rows)
+
+    def test_symlinked_output_file_is_rejected(self):
+        target = self.outputs / "u01_leader" / "latest.json"
+        link = self.outputs / "u02_second_leader" / "latest.json"
+        link.unlink()
+        link.symlink_to(target)
+        main_lines, rows = m._published_outputs(self.outputs, "2026-12-31")
+        self.assertNotIn("u02_second_leader", main_lines)
+        self.assertNotIn("sz000001", rows)
 
     def test_upstream_files_are_unchanged(self):
         m.build_view(self.outputs, self.facts, "2026-12-31")
