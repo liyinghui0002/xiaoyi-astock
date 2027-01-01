@@ -32,6 +32,8 @@ class UnitBase:
     expected_phases: tuple[str, ...] | None = None  # 时段校验；None 表示不校验
     rule_version: str = "v2.0.0"
     description: str = ""
+    # U31 reads this declarative role; it does not alter unit execution.
+    u31_eligibility_class: str = "unknown"
     default_params: dict[str, Any] = {}
     uses_facts: tuple[str, ...] = ()  # 本单元依赖的公共事实类别（自检时检查新鲜度）
     optional_facts: tuple[str, ...] = ()  # 可选依赖：缺失时单元可降级运行，selfcheck 只记录不判失败

@@ -14,6 +14,7 @@ def _c(x, lo=0.0, hi=1.0):
 
 
 class U02SecondLeader(UnitBase):
+    u31_eligibility_class = "independent_business"
     unit_id = "u02_second_leader"
     name = "补涨龙/替补龙策略单元"
     cycle = "intraday"
