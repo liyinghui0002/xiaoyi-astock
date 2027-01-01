@@ -38,7 +38,7 @@ class U31UnifiedContractDocumentationTests(unittest.TestCase):
     def test_learning_system_is_cross_cutting_not_a_new_business_unit(self):
         blueprint = read_repo_text("docs/blueprint.md")
         overview = read_repo_text("SYSTEM_OVERVIEW.md")
-        self.assertIn("纵贯现有及未来所有业务小单元", blueprint)
+        self.assertIn("贯穿现有及未来所有业务小单元", blueprint)
         self.assertIn("不是新业务单元", blueprint)
         self.assertIn("贯穿当前及未来所有业务单元", overview)
         self.assertIn("不成为中央评分器", overview)
