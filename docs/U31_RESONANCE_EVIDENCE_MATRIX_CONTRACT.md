@@ -356,6 +356,14 @@ U31 的正式票不能仅因「单元已注册、非私有、输出文件存在�
 - 矩阵记录每个单元的 `unit_output_contracts`（契约版本、身份、日期、run_id、rule_version、published_at）；适配器必须逐项核对后才可将 `public_output_qualified=True`。缺失/旧版本/日期错配/字段类型异常一律拒绝计正式票。
 - 此验证只证明公开输出 envelope 与净化字段契约合格，不证明上游结论事实真实、来源独立、风险审核已认证；这些仍须各自独立验证。它不改变任何上游单元发布逻辑或评分机制。
 
+## 13.6 唯一只读候选入口（P0候选）
+
+- `ci/u31_recommendation_entry.py` 是U31候选综合输出的单一编排入口：内部构建证据矩阵，再调用 `evaluate_u31_matrix_candidates_from_authority()`。
+- 公开入口不接受 `registry_manifest` / `manifest` 参数；适配器每次从 `ci.governance_manifest.build_manifest()` 新鲜读取权威registry/调度/私有排除与角色资格信息。manifest schema、source declarations、consistency/error_count、unit_count、唯一unit_id、private literal bool、角色资格和私有排除清单不一致时整体UNKNOWN，不产出候选。
+- 外部风险回执只作为待核验输入；reviewer身份与evidence内容可信验证未接入前，不能清除 `special_pending_risk_review`。结构有效不等于已认证。
+- CLI默认输出stdout；如指定报告文件，拒绝写入共享上游outputs目录。入口不写回任何上游单元，不改registry/调度，不注册、不部署。
+- 这是候选代码入口，尚未接入workflow调度、未生产运行；CI通过只代表测试环境验证，不代表真实业务数据验收。
+
 ## 14. 单元职责资格与正式票准入（P0-02候选实现，2027-01-01）
 
 ### 14.1 唯一资格字段
