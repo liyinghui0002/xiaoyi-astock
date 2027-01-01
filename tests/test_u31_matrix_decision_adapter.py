@@ -371,7 +371,7 @@ class U31MatrixDecisionAdapterTests(unittest.TestCase):
                 self.assertFalse(candidate["risk_review_verified"])
                 self.assertEqual(candidate["risk_review_state"], expected_state)
 
-    def test_literal_true_risk_flags_remain_conservative_u31_vetoes(self):
+    def test_self_asserted_true_risk_flags_remain_unverified_not_vetoes(self):
         m = matrix([ticket("u01_leader"), ticket("u06_demon_radar")])
         for field in ("major_risk", "key_counterevidence"):
             with self.subTest(field=field):
@@ -388,13 +388,41 @@ class U31MatrixDecisionAdapterTests(unittest.TestCase):
                     risk_reviews={"sz000001": review},
                 )
                 candidate = r["candidates"][0]
-                self.assertEqual(candidate["tier"], "not_recommended")
+                self.assertEqual(candidate["tier"], "special_pending_risk_review")
                 self.assertFalse(candidate["risk_review_verified"])
                 self.assertEqual(
                     candidate["risk_review_state"],
                     "schema_valid_pending_authentication",
                 )
-                self.assertIn(field, candidate["veto_reasons"])
+                self.assertEqual(candidate["veto_reasons"], [])
+                self.assertEqual(candidate["unverified_risk_signals"], [field])
+                self.assertEqual(
+                    candidate["unverified_risk_signal_state"], "present_unverified"
+                )
+
+    def test_unverified_risk_flags_do_not_change_two_unit_convergence(self):
+        m = matrix([ticket("u01_leader"), ticket("u06_demon_radar")])
+        clean = evaluate_u31_matrix_candidates(
+            m, registry("u01_leader", "u06_demon_radar")
+        )["candidates"][0]
+        warned = evaluate_u31_matrix_candidates(
+            m, registry("u01_leader", "u06_demon_radar"),
+            risk_reviews={"sz000001": {
+                "verified": True, "review_id": "u31-risk-warn",
+                "reviewer_id": "self-asserted-reviewer",
+                "data_date": "2026-12-31",
+                "evidence_refs": ["unverified-risk-ref"],
+                "major_risk": True, "key_counterevidence": True,
+            }},
+        )["candidates"][0]
+        self.assertEqual(clean["tier"], "special_pending_risk_review")
+        self.assertEqual(warned["tier"], "special_pending_risk_review")
+        self.assertEqual(warned["formal_unit_count"], 2)
+        self.assertEqual(
+            set(warned["unverified_risk_signals"]),
+            {"major_risk", "key_counterevidence"},
+        )
+        self.assertEqual(warned["veto_reasons"], [])
 
     def test_unproven_risk_receipt_cannot_clear_pending_state(self):
         m = matrix([ticket("u01_leader"), ticket("u06_demon_radar")])
