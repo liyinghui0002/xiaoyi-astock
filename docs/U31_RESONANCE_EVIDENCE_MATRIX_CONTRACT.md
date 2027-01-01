@@ -71,7 +71,7 @@ python ci/u31_resonance_evidence_matrix.py \
 |---|---|---|
 | `unit_evidence` | 逐单元 `unit_id` / `box` / `stance`（support/observe）/ 原始 `reason` / 原始 `score` 透传 / `source_ids` / `fact_ref` / `source_timestamp` / `risks` / `invalid_conditions` | 不加工、不覆盖、不否决上游 |
 | `source_independence` | `state`（当前未认证供应商身份时恒为`unknown`）、`declared_reference_state`（声明字符串多样性描述）、`distinct_source_refs`、`shared_source_refs`、`distinct_source_ref_count` | `source_ids` / `fact_ref`字符串只能描述声明引用，不证明供应商独立；只有可信供应商身份与原始来源血缘认证后才可改变`state` |
-| `fact_lineage` | 逐票`fact_ref`的`fact_id` / `fact_version`、本地不可变事实快照SHA-256核验状态、共享fact版本引用、源时间/采集时间/质量元数据 | 只证明公开引用与内部事实快照内容一致；不认证供应商/采集器身份或原始来源真实性；缺失/不匹配保持UNKNOWN |
+| `fact_lineage` | 逐票`fact_ref`的`fact_id` / `fact_version`、本地已存储事实快照（存储层不可变性未验证）SHA-256核验状态、共享fact版本引用、源时间/采集时间/质量元数据 | 只证明公开引用与内部事实快照内容一致；不认证供应商/采集器身份或原始来源真实性；缺失/不匹配保持UNKNOWN |
 | `divergence` | `doubt_units`、`opposing_reasons`、`observe_only_units`、`observe_reasons`、`risks`、`invalid_conditions` | 保留反对意见与失效条件（§2.5 输出要求） |
 | `fund_support` | `core.fund_attitude` 五态（段 121 起可选并列追加 `fusion` 只读 U13 融合证据，不改主判定）（`fund_backed` / `fund_balanced` / `fund_withdrawing` / `fund_divergent` / `insufficient_data` / `not_observed`）+ `evidence_tier` / `window_status` | 窗口不完整不代理补齐，不用量价/换手补齐 |
 | `news_support` | U10 个股公告线索、U15/U16 全局新闻线索、U27 展示分区、`published_at_state` | `published_at=missing` 不等于消息不存在或已验证；全局新闻不归因个股 |
@@ -433,7 +433,7 @@ main 基线全量测试存在 3 项已登记的历史墙钟依赖 fixture 失败
 
 1. **当前研究维度开放演化**：WHAT描述实际研究对象/市场现象，可新增、拆分、合并、降级、停用；不存在固定四项或固定数量上限。WHEN/WHERE/WHY分别描述时间窗口、证据来源/血缘和解释上下文，不机械作为三个同类评分维度。
 2. **旧四周期/25分制仅为兼容历史**：可用于解释旧报告、历史回放和字段迁移；不构成当前正式评分支线、固定权重、评分资格或基础特别推荐门槛。本文早期“每周期25分”“四周期分项分数”等措辞均按历史草案理解，不得作为现行实现要求。
-3. **评分资格与评分计算分离**：动态维度validator只做结构与验证回执完整性检查，不计算分数、不决定推荐。矩阵可通过`fact_id` / `fact_version`对本地不可变事实快照做SHA-256内容核对，但这不认证供应商/采集器身份或原始来源真实性；可信来源注册/签名链未接入前，供应商独立性仍UNKNOWN。缺少动态维度可信认证时`formal_scoring_eligible=False`。风险审核同样fail-closed：底层矩阵适配器不接受调用方自报`risk_review_verified` / `major_risk` / `key_counterevidence`布尔参数；可信reviewer身份注册与证据正文验证器未接入前，所有结构合格回执仍保持待核验。
+3. **评分资格与评分计算分离**：动态维度validator只做结构与验证回执完整性检查，不计算分数、不决定推荐。矩阵可通过`fact_id` / `fact_version`对本地已存储事实快照（存储层不可变性未验证）做SHA-256内容核对，但这不认证供应商/采集器身份或原始来源真实性；可信来源注册/签名链未接入前，供应商独立性仍UNKNOWN。缺少动态维度可信认证时`formal_scoring_eligible=False`。风险审核同样fail-closed：底层矩阵适配器不接受调用方自报`risk_review_verified` / `major_risk` / `key_counterevidence`布尔参数；可信reviewer身份注册与证据正文验证器未接入前，所有结构合格回执仍保持待核验。
 4. **正式评分仍未实现**：G04 `G04_dynamic_dimension_scoring` 当前为 `declared_only_not_implemented`。后续必须另建可复现评分器与验证流水线，完成历史回放、样本外、市场状态分层、基线对照、漂移/失败分析及增量价值验证；验证通过前所有新维度保持研究/实验状态，不参与正式评分。
 5. **基础特别推荐入口不变**：同一标的至少两个不同、合格、独立业务职责单元正式触发；不要求四周期齐全，也不要求维度数量达到任何阈值。动态维度只增强U31自身解释与经验证后的评分，不控制上游单元。
 

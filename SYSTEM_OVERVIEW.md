@@ -171,7 +171,7 @@ GitHub文档说明`queue: max`最多允许100个pending运行；这会改变生�
 - **动态维度支线**：未来U31评分使用开放演化的WHAT研究维度；WHEN/WHERE/WHY作为时间、来源血缘和解释元信息。旧四周期仅兼容，不固定4×25权重或基础门槛。
 - **等级增强**：3个及以上正式单元触发只是强化候选，仍须理由互补、市场接受度和事实质量/资金响应支持；最高层还须资金认可、技术响应、风险验证及历史回放/样本外验证。验证前标 experimental/unvalidated，不按单元数量机械升级。
 - **隔离边界**：只影响U31自身输出，不写回/覆盖/命令/门禁/阻塞/回流上游。动态发现全部已注册、独立业务职责且发布合格公开输出的单元，未来U32+自动纳入；U31自身和治理工具排除。U08私有持仓、账户、成本、数量、交易计划和内部结论不读取。
-- **当前真实状态**：main注册表仍为U01–U29；U31未注册/未调度/未部署/未生产验收。当前唯一主线候选为PR #557（Draft/Open）；PR #554保留为历史来源，不继续在旧分支堆叠。底层矩阵适配器已移除自报风险布尔绕过；风险身份/证据正文验证器未接入前始终pending。矩阵可按公开`fact_ref`的`fact_id`/`fact_version`核对本地不可变事实快照SHA-256，识别跨单元共享fact版本；这只证明内部引用与快照内容一致，不认证供应商/采集器身份或raw-source真实性。仅`source_ids`/字符串差异不得证明供应商独立。动态WHAT正式评分、历史回放/样本外仍未实现；PR #557已有3227 tests的精确HEAD成功回执，但本轮新增fact-lineage代码尚待新HEAD CI。候选CI不代表生产运行。
+- **当前真实状态**：main注册表仍为U01–U29；U31未注册/未调度/未部署/未生产验收。当前唯一主线候选为PR #557（Draft/Open）；PR #554保留为历史来源，不继续在旧分支堆叠。底层矩阵适配器已移除自报风险布尔绕过；风险身份/证据正文验证器未接入前始终pending。矩阵可按公开`fact_ref`的`fact_id`/`fact_version`核对本地已存储事实快照（存储层不可变性未验证）SHA-256，识别跨单元共享fact版本；这只证明内部引用与快照内容一致，不认证供应商/采集器身份或raw-source真实性。仅`source_ids`/字符串差异不得证明供应商独立。动态WHAT正式评分、历史回放/样本外仍未实现；PR #557已有3227 tests的精确HEAD成功回执，但本轮新增fact-lineage代码尚待新HEAD CI。候选CI不代表生产运行。
 
 **权威文档关系**：业务目标以 docs/blueprint.md §48.7 为准；字段/输入输出/原型限制以 docs/U31_RESONANCE_EVIDENCE_MATRIX_CONTRACT.md 为准；U31实施蓝图以 docs/unit_blueprints/U31-cross-unit-resonance.md 为准；演进任务与单元一览以 PR #525 的蓝图补充稿和改造矩阵为准，合并前不得冒充main现状。
 
@@ -236,7 +236,7 @@ GitHub文档说明`queue: max`最多允许100个pending运行；这会改变生�
 ### 2027-01-02 当前候选状态增补（精确HEAD）
 
 - **U31 PR #557**：Draft/Open；HEAD `52e6772b8913fb8675a392888b2dfe00d47f0301`；base/main `9b68f49daa5b396427fc0c688032e733234c1f95`；8 ahead / 0 behind。Core/U27/U28/Freshness四条精确HEAD工作流均SUCCESS（Runs `53177086926`, `53177086979`, `53177086945`, `53177086913`）；Core与U28日志各为3227 tests / OK；manifest 29/0/2。原#554保留历史，不重复合并。
-- **U13 PR #559**：Draft/Open；HEAD `03b31dd23345dea61602fc0f764c8cace65d54a5`；同一main base；1 ahead / 0 behind。Core/U28/Freshness三条已触发工作流均SUCCESS；Core/U28日志各为2980 tests / OK；U13 flow-window专项35项由PR正文记录，待进一步独立核对日志；此路径未触发U27。
+- **U13 PR #559**：Draft/Open；HEAD `03b31dd23345dea61602fc0f764c8cace65d54a5`；同一main base；1 ahead / 0 behind。Core/U28/Freshness三条已触发工作流均SUCCESS；Core/U28日志各为2980 tests / OK；U13 flow-window专项35项由PR正文记录，已独立回读Core日志确认35 tests / OK；此路径未触发U27。
 - U13证据登记表为空，故生产成交额分母比值保持UNKNOWN；净额窗口可独立使用，不将不可信分母混入评分。
 - U31仍未注册、调度、部署或生产运行；动态评分、回放、样本外、reviewer身份/证据正文、raw-source lineage、语义融合与跨仓自动同步仍未完成。以上仅为候选分支CI，不是生产验收。
 
@@ -244,6 +244,6 @@ GitHub文档说明`queue: max`最多允许100个pending运行；这会改变生�
 ### U31 fact_ref内部内容完整性：最新精确HEAD状态（2027-01-02 +08）
 
 - 当前PR #557 HEAD为 `c6168f48b09f06d0fb394d1ce6f068d967a710d5`，相对main `9b68f49daa5b396427fc0c688032e733234c1f95` 为24 ahead / 0 behind；Core/U27/U28/Freshness四条精确HEAD工作流全部SUCCESS，Core/U28均3236 tests / OK，manifest 29/0/2。
-- `ci/u31_fact_lineage.py` 已接入U31证据矩阵：验证公开fact_ref与本地不可变事实快照的SHA-256内容一致性；7项专项测试通过。
+- `ci/u31_fact_lineage.py` 已接入U31证据矩阵：验证公开fact_ref与本地已存储事实快照（存储层不可变性未验证）的SHA-256内容一致性；7项专项测试通过。
 - 该验证不等于raw-source lineage或供应商认证；供应商/采集器身份、原始来源真实性、授权、来源独立性仍UNKNOWN/未接通。source_ids或fact_ref字符串差异不能证明独立供应商。
 - 动态WHAT评分计算、历史回放、样本外验证、可信reviewer身份与证据正文认证、语义互补/冲突融合仍未完成。U31仍未注册、调度、部署或生产运行。

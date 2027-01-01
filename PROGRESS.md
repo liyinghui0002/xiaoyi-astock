@@ -4156,7 +4156,7 @@ PR #532仍Draft/Open，未合并；U31未注册、未调度、未部署、未生
 
 - 协作去重核验：全局学习索引已将PR #557（分支`integration/u31-unified-self-learning-mainline-20270102-r2`）登记为当前mainline候选，PR #554保留历史。PR #557以main `9b68f49daa5b396427fc0c688032e733234c1f95`为base，当前Draft/Open；其原始transplant和3227 tests精确HEAD成功回执属于移植前HEAD，不可外推到本轮增量。
 - 已把PR #554后续新增的事实血缘能力移植到PR #557当前候选，不另开第三条架构线：新增`ci/u31_fact_lineage.py`及`tests/test_u31_fact_lineage.py`；更新`ci/u31_resonance_evidence_matrix.py`和矩阵集成测试；同步唯一矩阵契约、跨单元架构、单元蓝图、总蓝图和SYSTEM_OVERVIEW。
-- 新逻辑仅核验公开fact_ref与本地不可变事实快照的SHA-256内容一致性；缺身份/版本、事实仓不可用、文件缺失或hash不符保持UNKNOWN。供应商/采集器身份和raw-source真实性仍未认证。
+- 新逻辑仅核验公开fact_ref与本地已存储事实快照（存储层不可变性未验证）的SHA-256内容一致性；缺身份/版本、事实仓不可用、文件缺失或hash不符保持UNKNOWN。供应商/采集器身份和raw-source真实性仍未认证。
 - 来源独立性口径统一：source_ids/fact_ref字符串差异只保留为declared_reference_state；source_independence.state在供应商身份未认证前恒UNKNOWN。两个业务单元独立性与底层事实/供应商独立性继续分轴，不改变两单元正式触发基础特别推荐入口。
 - PR #557原精确HEAD `da48b126aa8be839b53f6fa7cb49e987a19396cd`的Core/U27/U28/Freshness均SUCCESS，Core与U28各3227 tests通过；本轮移植后HEAD已变化，必须等待新HEAD四条workflow重新验收。当前未把移植前3227 tests计为本轮通过。
 - PR #554分支保留历史，不继续在旧线堆叠；不关闭、不合并PR #554，也不改变PR #557 Draft状态。下一步只在PR #557当前mainline候选继续完成精确HEAD CI和文档/代码回读。
@@ -4165,8 +4165,8 @@ PR #532仍Draft/Open，未合并；U31未注册、未调度、未部署、未生
 ### U31内部事实引用内容完整性验证器：最新精确HEAD回执（2027-01-02 +08）
 
 - PR #557当前HEAD `c6168f48b09f06d0fb394d1ce6f068d967a710d5`，base/main `9b68f49daa5b396427fc0c688032e733234c1f95`，24 ahead / 0 behind。
-- 新增 `ci/u31_fact_lineage.py` 与7项回归测试，并接入 `ci/u31_resonance_evidence_matrix.py`。它将公开 `fact_ref` 与本地不可变facts快照按SHA-256内容哈希核对；覆盖payload篡改、旧版引用、事实库缺失、非法kind/date、gzip快照和引用元数据不一致。
-- 重要边界：这只证明内部fact_ref与本地快照内容一致；不认证供应商/采集器身份、原始来源真实性、数据授权或供应商独立性。返回字段仍明确为 `source_origin_authentication=not_connected`、`supplier_independence_state=unknown_not_authenticated`、`source_identity_state=declared_unverified`。不得把它写成raw-source lineage已完成。
+- 新增 `ci/u31_fact_lineage.py` 与7项回归测试，并接入 `ci/u31_resonance_evidence_matrix.py`。它将公开 `fact_ref` 与本地已存储facts快照（存储层不可变性未验证）按SHA-256内容哈希核对；覆盖payload篡改、旧版引用、事实库缺失、非法kind/date、gzip快照和引用元数据不一致。
+- 重要边界：这只证明内部fact_ref与本地快照内容一致；不认证供应商/采集器身份、原始来源真实性、数据授权或供应商独立性。返回字段仍明确为 `source_origin_authentication=not_connected`、`supplier_independence_state=unknown_not_authenticated`、`source_identity_state=declared_unverified，storage_immutability_state=not_verified`。不得把它写成raw-source lineage已完成。
 - 单元元数据分类只声明U31准入角色，不改上游业务评分/分析逻辑：例如U01为independent_business、U08为private、U13为evidence_only；U08私有资料仍排除。
 - 精确HEAD四条工作流全部SUCCESS：Core Run `53179952085` / Job `164681163284`；U27 `53179952076` / Job `164681163651`；U28 `53179952041` / Job `164681163089`；Freshness `53179952023` / Job `164681163101`。Core/U28均为 **3236 tests / OK**；U28 manifest 29 units / 0 errors / 2 warnings。
 - U31仍为Draft候选，未注册、未调度、未部署、未生产运行。动态评分计算、历史回放、样本外验证、可信reviewer身份/证据正文认证、供应商独立性和语义互补/冲突融合仍未完成。

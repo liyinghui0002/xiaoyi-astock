@@ -59,6 +59,8 @@ class U31FactLineageTests(unittest.TestCase):
         result = verify_public_fact_ref(_ref(self.fact), [self.root])
         self.assertEqual(result["state"], "verified_internal_fact_content")
         self.assertEqual(result["fact_content_integrity"], "sha256_match")
+        self.assertEqual(result["verification_scope"], "local_stored_fact_snapshot_sha256_content_only")
+        self.assertEqual(result["storage_immutability_state"], "not_verified")
         self.assertEqual(result["source"], "quotes.example.test")
         self.assertEqual(result["source_identity_state"], "declared_unverified")
         self.assertEqual(result["source_origin_authentication"], "not_connected")
@@ -85,6 +87,7 @@ class U31FactLineageTests(unittest.TestCase):
     def test_missing_fact_store_remains_unknown(self):
         result = verify_public_fact_ref(_ref(self.fact), [self.root / "missing"])
         self.assertEqual(result["state"], "facts_store_unavailable")
+        self.assertEqual(result["storage_immutability_state"], "not_verified")
 
     def test_invalid_kind_and_date_are_rejected_before_path_resolution(self):
         bad_kind = _ref(self.fact)

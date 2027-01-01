@@ -1107,6 +1107,8 @@ def build_matrix(outputs_dir: Path,
         )
         fact_lineage = {
             "state": fact_lineage_state,
+            "verification_scope": "local_stored_fact_snapshot_sha256_content_only",
+            "storage_immutability_state": "not_verified",
             "verified_internal_fact_ref_count": len(verified_fact_refs),
             "unverified_fact_ref_count": max(0, len(fact_ref_rows) - len(verified_fact_rows)),
             "distinct_verified_fact_refs": verified_fact_refs,
@@ -1114,7 +1116,7 @@ def build_matrix(outputs_dir: Path,
             "units_with_verified_fact_refs": sorted({ev["unit_id"] for ev in verified_fact_rows}),
             "supplier_independence_state": "unknown_not_authenticated",
             "source_origin_authentication": "not_connected",
-            "note": "只验证公开fact_ref与本地不可变事实快照的SHA-256内容一致；不认证供应商/采集器身份或原始来源真实性",
+            "note": "只验证公开fact_ref与本地已存储事实快照；存储层不可变性未验证的SHA-256内容一致；不认证供应商/采集器身份或原始来源真实性",
         }
 
         # ---- divergence / opposing evidence ----

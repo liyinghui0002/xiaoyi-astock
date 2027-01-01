@@ -1,6 +1,6 @@
-"""U31 read-only verification of public fact references against immutable fact snapshots.
+"""U31 read-only verification of public fact references against stored fact snapshots.
 
-This verifies an internal content-addressed fact link only. It does NOT authenticate
+This verifies an internal stored-snapshot content hash only. It does NOT prove storage immutability or authenticate
 the upstream provider, the collector, or the truth of the payload.
 """
 from __future__ import annotations
@@ -72,6 +72,8 @@ def _unknown(state: str, **extra: Any) -> dict[str, Any]:
     return {
         "state": state,
         "fact_content_integrity": "unknown",
+        "verification_scope": "local_stored_fact_snapshot_sha256_content_only",
+        "storage_immutability_state": "not_verified",
         "source_identity_state": "unknown",
         "source_origin_authentication": "not_connected",
         "supplier_independence_state": "unknown_not_authenticated",
@@ -82,10 +84,10 @@ def _unknown(state: str, **extra: Any) -> dict[str, Any]:
 def verify_public_fact_ref(
     fact_ref: Any, facts_roots: list[Path] | tuple[Path, ...] | None
 ) -> dict[str, Any]:
-    """Verify a public fact_ref against an immutable fact file using its SHA-256 version.
+    """Verify a public fact_ref against a stored fact snapshot using its SHA-256 version.
 
     The returned supplier/source fields remain declared metadata. A matching hash proves
-    content identity within the local fact store, not that the provider or source is genuine.
+    content identity at verification time within the local fact store, not storage immutability or provider/source authenticity.
     """
     if not isinstance(fact_ref, dict):
         return _unknown("reference_missing")
@@ -167,6 +169,8 @@ def verify_public_fact_ref(
             return {
                 "state": "verified_internal_fact_content",
                 "fact_content_integrity": "sha256_match",
+                "verification_scope": "local_stored_fact_snapshot_sha256_content_only",
+                "storage_immutability_state": "not_verified",
                 "fact_id": fact_id,
                 "fact_version": fact_version,
                 "kind": kind,
@@ -184,7 +188,7 @@ def verify_public_fact_ref(
                 "source_origin_authentication": "not_connected",
                 "supplier_independence_state": "unknown_not_authenticated",
                 "note": (
-                    "SHA-256仅验证公开fact_ref与本地不可变事实快照内容一致；"
+                    "SHA-256仅验证公开fact_ref与本地已存储事实快照内容一致；存储层不可变性未验证；"
                     "source/provider仍是声明元数据，未做供应商身份认证"
                 ),
             }
