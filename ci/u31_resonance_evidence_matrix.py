@@ -216,29 +216,95 @@ def _valid_date(value: str | None) -> bool:
         return False
 
 
+def _snapshot_private_unit_ids() -> frozenset[str] | None:
+    """Reuse snapshot.py's authoritative private-unit exclusion; fail closed if unreadable."""
+    try:
+        from ci.snapshot import EXCLUDE_UNITS as snapshot_excluded
+    except Exception:  # noqa: BLE001 - privacy exclusion must fail closed
+        return None
+    if not isinstance(snapshot_excluded, (set, frozenset, list, tuple)):
+        return None
+    if any(not isinstance(uid, str) or not uid.strip() for uid in snapshot_excluded):
+        return None
+    return frozenset(set(EXCLUDED_UNITS) | {uid.strip() for uid in snapshot_excluded})
+
+
 def load_outputs(outputs_dir: Path, data_date: str) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Load only direct, non-symlinked public outputs with matching directory/JSON identity."""
     documents: list[dict[str, Any]] = []
     meta: dict[str, Any] = {
         "outputs_dir": str(outputs_dir),
         "units_loaded": [], "units_skipped_date": [],
-        "units_excluded": [], "files_seen": 0,
+        "units_excluded": [], "units_invalid_document": [],
+        "units_rejected_identity": [], "files_seen": 0,
+        "private_exclusion_state": "unknown",
+        "privacy_fail_closed": True,
     }
-    if not outputs_dir.is_dir():
+    if outputs_dir.is_symlink():
+        meta["outputs_root_state"] = "symlink_rejected"
         return documents, meta
+    try:
+        outputs_root = outputs_dir.resolve(strict=True)
+    except (OSError, RuntimeError):
+        meta["outputs_root_state"] = "unavailable"
+        return documents, meta
+    if not outputs_root.is_dir():
+        meta["outputs_root_state"] = "not_directory"
+        return documents, meta
+
+    private_ids = _snapshot_private_unit_ids()
+    if private_ids is None:
+        meta["outputs_root_state"] = "private_exclusion_unknown"
+        return documents, meta
+    meta["private_exclusion_state"] = "verified"
+    meta["privacy_fail_closed"] = False
+    meta["outputs_root_state"] = "verified"
+
     for path in sorted(outputs_dir.glob("*/latest.json")):
         meta["files_seen"] += 1
         unit_id = path.parent.name
-        if unit_id in EXCLUDED_UNITS:
+        if path.parent.is_symlink() or path.is_symlink():
+            meta["units_rejected_identity"].append({
+                "unit_id": unit_id, "reason": "symlinked_output_path_rejected",
+            })
+            continue
+        try:
+            resolved_path = path.resolve(strict=True)
+            relative_parts = resolved_path.relative_to(outputs_root).parts
+        except (OSError, RuntimeError, ValueError):
+            meta["units_rejected_identity"].append({
+                "unit_id": unit_id, "reason": "output_path_outside_root_or_unavailable",
+            })
+            continue
+        if relative_parts != (unit_id, "latest.json") or not path.is_file():
+            meta["units_rejected_identity"].append({
+                "unit_id": unit_id, "reason": "output_path_not_direct_regular_file",
+            })
+            continue
+        if unit_id in private_ids:
             meta["units_excluded"].append(unit_id)
             continue
         doc = _load_json(path)
         if doc is None:
+            meta["units_invalid_document"].append(unit_id)
+            continue
+        declared_unit_id = doc.get("unit_id")
+        if not isinstance(declared_unit_id, str) or not declared_unit_id:
+            meta["units_rejected_identity"].append({
+                "unit_id": unit_id, "reason": "json_unit_id_missing_or_invalid",
+            })
+            continue
+        if declared_unit_id != unit_id:
+            meta["units_rejected_identity"].append({
+                "unit_id": unit_id, "reason": "directory_json_unit_id_mismatch",
+            })
             continue
         if str(doc.get("data_date") or "") != data_date:
             meta["units_skipped_date"].append(unit_id)
             continue
         payload = doc.get("payload")
         if not isinstance(payload, dict):
+            meta["units_invalid_document"].append(unit_id)
             continue
         documents.append({
             "unit_id": unit_id,
@@ -248,8 +314,12 @@ def load_outputs(outputs_dir: Path, data_date: str) -> tuple[list[dict[str, Any]
             "payload": payload,
         })
         meta["units_loaded"].append(unit_id)
-    for key in ("units_loaded", "units_skipped_date", "units_excluded"):
+    for key in ("units_loaded", "units_skipped_date", "units_excluded", "units_invalid_document"):
         meta[key] = sorted(set(meta[key]))
+    meta["units_rejected_identity"] = sorted(
+        meta["units_rejected_identity"],
+        key=lambda row: (row.get("unit_id", ""), row.get("reason", "")),
+    )
     return documents, meta
 
 
