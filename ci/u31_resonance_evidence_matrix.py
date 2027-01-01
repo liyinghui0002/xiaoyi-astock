@@ -352,7 +352,7 @@ def _ticket_arrival(documents: list[dict[str, Any]],
     ticket_units = sorted({
         doc["unit_id"] for doc in documents
         if any(
-            qualify_public_ticket_row(row.get("symbol"), box, row, formal_ticket=True)[
+            qualify_public_ticket_row(row.get("symbol"), box, row, reason_required=True)[
                 "public_output_qualified"
             ]
             for box, row in _items(doc["payload"], tuple(sorted(STRONG_BOXES)))
@@ -374,20 +374,20 @@ def _ticket_arrival(documents: list[dict[str, Any]],
                           if str(row.get("symbol") or "").strip())
         formal_rows = sum(
             1 for box, row in _items(doc["payload"], tuple(sorted(STRONG_BOXES)))
-            if qualify_public_ticket_row(row.get("symbol"), box, row, formal_ticket=True)[
+            if qualify_public_ticket_row(row.get("symbol"), box, row, reason_required=True)[
                 "public_output_qualified"
             ]
         )
         observe_rows = sum(
             1 for box, row in rows if box not in STRONG_BOXES
-            and qualify_public_ticket_row(row.get("symbol"), box, row, formal_ticket=False)[
+            and qualify_public_ticket_row(row.get("symbol"), box, row, reason_required=False)[
                 "public_output_qualified"
             ]
         )
         unqualified_symbol_rows = sum(
             1 for box, row in rows if str(row.get("symbol") or "").strip()
             and not qualify_public_ticket_row(
-                row.get("symbol"), box, row, formal_ticket=box in STRONG_BOXES
+                row.get("symbol"), box, row, reason_required=box in STRONG_BOXES
             )["public_output_qualified"]
         )
         prefix = uid.split("_", 1)[0]
@@ -407,7 +407,7 @@ def _ticket_arrival(documents: list[dict[str, Any]],
             "upstream_ticket_state_inferred": False,
         })
         if any(
-            qualify_public_ticket_row(row.get("symbol"), box, row, formal_ticket=True)[
+            qualify_public_ticket_row(row.get("symbol"), box, row, reason_required=True)[
                 "public_output_qualified"
             ]
             for box, row in _items(doc["payload"], strong_boxes)
@@ -940,7 +940,7 @@ def build_matrix(outputs_dir: Path,
             if name:
                 group["names"].append(name)
             qualification = qualify_public_ticket_row(
-                row.get("symbol"), box, row, formal_ticket=box in STRONG_BOXES
+                row.get("symbol"), box, row, reason_required=box in STRONG_BOXES
             )
             group["evidence"].append({
                 "unit_id": uid,
@@ -961,10 +961,16 @@ def build_matrix(outputs_dir: Path,
             })
         for _box, row in _items(doc["payload"], NEGATIVE_BOXES):
             symbol = str(row.get("symbol") or "").strip()
-            if symbol and uid not in [x["unit_id"] for x in doubt_map[symbol]]:
+            qualification = qualify_public_ticket_row(
+                row.get("symbol"), "doubted", row, reason_required=True
+            )
+            if (symbol and qualification["public_output_qualified"]
+                    and uid not in [x["unit_id"] for x in doubt_map[symbol]]):
                 doubt_map[symbol].append({
                     "unit_id": uid, "box": "doubted",
                     "reason": row.get("reason"), "name": row.get("name"),
+                    "public_output_schema_contract": U31_PUBLIC_OUTPUT_SCHEMA_CONTRACT,
+                    **qualification,
                 })
 
     items: list[dict[str, Any]] = []

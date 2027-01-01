@@ -9,7 +9,7 @@ U31_PUBLIC_OUTPUT_SCHEMA_VERSION = 1
 U31_PUBLIC_OUTPUT_SCHEMA_CONTRACT = "U31_PUBLIC_UNIT_TICKET_ROW_001"
 U31_PUBLIC_PICK_BOXES = frozenset({
     "recommend", "candidate", "confirmed", "watch", "pending", "active",
-    "early_watch",
+    "early_watch", "doubted",
 })
 
 
@@ -25,7 +25,7 @@ def qualify_public_ticket_row(
     box: object,
     row: object,
     *,
-    formal_ticket: bool,
+    reason_required: bool,
 ) -> dict[str, object]:
     """Return a deterministic structural qualification for one published row."""
     issues: list[str] = []
@@ -34,7 +34,7 @@ def qualify_public_ticket_row(
         issues.append("symbol_missing_or_invalid")
     if not isinstance(box, str) or box not in U31_PUBLIC_PICK_BOXES:
         issues.append("ticket_box_invalid")
-    if type(formal_ticket) is not bool:
+    if type(reason_required) is not bool:
         issues.append("formal_ticket_flag_invalid")
     if not isinstance(row, dict):
         issues.append("ticket_row_not_object")
@@ -43,7 +43,7 @@ def qualify_public_ticket_row(
         if name is not None and not isinstance(name, str):
             issues.append("name_invalid")
         reason = row.get("reason")
-        if formal_ticket and (not isinstance(reason, str) or not reason.strip()):
+        if reason_required and (not isinstance(reason, str) or not reason.strip()):
             issues.append("formal_reason_missing_or_invalid")
         elif reason is not None and not isinstance(reason, str):
             issues.append("reason_invalid")
@@ -56,6 +56,9 @@ def qualify_public_ticket_row(
             value = row.get(key)
             if value is not None and not _string_list_is_valid(value):
                 issues.append(f"{key}_invalid")
+        source_refs = row.get("source_refs")
+        if source_refs is not None and not _string_list_is_valid(source_refs):
+            issues.append("source_refs_invalid")
         source_timestamp = row.get("source_timestamp")
         if source_timestamp is not None and not isinstance(source_timestamp, str):
             issues.append("source_timestamp_invalid")

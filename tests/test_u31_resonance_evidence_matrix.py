@@ -257,6 +257,15 @@ class ParallelEvidenceGuards(unittest.TestCase):
         )
         self.assertEqual(item["formal_unit_count"], 1)
 
+    def test_doubted_row_without_reason_is_not_opposing_evidence(self):
+        path = self.outputs / "u19_double_check" / "latest.json"
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        doc["payload"]["doubted"][1].pop("reason", None)
+        _write(path, doc)
+        result = m.build_matrix(self.outputs, "2026-12-31", self.facts)
+        item = next(i for i in result["items"] if i["symbol"] == "sz000001")
+        self.assertNotIn("u19_double_check", item["divergence"]["doubt_units"])
+
     def test_observation_row_may_omit_reason_but_keeps_symbol_schema(self):
         path = self.outputs / "u03_old_leader" / "latest.json"
         doc = json.loads(path.read_text(encoding="utf-8"))

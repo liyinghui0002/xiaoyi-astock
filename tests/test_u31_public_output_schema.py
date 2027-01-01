@@ -20,7 +20,7 @@ class U31PublicOutputSchemaTests(unittest.TestCase):
                 "score": 82.5,
                 "risks": ["指数回撤"],
             },
-            formal_ticket=True,
+            reason_required=True,
         )
         self.assertEqual(result["public_output_schema_version"], U31_PUBLIC_OUTPUT_SCHEMA_VERSION)
         self.assertTrue(result["public_output_qualified"])
@@ -29,14 +29,14 @@ class U31PublicOutputSchemaTests(unittest.TestCase):
 
     def test_formal_row_requires_nonempty_reason(self):
         result = qualify_public_ticket_row(
-            "sz000001", "candidate", {"name": "平安银行"}, formal_ticket=True
+            "sz000001", "candidate", {"name": "平安银行"}, reason_required=True
         )
         self.assertFalse(result["public_output_qualified"])
         self.assertIn("formal_reason_missing_or_invalid", result["public_output_qualification_issues"])
 
     def test_observation_row_may_omit_reason(self):
         result = qualify_public_ticket_row(
-            "sz000001", "watch", {"name": "平安银行"}, formal_ticket=False
+            "sz000001", "watch", {"name": "平安银行"}, reason_required=False
         )
         self.assertTrue(result["public_output_qualified"])
 
@@ -50,7 +50,7 @@ class U31PublicOutputSchemaTests(unittest.TestCase):
                 "evidence": [],
                 "score": True,
             },
-            formal_ticket=True,
+            reason_required=True,
         )
         self.assertFalse(result["public_output_qualified"])
         self.assertIn("symbol_missing_or_invalid", result["public_output_qualification_issues"])
@@ -58,9 +58,20 @@ class U31PublicOutputSchemaTests(unittest.TestCase):
         self.assertIn("evidence_invalid", result["public_output_qualification_issues"])
         self.assertIn("score_invalid", result["public_output_qualification_issues"])
 
+    def test_doubted_negative_evidence_requires_a_reason(self):
+        valid = qualify_public_ticket_row(
+            "sz000001", "doubted", {"reason": "量价结构出现反证"}, reason_required=True
+        )
+        invalid = qualify_public_ticket_row(
+            "sz000001", "doubted", {}, reason_required=True
+        )
+        self.assertTrue(valid["public_output_qualified"])
+        self.assertFalse(invalid["public_output_qualified"])
+        self.assertIn("formal_reason_missing_or_invalid", invalid["public_output_qualification_issues"])
+
     def test_unknown_box_is_not_a_public_ticket_box(self):
         result = qualify_public_ticket_row(
-            "sz000001", "admin_override", {"reason": "原因"}, formal_ticket=True
+            "sz000001", "admin_override", {"reason": "原因"}, reason_required=True
         )
         self.assertFalse(result["public_output_qualified"])
         self.assertIn("ticket_box_invalid", result["public_output_qualification_issues"])
