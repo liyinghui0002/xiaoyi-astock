@@ -314,10 +314,23 @@ def registration_gates(root: Path, gov: Dict[str, Any],
     if arrival:
         received = arrival.get("received_declared_prefix_count")
         declared = arrival.get("declared_prefix_count")
-        arrival_state = ("evidence_observed" if type(received) is int and type(declared) is int and declared > 0 and 0 <= received <= declared
-                         else "unknown")
-        arrival_basis = (f"ticket_arrival coverage={received}/{declared}, state={arrival.get('state')}; "
-                         "descriptive only: all-unit arrival is not required and never gates U31 special recommendation/registration")
+        arrival_valid = (
+            type(received) is int
+            and type(declared) is int
+            and declared > 0
+            and 0 <= received <= declared
+        )
+        arrival_state = "evidence_observed" if arrival_valid else "unknown"
+        if arrival_valid:
+            arrival_basis = (
+                f"ticket_arrival coverage={received}/{declared}, state={arrival.get('state')}; "
+                "descriptive only: all-unit arrival is not required and never gates U31 special recommendation/registration"
+            )
+        else:
+            arrival_basis = (
+                f"invalid ticket_arrival count received={received!r}, declared={declared!r}; "
+                "state=unknown; descriptive only and never a gate for U31 special recommendation/registration"
+            )
     else:
         arrival_state, arrival_basis = "unknown", "no matrix supplied; arrival not observed"
 
@@ -326,7 +339,7 @@ def registration_gates(root: Path, gov: Dict[str, Any],
         "G01_architecture_direction": direction,
         "G02_readonly_prototype_guards": prototype,
         "G03_m00_ticket_arrival": arrival_state,
-        "G04_dynamic_dimension_scoring": not_impl if "动态WHAT维度" in bp else "unknown",
+        "G04_dynamic_dimension_scoring": not_impl if ("动态维度" in bp and "正式评分" in bp) else "unknown",
         "G05_special_recommendation": not_impl if "特别推荐" in bp else "unknown",
         "G06_dynamic_unit_discovery": not_impl if "未来 U32+ 自动纳入" in bp or "动态纳入" in bp else "unknown",
         "G07_u08_safe_public_receipt": not_impl if "U08 隐私" in bp else "unknown",
