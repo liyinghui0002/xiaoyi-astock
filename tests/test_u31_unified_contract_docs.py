@@ -85,5 +85,15 @@ class U31UnifiedContractDocumentationTests(unittest.TestCase):
         self.assertIn("G04_dynamic_dimension_scoring | `declared_only_not_implemented`", contract)
         self.assertIn("旧四周期仅兼容映射", contract)
 
+    def test_adapter_cannot_accept_self_asserted_risk_verification(self):
+        adapter = read_repo_text("core/u31_matrix_decision_adapter.py")
+        start = adapter.index("def build_u31_unit_assessments(")
+        end = adapter.index(") -> dict[str, Any]:", start)
+        signature = adapter[start:end]
+        self.assertNotIn("risk_review_verified", signature)
+        self.assertNotIn("major_risk", signature)
+        self.assertNotIn("key_counterevidence", signature)
+        self.assertIn("No public boolean can authenticate a risk review", adapter)
+
 if __name__ == "__main__":
     unittest.main()
