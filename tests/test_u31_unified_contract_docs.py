@@ -101,7 +101,7 @@ class U31UnifiedContractDocumentationTests(unittest.TestCase):
         lineage = read_repo_text("ci/u31_fact_lineage.py")
         self.assertIn("`declared_reference_state`", contract)
         self.assertIn("`state`（当前未认证供应商身份时恒为`unknown`）", contract)
-        self.assertIn("SHA-256仅验证公开fact_ref与本地不可变事实快照内容一致", matrix)
+        self.assertIn("SHA-256仅验证公开fact_ref与本地不可变事实快照内容一致", lineage)
         self.assertIn("source_ids/fact_ref字符串仅显示声明引用多样性", matrix)
         self.assertIn("supplier_independence_state", lineage)
         self.assertIn('"source_origin_authentication": "not_connected"', lineage)
