@@ -37,9 +37,16 @@ NAMES = {tok.string for tok in tokenize.generate_tokens(io.StringIO(SRC).readlin
          if tok.type == tokenize.NAME}
 
 
-def _write(path: Path, doc: dict) -> None:
+def _write(path: Path, doc: dict, *, raw: bool = False) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
+    value = dict(doc)
+    if (not raw and path.name == "latest.json"
+            and isinstance(value.get("unit_id"), str)
+            and isinstance(value.get("payload"), dict)):
+        value.setdefault("published_at", "2026-12-31T10:00:00+00:00")
+        value.setdefault("run_id", "test-run-" + value["unit_id"])
+        value.setdefault("rule_version", "test-v1")
+    path.write_text(json.dumps(value, ensure_ascii=False), encoding="utf-8")
 
 
 def _fixture(root: Path, *, date: str = "2026-12-31") -> tuple[Path, Path]:
