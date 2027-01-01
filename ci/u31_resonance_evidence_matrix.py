@@ -170,7 +170,7 @@ GOVERNANCE = {
     "fusion_views_are_gate": False,
     "fusion_views_do_not_change_attitude": True,
     "fusion_views_do_not_change_upstream": True,
-    "fusion_view_scope": "u01_u30_any_unit_on_u31_need",
+    "fusion_view_scope": "any_registered_public_unit_on_u31_need",
     "blueprint_source": "PR #525 docs/blueprint-evolution/ (candidate, not main authoritative)",
 }
 
@@ -522,19 +522,22 @@ def _fund_fusion_map(path: Path | None) -> tuple[dict[str, dict[str, Any]], str]
 # M-18 通用跨单元融合视图消费（docs/CROSS_UNIT_FUSION_VIEW_GENERAL_CONTRACT.md）。
 # 可扩到 U01–U30 任意单元，只要 U31 需要；三条红线不变，缺省关闭、非门禁。
 FUSION_VIEW_KIND = "cross_unit_fusion_view"
-FUSION_VIEW_SCOPE = "u01_u30_any_unit_on_u31_need"
+FUSION_VIEW_SCOPE = "any_registered_public_unit_on_u31_need"
 FUSION_VIEW_STATES = (
-    "not_provided", "invalid_spec", "prefix_out_of_scope", "duplicate_prefix_rejected",
-    "unreadable", "view_kind_mismatch", "unit_prefix_mismatch", "rule_id_mismatch",
-    "fusion_not_ready", "redline_violation_rejected", "no_items", "observed",
+    "not_provided", "invalid_spec", "registry_unknown", "prefix_out_of_scope",
+    "duplicate_prefix_rejected", "path_symlink_rejected", "unreadable",
+    "view_kind_mismatch", "unit_prefix_mismatch", "unit_scope_mismatch",
+    "data_date_mismatch", "rule_id_mismatch", "fusion_not_ready",
+    "redline_violation_rejected", "no_items", "observed",
 )
 FUSION_VIEW_BASE: dict[str, Any] = {
     "state": "not_provided",
     "view_kind": FUSION_VIEW_KIND,
     "scope": FUSION_VIEW_SCOPE,
     "declaration_basis": "owner_2027_01_01_generalization_any_unit_m18",
-    "unit_prefix_roster": list(DECLARED_TICKET_PREFIXES),
+    "unit_prefix_roster": [],
     "unit_prefix_roster_is_authoritative_roster": False,
+    "unit_prefix_roster_state": "not_loaded",
     "views": [],
     "matched_item_rows": 0,
     "fusion_views_are_gate": False,
@@ -546,7 +549,7 @@ FUSION_VIEW_BASE: dict[str, Any] = {
     "no_chase": True,
     "no_padding": True,
     "no_blocking": True,
-    "note": ("按通用契约可并列挂载 U01–U30 任意单元按自身设定产出的只读融合视图；"
+    "note": ("按权威manifest动态发现任意已注册公开单元并列挂载其自身设定的只读融合视图；"
              "每个视图只作并列描述性证据，不混算、不改各单元选票或输出、不改 M-00 到达层、"
              "不触发评分/排名/投票/注册、不成为 U31 前置门槛"),
 }
@@ -566,8 +569,66 @@ def _safe_fusion_evidence(row: dict[str, Any]) -> dict[str, Any]:
             if not any(part in str(k).lower() for part in FUSION_BANNED_KEY_PARTS)}
 
 
-def _parse_fusion_views(specs: list[str] | None) -> tuple[list[tuple[str, Path]], list[dict[str, Any]]]:
-    """Bounded parsing of <uXX>=<path>; never raises, never waits, never pads."""
+def _public_fusion_unit_map() -> dict[str, str] | None:
+    """Dynamically discover registered public unit prefixes from the authority manifest."""
+    try:
+        from ci.governance_manifest import build_manifest
+
+        manifest = build_manifest(_REPO_ROOT)
+    except Exception:  # noqa: BLE001 - no authority means no cross-unit reads
+        return None
+    if (not isinstance(manifest, dict)
+            or type(manifest.get("schema_version")) is not int
+            or manifest.get("schema_version") != 1
+            or manifest.get("purpose") != "read_only_registration_and_schedule_observation"
+            or not isinstance(manifest.get("consistency"), dict)
+            or manifest["consistency"].get("ok") is not True
+            or not isinstance(manifest.get("units"), list)
+            or type(manifest.get("unit_count")) is not int
+            or manifest.get("unit_count") != len(manifest["units"])
+            or not isinstance(manifest.get("snapshot_policy"), dict)):
+        return None
+    excluded = manifest["snapshot_policy"].get("excluded_units")
+    if (not isinstance(excluded, list)
+            or any(not isinstance(uid, str) or not uid.strip() for uid in excluded)):
+        return None
+    seen: set[str] = set()
+    private: set[str] = set()
+    public: dict[str, str] = {}
+    ambiguous: set[str] = set()
+    for row in manifest["units"]:
+        if not isinstance(row, dict):
+            return None
+        uid = row.get("unit_id")
+        private_flag = row.get("private")
+        if (not isinstance(uid, str) or not uid.strip() or uid in seen
+                or type(private_flag) is not bool
+                or not isinstance(row.get("u31_eligibility_class"), str)
+                or type(row.get("u31_formal_ticket_eligible")) is not bool):
+            return None
+        seen.add(uid)
+        if private_flag:
+            private.add(uid)
+            continue
+        if uid == "u31_cross_unit_resonance":
+            continue
+        prefix = uid.split("_", 1)[0]
+        if prefix in public:
+            ambiguous.add(prefix)
+        else:
+            public[prefix] = uid
+    if private != set(excluded):
+        return None
+    for prefix in ambiguous:
+        public.pop(prefix, None)
+    return public
+
+
+def _parse_fusion_views(
+    specs: list[str] | None,
+    public_unit_map: dict[str, str] | None,
+) -> tuple[list[tuple[str, Path]], list[dict[str, Any]]]:
+    """Bounded parsing of <registered-public-prefix>=<path>; never waits or pads."""
     parsed: list[tuple[str, Path]] = []
     states: list[dict[str, Any]] = []
     for spec in specs or []:
@@ -578,7 +639,11 @@ def _parse_fusion_views(specs: list[str] | None) -> tuple[list[tuple[str, Path]]
             states.append({"unit_prefix": prefix or None, "path": path_text,
                            "state": "invalid_spec"})
             continue
-        if prefix not in DECLARED_TICKET_PREFIXES:
+        if public_unit_map is None:
+            states.append({"unit_prefix": prefix, "path": path_text,
+                           "state": "registry_unknown"})
+            continue
+        if prefix not in public_unit_map:
             states.append({"unit_prefix": prefix, "path": path_text,
                            "state": "prefix_out_of_scope"})
             continue
@@ -611,22 +676,35 @@ def _view_redline_ok(doc: dict[str, Any]) -> bool:
             and str(gov.get("ordering") or "") == "symbol_lexicographic_stable_not_ranking")
 
 
-def _fusion_view_map(specs: list[str] | None) -> tuple[dict[str, dict[str, Any]], list[dict[str, Any]]]:
-    """Load any-unit fusion views as OPTIONAL parallel evidence, never a gate."""
-    parsed, states = _parse_fusion_views(specs)
+def _fusion_view_map(
+    specs: list[str] | None,
+    public_unit_map: dict[str, str] | None,
+    data_date: str,
+) -> tuple[dict[str, dict[str, Any]], list[dict[str, Any]]]:
+    """Load only registered public unit views as OPTIONAL parallel evidence."""
+    parsed, states = _parse_fusion_views(specs, public_unit_map)
     views: dict[str, dict[str, Any]] = {}
     for prefix, path in parsed:
-        doc = _load_json(path)
         rec: dict[str, Any] = {"unit_prefix": prefix, "path": str(path),
                               "state": "observed", "rule_id": None,
+                              "unit_scope": public_unit_map[prefix],
                               "items": 0, "matched_symbols": 0}
+        if path.is_symlink() or any(parent.is_symlink() for parent in path.parents):
+            rec["state"] = "path_symlink_rejected"
+            states.append(rec)
+            continue
+        doc = _load_json(path)
         if doc is None:
             rec["state"] = "unreadable"
         elif str(doc.get("view_kind") or "") != FUSION_VIEW_KIND:
             rec["state"] = "view_kind_mismatch"
         elif str(doc.get("unit_prefix") or "") != prefix:
             rec["state"] = "unit_prefix_mismatch"
-        elif not str(doc.get("rule_id") or "").strip():
+        elif doc.get("unit_scope") != public_unit_map[prefix]:
+            rec["state"] = "unit_scope_mismatch"
+        elif doc.get("data_date") != data_date:
+            rec["state"] = "data_date_mismatch"
+        elif not isinstance(doc.get("rule_id"), str) or not doc.get("rule_id", "").strip():
             rec["state"] = "rule_id_mismatch"
         elif doc.get("status") != "fusion_ready":
             rec["state"] = "fusion_not_ready"
