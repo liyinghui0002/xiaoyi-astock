@@ -388,6 +388,9 @@ def evaluate_u31_matrix_candidates_from_authority(
     provenance = {
         "source": "ci.governance_manifest.build_manifest",
         "state": "unknown",
+        "manifest_schema_version": None,
+        "u31_eligibility_schema_version": None,
+        "consistency_error_count": None,
         "unit_count": None,
         "u31_public_registered": None,
         "private_unit_ids": [],
@@ -431,6 +434,9 @@ def evaluate_u31_matrix_candidates_from_authority(
     )
     provenance.update({
         "state": "verified",
+        "manifest_schema_version": manifest.get("schema_version"),
+        "u31_eligibility_schema_version": manifest.get("u31_eligibility_schema_version"),
+        "consistency_error_count": manifest.get("consistency", {}).get("error_count"),
         "unit_count": len(registered),
         "u31_public_registered": (
             UNIT_ID in registered and registered[UNIT_ID].get("private") is False
