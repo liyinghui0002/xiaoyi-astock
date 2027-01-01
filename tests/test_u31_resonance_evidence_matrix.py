@@ -234,6 +234,20 @@ class ParallelEvidenceGuards(unittest.TestCase):
         self.assertTrue(r["summary"]["no_sufficient_resonance"])
         self.assertIn("无充分共振候选", r["no_sufficient_resonance_statement"])
 
+    def test_observation_only_unit_does_not_create_formal_convergence(self):
+        # Keep U01 formal and U03 watch-only; remove U02 formal and U19 doubt.
+        (self.outputs / "u02_second_leader" / "latest.json").unlink()
+        (self.outputs / "u19_double_check" / "latest.json").unlink()
+        r = m.build_matrix(self.outputs, "2026-12-31", self.facts)
+        item = next(i for i in r["items"] if i["symbol"] == "sz000001")
+        self.assertEqual(item["unit_count"], 2)
+        self.assertEqual(item["formal_unit_count"], 1)
+        self.assertEqual(item["formal_unit_ids"], ["u01_leader"])
+        self.assertEqual(item["observation_only_units"], ["u03_old_leader"])
+        self.assertEqual(r["summary"]["formal_multi_unit_symbols"], 0)
+        self.assertEqual(r["summary"]["resonance_candidate_symbols"], [])
+        self.assertTrue(r["summary"]["no_sufficient_resonance"])
+
     def test_markdown_has_no_score_column(self):
         text = m.markdown_report(self.result)
         self.assertIn("非评分、非排名、非推荐", text)
