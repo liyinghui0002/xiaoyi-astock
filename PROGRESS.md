@@ -3897,3 +3897,13 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - 未提供逐标的风险回执时，两个正式单元触发保留为special_pending_risk_review；风险回执必须有review_id、reviewer_id、匹配data_date和非空evidence_refs才通过结构检查。
 - 当前回执仅做schema/date/evidence-reference结构检查，**不等于验证reviewer身份或实际读取核验引用证据**；生产级风险事实核验/来源认证仍未完成。
 - 适配层尚未接入U31正式CLI/工作流/生产输出；治理清单由调用方传入，不触发registry、调度、运行时写入。
+
+
+## U31矩阵决策适配层精确HEAD验收（2027-01-01 03:36Z）
+
+- 适配层：core/u31_matrix_decision_adapter.py；测试：tests/test_u31_matrix_decision_adapter.py（14项）。
+- 功能：消费调用方提供的只读治理manifest与矩阵快照；正式票按STRONG_BOXES；观察票不计；未注册输出拒绝；U08排除；未来U32+可由manifest动态发现；同一单元多票箱只计一次。
+- 风险：未提供逐标的风险回执时pending；回执须具备review_id、reviewer_id、data_date、evidence_refs结构字段，但当前仅结构/日期校验，不代表reviewer身份或证据内容已认证。
+- 来源：source_refs不冒充raw-source lineage，原始来源链继续UNKNOWN；未接U31正式CLI/工作流/生产输出，不注册/不调度。
+- 精确HEAD c52ac7ca3520faea187d2ee2f154127dc4adf546：U28 Run 53083072578 / Job 164377111861 SUCCESS，3119 tests；U27 Run 53083072589 / Job 164377111493 SUCCESS，3119 tests。新适配层14项测试全部通过。
+- Freshness Run 53083072574 / Job 164377111640 FAIL：PR事件head精确匹配，但live main在base之后推进到89a553a6343a919fc9a9cb0e00b86fe46e9fa2ff，新增提交仅改reports/notifications/outbox/.worker.lock；PR base 1c00bf1c...落后2。未修改运行锁、未强制更新/force-push。
