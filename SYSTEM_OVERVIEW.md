@@ -1,6 +1,6 @@
 # 小艺选股系统架构总览
 
-- 核验基线：`liyinghui0002/xiaoyi-astock` main `d8b63aa0246b23a4d33de4e4891731a387e37327`（2026-12-30）。
+- 核验基线：`liyinghui0002/xiaoyi-astock` main `af5a66e7380e4d67f7df36d4f0203fae3738808b`（2027-01-02）；旧基线`d8b63aa...`仅作历史快照。
 - 本文是代码/工作流架构地图，不是实时运行报告；当前进度、自然运行、PR和生产状态以`PROGRESS.md`及对应精确Run/Job/回执为准。
 - 旧PR #25的“27个单元”描述是2026-12-22历史快照，已被当前注册表替代。
 
@@ -171,7 +171,7 @@ GitHub文档说明`queue: max`最多允许100个pending运行；这会改变生�
 - **动态维度支线**：未来U31评分使用开放演化的WHAT研究维度；WHEN/WHERE/WHY作为时间、来源血缘和解释元信息。旧四周期仅兼容，不固定4×25权重或基础门槛。
 - **等级增强**：3个及以上正式单元触发只是强化候选，仍须理由互补、市场接受度和事实质量/资金响应支持；最高层还须资金认可、技术响应、风险验证及历史回放/样本外验证。验证前标 experimental/unvalidated，不按单元数量机械升级。
 - **隔离边界**：只影响U31自身输出，不写回/覆盖/命令/门禁/阻塞/回流上游。动态发现全部已注册、独立业务职责且发布合格公开输出的单元，未来U32+自动纳入；U31自身和治理工具排除。U08私有持仓、账户、成本、数量、交易计划和内部结论不读取。
-- **当前真实状态**：main注册表仍为U01–U29；U31未注册/未调度/未部署/未生产验收。当前唯一主线候选为PR #557（Draft/Open）；PR #554保留为历史来源，不继续在旧分支堆叠。底层矩阵适配器已移除自报风险布尔绕过；风险身份/证据正文验证器未接入前始终pending。矩阵可按公开`fact_ref`的`fact_id`/`fact_version`核对本地已存储事实快照（存储层不可变性未验证）SHA-256，识别跨单元共享fact版本；这只证明内部引用与快照内容一致，不认证供应商/采集器身份或raw-source真实性。仅`source_ids`/字符串差异不得证明供应商独立。动态WHAT正式评分、历史回放/样本外仍未实现；PR #557已有3227 tests的精确HEAD成功回执，但本轮新增fact-lineage代码尚待新HEAD CI。候选CI不代表生产运行。
+- **当前真实状态（2027-01-02）**：main注册表仍为U01–U29；U30与U31代码已合入但均未注册/未调度/未部署/未生产验收。U31通过PR #571合入；当前main Core 3,323 tests / OK，manifest 29/0/2，U31专项测试223项。底层矩阵适配器已接入只读候选入口，权威registry/schedule快照、公开票行schema/box-stance校验已完成；风险身份/证据正文验证器未接入前始终pending。fact_ref SHA-256只核对本地已存储快照内容，不认证供应商/采集器身份或raw-source真实性。动态WHAT正式评分、语义互补/冲突、历史回放/样本外和跨仓自动同步仍未实现。候选CI不代表生产运行。
 
 **权威文档关系**：业务目标以 docs/blueprint.md §48.7 为准；字段/输入输出/原型限制以 docs/U31_RESONANCE_EVIDENCE_MATRIX_CONTRACT.md 为准；U31实施蓝图以 docs/unit_blueprints/U31-cross-unit-resonance.md 为准；演进任务与单元一览以 PR #525 的蓝图补充稿和改造矩阵为准，合并前不得冒充main现状。
 
@@ -187,13 +187,13 @@ GitHub文档说明`queue: max`最多允许100个pending运行；这会改变生�
 
 ## 注册清单驱动的矩阵决策适配层（候选实现，2027-01-01）
 
-新增 core/u31_matrix_decision_adapter.py 与 tests/test_u31_matrix_decision_adapter.py（14项测试）。适配层接收现有只读治理清单（由调用方提供）和U31矩阵快照，按注册unit_id、非私有状态、日期合格已加载输出及STRONG_BOXES正式票契约生成逐标的单元触发；watch/pending/early_watch不计正式触发；未注册输出拒绝；U08排除；清单中未来U32+自动识别。它只生成候选层结果，不修改原矩阵/上游、不生成综合分/排名、不注册/调度。
+已合入 core/u31_matrix_decision_adapter.py 与 tests/test_u31_matrix_decision_adapter.py（32项适配器测试）。适配器只读调用`ci.governance_manifest.build_manifest()`，动态读取真实registry、单元角色/隐私状态/治理一致性，并重新校验公开票行schema、source_refs、正式票box与stance；未来U32+按manifest动态发现。它不修改原矩阵/上游、不注册/调度、不产生生产输出。
 
 边界必须明确：
 - raw-source lineage仍为UNKNOWN；matrix source_refs不能冒充raw-source lineage，独立事实来源不虚增。
 - 未提供逐标的风险回执时，两个正式单元触发保留为special_pending_risk_review；风险回执必须有review_id、reviewer_id、匹配data_date和非空evidence_refs才通过结构检查。
 - 当前回执仅做schema/date/evidence-reference结构检查，**不等于验证reviewer身份或实际读取核验引用证据**；生产级风险事实核验/来源认证仍未完成。
-- 适配层尚未接入U31正式CLI/工作流/生产输出；治理清单由调用方传入，不触发registry、调度、运行时写入。
+- PR #571已把只读候选入口/矩阵CLI接线合入main；不运行上游单元、不触发调度、不写runtime-data，也不等于正式scheduled workflow或生产输出。
 
 ## 9. 纵贯式自我学习系统（跨现有与未来全部单元）
 
@@ -263,3 +263,13 @@ GitHub文档说明`queue: max`最多允许100个pending运行；这会改变生�
 - E-178：旧文案测试断言已修复；E-179：ERRORS blob SHA、fingerprint map、AGENTS/selfcheck/preflight marker闭环已修复；两项错误均有最终精确HEAD验证记录。
 - Fact-lineage仍仅为本地已存储快照内容SHA-256核对；存储层不可变性未验证，供应商/采集器/raw-source真实性及供应商独立性未认证。
 - PR #557保持Draft/Open；U31未注册、调度、部署或生产运行。动态评分、历史回放、样本外验证、可信风险审核、语义理由融合仍未完成。
+
+
+## 9. 当前main状态（2027-01-02）
+
+- PR #568：U30跨板块研究代码/测试/公共池白名单合入；仍未注册、调度、部署或生产运行，P2来源许可UNKNOWN、PIT=false。
+- PR #570：PIT前向结果标签合入；仅outcome-only研究标签，代理入场不证明真实成交，不回流策略。
+- PR #571：U31基础两单元共振、动态资格manifest、矩阵适配/只读入口、typed reason/精确文本去重、事实快照SHA-256核对、权威registry/schedule观察和公开票行校验合入；仍未注册、调度、部署或生产运行。
+- PR #572：13/13分支归档引用与expected SHA精确匹配；11条eligible无quarantined_at，2条既有quarantined时间戳不变；无Git ref删除/移动/强推。
+- 当前main HEAD `af5a66e7380e4d67f7df36d4f0203fae3738808b`；Core 3,323 tests / OK；manifest 29/0/2。
+- 本文件§8中的多个PR #554/#557候选回执均为历史候选阶段记录；当前状态以本节、main、PROGRESS和最新权威契约为准。

@@ -414,3 +414,13 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - 11条状态仍为`eligible`，没有`quarantined_at`，不启动50天保留期；2条既有`quarantined`条目的原始时间戳不变。
 - `eligible`且已存在精确archive ref仅代表可进入后续人工确认；不得自动转为quarantined或删除源ref。
 - 回归测试：`tests/test_branch_quarantine.py`覆盖missing-source/archive hold与restored-exact-archive read-only readiness。
+
+
+## 2027-01-02｜当前main合并与状态权威
+
+- 全局实施/单元数量/动态WHAT与U31基础特别推荐：`docs/blueprint.md` §46、§48.7–§48.8。
+- U30当前实现/许可/PIT边界：`docs/unit_blueprints/U30-cross-board-discovery.md`；PR #568已合并，仍未注册/调度/生产。
+- U31当前实现/剩余工作：`docs/unit_blueprints/U31-cross-unit-resonance.md`、`docs/U31_RESONANCE_EVIDENCE_MATRIX_CONTRACT.md`、`docs/U31_CROSS_UNIT_SYNTHESIS_ARCHITECTURE.md`；PR #571已合并，仍未注册/调度/生产。
+- PIT outcome-only前向标签：`research/pit_backtest/outcome_labels.py` 与 `docs/self_learning/2026-12-30-pit-forward-outcome-labels.md`；PR #570已合并，代理成交不证明真实成交。
+- 分支归档引用：`docs/branch-quarantine-manifest.json` 与 `docs/self_learning/2026-12-31-branch-quarantine-archive-recovery.md`；PR #572已合并，13/13 exact SHA，eligible不等于quarantined。
+- 当前全仓验证：main `af5a66e7380e4d67f7df36d4f0203fae3738808b`，Core 3,323 tests / OK，manifest 29/0/2；状态分层见`PROGRESS.md`与`docs/MULTI_AI_OPEN_ITEMS_LEDGER.md` §10–11。

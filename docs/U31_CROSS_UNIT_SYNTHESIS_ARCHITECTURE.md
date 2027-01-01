@@ -1,7 +1,7 @@
 # U31 跨单元精华提炼与特别推荐架构
 
 **版本：2027-01-01 Owner 语义深化稿**  
-**性质：架构设计候选；不代表代码接线、注册、调度、部署或生产验收完成。**
+**性质：架构与接口说明；U31实现已由PR #571合入main（2027-01-02），但不代表注册、调度、部署或生产验收完成。**
 
 ## 1. 核心定位
 
@@ -238,15 +238,15 @@ U31 不得向上游派发统一策略、不要求上游为 U31 修改评分或�
 这只是U31自己的负向保护，不影响上游独立出票。
 
 
-## 注册清单驱动的矩阵决策适配层（候选实现，2027-01-01）
+## 注册清单驱动的矩阵决策适配层（已合入main，PR #571，2027-01-02）
 
-新增 core/u31_matrix_decision_adapter.py 与 tests/test_u31_matrix_decision_adapter.py（14项测试）。适配层接收现有只读治理清单（由调用方提供）和U31矩阵快照，按注册unit_id、非私有状态、日期合格已加载输出及STRONG_BOXES正式票契约生成逐标的单元触发；watch/pending/early_watch不计正式触发；未注册输出拒绝；U08排除；清单中未来U32+自动识别。它只生成候选层结果，不修改原矩阵/上游、不生成综合分/排名、不注册/调度。
+已合入 core/u31_matrix_decision_adapter.py 与 tests/test_u31_matrix_decision_adapter.py（32项适配器测试）。适配器只读调用`ci.governance_manifest.build_manifest()`，动态读取真实registry、单元角色/隐私状态/治理一致性，并重新校验公开票行schema、source_refs、正式票box与stance；未来U32+按manifest动态发现。它不修改原矩阵/上游、不注册/调度、不产生生产输出。
 
 边界必须明确：
 - raw-source lineage仍为UNKNOWN；matrix source_refs不能冒充raw-source lineage，独立事实来源不虚增。
 - 未提供逐标的风险回执时，两个正式单元触发保留为special_pending_risk_review；风险回执必须有review_id、reviewer_id、匹配data_date和非空evidence_refs才通过结构检查。
 - 当前回执仅做schema/date/evidence-reference结构检查，**不等于验证reviewer身份或实际读取核验引用证据**；生产级风险事实核验/来源认证仍未完成。
-- 适配层尚未接入U31正式CLI/工作流/生产输出；治理清单由调用方传入，不触发registry、调度、运行时写入。
+- PR #571已把只读候选入口/矩阵CLI接线合入main；不运行上游单元、不触发调度、不写runtime-data，也不等于正式scheduled workflow或生产输出。
 
 
 ## 12. 单元职责资格元数据与正式票资格
@@ -255,7 +255,7 @@ U31不再把“注册且非私有”直接等同“独立业务单元”。各�
 
 当前U05是市场级环境上下文（`ENV:MARKET`），U13是资金证据/观察输出；二者当前均不能作为个股正式票。U28是独立研究票来源而非买入指令。角色声明只读，不改变上游单元自己的分析、评分或出票逻辑。未来U32+若无显式角色声明则保持UNKNOWN，不进入正式计票。
 
-当前候选实现已完成角色词汇、manifest派生、公开票行基础结构schema和适配器校验；唯一矩阵CLI接线、事实真实性/raw-source lineage/风险回执身份认证仍待完成。
+当前main已完成角色词汇、权威manifest派生、公开票行schema/box-stance二次校验、只读矩阵CLI与推荐入口；事实真实性/raw-source lineage、供应商/采集器认证、reviewer身份与证据正文认证仍待完成。
 
 
 ## 13. 唯一矩阵CLI接入权威manifest（2027-01-01）
@@ -296,3 +296,10 @@ U31的市场研究维度不固定为四项。真正的研究维度由WHAT定义�
 ## 现行评分口径澄清（2027-01-02）
 
 本架构早期版本中的“四周期4×25真实评分”措辞属于历史设计快照，已被动态市场维度契约取代。当前WHAT维度开放演化，WHEN/WHERE/WHY是上下文元信息；旧四周期只保留兼容映射，不设固定数量、25分权重或基础推荐门槛。矩阵可按fact_id/fact_version对本地已存储事实快照（存储层不可变性未验证）做SHA-256内容核对，证明内部引用与当前读取的快照内容一致，但不证明存储层不可变性；这不认证供应商/采集器身份或原始来源真实性。动态WHAT正式评分、可信来源认证、风险reviewer认证、历史回放与样本外仍未完成。
+
+## 15. 当前main实现与未完成边界（2027-01-02）
+
+- 代码已由PR #571合入main；U31专项测试223项，当前main Core 3,323 tests / OK，治理manifest 29 units / 0 errors / 2 warnings。
+- 已实现：独立单元资格动态发现、基础两单元共振决策、只读矩阵适配/候选入口、typed reason元数据与精确文本去重、事实引用本地快照SHA-256核对、权威registry/schedule只读观察、公开票行schema/box-stance校验。
+- 尚未实现：动态WHAT正式评分、理由语义互补/冲突、可信reviewer身份与证据正文认证、供应商/采集器/raw-source真实性、历史回放/样本外、跨仓运行时自动同步及自然市场验收。
+- U31仍未注册、未调度、未部署、未生产运行；任何候选CI/文档/本地快照校验都不等于生产验收。

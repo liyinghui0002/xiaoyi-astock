@@ -103,3 +103,8 @@ G11/G12不再仅依据治理声明中的 `registry_entry_created` / `scheduled` 
 权威manifest缺失、读取失败、重复ID、隐私字段类型错误或一致性校验失败时，G11/G12保持 `unknown`，不得回退到调用方声明或外部JSON。传入的 `--registry` readiness文档仅标记为 `provided_unverified_not_authoritative`，不能证明真实注册或调度。
 
 即使权威快照观察到U31已注册，也只记录 `evidence_observed`；不创建/修改registry，不写PLANNED，不添加schedule/cron，不触发部署，不作准入裁决。验证通过、注册存在、调度存在、部署完成、自然运行和生产验收仍是彼此独立的状态。
+
+
+## 2027-01-02当前main实现状态
+
+U31的只读权威registry/schedule快照验证已由PR #571合入main，并通过当前main Core 3,323 tests / OK；治理manifest 29 units / 0 errors / 2 warnings。该验证仅观察真实注册/调度证据，不创建registry项、不写PLANNED、不添加cron、不部署。U31自身仍未注册、未调度、未部署、未生产运行。

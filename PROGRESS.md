@@ -4206,3 +4206,15 @@ PR #532仍Draft/Open，未合并；U31未注册、未调度、未部署、未生
 - 将11条既有归档引用和恢复事件登记到manifest，并补充本次只读检查时间/回执；不更改状态、不启动保留期。
 - 新增两项回归：缺少source与archive refs时进入人工复核；恢复的精确archive ref只表示可供后续确认，不自动隔离、不删除任何源分支。
 - 本轮未创建、移动、强推或删除任何Git ref；未触发apply workflow；未更改cron、Secret、Runner或通知。
+
+
+## 2027-01-02｜当前main实现状态（权威刷新）
+
+- 当前main HEAD：`af5a66e7380e4d67f7df36d4f0203fae3738808b`。
+- 已合并：PR #568（U30跨板块研究实现）；PR #570（PIT outcome-only前向结果标签）；PR #571（U31跨单元整合候选实现）；PR #572（分支隔离归档引用恢复与只读复核）；另有PR #562（U13/U14数据可信修复）、PR #564（U26短周期学习候选）。
+- 最新精确HEAD Core：**3,323 tests / OK**；治理manifest：**29 units / 0 errors / 2 warnings**。U31专项测试文件共223个test methods；分支隔离专项21个test methods。
+- U30代码已合入，但仍未注册、未调度、未部署、未生产运行；P2成员数据许可/来源权利仍UNKNOWN，`pit_eligible=false`。PR #570标签为outcome-only研究工具，不证明真实成交，也不回流策略。
+- U31代码已合入，但仍未注册、未调度、未部署、未生产运行。已具备单元共振基础决策、动态manifest资格发现、公开票行schema/box-stance二次校验、只读矩阵适配与唯一候选入口、typed reason元数据/精确文本去重、本地事实快照SHA-256内容核对、权威registry/schedule只读观察。风险审核在可信reviewer身份与证据正文认证前保持pending。
+- U31未完成项：动态WHAT评分与样本外验证；理由语义互补/冲突识别；可信reviewer身份/证据正文验证；供应商/采集器/raw-source真实性认证；历史回放与市场状态分层；跨仓运行时自动同步；自然市场运行验收。
+- 分支隔离：13/13 archive refs与expected SHA精确匹配；11条eligible无quarantined_at，不启动50天时钟；2条既有quarantined时间戳不变；未执行任何Git ref删除/移动/强推。
+- 当前开放PR **13个**：#528（U14指数基准来源权利）、#519（只读研究视图，需审查其view-level resonance_score与U31边界）、#146/#145（BaoStock/Qlib来源资格）、#38（PIT七股票研究栈）、#34（U06叙事资金闭环研究）、#18（数据源健康度事件留痕）、#15/#13/#12（MIIT/CSRC/NBS官方新闻源）、#11（Eastmoney资金流历史源）、#10（CNInfo公告适配器）、#14（LLM目录探测）。除明确标注的研究/权利候选外，不得将其视为已接线能力或生产数据源。
