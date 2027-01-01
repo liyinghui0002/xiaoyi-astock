@@ -325,6 +325,7 @@ def evaluate_u31_matrix_candidates(
             "observation_only_unit_ids": result.get("observation_only_unit_ids", []),
             "risk_review_verified": result.get("risk_review_verified", False),
             "risk_review_state": review_state,
+            "veto_reasons": result.get("veto_reasons", []),
             "source_lineage_state": result.get("source_lineage_state", "unknown"),
             "rejected_rows": result.get("rejected_rows", []),
         })

@@ -71,11 +71,11 @@ class U31MatrixDecisionAdapterTests(unittest.TestCase):
         self.assertEqual(r["tier"], "special_pending_risk_review")
         self.assertEqual(r["source_lineage_state"], "unknown_not_inferred")
 
-    def test_verified_negative_risk_review_emits_base_special(self):
+    def test_trusted_verifier_flag_emits_base_special(self):
         m = matrix([ticket("u01_leader"), ticket("u06_demon_radar")])
         r = build_u31_unit_assessments(
             m, registry("u01_leader", "u06_demon_radar"),
-            symbol="sz000001", risk_review_verified=True,
+            symbol="sz000001", trusted_risk_review_verified=True,
         )
         self.assertEqual(r["tier"], "special")
 
@@ -243,7 +243,7 @@ class U31MatrixDecisionAdapterTests(unittest.TestCase):
         m = matrix([ticket("u01_leader"), ticket("u06_demon_radar")])
         r = build_u31_unit_assessments(
             m, registry("u01_leader", "u06_demon_radar"),
-            symbol="sz000001", risk_review_verified=True, major_risk=True,
+            symbol="sz000001", trusted_risk_review_verified=True, major_risk=True,
         )
         self.assertEqual(r["tier"], "not_recommended")
         self.assertFalse(r["upstream_modified"])
@@ -271,7 +271,7 @@ class U31MatrixDecisionAdapterTests(unittest.TestCase):
         self.assertFalse(r["ranking"])
         self.assertFalse(r["upstream_modified"])
 
-    def test_matrix_orchestration_accepts_explicit_per_symbol_risk_receipt(self):
+    def test_schema_valid_but_unauthenticated_risk_receipt_remains_pending(self):
         m = matrix([ticket("u01_leader"), ticket("u06_demon_radar")])
         r = evaluate_u31_matrix_candidates(
             m, registry("u01_leader", "u06_demon_radar"),
@@ -281,10 +281,28 @@ class U31MatrixDecisionAdapterTests(unittest.TestCase):
                 "evidence_refs": ["risk-fact:2026-12-31"],
             }},
         )
-        self.assertEqual(r["candidates"][0]["tier"], "special")
-        self.assertTrue(r["candidates"][0]["risk_review_verified"])
+        self.assertEqual(r["candidates"][0]["tier"], "special_pending_risk_review")
+        self.assertFalse(r["candidates"][0]["risk_review_verified"])
         self.assertEqual(r["candidates"][0]["risk_review_state"],
                          "schema_valid_not_independently_authenticated")
+
+    def test_self_asserted_risk_and_counterevidence_claims_cannot_promote_or_veto(self):
+        m = matrix([ticket("u01_leader"), ticket("u06_demon_radar")])
+        r = evaluate_u31_matrix_candidates(
+            m, registry("u01_leader", "u06_demon_radar"),
+            risk_reviews={"sz000001": {
+                "verified": True, "review_id": "u31-risk-002",
+                "reviewer_id": "unverified-reviewer", "data_date": "2026-12-31",
+                "evidence_refs": ["risk-fact:2026-12-31"],
+                "major_risk": True, "key_counterevidence": True,
+            }},
+        )
+        candidate = r["candidates"][0]
+        self.assertEqual(candidate["tier"], "special_pending_risk_review")
+        self.assertFalse(candidate["risk_review_verified"])
+        self.assertEqual(candidate["risk_review_state"],
+                         "schema_valid_not_independently_authenticated")
+        self.assertEqual(candidate["veto_reasons"], [])
 
     def test_unproven_risk_receipt_cannot_clear_pending_state(self):
         m = matrix([ticket("u01_leader"), ticket("u06_demon_radar")])
