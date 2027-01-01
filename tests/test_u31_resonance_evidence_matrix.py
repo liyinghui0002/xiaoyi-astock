@@ -43,6 +43,9 @@ def _write(path: Path, doc: dict, *, raw: bool = False) -> None:
     if (not raw and path.name == "latest.json"
             and isinstance(value.get("unit_id"), str)
             and isinstance(value.get("payload"), dict)):
+        from core.pool import safe_public_payload
+
+        value["payload"] = safe_public_payload(value["payload"])
         value.setdefault("published_at", "2026-12-31T10:00:00+00:00")
         value.setdefault("run_id", "test-run-" + value["unit_id"])
         value.setdefault("rule_version", "test-v1")
