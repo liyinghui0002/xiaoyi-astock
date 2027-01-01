@@ -10,6 +10,8 @@ SH = timezone(timedelta(hours=8))
 
 def aggregate_fund_flow_windows(records, as_of, **kwargs):
     kwargs.setdefault("expected_trading_days", [row["data_date"] for row in records])
+    # This allowlist is test-only; production callers receive no trusted IDs by default.
+    kwargs.setdefault("verified_turnover_unit_evidence_ids", ("fixture_verified_cny",))
     return _aggregate_fund_flow_windows(records, as_of, **kwargs)
 
 
@@ -124,12 +126,28 @@ class U13FundFlowWindowTests(unittest.TestCase):
     def test_inconsistent_turnover_field_evidence_keeps_denominator_unknown(self):
         data = rows(3)
         data[-1]["turnover_amount_unit_evidence"] = "different_field_mapping"
-        result = aggregate_fund_flow_windows(data, "2024-08-20T23:59:59+08:00", windows=(3,))
+        result = aggregate_fund_flow_windows(
+            data, "2024-08-20T23:59:59+08:00", windows=(3,),
+            verified_turnover_unit_evidence_ids=("fixture_verified_cny", "different_field_mapping"),
+        )
         window = result["windows"]["3"]
         self.assertEqual(window["status"], "complete")
         self.assertIsNone(window["turnover_amount"])
         self.assertIsNone(window["net_pct_of_turnover"])
         self.assertTrue(window["turnover_evidence_conflict"])
+
+    def test_self_asserted_nonempty_evidence_is_not_trusted_by_default(self):
+        data = rows(3)
+        result = _aggregate_fund_flow_windows(
+            data, "2024-08-20T23:59:59+08:00",
+            expected_trading_days=[row["data_date"] for row in data], windows=(3,),
+        )
+        window = result["windows"]["3"]
+        self.assertEqual(window["status"], "complete")
+        self.assertEqual(window["net_amount"], 150.0)
+        self.assertIsNone(window["turnover_amount"])
+        self.assertIsNone(window["net_pct_of_turnover"])
+        self.assertEqual(window["turnover_unit_unverified_days"], 3)
 
     def test_cny_turnover_denominator_exposes_its_unit_evidence(self):
         result = aggregate_fund_flow_windows(
