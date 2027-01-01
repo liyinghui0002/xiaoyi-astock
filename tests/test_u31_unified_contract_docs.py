@@ -95,6 +95,18 @@ class U31UnifiedContractDocumentationTests(unittest.TestCase):
         self.assertNotIn("四周期可并行解释资金、宏观、产业和技术证据", matrix)
         self.assertNotIn("宏观政策、产业景气、资金流动、市场技术四周期各 25 分", matrix)
 
+    def test_source_independence_strings_are_not_promoted_to_authenticated_lineage(self):
+        contract = read_repo_text("docs/U31_RESONANCE_EVIDENCE_MATRIX_CONTRACT.md")
+        matrix = read_repo_text("ci/u31_resonance_evidence_matrix.py")
+        lineage = read_repo_text("ci/u31_fact_lineage.py")
+        self.assertIn("`declared_reference_state`", contract)
+        self.assertIn("`state`（当前未认证供应商身份时恒为`unknown`）", contract)
+        self.assertIn("SHA-256仅验证公开fact_ref与本地不可变事实快照内容一致", matrix)
+        self.assertIn("source_ids/fact_ref字符串仅显示声明引用多样性", matrix)
+        self.assertIn("supplier_independence_state", lineage)
+        self.assertIn('"source_origin_authentication": "not_connected"', lineage)
+        self.assertIn("verified_internal_fact_content", lineage)
+
     def test_adapter_cannot_accept_self_asserted_risk_verification(self):
         adapter = read_repo_text("core/u31_matrix_decision_adapter.py")
         start = adapter.index("def build_u31_unit_assessments(")
