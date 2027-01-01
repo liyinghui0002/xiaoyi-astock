@@ -4056,3 +4056,13 @@ PR #532仍Draft/Open，未合并；U31未注册、未调度、未部署、未生
 - 四条workflow全部SUCCESS：Core/receipt/public-contract Run `53125354160` / Job `164509645647`；U27 notification safety Run `53125354206` / Job `164509645538`；U28 pre-layout research Run `53125354138` / Job `164509645531`；branch freshness Run `53125354248` / Job `164509645999`。
 - 全仓测试 `Ran 3220 tests`；U31动态维度27项、统一规则文档7项通过；治理manifest `units=29 errors=0 warnings=2`。
 - 该HEAD对应PR #554当前Draft候选；CI证明代码/契约在该SHA通过，不代表U31已注册、调度、部署或生产运行。动态维度评分与历史回放、跨仓自动拉取器仍未实现。
+
+
+## U31统一融合候选线最新检查点（2027-01-01 10:45 UTC）
+
+- **唯一集成入口**：PR #554（Draft/Open，未合并），分支 `integration/u31-unified-self-learning-20270101`；当前HEAD `b23a7fd2038d6b11930de24ad14d099825e390bf`，base/main `1eb70f438d957e741997c30ec8d4829f4fd083bb`，compare 24 ahead / 0 behind。历史PR #532/#534/#535/#546/#547/#548/#550/#551等保留为来源和演进记录；当前候选实现以#554逐文件融合结果为准，不把历史分支当并列现行架构。
+- **精确HEAD工作流**：Core/receipt/public-contract Run `53124464118` / Job `164506886960` SUCCESS；U27 notification safety Run `53124464119` / Job `164506886959` SUCCESS；U28 pre-layout research Run `53124464015` / Job `164506886382` SUCCESS；branch freshness Run `53124671505` / Job `164507532204` SUCCESS。Core全仓回归 `Ran 3220 tests` / OK。当前动态维度测试文件有25个测试方法；统一规则文档守卫7项通过；manifest 29 units / 0 errors / 2 warnings。此前历史回执中27项动态维度测试对应较早版本，不作为当前文件测试数量。
+- **当前候选代码实际具备**：唯一只读入口 `ci/u31_recommendation_entry.py` 内部构建权威manifest，不接受调用方注入名单；矩阵适配器按注册身份/职责/隐私/日期/正式票契约生成候选；理由融合仅做NFKC/空白/casefold后的精确文本去重，语义互补/冲突不作推断；风险回执仍是结构检查；动态维度模块只做结构/资格校验，不计算分数。报告明确 `score_calculated=false`、`ranking=false`、`registered=false`、`scheduled=false`、`deployed=false`。
+- **跨仓候选登记**：全局自我学习仓PR #196 Draft/Open，当前HEAD `fed6a3aa0e95ce33fe1698f98d2a972b88a21801`；Run `53126896334` / Job `164514448195` SUCCESS，PR merge ref `986db75583f62e2753675a6534027f11f6486585` 上启动/U31契约测试6/6通过。另三个既有测试发现步骤各运行0 tests，不计入覆盖。此为候选登记和PR合并视图测试，不是跨仓自动拉取/运行时接通。
+- **未完成**：raw-source lineage可信构建/认证；风险reviewer身份认证及实际读取证据内容；语义互补/冲突识别；动态维度正式评分、权重/交互增量验证、历史回放和样本外；U31正式注册、调度、部署与真实业务运行。以上未完成项不得被文档、结构validator或候选CI通过替代。
+- **边界**：U31仅单向读取合格上游公开成果，不写回/控制上游；U31内部资料只向全局自我学习系统开放，学习系统只读按需索取；U31业务推荐仍走正常报告路径。无跨仓puller/自动hook/后台同步运行证据；任何学习系统故障不得阻断业务单元。
