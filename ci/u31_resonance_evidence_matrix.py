@@ -32,6 +32,7 @@ import argparse
 import datetime as _dt
 import gzip
 import json
+import re
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -253,11 +254,13 @@ def _public_output_contract(doc: dict[str, Any], unit_id: str,
         value = doc.get(key)
         if not isinstance(value, str) or not value.strip():
             return rejected
-    try:
-        published_at = _dt.datetime.fromisoformat(doc["published_at"])
-    except (TypeError, ValueError):
-        return rejected
-    if published_at.tzinfo is None:
+    published_at = doc["published_at"]
+    match = re.fullmatch(
+        r"(\\d{4}-\\d{2}-\\d{2})T([01]\\d|2[0-3]):([0-5]\\d):([0-5]\\d)"
+        r"(?:\\.\\d+)?(Z|[+-]([01]\\d|2[0-3]):([0-5]\\d))",
+        published_at,
+    )
+    if not match or not _valid_date(match.group(1)):
         return rejected
     payload = doc.get("payload")
     if not isinstance(payload, dict):
