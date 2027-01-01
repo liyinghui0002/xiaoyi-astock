@@ -231,3 +231,11 @@ GitHub文档说明`queue: max`最多允许100个pending运行；这会改变生�
 - 该文档同步HEAD的四条PR workflow全部SUCCESS：Core Run `53176731580` / Job `164670960036`，全仓 `3227 tests / OK`；U27 Run `53176731523` / Job `164670959737` SUCCESS；U28 Run `53176731489` / Job `164670959553`，全仓 `3227 tests / OK`、manifest 29 units / 0 errors / 2 warnings；Freshness Run `53176731486` / Job `164670959922` SUCCESS。
 - 本节记录的是 `a4884be5...` 的历史精确HEAD回执；后续若再次追加文档，必须以GitHub PR #557实时HEAD和该HEAD的CI为当前事实，不能沿用本回执冒充后续HEAD验收。PR正文是最新分支HEAD与精确CI的当前交接入口。
 - U31仍为Draft候选，未注册、未调度、未部署、未生产运行；动态评分、历史回放、样本外验证、可信reviewer身份/证据正文认证、raw-source lineage和跨仓自动同步仍未完成。
+
+
+### 2027-01-02 当前候选状态增补（精确HEAD）
+
+- **U31 PR #557**：Draft/Open；HEAD `52e6772b8913fb8675a392888b2dfe00d47f0301`；base/main `9b68f49daa5b396427fc0c688032e733234c1f95`；8 ahead / 0 behind。Core/U27/U28/Freshness四条精确HEAD工作流均SUCCESS（Runs `53177086926`, `53177086979`, `53177086945`, `53177086913`）；Core与U28日志各为3227 tests / OK；manifest 29/0/2。原#554保留历史，不重复合并。
+- **U13 PR #559**：Draft/Open；HEAD `03b31dd23345dea61602fc0f764c8cace65d54a5`；同一main base；1 ahead / 0 behind。Core/U28/Freshness三条已触发工作流均SUCCESS；Core/U28日志各为2980 tests / OK；U13 flow-window专项35项由PR正文记录，待进一步独立核对日志；此路径未触发U27。
+- U13证据登记表为空，故生产成交额分母比值保持UNKNOWN；净额窗口可独立使用，不将不可信分母混入评分。
+- U31仍未注册、调度、部署或生产运行；动态评分、回放、样本外、reviewer身份/证据正文、raw-source lineage、语义融合与跨仓自动同步仍未完成。以上仅为候选分支CI，不是生产验收。
