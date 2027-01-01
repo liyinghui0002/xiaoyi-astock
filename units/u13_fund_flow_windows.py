@@ -201,6 +201,13 @@ def aggregate_fund_flow_windows(
                          ),
                          "source_available_at": row["source_available_at"],
                          "collected_at": row["collected_at"],
+                         # Carry original time evidence through the eligibility projection.
+                         "first_observed_at": row.get("first_observed_at"),
+                         "time_evidence_tier": row.get("time_evidence_tier"),
+                         "availability_lower_bound": row.get("availability_lower_bound"),
+                         "availability_upper_bound": row.get("availability_upper_bound"),
+                         "provider_reported_available_at": row.get("provider_reported_available_at"),
+                         "availability_basis": row.get("availability_basis"),
                          "provider_contract": (vendor, source, amount_unit, flow_definition)}
 
     ordered = [eligible[k] for k in sorted(eligible)]
