@@ -4299,6 +4299,6 @@ Owner 04:58「以上问题，你需要同时解决啊，不解决这个，U30还
 - **U31资料边界**：U31自己的研究档案和跨单元融合知识只向全局自我学习系统开放；学习系统可按需只读索取。U31不向其他业务单元分享这些资料，不向上游写回、不控制或门禁任何单元。U31特别推荐业务结果仍按既定用户/报告输出。
 - **学习系统边界**：学习系统不得写回、覆盖、改变单元评分/阈值/候选池/正式票/调度；它可提出优化建议，各单元在自身边界内独立评估。学习系统故障不得阻断业务运行。
 - **业务隔离**：A股专属股票/策略/交易/持仓知识留在A股业务域；中央全局学习库只接收可迁移的通用方法及脱敏来源元数据，经独立复核后采纳。U08私有数据永不进入。
-- **实现状态（PR #554当前候选，精确HEAD `f4dcd6e4a49716d9c2306b26cb9c583d0e76ab7e`）**：已具备唯一只读入口 `ci/u31_recommendation_entry.py`，在内部新鲜构建权威manifest并调用矩阵适配器；理由融合当前仅做精确规范化文本去重，不推断语义互补/冲突；动态维度validator仅做结构与资格校验，不计算分数。四条workflow全部SUCCESS，全仓3221 tests通过；动态维度测试25项、统一规则文档守卫7项，manifest 29/0/2。并行风险回执修正将未经认证的自报True风险标志保留为unverified warning，不直接作为U31 veto。尚未完成动态维度正式评分/交互增量验证/历史回放/样本外、raw-source lineage可信认证、风险reviewer身份与证据内容核验；无跨仓自动拉取器/自动hook/生产运行回执。PR #554仍Draft/Open；U31未注册、未调度、未部署。
+- **实现状态（PR #554当前候选，代码HEAD `6055f697299278319a83adab079b73e0d213394c`）**：已具备唯一只读入口 `ci/u31_recommendation_entry.py`，在内部新鲜构建权威manifest并调用矩阵适配器；理由融合当前仅做精确规范化文本去重，不推断语义互补/冲突；动态维度validator只校验结构。最新fail-closed修正将 `structurally_validated` 与 `formal_scoring_eligible` 分离；没有可信验证回执认证、事实真实性认证和raw-source lineage认证时，正式评分资格恒False，调用方自报认证字段不能解锁。四条workflow全部SUCCESS，全仓3222 tests通过；动态维度测试26项、统一规则文档守卫7项，manifest 29/0/2。动态维度正式评分/交互增量验证/历史回放/样本外、可信raw-source lineage、风险reviewer身份与证据内容核验仍未完成；无跨仓自动拉取器/自动hook/生产运行回执。PR #554仍Draft/Open；U31未注册、未调度、未部署。
 
 权威契约：`docs/U31_RESONANCE_EVIDENCE_MATRIX_CONTRACT.md`、`docs/U31_SELF_LEARNING_SYSTEM_INTERFACE.md`；动态维度结构校验：`core/u31_dynamic_dimension_contract.py`；全局学习索引：中央云仓`GPT_SELF_LEARNING_INDEX.md`。
