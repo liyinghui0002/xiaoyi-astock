@@ -1023,7 +1023,7 @@ class GeneralFusionViewConsumptionGuards(unittest.TestCase):
         self.assertEqual(evidence["u01_leader"]["reason_type"], "capital_flow")
         self.assertEqual(evidence["u01_leader"]["reason_id"], "u01:capital:1")
         self.assertEqual(evidence["u02_second_leader"]["reason_type"], "price_volume")
-        self.assertEqual(r["summary"]["formal_ticket_unit_count"], 2)
+        self.assertEqual(item["formal_unit_count"], 2)
 
     def test_multiple_units_are_parallel_not_merged(self):
         other = self.root / "u05_view.json"
