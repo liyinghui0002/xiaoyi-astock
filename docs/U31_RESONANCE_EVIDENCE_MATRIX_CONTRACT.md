@@ -143,11 +143,14 @@ Owner 09:34 +08 澄清「我只是一个比喻，他可以扩展到任何一个�
 契约已写 / 原型代码存在 / 本地守卫测试 / 精确 HEAD CI / 已合并 / 规则四方接线 / 架构审查 / 独立单元实现 / registry 注册 / 调度组与 cron / 部署 / 自然运行回执 / 真实行情验收 / 生产验收互不冒充。
 
 **重启条件**：① 来源独立性、重复引用、观点分歧、证据缺失、输出稳定性在历史快照与隔离测试中复核通过；② Owner 显式指令已收到（2027-01-01 07:47 +08，M-00 限定授权事后综合评分），仍须完成文档化架构修订与准入核销（演进稿 §7 / M-03 四步）；段 116 落地到达层只读证据与负向守卫、段 118 落地逐单元可核验观察与口径敏感性对照，**均不等于准入核销或综合评分实现**；③ Owner 批准 U31 从只读原型进入独立单元实现并指定审核时点/调度组；④ 权威个股成分映射、消息发布时间、真实 PIT K 线具备后才可增强对应维度；⑤ 59-B 呼应升格仍须 `checkpoint_ready` 且 59-C 上界 >0；⑥ U31 自然运行中是否默认启用 `--fund-fusion` 属独立 Owner 决策，本轮只提供可选只读消费；⑦ 段 123 起任意新单元实例须按通用契约 §二「同步优化升级式升级」纪律逐项同步与验收，是否默认启用 `--fusion-view` 亦属独立 Owner 决策，本轮只提供可选只读消费。 ⑧ 段 125 云仓 `API_MCP_CONNECTOR_SYNC_20270101.md` 登记的 10 个已连接 MCP/API 连接器**只作能力资料与可核查来源**，不改变本契约任何接口、信封恒值或重启条件；是否用某一连接器做只读核查、是否把核查结果作为已发布事实进入事实池并确立 PIT/时间戳口径、是否据通用契约扩展到新单元实例，均须 Owner 单独决策，连接状态本身不构成授权。⑨ 段 127 云仓 `API_MCP_DATA_INTERFACE_REGISTRY_001` （`data_interfaces/api_mcp_connectors.json`）同为**只读资料接口登记**，不改变本契约任何接口、信封恒值或重启条件，不构成接口接线、只读核查授权或事实入池；其 `u31_gap_mapping` 仅为能力标签，接口守卫当前未纳入云仓既有 workflow、未调度。 ⑩ 段 130（M-21 + M-22）的 `U13_FUSION_VIEW_ENVELOPE_ADAPTER_001` 为**只读信封适配**，`CONNECTOR_READONLY_PROBE_001` 为**首次真实只读核查回执**，`PIT_INGESTION_GATE.md` 为**事实池准入口径**；三者均不改变本契约任何接口、信封恒值或重启条件，不构成事实入池、权威 PIT 数据具备、架构审查通过或 M-00 到达条件已满足；核查结果经判定 `not_ingested_pit_not_eligible`，`pit_eligible_claim` 恒 `False`；云仓守卫纳入 workflow 文件不等于云端已运行或 U31 已被注册/调度/部署。
-
+ ⑪ 段 132（M-23）的 `U31_INDEPENDENT_BALLOT_REGISTRATION_VERIFICATION_001` 与云仓 `U31_REGISTRATION_READINESS_001` 为**只读独立选票核验与注册准入证据链**：独立选票属性 12/12 可核验通过、14 个注册准入 gate 证据分类闭合；`registration_verdict=not_adjudicated`、`adjudication=none`、`registry_entry_created` / `scheduled` / `deployed` 恒 `False`。两者均不改变本契约任何接口、信封恒值或重启条件，不构成 U31 注册、综合评分启用、架构审查通过、M-03 准入核销、调度或部署；验证通过不等于已实现四周期评分或生产验收，§48.6「不得把文档决议写成代码或生产完成」继续有效。
 ## 七、验收命令
 
 ```
 python3 tests/test_u31_resonance_evidence_matrix.py -v   # 46 项（段 123 由 38 → 46）
+python3 tests/test_u31_independent_ballot_registration_verification.py -v   # 16 项（段 132）
+python3 ci/u31_independent_ballot_registration_verification.py --matrix <U31 入口 JSON> \
+  --registry <云仓注册准备件 JSON> --format markdown
 python3 tests/test_u13_fund_attitude_fusion_view.py -v   # 16 项（段 121）
 python3 tests/test_u11_theme_heat_fusion_view.py -v   # 16 项（段 123）
 python3 tests/test_u13_fund_fusion_view_envelope_adapter.py -v   # 12 项（段 130）
@@ -233,3 +236,5 @@ main 基线全量测试存在 3 项已登记的历史墙钟依赖 fixture 失败
 9. **UNKNOWN 与推荐纪律**：未知不填零、不因缺失维度缩小分母而虚增总分；证据不完整时标记 `provisional/insufficient`，不输出特别推荐；特别推荐不设数量配额，达不到条件允许零推荐。
 10. **输出隔离**：U31 结论不得回流为上游输入，不参与任何上游单元自我选票，不构成中央门禁或审批。
 11. **阶段状态**：当前代码是只读矩阵原型；四周期评分、排序、特别推荐、动态单元发现和注册/调度均未实现/未启用。代码、测试、架构审查、注册、调度、部署、自然运行和真实环境验收分别记录，不得混称完成。
+
+**段 132 本地验收补记（未冒充精确 HEAD CI）**：`U31_INDEPENDENT_BALLOT_REGISTRATION_VERIFICATION_001`（契约 `docs/U31_INDEPENDENT_BALLOT_REGISTRATION_VERIFICATION_CONTRACT.md`、16 项守卫）把 §48.6 权力边界、M-00「接到」与 M-13「独立、互相协同、互不干扰」、治理恒值与入口 AST 取证做成 **12/12 独立选票可核验通过**；注册准入 14 gates 证据链闭合（G03 实测 `11/30` `evidence_absent`）。云仓 `data_interfaces/u31_registration_readiness.json` 与 10 项守卫同步。全量 3078 tests OK / 0 failures、preflight `pass`、manifest 29/0/2、云仓 26/0；**三条红线不变、不成为 U31 前置门槛、不改任何单元选票机制、不启用评分、不注册 U31**。

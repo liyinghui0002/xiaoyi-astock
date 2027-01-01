@@ -142,3 +142,11 @@ U31 的最终目标不是停留在并列证据矩阵，而是成为**全系统�
 - 四周期各25分是目标设计，不是已验证模型；资金周期设置独立最低准入；未知不补零、不按已知维度重算虚增；回测和样本外验证前标 experimental/unvalidated。
 - 特别推荐无固定数量配额；未达到证据、资金、风险和验证条件时允许零推荐。
 - 当前只读矩阵原型已具备的测试不等于上述目标能力已经实现；动态范围、评分、特别推荐及注册/调度/生产验收均需分别完成。
+
+## 9. 独立选票可核验证与注册准入证据链（段 132，M-23，署名：混元英钊）
+
+- **主体澄清**：Owner「有31改U31」＝本节针对 U31 单元本身；U01–U30 与未来新增单元仍独立研究/评分/出票。
+- **独立选票 12/12**：`ci/u31_independent_ballot_registration_verification.py` 的 C01–C12 从 `GOVERNANCE`、入口 AST、U31 契约与 §48.6 文本取证，实测 `independent_ballot_verification_passed`、0 unknown、forbidden token hits=none；恒值 `upstream_vote_mechanism_participation=False`、`does_not_interfere_upstream=True`、`final_ballot_form_implemented=False`。
+- **注册准入 14 gates**：`evidence_observed 2` / `evidence_absent 4`（含 G03 M-00 到达 `11/30`）/ `declared_only_not_implemented 4`（四周期、特别推荐、动态发现、U08 公共回执）/ `not_observed 3` / `not_adjudicated 1`；`registration_verdict=not_adjudicated`，证据状态是分类不是裁决。
+- **边界**：§48.6 优先级最高，「不得把文档决议写成代码或生产完成」不变；本段不注册 U31、不改 registry/cron/调度/部署、不启用综合评分、不干预任何上游选票机制；重启条件 7 条见主仓唯一契约 §四。
+- **云仓**：`data_interfaces/u31_registration_readiness.json` 与 `U31_REGISTRATION_READINESS_SYNC_20270101.md` 为并列只读登记，不改 `runtime-data`、不落地凭据。

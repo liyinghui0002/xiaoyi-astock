@@ -1,0 +1,91 @@
+# U31 独立选票与注册准入验证契约（段 132，M-23）
+
+**规则 ID**：`U31_INDEPENDENT_BALLOT_REGISTRATION_VERIFICATION_001`　**署名**：混元英钊
+**唯一入口**：`ci/u31_independent_ballot_registration_verification.py`　**守卫**：`tests/test_u31_independent_ballot_registration_verification.py`
+
+## 一、触发与授权边界
+
+Owner 10:48 +08「继续完成有31小单元。尽量让他验证通过注册并能。进行。独立选票。」并追加澄清「有31改U31」＝**本轮主体是 U31 单元本身**，不是「31 个小单元」整体；U01–U30 及未来新增单元仍各自独立研究、独立评分、独立出票。
+
+**最高优先级依据**：`docs/blueprint.md` §48.6（Owner 最新明确架构决议）明确 U31 是最终跨单元综合审核与特别推荐单元，只消费上游已发布输出、在 U31 自身命名空间独立综合评分；U01–U30 与未来单元始终独立出票；U31 不干预上游任何评分机制、候选、票箱、策略、阈值、运行或调度。同时 §48.6 明确「当前候选分支中的 U31 代码仍是无综合分只读矩阵原型，四周期评分、特别推荐、动态新单元发现及 U08 安全公共回执仍待实现和验证；**不得把文档决议写成代码或生产完成**」，首版阈值须经历史回放与样本外验证、架构审查后才可另行申请注册/调度/部署。
+
+因此「尽量验证通过注册 + 独立选票」的合规落地为：**把「独立选票/不干预上游」做成 12 项机器可核验并通过的事实**，并**把注册准入 14 个 gate 的证据链逐项闭合**；`adjudication=none`、`registration_verdict=not_adjudicated`、`registry_entry_created=False`、`scheduled=False`、`deployed=False`。**本契约不注册 U31、不启用综合评分、不改任何上游单元选票机制**。
+
+## 二、治理恒值（与 U31 唯一契约同构）
+
+| 键 | 恒值 |
+|---|---|
+| `adjudication` | `none`（零裁决） |
+| `fail_open` / `double_negative` / `zero_network` / `zero_clock` / `default_stdout_never_writes_disk` | `True` |
+| `no_registry_mutation` / `no_schedule_mutation` / `no_deployment` / `no_upstream_interference` / `no_composite_scoring_enablement` | `True` |
+| `registry_entry_created` / `scheduled` / `deployed` | `False` |
+
+只读、零网络、零时钟、零日历、不读 GitHub、缺省 stdout 不写盘；缺文件/解析失败一律 fail-open 降 `unknown`，不抛异常、不凑数、不裁决。
+
+## 三、独立选票核验层（`independent_ballot`）
+
+`property=u31_publishes_independently_in_own_namespace_never_upstream`；12 项检查各带 `check_id` / `title` / `evidence_source` / `evidence_state` / `verified` / `basis`，证据状态是分类不是裁决：
+
+| 检查 | 取证来源 | 核验内容 |
+|---|---|---|
+| C01 | `GOVERNANCE` | `upstream_vote_mechanism_participation=False`（M-00 唯一红线） |
+| C02 | `GOVERNANCE` | `writes_upstream` / `writes_runtime` / `blocks_upstream` 均 `False` |
+| C03 | `GOVERNANCE` | 到达层非门禁、非评分触发器、`non_gate`/`fail_open` 为真 |
+| C04 | `GOVERNANCE` | 当前原型 `vote=False`、`adjudication=none`、无综合分/排名 |
+| C05 | 入口源码 AST NAME/Attribute | 无等待/催办/派发/注册/网络/时钟 forbidden token |
+| C06 | `GOVERNANCE` | `ordering=symbol_lexicographic_stable_not_ranking`（自身命名空间稳定顺序） |
+| C07 | 入口源码文本 | 不 import `units`，只消费已发布输出/事实 |
+| C08 | U31 契约 §三 | 票定义只读 `latest.json` + `PICK_BOXES`；逐单元观察描述性 |
+| C09 | 大蓝图 §48.6 | 权力边界「不干预上游任何评分机制、候选、票箱、策略、阈值、运行或调度」 |
+| C10 | 大蓝图 / U31 契约 §二 | M-00「接到」与 M-13「每个单元独立、互相协同、互不干扰」 |
+| C11 | `GOVERNANCE` | 注册/调度/部署恒为未发生、`owner_architecture_amendment_required=True` |
+| C12 | 大蓝图 §48.6 | 双向语义：上游独立出票 + U31 自身命名空间独立评分 |
+
+恒值：`upstream_vote_mechanism_participation=False`、`does_not_interfere_upstream=True`、`independent_namespace=u31_cross_unit_resonance_read_only_parallel_evidence_matrix`、`current_ballot_form=read_only_parallel_evidence_matrix_no_composite_score`、`final_ballot_form_implemented=False`。实测 **12/12 → `independent_ballot_verification_passed`**（`runtime-data` `7b2ee568` 只读快照、`/tmp/u31_seg129.json` 唯一入口产物）。
+
+> **双负向**：验证通过的是「U31 独立出票、不干预上游」属性与注册准入证据链，**不等于** U31 已实现四周期评分/特别推荐、已通过架构审查、已注册、已调度、已部署或已生产验收；反过来，`registration_verdict=not_adjudicated` 也不等于代码未合入候选分支、验证失败或违规。
+
+## 四、注册准入证据链（`registration_readiness`）
+
+14 个 gate 按 `gate_id` 字典序稳定输出（不是排名），各带 `evidence_source` / `evidence_tier` / `evidence_state` / `requires` / `basis`。证据状态取值：`evidence_observed` / `evidence_absent` / `declared_only_not_implemented` / `not_observed` / `not_adjudicated` / `unknown`（fail-open）。
+
+| Gate | 实测状态 | 重启条件 |
+|---|---|---|
+| G01_architecture_direction | `evidence_observed` | §48.6 已确认架构方向 |
+| G02_readonly_prototype_guards | `evidence_observed` | 只读原型 + 46 项守卫 + 全量测试 + 精确 HEAD CI |
+| G03_m00_ticket_arrival | `evidence_absent` | M-00：需**接到**全部声明性前缀已发布推荐票（实测 `11/30`） |
+| G04_four_cycle_scoring | `declared_only_not_implemented` | §48.6 四周期 100 分制独立实现与隔离负向验收 |
+| G05_special_recommendation | `declared_only_not_implemented` | §48.6 特别推荐与资金周期最低准入 |
+| G06_dynamic_unit_discovery | `declared_only_not_implemented` | §48.6 动态纳入所有已注册合格单元（含 U32+） |
+| G07_u08_safe_public_receipt | `declared_only_not_implemented` | §48.6 U08 白名单净化最小公共输出 |
+| G08_replay_and_oos_validation | `not_observed` | 首版阈值历史回放与样本外验证 |
+| G09_architecture_review | `not_observed` | §48.6 架构审查通过 |
+| G10_m03_admission | `not_adjudicated` | M-03 四步准入核销（演进稿 §7） |
+| G11_registry_entry | `evidence_absent` | Owner 单独批准注册后写 registry/PLANNED（本脚本永不代做） |
+| G12_schedule_and_cron | `evidence_absent` | Owner 指定审核时点/调度组与 cron |
+| G13_deployment | `evidence_absent` | 架构审查、注册与调度完成后的独立部署决策 |
+| G14_natural_run_and_production | `not_observed` | 自然运行回执、真实行情验收与生产验收 |
+
+**重启条件**：④ Owner 批准进入独立单元实现并指定审核时点/调度组；⑤ 文档化架构修订与 M-03 四步准入核销；⑥ 四周期评分/特别推荐/动态发现/U08 安全公共回执独立实现与验证；⑦ 首版阈值历史回放与样本外验证；⑧ 架构审查；⑨ 权威成分映射/消息发布时间/真实 PIT K 线；⑩ 四方规则接线、main 母版/SYS-01、cron 均为独立 Owner 决策。
+
+## 五、云仓同步件
+
+`API_MCP` 系列之外的独立注册准备层：`ai-cloud-workstation/data_interfaces/u31_registration_readiness.json`（`U31_REGISTRATION_READINESS_001`，`layer=cloud_vault_u31_registration_readiness_read_only`）、`U31_REGISTRATION_READINESS_SYNC_20270101.md`（人读权威件）、`data_interfaces/u31-registration-readiness-guards.test.mjs`（守卫，受既有 `data-interface-guards-ci.yml` 的 `paths: data_interfaces/**` 覆盖）、`docs/self_learning/2027-01-01-u31-registration-readiness-summary.md`。**云仓件不落地任何凭据、Header 值或内部代理地址，且 `registry_entry_created=false` 恒值不变**。
+
+## 六、状态分层与不冒充
+
+架构方向已确认 / 只读原型与守卫 / **独立选票可核验证（12/12）** / **注册准入证据链（14 gates）** / 契约与记录同步 / 精确 HEAD CI / 已合并 / 架构审查 / M-03 准入核销 / 四周期评分实现 / 特别推荐 / 动态单元发现 / U08 安全公共回执 / 历史回放与样本外验证 / registry 注册 / 调度组与 cron / 部署 / 自然运行回执 / 真实行情验收 / 生产验收 **互不冒充**。
+
+三条红线（M-00 / M-13 / 各原小单元与总框架红线）不变；不写 main、不合并、不改 `registry.py` / `PLANNED` / `run_group` / cron / `units/*` / `core/*` / `runtime-data` / U31 入口与 `GOVERNANCE` 恒值 / `ticket_arrival` / `summary`；不注册、不调度、不部署、不接线四方共享文件、不复活 #519 加权排序、不启用综合评分、不做真实 API 调用、不落地凭据。
+
+## 七、验收命令
+
+```bash
+python3 ci/u31_independent_ballot_registration_verification.py --matrix <U31 入口 JSON> \
+  --registry <云仓注册准备件 JSON> --format markdown
+python3 tests/test_u31_independent_ballot_registration_verification.py -v   # 16 项
+node --test data_interfaces/*.test.mjs                                      # 云仓
+python3 -m unittest discover -s tests
+python3 ci/xiaoyi_full_mode_preflight.py --root .
+python3 ci/governance_manifest.py --check
+```
