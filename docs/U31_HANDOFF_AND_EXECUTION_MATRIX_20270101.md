@@ -105,3 +105,16 @@
 只有同时具备权威身份/公开契约/隐私验证、正式票归一化、风险证据核验、唯一入口接线、理由事实lineage、四周期评分与置信度、历史回放/样本外、上下游隔离负测和架构审查/M-03核销，才能升级U31阶段。
 
 **当前结论：** 已从“只读矩阵原型”推进到“候选决策适配层”；尚未完成动态身份发现、适配器接线、事实血缘、四周期评分和历史验证；未注册、未调度、未部署、未生产验收。
+
+
+## 8. 并行代码修复候选（2027-01-01）
+
+- PR #535： https://github.com/liyinghui0002/xiaoyi-astock/pull/535
+- 分支 `fix/u31-separate-cycle-evidence-and-strict-bools-20270101`，基于PR #532精确HEAD `fe3d1d949b2366ac8741bf6bedf64ca396034fa8`，自身提交 `a123e03b9f1ccaec051d4bb6286b23cce2fc75a7`，1 ahead / 0 behind其base；Draft。
+- 变更范围仅限U31两个策略纯函数与对应测试：
+  1. 风险、市场接受度、强化条件严格bool；字符串"false"/"true"和整数1不再被truthiness误判。
+  2. 私有状态必须明确为False才允许进入，缺失/非bool状态拒绝为UNKNOWN。
+  3. 同一单元重复行只计一次，并披露重复行及理由/lineage冲突。
+  4. 四周期策略改为并行证据层级（cycle_support/enhanced/top），明确 recommendation_decision=False；不再把2/4周期层级包装成最终特别推荐。
+- 当前Actions只有Freshness Run `53083716099` FAIL；日志显示失败原因是PR #535的目标base分支（PR #532分支）落后main 2个提交。该堆叠PR没有触发U28/U27单测工作流，因此**尚无仓库CI单测回执**。不得把逻辑推演冒充代码测试通过。
+- 后续动作：待PR #532同步main后，重新核对PR #535 base/head；由Owner决定是否将堆叠PR保留为独立审查或吸收进#532；必须对精确HEAD执行对应单测，再考虑合并。当前未合并、未接生产入口。
