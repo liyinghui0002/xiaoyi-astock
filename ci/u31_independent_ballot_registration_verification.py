@@ -271,7 +271,7 @@ GATE_REQUIRES = {
     "G04_four_cycle_scoring": "§48.7 四周期100分制作为并行解释/评分支线独立实现与隔离负向验收",
     "G05_special_recommendation": "§48.7 两个不同合格业务单元正式触发即基础特别推荐；3+强化需理由互补/市场接受度/事实质量支持",
     "G06_dynamic_unit_discovery": "§48.7 动态纳入所有已注册合格单元（含未来 U32+）",
-    "§48.7 U08 白名单净化最小公共输出与无法证明则排除",
+    "G07_u08_safe_public_receipt": "§48.7 U08 白名单净化最小公共输出与无法证明则排除",
     "G08_replay_and_oos_validation": "§48.7 强化层级/评分首版历史回放与样本外验证；未验证前 experimental/unvalidated",
     "G09_architecture_review": "§48.7 架构审查通过",
     "G10_m03_admission": "M-03 四步准入核销（演进稿 §7）",
