@@ -62,6 +62,45 @@ MATRIX_STATES = (
 )
 ATTRIBUTION = "unit_declared_main_line_exact_name_match"
 
+# Owner 唯一红线 M-00 的声明性范围：U01–U30（署名：混元英钊）。
+# 这是「接到前 30 个小单元已发布推荐票」的口径声明，不是 registry 名单、
+# 不是注册状态、不是调度清单；U30 未注册、U08 私有排除，均不在此臆造。
+DECLARED_TICKET_PREFIXES = tuple(f"u{i:02d}" for i in range(1, 31))
+TICKET_ARRIVAL_STATES = (
+    "not_evaluated", "no_declared_tickets_received", "partial_tickets_received",
+    "all_declared_tickets_received",
+)
+TICKET_ARRIVAL_BASE: dict[str, Any] = {
+    "state": "not_evaluated",
+    "declaration_basis": "owner_m00_u01_u30_scope",
+    "declared_unit_prefixes": list(DECLARED_TICKET_PREFIXES),
+    "declared_prefix_count": len(DECLARED_TICKET_PREFIXES),
+    "registry_based": False,
+    "authoritative_unit_roster": False,
+    "ticket_definition": ("unit_latest_json_published_with_caller_verified_data_date"
+                          "_and_at_least_one_symbol_bearing_pick_box_row"),
+    "published_output_units": [],
+    "published_ticket_units": [],
+    "received_declared_prefixes": [],
+    "received_declared_prefix_count": 0,
+    "missing_declared_prefixes": [],
+    "undeclared_loaded_units": [],
+    "review_eligible": False,
+    "review_eligible_is_gate": False,
+    "review_eligible_is_score_trigger": False,
+    "matrix_emission_independent": True,
+    "no_wait": True,
+    "no_chase": True,
+    "no_padding": True,
+    "no_blocking": True,
+    "upstream_vote_mechanism_participation": False,
+    "output_reflow_to_upstream": False,
+    "note": ("只消费已发布公开输出，登记 M-00「接到前 30 个小单元（U01–U30）已发布推荐票」的到达事实；"
+             "票未到齐不等待、不催办、不阻塞、不凑数；missing 只是 UNKNOWN 观察差集，不是失败或待办；"
+             "review_eligible 仅为描述性到达标记，不触发评分、不建门禁、不改调度、不回流为上游输入；"
+             "本原型无评分能力，不控制也不参与其他独立单元的自我选票机制"),
+}
+
 # Descriptive structure labels only. Never a score, band, rank or threshold.
 COMPLETENESS_LABELS = (
     "multi_unit_independent_sources_with_fund_and_shape",
@@ -93,6 +132,10 @@ GOVERNANCE = {
     "u08_excluded": True,
     "evidence_completeness_is_score_like": False,
     "owner_architecture_amendment_required": True,
+    "ticket_arrival_is_gate": False,
+    "ticket_readiness_is_descriptive_only": True,
+    "upstream_vote_mechanism_participation": False,
+    "review_eligible_is_score_trigger": False,
     "blueprint_source": "PR #525 docs/blueprint-evolution/ (candidate, not main authoritative)",
 }
 
@@ -106,6 +149,7 @@ LIMITATIONS = (
     "曲线/位置/技术形态复用 core.features.kline_features 与已发布 market_kline_daily_* 事实；knowledge_mode=public_history_reconstruction、source_timestamp=missing 时不冒充系统采集 PIT",
     "U26 案例库共识只作历史交叉对照，不与当日公开输出混算；U30 价格响应未注册/无公开输出，一律 not_observed",
     "--review-lag-hours 只是调用方声明的元数据，不读时钟、不推断时间、不改 cron 或调度组",
+    "ticket_arrival 只登记已发布推荐票到达事实，不等待/不催办/不阻塞/不凑数；票到齐也不触发评分或门禁，不控制也不参与其他独立单元的自我选票机制",
     "unknown / insufficient_data / 无充分共振候选 不等于资金不认可、消息不存在或单元判断错误",
 )
 
@@ -176,6 +220,57 @@ def load_outputs(outputs_dir: Path, data_date: str) -> tuple[list[dict[str, Any]
     for key in ("units_loaded", "units_skipped_date", "units_excluded"):
         meta[key] = sorted(set(meta[key]))
     return documents, meta
+
+
+def _ticket_arrival(documents: list[dict[str, Any]],
+                    meta: dict[str, Any]) -> dict[str, Any]:
+    """M-00 arrival evidence: read-only, descriptive, never a gate or trigger.
+
+    Only counts already-published ``latest.json`` documents whose
+    ``data_date`` matches the caller-verified date. It does not wait, chase,
+    poll, pad, retry, block or write anything back; the declared U01-U30
+    prefix set is an Owner-scope declaration, not a registry roster.
+    """
+    out = dict(TICKET_ARRIVAL_BASE)
+    declared = set(DECLARED_TICKET_PREFIXES)
+    loaded = sorted({doc["unit_id"] for doc in documents})
+    # A published output with no symbol-bearing ticket-box row is NOT a
+    # published recommendation ticket; empty boxes are never padded in.
+    ticket_units = sorted({
+        doc["unit_id"] for doc in documents
+        if any(str(row.get("symbol") or "").strip()
+               for _box, row in _items(doc["payload"], PICK_BOXES))
+    })
+    prefixes: set[str] = set()
+    undeclared: list[str] = []
+    for uid in loaded:
+        prefix = uid.split("_", 1)[0]
+        if prefix not in declared:
+            undeclared.append(uid)
+    for uid in ticket_units:
+        prefix = uid.split("_", 1)[0]
+        if prefix in declared:
+            prefixes.add(prefix)
+    received = sorted(prefixes)
+    missing = sorted(declared - prefixes)
+    out["declared_unit_prefixes"] = list(DECLARED_TICKET_PREFIXES)
+    out["published_output_units"] = loaded
+    out["published_ticket_units"] = ticket_units
+    out["received_declared_prefixes"] = received
+    out["received_declared_prefix_count"] = len(received)
+    out["missing_declared_prefixes"] = missing
+    out["undeclared_loaded_units"] = sorted(undeclared)
+    out["documents_loaded"] = len(documents)
+    out["units_skipped_date"] = list(meta.get("units_skipped_date") or [])
+    out["units_excluded"] = list(meta.get("units_excluded") or [])
+    if not received:
+        out["state"] = "no_declared_tickets_received"
+    elif not missing:
+        out["state"] = "all_declared_tickets_received"
+        out["review_eligible"] = True
+    else:
+        out["state"] = "partial_tickets_received"
+    return out
 
 
 def _items(payload: dict[str, Any], boxes: tuple[str, ...]) -> list[tuple[str, dict[str, Any]]]:
@@ -410,6 +505,7 @@ def build_matrix(outputs_dir: Path,
                             if review_lag_hours is not None else "未提供，不臆造审核时点"),
         "governance": dict(GOVERNANCE),
         "inputs": {},
+        "ticket_arrival": dict(TICKET_ARRIVAL_BASE),
         "summary": {},
         "items": [],
         "case_consensus_crosscheck": None,
@@ -434,6 +530,7 @@ def build_matrix(outputs_dir: Path,
         "strong_boxes": sorted(STRONG_BOXES),
         "negative_boxes": list(NEGATIVE_BOXES),
     }
+    result["ticket_arrival"] = _ticket_arrival(documents, meta)
     if not outputs_dir.is_dir() or meta["files_seen"] == 0:
         result["status"] = "no_outputs"
         return result
@@ -697,6 +794,11 @@ def markdown_report(result: dict[str, Any]) -> str:
         f"- 治理：`composite_score=False` / `ranking=False` / `vote=False` / "
         f"`adjudication=none` / `non_gate=True` / `registered=False` / `deployed=False`",
         f"- 排列：`{GOVERNANCE['ordering']}`",
+        f"- 推荐票到达（M-00，仅描述）：`{result['ticket_arrival']['state']}`，"
+        f"已接到 {result['ticket_arrival']['received_declared_prefix_count']}/"
+        f"{result['ticket_arrival']['declared_prefix_count']}；"
+        f"`review_eligible={result['ticket_arrival']['review_eligible']}`"
+        "（非门禁、不触发评分、票未到齐不等待/不催办/不阻塞/不凑数）",
         "",
     ]
     if result["status"] != "matrix_ready":

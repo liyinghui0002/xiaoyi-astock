@@ -24,7 +24,7 @@
 | 调用方参数 | `--data-date`（必填）、`--facts-dir`、`--cases`、`--review-lag-hours`、`--format`、`--output` |
 | 唯一入口 | `ci/u31_resonance_evidence_matrix.py` |
 | 唯一契约 | `docs/U31_RESONANCE_EVIDENCE_MATRIX_CONTRACT.md` |
-| 守卫 | `tests/test_u31_resonance_evidence_matrix.py`（18 项） |
+| 守卫 | `tests/test_u31_resonance_evidence_matrix.py`（27 项；段 116 由 18 项扩充，含 M-00 到达层负向守卫） |
 | 注册/调度 | 均无；不写 `registry.py`、`PLANNED`、`ci/run_group.py`、`ci/schedule_registry.py`、cron |
 | 审核时点 | `--review-lag-hours` 仅元数据；现有 cron 最晚 `afterhours` UTC 7:10 / `watchdog` UTC 7:45，18:10–19:10 北京无对应组，须 Owner 单独指定 |
 
@@ -51,13 +51,13 @@
 
 24 单元 → 127 并列证据行、46 多单元、36 来源独立、15 来源未知、2 `fund_backed`、12 消息线索、25 题材命中、25 板块命中、14 K 线形态、45 待二次审核重合观察行（其中 2 行带资金支撑）；support 131 / observe 104 / doubted 0；U26 120 案例 → 11 历史共识组（仅交叉对照）。两个「来源独立 + 资金支撑 + K 线形态」结构标签行：`sz002268`（8 单元）、`sz002439`（6 单元）——结构描述，**不是推荐或排名**。
 
-18 项守卫 OK；main 全量 2990 项中 3 项为已登记的墙钟依赖历史 fixture 失败，与本原型无关。
+27 项守卫 OK（段 116 后）；main 全量 2999 项中 3 项为已登记的墙钟依赖历史 fixture 失败，与本原型无关。
 
 ## 6. 准入清单（须 Owner 逐项核销）
 
 | # | 门槛 | 当前 |
 |---|---|---|
-| 1 | 历史快照 / 隔离测试验证来源独立性、重复引用、观点分歧、证据缺失、输出稳定性 | 18 项守卫已覆盖，待独立架构审查 |
+| 1 | 历史快照 / 隔离测试验证来源独立性、重复引用、观点分歧、证据缺失、输出稳定性 | 27 项守卫已覆盖，待独立架构审查 |
 | 2 | 「不合并总分、不排名」是否修订 | **Owner 显式指令已收到（2027-01-01 07:47 +08，M-00）**：授权 30 单元票出齐之后的下游事后综合评分，限定不得控制/参与独立单元自我选票机制；**文档化架构修订与实现准入未完成**，原型仍无总分/无排名；不复活 #519 中央加权排序 |
 | 3 | 架构审查通过后才决定独立单元实现 | 待 Owner |
 | 4 | registry / 六域映射正式纳入 | 未纳入 |
@@ -71,6 +71,15 @@
 - 时序边界：只消费已发布推荐票、输出在其后、不反向牵引/提前干预/阻塞出票。权力边界：评分只作用于 U31 自身下游审核输出、不写回上游、不改单元评分/候选/推荐状态/策略参数/阈值/调度、不投票覆盖、不建跨单元门禁、输出不回流为上游输入。
 - 权威口径与标记索引：演进补充稿头部红线块与 §9、矩阵 §G、接手 README §11、审计稿 §8；主仓登记表见 `docs/blueprint.md` 段 115 续节。
 - **GPT 设置原始要求溯源（M-13）**：M-13｜GPT 设置原始要求溯源（U31 自动按这个）：原大蓝图与 GPT 设置时已有「每个单元独立、互相协同、互不干扰」「先独立运行、观察真实结果，再做跨模块综合；综合层只消费各单元已产出的结果，不反向成为各单元的前置门槛」「统一汇总器独立读取并形成一份推荐报告，保留子策略原始评分并另算综合参考分；汇总器未完成不影响单元启动和观察记录」（云仓 `TASK_SYSTEM_PROGRESS_BOARD.md` 2026-12-21、`AI_WORK_METHOD.md` §14.3；main `docs/blueprint.md` §十五/§43.5/§46 章首）。**U31 自动遵循，无需额外授权**；M-00 是其在 U31 语境下的具体化而非新造红线。措辞按 Owner 纠正为「**接到**前 30 个小单元（U01–U30）已发布推荐票」，不是「接单前」的时间点；票未到齐不等待、不催办、不阻塞、不凑数。完整原文与索引见 PR #525 演进补充稿 §9.0 / 矩阵 §G / README §11。
+
+## 6.3 推荐票到达只读证据层（段 116，M-00 代码级落地，署名：混元英钊）
+
+- **新增顶层字段** `ticket_arrival`：`DECLARED_TICKET_PREFIXES` = `u01`–`u30`（Owner M-00 声明性前缀，`registry_based=False`、`authoritative_unit_roster=False`）；`ticket_definition` 要求已发布 `latest.json` 的 `data_date` 与调用方核实日期一致且至少一行带 symbol 的票箱行，空票箱不算票、不凑数。
+- **状态**：`not_evaluated` / `no_declared_tickets_received` / `partial_tickets_received` / `all_declared_tickets_received`；`review_eligible` 仅票全到齐为 `True`，但恒 `review_eligible_is_gate=False`、`review_eligible_is_score_trigger=False`、`matrix_emission_independent=True`；`no_wait/no_chase/no_padding/no_blocking=True`，`upstream_vote_mechanism_participation/output_reflow_to_upstream=False`。
+- **不改**：`MATRIX_STATES`、bounded 早退语义、`status`、`items`、治理恒值中的评分红线、唯一入口参数、registry/调度/cron、上游文件。**不新增接口**，仍为 `ci/u31_resonance_evidence_matrix.py`。
+- **负向守卫**：9 项新增（静态 NAME-token 禁等待/催办/轮询/派发/registry/投票路径；功能覆盖票未到齐仍出矩阵、差集只作 UNKNOWN、空票箱不凑数、上游 `latest.json` 字节不变、bounded 状态、30 票全到齐仍无评分/排名/投票/注册）。
+- **实测（同 `7b2ee568` 快照）**：24 单元已发布输出、11 单元带票箱行 → `partial_tickets_received`、`11/30`、`review_eligible=False`、缺 19 前缀；`items` 与段 113 基线逐字节一致。11/30 只描述该快照，不推断上游出票状态；按 M-00 此快照下二次审核到达条件未满足，原型仍只做并列证据研究。
+- **层级**：到达层是 M-00 的**可核验证据**，不是架构审查通过、不是准入核销、不是综合评分实现、不是门禁。
 
 ## 7. 边界与状态分层
 

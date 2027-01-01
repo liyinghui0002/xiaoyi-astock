@@ -89,3 +89,5 @@
 | 代码修改 | 无（仅文档） | 新增只读原型 763 行、18 项守卫、契约、单元蓝图 | 无（仅文档/回执） |
 | 本地测试 / 精确 HEAD CI | 无 | 18 tests OK；全量 2990 项中 3 项已知基线失败；preflight pass、manifest 29/0/2 | Draft PR #532；精确 HEAD CI 1 SUCCESS / 2 基线 FAILURE（同一 3 fixture） |
 | 已合并 / 注册 / 调度 / 部署 / 自然运行 / 生产验收 | 均未发生 | 均未发生 | 均未发生（Draft PR 交 Owner） |
+
+> **段 116 后续补记（署名：混元英钊）**：上述 18 项守卫 / 2990 tests 为段 113–114 当时的历史数值，不作改写。2027-01-01 08:06 +08「继续优化推进」在唯一入口新增 M-00 只读推荐票到达证据层 `ticket_arrival` 与 9 项负向守卫，当前为 **27 项守卫 / 全量 2999 tests**（3 项仍为同一批已登记墙钟 fixture）；新增档案见 `docs/self_learning/2027-01-01-u31-m00-ticket-arrival-redline-guards.md`，优化报告见 `docs/audit/2027-01-01-u31-m00-ticket-arrival-redline-optimization.md`。

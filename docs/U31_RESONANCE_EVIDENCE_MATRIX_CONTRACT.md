@@ -19,7 +19,7 @@ python ci/u31_resonance_evidence_matrix.py \
   [--output <本地报告>]
 ```
 
-守卫：`tests/test_u31_resonance_evidence_matrix.py`（18 项，含静态红线守卫）。报告：`docs/audit/2027-01-01-u31-resonance-evidence-matrix-check-and-plan.md`。单元蓝图：`docs/unit_blueprints/U31-cross-unit-resonance.md`。接口登记：`docs/deployment.md` 第二十二节。
+守卫：`tests/test_u31_resonance_evidence_matrix.py`（**27 项**，含静态红线守卫与 M-00 到达层负向守卫；段 116 由 18 项扩充）。报告：`docs/audit/2027-01-01-u31-resonance-evidence-matrix-check-and-plan.md`，段 116 优化报告 `docs/audit/2027-01-01-u31-m00-ticket-arrival-redline-optimization.md`。单元蓝图：`docs/unit_blueprints/U31-cross-unit-resonance.md`。接口登记：`docs/deployment.md` 第二十二节。
 
 | 参数 | 语义 | 缺省行为 |
 |---|---|---|
@@ -45,6 +45,8 @@ python ci/u31_resonance_evidence_matrix.py \
 | `registry_entry_created` / `scheduled` / `deployed` | `False` | §7「完成架构审查后再决定是否形成独立单元实现」 |
 | `evidence_completeness_is_score_like` | `False` | §2.5「二次研究等级只能是独立描述，不能改写成中央交易分数或总排名」 |
 | `owner_architecture_amendment_required` | `True` | #519 Review 要求单独显式 Owner 指令 + 文档化架构修订 |
+| `ticket_arrival_is_gate` / `upstream_vote_mechanism_participation` / `review_eligible_is_score_trigger` | `False` | M-00 唯一红线；到达层不得成为门禁、不得参与选票、不得触发评分 |
+| `ticket_readiness_is_descriptive_only` | `True` | M-00：只登记已发布推荐票到达事实，不等待/催办/阻塞/凑数 |
 
 静态守卫断言源码可执行 token 中不存在 `RESONANCE_WEIGHTS` / `resonance_score` / `top_symbols` / 按分数排序等，且不存在 `requests.get` / `datetime.now` / `now_sh` / `subprocess` / `GITHUB_TOKEN` / `run_group` / `dispatch_workflow`。
 
@@ -67,11 +69,30 @@ python ci/u31_resonance_evidence_matrix.py \
 
 `summary` 全部是**描述性计数**；`resonance_candidate_symbols` 是「待二次审核的跨单元重合观察行」按 symbol 字典序的并列枚举，**不是筛选结果、不是推荐名单**；`no_sufficient_resonance=True` 时输出「无充分共振候选」声明，不凑数、不强行输出特别推荐（§2.5 禁止⑤）。
 
+### 三之一、推荐票到达只读证据层（段 116，M-00 代码级落地，署名：混元英钊）
+
+顶层 `ticket_arrival` 字段把 Owner 唯一红线 M-00 从**文档标记**变成**可核验的运行时证据**，由 `_ticket_arrival()` 从已发布 `latest.json` 只读计算，不新增参数、不新增入口、不改 `MATRIX_STATES`、不改 `status`。
+
+| 键 | 语义 |
+|---|---|
+| `declaration_basis` / `declared_unit_prefixes` | `owner_m00_u01_u30_scope` 与 `u01`–`u30` 共 30 个**声明性前缀**；`registry_based=False`、`authoritative_unit_roster=False`，不是 registry 名单、不是注册/调度状态 |
+| `ticket_definition` | 已发布 `latest.json` 且 `data_date` 与调用方已核实日期一致，**并且至少一行带 symbol 的票箱行**（`PICK_BOXES`）；空票箱输出不算已发布推荐票，防止凑数 |
+| `published_output_units` / `published_ticket_units` | 已发布输出单元与已发布推荐票单元分列，二者不等价 |
+| `received_declared_prefixes` / `missing_declared_prefixes` | 到达前缀与 UNKNOWN 观察差集；`missing` **不是失败、不是待办、不是催办**，不推断上游单元状态 |
+| `state` | `not_evaluated` / `no_declared_tickets_received` / `partial_tickets_received` / `all_declared_tickets_received`；bounded 早退保留 `not_evaluated` |
+| `review_eligible` | 仅在 `all_declared_tickets_received` 为 `True`；**描述性到达标记**，`review_eligible_is_gate=False`、`review_eligible_is_score_trigger=False`、`matrix_emission_independent=True` |
+| `no_wait` / `no_chase` / `no_padding` / `no_blocking` | 恒 `True`：票未到齐不等待、不催办、不凑数、不阻塞，矩阵仍按 fail-open 输出 |
+| `upstream_vote_mechanism_participation` / `output_reflow_to_upstream` | 恒 `False`：不控制、不参与其他独立单元的自我选票机制，输出不回流为上游输入 |
+
+**负向守卫（M-03 四步的测试侧落地）**：静态 NAME-token 守卫禁止 `sleep` / `wait_for` / `poll` / `retry` / `backoff` / `dispatch_workflow` / `run_group` / `registry` / `adjudicate` / `cast_vote` 等可执行 token；功能守卫覆盖票未到齐仍出矩阵、缺失差集只作 UNKNOWN、空票箱不凑数、调用前后上游 `latest.json` 字节不变、bounded 状态保留描述性到达、**30 票全到齐也不启用评分/排名/投票/注册**（`composite_score` 等仍 `False`、`items` 仍无分数字段）。到达层**不等于**架构审查通过，也不等于 M-00 授权的综合评分实现。
+
 ## 四、实测（`runtime-data` `7b2ee568` 只读导出，2026-12-31）
 
 `--review-lag-hours 4`：24 个单元公开输出 → **127 个并列证据行**、46 个多单元标的、36 个来源独立、15 个来源未知、2 个 `fund_backed`、12 个消息线索、25 个题材命中、25 个板块命中、14 个 K 线形态可用、45 个待二次审核重合观察行（其中 2 行带资金支撑）；`support` 131 条 / `observe` 104 条 / `doubted` 0 条。U26 120 条案例 → 11 个历史共识组（仅交叉对照）。
 
 两个「来源独立 + 资金支撑 + K 线形态」结构标签行：`sz002268` 电科网安（8 单元）、`sz002439` 启明星辰（6 单元）——是**结构描述**，不是推荐或排名。
+
+**段 116 到达层实测（同快照）**：24 个单元已发布输出，其中仅 **11 个**带 symbol 票箱行 → `state=partial_tickets_received`、`received_declared_prefix_count=11/30`、`review_eligible=False`、缺失 19 个前缀（`u05/u08/u10/u11/u12/u14/u15/u16/u17/u18/u20/u21/u22/u23/u24/u25/u26/u27/u30`）；矩阵与 `items` 与段 113 基线**逐字节一致**（127 行、45 候选），证明到达层纯描述、非门禁、不改输出。11/30 只说明该只读快照中这些前缀无票箱行，属 UNKNOWN 观察差集，**不推断上游单元是否出票、是否故障、是否被阻塞**；按 M-00 此快照下二次审核/综合评分的到达条件未满足，原型仍只输出并列证据矩阵。
 
 ## 五、四方接线待办（本轮不执行）
 
@@ -88,12 +109,12 @@ python ci/u31_resonance_evidence_matrix.py \
 
 契约已写 / 原型代码存在 / 本地守卫测试 / 精确 HEAD CI / 已合并 / 规则四方接线 / 架构审查 / 独立单元实现 / registry 注册 / 调度组与 cron / 部署 / 自然运行回执 / 真实行情验收 / 生产验收互不冒充。
 
-**重启条件**：① 来源独立性、重复引用、观点分歧、证据缺失、输出稳定性在历史快照与隔离测试中复核通过；② Owner 显式指令已收到（2027-01-01 07:47 +08，M-00 限定授权事后综合评分），仍须完成文档化架构修订与准入核销（演进稿 §7 / M-03 四步）；③ Owner 批准 U31 从只读原型进入独立单元实现并指定审核时点/调度组；④ 权威个股成分映射、消息发布时间、真实 PIT K 线具备后才可增强对应维度；⑤ 59-B 呼应升格仍须 `checkpoint_ready` 且 59-C 上界 >0。
+**重启条件**：① 来源独立性、重复引用、观点分歧、证据缺失、输出稳定性在历史快照与隔离测试中复核通过；② Owner 显式指令已收到（2027-01-01 07:47 +08，M-00 限定授权事后综合评分），仍须完成文档化架构修订与准入核销（演进稿 §7 / M-03 四步）；段 116 只落地了到达层只读证据与负向守卫，**不等于准入核销或综合评分实现**；③ Owner 批准 U31 从只读原型进入独立单元实现并指定审核时点/调度组；④ 权威个股成分映射、消息发布时间、真实 PIT K 线具备后才可增强对应维度；⑤ 59-B 呼应升格仍须 `checkpoint_ready` 且 59-C 上界 >0。
 
 ## 七、验收命令
 
 ```
-python3 tests/test_u31_resonance_evidence_matrix.py -v
+python3 tests/test_u31_resonance_evidence_matrix.py -v   # 27 项
 python3 ci/u31_resonance_evidence_matrix.py --outputs-dir <只读输出池> --facts-dir <只读事实池> \
   --data-date <已核实日期> --cases <U26 cases.jsonl> --review-lag-hours 4 --format markdown
 python3 -m unittest discover -s tests
@@ -102,3 +123,5 @@ python3 ci/governance_manifest.py --check
 ```
 
 main 基线全量测试存在 3 项已登记的历史墙钟依赖 fixture 失败（`test_override_force_closed`、`test_outputs_emit_keeps_reason_in_extra`、`test_outputs_plan_strong_boxes_with_reason`，见 PR #525 README §10 与 #526/#527 的 fixture 修复候选），与本契约无关，不得冒充「全量通过」。Draft PR #532 精确 HEAD 回执：freshness SUCCESS，`unit-tests` / `notification-safety` 均只因同样 3 项 FAILURE（2990 tests / 3 failures）。#526/#527 的 3 行纯测试夹具修复（`expire_at="2999-12-31"`、`today="2026-12-31"` 显式传入）已在其 HEAD 验证，但两个 `tests/` 文件属其已认领共享文件，本轮不覆盖；是否复用使 CI 全绿由 Owner 决策。
+
+**段 116 本地验收补记（未冒充精确 HEAD CI）**：27 项守卫 OK；全量 `2999 tests / 3 failures`（较 #532 精确 HEAD 的 2990 多 9 项新增守卫，3 项仍为同一批已登记墙钟 fixture）；`python3 ci/xiaoyi_full_mode_preflight.py --root .` = `pass`、`missing_files=[]`、`missing_rule_markers=[]`；`python3 ci/governance_manifest.py --check` = 29 units / 0 errors / 2 warnings（`SCHEDULE_MAP_CRON_NOT_IN_WORKFLOW` 两项，与 main 基线一致）。段 116 提交后的精确 HEAD CI 回执另段补记。

@@ -33,6 +33,8 @@ def _code_only(src: str) -> str:
 
 
 CODE = _code_only(SRC)
+NAMES = {tok.string for tok in tokenize.generate_tokens(io.StringIO(SRC).readline)
+         if tok.type == tokenize.NAME}
 
 
 def _write(path: Path, doc: dict) -> None:
@@ -94,6 +96,25 @@ class StaticRedlineGuards(unittest.TestCase):
                        "subprocess", "GITHUB_TOKEN", "run_group", "dispatch_workflow"):
             self.assertNotIn(banned, CODE, banned)
 
+    def test_m00_no_wait_chase_poll_or_upstream_control_tokens(self):
+        # M-00 / M-03 negative guard: ticket readiness must never wait for,
+        # chase, poll, retry or dispatch upstream units, nor touch a vote path.
+        for banned in ("sleep", "wait_for", "poll", "retry", "backoff",
+                       "Popen", "check_output", "urlopen", "urlretrieve",
+                       "dispatch_workflow", "run_group", "registry",
+                       "adjudicate", "cast_vote"):
+            self.assertNotIn(banned, NAMES, banned)
+
+    def test_declared_ticket_scope_is_owner_m00_u01_u30(self):
+        self.assertEqual(len(m.DECLARED_TICKET_PREFIXES), 30)
+        self.assertEqual(len(set(m.DECLARED_TICKET_PREFIXES)), 30)
+        self.assertEqual(m.DECLARED_TICKET_PREFIXES[0], "u01")
+        self.assertEqual(m.DECLARED_TICKET_PREFIXES[-1], "u30")
+        self.assertNotIn("u31", m.DECLARED_TICKET_PREFIXES)
+        self.assertIn("all_declared_tickets_received", m.TICKET_ARRIVAL_STATES)
+        self.assertIs(m.TICKET_ARRIVAL_BASE["registry_based"], False)
+        self.assertIs(m.TICKET_ARRIVAL_BASE["authoritative_unit_roster"], False)
+
     def test_reuses_single_semantics_sources(self):
         for required in ("from core.fund_attitude import classify_fund_attitude",
                          "from core.features import kline_features",
@@ -104,10 +125,13 @@ class StaticRedlineGuards(unittest.TestCase):
         g = m.GOVERNANCE
         for key in ("composite_score", "weighted_sum", "ranking", "vote",
                     "writes_upstream", "writes_runtime", "registry_entry_created",
-                    "scheduled", "deployed", "evidence_completeness_is_score_like"):
+                    "scheduled", "deployed", "evidence_completeness_is_score_like",
+                    "ticket_arrival_is_gate", "upstream_vote_mechanism_participation",
+                    "review_eligible_is_score_trigger"):
             self.assertIs(g[key], False, key)
         for key in ("non_gate", "fail_open", "u08_excluded",
-                    "owner_architecture_amendment_required"):
+                    "owner_architecture_amendment_required",
+                    "ticket_readiness_is_descriptive_only"):
             self.assertIs(g[key], True, key)
         self.assertEqual(g["adjudication"], "none")
         self.assertEqual(g["ordering"], "symbol_lexicographic_stable_not_ranking")
@@ -247,6 +271,127 @@ class KlineFactGuards(unittest.TestCase):
             self.assertIn("历史结构特征", shape["staleness_note"])
             self.assertIn("ma20", shape["features"])
             self.assertEqual(r["summary"]["with_price_shape_symbols"], 1)
+
+
+class TicketArrivalRedlineGuards(unittest.TestCase):
+    """M-00 / M-03 negative guards: arrival evidence is descriptive only."""
+    def setUp(self):
+        self._td = tempfile.TemporaryDirectory()
+        self.root = Path(self._td.name)
+        self.outputs, self.facts = _fixture(self.root)
+        self.result = m.build_matrix(self.outputs, "2026-12-31", self.facts,
+                                     review_lag_hours=4)
+
+    def tearDown(self):
+        self._td.cleanup()
+
+    def test_partial_arrival_never_blocks_matrix_emission(self):
+        a = self.result["ticket_arrival"]
+        self.assertEqual(a["state"], "partial_tickets_received")
+        self.assertFalse(a["review_eligible"])
+        self.assertEqual(self.result["status"], "matrix_ready")
+        self.assertTrue(self.result["items"])
+        self.assertTrue(self.result["summary"]["symbols_in_matrix"] > 0)
+        self.assertIs(a["matrix_emission_independent"], True)
+        self.assertIs(a["no_blocking"], True)
+
+    def test_no_wait_no_chase_no_padding_and_no_upstream_control(self):
+        a = self.result["ticket_arrival"]
+        for key in ("no_wait", "no_chase", "no_padding", "no_blocking",
+                    "matrix_emission_independent"):
+            self.assertIs(a[key], True, key)
+        for key in ("review_eligible_is_gate",
+                    "review_eligible_is_score_trigger",
+                    "upstream_vote_mechanism_participation",
+                    "output_reflow_to_upstream", "registry_based",
+                    "authoritative_unit_roster"):
+            self.assertIs(a[key], False, key)
+        self.assertIs(self.result["governance"]["ticket_arrival_is_gate"], False)
+        self.assertIs(self.result["governance"]["ticket_readiness_is_descriptive_only"], True)
+        self.assertIs(self.result["governance"]["upstream_vote_mechanism_participation"], False)
+
+    def test_missing_prefixes_are_unknown_observations_only(self):
+        a = self.result["ticket_arrival"]
+        self.assertIn("u30", a["missing_declared_prefixes"])
+        self.assertNotIn("u08_position_t", a["received_declared_prefixes"])
+        self.assertEqual(a["units_excluded"], ["u08_position_t"])
+        self.assertFalse(set(a["missing_declared_prefixes"])
+                        & set(a["received_declared_prefixes"]))
+        self.assertEqual(a["received_declared_prefix_count"],
+                         len(a["received_declared_prefixes"]))
+        self.assertEqual(a["received_declared_prefix_count"]
+                         + len(a["missing_declared_prefixes"]), 30)
+        for banned in ("error", "blocked", "failed", "wait", "chase", "todo",
+                       "pending_units", "required_tickets", "gate"):
+            self.assertNotIn(banned, a, banned)
+        self.assertIn("不等待", a["note"])
+
+    def test_empty_ticket_box_is_not_padded_into_arrival(self):
+        # An already-published output with no symbol-bearing ticket row is
+        # evidence of a published output, NOT of a published recommendation.
+        _write(self.outputs / "u30_probe" / "latest.json", {
+            "data_date": "2026-12-31", "unit_id": "u30_probe",
+            "payload": {"recommend": []}})
+        a = m.build_matrix(self.outputs, "2026-12-31", self.facts)["ticket_arrival"]
+        self.assertIn("u30_probe", a["published_output_units"])
+        self.assertNotIn("u30_probe", a["published_ticket_units"])
+        self.assertIn("u30", a["missing_declared_prefixes"])
+
+    def test_arrival_is_read_only_over_upstream_outputs(self):
+        before = {str(p): p.read_bytes()
+                  for p in sorted(self.outputs.glob("*/latest.json"))}
+        m.build_matrix(self.outputs, "2026-12-31", self.facts,
+                       review_lag_hours=4)
+        after = {str(p): p.read_bytes()
+                 for p in sorted(self.outputs.glob("*/latest.json"))}
+        self.assertEqual(before, after)
+
+    def test_bounded_states_keep_descriptive_arrival(self):
+        cases = [
+            (m.build_matrix(self.outputs, None), "not_evaluated"),
+            (m.build_matrix(self.outputs, "20261231"), "not_evaluated"),
+            (m.build_matrix(self.root / "missing", "2026-12-31"),
+             "no_declared_tickets_received"),
+            (m.build_matrix(self.outputs, "2027-01-01"),
+             "no_declared_tickets_received"),
+        ]
+        for r, state in cases:
+            a = r["ticket_arrival"]
+            self.assertEqual(a["state"], state)
+            self.assertIs(a["review_eligible"], False)
+            self.assertEqual(a["received_declared_prefix_count"], 0)
+            self.assertEqual(a["declared_prefix_count"], 30)
+            self.assertIs(a["no_wait"], True)
+
+    def test_all_tickets_arrived_does_not_enable_scoring(self):
+        # M-03 negative test: even with all 30 declared tickets received,
+        # the prototype stays score-less, rank-less, vote-less and unregistered.
+        received = set(self.result["ticket_arrival"]["received_declared_prefixes"])
+        for prefix in m.DECLARED_TICKET_PREFIXES:
+            if prefix in received:
+                continue
+            _write(self.outputs / f"{prefix}_probe" / "latest.json", {
+                "data_date": "2026-12-31", "unit_id": f"{prefix}_probe",
+                "payload": {"recommend": [{"symbol": f"sz{prefix}", "reason": "隔离夹具"}]}})
+        r = m.build_matrix(self.outputs, "2026-12-31", self.facts,
+                           review_lag_hours=4)
+        a = r["ticket_arrival"]
+        self.assertEqual(a["state"], "all_declared_tickets_received")
+        self.assertEqual(a["received_declared_prefix_count"], 30)
+        self.assertEqual(a["missing_declared_prefixes"], [])
+        self.assertIs(a["review_eligible"], True)
+        self.assertEqual(r["status"], "matrix_ready")
+        for key in ("composite_score", "weighted_sum", "ranking", "vote",
+                    "registry_entry_created", "scheduled", "deployed"):
+            self.assertIs(r["governance"][key], False, key)
+        self.assertIs(r["governance"]["ticket_arrival_is_gate"], False)
+        for item in r["items"]:
+            for banned in ("resonance_score", "score", "rank", "top", "weight",
+                           "total_score", "composite_score"):
+                self.assertNotIn(banned, item, banned)
+        self.assertEqual(r["summary"]["resonance_candidate_symbols"],
+                         sorted(r["summary"]["resonance_candidate_symbols"]))
+        self.assertIn("非门禁、不触发评分", m.markdown_report(r))
 
 
 if __name__ == "__main__":
