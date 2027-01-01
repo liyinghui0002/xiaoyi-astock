@@ -241,19 +241,43 @@ class U31MatrixDecisionAdapterTests(unittest.TestCase):
         self.assertEqual(r["candidates"][0]["risk_review_state"],
                          "schema_valid_pending_authentication")
 
-    def test_non_boolean_risk_flags_cannot_clear_pending(self):
+    def test_non_boolean_or_missing_risk_flags_cannot_clear_pending(self):
         m = matrix([ticket("u01_leader"), ticket("u06_demon_radar")])
-        for bad_value in ("true", "false", 1, 0, None):
-            with self.subTest(bad_value=bad_value):
-                r = evaluate_u31_matrix_candidates(
-                    m, registry("u01_leader", "u06_demon_radar"),
-                    risk_reviews={"sz000001": {
+        for field in ("major_risk", "key_counterevidence"):
+            for bad_value in ("true", "false", 1, 0, None):
+                with self.subTest(field=field, bad_value=bad_value):
+                    review = {
                         "verified": True, "review_id": "u31-risk-002",
                         "reviewer_id": "self-asserted-reviewer",
                         "data_date": "2026-12-31",
                         "evidence_refs": ["risk-fact:2026-12-31"],
-                        "major_risk": bad_value, "key_counterevidence": False,
-                    }},
+                        "major_risk": False, "key_counterevidence": False,
+                    }
+                    review[field] = bad_value
+                    r = evaluate_u31_matrix_candidates(
+                        m, registry("u01_leader", "u06_demon_radar"),
+                        risk_reviews={"sz000001": review},
+                    )
+                    self.assertEqual(
+                        r["candidates"][0]["tier"], "special_pending_risk_review"
+                    )
+                    self.assertFalse(r["candidates"][0]["risk_review_verified"])
+                    self.assertEqual(
+                        r["candidates"][0]["risk_review_state"],
+                        "invalid_risk_flag_type",
+                    )
+            with self.subTest(field=field, bad_value="missing"):
+                review = {
+                    "verified": True, "review_id": "u31-risk-003",
+                    "reviewer_id": "self-asserted-reviewer",
+                    "data_date": "2026-12-31",
+                    "evidence_refs": ["risk-fact:2026-12-31"],
+                    "major_risk": False, "key_counterevidence": False,
+                }
+                del review[field]
+                r = evaluate_u31_matrix_candidates(
+                    m, registry("u01_leader", "u06_demon_radar"),
+                    risk_reviews={"sz000001": review},
                 )
                 self.assertEqual(
                     r["candidates"][0]["tier"], "special_pending_risk_review"
