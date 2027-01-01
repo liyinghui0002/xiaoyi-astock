@@ -254,9 +254,11 @@ class OutputIdentityAndPrivacyGuards(unittest.TestCase):
     def test_payload_must_match_core_pool_public_sanitiser(self):
         _write(self.outputs / "u05_ecosystem" / "latest.json", {
             "unit_id": "u05_ecosystem", "data_date": "2026-12-31",
+            "published_at": "2026-12-31T10:00:00+00:00", "run_id": "run-1",
+            "rule_version": "v1",
             "payload": {"recommend": [{"symbol": "sz000001"}],
                         "private_position_blob": {"quantity": 100}},
-        })
+        }, raw=True)
         documents, meta = m.load_outputs(self.outputs, "2026-12-31")
         self.assertEqual(documents, [])
         self.assertEqual(meta["units_invalid_contract"], ["u05_ecosystem"])
