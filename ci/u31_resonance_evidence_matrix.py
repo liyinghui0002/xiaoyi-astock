@@ -251,6 +251,143 @@ def _snapshot_private_unit_ids() -> frozenset[str] | None:
     return frozenset(set(EXCLUDED_UNITS) | {uid.strip() for uid in snapshot_excluded})
 
 
+def _public_registry_snapshot() -> dict[str, set[str]] | None:
+    """Build a fresh authoritative public/private unit snapshot; never use a static roster."""
+    try:
+        from ci.governance_manifest import build_manifest
+
+        manifest = build_manifest(_REPO_ROOT)
+    except Exception:  # noqa: BLE001 - no authority means no cross-unit reads
+        return None
+    if (not isinstance(manifest, dict)
+            or type(manifest.get("schema_version")) is not int
+            or manifest.get("schema_version") != 1
+            or type(manifest.get("u31_eligibility_schema_version")) is not int
+            or manifest.get("u31_eligibility_schema_version") != 1
+            or manifest.get("purpose") != "read_only_registration_and_schedule_observation"):
+        return None
+    consistency = manifest.get("consistency")
+    rows = manifest.get("units")
+    snapshot_policy = manifest.get("snapshot_policy")
+    source_files = manifest.get("source_files")
+    if (not isinstance(consistency, dict)
+            or consistency.get("ok") is not True
+            or type(consistency.get("error_count")) is not int
+            or consistency.get("error_count") != 0
+            or not isinstance(rows, list)
+            or type(manifest.get("unit_count")) is not int
+            or manifest.get("unit_count") != len(rows)
+            or not isinstance(snapshot_policy, dict)
+            or not isinstance(source_files, list)
+            or not {"registry.py", "ci/run_group.py", "ci/snapshot.py"}.issubset(set(source_files))):
+        return None
+    excluded = snapshot_policy.get("excluded_units")
+    if (not isinstance(excluded, list)
+            or any(not isinstance(uid, str) or not uid.strip() for uid in excluded)):
+        return None
+    public_ids: set[str] = set()
+    private_ids: set[str] = set()
+    seen: set[str] = set()
+    for row in rows:
+        if not isinstance(row, dict):
+            return None
+        uid = row.get("unit_id")
+        private_flag = row.get("private")
+        scheduled_crons = row.get("scheduled_crons")
+        if (not isinstance(uid, str) or not uid.strip()
+                or uid != uid.strip() or uid != uid.lower() or uid in seen
+                or type(private_flag) is not bool
+                or not isinstance(row.get("u31_eligibility_class"), str)
+                or type(row.get("u31_formal_ticket_eligible")) is not bool
+                or not isinstance(scheduled_crons, list)
+                or any(not isinstance(cron, str) for cron in scheduled_crons)):
+            return None
+        seen.add(uid)
+        if private_flag:
+            private_ids.add(uid)
+        elif uid != "u31_cross_unit_resonance":
+            public_ids.add(uid)
+    if private_ids != set(excluded):
+        return None
+    snapshot_private = _snapshot_private_unit_ids()
+    if snapshot_private is None or private_ids != set(snapshot_private):
+        return None
+    return {"public_unit_ids": public_ids, "private_unit_ids": private_ids}
+
+
+def _public_fusion_unit_map(public_unit_ids: set[str] | None) -> dict[str, str] | None:
+    """Derive unambiguous unit prefixes from the current authoritative public IDs."""
+    if public_unit_ids is None:
+        return None
+    mapping: dict[str, str] = {}
+    ambiguous: set[str] = set()
+    for unit_id in sorted(public_unit_ids):
+        prefix = unit_id.split("_", 1)[0]
+        if prefix in mapping:
+            ambiguous.add(prefix)
+        else:
+            mapping[prefix] = unit_id
+    for prefix in ambiguous:
+        mapping.pop(prefix, None)
+    return mapping
+
+
+def _qualify_public_output_envelope(
+    doc: dict[str, Any],
+    *,
+    expected_unit_id: str,
+    expected_data_date: str,
+) -> dict[str, Any]:
+    """Verify the publisher envelope and sanitized payload without authenticating source facts."""
+    if set(doc) != set(PUBLIC_OUTPUT_ENVELOPE_FIELDS):
+        return {"state": "invalid_envelope_fields", "contract": PUBLIC_OUTPUT_ENVELOPE_CONTRACT,
+                "version": PUBLIC_OUTPUT_ENVELOPE_VERSION}
+    if doc.get("unit_id") != expected_unit_id:
+        return {"state": "unit_identity_mismatch", "contract": PUBLIC_OUTPUT_ENVELOPE_CONTRACT,
+                "version": PUBLIC_OUTPUT_ENVELOPE_VERSION}
+    if doc.get("data_date") != expected_data_date:
+        return {"state": "data_date_mismatch", "contract": PUBLIC_OUTPUT_ENVELOPE_CONTRACT,
+                "version": PUBLIC_OUTPUT_ENVELOPE_VERSION}
+    published_at = doc.get("published_at")
+    if not isinstance(published_at, str) or not re.fullmatch(
+        r"\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})",
+        published_at,
+    ):
+        return {"state": "published_at_invalid", "contract": PUBLIC_OUTPUT_ENVELOPE_CONTRACT,
+                "version": PUBLIC_OUTPUT_ENVELOPE_VERSION}
+    run_id = doc.get("run_id")
+    rule_version = doc.get("rule_version")
+    if (not isinstance(run_id, str) or not run_id.strip() or len(run_id) > 128
+            or not isinstance(rule_version, str) or not rule_version.strip()
+            or len(rule_version) > 128):
+        return {"state": "run_or_rule_identity_invalid", "contract": PUBLIC_OUTPUT_ENVELOPE_CONTRACT,
+                "version": PUBLIC_OUTPUT_ENVELOPE_VERSION}
+    payload = doc.get("payload")
+    if not isinstance(payload, dict):
+        return {"state": "payload_not_object", "contract": PUBLIC_OUTPUT_ENVELOPE_CONTRACT,
+                "version": PUBLIC_OUTPUT_ENVELOPE_VERSION}
+    try:
+        if safe_public_payload(payload) != payload:
+            return {"state": "payload_not_publicly_sanitized",
+                    "contract": PUBLIC_OUTPUT_ENVELOPE_CONTRACT,
+                    "version": PUBLIC_OUTPUT_ENVELOPE_VERSION}
+        json.dumps(payload, ensure_ascii=False, allow_nan=False)
+    except (TypeError, ValueError):
+        return {"state": "payload_not_publicly_sanitized",
+                "contract": PUBLIC_OUTPUT_ENVELOPE_CONTRACT,
+                "version": PUBLIC_OUTPUT_ENVELOPE_VERSION}
+    return {
+        "state": "verified",
+        "contract": PUBLIC_OUTPUT_ENVELOPE_CONTRACT,
+        "version": PUBLIC_OUTPUT_ENVELOPE_VERSION,
+        "unit_id": expected_unit_id,
+        "data_date": expected_data_date,
+        "published_at": published_at,
+        "run_id": run_id,
+        "rule_version": rule_version,
+    }
+
+
 def load_outputs(outputs_dir: Path, data_date: str) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Load only direct, non-symlinked public outputs with matching directory/JSON identity."""
     documents: list[dict[str, Any]] = []
