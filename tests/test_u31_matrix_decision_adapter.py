@@ -4,7 +4,9 @@ from __future__ import annotations
 import copy
 import unittest
 
-from core.u31_matrix_decision_adapter import (\n    build_u31_unit_assessments, evaluate_u31_matrix_candidates,\n)
+from core.u31_matrix_decision_adapter import (
+    build_u31_unit_assessments, evaluate_u31_matrix_candidates,
+)
 
 
 def registry(*unit_ids: str) -> dict:
