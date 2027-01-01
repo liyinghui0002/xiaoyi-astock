@@ -183,6 +183,29 @@ def build_u31_unit_assessments(
     }
 
 
+def _risk_review_receipt(review: Any, data_date: Any) -> tuple[bool, bool, bool, str]:
+    """Accept only a date-matched, evidence-backed U31 risk-review receipt."""
+    if not isinstance(review, dict):
+        return False, False, False, "missing"
+    if review.get("verified") is not True:
+        return False, False, False, "not_verified"
+    review_id = str(review.get("review_id") or "").strip()
+    reviewer_id = str(review.get("reviewer_id") or "").strip()
+    refs = review.get("evidence_refs")
+    valid_refs = (isinstance(refs, list)
+                  and bool(refs)
+                  and all(isinstance(x, str) and x.strip() for x in refs))
+    if (not review_id or not reviewer_id or review.get("data_date") != data_date
+            or not valid_refs):
+        return False, False, False, "invalid_receipt"
+    return (
+        True,
+        review.get("major_risk") is True,
+        review.get("key_counterevidence") is True,
+        "verified",
+    )
+
+
 def evaluate_u31_matrix_candidates(
     matrix: dict[str, Any] | None,
     registry_manifest: dict[str, Any] | None,
@@ -209,14 +232,17 @@ def evaluate_u31_matrix_candidates(
         symbol = str(item.get("symbol") or "").strip()
         if not symbol:
             continue
-        review = reviews.get(symbol) if isinstance(reviews.get(symbol), dict) else {}
+        review = reviews.get(symbol) if isinstance(reviews.get(symbol), dict) else None
+        review_verified, major_risk, key_counterevidence, review_state = (
+            _risk_review_receipt(review, matrix.get("data_date"))
+        )
         result = build_u31_unit_assessments(
             matrix,
             registry_manifest,
             symbol=symbol,
-            risk_review_verified=review.get("verified") is True,
-            major_risk=review.get("major_risk") is True,
-            key_counterevidence=review.get("key_counterevidence") is True,
+            risk_review_verified=review_verified,
+            major_risk=major_risk,
+            key_counterevidence=key_counterevidence,
         )
         candidates.append({
             "symbol": symbol,
@@ -227,6 +253,7 @@ def evaluate_u31_matrix_candidates(
             "formal_unit_ids": result.get("formal_unit_ids", []),
             "observation_only_unit_ids": result.get("observation_only_unit_ids", []),
             "risk_review_verified": result.get("risk_review_verified", False),
+            "risk_review_state": review_state,
             "source_lineage_state": result.get("source_lineage_state", "unknown"),
             "rejected_rows": result.get("rejected_rows", []),
         })
