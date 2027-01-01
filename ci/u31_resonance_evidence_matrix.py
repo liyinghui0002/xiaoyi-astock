@@ -1114,8 +1114,25 @@ def build_matrix(outputs_dir: Path,
         else:
             result["status"] = "date_mismatch_only"
         if fusion_views:
+            public_ids = (
+                set(meta.get("registered_public_unit_ids") or [])
+                if meta.get("outputs_root_state") == "verified" else None
+            )
+            public_map = _public_fusion_unit_map(public_ids)
+            result["fusion_views"]["unit_prefix_roster"] = (
+                sorted(public_map) if public_map is not None else []
+            )
+            result["fusion_views"]["unit_prefix_roster_is_authoritative_roster"] = (
+                public_map is not None
+            )
             result["fusion_views"]["unit_prefix_roster_state"] = (
-                "unknown" if meta.get("outputs_root_state") != "verified" else "verified"
+                "verified" if public_map is not None else "unknown"
+            )
+            view_maps, view_states = _fusion_view_map(fusion_views, public_map, data_date)
+            result["fusion_views"]["views"] = view_states
+            result["fusion_views"]["state"] = (
+                "parallel_evidence_attached" if view_maps else
+                "no_observed_views" if view_states else "not_provided"
             )
         return result
     result["status"] = "matrix_ready"
