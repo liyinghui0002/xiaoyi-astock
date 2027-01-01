@@ -32,6 +32,7 @@ import argparse
 import datetime as _dt
 import gzip
 import json
+import re
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -42,6 +43,12 @@ if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 if str(_REPO_ROOT / "ci") not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT / "ci"))
+from core.pool import (
+    PUBLIC_OUTPUT_ENVELOPE_CONTRACT,
+    PUBLIC_OUTPUT_ENVELOPE_FIELDS,
+    PUBLIC_OUTPUT_ENVELOPE_VERSION,
+    safe_public_payload,
+)
 
 from core.u31_public_output_schema import (
     U31_PUBLIC_OUTPUT_SCHEMA_CONTRACT,
