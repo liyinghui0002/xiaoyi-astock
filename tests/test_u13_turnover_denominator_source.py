@@ -11,7 +11,7 @@ class EastmoneyTurnoverDenominatorSourceTests(unittest.TestCase):
             "data": {
                 "name": "测试",
                 "klines": [
-                    "2024-08-20,100,0,0,0,0,0,0,0,0,0,10,1,1000,0"
+                    "2024-08-20,100,0,0,0,0,0,0,0,0,10,1,1000,0"
                 ],
             },
         }
