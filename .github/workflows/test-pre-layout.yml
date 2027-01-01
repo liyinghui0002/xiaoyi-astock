@@ -387,8 +387,13 @@ jobs:
         run: python -m unittest tests.test_u31_resonance_evidence_matrix tests.test_u31_matrix_decision_adapter -v
       - name: Run integrated U31 risk receipt and output contract tests
         run: python -m unittest tests.test_u31_matrix_decision_adapter -v
-      - name: Run single authoritative U31 recommendation entry tests
-        run: python -m unittest tests.test_u31_recommendation_entry -v
+      - name: Run single authoritative U31 recommendation entry tests when present
+        run: |
+          if [ -f tests/test_u31_recommendation_entry.py ]; then
+            python -m unittest tests.test_u31_recommendation_entry -v
+          else
+            echo "Skipping downstream-only U31 entry tests; this stack layer does not contain the test module."
+          fi
       - name: Run U13 fusion envelope compatibility tests
         run: python -m unittest tests.test_u13_fund_fusion_view_envelope_adapter -v
       - name: Stage historical evidence into owning unit test folders
