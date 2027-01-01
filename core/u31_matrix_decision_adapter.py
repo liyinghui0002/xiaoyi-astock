@@ -1,0 +1,164 @@
+"""Read-only adapter from U31 evidence-matrix rows to unit convergence policy.
+
+This is a candidate integration seam, not a production runner. It consumes a
+fresh governance manifest supplied by the caller and never imports or mutates
+the registry, schedules, runtime data, or upstream unit implementations.
+"""
+from __future__ import annotations
+
+from typing import Any
+
+from ci.u31_resonance_evidence_matrix import STRONG_BOXES
+from core.u31_unit_convergence_policy import classify_u31_unit_convergence
+
+PRIVATE_UNIT_IDS = frozenset({"u08_position_t"})
+OBSERVATION_BOXES = frozenset({"watch", "pending", "early_watch"})
+
+
+def _registered_unit_map(manifest: dict[str, Any]) -> tuple[dict[str, dict[str, Any]], str]:
+    rows = manifest.get("units")
+    declared_count = manifest.get("unit_count")
+    if not isinstance(rows, list) or not isinstance(declared_count, int):
+        return {}, "manifest_schema_unknown"
+    if declared_count != len(rows):
+        return {}, "manifest_count_mismatch"
+    units: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        if not isinstance(row, dict):
+            return {}, "manifest_row_invalid"
+        unit_id = str(row.get("unit_id") or "").strip().lower()
+        if not unit_id or unit_id in units:
+            return {}, "manifest_unit_identity_invalid"
+        units[unit_id] = row
+    return units, "manifest_verified"
+
+
+def build_u31_unit_assessments(
+    matrix: dict[str, Any] | None,
+    registry_manifest: dict[str, Any] | None,
+    *,
+    risk_review_verified: bool = False,
+    major_risk: bool = False,
+    key_counterevidence: bool = False,
+) -> dict[str, Any]:
+    """Build per-unit formal/observe assessments for one matrix item.
+
+    Eligibility is bounded by the supplied registry manifest, the matrix's
+    date-qualified loaded outputs, and the formal recommendation box contract.
+    Source lineage is intentionally left UNKNOWN: source_refs are not promoted
+    to raw-source lineage without a trusted lineage builder.
+    """
+    if not isinstance(matrix, dict) or not isinstance(registry_manifest, dict):
+        return {
+            "status": "unknown",
+            "reason": "matrix_or_registry_manifest_missing",
+            "formal_unit_count": 0,
+            "unit_assessments": [],
+            "upstream_modified": False,
+        }
+    if matrix.get("status") != "matrix_ready" or not matrix.get("data_date"):
+        return {
+            "status": "unknown",
+            "reason": "matrix_not_date_qualified",
+            "formal_unit_count": 0,
+            "unit_assessments": [],
+            "upstream_modified": False,
+        }
+    registered, manifest_state = _registered_unit_map(registry_manifest)
+    if manifest_state != "manifest_verified":
+        return {
+            "status": "unknown",
+            "reason": manifest_state,
+            "formal_unit_count": 0,
+            "unit_assessments": [],
+            "upstream_modified": False,
+        }
+
+    inputs = matrix.get("inputs") if isinstance(matrix.get("inputs"), dict) else {}
+    loaded = set(inputs.get("units_loaded") or [])
+    item = matrix.get("item") if isinstance(matrix.get("item"), dict) else {}
+    evidence = item.get("unit_evidence")
+    if not isinstance(evidence, list):
+        return {
+            "status": "unknown",
+            "reason": "matrix_item_evidence_missing",
+            "formal_unit_count": 0,
+            "unit_assessments": [],
+            "upstream_modified": False,
+        }
+
+    assessments: list[dict[str, Any]] = []
+    rejected: list[dict[str, str]] = []
+    seen: set[tuple[str, str]] = set()
+    for row in evidence:
+        if not isinstance(row, dict):
+            continue
+        unit_id = str(row.get("unit_id") or "").strip().lower()
+        box = str(row.get("box") or "").strip()
+        if not unit_id:
+            rejected.append({"reason": "missing_unit_id"})
+            continue
+        if unit_id in PRIVATE_UNIT_IDS:
+            rejected.append({"unit_id": unit_id, "reason": "private_unit_excluded"})
+            continue
+        if unit_id not in registered:
+            rejected.append({"unit_id": unit_id, "reason": "unit_not_in_registry_manifest"})
+            continue
+        if registered[unit_id].get("private") is True:
+            rejected.append({"unit_id": unit_id, "reason": "registry_marks_private"})
+            continue
+        if unit_id not in loaded:
+            rejected.append({"unit_id": unit_id, "reason": "output_not_date_qualified"})
+            continue
+        identity = (unit_id, box)
+        if identity in seen:
+            continue
+        seen.add(identity)
+        formal = box in STRONG_BOXES and row.get("stance") == "support"
+        observation = box in OBSERVATION_BOXES or row.get("stance") == "observe"
+        if not formal and not observation:
+            rejected.append({"unit_id": unit_id, "reason": "box_not_in_recommendation_contract"})
+            continue
+        assessments.append({
+            "unit_id": unit_id,
+            "formal_support": formal,
+            "observation_support": observation,
+            "eligible_business_unit": True,
+            "public_output_qualified": True,
+            "private_data_present": False,
+            "raw_source_lineage_id": None,
+            "reason": row.get("reason"),
+            "reason_type": None,
+            "ticket_box": box,
+            "source_refs": list(row.get("source_refs") or []),
+            "source_lineage_state": "unknown_not_inferred",
+        })
+
+    decision = classify_u31_unit_convergence(
+        assessments,
+        risk_review_verified=risk_review_verified,
+        major_risk=major_risk,
+        key_counterevidence=key_counterevidence,
+    )
+    return {
+        "status": "candidate_assessed",
+        "registry_manifest_state": manifest_state,
+        "registered_unit_count": len(registered),
+        "formal_unit_count": decision["formal_unit_count"],
+        "formal_unit_ids": decision["formal_unit_ids"],
+        "observation_only_unit_ids": decision["observation_only_unit_ids"],
+        "tier": decision["tier"],
+        "reason": decision["reason"],
+        "risk_review_verified": decision["risk_review_verified"],
+        "veto_reasons": decision["veto_reasons"],
+        "source_lineage_state": "unknown_not_inferred",
+        "shared_raw_source_lineage_observed": decision["shared_raw_source_lineage_observed"],
+        "unit_assessments": assessments,
+        "rejected_rows": rejected + decision["rejected_rows"],
+        "upstream_modified": False,
+        "note": (
+            "候选适配层：只把注册清单中已登记、非私有、日期合格输出的正式推荐票映射为单元触发；"
+            "观察票不计；source_refs不冒充raw-source lineage；风险未核验时只能pending；"
+            "尚未接入U31生产编排、注册或调度。"
+        ),
+    }
