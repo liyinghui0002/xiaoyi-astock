@@ -390,3 +390,12 @@ PR #532候选代码/测试HEAD：`82e2d51b893d189b37226639936a6c98d16af851`。�
 精确HEAD的Core、U27、U28三组CI均SUCCESS，完整回归各`3164 tests OK`；治理manifest回读`units=29 errors=0 warnings=2`。CLI接线测试使用隔离矩阵夹具，验证两个合格单元输出`special_pending_risk_review`、不生成评分/排名且不修改上游。当前仍为PR #532候选，不代表生产启用。
 
 暂时越过项：风险审核者身份认证、证据引用实际解析、可信raw-source lineage、历史回放/样本外验证均保留UNKNOWN/pending及独立任务，不阻塞矩阵/CLI主链。Freshness仍失败是分支落后main的运行锁快照提交：截至main `b34bb613fac4b11a43eaa8021d99052fdbae1029`，相对PR事件base有11个提交，但比较文件仅`reports/notifications/outbox/.worker.lock`；未覆盖锁、未强推、未合并。
+
+
+## 2027-01-01 U31后续实现链校正（以PR #545–#547候选为准）
+
+- PR #545提供唯一只读推荐入口`ci/u31_recommendation_entry.py`：矩阵构建后由适配器内部调用权威`governance_manifest.build_manifest()`，不再以PR #532临时`--evaluate-convergence`作为最终入口。#545继承PR #532代码基础并继续加强公开输出契约、动态公开单元融合视图和风险回执fail-closed。
+- PR #545精确HEAD `44aca2f26120f07e45d6932a4149776a5fbebe35`：U28 Run `53096239316` / Job `164418773739` SUCCESS，3186 tests OK；Freshness当时SUCCESS。当前main相对其base新增3个提交，比较文件仅`reports/notifications/outbox/.worker.lock`。
+- PR #546在#545之后恢复严格字面bool校验、隐私状态UNKNOWN拒绝、同单元重复票/理由/lineage冲突披露；精确HEAD `7df13d0daaf346b86a00deaf8ea5f7b4bf2a2c9b` 的U28 Run `53102234651` / Job `164437568869` SUCCESS，3190 tests OK。Freshness因base落后main 3个运行锁快照提交失败，与测试结果分开。
+- PR #547继续补理由融合第一步：仅按Unicode NFKC、空白折叠、casefold识别完全相同文本；保留原始理由；不把不同措辞推断为语义互补，不推断语义冲突或来源独立。精确HEAD `99233175880aa04713150f919f663f4716f4efa4` 的CI正在运行，结果待回读。
+- 三个PR均为Draft/Open、未合并；U31仍未注册、未调度、未部署、未生产启用。风险身份认证、真实来源lineage、理由语义类型/互补模型、历史回放/样本外仍是独立后续任务，不阻塞唯一入口和精确文本融合主链。
