@@ -283,11 +283,13 @@ class FusionViewGuards(unittest.TestCase):
         self.assertEqual(dict(rows), {})
 
     def test_symlinked_unit_directory_is_rejected(self):
-        alias = self.outputs / "u03_alias"
+        alias = self.outputs / "u02_second_leader"
+        alias.rename(self.outputs / "u02_second_leader_original")
         alias.symlink_to(self.outputs / "u01_leader", target_is_directory=True)
         main_lines, rows = m._published_outputs(self.outputs, "2026-12-31")
-        self.assertNotIn("u03_alias", main_lines)
-        self.assertNotIn("sz000001", rows)
+        self.assertIn("u01_leader", main_lines)
+        self.assertNotIn("u02_second_leader", main_lines)
+        self.assertEqual(rows["sz000001"], {"u01_leader"})
 
     def test_symlinked_output_file_is_rejected(self):
         target = self.outputs / "u01_leader" / "latest.json"
@@ -296,7 +298,7 @@ class FusionViewGuards(unittest.TestCase):
         link.symlink_to(target)
         main_lines, rows = m._published_outputs(self.outputs, "2026-12-31")
         self.assertNotIn("u02_second_leader", main_lines)
-        self.assertNotIn("sz000001", rows)
+        self.assertEqual(rows["sz000001"], {"u01_leader"})
 
     def test_upstream_files_are_unchanged(self):
         m.build_view(self.outputs, self.facts, "2026-12-31")
