@@ -76,7 +76,8 @@ class U31ReasonFusionTests(unittest.TestCase):
         )
         self.assertEqual(result["exact_opposition_match_count"], 0)
         self.assertEqual(result["unclassified_opposing_reasons"], ["量价背离"])
-        self.assertEqual(result["semantic_conflict_state"], "unclassified_opposition_present")
+        self.assertEqual(result["opposing_reason_state"], "unmatched_reason_not_classified")
+        self.assertEqual(result["semantic_conflict_state"], "unknown_not_inferred")
 
     def test_missing_reasons_are_counted_not_imputed(self):
         result = build_u31_reason_fusion([

@@ -131,10 +131,14 @@ def build_u31_reason_fusion(
         "semantic_similarity_state": "not_attempted",
         "complementarity_state": "unknown_not_inferred",
         "complementary_groups": [],
+        "opposing_reason_state": (
+            "exact_text_match_observed" if opposition_matches
+            else "unmatched_reason_not_classified" if unclassified_opposing_reasons
+            else "not_observed"
+        ),
         "semantic_conflict_state": (
             "exact_text_opposition_observed" if opposition_matches
-            else "unclassified_opposition_present" if unclassified_opposing_reasons
-            else "not_observed"
+            else "unknown_not_inferred"
         ),
         "score_calculated": False,
         "ranking": False,
