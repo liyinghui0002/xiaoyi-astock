@@ -43,12 +43,6 @@ if str(_REPO_ROOT) not in sys.path:
 if str(_REPO_ROOT / "ci") not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT / "ci"))
 
-from core.u31_public_output_schema import (
-    U31_PUBLIC_OUTPUT_SCHEMA_CONTRACT,
-    U31_PUBLIC_OUTPUT_SCHEMA_VERSION,
-    qualify_public_ticket_row,
-)
-
 RULE_ID = "U31_RESONANCE_EVIDENCE_MATRIX_001"
 DEFAULT_OUTPUTS = _REPO_ROOT / "data" / "shared_pool" / "outputs"
 
@@ -84,17 +78,17 @@ TICKET_ARRIVAL_BASE: dict[str, Any] = {
     "registry_based": False,
     "authoritative_unit_roster": False,
     "ticket_definition": ("unit_latest_json_published_with_caller_verified_data_date"
-                          "_and_at_least_one_public_schema_qualified_symbol_bearing_STRONG_BOXES_row"),
+                          "_and_at_least_one_symbol_bearing_STRONG_BOXES_row"),
     "ticket_box_scope": {
-        "scope": "published_latest_json_public_schema_qualified_formal_recommendation_boxes_with_symbol",
+        "scope": "published_latest_json_formal_recommendation_boxes_with_symbol",
         "box_naming_source": "ci/u31_resonance_evidence_matrix.py STRONG_BOXES",
         "same_source_as_evidence_matrix": True,
         "includes_observe_boxes": False,
         "strong_box_only": True,
         "observe_boxes_are_separate": True,
-        "note": ("正式推荐票只统计结构校验通过的 STRONG_BOXES（recommend/candidate/confirmed/active）；"
-                 "watch/pending/early_watch 仅计入结构校验通过的观察证据，不计正式票；"
-                 "角色资格仍由U31适配层按权威manifest判断；所有计数只读，不写入registry/调度"),
+        "note": ("正式推荐票只统计 STRONG_BOXES（recommend/candidate/confirmed/active）；"
+                 "watch/pending/early_watch 仅计入观察证据，不计正式票；"
+                 "所有计数均只读、描述性，不写入 registry / 调度"),
     },
     "per_unit_observations": [],
     "observation_is_upstream_ticket_status_claim": False,
@@ -102,7 +96,7 @@ TICKET_ARRIVAL_BASE: dict[str, Any] = {
     "strong_box_contrast_received_prefixes": [],
     "strong_box_contrast_received_prefix_count": 0,
     "strong_box_contrast_is_arrival_count": False,
-    "strong_box_contrast_note": ("仅结构校验通过的 STRONG_BOXES 带 symbol 行的描述性口径敏感性对照，"
+    "strong_box_contrast_note": ("仅 STRONG_BOXES 带 symbol 行的描述性口径敏感性对照，"
                                  "不参与 received_declared_prefixes 到达计数、"
                                  "不改 review_eligible、不触发评分、不是排名或推荐强度判定"),
     "published_output_units": [],
@@ -139,11 +133,6 @@ COMPLETENESS_LABELS = (
 
 GOVERNANCE = {
     "rule_id": RULE_ID,
-    "public_output_schema_version": U31_PUBLIC_OUTPUT_SCHEMA_VERSION,
-    "public_output_schema_contract": U31_PUBLIC_OUTPUT_SCHEMA_CONTRACT,
-    "public_output_schema_validates_structure_only": True,
-    "formal_unit_count_is_role_qualified": False,
-    "role_qualification_is_deferred_to_adapter": True,
     "unit_candidate": "U31",
     "scope": "read_only_cross_unit_parallel_evidence_research_prototype",
     "composite_score": False,
@@ -192,8 +181,6 @@ LIMITATIONS = (
     "per_unit_observations 只是逐已发布输出的票箱行描述性观察（box 行数与带 symbol 行数），不推断上游是否出票/故障/被阻塞；strong_box_contrast 仅作口径敏感性对照，不计入到达、不改 review_eligible",
     "--fund-fusion 只是可选只读的 U13 资金证据融合视图引用；缺省关闭，启用时也只在 fund_support 并列追加描述性证据，不改 attitude 主判定、不改 items 其它字段、不成为 U31 前置门槛、不反向牵引 U13 选票机制",
     "--fusion-view <uXX>=<视图 JSON> 是 M-18 通用可选只读通道，可并列提供 U01–U30 任意单元按通用契约产出的融合视图；缺省关闭、信封恒值不符 bounded 拒绝，启用时也只在每行并列追加 fusion_evidence 描述性字段，不改任何既有字段、不改 ticket_arrival、不成为 U31 前置门槛、不反向牵引任何单元选票机制",
-    "公开票行schema只验证结构（symbol、正式理由、可选字段类型），不认证事实真实性、来源权威性、raw-source lineage或审核者身份",
-    "矩阵中的formal_unit_count只表示结构校验通过的强票箱单元数，尚未应用独立业务角色资格；最终正式单元数只能由U31适配层按权威manifest计算",
     "unknown / insufficient_data / 无充分共振候选 不等于资金不认可、消息不存在或单元判断错误",
 )
 
@@ -348,15 +335,12 @@ def _ticket_arrival(documents: list[dict[str, Any]],
     out = dict(TICKET_ARRIVAL_BASE)
     declared = set(DECLARED_TICKET_PREFIXES)
     loaded = sorted({doc["unit_id"] for doc in documents})
-    # Only structurally qualified strong-box rows count as published formal-ticket arrivals.
+    # A published output with no symbol-bearing ticket-box row is NOT a
+    # published recommendation ticket; empty boxes are never padded in.
     ticket_units = sorted({
         doc["unit_id"] for doc in documents
-        if any(
-            qualify_public_ticket_row(row.get("symbol"), box, row, reason_required=True)[
-                "public_output_qualified"
-            ]
-            for box, row in _items(doc["payload"], tuple(sorted(STRONG_BOXES)))
-        )
+        if any(str(row.get("symbol") or "").strip()
+               for _box, row in _items(doc["payload"], tuple(sorted(STRONG_BOXES))))
     })
     # M-15: make the 11/30 aggregate traceable to each published output file.
     # Descriptive only: box row counts, symbol-bearing counts and an
@@ -372,24 +356,12 @@ def _ticket_arrival(documents: list[dict[str, Any]],
             box_counts[box] = box_counts.get(box, 0) + 1
         symbol_rows = sum(1 for _box, row in rows
                           if str(row.get("symbol") or "").strip())
-        formal_rows = sum(
-            1 for box, row in _items(doc["payload"], tuple(sorted(STRONG_BOXES)))
-            if qualify_public_ticket_row(row.get("symbol"), box, row, reason_required=True)[
-                "public_output_qualified"
-            ]
-        )
-        observe_rows = sum(
-            1 for box, row in rows if box not in STRONG_BOXES
-            and qualify_public_ticket_row(row.get("symbol"), box, row, reason_required=False)[
-                "public_output_qualified"
-            ]
-        )
-        unqualified_symbol_rows = sum(
-            1 for box, row in rows if str(row.get("symbol") or "").strip()
-            and not qualify_public_ticket_row(
-                row.get("symbol"), box, row, reason_required=box in STRONG_BOXES
-            )["public_output_qualified"]
-        )
+        formal_rows = sum(1 for _box, row in
+                          _items(doc["payload"], tuple(sorted(STRONG_BOXES)))
+                          if str(row.get("symbol") or "").strip())
+        observe_rows = sum(1 for box, row in rows
+                           if box not in STRONG_BOXES
+                           and str(row.get("symbol") or "").strip())
         prefix = uid.split("_", 1)[0]
         observations.append({
             "unit_id": uid,
@@ -399,19 +371,14 @@ def _ticket_arrival(documents: list[dict[str, Any]],
             "symbol_bearing_pick_box_rows": symbol_rows,
             "formal_recommendation_symbol_rows": formal_rows,
             "observation_symbol_rows": observe_rows,
-            "unqualified_symbol_rows": unqualified_symbol_rows,
             "arrival_observation": (
-                "schema_qualified_formal_ticket_observed" if formal_rows else
-                "schema_qualified_observation_only_no_formal_ticket" if observe_rows else
-                "no_schema_qualified_symbol_bearing_pick_box_rows"),
+                "formal_recommendation_ticket_observed" if formal_rows else
+                "observation_only_no_formal_ticket" if observe_rows else
+                "no_symbol_bearing_pick_box_rows_in_published_output"),
             "upstream_ticket_state_inferred": False,
         })
-        if any(
-            qualify_public_ticket_row(row.get("symbol"), box, row, reason_required=True)[
-                "public_output_qualified"
-            ]
-            for box, row in _items(doc["payload"], strong_boxes)
-        ):
+        if any(str(row.get("symbol") or "").strip()
+               for _box, row in _items(doc["payload"], strong_boxes)):
             strong_box_units.append(uid)
     strong_units = sorted(set(strong_box_units))
     strong_prefixes = sorted({uid.split("_", 1)[0] for uid in strong_units
@@ -863,8 +830,6 @@ def build_matrix(outputs_dir: Path,
         "unit_candidate": "U31",
         "scope": "read_only_cross_unit_parallel_evidence_research_prototype",
         "status": "date_unspecified",
-        "public_output_schema_version": U31_PUBLIC_OUTPUT_SCHEMA_VERSION,
-        "public_output_schema_contract": U31_PUBLIC_OUTPUT_SCHEMA_CONTRACT,
         "data_date": data_date,
         "review_lag_hours": review_lag_hours,
         "review_lag_note": ("调用方声明的推荐后审核滞后小时数，仅为元数据；不读时钟、不推断时间、不改 cron/调度组"
@@ -939,9 +904,6 @@ def build_matrix(outputs_dir: Path,
             name = str(row.get("name") or "").strip()
             if name:
                 group["names"].append(name)
-            qualification = qualify_public_ticket_row(
-                row.get("symbol"), box, row, reason_required=box in STRONG_BOXES
-            )
             group["evidence"].append({
                 "unit_id": uid,
                 "box": box,
@@ -949,28 +911,20 @@ def build_matrix(outputs_dir: Path,
                 "name": row.get("name"),
                 "reason": row.get("reason"),
                 "score": row.get("score"),
-                "source_ids": list(row.get("source_ids") or []) if isinstance(row.get("source_ids"), list) else [],
+                "source_ids": list(row.get("source_ids") or []),
                 "fact_ref": (row.get("evidence") or {}).get("fact_ref")
                             if isinstance(row.get("evidence"), dict) else None,
                 "source_timestamp": row.get("source_timestamp"),
                 "source_refs": _normalise_source_refs(row),
-                "risks": list(row.get("risks") or []) if isinstance(row.get("risks"), list) else [],
-                "invalid_conditions": list(row.get("invalid_conditions") or []) if isinstance(row.get("invalid_conditions"), list) else [],
-                "public_output_schema_contract": U31_PUBLIC_OUTPUT_SCHEMA_CONTRACT,
-                **qualification,
+                "risks": list(row.get("risks") or []),
+                "invalid_conditions": list(row.get("invalid_conditions") or []),
             })
         for _box, row in _items(doc["payload"], NEGATIVE_BOXES):
             symbol = str(row.get("symbol") or "").strip()
-            qualification = qualify_public_ticket_row(
-                row.get("symbol"), "doubted", row, reason_required=True
-            )
-            if (symbol and qualification["public_output_qualified"]
-                    and uid not in [x["unit_id"] for x in doubt_map[symbol]]):
+            if symbol and uid not in [x["unit_id"] for x in doubt_map[symbol]]:
                 doubt_map[symbol].append({
                     "unit_id": uid, "box": "doubted",
                     "reason": row.get("reason"), "name": row.get("name"),
-                    "public_output_schema_contract": U31_PUBLIC_OUTPUT_SCHEMA_CONTRACT,
-                    **qualification,
                 })
 
     items: list[dict[str, Any]] = []
@@ -978,22 +932,14 @@ def build_matrix(outputs_dir: Path,
         group = grouped[symbol]
         units = sorted(group["units"])
         boxes_by_unit = {u: sorted(group["units"][u]) for u in units}
-        evidence = sorted(group["evidence"], key=lambda x: (x["unit_id"], x["box"]))
-        qualified_evidence = [
-            evidence_row for evidence_row in evidence
-            if evidence_row.get("public_output_qualified") is True
-        ]
-        qualified_units = sorted({row["unit_id"] for row in qualified_evidence})
-        strong_units = sorted({
-            evidence_row["unit_id"] for evidence_row in qualified_evidence
-            if evidence_row["box"] in STRONG_BOXES
-        })
+        strong_units = sorted(u for u in units if STRONG_BOXES & set(boxes_by_unit[u]))
         name = sorted(set(group["names"]))[0] if group["names"] else None
+        evidence = sorted(group["evidence"], key=lambda x: (x["unit_id"], x["box"]))
 
         # ---- source independence: same source is NOT multiple independent evidence ----
         source_by_unit: dict[str, set[str]] = defaultdict(set)
         all_refs: set[str] = set()
-        for ev in qualified_evidence:
+        for ev in evidence:
             for ref in ev["source_refs"]:
                 source_by_unit[ev["unit_id"]].add(ref)
                 all_refs.add(ref)
@@ -1005,7 +951,7 @@ def build_matrix(outputs_dir: Path,
         distinct = sorted(all_refs)
         if not distinct:
             si_state = "unknown"
-        elif len(qualified_units) >= 2 and len(distinct) >= 2 and len(shared) < len(distinct):
+        elif len(units) >= 2 and len(distinct) >= 2 and len(shared) < len(distinct):
             si_state = "independent_with_some_shared"
         elif len(distinct) >= 2:
             si_state = "partial_independence"
@@ -1023,14 +969,11 @@ def build_matrix(outputs_dir: Path,
         # ---- divergence / opposing evidence ----
         doubt_units = sorted(x["unit_id"] for x in doubt_map.get(symbol, []))
         opposing_reasons = [x["reason"] for x in doubt_map.get(symbol, []) if x.get("reason")]
-        risks = sorted({r for ev in qualified_evidence for r in ev["risks"] if isinstance(r, str)})
-        invalid_conditions = sorted({c for ev in qualified_evidence
+        risks = sorted({r for ev in evidence for r in ev["risks"] if isinstance(r, str)})
+        invalid_conditions = sorted({c for ev in evidence
                                      for c in ev["invalid_conditions"] if isinstance(c, str)})
-        observe_units = sorted(
-            u for u in qualified_units
-            if not any(ev["unit_id"] == u and ev["box"] in STRONG_BOXES for ev in qualified_evidence)
-        )
-        observe_reasons = [ev["reason"] for ev in qualified_evidence
+        observe_units = sorted(u for u in units if not (STRONG_BOXES & set(boxes_by_unit[u])))
+        observe_reasons = [ev["reason"] for ev in evidence
                            if ev["stance"] == "observe" and ev.get("reason")]
         divergence = {
             "doubt_units": doubt_units,
@@ -1102,14 +1045,14 @@ def build_matrix(outputs_dir: Path,
         if not matched_boards:
             risk_gaps.append("单元主线与 U05 top_boards 无精确同名：板块异动 not_observed")
 
-        if len(qualified_units) >= 2 and si_state == "independent_with_some_shared" \
+        if len(units) >= 2 and si_state == "independent_with_some_shared" \
                 and fund.get("attitude") == "fund_backed" and shape["available"]:
             completeness = "multi_unit_independent_sources_with_fund_and_shape"
-        elif len(qualified_units) >= 2 and si_state == "independent_with_some_shared":
+        elif len(units) >= 2 and si_state == "independent_with_some_shared":
             completeness = "multi_unit_partial_independence"
-        elif len(qualified_units) >= 2 and si_state == "partial_independence":
+        elif len(units) >= 2 and si_state == "partial_independence":
             completeness = "multi_unit_partial_independence"
-        elif len(qualified_units) >= 2 and si_state == "shared_source_only":
+        elif len(units) >= 2 and si_state == "shared_source_only":
             completeness = "multi_unit_shared_sources_only"
         elif len(units) >= 2:
             completeness = "multi_unit_unknown_sources"
@@ -1121,15 +1064,9 @@ def build_matrix(outputs_dir: Path,
             "name": name,
             "unit_count": len(units),
             "units": units,
-            "schema_qualified_unit_count": len(qualified_units),
-            "unqualified_unit_ids": sorted(set(units) - set(qualified_units)),
             "strong_units": strong_units,
             "formal_unit_count": len(strong_units),
-            "schema_qualified_strong_unit_count": len(strong_units),
-            "schema_qualified_strong_unit_ids": strong_units,
             "formal_unit_ids": strong_units,
-            "formal_unit_count_is_role_qualified": False,
-            "formal_unit_count_note": "结构合格强票箱计数；最终U31正式单元数还须应用权威manifest中的独立业务/研究角色资格",
             "observation_only_units": observe_units,
             "boxes_by_unit": boxes_by_unit,
             "unit_evidence": evidence,
@@ -1164,7 +1101,6 @@ def build_matrix(outputs_dir: Path,
         "multi_unit_symbols": sum(1 for i in items if i["unit_count"] >= 2),
         "formal_multi_unit_symbols": sum(1 for i in items
                                          if i.get("formal_unit_count", 0) >= 2),
-        "formal_multi_unit_symbols_are_role_qualified": False,
         "strong_unit_symbols": sum(1 for i in items if i["strong_units"]),
         "independent_source_symbols": sum(1 for i in items
                                          if i["source_independence"]["state"]
@@ -1188,7 +1124,6 @@ def build_matrix(outputs_dir: Path,
             and i["fund_support"].get("attitude") == "fund_backed"),
         "no_sufficient_resonance": len(resonance_candidates) == 0,
         "note": ("均为描述性计数与并列枚举，无加权、无总分、无排名、无投票；"
-                 "formal_unit_count仅为结构合格强票箱单元数，未应用业务角色资格；"
                  "resonance_candidate_symbols 是待二次审核的跨单元重合观察行，"
                  "不是筛选结果、不是推荐名单、不构成买卖建议"),
     }

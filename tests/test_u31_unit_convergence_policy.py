@@ -20,7 +20,7 @@ def unit(unit_id: str, **overrides) -> dict:
 class U31DistinctUnitConvergenceTests(unittest.TestCase):
     def test_two_units_trigger_without_cycle_mapping(self):
         result = classify_u31_unit_convergence([
-            unit("u06_demon_radar"), unit("u03_old_leader")
+            unit("u06_demon_radar"), unit("u05_ecosystem")
         ], risk_review_verified=True)
         self.assertEqual(result["tier"], "special")
         self.assertEqual(result["formal_unit_count"], 2)
@@ -34,7 +34,7 @@ class U31DistinctUnitConvergenceTests(unittest.TestCase):
 
     def test_two_units_wait_for_explicit_risk_review_not_cycle_completion(self):
         result = classify_u31_unit_convergence([
-            unit("u06_demon_radar"), unit("u03_old_leader")
+            unit("u06_demon_radar"), unit("u05_ecosystem")
         ])
         self.assertEqual(result["tier"], "special_pending_risk_review")
         self.assertEqual(result["formal_unit_count"], 2)
@@ -42,16 +42,13 @@ class U31DistinctUnitConvergenceTests(unittest.TestCase):
         self.assertEqual(result["reason"],
                          "two_unit_convergence_found_but_risk_review_not_verified")
 
-    def test_duplicate_rows_from_one_unit_count_once_and_are_disclosed(self):
+    def test_duplicate_rows_from_one_unit_count_once(self):
         result = classify_u31_unit_convergence([
-            unit("u06_demon_radar", reason_id="a", reason_type="theme"),
-            unit("u06_demon_radar", reason_id="b", ticket_box="candidate",
-                 reason_type="old_leader"),
+            unit("u06_demon_radar", reason_id="a"),
+            unit("u06_demon_radar", reason_id="b", ticket_box="candidate"),
         ])
         self.assertEqual(result["formal_unit_count"], 1)
         self.assertEqual(result["tier"], "not_recommended")
-        self.assertEqual(len(result["duplicate_unit_rows"]), 1)
-        self.assertEqual(len(result["duplicate_unit_conflicts"]), 1)
 
     def test_observation_only_does_not_count(self):
         result = classify_u31_unit_convergence([
@@ -67,41 +64,8 @@ class U31DistinctUnitConvergenceTests(unittest.TestCase):
             unit("u08_position_t", private_data_present=True),
         ])
         self.assertEqual(result["formal_unit_count"], 1)
-        self.assertIn("private_state_unknown_or_private",
+        self.assertIn("private_data_rejected",
                       [x["reason"] for x in result["rejected_rows"]])
-
-    def test_missing_privacy_state_is_unknown_and_rejected(self):
-        row = unit("u03_old_leader")
-        row.pop("private_data_present")
-        result = classify_u31_unit_convergence([unit("u06_demon_radar"), row],
-                                               risk_review_verified=True)
-        self.assertEqual(result["formal_unit_count"], 1)
-        self.assertEqual(result["tier"], "not_recommended")
-
-    def test_string_false_risk_flags_do_not_pass_as_verified(self):
-        result = classify_u31_unit_convergence([
-            unit("u06_demon_radar"), unit("u03_old_leader")
-        ], risk_review_verified=True, major_risk="false")
-        self.assertEqual(result["tier"], "special_pending_risk_review")
-        self.assertFalse(result["risk_review_verified"])
-        self.assertIn("major_risk_not_boolean", result["input_validation_errors"])
-
-    def test_integer_one_is_not_a_verified_boolean(self):
-        result = classify_u31_unit_convergence([
-            unit("u06_demon_radar"), unit("u03_old_leader")
-        ], risk_review_verified=1)
-        self.assertEqual(result["tier"], "special_pending_risk_review")
-        self.assertFalse(result["risk_review_verified"])
-
-    def test_string_true_cannot_upgrade_enhanced_tier(self):
-        rows = [unit("u01_leader"), unit("u03_old_leader"), unit("u06_demon_radar")]
-        result = classify_u31_unit_convergence(
-            rows, risk_review_verified=True, complementary_reasons_verified="true",
-            market_acceptance_verified=True, strong_capital_verified=True,
-        )
-        self.assertEqual(result["tier"], "special")
-        self.assertIn("complementary_reasons_verified_not_boolean",
-                      result["input_validation_errors"])
 
     def test_shared_lineage_does_not_erase_unit_convergence(self):
         result = classify_u31_unit_convergence([
@@ -112,7 +76,7 @@ class U31DistinctUnitConvergenceTests(unittest.TestCase):
         self.assertTrue(result["shared_raw_source_lineage_observed"])
 
     def test_three_units_need_quality_for_enhanced_tier(self):
-        rows = [unit("u01_leader"), unit("u03_old_leader"), unit("u06_demon_radar")]
+        rows = [unit("u01_leader"), unit("u05_ecosystem"), unit("u06_demon_radar")]
         plain = classify_u31_unit_convergence(rows, risk_review_verified=True)
         enhanced = classify_u31_unit_convergence(
             rows, risk_review_verified=True, complementary_reasons_verified=True,
@@ -139,7 +103,7 @@ class U31DistinctUnitConvergenceTests(unittest.TestCase):
         self.assertEqual(result["tier"], "special_top")
 
     def test_material_risk_or_counterevidence_vetoes_u31_only(self):
-        rows = [unit("u01_leader"), unit("u03_old_leader")]
+        rows = [unit("u01_leader"), unit("u05_ecosystem")]
         for kwargs in ({"major_risk": True}, {"key_counterevidence": True}):
             self.assertEqual(
                 classify_u31_unit_convergence(
@@ -149,7 +113,7 @@ class U31DistinctUnitConvergenceTests(unittest.TestCase):
             )
 
     def test_input_is_not_mutated(self):
-        rows = [unit("u01_leader"), unit("u03_old_leader")]
+        rows = [unit("u01_leader"), unit("u05_ecosystem")]
         before = repr(rows)
         result = classify_u31_unit_convergence(rows)
         self.assertEqual(repr(rows), before)

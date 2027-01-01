@@ -182,36 +182,94 @@ def _u11_published(outputs_dir: Path, data_date: str) -> dict[str, Any]:
     return out
 
 
+def _public_registered_unit_ids() -> set[str] | None:
+    """Read the authoritative registry/manifest; UNKNOWN fails closed."""
+    try:
+        from ci.governance_manifest import build_manifest
+
+        manifest = build_manifest(_REPO_ROOT)
+    except Exception:  # noqa: BLE001 - an unavailable authority must not widen reads
+        return None
+    if (not isinstance(manifest, dict)
+            or type(manifest.get("schema_version")) is not int
+            or manifest.get("schema_version") != 1
+            or manifest.get("purpose") != "read_only_registration_and_schedule_observation"
+            or not isinstance(manifest.get("consistency"), dict)
+            or manifest["consistency"].get("ok") is not True
+            or not isinstance(manifest.get("units"), list)
+            or not isinstance(manifest.get("snapshot_policy"), dict)):
+        return None
+    excluded = manifest["snapshot_policy"].get("excluded_units")
+    if (not isinstance(excluded, list)
+            or any(not isinstance(uid, str) or not uid.strip() for uid in excluded)
+            or not EXCLUDED_UNITS.issubset(set(excluded))):
+        return None
+    registered: set[str] = set()
+    seen: set[str] = set()
+    for row in manifest["units"]:
+        if not isinstance(row, dict):
+            return None
+        uid = row.get("unit_id")
+        private = row.get("private")
+        if not isinstance(uid, str) or not uid.strip() or uid in seen or type(private) is not bool:
+            return None
+        seen.add(uid)
+        if private is False and uid not in set(excluded):
+            registered.add(uid)
+    return registered
+
+
 def _published_outputs(outputs_dir: Path,
                        data_date: str) -> tuple[dict[str, list[str]], dict[str, set[str]]]:
-    """Unit-declared main_lines and symbol-bearing pick-box rows (matrix-same source)."""
+    """Read only identity-matched, registered, public outputs without symlink traversal."""
     main_lines: dict[str, list[str]] = {}
     rows_by_symbol: dict[str, set[str]] = defaultdict(set)
-    if not outputs_dir.is_dir():
+    if outputs_dir.is_symlink() or not outputs_dir.is_dir():
+        return main_lines, rows_by_symbol
+    registered_public = _public_registered_unit_ids()
+    if registered_public is None:
+        return main_lines, rows_by_symbol
+    try:
+        root = outputs_dir.resolve(strict=True)
+    except OSError:
         return main_lines, rows_by_symbol
     for path in sorted(outputs_dir.glob("*/latest.json")):
-        if path.parent.name in EXCLUDED_UNITS:
+        unit_dir = path.parent
+        if unit_dir.is_symlink() or path.is_symlink():
             continue
-        doc = _load_json(path)
-        if doc is None or str(doc.get("data_date") or "") != data_date:
+        if unit_dir.name in EXCLUDED_UNITS or unit_dir.name not in registered_public:
+            continue
+        try:
+            resolved_dir = unit_dir.resolve(strict=True)
+            resolved_file = path.resolve(strict=True)
+            resolved_dir.relative_to(root)
+            resolved_file.relative_to(root)
+        except (OSError, ValueError):
+            continue
+        if not resolved_dir.is_dir() or not resolved_file.is_file():
+            continue
+        doc = _load_json(resolved_file)
+        if (doc is None or doc.get("unit_id") != unit_dir.name
+                or str(doc.get("data_date") or "") != data_date):
             continue
         payload = doc.get("payload")
         if not isinstance(payload, dict):
             continue
-        unit_id = str(doc.get("unit_id") or path.parent.name)
         lines = payload.get("main_lines")
         if isinstance(lines, list):
-            main_lines[unit_id] = sorted({str(x).strip() for x in lines
-                                          if isinstance(x, str) and str(x).strip()})
+            main_lines[unit_dir.name] = sorted({
+                value.strip() for value in lines
+                if isinstance(value, str) and value.strip()
+            })
         for box in PICK_BOXES:
             rows = payload.get(box)
             if not isinstance(rows, list):
                 continue
             for row in rows:
                 if isinstance(row, dict):
-                    symbol = str(row.get("symbol") or "").strip()
-                    if symbol:
-                        rows_by_symbol[symbol].add(unit_id)
+                    symbol = row.get("symbol")
+                    if isinstance(symbol, str) and symbol.strip():
+                        rows_by_symbol[symbol.strip()].add(unit_dir.name)
     return main_lines, rows_by_symbol
 
 

@@ -1,8 +1,9 @@
-"""Pure U31 four-cycle evidence-tier policy.
+"""Pure U31 recommendation-tier policy.
 
-This module describes the quality of four-cycle evidence only. It is NOT the
-cross-unit special-recommendation gate and never emits a final recommendation.
-The cross-unit base entry is handled by u31_unit_convergence_policy.
+This module consumes already-normalized, validated cycle assessments. It does
+not fetch facts, infer cycle membership, calculate scores, or mutate upstream
+unit outputs. The evidence builder must prove formal support and independent
+supplier/raw-source lineage before a cycle can count as positive.
 """
 from __future__ import annotations
 
@@ -22,10 +23,6 @@ def _text(value: Any) -> str:
     return str(value).strip() if value is not None else ""
 
 
-def _strict_bool(value: Any) -> bool:
-    return isinstance(value, bool) and value is True
-
-
 def classify_u31_recommendation(
     cycle_assessments: dict[str, dict[str, Any]] | None,
     *,
@@ -35,12 +32,16 @@ def classify_u31_recommendation(
     major_risk: bool = False,
     key_counterevidence: bool = False,
 ) -> dict[str, Any]:
-    """Classify four-cycle evidence strength, not U31's final recommendation.
+    """Classify U31's own recommendation tier from verified 4-cycle evidence.
 
-    A cycle counts only with formal upstream support, verified independent
-    supplier and unique raw-source lineage. UNKNOWN never becomes positive.
-    The result is a parallel evidence descriptor; it cannot replace the
-    distinct-unit convergence decision or trigger a special recommendation.
+    Two distinct positive cycles are sufficient for the base special tier.
+    Each counted cycle must have formal upstream support, a verified
+    independent supplier, and a unique raw-source lineage. Reused suppliers
+    or lineage IDs cannot be counted twice across cycles.
+
+    UNKNOWN is never coerced to positive or negative. Capital is a tier
+    modifier: strong rejection / material risk vetoes; positive capital
+    strengthens higher tiers; unknown capital caps at the base tier.
     """
     assessments = cycle_assessments if isinstance(cycle_assessments, dict) else {}
     unknown = sorted(set(CYCLE_KEYS) - set(assessments))
@@ -60,6 +61,9 @@ def classify_u31_recommendation(
             continue
         positive.append((cycle, supplier, lineage))
 
+    # Find the largest set of positive cycles whose supplier and raw-source
+    # lineage identities are pairwise distinct. Four dimensions keep this
+    # exhaustive check small and deterministic.
     independent_sets: list[tuple[tuple[str, str, str], ...]] = []
     for size in range(1, len(positive) + 1):
         for group in combinations(positive, size):
@@ -72,53 +76,43 @@ def classify_u31_recommendation(
     count = len(selected_cycles)
     capital = capital_state if capital_state in CAPITAL_STATES else "unknown"
 
-    major_risk_valid = isinstance(major_risk, bool)
-    counterevidence_valid = isinstance(key_counterevidence, bool)
-    acceptance_valid = isinstance(market_acceptance_verified, bool)
-    technical_valid = isinstance(technical_response_verified, bool)
-    risk_flags_valid = major_risk_valid and counterevidence_valid
-    risk_flags_state = "verified_boolean_flags" if risk_flags_valid else "unknown_invalid_type"
-
     veto_reasons: list[str] = []
-    if major_risk is True:
+    if major_risk:
         veto_reasons.append("major_risk")
-    if key_counterevidence is True:
+    if key_counterevidence:
         veto_reasons.append("key_counterevidence")
     if capital == "strong_negative":
         veto_reasons.append("capital_strong_negative")
 
     if veto_reasons:
-        cycle_tier = "cycle_vetoed"
-        reason = "cycle_evidence_vetoed_by_risk_or_capital_rejection"
+        tier = "not_recommended"
+        reason = "vetoed_by_material_risk_or_capital_rejection"
     elif count < 2:
-        cycle_tier = "cycle_insufficient"
+        tier = "not_recommended"
         reason = "fewer_than_two_independent_positive_cycles"
-    elif count >= 4 and capital == "strong_positive" and _strict_bool(market_acceptance_verified) and _strict_bool(technical_response_verified):
-        cycle_tier = "cycle_top"
-        reason = "four_cycle_evidence_with_strong_capital_and_confirmed_response"
-    elif count >= 3 and capital in ("positive", "strong_positive") and _strict_bool(market_acceptance_verified):
-        cycle_tier = "cycle_enhanced"
-        reason = "three_cycle_evidence_with_positive_capital_and_market_acceptance"
+    elif count >= 4 and capital == "strong_positive" and market_acceptance_verified and technical_response_verified:
+        tier = "special_top"
+        reason = "four_cycle_resonance_with_strong_capital_and_confirmed_response"
+    elif count >= 3 and capital in ("positive", "strong_positive") and market_acceptance_verified:
+        tier = "special_enhanced"
+        reason = "three_cycle_resonance_with_positive_capital_and_market_acceptance"
     else:
-        cycle_tier = "cycle_support"
-        reason = "two_or_more_independent_positive_cycles_as_parallel_evidence"
+        tier = "special"
+        reason = "two_or_more_independent_positive_cycles"
 
     return {
-        "policy": "U31_FOUR_CYCLE_EVIDENCE_TIERS_001",
-        "cycle_tier": cycle_tier,
-        "tier": cycle_tier,
+        "policy": "U31_TWO_OF_FOUR_RESONANCE_TIERS_001",
+        "tier": tier,
         "reason": reason,
-        "recommendation_decision": False,
         "positive_independent_cycle_count": count,
         "positive_independent_cycles": selected_cycles,
         "unknown_cycles": sorted(set(unknown)),
         "capital_state": capital,
-        "market_acceptance_verified": _strict_bool(market_acceptance_verified),
-        "technical_response_verified": _strict_bool(technical_response_verified),
-        "risk_flags_state": risk_flags_state,
+        "market_acceptance_verified": bool(market_acceptance_verified),
+        "technical_response_verified": bool(technical_response_verified),
         "veto_reasons": veto_reasons,
         "score_calculated": False,
         "unknown_is_zero": False,
         "upstream_modified": False,
-        "note": "Four-cycle evidence tier only; no final recommendation and no 4x25 score calculation. Cross-unit base special is determined by distinct formal business-unit triggers.",
+        "note": "Tier classification only; four-cycle score calculation and historical validation are separate stages.",
     }

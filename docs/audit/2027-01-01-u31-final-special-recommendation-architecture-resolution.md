@@ -71,10 +71,3 @@ Owner 架构方向已明确；本文档化决议正在候选分支落地。现�
 角色由各单元自己的`u31_eligibility_class`声明，`UnitBase`默认UNKNOWN，权威治理manifest动态读取；仅`independent_business`与`independent_research`派生正式票资格。该字段是只读职责元数据，不改变单元内部研究/评分/出票。未来U32+无显式角色时不得计票。
 
 特别说明：用户提出的“妖股雷达+市场生态”是有条件的组合类型；当前U05尚无个股正式票输出，只有在U05自身升级并通过测试后才能作为第二张正式票。本轮不擅自改造U05。
-
-
-## 7. 公开票行结构校验补充
-
-已新增 `U31_PUBLIC_UNIT_TICKET_ROW_001` 结构契约：正式正向票与负向doubted行均要求合法symbol与非空reason；可选source_ids、risks、invalid_conditions、evidence、score等字段按类型校验；普通观察票允许无reason但仍需合法symbol。矩阵逐行标记结构资格，适配器同时核对矩阵根schema与逐行标记，不能仅凭票箱名称计票。
-
-此校验只证明输出结构满足公开契约，不认证source事实真实性、来源权威性、raw-source lineage或风险审核者身份。矩阵内部的结构合格强票箱计数仍未应用单元角色，最终正式单元数由适配器结合权威manifest计算。

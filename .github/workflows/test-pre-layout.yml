@@ -126,7 +126,9 @@ on:
       - "ci/snapshot.py"
       - "ci/governance_manifest.py"
       - "ci/governance_summary.py"
+      - "ci/u11_theme_heat_fusion_view.py"
       - "tests/test_governance_manifest.py"
+      - "tests/test_u11_theme_heat_fusion_view.py"
       - "tests/test_governance_summary.py"
       - "registry.py"
       - "units/**"
@@ -366,6 +368,8 @@ jobs:
         run: python tests/test_u30_production_admission_reconciliation.py -v
       - name: Run U30 production admission reconciliation contract guards
         run: python tests/test_u30_production_admission_reconciliation_contract.py -v
+      - name: Run U11 cross-unit theme fusion safety tests
+        run: python -m unittest tests.test_u11_theme_heat_fusion_view -v
       - name: Stage historical evidence into owning unit test folders
         run: python scripts/stage_unit_replay_evidence.py
       - name: Run isolated unit and replay tests

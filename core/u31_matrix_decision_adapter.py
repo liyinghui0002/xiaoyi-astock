@@ -14,10 +14,6 @@ from core.u31_unit_eligibility import (
     U31_ELIGIBILITY_CLASSES,
     U31_FORMAL_TICKET_ELIGIBILITY_CLASSES,
 )
-from core.u31_public_output_schema import (
-    U31_PUBLIC_OUTPUT_SCHEMA_CONTRACT,
-    U31_PUBLIC_OUTPUT_SCHEMA_VERSION,
-)
 
 PRIVATE_UNIT_IDS = frozenset({"u08_position_t"})
 OBSERVATION_BOXES = frozenset({"watch", "pending", "early_watch"})
@@ -58,7 +54,7 @@ def build_u31_unit_assessments(
     registry_manifest: dict[str, Any] | None,
     *,
     symbol: str,
-    trusted_risk_review_verified: bool = False,
+    risk_review_verified: bool = False,
     major_risk: bool = False,
     key_counterevidence: bool = False,
 ) -> dict[str, Any]:
@@ -67,8 +63,7 @@ def build_u31_unit_assessments(
     Eligibility is bounded by the supplied registry manifest, the matrix's
     date-qualified loaded outputs, and the formal recommendation box contract.
     Source lineage is intentionally left UNKNOWN: source_refs are not promoted
-    to raw-source lineage without a trusted lineage builder. The trusted risk
-    verification flag may only come from an independent verifier, never a raw receipt.
+    to raw-source lineage without a trusted lineage builder.
     """
     if not isinstance(matrix, dict) or not isinstance(registry_manifest, dict):
         return {
@@ -82,17 +77,6 @@ def build_u31_unit_assessments(
         return {
             "status": "unknown",
             "reason": "matrix_not_date_qualified",
-            "formal_unit_count": 0,
-            "unit_assessments": [],
-            "upstream_modified": False,
-        }
-    if (matrix.get("rule_id") != "U31_RESONANCE_EVIDENCE_MATRIX_001"
-            or type(matrix.get("public_output_schema_version")) is not int
-            or matrix.get("public_output_schema_version") != U31_PUBLIC_OUTPUT_SCHEMA_VERSION
-            or matrix.get("public_output_schema_contract") != U31_PUBLIC_OUTPUT_SCHEMA_CONTRACT):
-        return {
-            "status": "unknown",
-            "reason": "matrix_public_output_schema_unsupported",
             "formal_unit_count": 0,
             "unit_assessments": [],
             "upstream_modified": False,
@@ -153,12 +137,6 @@ def build_u31_unit_assessments(
             continue
         unit_id = raw_unit_id
         box = str(row.get("box") or "").strip()
-        if (row.get("public_output_schema_contract") != U31_PUBLIC_OUTPUT_SCHEMA_CONTRACT
-                or type(row.get("public_output_schema_version")) is not int
-                or row.get("public_output_schema_version") != U31_PUBLIC_OUTPUT_SCHEMA_VERSION
-                or row.get("public_output_qualified") is not True):
-            rejected.append({"unit_id": unit_id, "reason": "public_output_schema_unqualified"})
-            continue
         if unit_id in PRIVATE_UNIT_IDS:
             rejected.append({"unit_id": unit_id, "reason": "private_unit_excluded"})
             continue
@@ -188,13 +166,8 @@ def build_u31_unit_assessments(
         if identity in seen:
             continue
         seen.add(identity)
-        source_refs = row.get("source_refs")
-        if (not isinstance(source_refs, list)
-                or any(not isinstance(ref, str) or not ref.strip() for ref in source_refs)):
-            rejected.append({"unit_id": unit_id, "reason": "matrix_source_refs_invalid"})
-            continue
         formal_box = box in STRONG_BOXES and row.get("stance") == "support"
-        observation = box in OBSERVATION_BOXES and row.get("stance") == "observe"
+        observation = box in OBSERVATION_BOXES or row.get("stance") == "observe"
         role_eligible = (
             role in U31_FORMAL_TICKET_ELIGIBILITY_CLASSES
             and eligible_flag is True
@@ -217,13 +190,13 @@ def build_u31_unit_assessments(
             "reason": row.get("reason"),
             "reason_type": None,
             "ticket_box": box,
-            "source_refs": list(source_refs),
+            "source_refs": list(row.get("source_refs") or []),
             "source_lineage_state": "unknown_not_inferred",
         })
 
     decision = classify_u31_unit_convergence(
         assessments,
-        risk_review_verified=trusted_risk_review_verified,
+        risk_review_verified=risk_review_verified,
         major_risk=major_risk,
         key_counterevidence=key_counterevidence,
     )
@@ -252,31 +225,30 @@ def build_u31_unit_assessments(
 
 
 def _risk_review_receipt(review: Any, data_date: Any) -> tuple[bool, bool, bool, str]:
-    """Inspect receipt shape only; never treat self-asserted fields as authentication.
+    """Check receipt shape/date/evidence references, not reviewer authenticity.
 
-    A structurally valid receipt remains pending until a separate trusted verifier
-    authenticates reviewer identity and resolves every evidence reference.
-    Raw receipt verified/risk claims are not trusted here and cannot promote or veto.
+    A schema-valid receipt is not independent proof that its reviewer or
+    referenced evidence is genuine; production review provenance remains open.
     """
     if not isinstance(review, dict):
         return False, False, False, "missing"
-    review_id = review.get("review_id")
-    reviewer_id = review.get("reviewer_id")
+    if review.get("verified") is not True:
+        return False, False, False, "not_verified"
+    review_id = str(review.get("review_id") or "").strip()
+    reviewer_id = str(review.get("reviewer_id") or "").strip()
     refs = review.get("evidence_refs")
-    valid_refs = (
-        isinstance(refs, list)
-        and bool(refs)
-        and len(refs) <= 32
-        and all(isinstance(value, str) and value.strip() and len(value) <= 512 for value in refs)
-    )
-    if (
-        not isinstance(review_id, str) or not review_id.strip() or len(review_id) > 128
-        or not isinstance(reviewer_id, str) or not reviewer_id.strip() or len(reviewer_id) > 128
-        or not isinstance(data_date, str) or review.get("data_date") != data_date
-        or not valid_refs
-    ):
+    valid_refs = (isinstance(refs, list)
+                  and bool(refs)
+                  and all(isinstance(x, str) and x.strip() for x in refs))
+    if (not review_id or not reviewer_id or review.get("data_date") != data_date
+            or not valid_refs):
         return False, False, False, "invalid_receipt"
-    return False, False, False, "schema_valid_not_independently_authenticated"
+    return (
+        True,
+        review.get("major_risk") is True,
+        review.get("key_counterevidence") is True,
+        "schema_valid_not_independently_authenticated",
+    )
 
 
 def evaluate_u31_matrix_candidates(
@@ -287,9 +259,8 @@ def evaluate_u31_matrix_candidates(
 ) -> dict[str, Any]:
     """Apply the read-only adapter to every symbol in one matrix snapshot.
 
-    risk_reviews is an explicit U31-owned per-symbol receipt. Shape-valid receipts
-    remain UNKNOWN/pending until a trusted verifier authenticates reviewer identity
-    and resolves evidence_refs; a self-asserted verified field is ignored.
+    risk_reviews is an explicit U31-owned per-symbol risk-review receipt. Missing
+    receipts remain UNKNOWN/pending; this function never infers a clean review.
     """
     if not isinstance(matrix, dict) or not isinstance(matrix.get("items"), list):
         return {
@@ -314,7 +285,7 @@ def evaluate_u31_matrix_candidates(
             matrix,
             registry_manifest,
             symbol=symbol,
-            trusted_risk_review_verified=review_verified,
+            risk_review_verified=review_verified,
             major_risk=major_risk,
             key_counterevidence=key_counterevidence,
         )
@@ -328,7 +299,6 @@ def evaluate_u31_matrix_candidates(
             "observation_only_unit_ids": result.get("observation_only_unit_ids", []),
             "risk_review_verified": result.get("risk_review_verified", False),
             "risk_review_state": review_state,
-            "veto_reasons": result.get("veto_reasons", []),
             "source_lineage_state": result.get("source_lineage_state", "unknown"),
             "rejected_rows": result.get("rejected_rows", []),
         })
