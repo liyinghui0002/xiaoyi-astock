@@ -401,3 +401,81 @@ def evaluate_u31_matrix_candidates(
         "upstream_modified": False,
         "note": "只读候选编排适配层；缺少逐标的风险核验回执时保留special_pending_risk_review；不生成综合分/排名，不写回上游。",
     }
+
+
+def evaluate_u31_matrix_candidates_from_authority(
+    matrix: dict[str, Any] | None,
+    *,
+    risk_reviews: dict[str, dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Build a fresh authoritative manifest internally; callers cannot supply a registry."""
+    provenance: dict[str, Any] = {
+        "source": "ci.governance_manifest.build_manifest",
+        "entrypoint": "ci.u31_recommendation_entry.build_u31_recommendation_report",
+        "state": "unknown",
+        "validation_contract_version": "U31_AUTHORITATIVE_MANIFEST_GUARD_V1",
+        "validation_scope": "schema_role_identity_privacy_consistency_source_schedule",
+        "manifest_schema_version": None,
+        "u31_eligibility_schema_version": None,
+        "consistency_error_count": None,
+        "unit_count": None,
+        "u31_public_registered": None,
+        "private_unit_ids": [],
+        "snapshot_exclusion_count": None,
+        "external_manifest_accepted": False,
+    }
+    if not isinstance(matrix, dict) or matrix.get("status") != "matrix_ready":
+        return {
+            "status": "unknown",
+            "reason": "matrix_not_ready",
+            "candidate_count": 0,
+            "candidates": [],
+            "manifest_provenance": provenance,
+            "upstream_modified": False,
+        }
+    try:
+        from ci.governance_manifest import build_manifest
+
+        manifest = build_manifest(Path(__file__).resolve().parents[1])
+    except Exception as exc:  # noqa: BLE001 - authority failure must remain UNKNOWN
+        provenance["manifest_build_error_type"] = type(exc).__name__
+        return {
+            "status": "unknown",
+            "reason": "authoritative_manifest_unavailable",
+            "candidate_count": 0,
+            "candidates": [],
+            "manifest_provenance": provenance,
+            "upstream_modified": False,
+        }
+    registered, manifest_state = _registered_unit_map(manifest)
+    if manifest_state != "manifest_verified":
+        provenance["state"] = manifest_state
+        return {
+            "status": "unknown",
+            "reason": manifest_state,
+            "candidate_count": 0,
+            "candidates": [],
+            "manifest_provenance": provenance,
+            "upstream_modified": False,
+        }
+    private_ids = sorted(
+        uid for uid, row in registered.items() if row.get("private") is True
+    )
+    provenance.update({
+        "state": "verified",
+        "manifest_schema_version": manifest.get("schema_version"),
+        "u31_eligibility_schema_version": manifest.get("u31_eligibility_schema_version"),
+        "consistency_error_count": manifest.get("consistency", {}).get("error_count"),
+        "unit_count": len(registered),
+        "u31_public_registered": (
+            UNIT_ID in registered and registered[UNIT_ID].get("private") is False
+        ),
+        "private_unit_ids": private_ids,
+        "snapshot_exclusion_count": len(private_ids),
+    })
+    result = evaluate_u31_matrix_candidates(
+        matrix, manifest, risk_reviews=risk_reviews
+    )
+    result["manifest_provenance"] = provenance
+    result["external_manifest_accepted"] = False
+    return result
