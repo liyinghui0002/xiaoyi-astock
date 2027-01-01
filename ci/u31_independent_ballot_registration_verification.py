@@ -157,6 +157,9 @@ def _check(check_id: str, title: str, source: str, state: str,
 def independent_ballot_checks(root: Path, gov: Dict[str, Any],
                               tokens: set[str], matrix: Dict[str, Any]) -> List[Dict[str, Any]]:
     """Evidence-driven checks for 'U31 publishes independently, never upstream'."""
+    registry_snapshot = (authoritative_registry
+                         if isinstance(authoritative_registry, dict)
+                         else _authoritative_registry_snapshot(root))
     bp = _read_text(root / "docs" / "blueprint.md")
     contract = _read_text(root / "docs" / "U31_RESONANCE_EVIDENCE_MATRIX_CONTRACT.md")
     entry_src = _read_text(root / "ci" / "u31_resonance_evidence_matrix.py")
@@ -299,8 +302,94 @@ GATE_TIER = {
 }
 
 
+def _authoritative_registry_snapshot(root: Path) -> Dict[str, Any]:
+    """Observe the real registry through the existing manifest; never trust caller claims."""
+    unknown = {
+        "state": "unknown",
+        "unit_count": None,
+        "registered_unit_ids": [],
+        "private_unit_ids": [],
+        "u31_registered": None,
+        "u31_scheduled_crons": [],
+        "consistency_error_count": None,
+        "consistency_warning_count": None,
+        "reason": "authoritative_manifest_unavailable_or_invalid",
+    }
+    try:
+        from ci.governance_manifest import build_manifest
+
+        manifest = build_manifest(root)
+    except Exception:  # noqa: BLE001 - missing authority degrades to UNKNOWN
+        return unknown
+    if not isinstance(manifest, dict):
+        return unknown
+    if (type(manifest.get("schema_version")) is not int
+            or manifest.get("schema_version") != 1
+            or type(manifest.get("u31_eligibility_schema_version")) is not int
+            or manifest.get("u31_eligibility_schema_version") != 1
+            or manifest.get("purpose") != "read_only_registration_and_schedule_observation"):
+        return unknown
+    units = manifest.get("units")
+    consistency = manifest.get("consistency")
+    snapshot_policy = manifest.get("snapshot_policy")
+    source_files = manifest.get("source_files")
+    if (not isinstance(units, list)
+            or type(manifest.get("unit_count")) is not int
+            or manifest.get("unit_count") != len(units)
+            or not isinstance(consistency, dict)
+            or consistency.get("ok") is not True
+            or type(consistency.get("error_count")) is not int
+            or consistency.get("error_count") != 0
+            or not isinstance(snapshot_policy, dict)
+            or not isinstance(source_files, list)
+            or not {"registry.py", "ci/run_group.py", "ci/snapshot.py"}.issubset(set(source_files))):
+        return unknown
+    excluded = snapshot_policy.get("excluded_units")
+    if (not isinstance(excluded, list)
+            or any(not isinstance(uid, str) or not uid.strip() for uid in excluded)):
+        return unknown
+    registered: set[str] = set()
+    private: set[str] = set()
+    schedules: dict[str, list[str]] = {}
+    for row in units:
+        if not isinstance(row, dict):
+            return unknown
+        uid = row.get("unit_id")
+        private_flag = row.get("private")
+        role = row.get("u31_eligibility_class")
+        formal_eligible = row.get("u31_formal_ticket_eligible")
+        crons = row.get("scheduled_crons")
+        if (not isinstance(uid, str) or not uid.strip() or uid in registered or uid in private
+                or type(private_flag) is not bool
+                or not isinstance(role, str)
+                or type(formal_eligible) is not bool
+                or not isinstance(crons, list)
+                or any(not isinstance(cron, str) for cron in crons)):
+            return unknown
+        if private_flag:
+            private.add(uid)
+        else:
+            registered.add(uid)
+        schedules[uid] = list(crons)
+    if private != set(excluded) or registered & private:
+        return unknown
+    all_ids = registered | private
+    return {
+        "state": "verified",
+        "unit_count": len(all_ids),
+        "registered_unit_ids": sorted(all_ids),
+        "private_unit_ids": sorted(private),
+        "u31_registered": UNIT_ID in all_ids,
+        "u31_scheduled_crons": schedules.get(UNIT_ID, []),
+        "consistency_error_count": 0,
+        "consistency_warning_count": consistency.get("warning_count"),
+        "reason": "built_from_registry_manifest_and_checked_against_snapshot_privacy",
+    }
+
+
 def registration_gates(root: Path, gov: Dict[str, Any],
-                       matrix: Dict[str, Any], registry: Dict[str, Any]) -> List[Dict[str, Any]]:
+                       matrix: Dict[str, Any], registry: Dict[str, Any],
+                       authoritative_registry: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
     """Gate-by-gate evidence chain; evidence_state is a classification, never a verdict."""
     bp = _read_text(root / "docs" / "blueprint.md")
     contract = _read_text(root / "docs" / "U31_RESONANCE_EVIDENCE_MATRIX_CONTRACT.md")
@@ -333,8 +422,17 @@ def registration_gates(root: Path, gov: Dict[str, Any],
         "G08_replay_and_oos_validation": "not_observed" if "样本外验证" in bp else "unknown",
         "G09_architecture_review": "not_observed",
         "G10_m03_admission": "not_adjudicated",
-        "G11_registry_entry": "evidence_absent" if g.get("registry_entry_created") is False else "unknown",
-        "G12_schedule_and_cron": "evidence_absent" if g.get("scheduled") is False else "unknown",
+        "G11_registry_entry": (
+            "unknown" if registry_snapshot.get("state") != "verified"
+            else "evidence_observed" if registry_snapshot.get("u31_registered") is True
+            else "evidence_absent"
+        ),
+        "G12_schedule_and_cron": (
+            "unknown" if registry_snapshot.get("state") != "verified"
+            else "evidence_observed" if registry_snapshot.get("u31_registered") is True
+                 and bool(registry_snapshot.get("u31_scheduled_crons"))
+            else "evidence_absent"
+        ),
         "G13_deployment": "evidence_absent" if g.get("deployed") is False else "unknown",
         "G14_natural_run_and_production": "not_observed",
     }
@@ -343,8 +441,17 @@ def registration_gates(root: Path, gov: Dict[str, Any],
         "G02_readonly_prototype_guards": "唯一入口 + 契约 + 46 项守卫 + 全量测试 + 精确 HEAD CI",
         "G03_m00_ticket_arrival": arrival_basis,
         "G10_m03_admission": "契约 §六：段 116/118 到达层不等于准入核销或综合评分实现",
-        "G11_registry_entry": "governance.registry_entry_created=False；manifest 29 单元不含 U31",
-        "G12_schedule_and_cron": "governance.scheduled=False；审核时点/cron 属独立 Owner 决策",
+        "G11_registry_entry": (
+            f"authoritative governance manifest state={registry_snapshot.get('state')}; "
+            f"unit_count={registry_snapshot.get('unit_count')}; "
+            f"U31_registered={registry_snapshot.get('u31_registered')}; "
+            "external --registry readiness JSON is not authoritative registry evidence"
+        ),
+        "G12_schedule_and_cron": (
+            f"authoritative manifest U31 scheduled_crons="
+            f"{registry_snapshot.get('u31_scheduled_crons')}; "
+            "manifest is read-only evidence and does not create schedules"
+        ),
         "G13_deployment": "governance.deployed=False；§48.7 须架构审查后另行申请",
         "G14_natural_run_and_production": "无自然运行回执；不得以文档/契约/测试代替生产验收",
     }
