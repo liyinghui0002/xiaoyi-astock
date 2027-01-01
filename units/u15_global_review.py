@@ -9,6 +9,7 @@ from core.unit import UnitBase
 
 
 class U15GlobalReview(UnitBase):
+    u31_eligibility_class = "context_only"
     unit_id = "u15_global_review"
     name = "盘前外部市场回顾单元"
     cycle = "premarket"

@@ -1,0 +1,579 @@
+{
+  "contract": "U31_DYNAMIC_DIMENSION_REGISTRY_V1",
+  "registry_version": "0.1.0",
+  "registry_status": "research_candidate_catalog_not_runtime_enabled",
+  "description": "Open-ended seed catalog. Candidate entries are not validated, scored, or active runtime recommendations.",
+  "dimensions": [
+    {
+      "dimension_id": "market_regime_attention",
+      "version": "0.1.0",
+      "status": "research_candidate",
+      "definition": "Market regime, breadth, liquidity, sentiment and attention.",
+      "boundary": "Does not predict a single stock from broad-market mood alone.",
+      "regime_applicability": [
+        "bull",
+        "bear",
+        "range",
+        "structural",
+        "theme_rotation",
+        "high_volatility"
+      ],
+      "time_horizon": {
+        "label": "1-20 trading days; event windows may override",
+        "unit": "trading_day",
+        "value": 20
+      },
+      "evidence_contract": {
+        "required_fields": [
+          "symbol",
+          "data_date",
+          "source_timestamp",
+          "available_at",
+          "evidence_ref",
+          "definition_version"
+        ],
+        "freshness_policy": "explicit-source-time-and-data-date; stale-state-required",
+        "minimum_evidence_refs": 1,
+        "fact_lineage_required": true
+      },
+      "source_lineage_policy": {
+        "dedupe_key": "raw_source_lineage_id",
+        "shared_source_treatment": "dedupe shared fact; preserve independent unit discovery",
+        "independent_source_required": false
+      },
+      "missing_state": [
+        "unknown",
+        "insufficient",
+        "not_applicable"
+      ],
+      "interaction_ids": [
+        "regime_x_ecology_response"
+      ],
+      "validation_receipt": null,
+      "activation_reason": "Initial research candidate seeded from registered unit responsibilities and the approved U31 synthesis scope; no empirical validation is claimed.",
+      "deactivation_reason": null
+    },
+    {
+      "dimension_id": "capital_participation",
+      "version": "0.1.0",
+      "status": "research_candidate",
+      "definition": "Observed capital participation, persistence, absorption and turnover quality.",
+      "boundary": "Provider estimates and OHLCV proxies are not verified account-level institutional flows.",
+      "regime_applicability": [
+        "bull",
+        "bear",
+        "range",
+        "structural",
+        "theme_rotation",
+        "high_volatility"
+      ],
+      "time_horizon": {
+        "label": "1-20 trading days; event windows may override",
+        "unit": "trading_day",
+        "value": 20
+      },
+      "evidence_contract": {
+        "required_fields": [
+          "symbol",
+          "data_date",
+          "source_timestamp",
+          "available_at",
+          "evidence_ref",
+          "definition_version"
+        ],
+        "freshness_policy": "explicit-source-time-and-data-date; stale-state-required",
+        "minimum_evidence_refs": 1,
+        "fact_lineage_required": true
+      },
+      "source_lineage_policy": {
+        "dedupe_key": "raw_source_lineage_id",
+        "shared_source_treatment": "dedupe shared fact; preserve independent unit discovery",
+        "independent_source_required": false
+      },
+      "missing_state": [
+        "unknown",
+        "insufficient",
+        "not_applicable"
+      ],
+      "interaction_ids": [
+        "capital_x_price_acceptance"
+      ],
+      "validation_receipt": null,
+      "activation_reason": "Initial research candidate seeded from registered unit responsibilities and the approved U31 synthesis scope; no empirical validation is claimed.",
+      "deactivation_reason": null
+    },
+    {
+      "dimension_id": "price_volume_response",
+      "version": "0.1.0",
+      "status": "research_candidate",
+      "definition": "Price structure, volume response, liquidity, relative strength and market acceptance.",
+      "boundary": "Price/volume patterns are observations, not proof of future return.",
+      "regime_applicability": [
+        "bull",
+        "bear",
+        "range",
+        "structural",
+        "theme_rotation",
+        "high_volatility"
+      ],
+      "time_horizon": {
+        "label": "1-20 trading days; event windows may override",
+        "unit": "trading_day",
+        "value": 20
+      },
+      "evidence_contract": {
+        "required_fields": [
+          "symbol",
+          "data_date",
+          "source_timestamp",
+          "available_at",
+          "evidence_ref",
+          "definition_version"
+        ],
+        "freshness_policy": "explicit-source-time-and-data-date; stale-state-required",
+        "minimum_evidence_refs": 1,
+        "fact_lineage_required": true
+      },
+      "source_lineage_policy": {
+        "dedupe_key": "raw_source_lineage_id",
+        "shared_source_treatment": "dedupe shared fact; preserve independent unit discovery",
+        "independent_source_required": false
+      },
+      "missing_state": [
+        "unknown",
+        "insufficient",
+        "not_applicable"
+      ],
+      "interaction_ids": [
+        "capital_x_price_acceptance"
+      ],
+      "validation_receipt": null,
+      "activation_reason": "Initial research candidate seeded from registered unit responsibilities and the approved U31 synthesis scope; no empirical validation is claimed.",
+      "deactivation_reason": null
+    },
+    {
+      "dimension_id": "industry_theme_prosperity",
+      "version": "0.1.0",
+      "status": "research_candidate",
+      "definition": "Industry cycle, theme propagation, sector breadth, orders, capacity and demand changes.",
+      "boundary": "Concept tags alone do not establish real business linkage or industry prosperity.",
+      "regime_applicability": [
+        "bull",
+        "bear",
+        "range",
+        "structural",
+        "theme_rotation",
+        "high_volatility"
+      ],
+      "time_horizon": {
+        "label": "1-20 trading days; event windows may override",
+        "unit": "trading_day",
+        "value": 20
+      },
+      "evidence_contract": {
+        "required_fields": [
+          "symbol",
+          "data_date",
+          "source_timestamp",
+          "available_at",
+          "evidence_ref",
+          "definition_version"
+        ],
+        "freshness_policy": "explicit-source-time-and-data-date; stale-state-required",
+        "minimum_evidence_refs": 1,
+        "fact_lineage_required": true
+      },
+      "source_lineage_policy": {
+        "dedupe_key": "raw_source_lineage_id",
+        "shared_source_treatment": "dedupe shared fact; preserve independent unit discovery",
+        "independent_source_required": false
+      },
+      "missing_state": [
+        "unknown",
+        "insufficient",
+        "not_applicable"
+      ],
+      "interaction_ids": [
+        "industry_x_leadership_diffusion",
+        "policy_x_industry_transmission"
+      ],
+      "validation_receipt": null,
+      "activation_reason": "Initial research candidate seeded from registered unit responsibilities and the approved U31 synthesis scope; no empirical validation is claimed.",
+      "deactivation_reason": null
+    },
+    {
+      "dimension_id": "policy_company_catalyst",
+      "version": "0.1.0",
+      "status": "research_candidate",
+      "definition": "Policy, regulation, exchange disclosure, company events, products, orders and catalysts.",
+      "boundary": "News and policy are catalysts/lead indicators, not standalone buy signals.",
+      "regime_applicability": [
+        "bull",
+        "bear",
+        "range",
+        "structural",
+        "theme_rotation",
+        "high_volatility"
+      ],
+      "time_horizon": {
+        "label": "1-20 trading days; event windows may override",
+        "unit": "trading_day",
+        "value": 20
+      },
+      "evidence_contract": {
+        "required_fields": [
+          "symbol",
+          "data_date",
+          "source_timestamp",
+          "available_at",
+          "evidence_ref",
+          "definition_version"
+        ],
+        "freshness_policy": "explicit-source-time-and-data-date; stale-state-required",
+        "minimum_evidence_refs": 1,
+        "fact_lineage_required": true
+      },
+      "source_lineage_policy": {
+        "dedupe_key": "raw_source_lineage_id",
+        "shared_source_treatment": "dedupe shared fact; preserve independent unit discovery",
+        "independent_source_required": false
+      },
+      "missing_state": [
+        "unknown",
+        "insufficient",
+        "not_applicable"
+      ],
+      "interaction_ids": [
+        "policy_x_industry_transmission"
+      ],
+      "validation_receipt": null,
+      "activation_reason": "Initial research candidate seeded from registered unit responsibilities and the approved U31 synthesis scope; no empirical validation is claimed.",
+      "deactivation_reason": null
+    },
+    {
+      "dimension_id": "leadership_ecology",
+      "version": "0.1.0",
+      "status": "research_candidate",
+      "definition": "Leader identity, relay candidates, demon-stock ecology, historical recognition and stage changes.",
+      "boundary": "Historical leadership does not automatically imply current leadership or recommendation.",
+      "regime_applicability": [
+        "bull",
+        "bear",
+        "range",
+        "structural",
+        "theme_rotation",
+        "high_volatility"
+      ],
+      "time_horizon": {
+        "label": "1-20 trading days; event windows may override",
+        "unit": "trading_day",
+        "value": 20
+      },
+      "evidence_contract": {
+        "required_fields": [
+          "symbol",
+          "data_date",
+          "source_timestamp",
+          "available_at",
+          "evidence_ref",
+          "definition_version"
+        ],
+        "freshness_policy": "explicit-source-time-and-data-date; stale-state-required",
+        "minimum_evidence_refs": 1,
+        "fact_lineage_required": true
+      },
+      "source_lineage_policy": {
+        "dedupe_key": "raw_source_lineage_id",
+        "shared_source_treatment": "dedupe shared fact; preserve independent unit discovery",
+        "independent_source_required": false
+      },
+      "missing_state": [
+        "unknown",
+        "insufficient",
+        "not_applicable"
+      ],
+      "interaction_ids": [
+        "industry_x_leadership_diffusion",
+        "regime_x_ecology_response"
+      ],
+      "validation_receipt": null,
+      "activation_reason": "Initial research candidate seeded from registered unit responsibilities and the approved U31 synthesis scope; no empirical validation is claimed.",
+      "deactivation_reason": null
+    },
+    {
+      "dimension_id": "position_setup_quality",
+      "version": "0.1.0",
+      "status": "research_candidate",
+      "definition": "Position in range, consolidation, trend quality, breakout/retest structure and risk/reward.",
+      "boundary": "Low price or low position alone is not a buy reason.",
+      "regime_applicability": [
+        "bull",
+        "bear",
+        "range",
+        "structural",
+        "theme_rotation",
+        "high_volatility"
+      ],
+      "time_horizon": {
+        "label": "1-20 trading days; event windows may override",
+        "unit": "trading_day",
+        "value": 20
+      },
+      "evidence_contract": {
+        "required_fields": [
+          "symbol",
+          "data_date",
+          "source_timestamp",
+          "available_at",
+          "evidence_ref",
+          "definition_version"
+        ],
+        "freshness_policy": "explicit-source-time-and-data-date; stale-state-required",
+        "minimum_evidence_refs": 1,
+        "fact_lineage_required": true
+      },
+      "source_lineage_policy": {
+        "dedupe_key": "raw_source_lineage_id",
+        "shared_source_treatment": "dedupe shared fact; preserve independent unit discovery",
+        "independent_source_required": false
+      },
+      "missing_state": [
+        "unknown",
+        "insufficient",
+        "not_applicable"
+      ],
+      "interaction_ids": [
+        "risk_x_position_tradeoff"
+      ],
+      "validation_receipt": null,
+      "activation_reason": "Initial research candidate seeded from registered unit responsibilities and the approved U31 synthesis scope; no empirical validation is claimed.",
+      "deactivation_reason": null
+    },
+    {
+      "dimension_id": "risk_counterevidence",
+      "version": "0.1.0",
+      "status": "research_candidate",
+      "definition": "Regulatory, financial, liquidity, disclosure, governance, counterevidence and invalidation conditions.",
+      "boundary": "Risk assessment is a U31 negative-protection axis; it never edits upstream tickets.",
+      "regime_applicability": [
+        "bull",
+        "bear",
+        "range",
+        "structural",
+        "theme_rotation",
+        "high_volatility"
+      ],
+      "time_horizon": {
+        "label": "1-20 trading days; event windows may override",
+        "unit": "trading_day",
+        "value": 20
+      },
+      "evidence_contract": {
+        "required_fields": [
+          "symbol",
+          "data_date",
+          "source_timestamp",
+          "available_at",
+          "evidence_ref",
+          "definition_version"
+        ],
+        "freshness_policy": "explicit-source-time-and-data-date; stale-state-required",
+        "minimum_evidence_refs": 1,
+        "fact_lineage_required": true
+      },
+      "source_lineage_policy": {
+        "dedupe_key": "raw_source_lineage_id",
+        "shared_source_treatment": "dedupe shared fact; preserve independent unit discovery",
+        "independent_source_required": false
+      },
+      "missing_state": [
+        "unknown",
+        "insufficient",
+        "not_applicable"
+      ],
+      "interaction_ids": [
+        "risk_x_position_tradeoff"
+      ],
+      "validation_receipt": null,
+      "activation_reason": "Initial research candidate seeded from registered unit responsibilities and the approved U31 synthesis scope; no empirical validation is claimed.",
+      "deactivation_reason": null
+    }
+  ],
+  "interactions": [
+    {
+      "interaction_id": "capital_x_price_acceptance",
+      "version": "0.1.0",
+      "status": "research_candidate",
+      "dimension_ids": [
+        "capital_participation",
+        "price_volume_response"
+      ],
+      "dimension_versions": {
+        "capital_participation": "0.1.0",
+        "price_volume_response": "0.1.0"
+      },
+      "definition": "Does observed capital participation align with measurable price/volume acceptance?",
+      "evidence_refs_by_dimension": {
+        "capital_participation": [],
+        "price_volume_response": []
+      },
+      "fact_lineage_ids": [],
+      "time_alignment": {
+        "state": "unknown",
+        "description": "No paired historical evidence has been admitted yet."
+      },
+      "relationship": {
+        "type": "association",
+        "claim_boundary": "Research hypothesis only; no causal claim."
+      },
+      "incremental_value": {
+        "state": "unknown",
+        "baseline_model": "capital_only_baseline",
+        "candidate_model": "capital_plus_price_candidate"
+      },
+      "validation_receipt": null,
+      "activation_reason": "Hypothesis for later isolated historical replay and out-of-sample evaluation; not a scoring rule.",
+      "deactivation_reason": null
+    },
+    {
+      "interaction_id": "industry_x_leadership_diffusion",
+      "version": "0.1.0",
+      "status": "research_candidate",
+      "dimension_ids": [
+        "industry_theme_prosperity",
+        "leadership_ecology"
+      ],
+      "dimension_versions": {
+        "industry_theme_prosperity": "0.1.0",
+        "leadership_ecology": "0.1.0"
+      },
+      "definition": "Does industry/theme expansion coincide with emerging or shifting leadership?",
+      "evidence_refs_by_dimension": {
+        "industry_theme_prosperity": [],
+        "leadership_ecology": []
+      },
+      "fact_lineage_ids": [],
+      "time_alignment": {
+        "state": "unknown",
+        "description": "No paired historical evidence has been admitted yet."
+      },
+      "relationship": {
+        "type": "association",
+        "claim_boundary": "Research hypothesis only; no causal claim."
+      },
+      "incremental_value": {
+        "state": "unknown",
+        "baseline_model": "industry_only_baseline",
+        "candidate_model": "industry_leadership_candidate"
+      },
+      "validation_receipt": null,
+      "activation_reason": "Hypothesis for later isolated historical replay and out-of-sample evaluation; not a scoring rule.",
+      "deactivation_reason": null
+    },
+    {
+      "interaction_id": "policy_x_industry_transmission",
+      "version": "0.1.0",
+      "status": "research_candidate",
+      "dimension_ids": [
+        "policy_company_catalyst",
+        "industry_theme_prosperity"
+      ],
+      "dimension_versions": {
+        "policy_company_catalyst": "0.1.0",
+        "industry_theme_prosperity": "0.1.0"
+      },
+      "definition": "Does a policy/company catalyst transmit into industry demand or sector response?",
+      "evidence_refs_by_dimension": {
+        "policy_company_catalyst": [],
+        "industry_theme_prosperity": []
+      },
+      "fact_lineage_ids": [],
+      "time_alignment": {
+        "state": "unknown",
+        "description": "No paired historical evidence has been admitted yet."
+      },
+      "relationship": {
+        "type": "association",
+        "claim_boundary": "Research hypothesis only; no causal claim."
+      },
+      "incremental_value": {
+        "state": "unknown",
+        "baseline_model": "policy_only_baseline",
+        "candidate_model": "policy_industry_candidate"
+      },
+      "validation_receipt": null,
+      "activation_reason": "Hypothesis for later isolated historical replay and out-of-sample evaluation; not a scoring rule.",
+      "deactivation_reason": null
+    },
+    {
+      "interaction_id": "regime_x_ecology_response",
+      "version": "0.1.0",
+      "status": "research_candidate",
+      "dimension_ids": [
+        "market_regime_attention",
+        "leadership_ecology"
+      ],
+      "dimension_versions": {
+        "market_regime_attention": "0.1.0",
+        "leadership_ecology": "0.1.0"
+      },
+      "definition": "Does market regime alter leadership and speculative ecology response?",
+      "evidence_refs_by_dimension": {
+        "market_regime_attention": [],
+        "leadership_ecology": []
+      },
+      "fact_lineage_ids": [],
+      "time_alignment": {
+        "state": "unknown",
+        "description": "No paired historical evidence has been admitted yet."
+      },
+      "relationship": {
+        "type": "association",
+        "claim_boundary": "Research hypothesis only; no causal claim."
+      },
+      "incremental_value": {
+        "state": "unknown",
+        "baseline_model": "regime_only_baseline",
+        "candidate_model": "regime_ecology_candidate"
+      },
+      "validation_receipt": null,
+      "activation_reason": "Hypothesis for later isolated historical replay and out-of-sample evaluation; not a scoring rule.",
+      "deactivation_reason": null
+    },
+    {
+      "interaction_id": "risk_x_position_tradeoff",
+      "version": "0.1.0",
+      "status": "research_candidate",
+      "dimension_ids": [
+        "risk_counterevidence",
+        "position_setup_quality"
+      ],
+      "dimension_versions": {
+        "risk_counterevidence": "0.1.0",
+        "position_setup_quality": "0.1.0"
+      },
+      "definition": "Do risk and counterevidence materially change the quality of a price-position setup?",
+      "evidence_refs_by_dimension": {
+        "risk_counterevidence": [],
+        "position_setup_quality": []
+      },
+      "fact_lineage_ids": [],
+      "time_alignment": {
+        "state": "unknown",
+        "description": "No paired historical evidence has been admitted yet."
+      },
+      "relationship": {
+        "type": "association",
+        "claim_boundary": "Research hypothesis only; no causal claim."
+      },
+      "incremental_value": {
+        "state": "unknown",
+        "baseline_model": "setup_only_baseline",
+        "candidate_model": "risk_adjusted_setup_candidate"
+      },
+      "validation_receipt": null,
+      "activation_reason": "Hypothesis for later isolated historical replay and out-of-sample evaluation; not a scoring rule.",
+      "deactivation_reason": null
+    }
+  ]
+}
