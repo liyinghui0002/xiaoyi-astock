@@ -64,6 +64,10 @@ class U31SingleAuthoritativeEntryTests(unittest.TestCase):
         self.assertEqual(report["status"], "candidate_assessed", msg=repr(report))
         self.assertEqual(report["manifest_provenance"]["state"], "verified")
         self.assertEqual(
+            report["manifest_provenance"]["entrypoint"],
+            "ci.u31_recommendation_entry.build_u31_recommendation_report",
+        )
+        self.assertEqual(
             report["manifest_provenance"]["validation_contract_version"],
             "U31_AUTHORITATIVE_MANIFEST_GUARD_V1",
         )
