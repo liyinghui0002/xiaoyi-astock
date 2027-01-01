@@ -5,7 +5,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from unittest.mock import patch
 
-from units.u26_learning import (HORIZONS, U26Learning, _valid_bars, _classify_case, _build_learning_candidates, _data_quality_flags, _load_latest_cases, _evaluate_case)
+from units.u26_learning import (HORIZONS, U26Learning, _valid_bars, _classify_case, _build_learning_candidates, _build_short_horizon_learning_candidates, _data_quality_flags, _load_latest_cases, _evaluate_case)
 from core.pool import safe_public_payload
 
 
@@ -567,8 +567,13 @@ class U26LearningTests(unittest.TestCase):
         with patch("units.u26_learning.pool.read_output_history", side_effect=read_history), \
              patch("units.u26_learning.facts.read_fact", side_effect=read_fact):
             result = self.unit.analyze({"params": self.unit.params})
-        self.assertEqual(result["coverage"]["learning_candidate_count"], 1)
-        candidate = result["publish"]["learning_candidates"][0]
+        candidates = result["publish"]["learning_candidates"]
+        self.assertEqual(result["coverage"]["learning_candidate_count"], 5)
+        legacy_candidates = [item for item in candidates if not item.get("horizons")]
+        short_candidates = [item for item in candidates if item.get("horizons")]
+        self.assertEqual(len(legacy_candidates), 1)
+        self.assertEqual({tuple(item["horizons"]) for item in short_candidates}, {(3,), (5,), (10,), (20,)})
+        candidate = legacy_candidates[0]
         self.assertEqual(candidate["candidate_type"], "recommended_failure_pattern")
         self.assertEqual(candidate["sample_count"], 5)
         self.assertEqual(candidate["error_count"], 2)
@@ -577,6 +582,49 @@ class U26LearningTests(unittest.TestCase):
         self.assertEqual(candidate["approval_status"], "not_approved")
         self.assertIn("public_history_reconstruction_not_point_in_time",
                       candidate["data_quality_flags"])
+
+
+    def test_short_horizon_candidates_do_not_wait_for_60_day_maturity(self):
+        cases = []
+        for index in range(5):
+            is_error = index < 2
+            cases.append({
+                "key": f"u01_leader:sh60000{index}:2026-01-01",
+                "revision": 1,
+                "unit": "u01_leader",
+                "strategy_id": "u01_leader",
+                "unit_role": "strategy",
+                "source_boxes": ["recommend"] if is_error else ["candidate"],
+                "case_category": "leader",
+                "market_stage": "bull",
+                "rule_version": "v1",
+                "case_status": "pending",
+                "outcomes": {
+                    "3": {"status": "complete", "label": "fail" if is_error else "success",
+                          "ret_pct": -5.0 if is_error else 6.0, "max_drawdown_pct": -8.0 if is_error else -2.0},
+                    "5": {"status": "pending", "reason": "not_enough_sessions"},
+                    "60": {"status": "pending", "reason": "not_enough_sessions"},
+                },
+            })
+        candidates, below = _build_short_horizon_learning_candidates(
+            cases, min_samples=5, min_recurrence=2,
+        )
+        self.assertEqual(below, 0)
+        self.assertEqual(len(candidates), 1)
+        candidate = candidates[0]
+        self.assertEqual(candidate["horizons"], [3])
+        self.assertEqual(candidate["candidate_type"], "recommended_failure_pattern")
+        self.assertEqual(candidate["sample_count"], 5)
+        self.assertEqual(candidate["error_count"], 2)
+        self.assertEqual(candidate["counterexample_count"], 3)
+        self.assertEqual(candidate["validation_status"], "candidate_only_pending_independent_review")
+        self.assertEqual(candidate["approval_status"], "not_approved")
+        self.assertFalse(candidate["strategy_change_applied"])
+        self.assertTrue(all(ref["outcome_label"] == "fail" for ref in candidate["evidence_refs"]))
+        public = safe_public_payload({"learning_candidates": candidates})
+        self.assertEqual(public["learning_candidates"][0]["candidate_id"], candidate["candidate_id"])
+        self.assertEqual(public["learning_candidates"][0]["horizons"], [3])
+        self.assertEqual(_build_learning_candidates(cases)[0], [])
 
 
 if __name__ == "__main__":
